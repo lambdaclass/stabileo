@@ -74,6 +74,7 @@
   {:else}
     <p class="line" data-testid="ai-knowledge-chosen">{t(`knowledge.choice.${chosen}`)}</p>
   {/if}
+  <p class="line warn" data-testid="ai-knowledge-hypothesis">{t('knowledge.tubeJoints')}</p>
   <p class="hint">{t('knowledge.experimental')}</p>
 </div>
 

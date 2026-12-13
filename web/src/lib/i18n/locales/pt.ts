@@ -13664,6 +13664,7 @@ const pt: Translations = {
   "knowledge.comparing": "Comparo as tipologias: cada uma é montada, dimensionada e pesada.",
   "knowledge.optimizing": "Otimizo a proposta testando alturas e espaçamentos.",
   "knowledge.systemSummary": "Sistemas: {systems}. Barras sobre a grelha: {members}. Alterações: {changes}.",
+  "knowledge.tubeJoints": "Hipótese: barras de tubo soldadas em todo o perímetro nas extremidades, U = 1 (AISC 360 Tabela D3.1 caso 1), a verificar no detalhe.",
   "knowledge.warn.bottomBracing": "Um banzo inferior travado só nos apoios deixa a treliça 1,8 a 2,2 vezes mais pesada (experimental).",
   "knowledge.warn.suction": "Com sucção de vento de 1,2 kN/m² ou mais, a Warren pesa menos que a Pratt (experimental).",
   "knowledge.warn.transport": "Com altura transportável, a partir de uns 30 m de vão o mais leve é vão/(altura máxima) (experimental).",

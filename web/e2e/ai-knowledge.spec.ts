@@ -68,6 +68,7 @@ if (BUILD_FEATURES.aiKnowledge) test.describe('@slow Stabileo AI answers a truss
     await expect(page.getByTestId('ai-knowledge-notice')).toContainText('We have studied solutions for similar structures', { timeout: 20_000 });
     await expect(page.getByTestId('ai-knowledge-studied')).toContainText('span/depth');
     for (const c of ['use', 'compare', 'optimize', 'explore', 'plain']) await expect(page.getByTestId(`ai-knowledge-${c}`)).toBeVisible();
+    await expect(page.getByTestId('ai-knowledge-hypothesis')).toContainText('welded all around the perimeter');
     await page.getByTestId('ai-knowledge-use').click();
     await expect(page.getByTestId('ai-apply')).toBeVisible({ timeout: 20_000 });
     await expect(page.getByTestId('ai-knowledge-chosen')).toContainText('Use the accumulated knowledge');
@@ -85,6 +86,8 @@ if (BUILD_FEATURES.aiKnowledge) test.describe('@slow Stabileo AI answers a truss
     await page.getByTestId('ai-knowledge-confirm-yes').click();
     await expect(page.getByTestId('ai-compare-row-2')).toBeVisible({ timeout: 180_000 });
     await expect(page.getByTestId('ai-compare-take-0')).toBeEnabled({ timeout: 180_000 });
+    await expect(page.getByTestId('ai-compare-hypothesis')).toContainText('U = 1');
+    await expect(page.getByTestId('ai-compare').locator('tr.best')).toHaveCount(1);
     await page.locator('.chat-input').fill('Which one would you take?');
     await page.getByTestId('ai-send').click();
     await expect.poll(() => bodies.length, { timeout: 20_000 }).toBe(2);
@@ -92,5 +95,6 @@ if (BUILD_FEATURES.aiKnowledge) test.describe('@slow Stabileo AI answers a truss
     expect(sent).toContain('Options built, sized by CIRSOC 301 and ranked by weight:');
     expect(sent).toMatch(/1\. .*: [\d.]+ t, .*\d+ profiles, \d+ joints/);
     expect(sent.match(/^\d\. /gm)).toHaveLength(3);
+    expect(sent).toContain('Hypothesis: tube members welded all around the perimeter at their ends, U = 1');
   });
 });

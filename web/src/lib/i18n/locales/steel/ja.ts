@@ -1147,6 +1147,8 @@ const steelJa: Translations = {
   "steel.tc.weld.longitudinal": "縦方向",
   "steel.tc.weld.transverse": "横方向のみ",
   "steel.tc.weld.longitudinalAndTransverse": "縦方向と横方向",
+  "steel.tc.weld.perimeter": "管の全周",
+  "steel.tc.calc.tubePerimeter": "全周溶接の管：荷重は断面の全要素に伝わる、U = 1（AISC 360 表 D3.1 ケース 1）。詳細で要確認",
   "steel.tc.weldLength": "縦方向溶接の長さ L (mm、最短のもの)",
   "steel.tc.weldNoHoles": "溶接接合の端部は孔なしとして扱います。孔もある場合は、ボルト接合として記述してください。",
   "steel.tc.apply": "{n} 本の部材に適用",

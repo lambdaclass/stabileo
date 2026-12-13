@@ -19412,6 +19412,7 @@ const pl: Translations = {
   'knowledge.comparing': "Porównuję typologie: każda jest budowana, wymiarowana i ważona.",
   'knowledge.optimizing': "Optymalizuję propozycję, zmieniając wysokości i rozstawy.",
   'knowledge.systemSummary': "Systemy: {systems}. Pręty na siatce: {members}. Zmiany: {changes}.",
+  'knowledge.tubeJoints': "Założenie: pręty rurowe spawane na całym obwodzie na końcach, U = 1 (AISC 360 tabela D3.1 przypadek 1), do sprawdzenia w detalu.",
   'knowledge.warn.bottomBracing': "Pas dolny stężony tylko na podporach czyni kratownicę 1,8–2,2 raza cięższą (eksperymentalne).",
   'knowledge.warn.suction': "Przy ssaniu wiatru od 1,2 kN/m² Warren jest lżejsza od Pratta (eksperymentalne).",
   'knowledge.warn.transport': "Przy wysokości dopuszczalnej w transporcie od ok. 30 m rozpiętości najlżejsza jest rozpiętość/(wysokość maks.) (eksperymentalne).",

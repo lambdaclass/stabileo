@@ -14022,6 +14022,7 @@ const en: Record<string, string> = {
   "knowledge.comparing": "Comparing the typologies: each is built, sized and weighed.",
   "knowledge.optimizing": "Optimizing the proposal over depths and spacings.",
   "knowledge.systemSummary": "Systems: {systems}. Members on the grid: {members}. Changes: {changes}.",
+  "knowledge.tubeJoints": "Hypothesis: tube members welded all around the perimeter at their ends, U = 1 (AISC 360 Table D3.1 case 1), to verify in the detail.",
   "knowledge.warn.bottomBracing": "A bottom chord braced only at the supports makes the truss 1.8 to 2.2 times heavier (experimental).",
   "knowledge.warn.suction": "With wind suction of 1.2 kN/m² or more, Warren is lighter than Pratt (experimental).",
   "knowledge.warn.transport": "With a transportable depth, from about 30 m of span the lightest is span/(the maximum depth) (experimental).",

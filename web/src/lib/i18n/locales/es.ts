@@ -14011,6 +14011,7 @@ const es: Record<string, string> = {
   "knowledge.comparing": "Comparo las tipologías: cada una se arma, se dimensiona y se pesa.",
   "knowledge.optimizing": "Optimizo la propuesta probando cantos y separaciones.",
   "knowledge.systemSummary": "Sistemas: {systems}. Barras sobre la grilla: {members}. Cambios: {changes}.",
+  "knowledge.tubeJoints": "Hipótesis: uniones de las barras de tubo soldadas en todo el perímetro, U = 1 (AISC 360 Tabla D3.1 caso 1), a verificar en el detalle.",
   "knowledge.warn.bottomBracing": "Un cordón inferior arriostrado sólo en los apoyos hace la cercha 1,8 a 2,2 veces más pesada (experimental).",
   "knowledge.warn.suction": "Con succión de viento de 1,2 kN/m² o más, Warren pesa menos que Pratt (experimental).",
   "knowledge.warn.transport": "Con un canto transportable, desde unos 30 m de luz lo más liviano es luz/(canto máximo) (experimental).",

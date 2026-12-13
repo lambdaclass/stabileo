@@ -6,6 +6,10 @@ import { historyStore } from '../../../store/history.svelte';
 import { parseBrief } from '../brief';
 import { asCompareSpec, estimateSeconds, knowledgeFor, optimizeAlternatives, plainAlternative, rankResults, rankedDigest } from '../alternatives';
 import { runComparison, type OptionResult } from '../../../review/compare-run';
+import { placeGenerated } from '../../generated-place';
+import { runGlobalSolve } from '../../../engine/live-calc';
+import { verdictGroups } from '../../../review/group-jobs';
+import { catalogueProfileOf } from '../../../store/steel-optimise.svelte';
 
 const truss = parseBrief({ kind: 'truss', span_m: 12, spacing_m: 6, live_load: 0.5, dead_load: 0.35, interpretation: 'x' });
 
@@ -95,15 +99,37 @@ describe('knowledge for a brief', () => {
 });
 
 describe('the options built and sized by the app, with no LLM', () => {
-  it('a 12 m truss: each option is placed, sized by CIRSOC 301 and weighed; the model on the canvas comes back', async () => {
+  it('the Pratt of 12 m from the atlas row r1, with its post, S275 and the tube joints declared: every member passes at the atlas profiles', async () => {
+    uiStore.analysisMode = 'pro';
+    modelStore.clear(); historyStore.clear();
+    const pratt = knowledgeFor(truss).alternatives.find((a) => a.atlas?.typology === 'pratt')!;
+    expect(pratt.atlas).toMatchObject({ spanM: 12, liveKnM2: 0.5, spanOverDepth: 8, panels: 6, profiles: { topChord: 'CF SHS 60x60x3', web: 'CF SHS 30x30x2.5', post: 'CF SHS 40x40x2.5' } });
+    expect(pratt.spec).toMatchObject({ gradeId: 'en-s275', tubeJoints: 'perimeter', profiles: { chord: 'CF SHS 60x60x3', diagonal: 'CF SHS 30x30x2.5', post: 'CF SHS 40x40x2.5' } });
+    placeGenerated(pratt.spec, 'x');
+    expect([...modelStore.elements.values()].every((e) => (e as { tensionConnection?: { i?: { weld?: string } } }).tensionConnection?.i?.weld === 'perimeter')).toBe(true);
+    await runGlobalSolve();
+    const by = new Map<number, number[]>();
+    for (const e of modelStore.elements.values()) (by.get(e.sectionId) ?? by.set(e.sectionId, []).get(e.sectionId)!).push(e.id);
+    const groups = [...by].map(([sid, ids]) => ({ sectionId: sid, materialId: modelStore.elements.get(ids[0]!)!.materialId, profile: catalogueProfileOf(modelStore.sections.get(sid))!, elementIds: ids }));
+    const verdicts = await verdictGroups(groups, {}, { screen: false });
+    for (const v of verdicts) {
+      expect(v!.passes, v!.profile.name).toBe(true);
+      expect(v!.ratio).toBeLessThanOrEqual(1);
+    }
+  }, 240_000);
+
+  it('a 12 m truss: each option is placed, sized and weighed, the model on the canvas comes back, and the Pratt is recommended', async () => {
     uiStore.analysisMode = 'pro';
     modelStore.clear(); historyStore.clear();
     const k = knowledgeFor(truss);
     const results = await runComparison(asCompareSpec(k.alternatives), () => {});
     expect(results).toHaveLength(k.alternatives.length);
-    for (const r of results) expect(r.kg).toBeGreaterThan(50);
     const ranked = rankResults(results, 'weight');
-    expect(results[ranked[0]!.index]!.kg).toBeLessThanOrEqual(Math.max(...results.map((x) => x.kg)));
+    expect(ranked[0]!.sound).toBe(true);
+    const pratt = k.alternatives.findIndex((a) => a.atlas?.typology === 'pratt');
+    expect(results[pratt]!.converged).toBe(true);
+    expect(results[pratt]!.unresolved).toEqual([]);
+    expect(rankedDigest(k.alternatives, results, ranked, 'weight')).toContain('Hypothesis: tube members welded all around the perimeter at their ends, U = 1');
     expect(modelStore.elements.size).toBe(0);
   }, 240_000);
 });

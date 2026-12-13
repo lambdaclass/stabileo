@@ -25,10 +25,15 @@ import { uiStore } from '../store/ui.svelte';
  * longitudinal welds twice the leg long (D.3(2)(b)), and loaded through that leg as a web member of
  * a planar truss (E.5(a)). Stated on the draft as assumptions, and each member's to change.
  */
-export function declareWeldedConnections(): void {
+export function declareWeldedConnections(tubeJoints?: 'perimeter'): void {
   modelStore.bulkMutate(() => {
     for (const e of [...modelStore.elements.values()]) {
       const sec = modelStore.sections.get(e.sectionId);
+      if (tubeJoints && (sec?.shape === 'RHS' || sec?.shape === 'CHS')) {
+        const end: EndConnection = { kind: 'welded', connected: 'all', weld: 'perimeter' };
+        modelStore.updateElement(e.id, { tensionConnection: { i: end, j: end } });
+        continue;
+      }
       const angle = !!sec && resolveProfile(sec.name)?.family === 'L';
       if (angle) {
         const legMm = Math.round((sec!.h ?? 0.05) * 1000);
@@ -159,7 +164,7 @@ export function placeGenerated(spec: GeneratedSpec, atIso: string): { material: 
   const g = shedLoads || footbridgeLoads ? { ...built, json: { ...built.json, loads: [] } } : built;
   modelStore.batch(() => {
     applyGeneratedModel(g, { source: SOURCE[spec.generator] ?? 'generator-structure', atIso, params: { generator: spec.generator, ...spec.params } });
-    declareWeldedConnections();
+    declareWeldedConnections(spec.tubeJoints);
     holdCrossedBraces();
     purlinDeflectionRule(topology.members.map((m) => m.role));
     if (shedLoads) placeShedLoads(spec, topology);
@@ -173,5 +178,5 @@ export function placeGenerated(spec: GeneratedSpec, atIso: string): { material: 
       uiStore.selfWeightCaseId = null;
     }
   });
-  return { material: g.json.materials[0]?.name as string ?? '', assumptionKeys: [...g.assumptions] };
+  return { material: g.json.materials[0]?.name as string ?? '', assumptionKeys: [...g.assumptions, ...(spec.tubeJoints ? ['knowledge.tubeJoints'] : [])] };
 }

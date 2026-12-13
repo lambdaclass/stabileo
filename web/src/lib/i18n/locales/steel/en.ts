@@ -1220,6 +1220,8 @@ const steelEn: Record<string, string> = {
   'steel.tc.weld.longitudinal': 'Longitudinal',
   'steel.tc.weld.transverse': 'Transverse only',
   'steel.tc.weld.longitudinalAndTransverse': 'Longitudinal and transverse',
+  'steel.tc.weld.perimeter': "All around the tube",
+  'steel.tc.calc.tubePerimeter': "Tube welded all around: the load reaches every element of the section, U = 1 (AISC 360 Table D3.1 case 1); the joint detail must confirm it",
   'steel.tc.weldLength': 'Longitudinal weld length L (mm, the shortest)',
   'steel.tc.weldNoHoles': 'A welded end is taken without holes. If it also has holes, describe it as bolted.',
   'steel.tc.apply': 'Apply to {n} member(s)',

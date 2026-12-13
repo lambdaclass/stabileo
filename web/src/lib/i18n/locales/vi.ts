@@ -19412,6 +19412,7 @@ const vi: Translations = {
   'knowledge.comparing': "Đang so sánh các loại: mỗi loại được dựng, tính tiết diện và cân.",
   'knowledge.optimizing': "Đang tối ưu phương án theo chiều cao và khoảng cách.",
   'knowledge.systemSummary': "Hệ: {systems}. Thanh trên lưới: {members}. Thay đổi: {changes}.",
+  'knowledge.tubeJoints': "Giả thiết: thanh ống được hàn quanh toàn bộ chu vi ở hai đầu, U = 1 (AISC 360 Bảng D3.1 trường hợp 1), cần kiểm tra trong chi tiết.",
   'knowledge.warn.bottomBracing': "Thanh cánh dưới chỉ được giằng tại gối làm giàn nặng hơn 1,8 đến 2,2 lần (thử nghiệm).",
   'knowledge.warn.suction': "Với lực hút gió từ 1,2 kN/m², giàn Warren nhẹ hơn Pratt (thử nghiệm).",
   'knowledge.warn.transport': "Với chiều cao vận chuyển được, từ nhịp khoảng 30 m phương án nhẹ nhất là nhịp/(chiều cao tối đa) (thử nghiệm).",

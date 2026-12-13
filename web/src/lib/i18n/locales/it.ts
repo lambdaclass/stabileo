@@ -13290,6 +13290,7 @@ const it: Translations = {
   "knowledge.comparing": "Confronto le tipologie: ognuna viene costruita, dimensionata e pesata.",
   "knowledge.optimizing": "Ottimizzo la proposta provando altezze e interassi.",
   "knowledge.systemSummary": "Sistemi: {systems}. Aste sulla griglia: {members}. Modifiche: {changes}.",
+  "knowledge.tubeJoints": "Ipotesi: aste in tubo saldate su tutto il perimetro alle estremità, U = 1 (AISC 360 tabella D3.1 caso 1), da verificare nel dettaglio.",
   "knowledge.warn.bottomBracing": "Un corrente inferiore controventato solo agli appoggi rende la capriata da 1,8 a 2,2 volte più pesante (sperimentale).",
   "knowledge.warn.suction": "Con suzione del vento di 1,2 kN/m² o più, la Warren è più leggera della Pratt (sperimentale).",
   "knowledge.warn.transport": "Con un'altezza trasportabile, da circa 30 m di luce il più leggero è luce/(altezza massima) (sperimentale).",

@@ -19412,6 +19412,7 @@ const id: Translations = {
   'knowledge.comparing': "Membandingkan tipologi: masing-masing dibangun, didimensi, dan ditimbang.",
   'knowledge.optimizing': "Mengoptimalkan usulan dengan variasi tinggi dan jarak.",
   'knowledge.systemSummary': "Sistem: {systems}. Batang pada grid: {members}. Perubahan: {changes}.",
+  'knowledge.tubeJoints': "Hipotesis: batang pipa dilas di seluruh keliling pada ujungnya, U = 1 (AISC 360 Tabel D3.1 kasus 1), diperiksa pada detail.",
   'knowledge.warn.bottomBracing': "Batang bawah yang hanya dikekang di tumpuan membuat rangka 1,8 sampai 2,2 kali lebih berat (eksperimental).",
   'knowledge.warn.suction': "Dengan isapan angin 1,2 kN/m² atau lebih, Warren lebih ringan daripada Pratt (eksperimental).",
   'knowledge.warn.transport': "Dengan tinggi yang dapat diangkut, mulai sekitar bentang 30 m yang teringan adalah bentang/(tinggi maksimum) (eksperimental).",

@@ -12602,6 +12602,7 @@ const hu: Translations = {
   "knowledge.comparing": "Összehasonlítom a típusokat: mindegyiket felépítem, méretezem és lemérem.",
   "knowledge.optimizing": "Optimalizálom a javaslatot a magasságok és távolságok szerint.",
   "knowledge.systemSummary": "Rendszerek: {systems}. Rudak a raszteren: {members}. Módosítások: {changes}.",
+  "knowledge.tubeJoints": "Feltevés: a csőrudak végei teljes kerületen hegesztve, U = 1 (AISC 360 D3.1 táblázat 1. eset), a részletben ellenőrizendő.",
   "knowledge.warn.bottomBracing": "Ha az alsó övet csak a támaszoknál merevítjük, a rácsos tartó 1,8–2,2-szer nehezebb lesz (kísérleti).",
   "knowledge.warn.suction": "1,2 kN/m² vagy nagyobb szélszívásnál a Warren könnyebb a Prattnál (kísérleti).",
   "knowledge.warn.transport": "Szállítható magasságnál kb. 30 m fesztávtól a legkönnyebb a fesztáv/(legnagyobb magasság) (kísérleti).",

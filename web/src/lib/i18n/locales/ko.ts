@@ -19412,6 +19412,7 @@ const ko: Translations = {
   'knowledge.comparing': "형식을 비교합니다: 각각 만들고 설계하고 무게를 계산합니다.",
   'knowledge.optimizing': "높이와 간격을 바꿔 제안을 최적화합니다.",
   'knowledge.systemSummary': "시스템: {systems}. 그리드 위 부재: {members}. 변경: {changes}.",
+  'knowledge.tubeJoints': "가정: 관 부재 단부는 전체 둘레 용접, U = 1 (AISC 360 표 D3.1 경우 1), 상세에서 확인 필요.",
   'knowledge.warn.bottomBracing': "하현재를 지점에서만 횡지지하면 트러스가 1.8~2.2배 무거워집니다(실험적).",
   'knowledge.warn.suction': "풍흡입이 1.2 kN/m² 이상이면 워렌이 프랫보다 가볍습니다(실험적).",
   'knowledge.warn.transport': "운송 가능한 높이에서는 경간 약 30 m부터 경간/(최대 높이)가 가장 가볍습니다(실험적).",

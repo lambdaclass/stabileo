@@ -140,6 +140,8 @@
     taken?: number;
     /** The generator's own assumptions (i18n keys), written onto the provenance when applied. */
     generatorAssumptions?: string[];
+    /** What a comparison's options were all sized on, shown with its table. */
+    hypotheses?: string[];
     /** A brief the app answers from its accumulated knowledge, and the option the person took. */
     knowledge?: { brief: KnowledgeBrief; knowledge: Knowledge; chosen: KnowledgeChoice | null };
   }
@@ -935,7 +937,7 @@
       return;
     }
     const alts = c === 'compare' ? known.alternatives : optimizeAlternatives(brief, known);
-    chatMessages.push({ role: 'ai', text: t(c === 'compare' ? 'knowledge.comparing' : 'knowledge.optimizing'), comparison: 'running' });
+    chatMessages.push({ role: 'ai', text: t(c === 'compare' ? 'knowledge.comparing' : 'knowledge.optimizing'), comparison: 'running', ...(alts.some((a) => a.spec.tubeJoints) ? { hypotheses: [t('knowledge.tubeJoints')] } : {}) });
     const at = chatMessages.length - 1;
     scrollChatToBottom();
     await compareInto(at, asCompareSpec(alts));
@@ -1465,7 +1467,7 @@
               <div class="change-summary">{msg.changeSummary}</div>
             {/if}
             {#if msg.comparison}
-              <CompareCard rows={msg.comparison} progress={msg.comparisonNow ?? ''} done={!comparing || msg.recommended !== undefined} recommended={msg.recommended ?? -1} taken={msg.taken ?? -1} busy={comparing || sizingIndex >= 0 || !!pendingDraft} onTake={(k) => takeCompared(i, k)} />
+              <CompareCard rows={msg.comparison} progress={msg.comparisonNow ?? ''} done={!comparing || msg.recommended !== undefined} recommended={msg.recommended ?? -1} taken={msg.taken ?? -1} hypotheses={msg.hypotheses ?? []} busy={comparing || sizingIndex >= 0 || !!pendingDraft} onTake={(k) => takeCompared(i, k)} />
             {/if}
             {#if msg.review}
               <SeniorReviewCard review={msg.review} sizing={modelBusy} blocked={!!pendingDraft} progress={sizingIndex === i ? sizingNow : ''} onSize={() => sizeSteel(i)} onAskFix={() => askFixReview(i)} />

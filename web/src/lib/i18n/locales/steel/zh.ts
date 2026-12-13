@@ -1149,6 +1149,8 @@ const steelZh: Translations = {
   "steel.tc.weld.longitudinal": "纵向",
   "steel.tc.weld.transverse": "仅横向",
   "steel.tc.weld.longitudinalAndTransverse": "纵向和横向",
+  "steel.tc.weld.perimeter": "沿管全周",
+  "steel.tc.calc.tubePerimeter": "全周焊接的管：荷载传至截面所有部分，U = 1（AISC 360 表 D3.1 情形 1）；需在节点详图中复核",
   "steel.tc.weldLength": "纵向焊缝长度 L（mm，取最短者）",
   "steel.tc.weldNoHoles": "焊接端按无孔处理。若该端同时有孔，请按螺栓连接描述。",
   "steel.tc.apply": "应用于 {n} 个杆件",

@@ -13158,6 +13158,7 @@ const nl: Translations = {
   "knowledge.comparing": "Ik vergelijk de typologieën: elke wordt gebouwd, gedimensioneerd en gewogen.",
   "knowledge.optimizing": "Ik optimaliseer het voorstel over hoogtes en afstanden.",
   "knowledge.systemSummary": "Systemen: {systems}. Staven op het raster: {members}. Wijzigingen: {changes}.",
+  "knowledge.tubeJoints": "Aanname: buisstaven aan de uiteinden rondom gelast, U = 1 (AISC 360 tabel D3.1 geval 1), in het detail te controleren.",
   "knowledge.warn.bottomBracing": "Een onderrand die alleen bij de opleggingen is gesteund, maakt de spant 1,8 tot 2,2 keer zwaarder (experimenteel).",
   "knowledge.warn.suction": "Bij windzuiging van 1,2 kN/m² of meer is Warren lichter dan Pratt (experimenteel).",
   "knowledge.warn.transport": "Met een transporteerbare hoogte is vanaf ongeveer 30 m overspanning overspanning/(maximale hoogte) het lichtst (experimenteel).",

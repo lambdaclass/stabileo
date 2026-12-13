@@ -43,11 +43,18 @@ function siteInput(s: NonNullable<KnowledgeBrief['site']>): Record<string, unkno
 
 type Starting = NonNullable<Parameters<typeof parseShed>[1]>['starting'];
 
-function build(b: KnowledgeBrief, input: Record<string, unknown>, starting: Starting, label: string) {
+/** The hypothesis every option of the knowledge path is sized on, shown with it wherever it is read. */
+export const TUBE_JOINTS = 'tube members welded all around the perimeter at their ends, U = 1 (AISC 360 Table D3.1 case 1), to verify in the detail';
+
+function build(b: KnowledgeBrief, input: Record<string, unknown>, starting: Starting, label: string, tubeJoints = true) {
   const call = { name: b.kind === 'shed' ? 'create_shed' as const : 'create_roof_truss' as const, input: { ...input, ...(starting && Object.keys(starting).length ? { profiles: starting } : {}), interpretation: label } };
   const parsed = b.kind === 'shed' ? parseShed({ ...input, interpretation: label }, { starting }) : parseTruss({ ...input, interpretation: label }, { starting });
-  return { spec: parsed.spec, summary: generatedSummary(parsed.spec, parsed.topology), members: parsed.topology.members.length, call };
+  const spec: GeneratedSpec = tubeJoints ? { ...parsed.spec, tubeJoints: 'perimeter' } : parsed.spec;
+  return { spec, summary: generatedSummary(parsed.spec, parsed.topology), members: parsed.topology.members.length, call };
 }
+
+/** The catalogued steel with the yield stress of an atlas scenario; S275 carries E 210 000 MPa where the sweep took 200 000. */
+const GRADE_BY_FY: Record<number, string> = { 235: 'S235', 275: 'S275', 355: 'S355' };
 
 const TYP_LABEL: Record<string, string> = { pratt: 'Pratt', howe: 'Howe', warren: 'Warren', k: 'K' };
 
@@ -61,8 +68,9 @@ function fromAtlas(b: KnowledgeBrief, rows: AtlasRow[], spacing: number): Altern
     const depth = Math.round((capped ? b.maxDepthM! : b.spanM / r.spanOverDepth) * 100) / 100;
     const truss = { kind: 'pratt', web, depth_m: depth, panels_per_half: Math.max(2, Math.round(r.panels / 2)) };
     const label = `${TYP_LABEL[web]} L/${Math.round((b.spanM / depth) * 10) / 10}`;
-    const input = b.kind === 'shed' ? { ...baseInput(b, spacing), truss } : { ...baseInput(b, spacing), ...truss };
-    const built = build(b, input, { chord: r.profiles.topChord, diagonal: r.profiles.web, post: r.profiles.web }, label);
+    const grade = GRADE_BY_FY[r.scenario.fyMPa];
+    const input = { ...(b.kind === 'shed' ? { ...baseInput(b, spacing), truss } : { ...baseInput(b, spacing), ...truss }), ...(grade ? { steel_grade: grade } : {}) };
+    const built = build(b, input, { chord: r.profiles.topChord, diagonal: r.profiles.web, post: r.profiles.post ?? r.profiles.web }, label);
     out.push({ label, ...built, source: 'atlas', rules: capped ? [RULES.trussTransportDepth.id] : [], atlas: r });
   }
   return out;
@@ -106,7 +114,7 @@ export function knowledgeFor(b: KnowledgeBrief): Knowledge {
 /** The brief built with the generator's own defaults, no table and no rules: "generate without studied configurations". */
 export function plainAlternative(b: KnowledgeBrief): Alternative {
   const spacing = b.spacingM ?? (b.kind === 'shed' ? 6 : 5);
-  return { label: 'Generator defaults', ...build(b, baseInput(b, spacing), {}, 'Generator defaults'), source: 'plain', rules: [] };
+  return { label: 'Generator defaults', ...build(b, baseInput(b, spacing), {}, 'Generator defaults', false), source: 'plain', rules: [] };
 }
 
 /** "Optimize the proposal": the first option at the depths of its band, or a flatless shape at other frame spacings. */
@@ -165,5 +173,6 @@ export function rankedDigest(alts: readonly Alternative[], results: readonly Opt
     const a = alts[r.index]!, res = results[r.index]!;
     return `${k + 1}. ${a.label}: ${(r.kg / 1000).toFixed(2)} t${res.perM2 ?? (areaM2 ? r.kg / areaM2 : null) ? `, ${(res.perM2 ?? r.kg / areaM2!).toFixed(1)} kg/m²` : ''}, ${r.profiles} profiles, ${r.joints} joints, deflection ${r.deflectionN ? `L/${r.deflectionN}` : 'n/a'}${res.worst !== null ? `, worst ratio ${res.worst.toFixed(2)}` : ''}${r.sound ? '' : ', does not pass'} (${a.source}${a.rules.length ? `: ${a.rules.join(', ')}` : ''})`;
   });
-  return `Options built, sized by CIRSOC 301 and ranked by ${objective}:\n${lines.join('\n')}`;
+  const hypothesis = alts.some((a) => a.spec.tubeJoints) ? `\nHypothesis: ${TUBE_JOINTS}.` : '';
+  return `Options built, sized by CIRSOC 301 and ranked by ${objective}:\n${lines.join('\n')}${hypothesis}`;
 }

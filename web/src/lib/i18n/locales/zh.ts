@@ -13580,6 +13580,7 @@ const zh: Translations = {
   "knowledge.comparing": "正在比较结构形式：逐一建立、设计并称重。",
   "knowledge.optimizing": "正在按高度与间距优化方案。",
   "knowledge.systemSummary": "体系：{systems}。轴网上的杆件：{members}。修改：{changes}。",
+  "knowledge.tubeJoints": "假定：管件端部沿全周焊接，U = 1（AISC 360 表 D3.1 情形 1），需在节点详图中复核。",
   "knowledge.warn.bottomBracing": "下弦仅在支座处支撑时，桁架重量为 1.8 至 2.2 倍（实验性）。",
   "knowledge.warn.suction": "风吸力达到 1.2 kN/m² 及以上时，华伦式比普拉特式更轻（实验性）。",
   "knowledge.warn.transport": "在可运输高度限制下，跨度约 30 m 起最轻的是 跨度/(最大高度)（实验性）。",

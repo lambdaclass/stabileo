@@ -19412,6 +19412,7 @@ const ja: Translations = {
   'knowledge.comparing': "形式を比較しています：それぞれを作成し、断面算定して重量を出します。",
   'knowledge.optimizing': "せいと間隔を変えて提案を最適化しています。",
   'knowledge.systemSummary': "システム: {systems}。グリッド上の部材: {members}。変更: {changes}。",
+  'knowledge.tubeJoints': "仮定：管部材の端部は全周溶接、U = 1（AISC 360 表 D3.1 ケース 1）、詳細で要確認。",
   'knowledge.warn.bottomBracing': "下弦材を支点でのみ拘束すると、トラスは 1.8〜2.2 倍重くなります（試験的）。",
   'knowledge.warn.suction': "風の吸い上げが 1.2 kN/m² 以上では、ワーレンがプラットより軽くなります（試験的）。",
   'knowledge.warn.transport': "輸送可能なせいでは、スパン約 30 m 以上でスパン/(最大せい) が最も軽くなります（試験的）。",

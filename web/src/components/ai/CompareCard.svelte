@@ -9,6 +9,7 @@
     taken = -1,
     busy = false,
     done = true,
+    hypotheses = [],
     onTake,
   }: {
     rows: OptionRow[] | 'running';
@@ -18,6 +19,8 @@
     busy?: boolean;
     /** Every option is in: the recommendation and the choice are open. */
     done?: boolean;
+    /** What every option was sized on and the detail must confirm: shown with the table, never left out. */
+    hypotheses?: string[];
     onTake?: (k: number) => void;
   } = $props();
 
@@ -57,6 +60,7 @@
         {/each}
       </tbody>
     </table>
+    {#each hypotheses as h (h)}<p class="hypothesis" data-testid="ai-compare-hypothesis">{h}</p>{/each}
     {#if !done}
       <p class="running"><span class="spinner"></span>{progress}</p>
     {:else}
@@ -67,6 +71,7 @@
 
 <style>
   .compare { align-self: stretch; display: flex; flex-direction: column; gap: 0.45rem; margin-top: 0.35rem; padding: 0.55rem 0.65rem; border: 1px solid var(--st-hair-strong); border-radius: 6px; background: var(--st-surface-2); font-size: 0.7rem; color: var(--st-text); }
+  .hypothesis { margin: 0; color: var(--st-warn); }
   .title { font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--st-text-3); }
   .running { margin: 0; display: flex; align-items: center; gap: 0.45rem; color: var(--st-text-2); font-variant-numeric: tabular-nums; }
   .spinner { width: 11px; height: 11px; flex: none; border-radius: 50%; border: 2px solid var(--st-hair-strong); border-top-color: var(--st-interactive); animation: spin 0.8s linear infinite; }

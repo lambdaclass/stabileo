@@ -1204,6 +1204,8 @@ const steelDe: Translations = {
   'steel.tc.weld.longitudinal': 'Längsnähte',
   'steel.tc.weld.transverse': 'Nur Quernähte',
   'steel.tc.weld.longitudinalAndTransverse': 'Längs- und Quernähte',
+  'steel.tc.weld.perimeter': "Rundum am Rohr",
+  'steel.tc.calc.tubePerimeter': "Rohr rundum verschweißt: die Last erreicht alle Teile des Querschnitts, U = 1 (AISC 360 Tabelle D3.1 Fall 1); im Detail zu prüfen",
   'steel.tc.weldLength': 'Länge der Längsnähte L (mm, die kürzeste)',
   'steel.tc.weldNoHoles': 'Ein geschweißtes Ende wird ohne Löcher angesetzt. Hat es zusätzlich Löcher, beschreiben Sie es als geschraubt.',
   'steel.tc.apply': 'Auf {n} Stab/Stäbe anwenden',

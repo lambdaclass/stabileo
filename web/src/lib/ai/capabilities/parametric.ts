@@ -91,6 +91,8 @@ export interface GeneratedSpec {
   gradeAsked?: string;
   /** Where a shed stands, for its wind and earthquake. */
   site?: Site;
+  /** Tube members' end joints declared welded all around (U = 1): a stated hypothesis of the knowledge path. */
+  tubeJoints?: 'perimeter';
 }
 
 const fail = (detail: string): never => { throw new AiActionError(tp('ai.bld.bad', { detail })); };
