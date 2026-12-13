@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BuildingLevel, BuildingSpec, Cell, Run } from '../../../pro/ai-building/spec';
+import type { PlanBuildingSpec } from '../../../pro/ai-building/plan-spec';
 import { reviewBuilding } from '../design-review';
 import { predimensionBuilding } from '../building-sizes';
 import { RULES } from '../rules';
@@ -46,7 +47,7 @@ describe('design review of a grid building', () => {
   it('flags columns below the side that spares a slenderness check, and slender ones', () => {
     const f = reviewBuilding(building({ column: 0.2 }));
     expect(f.map((x) => x.kind)).toEqual(['columnSmall']);
-    expect(f[0]!.params).toMatchObject({ n: 36, side: 0.2, need: 0.35 });
+    expect(f[0]!.params).toMatchObject({ n: 12, side: 0.2, need: 0.35 });
     expect(f[0]!.rule).toBe(RULES.rcColumnSimplified.id);
     const tall = reviewBuilding(building({ column: 0.2, heights: [4.2, 3, 3] }));
     expect(tall.map((x) => x.kind)).toEqual(['columnSlender', 'columnSmall']);
@@ -59,6 +60,43 @@ describe('design review of a grid building', () => {
     const thin = reviewBuilding(building({ axesX: [0, 6, 12], axesY: [0, 6, 12], slab: 0.1, beam: { b: 0.2, h: 0.5 } }));
     expect(thin.map((x) => x.kind)).toEqual(['slabThin']);
     expect(thin[0]!.params).toMatchObject({ t: 0.1, a: 6, b: 6, need: 0.15 });
+  });
+
+  it('reads the span between the columns that carry a beam, not between grid lines, and its continuity', () => {
+    const s = building({ axesX: [0, 5, 10, 15], beam: { b: 0.2, h: 0.45 } });
+    for (const l of s.levels.slice(1)) l.columns = l.columns.filter(([i, j]) => !(i === 1 && j === 1));
+    const f = reviewBuilding(s).find((x) => x.kind === 'beamShallow');
+    expect(f?.params).toMatchObject({ h: 0.45, span: 10, need: 0.95 });
+    const one = building({ axesX: [0, 6], axesY: [0, 5], beam: { b: 0.2, h: 0.5 }, heights: [3] });
+    expect(reviewBuilding(one).find((x) => x.kind === 'beamShallow')?.params).toMatchObject({ span: 6, need: 0.55 });
+  });
+
+  it('takes a column\'s position from the columns around it: the inner corner of an L is a corner', () => {
+    const s = building({ axesX: [0, 5, 10], axesY: [0, 5, 10], heights: [3], column: 0.3, beam: { b: 0.2, h: 0.45 } });
+    const l = s.levels[1]!;
+    l.columns = l.columns.filter(([i, j]) => !(i === 2 && j === 2));
+    l.beams = [{ from: [0, 0], to: [2, 0] }, { from: [0, 1], to: [2, 1] }, { from: [0, 2], to: [1, 2] }, { from: [0, 0], to: [0, 2] }, { from: [1, 0], to: [1, 2] }, { from: [2, 0], to: [2, 1] }];
+    l.slabs = [[0, 0], [1, 0], [0, 1]];
+    expect(reviewBuilding(s).find((x) => x.kind === 'columnSmall')?.params).toMatchObject({ n: 5, need: 0.35 });
+  });
+
+  it('reviews a building on a plan, with its own sizes per member', () => {
+    const lv = [{ name: 'PB', z: 0 }, { name: 'P1', z: 3.2 }, { name: 'P2', z: 6.1 }];
+    const col = (x: number, y: number, b = 0.3) => ({ at: [x, y] as [number, number], b, h: b, angle: 0, from: 'PB', to: 'P2' });
+    const beam = (level: string, from: [number, number], to: [number, number], h = 0.5) => ({ level, from, to, b: 0.2, h, flat: false });
+    const plan: PlanBuildingSpec = {
+      kind: 'plan', levels: lv,
+      columns: [col(0, 0, 0.35), col(6, 0), col(12, 0, 0.35), col(0, 5, 0.35), col(6, 5), col(12, 5, 0.35)],
+      walls: [{ from: [0, 0], to: [0, 5], thickness: 0.2, bottom: 'P1', top: 'P2', type: 'concrete' }],
+      beams: ['P1', 'P2'].flatMap((l) => [beam(l, [0, 0], [12, 0]), beam(l, [0, 5], [12, 5], 0.4), beam(l, [0, 0], [0, 5]), beam(l, [6, 0], [6, 5]), beam(l, [12, 0], [12, 5])]),
+      slabs: [{ level: 'P1', outline: [[0, 0], [6, 0], [6, 5], [0, 5]], thickness: 0.1, type: 'solid' }],
+      stairs: [], deadLoad: 2, liveLoad: 2,
+    };
+    const f = reviewBuilding(plan);
+    expect(f.map((x) => x.kind)).toEqual(['beamShallow', 'slabThin', 'wallsOneLine', 'wallStopsAbove']);
+    expect(f[0]!.params).toMatchObject({ h: 0.4, span: 6, need: 0.5 });
+    expect(f[2]!.params).toEqual({ dir: 'Y', axis: 'x = 0 m' });
+    expect(f[3]!.params).toEqual({ n: 1, level: 'P1' });
   });
 
   it('flags a span past the beam-and-slab range', () => {
