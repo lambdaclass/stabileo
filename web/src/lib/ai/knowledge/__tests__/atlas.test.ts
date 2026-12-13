@@ -1,0 +1,82 @@
+import { describe, expect, it } from 'vitest';
+import { ATLAS_SCHEMA, APP_WEB, atlasTable, queryAtlas, useAtlas, type AtlasTable } from '../atlas';
+import { findProfile } from '../../../engine/generators/profile-resolve';
+
+describe('the truss atlas', () => {
+  it('carries the provenance of both sweeps and a scenario per row', () => {
+    const t = atlasTable();
+    expect(t.schema).toBe(ATLAS_SCHEMA);
+    expect(t.provenance.sources.map((s) => s.id)).toEqual(['atlas-v0', 'atlas-v1']);
+    for (const s of t.provenance.sources) expect(s.sha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(t.rows.length).toBeGreaterThan(4000);
+    expect(t.rows.every((r) => t.scenarios[r[0]] !== undefined)).toBe(true);
+    const tubes = t.rows.filter((r) => t.scenarios[r[0]]!.chords === 'cf_shs' && t.scenarios[r[0]]!.webs === 'cf_shs');
+    const used = new Set(tubes.flatMap((r) => [r[10], r[11], r[12], r[13]]).filter((i) => i >= 0).map((i) => t.profiles[i]!));
+    expect([...used].filter((p) => !findProfile(p))).toEqual([]);
+  });
+
+  it('reads a base case (gravity, 6 m apart, braced at every node) as v0 computed it, the lightest typology first', () => {
+    const a = queryAtlas({ spanM: 12, liveKnM2: 0.5, deflection: 300 });
+    expect(a.inDomain).toBe(true);
+    if (!a.inDomain) return;
+    const pratt = a.rows.find((r) => r.typology === 'pratt')!;
+    expect(pratt).toMatchObject({ spanOverDepth: 8, band: [7, 10], panels: 6, kgM2: 2.17, interpolated: false });
+    expect(pratt.profiles.topChord).toBe('CF SHS 60x60x3');
+    expect(a.rows.map((r) => r.kgM2)).toEqual([...a.rows.map((r) => r.kgM2)].sort((x, y) => x - y));
+  });
+
+  it('interpolates between computed spans and loads inside one scenario, and says so', () => {
+    const a = queryAtlas({ typology: 'pratt', spanM: 13, liveKnM2: 0.75, deflection: 300 });
+    expect(a.inDomain).toBe(true);
+    if (!a.inDomain) return;
+    expect(a.rows).toHaveLength(1);
+    expect(a.rows[0]!.interpolated).toBe(true);
+  });
+
+  it('answers wind suction and bottom-chord bracing from their own scenarios: Warren wins with high suction, bracing only at supports is far heavier', () => {
+    const high = queryAtlas({ spanM: 24, liveKnM2: 1, suctionKnM2: 1.2 });
+    expect(high.inDomain).toBe(true);
+    if (!high.inDomain) return;
+    expect(high.rows[0]!.typology.startsWith('warren')).toBe(true);
+    expect(high.rows.every((r) => r.scenario.suctionKnM2 === 1.2)).toBe(true);
+    const each = queryAtlas({ typology: 'pratt', spanM: 24, liveKnM2: 1, suctionKnM2: 1.2, bottomBracing: 'each' });
+    const supports = queryAtlas({ typology: 'pratt', spanM: 24, liveKnM2: 1, suctionKnM2: 1.2, bottomBracing: 'supports' });
+    if (!each.inDomain || !supports.inDomain) throw new Error('bracing scenarios');
+    expect(supports.rows[0]!.kgM2 / each.rows[0]!.kgM2).toBeGreaterThan(1.5);
+  });
+
+  it('marks optima deeper than the transportable depth', () => {
+    const a = queryAtlas({ typology: 'pratt', spanM: 42, liveKnM2: 1, maxDepthM: 3 });
+    expect(a.inDomain && a.rows[0]!.tooDeep).toBe(a.inDomain && a.rows[0]!.depthM > 3);
+  });
+
+  it('never reads between scenarios: a suction not computed is out of domain, with the values that were', () => {
+    const a = queryAtlas({ spanM: 24, liveKnM2: 1, suctionKnM2: 0.9 });
+    expect(a.inDomain).toBe(false);
+    if (a.inDomain) return;
+    expect(a.reasons[0]).toMatch(/suctionKnM2 0\.9 was not computed .*computed: 0, 0\.6, 1\.2, 1\.8/);
+    const lateral = queryAtlas({ spanM: 24, liveKnM2: 1, lateral: true });
+    expect(!lateral.inDomain && lateral.reasons[0]).toMatch(/no roof suction/);
+    const far = queryAtlas({ spanM: 60, liveKnM2: 1 });
+    expect(!far.inDomain && far.reasons.join(' ')).toMatch(/span 60 m is outside/);
+    expect('rows' in far).toBe(false);
+  });
+
+  it('takes a newer table of the same schema, and refuses another schema', () => {
+    const t = atlasTable();
+    const howe = t.typologies.indexOf('howe');
+    useAtlas({ ...t, id: 'atlas-next', rows: t.rows.filter((r) => r[1] === howe) } as AtlasTable);
+    try {
+      const a = queryAtlas({ spanM: 12, liveKnM2: 0.5 });
+      expect(a.table).toBe('atlas-next');
+      expect(a.inDomain && a.rows.map((r) => r.typology)).toEqual(['howe']);
+      expect(() => useAtlas({ ...t, schema: 'other/9' })).toThrow(/schema/);
+    } finally {
+      useAtlas(t);
+    }
+  });
+
+  it('builds the flat typologies the app has, and reads the pitched and Fink ones only', () => {
+    expect(Object.entries(APP_WEB).filter(([, w]) => w).map(([k]) => k).sort()).toEqual(['howe', 'k', 'pratt', 'warren']);
+  });
+});

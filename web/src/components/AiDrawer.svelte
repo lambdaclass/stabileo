@@ -53,6 +53,11 @@
   import { draftIssueLines, modelDigest } from '../lib/ai/model-digest';
   import { aiTelemetry, recordFailure, recordResponse } from '../lib/ai/telemetry';
   import { AiToolCallError } from '../lib/ai/capabilities/limits';
+  import KnowledgeCard from './ai/KnowledgeCard.svelte';
+  import { asCompareSpec, estimateSeconds, knowledgeFor, optimizeAlternatives, plainAlternative, rankResults, rankedDigest, type Alternative, type Knowledge } from '../lib/ai/knowledge/alternatives';
+  import type { KnowledgeBrief, KnowledgeChoice } from '../lib/ai/knowledge/brief';
+  import { applySystemSpec } from '../lib/ai/knowledge/system-apply';
+  import type { SystemSpec } from '../lib/ai/knowledge/system-spec';
 
   /**
    * `docked` — the body without its own chrome, for rendering inside a panel.
@@ -135,6 +140,8 @@
     taken?: number;
     /** The generator's own assumptions (i18n keys), written onto the provenance when applied. */
     generatorAssumptions?: string[];
+    /** A brief the app answers from its accumulated knowledge, and the option the person took. */
+    knowledge?: { brief: KnowledgeBrief; knowledge: Knowledge; chosen: KnowledgeChoice | null };
   }
 
   const tray = new AttachmentTray();
@@ -571,6 +578,30 @@
         return;
       }
 
+      if (__PUBLIC_FEATURES__.aiKnowledge && resp.brief) {
+        if (correcting) replacePending(correcting);
+        const brief = $state.snapshot(resp.brief) as KnowledgeBrief;
+        chatMessages.push({
+          role: 'ai', text: resp.message || t('knowledge.intro'), request, turn: conversationHistory.length - 1,
+          knowledge: { brief, knowledge: knowledgeFor(brief), chosen: null },
+          rawAiResponse: resp.rawAiResponse,
+          meta: { modelUsed: resp.meta.modelUsed, latencyMs: resp.meta.latencyMs, tokens: resp.meta.inputTokens + resp.meta.outputTokens },
+        });
+        scrollChatToBottom();
+        return;
+      }
+      if (__PUBLIC_FEATURES__.aiKnowledge && resp.system) {
+        if (correcting) replacePending(correcting);
+        const spec = $state.snapshot(resp.system) as SystemSpec;
+        const draft = placeDraft(() => { applySystemSpec(spec); });
+        pendingDraft = draft;
+        pushDraftMessage({
+          role: 'ai', text: resp.message, changeSummary: resp.changeSummary, rawAiResponse: resp.rawAiResponse, draft, request,
+          meta: { modelUsed: resp.meta.modelUsed, latencyMs: resp.meta.latencyMs, tokens: resp.meta.inputTokens + resp.meta.outputTokens },
+        }, resp.meta, balanceBefore);
+        scrollChatToBottom();
+        return;
+      }
       if (resp.compare) {
         if (correcting) replacePending(correcting);
         chatMessages.push({
@@ -850,6 +881,70 @@
     } finally {
       comparing = false;
     }
+  }
+
+  const EXPLORE_PROMPT = 'Build it now with create_shed or create_roof_truss as you judge best, outside the configurations studied before; do not call knowledge_brief again. The app still checks and sizes what you build.';
+
+  /** What an option costs beyond its draft: seconds of sizing on this device, or the tokens of another AI call. */
+  function knowledgeCost(index: number, c: KnowledgeChoice): { seconds?: number; options?: number; tokens?: number } | null {
+    const k = chatMessages[index]?.knowledge;
+    if (!k) return null;
+    if (c === 'compare' || c === 'optimize') {
+      const alts = c === 'compare' ? k.knowledge.alternatives : optimizeAlternatives($state.snapshot(k.brief) as KnowledgeBrief, $state.snapshot(k.knowledge) as Knowledge);
+      return { seconds: estimateSeconds(alts), options: alts.length };
+    }
+    if (c === 'explore') {
+      const calls = aiTelemetry.session.calls.filter((x) => x.inputTokens > 0);
+      const mean = calls.length ? calls.reduce((n, x) => n + x.inputTokens + x.outputTokens, 0) / calls.length : 12000;
+      return { tokens: Math.round(mean / 100) * 100 };
+    }
+    return null;
+  }
+
+  /** An option of the brief as the draft, remembered as the generator call that builds it. */
+  function draftAlternative(alt: Alternative, from: ChatMessage, choice: KnowledgeChoice) {
+    conversationHistory = [
+      ...conversationHistory,
+      { role: 'user', content: `[The person chose "${choice}" on your brief: ${alt.label}]` },
+      { role: 'assistant', content: draftTurn(alt.summary, alt.call) },
+    ];
+    let placed = { material: '', assumptionKeys: [] as string[] };
+    const draft = placeDraft(() => { placed = placeGenerated(alt.spec, new Date().toISOString()); });
+    pendingDraft = draft;
+    pushDraftMessage({
+      role: 'ai', text: alt.summary, changeSummary: alt.summary, rawAiResponse: `tool_call: ${alt.call.name}(${JSON.stringify(alt.call.input)})`,
+      draft, request: from.request ?? '', generated: alt.spec, generatorAssumptions: placed.assumptionKeys,
+      assumptions: generatedAssumptions(alt.spec, from.request ?? '', placed.material, inPro),
+    }, undefined, null);
+    scrollChatToBottom();
+  }
+
+  async function chooseKnowledge(index: number, c: KnowledgeChoice) {
+    const msg = chatMessages[index];
+    const k = msg?.knowledge;
+    if (!msg || !k || k.chosen || modelBusy || buildLoading || pendingDraft) return;
+    k.chosen = c;
+    const brief = $state.snapshot(k.brief) as KnowledgeBrief;
+    const known = $state.snapshot(k.knowledge) as Knowledge;
+    if (c === 'explore') {
+      void handleBuildSend({ text: t('knowledge.choice.explore'), prompt: EXPLORE_PROMPT });
+      return;
+    }
+    if (c === 'use' || c === 'plain') {
+      draftAlternative(c === 'use' ? known.alternatives[0]! : plainAlternative(brief), msg, c);
+      return;
+    }
+    const alts = c === 'compare' ? known.alternatives : optimizeAlternatives(brief, known);
+    chatMessages.push({ role: 'ai', text: t(c === 'compare' ? 'knowledge.comparing' : 'knowledge.optimizing'), comparison: 'running' });
+    const at = chatMessages.length - 1;
+    scrollChatToBottom();
+    await compareInto(at, asCompareSpec(alts));
+    const row = chatMessages[at];
+    const results = row?.compareId === undefined ? undefined : comparedModels.get(row.compareId);
+    if (!row || !results?.length) return;
+    const ranked = rankResults(results, brief.objective);
+    row.recommended = ranked[0]!.sound ? ranked[0]!.index : -1;
+    noteDraft(msg, rankedDigest(alts, results, ranked, brief.objective, brief.kind === 'truss' ? brief.spanM * (brief.spacingM ?? 6) : null));
   }
 
   async function runEngReview() {
@@ -1374,6 +1469,9 @@
             {/if}
             {#if msg.review}
               <SeniorReviewCard review={msg.review} sizing={modelBusy} blocked={!!pendingDraft} progress={sizingIndex === i ? sizingNow : ''} onSize={() => sizeSteel(i)} onAskFix={() => askFixReview(i)} />
+            {/if}
+            {#if __PUBLIC_FEATURES__.aiKnowledge && msg.knowledge}
+              <KnowledgeCard brief={msg.knowledge.brief} knowledge={msg.knowledge.knowledge} chosen={msg.knowledge.chosen} busy={modelBusy || buildLoading || !!pendingDraft} estimate={(c) => knowledgeCost(i, c)} onChoose={(c) => chooseKnowledge(i, c)} />
             {/if}
             {#if msg.ask}
               <AiAskCard ask={msg.ask} answered={!!msg.answered} active={!msg.answered && !buildLoading && i === lastAskIndex} onAnswer={(a) => answerAsk(i, a)} />

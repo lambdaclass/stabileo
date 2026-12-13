@@ -26,12 +26,19 @@ import { buildingSummary, parseBuildingSpec, type BuildingSpec } from '../../pro
 import { parsePlanBuildingSpec, planBuildingSummary, type PlanBuildingSpec } from '../../pro/ai-building/plan-spec';
 import { CREATE_BRIDGE_TOOL, bridgeSummary, parseBridge } from './bridge-tool';
 import type { BridgeSpec } from '../../bridge/spec';
+import { KNOWLEDGE_BRIEF_TOOL, parseBrief, type KnowledgeBrief } from '../knowledge/brief';
+import { CREATE_SYSTEM_TOOL } from '../knowledge/system-tool';
+import { parseSystemSpec, type SystemSpec } from '../knowledge/system-spec';
+import { systemSpecSummary } from '../knowledge/system-summary';
+import { predimensionBuilding } from '../knowledge/building-sizes';
 
 export type ToolOutcome =
   | { kind: 'snapshot'; snapshot: Record<string, unknown>; message: string; changeSummary?: string }
   | { kind: 'building'; spec: BuildingSpec | PlanBuildingSpec; message: string; changeSummary: string }
   | { kind: 'generated'; spec: GeneratedSpec; message: string; changeSummary: string }
   | { kind: 'bridge'; spec: BridgeSpec; message: string; changeSummary: string }
+  | { kind: 'system'; spec: SystemSpec; message: string; changeSummary: string }
+  | { kind: 'brief'; brief: KnowledgeBrief; message: string }
   | { kind: 'ask'; ask: AskSpec; message: string }
   | { kind: 'compare'; compare: CompareSpec; message: string }
   | { kind: 'refusal'; message: string }
@@ -187,9 +194,11 @@ export function buildPromptParts(locale: string, mode: string, ctx?: ModelContex
   const fixed = (axes ? userAxesSection(axes, mode) : '') + (pro && is3DWorkspace(mode) ? floorPlanGuidance() : '');
   const context = ((ctx ? contextSection(ctx) : '') + (snapshot ? snapshotSection(snapshot) : '')).trim();
   // The site's wind and earthquake, and comparing options by sizing them, are PRO's.
-  const proRules = pro && is3DWorkspace(mode) ? `\n\n${PRO_SHED_RULES}` : '';
+  const proRules = (pro && is3DWorkspace(mode) ? `\n\n${PRO_SHED_RULES}` : '') + (__PUBLIC_FEATURES__.aiKnowledge && is3DWorkspace(mode) ? `\n\n${knowledgeRules(pro)}` : '');
   return { system: systemText(safeLocale, capabilities + fixed, proRules), context: context ? `\n\n${context}` : '' };
 }
+
+const knowledgeRules = (pro: boolean) => `${pro ? 'For a steel shed, warehouse or roof truss, call knowledge_brief with what the request says instead of create_shed or create_roof_truss: the app builds, sizes and compares the options from the solutions computed ahead, and the person chooses how to go on. Call create_shed or create_roof_truss directly only when they ask to skip that. ' : ''}To combine systems (a shed with a mezzanine, a roof of several spans, a special sector) or to change a structure placed with create_system, use create_system, with the same id to change it: what the person drew by hand stays.`;
 
 const PRO_SHED_RULES = "A shed's place is decisive too: it sets the wind and the earthquake the app loads it with. When a shed is asked for without saying where it stands, ask where among the questions (the free answer takes any town), and once it is known pass it as create_shed's site with the values read off CIRSOC 102 and INPRES-CIRSOC 103 for that place. If the person leaves the choice to you, build without site rather than invent a place.\n\nWhen the person asks which option is better, lighter or cheaper, compare them with compare_shed_options: the app builds, sizes and weighs each one, which no rule of thumb does.";
 
@@ -375,6 +384,12 @@ export function outcomeFromToolCall(name: string, input: unknown, currentSnapsho
     const summary = generatedSummary(parametric.spec, parametric.topology);
     return { kind: 'generated', spec: parametric.spec, message: interpretation || summary, changeSummary: summary };
   }
+  if (__PUBLIC_FEATURES__.aiKnowledge && name === KNOWLEDGE_BRIEF_TOOL && pro) return { kind: 'brief', brief: parseBrief(params), message: interpretation };
+  if (__PUBLIC_FEATURES__.aiKnowledge && name === CREATE_SYSTEM_TOOL) {
+    const spec = parseSystemSpec(params);
+    const summary = systemSpecSummary(spec);
+    return { kind: 'system', spec, message: interpretation || summary, changeSummary: summary };
+  }
   if (name === CREATE_BRIDGE_TOOL && pro) {
     const spec = parseBridge(params);
     const summary = bridgeSummary(spec);
@@ -388,7 +403,12 @@ export function outcomeFromToolCall(name: string, input: unknown, currentSnapsho
   }
   if (name === CREATE_BUILDING_TOOL) {
     if (!pro) throw new AiActionError(t('ai.bld.onlyPro'));
-    const spec = parseBuildingSpec(params);
+    const { predimension, ...sizedByRules } = isPlainObject(params) ? params : { predimension: undefined };
+    const spec = parseBuildingSpec(__PUBLIC_FEATURES__.aiKnowledge && isPlainObject(params) ? sizedByRules : params);
+    if (__PUBLIC_FEATURES__.aiKnowledge && predimension === true) {
+      const sized = predimensionBuilding(spec);
+      Object.assign(spec, { column: sized.column, beam: sized.beam, slabThickness: sized.slabThickness });
+    }
     const summary = buildingSummary(spec);
     return { kind: 'building', spec, message: interpretation || summary, changeSummary: summary };
   }

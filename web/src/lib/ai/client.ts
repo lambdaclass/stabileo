@@ -76,6 +76,8 @@ export interface BuildModelResponse {
   /** A structure of the app's generators (a shed, a truss, a vault…), in place of a snapshot. */
   generated?: import('./capabilities/parametric').GeneratedSpec;
   bridge?: import('../bridge/spec').BridgeSpec;
+  system?: import('./knowledge/system-spec').SystemSpec;
+  brief?: import('./knowledge/brief').KnowledgeBrief;
   /** What the AI read and asks before building, in place of a model. */
   ask?: import('./capabilities/ask').AskSpec;
   /** Variants of a shed to build, size and compare, in place of a model. */

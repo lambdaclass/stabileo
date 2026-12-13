@@ -1,0 +1,169 @@
+import { generatedSummary, parseShed, parseTruss, type GeneratedSpec } from '../capabilities/parametric';
+import type { CompareSpec } from '../capabilities/compare';
+import type { OptionResult } from '../../review/compare-run';
+import type { ModelSnapshot } from '../../store/history.svelte';
+import { APP_WEB, queryAtlas, type AtlasAnswer, type AtlasRow } from './atlas';
+import { frameSpacing, roofProfiles, trussDepth } from './predimension';
+import { RULES } from './rules';
+import type { KnowledgeBrief, Objective } from './brief';
+
+/** One option built from the brief, with where its shape and first profiles came from. */
+export interface Alternative {
+  label: string;
+  spec: GeneratedSpec;
+  summary: string;
+  members: number;
+  source: 'atlas' | 'rules' | 'plain';
+  rules: string[];
+  atlas?: AtlasRow;
+  /** The generator call that builds it again, for the AI to correct it from. */
+  call: { name: 'create_shed' | 'create_roof_truss'; input: Record<string, unknown> };
+}
+
+export interface Knowledge {
+  atlas: AtlasAnswer;
+  alternatives: Alternative[];
+  /** Experimental findings that apply to the brief: rule ids, for the card to warn with. */
+  warnings: string[];
+}
+
+const MAX_ALTERNATIVES = 3;
+
+function baseInput(b: KnowledgeBrief, spacing: number): Record<string, unknown> {
+  const loads = { dead_load: b.deadKnM2, live_load: b.liveKnM2 };
+  if (b.kind === 'truss') return { span_m: b.spanM, spacing_m: spacing, ...loads };
+  const frames = Math.max(2, Math.round((b.lengthM ?? 6 * spacing) / spacing) + 1);
+  const bay = Math.round(((b.lengthM ?? spacing * (frames - 1)) / (frames - 1)) * 1000) / 1000;
+  return { span_m: b.spanM, bay_m: bay, frames, clear_height_m: b.clearHeightM ?? 6, ...loads, ...(b.site ? { site: siteInput(b.site) } : {}) };
+}
+
+function siteInput(s: NonNullable<KnowledgeBrief['site']>): Record<string, unknown> {
+  return { place: s.place, wind_speed_m_s: s.windSpeed, exposure: s.exposure, enclosure: s.enclosure, altitude_m: s.altitudeM, seismic_zone: s.seismicZone, soil: s.siteClass, group: s.group };
+}
+
+type Starting = NonNullable<Parameters<typeof parseShed>[1]>['starting'];
+
+function build(b: KnowledgeBrief, input: Record<string, unknown>, starting: Starting, label: string) {
+  const call = { name: b.kind === 'shed' ? 'create_shed' as const : 'create_roof_truss' as const, input: { ...input, ...(starting && Object.keys(starting).length ? { profiles: starting } : {}), interpretation: label } };
+  const parsed = b.kind === 'shed' ? parseShed({ ...input, interpretation: label }, { starting }) : parseTruss({ ...input, interpretation: label }, { starting });
+  return { spec: parsed.spec, summary: generatedSummary(parsed.spec, parsed.topology), members: parsed.topology.members.length, call };
+}
+
+const TYP_LABEL: Record<string, string> = { pratt: 'Pratt', howe: 'Howe', warren: 'Warren', k: 'K' };
+
+/** Options from the computed table: the lightest typologies the app can build, at their best depth. */
+function fromAtlas(b: KnowledgeBrief, rows: AtlasRow[], spacing: number): Alternative[] {
+  const out: Alternative[] = [];
+  for (const r of rows) {
+    const web = APP_WEB[r.typology];
+    if (!web || out.length >= MAX_ALTERNATIVES) continue;
+    const capped = b.maxDepthM !== undefined && b.spanM / r.spanOverDepth > b.maxDepthM;
+    const depth = Math.round((capped ? b.maxDepthM! : b.spanM / r.spanOverDepth) * 100) / 100;
+    const truss = { kind: 'pratt', web, depth_m: depth, panels_per_half: Math.max(2, Math.round(r.panels / 2)) };
+    const label = `${TYP_LABEL[web]} L/${Math.round((b.spanM / depth) * 10) / 10}`;
+    const input = b.kind === 'shed' ? { ...baseInput(b, spacing), truss } : { ...baseInput(b, spacing), ...truss };
+    const built = build(b, input, { chord: r.profiles.topChord, diagonal: r.profiles.web, post: r.profiles.web }, label);
+    out.push({ label, ...built, source: 'atlas', rules: capped ? [RULES.trussTransportDepth.id] : [], atlas: r });
+  }
+  return out;
+}
+
+/** Options from the predimensioning rules when the table does not apply: pitched, flat, and a portal for short spans. */
+function fromRules(b: KnowledgeBrief, spacing: number): Alternative[] {
+  const c = { spanM: b.spanM, bayM: spacing, heightM: b.clearHeightM ?? 6, deadKnM2: b.deadKnM2, liveKnM2: b.liveKnM2 };
+  const flat = trussDepth(b.spanM, b.maxDepthM);
+  const web = (b.suctionKnM2 ?? 0) >= 1.2 ? 'warren' : 'pratt';
+  const name = TYP_LABEL[web]!;
+  const shapes: Array<{ label: string; truss: Record<string, unknown>; kind: 'flat' | 'pitched' | 'rolled'; depthM?: number }> = [
+    { label: `${name}, trapezoidal`, truss: { kind: 'trapezoidal', web }, kind: 'pitched', depthM: Math.max(0.4, b.spanM / 20) + b.spanM / 10 },
+    { label: `${name}, flat L/${Math.round(b.spanM / flat.value.depthM)}`, truss: { kind: 'pratt', web, depth_m: flat.value.depthM, panels_per_half: flat.value.panels / 2 }, kind: 'flat', depthM: flat.value.depthM },
+    ...(b.kind === 'shed' && b.spanM <= 30 ? [{ label: 'Solid-web portal', truss: { kind: 'rolledPortal' }, kind: 'rolled' as const }] : []),
+  ];
+  return shapes.slice(0, MAX_ALTERNATIVES).map((s) => {
+    const sized = roofProfiles(c, { truss: s.kind, ...(s.depthM ? { depthM: s.depthM } : {}) });
+    const input = b.kind === 'shed' ? { ...baseInput(b, spacing), truss: s.truss } : { ...baseInput(b, spacing), ...s.truss };
+    return { label: s.label, ...build(b, input, sized.value, s.label), source: 'rules' as const, rules: [...new Set([...sized.rules, ...(s.kind === 'flat' ? flat.rules : []), ...(web === 'warren' ? [RULES.trussSuctionTypology.id] : [])])] };
+  });
+}
+
+/** What the app knows for a brief: the table's answer and two or three options to build, size and compare. */
+export function knowledgeFor(b: KnowledgeBrief): Knowledge {
+  const spacing = b.spacingM ?? (b.kind === 'shed' ? frameSpacing(b.spanM).value : 6);
+  const atlas = queryAtlas({
+    spanM: b.spanM, liveKnM2: b.liveKnM2, deflection: b.deflection, spacingM: spacing, deadKnM2: b.deadKnM2,
+    ...(b.suctionKnM2 !== undefined ? { suctionKnM2: b.suctionKnM2 } : {}), ...(b.bottomBracing ? { bottomBracing: b.bottomBracing } : {}),
+    ...(b.maxDepthM !== undefined ? { maxDepthM: b.maxDepthM } : {}), lateral: !!b.site && b.suctionKnM2 === undefined,
+  });
+  const alternatives = atlas.inDomain ? fromAtlas(b, atlas.rows, spacing) : fromRules(b, spacing);
+  const warnings = [
+    ...(b.bottomBracing === 'supports' ? [RULES.trussBottomBracing.id] : []),
+    ...((b.suctionKnM2 ?? 0) >= 1.2 ? [RULES.trussSuctionTypology.id] : []),
+    ...(b.maxDepthM !== undefined && b.spanM / 12 > b.maxDepthM ? [RULES.trussTransportDepth.id] : []),
+  ];
+  return { atlas, alternatives: alternatives.length ? alternatives : fromRules(b, spacing), warnings };
+}
+
+/** The brief built with the generator's own defaults, no table and no rules: "generate without studied configurations". */
+export function plainAlternative(b: KnowledgeBrief): Alternative {
+  const spacing = b.spacingM ?? (b.kind === 'shed' ? 6 : 5);
+  return { label: 'Generator defaults', ...build(b, baseInput(b, spacing), {}, 'Generator defaults'), source: 'plain', rules: [] };
+}
+
+/** "Optimize the proposal": the first option at the depths of its band, or a flatless shape at other frame spacings. */
+export function optimizeAlternatives(b: KnowledgeBrief, k: Knowledge): Alternative[] {
+  const first = k.alternatives[0]!;
+  const input = first.call.input;
+  const truss = (b.kind === 'shed' ? input.truss : input) as Record<string, unknown>;
+  const starting = (input.profiles ?? {}) as Starting;
+  const { interpretation: _, profiles: __, ...base } = input;
+  if (truss.kind === 'pratt' && typeof truss.depth_m === 'number') {
+    const ratios = first.atlas ? [first.atlas.band[0], first.atlas.spanOverDepth, first.atlas.band[1]] : [10, 12, 15];
+    return [...new Set(ratios)].map((r) => {
+      const depth = Math.round((b.spanM / r) * 100) / 100;
+      const shaped = { ...truss, depth_m: depth };
+      const label = `${first.label.split(' L/')[0]} L/${r}`;
+      return { ...first, label, ...build(b, b.kind === 'shed' ? { ...base, truss: shaped } : { ...base, ...shaped }, starting, label) };
+    });
+  }
+  if (b.kind !== 'shed') return [first];
+  const bay = Number(base.bay_m);
+  return [bay - 1, bay, bay + 1.5].filter((v) => v >= 4 && v <= 9).map((v) => {
+    const frames = Math.max(2, Math.round((b.lengthM ?? bay * (Number(base.frames) - 1)) / v) + 1);
+    const spacing = Math.round(((b.lengthM ?? v * (frames - 1)) / (frames - 1)) * 1000) / 1000;
+    const label = `${first.label}, ${spacing} m`;
+    return { ...first, label, ...build(b, { ...base, bay_m: spacing, frames }, starting, label) };
+  });
+}
+
+export const asCompareSpec = (alts: readonly Alternative[]): CompareSpec => ({ options: alts.map((a) => ({ label: a.label, spec: a.spec, summary: a.summary })) });
+
+function distinctProfiles(s: ModelSnapshot): number {
+  const used = new Set(s.elements.map(([, e]) => e.sectionId));
+  return new Set(s.sections.filter(([id]) => used.has(id)).map(([, x]) => x.name)).size;
+}
+
+export interface Ranked { index: number; kg: number; profiles: number; joints: number; deflectionN: number | null; sound: boolean }
+
+/** The sized options ordered by the objective; an option that does not pass goes last whatever it weighs. */
+export function rankResults(results: readonly OptionResult[], objective: Objective): Ranked[] {
+  const rows = results.map((r, index) => ({
+    index, kg: r.kg, profiles: distinctProfiles(r.snapshot), joints: r.snapshot.nodes.length,
+    deflectionN: r.deflection?.n ?? null, sound: r.converged && !r.unresolved.length,
+  }));
+  const key = (r: Ranked) => objective === 'profiles' ? r.profiles : objective === 'joints' ? r.joints : objective === 'deflection' ? -(r.deflectionN ?? 0) : r.kg;
+  return rows.sort((a, b) => Number(b.sound) - Number(a.sound) || key(a) - key(b) || a.kg - b.kg);
+}
+
+/** Seconds a comparison takes on this device, roughly: each option is solved and sized pass by pass. */
+export function estimateSeconds(alts: readonly Alternative[]): number {
+  return Math.max(5, Math.round(alts.reduce((s, a) => s + 4 + a.members / 40, 0)));
+}
+
+/** The comparison in numbers, for the AI to explain and nothing to recompute. */
+export function rankedDigest(alts: readonly Alternative[], results: readonly OptionResult[], ranked: readonly Ranked[], objective: Objective, areaM2: number | null = null): string {
+  const lines = ranked.map((r, k) => {
+    const a = alts[r.index]!, res = results[r.index]!;
+    return `${k + 1}. ${a.label}: ${(r.kg / 1000).toFixed(2)} t${res.perM2 ?? (areaM2 ? r.kg / areaM2 : null) ? `, ${(res.perM2 ?? r.kg / areaM2!).toFixed(1)} kg/m²` : ''}, ${r.profiles} profiles, ${r.joints} joints, deflection ${r.deflectionN ? `L/${r.deflectionN}` : 'n/a'}${res.worst !== null ? `, worst ratio ${res.worst.toFixed(2)}` : ''}${r.sound ? '' : ', does not pass'} (${a.source}${a.rules.length ? `: ${a.rules.join(', ')}` : ''})`;
+  });
+  return `Options built, sized by CIRSOC 301 and ranked by ${objective}:\n${lines.join('\n')}`;
+}

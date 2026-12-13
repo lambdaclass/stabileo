@@ -11,6 +11,8 @@ import { compactSnapshotForAi, normalizeSnapshotReleases } from '../build-model'
 import { placeGenerated } from '../generated-place';
 import { draftBuilding } from '../../pro/ai-building/draft';
 import { placeBridge } from '../bridge-place';
+import { applySystemSpec } from '../knowledge/system-apply';
+import { knowledgeFor } from '../knowledge/alternatives';
 import { benchModelFromStore } from './model';
 import { scoreModel, type BenchExpect, type BenchScore } from './score';
 
@@ -53,6 +55,8 @@ function place(o: ToolOutcome): boolean {
   if (o.kind === 'generated') { placeGenerated(o.spec, '2026-01-01T00:00:00Z'); return true; }
   if (o.kind === 'building') { draftBuilding(o.spec); return true; }
   if (o.kind === 'bridge') { placeBridge(o.spec); return true; }
+  if (o.kind === 'system') { applySystemSpec(o.spec); return true; }
+  if (o.kind === 'brief') { placeGenerated(knowledgeFor(o.brief).alternatives[0]!.spec, '2026-01-01T00:00:00Z'); return true; }
   return false;
 }
 

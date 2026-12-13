@@ -1,6 +1,8 @@
 import { editModelSchema } from './edit-model';
 import { parametricToolDefinitions, CREATE_SHED_TOOL } from './parametric';
 import { bridgeToolDefinition } from './bridge-tool';
+import { briefToolDefinition } from '../knowledge/brief';
+import { systemToolDefinition } from '../knowledge/system-tool';
 import { compareToolDefinition } from './compare';
 import { askToolDefinition } from './ask';
 import { SECTIONS } from './sections';
@@ -400,6 +402,10 @@ export function toolDefinitions(analysisMode: string, hasModel: boolean, pro = f
     const { interpretation: _, ...properties } = shed.input_schema.properties as Record<string, unknown>;
     tools.push(compareToolDefinition({ type: 'object', properties, required: shed.input_schema.required.filter((r: string) => r !== 'interpretation') }, INTERPRETATION));
   }
+  if (__PUBLIC_FEATURES__.aiKnowledge && isSpaceProtocol(analysisMode)) {
+    tools.push(systemToolDefinition(INTERPRETATION));
+    if (pro) tools.push(briefToolDefinition(INTERPRETATION, pro));
+  }
   tools.push(askToolDefinition(INTERPRETATION));
   if (hasModel) {
     tools.push({
@@ -408,6 +414,10 @@ export function toolDefinitions(analysisMode: string, hasModel: boolean, pro = f
       input_schema: editModelSchema(CREATE_MODEL_SCHEMA, INTERPRETATION),
     });
   }
-  if (pro && isSpaceProtocol(analysisMode)) tools.push(buildingToolDefinition(), planBuildingToolDefinition(), bridgeToolDefinition(INTERPRETATION));
+  if (pro && isSpaceProtocol(analysisMode)) {
+    const building = buildingToolDefinition();
+    if (__PUBLIC_FEATURES__.aiKnowledge) (building.input_schema.properties as Record<string, unknown>).predimension = { type: 'boolean', description: 'true to leave the sizes out and let the app size columns, beams and slabs from the spans and storeys by its predimensioning rules' };
+    tools.push(building, planBuildingToolDefinition(), bridgeToolDefinition(INTERPRETATION));
+  }
   return tools;
 }
