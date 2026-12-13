@@ -3,6 +3,7 @@ import { validateProfile } from '../validate';
 import { corroboration, reachesChecked } from '../redundancy';
 import type { Source } from '../types';
 import en1992 from '../profiles/rc/en-1992-1-1.json';
+import { SHIPPED_PROFILES } from '../registry';
 
 type Doc = Record<string, any>;
 const copy = <T>(x: T): T => JSON.parse(JSON.stringify(x));
@@ -36,6 +37,37 @@ describe('corroboration', () => {
     const noOfficial: Source[] = SOURCES.map((s) => (s.kind === 'official' || s.kind === 'legal' ? { ...s, kind: 'faithfulCopy' } : s));
     expect(corroboration(noOfficial, { clause: 'x', alsoIn: ['guide', 'course'] })).toMatchObject({ weight: 6, hasOfficial: false });
     expect(reachesChecked(corroboration(noOfficial, { clause: 'x', alsoIn: ['guide', 'course'] }))).toBe(false);
+  });
+});
+
+describe('independent works', () => {
+  const ONE_CODE: Source[] = [
+    { id: 'code-2025', title: 'The code, 2025', edition: '2025', kind: 'official', work: 'The code' },
+    { id: 'gazette', title: 'Its reproduction in the gazette', edition: '2025', kind: 'legal', work: 'The code' },
+    { id: 'code-2005', title: 'The code, 2005', edition: '2005', kind: 'official', work: 'The code' },
+    { id: 'mirror', title: 'A faithful copy', edition: '2025', kind: 'faithfulCopy', work: 'The code' },
+    { id: 'notes', title: 'Course notes', edition: '2024', kind: 'university' },
+    { id: 'manual', title: 'A design manual', edition: '2023', kind: 'handbook' },
+  ];
+
+  it('counts one code once, at its strongest source, however many editions and copies cite it', () => {
+    const all = { clause: 'x', alsoIn: ['gazette', 'code-2005', 'mirror'] };
+    expect(corroboration(ONE_CODE, all)).toMatchObject({ weight: 3, hasOfficial: true });
+    expect(reachesChecked(corroboration(ONE_CODE, all))).toBe(false);
+  });
+
+  it('reaches checked once independent works join the code', () => {
+    expect(corroboration(ONE_CODE, { clause: 'x', alsoIn: ['gazette', 'notes'] }).weight).toBe(5);
+    expect(reachesChecked(corroboration(ONE_CODE, { clause: 'x', alsoIn: ['gazette', 'notes', 'manual'] }))).toBe(true);
+  });
+
+  it('a source without a work is its own', () => {
+    expect(corroboration(SOURCES, { clause: 'x', alsoIn: ['scan', 'scan2'] }).weight).toBe(5);
+  });
+
+  it('every source of a shipped profile names the work it belongs to', () => {
+    const missing = SHIPPED_PROFILES.flatMap((p) => (p as { meta: { id: string; sources: Source[] } }).meta.sources.filter((s) => !s.work).map((s) => `${(p as { meta: { id: string } }).meta.id}: ${s.id}`));
+    expect(missing).toEqual([]);
   });
 });
 
@@ -89,10 +121,10 @@ describe('a row cite that only corroborates', () => {
     expect(occupancyEntries(p as never)[0]!.refs.map((r) => r.clause)).toEqual(['Tabla 4.1', '4.13']);
   });
 
-  it('marks checked the CIRSOC rows read in the official text, the Boletín Oficial annex and the 2005 table, and leaves the rest', async () => {
+  it('keeps the CIRSOC rows transcribed: the official text, its Boletín Oficial annex and the 2005 table are one work', async () => {
     const { loadsProfile } = await import('../registry');
     const rows = loadsProfile('cirsoc-101-2025').imposed.occupancies.rows;
-    expect(rows.find((r) => r.key === 'oficina')!.status).toBe('checked');
+    expect(rows.find((r) => r.key === 'oficina')!.status).toBe('transcribed');
     expect(rows.find((r) => r.key === 'garaje_autos')!.status).toBeUndefined();
     expect(validateProfile(loadsProfile('cirsoc-101-2025') as never)).toEqual([]);
   });

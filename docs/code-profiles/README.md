@@ -67,8 +67,10 @@ text. A source's `kind` sets its weight:
 | `handbook` | A manual, textbook, official commentary or published worked example | 2 |
 | `thirdParty` | Anything of unclear provenance | 1 |
 
-The validator adds the weights of the distinct sources a value's cites name (its own source and
-`alsoIn`) and refuses `checked` below 6 or without an official or legal source. When the sources
+The validator adds the weights of the independent works a value's cites name (its own source and
+`alsoIn`) and refuses `checked` below 6 or without an official or legal source. A source declares its
+`work`, the text it is an edition, a reproduction or a part of: every edition of a code, its copy in a
+gazette and a faithful copy of it are one work, and count once, at the weight of the strongest. When the sources
 disagree, the official text rules, the value stays `toConfirm`, and the disagreement goes in the
 code's file under
 [`research/papers/building-codes/docs/`](../../research/papers/building-codes/docs/README.md): it

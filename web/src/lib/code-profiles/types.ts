@@ -39,8 +39,12 @@ export const CODE_TEXT_KINDS: readonly SourceKind[] = ['official', 'legal', 'fai
 /** A value is checked when the sources it was read in weigh this much, one of them official or legal. */
 export const CHECKED_WEIGHT = 6;
 
-/** `id` is the regulation id the app cites a code text by; any id for the other kinds. */
-export interface Source { id: string; title: string; edition: string; kind: SourceKind; url?: string }
+/**
+ * `id` is the regulation id the app cites a code text by; any id for the other kinds. `work` is the text a source
+ * is an edition, a reproduction or a part of: sources of one work count once, at the weight of the strongest
+ * (METHOD.md, and the independence theorem of `lean/BuildingCodes/Method.lean`). Absent, the source is its own work.
+ */
+export interface Source { id: string; title: string; edition: string; kind: SourceKind; url?: string; work?: string }
 export type Role = 'loads' | 'rc' | 'steel' | 'timber';
 export type Maturity = 'draft' | 'provisional' | 'validated';
 export interface Meta {

@@ -136,6 +136,7 @@ function checkMeta(c: Checker, meta: unknown) {
     if (!isObj(s) || !isStr(s.id) || !isStr(s.title) || !isStr(s.edition)) return c.fail(`meta.sources.${i}`, 'a source needs id, title and edition');
     if (!kinds.includes(s.kind as SourceKind)) c.fail(`meta.sources.${i}.kind`, `must be one of ${kinds.join(', ')}`);
     if (s.url !== undefined && !(isStr(s.url) && /^https?:\/\//.test(s.url))) c.fail(`meta.sources.${i}.url`, 'an http(s) address');
+    if (s.work !== undefined && !isStr(s.work)) c.fail(`meta.sources.${i}.work`, 'the name of the text the source belongs to');
   });
 }
 
