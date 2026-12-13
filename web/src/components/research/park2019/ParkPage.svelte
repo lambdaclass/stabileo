@@ -25,6 +25,8 @@
   const SCALE = 15;
   const MAX_DEG = 45;
   const VIEW: [number, number, number, number] = [-40, -8, 40, 275];
+  const PHONE_VIEW: [number, number, number, number] = [-45, -8, 95, 275];
+  let narrow = $state(false);
 
   let params = $state<Params>(defaults());
   let show = $state<Show>('bracing');
@@ -195,11 +197,15 @@
   }
 
   onMount(() => {
+    const phone = matchMedia('(max-width: 520px)');
+    narrow = phone.matches;
+    const onPhone = () => { narrow = phone.matches; };
+    phone.addEventListener('change', onPhone);
     playback.setCount(STEPS);
     playback.startAutoplay({ reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches, narrow: matchMedia('(max-width: 600px)').matches });
     const observer = new IntersectionObserver(([entry]) => playback.setVisible(entry.isIntersecting));
     observer.observe(host);
-    return () => { request++; clearTimeout(debounce); observer.disconnect(); playback.dispose(); };
+    return () => { request++; clearTimeout(debounce); observer.disconnect(); playback.dispose(); phone.removeEventListener('change', onPhone); };
   });
 </script>
 
@@ -234,7 +240,7 @@
       <p class="source" aria-live="polite" data-testid="source">{sourceText}</p>
       <Segmented label={t.show} options={(['bracing', 'columns'] as Show[]).map((s) => ({ id: s, label: t.shows[s] }))} bind:value={show} onchange={() => playback.interact()} />
       <StabileoViewer plane="elevation" editorButton={false} xy={geometry.xy} depth={geometry.depth} cells={geometry.cells} cellSize={2} {values} perCell
-        {range} colourMap="diverging" title={t.viewerTitle} unit="MN" displacement={disp.inPlane} depthDisplacement={disp.depth} deformScale={SCALE} lineWidth={2} view={VIEW} hideCell={hiddenCell}
+        {range} colourMap="diverging" title={t.viewerTitle} unit="MN" displacement={disp.inPlane} depthDisplacement={disp.depth} deformScale={SCALE} lineWidth={2} view={narrow ? PHONE_VIEW : VIEW} hideCell={hiddenCell}
         status={[{ label: t.statusWind, value: deg(degShown) }, { label: t.statusChevron, value: mn(now.chevron.force) }]}
         height="clamp(18rem, 48dvh, 28rem)" ariaLabel={t.alt} oninteract={() => playback.interact()} />
       <p class="hint">{fill(t.viewerNote, { scale: num(SCALE) })}</p>
@@ -273,7 +279,7 @@
         <p class="hint">{p.load === 'same' ? t.faceNoteSame : t.faceNoteMeasured}</p>
         <LineChart {series} dataTable xLabel={t.chartX} yLabel={t.chartY} height={240} point={chartPoint}>
           {#snippet scatter(s: Series, sx: (v: number) => number, sy: (v: number) => number)}
-            {#each s.points as q}<circle cx={sx(q[0])} cy={sy(q[1])} r="4.5" style:fill={s.name === t.seriesPaper ? 'none' : s.color} style:stroke={s.color} stroke-width="2" />{/each}
+            {#each s.points as q}<circle cx={sx(q[0])} cy={sy(q[1])} r={s.name === t.seriesPaper ? 8 : 4.5} style:fill={s.name === t.seriesPaper ? 'none' : s.color} style:stroke={s.color} stroke-width="2" />{/each}
           {/snippet}
         </LineChart>
         <p class="hint">{t.chartNote}</p>
