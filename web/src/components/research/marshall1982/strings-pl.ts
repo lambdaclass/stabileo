@@ -64,7 +64,7 @@ export const pl: Strings = {
   joints: 'Połączenia podłużnic',
   jointOptions: { pinned: 'Przegubowe', continuous: 'Ciągłe' },
   viewerTitle: 'Przenoszona siła',
-  viewerNote: 'Rozciąganie w prętach, pionowa siła poprzeczna w belkach. Deformacja narysowana w powiększeniu {scale} razy.',
+  viewerNote: 'Każdy pręt ma kolor według siły w nakrętce, która trzyma belkę skrzynkową pod nim, każda belka według swojej pionowej siły poprzecznej. Deformacja narysowana w powiększeniu {scale} razy.',
   governing: 'Najbliżej zniszczenia',
   resultsTitle: 'Połączenia czwartego piętra',
   colDetail: 'Detal',

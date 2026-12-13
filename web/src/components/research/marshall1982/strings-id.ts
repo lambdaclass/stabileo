@@ -64,7 +64,7 @@ export const id: Strings = {
   joints: 'Sambungan balok memanjang',
   jointOptions: { pinned: 'Bersendi', continuous: 'Menerus' },
   viewerTitle: 'Gaya yang dipikul',
-  viewerNote: 'Tarik pada batang gantung, geser vertikal pada balok. Bentuk deformasi digambar {scale} kali lebih besar.',
+  viewerNote: 'Setiap batang diwarnai menurut gaya pada mur yang menahan balok kotak di bawahnya, setiap balok menurut geser vertikalnya. Bentuk deformasi digambar {scale} kali lebih besar.',
   governing: 'Paling dekat dengan kegagalan',
   resultsTitle: 'Sambungan lantai empat',
   colDetail: 'Detail',

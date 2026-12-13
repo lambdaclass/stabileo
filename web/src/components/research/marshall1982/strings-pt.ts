@@ -64,7 +64,7 @@ export const pt: Strings = {
   joints: 'Ligações das longarinas',
   jointOptions: { pinned: 'Articuladas', continuous: 'Contínuas' },
   viewerTitle: 'Força transmitida',
-  viewerNote: 'Tração nos tirantes, cortante vertical nas vigas. A deformada é desenhada {scale} vezes maior.',
+  viewerNote: 'Cada tirante é colorido pela força na porca que sustenta a viga-caixão abaixo dele, e cada viga pelo seu cortante vertical. A deformada é desenhada {scale} vezes maior.',
   governing: 'Mais perto da ruptura',
   resultsTitle: 'As ligações do quarto andar',
   colDetail: 'Detalhe',

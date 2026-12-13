@@ -64,7 +64,7 @@ export const ko: Strings = {
   joints: '세로보 접합',
   jointOptions: { pinned: '핀', continuous: '연속' },
   viewerTitle: '부재가 받는 힘',
-  viewerNote: '행거는 인장력, 보는 연직 전단력. 변형 형상은 {scale}배 확대해 그립니다.',
+  viewerNote: '각 행거는 그 아래 박스 보를 받치는 너트에 걸리는 힘으로, 각 보는 연직 전단력으로 색칠합니다. 변형 형상은 {scale}배 확대해 그립니다.',
   governing: '파괴에 가장 가까움',
   resultsTitle: '4층 접합부',
   colDetail: '상세',

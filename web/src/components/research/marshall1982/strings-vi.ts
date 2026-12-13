@@ -64,7 +64,7 @@ export const vi: Strings = {
   joints: 'Liên kết dầm dọc',
   jointOptions: { pinned: 'Khớp', continuous: 'Liên tục' },
   viewerTitle: 'Lực truyền qua',
-  viewerNote: 'Lực kéo trong thanh treo, lực cắt đứng trong dầm. Dạng biến dạng được vẽ lớn hơn {scale} lần.',
+  viewerNote: 'Mỗi thanh treo được tô màu theo lực tại đai ốc đỡ dầm hộp bên dưới nó, mỗi dầm theo lực cắt đứng. Dạng biến dạng được vẽ lớn hơn {scale} lần.',
   governing: 'Gần phá hoại nhất',
   resultsTitle: 'Các liên kết tầng bốn',
   colDetail: 'Chi tiết',

@@ -64,7 +64,7 @@ export const zh: Strings = {
   joints: '纵梁连接',
   jointOptions: { pinned: '铰接', continuous: '连续' },
   viewerTitle: '构件承受的力',
-  viewerNote: '吊杆为拉力，梁为竖向剪力。变形放大 {scale} 倍绘制。',
+  viewerNote: '每根吊杆按托住其下方箱形梁的螺母处的力着色，每根梁按其竖向剪力着色。变形放大 {scale} 倍绘制。',
   governing: '最接近破坏',
   resultsTitle: '四层节点',
   colDetail: '构造',

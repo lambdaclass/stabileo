@@ -64,7 +64,7 @@ export const it: Strings = {
   joints: 'Collegamenti delle travi longitudinali',
   jointOptions: { pinned: 'Incernierati', continuous: 'Continui' },
   viewerTitle: 'Forza trasmessa',
-  viewerNote: 'Trazione nei tiranti, taglio verticale nelle travi. Deformata disegnata {scale} volte più grande.',
+  viewerNote: 'Ogni tirante è colorato secondo la forza nel dado che regge la trave a cassone sottostante, ogni trave secondo il suo taglio verticale. Deformata disegnata {scale} volte più grande.',
   governing: 'Più vicino alla rottura',
   resultsTitle: 'I collegamenti del quarto piano',
   colDetail: 'Dettaglio',

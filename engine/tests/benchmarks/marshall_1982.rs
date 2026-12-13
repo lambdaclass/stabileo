@@ -125,13 +125,25 @@ fn round(v: f64, digits: i32) -> f64 {
     (v * s).round() / s + 0.0
 }
 
-/// Per element, the force it carries vertically: rod tension, beam vertical shear (local z is up).
-pub fn member_forces(case: &Value, r: &AnalysisResults3D) -> Vec<(u64, f64)> {
+/// Per drawn element: for a rod, the force at the connection whose box beam it carries (`run`);
+/// for a beam, its vertical shear (local z is up); for a cross beam, its axial force.
+pub fn member_forces(case: &Value, run: &Run) -> Vec<(u64, f64)> {
+    let r = &run.results;
+    let at = |id: &str| run.connections.iter().find(|(c, _)| c == id).unwrap().1;
     case["elements"].as_array().unwrap().iter().filter_map(|e| {
         let id = e[0].as_u64().unwrap();
         let f = r.element_forces.iter().find(|f| f.element_id as u64 == id)?;
         let role = e[1].as_str().unwrap();
-        Some((id, if role.contains("Rod") || role == "crossBeam" { f.n_start } else { f.vz_start }))
+        let hanger = case["connections"].as_array().unwrap().iter().find(|c| match role {
+            "upperRod" => c["floor"] == "fourth" && c["upperRod"].as_u64() == Some(id),
+            _ if role.starts_with("lowerRod") => c["floor"] == "second" && c[role].as_u64() == Some(id),
+            _ => false,
+        });
+        Some((id, match hanger {
+            Some(c) => at(c["id"].as_str().unwrap()),
+            None if role == "crossBeam" => f.n_start,
+            None => f.vz_start,
+        }))
     }).collect()
 }
 
@@ -206,10 +218,11 @@ fn marshall_1982_walkway_hangers() {
     }
     let mut published = vec![];
     for (id, name, source, reference, computed, tolerance) in rows {
+        let (reference, computed) = (round(reference, 9), round(computed, 9));
         let observed = (computed - reference).abs();
         assert!(observed <= tolerance, "{id}: {computed} against {reference}");
         published.push(json!({"id": id, "name": name, "source": format!("Marshall et al. (1982), NBS BSS 143, {source}"), "unit": "kN",
-            "reference": round(reference, 9), "computed": round(computed, 9), "metric": "absolute difference", "observed": round(observed, 9), "tolerance": round(tolerance, 9), "passed": true}));
+            "reference": reference, "computed": computed, "metric": "absolute difference", "observed": observed, "tolerance": round(tolerance, 9), "passed": true}));
     }
     println!("design as built {:.4} kip, original {:.4} kip, ratio {doubling:.4}", largest_fourth(&as_built) / kip, largest_fourth(&original) / kip);
 
@@ -234,7 +247,7 @@ fn marshall_1982_walkway_hangers() {
                     disp.sort_by_key(|d| d.0);
                     entry["ux"] = json!(disp.iter().map(|d| round(d.1, 7)).collect::<Vec<_>>());
                     entry["uz"] = json!(disp.iter().map(|d| round(d.2, 7)).collect::<Vec<_>>());
-                    entry["forces"] = json!(member_forces(&case, &r.results).iter().map(|(_, f)| round(*f, 6)).collect::<Vec<_>>());
+                    entry["forces"] = json!(member_forces(&case, &r).iter().map(|(_, f)| round(*f, 6)).collect::<Vec<_>>());
                 }
                 cases.insert(name.to_string(), entry);
             }

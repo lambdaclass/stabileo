@@ -59,7 +59,7 @@ type Raw = {
   elementForces: { elementId: number; nStart: number; vzStart: number }[];
   reactions: { fz: number }[];
 };
-/** One solve: the force at each box beam-hanger rod connection (kN, order of CONNECTIONS), each drawn member's vertical force, the nodal ux and uz. */
+/** One solve: the force at each box beam-hanger rod connection (kN, order of CONNECTIONS); per drawn member, for a rod the force at the connection whose box beam it carries, for a beam its vertical shear; the nodal ux and uz. */
 export type Run = { connections: number[]; forces: number[]; ux: number[]; uz: number[] };
 
 /** The upper rod's nut carries the whole hanger when the lower rod hangs from the box beam (as built); with a continuous rod only the box beam's own share. */
@@ -72,9 +72,11 @@ export function readRun(d: Detail, raw: Raw): Run {
     const upper = tension(c.upperRod as number);
     return d === 'asBuilt' ? upper : upper - lower;
   });
+  const hanger = new Map<number, number>();
+  shared.connections.forEach((c, i) => hanger.set((c.floor === 'fourth' ? c.upperRod : c[lowerRole(d)]) as number, connections[i]));
   const forces = elementsOf(d).map(([id, role]) => {
     const f = byId.get(id as number)!;
-    return (role as string).includes('Rod') || role === 'crossBeam' ? f.nStart : f.vzStart;
+    return hanger.get(id as number) ?? (role === 'crossBeam' ? f.nStart : f.vzStart);
   });
   const disp = [...raw.displacements].sort((a, b) => a.nodeId - b.nodeId);
   const run = { connections, forces, ux: disp.map((v) => v.ux), uz: disp.map((v) => v.uz) };

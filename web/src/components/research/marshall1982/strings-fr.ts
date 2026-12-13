@@ -64,7 +64,7 @@ export const fr: Strings = {
   joints: 'Liaisons des longerons',
   jointOptions: { pinned: 'Articulées', continuous: 'Continues' },
   viewerTitle: 'Effort transmis',
-  viewerNote: 'Traction dans les tiges, effort tranchant vertical dans les poutres. Déformée dessinée {scale} fois plus grande.',
+  viewerNote: 'Chaque tige est colorée selon l’effort dans l’écrou qui porte la poutre-caisson au-dessous, chaque poutre selon son effort tranchant vertical. Déformée dessinée {scale} fois plus grande.',
   governing: 'Le plus près de la rupture',
   resultsTitle: 'Les assemblages du quatrième étage',
   colDetail: 'Détail',

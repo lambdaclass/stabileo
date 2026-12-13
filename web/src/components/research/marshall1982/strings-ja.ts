@@ -64,7 +64,7 @@ export const ja: Strings = {
   joints: '縦桁の接合',
   jointOptions: { pinned: 'ピン', continuous: '連続' },
   viewerTitle: '部材が受け持つ力',
-  viewerNote: '吊り材は引張力、梁は鉛直せん断力。変形は {scale} 倍に拡大して表示。',
+  viewerNote: '各吊り材は、その下の箱形梁を支えるナットにかかる力で、各梁は鉛直せん断力で色分けしています。変形は {scale} 倍に拡大して表示。',
   governing: '破壊に最も近い',
   resultsTitle: '4 階の接合部',
   colDetail: '納まり',

@@ -4,7 +4,7 @@
   "command": "python3 -I research/case-studies/marshall-1982/reference.py",
   "files_sha256": {
     "hand-statics.json": "53e26af9a67a3b76396facde89e6a503a27efc9c9cad72f4bec4e3427605c1db",
-    "published_comparison.json": "6e1449fedc3c7ea6777c3cd4d34f024b3eec2779caf835b2b5de40dc1899b886",
+    "published_comparison.json": "1d75111b719957faba263c9b10cde774fc832ddd479403d349a9024bc87ee3b6",
     "report-data.json": "27b19e14676935678032b62bdaeca5c123e4783bacf4d04c90e95a1dc24d5fa2"
   }
 }

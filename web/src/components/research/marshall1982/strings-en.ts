@@ -63,7 +63,7 @@ export const en = {
   joints: 'Stringer joints',
   jointOptions: { pinned: 'Hinged', continuous: 'Continuous' } as Record<string, string>,
   viewerTitle: 'Force carried',
-  viewerNote: 'Tension in the rods, vertical shear in the beams. Deformed shape drawn {scale} times larger.',
+  viewerNote: 'Each rod is coloured by the force at the nut that holds the box beam below it, each beam by its vertical shear. Deformed shape drawn {scale} times larger.',
   governing: 'Closest to failure',
   resultsTitle: 'The fourth floor connections',
   colDetail: 'Detail',

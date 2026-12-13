@@ -64,7 +64,7 @@ export const tr: Strings = {
   joints: 'Boyuna kiriş birleşimleri',
   jointOptions: { pinned: 'Mafsallı', continuous: 'Sürekli' },
   viewerTitle: 'Taşınan kuvvet',
-  viewerNote: 'Çubuklarda çekme, kirişlerde düşey kesme. Şekil değiştirmiş biçim {scale} kat büyütülmüştür.',
+  viewerNote: 'Her çubuk, altındaki kutu kirişi taşıyan somundaki kuvvete göre, her kiriş düşey kesme kuvvetine göre renklendirilir. Şekil değiştirmiş biçim {scale} kat büyütülmüştür.',
   governing: 'Göçmeye en yakın',
   resultsTitle: 'Dördüncü kat birleşimleri',
   colDetail: 'Detay',

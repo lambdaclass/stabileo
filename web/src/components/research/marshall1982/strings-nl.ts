@@ -64,7 +64,7 @@ export const nl: Strings = {
   joints: 'Verbindingen van de langsliggers',
   jointOptions: { pinned: 'Scharnierend', continuous: 'Doorgaand' },
   viewerTitle: 'Overgedragen kracht',
-  viewerNote: 'Trek in de staven, verticale dwarskracht in de liggers. De vervorming is {scale} keer vergroot getekend.',
+  viewerNote: 'Elke staaf is gekleurd naar de kracht in de moer die de kokerligger eronder draagt, elke ligger naar zijn verticale dwarskracht. De vervorming is {scale} keer vergroot getekend.',
   governing: 'Dichtst bij bezwijken',
   resultsTitle: 'De verbindingen op de vierde verdieping',
   colDetail: 'Detail',

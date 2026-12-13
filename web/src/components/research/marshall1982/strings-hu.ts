@@ -64,7 +64,7 @@ export const hu: Strings = {
   joints: 'A hossztartók kapcsolata',
   jointOptions: { pinned: 'Csuklós', continuous: 'Folytatólagos' },
   viewerTitle: 'Átvitt erő',
-  viewerNote: 'Húzás a rudakban, függőleges nyíróerő a gerendákban. Az alakváltozás {scale}-szeresére nagyítva.',
+  viewerNote: 'Minden rúd színe az alatta lévő szekrénytartót tartó anyában ható erőt, minden gerendáé a függőleges nyíróerőt mutatja. Az alakváltozás {scale}-szeresére nagyítva.',
   governing: 'Legközelebb a tönkremenetelhez',
   resultsTitle: 'A negyedik emeleti kapcsolatok',
   colDetail: 'Részlet',

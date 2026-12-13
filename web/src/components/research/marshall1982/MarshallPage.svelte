@@ -37,7 +37,7 @@
   let request = 0;
   const playback = new Playback(70, 1600);
 
-  const replaying = $derived(source === 'replay' && playback.auto);
+  const replaying = $derived(source === 'replay' && playback.auto && playback.playing);
   const shownDetail = $derived<Detail>(replaying ? (playback.shown < STEPS ? 'original' : 'asBuilt') : detail);
   const shown = $derived(replaying ? replayAnalysis((playback.shown % STEPS) / (STEPS - 1)) : result);
   const run = $derived(shown[shownDetail].shown);

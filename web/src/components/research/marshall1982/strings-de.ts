@@ -64,7 +64,7 @@ export const de: Strings = {
   joints: 'Anschlüsse der Längsträger',
   jointOptions: { pinned: 'Gelenkig', continuous: 'Durchlaufend' },
   viewerTitle: 'Übertragene Kraft',
-  viewerNote: 'Zug in den Stäben, vertikale Querkraft in den Trägern. Die Verformung ist {scale}-fach überhöht.',
+  viewerNote: 'Jeder Stab ist nach der Kraft an der Mutter eingefärbt, die den Kastenträger darunter hält, jeder Träger nach seiner vertikalen Querkraft. Die Verformung ist {scale}-fach überhöht.',
   governing: 'Am nächsten am Versagen',
   resultsTitle: 'Die Anschlüsse im vierten Stock',
   colDetail: 'Detail',

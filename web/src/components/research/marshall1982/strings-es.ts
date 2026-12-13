@@ -64,7 +64,7 @@ export const es: Strings = {
   joints: 'Uniones de los largueros',
   jointOptions: { pinned: 'Articuladas', continuous: 'Continuas' },
   viewerTitle: 'Fuerza que lleva',
-  viewerNote: 'Tracción en los tensores, corte vertical en las vigas. La deformada se dibuja {scale} veces más grande.',
+  viewerNote: 'Cada tensor se colorea según la fuerza en la tuerca que sostiene la viga cajón de abajo, y cada viga según su corte vertical. La deformada se dibuja {scale} veces más grande.',
   governing: 'Más cerca de la falla',
   resultsTitle: 'Las conexiones del cuarto piso',
   colDetail: 'Detalle',
