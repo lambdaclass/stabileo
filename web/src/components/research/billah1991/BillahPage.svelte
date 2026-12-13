@@ -295,7 +295,7 @@
         </div>
       {/if}
       <section>
-        <label class="param"><span>{t.windLabel} <strong data-testid="wind">{ms(params.wind)} m/s</strong> <span class="tag">({mph(params.wind)} mph)</span></span>
+        <label class="param"><span>{t.windLabel} <strong data-testid="wind">{ms(params.wind)} m/s</strong> <span class="tag">{`(${mph(params.wind)} mph)`}</span></span>
           <input type="range" min="0" max={WIND_MAX} step="0.1" value={params.wind} oninput={slideWind} /></label>
         <label class="param"><span>{t.dampingLabel} <strong data-testid="zeta">{num(params.zeta, { dp: 3 })}</strong></span>
           <input type="range" min="0" max="0.03" step="0.001" value={params.zeta} oninput={slideZeta} /></label>
