@@ -36,7 +36,7 @@ test('the wind sets the damping, a stiffer deck is solved live, and the bridge o
   await popup.waitForURL(/\/app\?e2e=1#data=2\./);
   const shared = JSON.parse(inflateRawSync(Buffer.from(popup.url().split('#data=2.')[1], 'base64url')).toString());
   expect(shared.m).toBe('pro');
-  expect(shared.e).toHaveLength(1020);
+  expect(shared.e).toHaveLength(1024);
   expect(shared.l.filter((l: { type: string }) => l.type === 'thermal')).toHaveLength(394);
   type Hooks = { hasAnalysisResults(): boolean };
   await expect.poll(() => popup.evaluate(() => (window as unknown as { __stabileo?: Hooks }).__stabileo?.hasAnalysisResults()), { timeout: 60_000 }).toBe(true); // slow-ok: PRO loads its WASM before solving the bridge.

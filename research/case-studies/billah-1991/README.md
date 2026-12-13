@@ -35,7 +35,7 @@ Every number is transcribed with its source in `reference-results/paper-data.jso
 
 ## The model (`model.py` → `engine/tests/benchmarks/billah_1991.json`)
 
-One 3D frame, 521 nodes and 1020 members, m, kN, MPa and t; x along the bridge from midspan, y
+One 3D frame, 521 nodes and 1024 members, m, kN, MPa and t; x along the bridge from midspan, y
 across, z up from the girders' axis.
 
 - Main span 853.44 m, side spans 335.28 m, panels of 50 ft (15.24 m): 101 stations.
