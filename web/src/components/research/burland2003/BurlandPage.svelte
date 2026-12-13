@@ -47,6 +47,7 @@
   $effect(() => {
     foundation = preset ?? 'custom';
   });
+  const weightShown = $derived(replaying ? p.weight : params.weight);
   const wh = $derived(p.weight * p.cg);
   const closed = $derived(closedForm(p));
   const moment = $derived(state ? state.moment[layout(p.cg, p.leanDeg).foundationElements] : null);
@@ -217,8 +218,8 @@
       <section>
         <label class="param"><span>{t.stiffness} <strong>{qty(params.ka / 1000, 'MN·m/rad', { dp: 0 })}</strong></span>
           <input type="range" min={Math.log10(KA_RANGE[0])} max={Math.log10(KA_RANGE[1])} step="0.01" bind:value={kaSlider} oninput={slideStiffness} /></label>
-        <label class="param"><span>{t.weight} <strong>{qty(params.weight / 1000, 'MN', { dp: 1 })}</strong></span>
-          <input type="range" min={WEIGHT_RANGE[0]} max={WEIGHT_RANGE[1]} step="100" bind:value={params.weight} oninput={() => changed(150)} /></label>
+        <label class="param"><span>{t.weight} <strong>{qty(weightShown / 1000, 'MN', { dp: 1 })}</strong></span>
+          <input type="range" min={WEIGHT_RANGE[0]} max={WEIGHT_RANGE[1]} step="100" value={weightShown} oninput={(e) => { params.weight = Number(e.currentTarget.value); changed(150); }} /></label>
         <label class="param"><span>{t.cg} <strong>{qty(params.cg, 'm', { dp: 1 })}</strong></span>
           <input type="range" min={CG_RANGE[0]} max={CG_RANGE[1]} step="0.1" bind:value={params.cg} oninput={() => changed(150)} /></label>
         <label class="param"><span>{t.lean} <strong>{deg(params.leanDeg)}</strong></span>
