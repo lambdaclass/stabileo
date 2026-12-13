@@ -995,6 +995,11 @@
   const editorActive = $derived(!showLanding && !showBlog && !showExperiment && !showPaper && !uiStore.viewerMode && !examLock.locked);
   provideEditorActivity(() => editorActive);
   $effect(() => { if (publicActive) return manualPublicScrollRestoration(); document.documentElement.lang = t('file.htmlLang'); });
+  /* A browser's page translator swaps out the text nodes Svelte keeps writing to, so every live value in the editor would freeze. */
+  $effect(() => {
+    if (publicActive) document.documentElement.removeAttribute('translate');
+    else document.documentElement.setAttribute('translate', 'no');
+  });
 
   let pendingPaste = $state<{ inPlace: boolean; started: boolean } | null>(null);
   function handleProPaste(e: ClipboardEvent) {
