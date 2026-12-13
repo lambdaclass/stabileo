@@ -143,10 +143,10 @@ describe('NBR 8681, the combinations', () => {
     expect(labels({ present: present('L', 'W'), maxLoKNm2: 7.5 }, plan('nbr8681'))[0]).toBe('1.35 D + 1.5 L + 0.9 W');
   });
 
-  it('the earthquake: exceptional, the variable actions at ψ2, never with wind', () => {
+  it('the earthquake: exceptional, the variable actions at ψ0 as NBR 8681 writes it, never with wind', () => {
     const l = labels({ present: present('L', 'W', 'E') }, plan('nbr6118'));
-    expect(l).toContain('1.2 D + 1.0 E + 0.4 L');
-    expect(l).toContain('1.0 D + 1.0 E + 0.4 L');
+    expect(l).toContain('1.2 D + 1.0 E + 0.7 L');
+    expect(l).toContain('1.0 D + 1.0 E + 0.7 L');
     expect(l.filter((x) => x.includes('E')).some((x) => x.includes('W'))).toBe(false);
   });
 

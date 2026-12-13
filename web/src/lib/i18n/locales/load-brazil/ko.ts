@@ -61,7 +61,7 @@ const messages: Translations = {
   "loads.nbr.combo.psi.public": "고정 설비나 군중이 있는 용도 (상업, 사무실, 공중 출입): ψ0 = {psi0}.",
   "loads.nbr.combo.psi.storage": "도서관, 문서고, 창고, 작업장 및 차고: ψ0 = {psi0}.",
   "loads.nbr.combo.roofPsi": "지붕 활하중은 ψ0 = 0.8, ψ1 = 0.7, ψ2 = 0.6을 씁니다: 지붕을 명시한 표는 NBR 8800:2024 Tabela 2뿐이며, Stabileo는 모든 표에 이를 적용합니다.",
-  "loads.nbr.combo.seismicPsi2": "지진 시 예외 조합은 NBR 6118 Tabela 11.3 주 b가 허용하는 대로 영구하중을 {g}, 변동하중을 ψ2로 취합니다; 풍하중은 함께 작용하지 않습니다.",
+  "loads.nbr.combo.seismic": "지진 시 우발 조합은 NBR 8681의 식대로 영구 작용에 {g}, 변동 작용에 ψ0를 적용한다. NBR 6118 Tabela 11.3의 주 b는 대신 ψ2를 허용한다. 바람은 함께 작용하지 않는다.",
   "loads.nbr.combo.edition": "NBR 8681:2025가 2003년판을 대체했으며, 이 값들은 2003년판의 것입니다: Stabileo는 아직 새 본문과 비교하지 않았습니다.",
   "loads.nbr.reduction.notPermitted": "NBR 6120 §6.12는 이 용도의 활하중 저감을 허용하지 않습니다.",
   "loads.nbr.reduction.columnsOnly": "NBR 6120 §6.12는 기둥과 기초에서만 활하중을 저감합니다.",

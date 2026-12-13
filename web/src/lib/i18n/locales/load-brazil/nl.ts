@@ -61,7 +61,7 @@ const messages: Translations = {
   "loads.nbr.combo.psi.public": "Gebruik met vaste installaties of mensenmassa's (handel, kantoren, publieke toegang): ψ0 = {psi0}.",
   "loads.nbr.combo.psi.storage": "Bibliotheken, archieven, opslag, werkplaatsen en garages: ψ0 = {psi0}.",
   "loads.nbr.combo.roofPsi": "De veranderlijke belasting op het dak krijgt ψ0 = 0,8, ψ1 = 0,7 en ψ2 = 0,6: NBR 8800:2024 Tabela 2 is de enige tabel die daken noemt, en Stabileo past die bij elke tabel toe.",
-  "loads.nbr.combo.seismicPsi2": "Met de aardbeving neemt de buitengewone combinatie de permanente belastingen met {g} en de veranderlijke met ψ2, zoals opmerking b bij NBR 6118 Tabela 11.3 toestaat; wind werkt er niet mee samen.",
+  "loads.nbr.combo.seismic": "Met de aardbeving neemt de buitengewone combinatie de permanente belastingen met {g} en de veranderlijke met ψ0, zoals NBR 8681 die schrijft; noot b bij Tabela 11.3 van NBR 6118 staat in plaats daarvan ψ2 toe. Wind werkt niet tegelijk.",
   "loads.nbr.combo.edition": "NBR 8681:2025 heeft de editie van 2003 vervangen, waar deze waarden uit komen: Stabileo heeft ze nog niet met de nieuwe tekst vergeleken.",
   "loads.nbr.reduction.notPermitted": "NBR 6120 §6.12 staat voor dit gebruik geen reductie van de veranderlijke belasting toe.",
   "loads.nbr.reduction.columnsOnly": "NBR 6120 §6.12 reduceert de veranderlijke belasting alleen in kolommen en funderingen.",

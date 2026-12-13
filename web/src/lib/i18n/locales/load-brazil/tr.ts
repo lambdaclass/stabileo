@@ -61,7 +61,7 @@ const messages: Translations = {
   "loads.nbr.combo.psi.public": "Sabit ekipmanlı veya kalabalık kullanım (ticari, ofis, halka açık): ψ0 = {psi0}.",
   "loads.nbr.combo.psi.storage": "Kütüphaneler, arşivler, depolar, atölyeler ve garajlar: ψ0 = {psi0}.",
   "loads.nbr.combo.roofPsi": "Çatı hareketli yükü ψ0 = 0,8, ψ1 = 0,7 ve ψ2 = 0,6 alır: çatıları anan tek tablo NBR 8800:2024 Tabela 2'dir ve Stabileo bunu her tabloda uygular.",
-  "loads.nbr.combo.seismicPsi2": "Depremle birlikte olağanüstü kombinasyon, NBR 6118 Tabela 11.3 not b'nin izin verdiği gibi kalıcı etkileri {g} ile, değişkenleri ψ2 ile alır; rüzgâr onunla birlikte etkimez.",
+  "loads.nbr.combo.seismic": "Depremde istisnai kombinasyon, NBR 8681'in yazdığı gibi kalıcı etkileri {g}, değişken etkileri ψ0 ile alır; NBR 6118 Tabela 11.3 not b bunun yerine ψ2 kullanılmasına izin verir. Rüzgâr birlikte etkimez.",
   "loads.nbr.combo.edition": "NBR 8681:2025, bu değerlerin alındığı 2003 baskısının yerini aldı: Stabileo bunları henüz yeni metinle karşılaştırmadı.",
   "loads.nbr.reduction.notPermitted": "NBR 6120 §6.12 bu kullanımın hareketli yükünün azaltılmasına izin vermez.",
   "loads.nbr.reduction.columnsOnly": "NBR 6120 §6.12 hareketli yükü yalnızca kolonlarda ve temellerde azaltır.",

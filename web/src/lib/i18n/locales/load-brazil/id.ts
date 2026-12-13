@@ -61,7 +61,7 @@ const messages: Translations = {
   "loads.nbr.combo.psi.public": "Penggunaan dengan peralatan tetap atau kerumunan (komersial, kantor, akses umum): ψ0 = {psi0}.",
   "loads.nbr.combo.psi.storage": "Perpustakaan, arsip, gudang, bengkel dan garasi: ψ0 = {psi0}.",
   "loads.nbr.combo.roofPsi": "Beban hidup atap memakai ψ0 = 0,8, ψ1 = 0,7 dan ψ2 = 0,6: NBR 8800:2024 Tabela 2 adalah satu-satunya tabel yang menyebut atap, dan Stabileo menerapkannya pada setiap tabel.",
-  "loads.nbr.combo.seismicPsi2": "Dengan gempa, kombinasi eksepsional memakai aksi permanen dengan {g} dan aksi variabel dengan ψ2, sebagaimana diizinkan catatan b NBR 6118 Tabela 11.3; angin tidak bekerja bersamanya.",
+  "loads.nbr.combo.seismic": "Dengan gempa, kombinasi luar biasa mengambil aksi tetap dengan {g} dan aksi variabel dengan ψ0, sebagaimana ditulis NBR 8681; catatan b Tabela 11.3 NBR 6118 mengizinkan ψ2 sebagai gantinya. Angin tidak bekerja bersamanya.",
   "loads.nbr.combo.edition": "NBR 8681:2025 menggantikan edisi 2003, sumber nilai-nilai ini: Stabileo belum membandingkannya dengan teks baru.",
   "loads.nbr.reduction.notPermitted": "NBR 6120 §6.12 tidak mengizinkan reduksi beban hidup untuk fungsi ini.",
   "loads.nbr.reduction.columnsOnly": "NBR 6120 §6.12 mereduksi beban hidup hanya pada kolom dan fondasi.",

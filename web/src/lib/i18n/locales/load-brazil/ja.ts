@@ -61,7 +61,7 @@ const messages: Translations = {
   "loads.nbr.combo.psi.public": "固定設備や群集のある用途（商業、事務所、公衆の立入）：ψ0 = {psi0}。",
   "loads.nbr.combo.psi.storage": "図書館、文書庫、倉庫、作業場、車庫：ψ0 = {psi0}。",
   "loads.nbr.combo.roofPsi": "屋根の積載荷重は ψ0 = 0.8、ψ1 = 0.7、ψ2 = 0.6 とします：屋根を挙げている表は NBR 8800:2024 Tabela 2 だけで、Stabileo はどの表でもこれを適用します。",
-  "loads.nbr.combo.seismicPsi2": "地震時の偶発組合せでは、NBR 6118 Tabela 11.3 の注 b が認めるとおり、永続作用を {g}、変動作用を ψ2 で扱います；風は同時に作用しません。",
+  "loads.nbr.combo.seismic": "地震時の偶発組合せでは、NBR 8681 の式どおり永久作用に {g}、変動作用に ψ0 を用いる。NBR 6118 Tabela 11.3 の注 b により ψ2 を用いてもよい。風は同時に作用させない。",
   "loads.nbr.combo.edition": "NBR 8681:2025 は 2003 年版を置き換えました。これらの値は 2003 年版のもので、Stabileo はまだ新しい本文と照合していません。",
   "loads.nbr.reduction.notPermitted": "NBR 6120 §6.12 はこの用途の積載荷重の低減を認めていません。",
   "loads.nbr.reduction.columnsOnly": "NBR 6120 §6.12 は柱と基礎でのみ積載荷重を低減します。",

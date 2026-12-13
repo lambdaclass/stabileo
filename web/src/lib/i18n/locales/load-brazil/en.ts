@@ -61,7 +61,7 @@ const messages: Translations = {
   "loads.nbr.combo.psi.public": "Use with fixed equipment or crowds (commercial, offices, public access): ψ0 = {psi0}.",
   "loads.nbr.combo.psi.storage": "Libraries, archives, storage, workshops and garages: ψ0 = {psi0}.",
   "loads.nbr.combo.roofPsi": "The roof's live load takes ψ0 = 0.8, ψ1 = 0.7 and ψ2 = 0.6: NBR 8800:2024 Tabela 2 is the only table that names roofs, and Stabileo applies it to every table.",
-  "loads.nbr.combo.seismicPsi2": "With the earthquake, the exceptional combination takes the permanent actions at {g} and the variable ones at ψ2, as NBR 6118 Tabela 11.3 note b allows; wind does not act with it.",
+  "loads.nbr.combo.seismic": "With the earthquake, the exceptional combination takes the permanent actions at {g} and the variable ones at ψ0, as NBR 8681 writes it; NBR 6118 Tabela 11.3 note b allows ψ2 instead. Wind does not act with it.",
   "loads.nbr.combo.edition": "NBR 8681:2025 replaced the 2003 edition, whose values these are: Stabileo has not yet compared them with the new text.",
   "loads.nbr.reduction.notPermitted": "NBR 6120 §6.12 does not allow this use's live load to be reduced.",
   "loads.nbr.reduction.columnsOnly": "NBR 6120 §6.12 reduces the live load only in columns and foundations.",

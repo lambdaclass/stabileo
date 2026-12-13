@@ -61,7 +61,7 @@ const messages: Translations = {
   "loads.nbr.combo.psi.public": "Nutzung mit ortsfester Ausrüstung oder Menschenansammlungen (Gewerbe, Büros, öffentlicher Zugang): ψ0 = {psi0}.",
   "loads.nbr.combo.psi.storage": "Bibliotheken, Archive, Lager, Werkstätten und Garagen: ψ0 = {psi0}.",
   "loads.nbr.combo.roofPsi": "Die Dachnutzlast erhält ψ0 = 0,8, ψ1 = 0,7 und ψ2 = 0,6: NBR 8800:2024 Tabela 2 ist die einzige Tabelle, die Dächer nennt, und Stabileo wendet sie bei jeder Tabelle an.",
-  "loads.nbr.combo.seismicPsi2": "Mit dem Erdbeben nimmt die außergewöhnliche Kombination die ständigen Einwirkungen mit {g} und die veränderlichen mit ψ2, wie NBR 6118 Tabela 11.3 Anmerkung b erlaubt; Wind wirkt nicht gleichzeitig.",
+  "loads.nbr.combo.seismic": "Mit dem Erdbeben nimmt die außergewöhnliche Kombination die ständigen Einwirkungen mit {g} und die veränderlichen mit ψ0, wie NBR 8681 sie schreibt; Anmerkung b der Tabela 11.3 von NBR 6118 erlaubt stattdessen ψ2. Wind wirkt nicht gleichzeitig.",
   "loads.nbr.combo.edition": "NBR 8681:2025 hat die Ausgabe 2003 ersetzt, aus der diese Werte stammen: Stabileo hat sie noch nicht mit dem neuen Text verglichen.",
   "loads.nbr.reduction.notPermitted": "NBR 6120 §6.12 lässt für diese Nutzung keine Abminderung der Nutzlast zu.",
   "loads.nbr.reduction.columnsOnly": "NBR 6120 §6.12 mindert die Nutzlast nur in Stützen und Gründungen ab.",

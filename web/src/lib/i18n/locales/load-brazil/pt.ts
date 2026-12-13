@@ -61,7 +61,7 @@ const messages: Translations = {
   "loads.nbr.combo.psi.public": "Locais com predominância de equipamentos fixos ou concentração de pessoas (comércio, escritórios, acesso público): ψ0 = {psi0}.",
   "loads.nbr.combo.psi.storage": "Bibliotecas, arquivos, depósitos, oficinas e garagens: ψ0 = {psi0}.",
   "loads.nbr.combo.roofPsi": "A sobrecarga da cobertura toma ψ0 = 0,8, ψ1 = 0,7 e ψ2 = 0,6: a Tabela 2 da NBR 8800:2024 é a única que cita coberturas, e o Stabileo a aplica com todas as tabelas.",
-  "loads.nbr.combo.seismicPsi2": "Com o sismo, a combinação excepcional toma as ações permanentes com {g} e as variáveis com ψ2, como permite a nota b da Tabela 11.3 da NBR 6118; o vento não atua junto.",
+  "loads.nbr.combo.seismic": "Com o sismo, a combinação excepcional toma as ações permanentes com {g} e as variáveis com ψ0, como a NBR 8681 a escreve; a nota b da Tabela 11.3 da NBR 6118 permite usar ψ2 no lugar. O vento não atua junto.",
   "loads.nbr.combo.edition": "A NBR 8681:2025 substituiu a edição de 2003, da qual são estes valores: o Stabileo ainda não os comparou com o texto novo.",
   "loads.nbr.reduction.notPermitted": "A NBR 6120 (§6.12) não permite reduzir a carga variável deste uso.",
   "loads.nbr.reduction.columnsOnly": "A NBR 6120 (§6.12) reduz a carga variável apenas em pilares e fundações.",

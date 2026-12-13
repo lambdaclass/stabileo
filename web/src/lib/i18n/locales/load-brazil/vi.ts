@@ -61,7 +61,7 @@ const messages: Translations = {
   "loads.nbr.combo.psi.public": "Sử dụng có thiết bị cố định hoặc đám đông (thương mại, văn phòng, công chúng ra vào): ψ0 = {psi0}.",
   "loads.nbr.combo.psi.storage": "Thư viện, lưu trữ, kho, xưởng và gara: ψ0 = {psi0}.",
   "loads.nbr.combo.roofPsi": "Hoạt tải mái lấy ψ0 = 0,8, ψ1 = 0,7 và ψ2 = 0,6: NBR 8800:2024 Tabela 2 là bảng duy nhất nêu mái, và Stabileo áp dụng nó với mọi bảng.",
-  "loads.nbr.combo.seismicPsi2": "Khi có động đất, tổ hợp đặc biệt lấy tác động thường xuyên với {g} và tác động thay đổi với ψ2, như ghi chú b của NBR 6118 Tabela 11.3 cho phép; gió không tác động đồng thời.",
+  "loads.nbr.combo.seismic": "Khi có động đất, tổ hợp đặc biệt lấy tác động thường xuyên với {g} và tác động thay đổi với ψ0, như NBR 8681 viết; ghi chú b của Tabela 11.3 NBR 6118 cho phép dùng ψ2 thay thế. Gió không tác động đồng thời.",
   "loads.nbr.combo.edition": "NBR 8681:2025 đã thay thế bản 2003, nguồn của các giá trị này: Stabileo chưa đối chiếu chúng với văn bản mới.",
   "loads.nbr.reduction.notPermitted": "NBR 6120 §6.12 không cho phép giảm hoạt tải của công năng này.",
   "loads.nbr.reduction.columnsOnly": "NBR 6120 §6.12 chỉ giảm hoạt tải trong cột và móng.",

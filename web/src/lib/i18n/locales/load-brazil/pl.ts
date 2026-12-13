@@ -61,7 +61,7 @@ const messages: Translations = {
   "loads.nbr.combo.psi.public": "Użytkowanie ze stałym wyposażeniem lub tłumem (handel, biura, dostęp publiczny): ψ0 = {psi0}.",
   "loads.nbr.combo.psi.storage": "Biblioteki, archiwa, magazyny, warsztaty i garaże: ψ0 = {psi0}.",
   "loads.nbr.combo.roofPsi": "Obciążenie użytkowe dachu przyjmuje ψ0 = 0,8, ψ1 = 0,7 i ψ2 = 0,6: NBR 8800:2024 Tabela 2 to jedyna tablica, która wymienia dachy, i Stabileo stosuje ją przy każdej tablicy.",
-  "loads.nbr.combo.seismicPsi2": "Z trzęsieniem ziemi kombinacja wyjątkowa przyjmuje oddziaływania stałe z {g}, a zmienne z ψ2, jak pozwala uwaga b do NBR 6118 Tabela 11.3; wiatr nie działa razem z nim.",
+  "loads.nbr.combo.seismic": "Przy trzęsieniu ziemi kombinacja wyjątkowa przyjmuje oddziaływania stałe z {g}, a zmienne z ψ0, tak jak zapisuje ją NBR 8681; uwaga b do Tabela 11.3 NBR 6118 dopuszcza zamiast tego ψ2. Wiatr nie działa jednocześnie.",
   "loads.nbr.combo.edition": "NBR 8681:2025 zastąpiła wydanie z 2003 roku, z którego pochodzą te wartości: Stabileo nie porównało ich jeszcze z nowym tekstem.",
   "loads.nbr.reduction.notPermitted": "NBR 6120 §6.12 nie pozwala redukować obciążenia użytkowego dla tego przeznaczenia.",
   "loads.nbr.reduction.columnsOnly": "NBR 6120 §6.12 redukuje obciążenie użytkowe tylko w słupach i fundamentach.",
