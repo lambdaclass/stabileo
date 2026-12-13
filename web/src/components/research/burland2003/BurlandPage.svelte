@@ -51,7 +51,7 @@
   const closed = $derived(closedForm(p));
   const moment = $derived(state ? state.moment[layout(p.cg, p.leanDeg).foundationElements] : null);
   const deg = (d: number, dp = 2) => `${num(d, { dp })}°`;
-  const tiltText = (d: number) => (d > LARGE ? `> ${deg(LARGE, 0)}` : deg(d));
+  const tiltText = (d: number) => (d > LARGE ? `> ${deg(LARGE, 0)}` : d < -LARGE ? `< ${deg(-LARGE, 0)}` : deg(d));
   const fill = (s: string, v: Record<string, string>) => s.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m);
   const mn = (kn: number, dp = 1) => num(kn / 1000, { dp });
 
@@ -247,11 +247,11 @@
           {#if state && p.lowering > 0 && baseline !== null && !replaying}<dt>{t.rExtraction}</dt><dd data-testid="extraction">{deg(state.tiltDeg - baseline)}</dd>
             <dt>{t.rMeasured}</dt><dd>{fill(t.measuredValue, { d: num(ux.final.reductionDeg, { dp: 1 }) })}</dd>{/if}
         </dl>
-        {#if state && state.tiltDeg > LARGE}<p class="hint">{fill(t.largeText, { limit: num(LARGE) })}</p>{/if}
+        {#if state && Math.abs(state.tiltDeg) > LARGE}<p class="hint">{fill(t.largeText, { limit: num(LARGE) })}</p>{/if}
         {#snippet scatter(s: Series, sx: (v: number) => number, sy: (v: number) => number)}
           {#each s.points as q}<circle cx={sx(q[0])} cy={sy(q[1])} r="4" style:fill={s.color} fill-opacity="0.9" />{/each}
         {/snippet}
-        <LineChart {series} {scatter} dataTable xLabel={t.chartX} yLabel={t.chartY} height={260} point={state && state.tiltDeg <= 8 ? [p.weight / 1000, state.tiltDeg] : null} />
+        <LineChart {series} {scatter} dataTable xLabel={t.chartX} yLabel={t.chartY} height={260} point={state && Math.abs(state.tiltDeg) <= 8 ? [p.weight / 1000, state.tiltDeg] : null} />
         <p class="hint">{t.chartNote}</p>
       </section>
       <section>

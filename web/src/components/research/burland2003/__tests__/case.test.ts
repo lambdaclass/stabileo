@@ -40,6 +40,7 @@ describe('Leaning Tower of Pisa (Burland, Jamiolkowski and Viggiani 2003)', () =
         const s = await equilibrium(p);
         expect(Math.abs(s!.tiltDeg - c.tiltDeg!) / (c.tiltDeg! - c.leanDeg)).toBeLessThan(1e-3);
         expect(Math.abs(closedForm(p)! - c.tiltDeg!)).toBeLessThan(1e-9);
+        expect(Math.abs(closedForm({ ...p, lowering: c.lowering! })! - c.loweredTiltDeg!)).toBeLessThan(1e-9);
         const lowered = await equilibrium({ ...p, lowering: c.lowering! });
         const change = c.loweredTiltDeg! - c.tiltDeg!;
         expect(Math.abs(lowered!.tiltDeg - s!.tiltDeg - change) / Math.abs(change)).toBeLessThan(3e-3);
@@ -58,6 +59,9 @@ describe('Leaning Tower of Pisa (Burland, Jamiolkowski and Viggiani 2003)', () =
     expect(r.curve.length).toBeGreaterThan(10);
     for (let i = 1; i < r.curve.length; i++) expect(r.curve[i][1]).toBeGreaterThan(r.curve[i - 1][1]);
     expect(r.curve.at(-1)![0]).toBeLessThan(r.factor * benchmark.tower.weight / 1000);
+    const north = await analyse({ ...defaults(), leanDeg: 0, lowering: 0.1 });
+    expect(north.state!.tiltDeg).toBeLessThan(0);
+    expect(north.curve.every(([, tilt]) => tilt < 0 && Math.abs(tilt) <= 9)).toBe(true);
   });
 
   it('draws the replay, matches presets and opens in Basic 2D with the same springs', () => {

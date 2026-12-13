@@ -29,6 +29,8 @@ const radius = shared.foundation.diameter / 2;
 const strips = shared.foundation.strips as [number, number][];
 const secondMoment = strips.reduce((s, [x, a]) => s + a * x * x, 0);
 const NORTH_STRIP = strips[shared.extraction.strip];
+const stripInner = radius - shared.foundation.diameter / strips.length;
+const STRIP_FIRST_MOMENT = (2 / 3) * (radius * radius - stripInner * stripInner) ** 1.5;
 
 /** The same model as engine/tests/benchmarks/burland_2003.rs: foundation nodes north to south (edges, one per strip, the base at the centre), then the pole upwards. */
 export function layout(cg: number, leanDeg: number) {
@@ -91,7 +93,10 @@ async function wasm(): Promise<Wasm> {
     const solver = await import('../../../lib/engine/wasm-solver');
     await solver.initSolver();
     return (await import('../../../lib/wasm/dedaliano_engine.js')) as unknown as Wasm;
-  })();
+  })().catch((error) => {
+    engine = null;
+    throw error;
+  });
   return engine;
 }
 
@@ -109,13 +114,7 @@ function readState(p: Params, raw: Raw): State | null {
 export async function equilibrium(p: Params): Promise<State | null> {
   const w = await wasm();
   const s = shared.solver;
-  let raw: Raw;
-  try {
-    raw = JSON.parse(w.solve_pdelta_2d(JSON.stringify(wire(p).input), s.maxIter, s.tolerance)) as Raw;
-  } catch {
-    return null;
-  }
-  return readState(p, raw);
+  return readState(p, JSON.parse(w.solve_pdelta_2d(JSON.stringify(wire(p).input), s.maxIter, s.tolerance)) as Raw);
 }
 
 /** The critical load factor of the weight from linear buckling: the paper's factor of safety k_alpha / (W h) when the tower is vertical. */
@@ -127,11 +126,11 @@ export async function loadFactor(p: Params): Promise<number> {
   return factor;
 }
 
-/** The paper's closed form, linearised as P-delta is: theta = theta0 + (W h sin theta0 + extraction moment) / (k_alpha - W h cos theta0); null past the critical stiffness. */
+/** The paper's closed form, linearised as P-delta is: theta = theta0 + (W h sin theta0 + extraction moment) / (k_alpha - W h cos theta0), the extraction moment integrated over the outer north strip as reference.py does; null past the critical stiffness. */
 export function closedForm(p: Params): number | null {
   const lean = p.leanDeg * DEG;
   const wh = p.weight * p.cg;
-  const extraction = -(p.ka / secondMoment) * NORTH_STRIP[1] * p.lowering * Math.abs(NORTH_STRIP[0]);
+  const extraction = -(p.ka / secondMoment) * p.lowering * STRIP_FIRST_MOMENT;
   const denominator = p.ka - wh * Math.cos(lean);
   return denominator > 0 ? (lean + (wh * Math.sin(lean) + extraction) / denominator) / DEG : null;
 }
@@ -144,8 +143,8 @@ async function sweep(p: Params, factor: number, limit = 8, n = 18): Promise<[num
   const out: [number, number][] = [];
   for (let k = 1; k <= n; k++) {
     const weight = (top * k) / n;
-    const s = await equilibrium({ ...p, weight });
-    if (s && s.tiltDeg <= limit + 1) out.push([weight / 1000, s.tiltDeg]);
+    const s = await equilibrium({ ...p, weight }).catch(() => null);
+    if (s && Math.abs(s.tiltDeg) <= limit + 1) out.push([weight / 1000, s.tiltDeg]);
   }
   return out;
 }
