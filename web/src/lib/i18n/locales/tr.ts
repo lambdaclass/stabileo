@@ -3,12 +3,14 @@ import reinforcementResults from './reinforcement-results/tr';
 import loadBasis from './load-basis/tr';
 import loadEcuador from './load-ecuador/tr';
 import loadBrazil from './load-brazil/tr';
+import loadMexico from './load-mexico/tr';
 import type { Translations } from '../types';
 
 const tr: Translations = {
   ...loadBasis,
   ...loadEcuador,
   ...loadBrazil,
+  ...loadMexico,
   ...reinforcementResults,
   ...modelDiagnostics,
   'whatif.paint.axialUnavailable': "Eksenel kuvvetlerin işareti belirlenemiyor",

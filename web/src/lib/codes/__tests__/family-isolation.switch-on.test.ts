@@ -25,6 +25,7 @@ const INPUTS: Record<Exclude<LoadFamilyChoice, 'cirsoc'>, { roof: string; codeIn
   } },
   turkey: { roof: 'tr_roof_terrace_garden', codeInputs: { tbdy2018: { ss: 1.0, s1: 0.3, soil: 'ZC', bks: 3, system: 'A11' }, 'ts498-1997-snow': { zone: 'II', altitudeM: 900 } } },
   brazil: { roof: 'nbr_roofAccess', codeInputs: { 'nbr6123-wind': { v0: 40, category: 'IV' }, 'nbr15421-seismic': { ag: 0.1, site: 'D' } } },
+  mexico: { roof: 'ntc_roofFlat', codeInputs: { 'ntc23-wind': { vr: 36, roughness: 'R3' }, 'ntc23-seismic': { zone: 'B', a0: 0.15, c: 0.45, ta: 0.5, tb: 1.5, k: 1, q: 3 } } },
   ecuador: { roof: 'nec_roofAssembly', codeInputs: { 'nec15-wind': { speed: 25, exposure: 'B' }, 'nec15-hail': { altitudeM: 2800 }, 'nec15-seismic': { zone: 'V', region: 'sierra', soil: 'D' } } },
 };
 
@@ -45,7 +46,7 @@ function familyPlan(family: Exclude<LoadFamilyChoice, 'cirsoc'>, dtUniform: numb
 }
 
 describe.each(Object.keys(INPUTS) as Array<Exclude<LoadFamilyChoice, 'cirsoc'>>)('%s: only its own codes', (family) => {
-  const p = familyPlan(family, family === 'us' || family === 'ecuador' ? 0 : 20);
+  const p = familyPlan(family, family === 'us' || family === 'ecuador' || family === 'mexico' ? 0 : 20);
   it('is ready, or refused only for the concentrated roof load ASCE 7-22 asks for and the generator does not place', () => {
     expect(otherRefusals(p)).toEqual([]);
     expect(p.blockedKeys.map((m) => m.key)).toEqual(family === 'us' ? ['loads.asce7.blocked.concentratedRoof'] : []);
@@ -82,6 +83,14 @@ describe('ecuador: a temperature action', () => {
   it('withholds the NEC-SE-CG strength set, which does not combine T', () => {
     const p = familyPlan('ecuador', 20);
     expect(otherRefusals(p)).toEqual(['loads.nec.combo.notCombined']);
+    expect(p.combinations).toEqual([]);
+  });
+});
+
+describe('mexico: a temperature action', () => {
+  it('withholds the NTC-Criterios strength set, which this version does not combine with T', () => {
+    const p = familyPlan('mexico', 20);
+    expect(otherRefusals(p)).toEqual(['loads.ntc.combo.notCombined']);
     expect(p.combinations).toEqual([]);
   });
 });

@@ -368,6 +368,7 @@ const overlay: Record<string, string> = {
   "loads.nec.seismic.system.rcSmfDropped": "pórticos especiais de betão com vigas aparentes",
   "loads.nec.seismic.system.rcWallsDuctile": "paredes estruturais dúcteis de betão",
   "loads.nec.seismic.system.rcWallsLimited": "paredes de betão, até 4 pavimentos",
+  "loads.ntc.seismic.material.concreteSteel": "betão, aço ou misto",
   "loads.occupancy.archivos": "Ficheiros",
   "loads.tr.occ.tr_archive": "Ficheiros",
   "loads.tr.system.A11": "pórticos de betão armado de alta ductilidade",

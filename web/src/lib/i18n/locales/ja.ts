@@ -3,12 +3,14 @@ import reinforcementResults from './reinforcement-results/ja';
 import loadBasis from './load-basis/ja';
 import loadEcuador from './load-ecuador/ja';
 import loadBrazil from './load-brazil/ja';
+import loadMexico from './load-mexico/ja';
 import type { Translations } from '../types';
 
 const ja: Translations = {
   ...loadBasis,
   ...loadEcuador,
   ...loadBrazil,
+  ...loadMexico,
   ...reinforcementResults,
   ...modelDiagnostics,
   'svc.planeMagnitudeUnsupported': "2次元解析では ABS または SRSS による荷重ケースの組合せは扱えません。これらの組合せには空間解析を使用してください。",

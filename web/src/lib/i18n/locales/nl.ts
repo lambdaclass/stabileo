@@ -3,12 +3,14 @@ import reinforcementResults from './reinforcement-results/nl';
 import loadBasis from './load-basis/nl';
 import loadEcuador from './load-ecuador/nl';
 import loadBrazil from './load-brazil/nl';
+import loadMexico from './load-mexico/nl';
 import type { Translations } from '../types';
 
 const nl: Translations = {
   ...loadBasis,
   ...loadEcuador,
   ...loadBrazil,
+  ...loadMexico,
   ...reinforcementResults,
   ...modelDiagnostics,
   "svc.accountingMismatch": "Berekening geweigerd. Belastinggeval {case}, {component}. Ingevoerd {entered}, samengesteld {assembled}.",

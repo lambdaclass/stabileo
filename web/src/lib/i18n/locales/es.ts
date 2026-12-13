@@ -3,10 +3,12 @@ import reinforcementResults from './reinforcement-results/es';
 import loadBasis from './load-basis/es';
 import loadEcuador from './load-ecuador/es';
 import loadBrazil from './load-brazil/es';
+import loadMexico from './load-mexico/es';
 const es: Record<string, string> = {
   ...loadBasis,
   ...loadEcuador,
   ...loadBrazil,
+  ...loadMexico,
   ...reinforcementResults,
   ...modelDiagnostics,
   'whatif.paint.axialUnavailable': "Esfuerzos axiales con signo no disponibles",

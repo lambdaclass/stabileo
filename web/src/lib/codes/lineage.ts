@@ -76,7 +76,7 @@ export const LINEAGE_NODES: readonly LineageNode[] = [
   node('NSE', 'AGIES NSE 2024, Guatemala'),
   node('REP', 'REP-2021, Panamá'),
   node('CSCR', 'CSCR-2010, Costa Rica'),
-  node('NTC', 'NTC CDMX 2023, Mexico'),
+  node('NTC', 'NTC CDMX 2023, Mexico', true),
   node('RNC', 'RNC-07, Nicaragua'),
   node('PRBC', 'PRBC 2018, Puerto Rico'),
   node('CHOC', 'CHOC-08, Honduras'),
@@ -190,9 +190,10 @@ export const LINEAGE_OF_ADAPTER: Readonly<Record<string, string>> = {
   'en1990-uk': 'UKNA', 'en1991-1-1-uk': 'UKNA', 'en1991-1-3-uk': 'UKNA', 'en1991-1-4-uk': 'UKNA',
   'ts500-2000-basis': 'TS500', 'ts498-1997-loads': 'TS498', 'ts498-1997-wind': 'TS498', 'ts498-1997-snow': 'TS498', 'tbdy2018': 'TBDY',
   'nec15-basis': 'NEC', 'nec15-loads': 'NEC', 'nec15-wind': 'NEC', 'nec15-hail': 'NEC', 'nec15-seismic': 'NEC',
+  'ntc23-basis': 'NTC', 'ntc23-loads': 'NTC', 'ntc23-wind': 'NTC', 'ntc23-hail': 'NTC', 'ntc23-seismic': 'NTC',
   'nbr8681-basis': 'NBR', 'nbr6120-loads': 'NBR', 'nbr6123-wind': 'NBR', 'nbr15421-seismic': 'NBR',
   'cirsoc301-2018': 'C301',
-  'asce7-22': 'ASCE7', 'cirsoc-101-2025': 'C101', 'en-1990-1991': 'EN', 'en-1990-1991-uk': 'UKNA', 'ts498-1997': 'TS498', 'nec-15': 'NEC', 'nbr-6120': 'NBR',
+  'asce7-22': 'ASCE7', 'cirsoc-101-2025': 'C101', 'en-1990-1991': 'EN', 'en-1990-1991-uk': 'UKNA', 'ts498-1997': 'TS498', 'nec-15': 'NEC', 'nbr-6120': 'NBR', 'ntc-2023': 'NTC',
   'en-1992-1-1': 'EC2', 'bs-en-1992-1-1': 'BSEC2',
 };
 

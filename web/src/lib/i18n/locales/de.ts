@@ -4,12 +4,14 @@ import reinforcementResults from './reinforcement-results/de';
 import loadBasis from './load-basis/de';
 import loadEcuador from './load-ecuador/de';
 import loadBrazil from './load-brazil/de';
+import loadMexico from './load-mexico/de';
 import type { Translations } from '../types';
 
 const de: Translations = {
   ...loadBasis,
   ...loadEcuador,
   ...loadBrazil,
+  ...loadMexico,
   ...reinforcementResults,
   ...modelDiagnostics,
   ...mesherLabels.de,

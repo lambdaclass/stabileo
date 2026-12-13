@@ -125,7 +125,7 @@ def implemented : Code → Bool
   | .NSE => false
   | .REP => false
   | .CSCR => false
-  | .NTC => false
+  | .NTC => true
   | .RNC => false
   | .PRBC => false
   | .CHOC => false
@@ -330,6 +330,11 @@ def adapters : List (String × Code) := [
   ("nec15-wind", .NEC),
   ("nec15-hail", .NEC),
   ("nec15-seismic", .NEC),
+  ("ntc23-basis", .NTC),
+  ("ntc23-loads", .NTC),
+  ("ntc23-wind", .NTC),
+  ("ntc23-hail", .NTC),
+  ("ntc23-seismic", .NTC),
   ("nbr8681-basis", .NBR),
   ("nbr6120-loads", .NBR),
   ("nbr6123-wind", .NBR),
@@ -342,6 +347,7 @@ def adapters : List (String × Code) := [
   ("ts498-1997", .TS498),
   ("nec-15", .NEC),
   ("nbr-6120", .NBR),
+  ("ntc-2023", .NTC),
   ("en-1992-1-1", .EC2),
   ("bs-en-1992-1-1", .BSEC2)
 ]

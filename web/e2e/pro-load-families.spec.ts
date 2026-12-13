@@ -127,14 +127,14 @@ if (BUILD_FEATURES.proPlatesUnified) {
 
     test('no pane of another family shows CIRSOC: each lists its own occupancies, dead load and rules', async ({ pro: page }) => {
       await openDialog(page);
-      const own: Record<string, RegExp> = { eurocode: /^A · /, uk: /^A1 · /, us: /^Access floor/, turkey: /^Mosques\b/, ecuador: /^Access floor/, brazil: /^Dwellings: bedrooms/ };
-      for (const family of ['eurocode', 'uk', 'us', 'turkey', 'ecuador', 'brazil'] as const) {
+      const own: Record<string, RegExp> = { eurocode: /^A · /, uk: /^A1 · /, us: /^Access floor/, turkey: /^Mosques\b/, ecuador: /^Access floor/, brazil: /^Dwellings: bedrooms/, mexico: /^a\) Dwellings/ };
+      for (const family of ['eurocode', 'uk', 'us', 'turkey', 'ecuador', 'brazil', 'mexico'] as const) {
         await page.getByTestId('al-family').selectOption(family);
         await expect(page.getByTestId('al-family-error')).toHaveCount(0);
         for (const section of ['dead', 'live', 'roof', 'wind', 'snow', 'seismic', 'special', 'applying', 'combos'] as const) {
           await alSection(page, section);
           const pane = page.locator('.al-pane');
-          await expect(pane, `${family} · ${section}`).not.toContainText(family === 'ecuador' ? /CIRSOC|INPRES|Tabla 4\.1|Table 3\.1|Table 4\.1/ : /CIRSOC|INPRES|Tabla|Table 3\.1|Table 4\.1/);
+          await expect(pane, `${family} · ${section}`).not.toContainText(family === 'ecuador' || family === 'mexico' ? /CIRSOC|INPRES|Tabla 4\.1|Table 3\.1|Table 4\.1/ : /CIRSOC|INPRES|Tabla|Table 3\.1|Table 4\.1/);
         }
         await alSection(page, 'dead');
         await expect(page.getByTestId('dead-picker')).toHaveCount(0);
@@ -142,11 +142,57 @@ if (BUILD_FEATURES.proPlatesUnified) {
         const options = await page.getByTestId('al-occupancy').locator('option').allTextContents();
         expect(options.length, family).toBeGreaterThan(1);
         expect(options.some((o) => own[family]!.test(o)), `${family}: ${options[0]}`).toBe(true);
-        const prefix = { turkey: 'tr_', ecuador: 'nec_', brazil: 'nbr_' }[family as string];
+        const prefix = { turkey: 'tr_', ecuador: 'nec_', brazil: 'nbr_', mexico: 'ntc_' }[family as string];
         if (prefix) expect(await page.getByTestId('al-occupancy').locator('option').evaluateAll((xs, p) => xs.map((x) => (x as HTMLOptionElement).value).filter((v) => !v.startsWith(p)), prefix)).toEqual([]);
         // CIRSOC 101 Tabla 4.1's dwellings row is not among them.
         expect(options.some((o) => o.startsWith('Dwellings — rooms generally'))).toBe(false);
       }
+    });
+
+    test('NTC CDMX 2023: NTC-Viento wind, NTC-Criterios hail and the NTC-Sismo static method from SASID parameters, combined by NTC-Criterios', async ({ pro: page }) => {
+      await openDialog(page, true);
+      await page.getByTestId('al-family').selectOption('mexico');
+      await expect(page.getByTestId('al-family-error')).toHaveCount(0);
+
+      await alSection(page, 'live');
+      await page.getByTestId('al-occupancy').selectOption('ntc_office');
+
+      await alSection(page, 'wind');
+      await page.getByTestId('al-enable-wind').check();
+      await expect(page.getByTestId('ntc-wind-missing')).toBeVisible();
+      await page.getByTestId('ntc-wind-vr').fill('36');
+      await page.getByTestId('ntc-wind-roughness').selectOption('R2');
+      await expect(page.getByTestId('ntc-wind-bands')).toContainText('0.674');
+      await expect(page.getByTestId('al-nav-wind')).toContainText('VR 36');
+
+      await alSection(page, 'snow');
+      await page.getByTestId('al-enable-snow').check();
+      await expect(page.getByTestId('ntc-hail-summary')).toContainText('0.125');
+
+      await alSection(page, 'seismic');
+      await page.getByTestId('al-enable-seismic').check();
+      await expect(page.getByTestId('ntc-seismic-missing')).toBeVisible();
+      await page.getByTestId('ntc-zone').selectOption('B');
+      for (const [k, v] of [['a0', '0.15'], ['c', '0.45'], ['ta', '0.5'], ['tb', '1.5'], ['k', '1']]) await page.getByTestId(`ntc-${k}`).fill(v);
+      await page.getByTestId('ntc-q').selectOption('3');
+      await expect(page.getByTestId('ntc-seismic-preview')).toContainText('0.0750');
+      await expect(page.getByTestId('al-nav-seismic')).toContainText('c 0.45');
+
+      await page.getByTestId('al-preview-btn').click();
+      await expect(page.getByTestId('al-apply')).toBeEnabled({ timeout: 45_000 });
+      await expect(page.getByTestId('al-preview')).toContainText('NTC');
+      await expect(page.getByTestId('al-preview')).not.toContainText(/CIRSOC|INPRES/);
+      await page.getByTestId('al-apply').click();
+      await expect(page.getByTestId('al-apply')).toHaveCount(0, { timeout: 45_000 });
+
+      const names = await page.evaluate(() => window.__stabileo.loadCaseNames());
+      expect(names).toContain('Wind +X (NTC-Viento)');
+      expect(names.some((n) => /^Hail/.test(n))).toBe(true);
+      expect(names.filter((n) => /^(Seismic|Earthquake)/.test(n))).toHaveLength(4);
+      const combos = await page.evaluate(() => (JSON.parse(window.__stabileo.serializeProject()).snapshot.combinations as { name: string }[]).map((c) => c.name));
+      expect(combos, 'Group B, the roof live load at its maximum').toContain('1.3 D + 1.5 Lr');
+      expect(combos.some((n) => n.startsWith('1.1 D + 0.77 Lr + 1.1 W (')), 'accidental, the roof live load at Wa').toBe(true);
+      expect(combos.some((n) => n.startsWith('0.9 D + 1.1 E')), 'favourable permanent load').toBe(true);
     });
 
     test('ABNT NBR: NBR 6123 wind and the NBR 15421 spectrum from their own inputs, combined by NBR 8681 with the factors of NBR 8800', async ({ pro: page }) => {

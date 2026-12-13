@@ -62,6 +62,9 @@ export const CODE_EDITIONS: readonly CodeEdition[] = [
   foreign('nbr-6120', 'ABNT NBR 6120', '2019'),
   foreign('nbr-6123', 'ABNT NBR 6123', '2023'),
   foreign('nbr-15421', 'ABNT NBR 15421', '2023'),
+  foreign('ntc-criterios', 'NTC-Criterios y Acciones, CDMX', '2023'),
+  foreign('ntc-viento', 'NTC-Viento, CDMX', '2023'),
+  foreign('ntc-sismo', 'NTC-Sismo, CDMX', '2023'),
   foreign('tms-402', 'TMS 402', '2016'),
   foreign('nds', 'NDS', '2018'),
 ];
@@ -117,6 +120,11 @@ export const OPTION_EDITION: Readonly<Record<string, { code: string; edition: st
   'nbr6120-loads': { code: 'nbr-6120', edition: '2019' },
   'nbr6123-wind': { code: 'nbr-6123', edition: '2023' },
   'nbr15421-seismic': { code: 'nbr-15421', edition: '2023' },
+  'ntc23-basis': { code: 'ntc-criterios', edition: '2023' },
+  'ntc23-loads': { code: 'ntc-criterios', edition: '2023' },
+  'ntc23-wind': { code: 'ntc-viento', edition: '2023' },
+  'ntc23-hail': { code: 'ntc-criterios', edition: '2023' },
+  'ntc23-seismic': { code: 'ntc-sismo', edition: '2023' },
   'masonry': { code: 'tms-402', edition: '2016' },
   'nds': { code: 'nds', edition: '2018' },
 };

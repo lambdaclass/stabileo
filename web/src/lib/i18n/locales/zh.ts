@@ -3,12 +3,14 @@ import reinforcementResults from './reinforcement-results/zh';
 import loadBasis from './load-basis/zh';
 import loadEcuador from './load-ecuador/zh';
 import loadBrazil from './load-brazil/zh';
+import loadMexico from './load-mexico/zh';
 import type { Translations } from '../types';
 
 const zh: Translations = {
   ...loadBasis,
   ...loadEcuador,
   ...loadBrazil,
+  ...loadMexico,
   ...reinforcementResults,
   ...modelDiagnostics,
   'whatif.paint.axialUnavailable': "无法确定轴力的正负",

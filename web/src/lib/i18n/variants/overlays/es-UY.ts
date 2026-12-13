@@ -11,6 +11,8 @@ const overlay: Record<string, string> = {
   "loads.nec.seismic.system.masonryConfined": "albañilería confinada, hasta 2 pisos",
   "loads.nec.seismic.system.masonryReinforced": "albañilería reforzada, hasta 2 pisos",
   "loads.nec.seismic.system.masonryUnreinforced": "albañilería no reforzada, 1 piso",
+  "loads.ntc.seismic.hint": "Método estático (§6.3): Vo/Wo = c/(Q'R'), con Q' en la meseta del espectro y R = k1 R0 (R0 = 2,0 para Q ≥ 3 y albañilería, 1,75 en los demás casos). No se admite para el Grupo A ni por encima de 30 m regular o 20 m irregular (40 y 30 m en la Zona A).",
+  "loads.ntc.seismic.material.masonry": "albañilería",
   "memo.fam.masonry": "Albañilería",
   "physical.desc.wall.masonry": "Muro de albañilería, a compresión y corte.",
   "physical.review.place.masonry": "albañilería",
