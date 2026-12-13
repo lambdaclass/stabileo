@@ -205,6 +205,12 @@ export const EXPERIMENTS: Experiment[] = [
     code: 'https://github.com/lambdaclass/stabileo/tree/main/research/case-studies/jakobsen-1994',
   },
   {
+    paperId: 'billah-1991', path: '/research/case-studies/billah-1991',
+    name: 'Tacoma Narrows: the flutter textbooks called resonance', hook: 'The bridge twisted apart in a steady 42 mph wind: self-excited torsional flutter, with modes from the engine and the paper’s flutter derivative.',
+    thumbnail: 'research-thumbs/billah-1991.svg', thumbnailAlt: 'The Tacoma Narrows Bridge with its deck twisting in the one-node torsional mode, from our run', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/case-studies/billah-1991',
+  },
+  {
     paperId: 'turner-1956', path: '/research/benchmarks/turner-1956',
     name: 'The first finite element', hook: 'Constant-strain triangles converge on a cantilever.',
     thumbnail: 'research-thumbs/turner-1956.svg', thumbnailAlt: 'Cantilever meshed with triangles and coloured by von Mises stress from our run', thumbnailQuery: '',

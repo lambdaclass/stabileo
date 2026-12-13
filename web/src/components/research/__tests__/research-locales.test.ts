@@ -35,6 +35,7 @@ import { translations as marshall } from '../marshall1982/strings';
 import { translations as burland } from '../burland2003/strings';
 import { translations as park } from '../park2019/strings';
 import { translations as jakobsen } from '../jakobsen1994/strings';
+import { translations as billah } from '../billah1991/strings';
 import { translations as dk1981 } from '../derKiureghian1981/strings';
 import { translations as smebyDerKiureghian1985Strings } from '../smebyDerKiureghian1985/strings';
 import { translations as wangDerKiureghian2014Strings } from '../wangDerKiureghian2014/strings';
@@ -136,6 +137,7 @@ const DICTIONARIES: Record<string, object[]> = {
   '/research/case-studies/burland-2003': [burland],
   '/research/case-studies/park-2019': [park],
   '/research/case-studies/jakobsen-1994': [jakobsen],
+  '/research/case-studies/billah-1991': [billah],
   '/research/benchmarks/der-kiureghian-1981': [dk1981],
   '/research/benchmarks/smeby-der-kiureghian-1985': [smebyDerKiureghian1985Strings],
   '/research/benchmarks/wang-der-kiureghian-2014': [wangDerKiureghian2014Strings],

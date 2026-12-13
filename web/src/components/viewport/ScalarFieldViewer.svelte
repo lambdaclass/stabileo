@@ -97,6 +97,8 @@
     /** The global plane the data's (x, y) lies in, Z up: 'plan' is XY, 'elevation' is XZ (y becomes Z). */
     plane?: ScalarFieldPlane;
     showAxes?: boolean;
+    /** The camera a page opens with: 'plan' looks straight at the plane, 'orbit' obliquely (3D frames whose depth matters). */
+    initialProjection?: 'plan' | 'orbit';
     /** False drops the camera buttons, the viewer mark and the status bar; drag, wheel and keys still navigate. */
     chrome?: boolean;
   };
@@ -135,6 +137,7 @@
     plane = 'plan',
     showAxes = true,
     chrome = true,
+    initialProjection = 'plan',
   }: Props = $props();
 
   const t = (key: string) => locale ? tAt(key, locale) : appT(key);
@@ -154,7 +157,7 @@
   let themeWatch: MutationObserver | null = null;
   let damping = 0;
   let pendingFit = true;
-  let projection = $state<'plan' | 'orbit'>('plan');
+  let projection = $state<'plan' | 'orbit'>(untrack(() => initialProjection));
   let menuOpen = $state(false);
   let pointer = $state<string | null>(null);
   let zoomText = $state<string>('—');

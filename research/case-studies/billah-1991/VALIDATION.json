@@ -24,7 +24,7 @@
     {
       "id": "verification-chain",
       "metric": "tower tops and deck held along the bridge: largest relative difference of the 1-NT and 1-NV frequencies (P-Delta inverse iteration) from the plane beam-column chain of reference.py; the girders continue into the side spans in the engine and stop at the towers in the chain",
-      "observed": 0.001446636,
+      "observed": 0.001446495,
       "passed": true,
       "tolerance": 0.005
     },

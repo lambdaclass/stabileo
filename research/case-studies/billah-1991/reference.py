@@ -319,7 +319,7 @@ def main():
     chain = {}
     for name, plane, sign, count in [("torsionAntisymmetric", plane_t, -1, 2), ("verticalAntisymmetric", plane_v, -1, 3), ("verticalSymmetric", plane_v, 1, 3)]:
         freqs, vectors = plane.modes(sign, count)
-        chain[name] = [{"hz": rnd(f, 9), "nodes": plane.nodes(v)} for f, v in zip(freqs, vectors)]
+        chain[name] = [{"hz": rnd(f, 7), "nodes": plane.nodes(v)} for f, v in zip(freqs, vectors)]
 
     out = {
         "about": "Written by reference.py (standard-library Python, no engine code) from reference-results/paper-data.json and the engine-owned case file engine/tests/benchmarks/billah_1991.json (geometry, masses, sections).",

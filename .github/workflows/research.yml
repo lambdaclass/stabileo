@@ -859,6 +859,23 @@ jobs:
           python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/jakobsen-committed.json" $D/VALIDATION.json
           python3 -I research/tools/compare_evidence.py $D/reference-results/published_comparison.json "$RUNNER_TEMP/jakobsen-published.json"
           python3 -I research/tools/compare_evidence.py $D/results/stabileo_results.json "$RUNNER_TEMP/jakobsen-replay.json"
+      - name: Billah 1991 bridge model and references regenerate from the transcribed data
+        if: ${{ !cancelled() }}
+        run: |
+          python3 -I research/case-studies/billah-1991/model.py
+          python3 -I research/case-studies/billah-1991/reference.py
+          git diff --exit-code -- engine/tests/benchmarks/billah_1991.json research/case-studies/billah-1991/reference-results
+      - name: Billah 1991 P-Delta inverse-iteration modes match the committed VALIDATION.json, comparison and replay
+        if: ${{ !cancelled() }}
+        run: |
+          D=research/case-studies/billah-1991
+          cp $D/VALIDATION.json "$RUNNER_TEMP/billah-committed.json"
+          jq '.checks = []' "$RUNNER_TEMP/billah-committed.json" > $D/VALIDATION.json
+          BILLAH_1991_VALIDATION_OUT="$PWD/$D/VALIDATION.json" BILLAH_1991_PUBLISHED_OUT="$RUNNER_TEMP/billah-published.json" BILLAH_1991_REPLAY_OUT="$RUNNER_TEMP/billah-replay.json" nix develop -c cargo test --release --locked --manifest-path engine/Cargo.toml --test solver billah_1991 -- --nocapture
+          python3 -I -c "import json, sys; c = json.load(open('$D/VALIDATION.json'))['checks']; sys.exit(len(c) != 6 or not all(x['passed'] for x in c))"
+          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/billah-committed.json" $D/VALIDATION.json
+          python3 -I research/tools/compare_evidence.py $D/reference-results/published_comparison.json "$RUNNER_TEMP/billah-published.json"
+          python3 -I research/tools/compare_evidence.py $D/results/stabileo_results.json "$RUNNER_TEMP/billah-replay.json"
       - name: Upload the fresh evidence when it disagrees with the committed one
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

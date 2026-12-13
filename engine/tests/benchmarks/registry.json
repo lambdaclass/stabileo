@@ -4030,7 +4030,7 @@
             {
               "source": "Plane beam-column chain of one cable and its girder under the dead-load tension, with hangers, girder and midspan ties, solved by subspace iteration in standard-library Python (research/case-studies/billah-1991/reference.py): 1-NT 0.290516 Hz, 1-NV 0.224166 Hz",
               "location": "research/case-studies/billah-1991/reference-results/reference.json /chain/torsionAntisymmetric/0/hz",
-              "value": 0.290515559,
+              "value": 0.2905156,
               "unit": "Hz"
             }
           ],

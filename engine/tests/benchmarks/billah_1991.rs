@@ -426,7 +426,7 @@ fn billah_1991_tacoma_narrows() {
         assert!(hz.is_finite(), "{name} not found");
         let reference_hz = round(fig3[name] / scale, 6);
         let computed = round(*hz, 6);
-        let observed = round((computed - reference_hz).abs() / reference_hz, 6);
+        let observed = (computed - reference_hz).abs() / reference_hz;
         published.push(json!({"id": name.to_lowercase(), "name": format!("Vertical mode {name}"), "source": format!("Fig. 3, 1:50 model ({} Hz / sqrt 50)", fig3[name]), "unit": "Hz",
             "reference": reference_hz, "computed": computed, "metric": "relative difference", "observed": observed, "tolerance": 0.05, "passed": observed <= 0.05}));
     }
@@ -436,11 +436,11 @@ fn billah_1991_tacoma_narrows() {
     let spread = round((observed_hi - observed_lo) / 2.0, 6);
     let nt = round(one_nt.hz, 6);
     published.push(json!({"id": "1-nt", "name": "Torsional mode 1-NT", "source": "Sec. IV and VI: 0.20 Hz; Song et al. (2022): 0.23 Hz", "unit": "Hz",
-        "reference": mid, "computed": nt, "metric": "absolute difference", "observed": round((nt - mid).abs(), 6), "tolerance": spread, "passed": (nt - mid).abs() <= spread}));
+        "reference": mid, "computed": nt, "metric": "absolute difference", "observed": (nt - mid).abs(), "tolerance": spread, "passed": (nt - mid).abs() <= spread}));
     let coefficient = reference["aeroelastic"]["criticalCoefficientFt"].as_f64().unwrap();
     let paper_coefficient = paper["paper"]["criticalA2Coefficient"]["value"].as_f64().unwrap();
     published.push(json!({"id": "a2-coefficient", "name": "(A2*)crit per unit damping ratio, 2I/(rho B^4)", "source": "Sec. VI: 14.48", "unit": "",
-        "reference": paper_coefficient, "computed": round(coefficient, 6), "metric": "absolute difference", "observed": round((round(coefficient, 6) - paper_coefficient).abs(), 6), "tolerance": 0.005, "passed": true}));
+        "reference": paper_coefficient, "computed": round(coefficient, 6), "metric": "absolute difference", "observed": (round(coefficient, 6) - paper_coefficient).abs(), "tolerance": 0.005, "passed": true}));
     let curve: Vec<(f64, f64)> = paper["paper"]["figure4"]["points"].as_array().unwrap().iter().map(|p| (p[0].as_f64().unwrap(), p[1].as_f64().unwrap())).collect();
     let uncertainty = paper["paper"]["figure4"]["uncertainty"].as_f64().unwrap();
     for (row, ours) in paper["paper"]["table1"]["rows"].as_array().unwrap().iter().zip(reference["aeroelastic"]["table1"].as_array().unwrap()) {
@@ -454,9 +454,10 @@ fn billah_1991_tacoma_narrows() {
         let (lo, hi) = ((computed - 0.125).max(1.0), (computed + 0.125).min(end));
         let slope = (interpolate(&curve, hi) - interpolate(&curve, lo)) / (hi - lo);
         let tolerance = round(uncertainty / slope + 0.05, 3);
-        let observed = round((computed - ratio).abs(), 6);
+        let computed = round(computed, 6);
+        let observed = (computed - ratio).abs();
         published.push(json!({"id": format!("table1-{zeta}"), "name": format!("(U/nB)crit at zeta = {zeta}"), "source": "Table I", "unit": "",
-            "reference": ratio, "computed": round(computed, 6), "metric": "absolute difference", "observed": observed, "tolerance": tolerance, "passed": observed <= tolerance}));
+            "reference": ratio, "computed": computed, "metric": "absolute difference", "observed": observed, "tolerance": tolerance, "passed": observed <= tolerance}));
     }
 
     if let Ok(path) = std::env::var("BILLAH_1991_VALIDATION_OUT") {

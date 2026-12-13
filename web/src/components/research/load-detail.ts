@@ -41,6 +41,7 @@ export const researchDetails: Record<string, () => Promise<{ default: Component 
   '/research/case-studies/burland-2003': () => import('./burland2003/BurlandPage.svelte'),
   '/research/case-studies/park-2019': () => import('./park2019/ParkPage.svelte'),
   '/research/case-studies/jakobsen-1994': () => import('./jakobsen1994/JakobsenPage.svelte'),
+  '/research/case-studies/billah-1991': () => import('./billah1991/BillahPage.svelte'),
   '/research/benchmarks/der-kiureghian-1981': () => import('./derKiureghian1981/DkPage.svelte'),
   '/research/benchmarks/smeby-der-kiureghian-1985': () => import('./smebyDerKiureghian1985/SmebyPage.svelte'),
   '/research/benchmarks/wang-der-kiureghian-2014': () => import('./wangDerKiureghian2014/RitzPage.svelte'),

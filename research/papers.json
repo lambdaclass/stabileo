@@ -2695,6 +2695,49 @@
    "contacts": []
   },
   {
+   "id": "billah-1991",
+   "doi": "10.1119/1.16590",
+   "crossref": {
+    "title": "Resonance, Tacoma Narrows bridge failure, and undergraduate physics textbooks",
+    "authors": [
+     "K. Yusuf Billah",
+     "Robert H. Scanlan"
+    ],
+    "year": 1991,
+    "venue": "American Journal of Physics"
+   },
+   "area": "case-studies",
+   "keywords": [
+    "Tacoma Narrows Bridge",
+    "torsional flutter",
+    "self-excited oscillation",
+    "suspension bridge",
+    "resonance"
+   ],
+   "summary": "",
+   "summary_source": null,
+   "code": [],
+   "data": [],
+   "methods": [
+    "P-Delta (geometric stiffness of the cables' tension)",
+    "inverse iteration for modes",
+    "single-degree-of-freedom torsional flutter (flutter derivative A2*)"
+   ],
+   "dependencies": [],
+   "complexity": "medium",
+   "relevance": "The 1940 Tacoma Narrows Bridge as a 3D frame on the production engine, its torsional and vertical modes found by inverse iteration with P-Delta solves about the dead load, checked against a plane beam-column model, the taut string and the paper's 1:50 model; the paper's flutter derivative turns the engine's torsional mode into a total damping that goes negative with the wind, and Table I is read again from Fig. 4.",
+   "status": "numerically-validated",
+   "stage": "first-version",
+   "reproduced_published_results": false,
+   "benchmarks": [
+    "torsional and vertical frequencies against the paper's Fig. 3 (1:50 model) and the reported 0.20 to 0.23 Hz",
+    "(A2*)crit coefficient and Table I's critical reduced velocities from Fig. 4"
+   ],
+   "implementation": "case-studies/billah-1991",
+   "page": "web/src/components/research/billah1991/BillahPage.svelte",
+   "contacts": []
+  },
+  {
    "id": "zienkiewicz-zhu-1987",
    "doi": "10.1002/nme.1620240206",
    "crossref": {
