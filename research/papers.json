@@ -2738,6 +2738,52 @@
    "contacts": []
   },
   {
+   "id": "seed-1988",
+   "doi": "10.1193/1.1585498",
+   "crossref": {
+    "title": "3. The Mexico Earthquake of September 19, 1985—Relationships between Soil Conditions and Earthquake Ground Motions",
+    "authors": [
+     "H. B. Seed",
+     "M. P. Romo",
+     "J. I. Sun",
+     "A. Jaime",
+     "J. Lysmer"
+    ],
+    "year": 1988,
+    "venue": "Earthquake Spectra"
+   },
+   "area": "case-studies",
+   "keywords": [
+    "1985 Mexico City earthquake",
+    "site amplification",
+    "soil column",
+    "site period",
+    "response spectrum"
+   ],
+   "summary": "",
+   "summary_source": null,
+   "code": [],
+   "data": [],
+   "methods": [
+    "modal analysis of a lumped shear-beam soil column",
+    "harmonic analysis with base-inertia loads",
+    "response-spectrum analysis (CQC) of plane frames on recorded spectra"
+   ],
+   "dependencies": [],
+   "complexity": "medium",
+   "relevance": "The soft lake-bed clay of Mexico City as a shear column on the production engine, its site period and harmonic amplification checked against closed forms and a continuous layered column, and plane frames of 3 to 25 storeys placed by the engine's response-spectrum analysis on the spectra recorded at UNAM, SCT, CAF and CAO; the storeys of the largest base shear on the SCT spectrum fall inside the report's 6 to 18. Read from the full report UCB/EERC-87/15 (1987).",
+   "status": "numerically-validated",
+   "stage": "first-version",
+   "reproduced_published_results": true,
+   "benchmarks": [
+    "site periods of SCT and CAO against the report's about 2 s and 3.5 s",
+    "storeys of the largest base shear on the SCT spectrum against the 6 to 18 storeys of the heavy damage"
+   ],
+   "implementation": "case-studies/seed-1988",
+   "page": "web/src/components/research/seed1988/SeedPage.svelte",
+   "contacts": []
+  },
+  {
    "id": "zienkiewicz-zhu-1987",
    "doi": "10.1002/nme.1620240206",
    "crossref": {

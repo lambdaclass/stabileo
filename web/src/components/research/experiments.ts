@@ -211,6 +211,12 @@ export const EXPERIMENTS: Experiment[] = [
     code: 'https://github.com/lambdaclass/stabileo/tree/main/research/case-studies/billah-1991',
   },
   {
+    paperId: 'seed-1988', path: '/research/case-studies/seed-1988',
+    name: 'Mexico City 1985: a lake bed in tune with its buildings', hook: 'The soft lake-bed clay amplified the 1985 shaking around 2 s: the site period from the engine, and frames of 3 to 25 storeys on the spectra recorded that day.',
+    thumbnail: 'research-thumbs/seed-1988.svg', thumbnailAlt: 'A twelve-storey frame deformed by the SCT spectrum over the soil column in its first mode, from our run', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/case-studies/seed-1988',
+  },
+  {
     paperId: 'turner-1956', path: '/research/benchmarks/turner-1956',
     name: 'The first finite element', hook: 'Constant-strain triangles converge on a cantilever.',
     thumbnail: 'research-thumbs/turner-1956.svg', thumbnailAlt: 'Cantilever meshed with triangles and coloured by von Mises stress from our run', thumbnailQuery: '',

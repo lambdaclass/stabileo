@@ -85,6 +85,7 @@
     "/research/case-studies/jakobsen-1994",
     "/research/case-studies/marshall-1982",
     "/research/case-studies/park-2019",
+    "/research/case-studies/seed-1988",
     "/research/form-finding/pastrana-2026",
     "/research/fracture/shauer-2025",
     "/research/mechanics/biggins-2026",
@@ -225,7 +226,8 @@
     "/research/case-studies/burland-2003",
     "/research/case-studies/park-2019",
     "/research/case-studies/jakobsen-1994",
-    "/research/case-studies/billah-1991"
+    "/research/case-studies/billah-1991",
+    "/research/case-studies/seed-1988"
   ],
   "researchLocales": {
     "/research": [
@@ -766,6 +768,16 @@
       "zh"
     ],
     "/research/case-studies/billah-1991": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/case-studies/seed-1988": [
       "en",
       "es",
       "pt",

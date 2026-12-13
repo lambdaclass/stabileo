@@ -34,6 +34,7 @@ import { burlandCard } from './burland2003/card';
 import { parkCard } from './park2019/card';
 import { jakobsenCard } from './jakobsen1994/card';
 import { billahCard } from './billah1991/card';
+import { seedCard } from './seed1988/card';
 import { ps } from './plastic-collapse/i18n';
 import { navierStrings } from './navier1823/strings';
 import { strings as leeStrings } from './lee1968/i18n';
@@ -85,6 +86,7 @@ export function cardHook(e: Experiment): string {
     case 'park-2019': return pick(parkCard, locale).hook;
     case 'jakobsen-1994': return pick(jakobsenCard, locale).hook;
     case 'billah-1991': return pick(billahCard, locale).hook;
+    case 'seed-1988': return pick(seedCard, locale).hook;
     case 'newmark-1959': return newmarkStrings().lead;
     case 'fairclough-2026': return fs().lead;
     case 'zmyslony-2026': return archStrings().lead;
