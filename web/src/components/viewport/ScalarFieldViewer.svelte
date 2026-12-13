@@ -71,6 +71,8 @@
     colourMap?: ColourMap;
     /** Nodal displacements [ux0, uy0, ...] drawn at `deformScale`; null for the undeformed mesh. */
     displacement?: ArrayLike<number> | null;
+    /** With `depth`: one displacement per node out of the plane, drawn at `deformScale`. */
+    depthDisplacement?: ArrayLike<number> | null;
     deformScale?: number;
     showMesh?: boolean;
     /** Cells to leave out (for instance fully broken elements). */
@@ -116,6 +118,7 @@
     bands = 0,
     colourMap = 'shell',
     displacement = null,
+    depthDisplacement = null,
     deformScale = 1,
     showMesh = true,
     hideCell = null,
@@ -335,7 +338,7 @@
   });
   $effect(() => {
     if (!field) return;
-    field.setDisplacement(displacement, deformScale);
+    field.setDisplacement(displacement, deformScale, depthDisplacement);
     invalidate();
   });
   $effect(() => {

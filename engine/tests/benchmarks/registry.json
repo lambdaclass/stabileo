@@ -3935,6 +3935,46 @@
           "independence_note": "reference.py evaluates the paper's closed-form pendulum in Python with no engine code, from the transcribed paper data the model is generated from; the paper's value is the authors' own evaluation."
         }
       ]
+    },
+    {
+      "id": "park-2019",
+      "files": [
+        "engine/tests/benchmarks/park_2019.json",
+        "engine/tests/benchmarks/park_2019.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Ratio of the largest leg axial forces of a tower on four mid-side legs, corner wind over face wind, under the two peak instants of base overturning moment the paper circles in its Fig. 3, linear static 3D frame with rigid floors",
+          "unit": "1",
+          "references": [
+            {
+              "source": "Moment components of the two peak instants by statics (research/case-studies/park-2019/reference.py): the largest component of the corner-wind instant over the largest of the face-wind instant",
+              "location": "research/case-studies/park-2019/reference-results/hand-statics.json /legRatio/statics",
+              "value": 0.71705914,
+              "unit": "1"
+            },
+            {
+              "source": "Park, Duthinh, Simiu, Yeo (2019), Wind effects on a tall building with square cross-section and mid-side base columns, J. Struct. Eng. 145(5), DOI 10.1061/(asce)st.1943-541x.0002328, Table 2: 73.7 MN / 104 MN",
+              "location": "research/case-studies/park-2019/reference-results/paper-data.json /table2PeakLegAxialMN",
+              "value": 0.708653846,
+              "unit": "1"
+            }
+          ],
+          "tolerance": {
+            "absolute": 1e-08,
+            "justification": "Against the statics of the moment components: four identical legs at mid-side and a square plan make each leg's force proportional to the moment component about the axis through the other two legs, so the engine must reproduce the component ratio to round-off; 1e-8 covers the nine digits reference.py prints. The paper's Table 2 includes factored gravity and comes from a dynamic analysis; that row is compared within 0.0199, the uncertainty of reading the two instants from Fig. 3 (0.08 GN m per component) plus the rounding of Table 2.",
+            "evidence": "research/case-studies/park-2019/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/park_2019.rs",
+              "pattern": "check\\(\"\",\\s*\"\",\\s*\\(leg_ratio - statics\\)\\.abs\\(\\),\\s*(1e\\-8)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py computes the moment components of the two peak instants in Python with no engine code, from the transcribed paper data the model is generated from; the paper's value is the authors' own dynamic analysis of measured pressures."
+        }
+      ]
     }
   ]
 }

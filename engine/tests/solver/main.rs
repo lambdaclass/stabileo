@@ -63,6 +63,8 @@ mod timoshenko_1921;
 mod marshall_1982;
 #[path = "../benchmarks/burland_2003.rs"]
 mod burland_2003;
+#[path = "../benchmarks/park_2019.rs"]
+mod park_2019;
 #[path = "../benchmarks/turner_1956.rs"]
 mod turner_1956;
 #[path = "../benchmarks/hrennikoff_1941.rs"]

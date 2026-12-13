@@ -825,6 +825,23 @@ jobs:
           python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/burland-committed.json" $D/VALIDATION.json
           python3 -I research/tools/compare_evidence.py $D/reference-results/published_comparison.json "$RUNNER_TEMP/burland-published.json"
           python3 -I research/tools/compare_evidence.py $D/results/stabileo_results.json "$RUNNER_TEMP/burland-replay.json"
+      - name: Park 2019 tower model and hand statics regenerate from the transcribed paper data
+        if: ${{ !cancelled() }}
+        run: |
+          python3 -I research/case-studies/park-2019/model.py
+          python3 -I research/case-studies/park-2019/reference.py
+          git diff --exit-code -- engine/tests/benchmarks/park_2019.json research/case-studies/park-2019/reference-results
+      - name: Park 2019 production 3D frame checks match the committed VALIDATION.json, comparison and replay
+        if: ${{ !cancelled() }}
+        run: |
+          D=research/case-studies/park-2019
+          cp $D/VALIDATION.json "$RUNNER_TEMP/park-committed.json"
+          jq '.checks = []' "$RUNNER_TEMP/park-committed.json" > $D/VALIDATION.json
+          PARK_2019_VALIDATION_OUT="$PWD/$D/VALIDATION.json" PARK_2019_PUBLISHED_OUT="$RUNNER_TEMP/park-published.json" PARK_2019_REPLAY_OUT="$RUNNER_TEMP/park-replay.json" nix develop -c cargo test --release --locked --manifest-path engine/Cargo.toml --test solver park_2019 -- --nocapture
+          python3 -I -c "import json, sys; c = json.load(open('$D/VALIDATION.json'))['checks']; sys.exit(len(c) != 4 or not all(x['passed'] for x in c))"
+          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/park-committed.json" $D/VALIDATION.json
+          python3 -I research/tools/compare_evidence.py $D/reference-results/published_comparison.json "$RUNNER_TEMP/park-published.json"
+          python3 -I research/tools/compare_evidence.py $D/results/stabileo_results.json "$RUNNER_TEMP/park-replay.json"
       - name: Upload the fresh evidence when it disagrees with the committed one
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

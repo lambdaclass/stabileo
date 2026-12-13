@@ -193,6 +193,12 @@ export const EXPERIMENTS: Experiment[] = [
     code: 'https://github.com/lambdaclass/stabileo/tree/main/research/case-studies/burland-2003',
   },
   {
+    paperId: 'park-2019', path: '/research/case-studies/park-2019',
+    name: 'Citicorp Center: face wind and corner wind', hook: 'A tower on four mid-side legs: turned to a corner, the same wind unloads the legs and loads the chevron braces; the wind tunnel’s peaks are smaller at the corner.',
+    thumbnail: 'research-thumbs/park-2019.svg', thumbnailAlt: 'The tower on its mid-side legs with the chevron braces coloured by axial force under a corner wind, from our run', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/case-studies/park-2019',
+  },
+  {
     paperId: 'turner-1956', path: '/research/benchmarks/turner-1956',
     name: 'The first finite element', hook: 'Constant-strain triangles converge on a cantilever.',
     thumbnail: 'research-thumbs/turner-1956.svg', thumbnailAlt: 'Cantilever meshed with triangles and coloured by von Mises stress from our run', thumbnailQuery: '',

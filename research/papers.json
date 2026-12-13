@@ -2607,6 +2607,51 @@
    "contacts": []
   },
   {
+   "id": "park-2019",
+   "doi": "10.1061/(asce)st.1943-541x.0002328",
+   "crossref": {
+    "title": "Wind Effects on a Tall Building with Square Cross-Section and Mid-Side Base Columns: Database-Assisted Design Approach",
+    "authors": [
+     "Sejun Park",
+     "Dat Duthinh",
+     "Emil Simiu",
+     "DongHun Yeo"
+    ],
+    "year": 2019,
+    "venue": "Journal of Structural Engineering"
+   },
+   "area": "case-studies",
+   "keywords": [
+    "wind direction",
+    "corner wind",
+    "mid-side columns",
+    "chevron bracing",
+    "Citicorp Center"
+   ],
+   "summary": "",
+   "summary_source": null,
+   "code": [],
+   "data": [],
+   "methods": [
+    "linear static 3D frame analysis",
+    "rigid floor diaphragms",
+    "hand statics of the bracing"
+   ],
+   "dependencies": [],
+   "complexity": "low",
+   "relevance": "A tower on four mid-side legs with chevron-braced stacks as one 3D frame with rigid floors on the production linear solver, under static wind turned from a face to a corner and under the paper's two measured peak instants; the ratio of peak leg forces against the paper's Table 2.",
+   "status": "numerically-validated",
+   "stage": "first-version",
+   "reproduced_published_results": false,
+   "benchmarks": [
+    "largest leg and chevron brace forces as the wind turns from face to corner",
+    "peak leg force, corner wind over face wind (Table 2)"
+   ],
+   "implementation": "case-studies/park-2019",
+   "page": "web/src/components/research/park2019/ParkPage.svelte",
+   "contacts": []
+  },
+  {
    "id": "zienkiewicz-zhu-1987",
    "doi": "10.1002/nme.1620240206",
    "crossref": {

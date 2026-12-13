@@ -82,6 +82,7 @@
     "/research/benchmarks/zienkiewicz-zhu-1987",
     "/research/case-studies/burland-2003",
     "/research/case-studies/marshall-1982",
+    "/research/case-studies/park-2019",
     "/research/form-finding/pastrana-2026",
     "/research/fracture/shauer-2025",
     "/research/mechanics/biggins-2026",
@@ -219,7 +220,8 @@
     "/research/benchmarks/strogatz-2005",
     "/research/benchmarks/menun-der-kiureghian-2000b",
     "/research/case-studies/marshall-1982",
-    "/research/case-studies/burland-2003"
+    "/research/case-studies/burland-2003",
+    "/research/case-studies/park-2019"
   ],
   "researchLocales": {
     "/research": [
@@ -730,6 +732,16 @@
       "zh"
     ],
     "/research/case-studies/burland-2003": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/case-studies/park-2019": [
       "en",
       "es",
       "pt",

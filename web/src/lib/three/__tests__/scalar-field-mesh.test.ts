@@ -80,6 +80,11 @@ describe('createScalarFieldMesh', () => {
     m.setDisplacement([0, 0, 0, 1, 0, 0], 2);
     expect(geo.getAttribute('instanceEnd').getY(0)).toBeCloseTo(2);
     expect(geo.getAttribute('instanceEnd').getZ(0)).toBeCloseTo(0.5);
+    m.setDisplacement([0, 0, 0, 1, 0, 0], 2, [0, 0.25, 1]);
+    expect(geo.getAttribute('instanceEnd').getZ(0)).toBeCloseTo(1);
+    expect(geo.getAttribute('instanceEnd').getZ(1)).toBeCloseTo(0);
+    m.setDisplacement(null, 2);
+    expect(geo.getAttribute('instanceEnd').getZ(0)).toBeCloseTo(0.5);
   });
 });
 
