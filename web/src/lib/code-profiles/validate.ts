@@ -1,6 +1,6 @@
 import { FORMULAS } from './formulas';
 import { isUnit, scalarMagnitude, scalarUnit, type Unit } from './units';
-import { CHECKED_WEIGHT, CODE_TEXT_KINDS, PROFILE_SCHEMA_VERSION, SOURCE_WEIGHTS, STATUSES, type Cite, type ProfileIssue, type Source, type SourceKind } from './types';
+import { CHECKED_WEIGHT, CODE_TEXT_KINDS, PROFILE_SCHEMA_VERSION, PROVISION_KINDS, SOURCE_WEIGHTS, STATUSES, type Cite, type ProfileIssue, type Source, type SourceKind } from './types';
 import { corroboration, reachesChecked } from './redundancy';
 
 type Obj = Record<string, unknown>;
@@ -55,6 +55,7 @@ class Checker {
     if (Array.isArray(x)) { x.forEach((v, i) => this.walk(v, join(path, i))); return; }
     if (!isObj(x)) return;
     if ('status' in x && !(STATUSES as readonly unknown[]).includes(x.status)) this.fail(join(path, 'status'), `unknown status "${String(x.status)}"`);
+    if ('provision' in x && !(PROVISION_KINDS as readonly unknown[]).includes(x.provision)) this.fail(join(path, 'provision'), `unknown provision "${String(x.provision)}"; one of ${PROVISION_KINDS.join(', ')}`);
     if ('unit' in x && !isUnit(x.unit)) this.fail(join(path, 'unit'), `unknown unit "${String(x.unit)}"`);
     if ('v' in x) {
       const expected = scalarUnit(path);

@@ -31,8 +31,8 @@
       "gInf": {"v": 1.0, "cite": {"clause": "Table A1.2(B)", "source": "EN 1990", "label": "STR set B", "alsoIn": ["EN 1990 (PRO)", "EN 1990 (CEN copy)", "TCC EC2 lecture 1", "JRC 2G EN 1990"]}, "status": "checked"},
       "q": {"v": 1.5, "cite": {"clause": "Table A1.2(B)", "source": "EN 1990", "label": "STR set B", "alsoIn": ["EN 1990 (PRO)", "EN 1990 (CEN copy)", "TCC EC2 lecture 1", "JRC 2G EN 1990"]}, "status": "checked"}
     },
-    "xi": {"v": 0.85, "cite": {"clause": "Table A1.2(B)", "source": "EN 1990", "label": "STR set B", "alsoIn": ["EN 1990 (PRO)", "EN 1990 (CEN copy)", "JRC 2G EN 1990"]}, "status": "transcribed"},
-    "psi": {
+    "xi": {"provision": "nationalChoice", "v": 0.85, "cite": {"clause": "Table A1.2(B)", "source": "EN 1990", "label": "STR set B", "alsoIn": ["EN 1990 (PRO)", "EN 1990 (CEN copy)", "JRC 2G EN 1990"]}, "status": "transcribed"},
+    "psi": {"provision": "nationalChoice", 
       "unit": "-",
       "cite": {"clause": "Table A1.1", "source": "EN 1990", "label": "psi", "alsoIn": ["EN 1990 (PRO)", "EN 1990 (CEN copy)", "Tekla NDP"]},
       "columns": ["psi0", "psi1", "psi2"],
@@ -55,7 +55,7 @@
     "notActing": true
   },
   "imposed": {
-    "occupancies": {
+    "occupancies": {"provision": "nationalChoice", 
       "units": {"q": "kN/m2", "Q": "kN"},
       "cite": [
         {"clause": "Table 6.1", "source": "EN 1991-1-1", "label": "categories of use"}
