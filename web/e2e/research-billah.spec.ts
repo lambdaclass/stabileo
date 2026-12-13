@@ -21,9 +21,9 @@ test('the wind sets the damping, a stiffer deck is solved live, and the bridge o
   await page.goto(`/en/${PATH}?e2e=1`);
   await expect(page.getByTestId('source')).toContainText('Modes: precomputed replay (same solver)');
   await expect(page.getByTestId('damping')).toHaveText(/^−0\.0098/);
-  await page.getByRole('button', { name: 'Wind 10 m/s, below flutter' }).first().click();
-  await expect(page.getByTestId('wind')).toHaveText('10.0 m/s');
-  await expect(page.getByTestId('damping')).toHaveText(/^−0\.000/);
+  await page.getByRole('button', { name: 'Wind 8 m/s, below flutter' }).first().click();
+  await expect(page.getByTestId('wind')).toHaveText('8.0 m/s');
+  await expect(page.getByTestId('damping')).toHaveText(/^0\.0026/);
   await page.getByRole('button', { name: 'Damping ratio 0.02' }).first().click();
   await expect(page.getByTestId('damping')).toHaveText(/^0\.01/);
   await page.getByRole('button', { name: 'Deck 10⁴ times stiffer in torsion' }).first().click();

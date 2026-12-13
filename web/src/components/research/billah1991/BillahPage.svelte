@@ -27,7 +27,7 @@
   const SCALE = 15;
   const VIEW: [number, number, number, number] = [-500, -110, 940, 150];
   const PHONE_VIEW: [number, number, number, number] = [-470, -110, 520, 95];
-  const BELOW = 10;
+  const BELOW = 8;
   const ABOVE = 14;
 
   const t = $derived(billahStrings());
