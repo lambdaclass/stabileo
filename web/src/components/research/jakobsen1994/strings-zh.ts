@@ -43,6 +43,8 @@ export const zh: Strings = {
     extrapolation: '两列读数外推到墙端得到静力学结果',
     'mitc4-refuses': '四节点壳在扭曲的基本网格上拒绝给出结果',
     'resultants-converge': '每边从 16 到 32 个单元，轴力和弯矩变化小于 1 %',
+    'mesh-conforming': '加密后的各块无缝连接（每种网格和扭曲）',
+    'skew-resultants': '每种扭曲下轴力和弯矩与 NAFEMS 相差在 1 % 以内（每边 32 个）',
   } as Record<string, string>,
   limitsTitle: '未建模的内容',
   limitsText: '仅为线弹性：没有开裂，没有配筋，没有箍筋或 T 头钢筋，也不包含多伦多分析所捕捉到的非线性剪切破坏。页面展示的是墙端剪力有多大，以及粗网格或扭曲网格如何误报它，而不是墙体能否承受它。几何是 NAFEMS 理想化的、墙体平直的三角舱六分之一，而不是建成的平台：按平面应力取一米墙高，水头压力均匀施加。基础的整体模型和规范的抗剪规定均未建模。',

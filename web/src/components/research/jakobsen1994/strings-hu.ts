@@ -43,6 +43,8 @@ export const hu: Strings = {
     extrapolation: 'Két oszlop falvégre extrapolálva a statikát adja',
     'mitc4-refuses': 'A négycsomópontú héj visszatartja eredményeit a torz alaphálón',
     'resultants-converge': 'A normálerő és a nyomaték 1 %-nál kevesebbet változik élenként 16-ról 32-re',
+    'mesh-conforming': 'A sűrített blokkok rés nélkül illeszkednek (minden háló és torzítás)',
+    'skew-resultants': 'A normálerő és a nyomaték minden torzításnál 1 %-on belül van a NAFEMS-hez képest (élenként 32)',
   } as Record<string, string>,
   limitsTitle: 'Amit nem modellezünk',
   limitsText: 'Csak lineáris rugalmasság: nincs berepedés, nincs vasalás, nincsenek kengyelek vagy T-fejes betonacélok, és semmi a nemlineáris nyírási tönkremenetelből, amelyet a torontói számítások megragadtak. Az oldal azt mutatja, mekkora volt a nyíróerő a falvégen, és hogy egy durva vagy torz háló hogyan adja meg rosszul, azt nem, hogy a fal elbírta volna-e. A geometria a NAFEMS idealizált, egyenes falú háromszögcella-hatoda, nem a megépült platform: egy méter falmagasság síkbeli feszültségi állapotban, a vízoszlop nyomása egyenletesen működtetve. Az alap globális modelljét és a szabvány nyírási szabályait nem modellezzük.',

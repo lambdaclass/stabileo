@@ -10,6 +10,11 @@ describe('Sleipner A tricell wall (NAFEMS NBC06 model, Jakobsen and Rosendahl 19
       expect(new Set(m.triangles).size).toBe(m.xy.length / 2);
     }
     for (const f of replay.replay) expect(f.tau).toHaveLength(10 * f.n * f.n);
+    for (const n of MESHES) for (const skew of SKEWS) {
+      const uses = new Map<string, number>();
+      for (const { q } of mesh(n, skew).subs) q.forEach((v, k) => { const w = q[(k + 1) % 4]; const key = `${Math.min(v, w)}:${Math.max(v, w)}`; uses.set(key, (uses.get(key) ?? 0) + 1); });
+      expect([...uses.values()].filter((c) => c === 1)).toHaveLength(10 * n);
+    }
     const skewed = mesh(1, 30);
     const bottom = Array.from({ length: skewed.xy.length / 2 }, (_, k) => skewed.xy[2 * k]).filter((_, k) => skewed.xy[2 * k + 1] === SECTION.bottom);
     expect(bottom).toContainEqual(SECTION.x + SECTION.thickness * Math.tan(Math.PI / 6));

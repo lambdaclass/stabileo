@@ -43,6 +43,8 @@ export const tr: Strings = {
     extrapolation: 'Duvar ucuna ekstrapole edilen iki sütun statiği verir',
     'mitc4-refuses': 'Dört düğümlü kabuk çarpık temel ağda sonuçlarını vermez',
     'resultants-converge': 'Eksenel kuvvet ve moment kenar başına 16’dan 32’ye %1’den az değişir',
+    'mesh-conforming': 'Sıklaştırılan bloklar boşluksuz birleşir (her ağ ve çarpıklık)',
+    'skew-resultants': 'Eksenel kuvvet ve moment her çarpıklıkta NAFEMS’e %1 yakın (kenar başına 32)',
   } as Record<string, string>,
   limitsTitle: 'Neler modellenmedi',
   limitsText: 'Yalnızca doğrusal elastisite: çatlama yok, donatı yok, etriye ya da T başlı çubuk yok ve Toronto analizlerinin yakaladığı doğrusal olmayan kesme göçmesinden hiçbir şey yok. Sayfa duvar ucundaki kesme kuvvetinin ne kadar büyük olduğunu ve kaba ya da çarpık bir ağın onu nasıl yanlış bildirdiğini gösterir; duvarın onu taşıyıp taşıyamayacağını göstermez. Geometri, düz duvarlı, NAFEMS’in idealleştirilmiş trihücre altıda biridir, inşa edilen platform değildir: düzlem gerilmede bir metre duvar yüksekliği, su yüksekliğinin basıncı düzgün uygulanmış. Tabanın genel modeli ve yönetmeliğin kesme kuralları modellenmemiştir.',

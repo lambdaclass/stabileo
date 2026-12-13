@@ -289,6 +289,20 @@ fn jakobsen_1994_tricell_wall_shear() {
     }).fold(0.0, f64::max);
     check("extrapolation", "unskewed meshes, 2 to 32 elements per edge: largest |first two columns' readings extrapolated to the wall end - wall-end shear by statics| over the latter; drilling stabilization as above", extrapolation, 1e-3);
 
+    let open_edges = meshes.iter().flat_map(|&n| skews.iter().map(move |&s| (n, s))).map(|(n, s)| {
+        let m = mesh(&case, n, s);
+        let mut count: HashMap<(usize, usize), usize> = HashMap::new();
+        for sub in &m.subs {
+            for k in 0..4 {
+                let (a, b) = (sub.q[k], sub.q[(k + 1) % 4]);
+                *count.entry((a.min(b), a.max(b))).or_default() += 1;
+            }
+        }
+        let boundary = count.values().filter(|c| **c == 1).count() as f64;
+        (boundary - (10 * n) as f64).abs()
+    }).fold(0.0, f64::max);
+    check("mesh-conforming", "every mesh and skew: |edges used by one quadrilateral only - 10 n| (the outline of the five blocks has 10 sides of n edges; a crack between blocks adds more)", open_edges, 0.0);
+
     let four_node = mesh(&case, 1, 0.0);
     let answered = match linear::solve_3d(&input(&case, &four_node, 1.0, true)) {
         Err(e) => !e.contains("SH-MITC4-DISTORTION"),
@@ -299,6 +313,12 @@ fn jakobsen_1994_tricell_wall_shear() {
     let (a16, a32) = (straight[meshes.len() - 2].axial, straight[meshes.len() - 1].axial);
     let (m16, m32) = (straight[meshes.len() - 2].moment, straight[meshes.len() - 1].moment);
     let change = ((a32 - a16) / a32).abs().max(((m32 - m16) / m32).abs());
+    let (a_ref, m_ref) = (f(&paper["nafems"]["convergedNodalForces"]["axialN"]), f(&paper["nafems"]["convergedNodalForces"]["momentNm"]));
+    let skewed_resultants = grid.iter().map(|row| {
+        let r = row.last().unwrap();
+        ((r.axial - a_ref) / a_ref).abs().max(((r.moment - m_ref) / m_ref).abs())
+    }).fold(0.0, f64::max);
+    check("skew-resultants", "32 elements per edge, every skew: largest relative difference of the wall-end axial force and moment (nodal forces) from NAFEMS's converged 1.21 and 1.82 (Fig. 13)", skewed_resultants, 0.01);
     check("resultants-converge", "unskewed meshes: largest relative change of the wall-end axial force and moment (nodal forces) from 16 to 32 elements per edge", change, 0.01);
 
     let at = |name: &str, key: &str| f(&paper["nafems"][name][key]);

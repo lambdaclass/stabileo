@@ -43,6 +43,8 @@ export const pl: Strings = {
     extrapolation: 'Dwie kolumny ekstrapolowane na koniec ściany dają statykę',
     'mitc4-refuses': 'Powłoka czterowęzłowa wstrzymuje wyniki na zniekształconej siatce podstawowej',
     'resultants-converge': 'Siła osiowa i moment zmieniają się o mniej niż 1 % od 16 do 32 na bok',
+    'mesh-conforming': 'Zagęszczone bloki łączą się bez szczelin (każda siatka i zniekształcenie)',
+    'skew-resultants': 'Siła osiowa i moment w granicach 1 % wartości NAFEMS przy każdym zniekształceniu (32 na bok)',
   } as Record<string, string>,
   limitsTitle: 'Czego nie modelujemy',
   limitsText: 'Tylko liniowa sprężystość: bez zarysowania, bez zbrojenia, bez strzemion i prętów z główkami oraz bez nieliniowego zniszczenia przez ścinanie, które uchwyciły analizy z Toronto. Strona pokazuje, jak duża była siła ścinająca na końcu ściany i jak gruba lub zniekształcona siatka podaje ją błędnie, a nie to, czy ściana mogła ją przenieść. Geometria to wyidealizowana szósta część komory trójkątnej NAFEMS o prostych ścianach, a nie zbudowana platforma: jeden metr wysokości ściany w płaskim stanie naprężenia, ciśnienie słupa wody przyłożone równomiernie. Nie modelujemy globalnego modelu podstawy ani zasad normowych dotyczących ścinania.',

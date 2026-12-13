@@ -43,6 +43,8 @@ export const nl: Strings = {
     extrapolation: 'Twee kolommen, geëxtrapoleerd naar het wanduiteinde, geven de statica',
     'mitc4-refuses': 'De vierknoopsschaal houdt zijn resultaten achter op het vervormde basisnet',
     'resultants-converge': 'Normaalkracht en moment veranderen minder dan 1 % van 16 naar 32 per zijde',
+    'mesh-conforming': 'De verfijnde blokken sluiten zonder kier aan (elk net en elke vervorming)',
+    'skew-resultants': 'Normaalkracht en moment binnen 1 % van NAFEMS bij elke vervorming (32 per zijde)',
   } as Record<string, string>,
   limitsTitle: 'Wat niet gemodelleerd is',
   limitsText: 'Alleen lineaire elasticiteit: geen scheurvorming, geen wapening, geen beugels of T-kopstaven, en niets van het niet-lineaire afschuifbezwijken dat de berekeningen in Toronto vastlegden. De pagina laat zien hoe groot de dwarskracht aan het wanduiteinde was en hoe een grof of vervormd net die verkeerd rapporteert, niet of de wand die kon dragen. De geometrie is het geïdealiseerde tricelzesde van NAFEMS met rechte wanden, niet het gebouwde platform: één meter wandhoogte in vlakspanning, de druk van de waterkolom gelijkmatig aangebracht. Het globale model van de basis en de afschuifregels van de norm zijn niet gemodelleerd.',

@@ -43,6 +43,8 @@ export const fr: Strings = {
     extrapolation: 'Deux colonnes extrapolées à l’extrémité redonnent la statique',
     'mitc4-refuses': 'La coque à quatre nœuds retient ses résultats sur le maillage de base distordu',
     'resultants-converge': 'Effort normal et moment varient de moins de 1 % de 16 à 32 par côté',
+    'mesh-conforming': 'Les blocs raffinés se raccordent sans fissure (chaque maillage et distorsion)',
+    'skew-resultants': 'Effort normal et moment à moins de 1 % de NAFEMS pour toute distorsion (32 par côté)',
   } as Record<string, string>,
   limitsTitle: 'Ce qui n’est pas modélisé',
   limitsText: 'Élasticité linéaire seulement : ni fissuration, ni armatures, ni étriers ou barres à tête en T, et rien de la rupture non linéaire par effort tranchant que les calculs de Toronto ont saisie. La page montre l’ampleur de l’effort tranchant à l’extrémité de la paroi et comment un maillage grossier ou distordu le rapporte mal, pas si la paroi pouvait le reprendre. La géométrie est le sixième idéalisé de tricellule de NAFEMS, à parois droites, pas la plateforme construite : un mètre de hauteur de paroi en contraintes planes, la pression de la colonne d’eau appliquée uniformément. Ni le modèle global de la base ni les règles d’effort tranchant du règlement ne sont modélisés.',

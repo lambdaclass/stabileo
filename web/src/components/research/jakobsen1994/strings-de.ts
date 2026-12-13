@@ -43,6 +43,8 @@ export const de: Strings = {
     extrapolation: 'Zwei Spalten, auf das Wandende extrapoliert, ergeben die Statik',
     'mitc4-refuses': 'Die vierknotige Schale hält ihre Ergebnisse auf dem verzerrten Grundnetz zurück',
     'resultants-converge': 'Normalkraft und Moment ändern sich von 16 auf 32 je Kante um weniger als 1 %',
+    'mesh-conforming': 'Die verfeinerten Blöcke schließen ohne Spalt aneinander (jedes Netz, jede Verzerrung)',
+    'skew-resultants': 'Normalkraft und Moment bei jeder Verzerrung innerhalb von 1 % der NAFEMS-Werte (32 je Kante)',
   } as Record<string, string>,
   limitsTitle: 'Was nicht modelliert ist',
   limitsText: 'Nur lineare Elastizität: keine Rissbildung, keine Bewehrung, keine Bügel oder T-Kopf-Stäbe und nichts vom nichtlinearen Schubversagen, das die Berechnungen in Toronto erfassten. Die Seite zeigt, wie groß die Querkraft am Wandende war und wie ein grobes oder verzerrtes Netz sie falsch angibt, nicht, ob die Wand sie tragen konnte. Die Geometrie ist das idealisierte Tricell-Sechstel von NAFEMS mit geraden Wänden, nicht die gebaute Plattform: ein Meter Wandhöhe im ebenen Spannungszustand, der Druck der Wassersäule gleichmäßig aufgebracht. Das Gesamtmodell der Basis und die Schubregeln der Norm sind nicht modelliert.',

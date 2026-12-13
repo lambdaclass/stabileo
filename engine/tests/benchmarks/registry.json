@@ -3996,7 +3996,7 @@
             {
               "source": "Ramsay Maunder Associates (2016), NAFEMS Benchmark Challenge 06 response, The Sleipner incident revisited, p. 13: the Gauss point of the basic mesh's wall element, at the quarter point, gives 2.2727 N/m2 for unit pressure; times 0.55 m that is 1.25 N of the 2.5 N at the wall end",
               "location": "research/case-studies/jakobsen-1994/reference-results/paper-data.json /nafems/quarterPointShearStress",
-              "value": 0.4999994,
+              "value": 0.499994,
               "unit": "1"
             }
           ],

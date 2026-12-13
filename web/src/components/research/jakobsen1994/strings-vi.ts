@@ -43,6 +43,8 @@ export const vi: Strings = {
     extrapolation: 'Hai cột ngoại suy về đầu vách cho kết quả tĩnh học',
     'mitc4-refuses': 'Vỏ bốn nút giữ lại kết quả trên lưới cơ sở bị méo',
     'resultants-converge': 'Lực dọc và mô men thay đổi dưới 1 % từ 16 đến 32 mỗi cạnh',
+    'mesh-conforming': 'Các khối làm mịn nối liền không khe hở (mọi lưới và độ méo)',
+    'skew-resultants': 'Lực dọc và mô men trong 1 % so với NAFEMS ở mọi độ méo (32 mỗi cạnh)',
   } as Record<string, string>,
   limitsTitle: 'Những gì không được mô hình hóa',
   limitsText: 'Chỉ đàn hồi tuyến tính: không nứt, không cốt thép, không cốt đai hay thanh đầu chữ T, và không có phá hoại cắt phi tuyến mà các phân tích ở Toronto đã nắm bắt. Trang này cho thấy lực cắt ở đầu vách lớn đến mức nào và lưới thô hoặc méo báo sai nó ra sao, chứ không cho biết vách có chịu được hay không. Hình học là một phần sáu ô tam giác lý tưởng hóa của NAFEMS với vách thẳng, không phải giàn đã xây: một mét chiều cao vách ở trạng thái ứng suất phẳng, áp lực cột nước tác dụng đều. Mô hình tổng thể của đế và các quy định về cắt trong tiêu chuẩn không được mô hình hóa.',

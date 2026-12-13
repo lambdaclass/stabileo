@@ -43,6 +43,8 @@ export const pt: Strings = {
     extrapolation: 'Duas colunas extrapoladas para a extremidade da parede dão a estática',
     'mitc4-refuses': 'A casca de quatro nós retém os resultados na malha básica distorcida',
     'resultants-converge': 'Força axial e momento mudam menos de 1 % de 16 para 32 por lado',
+    'mesh-conforming': 'Os blocos refinados se unem sem fendas (cada malha e distorção)',
+    'skew-resultants': 'Força axial e momento a menos de 1 % da NAFEMS em qualquer distorção (32 por lado)',
   } as Record<string, string>,
   limitsTitle: 'O que não é modelado',
   limitsText: 'Somente elasticidade linear: sem fissuração, sem armadura, sem estribos nem barras com cabeça em T, e nada da ruptura não linear por cisalhamento que as análises de Toronto captaram. A página mostra o tamanho do cisalhamento na extremidade da parede e como uma malha grossa ou distorcida o informa mal, não se a parede podia resistir a ele. A geometria é o sexto idealizado de tricélula da NAFEMS, com paredes retas, não a plataforma construída: um metro de altura de parede em estado plano de tensão, com a pressão da coluna de água aplicada de modo uniforme. O modelo global da base e as regras de cisalhamento da norma não são modelados.',

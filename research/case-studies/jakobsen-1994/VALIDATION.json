@@ -22,11 +22,25 @@
       "tolerance": 0.001
     },
     {
+      "id": "mesh-conforming",
+      "metric": "every mesh and skew: |edges used by one quadrilateral only - 10 n| (the outline of the five blocks has 10 sides of n edges; a crack between blocks adds more)",
+      "observed": 0.0,
+      "passed": true,
+      "tolerance": 0.0
+    },
+    {
       "id": "mitc4-refuses",
       "metric": "the basic mesh as four-node shells (MITC4): 1 if the production solver returns results instead of withholding them for distorted elements in membrane bending (known issue #798), else 0",
       "observed": 0.0,
       "passed": true,
       "tolerance": 0.0
+    },
+    {
+      "id": "skew-resultants",
+      "metric": "32 elements per edge, every skew: largest relative difference of the wall-end axial force and moment (nodal forces) from NAFEMS's converged 1.21 and 1.82 (Fig. 13)",
+      "observed": 0.009851518541028224,
+      "passed": true,
+      "tolerance": 0.01
     },
     {
       "id": "resultants-converge",

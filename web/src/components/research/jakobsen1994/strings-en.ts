@@ -41,6 +41,8 @@ export const en = {
     extrapolation: 'Two columns extrapolated to the wall end give the statics',
     'mitc4-refuses': 'The four-node shell withholds results on the distorted basic mesh',
     'resultants-converge': 'Axial force and moment change less than 1 % from 16 to 32 per edge',
+    'mesh-conforming': 'The refined blocks join without cracks (every mesh and skew)',
+    'skew-resultants': 'Axial force and moment within 1 % of NAFEMS at every skew (32 per edge)',
   } as Record<string, string>,
   limitsTitle: 'What is not modelled',
   limitsText: 'Linear elasticity only: no cracking, no reinforcement, no stirrups or T-headed bars, and none of the nonlinear shear failure the Toronto analyses captured. The page shows how large the shear at the wall end was and how a coarse or skewed mesh misreports it, not whether the wall could carry it. The geometry is NAFEMS’s idealized sixth of a tricell with straight walls, not the as-built platform: one metre of wall height in plane stress, the pressure of the head applied uniformly. The global model of the base and the code’s shear rules are not modelled.',

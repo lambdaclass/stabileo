@@ -90,6 +90,8 @@ The test solves every mesh at every skew (78 runs) and estimates each.
 | First two columns extrapolated to the wall end vs p l | 1e-3 | as above; observed 1.0e-4 |
 | The basic mesh as MITC4 shells is refused (SH-MITC4-DISTORTION) | 0 | the production guard of issue #798 |
 | Axial force and moment, change from 16 to 32 elements per edge | 1 % | convergence of the nodal-force resultants; observed 0.6 % |
+| Edges used by one quadrilateral only, every mesh and skew, vs 10 n | 0 | the refined blocks join without cracks (node merging) |
+| 32 per edge, every skew: axial force and moment vs NAFEMS's 1.21 and 1.82 | 1 % | the claim the page makes; observed 0.99 % (moment at −30°) |
 
 The constraint forces of a `linearMPC` come back as one value per constraint, on the DOF the engine
 eliminates (here the term with the larger coefficient); the test scales it by the constraint's normal to get the force vector. The engine's own

@@ -43,6 +43,8 @@ export const id: Strings = {
     extrapolation: 'Dua kolom yang diekstrapolasi ke ujung dinding memberi statika',
     'mitc4-refuses': 'Cangkang empat simpul menahan hasilnya pada mesh dasar yang terdistorsi',
     'resultants-converge': 'Gaya aksial dan momen berubah kurang dari 1 % dari 16 ke 32 per sisi',
+    'mesh-conforming': 'Blok yang diperhalus menyambung tanpa celah (setiap mesh dan distorsi)',
+    'skew-resultants': 'Gaya aksial dan momen dalam 1 % dari NAFEMS pada setiap distorsi (32 per sisi)',
   } as Record<string, string>,
   limitsTitle: 'Apa yang tidak dimodelkan',
   limitsText: 'Hanya elastisitas linear: tanpa retak, tanpa tulangan, tanpa sengkang atau batang berkepala T, dan tanpa keruntuhan geser nonlinear yang ditangkap analisis Toronto. Halaman ini menunjukkan seberapa besar gaya geser di ujung dinding dan bagaimana mesh kasar atau terdistorsi salah melaporkannya, bukan apakah dinding mampu memikulnya. Geometrinya adalah seperenam sel segitiga ideal dari NAFEMS dengan dinding lurus, bukan platform yang dibangun: satu meter tinggi dinding dalam tegangan bidang, dengan tekanan tinggi air diterapkan merata. Model global dasar dan aturan geser dalam peraturan tidak dimodelkan.',

@@ -105,7 +105,7 @@
     const lg = (n: number) => Math.log2(n);
     const out: Series[] = [
       { name: t.seriesEnd, color: 'var(--rs-plot-axis)', points: [[0, 1], [5, 1]], dashed: true },
-      { name: t.seriesExact, color: 'var(--rs-plot-ref)', points: row.map((r) => [lg(r.n), (SECTION.midspanX - r.firstX) / wallEnd] as [number, number]), dashed: true },
+      { name: t.seriesExact, color: 'var(--rs-plot-exact)', points: row.map((r) => [lg(r.n), (SECTION.midspanX - r.firstX) / wallEnd] as [number, number]), dashed: true },
       { name: t.seriesSkew, color: 'var(--rs-plot-ours)', points: row.map((r) => [lg(r.n), r.first / wallEnd] as [number, number]), markers: true },
     ];
     if (shownSkew !== 0) out.splice(1, 0, { name: t.seriesStraight, color: 'var(--rs-plot-ref)', points: gridRow(0).map((r) => [lg(r.n), r.first / wallEnd] as [number, number]) });
@@ -119,6 +119,7 @@
   const comparisonNames = $derived(t.comparisonNames);
 
   async function recompute() {
+    adopt();
     playback.interact();
     clearTimeout(debounce);
     const id = ++request;
@@ -126,6 +127,8 @@
     busy = true;
     failed = false;
     try {
+      await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+      if (id !== request) return;
       const next = await solve(n, skew);
       if (id !== request) return;
       live = { n, skew, ...next };

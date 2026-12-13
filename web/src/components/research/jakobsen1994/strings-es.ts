@@ -43,6 +43,8 @@ export const es: Strings = {
     extrapolation: 'Dos columnas extrapoladas al extremo del muro dan la estática',
     'mitc4-refuses': 'La lámina de cuatro nodos retiene sus resultados en la malla básica distorsionada',
     'resultants-converge': 'El axial y el momento cambian menos del 1 % de 16 a 32 por lado',
+    'mesh-conforming': 'Los bloques refinados se unen sin grietas (cada malla y distorsión)',
+    'skew-resultants': 'Axial y momento dentro del 1 % de NAFEMS con cualquier distorsión (32 por lado)',
   } as Record<string, string>,
   limitsTitle: 'Qué no se modela',
   limitsText: 'Solo elasticidad lineal: sin fisuración, sin armadura, sin estribos ni barras con cabeza en T, y nada de la falla no lineal por corte que captaron los análisis de Toronto. La página muestra qué tan grande era el corte en el extremo del muro y cómo una malla gruesa o distorsionada lo informa mal, no si el muro podía resistirlo. La geometría es el sexto idealizado de tricelda de NAFEMS, con muros rectos, no la plataforma construida: un metro de altura de muro en tensión plana, con la presión de la columna de agua aplicada en forma uniforme. No se modelan ni el modelo global de la base ni las reglas de corte del reglamento.',

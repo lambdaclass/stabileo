@@ -43,6 +43,8 @@ export const it: Strings = {
     extrapolation: 'Due colonne estrapolate all’estremità danno la statica',
     'mitc4-refuses': 'Il guscio a quattro nodi trattiene i risultati sulla mesh di base distorta',
     'resultants-converge': 'Sforzo normale e momento cambiano meno dell’1 % da 16 a 32 per lato',
+    'mesh-conforming': 'I blocchi raffinati si uniscono senza fessure (ogni mesh e distorsione)',
+    'skew-resultants': 'Sforzo normale e momento entro l’1 % di NAFEMS con ogni distorsione (32 per lato)',
   } as Record<string, string>,
   limitsTitle: 'Che cosa non è modellato',
   limitsText: 'Solo elasticità lineare: niente fessurazione, niente armature, niente staffe né barre con testa a T, e nulla del cedimento non lineare a taglio che le analisi di Toronto colsero. La pagina mostra quanto era grande il taglio all’estremità della parete e come una mesh grossolana o distorta lo riporta male, non se la parete poteva sopportarlo. La geometria è il sesto idealizzato di tricella di NAFEMS, con pareti rettilinee, non la piattaforma costruita: un metro di altezza di parete in stato piano di tensione, con la pressione del battente applicata in modo uniforme. Non sono modellati né il modello globale della base né le regole a taglio della norma.',
