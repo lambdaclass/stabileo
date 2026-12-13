@@ -842,6 +842,23 @@ jobs:
           python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/park-committed.json" $D/VALIDATION.json
           python3 -I research/tools/compare_evidence.py $D/reference-results/published_comparison.json "$RUNNER_TEMP/park-published.json"
           python3 -I research/tools/compare_evidence.py $D/results/stabileo_results.json "$RUNNER_TEMP/park-replay.json"
+      - name: Jakobsen 1994 tricell model and wall statics regenerate from the transcribed NAFEMS data
+        if: ${{ !cancelled() }}
+        run: |
+          python3 -I research/case-studies/jakobsen-1994/model.py
+          python3 -I research/case-studies/jakobsen-1994/reference.py
+          git diff --exit-code -- engine/tests/benchmarks/jakobsen_1994.json research/case-studies/jakobsen-1994/reference-results
+      - name: Jakobsen 1994 production shell-triangle checks match the committed VALIDATION.json, comparison and replay
+        if: ${{ !cancelled() }}
+        run: |
+          D=research/case-studies/jakobsen-1994
+          cp $D/VALIDATION.json "$RUNNER_TEMP/jakobsen-committed.json"
+          jq '.checks = []' "$RUNNER_TEMP/jakobsen-committed.json" > $D/VALIDATION.json
+          JAKOBSEN_1994_VALIDATION_OUT="$PWD/$D/VALIDATION.json" JAKOBSEN_1994_PUBLISHED_OUT="$RUNNER_TEMP/jakobsen-published.json" JAKOBSEN_1994_REPLAY_OUT="$RUNNER_TEMP/jakobsen-replay.json" nix develop -c cargo test --release --locked --manifest-path engine/Cargo.toml --test solver jakobsen_1994 -- --nocapture
+          python3 -I -c "import json, sys; c = json.load(open('$D/VALIDATION.json'))['checks']; sys.exit(len(c) != 5 or not all(x['passed'] for x in c))"
+          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/jakobsen-committed.json" $D/VALIDATION.json
+          python3 -I research/tools/compare_evidence.py $D/reference-results/published_comparison.json "$RUNNER_TEMP/jakobsen-published.json"
+          python3 -I research/tools/compare_evidence.py $D/results/stabileo_results.json "$RUNNER_TEMP/jakobsen-replay.json"
       - name: Upload the fresh evidence when it disagrees with the committed one
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

@@ -3975,6 +3975,46 @@
           "independence_note": "reference.py computes the moment components of the two peak instants in Python with no engine code, from the transcribed paper data the model is generated from; the paper's value is the authors' own dynamic analysis of measured pressures."
         }
       ]
+    },
+    {
+      "id": "jakobsen-1994",
+      "files": [
+        "engine/tests/benchmarks/jakobsen_1994.json",
+        "engine/tests/benchmarks/jakobsen_1994.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Shear force read from the stresses of the first column of wall elements next to the joint of NAFEMS's Sleipner tricell model (constant-strain triangles of the DKT+CST shell, plane stress, unskewed meshes of 1 to 32 elements per edge), over the wall-end shear by statics",
+          "unit": "1",
+          "references": [
+            {
+              "source": "Statics of a column with vertical sides (research/case-studies/jakobsen-1994/reference.py): a virtual displacement 1 left of the column, 0 right of it and linear across it makes the column's average shear stress times the thickness equal the exact shear at its centre line, p (l - w/2) for a column of width w = l/n",
+              "location": "research/case-studies/jakobsen-1994/reference-results/hand-statics.json /columns/0/firstOverWallEnd",
+              "value": 0.5,
+              "unit": "1"
+            },
+            {
+              "source": "Ramsay Maunder Associates (2016), NAFEMS Benchmark Challenge 06 response, The Sleipner incident revisited, p. 13: the Gauss point of the basic mesh's wall element, at the quarter point, gives 2.2727 N/m2 for unit pressure; times 0.55 m that is 1.25 N of the 2.5 N at the wall end",
+              "location": "research/case-studies/jakobsen-1994/reference-results/paper-data.json /nafems/quarterPointShearStress",
+              "value": 0.4999994,
+              "unit": "1"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.001,
+            "justification": "The column statics hold exactly for a pure membrane; the engine's triangles also carry the Hughes-Brezzi drilling stabilization of the shell (gamma = G t / 1000), which does work on the same virtual displacement, so the reading may differ from the statics by that order. Observed 5.6e-5 of the wall-end shear over every unskewed mesh; NAFEMS's printed value differs from the exact half by its four-decimal rounding.",
+            "evidence": "research/case-studies/jakobsen-1994/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/jakobsen_1994.rs",
+              "pattern": "check\\(\"\",\\s*\"\",\\s*strip,\\s*(1e\\-3)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py evaluates the column statics in Python with no engine code, from the transcribed NAFEMS geometry the model is generated from; NAFEMS's value comes from their own four-node element in another program."
+        }
+      ]
     }
   ]
 }

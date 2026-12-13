@@ -1,0 +1,52 @@
+{
+  "checks": [
+    {
+      "computed": 2.272712,
+      "id": "quarter-stress",
+      "metric": "absolute difference",
+      "name": "Average shear stress of the basic mesh's wall element (quarter point)",
+      "observed": 0.000012,
+      "passed": true,
+      "reference": 2.2727,
+      "source": "NAFEMS NBR06 p. 13",
+      "tolerance": 0.00005,
+      "unit": "kPa"
+    },
+    {
+      "computed": 2.499738,
+      "id": "extrapolated-shear",
+      "metric": "absolute difference",
+      "name": "Wall-end shear extrapolated from two element readings",
+      "observed": 0.000262,
+      "passed": true,
+      "reference": 2.5,
+      "source": "NAFEMS NBR06 p. 13",
+      "tolerance": 0.0025,
+      "unit": "kN/m"
+    },
+    {
+      "computed": 1.213198,
+      "id": "axial-32",
+      "metric": "absolute difference",
+      "name": "Wall-end axial force, 32 elements per edge (nodal forces)",
+      "observed": 0.003198,
+      "passed": true,
+      "reference": 1.21,
+      "source": "NAFEMS NBR06 Fig. 13",
+      "tolerance": 0.0056,
+      "unit": "kN/m"
+    },
+    {
+      "computed": 1.821786,
+      "id": "moment-32",
+      "metric": "absolute difference",
+      "name": "Wall-end moment, 32 elements per edge (nodal forces)",
+      "observed": 0.001786,
+      "passed": true,
+      "reference": 1.82,
+      "source": "NAFEMS NBR06 Fig. 13",
+      "tolerance": 0.0162,
+      "unit": "kN m/m"
+    }
+  ]
+}
