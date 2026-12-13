@@ -67,7 +67,6 @@
   "halfSpace": 3576529.6,
   "counterweight": 188423000.0
  },
- "counterweightCheck": 188422900.507,
  "rigidity": 10000.0,
  "solver": {
   "maxIter": 50,

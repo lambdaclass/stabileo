@@ -9,7 +9,6 @@ export const replay = replayData;
 export type Foundation = keyof typeof shared.stiffness;
 export const FOUNDATIONS = Object.keys(shared.stiffness) as Foundation[];
 export const DEG = Math.PI / 180;
-export const ARCSEC = Math.PI / 648000;
 export const KA_RANGE: [number, number] = [5e5, 3e8];
 export const WEIGHT_RANGE: [number, number] = [20000, 160000];
 export const CG_RANGE: [number, number] = [10, 35];
@@ -29,7 +28,7 @@ export const defaults = (): Params => ({
 const radius = shared.foundation.diameter / 2;
 const strips = shared.foundation.strips as [number, number][];
 const secondMoment = strips.reduce((s, [x, a]) => s + a * x * x, 0);
-export const NORTH_STRIP = strips[shared.extraction.strip];
+const NORTH_STRIP = strips[shared.extraction.strip];
 
 /** The same model as engine/tests/benchmarks/burland_2003.rs: foundation nodes north to south (edges, one per strip, the base at the centre), then the pole upwards. */
 export function layout(cg: number, leanDeg: number) {
@@ -96,7 +95,7 @@ async function wasm(): Promise<Wasm> {
   return engine;
 }
 
-export function readState(p: Params, raw: Raw): State | null {
+function readState(p: Params, raw: Raw): State | null {
   if (!raw.converged || !raw.isStable) return null;
   const l = layout(p.cg, p.leanDeg);
   const disp = [...raw.results.displacements].sort((a, b) => a.nodeId - b.nodeId);
@@ -138,7 +137,7 @@ export function closedForm(p: Params): number | null {
 }
 
 /** The tilt as the weight grows, from the engine: points [weight in MN, tilt in degrees] up to `limit` degrees. */
-export async function sweep(p: Params, factor: number, limit = 8, n = 18): Promise<[number, number][]> {
+async function sweep(p: Params, factor: number, limit = 8, n = 18): Promise<[number, number][]> {
   const critical = factor * p.weight;
   const lean = Math.max(p.leanDeg, 0.01);
   const top = Math.min(WEIGHT_RANGE[1], critical * (1 - lean / limit));

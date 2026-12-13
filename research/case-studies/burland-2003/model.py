@@ -10,7 +10,6 @@ import pathlib
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 OUT = ROOT / "engine/tests/benchmarks/burland_2003.json"
-ARCSEC = math.pi / 648000
 STRIPS = 10
 RIGIDITY = 1e4
 
@@ -61,7 +60,6 @@ def main():
             "halfSpace": r(lin["halfSpaceModulusMNm2"] * 1000 * d ** 3 / 6, 6),
             "counterweight": r(cw["rotationalStiffnessMNm"] * 1000, 6),
         },
-        "counterweightCheck": r(cw["forceMN"] * cw["leverArmM"] / (cw["rotationArcsec"] * ARCSEC) * 1000, 3),
         "rigidity": RIGIDITY,
         "solver": {"maxIter": 50, "tolerance": 1e-8, "modes": 3},
         "defaults": {"stiffness": "halfSpace", "leanDeg": 0.5, "lowering": 0.0},
