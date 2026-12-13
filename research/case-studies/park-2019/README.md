@@ -25,7 +25,7 @@ open terrain, 0° and 45° measured), 44.6 m/s at the roof, through a dynamic, s
 leg axial forces (Table 2: face 91.8 MN north and south, 104 MN west and east; corner 73.4–73.7 MN)
 and DCIs of twelve members (Table 3). Corner winds are 20–30 % less demanding than face winds; the
 paper concludes that the 1970s New York code can be read as allowing design for face winds and that
-the history of the 1978 strengthening deserves a fresh look. The paper gives no connection
+the history of the design and of the strengthening deserves a fresh look. The paper gives no connection
 capacities and no figures for the strengthening, and nothing on the tuned mass damper; the page
 models none of them.
 
@@ -115,7 +115,7 @@ turning from 0° to 45°. The page's vitest solves in WASM and matches the nativ
   page applies two peak instants as fixed loads. No gravity (the same for both directions), no
   second-order effects, no DCIs.
 - Wind data for an isolated building in open terrain without the crown, as in the paper.
-- No connections, no tuned mass damper, nothing of the 1978 strengthening.
+- No connections, no tuned mass damper, nothing of the strengthening.
 
 ## Run it
 
