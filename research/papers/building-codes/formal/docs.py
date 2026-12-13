@@ -1,4 +1,4 @@
-"""Check that docs/ holds together and that its lineage graph is the one the app runs."""
+"""Check that docs/ holds together, and that its lineage graph and the copy gen_lineage.py reads are the ones the app runs."""
 
 import re
 import sys
@@ -21,6 +21,8 @@ for line in mermaid.splitlines():
         parent, kind, label, child = m.groups()
         graph.append(f"{parent}|{child}|solid" if kind == "-->" else f"{parent}|{child}|dotted" + (f"|{label}" if label else ""))
 app = (repo / "web/src/lib/codes/lineage.ts").read_text()
+if (here.parent / "stabileo-sources" / "lineage.ts").read_text() != app:
+    errors.append("stabileo-sources/lineage.ts differs from web/src/lib/codes/lineage.ts; run make sync.building-codes")
 registry = [f"{p}|{c}|solid" if k == "derives" else f"{p}|{c}|dotted" + (f"|{l}" if l else "")
             for k, p, c, l in re.findall(r"(derives|draws)\('([A-Za-z0-9]+)', '([A-Za-z0-9]+)'(?:, '([^']*)')?\)", app)]
 if len(graph) < 30:
