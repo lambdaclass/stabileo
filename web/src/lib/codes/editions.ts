@@ -62,9 +62,9 @@ export const CODE_EDITIONS: readonly CodeEdition[] = [
   foreign('nbr-6120', 'ABNT NBR 6120', '2019'),
   foreign('nbr-6123', 'ABNT NBR 6123', '2023'),
   foreign('nbr-15421', 'ABNT NBR 15421', '2023'),
-  foreign('ntc-criterios', 'NTC-Criterios y Acciones, CDMX', '2023'),
-  foreign('ntc-viento', 'NTC-Viento, CDMX', '2023'),
-  foreign('ntc-sismo', 'NTC-Sismo, CDMX', '2023'),
+  foreign('ntc-criterios', 'NTC-Criterios y Acciones CDMX', '2023'),
+  foreign('ntc-viento', 'NTC-Viento CDMX', '2023'),
+  foreign('ntc-sismo', 'NTC-Sismo CDMX', '2023'),
   foreign('tms-402', 'TMS 402', '2016'),
   foreign('nds', 'NDS', '2018'),
 ];

@@ -193,6 +193,15 @@ if (BUILD_FEATURES.proPlatesUnified) {
       expect(combos, 'Group B, the roof live load at its maximum').toContain('1.3 D + 1.5 Lr');
       expect(combos.some((n) => n.startsWith('1.1 D + 0.77 Lr + 1.1 W (')), 'accidental, the roof live load at Wa').toBe(true);
       expect(combos.some((n) => n.startsWith('0.9 D + 1.1 E')), 'favourable permanent load').toBe(true);
+
+      await page.getByTestId('pro-auto-loads-btn').click();
+      await expect(page.getByTestId('al-family')).toHaveValue('mexico');
+      await alSection(page, 'combos');
+      await page.getByTestId('ntc-basis-group').selectOption('A');
+      await alSection(page, 'seismic');
+      await expect(page.getByTestId('ntc-c')).toHaveValue('0.45');
+      await page.getByTestId('al-preview-btn').click();
+      await expect(page.getByTestId('al-preview'), 'Group A refuses the static method').toContainText('Group A');
     });
 
     test('ABNT NBR: NBR 6123 wind and the NBR 15421 spectrum from their own inputs, combined by NBR 8681 with the factors of NBR 8800', async ({ pro: page }) => {
@@ -236,6 +245,19 @@ if (BUILD_FEATURES.proPlatesUnified) {
       expect(combos.some((n) => n.startsWith('1.35 D + 1.5 Lr')), 'NBR 8800 Tabela 1, the roof live load leading').toBe(true);
       expect(combos.some((n) => n.startsWith('1.0 D + 1.4 W')), 'wind leading, D favourable').toBe(true);
       expect(combos.some((n) => n.startsWith('1.15 D + 1.0 E')), 'exceptional, with the earthquake').toBe(true);
+
+      expect(await page.evaluate(() => {
+        const project = JSON.parse(window.__stabileo.serializeProject());
+        return window.__stabileoActions.loadProject(project);
+      })).toBe(true);
+      await page.getByTestId('pro-auto-loads-btn').click();
+      await expect(page.getByTestId('al-family')).toHaveValue('brazil');
+      await alSection(page, 'combos');
+      await expect(page.getByTestId('nbr-basis-table'), 'the factor table survives saving and reopening').toHaveValue('nbr8800');
+      await alSection(page, 'wind');
+      await expect(page.getByTestId('nbr-wind-v0')).toHaveValue('40');
+      await alSection(page, 'seismic');
+      await expect(page.getByTestId('nbr-ag')).toHaveValue('0.05');
     });
 
     test('NEC-15: NEC-SE-CG wind and hail and the NEC-SE-DS spectrum from their own inputs, combined by NEC-SE-CG', async ({ pro: page }) => {

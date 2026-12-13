@@ -1,0 +1,84 @@
+import { render } from 'svelte/server';
+import { describe, expect, it } from 'vitest';
+import { setLocale } from '../../../../lib/i18n';
+import { codeInputStatus } from '../nav-status';
+import NecWindInput from '../ecuador/NecWindInput.svelte';
+import NecHailInput from '../ecuador/NecHailInput.svelte';
+import NecSeismicInput from '../ecuador/NecSeismicInput.svelte';
+import NbrBasisInput from '../brazil/NbrBasisInput.svelte';
+import NbrWindInput from '../brazil/NbrWindInput.svelte';
+import NbrSeismicInput from '../brazil/NbrSeismicInput.svelte';
+import NtcBasisInput from '../mexico/NtcBasisInput.svelte';
+import NtcWindInput from '../mexico/NtcWindInput.svelte';
+import NtcHailInput from '../mexico/NtcHailInput.svelte';
+import NtcSeismicInput from '../mexico/NtcSeismicInput.svelte';
+
+const onchange = () => {};
+const LOCALES = ['en', 'es', 'pt', 'de', 'fr', 'hu', 'id', 'it', 'ja', 'ko', 'nl', 'pl', 'ru', 'tr', 'vi', 'zh'] as const;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const PANELS: Array<[string, any, unknown]> = [
+  ['NEC wind', NecWindInput, { speed: 25, exposure: 'C' }],
+  ['NEC hail', NecHailInput, { altitudeM: 2800 }],
+  ['NEC seismic', NecSeismicInput, { zone: 'V', region: 'sierra', soil: 'D' }],
+  ['NBR basis', NbrBasisInput, { table: 'nbr8800' }],
+  ['NBR wind', NbrWindInput, { v0: 40, category: 'IV', group: 2 }],
+  ['NBR seismic', NbrSeismicInput, { ag: 0.12, site: 'D', use: 'II' }],
+  ['NTC basis', NtcBasisInput, { group: 'A' }],
+  ['NTC wind', NtcWindInput, { vr: 36, roughness: 'R2', topography: 'T4' }],
+  ['NTC hail', NtcHailInput, {}],
+  ['NTC seismic', NtcSeismicInput, { zone: 'B', a0: 0.15, c: 0.45, ta: 0.5, tb: 1.5, k: 1, q: 3 }],
+];
+
+describe.each(PANELS)('%s', (_name, component, value) => {
+  it.each(LOCALES)('%s: every label is text, none a key or a placeholder', (locale) => {
+    setLocale(locale);
+    for (const v of [value, undefined]) {
+      const html = render(component, { props: { value: v, onchange } }).body;
+      expect(html).not.toMatch(/\bloads\.(nec|nbr|ntc|tr)\.[a-zA-Z]|\{[a-z]+\}/);
+    }
+  });
+});
+
+describe('the previews show the values the plan uses', () => {
+  it('NBR 15421: Ca and Cv at 0.12 g on D, interpolated between 0.10 and 0.15 g', () => {
+    setLocale('en');
+    const html = render(NbrSeismicInput, { props: { value: { ag: 0.12, site: 'D' }, onchange } }).body;
+    expect(html).toContain('Ca = 1.56, Cv = 2.32');
+    expect(html).toContain('Zone 3');
+  });
+  it('NBR 15421: zones 0 and 1 hide the structural system', () => {
+    setLocale('en');
+    expect(render(NbrSeismicInput, { props: { value: { ag: 0.04 }, onchange } }).body).not.toContain('nbr-system');
+    expect(render(NbrSeismicInput, { props: { value: { ag: 0.08 }, onchange } }).body).toContain('nbr-system');
+  });
+  it('NBR 6123: S2 of category IV at 10 m, class A, is 0.860', () => {
+    setLocale('en');
+    expect(render(NbrWindInput, { props: { value: { v0: 40, category: 'IV' }, onchange } }).body).toContain('0.860');
+  });
+  it("NTC-Sismo: Q' = 3 and R = 2 give Vo/Wo = 0.0750", () => {
+    setLocale('en');
+    expect(render(NtcSeismicInput, { props: { value: { zone: 'B', c: 0.45, k: 1, q: 3 }, onchange } }).body).toContain('0.0750');
+  });
+  it('NTC-Viento: the bands wait for VR', () => {
+    setLocale('en');
+    expect(render(NtcWindInput, { props: { value: {}, onchange } }).body).not.toContain('ntc-wind-bands');
+    expect(render(NtcWindInput, { props: { value: { vr: 36, roughness: 'R2' }, onchange } }).body).toContain('0.674');
+  });
+});
+
+describe('the value beside wind and seismic for the Latin American families', () => {
+  it('reads V of NEC-15, V0 of NBR 6123 and VR of NTC-Viento', () => {
+    expect(codeInputStatus('wind', { speed: 25 })).toEqual({ symbol: 'V', value: 25, kind: 'speed' });
+    expect(codeInputStatus('wind', { v0: 40, category: 'IV' })).toEqual({ symbol: 'V0', value: 40, kind: 'speed' });
+    expect(codeInputStatus('wind', { vr: 36 })).toEqual({ symbol: 'VR', value: 36, kind: 'speed' });
+  });
+  it('reads Z of NEC-15, ag of NBR 15421 and c of NTC-Sismo', () => {
+    expect(codeInputStatus('seismic', { zone: 'V', region: 'sierra' })).toMatchObject({ symbol: 'Z', value: 0.4 });
+    expect(codeInputStatus('seismic', { ag: 0.12, site: 'D' })).toMatchObject({ symbol: 'ag', value: 0.12 });
+    expect(codeInputStatus('seismic', { zone: 'B', c: 0.45, k: 1 })).toMatchObject({ symbol: 'c', value: 0.45 });
+  });
+  it('is null with nothing typed', () => {
+    expect(codeInputStatus('seismic', { zone: 'B' })).toBeNull();
+    expect(codeInputStatus('wind', { roughness: 'R3' })).toBeNull();
+  });
+});
