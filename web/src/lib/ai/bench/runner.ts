@@ -1,4 +1,5 @@
 import { modelStore } from '../../store/model.svelte';
+import { is3DWorkspace } from '../../utils/workspace';
 import { historyStore, type ModelSnapshot } from '../../store/history.svelte';
 import { uiStore } from '../../store/ui.svelte';
 import { resultsStore } from '../../store/results.svelte';
@@ -67,7 +68,7 @@ export async function runRecorded(run: RecordedRun, opts: { solve?: boolean } = 
   for (const call of run.calls) {
     try {
       const current = modelStore.nodes.size ? compactSnapshotForAi(modelStore.snapshot() as unknown as Record<string, unknown>) : undefined;
-      const o = outcomeFromToolCall(call.name, call.input, current ? { ...current, analysisMode: pro || run.mode === '3d' ? '3d' : '2d' } : undefined, pro);
+      const o = outcomeFromToolCall(call.name, call.input, current ? { ...current, analysisMode: is3DWorkspace(run.mode) ? '3d' : '2d' } : undefined, pro);
       if (!o) { errors.push(`${call.name}: not a tool`); continue; }
       placed = place(o) || placed;
     } catch (e) {
