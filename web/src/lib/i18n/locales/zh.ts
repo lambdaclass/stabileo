@@ -13556,6 +13556,7 @@ const zh: Translations = {
   "senior.steelUnsizedWhy": "草稿以轻型型材起步，每种构件一个型材（弦杆、斜杆、檩条）。在把模型当作完成之前，「截面设计」按 CIRSOC 301 为每个截面寻找通过验算的最轻型材，重新计算并重复，直到不再变化。",
   "ai.gen.footbridgeName": "人行桥 {span} m",
   "ai.gen.footbridgeSummary": "人行桥 {span} m × {width} m：两榀高 {depth} m 的 {web} 桁架，{deck}。{members} 根杆件。",
+  "ai.gen.bridgeSummary": "{n} 跨桥梁（{spans} m），桥面：{deck}，宽 {width} m，{code}。{members} 根杆件。",
   "ai.gen.deck.bottom": "桥面在下弦：人在两榀桁架之间行走",
   "ai.gen.deck.top": "桥面在上弦：人在桁架上方行走",
   "ai.as.footbridge": "人行桥",

@@ -19388,6 +19388,7 @@ const pl: Translations = {
   'senior.steelUnsizedWhy': "Szkic zaczyna od lekkich profili, jednego na każdą rolę (pasy, krzyżulce, płatwie). Zanim uznasz model za gotowy, wymiarowanie znajduje wg CIRSOC 301 najlżejszy profil spełniający warunki w każdym przekroju, ponownie oblicza model i powtarza to, aż nic się nie zmienia.",
   'ai.gen.footbridgeName': "Kładka dla pieszych {span} m",
   'ai.gen.footbridgeSummary': "Kładka dla pieszych {span} m × {width} m: dwie kratownice {web} o wysokości {depth} m, {deck}. Pręty: {members}.",
+  'ai.gen.bridgeSummary': "Most o {n} przęsłach ({spans} m), pomost: {deck}, szerokość {width} m, {code}. Pręty: {members}.",
   'ai.gen.deck.bottom': "pomost na pasie dolnym: piesi idą między kratownicami",
   'ai.gen.deck.top': "pomost na pasie górnym: piesi idą po kratownicach",
   'ai.as.footbridge': "Kładka dla pieszych",

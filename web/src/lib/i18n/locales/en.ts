@@ -13998,6 +13998,7 @@ const en: Record<string, string> = {
   "senior.steelUnsizedWhy": "The draft starts with light profiles, one per role (chords, diagonals, purlins). Before reading the model as finished, Size finds by CIRSOC 301 the lightest profile that passes in each section, solves again and repeats until nothing changes.",
   "ai.gen.footbridgeName": "Footbridge {span} m",
   "ai.gen.footbridgeSummary": "Footbridge of {span} m × {width} m: two {web} trusses {depth} m deep, {deck}. {members} members.",
+  "ai.gen.bridgeSummary": "Bridge of {n} spans ({spans} m), deck: {deck}, {width} m wide, {code}. {members} members.",
   "ai.gen.deck.bottom": "deck on the bottom chord: people walk between the trusses",
   "ai.gen.deck.top": "deck on the top chord: people walk over the trusses",
   "ai.as.footbridge": "Footbridge",

@@ -75,6 +75,7 @@ export interface BuildModelResponse {
   building?: BuildingSpec | PlanBuildingSpec;
   /** A structure of the app's generators (a shed, a truss, a vault…), in place of a snapshot. */
   generated?: import('./capabilities/parametric').GeneratedSpec;
+  bridge?: import('../bridge/spec').BridgeSpec;
   /** What the AI read and asks before building, in place of a model. */
   ask?: import('./capabilities/ask').AskSpec;
   /** Variants of a shed to build, size and compare, in place of a model. */
@@ -102,6 +103,8 @@ export interface ModelContext {
   bayWidths: number[];
   /** What the person has selected (`selection-context.ts`). */
   selection?: import('./selection-prompt').SelectionContext;
+  /** The solved model in numbers, with the ids they are about (`model-digest.ts`). */
+  resultsDigest?: string;
 }
 
 /** Inputs for buildModelContext — decoupled from store for testability. */

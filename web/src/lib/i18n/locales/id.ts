@@ -19388,6 +19388,7 @@ const id: Translations = {
   'senior.steelUnsizedWhy': "Draf dimulai dengan profil ringan, satu untuk setiap peran (batang tepi, diagonal, gording). Sebelum model dianggap selesai, Penentuan ukuran mencari menurut CIRSOC 301 profil teringan yang memenuhi di setiap penampang, menghitung ulang, dan mengulanginya sampai tidak ada lagi yang berubah.",
   'ai.gen.footbridgeName': "Jembatan penyeberangan {span} m",
   'ai.gen.footbridgeSummary': "Jembatan penyeberangan {span} m × {width} m: dua rangka batang {web} setinggi {depth} m, {deck}. {members} batang.",
+  'ai.gen.bridgeSummary': "Jembatan {n} bentang ({spans} m), lantai: {deck}, lebar {width} m, {code}. {members} batang.",
   'ai.gen.deck.bottom': "lantai jembatan pada batang tepi bawah: pejalan kaki lewat di antara rangka batang",
   'ai.gen.deck.top': "lantai jembatan pada batang tepi atas: pejalan kaki lewat di atas rangka batang",
   'ai.as.footbridge': "Jembatan penyeberangan",

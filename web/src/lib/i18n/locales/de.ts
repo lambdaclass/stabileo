@@ -13163,6 +13163,7 @@ const de: Translations = {
   "senior.steelUnsizedWhy": "Der Entwurf beginnt mit leichten Profilen, eines je Funktion (Gurte, Diagonalen, Pfetten). Bevor Sie das Modell als fertig lesen, sucht „Bemessen“ nach CIRSOC 301 in jedem Querschnitt das leichteste Profil, das den Nachweis erfüllt, rechnet neu und wiederholt, bis sich nichts mehr ändert.",
   "ai.gen.footbridgeName": "Fußgängerbrücke {span} m",
   "ai.gen.footbridgeSummary": "Fußgängerbrücke {span} m × {width} m: zwei {web}-Fachwerkträger, {depth} m hoch, {deck}. {members} Stäbe.",
+  "ai.gen.bridgeSummary": "Brücke mit {n} Feldern ({spans} m), Überbau: {deck}, {width} m breit, {code}. {members} Stäbe.",
   "ai.gen.deck.bottom": "Fahrbahn am Untergurt: man geht zwischen den Trägern",
   "ai.gen.deck.top": "Fahrbahn am Obergurt: man geht über den Trägern",
   "ai.as.footbridge": "Fußgängerbrücke",

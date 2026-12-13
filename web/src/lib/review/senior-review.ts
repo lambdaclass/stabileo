@@ -20,6 +20,7 @@ import { regulationsStore } from '../store/regulations.svelte';
 import { caseSumRefusalText } from '../store/case-sum';
 import { steelTakeoff } from '../engine/steel/takeoff';
 import { t, tp, tpn, i18n } from '../i18n';
+import { findingLine } from '../ai/feedback';
 
 export type SeniorStatus = 'fail' | 'warn' | 'pending' | 'info' | 'ok';
 
@@ -38,6 +39,10 @@ export interface SeniorReview {
   items: SeniorItem[];
   steelKg: number | null;
   planAreaM2: number | null;
+  /** The section group with the highest code-check ratio. */
+  utilization?: { ratio: number; name: string; elementIds: number[] } | null;
+  /** The worst service deflection, as L/n against its limit. */
+  deflection?: { n: number | null; limit: number; elementId: number; failing: number } | null;
 }
 
 const ORDER: Record<SeniorStatus, number> = { fail: 0, warn: 1, pending: 2, info: 3, ok: 4 };
@@ -91,11 +96,12 @@ function lateralLoads(out: SeniorItem[]): void {
 /** Over this a screened ratio is a failure without confirming it: the certified check moves it by far less. */
 const SCREEN_FAIL = 1.05;
 
-async function steelChecks(out: SeniorItem[], startingProfiles: boolean): Promise<void> {
+async function steelChecks(out: SeniorItem[], startingProfiles: boolean): Promise<SeniorReview['utilization']> {
   const bySection = new Map<number, number[]>();
   for (const e of modelStore.elements.values()) (bySection.get(e.sectionId) ?? bySection.set(e.sectionId, []).get(e.sectionId)!).push(e.id);
   const fails: SeniorItem[] = [], unsized: string[] = [], held: string[] = [], heldIds: number[] = [], light: string[] = [], lightIds: number[] = [];
   let checked = 0, worst = 0;
+  let worstGroup: SeniorReview['utilization'] = null;
   const groups: SectionGroup[] = [];
   for (const [sid, ids] of bySection) {
     const profile = catalogueProfileOf(modelStore.sections.get(sid));
@@ -119,6 +125,7 @@ async function steelChecks(out: SeniorItem[], startingProfiles: boolean): Promis
     const name = `${modelStore.sections.get(sid)!.name} (${tpn('senior.members', ids.length)})`;
     if (!v || v.memberRefusal) { held.push(name); heldIds.push(...ids); return; }
     checked++;
+    if (v.ratio > worst) worstGroup = { ratio: v.ratio, name: modelStore.sections.get(sid)!.name, elementIds: ids };
     worst = Math.max(worst, v.ratio);
     if (v.ratio > 1) {
       unsized.push(`${name}: ${fmt(v.ratio)}`);
@@ -129,7 +136,7 @@ async function steelChecks(out: SeniorItem[], startingProfiles: boolean): Promis
       light.push(`${name}: ${fmt(v.ratio)}`); lightIds.push(...ids);
     }
   });
-  if (!checked && !held.length) return;
+  if (!checked && !held.length) return worstGroup;
   if (startingProfiles && fails.length) {
     const over = fails.map((f) => f.elementIds ?? []).flat();
     out.push({ key: 'steel-unsized', status: 'warn', title: tpn('senior.steelUnsized', fails.length, { ratio: fmt(worst) }), detail: unsized.join(' · '), why: t('senior.steelUnsizedWhy'), elementIds: over });
@@ -137,23 +144,25 @@ async function steelChecks(out: SeniorItem[], startingProfiles: boolean): Promis
   if (checked && !fails.length) out.push({ key: 'steel-ok', status: 'ok', title: tp('senior.steelOk', { ratio: fmt(worst) }) });
   if (held.length) out.push({ key: 'steel-held', status: 'pending', title: t('senior.steelHeld'), detail: held.join(' · '), why: t('senior.steelHeldWhy'), elementIds: heldIds });
   if (light.length) out.push({ key: 'steel-light', status: 'info', title: t('senior.steelLight'), detail: light.join(' · '), why: t('senior.steelLightWhy'), elementIds: lightIds });
+  return worstGroup;
 }
 
-function deflections(out: SeniorItem[]): void {
+function deflections(out: SeniorItem[]): SeniorReview['deflection'] {
   let run;
-  try { run = deflectionChecks(); } catch { return; }
+  try { run = deflectionChecks(); } catch { return null; }
   if (run.refusal) {
     out.push({ key: 'deflection', status: 'pending', title: t('senior.deflectionUnverified'), detail: caseSumRefusalText(run.refusal) });
-    return;
+    return null;
   }
   const rows = [...run.rows.values()];
-  if (!rows.length) return;
+  if (!rows.length) return null;
   const worst = rows.reduce((a, b) => (b.check.ratio > a.check.ratio ? b : a));
   const over = rows.filter((r) => r.check.ratio > 1).map((r) => r.elementId);
   const ratio = worst.check.deltaTotal > 0 ? Math.round(worst.check.limitLength / worst.check.deltaTotal) : null;
   out.push(over.length
     ? { key: 'deflection', status: 'fail', title: tpn('senior.deflectionFails', over.length, { worst: ratio ?? '∞', limit: worst.check.limitDivisor }), why: t('senior.deflectionWhy'), elementIds: over }
     : { key: 'deflection', status: 'ok', title: tp('senior.deflectionOk', { worst: ratio ?? '∞', limit: worst.check.limitDivisor }), elementIds: [worst.elementId] });
+  return { n: ratio, limit: worst.check.limitDivisor, elementId: worst.elementId, failing: over.length };
 }
 
 function uplift(out: SeniorItem[]): void {
@@ -242,16 +251,18 @@ export async function seniorReview(opts: { startingProfiles?: boolean } = {}): P
   engineReview(out);
   lateralLoads(out);
   // Steel design is PRO's: Basic has no CIRSOC 301 to check against.
-  if (uiStore.analysisMode === 'pro') await steelChecks(out, opts.startingProfiles ?? false);
-  deflections(out);
+  const utilization = uiStore.analysisMode === 'pro' ? await steelChecks(out, opts.startingProfiles ?? false) : null;
+  const deflection = deflections(out);
   footbridge(out);
   uplift(out);
   const w = weight(out);
   out.sort((a, b) => ORDER[a.status] - ORDER[b.status]);
-  return { items: out, steelKg: w.kg, planAreaM2: w.area };
+  return { items: out, steelKg: w.kg, planAreaM2: w.area, utilization, deflection };
 }
 
-/** The items that call for a change, as lines for the AI to fix. */
+export const callsForChange = (i: SeniorItem): boolean => i.status === 'fail' || i.status === 'warn';
+
+/** The items that call for a change, as lines for the AI to fix, each with the members and nodes it is about. */
 export function reviewFindings(r: SeniorReview): string[] {
-  return r.items.filter((i) => i.status === 'fail' || i.status === 'warn').map((i) => (i.detail ? `${i.title} (${i.detail})` : i.title));
+  return r.items.filter(callsForChange).map((i) => findingLine({ text: i.detail ? `${i.title} (${i.detail})` : i.title, elementIds: i.elementIds, nodeIds: i.nodeIds }));
 }

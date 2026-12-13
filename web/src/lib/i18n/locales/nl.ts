@@ -13134,6 +13134,7 @@ const nl: Translations = {
   "senior.steelUnsizedWhy": "Het ontwerp begint met lichte profielen, één per functie (randstaven, diagonalen, gordingen). Voordat je het model als af leest, zoekt ‘Dimensioneren’ volgens CIRSOC 301 in elke doorsnede het lichtste profiel dat voldoet, rekent opnieuw en herhaalt tot er niets meer verandert.",
   "ai.gen.footbridgeName": "Voetgangersbrug {span} m",
   "ai.gen.footbridgeSummary": "Voetgangersbrug van {span} m × {width} m: twee {web}-vakwerkliggers van {depth} m hoog, {deck}. {members} staven.",
+  "ai.gen.bridgeSummary": "Brug van {n} overspanningen ({spans} m), dek: {deck}, {width} m breed, {code}. {members} staven.",
   "ai.gen.deck.bottom": "dek op de onderrand: je loopt tussen de liggers",
   "ai.gen.deck.top": "dek op de bovenrand: je loopt over de liggers",
   "ai.as.footbridge": "Voetgangersbrug",

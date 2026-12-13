@@ -4,7 +4,7 @@ import type { AnyBuildingSpec, Assumption, EditableField } from './assumptions';
 
 export interface ToolCall { name: string; input: Record<string, unknown> }
 
-const BUILDING_TOOLS = new Set(['create_building', 'create_building_on_plan', 'create_shed', 'create_roof_truss', 'create_structure']);
+const BUILDING_TOOLS = new Set(['create_building', 'create_building_on_plan', 'create_shed', 'create_roof_truss', 'create_structure', 'create_footbridge', 'create_bridge', 'compare_shed_options']);
 const TOOL_CALL = /^tool_call: ([A-Za-z_]+)\(([\s\S]*)\)$/;
 /** Room left in a history entry for the notes added to it later. */
 const TURN_BYTES = MAX_TEXT_BYTES - 1024;
@@ -74,9 +74,20 @@ export function draftTurn(message: string, call: ToolCall | null, edited: readon
   return byteLength(full) <= TURN_BYTES ? full : `${text}\n\n[You drafted this with the ${call.name} tool; its parameters are too long to repeat here.]`;
 }
 
+/** The AI's turn for a call the app refused: the call as made, cut to fit, and why it was refused, so the next request can correct it. */
+export function failedCallTurn(raw: string, error: string): string {
+  const call = toolCallOf(raw);
+  const why = `[The app could not use this and drew nothing: ${error.replace(/\s+/g, ' ').trim()}. Correct the call rather than start over.]`;
+  if (!call) return `${raw.trim()}\n${why}`;
+  const input = JSON.stringify(call.input);
+  const room = TURN_BYTES - byteLength(why) - 128;
+  const shown = byteLength(input) <= room ? input : `${input.slice(0, Math.max(0, room))}…`;
+  return `[You called ${call.name} with ${shown}]\n${why}`;
+}
+
 /** The person's correction to a draft that is not applied yet, as sent to the AI. */
 export function correctionPrompt(text: string, building: boolean, checks: readonly string[] = []): string {
-  const found = checks.length ? `\n\nThe app's checks found these problems in the draft:\n${checks.map((c) => `- ${c}`).join('\n')}` : '';
+  const found = checks.length ? `\n\nThe app's checks found these problems in the draft (member and node ids in brackets):\n${checks.map((c) => `- ${c}`).join('\n')}` : '';
   const what = building
     ? 'Call the same tool again with the complete corrected parameters: change what the correction asks and keep everything else as it is.'
     : 'Change the draft as asked with edit_model or another edit tool, sending only what changes, and keep everything else as it is; do not write the whole model again.';
@@ -84,9 +95,10 @@ export function correctionPrompt(text: string, building: boolean, checks: readon
   return `The person is correcting ${where}. It is not applied yet.\n\nTheir correction:\n${text}${found}\n\n${what} If they only ask a question, answer it in plain text, without Markdown, and build nothing.`;
 }
 
-/** A request to fix what the review of the applied model found, on the model as it is now. */
-export function reviewPrompt(text: string, findings: readonly string[]): string {
-  return `${text}\n\nThe review of the model on the canvas, after solving it, found:\n${findings.map((f) => `- ${f}`).join('\n')}\n\nFix these on the current model: change part of it with edit_model or the other edit tools, or build it again with corrected parameters when it came from a generator. Keep everything else as it is, and say what you changed and why.`;
+/** A request to fix what the review of the applied model found, on the model as it is now, with its results in numbers. */
+export function reviewPrompt(text: string, findings: readonly string[], digest = ''): string {
+  const numbers = digest ? `\n\nThe solved model in numbers:\n${digest}` : '';
+  return `${text}\n\nThe review of the model on the canvas, after solving it, found (member and node ids in brackets):\n${findings.map((f) => `- ${f}`).join('\n')}${numbers}\n\nFix these on the current model: change part of it with edit_model or the other edit tools, or build it again with corrected parameters when it came from a generator. Keep everything else as it is, and say what you changed and why.`;
 }
 
 /** The newest turns that fit a request, whole exchanges only, starting with the person's. */

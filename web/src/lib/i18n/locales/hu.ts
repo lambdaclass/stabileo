@@ -12578,6 +12578,7 @@ const hu: Translations = {
   "senior.steelUnsizedWhy": "A vázlat könnyű szelvényekkel indul, szerepenként egy szelvénnyel (övek, rácsrudak, szelemenek). Mielőtt késznek tekintené a modellt, a „Méretezés” a CIRSOC 301 szerint minden keresztmetszetben megkeresi a legkönnyebb megfelelő szelvényt, újraszámol, és addig ismétli, amíg semmi sem változik.",
   "ai.gen.footbridgeName": "Gyalogos híd {span} m",
   "ai.gen.footbridgeSummary": "{span} m × {width} m gyalogos híd: két {depth} m magas {web} rácsos tartó, {deck}. {members} rúd.",
+  "ai.gen.bridgeSummary": "{n} nyílású híd ({spans} m), pályaszerkezet: {deck}, {width} m széles, {code}. {members} rúd.",
   "ai.gen.deck.bottom": "pálya az alsó övön: a tartók között lehet járni",
   "ai.gen.deck.top": "pálya a felső övön: a tartók fölött lehet járni",
   "ai.as.footbridge": "Gyalogos híd",

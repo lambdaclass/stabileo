@@ -28,6 +28,7 @@
  * query flag is present, so production pages never expose it.
  */
 
+import { aiTelemetry } from '../ai/telemetry';
 import { openDeskAt } from '../pro/design-navigation';
 import { viewportCanvas } from './viewport-canvas';
 import { discretizationStore } from '../store/discretization.svelte';
@@ -100,6 +101,7 @@ export function e2eEnabled(): boolean {
 export interface StabileoTestHooks {
   version: 1;
   solverReady(): boolean;
+  aiTelemetry(): import('../ai/telemetry').SessionSummary;
   analysisRevision(): number;
   demandRevision(): number;
   providedRevision(): number;
@@ -640,6 +642,7 @@ export function installE2EHooks(): void {
   const hooks: StabileoTestHooks = {
     version: 1,
     solverReady: () => isSolverReady(),
+    aiTelemetry: () => aiTelemetry.summary(),
     analysisRevision: () => verificationStore.analysisRevision,
     demandRevision: () => verificationStore.demandRevision,
     providedRevision: () => verificationStore.providedRevision,

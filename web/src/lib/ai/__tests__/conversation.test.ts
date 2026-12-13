@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { carryHandEdits, correctionPrompt, draftTurn, historyToSend, isClearCommand, toolCallOf, withHandEdits, withNote, NOTE } from '../conversation';
+import { carryHandEdits, correctionPrompt, draftTurn, failedCallTurn, historyToSend, isBuildingCall, isClearCommand, reviewPrompt, toolCallOf, withHandEdits, withNote, NOTE } from '../conversation';
 import { parseBuildingSpec } from '../../pro/ai-building/spec';
 import { buildingAssumptions, withEdits } from '../assumptions';
 import { MAX_TEXT_BYTES } from '../capabilities/limits';
@@ -64,7 +64,7 @@ describe('a correction to a pending draft', () => {
   });
 
   it('carries what the app\'s checks found', () => {
-    expect(correctionPrompt('Fix what the checks found.', false, ['A node is not connected (×2)'])).toContain("The app's checks found these problems in the draft:\n- A node is not connected (×2)");
+    expect(correctionPrompt('Fix what the checks found.', false, ['A node is not connected (×2)'])).toContain("The app's checks found these problems in the draft (member and node ids in brackets):\n- A node is not connected (×2)");
   });
 
   it('keeps the values the person set by hand marked as theirs when the AI keeps them', () => {
@@ -77,6 +77,49 @@ describe('a correction to a pending draft', () => {
     const changed = carryHandEdits(buildingAssumptions(withEdits(before, { 'column.b': 50, 'column.h': 50 }), '', 'H-25'), prev, ['column.b', 'column.h']);
     expect(changed.list.find((a) => a.key === 'column')!.source).toBe('assistant');
     expect(changed.edited).toEqual([]);
+  });
+});
+
+describe('a footbridge, a bridge and a comparison are corrected from their parameters', () => {
+  it('keeps the footbridge call whole in the history, so "make it 25 m" has the rest to keep', () => {
+    const call = toolCallOf(`tool_call: create_footbridge(${JSON.stringify({ span_m: 20, width_m: 2.5, web: 'warren' })})`);
+    expect(isBuildingCall(call)).toBe(true);
+    const turn = draftTurn('A 20 m footbridge.', call);
+    expect(turn).toContain('You drafted this with the create_footbridge tool and these parameters');
+    expect(turn).toContain('"web":"warren"');
+  });
+
+  it('keeps the bridge and the shed comparison calls too', () => {
+    expect(isBuildingCall({ name: 'create_bridge', input: { spans_m: [30, 30] } })).toBe(true);
+    expect(isBuildingCall({ name: 'compare_shed_options', input: {} })).toBe(true);
+    expect(isBuildingCall({ name: 'create_model', input: {} })).toBe(false);
+  });
+});
+
+describe('a call the app refused', () => {
+  it('keeps the call and why it was refused, so the next request corrects it', () => {
+    const raw = `tool_call: create_building(${JSON.stringify({ axes_x: [0, 5], levels: [] })})`;
+    const turn = failedCallTurn(raw, 'slab at [0, 0] has no beam on its north edge');
+    expect(turn).toContain('[You called create_building with {"axes_x":[0,5],"levels":[]}]');
+    expect(turn).toContain('could not use this and drew nothing: slab at [0, 0] has no beam on its north edge');
+  });
+
+  it('cuts a call too long for one history entry', () => {
+    const raw = `tool_call: create_model(${JSON.stringify({ nodes: Array.from({ length: 4000 }, (_, i) => [i, { x: i, y: 0 }]) })})`;
+    expect(new TextEncoder().encode(failedCallTurn(raw, 'bad')).length).toBeLessThanOrEqual(MAX_TEXT_BYTES);
+  });
+
+  it('keeps a plain answer as it came', () => {
+    expect(failedCallTurn('{"broken"', 'not JSON')).toBe('{"broken"\n[The app could not use this and drew nothing: not JSON. Correct the call rather than start over.]');
+  });
+});
+
+describe('a request to fix what the review found', () => {
+  it('lists the findings with their ids and the model in numbers', () => {
+    const p = reviewPrompt('Fix it.', ['IPE 200 fails: 1.34 [members 4, 5]'], 'Largest displacement: 12 mm at node 7.');
+    expect(p).toContain('(member and node ids in brackets):\n- IPE 200 fails: 1.34 [members 4, 5]');
+    expect(p).toContain('The solved model in numbers:\nLargest displacement: 12 mm at node 7.');
+    expect(reviewPrompt('Fix it.', ['x'])).not.toContain('in numbers');
   });
 });
 

@@ -13640,6 +13640,7 @@ const pt: Translations = {
   "senior.steelUnsizedWhy": "O rascunho começa com perfis leves, um por função (banzos, diagonais, terças). Antes de ler o modelo como pronto, «Dimensionar» busca pela CIRSOC 301 o perfil mais leve que verifica em cada seção, recalcula e repete até nada mudar.",
   "ai.gen.footbridgeName": "Passarela {span} m",
   "ai.gen.footbridgeSummary": "Passarela de {span} m × {width} m: duas treliças {web} de {depth} m de altura, {deck}. {members} barras.",
+  "ai.gen.bridgeSummary": "Ponte de {n} vãos ({spans} m), tabuleiro: {deck}, com {width} m de largura, {code}. {members} barras.",
   "ai.gen.deck.bottom": "tabuleiro no banzo inferior: caminha-se entre as treliças",
   "ai.gen.deck.top": "tabuleiro no banzo superior: caminha-se sobre as treliças",
   "ai.as.footbridge": "Passarela",

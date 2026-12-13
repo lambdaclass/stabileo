@@ -13,6 +13,13 @@ export class AiActionError extends Error {
   }
 }
 
+/** A tool call the app could not use, with the call as the AI made it and what it cost, so the turn is kept. */
+export class AiToolCallError extends AiActionError {
+  constructor(message: string, readonly rawAiResponse: string, readonly meta: { modelUsed: string; inputTokens: number; outputTokens: number; latencyMs: number; requestId: string }) {
+    super(message);
+  }
+}
+
 export const MAX_TEXT_BYTES = 16 * 1024;
 export const MAX_MESSAGES = 40;
 export const MAX_LIST_LEN = 2_000;

@@ -109,8 +109,8 @@ describe('create_building in the AI tools', () => {
   it('the PRO prompt teaches reading plans, and Basic does not carry it', () => {
     const pro = buildSystemPrompt('es', '3d', undefined, undefined, undefined, true);
     expect(pro).toContain('## Buildings from floor plans (PRO)');
-    expect(pro).toMatch(/Columns go at the wall intersections and corners/);
-    expect(pro).toMatch(/spans between axes of about 3 to 6 m/);
+    expect(pro).toMatch(/Columns go on the grid crossings that fall inside walls/);
+    expect(pro).toMatch(/about 6 m between columns is a good reference, not a hard limit/);
     expect(pro).toMatch(/ask in plain text for one dimension/);
     expect(pro).toMatch(/overall dimensions from the user's message/);
     expect(buildSystemPrompt('es', '3d')).not.toContain('floor plans');

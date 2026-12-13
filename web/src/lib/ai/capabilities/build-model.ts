@@ -24,11 +24,14 @@ import type { LlmImage } from '../providers/types';
 import { floorPlanGuidance } from '../prompts';
 import { buildingSummary, parseBuildingSpec, type BuildingSpec } from '../../pro/ai-building/spec';
 import { parsePlanBuildingSpec, planBuildingSummary, type PlanBuildingSpec } from '../../pro/ai-building/plan-spec';
+import { CREATE_BRIDGE_TOOL, bridgeSummary, parseBridge } from './bridge-tool';
+import type { BridgeSpec } from '../../bridge/spec';
 
 export type ToolOutcome =
   | { kind: 'snapshot'; snapshot: Record<string, unknown>; message: string; changeSummary?: string }
   | { kind: 'building'; spec: BuildingSpec | PlanBuildingSpec; message: string; changeSummary: string }
   | { kind: 'generated'; spec: GeneratedSpec; message: string; changeSummary: string }
+  | { kind: 'bridge'; spec: BridgeSpec; message: string; changeSummary: string }
   | { kind: 'ask'; ask: AskSpec; message: string }
   | { kind: 'compare'; compare: CompareSpec; message: string }
   | { kind: 'refusal'; message: string }
@@ -93,12 +96,14 @@ export function buildConversation(
     const lines = diagnostics.map((d) => `- [${promptLabel(d.severity)}] ${promptLabel(d.code)}: ${promptLine(d.message)}`);
     turns.push({
       role: 'user',
-      content: `The solver found these issues with your model:\n${lines.join('\n')}\n\nPlease fix them by calling create_model again with corrected data.`,
+      content: `The solver found these issues with your model:\n${lines.join('\n')}\n\n${SOLVER_FIX}`,
     });
   }
   turns.push({ role: 'user', content: description, ...(images?.length ? { images: images.map(plainImage) } : {}) });
   return keepNewestImages(turns, MAX_CONVERSATION_IMAGES);
 }
+
+export const SOLVER_FIX = 'Fix them on the current model: change only the members, supports or loads involved with edit_model or another edit tool, or, when the model came from a generator, call that generator again with corrected parameters. Never write the whole model again with create_model.';
 
 const plainImage = (img: LlmImage): LlmImage => ({ mediaType: img.mediaType, data: img.data });
 
@@ -136,7 +141,7 @@ The user has an existing model on canvas:
 You can EDIT the existing model (add_bay, add_story, change_section, etc.) or CREATE a completely new one.
 Prefer edit tools when the user says "add", "change", "make it taller", "more bays", etc.
 For any other change to part of the model (crane beams, bracing, members to move, swap or take out), use edit_model with only what changes, referring to the model's own ids; never write the whole model again with create_model to change part of it.
-Use create tools when the user wants something entirely different.${c.selection ? selectionSection(c.selection) : ''}`;
+Use create tools when the user wants something entirely different.${c.selection ? selectionSection(c.selection) : ''}${c.resultsDigest ? `\n\n## The model's last results\n${c.resultsDigest}` : ''}`;
 }
 
 export const MAX_SNAPSHOT_PROMPT_BYTES = 120 * 1024;
@@ -205,7 +210,7 @@ Rules for create_model:
 - Section properties: use a section from the available sections list with its listed name and values, leaving j out. Never define section properties yourself, not even from values the user gives: for any other section, tell the user to define it in the app's section editor and then ask again naming it
 - For 2D: nodes have x, y where y = vertical (up). Nodal loads use fx/fz/my (Z-up convention). Gravity = negative fz. Downward loads use negative fz.
 - For 3D: nodes have x, y, z where z = elevation (up). Gravity = negative z. Downward loads use negative fz.
-- Generate DETAILED structures with realistic geometry: use 20-60 nodes for complex structures like stadiums, bridges, towers. Don't oversimplify — a stadium needs columns, tiers, roof trusses with diagonals. A bridge needs deck, piers, cables or trusses.
+- Model every member the structure needs to carry its loads to the supports, with realistic geometry: a stadium needs columns, tiers and roof trusses with diagonals; a bridge needs deck, piers and cables or trusses. A large regular structure is better made with a generator than written member by member.
 - Use realistic dimensions in meters (e.g. stadium ~60-100m wide, bridge ~30-80m span, tower ~20-50m tall)
 
 For everything else (greetings, questions, explanations, advice, any topic), reply in plain text: the chat shows it as written, so no Markdown (no asterisks, headings or tables).
@@ -369,6 +374,11 @@ export function outcomeFromToolCall(name: string, input: unknown, currentSnapsho
   if (parametric) {
     const summary = generatedSummary(parametric.spec, parametric.topology);
     return { kind: 'generated', spec: parametric.spec, message: interpretation || summary, changeSummary: summary };
+  }
+  if (name === CREATE_BRIDGE_TOOL && pro) {
+    const spec = parseBridge(params);
+    const summary = bridgeSummary(spec);
+    return { kind: 'bridge', spec, message: interpretation || summary, changeSummary: summary };
   }
   if (name === CREATE_BUILDING_ON_PLAN_TOOL) {
     if (!pro) throw new AiActionError(t('ai.bld.onlyPro'));

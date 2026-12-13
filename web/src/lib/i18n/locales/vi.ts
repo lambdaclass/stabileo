@@ -19388,6 +19388,7 @@ const vi: Translations = {
   'senior.steelUnsizedWhy': "Bản nháp bắt đầu với các thép hình nhẹ, mỗi vai trò một loại (thanh cánh, thanh xiên, xà gồ). Trước khi coi mô hình là hoàn chỉnh, Chọn tiết diện sẽ tìm theo CIRSOC 301 thép hình nhẹ nhất đạt yêu cầu cho mỗi tiết diện, tính lại và lặp lại cho đến khi không còn gì thay đổi.",
   'ai.gen.footbridgeName': "Cầu đi bộ {span} m",
   'ai.gen.footbridgeSummary': "Cầu đi bộ {span} m × {width} m: hai giàn {web} cao {depth} m, {deck}. {members} thanh.",
+  'ai.gen.bridgeSummary': "Cầu {n} nhịp ({spans} m), mặt cầu: {deck}, rộng {width} m, {code}. {members} thanh.",
   'ai.gen.deck.bottom': "mặt cầu trên thanh cánh dưới: người đi giữa hai giàn",
   'ai.gen.deck.top': "mặt cầu trên thanh cánh trên: người đi bên trên các giàn",
   'ai.as.footbridge': "Cầu đi bộ",

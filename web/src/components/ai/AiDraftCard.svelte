@@ -4,6 +4,7 @@
   import { uiStore } from '../../lib/store';
   import type { Assumption, EditableField } from '../../lib/ai/assumptions';
   import type { DraftFinding } from '../../lib/ai/draft-check';
+  import { findingLine } from '../../lib/ai/feedback';
 
   let {
     assumptions = [],
@@ -124,7 +125,7 @@
           {/each}
         </ul>
         {#if pending && onAskFix && !editing}
-          <button type="button" class="ask-fix-btn" onclick={() => onAskFix(findings.map((f) => `${f.text}${f.count > 1 ? ` (×${f.count})` : ''}`))} data-testid="ai-draft-ask-fix">{t('ai.check.askFix')}</button>
+          <button type="button" class="ask-fix-btn" onclick={() => onAskFix(findings.map(findingLine))} data-testid="ai-draft-ask-fix">{t('ai.check.askFix')}</button>
         {/if}
       {/if}
     </div>
