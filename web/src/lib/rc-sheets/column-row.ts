@@ -9,6 +9,8 @@ import { ACI_BENDS, barArea, roundDown } from './bars';
 import { TIE_TOLERANCE, tiePaths } from './column-tie-path';
 import type { BendRules } from './shape';
 import { compressionLapMm, deriveCompressionDevelopment, deriveLap, type CompressionLapCode } from '../codes/cirsoc201/anchorage';
+
+export type { CompressionLapCode };
 import { mixedLap, stockLapBasis, stackStep, stepCheck, type StackStep } from './column-stack';
 import { unbracedClearLimit } from '../codes/cirsoc201/transverse-cage';
 import { mainCoverCheck } from './beam-row';
