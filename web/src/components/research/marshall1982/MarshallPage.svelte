@@ -148,7 +148,8 @@
 </script>
 
 <ExperimentShell paperId="marshall-1982" name={t.title} lead={t.lead} introInArticle compactHeader locale={publicI18n.locale} citationRelation={t.citation}
-  sourcePath="research/case-studies/marshall-1982" referenceLabel={t.referenceLabel} publishedLabel={t.publishedLabel}
+  sourcePath="research/case-studies/marshall-1982"
+  referenceLabel={t.referenceLabel} publishedLabel={t.publishedLabel}
   verification={{ reference: { kind: 'checks', passed, total: validation.checks.length, href: '#checks' } }}
   {comparison} {comparisonNames}
   actions={{ goToStep: () => playback.interact(), setParams, showTab: () => host?.scrollIntoView({ behavior: 'smooth' }) }}>
