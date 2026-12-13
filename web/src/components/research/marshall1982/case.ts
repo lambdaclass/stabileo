@@ -169,7 +169,6 @@ export function codeUltimate(design: number[]): number {
   return report.codeKip.factorOfSafety * Math.max(...design);
 }
 
-export const people = { night: report.people, design: Math.round(1000 * shared.loadCases.liveDesign.reduce((s, [, f]) => s - f, 0) / (report.bodyWeightLb * shared.units.lb)) / 1000 };
 
 /** The viewer's geometry: x north and z up in the plane of the drawing, y (west) out of it. */
 export function geometry(d: Detail) {

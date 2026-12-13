@@ -791,12 +791,31 @@ jobs:
           MENUN_DER_KIUREGHIAN_2000B_VALIDATION_OUT="$PWD/research/benchmarks/menun-der-kiureghian-2000b/VALIDATION.json" nix develop -c cargo test --release --locked --manifest-path engine/Cargo.toml --test solver menun_der_kiureghian_2000b -- --nocapture
           python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/menun-der-kiureghian-2000b/VALIDATION.json'))['checks']; sys.exit(len(c) != 9 or not all(x['passed'] for x in c))"
           python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/menun-der-kiureghian-2000b-committed.json" research/benchmarks/menun-der-kiureghian-2000b/VALIDATION.json
+      - name: Marshall 1982 walkway model and hand statics regenerate from the transcribed report data
+        if: ${{ !cancelled() }}
+        run: |
+          python3 -I research/case-studies/marshall-1982/model.py
+          python3 -I research/case-studies/marshall-1982/reference.py
+          git diff --exit-code -- engine/tests/benchmarks/marshall_1982.json research/case-studies/marshall-1982/reference-results
+      - name: Marshall 1982 production 3D frame checks match the committed VALIDATION.json, comparison and replay
+        if: ${{ !cancelled() }}
+        run: |
+          D=research/case-studies/marshall-1982
+          cp $D/VALIDATION.json "$RUNNER_TEMP/marshall-committed.json"
+          jq '.checks = []' "$RUNNER_TEMP/marshall-committed.json" > $D/VALIDATION.json
+          MARSHALL_1982_VALIDATION_OUT="$PWD/$D/VALIDATION.json" MARSHALL_1982_PUBLISHED_OUT="$RUNNER_TEMP/marshall-published.json" MARSHALL_1982_REPLAY_OUT="$RUNNER_TEMP/marshall-replay.json" nix develop -c cargo test --release --locked --manifest-path engine/Cargo.toml --test solver marshall_1982 -- --nocapture
+          python3 -I -c "import json, sys; c = json.load(open('$D/VALIDATION.json'))['checks']; sys.exit(len(c) != 3 or not all(x['passed'] for x in c))"
+          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/marshall-committed.json" $D/VALIDATION.json
+          python3 -I research/tools/compare_evidence.py $D/reference-results/published_comparison.json "$RUNNER_TEMP/marshall-published.json"
+          python3 -I research/tools/compare_evidence.py $D/results/stabileo_results.json "$RUNNER_TEMP/marshall-replay.json"
       - name: Upload the fresh evidence when it disagrees with the committed one
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: classics-fresh-evidence
-          path: research/benchmarks/*/VALIDATION.json
+          path: |
+            research/benchmarks/*/VALIDATION.json
+            research/case-studies/*/VALIDATION.json
           retention-days: 7
 
   der-kiureghian:
