@@ -29,6 +29,7 @@ import { maxwellCard } from './maxwell1864/card';
 import { hrennikoffCard } from './hrennikoff1941/card';
 import { turnerCard } from './turner1956/card';
 import { timoshenkoCard } from './timoshenko1921/card';
+import { marshallCard } from './marshall1982/card';
 import { ps } from './plastic-collapse/i18n';
 import { navierStrings } from './navier1823/strings';
 import { strings as leeStrings } from './lee1968/i18n';
@@ -72,6 +73,7 @@ export function cardTitle(e: Experiment): string {
     case 'hrennikoff-1941': return (hrennikoffCard[locale as keyof typeof hrennikoffCard] ?? hrennikoffCard.en).title;
     case 'turner-1956': return (turnerCard[locale as keyof typeof turnerCard] ?? turnerCard.en).title;
     case 'timoshenko-1921': return (timoshenkoCard[locale as keyof typeof timoshenkoCard] ?? timoshenkoCard.en).title;
+    case 'marshall-1982': return (marshallCard[locale as keyof typeof marshallCard] ?? marshallCard.en).title;
     case 'newmark-1959': return newmarkStrings().title;
     case 'fairclough-2026': return fs().title;
     case 'zmyslony-2026': return archStrings().title;

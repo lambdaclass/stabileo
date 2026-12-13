@@ -181,6 +181,12 @@ export const EXPERIMENTS: Experiment[] = [
     code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/timoshenko-1921',
   },
   {
+    paperId: 'marshall-1982', path: '/research/case-studies/marshall-1982',
+    name: 'Hyatt Regency walkways: one connection carried two floors', hook: 'The 1981 collapse rebuilt from the federal investigation: the hanger detail as built doubled the load on the fourth floor connections.',
+    thumbnail: 'research-thumbs/marshall-1982.svg', thumbnailAlt: 'The walkways and their hanger rods coloured by the force they carry, from our run', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/case-studies/marshall-1982',
+  },
+  {
     paperId: 'turner-1956', path: '/research/benchmarks/turner-1956',
     name: 'The first finite element', hook: 'Constant-strain triangles converge on a cantilever.',
     thumbnail: 'research-thumbs/turner-1956.svg', thumbnailAlt: 'Cantilever meshed with triangles and coloured by von Mises stress from our run', thumbnailQuery: '',
