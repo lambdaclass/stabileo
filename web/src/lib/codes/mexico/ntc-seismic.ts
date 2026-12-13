@@ -5,6 +5,7 @@ import { familySeismicMass, seismicLevelLoads } from '../../engine/loads/family-
 import { MX_ADAPTER, SEISMIC_DEFAULTS, codeInput, groupOf, type Material, type NtcSeismicInput } from './inputs';
 import { ratiosOf, roofRow } from './ntc-loads';
 import { NTC_SISMO } from './refs';
+import { invalidField } from '../families/code-input-guard';
 
 /** §6.2: the static method up to 30 m regular and 20 m irregular, 40 m and 30 m in Zone A. */
 export function heightLimit(zone: 'A' | 'B' | 'C', irregular: boolean): number {
@@ -45,6 +46,11 @@ export function planNtcSeismic(input: LoadPlanInput, levels: LevelMass[], sink: 
   dropCirsocSeismic(sink);
   const given = codeInput<NtcSeismicInput>(input, MX_ADAPTER.seismic);
   const block = (key: string, params?: Parameters<typeof msg>[1]) => { sink.blockedKeys.push(msg(key, params)); return out; };
+  const invalid = invalidField(given, {
+    zone: ['A', 'B', 'C'], material: ['concreteSteel', 'masonry', 'wood'], k1: [0.8, 1, 1.25],
+    q: (v) => typeof v === 'number' && v >= 1 && v <= 6,
+  });
+  if (invalid) { sink.blockedKeys.push(invalid); return out; }
   const dirs = given.directions ?? input.seismic.directions;
   if (!dirs.x && !dirs.y) return block('loads.tr.noDirection');
   if (groupOf(input) === 'A') return block('loads.ntc.seismic.blocked.groupA');

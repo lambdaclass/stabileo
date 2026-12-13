@@ -28,6 +28,10 @@ export function codeInput<T>(input: Pick<LoadPlanInput, 'codeInputs'>, adapterId
   return ((input.codeInputs?.[adapterId] as T | undefined) ?? {}) as T;
 }
 
+export const GROUPS: readonly Group[] = ['A', 'B', 'temporary'];
+
+/** The group of the combinations pane; one the code does not have reads as Group B here, and the combinations refuse it. */
 export function groupOf(input?: Pick<LoadPlanInput, 'codeInputs'>): Group {
-  return (input ? codeInput<NtcBasisInput>(input, MX_ADAPTER.basis).group : undefined) ?? BASIS_DEFAULTS.group;
+  const g = input ? codeInput<NtcBasisInput>(input, MX_ADAPTER.basis).group : undefined;
+  return g !== undefined && GROUPS.includes(g) ? g : BASIS_DEFAULTS.group;
 }

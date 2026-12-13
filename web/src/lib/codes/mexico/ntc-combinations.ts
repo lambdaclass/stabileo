@@ -2,7 +2,8 @@ import { combinationLabel, type CombinationInputs, type CombinationTerm, type Lo
 import { EngineMessageError, msg, round, type EngineMessage } from '../message';
 import type { ClauseRef } from '../regulation';
 import type { LoadPlanInput } from '../../engine/loads/load-plan';
-import { groupOf } from './inputs';
+import { GROUPS, MX_ADAPTER, codeInput, groupOf, type NtcBasisInput } from './inputs';
+import { invalidField } from '../families/code-input-guard';
 import { ratiosOf, roofRow } from './ntc-loads';
 import { NTC_CRITERIOS } from './refs';
 
@@ -38,6 +39,11 @@ function push(b: Builder, id: string, terms: CombinationTerm[], purpose: 'streng
   b.out.push({ id, terms: t, label, refs, notes, purpose });
 }
 
+function validGroup(input?: LoadPlanInput): void {
+  const invalid = input ? invalidField(codeInput<NtcBasisInput>(input, MX_ADAPTER.basis), { group: GROUPS }) : null;
+  if (invalid) throw new EngineMessageError(invalid);
+}
+
 function variablesOf(ci: CombinationInputs): Variable[] {
   const unsupported = (['F', 'H', 'R', 'T'] as const).filter((s) => (s === 'T' ? !!ci.present.T : ci.present[s]));
   if (unsupported.length) throw new EngineMessageError(msg('loads.ntc.combo.notCombined', { symbols: unsupported.join(', ') }));
@@ -52,6 +58,7 @@ const term = (symbol: LoadSymbol, factor: number): CombinationTerm => ({ symbol,
  * The live load cases carry Wm, so an instantaneous term is the factor times Wa/Wm.
  */
 export function ntcStrength(ci: CombinationInputs, input?: LoadPlanInput): { combinations: LoadCombinationSpec[]; refs: ClauseRef[]; notes: EngineMessage[] } {
+  validGroup(input);
   const vars = variablesOf(ci);
   const group = groupOf(input);
   const fc = gravityFactors(group);
@@ -79,6 +86,7 @@ export function ntcStrength(ci: CombinationInputs, input?: LoadPlanInput): { com
 
 /** §3.4.1 d: factor 1; §2.3.1 a: the long-term effects at the mean intensity W. */
 export function ntcService(ci: CombinationInputs, input?: LoadPlanInput): LoadCombinationSpec[] {
+  validGroup(input);
   const vars = variablesOf(ci);
   const r = ratiosFor(input);
   const b: Builder = { out: [], seen: new Set() };

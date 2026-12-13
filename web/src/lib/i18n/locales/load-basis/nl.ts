@@ -353,6 +353,7 @@ const messages: Translations = {
   "loads.tr.roofLiveFlat": "Een horizontaal dak of een dak met een helling tot 1/20 krijgt 2,0 kN/m², de belasting die TS 498 (Çizelge 7) geeft aan een af en toe gebruikt dak en de lichtste die het zulke daken geeft.",
   "loads.ec.reduction.alphaNWithPsi": "Het belastinggeval voor veranderlijke belasting draagt αn = {alpha}; waar L begeleidt met ψ0, ψ1 of ψ2 komt het mee met ψ/αn, zodat de combinatie alleen ψ toepast en niet beide factoren (EN 1991-1-1 §3.3.2(2)P).",
   "loads.cirsoc101.combo.iceOrExtraordinary": "Het model heeft belastinggevallen {symbols}. CIRSOC 101-2025 combineert ze in §2.3.3 (ijs: 0,2 Di + 0,5 S in combinatie 2, 0,2 Di + Wi + 0,5 S in 4, Di + Wi in 6) en §2.4.2 (buitengewone gebeurtenissen: (0,9 of 1,2) D + Ak + 0,5 L + 0,2 S). De generator schrijft die combinaties niet: leg ze vast als projectregels.",
+  "loadPlan.blocked.invalidCodeInput": "De opgeslagen invoer {field} = {value} hoort niet bij de waarden van de norm, misschien uit een oudere versie: kies hem opnieuw.",
 };
 
 export default messages;

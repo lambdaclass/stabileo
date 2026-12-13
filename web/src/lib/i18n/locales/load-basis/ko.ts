@@ -353,6 +353,7 @@ const messages: Translations = {
   "loads.tr.roofLiveFlat": "수평이거나 경사 1/20 이하인 지붕은 2.0 kN/m²를 받습니다. 이는 TS 498(Çizelge 7)이 가끔 사용되는 지붕에 주는 하중이며 그러한 지붕에 대한 가장 가벼운 값입니다.",
   "loads.ec.reduction.alphaNWithPsi": "활하중 케이스에는 αn = {alpha}가 포함됩니다. L이 ψ0, ψ1 또는 ψ2로 동반할 때는 ψ/αn으로 들어가므로, 조합에서는 두 계수가 아닌 ψ만 적용됩니다(EN 1991-1-1 §3.3.2(2)P).",
   "loads.cirsoc101.combo.iceOrExtraordinary": "모델에 {symbols} 하중 케이스가 있습니다. CIRSOC 101-2025는 §2.3.3(착빙: 조합 2에서 0.2 Di + 0.5 S, 4에서 0.2 Di + Wi + 0.5 S, 6에서 Di + Wi)과 §2.4.2(우발 사건: (0.9 또는 1.2) D + Ak + 0.5 L + 0.2 S)에서 이를 조합합니다. 생성기는 이 조합을 작성하지 않으므로 프로젝트 규칙으로 정의하세요.",
+  "loadPlan.blocked.invalidCodeInput": "저장된 입력 {field} = {value}은(는) 기준이 제공하는 값이 아닙니다. 이전 버전의 값일 수 있습니다. 다시 선택하십시오.",
 };
 
 export default messages;

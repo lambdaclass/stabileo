@@ -1,10 +1,12 @@
 import { combinationLabel, type CombinationInputs, type CombinationTerm, type LoadCombinationSpec, type LoadSymbol } from '../cirsoc101/combinations';
 import { EngineMessageError, msg, type EngineMessage } from '../message';
+import { invalidField } from '../families/code-input-guard';
 import type { ClauseRef } from '../regulation';
 import type { LoadPlanInput } from '../../engine/loads/load-plan';
 import { BASIS_DEFAULTS, BR_ADAPTER, codeInput, type FactorTable, type NbrBasisInput } from './inputs';
 import { psiGroupOf, TYPE_ONE_LIMIT_KNM2, type PsiGroup } from './nbr-loads';
 import { NBR_6118, NBR_8681, NBR_8800 } from './refs';
+const TABLES: readonly FactorTable[] = ['nbr6118', 'nbr8800', 'nbr8681'];
 
 export type Psi = readonly [number, number, number];
 type Variable = 'L' | 'Lr' | 'W' | 'T';
@@ -91,7 +93,10 @@ function companionsOf(others: readonly Variable[], notActing: boolean): Variable
 }
 
 export function tableOf(input?: LoadPlanInput): FactorTable {
-  return (input ? codeInput<NbrBasisInput>(input, BR_ADAPTER.basis).table : undefined) ?? BASIS_DEFAULTS.table;
+  const given = input ? codeInput<NbrBasisInput>(input, BR_ADAPTER.basis) : {};
+  const invalid = invalidField(given, { table: TABLES });
+  if (invalid) throw new EngineMessageError(invalid);
+  return given.table ?? BASIS_DEFAULTS.table;
 }
 
 export function nbrStrength(ci: CombinationInputs, input?: LoadPlanInput): { combinations: LoadCombinationSpec[]; refs: ClauseRef[]; notes: EngineMessage[] } {

@@ -353,6 +353,7 @@ const messages: Translations = {
   "loads.tr.roofLiveFlat": "Una copertura orizzontale o con pendenza fino a 1/20 riceve 2,0 kN/m², il carico che TS 498 (Çizelge 7) assegna a una copertura usata occasionalmente e il più leggero che dà a tali coperture.",
   "loads.ec.reduction.alphaNWithPsi": "Il caso di sovraccarico porta αn = {alpha}; dove L accompagna con ψ0, ψ1 o ψ2 entra con ψ/αn, così la combinazione applica solo ψ e non entrambi i fattori (EN 1991-1-1 §3.3.2(2)P).",
   "loads.cirsoc101.combo.iceOrExtraordinary": "Il modello ha casi {symbols}. CIRSOC 101-2025 li combina in §2.3.3 (ghiaccio: 0,2 Di + 0,5 S nella combinazione 2, 0,2 Di + Wi + 0,5 S nella 4, Di + Wi nella 6) e in §2.4.2 (eventi eccezionali: (0,9 o 1,2) D + Ak + 0,5 L + 0,2 S). Il generatore non scrive queste combinazioni: definitele come regole di progetto.",
+  "loadPlan.blocked.invalidCodeInput": "Il dato salvato {field} = {value} non è tra quelli offerti dalla norma, forse da una versione precedente: sceglilo di nuovo.",
 };
 
 export default messages;

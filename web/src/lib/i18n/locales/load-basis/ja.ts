@@ -353,6 +353,7 @@ const messages: Translations = {
   "loads.tr.roofLiveFlat": "水平または勾配 1/20 以下の屋根には 2.0 kN/m² を与えます。これは TS 498（Çizelge 7）が時折使用される屋根に与える荷重で、そのような屋根に対する最も軽い値です。",
   "loads.ec.reduction.alphaNWithPsi": "積載荷重ケースには αn = {alpha} が含まれます。L が ψ0、ψ1 または ψ2 で従たる作用となる場合は ψ/αn で入るため、組合せでは両方の係数ではなく ψ のみが適用されます（EN 1991-1-1 §3.3.2(2)P）。",
   "loads.cirsoc101.combo.iceOrExtraordinary": "モデルに {symbols} のケースがあります。CIRSOC 101-2025 は §2.3.3（着氷：組合せ 2 で 0.2 Di + 0.5 S、4 で 0.2 Di + Wi + 0.5 S、6 で Di + Wi）と §2.4.2（偶発事象：(0.9 または 1.2) D + Ak + 0.5 L + 0.2 S）で組み合わせます。生成機能はこれらの組合せを作成しないため、プロジェクトの規則として定義してください。",
+  "loadPlan.blocked.invalidCodeInput": "保存された入力 {field} = {value} は規準が用意する値ではありません（旧バージョンのものかもしれません）。選び直してください。",
 };
 
 export default messages;

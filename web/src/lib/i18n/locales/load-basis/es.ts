@@ -353,6 +353,7 @@ const messages: Translations = {
   "loads.tr.roofLiveFlat": "Una cubierta horizontal o con pendiente de hasta 1/20 lleva 2,0 kN/m², la carga que la TS 498 (Çizelge 7) da a una cubierta usada ocasionalmente y la menor que prevé para esas cubiertas.",
   "loads.ec.reduction.alphaNWithPsi": "El caso de sobrecarga lleva αn = {alpha}; donde L acompaña con ψ0, ψ1 o ψ2 entra con ψ/αn, así la combinación aplica sólo ψ y no ambos factores (EN 1991-1-1 §3.3.2(2)P).",
   "loads.cirsoc101.combo.iceOrExtraordinary": "El modelo tiene casos {symbols}. CIRSOC 101-2025 los combina en el art. 2.3.3 (hielo: 0,2 Di + 0,5 S en la combinación 2, 0,2 Di + Wi + 0,5 S en la 4, Di + Wi en la 6) y en el art. 2.4.2 (eventos extraordinarios: (0,9 ó 1,2) D + Ak + 0,5 L + 0,2 S). El generador no escribe esas combinaciones: definilas como reglas del proyecto.",
+  "loadPlan.blocked.invalidCodeInput": "El dato guardado {field} = {value} no es uno de los que ofrece la norma, quizás de una versión anterior: elegilo de nuevo.",
 };
 
 export default messages;

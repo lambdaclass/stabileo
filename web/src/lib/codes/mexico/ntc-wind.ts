@@ -4,6 +4,7 @@ import { windDirectionsOf, type LevelMass, type LoadPlanInput, type PlanSink } f
 import { levelLoads, type WindDirection } from '../../engine/loads/wind-cases';
 import { MX_ADAPTER, WIND_DEFAULTS, codeInput, groupOf, type NtcWindInput, type Roughness, type Topography } from './inputs';
 import { NTC_VIENTO } from './refs';
+import { invalidField } from '../families/code-input-guard';
 
 /** Tabla 3.1.3.2.1: c, α and δ (m) by roughness. */
 export const ROUGHNESS: Readonly<Record<Roughness, { c: number; alpha: number; delta: number }>> = {
@@ -55,6 +56,8 @@ export function storeyWind(levels: ReadonlyArray<{ elevation: number; nodeIds: n
 export function planNtcWind(input: LoadPlanInput, levels: LevelMass[], sink: PlanSink): { windQh: ProvenancedValue<number> | undefined } {
   if (!input.wind?.enabled) return { windQh: undefined };
   const wi = codeInput<NtcWindInput>(input, MX_ADAPTER.wind);
+  const invalid = invalidField(wi, { roughness: Object.keys(ROUGHNESS), topography: Object.keys(TOPOGRAPHY) });
+  if (invalid) { sink.blockedKeys.push(invalid); return { windQh: undefined }; }
   const region = input.wind.region ? new Set(input.wind.region) : null;
   const lv = region ? levels.map((l) => ({ ...l, nodeIds: l.nodeIds.filter((id) => region.has(id)) })).filter((l) => l.nodeIds.length > 0) : levels;
   const nodes = [...input.model.nodes.values()].filter((n) => !region || region.has(n.id));

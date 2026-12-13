@@ -148,3 +148,30 @@ describe('the live load reduction through the plan', () => {
     expect(keys.some((k) => k.startsWith('loads.nec.reduction.applied'))).toBe(true);
   });
 });
+
+describe('a saved input outside its lists is refused, never planned with NaN', () => {
+  const plan = (family: Family, codeInputs: NonNullable<LoadPlanInput['codeInputs']>) =>
+    buildLoadPlan(planInput(family, { codeInputs, seismic: SEISMIC_ON(false), wind: WIND(true, true) }));
+  const finite = (p: ReturnType<typeof plan>) => [...p.nodal.flatMap((n) => [n.fx, n.fy, n.fz]), ...p.combinations.flatMap((c) => c.terms.map((t) => t.factor))].every(Number.isFinite);
+  it.each([
+    ['ecuador', { ...INPUTS.ecuador, 'nec15-seismic': { zone: 'VII', region: 'sierra', soil: 'D' } }],
+    ['ecuador', { ...INPUTS.ecuador, 'nec15-seismic': { zone: 'V', region: 'sierra', soil: 'G' } }],
+    ['ecuador', { ...INPUTS.ecuador, 'nec15-wind': { speed: 30, exposure: 'D' } }],
+    ['brazil', { ...INPUTS.brazil, 'nbr15421-seismic': { ag: 0.1, site: 'G' } }],
+    ['brazil', { ...INPUTS.brazil, 'nbr15421-seismic': { ag: 0.1, use: 'IV' } }],
+    ['brazil', { ...INPUTS.brazil, 'nbr15421-seismic': { ag: 0.1, structure: 'timber' } }],
+    ['brazil', { ...INPUTS.brazil, 'nbr6123-wind': { v0: 40, category: 'VI' } }],
+    ['brazil', { ...INPUTS.brazil, 'nbr6123-wind': { v0: 40, group: 9 } }],
+    ['brazil', { ...INPUTS.brazil, 'nbr8681-basis': { table: 'aci' } }],
+    ['mexico', { ...INPUTS.mexico, 'ntc23-wind': { vr: 36, roughness: 'R9' } }],
+    ['mexico', { ...INPUTS.mexico, 'ntc23-wind': { vr: 36, topography: 'T9' } }],
+    ['mexico', { ...INPUTS.mexico, 'ntc23-seismic': { ...INPUTS.mexico['ntc23-seismic'] as object, q: 0 } }],
+    ['mexico', { ...INPUTS.mexico, 'ntc23-seismic': { ...INPUTS.mexico['ntc23-seismic'] as object, k1: 2 } }],
+    ['mexico', { ...INPUTS.mexico, 'ntc23-seismic': { ...INPUTS.mexico['ntc23-seismic'] as object, zone: 'D' } }],
+    ['mexico', { ...INPUTS.mexico, 'ntc23-basis': { group: 'C' } }],
+  ] as Array<[Family, NonNullable<LoadPlanInput['codeInputs']>]>)('%s %j', (family, codeInputs) => {
+    const p = plan(family, codeInputs);
+    expect(p.blockedKeys.map((m) => m.key)).toContain('loadPlan.blocked.invalidCodeInput');
+    expect(finite(p)).toBe(true);
+  });
+});

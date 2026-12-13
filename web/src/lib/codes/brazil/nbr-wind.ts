@@ -4,6 +4,7 @@ import { windDirectionsOf, type LevelMass, type LoadPlanInput, type PlanSink } f
 import { levelLoads, type WindDirection } from '../../engine/loads/wind-cases';
 import { BR_ADAPTER, WIND_DEFAULTS, codeInput, type NbrWindInput, type StatisticalGroup, type Terrain } from './inputs';
 import { NBR_6123 } from './refs';
+import { invalidField } from '../families/code-input-guard';
 
 export type BuildingClass = 'A' | 'B' | 'C';
 const CLASSES: readonly BuildingClass[] = ['A', 'B', 'C'];
@@ -83,6 +84,8 @@ export function storeyWind(
 export function planNbrWind(input: LoadPlanInput, levels: LevelMass[], sink: PlanSink): { windQh: ProvenancedValue<number> | undefined } {
   if (!input.wind?.enabled) return { windQh: undefined };
   const wi = codeInput<NbrWindInput>(input, BR_ADAPTER.wind);
+  const invalid = invalidField(wi, { category: Object.keys(TERRAIN), group: [1, 2, 3, 4, 5] });
+  if (invalid) { sink.blockedKeys.push(invalid); return { windQh: undefined }; }
   const region = input.wind.region ? new Set(input.wind.region) : null;
   const lv = region ? levels.map((l) => ({ ...l, nodeIds: l.nodeIds.filter((id) => region.has(id)) })).filter((l) => l.nodeIds.length > 0) : levels;
   const nodes = [...input.model.nodes.values()].filter((n) => !region || region.has(n.id));

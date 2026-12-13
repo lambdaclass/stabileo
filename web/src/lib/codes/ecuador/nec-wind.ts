@@ -4,6 +4,7 @@ import { windDirectionsOf, type LevelMass, type LoadPlanInput, type PlanSink } f
 import { levelLoads, type WindDirection } from '../../engine/loads/wind-cases';
 import { EC_ADAPTER, WIND_DEFAULTS, codeInput, type NecWindInput, type WindExposure } from './inputs';
 import { NEC_CG } from './refs';
+import { invalidField } from '../families/code-input-guard';
 
 export const MIN_SPEED = 21;
 const HEIGHTS = [5, 10, 20, 40, 80, 150] as const;
@@ -59,6 +60,8 @@ export function storeyWind(
 export function planNecWind(input: LoadPlanInput, levels: LevelMass[], sink: PlanSink): { windQh: ProvenancedValue<number> | undefined } {
   if (!input.wind?.enabled) return { windQh: undefined };
   const wi = codeInput<NecWindInput>(input, EC_ADAPTER.wind);
+  const invalid = invalidField(wi, { exposure: ['A', 'B', 'C'] });
+  if (invalid) { sink.blockedKeys.push(invalid); return { windQh: undefined }; }
   const region = input.wind.region ? new Set(input.wind.region) : null;
   const lv = region ? levels.map((l) => ({ ...l, nodeIds: l.nodeIds.filter((id) => region.has(id)) })).filter((l) => l.nodeIds.length > 0) : levels;
   const nodes = [...input.model.nodes.values()].filter((n) => !region || region.has(n.id));

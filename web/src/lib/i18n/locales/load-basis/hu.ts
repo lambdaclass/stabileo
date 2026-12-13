@@ -365,6 +365,7 @@ const messages: Translations = {
   "loads.tr.live.partitionApplied": "Könnyű válaszfalak: {q} kN/m², a projekt értéke (a TS 498 §0.2.1 hasznos teherként veszi figyelembe őket, és nem ad értéket), csökkentés nélkül hozzáadva a födém hasznos terhéhez.",
   "loads.tr.roofLiveFlat": "A vízszintes vagy legfeljebb 1/20 lejtésű tetőre 2,0 kN/m² hat: a TS 498 (Çizelge 7) ennyit ír elő az időnként használt tetőkre, és ez a legkisebb érték, amelyet ilyen tetőkre megad.",
   "loads.cirsoc102.blocked.noSpeed": "Adja meg a CIRSOC 102-2025 1.5-1. ábrájából az épület kockázati kategóriájához tartozó V alapszélsebességet (II. kategória: 1.5-1A ábra, III. és IV.: 1.5-1B, I.: 1.5-1C; az 1.5-1D ábra városokat sorol fel, Buenos Aires a II. kategóriában 55,1 m/s). Semmilyen érték nem feltételezett.",
+  "loadPlan.blocked.invalidCodeInput": "A mentett {field} = {value} adat nem szerepel a szabvány választható értékei között, talán egy korábbi verzióból: válassza ki újra.",
 };
 
 export default messages;

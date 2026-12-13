@@ -353,6 +353,7 @@ const messages: Translations = {
   "loads.tr.roofLiveFlat": "Dach poziomy lub o spadku do 1/20 otrzymuje 2,0 kN/m², obciążenie, które TS 498 (Çizelge 7) przypisuje dachowi użytkowanemu okazjonalnie, i najmniejsze, jakie przypisuje takim dachom.",
   "loads.ec.reduction.alphaNWithPsi": "Przypadek obciążenia użytkowego ma αn = {alpha}; gdy L jest towarzyszące z ψ0, ψ1 lub ψ2, wchodzi z ψ/αn, więc kombinacja stosuje samo ψ, a nie oba współczynniki (EN 1991-1-1 §3.3.2(2)P).",
   "loads.cirsoc101.combo.iceOrExtraordinary": "Model zawiera przypadki {symbols}. CIRSOC 101-2025 łączy je w §2.3.3 (oblodzenie: 0,2 Di + 0,5 S w kombinacji 2, 0,2 Di + Wi + 0,5 S w 4, Di + Wi w 6) i §2.4.2 (zdarzenia wyjątkowe: (0,9 lub 1,2) D + Ak + 0,5 L + 0,2 S). Generator nie zapisuje tych kombinacji: zdefiniuj je jako reguły projektu.",
+  "loadPlan.blocked.invalidCodeInput": "Zapisana wartość {field} = {value} nie należy do wartości oferowanych przez normę, być może pochodzi ze starszej wersji: wybierz ją ponownie.",
 };
 
 export default messages;

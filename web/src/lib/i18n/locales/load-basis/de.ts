@@ -355,6 +355,7 @@ const messages: Translations = {
   "loads.tr.roofLiveFlat": "Ein waagerechtes oder bis 1/20 geneigtes Dach erhält 2,0 kN/m², die Last, die TS 498 (Çizelge 7) einem gelegentlich genutzten Dach gibt, und die kleinste, die sie für solche Dächer vorsieht.",
   "loads.ec.reduction.alphaNWithPsi": "Der Nutzlastfall enthält αn = {alpha}; wo L mit ψ0, ψ1 oder ψ2 begleitet, geht er mit ψ/αn ein, sodass die Kombination nur ψ und nicht beide Faktoren ansetzt (EN 1991-1-1 §3.3.2(2)P).",
   "loads.cirsoc101.combo.iceOrExtraordinary": "Das Modell enthält Lastfälle {symbols}. CIRSOC 101-2025 kombiniert sie in Abschnitt 2.3.3 (Eis: 0,2 Di + 0,5 S in Kombination 2, 0,2 Di + Wi + 0,5 S in 4, Di + Wi in 6) und 2.4.2 (außergewöhnliche Ereignisse: (0,9 oder 1,2) D + Ak + 0,5 L + 0,2 S). Der Generator schreibt diese Kombinationen nicht: Definieren Sie sie als Projektregeln.",
+  "loadPlan.blocked.invalidCodeInput": "Die gespeicherte Eingabe {field} = {value} gehört nicht zu den Werten der Norm, vielleicht aus einer älteren Version: wählen Sie sie neu.",
 };
 
 export default messages;
