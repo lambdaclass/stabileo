@@ -30,6 +30,7 @@ import { hrennikoffCard } from './hrennikoff1941/card';
 import { turnerCard } from './turner1956/card';
 import { timoshenkoCard } from './timoshenko1921/card';
 import { marshallCard } from './marshall1982/card';
+import { burlandCard } from './burland2003/card';
 import { ps } from './plastic-collapse/i18n';
 import { navierStrings } from './navier1823/strings';
 import { strings as leeStrings } from './lee1968/i18n';
@@ -77,6 +78,7 @@ export function cardHook(e: Experiment): string {
     case 'turner-1956': return pick(turnerCard, locale).hook;
     case 'timoshenko-1921': return pick(timoshenkoCard, locale).hook;
     case 'marshall-1982': return pick(marshallCard, locale).hook;
+    case 'burland-2003': return pick(burlandCard, locale).hook;
     case 'newmark-1959': return newmarkStrings().lead;
     case 'fairclough-2026': return fs().lead;
     case 'zmyslony-2026': return archStrings().lead;

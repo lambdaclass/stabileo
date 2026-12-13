@@ -38,6 +38,7 @@ const PUBLISHED: Record<string, readonly string[]> = {
   '/research/benchmarks/turner-1956': ALL,
   '/research/benchmarks/timoshenko-1921': ALL,
   '/research/case-studies/marshall-1982': ALL,
+  '/research/case-studies/burland-2003': ALL,
   '/research/benchmarks/dadeppo-arch-1975': ALL,
   '/research/benchmarks/der-kiureghian-1981': SPECTRA,
   '/research/benchmarks/smeby-der-kiureghian-1985': SPECTRA,

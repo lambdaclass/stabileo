@@ -187,6 +187,12 @@ export const EXPERIMENTS: Experiment[] = [
     code: 'https://github.com/lambdaclass/stabileo/tree/main/research/case-studies/marshall-1982',
   },
   {
+    paperId: 'burland-2003', path: '/research/case-studies/burland-2003',
+    name: 'Leaning Tower of Pisa: a tower on the verge of leaning instability', hook: 'The tower as the inverted pendulum of the committee that stabilised it: the lean grows without bound as the ground’s stiffness nears its critical value.',
+    thumbnail: 'research-thumbs/burland-2003.svg', thumbnailAlt: 'The tower leaning on its foundation springs, coloured by bending moment, from our run', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/case-studies/burland-2003',
+  },
+  {
     paperId: 'turner-1956', path: '/research/benchmarks/turner-1956',
     name: 'The first finite element', hook: 'Constant-strain triangles converge on a cantilever.',
     thumbnail: 'research-thumbs/turner-1956.svg', thumbnailAlt: 'Cantilever meshed with triangles and coloured by von Mises stress from our run', thumbnailQuery: '',

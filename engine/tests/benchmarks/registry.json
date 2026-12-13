@@ -3895,6 +3895,46 @@
           "independence_note": "reference.py computes the hanger forces by hand statics in Python with no engine code, from the report data the model is generated from; the report's value is NBS's own analysis."
         }
       ]
+    },
+    {
+      "id": "burland-2003",
+      "files": [
+        "engine/tests/benchmarks/burland_2003.json",
+        "engine/tests/benchmarks/burland_2003.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Factor of safety against leaning instability of the Leaning Tower of Pisa on the elastic half space: the critical load factor of its weight, linear buckling of the inverted pendulum on Winkler springs",
+          "unit": "1",
+          "references": [
+            {
+              "source": "Inverted pendulum in closed form (research/case-studies/burland-2003/reference.py): k_alpha / (W h) with k_alpha = E D^3 / (6 (1 - nu^2))",
+              "location": "research/case-studies/burland-2003/reference-results/pendulum.json /factorOfSafety/halfSpace",
+              "value": 1.116033301297,
+              "unit": "1"
+            },
+            {
+              "source": "Burland, Jamiolkowski, Viggiani (2003), The stabilisation of the Leaning Tower of Pisa, Soils and Foundations 43(5):63-80, DOI 10.3208/sandf.43.5_63, p. 67: FS = 1.12",
+              "location": "research/case-studies/burland-2003/reference-results/paper-data.json /linearModels/fsHalfSpace",
+              "value": 1.12,
+              "unit": "1"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.0001,
+            "justification": "Against the closed form, over 36 cases: the pole and foundation are 10^4 times stiffer than the ground, which leaves about 4e-5 of flexibility in the engine's load factor. The paper prints 1.12 to two decimals; that row is compared within 0.007 (half a unit plus the rounding of E/(1 - nu^2) = 2.85).",
+            "evidence": "research/case-studies/burland-2003/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/burland_2003.rs",
+              "pattern": "check\\(\"\",\\s*\"\",\\s*worst_lambda,\\s*(1e\\-4)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py evaluates the paper's closed-form pendulum in Python with no engine code, from the transcribed paper data the model is generated from; the paper's value is the authors' own evaluation."
+        }
+      ]
     }
   ]
 }
