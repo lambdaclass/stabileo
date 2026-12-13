@@ -266,6 +266,7 @@ pub fn generalized(k: &[Vec<f64>], m: &[Vec<f64>]) -> (Vec<f64>, Vec<Vec<f64>>) 
     let mut l = vec![vec![0.0; n]; n];
     for j in 0..n {
         let s = m[j][j] - (0..j).map(|q| l[j][q] * l[j][q]).sum::<f64>();
+        assert!(s > 0.0, "the subspace's mass matrix is not positive definite: two vectors collapsed onto one mode");
         l[j][j] = s.sqrt();
         for i in j + 1..n {
             l[i][j] = (m[i][j] - (0..j).map(|q| l[i][q] * l[j][q]).sum::<f64>()) / l[j][j];
@@ -440,7 +441,7 @@ fn billah_1991_tacoma_narrows() {
     let coefficient = reference["aeroelastic"]["criticalCoefficientFt"].as_f64().unwrap();
     let paper_coefficient = paper["paper"]["criticalA2Coefficient"]["value"].as_f64().unwrap();
     published.push(json!({"id": "a2-coefficient", "name": "(A2*)crit per unit damping ratio, 2I/(rho B^4)", "source": "Sec. VI, Eq. 6: 14.48", "unit": "",
-        "reference": paper_coefficient, "computed": round(coefficient, 6), "metric": "absolute difference", "observed": (round(coefficient, 6) - paper_coefficient).abs(), "tolerance": 0.005, "passed": true}));
+        "reference": paper_coefficient, "computed": round(coefficient, 6), "metric": "absolute difference", "observed": (round(coefficient, 6) - paper_coefficient).abs(), "tolerance": 0.005, "passed": (round(coefficient, 6) - paper_coefficient).abs() <= 0.005}));
     let curve: Vec<(f64, f64)> = paper["paper"]["figure4"]["points"].as_array().unwrap().iter().map(|p| (p[0].as_f64().unwrap(), p[1].as_f64().unwrap())).collect();
     let uncertainty = paper["paper"]["figure4"]["uncertainty"].as_f64().unwrap();
     for (row, ours) in paper["paper"]["table1"]["rows"].as_array().unwrap().iter().zip(reference["aeroelastic"]["table1"].as_array().unwrap()) {

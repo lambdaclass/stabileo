@@ -24,6 +24,7 @@
   type Params = { wind: number; zeta: number; logJ: number };
   const defaults = (): Params => ({ wind: 14, zeta: paper.fullModelDamping.value, logJ: 0 });
   const WIND_MAX = 20;
+  const FRAME = 0.55;
   const SCALE = 15;
   const VIEW: [number, number, number, number] = [-500, -110, 940, 150];
   const PHONE_VIEW: [number, number, number, number] = [-470, -110, 520, 95];
@@ -46,10 +47,11 @@
   let worker: Worker | null = null;
   let token = 0;
   let debounce: ReturnType<typeof setTimeout> | undefined;
-  const playback = new Playback(110, 1800);
+  const playback = new Playback(60, 1800);
 
   const jScale = $derived(10 ** params.logJ);
-  const history = $derived(simulate(params.zeta, params.wind, torsion.hz));
+  const history = $derived(simulate(params.zeta, params.wind, torsion.hz, 0.5, 240, 0.02, FRAME));
+  const trace = $derived(simulate(params.zeta, params.wind, torsion.hz, 0.5, 240, 0.02, 0.1));
   const frame = $derived(history ? Math.min(playback.shown, history.t.length - 1) : 0);
   const alphaDeg = $derived(history ? history.alpha[frame] : 0);
   const critical = $derived(criticalWind(params.zeta, torsion.hz));
@@ -106,7 +108,7 @@
     { name: fill(t.seriesThis, { f: num(torsion.hz, { dp: 3 }) }), color: 'var(--rs-plot-ours)', points: dampingSeries(torsion.hz) },
     { name: t.seriesPaper, color: 'var(--rs-plot-ref)', points: dampingSeries(paper.torsionalFrequencyHz.value), dashed: true },
   ]);
-  const twistChart = $derived<Series[]>(history ? [{ name: t.seriesTwist, color: 'var(--rs-plot-ours)', points: history.t.map((s, k) => [s, history.alpha[k]] as [number, number]) }] : []);
+  const twistChart = $derived<Series[]>(history ? [{ name: t.seriesTwist, color: 'var(--rs-plot-ours)', points: trace!.t.map((s, k) => [s, trace!.alpha[k]] as [number, number]) }] : []);
   const freqChart = $derived<Series[]>([
     { name: t.seriesShedding, color: 'var(--rs-plot-ref)', points: [[0, 0], [WIND_MAX, shedding(WIND_MAX)]] },
     { name: t.seriesTorsion, color: 'var(--rs-plot-ours)', points: [[0, torsion.hz], [WIND_MAX, torsion.hz]] },
@@ -128,11 +130,24 @@
     playback.shown = Math.max(0, (history?.t.length ?? 1) - 1);
   }
 
+  function stopWorker() {
+    worker?.terminate();
+    worker = null;
+  }
+
+  function workerFailed() {
+    stopWorker();
+    busy = false;
+    progress = null;
+    failed = true;
+  }
+
   function requestModes() {
     interact();
     clearTimeout(debounce);
     const id = ++token;
     if (params.logJ === 0) {
+      stopWorker();
       busy = false;
       progress = null;
       failed = false;
@@ -146,6 +161,7 @@
       failed = false;
       progress = null;
       worker ??= new Worker(new URL('./modes.worker.ts', import.meta.url), { type: 'module' });
+      worker.onerror = () => { if (id === token) workerFailed(); };
       worker.onmessage = ({ data }: MessageEvent<ModesReply>) => {
         if (data.token !== token) return;
         if ('progress' in data) progress = data.progress;
@@ -156,9 +172,7 @@
           progress = null;
           newHistory();
         } else {
-          busy = false;
-          progress = null;
-          failed = true;
+          workerFailed();
         }
       };
       worker.postMessage({ jScale, start: torsion.shape, token: id } satisfies ModesRequest);
@@ -186,6 +200,7 @@
 
   function restart() {
     token++;
+    stopWorker();
     clearTimeout(debounce);
     busy = false;
     progress = null;
@@ -197,7 +212,7 @@
     torsion = replayTorsion();
     source = 'replay';
     playback.auto = true;
-    playback.setCount(simulate(params.zeta, params.wind, torsion.hz)?.t.length ?? 1);
+    playback.setCount(simulate(params.zeta, params.wind, torsion.hz, 0.5, 240, 0.02, FRAME)?.t.length ?? 1);
     playback.startAutoplay({ reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches, narrow: matchMedia('(max-width: 600px)').matches });
   }
 

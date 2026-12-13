@@ -83,6 +83,7 @@ export function quarterRotation(shape: ArrayLike<number>): number {
   const g = shared.geometry;
   const at = (y: number) => {
     const k = xyz.findIndex(([x, yy, z]) => Math.abs(x + g.span / 4) < g.panel / 2 && Math.abs(yy - y) < 1e-6 && z === 0);
+    if (k < 0) throw new Error('no girder node at the quarter span');
     return shape[3 * k + 2];
   };
   return (at(g.halfWidth) - at(-g.halfWidth)) / (2 * g.halfWidth);
@@ -128,5 +129,6 @@ export function torsion(engine: Engine, jScale: number, start: ArrayLike<number>
 
 const normalized = (phi: Float64Array) => {
   const tw = quarterRotation(phi);
+  if (!(Math.abs(tw) > 1e-9)) throw new Error('the mode does not twist the deck');
   return Array.from(phi, (v) => v / tw);
 };

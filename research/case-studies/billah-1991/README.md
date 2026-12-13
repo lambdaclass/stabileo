@@ -145,6 +145,14 @@ finds 1-NT in WASM from a sine start and matches the native frequency to 1e-5 an
   0.129), so that row is shown as outside the tolerance: Table I and Fig. 4 disagree there. The
   status stays numerically validated for this reason.
 
+## Open in Stabileo
+
+The page exports the bridge to PRO with its dead load and the prestrain as lack-of-fit strains in one
+load case. The compact editor format has no per-DOF support masks, so the girders' bearings (uy, uz)
+become springs of 1e8 kN/m in y and z, and the cable anchors (ux, uy, uz, rx here) become pinned
+supports: the cables' own rotation about their axis is then held only by their torsional stiffness
+through the saddles, which carries no load in this model.
+
 ## Replay (`results/stabileo_results.json`)
 
 The native run's dead-load axial forces (kN, 0.1) and six mode shapes (ux, uy, uz per node,
