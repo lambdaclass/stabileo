@@ -3,21 +3,21 @@
     {
       "id": "equilibrium",
       "metric": "every mesh and skew: |applied load + reactions + linear-constraint forces| over the applied load",
-      "observed": 2.2274117416136394e-11,
+      "observed": 2.3391691597144718e-11,
       "passed": true,
       "tolerance": 1e-9
     },
     {
       "id": "column-statics",
       "metric": "unskewed meshes, 1 to 32 elements per edge: largest |first-column shear read from the triangles' stresses - exact shear at the column's centre line (reference.py)| over the wall-end shear; the shell's drilling stabilization, G t / 1000, also works on the virtual field",
-      "observed": 0.00005643731324296297,
+      "observed": 0.00005643730409641279,
       "passed": true,
       "tolerance": 0.001
     },
     {
       "id": "extrapolation",
       "metric": "unskewed meshes, 2 to 32 elements per edge: largest |first two columns' readings extrapolated to the wall end - wall-end shear by statics| over the latter; drilling stabilization as above",
-      "observed": 0.00010484939543466964,
+      "observed": 0.0001048493697552999,
       "passed": true,
       "tolerance": 0.001
     },
@@ -31,21 +31,21 @@
     {
       "id": "resultants-converge",
       "metric": "unskewed meshes: largest relative change of the wall-end axial force and moment (nodal forces) from 16 to 32 elements per edge",
-      "observed": 0.006167634348055261,
+      "observed": 0.006167624946882702,
       "passed": true,
       "tolerance": 0.01
     }
   ],
   "observations": {
     "basicMesh": {
-      "axial": 1.053119,
+      "axial": 1.05312,
       "eta": 0.529013,
       "first": 1.249992,
-      "moment": 0.786943,
+      "moment": 0.786945,
       "overWallEnd": 0.499997
     },
     "finest": {
-      "axial": 1.213198,
+      "axial": 1.213196,
       "eta": 0.148347,
       "first": 2.460973,
       "moment": 1.821786,
@@ -56,13 +56,13 @@
         "exactAtColumn": 1.330966,
         "first": 1.095497,
         "n": 1,
-        "ownError": -0.176915,
+        "ownError": -0.176916,
         "skewDeg": -30.0,
         "wallEndError": -0.561801
       },
       {
         "exactAtColumn": 1.172409,
-        "first": 1.242056,
+        "first": 1.242055,
         "n": 1,
         "ownError": 0.059405,
         "skewDeg": 30.0,
@@ -70,7 +70,7 @@
       },
       {
         "exactAtColumn": 2.32919,
-        "first": 1.4542,
+        "first": 1.454199,
         "n": 4,
         "ownError": -0.375663,
         "skewDeg": -30.0,

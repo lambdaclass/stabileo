@@ -25,11 +25,11 @@
       "unit": "kN/m"
     },
     {
-      "computed": 1.213198,
+      "computed": 1.213196,
       "id": "axial-32",
       "metric": "absolute difference",
       "name": "Wall-end axial force, 32 elements per edge (nodal forces)",
-      "observed": 0.003198,
+      "observed": 0.003196,
       "passed": true,
       "reference": 1.21,
       "source": "NAFEMS NBR06 Fig. 13",

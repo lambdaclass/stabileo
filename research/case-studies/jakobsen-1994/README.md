@@ -49,8 +49,10 @@ tricell faces (7–3 and 3–8); every result scales with the pressure.
   boundary in NAFEMS's version of the original mesh.
 - **Supports**: symmetry along the stem's centre line (6–11–5–7) and at the stem's cut end (6–1) as
   `linearMPC` constraints on the normal displacement (point 6, on both, is pinned), and u_x = 0 on the
-  midspan line (8–9). Points within 1e-4 m of a line count as on it: NAFEMS gives the coordinates to
-  five decimals.
+  midspan line (8–9). NAFEMS gives the coordinates to five decimals, so its points on the two lines
+  through point 6 are off them by up to 8 µm; `model.py` projects them onto the lines. Without that,
+  point 5 sits 4 µm off the line between 11 and 7, and PRO refuses the exported mesh (its plate
+  outline drops the nearly collinear point, then the outline's area disagrees with the triangles').
 - **Why not the four-node shell**: on this mesh the production solver withholds MITC4 results
   (SH-MITC4-DISTORTION, issue #798): the joint's distorted quadrilaterals carry in-plane bending,
   where they can be about ten times too stiff. A check records that refusal.

@@ -63,6 +63,6 @@ describe('Sleipner A tricell wall (NAFEMS NBC06 model, Jakobsen and Rosendahl 19
     expect(m.cn).toHaveLength(2 * 3 + 2);
     expect(m.l.every((l) => l.data.caseId === 1)).toBe(true);
     const fy = m.l.reduce((s, l) => s + l.data.fy, 0);
-    expect(fy).toBeCloseTo(-pressureAt(65) * (SECTION.halfSpan + 0.13783), 6);
+    expect(fy).toBeCloseTo(-pressureAt(65) * (SECTION.halfSpan + benchmark.points['3'][0] - benchmark.points['7'][0]), 6);
   });
 });
