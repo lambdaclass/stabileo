@@ -25,7 +25,7 @@
   const defaults = (): Params => ({ wind: 14, zeta: paper.fullModelDamping.value, logJ: 0 });
   const WIND_MAX = 20;
   const SCALE = 15;
-  const VIEW: [number, number, number, number] = [-470, -140, 620, 110];
+  const VIEW: [number, number, number, number] = [-500, -110, 940, 150];
   const PHONE_VIEW: [number, number, number, number] = [-470, -110, 520, 95];
   const BELOW = 10;
   const ABOVE = 14;
@@ -59,7 +59,10 @@
   const modeShown = $derived(MODES.find((m) => m.name === modeName) ?? MODES[0]);
 
   const view = $derived.by(() => {
-    if (show === 'dead') return { values: deadValues, perCell: true, range: { min: 0, max: Math.max(...deadValues) }, map: 'sequential', title: t.viewerDead, unit: 'MN', disp: null };
+    if (show === 'dead') {
+      const top = Math.max(...deadValues);
+      return { values: deadValues, perCell: true, range: { min: -top, max: top }, map: 'diverging', title: t.viewerDead, unit: 'MN', disp: null };
+    }
     if (show === 'modes') {
       const shape = modeShown.name === '1-NT' && source === 'live' ? torsion.shape : modeShown.shape;
       const d = deform(shape, modeShown.name === '1-NT' ? (5 * Math.PI) / 180 : 1);
