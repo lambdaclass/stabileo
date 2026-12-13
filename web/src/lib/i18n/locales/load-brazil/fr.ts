@@ -61,7 +61,7 @@ const messages: Translations = {
   "loads.nbr.combo.psi.public": "Usage avec équipements fixes ou foule (commerces, bureaux, accès public) : ψ0 = {psi0}.",
   "loads.nbr.combo.psi.storage": "Bibliothèques, archives, stockage, ateliers et garages : ψ0 = {psi0}.",
   "loads.nbr.combo.roofPsi": "La charge d'exploitation de la toiture prend ψ0 = 0,8, ψ1 = 0,7 et ψ2 = 0,6 : la NBR 8800:2024 Tabela 2 est le seul tableau qui cite les toitures, et Stabileo l'applique avec tous les tableaux.",
-  "loads.nbr.combo.seismicPsi2": "Avec le séisme, la combinaison exceptionnelle prend les actions permanentes à {g} et les variables à ψ2, comme le permet la note b de la NBR 6118 Tabela 11.3 ; le vent n'agit pas avec lui.",
+  "loads.nbr.combo.seismic": "Avec le séisme, la combinaison accidentelle prend les actions permanentes à {g} et les variables à ψ0, comme l'écrit la NBR 8681 ; la note b de la Tabela 11.3 de la NBR 6118 permet ψ2 à la place. Le vent n'agit pas avec lui.",
   "loads.nbr.combo.edition": "La NBR 8681:2025 a remplacé l'édition 2003, dont viennent ces valeurs : Stabileo ne les a pas encore comparées au nouveau texte.",
   "loads.nbr.reduction.notPermitted": "La NBR 6120 §6.12 ne permet pas de réduire la charge d'exploitation de cet usage.",
   "loads.nbr.reduction.columnsOnly": "La NBR 6120 §6.12 ne réduit la charge d'exploitation que dans les poteaux et les fondations.",

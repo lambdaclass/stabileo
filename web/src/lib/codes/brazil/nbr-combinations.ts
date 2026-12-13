@@ -115,9 +115,9 @@ export function nbrStrength(ci: CombinationInputs, input?: LoadPlanInput): { com
   }
   if (ci.present.E) {
     const excRefs = [NBR_8681('5.1.3', 'combinações últimas excepcionais'), REF_EXC, ...f.refs];
-    const others = vars.filter((v) => v !== 'W' && psi[v][2] > 0);
+    const others = vars.filter((v) => v !== 'W' && psi[v][0] > 0);
     companionsOf(others, notActing).forEach((set, k) => {
-      const q = set.map((v) => ({ symbol: v as LoadSymbol, factor: f.qExc * psi[v][2] }));
+      const q = set.map((v) => ({ symbol: v as LoadSymbol, factor: f.qExc * psi[v][0] }));
       for (const [tag, g] of [['', f.gExc], ['-inf', f.gInf]] as const) {
         push(b, `E-${k + 1}${tag}`, [...permanent(ci, g), { symbol: 'E', factor: 1 }, ...q], 'strength', excRefs);
       }
@@ -126,7 +126,7 @@ export function nbrStrength(ci: CombinationInputs, input?: LoadPlanInput): { com
   const notes: EngineMessage[] = [msg(TABLE_NOTE[f.table], { g: f.gSup, type: f.type ?? '' })];
   if (vars.includes('L')) notes.push(msg(PSI_NOTE[psi.group], { psi0: psi.L[0] }));
   if (vars.includes('Lr')) notes.push(msg('loads.nbr.combo.roofPsi'));
-  if (ci.present.E) notes.push(msg('loads.nbr.combo.seismicPsi2', { g: f.gExc }));
+  if (ci.present.E) notes.push(msg('loads.nbr.combo.seismic', { g: f.gExc }));
   if (f.table === 'nbr8681') notes.push(msg('loads.nbr.combo.edition'));
   return { combinations: b.out, refs, notes };
 }

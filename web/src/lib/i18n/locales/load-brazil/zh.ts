@@ -61,7 +61,7 @@ const messages: Translations = {
   "loads.nbr.combo.psi.public": "有固定设备或人群聚集的用途（商业、办公、公众进入）：ψ0 = {psi0}。",
   "loads.nbr.combo.psi.storage": "图书馆、档案室、仓储、车间和车库：ψ0 = {psi0}。",
   "loads.nbr.combo.roofPsi": "屋面活荷载取 ψ0 = 0.8、ψ1 = 0.7、ψ2 = 0.6：NBR 8800:2024 Tabela 2 是唯一列出屋面的表，Stabileo 在每种系数表下都采用它。",
-  "loads.nbr.combo.seismicPsi2": "地震时，偶然组合按 NBR 6118 Tabela 11.3 注 b 的允许，永久作用取 {g}，可变作用取 ψ2；风不与之同时作用。",
+  "loads.nbr.combo.seismic": "地震时，偶然组合按 NBR 8681 的公式对永久作用取 {g}，对可变作用取 ψ0；NBR 6118 Tabela 11.3 注 b 允许改用 ψ2。风不与之同时作用。",
   "loads.nbr.combo.edition": "NBR 8681:2025 已取代 2003 版，这些数值取自 2003 版：Stabileo 尚未与新文本核对。",
   "loads.nbr.reduction.notPermitted": "NBR 6120 §6.12 不允许折减此用途的活荷载。",
   "loads.nbr.reduction.columnsOnly": "NBR 6120 §6.12 仅在柱和基础中折减活荷载。",

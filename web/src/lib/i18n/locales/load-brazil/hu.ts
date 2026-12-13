@@ -61,7 +61,7 @@ const messages: Translations = {
   "loads.nbr.combo.psi.public": "Használat rögzített berendezésekkel vagy tömeggel (kereskedelem, irodák, nyilvános hozzáférés): ψ0 = {psi0}.",
   "loads.nbr.combo.psi.storage": "Könyvtárak, irattárak, raktárak, műhelyek és garázsok: ψ0 = {psi0}.",
   "loads.nbr.combo.roofPsi": "A tető hasznos terhe ψ0 = 0,8, ψ1 = 0,7 és ψ2 = 0,6 tényezőt kap: az NBR 8800:2024 Tabela 2 az egyetlen táblázat, amely a tetőket megnevezi, és a Stabileo minden táblázatnál ezt alkalmazza.",
-  "loads.nbr.combo.seismicPsi2": "Földrengéssel a rendkívüli kombináció az állandó hatásokat {g}, az esetlegeseket ψ2 értékkel veszi, ahogy az NBR 6118 Tabela 11.3 b megjegyzése megengedi; a szél nem működik vele együtt.",
+  "loads.nbr.combo.seismic": "Földrengéssel a rendkívüli kombináció az állandó hatásokat {g}, az esetlegeseket ψ0 tényezővel veszi, ahogy az NBR 8681 írja; az NBR 6118 Tabela 11.3 b) megjegyzése helyette ψ2-t is megenged. A szél nem hat vele együtt.",
   "loads.nbr.combo.edition": "Az NBR 8681:2025 felváltotta a 2003-as kiadást, amelyből ezek az értékek származnak: a Stabileo még nem vetette össze őket az új szöveggel.",
   "loads.nbr.reduction.notPermitted": "Az NBR 6120 §6.12 ennél a rendeltetésnél nem engedi a hasznos teher csökkentését.",
   "loads.nbr.reduction.columnsOnly": "Az NBR 6120 §6.12 a hasznos terhet csak oszlopokban és alapozásokban csökkenti.",
