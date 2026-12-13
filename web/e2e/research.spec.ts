@@ -542,6 +542,7 @@ test('@smoke research short desktop reaches Run, Stop and Back to replay', async
 for (const interaction of ['viewer', 'wheel', 'camera', 'tab', 'keyboard tab', 'article tab']) {
   test(`@smoke research playback stops on ${interaction} interaction`, async ({ page }) => {
     await page.goto('/en/research/fracture/shauer-2025/');
+    await expect(page.locator('#prerender')).toHaveCount(0);
     const slider = page.getByRole('slider', { name: 'Load step shown' });
     await expect(page.locator('.sfv canvas').first()).toBeVisible();
     await slider.scrollIntoViewIfNeeded();
