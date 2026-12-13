@@ -4,8 +4,8 @@
  */
 import type { ProjectRegulations, RegulationRole } from '../roles';
 
-export type LoadFamilyChoice = 'cirsoc' | 'eurocode' | 'uk' | 'us' | 'turkey' | 'ecuador';
-export const LOAD_FAMILY_CHOICES: readonly LoadFamilyChoice[] = ['cirsoc', 'eurocode', 'uk', 'us', 'turkey', 'ecuador'];
+export type LoadFamilyChoice = 'cirsoc' | 'eurocode' | 'uk' | 'us' | 'turkey' | 'ecuador' | 'brazil';
+export const LOAD_FAMILY_CHOICES: readonly LoadFamilyChoice[] = ['cirsoc', 'eurocode', 'uk', 'us', 'turkey', 'ecuador', 'brazil'];
 
 export const FAMILY_STACKS: Record<LoadFamilyChoice, Partial<Record<RegulationRole, string | null>>> = {
   cirsoc: { basis: 'cirsoc101-2025-basis', loads: 'cirsoc101-2025-loads', wind: 'cirsoc102-2025', snow: 'cirsoc104-2005', seismic: 'inpres103-2018', thermal: 'cirsoc101-2025-thermal' },
@@ -14,6 +14,7 @@ export const FAMILY_STACKS: Record<LoadFamilyChoice, Partial<Record<RegulationRo
   us: { basis: 'asce7-22-basis', loads: 'asce7-22-loads', wind: 'asce7-22-wind', snow: 'asce7-22-snow', seismic: 'asce7-22-seismic', thermal: null },
   turkey: { basis: 'ts500-2000-basis', loads: 'ts498-1997-loads', wind: 'ts498-1997-wind', snow: 'ts498-1997-snow', seismic: 'tbdy2018', thermal: null },
   ecuador: { basis: 'nec15-basis', loads: 'nec15-loads', wind: 'nec15-wind', snow: 'nec15-hail', seismic: 'nec15-seismic', thermal: null },
+  brazil: { basis: 'nbr8681-basis', loads: 'nbr6120-loads', wind: 'nbr6123-wind', snow: null, seismic: 'nbr15421-seismic', thermal: null },
 };
 
 /** The family whose basis code the project binds, if it is one of these. */

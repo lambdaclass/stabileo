@@ -1,5 +1,12 @@
 // Keys whose right translation is the English text itself: names of standards, symbols, units.
 export const SAME_AS_ENGLISH: readonly string[] = [
+  'regulations.name.nbr8681',
+  'regulations.name.nbr6120',
+  'loads.nbr.wind.title',
+  'loads.nbr.basis.title',
+  'loads.nbr.seismic.siteTitle',
+  'loads.nbr.seismic.derivation.period',
+  'loads.nbr.seismic.derivation.shear',
   'regulations.name.necCg',
   'regulations.name.necDs',
   'loads.nec.seismic.derivation.mass',

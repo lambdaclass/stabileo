@@ -58,6 +58,10 @@ export const CODE_EDITIONS: readonly CodeEdition[] = [
   foreign('tbdy', 'TBDY', '2018'),
   foreign('nec-se-cg', 'NEC-SE-CG', '2015'),
   foreign('nec-se-ds', 'NEC-SE-DS', '2015'),
+  foreign('nbr-8681', 'ABNT NBR 8681', '2003', [], { status: 'superseded', supersededBy: '2025' }),
+  foreign('nbr-6120', 'ABNT NBR 6120', '2019'),
+  foreign('nbr-6123', 'ABNT NBR 6123', '2023'),
+  foreign('nbr-15421', 'ABNT NBR 15421', '2023'),
   foreign('tms-402', 'TMS 402', '2016'),
   foreign('nds', 'NDS', '2018'),
 ];
@@ -109,6 +113,10 @@ export const OPTION_EDITION: Readonly<Record<string, { code: string; edition: st
   'nec15-wind': { code: 'nec-se-cg', edition: '2015' },
   'nec15-hail': { code: 'nec-se-cg', edition: '2015' },
   'nec15-seismic': { code: 'nec-se-ds', edition: '2015' },
+  'nbr8681-basis': { code: 'nbr-8681', edition: '2003' },
+  'nbr6120-loads': { code: 'nbr-6120', edition: '2019' },
+  'nbr6123-wind': { code: 'nbr-6123', edition: '2023' },
+  'nbr15421-seismic': { code: 'nbr-15421', edition: '2023' },
   'masonry': { code: 'tms-402', edition: '2016' },
   'nds': { code: 'nds', edition: '2018' },
 };

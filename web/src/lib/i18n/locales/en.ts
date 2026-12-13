@@ -2,9 +2,11 @@ import modelDiagnostics from './model-diagnostics/en';
 import reinforcementResults from './reinforcement-results/en';
 import loadBasis from './load-basis/en';
 import loadEcuador from './load-ecuador/en';
+import loadBrazil from './load-brazil/en';
 const en: Record<string, string> = {
   ...loadBasis,
   ...loadEcuador,
+  ...loadBrazil,
   ...reinforcementResults,
   ...modelDiagnostics,
   'whatif.paint.axialUnavailable': "Signed axial forces unavailable",

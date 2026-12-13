@@ -3,11 +3,13 @@ import modelDiagnostics from './model-diagnostics/fr';
 import reinforcementResults from './reinforcement-results/fr';
 import loadBasis from './load-basis/fr';
 import loadEcuador from './load-ecuador/fr';
+import loadBrazil from './load-brazil/fr';
 import type { Translations } from '../types';
 
 const fr: Translations = {
   ...loadBasis,
   ...loadEcuador,
+  ...loadBrazil,
   ...reinforcementResults,
   ...modelDiagnostics,
   ...mesherLabels.fr,

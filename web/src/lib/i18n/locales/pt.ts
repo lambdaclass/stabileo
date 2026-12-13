@@ -2,10 +2,12 @@ import modelDiagnostics from './model-diagnostics/pt';
 import reinforcementResults from './reinforcement-results/pt';
 import loadBasis from './load-basis/pt';
 import loadEcuador from './load-ecuador/pt';
+import loadBrazil from './load-brazil/pt';
 import type { Translations } from '../types';
 const pt: Translations = {
   ...loadBasis,
   ...loadEcuador,
+  ...loadBrazil,
   ...reinforcementResults,
   ...modelDiagnostics,
   'whatif.paint.axialUnavailable': "Esforços axiais com sinal indisponíveis",

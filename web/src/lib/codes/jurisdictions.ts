@@ -34,7 +34,10 @@ export const JURISDICTIONS: readonly Jurisdiction[] = [
     id: 'TR', loadFamily: 'turkey',
     options: ['ts500-2000-basis', 'ts498-1997-loads', 'ts498-1997-wind', 'ts498-1997-snow', 'tbdy2018', 'ts500-2000'],
   },
-  { id: 'BR', options: [], lineage: ['NBR'] },
+  {
+    id: 'BR', loadFamily: 'brazil', lineage: ['NBR'],
+    options: ['nbr8681-basis', 'nbr6120-loads', 'nbr6123-wind', 'nbr15421-seismic'],
+  },
   { id: 'IN', options: [], lineage: ['IS'] },
   { id: 'MX', options: [], lineage: ['NTC'] },
   {

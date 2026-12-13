@@ -127,8 +127,8 @@ if (BUILD_FEATURES.proPlatesUnified) {
 
     test('no pane of another family shows CIRSOC: each lists its own occupancies, dead load and rules', async ({ pro: page }) => {
       await openDialog(page);
-      const own: Record<string, RegExp> = { eurocode: /^A · /, uk: /^A1 · /, us: /^Access floor/, turkey: /^Mosques\b/, ecuador: /^Access floor/ };
-      for (const family of ['eurocode', 'uk', 'us', 'turkey', 'ecuador'] as const) {
+      const own: Record<string, RegExp> = { eurocode: /^A · /, uk: /^A1 · /, us: /^Access floor/, turkey: /^Mosques\b/, ecuador: /^Access floor/, brazil: /^Dwellings: bedrooms/ };
+      for (const family of ['eurocode', 'uk', 'us', 'turkey', 'ecuador', 'brazil'] as const) {
         await page.getByTestId('al-family').selectOption(family);
         await expect(page.getByTestId('al-family-error')).toHaveCount(0);
         for (const section of ['dead', 'live', 'roof', 'wind', 'snow', 'seismic', 'special', 'applying', 'combos'] as const) {
@@ -142,11 +142,54 @@ if (BUILD_FEATURES.proPlatesUnified) {
         const options = await page.getByTestId('al-occupancy').locator('option').allTextContents();
         expect(options.length, family).toBeGreaterThan(1);
         expect(options.some((o) => own[family]!.test(o)), `${family}: ${options[0]}`).toBe(true);
-        const prefix = { turkey: 'tr_', ecuador: 'nec_' }[family as string];
+        const prefix = { turkey: 'tr_', ecuador: 'nec_', brazil: 'nbr_' }[family as string];
         if (prefix) expect(await page.getByTestId('al-occupancy').locator('option').evaluateAll((xs, p) => xs.map((x) => (x as HTMLOptionElement).value).filter((v) => !v.startsWith(p)), prefix)).toEqual([]);
         // CIRSOC 101 Tabla 4.1's dwellings row is not among them.
         expect(options.some((o) => o.startsWith('Dwellings — rooms generally'))).toBe(false);
       }
+    });
+
+    test('ABNT NBR: NBR 6123 wind and the NBR 15421 spectrum from their own inputs, combined by NBR 8681 with the factors of NBR 8800', async ({ pro: page }) => {
+      await openDialog(page, true);
+      await page.getByTestId('al-family').selectOption('brazil');
+      await expect(page.getByTestId('al-family-error')).toHaveCount(0);
+
+      await alSection(page, 'live');
+      await page.getByTestId('al-occupancy').selectOption('nbr_office');
+
+      await alSection(page, 'wind');
+      await page.getByTestId('al-enable-wind').check();
+      await page.getByTestId('nbr-wind-v0').fill('40');
+      await page.getByTestId('nbr-wind-category').selectOption('IV');
+      await expect(page.getByTestId('nbr-wind-bands')).toContainText('0.860');
+      await expect(page.getByTestId('al-nav-wind')).toContainText('V0 40');
+
+      await alSection(page, 'seismic');
+      await page.getByTestId('al-enable-seismic').check();
+      await expect(page.getByTestId('nbr-seismic-missing')).toBeVisible();
+      await page.getByTestId('nbr-ag').fill('0.05');
+      await page.getByTestId('nbr-site').selectOption('D');
+      await expect(page.getByTestId('nbr-seismic-preview')).toContainText('0.0800');
+      await expect(page.getByTestId('nbr-seismic-preview')).toContainText('0.0900');
+      await expect(page.getByTestId('al-nav-seismic')).toContainText('ag 0.05');
+
+      await alSection(page, 'combos');
+      await page.getByTestId('nbr-basis-table').selectOption('nbr8800');
+
+      await page.getByTestId('al-preview-btn').click();
+      await expect(page.getByTestId('al-apply')).toBeEnabled({ timeout: 45_000 });
+      await expect(page.getByTestId('al-preview')).toContainText('NBR');
+      await expect(page.getByTestId('al-preview')).not.toContainText(/CIRSOC|INPRES/);
+      await page.getByTestId('al-apply').click();
+      await expect(page.getByTestId('al-apply')).toHaveCount(0, { timeout: 45_000 });
+
+      const names = await page.evaluate(() => window.__stabileo.loadCaseNames());
+      expect(names).toContain('Wind +X (NBR 6123)');
+      expect(names.filter((n) => /^(Seismic|Earthquake)/.test(n))).toHaveLength(4);
+      const combos = await page.evaluate(() => (JSON.parse(window.__stabileo.serializeProject()).snapshot.combinations as { name: string }[]).map((c) => c.name));
+      expect(combos.some((n) => n.startsWith('1.35 D + 1.5 L')), 'NBR 8800 Tabela 1, live load leading').toBe(true);
+      expect(combos.some((n) => n.startsWith('1.0 D + 1.4 W')), 'wind leading, D favourable').toBe(true);
+      expect(combos.some((n) => n.startsWith('1.15 D + 1.0 E')), 'exceptional, with the earthquake').toBe(true);
     });
 
     test('NEC-15: NEC-SE-CG wind and hail and the NEC-SE-DS spectrum from their own inputs, combined by NEC-SE-CG', async ({ pro: page }) => {

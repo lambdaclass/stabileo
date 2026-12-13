@@ -401,7 +401,7 @@
 
   /** Each non-CIRSOC code's own inputs, by adapter (`load-codes/registry.ts`). */
   let codeInputs = $state<Record<string, unknown>>({});
-  const codeAdapter = (role: 'wind' | 'snow' | 'seismic') => regulationsStore.binding(role)?.adapterId ?? '';
+  const codeAdapter = (role: 'basis' | 'wind' | 'snow' | 'seismic') => regulationsStore.binding(role)?.adapterId ?? '';
   const family = $derived(familyEditor?.familyOf(regulationsStore.roles) ?? 'cirsoc');
   function familyChanged(applied: boolean) {
     if (applied) restoreFromRoles();
@@ -446,7 +446,7 @@
   function recordRoleConfiguration() {
     for (const [role, settings] of roleSettingsOf(memoryNow())) regulationsStore.configureRole(role, settings, true);
     if (!__PUBLIC_FEATURES__.proPlatesUnified) return;
-    for (const role of ['wind', 'snow', 'seismic'] as const) {
+    for (const role of ['basis', 'wind', 'snow', 'seismic'] as const) {
       const id = codeAdapter(role);
       if (CODE_INPUTS[id] && codeInputs[id] !== undefined) regulationsStore.configureRole(role, { codeInput: $state.snapshot(codeInputs[id]) }, true);
     }
@@ -464,7 +464,7 @@
   function restoreFromRoles() {
     if (__PUBLIC_FEATURES__.proPlatesUnified) {
       const ci: Record<string, unknown> = {};
-      for (const role of ['wind', 'snow', 'seismic'] as const) {
+      for (const role of ['basis', 'wind', 'snow', 'seismic'] as const) {
         const b = regulationsStore.binding(role);
         const saved = (b?.settings as { codeInput?: unknown } | undefined)?.codeInput;
         if (b?.adapterId && CODE_INPUTS[b.adapterId] && saved !== undefined) ci[b.adapterId] = JSON.parse(JSON.stringify(saved));
@@ -1204,6 +1204,7 @@
               <span class="al-sec-code">{codeHead('basis', 'combinations')}</span>
             </div>
             <div class="al-pane-scroll">
+              {#if __PUBLIC_FEATURES__.proPlatesUnified && genCombos && comboSource === 'regulation' && CODE_INPUTS[codeAdapter('basis')]}<div class="al-pane-body">{@render codeInput('basis')}</div>{/if}
               <ProAutoLoadsCombos generate={genCombos} bind:source={comboSource} bind:set={comboSet} bind:bothSenses bind:patternsInCompanions />
             </div>
           {/if}
@@ -1242,7 +1243,7 @@
 </div>
 {/if}
 
-{#snippet codeInput(role: 'wind' | 'snow' | 'seismic')}
+{#snippet codeInput(role: 'basis' | 'wind' | 'snow' | 'seismic')}
   {@const id = codeAdapter(role)}
   {@const C = CODE_INPUTS[id]}
   {#if C}<div data-testid={`al-code-input-${role}`}><C snowRoofKind={role === 'snow' ? snowCfg.roofKind : undefined} value={codeInputs[id]} onchange={(v: unknown) => { codeInputs = { ...codeInputs, [id]: v }; plan = null; }} /></div>{/if}

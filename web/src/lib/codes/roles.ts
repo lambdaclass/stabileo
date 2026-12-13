@@ -86,7 +86,7 @@ export interface RoleOption {
    */
   nameKey: string;
   /** Regulation family, for the compatibility rules. */
-  family: 'cirsoc' | 'eurocode' | 'aci-aisc' | 'turkey' | 'ecuador' | 'other';
+  family: 'cirsoc' | 'eurocode' | 'aci-aisc' | 'turkey' | 'ecuador' | 'brazil' | 'other';
   maturity: Maturity;
   /**
    * Whether this option can be applied to a project at all.
@@ -182,6 +182,10 @@ export const FOREIGN_LOAD_OPTIONS: readonly RoleOption[] = [
   { adapterId: 'nec15-wind', role: 'wind', edition: 'NEC-15', nameKey: 'regulations.name.necCgWind', family: 'ecuador', ...foreignLoadStatus(true) },
   { adapterId: 'nec15-hail', role: 'snow', edition: 'NEC-15', nameKey: 'regulations.name.necCgHail', family: 'ecuador', ...foreignLoadStatus(true) },
   { adapterId: 'nec15-seismic', role: 'seismic', edition: 'NEC-15', nameKey: 'regulations.name.necDs', family: 'ecuador', ...foreignLoadStatus(true) },
+  { adapterId: 'nbr8681-basis', role: 'basis', edition: '2003', nameKey: 'regulations.name.nbr8681', family: 'brazil', ...foreignLoadStatus(false) },
+  { adapterId: 'nbr6120-loads', role: 'loads', edition: '2019', nameKey: 'regulations.name.nbr6120', family: 'brazil', ...foreignLoadStatus(true) },
+  { adapterId: 'nbr6123-wind', role: 'wind', edition: '2023', nameKey: 'regulations.name.nbr6123', family: 'brazil', ...foreignLoadStatus(true) },
+  { adapterId: 'nbr15421-seismic', role: 'seismic', edition: '2023', nameKey: 'regulations.name.nbr15421', family: 'brazil', ...foreignLoadStatus(true) },
 ];
 
 /**

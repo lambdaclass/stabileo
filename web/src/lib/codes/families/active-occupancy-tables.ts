@@ -3,6 +3,7 @@ import { occupancyTable } from '../eurocode/imposed';
 import { asce7Occupancies } from '../asce7/live-loads';
 import { ts498Occupancies } from '../turkey/ts498-loads';
 import { necOccupancies } from '../ecuador/nec-loads';
+import { nbrOccupancies } from '../brazil/nbr-loads';
 
 const tables = new Map<string, readonly OccupancyEntry[]>([['cirsoc101-2025-loads', OCCUPANCY_TABLE_2025]]);
 tables.set('en1991-1-1', occupancyTable('eurocode'));
@@ -10,6 +11,7 @@ tables.set('en1991-1-1-uk', occupancyTable('uk'));
 tables.set('asce7-22-loads', asce7Occupancies());
 tables.set('ts498-1997-loads', ts498Occupancies());
 tables.set('nec15-loads', necOccupancies());
+tables.set('nbr6120-loads', nbrOccupancies());
 
 export function occupancyTableFor(loadsAdapterId: string | null | undefined): readonly OccupancyEntry[] {
   return (loadsAdapterId && tables.get(loadsAdapterId)) || OCCUPANCY_TABLE_2025;

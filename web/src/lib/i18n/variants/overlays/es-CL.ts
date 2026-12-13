@@ -22,6 +22,8 @@ const overlay: Record<string, string> = {
   "loads.dead.cielo_termoacustico": "Cielo falso termo-acústico de fibra de madera sobre elementos metálicos o madera",
   "loads.dead.cielo_yeso_aluminio": "Cielo falso de plaquetas de yeso sobre armadura de aluminio",
   "loads.dead.group.ceiling": "Cielos falsos",
+  "loads.nbr.occ.ceiling": "Cielos falsos accesibles sólo para mantenimiento, sin depósito",
+  "loads.nbr.seismic.system.masonry": "albañilería estructural",
   "loads.nec.seismic.structure.rcWalls": "hormigón con muros o diagonales, albañilería",
   "loads.nec.seismic.system.masonryConfined": "albañilería confinada, hasta 2 pisos",
   "loads.nec.seismic.system.masonryReinforced": "albañilería reforzada, hasta 2 pisos",

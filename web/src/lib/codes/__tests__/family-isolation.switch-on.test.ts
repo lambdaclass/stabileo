@@ -24,6 +24,7 @@ const INPUTS: Record<Exclude<LoadFamilyChoice, 'cirsoc'>, { roof: string; codeIn
     'asce7-22-seismic': { sds: 1.0, sd1: 0.6, s1: 0.5, tl: 8, systemKey: 'steelSMF', periodKey: 'steelMRF' },
   } },
   turkey: { roof: 'tr_roof_terrace_garden', codeInputs: { tbdy2018: { ss: 1.0, s1: 0.3, soil: 'ZC', bks: 3, system: 'A11' }, 'ts498-1997-snow': { zone: 'II', altitudeM: 900 } } },
+  brazil: { roof: 'nbr_roofAccess', codeInputs: { 'nbr6123-wind': { v0: 40, category: 'IV' }, 'nbr15421-seismic': { ag: 0.1, site: 'D' } } },
   ecuador: { roof: 'nec_roofAssembly', codeInputs: { 'nec15-wind': { speed: 25, exposure: 'B' }, 'nec15-hail': { altitudeM: 2800 }, 'nec15-seismic': { zone: 'V', region: 'sierra', soil: 'D' } } },
 };
 
@@ -37,7 +38,7 @@ function familyPlan(family: Exclude<LoadFamilyChoice, 'cirsoc'>, dtUniform: numb
   const { roof, codeInputs } = INPUTS[family];
   return buildLoadPlan(planInput(family, {
     occupancyKey: loadCodeFor(FAMILY_STACKS[family].loads)!.role === 'loads' ? (loadCodeFor(FAMILY_STACKS[family].loads) as { defaultOccupancy?: string }).defaultOccupancy! : '',
-    codeInputs, wind: WIND, snow: SNOW, ...(FAMILY_STACKS[family].seismic ? { seismic: SEISMIC_ON(false) } : {}),
+    codeInputs, wind: WIND, ...(FAMILY_STACKS[family].snow ? { snow: SNOW } : {}), ...(FAMILY_STACKS[family].seismic ? { seismic: SEISMIC_ON(false) } : {}),
     roof: { use: 'occupancy', occupancyKey: roof, dead: 2, slopeDeg: 0 }, partitionLive: 0.8, applyLiveReduction: true, patterns: 'all',
     gravity: { mode: 'panels' }, thermal: { dtUniform, dtGradient: 0 }, combinationSet: 'both',
   }));
@@ -64,7 +65,7 @@ describe.each(Object.keys(INPUTS) as Array<Exclude<LoadFamilyChoice, 'cirsoc'>>)
     expect(p.combinations.length).toBeGreaterThan(0);
     for (const c of p.combinations) expect(c.origin?.code).toBe(basis);
     expect(p.cases.some((c) => c.type === 'W')).toBe(true);
-    expect(p.cases.some((c) => c.type === 'S')).toBe(true);
+    if (FAMILY_STACKS[family].snow) expect(p.cases.some((c) => c.type === 'S')).toBe(true);
     if (FAMILY_STACKS[family].seismic) expect(p.cases.some((c) => c.type === 'E')).toBe(true);
   });
 });

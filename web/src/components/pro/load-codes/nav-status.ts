@@ -11,11 +11,13 @@ const WIND: readonly Reading[] = [
   { symbol: 'vb,map', field: 'vbMap', kind: 'speed' },
   { symbol: 'V', field: 'V', kind: 'speed' },
   { symbol: 'V', field: 'speed', kind: 'speed' },
+  { symbol: 'V0', field: 'v0', kind: 'speed' },
 ];
 const SEISMIC: readonly Reading[] = [
   { symbol: 'agR', field: 'agR', kind: 'plain' },
   { symbol: 'SDS', field: 'sds', kind: 'plain', read: (rec) => (rec.spectrum === 'mce' ? (typeof rec.sms === 'number' ? (2 / 3) * rec.sms : undefined) : rec.sds) },
   { symbol: 'SS', field: 'ss', kind: 'plain' },
+  { symbol: 'ag', field: 'ag', kind: 'plain' },
   { symbol: 'Z', field: 'zone', kind: 'plain', read: (rec) => (rec.zone === 'VI' && typeof rec.zVI === 'number' && rec.zVI > ZONE_Z.VI ? rec.zVI : ZONE_Z[rec.zone as keyof typeof ZONE_Z]) },
 ];
 
