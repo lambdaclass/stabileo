@@ -311,7 +311,7 @@
   .plan .wind-head { fill: var(--rs-plot-axis); }
   .plan .force { stroke: var(--rs-plot-ref); stroke-width: 2.5; }
   .plan .force-head { fill: var(--rs-plot-ref); }
-  .plan .compass { font-size: 12px; fill: var(--fg-2); text-anchor: middle; }
+  .plan .compass { font-size: 14px; fill: var(--fg-2); text-anchor: middle; }
   .hint { font-size: 0.8rem; color: var(--fg-2); margin: 0.2rem 0; }
   .alert { color: var(--st-warning, #b7791f); font-weight: 600; }
   button { min-height: 44px; }
