@@ -5,8 +5,7 @@ import { checkWallInPlaneShear, wallConcreteShear, maxWallSpacing, minimumWallRa
 import { wallBoundaryFits, wallEndStrips, wallInPlane, wallOutOfPlane } from './wall-member';
 import { grownWallMesh } from './wall-curtain-layout';
 import { shearFy } from '../engine/codes/argentina/cirsoc201-basis';
-import { compressionLap, tensionLap } from './column-row';
-import type { CompressionLapCode } from '../codes/cirsoc201/anchorage';
+import { compressionLap, tensionLap, type CompressionLapCode } from './column-row';
 import { wallTieListCheck, wallTieRule } from './wall-detail';
 import { wallAspect, wallSeismic, type WallSeismic } from './wall-seismic';
 import { barArea, roundDown } from './bars';

@@ -8,7 +8,7 @@ import { legDemand, pierCombos, pierDowelPlaces, zoneCandidates, zoneHosts } fro
 import { columnOfPier, designPier, unloaded, type PierDesign } from '../rc-sheets/pier-row';
 import { stackOver } from '../rc-sheets/column-stack';
 import { boundaryBars, verticalLap, type WallContext, type WallDemand, type WallRow } from '../rc-sheets/wall-row';
-import type { CompressionLapCode } from '../codes/cirsoc201/anchorage';
+import type { CompressionLapCode } from '../rc-sheets/column-row';
 import type { ColumnContext, ColumnDemand, ColumnRow, StackPlace } from '../rc-sheets/column-row';
 import type { FootingPier } from '../rc-sheets/footing-demands';
 import type { FootingColumn, FootingDemand } from '../rc-sheets/footing-types';
