@@ -26,8 +26,8 @@
   const WIND_MAX = 20;
   const FRAME = 0.55;
   const SCALE = 15;
-  const VIEW: [number, number, number, number] = [-500, -110, 940, 150];
-  const PHONE_VIEW: [number, number, number, number] = [-470, -110, 520, 95];
+  const VIEW: [number, number, number, number] = [-790, -160, 1000, 110];
+  const PHONE_VIEW: [number, number, number, number] = [-790, -140, 800, 100];
   const BELOW = 8;
   const ABOVE = 14;
 
