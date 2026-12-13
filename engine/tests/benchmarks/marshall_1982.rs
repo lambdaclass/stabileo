@@ -167,6 +167,7 @@ fn marshall_1982_walkway_hangers() {
             worst_equilibrium = worst_equilibrium.max((reacted - r.applied).abs() / r.applied);
             let reference = &hand[name][detail.key()];
             let scale = r.connections.iter().map(|(_, f)| f.abs()).fold(0.0, f64::max);
+            assert!(scale > 0.0, "{name}: no connection force");
             for (id, f) in &r.connections {
                 worst_hand = worst_hand.max((f - reference[id].as_f64().unwrap()).abs() / scale);
             }

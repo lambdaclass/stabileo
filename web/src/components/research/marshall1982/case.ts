@@ -161,9 +161,9 @@ export function peopleAtCapacity(d: Detail, dead: number[], crowd: number[]): { 
   let best = { people: Infinity, id: '' };
   CONNECTIONS.forEach((id, i) => {
     const people = crowd[i] > 0 ? (100 * (capacity(d, id) - dead[i])) / crowd[i] : Infinity;
-    if (people < best.people) best = { people: Math.max(0, people), id };
+    if (people < best.people) best = { people, id };
   });
-  return best;
+  return { ...best, people: Math.max(0, best.people) };
 }
 
 /** What the code asked of the connection: 1.67 times the largest connection force under nominal dead and design live load. */

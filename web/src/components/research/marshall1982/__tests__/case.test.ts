@@ -61,6 +61,13 @@ describe('Hyatt Regency walkways (Marshall et al. 1982)', () => {
     expect(few.id).toBe('9UE');
   });
 
+  it('names the most overloaded connection when the dead load alone already exceeds two capacities', () => {
+    const crowd = CONNECTIONS.map(() => 1);
+    const dead = CONNECTIONS.map((id, i) => capacity('asBuilt', id) - (i === 1 ? -5 : i === 4 ? -2 : 50));
+    expect(peopleAtCapacity('asBuilt', dead, crowd)).toEqual({ people: 0, id: CONNECTIONS[1] });
+    expect(peopleAtCapacity('asBuilt', dead, CONNECTIONS.map(() => 0)).people).toBe(Infinity);
+  });
+
   it('draws every element of the detail with its node depth, and the replay starts from the dead load', () => {
     const g = geometry('asBuilt');
     expect(g.cells.length / 2).toBe(elementsOf('asBuilt').length);

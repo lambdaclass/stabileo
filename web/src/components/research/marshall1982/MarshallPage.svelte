@@ -118,6 +118,7 @@
     clearTimeout(debounce);
     busy = false;
     failed = false;
+    exportFailed = false;
     options = { ...initial };
     detail = 'asBuilt';
     result = replayAnalysis();
@@ -208,7 +209,7 @@
             <td>{kn(r.largest.force)} <span class="tag">{r.largest.id}</span></td>
             <td>{kn(r.worst.force)} / {kn(r.worst.capacity)} <span class="tag">{r.worst.id}</span> <strong class:over={r.worst.ratio >= 1}>{pct(r.worst.ratio)}</strong></td>
             <td>{kn(r.code, 0)}</td>
-            <td>{r.at.people <= 0 ? t.deadAlone : peopleText(r.at.people)} <span class="tag">{r.at.id}</span></td>
+            <td>{r.at.people <= 0 ? t.deadAlone : Number.isFinite(r.at.people) ? peopleText(r.at.people) : '—'} <span class="tag">{r.at.id}</span></td>
           </tr>{/each}</tbody>
         </table></div>
         <p class="hint" data-testid="ratio">{fill(t.ratioLine, { ratio: num(ratio, { dp: 2 }) })}</p>
