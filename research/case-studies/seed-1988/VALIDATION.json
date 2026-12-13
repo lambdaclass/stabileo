@@ -45,7 +45,7 @@
     {
       "id": "frame-base-shear",
       "metric": "CQC base shear on the four recorded spectra, same frames: largest |engine - reference| / reference",
-      "observed": 1.3e-11,
+      "observed": 1.8e-11,
       "passed": true,
       "tolerance": 1e-7
     },

@@ -10,6 +10,7 @@
    condensed out, the eigenproblem of the horizontal floor masses by Jacobi rotations, and the CQC
    base shear and roof displacement on the report's recorded spectra (linear interpolation, ends
    held, g = 9.81 m/s^2, Der Kiureghian's correlation coefficient).
+Float sums use math.fsum, exactly rounded, so the output is the same on every Python version and platform.
 Writes reference-results/reference.json.
 Usage: python3 -I research/case-studies/seed-1988/reference.py
 """
@@ -180,7 +181,7 @@ def solve_dense(a, b):
     x = [[0.0] * len(b[0]) for _ in range(n)]
     for i in range(n - 1, -1, -1):
         for col in range(len(b[0])):
-            s = b[i][col] - sum(a[i][j] * x[j][col] for j in range(i + 1, n) if a[i][j] != 0.0)
+            s = b[i][col] - math.fsum(a[i][j] * x[j][col] for j in range(i + 1, n) if a[i][j] != 0.0)
             x[i][col] = s / a[i][i]
     return x
 
@@ -190,8 +191,8 @@ def jacobi(a):
     a = [row[:] for row in a]
     v = [[1.0 if i == j else 0.0 for j in range(n)] for i in range(n)]
     for _ in range(100):
-        off = sum(a[i][j] ** 2 for i in range(n) for j in range(i + 1, n))
-        scale = sum(a[i][i] ** 2 for i in range(n))
+        off = math.fsum(a[i][j] ** 2 for i in range(n) for j in range(i + 1, n))
+        scale = math.fsum(a[i][i] ** 2 for i in range(n))
         if off <= 1e-28 * scale:
             break
         for p in range(n - 1):
@@ -238,7 +239,7 @@ def frame_modes(case, storeys, cracked):
             for p in range(3):
                 for q in range(3):
                     tt[3 * b + p][3 * b + q] = t[p][q]
-        kg = [[sum(tt[a][p] * kl[a][b] * tt[b][q] for a in range(6) for b in range(6)) for q in range(6)] for p in range(6)]
+        kg = [[math.fsum(tt[a][p] * kl[a][b] * tt[b][q] for a in range(6) for b in range(6)) for q in range(6)] for p in range(6)]
         dofs = [3 * i, 3 * i + 1, 3 * i + 2, 3 * j, 3 * j + 1, 3 * j + 2]
         for p in range(6):
             for q in range(6):
@@ -250,7 +251,7 @@ def frame_modes(case, storeys, cracked):
     koo = [[k[a][b] for b in others] for a in others]
     kom = [[k[a][b] for b in masters] for a in others]
     x = solve_dense(koo, kom)
-    kc = [[kmm[p][q] - sum(k[masters[p]][others[t]] * x[t][q] for t in range(len(others))) for q in range(len(masters))] for p in range(len(masters))]
+    kc = [[kmm[p][q] - math.fsum(k[masters[p]][others[t]] * x[t][q] for t in range(len(others))) for q in range(len(masters))] for p in range(len(masters))]
     m = [mass[d // 3] for d in masters]
     a = [[kc[p][q] / math.sqrt(m[p] * m[q]) for q in range(len(m))] for p in range(len(m))]
     lam, vec = jacobi(a)
@@ -258,11 +259,11 @@ def frame_modes(case, storeys, cracked):
     modes = []
     for i in order[: case["frame"]["modes"]]:
         phi = [vec[p][i] / math.sqrt(m[p]) for p in range(len(m))]
-        mm = sum(m[p] * phi[p] ** 2 for p in range(len(m)))
-        lx = sum(m[p] * phi[p] for p in range(len(m)))
+        mm = math.fsum(m[p] * phi[p] ** 2 for p in range(len(m)))
+        lx = math.fsum(m[p] * phi[p] for p in range(len(m)))
         roof = phi[masters.index(3 * storeys * (case["frame"]["bays"] + 1))]
         modes.append({"omega": math.sqrt(lam[i]), "gamma": lx / mm, "meff": lx * lx / mm, "roof": roof})
-    return modes, sum(m)
+    return modes, math.fsum(m)
 
 
 def interpolate(points, period):
@@ -287,7 +288,7 @@ def spectral(modes, points, xi):
     roof = [md["roof"] * md["gamma"] * s / md["omega"] ** 2 for md, s in zip(modes, sa)]
 
     def combine(vals):
-        return math.sqrt(max(0.0, sum(rho_cqc(modes[i]["omega"], modes[j]["omega"], xi) * vals[i] * vals[j] for i in range(len(modes)) for j in range(len(modes)))))
+        return math.sqrt(max(0.0, math.fsum(rho_cqc(modes[i]["omega"], modes[j]["omega"], xi) * vals[i] * vals[j] for i in range(len(modes)) for j in range(len(modes)))))
 
     return combine(shear), combine(roof)
 
@@ -308,7 +309,7 @@ def main():
         layered[key] = {
             "chainPeriods": [r(2 * math.pi / math.sqrt(x), 12) for x in lam],
             "continuousPeriod": r(layered_period(site["layers"], rho), 12),
-            "quarterWave": r(4 * sum(h / v for h, v in site["layers"]), 12),
+            "quarterWave": r(4 * math.fsum(h / v for h, v in site["layers"]), 12),
             "uniformQuarterWave": r(4 * site["depth"] / site["vs"], 12),
         }
     amplification = {}
