@@ -1,0 +1,60 @@
+{
+  "checks": [
+    {
+      "id": "column-chain",
+      "metric": "soil column on a rigid base, first three periods, seven uniform columns and the three layered profiles of Fig. 4-1: largest |engine - lumped chain by Sturm bisection| / reference",
+      "observed": 3e-12,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "id": "column-quarter-wave",
+      "metric": "uniform column, first period: largest |engine - 4 H / Vs| / (4 H / Vs), the lumped chain against the continuous shear beam (1 m elements)",
+      "observed": 0.001028824141,
+      "passed": true,
+      "tolerance": 0.0012
+    },
+    {
+      "id": "column-layered-continuous",
+      "metric": "layered profiles of Fig. 4-1, first period: largest |engine - continuous layered column (transfer matrix)| / reference",
+      "observed": 0.000066780413,
+      "passed": true,
+      "tolerance": 0.0003
+    },
+    {
+      "id": "amplification",
+      "metric": "uniform SCT, CAF and CAO columns under a harmonic base acceleration, Rayleigh damping 3 % at the first two modes, 97 periods from 0.2 to 5 s: largest |engine - complex tridiagonal solve| / reference",
+      "observed": 9.732e-9,
+      "passed": true,
+      "tolerance": 1e-6
+    },
+    {
+      "id": "amplification-resonance",
+      "metric": "the same columns at their first period: |engine - continuous layer with 3 % hysteretic damping, |1 / cos(w H / v*)|| / reference (the chain's Rayleigh damping is 3 % at the first mode; the chain is 1e-4 off in period)",
+      "observed": 0.000047805345,
+      "passed": true,
+      "tolerance": 0.0005
+    },
+    {
+      "id": "frame-periods",
+      "metric": "plane frames of 3 to 25 storeys, uncracked and cracked, twelve modes: largest |engine - condensed frame by Jacobi rotations| / reference",
+      "observed": 1.8e-11,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "id": "frame-base-shear",
+      "metric": "CQC base shear on the four recorded spectra, same frames: largest |engine - reference| / reference",
+      "observed": 1.3e-11,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "id": "frame-roof",
+      "metric": "CQC horizontal displacement of the roof's corner joint, same frames and spectra: largest |engine - reference| / reference",
+      "observed": 2.5e-11,
+      "passed": true,
+      "tolerance": 1e-7
+    }
+  ]
+}
