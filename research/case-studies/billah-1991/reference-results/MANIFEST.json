@@ -4,7 +4,7 @@
   "command": "python3 -I research/case-studies/billah-1991/model.py && python3 -I research/case-studies/billah-1991/reference.py",
   "files_sha256": {
     "paper-data.json": "4669ba013890f1994748a0fffd034ceb1873a61e0816c03fb64dda41d6ab10e3",
-    "published_comparison.json": "9db2697739b126e32c28298ad9f789fbf9ae1308814b87ac7615627dbbf40f73",
+    "published_comparison.json": "1f5d31578375894f7d7407180194a3062e3534c54a1fd9991a24a98f30b3f6b1",
     "reference.json": "3fe2e5ff7355e86c1494f680e254cdf180c445169f23d916518c6373b1577df4"
   }
 }

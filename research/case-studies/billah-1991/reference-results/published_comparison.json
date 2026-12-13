@@ -8,7 +8,7 @@
       "observed": 0.020307472291741173,
       "passed": true,
       "reference": 0.125865,
-      "source": "Fig. 3, 1:50 model (0.89 Hz / sqrt 50)",
+      "source": "Fig. 3: 0.89 Hz / √50",
       "tolerance": 0.05,
       "unit": "Hz"
     },
@@ -20,7 +20,7 @@
       "observed": 0.03921306735596599,
       "passed": true,
       "reference": 0.127279,
-      "source": "Fig. 3, 1:50 model (0.9 Hz / sqrt 50)",
+      "source": "Fig. 3: 0.9 Hz / √50",
       "tolerance": 0.05,
       "unit": "Hz"
     },
@@ -32,7 +32,7 @@
       "observed": 0.014561520718225253,
       "passed": true,
       "reference": 0.205061,
-      "source": "Fig. 3, 1:50 model (1.45 Hz / sqrt 50)",
+      "source": "Fig. 3: 1.45 Hz / √50",
       "tolerance": 0.05,
       "unit": "Hz"
     },
@@ -44,7 +44,7 @@
       "observed": 0.010802401984247891,
       "passed": true,
       "reference": 0.275772,
-      "source": "Fig. 3, 1:50 model (1.95 Hz / sqrt 50)",
+      "source": "Fig. 3: 1.95 Hz / √50",
       "tolerance": 0.05,
       "unit": "Hz"
     },
@@ -56,7 +56,7 @@
       "observed": 0.01595517503740601,
       "passed": true,
       "reference": 0.353553,
-      "source": "Fig. 3, 1:50 model (2.5 Hz / sqrt 50)",
+      "source": "Fig. 3: 2.5 Hz / √50",
       "tolerance": 0.05,
       "unit": "Hz"
     },
@@ -68,7 +68,7 @@
       "observed": 0.012905,
       "passed": true,
       "reference": 0.215,
-      "source": "Sec. IV and VI: 0.20 Hz; Song et al. (2022): 0.23 Hz",
+      "source": "Sec. IV, VI: 0.20 Hz; Song et al. 2022: 0.23 Hz",
       "tolerance": 0.015,
       "unit": "Hz"
     },
@@ -80,7 +80,7 @@
       "observed": 0.0003150000000005093,
       "passed": true,
       "reference": 14.48,
-      "source": "Sec. VI: 14.48",
+      "source": "Sec. VI, Eq. 6: 14.48",
       "tolerance": 0.005,
       "unit": ""
     },
