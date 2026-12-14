@@ -109,8 +109,9 @@ in 2D; always the sparse assembly in 3D).
 
 The certificate's `sigma` is `μ` and `residual_norm` is `‖r‖₂` (reduced quantities);
 `abs_bound` is on the free-DOF error. Code: `engine/src/certify/constrained.rs`.
-Not yet formalized in Lean (the coercivity and Gram/Gershgorin steps are the ones
-proved above; the `‖C‖₂` mapping is elementary but unproved there).
+Formalized in Lean (`verify/Certify/Constrained.lean`): `constrained_reduced_to_free_error_bound`,
+`matrix_two_norm_le_one_inf_bound` (`‖C‖₂² ≤ ‖C‖₁‖C‖_∞`), `matrix_two_norm_le_gram_gershgorin`
+(`‖C‖₂² ≤ ‖CᵀC‖_∞`), and `reduced_system_sympart_and_quad_identity`.
 
 ## Inclined supports
 
@@ -131,7 +132,9 @@ assumed), `‖R‖₂² = λ_max(RᵀR) ≤ 1 + ‖RᵀR − I‖_F` with `RᵀR
 `‖T‖₂ ≤ max(1, max_R √(1 + ‖RᵀR − I‖_F))`, which is `1 + O(ε)` for the solver's
 rotations. With inclined supports `abs_bound` is on the error over all DOFs in global
 axes (and `rel_bound` relative to `‖ũ_glob‖₂` over all DOFs). A node carrying several
-supports one of which is inclined is refused (`Uncertified`). Not yet formalized in Lean.
+supports one of which is inclined is refused (`Uncertified`). Formalized in Lean
+(`verify/Certify/Inclined.lean`): `inclined_rotation_frobenius_norm_bound`
+(`‖Rx‖₂² ≤ (1 + ‖RᵀR − I‖_F) ‖x‖₂²`) and `inclined_global_error_bound`.
 
 ## End-to-end certificates
 
@@ -704,14 +707,18 @@ Lean (`verify/Certify/Modal.lean`), with `NonposSubspace A S := ∀ x ∈ S, x�
   Gershgorin bound `> 0`).
 * `exists_eigenvalue_near`: for real symmetric `C`, `y ≠ 0` and any `ν`, some
   `e = hC.eigenvalues k` has `|e − ν| ≤ ‖Cy − νy‖₂ / ‖y‖₂` (via the spectral theorem).
-  The change of variables to the pencil (`K^{±1/2}`, `σ_K`) is not formalized.
+  The pencil change of variables (`K = L Lᵀ`, `C = L⁻¹ M L⁻ᵀ`, `‖L⁻¹ s‖₂² ≤ ‖s‖₂² / σ_K`,
+  and single-mode residual transfer) is formalized in `verify/Certify/Modal.lean`
+  (`modal_pencil_cholesky_change_of_variables`, `modal_pencil_residual_and_kahan_transfer`).
 * `kahan_count_of_sep` (`verify/Certify/Kahan.lean`): `C` symmetric, `Y : n × m`,
   `∀ z, g‖z‖² ≤ ‖Yz‖²` (`g > 0`), `Σᵢⱼ (CY − Y diag ν)ᵢⱼ² ≤ r²`; if every eigenvalue
   `λₖ` with `¬P k` has `r² < g(λₖ − νⱼ)²` for all `j`, then `m ≤ #{k | P k}`.
   Corollaries (`r ≥ 0`, `ρ = r/√g`): `kahan_union_count`, `m ≤ #{k | ∃ j, |λₖ − νⱼ| ≤ ρ}`;
   `kahan_lower_count`, with `νmin ≤ νⱼ` for all `j`, `m ≤ #{k | νmin − ρ ≤ λₖ}` (the
-  form the Rust uses). As above, the pencil change of variables (`C = K^{-1/2}MK^{-1/2}`,
-  `‖K^{-1/2}s‖² ≤ ‖s‖²/σ_K`, `ΦᵀKΦ = YᵀY`, Gershgorin for `g`) is not formalized.
+  form the Rust uses). The pencil change of variables (`C = L⁻¹ M L⁻ᵀ`,
+  `‖L⁻¹ s‖₂² ≤ ‖s‖₂² / σ_K`, `ΦᵀKΦ = YᵀY`, and Kahan Frobenius residual transfer)
+  is formalized in `verify/Certify/Modal.lean` (`modal_pencil_cholesky_change_of_variables`,
+  `modal_pencil_residual_and_kahan_transfer`).
 
 ## Member force bounds
 
@@ -845,8 +852,10 @@ direction allowed by the certificate, probed through the solver's own routines, 
 by diagrams peaking midway between stations; combinations contain the combined reference.
 
 Inherited limitation: rounding in the f64 evaluation of the diagram and curve formulas is
-not included (reactions excepted, see above). Not yet formalized in Lean (instances of
-`force_bound` with `r(x)` for `k`, plus the convexity and chord-error lemmas).
+not included (reactions excepted, see above). The cubic Hermite shape-function bounds,
+quadratic inter-station chord bound (`K h² / 8`), and linear reaction/station reporting
+error bound are formalized in Lean (`verify/Certify/Diagrams.lean`:
+`beam_hermite_basis_and_quadratic_chord_bound`, `reaction_and_station_linear_bound`).
 
 ## Certified design checks
 
@@ -936,6 +945,10 @@ bound by the scaling's rounding), `certify_steel_multi_case_2d/3d`
 | AISI S100 (`cfs_check`): compression E2 (weak-axis flexural buckling, local via Ae) / E4 distortional, tension D2, flexure F2.1 LTB / F4 distortional, weak-axis flexure, web shear G2.1 (three ranges), linear interaction H1.2 / H2 | **certified** |
 | CIRSOC 301 (`cirsoc301_check`): tension D.2, compression E.3–E.7, flexure F.2–F.6, shear G.2/G.4, interaction H.1 (see the bullet above) | **certified** |
 | masonry, connections, foundations, serviceability | not certified (f64 only) |
+
+Lean (`verify/Certify/Design.lean`): `design_utilization_interval_and_aisc_h1_boundary`
+formalizes positive-denominator utilization ratio interval enclosure, monotonicity of the
+AISC 360 H1-1a / H1-1b interaction branches, and the exact boundary jump at `Pr / Pc = 0.2`.
 
 Timber note: past buckling (`fc ≥ FcE1`) the f64 check saturates the 3.9.2 ratio at 99;
 the amplified term is written `fb/max(1 − fc/FcE1, fb/99)` (equal after the final
@@ -1445,9 +1458,10 @@ the numerical damping at `ωΔt ≈ 33`.
   displacement error `max_n ‖(β − 1/6) Δt² (a_{n+1} − a_n)‖_∞` — an estimate, not a bound.
   The load sequence `f_n` is taken as data as the solver evaluated it (interpolation of
   force histories and ground-motion products included). The scheme stability theorems
-  (exact Newmark Jury/Schur branches and unconditional HHT-α Routh–Hurwitz stability) and
-  the symmetric energy / Rayleigh-damping decay identities are formalized in Lean in
-  `verify/Certify/Dynamics.lean`.
+  (exact Newmark Jury/Schur branches and unconditional HHT-α Routh–Hurwitz stability),
+  the symmetric energy / Rayleigh-damping decay identities, and exact `n`-DOF one-step
+  average-acceleration Newmark energy balance (`newmark_avg_accel_mdof_energy_conservation`)
+  are formalized in Lean in `verify/Certify/Dynamics.lean`.
 
 **What the certificate found: modal truncation.** The solver superposes the lowest modes
 (at most `min(100, n/2)` from the eigensolve, and only those with `ω_j < 4·ω_max`); plain

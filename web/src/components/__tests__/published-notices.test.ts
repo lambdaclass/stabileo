@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
+import { unifiedPlates } from '../../lib/features';
 import { createRawSnippet } from 'svelte';
 import { render } from 'svelte/server';
 import KnownIssueResult from '../KnownIssueResult.svelte';
@@ -14,7 +15,7 @@ afterEach(() => {
   containmentDismissal.restore();
 });
 
-it.each(['warning', 'error'])('known wrong result: #1928 the published standalone result preserves its %s despite a hidden category', severity => {
+it.skipIf(unifiedPlates()).each(['warning', 'error'])('known wrong result: #1928 the published standalone result preserves its %s despite a hidden category', severity => {
   const result = { structuredDiagnostics: [{ code: 'known_issue', severity, phase: 'NUM-INVARIANCE', message: 'ENGINE' }] };
   const disposition = knownIssueResultDisposition(result);
   expect(disposition.messages).toHaveLength(1);
@@ -32,7 +33,7 @@ it.each(['warning', 'error'])('known wrong result: #1928 the published standalon
   expect(noticePrefs.isHidden('conditioning')).toBe(false);
 });
 
-it('known wrong result: #1928 the published viewport keeps each reported refusal until its model is corrected', () => {
+it.skipIf(unifiedPlates())('known wrong result: #1928 the published viewport keeps each reported refusal until its model is corrected', () => {
   const disposition = { refused: true, messages: ['Refused in this model'] };
   containmentDismissal.dismiss(disposition.messages);
   const html = render(ContainmentBanner, { props: { disposition, children } }).body;

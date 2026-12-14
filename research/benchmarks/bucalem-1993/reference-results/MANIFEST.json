@@ -1,0 +1,7 @@
+{
+  "what": "Navier's series with the Reissner-Mindlin shear term for the hard simply supported square plate of engine/tests/benchmarks/bucalem_1993.json, computed by ../reference.py; and the normalisation values of MacNeal and Harder (1985) for the Scordelis-Lo roof (0.3024) and the pinched cylinder (1.8248e-5), carried in the case file. No reference code adapted.",
+  "source": "../reference.py and ../README.md",
+  "files_sha256": {
+    "closed-form.json": "08c7da5ef852780728306473e70415ffa8a0cbe3c852af2c0b0bce7392052b46"
+  }
+}

@@ -242,7 +242,8 @@ it('opens on Reproduced literature, and keeps Original research, with the JAIE 2
     expect(first.match(/<li class="rs-g-runcard/g), locale).toHaveLength(EXPERIMENTS.length);
     expect(first.indexOf('<h2 class="rs-g-h2" id="catalogue">'), locale).toBeGreaterThan(first.indexOf('class="rs-g-run"'));
     expect(first.match(/<li class="rs-g-card">/g), locale).toHaveLength(externalCatalogue.length);
-    expect(first, locale).toContain(`aria-label="${escape(rs().field)}"`);
+    expect(body.indexOf('data-testid="research-field"'), locale).toBeGreaterThan(-1);
+    expect(body.indexOf('data-testid="research-field"'), locale).toBeLessThan(body.indexOf('class="rs-g-tabs"'));
     expect(first, locale).not.toContain('rs-g-own-card');
     expect(first, locale).not.toContain('rs-g-jaie');
 

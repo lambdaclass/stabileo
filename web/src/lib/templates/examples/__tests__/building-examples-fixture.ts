@@ -1,7 +1,7 @@
 /**
  * A gallery building loaded as its card loads it, meshed as an analysis meshes it, solved with
  * every combination, its statics closed in force and its results held to
- * `baselines/generated/<id>.json` (`building-examples.switch-on.test.ts` says what is held). Split
+ * `baselines/generated/<id>.json` (`building-examples.test.ts` says what is held). Split
  * over a few files, two buildings each, for the unit job runs files side by side.
  */
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';

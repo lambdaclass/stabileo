@@ -1,0 +1,73 @@
+{
+  "source": "J. Ormondroyd and J. P. Den Hartog, \"The Theory of the Dynamic Vibration Absorber\", Transactions of the American Society of Mechanical Engineers 49-50, paper APM-50-7, pp. 9-22 (1928), doi:10.1115/1.4058553. Text read from the Internet Archive's OCR of the volume; equations and figures read from its page images (item sim_american-society-of-mechanical-engineers-transactions_1927-1928_49-50, leaves 304-310 and 316).",
+  "units": "Weights in lb, lengths in inches, damping coefficients in lb s/in, frequencies in rad/s. The paper does not state g; g = 386 in/s^2 reproduces its curves (Fig. 13 at c = 0.32 reads 9.50 against 9.506).",
+  "g": 386.0,
+  "equations": {
+    "eq4": "x1 = P0 (k - m w^2) / [(K + k - M w^2)(k - m w^2) - k^2] sin wt; x2 = P0 k / [same] sin wt",
+    "eq5": "k - m w^2 = 0 makes x1 = 0 and x2 = -P0/k sin wt (Eq. 6)",
+    "eq17": "w^2/w1^2 = [(alpha + 1) p + alpha]/(2p) +- sqrt({[(alpha + 1) p + alpha]/(2p)}^2 - alpha), K/M = w1^2, k/m = alpha w1^2, M/m = p",
+    "eq18": "M x1'' + K x1 + k (x1 - x2) + c (x1' - x2') = P0 sin wt; m x2'' + k (x2 - x1) + c (x2' - x1') = 0",
+    "eq22": "x1/xst = p sqrt{[c^2/(m^2 w1^2) beta + (1 - beta)^2] / [c^2/(m^2 w1^2) (1/beta) ((p + 1) - p beta)^2 + (1/beta^2)(p (1 - beta)^2 - beta)^2]}, beta = (w1/w)^2, xst = P0/K, K/M = k/m = w1^2",
+    "eq22Absolute": "Damping c x2' on the absorber mass: (p + 1) - p beta in the denominator becomes p - (p + 1) beta",
+    "eq23": "x1/xst = p sqrt{[c^2/(m^2 w1^2) beta + (1 - beta)^2] / [(1/(m^2 w1^2))(1/beta)(c (p + 1 - p beta) + C (1 - beta))^2 + (1/beta^2)(p (1 - beta)^2 - beta (1 + C c/(m^2 w1^2)))^2]}"
+  },
+  "fig10": {"p": 20, "mode1": {"x2OverX1": 5.0, "relativeOverX1": 4.0}, "mode2": {"x2OverX1": -4.0, "relativeOverX1": -5.0}},
+  "modelTest": {
+    "p": 23,
+    "tunedRpm": [750.0, 2800.0],
+    "calculatedRpm": {"750": [830.0, 675.0], "2800": [3110.0, 2500.0]},
+    "observedRpm": {"750": [825.0, 670.0], "2800": [3160.0, 2650.0]},
+    "readingUncertainty": 0.01,
+    "note": "The calculated speeds are from Eq. 17 or Fig. 7 (p. 15); the uncertainty is reading Fig. 7, whose grid is 0.2 in w/w1."
+  },
+  "fig12": {
+    "weight": 100.0, "p": 20, "omega1": 120.0,
+    "ordinateScale": 0.1,
+    "readingUncertainty": 0.025,
+    "peaks": [
+      {"id": "fig12-c032-first", "c": 0.32, "r": 0.90, "value": 0.94},
+      {"id": "fig12-c032-second", "c": 0.32, "r": 1.10, "value": 0.50},
+      {"id": "fig12-c1", "c": 1.0, "r": 0.97, "value": 1.40}
+    ],
+    "note": "The chart's ordinate is labelled x1/xst but its numbers are one tenth of it: its peaks are the maxima of Fig. 13 (9.5 at c = 0.32 and 14.2 at c = 1). Stroke centres read against the grid lines; strokes are 6 to 8 pixels wide (0.02) and the scan tilts the grid by about 5 pixels across the chart."
+  },
+  "fig13": {
+    "weight": 100.0, "p": 20, "omega1": 120.0,
+    "readingUncertainty": 0.25,
+    "points": [
+      {"id": "fig13-min", "c": 0.47, "value": 8.75, "minimum": true},
+      {"id": "fig13-c032", "c": 0.32, "value": 9.50}
+    ],
+    "note": "Stroke centres against the grid (18.5 pixels per unit of x/xst, strokes about 6 pixels). The drawn line right of c = 1 is straight and differs from the computed curve by up to 0.5; only the minimum and the point of Fig. 12 are compared."
+  },
+  "fig14": {
+    "weight": 100.0, "omega1": 120.0,
+    "dampingScale": "The right axis is 12000 c_opt/(M w1); with M = 100 lb and w1 = 120 it is c_opt in lb s/in.",
+    "readingUncertainty": {"amplitude": 0.15, "damping": 0.03},
+    "points": [
+      {"p": 20, "amplitude": 8.81, "damping": 0.451},
+      {"p": 45, "amplitude": 11.72, "damping": 0.133}
+    ],
+    "note": "Each value is the mean of readings 0.5 to either side of the grid line, for p = 20 the marked point."
+  },
+  "example": {"p": 50, "weight": 100.0, "omega1": 120.0, "cOpt": 0.115, "readingUncertainty": 0.03, "scaled": {"weight": 1000.0, "omega1": 360.0, "cOpt": 3.46}, "note": "p. 13: (100 x 120)/(1000 x 360) x c_opt = 0.115, or c_opt = 3.46: the value of Fig. 14 at p = 50 rescaled. The uncertainty is that of reading Fig. 14's damping curve."},
+  "fig15": {
+    "weight": 20.0, "p": 10, "omega1": 120.0, "c": 0.155,
+    "readingUncertainty": 0.1,
+    "peaks": [
+      {"id": "fig15-first", "r": 0.852, "value": 4.32},
+      {"id": "fig15-second", "r": 1.151, "value": 6.25}
+    ],
+    "note": "Damping on the absorber mass (case b). 73.5 pixels per unit of x1/xst, strokes about 6 pixels."
+  },
+  "fig16": {
+    "weight": 100.0, "p": 50, "omega1": 360.0, "C": 6.2,
+    "mainAlone": 15.0,
+    "readingUncertainty": 0.2,
+    "minima": [
+      {"id": "fig16-without", "C": 0.0, "c": 0.30, "value": 12.16},
+      {"id": "fig16-with", "C": 6.2, "c": 0.345, "value": 6.95}
+    ],
+    "note": "Minima of the two curves read against the grid (36.7 pixels per unit, strokes about 6 pixels). p. 14: the main damping alone would limit the resonance to 15 times the static amplitude."
+  }
+}

@@ -1,3 +1,4 @@
+import { BUILD_FEATURES } from './build-features';
 /**
  * Basic's interaction and view, as a user meets them:
  *  - a member drawn over one already there is not refused: the editor asks
@@ -380,7 +381,7 @@ test('@smoke a held node is selectable until moving it invalidates the displayed
 });
 
 
-test('@smoke Basic shows the containment warning in the notice and beside the open results table', async ({ page }) => {
+test(`@smoke Basic shows the containment warning in the notice${BUILD_FEATURES.proPlatesUnified ? ', not repeated in the open results table' : ' and beside the open results table'}`, async ({ page }) => {
   await boot(page);
   await page.evaluate(async () => {
     await window.__stabileoActions.loadExample('portal-frame');
@@ -390,5 +391,5 @@ test('@smoke Basic shows the containment warning in the notice and beside the op
   await page.getByTestId('rb-cmd-axial').click();
   await expect(page.locator('.results-table-wrap').first()).toBeVisible();
   await expect(page.getByTestId('containment-notice')).toContainText('#426');
-  await expect(page.locator('.results-table-wrap').first().getByRole('alert').filter({ hasText: '#426' })).toBeVisible();
+  await expect(page.locator('.results-table-wrap').first().getByRole('alert').filter({ hasText: '#426' })).toHaveCount(BUILD_FEATURES.proPlatesUnified ? 0 : 1);
 });

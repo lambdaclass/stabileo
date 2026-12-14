@@ -27,6 +27,7 @@
     nearest = 'x',
     dataTable = false,
     scrubber = false,
+    xFrom = 0,
   }: {
     series: Series[];
     scatter?: Snippet<[Series, (v: number) => number, (v: number) => number]>;
@@ -50,6 +51,8 @@
     dataTable?: boolean;
     /** A range input that moves the readout along the first series from the keyboard or by touch. */
     scrubber?: boolean;
+    /** Where the x axis starts; the default keeps the origin in view. */
+    xFrom?: number;
   } = $props();
 
   const strings = $derived(chartStrings());
@@ -88,7 +91,8 @@
 
   const ty = (v: number) => (log ? Math.log10(Math.max(v, 1e-300)) : v);
   const all = $derived(series.flatMap((s) => s.points).filter((p) => Number.isFinite(p[0]) && Number.isFinite(p[1]) && (!log || p[1] > 0)));
-  const xt = $derived(niceTicks(0, Math.max(1e-12, ...all.map((p) => p[0]))));
+  const xHi = $derived(Math.max(-Infinity, ...all.map((p) => p[0])));
+  const xt = $derived(niceTicks(xFrom, xHi > xFrom ? xHi : xFrom + 1));
   const yVals = $derived([...all.map((p) => ty(p[1])), ...rules.map((r) => ty(r.y))]);
   const yLo = $derived(log ? Math.floor(Math.min(...yVals)) : Math.min(0, ...yVals));
   const yHi = $derived(log ? Math.ceil(Math.max(...yVals)) : Math.max(1e-12, ...yVals));
@@ -105,17 +109,23 @@
   const uid = $props.id();
   const clipId = `clip-${uid}`;
 
+  /** A non-finite point breaks the line, so a series can leave a gap where it has no value. */
   function path(points: [number, number][]) {
-    return points
-      .filter((p) => !log || p[1] > 0)
-      .map((p, i) => `${i ? 'L' : 'M'}${sx(p[0]).toFixed(1)},${sy(p[1]).toFixed(1)}`)
-      .join('');
+    let move = true;
+    let d = '';
+    for (const p of points) {
+      if (!Number.isFinite(p[0]) || !Number.isFinite(p[1])) { move = true; continue; }
+      if (log && p[1] <= 0) continue;
+      d += `${move ? 'M' : 'L'}${sx(p[0]).toFixed(1)},${sy(p[1]).toFixed(1)}`;
+      move = false;
+    }
+    return d;
   }
   const ordered = $derived([...series].sort((a, b) => Number(!!b.dashed) - Number(!!a.dashed)));
 
   const readout = $derived(chartReadout(series, hoverX, nearest === 'xy' ? (p) => Math.hypot(sx(p[0]) - sx(hoverX!), sy(p[1]) - hoverY) : undefined));
   const atMarker = $derived(
-    marker === null ? [] : series.filter((s) => !s.dashed).map((s) => ({ s, p: s.points.reduce<[number, number] | null>((b, p) => (!b || Math.abs(p[0] - marker!) < Math.abs(b[0] - marker!) ? p : b), null) })),
+    marker === null ? [] : series.filter((s) => !s.dashed).map((s) => ({ s, p: s.points.filter((p) => Number.isFinite(p[0]) && Number.isFinite(p[1])).reduce<[number, number] | null>((b, p) => (!b || Math.abs(p[0] - marker!) < Math.abs(b[0] - marker!) ? p : b), null) })),
   );
 
   function onMove(e: PointerEvent) {
@@ -131,7 +141,7 @@
 
 <div class="chart" bind:clientWidth={width}>
   <svg {width} {height} viewBox="0 0 {width} {height}" role="img" aria-label={ariaLabel || strings.axes.replace('{y}', yLabel).replace('{x}', xLabel)} onpointerdown={onMove} onpointermove={onMove} onpointerleave={() => (hoverX = null)}>
-    <text x={M.l - 6} y={11} class="label" text-anchor="start">{yLabel}{#if yExp}&#8201;(×10<tspan baseline-shift="super" font-size="12px">{num(yExp, {})}</tspan>){/if}</text>
+    <text x={M.l + 4} y={11} class="label" text-anchor="start">{yLabel}{#if yExp}&#8201;(×10<tspan baseline-shift="super" font-size="12px">{num(yExp, {})}</tspan>){/if}</text>
     {#each yt.ticks as t (t)}
       {@const yy = log ? syRaw(t) : sy(t * 10 ** yExp)}
       <line x1={M.l} x2={width - M.r} y1={yy} y2={yy} class="grid" />

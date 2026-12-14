@@ -13,6 +13,7 @@ from tools.autoresearch.cli import main as cli_main
 from tools.autoresearch.config import PRESETS, BudgetPolicy, RunConfig
 from tools.autoresearch.ledger import ConsumptionEvent, StateLockError, StateStore, utc_now
 from tools.autoresearch.providers import (
+    AnthropicClient,
     CompletionResult,
     FORCED_CLOSE_THINKING,
     OpenAICompatClient,
@@ -21,6 +22,7 @@ from tools.autoresearch.providers import (
     _is_allowed_vast_log_url,
     _redact_secrets,
     default_http_sse_chat,
+    make_anthropic_client,
 )
 from tools.autoresearch.runner import RunOutcome, run_problem_loop, run_problems_loop
 from tools.autoresearch.worker import WorkerClient, WorkerError, _scrub_secrets, execute_claimed_run
@@ -1378,6 +1380,197 @@ class AutoresearchTests(unittest.TestCase):
             )
         self.assertEqual(bad_completed[0]["status"], "failed")
         self.assertEqual(bad_completed[0]["stop_reason"], "unknown_problem")
+
+    def test_anthropic_client_chat_pricing_and_redaction(self) -> None:
+        seen: list[tuple[str, dict, dict]] = []
+
+        def fake_http(method, url, headers, payload, _timeout):
+            seen.append((url, headers, payload))
+            return {
+                "content": [
+                    {"type": "thinking", "thinking": "check proof"},
+                    {"type": "text", "text": "```lean\ntheorem ok : True := by trivial\n```"},
+                ],
+                "usage": {
+                    "input_tokens": 500,
+                    "cache_creation_input_tokens": 1000,
+                    "cache_read_input_tokens": 2000,
+                    "output_tokens": 400,
+                },
+            }
+
+        preset = PRESETS["anthropic-sonnet-5-5"]
+        with patch.dict(os.environ, {"ANTHROPIC_API_KEY": "sk-ant-secret-key-9999"}):
+            client = make_anthropic_client(preset, preset.model, http_fn=fake_http)
+            res = client.chat([{"role": "system", "content": "sys"}, {"role": "user", "content": "prove"}])
+            env = _sanitized_lean_env()
+            self.assertNotIn("ANTHROPIC_API_KEY", env)
+            self.assertNotIn("sk-ant-secret-key-9999", _redact_secrets("err sk-ant-secret-key-9999"))
+
+        self.assertEqual(seen[0][0], "https://api.anthropic.com/v1/messages")
+        self.assertEqual(seen[0][1]["x-api-key"], "sk-ant-secret-key-9999")
+        self.assertEqual(seen[0][2]["system"][0]["cache_control"], {"type": "ephemeral"})
+        self.assertEqual(res.prompt_tokens, 3500)
+        self.assertEqual(res.completion_tokens, 400)
+        self.assertEqual(res.reasoning_chars, len("check proof"))
+        # 500*2 + 1000*2.5 + 2000*0.10 + 400*10 = 7700 / 1e6 = 0.0077
+        self.assertAlmostEqual(res.api_usd, 0.0077, places=6)
+
+    def test_anthropic_tool_loop_repairs_verifies_and_bills_ledger(self) -> None:
+        calls = [0]
+        seen_payloads: list[dict] = []
+
+        def fake_http(_method, _url, _headers, payload, _timeout):
+            calls[0] += 1
+            seen_payloads.append(payload)
+            if calls[0] == 1:
+                return {
+                    "content": [
+                        {
+                            "type": "tool_use",
+                            "id": "toolu_1",
+                            "name": "check_lean",
+                            "input": {
+                                "code": "def MyPos (x : Nat) : Prop := 0 ≤ x\ntheorem op99_pos (x : Nat) : MyPos x := by\n  bad_tactic"
+                            },
+                        }
+                    ],
+                    "usage": {"input_tokens": 600, "cache_creation_input_tokens": 800, "output_tokens": 300},
+                }
+            return {
+                "content": [
+                    {
+                        "type": "tool_use",
+                        "id": "toolu_2",
+                        "name": "check_lean",
+                        "input": {
+                            "code": "def MyPos (x : Nat) : Prop := 0 ≤ x\ntheorem op99_pos (x : Nat) : MyPos x := by\n  exact Nat.zero_le x"
+                        },
+                    }
+                ],
+                "usage": {"input_tokens": 200, "cache_read_input_tokens": 1400, "output_tokens": 250},
+            }
+
+        def fake_verify(_lean_root, _problem, cand, _timeout_s):
+            if "bad_tactic" in cand:
+                return VerifyResult(ok=False, status="lean_error", diagnostics="unknown tactic `bad_tactic`")
+            return VerifyResult(
+                ok=True,
+                status="proved",
+                diagnostics="'op99_pos' depends on axioms: [propext, Classical.choice, Quot.sound]",
+                axioms=("Classical.choice", "Quot.sound", "propext"),
+            )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            store = StateStore(root / ".autoresearch")
+            store.set_enabled(True)
+            preset = PRESETS["anthropic-sonnet-5-5"]
+            cfg = RunConfig(
+                preset=preset,
+                budget=BudgetPolicy(max_usd_per_run=1.0, max_usd_per_day=5.0, max_attempts_per_problem=6),
+                rounds=1,
+                samples_per_round=1,
+                output_dir=root / "out",
+            )
+            client = AnthropicClient(
+                model=preset.model,
+                api_key="sk-ant-test-123456",
+                input_usd_per_mtok=preset.input_usd_per_mtok,
+                output_usd_per_mtok=preset.output_usd_per_mtok,
+                cache_write_usd_per_mtok=preset.cache_write_usd_per_mtok,
+                cache_read_usd_per_mtok=preset.cache_read_usd_per_mtok,
+                http_fn=fake_http,
+                should_continue=store.is_enabled,
+            )
+            outcome = run_problem_loop(
+                lean_root=LEAN_ROOT,
+                store=store,
+                problem=self._sample_problem(),
+                cfg=cfg,
+                client_factory=lambda: client,
+                verify_fn=fake_verify,
+            )
+            self.assertTrue(outcome.proved)
+            self.assertEqual(outcome.attempts, 2)
+            self.assertIsNotNone(outcome.output_file)
+            self.assertTrue(outcome.output_file.is_file())
+            self.assertIn("exact Nat.zero_le x", outcome.output_file.read_text(encoding="utf-8"))
+            self.assertEqual(len(seen_payloads), 2)
+            # Second turn must carry the Lean error tool_result back to Claude
+            self.assertIn("bad_tactic", str(seen_payloads[1]["messages"][-1]))
+            summary = store.summary()
+            self.assertIn("anthropic", summary["usd_by_provider"])
+            self.assertGreater(summary["usd_by_provider"]["anthropic"], 0.0)
+            self.assertEqual(summary["proved_problems"], ["OP-99"])
+
+    def test_anthropic_tool_loop_halts_on_budget_cap(self) -> None:
+        calls = [0]
+
+        def expensive_http(_method, _url, _headers, _payload, _timeout):
+            calls[0] += 1
+            return {
+                "content": [
+                    {
+                        "type": "tool_use",
+                        "id": f"toolu_{calls[0]}",
+                        "name": "check_lean",
+                        "input": {"code": "def MyPos (x : Nat) : Prop := 0 ≤ x\ntheorem op99_pos (x : Nat) : MyPos x := by bad"},
+                    }
+                ],
+                "usage": {"input_tokens": 50_000, "output_tokens": 20_000},  # $0.30 on Sonnet 5.5
+            }
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            store = StateStore(root / ".autoresearch")
+            store.set_enabled(True)
+            preset = PRESETS["anthropic-sonnet-5-5"]
+            cfg = RunConfig(
+                preset=preset,
+                budget=BudgetPolicy(max_usd_per_run=0.25, max_usd_per_day=5.0, max_attempts_per_problem=10),
+                rounds=1,
+                samples_per_round=1,
+            )
+            client = AnthropicClient(
+                model=preset.model,
+                api_key="sk-ant-test-123456",
+                input_usd_per_mtok=preset.input_usd_per_mtok,
+                output_usd_per_mtok=preset.output_usd_per_mtok,
+                http_fn=expensive_http,
+            )
+            outcome = run_problem_loop(
+                lean_root=LEAN_ROOT,
+                store=store,
+                problem=self._sample_problem(),
+                cfg=cfg,
+                client_factory=lambda: client,
+                verify_fn=lambda _r, _p, _c, _t: VerifyResult(ok=False, status="lean_error", diagnostics="err"),
+            )
+            self.assertFalse(outcome.proved)
+            self.assertEqual(calls[0], 1)
+            self.assertIn("per-run budget", outcome.stop_reason)
+
+    def test_cli_defaults_to_anthropic_sonnet_and_lists_presets(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            state_dir = str(Path(tmp) / "state")
+            self.assertEqual(cli_main(["--lean-root", str(LEAN_ROOT), "--state-dir", state_dir, "presets"]), 0)
+            self.assertEqual(cli_main(["--lean-root", str(LEAN_ROOT), "--state-dir", state_dir, "on"]), 0)
+            rc = cli_main(
+                [
+                    "--lean-root",
+                    str(LEAN_ROOT),
+                    "--state-dir",
+                    state_dir,
+                    "run",
+                    "--problem",
+                    "OP-07",
+                    "--dry-run",
+                ]
+            )
+            self.assertEqual(rc, 0)
+            self.assertEqual(PRESETS["anthropic-sonnet-5-5"].provider, "anthropic")
+            self.assertEqual(PRESETS["anthropic-opus-5-5"].provider, "anthropic")
 
 
 if __name__ == "__main__":

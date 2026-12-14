@@ -1,0 +1,69 @@
+{
+  "source": "Transcribed by hand. Paper: K. Y. Billah, R. H. Scanlan (1991), Resonance, Tacoma Narrows bridge failure, and undergraduate physics textbooks, American Journal of Physics 59(2), 118-124, doi:10.1119/1.16590 (a scanned copy, pages 118-124). Bridge geometry: Washington State Department of Transportation, Tacoma Narrows Bridge history, 'Bridge - The machine' (https://wsdot.wa.gov/TNBhistory/1940-bridge.htm), statistical profile of the 1940 bridge. Cable and deck stiffness and cable mass: D. Song, W. Kim, O.-K. Kwon, H. Choi (2022), Vertical and torsional vibrations before the collapse of the Tacoma Narrows Bridge in 1940, Journal of Fluid Mechanics 949, A11, doi:10.1017/jfm.2022.748 (open access, CC BY 4.0), Table 2, which takes them from Arioli and Gazzola (2017). Observations: D. W. Olson, S. F. Wolf, J. M. Hook (2015), The Tacoma Narrows Bridge collapse, Physics Today 68(11), 64-65, doi:10.1063/PT.3.2991; D. Green, W. G. Unruh (2004), The failure of the Tacoma Bridge: a physical model, arXiv:physics/0408101.",
+  "paper": {
+    "deckWidthFt": { "value": 39, "source": "Sec. VI: B = 39 ft = 11.89 m" },
+    "deckWidthM": { "value": 11.89, "source": "Sec. VI: B = 39 ft = 11.89 m" },
+    "weightLbPerFt": { "value": 2850, "source": "Sec. VI: omega = 2850 lb/ft = 4249.1 kg/m, used in I = 2(omega/g) r^2" },
+    "massKgPerM": { "value": 4249.1, "source": "Sec. VI: omega = 2850 lb/ft = 4249.1 kg/m" },
+    "radiusOfGyrationFt": { "value": 15, "source": "Sec. VI: r = 15 ft = 4.573 m" },
+    "radiusOfGyrationM": { "value": 4.573, "source": "Sec. VI: r = 15 ft = 4.573 m" },
+    "gFtPerS2": { "value": 32.2, "source": "Sec. VI: g = 32.2 ft/s^2 = 9.81 m/s^2" },
+    "inertiaSlugFt2PerFt": { "value": 39829, "source": "Sec. VI: I = 2(omega/g) r^2 = 39829 slugs ft^2/ft = 177730 (kg) m^2/m" },
+    "inertiaKgM2PerM": { "value": 177730, "source": "Sec. VI: I = 177 730 (kg) m^2/m" },
+    "airDensitySlugFt3": { "value": 0.002378, "source": "Sec. VI: rho = 0.002 378 slugs/ft^3 = 1.23 kg/m^3" },
+    "airDensityKgM3": { "value": 1.23, "source": "Sec. VI: rho = 1.23 kg/m^3" },
+    "criticalA2Coefficient": { "value": 14.48, "source": "Sec. VI: (A2*)crit = 2(39 829) zeta / (0.002 378 (39)^4) = 14.48 zeta, from Eq. (6)" },
+    "torsionalFrequencyHz": { "value": 0.2, "source": "Sec. IV: the frequency Farquharson observed for the final destructive oscillation was 12 c/m, or 0.2 Hz; Sec. VI: N = n = 1.44/sqrt(50) = 0.20 Hz = 12.2 cpm" },
+    "collapseWindMph": { "value": 42, "source": "Sec. IV: the wind speed at that time, according to Farquharson, was 42 mph" },
+    "strouhalDepthFt": { "value": 8, "source": "Sec. III: in the case of the original Tacoma Narrows bridge the values of D and S are 8 ft and about 0.11" },
+    "strouhalNumber": { "value": 0.11, "source": "Sec. III: S about 0.11" },
+    "strouhalAt42MphHz": { "value": 1, "source": "Sec. IV: at 42 mph the frequency of natural vortex shedding according to the Strouhal relation would be close to 1 Hz" },
+    "modelScale": { "value": 50, "source": "Sec. IV and VI: full-bridge 1/50th scale model; frequencies scale by sqrt(50)" },
+    "table1": {
+      "source": "Table I: OTN flutter conditions as a function of mechanical damping (zeta_alpha, (A2*)crit, (U/nB)crit, prototype velocity Ucrit in mph)",
+      "rows": [[0.003, 0.043, 3.20, 17.0], [0.005, 0.072, 3.50, 18.6], [0.010, 0.145, 4.30, 22.9], [0.015, 0.217, 5.15, 27.4], [0.020, 0.290, 5.75, 30.6]]
+    },
+    "fullModelDamping": { "value": 0.005, "source": "Sec. VI (a): the logarithmic decrement of the mode in question was not known, but probably near delta = 0.03 (zeta about 0.005)" },
+    "fullModelCriticalMph": { "value": 15.91, "source": "Sec. VI (b): flutter in mode 1-NT was incipient at 3.3 ft/s in the model, a prototype flutter speed of 15.91 mph" },
+    "figure3ModelFrequenciesHz": {
+      "source": "Fig. 3 (after Farquharson): frequencies N (Hz) of the 1:50 full-bridge model's modes, as labelled; n-NV is a vertical mode with n nodes in the main span, 1-NT the torsional mode with one node",
+      "rows": [["0-NV", 0.89], ["1-NV", 0.90], ["2-NV", 1.45], ["3-NV", 1.95], ["4-NV", 2.50], ["1-NT", 1.44]]
+    },
+    "figure4": {
+      "source": "Fig. 4: torsional damping flutter derivative A2* against U/nB for the original Tacoma Narrows deck section (from Scanlan and Tomko 1971). Read by us from the scan: grid lines located and fitted per line to undo the scan's skew, curve pixels mapped bilinearly between the surrounding grid lines and smoothed by a local quadratic fit (0.18 wide); points every 0.25 in U/nB. Reading uncertainty: 0.003 in A2* (the printed line is about 2 px wide on 44 px per 0.05; the local fit scatters 0.001 to 0.002). The printed curve starts at the origin and ends at U/nB of about 5.9.",
+      "uncertainty": 0.003,
+      "points": [[0.0, 0.0], [0.25, -0.0121], [0.5, -0.0196], [0.75, -0.0236], [1.0, -0.0254], [1.25, -0.0245], [1.5, -0.0211], [1.75, -0.0137], [2.0, -0.0048], [2.25, 0.0043], [2.5, 0.0128], [2.75, 0.0246], [3.0, 0.0371], [3.25, 0.052], [3.5, 0.067], [3.75, 0.0853], [4.0, 0.1045], [4.25, 0.1244], [4.5, 0.1463], [4.75, 0.1701], [5.0, 0.1968], [5.25, 0.2239], [5.5, 0.2572], [5.75, 0.2923]]
+    }
+  },
+  "bridge": {
+    "mainSpanFt": { "value": 2800, "source": "WSDOT statistical profile: center span 2,800 feet" },
+    "sideSpanFt": { "value": 1100, "source": "WSDOT: two shore suspension spans of 1,100 feet each" },
+    "sagRatio": { "value": 12, "source": "WSDOT: sag ratio 1:12" },
+    "cableSpacingFt": { "value": 39, "source": "WSDOT: width between cables 39 feet" },
+    "girderDepthFt": { "value": 8, "source": "WSDOT: two solid plate girders, 8 feet deep" },
+    "hangerSpacingFt": { "value": 50, "source": "WSDOT: suspender cables spaced at 50-foot intervals" },
+    "towerAbovePiersFt": { "value": 425, "source": "WSDOT: tower height above piers 425 feet" },
+    "towerAboveRoadwayFt": { "value": 230, "source": "WSDOT: tower height above roadway 230 feet" },
+    "towerLegSpacingBaseFt": { "value": 50, "source": "WSDOT: tower legs 50 feet apart center to center at the base, 39 feet at the top" },
+    "towerStruts": { "value": 4, "source": "WSDOT: four horizontal struts, two above the deck and two below" },
+    "centerSpanWeightLbPerFt": { "value": 5700, "source": "WSDOT: weight of center span 5,700 lb/ft" }
+  },
+  "song2022": {
+    "cableAreaM2": { "value": 0.1228, "source": "Song et al. (2022), Table 2: cross-sectional area of the cable 0.1228 m^2" },
+    "elasticModulusGPa": { "value": 210, "source": "Table 2: Young's modulus of the deck and cables 210 GPa" },
+    "shearModulusGPa": { "value": 81, "source": "Table 2: shear modulus of the deck 81 GPa" },
+    "deckInertiaM4": { "value": 0.15, "source": "Table 2: moment of inertia of the cross-section of the deck 0.15 m^4" },
+    "deckTorsionM4": { "value": 6.44e-6, "source": "Table 2: torsional constant of the deck 6.44e-6 m^4" },
+    "cableMassKgPerM": { "value": 981, "source": "Table 2: mass of the cable per unit length 981 kg/m" },
+    "cableTensionKN": { "value": 58300, "source": "Table 2: tension of the cables 58 300 kN (with their deck mass of 7198 kg/m, not used here)" },
+    "verticalHz": { "value": [0.6, 0.63], "source": "Sec. 1: in the early morning the deck showed a vertical vibration at 0.60-0.63 Hz (from Ammann, von Karman and Woodruff 1941)" },
+    "torsionalOnsetHz": { "value": 0.23, "source": "Sec. 1: the bridge oscillated at 0.23 Hz with the angular amplitude reaching up to 45 degrees right before the collapse (from Ammann et al. 1941)" }
+  },
+  "observations": {
+    "stopwatchCyclesPerMinute": { "value": 12, "source": "Olson, Wolf and Hook (2015): in 1949 Farquharson published his stopwatch observations of the last oscillations, 12 cycles per minute and a period of five seconds" },
+    "onlyCasualty": { "value": "a dog", "source": "Olson, Wolf and Hook (2015), figure caption: the dog left in Leonard Coatsworth's car was the only casualty of the collapse" },
+    "torsionStart": { "value": "shortly after 10 am", "source": "Olson et al. (2015): the bridge oscillated vertically until a few minutes after 10 o'clock, when Farquharson saw the sudden change to torsion; Billah and Scanlan, Sec. IV: the mode had not appeared until some 45 min before the collapse" },
+    "collapse": { "value": "11:02 am", "source": "Olson et al. (2015): at 11:02 am a 600-foot section of roadway fell into Puget Sound" },
+    "verticalNodes": { "value": [8, 9], "source": "Green and Unruh (2004), Sec. II: since about 6 am the bridge had oscillated in a non-torsional mode with about 8 or 9 nodes along its length" }
+  }
+}
