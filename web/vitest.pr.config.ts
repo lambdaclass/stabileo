@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { defineConfig, mergeConfig } from 'vitest/config';
 import { BaseSequencer, type TestSpecification } from 'vitest/node';
 import config from './vite.config';
 import { prioritizeUnitTests } from './scripts/pr-unit-order';
@@ -11,7 +12,10 @@ class PullRequestSequencer extends BaseSequencer {
     const base = process.env.STABILEO_UNIT_BASE;
     const head = process.env.STABILEO_UNIT_HEAD;
     const sha = /^[0-9a-f]{40}$/;
-    if (!base || !head || !sha.test(base) || !sha.test(head)) return sorted;
+    if (!base || !head || !sha.test(base) || !sha.test(head)) {
+      console.warn('Missing or invalid PR revisions. Using the default Vitest order.');
+      return sorted;
+    }
     const root = this.ctx.config.root;
     let changed: string;
     try {
@@ -26,4 +30,6 @@ class PullRequestSequencer extends BaseSequencer {
   }
 }
 
-export default { ...config, test: { ...config.test, sequence: { sequencer: PullRequestSequencer } } };
+export default mergeConfig(config, defineConfig({
+  test: { sequence: { sequencer: PullRequestSequencer } },
+}));
