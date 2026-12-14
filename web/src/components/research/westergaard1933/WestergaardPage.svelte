@@ -63,9 +63,9 @@
     return mags.map((m) => m / top);
   });
   const stressRange = $derived.by(() => {
-    const m = Math.max(...state.syy.map((v) => Math.abs(v))) / 1000;
-    const r = m > 0 ? Math.ceil(m) : 1;
-    return { min: -r, max: r };
+    const lo = Math.min(...state.syy) / 1000;
+    const hi = Math.max(...state.syy) / 1000;
+    return { min: Math.floor(lo * 2) / 2, max: Math.max(Math.ceil(hi * 2) / 2, Math.floor(lo * 2) / 2 + 0.5) };
   });
   const displacement = $derived.by(() => {
     if (view === 'stress') return state.ux.flatMap((u, i) => [u, state.uy[i]]);
@@ -129,7 +129,7 @@
     rows: String(published.checks.length), passed: String(passedRows),
     m5lo: per100k('table2-5-600'), m5hi: per100k('table2-5-200'), p800: per100k('table2-1-800'),
     triangles: String(2 * COLUMNS * (ROWS - 1) + COLUMNS), rows2: String(ROWS), depth: num(DEFAULT.depth, { dp: 1 }),
-    q0: num(row('table2-4-600').computed, { dp: 1 }), m0: num(row('table2-6-600').computed, { dp: 0 }),
+    q0: num(row('table2-4-600').computed, { dp: 1 }), m0: num(row('table2-6-600').computed, { dp: 0 }), q0p: num(row('table2-4-600').reference, { dp: 1 }), m0p: num(row('table2-6-600').reference, { dp: 0 }),
     heel0: mpa(heelAt(0).heel), heel1: mpa(heelAt(DEFAULT.alpha).heel), toe0: mpa(heelAt(0).toe), toe1: mpa(heelAt(DEFAULT.alpha).toe), alphaZero: num(zeroDefault, { dp: 3 }),
     beam: num(beamPeriod(DEFAULT.depth), { dp: 3 }), t1: num(replay.modes.empty.periods[0], { dp: 3 }), t1full: num(replay.modes.full.periods[0], { dp: 3 }),
     slow: num(replay.modes.empty.periods[0] / beamPeriod(DEFAULT.depth), { dp: 2 }), ratio: num(replay.modes.full.periods[0] / replay.modes.empty.periods[0], { dp: 2 }),
@@ -264,7 +264,7 @@
 
   const viewBox = $derived.by<[number, number, number, number]>(() => {
     const h = run.depth;
-    return narrow ? [-0.35 * h, -0.12 * h, 1.15 * h, 1.15 * h] : [-0.2 * h, -0.08 * h, 1.05 * h, 1.12 * h];
+    return narrow ? [-0.3 * h, -0.1 * h, 1.62 * h, 1.12 * h] : [-0.2 * h, -0.08 * h, 1.25 * h, 1.12 * h];
   });
   const isDefault = $derived(params.depth === DEFAULT.depth && params.period === DEFAULT.period && params.alpha === DEFAULT.alpha && view === 'stress');
   const phaseText = $derived(factor <= -0.999 ? t.phaseUp : factor >= 0.999 ? t.phaseDown : fill(t.phaseValue, { f: num(factor, { dp: 2 }) }));
@@ -306,7 +306,7 @@
       <p class="source" aria-live="polite" data-testid="source">{sourceText}</p>
       <StabileoViewer plane="elevation" editorButton={false} xy={geo.xy} {cells} cellSize={3} {values} perCell={view === 'stress'}
         {displacement} deformScale={view === 'stress' ? DEFORM_SCALE : 1}
-        range={view === 'stress' ? stressRange : { min: 0, max: 1 }} colourMap={view === 'stress' ? 'diverging' : 'sequential'}
+        range={view === 'stress' ? stressRange : { min: 0, max: 1 }} colourMap={view === 'stress' ? 'shell' : 'sequential'}
         title={view === 'stress' ? t.viewerTitle : fill(t.modeTitle, { k: String(modeIndex + 1) })} unit={view === 'stress' ? 'MPa' : ''} showMesh={false} view={viewBox}
         status={view === 'stress'
           ? [{ label: t.statusCrest, value: `${num(1000 * state.ux[state.ux.length - 1], { dp: 0 })} mm` }, { label: t.statusHeel, value: `${mpa(heelLinear.heel)} MPa` }, { label: t.statusShear, value: `${num(baseShear / 1000, { dp: 1 })} MN/m` }]
