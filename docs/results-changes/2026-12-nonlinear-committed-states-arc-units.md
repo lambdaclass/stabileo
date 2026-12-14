@@ -45,6 +45,14 @@ are retried with a smaller radius.
   rigid-frame energy correction; the axial limit is only a normalization scale.
 - The two frozen web snapshots were regenerated with the production WASM. Their final states
   independently reproduce the rigid-frame reference load within 2e-13 of its normalization.
+- Lee's normalized replay uses a fixed radius of 0.085 and 200 steps. Its first sampled peak is
+  1.8658667111 at step 76 and its final load factor is −0.9284163254. All six mesh/step studies
+  meet the existing 1e-4 kN step-effect bound; the published comparison is unchanged.
+- Roorda's replay uses a radius of 0.8 and stays on the documented post-buckling branch, ending at
+  load 2.1875668081 and corner rotation 0.4676217258. All 26 frames reproduce from the production
+  solver and the published buckling/Koiter comparisons are unchanged.
+- Vella selects inverted candidates nearest to zero load, then requires both a negative relaxed
+  height and a stable antisymmetric tangent. Its regression covers 24, 48 and 96 elements.
 
 The shallow Riks input uses a tighter solver tolerance (1e-8) and a fixed maximum radius of 0.05.
 The von Mises replay uses Δs=6.25 and 1400 steps. Acceptance tolerances and independent physical

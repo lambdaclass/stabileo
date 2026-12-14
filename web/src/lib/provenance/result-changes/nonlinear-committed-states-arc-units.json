@@ -9,6 +9,7 @@
   },
   "quantities": [
     "displacements",
+    "reactions",
     "elementForces",
     "steps",
     "finalLoadFactor",
