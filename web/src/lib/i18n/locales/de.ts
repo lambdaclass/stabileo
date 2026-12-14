@@ -20140,6 +20140,12 @@ const de: Translations = {
   "planRead.offer.btn": "Pläne lesen",
   "planRead.offer.openBtn": "Lesung öffnen",
   "planRead.handoff.shown": "Schlage das Tragwerk aus der bestätigten Planlesung vor (Geschosse: {floors}, Räume: {rooms}).",
+  "ai.menu.history": "Frühere Unterhaltungen",
+  "ai.chats.back": "Zurück zum Chat",
+  "ai.chats.note": "In diesem Browser gespeichert, die letzten 30. Bilder und Entwürfe werden nicht gespeichert.",
+  "ai.chats.empty": "In diesem Browser sind noch keine Unterhaltungen gespeichert.",
+  "ai.chats.delete": "Unterhaltung löschen",
+  "ai.chats.resumed": "Unterhaltung fortgesetzt. Die KI erinnert sich an das Gesagte; die Entwürfe und Tabellen von damals können nicht mehr übernommen werden.",
 };
 
 export default de;

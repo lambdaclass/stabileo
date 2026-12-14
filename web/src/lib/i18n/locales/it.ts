@@ -19856,6 +19856,12 @@ const it: Translations = {
   "planRead.offer.btn": "Leggi le piante",
   "planRead.offer.openBtn": "Apri la lettura",
   "planRead.handoff.shown": "Proponi la struttura dalla lettura delle piante confermata (piani: {floors}, locali: {rooms}).",
+  "ai.menu.history": "Conversazioni precedenti",
+  "ai.chats.back": "Torna alla chat",
+  "ai.chats.note": "Conservate in questo browser, le ultime 30. Immagini e bozze non vengono conservate.",
+  "ai.chats.empty": "Nessuna conversazione conservata in questo browser per ora.",
+  "ai.chats.delete": "Elimina conversazione",
+  "ai.chats.resumed": "Conversazione ripresa. L’IA ricorda ciò che è stato detto; le bozze e le tabelle di allora non si possono più applicare.",
 };
 
 export default it;

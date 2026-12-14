@@ -19858,6 +19858,12 @@ const nl: Translations = {
   "planRead.offer.btn": "Tekeningen lezen",
   "planRead.offer.openBtn": "Lezing openen",
   "planRead.handoff.shown": "Stel de constructie voor uit de bevestigde lezing van de plattegronden (verdiepingen: {floors}, ruimten: {rooms}).",
+  "ai.menu.history": "Eerdere gesprekken",
+  "ai.chats.back": "Terug naar de chat",
+  "ai.chats.note": "Bewaard in deze browser, de laatste 30. Afbeeldingen en concepten worden niet bewaard.",
+  "ai.chats.empty": "Nog geen gesprekken bewaard in deze browser.",
+  "ai.chats.delete": "Gesprek verwijderen",
+  "ai.chats.resumed": "Gesprek hervat. De AI onthoudt wat er gezegd is; de concepten en tabellen van toen kunnen niet meer worden toegepast.",
 };
 
 export default nl;

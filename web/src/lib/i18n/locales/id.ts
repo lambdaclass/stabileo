@@ -19855,6 +19855,12 @@ const id: Translations = {
   "planRead.offer.btn": "Baca denah",
   "planRead.offer.openBtn": "Buka pembacaan",
   "planRead.handoff.shown": "Usulkan struktur dari pembacaan denah yang sudah dikonfirmasi ({floors} lantai, {rooms} ruang).",
+  "ai.menu.history": "Percakapan sebelumnya",
+  "ai.chats.back": "Kembali ke obrolan",
+  "ai.chats.note": "Disimpan di browser ini, 30 terakhir. Gambar dan draf tidak disimpan.",
+  "ai.chats.empty": "Belum ada percakapan yang disimpan di browser ini.",
+  "ai.chats.delete": "Hapus percakapan",
+  "ai.chats.resumed": "Percakapan dilanjutkan. AI mengingat apa yang dibicarakan; draf dan tabel saat itu tidak bisa diterapkan lagi.",
 };
 
 export default id;

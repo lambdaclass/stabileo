@@ -20303,5 +20303,11 @@ const en: Record<string, string> = {
   "planRead.offer.btn": "Read plans",
   "planRead.offer.openBtn": "Open reading",
   "planRead.handoff.shown": "Propose the structure from the confirmed plan reading (floors: {floors}, rooms: {rooms}).",
+  "ai.menu.history": "Previous conversations",
+  "ai.chats.back": "Back to the chat",
+  "ai.chats.note": "Kept in this browser, the latest 30. Pictures and drafts are not kept.",
+  "ai.chats.empty": "No conversations kept in this browser yet.",
+  "ai.chats.delete": "Delete conversation",
+  "ai.chats.resumed": "Conversation resumed. The AI remembers what was said; the drafts and tables from then can no longer be applied.",
 };
 export default en;

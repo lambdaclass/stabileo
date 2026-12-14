@@ -20141,6 +20141,12 @@ const tr: Translations = {
   "planRead.offer.btn": "Planları oku",
   "planRead.offer.openBtn": "Okumayı aç",
   "planRead.handoff.shown": "Onaylanan plan okumasından taşıyıcı sistemi öner ({floors} kat, {rooms} mekân).",
+  "ai.menu.history": "Önceki konuşmalar",
+  "ai.chats.back": "Sohbete dön",
+  "ai.chats.note": "Bu tarayıcıda saklanır, son 30 tanesi. Görseller ve taslaklar saklanmaz.",
+  "ai.chats.empty": "Bu tarayıcıda henüz saklanan konuşma yok.",
+  "ai.chats.delete": "Konuşmayı sil",
+  "ai.chats.resumed": "Konuşmaya devam ediliyor. Yapay zekâ konuşulanları hatırlıyor; o zamanki taslaklar ve tablolar artık uygulanamaz.",
 };
 
 export default tr;

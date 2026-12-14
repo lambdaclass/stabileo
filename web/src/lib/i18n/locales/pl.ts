@@ -19855,6 +19855,12 @@ const pl: Translations = {
   "planRead.offer.btn": "Odczytaj rzuty",
   "planRead.offer.openBtn": "Otwórz odczyt",
   "planRead.handoff.shown": "Zaproponuj konstrukcję na podstawie zatwierdzonego odczytu rzutów (kondygnacje: {floors}, pomieszczenia: {rooms}).",
+  "ai.menu.history": "Poprzednie rozmowy",
+  "ai.chats.back": "Wróć do czatu",
+  "ai.chats.note": "Przechowywane w tej przeglądarce, ostatnie 30. Obrazy i szkice nie są przechowywane.",
+  "ai.chats.empty": "W tej przeglądarce nie ma jeszcze zapisanych rozmów.",
+  "ai.chats.delete": "Usuń rozmowę",
+  "ai.chats.resumed": "Wznowiono rozmowę. AI pamięta, co zostało powiedziane; szkiców i tabel z tamtego czasu nie można już zastosować.",
 };
 
 export default pl;

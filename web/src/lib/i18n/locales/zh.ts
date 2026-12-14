@@ -19880,6 +19880,12 @@ const zh: Translations = {
   "planRead.offer.btn": "识读图纸",
   "planRead.offer.openBtn": "打开识读",
   "planRead.handoff.shown": "根据已确认的图纸识读提出结构方案（{floors} 层，{rooms} 个房间）。",
+  "ai.menu.history": "以前的对话",
+  "ai.chats.back": "返回聊天",
+  "ai.chats.note": "保存在此浏览器中，最近 30 个。不保存图片和草稿。",
+  "ai.chats.empty": "此浏览器中还没有保存的对话。",
+  "ai.chats.delete": "删除对话",
+  "ai.chats.resumed": "已恢复对话。AI 记得之前说过的内容；当时的草稿和表格已无法应用。",
 };
 
 export default zh;

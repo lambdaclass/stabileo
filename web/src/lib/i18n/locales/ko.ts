@@ -19855,6 +19855,12 @@ const ko: Translations = {
   "planRead.offer.btn": "도면 판독",
   "planRead.offer.openBtn": "판독 열기",
   "planRead.handoff.shown": "확정된 도면 판독으로 구조를 제안해 줘 ({floors}개 층, {rooms}개 실).",
+  "ai.menu.history": "이전 대화",
+  "ai.chats.back": "채팅으로 돌아가기",
+  "ai.chats.note": "이 브라우저에 최근 30개까지 보관됩니다. 이미지와 초안은 보관되지 않습니다.",
+  "ai.chats.empty": "이 브라우저에 보관된 대화가 아직 없습니다.",
+  "ai.chats.delete": "대화 삭제",
+  "ai.chats.resumed": "대화를 이어갑니다. AI는 나눈 내용을 기억하지만, 그때의 초안과 표는 더 이상 적용할 수 없습니다.",
 };
 
 export default ko;

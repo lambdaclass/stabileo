@@ -19856,6 +19856,12 @@ const hu: Translations = {
   "planRead.offer.btn": "Tervek olvasása",
   "planRead.offer.openBtn": "Olvasás megnyitása",
   "planRead.handoff.shown": "Javasold a tartószerkezetet a jóváhagyott tervolvasásból ({floors} szint, {rooms} helyiség).",
+  "ai.menu.history": "Korábbi beszélgetések",
+  "ai.chats.back": "Vissza a csevegéshez",
+  "ai.chats.note": "Ebben a böngészőben maradnak meg, az utolsó 30. Képek és vázlatok nem maradnak meg.",
+  "ai.chats.empty": "Ebben a böngészőben még nincs megőrzött beszélgetés.",
+  "ai.chats.delete": "Beszélgetés törlése",
+  "ai.chats.resumed": "A beszélgetés folytatódik. Az MI emlékszik az elhangzottakra; az akkori vázlatok és táblázatok már nem alkalmazhatók.",
 };
 
 export default hu;

@@ -20292,5 +20292,11 @@ const es: Record<string, string> = {
   "planRead.offer.btn": "Leer planos",
   "planRead.offer.openBtn": "Abrir lectura",
   "planRead.handoff.shown": "Proponé la estructura a partir de la lectura de planos confirmada (pisos: {floors}, ambientes: {rooms}).",
+  "ai.menu.history": "Conversaciones anteriores",
+  "ai.chats.back": "Volver al chat",
+  "ai.chats.note": "Se guardan en este navegador, las últimas 30. No se guardan imágenes ni borradores.",
+  "ai.chats.empty": "Todavía no hay conversaciones guardadas en este navegador.",
+  "ai.chats.delete": "Borrar conversación",
+  "ai.chats.resumed": "Conversación retomada. La IA recuerda lo que se habló; los borradores y tablas de entonces ya no se pueden aplicar.",
 };
 export default es;

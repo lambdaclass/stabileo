@@ -20140,6 +20140,12 @@ const fr: Translations = {
   "planRead.offer.btn": "Lire les plans",
   "planRead.offer.openBtn": "Ouvrir la lecture",
   "planRead.handoff.shown": "Propose la structure à partir de la lecture de plans confirmée (étages : {floors}, pièces : {rooms}).",
+  "ai.menu.history": "Conversations précédentes",
+  "ai.chats.back": "Retour au chat",
+  "ai.chats.note": "Conservées dans ce navigateur, les 30 dernières. Les images et les brouillons ne sont pas conservés.",
+  "ai.chats.empty": "Aucune conversation conservée dans ce navigateur pour l’instant.",
+  "ai.chats.delete": "Supprimer la conversation",
+  "ai.chats.resumed": "Conversation reprise. L’IA se souvient de ce qui a été dit ; les brouillons et tableaux d’alors ne peuvent plus être appliqués.",
 };
 
 export default fr;

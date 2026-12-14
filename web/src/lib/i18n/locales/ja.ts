@@ -19855,6 +19855,12 @@ const ja: Translations = {
   "planRead.offer.btn": "図面を読み取る",
   "planRead.offer.openBtn": "読み取りを開く",
   "planRead.handoff.shown": "確定した図面の読み取りから構造を提案して（{floors} 層、{rooms} 室）。",
+  "ai.menu.history": "以前の会話",
+  "ai.chats.back": "チャットに戻る",
+  "ai.chats.note": "このブラウザに最新 30 件まで保存されます。画像と下書きは保存されません。",
+  "ai.chats.empty": "このブラウザに保存された会話はまだありません。",
+  "ai.chats.delete": "会話を削除",
+  "ai.chats.resumed": "会話を再開しました。AI はこれまでの内容を覚えていますが、当時の下書きや表はもう適用できません。",
 };
 
 export default ja;

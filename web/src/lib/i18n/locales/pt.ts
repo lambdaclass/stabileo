@@ -19945,5 +19945,11 @@ const pt: Translations = {
   "planRead.offer.btn": "Ler plantas",
   "planRead.offer.openBtn": "Abrir leitura",
   "planRead.handoff.shown": "Proponha a estrutura a partir da leitura de plantas confirmada (pavimentos: {floors}, ambientes: {rooms}).",
+  "ai.menu.history": "Conversas anteriores",
+  "ai.chats.back": "Voltar ao chat",
+  "ai.chats.note": "Ficam salvas neste navegador, as últimas 30. Imagens e rascunhos não são salvos.",
+  "ai.chats.empty": "Ainda não há conversas salvas neste navegador.",
+  "ai.chats.delete": "Excluir conversa",
+  "ai.chats.resumed": "Conversa retomada. A IA lembra o que foi dito; os rascunhos e tabelas daquela vez já não podem ser aplicados.",
 };
 export default pt;

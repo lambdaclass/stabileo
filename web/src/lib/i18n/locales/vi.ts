@@ -19855,6 +19855,12 @@ const vi: Translations = {
   "planRead.offer.btn": "Đọc bản vẽ",
   "planRead.offer.openBtn": "Mở kết quả đọc",
   "planRead.handoff.shown": "Đề xuất kết cấu từ kết quả đọc bản vẽ đã xác nhận ({floors} tầng, {rooms} phòng).",
+  "ai.menu.history": "Các cuộc trò chuyện trước",
+  "ai.chats.back": "Quay lại trò chuyện",
+  "ai.chats.note": "Được lưu trong trình duyệt này, 30 cuộc gần nhất. Hình ảnh và bản nháp không được lưu.",
+  "ai.chats.empty": "Chưa có cuộc trò chuyện nào được lưu trong trình duyệt này.",
+  "ai.chats.delete": "Xóa cuộc trò chuyện",
+  "ai.chats.resumed": "Đã tiếp tục cuộc trò chuyện. AI nhớ những gì đã nói; các bản nháp và bảng khi đó không thể áp dụng nữa.",
 };
 
 export default vi;

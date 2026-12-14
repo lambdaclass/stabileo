@@ -8,12 +8,15 @@
   import { authStore } from '../lib/store/auth.svelte';
   import { feedbackDialog } from '../lib/store/feedback-dialog.svelte';
   import AiKeySettings from './AiKeySettings.svelte';
-  import { aiBackendConfigured, reviewModel, buildArtifact, buildModel, buildModelContext, type ReviewModelResponse, type BuildModelResponse, type ConversationMessage, type SolverDiagnosticMsg } from '../lib/ai/client';
+  import { aiBackendConfigured, reviewModel, buildArtifact, buildModel, buildModelContext, type BuildModelResponse } from '../lib/ai/client';
   import { runGlobalSolve } from '../lib/engine/live-calc';
   import type { ModelSnapshot } from '../lib/store/history.svelte';
   import { compactSnapshotForAi, isValidReleaseShape, normalizeSnapshotReleases } from '../lib/ai/build-model';
   import { aiTakesImages } from '../lib/ai/client';
-  import { AttachmentTray, dataUrl, isDxfFile, type AiImage } from '../lib/ai/attachments.svelte';
+  import { dataUrl, isDxfFile, type AiImage } from '../lib/ai/attachments.svelte';
+  import { aiChat, type ChatMessage } from '../lib/ai/chat-session.svelte';
+  import type { SavedChat } from '../lib/ai/chat-archive';
+  import AiChatHistory from './ai/AiChatHistory.svelte';
   import { planReading } from '../lib/plan-reading/store.svelte';
   import { planHandoff } from '../lib/plan-reading/handoff.svelte';
   import { planFileKind } from '../lib/plan-reading/ingest';
@@ -23,12 +26,12 @@
   import AiComposer from './ai/AiComposer.svelte';
   import AiPanelHeader from './ai/AiPanelHeader.svelte';
   import AiReviewCard from './ai/AiReviewCard.svelte';
-  import { slashMode, type AiMode } from '../lib/ai/modes';
+  import { slashMode } from '../lib/ai/modes';
   import { solveNow } from '../lib/actions/solve';
   import AiAttachmentStrip from './ai/AiAttachmentStrip.svelte';
   import AiBuildStatus from './ai/AiBuildStatus.svelte';
   import { buildReplay, finishReplay, playReplay } from '../lib/ai/build-replay.svelte';
-  import { countDraft, emptyCounts, type DraftCounts } from '../lib/ai/stream-progress';
+  import { countDraft, emptyCounts } from '../lib/ai/stream-progress';
   import { clearLivePreview, previewOf, showLivePreview } from '../lib/ai/live-preview.svelte';
   import type { LlmProgress } from '../lib/ai/providers/types';
   import AiDraftCard from './ai/AiDraftCard.svelte';
@@ -37,12 +40,12 @@
   import { reviewFindings, seniorReview, type SeniorReview } from '../lib/review/senior-review';
   import CompareCard from './ai/CompareCard.svelte';
   import { selectionContext } from '../lib/ai/selection-context';
-  import { runComparison, lightestSound, takeOption, type OptionResult, type OptionRow } from '../lib/review/compare-run';
+  import { runComparison, lightestSound, takeOption } from '../lib/review/compare-run';
   import type { CompareSpec } from '../lib/ai/capabilities/compare';
   import { autoSizeSteel, type SizingPass } from '../lib/review/auto-size';
   import { askAnswerPrompt, type AskSpec } from '../lib/ai/capabilities/ask';
   import { buildingAssumptions, snapshotAssumptions, withEdits, type AnyBuildingSpec, type Assumption, type EditableField } from '../lib/ai/assumptions';
-  import { draftFindings, type DraftFinding } from '../lib/ai/draft-check';
+  import { draftFindings } from '../lib/ai/draft-check';
   import { designDraftFindings } from '../lib/ai/knowledge/design-findings';
   import { aiProvenance } from '../lib/ai/ai-provenance';
   import { assistantBrief } from '../lib/ai/handoff';
@@ -85,7 +88,11 @@
   });
   const PROVIDER_ACCOUNT = { anthropic: 'Anthropic', openai: 'OpenAI', openrouter: 'OpenRouter' } as const;
 
-  let mode = $state<AiMode>('auto');
+  const chat = aiChat;
+  const tray = chat.tray;
+  const comparedModels = chat.comparedModels;
+  chat.watch();
+  let showChats = $state(false);
 
   // ─── Internal limits ───
   const MAX_MESSAGE_LENGTH = 2000;
@@ -99,54 +106,7 @@
       : resultsStore.results !== null
   );
 
-  // ─── Build state ───
-  interface ChatMessage {
-    role: 'user' | 'ai' | 'system';
-    text: string;
-    meta?: { modelUsed: string; latencyMs: number; tokens: number };
-    isBuilding?: boolean;
-    changeSummary?: string;
-    rawAiResponse?: string;
-    /** The draft snapshot pending Apply/Cancel. */
-    draft?: Record<string, unknown>;
-    images?: AiImage[];
-    request?: string;
-    building?: AnyBuildingSpec;
-    assumptions?: Assumption[];
-    findings?: DraftFinding[];
-    trust?: string;
-    edited?: string[];
-    tone?: 'success' | 'info' | 'warning' | 'error';
-    detail?: string;
-    /** Where the AI's own answer for this draft sits in `conversationHistory`. */
-    turn?: number;
-    call?: ToolCall | null;
-    fate?: DraftFate;
-    generated?: GeneratedSpec;
-    /** What the AI read and asks before building; `answered` once the person replied. */
-    ask?: AskSpec;
-    answered?: boolean;
-    /** What a senior engineer would check on the model just solved. */
-    review?: SeniorReview | 'running';
-    /** Shed options built, sized and weighed side by side (`compare_shed_options`). */
-    comparison?: OptionRow[] | 'running';
-    comparisonNow?: string;
-    /** Keys `comparedModels`: a message's index moves once the chat is trimmed. */
-    compareId?: number;
-    recommended?: number;
-    taken?: number;
-    /** The generator's own assumptions (i18n keys), written onto the provenance when applied. */
-    generatorAssumptions?: string[];
-    /** What a comparison's options were all sized on, shown with its table. */
-    hypotheses?: string[];
-    /** A brief the app answers from its accumulated knowledge, and the option the person took. */
-    knowledge?: { brief: KnowledgeBrief; knowledge: Knowledge; chosen: KnowledgeChoice | null };
-    /** The AI's own reading of the solved model, beside the app's review. */
-    aiReview?: ReviewModelResponse | 'running' | null;
-    aiReviewError?: string;
-  }
 
-  const tray = new AttachmentTray();
   $effect(() => () => restoreDraftView());
   const takesImages = $derived(aiTakesImages());
   const inPro = $derived(uiStore.analysisMode === 'pro');
@@ -155,11 +115,10 @@
   $effect(() => { tray.dxfReader = inPro ? dxfAttachment : null; });
 
   const readsPlans = $derived(__PUBLIC_FEATURES__.planReading && inPro);
-  let planFiles = $state<File[]>([]);
 
   function routePlans(files: File[]): File[] {
     const plans = files.filter((f) => planFileKind(f));
-    if (plans.length) planFiles = plans;
+    if (plans.length) chat.planFiles = plans;
     if (plans.some((f) => planFileKind(f) === 'pdf')) { planReading.openWith(plans); return files.filter((f) => planFileKind(f) !== 'pdf'); }
     return files;
   }
@@ -169,7 +128,7 @@
     if (readsPlans && files.some((f) => planFileKind(f) === 'pdf')) { void tray.add(files); return true; }
     const images = files.filter((f) => f.type.startsWith('image/') || (inPro && isDxfFile(f)));
     if (images.length === 0) return false;
-    if (!aiEnabled || buildLoading || pendingDraft) return true;
+    if (!aiEnabled || chat.buildLoading || chat.pendingDraft) return true;
     if (!takesImages) tray.refuse('unavailable');
     else void tray.add(images);
     return true;
@@ -194,18 +153,9 @@
     dragging = true;
   }
 
-  let chatMessages = $state<ChatMessage[]>([]);
-  let chatInput = $state('');
-  let buildLoading = $state(false);
-  let buildError = $state<string | null>(null);
   let chatContainer = $state<HTMLDivElement>(undefined as any);
-  /** Track the last user description so Retry can resend it. */
-  let lastDescription = $state('');
-  /** Whether a draft is pending Apply/Cancel. */
-  let pendingDraft = $state<Record<string, unknown> | null>(null);
-  let pendingIndex = $state(-1);
   /** The question card the person can still answer: the last one asked. */
-  const lastAskIndex = $derived(chatMessages.findLastIndex((m) => !!m.ask));
+  const lastAskIndex = $derived(chat.messages.findLastIndex((m) => !!m.ask));
   let editingDraft = $state(false);
 
   function assistantName(modelUsed: string): string {
@@ -229,9 +179,9 @@
   }
 
   function pushDraftMessage(m: ChatMessage, meta: BuildModelResponse['meta'] | undefined, balanceBefore: number | null) {
-    chatMessages.push({ ...m, findings: [...draftFindings(), ...designDraftFindings(m.building)], turn: conversationHistory.length - 1, call: toolCallOf(m.rawAiResponse) });
-    pendingIndex = chatMessages.length - 1;
-    if (meta) void noteTrust(chatMessages[pendingIndex]!, meta, balanceBefore);
+    chat.messages.push({ ...m, findings: [...draftFindings(), ...designDraftFindings(m.building)], turn: chat.history.length - 1, call: toolCallOf(m.rawAiResponse) });
+    chat.pendingIndex = chat.messages.length - 1;
+    if (meta) void noteTrust(chat.messages[chat.pendingIndex]!, meta, balanceBefore);
   }
 
   const concreteName = () => modelStore.materials.get(concreteId())?.name ?? '';
@@ -244,14 +194,14 @@
 
   function noteDraft(msg: ChatMessage | undefined, note: string) {
     const turn = msg?.turn;
-    const entry = turn === undefined ? undefined : conversationHistory[turn];
-    if (entry) conversationHistory[turn!] = { ...entry, content: withNote(entry.content, note) };
+    const entry = turn === undefined ? undefined : chat.history[turn];
+    if (entry) chat.history[turn!] = { ...entry, content: withNote(entry.content, note) };
   }
 
   function rememberExchange(sent: string, images: AiImage[], resp: BuildModelResponse) {
     const call = toolCallOf(resp.rawAiResponse);
-    conversationHistory = [
-      ...conversationHistory,
+    chat.history = [
+      ...chat.history,
       { role: 'user', content: sent, ...(images.length ? { images } : {}) },
       { role: 'assistant', content: call ? draftTurn(resp.message || '', call) : resp.message || resp.rawAiResponse || '' },
     ];
@@ -259,16 +209,16 @@
 
   /** Keeps the request and the call the app refused in the history, so the next request can correct it. */
   function rememberFailure(sent: string, images: AiImage[], err: AiToolCallError) {
-    conversationHistory = [
-      ...conversationHistory,
+    chat.history = [
+      ...chat.history,
       { role: 'user', content: sent, ...(images.length ? { images } : {}) },
       { role: 'assistant', content: failedCallTurn(err.rawAiResponse, err.message) },
     ];
   }
 
   function answerAsk(index: number, answer: { reading: string[]; choices: string[]; decideForMe: boolean }) {
-    const msg = chatMessages[index];
-    if (!msg?.ask || msg.answered || buildLoading) return;
+    const msg = chat.messages[index];
+    if (!msg?.ask || msg.answered || chat.buildLoading) return;
     msg.answered = true;
     const ask = $state.snapshot(msg.ask) as AskSpec;
     const corrected = ask.reading.flatMap((r, k) => { const now = answer.reading[k]?.trim() || r.value; return now !== r.value ? [`${r.label}: ${now}`] : []; });
@@ -281,13 +231,12 @@
 
   /** Takes the draft being corrected off the canvas, as the corrected one is about to take its place. */
   // A Basic draft turns self-weight on, which is view state outside the undo history.
-  let selfWeightBeforeDraft: { on: boolean; caseId: number | null } | null = null;
   function restoreSelfWeight() {
-    if (selfWeightBeforeDraft) {
-      uiStore.includeSelfWeight = selfWeightBeforeDraft.on;
-      uiStore.selfWeightCaseId = selfWeightBeforeDraft.caseId;
+    if (chat.selfWeightBeforeDraft) {
+      uiStore.includeSelfWeight = chat.selfWeightBeforeDraft.on;
+      uiStore.selfWeightCaseId = chat.selfWeightBeforeDraft.caseId;
     }
-    selfWeightBeforeDraft = null;
+    chat.selfWeightBeforeDraft = null;
   }
 
   function replacePending(prev: ChatMessage) {
@@ -295,8 +244,8 @@
     historyStore.undo();
     restoreSelfWeight();
     settleDraft(prev, 'replaced');
-    pendingDraft = null;
-    pendingIndex = -1;
+    chat.pendingDraft = null;
+    chat.pendingIndex = -1;
   }
 
   function placeBuilding(spec: AnyBuildingSpec): Record<string, unknown> {
@@ -306,7 +255,7 @@
   /** Puts a draft on the canvas as one undo step and shows it; undone again when placing throws. */
   function placeDraft(place: () => void): Record<string, unknown> {
     const before = historyStore.lastStep;
-    selfWeightBeforeDraft ??= { on: uiStore.includeSelfWeight, caseId: uiStore.selfWeightCaseId };
+    chat.selfWeightBeforeDraft ??= { on: uiStore.includeSelfWeight, caseId: uiStore.selfWeightCaseId };
     try {
       place();
     } catch (err) {
@@ -322,8 +271,8 @@
   }
 
   function handleRedraft(index: number, edits: Partial<Record<EditableField, number>>) {
-    const msg = chatMessages[index];
-    if (!(msg?.building || msg?.generated) || !pendingDraft || index !== pendingIndex) return;
+    const msg = chat.messages[index];
+    if (!(msg?.building || msg?.generated) || !chat.pendingDraft || index !== chat.pendingIndex) return;
     finishReplay();
     historyStore.undo();
     const generated = msg.generated ? generatedWithEdits($state.snapshot(msg.generated) as GeneratedSpec, edits) : null;
@@ -335,13 +284,13 @@
     } catch (e: any) {
       restoreDraftView();
       frameModel();
-      pendingDraft = null;
-      pendingIndex = -1;
-      chatMessages.push({ role: 'system', tone: 'error', text: e.message || t('ai.buildFailed') });
+      chat.pendingDraft = null;
+      chat.pendingIndex = -1;
+      chat.messages.push({ role: 'system', tone: 'error', text: e.message || t('ai.buildFailed') });
       scrollChatToBottom();
       return;
     }
-    pendingDraft = draft;
+    chat.pendingDraft = draft;
     const changed = new Set([...(msg.edited ?? []), ...Object.keys(edits)]);
     msg.edited = [...changed];
     msg.draft = draft;
@@ -355,57 +304,44 @@
     msg.assumptions = (generated ? generatedAssumptions(generated, msg.request ?? '', material, inPro) : buildingAssumptions(spec as AnyBuildingSpec, msg.request ?? '', concreteName()))
       .map((a) => (a.edit?.some((e) => changed.has(e.field)) ? { ...a, source: 'message' as const } : a));
     msg.findings = [...draftFindings(), ...designDraftFindings(generated ? undefined : spec as AnyBuildingSpec)];
-    const entry = msg.turn === undefined ? undefined : conversationHistory[msg.turn];
-    if (entry && msg.call) conversationHistory[msg.turn!] = { ...entry, content: draftTurn(msg.text, withHandEdits($state.snapshot(msg.call) as ToolCall, spec as AnyBuildingSpec, msg.edited), msg.edited) };
-    chatMessages.push({ role: 'system', tone: 'info', text: t('ai.draft.updated') });
+    const entry = msg.turn === undefined ? undefined : chat.history[msg.turn];
+    if (entry && msg.call) chat.history[msg.turn!] = { ...entry, content: draftTurn(msg.text, withHandEdits($state.snapshot(msg.call) as ToolCall, spec as AnyBuildingSpec, msg.edited), msg.edited) };
+    chat.messages.push({ role: 'system', tone: 'info', text: t('ai.draft.updated') });
     scrollChatToBottom();
   }
 
-  let handoffBase: { snapshot: ModelSnapshot; step: unknown } | null = null;
 
   async function copyForAssistant() {
-    const untouched = handoffBase && historyStore.lastStep === handoffBase.step;
-    const snapshot = untouched ? handoffBase!.snapshot : ($state.snapshot(modelStore.snapshot()) as unknown as ModelSnapshot);
+    const untouched = chat.handoffBase && historyStore.lastStep === chat.handoffBase.step;
+    const snapshot = untouched ? chat.handoffBase!.snapshot : ($state.snapshot(modelStore.snapshot()) as unknown as ModelSnapshot);
     try {
-      await navigator.clipboard.writeText(assistantBrief(snapshot, lastDescription));
+      await navigator.clipboard.writeText(assistantBrief(snapshot, chat.lastDescription));
       uiStore.toast(t('ai.handoff.copied'), 'success');
     } catch {
       uiStore.toast(t('ai.handoff.failed'), 'error');
     }
   }
 
-  let streamPhase = $state<LlmProgress['phase'] | null>(null);
-  let streamCounts = $state<DraftCounts>(emptyCounts());
-  let buildStartedAt = $state(0);
-  let lastCountAt = 0;
   $effect(() => () => { finishReplay(); clearLivePreview(); });
 
   function startStream() {
-    streamPhase = null;
-    streamCounts = emptyCounts();
-    buildStartedAt = Date.now();
-    lastCountAt = 0;
+    chat.streamPhase = null;
+    chat.streamCounts = emptyCounts();
+    chat.buildStartedAt = Date.now();
+    chat.lastCountAt = 0;
   }
   function onStreamProgress(p: LlmProgress) {
-    streamPhase = p.phase;
+    chat.streamPhase = p.phase;
     if (p.input === undefined) return;
     const now = performance.now();
-    if (now - lastCountAt < 200) return;
-    lastCountAt = now;
-    streamCounts = countDraft(p.input);
+    if (now - chat.lastCountAt < 200) return;
+    chat.lastCountAt = now;
+    chat.streamCounts = countDraft(p.input);
     if (buildReplay.live) showLivePreview(previewOf(p.tool, p.input));
   }
   function revealDraft() {
     if (buildReplay.live) void playReplay();
   }
-  /** Whether model was just applied and solved — enables "Review this model". */
-  let justApplied = $state(false);
-  /** AbortController for cancelling in-flight AI requests. */
-  let abortController = $state<AbortController | null>(null);
-  /** Multi-turn conversation history sent to the backend. */
-  let conversationHistory = $state<ConversationMessage[]>([]);
-  /** Solver diagnostics from the last solve, available for "Fix issues". */
-  let lastSolverDiagnostics = $state<SolverDiagnosticMsg[]>([]);
 
   function scrollChatToBottom() {
     if (chatContainer) {
@@ -513,35 +449,35 @@
    * until a corrected one comes back, and a plain answer (a question asked about it) leaves it as it is.
    */
   async function handleBuildSend(opts: { text?: string; checks?: string[]; prompt?: string; digest?: string; intent?: 'build' | 'ask' } = {}) {
-    if (buildLoading || tray.pending > 0 || modelBusy) return;
+    if (chat.buildLoading || tray.pending > 0 || modelBusy) return;
     const images = tray.items;
-    const text = (opts.text ?? chatInput).trim() || (images.length > 0 ? t('ai.attach.defaultPrompt') : '');
+    const text = (opts.text ?? chat.input).trim() || (images.length > 0 ? t('ai.attach.defaultPrompt') : '');
     if (!text) return;
     if (text.length > MAX_MESSAGE_LENGTH) {
-      buildError = tp('ai.msgTooLong', { max: MAX_MESSAGE_LENGTH });
+      chat.buildError = tp('ai.msgTooLong', { max: MAX_MESSAGE_LENGTH });
       return;
     }
 
-    if (opts.text === undefined) chatInput = '';
+    if (opts.text === undefined) chat.input = '';
     tray.take();
-    planFiles = [];
-    buildError = null;
-    justApplied = false;
-    const correcting = pendingDraft ? chatMessages[pendingIndex] : undefined;
+    chat.planFiles = [];
+    chat.buildError = null;
+    chat.justApplied = false;
+    const correcting = chat.pendingDraft ? chat.messages[chat.pendingIndex] : undefined;
     if (!correcting) {
-      pendingDraft = null;
-      pendingIndex = -1;
+      chat.pendingDraft = null;
+      chat.pendingIndex = -1;
     }
     examplesUi.dismissStart(tabManager.activeTabId);
     const balanceBefore = aiService.account?.balance_micros ?? null;
 
-    chatMessages.push({ role: 'user', text, ...(images.length ? { images } : {}) });
-    if (chatMessages.length > MAX_CHAT_HISTORY && pendingIndex !== 0) {
-      chatMessages.shift();
-      if (pendingIndex > 0) pendingIndex--;
+    chat.messages.push({ role: 'user', text, ...(images.length ? { images } : {}) });
+    if (chat.messages.length > MAX_CHAT_HISTORY && chat.pendingIndex !== 0) {
+      chat.messages.shift();
+      if (chat.pendingIndex > 0) chat.pendingIndex--;
     }
     const request = correcting?.request ? `${correcting.request} · ${text}` : text;
-    lastDescription = request;
+    chat.lastDescription = request;
     scrollChatToBottom();
 
     if (isClearCommand(text)) {
@@ -549,17 +485,17 @@
       historyStore.pushState();
       resultsStore.clear();
       modelStore.clear();
-      chatMessages.push({ role: 'system', tone: 'info', text: t('ai.modelCleared') });
+      chat.messages.push({ role: 'system', tone: 'info', text: t('ai.modelCleared') });
       scrollChatToBottom();
       return;
     }
 
-    chatMessages.push({ role: 'ai', text: t('ai.building'), isBuilding: true });
+    chat.messages.push({ role: 'ai', text: t('ai.building'), isBuilding: true });
     scrollChatToBottom();
-    buildLoading = true;
+    chat.buildLoading = true;
     startStream();
     const ac = new AbortController();
-    abortController = ac;
+    chat.abortController = ac;
     let sent = '';
 
     try {
@@ -574,16 +510,16 @@
       const contexts = images.map((i) => i.context).filter((c): c is string => !!c);
       const said = opts.prompt ?? (contexts.length ? `${text}\n\n${contexts.join('\n\n')}` : text);
       sent = correcting ? correctionPrompt(said, parametric, opts.checks) : opts.checks?.length ? reviewPrompt(said, opts.checks, opts.digest) : said;
-      const history = historyToSend(conversationHistory);
+      const history = historyToSend(chat.history);
       const resp = await buildModel(sent, i18n.locale, mode, ctx, currentSnap, history.length > 0 ? history : undefined, undefined, ac.signal, { images, pro: inPro, onProgress: onStreamProgress, ...(opts.intent ? { intent: opts.intent } : {}) });
 
       clearLivePreview();
-      chatMessages = chatMessages.filter(m => !m.isBuilding);
+      chat.messages = chat.messages.filter(m => !m.isBuilding);
       rememberExchange(sent, images, resp);
       recordResponse(resp);
 
       if (resp.ask) {
-        chatMessages.push({
+        chat.messages.push({
           role: 'ai',
           text: resp.message || t('ai.ask.intro'),
           ask: resp.ask,
@@ -597,8 +533,8 @@
       if (__PUBLIC_FEATURES__.aiKnowledge && resp.brief) {
         if (correcting) replacePending(correcting);
         const brief = $state.snapshot(resp.brief) as KnowledgeBrief;
-        chatMessages.push({
-          role: 'ai', text: resp.message || t('knowledge.intro'), request, turn: conversationHistory.length - 1,
+        chat.messages.push({
+          role: 'ai', text: resp.message || t('knowledge.intro'), request, turn: chat.history.length - 1,
           knowledge: { brief, knowledge: knowledgeFor(brief), chosen: null },
           rawAiResponse: resp.rawAiResponse,
           meta: { modelUsed: resp.meta.modelUsed, latencyMs: resp.meta.latencyMs, tokens: resp.meta.inputTokens + resp.meta.outputTokens },
@@ -610,7 +546,7 @@
         if (correcting) replacePending(correcting);
         const spec = $state.snapshot(resp.system) as SystemSpec;
         const draft = placeDraft(() => { applySystemSpec(spec); });
-        pendingDraft = draft;
+        chat.pendingDraft = draft;
         pushDraftMessage({
           role: 'ai', text: resp.message, changeSummary: resp.changeSummary, rawAiResponse: resp.rawAiResponse, draft, request,
           meta: { modelUsed: resp.meta.modelUsed, latencyMs: resp.meta.latencyMs, tokens: resp.meta.inputTokens + resp.meta.outputTokens },
@@ -620,7 +556,7 @@
       }
       if (resp.compare) {
         if (correcting) replacePending(correcting);
-        chatMessages.push({
+        chat.messages.push({
           role: 'ai',
           text: resp.message || t('compare.intro'),
           comparison: 'running',
@@ -628,7 +564,7 @@
           meta: { modelUsed: resp.meta.modelUsed, latencyMs: resp.meta.latencyMs, tokens: resp.meta.inputTokens + resp.meta.outputTokens },
         });
         scrollChatToBottom();
-        void compareInto(chatMessages.length - 1, $state.snapshot(resp.compare) as CompareSpec);
+        void compareInto(chat.messages.length - 1, $state.snapshot(resp.compare) as CompareSpec);
         return;
       }
 
@@ -657,7 +593,7 @@
 
       // No structure in response — conversational reply or scope refusal
       if (resp.scopeRefusal || !hasStructure) {
-        chatMessages.push({
+        chat.messages.push({
           role: 'ai',
           text: resp.message || t('ai.tryDescribing'),
           rawAiResponse: resp.rawAiResponse,
@@ -674,17 +610,17 @@
       // Validate the snapshot
       const validation = validateSnapshot(snap);
       if (!validation.valid) {
-        chatMessages.push({
+        chat.messages.push({
           role: 'ai',
           text: resp.message || t('ai.generatedHasIssues'),
         });
-        chatMessages.push({
+        chat.messages.push({
           role: 'system',
           tone: 'error',
           text: t('ai.validationFailed'),
           detail: validation.errors.join('\n'),
         });
-        noteDraft({ role: 'ai', text: '', turn: conversationHistory.length - 1 }, `The app could not use it: ${validation.errors.join('; ')}`);
+        noteDraft({ role: 'ai', text: '', turn: chat.history.length - 1 }, `The app could not use it: ${validation.errors.join('; ')}`);
         scrollChatToBottom();
         return;
       }
@@ -696,7 +632,7 @@
       if (correcting) replacePending(correcting);
       historyStore.pushState();
       fastRebuild(normalizedSnap as unknown as ModelSnapshot);
-      pendingDraft = normalizedSnap;
+      chat.pendingDraft = normalizedSnap;
 
       pushDraftMessage({
         role: 'ai',
@@ -714,49 +650,49 @@
       }, resp.meta, balanceBefore);
       scrollChatToBottom();
     } catch (e: any) {
-      chatMessages = chatMessages.filter(m => !m.isBuilding);
+      chat.messages = chat.messages.filter(m => !m.isBuilding);
       recordFailure(e);
       if (e instanceof AiToolCallError && sent) rememberFailure(sent, images, e);
-      if (correcting && !pendingDraft) {
+      if (correcting && !chat.pendingDraft) {
         restoreDraftView();
         frameModel();
       }
       if (e.name === 'AbortError') {
-        chatMessages.push({ role: 'system', tone: 'info', text: t('ai.requestCancelled') });
+        chat.messages.push({ role: 'system', tone: 'info', text: t('ai.requestCancelled') });
       } else {
         const msg = e.message || t('ai.buildFailed');
         const friendly = msg.includes('Could not generate')
           ? t('ai.canBuild')
           : e.name === 'AiActionError' ? `${t('ai.validationFailed')} ${msg}` : msg;
-        chatMessages.push({ role: 'ai', text: friendly });
+        chat.messages.push({ role: 'ai', text: friendly });
       }
       scrollChatToBottom();
     } finally {
       clearLivePreview();
-      buildLoading = false;
-      abortController = null;
+      chat.buildLoading = false;
+      chat.abortController = null;
     }
   }
 
   // ─── Apply / Retry / Cancel ───
 
   async function handleApply() {
-    if (!pendingDraft) return;
+    if (!chat.pendingDraft) return;
     finishReplay();
-    const drafted = chatMessages[pendingIndex];
+    const drafted = chat.messages[chat.pendingIndex];
     settleDraft(drafted, 'applied');
     aiTelemetry.applied();
     if (drafted?.draft) {
       modelStore.model.provenance = aiProvenance({
         assistant: assistantName(drafted.meta?.modelUsed ?? ''),
-        request: drafted.request ?? lastDescription,
+        request: drafted.request ?? chat.lastDescription,
         assumptions: $state.snapshot(drafted.assumptions ?? []) as Assumption[],
         ...(drafted.building ? { params: $state.snapshot(drafted.building) as unknown as Record<string, unknown> } : {}),
         ...(drafted.generated ? { params: $state.snapshot(drafted.generated) as unknown as Record<string, unknown>, extraLines: (drafted.generatorAssumptions ?? []).map((k) => t(k)) } : {}),
         atIso: new Date().toISOString(),
       });
     }
-    pendingIndex = -1;
+    chat.pendingIndex = -1;
     const asDrafted = $state.snapshot(modelStore.snapshot()) as unknown as ModelSnapshot;
 
     // Model is already on canvas — just solve
@@ -765,39 +701,39 @@
       await runGlobalSolve();
     } catch (e: any) {
       // The draft stays pending, so it can still be applied again or cancelled.
-      buildError = e?.message || t('ai.fixFailed');
+      chat.buildError = e?.message || t('ai.fixFailed');
       return;
     }
-    selfWeightBeforeDraft = null;
+    chat.selfWeightBeforeDraft = null;
     restoreDraftView();
-    pendingDraft = null;
+    chat.pendingDraft = null;
     if (extentOf(modelStore.nodes.values()) !== extent) frameModel();
-    handoffBase = { snapshot: asDrafted, step: historyStore.lastStep };
-    justApplied = true;
+    chat.handoffBase = { snapshot: asDrafted, step: historyStore.lastStep };
+    chat.justApplied = true;
 
     // Capture solver diagnostics for potential "Fix issues"
     const is3D = is3DMode;
     const results = is3D ? resultsStore.results3D : resultsStore.results;
     const solverDiags = (results as any)?.solverDiagnostics ?? [];
-    lastSolverDiagnostics = solverDiags
+    chat.lastSolverDiagnostics = solverDiags
       .filter((d: any) => d.severity === 'error' || d.severity === 'warning')
       .map((d: any) => ({ code: d.code, severity: d.severity, message: d.message }));
 
-    chatMessages.push({
+    chat.messages.push({
       role: 'system',
-      tone: !results || lastSolverDiagnostics.length > 0 ? 'warning' : 'success',
+      tone: !results || chat.lastSolverDiagnostics.length > 0 ? 'warning' : 'success',
       text: !results ? t('ai.appliedNotSolved')
-        : lastSolverDiagnostics.length > 0 ? tp('ai.appliedWithIssues', { n: lastSolverDiagnostics.length })
+        : chat.lastSolverDiagnostics.length > 0 ? tp('ai.appliedWithIssues', { n: chat.lastSolverDiagnostics.length })
         : t('ai.applied'),
       ...(drafted?.draft ? { detail: t('ai.prov.appliedNote') } : {}),
     });
-    if (results) reviewInto(chatMessages.length - 1, true);
+    if (results) reviewInto(chat.messages.length - 1, true);
     scrollChatToBottom();
   }
 
   /** Runs the senior review on the model on hand into a chat message, after the page has drawn the result. */
   function reviewInto(index: number, startingProfiles = false) {
-    const msg = chatMessages[index];
+    const msg = chat.messages[index];
     if (!msg) return;
     msg.review = 'running';
     setTimeout(async () => {
@@ -808,8 +744,6 @@
     }, 30);
   }
 
-  let sizingIndex = $state(-1);
-  let sizingNow = $state('');
 
   const passLine = (p: SizingPass) => {
     const kg = (p.kg / 1000).toLocaleString(i18n.locale, { maximumFractionDigits: 1 });
@@ -820,49 +754,44 @@
 
   /** Sizes the steel by CIRSOC 301 pass by pass, each pass told in the chat, and reviews the result. */
   async function sizeSteel(index: number) {
-    if (modelBusy || buildLoading || pendingDraft) return;
-    sizingIndex = index;
-    chatMessages.push({ role: 'system', tone: 'info', text: t('sizing.start') });
+    if (modelBusy || chat.buildLoading || chat.pendingDraft) return;
+    chat.sizingIndex = index;
+    chat.messages.push({ role: 'system', tone: 'info', text: t('sizing.start') });
     scrollChatToBottom();
     let last: SizingPass | null = null;
     try {
       const run = await autoSizeSteel((p) => {
         last = p;
-        chatMessages.push({ role: 'system', tone: 'info', text: passLine(p) });
+        chat.messages.push({ role: 'system', tone: 'info', text: passLine(p) });
         scrollChatToBottom();
       }, undefined, (g) => {
-        sizingNow = tp(g.certifying ? 'sizing.certifying' : 'sizing.progress', { pass: g.pass, done: g.done, total: g.total, name: g.name });
+        chat.sizingNow = tp(g.certifying ? 'sizing.certifying' : 'sizing.progress', { pass: g.pass, done: g.done, total: g.total, name: g.name });
       });
       const kg = ((last as SizingPass | null)?.kg ?? 0) / 1000;
       const unresolved = (last as SizingPass | null)?.unresolved ?? [];
-      chatMessages.push({
+      chat.messages.push({
         role: 'system',
         tone: run.failed ? 'error' : run.converged && !unresolved.length ? 'success' : 'warning',
         text: run.failed ?? (run.converged ? tp('sizing.converged', { passes: run.passes.length, kg: kg.toLocaleString(i18n.locale, { maximumFractionDigits: 1 }) }) : tp('sizing.notConverged', { passes: run.passes.length })),
         ...(unresolved.length ? { detail: tp('sizing.unresolved', { list: unresolved.map((u) => `${u.name} (${tpn('senior.members', u.members)}${u.ratio !== null ? `, ${u.ratio.toFixed(2)}` : ''})`).join('; ') }) } : {}),
       });
-      if (!run.failed) reviewInto(chatMessages.length - 1);
+      if (!run.failed) reviewInto(chat.messages.length - 1);
     } finally {
-      sizingIndex = -1;
-      sizingNow = '';
+      chat.sizingIndex = -1;
+      chat.sizingNow = '';
       scrollChatToBottom();
     }
   }
 
-  // The sized model of each option, kept out of the chat's state: a model per row is heavy to track.
-  const comparedModels = new Map<number, OptionResult[]>();
-  let compareSeq = 0;
-  let comparing = $state(false);
-  // Sizing and comparing rewrite the model pass by pass: while either runs, nothing else may touch it.
-  let reviewing = $state(false);
-  const modelBusy = $derived(comparing || sizingIndex >= 0 || reviewing);
+  // Sizing and chat.comparing rewrite the model pass by pass: while either runs, nothing else may touch it.
+  const modelBusy = $derived(chat.comparing || chat.sizingIndex >= 0 || chat.reviewing);
 
   async function compareInto(index: number, spec: CompareSpec) {
-    const at = chatMessages[index];
-    if (modelBusy || pendingDraft || !at) return;
-    const id = ++compareSeq;
+    const at = chat.messages[index];
+    if (modelBusy || chat.pendingDraft || !at) return;
+    const id = ++chat.compareSeq;
     at.compareId = id;
-    comparing = true;
+    chat.comparing = true;
     try {
       const results = await runComparison(spec, (p) => {
         at.comparisonNow = p.sizing
@@ -881,22 +810,22 @@
       at.comparison = undefined;
       at.text = `${at.text}\n\n${t('compare.failed')} ${(e as Error)?.message ?? ''}`;
     } finally {
-      comparing = false;
+      chat.comparing = false;
     }
   }
 
   async function takeCompared(index: number, k: number) {
-    const at = chatMessages[index];
+    const at = chat.messages[index];
     const r = at?.compareId === undefined ? undefined : comparedModels.get(at.compareId)?.[k];
-    if (!r || !at || modelBusy || pendingDraft) return;
-    comparing = true;
+    if (!r || !at || modelBusy || chat.pendingDraft) return;
+    chat.comparing = true;
     try {
       await takeOption(r);
       at.taken = k;
-      chatMessages.push({ role: 'system', tone: 'success', text: tp('compare.takenMessage', { label: r.label }) });
-      reviewInto(chatMessages.length - 1);
+      chat.messages.push({ role: 'system', tone: 'success', text: tp('compare.takenMessage', { label: r.label }) });
+      reviewInto(chat.messages.length - 1);
     } finally {
-      comparing = false;
+      chat.comparing = false;
     }
   }
 
@@ -904,7 +833,7 @@
 
   /** What an option costs beyond its draft: seconds of sizing on this device, or the tokens of another AI call. */
   function knowledgeCost(index: number, c: KnowledgeChoice): { seconds?: number; options?: number; tokens?: number } | null {
-    const k = chatMessages[index]?.knowledge;
+    const k = chat.messages[index]?.knowledge;
     if (!k) return null;
     if (c === 'compare' || c === 'optimize') {
       const alts = c === 'compare' ? k.knowledge.alternatives : optimizeAlternatives($state.snapshot(k.brief) as KnowledgeBrief, $state.snapshot(k.knowledge) as Knowledge);
@@ -920,14 +849,14 @@
 
   /** An option of the brief as the draft, remembered as the generator call that builds it. */
   function draftAlternative(alt: Alternative, from: ChatMessage, choice: KnowledgeChoice) {
-    conversationHistory = [
-      ...conversationHistory,
+    chat.history = [
+      ...chat.history,
       { role: 'user', content: `[The person chose "${choice}" on your brief: ${alt.label}]` },
       { role: 'assistant', content: draftTurn(alt.summary, alt.call) },
     ];
     let placed = { material: '', assumptionKeys: [] as string[] };
     const draft = placeDraft(() => { placed = placeGenerated(alt.spec, new Date().toISOString()); });
-    pendingDraft = draft;
+    chat.pendingDraft = draft;
     pushDraftMessage({
       role: 'ai', text: alt.summary, changeSummary: alt.summary, rawAiResponse: `tool_call: ${alt.call.name}(${JSON.stringify(alt.call.input)})`,
       draft, request: from.request ?? '', generated: alt.spec, generatorAssumptions: placed.assumptionKeys,
@@ -937,9 +866,9 @@
   }
 
   async function chooseKnowledge(index: number, c: KnowledgeChoice) {
-    const msg = chatMessages[index];
+    const msg = chat.messages[index];
     const k = msg?.knowledge;
-    if (!msg || !k || k.chosen || modelBusy || buildLoading || pendingDraft) return;
+    if (!msg || !k || k.chosen || modelBusy || chat.buildLoading || chat.pendingDraft) return;
     k.chosen = c;
     const brief = $state.snapshot(k.brief) as KnowledgeBrief;
     const known = $state.snapshot(k.knowledge) as Knowledge;
@@ -952,11 +881,11 @@
       return;
     }
     const alts = c === 'compare' ? known.alternatives : optimizeAlternatives(brief, known);
-    chatMessages.push({ role: 'ai', text: t(c === 'compare' ? 'knowledge.comparing' : 'knowledge.optimizing'), comparison: 'running', ...(alts.some((a) => a.spec.tubeJoints) ? { hypotheses: [t('knowledge.tubeJoints')] } : {}) });
-    const at = chatMessages.length - 1;
+    chat.messages.push({ role: 'ai', text: t(c === 'compare' ? 'knowledge.comparing' : 'knowledge.optimizing'), comparison: 'running', ...(alts.some((a) => a.spec.tubeJoints) ? { hypotheses: [t('knowledge.tubeJoints')] } : {}) });
+    const at = chat.messages.length - 1;
     scrollChatToBottom();
     await compareInto(at, asCompareSpec(alts));
-    const row = chatMessages[at];
+    const row = chat.messages[at];
     const results = row?.compareId === undefined ? undefined : comparedModels.get(row.compareId);
     if (!row || !results?.length) return;
     const ranked = rankResults(results, brief.objective);
@@ -965,7 +894,7 @@
   }
 
   function askFixReview(index: number) {
-    const r = chatMessages[index]?.review;
+    const r = chat.messages[index]?.review;
     if (!r || r === 'running') return;
     const review = $state.snapshot(r) as SeniorReview;
     void handleBuildSend({ text: t('senior.askFixMessage'), checks: fixLines(review), digest: modelDigest(review, false) });
@@ -977,25 +906,25 @@
   }
 
   $effect(() => {
-    if (!__PUBLIC_FEATURES__.planReading || !planHandoff.pending || buildLoading || modelBusy || !aiEnabled) return;
+    if (!__PUBLIC_FEATURES__.planReading || !planHandoff.pending || chat.buildLoading || modelBusy || !aiEnabled) return;
     const p = planHandoff.take()!;
-    planFiles = [];
+    chat.planFiles = [];
     tray.take();
-    if (pendingDraft) handleCancel();
+    if (chat.pendingDraft) handleCancel();
     void handleBuildSend({ text: p.shown, prompt: p.prompt, intent: 'build' });
   });
 
   function handleCancel() {
-    settleDraft(chatMessages[pendingIndex], 'discarded');
+    settleDraft(chat.messages[chat.pendingIndex], 'discarded');
     aiTelemetry.discarded();
     finishReplay();
     historyStore.undo();
     restoreSelfWeight();
     restoreDraftView();
     frameModel();
-    pendingDraft = null;
-    pendingIndex = -1;
-    chatMessages.push({
+    chat.pendingDraft = null;
+    chat.pendingIndex = -1;
+    chat.messages.push({
       role: 'system',
       tone: 'info',
       text: t('ai.draftDiscarded'),
@@ -1004,15 +933,15 @@
   }
 
   async function handleFixIssues() {
-    if (lastSolverDiagnostics.length === 0 || buildLoading) return;
-    buildLoading = true;
+    if (chat.lastSolverDiagnostics.length === 0 || chat.buildLoading) return;
+    chat.buildLoading = true;
     startStream();
-    buildError = null;
-    justApplied = false;
+    chat.buildError = null;
+    chat.justApplied = false;
     const balanceBefore = aiService.account?.balance_micros ?? null;
 
-    chatMessages.push({ role: 'user', text: t('ai.fixRequest') });
-    chatMessages.push({ role: 'ai', text: t('ai.fixing'), isBuilding: true });
+    chat.messages.push({ role: 'user', text: t('ai.fixRequest') });
+    chat.messages.push({ role: 'ai', text: t('ai.fixing'), isBuilding: true });
     scrollChatToBottom();
 
     try {
@@ -1026,14 +955,14 @@
         mode,
         ctx,
         currentSnap,
-        historyToSend(conversationHistory),
-        lastSolverDiagnostics,
+        historyToSend(chat.history),
+        chat.lastSolverDiagnostics,
         undefined,
         { pro: inPro, onProgress: onStreamProgress },
       );
 
       clearLivePreview();
-      chatMessages = chatMessages.filter(m => !m.isBuilding);
+      chat.messages = chat.messages.filter(m => !m.isBuilding);
 
       rememberExchange('Fix the solver issues', [], resp);
       recordResponse(resp);
@@ -1054,7 +983,7 @@
         && Array.isArray(snap.elements) && (snap.elements as unknown[]).length > 0;
 
       if (resp.scopeRefusal || !hasStructure) {
-        chatMessages.push({
+        chat.messages.push({
           role: 'ai',
           text: resp.message || t('ai.couldNotFix'),
           meta: resp.meta ? { modelUsed: resp.meta.modelUsed, latencyMs: resp.meta.latencyMs, tokens: resp.meta.inputTokens + resp.meta.outputTokens } : undefined,
@@ -1065,8 +994,8 @@
 
       const validation = validateSnapshot(snap);
       if (!validation.valid) {
-        chatMessages.push({ role: 'ai', text: resp.message || t('ai.fixedHasIssues') });
-        chatMessages.push({ role: 'system', tone: 'error', text: t('ai.validationFailed'), detail: validation.errors.join('\n') });
+        chat.messages.push({ role: 'ai', text: resp.message || t('ai.fixedHasIssues') });
+        chat.messages.push({ role: 'system', tone: 'error', text: t('ai.validationFailed'), detail: validation.errors.join('\n') });
         scrollChatToBottom();
         return;
       }
@@ -1075,8 +1004,8 @@
 
       historyStore.pushState();
       fastRebuild(normalizedSnap as unknown as ModelSnapshot);
-      pendingDraft = normalizedSnap;
-      lastSolverDiagnostics = [];
+      chat.pendingDraft = normalizedSnap;
+      chat.lastSolverDiagnostics = [];
 
       pushDraftMessage({
         role: 'ai',
@@ -1090,21 +1019,21 @@
       }, resp.meta, balanceBefore);
       scrollChatToBottom();
     } catch (e: any) {
-      chatMessages = chatMessages.filter(m => !m.isBuilding);
+      chat.messages = chat.messages.filter(m => !m.isBuilding);
       recordFailure(e);
       if (e instanceof AiToolCallError) rememberFailure('Fix the solver issues', [], e);
-      chatMessages.push({ role: 'ai', text: e.message || t('ai.fixFailed') });
+      chat.messages.push({ role: 'ai', text: e.message || t('ai.fixFailed') });
       scrollChatToBottom();
     } finally {
       clearLivePreview();
-      buildLoading = false;
+      chat.buildLoading = false;
     }
   }
 
   function showBuildingDraft(resp: BuildModelResponse, request: string, balanceBefore: number | null, before?: ChatMessage) {
     const spec = resp.building! as AnyBuildingSpec;
     const draft = placeBuilding(spec);
-    pendingDraft = draft;
+    chat.pendingDraft = draft;
     const kept = carryHandEdits(buildingAssumptions(spec, request, concreteName()), before?.assumptions ?? [], before?.edited ?? []);
     pushDraftMessage({
       role: 'ai',
@@ -1123,7 +1052,7 @@
   function showBridgeDraft(resp: BuildModelResponse, request: string, balanceBefore: number | null) {
     const spec = $state.snapshot(resp.bridge!) as BridgeSpec;
     const draft = placeDraft(() => placeBridge(spec));
-    pendingDraft = draft;
+    chat.pendingDraft = draft;
     pushDraftMessage({
       role: 'ai',
       text: resp.message,
@@ -1139,7 +1068,7 @@
     const spec = resp.generated!;
     let placed = { material: '', assumptionKeys: [] as string[] };
     const draft = placeDraft(() => { placed = placeGenerated(spec, new Date().toISOString()); });
-    pendingDraft = draft;
+    chat.pendingDraft = draft;
     const kept = carryHandEdits(generatedAssumptions(spec, request, placed.material, inPro), before?.assumptions ?? [], before?.edited ?? []);
     pushDraftMessage({
       role: 'ai',
@@ -1180,8 +1109,8 @@
   }
 
   function handleAbortBuild() {
-    if (abortController) {
-      abortController.abort();
+    if (chat.abortController) {
+      chat.abortController.abort();
     }
   }
 
@@ -1189,34 +1118,34 @@
 
   /** The app's review of the solved model, and the AI's reading of it when an AI is set up; solves first when there are no results. */
   async function reviewTurn(text: string) {
-    if (reviewing || buildLoading || pendingDraft || !hasModelOnCanvas) return;
-    reviewing = true;
-    justApplied = false;
+    if (chat.reviewing || chat.buildLoading || chat.pendingDraft || !hasModelOnCanvas) return;
+    chat.reviewing = true;
+    chat.justApplied = false;
     examplesUi.dismissStart(tabManager.activeTabId);
-    chatMessages.push({ role: 'user', text: text || t('ai.chip.review') });
+    chat.messages.push({ role: 'user', text: text || t('ai.chip.review') });
     scrollChatToBottom();
     try {
       if (!hasResults) {
-        chatMessages.push({ role: 'system', tone: 'info', text: t('ai.review.solving') });
+        chat.messages.push({ role: 'system', tone: 'info', text: t('ai.review.solving') });
         scrollChatToBottom();
         const outcome = await solveNow();
         if (!outcome.ok) {
-          chatMessages.push({ role: 'system', tone: 'error', text: t('ai.review.solveFailed'), detail: outcome.error });
+          chat.messages.push({ role: 'system', tone: 'error', text: t('ai.review.solveFailed'), detail: outcome.error });
           return;
         }
       }
-      chatMessages.push({ role: 'ai', text: t('ai.review.intro'), ...(aiEnabled ? { aiReview: 'running' as const } : {}) });
-      const at = chatMessages.length - 1;
+      chat.messages.push({ role: 'ai', text: t('ai.review.intro'), ...(aiEnabled ? { aiReview: 'running' as const } : {}) });
+      const at = chat.messages.length - 1;
       reviewInto(at);
       if (aiEnabled) await aiReviewInto(at);
     } finally {
-      reviewing = false;
+      chat.reviewing = false;
       scrollChatToBottom();
     }
   }
 
   async function aiReviewInto(index: number) {
-    const msg = chatMessages[index];
+    const msg = chat.messages[index];
     if (!msg) return;
     msg.aiReview = 'running';
     msg.aiReviewError = undefined;
@@ -1232,33 +1161,36 @@
 
   /** A fresh conversation: the chat and what the AI remembers of it go, the model stays. */
   function newConversation() {
-    if (pendingDraft || buildLoading || modelBusy) return;
-    chatMessages = [];
-    conversationHistory = [];
-    buildError = null;
-    justApplied = false;
-    lastSolverDiagnostics = [];
-    mode = 'auto';
+    if (chat.busy) return;
+    void chat.reset();
+  }
+
+  async function resumeChat(saved: SavedChat) {
+    if (chat.busy) return;
+    await chat.resume(saved);
+    chat.messages.push({ role: 'system', tone: 'info', text: t('ai.chats.resumed') });
+    showChats = false;
+    scrollChatToBottom();
   }
 
   /** The person's words, or a leading /mode, sent where the mode says. */
   function send(opts: { text?: string } = {}) {
-    const raw = (opts.text ?? chatInput).trim();
-    const slash = pendingDraft ? null : slashMode(raw);
-    const chosen = slash?.mode ?? mode;
+    const raw = (opts.text ?? chat.input).trim();
+    const slash = chat.pendingDraft ? null : slashMode(raw);
+    const chosen = slash?.mode ?? chat.mode;
     const text = slash ? slash.rest : raw;
     if (slash && !text && slash.mode !== 'review') {
-      mode = slash.mode;
-      if (opts.text === undefined) chatInput = '';
+      chat.mode = slash.mode;
+      if (opts.text === undefined) chat.input = '';
       return;
     }
-    if (chosen === 'review' && !pendingDraft) {
-      if (opts.text === undefined) chatInput = '';
+    if (chosen === 'review' && !chat.pendingDraft) {
+      if (opts.text === undefined) chat.input = '';
       void reviewTurn(text);
       return;
     }
-    if (opts.text === undefined && !buildLoading && !modelBusy && tray.pending === 0) chatInput = '';
-    void handleBuildSend({ text, intent: pendingDraft || chosen === 'auto' || chosen === 'review' ? undefined : chosen });
+    if (opts.text === undefined && !chat.buildLoading && !modelBusy && tray.pending === 0) chat.input = '';
+    void handleBuildSend({ text, intent: chat.pendingDraft || chosen === 'auto' || chosen === 'review' ? undefined : chosen });
   }
 
   /*
@@ -1295,16 +1227,22 @@
         : tp('ai.key.using', { provider: PROVIDER_ACCOUNT[aiKeys.active.provider] })) : ''}
       trial={aiKeys.active?.service && aiService.account && !aiService.funded && !aiService.purchasable && !aiService.account.balance_request ? () => feedbackDialog.requestAiTokens(() => void aiService.refresh()) : undefined}
       onManage={() => (showKeySettings = true)}
-      manageDisabled={!!pendingDraft || buildLoading}
+      manageDisabled={!!chat.pendingDraft || chat.buildLoading}
       onNew={newConversation}
-      newDisabled={!!pendingDraft || buildLoading || modelBusy || chatMessages.length === 0}
-      onHandoff={hasModelOnCanvas && !pendingDraft && !buildLoading ? copyForAssistant : undefined}
+      newDisabled={chat.busy || chat.messages.length === 0}
+      onHistory={() => { showKeySettings = false; showChats = true; }}
+      historyDisabled={chat.busy}
+      onHandoff={hasModelOnCanvas && !chat.pendingDraft && !chat.buildLoading ? copyForAssistant : undefined}
     />
   {/if}
 
-  {#if (!aiEnabled || showKeySettings) && !pendingDraft}
+  {#if (!aiEnabled || showKeySettings) && !chat.pendingDraft}
     <div class="drawer-body">
       <AiKeySettings onDone={aiEnabled ? () => (showKeySettings = false) : undefined} />
+    </div>
+  {:else if showChats && !chat.busy}
+    <div class="drawer-body">
+      <AiChatHistory current={chat.id} onResume={(c) => void resumeChat(c)} onBack={() => (showChats = false)} />
     </div>
   {:else}
     <div
@@ -1319,7 +1257,7 @@
     >
       <!-- Chat messages -->
       <div class="chat-messages" bind:this={chatContainer}>
-        {#if chatMessages.length === 0}
+        {#if chat.messages.length === 0}
           <div class="chat-empty">
             <span class="chat-empty-mark" aria-hidden="true">△</span>
             <p class="chat-empty-title">
@@ -1332,13 +1270,13 @@
                 <button
                   class="chat-chip"
                   disabled={!aiEnabled}
-                  onclick={() => (chatInput = t(k))}
+                  onclick={() => (chat.input = t(k))}
                 >{t(k)}</button>
               {/each}
             </div>
           </div>
         {/if}
-        {#each chatMessages as msg, i}
+        {#each chat.messages as msg, i}
           <div class="chat-msg chat-{msg.role}" class:building={msg.isBuilding}>
             {#if msg.role === 'system'}
               <div class="chat-status tone-{msg.tone ?? 'info'}" role={msg.tone === 'error' ? 'alert' : 'status'} data-testid="ai-status">
@@ -1365,28 +1303,28 @@
               <div class="change-summary">{msg.changeSummary}</div>
             {/if}
             {#if msg.comparison}
-              <CompareCard rows={msg.comparison} progress={msg.comparisonNow ?? ''} done={!comparing || msg.recommended !== undefined} recommended={msg.recommended ?? -1} taken={msg.taken ?? -1} hypotheses={msg.hypotheses ?? []} busy={comparing || sizingIndex >= 0 || !!pendingDraft} onTake={(k) => takeCompared(i, k)} />
+              <CompareCard rows={msg.comparison} progress={msg.comparisonNow ?? ''} done={!chat.comparing || msg.recommended !== undefined} recommended={msg.recommended ?? -1} taken={msg.taken ?? -1} hypotheses={msg.hypotheses ?? []} busy={chat.comparing || chat.sizingIndex >= 0 || !!chat.pendingDraft} onTake={(k) => takeCompared(i, k)} />
             {/if}
             {#if msg.review}
-              <SeniorReviewCard review={msg.review} sizing={modelBusy} blocked={!!pendingDraft} progress={sizingIndex === i ? sizingNow : ''} onSize={() => sizeSteel(i)} onAskFix={() => askFixReview(i)} />
+              <SeniorReviewCard review={msg.review} sizing={modelBusy} blocked={!!chat.pendingDraft} progress={chat.sizingIndex === i ? chat.sizingNow : ''} onSize={() => sizeSteel(i)} onAskFix={() => askFixReview(i)} />
             {/if}
             {#if msg.aiReview !== undefined}
-              <AiReviewCard review={msg.aiReview} error={msg.aiReviewError} busy={reviewing || buildLoading} onRerun={() => void aiReviewInto(i)} />
+              <AiReviewCard review={msg.aiReview} error={msg.aiReviewError} busy={chat.reviewing || chat.buildLoading} onRerun={() => void aiReviewInto(i)} />
             {/if}
             {#if __PUBLIC_FEATURES__.aiKnowledge && msg.knowledge}
-              <KnowledgeCard brief={msg.knowledge.brief} knowledge={msg.knowledge.knowledge} chosen={msg.knowledge.chosen} busy={modelBusy || buildLoading || !!pendingDraft} estimate={(c) => knowledgeCost(i, c)} onChoose={(c) => chooseKnowledge(i, c)} />
+              <KnowledgeCard brief={msg.knowledge.brief} knowledge={msg.knowledge.knowledge} chosen={msg.knowledge.chosen} busy={modelBusy || chat.buildLoading || !!chat.pendingDraft} estimate={(c) => knowledgeCost(i, c)} onChoose={(c) => chooseKnowledge(i, c)} />
             {/if}
             {#if msg.ask}
-              <AiAskCard ask={msg.ask} answered={!!msg.answered} active={!msg.answered && !buildLoading && i === lastAskIndex} onAnswer={(a) => answerAsk(i, a)} />
+              <AiAskCard ask={msg.ask} answered={!!msg.answered} active={!msg.answered && !chat.buildLoading && i === lastAskIndex} onAnswer={(a) => answerAsk(i, a)} />
             {/if}
             {#if msg.draft}
               <AiDraftCard
                 assumptions={msg.assumptions}
                 findings={msg.findings}
                 trust={msg.trust}
-                pending={i === pendingIndex && !!pendingDraft}
+                pending={i === chat.pendingIndex && !!chat.pendingDraft}
                 fate={msg.fate}
-                editable={!!(msg.building || msg.generated) && !buildLoading}
+                editable={!!(msg.building || msg.generated) && !chat.buildLoading}
                 onRedraft={(edits) => handleRedraft(i, edits)}
                 onEditing={(v) => (editingDraft = v)}
                 onAskFix={(checks) => handleBuildSend({ text: t('ai.check.askFixMessage'), checks: [...checks, ...draftIssueLines().map(findingLine)] })}
@@ -1398,30 +1336,33 @@
                 <pre>{msg.rawAiResponse}</pre>
               </details>
             {/if}
+            {#if msg.fate && !msg.draft}
+              <div class="chat-meta" data-testid="ai-saved-fate">{t(`ai.draft.fate.${msg.fate}`)}</div>
+            {/if}
             {#if msg.meta && !msg.trust}
               <div class="chat-meta">{msg.meta.modelUsed} · {msg.meta.latencyMs}ms · {msg.meta.tokens} tok</div>
             {/if}
           </div>
         {/each}
-        {#if buildError}
-          <div class="error-box">{buildError}</div>
+        {#if chat.buildError}
+          <div class="error-box">{chat.buildError}</div>
         {/if}
       </div>
 
-      {#if pendingDraft}
+      {#if chat.pendingDraft}
         <div class="draft-actions">
-          <button class="draft-btn draft-apply" onclick={handleApply} disabled={!aiEnabled || editingDraft || buildLoading} data-testid="ai-apply">{t('pro.apply')}</button>
-          <button class="draft-btn draft-cancel" onclick={handleCancel} disabled={buildLoading} data-testid="ai-discard">{t('ai.draft.discard')}</button>
+          <button class="draft-btn draft-apply" onclick={handleApply} disabled={!aiEnabled || editingDraft || chat.buildLoading} data-testid="ai-apply">{t('pro.apply')}</button>
+          <button class="draft-btn draft-cancel" onclick={handleCancel} disabled={chat.buildLoading} data-testid="ai-discard">{t('ai.draft.discard')}</button>
         </div>
       {/if}
 
-      <AiBuildStatus waiting={buildLoading} phase={streamPhase} counts={streamCounts} startedAt={buildStartedAt} />
+      <AiBuildStatus waiting={chat.buildLoading} phase={chat.streamPhase} counts={chat.streamCounts} startedAt={chat.buildStartedAt} />
       <div class="composer-area">
-        {#if !pendingDraft && !buildLoading && !reviewing && chatMessages.length > 0 && (hasModelOnCanvas || (justApplied && lastSolverDiagnostics.length > 0))}
+        {#if !chat.pendingDraft && !chat.buildLoading && !chat.reviewing && chat.messages.length > 0 && (hasModelOnCanvas || (chat.justApplied && chat.lastSolverDiagnostics.length > 0))}
           <div class="next-actions" data-testid="ai-next-actions">
-            {#if justApplied && lastSolverDiagnostics.length > 0}
+            {#if chat.justApplied && chat.lastSolverDiagnostics.length > 0}
               <button type="button" class="next-chip fix-issues-btn" onclick={handleFixIssues} disabled={!aiEnabled}>
-                {lastSolverDiagnostics.length > 1 ? tp('ai.fixIssuesMany', { n: lastSolverDiagnostics.length }) : t('ai.fixIssuesOne')}
+                {chat.lastSolverDiagnostics.length > 1 ? tp('ai.fixIssuesMany', { n: chat.lastSolverDiagnostics.length }) : t('ai.fixIssuesOne')}
               </button>
             {/if}
             {#if hasModelOnCanvas}
@@ -1429,27 +1370,27 @@
             {/if}
           </div>
         {/if}
-        {#if readsPlans && !pendingDraft && !buildLoading && (planFiles.length > 0 || chatMessages.length === 0 || planReading.reading)}
+        {#if readsPlans && !chat.pendingDraft && !chat.buildLoading && (chat.planFiles.length > 0 || chat.messages.length === 0 || planReading.reading)}
           <div class="plan-offer" data-testid="ai-plan-offer">
-            <span>{planFiles.length ? t('planRead.offer.files') : planReading.reading ? t('planRead.offer.open') : t('planRead.offer.start')}</span>
-            <button type="button" class="next-chip" onclick={() => { planReading.openWith(planFiles); planFiles = []; tray.take(); }} data-testid="ai-plan-open">{planReading.reading && !planFiles.length ? t('planRead.offer.openBtn') : t('planRead.offer.btn')}</button>
+            <span>{chat.planFiles.length ? t('planRead.offer.files') : planReading.reading ? t('planRead.offer.open') : t('planRead.offer.start')}</span>
+            <button type="button" class="next-chip" onclick={() => { planReading.openWith(chat.planFiles); chat.planFiles = []; tray.take(); }} data-testid="ai-plan-open">{planReading.reading && !chat.planFiles.length ? t('planRead.offer.openBtn') : t('planRead.offer.btn')}</button>
           </div>
         {/if}
         <AiAttachmentStrip {tray} />
-        {#if hasModelOnCanvas && !pendingDraft && (uiStore.selectedElements.size > 0 || uiStore.selectedNodes.size > 0)}
+        {#if hasModelOnCanvas && !chat.pendingDraft && (uiStore.selectedElements.size > 0 || uiStore.selectedNodes.size > 0)}
           <p class="selection-chip" data-testid="ai-selection-chip">{uiStore.selectedElements.size > 0 ? tpn('ai.selectionMembers', uiStore.selectedElements.size) : tpn('ai.selectionNodes', uiStore.selectedNodes.size)}</p>
         {/if}
         <AiComposer
-          bind:value={chatInput}
-          bind:mode
-          placeholder={pendingDraft ? t('ai.draft.correctPlaceholder') : t('ai.composer.placeholder')}
-          disabled={!aiEnabled || buildLoading || editingDraft || modelBusy}
-          canSend={aiEnabled && (!!chatInput.trim() || tray.items.length > 0) && tray.pending === 0 && !editingDraft && !modelBusy}
-          loading={buildLoading}
-          correcting={!!pendingDraft}
+          bind:value={chat.input}
+          bind:mode={chat.mode}
+          placeholder={chat.pendingDraft ? t('ai.draft.correctPlaceholder') : t('ai.composer.placeholder')}
+          disabled={!aiEnabled || chat.buildLoading || editingDraft || modelBusy}
+          canSend={aiEnabled && (!!chat.input.trim() || tray.items.length > 0) && tray.pending === 0 && !editingDraft && !modelBusy}
+          loading={chat.buildLoading}
+          correcting={!!chat.pendingDraft}
           {tray}
           {takesImages}
-          attachDisabled={!aiEnabled || buildLoading || modelBusy}
+          attachDisabled={!aiEnabled || chat.buildLoading || modelBusy}
           onSend={() => send()}
           onStop={handleAbortBuild}
           onPaste={handlePaste}
