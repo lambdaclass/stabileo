@@ -579,6 +579,46 @@
         }
       }
     ],
+    "Cirsoc303SizingInput": [
+      {
+        "origin": "src/postprocess/cold_formed/sizing.rs::Cirsoc303SizingInput",
+        "shape": {
+          "fields": {
+            "members": {
+              "seq": {
+                "ref": "SizingMember"
+              }
+            }
+          },
+          "flatten": [],
+          "kind": "struct"
+        }
+      }
+    ],
+    "Cirsoc303SizingResult": [
+      {
+        "origin": "src/postprocess/cold_formed/sizing.rs::Cirsoc303SizingResult",
+        "shape": {
+          "fields": {
+            "alternatives": {
+              "seq": {
+                "ref": "SizingAlternative"
+              }
+            },
+            "heldBy": {
+              "seq": {
+                "ref": "Msg"
+              }
+            },
+            "refused": {
+              "ref": "Msg"
+            }
+          },
+          "flatten": [],
+          "kind": "struct"
+        }
+      }
+    ],
     "Combination": [
       {
         "origin": "src/loads/cirsoc101_combinations.rs::Combination",
@@ -1427,6 +1467,50 @@
           "fields": {
             "results": {
               "ref": "AnalysisResults3D"
+            }
+          },
+          "flatten": [],
+          "kind": "struct"
+        }
+      }
+    ],
+    "SectionAnswer": [
+      {
+        "origin": "src/postprocess/cold_formed/cirsoc303.rs::SectionAnswer",
+        "shape": {
+          "fields": {
+            "refused": {
+              "ref": "Msg"
+            }
+          },
+          "flatten": [],
+          "kind": "struct"
+        }
+      }
+    ],
+    "SizingAlternative": [
+      {
+        "origin": "src/postprocess/cold_formed/sizing.rs::SizingAlternative",
+        "shape": {
+          "fields": {
+            "reasons": {
+              "seq": {
+                "ref": "Msg"
+              }
+            }
+          },
+          "flatten": [],
+          "kind": "struct"
+        }
+      }
+    ],
+    "SizingMember": [
+      {
+        "origin": "src/postprocess/cold_formed/sizing.rs::SizingMember",
+        "shape": {
+          "fields": {
+            "member": {
+              "map": "opaque"
             }
           },
           "flatten": [],
