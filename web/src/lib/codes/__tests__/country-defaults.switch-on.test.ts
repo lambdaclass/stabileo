@@ -50,8 +50,8 @@ describe('a new project starts from the codes of its country', () => {
     expect(ids('IN')).toMatchObject({ basis: 'is456-basis', loads: 'is875-loads', wind: null, snow: null, seismic: null, thermal: null, concrete: 'aci-aisc', steel: 'aisc360-22' });
   });
 
-  it('Colombia: the NSR-10 for the loads and the earthquake, ACI 318 and AISC 360 for design', () => {
-    expect(ids('CO')).toMatchObject({ basis: 'nsr10-basis', loads: 'nsr10-loads', wind: 'nsr10-wind', snow: 'nsr10-hail', seismic: 'nsr10-seismic', thermal: null, concrete: 'aci-aisc', steel: 'aisc360-22' });
+  it('Colombia: the NSR-10 for the loads, the earthquake and steel (Título F.2), ACI 318 for concrete', () => {
+    expect(ids('CO')).toMatchObject({ basis: 'nsr10-basis', loads: 'nsr10-loads', wind: 'nsr10-wind', snow: 'nsr10-hail', seismic: 'nsr10-seismic', thermal: null, concrete: 'aci-aisc', steel: 'nsr10-f2' });
   });
 
   it('a country whose codes Stabileo has not adapted yet takes the American ones', () => {

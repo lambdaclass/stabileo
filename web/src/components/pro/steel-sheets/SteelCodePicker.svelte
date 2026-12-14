@@ -8,9 +8,11 @@
 
   let { compact = false }: { compact?: boolean } = $props();
   const AISC_ASSUMPTIONS = ['steelSheet.aisc.basis', 'steelSheet.aisc.loadHeight', 'steelSheet.aisc.slenderness', 'steelSheet.aisc.lv'];
+  const NSR_ASSUMPTIONS = ['steelSheet.nsr.scope', 'steelSheet.aisc.loadHeight', 'steelSheet.nsr.slenderness', 'steelSheet.aisc.lv'];
   const assumes = $derived(
     steelSheets.code === 'cirsoc301-2018' ? CIRSOC301_JS_ASSUMPTIONS.map((k) => t(k)).join(' · ')
       : steelSheets.code === 'aisc360-22' ? AISC_ASSUMPTIONS.map((k) => t(k)).join(' · ')
+      : steelSheets.code === 'nsr10-f2' ? NSR_ASSUMPTIONS.map((k) => t(k)).join(' · ')
         : t(EC3.coverageKey),
   );
 </script>

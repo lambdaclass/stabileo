@@ -42,7 +42,7 @@ import { extractBeamStationBuffer3D, extractBeamStationsGrouped3D, isSolverReady
 import { autoVerifyFromResults, type AutoVerifyModelData, type AutoVerifyOptions } from './auto-verify';
 import type { ElementVerification } from './codes/argentina/cirsoc201';
 import {
-  checkSteelInteraction, steelShapeOf, verifyFlangeCases, withUndeclaredData, worseSteelVerification, steelParamsForDemand,
+  checkSteelInteraction, engineSpec, steelShapeOf, verifyFlangeCases, withUndeclaredData, worseSteelVerification, steelParamsForDemand,
   type SteelVerification, type SteelDesignParams, type SteelSpec, type SteelInteractionResult, type TensionConnection,
 } from './codes/argentina/cirsoc301';
 import { steelNotEvaluated, steelRatio, steelResultLine, steelVerdict, worseSteel } from './codes/argentina/cirsoc301-verdict';
@@ -1066,7 +1066,7 @@ function checkCompleteSteelMember(
   };
 
   const sdp: SteelDesignParams = {
-    ...(opts.spec ? { spec: opts.spec } : {}),
+    ...(opts.spec ? { spec: engineSpec(opts.spec) } : {}),
     Fy: material.fy!,
     Fu: (material as SteelMaterialData).fu!,
     E: (material as SteelMaterialData).e!,

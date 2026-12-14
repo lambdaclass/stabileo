@@ -54,9 +54,9 @@ test.describe('@smoke project codes by country', () => {
 
   test.describe('Colombia', () => {
     test.use({ appCountry: 'CO' });
-    test('the NSR-10 for the loads and the earthquake, ACI 318 and AISC 360 for design', async ({ pro: page }) => {
+    test('the NSR-10 for the loads, the earthquake and steel, ACI 318 for concrete', async ({ pro: page }) => {
       await openRegulations(page);
-      for (const [role, id] of Object.entries({ basis: 'nsr10-basis', loads: 'nsr10-loads', wind: 'nsr10-wind', snow: 'nsr10-hail', seismic: 'nsr10-seismic', concrete: 'aci-aisc', steel: 'aisc360-22' })) {
+      for (const [role, id] of Object.entries({ basis: 'nsr10-basis', loads: 'nsr10-loads', wind: 'nsr10-wind', snow: 'nsr10-hail', seismic: 'nsr10-seismic', concrete: 'aci-aisc', steel: 'nsr10-f2' })) {
         await expect(picked(page, role), role).toHaveValue(id);
       }
     });

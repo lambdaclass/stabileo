@@ -23,6 +23,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'autoLoad.familyName.colombia',
   'loads.nsr.seismic.derivation.mass',
   'loads.nsr.seismic.derivation.period',
+  'steelSheet.country.CO',
   'regulations.name.inpres103iii',
   'regulations.name.cirsoc601',
   'regulations.name.en1992_1_1Uk',
