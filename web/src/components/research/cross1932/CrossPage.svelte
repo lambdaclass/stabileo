@@ -89,7 +89,7 @@
     kAB: num(paper.fig1.relativeIOverL.AB), kBC: num(paper.fig1.relativeIOverL.BC), kCD: num(paper.fig1.relativeIOverL.CD), kDE: num(paper.fig1.relativeIOverL.DE),
     kCF: num(paper.fig1.relativeIOverL.CF), kCG: num(paper.fig1.relativeIOverL.CG),
     femBC: num(fem.BC), femC: num(fem.CD), femD: num(fem.DC), femCF: num(fem.CF), femF: num(fem.F), femG: num(fem.G), femT: num(fem.cantilever),
-    u: num(30), fC: '4 : 2 : 5 : 1', dC: [10, 5, 12.5, 2.5].map((v) => num(v, { dp: 1 })).join(', '),
+    u: num(30), fC: '4 : 2 : 5 : 1', dC: [10, 5, 12.5, 2.5].map((v) => num(v)).join('; '),
     cdExact: kn(refExact.CD[0]), cd6: kn(paper.table1.values[5][4]),
     u0: kn(ref.rows[0].unbalance, 0), u6: kn(ref.rows[6].unbalance), g6: num(ref.convergence.forward[6], { sig: 2 }),
     held: num(pilkeyCheck('pilkey-girder-held'), { dp: 1 }), sway: num(pilkeyCheck('pilkey-girder-sway'), { dp: 1 }), pct: num(pilkeyCheck('pilkey-sway-percent'), { dp: 2 }),
