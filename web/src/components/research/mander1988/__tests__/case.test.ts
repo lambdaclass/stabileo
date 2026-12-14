@@ -45,7 +45,7 @@ describe('Mander, Priestley and Park (1988), the confinement model in the page',
     expect(col.section.fibers.length).toBe(data.fibers.length);
     col.section.fibers.forEach((f, i) => f.forEach((x, j) => expect(Math.abs(x - data.fibers[i][j])).toBeLessThan(1e-12)));
     for (const v of VARIANTS) {
-      const want = data.materials[v] as Record<string, number | string>[];
+      const want = data.materials[v] as unknown as Record<string, number | string>[];
       col.mats[v].forEach((m, i) => {
         for (const [key, x] of Object.entries(want[i])) {
           if (typeof x === 'number') expect(rel(m[key] as number, x)).toBeLessThan(1e-10);

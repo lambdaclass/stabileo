@@ -537,7 +537,7 @@ export async function curve(w: Wasm, col: Column, variant: Variant, stopped: () 
   const gap = (s: State) => s.eps0 - s.phi * lim.y - lim.strain;
   const kr = solver.rotationalShare();
   const solve = (phi: number, from: Found) => ({ phi, ...solver.stateAt(phi, from.s.eps0, [from.x[0], from.x[1] + (phi - from.phi) * kr]) });
-  let end: Curve['end'] = 'limit';
+  let end = 'limit' as Curve['end'];
   let reason = '';
   const fail = (e: unknown, where: string) => {
     end = e instanceof AxialLimit ? 'axial' : 'failed';
