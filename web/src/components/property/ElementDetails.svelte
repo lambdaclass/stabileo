@@ -13,6 +13,7 @@
   import type { GradeRegion } from '../../lib/data/structural-grades';
   import type { MaterialPreset } from '../../lib/data/material-presets';
   import type { SectionProperties } from '../../lib/data/section-shapes';
+  import { AMORPHOUS_FIELDS } from '../../lib/section/section-choice';
 
   const is3DMode = $derived(uiStore.is3DWorkspace);
 
@@ -63,7 +64,7 @@
       iy: data.iy,
       iz: data.iz,
       j: data.j,
-      // No shape, b, h, tw, tf, t — amorphous section
+      ...AMORPHOUS_FIELDS,
     });
     modelStore.updateElementSection(sectionChangerTargetElemId, secId);
     resultsStore.clear();

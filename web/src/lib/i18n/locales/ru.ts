@@ -11863,6 +11863,7 @@ const ru: Translations = {
   'appShell.panelRight': "Переместить панель вправо",
   'appShell.projectSettings': "Свойства проекта",
   'appShell.discord': "Сообщество Stabileo в Discord",
+  'appShell.feedbackShort': "Связаться",
   'appShell.feedbackTip': "Ошибка, вопрос или чего-то не хватает: команда Stabileo это читает.",
   'appShell.workspace': "Режим",
   'appShell.homeView': "Исходный вид",
