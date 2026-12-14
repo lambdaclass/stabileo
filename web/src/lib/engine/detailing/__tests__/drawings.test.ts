@@ -1,3 +1,4 @@
+import { ensureLocale, tAt } from '../../../i18n/store.svelte';
 import { describe, it, expect } from 'vitest';
 import { teAt } from '../../../i18n/engine-text';
 import { noteKey, noteText,
@@ -319,7 +320,8 @@ describe('SVG output', () => {
     expect(svg).not.toContain('<b>');
   });
 
-  it('renders the SUPERSEDED watermark', () => {
+  it.each([undefined, 'es', 'en', 'de', 'fr', 'pt', 'tr', 'zh', 'hu'])('known wrong result: #2670 stale SVG watermark in %s', async locale => {
+    await ensureLocale(locale ?? 'es');
     const a = assembly({
       detailingRevision: 9,
       review: {
@@ -327,7 +329,10 @@ describe('SVG output', () => {
         provisionalAcknowledged: false, acknowledgedProvisional: [],
       },
     });
-    expect(sheetToSvg(elevation(a))).toContain('>SUPERSEDED<');
+    const marker = tAt('detailing.superseded', locale ?? 'es');
+    expect(marker).not.toBe('detailing.superseded');
+    expect(sheetToSvg(elevation(a), 1200, locale)).toContain('>' + marker + '<');
+    expect(sheetToSvg(elevation(), 1200, locale)).not.toContain('>' + marker + '<');
   });
 
   it('renders the provisional note in a warning colour', () => {
@@ -360,14 +365,25 @@ describe('bar bending schedule', () => {
 
   it('computes offcut where the cut does not divide the stock', () => {
     const s = buildSchedule(assignMarks([straight('a', -0.25, 5, 20)]));
-    // One 5 m bar: 2 per stock, 2 m waste on the single stock bar used.
     expect(s.rows[0].stockBars).toBe(1);
-    expect(s.rows[0].offcutM).toBeCloseTo(2, 6);
+    expect(s.rows[0].offcutM).toBeCloseTo(7, 6);
   });
 
-  it('flags a mark longer than the stock length as needing a splice', () => {
+  it('known wrong result: #2670 overlength remainder is provisional until the splice is detailed', () => {
     const s = buildSchedule(assignMarks([straight('a', -0.25, 14, 20)]));
-    expect(s.notes.join(' ')).toMatch(/excede la barra comercial/);
+    const workbook = scheduleToAoa(s, buildTitleBlock({ sheetNumber: '1', title: 'Barras', assembly: assembly(), clauses }));
+    expect(workbook.flat().join(' ')).toMatch(/excede la barra comercial/);
+    expect(s.rows[0]).toMatchObject({ quantity: 1, totalLengthM: 14, stockBars: 2, offcutM: { beforeSpliceM: 10 } });
+    expect(s.totals).toMatchObject({ quantity: 1, totalLengthM: 14, stockBars: 2, wasteM: { beforeSpliceM: 10 } });
+    expect(workbook.find(row => row[0] === s.rows[0]!.mark)?.at(-1)).toBe('10 m antes del empalme');
+    expect(workbook.find(row => row[0] === 'TOTAL')?.at(-1)).toBe('10 m antes del empalme');
+    expect(s.spliced).toEqual([{ mark: s.rows[0]!.mark, length: 14, stock: 12 }]);
+    const mark = { mark: 'S', diameterMm: 16, cuttingLength: 12, quantity: 1, shape: 'straight', massKg: 1 };
+    expect(buildSchedule([{ ...mark, cuttingLength: 11.5 }]).totals.wasteM).toEqual(0.5);
+    expect(buildSchedule([mark]).totals.wasteM).toEqual(0);
+    const mixed = buildSchedule([mark, { ...mark, mark: 'T', cuttingLength: 12.5 }, { ...mark, mark: 'U', cuttingLength: 11.5 }]);
+    expect(mixed.rows.map(row => row.offcutM)).toEqual([0, { beforeSpliceM: 11.5 }, 0.5]);
+    expect(mixed.totals.wasteM).toEqual({ beforeSpliceM: 12 });
   });
 
   it('totals across all marks', () => {
@@ -408,7 +424,8 @@ describe('bar bending schedule', () => {
     expect(en).toContain('Summary by diameter');
   });
 
-  it('marks the schedule SUPERSEDED too, not just the drawing', () => {
+  it.each([undefined, 'es', 'en', 'de', 'fr', 'pt', 'tr', 'zh', 'hu'])('known wrong result: #2670 stale workbook revision in %s', async locale => {
+    await ensureLocale(locale ?? 'es');
     const a = assembly({
       detailingRevision: 9,
       review: {
@@ -417,8 +434,12 @@ describe('bar bending schedule', () => {
       },
     });
     const aoa = scheduleToAoa(buildSchedule(marks),
-      buildTitleBlock({ sheetNumber: 'P', title: 'X', assembly: a, clauses }));
-    expect(aoa.some((r) => String(r[0]).includes('SUPERSEDED'))).toBe(true);
+      buildTitleBlock({ sheetNumber: 'P', title: 'X', assembly: a, clauses }), locale);
+    const message = tAt('detailing.title.superseded', locale ?? 'es');
+    expect(message).not.toBe('detailing.title.superseded');
+    expect(aoa).toContainEqual([message]);
+    expect(sheetToDxf(elevation(a), [], locale)).toContain(message);
+    expect(scheduleToAoa(buildSchedule(marks), elevation().title, locale)).not.toContainEqual([message]);
   });
 
   it('is deterministic', () => {

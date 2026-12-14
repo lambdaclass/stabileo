@@ -15,7 +15,7 @@ it('disabled integration features stay off without withdrawing anything main pub
   vi.stubGlobal('__PUBLIC_FEATURES__', { accounts: false, research: false, tools: false, diagramGame: false });
   expect([research(), tools(), diagramGame()]).toEqual([false, false, false]);
   const { SITE_NAV } = await import('../../components/site/site-nav');
-  expect(SITE_NAV.filter(item => item.kind === 'page').map(item => item.id)).toEqual(['examples', 'tools', 'research', 'blog']);
+  expect(SITE_NAV.filter(item => item.kind === 'page').map(item => item.id)).toEqual(['examples', 'tools', 'research', 'autoresearch', 'pricing', 'blog']);
   for (const path of mainPaths) {
     expect(publicFeatureEnabled(path), path).toBe(true);
     expect(publishedLocales(path), path).toContain('en');

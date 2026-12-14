@@ -23,6 +23,7 @@ const fixtures2D: Record<string, FixtureLoader> = {
   'color-map-demo': () => import('./fixtures/color-map-demo.json'),
   'truss': () => import('./fixtures/truss.json'),
   'warren-truss': () => import('./fixtures/warren-truss.json'),
+  'pratt-truss': () => import('./fixtures/pratt-truss.json'),
   'howe-truss': () => import('./fixtures/howe-truss.json'),
   'point-loads': () => import('./fixtures/point-loads.json'),
   'spring-support': () => import('./fixtures/spring-support.json'),

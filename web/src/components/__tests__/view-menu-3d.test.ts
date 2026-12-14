@@ -6,10 +6,10 @@ import { uiStore } from '../../lib/store/ui.svelte';
 import { barStyle } from '../../lib/viewport3d/view-menu';
 
 const noop = () => {};
-const menu = (pro: boolean) => render(ViewMenu3D, { props: { pro, onfit: noop, onview: noop, onprojection: noop, onclose: noop } }).body;
+const menu = (pro: boolean) => render(ViewMenu3D, { props: { pro, onfit: noop, onhome: noop, onview: noop, onprojection: noop, onclose: noop } }).body;
 const ids = (html: string) => [...html.matchAll(/data-testid="([^"]+)"/g)].map((m) => m[1]);
 const text = (html: string) => html.replace(/<!--[^>]*-->/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
-const CAMERA = ['cam-menu-pop', 'cam-fit', 'cam-view-top', 'cam-view-front', 'cam-view-side', 'cam-projection-perspective', 'cam-projection-orthographic', 'nav-plan-view', 'cam-clipping', 'cam-measure', 'cam-build-timelapse', 'cam-render', 'cam-bars-lines', 'cam-bars-sections'];
+const CAMERA = ['cam-menu-pop', 'cam-fit', 'cam-home', 'cam-view-top', 'cam-view-front', 'cam-view-side', 'cam-projection-perspective', 'cam-projection-orthographic', 'nav-plan-view', 'cam-clipping', 'cam-measure', 'cam-build-timelapse', 'cam-render', 'cam-bars-lines', 'cam-bars-sections'];
 
 afterEach(() => { setLocale('en'); uiStore.analysisMode = '3d'; uiStore.renderMode3D = 'wireframe'; });
 

@@ -71,6 +71,21 @@ export function shellPatches(pts: readonly XY[], values: readonly number[], leve
   return out;
 }
 
+/**
+ * A face's patches as one path per colour, in the order each colour first appears; a face of one
+ * colour is its own outline, so a mesh of thousands of shells writes one path per shell, not one per patch.
+ */
+export function patchesByColour(face: readonly XY[], patches: ReadonlyArray<{ pts: XY[]; value: number }>, colour: (v: number) => string): Map<string, XY[][]> {
+  const out = new Map<string, XY[][]>();
+  for (const p of patches) {
+    const c = colour(p.value);
+    const list = out.get(c);
+    if (list) list.push(p.pts); else out.set(c, [p.pts]);
+  }
+  if (out.size === 1) for (const c of out.keys()) out.set(c, [[...face]]);
+  return out;
+}
+
 /** The largest magnitude at a corner of a face the figure draws, and where that corner is. */
 export function drawnPeak(
   corners: ReadonlyMap<string, readonly number[]>,
@@ -112,11 +127,12 @@ export function drawShellMap(
   drawShells(undefined, undefined, (key, pts) => {
     const vs = field.corners.get(key);
     if (!vs || vs.length !== pts.length) return false;
-    for (const p of shellPatches(pts, vs, levels)) {
+    for (const [c, polys] of patchesByColour(pts, shellPatches(pts, vs, levels), colour)) {
       ctx.beginPath();
-      p.pts.forEach((q, k) => (k ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)));
-      ctx.closePath();
-      const c = colour(p.value);
+      for (const poly of polys) {
+        poly.forEach((q, k) => (k ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)));
+        ctx.closePath();
+      }
       ctx.fillStyle = c; ctx.fill();
       ctx.strokeStyle = c; ctx.lineWidth = 0.4; ctx.stroke();
     }

@@ -401,7 +401,11 @@ export function expandCombinations(
           choice.allowPattern ||= opts.patternsInCompanions === true || action === varying;
         }
       }
-      return slots.map(slot => 'choices' in slot ? { ...slot, picks: choicePicks(slot, opts) } : slot);
+      return slots.map(slot => 'choices' in slot ? {
+        ...slot,
+        picks: choicePicks(slot, __PUBLIC_FEATURES__.proPlatesUnified && spec.requiredSeismicSenses === 'both'
+          ? { ...opts, bothSenses: { ...opts.bothSenses, E: true } } : opts),
+      } : slot);
     };
     const missingDirections = new Map(actions.filter(action => isDirectional(action.symbol))
       .flatMap(action => action.cases.map(c => [c.id, c.name] as const)));

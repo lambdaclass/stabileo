@@ -1,0 +1,53 @@
+{
+  "checks": [
+    {
+      "id": "fixed-end-moments",
+      "metric": "Fig. 1 with every joint locked: largest |engine end moment - the fixed-end moment Cross assumed| (kN m) over the seven members",
+      "observed": 2e-12,
+      "passed": true,
+      "tolerance": 1e-9
+    },
+    {
+      "id": "fig1-exact",
+      "metric": "Fig. 1 with its joints held against translation: largest |engine - slope deflection| / 260 kN m over every member end",
+      "observed": 0.0,
+      "passed": true,
+      "tolerance": 1e-9
+    },
+    {
+      "id": "distribution-cycles",
+      "metric": "Fig. 1 held at the rotations moment distribution reaches after 0 to 16 cycles, simultaneous and one joint at a time in three orders: largest |engine - the distribution's moments after the carry-overs| / 260 kN m",
+      "observed": 1e-12,
+      "passed": true,
+      "tolerance": 1e-9
+    },
+    {
+      "id": "pilkey-held",
+      "metric": "Pilkey's bent with every joint held against translation: largest |engine - slope deflection without sway| / 1000 kN m",
+      "observed": 0.0,
+      "passed": true,
+      "tolerance": 1e-9
+    },
+    {
+      "id": "pilkey-sway",
+      "metric": "Pilkey's bent on its fixed bases (it sways): largest |engine - slope deflection with one sway unknown per floor, inextensible members| / 1000 kN m",
+      "observed": 3.00822e-6,
+      "passed": true,
+      "tolerance": 0.00001
+    },
+    {
+      "id": "pilkey-sway-axial",
+      "metric": "The same with member areas 100 times larger: the difference falls about 100 times, so it is the members' axial strain, which slope deflection leaves out",
+      "observed": 0.010705970176,
+      "passed": true,
+      "tolerance": 0.02
+    },
+    {
+      "id": "pilkey-correction",
+      "metric": "Pilkey's correction for sway by moment distribution (frame held at the floors, one displaced case per floor, mixed to balance each floor, 30 cycles): largest |engine with free sway - correction| / 1000 kN m",
+      "observed": 3.008219e-6,
+      "passed": true,
+      "tolerance": 0.00001
+    }
+  ]
+}

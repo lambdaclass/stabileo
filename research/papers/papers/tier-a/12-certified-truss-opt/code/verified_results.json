@@ -1,0 +1,2732 @@
+{
+  "n_benchmarks": 11,
+  "all_lean_verified": true,
+  "benchmarks": [
+    {
+      "name": "kirsch_3bar_singular_345",
+      "family": "Singular",
+      "mode": "kirsch_singular",
+      "description": "Rational 3-4-5 Kirsch (1990) 3-bar elastic truss with singular 1D whisker A3=0",
+      "nodes": 4,
+      "bars": 3,
+      "michell_lp_lb": 50.0,
+      "sos_conic_lb": 50.0,
+      "cert_lb": 50.0,
+      "cert_bound_exact": "50/1",
+      "interior_lb_exact": "571/7",
+      "interior_lb": 81.571429,
+      "global_ub": 50.0,
+      "michell_rescaled_ub": 81.571429,
+      "nlp_interior_ub": 81.571429,
+      "cert_gap_pct": 0.0,
+      "buckling_penalty_pct": 63.14,
+      "naive_overshoot_pct": 63.14,
+      "leaves": 2,
+      "solve_ms": 0.5,
+      "lean_verify_ms": 42.67,
+      "lean_stdout": "VERIFIED kirsch_3bar_singular_345: mode=kirsch_singular, wGlob=50/1, wInt=571/7",
+      "symbolic_45deg": {
+        "w_glob": 4.0,
+        "w_int_exact": "40/7",
+        "w_int": 5.714285714285714,
+        "gap_exact": "12/7",
+        "gap_pct": 42.86,
+        "euclidean_dist_lb": 2.44949
+      }
+    },
+    {
+      "name": "strut_buckling_1bar",
+      "family": "Canonical",
+      "mode": "buckling",
+      "description": "Single axially compressed Euler strut (L=4, P=10, K_buck=100)",
+      "nodes": 2,
+      "bars": 1,
+      "michell_lp_lb": 4.0,
+      "sos_conic_lb": 5.059644,
+      "root_secant_lb": Infinity,
+      "cert_lb": 5.0583,
+      "cert_bound_exact": "50583/10000",
+      "global_ub": 5.059644,
+      "michell_rescaled_ub": 5.059644,
+      "nlp_interior_ub": 5.059644,
+      "cert_gap_pct": 0.0266,
+      "buckling_penalty_pct": 26.49,
+      "naive_overshoot_pct": 0.0,
+      "leaves": 1,
+      "michell_active_bars": 1,
+      "buckling_active_bars": 1,
+      "solve_ms": 58.1,
+      "lean_verify_ms": 42.98,
+      "lean_stdout": "VERIFIED strut_buckling_1bar: mode=buckling, nodes=2, bars=1, leaves=1, bound=50583/10000",
+      "node_coords": [
+        [
+          0.0,
+          0.0,
+          true,
+          true,
+          0.0,
+          0.0
+        ],
+        [
+          4.0,
+          0.0,
+          false,
+          true,
+          -10.0,
+          0.0
+        ]
+      ],
+      "bar_incidences": [
+        [
+          0,
+          1
+        ]
+      ],
+      "michell_areas": [
+        1.0
+      ],
+      "michell_forces": [
+        -10.0
+      ],
+      "buckling_areas": [
+        1.264911
+      ],
+      "buckling_forces": [
+        -10.0
+      ]
+    },
+    {
+      "name": "truss_3bar_cantilever",
+      "family": "Canonical",
+      "mode": "buckling",
+      "description": "3-bar pin-jointed cantilever under downward tip load (compression buckling vs tension)",
+      "nodes": 4,
+      "bars": 3,
+      "michell_lp_lb": 10.0,
+      "sos_conic_lb": 10.0,
+      "root_secant_lb": 10.0,
+      "cert_lb": 11.4492,
+      "cert_bound_exact": "28623/2500",
+      "global_ub": 11.454972,
+      "michell_rescaled_ub": 11.454972,
+      "nlp_interior_ub": 11.454972,
+      "cert_gap_pct": 0.0504,
+      "buckling_penalty_pct": 14.55,
+      "naive_overshoot_pct": 0.0,
+      "leaves": 2,
+      "michell_active_bars": 2,
+      "buckling_active_bars": 2,
+      "solve_ms": 80.6,
+      "lean_verify_ms": 43.21,
+      "lean_stdout": "VERIFIED truss_3bar_cantilever: mode=buckling, nodes=4, bars=3, leaves=2, bound=28623/2500",
+      "node_coords": [
+        [
+          0.0,
+          0.0,
+          true,
+          true,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          3.0,
+          true,
+          true,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          6.0,
+          true,
+          true,
+          0.0,
+          0.0
+        ],
+        [
+          4.0,
+          3.0,
+          false,
+          false,
+          0.0,
+          -12.0
+        ]
+      ],
+      "bar_incidences": [
+        [
+          0,
+          3
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      "michell_areas": [
+        1.0,
+        0.0,
+        1.0
+      ],
+      "michell_forces": [
+        -10.0,
+        -0.0,
+        10.0
+      ],
+      "buckling_areas": [
+        1.290994,
+        -0.0,
+        1.0
+      ],
+      "buckling_forces": [
+        -10.0,
+        -0.0,
+        10.0
+      ]
+    },
+    {
+      "name": "truss_5bar_cantilever",
+      "family": "Cantilever",
+      "mode": "buckling",
+      "description": "5-bar statically indeterminate cantilever bay (2 chords, 1 vertical, 2 X-diagonals)",
+      "nodes": 4,
+      "bars": 5,
+      "michell_lp_lb": 13.666667,
+      "sos_conic_lb": 13.666667,
+      "root_secant_lb": 13.666667,
+      "cert_lb": 17.0255,
+      "cert_bound_exact": "34051/2000",
+      "global_ub": 17.04263,
+      "michell_rescaled_ub": 17.04263,
+      "nlp_interior_ub": 24.70203,
+      "cert_gap_pct": 0.1005,
+      "buckling_penalty_pct": 24.7,
+      "naive_overshoot_pct": 0.0,
+      "leaves": 2,
+      "michell_active_bars": 2,
+      "buckling_active_bars": 2,
+      "solve_ms": 68.2,
+      "lean_verify_ms": 48.38,
+      "lean_stdout": "VERIFIED truss_5bar_cantilever: mode=buckling, nodes=4, bars=5, leaves=2, bound=34051/2000",
+      "node_coords": [
+        [
+          0.0,
+          0.0,
+          true,
+          true,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          3.0,
+          true,
+          true,
+          0.0,
+          0.0
+        ],
+        [
+          4.0,
+          0.0,
+          false,
+          false,
+          0.0,
+          -10.0
+        ],
+        [
+          4.0,
+          3.0,
+          false,
+          false,
+          0.0,
+          0.0
+        ]
+      ],
+      "bar_incidences": [
+        [
+          0,
+          2
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          1,
+          2
+        ]
+      ],
+      "michell_areas": [
+        1.333333,
+        -0.0,
+        -0.0,
+        0.0,
+        1.666667
+      ],
+      "michell_forces": [
+        -13.333333,
+        -0.0,
+        -0.0,
+        -0.0,
+        16.666667
+      ],
+      "buckling_areas": [
+        2.177324,
+        -0.0,
+        -0.0,
+        -0.0,
+        1.666667
+      ],
+      "buckling_forces": [
+        -13.333333,
+        -0.0,
+        -0.0,
+        -0.0,
+        16.666667
+      ]
+    },
+    {
+      "name": "truss_10bar_cantilever_buckling",
+      "family": "Cantilever",
+      "mode": "buckling",
+      "description": "Classic 10-bar 2-bay cantilever with Euler buckling (K_buck=110)",
+      "nodes": 6,
+      "bars": 10,
+      "michell_lp_lb": 22.0,
+      "sos_conic_lb": 22.0,
+      "root_secant_lb": 22.0,
+      "cert_lb": 24.1514,
+      "cert_bound_exact": "120757/5000",
+      "global_ub": 24.199815,
+      "michell_rescaled_ub": 24.199815,
+      "nlp_interior_ub": 27.752088,
+      "cert_gap_pct": 0.2001,
+      "buckling_penalty_pct": 10.0,
+      "naive_overshoot_pct": 0.0,
+      "leaves": 8,
+      "michell_active_bars": 6,
+      "buckling_active_bars": 6,
+      "solve_ms": 128.2,
+      "lean_verify_ms": 52.73,
+      "lean_stdout": "VERIFIED truss_10bar_cantilever_buckling: mode=buckling, nodes=6, bars=10, leaves=8, bound=120757/5000",
+      "node_coords": [
+        [
+          0.0,
+          0.0,
+          true,
+          true,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          3.0,
+          true,
+          true,
+          0.0,
+          0.0
+        ],
+        [
+          3.0,
+          0.0,
+          false,
+          false,
+          0.0,
+          -8.0
+        ],
+        [
+          3.0,
+          3.0,
+          false,
+          false,
+          0.0,
+          0.0
+        ],
+        [
+          6.0,
+          0.0,
+          false,
+          false,
+          0.0,
+          -8.0
+        ],
+        [
+          6.0,
+          3.0,
+          false,
+          false,
+          0.0,
+          0.0
+        ]
+      ],
+      "bar_incidences": [
+        [
+          0,
+          2
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          3,
+          5
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          3,
+          4
+        ]
+      ],
+      "michell_areas": [
+        1.333333,
+        0.666667,
+        1.333333,
+        0.0,
+        0.0,
+        0.0,
+        0.942809,
+        0.942809,
+        -0.0,
+        0.942809
+      ],
+      "michell_forces": [
+        -16.0,
+        -8.0,
+        16.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -11.313708,
+        11.313708,
+        -0.0,
+        11.313708
+      ],
+      "buckling_areas": [
+        1.333333,
+        0.80904,
+        1.333333,
+        -0.0,
+        -0.0,
+        -0.0,
+        1.360637,
+        0.942809,
+        -0.0,
+        0.942809
+      ],
+      "buckling_forces": [
+        -16.0,
+        -8.0,
+        16.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -11.313708,
+        11.313708,
+        -0.0,
+        11.313708
+      ]
+    },
+    {
+      "name": "truss_10bar_slender_buckling",
+      "family": "Cantilever",
+      "mode": "buckling",
+      "description": "Slender 10-bar cantilever in deep Euler buckling regime (K_buck=45)",
+      "nodes": 6,
+      "bars": 10,
+      "michell_lp_lb": 22.0,
+      "sos_conic_lb": 22.0,
+      "root_secant_lb": 22.0,
+      "cert_lb": 28.0917,
+      "cert_bound_exact": "280917/10000",
+      "global_ub": 28.162137,
+      "michell_rescaled_ub": 30.186744,
+      "nlp_interior_ub": 33.570465,
+      "cert_gap_pct": 0.2501,
+      "buckling_penalty_pct": 28.01,
+      "naive_overshoot_pct": 7.19,
+      "leaves": 11,
+      "michell_active_bars": 6,
+      "buckling_active_bars": 6,
+      "solve_ms": 105.2,
+      "lean_verify_ms": 50.36,
+      "lean_stdout": "VERIFIED truss_10bar_slender_buckling: mode=buckling, nodes=6, bars=10, leaves=11, bound=280917/10000",
+      "node_coords": [
+        [
+          0.0,
+          0.0,
+          true,
+          true,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          3.0,
+          true,
+          true,
+          0.0,
+          0.0
+        ],
+        [
+          3.0,
+          0.0,
+          false,
+          false,
+          0.0,
+          -8.0
+        ],
+        [
+          3.0,
+          3.0,
+          false,
+          false,
+          0.0,
+          0.0
+        ],
+        [
+          6.0,
+          0.0,
+          false,
+          false,
+          0.0,
+          -8.0
+        ],
+        [
+          6.0,
+          3.0,
+          false,
+          false,
+          0.0,
+          0.0
+        ]
+      ],
+      "bar_incidences": [
+        [
+          0,
+          2
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          3,
+          5
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          3,
+          4
+        ]
+      ],
+      "michell_areas": [
+        1.333333,
+        0.666667,
+        1.333333,
+        0.0,
+        0.0,
+        0.0,
+        0.942809,
+        0.942809,
+        -0.0,
+        0.942809
+      ],
+      "michell_forces": [
+        -16.0,
+        -8.0,
+        16.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -11.313708,
+        11.313708,
+        -0.0,
+        11.313708
+      ],
+      "buckling_areas": [
+        2.19089,
+        1.264911,
+        0.666667,
+        0.0,
+        1.264911,
+        -0.0,
+        0.0,
+        1.885618,
+        0.0,
+        0.942809
+      ],
+      "buckling_forces": [
+        -24.0,
+        -8.0,
+        8.0,
+        0.0,
+        -8.0,
+        -0.0,
+        0.0,
+        22.627417,
+        0.0,
+        11.313708
+      ]
+    },
+    {
+      "name": "michell_15bar_cantilever",
+      "family": "Michell",
+      "mode": "buckling",
+      "description": "15-bar 3-bay Michell cantilever ground structure with Euler buckling",
+      "nodes": 8,
+      "bars": 15,
+      "michell_lp_lb": 22.5,
+      "sos_conic_lb": 22.5,
+      "root_secant_lb": 22.5,
+      "cert_lb": 24.308,
+      "cert_bound_exact": "6077/250",
+      "global_ub": 24.381146,
+      "michell_rescaled_ub": 24.381146,
+      "nlp_interior_ub": 28.354002,
+      "cert_gap_pct": 0.3,
+      "buckling_penalty_pct": 8.36,
+      "naive_overshoot_pct": 0.0,
+      "leaves": 18,
+      "michell_active_bars": 8,
+      "buckling_active_bars": 8,
+      "solve_ms": 234.0,
+      "lean_verify_ms": 58.32,
+      "lean_stdout": "VERIFIED michell_15bar_cantilever: mode=buckling, nodes=8, bars=15, leaves=18, bound=6077/250",
+      "node_coords": [
+        [
+          0.0,
+          0.0,
+          true,
+          true,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          3.0,
+          true,
+          true,
+          0.0,
+          0.0
+        ],
+        [
+          3.0,
+          0.0,
+          false,
+          false,
+          0.0,
+          0.0
+        ],
+        [
+          3.0,
+          3.0,
+          false,
+          false,
+          0.0,
+          0.0
+        ],
+        [
+          6.0,
+          0.0,
+          false,
+          false,
+          0.0,
+          0.0
+        ],
+        [
+          6.0,
+          3.0,
+          false,
+          false,
+          0.0,
+          0.0
+        ],
+        [
+          9.0,
+          0.0,
+          false,
+          false,
+          0.0,
+          -6.0
+        ],
+        [
+          9.0,
+          3.0,
+          false,
+          false,
+          0.0,
+          0.0
+        ]
+      ],
+      "bar_incidences": [
+        [
+          0,
+          2
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          4,
+          6
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          3,
+          5
+        ],
+        [
+          5,
+          7
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          6,
+          7
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          7
+        ],
+        [
+          5,
+          6
+        ]
+      ],
+      "michell_areas": [
+        1.5,
+        0.5,
+        0.5,
+        1.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -0.0,
+        0.707107,
+        0.707107,
+        -0.0,
+        -0.0,
+        0.707107
+      ],
+      "michell_forces": [
+        -18.0,
+        -6.0,
+        -6.0,
+        12.0,
+        12.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        8.485281,
+        -8.485281,
+        -0.0,
+        -0.0,
+        8.485281
+      ],
+      "buckling_areas": [
+        1.5,
+        0.6,
+        0.6,
+        1.0,
+        1.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        0.707107,
+        1.009076,
+        -0.0,
+        -0.0,
+        0.707107
+      ],
+      "buckling_forces": [
+        -18.0,
+        -6.0,
+        -6.0,
+        12.0,
+        12.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        8.485281,
+        -8.485281,
+        -0.0,
+        -0.0,
+        8.485281
+      ]
+    },
+    {
+      "name": "michell_25bar_cantilever",
+      "family": "Michell",
+      "mode": "buckling",
+      "description": "25-bar 3x3 Michell cantilever ground structure with multi-scale fan diagonals",
+      "nodes": 9,
+      "bars": 25,
+      "michell_lp_lb": 12.5,
+      "sos_conic_lb": 12.568693,
+      "root_secant_lb": 14.166667,
+      "cert_lb": 14.893,
+      "cert_bound_exact": "14893/1000",
+      "global_ub": 14.952868,
+      "michell_rescaled_ub": 17.465116,
+      "nlp_interior_ub": 26.290268,
+      "cert_gap_pct": 0.4004,
+      "buckling_penalty_pct": 19.62,
+      "naive_overshoot_pct": 16.8,
+      "leaves": 3,
+      "michell_active_bars": 2,
+      "buckling_active_bars": 4,
+      "solve_ms": 223.1,
+      "lean_verify_ms": 45.97,
+      "lean_stdout": "VERIFIED michell_25bar_cantilever: mode=buckling, nodes=9, bars=25, leaves=3, bound=14893/1000",
+      "node_coords": [
+        [
+          0.0,
+          0.0,
+          true,
+          true,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          3.0,
+          true,
+          true,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          6.0,
+          true,
+          true,
+          0.0,
+          0.0
+        ],
+        [
+          3.0,
+          0.0,
+          false,
+          false,
+          0.0,
+          0.0
+        ],
+        [
+          3.0,
+          3.0,
+          false,
+          false,
+          0.0,
+          0.0
+        ],
+        [
+          3.0,
+          6.0,
+          false,
+          false,
+          0.0,
+          0.0
+        ],
+        [
+          6.0,
+          0.0,
+          false,
+          false,
+          0.0,
+          0.0
+        ],
+        [
+          6.0,
+          3.0,
+          false,
+          false,
+          0.0,
+          -10.0
+        ],
+        [
+          6.0,
+          6.0,
+          false,
+          false,
+          0.0,
+          0.0
+        ]
+      ],
+      "bar_incidences": [
+        [
+          0,
+          3
+        ],
+        [
+          3,
+          6
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          4,
+          7
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          5,
+          8
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          6,
+          7
+        ],
+        [
+          7,
+          8
+        ],
+        [
+          0,
+          4
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          3,
+          7
+        ],
+        [
+          4,
+          6
+        ],
+        [
+          4,
+          8
+        ],
+        [
+          5,
+          7
+        ],
+        [
+          0,
+          5
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          0,
+          7
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          1,
+          6
+        ],
+        [
+          1,
+          8
+        ],
+        [
+          3,
+          8
+        ]
+      ],
+      "michell_areas": [
+        -0.0,
+        0.0,
+        0.0,
+        0.0,
+        -0.0,
+        0.0,
+        0.0,
+        0.0,
+        -0.0,
+        -0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -0.0,
+        0.0,
+        0.0,
+        -0.0,
+        0.0,
+        0.0,
+        0.931695,
+        0.931695,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "michell_forces": [
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -11.18034,
+        11.18034,
+        -0.0,
+        -0.0,
+        -0.0
+      ],
+      "buckling_areas": [
+        0.833333,
+        0.0,
+        0.0,
+        0.0,
+        -0.0,
+        0.0,
+        -0.0,
+        0.0,
+        0.0,
+        -0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.970984,
+        0.0,
+        0.0,
+        -0.0,
+        0.0,
+        0.62113,
+        0.0,
+        0.62113,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "buckling_forces": [
+        -10.0,
+        0.0,
+        0.0,
+        0.0,
+        -0.0,
+        0.0,
+        -0.0,
+        0.0,
+        0.0,
+        -0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -9.42809,
+        0.0,
+        0.0,
+        -0.0,
+        0.0,
+        7.45356,
+        0.0,
+        7.45356,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "michell_36bar_cantilever",
+      "family": "Michell",
+      "mode": "buckling",
+      "description": "36-bar 4x3 dense Michell cantilever ground structure with Euler buckling",
+      "nodes": 12,
+      "bars": 36,
+      "michell_lp_lb": 20.0,
+      "sos_conic_lb": 20.0,
+      "root_secant_lb": 20.0,
+      "cert_lb": 22.729,
+      "cert_bound_exact": "22729/1000",
+      "global_ub": 22.820376,
+      "michell_rescaled_ub": 31.871942,
+      "nlp_interior_ub": 49.431501,
+      "cert_gap_pct": 0.4004,
+      "buckling_penalty_pct": 14.1,
+      "naive_overshoot_pct": 39.66,
+      "leaves": 17,
+      "michell_active_bars": 9,
+      "buckling_active_bars": 11,
+      "solve_ms": 583.6,
+      "lean_verify_ms": 65.11,
+      "lean_stdout": "VERIFIED michell_36bar_cantilever: mode=buckling, nodes=12, bars=36, leaves=17, bound=22729/1000",
+      "node_coords": [
+        [
+          0.0,
+          0.0,
+          true,
+          true,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          3.0,
+          true,
+          true,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          6.0,
+          true,
+          true,
+          0.0,
+          0.0
+        ],
+        [
+          3.0,
+          0.0,
+          false,
+          false,
+          0.0,
+          0.0
+        ],
+        [
+          3.0,
+          3.0,
+          false,
+          false,
+          0.0,
+          0.0
+        ],
+        [
+          3.0,
+          6.0,
+          false,
+          false,
+          0.0,
+          0.0
+        ],
+        [
+          6.0,
+          0.0,
+          false,
+          false,
+          0.0,
+          0.0
+        ],
+        [
+          6.0,
+          3.0,
+          false,
+          false,
+          0.0,
+          0.0
+        ],
+        [
+          6.0,
+          6.0,
+          false,
+          false,
+          0.0,
+          0.0
+        ],
+        [
+          9.0,
+          0.0,
+          false,
+          false,
+          0.0,
+          0.0
+        ],
+        [
+          9.0,
+          3.0,
+          false,
+          false,
+          0.0,
+          -8.0
+        ],
+        [
+          9.0,
+          6.0,
+          false,
+          false,
+          0.0,
+          0.0
+        ]
+      ],
+      "bar_incidences": [
+        [
+          0,
+          3
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          3,
+          6
+        ],
+        [
+          4,
+          7
+        ],
+        [
+          5,
+          8
+        ],
+        [
+          6,
+          9
+        ],
+        [
+          7,
+          10
+        ],
+        [
+          8,
+          11
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          6,
+          7
+        ],
+        [
+          7,
+          8
+        ],
+        [
+          9,
+          10
+        ],
+        [
+          10,
+          11
+        ],
+        [
+          0,
+          4
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          3,
+          7
+        ],
+        [
+          4,
+          6
+        ],
+        [
+          4,
+          8
+        ],
+        [
+          5,
+          7
+        ],
+        [
+          6,
+          10
+        ],
+        [
+          7,
+          9
+        ],
+        [
+          7,
+          11
+        ],
+        [
+          8,
+          10
+        ],
+        [
+          0,
+          5
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          8
+        ],
+        [
+          5,
+          6
+        ],
+        [
+          6,
+          11
+        ],
+        [
+          8,
+          9
+        ],
+        [
+          0,
+          7
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          3,
+          10
+        ]
+      ],
+      "michell_areas": [
+        0.555556,
+        0.0,
+        0.444444,
+        -0.0,
+        0.0,
+        0.444444,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        0.0,
+        -0.0,
+        0.444444,
+        -0.0,
+        -0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -0.0,
+        0.0,
+        0.0,
+        -0.0,
+        0.0,
+        0.0,
+        0.628539,
+        0.0,
+        0.248452,
+        0.0,
+        -0.0,
+        0.0,
+        0.0,
+        0.496904,
+        0.496904,
+        0.496904
+      ],
+      "michell_forces": [
+        -6.666667,
+        -0.0,
+        5.333333,
+        -0.0,
+        -0.0,
+        5.333333,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -5.333333,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        7.542472,
+        -0.0,
+        2.981424,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -5.962848,
+        5.962848,
+        -5.962848
+      ],
+      "buckling_areas": [
+        1.0,
+        -0.0,
+        0.166667,
+        1.0,
+        0.0,
+        0.166667,
+        -0.0,
+        0.333333,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.34641,
+        0.0,
+        -0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.707107,
+        0.0,
+        0.707107,
+        0.0,
+        -0.0,
+        1.009076,
+        0.0,
+        0.0,
+        0.235702,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.372678,
+        0.0
+      ],
+      "buckling_forces": [
+        -12.0,
+        -0.0,
+        2.0,
+        -12.0,
+        0.0,
+        2.0,
+        -0.0,
+        4.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -2.0,
+        0.0,
+        -0.0,
+        0.0,
+        0.0,
+        0.0,
+        8.485281,
+        0.0,
+        8.485281,
+        0.0,
+        -0.0,
+        -8.485281,
+        0.0,
+        0.0,
+        2.828427,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        4.472136,
+        0.0
+      ]
+    },
+    {
+      "name": "bridge_warren_11bar",
+      "family": "Bridge",
+      "mode": "buckling",
+      "description": "11-bar Warren truss bridge with buckling top chord & web struts",
+      "nodes": 7,
+      "bars": 11,
+      "michell_lp_lb": 25.777778,
+      "sos_conic_lb": 25.777778,
+      "root_secant_lb": 25.777778,
+      "cert_lb": 30.4794,
+      "cert_bound_exact": "152397/5000",
+      "global_ub": 30.540504,
+      "michell_rescaled_ub": 30.540504,
+      "nlp_interior_ub": 30.540504,
+      "cert_gap_pct": 0.2001,
+      "buckling_penalty_pct": 18.48,
+      "naive_overshoot_pct": 0.0,
+      "leaves": 16,
+      "michell_active_bars": 9,
+      "buckling_active_bars": 9,
+      "solve_ms": 127.8,
+      "lean_verify_ms": 40.26,
+      "lean_stdout": "VERIFIED bridge_warren_11bar: mode=buckling, nodes=7, bars=11, leaves=16, bound=152397/5000",
+      "node_coords": [
+        [
+          0.0,
+          0.0,
+          true,
+          true,
+          0.0,
+          0.0
+        ],
+        [
+          4.0,
+          0.0,
+          false,
+          false,
+          0.0,
+          -8.0
+        ],
+        [
+          8.0,
+          0.0,
+          false,
+          false,
+          0.0,
+          -8.0
+        ],
+        [
+          12.0,
+          0.0,
+          false,
+          true,
+          0.0,
+          0.0
+        ],
+        [
+          2.0,
+          3.0,
+          false,
+          false,
+          0.0,
+          0.0
+        ],
+        [
+          6.0,
+          3.0,
+          false,
+          false,
+          0.0,
+          0.0
+        ],
+        [
+          10.0,
+          3.0,
+          false,
+          false,
+          0.0,
+          0.0
+        ]
+      ],
+      "bar_incidences": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          5,
+          6
+        ],
+        [
+          0,
+          4
+        ],
+        [
+          4,
+          1
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          5,
+          2
+        ],
+        [
+          2,
+          6
+        ],
+        [
+          6,
+          3
+        ]
+      ],
+      "michell_areas": [
+        0.444444,
+        0.888889,
+        0.444444,
+        0.888889,
+        0.888889,
+        0.801234,
+        0.801234,
+        0.0,
+        0.0,
+        0.801234,
+        0.801234
+      ],
+      "michell_forces": [
+        5.333333,
+        10.666667,
+        5.333333,
+        -10.666667,
+        -10.666667,
+        -9.614803,
+        9.614803,
+        -0.0,
+        -0.0,
+        9.614803,
+        -9.614803
+      ],
+      "buckling_areas": [
+        0.444444,
+        0.888889,
+        0.444444,
+        1.245598,
+        1.245598,
+        1.065971,
+        0.801234,
+        -0.0,
+        -0.0,
+        0.801234,
+        1.065971
+      ],
+      "buckling_forces": [
+        5.333333,
+        10.666667,
+        5.333333,
+        -10.666667,
+        -10.666667,
+        -9.614803,
+        9.614803,
+        -0.0,
+        -0.0,
+        9.614803,
+        -9.614803
+      ]
+    },
+    {
+      "name": "bridge_pratt_17bar_cables",
+      "family": "Bridge",
+      "mode": "buckling",
+      "description": "17-bar Pratt bridge with tension-only cable web (kBuck=2) and buckling compression chords",
+      "nodes": 8,
+      "bars": 17,
+      "michell_lp_lb": 31.619048,
+      "sos_conic_lb": 31.619048,
+      "root_secant_lb": 31.619048,
+      "cert_lb": 35.647,
+      "cert_bound_exact": "35647/1000",
+      "global_ub": 35.736435,
+      "michell_rescaled_ub": 35.736435,
+      "nlp_interior_ub": 45.588584,
+      "cert_gap_pct": 0.2503,
+      "buckling_penalty_pct": 13.02,
+      "naive_overshoot_pct": 0.0,
+      "leaves": 4,
+      "michell_active_bars": 12,
+      "buckling_active_bars": 12,
+      "solve_ms": 109.1,
+      "lean_verify_ms": 45.96,
+      "lean_stdout": "VERIFIED bridge_pratt_17bar_cables: mode=buckling, nodes=8, bars=17, leaves=4, bound=35647/1000",
+      "node_coords": [
+        [
+          0.0,
+          0.0,
+          true,
+          true,
+          0.0,
+          0.0
+        ],
+        [
+          3.0,
+          0.0,
+          false,
+          false,
+          0.0,
+          -6.0
+        ],
+        [
+          6.0,
+          0.0,
+          false,
+          false,
+          0.0,
+          -10.0
+        ],
+        [
+          9.0,
+          0.0,
+          false,
+          false,
+          0.0,
+          -6.0
+        ],
+        [
+          12.0,
+          0.0,
+          false,
+          true,
+          0.0,
+          0.0
+        ],
+        [
+          3.0,
+          3.0,
+          false,
+          false,
+          0.0,
+          0.0
+        ],
+        [
+          6.0,
+          3.0,
+          false,
+          false,
+          0.0,
+          0.0
+        ],
+        [
+          9.0,
+          3.0,
+          false,
+          false,
+          0.0,
+          0.0
+        ]
+      ],
+      "bar_incidences": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          0,
+          5
+        ],
+        [
+          5,
+          6
+        ],
+        [
+          6,
+          7
+        ],
+        [
+          7,
+          4
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          2,
+          6
+        ],
+        [
+          3,
+          7
+        ],
+        [
+          5,
+          2
+        ],
+        [
+          1,
+          6
+        ],
+        [
+          6,
+          3
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          0,
+          6
+        ],
+        [
+          4,
+          6
+        ]
+      ],
+      "michell_areas": [
+        0.785714,
+        0.785714,
+        0.785714,
+        0.785714,
+        1.111168,
+        1.142857,
+        1.142857,
+        1.111168,
+        0.428571,
+        -0.0,
+        0.428571,
+        0.392837,
+        0.0,
+        0.0,
+        0.392837,
+        0.0,
+        0.0
+      ],
+      "michell_forces": [
+        11.0,
+        11.0,
+        11.0,
+        11.0,
+        -15.556349,
+        -16.0,
+        -16.0,
+        -15.556349,
+        6.0,
+        -0.0,
+        6.0,
+        7.071068,
+        -0.0,
+        -0.0,
+        7.071068,
+        -0.0,
+        -0.0
+      ],
+      "buckling_areas": [
+        0.785714,
+        0.785714,
+        0.785714,
+        0.785714,
+        1.595489,
+        1.144155,
+        1.144155,
+        1.595489,
+        0.428571,
+        -0.0,
+        0.428571,
+        0.392837,
+        -0.0,
+        -0.0,
+        0.392837,
+        -0.0,
+        -0.0
+      ],
+      "buckling_forces": [
+        11.0,
+        11.0,
+        11.0,
+        11.0,
+        -15.556349,
+        -16.0,
+        -16.0,
+        -15.556349,
+        6.0,
+        -0.0,
+        6.0,
+        7.071068,
+        -0.0,
+        -0.0,
+        7.071068,
+        -0.0,
+        -0.0
+      ]
+    }
+  ],
+  "strut_scaling_sweep": {
+    "L": 4.0,
+    "sigC": 10.0,
+    "KE": 100.0,
+    "c": 6.25,
+    "P_trans": 16.0,
+    "points": [
+      {
+        "P": 0.5,
+        "A_yield": 0.05,
+        "A_buck": 0.282843,
+        "A_star": 0.282843,
+        "V_yield": 0.2,
+        "V_star": 1.131371
+      },
+      {
+        "P": 0.531672,
+        "A_yield": 0.053167,
+        "A_buck": 0.291663,
+        "A_star": 0.291663,
+        "V_yield": 0.212669,
+        "V_star": 1.166653
+      },
+      {
+        "P": 0.56535,
+        "A_yield": 0.056535,
+        "A_buck": 0.300759,
+        "A_star": 0.300759,
+        "V_yield": 0.22614,
+        "V_star": 1.203036
+      },
+      {
+        "P": 0.601161,
+        "A_yield": 0.060116,
+        "A_buck": 0.310138,
+        "A_star": 0.310138,
+        "V_yield": 0.240464,
+        "V_star": 1.240553
+      },
+      {
+        "P": 0.63924,
+        "A_yield": 0.063924,
+        "A_buck": 0.31981,
+        "A_star": 0.31981,
+        "V_yield": 0.255696,
+        "V_star": 1.27924
+      },
+      {
+        "P": 0.679732,
+        "A_yield": 0.067973,
+        "A_buck": 0.329783,
+        "A_star": 0.329783,
+        "V_yield": 0.271893,
+        "V_star": 1.319134
+      },
+      {
+        "P": 0.722789,
+        "A_yield": 0.072279,
+        "A_buck": 0.340068,
+        "A_star": 0.340068,
+        "V_yield": 0.289115,
+        "V_star": 1.360272
+      },
+      {
+        "P": 0.768572,
+        "A_yield": 0.076857,
+        "A_buck": 0.350673,
+        "A_star": 0.350673,
+        "V_yield": 0.307429,
+        "V_star": 1.402692
+      },
+      {
+        "P": 0.817256,
+        "A_yield": 0.081726,
+        "A_buck": 0.361609,
+        "A_star": 0.361609,
+        "V_yield": 0.326903,
+        "V_star": 1.446436
+      },
+      {
+        "P": 0.869024,
+        "A_yield": 0.086902,
+        "A_buck": 0.372886,
+        "A_star": 0.372886,
+        "V_yield": 0.34761,
+        "V_star": 1.491544
+      },
+      {
+        "P": 0.924071,
+        "A_yield": 0.092407,
+        "A_buck": 0.384514,
+        "A_star": 0.384514,
+        "V_yield": 0.369628,
+        "V_star": 1.538058
+      },
+      {
+        "P": 0.982605,
+        "A_yield": 0.098261,
+        "A_buck": 0.396506,
+        "A_star": 0.396506,
+        "V_yield": 0.393042,
+        "V_star": 1.586023
+      },
+      {
+        "P": 1.044847,
+        "A_yield": 0.104485,
+        "A_buck": 0.408871,
+        "A_star": 0.408871,
+        "V_yield": 0.417939,
+        "V_star": 1.635484
+      },
+      {
+        "P": 1.111031,
+        "A_yield": 0.111103,
+        "A_buck": 0.421622,
+        "A_star": 0.421622,
+        "V_yield": 0.444412,
+        "V_star": 1.686487
+      },
+      {
+        "P": 1.181407,
+        "A_yield": 0.118141,
+        "A_buck": 0.43477,
+        "A_star": 0.43477,
+        "V_yield": 0.472563,
+        "V_star": 1.739081
+      },
+      {
+        "P": 1.256242,
+        "A_yield": 0.125624,
+        "A_buck": 0.448329,
+        "A_star": 0.448329,
+        "V_yield": 0.502497,
+        "V_star": 1.793315
+      },
+      {
+        "P": 1.335816,
+        "A_yield": 0.133582,
+        "A_buck": 0.46231,
+        "A_star": 0.46231,
+        "V_yield": 0.534326,
+        "V_star": 1.84924
+      },
+      {
+        "P": 1.420431,
+        "A_yield": 0.142043,
+        "A_buck": 0.476727,
+        "A_star": 0.476727,
+        "V_yield": 0.568173,
+        "V_star": 1.90691
+      },
+      {
+        "P": 1.510406,
+        "A_yield": 0.151041,
+        "A_buck": 0.491594,
+        "A_star": 0.491594,
+        "V_yield": 0.604163,
+        "V_star": 1.966377
+      },
+      {
+        "P": 1.606081,
+        "A_yield": 0.160608,
+        "A_buck": 0.506925,
+        "A_star": 0.506925,
+        "V_yield": 0.642432,
+        "V_star": 2.0277
+      },
+      {
+        "P": 1.707815,
+        "A_yield": 0.170782,
+        "A_buck": 0.522734,
+        "A_star": 0.522734,
+        "V_yield": 0.683126,
+        "V_star": 2.090934
+      },
+      {
+        "P": 1.815994,
+        "A_yield": 0.181599,
+        "A_buck": 0.539035,
+        "A_star": 0.539035,
+        "V_yield": 0.726398,
+        "V_star": 2.156141
+      },
+      {
+        "P": 1.931025,
+        "A_yield": 0.193103,
+        "A_buck": 0.555845,
+        "A_star": 0.555845,
+        "V_yield": 0.77241,
+        "V_star": 2.223381
+      },
+      {
+        "P": 2.053343,
+        "A_yield": 0.205334,
+        "A_buck": 0.57318,
+        "A_star": 0.57318,
+        "V_yield": 0.821337,
+        "V_star": 2.292719
+      },
+      {
+        "P": 2.183409,
+        "A_yield": 0.218341,
+        "A_buck": 0.591054,
+        "A_star": 0.591054,
+        "V_yield": 0.873364,
+        "V_star": 2.364218
+      },
+      {
+        "P": 2.321713,
+        "A_yield": 0.232171,
+        "A_buck": 0.609487,
+        "A_star": 0.609487,
+        "V_yield": 0.928685,
+        "V_star": 2.437947
+      },
+      {
+        "P": 2.468779,
+        "A_yield": 0.246878,
+        "A_buck": 0.628494,
+        "A_star": 0.628494,
+        "V_yield": 0.987511,
+        "V_star": 2.513976
+      },
+      {
+        "P": 2.625159,
+        "A_yield": 0.262516,
+        "A_buck": 0.648094,
+        "A_star": 0.648094,
+        "V_yield": 1.050064,
+        "V_star": 2.592375
+      },
+      {
+        "P": 2.791446,
+        "A_yield": 0.279145,
+        "A_buck": 0.668305,
+        "A_star": 0.668305,
+        "V_yield": 1.116578,
+        "V_star": 2.673219
+      },
+      {
+        "P": 2.968266,
+        "A_yield": 0.296827,
+        "A_buck": 0.689146,
+        "A_star": 0.689146,
+        "V_yield": 1.187306,
+        "V_star": 2.756585
+      },
+      {
+        "P": 3.156286,
+        "A_yield": 0.315629,
+        "A_buck": 0.710638,
+        "A_star": 0.710638,
+        "V_yield": 1.262514,
+        "V_star": 2.84255
+      },
+      {
+        "P": 3.356216,
+        "A_yield": 0.335622,
+        "A_buck": 0.732799,
+        "A_star": 0.732799,
+        "V_yield": 1.342486,
+        "V_star": 2.931196
+      },
+      {
+        "P": 3.56881,
+        "A_yield": 0.356881,
+        "A_buck": 0.755652,
+        "A_star": 0.755652,
+        "V_yield": 1.427524,
+        "V_star": 3.022607
+      },
+      {
+        "P": 3.79487,
+        "A_yield": 0.379487,
+        "A_buck": 0.779217,
+        "A_star": 0.779217,
+        "V_yield": 1.517948,
+        "V_star": 3.116868
+      },
+      {
+        "P": 4.03525,
+        "A_yield": 0.403525,
+        "A_buck": 0.803517,
+        "A_star": 0.803517,
+        "V_yield": 1.6141,
+        "V_star": 3.214069
+      },
+      {
+        "P": 4.290857,
+        "A_yield": 0.429086,
+        "A_buck": 0.828575,
+        "A_star": 0.828575,
+        "V_yield": 1.716343,
+        "V_star": 3.314301
+      },
+      {
+        "P": 4.562655,
+        "A_yield": 0.456265,
+        "A_buck": 0.854415,
+        "A_star": 0.854415,
+        "V_yield": 1.825062,
+        "V_star": 3.417659
+      },
+      {
+        "P": 4.851669,
+        "A_yield": 0.485167,
+        "A_buck": 0.88106,
+        "A_star": 0.88106,
+        "V_yield": 1.940667,
+        "V_star": 3.524241
+      },
+      {
+        "P": 5.15899,
+        "A_yield": 0.515899,
+        "A_buck": 0.908536,
+        "A_star": 0.908536,
+        "V_yield": 2.063596,
+        "V_star": 3.634146
+      },
+      {
+        "P": 5.485778,
+        "A_yield": 0.548578,
+        "A_buck": 0.936869,
+        "A_star": 0.936869,
+        "V_yield": 2.194311,
+        "V_star": 3.747478
+      },
+      {
+        "P": 5.833266,
+        "A_yield": 0.583327,
+        "A_buck": 0.966086,
+        "A_star": 0.966086,
+        "V_yield": 2.333306,
+        "V_star": 3.864345
+      },
+      {
+        "P": 6.202765,
+        "A_yield": 0.620276,
+        "A_buck": 0.996214,
+        "A_star": 0.996214,
+        "V_yield": 2.481106,
+        "V_star": 3.984856
+      },
+      {
+        "P": 6.595669,
+        "A_yield": 0.659567,
+        "A_buck": 1.027281,
+        "A_star": 1.027281,
+        "V_yield": 2.638268,
+        "V_star": 4.109126
+      },
+      {
+        "P": 7.013461,
+        "A_yield": 0.701346,
+        "A_buck": 1.059318,
+        "A_star": 1.059318,
+        "V_yield": 2.805384,
+        "V_star": 4.23727
+      },
+      {
+        "P": 7.457718,
+        "A_yield": 0.745772,
+        "A_buck": 1.092353,
+        "A_star": 1.092353,
+        "V_yield": 2.983087,
+        "V_star": 4.369412
+      },
+      {
+        "P": 7.930115,
+        "A_yield": 0.793011,
+        "A_buck": 1.126418,
+        "A_star": 1.126418,
+        "V_yield": 3.172046,
+        "V_star": 4.505674
+      },
+      {
+        "P": 8.432435,
+        "A_yield": 0.843244,
+        "A_buck": 1.161546,
+        "A_star": 1.161546,
+        "V_yield": 3.372974,
+        "V_star": 4.646185
+      },
+      {
+        "P": 8.966575,
+        "A_yield": 0.896657,
+        "A_buck": 1.19777,
+        "A_star": 1.19777,
+        "V_yield": 3.58663,
+        "V_star": 4.791078
+      },
+      {
+        "P": 9.534548,
+        "A_yield": 0.953455,
+        "A_buck": 1.235123,
+        "A_star": 1.235123,
+        "V_yield": 3.813819,
+        "V_star": 4.94049
+      },
+      {
+        "P": 10.138499,
+        "A_yield": 1.01385,
+        "A_buck": 1.27364,
+        "A_star": 1.27364,
+        "V_yield": 4.0554,
+        "V_star": 5.094562
+      },
+      {
+        "P": 10.780706,
+        "A_yield": 1.078071,
+        "A_buck": 1.313359,
+        "A_star": 1.313359,
+        "V_yield": 4.312282,
+        "V_star": 5.253438
+      },
+      {
+        "P": 11.463593,
+        "A_yield": 1.146359,
+        "A_buck": 1.354317,
+        "A_star": 1.354317,
+        "V_yield": 4.585437,
+        "V_star": 5.417268
+      },
+      {
+        "P": 12.189736,
+        "A_yield": 1.218974,
+        "A_buck": 1.396552,
+        "A_star": 1.396552,
+        "V_yield": 4.875894,
+        "V_star": 5.586208
+      },
+      {
+        "P": 12.961875,
+        "A_yield": 1.296188,
+        "A_buck": 1.440104,
+        "A_star": 1.440104,
+        "V_yield": 5.18475,
+        "V_star": 5.760417
+      },
+      {
+        "P": 13.782924,
+        "A_yield": 1.378292,
+        "A_buck": 1.485014,
+        "A_star": 1.485014,
+        "V_yield": 5.51317,
+        "V_star": 5.940058
+      },
+      {
+        "P": 14.655982,
+        "A_yield": 1.465598,
+        "A_buck": 1.531325,
+        "A_star": 1.531325,
+        "V_yield": 5.862393,
+        "V_star": 6.125301
+      },
+      {
+        "P": 15.584342,
+        "A_yield": 1.558434,
+        "A_buck": 1.57908,
+        "A_star": 1.57908,
+        "V_yield": 6.233737,
+        "V_star": 6.316321
+      },
+      {
+        "P": 16.571507,
+        "A_yield": 1.657151,
+        "A_buck": 1.628325,
+        "A_star": 1.657151,
+        "V_yield": 6.628603,
+        "V_star": 6.628603
+      },
+      {
+        "P": 17.621203,
+        "A_yield": 1.76212,
+        "A_buck": 1.679105,
+        "A_star": 1.76212,
+        "V_yield": 7.048481,
+        "V_star": 7.048481
+      },
+      {
+        "P": 18.73739,
+        "A_yield": 1.873739,
+        "A_buck": 1.731468,
+        "A_star": 1.873739,
+        "V_yield": 7.494956,
+        "V_star": 7.494956
+      },
+      {
+        "P": 19.92428,
+        "A_yield": 1.992428,
+        "A_buck": 1.785465,
+        "A_star": 1.992428,
+        "V_yield": 7.969712,
+        "V_star": 7.969712
+      },
+      {
+        "P": 21.186352,
+        "A_yield": 2.118635,
+        "A_buck": 1.841145,
+        "A_star": 2.118635,
+        "V_yield": 8.474541,
+        "V_star": 8.474541
+      },
+      {
+        "P": 22.528368,
+        "A_yield": 2.252837,
+        "A_buck": 1.898562,
+        "A_star": 2.252837,
+        "V_yield": 9.011347,
+        "V_star": 9.011347
+      },
+      {
+        "P": 23.955391,
+        "A_yield": 2.395539,
+        "A_buck": 1.95777,
+        "A_star": 2.395539,
+        "V_yield": 9.582157,
+        "V_star": 9.582157
+      },
+      {
+        "P": 25.472808,
+        "A_yield": 2.547281,
+        "A_buck": 2.018824,
+        "A_star": 2.547281,
+        "V_yield": 10.189123,
+        "V_star": 10.189123
+      },
+      {
+        "P": 27.086342,
+        "A_yield": 2.708634,
+        "A_buck": 2.081782,
+        "A_star": 2.708634,
+        "V_yield": 10.834537,
+        "V_star": 10.834537
+      },
+      {
+        "P": 28.802083,
+        "A_yield": 2.880208,
+        "A_buck": 2.146703,
+        "A_star": 2.880208,
+        "V_yield": 11.520833,
+        "V_star": 11.520833
+      },
+      {
+        "P": 30.626506,
+        "A_yield": 3.062651,
+        "A_buck": 2.213649,
+        "A_star": 3.062651,
+        "V_yield": 12.250602,
+        "V_star": 12.250602
+      },
+      {
+        "P": 32.566493,
+        "A_yield": 3.256649,
+        "A_buck": 2.282682,
+        "A_star": 3.256649,
+        "V_yield": 13.026597,
+        "V_star": 13.026597
+      },
+      {
+        "P": 34.629366,
+        "A_yield": 3.462937,
+        "A_buck": 2.353869,
+        "A_star": 3.462937,
+        "V_yield": 13.851746,
+        "V_star": 13.851746
+      },
+      {
+        "P": 36.822908,
+        "A_yield": 3.682291,
+        "A_buck": 2.427275,
+        "A_star": 3.682291,
+        "V_yield": 14.729163,
+        "V_star": 14.729163
+      },
+      {
+        "P": 39.155396,
+        "A_yield": 3.91554,
+        "A_buck": 2.502971,
+        "A_star": 3.91554,
+        "V_yield": 15.662158,
+        "V_star": 15.662158
+      },
+      {
+        "P": 41.635632,
+        "A_yield": 4.163563,
+        "A_buck": 2.581027,
+        "A_star": 4.163563,
+        "V_yield": 16.654253,
+        "V_star": 16.654253
+      },
+      {
+        "P": 44.272975,
+        "A_yield": 4.427298,
+        "A_buck": 2.661518,
+        "A_star": 4.427298,
+        "V_yield": 17.70919,
+        "V_star": 17.70919
+      },
+      {
+        "P": 47.077377,
+        "A_yield": 4.707738,
+        "A_buck": 2.744518,
+        "A_star": 4.707738,
+        "V_yield": 18.830951,
+        "V_star": 18.830951
+      },
+      {
+        "P": 50.059418,
+        "A_yield": 5.005942,
+        "A_buck": 2.830107,
+        "A_star": 5.005942,
+        "V_yield": 20.023767,
+        "V_star": 20.023767
+      },
+      {
+        "P": 53.230353,
+        "A_yield": 5.323035,
+        "A_buck": 2.918365,
+        "A_star": 5.323035,
+        "V_yield": 21.292141,
+        "V_star": 21.292141
+      },
+      {
+        "P": 56.602145,
+        "A_yield": 5.660214,
+        "A_buck": 3.009376,
+        "A_star": 5.660214,
+        "V_yield": 22.640858,
+        "V_star": 22.640858
+      },
+      {
+        "P": 60.187517,
+        "A_yield": 6.018752,
+        "A_buck": 3.103225,
+        "A_star": 6.018752,
+        "V_yield": 24.075007,
+        "V_star": 24.075007
+      },
+      {
+        "P": 64.0,
+        "A_yield": 6.4,
+        "A_buck": 3.2,
+        "A_star": 6.4,
+        "V_yield": 25.6,
+        "V_star": 25.6
+      }
+    ]
+  },
+  "slenderness_duality_sweep": [
+    {
+      "kBuck": 10,
+      "slenderness_index": 4.4721,
+      "michell_lb": 13.666667,
+      "sos_lb": 20.267653,
+      "root_wc_lb": 23.105872,
+      "global_ub": 26.808542,
+      "naive_ub": 26.808542
+    },
+    {
+      "kBuck": 15,
+      "slenderness_index": 3.6515,
+      "michell_lb": 13.666667,
+      "sos_lb": 17.233688,
+      "root_wc_lb": 19.816479,
+      "global_ub": 23.418278,
+      "naive_ub": 23.418278
+    },
+    {
+      "kBuck": 22,
+      "slenderness_index": 3.0151,
+      "michell_lb": 13.666667,
+      "sos_lb": 14.986526,
+      "root_wc_lb": 17.301081,
+      "global_ub": 20.789316,
+      "naive_ub": 20.789316
+    },
+    {
+      "kBuck": 32,
+      "slenderness_index": 2.5,
+      "michell_lb": 13.666667,
+      "sos_lb": 13.666667,
+      "root_wc_lb": 15.30345,
+      "global_ub": 18.661289,
+      "naive_ub": 18.661289
+    },
+    {
+      "kBuck": 45,
+      "slenderness_index": 2.1082,
+      "michell_lb": 13.666667,
+      "sos_lb": 13.666667,
+      "root_wc_lb": 13.821373,
+      "global_ub": 17.04263,
+      "naive_ub": 17.04263
+    },
+    {
+      "kBuck": 65,
+      "slenderness_index": 1.7541,
+      "michell_lb": 13.666667,
+      "sos_lb": 13.666667,
+      "root_wc_lb": 13.666667,
+      "global_ub": 15.579906,
+      "naive_ub": 15.579906
+    },
+    {
+      "kBuck": 95,
+      "slenderness_index": 1.451,
+      "michell_lb": 13.666667,
+      "sos_lb": 13.666667,
+      "root_wc_lb": 13.666667,
+      "global_ub": 14.327483,
+      "naive_ub": 14.327483
+    },
+    {
+      "kBuck": 140,
+      "slenderness_index": 1.1952,
+      "michell_lb": 13.666667,
+      "sos_lb": 13.666667,
+      "root_wc_lb": 13.666667,
+      "global_ub": 13.666667,
+      "naive_ub": 13.666667
+    },
+    {
+      "kBuck": 220,
+      "slenderness_index": 0.9535,
+      "michell_lb": 13.666667,
+      "sos_lb": 13.666667,
+      "root_wc_lb": 13.666667,
+      "global_ub": 13.666667,
+      "naive_ub": 13.666667
+    }
+  ]
+}

@@ -56,6 +56,6 @@
   .zp-msg { margin: 0; color: var(--st-text); }
   .zp-actions { display: flex; justify-content: flex-end; gap: 8px; }
   .zp-btn { padding: 4px 12px; background: var(--st-surface-3); color: var(--st-text-2); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); font: inherit; cursor: pointer; }
-  .zp-btn.primary { background: var(--st-accent); border-color: var(--st-accent); color: #fff; }
+  .zp-btn.primary { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .zp-btn:disabled { opacity: 0.5; cursor: default; }
 </style>

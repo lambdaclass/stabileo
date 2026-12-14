@@ -24,8 +24,8 @@ export function fromCatalogue(p: SteelProfile): SectionProps {
   return {
     name: p.name,
     a: p.a * 1e-4,
-    iz: p.iy * 1e-8,
-    iy: p.iz * 1e-8,
+    iy: p.iy * 1e-8,
+    iz: p.iz * 1e-8,
     ...(p.j != null ? { j: p.j * 1e-8 } : {}),
     h: p.h * 1e-3,
     b: p.b * 1e-3,

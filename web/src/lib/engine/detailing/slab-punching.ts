@@ -71,7 +71,6 @@ import {
   type ColumnPosition,
 } from './punching-shear';
 import type { CheckStatus } from './foundation-check';
-import type { FloorNode } from './run-floor-design';
 
 // ─── What the store collects ─────────────────────────────────────
 
@@ -135,7 +134,7 @@ export interface SlabColumnJoint {
 export interface AdjoiningShell {
   elementId: number;
   nodeIds: readonly number[];
-  points: readonly FloorNode[];
+  points: readonly { x: number; y: number; z?: number }[];
 }
 
 export type JointPattern =
@@ -446,9 +445,6 @@ function unsupportedResult(
 /**
  * Punching at one slab–column joint, over every combination.
  *
- * The governing combination is the one with the largest V_u, and every combination
- * considered is retained: the choice a design turns on has to be auditable, and a reader who
- * cannot see the combinations that lost cannot check the one that won.
  */
 export function checkSlabJointPunching(input: SlabPunchingInput): SlabPunchingResult {
   const { joint, position, panelId } = input;
@@ -551,14 +547,8 @@ export function checkSlabJointPunching(input: SlabPunchingInput): SlabPunchingRe
       residualDenominator: denominator,
     };
 
-    if (f.axialBelow != null && f.axialAbove != null && signedStep < -FORCE_FLOOR) {
-      // UPLIFT at the joint: the column above pulls up more than the column below
-      // pushes down. Punching then acts in the REVERSE direction — a different
-      // mechanism, with the tension face inverted, that this check does not
-      // verify. |below − above| would silently mask the direction and certify a
-      // downward check on an upward failure mode. (A MISSING leg is not uplift:
-      // at a roof or bottom-storey joint the absent side simply carries nothing.)
-      reversedUplift.push(contribution);
+    if (signedStep < -FORCE_FLOOR) {
+      reversedUplift.push({ ...contribution, status: 'UNSUPPORTED' });
       continue;
     }
 
@@ -566,7 +556,7 @@ export function checkSlabJointPunching(input: SlabPunchingInput): SlabPunchingRe
       // V_u would have been a negative number floored at zero: a passing check produced by
       // arithmetic. Kept, so the report can name the combination and the shortfall, but never
       // offered as a result.
-      failedResidual.push(contribution);
+      failedResidual.push({ ...contribution, status: 'UNSUPPORTED' });
       continue;
     }
     contributions.push(contribution);
@@ -650,16 +640,19 @@ export function checkSlabJointPunching(input: SlabPunchingInput): SlabPunchingRe
   // The engine's third outcome is a REFUSAL, not a failure: a moment the caller could not
   // form leaves the joint unverified, and reporting it as FAIL would claim a capacity
   // comparison that was never made. A formed moment is checked by §8.4.4.2.
-  if (engineCheck.status === 'UNSUPPORTED') {
+  for (const { c, ck } of runs) {
+    if (ck.status !== 'UNSUPPORTED') continue;
     unsupported.push(msg('detailing.slabPunching.momentTransfer', {
       panel: panelId, node: joint.nodeId, column: joint.columnElementId,
-      combination: governing.combinationName,
-      moment: +governing.unbalancedMoment.toFixed(2),
-      shear: +governing.Vu.toFixed(2),
+      combination: c.combinationName,
+      moment: +c.unbalancedMoment.toFixed(2),
+      shear: +c.Vu.toFixed(2),
     }));
   }
 
-  const allContributions = [...contributions, ...failedResidual]
+  const status = unsupported.length ? 'UNSUPPORTED' : engineCheck.status;
+  const verified = runs.map(({ c, ck }) => ({ ...c, utilization: ck.utilization, status: ck.status }));
+  const allContributions = [...verified, ...failedResidual, ...reversedUplift]
     .sort((a, b) => a.combinationId - b.combinationId);
 
   return {
@@ -668,7 +661,7 @@ export function checkSlabJointPunching(input: SlabPunchingInput): SlabPunchingRe
     columnElementId: joint.columnElementId,
     elementBelow: joint.elementBelow,
     elementAbove: joint.elementAbove,
-    status: engineCheck.status,
+    status,
     position: position.position,
     truncatedSides: position.truncatedSides,
     coverageDeg: position.coverageDeg,
@@ -689,13 +682,13 @@ export function checkSlabJointPunching(input: SlabPunchingInput): SlabPunchingRe
       halfX: joint.b / 2 + d / 2,
       halfY: joint.h / 2 + d / 2,
     },
-    ...(engineCheck.reinforcement ? { reinforcement: engineCheck.reinforcement } : {}),
+    ...(status !== 'UNSUPPORTED' && engineCheck.reinforcement ? { reinforcement: engineCheck.reinforcement } : {}),
     ...(engineCheck.eccentric ? { momentStress: engineCheck.eccentric.vMomentX + engineCheck.eccentric.vMomentY } : {}),
     // The demand is exact and the resistance is clause-grounded, but no worked example has
     // been reproduced against it, which is the same bar every other family row is held to. A
     // joint the engine refused carries UNSUPPORTED: it has no verified check to be provisional
     // about.
-    maturity: engineCheck.status === 'UNSUPPORTED' ? 'UNSUPPORTED' : 'IMPLEMENTED_PROVISIONAL',
+    maturity: status === 'UNSUPPORTED' ? 'UNSUPPORTED' : 'IMPLEMENTED_PROVISIONAL',
     unsupported,
     assumptions,
     refs: [...critical.refs, ...resistance.refs, ...engineCheck.refs],

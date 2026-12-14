@@ -90,11 +90,8 @@ test.describe('@slow sheets', () => {
     const overview = page.getByTestId('joints-overview');
     await overview.getByTestId('joints-propose-all').click();
     await expect(overview.getByTestId('joints-note')).toContainText(/\d/);
-    await designPlace(page, 'steel');
-    const stage = page.getByTestId('steel-stage-documents');
-    if (await stage.getAttribute('open') === null) await stage.locator('> summary').click();
-    const panel = stage.getByTestId('sheets-panel');
-    await panel.scrollIntoViewIfNeeded();
+    await openSheetsPlace(page);
+    const panel = page.getByTestId('sheets-panel');
     await panel.getByTestId('sheets-build').click();
     /*
      * The set is laid out entry by entry, yielding to the page between them (`projectSheetSetAsync`),

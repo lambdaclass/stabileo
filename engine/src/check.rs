@@ -55,6 +55,9 @@ impl Outcome<f64> {
     }
 }
 
+/// A tension whose ratio on the gross section stays below this is round-off: it asks no net section.
+pub const TENSION_NET_FLOOR: f64 = 1e-9;
+
 /// `demand / capacity` for a check that always applies.
 pub fn ratio(demand: f64, capacity: f64) -> Outcome {
     if !demand.is_finite() {

@@ -1,0 +1,107 @@
+\documentclass[10pt,twocolumn]{article}
+\usepackage[margin=0.70in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{microtype}
+
+\newtheorem{theorem}{Theorem}
+
+\title{\Large\bfseries Globally Certified Minimum-Weight Truss Optimization with Euler Buckling and Singular Optima: Exact-$\mathbb{Q}$ Positivstellensatz Certificates, Topology-Branch Elimination of Singularities, and Lean 4 Verification}
+\author{Federico Carrone \and Bautista Chesta \and Diego Kingston}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Classical Michell truss layout optimization is a convex linear program whose optimal topologies ignore two fundamental nonlinear pathologies of real structures: (i)~\emph{Euler member buckling} ($-N_e \le c_e A_e^2$ for geometrically similar cross-sections $I_e = \kappa A_e^2$), which induces concave economies of scale in compression ($W \propto |N|^{1/2} L^2$), destroys Michell's linear $W \propto |N| L$ scaling, and renders naive Michell-rescaled designs up to $+39.7\%$ suboptimal; and (ii)~\emph{design-dependent stress singularities} ($A_e > 0 \Rightarrow |\sigma_e| \le \bar{\sigma}_e$), which detach the global optimum onto lower-dimensional degenerate whiskers inaccessible to continuous interior-point and SQP solvers. We present a unified, machine-checked global certification framework in Lean~4 (\texttt{CertifiedTrussOpt}, 27 kernel-audited theorems, zero \texttt{sorry}, core axioms only) paired with a compiled exact-rational verifier (\texttt{certchecktruss}). First, we establish a three-level duality hierarchy over $\mathbb{R}$: classical Michell LP duality, a zero-branching \emph{Global Quadratic-SOS Conic Dual} built on $d_e A_e^2 + \lambda_e^2/(4 d_e) \ge \lambda_e A_e$ (beating Michell LP by up to $+48.3\%$ without branching), and big-$M$-free \emph{Spatial-and-Topology Branching Positivstellensatz Trees} coupled with a \emph{Self-Consistent Weight-Cut Rule} that eliminates artificial area upper bounds $A_{\max}$ completely. Second, we formalize the canonical 3-bar Kirsch (1990) singular-optimum truss symbolically over $\mathbb{R}$, proving that the global optimum $W^* = 4$ on the 1D whisker $A_3 = 0$ is separated by Euclidean distance $\ge \sqrt{6}$ from the entire interior feasible component $A_3 > 0$ (exact infimum $W_{\mathrm{int}} = 40/7$, $+42.86\%$ gap) and is certified globally by a single binary disjunction $A_3 = 0 \lor A_3 > 0$. Third, via an exact force-density/volume rational transformation ($q_e = N_e/L_e$, $V_e = L_e A_e$), we certify all 11/11 benchmarks---spanning the rational 3-4-5 Kirsch truss ($W^* = 50$ vs.\ trapped NLP $571/7$, $+63.1\%$), 1- to 36-bar Michell cantilevers, and Warren/Pratt cable bridges---to $\le 0.40\%$ global optimality gap in 40--65\,ms of compiled Lean~4 checking while rejecting 5/5 tampered certificates.
+\end{abstract}
+
+\section{Introduction}
+Pin-jointed truss layout optimization began with Michell's analytical optimal frames~\cite{michell1904} and the ground-structure linear programming (LP) formulation of Dorn, Gomory, and Greenberg~\cite{dorn1964,hemp1973}. Under yield-only constraints ($-\sigma_C A_e \le N_e \le \sigma_T A_e$), minimizing weight $W = \sum_e \rho_e L_e A_e$ subject to $BN = f$ is a convex LP whose dual immediately certifies global optimality.
+
+Real structures exhibit two severe nonconvexities. First, slender compressed struts fail by \emph{local Euler buckling}: for geometrically similar sections ($I_e = \kappa A_e^2$), $-N_e \le c_e A_e^2$ with $c_e = \pi^2 E \kappa / L_e^2$~\cite{achtziger1999,mela2014}. Because $A_e \ge \sqrt{\max(0,-N_e)/c_e}$ is concave, the feasible set is nonconvex~\cite{stolpe2004,weldeyesus2019}, causing local NLP solvers to stall and Michell-rescaled topologies to waste substantial material. Second, elastic trusses with design-dependent stress constraints ($A_e > 0 \Rightarrow |\sigma_e| \le \bar{\sigma}_e$) exhibit \emph{singular optima}~\cite{sved1968,kirsch1990,cheng1992,rozvany2001}, where vanishing bars create detached low-dimensional whiskers that trap smooth interior-point and $\varepsilon$-relaxation solvers~\cite{cheng1997,stolpe2001,guo2001}.
+
+Existing branch-and-bound schemes~\cite{stolpe2004,mela2014,tawarmalani2005} rely on floating-point solvers and artificial $A_{\max}$ bounds without independently auditable proofs. Extending formally verified LP/Positivstellensatz certification~\cite{obua2005}, we build a zero-trust Lean~4 proof library (\texttt{CertifiedTrussOpt}, 27 theorems) and native exact-$\mathbb{Q}$ verifier (\texttt{certchecktruss}) certifying global optimality directly from raw nodal coordinates.
+
+\section{Truss Model, Buckling Scaling, and Three-Level Duality}
+In \texttt{CertifiedTrussOpt/TrussModel.lean}, a ground structure \texttt{TrussProblem} specifies $B \in \mathbb{R}^{n_{\mathrm{dof}}\times m}$, $L_e, \rho_e, \sigma_{T,e}, \sigma_{C,e}, c_e > 0$ ($w_e = \rho_e L_e$), and loads $f \in \mathbb{R}^{n_{\mathrm{dof}}}$. A design $(A,N)$ is \texttt{BucklingFeasible} iff $A_e \ge 0$, $BN = f$, $N_e \le \sigma_{T,e} A_e$, $-N_e \le \sigma_{C,e} A_e$, and
+\begin{equation}
+-N_e \;\le\; c_e A_e^2 \qquad \forall e \in \{0,\dots,m-1\}.
+\label{eq:euler}
+\end{equation}
+From nodal virtual work (\texttt{equilibrium\_virtual\_work}), classical Michell LP duality (\texttt{michell\_lp\_dual\_lower\_bound}) yields $f^T u \le W(A)$.
+
+\begin{theorem}[Exact Strut Envelope, $L^2$ Scaling \& $\sqrt{2}$ Split Penalty]
+For a compressed strut of length $L>0$, compression $P=-N>0$, yield stress $\sigma_C>0$, and buckling rigidity $K_E>0$ ($c = K_E/L^2$):
+(i)~$A \ge A^*(P) := \max(P/\sigma_C, \sqrt{P/c})$ with strict attainment;
+(ii)~Euler buckling strictly governs iff $P < P_{\mathrm{tr}} := \sigma_C^2/c$, giving $V_{\mathrm{buck}} = \sqrt{P/K_E}\,L^2 > (P/\sigma_C)L$;
+(iii)~splitting $P$ across two identical parallel struts multiplies total area by exactly $\sqrt{2}$: $2\sqrt{(P/2)/c} = \sqrt{2}\sqrt{P/c}$.
+\end{theorem}
+
+\begin{theorem}[Global Quadratic-SOS Conic Dual]
+Let $\mu_2, \mu_1 \ge 0$ ($\mu_2 + \mu_1 > 0$), $u \in \mathbb{R}^{n_{\mathrm{dof}}}$, $\tau_e, \gamma_e, \beta_e \ge 0$, and $\lambda_e \in \mathbb{R}$ satisfy $(B^T u)_e = \tau_e - \gamma_e - \beta_e$, $d_e := \mu_2 w_e^2 - \beta_e c_e \ge 0$ ($\lambda_e = 0$ if $d_e = 0$), and $\tau_e\sigma_{T,e} + \gamma_e\sigma_{C,e} \le \mu_1 w_e + \lambda_e$. Using $W^2 \ge \sum_e w_e^2 A_e^2$ and $d_e A_e^2 + \lambda_e^2/(4 d_e) \ge \lambda_e A_e$, every \texttt{BucklingFeasible} truss satisfies
+\begin{equation}
+\mu_2 W(A)^2 + \mu_1 W(A) \;\ge\; f^T u - \sum_{e: d_e > 0} \frac{\lambda_e^2}{4 d_e}.
+\end{equation}
+\end{theorem}
+
+Proved in \texttt{buckling\_conic\_dual\_lower\_bound}, Theorem~2 requires zero branching and zero area upper bounds, recovers Michell LP at $\mu_2 = 0$, is exact for single struts at $\mu_1 = 0$, and beats Michell LP by $+48.3\%$ on the slender 5-bar cantilever with zero splits.
+
+On any interval $a_e \le A_e \le b_e$, the exact degree-2 Positivstellensatz secant identity (\texttt{buckling\_secant\_psatz}) gives
+\begin{equation}
+c_e(a_e+b_e)A_e - c_e a_e b_e + N_e = (c_e A_e^2 + N_e) + c_e(A_e-a_e)(b_e-A_e) \ge 0.
+\end{equation}
+
+\begin{theorem}[Self-Consistent Weight-Cut \& Branch Tree Soundness]
+To certify $W_{\mathrm{cert}} \le W(A)$ over all \texttt{BucklingFeasible} designs with unbounded $A_e \ge 0$, it suffices to certify $W_{\mathrm{cert}} \le W(A)$ on the compact box $A_e \le a_e + (W_{\mathrm{cert}} - W_{\mathrm{lo}})/w_e$ (\texttt{weight\_cut\_self\_consistent\_bound}). Arbitrary binary trees branching on $A_e \le \theta \lor \theta \le A_e$ and $A_e = 0 \lor A_e > 0$ are globally sound with zero big-$M$ parameters (\texttt{truss\_branch\_tree\_sound}).
+\end{theorem}
+
+\section{Symbolic Proof of Kirsch's Singular Optimum}
+In \texttt{CertifiedTrussOpt/KirschSingular.lean}, we formalize the symmetric 3-bar elastic Kirsch (1990) truss: outer bars $1,2$ to $(-1,1),(1,1)$ ($L_1=L_2=\sqrt{2}$, area $x>0$, $|\sigma_{1,2}|\le 1$), vertical bar $3$ to $(0,1)$ ($L_3=1$, area $A_3 \ge 0$, conditioned limit $A_3 > 0 \Rightarrow |\sigma_3| \le 1/4$), load $\mathbf{F}=(1,-1)$, $E=\rho=1$, weight $W(x,A_3) = 2\sqrt{2}\,x + A_3$.
+
+\begin{theorem}[Kirsch Disconnection \& Single-Split Repair]
+Over all \texttt{KirschFeasible} designs:
+(i)~on the singular whisker $A_3 = 0$, the exact minimum is $W^* = 4$ at $(\sqrt{2}, 0)$, where virtual stress $\sigma_3 = 1 > 1/4$;
+(ii)~for every interior feasible point $A_3 > 0$, with $Z = x/\sqrt{2} + A_3 \ge 4$,
+\[
+W(x,A_3) - \frac{40}{7} \;\ge\; \frac{2(Z-4)(7Z-5)}{7(2Z-1)} \;\ge\; 0,
+\]
+attained at $(4\sqrt{2}/7, 24/7)$ with exact strict gap $\Delta W = 12/7$ ($+42.86\%$);
+(iii)~every interior point satisfies $(x-\sqrt{2})^2 + A_3^2 \ge 6$ (Euclidean distance $\ge \sqrt{6}$ from the global optimum);
+(iv)~a single binary disjunction ($A_3 = 0 \lor A_3 > 0$) certifies $4 \le W(x,A_3)$ globally (\texttt{kirsch\_singular\_optimum\_exact\_proof}).
+\end{theorem}
+
+\section{Exact-$\mathbb{Q}$ Verification and Benchmark Audit}
+Using force-density and volume coordinates $q_e = N_e/L_e$, $V_e = L_e A_e$~\cite{schek1974}, equilibrium $B_{\mathrm{raw}} q = f$, total weight $W = \sum_e \rho_e V_e$, and yield limits $-\sigma_{C,e}V_e \le L_e^2 q_e \le \sigma_{T,e} V_e$ are purely rational in raw nodal coordinates $(x_i,y_i) \in \mathbb{Q}^2$. Checking $\underline{\ell}_e^2 \le \Delta x_e^2 + \Delta y_e^2$ inside Lean certifies $c_e^{\mathrm{vol}} = K_{E,e}/(\underline{\ell}_e L_e^4) \in \mathbb{Q}_{>0}$ with $-q_e \le c_e^{\mathrm{vol}} V_e^2$ unconditionally. \texttt{CertifiedTrussOpt/RatCheckTruss.lean} and \texttt{CertCheckTruss.lean} verify arbitrary branching trees in $O(m)$ exact operations per leaf (\texttt{checkTrussCertRat\_sound}, \texttt{checkKirschCertRat\_sound}); all 27 core theorems pass kernel axiom auditing on $\{\texttt{Classical.choice}, \texttt{Quot.sound}, \texttt{propext}\}$ alone.
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\caption{Global certification audit across all 11 truss benchmarks. Asterisks (*) mark suboptimal overshoots by naive Michell rescaling or interior-initialized local NLP. All 11/11 exact-$\mathbb{Q}$ certificates pass \texttt{certchecktruss} in 40--65\,ms.}
+\label{tab:bench}
+\begin{tabular}{@{}lcrrrrrcrrc@{}}
+\toprule
+Benchmark & $n/m$ & Michell & Cert LB & Glob UB & Naive & NLP & Lvs & Gap & ms & Lean \texttt{certchecktruss} \\
+\midrule
+\texttt{kirsch\_3bar\_singular\_345} & 4/3 & 50.00 & \textbf{50.000} & 50.000 & 81.57* & 81.57* & 2 & 0.00\% & 43 & \texttt{50/1} (\texttt{wInt=571/7}) \\
+\texttt{strut\_buckling\_1bar} & 2/1 & 4.00 & \textbf{5.058} & 5.060 & 5.06 & 5.06 & 1 & 0.03\% & 43 & \texttt{50583/10000} \\
+\texttt{truss\_3bar\_cantilever} & 4/3 & 10.00 & \textbf{11.449} & 11.455 & 11.45 & 11.45 & 2 & 0.05\% & 43 & \texttt{28623/2500} \\
+\texttt{truss\_5bar\_cantilever} & 4/5 & 13.67 & \textbf{17.026} & 17.043 & 17.04 & 24.70* & 2 & 0.10\% & 48 & \texttt{34051/2000} \\
+\texttt{truss\_10bar\_cantilever\_buckling} & 6/10 & 22.00 & \textbf{24.151} & 24.200 & 24.20 & 27.75* & 8 & 0.20\% & 53 & \texttt{120757/5000} \\
+\texttt{truss\_10bar\_slender\_buckling} & 6/10 & 22.00 & \textbf{28.092} & 28.162 & 30.19* & 33.57* & 11 & 0.25\% & 50 & \texttt{280917/10000} \\
+\texttt{michell\_15bar\_cantilever} & 8/15 & 22.50 & \textbf{24.308} & 24.381 & 24.38 & 28.35* & 18 & 0.30\% & 58 & \texttt{6077/250} \\
+\texttt{michell\_25bar\_cantilever} & 9/25 & 12.50 & \textbf{14.893} & 14.953 & 17.47* & 26.29* & 3 & 0.40\% & 46 & \texttt{14893/1000} \\
+\texttt{michell\_36bar\_cantilever} & 12/36 & 20.00 & \textbf{22.729} & 22.820 & 31.87* & 49.43* & 17 & 0.40\% & 65 & \texttt{22729/1000} \\
+\texttt{bridge\_warren\_11bar} & 7/11 & 25.78 & \textbf{30.479} & 30.541 & 30.54 & 30.54 & 16 & 0.20\% & 40 & \texttt{152397/5000} \\
+\texttt{bridge\_pratt\_17bar\_cables} & 8/17 & 31.62 & \textbf{35.647} & 35.736 & 35.74 & 45.59* & 4 & 0.25\% & 46 & \texttt{35647/1000} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Across all 11 benchmarks (Table~\ref{tab:bench}), \texttt{certchecktruss} certifies global optimality to $\le 0.40\%$ gap in 1--18 leaves and 40--65\,ms, while exposing $+7.2\%$ to $+39.7\%$ material waste from naive Michell rescaling and $+15\%$ to $+116.6\%$ local trapping by smooth interior NLP. All 5/5 negative tampering tests are rejected with exit code~1.
+
+\bibliographystyle{plain}
+\bibliography{refs}
+\end{document}

@@ -73,7 +73,7 @@ let memo: { key: unknown[]; loads: Load[] } | undefined;
  * The applied loads of `r`, the result on screen when absent. Envelopes and magnitude/advanced
  * results have no single set of static applied loads: none.
  */
-export function displayedLoads3D(r: AnalysisResults3D | null | undefined = resultsStore.results3D): Load[] {
+export function displayedLoads3D(r: AnalysisResults3D | null | undefined = resultsStore.results3D): readonly Load[] {
   if (!r) return modelStore.loads;
   const w = which3D(r);
   if (w.kind !== 'case' && w.kind !== 'combo' && w.kind !== 'single') return [];

@@ -3,11 +3,23 @@ defmodule StabileoInsights.Controllers.Admin.InsightsController do
 
   action_fallback(StabileoUtils.FallbackController)
 
-  alias StabileoInsights.{FeedbackInbox, Summary}
+  alias StabileoInsights.{FeedbackInbox, Period, Summary}
 
   def summary(conn, params) do
-    with {:ok, days} <- days(params["days"]) do
-      json(conn, %{data: Summary.build(days)})
+    with {:ok, period} <- Period.parse(params),
+         {:ok, institution} <- institution(params["institution"]) do
+      opts = Map.merge(period, %{segment: params["segment"], institution: institution})
+      json(conn, %{data: Summary.build(opts)})
+    end
+  end
+
+  defp institution(nil), do: {:ok, nil}
+  defp institution(""), do: {:ok, nil}
+
+  defp institution(id) do
+    case Ecto.UUID.cast(id) do
+      {:ok, uuid} -> {:ok, uuid}
+      :error -> {:error, {:validation, %{institution: ["is not an institution id"]}}}
     end
   end
 
@@ -20,15 +32,6 @@ defmodule StabileoInsights.Controllers.Admin.InsightsController do
     with {:ok, feedback} <-
            FeedbackInbox.set_status(conn.assigns.current_account, id, params["status"]) do
       json(conn, %{data: feedback_json(feedback)})
-    end
-  end
-
-  defp days(nil), do: {:ok, 30}
-
-  defp days(value) do
-    case Integer.parse(to_string(value)) do
-      {n, ""} when n in 1..365 -> {:ok, n}
-      _ -> {:error, {:validation, %{days: ["must be a whole number from 1 to 365"]}}}
     end
   end
 
