@@ -3,21 +3,21 @@
     {
       "id": "statics",
       "metric": "Displacements of the up-stream face and the crest, and the reactions at the base, of the dam under its weight, the hydrostatic pressure, its own inertia and Westergaard's earthquake pressure (engine 3D linear solve, plane-stress triangles), against reference.py's own assembly: largest difference over the largest value of the case",
-      "observed": 4.24e-12,
+      "observed": 3.98e-12,
       "passed": true,
       "tolerance": 1e-8
     },
     {
       "id": "equilibrium",
       "metric": "Base reactions against the applied loads, as forces and as moments about the heel (the drilling moments of the fixed base nodes included): largest difference over the load's resultant (and resultant times the height)",
-      "observed": 7.41e-14,
+      "observed": 3.56e-14,
       "passed": true,
       "tolerance": 1e-9
     },
     {
       "id": "modes",
       "metric": "Periods of the three lowest modes and their up-stream face displacements over the crest's, the dam alone and with the body of water of Fig. 3 lumped on its face (engine 3D modal analysis), against reference.py's subspace iteration: largest relative difference",
-      "observed": 1.59e-12,
+      "observed": 1.46e-12,
       "passed": true,
       "tolerance": 1e-8
     },

@@ -61,7 +61,7 @@ def mesh(height, rows, columns):
         a, b = rows_of_ids[j], rows_of_ids[j + 1]
         for i in range(columns):
             tris.append([a[i], a[i + 1], b[i + 1]])
-            tris.append([a[i], b[i + 1], b[i]])
+            tris.append([b[i + 1], b[i], a[i]])
     apex = rows_of_ids[rows][0]
     last = rows_of_ids[rows - 1]
     for i in range(columns):

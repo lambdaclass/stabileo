@@ -150,6 +150,8 @@ pub struct Statics {
     pub reactions: Vec<[f64; 2]>,
     pub base_x: Vec<f64>,
     pub base_mz: f64,
+    pub u: Vec<[f64; 2]>,
+    pub syy: Vec<f64>,
 }
 
 pub fn statics(case: &Value, load: &str) -> Statics {
@@ -161,7 +163,12 @@ pub fn statics(case: &Value, load: &str) -> Statics {
     let reactions = base.iter().map(|n| { let x = r.reactions.iter().find(|x| x.node_id == *n).unwrap(); [x.fx, x.fy] }).collect();
     let base_x = base.iter().map(|n| f(&case["sample"]["nodes"][n.to_string()]["x"])).collect();
     let base_mz = r.reactions.iter().filter(|x| base.contains(&x.node_id)).map(|x| x.mz).sum();
-    Statics { crest: disp(crest), face: face_nodes(case).iter().map(|n| disp(*n)).collect(), reactions, base_x, base_mz }
+    let count = case["sample"]["nodes"].as_object().unwrap().len();
+    let u = (1..=count).map(|n| r.displacements.iter().find(|d| d.node_id == n).map(|d| [d.ux, d.uy]).unwrap_or([0.0, 0.0])).collect();
+    let mut stresses: Vec<(usize, f64)> = r.plate_stresses.iter().map(|p| (p.element_id, p.sigma_yy)).collect();
+    stresses.sort_by_key(|p| p.0);
+    let syy = stresses.into_iter().map(|p| p.1).collect();
+    Statics { crest: disp(crest), face: face_nodes(case).iter().map(|n| disp(*n)).collect(), reactions, base_x, base_mz, u, syy }
 }
 
 pub struct Modes {
@@ -357,6 +364,10 @@ fn westergaard_1933_dam_against_the_reference() {
         (k.to_string(), json!({
             "crest": s.crest.iter().map(|v| sig(*v, 10)).collect::<Vec<_>>(),
             "reactions": s.reactions.iter().map(|x| [sig(x[0], 10), sig(x[1], 10)]).collect::<Vec<_>>(),
+            "ux": s.u.iter().map(|v| sig(v[0], 7)).collect::<Vec<_>>(),
+            "uy": s.u.iter().map(|v| sig(v[1], 7)).collect::<Vec<_>>(),
+            "syy": s.syy.iter().map(|v| sig(*v, 7)).collect::<Vec<_>>(),
+            "baseMz": sig(s.base_mz, 7),
         }))
     }).collect();
     let modes_out: serde_json::Map<String, Value> = ["empty", "full"].iter().map(|k| {

@@ -229,11 +229,11 @@
       "unit": "ft·ton/ft"
     },
     {
-      "computed": 157561.635527038,
+      "computed": 157561.635527024,
       "id": "table2-6-600",
       "metric": "relative difference",
       "name": "Table 2, item 6, h = 600 ft: M0 from the engine's base reactions",
-      "observed": 0.00024342939696709188,
+      "observed": 0.00024342939705591763,
       "passed": true,
       "reference": 157600.0,
       "source": "p. 428, Table 2: M0 at alpha = 0.1 = 157600",
