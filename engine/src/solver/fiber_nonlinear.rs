@@ -130,6 +130,7 @@ fn solve_fiber_nonlinear_2d_contained(input: &FiberNonlinearInput) -> Result<Fib
         super::feature_gates::Feature::PrescribedDisplacements,
         super::feature_gates::Feature::ShearDeformation, super::feature_gates::Feature::MomentReleases,
     ])?;
+    validate_fiber_materials(&input.fiber_sections)?;
 
     if input.n_increments == 0 || input.max_iter == 0 || !input.tolerance.is_finite() || input.tolerance <= 0.0 {
         return Err("Fiber-nonlinear analysis requires positive increments, iterations and finite positive tolerance".into());
@@ -137,7 +138,7 @@ fn solve_fiber_nonlinear_2d_contained(input: &FiberNonlinearInput) -> Result<Fib
     let refine_load = crate::ordered::values(&input.solver.elements)
         .filter(|e| e.elem_type != "truss" && e.elem_type != "cable")
         .filter_map(|e| input.fiber_sections.get(&e.section_id.to_string()))
-        .any(|s| s.materials.iter().any(|m| matches!(m, FiberMaterial::ConcreteHognestad { .. })));
+        .any(|s| s.materials.iter().any(|m| matches!(m, FiberMaterial::ConcreteHognestad { .. } | FiberMaterial::ConcreteMander { .. })));
     if refine_load && input.tolerance * 0.25 == 0.0 {
         return Err("Fiber-nonlinear tolerance is too small to represent the load refinement tolerance".into());
     }
@@ -616,6 +617,17 @@ fn solve_fiber_nonlinear_2d_contained(input: &FiberNonlinearInput) -> Result<Fib
     Ok(result)
 }
 
+fn validate_fiber_materials(sections: &HashMap<String, FiberSectionDef>) -> Result<(), String> {
+    let mut ids: Vec<&String> = sections.keys().collect();
+    ids.sort();
+    for id in ids {
+        for m in &sections[id].materials {
+            m.validate().map_err(|e| format!("Fiber section {id}: {e}"))?;
+        }
+    }
+    Ok(())
+}
+
 /// The model under `factor` times every load it carries.
 fn loads_at_2d(solver: &SolverInput, factor: f64) -> SolverInput {
     super::applied_loads::scale_2d(solver, factor)
@@ -997,6 +1009,7 @@ fn solve_fiber_nonlinear_3d_contained(input: &FiberNonlinearInput3D) -> Result<F
         super::feature_gates::Feature::PrescribedDisplacements,
         super::feature_gates::Feature::ShearDeformation, super::feature_gates::Feature::MomentReleases, super::feature_gates::Feature::Warping, super::feature_gates::Feature::Shells,
     ])?;
+    validate_fiber_materials(&input.fiber_sections)?;
     // Curved beams are expanded into straight members, as every static path
     // does; left in place they were not part of the model at all.
     let expanded = (!input.solver.curved_beams.is_empty()).then(|| {
@@ -1937,6 +1950,65 @@ mod tests {
         for k in 0..12 {
             assert!((got[k] - want[k]).abs() < 1e-9 * scale, "component {k}: {} vs {}", got[k], want[k]);
         }
+    }
+
+    fn mander_column(load: f64, tip_spring: Option<f64>) -> FiberNonlinearInput {
+        let mut input = make_cantilever_fiber();
+        input.fiber_sections.insert("1".into(), rectangular_fiber_section(
+            0.3, 0.3, 6,
+            FiberMaterial::ConcreteMander { fco: 30.0, fcc: 45.0, eps_co: 0.002, ec: None, eps_cu: Some(0.03), eps_sp: None, ft: 0.0 },
+        ));
+        input.solver.loads = vec![SolverLoad::Nodal(SolverNodalLoad { node_id: 1, fx: -load, fz: 0.0, my: 0.0 })];
+        if let Some(k) = tip_spring {
+            input.solver.supports.insert("1".into(), SolverSupport {
+                id: 1, node_id: 1, support_type: "spring".into(),
+                kx: Some(k), ky: Some(1e6), kz: Some(1e6),
+                dx: None, dz: None, dry: None, angle: None,
+            });
+        }
+        input.n_increments = 20;
+        input.tolerance = 1e-10;
+        input
+    }
+
+    fn mander_strain(result: &FiberNonlinearResult) -> f64 {
+        -result.results.displacements.iter().find(|d| d.node_id == 1).unwrap().ux / 5.0
+    }
+
+    /// A Mander column squeezed by an axial force: the uniform strain the solver finds carries
+    /// exactly that force on the closed-form curve, on the rising branch under load control and on
+    /// the falling branch with a parallel spring that keeps the total tangent positive.
+    #[test]
+    fn mander_column_carries_its_load_on_both_branches_of_the_curve() {
+        let area = 0.09;
+        let curve = |eps: f64| {
+            let mat = FiberMaterial::ConcreteMander { fco: 30.0, fcc: 45.0, eps_co: 0.002, ec: None, eps_cu: Some(0.03), eps_sp: None, ft: 0.0 };
+            -material_response(&mat, -eps, &mut FiberMaterialState::new()).0 * 1000.0 * area
+        };
+        let rising = solve_fiber_nonlinear_2d(&mander_column(0.9 * 45_000.0 * area, None)).unwrap();
+        assert!(rising.converged);
+        let eps = mander_strain(&rising);
+        assert!(eps < 0.007, "rising branch: {eps}");
+        assert!((curve(eps) - 0.9 * 45_000.0 * area).abs() < 1e-6 * 45_000.0 * area, "N(eps) = {} at eps {eps}", curve(eps));
+
+        let k = 2e4;
+        let load = 5300.0;
+        let falling = solve_fiber_nonlinear_2d(&mander_column(load, Some(k))).unwrap();
+        assert!(falling.converged, "{:?}", falling.stop_reason);
+        let eps = mander_strain(&falling);
+        assert!(eps > 0.007, "falling branch: {eps}");
+        assert!((curve(eps) + k * eps * 5.0 - load).abs() < 1e-6 * load, "column {} + spring {} against {load}", curve(eps), k * eps * 5.0);
+    }
+
+    #[test]
+    fn fiber_solvers_refuse_a_mander_concrete_without_a_curve() {
+        let mut input = mander_column(100.0, None);
+        input.fiber_sections.insert("1".into(), rectangular_fiber_section(
+            0.3, 0.3, 6,
+            FiberMaterial::ConcreteMander { fco: 30.0, fcc: 30.0, eps_co: 0.002, ec: Some(10_000.0), eps_cu: None, eps_sp: None, ft: 0.0 },
+        ));
+        let err = solve_fiber_nonlinear_2d(&input).unwrap_err();
+        assert!(err.contains("concrete_mander") && err.contains("secant"), "{err}");
     }
 
     #[test]

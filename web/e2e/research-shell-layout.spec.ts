@@ -44,12 +44,10 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 800
   }
 }
 
-test('@smoke research shell: the split grid holds only the head, article and app, and places anything else below them', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  let checked = 0;
-  for (const e of EXPERIMENTS) {
-    if (layouts[e.paperId]) continue;
+for (const e of EXPERIMENTS.filter(e => !layouts[e.paperId])) {
+  test(`@smoke research shell: ${e.path} keeps only the head, article and app in the split grid`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     const root = await openResearchPage(page, e.path);
     const shell = root.locator('.rs-shell-wrap.rs-split');
     await expect(shell.locator(':scope > .rs-shell-grid')).toHaveCount(1);
@@ -64,9 +62,13 @@ test('@smoke research shell: the split grid holds only the head, article and app
       };
     });
     expect(shape, e.path).toEqual({ wrap: ['header.rs-shell-head', 'div.rs-shell-grid'], grid: ['aside.rs-shell-app', 'article.rs-shell-article'], display: 'contents', semantics: [] });
-    checked++;
-  }
-  expect(checked).toBeGreaterThan(0);
+  });
+}
+
+test('@smoke research shell: the split grid places anything else below the article and app', async ({ page }) => {
+  expect(EXPERIMENTS.filter(e => !layouts[e.paperId]).length).toBeGreaterThan(0);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   const root = await openResearchPage(page, EXPERIMENTS.find(e => e.paperId === 'heyman-1966')!.path);
   const placed = await root.locator('.rs-shell-wrap.rs-split').evaluate(wrap => {
     const grid = wrap.querySelector(':scope > .rs-shell-grid')!;

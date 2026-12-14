@@ -1,0 +1,16 @@
+{
+  "checks": [
+    {
+      "computed": 0.71705914,
+      "id": "leg-ratio",
+      "metric": "absolute difference",
+      "name": "Peak leg force, corner wind over face wind",
+      "observed": 0.008405294,
+      "passed": true,
+      "reference": 0.708653846,
+      "source": "Park, Duthinh, Simiu and Yeo (2019), Table 2 (73.7 MN / 104 MN)",
+      "tolerance": 0.0199,
+      "unit": ""
+    }
+  ]
+}

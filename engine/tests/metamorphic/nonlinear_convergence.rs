@@ -1188,6 +1188,7 @@ mod r2 {
                     k_shear_z: 100.0,
                     k_bend_y: 400.0,
                     k_bend_z: 400.0,
+                    ..Default::default()
                 },
             );
         } else {
