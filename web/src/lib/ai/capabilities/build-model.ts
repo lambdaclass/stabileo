@@ -16,6 +16,7 @@ import {
 } from './limits';
 import { type AnalysisMode, CREATE_BUILDING_TOOL, CREATE_BUILDING_ON_PLAN_TOOL, isSpaceProtocol, promptText } from './registry';
 import { floatingSnapshotNodes, validateSnapshot } from './validate-snapshot';
+import { modelSummary } from './model-summary';
 import { asU64 } from './snapshot-json';
 import { lookupSection } from './sections';
 import { sectionToJson } from './builder';
@@ -148,18 +149,20 @@ The user has an existing model on canvas:
 
 You can EDIT the existing model (add_bay, add_story, change_section, etc.) or CREATE a completely new one.
 Prefer edit tools when the user says "add", "change", "make it taller", "more bays", etc.
-For any other change to part of the model (crane beams, bracing, members to move, swap or take out), use edit_model with only what changes, referring to the model's own ids; never write the whole model again with create_model to change part of it.
+For any other change to part of the model (crane beams, bracing, members to move, swap or take out), use edit_model with only what changes, referring to the model's own ids or, without ids, with members_where (members by section, orientation and coordinates) and add_members (new members by their end coordinates, joined to the structure where they land: use it for any member that must meet the structure); never write the whole model again with create_model to change part of it.
 Use create tools when the user wants something entirely different.${c.selection ? selectionSection(c.selection) : ''}${c.resultsDigest ? `\n\n## The model's last results\n${c.resultsDigest}` : ''}`;
 }
 
-export const MAX_SNAPSHOT_PROMPT_BYTES = 120 * 1024;
+/**
+ * Past this the model goes as a summary, edited with filters and coordinates: the whole JSON of a
+ * mid-size building is tens of thousands of tokens on every request of the conversation.
+ */
+export const MAX_SNAPSHOT_PROMPT_BYTES = 48 * 1024;
 
 function snapshotSection(snapshot: Record<string, unknown>): string {
   const { nodes, elements, materials, sections, supports, loads } = snapshot;
   const json = JSON.stringify({ nodes, elements, materials, sections, supports, loads });
-  if (new TextEncoder().encode(json).length > MAX_SNAPSHOT_PROMPT_BYTES) {
-    return '\n\n## Current model\nThe model is too large to include. Ask the user for the node, element or load IDs an edit needs; never guess them.';
-  }
+  if (new TextEncoder().encode(json).length > MAX_SNAPSHOT_PROMPT_BYTES) return modelSummary(snapshot);
   return `\n\n## Current model (JSON, entries are [id, data])\nUse these IDs for edits; never invent one.\n${json}`;
 }
 

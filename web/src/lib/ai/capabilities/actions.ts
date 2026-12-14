@@ -73,6 +73,7 @@ const SPECS: Record<ActionName, Field[]> = {
     opt('add_materials', 'value[]'), opt('add_sections', 'value[]'), opt('add_nodes', 'value[]'), opt('add_elements', 'value[]'),
     opt('add_supports', 'value[]'), opt('add_loads', 'value[]'), opt('update_nodes', 'value[]'), opt('update_elements', 'value[]'),
     opt('remove_nodes', 'u32[]'), opt('remove_elements', 'u32[]'), opt('remove_supports', 'u32[]'), opt('remove_loads', 'u32[]'),
+    opt('members_where', 'value[]'), opt('add_members', 'value[]'),
   ],
   create_model: [
     [ 'analysis_mode', 'string', true, ['analysisMode'] ],
