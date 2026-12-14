@@ -27,7 +27,7 @@
       {#if recheckBanner.canRerun}<button type="button" class="primary" disabled={recheckBanner.busy} onclick={() => recheckBanner.rerun()} data-testid="recheck-banner-rerun">{t('recheck.bannerRerun')}</button>{/if}
     </span>
   {:else if kind === 'underReview'}
-    <a href={UNDER_AUDIT_URL} target="_blank" rel="noopener noreferrer" data-testid="under-audit-notice">{t('notices.underReviewMore')}</a>
+    <a class="notice-link" href={UNDER_AUDIT_URL} target="_blank" rel="noopener noreferrer" data-testid="under-audit-notice">{t('notices.underReviewMore')}</a>
   {/if}
 {/snippet}
 
@@ -39,4 +39,5 @@
   .notice-actions button { min-height: 44px; padding: 0 10px; border: 1px solid var(--st-hair-strong); border-radius: 4px; background: transparent; color: var(--st-text); font: inherit; cursor: pointer; }
   .notice-actions button.primary { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .notice-actions button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .notice-link { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; color: var(--st-interactive); text-decoration: underline; }
 </style>

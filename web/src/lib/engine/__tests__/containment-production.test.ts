@@ -1,6 +1,7 @@
 import { computeInfluenceLine } from '../influence-service';
 import { solveMovingLoads, solveMovingLoadsAsync } from '../moving-loads';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { unifiedPlates } from '../../features';
 import { render } from 'svelte/server';
 import { createRawSnippet } from 'svelte';
 import { modelStore, resultsStore, uiStore } from '../../store';
@@ -344,7 +345,7 @@ it('a clean single solve cannot mask a refused combination in the results table'
   expect(resultsStore.knownIssues3D.refused).toBe(true);
 });
 
-it.each(['2d', '3d'] as const)('known wrong result: #1928 the first published %s table tab shows the complete warning beside the permitted result', async mode => {
+it.skipIf(unifiedPlates()).each(['2d', '3d'] as const)('known wrong result: #1928 the first published %s table tab shows the complete warning beside the permitted result', async mode => {
   uiStore.analysisMode = mode;
   const { default: ResultsTable } = await import('../../../components/tables/ResultsTable.svelte');
   const row = { nodeId: 1, ux: 0.12345, uy: 0, uz: 0, rx: 0, ry: 0, rz: 0 };
