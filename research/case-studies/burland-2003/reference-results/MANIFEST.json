@@ -1,0 +1,10 @@
+{
+  "what": "paper-data.json: geometry, weight, settlement, history, the linear models' inputs and factors of safety, the counterweight and the underexcavation, transcribed by hand from Burland, Jamiolkowski and Viggiani (2003). pendulum.json: the inverted pendulum in closed form for 36 cases, by ../reference.py (stdlib Python, no engine code). published_comparison.json: the paper against Stabileo, written by engine/tests/benchmarks/burland_2003.rs. No paper text, figures or external code copied.",
+  "source": "../reference.py, ../model.py and ../README.md",
+  "command": "python3 -I research/case-studies/burland-2003/reference.py",
+  "files_sha256": {
+    "paper-data.json": "59750b19081e7e7eed26779e479ca4607c3a7b02e5ce66c31ef579b1e76fdf1f",
+    "pendulum.json": "1ea52794ec59492d504d6b1dca5368d64334068b00ee0aa8d33c4ad5a6c200bc",
+    "published_comparison.json": "2d0cfca587095dd88a6e349d3fa52bd33ff5039be7b80f05dbdf94ff302a0566"
+  }
+}
