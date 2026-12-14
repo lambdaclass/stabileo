@@ -11312,6 +11312,7 @@ const ja: Translations = {
   'appShell.panelRight': "パネルを右に移動",
   'appShell.projectSettings': "プロジェクトのプロパティ",
   'appShell.discord': "Discord の Stabileo コミュニティ",
+  'appShell.feedbackShort': "お問い合わせ",
   'appShell.feedbackTip': "不具合、質問、足りない機能について、Stabileo のチームが読んでいます。",
   'appShell.workspace': "モード",
   'appShell.homeView': "ホームビュー",
