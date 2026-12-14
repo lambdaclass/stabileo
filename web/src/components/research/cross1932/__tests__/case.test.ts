@@ -23,7 +23,7 @@ describe('Cross (1932), moment distribution against the engine', () => {
       for (const m of data.members) {
         const ours = b.members.find((x) => x.name === m.name)!;
         expect(ours.i).toBeCloseTo(m.i, 15);
-        expect(b.chains[m.name].nodes).toEqual(data.chains[m.name].nodes);
+        expect(b.chains[m.name].nodes).toEqual((data.chains as Record<string, { nodes: number[] }>)[m.name].nodes);
       }
     }
   });

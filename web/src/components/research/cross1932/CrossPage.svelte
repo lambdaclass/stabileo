@@ -276,7 +276,7 @@
         <label class="param"><span>{t.cycleLabel} <strong data-testid="cycle">{shownStep >= EXACT ? t.exactLabel : fill(t.cycleOf, { n: num(shownStep), total: num(CYCLES) })}</strong></span>
           <input type="range" min="0" max={EXACT} step="1" value={shownStep} aria-label={t.cycleLabel} oninput={(e) => goTo(Number(e.currentTarget.value))} /></label>
         <div class="row">
-          <button onclick={() => goTo(Math.min(shownStep, CYCLES) - 1)} disabled={shownStep === 0}>{t.prev}</button>
+          <button onclick={() => goTo(shownStep - 1)} disabled={shownStep === 0}>{t.prev}</button>
           <button onclick={() => goTo(shownStep + 1)} disabled={shownStep >= EXACT}>{t.next}</button>
           <button onclick={() => goTo(converged)}>{t.converge}</button>
           <button onclick={() => goTo(EXACT)}>{t.exactLabel}</button>
