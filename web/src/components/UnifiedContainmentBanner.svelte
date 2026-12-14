@@ -37,12 +37,13 @@
     if (now !== shown) { shown = now; open = false; held = false; }
   });
   const visible = $derived(notices.length > 0 && !containmentDismissal.isDismissed(messages));
+  const lasting = $derived(notices.filter((n) => extra.some((x) => x.kind === n.kind)));
   // A notice removed under the pointer or the focus sends no leave: it must not hold the next one.
   $effect(() => { if (!visible) held = false; });
   const timer = noticeTimer(() => containmentDismissal.dismiss(messages));
   $effect(() => {
     void messages;
-    if (!visible || refused || open || held) return;
+    if (!visible || refused || open || held || lasting.length) return;
     timer.start();
     return () => timer.stop();
   });
@@ -58,9 +59,12 @@
       <button class="cn-toggle" aria-expanded={open} onclick={() => (open = !open)} data-testid="containment-toggle">{open ? t('containment.less') : notices.length > 1 ? `${t('containment.more')} (${notices.length})` : t('containment.more')}</button>
       <button class="cn-close" aria-label={t('toast.dismiss')} title={t(uiStore.analysisMode === 'pro' ? 'containment.dismissHintPro' : 'containment.dismissHintBasic')} onclick={() => { containmentDismissal.dismiss(messages); held = false; }} data-testid="containment-dismiss">×</button>
     </div>
+    {#if !open && rowActions && lasting.length}
+      <div class="cn-lasting">{#each lasting as notice (notice.kind)}{@render rowActions(notice.kind)}{/each}</div>
+    {/if}
     <div class="cn-list" hidden={!open}>
       {#each notices as notice (notice.kind)}
-        {#if rowActions && extra.some((x) => x.kind === notice.kind)}
+        {#if open && rowActions && extra.some((x) => x.kind === notice.kind)}
           <NoticeRow kind={notice.kind} level={notice.level} summary={summaryOf(notice)} details={notice.details} testid="containment-row">
             {#snippet actions()}{@render rowActions!(notice.kind)}{/snippet}
           </NoticeRow>
@@ -86,6 +90,7 @@
   .containment-notice.open { padding: 6px 8px; max-height: 60vh; overflow-y: auto; pointer-events: auto; }
   .containment-notice.open .cn-headline { white-space: normal; }
   .cn-list { display: flex; flex-direction: column; gap: 4px; }
+  .cn-lasting { pointer-events: auto; }
   .cn-list[hidden] { display: none; }
   .cn-toggle { flex: none; pointer-events: auto; cursor: pointer; min-height: 26px; padding: 0 10px; border: 1px solid var(--st-hair-strong); border-radius: 4px; background: transparent; color: inherit; font-size: 12px; }
   .cn-diag { align-self: flex-start; pointer-events: auto; cursor: pointer; min-height: 30px; padding: 0 10px; border: 1px solid var(--st-hair-strong); border-radius: 4px; background: transparent; color: inherit; font-size: 12px; }

@@ -70,6 +70,10 @@
 {/if}
 
 <style>
+  /* A finished solve's card stays for its notices; over a desktop dialog it must not take the dialog's clicks. A phone's panels are modal sheets the card stands above. */
+  @media (min-width: 641px) {
+    :global(body:has([aria-modal="true"]) [data-testid="solve-progress"][data-phase="done"]) { pointer-events: none; }
+  }
   .spc { pointer-events: auto; display: flex; flex-direction: column; gap: 5px; min-width: 260px; max-width: 360px; padding: 0.6rem 1rem; border-radius: 6px; background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-left: 3px solid var(--st-accent); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4); font-size: 0.8rem; color: var(--st-text); }
   .spc.ok { border-left-color: var(--st-ok); }
   .spc.compact { min-width: 0; padding: 0.35rem 0.7rem; gap: 3px; }
