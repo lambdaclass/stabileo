@@ -99,7 +99,9 @@ class CiAggregate(unittest.TestCase):
         self.assertIn('hooks_sha: ${{ steps.hooks.outputs.sha }}', site)
         hooks = site.split('id: hooks', 1)[1].split('      - uses:', 1)[0]
         self.assertLess(hooks.index('web/scripts/check-e2e-hooks.ts web/dist'), hooks.index('echo "sha=$GITHUB_SHA"'))
-        gate = jobs['ci-ok'].split('Require the E2E hook check', 1)[1].split('      - name:', 1)[0]
+        steps = jobs['ci-ok'].split('    steps:\n', 1)[1]
+        self.assertTrue(steps.startswith('      - name: Every job passed or was skipped'))
+        gate = steps.split('Require the E2E hook check', 1)[1].split('\n      - ', 1)[0]
         self.assertIn("if: needs.changes.outputs.web == 'true'", gate)
         self.assertIn('HOOKS_SHA: ${{ needs.site-e2e.outputs.hooks_sha }}', gate)
         for checked in ['', 'different', 'same']:

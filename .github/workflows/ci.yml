@@ -2677,11 +2677,6 @@ jobs:
       - e2e
       - timing-budgets
     steps:
-      - name: Require the E2E hook check for this build
-        if: needs.changes.outputs.web == 'true'
-        env:
-          HOOKS_SHA: ${{ needs.site-e2e.outputs.hooks_sha }}
-        run: test "$HOOKS_SHA" = "$GITHUB_SHA"
       - name: Every job passed or was skipped
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
@@ -2690,6 +2685,11 @@ jobs:
           for r in $RESULTS; do
             case "$r" in success|skipped) ;; *) exit 1 ;; esac
           done
+      - name: Require the E2E hook check for this build
+        if: needs.changes.outputs.web == 'true'
+        env:
+          HOOKS_SHA: ${{ needs.site-e2e.outputs.hooks_sha }}
+        run: test "$HOOKS_SHA" = "$GITHUB_SHA"
       - if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && (needs.changes.outputs.slow_e2e == 'true' || needs.changes.outputs.run_e2e == 'true')
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
