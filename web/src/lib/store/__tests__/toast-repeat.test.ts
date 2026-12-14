@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { unifiedPlates } from '../../features';
 import { uiStore } from '../index';
 
 describe('a toast that repeats', () => {
@@ -17,10 +18,10 @@ describe('a toast that repeats', () => {
     expect(uiStore.toasts).toHaveLength(0);
   });
 
-  it('keeps apart the same words of another kind or with another action', () => {
+  it('keeps apart the same words of another kind, and of another action unless unified plates fold them into the one with the action', () => {
     uiStore.toast('Done', 'success');
     uiStore.toast('Done', 'error');
     uiStore.toast('Done', 'success', 'kinematic');
-    expect(uiStore.toasts).toHaveLength(3);
+    expect(uiStore.toasts.map((x) => [x.type, x.actionId ?? null])).toEqual(unifiedPlates() ? [['error', null], ['success', 'kinematic']] : [['success', null], ['error', null], ['success', 'kinematic']]);
   });
 });

@@ -37,7 +37,7 @@ describe('the project regulations panel', () => {
     const wind = select(row(render(ProjectRegulationsPanel).body, 'wind'));
     expect(wind).toContain('value="en1991-1-4"');
     expect(wind).toContain('value="asce7-22-wind"');
-    if (unifiedPlates()) expect(wind).not.toContain('no disponible todavía');
+    if (unifiedPlates()) for (const id of ['en1991-1-4', 'en1991-1-4-uk', 'asce7-22-wind', 'ts498-1997-wind']) expect(wind).toMatch(new RegExp(`<option value="${id}">`));
     else expect(wind).toMatch(/<option value="en1991-1-4"[^>]*disabled/);
   });
 });

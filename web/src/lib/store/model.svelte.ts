@@ -72,6 +72,7 @@ import { loadFixture, validateFixtureReferences, type JSONModel } from '../templ
 import { inferLoadCaseType } from '../engine/combinations-service';
 import { constraintsAcrossDepth, constraintsInXZ, planeConstraintRefusal } from '../engine/constraint-2d-remap';
 import { addsLoop, singleSolveModel } from '../engine/case-effects';
+import { subdivideForAnalysis, type Subdivision } from '../model/edit/analysis-subdivision';
 import { t } from '../i18n';
 import { GRAVITY_SELF_WEIGHT, planSelfWeight, type SelfWeightLoad } from '../engine/analysis-settings';
 import { type ModelData, shellsRequirePro3D, validateAndSolve2D, validateAndSolve2DAsync, buildSolverInput2D, validateAndSolve3D, validateAndSolve3DAsync, linearSolveInput3D, buildSolverInput3D as buildSolverInput3DFn, solveCombinations2D, solveCombinations3D as solveCombinations3DFn, solveCombinations3DParallel as solveCombinations3DParallelFn } from '../engine/solver-service';
@@ -1481,6 +1482,7 @@ function createModelStore() {
   // History integration — set externally to avoid circular import
   let _pushUndo: (() => void) | null = null;
   const _unsettled = new Set<(why: SettleReason) => void>();
+  let _pendingWork = $state(0);
   let _settling = false;
   const settlePending = (why: SettleReason = 'edit') => {
     if (_settling) return;
@@ -1755,6 +1757,18 @@ function createModelStore() {
       constraints: isPro ? model.constraints : undefined,
       connectors: isPro ? model.connectors : undefined,
     };
+  }
+
+  function analysisData3D(includeSelfWeight: boolean, opts: { basic?: boolean; uncut?: boolean; caseDisplacements?: boolean }): ModelData {
+    // Loads that follow the model (floor-load definitions) brought up to date first, unless this is
+    // read inside a reactive computation, which must not write the model.
+    requireModelInput(model);
+    if (!$effect.tracking()) _beforeAnalysisInput?.();
+    const loads = model.loads.filter((l) => (opts.caseDisplacements || l.type !== 'displacement3d') && !(opts.uncut && l.type === 'pointOnElement3d'));
+    return { nodes: model.nodes, elements: model.elements, supports: model.supports,
+      loads, loadCases: model.loadCases, materials: model.materials, sections: model.sections, analysis: analysisFor(!opts.basic, includeSelfWeight), groups: model.groups,
+      plates: model.plates, quads: model.quads,
+      constraints: model.constraints, connectors: model.connectors } as ModelData;
   }
 
   /**
@@ -2642,8 +2656,12 @@ function createModelStore() {
     /** Work told before any edit, undo, restore or analysis read lands, so it can finish or know it was undone; the returned function drops it. */
     untilSettled(settle: (why: SettleReason) => void): () => void {
       _unsettled.add(settle);
-      return () => { _unsettled.delete(settle); };
+      _pendingWork = _unsettled.size;
+      return () => { _unsettled.delete(settle); _pendingWork = _unsettled.size; };
     },
+
+    /** Whether work such as a sliced remesh is still landing; reading the model now would finish it at once. */
+    get hasPendingWork(): boolean { return _pendingWork > 0; },
 
     settlePending,
 
@@ -4745,18 +4763,14 @@ function createModelStore() {
      * (`engine/variable-members.ts`), for what names the model's nodes and members.
      */
     buildSolverInput3D(includeSelfWeight = false, leftHand = false, opts: { expandMemberOffsets?: boolean; basic?: boolean; uncut?: boolean; caseDisplacements?: boolean } = {}): SolverInput3D | null {
-      // Loads that follow the model (floor-load definitions) brought up to date first, unless this is
-      // read inside a reactive computation, which must not write the model.
-      requireModelInput(model);
-      if (!$effect.tracking()) _beforeAnalysisInput?.();
-      const loads = model.loads.filter((l) => (opts.caseDisplacements || l.type !== 'displacement3d') && !(opts.uncut && l.type === 'pointOnElement3d'));
-      return buildSolverInput3DFn(
-        { nodes: model.nodes, elements: model.elements, supports: model.supports,
-          loads, loadCases: model.loadCases, materials: model.materials, sections: model.sections, analysis: analysisFor(!opts.basic, includeSelfWeight), groups: model.groups,
-          plates: model.plates, quads: model.quads,
-          constraints: model.constraints, connectors: model.connectors },
-        includeSelfWeight, leftHand, opts,
-      );
+      return buildSolverInput3DFn(analysisData3D(includeSelfWeight, opts), includeSelfWeight, leftHand, opts);
+    },
+
+    /** The same input with every member cut into `pieces` equal segments, and the cut that made it. */
+    buildMeshedSolverInput3D(pieces: number, includeSelfWeight = false, leftHand = false, opts: { expandMemberOffsets?: boolean; basic?: boolean; caseDisplacements?: boolean } = {}): { input: SolverInput3D; sub: Subdivision } | null {
+      const sub = subdivideForAnalysis(analysisData3D(includeSelfWeight, opts), pieces);
+      const input = buildSolverInput3DFn(sub.model, includeSelfWeight, leftHand, opts);
+      return input ? { input, sub } : null;
     },
 
     solve3D(includeSelfWeight = false, leftHand = false, isPro = false): AnalysisResults3D | string | null {

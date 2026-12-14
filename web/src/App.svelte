@@ -16,6 +16,7 @@
   import { captureFigure } from './lib/export/figure';
   import { viewportCanvas } from './lib/utils/viewport-canvas';
   import { onMount, untrack, tick } from 'svelte';
+  import { watchHeaderFit } from './lib/utils/header-fit';
   import LocaleSelect from './components/LocaleSelect.svelte';
   import VariantSelect from './components/VariantSelect.svelte';
   import AccountButton from './components/account/AccountButton.svelte';
@@ -1000,6 +1001,18 @@
   const editorActive = $derived(!showLanding && !showBlog && !showExperiment && !showPaper && !uiStore.viewerMode && !examLock.locked);
   provideEditorActivity(() => editorActive);
   $effect(() => { if (publicActive) return manualPublicScrollRestoration(); document.documentElement.lang = t('file.htmlLang'); });
+  let appHeader = $state<HTMLElement | null>(null);
+  const phoneHeader = $derived(uiStore.isMobile);
+  $effect(() => {
+    const header = appHeader;
+    if (!header || phoneHeader) { if (header) header.dataset.fit = '0'; return; }
+    return watchHeaderFit(header);
+  });
+  /* A browser's page translator swaps out the text nodes Svelte keeps writing to, so every live value in the editor would freeze. */
+  $effect(() => {
+    if (publicActive) document.documentElement.removeAttribute('translate');
+    else document.documentElement.setAttribute('translate', 'no');
+  });
 
   let pendingPaste = $state<{ inPlace: boolean; started: boolean } | null>(null);
   function handleProPaste(e: ClipboardEvent) {
@@ -1741,7 +1754,7 @@
 <div class="app-language" lang={t('file.htmlLang')} style="display: contents">
 {#if uiStore.viewerMode}<ProViewer />{/if}
 <div class="app-container" class:embed-mode={uiStore.embedMode || uiStore.viewerMode} class:viewer-mode={uiStore.viewerMode} class:hidden-behind-landing={publicActive}>
-  <header class="app-header" class:has-autosave={showAutosaveBanner}>
+  <header class="app-header" class:has-autosave={showAutosaveBanner} bind:this={appHeader}>
     <div class="logo">
       <button class="logo-home" disabled={examLock.locked} onclick={() => { history.pushState(null, '', '/'); syncRouteState(); }} title={t('app.backHome')} aria-label={t('app.backHome')} data-testid="tb-home">
         <span class="logo-mark" aria-hidden="true"><span class="logo-icon">△</span><span class="logo-house"><Icon name="home" size={17} /></span></span>
@@ -3463,11 +3476,8 @@
     flex-direction: column;
   }
   @media (min-width: 768px) and (max-width: 1100px) {
-    .logo-text { display: none; }
     .header-actions { gap: 0.35rem; }
-    .header-actions .btn-help { display: none; }
     .app-header :global(.tab-bar) { min-width: 104px; }
-    .hdr-lang :global([data-testid='variant-select']) { display: none; }
   }
   .ribbon-shell {
     display: flex;
@@ -4557,6 +4567,22 @@
   }
 
   .separator { color: var(--st-hair); font-size: 1rem; }
+
+  :global(.app-header:is([data-fit='1'], [data-fit='2'], [data-fit='3'], [data-fit='4'], [data-fit='5'], [data-fit='6'], [data-fit='7'], [data-fit='8'], [data-fit='9'], [data-fit='10'])) :global(.ta-discord .ta-label) { display: none; }
+  :global(.app-header:is([data-fit='1'], [data-fit='2'], [data-fit='3'], [data-fit='4'], [data-fit='5'], [data-fit='6'], [data-fit='7'], [data-fit='8'], [data-fit='9'], [data-fit='10'])) :global(.ta-discord) { padding: 0 7px; }
+  :global(.app-header:is([data-fit='2'], [data-fit='3'], [data-fit='4'], [data-fit='5'], [data-fit='6'], [data-fit='7'], [data-fit='8'], [data-fit='9'], [data-fit='10'])) .logo-text { display: none; }
+  :global(.app-header:is([data-fit='3'], [data-fit='4'], [data-fit='5'], [data-fit='6'], [data-fit='7'], [data-fit='8'], [data-fit='9'], [data-fit='10'])) .hdr-lang :global([data-testid='variant-select']) { display: none; }
+  :global(.app-header:is([data-fit='4'], [data-fit='5'], [data-fit='6'], [data-fit='7'], [data-fit='8'], [data-fit='9'], [data-fit='10'])) :global(.acc-name) { display: none; }
+  :global(.app-header:is([data-fit='4'], [data-fit='5'], [data-fit='6'], [data-fit='7'], [data-fit='8'], [data-fit='9'], [data-fit='10'])) :global(.acc-entry.acc-entry) { width: 32px; padding: 0; justify-content: center; }
+  :global(.app-header:is([data-fit='5'], [data-fit='6'], [data-fit='7'], [data-fit='8'], [data-fit='9'], [data-fit='10'])) :global(.ta-feedback .ta-label) { display: none; }
+  :global(.app-header:is([data-fit='5'], [data-fit='6'], [data-fit='7'], [data-fit='8'], [data-fit='9'], [data-fit='10'])) :global(.ta-feedback) { width: 28px; height: 28px; padding: 0; justify-content: center; }
+  :global(.app-header:is([data-fit='6'], [data-fit='7'], [data-fit='8'], [data-fit='9'], [data-fit='10'])) { gap: 0.4rem; }
+  :global(.app-header:is([data-fit='6'], [data-fit='7'], [data-fit='8'], [data-fit='9'], [data-fit='10'])) .header-actions { gap: 0.3rem; }
+  :global(.app-header:is([data-fit='6'], [data-fit='7'], [data-fit='8'], [data-fit='9'], [data-fit='10'])) .header-actions .btn-help { display: none; }
+  :global(.app-header:is([data-fit='7'], [data-fit='8'], [data-fit='9'], [data-fit='10'])) :global([data-testid='panel-side']) { display: none; }
+  :global(.app-header:is([data-fit='8'], [data-fit='9'], [data-fit='10'])) :global(.ta-discord) { display: none; }
+  :global(.app-header:is([data-fit='9'], [data-fit='10'])) :global(.ta-feedback) { display: none; }
+  :global(.app-header:is([data-fit='10'])) :global(.ta-theme) { display: none; }
 
   .btn-help {
     background: none;

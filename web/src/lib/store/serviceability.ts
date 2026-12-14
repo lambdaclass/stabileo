@@ -133,6 +133,26 @@ export function deflectionChecks(ids?: Iterable<number>): ServiceabilityRun {
   return { basis: svc.basis, names: svc.names, rows, unverified };
 }
 
+const SHELL_FIELDS = ['plateStresses', 'quadStresses', 'quadNodalStresses'];
+const withoutShells = (r: AnalysisResults3D): AnalysisResults3D =>
+  Object.fromEntries(Object.entries(r).filter(([k]) => !SHELL_FIELDS.includes(k))) as unknown as AnalysisResults3D;
+
+const outsideRefusals = new WeakMap<AnalysisResults3D, WeakMap<AnalysisResults3D, Map<boolean, string | null>>>();
+/** The engine refuses shells it accepts at Σ|factor| ≤ 1 once Σ|factor| > 1, so that is part of the key. */
+function outsideSpanRefusal(upper: AnalysisResults3D, lower: AnalysisResults3D, heavy: boolean): string | null {
+  let byLower = outsideRefusals.get(upper);
+  if (!byLower) outsideRefusals.set(upper, (byLower = new WeakMap()));
+  let byWeight = byLower.get(lower);
+  if (!byWeight) byLower.set(lower, (byWeight = new Map()));
+  if (!byWeight.has(heavy)) {
+    const rest = spanSlice([]);
+    const f = heavy ? 1 : 0.5;
+    const sum = engineSum([{ caseId: 1, factor: f }, { caseId: 2, factor: -f }], new Map([[1, rest(upper)], [2, rest(lower)]]));
+    byWeight.set(heavy, sum.result ? null : sum.detail);
+  }
+  return byWeight.get(heavy)!;
+}
+
 /** A result cut to one span's elements and end nodes; every other field kept, so the engine refuses it on the same grounds. */
 function spanSlice(span: readonly number[]): (r: AnalysisResults3D) => AnalysisResults3D {
   const elements = new Set(span);
@@ -195,8 +215,10 @@ function concreteRow(id: number, d: MemberDeflection, rule: DeflectionRule, over
   };
   const added = (upper: AnalysisResults3D, sUpper: number, lower: AnalysisResults3D | null, sLower: number, cases: string[]): number | { refusal: CaseSumRefusal } => {
     if (!lower) { const u = serviceDeflections([id], [{ id: 0, name: '', results: upper }]).get(id); return u ? readDeflection(u, rule.direction) * sUpper : { refusal: { kind: 'unread', cases } }; }
+    const outside = outsideSpanRefusal(upper, lower, Math.abs(sUpper) + Math.abs(sLower) > 1);
+    if (outside !== null) return { refusal: { kind: 'engine', cases, detail: outside } };
     const slice = spanSlice(d.span);
-    const diff = engineSum([{ caseId: 1, factor: sUpper }, { caseId: 2, factor: -sLower }], new Map([[1, slice(upper)], [2, slice(lower)]]));
+    const diff = engineSum([{ caseId: 1, factor: sUpper }, { caseId: 2, factor: -sLower }], new Map([[1, withoutShells(slice(upper))], [2, withoutShells(slice(lower))]]));
     if (!diff.result) return { refusal: { kind: 'engine', cases, detail: diff.detail } };
     const dd = serviceDeflections([id], [{ id: 0, name: '', results: diff.result }]).get(id);
     return dd ? readDeflection(dd, rule.direction) : { refusal: { kind: 'unread', cases } };
