@@ -229,7 +229,7 @@ fn cross_1932_moment_distribution_and_sway() {
         }
         let computed = round(table_entry(cross, &exact, key), 6);
         let refv = f(&six[k]);
-        let observed = round((computed - refv).abs(), 6);
+        let observed = round((computed - refv).abs(), 12);
         assert!(observed <= 0.1, "{key}: {computed} against {refv}");
         let id = format!("table1-{}", key.replace(':', "-").to_lowercase());
         published.push(json!({"id": id, "name": format!("Moment at {} after six distributions (Table 1) against the engine's exact frame", key.replace(':', " in ")), "source": "Cross (1932), Table 1", "unit": "kN m",
@@ -246,7 +246,7 @@ fn cross_1932_moment_distribution_and_sway() {
     ];
     for (id, name, source, unit, refv, computed, metric, tolerance) in rows {
         let computed = round(computed, 6);
-        let observed = if metric == "absolute difference" { round((computed - refv).abs(), 6) } else { round((computed - refv).abs() / refv.abs(), 6) };
+        let observed = if metric == "absolute difference" { round((computed - refv).abs(), 12) } else { round((computed - refv).abs() / refv.abs(), 12) };
         assert!(observed <= tolerance, "{id}: {computed} against {refv}");
         published.push(json!({"id": id, "name": name, "source": source, "unit": unit, "reference": refv, "computed": computed, "metric": metric, "observed": observed, "tolerance": tolerance, "passed": true}));
     }

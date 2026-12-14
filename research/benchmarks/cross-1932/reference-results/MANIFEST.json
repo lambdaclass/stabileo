@@ -4,7 +4,7 @@
   "command": "python3 -I research/benchmarks/cross-1932/reference.py",
   "files_sha256": {
     "paper-data.json": "bb22f873fd46ef07e0810d04971f4aae7ec047eeb63e0d14564630ea62521fa7",
-    "published_comparison.json": "180ad89f6b92e9a9ada13e49f06589c963238e67af44f70236e7c573fdee436d",
-    "reference.json": "c885e68ccd66968d38b7ca86b6ca3ea9df50f3f38d6a24b4aca4db4142491f40"
+    "published_comparison.json": "dafc00a659c552d10628a7711b66cc244edaabb3041eccc467c52542310ab3d5",
+    "reference.json": "d7d9406c74758af39c569a6578502ba98665b4eaa104227130c11ddae91f85b9"
   }
 }
