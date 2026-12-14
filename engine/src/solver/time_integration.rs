@@ -65,6 +65,7 @@ pub fn solve_time_history_2d(
 pub fn solve_time_history_2d_traced(
     input: &TimeHistoryInput,
 ) -> Result<(TimeHistoryResult, DynamicTrace), String> {
+    crate::element::connector::refuse_damped(&input.solver.connectors, "A traced time history (its trace records Rayleigh damping only)")?;
     let mut trace = None;
     let res = solve_time_history_2d_inner(input, Some(&mut trace))?;
     Ok((res, trace.ok_or("no trace recorded")?))
@@ -143,7 +144,15 @@ fn solve_time_history_2d_inner(
     // 4. Damping in reduced space: C = a0·M + a1·K, anchored on the first
     // two modes (sparse Lanczos). None when no damping was requested.
     let rayleigh = compute_damping_sparse(&k_s, &m_s, input.damping_xi);
-    let c_s: Option<&CscMatrix> = rayleigh.as_ref().map(|(c, _, _)| c);
+    let dashpots = crate::element::connector::any_damped(&input.solver.connectors).then(|| {
+        let entries = crate::element::connector::connector_damping_entries_2d(&input.solver, &dof_num);
+        connector_damping_sparse(entries, its, nf, cs.as_ref())
+    });
+    let total_damping = dashpots.as_ref().map(|c| match &rayleigh {
+        Some((r, _, _)) => CscMatrix::linear_combination(1.0, r, 1.0, c),
+        None => c.clone(),
+    });
+    let c_s: Option<&CscMatrix> = total_damping.as_ref().or(rayleigh.as_ref().map(|(c, _, _)| c));
 
     // 5. Determine method parameters
     let dt = input.time_step;
@@ -165,7 +174,10 @@ fn solve_time_history_2d_inner(
     let c2 = gamma / (beta * dt);         // coefficient for C
     let w = 1.0 + alpha.unwrap_or(0.0);
     let (a0, a1) = rayleigh.as_ref().map(|(_, a0, a1)| (*a0, *a1)).unwrap_or((0.0, 0.0));
-    let k_eff = CscMatrix::linear_combination(w * (1.0 + c2 * a1), &k_s, c1 + w * c2 * a0, &m_s);
+    let mut k_eff = CscMatrix::linear_combination(w * (1.0 + c2 * a1), &k_s, c1 + w * c2 * a0, &m_s);
+    if let Some(c) = &dashpots {
+        k_eff = CscMatrix::linear_combination(1.0, &k_eff, w * c2, c);
+    }
 
     // 7. Factor K_eff once (sparse Cholesky, dense LU fallback with size cap)
     let factored = factor_effective_stiffness(&k_eff)?;
@@ -184,7 +196,7 @@ fn solve_time_history_2d_inner(
         if let Some(ref cs) = cs { cs.reduce_vector(&slope) } else { slope }
     };
     let f_dot = slope_at(0.0, false);
-    let massless_rows = compute_initial_state(&m_s, c_s, &k_s, a1, &mut u, &mut v, &f_0, &f_dot, ns, &[], &mut a_vec)?;
+    let massless_rows = compute_initial_state(&m_s, c_s, &k_s, a1, dashpots.is_some(), &mut u, &mut v, &f_0, &f_dot, ns, &[], &mut a_vec)?;
     if let Some(t) = trace.as_deref_mut() {
         let mut tr = DynamicTrace::start(&k_s, &m_s, a0, a1, beta, gamma, alpha, dt);
         tr.push(&f_0, &u, &v, &a_vec);
@@ -467,6 +479,29 @@ fn compute_damping_sparse(
     Some((CscMatrix::linear_combination(a0, m_s, a1, k_s), a0, a1))
 }
 
+/// The connector dashpots, given as global (row, column, value) entries, as a
+/// lower-triangle CSC matrix over the free DOFs, in the inclined-support frames
+/// and reduced through the constraints, as K and M are.
+fn connector_damping_sparse<T: assembly::InclinedFrame>(
+    entries: Vec<(usize, usize, f64)>,
+    its: &[T],
+    nf: usize,
+    cs: Option<&FreeConstraintSystem>,
+) -> CscMatrix {
+    let (mut rows, mut cols, mut vals) = (Vec::new(), Vec::new(), Vec::new());
+    for (i, j, v) in entries.into_iter().filter(|&(i, j, _)| i >= j) {
+        rows.push(i);
+        cols.push(j);
+        vals.push(v);
+    }
+    assembly::rotate_inclined_free_block(&mut rows, &mut cols, &mut vals, its, nf);
+    let c = CscMatrix::from_triplets(nf, &rows, &cols, &vals);
+    match cs {
+        Some(cs) => cs.reduce_matrix_sparse(&c),
+        None => c,
+    }
+}
+
 /// Solve A·x = b with A sparse symmetric: sparse Cholesky first, dense LU
 /// (size-capped) as fallback.
 fn solve_spd_sparse_or_dense(a: &CscMatrix, b: &[f64], what: &str) -> Result<Vec<f64>, String> {
@@ -491,7 +526,7 @@ fn solve_spd_sparse_or_dense(a: &CscMatrix, b: &[f64], what: &str) -> Result<Vec
 /// Returns the massless rows when M is singular, so that their rates can be settled at every step.
 #[allow(clippy::too_many_arguments)]
 fn compute_initial_state(
-    m: &CscMatrix, c: Option<&CscMatrix>, k: &CscMatrix, a1: f64,
+    m: &CscMatrix, c: Option<&CscMatrix>, k: &CscMatrix, a1: f64, dashpots: bool,
     u: &mut [f64], v: &mut [f64], f: &[f64], f_dot: &[f64],
     n: usize, triads: &[[usize; 3]], a: &mut [f64],
 ) -> Result<Option<MasslessRows>, String> {
@@ -516,6 +551,13 @@ fn compute_initial_state(
         t.iter().for_each(|&i| scale[i] = block);
     }
     let (massive, massless): (Vec<usize>, Vec<usize>) = (0..n).partition(|&i| md[i].abs() > scale[i] * 64.0 * f64::EPSILON);
+    if dashpots && !massless.is_empty() {
+        return Err(String::from(
+            "Time history with connector damping needs mass in every free direction: the massless \
+             rows are condensed assuming stiffness-proportional damping, which connector dashpots are not. Give every \
+             free DOF some mass (for example a small rotary inertia), or remove the connector damping"
+        ));
+    }
     let kt = rotate_symmetric(k, &basis);
     let k_zz = kt.extract_principal_submatrix(&massless);
     let damping = (c.is_some() && a1 > 0.0).then_some(a1);
@@ -1192,6 +1234,7 @@ pub fn solve_time_history_3d(
 pub fn solve_time_history_3d_traced(
     input: &TimeHistoryInput3D,
 ) -> Result<(TimeHistoryResult3D, DynamicTrace), String> {
+    crate::element::connector::refuse_damped(&input.solver.connectors, "A traced time history (its trace records Rayleigh damping only)")?;
     let mut trace = None;
     let res = solve_time_history_3d_inner(input, Some(&mut trace))?;
     Ok((res, trace.ok_or("no trace recorded")?))
@@ -1282,7 +1325,15 @@ fn solve_time_history_3d_inner(
     // 4. Damping in reduced space: C = a0·M + a1·K, anchored on the first
     // two modes (sparse Lanczos). None when no damping was requested.
     let rayleigh = compute_damping_sparse(&k_s, &m_s, input.damping_xi);
-    let c_s: Option<&CscMatrix> = rayleigh.as_ref().map(|(c, _, _)| c);
+    let dashpots = crate::element::connector::any_damped(&input_solver.connectors).then(|| {
+        let entries = crate::element::connector::connector_damping_entries_3d(input_solver, &dof_num);
+        connector_damping_sparse(entries, its, nf, cs3.as_ref())
+    });
+    let total_damping = dashpots.as_ref().map(|c| match &rayleigh {
+        Some((r, _, _)) => CscMatrix::linear_combination(1.0, r, 1.0, c),
+        None => c.clone(),
+    });
+    let c_s: Option<&CscMatrix> = total_damping.as_ref().or(rayleigh.as_ref().map(|(c, _, _)| c));
 
     // 5. Determine method parameters
     let dt = input.time_step;
@@ -1304,7 +1355,10 @@ fn solve_time_history_3d_inner(
     let c2 = gamma / (beta * dt);         // coefficient for C
     let w = 1.0 + alpha.unwrap_or(0.0);
     let (a0, a1) = rayleigh.as_ref().map(|(_, a0, a1)| (*a0, *a1)).unwrap_or((0.0, 0.0));
-    let k_eff = CscMatrix::linear_combination(w * (1.0 + c2 * a1), &k_s, c1 + w * c2 * a0, &m_s);
+    let mut k_eff = CscMatrix::linear_combination(w * (1.0 + c2 * a1), &k_s, c1 + w * c2 * a0, &m_s);
+    if let Some(c) = &dashpots {
+        k_eff = CscMatrix::linear_combination(1.0, &k_eff, w * c2, c);
+    }
 
     // 7. Factor K_eff once (sparse Cholesky; dense LU fallback with size cap)
     let factored = factor_effective_stiffness(&k_eff)?;
@@ -1323,7 +1377,7 @@ fn solve_time_history_3d_inner(
     };
     let f_dot = slope_at(0.0, false);
     let triads = rotation_triads(&dof_num, cs3.as_ref());
-    let massless_rows = compute_initial_state(&m_s, c_s, &k_s, a1, &mut u, &mut v, &f_0, &f_dot, ns, &triads, &mut a_vec)?;
+    let massless_rows = compute_initial_state(&m_s, c_s, &k_s, a1, dashpots.is_some(), &mut u, &mut v, &f_0, &f_dot, ns, &triads, &mut a_vec)?;
     if let Some(t) = trace.as_deref_mut() {
         let mut tr = DynamicTrace::start(&k_s, &m_s, a0, a1, beta, gamma, alpha, dt);
         tr.push(&f_0, &u, &v, &a_vec);

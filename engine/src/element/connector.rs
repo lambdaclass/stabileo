@@ -175,6 +175,96 @@ pub fn connector_element_3d(conn: &ConnectorElement, ni: &SolverNode3D, nj: &Sol
     )
 }
 
+/// Global damping matrix of one 2D connector: its dashpots act on the same
+/// deformations as the springs of `connector_element_2d`, so C = Σ c·b·bᵀ.
+pub fn connector_damping_element_2d(conn: &ConnectorElement, ni: &SolverNode, nj: &SolverNode) -> [f64; 36] {
+    let (l, cos, sin) = chord_2d(ni, nj);
+    let l = if l > ZERO_LENGTH { l } else { 0.0 };
+    connector_stiffness_2d(conn.c_axial, conn.c_shear, conn.c_moment, cos, sin, l)
+}
+
+/// Global damping matrix of one 3D connector (see `connector_damping_element_2d`).
+pub fn connector_damping_element_3d(conn: &ConnectorElement, ni: &SolverNode3D, nj: &SolverNode3D) -> [f64; 144] {
+    let (l, dir) = chord_3d(ni, nj);
+    let l = if l > ZERO_LENGTH { l } else { 0.0 };
+    connector_stiffness_3d(
+        conn.c_axial, conn.c_shear, conn.c_shear_z,
+        conn.c_moment, conn.c_bend_y, conn.c_bend_z, dir, l,
+    )
+}
+
+/// True when any connector carries a dashpot.
+pub fn any_damped(connectors: &HashMap<String, ConnectorElement>) -> bool {
+    connectors.values().any(ConnectorElement::is_damped)
+}
+
+/// Refuse connector dashpots in an analysis that has no place for a discrete
+/// damping matrix; `analysis` names it and says why.
+pub fn refuse_damped(connectors: &HashMap<String, ConnectorElement>, analysis: &str) -> Result<(), String> {
+    let mut ids: Vec<usize> = connectors.values().filter(|c| c.is_damped()).map(|c| c.id).collect();
+    if ids.is_empty() {
+        return Ok(());
+    }
+    ids.sort_unstable();
+    Err(format!(
+        "{analysis} does not support connector damping (connector {}). Use the harmonic or time-history \
+         analysis, or set the connector's damping to 0.",
+        ids.iter().map(|i| i.to_string()).collect::<Vec<_>>().join(", connector ")
+    ))
+}
+
+/// Refuse dashpots the dynamic assemblers cannot represent: negative or
+/// non-finite coefficients, 3D-only dashpots in a plane model, and a rotational
+/// dashpot or a shear dashpot with rigid arms (finite length) whose connector
+/// has no spring in that direction, since only the springs decide which
+/// rotation DOFs the model has. `planar` marks a 2D model.
+pub fn validate_connector_dampers(
+    connectors: &HashMap<String, ConnectorElement>,
+    coords: impl Fn(usize) -> Option<[f64; 3]>,
+    has_rotations: bool,
+    planar: bool,
+) -> Result<(), String> {
+    for c in sorted_by_id(connectors) {
+        if !c.is_damped() {
+            continue;
+        }
+        let cs = c.dampers();
+        if cs.iter().any(|v| !v.is_finite()) {
+            return Err(format!("Connector {}: damping must be finite", c.id));
+        }
+        if cs.iter().any(|&v| v < 0.0) {
+            return Err(format!("Connector {}: damping must be >= 0", c.id));
+        }
+        if planar && (c.c_shear_z != 0.0 || c.c_bend_y != 0.0 || c.c_bend_z != 0.0) {
+            return Err(format!(
+                "Connector {}: cShearZ, cBendY and cBendZ act only in 3D models; a 2D connector has cAxial, cShear and cMoment",
+                c.id
+            ));
+        }
+        let finite = match (coords(c.node_i), coords(c.node_j)) {
+            (Some(a), Some(b)) => ((b[0] - a[0]).powi(2) + (b[1] - a[1]).powi(2) + (b[2] - a[2]).powi(2)).sqrt() > ZERO_LENGTH,
+            _ => false,
+        };
+        let shear = [(c.c_shear, c.k_shear, "cShear", "kShear"), (c.c_shear_z, c.k_shear_z, "cShearZ", "kShearZ")];
+        let rotational = [(c.c_moment, c.k_moment, "cMoment", "kMoment"), (c.c_bend_y, c.k_bend_y, "cBendY", "kBendY"), (c.c_bend_z, c.k_bend_z, "cBendZ", "kBendZ")];
+        for (cv, kv, cn, kn) in rotational.into_iter().chain(shear.into_iter().filter(|_| finite)) {
+            if cv != 0.0 && kv == 0.0 {
+                return Err(format!(
+                    "Connector {}: {cn} acts on rotation DOFs that only a spring in the same direction creates; give the connector {kn} as well, or set {cn} to 0",
+                    c.id
+                ));
+            }
+        }
+        if finite && !has_rotations && (c.c_shear != 0.0 || c.c_shear_z != 0.0) {
+            return Err(format!(
+                "Connector {}: a shear dashpot on a connector of non-zero length needs rotation DOFs to carry its moment, and this model has none (no frame elements)",
+                c.id
+            ));
+        }
+    }
+    Ok(())
+}
+
 /// Restrict a connector matrix built with `per_node` DOFs per node to the DOFs
 /// the model numbers. Returns the global DOFs and the matching ndof×ndof
 /// matrix, in the same shape the element assemblers scatter (`ke[i * ndof + j]`
@@ -342,6 +432,28 @@ pub fn connector_entries_3d(input: &SolverInput3D, dof_num: &DofNumbering) -> Ve
 /// Global stiffness entries of one 3D connector between nodes `ni`, `nj`.
 pub fn one_connector_entries_3d(c: &ConnectorElement, ni: &SolverNode3D, nj: &SolverNode3D, dof_num: &DofNumbering) -> Vec<(usize, usize, f64)> {
     scattered_entries(connector_scatter_3d(c, ni, nj, dof_num))
+}
+
+/// Global damping entries (row, column, value) of every damped 2D connector, in id order.
+pub fn connector_damping_entries_2d(input: &SolverInput, dof_num: &DofNumbering) -> Vec<(usize, usize, f64)> {
+    let nodes: HashMap<usize, &SolverNode> = crate::ordered::values(&input.nodes).map(|n| (n.id, n)).collect();
+    let mut out = Vec::new();
+    for c in sorted_by_id(&input.connectors).into_iter().filter(|c| c.is_damped()) {
+        let (Some(ni), Some(nj)) = (nodes.get(&c.node_i), nodes.get(&c.node_j)) else { continue };
+        out.extend(scattered_entries(restrict(&connector_damping_element_2d(c, ni, nj), 3, c, dof_num)));
+    }
+    out
+}
+
+/// Global damping entries (row, column, value) of every damped 3D connector, in id order.
+pub fn connector_damping_entries_3d(input: &SolverInput3D, dof_num: &DofNumbering) -> Vec<(usize, usize, f64)> {
+    let nodes: HashMap<usize, &SolverNode3D> = crate::ordered::values(&input.nodes).map(|n| (n.id, n)).collect();
+    let mut out = Vec::new();
+    for c in sorted_by_id(&input.connectors).into_iter().filter(|c| c.is_damped()) {
+        let (Some(ni), Some(nj)) = (nodes.get(&c.node_i), nodes.get(&c.node_j)) else { continue };
+        out.extend(scattered_entries(restrict(&connector_damping_element_3d(c, ni, nj), 6, c, dof_num)));
+    }
+    out
 }
 
 /// Assemble 2D connector elements into an existing global stiffness matrix.

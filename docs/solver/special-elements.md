@@ -21,7 +21,7 @@ and in the open-questions table.
 | Cable formulas | `engine/src/element/cable.rs`: `catenary_ordinate`, `parabolic_ordinate`, `cable_sag`, `cable_thrust`, `cable_length_parabolic`, `cable_length_catenary`, `ernst_equivalent_modulus`, `ernst_tangent_modulus`, `cable_global_stiffness_2d/3d`, `cable_self_weight`, `cable_end_tensions`, `cable_natural_frequency`, `irvine_parameter` |
 | Cable solver | `engine/src/solver/cable.rs`: `solve_cable_2d`, `solve_cable_3d`, `ernst_factor`, `ernst_diff(_2d/_3d)`, `horizontal_projection_2d/3d` |
 | Curved beam | `engine/src/element/curved_beam.rs`: `expand_curved_beam`, `check_curved_beam_sizes`, `fix_arc_direction`, `intersect_lines`; `engine/src/solver/linear.rs`: `expand_curved_beams_3d` |
-| Connector | `engine/src/element/connector.rs`: `connector_stiffness_2d/3d`, `connector_element_2d/3d`, `restrict`, `validate_connectors`, `corotational_connectors_2d/3d`, `refuse_for_corotational_2d/3d` |
+| Connector | `engine/src/element/connector.rs`: `connector_stiffness_2d/3d`, `connector_element_2d/3d`, `connector_damping_element_2d/3d`, `connector_damping_entries_2d/3d`, `restrict`, `validate_connectors`, `validate_connector_dampers`, `refuse_damped`, `corotational_connectors_2d/3d`, `refuse_for_corotational_2d/3d` |
 | Fiber element | `engine/src/element/fiber_beam.rs`: `material_response`, `steel_bilinear_response`, `concrete_hognestad_response`, `mander_constants`, `concrete_mander_response`, `section_response_2d/3d`, `gauss_lobatto_points`, `b_matrix_2d/3d`, `fiber_element_response_2d/3d`, `rectangular_fiber_section`, `wide_flange_fiber_section` |
 | Fiber solver (element side) | `engine/src/solver/fiber_nonlinear.rs`: `assemble_fiber_elements(_3d)`, `assemble_elastic_elements(_3d)`, `fiber_member_forces_2d/3d` |
 
@@ -296,6 +296,14 @@ $T$ the rigid-arm matrix; there are no other offsets or rigid links in the conne
   rotational spring acts on the relative rotation. Shear springs with length (2D and 3D) and
   rotational springs with length (3D) are refused by name.
 - Fiber and material-nonlinear solvers add the linear connector matrix ($f = Ku$).
+- Dashpots (`cAxial`, `cShear`, `cMoment`; in 3D also `cShearZ`, `cBendY`, `cBendZ`; default 0,
+  not written when 0): each acts on the deformation of the spring of the same name, so the
+  damping matrix is the stiffness matrix of §3.1–3.2 with $c$ in place of $k$
+  (`connector_damping_element_2d/3d`). They enter only the harmonic and time-history analyses
+  ([mass-geometric-dynamics.md](mass-geometric-dynamics.md) §6). `validate_connector_dampers`
+  refuses negative or non-finite coefficients, the 3D-only dashpots in a 2D model, and a
+  rotational dashpot, or a shear dashpot with length, whose connector has no spring in that
+  direction: only the springs decide which rotation DOFs exist.
 
 Prior findings, fixed before this document (`connector_k_findings.rs`): the finite-length
 connector had no shear–moment coupling and violated moment equilibrium (FINDING 1); connectors

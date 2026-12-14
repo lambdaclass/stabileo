@@ -14,6 +14,8 @@ mod fuzz_models;
 mod assembly_paths;
 #[path = "../chained_constraints.rs"]
 mod chained_constraints;
+#[path = "../connector_damping.rs"]
+mod connector_damping;
 #[path = "../constrained_residual.rs"]
 mod constrained_residual;
 #[path = "../constraints_inclined_supports.rs"]
