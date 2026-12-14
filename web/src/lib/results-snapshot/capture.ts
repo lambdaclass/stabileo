@@ -265,8 +265,10 @@ function captureAdvanced(c: SnapshotCase, out: Values): void {
       const cs = previewCodeSpectrum({ zone, site } as never);
       if (isBlocked(cs)) { out['spectral.refusal'] = JSON.stringify(cs.blocked); return; }
       const { input, densities } = dynamicInput();
+      const whole = solveModal3D(input, densities, 6);
+      if (typeof whole === 'string') { out['spectral.refusal'] = whole; return; }
       const spectrum = { name: 'code', points: spectrumPoints(cs as never), inG: true };
-      const modes = spectralModesFrom(modal as never);
+      const modes = spectralModesFrom(whole as never);
       for (const direction of HORIZONTAL_DIRECTIONS) {
         const res = solveSpectral3D({ solver: input, modes, densities, spectrum, direction, rule: 'CQC', importanceFactor: RISK_FACTOR[group as keyof typeof RISK_FACTOR], reductionFactor: settingsR ?? 1, xi: 0.05 } as never);
         collectContainment(res);

@@ -2,7 +2,7 @@
 
 ## Modes and buckling factors found on members cut into elements
 
-Modal, buckling, spectral, harmonic and time-history analyses now cut each straight frame member
+Modal, buckling, harmonic and time-history analyses now cut each straight frame member
 into the project's elements per member before they look for modes: 4 unless the project states
 1, 2 or 8 (PRO: the Advanced tab or Specifications › Analysis; Basic: the options under Dynamic
 and Pcr). Truss bars, cables, members of variable section and curved members are left whole.

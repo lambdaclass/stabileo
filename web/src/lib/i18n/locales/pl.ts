@@ -11182,7 +11182,7 @@ const pl: Translations = {
   'eigenDivisions.recommended': 'zalecane',
   'eigenDivisions.help': 'Aby wyznaczyć postacie, każdy pręt prosty dzieli się na tyle elementów. Twój model się nie zmienia, a wyniki wracają do Twoich prętów. Przy jednym elemencie częstotliwości i mnożniki krytyczne wyższych postaci wychodzą wyższe od rzeczywistych, a niektóre postacie się nie pojawiają: słup obustronnie przegubowy daje 12·EI/L² zamiast π²·EI/L², o 22 % za dużo. Przy 4 elementach błąd spada poniżej 0,1 %. Więcej elementów wydłuża obliczenia dużych modeli. Pręty o zmiennym przekroju i pręty zakrzywione są już liczone w częściach i nie są dzielone ponownie.',
   'eigenDivisions.oneWarn': 'Przy 1 elemencie na pręt częstotliwości i mnożniki krytyczne wyższych postaci są przeszacowane i może brakować postaci.',
-  'eigenDivisions.usedBy': 'Dotyczy analizy modalnej, wyboczenia, analizy spektralnej, analizy harmonicznej i analizy w dziedzinie czasu projektu.',
+  'eigenDivisions.usedBy': 'Dotyczy analizy modalnej, wyboczenia, analizy harmonicznej i analizy w dziedzinie czasu projektu.',
   'appShell.feedbackTip': "Błąd, pytanie lub coś, czego brakuje: zespół Stabileo to czyta.",
   'appShell.workspace': "Tryb",
   'appShell.homeView': "Widok początkowy",
