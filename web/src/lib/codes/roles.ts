@@ -339,6 +339,16 @@ export const ROLE_CATALOG: readonly RoleOption[] = Object.freeze([
   },
   // ── masonry / timber ──
   {
+    adapterId: 'inpres103-iii-2018', role: 'masonry', edition: '2018',
+    nameKey: 'regulations.name.inpres103iii', family: 'cirsoc',
+    maturity: 'IMPLEMENTED_PROVISIONAL', requiresConfig: false,
+  },
+  {
+    adapterId: 'cirsoc601-2016', role: 'timber', edition: '2016',
+    nameKey: 'regulations.name.cirsoc601', family: 'cirsoc',
+    maturity: 'IMPLEMENTED_PROVISIONAL', requiresConfig: false,
+  },
+  {
     adapterId: 'masonry', role: 'masonry', edition: 'TMS 402-16',
     nameKey: 'regulations.name.tms402', family: 'other',
     maturity: 'UNSUPPORTED', requiresConfig: false,

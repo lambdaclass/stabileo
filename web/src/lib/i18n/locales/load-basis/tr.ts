@@ -1,6 +1,9 @@
 import type { Translations } from '../../types';
 
 const messages: Translations = {
+  "regulations.name.inpres103iii": "INPRES-CIRSOC 103 Parte III ({edition})",
+  "regulations.name.cirsoc601": "CIRSOC 601 ({edition})",
+  "regulations.notInFamily": "— bu ailede yok —",
   "pro.examples.loadGenerationRefused": "{example} için yükler oluşturulamadı. {reasons}",
   "pro.examples.loadSuperseded": "{example} yüklemesi durduruldu: yükleri üretilirken model değişti ve örneğin yükleri olmadan bıraktığınız gibi kalıyor.",
   "loadPlan.warning.replacedDefinitions": "Plan, ürettiği {n} döşeme yükü tanımını değiştirecek.",

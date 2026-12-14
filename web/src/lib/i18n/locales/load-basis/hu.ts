@@ -1,6 +1,9 @@
 import type { Translations } from '../../types';
 
 const messages: Translations = {
+  "regulations.name.inpres103iii": "INPRES-CIRSOC 103 Parte III ({edition})",
+  "regulations.name.cirsoc601": "CIRSOC 601 ({edition})",
+  "regulations.notInFamily": "— ebben a családban nem szerepel —",
   "pro.examples.loadGenerationRefused": "Nem sikerült létrehozni a terheket ehhez a példához: {example}. {reasons}",
   "pro.examples.loadSuperseded": "{example} betöltése leállt: a modell megváltozott, miközben a terhei készültek, és úgy marad, ahogy hagyta, a példa terhei nélkül.",
   "loadPlan.warning.replacedDefinitions": "A terv az általa létrehozott födémteher-definíciók közül ennyit cserél le: {n}.",

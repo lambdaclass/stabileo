@@ -1,6 +1,9 @@
 import type { Translations } from '../../types';
 
 const messages: Translations = {
+  "regulations.name.inpres103iii": "INPRES-CIRSOC 103 Parte III ({edition})",
+  "regulations.name.cirsoc601": "CIRSOC 601 ({edition})",
+  "regulations.notInFamily": "— niet van toepassing in deze familie —",
   "pro.examples.loadGenerationRefused": "Kon geen belastingen genereren voor {example}. {reasons}",
   "pro.examples.loadSuperseded": "Laden van {example} gestopt: het model is gewijzigd terwijl de belastingen werden gegenereerd en blijft zoals je het achterliet, zonder de belastingen van het voorbeeld.",
   "loadPlan.warning.replacedDefinitions": "Het plan vervangt {n} vloerbelastingdefinities die het zelf heeft gegenereerd.",
