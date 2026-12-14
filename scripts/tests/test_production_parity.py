@@ -595,32 +595,41 @@ class ProductionParity(unittest.TestCase):
         builder = parity.ROOT / parity.RESEARCH_BUILDER
         self.assertIn(builder.relative_to(parity.ROOT).as_posix(), parity.ENGINE_INPUTS)
 
+    def test_shards_fall_back_to_alternating_when_the_timed_groups_do_not_apply(self):
+        for bundles in [['old'], ['a', 'b', 'c'], sorted(parity.FIRST_RESEARCH_SHARD)]:
+            self.assertEqual(parity.shard_bundles(bundles, 1), bundles[::2])
+            self.assertEqual(parity.shard_bundles(bundles, 2), bundles[1::2])
+
     def test_research_shards_must_be_complete_disjoint_and_from_the_same_snapshot(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             key = {'base': 'base', 'head': 'head', 'inputs': 'tree'}
-            for shard, name in [(1, 'viewer'), (2, 'new-bundle')]:
+            bundles = ['viewer', 'new-bundle']
+            for shard, name in enumerate(bundles, 1):
                 source = root / name
-                source.mkdir()
-                (source / name).write_text(name)
-                parity.stage_research(source, root / str(shard), {**key, 'shard': shard})
+                (source / 'common').mkdir(parents=True)
+                (source / 'common' / name).write_text(name)
+                parity.stage_research(source, root / str(shard), {**key, 'shard': shard, 'bundles': [name]})
                 if shard == 1:
                     with self.assertRaisesRegex(RuntimeError, 'manifest'):
-                        parity.restore_research(root, root / 'missing', key)
+                        parity.restore_research(root, root / 'missing', key, bundles)
                     self.assertFalse((root / 'missing').exists())
 
             with self.assertRaisesRegex(RuntimeError, 'wrong snapshot'):
-                parity.restore_research(root, root / 'stale', {**key, 'head': 'other'})
-            parity.restore_research(root, root / 'complete', key)
-            self.assertEqual(set(parity.file_inventory(root / 'complete')), {'viewer', 'new-bundle'})
-            (root / '2/assets/new-bundle').write_text('modified')
+                parity.restore_research(root, root / 'stale', {**key, 'head': 'other'}, bundles)
+            with self.assertRaisesRegex(RuntimeError, 'wrong snapshot'):
+                parity.restore_research(root, root / 'wrong-plan', key, bundles[:1])
+            parity.restore_research(root, root / 'complete', key, bundles)
+            self.assertEqual(set(parity.file_inventory(root / 'complete')), {'common/viewer', 'common/new-bundle'})
+            (root / '2/assets/common/new-bundle').write_text('modified')
             with self.assertRaisesRegex(RuntimeError, 'contents'):
-                parity.restore_research(root, root / 'damaged', key)
+                parity.restore_research(root, root / 'damaged', key, bundles)
             self.assertFalse((root / 'damaged').exists())
             (root / '2').rename(root / 'previous')
-            parity.stage_research(root / 'viewer', root / '2', {**key, 'shard': 2})
+            parity.stage_research(root / 'viewer', root / '2', {**key, 'shard': 2, 'bundles': ['new-bundle']})
             with self.assertRaisesRegex(RuntimeError, 'Overlapping'):
-                parity.restore_research(root, root / 'duplicate', key)
+                parity.restore_research(root, root / 'duplicate', key, bundles)
+            self.assertFalse((root / 'duplicate').exists())
 
     def test_research_artifact_requires_matching_snapshot_inputs_and_complete_output(self):
         with tempfile.TemporaryDirectory(dir=parity.ROOT) as directory:

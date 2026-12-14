@@ -211,10 +211,11 @@ def research_checksums(directory):
 
 def stage_research(output, artifact, key):
     files = research_checksums(output)
-    if not files:
+    if not files and key.get('bundles') != []:
         raise RuntimeError(f'Production parity research build at {output} did not emit any files')
     artifact.mkdir()
-    shutil.copytree(output, artifact / 'assets')
+    if files:
+        shutil.copytree(output, artifact / 'assets')
     (artifact / 'manifest.json').write_text(json.dumps({'snapshot': key, 'files': files}, sort_keys=True))
 
 
@@ -227,23 +228,34 @@ def verified_research_assets(artifact, key):
         raise RuntimeError(f'Production parity research artifact {artifact} has the wrong snapshot inputs')
     assets = artifact / 'assets'
     files = research_checksums(assets)
-    if not files or files != manifest.get('files'):
+    expect_files = key.get('bundles') != []
+    if files != manifest.get('files') or bool(files) != expect_files:
         raise RuntimeError(f'Production parity research artifact {artifact} has incomplete or modified contents')
-    return assets
+    return assets, files
 
 
-def restore_research(artifact, output, key):
+def restore_research(artifact, output, key, bundles=None):
     if (artifact / 'manifest.json').is_file():
-        shutil.copytree(verified_research_assets(artifact, key), output)
+        assets, _ = verified_research_assets(artifact, key)
+        shutil.copytree(assets, output)
         return
-    parts = [verified_research_assets(artifact / str(shard), {**key, 'shard': shard})
-             for shard in (1, 2)]
-    # Each bundle owns its output directory. Reject collisions before copying either part.
-    shared = {entry.name for entry in parts[0].iterdir()} & {entry.name for entry in parts[1].iterdir()}
-    if shared:
-        raise RuntimeError(f'Overlapping production parity research outputs: {sorted(shared)}')
-    shutil.copytree(parts[0], output)
-    shutil.copytree(parts[1], output, dirs_exist_ok=True)
+    # A one-bundle snapshot still needs a verified manifest for the idle runner.
+    if not bundles:
+        raise RuntimeError('Cannot verify research shards without the snapshot bundle list')
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=output.parent) as directory:
+        merged = Path(directory) / 'merged'
+        seen = set()
+        for shard in (1, 2):
+            expected = {**key, 'shard': shard, 'bundles': shard_bundles(bundles, shard)}
+            assets, files = verified_research_assets(artifact / str(shard), expected)
+            shared = seen.intersection(files)
+            if shared:
+                raise RuntimeError(f'Overlapping production parity research outputs: {sorted(shared)}')
+            seen.update(files)
+            if files:
+                shutil.copytree(assets, merged, dirs_exist_ok=True)
+        merged.rename(output)
 
 
 def wasm_environment(checkout, env):
@@ -267,14 +279,29 @@ def research_bundles(listing):
                   key=lambda name: (RESEARCH_SLOW_FIRST + (name,)).index(name))
 
 
-def build_research(checkout, wasm_env, shard=None):
+def listed_research_bundles(checkout):
     builder = str(checkout / RESEARCH_BUILDER)
     listed = subprocess.run([builder, '--list'], cwd=checkout, capture_output=True, text=True, check=True).stdout
     bundles = research_bundles(listed)
-    if shard is not None:
-        bundles = [name for name in bundles if (name in FIRST_RESEARCH_SHARD) == (shard == 1)]
     if not bundles:
         raise RuntimeError(f'Production parity research builder at {builder} lists no bundles')
+    return bundles
+
+
+def shard_bundles(bundles, shard):
+    first = [name for name in bundles if name in FIRST_RESEARCH_SHARD]
+    rest = [name for name in bundles if name not in FIRST_RESEARCH_SHARD]
+    if not first or not rest:
+        # Older snapshots and renamed bundles may not match the timed partition.
+        return bundles[shard - 1::2]
+    return first if shard == 1 else rest
+
+
+def build_research(checkout, wasm_env, shard=None):
+    builder = str(checkout / RESEARCH_BUILDER)
+    bundles = listed_research_bundles(checkout)
+    if shard is not None:
+        bundles = shard_bundles(bundles, shard)
     env = {key: value for key, value in wasm_env.items() if key != 'GITHUB_OUTPUT'}
     env |= {'RESEARCH_SKIP_VIEWER': '0', 'CARGO_BUILD_JOBS': str(RESEARCH_CARGO_JOBS)}
 
@@ -292,6 +319,7 @@ def build_research(checkout, wasm_env, shard=None):
                 failed.append(running[done])
     if failed:
         raise RuntimeError('Production parity research build failed for: ' + ', '.join(sorted(failed)))
+    return bundles
 
 
 def build(source, checkout, env, research=None):
@@ -309,7 +337,7 @@ def build(source, checkout, env, research=None):
         build_research(checkout, wasm_env)
     else:
         artifact, identity = research
-        restore_research(artifact, checkout / RESEARCH_WASM, identity)
+        restore_research(artifact, checkout / RESEARCH_WASM, identity, listed_research_bundles(checkout))
     web = checkout / 'web'
     subprocess.run(['npm', 'run', 'build'], cwd=web,
                    env={**env, 'GIT_DIR': str(checkout / '.git'), 'GIT_WORK_TREE': str(checkout)}, check=True)
@@ -486,10 +514,10 @@ def check(args, source):
             started = time.monotonic()
             snapshot_side(source, args.side, checkout, head, base, intended)
             key = research_key(checkout, base, head)
-            if args.research_shard:
-                key['shard'] = args.research_shard
             prepare_web(checkout)
-            build_research(checkout, wasm_environment(checkout, env), args.research_shard)
+            bundles = build_research(checkout, wasm_environment(checkout, env), args.research_shard)
+            if args.research_shard:
+                key.update(shard=args.research_shard, bundles=bundles)
             stage_research(checkout / RESEARCH_WASM, args.research_out, key)
             print(f'Production parity: {args.side} research assets built in {time.monotonic() - started:.1f}s',
                   flush=True)

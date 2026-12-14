@@ -198,8 +198,7 @@ class ParityWorkflow(unittest.TestCase):
         builder = self.repo / '.github/scripts/build-research-wasm.sh'
         builder.parent.mkdir(parents=True)
         builder.write_text('#!/usr/bin/env bash\n'
-                           'if [[ $1 == --list ]]; then echo shauer-2025; echo page; exit 0; fi\n'
-                           'if [[ $1 == shauer-2025 ]]; then mkdir -p web/public/research-wasm/viewer && cp web/page web/public/research-wasm/viewer/model; exit $?; fi\n'
+                           'if [[ $1 == --list ]]; then echo "page research/page/build.sh research/page/Cargo.toml"; exit 0; fi\n'
                            'mkdir -p web/public/research-wasm && cp web/page web/public/research-wasm/asset\n')
         builder.chmod(0o755)
         (web / 'caption').write_text('old caption')
