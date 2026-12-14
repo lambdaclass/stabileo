@@ -315,6 +315,10 @@ export const i18n = {
 	get variant() {
 		return _variant;
 	},
+	/** The variant the reader chose for the active language, if they ever chose one; detection does not count. */
+	get chosenVariant(): string {
+		return storedVariants()[_locale] ?? '';
+	},
 	set variant(v: string) {
 		setVariant(v);
 	},

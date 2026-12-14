@@ -1,6 +1,9 @@
 import type { Translations } from '../../types';
 
 const messages: Translations = {
+  "regulations.name.inpres103iii": "INPRES-CIRSOC 103 Parte III ({edition})",
+  "regulations.name.cirsoc601": "CIRSOC 601 ({edition})",
+  "regulations.notInFamily": "— không áp dụng cho họ này —",
   "pro.examples.loadGenerationRefused": "Không thể tạo tải trọng cho {example}. {reasons}",
   "pro.examples.loadSuperseded": "Đã dừng tải {example}: mô hình đã thay đổi trong khi tải trọng của nó đang được tạo, và mô hình vẫn giữ nguyên như bạn để lại, không có tải trọng của ví dụ.",
   "loadPlan.warning.replacedDefinitions": "Kế hoạch sẽ thay thế {n} định nghĩa tải trọng sàn do nó tạo ra.",

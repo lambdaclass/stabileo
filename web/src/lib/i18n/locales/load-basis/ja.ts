@@ -1,6 +1,9 @@
 import type { Translations } from '../../types';
 
 const messages: Translations = {
+  "regulations.name.inpres103iii": "INPRES-CIRSOC 103 Parte III（{edition}）",
+  "regulations.name.cirsoc601": "CIRSOC 601（{edition}）",
+  "regulations.notInFamily": "— このファミリーでは対象外 —",
   "pro.examples.loadGenerationRefused": "{example} の荷重を生成できませんでした。{reasons}",
   "pro.examples.loadSuperseded": "{example} の読み込みを中止しました：荷重の生成中にモデルが変更されたため、モデルは例題の荷重なしで、そのままの状態で残ります。",
   "loadPlan.warning.replacedDefinitions": "計画が生成した床荷重定義 {n} 件を置換します。",

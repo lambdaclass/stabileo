@@ -9,7 +9,7 @@ import { historyStore } from '../history.svelte';
 import '../index';
 import { templateFromProject, applyTemplate } from '../office-templates';
 import { regulationsStore } from '../regulations.svelte';
-import { bindRole } from '../../codes/roles';
+import { bindRole, unsetBinding } from '../../codes/roles';
 import { parseTemplate, TemplateError } from '../../model/office-template';
 import { cleanProjectInfo, currentRevision } from '../../model/project-info';
 import { modelToCode, codeToModel } from '../../model/code/format';
@@ -75,6 +75,7 @@ describe('office templates', () => {
   it('a load-affecting regulation goes through the review the regulations panel asks for', () => {
     // An office template that states its seismic code, applied to a project that states none.
     const other = 'inpres103-2018';
+    modelStore.model.regulations = { version: 2, roles: { ...regulationsStore.roles, seismic: unsetBinding('seismic') } };
     const base = templateFromProject('Oficina');
     const regs = { version: 2, roles: JSON.parse(JSON.stringify(regulationsStore.roles)) as Record<string, unknown> };
     const tpl = parseTemplate(JSON.stringify({ ...base, regulations: { ...regs, roles: { ...regs.roles, seismic: { ...bindRole('seismic', other), state: 'applied', appliedAtRevision: 3 } } } }));

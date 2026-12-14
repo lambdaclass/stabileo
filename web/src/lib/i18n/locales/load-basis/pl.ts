@@ -1,6 +1,9 @@
 import type { Translations } from '../../types';
 
 const messages: Translations = {
+  "regulations.name.inpres103iii": "INPRES-CIRSOC 103 Parte III ({edition})",
+  "regulations.name.cirsoc601": "CIRSOC 601 ({edition})",
+  "regulations.notInFamily": "— nie dotyczy tej rodziny —",
   "pro.examples.loadGenerationRefused": "Nie udało się wygenerować obciążeń dla {example}. {reasons}",
   "pro.examples.loadSuperseded": "Przerwano wczytywanie {example}: model zmienił się podczas generowania jego obciążeń i pozostaje w stanie, w jakim go zostawiono, bez obciążeń przykładu.",
   "loadPlan.warning.replacedDefinitions": "Plan zastąpi {n} wygenerowanych przez siebie definicji obciążeń stropów.",
