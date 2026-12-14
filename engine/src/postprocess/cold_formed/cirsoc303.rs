@@ -28,6 +28,7 @@ const TINY: f64 = 1e-6;
 pub enum P {
     N(f64, i32),
     S(String),
+    M(Msg),
 }
 
 fn num(v: f64, d: i32) -> Value {
@@ -45,6 +46,7 @@ pub fn msg(key: &str, params: &[(&str, P)]) -> Msg {
         let v = match p {
             P::N(x, d) => num(*x, *d),
             P::S(s) => Value::String(s.clone()),
+            P::M(m) => serde_json::to_value(m).unwrap_or(Value::Null),
         };
         m.insert((*k).to_string(), v);
     }
@@ -320,7 +322,7 @@ fn part_name(p: Part) -> &'static str {
 
 fn element_steps(st: &mut Steps, els: &[ElementResult], t: f64) {
     for el in els {
-        let part = s(part_name(el.part));
+        let part = P::M(msg(&format!("part.{}", part_name(el.part)), &[]));
         match el.rule {
             Rule::Full => st.push("b.full", &[("part", part), ("w", n(el.w, 2)), ("f", n(el.f, 1))]),
             Rule::EdgeStiffened => {
