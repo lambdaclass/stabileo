@@ -39,18 +39,17 @@ defmodule StabileoAi.UpstreamStub do
 
   defp deliver(status, content_type, parts, acc, fun) do
     case fun.({:status, status, content_type}, acc) do
-      {:halt, acc} ->
-        acc
+      {:halt, acc} -> acc
+      acc -> Enum.reduce_while(parts, acc, &deliver_part(&1, &2, fun))
+    end
+  end
 
-      acc ->
-        Enum.reduce_while(parts, acc, fn part, acc ->
-          Process.put(:ai_upstream_read, Process.get(:ai_upstream_read, 0) + 1)
+  defp deliver_part(part, acc, fun) do
+    Process.put(:ai_upstream_read, Process.get(:ai_upstream_read, 0) + 1)
 
-          case fun.({:data, part}, acc) do
-            {:halt, acc} -> {:halt, acc}
-            acc -> {:cont, acc}
-          end
-        end)
+    case fun.({:data, part}, acc) do
+      {:halt, acc} -> {:halt, acc}
+      acc -> {:cont, acc}
     end
   end
 
