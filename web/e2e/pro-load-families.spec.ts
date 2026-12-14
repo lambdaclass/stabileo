@@ -164,6 +164,11 @@ if (BUILD_FEATURES.proPlatesUnified) {
       await page.getByTestId('ntc-wind-roughness').selectOption('R2');
       await expect(page.getByTestId('ntc-wind-bands')).toContainText('0.674');
       await expect(page.getByTestId('al-nav-wind')).toContainText('VR 36');
+      await page.getByTestId('ntc-wind-alcaldia').selectOption('Álvaro Obregón');
+      await page.getByTestId('ntc-wind-colonia').selectOption('Corpus Christy');
+      await expect(page.getByTestId('ntc-wind-vr'), 'Tabla A.1, 50 years for Group B').toHaveValue('35.03');
+      await expect(page.getByTestId('ntc-wind-vr')).toBeDisabled();
+      await expect(page.getByTestId('al-nav-wind')).toContainText('VR 35');
 
       await alSection(page, 'snow');
       await page.getByTestId('al-enable-snow').check();
@@ -198,6 +203,9 @@ if (BUILD_FEATURES.proPlatesUnified) {
       await expect(page.getByTestId('al-family')).toHaveValue('mexico');
       await alSection(page, 'combos');
       await page.getByTestId('ntc-basis-group').selectOption('A');
+      await alSection(page, 'wind');
+      await expect(page.getByTestId('ntc-wind-colonia'), 'the colonia survives reopening').toHaveValue('Corpus Christy');
+      await expect(page.getByTestId('ntc-wind-vr'), 'Tabla A.1, 200 years for Group A').toHaveValue('39.53');
       await alSection(page, 'seismic');
       await expect(page.getByTestId('ntc-c')).toHaveValue('0.45');
       await page.getByTestId('al-preview-btn').click();

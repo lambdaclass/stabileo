@@ -626,7 +626,7 @@
     // A family with no code bound for the role (UK has no seismic one) has no CIRSOC zone to show either.
     if (!id && family !== 'cirsoc') return null;
     if (!CODE_INPUTS[id]) return cirsoc();
-    const s = familyEditor.status(role, codeInputs[id]);
+    const s = familyEditor.status(role, codeInputs[id], codeInputs);
     if (!s) return null;
     return s.kind === 'speed' ? `${s.symbol} ${+toQ(s.value, 'speed').toFixed(1)} ${unitQ('speed')}` : `${s.symbol} ${+s.value.toFixed(3)}`;
   }
@@ -1246,7 +1246,7 @@
 {#snippet codeInput(role: 'basis' | 'wind' | 'snow' | 'seismic')}
   {@const id = codeAdapter(role)}
   {@const C = CODE_INPUTS[id]}
-  {#if C}<div data-testid={`al-code-input-${role}`}><C snowRoofKind={role === 'snow' ? snowCfg.roofKind : undefined} value={codeInputs[id]} onchange={(v: unknown) => { codeInputs = { ...codeInputs, [id]: v }; plan = null; }} /></div>{/if}
+  {#if C}<div data-testid={`al-code-input-${role}`}><C snowRoofKind={role === 'snow' ? snowCfg.roofKind : undefined} codeInputs={codeInputs} value={codeInputs[id]} onchange={(v: unknown) => { codeInputs = { ...codeInputs, [id]: v }; plan = null; }} /></div>{/if}
 {/snippet}
 
 {#snippet bindHere(role: 'wind' | 'seismic')}
