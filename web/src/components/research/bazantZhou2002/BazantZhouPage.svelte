@@ -69,7 +69,7 @@
 
   const meqSeries = $derived.by<Series[]>(() => {
     const omega = (2 * Math.PI) / impact.period;
-    const curve = HEIGHTS.slice(Math.floor(NODE_COUNT / 3)).map((z) => [z, (3 * EI * 1000) / z ** 3 / omega ** 2 / TOTAL_MASS] as [number, number]);
+    const curve = HEIGHTS.filter((z) => z >= 0.5 * H).map((z) => [z, (3 * EI * 1000) / z ** 3 / omega ** 2 / TOTAL_MASS] as [number, number]);
     return [
       { name: t.sMeq, color: 'var(--rs-plot-ours)', points: curve },
       { name: t.sPaper44, color: 'var(--rs-plot-axis)', dashed: true, points: [[curve[0][0], PRINTED.aircraft.meqFraction], [H, PRINTED.aircraft.meqFraction]] },
@@ -82,7 +82,10 @@
   const fallSeries = $derived.by<Series[]>(() => {
     const k = stiffness / 1000;
     const w = (massKg / 1000) * G;
-    const pts = fall.uz.map((u, i) => [i * fall.dt, (-u * k) / w] as [number, number]);
+    const all = fall.uz.map((u, i) => [i * fall.dt, (-u * k) / w] as [number, number]);
+    const top = all.reduce((b, q, i) => (q[1] > all[b][1] ? i : b), 0);
+    const end0 = all.findIndex((q, i) => i > top && q[1] <= 0);
+    const pts = end0 > 0 ? all.slice(0, end0 + 1) : all;
     const end = pts[pts.length - 1]?.[0] ?? 1;
     return [
       { name: t.sEngineFall, color: 'var(--rs-plot-ours)', points: pts },
@@ -302,7 +305,7 @@
       </section>
       <section>
         <h3>{t.pivotChartTitle}</h3>
-        <LineChart series={pivotNamed} dataTable xLabel={t.pivotX} yLabel={t.pivotY} height={220} marker={thetaZero} markerLabel={`${num(thetaZero, { dp: 1 })}°`} nearest="xy" />
+        <LineChart series={pivotNamed} dataTable xLabel={t.pivotX} yLabel={t.pivotY} height={220} marker={thetaZero} point={[thetaZero, fpCold]} nearest="xy" />
       </section>
     </div>
   {/snippet}
