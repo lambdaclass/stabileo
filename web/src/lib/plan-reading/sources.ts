@@ -1,4 +1,5 @@
 import { parseCadDxf, cadImportProblem, coreBBox } from '../cad/parse';
+import { CAD_UNIT_SCALE } from '../cad/types';
 import { suggestLayerMappings, extractArchPlan } from '../cad/classify';
 import { cadSegments } from '../model/underlay';
 import { drawingUnit } from '../pro/ai-building/dxf-template';
@@ -51,7 +52,9 @@ export function sheetFromDxf(text: string, name: string): PlanSheet | { refused:
   if (problem) return { refused: problem === 'emptyFile' ? 'empty' : 'unreadable' };
   const unit = drawingUnit(doc);
   const plan = extractArchPlan(doc, suggestLayerMappings(doc, unit), unit);
-  const { segments } = cadSegments(doc, unit, undefined, { box: coreBBox(doc) });
+  const core = coreBBox(doc), k = CAD_UNIT_SCALE[unit];
+  const box = core ? { minX: core.minX * k, minY: core.minY * k, maxX: core.maxX * k, maxY: core.maxY * k } : null;
+  const { segments } = cadSegments(doc, unit, undefined, { box });
   const items: PlanItem[] = [];
   for (const w of plan.walls) items.push({ id: newId('w'), kind: 'wall', a: [w.a.x, w.a.y], b: [w.b.x, w.b.y], ...(w.thickness ? { thicknessM: w.thickness } : {}), bearing: 'unknown', certainty: 'read', source: 'code' });
   for (const c of plan.columns) items.push({ id: newId('c'), kind: 'column', at: [c.at.x, c.at.y], ...(c.b ? { bM: c.b } : {}), ...(c.h ? { hM: c.h } : {}), ...(c.mark ? { label: c.mark } : {}), certainty: 'read', source: 'code' });

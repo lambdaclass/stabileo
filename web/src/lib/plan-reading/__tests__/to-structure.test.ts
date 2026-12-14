@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applyVisionReading, sheetFromRaster } from '../sources';
 import { initialLevels } from '../levels';
-import { blockers, calibrate, confirm, reopen, setLevels } from '../ops';
+import { blockers, calibrate, confirm, reopen, setLevels, setSheet } from '../ops';
 import { sheetFrame, structurePrompt, templateSegments } from '../to-structure';
 import { readingTemplates } from '../templates';
 import type { PlanReading } from '../types';
@@ -80,6 +80,21 @@ describe('what keeps a reading from being confirmed', () => {
     const r = reading();
     expect(blockers(setLevels(r, [])).map((b) => b.key)).toEqual(['planRead.block.noLevels']);
     expect(blockers(setLevels(r, [{ ...r.levels[0]!, sheetId: 'gone' }])).map((b) => b.key)).toEqual(['planRead.block.levelWithoutSheet']);
+  });
+
+  it('a level read from a structural drawing counts it as a plan, scale included', () => {
+    const r = reading();
+    const structure: PlanReading = { ...r, sheets: [{ ...r.sheets[0]!, role: 'structure', scale: { metresPerUnit: null, by: null } }] };
+    expect(blockers(structure).map((b) => b.key)).toEqual(['planRead.block.noScale']);
+    expect(structurePrompt(calibrate(structure, r.sheets[0]!.id, [100, 100], [700, 100], 12))).toContain('Plan A "Planta tipo"');
+  });
+
+  it('a sheet marked as a section or a site plan takes its levels with it; a structural drawing keeps them', () => {
+    const r = reading();
+    const id = r.sheets[0]!.id;
+    expect(setSheet(r, id, { role: 'section' }).levels).toEqual([]);
+    expect(setSheet(r, id, { role: 'structure' }).levels).toHaveLength(1);
+    expect(setSheet(r, id, { name: 'PB' }).levels).toHaveLength(1);
   });
 
   it('confirm and reopen', () => {

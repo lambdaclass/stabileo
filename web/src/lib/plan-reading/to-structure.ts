@@ -52,7 +52,7 @@ function sheetBlock(sheet: PlanSheet, label: string, levelNames: string[]): stri
 
 export function structurePrompt(r: PlanReading): string {
   const floors = expandLevels(r.levels);
-  const plans = r.sheets.filter((s) => s.role === 'plan' && s.scale.metresPerUnit && r.levels.some((l) => l.sheetId === s.id));
+  const plans = r.sheets.filter((s) => s.scale.metresPerUnit && r.levels.some((l) => l.sheetId === s.id));
   const label = new Map(plans.map((s, i) => [s.id, String.fromCharCode(65 + (i % 26))]));
   const top = floors.length ? floors[floors.length - 1]! : null;
   const levelOf = new Map(r.levels.map((l) => [l.id, l]));

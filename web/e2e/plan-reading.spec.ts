@@ -5,6 +5,7 @@ import { BUILD_FEATURES } from './build-features';
 const KEY = 'sk-ant-e2e-plan-0000';
 const IMAGE = new URL('./fixtures/ai/house-plans.png', import.meta.url);
 const DXF = new URL('./fixtures/ai/two-bay-plan.dxf', import.meta.url);
+const PDF = new URL('./fixtures/plan-reading/two-rooms.pdf', import.meta.url);
 
 function cors(route: Route): Record<string, string> {
   return {
@@ -51,7 +52,7 @@ const BUILDING = {
 
 type Block = { type: string; text?: string };
 type Req = { tools?: Array<{ name: string }>; messages: Array<{ role: string; content: Block[] | string }> };
-type Saved = { planReading?: { stage: string; levels: Array<{ repeats: number }>; sheets: Array<{ scale: { metresPerUnit: number | null; by: string | null }; items: Array<{ kind: string; name?: string; use?: string }> }> }; snapshot: { underlays?: Array<{ source?: string; z: number }> } };
+type Saved = { planReading?: { stage: string; levels: Array<{ repeats: number }>; sheets: Array<{ name: string; role: string; scale: { metresPerUnit: number | null; by: string | null }; items: Array<{ kind: string; name?: string; use?: string }> }> }; snapshot: { underlays?: Array<{ source?: string; z: number }> } };
 
 const saved = async (page: Page) => JSON.parse(await page.evaluate(() => window.__stabileo.serializeProject())) as Saved;
 
@@ -135,6 +136,17 @@ if (BUILD_FEATURES.planReading) test.describe('Plan reading: drawings read, chec
       const snap = (await saved(page)).snapshot as { groups?: Array<[number, { data?: { kind?: string } }]>; underlays?: Array<{ source?: string }> };
       return { columns: (snap.groups ?? []).filter(([, g]) => g.data?.kind === 'column').length, template: snap.underlays?.some((u) => u.source === 'plan-reading') };
     }, { message: 'the building stands over the reading laid as a template' }).toEqual({ columns: 4, template: true });
+
+    const columns = async () => ((await saved(page)).snapshot as { groups?: Array<[number, { data?: { kind?: string } }]> }).groups?.filter(([, g]) => g.data?.kind === 'column').length;
+    await page.getByTestId('pr-stage-model').click();
+    await page.getByTestId('pr-more-moreTools').click();
+    await page.getByTestId('pr-cmd-planReading').click();
+    await expect(page.getByTestId('plan-reopen'), 'the confirmed reading opens as it was left').toBeVisible();
+    await page.getByTestId('plan-canvas').click({ position: { x: 5, y: 5 } });
+    await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z');
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('plan-reading-workspace')).toBeHidden();
+    expect(await columns(), 'the keys taken by the workspace never reach the model behind it').toBe(4);
   });
 
   test('a DXF is read by code without the AI; a plan without a scale stops the confirmation until it is calibrated', async ({ pro: page }) => {
@@ -145,17 +157,24 @@ if (BUILD_FEATURES.planReading) test.describe('Plan reading: drawings read, chec
     await page.getByTestId('pr-more-moreTools').click();
     await page.getByTestId('pr-cmd-planReading').click();
     await expect(page.getByTestId('plan-load')).toBeVisible();
-    await page.getByTestId('plan-load-input').setInputFiles([DXF.pathname, IMAGE.pathname]);
+    await page.getByTestId('plan-load-input').setInputFiles([DXF.pathname, IMAGE.pathname, PDF.pathname]);
     await page.getByTestId('plan-load-read').click();
     await expect(page.getByTestId('plan-canvas')).toBeVisible({ timeout: 20_000 });
     expect(calls, 'without a key nothing is sent').toBe(0);
 
     const r = (await saved(page)).planReading!;
-    expect(r.sheets).toHaveLength(2);
+    expect(r.sheets).toHaveLength(3);
+    const pdf = (r.sheets[2] as unknown as { source: { kind: string; page?: number; image?: string; widthPx?: number; heightPx?: number } }).source;
+    expect(pdf, 'a PDF page is rendered by pdf.js into an image the person can draw on').toMatchObject({ kind: 'pdf', page: 1 });
+    expect(pdf.image).toMatch(/^data:image\/jpeg;base64,/);
+    expect(Math.max(pdf.widthPx!, pdf.heightPx!)).toBe(2000);
     expect(r.sheets[0]!.scale).toMatchObject({ metresPerUnit: 1, by: 'dxf' });
     expect(r.sheets[0]!.items.filter((i) => i.kind === 'room')).toHaveLength(2);
     expect(r.sheets[1]!.scale.metresPerUnit).toBeNull();
 
+    await page.getByTestId('plan-sheet').nth(2).click();
+    await page.getByTestId('plan-sheet-role').selectOption('other');
+    await expect.poll(async () => (await saved(page)).planReading!.sheets[2]!.role).toBe('other');
     await page.getByTestId('plan-sheet').nth(1).click();
     await page.getByTestId('plan-tab-levels').click();
     await page.getByTestId('plan-level-add').click();

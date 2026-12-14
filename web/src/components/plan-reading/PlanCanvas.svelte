@@ -1,3 +1,28 @@
+<script module lang="ts">
+  const paths = new WeakMap<number[], string>();
+  const boxes = new WeakMap<number[], [number, number, number, number] | null>();
+
+  /** A DXF's line work as one SVG path, y up turned to the screen's y down; built once per drawing, not per edit. */
+  export function linesPath(l: number[]): string {
+    let d = paths.get(l);
+    if (d !== undefined) return d;
+    const parts: string[] = [];
+    for (let i = 0; i + 3 < l.length; i += 4) parts.push(`M${l[i]} ${-l[i + 1]!}L${l[i + 2]} ${-l[i + 3]!}`);
+    d = parts.join('');
+    paths.set(l, d);
+    return d;
+  }
+
+  function linesBox(l: number[]): [number, number, number, number] | null {
+    if (boxes.has(l)) return boxes.get(l)!;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (let i = 0; i < l.length; i += 2) { x0 = Math.min(x0, l[i]!); x1 = Math.max(x1, l[i]!); y0 = Math.min(y0, l[i + 1]!); y1 = Math.max(y1, l[i + 1]!); }
+    const b: [number, number, number, number] | null = x0 <= x1 ? [x0, y0, x1, y1] : null;
+    boxes.set(l, b);
+    return b;
+  }
+</script>
+
 <script lang="ts">
   import { t, tp, i18n } from '../../lib/i18n';
   import { area, bbox, centroid, dist } from '../../lib/plan-reading/geometry';
@@ -35,28 +60,29 @@
   const toView = (p: Pt): Pt => (yUp ? [p[0], -p[1]] : p);
   const fromView = (p: Pt): Pt => (yUp ? [p[0], -p[1]] : p);
 
-  const extent = $derived.by(() => {
+  function extent() {
     if (sheet.source.widthPx && sheet.source.heightPx) return { x: 0, y: 0, w: sheet.source.widthPx, h: sheet.source.heightPx };
-    const pts: Pt[] = [];
-    const lines = sheet.source.lines ?? [];
-    for (let i = 0; i + 3 < lines.length; i += 4) pts.push(toView([lines[i]!, lines[i + 1]!]), toView([lines[i + 2]!, lines[i + 3]!]));
-    for (const it of sheet.items) pts.push(...pointsOf(it).map(toView));
+    const pts: Pt[] = sheet.items.flatMap((it) => pointsOf(it).map(toView));
+    const lb = sheet.source.lines ? linesBox(sheet.source.lines) : null;
+    if (lb) pts.push(toView([lb[0], lb[1]]), toView([lb[2], lb[3]]));
     if (!pts.length) return { x: 0, y: -10, w: 10, h: 10 };
     const b = bbox(pts);
     const pad = Math.max(b.max[0] - b.min[0], b.max[1] - b.min[1]) * 0.05 || 1;
     return { x: b.min[0] - pad, y: b.min[1] - pad, w: b.max[0] - b.min[0] + 2 * pad, h: b.max[1] - b.min[1] + 2 * pad };
-  });
+  }
 
   let box = $state({ x: 0, y: 0, w: 1, h: 1 });
   let fittedFor = '';
   $effect(() => {
     if (fittedFor === sheet.id) return;
     fittedFor = sheet.id;
-    box = { ...extent };
+    box = extent();
   });
 
   let svg = $state<SVGSVGElement>();
-  const px = $derived(svg ? box.w / Math.max(1, svg.clientWidth) : box.w / 1000);
+  let cw = $state(1000), ch = $state(700);
+  /** View units per screen pixel, with the viewBox fitted inside the element as `meet` does. */
+  const px = $derived(Math.max(box.w / Math.max(1, cw), box.h / Math.max(1, ch)));
 
   function pointsOf(it: PlanItem): Pt[] {
     if ('outline' in it) return it.outline;
@@ -64,15 +90,7 @@
     return [it.a, it.b];
   }
 
-  const dxfPath = $derived.by(() => {
-    const l = sheet.source.lines ?? [];
-    let d = '';
-    for (let i = 0; i + 3 < l.length; i += 4) {
-      const a = toView([l[i]!, l[i + 1]!]), b = toView([l[i + 2]!, l[i + 3]!]);
-      d += `M${a[0]} ${a[1]}L${b[0]} ${b[1]}`;
-    }
-    return d;
-  });
+  const dxfPath = $derived(sheet.source.lines ? linesPath(sheet.source.lines) : '');
 
   const USE_HUE: Record<string, number> = { living: 205, bedroom: 265, kitchen: 35, bathroom: 185, office: 225, circulation: 0, stair: 0, garage: 95, storage: 55, balcony: 150, terrace: 150, patio: 120, commercial: 320, technical: 15, other: 240, unknown: 0 };
   const fillOf = (r: RegionItem) => {
@@ -185,14 +203,14 @@
   }
 
   function closeRegion() {
-    if (draft.length >= 3) onCreate({ kind: tool, points: draft.map(fromView) });
+    const pts = draft.filter((p, i) => i === 0 || dist(p, draft[i - 1]!) > 2 * px);
+    if (pts.length >= 3) onCreate({ kind: tool, points: pts.map(fromView) });
     draft = [];
   }
 
   function move(e: PointerEvent) {
     if (pan) {
-      const s = box.w / Math.max(1, svg?.clientWidth ?? 1);
-      box = { ...pan.box, x: pan.box.x - (e.clientX - pan.x) * s, y: pan.box.y - (e.clientY - pan.y) * s };
+      box = { ...pan.box, x: pan.box.x - (e.clientX - pan.x) * px, y: pan.box.y - (e.clientY - pan.y) * px };
       return;
     }
     const v = svgPoint(e);
@@ -203,7 +221,8 @@
   function up() {
     pan = null;
     if (drag) {
-      onMoveVertex(drag.id, drag.index, fromView(drag.at));
+      const from = handles.find((h) => h.id === drag!.id && h.index === drag!.index)?.p;
+      if (!from || dist(from, drag.at) > 0) onMoveVertex(drag.id, drag.index, fromView(drag.at));
       drag = null;
     }
   }
@@ -215,12 +234,13 @@
     box = { x: v[0] - (v[0] - box.x) * f, y: v[1] - (v[1] - box.y) * f, w: box.w * f, h: box.h * f };
   }
 
-  export function fit() { box = { ...extent }; }
+  export function fit() { box = extent(); }
   export function cancel() { draft = []; drag = null; }
 
   const handles = $derived(sheet.items.filter((i) => selected.has(i.id)).flatMap((i) => pointsOf(i).map((p, index) => ({ id: i.id, index, p: toView(p) }))));
 </script>
 
+<div class="pr-wrap" bind:clientWidth={cw} bind:clientHeight={ch}>
 <svg
   bind:this={svg}
   class="pr-canvas"
@@ -323,9 +343,11 @@
     {#each draft as p, i (i)}<circle cx={p[0]} cy={p[1]} r={3 * px} fill="var(--st-accent)" />{/each}
   {/if}
 </svg>
+</div>
 <span class="pr-zoom-hint">{tp('planRead.canvasHint', { tool: t(`planRead.tool.${tool}`) })}</span>
 
 <style>
+  .pr-wrap { position: absolute; inset: 0; }
   .pr-canvas { width: 100%; height: 100%; display: block; background: var(--st-surface-2); touch-action: none; user-select: none; cursor: grab; }
   .pr-canvas.drawing { cursor: crosshair; }
   .pr-canvas :global(.sel) { filter: drop-shadow(0 0 2px var(--st-selected)); }

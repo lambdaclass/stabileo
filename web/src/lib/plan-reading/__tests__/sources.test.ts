@@ -61,6 +61,20 @@ describe('a DXF read by code alone', () => {
     expect(rooms.map((r) => r.use).sort()).toEqual(['bedroom', 'kitchen']);
   });
 
+  it('a drawing in millimetres far from the origin keeps its line work and its rooms, in metres', () => {
+    const X = 5_400_000, Y = 6_200_000;
+    const mm = (entities: string) => dxf(entities).replace('$INSUNITS\n70\n6', '$INSUNITS\n70\n4');
+    const walls = [[0, 0, 8000, 0], [8000, 0, 8000, 5000], [8000, 5000, 0, 5000], [0, 5000, 0, 0], [3000, 0, 3000, 5000]];
+    const body = walls.map(([a, b, c, d]) => line('MUROS', X + a!, Y + b!, X + c!, Y + d!)).join('');
+    const sheet = sheetFromDxf(mm(body), 'mm.dxf');
+    if ('refused' in sheet) throw new Error(sheet.refused);
+    expect(sheet.source.lines!.length).toBe(walls.length * 4);
+    expect(sheet.source.lines![0]).toBeCloseTo(X / 1000, 6);
+    const rooms = sheet.items.filter((i): i is RegionItem => i.kind === 'room');
+    expect(rooms).toHaveLength(2);
+    expect(rooms.map((r) => Math.round(roomMetrics(sheet, r)!.areaM2)).sort((a, b) => a - b)).toEqual([15, 25]);
+  });
+
   it('refuses what is not a drawing', () => {
     expect(sheetFromDxf('not a dxf', 'x.dxf')).toEqual({ refused: expect.any(String) });
   });

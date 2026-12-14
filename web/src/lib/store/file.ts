@@ -1033,7 +1033,7 @@ function detailingVersion(part: object): { version: number } {
 function autosaveKey(file: DedalFile): string {
   const detailing = Object.fromEntries(Object.entries(file.snapshot.detailing ?? {})
     .map(([k, v]) => [k, v !== null && typeof v === 'object' ? detailingVersion(v) : v]));
-  return JSON.stringify({ ...file, timestamp: null, snapshot: { ...file.snapshot, detailing } });
+  return JSON.stringify({ ...file, timestamp: null, snapshot: { ...file.snapshot, detailing }, ...(file.planReading ? { planReading: planReading.revision } : {}) });
 }
 
 /**

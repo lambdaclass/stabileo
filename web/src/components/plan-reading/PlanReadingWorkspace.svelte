@@ -2,6 +2,8 @@
   import { t, tp, i18n } from '../../lib/i18n';
   import { uiStore } from '../../lib/store/ui.svelte';
   import { aiTakesImages, editPlanReadingText } from '../../lib/ai/client';
+  import { aiKeys } from '../../lib/ai/keys.svelte';
+  import { aiService } from '../../lib/ai/service.svelte';
   import { applyPlanEdit, readingDigest } from '../../lib/plan-reading/edit-tool';
   import { planReading } from '../../lib/plan-reading/store.svelte';
   import { planHandoff } from '../../lib/plan-reading/handoff.svelte';
@@ -55,6 +57,7 @@
       answer = { text: (err as Error)?.message || t('planRead.err.noEdit'), tone: 'warn' };
     } finally {
       asking = false;
+      chargedNow();
     }
   }
 
@@ -91,8 +94,12 @@
     } finally {
       progress = null;
       abort = null;
+      chargedNow();
     }
   }
+
+  /** The service balance shown elsewhere follows what the workspace spent. */
+  const chargedNow = () => { if (aiKeys.active?.service) void aiService.refresh(); };
 
   const apply = (fn: (r: NonNullable<typeof reading>) => NonNullable<typeof reading>) => { if (reading && !confirmed) planReading.apply(fn(reading)); };
 
@@ -136,28 +143,34 @@
     planReading.open = false;
   }
 
+  /** Taken before the app's own shortcuts, which would otherwise undo or edit the model behind the workspace. */
   function onKey(e: KeyboardEvent) {
     if (!planReading.open) return;
-    const typing = (e.target as HTMLElement)?.closest('input, textarea, select');
+    const typing = (e.target as HTMLElement)?.closest?.('input, textarea, select');
+    if (typing) {
+      if (e.key === 'Escape') { e.stopPropagation(); (typing as HTMLElement).blur(); }
+      return;
+    }
+    e.stopPropagation();
     if (e.key === 'Escape') {
-      e.stopPropagation();
-      if (typing) { (typing as HTMLElement).blur(); return; }
       if (calibrating || tool !== 'select') { calibrating = null; tool = 'select'; canvas?.cancel(); }
       else if (planReading.selection.length) planReading.select([]);
       else close();
       return;
     }
-    if (typing || !reading) return;
+    if (!reading) return;
     const mod = e.metaKey || e.ctrlKey;
-    if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) planReading.redo(); else planReading.undo(); return; }
-    if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); planReading.redo(); return; }
+    const k = e.key.toLowerCase();
+    if (mod && k === 'z') { e.preventDefault(); if (e.shiftKey) planReading.redo(); else planReading.undo(); return; }
+    if (mod && k === 'y') { e.preventDefault(); planReading.redo(); return; }
     if ((e.key === 'Delete' || e.key === 'Backspace') && planReading.selection.length && sheet) { e.preventDefault(); apply((r) => deleteItems(r, sheet.id, planReading.selection)); planReading.select([]); return; }
-    if (!mod && KEYS[e.key.toLowerCase()] && !confirmed) { tool = KEYS[e.key.toLowerCase()]!; canvas?.cancel(); }
-    if (!mod && e.key.toLowerCase() === 'f') canvas?.fit();
+    if (mod || e.altKey) return;
+    if (KEYS[k] && !confirmed) { tool = KEYS[k]!; calibrating = null; canvas?.cancel(); }
+    else if (k === 'f') canvas?.fit();
   }
 </script>
 
-<svelte:window onkeydown={onKey} />
+<svelte:window onkeydowncapture={onKey} />
 
 {#if planReading.open}
   <div class="workspace" role="dialog" aria-modal="true" aria-label={t('planRead.title')} data-testid="plan-reading-workspace">

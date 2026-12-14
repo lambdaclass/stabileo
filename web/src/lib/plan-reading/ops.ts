@@ -57,15 +57,18 @@ export function setLevels(r: PlanReading, levels: PlanLevel[]): PlanReading {
   return { ...r, levels };
 }
 
+/** A sheet that stops being a plan (a section, a site plan) takes its levels with it: no floor is read off it. */
 export function setSheet(r: PlanReading, sheetId: string, change: Partial<Pick<PlanSheet, 'name' | 'role'>>): PlanReading {
-  return onSheet(r, sheetId, (s) => ({ ...s, ...change }));
+  const next = onSheet(r, sheetId, (s) => ({ ...s, ...change }));
+  const floorless = change.role !== undefined && change.role !== 'plan' && change.role !== 'structure';
+  return floorless ? { ...next, levels: next.levels.filter((l) => l.sheetId !== sheetId) } : next;
 }
 
 export function blockers(r: PlanReading): Array<{ key: string; sheetId?: string }> {
   const out: Array<{ key: string; sheetId?: string }> = [];
-  const plans = r.sheets.filter((s) => s.role === 'plan');
-  if (!plans.length) out.push({ key: 'planRead.block.noPlan' });
-  for (const s of plans) if (s.scale.metresPerUnit === null) out.push({ key: 'planRead.block.noScale', sheetId: s.id });
+  const used = new Set(r.levels.map((l) => l.sheetId));
+  if (!r.sheets.some((s) => s.role === 'plan' || used.has(s.id))) out.push({ key: 'planRead.block.noPlan' });
+  for (const s of r.sheets) if ((s.role === 'plan' || used.has(s.id)) && s.scale.metresPerUnit === null) out.push({ key: 'planRead.block.noScale', sheetId: s.id });
   if (!r.levels.length) out.push({ key: 'planRead.block.noLevels' });
   for (const l of r.levels) if (!l.sheetId || !r.sheets.some((s) => s.id === l.sheetId)) out.push({ key: 'planRead.block.levelWithoutSheet' });
   return out;

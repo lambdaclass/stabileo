@@ -85,7 +85,7 @@
     {#if progress}
       <div class="progress" role="status" data-testid="plan-load-progress">
         <span class="spinner" aria-hidden="true"></span>
-        <span>{tp('planRead.load.reading', { done: progress.done + 1, total: progress.total, sheet: progress.sheet })}</span>
+        <span>{tp('planRead.load.reading', { done: Math.min(progress.done + 1, progress.total), total: progress.total, sheet: progress.sheet })}</span>
       </div>
       <button type="button" class="pk-btn" onclick={onCancel}>{t('planRead.load.cancel')}</button>
     {:else}

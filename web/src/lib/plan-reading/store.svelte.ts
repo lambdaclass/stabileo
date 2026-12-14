@@ -3,7 +3,7 @@ import type { PlanReading } from './types';
 
 const MAX_UNDO = 50;
 
-let reading = $state<PlanReading | null>(null);
+let reading = $state.raw<PlanReading | null>(null);
 let open = $state(false);
 let sheetId = $state<string | null>(null);
 let selection = $state<string[]>([]);
@@ -66,9 +66,12 @@ export const planReading = {
     sheetId = null;
     revision++;
   },
+  /** Readings are never mutated, only replaced, so the one held is the copy to keep. */
   capture(): PlanReading | null {
-    return reading ? ($state.snapshot(reading) as PlanReading) : null;
+    return reading;
   },
+  /** Changes with every change of the reading, for telling whether it needs saving again. */
+  get revision() { return revision; },
   restore(r: PlanReading | null | undefined) {
     if (r && r.version === 1 && Array.isArray(r.sheets)) this.start(r);
     else this.clear();
