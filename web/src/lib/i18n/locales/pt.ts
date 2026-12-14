@@ -5,6 +5,7 @@ import loadEcuador from './load-ecuador/pt';
 import loadBrazil from './load-brazil/pt';
 import loadMexico from './load-mexico/pt';
 import loadIndia from './load-india/pt';
+import loadColombia from './load-colombia/pt';
 import type { Translations } from '../types';
 const pt: Translations = {
   ...loadBasis,
@@ -12,6 +13,7 @@ const pt: Translations = {
   ...loadBrazil,
   ...loadMexico,
   ...loadIndia,
+  ...loadColombia,
   ...reinforcementResults,
   ...modelDiagnostics,
   'whatif.paint.axialUnavailable': "Esforços axiais com sinal indisponíveis",

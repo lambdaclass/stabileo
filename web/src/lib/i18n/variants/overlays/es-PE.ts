@@ -191,6 +191,7 @@ const overlay: Record<string, string> = {
   "loads.nec.seismic.system.rcSmfDropped": "pórticos especiales de concreto con vigas descolgadas",
   "loads.nec.seismic.system.rcWallsDuctile": "muros estructurales dúctiles de concreto",
   "loads.nec.seismic.system.rcWallsLimited": "muros de concreto, hasta 4 pisos",
+  "loads.nsr.seismic.system.masonryConfined": "Albañilería confinada",
   "loads.ntc.seismic.hint": "Método estático (§6.3): Vo/Wo = c/(Q'R'), con Q' en la meseta del espectro y R = k1 R0 (R0 = 2,0 para Q ≥ 3 y albañilería, 1,75 en los demás casos). No se admite para el Grupo A ni por encima de 30 m regular o 20 m irregular (40 y 30 m en la Zona A).",
   "loads.ntc.seismic.material.masonry": "albañilería",
   "lore.cirsoc-201.trivia": "Adaptado del ACI 318, y por eso comparte su expresión del módulo E = 4700·√f'c. El concreto argentino se especifica por su resistencia característica en PROBETA CILÍNDRICA, de ahí H-25 para 25 MPa.",

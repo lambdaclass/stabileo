@@ -5,6 +5,7 @@ import loadEcuador from './load-ecuador/hu';
 import loadBrazil from './load-brazil/hu';
 import loadMexico from './load-mexico/hu';
 import loadIndia from './load-india/hu';
+import loadColombia from './load-colombia/hu';
 import type { Translations } from '../types';
 
 const hu: Translations = {
@@ -13,6 +14,7 @@ const hu: Translations = {
   ...loadBrazil,
   ...loadMexico,
   ...loadIndia,
+  ...loadColombia,
   ...reinforcementResults,
   ...modelDiagnostics,
   'whatif.paint.axialUnavailable': "A normálerők előjele nem határozható meg",

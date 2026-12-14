@@ -1,5 +1,5 @@
 /**
- * Properties every new family (NEC-15, ABNT NBR, NTC CDMX, and IS for its combinations) keeps, whatever the actions present
+ * Properties every new family (NEC-15, ABNT NBR, NTC CDMX, NSR-10, and IS for its combinations) keeps, whatever the actions present
  * and the size of the frame: combinations that always carry D and every action, seismic and wind
  * cases in equilibrium with what the plan reports, the same plan from the same input, and every
  * message readable in every locale.
@@ -14,16 +14,17 @@ import type { CombinationCode } from '../families/load-codes';
 import { teAllAt } from '../../i18n/engine-text';
 import { frame, planInput, SEISMIC_ON } from './family-plan-helpers';
 
-type Family = 'ecuador' | 'brazil' | 'mexico';
-const FAMILIES: readonly Family[] = ['ecuador', 'brazil', 'mexico'];
+type Family = 'ecuador' | 'brazil' | 'mexico' | 'colombia';
+const FAMILIES: readonly Family[] = ['ecuador', 'brazil', 'mexico', 'colombia'];
 type Combining = Family | 'india';
 const COMBINING: readonly Combining[] = [...FAMILIES, 'india'];
-const COMBINED: Record<Combining, readonly string[]> = { ecuador: ['L', 'Lr', 'S', 'W', 'E'], brazil: ['L', 'Lr', 'W', 'E', 'T', 'H'], mexico: ['L', 'Lr', 'S', 'W', 'E'], india: ['L', 'Lr', 'W', 'E'] };
-const REFUSED: Record<Combining, readonly string[]> = { ecuador: ['F', 'H', 'T'], brazil: ['S', 'R'], mexico: ['F', 'H', 'R', 'T'], india: ['S', 'R', 'H', 'F', 'T'] };
+const COMBINED: Record<Combining, readonly string[]> = { ecuador: ['L', 'Lr', 'S', 'W', 'E'], brazil: ['L', 'Lr', 'W', 'E', 'T', 'H'], mexico: ['L', 'Lr', 'S', 'W', 'E'], india: ['L', 'Lr', 'W', 'E'], colombia: ['L', 'Lr', 'S', 'R', 'W', 'E'] };
+const REFUSED: Record<Combining, readonly string[]> = { ecuador: ['F', 'H', 'T'], brazil: ['S', 'R'], mexico: ['F', 'H', 'R', 'T'], india: ['S', 'R', 'H', 'F', 'T'], colombia: ['F', 'H', 'T'] };
 const INPUTS: Record<Family, NonNullable<LoadPlanInput['codeInputs']>> = {
   ecuador: { 'nec15-wind': { speed: 30, exposure: 'B' }, 'nec15-seismic': { zone: 'V', region: 'sierra', soil: 'D' } },
   brazil: { 'nbr6123-wind': { v0: 40, category: 'IV' }, 'nbr15421-seismic': { ag: 0.1, site: 'D' } },
   mexico: { 'ntc23-wind': { vr: 36, roughness: 'R3' }, 'ntc23-seismic': { zone: 'B', a0: 0.15, c: 0.45, ta: 0.5, tb: 1.5, k: 0.8, q: 3 } },
+  colombia: { 'nsr10-wind': { region: 3, exposure: 'B' }, 'nsr10-seismic': { municipality: '11001', soil: 'D' } },
 };
 const WIND = (x: boolean, y: boolean) => ({ enabled: true, basicSpeed: 30, exposure: 'B', enclosure: 'enclosed', siteAltitudeM: 0, kzt: 1, kztSurveyed: false, roofSlopeDeg: 0, rigid: true, directions: { x, y } }) as LoadPlanInput['wind'];
 
@@ -111,7 +112,7 @@ describe.each(FAMILIES)('%s: the plan of a frame', (family) => {
     const messages: EngineMessage[] = [...p.derivation, ...p.assumptions, ...p.unsupportedKeys, ...p.blockedKeys, ...p.combinations.flatMap((c) => c.notes ?? [])];
     for (const locale of ['en', 'es', 'pt', 'de', 'fr', 'hu', 'id', 'it', 'ja', 'ko', 'nl', 'pl', 'ru', 'tr', 'vi', 'zh']) {
       const text = teAllAt(messages, locale).join('\n');
-      expect(text, locale).not.toMatch(/\bloads\.(nec|nbr|ntc)\.|\{[a-zA-Z]+\}/);
+      expect(text, locale).not.toMatch(/\bloads\.(nec|nbr|ntc|nsr)\.|\{[a-zA-Z]+\}/);
     }
   });
 });
@@ -122,6 +123,11 @@ describe('the base shear grows with the hazard', () => {
   it('NBR 15421: with ag', () => {
     const v = [0.05, 0.08, 0.1, 0.12, 0.15].map((ag) => shear('brazil', { 'nbr15421-seismic': { ag, site: 'D' } }));
     for (let i = 1; i < v.length; i++) expect(v[i]!).toBeGreaterThan(v[i - 1]!);
+  });
+  it('NSR-10: with Aa and Av, and less with R', () => {
+    const v = [0.05, 0.1, 0.2, 0.3, 0.4].map((a) => shear('colombia', { 'nsr10-seismic': { aa: a, av: a, soil: 'C' } }));
+    for (let i = 1; i < v.length; i++) expect(v[i]!).toBeGreaterThan(v[i - 1]!);
+    expect(shear('colombia', { 'nsr10-seismic': { aa: 0.25, av: 0.25, system: 'dualRcDES' } })).toBeLessThan(shear('colombia', { 'nsr10-seismic': { aa: 0.25, av: 0.25, system: 'rcFrameDES' } }));
   });
   it('NTC-Sismo: with c, and less with Q', () => {
     const at = (c: number, q: number) => shear('mexico', { 'ntc23-seismic': { zone: 'B', c, k: 1, q } });
@@ -143,6 +149,11 @@ describe('the live load reduction through the plan', () => {
   it('NTC Tabla 6.1.2.2 note [1]: dwellings above 36 m² of tributary area; classrooms never', () => {
     expect(derivationKeys('mexico', { occupancyKey: 'ntc_dwelling', tributaryWidth: 8 })).toContain('loads.ntc.reduction.dwelling');
     expect(derivationKeys('mexico', { occupancyKey: 'ntc_classroom', tributaryWidth: 8 })).toContain('loads.ntc.reduction.none');
+  });
+
+  it('NSR-10 B.4.5.1: offices from Ai = 35 m², on columns of four panels', () => {
+    const keys = derivationKeys('colombia', { reductionElementKind: 'interiorColumn', floorsSupported: 3, tributaryWidth: 8 });
+    expect(keys.some((k) => k.startsWith('loads.nsr.reduction.applied'))).toBe(true);
   });
 
   it('NEC-SE-CG §3.2.2: offices from KLL·AT = 35 m²', () => {
@@ -171,6 +182,11 @@ describe('a saved input outside its lists is refused, never planned with NaN', (
     ['mexico', { ...INPUTS.mexico, 'ntc23-seismic': { ...INPUTS.mexico['ntc23-seismic'] as object, k1: 2 } }],
     ['mexico', { ...INPUTS.mexico, 'ntc23-seismic': { ...INPUTS.mexico['ntc23-seismic'] as object, zone: 'D' } }],
     ['mexico', { ...INPUTS.mexico, 'ntc23-basis': { group: 'C' } }],
+    ['colombia', { ...INPUTS.colombia, 'nsr10-seismic': { municipality: '11001', soil: 'G' } }],
+    ['colombia', { ...INPUTS.colombia, 'nsr10-seismic': { municipality: '11001', structure: 'timber' } }],
+    ['colombia', { ...INPUTS.colombia, 'nsr10-wind': { region: 7 } }],
+    ['colombia', { ...INPUTS.colombia, 'nsr10-wind': { region: 3, exposure: 'A' } }],
+    ['colombia', { ...INPUTS.colombia, 'nsr10-basis': { group: 'V' } }],
   ] as Array<[Family, NonNullable<LoadPlanInput['codeInputs']>]>)('%s %j', (family, codeInputs) => {
     const p = plan(family, codeInputs);
     expect(p.blockedKeys.map((m) => m.key)).toContain('loadPlan.blocked.invalidCodeInput');

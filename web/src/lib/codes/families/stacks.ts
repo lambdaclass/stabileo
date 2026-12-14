@@ -4,8 +4,8 @@
  */
 import type { ProjectRegulations, RegulationRole } from '../roles';
 
-export type LoadFamilyChoice = 'cirsoc' | 'eurocode' | 'uk' | 'us' | 'turkey' | 'ecuador' | 'brazil' | 'mexico' | 'india';
-export const LOAD_FAMILY_CHOICES: readonly LoadFamilyChoice[] = ['cirsoc', 'eurocode', 'uk', 'us', 'turkey', 'ecuador', 'brazil', 'mexico', 'india'];
+export type LoadFamilyChoice = 'cirsoc' | 'eurocode' | 'uk' | 'us' | 'turkey' | 'ecuador' | 'brazil' | 'mexico' | 'india' | 'colombia';
+export const LOAD_FAMILY_CHOICES: readonly LoadFamilyChoice[] = ['cirsoc', 'eurocode', 'uk', 'us', 'turkey', 'ecuador', 'brazil', 'mexico', 'india', 'colombia'];
 
 export const FAMILY_STACKS: Record<LoadFamilyChoice, Partial<Record<RegulationRole, string | null>>> = {
   cirsoc: { basis: 'cirsoc101-2025-basis', loads: 'cirsoc101-2025-loads', wind: 'cirsoc102-2025', snow: 'cirsoc104-2005', seismic: 'inpres103-2018', thermal: 'cirsoc101-2025-thermal' },
@@ -17,6 +17,7 @@ export const FAMILY_STACKS: Record<LoadFamilyChoice, Partial<Record<RegulationRo
   brazil: { basis: 'nbr8681-basis', loads: 'nbr6120-loads', wind: 'nbr6123-wind', snow: null, seismic: 'nbr15421-seismic', thermal: null },
   mexico: { basis: 'ntc23-basis', loads: 'ntc23-loads', wind: 'ntc23-wind', snow: 'ntc23-hail', seismic: 'ntc23-seismic', thermal: null },
   india: { basis: 'is456-basis', loads: 'is875-loads', wind: null, snow: null, seismic: null, thermal: null },
+  colombia: { basis: 'nsr10-basis', loads: 'nsr10-loads', wind: 'nsr10-wind', snow: 'nsr10-hail', seismic: 'nsr10-seismic', thermal: null },
 };
 
 /** The family whose basis code the project binds, if it is one of these. */

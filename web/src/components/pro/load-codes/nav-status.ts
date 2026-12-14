@@ -1,6 +1,8 @@
 import { ZONE_Z } from '../../../lib/codes/ecuador/nec-spectrum';
 import { coloniaVr, type Colonia } from '../../../lib/codes/mexico/ntc-colonias';
 import { groupOf } from '../../../lib/codes/mexico/inputs';
+import { REGION_SPEED } from '../../../lib/codes/colombia/nsr-wind';
+import { municipality } from '../../../lib/codes/colombia/nsr-municipios';
 
 /**
  * The one value the load dialog's section list shows beside wind and seismic for a code with its
@@ -13,6 +15,7 @@ const WIND: readonly Reading[] = [
   { symbol: 'vb,map', field: 'vbMap', kind: 'speed' },
   { symbol: 'V', field: 'V', kind: 'speed' },
   { symbol: 'V', field: 'speed', kind: 'speed' },
+  { symbol: 'V', field: 'region', kind: 'speed', read: (rec) => REGION_SPEED[rec.region as keyof typeof REGION_SPEED] },
   { symbol: 'V0', field: 'v0', kind: 'speed' },
   { symbol: 'VR', field: 'colonia', kind: 'speed', read: (rec, all) => coloniaVr(rec.colonia as Colonia | undefined, groupOf({ codeInputs: all })) },
   { symbol: 'VR', field: 'vr', kind: 'speed' },
@@ -23,6 +26,8 @@ const SEISMIC: readonly Reading[] = [
   { symbol: 'SS', field: 'ss', kind: 'plain' },
   { symbol: 'ag', field: 'ag', kind: 'plain' },
   { symbol: 'c', field: 'c', kind: 'plain' },
+  { symbol: 'Aa', field: 'aa', kind: 'plain' },
+  { symbol: 'Aa', field: 'municipality', kind: 'plain', read: (rec) => municipality(rec.municipality as string | undefined)?.aa },
   { symbol: 'Z', field: 'zone', kind: 'plain', read: (rec) => (rec.zone === 'VI' && typeof rec.zVI === 'number' && rec.zVI > ZONE_Z.VI ? rec.zVI : ZONE_Z[rec.zone as keyof typeof ZONE_Z]) },
 ];
 

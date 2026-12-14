@@ -12,6 +12,10 @@ import NtcBasisInput from '../mexico/NtcBasisInput.svelte';
 import NtcWindInput from '../mexico/NtcWindInput.svelte';
 import NtcHailInput from '../mexico/NtcHailInput.svelte';
 import NtcSeismicInput from '../mexico/NtcSeismicInput.svelte';
+import NsrBasisInput from '../colombia/NsrBasisInput.svelte';
+import NsrWindInput from '../colombia/NsrWindInput.svelte';
+import NsrHailInput from '../colombia/NsrHailInput.svelte';
+import NsrSeismicInput from '../colombia/NsrSeismicInput.svelte';
 
 const onchange = () => {};
 const LOCALES = ['en', 'es', 'pt', 'de', 'fr', 'hu', 'id', 'it', 'ja', 'ko', 'nl', 'pl', 'ru', 'tr', 'vi', 'zh'] as const;
@@ -27,6 +31,10 @@ const PANELS: Array<[string, any, unknown]> = [
   ['NTC wind', NtcWindInput, { vr: 36, roughness: 'R2', topography: 'T4' }],
   ['NTC hail', NtcHailInput, {}],
   ['NTC seismic', NtcSeismicInput, { zone: 'B', a0: 0.15, c: 0.45, ta: 0.5, tb: 1.5, k: 1, q: 3 }],
+  ['NSR basis', NsrBasisInput, { group: 'III' }],
+  ['NSR wind', NsrWindInput, { region: 4, exposure: 'C' }],
+  ['NSR hail', NsrHailInput, { altitudeM: 2600 }],
+  ['NSR seismic', NsrSeismicInput, { municipality: '11001', soil: 'D' }],
 ];
 
 describe.each(PANELS)('%s', (_name, component, value) => {
@@ -34,7 +42,7 @@ describe.each(PANELS)('%s', (_name, component, value) => {
     setLocale(locale);
     for (const v of [value, undefined]) {
       const html = render(component, { props: { value: v, onchange } }).body;
-      expect(html).not.toMatch(/\bloads\.(nec|nbr|ntc|tr)\.[a-zA-Z]|\{[a-z]+\}/);
+      expect(html).not.toMatch(/\bloads\.(nec|nbr|ntc|nsr|tr)\.[a-zA-Z]|\{[a-z]+\}/);
     }
   });
 });
@@ -74,6 +82,35 @@ describe('the previews show the values the plan uses', () => {
     expect(html('B')).toContain('ntc-wind-bands');
     expect(codeInputStatus('wind', value, { 'ntc23-basis': { group: 'A' } })).toEqual({ symbol: 'VR', value: 39.53, kind: 'speed' });
     expect(codeInputStatus('wind', value)).toEqual({ symbol: 'VR', value: 35.03, kind: 'speed' });
+  });
+});
+
+describe('NSR-10 panels', () => {
+  it('a municipality opens its department, fills Aa and Av and previews the spectrum', () => {
+    setLocale('en');
+    const html = render(NsrSeismicInput, { props: { value: { municipality: '11001', soil: 'D' }, onchange } }).body;
+    expect(html).toContain('Bogotá D. C. · Aa 0.15 · Av 0.2');
+    expect(html).toContain('placeholder="0.15"');
+    expect(html).toContain('Fa = 1.50, Fv = 2.00');
+    expect(html).toContain('0.563');
+    expect(render(NsrSeismicInput, { props: { value: {}, onchange } }).body).toContain('nsr-seismic-missing');
+  });
+  it('the use group of the combinations pane sets I in the preview', () => {
+    setLocale('en');
+    const value = { municipality: '11001', soil: 'D' };
+    const html = render(NsrSeismicInput, { props: { value, onchange, codeInputs: { 'nsr10-basis': { group: 'IV' }, 'nsr10-seismic': value } } }).body;
+    expect(html).toContain('I = 1.5');
+    expect(render(NsrBasisInput, { props: { value: { group: 'IV' }, onchange } }).body).toContain('I = 1.5');
+  });
+  it('wind region and Kz of Tabla B.6.5-3', () => {
+    setLocale('en');
+    const html = render(NsrWindInput, { props: { value: { region: 4, exposure: 'B' }, onchange } }).body;
+    expect(html).toContain('placeholder="33"');
+    expect(html).toContain('0.57');
+    expect(codeInputStatus('wind', { region: 4 })).toEqual({ symbol: 'V', value: 33, kind: 'speed' });
+    expect(codeInputStatus('wind', { region: 4, speed: 30 })?.value).toBe(30);
+    expect(codeInputStatus('seismic', { municipality: '05001' })).toEqual({ symbol: 'Aa', value: 0.15, kind: 'plain' });
+    expect(codeInputStatus('seismic', { municipality: '05001', aa: 0.3 })?.value).toBe(0.3);
   });
 });
 

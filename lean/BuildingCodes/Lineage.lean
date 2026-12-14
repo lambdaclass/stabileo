@@ -92,7 +92,7 @@ def implemented : Code → Bool
   | .SNI1727 => false
   | .BCP => false
   | .SBC => false
-  | .NSR => false
+  | .NSR => true
   | .NCH432 => false
   | .TBDY => true
   | .UBC => false
@@ -337,6 +337,11 @@ def adapters : List (String × Code) := [
   ("ntc23-seismic", .NTC),
   ("is456-basis", .IS),
   ("is875-loads", .IS),
+  ("nsr10-basis", .NSR),
+  ("nsr10-loads", .NSR),
+  ("nsr10-wind", .NSR),
+  ("nsr10-hail", .NSR),
+  ("nsr10-seismic", .NSR),
   ("nbr8681-basis", .NBR),
   ("nbr6120-loads", .NBR),
   ("nbr6123-wind", .NBR),
@@ -351,6 +356,7 @@ def adapters : List (String × Code) := [
   ("nbr-6120", .NBR),
   ("ntc-2023", .NTC),
   ("is-875-2", .IS),
+  ("nsr-10", .NSR),
   ("en-1992-1-1", .EC2),
   ("bs-en-1992-1-1", .BSEC2)
 ]

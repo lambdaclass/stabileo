@@ -127,14 +127,14 @@ if (BUILD_FEATURES.proPlatesUnified) {
 
     test('no pane of another family shows CIRSOC: each lists its own occupancies, dead load and rules', async ({ pro: page }) => {
       await openDialog(page);
-      const own: Record<string, RegExp> = { eurocode: /^A · /, uk: /^A1 · /, us: /^Access floor/, turkey: /^Mosques\b/, ecuador: /^Access floor/, brazil: /^Dwellings: bedrooms/, mexico: /^a\) Dwellings/, india: /^Dwellings: all rooms/ };
-      for (const family of ['eurocode', 'uk', 'us', 'turkey', 'ecuador', 'brazil', 'mexico', 'india'] as const) {
+      const own: Record<string, RegExp> = { eurocode: /^A · /, uk: /^A1 · /, us: /^Access floor/, turkey: /^Mosques\b/, ecuador: /^Access floor/, brazil: /^Dwellings: bedrooms/, mexico: /^a\) Dwellings/, india: /^Dwellings: all rooms/, colombia: /^Assembly: balconies/ };
+      for (const family of ['eurocode', 'uk', 'us', 'turkey', 'ecuador', 'brazil', 'mexico', 'india', 'colombia'] as const) {
         await page.getByTestId('al-family').selectOption(family);
         await expect(page.getByTestId('al-family-error')).toHaveCount(0);
         for (const section of ['dead', 'live', 'roof', 'wind', 'snow', 'seismic', 'special', 'applying', 'combos'] as const) {
           await alSection(page, section);
           const pane = page.locator('.al-pane');
-          await expect(pane, `${family} · ${section}`).not.toContainText(family === 'ecuador' || family === 'mexico' ? /CIRSOC|INPRES|Tabla 4\.1|Table 3\.1|Table 4\.1/ : /CIRSOC|INPRES|Tabla|Table 3\.1|Table 4\.1/);
+          await expect(pane, `${family} · ${section}`).not.toContainText(family === 'ecuador' || family === 'mexico' || family === 'colombia' ? /CIRSOC|INPRES|Tabla 4\.1|Table 3\.1|Table 4\.1/ : /CIRSOC|INPRES|Tabla|Table 3\.1|Table 4\.1/);
         }
         await alSection(page, 'dead');
         await expect(page.getByTestId('dead-picker')).toHaveCount(0);
@@ -142,7 +142,7 @@ if (BUILD_FEATURES.proPlatesUnified) {
         const options = await page.getByTestId('al-occupancy').locator('option').allTextContents();
         expect(options.length, family).toBeGreaterThan(1);
         expect(options.some((o) => own[family]!.test(o)), `${family}: ${options[0]}`).toBe(true);
-        const prefix = { turkey: 'tr_', ecuador: 'nec_', brazil: 'nbr_', mexico: 'ntc_', india: 'is_' }[family as string];
+        const prefix = { turkey: 'tr_', ecuador: 'nec_', brazil: 'nbr_', mexico: 'ntc_', india: 'is_', colombia: 'nsr_' }[family as string];
         if (prefix) expect(await page.getByTestId('al-occupancy').locator('option').evaluateAll((xs, p) => xs.map((x) => (x as HTMLOptionElement).value).filter((v) => !v.startsWith(p)), prefix)).toEqual([]);
         // CIRSOC 101 Tabla 4.1's dwellings row is not among them.
         expect(options.some((o) => o.startsWith('Dwellings — rooms generally'))).toBe(false);
@@ -314,6 +314,67 @@ if (BUILD_FEATURES.proPlatesUnified) {
       await expect(page.getByTestId('nbr-wind-v0')).toHaveValue('40');
       await alSection(page, 'seismic');
       await expect(page.getByTestId('nbr-ag')).toHaveValue('0.05');
+    });
+
+    test('NSR-10: Título B wind and hail and the Título A spectrum of a municipality, combined by B.2.4 for the use group', async ({ pro: page }) => {
+      await openDialog(page, true);
+      await page.getByTestId('al-family').selectOption('colombia');
+      await expect(page.getByTestId('al-family-error')).toHaveCount(0);
+
+      await alSection(page, 'live');
+      await page.getByTestId('al-occupancy').selectOption('nsr_offices');
+
+      await alSection(page, 'wind');
+      await page.getByTestId('al-enable-wind').check();
+      await page.getByTestId('nsr-wind-region').selectOption('3');
+      await page.getByTestId('nsr-wind-exposure').selectOption('C');
+      await expect(page.getByTestId('nsr-wind-bands')).toContainText('0.85');
+      await expect(page.getByTestId('al-nav-wind')).toContainText('V 28');
+
+      await alSection(page, 'snow');
+      await page.getByTestId('al-enable-snow').check();
+      await page.getByTestId('nsr-hail-altitude').fill('2600');
+      await expect(page.getByTestId('nsr-hail-preview')).toContainText('1.00');
+
+      await alSection(page, 'seismic');
+      await page.getByTestId('al-enable-seismic').check();
+      await expect(page.getByTestId('nsr-seismic-missing')).toBeVisible();
+      await page.getByTestId('nsr-department').selectOption('Bogotá D. C.');
+      await page.getByTestId('nsr-municipality').selectOption('11001');
+      await page.getByTestId('nsr-soil').selectOption('D');
+      await expect(page.getByTestId('nsr-seismic-preview')).toContainText('0.563');
+      await expect(page.getByTestId('al-nav-seismic')).toContainText('Aa 0.15');
+
+      await alSection(page, 'combos');
+      await page.getByTestId('nsr-basis-group').selectOption('III');
+      await expect(page.getByTestId('nsr-basis-importance')).toContainText('1.25');
+
+      await page.getByTestId('al-preview-btn').click();
+      await expect(page.getByTestId('al-apply')).toBeEnabled({ timeout: 45_000 });
+      await expect(page.getByTestId('al-preview')).toContainText('NSR-10');
+      await expect(page.getByTestId('al-preview')).not.toContainText(/CIRSOC|INPRES/);
+      await page.getByTestId('al-apply').click();
+      await expect(page.getByTestId('al-apply')).toHaveCount(0, { timeout: 45_000 });
+
+      const names = await page.evaluate(() => window.__stabileo.loadCaseNames());
+      expect(names).toContain('Wind +X (NSR-10)');
+      expect(names.some((n) => /^Hail/.test(n))).toBe(true);
+      expect(names.filter((n) => /^(Seismic|Earthquake)/.test(n))).toHaveLength(4);
+      const combos = await page.evaluate(() => (JSON.parse(window.__stabileo.serializeProject()).snapshot.combinations as { name: string }[]).map((c) => c.name));
+      expect(combos.some((n) => n.startsWith('1.2 D + 1.6 W')), 'B.2.4-4').toBe(true);
+      expect(combos.some((n) => n.startsWith('1.2 D + 1.0 E')), 'B.2.4-5').toBe(true);
+      expect(combos.some((n) => n.startsWith('0.9 D + 1.0 E')), 'B.2.4-7').toBe(true);
+
+      expect(await page.evaluate(() => {
+        const project = JSON.parse(window.__stabileo.serializeProject());
+        return window.__stabileoActions.loadProject(project);
+      })).toBe(true);
+      await page.getByTestId('pro-auto-loads-btn').click();
+      await expect(page.getByTestId('al-family')).toHaveValue('colombia');
+      await alSection(page, 'seismic');
+      await expect(page.getByTestId('nsr-municipality'), 'the municipality survives saving and reopening').toHaveValue('11001');
+      await alSection(page, 'combos');
+      await expect(page.getByTestId('nsr-basis-group')).toHaveValue('III');
     });
 
     test('NEC-15: NEC-SE-CG wind and hail and the NEC-SE-DS spectrum from their own inputs, combined by NEC-SE-CG', async ({ pro: page }) => {

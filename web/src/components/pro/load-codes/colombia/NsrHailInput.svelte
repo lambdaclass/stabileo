@@ -1,0 +1,35 @@
+<script lang="ts">
+  import { t, tp } from '../../../../lib/i18n';
+  import type { CodeInputProps } from '../registry';
+  import Hint from '../../Hint.svelte';
+  import type { NsrHailInput } from '../../../../lib/codes/colombia/inputs';
+  import { HAIL_ALTITUDE_M, HAIL_KNM2, HAIL_SLOPE_DEG, HAIL_STEEP_KNM2 } from '../../../../lib/codes/colombia/nsr-hail';
+
+  let { value, onchange }: CodeInputProps<NsrHailInput> = $props();
+
+  const v = $derived(value ?? {});
+  const set = (patch: Partial<NsrHailInput>) => onchange({ ...v, ...patch });
+  const num = (e: Event): number | undefined => {
+    const s = (e.currentTarget as HTMLInputElement).value.trim().replace(',', '.');
+    const n = Number(s);
+    return s === '' || !Number.isFinite(n) ? undefined : n;
+  };
+  const applies = $derived(v.required === true || (v.altitudeM !== undefined && v.altitudeM > HAIL_ALTITUDE_M));
+</script>
+
+<div class="al-sub" data-testid="nsr-hail-input">
+  <span class="al-sub-title">{t('loads.nsr.hail.title')}</span>
+  <div class="al-grid">
+    <label class="al-field"><span class="al-label">{t('loads.nsr.hail.altitude')}</span>
+      <input type="number" min="0" step="10" value={v.altitudeM ?? ''} oninput={(e) => set({ altitudeM: num(e) })} data-testid="nsr-hail-altitude" /></label>
+  </div>
+  <label class="pk-check"><input type="checkbox" checked={v.required === true} onchange={(e) => set({ required: e.currentTarget.checked || undefined })} data-testid="nsr-hail-required" />{t('loads.nsr.hail.required')}</label>
+  {#if v.altitudeM === undefined && !v.required}
+    <p class="pk-warn" data-testid="nsr-hail-missing">{t('loads.nsr.hail.blocked.altitude')}</p>
+  {:else if applies}
+    <p class="pk-hint" data-testid="nsr-hail-preview">{tp('loads.nsr.hail.preview', { flat: HAIL_KNM2.toFixed(2), steep: HAIL_STEEP_KNM2.toFixed(2), limit: HAIL_SLOPE_DEG })}</p>
+  {:else}
+    <p class="pk-hint" data-testid="nsr-hail-none">{tp('loads.nsr.hail.notApplicable', { limit: HAIL_ALTITUDE_M })}</p>
+  {/if}
+  <Hint text={t('loads.nsr.hail.hint')} />
+</div>

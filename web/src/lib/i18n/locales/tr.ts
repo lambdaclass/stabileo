@@ -5,6 +5,7 @@ import loadEcuador from './load-ecuador/tr';
 import loadBrazil from './load-brazil/tr';
 import loadMexico from './load-mexico/tr';
 import loadIndia from './load-india/tr';
+import loadColombia from './load-colombia/tr';
 import type { Translations } from '../types';
 
 const tr: Translations = {
@@ -13,6 +14,7 @@ const tr: Translations = {
   ...loadBrazil,
   ...loadMexico,
   ...loadIndia,
+  ...loadColombia,
   ...reinforcementResults,
   ...modelDiagnostics,
   'whatif.paint.axialUnavailable': "Eksenel kuvvetlerin işareti belirlenemiyor",
