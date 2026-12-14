@@ -187,7 +187,7 @@ function groups(scope: OptimiseScope, ids?: readonly number[]) {
     // The checker is CIRSOC 301's hot-rolled steel one: aluminium is out of its scope, and so is
     // a cold-formed section (CIRSOC 303), whatever a catalogue lookup of its name returns.
     if (materialFamilyOf(m as never, catalogueGradeFamily).family !== 'steel') { outOfScope.add(e.id); continue; }
-    if (!steelCheckerFor(modelStore.sections.get(e.sectionId)).implemented) { outOfScope.add(e.id); continue; }
+    if (steelCheckerFor(modelStore.sections.get(e.sectionId)).code !== 'cirsoc-301') { outOfScope.add(e.id); continue; }
     const p = catalogueProfileOf(modelStore.sections.get(e.sectionId));
     if (!p) continue;
     // A member of variable section is not designed (`isDesignedMember`), and is not resized with
