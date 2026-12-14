@@ -22,20 +22,20 @@
   "cases": {
     "fox": {
       "name": "Example 3 and 10: \"flying fox\" across a ravine, free-hanging",
-      "pages": "pp. 36 and 85-86",
+      "pages": "pp. 36, 85-86",
       "imperial": {"spanFt": 300.0, "spanOverSag": 50.0, "weightLbPerFt": 2.66, "modulusPsi": 15.0e6, "areaIn2": 0.785},
       "printed": {"lambda2": 60.2, "symmetricRootOverPi": 2.34, "symmetricPeriodS": 1.04, "antisymmetricPeriodS": 1.22, "pointLoadStar": 5.0, "linearTensionStar": 6.25}
     },
     "roof": {
       "name": "Example 5 and 11: one cable of a 30.5 m by 91.5 m roof, cables 6.1 m apart, with the roof in place",
-      "pages": "pp. 54-56 and 86",
+      "pages": "pp. 54-56, 86",
       "imperial": {"spanFt": 100.0, "sagFt": 2.97, "weightLbPerFt": 206.0, "modulusPsi": 15.0e6, "areaIn2": 1.77, "horizontalTensionLb": 86700.0},
       "weightNote": "206 lb/ft = the cable's 6.0 lb/ft plus the roof's 10 lb/ft^2 over the 20 ft strip each cable carries.",
       "printed": {"lambda2": 17.2, "symmetricRootOverPi": 1.54, "symmetricPeriodS": 1.12, "antisymmetricPeriodS": 0.86}
     },
     "bridge": {
       "name": "Examples 1, 2 and 9: a cable of a 915 m suspension bridge, free-hanging",
-      "pages": "pp. 16, 34-35 and 83-84",
+      "pages": "pp. 16, 34-35, 83-84",
       "imperial": {"spanFt": 3000.0, "spanOverSag": 12.0, "weightLbPerFt": 300.0, "modulusPsi": 26.0e6, "areaIn2": 250.0},
       "printed": {"lambda2": 2000.0, "symmetricRootsOverPi": [2.86, 4.92], "symmetricPeriodsS": [5.5, 3.2], "antisymmetricPeriodS": 7.9, "pointLoadStar": 0.221, "linearTensionStar": 0.33}
     }

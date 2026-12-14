@@ -99,7 +99,7 @@ export const pl: Strings = {
   tableEngine: 'Silnik ω̄/π',
   tableTheory: 'Teoria ω̄/π',
   tablePeriod: 'Okres (s)',
-  chartTitle: 'Częstości w funkcji λ',
+  chartTitle: 'Częstości w funkcji parametru liny',
   chartX: 'λ/π',
   chartY: 'ω̄/π = ω l √(m/H) / π',
   chartNote: 'Linie: równanie 1.81 artykułu (symetryczne) i równanie 1.73 (antysymetryczne, 2 i 4). Punkty: silnik na flying fox od napiętego do luźnego, obliczone wcześniej; punkty w obwódce to ta lina. Przerywane pionowe linie oznaczają przecięcia, λ = 2π i 4π.',

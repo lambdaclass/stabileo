@@ -99,7 +99,7 @@ export const ja: Strings = {
   tableEngine: 'エンジン ω̄/π',
   tableTheory: '理論 ω̄/π',
   tablePeriod: '周期 (s)',
-  chartTitle: 'λ に対する振動数',
+  chartTitle: 'ケーブルパラメータに対する振動数',
   chartX: 'λ/π',
   chartY: 'ω̄/π = ω l √(m/H) / π',
   chartNote: '線：論文の式 1.81（対称）と式 1.73（逆対称、2 と 4）。点：張った状態からたるんだ状態までの flying fox に対するエンジンの事前計算結果。丸で囲んだ点がこのケーブルです。破線の縦線は交差 λ = 2π と 4π を示します。',

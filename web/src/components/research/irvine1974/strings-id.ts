@@ -99,7 +99,7 @@ export const id: Strings = {
   tableEngine: 'Mesin hitung ω̄/π',
   tableTheory: 'Teori ω̄/π',
   tablePeriod: 'Periode (s)',
-  chartTitle: 'Frekuensi terhadap λ',
+  chartTitle: 'Frekuensi terhadap parameter kabel',
   chartX: 'λ/π',
   chartY: 'ω̄/π = ω l √(m/H) / π',
   chartNote: 'Garis: pers. 1.81 makalah (simetris) dan pers. 1.73 (antisimetris, 2 dan 4). Titik: mesin hitung pada flying fox dari tegang ke kendur, sudah dihitung; titik berlingkar adalah kabel ini. Garis vertikal putus-putus menandai persilangan, λ = 2π dan 4π.',

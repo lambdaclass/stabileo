@@ -8,7 +8,7 @@
       "observed": 0.001976744186046449,
       "passed": true,
       "reference": 17.2,
-      "source": "pp. 54-56 and 86: λ² = 17.2",
+      "source": "pp. 54-56, 86: λ² = 17.2",
       "tolerance": 0.002907,
       "unit": ""
     },
@@ -20,7 +20,7 @@
       "observed": 0.0003896103896103467,
       "passed": true,
       "reference": 1.54,
-      "source": "pp. 54-56 and 86: (βl)₁ = 1.54π",
+      "source": "pp. 54-56, 86: (βl)₁ = 1.54π",
       "tolerance": 0.003857,
       "unit": ""
     },
@@ -32,7 +32,7 @@
       "observed": 0.003303571428571461,
       "passed": true,
       "reference": 1.12,
-      "source": "pp. 54-56 and 86: T₁ = 1.12 s",
+      "source": "pp. 54-56, 86: T₁ = 1.12 s",
       "tolerance": 0.005074,
       "unit": "s"
     },
@@ -44,7 +44,7 @@
       "observed": 0.003604651162790688,
       "passed": true,
       "reference": 0.86,
-      "source": "pp. 54-56 and 86: 0.86 s",
+      "source": "pp. 54-56, 86: 0.86 s",
       "tolerance": 0.008614,
       "unit": "s"
     },
@@ -56,7 +56,7 @@
       "observed": 0.0007641196013288932,
       "passed": true,
       "reference": 60.2,
-      "source": "pp. 36 and 85-86: λ² = 60.2",
+      "source": "pp. 36, 85-86: λ² = 60.2",
       "tolerance": 0.000831,
       "unit": ""
     },
@@ -68,7 +68,7 @@
       "observed": 0.01961538461538464,
       "passed": false,
       "reference": 2.34,
-      "source": "pp. 36 and 85-86: (βl)₁ = 2.34π",
+      "source": "pp. 36, 85-86: (βl)₁ = 2.34π",
       "tolerance": 0.002277,
       "unit": ""
     },
@@ -80,7 +80,7 @@
       "observed": 0.02365384615384611,
       "passed": false,
       "reference": 1.04,
-      "source": "pp. 36 and 85-86: T₁ = 1.04 s",
+      "source": "pp. 36, 85-86: T₁ = 1.04 s",
       "tolerance": 0.004948,
       "unit": "s"
     },
@@ -92,7 +92,7 @@
       "observed": 0.00024590163934423524,
       "passed": true,
       "reference": 1.22,
-      "source": "pp. 36 and 85-86: 1.22 s",
+      "source": "pp. 36, 85-86: 1.22 s",
       "tolerance": 0.005398,
       "unit": "s"
     },
@@ -104,7 +104,7 @@
       "observed": 0.0016320000000000334,
       "passed": true,
       "reference": 6.25,
-      "source": "pp. 36 and 85-86: h* = 6.25 (Eq. 1.32)",
+      "source": "pp. 36, 85-86: h* = 6.25",
       "tolerance": 0.00176,
       "unit": ""
     },
@@ -116,7 +116,7 @@
       "observed": 0.013090909090909103,
       "passed": true,
       "reference": 5.5,
-      "source": "pp. 16, 34-35 and 83-84: T₁ = 5.5 s",
+      "source": "pp. 16, 34-35, 83-84: T₁ = 5.5 s",
       "tolerance": 0.027091,
       "unit": "s"
     },
@@ -128,7 +128,7 @@
       "observed": 0.013750000000000012,
       "passed": true,
       "reference": 3.2,
-      "source": "pp. 16, 34-35 and 83-84: T₂ = 3.2 s",
+      "source": "pp. 16, 34-35, 83-84: T₂ = 3.2 s",
       "tolerance": 0.033625,
       "unit": "s"
     },
@@ -140,7 +140,7 @@
       "observed": 0.022379746835443047,
       "passed": true,
       "reference": 7.9,
-      "source": "pp. 16, 34-35 and 83-84: 7.9 s",
+      "source": "pp. 16, 34-35, 83-84: 7.9 s",
       "tolerance": 0.027329,
       "unit": "s"
     },
@@ -152,7 +152,7 @@
       "observed": 0.009696969696969638,
       "passed": true,
       "reference": 0.33,
-      "source": "pp. 16, 34-35 and 83-84: h* = 0.33 (Eq. 1.32)",
+      "source": "pp. 16, 34-35, 83-84: h* = 0.33",
       "tolerance": 0.027152,
       "unit": ""
     },
@@ -164,7 +164,7 @@
       "observed": 0.0007692307692308398,
       "passed": true,
       "reference": 2.86,
-      "source": "p. 72, Eq. 1.83: 2.86π",
+      "source": "p. 72: 2.86π",
       "tolerance": 0.003048,
       "unit": ""
     },
@@ -176,7 +176,7 @@
       "observed": 0.00022357723577237824,
       "passed": true,
       "reference": 4.92,
-      "source": "p. 72, Eq. 1.83: 4.92π",
+      "source": "p. 72: 4.92π",
       "tolerance": 0.002416,
       "unit": ""
     },

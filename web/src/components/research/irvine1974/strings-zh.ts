@@ -99,7 +99,7 @@ export const zh: Strings = {
   tableEngine: '引擎 ω̄/π',
   tableTheory: '理论 ω̄/π',
   tablePeriod: '周期 (s)',
-  chartTitle: '频率随 λ 的变化',
+  chartTitle: '频率随索参数的变化',
   chartX: 'λ/π',
   chartY: 'ω̄/π = ω l √(m/H) / π',
   chartNote: '曲线：论文的式 1.81（对称）和式 1.73（反对称，2 和 4）。点：引擎在 flying fox 上从张紧到松弛的预计算结果；带圈的点是这根索。虚线竖线标出交叉点，λ = 2π 和 4π。',

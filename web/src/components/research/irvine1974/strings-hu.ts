@@ -99,7 +99,7 @@ export const hu: Strings = {
   tableEngine: 'Motor ω̄/π',
   tableTheory: 'Elmélet ω̄/π',
   tablePeriod: 'Periódus (s)',
-  chartTitle: 'Frekvenciák λ függvényében',
+  chartTitle: 'Frekvenciák a kötélparaméter függvényében',
   chartX: 'λ/π',
   chartY: 'ω̄/π = ω l √(m/H) / π',
   chartNote: 'Vonalak: a cikk 1.81. egyenlete (szimmetrikus) és az 1.73. egyenlet (antiszimmetrikus, 2 és 4). Pontok: a motor a flying foxon feszestől lazáig, előre kiszámítva; a bekarikázott pontok ez a kötél. A szaggatott függőlegesek a keresztezéseket jelölik, λ = 2π és 4π.',

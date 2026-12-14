@@ -402,12 +402,12 @@ fn irvine_1974_cable_against_the_reference() {
         if key != "roof" {
             let p = f(&printed["pointLoadStar"]);
             let v = f(&printed["linearTensionStar"]);
-            row(&format!("{key}-tension"), &format!("{}: linear tension increment h/H under P* = {p} at midspan", key), format!("{page}: h* = {v} (Eq. 1.32)"), "", v, round(hstar * p, 4), half_unit(v, 2) + allowance(key, "tension", 0));
+            row(&format!("{key}-tension"), &format!("{}: linear tension increment h/H under P* = {p} at midspan", key), format!("{page}: h* = {v}"), "", v, round(hstar * p, 4), half_unit(v, 2) + allowance(key, "tension", 0));
         }
     }
     for j in 0..2 {
         let v = roots[j];
-        row(&format!("inextensible-{}", j + 1), &format!("inextensible limit: symmetric beta l / pi, mode {}", j + 1), format!("p. 72, Eq. 1.83: {v}π"), "", v, round(s_in[j].bar / PI, 4), half_unit(v, 2) + allowance("inextensible", "symmetric", j));
+        row(&format!("inextensible-{}", j + 1), &format!("inextensible limit: symmetric beta l / pi, mode {}", j + 1), format!("p. 72: {v}π"), "", v, round(s_in[j].bar / PI, 4), half_unit(v, 2) + allowance("inextensible", "symmetric", j));
     }
     for (j, (_, l2)) in crossings.iter().enumerate() {
         let v = f(&paper["crossovers"]["value"][j]);

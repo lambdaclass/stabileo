@@ -99,7 +99,7 @@ export const tr: Strings = {
   tableEngine: 'Motor ω̄/π',
   tableTheory: 'Kuram ω̄/π',
   tablePeriod: 'Periyot (s)',
-  chartTitle: 'λ değerine göre frekanslar',
+  chartTitle: 'Kablo parametresine göre frekanslar',
   chartX: 'λ/π',
   chartY: 'ω̄/π = ω l √(m/H) / π',
   chartNote: 'Çizgiler: makalenin Denk. 1.81’i (simetrik) ve Denk. 1.73 (antisimetrik, 2 ve 4). Noktalar: gerginden gevşeğe flying fox üzerinde motor, önceden hesaplanmış; halkalı noktalar bu kablodur. Kesikli düşeyler kesişmeleri gösterir, λ = 2π ve 4π.',

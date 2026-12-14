@@ -99,7 +99,7 @@ export const nl: Strings = {
   tableEngine: 'Rekenkern ω̄/π',
   tableTheory: 'Theorie ω̄/π',
   tablePeriod: 'Periode (s)',
-  chartTitle: 'Frequenties tegen λ',
+  chartTitle: 'Frequenties tegen de kabelparameter',
   chartX: 'λ/π',
   chartY: 'ω̄/π = ω l √(m/H) / π',
   chartNote: 'Lijnen: vgl. 1.81 uit het paper (symmetrisch) en vgl. 1.73 (antisymmetrisch, 2 en 4). Punten: de rekenkern op de flying fox van strak naar slap, vooraf berekend; de omcirkelde punten zijn deze kabel. De gestippelde verticalen markeren de kruisingen, λ = 2π en 4π.',

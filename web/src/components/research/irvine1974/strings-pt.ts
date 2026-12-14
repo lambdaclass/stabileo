@@ -99,7 +99,7 @@ export const pt: Strings = {
   tableEngine: 'Motor ω̄/π',
   tableTheory: 'Teoria ω̄/π',
   tablePeriod: 'Período (s)',
-  chartTitle: 'Frequências em função de λ',
+  chartTitle: 'Frequências em função do parâmetro do cabo',
   chartX: 'λ/π',
   chartY: 'ω̄/π = ω l √(m/H) / π',
   chartNote: 'Linhas: a eq. 1.81 do paper (simétricos) e a eq. 1.73 (antissimétricos, 2 e 4). Pontos: o motor no flying fox de tenso a frouxo, pré-calculado; os pontos com anel são este cabo. As verticais tracejadas marcam os cruzamentos, λ = 2π e 4π.',

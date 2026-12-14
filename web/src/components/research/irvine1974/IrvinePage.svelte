@@ -70,8 +70,8 @@
   const fill = (s: string, v: Record<string, string>) => s.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m);
   const row = (id: string) => published.checks.find((c) => c.id === id)!;
   const check = (id: string) => validation.checks.find((c) => c.id === id)!;
-  const pct = (v: number) => {
-    const n = num(100 * v, { dp: 1 });
+  const pct = (v: number, up = false) => {
+    const n = num(up ? Math.ceil(1000 * v) / 10 : 100 * v, { dp: 1 });
     return publicI18n.locale === 'tr' ? `%${n}` : ['hu', 'zh', 'ja', 'ko'].some((l) => l === publicI18n.locale) ? `${n}%` : `${n} %`;
   };
   const words = $derived({
@@ -80,7 +80,7 @@
     roofS: num(replay.runs.roof.periods[0], { dp: 2 }), roofA: num(replay.runs.roof.periods[2], { dp: 2 }),
     foxA: num(replay.runs.fox.periods[2], { dp: 2 }), bridgeT: num(replay.runs.bridge.periods[2], { dp: 1 }),
     theory: num(symmetricRoot(60.2, 1) / Math.PI, { dp: 3 }), ours: num(row('fox-root').computed, { dp: 3 }), period: num(row('fox-period').computed, { dp: 2 }),
-    sym: pct(check('theory-symmetric').observed), ten: pct(check('theory-tension').observed), anti: pct(check('theory-antisymmetric').observed),
+    sym: pct(check('theory-symmetric').observed, true), ten: pct(check('theory-tension').observed, true), anti: pct(check('theory-antisymmetric').observed, true),
     bridgeS: pct(replay.runs.bridge.bars[0] / reference.runs.bridge.theory.symmetric[0] - 1), bridgeA: pct(replay.runs.bridge.bars[2] / (2 * Math.PI) - 1),
     lon: pct(1 - reference.longitudinal.bridge.antisymmetric[0] / (2 * Math.PI)), solves: String(replay.runs.fox.solves),
   });
@@ -255,7 +255,7 @@
     <h2>{t.modesTitle}</h2><p>{t.modesText}</p>
     <h2>{t.crossoverTitle}</h2><p>{fill(t.crossoverText, words)}</p>
     <p><ExperimentLink params={{ preset: 'crossover1', mode: 's1' }}>{t.tryCrossover1}</ExperimentLink> · <ExperimentLink params={{ preset: 'crossover2', mode: 's2' }}>{t.tryCrossover2}</ExperimentLink></p>
-    <h2>{t.engineTitle}</h2><p>{t.engineText}</p>
+    <h2>{t.engineTitle}</h2><p>{fill(t.engineText, words)}</p>
     <h2>{t.tensionTitle}</h2><p>{t.tensionText}</p>
     <h2>{t.casesTitle}</h2><p>{fill(t.casesText, words)}</p>
     <p><ExperimentLink params={{ preset: 'roof' }}>{t.tryRoof}</ExperimentLink> · <ExperimentLink params={{ preset: 'fox' }}>{t.tryFox}</ExperimentLink> · <ExperimentLink params={{ preset: 'bridge', mode: 'a1' }}>{t.tryBridge}</ExperimentLink></p>

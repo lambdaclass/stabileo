@@ -99,7 +99,7 @@ export const vi: Strings = {
   tableEngine: 'Bộ giải ω̄/π',
   tableTheory: 'Lý thuyết ω̄/π',
   tablePeriod: 'Chu kỳ (s)',
-  chartTitle: 'Tần số theo λ',
+  chartTitle: 'Tần số theo tham số cáp',
   chartX: 'λ/π',
   chartY: 'ω̄/π = ω l √(m/H) / π',
   chartNote: 'Đường: pt. 1.81 của bài báo (đối xứng) và pt. 1.73 (phản xứng, 2 và 4). Điểm: bộ giải trên flying fox từ căng tới chùng, tính sẵn; các điểm có vòng là sợi cáp này. Các đường đứng nét đứt đánh dấu điểm giao, λ = 2π và 4π.',

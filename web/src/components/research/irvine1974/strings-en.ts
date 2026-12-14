@@ -98,7 +98,7 @@ export const en = {
   tableEngine: 'Engine ω̄/π',
   tableTheory: 'Theory ω̄/π',
   tablePeriod: 'Period (s)',
-  chartTitle: 'Frequencies against λ',
+  chartTitle: 'Frequencies against the cable parameter',
   chartX: 'λ/π',
   chartY: 'ω̄/π = ω l √(m/H) / π',
   chartNote: 'Lines: the paper\'s Eq. 1.81 (symmetric) and Eq. 1.73 (antisymmetric, 2 and 4). Dots: the engine on the flying fox from taut to slack, precomputed; the ringed points are this cable. The dashed verticals mark the cross-overs, λ = 2π and 4π.',

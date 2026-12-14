@@ -99,7 +99,7 @@ export const ko: Strings = {
   tableEngine: '엔진 ω̄/π',
   tableTheory: '이론 ω̄/π',
   tablePeriod: '주기 (s)',
-  chartTitle: 'λ에 따른 진동수',
+  chartTitle: '케이블 매개변수에 따른 진동수',
   chartX: 'λ/π',
   chartY: 'ω̄/π = ω l √(m/H) / π',
   chartNote: '선: 논문의 식 1.81(대칭)과 식 1.73(역대칭, 2와 4). 점: 팽팽한 상태에서 느슨한 상태까지의 flying fox에 대한 엔진의 미리 계산한 결과이며, 고리를 두른 점이 이 케이블입니다. 점선 세로줄은 교차 λ = 2π와 4π를 표시합니다.',

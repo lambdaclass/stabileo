@@ -99,7 +99,7 @@ export const de: Strings = {
   tableEngine: 'Engine ω̄/π',
   tableTheory: 'Theorie ω̄/π',
   tablePeriod: 'Periode (s)',
-  chartTitle: 'Frequenzen über λ',
+  chartTitle: 'Frequenzen über dem Seilparameter',
   chartX: 'λ/π',
   chartY: 'ω̄/π = ω l √(m/H) / π',
   chartNote: 'Linien: Gl. 1.81 des Papers (symmetrisch) und Gl. 1.73 (antisymmetrisch, 2 und 4). Punkte: die Engine am flying fox von straff bis schlaff, vorberechnet; die umringten Punkte sind dieses Seil. Die gestrichelten Senkrechten markieren die Überkreuzungen, λ = 2π und 4π.',
