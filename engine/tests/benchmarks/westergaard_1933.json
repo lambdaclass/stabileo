@@ -128,7 +128,7 @@
  ],
  "baseOverHeight": 0.8,
  "bulkModulus": 2068427.1879505082,
- "default": {
+ "defaults": {
   "alpha": 0.1,
   "depthFt": 600.0,
   "period": 1.3333333333333333

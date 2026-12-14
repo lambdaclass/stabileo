@@ -264,8 +264,8 @@ fn westergaard_1933_dam_against_the_reference() {
     let (ft, lbf) = (f(&units["ft"]), f(&units["lbf"]));
     let ton_force = 2000.0 * lbf / 1000.0;
     let ton_per_ft = ton_force / ft;
-    let depth_ft = f(&case["default"]["depthFt"]);
-    let period = f(&case["default"]["period"]);
+    let depth_ft = f(&case["defaults"]["depthFt"]);
+    let period = f(&case["defaults"]["period"]);
     let water = &runs["water"];
     let q0_si: f64 = -water.reactions.iter().map(|x| x[0]).sum::<f64>();
     let m0_si: f64 = water.reactions.iter().zip(&water.base_x).map(|(x, bx)| bx * x[1]).sum::<f64>() + water.base_mz;

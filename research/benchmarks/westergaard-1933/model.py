@@ -193,7 +193,7 @@ def main():
         "nu": NU,
         "baseOverHeight": BASE_OVER_HEIGHT,
         "mesh": MESH,
-        "default": DEFAULT,
+        "defaults": DEFAULT,
         "page": PAGE,
         "terms": TERMS,
         "sample": solver(height, MESH["rows"], MESH["columns"]),
