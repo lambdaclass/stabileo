@@ -3046,6 +3046,49 @@
    "contacts": []
   },
   {
+   "id": "bazant-zhou-2002",
+   "doi": "10.1061/(ASCE)0733-9399(2002)128:1(2)",
+   "crossref": {
+    "title": "Why Did the World Trade Center Collapse?—Simple Analysis",
+    "authors": [
+     "Zdeněk P. Bažant",
+     "Yong Zhou"
+    ],
+    "year": 2002,
+    "venue": "Journal of Engineering Mechanics"
+   },
+   "area": "case-studies",
+   "keywords": [
+    "progressive collapse",
+    "World Trade Center",
+    "impact",
+    "energy balance",
+    "plastic buckling"
+   ],
+   "summary": "",
+   "summary_source": null,
+   "code": [],
+   "data": [],
+   "methods": [
+    "linear time history of a falling mass on an elastic spring (Newmark)",
+    "modal analysis and time history of a uniform cantilever tower",
+    "energy balance of the paper's closed forms"
+   ],
+   "dependencies": [],
+   "complexity": "low",
+   "relevance": "The paper's argument that the fall of the upper part of a tower, once the columns of one floor gave way, could not be stopped. On the production engine, the fall of the upper part of the North Tower on the lower part as a spring (2D time history, Eq. 1) and the tower as a cantilever built to the paper's 14 s period, its equivalent mass at the impact height and its sway after the aircraft's impulse (modal analysis, static solve, time history, Appendix I); the energy ratio, the free fall and the pivoting of the upper part (Appendix II) from the printed inputs. Read in full from the authors' version posted at MIT.",
+   "status": "numerically-validated",
+   "stage": "first-version",
+   "reproduced_published_results": true,
+   "benchmarks": [
+    "14 printed values (Eqs. 1, 3, 5 to 7, the free fall, Appendix I) from the printed inputs and the engine",
+    "the fall and the tower against an independent Python model"
+   ],
+   "implementation": "case-studies/bazant-zhou-2002",
+   "page": "web/src/components/research/bazantZhou2002/BazantZhouPage.svelte",
+   "contacts": []
+  },
+  {
    "id": "zienkiewicz-zhu-1987",
    "doi": "10.1002/nme.1620240206",
    "crossref": {
