@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { prestressOutputs } from '../../lib/store/prestressed.svelte';
   import { relabelAxes } from '../../lib/axes/user-names';
   import Hint from './Hint.svelte';
   /**
@@ -63,7 +64,7 @@
   let companyLogo = $state<string | null>(saved.companyLogo ?? null);
   let sec = $state<Sections>({
     modelData: true, results: true, advancedAnalysis: true, storyDrift: true,
-    diagnostics: true, quantities: true, loads: true, envelope: true, statics: true, deflections: true, figures: true,
+    diagnostics: true, quantities: true, loads: true, envelope: true, statics: true, deflections: true, figures: true, prestress: true,
     ...(saved.sections ?? {}),
     // Never offered here: a code check is a design output, reported by the memoria (Documents).
   });
@@ -142,8 +143,11 @@
   const SUMMARIES = [
     { id: 'envelope', key: 'report.env.title' }, { id: 'statics', key: 'proExport.sheet.Statics' }, { id: 'deflections', key: 'defl.title' },
   ] as const;
-  type SecKey = 'envelope' | 'statics' | 'deflections' | 'quantities' | 'diagnostics' | 'storyDrift';
+  type SecKey = 'envelope' | 'statics' | 'deflections' | 'quantities' | 'diagnostics' | 'storyDrift' | 'prestress';
+  /** Prestressed girders of the model, or a bridge whose analysis answers it. */
+  const hasPrestress = $derived.by(() => { if (!open) return false; const o = prestressOutputs(); return o.members.length > 0 || !!o.bridge; });
   const otherItems = $derived([
+    { id: 'prestress', label: t('report.prestress'), disabled: !hasPrestress, hint: hasPrestress ? undefined : t('report.noData') },
     { id: 'storyDrift', label: t('report.secDrift'), disabled: !hasDrift, hint: hasDrift ? undefined : t('report.noData') },
     { id: 'quantities', label: t('report.secQuantities'), disabled: !hasQuantities },
     { id: 'diagnostics', label: t('report.secDiagnostics'), disabled: !hasDiagnostics, hint: hasDiagnostics ? undefined : t('proReport.noneFound') },
@@ -169,6 +173,7 @@
     if (sec.quantities && hasQuantities) out.push(t('proReport.partQuantities'));
     if (sec.diagnostics && hasDiagnostics) out.push(t('proReport.partDiagnostics'));
     if (sec.storyDrift && hasDrift) out.push(t('report.secDrift'));
+    if (sec.prestress && hasPrestress) out.push(t('report.prestress'));
     return out.join(' · ') || '—';
   });
   const figuresSummary = $derived([
@@ -197,6 +202,7 @@
         quantities: sec.quantities && hasQuantities,
         diagnostics: sec.diagnostics && hasDiagnostics,
         storyDrift: sec.storyDrift && hasDrift,
+        prestress: !!sec.prestress && hasPrestress,
       },
       resultModes: $state.snapshot(modes),
       resultSetKey: resultSetKey === 'screen' ? screenSetKey() : resultSetKey,
@@ -282,7 +288,7 @@
           setAll={(v) => { sec.advancedAnalysis = v; advancedPicked = Object.fromEntries(advancedRan.map((k) => [k, v])); persist(); }} testid="rpt-adv" />
         <CheckGroup title={t('proReport.others')} items={otherItems}
           on={(id) => !!sec[id as SecKey]} toggle={(id) => { sec[id as SecKey] = !sec[id as SecKey]; persist(); }}
-          setAll={(v) => { sec.quantities = v; sec.diagnostics = v; persist(); }} testid="rpt" />
+          setAll={(v) => { sec.quantities = v; sec.diagnostics = v; sec.prestress = v; persist(); }} testid="rpt" />
       </div>
     </div>
   </ExportSection>

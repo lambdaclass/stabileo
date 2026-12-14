@@ -50,7 +50,7 @@
     width: 20px; height: 20px; flex: none; border-radius: 50%; cursor: pointer; font-size: 0.68rem; font-weight: 700;
     border: 1px solid var(--st-hair-strong); background: var(--st-surface-2); color: var(--st-text-2);
   }
-  .dao-help.on { background: var(--st-accent); border-color: var(--st-accent); color: #fff; }
+  .dao-help.on { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .dao-text { margin: 0.25rem 0 0.1rem; font-size: 0.74rem; line-height: 1.45; color: var(--st-text-2); }
   .dao-warn { margin: 0.25rem 0 0.1rem; font-size: 0.74rem; line-height: 1.4; color: var(--st-warn); }
   @media (pointer: coarse) { .dao-help { width: 28px; height: 28px; } .dao-row label { min-height: 32px; } }

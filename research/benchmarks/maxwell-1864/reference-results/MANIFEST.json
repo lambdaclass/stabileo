@@ -1,0 +1,7 @@
+{
+  "what": "Exact ranks of the equilibrium matrices of the frames in engine/tests/benchmarks/maxwell_1864.json, in rational arithmetic, with the states of self-stress and mechanisms they give; computed by ../reference.py. Not transcribed paper data; no reference code adapted.",
+  "source": "../reference.py and ../README.md",
+  "files_sha256": {
+    "counts.json": "7a0311e2e6fc7dda236af3c67bf62e6f969b899c19cd21628c282f9fbe1af92e"
+  }
+}

@@ -1,11 +1,59 @@
 import { request } from './client';
 const BASE = '/api/v1/admin/marketing';
 
+export interface SpendSync {
+  at: string;
+  ok: boolean;
+  lines?: number;
+  days?: number;
+  error?: string;
+  rate_limited?: boolean;
+  retry_after_minutes?: number;
+  retry_at?: string;
+}
+
 export interface MarketingSettings {
   meta_pixel_id: string | null;
   gtm_container_id: string | null;
   meta_capi_access_token: boolean;
   meta_capi_test_event_code: string | null;
+  meta_ads_account_id?: string | null;
+  meta_ads_access_token?: boolean;
+  meta_ad_spend_sync?: SpendSync | null;
+}
+
+export interface Money {
+  currency: string;
+  amount: string;
+}
+
+export type SpendSource = 'meta_api' | 'manual' | 'import';
+
+export interface SpendLine {
+  id: string;
+  source: SpendSource;
+  channel: string;
+  campaign: string;
+  ad_set: string | null;
+  ad: string | null;
+  day_from: string;
+  day_to: string;
+  amount: string;
+  currency: string;
+  impressions?: number | null;
+  clicks?: number | null;
+  inserted_at: string;
+}
+
+export interface SpendInput {
+  channel: string;
+  campaign: string;
+  ad_set?: string;
+  ad?: string;
+  day_from: string;
+  day_to: string;
+  amount: string;
+  currency: string;
 }
 
 export interface AcquisitionSummary {
@@ -17,6 +65,9 @@ export interface AcquisitionSummary {
   return_eligible: number;
   returned: number;
   median_hours_to_save: number | null;
+  spend?: Money[];
+  impressions?: number | null;
+  clicks?: number | null;
 }
 
 export type AdSummary = AcquisitionSummary & { ad: string | null };
@@ -25,16 +76,35 @@ export type CampaignSummary = AcquisitionSummary & { channel: string; campaign: 
 
 export interface Acquisition {
   period: { from: string; to: string };
-  totals: AcquisitionSummary;
+  totals: AcquisitionSummary & { ads?: AcquisitionSummary };
   channels: (AcquisitionSummary & { channel: string })[];
   triggers: (AcquisitionSummary & { trigger: string })[];
   campaigns: CampaignSummary[];
   daily: { date: string; accounts: number; by_channel: Record<string, number> }[];
 }
 
+export type LifecycleCategory = 'new' | 'active' | 'occasional' | 'dormant' | 'never_returned' | 'untracked';
+export const LIFECYCLE_CATEGORIES: LifecycleCategory[] = ['new', 'active', 'occasional', 'dormant', 'never_returned', 'untracked'];
+export type ActiveRequirement = 'first_analysis' | 'first_save' | 'first_export';
+
+/** Who counts as active: on at least `min_days` of the last `window` days, having reached `require`. */
+export interface ActiveDefinitionParams {
+  min_days: number;
+  window: number;
+  require?: ActiveRequirement;
+}
+
+export interface Lifecycle {
+  definition: { min_days: number; window: number; require: ActiveRequirement | null };
+  period: { from: string; to: string };
+  accounts: number;
+  daily: { date: string; signups: number; active: number }[];
+  categories: Record<LifecycleCategory, number>;
+}
+
 export type PeriodQuery = { days: number } | { from: string; to: string };
 
-function query(params: Record<string, string | number>): string {
+function query(params: object): string {
   return `?${new URLSearchParams(Object.entries(params).map(([k, v]) => [k, String(v)])).toString()}`;
 }
 
@@ -44,5 +114,25 @@ export const marketingAdminApi = {
   },
   async acquisition(period: PeriodQuery): Promise<Acquisition> {
     return (await request<{ data: Acquisition }>('GET', `${BASE}/acquisition${query(period)}`, { auth: true })).data;
+  },
+  async lifecycle(period: PeriodQuery, definition: ActiveDefinitionParams, institution?: string | null): Promise<Lifecycle> {
+    const params = { ...period, ...definition, ...(institution ? { institution } : {}) };
+    return (await request<{ data: Lifecycle }>('GET', `${BASE}/lifecycle${query(params)}`, { auth: true })).data;
+  },
+  listSpend(params: Record<string, string | number> = {}): Promise<{ data: SpendLine[]; meta: { total: number; limit: number; offset: number } }> {
+    const qs = Object.keys(params).length ? query(params) : '';
+    return request('GET', `${BASE}/spend${qs}`, { auth: true });
+  },
+  async createSpend(input: SpendInput): Promise<SpendLine> {
+    return (await request<{ data: SpendLine }>('POST', `${BASE}/spend`, { body: input, auth: true })).data;
+  },
+  async deleteSpend(id: string): Promise<SpendLine> {
+    return (await request<{ data: SpendLine }>('DELETE', `${BASE}/spend/${encodeURIComponent(id)}`, { auth: true })).data;
+  },
+  async importSpend(csv: string, channel: string): Promise<{ lines: number }> {
+    return (await request<{ data: { lines: number } }>('POST', `${BASE}/spend/import`, { body: { csv, channel }, auth: true })).data;
+  },
+  async syncSpend(days = 30): Promise<{ queued: boolean; days: number }> {
+    return (await request<{ data: { queued: boolean; days: number } }>('POST', `${BASE}/spend/sync`, { body: { days }, auth: true })).data;
   },
 };

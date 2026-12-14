@@ -1,4 +1,5 @@
 import { test, expect, openBasicProjectPanel, CURRENT_STAMP } from './fixtures';
+import { openAdvancedFunction } from './advanced-panel';
 
 // A cantilever above Euler's critical load can converge on an indefinite
 // stiffness matrix. Convergence must not turn that into a stable result.
@@ -9,6 +10,7 @@ function postcriticalColumn(mode: '2d' | '3d') {
     version: '2.0', name: 'Postcritical column', analysisMode: mode,
     snapshot: {
       solvedWith: CURRENT_STAMP,
+      ...(mode === '2d' ? { drawPlane2D: 'xy' } : {}),
       name: 'Postcritical column',
       nodes: Array.from({ length: n + 1 }, (_, i) => [i + 1, {
         id: i + 1, x: 0, y: mode === '2d' ? length * i / n : 0,
@@ -45,8 +47,7 @@ test.describe('@engine @smoke P-Delta stability', () => {
         name: 'postcritical.ded', mimeType: 'application/json',
         buffer: Buffer.from(JSON.stringify(postcriticalColumn(mode))),
       });
-      await page.getByTestId('rb-cmd-advanced').click();
-      await page.locator('button.adv-btn', { hasText: 'P-Δ' }).click();
+      await openAdvancedFunction(page, 'pdelta');
       await expect(page.getByTestId('pdelta-result')).toContainText('B₂ = ∞');
       await expect(page.getByTestId('pdelta-result')).toContainText('unstable');
       await expect(page.getByText(/^Unstable structure \(P-Δ\)\. It is not drawn as a result/)).toBeVisible();
@@ -58,8 +59,7 @@ test.describe('@engine @smoke P-Delta stability', () => {
 
   test('runs P-Delta with prescribed support settlements', async ({ page }) => {
     await page.evaluate(() => window.__stabileoActions.loadExample('settlement'));
-    await page.getByTestId('rb-cmd-advanced').click();
-    await page.locator('button.adv-btn', { hasText: 'P-Δ' }).click();
+    await openAdvancedFunction(page, 'pdelta');
     await expect(page.getByTestId('pdelta-result')).toContainText('B₂ = 1.000');
     await expect(page.getByTestId('pdelta-result')).not.toContainText('unstable');
     await expect(page.getByText(/P-Δ converged in/)).toBeVisible();

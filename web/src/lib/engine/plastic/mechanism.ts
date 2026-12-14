@@ -25,12 +25,54 @@ export interface MechanismView { km: KinModel; d: number[]; hinges: DrawnHinge[]
 
 const pointOf = (km: KinModel, member: number, t: number) => km.stations.get(member)?.find((s) => Math.abs(s.t - t) < 1e-7)?.p ?? -1;
 
+function compatible(km: KinModel, d: number[]): boolean {
+  const scale = Math.max(...d.map(Math.abs));
+  return km.rows.every((row) => {
+    const size = row.reduce((sum, c, i) => sum + Math.abs(c * d[i]!), 0);
+    return Math.abs(dot(row, d)) <= 1e-9 * Math.max(size, scale * Math.max(...row.map(Math.abs)));
+  });
+}
+
+function checkedMechanism(input: SolverInput, motion: NonNullable<PlasticCollapseResult['limitMotion']>): MechanismView | null {
+  const secs = motion.hinges.map(([member, t, theta]) => ({ member, t, theta }));
+  const km = buildKinematics(input, secs, new Set(), 'rigid');
+  if (km.coupleRotation.size) return null;
+  const d = new Array<number>(km.n).fill(0);
+  for (const [id, p] of km.nodePoint) {
+    const u = motion.nodes[id];
+    if (!u) return null;
+    [d[2 * p], d[2 * p + 1]] = u;
+    const joint = km.joint.get(id);
+    if (joint !== undefined) d[joint] = u[2];
+  }
+  for (const [id, stations] of km.stations) {
+    const points = motion.paths[id];
+    if (!points?.length) return null;
+    const geo = km.geo.get(id)!;
+    let j = 1;
+    for (const [k, station] of stations.entries()) {
+      while (j < points.length - 1 && points[j]![0] < station.t) j++;
+      const [a, x0, z0] = points[j - 1]!;
+      const [b, x1, z1] = points[j]!;
+      if (b <= a) return null;
+      const f = (station.t - a) / (b - a);
+      d[2 * station.p] = x0 + f * (x1 - x0);
+      d[2 * station.p + 1] = z0 + f * (z1 - z0);
+      const rotation = km.piece.get(id)?.[k - 1];
+      if (rotation !== undefined) d[rotation] = ((z1 - z0) * geo.c - (x1 - x0) * geo.s) / ((b - a) * geo.L);
+    }
+  }
+  if (!d.every(Number.isFinite) || !(dot(km.work, d) > 0) || !compatible(km, d)) return null;
+  return { km, d, hinges: secs.map(s => ({ ...s, p: pointOf(km, s.member, s.t) })), dof: km.n - rref(km.rows, km.n).pivots.length };
+}
+
 /** The mechanism the step-by-step analysis ended in: its hinges released, its yielded bars removed. Null when that end is unresolved. */
 export function collapseMechanism(input: SolverInput, r: PlasticCollapseResult): MechanismView | null {
   if (!r.isMechanism || r.unresolved) return null;
+  if (r.limit || r.historyUnavailable) return r.limitMotion ? checkedMechanism(input, r.limitMotion) : null;
   const bending = r.hinges.filter((h) => h.kind === 'bending' && h.unloadedAt === undefined);
   const removed = new Set(r.hinges.filter((h) => h.kind === 'axial').map((h) => h.elementId));
-  const secs = bending.map((h) => ({ member: h.elementId, t: h.position ?? (h.end === 'start' ? 0 : 1) }));
+  const secs = bending.map((h) => ({ member: h.elementId, face: h.face, t: h.position ?? (h.end === 'start' ? 0 : 1) }));
   const km = buildKinematics({ ...input, loads: loadsOffRemoved(input, removed) }, secs, removed, 'rigid');
   const { R, pivots } = rref(km.rows, km.n);
   const free = [...Array(km.n).keys()].filter((c) => !pivots.includes(c));

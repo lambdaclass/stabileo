@@ -4,26 +4,26 @@
   import { adminSettings } from './admin-settings.svelte';
   import { adminAllowlist } from './admin-allowlist.svelte';
   import { adminMetrics, adminProjects, adminFeedback, adminAudit } from './admin-insights.svelte';
-  import { acquisition, marketingSettings } from './admin-marketing.svelte';
-  import { adminRoute, PAGE_PATHS, type AdminPage } from './admin-route.svelte';
-  import { t } from '../lib/i18n';
+  import { acquisition, lifecycle, marketingSettings } from './admin-marketing.svelte';
+  import { adminMap } from './admin-map.svelte';
+  import { adminInstitutions } from './admin-institutions.svelte';
+  import { adminAutoresearch } from './admin-autoresearch.svelte';
+  import { adminRoute } from './admin-route.svelte';
+  import { adminTheme } from './admin-theme.svelte';
+  import { adminToast } from './admin-toast.svelte';
+  import { overviewCopy } from './overview-copy';
+  import { i18n, setLocale, t } from '../lib/i18n';
 
-  const NAV: { page: AdminPage; label: string }[] = [
-    { page: 'users', label: 'admin.nav.users' },
-    { page: 'metrics', label: 'admin.nav.metrics' },
-    { page: 'ads', label: 'admin.nav.ads' },
-    { page: 'projects', label: 'admin.nav.projects' },
-    { page: 'feedback', label: 'admin.nav.feedback' },
-    { page: 'audit', label: 'admin.nav.audit' },
-    { page: 'settings', label: 'admin.nav.settings' },
-    { page: 'allowlist', label: 'admin.nav.allowlist' },
-  ];
+  let {
+    onOpenMenu = () => {},
+    onOpenPalette = () => {},
+  }: {
+    onOpenMenu?: () => void;
+    onOpenPalette?: () => void;
+  } = $props();
 
-  function go(e: MouseEvent, page: AdminPage) {
-    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-    e.preventDefault();
-    adminRoute.navigate(page);
-  }
+  const copy = $derived(overviewCopy(i18n.locale));
+  const LOCALES = ['en', 'es', 'pt'] as const;
 
   let busy = $state(false);
 
@@ -40,7 +40,12 @@
       adminFeedback.reset();
       adminAudit.reset();
       acquisition.reset();
+      lifecycle.reset();
       marketingSettings.reset();
+      adminMap.reset();
+      adminInstitutions.resetAll();
+      adminAutoresearch.reset();
+      adminToast.clear();
     } finally {
       busy = false;
     }
@@ -49,29 +54,74 @@
 
 <header class="adm-header">
   <div class="adm-header-inner">
-    <div class="adm-brand-row">
-      <span class="adm-mark" aria-hidden="true"></span>
-      <span class="adm-brand">{t('admin.brand')}</span>
-      <span class="adm-tag">{t('admin.brandTag')}</span>
-    </div>
-    <nav class="adm-nav" aria-label={t('admin.nav.label')}>
-      {#each NAV as item (item.page)}
-        <a
-          href={PAGE_PATHS[item.page]}
-          class="adm-nav-link"
-          class:on={adminRoute.page === item.page}
-          aria-current={adminRoute.page === item.page ? 'page' : undefined}
-          onclick={(e) => go(e, item.page)}
-          data-testid={`admin-nav-${item.page}`}
-        >{t(item.label)}</a>
-      {/each}
-    </nav>
-    <div class="adm-who">
-      <span class="adm-who-label">{t('admin.signedInAs')}</span>
-      <span class="adm-who-email" data-testid="admin-email">{adminAuth.account?.email}</span>
-      <button type="button" class="adm-signout" onclick={signOut} disabled={busy} data-testid="admin-signout">
-        {t('admin.signOut')}
+    <div class="adm-left">
+      <button
+        type="button"
+        class="adm-menu-btn"
+        onclick={onOpenMenu}
+        aria-label={copy.openMenu}
+        data-testid="admin-mobile-menu"
+      >
+        <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+          <path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
       </button>
+      <span class="adm-crumb" data-testid="admin-page-crumb">{t(`admin.nav.${adminRoute.page}`)}</span>
+    </div>
+
+    <div class="adm-right">
+      <button
+        type="button"
+        class="adm-search-trigger"
+        onclick={onOpenPalette}
+        data-testid="admin-command-trigger"
+      >
+        <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true">
+          <circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" stroke-width="1.6" />
+          <path d="M13.5 13.5L17.5 17.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
+        <span class="adm-search-text">{copy.searchHint}</span>
+        <kbd class="adm-kbd">⌘K</kbd>
+      </button>
+
+      <select
+        class="adm-locale"
+        value={i18n.locale.split('-')[0] ?? 'en'}
+        onchange={(e) => setLocale((e.currentTarget.value as 'en' | 'es' | 'pt'))}
+        aria-label="Language"
+        data-testid="admin-locale-select"
+      >
+        {#each LOCALES as loc (loc)}
+          <option value={loc}>{loc.toUpperCase()}</option>
+        {/each}
+      </select>
+
+      <button
+        type="button"
+        class="adm-icon-btn"
+        onclick={() => adminTheme.toggle()}
+        aria-label={adminTheme.current === 'dark' ? copy.themeToLight : copy.themeToDark}
+        title={adminTheme.current === 'dark' ? copy.themeToLight : copy.themeToDark}
+        data-testid="admin-theme-toggle"
+      >
+        {#if adminTheme.current === 'dark'}
+          <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true">
+            <circle cx="10" cy="10" r="3.6" fill="none" stroke="currentColor" stroke-width="1.5" />
+            <path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M15.3 4.7l-1.4 1.4M6.1 13.9l-1.4 1.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+          </svg>
+        {:else}
+          <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true">
+            <path d="M15.5 12.2A6.2 6.2 0 0 1 7.8 4.5a6.2 6.2 0 1 0 7.7 7.7z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+          </svg>
+        {/if}
+      </button>
+
+      <div class="adm-who">
+        <span class="adm-who-email" data-testid="admin-email">{adminAuth.account?.email}</span>
+        <button type="button" class="adm-signout" onclick={signOut} disabled={busy} data-testid="admin-signout">
+          {t('admin.signOut')}
+        </button>
+      </div>
     </div>
   </div>
 </header>
@@ -80,86 +130,127 @@
   .adm-header {
     position: sticky;
     top: 0;
-    z-index: 10;
+    z-index: 20;
     background: var(--st-surface);
     border-bottom: 1px solid var(--st-hair);
+    min-height: 54px;
+    display: flex;
+    align-items: center;
   }
-
   .adm-header-inner {
+    width: 100%;
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 8px 20px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: 10px 16px;
   }
-
-  .adm-brand-row { display: flex; align-items: center; gap: 8px; }
-
-  .adm-mark {
-    width: 0;
-    height: 0;
-    border-left: 7px solid transparent;
-    border-right: 7px solid transparent;
-    border-bottom: 12px solid var(--st-accent);
-  }
-
-  .adm-brand { font-family: var(--st-display); font-weight: 700; font-size: 0.95rem; color: var(--st-text); }
-
-  .adm-tag {
-    padding: 1px 6px;
+  .adm-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .adm-menu-btn {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
     border: 1px solid var(--st-hair-strong);
-    border-radius: 999px;
-    font-size: 0.6rem;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--st-text-2);
+    border-radius: var(--st-radius);
+    background: var(--st-surface-2);
+    color: var(--st-text);
+    cursor: pointer;
   }
-
-  .adm-nav { display: flex; align-items: center; gap: 2px; flex: 1; min-width: 0; overflow-x: auto; }
-
-  .adm-nav-link {
+  .adm-crumb {
+    font-family: var(--st-display);
+    font-size: 0.96rem;
+    font-weight: 600;
+    color: var(--st-text);
+    white-space: nowrap;
+  }
+  .adm-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .adm-search-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
     padding: 5px 10px;
+    background: var(--st-surface-2);
+    border: 1px solid var(--st-hair-strong);
     border-radius: var(--st-radius);
     color: var(--st-text-2);
     font-size: 0.78rem;
-    font-weight: 600;
-    text-decoration: none;
-    white-space: nowrap;
+    cursor: pointer;
   }
-
-  .adm-nav-link:hover { background: var(--st-surface-3); color: var(--st-text); }
-  .adm-nav-link.on { color: var(--st-text); box-shadow: inset 0 -2px 0 var(--st-accent); }
-
-  .adm-who { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 0.78rem; }
-  .adm-who-label { color: var(--st-text-2); }
-
+  .adm-search-trigger:hover { color: var(--st-text); border-color: var(--st-accent); }
+  .adm-kbd {
+    padding: 1px 5px;
+    border: 1px solid var(--st-hair-strong);
+    border-radius: 4px;
+    font-family: var(--st-mono);
+    font-size: 0.7rem;
+    color: var(--st-text-2);
+  }
+  .adm-locale {
+    padding: 5px 7px;
+    background: var(--st-surface-2);
+    border: 1px solid var(--st-hair-strong);
+    border-radius: var(--st-radius);
+    color: var(--st-text);
+    font-size: 0.76rem;
+    cursor: pointer;
+  }
+  .adm-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    background: var(--st-surface-2);
+    border: 1px solid var(--st-hair-strong);
+    border-radius: var(--st-radius);
+    color: var(--st-text-2);
+    cursor: pointer;
+  }
+  .adm-icon-btn:hover { color: var(--st-text); background: var(--st-surface-3); }
+  .adm-who {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-left: 6px;
+    border-left: 1px solid var(--st-hair);
+    font-size: 0.78rem;
+    color: var(--st-text-2);
+  }
   .adm-who-email {
+    color: var(--st-text);
+    font-weight: 500;
+    max-width: 190px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    color: var(--st-text);
-    font-weight: 500;
   }
-
   .adm-signout {
-    flex-shrink: 0;
     padding: 5px 10px;
-    background: transparent;
+    background: var(--st-surface-2);
     border: 1px solid var(--st-hair-strong);
-    border-radius: 999px;
-    color: var(--st-text-2);
-    font-size: 0.74rem;
+    border-radius: var(--st-radius);
+    color: var(--st-text);
+    font-size: 0.76rem;
     cursor: pointer;
   }
+  .adm-signout:hover:not(:disabled) { background: var(--st-surface-3); }
+  .adm-signout:disabled { opacity: 0.55; cursor: default; }
 
-  .adm-signout:hover:not(:disabled) { background: var(--st-surface-3); color: var(--st-text); }
-  .adm-signout:disabled { opacity: 0.5; cursor: default; }
-
-  @media (max-width: 600px) {
-    .adm-who-label { display: none; }
-    .adm-who-email { display: none; }
+  @media (max-width: 960px) {
+    .adm-menu-btn { display: inline-flex; }
+    .adm-header-inner { padding: 8px 12px; }
+    .adm-who-email, .adm-search-text { display: none; }
+  }
+  @media (max-width: 560px) {
+    .adm-kbd { display: none; }
   }
 </style>

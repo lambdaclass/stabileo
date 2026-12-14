@@ -15,11 +15,12 @@ vi.mock('../../api/client', () => ({
 }));
 vi.mock('../tracking', () => ({ tracking: { firstSave } }));
 
-const { milestone, reportActivity, pendingMilestones } = await import('../activity.svelte');
+const { milestone, reportActivity, pendingMilestones, resetActivityForTests } = await import('../activity.svelte');
 
 const store = new Map<string, string>();
 
 beforeEach(() => {
+  resetActivityForTests();
   sent.length = 0;
   store.clear();
   firstSave.mockClear();
@@ -83,13 +84,13 @@ describe('the first analysis', () => {
 });
 
 describe('what is already recorded', () => {
-  it('a milestone the backend recorded is not sent again from this browser', async () => {
+  it('a milestone the backend recorded is not sent again from this page, and nothing is written to the device', async () => {
     auth.isAuthenticated = true;
     auth.account = { id: 'acc-5' };
     answer = { recorded: ['first_export'] };
     milestone('first_export');
     await reportActivity();
-    expect(store.get('stb-milestones:acc-5')).toBe('["first_export"]');
+    expect(store.size).toBe(0);
 
     const calls = sent.length;
     milestone('first_export');

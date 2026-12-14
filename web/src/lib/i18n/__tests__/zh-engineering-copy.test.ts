@@ -242,8 +242,10 @@ it('#2384 — the plastic lesson defines its axis and reconciles the influence-l
 
 it('#2384 — axial stiffness times elongation gives axial force', () => {
   const key = 'course.kinematics.dm.introStates';
-  expect.soft(kinematics[key]).toMatch(/弯矩[^。]*。[^。]*轴力 N = \(EA\/L\)·ΔL.*伸长/);
-  expect.soft(ALL_DICTS.en[key]).toMatch(/moments[^.]*\. [^.]*axial force N = \(EA\/L\)·ΔL.*elongation/);
+  expect.soft(kinematics[key]).toMatch(/弯矩[^。]*。[^。]*轴向变形[^。]*轴力 N = EA·\(ΔL\/L − αΔT\)，以受拉为正：ΔL 为杆件总伸长量.*αΔT 为均匀自由温度应变/);
+  expect.soft(ALL_DICTS.en[key]).toMatch(/moments[^.]*\. [^.]*axial deformation[^.]*N = EA·\(ΔL\/L − αΔT\), tension positive: ΔL is the total elongation.*αΔT the free uniform thermal strain/);
+  expect.soft(kinematics[key]).not.toContain('(EA/L)·ΔL');
+  expect.soft(ALL_DICTS.en[key]).not.toContain('(EA/L)·ΔL');
 });
 
 it('#2384 — the Castigliano option integrates axial strain energy along the member', () => {

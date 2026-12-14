@@ -35,17 +35,15 @@ describe('every shipped family is classified, and by a real standard', () => {
     const approximate = Object.values(FAMILY_CLASSIFICATION)
       .filter((c) => c.fidelity === 'propertiesOnly')
       .map((c) => c.family);
-    // MC is the one family without an outline, and for a reason no data
-    // gathering fixes: its published slope contradicts its published
-    // properties, and fitting the slope against those properties would be
-    // circular. See iram-mc.ts.
-    expect(approximate).toEqual(['MC']);
+    // IRAM's MC publishes a slope its properties contradict (iram-mc.ts); AISC's tapered shapes
+    // publish no toe radius, MC no slope at all, and M and L a detailing k (aisc-sections.ts).
+    expect(new Set(approximate)).toEqual(new Set(['MC', 'AISCM', 'AISCMT', 'AISCS', 'AISCST', 'AISCC', 'AISCMC', 'AISCL']));
     // The American series — W, HP, M and C — all descend from tables that mark
     // their dimensions nominal and derive area from nominal mass.
     const nominal = Object.values(FAMILY_CLASSIFICATION)
       .filter((c) => c.fidelity === 'nominalDimensions')
       .map((c) => c.family);
-    expect(new Set(nominal)).toEqual(new Set(['W', 'HP', 'M', 'C']));
+    expect(new Set(nominal)).toEqual(new Set(['W', 'HP', 'M', 'C', 'AISCW', 'AISCWT', 'AISCHP', 'AISCPIPE']));
   });
 });
 

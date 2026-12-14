@@ -111,5 +111,5 @@
  </div>
 </div>
 <style>
- .force-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.5rem;font:.875rem var(--lp-mono);} .tension {color:#f4a582;} .compression {color:#92c5de;}
+ .force-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.5rem;font:.875rem var(--lp-mono);} .tension {color:var(--tool-tension);} .compression {color:var(--tool-compression);}
 </style>
