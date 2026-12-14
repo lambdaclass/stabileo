@@ -555,6 +555,30 @@
         }
       }
     ],
+    "Cirsoc303CheckResult": [
+      {
+        "origin": "src/postprocess/cold_formed/cirsoc303.rs::Cirsoc303CheckResult",
+        "shape": {
+          "fields": {
+            "checks": {
+              "seq": {
+                "ref": "NamedCheck"
+              }
+            },
+            "notes": {
+              "seq": {
+                "ref": "Msg"
+              }
+            },
+            "refused": {
+              "ref": "Msg"
+            }
+          },
+          "flatten": [],
+          "kind": "struct"
+        }
+      }
+    ],
     "Combination": [
       {
         "origin": "src/loads/cirsoc101_combinations.rs::Combination",
@@ -1177,6 +1201,20 @@
         }
       }
     ],
+    "NamedCheck": [
+      {
+        "origin": "src/postprocess/cold_formed/cirsoc303.rs::NamedCheck",
+        "shape": {
+          "fields": {},
+          "flatten": [
+            {
+              "ref": "CheckOutcome"
+            }
+          ],
+          "kind": "struct"
+        }
+      }
+    ],
     "NonlinearMaterialResult": [
       {
         "origin": "src/types/output.rs::NonlinearMaterialResult",
@@ -1389,6 +1427,20 @@
           "fields": {
             "results": {
               "ref": "AnalysisResults3D"
+            }
+          },
+          "flatten": [],
+          "kind": "struct"
+        }
+      }
+    ],
+    "SectionAnswer": [
+      {
+        "origin": "src/postprocess/cold_formed/cirsoc303.rs::SectionAnswer",
+        "shape": {
+          "fields": {
+            "refused": {
+              "ref": "Msg"
             }
           },
           "flatten": [],
