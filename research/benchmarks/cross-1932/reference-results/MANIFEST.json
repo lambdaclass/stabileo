@@ -1,0 +1,10 @@
+{
+  "what": "paper-data.json: Fig. 1's relative stiffnesses and assumed fixed-end moments and Table 1 (Cross, pp. 5-7), and the bent, results and claims of Pilkey's discussion (pp. 29-32), transcribed by hand from the page images of the Internet Archive scan of Transactions of the ASCE vol. 96. reference.json: fixed-end moments in closed form, slope deflection with and without sway, moment distribution in Cross's arrangement and one joint at a time, Pilkey's correction for sway, by ../reference.py (stdlib Python, no engine code). published_comparison.json: the paper and the discussion against Stabileo, written by engine/tests/benchmarks/cross_1932.rs. No text, figures or external code copied.",
+  "source": "../reference.py, ../model.py and ../README.md",
+  "command": "python3 -I research/benchmarks/cross-1932/reference.py",
+  "files_sha256": {
+    "paper-data.json": "bb22f873fd46ef07e0810d04971f4aae7ec047eeb63e0d14564630ea62521fa7",
+    "published_comparison.json": "180ad89f6b92e9a9ada13e49f06589c963238e67af44f70236e7c573fdee436d",
+    "reference.json": "c885e68ccd66968d38b7ca86b6ca3ea9df50f3f38d6a24b4aca4db4142491f40"
+  }
+}
