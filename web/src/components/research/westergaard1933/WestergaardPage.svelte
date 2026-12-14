@@ -361,8 +361,8 @@
         <p class="hint">{t.baseNote}</p>
         <h3>{t.heelTitle}</h3>
         <dl class="readout" data-testid="heel">
-          <dt>{t.heelRow}</dt><dd data-testid="heel-value">{mpa(heelLinear.heel)}</dd>
-          <dt>{t.toeRow}</dt><dd>{mpa(heelLinear.toe)}</dd>
+          <dt>{t.heelRow}</dt><dd data-testid="heel-value">{mpa(heelLinear.heel)} MPa</dd>
+          <dt>{t.toeRow}</dt><dd>{mpa(heelLinear.toe)} MPa</dd>
         </dl>
         <p class="hint" data-testid="heel-zero">{zeroAlpha === null ? t.heelNever : fill(t.heelZero, { a: num(zeroAlpha, { dp: 3 }) })}</p>
       </section>
@@ -371,7 +371,7 @@
         {#if periods}
           <div class="rs-table-scroll"><table class="modes" data-testid="modes">
             <thead><tr><th>{t.modeCol}</th><th>{t.emptyCol}</th><th>{t.fullCol}</th><th>{t.ratioCol}</th></tr></thead>
-            <tbody>{#each Array.from({ length: MODES }, (_, k) => k) as k (k)}<tr class:on={k === modeIndex}><td>{k + 1}</td><td>{num(periods.empty[k], { dp: 3 })}</td><td>{num(periods.full[k], { dp: 3 })}</td><td>{num(periods.full[k] / periods.empty[k], { dp: 2 })}</td></tr>{/each}</tbody>
+            <tbody>{#each Array.from({ length: MODES }, (_, k) => k) as k (k)}<tr class:on={k === modeIndex}><td>{k + 1}</td><td>{num(periods.empty[k], { dp: 3 })} s</td><td>{num(periods.full[k], { dp: 3 })} s</td><td>{num(periods.full[k] / periods.empty[k], { dp: 2 })}</td></tr>{/each}</tbody>
           </table></div>
         {:else}<p class="hint">{t.modesPending}</p>{/if}
         <p class="hint">{fill(t.beamRow, { t: num(beamPeriod(run.depth), { dp: 3 }) })}</p>
