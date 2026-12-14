@@ -131,8 +131,11 @@ class CiAggregate(unittest.TestCase):
         research = jobs['production-parity-research']
         site = jobs['production-parity-build']
         self.assertIn('include: ${{ fromJSON(needs.changes.outputs.parity_research_builds) }}', research)
-        self.assertIn('name: parity-research-${{ matrix.base }}-${{ matrix.side }}', research)
-        self.assertIn('name: parity-research-${{ matrix.snapshot.base }}-', site)
+        self.assertIn('name: parity-research-${{ matrix.base }}-${{ matrix.side }}-${{ matrix.shard }}', research)
+        self.assertIn('PARITY_RESEARCH_SHARD=${{ matrix.shard }}', research)
+        self.assertIn('RESEARCH_ARTIFACT: parity-research-${{ matrix.snapshot.base }}-', site)
+        for shard in (1, 2):
+            self.assertIn('name: ${{ env.RESEARCH_ARTIFACT }}-' + str(shard) + f'\n          path: parity-research/{shard}', site)
         self.assertIn('contains(matrix.snapshot.research_sides,', site)
         self.assertIn('name: production-parity-${{ matrix.snapshot.base }}-${{ matrix.side }}', site)
         self.assertIn('pattern: production-parity-${{ matrix.snapshot.base }}-*', jobs['production-parity'])
@@ -195,7 +198,8 @@ class ParityWorkflow(unittest.TestCase):
         builder = self.repo / '.github/scripts/build-research-wasm.sh'
         builder.parent.mkdir(parents=True)
         builder.write_text('#!/usr/bin/env bash\n'
-                           'if [[ $1 == --list ]]; then echo "page research/page/build.sh research/page/Cargo.toml"; exit 0; fi\n'
+                           'if [[ $1 == --list ]]; then echo shauer-2025; echo page; exit 0; fi\n'
+                           'if [[ $1 == shauer-2025 ]]; then mkdir -p web/public/research-wasm/viewer && cp web/page web/public/research-wasm/viewer/model; exit $?; fi\n'
                            'mkdir -p web/public/research-wasm && cp web/page web/public/research-wasm/asset\n')
         builder.chmod(0o755)
         (web / 'caption').write_text('old caption')
@@ -275,7 +279,8 @@ class ParityWorkflow(unittest.TestCase):
         snapshots = json.loads(outputs['snapshots'])
         self.assertEqual(snapshots, [{'base': base, 'research_sides': list(sides)} for base in bases])
         self.assertEqual(json.loads(outputs['research_builds']),
-                         [{'base': base, 'side': side} for base in bases for side in sides])
+                         [{'base': base, 'side': side, 'shard': shard}
+                          for base in bases for side in sides for shard in (1, 2)])
         return snapshots
 
     def parity(self, candidate, *args, succeeds=True):
@@ -339,7 +344,10 @@ class ParityWorkflow(unittest.TestCase):
                            GITHUB_SHA=merge, GITHUB_EVENT_NAME='pull_request')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assert_plan([parent], ['reference'])
-        self.parity(merge, *args, 'PARITY_SIDE=reference', 'PARITY_RESEARCH_OUT=shared')
+        (self.repo / 'shared').mkdir()
+        for shard in (1, 2):
+            self.parity(merge, *args, 'PARITY_SIDE=reference', f'PARITY_RESEARCH_SHARD={shard}',
+                        f'PARITY_RESEARCH_OUT=shared/{shard}')
         for side in ['reference', 'candidate']:
             self.parity(merge, *args, f'PARITY_SIDE={side}', 'PARITY_RESEARCH_IN=shared', f'PARITY_OUT={side}.json')
         self.parity(merge, *args, 'PARITY_COMPARE=.')

@@ -24,6 +24,9 @@ RESEARCH_BUILDER = '.github/scripts/build-research-wasm.sh'
 RESEARCH_BUILD_JOBS = 2
 RESEARCH_CARGO_JOBS = 2
 RESEARCH_SLOW_FIRST = ('shauer-2025', 'grossman-2026', 'andreassen-2011')
+# Balance two workers per runner using the build times from CI run 49277669680.
+# The other shard takes the rest of the snapshot's builder list, including new bundles.
+FIRST_RESEARCH_SHARD = {'shauer-2025', 'grossman-2026', 'feher-sipos-varkonyi-2026'}
 RESEARCH_INPUTS = ('research', 'engine', 'web', 'Makefile', 'Cargo.toml', 'Cargo.lock', '.cargo',
                    'flake.nix', 'flake.lock', 'rust-toolchain.toml', 'scripts', '.github/scripts',
                    '.gitattributes', '.gitignore')
@@ -215,7 +218,7 @@ def stage_research(output, artifact, key):
     (artifact / 'manifest.json').write_text(json.dumps({'snapshot': key, 'files': files}, sort_keys=True))
 
 
-def restore_research(artifact, output, key):
+def verified_research_assets(artifact, key):
     try:
         manifest = json.loads((artifact / 'manifest.json').read_text())
     except (OSError, ValueError) as error:
@@ -226,7 +229,21 @@ def restore_research(artifact, output, key):
     files = research_checksums(assets)
     if not files or files != manifest.get('files'):
         raise RuntimeError(f'Production parity research artifact {artifact} has incomplete or modified contents')
-    shutil.copytree(assets, output)
+    return assets
+
+
+def restore_research(artifact, output, key):
+    if (artifact / 'manifest.json').is_file():
+        shutil.copytree(verified_research_assets(artifact, key), output)
+        return
+    parts = [verified_research_assets(artifact / str(shard), {**key, 'shard': shard})
+             for shard in (1, 2)]
+    # Each bundle owns its output directory. Reject collisions before copying either part.
+    shared = {entry.name for entry in parts[0].iterdir()} & {entry.name for entry in parts[1].iterdir()}
+    if shared:
+        raise RuntimeError(f'Overlapping production parity research outputs: {sorted(shared)}')
+    shutil.copytree(parts[0], output)
+    shutil.copytree(parts[1], output, dirs_exist_ok=True)
 
 
 def wasm_environment(checkout, env):
@@ -250,10 +267,12 @@ def research_bundles(listing):
                   key=lambda name: (RESEARCH_SLOW_FIRST + (name,)).index(name))
 
 
-def build_research(checkout, wasm_env):
+def build_research(checkout, wasm_env, shard=None):
     builder = str(checkout / RESEARCH_BUILDER)
     listed = subprocess.run([builder, '--list'], cwd=checkout, capture_output=True, text=True, check=True).stdout
     bundles = research_bundles(listed)
+    if shard is not None:
+        bundles = [name for name in bundles if (name in FIRST_RESEARCH_SHARD) == (shard == 1)]
     if not bundles:
         raise RuntimeError(f'Production parity research builder at {builder} lists no bundles')
     env = {key: value for key, value in wasm_env.items() if key != 'GITHUB_OUTPUT'}
@@ -395,6 +414,7 @@ def main():
     parser.add_argument('--inventory', type=Path)
     parser.add_argument('--scratch', type=Path)
     parser.add_argument('--research-out', type=Path)
+    parser.add_argument('--research-shard', type=int, choices=(1, 2))
     parser.add_argument('--research-in', type=Path)
     args = parser.parse_args()
     if args.side and bool(args.inventory) == bool(args.research_out):
@@ -403,6 +423,8 @@ def main():
         parser.error('--inventory, --research-out, --research-in and --scratch require --side')
     if args.research_in and not args.inventory:
         parser.error('--research-in requires --inventory')
+    if args.research_shard and not args.research_out:
+        parser.error('--research-shard requires --research-out')
 
     with candidate_source(args.candidate) as source:
         check(args, source)
@@ -464,8 +486,10 @@ def check(args, source):
             started = time.monotonic()
             snapshot_side(source, args.side, checkout, head, base, intended)
             key = research_key(checkout, base, head)
+            if args.research_shard:
+                key['shard'] = args.research_shard
             prepare_web(checkout)
-            build_research(checkout, wasm_environment(checkout, env))
+            build_research(checkout, wasm_environment(checkout, env), args.research_shard)
             stage_research(checkout / RESEARCH_WASM, args.research_out, key)
             print(f'Production parity: {args.side} research assets built in {time.monotonic() - started:.1f}s',
                   flush=True)

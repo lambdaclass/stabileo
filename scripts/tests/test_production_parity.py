@@ -586,13 +586,41 @@ class ProductionParity(unittest.TestCase):
             fake.chmod(0o755)
             env = {**os.environ, 'BUILD_PREFIX': str(fake), 'RETRY_INFRA_DELAY_SECONDS': '0',
                    'GITHUB_OUTPUT': str(scratch / 'outputs')}
-            parity.build_research(parity.ROOT, env)
+            for shard in (1, 2):
+                parity.build_research(parity.ROOT, env, shard)
             self.assert_bounded(log, [line.split()[1] for line in listed])
             self.assertFalse((scratch / 'outputs').exists())
 
     def test_production_parity_builds_research_with_the_ci_builder(self):
         builder = parity.ROOT / parity.RESEARCH_BUILDER
         self.assertIn(builder.relative_to(parity.ROOT).as_posix(), parity.ENGINE_INPUTS)
+
+    def test_research_shards_must_be_complete_disjoint_and_from_the_same_snapshot(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            key = {'base': 'base', 'head': 'head', 'inputs': 'tree'}
+            for shard, name in [(1, 'viewer'), (2, 'new-bundle')]:
+                source = root / name
+                source.mkdir()
+                (source / name).write_text(name)
+                parity.stage_research(source, root / str(shard), {**key, 'shard': shard})
+                if shard == 1:
+                    with self.assertRaisesRegex(RuntimeError, 'manifest'):
+                        parity.restore_research(root, root / 'missing', key)
+                    self.assertFalse((root / 'missing').exists())
+
+            with self.assertRaisesRegex(RuntimeError, 'wrong snapshot'):
+                parity.restore_research(root, root / 'stale', {**key, 'head': 'other'})
+            parity.restore_research(root, root / 'complete', key)
+            self.assertEqual(set(parity.file_inventory(root / 'complete')), {'viewer', 'new-bundle'})
+            (root / '2/assets/new-bundle').write_text('modified')
+            with self.assertRaisesRegex(RuntimeError, 'contents'):
+                parity.restore_research(root, root / 'damaged', key)
+            self.assertFalse((root / 'damaged').exists())
+            (root / '2').rename(root / 'previous')
+            parity.stage_research(root / 'viewer', root / '2', {**key, 'shard': 2})
+            with self.assertRaisesRegex(RuntimeError, 'Overlapping'):
+                parity.restore_research(root, root / 'duplicate', key)
 
     def test_research_artifact_requires_matching_snapshot_inputs_and_complete_output(self):
         with tempfile.TemporaryDirectory(dir=parity.ROOT) as directory:
