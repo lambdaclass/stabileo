@@ -16,24 +16,28 @@
  "printed": {
   "soundSpeedFtS": {
    "value": 4718,
-   "page": "p. 422"
+   "page": "p. 422",
+   "symbol": "v_s"
   },
   "preliminaryPressureTonFt2": {
    "value": 3.13,
    "alpha": 0.1,
    "periodS": 1.3333333333333333,
-   "page": "p. 423, Eq. 12 with beta = 1"
+   "page": "p. 423",
+   "symbol": "p"
   },
   "quarterWaveFt": {
    "value": 1180,
    "periodS": 1,
-   "page": "p. 425"
+   "page": "p. 425",
+   "symbol": "l/4"
   },
   "damAmplitudeFt": {
    "value": 0.145,
    "alpha": 0.1,
    "periodS": 1.3333333333333333,
-   "page": "p. 426, Eq. 24"
+   "page": "p. 426",
+   "symbol": "r"
   },
   "table1": {
    "depthFt": 200,
@@ -51,13 +55,14 @@
     0.299,
     0.235
    ],
-   "page": "p. 426, Table 1 (Eq. 30)"
+   "page": "p. 426"
   },
   "halfDepthRatio": {
    "value": 0.814,
    "depthFt": 600,
    "periodS": 1.3333333333333333,
-   "page": "p. 427"
+   "page": "p. 427",
+   "symbol": "p/p0"
   },
   "beamPeriod": {
    "heightFt": 200,
@@ -67,18 +72,20 @@
   },
   "bodyOfWater": {
    "value": 0.875,
-   "page": "p. 432, Eq. 53 (7/8)"
+   "page": "p. 432",
+   "symbol": "b/√(hy)"
   },
   "bodyOfConcrete": {
    "value": 0.38,
-   "page": "p. 433, Eq. 54"
+   "page": "p. 433",
+   "symbol": "b′/√(hy)"
   },
   "kFitted": {
    "value": 0.0255,
    "page": "p. 431"
   },
   "table2": {
-   "page": "p. 428, Table 2",
+   "page": "p. 428",
    "periodS": 1.3333333333333333,
    "alpha": 0.1,
    "columns": [
@@ -96,7 +103,8 @@
       0.023407,
       0.025254,
       0.027257
-     ]
+     ],
+     "symbol": "p0/(αh)"
     },
     "2": {
      "name": "p0 at alpha = 0.1",
@@ -106,7 +114,8 @@
       0.468,
       1.515,
       2.181
-     ]
+     ],
+     "symbol": "p0"
     },
     "3": {
      "name": "Q0/(alpha h²)",
@@ -116,7 +125,8 @@
       0.017094,
       0.018286,
       0.019576
-     ]
+     ],
+     "symbol": "Q0/(αh²)"
     },
     "4": {
      "name": "Q0 at alpha = 0.1",
@@ -126,7 +136,8 @@
       68.4,
       658.3,
       1253
-     ]
+     ],
+     "symbol": "Q0"
     },
     "5": {
      "name": "M0/(alpha h³)",
@@ -136,7 +147,8 @@
       0.0068576,
       0.0072947,
       0.0077666
-     ]
+     ],
+     "symbol": "M0/(αh³)"
     },
     "6": {
      "name": "M0 at alpha = 0.1",
@@ -146,7 +158,8 @@
       5486,
       157600,
       397600
-     ]
+     ],
+     "symbol": "M0"
     },
     "7": {
      "name": "C = 15 M0/(4 alpha h³)",
@@ -156,7 +169,8 @@
       0.025716,
       0.027355,
       0.029125
-     ]
+     ],
+     "symbol": "C"
     },
     "8": {
      "name": "K = C sqrt(1 - 0.72 (h/1000T)²)",
@@ -166,7 +180,8 @@
       0.025507,
       0.025282,
       0.025068
-     ]
+     ],
+     "symbol": "K"
     },
     "9": {
      "name": "p0/(alpha h) by Eq. 49",
@@ -176,7 +191,8 @@
       0.0257,
       0.0276,
       0.0296
-     ]
+     ],
+     "symbol": "p0/(αh), (49)"
     },
     "10": {
      "name": "Q0/(alpha h²) by Eq. 49",
@@ -186,7 +202,8 @@
       0.0171,
       0.0184,
       0.0198
-     ]
+     ],
+     "symbol": "Q0/(αh²), (49)"
     },
     "11": {
      "name": "M0/(alpha h³) by Eq. 49",
@@ -196,7 +213,8 @@
       0.00686,
       0.00736,
       0.0079
-     ]
+     ],
+     "symbol": "M0/(αh³), (49)"
     }
    }
   }

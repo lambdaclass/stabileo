@@ -247,6 +247,12 @@ export const EXPERIMENTS: Experiment[] = [
     code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/fajfar-2000',
   },
   {
+    paperId: 'westergaard-1933', path: '/research/benchmarks/westergaard-1933',
+    name: 'Westergaard (1933): water pressures on a dam during an earthquake', hook: 'When the ground shakes a dam, the reservoir pushes back, and a body of water as wide as 7/8 √(h y) moves with the face. Westergaard’s series for compressible water and his parabola, recomputed against his Table 2, and a gravity dam on the engine with that water: its stresses and its periods.',
+    thumbnail: 'research-thumbs/westergaard-1933.svg', thumbnailAlt: 'A triangular gravity dam coloured by its vertical stress under its weight, the reservoir and Westergaard’s earthquake pressure, from our run', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/westergaard-1933',
+  },
+  {
     paperId: 'turner-1956', path: '/research/benchmarks/turner-1956',
     name: 'The first finite element', hook: 'Constant-strain triangles converge on a cantilever.',
     thumbnail: 'research-thumbs/turner-1956.svg', thumbnailAlt: 'Cantilever meshed with triangles and coloured by von Mises stress from our run', thumbnailQuery: '',

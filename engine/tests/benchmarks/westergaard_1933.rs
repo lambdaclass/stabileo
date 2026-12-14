@@ -383,21 +383,21 @@ fn westergaard_1933_dam_against_the_reference() {
                 }
             }
             let dp = match item { 1 | 3 | 7 | 8 => 6, 2 => 3, 4 => if v >= 1000.0 { 0 } else { 1 }, 5 => 7, 6 => if v >= 1e5 { -2 } else { 0 }, 9 | 10 => 4, _ => 5 };
-            row(format!("table2-{item}-{key}"), name, format!("{page2}: {} = {v}", it["name"].as_str().unwrap()), it["unit"].as_str().unwrap(), v, round(computed, 9), half_unit(v, dp) + spread);
+            row(format!("table2-{item}-{key}"), name, format!("{page2}: {} = {v}", it["symbol"].as_str().unwrap()), it["unit"].as_str().unwrap(), v, round(computed, 9), half_unit(v, dp) + spread);
         }
     }
-    let mut single = |id: &str, name: &str, key: &str, label: &str, unit: &str, computed: f64, dp: i32| {
+    let mut single = |id: &str, name: &str, key: &str, unit: &str, computed: f64, dp: i32| {
         let p = &pr[key];
         let v = f(&p["value"]);
-        row(id.to_string(), name.to_string(), format!("{}: {label} = {v}", p["page"].as_str().unwrap()), unit, v, round(computed, 9), half_unit(v, dp));
+        row(id.to_string(), name.to_string(), format!("{}: {} = {v}", p["page"].as_str().unwrap(), p["symbol"].as_str().unwrap()), unit, v, round(computed, 9), half_unit(v, dp));
     };
-    single("sound", "velocity of the waves of expansion in the water", "soundSpeedFtS", "v_s", "ft/s", pv.sound, 0);
-    single("preliminary", "pressure with the water barred from moving vertically, alpha = 0.1, T = 4/3 s", "preliminaryPressureTonFt2", "p", "ton/ft²", pv.preliminary, 2);
-    single("quarter-wave", "depth of resonance, a quarter wave at T = 1 s", "quarterWaveFt", "l/4", "ft", pv.quarter, -1);
-    single("amplitude", "amplitude of the dam's motion, alpha = 0.1, T = 4/3 s", "damAmplitudeFt", "r", "ft", pv.amplitude, 4);
-    single("half-depth", "pressure at half depth over the pressure at the bottom, h = 600 ft, T = 4/3 s", "halfDepthRatio", "p/p0", "", pv.half_depth, 3);
-    single("water-body", "width of the body of water moving with the dam, over sqrt(h y)", "bodyOfWater", "b/sqrt(hy)", "", pv.water_body, 3);
-    single("concrete-body", "width of the equivalent body of concrete, over sqrt(h y)", "bodyOfConcrete", "b'/sqrt(hy)", "", pv.concrete_body, 2);
+    single("sound", "velocity of the waves of expansion in the water", "soundSpeedFtS", "ft/s", pv.sound, 0);
+    single("preliminary", "pressure with the water barred from moving vertically, alpha = 0.1, T = 4/3 s", "preliminaryPressureTonFt2", "ton/ft²", pv.preliminary, 2);
+    single("quarter-wave", "depth of resonance, a quarter wave at T = 1 s", "quarterWaveFt", "ft", pv.quarter, -1);
+    single("amplitude", "amplitude of the dam's motion, alpha = 0.1, T = 4/3 s", "damAmplitudeFt", "ft", pv.amplitude, 4);
+    single("half-depth", "pressure at half depth over the pressure at the bottom, h = 600 ft, T = 4/3 s", "halfDepthRatio", "", pv.half_depth, 3);
+    single("water-body", "width of the body of water moving with the dam, over sqrt(h y)", "bodyOfWater", "", pv.water_body, 3);
+    single("concrete-body", "width of the equivalent body of concrete, over sqrt(h y)", "bodyOfConcrete", "", pv.concrete_body, 2);
     let beam = &pr["beamPeriod"];
     let v = f(&beam["valueS"]);
     row("beam-period".into(), "period of the empty dam by the paper's formula, H = 200 ft, B = 0.8 H".into(), format!("{}: T0 = {v} s", beam["page"].as_str().unwrap()), "s", v, round(pv.beam, 9), half_unit(v, 3));

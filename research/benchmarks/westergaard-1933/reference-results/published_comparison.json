@@ -8,7 +8,7 @@
       "observed": 0.000013791914490197786,
       "passed": true,
       "reference": 0.023202,
-      "source": "p. 428, Table 2: p0/(alpha h) = 0.023202",
+      "source": "p. 428: p0/(αh) = 0.023202",
       "tolerance": 0.0000215499,
       "unit": "ton/ft³"
     },
@@ -20,7 +20,7 @@
       "observed": 9.014397402484779e-6,
       "passed": true,
       "reference": 0.023407,
-      "source": "p. 428, Table 2: p0/(alpha h) = 0.023407",
+      "source": "p. 428: p0/(αh) = 0.023407",
       "tolerance": 0.0000213611,
       "unit": "ton/ft³"
     },
@@ -32,7 +32,7 @@
       "observed": 2.019482062283655e-6,
       "passed": true,
       "reference": 0.025254,
-      "source": "p. 428, Table 2: p0/(alpha h) = 0.025254",
+      "source": "p. 428: p0/(αh) = 0.025254",
       "tolerance": 0.0000197988,
       "unit": "ton/ft³"
     },
@@ -44,7 +44,7 @@
       "observed": 0.000025754851964569085,
       "passed": false,
       "reference": 0.027257,
-      "source": "p. 428, Table 2: p0/(alpha h) = 0.027257",
+      "source": "p. 428: p0/(αh) = 0.027257",
       "tolerance": 0.0000183439,
       "unit": "ton/ft³"
     },
@@ -56,7 +56,7 @@
       "observed": 0.0002901175213674127,
       "passed": true,
       "reference": 0.468,
-      "source": "p. 428, Table 2: p0 at alpha = 0.1 = 0.468",
+      "source": "p. 428: p0 = 0.468",
       "tolerance": 0.00106838,
       "unit": "ton/ft²"
     },
@@ -68,7 +68,7 @@
       "observed": 0.00016045082508263985,
       "passed": true,
       "reference": 1.515,
-      "source": "p. 428, Table 2: p0 at alpha = 0.1 = 1.515",
+      "source": "p. 428: p0 = 1.515",
       "tolerance": 0.000330033,
       "unit": "ton/ft²"
     },
@@ -80,7 +80,7 @@
       "observed": 0.00022750343878966524,
       "passed": true,
       "reference": 2.181,
-      "source": "p. 428, Table 2: p0 at alpha = 0.1 = 2.181",
+      "source": "p. 428: p0 = 2.181",
       "tolerance": 0.000229253,
       "unit": "ton/ft²"
     },
@@ -92,7 +92,7 @@
       "observed": 4.6577442367815135e-6,
       "passed": true,
       "reference": 0.016961,
-      "source": "p. 428, Table 2: Q0/(alpha h²) = 0.016961",
+      "source": "p. 428: Q0/(αh²) = 0.016961",
       "tolerance": 0.0000294794,
       "unit": "ton/ft³"
     },
@@ -104,7 +104,7 @@
       "observed": 0.000018135018135011913,
       "passed": true,
       "reference": 0.017094,
-      "source": "p. 428, Table 2: Q0/(alpha h²) = 0.017094",
+      "source": "p. 428: Q0/(αh²) = 0.017094",
       "tolerance": 0.00002925,
       "unit": "ton/ft³"
     },
@@ -116,7 +116,7 @@
       "observed": 9.679536257273875e-6,
       "passed": true,
       "reference": 0.018286,
-      "source": "p. 428, Table 2: Q0/(alpha h²) = 0.018286",
+      "source": "p. 428: Q0/(αh²) = 0.018286",
       "tolerance": 0.0000273433,
       "unit": "ton/ft³"
     },
@@ -128,7 +128,7 @@
       "observed": 0.000021505925623235023,
       "passed": true,
       "reference": 0.019576,
-      "source": "p. 428, Table 2: Q0/(alpha h²) = 0.019576",
+      "source": "p. 428: Q0/(αh²) = 0.019576",
       "tolerance": 0.0000255415,
       "unit": "ton/ft³"
     },
@@ -140,7 +140,7 @@
       "observed": 0.00036901945906431315,
       "passed": true,
       "reference": 68.4,
-      "source": "p. 428, Table 2: Q0 at alpha = 0.1 = 68.4",
+      "source": "p. 428: Q0 = 68.4",
       "tolerance": 0.000730994,
       "unit": "ton/ft"
     },
@@ -152,7 +152,7 @@
       "observed": 3.6180358499297544e-6,
       "passed": true,
       "reference": 658.3,
-      "source": "p. 428, Table 2: Q0 at alpha = 0.1 = 658.3",
+      "source": "p. 428: Q0 = 658.3",
       "tolerance": 0.0000759532,
       "unit": "ton/ft"
     },
@@ -164,7 +164,7 @@
       "observed": 0.0001300515339185871,
       "passed": true,
       "reference": 1253.0,
-      "source": "p. 428, Table 2: Q0 at alpha = 0.1 = 1253",
+      "source": "p. 428: Q0 = 1253",
       "tolerance": 0.000399042,
       "unit": "ton/ft"
     },
@@ -176,7 +176,7 @@
       "observed": 0.000045381779729406026,
       "passed": false,
       "reference": 0.0068089,
-      "source": "p. 428, Table 2: M0/(alpha h³) = 0.0068089",
+      "source": "p. 428: M0/(αh³) = 0.0068089",
       "tolerance": 7.34333e-6,
       "unit": "ton/ft³"
     },
@@ -188,7 +188,7 @@
       "observed": 0.00004885090993930023,
       "passed": false,
       "reference": 0.0068576,
-      "source": "p. 428, Table 2: M0/(alpha h³) = 0.0068576",
+      "source": "p. 428: M0/(αh³) = 0.0068576",
       "tolerance": 7.29118e-6,
       "unit": "ton/ft³"
     },
@@ -200,7 +200,7 @@
       "observed": 0.000024675449298897244,
       "passed": false,
       "reference": 0.0072947,
-      "source": "p. 428, Table 2: M0/(alpha h³) = 0.0072947",
+      "source": "p. 428: M0/(αh³) = 0.0072947",
       "tolerance": 6.85429e-6,
       "unit": "ton/ft³"
     },
@@ -212,7 +212,7 @@
       "observed": 3.991450570412129e-6,
       "passed": true,
       "reference": 0.0077666,
-      "source": "p. 428, Table 2: M0/(alpha h³) = 0.0077666",
+      "source": "p. 428: M0/(αh³) = 0.0077666",
       "tolerance": 6.43782e-6,
       "unit": "ton/ft³"
     },
@@ -224,7 +224,7 @@
       "observed": 0.0000342662965731211,
       "passed": true,
       "reference": 5486.0,
-      "source": "p. 428, Table 2: M0 at alpha = 0.1 = 5486",
+      "source": "p. 428: M0 = 5486",
       "tolerance": 0.0000911411,
       "unit": "ft·ton/ft"
     },
@@ -236,7 +236,7 @@
       "observed": 0.00024342939705591763,
       "passed": true,
       "reference": 157600.0,
-      "source": "p. 428, Table 2: M0 at alpha = 0.1 = 157600",
+      "source": "p. 428: M0 = 157600",
       "tolerance": 0.000317259,
       "unit": "ft·ton/ft"
     },
@@ -248,7 +248,7 @@
       "observed": 0.00012158824751003443,
       "passed": true,
       "reference": 397600.0,
-      "source": "p. 428, Table 2: M0 at alpha = 0.1 = 397600",
+      "source": "p. 428: M0 = 397600",
       "tolerance": 0.000125755,
       "unit": "ft·ton/ft"
     },
@@ -260,7 +260,7 @@
       "observed": 0.000014686875807792858,
       "passed": true,
       "reference": 0.025533,
-      "source": "p. 428, Table 2: C = 15 M0/(4 alpha h³) = 0.025533",
+      "source": "p. 428: C = 0.025533",
       "tolerance": 0.0000269259,
       "unit": "ton/ft³"
     },
@@ -272,7 +272,7 @@
       "observed": 0.0,
       "passed": true,
       "reference": 0.025716,
-      "source": "p. 428, Table 2: C = 15 M0/(4 alpha h³) = 0.025716",
+      "source": "p. 428: C = 0.025716",
       "tolerance": 0.0000267343,
       "unit": "ton/ft³"
     },
@@ -284,7 +284,7 @@
       "observed": 4.569548528609943e-6,
       "passed": true,
       "reference": 0.027355,
-      "source": "p. 428, Table 2: C = 15 M0/(4 alpha h³) = 0.027355",
+      "source": "p. 428: C = 0.027355",
       "tolerance": 0.0000251325,
       "unit": "ton/ft³"
     },
@@ -296,7 +296,7 @@
       "observed": 8.583690987133047e-6,
       "passed": true,
       "reference": 0.029125,
-      "source": "p. 428, Table 2: C = 15 M0/(4 alpha h³) = 0.029125",
+      "source": "p. 428: C = 0.029125",
       "tolerance": 0.0000236052,
       "unit": "ton/ft³"
     },
@@ -308,7 +308,7 @@
       "observed": 0.0,
       "passed": true,
       "reference": 0.025533,
-      "source": "p. 428, Table 2: K = C sqrt(1 - 0.72 (h/1000T)²) = 0.025533",
+      "source": "p. 428: K = 0.025533",
       "tolerance": 0.000039165,
       "unit": "ton/ft³"
     },
@@ -320,7 +320,7 @@
       "observed": 5.880738620667835e-6,
       "passed": true,
       "reference": 0.025507,
-      "source": "p. 428, Table 2: K = C sqrt(1 - 0.72 (h/1000T)²) = 0.025507",
+      "source": "p. 428: K = 0.025507",
       "tolerance": 0.0000390455,
       "unit": "ton/ft³"
     },
@@ -332,7 +332,7 @@
       "observed": 0.000011668380666120171,
       "passed": true,
       "reference": 0.025282,
-      "source": "p. 428, Table 2: K = C sqrt(1 - 0.72 (h/1000T)²) = 0.025282",
+      "source": "p. 428: K = 0.025282",
       "tolerance": 0.0000380553,
       "unit": "ton/ft³"
     },
@@ -344,7 +344,7 @@
       "observed": 7.49960108511485e-6,
       "passed": true,
       "reference": 0.025068,
-      "source": "p. 428, Table 2: K = C sqrt(1 - 0.72 (h/1000T)²) = 0.025068",
+      "source": "p. 428: K = 0.025068",
       "tolerance": 0.000037113,
       "unit": "ton/ft³"
     },
@@ -356,7 +356,7 @@
       "observed": 0.0,
       "passed": true,
       "reference": 0.0255,
-      "source": "p. 428, Table 2: p0/(alpha h) by Eq. 49 = 0.0255",
+      "source": "p. 428: p0/(αh), (49) = 0.0255",
       "tolerance": 0.00196078,
       "unit": "ton/ft³"
     },
@@ -368,7 +368,7 @@
       "observed": 0.00035385214007773103,
       "passed": true,
       "reference": 0.0257,
-      "source": "p. 428, Table 2: p0/(alpha h) by Eq. 49 = 0.0257",
+      "source": "p. 428: p0/(αh), (49) = 0.0257",
       "tolerance": 0.00194553,
       "unit": "ton/ft³"
     },
@@ -380,7 +380,7 @@
       "observed": 0.0003423188405796633,
       "passed": true,
       "reference": 0.0276,
-      "source": "p. 428, Table 2: p0/(alpha h) by Eq. 49 = 0.0276",
+      "source": "p. 428: p0/(αh), (49) = 0.0276",
       "tolerance": 0.00181159,
       "unit": "ton/ft³"
     },
@@ -392,7 +392,7 @@
       "observed": 0.0009168243243243063,
       "passed": true,
       "reference": 0.0296,
-      "source": "p. 428, Table 2: p0/(alpha h) by Eq. 49 = 0.0296",
+      "source": "p. 428: p0/(αh), (49) = 0.0296",
       "tolerance": 0.00168919,
       "unit": "ton/ft³"
     },
@@ -404,7 +404,7 @@
       "observed": 0.0,
       "passed": true,
       "reference": 0.017,
-      "source": "p. 428, Table 2: Q0/(alpha h²) by Eq. 49 = 0.017",
+      "source": "p. 428: Q0/(αh²), (49) = 0.017",
       "tolerance": 0.00294118,
       "unit": "ton/ft³"
     },
@@ -416,7 +416,7 @@
       "observed": 0.0023038596491228402,
       "passed": true,
       "reference": 0.0171,
-      "source": "p. 428, Table 2: Q0/(alpha h²) by Eq. 49 = 0.0171",
+      "source": "p. 428: Q0/(αh²), (49) = 0.0171",
       "tolerance": 0.00292398,
       "unit": "ton/ft³"
     },
@@ -428,7 +428,7 @@
       "observed": 0.0003422826086955616,
       "passed": true,
       "reference": 0.0184,
-      "source": "p. 428, Table 2: Q0/(alpha h²) by Eq. 49 = 0.0184",
+      "source": "p. 428: Q0/(αh²), (49) = 0.0184",
       "tolerance": 0.00271739,
       "unit": "ton/ft³"
     },
@@ -440,7 +440,7 @@
       "observed": 0.0024532828282829338,
       "passed": true,
       "reference": 0.0198,
-      "source": "p. 428, Table 2: Q0/(alpha h²) by Eq. 49 = 0.0198",
+      "source": "p. 428: Q0/(αh²), (49) = 0.0198",
       "tolerance": 0.00252525,
       "unit": "ton/ft³"
     },
@@ -452,7 +452,7 @@
       "observed": 0.0,
       "passed": true,
       "reference": 0.0068,
-      "source": "p. 428, Table 2: M0/(alpha h³) by Eq. 49 = 0.0068",
+      "source": "p. 428: M0/(αh³), (49) = 0.0068",
       "tolerance": 0.000735294,
       "unit": "ton/ft³"
     },
@@ -464,7 +464,7 @@
       "observed": 0.0006183673469387445,
       "passed": true,
       "reference": 0.00686,
-      "source": "p. 428, Table 2: M0/(alpha h³) by Eq. 49 = 0.00686",
+      "source": "p. 428: M0/(αh³), (49) = 0.00686",
       "tolerance": 0.000728863,
       "unit": "ton/ft³"
     },
@@ -476,7 +476,7 @@
       "observed": 0.0003422554347826502,
       "passed": true,
       "reference": 0.00736,
-      "source": "p. 428, Table 2: M0/(alpha h³) by Eq. 49 = 0.00736",
+      "source": "p. 428: M0/(αh³), (49) = 0.00736",
       "tolerance": 0.000679348,
       "unit": "ton/ft³"
     },
@@ -488,7 +488,7 @@
       "observed": 0.00007215189873418788,
       "passed": true,
       "reference": 0.0079,
-      "source": "p. 428, Table 2: M0/(alpha h³) by Eq. 49 = 0.0079",
+      "source": "p. 428: M0/(αh³), (49) = 0.0079",
       "tolerance": 0.000632911,
       "unit": "ton/ft³"
     },
@@ -512,7 +512,7 @@
       "observed": 0.00047340766773161025,
       "passed": true,
       "reference": 3.13,
-      "source": "p. 423, Eq. 12 with beta = 1: p = 3.13",
+      "source": "p. 423: p = 3.13",
       "tolerance": 0.00159744,
       "unit": "ton/ft²"
     },
@@ -536,7 +536,7 @@
       "observed": 0.000012910344827681812,
       "passed": true,
       "reference": 0.145,
-      "source": "p. 426, Eq. 24: r = 0.145",
+      "source": "p. 426: r = 0.145",
       "tolerance": 0.000344828,
       "unit": "ft"
     },
@@ -560,7 +560,7 @@
       "observed": 0.0001371428571428674,
       "passed": true,
       "reference": 0.875,
-      "source": "p. 432, Eq. 53 (7/8): b/sqrt(hy) = 0.875",
+      "source": "p. 432: b/√(hy) = 0.875",
       "tolerance": 0.000571429,
       "unit": ""
     },
@@ -572,7 +572,7 @@
       "observed": 0.0005939315789473645,
       "passed": true,
       "reference": 0.38,
-      "source": "p. 433, Eq. 54: b'/sqrt(hy) = 0.38",
+      "source": "p. 433: b′/√(hy) = 0.38",
       "tolerance": 0.0131579,
       "unit": ""
     },
@@ -596,7 +596,7 @@
       "observed": 0.00007399999999999948,
       "passed": true,
       "reference": 0.724,
-      "source": "p. 426, Table 1 (Eq. 30): η = 0.724 ft",
+      "source": "p. 426: η = 0.724 ft",
       "tolerance": 0.000690608,
       "unit": "ft"
     },
@@ -608,7 +608,7 @@
       "observed": 0.0007678219178081298,
       "passed": true,
       "reference": 0.511,
-      "source": "p. 426, Table 1 (Eq. 30): η = 0.511 ft",
+      "source": "p. 426: η = 0.511 ft",
       "tolerance": 0.000978474,
       "unit": "ft"
     },
@@ -620,7 +620,7 @@
       "observed": 0.0004863911845729815,
       "passed": true,
       "reference": 0.363,
-      "source": "p. 426, Table 1 (Eq. 30): η = 0.363 ft",
+      "source": "p. 426: η = 0.363 ft",
       "tolerance": 0.00137741,
       "unit": "ft"
     },
@@ -632,7 +632,7 @@
       "observed": 0.0005408361204012762,
       "passed": true,
       "reference": 0.299,
-      "source": "p. 426, Table 1 (Eq. 30): η = 0.299 ft",
+      "source": "p. 426: η = 0.299 ft",
       "tolerance": 0.00167224,
       "unit": "ft"
     },
@@ -644,7 +644,7 @@
       "observed": 0.0006249361702127603,
       "passed": true,
       "reference": 0.235,
-      "source": "p. 426, Table 1 (Eq. 30): η = 0.235 ft",
+      "source": "p. 426: η = 0.235 ft",
       "tolerance": 0.00212766,
       "unit": "ft"
     }
