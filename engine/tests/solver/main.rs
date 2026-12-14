@@ -77,6 +77,8 @@ mod seed_1988;
 mod cross_1932;
 #[path = "../benchmarks/mander_1988.rs"]
 mod mander_1988;
+#[path = "../benchmarks/ormondroyd_1928.rs"]
+mod ormondroyd_1928;
 #[path = "../benchmarks/turner_1956.rs"]
 mod turner_1956;
 #[path = "../benchmarks/hrennikoff_1941.rs"]

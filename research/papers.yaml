@@ -2431,6 +2431,47 @@ papers:
   implementation: benchmarks/mander-1988
   page: web/src/components/research/mander1988/ManderPage.svelte
   contacts: []
+- id: ormondroyd-1928
+  doi: 10.1115/1.4058553
+  crossref:
+    title: The Theory of the Dynamic Vibration Absorber
+    authors:
+    - J. Ormondroyd
+    - J. P. Den Hartog
+    year: 1928
+    venue: Transactions of the American Society of Mechanical Engineers
+  area: seismic
+  keywords:
+  - dynamic vibration absorber
+  - tuned mass damper
+  - two degrees of freedom
+  - optimum damping
+  - fixed points
+  summary: ''
+  summary_source: null
+  code: []
+  data: []
+  methods:
+  - steady-state harmonic response with connector dashpots
+  - modal analysis of the two-mass system
+  - Newmark time history from rest
+  - frequency and damping searches on engine runs
+  dependencies: []
+  complexity: low
+  relevance: The paper's two-mass system on the production engine, with viscous dashpots added to the engine's
+    connectors for this page; the main mass's response with and without the absorber, the two critical speeds
+    that replace one, the optimum absorber damping found from engine runs as the paper found it by hand
+    (Figs. 12 to 16 and the example of p. 13), and the later fixed-point theory and optimum tuning checked on
+    the same curves. Read from the Transactions of the ASME, vol. 49-50 (1928).
+  status: numerically-validated
+  stage: first-version
+  reproduced_published_results: false
+  benchmarks:
+  - Fig. 10 mode shapes and the model test's critical speeds (p. 15) against modal analysis
+  - Figs. 12 to 16 and the optimum damping of p. 13 against harmonic analysis
+  implementation: benchmarks/ormondroyd-1928
+  page: web/src/components/research/ormondroyd1928/OrmondroydPage.svelte
+  contacts: []
 - id: zienkiewicz-zhu-1987
   doi: 10.1002/nme.1620240206
   crossref:

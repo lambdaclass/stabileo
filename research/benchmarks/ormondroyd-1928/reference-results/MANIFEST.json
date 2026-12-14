@@ -1,0 +1,10 @@
+{
+  "what": "paper-data.json: the paper's equations, the values its text prints (Fig. 10, the model test of p. 15, the example of p. 13, the main damping of p. 14) and points read from Figs. 12 to 16 with their reading uncertainty, transcribed and read by hand from the page images of the Internet Archive copy of the volume (item sim_american-society-of-mechanical-engineers-transactions_1927-1928_49-50, leaves 304-310 and 316). reference.json: the steady state, peaks, optimum damping, natural frequencies, later results (fixed points, optimum tuning, Brock's damping) and the start from rest, by ../reference.py (stdlib Python, no engine code), from engine/tests/benchmarks/ormondroyd_1928.json written by ../model.py. published_comparison.json: the paper against the engine, written by engine/tests/benchmarks/ormondroyd_1928.rs. No text, figures or external code copied.",
+  "source": "../reference.py, ../model.py and ../README.md",
+  "command": "python3 -I research/benchmarks/ormondroyd-1928/model.py && python3 -I research/benchmarks/ormondroyd-1928/reference.py",
+  "files_sha256": {
+    "paper-data.json": "099932578bb1be891915424318bb0dd47ed1df8da9b5fd30575b684d4e070f70",
+    "published_comparison.json": "5f29deecd47136ecbf2dfb14a200a676c8a60a80b337672d5d9fd1fd4250bcce",
+    "reference.json": "520693a7fda89222a9272fc9970f503617285cbdbccdd15b7648bf250344f573"
+  }
+}

@@ -229,6 +229,12 @@ export const EXPERIMENTS: Experiment[] = [
     code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/mander-1988',
   },
   {
+    paperId: 'ormondroyd-1928', path: '/research/benchmarks/ormondroyd-1928',
+    name: 'Ormondroyd and Den Hartog: the dynamic vibration absorber', hook: 'A small mass on a spring stops a large one at the frequency it is tuned to and splits its resonance in two; a dashpot in the small spring tames both peaks. The 1928 theory of tuned mass dampers on the engine, which gained connector dashpots for it.',
+    thumbnail: 'research-thumbs/ormondroyd-1928.svg', thumbnailAlt: 'The response of the main mass against the forcing frequency with and without damping in the absorber, from our run', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/ormondroyd-1928',
+  },
+  {
     paperId: 'turner-1956', path: '/research/benchmarks/turner-1956',
     name: 'The first finite element', hook: 'Constant-strain triangles converge on a cantilever.',
     thumbnail: 'research-thumbs/turner-1956.svg', thumbnailAlt: 'Cantilever meshed with triangles and coloured by von Mises stress from our run', thumbnailQuery: '',
