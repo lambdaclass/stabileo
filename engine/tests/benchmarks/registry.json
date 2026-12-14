@@ -5467,6 +5467,37 @@
           }
         },
         {
+          "quantity": "First period of a slender wedge (base 0.1 times the height) in plane stress, against the paper's beam formula T0 = H² / (2000 B)",
+          "unit": "s",
+          "references": [
+            {
+              "source": "H. M. Westergaard, Water pressures on dams during earthquakes, Trans. ASCE 98 (1933), p. 419: T0 = H² / (2000 B) seconds with H and B in feet, E = 2 000 000 lb/in²",
+              "location": "research/benchmarks/westergaard-1933/reference-results/paper-data.json /printed/beamPeriod",
+              "value": 3.0,
+              "unit": "s"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.02,
+            "justification": "The formula is a beam result with a rounded constant; a plane-stress slice ten times as tall as its base adds a little shear deformation, and six constant-strain triangles across the width stiffen it a little (observed 0.5 %).",
+            "evidence": "research/benchmarks/westergaard-1933/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/westergaard_1933.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*slender_err,\\s*(0\\.02)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "The paper's closed-form estimate against the engine's 3D modal analysis of a plane-stress slice.",
+          "exemption": {
+            "kind": "single-reference",
+            "issue": 1481,
+            "reviewed": "Added with the Westergaard (1933) research page",
+            "reason": "The paper gives this period only by its formula; the check shows that the engine's slice approaches it where a beam model holds, which is why the squat dam of the page differs from it."
+          }
+        },
+        {
           "quantity": "Shear and overturning moment that the base reactions carry under Westergaard's earthquake pressure (h = 600 ft, T = 4/3 s)",
           "unit": "ton/ft",
           "references": [

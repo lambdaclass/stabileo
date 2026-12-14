@@ -190,6 +190,48 @@ pub fn modes(case: &Value, full: bool) -> Modes {
     Modes { periods: r.modes.iter().map(|m| m.period).collect(), face_ux }
 }
 
+/// A slice like model.py's with another base over height and mesh, for the slender wedge.
+pub fn slice(case: &Value, ratio: f64, rows: usize, cols: usize) -> SolverInput3D {
+    let h = f(&case["defaults"]["depthFt"]) * f(&case["units"]["ft"]);
+    let b = ratio * h;
+    let (mut nodes, mut plates, mut supports) = (serde_json::Map::new(), serde_json::Map::new(), serde_json::Map::new());
+    let mut ids: Vec<Vec<usize>> = vec![];
+    let mut id = 0;
+    for j in 0..=rows {
+        let y = h * j as f64 / rows as f64;
+        let width = b * (1.0 - j as f64 / rows as f64);
+        let count = if j == rows { 1 } else { cols + 1 };
+        let mut row = vec![];
+        for i in 0..count {
+            id += 1;
+            let x = if count > 1 { width * i as f64 / cols as f64 } else { 0.0 };
+            nodes.insert(id.to_string(), json!({"id": id, "x": x, "y": y, "z": 0.0}));
+            row.push(id);
+        }
+        ids.push(row);
+    }
+    let mut e = 0;
+    let mut tri = |n: [usize; 3]| { e += 1; plates.insert(e.to_string(), json!({"id": e, "nodes": n, "materialId": 1, "thickness": 1.0})); };
+    for j in 0..rows - 1 {
+        for i in 0..cols {
+            tri([ids[j][i], ids[j][i + 1], ids[j + 1][i + 1]]);
+            tri([ids[j + 1][i + 1], ids[j + 1][i], ids[j][i]]);
+        }
+    }
+    for i in 0..cols {
+        tri([ids[rows - 1][i], ids[rows - 1][i + 1], ids[rows][0]]);
+    }
+    for k in 1..=id {
+        let fixed = ids[0].contains(&k);
+        supports.insert(k.to_string(), json!({"nodeId": k, "rx": fixed, "ry": fixed, "rz": true, "rrx": true, "rry": true, "rrz": fixed}));
+    }
+    let mut solver = case["sample"].clone();
+    solver["nodes"] = Value::Object(nodes);
+    solver["plates"] = Value::Object(plates);
+    solver["supports"] = Value::Object(supports);
+    serde_json::from_value(solver).unwrap()
+}
+
 #[test]
 fn westergaard_1933_dam_against_the_reference() {
     let case = case();
@@ -259,6 +301,12 @@ fn westergaard_1933_dam_against_the_reference() {
         mode_runs.insert(key, m);
     }
     check("modes", "Periods of the three lowest modes and their up-stream face displacements over the crest's, the dam alone and with the body of water of Fig. 3 lumped on its face (engine 3D modal analysis), against reference.py's subspace iteration: largest relative difference", modal_err, 1e-8);
+
+    let densities: HashMap<String, f64> = [("1".to_string(), f(&case["densityConcrete"]))].into_iter().collect();
+    let slender = modal::solve_modal_3d(&slice(&case, 0.1, 160, 6), &densities, 1).unwrap().modes[0].period;
+    let h_ft = f(&case["defaults"]["depthFt"]);
+    let slender_err = rel(slender, h_ft * h_ft / (2000.0 * 0.1 * h_ft));
+    check("slender", "First period of a slender wedge (B = 0.1 H, 160 rows of 6 columns of triangles, same material) on the engine against the paper's T0 = H² / (2000 B): relative difference", slender_err, 0.02);
 
     let units = &case["units"];
     let (ft, lbf) = (f(&units["ft"]), f(&units["lbf"]));
@@ -373,7 +421,7 @@ fn westergaard_1933_dam_against_the_reference() {
     let modes_out: serde_json::Map<String, Value> = ["empty", "full"].iter().map(|k| {
         (k.to_string(), json!({"periods": mode_runs[k].periods.iter().map(|v| sig(*v, 10)).collect::<Vec<_>>()}))
     }).collect();
-    let replay = json!({"statics": statics_out, "modes": modes_out});
+    let replay = json!({"statics": statics_out, "modes": modes_out, "slender": sig(slender, 10)});
     println!("{}", serde_json::to_string_pretty(&published).unwrap());
 
     if let Ok(path) = std::env::var("WESTERGAARD_1933_VALIDATION_OUT") {

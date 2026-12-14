@@ -991,7 +991,7 @@ jobs:
           cp $D/VALIDATION.json "$RUNNER_TEMP/westergaard-committed.json"
           jq '.checks = []' "$RUNNER_TEMP/westergaard-committed.json" > $D/VALIDATION.json
           WESTERGAARD_1933_VALIDATION_OUT="$PWD/$D/VALIDATION.json" WESTERGAARD_1933_PUBLISHED_OUT="$RUNNER_TEMP/westergaard-published.json" WESTERGAARD_1933_REPLAY_OUT="$RUNNER_TEMP/westergaard-replay.json" nix develop -c cargo test --release --locked --manifest-path engine/Cargo.toml --test solver westergaard_1933 -- --nocapture
-          python3 -I -c "import json, sys; c = json.load(open('$D/VALIDATION.json'))['checks']; sys.exit(len(c) != 5 or not all(x['passed'] for x in c))"
+          python3 -I -c "import json, sys; c = json.load(open('$D/VALIDATION.json'))['checks']; sys.exit(len(c) != 6 or not all(x['passed'] for x in c))"
           python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/westergaard-committed.json" $D/VALIDATION.json
           python3 -I research/tools/compare_evidence.py $D/reference-results/published_comparison.json "$RUNNER_TEMP/westergaard-published.json"
           python3 -I research/tools/compare_evidence.py $D/results/stabileo_results.json "$RUNNER_TEMP/westergaard-replay.json"

@@ -22,6 +22,13 @@
       "tolerance": 1e-8
     },
     {
+      "id": "slender",
+      "metric": "First period of a slender wedge (B = 0.1 H, 160 rows of 6 columns of triangles, same material) on the engine against the paper's T0 = H² / (2000 B): relative difference",
+      "observed": 0.00496,
+      "passed": true,
+      "tolerance": 0.02
+    },
+    {
       "id": "base-forces",
       "metric": "Shear and overturning moment that the engine's base reactions carry under Westergaard's pressure (Eq. 31 integrated exactly over each face segment, 20 000 terms), against Eqs. 37 and 39 summed to 200 000 terms, h = 600 ft, T = 4/3 s: largest relative difference",
       "observed": 3.42e-10,
