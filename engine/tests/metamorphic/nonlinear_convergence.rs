@@ -2451,11 +2451,7 @@ mod r3 {
                     step.displacements[1].ry,
                     initial.results.displacements[1].ry
                 );
-                close(
-                    step.load_factor * support_direction,
-                    input.initial_ds,
-                    input.tolerance,
-                );
+                close(step.load_factor, input.initial_ds, input.tolerance);
             }
         }
     }

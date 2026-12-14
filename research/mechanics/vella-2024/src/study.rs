@@ -101,7 +101,7 @@ pub fn convergence(alpha: f64, slenderness: f64, meshes: &[usize]) -> Result<Con
     let mut points = vec![];
     for &n in meshes {
         let strip = Strip { n, alpha, slenderness };
-        let (_, c) = prepare(&strip, START)?;
+        let (_, c) = prepare(&strip, START).map_err(|e| format!("inversion at {n} elements: {e}"))?;
         let quarter = natural(&strip, 0.25 * alpha * alpha)?;
         let s = spectrum(&strip, &mut Assembler::new(&strip), &quarter.q);
         let (omega_antisymmetric, omega_symmetric) = natural_frequencies(&s)?;

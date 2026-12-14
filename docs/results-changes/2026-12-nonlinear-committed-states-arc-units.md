@@ -51,8 +51,10 @@ are retried with a smaller radius.
 - Roorda's replay uses a radius of 0.8 and stays on the documented post-buckling branch, ending at
   load 2.1875668081 and corner rotation 0.4676217258. All 26 frames reproduce from the production
   solver and the published buckling/Koiter comparisons are unchanged.
-- Vella selects inverted candidates nearest to zero load, then requires both a negative relaxed
-  height and a stable antisymmetric tangent. Its regression covers 24, 48 and 96 elements.
+- Vella keeps the original crossing candidate first, with other inverted states nearest to zero
+  load as fallbacks. Acceptance requires a negative relaxed height and a stable antisymmetric
+  tangent. Its regression covers 24, 48 and 96 elements, and the fold is bracketed by height
+  continuation rather than by a continuation that stops before reaching it.
 
 The shallow Riks input uses a tighter solver tolerance (1e-8) and a fixed maximum radius of 0.05.
 The von Mises replay uses Δs=6.25 and 1400 steps. Acceptance tolerances and independent physical

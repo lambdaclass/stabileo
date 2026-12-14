@@ -3,7 +3,9 @@ use dedaliano_engine::types::Displacement;
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::fs;
+use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -433,6 +435,25 @@ fn same_evidence(a: &Value, b: &Value) -> bool {
     }
 }
 
+fn validation_matches(path: &Path, fresh: &Value) -> Result<bool, String> {
+    let comparator = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../tools/compare_evidence.py");
+    let mut child = Command::new("python3")
+        .arg("-I")
+        .arg(comparator)
+        .arg(path)
+        .arg("/dev/stdin")
+        .stdin(Stdio::piped())
+        .spawn()
+        .map_err(|e| e.to_string())?;
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all((serde_json::to_string_pretty(fresh).unwrap() + "\n").as_bytes())
+        .map_err(|e| e.to_string())?;
+    Ok(child.wait().map_err(|e| e.to_string())?.success())
+}
+
 fn execute(mode: &str) -> Result<bool, String> {
     let dir = reference_dir();
     let case_path = dir.join("arc_length_snap_through.json");
@@ -478,7 +499,7 @@ fn execute(mode: &str) -> Result<bool, String> {
             // float can differ between CPUs, so numbers must agree to 1e-12 relative and every
             // other field exactly. Within a run, step records are still compared bit for bit.
             let native_matches = same_evidence(&read_json(&dir.join("native-results.json"))?, &native_value);
-            let validation_matches = same_evidence(&read_json(&dir.join("VALIDATION.json"))?, &validation_value);
+            let validation_matches = validation_matches(&dir.join("VALIDATION.json"), &validation_value)?;
             let manifest_matches = read_json(&dir.join("MANIFEST.json"))? == manifest(&dir)?;
             let ok = native_matches && validation_matches && manifest_matches;
             println!(

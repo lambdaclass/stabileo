@@ -32,8 +32,8 @@ test('@smoke Lee frame replay, reduced-motion live run and stop', async ({ page 
   await page.goto(URL('en'));
   await expect(page.getByRole('heading', { name: 'Lee frame (1968)', exact: true })).toBeVisible();
   await expect(page.locator('body')).not.toContainText(/First version|review rounds?/);
-  await expect(page.getByTestId('lee-limit')).toHaveText('1.8658');
-  await expect(page.getByTestId('lee-native')).toHaveText('1.8658');
+  await expect(page.getByTestId('lee-limit')).toHaveText('1.8659');
+  await expect(page.getByTestId('lee-native')).toHaveText('1.8659');
   const comparison = page.locator('#comparison');
   await expect(comparison.locator('tbody tr')).toHaveCount(3);
   for (const [i, row] of published.checks.entries()) {
@@ -48,7 +48,7 @@ test('@smoke Lee frame replay, reduced-motion live run and stop', async ({ page 
   await expect(page.locator('.rs-verify a[href="#comparison"]')).toBeVisible();
   await expect(page.locator('.rs-verify')).toContainText('3 of 3 checks pass');
   await expect(page.locator('.rs-shell-article')).toContainText('Lee, Manuel & Rossow (1968) was not available to us');
-  await expect(page.getByTestId('lee-convergence')).toContainText('1.8658 kN at step 76');
+  await expect(page.getByTestId('lee-convergence')).toContainText('1.8659 kN at step 76');
   await expect(page.getByTestId('lee-convergence')).toContainText('1.8582 and 1.8563 kN');
   await expect(page.getByTestId('lee-convergence')).toContainText('less than 0.0001 kN');
   const slider = page.getByRole('slider', { name: 'Step' });
@@ -58,14 +58,14 @@ test('@smoke Lee frame replay, reduced-motion live run and stop', async ({ page 
   const lastY = Number(await chartPoint.getAttribute('cy'));
   await slider.fill('76');
   await expect.poll(async () => Number(await chartPoint.getAttribute('cy'))).toBeLessThan(lastY - 50);
-  await expect(slider).toHaveAttribute('aria-valuetext', 'Step 76: P = 1.8658 kN, downward displacement 48.708 cm');
-  await expect(page.getByTestId('lee-readout')).toHaveText('Step 76: P = 1.8658 kN, downward displacement 48.708 cm');
+  await expect(slider).toHaveAttribute('aria-valuetext', 'Step 76: P = 1.8659 kN, downward displacement 48.708 cm');
+  await expect(page.getByTestId('lee-readout')).toHaveText('Step 76: P = 1.8659 kN, downward displacement 48.708 cm');
   await page.getByRole('button', { name: 'Recompute live', exact: true }).click();
   await expect(page.getByTestId('lee-source')).toContainText(/Live computation · \d+\/200/, { timeout: 30_000 });
   await expect(slider).toHaveValue('1');
   await expect(page.getByTestId('lee-source')).toHaveText('Cached result · 200/200', { timeout: 100_000 }); // slow-ok: The WASM worker recomputes the nonlinear Lee frame path through all 200 steps.
   await expect(slider).toHaveValue('200');
-  await expect(page.getByTestId('lee-limit')).toHaveText('1.8658');
+  await expect(page.getByTestId('lee-limit')).toHaveText('1.8659');
   await page.getByRole('button', { name: 'Recompute live', exact: true }).click();
   await expect(page.getByTestId('lee-source')).toContainText(/Live computation · [1-9]/, { timeout: 30_000 });
   await page.getByRole('button', { name: 'Stop', exact: true }).click();
@@ -75,7 +75,7 @@ test('@smoke Lee frame replay, reduced-motion live run and stop', async ({ page 
   await page.getByRole('button', { name: 'Stop', exact: true }).click();
 });
 
-test('Lee frame reruns the solver with a finer mesh', async ({ page }) => {
+test('@slow Lee frame reruns the solver with a finer mesh', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => {
@@ -90,7 +90,7 @@ test('Lee frame reruns the solver with a finer mesh', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-lee-split', '2');
   await expect(page.getByText(/Replay: 20. Selected model: 40 Euler/)).toBeVisible();
   await expect(page.getByRole('combobox', { name: 'Elements' })).toHaveValue('2');
-  await expect(page.getByTestId('lee-source')).toHaveText('Cached result · 150/150', { timeout: 150_000 }); // slow-ok: 75 prefix runs of the 40-element path through the production WASM.
+  await expect(page.getByTestId('lee-source')).toHaveText('Cached result · 90/90', { timeout: 150_000 }); // slow-ok: 45 prefix runs of the 40-element path through the production WASM.
   await expect(page.getByTestId('lee-native')).toHaveText('1.8582');
   await expect(page.getByTestId('lee-limit')).toHaveText('1.8582');
 });
@@ -101,7 +101,7 @@ for (const [width, height] of [[360, 800], [390, 844], [844, 390], [810, 1080]])
       await page.setViewportSize({ width, height });
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.goto(URL(locale));
-      await expect(page.getByTestId('lee-limit')).toHaveText(/^1[.,]8658$/);
+      await expect(page.getByTestId('lee-limit')).toHaveText(/^1[.,]8659$/);
       const viewer = page.locator('.lee-pane .sfv');
       await expect(viewer).toBeInViewport({ ratio: 0.5 });
       expect((await viewer.boundingBox())!.height).toBeLessThanOrEqual(Math.max(280, height * .48) + 1);
@@ -116,7 +116,7 @@ for (const [width, height] of [[360, 800], [390, 844], [844, 390], [810, 1080]])
       const lastY = Number(await chartPoint.getAttribute('cy'));
       await slider.fill('76');
       await expect.poll(async () => Number(await chartPoint.getAttribute('cy'))).toBeLessThan(lastY - 50);
-      await expect(slider).toHaveAttribute('aria-valuetext', /76.*1[.,]8658.*48[.,]708/);
+      await expect(slider).toHaveAttribute('aria-valuetext', /76.*1[.,]8659.*48[.,]708/);
       await page.screenshot({ path: testInfo.outputPath(`lee-${locale}-${width}x${height}.png`), fullPage: true });
     });
   }

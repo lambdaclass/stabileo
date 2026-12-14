@@ -295,10 +295,10 @@ fn validation_arc_length_from_a_prestressed_arch_finds_the_limit_point() {
     let unit = 1.0;
     pattern.loads = vec![SolverLoad::Nodal(SolverNodalLoad { node_id: n / 2, fx: 0.0, fz: -unit, my: 0.0 })];
     let start = CorotationalStart2D { input: &model, displacements: &state };
-    let r = dedaliano_engine::solver::arc_length::solve_arc_length_from(&arc_input(pattern, 760, 0.2, 0.2), Some(&start)).unwrap();
+    let r = dedaliano_engine::solver::arc_length::solve_arc_length_from(&arc_input(pattern, 1200, 1.0, 1.0), Some(&start)).unwrap();
     let peak = r.steps.iter().map(|s| s.load_factor).fold(f64::MIN, f64::max);
     let at_peak = r.steps.iter().position(|s| s.load_factor == peak).unwrap();
-    assert!(at_peak + 1 < r.steps.len() && r.steps[at_peak + 1].load_factor < peak, "the path turns at the limit point");
+    assert!(at_peak + 1 < r.steps.len() && r.steps[at_peak + 1].load_factor < peak, "the path turns at the limit point: steps={} final={} peak={} at={}", r.steps.len(), r.final_load_factor, peak, at_peak);
     let load = |p: f64| {
         let mut m = model.clone();
         m.loads = vec![SolverLoad::Nodal(SolverNodalLoad { node_id: n / 2, fx: 0.0, fz: -p * unit, my: 0.0 })];

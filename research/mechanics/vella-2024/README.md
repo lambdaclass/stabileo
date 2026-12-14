@@ -137,7 +137,7 @@ The first asymmetric bifurcation solves tan(τ/2) = τ/2 in (2π, 3π). The anal
 Both envelopes take the maximum A over twelve phases of the same nonzero initial modal seed. The one-clamp runs start at ΔL/L = 0.2. In the separate zero-seed control, the moving clamp alone excites the asymmetric mode. Each envelope’s individual phase ratios are stored in phase order in `phase_amplifications`.
 
 Replay (default): |µ̇| = 0.01 (4.31 mm/s for the paper's strip), seed 10⁻³ rad, A = 34.4, snap at
-µ = 0.2273, 1.81 T_osc after µ*. Both clamps without a seed: largest |θ| was 6.763 × 10⁻¹⁰ rad at
+µ = 0.2273, 1.81 T_osc after µ*. Both clamps without a seed: largest |θ| was 4.549 × 10⁻¹⁰ rad at
 |µ̇| = 0.01–0.3 (round-off, amplified at slow rates). Fig. 2a's rates on the one-clamp protocol:
 1.8 mm/s (|µ̇| = 0.0042) gives A = 175, 246.6 mm/s (|µ̇| = 0.572) gives A = 1.07.
 
@@ -226,7 +226,7 @@ The catalogue area is `metamaterials`, the area of the catalogue's two other sna
 - Mesh: observed order within 0.2 of 2. Time step: amplification changes by less than 2 % from
   Δt = 0.005 to 0.0025 T_osc.
 - Both clamps without a seed: largest |θ| below 10⁻⁶ rad (a thousandth of the default seed); the
-  observed maximum of 6.763 × 10⁻¹⁰ rad is round-off amplified near the fold and differs between platforms.
+  observed maximum of 4.549 × 10⁻¹⁰ rad is round-off amplified near the fold and differs between platforms.
 - Bifurcation order: µ*/µ_A ≤ 0.995 at α = π/12 (observed 0.9879).
 - Critical heights: 10⁻⁴ αL between h_A, h* and the heights where the drawn branch's ω²_A and ω²_S
   cross zero, read by linear interpolation between branch points 0.002 αL apart (5 % of that
@@ -249,7 +249,7 @@ The catalogue area is `metamaterials`, the area of the catalogue's two other sna
   round-off amplified through Newton and the integrator: raising the dynamics' Newton floor by 37 %
   moved every dynamic number by at most 10⁻⁷ relative, and on Linux CI the Fig. 2c transition moved
   by 7 × 10⁻⁹. The absolute floor covers numbers that are round-off themselves, such as the
-  6.763 × 10⁻¹⁰ rad maximum asymmetry of the unseeded runs. Three kinds of number are worse conditioned and get
+  4.549 × 10⁻¹⁰ rad maximum asymmetry of the unseeded runs. Three kinds of number are worse conditioned and get
   bands from their conditioning instead:
   - A check's `observed` is a difference of close numbers; it may move by 10⁻³ of that check's
     tolerance, which cannot turn a verdict unless it sits within 0.1 % of the threshold.

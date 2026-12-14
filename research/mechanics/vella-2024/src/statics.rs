@@ -91,10 +91,9 @@ pub struct Path {
     pub states: Vec<Equilibrium>,
 }
 
-/// Production arc-length from `from` along `pattern`. The constraint ‖Δu‖² + Δλ²‖f_ref‖² mixes
-/// displacements (of order α) with loads (of order 150α EI/L² at the limit point); `stiffness`
-/// scales EI so both are of the same order and the predictor's direction test does not turn
-/// back at the limit point. Equilibrium shapes do not depend on it.
+/// Production arc-length from `from` along `pattern`, with radii in the engine's
+/// predictor-normalized metric. `stiffness` scales EI and the load together, so equilibrium
+/// shapes do not depend on it.
 #[allow(clippy::too_many_arguments)]
 fn arc_length(strip: &Strip, from: &Equilibrium, pattern: Clamps, stiffness: f64, ds: f64, max_ds: f64, steps: usize, stop: &mut dyn FnMut(&Equilibrium) -> bool, eigen: bool) -> Result<Path, String> {
     let start_input = strip.input_with(from.clamps, strip.alpha, false, stiffness);
@@ -148,7 +147,7 @@ fn arc_length(strip: &Strip, from: &Equilibrium, pattern: Clamps, stiffness: f64
 /// its limit point until it returns to zero on the inverted side; the last state is then
 /// relaxed to zero load.
 pub fn invert(strip: &Strip, natural: &Equilibrium, eigen: bool) -> Result<(Path, Equilibrium), String> {
-    let scale = 0.05;
+    let scale = 1.0;
     let mut crossings = 0;
     let mut last_load = 0.0;
     let mut stop = |s: &Equilibrium| {
@@ -159,19 +158,27 @@ pub fn invert(strip: &Strip, natural: &Equilibrium, eigen: bool) -> Result<(Path
         crossings > 0 && s.clamps.load > 0.0
     };
     let path = arc_length(strip, natural, Clamps { left: 0.0, right: 0.0, load: 1.0 }, 0.005, scale * strip.alpha, 4.0 * scale * strip.alpha, 4000, &mut stop, eigen)?;
-    let k = path
-        .states
-        .iter()
-        .enumerate()
-        .skip(1)
+    let last = path.states.last().map(|s| (s.clamps.load, s.height(strip))).unwrap_or((0.0, 0.0));
+    let minimum = path.states.iter().map(|s| s.height(strip)).fold(f64::INFINITY, f64::min);
+    let original = path.states.iter().enumerate().skip(1)
         .find(|(i, s)| s.height(strip) < 0.0 && path.states[i - 1].clamps.load <= 0.0 && s.clamps.load > 0.0)
-        .map(|(i, _)| i)
-        .ok_or("the load path did not reach the inverted state")?;
-    let from = &path.states[k];
-    let from_input = strip.input(from.clamps, strip.alpha, false);
-    let (inverted, _) = reach(strip, from, &from_input, Clamps { load: 0.0, ..from.clamps }, 4)?;
-    let inverted = settle(strip, &mut Assembler::new(strip), &inverted)?;
-    Ok((path, inverted))
+        .map(|(i, _)| i);
+    let mut candidates: Vec<_> = original.into_iter().map(|i| &path.states[i]).collect();
+    let mut remaining: Vec<_> = path.states.iter().enumerate()
+        .filter(|(i, s)| Some(*i) != original && s.height(strip) < 0.0)
+        .map(|(_, s)| s).collect();
+    remaining.sort_by(|a, b| a.clamps.load.abs().total_cmp(&b.clamps.load.abs()));
+    candidates.extend(remaining);
+    for from in candidates {
+        let from_input = strip.input(from.clamps, strip.alpha, false);
+        let Ok((inverted, _)) = reach(strip, from, &from_input, Clamps { load: 0.0, ..from.clamps }, 4) else { continue };
+        let Ok(inverted) = settle(strip, &mut Assembler::new(strip), &inverted) else { continue };
+        let mut assembler = Assembler::new(strip);
+        if inverted.height(strip) < 0.0 && mirror_stable(strip, &mut assembler, &inverted.q, -1.0) {
+            return Ok((path, inverted));
+        }
+    }
+    Err(format!("the load path did not reach the inverted state: no stable state after {} steps: scale={scale}, last={last:?}, minimum height={minimum}", path.states.len() - 1))
 }
 
 /// Production arc-length on the end-shortening with the load held at zero, both ends moving
@@ -310,8 +317,8 @@ fn converge(strip: &Strip, assembler: &mut Assembler, state: &Equilibrium, contr
 }
 
 /// The two critical points of the inverted branch: µ_A, where its lowest antisymmetric
-/// stiffness vanishes, and µ*, its fold. Both are bracketed on the production arc-length path,
-/// then refined along the symmetric branch parametrised by the midpoint height: µ_A by
+/// stiffness vanishes, and µ*, its fold. The fold is bracketed by height continuation,
+/// then both are refined along the symmetric branch parametrised by the midpoint height: µ_A by
 /// bisection on the sign of the antisymmetric tangent (Sylvester's inertia), µ* by a
 /// golden-section search for the least shortening.
 #[derive(Clone, Debug, Serialize)]
@@ -342,7 +349,26 @@ pub fn critical(strip: &Strip, inverted: &Equilibrium) -> Result<(Critical, Path
         least = least.min(s.clamps.shortening());
         s.clamps.shortening() > least + 0.002 * a2
     };
-    let coarse = release(strip, inverted, 0.02 * strip.alpha, 0.1 * strip.alpha, 4000, &mut stop, false)?;
+    let coarse = {
+        let mut states = vec![inverted.clone()];
+        let mut path_solver = Assembler::new(strip);
+        let h0 = inverted.height(strip);
+        let mut stopped = false;
+        for k in 1..=4000 {
+            let next = at_height(strip, &mut path_solver, states.last().unwrap(), h0 + k as f64 * 0.002 * strip.alpha, Free::Shortening)?;
+            stopped = stop(&next);
+            states.push(next);
+            if stopped { break; }
+        }
+        if !stopped {
+            return Err("no stop after 4000 height steps".into());
+        }
+        let points = states.iter().map(|s| PathPoint {
+            shortening: s.clamps.shortening(), load: s.clamps.load,
+            height: s.height(strip), mid_angle: s.mid_angle(strip), spectrum: None,
+        }).collect();
+        Path { points, states }
+    };
     let k = fold_index(&coarse)?;
     let mut assembler = Assembler::new(strip);
     let mut solver = Assembler::new(strip);
