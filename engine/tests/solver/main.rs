@@ -73,6 +73,8 @@ mod billah_1991;
 mod seed_1988;
 #[path = "../benchmarks/cross_1932.rs"]
 mod cross_1932;
+#[path = "../benchmarks/mander_1988.rs"]
+mod mander_1988;
 #[path = "../benchmarks/turner_1956.rs"]
 mod turner_1956;
 #[path = "../benchmarks/hrennikoff_1941.rs"]

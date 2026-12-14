@@ -1,0 +1,109 @@
+{
+  "checks": [
+    {
+      "id": "eq29",
+      "metric": "Equal confining stresses 0 to 0.3 f'co: largest |strength surface - Eq. 29| in f'cc/f'co",
+      "observed": 0.0,
+      "passed": true,
+      "tolerance": 1e-12
+    },
+    {
+      "id": "fig4-curves",
+      "metric": "Every point read from the curves of Fig. 4 left out of the fit (smallest confining stress 0.02 to 0.26 f'co): largest |surface - reading| in f'cc/f'co",
+      "observed": 0.017839414171,
+      "passed": true,
+      "tolerance": 0.025
+    },
+    {
+      "id": "curve",
+      "metric": "Core and cover of both columns at seven strains: largest |engine concrete_mander stress - reference.py| / f'cc",
+      "observed": 1.21e-10,
+      "passed": true,
+      "tolerance": 1e-9
+    },
+    {
+      "id": "circular-confined",
+      "metric": "circular column, confined core, at the reference's forty states (curvature and centroidal strain): largest |engine moment - reference.py| / peak moment",
+      "observed": 2.47e-10,
+      "passed": true,
+      "tolerance": 1e-6
+    },
+    {
+      "id": "circular-confined-axial",
+      "metric": "circular column, confined core, the same states: largest |engine axial force + axial load| / axial load",
+      "observed": 6.38e-10,
+      "passed": true,
+      "tolerance": 1e-6
+    },
+    {
+      "id": "circular-confined-load",
+      "metric": "circular column, confined core, solved as the page does (axial load and curvature prescribed): largest |engine moment - reference.py| / peak moment",
+      "observed": 9.5e-11,
+      "passed": true,
+      "tolerance": 1e-6
+    },
+    {
+      "id": "circular-hoop-fracture",
+      "metric": "circular column at the reference's curvature of first hoop fracture: |engine strain at the core edge + eps_cu| / eps_cu",
+      "observed": 3.94e-10,
+      "passed": true,
+      "tolerance": 1e-6
+    },
+    {
+      "id": "circular-unconfined",
+      "metric": "circular column, core without confinement, at the reference's forty states (curvature and centroidal strain): largest |engine moment - reference.py| / peak moment",
+      "observed": 2.08e-10,
+      "passed": true,
+      "tolerance": 1e-6
+    },
+    {
+      "id": "circular-unconfined-axial",
+      "metric": "circular column, core without confinement, the same states: largest |engine axial force + axial load| / axial load",
+      "observed": 6.22e-10,
+      "passed": true,
+      "tolerance": 1e-6
+    },
+    {
+      "id": "rectangular-confined",
+      "metric": "rectangular column, confined core, at the reference's forty states (curvature and centroidal strain): largest |engine moment - reference.py| / peak moment",
+      "observed": 3.66e-10,
+      "passed": true,
+      "tolerance": 1e-6
+    },
+    {
+      "id": "rectangular-confined-axial",
+      "metric": "rectangular column, confined core, the same states: largest |engine axial force + axial load| / axial load",
+      "observed": 1.567e-9,
+      "passed": true,
+      "tolerance": 1e-6
+    },
+    {
+      "id": "rectangular-confined-load",
+      "metric": "rectangular column, confined core, solved as the page does (axial load and curvature prescribed): largest |engine moment - reference.py| / peak moment",
+      "observed": 9.3e-11,
+      "passed": true,
+      "tolerance": 1e-6
+    },
+    {
+      "id": "rectangular-hoop-fracture",
+      "metric": "rectangular column at the reference's curvature of first hoop fracture: |engine strain at the core edge + eps_cu| / eps_cu",
+      "observed": 2.05e-10,
+      "passed": true,
+      "tolerance": 1e-6
+    },
+    {
+      "id": "rectangular-unconfined",
+      "metric": "rectangular column, core without confinement, at the reference's forty states (curvature and centroidal strain): largest |engine moment - reference.py| / peak moment",
+      "observed": 3.01e-10,
+      "passed": true,
+      "tolerance": 1e-6
+    },
+    {
+      "id": "rectangular-unconfined-axial",
+      "metric": "rectangular column, core without confinement, the same states: largest |engine axial force + axial load| / axial load",
+      "observed": 7.15e-10,
+      "passed": true,
+      "tolerance": 1e-6
+    }
+  ]
+}
