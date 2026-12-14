@@ -41,6 +41,7 @@ def frame(joints, supports, members, extra=None):
         (x0, z0), (x1, z1) = joints[m["start"]], joints[m["end"]]
         length = ((x1 - x0) ** 2 + (z1 - z0) ** 2) ** 0.5
         m["length"] = length
+        assert x0 == x1 or z0 == z1, f"{m['name']} is neither horizontal nor vertical; the exact stations assume it is"
         span = Q(x1) - Q(x0) + Q(z1) - Q(z0)
         stations = sorted({Q(k, SEGMENTS) for k in range(SEGMENTS + 1)} | {Q(p["at"]) / abs(span) for p in m.get("points", [])})
         chain = [ids[m["start"]]]

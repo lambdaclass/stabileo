@@ -58,7 +58,7 @@ pub fn model(case: &Value, frame: &Value, supports: Supports, loaded: bool) -> S
                 match &supports {
                     Supports::Held(theta, delta) => {
                         let floor = frame["floors"].as_array().map(|fl| fl.iter().position(|x| names(&x["joints"]).contains(&name))).unwrap_or(None);
-                        let dx = floor.map(|k| delta[k]).unwrap_or(0.0);
+                        let dx = floor.and_then(|k| delta.get(k).copied()).unwrap_or(0.0);
                         add(&name, json!({"type": "fixed", "dx": dx, "dz": 0.0, "dry": -theta.get(&name).copied().unwrap_or(0.0)}));
                     }
                     _ => add(&name, json!({"type": if names(&frame["fixedJoints"]).contains(&name) { "fixed" } else { "pinned" }})),

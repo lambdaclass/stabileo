@@ -74,7 +74,7 @@ function assemble(key: FrameKey, coords: [string, number, number][], defs: Membe
   for (const d of defs) {
     const [, x0, z0] = at(d.start);
     const [, x1, z1] = at(d.end);
-    const length = Math.abs(x1 - x0 + z1 - z0);
+    const length = Math.hypot(x1 - x0, z1 - z0);
     const chain = [joints[d.start]];
     for (let k = 1; k < SEGMENTS; k++) {
       nodes.push([nodes.length + 1, (SEGMENTS * x0 + k * (x1 - x0)) / SEGMENTS, (SEGMENTS * z0 + k * (z1 - z0)) / SEGMENTS]);
@@ -283,6 +283,23 @@ export function restraint(b: Built, cw: Ends): number[] {
   return b.floors.map((_, f) => shear[f + 1] - shear[f]);
 }
 
+/** Gaussian elimination with partial pivoting; refuses a singular system. */
+export function gauss(a: number[][], b: number[]): number[] {
+  const n = b.length;
+  const m = a.map((row, i) => [...row, b[i]]);
+  for (let c = 0; c < n; c++) {
+    const p = m.slice(c).reduce((best, row, k) => (Math.abs(row[c]) > Math.abs(m[best][c]) ? c + k : best), c);
+    [m[c], m[p]] = [m[p], m[c]];
+    if (!(Math.abs(m[c][c]) > 1e-300)) throw new Error('singular system');
+    for (let k = 0; k < n; k++) {
+      if (k === c) continue;
+      const f = m[k][c] / m[c][c];
+      for (let j = c; j <= n; j++) m[k][j] -= f * m[c][j];
+    }
+  }
+  return m.map((row, i) => row[n] / row[i]);
+}
+
 export type Correction = { theta: Record<string, number>; delta: number[]; held: Ends; final: Ends; coefficients: number[]; restraint: number[]; unbalance: number };
 
 /** Pilkey's correction for sway, by moment distribution with `cycles` cycles: the frame held at the floors, then each floor displaced 1 m alone with column fixed-end moments 6 E I / h^2, every case distributed, and the cases mixed so that each floor is in equilibrium. */
@@ -299,9 +316,7 @@ export function swayCorrection(b: Built, fem: Ends, scheme: Scheme, cycles: numb
   });
   const r0 = restraint(b, last.held);
   const rs = cases.map((c) => restraint(b, c.held));
-  const [[a, c], [d, e]] = [[rs[0][0], rs[1][0]], [rs[0][1], rs[1][1]]];
-  const det = a * e - c * d;
-  const coefficients = [(-r0[0] * e + c * r0[1]) / det, (-a * r0[1] + d * r0[0]) / det];
+  const coefficients = gauss(b.floors.map((_, f) => cases.map((_, c) => rs[c][f])), r0.map((v) => -v));
   const mix = (pick: (row: Row) => Ends) => Object.fromEntries(Object.keys(last.held).map((k) => [k, [0, 1].map((x) => pick(last)[k][x] + coefficients.reduce((s, cf, n) => s + cf * pick(cases[n])[k][x], 0)) as [number, number]]));
   const theta = Object.fromEntries(b.free.map((j) => [j, last.theta[j] + coefficients.reduce((s, cf, n) => s + cf * cases[n].theta[j], 0)]));
   const final = mix((r) => r.held);

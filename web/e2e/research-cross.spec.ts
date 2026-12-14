@@ -39,8 +39,10 @@ test('the article links rerun the engine live, Pilkey’s bent is corrected for 
   expect(shared.m).toBe('2d');
   expect(shared.e).toHaveLength(14);
   expect(shared.l).toHaveLength(1);
-  type Hooks = { hasAnalysisResults(): boolean };
+  type Hooks = { hasAnalysisResults(): boolean; freshMaxMoment(): number | null };
   await expect.poll(() => popup.evaluate(() => (window as unknown as { __stabileo?: Hooks }).__stabileo?.hasAnalysisResults()), { timeout: 60_000 }).toBe(true); // slow-ok: the editor loads its WASM before solving the frame.
+  const peak = await popup.evaluate(() => (window as unknown as { __stabileo: Hooks }).__stabileo.freshMaxMoment());
+  expect(Math.abs(peak! - 1116.33)).toBeLessThan(0.05);
   await popup.close();
   await page.getByRole('button', { name: 'Restart', exact: true }).click();
   await expect(page.getByTestId('source')).toContainText('Precomputed replay (same solver)');

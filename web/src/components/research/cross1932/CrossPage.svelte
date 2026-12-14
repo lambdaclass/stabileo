@@ -80,6 +80,9 @@
   const fill = (s: string, v: Record<string, string>) => s.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m);
   const kn = (v: number, dp = 2) => num(v, { dp });
   const fem = paper.fig1.fixedEndMoments;
+  const AT_C = ['BC', 'CF', 'CD', 'CG'] as const;
+  const unbalanceC = Math.abs(fem.CB + fem.CG - (fem.CF + fem.CD));
+  const stiffnessC = AT_C.reduce((s, m) => s + paper.fig1.relativeIOverL[m], 0);
   const ref = replayed;
   const refExact = stateEnds(ref.exact, ref.built);
   const pilkeyCheck = (id: string) => published.checks.find((c) => c.id === id)!.computed;
@@ -89,7 +92,7 @@
     kAB: num(paper.fig1.relativeIOverL.AB), kBC: num(paper.fig1.relativeIOverL.BC), kCD: num(paper.fig1.relativeIOverL.CD), kDE: num(paper.fig1.relativeIOverL.DE),
     kCF: num(paper.fig1.relativeIOverL.CF), kCG: num(paper.fig1.relativeIOverL.CG),
     femBC: num(fem.BC), femC: num(fem.CD), femD: num(fem.DC), femCF: num(fem.CF), femF: num(fem.F), femG: num(fem.G), femT: num(fem.cantilever),
-    u: num(30), fC: '4 : 2 : 5 : 1', dC: [10, 5, 12.5, 2.5].map((v) => num(v)).join('; '),
+    u: num(unbalanceC), fC: AT_C.map((m) => num(paper.fig1.relativeIOverL[m])).join(' : '), dC: AT_C.map((m) => num((unbalanceC * paper.fig1.relativeIOverL[m]) / stiffnessC)).join('; '),
     cdExact: kn(refExact.CD[0]), cd6: kn(paper.table1.values[5][4]),
     u0: kn(ref.rows[0].unbalance, 0), u6: kn(ref.rows[6].unbalance), g6: num(ref.convergence.forward[6], { sig: 2 }),
     held: num(pilkeyCheck('pilkey-girder-held'), { dp: 1 }), sway: num(pilkeyCheck('pilkey-girder-sway'), { dp: 1 }), pct: num(pilkeyCheck('pilkey-sway-percent'), { dp: 2 }),

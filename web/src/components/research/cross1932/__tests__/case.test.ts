@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import reference from '../../../../../../research/benchmarks/cross-1932/reference-results/reference.json';
 import {
-  benchmark, buildCross, buildPilkey, convergedAt, crossDefaults, crossEnds, CYCLES, defaults, distribute, editorModel, externals, geometry, largestDifference,
+  benchmark, buildCross, gauss, buildPilkey, convergedAt, crossDefaults, crossEnds, CYCLES, defaults, distribute, editorModel, externals, geometry, largestDifference,
   paper, replay, replayRun, restraint, run, SCHEMES, solveState, stateEnds, swayCorrection, tableEntry, toCw, type Ends, type Wasm,
 } from '../case';
 
@@ -72,6 +72,12 @@ describe('Cross (1932), moment distribution against the engine', () => {
     expect(worst(crossEnds(c.final), reference.pilkey.correction.final)).toBeLessThan(1e-8);
     expect(restraint(live.built, toCw(p.held, live.built)).map((v) => Math.abs(v))).toEqual(reference.pilkey.restraint.map((v) => expect.closeTo(Math.abs(v), 5)));
     for (const s of SCHEMES) expect(run(w, { ...defaults(), frame: 'pilkey', scheme: s }).pilkey!.corrected[CYCLES]).toBeTruthy();
+  });
+
+  it('solves the floor equations of any size and refuses a singular one', () => {
+    const x = gauss([[2, 1, 0], [1, 3, 1], [0, 1, 4]], [3, 5, 5]);
+    x.forEach((v) => expect(v).toBeCloseTo(1, 12));
+    expect(() => gauss([[1, 2], [2, 4]], [1, 2])).toThrow('singular');
   });
 
   it('draws the moment diagram on the tension side and exports the frame to the editor', () => {
