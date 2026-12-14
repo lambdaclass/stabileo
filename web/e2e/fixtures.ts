@@ -2,7 +2,10 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { test as base, expect, type Page } from '@playwright/test';
+import { test as base, expect, type Locator, type Page } from '@playwright/test';
+import { BUILD_FEATURES } from './build-features';
+import type { GlobalSolveOutcome } from '../src/lib/engine/live-calc';
+import { plateMeshExample } from '../src/lib/store/__tests__/fixtures/plate-mesh-example';
 
 /**
  * A project a spec writes stands for one made in this build: stamped as solved with it, so opening
@@ -95,6 +98,14 @@ export interface TestHooks {
   isBaselineStale(): boolean;
   solveCount(): number;
   modelVersion(): number;
+  nodeScreenPos(id: number): { x: number; y: number } | null;
+  diagramMembers(): number;
+  hasDrawnResults(): boolean;
+  hasAnalysisResults(): boolean;
+  verticalReaction2D(): number | null;
+  verticalReaction3D(): number | null;
+  screenFrame(): { drawn: boolean; held: boolean; diagram: string; maxMoment: number | null };
+  freshMaxMoment(): number | null;
   designRunId(): string | null;
   displayStatus(id: number): string;
   displayRatio(id: number): number | null;
@@ -171,11 +182,25 @@ export interface TestHooks {
 
 /** Actions a spec may drive — the same operations the UI controls perform. */
 export interface TestActions {
+  moveNode(id: number, x: number, y: number, z: number): void;
+  showWorkspace(mode: '2d' | '3d'): void;
+  setLiveCalc(enabled: boolean): void;
+  setReactionView(enabled: boolean): void;
+  reactionsShown(): boolean;
+  holdScreen(): void;
+  releaseScreen(): void;
+  selectElements(ids: number[]): void;
+  updateSection(id: number, data: unknown): void;
+  updateLoad(id: number, data: Record<string, unknown>): boolean;
   seedSelfCheckWarning(count?: number, cases?: number): void;
-  loadExample(name: string): Promise<void>;
+  loadExample(name: string, source?: 'publishedGallery'): Promise<void>;
+  loadModelData(json: Record<string, unknown>): void;
+  tieNodes(masterNode: number, slaveNode: number, dofs: number[]): void;
   /** Open a project from its `.ded` JSON, as File → Open does. False when refused. */
   loadProject(file: Record<string, unknown>): boolean;
-  solve(): Promise<void>;
+  solve(): Promise<GlobalSolveOutcome | void>;
+  setMeshBeforeAnalysis?(on: boolean): void;
+  solveOnMainThread(): string | null;
   openDesignTab(): void;
   computeDemands(): unknown;
   codeCheck(): unknown;
@@ -244,6 +269,8 @@ export async function bootPro(page: Page, appLocale = 'en'): Promise<void> {
       // exercise it, so it is turned on as a reader turns it on. `design-optional.spec.ts` covers
       // the default.
       localStorage.setItem('stabileo-design-in-pro', '1');
+      localStorage.setItem('stabileo-start-card', 'off');
+      localStorage.setItem('stabileo-panel-side', 'right'); localStorage.setItem('stabileo-panel-open', 'closed');
     } catch { /* private mode */ }
   }, { loc: appLocale, bootKey });
 
@@ -266,16 +293,18 @@ export async function bootPro(page: Page, appLocale = 'en'): Promise<void> {
  * needs Spanish sets `test.use({ appLocale: 'es' })` — which is how the bilingual journeys
  * prove that engine output is translated rather than pasted.
  */
-export const test = base.extend<{ pro: Page; appLocale: string; recheckNotice: 'acknowledge' | 'assert' }>({
+export const test = base.extend<{ pro: Page; appLocale: string; recheckNotice: 'continue' | 'assert' }>({
   appLocale: ['en', { option: true }],
   /**
    * The re-check notice (`RecheckNotice.svelte`) opens over a project solved with an earlier
    * results version, which every committed fixture becomes at the next results-version bump.
-   * By default it is acknowledged whenever it would block an action, so a bump does not fail
-   * specs that are about something else (eight of them did, the last time). A spec about the
-   * notice itself sets `test.use({ recheckNotice: 'assert' })` and sees it untouched.
+   * By default, whenever it would block an action, it is closed the way a person closes it:
+   * «Continue, results stay marked stale», which keeps the results stale and the banner up. A
+   * bump then does not fail specs that are about something else (eight of them did, the last
+   * time). A spec about the notice itself sets `test.use({ recheckNotice: 'assert' })` and sees
+   * it untouched.
    */
-  recheckNotice: ['acknowledge', { option: true }],
+  recheckNotice: ['continue', { option: true }],
   /**
    * `page.goto` to the application, with the test hooks asked for, returns once the hooks are
    * there. The application is loaded on demand (main.ts imports it for an app address), so it can
@@ -283,7 +312,7 @@ export const test = base.extend<{ pro: Page; appLocale: string; recheckNotice: '
    * `goto` used to find it already installed beside an application that mounted at once.
    */
   page: async ({ page, recheckNotice }, use) => {
-    if (recheckNotice === 'acknowledge') {
+    if (recheckNotice === 'continue') {
       await page.addLocatorHandler(page.getByTestId('recheck-notice'), async () => {
         await page.getByTestId('recheck-ack').check();
         await page.getByTestId('recheck-later').click();
@@ -347,6 +376,15 @@ export const test = base.extend<{ pro: Page; appLocale: string; recheckNotice: '
  */
 export const ROLLED_BEAMS = { ids: [88, 151, 153, 157, 164], degrees: 20 } as const;
 
+/** The core base nodes `pro-edificio-7p` was released without, before `example-core-foundation` held them. */
+export const RELEASED_CORE_NODES = [118, 119, 120] as const;
+
+/** Release `RELEASED_CORE_NODES` in the loaded seven-storey model, so its core stands on node 1 alone. */
+export async function releaseCore(page: Page): Promise<void> {
+  const removed = await page.evaluate((ids) => window.__stabileoActions.releaseNodes([...ids]), RELEASED_CORE_NODES);
+  expect(removed, 'each released core node was held in the loaded example').toBe(RELEASED_CORE_NODES.length);
+}
+
 /** Turn `ROLLED_BEAMS` in the loaded model. */
 export async function turnRolledBeams(page: Page): Promise<void> {
   await page.evaluate(({ ids, degrees }) => window.__stabileoActions.turnElements([...ids], degrees), ROLLED_BEAMS);
@@ -354,29 +392,33 @@ export async function turnRolledBeams(page: Page): Promise<void> {
 
 /** Load a fixture and wait for the model to settle. */
 /**
- * Columns at every intersection of the grid, then beams along its axes, through the Building
- * panel's column and beam tools (one placement each, as a person does it). `levelTo` stops both at
- * a level. Leaves the Building panel on its beams tool.
+ * Columns at every intersection of the grid, then beams along its axes, placed between the axes as
+ * code builds a frame (`model/building/grid-frame.ts`): the Building mode draws over templates, and
+ * these specs need a building, not that gesture. `levelTo` stops both at a level.
  */
 export async function placeFrameFromGrid(page: Page, opts: { levelTo?: string } = {}): Promise<void> {
-  await page.getByTestId('building-tab-columns').click();
-  if (opts.levelTo) await page.getByTestId('building-level-to').selectOption({ label: opts.levelTo });
-  await page.getByTestId('building-columns-place').click();
-  await expect(page.getByTestId('building-result')).toBeVisible();
-  await page.getByTestId('building-tab-beams').click();
-  if (opts.levelTo) await page.getByTestId('building-level-to').selectOption({ label: opts.levelTo });
-  await page.getByTestId('building-beams-place').click();
-  await expect(page.getByTestId('building-result')).toBeVisible();
+  const made = await page.evaluate((o) => window.__stabileoActions.frameOnGrid({ ...(o.levelTo ? { levelTo: o.levelTo } : {}) }), opts);
+  expect(made.length, 'the grid has axes and levels').toBe(2);
 }
 
-/** Slabs in every bay, from the Building panel's slab tool. */
+/** Slabs in every bay, as code places them between the axes. */
 export async function placeSlabsFromGrid(page: Page): Promise<void> {
-  await page.getByTestId('building-tab-slabs').click();
-  await page.getByTestId('building-place-slabs').click();
-  await expect(page.getByTestId('building-result')).toBeVisible();
+  const made = await page.evaluate(() => window.__stabileoActions.frameOnGrid({ columns: false, beams: false, slabs: true }));
+  expect(made[0] ?? 0, 'slabs placed').toBeGreaterThan(0);
 }
 
-export async function loadModel(page: Page, name: string): Promise<number[]> {
+export async function loadPlateMeshExample(page: Page): Promise<void> {
+  await withCrashGuard(page, page.evaluate(model => window.__stabileoActions.loadModelData(model), plateMeshExample()));
+}
+
+export async function loadModel(
+  page: Page,
+  name: string,
+  { meshBeforeAnalysis }: { meshBeforeAnalysis?: boolean } = {},
+): Promise<number[]> {
+  if (meshBeforeAnalysis !== undefined) {
+    await page.evaluate(on => window.__stabileoActions.setMeshBeforeAnalysis?.(on), meshBeforeAnalysis);
+  }
   await withCrashGuard(page, page.evaluate(async (n) => {
     await window.__stabileoActions.loadExample(n);
   }, name));
@@ -560,18 +602,18 @@ export async function solveModel(page: Page): Promise<void> {
 
   const solved = withCrashGuard(
     page,
-    page.evaluate(async () => { await window.__stabileoActions.solve(); }),
-  ).then(() => 'done' as const);
-  solved.catch(() => { /* reported below, or irrelevant once the page is gone */ });
+    page.evaluate(() => window.__stabileoActions.solve()),
+  );
   let timer: ReturnType<typeof setTimeout> | undefined;
   const deadline = new Promise<'timeout'>((resolve) => {
     timer = setTimeout(() => resolve('timeout'), SOLVE_DEADLINE_MS);
   });
-  const outcome = await Promise.race([solved, deadline]);
-  clearTimeout(timer);
+  const outcome = await Promise.race([solved, deadline]).finally(() => {
+    clearTimeout(timer);
+    page.off('console', onConsole);
+  });
 
   if (outcome === 'timeout') {
-    page.off('console', onConsole);
     const elapsed = Math.round((Date.now() - started) / 1000);
     const fellBack = solveFallbacks.length > 0 || localFallbacks.length > 0;
     throw new Error(
@@ -585,7 +627,7 @@ export async function solveModel(page: Page): Promise<void> {
     );
   }
 
-  page.off('console', onConsole);
+  if (outcome && !outcome.ok) throw new Error(outcome.error);
 
   await expect.poll(() => page.evaluate(() => window.__stabileo.solveCount()), { timeout: 90_000 })
     .toBeGreaterThan(before);
@@ -613,6 +655,43 @@ export async function openBasicProjectPanel(page: Page): Promise<void> {
   const panel = page.locator('[data-testid="basic-panel"][data-panel="project"]');
   if (await panel.count() === 0) await page.getByTestId('hdr-project').click();
   await expect(panel, 'the Básico project panel is showing').toBeVisible();
+}
+
+/** The header's tab switcher: the tabs are rows of the list it opens, at every width. */
+export async function openTabList(page: Page): Promise<void> {
+  const panel = page.getByTestId('tab-switcher-panel');
+  if (await panel.count() === 0) await page.getByTestId('tab-switcher').click();
+  await expect(panel).toBeVisible();
+}
+
+export async function closeTabList(page: Page): Promise<void> {
+  const panel = page.getByTestId('tab-switcher-panel');
+  if (await panel.count()) await page.keyboard.press('Escape');
+  await expect(panel).toHaveCount(0);
+}
+
+/** Every tab's mode badge, in order ("2D", "3D", "PRO", "3D → 2D"…). */
+export async function tabModes(page: Page): Promise<string[]> {
+  await openTabList(page);
+  const modes = await page.getByTestId('tab-switcher-row').evaluateAll((rows) => rows.map((r) => r.getAttribute('data-mode') ?? ''));
+  await closeTabList(page);
+  return modes;
+}
+
+export async function tabCount(page: Page): Promise<number> {
+  return Number(await page.getByTestId('tab-switcher').getAttribute('data-count'));
+}
+
+export async function switchToTab(page: Page, index: number): Promise<void> {
+  await openTabList(page);
+  await page.getByTestId('tab-switcher-row').nth(index).getByTestId('tab-switcher-tab').click();
+  await expect(page.getByTestId('tab-switcher-panel')).toHaveCount(0);
+}
+
+export async function addTab(page: Page): Promise<void> {
+  await openTabList(page);
+  await page.getByTestId('tab-switcher-new').click();
+  await expect(page.getByTestId('tab-switcher-panel')).toHaveCount(0);
 }
 
 export { expect };
@@ -713,6 +792,7 @@ const PLACE: Record<string, { step: string; rail: string }> = {
   list: { step: 'size', rail: 'desk-rail-list' },
   steel: { step: 'size', rail: 'desk-rail-steel' },
   connections: { step: 'size', rail: 'desk-rail-connections' },
+  steelInventory: { step: 'size', rail: 'desk-rail-steelInventory' },
   codes: { step: 'size', rail: 'desk-rail-codes' },
   detailing: { step: 'detail', rail: 'desk-rail-detailing' },
   documents: { step: 'document', rail: 'desk-rail-documents' },
@@ -788,6 +868,29 @@ export async function leaveDesign(page: Page): Promise<void> {
   await expect(page.getByTestId('design-desk')).toBeHidden();
 }
 
+/** The 25 mm covers the RC design specs were written under, before the defaults became CIRSOC 201-2025 Table 20.5.1.3.1's (`suite-covers.ts` in the unit suites). */
+export async function stateSuiteCovers(page: Page): Promise<void> {
+  await designPlace(page, 'designData');
+  for (const kind of ['beam', 'column', 'footing']) {
+    const input = page.getByTestId(`design-data-cover-${kind}`);
+    await input.fill('25');
+    await input.press('Enter');
+    await expect(input).toHaveValue('25');
+  }
+  await designPlace(page, 'list');
+}
+
+/** The beams' role in the lateral-force-resisting system, set in the design data's chapter 18 section, which opens folded. */
+export async function setLateralBeams(page: Page, role: string): Promise<void> {
+  if (!BUILD_FEATURES.proRcSheets) {
+    await page.getByTestId('design-data-lateral-beams').selectOption(role);
+    return;
+  }
+  const seismic = page.getByTestId('design-options-seismic').first();
+  if (!(await seismic.evaluate((d) => (d as HTMLDetailsElement).open))) await seismic.locator('> summary').click();
+  await seismic.getByTestId('design-data-lateral-beams').selectOption(role);
+}
+
 /**
  * Declare the beams NOT part of the lateral-force-resisting system, through the design data
  * panel, and come back to the design table. Call it after `loadModel` and before designing.
@@ -801,7 +904,7 @@ export async function leaveDesign(page: Page): Promise<void> {
  */
 export async function declareBeamsNotLateral(page: Page): Promise<void> {
   await designPlace(page, 'designData');
-  await page.getByTestId('design-data-lateral-beams').selectOption('gravity');
+  await setLateralBeams(page, 'gravity');
   await designPlace(page, 'list');
 }
 
@@ -838,12 +941,12 @@ export async function clickStage(page: Page, stage: string): Promise<void> {
 }
 
 /**
- * The model ribbon's tools for building and design (the building constructor, the foundations,
- * the physical elements, the generators) are behind «More tools» (`ProGroup.menu`), opened on
- * demand. Every other command is on the ribbon itself. This presses a ribbon command wherever it
- * lives, opening that menu first when the command is inside it.
+ * The model ribbon's modelers (building, bridge, foundations, generators) are behind «Modelers»
+ * (`ProGroup.menu`), opened on demand; the physical elements are Specifications' first part.
+ * Every other command is on the ribbon itself. This presses a ribbon command wherever it lives,
+ * opening that menu, or that part, first.
  */
-export const MORE_TOOLS = ['building', 'foundations', 'physical', 'generators'] as const;
+export const MORE_TOOLS = ['building', 'bridge', 'foundations', 'generators'] as const;
 /*
  * The Design stage's commands are places of the desk (interface A); the ribbon draws them only
  * while the desk is not on screen. A spec that pressed one goes to its place instead.
@@ -852,7 +955,29 @@ const DESIGN_CMD: Record<string, DesignPlace> = {
   design: 'list', designList: 'list', designData: 'designData', designPrepare: 'prepare', steel: 'steel',
   connections: 'connections', otherCodes: 'otherCodes', detailing: 'detailing', documents: 'documents',
 };
+/** One of the results panel's tables, chosen from its outputs list. */
+export async function resultTable(page: Page, id: string): Promise<void> {
+  const item = page.getByTestId(`res-tab-${id}`);
+  const tablesTab = page.getByTestId('pr-results-tab-tables');
+  if (await tablesTab.count() && (await tablesTab.getAttribute('aria-selected')) !== 'true') await tablesTab.click();
+  if (!(await item.isVisible())) await page.getByTestId('res-section').click();
+  await item.click();
+}
+
+/** A result of the Analyse stage, which the ribbon lists under one button: opens that list first when the result is not in view. */
+export async function resultCmd(page: Page, id: string): Promise<Locator> {
+  const cmd = page.getByTestId(`pr-cmd-${id}`);
+  if (!(await cmd.isVisible())) await page.getByTestId('pr-more-diagrams').click();
+  return cmd;
+}
+
 export async function ribbonCmd(page: Page, id: string): Promise<void> {
+  if (id === 'physical') {
+    await page.getByTestId('pr-stage-model').click();
+    await page.getByTestId('pr-cmd-specifications').click();
+    await page.getByTestId('spec-section-physical').click();
+    return;
+  }
   if (DESIGN_CMD[id] && !(await page.getByTestId(`pr-cmd-${id}`).isVisible())) { await designPlace(page, DESIGN_CMD[id]!); return; }
   const cmd = page.getByTestId(`pr-cmd-${id}`);
   if ((MORE_TOOLS as readonly string[]).includes(id) && !(await cmd.isVisible())) {

@@ -13,7 +13,7 @@ import { describe, it, expect } from 'vitest';
 import { checkBasePlate } from '../base-plate';
 import { pryingCapacity } from '../prying';
 
-const base = { column: { d: 240, bf: 240, tf: 17 }, plate: { N: 400, B: 400, t: 25, Fy: 240 }, concrete: { fc: 25 }, anchors: { count: 4, diameter: 20, Fu: 370, edge: 50 } };
+const base = { column: { d: 240, bf: 240, tf: 17 }, plate: { N: 400, B: 400, t: 25, Fy: 240 }, concrete: { fc: 25, A2: 4 * 400 * 400 }, anchors: { count: 4, diameter: 20, Fu: 370, edge: 50 } };
 
 describe('a base plate', () => {
   it('bears on concrete and bends as a cantilever under compression', () => {
@@ -23,6 +23,10 @@ describe('a base plate', () => {
     expect(j8.capacity).toBeCloseTo(25.5, 6);
     expect(pl.demand).toBeCloseTo(30.6, 1);
     expect(pl.ratio).toBeGreaterThan(1);
+  });
+  it('takes √(A2/A1) = 1 when no larger support is described (J.8)', () => {
+    const r = checkBasePlate({ ...base, concrete: { fc: 25 }, Pu: 1500 });
+    expect(r.checks.find((c) => c.key === 'J.8')!.capacity).toBeCloseTo(0.6 * 0.85 * 25, 9);
   });
   it('puts the anchors in tension under a large moment', () => {
     const r = checkBasePlate({ ...base, Pu: 300, Mu: 150 });

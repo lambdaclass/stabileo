@@ -28,7 +28,7 @@ export interface SteelSectionConstants {
  * depends only on the fields in the key. A result computed without the engine is not kept, so
  * the first call after it starts gets the geometry's values.
  */
-const CACHE_LIMIT = 512;
+const CACHE_LIMIT = 2048;
 const cache = new Map<string, SteelSectionConstants>();
 const keyOf = (s: Sec) => JSON.stringify([
   s.name, s.shape, s.a, s.b, s.h, s.tw, s.tf, s.t, s.j, s.iy, s.iz, s.rotation,

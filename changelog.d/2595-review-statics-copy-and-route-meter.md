@@ -1,0 +1,5 @@
+### Fixed
+
+#### Rigid-member, hinge, thermal-gradient, smooth-orbit and method-of-sections text say what the solver does
+
+In every locale, the kinematics course says that the end-displacement projection of an axially rigid member equals its thermal elongation αΔTL and that only its mechanical elongation is zero; the force-method hinge note says that k hinged ends at a node release k − 1 conditions only where no support or rotational spring holds the node's rotation, and k where one does; the thermal-gradient tooltip says that a warmer bottom face bends the member as a sagging moment, so a simply supported span deflects downward at midspan; the smooth-orbit help describes the low-detail wireframe the setting turns on rather than camera inertia; and the method-of-sections table calls interior points where V = 0 stationary points, extrema only where V changes sign. The route-size meter fails when an offered locale has no public dictionary chunk and names a missing manifest entry instead of crashing. (#2595)

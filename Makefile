@@ -2,7 +2,7 @@
        lint.engine gen.result-sites test.engine.units-types check.engine.acceptance-models test.engine.gates test.engine.metamorphic test.engine.invariance.quick test.engine.mechanism-fuzz.quick test.engine.mechanism-fuzz.long test.engine.mechanism-fuzz.replay test.engine.suite test.engine.differential.quick test.engine.differential.full bench.engine test.engine.benches mutants.engine mutants.safety.report mutants.safety.record \
        web.deps typecheck.web typecheck.web.baseline typecheck.web.units typecheck.web.svelte test.web.unit test.web.build web.build.tested test.web.build.shared test.web.timing test.web.results snapshots-update check.results-snapshot-gate test.web.determinism e2e.web.setup e2e.web.build e2e.web.smoke e2e.web.slow e2e.web.timing e2e.web.visual e2e.web.flaky \
        perf.lighthouse.deps perf.lighthouse \
-       test.ci-scripts test.nightly-scripts test.infra.caddy test.infra.caddy.redirects check.web.translations check.web.route-size \
+       test.ci-scripts test.web.route-budget test.nightly-scripts test.infra.caddy test.infra.caddy.redirects check.web.translations check.web.route-size \
        test test.engine test.engine.benchmark-protocol test.backend test.backend.file test.web test.ai-backend test.inventory test-changed check.quick check.fast check.fail-closed lint.repo test.agent-mistakes test.web.fast \
        lint.backend format format.backend \
        wasm web.setup web.run web.build admin.run admin.build \
@@ -188,15 +188,15 @@ check.quick:
 	BASE=$(BASE) scripts/check-quick.sh
 
 check.fast: web/node_modules/@playwright/test/cli.js
-	$(MAKE) -j5 --output-sync=target lint.repo check.changelog check.issue-reproducers check.fail-closed typecheck.web test.web.fast test.ci-scripts check.web.production-parity
+	$(MAKE) -j5 --output-sync=target lint.repo check.changelog check.issue-reproducers check.fail-closed typecheck.web test.web.fast test.ci-scripts check.web.production-parity test.web.pro-plates-switch
 
 test.web.fast:
-	$(MAKE) test.web.unit.production UNIT_AREA= SHARD= FILTER= FILE='src/lib/i18n/__tests__/locale-coverage.test.ts src/lib/i18n/__tests__/engine-purity.test.ts src/lib/utils/__tests__/harness-architecture.test.ts src/lib/store/__tests__/recheck.test.ts src/lib/legacy-projects/__tests__/judge.test.ts'
+	$(MAKE) test.web.unit.production UNIT_AREA= SHARD= FILTER= FILE='src/lib/i18n/__tests__/locale-coverage.test.ts src/lib/i18n/__tests__/split-dictionaries.test.ts src/lib/i18n/__tests__/engine-purity.test.ts src/lib/utils/__tests__/harness-architecture.test.ts src/lib/store/__tests__/recheck.test.ts src/lib/legacy-projects/__tests__/judge.test.ts'
 	$(MAKE) test.web.unit.production UNIT_AREA= SHARD= FILE=src/lib/blog/__tests__/blog-content.test.ts FILTER='lists every advisory'
 
 .PHONY: check.web.production-parity
 check.web.production-parity:
-	$(NIX_RUN) python3 -B scripts/check-production-parity.py "$(or $(BASE),origin/main)" $(if $(REQUIRE_PARITY),--required) \
+	$(NIX_RUN) python3 -B scripts/check-production-parity.py $(if $(BASE),"$(BASE)") $(if $(CANDIDATE),--candidate "$(CANDIDATE)") $(if $(REQUIRE_PARITY),--required) \
 		$(if $(PARITY_PLAN),--plan) $(if $(PARITY_RESEARCH_PLAN),--plan-research) $(if $(PARITY_SIDE),--side "$(PARITY_SIDE)") \
 		$(if $(PARITY_OUT),--inventory "$(PARITY_OUT)") $(if $(PARITY_RESEARCH_OUT),--research-out "$(PARITY_RESEARCH_OUT)") \
 		$(if $(PARITY_RESEARCH_IN),--research-in "$(PARITY_RESEARCH_IN)") \
@@ -207,6 +207,7 @@ check.fail-closed:
 
 lint.repo:
 	$(NIX_RUN) node scripts/check-agent-mistakes.mjs
+	$(NIX_RUN) python3 -B -I .github/scripts/check-self-hosted-workspace.py
 
 test.agent-mistakes:
 	$(NIX_RUN) node --test scripts/tests/check-agent-mistakes.test.mjs
@@ -293,7 +294,9 @@ GATE_TIMED_IGNORED = test(=element::solid_shell::tests::test_centroid_stress_tim
 GATE_CERTIFICATES = test(/^certify::/) + test(/^properties_2d::/) + test(/^properties_3d::/)
 # Metamorphic tests run apart, in release: unoptimised they outlast a suite shard.
 GATE_RELEASE_BINARIES = metamorphic
-SUITE_FILTER = all() - test(harmonic_phase_breakdown) - test(harmonic_modal_vs_direct_timing) - (binary(gates) & (test(/^perf_regression_advanced::/) + test(/^perf_regression_gates::/))) - ($(GATE_SHELL_BENCH)) - ($(GATE_SHELL_ACCEPTANCE)) - $(GATE_CONSTRAINT_BENCH) - (binary(gates) & (test(/^sparse_shell_gates::/) + test(/^solver_invariants::/) + test(/^solver_ci_coverage::/) + test(/^conditioning_adversarial::/) + test(/^kfull_overbuild_gates::/) + test(/^acceptance::/))) - (binary(certificates) & ($(GATE_CERTIFICATES))) - binary(differential) $(foreach b,$(GATE_RELEASE_BINARIES),- binary($(b)) )
+# The research workflow runs these solver modules in release against their evidence; unoptimised, they outlast a suite shard.
+RESEARCH_RELEASE_MODULES := $(shell sed -nE 's/.*cargo test --release .*--test solver ([a-z0-9_]+).*/\1/p' .github/workflows/research.yml | sort -u | paste -sd'|' -)
+SUITE_FILTER = all() - test(harmonic_phase_breakdown) - test(harmonic_modal_vs_direct_timing) - (binary(gates) & (test(/^perf_regression_advanced::/) + test(/^perf_regression_gates::/))) - ($(GATE_SHELL_BENCH)) - ($(GATE_SHELL_ACCEPTANCE)) - $(GATE_CONSTRAINT_BENCH) - (binary(gates) & (test(/^sparse_shell_gates::/) + test(/^solver_invariants::/) + test(/^solver_ci_coverage::/) + test(/^conditioning_adversarial::/) + test(/^kfull_overbuild_gates::/) + test(/^acceptance::/))) - (binary(certificates) & ($(GATE_CERTIFICATES))) - binary(differential) $(foreach b,$(GATE_RELEASE_BINARIES),- binary($(b)) ) - (binary(solver) & test(/^($(RESEARCH_RELEASE_MODULES))::/))
 NEXTEST = cd engine && $(NIX_RUN) cargo nextest run --profile ci
 
 lint.engine: check.fail-closed
@@ -403,10 +406,19 @@ typecheck.web.svelte:
 	$(NIX_RUN) bash -c "cd web && npm run check:gate"
 
 .PHONY: test.web.unit.production test.web.unit.switch-on
-test.web.unit.production: UNIT_PROFILE = production
-test.web.unit.switch-on: UNIT_PROFILE = test
+test.web.unit.production: override UNIT_PROFILE = production
+test.web.unit.switch-on: override UNIT_PROFILE = test
 
-test.web.unit test.web.unit.production test.web.unit.switch-on:
+ifneq ($(SHARD),)
+test.web.unit:
+	$(MAKE) test.web.unit.production
+	$(MAKE) test.web.unit.switch-on
+else
+test.web.unit: test.web.unit.run
+endif
+
+.PHONY: test.web.unit.run
+test.web.unit.run test.web.unit.production test.web.unit.switch-on:
 	$(NIX_RUN) env STABILEO_UNIT_PROFILE=$(UNIT_PROFILE) bash -c "cd web && npx vitest run --project unit $${UNIT_AREA:+src/components/$$UNIT_AREA src/lib/$$UNIT_AREA} $(FILE) $(if $(FILTER),-t '$(FILTER)') $(if $(SHARD),--shard=$(SHARD)) $(if $(BAIL),--bail=$(BAIL)) $(if $(VITEST_WORKERS),--maxWorkers=$(VITEST_WORKERS))"
 
 test.web.build: web.build.tested
@@ -466,8 +478,13 @@ check.results-snapshot-gate:
 
 # The WASM must give bit-identical results in Node, Chromium, Firefox and WebKit
 # (testing/docs/TRUSTED_BASE.md). Needs make wasm and make web.deps first.
+.PHONY: test.web.determinism.file
+test.web.determinism.file:
+	@test -n "$(strip $(FILE))"
+	$(NIX_RUN) bash -c "cd web && node --test $(FILE)"
+
 test.web.determinism:
-	$(NIX_RUN) bash -c "cd web && $(PLAYWRIGHT_INSTALL) chromium firefox webkit && node --test determinism/serve.test.mjs determinism/checks.test.mjs determinism/containment.test.mjs && node determinism/node-run.mjs && npx playwright test -c determinism/playwright.config.ts"
+	$(NIX_RUN) bash -c "cd web && $(PLAYWRIGHT_INSTALL) chromium firefox webkit && node --test determinism/*.test.mjs && node determinism/node-run.mjs && npx playwright test -c determinism/playwright.config.ts"
 
 e2e.web.setup:
 	$(NIX_RUN) bash -c "cd web && $(PLAYWRIGHT_INSTALL) chromium"
@@ -505,7 +522,7 @@ e2e.web.visual:
 	$(NIX_RUN) bash -c 'cd web && npx playwright test --grep "visual baselines" $(if $(UPDATE_SNAPSHOTS),--update-snapshots)'
 
 test.ai-backend:
-	$(NIX_RUN) cargo test -p dedaliano-backend
+	$(NIX_RUN) cargo test -p dedaliano-backend $(ARGS)
 
 ## Measure the engine test inventory published in docs/BENCHMARKS.md.
 ## Engine-coupled = every target except `reference`, whose tests recompute
@@ -611,7 +628,10 @@ test.nightly-scripts:
 	$(NIX_RUN) node --test scripts/tests/runner-pools.test.cjs
 	$(NIX_RUN) node --test scripts/tests/cadence-reports.test.cjs
 
-test.ci-scripts: test.switch-on-e2e test.testing-move test.testing-map test.replay-steel-cb test.released-load-work-physics test.released-load-work-outcomes test.nightly-scripts check.cadence test.engine.plastic-budget-watchdog test.staged-wasm-assertions test.staged-round7-assertions test.agent-mistakes
+test.web.route-budget:
+	$(NIX_RUN) bash -c 'cd web && node --test scripts/research-route-budget.test.mjs'
+
+test.ci-scripts: test.web.route-budget test.switch-on-e2e test.testing-move test.testing-map test.replay-steel-cb test.released-load-work-physics test.released-load-work-outcomes test.nightly-scripts check.cadence test.engine.plastic-budget-watchdog test.staged-wasm-assertions test.staged-round7-assertions test.agent-mistakes test.research-wasm-paths test.readme-facts
 	python3 -B -I scripts/tests/test_cadence.py
 	python3 -B -I scripts/tests/test_playwright_install.py
 	python3 -B -I scripts/tests/test_deps_audit.py
@@ -627,6 +647,7 @@ test.ci-scripts: test.switch-on-e2e test.testing-move test.testing-map test.repl
 	python3 -B -I scripts/tests/test_ci_aggregate.py
 	python3 -B -I scripts/tests/test_production_parity.py
 	python3 -B -I scripts/tests/test_full_history_checkouts.py
+	$(NIX_RUN) python3 -B -I scripts/tests/test_self_hosted_workspace.py
 	python3 -B -I scripts/tests/test_ci_selection.py
 	python3 -B -I scripts/tests/test_check_wall_clock_tests.py
 	python3 -B -I scripts/tests/test_check_fail_closed.py
@@ -650,6 +671,7 @@ test.ci-scripts: test.switch-on-e2e test.testing-move test.testing-map test.repl
 	python3 -B -I scripts/tests/test_e2e_timings.py
 	python3 -B -I scripts/tests/test_issue_reproducers.py
 	python3 -B -I scripts/tests/test_verification_metrics.py
+	python3 -B -I scripts/tests/test_sync_release_061_article.py
 	python3 -B -I scripts/tests/test_ci_scripts_target.py
 	$(NIX_RUN) python3 -B scripts/tests/test_soundness_audit.py
 	python3 -B -I scripts/tests/test_benchmark_gate.py
@@ -660,7 +682,7 @@ test.ci-scripts: test.switch-on-e2e test.testing-move test.testing-map test.repl
 	python3 -B -I scripts/tests/test_timing_budgets_gate.py
 	python3 -B -I scripts/tests/test_verify_changes.py
 	$(NIX_RUN) bash -c 'shellcheck -S warning .github/scripts/*.sh'
-	$(NIX_RUN) actionlint .github/workflows/ci.yml .github/workflows/research.yml .github/workflows/merge-queue-supersede.yml .github/workflows/post-merge.yml .github/workflows/infra-retry.yml .github/workflows/stop-failed-run.yml .github/workflows/nightly.yml .github/workflows/route-size.yml .github/workflows/issue-reproducers.yml .github/workflows/verify.yml .github/workflows/red-nightlies.yml .github/workflows/revert-check-label.yml .github/workflows/revert-check-trusted.yml .github/workflows/replay-findings.yml
+	$(NIX_RUN) actionlint .github/workflows/ci.yml .github/workflows/research.yml .github/workflows/merge-queue-supersede.yml .github/workflows/post-merge.yml .github/workflows/infra-retry.yml .github/workflows/stop-failed-run.yml .github/workflows/nightly.yml .github/workflows/route-size.yml .github/workflows/issue-reproducers.yml .github/workflows/verify.yml .github/workflows/lean.yml .github/workflows/red-nightlies.yml .github/workflows/revert-check-label.yml .github/workflows/revert-check-trusted.yml .github/workflows/replay-findings.yml
 
 # DIST=web/dist checks a real build instead of the fixture site.
 test.infra.caddy:
@@ -697,6 +719,10 @@ web.run: wasm research.wasm
 	$(NIX_RUN) bash -c "cd web && npm install && VITE_API_URL=http://localhost:$(BACKEND_PORT) npm run dev -- --port $(WEB_PORT)"
 
 # The Stabileo Research page's own WASM (web/public/research-wasm/), fetched only on /research pages.
+.PHONY: test.research-wasm-paths
+test.research-wasm-paths:
+	$(NIX_RUN) bash scripts/test-research-wasm-paths.sh
+
 research.wasm: web.deps
 	$(NIX_RUN) research/fracture/shauer-2025/wasm/build.sh
 	$(NIX_RUN) research/optimization/andreassen-2011/wasm/build.sh
@@ -704,6 +730,7 @@ research.wasm: web.deps
 	$(NIX_RUN) research/mechanics/gay-neto-2014/build.sh
 	$(NIX_RUN) research/stability/feher-sipos-varkonyi-2026/build.sh
 	$(NIX_RUN) research/mechanics/heyman-1966/build.sh
+	$(NIX_RUN) research/mechanics/vella-2024/build.sh
 	$(NIX_RUN) research/metamaterials/grossman-2026/wasm/build.sh
 	$(NIX_RUN) research/form-finding/pastrana-2026/wasm/build.sh
 	$(NIX_RUN) research/optimisation/fairclough-2026/wasm/build.sh
@@ -992,9 +1019,10 @@ test.research.feher:
 	$(NIX_RUN) cargo test --locked -p dedaliano-engine --test validation corotational_prescribed
 
 evidence.research.feher:
-	$(NIX_RUN) cargo run --locked --release --manifest-path $(FEHER_DIR)/Cargo.toml --bin replay -- $(FEHER_DIR)/reference-results/replay.json
-	$(NIX_RUN) cargo run --locked --release --manifest-path $(FEHER_DIR)/Cargo.toml --bin validate -- --write
-	$(NIX_RUN) python3 -c 'import hashlib,json,pathlib; p=pathlib.Path("$(FEHER_DIR)/reference-results/MANIFEST.json"); d=json.loads(p.read_text()); d["files_sha256"]={n: hashlib.sha256(p.with_name(n).read_bytes()).hexdigest() for n in d["files_sha256"]}; p.write_text(json.dumps(d,indent=2)+"\n")'
+	@set -eu; records=$$(mktemp -d); trap 'rm -rf "$$records"' EXIT; \
+	FEHER_BUILD_RECORD="$$records/replay" $(NIX_RUN) cargo run --locked --release --manifest-path $(FEHER_DIR)/Cargo.toml --bin replay -- $(FEHER_DIR)/reference-results/replay.json; \
+	FEHER_BUILD_RECORD="$$records/validate" $(NIX_RUN) cargo run --locked --release --manifest-path $(FEHER_DIR)/Cargo.toml --bin validate -- --write; \
+	$(NIX_RUN) python3 -I research/stability/feher-sipos-varkonyi-2026/record_manifest.py $(FEHER_DIR)/reference-results/MANIFEST.json "$$records/replay" "$$records/validate"
 
 HEYMAN_DIR = research/mechanics/heyman-1966
 .PHONY: test.research.heyman evidence.research.heyman
@@ -1006,6 +1034,23 @@ evidence.research.heyman:
 	$(NIX_RUN) cargo run --locked --release --manifest-path $(HEYMAN_DIR)/Cargo.toml --bin replay -- $(HEYMAN_DIR)/reference-results/replay.json
 	$(NIX_RUN) cargo run --locked --release --manifest-path $(HEYMAN_DIR)/Cargo.toml --bin validate -- --write
 	$(NIX_RUN) python3 -c 'import hashlib,json,pathlib; p=pathlib.Path("$(HEYMAN_DIR)/reference-results/MANIFEST.json"); d=json.loads(p.read_text()); d["files_sha256"]={n: hashlib.sha256(p.with_name(n).read_bytes()).hexdigest() for n in d["files_sha256"]}; p.write_text(json.dumps(d,indent=2)+"\n")'
+
+VELLA_DIR = research/mechanics/vella-2024
+.PHONY: test.research.vella validate.research.vella evidence.research.vella
+validate.research.vella:
+	python3 -B $(VELLA_DIR)/manifest.py
+	$(NIX_RUN) cargo run --locked --release --manifest-path $(VELLA_DIR)/Cargo.toml --bin validate
+
+test.research.vella: validate.research.vella
+	$(NIX_RUN) node --test $(VELLA_DIR)/tests/parity.mjs
+	$(NIX_RUN) python3 -B -I $(VELLA_DIR)/tests/publication.py
+	$(NIX_RUN) cargo test --locked --release --manifest-path $(VELLA_DIR)/Cargo.toml
+
+evidence.research.vella:
+	python3 -B $(VELLA_DIR)/manifest.py --inputs
+	$(NIX_RUN) cargo run --locked --release --manifest-path $(VELLA_DIR)/Cargo.toml --bin replay -- $(VELLA_DIR)/reference-results/replay.json
+	$(NIX_RUN) cargo run --locked --release --manifest-path $(VELLA_DIR)/Cargo.toml --bin validate -- --write
+	python3 -B $(VELLA_DIR)/manifest.py --outputs
 
 .PHONY: test.engine.reactions-wasm
 test.engine.reactions-wasm: wasm
@@ -1362,7 +1407,7 @@ test.web.feher-result-state:
 
 .PHONY: test.web.public-policy-isolation
 test.web.public-policy-isolation:
-	nix develop .\#e2e --command bash -c 'cd web && node --test scripts/landing-isolation.test.mjs scripts/public-link-policy.test.mjs scripts/prune-public-build-branches.test.mjs scripts/build-switches-2099.test.mjs scripts/public-features-config.test.mjs'
+	nix develop .\#e2e --command bash -c 'cd web && NODE_OPTIONS=--max-old-space-size=8192 node --test scripts/landing-isolation.test.mjs scripts/public-link-policy.test.mjs scripts/prune-public-build-branches.test.mjs scripts/build-switches-2099.test.mjs scripts/public-features-config.test.mjs'
 
 .PHONY: test.web.landing-footer-2099
 test.web.landing-footer-2099:
@@ -1378,7 +1423,7 @@ test.web.tool-current-result-2099:
 
 .PHONY: test.web.e2e-features
 test.web.e2e-features:
-	$(NIX_RUN) bash -c 'cd web && env -u STABILEO_E2E_PROFILE node --experimental-strip-types --test scripts/e2e-feature-build.test.mjs'
+	$(NIX_RUN) bash -c 'cd web && env -u STABILEO_E2E_PROFILE node --experimental-strip-types --test scripts/e2e-feature-build.test.mjs scripts/release-notes-index.test.mjs'
 
 .PHONY: replay.advisory.steel-cb
 replay.advisory.steel-cb:
@@ -1400,6 +1445,18 @@ test.testing-map:
 
 check.docs-links:
 	python3 -B -I scripts/check-docs-links.py
+
+## The numbers in README.md and README.es.md, measured from the repository (scripts/readme-facts.py)
+.PHONY: check.readme-facts readme.facts test.readme-facts
+
+check.readme-facts:
+	python3 -B -I scripts/readme-facts.py
+
+readme.facts:
+	python3 -B -I scripts/readme-facts.py --write
+
+test.readme-facts:
+	python3 -B -I scripts/tests/test_readme_facts.py
 
 .PHONY: test.testing-move
 
@@ -1423,6 +1480,14 @@ test.design.completeness-2096:
 test.engine.kinematics-2222:
 	$(NIX_RUN) cargo test -p dedaliano-engine --test integration issue_2222_kinematics_identifies -- --nocapture $(if $(IGNORED),--ignored)
 
+.PHONY: test.web.pro-plates-switch
+test.web.pro-plates-switch:
+	$(NIX_RUN) bash -c 'cd web && node --test scripts/pro-plates-switch.test.mjs scripts/plate-foundation-ownership.test.mjs scripts/result-checks-disclosure.test.mjs scripts/plate-mesh-clear.test.mjs scripts/footing-inputs.test.mjs scripts/sheet-scope.test.mjs scripts/property-line-drafts.test.mjs scripts/beam-layer-inputs.test.mjs'
+
+.PHONY: test.web.production-mesher
+test.web.production-mesher:
+	nix develop .\#e2e --command node --test --test-concurrency=1 web/scripts/tests/pro-mesher-inputs.test.mjs web/scripts/tests/plate-mesh-preview.test.mjs
+
 .PHONY: test.engine.nonlinear-drivers-2510-wasm
 test.engine.nonlinear-drivers-2510-wasm: wasm scripts/tests/arc-review-wasm.mjs scripts/tests/planar-exact-member-actions.mjs scripts/tests/fixtures/planar-exact-member-actions.json scripts/tests/fixtures/planar-member-rotation.json scripts/tests/fixtures/planar-chord-equilibrium.json
 	$(NIX_RUN) node --test scripts/tests/nonlinear-drivers-2510-wasm.mjs
@@ -1430,3 +1495,7 @@ test.engine.nonlinear-drivers-2510-wasm: wasm scripts/tests/arc-review-wasm.mjs 
 .PHONY: test.engine.prescribed-motion-2227-wasm
 test.engine.prescribed-motion-2227-wasm: wasm
 	$(NIX_RUN) node --test scripts/tests/prescribed-motion-2227-wasm.mjs
+
+.PHONY: test.engine.truss-screen-1927-wasm
+test.engine.truss-screen-1927-wasm: wasm
+	$(NIX_RUN) bash -eu -c 'cases=$$(mktemp -d "$(CURDIR)/target/truss-screen-1927.XXXXXX"); trap '\''rm -rf -- "$$cases"'\'' EXIT; TRUSS_SCREEN_1927_CASES="$$cases/truss" $(MAKE) test.engine.targeted TEST=robustness FILTER=review_1927; node scripts/tests/truss-screen-1927.mjs "$$cases/truss"'

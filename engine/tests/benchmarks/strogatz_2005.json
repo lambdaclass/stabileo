@@ -1,0 +1,8 @@
+{
+  "id": "strogatz-2005",
+  "description": "Crowd synchrony on a footbridge: the walker model of Eckhardt, Ott, Strogatz, Abrams and McRobie (each walker a phase oscillator pushed by the bridge's lateral acceleration, the bridge one lateral mode driven by the walkers), with that mode taken from Stabileo's modal analysis of a simply supported deck (span 80 m, 1.03 Hz, modal mass 1.13e5 kg) and the walker parameters quoted by Abdulrehem and Ott for the Millennium Bridge.",
+  "bridge": { "span": 80, "frequency": 1.03, "modalMass": 113000, "elements": 32 },
+  "walkers": { "force": 25, "coupling": 1.75, "dampingRatio": 0.0075, "spreadOverOmega": 0.072 },
+  "quotedCritical": 73,
+  "simulation": { "seconds": 1500, "tail": 100, "crowds": [0.5, 0.9, 1.1, 2.0] }
+}

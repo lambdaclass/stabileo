@@ -32,6 +32,7 @@
  * structure wins.
  */
 import type { SolverInput, SolverSupport, SolverLoad } from '../types';
+import { planeSupportDofs } from '../support-dofs-2d';
 import type { DetailedSupport } from '../solver-detailed';
 import { axialEquivalentLoads, axialSpanToNodal2D } from '../axial-span-2d';
 import { countStaticDegree2D } from '../kinematic-2d';
@@ -74,16 +75,7 @@ const nodeDegree = (input: SolverInput, nodeId: number) => {
 /** Which of a support's three components it restrains, in its own frame. */
 export function restrainedComponents(sup: SolverSupport): [boolean, boolean, boolean] {
   const explicit = (sup as DetailedSupport).restrainedDofs;
-  if (explicit) return [...explicit] as [boolean, boolean, boolean];
-  switch (sup.type) {
-    case 'fixed': return [true, true, true];
-    case 'pinned': return [true, true, false];
-    case 'rollerX': return [false, true, false];
-    case 'guidedX': return [false, true, true];
-    case 'rollerZ': return [true, false, false];
-    case 'inclinedRoller': return [false, true, false];
-    default: return [false, false, false];
-  }
+  return [...(explicit ?? planeSupportDofs(sup.type))];
 }
 
 const prescribedOf = (sup: SolverSupport, c: number) =>

@@ -19,7 +19,7 @@
 export interface BasePlateInput {
   column: { d: number; bf: number; tf: number };
   plate: { N: number; B: number; t: number; Fy: number };
-  concrete: { fc: number; /** Area of the support under the plate, mm²; absent, A2/A1 = 4. */ A2?: number };
+  concrete: { fc: number; /** Area of the support under the plate, mm²; absent, the plate's own (J.8: √(A2/A1) = 1 unless a larger support is described). */ A2?: number };
   anchors: { count: number; diameter: number; Fu: number; /** Distance of the anchor line from the plate edge, mm. */ edge: number; hef?: number; spacing?: number };
   Pu: number; Mu?: number; Vu?: number;
 }
@@ -30,7 +30,7 @@ const area = (d: number) => (Math.PI * d * d) / 4;
 
 export function checkBasePlate(i: BasePlateInput): { checks: BasePlateCheck[]; anchorTensionKN: number; bearingLengthMm: number } {
   const { N, B, t, Fy } = i.plate, { d, bf, tf } = i.column, fc = i.concrete.fc;
-  const A1 = N * B, root = Math.min(2, Math.sqrt((i.concrete.A2 ?? 4 * A1) / A1));
+  const A1 = N * B, root = Math.min(2, Math.sqrt(Math.max(i.concrete.A2 ?? A1, A1) / A1));
   const fpMax = 0.6 * 0.85 * fc * root;                 // MPa
   const qMax = fpMax * B / 1000;                          // kN/mm
   const P = Math.max(0, i.Pu), M = Math.abs(i.Mu ?? 0);

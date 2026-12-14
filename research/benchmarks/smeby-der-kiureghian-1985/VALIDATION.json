@@ -1,0 +1,84 @@
+{
+  "checks": [
+    {
+      "metric": "relative difference",
+      "name": "N of column 4: Eq. (22) against CQC along the principal axes combined by SRSS, γ = 0.25, 0.5, 0.87, 36 angles",
+      "observed": 1.3639099638980484e-15,
+      "passed": true,
+      "tolerance": 1e-12
+    },
+    {
+      "metric": "relative difference",
+      "name": "N of column 4: Eq. (23) gives the maximum of Eq. (22) over 36000 angles for every γ",
+      "observed": 0.0,
+      "passed": true,
+      "tolerance": 1e-9
+    },
+    {
+      "metric": "relative difference",
+      "name": "N of column 4: Eq. (25) with h₁ = 0.5, h₂ = 0 against the mean square of Eq. (22) over a uniform angle",
+      "observed": 5.336608685032568e-16,
+      "passed": true,
+      "tolerance": 1e-12
+    },
+    {
+      "metric": "relative difference",
+      "name": "My of column 4: Eq. (22) against CQC along the principal axes combined by SRSS, γ = 0.25, 0.5, 0.87, 36 angles",
+      "observed": 8.461712629439449e-16,
+      "passed": true,
+      "tolerance": 1e-12
+    },
+    {
+      "metric": "relative difference",
+      "name": "My of column 4: Eq. (23) gives the maximum of Eq. (22) over 36000 angles for every γ",
+      "observed": 0.0,
+      "passed": true,
+      "tolerance": 1e-9
+    },
+    {
+      "metric": "relative difference",
+      "name": "My of column 4: Eq. (25) with h₁ = 0.5, h₂ = 0 against the mean square of Eq. (22) over a uniform angle",
+      "observed": 4.3834025639655147e-16,
+      "passed": true,
+      "tolerance": 1e-12
+    },
+    {
+      "metric": "relative difference",
+      "name": "Mz of column 4: Eq. (22) against CQC along the principal axes combined by SRSS, γ = 0.25, 0.5, 0.87, 36 angles",
+      "observed": 1.5905578621343298e-15,
+      "passed": true,
+      "tolerance": 1e-12
+    },
+    {
+      "metric": "relative difference",
+      "name": "Mz of column 4: Eq. (23) gives the maximum of Eq. (22) over 36000 angles for every γ",
+      "observed": 0.0,
+      "passed": true,
+      "tolerance": 1e-9
+    },
+    {
+      "metric": "relative difference",
+      "name": "Mz of column 4: Eq. (25) with h₁ = 0.5, h₂ = 0 against the mean square of Eq. (22) over a uniform angle",
+      "observed": 2.945196731436019e-16,
+      "passed": true,
+      "tolerance": 1e-12
+    },
+    {
+      "metric": "absolute difference",
+      "name": "Eq. (26): h₁ against the integral over an epicentre uniform along the example fault, 8 orientations",
+      "observed": 2.220446049250313e-15,
+      "passed": true,
+      "tolerance": 1e-9
+    },
+    {
+      "metric": "absolute difference",
+      "name": "Eq. (27): h₂ against the integral over an epicentre uniform along the example fault, 8 orientations",
+      "observed": 6.938893903907228e-16,
+      "passed": true,
+      "tolerance": 1e-9
+    }
+  ],
+  "command": "cargo test --locked --manifest-path engine/Cargo.toml --test solver smeby_der_kiureghian_1985 -- --nocapture",
+  "reviews": [],
+  "stage": "first-version"
+}

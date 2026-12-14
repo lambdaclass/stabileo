@@ -28,7 +28,7 @@ function fixture(entry: Entry, offset: number, spatial = false, frame: 'global' 
   modelStore.model.loads = [spatial
     ? { type: 'distributed3d', data: { id: 1, elementId: id, qYI: 0, qYJ: 0, qZI: -2, qZJ: -4, a, b } }
     : { type: 'distributed', data: { id: 1, elementId: id, qI: -2, qJ: -4, a, b } }];
-  if (entry === 'pointCut') modelStore.model.loads.push(spatial
+  if (entry === 'pointCut') modelStore.model.loads = modelStore.model.loads.concat(spatial
     ? { type: 'pointOnElement3d', data: { id: 2, elementId: id, a: 3 - offset, px: 1, py: 0, pz: 0 } }
     : { type: 'pointOnElement', data: { id: 2, elementId: id, a: 3, p: 1, angle: 90 } });
   return { i, id, a, b };

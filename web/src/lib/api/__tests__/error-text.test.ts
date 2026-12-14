@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
+import { ALL_DICTS } from '../../i18n/locales/all';
 import { ApiError } from '../client';
 import { errorText, fieldErrors, fieldText } from '../error-text';
 import { setLocale, tAt } from '../../i18n/store.svelte';
@@ -46,7 +47,6 @@ afterEach(() => {
 it('known wrong result: #2099 — invalid credentials keep their own translation in every dictionary and offered locale', async () => {
   vi.stubGlobal('__PUBLIC_FEATURES__', { ...__PUBLIC_FEATURES__, research: true });
   vi.resetModules();
-  const { ALL_DICTS } = await import('../../i18n/locales/all');
   const store = await import('../../i18n/store.svelte');
   const { errorText: translate } = await import('../error-text');
   const { ApiError: ErrorType } = await import('../client');

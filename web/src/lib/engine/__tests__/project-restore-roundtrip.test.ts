@@ -72,7 +72,7 @@ function deepProxy<T>(value: T, depth = 0): T {
 }
 
 /** The per-case load payload, in a form two runs can be compared by. */
-function loadFingerprint(loads: Load[], cases: LoadCase[]): string {
+function loadFingerprint(loads: readonly Load[], cases: LoadCase[]): string {
   return cases
     .map((lc) => {
       const mine = loads

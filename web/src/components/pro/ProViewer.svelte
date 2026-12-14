@@ -5,6 +5,8 @@
    * look at, without the editor. Nothing is saved. "Duplicate and edit" turns it into an ordinary
    * PRO tab, a copy saved as any other (`viewer-duplicate.ts`).
    */
+  import { unifiedPlates } from '../../lib/features';
+  import { runEngineActionAsync } from '../../lib/store/engine-action';
   import { modelStore, uiStore } from '../../lib/store';
   import { t, tp } from '../../lib/i18n';
   import { viewState } from '../../lib/store/view-state.svelte';
@@ -36,7 +38,9 @@
 
   async function open(ex: ProExample) {
     gallery = false;
-    await ex.load();
+    if (unifiedPlates()) {
+      if (!await runEngineActionAsync(async () => { await ex.load(); return true; })) return;
+    } else await ex.load();
     window.dispatchEvent(new Event('stabileo-zoom-to-fit'));
   }
 
@@ -94,7 +98,7 @@
   .vw-seg button.on { background: var(--st-selected-bg); color: var(--st-text); }
   .vw-spacer { flex: 1; }
   .vw-btn { border: 1px solid var(--st-hair-strong); background: var(--st-surface-2); color: var(--st-text); border-radius: var(--st-radius); padding: 4px 10px; cursor: pointer; font-size: 0.72rem; }
-  .vw-primary { background: var(--st-accent); border-color: var(--st-accent); color: var(--st-text-on-accent); }
+  .vw-primary { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .vw-gallery { position: fixed; top: calc(var(--viewer-bar, 52px) + 4px); right: 12px; z-index: 900; width: min(360px, calc(100vw - 24px));
     max-height: calc(100vh - var(--viewer-bar, 52px) - 16px); max-height: calc(100dvh - var(--viewer-bar, 52px) - 16px); overflow-y: auto;
     background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-radius: 8px; padding: 8px 10px; font-size: 0.72rem; }

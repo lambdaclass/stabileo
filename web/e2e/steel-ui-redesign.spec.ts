@@ -17,7 +17,7 @@
  * states the engine actually has each render with a GLYPH and a WORD, so the surface stays
  * legible with the colour ignored — and that no fifth, approving state has appeared.
  */
-import { test, expect, clickStage, ribbonCmd } from './fixtures';
+import { test, expect, clickStage, ribbonCmd, designPlace } from './fixtures';
 import { insertGenerated, pickGenerator, placeButton } from './generator-helpers';
 import type { Page } from '@playwright/test';
 
@@ -33,7 +33,8 @@ const STAGE_OF = { generators: 'model', steel: 'design' } as const;
 
 async function openTab(page: Page, tab: 'generators' | 'steel') {
   await clickStage(page, STAGE_OF[tab]);
-  await ribbonCmd(page, tab);
+  if (tab === 'steel') await designPlace(page, 'steelInventory');
+  else await ribbonCmd(page, tab);
 }
 
 async function openGenerators(page: Page) {

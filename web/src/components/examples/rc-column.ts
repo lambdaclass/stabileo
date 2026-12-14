@@ -1,5 +1,6 @@
 import { withSection, type Bar, type Materials, type Outline } from '../../lib/engine/codes/argentina/cirsoc201-section';
 import { ES_MPA, EPSILON_CU } from '../../lib/engine/codes/argentina/cirsoc201-basis';
+import { columnTies2025 } from '../../lib/engine/design/adapters/cirsoc201-column-ties';
 import { defineExample, type Readout, type Values, type View } from './define';
 import { Sketch, boundsOf } from './draw';
 
@@ -8,7 +9,7 @@ export const HEIGHT = 3;
 const STEELS = [420, 500] as const;
 const THETA = Math.PI / 2;
 
-type Model = { b: number; h: number; outline: Outline; bars: Bar[]; mat: Materials; barDia: number; perFace: number; cover: number; pu: number; mu: number };
+type Model = { b: number; h: number; outline: Outline; bars: Bar[]; mat: Materials & { edition: typeof columnTies2025.edition }; barDia: number; perFace: number; cover: number; pu: number; mu: number };
 
 export function barLayer(v: Values): number {
   return v.h / 2 - v.cover - TIE_MM / 1000 - v.barDia / 2000;
@@ -22,7 +23,7 @@ export function build(v: Values): Model {
   for (const side of [1, -1]) for (let k = 0; k < v.perFace; k++) bars.push({ x: -xEdge + 2 * xEdge * k / (v.perFace - 1), y: side * y, area });
   return {
     b: v.b, h: v.h, outline: { kind: 'rect', b: v.b, h: v.h }, bars,
-    mat: { fc: v.fc, fy: STEELS[v.steel], edition: '2025' },
+    mat: { fc: v.fc, fy: STEELS[v.steel], edition: columnTies2025.edition },
     barDia: v.barDia, perFace: v.perFace, cover: v.cover, pu: v.pu, mu: v.mu,
   };
 }
@@ -78,7 +79,14 @@ export function balancedPoint(m: Model): { c: number; pn: number; mn: number } {
 }
 
 export function tieSpacing(m: Model): number {
-  return Math.min(12 * m.barDia / 1000, 48 * TIE_MM / 1000, Math.min(m.b, m.h));
+  return columnTies2025.spacing(m.barDia, TIE_MM, Math.min(m.b, m.h)).spacing;
+}
+
+export function tieLevels(spacing: number, endCover: number): number[] {
+  const end = Math.min(endCover, spacing / 2);
+  const intervals = Math.max(1, Math.ceil((HEIGHT - 2 * end) / spacing));
+  const step = (HEIGHT - 2 * end) / intervals;
+  return Array.from({ length: intervals + 1 }, (_, i) => end + i * step);
 }
 
 function circle(s: Sketch, x: number, y: number, r: number) {
@@ -109,8 +117,8 @@ function elevationView(m: Model): View {
   const y = Math.max(...m.bars.map(b => b.y));
   s.category = 1;
   s.line(-y, 0, -y, HEIGHT); s.line(y, 0, y, HEIGHT);
-  const spacing = tieSpacing(m), half = m.h / 2 - m.cover;
-  for (let z = spacing / 2; z < HEIGHT; z += spacing) s.line(-half, z, half, z);
+  const half = m.h / 2 - m.cover;
+  for (const z of tieLevels(tieSpacing(m), m.cover + TIE_MM / 2000)) s.line(-half, z, half, z);
   return s.view('elevation', 'm', boundsOf([-m.h / 2, 0, m.h / 2, HEIGHT], 0.08));
 }
 

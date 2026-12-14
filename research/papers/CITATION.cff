@@ -1,0 +1,41 @@
+cff-version: 1.2.0
+title: "Structural Mechanics, Building-Code Formal Verification & Seismic Engineering (v8.3.0): 19 Manuscripts, 18 Lean 4 Libraries, 7-Code Transcontinental Auditor, and 750-Record Real-Earthquake Studies"
+message: "If you use the 19 manuscripts, 10 journal-native LaTeX submission bundles (Papers 01, 04, 06–08, 14–17, 19), 14 Engineering Practice Companions, 18 zero-sorry Lean 4 libraries (844 theorems / 1,603 proved declarations), 7-code transcontinental codecheck verifier, 750-record real strong-motion studies, certstruct CLI, or StructLean-Hard benchmark, please cite this repository."
+type: software
+version: "8.3.0"
+date-released: "2026-12-05"
+authors:
+  - family-names: Carrone
+    given-names: Federico
+    email: mail@fcarrone.com
+    affiliation: "Facultad de Ingeniería, Universidad de Buenos Aires, Buenos Aires, Argentina; Stabileo"
+  - family-names: Chesta
+    given-names: Bautista
+    affiliation: "Facultad de Ingeniería, Universidad de Buenos Aires, Buenos Aires, Argentina; Stabileo"
+  - family-names: Kingston
+    given-names: Diego
+    affiliation: "Facultad de Ingeniería, Universidad de Buenos Aires, Buenos Aires, Argentina; Stabileo"
+repository-code: "https://github.com/unbalancedparentheses/research-structural-engineering"
+keywords:
+  - structural mechanics
+  - formal verification
+  - Lean 4
+  - building codes
+  - rare-gap buckling
+  - minimax preview control
+  - inverse spectral theory
+  - finite element method
+  - Prager-Synge hypercircle
+  - limit analysis
+  - non-associative plasticity
+  - structural optimization
+  - tensegrity superstability
+  - rocking dynamics
+  - friction pendulum base isolation
+  - Freidlin-Wentzell large deviations
+  - P-Delta collapse
+  - Ornstein-Uhlenbeck noise
+  - seismic pounding
+  - biaxial collapse
+  - mainshock-aftershock
+  - StructLean

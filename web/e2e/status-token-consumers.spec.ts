@@ -20,7 +20,7 @@
  * and the rule now come from one hue instead of two.
  */
 
-import { test, expect, designAll, loadModel, openDocumentsStage, designPlace } from './fixtures';
+import { test, expect, designAll, loadModel, openDocumentsStage, designPlace, stateSuiteCovers } from './fixtures';
 import type { Page } from '@playwright/test';
 
 test.use({ viewport: { width: 1280, height: 720 } });
@@ -51,8 +51,9 @@ const bgOf = (target: ReturnType<Page['locator']>) =>
   target.evaluate((el) => getComputedStyle(el).backgroundColor);
 
 /** Reach RC Design with a designed model, which is where the badges and banners live. */
-async function design(page: Page, model = 'rc-design-qa-8') {
+async function design(page: Page, model = 'rc-design-qa-8', { suiteCovers = false } = {}) {
   await loadModel(page, model);
+  if (suiteCovers) await stateSuiteCovers(page);
   await designAll(page);
   await designPlace(page, 'list');
 }
@@ -125,7 +126,7 @@ test.describe('@slow the outcome badges', () => {
 
   test('a failed badge is danger throughout, and no longer the brand vermillion',
     async ({ pro: page }) => {
-      await design(page, 'rc-qa-diagnostic');
+      await design(page, 'rc-qa-diagnostic', { suiteCovers: true });
       const badge = page.locator('.badge-fail').first();
       if (!(await badge.count())) {
         test.info().annotations.push(
@@ -149,7 +150,7 @@ test.describe('@slow the outcome badges', () => {
 
   test('a warn badge sits on the amber surface, not on a fifth amber',
     async ({ pro: page }) => {
-      await design(page, 'rc-qa-diagnostic');
+      await design(page, 'rc-qa-diagnostic', { suiteCovers: true });
       const badges = page.locator('.badge-warn');
       const n = await badges.count();
       expect(n, 'the diagnostic model must produce warn badges').toBeGreaterThan(0);
@@ -162,7 +163,7 @@ test.describe('@slow the outcome badges', () => {
 
   test('a provisional badge uses all three provisional tokens, and its border is now visible',
     async ({ pro: page }) => {
-      await design(page, 'rc-qa-diagnostic');
+      await design(page, 'rc-qa-diagnostic', { suiteCovers: true });
       const badges = page.locator('.badge-provisional');
       const n = await badges.count();
       expect(n, 'the diagnostic model must produce provisional badges').toBeGreaterThan(0);
@@ -194,7 +195,7 @@ test.describe('@slow the toolbar banners and counts', () => {
   test.slow();
 
   test('the fail and section counts are danger, not the accent', async ({ pro: page }) => {
-    await design(page, 'rc-qa-diagnostic');
+    await design(page, 'rc-qa-diagnostic', { suiteCovers: true });
     const seen: string[] = [];
     for (const cls of ['.c-fail', '.c-sect']) {
       const el = page.locator(cls).first();
@@ -216,7 +217,7 @@ test.describe('@slow the toolbar banners and counts', () => {
   });
 
   test('a banner, whichever kind appears, paints from a status surface', async ({ pro: page }) => {
-    await design(page, 'rc-qa-diagnostic');
+    await design(page, 'rc-qa-diagnostic', { suiteCovers: true });
     const seen: string[] = [];
     for (const [cls, token] of [
       ['.banner-block', '--st-danger-bg'], ['.banner-warn', '--st-warn-bg'],
@@ -255,6 +256,7 @@ for (const locale of ['en', 'es', 'pt'] as const) {
     test('it paints from the three provisional tokens and holds its width',
       async ({ pro: page }) => {
         await loadModel(page, 'rc-qa-diagnostic');
+        await stateSuiteCovers(page);
         await designAll(page);
         await designPlace(page, 'detailing');
         const generate = page.getByTestId('cmd-generate-detailing');
