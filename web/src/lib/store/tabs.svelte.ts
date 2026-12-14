@@ -24,6 +24,8 @@ import { modeLock } from './mode-lock.svelte';
 import { deskUi, type DeskViewState } from './design-desk-ui.svelte';
 import { designDrafts, type DraftsState } from './design-drafts.svelte';
 import { bridgeUi, type BridgeTabState } from './bridge.svelte';
+import { planReading } from '../plan-reading/store.svelte';
+import type { PlanReading } from '../plan-reading/types';
 import { tp } from '../i18n';
 
 /**
@@ -112,6 +114,7 @@ export interface TabState {
   design?: DesignTabState;
   /** Bridge mode's spec being edited in this tab; absent, the tab starts a fresh one. */
   bridge?: BridgeTabState;
+  planReading?: PlanReading | null;
   /** The cut or projection this plane model was taken as, for the banner that says so. */
   simplified2D?: typeof uiStore.simplified2DStats;
   /** The tab's own model while it shows a reduced view of it (PRO in Basic, 3D in 2D). */
@@ -216,6 +219,7 @@ function createTabManager() {
         selectedElements: [...uiStore.selectedElements].sort((a, b) => a - b),
       },
       bridge: bridgeUi.capture(),
+      ...(__PUBLIC_FEATURES__.planReading ? { planReading: planReading.capture() } : {}),
     };
   }
 
@@ -329,6 +333,7 @@ function createTabManager() {
       deskUi.restore(state.design?.desk, reopenDesign);
       designDrafts.restore(state.design?.drafts);
       bridgeUi.restore(state.bridge);
+      if (__PUBLIC_FEATURES__.planReading) planReading.restore(state.planReading);
       const picked = (state.design?.selectedElements ?? []).filter((id) => modelStore.elements.has(id));
       if (picked.length > 0) uiStore.setSelection(new Set(), new Set(picked), true);
 
@@ -543,6 +548,7 @@ function createTabManager() {
       resetSwitchBackup();
       modeLock.locked = false;
       bridgeUi.restore(undefined);
+      if (__PUBLIC_FEATURES__.planReading) planReading.clear();
       announce();
     },
 

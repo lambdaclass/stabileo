@@ -46,7 +46,7 @@ import {
 } from './prompts';
 import { failedCallTurn } from './conversation';
 import { MODE_NOTE } from './modes';
-import { AiProviderError, withoutKey, type LlmProvider, type LlmRequest, type LlmResponse } from './providers/types';
+import { AiProviderError, withoutKey, type LlmImage, type LlmProvider, type LlmRequest, type LlmResponse } from './providers/types';
 
 async function providerFor(creds: AiCredentials): Promise<LlmProvider> {
   if (creds.provider === 'anthropic') return (await import('./providers/anthropic')).anthropicProvider;
@@ -303,6 +303,24 @@ function toBuildResponse(outcome: ToolOutcome, raw: string, meta: ReviewMeta): B
 }
 
 export const BUILD_MAX_TOKENS = 64000;
+
+/** One drawing read by the AI: the `read_plan` answer, or a refusal said in the person's words. */
+export async function readPlan(creds: AiCredentials, image: LlmImage, hint: string, locale: string, brief: string, signal?: AbortSignal): Promise<{ raw: Record<string, unknown>; meta: ReviewMeta }> {
+  const { READ_PLAN_TOOL, readPlanSystemPrompt, readPlanToolDefinition } = await import('../plan-reading/read-tool');
+  const resp = await completeWithinLimit(creds, {
+    system: readPlanSystemPrompt(sanitizeLocale(locale), brief),
+    messages: [{ role: 'user', content: hint || 'Read this drawing.', images: [image] }],
+    maxTokens: 24000,
+    tools: [readPlanToolDefinition()],
+    effort: 'medium',
+    ...(signal ? { signal } : {}),
+  });
+  const call = resp.toolCalls.find((c) => c.name === READ_PLAN_TOOL);
+  if (!call || !isPlainObjectValue(call.input)) throw new AiActionError(t('planRead.err.noReading'));
+  return { raw: call.input as Record<string, unknown>, meta: metaOf(resp) };
+}
+
+const isPlainObjectValue = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 /** A tool call the app could not use is sent back once with what was wrong, before the person sees an error. */
 export const TOOL_FIX_RETRY = 'Correct that call and send it again: fix exactly what the app reported and keep everything else as it was.';

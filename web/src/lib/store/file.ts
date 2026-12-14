@@ -93,6 +93,8 @@ export interface DedalFile {
   analysisMode?: '2d' | '3d' | 'pro' | 'edu';
   axisConvention3D?: 'rightHand' | 'leftHand';
   viewportPresentation3D?: ViewportPresentation3D;
+  /** What was read off the project's drawings, before and after the person confirmed it. */
+  planReading?: PlanReading;
   /**
    * Whether the model is solved with its own weight.
    *
@@ -260,6 +262,7 @@ export function buildProjectFile(): DedalFile {
      */
     includeSelfWeight: uiStore.includeSelfWeight,
     selfWeightCaseId: statedSelfWeightCaseId(),
+    ...(__PUBLIC_FEATURES__.planReading && planReading.reading ? { planReading: planReading.capture()! } : {}),
   });
   file.snapshot.detailing = snapshot.detailing;
   const base = viewBase.current;
@@ -346,6 +349,7 @@ function openProjectData(parsed: unknown): boolean {
   adoptStoredProject(data.snapshot, data.name, data.analysisMode);
   if (data.axisConvention3D) uiStore.axisConvention3D = data.axisConvention3D;
   if (data.viewportPresentation3D) uiStore.viewportPresentation3D = data.viewportPresentation3D;
+  if (__PUBLIC_FEATURES__.planReading) planReading.restore(data.planReading);
   // `!== undefined`, not truthiness: `false` is the value that most needs restoring, and a
   // plain `if (data.includeSelfWeight)` would drop exactly the case this fixes.
   if (data.includeSelfWeight !== undefined) uiStore.includeSelfWeight = data.includeSelfWeight;
@@ -902,6 +906,8 @@ import { askAboutOverlapsInModel } from '../model/edit/connection-questions';
 import { viewVisibility } from './view-state.svelte';
 import { examLock } from './exam-lock.svelte';
 import { meshProgress, whenMeshEnds } from './mesh-progress.svelte';
+import { planReading } from '../plan-reading/store.svelte';
+import type { PlanReading } from '../plan-reading/types';
 
 // ─── Export Excel ────────────────────────────────────────────────
 
