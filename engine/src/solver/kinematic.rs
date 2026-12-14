@@ -661,7 +661,7 @@ fn kinematics_3d(input: &SolverInput3D, route: Route3D) -> KinematicResult {
         };
     }
 
-    if nf >= KINEMATIC_SPARSE_THRESHOLD && route != Route3D::Dense {
+    if (nf >= KINEMATIC_SPARSE_THRESHOLD && route != Route3D::Dense) || route == Route3D::Sparse {
         let physical = rank_input.as_ref().map(|_| physical_input);
         if let Some(result) = sparse_kinematics_3d(input, physical, &dof_num, degree, route == Route3D::Sparse) {
             return result;

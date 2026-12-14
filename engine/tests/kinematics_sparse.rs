@@ -159,7 +159,7 @@ fn cantilever_with_a_hanging_truss(n: usize, tip_held: bool) -> SolverInput3D {
 
 #[test]
 fn a_mechanism_proven_on_the_physical_springs_is_reported_as_the_dense_analysis_reports_it() {
-    for n in [20, 300] {
+    for n in [5, 20, 300] {
         for tip_held in [false, true] {
             let model = cantilever_with_a_hanging_truss(n, tip_held);
             let (dense, sparse, auto) = (analyze_kinematics_3d_dense(&model), analyze_kinematics_3d_sparse(&model), analyze_kinematics_3d(&model));
