@@ -43,7 +43,7 @@ import { DESIGN_CODES } from './section-catalog';
 export type GradeFamily = 'hot-rolled' | 'cold-formed' | 'aluminium' | 'stainless';
 
 /** Where a grade's product standard comes from. */
-export type GradeRegion = 'AR' | 'US' | 'EU' | 'BR' | 'AU' | 'IN' | 'ZA';
+export type GradeRegion = 'AR' | 'US' | 'EU' | 'BR' | 'AU' | 'IN' | 'JP' | 'CN' | 'ZA';
 
 /**
  * The regions Basic mode offers.
@@ -107,7 +107,8 @@ export interface StructuralGrade {
    */
   byThickness?: ThicknessBand[];
   /**
-   * Which standard tabulates `byThickness` — and it is never `productStandard`.
+   * Which standard tabulates `byThickness` — a design code's table wherever one is available,
+   * otherwise a named table of the product standard, never the bare `productStandard`.
    *
    * Every band in this file is a DESIGN code's table, not a product standard's:
    * EN 1993-1-1 table 3.1 for the EN steels, CIRSOC 301 for the IRAM ones,
@@ -186,6 +187,11 @@ const US_STEEL = { e: 200000, nu: 0.3, rho: 78.5 } as const;
 // on deflections and drift. G derived as E/(2(1+nu)) = 76 923 sits 0.36 %
 // below the code's 77 200, on the safe side.
 const IRAM_STEEL = { e: 200000, nu: 0.3, rho: 78.5 } as const;
+/** AS 4100 cl. 2.2.4 fixes E = 200 000 MPa and G = 80 000 MPa, so nu = 0.25. */
+const AU_STEEL = { e: 200000, nu: 0.25, rho: 78.5 } as const;
+const IN_STEEL = { e: 200000, nu: 0.3, rho: 78.5 } as const;
+const JP_STEEL = { e: 205000, nu: 0.3, rho: 78.5 } as const;
+const CN_STEEL = { e: 206000, nu: 0.3, rho: 78.5 } as const;
 
 export const HOT_ROLLED: StructuralGrade[] = [
   // ── Argentina — IRAM, the grades CIRSOC 301 is written around ──
@@ -269,6 +275,66 @@ export const HOT_ROLLED: StructuralGrade[] = [
   { id: 'nbr-ar350', designation: 'AR-350', productStandard: 'NBR 7007', region: 'BR', family: 'hot-rolled', ...US_STEEL, fy: 350, fu: 450, verification: 'standard' },
   { id: 'nbr-ar350cor', designation: 'AR-350 COR', productStandard: 'NBR 7007', region: 'BR', family: 'hot-rolled', ...US_STEEL, fy: 350, fu: 485, verification: 'standard', note: 'Weathering steel.' },
   { id: 'nbr-ar415', designation: 'AR-415', productStandard: 'NBR 7007', region: 'BR', family: 'hot-rolled', ...US_STEEL, fy: 415, fu: 520, verification: 'standard' },
+
+  // EN 10210-1, hot-finished structural hollow sections.
+  { id: 'en-s235jrh-hf', designation: 'S235JRH', productStandard: 'EN 10210-1', region: 'EU', family: 'hot-rolled', ...EN_STEEL, fy: 235, fu: 360, verification: 'standard' },
+  { id: 'en-s275j2h-hf', designation: 'S275J2H', productStandard: 'EN 10210-1', region: 'EU', family: 'hot-rolled', ...EN_STEEL, fy: 275, fu: 410, verification: 'standard' },
+  { id: 'en-s355j2h-hf', designation: 'S355J2H', productStandard: 'EN 10210-1', region: 'EU', family: 'hot-rolled', ...EN_STEEL, fy: 355, fu: 470, verification: 'standard' },
+
+  // ── Australia — AS/NZS 3679.1 sections and 3679.2 welded sections; bands as AS 4100 tabulates them ──
+  {
+    id: 'as-3679-300', designation: '300', productStandard: 'AS/NZS 3679.1', region: 'AU', family: 'hot-rolled', ...AU_STEEL, fy: 320, fu: 440, verification: 'standard',
+    byThickness: [{ overMm: 0, upToMm: 11, fy: 320, fu: 440 }, { overMm: 11, upToMm: 17, fy: 300, fu: 440 }, { overMm: 17, upToMm: 40, fy: 280, fu: 440 }], bandStandard: 'AS 4100 t.2.1',
+  },
+  {
+    id: 'as-3679-350', designation: '350', productStandard: 'AS/NZS 3679.1', region: 'AU', family: 'hot-rolled', ...AU_STEEL, fy: 360, fu: 480, verification: 'standard',
+    byThickness: [{ overMm: 0, upToMm: 11, fy: 360, fu: 480 }, { overMm: 11, upToMm: 40, fy: 340, fu: 480 }], bandStandard: 'AS 4100 t.2.1',
+  },
+  {
+    id: 'as-3679.2-300', designation: '300 (welded)', productStandard: 'AS/NZS 3679.2', region: 'AU', family: 'hot-rolled', ...AU_STEEL, fy: 320, fu: 430, verification: 'standard',
+    byThickness: [{ overMm: 0, upToMm: 8, fy: 320, fu: 430 }, { overMm: 8, upToMm: 12, fy: 310, fu: 430 }, { overMm: 12, upToMm: 20, fy: 300, fu: 430 }, { overMm: 20, upToMm: 50, fy: 280, fu: 430 }], bandStandard: 'AS 4100 t.2.1',
+  },
+
+  // ── India — IS 2062; bands as IS 800 tabulates them ──
+  ...([['e250', 250, 240, 410], ['e300', 300, 290, 440], ['e350', 350, 330, 490], ['e410', 410, 390, 540], ['e450', 450, 430, 570]] as const).map(
+    ([id, thin, mid, fu]): StructuralGrade => ({
+      id: `is-${id}`, designation: id.toUpperCase(), productStandard: 'IS 2062', region: 'IN', family: 'hot-rolled', ...IN_STEEL, fy: thin, fu, verification: 'standard',
+      byThickness: [{ overMm: 0, upToMm: 20, fy: thin, fu }, { overMm: 20, upToMm: 40, fy: mid, fu }], bandStandard: 'IS 800 t.1',
+    }),
+  ),
+
+  // ── China — GB/T 1591-2018 as rolled; GB 50017's design table was not obtainable, so the bands are
+  // the product standard's own table 7.
+  {
+    id: 'cn-q355', designation: 'Q355', productStandard: 'GB/T 1591-2018', region: 'CN', family: 'hot-rolled', ...CN_STEEL, fy: 355, fu: 470, verification: 'standard',
+    byThickness: [{ overMm: 0, upToMm: 16, fy: 355, fu: 470 }, { overMm: 16, upToMm: 40, fy: 345, fu: 470 }, { overMm: 40, upToMm: 63, fy: 335, fu: 470 }, { overMm: 63, upToMm: 80, fy: 325, fu: 470 }, { overMm: 80, upToMm: 100, fy: 315, fu: 470 }, { overMm: 100, upToMm: 150, fy: 295, fu: 450 }, { overMm: 150, upToMm: 200, fy: 285, fu: 450 }, { overMm: 200, upToMm: 250, fy: 275, fu: 450 }], bandStandard: 'GB/T 1591-2018 t.7',
+  },
+  {
+    id: 'cn-q390', designation: 'Q390', productStandard: 'GB/T 1591-2018', region: 'CN', family: 'hot-rolled', ...CN_STEEL, fy: 390, fu: 490, verification: 'standard',
+    byThickness: [{ overMm: 0, upToMm: 16, fy: 390, fu: 490 }, { overMm: 16, upToMm: 40, fy: 380, fu: 490 }, { overMm: 40, upToMm: 63, fy: 360, fu: 490 }, { overMm: 63, upToMm: 80, fy: 340, fu: 490 }, { overMm: 80, upToMm: 100, fy: 340, fu: 490 }, { overMm: 100, upToMm: 150, fy: 320, fu: 470 }], bandStandard: 'GB/T 1591-2018 t.7',
+  },
+  {
+    id: 'cn-q420', designation: 'Q420', productStandard: 'GB/T 1591-2018', region: 'CN', family: 'hot-rolled', ...CN_STEEL, fy: 420, fu: 520, verification: 'standard',
+    byThickness: [{ overMm: 0, upToMm: 16, fy: 420, fu: 520 }, { overMm: 16, upToMm: 40, fy: 410, fu: 520 }, { overMm: 40, upToMm: 63, fy: 390, fu: 520 }, { overMm: 63, upToMm: 80, fy: 370, fu: 520 }, { overMm: 80, upToMm: 100, fy: 370, fu: 520 }, { overMm: 100, upToMm: 150, fy: 350, fu: 500 }], bandStandard: 'GB/T 1591-2018 t.7',
+  },
+  {
+    id: 'cn-q460', designation: 'Q460', productStandard: 'GB/T 1591-2018', region: 'CN', family: 'hot-rolled', ...CN_STEEL, fy: 460, fu: 550, verification: 'standard',
+    byThickness: [{ overMm: 0, upToMm: 16, fy: 460, fu: 550 }, { overMm: 16, upToMm: 40, fy: 450, fu: 550 }, { overMm: 40, upToMm: 63, fy: 430, fu: 550 }, { overMm: 63, upToMm: 80, fy: 410, fu: 550 }, { overMm: 80, upToMm: 100, fy: 410, fu: 550 }, { overMm: 100, upToMm: 150, fy: 390, fu: 530 }], bandStandard: 'GB/T 1591-2018 t.7',
+  },
+
+  // ── Japan — JIS G 3101, 3106 and 3136; fy and its bands are the design F values of MLIT Notice
+  // 2464, which the JIS minimums exceed below 16 mm (SS400 is 245 there).
+  ...([
+    ['jis-ss400', 'SS400', 'JIS G 3101', 235, 215, 400, 'standard'],
+    ['jis-sm400a', 'SM400A', 'JIS G 3106', 235, 215, 400, 'standard'],
+    ['jis-sm490a', 'SM490A', 'JIS G 3106', 325, 295, 490, 'standard'],
+    ['jis-sm520b', 'SM520B', 'JIS G 3106', 355, 335, 520, 'typical'],
+    ['jis-sn400b', 'SN400B', 'JIS G 3136', 235, 215, 400, 'standard'],
+    ['jis-sn490b', 'SN490B', 'JIS G 3136', 325, 295, 490, 'standard'],
+  ] as const).map(([id, designation, productStandard, thin, thick, fu, verification]): StructuralGrade => ({
+    id, designation, productStandard, region: 'JP', family: 'hot-rolled', ...JP_STEEL, fy: thin, fu, verification,
+    byThickness: [{ overMm: 0, upToMm: 40, fy: thin, fu }, { overMm: 40, upToMm: 100, fy: thick, fu }], bandStandard: 'MLIT Notice 2464',
+  })),
 ];
 
 // ─────────────────────────────────────────────────────────────────────
@@ -314,6 +380,18 @@ export const COLD_FORMED: StructuralGrade[] = [
   { id: 'nbr-zar250', designation: 'ZAR-250', productStandard: 'NBR 7008', region: 'BR', family: 'cold-formed', ...US_STEEL, fy: 250, fu: 360, verification: 'standard' },
   { id: 'nbr-zar280', designation: 'ZAR-280', productStandard: 'NBR 7008', region: 'BR', family: 'cold-formed', ...US_STEEL, fy: 280, fu: 380, verification: 'standard' },
   { id: 'nbr-zar345', designation: 'ZAR-345', productStandard: 'NBR 7008', region: 'BR', family: 'cold-formed', ...US_STEEL, fy: 345, fu: 430, verification: 'standard' },
+
+  // ── EN 10219-1, cold-formed structural hollow sections ──
+  { id: 'en-s235jrh-cf', designation: 'S235JRH', productStandard: 'EN 10219-1', region: 'EU', family: 'cold-formed', ...EN_STEEL, fy: 235, fu: 360, verification: 'standard' },
+  { id: 'en-s275j2h-cf', designation: 'S275J2H', productStandard: 'EN 10219-1', region: 'EU', family: 'cold-formed', ...EN_STEEL, fy: 275, fu: 410, verification: 'standard' },
+  { id: 'en-s355j2h-cf', designation: 'S355J2H', productStandard: 'EN 10219-1', region: 'EU', family: 'cold-formed', ...EN_STEEL, fy: 355, fu: 470, verification: 'standard' },
+  { id: 'en-s420mh-cf', designation: 'S420MH', productStandard: 'EN 10219-1', region: 'EU', family: 'cold-formed', ...EN_STEEL, fy: 420, fu: 500, verification: 'standard' },
+  { id: 'en-s460mh-cf', designation: 'S460MH', productStandard: 'EN 10219-1', region: 'EU', family: 'cold-formed', ...EN_STEEL, fy: 460, fu: 530, verification: 'standard' },
+
+  // ── Australia — AS/NZS 1163 cold-formed hollow sections ──
+  { id: 'as-1163-c250', designation: 'C250L0', productStandard: 'AS/NZS 1163', region: 'AU', family: 'cold-formed', ...AU_STEEL, fy: 250, fu: 320, verification: 'standard' },
+  { id: 'as-1163-c350', designation: 'C350L0', productStandard: 'AS/NZS 1163', region: 'AU', family: 'cold-formed', ...AU_STEEL, fy: 350, fu: 430, verification: 'standard' },
+  { id: 'as-1163-c450', designation: 'C450L0', productStandard: 'AS/NZS 1163', region: 'AU', family: 'cold-formed', ...AU_STEEL, fy: 450, fu: 500, verification: 'standard' },
 ];
 
 // ─────────────────────────────────────────────────────────────────────
@@ -442,6 +520,8 @@ export const MATERIAL_DESIGN_CODES: DesignCode[] = [
   { id: 'csa-s16', name: 'CSA S16:19', region: 'CA', families: ['hot-rolled'], format: 'LRFD', gradeRegions: ['US'] },
   { id: 'sans-10162-1', name: 'SANS 10162-1:2011', region: 'ZA', families: ['hot-rolled'], format: 'LRFD', gradeRegions: ['ZA', 'EU'] },
   { id: 'is-800', name: 'IS 800:2007', region: 'IN', families: ['hot-rolled'], format: 'LRFD', gradeRegions: ['IN', 'EU'] },
+  { id: 'aij-steel', name: 'AIJ Design Standard for Steel Structures:2005', region: 'JP', families: ['hot-rolled'], format: 'allowable', gradeRegions: ['JP'] },
+  { id: 'gb-50017', name: 'GB 50017-2017', region: 'CN', families: ['hot-rolled'], format: 'partial-factors', gradeRegions: ['CN'] },
 
   // Cold-formed
   { id: 'cirsoc-303', name: 'CIRSOC 303:2009', region: 'AR', families: ['cold-formed'], format: 'LRFD', gradeRegions: ['AR', 'US'] },
@@ -605,10 +685,9 @@ export function searchGrades(query: string, family?: GradeFamily): StructuralGra
  * choice.
  *
  * Only entries confirmed against a mill catalogue or a product standard are
- * listed. Where the product standard for a family is not in this file at all —
- * European structural hollow sections, EN 10210/10219 — nothing is recorded,
- * because pairing a tube with a grade whose standard covers plate would be
- * inventing a fact rather than recording one.
+ * listed. Where the product standard for a family is not in this file at all,
+ * nothing is recorded, because pairing a tube with a grade whose standard
+ * covers plate would be inventing a fact rather than recording one.
  */
 export interface CommercialPairing {
   gradeId: string;
@@ -672,6 +751,73 @@ const COMMERCIAL: Record<string, Partial<Record<GradeRegion, CommercialPairing[]
   HEB: { EU: EN_ROLLED, AR: [F24('iramAcindar')] },
   // The heavy series of the same family, added with the catalogue's HE M sections.
   HEM: { EU: EN_ROLLED, AR: [F24('iramAcindar')] },
+  UKB: { EU: EN_ROLLED },
+  UKC: { EU: EN_ROLLED },
+  UKPFC: { EU: EN_ROLLED },
+  GBH: { CN: [{ gradeId: 'cn-q355', sourceKey: 'grade.src.gb1591' }, { gradeId: 'cn-q390', sourceKey: 'grade.src.gb1591' }] },
+  GBHK: { CN: [{ gradeId: 'cn-q355', sourceKey: 'grade.src.gb1591' }, { gradeId: 'cn-q390', sourceKey: 'grade.src.gb1591' }] },
+  GBI: { CN: [{ gradeId: 'cn-q355', sourceKey: 'grade.src.gb1591' }, { gradeId: 'cn-q390', sourceKey: 'grade.src.gb1591' }] },
+  GBC: { CN: [{ gradeId: 'cn-q355', sourceKey: 'grade.src.gb1591' }, { gradeId: 'cn-q390', sourceKey: 'grade.src.gb1591' }] },
+  GBPC: { CN: [{ gradeId: 'cn-q355', sourceKey: 'grade.src.gb1591' }, { gradeId: 'cn-q390', sourceKey: 'grade.src.gb1591' }] },
+  GBL: { CN: [{ gradeId: 'cn-q355', sourceKey: 'grade.src.gb1591' }, { gradeId: 'cn-q390', sourceKey: 'grade.src.gb1591' }] },
+  AISCW: { US: [{ gradeId: 'astm-a992', sourceKey: 'grade.src.aisc' }, { gradeId: 'astm-a36', sourceKey: 'grade.src.aiscLegacy' }] },
+  AISCWT: { US: [{ gradeId: 'astm-a992', sourceKey: 'grade.src.aisc' }, { gradeId: 'astm-a36', sourceKey: 'grade.src.aiscLegacy' }] },
+  AISCHP: { US: [{ gradeId: 'astm-a572-50', sourceKey: 'grade.src.aisc' }, { gradeId: 'astm-a36', sourceKey: 'grade.src.aiscLegacy' }] },
+  AISCM: { US: US_MILD },
+  AISCMT: { US: US_MILD },
+  AISCS: { US: US_MILD },
+  AISCST: { US: US_MILD },
+  AISCC: { US: US_MILD },
+  AISCMC: { US: US_MILD },
+  AISCL: { US: US_MILD },
+  AISCHSS: { US: [{ gradeId: 'astm-a500c-shaped', sourceKey: 'grade.src.astmTube' }, { gradeId: 'astm-a500b-shaped', sourceKey: 'grade.src.astmTubeLegacy' }] },
+  AISCHSSR: { US: [{ gradeId: 'astm-a500c-round', sourceKey: 'grade.src.astmTube' }, { gradeId: 'astm-a500b-round', sourceKey: 'grade.src.astmTubeLegacy' }] },
+  HFCHS: { EU: [{ gradeId: 'en-s355j2h-hf', sourceKey: 'grade.src.en10210' }, { gradeId: 'en-s275j2h-hf', sourceKey: 'grade.src.en10210' }] },
+  HFSHS: { EU: [{ gradeId: 'en-s355j2h-hf', sourceKey: 'grade.src.en10210' }, { gradeId: 'en-s275j2h-hf', sourceKey: 'grade.src.en10210' }] },
+  HFRHS: { EU: [{ gradeId: 'en-s355j2h-hf', sourceKey: 'grade.src.en10210' }, { gradeId: 'en-s275j2h-hf', sourceKey: 'grade.src.en10210' }] },
+  CFCHS: { EU: [{ gradeId: 'en-s355j2h-cf', sourceKey: 'grade.src.en10219' }, { gradeId: 'en-s275j2h-cf', sourceKey: 'grade.src.en10219' }] },
+  CFSHS: { EU: [{ gradeId: 'en-s355j2h-cf', sourceKey: 'grade.src.en10219' }, { gradeId: 'en-s275j2h-cf', sourceKey: 'grade.src.en10219' }] },
+  CFRHS: { EU: [{ gradeId: 'en-s355j2h-cf', sourceKey: 'grade.src.en10219' }, { gradeId: 'en-s275j2h-cf', sourceKey: 'grade.src.en10219' }] },
+  AUUB: { AU: [{ gradeId: 'as-3679-300', sourceKey: 'grade.src.asnzs3679' }, { gradeId: 'as-3679-350', sourceKey: 'grade.src.asnzs3679' }] },
+  AUUC: { AU: [{ gradeId: 'as-3679-300', sourceKey: 'grade.src.asnzs3679' }, { gradeId: 'as-3679-350', sourceKey: 'grade.src.asnzs3679' }] },
+  AUTFB: { AU: [{ gradeId: 'as-3679-300', sourceKey: 'grade.src.asnzs3679' }, { gradeId: 'as-3679-350', sourceKey: 'grade.src.asnzs3679' }] },
+  AUPFC: { AU: [{ gradeId: 'as-3679-300', sourceKey: 'grade.src.asnzs3679' }, { gradeId: 'as-3679-350', sourceKey: 'grade.src.asnzs3679' }] },
+  AUEA: { AU: [{ gradeId: 'as-3679-300', sourceKey: 'grade.src.asnzs3679' }, { gradeId: 'as-3679-350', sourceKey: 'grade.src.asnzs3679' }] },
+  AUUA: { AU: [{ gradeId: 'as-3679-300', sourceKey: 'grade.src.asnzs3679' }, { gradeId: 'as-3679-350', sourceKey: 'grade.src.asnzs3679' }] },
+  AUWB: { AU: [{ gradeId: 'as-3679.2-300', sourceKey: 'grade.src.asnzs3679' }] },
+  AUWC: { AU: [{ gradeId: 'as-3679.2-300', sourceKey: 'grade.src.asnzs3679' }] },
+  AURHS: { AU: [{ gradeId: 'as-1163-c450', sourceKey: 'grade.src.asnzs1163' }, { gradeId: 'as-1163-c350', sourceKey: 'grade.src.asnzs1163' }] },
+  AUSHS: { AU: [{ gradeId: 'as-1163-c450', sourceKey: 'grade.src.asnzs1163' }, { gradeId: 'as-1163-c350', sourceKey: 'grade.src.asnzs1163' }] },
+  AUCHS: { AU: [{ gradeId: 'as-1163-c350', sourceKey: 'grade.src.asnzs1163' }, { gradeId: 'as-1163-c250', sourceKey: 'grade.src.asnzs1163' }] },
+  ISMB: { IN: [{ gradeId: 'is-e250', sourceKey: 'grade.src.is2062' }, { gradeId: 'is-e350', sourceKey: 'grade.src.is2062' }] },
+  ISJB: { IN: [{ gradeId: 'is-e250', sourceKey: 'grade.src.is2062' }, { gradeId: 'is-e350', sourceKey: 'grade.src.is2062' }] },
+  ISLB: { IN: [{ gradeId: 'is-e250', sourceKey: 'grade.src.is2062' }, { gradeId: 'is-e350', sourceKey: 'grade.src.is2062' }] },
+  ISWB: { IN: [{ gradeId: 'is-e250', sourceKey: 'grade.src.is2062' }, { gradeId: 'is-e350', sourceKey: 'grade.src.is2062' }] },
+  ISSC: { IN: [{ gradeId: 'is-e250', sourceKey: 'grade.src.is2062' }, { gradeId: 'is-e350', sourceKey: 'grade.src.is2062' }] },
+  ISHB: { IN: [{ gradeId: 'is-e250', sourceKey: 'grade.src.is2062' }, { gradeId: 'is-e350', sourceKey: 'grade.src.is2062' }] },
+  ISMC: { IN: [{ gradeId: 'is-e250', sourceKey: 'grade.src.is2062' }, { gradeId: 'is-e350', sourceKey: 'grade.src.is2062' }] },
+  ISJC: { IN: [{ gradeId: 'is-e250', sourceKey: 'grade.src.is2062' }, { gradeId: 'is-e350', sourceKey: 'grade.src.is2062' }] },
+  ISLC: { IN: [{ gradeId: 'is-e250', sourceKey: 'grade.src.is2062' }, { gradeId: 'is-e350', sourceKey: 'grade.src.is2062' }] },
+  ISMCP: { IN: [{ gradeId: 'is-e250', sourceKey: 'grade.src.is2062' }, { gradeId: 'is-e350', sourceKey: 'grade.src.is2062' }] },
+  ISA: { IN: [{ gradeId: 'is-e250', sourceKey: 'grade.src.is2062' }, { gradeId: 'is-e350', sourceKey: 'grade.src.is2062' }] },
+  NPB: { IN: [{ gradeId: 'is-e250', sourceKey: 'grade.src.is2062' }, { gradeId: 'is-e350', sourceKey: 'grade.src.is2062' }] },
+  WPB: { IN: [{ gradeId: 'is-e250', sourceKey: 'grade.src.is2062' }, { gradeId: 'is-e350', sourceKey: 'grade.src.is2062' }] },
+  PBP: { IN: [{ gradeId: 'is-e250', sourceKey: 'grade.src.is2062' }, { gradeId: 'is-e350', sourceKey: 'grade.src.is2062' }] },
+  JISH: { JP: [{ gradeId: 'jis-ss400', sourceKey: 'grade.src.jis' }, { gradeId: 'jis-sn400b', sourceKey: 'grade.src.jis' }, { gradeId: 'jis-sn490b', sourceKey: 'grade.src.jis' }, { gradeId: 'jis-sm490a', sourceKey: 'grade.src.jis' }] },
+  JISI: { JP: [{ gradeId: 'jis-ss400', sourceKey: 'grade.src.jis' }, { gradeId: 'jis-sn400b', sourceKey: 'grade.src.jis' }, { gradeId: 'jis-sn490b', sourceKey: 'grade.src.jis' }, { gradeId: 'jis-sm490a', sourceKey: 'grade.src.jis' }] },
+  JISC: { JP: [{ gradeId: 'jis-ss400', sourceKey: 'grade.src.jis' }, { gradeId: 'jis-sn400b', sourceKey: 'grade.src.jis' }, { gradeId: 'jis-sn490b', sourceKey: 'grade.src.jis' }, { gradeId: 'jis-sm490a', sourceKey: 'grade.src.jis' }] },
+  IPEA: { EU: EN_ROLLED },
+  IPEAA: { EU: EN_ROLLED },
+  IPEO: { EU: EN_ROLLED },
+  IPEV: { EU: EN_ROLLED },
+  HEAA: { EU: EN_ROLLED },
+  HEC: { EU: EN_ROLLED },
+  HE: { EU: EN_ROLLED },
+  HL: { EU: EN_ROLLED },
+  HD: { EU: EN_ROLLED },
+  HPE: { EU: EN_ROLLED },
+  UBP: { EU: EN_ROLLED },
+  UPE: { EU: EN_ROLLED },
 
   /*
    * The wide-flange series, where the three regions genuinely differ.
@@ -695,6 +841,19 @@ const COMMERCIAL: Record<string, Partial<Record<GradeRegion, CommercialPairing[]
     US: [
       { gradeId: 'astm-a992', sourceKey: 'grade.src.aisc' },
       { gradeId: 'astm-a36', sourceKey: 'grade.src.aiscLegacy' },
+    ],
+  },
+  BRW: {
+    BR: [
+      { gradeId: 'astm-a572-50', sourceKey: 'grade.src.gerdau' },
+      { gradeId: 'nbr-ar350', sourceKey: 'grade.src.nbr7007' },
+      { gradeId: 'nbr-mr250', sourceKey: 'grade.src.nbr7007' },
+    ],
+  },
+  BRHP: {
+    BR: [
+      { gradeId: 'astm-a572-50', sourceKey: 'grade.src.gerdau' },
+      { gradeId: 'nbr-ar350', sourceKey: 'grade.src.nbr7007' },
     ],
   },
   HP: {
@@ -734,9 +893,8 @@ const COMMERCIAL: Record<string, Partial<Record<GradeRegion, CommercialPairing[]
    * many perfectly ordinary tubes. Round and shaped are separate entries
    * because A500 gives them different yields.
    *
-   * Nothing is recorded for Europe: EN 10210/10219 are not in this file, and
-   * pairing a tube with a grade whose standard covers plate would be inventing
-   * a fact rather than recording one.
+   * Nothing is recorded for Europe: its tubes are the EN 10210/10219 families,
+   * paired with their own grades above.
    */
   RHS: {
     US: [
@@ -805,8 +963,8 @@ export function commercialGradesFor(family: string): CommercialPairing[] {
  * GRADE'S OWN region.
  *
  * The judgement is region-scoped because recording that America rolls a family
- * in A500 says nothing about Europe's tubes, whose product standards
- * (EN 10210/10219) are not in this file. But region scoping alone went too far
+ * in A500 says nothing about Europe's tubes, which have product standards of
+ * their own. But region scoping alone went too far
  * the other way: an IPN in A992 drew no comment because America records no IPN
  * practice — when the real fact is that America OFFERS no IPN at all, so the
  * pairing departs from every practice on record. Whether a region offers a
@@ -824,9 +982,8 @@ export function commercialGradesFor(family: string): CommercialPairing[] {
  *     series) in A992.
  *   * the region offers the family and records a practice for it, and this
  *     grade is not in it → true: a special run, like an Argentine W in F-24.
- *   * the region offers the family but records nothing for it → null. Europe's
- *     tubes in S235 are the case: EN 10210/10219 are not in this file, and
- *     unknown is not unusual.
+ *   * the region offers the family but records nothing for it → null. A
+ *     Brazilian M in MR-250 is the case, and unknown is not unusual.
  *
  * A grade that is not in the catalogue at all returns null.
  */

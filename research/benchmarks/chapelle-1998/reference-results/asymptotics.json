@@ -1,0 +1,21 @@
+{
+  "exponents": {
+    "bending": 3,
+    "membrane": 1
+  },
+  "inextensionalRingEstimates": {
+    "0.01": {
+      "planeStrain": 0.005925925925925925,
+      "freeRing": 0.006666666666666666
+    },
+    "0.001": {
+      "planeStrain": 5.925925925925926,
+      "freeRing": 6.666666666666666
+    },
+    "0.0001": {
+      "planeStrain": 5925.925925925924,
+      "freeRing": 6666.666666666665
+    }
+  },
+  "note": "Free ends bend inextensionally: w(theta) = p R^4 cos(2 theta) / ((n^2 - 1)^2 K) with n = 2 and K between the plane-strain D and the free-ring E t^3 / 12; both scale as t^-3."
+}

@@ -1,0 +1,136 @@
+{
+ "checks": [
+  {
+   "id": "f1",
+   "name": "frequency 1",
+   "source": "Igusa and Der Kiureghian (1985), Table III, p. 669, transcribed by hand",
+   "unit": "Hz",
+   "reference": 1.81,
+   "computed": 1.8135585888470143,
+   "metric": "relative difference",
+   "observed": 0.0019660711861956962,
+   "tolerance": 0.005,
+   "passed": true
+  },
+  {
+   "id": "f2",
+   "name": "frequency 2",
+   "source": "Igusa and Der Kiureghian (1985), Table III, p. 669, transcribed by hand",
+   "unit": "Hz",
+   "reference": 4.444,
+   "computed": 5.365655464622137,
+   "metric": "relative difference",
+   "observed": 0.20739321886186693,
+   "tolerance": 0.005,
+   "passed": false
+  },
+  {
+   "id": "f3",
+   "name": "frequency 3",
+   "source": "Igusa and Der Kiureghian (1985), Table III, p. 669, transcribed by hand",
+   "unit": "Hz",
+   "reference": 7.42,
+   "computed": 7.923986260110309,
+   "metric": "relative difference",
+   "observed": 0.06792267656473162,
+   "tolerance": 0.005,
+   "passed": false
+  },
+  {
+   "id": "f4",
+   "name": "frequency 4",
+   "source": "Igusa and Der Kiureghian (1985), Table III, p. 669, transcribed by hand",
+   "unit": "Hz",
+   "reference": 9.514,
+   "computed": 13.187101696765007,
+   "metric": "relative difference",
+   "observed": 0.38607333369403063,
+   "tolerance": 0.005,
+   "passed": false
+  },
+  {
+   "id": "f5",
+   "name": "frequency 5",
+   "source": "Igusa and Der Kiureghian (1985), Table III, p. 669, transcribed by hand",
+   "unit": "Hz",
+   "reference": 12.69,
+   "computed": 15.864540968279176,
+   "metric": "relative difference",
+   "observed": 0.2501608328037176,
+   "tolerance": 0.005,
+   "passed": false
+  },
+  {
+   "id": "f6",
+   "name": "frequency 6",
+   "source": "Igusa and Der Kiureghian (1985), Table III, p. 669, transcribed by hand",
+   "unit": "Hz",
+   "reference": 17.2,
+   "computed": 17.534346992455834,
+   "metric": "relative difference",
+   "observed": 0.019438778631153193,
+   "tolerance": 0.005,
+   "passed": false
+  },
+  {
+   "id": "f7",
+   "name": "frequency 7",
+   "source": "Igusa and Der Kiureghian (1985), Table III, p. 669, transcribed by hand",
+   "unit": "Hz",
+   "reference": 17.68,
+   "computed": 18.755876471779622,
+   "metric": "relative difference",
+   "observed": 0.06085274161649449,
+   "tolerance": 0.005,
+   "passed": false
+  },
+  {
+   "id": "f8",
+   "name": "frequency 8",
+   "source": "Igusa and Der Kiureghian (1985), Table III, p. 669, transcribed by hand",
+   "unit": "Hz",
+   "reference": 22.23,
+   "computed": 23.699034649635312,
+   "metric": "relative difference",
+   "observed": 0.06608343003307744,
+   "tolerance": 0.005,
+   "passed": false
+  },
+  {
+   "id": "f9",
+   "name": "frequency 9",
+   "source": "Igusa and Der Kiureghian (1985), Table III, p. 669, transcribed by hand",
+   "unit": "Hz",
+   "reference": 23.52,
+   "computed": 25.633264555656165,
+   "metric": "relative difference",
+   "observed": 0.08984968348878256,
+   "tolerance": 0.005,
+   "passed": false
+  },
+  {
+   "id": "f10",
+   "name": "frequency 10",
+   "source": "Igusa and Der Kiureghian (1985), Table III, p. 669, transcribed by hand",
+   "unit": "Hz",
+   "reference": 25.56,
+   "computed": 27.2282925964513,
+   "metric": "relative difference",
+   "observed": 0.06526966339793826,
+   "tolerance": 0.005,
+   "passed": false
+  },
+  {
+   "id": "f11",
+   "name": "frequency 11",
+   "source": "Igusa and Der Kiureghian (1985), Table III, p. 669, transcribed by hand",
+   "unit": "Hz",
+   "reference": 27.41,
+   "computed": 30.079728941152243,
+   "metric": "relative difference",
+   "observed": 0.09739981543787826,
+   "tolerance": 0.005,
+   "passed": false
+  }
+ ]
+}

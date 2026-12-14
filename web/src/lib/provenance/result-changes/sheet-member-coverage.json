@@ -1,0 +1,51 @@
+{
+  "id": "sheet-member-coverage",
+  "date": "2026-11-29",
+  "prs": [
+    2670
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "concreteMembers"
+    ]
+  },
+  "title": {
+    "en": "Concrete design coverage",
+    "es": "Alcance del diseño de hormigón",
+    "pt": "Cobertura do dimensionamento de concreto",
+    "de": "Umfang der Betonbemessung",
+    "fr": "Périmètre du dimensionnement en béton",
+    "tr": "Betonarme tasarım kapsamı",
+    "zh": "混凝土设计覆盖范围",
+    "hu": "A vasbeton méretezés lefedettsége",
+    "ar": "نطاق تصميم الخرسانة",
+    "hi": "कंक्रीट डिज़ाइन का दायरा",
+    "id": "Cakupan desain beton",
+    "it": "Copertura del calcolo del calcestruzzo",
+    "ja": "コンクリート設計の対象範囲",
+    "ko": "콘크리트 설계 범위",
+    "ru": "Охват расчёта железобетона"
+  },
+  "explanation": {
+    "en": "Review uncovered members and unchecked column torsion.",
+    "es": "Revise los miembros sin diseñar y la torsión de columna sin verificar.",
+    "pt": "Revise os elementos não dimensionados e a torção não verificada nos pilares.",
+    "de": "Prüfen Sie nicht bemessene Elemente und ungeprüfte Stützentorsion.",
+    "fr": "Vérifiez les éléments non dimensionnés et la torsion non vérifiée des poteaux.",
+    "tr": "Kapsam dışı elemanları ve kontrol edilmemiş kolon burulmasını inceleyin.",
+    "zh": "复核未设计的构件和未经校核的柱扭矩。",
+    "hu": "Vizsgálja felül a kimaradt elemeket és az ellenőrizetlen oszlopcsavarást.",
+    "ar": "راجع العناصر غير المصممة والتواء الأعمدة غير المتحقق منه.",
+    "hi": "छूटे हुए सदस्यों और स्तंभों के बिना जाँचे मरोड़ की समीक्षा करें।",
+    "id": "Periksa elemen yang belum didesain dan torsi kolom yang belum diperiksa.",
+    "it": "Verificare gli elementi esclusi e la torsione non verificata dei pilastri.",
+    "ja": "設計対象外の部材と未検証の柱ねじりを確認してください。",
+    "ko": "설계에서 빠진 부재와 검토되지 않은 기둥 비틀림을 확인하세요.",
+    "ru": "Проверьте неохваченные элементы и непроверенное кручение колонн."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-sheet-member-coverage.md",
+    "heading": "Concrete design coverage"
+  }
+}

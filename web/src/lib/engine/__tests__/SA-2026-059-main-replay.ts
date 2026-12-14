@@ -5,6 +5,7 @@ import { historyStore } from '../../store/history.svelte';
 import { centerlineInput, dynamicInput } from '../../store/dynamic-input';
 import * as wasm from '../wasm-solver';
 import { knownIssueResultDisposition } from '../known-issues';
+import { withLoadSource } from '../advanced-load-source';
 import { amplification } from '../pdelta-amplification';
 import { validateAndSolve3D, solveCombinations3D } from '../solver-service';
 
@@ -146,7 +147,7 @@ it('actual P-Delta panel handler with no-warning shortened cable', async () => {
   const sup = [...modelStore.supports.values()].find(s => s.nodeId === b)!;
   modelStore.updateSupport(sup.id, { dofRestraints: { tx: true, ty: true, tz: true, rx: false, ry: false, rz: false }, dz: -0.00001 });
   const source = readFileSync(new URL('../../../components/pro/ProAdvancedTab.svelte', import.meta.url), 'utf8');
-  const scope: any = { pdeltaResult: null, pdeltaRefused: null, pdeltaElapsed: null, advancedResults: {}, solving: false, solveError: null, buildInput: centerlineInput, wasmPDelta3D: wasm.solvePDelta3D, knownIssueResultDisposition, amplification, resultsStore, t, tp, errorText };
+  const scope: any = { pdeltaResult: null, pdeltaRefused: null, pdeltaElapsed: null, advancedResults: {}, solving: false, solveError: null, buildInput: centerlineInput, loadSources: { buckling: 'all', secondOrder: 'all', pushover: 'all' }, withLoadSource, modelStore, uiStore, imperfect: (input: unknown) => input, imperfOn: false, sourceLabel: () => '', stamp: () => {}, ranWith: {}, secondOrderSettings: () => '', wasmPDelta3D: wasm.solvePDelta3D, knownIssueResultDisposition, amplification, resultsStore, t, tp, errorText };
   function handler(name: string) {
     const script = source.slice(source.indexOf('>', source.indexOf('<script')) + 1, source.indexOf('</script>'));
     const parsed = ts.createSourceFile('ProAdvancedTab.ts', script, ts.ScriptTarget.ES2022, true, ts.ScriptKind.TS);
@@ -156,6 +157,8 @@ it('actual P-Delta panel handler with no-warning shortened cable', async () => {
     return new Function('scope', `with (scope) { ${js}; return ${name}; }`)(scope);
   }
   scope.forgetPDelta = handler('forgetPDelta');
+  scope.sourcedInput = handler('sourcedInput');
+  expect(scope.sourcedInput('secondOrder')).toEqual(centerlineInput({ caseDisplacements: true }));
   handler('handlePDelta')();
   expect(scope.solving).toBe(false);
   expect(scope.solveError).toBeNull();
@@ -178,8 +181,8 @@ it('additional paths: toolbar modal, horizontal spectra, pushover and saved spec
   const { plasticInput3D } = await import('../plastic-moments');
   const { plasticForSolve } = await import('../advanced-analyses');
   const input = centerlineInput();
-  const plastic = plasticForSolve(plasticInput3D(modelStore.sections, modelStore.materials, modelStore.elements), input, id => modelStore.elements.get(id)?.sectionId);
-  record('advanced pushover', wasm.solvePlastic3D({ solver: input, sections: plastic.sections, materials: plastic.materials, mpOverrides: plastic.mpOverrides, maxHinges: 20 }), cable);
+  const plastic = Reflect.apply(plasticForSolve, undefined, [plasticInput3D(modelStore.sections, modelStore.materials, modelStore.elements), input, (id: number) => modelStore.elements.get(id)?.sectionId]);
+  record('advanced pushover', wasm.solvePlastic3D({ solver: input, ...plastic, maxHinges: 20 }), cable);
   modelStore.model.dynamics = { spectra: [{ id: 1, name: 'test', ordinate: 'Sa', unit: 'g', interpolation: 'linear', points: [[0, 1], [10, 1]] }] };
   modelStore.model.loadCases = [{ id: 2, name: 'spectrum', type: 'E', spectral: { source: { kind: 'user', spectrumId: 1 }, factors: { x: 0, y: 0, z: 1 }, rule: 'cqc', xi: 0.05, scale: 1 } }] as never;
   const { spectralCaseResults } = await import('../../store/spectral-cases');

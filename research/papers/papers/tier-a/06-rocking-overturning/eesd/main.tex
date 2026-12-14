@@ -1,0 +1,513 @@
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[margin=1in,headheight=22pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[font=small,labelfont=bf,labelsep=period]{caption}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{microtype}
+\usepackage[mathlines]{lineno}
+\PassOptionsToPackage{hyphens}{url}
+\usepackage[colorlinks=true,linkcolor=eesdnavy,citecolor=eesdnavy,urlcolor=eesdnavy]{hyperref}
+
+\definecolor{eesdnavy}{HTML}{1B3A5C}
+\definecolor{eesdamber}{HTML}{9A5508}
+\definecolor{eesdgray}{HTML}{4A5568}
+\definecolor{eesdrule}{HTML}{CBD5E1}
+
+\hypersetup{
+  pdftitle={Minimum Arias Intensity for Overturning a Slender Rocking Block: A Restitution Threshold and a Weak-Loss Limit},
+  pdfauthor={Federico Carrone, Bautista Chesta, and Diego Kingston}
+}
+
+\linespread{1.10}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\itshape\color{eesdgray}Minimum Arias Intensity for Overturning a Slender Rocking Block}
+\fancyhead[R]{\footnotesize\color{eesdgray}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{eesdrule}\leaders\hrule height \headrulewidth\hfill}}
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \fancyfoot[C]{\footnotesize\color{eesdgray}\thepage}%
+  \renewcommand{\headrulewidth}{0pt}%
+}
+
+\newtheoremstyle{eesdthm}%
+  {8pt}{8pt}{\itshape}{}{\color{eesdnavy}\bfseries}{.}{0.5em}%
+  {\thmname{#1}\thmnumber{ #2}\thmnote{ (#3)}}
+\newtheoremstyle{eesdrem}%
+  {8pt}{8pt}{\normalfont}{}{\color{eesdamber}\bfseries}{.}{0.5em}%
+  {\thmname{#1}\thmnumber{ #2}\thmnote{ (#3)}}
+
+\theoremstyle{eesdthm}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\theoremstyle{eesdrem}
+\newtheorem{remark}{Remark}
+
+\DeclareMathOperator{\sgn}{sgn}
+\DeclareMathOperator{\atanh}{atanh}
+\DeclareMathOperator{\clamp}{clamp}
+\DeclareMathOperator{\Span}{span}
+
+\newcommand{\Ecal}{\mathcal{E}}
+\newcommand{\Clim}{C_{\lim}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Q}{\mathbb{Q}}
+\DeclareRobustCommand{\lean}[1]{%
+  \begingroup\def\_{\textunderscore\penalty0\relax}\texttt{#1}\endgroup}
+\DeclareRobustCommand{\fpath}[1]{\nolinkurl{#1}}
+
+\begin{document}
+\thispagestyle{plain}
+\linenumbers
+
+\begin{center}
+  {\Large\bfseries\color{eesdnavy}
+    Minimum Arias Intensity for Overturning a Slender Rocking Block:\\[3pt]
+    A Restitution Threshold and a Weak-Loss Limit\par}
+  \vspace{10pt}
+  {\normalsize
+    Federico Carrone$^{1,2,*}$, Bautista Chesta$^{1,2}$, and Diego Kingston$^{1,2}$\par}
+  \vspace{5pt}
+  {\small\itshape\color{eesdgray}
+    $^1$Facultad de Ingenier\'ia, Universidad de Buenos Aires, Buenos Aires, Argentina\\
+    $^2$Stabileo\qquad
+    $^*$Corresponding author: \href{mailto:mail@fcarrone.com}{\texttt{mail@fcarrone.com}}\par}
+\end{center}
+
+\par\vspace{8pt}
+{\color{eesdnavy}\hrule height 0.8pt}
+\vspace{8pt}
+
+\noindent{\bfseries\color{eesdnavy}Summary}\quad
+We determine the infimum Arias intensity required to overturn a slender rigid block in the linearized Housner model, allowing arbitrary square-integrable ground acceleration and free duration. The dimensionless energy infimum depends only on the impact restitution coefficient $r$: it equals $2$ for $0 < r \le 1/2$ (approached arbitrarily closely by finite-time crossings and realized in the asymptotic separatrix problem by the half-line extremal), whereas a single-impact excitation beats $2$ for every $r > 1/2$. An exact excursion projection and a backward reduction show that the finite-chain Bellman value also governs histories with countably many excursions. In the weak-loss limit, $\Ecal^*(r)/(1 - r)$ converges to an explicit integral $\Clim \approx 5.50302$; under ideal rectangular restitution, the slender-limit Arias intensity infimum then obeys $I_A^* \sim (3\pi\Clim/4)\,g\alpha^4/p$. Storage inequalities and finite-chain witnesses bracket the intermediate regime at seven tested restitution values. Lean~4 formalizes 35 mapped excursion, finite-chain, threshold, weak-loss, and storage theorems, and numerical shooting for the nonlinear Housner equations compares selected excitation families.
+
+\vspace{6pt}
+\noindent{\bfseries\color{eesdnavy}Keywords:}\quad
+rocking rigid blocks; Arias intensity; overturning vulnerability; coefficient of restitution; critical excitation; formal verification.
+
+\vspace{6pt}
+\noindent{\bfseries\color{eesdnavy}Novelty and Engineering Significance}
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt,topsep=3pt,parsep=0pt]
+  \item \textbf{Restitution phase transition at $r_c = 1/2$:} Over all square-integrable, free-duration motions and countably many impacts in the linearized Housner model, $\Ecal^*(r) = 2$ for $0 < r \le 1/2$, while an explicit single-impact excitation strictly beats $2$ for every $r \in (1/2, 1)$.
+  \item \textbf{Weak-loss limit and quartic slenderness law:} As $r \uparrow 1$, $\Ecal^*(r)/(1 - r) \to \Clim \approx 5.50302$, switching the slender-model overturning infimum under ideal rectangular restitution from the quadratic 0-impact floor $I_{A,0}^* = \pi g\alpha^2/p$ to the quartic asymptotic $I_A^* \sim (3\pi\Clim/4)\,g\alpha^4/p \approx 12.96619\,g\alpha^4/p$.
+  \item \textbf{Certified brackets and engineering surrogates:} Outward-rounded quadratic storage lower bounds and finite-chain witnesses bracket $\Ecal^*(r)$ to $88.94\%$--$97.75\%$ at the seven tested values $r \in \{0.60, 0.70, 0.75, 0.80, 0.85, 0.90, 0.95\}$ ($100\%$ exact for $r \le 0.50$), improve numerically tuned seeded sub-uplift bang-bang square waves by $1.34\times$--$1.56\times$ across five tested values $r \in \{0.60, 0.70, 0.80, 0.90, 0.95\}$, and yield $I_{A,0}/I_{A,\mathrm{feas}} \ge 7.24\times$ for an illustrative Parthenon-proportioned rectangular surrogate alongside constructive capped feasible witnesses ($N \le 1, 5, 10$).
+  \item \textbf{Traceable formal and numerical verification:} All 35 mapped Lean~4 theorems depend solely on core Lean axioms (zero \lean{sorry} in code), bridged analytically to countable excursions (Proposition~\ref{prop:countable}), paired with SHA-256-indexed \lean{mpmath.iv} witness archives (60/80-digit working precision), RK4 cross-checks, and nonlinear Housner BVP shooting ($N = 18$--$372$).
+\end{itemize}
+
+\par\vspace{6pt}
+{\color{eesdnavy}\hrule height 0.8pt}
+\vspace{8pt}
+
+% ============================================================================
+\section{Problem and Principal Results}
+\label{sec:problem}
+
+Consider Housner's slender rigid rocking block~\cite{housner1963} with half-width $b$, half-height $h$, radial half-diagonal $R = \sqrt{b^2 + h^2}$, slenderness angle $\alpha = \arctan(b/h) \ll 1$, frequency parameter $p = \sqrt{3g/(4R)}$ (in $\mathrm{s}^{-1}$), dimensionless time $\tau = p t$, normalized rotation $\phi(\tau) = \theta(t)/\alpha$, and normalized ground acceleration $u(\tau) = -a_g(t)/(g\alpha)$ (Figure~\ref{fig:rocking-bounds}(a), inset). On each connected component of $\{\phi \neq 0\}$,
+\begin{equation}
+\begin{aligned}
+  \phi''(\tau) - \phi(\tau) &= -\sgn(\phi(\tau)) + u(\tau), \\
+  \phi'(\tau_k^+) &= r\,\phi'(\tau_k^-),
+\end{aligned}
+\label{eq:housner}
+\end{equation}
+with restitution $r \in (0, 1)$ (ideal rectangular block: $r = 1 - \frac{3}{2}\sin^2\alpha$). On a dimensionless horizon $[0, T]$ (physical duration $T_{\mathrm{phys}} = T/p$), the dimensionless $L^2$ input energy maps directly to physical Arias intensity $I_A = \frac{\pi}{2g}\int_0^{T/p} a_g(t)^2\,dt$:
+\begin{equation}
+  \Ecal[u] := \int_0^T u(\tau)^2\,d\tau = \frac{2p}{\pi g\alpha^2}\,I_A.
+  \label{eq:arias}
+\end{equation}
+
+\paragraph{Admissibility, contact launch rule, and stopping convention.}
+On a finite horizon $[0, T]$ with $u \in L^2(0, T)$, an admissible hybrid trajectory $\phi$ is continuous with initial rest state $(\phi(0), \phi'(0)) = (0, 0)$. On each connected component $(a, b)$ of $\{\phi \neq 0\}$, $\phi \in W^{2,2}(a, b)$ solves~\eqref{eq:housner} with one-sided velocity traces $\phi'(a^+), \phi'(b^-)$. At any shared endpoint $\tau_k$ of two consecutive excursions, the signed velocity reset $\phi'(\tau_k^+) = r\,\phi'(\tau_k^-)$ holds. \emph{No-impulse contact rule:} any excursion launched from contact without an incoming excursion at that instant starts at zero velocity ($\phi'(a^+) = 0$); a zero-speed shared endpoint may separate excursions of either sign.
+
+We stop every crossing history at its first time $T$ where $|\phi(T)| = 1$. Orienting each excursion by its sign $\sigma \in \{\pm 1\}$ and writing $q = \sigma\phi$, $v = \sigma u$ gives $q'' = q - 1 + v$ with $0 < q < 1$ on the interior prior to crossing and unchanged $L^2$ energy. Define the outward separatrix coordinate $w(\tau) := 1 - q(\tau) - q'(\tau)$, which satisfies $w' = w - v$. At first crossing ($q(T) = 1$), outward velocity is nonnegative, so $w(T) \le 0$. Conversely, for a separatrix endpoint strictly below the barrier ($q < 1$), $w \le 0$ implies $q' \ge 1 - q > 0$ (a valid outward terminal state); at $w = 0$, appending $\eta e^{-t}$ ($\eta > 0$) to the unforced continuation yields a finite-time crossing at additional energy at most $\eta^2/2$. Throughout, $x = q'(a^+) \ge 0$ and $y = -q'(b^-) \ge 0$ denote unsigned launch and pre-impact speeds, and $F(x) := 2(1 - x)_+^2$. For finite projected chains realized below, early termination upon crossing $|\phi| = 1$ is explicitly permitted (its energy up to crossing is bounded by the full chain cost).
+
+\paragraph{Relation to prior rocking and critical-excitation literature.}
+Classical rocking overturning criteria fix a parametric excitation family and evaluate amplitude--frequency thresholds over zero or one impact: Housner~\cite{housner1963} treated single rectangular and half-sine pulses, Makris \& Roussos~\cite{makris2000}, Zhang \& Makris~\cite{zhang2001}, and Voyagaki et al.~\cite{voyagaki2013} characterized overturning under near-source cycloidal and single-lobe pulses (distinguishing 0-impact and 1-impact modes), and Dimitrakopoulos \& DeJong~\cite{dimitrakopoulos2012} and Dimitrakopoulos \& Fung~\cite{dimitrakopoulos2016} established similarity laws and closed-form safety walls for pulse families. For multi-cycle excitations, Hogan~\cite{hogan1989} analyzed periodic harmonic orbits, while Lenci \& Rega~\cite{lenci2005,lenci2006} optimized fixed-period excitation shapes using Melnikov/heteroclinic criteria; DeJong~\cite{dejong2012}, Nabeshima et al.~\cite{nabeshima2016}, and Casapulla \& Maione~\cite{casapulla2017} studied multi-impact amplification under bounded-PGA square waves or discrete impulses. More recently, Charalampakis et al.~\cite{charalampakis2022} derived exact analytical energy-based overturning conditions for prescribed motions, and fragility studies~\cite{lachanas2022,lachanas2023,chu2025,nodargi2026} benchmarked empirical intensity measures across recorded earthquakes. Methodologically, our formulation extends Drenick's $L^2$-norm critical-excitation framework~\cite{drenick1970} to a hybrid piecewise-linear impact system and uses Willems-type dissipative storage functions~\cite{willems1972} to certify global lower floors. Unlike pulse-family, harmonic, or bounded-PGA analyses, the variational problem~\eqref{eq:housner}--\eqref{eq:arias} optimizes globally over \emph{all} $u \in L^2(0, T)$, free duration $T > 0$, and arbitrarily many (even countably many) impacts, minimizing Arias intensity $I_A$ directly to first crossing $|\phi| = 1$.
+
+\paragraph{Engineering interpretation of the free-duration $L^2$ infimum.}
+In design and seismic screening within the linearized model, every overturning record satisfies the necessary condition $I_A \ge I_A^* \ge I_{A,\mathrm{cert}}$; thus only the certified lower floor $I_{A,\mathrm{cert}}$ (and the exact infimum $I_A^*$) provides a necessary threshold and a strict immunity guarantee, ensuring that no ground motion with $I_A < I_{A,\mathrm{cert}}$ can overturn the block regardless of frequency content, phasing, or duration. By contrast, a feasible witness upper bound $I_{A,\mathrm{feas}}$ proves only $I_A^* \le I_{A,\mathrm{feas}}$: it exhibits a concrete finite-time overturning excitation at or below $I_{A,\mathrm{feas}}$---demonstrating that vulnerability exists for \emph{some} excitation at that energy level---but it is never a necessary threshold or a record-by-record screen (an individual record may overturn below a given witness value, and exceeding $I_{A,\mathrm{feas}}$ does not determine whether that specific record overturns). Because approaching the unconstrained infimum requires sustained phase-locked multi-cycle forcing, Tables~\ref{tab:certs} and~\ref{tab:structs} also report constructive capped feasible witnesses ($N \le 1, 5, 10$) to illustrate the energy reductions already achievable within a small number of impacts, rather than as screening thresholds for individual records.
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_rocking_phase_and_bounds.pdf}
+  \caption{(a)~Exact global restitution phase transition at $r_c = 1/2$ ($\Ecal^* \equiv 2$ for $r \le 1/2$) and outward-rounded certified brackets $[L_{\mathrm{quad}}(r), U_{\mathrm{feas}}(r)]$ ($88.94\%$--$97.75\%$ tight at the seven tested values $r \in \{0.60, 0.70, 0.75, 0.80, 0.85, 0.90, 0.95\}$, joined by piecewise-linear interpolants) vs.\ Lean linear storage $L_{\mathrm{lin}}$ and numerically tuned seeded sub-uplift DeJong bang-bang square waves ($1.34\times$--$1.56\times$ higher at the five tested values $r \in \{0.60, 0.70, 0.80, 0.90, 0.95\}$). Inset: Housner rocking geometry. (b)~Weak-loss ratio $\Ecal/(1 - r)$ converging to $\Clim \approx 5.50302$ alongside numerical shooting for the nonlinear Housner equations on sampled vanishing-$A$ chains ($N = 18$--$372$ impacts).}
+  \label{fig:rocking-bounds}
+\end{figure}
+
+% ============================================================================
+\section{Exact Excursion Costs and Positivity}
+\label{sec:excursion}
+
+\begin{theorem}[Zero-Impact Floor and Exact Amplitude-Capped Frontier]
+  \label{thm:zero}
+  Every positive excursion from $(0, x)$ ($x \le 1$) reaching $w(T) \le 0$ at finite time $T > 0$ obeys $\int_0^T e^{-\tau} u(\tau)\,d\tau = 1 - x - e^{-T} w(T)$ and
+  \[
+    \int_0^T u(\tau)^2\,d\tau \;\ge\; \frac{2(1 - x)^2}{1 - e^{-2T}} \;>\; F(x) := 2(1 - x)_+^2 \qquad (x < 1).
+  \]
+  From rest, the half-line extremal $u_0(\tau) = 2e^{-\tau}$ generates $\phi_0(\tau) = 1 - (1 + \tau)e^{-\tau} \uparrow 1$ with energy $2$, while $(2(1 - x) + \eta)e^{-\tau}$ ($\eta > 0$) crosses $|\phi| = 1$ in finite time with energy at most $F(x) + 2(1 - x)\eta + \eta^2/2$; hence the free-duration 0-impact infimum from $(0, x)$ equals $F(x)$ ($2$ from rest), approached arbitrarily closely by finite-time crossings and realized in the asymptotic separatrix problem on $[0, \infty)$ (since $\phi_0(\tau) < 1$ at every finite time). Under an amplitude cap $|u| \le M$, the free-duration 0-impact infimum from rest equals $\Ecal_0(M) = M^2\bigl(\frac{1}{2} + \ln\frac{M}{2(M - 1)}\bigr)$ for $M \in (1, 2)$ ($+\infty$ for $M \le 1$, and $2$ for $M \ge 2$).
+\end{theorem}
+
+\begin{theorem}[Single-Swing Hilbert Projection and Strict Interior Positivity]
+  \label{thm:swing}
+  Every completed positive excursion on $[-L, L]$ ($L > 0$) from $(0, x)$ to $(0, -y)$ satisfies
+  \begin{align*}
+    \int_{-L}^{L} u(t)^2\,dt &\ge C(x, y; L) \\
+      &:= A(L)\bigl(x + y - 2\tanh L\bigr)^2 + B(L)(x - y)^2,
+  \end{align*}
+  where $A(L) = \frac{\cosh^2 L}{\sinh L\cosh L + L}$ and $B(L) = \frac{\sinh^2 L}{\sinh L\cosh L - L}$ satisfy $0 < A(L) \le B(L)$ and $B(L) \ge 1$. Moreover, for all $x, y \ge 0$ and $L > 0$, the unique $L^2$-minimizing control $u^* \in \Span\{\cosh t, \sinh t\}$ attains $C(x, y; L)$ and generates a trajectory strictly positive on $(-L, L)$.
+\end{theorem}
+
+\begin{proof}[Proof (Theorems~\ref{thm:zero}--\ref{thm:swing})]
+  For Theorem~\ref{thm:zero}, integrating $\frac{d}{d\tau}[-e^{-\tau} w(\tau)] = e^{-\tau} u(\tau)$ yields the eigenmode identity, and Cauchy--Schwarz against $e^{-\tau}$ gives the strict finite-time inequality. Under $|u| \le M \le 1$ from rest, the finite-horizon weighted moment satisfies $\int_0^T e^{-\tau} u(\tau)\,d\tau \le M(1 - e^{-T}) < 1$, preventing $w(T) \le 0$ and giving $\Ecal_0(M) = +\infty$. Under $|u| \le M \in (1, 2)$, set $s = \ln\frac{M}{2(M - 1)} > 0$ and $\lambda = M e^s = M^2/[2(M - 1)] > M$: integrating the nonpositive pointwise Lagrange lower bound for $u^2 - 2\lambda e^{-\tau} u$ over $[0, T] \subset [0, \infty)$ yields the lower bound $\Ecal_0(M)$. For exactness of the capped frontier, take $u_\lambda(t) = \min(M, \lambda e^{-t})$ on $[0, \infty)$; its weighted moment is $\int_0^\infty e^{-t} u_\lambda(t)\,dt = 1$ and its $L^2$ energy equals $\Ecal_0(M)$. The critical solution satisfies $q'(0) = q'(\infty) = 0$ and $(-D^2 + 1)q' = -(u_\lambda)' \ge 0$ weakly (nontrivial on $(s, \infty)$). Since the Dirichlet Green function $G(t, s) = \frac{1}{2}(e^{-|t - s|} - e^{-(t + s)})$ for $-D^2 + 1$ on $(0, \infty)$ is strictly positive, $q' > 0$ on $(0, \infty)$ and $q \uparrow 1$. Increasing $\lambda$ to $\lambda + \delta$ ($\delta > 0$) preserves $|u_{\lambda + \delta}| \le M$ and adds a nonnegative nontrivial increment $\Delta u \ge 0$, whose response $\int_0^t \sinh(t - s)\Delta u(s)\,ds$ grows without bound; thus the perturbed trajectory crosses $q = 1$ in finite time with energy converging to $\Ecal_0(M)$ as $\delta \downarrow 0$. Finally, for $M \ge 2$ (closing the endpoint $M = 2$, where $(2 + \eta)e^{-t}$ would exceed the cap), the clipped recovery $u_\eta(t) = \min\{2, (2 + \eta)e^{-t}\}$ ($\eta > 0$) obeys $|u_\eta| \le 2 \le M$ and satisfies $u_\eta(t) - u_0(t) > 0$ for all $t > 0$, so its response crosses $q = 1$ in finite time with energy at most $\int_0^\infty (2 + \eta)^2 e^{-2t}\,dt = 2 + 2\eta + \eta^2/2 \to 2$ as $\eta \downarrow 0$.
+
+  For Theorem~\ref{thm:swing}, testing~\eqref{eq:housner} against the $L^2$-orthogonal modes $\cosh t, \sinh t$ yields $\int_{-L}^{L} u\cosh t\,dt = 2\sinh L - (x + y)\cosh L$ and $\int_{-L}^{L} u\sinh t\,dt = (x - y)\sinh L$. Decomposing any admissible $u = u^* + h$ with $h \perp \Span\{\cosh t, \sinh t\}$ gives $\|u\|_{L^2}^2 = C(x, y; L) + \|h\|_{L^2}^2$, establishing both the lower bound and $L^2$-uniqueness of $u^*$. The projected trajectory solves $(D^2 - 1)^2\phi = 1$ and splits as $\phi = \phi_0 + x\psi_- + y\psi_+$, where $\phi_0$ (clamped ends $\phi_0(\pm L) = \phi_0'(\pm L) = 0$) has $\phi_0'(t) \propto \sinh t\,(t\coth t - L\coth L) < 0$ on $(0, L)$ hence $\phi_0 > 0$, while each basis mode $\psi_\pm \in \Span\{e^{\pm t}, t e^{\pm t}\}$ satisfies $e^t\psi_\pm(t) = a + b t + (c + d t)e^{2t}$. Differentiating twice gives $(e^t\psi_\pm)''(t) = 4(c + d + d t)e^{2t}$, which has at most one real root; by Rolle's theorem, $e^t\psi_\pm$ (and hence $\psi_\pm$) has at most three real roots counted with multiplicity. Since $\psi_-$ has a simple root at $-L$ (with $\psi_-'(-L) = 1 > 0$) and a double root at $L$ ($\psi_-(L) = \psi_-'(L) = 0$), and symmetrically $\psi_+$ has a double root at $-L$ and a simple root at $L$ ($\psi_+'(L) = -1 < 0$), all three roots are consumed at the endpoints; therefore $\psi_\pm > 0$ and $\phi > 0$ on $(-L, L)$.
+\end{proof}
+
+Figure~\ref{fig:rocking-waveforms}(a) contrasts the exact 0-impact amplitude-capped frontier against Housner's optimal rectangular pulse ($2.455$, $+22.8\%$) and physical half-sine pulse ($2.529$, $+26.5\%$).
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_optimal_rocking_waveforms.pdf}
+  \caption{(a)~Exact 0-impact amplitude-capped PGA--Arias frontier $\Ecal_0(M)$ vs.\ classical rectangular and physical half-sine pulses; inset shows the asymptotic separatrix extremal $u_0(\tau) = 2e^{-\tau}$ and heteroclinic orbit $\phi_0(\tau) \uparrow 1$. (b)~Archived 16-impact witness trajectory at $r = 0.80$ with $L^2$ energy at most its certified outward-rounded upper bound $U_{\mathrm{feas}} = 1.14196$ ($-42.9\%$ below $2$); dotted lines mark velocity resets $\phi'(\tau_k^+) = r\,\phi'(\tau_k^-)$.}
+  \label{fig:rocking-waveforms}
+\end{figure}
+
+% ============================================================================
+\section{Bellman Selection, Countable Excursions, and \texorpdfstring{$r_c = 1/2$}{rc = 1/2}}
+\label{sec:bellman}
+
+Define finite-chain value iterates $J_0 = F$, $J_{n+1}(x) = \min\{F(x),\, \inf_{y \ge 0,\, L > 0}[C(x, y; L) + J_n(r y)]\}$, and $J(x) = \inf_{n \ge 0} J_n(x)$. The unguarded Bellman equation admits the spurious fixed point $V \equiv 0$ (on $x \in [0, 1)$, free symmetric swings or vanishing swings give $\inf_{y, L} C(x, y; L) = 0$, while $F(x) = 0$ on $x \ge 1$), so initializing at $J_0 = F$ is essential. We now prove that $J(0)$ equals the exact infimum over \emph{all} admissible histories---including those with countably many excursions and finite-time Zeno accumulation.
+
+\begin{proposition}[Backward-Chain Reduction for Countably Many Excursions]
+  \label{prop:countable}
+  For every $r \in (0, 1)$, let $\Ecal^*_{\mathrm{countable}}(r)$ and $\Ecal^*_{\mathrm{finite}}(r)$ denote the free-duration crossing infima over admissible histories with countably many and finitely many excursions, respectively. Then
+  \begin{equation}
+    \Ecal^*_{\mathrm{countable}}(r) = \Ecal^*_{\mathrm{finite}}(r) = J(0).
+    \label{eq:countable}
+  \end{equation}
+\end{proposition}
+
+\begin{proof}
+  \emph{Local speed-sum estimate.} On any completed oriented excursion $(a, b)$ with $q(a) = q(b) = 0$, $x = q'(a^+) \ge 0$, $y = -q'(b^-) \ge 0$, and $0 < q < 1$ on $(a, b)$, absolute continuity gives
+  \begin{equation}
+    x + y = -\int_a^b q''(t)\,dt \;\le\; (b - a) + \sqrt{b - a}\,\|u\|_{L^2(a, b)}.
+    \label{eq:local-speed}
+  \end{equation}
+  In particular, \emph{both} endpoint speeds vanish along any sequence of distinct completed excursions whose durations tend to zero---requiring neither a forward recurrence nor a prior speed bound.
+
+  \emph{Lower bound ($J(0) \le \Ecal^*_{\mathrm{countable}}(r)$).} Stop an admissible crossing history at its first time $T$ where $|\phi(T)| = 1$. The terminal excursion has initial outward speed $x_{\mathrm{end}} \ge 0$ and terminal state $w(T) \le 0$ (since outward velocity is nonnegative at first crossing), costing at least $F(x_{\mathrm{end}})$ (Theorem~\ref{thm:zero} for $x_{\mathrm{end}} < 1$, and trivially $F = 0$ for $x_{\mathrm{end}} \ge 1$). Starting at this terminal excursion, trace backward to its unique predecessor whenever a completed excursion ends exactly where the current one starts; across each link $x_{\mathrm{next}} = r y$, and each completed excursion costs at least $C(x, y; L)$ by Theorem~\ref{thm:swing}.
+  \begin{itemize}[leftmargin=1.4em,itemsep=2pt,topsep=3pt]
+    \item \emph{Finite backward search:} the earliest excursion starts at speed $0$ (by initial rest or the no-impulse launch rule at contact), so the extracted finite chain costs at least $J(0)$ and at most $\Ecal[u]$.
+    \item \emph{Infinite backward search:} retain the last $m$ completed excursions and the terminal leg, with earliest launch speed $x_m \ge 0$. Because these completed excursions are pairwise disjoint inside $[0, T]$, their durations vanish as $m \to \infty$, so~\eqref{eq:local-speed} forces $x_m \to 0$. When $x_m > 0$, prepend one projected seed swing with pre-impact speed and half-duration both equal to $z_m = x_m/r$ (whose reset yields $r z_m = x_m$); when $x_m = 0$, omit the seed. As $z \downarrow 0$, $A(z) = \frac{1}{2z} + O(z)$, $B(z) = \frac{3}{2z} + O(z)$, and $C(0, z; z) = 2z + O(z^3) \to 0$. The resulting finite algebraic chain obeys $J(0) \le C(0, z_m; z_m) + \Ecal[u]$ (seed term zero when omitted); letting $m \to \infty$ yields $J(0) \le \Ecal[u]$.
+  \end{itemize}
+  Only the energy of the retained excursions and terminal leg is charged; earlier rest intervals, accumulation points, and restarts may have any admissible arrangement.
+
+  \emph{Upper bound ($\Ecal^*_{\mathrm{countable}}(r) \le \Ecal^*_{\mathrm{finite}}(r) \le J(0)$).} Realize any finite algebraic chain with Theorem~\ref{thm:swing}'s strictly positive projected swings, alternating signs across shared endpoints. If any projected swing reaches $|\phi| = 1$ early, stop there (its energy up to crossing is bounded by the full chain cost). Otherwise append the terminal leg: for $0 \le x \le 1$, the critical exponential $2(1 - x)e^{-t}$ generates $q_x(t) = 1 - (1 + (1 - x)t)e^{-t} > 0$, and adding $\eta e^{-t}$ ($\eta > 0$) adds the positive unbounded response $\eta\int_0^t \sinh(t - s)e^{-s}\,ds$, forcing a finite-time crossing at energy at most $F(x) + 2(1 - x)\eta + \eta^2/2$; for $x > 1$, the unforced solution crosses in finite time. Taking the infimum over finite chains and sending $\eta \downarrow 0$ yields~\eqref{eq:countable}.
+\end{proof}
+
+Notice that Proposition~\ref{prop:countable} distinguishes finite excursions from nonzero-speed resets and establishes equality of infima with an energy recovery construction (making no assertion of trajectory-norm density).
+
+\begin{remark}[Forward Zeno Accumulation and Restart from Rest]
+  \label{rem:zeno}
+  Finite energy---even zero tail energy---permits forward Zeno accumulation. Starting from contact at outward speed $x_0 \in (0, 1)$ (producible by one finite-energy seed from rest), the unforced swing $q(t) = 1 - \cosh t + x_0\sinh t$ returns in time $2\atanh x_0$ with inward speed $x_0$; repeating after resets $x_k = r^k x_0$ accumulates in finite time: $\sum_{k \ge 0} 2\atanh(r^k x_0) \le \frac{2x_0}{1 - x_0^2}\sum_{k \ge 0} r^k < \infty$. For general shrinking completed excursions, \eqref{eq:local-speed} and $\sup_{(a, b)} |q'| \le x + (b - a) + \sqrt{b - a}\,\|u\|_{L^2(a, b)}$ force convergence to $(0, 0)$ throughout the shrinking swings, placing the block at rest at the accumulation instant by continuity and the no-impulse rule; any subsequent uplift pays its own input energy, while Proposition~\ref{prop:countable} yields $\Ecal^*_{\mathrm{countable}}(r) = J(0)$ unconditionally without banning Zeno tails or restricting restarts.
+\end{remark}
+
+\begin{theorem}[Global Phase Transition at $r_c = 1/2$]
+  \label{thm:phase}
+  For all $r \in (0, 1/2]$, $\Ecal^*_{\mathrm{countable}}(r) = \Ecal^*_{\mathrm{finite}}(r) = J(0) = 2$. Conversely, for every $r \in (1/2, 1)$, the 1-impact competitor $(y, L) = (\varepsilon, \varepsilon)$ with $\varepsilon = (2r - 1)/7$ strictly beats $2$.
+\end{theorem}
+
+\begin{proof}
+  Set $T = 2L > 0$, $d(T) := 1 - (1 - e^{-T})/T$, and $n(T) := (2T^2 - 2T + 1 - e^{-2T})/(4T^2) \in (0, 1/2)$. Direct hyperbolic algebra gives $A(L) + B(L) - 2 > 0$, and completing the square in $x$ yields $C(x, y; L) + 2(1 + y)^2 - 2(1 - x)^2 \ge (y + d(T))^2/n(T)$. Adding $2(1 - y/2)^2 - 2(1 + y)^2$ and multiplying by $2n(2 - 3n) > 0$ completes the square in $y$:
+  \[
+    2n(2 - 3n)\!\left(\frac{(y + d)^2}{n} + 2\Bigl(1 - \frac{y}{2}\Bigr)^{\!2} - 2(1 + y)^2\right)
+    = \bigl((2 - 3n)y + 2(d - 3n)\bigr)^2 + 12n\,H_{1/2}(T),
+  \]
+  where $H_{1/2}(T) := 2d - d^2/2 - 3n$ obeys $4T^2 H_{1/2}(T) = 2T - 5 + (4T + 4)e^{-T} + e^{-2T}$, which vanishes at $T = 0$ and has derivative $4e^{-T}(\sinh T - T) > 0$. This proves $C(x, y; L) + 2(1 - y/2)^2 \ge 2(1 - x)^2$ for all $x, y \in \R$ and $L > 0$. Now fix $r \in (0, 1/2]$ and prove by induction that $J_n(x) \ge F(x)$ for every launch speed $x \ge 0$ and all $n \ge 0$. The base case $J_0 = F$ is immediate. For the inductive step, if $x \ge 1$ then $F(x) = 0 \le J_{n+1}(x)$ holds trivially since $C, J_n \ge 0$. If $x \in [0, 1]$ and $y \ge 0$, then either $y \le 2$, in which case $r y \le y/2 \le 1$ so $F(r y) \ge 2(1 - y/2)^2$ and $C(x, y; L) + J_n(r y) \ge C(x, y; L) + F(r y) \ge F(x)$; or $y > 2$, in which case $B(L) \ge 1$ gives $C(x, y; L) \ge (y - x)^2 > (2 - x)^2 = F(x) + (2 - x^2) > F(x)$. Taking the infimum over $y \ge 0, L > 0$ gives $J_{n+1}(x) \ge F(x)$ for every $x \ge 0$. Specializing to $x = 0$ yields $J(0) = \inf_{n \ge 0} J_n(0) \ge F(0) = 2$, and Proposition~\ref{prop:countable} extends the floor to $\Ecal^*_{\mathrm{countable}}(r) = 2$.
+
+  Conversely, for $r \in (1/2, 1)$ and $(x, y, L) = (0, \varepsilon, \varepsilon)$ with $\varepsilon = (2r - 1)/7 \in (0, 1/7)$, the elementary inequalities $\sinh\varepsilon > \varepsilon$, $\cosh\varepsilon < 2$, and $2\sinh\varepsilon \le \varepsilon(\cosh\varepsilon + 1)$ yield $0 < 2\sinh\varepsilon - \varepsilon\cosh\varepsilon \le \varepsilon$ and $\sinh\varepsilon\cosh\varepsilon + \varepsilon > 2\varepsilon$, so the first term of $C(0, \varepsilon; \varepsilon)$ is at most $\varepsilon^2/(2\varepsilon) = \varepsilon/2$. Similarly, $\sinh\varepsilon \le \varepsilon + \varepsilon^2$ gives $\sinh^2\varepsilon \le \varepsilon^2(1 + 3\varepsilon)$, while $\sinh u > u + u^3/6$ at $u = 2\varepsilon$ gives $\sinh\varepsilon\cosh\varepsilon - \varepsilon = \frac{1}{2}(\sinh 2\varepsilon - 2\varepsilon) > \frac{2}{3}\varepsilon^3$, bounding the second term strictly below $\frac{\varepsilon^4(1 + 3\varepsilon)}{(2/3)\varepsilon^3} = \frac{3}{2}\varepsilon + \frac{9}{2}\varepsilon^2$. Combining with $F(r\varepsilon) = 2(1 - r\varepsilon)^2$ and $2r^2 < 2$ yields
+  \[
+    C(0, \varepsilon; \varepsilon) + F(r\varepsilon)
+    < \frac{\varepsilon}{2} + \Bigl(\frac{3}{2}\varepsilon + \frac{9}{2}\varepsilon^2\Bigr) + 2(1 - r\varepsilon)^2
+    < 2 - 2(2r - 1)\varepsilon + \frac{13}{2}\varepsilon^2
+    = 2 - \frac{15}{14}(2r - 1)\varepsilon < 2. \qedhere
+  \]
+\end{proof}
+
+% ============================================================================
+\section{Small Swings and Exact Weak-Loss Limit}
+\label{sec:weakloss}
+
+\begin{theorem}[Small-Amplitude Optimal Pumping]
+  \label{thm:pump}
+  For all $r \in (1/2, 1)$ and $x, y \in \R$, $k^*(r)(r y - x) \le C_{\mathrm{small}}(x, y) := 4\sqrt{x^2 - xy + y^2} - 2(x + y)$ with $k^*(r) = \frac{6(1 - r)}{1 - r + r^2}$; for every $x > 0$, exact equality holds in the physical pumping direction ($x < r y$) at $y/x = \frac{r(2 - r)}{2r - 1}$. The optimal local peak acceleration $u_{\mathrm{peak}}(r) = \frac{3(1 - r)}{1 - r + r^2}$ is strictly sub-uplift ($< 1$) iff $r > \sqrt{3} - 1 \approx 0.73205$ (whereas constant-amplitude bang-bang amplifies sub-uplift for every $r \in (0, 1)$ whenever $U \in (\frac{1 - r^2}{1 + r^2}, 1)$).
+\end{theorem}
+
+The small-amplitude scaling derivation of $C_{\mathrm{small}}$ and $u_{\mathrm{peak}}$, the algebraic square certificate underlying Theorem~\ref{thm:pump}, and the bang-bang amplification identity are given in Appendix~\ref{app:identities}.
+
+\begin{theorem}[Exact Weak-Loss Limit and Non-Asymptotic Upper Bound]
+  \label{thm:weak}
+  With $f_*(x) := 4x\,B(\atanh x)$ and $\delta = 1 - r$, every $r \in (1/2, 1)$ satisfies $\Ecal^*(r)/(1 - r) \le \Clim/r + 16(1 - r)/r$, and
+  \begin{equation}
+  \begin{aligned}
+    \lim_{r \uparrow 1}\frac{\Ecal^*(r)}{1 - r} = \Clim &:= 4\int_0^\infty \frac{\tanh^3 L}{\sinh L\cosh L - L}\,dL \\
+      &= 5.503022588721\dots
+  \end{aligned}
+  \label{eq:clim}
+  \end{equation}
+  In the $\alpha \downarrow 0$ slender limit of the linearized model~\eqref{eq:housner} with ideal rectangular restitution $1 - r = \frac{3}{2}\sin^2\alpha$, $I_A^* \sim \frac{3\pi\Clim}{4}\frac{g\alpha^4}{p} \approx 12.96619\,g\alpha^4/p$.
+\end{theorem}
+
+\begin{proof}
+  Setting $x = \tanh L$ transforms $\int_0^1 f_*(x)\,dx$ into~\eqref{eq:clim} ($f_*(0^+) = 6$, $f_*(1^-) = 4$). Crucially, $f_*$ is strictly decreasing on $(0, 1)$, since its $L$-derivative has numerator $\frac{1}{2}\sinh^2 L\,[3\sinh(2L) - 2L(\cosh(2L) + 2)] < 0$. \emph{Upper bound:} seed $x_0 = \delta^2$ from rest using $y = \delta^2/r$ and $L = \atanh(y/2)$ (which zeros the term multiplied by $A(L)$ and costs $\frac{y}{2}f_*(y/2) < 3y = 3\delta^2/r$; the Lean formalization uses the elementary seed $L = y = \delta^2/r$ costing $< 7\delta^2/r$). Iterate the vanishing-$A$ geometric chain $x_{k+1} = z_{k+1} := (2 - r)x_k = (1 + \delta)x_k$, $y_k = z_{k+1}/r$, $L_k = \atanh(x_k/r)$ until the first index $N$ with $x_N \in (r/(2 - r), r]$ (so $x_k/r < 1$ on every step $0 \le k < N$, $x_N > 1 - 2\delta$, and $N \sim \frac{2\ln(1/\delta)}{\delta}$ as $\delta \downarrow 0$). Each step zeros the term multiplied by $A(L_k)$ identically and, since $s \le x_{k+1} < x_k/r$ on $[x_k, x_{k+1}]$ and $f_*$ is strictly decreasing, obeys the one-sided monotone-integral inequality
+  \[
+    C(x_k, y_k; L_k) = \frac{\delta}{r}f_*(x_k/r)(x_{k+1} - x_k) \;\le\; \frac{\delta}{r}\int_{x_k}^{x_{k+1}} f_*(s)\,ds.
+  \]
+  Telescoping over $0 \le k < N$ gives $\sum_{k=0}^{N-1} C(x_k, y_k; L_k) \le \frac{\delta}{r}\int_{x_0}^{x_N} f_*(s)\,ds \le \frac{\delta}{r}\Clim$; adding the seed ($< 7\delta^2/r$) and terminal cost $F(x_N) \le 8\delta^2/r$ yields $\Ecal^*(r)/\delta \le \Clim/r + 16\delta/r$.
+
+  \emph{Matching lower bound:} restrict to chains of cost $< 12\delta$ ($\Clim \le 12$), and fix any compact $[a, b] \subset (0, 1)$. Put $h := 6\sqrt{\delta}$ and take $\delta$ small enough that $h < \min(a, 1 - b)$ (so $a - 4\sqrt{\delta} > 0$ and $b + h < 1$). Using $A \ge 1/2$ and $B \ge 1$ gives $|y - x| < 4\sqrt{\delta}$ and $\tanh L < x + h$ on every swing, while $F(x_N) < 12\delta$ forces $x_N > b$. Define the clamped antiderivative $G(t) := \int_a^{\clamp_{[a,b]}(t)} f_*(s + h)\,ds$ and set $z := r y$. On any step with $G(z) > G(x)$, we have $x < b$ and $z > a$, so $z - x \le y - x < 4\sqrt{\delta}$ forces $x > a - 4\sqrt{\delta}$. Since $\tanh L < x + h < 1$ and both $B$ and $f_*$ decrease,
+  \[
+    4x B(L) \;\ge\; \frac{x}{x + h}\,f_*(x + h), \qquad G(z) - G(x) \;\le\; (z - x)\,f_*(x + h).
+  \]
+  Because $x \mapsto x/(x + h)$ is increasing on $(0, \infty)$ and $x > a - 4\sqrt{\delta} > 0$, AM--GM ($C \ge B(L)(y - x)^2 \ge \frac{4\delta}{r^2} x(z - x) B(L) \ge 4\delta x(z - x) B(L)$) yields $c_\delta[G(z) - G(x)] \le C(x, y; L)/\delta$ with $c_\delta := (a - 4\sqrt{\delta})/(a + 2\sqrt{\delta}) \to 1$; steps with $G(z) \le G(x)$ follow immediately from $C \ge 0$. Telescoping gives $\liminf_{r \uparrow 1} \Ecal^*(r)/\delta \ge \int_a^b f_*(u)\,du$; letting $a \downarrow 0, b \uparrow 1$ closes~\eqref{eq:clim}. (In 60-digit \lean{mpmath} quadrature in $L$ and $x$ coordinates, the two quadratures agree after rounding to 15 decimal places at $\Clim \approx 5.503022588721188$, bracketed rigorously by the monotone $N = 2000$ Riemann enclosure $[5.50252189, 5.50352190]$.)
+\end{proof}
+
+% ============================================================================
+\section{Certified Storage Bounds and Engineering Estimates}
+\label{sec:certs}
+
+\begin{theorem}[Sharp Linear and Certified Quadratic Storage]
+  \label{thm:certs}
+  On physical speeds $x, y \ge 0$, the sharp linear storage slope $k(r y - x) \le C(x, y; L)$ is $k_{\mathrm{phys}}(r) = \frac{4(\sqrt{2} - 1)}{r}$ for $r \le \sqrt{2} - 1$ and $k_\infty(r) = \frac{8(1 - r)}{1 + r^2}$ for $r \ge \sqrt{2} - 1$, certifying $\Ecal^*(r) \ge L_{\mathrm{lin}}(r) := 2 - \frac{(4 - k_{\mathrm{phys}}(r))_+^2}{8}$ with limiting tightness $4/\Clim \approx 72.6873\%$ ($4 < \Clim$ proved in Lean~4). Moreover, any concave quadratic potential $W(x) = a x - b x^2$ ($b < 2$) satisfying $W(r y) - W(x) \le C(x, y; L)$ on $x \in [0, 1]$, $0 \le y \le 1/r$, $L > 0$ certifies $\Ecal^*(r) \ge L_{\mathrm{quad}}(a, b) := 2 - \frac{(4 - a)^2}{4(2 - b)}$.
+\end{theorem}
+
+\begin{proof}
+  \emph{Sharpness of $k_{\mathrm{phys}}(r)$:} as $L \to \infty$, $A, B, \tanh L \to 1$ and $C_\infty(x, y) := \lim_{L \to \infty} C(x, y; L) = 2(x - 1)^2 + 2(y - 1)^2$. Completing squares in $C_\infty(x, y) - k(r y - x)$ gives $2(x - 1 + k/4)^2 + 2(y - 1 - k r/4)^2 + k(1 - r) - \frac{k^2}{8}(1 + r^2)$. For $r \ge \sqrt{2} - 1$, $x^* = 1 - k_\infty(r)/4 \ge 0$ and $y^* > 1 > 0$, forcing $k \le k_\infty(r)$; for $0 < r \le \sqrt{2} - 1$, setting $x = 0$ gives $2y^2 - (4 + k r)y + 4 \ge 0$ iff $k \le 4(\sqrt{2} - 1)/r$. Matching global sufficiency is proved in Lean~4 (\lean{linear\_storage\_physical\_all}, \lean{linear\_certificate\_global\_floor}).
+
+  \emph{Quadratic overshoot truncation:} if a finite chain first reaches post-impact speed $r y \ge 1$ from $x \in [0, 1]$, truncate the chain there (discarding later nonnegative-cost legs) and replace that final $y$ by $1/r \ge 1$. Whenever $x \le 1$ and $y \ge 1$, $A(L) \le B(L)$ gives
+  \begin{align*}
+    \partial_y C(x, y; L) &= 2A(L)(x + y - 2\tanh L) + 2B(L)(y - x) \\
+      &\ge 4A(L)(y - \tanh L) > 0,
+  \end{align*}
+  so this replacement cannot raise the cost (Lean: \lean{C\_swing\_mono\_ge\_one}) and lands at terminal speed $1 \in [0, 1]$ with $F(1) = 0$. Now every retained speed lies in $[0, 1]$, where telescoping $W(r y) - W(x) \le C$ and completing the square in $W(x) + F(x) \ge L_{\mathrm{quad}}(a, b)$ yield the floor (\lean{quad\_cert\_chain\_lower\_bound}).
+\end{proof}
+
+\begin{table}[tbp]
+  \centering
+  \caption{Outward-rounded dimensionless energy brackets (certification protocol and archives in Section~\ref{sec:certs} and Appendix~\ref{app:lean}). Lower bounds $L_{\mathrm{lin}}$, $L_{\mathrm{cert}}$ and tightness ratios $L_{\mathrm{cert}}/U_{\mathrm{feas}}$ are rounded \emph{downward}. For $r \le 0.50$, $U = 2.00000$ records the exact analytic 0-impact infimum (Theorem~\ref{thm:phase}, approached by finite-time crossings); for $r > 0.50$, $U_{\mathrm{feas}}$ (count $N_w$) and $U_{N=1,5,10}$ are attained finite-time feasible witness upper bounds (not certified cap optima or necessary thresholds) rounded \emph{upward}.}
+  \label{tab:certs}
+  \footnotesize
+  \setlength{\tabcolsep}{3.4pt}
+  \begin{tabular}{@{}rrrrrrrrrl@{}}
+    \toprule
+    $r$ & $L_{\mathrm{lin}}$ & $L_{\mathrm{cert}}$ & $U_{\mathrm{feas}}$ & $U_{N=1}$ & $U_{N=5}$ & $U_{N=10}$ & $L/U$ & Boxes & Exact Witness $(a, b) \in \Q^2$ ($N_w$) \\
+    \midrule
+    0.30 & 2.00000 & \textbf{2.00000} & 2.00000 & 2.00000 & 2.00000 & 2.00000 & \textbf{100.00\%} & --- & Lean Thm.~\ref{thm:phase}, exact $\Ecal^* = 2$ (0) \\
+    0.40 & 2.00000 & \textbf{2.00000} & 2.00000 & 2.00000 & 2.00000 & 2.00000 & \textbf{100.00\%} & --- & Lean Thm.~\ref{thm:phase}, exact $\Ecal^* = 2$ (0) \\
+    0.50 & 1.92000 & \textbf{2.00000} & 2.00000 & 2.00000 & 2.00000 & 2.00000 & \textbf{100.00\%} & --- & Lean Thm.~\ref{thm:phase}, exact $\Ecal^* = 2$ (0) \\
+    0.60 & 1.66089 & \textbf{1.86472} & 1.90764 & 1.94116 & 1.90764 & 1.90764 & \textbf{97.75\%} & 42,696 & $(1263/400,\, 3441/5000)$ (4) \\
+    0.70 & 1.28642 & \textbf{1.52008} & 1.60813 & 1.82601 & 1.63335 & 1.60847 & \textbf{94.52\%} & 35,712 & $(22781/10000,\, 911/2000)$ (9) \\
+    0.75 & 1.07520 & \textbf{1.29439} & 1.39123 & 1.76397 & 1.46268 & 1.39695 & \textbf{93.03\%} & 11,194 & $(2307/1250,\, 711/2000)$ (12) \\
+    0.80 & 0.85663 & \textbf{1.04629} & 1.14196 & 1.70268 & 1.29034 & 1.17279 & \textbf{91.62\%} & 11,418 & $(7141/5000,\, 1331/5000)$ (16) \\
+    0.85 & 0.63599 & \textbf{0.78497} & 0.87242 & 1.64333 & 1.12650 & 0.95345 & \textbf{89.97\%} & 10,250 & $(1289/1250,\, 373/2000)$ (21) \\
+    0.90 & 0.41756 & \textbf{0.51896} & 0.58343 & 1.58652 & 0.97661 & 0.75458 & \textbf{88.94\%} & 8,004 & $(659/1000,\, 579/5000)$ (55) \\
+    0.95 & 0.20472 & \textbf{0.25499} & 0.28416 & 1.53248 & 0.84280 & 0.58347 & \textbf{89.73\%} & 1,684 & $(157/500,\, 107/2000)$ (137) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Outward-rounded witness certification.}
+Every displayed bound in Tables~\ref{tab:certs} and~\ref{tab:structs} is reproduced deterministically by \fpath{code/certify_outward_bounds.py} and archived in full machine-readable form (all token chains $\{(y_k, L_k)\}$, rational witnesses $(a, b) \in \Q^2$, tail bounds, and terminal slacks) in \fpath{code/certified_witnesses.json} (repository locator, SHA-256 digests, and reproduction commands in Section~\ref{sec:scope} and Appendix~\ref{app:lean}). Here ``60-digit'' and ``80-digit'' refer to the evaluator working precision in \lean{mpmath.iv}; Tables~\ref{tab:certs} and~\ref{tab:structs} print outward-rounded summaries of those full archived certificates. At $r \le 0.50$ in Table~\ref{tab:certs}, $U = 2.00000$ records the exact analytic 0-impact infimum approached arbitrarily closely by finite-time perturbations $u_0 + \eta e^{-\tau}$ (and $I_{A,0}$ in Table~\ref{tab:structs} is its physical counterpart), whereas all $r > 0.50$ upper bounds in Table~\ref{tab:certs} and all $I_{A,N=5}, I_{A,N=10}, I_{A,\mathrm{feas}}$ entries in Table~\ref{tab:structs} come from explicit finite-chain tokens. An $N$-impact cap denotes a trajectory with \emph{at most} $N$ impacts; the cap columns $U_{N=1,5,10}$ (Table~\ref{tab:certs}) and $I_{A,N=5}, I_{A,N=10}$ (Table~\ref{tab:structs}) report constructive feasible witness upper bounds under each cap rather than global cap optima $J_N(0)$ or necessary thresholds (for instance, at $r = 0.70$, the archived 9-impact witness $U_{\mathrm{feas}} = 1.60813$ already satisfies the 10-impact cap and improves the 10-impact witness $U_{N=10} = 1.60847$). For each upper bound, finite decimal tokens $(y_k, L_k)$ and exact rational $r$ are treated as exact numbers; post-impact speeds $x_0 = 0$, $x_{k+1} = r y_k$ are derived directly from those tokens so reset matching is exact. At 80-digit \lean{mpmath.iv} working precision, the verifier encloses $S = \sum_{k=0}^{N-1} C(x_k, y_k; L_k) + F(x_N)$ via directed-rounding interval exponentials and interval squares, certifying $\sinh L_k\cosh L_k - L_k > 0$ rigorously (with positive-term Taylor fallback) and rounding $\sup[S]$ \emph{upward}. Every archived dimensionless upper bound with $U_{\mathrm{pub}} < 2$ (all $r > 0.50$ entries in Table~\ref{tab:certs}, excluding the exact analytic $U = 2$ rows at $r \le 0.50$) additionally accommodates an explicit finite-time terminal perturbation $\eta = 10^{-10}$, verifying the dimensionless inequality $\sup[S] + 2(1 - x_N)_+\eta + \eta^2/2 \le U_{\mathrm{pub}}$; likewise, for every physical witness upper bound $I_{A,\mathrm{pub}} \in \{I_{A,N=5}, I_{A,N=10}, I_{A,\mathrm{feas}}\}$ in Table~\ref{tab:structs} (m/s), multiplying the full dimensionless left-hand side by the interval-enclosed conversion factor $\pi g\alpha^2/(2p)$ verifies $\sup\!\bigl[\frac{\pi g\alpha^2}{2p}([S] + 2(1 - x_N)_+\eta + \eta^2/2)\bigr] \le I_{A,\mathrm{pub}}$, certifying an attained concrete finite-time overturning waveform. For lower bounds, each rational $(a, b) \in \Q^2$ is certified over $(0, L_{\min}]$, bisected $[L_{\min}, L_{\max}]$, and $[L_{\max}, \infty)$ at 60-digit \lean{mpmath.iv} working precision via the cancellation-free rank-2 determinant identity in Appendix~\ref{app:identities} (Theorem~\ref{thm:certs}; Lean~4 Theorem~\ref{thm:phase} for $r \le 0.50$); $L_{\mathrm{lin}}$ and $L_{\mathrm{cert}}$ are rounded \emph{downward}, and the tightness ratio $L_{\mathrm{cert}}/U_{\mathrm{feas}}$ is rounded \emph{downward} from the two published endpoints ($88.94\%$--$97.75\%$ across the seven tested values $r \in \{0.60, 0.70, 0.75, 0.80, 0.85, 0.90, 0.95\}$). While Theorem~\ref{thm:swing} proves continuous strict interior positivity $q > 0$ on $(-L_k, L_k)$ for every linearized projected swing (a completed swing approaches $0$ at both endpoints), independent RK4 integration (200 substeps/swing) cross-checks all Table~\ref{tab:certs} witness tokens to boundary residual $\le 5.11 \times 10^{-9}$, energy discrepancy $\le 3.77 \times 10^{-11}$, and minimum sampled interior oriented displacement $\min_j q(t_j) \ge 8.61 \times 10^{-11} > 0$ across interior RK4 nodes.
+
+\paragraph{Square-wave comparison.}
+Because a sub-uplift bang-bang waveform $|u| \equiv U < 1$ cannot initiate rocking from static rest, our comparison against DeJong's resonant square-wave protocol~\cite{dejong2012} (\fpath{code/verify_rocking.py}) initializes the block at launch speed $x_0 = 10^{-4}$ with a nominal initiation charge $2x_0 = 2 \times 10^{-4}$ (conservatively below the realizable one-swing projected seed cost $C(0, x_0/r; x_0/r) = 2x_0/r + O((x_0/r)^3)$, which differs by $< 1.4 \times 10^{-4}$ across $r \in [0.60, 0.95]$ and does not affect the reported ratios). In the oriented coordinate $q = \sigma\phi$, the control $v = \sigma u$ switches from $+U$ (ascent) to $-U$ (descent) at each excursion peak and resets to $+U$ for the next excursion; because $\sigma$ also flips across every nonzero-speed impact, the ground-fixed acceleration $u = \sigma v$ reverses sign only at excursion peaks and preserves its sign across nonzero-speed impacts. The benchmark performs a numerical 800-point grid search over constant sub-uplift amplitudes $U \in (\frac{1 - r^2}{1 + r^2}, 1)$ and stops upon reaching the strict separatrix-crossing condition $x > 1 - U$, adding the terminal cost $U^2\ln\frac{U}{U - (1 - x)}$ when $1 - U < x < 1$ (or $0$ once $x \ge 1$); extending the terminal $+U$ pulse slightly beyond the asymptotic separatrix time $\ln\frac{U}{U - (1 - x)}$ produces a finite-time crossing with arbitrarily small additional energy. Across the five tested restitution values $r \in \{0.60, 0.70, 0.80, 0.90, 0.95\}$, these numerically tuned seeded sub-uplift square waves require $1.34\times$--$1.56\times$ more Arias energy than $U_{\mathrm{feas}}(r)$ (Figure~\ref{fig:rocking-bounds}(a)).
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=0.78\textwidth]{figures/fig3_real_structures_arias.pdf}
+  \caption{Slender-model overturning Arias intensity brackets across six illustrative rigid rectangular surrogates ($I_{A,\mathrm{lin}} \le I_A^* \le I_{A,\mathrm{feas}}$): exact 0-impact floor $I_{A,0}$, Lean-certified linear lower bound $I_{A,\mathrm{lin}}$, and outward-rounded feasible upper bound $I_{A,\mathrm{feas}}$ (guaranteed model reduction quotient $I_{A,0}/I_{A,\mathrm{feas}} \ge 7.24\times$ for the illustrative Parthenon-proportioned rectangular surrogate). Daggers ($\dagger$) mark slender-model extrapolations outside the small-angle regime.}
+  \label{fig:real-structs}
+\end{figure}
+
+\begin{table}[tbp]
+  \centering
+  \caption{Slender-model Arias intensity estimates $I_A$ (m/s) for six illustrative rigid rectangular surrogates ($b, h$, $R = \sqrt{b^2 + h^2}$, $p = \sqrt{3g/(4R)}$ in $\mathrm{s}^{-1}$, $g = 9.81\,\mathrm{m/s}^2$, ideal rectangular restitution $r = 1 - \frac{3 b^2}{2(b^2 + h^2)}$). Exact analytic 0-impact infima $I_{A,0}$ correspond to $U = 2$ (approached by finite-time crossings); lower bounds $I_{A,\mathrm{lin}}$ and guaranteed model reduction quotients $I_{A,0}/I_{A,\mathrm{feas}}$ are rounded \emph{downward}, while attained finite-time feasible witness upper bounds $I_{A,N=5}, I_{A,N=10}, I_{A,\mathrm{feas}}$ (count $N_w$, not certified cap optima or necessary thresholds) are rounded \emph{upward}. $^\dagger$Slender-model extrapolations ($\alpha = 0.540, 0.381$\,rad lie outside the small-angle regime). $^\ddagger$Monolithic rectangular surrogate matching overall Parthenon Doric proportions; column geometry alone does not validate ideal restitution for multi-drum stone columns.}
+  \label{tab:structs}
+  \footnotesize
+  \setlength{\tabcolsep}{1.8pt}
+  \begin{tabular}{@{}lrrrrrrrrr@{}}
+    \toprule
+    Surrogate ($b \times h$, m) & \shortstack[r]{$\alpha$\\(rad)} & \shortstack[r]{$p$\\($\mathrm{s}^{-1}$)} & $r$ & \shortstack[r]{$I_{A,0}$\\(0-imp)} & \shortstack[r]{$I_{A,\mathrm{lin}}$\\(LB dn)} & \shortstack[r]{$I_{A,N=5}$\\(UB up)} & \shortstack[r]{$I_{A,N=10}$\\(UB up)} & \shortstack[r]{$I_{A,\mathrm{feas}}$ ($N_w$)\\(UB up)} & \shortstack[r]{$I_{A,0}/I_{A,\mathrm{feas}}$\\(dn)} \\
+    \midrule
+    Dry nuclear cask$^\dagger$ ($1.50 \times 2.50$) & 0.540 & 1.59 & 0.6029 & 5.6659 & 4.6778 & 5.3887 & 5.3887 & 5.3887 (4) & 1.05$\times$ \\
+    Data-center rack$^\dagger$ ($0.40 \times 1.00$) & 0.381 & 2.61 & 0.7931 & 1.7072 & 0.7571 & 1.1215 & 1.0278 & 1.0086 (14) & 1.69$\times$ \\
+    Balanced rock ($0.45 \times 1.50$) & 0.291 & 2.17 & 0.8761 & 1.2078 & 0.3147 & 0.6319 & 0.5111 & 0.4409 (41) & 2.73$\times$ \\
+    Masonry parapet ($0.15 \times 0.60$) & 0.245 & 3.45 & 0.9118 & 0.5363 & 0.0983 & 0.2531 & 0.1908 & 0.1372 (57) & 3.90$\times$ \\
+    Tall bridge pier ($1.50 \times 6.00$) & 0.245 & 1.09 & 0.9118 & 1.6958 & 0.3110 & 0.8001 & 0.6032 & 0.4336 (57) & 3.91$\times$ \\
+    Parthenon surrogate$^\ddagger$ ($0.95 \times 5.20$) & 0.181 & 1.18 & 0.9516 & 0.8530 & 0.0845 & 0.3578 & 0.2470 & 0.1178 (124) & 7.24$\times$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Table~\ref{tab:structs} and Figure~\ref{fig:real-structs} translate the outward-rounded witness bounds into physical Arias intensities using 80-digit \lean{mpmath.iv} enclosures of $\alpha = \arctan(b/h)$, $R = \sqrt{b^2 + h^2}$, $p = \sqrt{3g/(4R)}$, exact rational $r = 1 - \frac{3 b^2}{2(b^2 + h^2)}$, and $\pi g\alpha^2/(2p)$. For the illustrative Parthenon-proportioned monolithic rectangular surrogate ($b = 0.95\,\mathrm{m}$, $h = 5.20\,\mathrm{m}$, $\alpha = 0.181$\,rad), ideal rectangular restitution yields a certified model reduction quotient $I_{A,0}/I_{A,\mathrm{feas}} \ge 7.24\times$ at witness count $N_w = 124$ (though column proportions alone do not validate ideal monolithic restitution for multi-drum stone columns), whereas the stockier cask ($\alpha = 0.540$) and rack ($\alpha = 0.381$) are explicitly flagged as slender-model extrapolations.
+
+\paragraph{Numerical shooting for the nonlinear Housner equations.}
+Beyond the linearized model, \fpath{code/verify_nonlinear_multi.py} computes numerical stationary candidates via Pontryagin shooting on the exact nonlinear Housner ODE $\theta'' = -\sin(\alpha - \theta) + u_g\cos(\alpha - \theta)$ in dimensionless time $\tau = p t$, where $u_g(\tau) := -a_g(\tau/p)/g = \alpha u(\tau)$ is the ground acceleration in units of $g$. Minimizing $\frac{1}{2}\int u_g^2\,d\tau$ with Pontryagin Hamiltonian $H = p_1\theta' + p_2(-\sin(\alpha - \theta) + u_g\cos(\alpha - \theta)) - \frac{1}{2}u_g^2$ gives the velocity costate $p_2$ and stationary control $u_g^* = p_2\cos(\alpha - \theta)$. On each completed swing $[-L, L]$, 2D Newton shooting enforces the endpoint conditions $\theta(-L) = 0, \theta'(-L) = \alpha x, \theta(L) = 0, \theta'(L) = -\alpha y$ (boundary residuals $< 10^{-11}$, with positive sampled interior rotation $\theta(t_j) > 0$ checked across interior RK4 nodes on every swing), while the terminal leg shoots from $(0, \alpha x)$ to the nonlinear saddle $(\alpha, 0)$ (critical unforced speed $v_{\mathrm{crit}} = \sqrt{2(1 - \cos\alpha)}$; zero energy when $\alpha x \ge v_{\mathrm{crit}} - 10^{-12}$): enforcing the free-time condition $H(0) = 0$ leaves one initial costate determined by 44-step bisection on horizon $T_{\max} = 12$ ($\Delta\tau = 0.004$, bracketing overshoot $\theta > \alpha + 10^{-4}$ vs.\ undershoot $\theta' < -10^{-4}$; 52 steps on $T_{\max} = 12$ and evaluation on $T_{\max} = 16, \Delta\tau = 0.001$ in the 0-impact check), followed by RK4 energy integration to $T_{\max} = 14$ ($\Delta\tau = 0.002$). For the multi-impact benchmark at each $\alpha \in \{0.10, \dots, 0.35\}$\,rad with $r(\alpha) = 1 - \frac{3}{2}\sin^2\alpha$, $\delta = 1 - r$, and $x_{\mathrm{crit}} = v_{\mathrm{crit}}/\alpha$, the prescribed vanishing-$A$ chain seeds from rest to $x_1 = \min(0.08, \max(0.004, 1.5\delta^2))$ with $y_0 = x_1/r$ and $L_0 = \min(1.0, \max(0.004, 0.9 y_0))$ (60 RK4 substeps), then iterates $z = \min(x_{\mathrm{stop}}, (1 + \delta)x)$, $y = z/r$, and $L = \atanh(\min(0.995, (x + y)/(2x_{\mathrm{crit}})))$ (50 substeps/swing) until reaching the stopping threshold $x_{\mathrm{stop}} = x_{\mathrm{crit}}(1 - 1.5\delta)$. Let $E_{\mathrm{NL}} := \int u_g^2\,d\tau$ denote the total nonlinear $L^2$ energy and $E_{\mathrm{lin}} := \alpha^2\bigl(\sum_{k=0}^{N-1} C(x_k, y_k; L_k) + F(x_N)\bigr)$ the corresponding linearized energy along the same prescribed speed--duration chain. Across three benchmark families (Figure~\ref{fig:rocking-bounds}(b) and Table~\ref{tab:nl-shoot}): (i)~0-impact shooting on $\alpha \in [0.05, 0.40]$\,rad agrees with $2\tan^2\alpha$ to $-0.010\%$ through $-0.733\%$ ($+0.16\%$ to $+10.90\%$ vs.\ $2\alpha^2$); (ii)~a \emph{fixed-seed 1-impact crossover} at $\varepsilon = 0.015$ (linear crossover $0.50188$) shifts by $+2.8 \times 10^{-6}$ ($\alpha = 0.05$) to $+5.5 \times 10^{-4}$ ($\alpha = 0.40$\,rad); and (iii)~evaluating the prescribed vanishing-$A$ multi-impact chains across $\alpha \in [0.10, 0.35]$\,rad yields $+0.90\%$ discrepancy in $E_{\mathrm{NL}}/\alpha^2$ vs.\ $E_{\mathrm{lin}}/\alpha^2$ (or $+0.22\%$ under static-uplift $\tan^2\alpha$ normalization, comparing $E_{\mathrm{NL}}/\tan^2\alpha$ against $E_{\mathrm{lin}}/\alpha^2$) at $\alpha = 0.10$\,rad ($N = 372$), widening to $+10.59\%$ ($+1.67\%$ under $\tan^2\alpha$ normalization) at $\alpha = 0.35$\,rad ($N = 18$). These sampled numerical results are consistent with a relative $O(\alpha^2)$ discrepancy over the tested chains; a nonlinear global threshold, weak-loss limit, or uniform error bound remains open.
+
+\begin{table}[tbp]
+  \centering
+  \caption{Numerical shooting for the nonlinear Housner equations along prescribed vanishing-$A$ chains ($r(\alpha) = 1 - \frac{3}{2}\sin^2\alpha$, positive sampled interior rotation $\theta(t_j) > 0$ checked across interior RK4 nodes on every swing, \fpath{code/verify_nonlinear_multi.py}). Here $E_{\mathrm{NL}} = \int u_g^2\,d\tau$ ($u_g = -a_g/g$), $E_{\mathrm{lin}} = \alpha^2(\sum C + F)$, and the relative differences report $100(E_{\mathrm{NL}} - E_{\mathrm{lin}})/E_{\mathrm{lin}}$ ($\alpha^2$ normalization) alongside $100(E_{\mathrm{NL}}/\tan^2\alpha - E_{\mathrm{lin}}/\alpha^2)/(E_{\mathrm{lin}}/\alpha^2)$ ($\tan^2\alpha$ normalization).}
+  \label{tab:nl-shoot}
+  \small
+  \setlength{\tabcolsep}{7pt}
+  \begin{tabular}{@{}rrrrrrr@{}}
+    \toprule
+    $\alpha$ & $r(\alpha)$ & $N$ & \shortstack[r]{$E_{\mathrm{NL}}/\alpha^2$\\$/(1 - r)$} & \shortstack[r]{$E_{\mathrm{lin}}/\alpha^2$\\$/(1 - r)$} & \shortstack[r]{NL vs.\ Lin\\($\alpha^2$ / $\tan^2$)} & Max BC \\
+    \midrule
+    0.10 & 0.9850 & 372 & 6.1264 & 6.0720 & $+0.90\%$ / $+0.22\%$ & $9.7 \times 10^{-12}$ \\
+    0.15 & 0.9665 & 167 & 5.9347 & 5.8227 & $+1.92\%$ / $+0.40\%$ & $9.8 \times 10^{-12}$ \\
+    0.20 & 0.9408 & 91 & 6.0306 & 5.8335 & $+3.38\%$ / $+0.63\%$ & $9.9 \times 10^{-12}$ \\
+    0.25 & 0.9082 & 50 & 6.3739 & 6.0550 & $+5.27\%$ / $+0.91\%$ & $8.1 \times 10^{-12}$ \\
+    0.30 & 0.8690 & 29 & 6.5515 & 6.0838 & $+7.69\%$ / $+1.29\%$ & $5.0 \times 10^{-12}$ \\
+    0.35 & 0.8236 & 18 & 6.8233 & 6.1701 & $+10.59\%$ / $+1.67\%$ & $3.5 \times 10^{-12}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% ============================================================================
+\section{Formalization Map, Scope, and Limitations}
+\label{sec:scope}
+
+Table~\ref{tab:lean-map} in Appendix~\ref{app:lean} separates the three verification layers cleanly: (1)~the pinned Lean~4 formalization (\fpath{leanprover/lean4:v4.34.1}, commit \lean{4c4cb68}; 115 public and 1 private theorem/lemma declarations across six modules with zero \lean{sorry} in code), where all 35 mapped theorems in Table~\ref{tab:lean-map} have been verified via \lean{\#print axioms} to depend solely on \lean{\{propext, Classical.choice, Quot.sound\}} (33 core endpoints automated in \fpath{scripts/check-axioms.sh}, plus \lean{phase\_transition\_below\_half\_general} and \lean{linear\_storage\_physical\_all} checked by the same kernel audit), covering the excursion identities, strict interior positivity, finite-chain Bellman bounds, $r_c = 1/2$ transition, local pumping, finite-chain weak-loss limit \lean{weak\_loss\_tendsto\_C\_lim}, and linear/quadratic storage framework; (2)~manuscript-level proofs establishing the countable-excursion backward reduction (Proposition~\ref{prop:countable}), Zeno restart remark (Remark~\ref{rem:zeno}), finite-time and amplitude-capped recovery, $L^2$ uniqueness of $u^*$, and sharpness of $k_{\mathrm{phys}}$; and (3)~outward-rounded \lean{mpmath.iv} certificates at 60/80-digit working precision (generated by \fpath{code/certify_outward_bounds.py} and archived in \fpath{code/certified_witnesses.json}), RK4 cross-checks, and numerical shooting (\fpath{code/verify_nonlinear_multi.py}).
+
+All global theorems govern the linearized pure-rocking model~\eqref{eq:housner} without sliding, bouncing, or vertical excitation; under ideal rectangular restitution $r = 1 - \frac{3}{2}\sin^2\alpha$, $r = 1/2$ occurs at $\alpha \approx 0.6155$\,rad outside the slender regime (making Theorem~\ref{thm:phase} primarily a theorem for independently variable impact loss, while Theorem~\ref{thm:weak} governs slender blocks). Furthermore, because $\Ecal^*(r)$ optimizes over arbitrary $L^2$ waveforms and unbounded impact counts, the geometric weak-loss construction starting from $x_0 = \delta^2$ ($\delta = 1 - r$) with step factor $1 + \delta$ requires $N \sim \frac{2\ln(1/\delta)}{\delta} = O(\log(1/\delta)/\delta)$ synchronized swings to reach $O(1)$ speed (at $r = 0.95$, this unoptimized proof recurrence uses 121 geometric swings---122 impacts including the seed---distinct from the parameter-tuned 137-impact witness archived in Table~\ref{tab:certs}); accordingly, Tables~\ref{tab:certs} and~\ref{tab:structs} report constructive capped feasible witnesses ($N \le 1, 5, 10$) alongside the global lower floors to illustrate energy reductions attainable in few impacts. Extending Theorem~\ref{thm:weak} rigorously to the nonlinear multi-impact ODE and coupled rocking--sliding remains open.
+
+\paragraph{Data Availability and Reproducibility.}
+All Lean~4 proof modules (\fpath{RockingOverturning/}), axiom audit scripts (\fpath{scripts/check-axioms.sh}), outward-rounded interval-arithmetic certification scripts (\fpath{code/certify_outward_bounds.py}), witness archives (\fpath{code/certified_witnesses.json}), and nonlinear BVP shooting scripts (\fpath{code/verify_nonlinear_multi.py}) are publicly archived in the companion repository \url{https://github.com/unbalancedparentheses/research-structural-engineering} (pinned at commit \lean{4c4cb68} and mirrored in the companion Zenodo release archive); exact relative paths, SHA-256 checksums, and reproduction commands (including the single-line 35-theorem \lean{\#print axioms} verification command) are listed in Appendix~\ref{app:lean}.
+
+% ============================================================================
+\appendix
+
+\section{Algebraic Certificates for Pumping and Quadratic Storage}
+\label{app:identities}
+
+\paragraph{Small-amplitude scaling and exact square identity for Theorem~\ref{thm:pump}.}
+To obtain $C_{\mathrm{small}}$ and $u_{\mathrm{peak}}$ directly from Theorem~\ref{thm:swing}, rescale $(x, y, L) \mapsto (\lambda x, \lambda y, \lambda\ell)$ as $\lambda \downarrow 0^+$. Using $A(\lambda\ell) = \frac{1}{2\lambda\ell} + O(\lambda)$, $B(\lambda\ell) = \frac{3}{2\lambda\ell} + O(\lambda)$, and $\tanh(\lambda\ell) = \lambda\ell + O(\lambda^3)$, the leading cost divided by $\lambda$ is
+\[
+  \frac{C(\lambda x, \lambda y; \lambda\ell)}{\lambda}
+  = \frac{(x + y - 2\ell)^2 + 3(x - y)^2}{2\ell} + O(\lambda^2)
+  = \frac{2(x^2 - x y + y^2)}{\ell} - 2(x + y) + 2\ell + O(\lambda^2),
+\]
+for $(x, y) \neq (0, 0)$, its unique minimum over $\ell > 0$ occurs at $\ell^* = \sqrt{x^2 - x y + y^2} > 0$ and equals $C_{\mathrm{small}}(x, y) = 4\sqrt{x^2 - x y + y^2} - 2(x + y)$ (while at $x = y = 0$, the leading cost $2\ell$ has infimum $0 = C_{\mathrm{small}}(0, 0)$ as $\ell \downarrow 0$). On $t = \lambda s$ ($s \in [-\ell, \ell]$), the projected control $u^*(\lambda s) = c_1\cosh(\lambda s) + c_2\sinh(\lambda s)$ expands as $1 - \frac{x + y}{2\ell} + \frac{3(x - y)}{2\ell^2}\,s + O(\lambda^2)$, which is affine to leading order with endpoint values $1 - \frac{2x - y}{\ell}$ at $s = -\ell$ and $1 + \frac{x - 2y}{\ell}$ at $s = +\ell$.
+
+Now let $D(r) := 1 - r + r^2 > 0$. For all $r, x, y \in \R$, direct polynomial expansion verifies the exact square certificate formalized in \fpath{RockingOverturning/Certificates.lean} (\lean{small\_amp\_local\_pump\_lower}, \lean{small\_amp\_local\_pump\_sharp}):
+\begin{multline}
+  16\bigl(1 - r + r^2\bigr)^2(x^2 - x y + y^2)
+  - \bigl[(2r^2 + 4r - 4)x + (2 + 4r - 4r^2)y\bigr]^2 \\
+  = 12\bigl(r(2 - r)x - (2r - 1)y\bigr)^2 \ge 0.
+  \label{eq:pump-cert}
+\end{multline}
+Taking square roots yields $k^*(r)(r y - x) \le C_{\mathrm{small}}(x, y)$ globally on $\R^2$, with equality for $r \in (1/2, 1)$ and $x > 0$ at $y/x = \frac{r(2 - r)}{2r - 1}$ in the pumping direction $x < r y$. At this ratio, $\ell^* = \frac{1 - r + r^2}{2r - 1}\,x$, giving leading endpoint accelerations $u^*(-\lambda\ell^*) \to +\frac{3(1 - r)}{1 - r + r^2}$ and $u^*(+\lambda\ell^*) \to -\frac{3r(1 - r)}{1 - r + r^2}$; hence the peak magnitude is $u_{\mathrm{peak}}(r) = \frac{3(1 - r)}{1 - r + r^2}$. Similarly, for a constant-amplitude bang-bang excitation with oriented control $v = \sigma u \in \{\pm U\}$ switching from $+U$ to $-U$ at excursion peak $h \in (0, 1 - U)$ (so the ground-fixed input $u = \sigma v$ reverses sign only at excursion peaks and preserves its sign across nonzero-speed impacts), the exact energy integrals $x^2 = 2(1 - U)h - h^2$ and $y^2 = 2(1 + U)h - h^2$ give
+\[
+  (r y)^2 - x^2 = h\Bigl(2\bigl[U(1 + r^2) - (1 - r^2)\bigr] + (1 - r^2)h\Bigr) > 0
+\]
+for every $r \in (0, 1)$ and every sub-uplift amplitude $U \in \bigl(\frac{1 - r^2}{1 + r^2}, 1\bigr)$ (Lean: \lean{sub\_uplift\_bang\_bang\_amplifies}).
+
+\paragraph{Cancellation-free rank-2 determinant for Theorem~\ref{thm:certs}.}
+Writing the quadratic storage gap $Q_{a,b}(x, y; L) := C(x, y; L) - [W(r y) - W(x)] = (x, y, 1)\,M(L)\,(x, y, 1)^\top$ with $m(L) := \tanh L$, the leading principal minors of $M(L)$ are
+\begin{align*}
+  \Delta_1(L) &= A(L) + B(L) - b, \\
+  \Delta_2(L) &= 4A(L)B(L) + b(r^2 - 1)\bigl(A(L) + B(L)\bigr) - b^2 r^2,
+\end{align*}
+and multilinearity eliminates all $A^2, B^2$ cancellation in the full $3 \times 3$ determinant:
+\begin{equation}
+  \frac{\det M(L)}{A(L)B(L)m(L)}
+  = 4\bigl(a(1 - r) - b(1 - r^2)m(L)\bigr)
+  - \frac{a^2(1 - r)^2}{4A(L)m(L)}
+  - \frac{\bigl(a(1 + r) - 4 b r m(L)\bigr)^2}{4B(L)m(L)}.
+  \label{eq:det-scaled}
+\end{equation}
+Identity~\eqref{eq:det-scaled} remains finite and smooth at both endpoints, converging to $\frac{2}{3}a(1 - r + r^2)(k^*(r) - a)$ as $L \to 0^+$ and to its asymptotic value with $A, B, m \to 1$ as $L \to \infty$. The verifier in \fpath{code/certify_outward_bounds.py} (at 60-digit \lean{mpmath.iv} working precision) certifies $\Delta_1(L) > 0$, $\Delta_2(L) > 0$, and~\eqref{eq:det-scaled} strictly positive over $(0, L_{\min}]$, bisected $[L_{\min}, L_{\max}]$, and $[L_{\max}, \infty)$ for every rational witness $(a, b) \in \Q^2$ in Table~\ref{tab:certs}.
+
+\section{Verified Lean~4 Theorem Map and Reproducibility}
+\label{app:lean}
+
+Table~\ref{tab:lean-map} maps every manuscript theorem and proposition to its 35 pinned Lean~4 declarations in \fpath{RockingOverturning/} (out of 115 public and 1 private theorem/lemma declarations across six modules, with zero \lean{sorry} in code; static text scanners matching \lean{sorry} in five modules hit only the module-docstring phrase ``with zero \lean{sorry}'', which \fpath{scripts/check-axioms.sh} strips before checking). From the repository root, the full formal and numerical verification pipeline is reproduced via:
+\begin{enumerate}[leftmargin=1.8em,itemsep=3pt,topsep=4pt]
+  \item \lean{lake build RockingOverturning}\\
+    Compiles all six Lean~4 modules under \fpath{leanprover/lean4:v4.34.1}.
+  \item {\raggedright\fpath{./papers/tier-a/06-rocking-overturning/scripts/check-axioms.sh} \texttt{\&\&} \texttt{printf \textquotesingle import RockingOverturning\textbackslash n\#print axioms} \lean{RockingOverturning.phase\_transition\_below\_half\_general}\texttt{\textbackslash n\#print axioms} \lean{RockingOverturning.linear\_storage\_physical\_all}\texttt{\textbackslash n\textquotesingle\ | lake env lean -{}-stdin}\par}
+    Runs the comment-stripped zero-\lean{sorry} source audit and kernel \lean{\#print axioms} verification across all 35 mapped declarations in Table~\ref{tab:lean-map} (the 33 core endpoints in \fpath{scripts/check-axioms.sh} plus \lean{phase\_transition\_below\_half\_general} and \lean{linear\_storage\_physical\_all}), returning solely \lean{[propext, Classical.choice, Quot.sound]} for every theorem (35/35, zero \lean{sorryAx}).
+  \item \fpath{./papers/tier-a/06-rocking-overturning/scripts/run-benchmarks.sh}\\
+    Regenerates \fpath{code/certified_witnesses.json} (60/80-digit \lean{mpmath.iv} working precision), RK4 ODE cross-checks, and nonlinear BVP shooting.
+\end{enumerate}
+
+\paragraph{Companion certificate artifacts and SHA-256 digests.}
+To ensure independent auditability of all finite-chain tokens $(y_k, L_k)$, rational storage witnesses $(a, b) \in \Q^2$, small-/large-$L$ tail enclosures, terminal-perturbation slacks ($\eta = 10^{-10}$), and nonlinear shooting outputs, the companion files under \fpath{papers/tier-a/06-rocking-overturning/code/} in the repository \url{https://github.com/unbalancedparentheses/research-structural-engineering} (commit \lean{4c4cb68} and companion Zenodo release archive) carry the following SHA-256 digests:
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt,topsep=3pt,parsep=0pt]
+  \item \fpath{code/certified_witnesses.json}:\\
+    {\footnotesize\texttt{aecf6f0af6a25c8ff947149f7170fe8079f59579b809e1c4f54abd4ee2892528}}
+  \item \fpath{code/certify_outward_bounds.py}:\\
+    {\footnotesize\texttt{bbba873b5068b34f1e66527ce31a3fb98cc490fb3c3a224db31277eb34461358}}
+  \item \fpath{code/verify_nonlinear_multi.py}:\\
+    {\footnotesize\texttt{28ddda33d2cbd48d206ebf7bd4a33b8c30007ea2cd6e7d5dc0aeb1dbfa15d0f2}}
+  \item \fpath{code/verify_rocking.py}:\\
+    {\footnotesize\texttt{2fed1fa9a7d71f844ba2bd16534677d9caa9db3836c3eaf3811fd179984f8509}}
+\end{itemize}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Manuscript-to-Lean declaration map for the pinned \fpath{RockingOverturning/} codebase (35 mapped declarations across six modules; toolchain, commit, and 35/35 \lean{\#print axioms} audit in Section~\ref{sec:scope} and Appendix~\ref{app:lean}), separating kernel-checked theorems from manuscript proofs and \lean{mpmath.iv} certificates.}
+  \label{tab:lean-map}
+  \scriptsize
+  \setlength{\tabcolsep}{4pt}
+  \renewcommand{\arraystretch}{1.22}
+  \begin{tabular}{@{} >{\raggedright\arraybackslash}p{0.20\textwidth} >{\raggedright\arraybackslash}p{0.44\textwidth} >{\raggedright\arraybackslash}p{0.31\textwidth} @{}}
+    \toprule
+    \textbf{Manuscript Claim} & \textbf{Pinned Lean~4 Declarations (\textnormal{\fpath{RockingOverturning/}})} & \textbf{Formal Scope \& Manuscript / Numeric Bridge} \\
+    \midrule
+    Thm.~\ref{thm:zero}: 0-impact floor \& capped bound &
+      \lean{Core.lean}: \lean{zero\_impact\_moment\_identity}, \lean{zero\_impact\_finite\_time\_floor}, \lean{zero\_impact\_strict\_floor}, \lean{zero\_impact\_extremal\_properties}, \lean{zero\_impact\_pga\_arias\_bound} &
+      Lean proves moment identity, strict floor, extremal ODE, \& capped lower bound; paper proves finite-time \& capped recovery. \\
+    \midrule
+    Thm.~\ref{thm:swing}: swing cost \& interior positivity &
+      \lean{Core.lean}: \lean{single\_swing\_moment\_identities}, \lean{single\_swing\_energy\_lower\_bound}; \lean{ExcursionPositivity.lean}: \lean{projected\_swing\_ode\_and\_energy}, \lean{projected\_swing\_strictly\_positive} &
+      Lean proves lower bound, attainment, \& strict interior $\phi > 0$ on $(-L, L)$; paper gives $L^2$ uniqueness via orthogonal projection. \\
+    \midrule
+    Prop.~\ref{prop:countable} \& Bellman selection &
+      \lean{Core.lean}: \lean{unguarded\_bellman\_admits\_zero} (on $x \in [0, 1)$), \lean{telescoping\_chain\_lower\_bound} &
+      Lean proves zero-cost degeneracy \& finite-chain telescoping; Prop.~\ref{prop:countable} backward-chain reduction \& Rem.~\ref{rem:zeno} Zeno proof are paper proofs. \\
+    \midrule
+    Thm.~\ref{thm:phase}: $r_c = 1/2$ transition &
+      \lean{PhaseTransition.lean}: \lean{completed\_square\_swing\_lower}, \lean{Q\_half\_nonneg}, \lean{bellman\_step\_below\_half}, \lean{phase\_transition\_below\_half\_general}, \lean{phase\_transition\_below\_half}, \lean{phase\_transition\_above\_half\_strict} &
+      Lean proves global finite-chain bound ($r \le 1/2$) \& strict 1-impact beating ($r > 1/2$); Prop.~\ref{prop:countable} lifts to countable excursions. \\
+    \midrule
+    Thm.~\ref{thm:pump}: local pumping \& $\sqrt{3} - 1$ &
+      \lean{Certificates.lean}: \lean{small\_amp\_local\_pump\_lower}, \lean{small\_amp\_local\_pump\_sharp}, \lean{sub\_uplift\_optimal\_pump\_threshold}, \lean{sub\_uplift\_bang\_bang\_amplifies} &
+      Lean proves global lower bound, equality for $r \in (1/2, 1), x > 0$ in pumping direction ($x < r y$), and both sub-uplift criteria. \\
+    \midrule
+    Thm.~\ref{thm:weak}: weak-loss limit \& quartic law &
+      \lean{WeakLossLimit.lean}: \lean{C\_lim\_integrable}, \lean{four\_lt\_C\_lim}, \lean{weak\_loss\_step\_lower}, \lean{weak\_loss\_step\_localization}, \lean{weak\_loss\_step\_upper}, \lean{quartic\_slenderness\_scaling}; \lean{WeakLossAsymptotics.lean}: \lean{weak\_loss\_nonasymptotic\_upper}, \lean{weak\_loss\_tendsto\_C\_lim} &
+      Lean proves \lean{infChainEnergy r / (1 - r) -> C\_lim} \& algebraic quartic identity; 60-digit quadrature \& monotone enclosure evaluate $\Clim$. \\
+    \midrule
+    Thm.~\ref{thm:certs}: linear \& quadratic storage &
+      \lean{Certificates.lean}: \lean{linear\_storage\_all\_real}, \lean{linear\_storage\_physical\_branch}, \lean{linear\_storage\_physical\_all}, \lean{linear\_certificate\_global\_floor}, \lean{quad\_cert\_chain\_lower\_bound}; \lean{Core.lean}: \lean{C\_swing\_mono\_ge\_one} &
+      Lean proves both branches, overshoot clipping, \& chain bounds; paper proves $k_{\mathrm{phys}}$ sharpness; 60/80-digit \lean{mpmath.iv} certifies witnesses. \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\clearpage
+\bibliographystyle{unsrtnat}
+\bibliography{refs}
+
+\end{document}

@@ -1549,7 +1549,7 @@
       "nodeI": 43,
       "nodeJ": 58,
       "materialId": 2,
-      "sectionId": 3,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1559,7 +1559,7 @@
       "nodeI": 44,
       "nodeJ": 59,
       "materialId": 2,
-      "sectionId": 3,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1569,7 +1569,7 @@
       "nodeI": 45,
       "nodeJ": 60,
       "materialId": 2,
-      "sectionId": 3,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1579,7 +1579,7 @@
       "nodeI": 46,
       "nodeJ": 61,
       "materialId": 2,
-      "sectionId": 3,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1589,7 +1589,7 @@
       "nodeI": 48,
       "nodeJ": 63,
       "materialId": 2,
-      "sectionId": 3,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1599,7 +1599,7 @@
       "nodeI": 49,
       "nodeJ": 64,
       "materialId": 2,
-      "sectionId": 3,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1609,7 +1609,7 @@
       "nodeI": 50,
       "nodeJ": 65,
       "materialId": 2,
-      "sectionId": 3,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1619,7 +1619,7 @@
       "nodeI": 51,
       "nodeJ": 66,
       "materialId": 2,
-      "sectionId": 3,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1629,7 +1629,7 @@
       "nodeI": 53,
       "nodeJ": 68,
       "materialId": 2,
-      "sectionId": 3,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1639,7 +1639,7 @@
       "nodeI": 54,
       "nodeJ": 69,
       "materialId": 2,
-      "sectionId": 3,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1649,7 +1649,7 @@
       "nodeI": 55,
       "nodeJ": 70,
       "materialId": 2,
-      "sectionId": 3,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1659,7 +1659,7 @@
       "nodeI": 56,
       "nodeJ": 71,
       "materialId": 2,
-      "sectionId": 3,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1669,7 +1669,7 @@
       "nodeI": 58,
       "nodeJ": 73,
       "materialId": 2,
-      "sectionId": 3,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1679,7 +1679,7 @@
       "nodeI": 59,
       "nodeJ": 74,
       "materialId": 2,
-      "sectionId": 3,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1689,7 +1689,7 @@
       "nodeI": 60,
       "nodeJ": 75,
       "materialId": 2,
-      "sectionId": 3,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1699,7 +1699,7 @@
       "nodeI": 61,
       "nodeJ": 76,
       "materialId": 2,
-      "sectionId": 3,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1709,7 +1709,7 @@
       "nodeI": 63,
       "nodeJ": 78,
       "materialId": 2,
-      "sectionId": 3,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1719,7 +1719,7 @@
       "nodeI": 64,
       "nodeJ": 79,
       "materialId": 2,
-      "sectionId": 3,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1729,7 +1729,7 @@
       "nodeI": 65,
       "nodeJ": 80,
       "materialId": 2,
-      "sectionId": 3,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1739,7 +1739,7 @@
       "nodeI": 66,
       "nodeJ": 81,
       "materialId": 2,
-      "sectionId": 3,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1749,7 +1749,7 @@
       "nodeI": 68,
       "nodeJ": 83,
       "materialId": 2,
-      "sectionId": 3,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1759,7 +1759,7 @@
       "nodeI": 69,
       "nodeJ": 84,
       "materialId": 2,
-      "sectionId": 3,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1769,7 +1769,7 @@
       "nodeI": 70,
       "nodeJ": 85,
       "materialId": 2,
-      "sectionId": 3,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1779,7 +1779,7 @@
       "nodeI": 71,
       "nodeJ": 86,
       "materialId": 2,
-      "sectionId": 3,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1789,7 +1789,7 @@
       "nodeI": 73,
       "nodeJ": 88,
       "materialId": 2,
-      "sectionId": 3,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1799,7 +1799,7 @@
       "nodeI": 74,
       "nodeJ": 89,
       "materialId": 2,
-      "sectionId": 3,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1809,7 +1809,7 @@
       "nodeI": 75,
       "nodeJ": 90,
       "materialId": 2,
-      "sectionId": 3,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1819,7 +1819,7 @@
       "nodeI": 76,
       "nodeJ": 91,
       "materialId": 2,
-      "sectionId": 3,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1829,7 +1829,7 @@
       "nodeI": 78,
       "nodeJ": 93,
       "materialId": 2,
-      "sectionId": 3,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1839,7 +1839,7 @@
       "nodeI": 79,
       "nodeJ": 94,
       "materialId": 2,
-      "sectionId": 3,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1849,7 +1849,7 @@
       "nodeI": 80,
       "nodeJ": 95,
       "materialId": 2,
-      "sectionId": 3,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1859,7 +1859,7 @@
       "nodeI": 81,
       "nodeJ": 96,
       "materialId": 2,
-      "sectionId": 3,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1869,7 +1869,7 @@
       "nodeI": 83,
       "nodeJ": 98,
       "materialId": 2,
-      "sectionId": 3,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1879,7 +1879,7 @@
       "nodeI": 84,
       "nodeJ": 99,
       "materialId": 2,
-      "sectionId": 3,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1889,7 +1889,7 @@
       "nodeI": 85,
       "nodeJ": 100,
       "materialId": 2,
-      "sectionId": 3,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1899,7 +1899,7 @@
       "nodeI": 86,
       "nodeJ": 101,
       "materialId": 2,
-      "sectionId": 3,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1909,7 +1909,7 @@
       "nodeI": 88,
       "nodeJ": 103,
       "materialId": 2,
-      "sectionId": 3,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1919,7 +1919,7 @@
       "nodeI": 89,
       "nodeJ": 104,
       "materialId": 2,
-      "sectionId": 3,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1929,7 +1929,7 @@
       "nodeI": 90,
       "nodeJ": 105,
       "materialId": 2,
-      "sectionId": 3,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1939,7 +1939,7 @@
       "nodeI": 91,
       "nodeJ": 106,
       "materialId": 2,
-      "sectionId": 3,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1949,7 +1949,7 @@
       "nodeI": 93,
       "nodeJ": 108,
       "materialId": 2,
-      "sectionId": 3,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1959,7 +1959,7 @@
       "nodeI": 94,
       "nodeJ": 109,
       "materialId": 2,
-      "sectionId": 3,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1969,7 +1969,7 @@
       "nodeI": 95,
       "nodeJ": 110,
       "materialId": 2,
-      "sectionId": 3,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1979,7 +1979,7 @@
       "nodeI": 96,
       "nodeJ": 111,
       "materialId": 2,
-      "sectionId": 3,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1989,7 +1989,7 @@
       "nodeI": 98,
       "nodeJ": 113,
       "materialId": 2,
-      "sectionId": 3,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1999,7 +1999,7 @@
       "nodeI": 99,
       "nodeJ": 114,
       "materialId": 2,
-      "sectionId": 3,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -2009,7 +2009,7 @@
       "nodeI": 100,
       "nodeJ": 115,
       "materialId": 2,
-      "sectionId": 3,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -2019,7 +2019,7 @@
       "nodeI": 101,
       "nodeJ": 116,
       "materialId": 2,
-      "sectionId": 3,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -3763,6 +3763,21 @@
     {
       "id": 12,
       "nodeId": 12,
+      "type": "fixed3d"
+    },
+    {
+      "id": 13,
+      "nodeId": 118,
+      "type": "fixed3d"
+    },
+    {
+      "id": 14,
+      "nodeId": 119,
+      "type": "fixed3d"
+    },
+    {
+      "id": 15,
+      "nodeId": 120,
       "type": "fixed3d"
     }
   ],

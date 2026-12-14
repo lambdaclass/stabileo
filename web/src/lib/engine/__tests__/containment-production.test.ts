@@ -1,17 +1,20 @@
 import { computeInfluenceLine } from '../influence-service';
 import { solveMovingLoads, solveMovingLoadsAsync } from '../moving-loads';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { unifiedPlates } from '../../features';
 import { render } from 'svelte/server';
 import { createRawSnippet } from 'svelte';
 import { modelStore, resultsStore, uiStore } from '../../store';
 import { timeHistoryView } from '../../store/time-history-view.svelte';
 import { solveNow } from '../../actions/solve';
-import { runPlasticCollapse } from '../../actions/plastic';
+import { PlasticWithheld, runPlasticCollapse } from '../../actions/plastic';
 import { lastSolveFailure } from '../live-calc';
 import { validateAndSolve3D, validateAndSolve3DAsync } from '../solver-service';
 import * as wasm from '../wasm-solver';
 import * as pool from '../solver-pool';
-import { setLocale } from '../../i18n';
+import * as certifyTags from '../certify-tags';
+import { refusalDiagnostic } from '../containment-error';
+import { i18n, setLocale, tp } from '../../i18n';
 import { ensureLocale, tAt } from '../../i18n/store.svelte';
 import ContainmentBanner from '../../../components/ContainmentBanner.svelte';
 import { OFFERED_LOCALES } from '../../i18n/offered';
@@ -20,7 +23,10 @@ const refusal = JSON.stringify({ structuredDiagnostics: [{
   code: 'known_issue', severity: 'error', phase: 'SH-MITC4-DISTORTION', value: 798, message: 'ENGINE',
 }] });
 
+const initialLocale = i18n.locale;
+
 afterEach(() => {
+  setLocale(initialLocale);
   vi.restoreAllMocks();
   timeHistoryView.clear();
   resultsStore.clear();
@@ -104,18 +110,47 @@ describe('production containment', () => {
     expect(resultsStore.knownIssues3D.refused).toBe(false);
   });
 
-  it('Basic plastic refuses before displaying or tagging a legacy result', async () => {
+  async function tiedPlasticRefusal(example: string, masterNode: number, slaveNode: number) {
     modelStore.clear();
     uiStore.analysisMode = '2d';
-    await modelStore.loadExample('cantilever-point');
+    await modelStore.loadExample(example);
+    modelStore.addConstraint({ type: 'equalDOF', masterNode, slaveNode, dofs: [0] });
     resultsStore.clear();
+    const tag = vi.spyOn(certifyTags, 'tagCertifyJob');
     const certify = vi.spyOn(wasm, 'callCertify');
-    expect(() => runPlasticCollapse()).toThrow(/#758/);
+    const run = vi.fn(runPlasticCollapse);
+    expect(run).toThrow();
     expect(resultsStore.plasticResult).toBeNull();
     expect(resultsStore.hasAnyResults).toBe(false);
     expect(resultsStore.knownIssues.refused).toBe(false);
+    expect(tag).not.toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ name: 'certify_plastic_2d' }));
     expect(certify).not.toHaveBeenCalled();
-    certify.mockRestore();
+    return run.mock.results[0].value;
+  }
+
+  it.each(OFFERED_LOCALES)('Basic plastic reports the released portal stiffness refusal in %s before checking the limit', async locale => {
+    await ensureLocale(locale);
+    setLocale(locale);
+    const rank = vi.spyOn(wasm, 'analyzeKinematics');
+    const limit = vi.spyOn(wasm, 'plasticLimit2D');
+    const error = await tiedPlasticRefusal('portal-frame', 2, 3);
+    expect(rank.mock.results[0].value.isSolvable).toBe(true);
+    const released = rank.mock.results.at(-1)!.value;
+    expect(released).toMatchObject({ classification: 'indeterminate', isSolvable: false });
+    const diagnostic = refusalDiagnostic(released.diagnosis, 'reduced_stiffness_rank');
+    const nodes = diagnostic?.message.match(/at nodes (\[[\d, ]+\]): constraint reduction cancels stiffness contributions/)?.[1];
+    expect(nodes).toBeDefined();
+    const where = tp('svc.engine.constraintStiffnessNodes', { nodes: nodes! });
+    expect(error).toEqual(new Error(tp('svc.engine.constraintStiffnessRank', { where })));
+    expect(limit).not.toHaveBeenCalled();
+  });
+
+  it('Basic plastic reports #758 when the tied cantilever reaches the limit check without a certificate', async () => {
+    const limit = vi.spyOn(wasm, 'plasticLimit2D');
+    const error = await tiedPlasticRefusal('cantilever-point', 1, 2);
+    expect(limit).toHaveBeenCalledOnce();
+    expect(error).toBeInstanceOf(PlasticWithheld);
+    expect(error).toHaveProperty('message', expect.stringMatching(/#758/));
   });
 });
 
@@ -308,4 +343,26 @@ it('a clean single solve cannot mask a refused combination in the results table'
   expect(html).toContain('#798');
   expect(html).not.toContain('987654');
   expect(resultsStore.knownIssues3D.refused).toBe(true);
+});
+
+it.skipIf(unifiedPlates()).each(['2d', '3d'] as const)('known wrong result: #1928 the first published %s table tab shows the complete warning beside the permitted result', async mode => {
+  uiStore.analysisMode = mode;
+  const { default: ResultsTable } = await import('../../../components/tables/ResultsTable.svelte');
+  const row = { nodeId: 1, ux: 0.12345, uy: 0, uz: 0, rx: 0, ry: 0, rz: 0 };
+  const publish = (severity?: 'warning' | 'error') => {
+    const result = { displacements: [row], reactions: [], elementForces: [], structuredDiagnostics: severity ? [{ ...warning, severity }] : [] };
+    if (mode === '2d') resultsStore.setResults(result as never);
+    else resultsStore.setResults3D(result as never);
+    return render(ResultsTable).body;
+  };
+  const cautioned = publish('warning');
+  const disposition = mode === '2d' ? resultsStore.knownIssues : resultsStore.knownIssues3D;
+  expect(disposition.messages).toHaveLength(1);
+  expect(cautioned).toContain(disposition.messages[0]);
+  expect(cautioned).toContain('role="alert"');
+  expect(cautioned).toContain('123.4500');
+  expect(publish('error')).not.toContain('123.4500');
+  const clean = publish();
+  expect(clean).toContain('123.4500');
+  expect(clean).not.toContain('role="alert"');
 });

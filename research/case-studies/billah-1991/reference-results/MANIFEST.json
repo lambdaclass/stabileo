@@ -1,0 +1,10 @@
+{
+  "what": "paper-data.json: the paper's data, Table I, Fig. 3's model frequencies and our digitization of Fig. 4, transcribed by hand from Billah and Scanlan (1991), with the bridge geometry from WSDOT and the cable and deck properties from Song et al. (2022, Table 2). reference.json: the aeroelastic numbers, the Strouhal frequency, the dead-load statics, the taut-string frequencies and the plane beam-column chain, by ../reference.py (stdlib Python, no engine code). published_comparison.json: the paper against Stabileo, written by engine/tests/benchmarks/billah_1991.rs. No paper text, figures or external code copied.",
+  "source": "../reference.py, ../model.py and ../README.md",
+  "command": "python3 -I research/case-studies/billah-1991/model.py && python3 -I research/case-studies/billah-1991/reference.py",
+  "files_sha256": {
+    "paper-data.json": "4669ba013890f1994748a0fffd034ceb1873a61e0816c03fb64dda41d6ab10e3",
+    "published_comparison.json": "1f5d31578375894f7d7407180194a3062e3534c54a1fd9991a24a98f30b3f6b1",
+    "reference.json": "3fe2e5ff7355e86c1494f680e254cdf180c445169f23d916518c6373b1577df4"
+  }
+}

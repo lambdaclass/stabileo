@@ -24,6 +24,7 @@
   import QuantityInput from './loads/QuantityInput.svelte';
   import { axisName, modelRot, modelVec, userVec } from '../../lib/axes/display';
   import { axesStore } from '../../lib/axes/axes.svelte';
+  import CopyToStoreys from './transform/CopyToStoreys.svelte';
 
   type Mode = 'repeat' | 'polar' | 'mirror' | 'rotate' | 'move';
   const MODES: Mode[] = ['repeat', 'polar', 'mirror', 'rotate', 'move'];
@@ -352,6 +353,7 @@
   {#if message}<p class="pk-ok" data-testid="tp-done">{message}</p>{/if}
   <Hint text={t('transform.weldNote')} />
   </section>
+  <CopyToStoreys />
 </div>
 
 <style>

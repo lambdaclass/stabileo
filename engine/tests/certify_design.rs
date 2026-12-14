@@ -286,7 +286,7 @@ use dedaliano_engine::postprocess::steel_check::{check_steel_members, ElementDes
 /// W310x97-like section in kN, m (fy, E in kN/m²).
 fn w_member(id: usize, lb: f64) -> SteelMemberData {
     serde_json::from_value(serde_json::json!({
-        "elementId": id, "fy": 345e3, "fu": 450e3, "ag": 1.23e-2, "aw": 3.08e-3, "awWeak": 9.39e-3,
+        "elementId": id, "fy": 345e3, "fu": 450e3, "ag": 1.23e-2, "an": 1.23e-2, "aw": 3.08e-3, "awWeak": 9.39e-3,
         "lby": lb, "lbz": lb, "iy": 2.22e-4, "iz": 7.25e-5, "ry": 0.134, "rz": 0.0768,
         "zy": 1.59e-3, "zz": 7.23e-4, "sy": 1.44e-3, "sz": 4.77e-4, "j": 9.1e-7, "cw": 1.56e-6,
         "lb": lb, "cb": 1.0, "e": 200e6, "depth": 0.308,
@@ -412,7 +412,7 @@ fn certified_ec3_utilization_end_to_end_2d() {
         .iter()
         .map(|&id| {
             serde_json::from_value(serde_json::json!({
-                "elementId": id, "fy": 355e3, "e": 210e6, "a": 5.381e-3, "wplY": 6.28e-4, "welY": 5.57e-4,
+                "elementId": id, "fy": 355e3, "e": 210e6, "a": 5.381e-3, "aNet": 5.381e-3, "fu": 490e3, "wplY": 6.28e-4, "welY": 5.57e-4,
                 "wplZ": 1.25e-4, "welZ": 8.05e-5, "iy": 8.356e-5, "iz": 6.04e-6, "it": 2.01e-7, "iw": 1.26e-7,
                 "lcrY": 3.5, "lcrZ": 3.5, "lb": 3.5, "bucklingCurveY": "a", "c1": 1.13, "av": 2.568e-3,
                 "geometry": { "shape": "I", "h": 0.3, "b": 0.15, "tw": 0.0071, "tf": 0.0107, "r": 0.015 }

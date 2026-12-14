@@ -80,7 +80,7 @@ const body: StandingPage['i18n']['en'] = {
         "Ein Modell: Sie zeichnen oder importieren das Tragwerk (DXF, IFC oder eine Excel-Vorlage), und die Nachweise verwenden dieselben Schnittgrößen wie die Berechnung, ohne dass etwas von Hand in eine andere Tabelle übertragen wird.",
         "Lasten und Kombinationen nach CIRSOC 101, 102, 103 und 104 werden aus den Projektdaten erzeugt.",
         "Für jeden Stab ergeben sich das Verhältnis von Beanspruchung zu Tragfähigkeit und der maßgebende Abschnitt, und jeder Schritt lässt sich einsehen.",
-        "Der Rechenkern läuft auf Ihrem Computer: Das Modell wird zum Berechnen an keinen Server gesendet. Der Code ist offen (AGPL-3.0).",
+        "Bei der Berechnung im Browser läuft der Löser lokal auf Ihrem Rechner. Der Code ist offen (AGPL-3.0).",
         "Dasselbe Modell liefert immer dieselben Zahlen, und jeder Bericht hält die Version und die Daten fest, aus denen er entstanden ist."
       ]
     },

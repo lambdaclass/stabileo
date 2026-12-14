@@ -19,7 +19,8 @@
   import ProSteelBracingEditor from './ProSteelBracingEditor.svelte';
 
   /** `bare`: inside a card that already names it (Specifications › Members). */
-  let { steelIds, bare = false }: { steelIds: ReadonlySet<number>; bare?: boolean } = $props();
+  /** `bracing: false` where the flange bracing has its own editor beside it (the steel sheets' piece). */
+  let { steelIds, bare = false, bracing = true }: { steelIds: ReadonlySet<number>; bare?: boolean; bracing?: boolean } = $props();
 
   type Field = 'unbracedLength' | 'kStrong' | 'kWeak';
 
@@ -91,7 +92,7 @@
       <button class="pk-btn" onclick={() => write({ kStrong: undefined, kWeak: undefined })}
         disabled={!anyDeclared('kStrong') && !anyDeclared('kWeak')} data-testid="steel-k-clear">{t('steel.k.clear')}</button>
     </div>
-    <ProSteelBracingEditor {selected} />
+    {#if bracing}<ProSteelBracingEditor {selected} />{/if}
   {/if}
 </div>
 

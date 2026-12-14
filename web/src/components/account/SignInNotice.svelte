@@ -42,8 +42,8 @@
     padding: 0.25rem 0.75rem 0.25rem 0.25rem;
     border: 0;
     border-radius: 4px;
-    background: var(--st-accent);
-    color: #fff;
+    background: var(--st-accent-fill);
+    color: var(--st-text-on-accent);
     font: inherit;
     font-size: 0.78rem;
     font-weight: 600;

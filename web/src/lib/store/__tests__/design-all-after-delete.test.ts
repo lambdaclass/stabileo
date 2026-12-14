@@ -15,6 +15,7 @@ import { designRunStore } from '../design-run.svelte';
 import { uiStore } from '../ui.svelte';
 import * as wasmSolver from '../../engine/wasm-solver';
 import '../index';
+import { yieldToEventLoop } from '../../../__tests__/worker-yield';
 
 async function solve(): Promise<void> {
   const solved = await modelStore.solveCombinations3DParallel(true, false, true);
@@ -49,5 +50,33 @@ describe('«design all» after a deletion', () => {
     const answered = left.filter((id) => verificationStore.outcomeFor(id) !== undefined);
     expect(answered).toEqual(left.filter((id) => id !== edited));
     expect(verificationStore.runSummary?.total).toBe(left.length - 1);
+  }, 600_000);
+});
+
+describe('«design all» in stages', () => {
+  const designed = () => [...modelStore.elements.keys()].sort((a, b) => a - b).map((id) => [
+    id, verificationStore.outcomeFor(id)?.outcome, JSON.stringify(modelStore.elements.get(id)?.reinforcement ?? null),
+  ]);
+
+  it('yields between its stages and members, and designs exactly as the synchronous command', async () => {
+    await modelStore.loadExample('rc-design-qa-8');
+    await solve();
+    expect(designRunStore.designAll().ok).toBe(true);
+    const synchronous = designed();
+
+    await modelStore.loadExample('rc-design-qa-8');
+    await solve();
+    const stages = designRunStore.designAllStages();
+    let turns = 0;
+    let stage = stages.next();
+    while (!stage.done) {
+      turns++;
+      await yieldToEventLoop();
+      stage = stages.next();
+    }
+    expect(stage.value.ok).toBe(true);
+    expect(turns).toBeGreaterThan(verificationStore.runSummary!.total + 2);
+    expect(designed()).toEqual(synchronous);
+    expect(synchronous.filter(([, outcome]) => outcome !== undefined).length).toBe(verificationStore.runSummary!.total);
   }, 600_000);
 });

@@ -16,6 +16,7 @@ runGroup('pro', {
   'pro-deep-beam-shell': ['warning:SH-MITC4-CONVERGENCE'],
   'pro-rc-qa-diagnostic-shells': ['warning:SH-MITC4-CONVERGENCE', 'warning:LIN-SECOND-ORDER-UNBOUNDED'],
   'pro-mat-foundation': ['warning:SH-MITC4-CONVERGENCE'],
+  'pro-edificio-7p': ['warning:SH-MITC4-CONVERGENCE', 'warning:LIN-SECOND-ORDER-UNBOUNDED'],
 });
 
 it('#2586 pro-mat-foundation weights and moment samples follow equilibrium', async () => {

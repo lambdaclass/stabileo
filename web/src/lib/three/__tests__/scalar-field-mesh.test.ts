@@ -72,6 +72,20 @@ describe('createScalarFieldMesh', () => {
     m.setHidden((c) => c === 0);
     expect((geo as THREE.InstancedBufferGeometry).instanceCount).toBe(2);
   });
+
+  it('lifts line cells out of the plane by their nodal depth, deformed or not', () => {
+    const m = createScalarFieldMesh([0, 0, 1, 0, 0, 1], [0, 1, 1, 2], 2, 3, [0, 0.5, -2]);
+    const geo = (m.group.children[0] as THREE.Mesh).geometry;
+    expect([geo.getAttribute('instanceStart').getZ(0), geo.getAttribute('instanceEnd').getZ(0), geo.getAttribute('instanceEnd').getZ(1)]).toEqual([0, 0.5, -2]);
+    m.setDisplacement([0, 0, 0, 1, 0, 0], 2);
+    expect(geo.getAttribute('instanceEnd').getY(0)).toBeCloseTo(2);
+    expect(geo.getAttribute('instanceEnd').getZ(0)).toBeCloseTo(0.5);
+    m.setDisplacement([0, 0, 0, 1, 0, 0], 2, [0, 0.25, 1]);
+    expect(geo.getAttribute('instanceEnd').getZ(0)).toBeCloseTo(1);
+    expect(geo.getAttribute('instanceEnd').getZ(1)).toBeCloseTo(0);
+    m.setDisplacement(null, 2);
+    expect(geo.getAttribute('instanceEnd').getZ(0)).toBeCloseTo(0.5);
+  });
 });
 
 it('line updates keep attributes reachable through geometry disposal', () => {

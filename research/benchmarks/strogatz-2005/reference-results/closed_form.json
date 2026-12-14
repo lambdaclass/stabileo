@@ -1,0 +1,11 @@
+{
+  "beam": {
+    "massPerMetre": 2825.0,
+    "lateralStiffness": 49752292315.36392,
+    "modalMass": 113000.0,
+    "participation": 1.2732395447351628
+  },
+  "criticalFormula": 72.2106452968999,
+  "criticalExact": 72.28736812805391,
+  "resonanceAmplification": 66.66666666666667
+}
