@@ -1,0 +1,10 @@
+{
+  "what": "paper-data.json: the theory's equations, its accuracy statements and the worked examples' data and printed numbers (Examples 1, 2, 3, 5, 9, 10, 11; Eqs. 1.32, 1.69, 1.73, 1.80-1.86), transcribed by hand from the page images of the Caltech report DYNL-108 (H. M. Irvine, 1974, CaltechAUTHORS record est91-et256), Chapter I. reference.json: lambda^2, Eq. 1.81 roots, Eq. 1.32 and the cross-overs of the theory, and the same 64-member cable solved by Sturm counts on half the span and a banded static solve, by ../reference.py (stdlib Python, no engine code), from engine/tests/benchmarks/irvine_1974.json written by ../model.py. published_comparison.json: the report against the engine, written by engine/tests/benchmarks/irvine_1974.rs. No text, figures or external code copied.",
+  "source": "../reference.py, ../model.py and ../README.md",
+  "command": "python3 -I research/benchmarks/irvine-1974/model.py && python3 -I research/benchmarks/irvine-1974/reference.py",
+  "files_sha256": {
+    "paper-data.json": "f2af3f4858326294c3f9d3898657277c3f8c40256f1aad04ccaebed2b37f5332",
+    "published_comparison.json": "cd27f947ddcf785375fc51106796890f372f8392860c564f4a6a1dac73ed806e",
+    "reference.json": "e4bb82e96dfee1d29ceb37b07f66166b33acbe3f2fa1eb0416306b0013f02b02"
+  }
+}

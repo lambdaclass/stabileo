@@ -1,0 +1,43 @@
+{
+  "source": "H. M. Irvine and T. K. Caughey, \"The linear theory of free vibrations of a suspended cable\", Proceedings of the Royal Society of London A 341, 299-315 (1974), doi:10.1098/rspa.1974.0189. The journal text was not accessible (Cloudflare challenge at the publisher, no open copy). The theory, its equations and its worked examples were read in full from the copy at Caltech: H. M. Irvine, \"Studies in the statics and dynamics of simple cable systems\", report DYNL-108, Dynamics Laboratory, California Institute of Technology, January 1974 (thesis supervised by P. C. Jennings and T. K. Caughey), Chapter I, section B, pp. 57-92, and the static examples of section A, pp. 34-36 and 51-56. Page numbers below are the report's printed ones. Equations and numbers were transcribed by hand from the page images.",
+  "units": "The report gives every quantity in SI with the original imperial value beside it; the imperial values are the exact ones (the SI values are rounded conversions). Cases here use the imperial values converted exactly: 1 ft = 0.3048 m, 1 lbf = 4.4482216152605 N, 1 psi = 6894.757293168361 Pa, 1 in^2 = 6.4516e-4 m^2. g = 9.81 m/s^2.",
+  "g": 9.81,
+  "equations": {
+    "lambda2": "lambda^2 = (m g l / H)^2 l / (H L_e / (E A)), L_e = integral of (ds/dx)^3 dx, about l (1 + 8 (d/l)^2) (Eqs. 1.18, 1.28, p. 71)",
+    "eq1_73": "Antisymmetric in-plane modes: omega_n = (2 n pi / l) sqrt(H / m), n = 1, 2, 3; no additional tension to first order (p. 67)",
+    "eq1_69": "Transverse horizontal (out-of-plane) modes: omega_n = (n pi / l) sqrt(H / m), n = 1, 2, 3 (p. 66)",
+    "eq1_80": "Cable equation of the symmetric modes: h L_e / (E A) = (m g / H) integral of v dx (p. 71)",
+    "eq1_81": "Symmetric in-plane modes: tan(beta l / 2) = beta l / 2 - (4 / lambda^2) (beta l / 2)^3, beta = omega sqrt(m / H) (p. 71)",
+    "eq1_83": "Inextensible limit (lambda^2 very large): tan(beta l / 2) = beta l / 2, first roots beta l = 2.86 pi and 4.92 pi (p. 72)",
+    "eq1_86": "Taut-string limit (lambda^2 very small): beta l = (2 n - 1) pi (p. 73)",
+    "crossover": "lambda^2 < 4 pi^2: the first symmetric frequency is below the first antisymmetric one and its vertical component has no internal node; lambda^2 = 4 pi^2: they are equal (first cross-over) and the mode is tangent to the cable at both supports; lambda^2 > 4 pi^2: it is above, with two internal nodes. lambda^2 = 16 pi^2 is the second cross-over (p. 74, Fig. 12).",
+    "eq1_32": "Linearized increment of the horizontal tension under a point load P at x1: h / H = 6 P* (x1/l - (x1/l)^2) / (1 + 12 / lambda^2), P* = P / (m g l) (p. 27)"
+  },
+  "accuracy": {
+    "antisymmetric": "Using a more exact analysis, Caughey found the assumption h = 0 to err by less than 4 % in the antisymmetric frequencies for a sag of 1:8, the error coming from the longitudinal equation of motion that the theory leaves out (p. 70).",
+    "inextensible": "Eq. 1.82 errs by less than 0.2 % for an inextensible cable with a sag of 1:8 (p. 72)."
+  },
+  "inextensibleRoots": {"value": [2.86, 4.92], "page": 72},
+  "crossovers": {"value": [4.0, 16.0], "unit": "pi^2", "page": 74},
+  "cases": {
+    "fox": {
+      "name": "Example 3 and 10: \"flying fox\" across a ravine, free-hanging",
+      "pages": "pp. 36 and 85-86",
+      "imperial": {"spanFt": 300.0, "spanOverSag": 50.0, "weightLbPerFt": 2.66, "modulusPsi": 15.0e6, "areaIn2": 0.785},
+      "printed": {"lambda2": 60.2, "symmetricRootOverPi": 2.34, "symmetricPeriodS": 1.04, "antisymmetricPeriodS": 1.22, "pointLoadStar": 5.0, "linearTensionStar": 6.25}
+    },
+    "roof": {
+      "name": "Example 5 and 11: one cable of a 30.5 m by 91.5 m roof, cables 6.1 m apart, with the roof in place",
+      "pages": "pp. 54-56 and 86",
+      "imperial": {"spanFt": 100.0, "sagFt": 2.97, "weightLbPerFt": 206.0, "modulusPsi": 15.0e6, "areaIn2": 1.77, "horizontalTensionLb": 86700.0},
+      "weightNote": "206 lb/ft = the cable's 6.0 lb/ft plus the roof's 10 lb/ft^2 over the 20 ft strip each cable carries.",
+      "printed": {"lambda2": 17.2, "symmetricRootOverPi": 1.54, "symmetricPeriodS": 1.12, "antisymmetricPeriodS": 0.86}
+    },
+    "bridge": {
+      "name": "Examples 1, 2 and 9: a cable of a 915 m suspension bridge, free-hanging",
+      "pages": "pp. 16, 34-35 and 83-84",
+      "imperial": {"spanFt": 3000.0, "spanOverSag": 12.0, "weightLbPerFt": 300.0, "modulusPsi": 26.0e6, "areaIn2": 250.0},
+      "printed": {"lambda2": 2000.0, "symmetricRootsOverPi": [2.86, 4.92], "symmetricPeriodsS": [5.5, 3.2], "antisymmetricPeriodS": 7.9, "pointLoadStar": 0.221, "linearTensionStar": 0.33}
+    }
+  }
+}

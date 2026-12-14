@@ -38,6 +38,7 @@ import { seedCard } from './seed1988/card';
 import { crossCard } from './cross1932/card';
 import { manderCard } from './mander1988/card';
 import { ormondroydCard } from './ormondroyd1928/card';
+import { irvineCard } from './irvine1974/card';
 import { ps } from './plastic-collapse/i18n';
 import { navierStrings } from './navier1823/strings';
 import { strings as leeStrings } from './lee1968/i18n';
@@ -90,6 +91,7 @@ export function cardTitle(e: Experiment): string {
     case 'cross-1932': return (crossCard[locale as keyof typeof crossCard] ?? crossCard.en).title;
     case 'mander-1988': return (manderCard[locale as keyof typeof manderCard] ?? manderCard.en).title;
     case 'ormondroyd-1928': return (ormondroydCard[locale as keyof typeof ormondroydCard] ?? ormondroydCard.en).title;
+    case 'irvine-1974': return (irvineCard[locale as keyof typeof irvineCard] ?? irvineCard.en).title;
     case 'newmark-1959': return newmarkStrings().title;
     case 'fairclough-2026': return fs().title;
     case 'zmyslony-2026': return archStrings().title;

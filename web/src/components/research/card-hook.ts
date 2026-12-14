@@ -38,6 +38,7 @@ import { seedCard } from './seed1988/card';
 import { crossCard } from './cross1932/card';
 import { manderCard } from './mander1988/card';
 import { ormondroydCard } from './ormondroyd1928/card';
+import { irvineCard } from './irvine1974/card';
 import { ps } from './plastic-collapse/i18n';
 import { navierStrings } from './navier1823/strings';
 import { strings as leeStrings } from './lee1968/i18n';
@@ -93,6 +94,7 @@ export function cardHook(e: Experiment): string {
     case 'cross-1932': return pick(crossCard, locale).hook;
     case 'mander-1988': return pick(manderCard, locale).hook;
     case 'ormondroyd-1928': return pick(ormondroydCard, locale).hook;
+    case 'irvine-1974': return pick(irvineCard, locale).hook;
     case 'newmark-1959': return newmarkStrings().lead;
     case 'fairclough-2026': return fs().lead;
     case 'zmyslony-2026': return archStrings().lead;
