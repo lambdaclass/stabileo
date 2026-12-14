@@ -124,7 +124,7 @@ def main():
         "area": AREA,
         "iPerK": I_PER_K,
         "segments": SEGMENTS,
-        "cycles": 12,
+        "cycles": 16,
         "cross": cross(),
         "pilkey": pilkey(),
     }

@@ -4333,7 +4333,7 @@
           "independence_note": "reference.py solves the slope-deflection equations with no engine code; Table 1 is Cross's hand distribution."
         },
         {
-          "quantity": "End moments of Cross's Fig. 1 held at the joint rotations moment distribution reaches after each cycle (0 to 12 cycles; all joints at once, and one joint at a time in three orders), linear static analysis with prescribed rotations",
+          "quantity": "End moments of Cross's Fig. 1 held at the joint rotations moment distribution reaches after each cycle (0 to 16 cycles; all joints at once, and one joint at a time in three orders), linear static analysis with prescribed rotations",
           "unit": "kN m",
           "references": [
             {

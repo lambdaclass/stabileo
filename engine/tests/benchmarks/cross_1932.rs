@@ -139,6 +139,13 @@ fn round(v: f64, digits: i32) -> f64 {
     (v * s).round() / s + 0.0
 }
 
+/// Horizontal and vertical displacement of every node, in node order, in micrometres.
+fn shape(out: &AnalysisResults) -> Value {
+    let mut d: Vec<_> = out.displacements.iter().map(|d| (d.node_id, d.ux, d.uz)).collect();
+    d.sort_by_key(|x| x.0);
+    json!(d.iter().flat_map(|x| [round(x.1 * 1e6, 3), round(x.2 * 1e6, 3)]).collect::<Vec<_>>())
+}
+
 fn rounded(s: &HashMap<String, Vec<f64>>, frame: &Value) -> Value {
     let mut out = Map::new();
     for m in frame["members"].as_array().unwrap() {
@@ -170,7 +177,8 @@ fn cross_1932_moment_distribution_and_sway() {
     }
     check("fixed-end-moments", "Fig. 1 with every joint locked: largest |engine end moment - the fixed-end moment Cross assumed| (kN m) over the seven members", fem_err, 1e-9);
 
-    let exact = stations(cross, &solve(&model(&case, cross, Supports::Real, true)));
+    let exact_out = solve(&model(&case, cross, Supports::Real, true));
+    let exact = stations(cross, &exact_out);
     let scale = 260.0;
     let fig1 = worst(cross, &exact, &reference["cross"]["exact"]) / scale;
     check("fig1-exact", "Fig. 1 with its joints held against translation: largest |engine - slope deflection| / 260 kN m over every member end", fig1, 1e-9);
@@ -179,9 +187,10 @@ fn cross_1932_moment_distribution_and_sway() {
     let mut replay_cycles = vec![];
     for row in reference["cross"]["simultaneous"].as_array().unwrap() {
         let th = thetas(&row["theta"]);
-        let s = stations(cross, &solve(&model(&case, cross, Supports::Held(&th, &[]), true)));
+        let out = solve(&model(&case, cross, Supports::Held(&th, &[]), true));
+        let s = stations(cross, &out);
         held_err = held_err.max(worst(cross, &s, &row["held"]));
-        replay_cycles.push(json!({"moments": rounded(&s, cross), "unbalance": round(f(&row["unbalance"]), 6)}));
+        replay_cycles.push(json!({"moments": rounded(&s, cross), "shape": shape(&out), "unbalance": round(f(&row["unbalance"]), 6)}));
     }
     for seq in reference["cross"]["sequential"].as_object().unwrap().values() {
         for row in seq.as_array().unwrap() {
@@ -191,10 +200,12 @@ fn cross_1932_moment_distribution_and_sway() {
         }
     }
     let cycles = held_err / scale;
-    check("distribution-cycles", "Fig. 1 held at the rotations moment distribution reaches after 0 to 12 cycles, simultaneous and one joint at a time in three orders: largest |engine - the distribution's moments after the carry-overs| / 260 kN m", cycles, 1e-9);
+    check("distribution-cycles", "Fig. 1 held at the rotations moment distribution reaches after 0 to 16 cycles, simultaneous and one joint at a time in three orders: largest |engine - the distribution's moments after the carry-overs| / 260 kN m", cycles, 1e-9);
 
-    let pin = stations(pilkey, &solve(&model(&case, pilkey, Supports::Pinned, true)));
-    let free = stations(pilkey, &solve(&model(&case, pilkey, Supports::Real, true)));
+    let pin_out = solve(&model(&case, pilkey, Supports::Pinned, true));
+    let free_out = solve(&model(&case, pilkey, Supports::Real, true));
+    let pin = stations(pilkey, &pin_out);
+    let free = stations(pilkey, &free_out);
     let mut stiff_case = case.clone();
     stiff_case["area"] = json!(f(&case["area"]) * 100.0);
     let stiff = stations(pilkey, &solve(&model(&stiff_case, pilkey, Supports::Real, true)));
@@ -241,8 +252,8 @@ fn cross_1932_moment_distribution_and_sway() {
     }
 
     let replay = json!({
-        "cross": {"cycles": replay_cycles, "locked": rounded(&locked, cross), "exact": rounded(&exact, cross)},
-        "pilkey": {"held": rounded(&pin, pilkey), "free": rounded(&free, pilkey)},
+        "cross": {"cycles": replay_cycles, "exact": {"moments": rounded(&exact, cross), "shape": shape(&exact_out)}},
+        "pilkey": {"held": {"moments": rounded(&pin, pilkey), "shape": shape(&pin_out)}, "free": {"moments": rounded(&free, pilkey), "shape": shape(&free_out)}},
     });
     println!("fig1 exact CD start {:.6}, pilkey girder held {h:.4} sway {s:.4} ({percent:.3} %), axial {axial:e} -> {axial_stiff:e}", ends(&exact, "CD").0);
 

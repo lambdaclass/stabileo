@@ -16,7 +16,7 @@
     },
     {
       "id": "distribution-cycles",
-      "metric": "Fig. 1 held at the rotations moment distribution reaches after 0 to 12 cycles, simultaneous and one joint at a time in three orders: largest |engine - the distribution's moments after the carry-overs| / 260 kN m",
+      "metric": "Fig. 1 held at the rotations moment distribution reaches after 0 to 16 cycles, simultaneous and one joint at a time in three orders: largest |engine - the distribution's moments after the carry-overs| / 260 kN m",
       "observed": 1e-12,
       "passed": true,
       "tolerance": 1e-9
