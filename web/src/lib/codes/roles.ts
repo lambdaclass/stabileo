@@ -86,7 +86,7 @@ export interface RoleOption {
    */
   nameKey: string;
   /** Regulation family, for the compatibility rules. */
-  family: 'cirsoc' | 'eurocode' | 'aci-aisc' | 'turkey' | 'ecuador' | 'brazil' | 'mexico' | 'other';
+  family: 'cirsoc' | 'eurocode' | 'aci-aisc' | 'turkey' | 'ecuador' | 'brazil' | 'mexico' | 'india' | 'other';
   maturity: Maturity;
   /**
    * Whether this option can be applied to a project at all.
@@ -190,6 +190,8 @@ export const FOREIGN_LOAD_OPTIONS: readonly RoleOption[] = [
   { adapterId: 'ntc23-wind', role: 'wind', edition: '2023', nameKey: 'regulations.name.ntcViento', family: 'mexico', ...foreignLoadStatus(true) },
   { adapterId: 'ntc23-hail', role: 'snow', edition: '2023', nameKey: 'regulations.name.ntcHail', family: 'mexico', ...foreignLoadStatus(true) },
   { adapterId: 'ntc23-seismic', role: 'seismic', edition: '2023', nameKey: 'regulations.name.ntcSismo', family: 'mexico', ...foreignLoadStatus(true) },
+  { adapterId: 'is456-basis', role: 'basis', edition: '2000', nameKey: 'regulations.name.is456', family: 'india', ...foreignLoadStatus(false) },
+  { adapterId: 'is875-loads', role: 'loads', edition: '1987', nameKey: 'regulations.name.is875', family: 'india', ...foreignLoadStatus(true) },
   { adapterId: 'nbr15421-seismic', role: 'seismic', edition: '2023', nameKey: 'regulations.name.nbr15421', family: 'brazil', ...foreignLoadStatus(true) },
 ];
 

@@ -95,7 +95,7 @@ export const LINEAGE_NODES: readonly LineageNode[] = [
   node('TWRC', 'Concrete design spec 2017, Taiwan'),
   node('MNBC', 'MNBC 2020/2025 Part 3, Myanmar'),
   node('NBC105', 'NBC 105:2025, Nepal'),
-  node('IS', 'IS 875, IS 1893, India'),
+  node('IS', 'IS 875, IS 1893, India', true),
   node('NBC103', 'NBC 103, NBC 104, Nepal'),
   node('NTCIT', 'NTC 2018, Italy'),
   node('CTE', 'CTE DB SE, SE-AE, Spain'),
@@ -191,9 +191,10 @@ export const LINEAGE_OF_ADAPTER: Readonly<Record<string, string>> = {
   'ts500-2000-basis': 'TS500', 'ts498-1997-loads': 'TS498', 'ts498-1997-wind': 'TS498', 'ts498-1997-snow': 'TS498', 'tbdy2018': 'TBDY',
   'nec15-basis': 'NEC', 'nec15-loads': 'NEC', 'nec15-wind': 'NEC', 'nec15-hail': 'NEC', 'nec15-seismic': 'NEC',
   'ntc23-basis': 'NTC', 'ntc23-loads': 'NTC', 'ntc23-wind': 'NTC', 'ntc23-hail': 'NTC', 'ntc23-seismic': 'NTC',
+  'is456-basis': 'IS', 'is875-loads': 'IS',
   'nbr8681-basis': 'NBR', 'nbr6120-loads': 'NBR', 'nbr6123-wind': 'NBR', 'nbr15421-seismic': 'NBR',
   'cirsoc301-2018': 'C301',
-  'asce7-22': 'ASCE7', 'cirsoc-101-2025': 'C101', 'en-1990-1991': 'EN', 'en-1990-1991-uk': 'UKNA', 'ts498-1997': 'TS498', 'nec-15': 'NEC', 'nbr-6120': 'NBR', 'ntc-2023': 'NTC',
+  'asce7-22': 'ASCE7', 'cirsoc-101-2025': 'C101', 'en-1990-1991': 'EN', 'en-1990-1991-uk': 'UKNA', 'ts498-1997': 'TS498', 'nec-15': 'NEC', 'nbr-6120': 'NBR', 'ntc-2023': 'NTC', 'is-875-2': 'IS',
   'en-1992-1-1': 'EC2', 'bs-en-1992-1-1': 'BSEC2',
 };
 

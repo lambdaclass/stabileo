@@ -13,6 +13,7 @@ import { OTHER_CODE_CATALOG } from '../../engine/design/other-codes/catalog';
 import { CENSUS_SOURCES, coverageCensusPlugin } from '../../../../scripts/coverage-census.mjs';
 import { STANDING_PAGES } from '../../blog/pages';
 import { FOREIGN_LOAD_OPTIONS, ROLE_CATALOG } from '../../codes/roles';
+import { editionOfOption } from '../../codes/editions';
 import { unifiedPlates } from '../../features';
 
 const census = computeCensus();
@@ -50,13 +51,23 @@ describe('the coverage census', () => {
     expect(names('loads')).toEqual(expect.arrayContaining(['CIRSOC 101-2025', 'CIRSOC 104-2005']));
     expect(names('wind')).toContain('CIRSOC 102-2025');
     expect(names('seismic')).toContain('INPRES-CIRSOC 103-2018 Parte I');
-    const foreign = new Set(FOREIGN_LOAD_OPTIONS.map((o) => String(o.edition)));
+    const nameOf = (o: (typeof FOREIGN_LOAD_OPTIONS)[number]) => (/^\d{4}$/.test(String(o.edition)) ? `${editionOfOption(o.adapterId)!.name}:${o.edition}` : String(o.edition));
+    const foreign = new Set(FOREIGN_LOAD_OPTIONS.map(nameOf));
     const listed = [...census.loads, ...census.wind, ...census.seismic].filter((e) => foreign.has(e.name!));
     expect(new Set(listed.map((e) => e.name))).toEqual(foreign);
     expect(listed.every((e) => (e.state === 'review') === !unifiedPlates())).toBe(true);
     const abroad = [...census.loads, ...census.wind, ...census.seismic].filter((e) => e.country !== 'AR');
     expect(abroad.every((e) => (e.state === 'review') === !unifiedPlates())).toBe(true);
     expect(ROLE_CATALOG.some((o) => foreign.has(String(o.edition)))).toBe(unifiedPlates());
+  });
+
+  it('names a code whose edition is only a year by the code, so codes of one year do not merge', () => {
+    const names = [...census.loads, ...census.wind, ...census.seismic].map((e) => e.name!);
+    expect(names.filter((n) => /^\d{4}$/.test(n))).toEqual([]);
+    expect(names).toEqual(expect.arrayContaining(['ABNT NBR 6123:2023', 'ABNT NBR 15421:2023', 'NTC-Viento CDMX:2023', 'NTC-Sismo CDMX:2023', 'IS 875 (Part 2):1987', 'IS 456:2000']));
+    for (const [area, name] of [['loads', 'NBR 6120'], ['loads', 'IS 875'], ['wind', 'NBR 6123'], ['seismic', 'NBR 15421'], ['seismic', 'NTC CDMX 2023']] as const) {
+      expect(pending(census, area, 'planned').map((e) => e.name), `${name} is no longer only planned`).not.toContain(name);
+    }
   });
 
   it('lists the masonry and timber checks the design desk runs', () => {

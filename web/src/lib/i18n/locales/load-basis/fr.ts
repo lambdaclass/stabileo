@@ -1,6 +1,7 @@
 import type { Translations } from '../../types';
 
 const messages: Translations = {
+  "autoLoad.noFamilyWind": "Cette famille de normes ne lie aucune norme de vent.",
   "pro.examples.loadGenerationRefused": "Impossible de générer les charges pour {example}. {reasons}",
   "pro.examples.loadSuperseded": "Le chargement de {example} a été arrêté : le modèle a changé pendant la génération de ses charges, et il reste tel que vous l'avez laissé, sans les charges de l'exemple.",
   "loadPlan.warning.replacedDefinitions": "Le plan remplacera {n} définitions de charges de plancher qu’il a générées.",

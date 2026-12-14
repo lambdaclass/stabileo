@@ -1,6 +1,7 @@
 import type { Translations } from '../../types';
 
 const messages: Translations = {
+  "autoLoad.noFamilyWind": "この規準ファミリーには風荷重の規準が含まれていません。",
   "pro.examples.loadGenerationRefused": "{example} の荷重を生成できませんでした。{reasons}",
   "pro.examples.loadSuperseded": "{example} の読み込みを中止しました：荷重の生成中にモデルが変更されたため、モデルは例題の荷重なしで、そのままの状態で残ります。",
   "loadPlan.warning.replacedDefinitions": "計画が生成した床荷重定義 {n} 件を置換します。",

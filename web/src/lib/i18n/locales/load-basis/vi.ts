@@ -1,6 +1,7 @@
 import type { Translations } from '../../types';
 
 const messages: Translations = {
+  "autoLoad.noFamilyWind": "Họ tiêu chuẩn này không kèm tiêu chuẩn gió nào.",
   "pro.examples.loadGenerationRefused": "Không thể tạo tải trọng cho {example}. {reasons}",
   "pro.examples.loadSuperseded": "Đã dừng tải {example}: mô hình đã thay đổi trong khi tải trọng của nó đang được tạo, và mô hình vẫn giữ nguyên như bạn để lại, không có tải trọng của ví dụ.",
   "loadPlan.warning.replacedDefinitions": "Kế hoạch sẽ thay thế {n} định nghĩa tải trọng sàn do nó tạo ra.",

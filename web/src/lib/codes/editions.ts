@@ -65,6 +65,9 @@ export const CODE_EDITIONS: readonly CodeEdition[] = [
   foreign('ntc-criterios', 'NTC-Criterios y Acciones CDMX', '2023'),
   foreign('ntc-viento', 'NTC-Viento CDMX', '2023'),
   foreign('ntc-sismo', 'NTC-Sismo CDMX', '2023'),
+  foreign('is-875-2', 'IS 875 (Part 2)', '1987'),
+  foreign('is-456', 'IS 456', '2000'),
+  foreign('is-800', 'IS 800', '2007'),
   foreign('tms-402', 'TMS 402', '2016'),
   foreign('nds', 'NDS', '2018'),
 ];
@@ -125,6 +128,8 @@ export const OPTION_EDITION: Readonly<Record<string, { code: string; edition: st
   'ntc23-wind': { code: 'ntc-viento', edition: '2023' },
   'ntc23-hail': { code: 'ntc-criterios', edition: '2023' },
   'ntc23-seismic': { code: 'ntc-sismo', edition: '2023' },
+  'is456-basis': { code: 'is-456', edition: '2000' },
+  'is875-loads': { code: 'is-875-2', edition: '1987' },
   'masonry': { code: 'tms-402', edition: '2016' },
   'nds': { code: 'nds', edition: '2018' },
 };

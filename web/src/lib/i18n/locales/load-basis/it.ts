@@ -1,6 +1,7 @@
 import type { Translations } from '../../types';
 
 const messages: Translations = {
+  "autoLoad.noFamilyWind": "Questa famiglia di normative non prevede alcuna normativa sul vento.",
   "pro.examples.loadGenerationRefused": "Impossibile generare i carichi per {example}. {reasons}",
   "pro.examples.loadSuperseded": "Caricamento di {example} interrotto: il modello è cambiato mentre se ne generavano i carichi e resta come lo avete lasciato, senza i carichi dell’esempio.",
   "loadPlan.warning.replacedDefinitions": "Il piano sostituirà {n} definizioni di carico di solaio da esso generate.",

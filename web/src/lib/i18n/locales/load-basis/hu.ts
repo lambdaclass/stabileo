@@ -1,6 +1,7 @@
 import type { Translations } from '../../types';
 
 const messages: Translations = {
+  "autoLoad.noFamilyWind": "Ez a szabványcsalád nem tartalmaz szélteher-előírást.",
   "pro.examples.loadGenerationRefused": "Nem sikerült létrehozni a terheket ehhez a példához: {example}. {reasons}",
   "pro.examples.loadSuperseded": "{example} betöltése leállt: a modell megváltozott, miközben a terhei készültek, és úgy marad, ahogy hagyta, a példa terhei nélkül.",
   "loadPlan.warning.replacedDefinitions": "A terv az általa létrehozott födémteher-definíciók közül ennyit cserél le: {n}.",

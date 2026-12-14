@@ -161,6 +161,8 @@ const overlay: Record<string, string> = {
   "loads.dead.horm_hierro": "Concreto de cemento, arena y mineral de hierro",
   "loads.dead.horm_simple": "Concreto de cemento, arena y canto rodado o piedra partida, sin armar",
   "loads.ec.period.concreteMrf": "Pórticos espaciales resistentes a momento de concreto o pórticos de acero con arriostramiento excéntrico (Ct = 0,075)",
+  "loads.is.basis.option.is456": "IS 456:2000, Tabla 18, concreto",
+  "loads.is.combo.table.is456": "Factores de la IS 456:2000, Tabla 18 (concreto): 1,5 al peso propio y a la sobrecarga, 1,5 al viento o al sismo con el peso propio, 1,2 a todo junto.",
   "loads.nbr.basis.option.nbr6118": "NBR 6118:2023, Tabela 11.1, concreto",
   "loads.nbr.combo.table.nbr6118": "Coeficientes de la NBR 6118:2023, Tabela 11.1 (estructuras de concreto): γg = {g} y 1,0 donde favorece, γq = 1,4, temperatura 1,2.",
   "loads.nbr.seismic.assumption.structure": "Pórticos de concreto para el período salvo que indiques otra estructura.",

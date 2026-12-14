@@ -1,6 +1,7 @@
 import type { Translations } from '../../types';
 
 const messages: Translations = {
+  "autoLoad.noFamilyWind": "Ta rodzina norm nie obejmuje normy wiatrowej.",
   "pro.examples.loadGenerationRefused": "Nie udało się wygenerować obciążeń dla {example}. {reasons}",
   "pro.examples.loadSuperseded": "Przerwano wczytywanie {example}: model zmienił się podczas generowania jego obciążeń i pozostaje w stanie, w jakim go zostawiono, bez obciążeń przykładu.",
   "loadPlan.warning.replacedDefinitions": "Plan zastąpi {n} wygenerowanych przez siebie definicji obciążeń stropów.",

@@ -1,5 +1,5 @@
 /**
- * Properties every new family (NEC-15, ABNT NBR, NTC CDMX) keeps, whatever the actions present
+ * Properties every new family (NEC-15, ABNT NBR, NTC CDMX, and IS for its combinations) keeps, whatever the actions present
  * and the size of the frame: combinations that always carry D and every action, seismic and wind
  * cases in equilibrium with what the plan reports, the same plan from the same input, and every
  * message readable in every locale.
@@ -16,8 +16,10 @@ import { frame, planInput, SEISMIC_ON } from './family-plan-helpers';
 
 type Family = 'ecuador' | 'brazil' | 'mexico';
 const FAMILIES: readonly Family[] = ['ecuador', 'brazil', 'mexico'];
-const COMBINED: Record<Family, readonly string[]> = { ecuador: ['L', 'Lr', 'S', 'W', 'E'], brazil: ['L', 'Lr', 'W', 'E', 'T', 'H'], mexico: ['L', 'Lr', 'S', 'W', 'E'] };
-const REFUSED: Record<Family, readonly string[]> = { ecuador: ['F', 'H', 'T'], brazil: ['S', 'R'], mexico: ['F', 'H', 'R', 'T'] };
+type Combining = Family | 'india';
+const COMBINING: readonly Combining[] = [...FAMILIES, 'india'];
+const COMBINED: Record<Combining, readonly string[]> = { ecuador: ['L', 'Lr', 'S', 'W', 'E'], brazil: ['L', 'Lr', 'W', 'E', 'T', 'H'], mexico: ['L', 'Lr', 'S', 'W', 'E'], india: ['L', 'Lr', 'W', 'E'] };
+const REFUSED: Record<Combining, readonly string[]> = { ecuador: ['F', 'H', 'T'], brazil: ['S', 'R'], mexico: ['F', 'H', 'R', 'T'], india: ['S', 'R', 'H', 'F', 'T'] };
 const INPUTS: Record<Family, NonNullable<LoadPlanInput['codeInputs']>> = {
   ecuador: { 'nec15-wind': { speed: 30, exposure: 'B' }, 'nec15-seismic': { zone: 'V', region: 'sierra', soil: 'D' } },
   brazil: { 'nbr6123-wind': { v0: 40, category: 'IV' }, 'nbr15421-seismic': { ag: 0.1, site: 'D' } },
@@ -27,10 +29,10 @@ const WIND = (x: boolean, y: boolean) => ({ enabled: true, basicSpeed: 30, expos
 
 const presentOf = (symbols: readonly string[]) => Object.fromEntries(['L', 'Lr', 'S', 'R', 'W', 'E', 'F', 'H'].map((s) => [s, symbols.includes(s)]).concat([['T', symbols.includes('T')]])) as CombinationInputs['present'];
 const subsets = <T>(xs: readonly T[]): T[][] => xs.reduce<T[][]>((acc, x) => [...acc, ...acc.map((s) => [...s, x])], [[]]);
-const basis = (f: Family) => loadCodeFor(FAMILY_STACKS[f].basis) as CombinationCode;
+const basis = (f: Combining) => loadCodeFor(FAMILY_STACKS[f].basis) as CombinationCode;
 const symbolsOf = (label: string) => new Set(label.split(' + ').map((t) => t.split(' ').pop()!));
 
-describe.each(FAMILIES)('%s: the combinations', (family) => {
+describe.each(COMBINING)('%s: the combinations', (family) => {
   const input = planInput(family);
   for (const set of subsets(COMBINED[family])) {
     it(`D${set.map((s) => ` + ${s}`).join('')}: D in every combination, every action in some, positive factors, no label twice`, () => {

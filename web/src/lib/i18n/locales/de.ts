@@ -5,6 +5,7 @@ import loadBasis from './load-basis/de';
 import loadEcuador from './load-ecuador/de';
 import loadBrazil from './load-brazil/de';
 import loadMexico from './load-mexico/de';
+import loadIndia from './load-india/de';
 import type { Translations } from '../types';
 
 const de: Translations = {
@@ -12,6 +13,7 @@ const de: Translations = {
   ...loadEcuador,
   ...loadBrazil,
   ...loadMexico,
+  ...loadIndia,
   ...reinforcementResults,
   ...modelDiagnostics,
   ...mesherLabels.de,

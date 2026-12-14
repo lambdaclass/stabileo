@@ -127,8 +127,8 @@ if (BUILD_FEATURES.proPlatesUnified) {
 
     test('no pane of another family shows CIRSOC: each lists its own occupancies, dead load and rules', async ({ pro: page }) => {
       await openDialog(page);
-      const own: Record<string, RegExp> = { eurocode: /^A · /, uk: /^A1 · /, us: /^Access floor/, turkey: /^Mosques\b/, ecuador: /^Access floor/, brazil: /^Dwellings: bedrooms/, mexico: /^a\) Dwellings/ };
-      for (const family of ['eurocode', 'uk', 'us', 'turkey', 'ecuador', 'brazil', 'mexico'] as const) {
+      const own: Record<string, RegExp> = { eurocode: /^A · /, uk: /^A1 · /, us: /^Access floor/, turkey: /^Mosques\b/, ecuador: /^Access floor/, brazil: /^Dwellings: bedrooms/, mexico: /^a\) Dwellings/, india: /^Dwellings: all rooms/ };
+      for (const family of ['eurocode', 'uk', 'us', 'turkey', 'ecuador', 'brazil', 'mexico', 'india'] as const) {
         await page.getByTestId('al-family').selectOption(family);
         await expect(page.getByTestId('al-family-error')).toHaveCount(0);
         for (const section of ['dead', 'live', 'roof', 'wind', 'snow', 'seismic', 'special', 'applying', 'combos'] as const) {
@@ -142,11 +142,59 @@ if (BUILD_FEATURES.proPlatesUnified) {
         const options = await page.getByTestId('al-occupancy').locator('option').allTextContents();
         expect(options.length, family).toBeGreaterThan(1);
         expect(options.some((o) => own[family]!.test(o)), `${family}: ${options[0]}`).toBe(true);
-        const prefix = { turkey: 'tr_', ecuador: 'nec_', brazil: 'nbr_', mexico: 'ntc_' }[family as string];
+        const prefix = { turkey: 'tr_', ecuador: 'nec_', brazil: 'nbr_', mexico: 'ntc_', india: 'is_' }[family as string];
         if (prefix) expect(await page.getByTestId('al-occupancy').locator('option').evaluateAll((xs, p) => xs.map((x) => (x as HTMLOptionElement).value).filter((v) => !v.startsWith(p)), prefix)).toEqual([]);
         // CIRSOC 101 Tabla 4.1's dwellings row is not among them.
         expect(options.some((o) => o.startsWith('Dwellings — rooms generally'))).toBe(false);
       }
+    });
+
+    test('IS: IS 875 (Part 2) imposed loads combined by IS 456 Table 18 or IS 800 Table 4, and no wind or earthquake code to generate with', async ({ pro: page }) => {
+      await openDialog(page, true);
+      await page.getByTestId('al-family').selectOption('india');
+      await expect(page.getByTestId('al-family-error')).toHaveCount(0);
+
+      await alSection(page, 'live');
+      await page.getByTestId('al-occupancy').selectOption('is_offices');
+      await alSection(page, 'wind');
+      await expect(page.getByTestId('al-enable-wind')).toBeDisabled();
+      await expect(page.getByTestId('al-wind-unavailable')).toBeVisible();
+      await expect(page.getByTestId('al-bind-wind-none'), 'the family has no wind code to offer').toBeVisible();
+      await expect(page.getByTestId('al-bind-wind-select')).toHaveCount(0);
+      await alSection(page, 'seismic');
+      await expect(page.getByTestId('al-enable-seismic')).toBeDisabled();
+      await expect(page.getByTestId('al-bind-seismic-none')).toBeVisible();
+      await expect(page.getByTestId('al-bind-seismic-select')).toHaveCount(0);
+
+      await alSection(page, 'combos');
+      await expect(page.getByTestId('is-basis-table')).toHaveValue('is456');
+      await page.getByTestId('al-preview-btn').click();
+      await expect(page.getByTestId('al-apply')).toBeEnabled({ timeout: 45_000 });
+      await expect(page.getByTestId('al-preview')).toContainText('IS');
+      await expect(page.getByTestId('al-preview')).not.toContainText(/CIRSOC|INPRES/);
+      await page.getByTestId('al-apply').click();
+      await expect(page.getByTestId('al-apply')).toHaveCount(0, { timeout: 45_000 });
+
+      const combos = async () => page.evaluate(() => (JSON.parse(window.__stabileo.serializeProject()).snapshot.combinations as { name: string }[]).map((c) => c.name));
+      expect(await combos(), 'IS 456 Table 18').toContain('1.5 D + 1.5 Lr');
+
+      await page.getByTestId('pro-auto-loads-btn').click();
+      await expect(page.getByTestId('al-family')).toHaveValue('india');
+      await alSection(page, 'combos');
+      await page.getByTestId('is-basis-table').selectOption('is800');
+      await page.getByTestId('al-preview-btn').click();
+      await expect(page.getByTestId('al-apply')).toBeEnabled({ timeout: 45_000 });
+      await page.getByTestId('al-apply').click();
+      await expect(page.getByTestId('al-apply')).toHaveCount(0, { timeout: 45_000 });
+
+      expect(await page.evaluate(() => {
+        const project = JSON.parse(window.__stabileo.serializeProject());
+        return window.__stabileoActions.loadProject(project);
+      })).toBe(true);
+      await page.getByTestId('pro-auto-loads-btn').click();
+      await expect(page.getByTestId('al-family')).toHaveValue('india');
+      await alSection(page, 'combos');
+      await expect(page.getByTestId('is-basis-table'), 'the factor table survives saving and reopening').toHaveValue('is800');
     });
 
     test('NTC CDMX 2023: NTC-Viento wind, NTC-Criterios hail and the NTC-Sismo static method from SASID parameters, combined by NTC-Criterios', async ({ pro: page }) => {

@@ -1251,15 +1251,18 @@
 
 {#snippet bindHere(role: 'wind' | 'seismic')}
   <div class="al-row" data-testid={`al-bind-${role}`}>
-    <label class="al-field"><span class="al-label">{t('autoLoad.bindHere')}</span>
-      <select value="" onchange={(e) => bindRegulation(role, e.currentTarget.value)} data-testid={`al-bind-${role}-select`}>
-        <option value="">{t('regulations.none')}</option>
-        {#each roleSelectOptions(role, null).filter((o) => !o.noModule && (!familyEditor || o.option.adapterId === familyEditor.bindings[family][role])) as { option: o } (o.adapterId)}
-          <option value={o.adapterId}>{te(optionLabel(o))}</option>
-        {/each}
-      </select>
-    </label>
-    {#if familyEditor && !familyEditor.bindings[family][role]}<p class="al-hint" data-testid={`al-bind-${role}-none`}>{t(role === 'seismic' ? 'autoLoad.noFamilySeismic' : 'autoLoad.windNeedsRole')}</p>{/if}
+    {#if familyEditor && !familyEditor.bindings[family][role]}
+      <p class="al-hint" data-testid={`al-bind-${role}-none`}>{t(role === 'seismic' ? 'autoLoad.noFamilySeismic' : 'autoLoad.noFamilyWind')}</p>
+    {:else}
+      <label class="al-field"><span class="al-label">{t('autoLoad.bindHere')}</span>
+        <select value="" onchange={(e) => bindRegulation(role, e.currentTarget.value)} data-testid={`al-bind-${role}-select`}>
+          <option value="">{t('regulations.none')}</option>
+          {#each roleSelectOptions(role, null).filter((o) => !o.noModule && (!familyEditor || o.option.adapterId === familyEditor.bindings[family][role])) as { option: o } (o.adapterId)}
+            <option value={o.adapterId}>{te(optionLabel(o))}</option>
+          {/each}
+        </select>
+      </label>
+    {/if}
     <button class="al-link" data-testid={role === 'wind' ? 'al-goto-regulations-wind' : 'al-goto-regulations'}
             onclick={() => { proNav.openRegulations(); onclose(); }}>{t('autoLoad.openRegulations')}</button>
   </div>

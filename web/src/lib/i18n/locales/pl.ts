@@ -4,6 +4,7 @@ import loadBasis from './load-basis/pl';
 import loadEcuador from './load-ecuador/pl';
 import loadBrazil from './load-brazil/pl';
 import loadMexico from './load-mexico/pl';
+import loadIndia from './load-india/pl';
 import type { Translations } from '../types';
 
 const pl: Translations = {
@@ -11,6 +12,7 @@ const pl: Translations = {
   ...loadEcuador,
   ...loadBrazil,
   ...loadMexico,
+  ...loadIndia,
   ...reinforcementResults,
   ...modelDiagnostics,
   'svc.accountingMismatch': "Analiza odrzucona. Przypadek obciążenia {case}, {component}. Wprowadzono {entered}, zestawiono {assembled}.",

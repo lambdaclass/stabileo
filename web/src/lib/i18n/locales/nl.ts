@@ -4,6 +4,7 @@ import loadBasis from './load-basis/nl';
 import loadEcuador from './load-ecuador/nl';
 import loadBrazil from './load-brazil/nl';
 import loadMexico from './load-mexico/nl';
+import loadIndia from './load-india/nl';
 import type { Translations } from '../types';
 
 const nl: Translations = {
@@ -11,6 +12,7 @@ const nl: Translations = {
   ...loadEcuador,
   ...loadBrazil,
   ...loadMexico,
+  ...loadIndia,
   ...reinforcementResults,
   ...modelDiagnostics,
   "svc.accountingMismatch": "Berekening geweigerd. Belastinggeval {case}, {component}. Ingevoerd {entered}, samengesteld {assembled}.",

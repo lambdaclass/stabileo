@@ -34,7 +34,7 @@ export function stack(family: LoadFamilyChoice): ProjectRegulations {
 }
 
 /** A floor occupancy of each family's own table. */
-export const FLOOR: Readonly<Record<LoadFamilyChoice, string>> = { cirsoc: 'oficina', eurocode: 'ec-B', uk: 'uk-B1', us: 'offices', turkey: 'tr_office', ecuador: 'nec_offices', brazil: 'nbr_office', mexico: 'ntc_office' };
+export const FLOOR: Readonly<Record<LoadFamilyChoice, string>> = { cirsoc: 'oficina', eurocode: 'ec-B', uk: 'uk-B1', us: 'offices', turkey: 'tr_office', ecuador: 'nec_offices', brazil: 'nbr_office', mexico: 'ntc_office', india: 'is_offices' };
 
 export function planInput(family: LoadFamilyChoice, over: Partial<LoadPlanInput> = {}): LoadPlanInput {
   return {

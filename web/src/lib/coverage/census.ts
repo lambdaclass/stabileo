@@ -12,6 +12,7 @@ import type { Census, CensusEntry, VerificationCount, VerificationState } from '
 import { profileVerification } from '../data/catalogue-verification';
 import { REINFORCING_STEELS } from '../data/reinforcing-steels';
 import { jurisdictionOfOption } from '../codes/jurisdictions';
+import { editionOfOption } from '../codes/editions';
 import { codeValidated } from '../steel-sheets/maturity';
 import { STEEL_SHEET_CODES, STEEL_SHEET_CODE_LIST } from '../steel-sheets/codes';
 import type { Maturity } from '../codes/maturity';
@@ -91,9 +92,13 @@ function steel(): CensusEntry[] {
   return [...cirsoc, ...others];
 }
 
+/** An option whose edition is only a year takes its code's name from the editions, so two codes of one year stay two. */
 function optionName(option: RoleOption): string {
   const regulation = option.regulation && REGULATIONS.find((r) => r.id === option.regulation && r.edition === option.edition);
-  if (!regulation) return String(option.edition);
+  if (!regulation) {
+    const code = /^\d{4}$/.test(String(option.edition)) ? editionOfOption(option.adapterId) : undefined;
+    return code ? `${code.name}:${code.edition}` : String(option.edition);
+  }
   const [code, part] = regulation.name.split(' Parte ');
   return part ? `${code}-${regulation.edition} Parte ${part}` : `${code}-${regulation.edition}`;
 }

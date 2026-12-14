@@ -1,4 +1,6 @@
 export const SAME_AS_ENGLISH: readonly string[] = [
+  'autoLoad.familyName.india',
+  'loads.is.basis.title',
   'regulations.name.ntcCriterios',
   'regulations.name.ntcViento',
   'regulations.name.ntcSismo',

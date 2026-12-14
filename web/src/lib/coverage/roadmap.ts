@@ -27,18 +27,18 @@ export const ROADMAP: readonly RoadmapEntry[] = [
   ...['US', 'GB', 'AU', 'IN', 'JP', 'CN', 'BR'].map((country): RoadmapEntry => ({ area: 'sections', key: country, country, state: 'review', pr: 2719 })),
   ...['AU', 'IN', 'JP', 'CN'].map((country): RoadmapEntry => ({ area: 'materials', key: country, country, state: 'review', pr: 2719 })),
   ...planned('loads', [
-    ['NSR-10 Título B', 'CO'], ['E.020', 'PE'], ['NCh 1537', 'CL'], ['NTC CDMX', 'MX'], ['NBR 6120', 'BR'], ['NBC 2020', 'CA'],
-    ['AS/NZS 1170', 'AU', ['NZ']], ['IS 875', 'IN'], ['SNI 1727', 'ID'], ['BCP 2021', 'PK'], ['BNBC 2020', 'BD'], ['NSCP 2015', 'PH'],
+    ['NSR-10 Título B', 'CO'], ['E.020', 'PE'], ['NCh 1537', 'CL'], ['NBC 2020', 'CA'],
+    ['AS/NZS 1170', 'AU', ['NZ']], ['SNI 1727', 'ID'], ['BCP 2021', 'PK'], ['BNBC 2020', 'BD'], ['NSCP 2015', 'PH'],
     ['SBC 301', 'SA'], ['GB 50009', 'CN'], ['KDS 41', 'KR'], ['SP 20.13330', 'RU'], ['TCVN 2737', 'VN'],
   ]),
   ...planned('wind', [
-    ['NSR-10 Título B', 'CO'], ['NCh 432', 'CL'], ['NEC-15', 'EC'], ['NSE 2024', 'GT'], ['REP-2021', 'PA'], ['NBR 6123', 'BR'], ['NBC 2020', 'CA'],
+    ['NSR-10 Título B', 'CO'], ['NCh 432', 'CL'], ['NEC-15', 'EC'], ['NSE 2024', 'GT'], ['REP-2021', 'PA'], ['NBC 2020', 'CA'],
     ['AS/NZS 1170.2', 'AU', ['NZ']], ['IS 875-3', 'IN'], ['SNI 1727', 'ID'], ['BCP 2021', 'PK'], ['BNBC 2020', 'BD'], ['GB 50009', 'CN'],
     ['KDS 41 12 00', 'KR'], ['Building Standard Law', 'JP'], ['SP 20.13330', 'RU'], ['TCVN 2737', 'VN'],
   ]),
   ...planned('seismic', [
-    ['NTC CDMX 2023', 'MX'], ['CFE MDOC 2015', 'MX'], ['NSR-10 Título A', 'CO'], ['E.030', 'PE'], ['NCh 433', 'CL'], ['NEC-15', 'EC'], ['NSE 2024', 'GT'],
-    ['REP-2021', 'PA'], ['CSCR-2010', 'CR'], ['RNC-07', 'NI'], ['NBR 15421', 'BR'], ['NBC 2020', 'CA'], ['NZS 1170.5', 'NZ'], ['IS 1893-1', 'IN'],
+    ['CFE MDOC 2015', 'MX'], ['NSR-10 Título A', 'CO'], ['E.030', 'PE'], ['NCh 433', 'CL'], ['NEC-15', 'EC'], ['NSE 2024', 'GT'],
+    ['REP-2021', 'PA'], ['CSCR-2010', 'CR'], ['RNC-07', 'NI'], ['NBC 2020', 'CA'], ['NZS 1170.5', 'NZ'], ['IS 1893-1', 'IN'],
     ['SNI 1726', 'ID'], ['BCP 2021', 'PK'], ['BNBC 2020', 'BD'], ['NSCP 2015', 'PH'], ['SBC 301', 'SA'], ['Standard 2800', 'IR'], ['ECP 201', 'EG'],
     ['RPA 2024', 'DZ'], ['RPS 2011', 'MA'], ['SANS 10160-4', 'ZA'], ['GB 50011', 'CN'], ['Building Standard Law', 'JP'], ['KDS 41 17 00', 'KR'],
     ['TCVN 9386', 'VN'], ['NBC 105', 'NP'], ['SP 14.13330', 'RU'], ['SP RK 2.03-30', 'KZ'],

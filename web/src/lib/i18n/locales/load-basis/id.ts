@@ -1,6 +1,7 @@
 import type { Translations } from '../../types';
 
 const messages: Translations = {
+  "autoLoad.noFamilyWind": "Keluarga peraturan ini tidak menyertakan peraturan angin.",
   "pro.examples.loadGenerationRefused": "Tidak dapat membuat beban untuk {example}. {reasons}",
   "pro.examples.loadSuperseded": "Pemuatan {example} dihentikan: model berubah saat bebannya sedang dibuat, dan model tetap seperti yang Anda tinggalkan, tanpa beban contoh tersebut.",
   "loadPlan.warning.replacedDefinitions": "Rencana akan mengganti {n} definisi beban lantai yang dibuatnya.",

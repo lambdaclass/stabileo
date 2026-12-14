@@ -1,6 +1,7 @@
 import type { Translations } from '../../types';
 
 const messages: Translations = {
+  "autoLoad.noFamilyWind": "此规范系列未关联风荷载规范。",
   "pro.examples.loadGenerationRefused": "无法为“{example}”生成荷载。{reasons}",
   "pro.examples.loadSuperseded": "已停止加载 {example}：生成其荷载期间模型发生了变化，模型保持您离开时的状态，不含该示例的荷载。",
   "loadPlan.warning.replacedDefinitions": "方案将替换自身生成的 {n} 项楼面荷载定义。",

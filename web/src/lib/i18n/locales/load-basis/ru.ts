@@ -1,6 +1,7 @@
 import type { Translations } from '../../types';
 
 const messages: Translations = {
+  "autoLoad.noFamilyWind": "Это семейство норм не включает ветровые нормы.",
   "pro.examples.loadGenerationRefused": "Не удалось создать нагрузки для {example}. {reasons}",
   "pro.examples.loadSuperseded": "Загрузка {example} остановлена: модель изменилась во время создания нагрузок и осталась такой, какой вы её оставили, без нагрузок примера.",
   "loadPlan.warning.replacedDefinitions": "План заменит созданные им определения нагрузок на перекрытия в количестве {n}.",
