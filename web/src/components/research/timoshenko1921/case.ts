@@ -1,4 +1,4 @@
-import metadata from 'virtual:result-change-metadata?research-page';
+import { freshStamp } from '../shell/editor-link';
 import type { SolverInput } from '../../../lib/engine/types';
 import shared from '../../../../../engine/tests/benchmarks/timoshenko_1921.json';
 import replay from '../../../../../research/benchmarks/timoshenko-1921/results/stabileo_results.json';
@@ -101,7 +101,7 @@ export function editorModel(o: Options, label: string, loadCase: string) {
   const mid = Math.floor(o.elements / 2) + 1;
   return {
     m: '2d', dp: 'xy', nm: label, lx: 'zUpStrongAxis', sv: 6,
-    sw: { resultsVersion: metadata.currentResultsVersion, resultsSchemaVersion: 1, analyses: [] },
+    sw: freshStamp(),
     n: ids.map((id, i) => [id, i * le, 0]),
     mt: [[1, label, beam.e, beam.nu, (beam.density * 9.80665) / 1000]],
     sc: [[1, label, area, inertia, { b: beam.width, h: beam.length / o.slenderness }]],
@@ -112,13 +112,4 @@ export function editorModel(o: Options, label: string, loadCase: string) {
     ni: [o.elements + 2, 2, 2, o.elements + 1, 3, 2, 3, 1],
     _: { autoSolve: true },
   };
-}
-
-export async function editorHash(o: Options, label: string, loadCase: string): Promise<string> {
-  const bytes = new TextEncoder().encode(JSON.stringify(editorModel(o, label, loadCase)));
-  const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'));
-  const compressed = new Uint8Array(await new Response(stream).arrayBuffer());
-  let binary = '';
-  for (let i = 0; i < compressed.length; i += 0x8000) binary += String.fromCharCode(...compressed.subarray(i, i + 0x8000));
-  return '#data=2.' + btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }

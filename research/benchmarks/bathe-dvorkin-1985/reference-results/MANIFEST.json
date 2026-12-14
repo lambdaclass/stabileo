@@ -1,0 +1,7 @@
+{
+  "what": "Navier's series for the centre deflection of a simply supported square plate under uniform pressure, thin (Kirchhoff) and with the Reissner-Mindlin shear term for hard support (shear correction 5/6), at the thickness ratios of engine/tests/benchmarks/bathe_dvorkin_1985.json; computed by ../reference.py. The clamped coefficient is Timoshenko and Woinowsky-Krieger's table, three figures. No reference code adapted.",
+  "source": "../reference.py and ../README.md",
+  "files_sha256": {
+    "closed-form.json": "7d1cf4f4b1736ae975daabbd5631ac7e8015ba853ff85c432d7d4522dbd2871d"
+  }
+}
