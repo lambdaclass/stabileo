@@ -161,7 +161,7 @@ export const FOREIGN_LOAD_OPTIONS: readonly RoleOption[] = [
   {
     adapterId: 'en1991-1-3', role: 'snow', edition: 'EN 1991-1-3',
     nameKey: 'regulations.name.en1991_1_3', family: 'eurocode',
-    ...foreignLoadStatus(true),
+    ...foreignLoadStatus(true, true),
   },
   { adapterId: 'en1990-uk', role: 'basis', edition: 'BS EN 1990 + UK NA', nameKey: 'regulations.name.en1990Uk', family: 'eurocode', ...foreignLoadStatus(false) },
   { adapterId: 'en1991-1-1-uk', role: 'loads', edition: 'BS EN 1991-1-1 + UK NA', nameKey: 'regulations.name.en1991_1_1Uk', family: 'eurocode', ...foreignLoadStatus(true) },
@@ -219,7 +219,7 @@ export const ROLE_CATALOG: readonly RoleOption[] = Object.freeze([
   {
     adapterId: 'en1990', role: 'basis', edition: 'EN 1990:2002',
     nameKey: 'regulations.name.en1990', family: 'eurocode',
-    ...foreignLoadStatus(false),
+    ...foreignLoadStatus(false, true),
   },
   // ── imposed / permanent loads ──
   {
@@ -238,7 +238,7 @@ export const ROLE_CATALOG: readonly RoleOption[] = Object.freeze([
   {
     adapterId: 'en1991-1-1', role: 'loads', edition: 'EN 1991-1-1',
     nameKey: 'regulations.name.en1991_1_1', family: 'eurocode',
-    ...foreignLoadStatus(true),
+    ...foreignLoadStatus(true, true),
   },
   // ── wind ──
   {
@@ -257,7 +257,7 @@ export const ROLE_CATALOG: readonly RoleOption[] = Object.freeze([
   {
     adapterId: 'en1991-1-4', role: 'wind', edition: 'EN 1991-1-4',
     nameKey: 'regulations.name.en1991_1_4', family: 'eurocode',
-    ...foreignLoadStatus(true),
+    ...foreignLoadStatus(true, true),
   },
   // ── snow ──
   {
