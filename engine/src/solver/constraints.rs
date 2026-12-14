@@ -2032,16 +2032,33 @@ pub(super) fn solve_constrained_2d_sparse(
 
 /// Constrained 3D solve, with the known-issue warnings that apply attached (once).
 pub fn solve_constrained_3d(input: &ConstrainedInput3D) -> Result<AnalysisResults3D, String> {
+    solve_constrained_3d_sharing(input, &SharedStructure3D::default())
+}
+
+/// What the constrained solve builds from the structure alone. Every solve given the same value
+/// must be of the same structure: only the loads may differ between them.
+#[derive(Default)]
+pub(crate) struct SharedStructure3D {
+    assembly: std::cell::OnceCell<assembly::SparseAssemblyResult3D>,
+    reduced: std::cell::OnceCell<(CscMatrix, Option<StructuredDiagnostic>, super::stability::Stability)>,
+    factor: std::cell::OnceCell<(CscMatrix, super::elastic_cholesky::SparseCholesky)>,
+}
+
+pub(crate) fn solve_constrained_3d_sharing(input: &ConstrainedInput3D, shared: &SharedStructure3D) -> Result<AnalysisResults3D, String> {
     let mut solver = input.solver.clone();
     solver.constraints = input.constraints.clone();
     linear::validate_input_3d(&solver)?;
-    let mut r = solve_constrained_3d_inner(input, crate::known_issues::Analysis::Linear)?;
+    let mut r = solve_constrained_3d_shared(input, crate::known_issues::Analysis::Linear, shared)?;
     crate::known_issues::membrane_bending_3d(&solver, &solver.loads, &r)?;
     crate::known_issues::attach(&mut r.structured_diagnostics, crate::known_issues::for_3d(&solver, crate::known_issues::Analysis::Linear));
     Ok(r)
 }
 
 pub(crate) fn solve_constrained_3d_inner(input: &ConstrainedInput3D, analysis: crate::known_issues::Analysis) -> Result<AnalysisResults3D, String> {
+    solve_constrained_3d_shared(input, analysis, &SharedStructure3D::default())
+}
+
+fn solve_constrained_3d_shared(input: &ConstrainedInput3D, analysis: crate::known_issues::Analysis, shared: &SharedStructure3D) -> Result<AnalysisResults3D, String> {
     if input.constraints.is_empty() {
         return linear::solve_3d(&input.solver);
     }
@@ -2071,7 +2088,21 @@ pub(crate) fn solve_constrained_3d_inner(input: &ConstrainedInput3D, analysis: c
     // prescribed-DOF correction and reactions). The constrained path used to
     // assemble K densely (n×n) and reduce with a dense C (nf × n_indep) —
     // with a single rigid diaphragm that dominated both memory and time.
-    let sasm = assembly::without_artificial_stiffness(|| assembly::assemble_sparse_3d(&input.solver, &dof_num, true));
+    let assembled_here = shared.assembly.get().is_none();
+    let sasm = shared.assembly.get_or_init(|| {
+        #[cfg(test)]
+        tests::STRUCTURES_BUILT.with(|count| count.set(count.get() + 1));
+        assembly::without_artificial_stiffness(|| assembly::assemble_sparse_3d(&input.solver, &dof_num, true))
+    });
+    let loads_of_this_solve;
+    let applied: &[f64] = if assembled_here {
+        &sasm.f
+    } else {
+        loads_of_this_solve = assembly::without_artificial_stiffness(|| {
+            assembly::assemble_load_vector_3d_sparse(&input.solver, &input.solver.loads, &dof_num, &sasm.inclined_transforms)
+        });
+        &loads_of_this_solve
+    };
     // Every other precondition in this function returns Err, and it is reached
     // from the WASM dispatch — a panic here crosses the FFI boundary as an abort
     // rather than a solver message. Unreachable while the call above passes
@@ -2105,7 +2136,7 @@ pub(crate) fn solve_constrained_3d_inner(input: &ConstrainedInput3D, analysis: c
         None, Some(&input.solver.nodes), &inclined,
     )?;
 
-    let mut f_f: Vec<f64> = sasm.f[..nf].to_vec();
+    let mut f_f: Vec<f64> = applied[..nf].to_vec();
 
     // Modify for prescribed displacements: f_f -= K_fr * u_r
     //
@@ -2146,17 +2177,26 @@ pub(crate) fn solve_constrained_3d_inner(input: &ConstrainedInput3D, analysis: c
 
     // K_reduced = C_ff^T * K_ff * C_ff, computed as a sparse triple product
     // over the triplets of K (near-linear in nnz(K) for MPC transforms).
-    let k_reduced = fcs.reduce_matrix_sparse(k_ff);
+    let (k_reduced, containment_conditioning, stability) = shared.reduced.get_or_init(|| {
+        let k_reduced = fcs.reduce_matrix_sparse(k_ff);
+        let conditioning = crate::known_issues::sparse_conditioning(k_ff)
+            .or_else(|| crate::known_issues::sparse_conditioning(&k_reduced));
+        let stability = super::stability::classify_free_stiffness(k_ff, &k_reduced, &dof_num, false, Some(&fcs), &super::stability::elastic_kinematics_3d(&input.solver, &dof_num), &super::stability::released_rotations_3d(&input.solver, &dof_num), &[], sasm.support_magnitude.as_ref(), &[]);
+        (k_reduced, conditioning, stability)
+    });
     let load_rounding = super::load_work::assembly_rounding_3d(&input.solver,&input.solver.loads,&dof_num,&sasm.inclined_transforms);
     let load_rounding = fcs.reduce_load_rounding(&f_f,&load_rounding);
     let f_reduced = fcs.reduce_vector(&f_f);
-    let containment_conditioning = crate::known_issues::sparse_conditioning(k_ff)
-        .or_else(|| crate::known_issues::sparse_conditioning(&k_reduced));
-    let stability = super::stability::classify_free_stiffness(k_ff, &k_reduced, &dof_num, false, Some(&fcs), &super::stability::elastic_kinematics_3d(&input.solver, &dof_num), &super::stability::released_rotations_3d(&input.solver, &dof_num), &[], sasm.support_magnitude.as_ref(), &[]);
-    refuse_unstable(&stability, &f_reduced, &load_rounding)?;
-    let k_pinned = stability.pin_sparse(&k_reduced);
-    let symbolic = std::rc::Rc::new(symbolic_cholesky(&k_pinned));
-    let factor = super::elastic_cholesky::SparseCholesky::sparse(&k_pinned, &symbolic, &stability)?;
+    refuse_unstable(stability, &f_reduced, &load_rounding)?;
+    if shared.factor.get().is_none() {
+        let k_pinned = stability.pin_sparse(k_reduced);
+        let symbolic = std::rc::Rc::new(symbolic_cholesky(&k_pinned));
+        let factor = super::elastic_cholesky::SparseCholesky::sparse(&k_pinned, &symbolic, stability)?;
+        let _ = shared.factor.set((k_pinned, factor));
+    }
+    let Some((k_pinned, factor)) = shared.factor.get() else {
+        return Err("internal: the reduced stiffness was not factored".into());
+    };
     let u_indep = factor.solve(&f_reduced);
     let physical = super::conditioning_accuracy::PhysicalFrameSystem {
         input: &input.solver,
@@ -2164,10 +2204,10 @@ pub(crate) fn solve_constrained_3d_inner(input: &ConstrainedInput3D, analysis: c
         inclined: &sasm.inclined_transforms,
         constraints: Some(&fcs),
         prescribed: &u_r,
-        applied: &sasm.f,
+        applied,
     };
     let u_indep = linear::ConditionalRefinement::spatial(&physical).sparse(
-        &stability, &k_pinned, &f_reduced, u_indep, |rhs| factor.solve(rhs),
+        stability, k_pinned, &f_reduced, u_indep, |rhs| factor.solve(rhs),
     )?;
     stability.check_pins_with_rounding(&u_indep, &f_reduced, &[], &load_rounding)?;
 
@@ -2185,7 +2225,7 @@ pub(crate) fn solve_constrained_3d_inner(input: &ConstrainedInput3D, analysis: c
 
     // Reactions: R = K·u_full − F on the restrained rows, via the full
     // sparse K (covers both the K_rf·u_f and K_rr·u_r blocks).
-    let f_r: Vec<f64> = sasm.f[nf..].to_vec();
+    let f_r: Vec<f64> = applied[nf..].to_vec();
     let ku_full = k_full.sym_mat_vec(&u_full);
     let mut reactions_vec = vec![0.0; nr];
     for i in 0..nr {
@@ -2248,7 +2288,7 @@ pub(crate) fn solve_constrained_3d_inner(input: &ConstrainedInput3D, analysis: c
          super::self_checks::residual_energy(&fcs.reduce_vector(&r_full), &f_reduced, &k_reduced.diagonal()))
     };
 
-    let equilibrium = linear::compute_equilibrium_summary_3d(&sasm.f, &reactions_vec, &dof_num, rel_residual, &sasm.inclined_transforms);
+    let equilibrium = linear::compute_equilibrium_summary_3d(applied, &reactions_vec, &dof_num, rel_residual, &sasm.inclined_transforms);
 
     // Solver-path diagnostic — report the actual solver that produced the result
     // One dispatch, not two: the label used to be re-derived by matching on the
@@ -2276,7 +2316,7 @@ pub(crate) fn solve_constrained_3d_inner(input: &ConstrainedInput3D, analysis: c
     });
 
     constraint_diags.push(checked_residual?);
-    crate::known_issues::attach(&mut constraint_diags, containment_conditioning.into_iter().collect());
+    crate::known_issues::attach(&mut constraint_diags, containment_conditioning.clone().into_iter().collect());
 
     let mut result = AnalysisResults3D {
         displacements,
@@ -2298,7 +2338,7 @@ pub(crate) fn solve_constrained_3d_inner(input: &ConstrainedInput3D, analysis: c
         result_summary: None, solver_run_meta: None,
     };
     let resultant = self_check_constraint_resultant(&raw_forces, &ct, &fcs, &dof_num, 3);
-    super::conditioning_accuracy::member_balance_3d(&input.solver, &input.solver.loads, &dof_num, &stability, &result, Some(&fcs))?;
+    super::conditioning_accuracy::member_balance_3d(&input.solver, &input.solver.loads, &dof_num, stability, &result, Some(&fcs))?;
     super::self_checks::static_3d(&mut result, &resultant, &input.solver, &input.solver.loads)?;
     Ok(result)
 }
@@ -2742,7 +2782,13 @@ impl FreeConstraintSystem {
 }
 
 #[cfg(test)]
+pub(crate) fn structures_built() -> usize { tests::STRUCTURES_BUILT.with(std::cell::Cell::get) }
+
+#[cfg(test)]
 mod tests {
+    thread_local! {
+        pub(super) static STRUCTURES_BUILT: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    }
 
     #[test]
     fn constraint_2013_independent_cancellation_and_conditioning_boundaries() {
