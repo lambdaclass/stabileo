@@ -53,6 +53,8 @@
     cellSize?: 2 | 3 | 4;
     /** Width in pixels of line elements. */
     lineWidth?: number;
+    /** Per-node offset out of the plane for line elements (world −Y at an elevation, +Z at a plan), for frames that are not planar. */
+    depth?: ArrayLike<number> | null;
     /** The field: one value per node, or per cell with `perCell`. */
     values: ArrayLike<number> | null;
     /** Default hides missing fields; geometry draws a neutral mesh without a legend. */
@@ -69,6 +71,8 @@
     colourMap?: ColourMap;
     /** Nodal displacements [ux0, uy0, ...] drawn at `deformScale`; null for the undeformed mesh. */
     displacement?: ArrayLike<number> | null;
+    /** With `depth`: one displacement per node out of the plane, drawn at `deformScale`. */
+    depthDisplacement?: ArrayLike<number> | null;
     deformScale?: number;
     showMesh?: boolean;
     /** Cells to leave out (for instance fully broken elements). */
@@ -93,6 +97,8 @@
     /** The global plane the data's (x, y) lies in, Z up: 'plan' is XY, 'elevation' is XZ (y becomes Z). */
     plane?: ScalarFieldPlane;
     showAxes?: boolean;
+    /** The camera a page opens with: 'plan' looks straight at the plane, 'orbit' obliquely (3D frames whose depth matters). */
+    initialProjection?: 'plan' | 'orbit';
     /** False drops the camera buttons, the viewer mark and the status bar; drag, wheel and keys still navigate. */
     chrome?: boolean;
   };
@@ -102,6 +108,7 @@
     cells,
     cellSize = 4,
     lineWidth = 3,
+    depth = null,
     values,
     displayMode = 'field',
     renderDiagnostics = import.meta.env.VITE_E2E === '1',
@@ -113,6 +120,7 @@
     bands = 0,
     colourMap = 'shell',
     displacement = null,
+    depthDisplacement = null,
     deformScale = 1,
     showMesh = true,
     hideCell = null,
@@ -129,6 +137,7 @@
     plane = 'plan',
     showAxes = true,
     chrome = true,
+    initialProjection = 'plan',
   }: Props = $props();
 
   const t = (key: string) => locale ? tAt(key, locale) : appT(key);
@@ -148,7 +157,7 @@
   let themeWatch: MutationObserver | null = null;
   let damping = 0;
   let pendingFit = true;
-  let projection = $state<'plan' | 'orbit'>('plan');
+  let projection = $state<'plan' | 'orbit'>(untrack(() => initialProjection));
   let menuOpen = $state(false);
   let pointer = $state<string | null>(null);
   let zoomText = $state<string>('—');
@@ -313,7 +322,7 @@
 
   $effect(() => {
     if (!mounted) return;
-    field = meshScene.rebuild(xy, cells, cellSize, lineWidth);
+    field = meshScene.rebuild(xy, cells, cellSize, lineWidth, depth);
     untrack(() => { resize(); fit(); });
     return () => meshScene.dispose();
   });
@@ -332,7 +341,7 @@
   });
   $effect(() => {
     if (!field) return;
-    field.setDisplacement(displacement, deformScale);
+    field.setDisplacement(displacement, deformScale, depthDisplacement);
     invalidate();
   });
   $effect(() => {
