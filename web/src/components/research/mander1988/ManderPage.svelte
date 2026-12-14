@@ -86,7 +86,7 @@
 
   const COLOURS = { confined: 'var(--rs-plot-ours)', unconfined: 'var(--rs-plot-ref)' } as const;
   const momentSeries = $derived.by((): Series[] => [
-    ...VARIANTS.map((v) => ({ name: v === 'confined' ? t.seriesConfined : t.seriesUnconfined, color: COLOURS[v], points: [[0, 0] as [number, number], ...result.curves[v].points.map((p) => [p.phi, p.moment] as [number, number])] })),
+    ...[variant, ...VARIANTS.filter((v) => v !== variant)].map((v) => ({ name: v === 'confined' ? t.seriesConfined : t.seriesUnconfined, color: COLOURS[v], points: [[0, 0] as [number, number], ...result.curves[v].points.map((p) => [p.phi, p.moment] as [number, number])] })),
     {
       name: t.seriesMarks, color: 'var(--rs-plot-axis)', markers: true,
       points: VARIANTS.flatMap((v) => {
@@ -105,8 +105,9 @@
   ]);
   const curves = $derived(stressStrain(col));
   const curveSeries = $derived<Series[]>([
+    ...(variant === 'confined' ? [] : [{ name: t.seriesCover, color: 'var(--rs-plot-ref)', points: curves.cover }]),
     { name: t.seriesCore, color: 'var(--rs-plot-ours)', points: curves.core },
-    { name: t.seriesCover, color: 'var(--rs-plot-ref)', points: curves.cover },
+    ...(variant === 'confined' ? [{ name: t.seriesCover, color: 'var(--rs-plot-ref)', points: curves.cover }] : []),
   ]);
   const edgeStrain = $derived.by(() => {
     if (!state) return null;
