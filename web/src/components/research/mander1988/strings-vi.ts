@@ -127,7 +127,7 @@ export const vi: Strings = {
   curveChartTitle: 'Ứng suất và biến dạng (Hình 1)',
   curveX: 'Biến dạng nén (‰)',
   curveY: 'Ứng suất nén (MPa)',
-  curveNote: 'Lõi đến ε_cu và lớp bảo vệ đến ε_sp, cho bê tông và sự bó của cột này. Điểm là mép lõi ở trạng thái này.',
+  curveNote: 'Lõi đến ε_cu và lớp bảo vệ đến ε_sp, cho bê tông và sự bó của cột này. Điểm là mép lõi ở trạng thái này; khi không bị bó, đó là mặt ngoài trên đường cong của lớp bảo vệ.',
   seriesCore: 'Lõi bị bó',
   seriesCover: 'Lớp bảo vệ không bị bó',
   fig4Title: 'Cường độ bị bó (Hình 4)',

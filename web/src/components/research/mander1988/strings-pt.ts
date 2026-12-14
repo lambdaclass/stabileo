@@ -127,7 +127,7 @@ export const pt: Strings = {
   curveChartTitle: 'Tensão e deformação (Fig. 1)',
   curveX: 'Deformação de compressão (‰)',
   curveY: 'Tensão de compressão (MPa)',
-  curveNote: 'O núcleo até ε_cu e o cobrimento até ε_sp, para o concreto e o confinamento deste pilar. O ponto é a borda do núcleo neste estado.',
+  curveNote: 'O núcleo até ε_cu e o cobrimento até ε_sp, para o concreto e o confinamento deste pilar. O ponto é a borda do núcleo neste estado; sem confinamento, a face externa sobre a curva do cobrimento.',
   seriesCore: 'Núcleo confinado',
   seriesCover: 'Cobrimento não confinado',
   fig4Title: 'Resistência confinada (Fig. 4)',

@@ -127,7 +127,7 @@ export const hu: Strings = {
   curveChartTitle: 'Feszültség és alakváltozás (1. ábra)',
   curveX: 'Összenyomódás (‰)',
   curveY: 'Nyomófeszültség (MPa)',
-  curveNote: 'A mag ε_cu-ig, a fedés ε_sp-ig, ennek az oszlopnak a betonjára és kengyelezésére. A pont a mag széle ebben az állapotban.',
+  curveNote: 'A mag ε_cu-ig, a fedés ε_sp-ig, ennek az oszlopnak a betonjára és kengyelezésére. A pont a mag széle ebben az állapotban; kengyelezés nélkül a külső felület a fedés görbéjén.',
   seriesCore: 'Kengyelezett mag',
   seriesCover: 'Kengyelezetlen fedés',
   fig4Title: 'Kengyelezett szilárdság (4. ábra)',

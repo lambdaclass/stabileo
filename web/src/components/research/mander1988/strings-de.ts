@@ -127,7 +127,7 @@ export const de: Strings = {
   curveChartTitle: 'Spannung und Dehnung (Abb. 1)',
   curveX: 'Stauchung (‰)',
   curveY: 'Druckspannung (MPa)',
-  curveNote: 'Der Kern bis ε_cu und die Deckung bis ε_sp, für Beton und Umschnürung dieser Stütze. Der Punkt ist der Kernrand in diesem Zustand.',
+  curveNote: 'Der Kern bis ε_cu und die Deckung bis ε_sp, für Beton und Umschnürung dieser Stütze. Der Punkt ist der Kernrand in diesem Zustand; ohne Umschnürung die Außenseite auf der Kurve der Deckung.',
   seriesCore: 'Umschnürter Kern',
   seriesCover: 'Unumschnürte Deckung',
   fig4Title: 'Umschnürte Festigkeit (Abb. 4)',

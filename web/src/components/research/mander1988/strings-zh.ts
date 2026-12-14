@@ -127,7 +127,7 @@ export const zh: Strings = {
   curveChartTitle: '应力与应变（图 1）',
   curveX: '压应变（‰）',
   curveY: '压应力（MPa）',
-  curveNote: '本柱混凝土与约束条件下，核心至 ε_cu、保护层至 ε_sp 的曲线。圆点是此状态下的核心边缘。',
+  curveNote: '本柱混凝土与约束条件下，核心至 ε_cu、保护层至 ε_sp 的曲线。圆点是此状态下的核心边缘；无约束时为保护层曲线上的外表面。',
   seriesCore: '约束核心',
   seriesCover: '无约束保护层',
   fig4Title: '约束强度（图 4）',

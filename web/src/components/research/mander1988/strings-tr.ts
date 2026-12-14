@@ -127,7 +127,7 @@ export const tr: Strings = {
   curveChartTitle: 'Gerilme ve birim kısalma (Şekil 1)',
   curveX: 'Basınç birim kısalması (‰)',
   curveY: 'Basınç gerilmesi (MPa)',
-  curveNote: 'Bu kolonun betonu ve sargılaması için çekirdek ε_cu’ya, paspayı ε_sp’ye kadar. Nokta, bu durumdaki çekirdek kenarıdır.',
+  curveNote: 'Bu kolonun betonu ve sargılaması için çekirdek ε_cu’ya, paspayı ε_sp’ye kadar. Nokta, bu durumdaki çekirdek kenarıdır; sargısızda paspayı eğrisi üzerindeki dış yüzdür.',
   seriesCore: 'Sargılı çekirdek',
   seriesCover: 'Sargısız paspayı',
   fig4Title: 'Sargılı dayanım (Şekil 4)',

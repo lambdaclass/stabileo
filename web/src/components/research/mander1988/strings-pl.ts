@@ -127,7 +127,7 @@ export const pl: Strings = {
   curveChartTitle: 'Naprężenie i odkształcenie (rys. 1)',
   curveX: 'Odkształcenie ściskające (‰)',
   curveY: 'Naprężenie ściskające (MPa)',
-  curveNote: 'Rdzeń do ε_cu i otulina do ε_sp, dla betonu i skrępowania tego słupa. Punkt to krawędź rdzenia w tym stanie.',
+  curveNote: 'Rdzeń do ε_cu i otulina do ε_sp, dla betonu i skrępowania tego słupa. Punkt to krawędź rdzenia w tym stanie; bez skrępowania krawędź zewnętrzna na krzywej otuliny.',
   seriesCore: 'Rdzeń skrępowany',
   seriesCover: 'Otulina nieskrępowana',
   fig4Title: 'Wytrzymałość betonu skrępowanego (rys. 4)',

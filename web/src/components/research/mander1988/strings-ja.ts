@@ -127,7 +127,7 @@ export const ja: Strings = {
   curveChartTitle: '応力とひずみ（図 1）',
   curveX: '圧縮ひずみ（‰）',
   curveY: '圧縮応力（MPa）',
-  curveNote: 'この柱のコンクリートと拘束での、ε_cu までの芯と ε_sp までのかぶり。点はこの状態での芯の縁です。',
+  curveNote: 'この柱のコンクリートと拘束での、ε_cu までの芯と ε_sp までのかぶり。点はこの状態での芯の縁です。拘束なしでは、かぶりの曲線上の外面です。',
   seriesCore: '拘束された芯',
   seriesCover: '拘束のないかぶり',
   fig4Title: '拘束強度（図 4）',

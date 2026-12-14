@@ -126,7 +126,7 @@ export const en = {
   curveChartTitle: 'Stress and strain (Fig. 1)',
   curveX: 'Compressive strain (‰)',
   curveY: 'Compressive stress (MPa)',
-  curveNote: 'The core to ε_cu and the cover to ε_sp, for this column’s concrete and confinement. The dot is the core edge at this state.',
+  curveNote: 'The core to ε_cu and the cover to ε_sp, for this column’s concrete and confinement. The dot is the core edge at this state; without confinement, the outer face on the cover’s curve.',
   seriesCore: 'Confined core',
   seriesCover: 'Unconfined cover',
   fig4Title: 'Confined strength (Fig. 4)',

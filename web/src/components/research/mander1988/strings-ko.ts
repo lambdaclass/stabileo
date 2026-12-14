@@ -127,7 +127,7 @@ export const ko: Strings = {
   curveChartTitle: '응력과 변형률 (그림 1)',
   curveX: '압축 변형률 (‰)',
   curveY: '압축 응력 (MPa)',
-  curveNote: '이 기둥의 콘크리트와 구속 조건에서 ε_cu까지의 코어와 ε_sp까지의 피복. 점은 이 상태의 코어 가장자리입니다.',
+  curveNote: '이 기둥의 콘크리트와 구속 조건에서 ε_cu까지의 코어와 ε_sp까지의 피복. 점은 이 상태의 코어 가장자리이며, 무구속일 때는 피복 곡선 위의 바깥면입니다.',
   seriesCore: '구속된 코어',
   seriesCover: '구속 없는 피복',
   fig4Title: '구속 강도 (그림 4)',

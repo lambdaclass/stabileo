@@ -127,7 +127,7 @@ export const it: Strings = {
   curveChartTitle: 'Tensione e deformazione (Fig. 1)',
   curveX: 'Deformazione di compressione (‰)',
   curveY: 'Tensione di compressione (MPa)',
-  curveNote: 'Il nucleo fino a ε_cu e il copriferro fino a ε_sp, per il calcestruzzo e il confinamento di questo pilastro. Il punto è il bordo del nucleo in questo stato.',
+  curveNote: 'Il nucleo fino a ε_cu e il copriferro fino a ε_sp, per il calcestruzzo e il confinamento di questo pilastro. Il punto è il bordo del nucleo in questo stato; senza confinamento, la faccia esterna sulla curva del copriferro.',
   seriesCore: 'Nucleo confinato',
   seriesCover: 'Copriferro non confinato',
   fig4Title: 'Resistenza confinata (Fig. 4)',

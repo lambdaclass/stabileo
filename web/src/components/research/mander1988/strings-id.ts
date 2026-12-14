@@ -127,7 +127,7 @@ export const id: Strings = {
   curveChartTitle: 'Tegangan dan regangan (Gbr. 1)',
   curveX: 'Regangan tekan (‰)',
   curveY: 'Tegangan tekan (MPa)',
-  curveNote: 'Inti sampai ε_cu dan selimut sampai ε_sp, untuk beton dan kekangan kolom ini. Titiknya adalah tepi inti pada keadaan ini.',
+  curveNote: 'Inti sampai ε_cu dan selimut sampai ε_sp, untuk beton dan kekangan kolom ini. Titiknya adalah tepi inti pada keadaan ini; tanpa kekangan, muka luar pada kurva selimut.',
   seriesCore: 'Inti terkekang',
   seriesCover: 'Selimut tak terkekang',
   fig4Title: 'Kuat tekan terkekang (Gbr. 4)',

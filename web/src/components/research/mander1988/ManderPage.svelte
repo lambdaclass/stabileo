@@ -110,16 +110,14 @@
   ]);
   const edgeStrain = $derived.by(() => {
     if (!state) return null;
-    const lim = limit(col, variant === 'confined' ? 'confined' : 'unconfined');
-    return state.eps0 - state.phi * lim.y;
+    return state.eps0 - state.phi * limit(col, variant).y;
   });
-  const coreEdge = $derived(state ? state.eps0 - state.phi * limit(col, 'confined').y : null);
   const curvePoint = $derived.by((): [number, number] | null => {
-    if (coreEdge === null || coreEdge >= 0) return null;
-    const e = Math.min(-coreEdge, col.conf.epsCU);
-    const pts = curves.core;
-    const k = pts.findIndex((p) => p[0] >= e * 1000);
-    return k <= 0 ? pts[0] : [e * 1000, pts[k - 1][1] + ((e * 1000 - pts[k - 1][0]) * (pts[k][1] - pts[k - 1][1])) / (pts[k][0] - pts[k - 1][0])];
+    if (edgeStrain === null || edgeStrain >= 0) return null;
+    const [pts, cap] = variant === 'confined' ? [curves.core, col.conf.epsCU] : [curves.cover, EPS_SP];
+    const e = Math.min(-edgeStrain, cap) * 1000;
+    const k = pts.findIndex((p) => p[0] >= e);
+    return k <= 0 ? pts[Math.max(0, k)] : [e, pts[k - 1][1] + ((e - pts[k - 1][0]) * (pts[k][1] - pts[k - 1][1])) / (pts[k][0] - pts[k - 1][0])];
   });
   const SMALLEST = Array.from({ length: 15 }, (_, k) => k / 50);
   const surfaceLines = fig4Curves(SMALLEST);

@@ -127,7 +127,7 @@ export const es: Strings = {
   curveChartTitle: 'Tensión y deformación (Fig. 1)',
   curveX: 'Deformación de compresión (‰)',
   curveY: 'Tensión de compresión (MPa)',
-  curveNote: 'El núcleo hasta ε_cu y el recubrimiento hasta ε_sp, para el hormigón y el confinamiento de esta columna. El punto es el borde del núcleo en este estado.',
+  curveNote: 'El núcleo hasta ε_cu y el recubrimiento hasta ε_sp, para el hormigón y el confinamiento de esta columna. El punto es el borde del núcleo en este estado; sin confinamiento, la cara exterior sobre la curva del recubrimiento.',
   seriesCore: 'Núcleo confinado',
   seriesCover: 'Recubrimiento sin confinar',
   fig4Title: 'Resistencia confinada (Fig. 4)',

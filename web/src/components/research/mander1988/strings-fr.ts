@@ -127,7 +127,7 @@ export const fr: Strings = {
   curveChartTitle: 'Contrainte et déformation (fig. 1)',
   curveX: 'Déformation de compression (‰)',
   curveY: 'Contrainte de compression (MPa)',
-  curveNote: 'Le noyau jusqu’à ε_cu et l’enrobage jusqu’à ε_sp, pour le béton et le confinement de ce poteau. Le point est le bord du noyau dans cet état.',
+  curveNote: 'Le noyau jusqu’à ε_cu et l’enrobage jusqu’à ε_sp, pour le béton et le confinement de ce poteau. Le point est le bord du noyau dans cet état ; sans confinement, la face extérieure sur la courbe de l’enrobage.',
   seriesCore: 'Noyau confiné',
   seriesCover: 'Enrobage non confiné',
   fig4Title: 'Résistance confinée (fig. 4)',

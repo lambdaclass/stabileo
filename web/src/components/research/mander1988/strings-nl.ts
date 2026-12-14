@@ -127,7 +127,7 @@ export const nl: Strings = {
   curveChartTitle: 'Spanning en rek (fig. 1)',
   curveX: 'Drukrek (‰)',
   curveY: 'Drukspanning (MPa)',
-  curveNote: 'De kern tot ε_cu en de dekking tot ε_sp, voor het beton en de opsluiting van deze kolom. Het punt is de kernrand in deze toestand.',
+  curveNote: 'De kern tot ε_cu en de dekking tot ε_sp, voor het beton en de opsluiting van deze kolom. Het punt is de kernrand in deze toestand; zonder opsluiting de buitenzijde op de kromme van de dekking.',
   seriesCore: 'Opgesloten kern',
   seriesCover: 'Niet-opgesloten dekking',
   fig4Title: 'Opgesloten sterkte (fig. 4)',
