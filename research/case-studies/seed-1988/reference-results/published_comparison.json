@@ -1,0 +1,52 @@
+{
+  "checks": [
+    {
+      "computed": 2.026811,
+      "id": "site-period-sct",
+      "metric": "absolute difference",
+      "name": "SCT site period, uniform clay 38 m at 75 m/s (p. 49), against the predominant period at SCT",
+      "observed": 0.026811,
+      "passed": true,
+      "reference": 2.0,
+      "source": "Seed et al. (1987), p. 13",
+      "tolerance": 0.2,
+      "unit": "s"
+    },
+    {
+      "computed": 3.733456,
+      "id": "site-period-cao",
+      "metric": "absolute difference",
+      "name": "CAO site period, uniform clay 56 m at 60 m/s (p. 49), against the period of the spectral peak at CAO",
+      "observed": 0.233456,
+      "passed": true,
+      "reference": 3.5,
+      "source": "Seed et al. (1987), p. 13",
+      "tolerance": 0.35,
+      "unit": "s"
+    },
+    {
+      "computed": 16.0,
+      "id": "damage-storeys-uncracked",
+      "metric": "absolute difference",
+      "name": "Storeys of the frame with the largest CQC base-shear coefficient on the SCT spectrum, uncracked sections, against the 6 to 18 storeys of the heavy damage",
+      "observed": 4.0,
+      "passed": true,
+      "reference": 12.0,
+      "source": "Seed et al. (1987), p. 5",
+      "tolerance": 6.0,
+      "unit": ""
+    },
+    {
+      "computed": 10.0,
+      "id": "damage-storeys-cracked",
+      "metric": "absolute difference",
+      "name": "The same with cracked sections",
+      "observed": 2.0,
+      "passed": true,
+      "reference": 12.0,
+      "source": "Seed et al. (1987), p. 5",
+      "tolerance": 6.0,
+      "unit": ""
+    }
+  ]
+}

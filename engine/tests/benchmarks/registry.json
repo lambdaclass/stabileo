@@ -3855,6 +3855,413 @@
           }
         }
       ]
+    },
+    {
+      "id": "marshall-1982",
+      "files": [
+        "engine/tests/benchmarks/marshall_1982.json",
+        "engine/tests/benchmarks/marshall_1982.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Force at the most loaded fourth floor box beam-hanger rod connection of the Hyatt Regency walkways, as built, under nominal dead load and design live load",
+          "unit": "kN",
+          "references": [
+            {
+              "source": "Hand statics of the walkway hangers (research/case-studies/marshall-1982/reference.py): simply supported spans, each box beam a simple beam on its rods",
+              "location": "research/case-studies/marshall-1982/reference-results/hand-statics.json /deadNominal/asBuilt/10UE + /liveDesign/asBuilt/10UE",
+              "value": 180.931414201,
+              "unit": "kN"
+            },
+            {
+              "source": "Marshall, Pfrang, Leyendecker, Woodward (1982), NBS Building Science Series 143, DOI 10.6028/nbs.bss.143, Section 9.3.1: 40.7 kips",
+              "location": "research/case-studies/marshall-1982/reference-results/report-data.json /codeKip/designFourthAsBuilt",
+              "value": 181.042619741,
+              "unit": "kN"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.001,
+            "justification": "The engine's frame is slightly indeterminate (rod bending and stringer torsion at the box beams), which hand statics leave out; observed 8.8e-5 over twelve connections, two details and five load cases. The report prints 40.7 kips to 0.1 kip.",
+            "evidence": "research/case-studies/marshall-1982/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/marshall_1982.rs",
+              "pattern": "check\\(\"\",\\s*\"\",\\s*worst_hand,\\s*(1e\\-3)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py computes the hanger forces by hand statics in Python with no engine code, from the report data the model is generated from; the report's value is NBS's own analysis."
+        }
+      ]
+    },
+    {
+      "id": "burland-2003",
+      "files": [
+        "engine/tests/benchmarks/burland_2003.json",
+        "engine/tests/benchmarks/burland_2003.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Factor of safety against leaning instability of the Leaning Tower of Pisa on the elastic half space: the critical load factor of its weight, linear buckling of the inverted pendulum on Winkler springs",
+          "unit": "1",
+          "references": [
+            {
+              "source": "Inverted pendulum in closed form (research/case-studies/burland-2003/reference.py): k_alpha / (W h) with k_alpha = E D^3 / (6 (1 - nu^2))",
+              "location": "research/case-studies/burland-2003/reference-results/pendulum.json /factorOfSafety/halfSpace",
+              "value": 1.116033301297,
+              "unit": "1"
+            },
+            {
+              "source": "Burland, Jamiolkowski, Viggiani (2003), The stabilisation of the Leaning Tower of Pisa, Soils and Foundations 43(5):63-80, DOI 10.3208/sandf.43.5_63, p. 67: FS = 1.12",
+              "location": "research/case-studies/burland-2003/reference-results/paper-data.json /linearModels/fsHalfSpace",
+              "value": 1.12,
+              "unit": "1"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.0001,
+            "justification": "Against the closed form, over 36 cases: the pole and foundation are 10^4 times stiffer than the ground, which leaves about 4e-5 of flexibility in the engine's load factor. The paper prints 1.12 to two decimals; that row is compared within 0.007 (half a unit plus the rounding of E/(1 - nu^2) = 2.85).",
+            "evidence": "research/case-studies/burland-2003/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/burland_2003.rs",
+              "pattern": "check\\(\"\",\\s*\"\",\\s*worst_lambda,\\s*(1e\\-4)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py evaluates the paper's closed-form pendulum in Python with no engine code, from the transcribed paper data the model is generated from; the paper's value is the authors' own evaluation."
+        }
+      ]
+    },
+    {
+      "id": "park-2019",
+      "files": [
+        "engine/tests/benchmarks/park_2019.json",
+        "engine/tests/benchmarks/park_2019.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Ratio of the largest leg axial forces of a tower on four mid-side legs, corner wind over face wind, under the two peak instants of base overturning moment the paper circles in its Fig. 3, linear static 3D frame with rigid floors",
+          "unit": "1",
+          "references": [
+            {
+              "source": "Moment components of the two peak instants by statics (research/case-studies/park-2019/reference.py): the largest component of the corner-wind instant over the largest of the face-wind instant",
+              "location": "research/case-studies/park-2019/reference-results/hand-statics.json /legRatio/statics",
+              "value": 0.71705914,
+              "unit": "1"
+            },
+            {
+              "source": "Park, Duthinh, Simiu, Yeo (2019), Wind effects on a tall building with square cross-section and mid-side base columns, J. Struct. Eng. 145(5), DOI 10.1061/(asce)st.1943-541x.0002328, Table 2: 73.7 MN / 104 MN",
+              "location": "research/case-studies/park-2019/reference-results/paper-data.json /table2PeakLegAxialMN",
+              "value": 0.708653846,
+              "unit": "1"
+            }
+          ],
+          "tolerance": {
+            "absolute": 1e-08,
+            "justification": "Against the statics of the moment components: four identical legs at mid-side and a square plan make each leg's force proportional to the moment component about the axis through the other two legs, so the engine must reproduce the component ratio to round-off; 1e-8 covers the nine digits reference.py prints. The paper's Table 2 includes factored gravity and comes from a dynamic analysis; that row is compared within 0.0199, the uncertainty of reading the two instants from Fig. 3 (0.08 GN m per component) plus the rounding of Table 2.",
+            "evidence": "research/case-studies/park-2019/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/park_2019.rs",
+              "pattern": "check\\(\"\",\\s*\"\",\\s*\\(leg_ratio - statics\\)\\.abs\\(\\),\\s*(1e\\-8)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py computes the moment components of the two peak instants in Python with no engine code, from the transcribed paper data the model is generated from; the paper's value is the authors' own dynamic analysis of measured pressures."
+        }
+      ]
+    },
+    {
+      "id": "jakobsen-1994",
+      "files": [
+        "engine/tests/benchmarks/jakobsen_1994.json",
+        "engine/tests/benchmarks/jakobsen_1994.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Shear force read from the stresses of the first column of wall elements next to the joint of NAFEMS's Sleipner tricell model (constant-strain triangles of the DKT+CST shell, plane stress, unskewed meshes of 1 to 32 elements per edge), over the wall-end shear by statics",
+          "unit": "1",
+          "references": [
+            {
+              "source": "Statics of a column with vertical sides (research/case-studies/jakobsen-1994/reference.py): a virtual displacement 1 left of the column, 0 right of it and linear across it makes the column's average shear stress times the thickness equal the exact shear at its centre line, p (l - w/2) for a column of width w = l/n",
+              "location": "research/case-studies/jakobsen-1994/reference-results/hand-statics.json /columns/0/firstOverWallEnd",
+              "value": 0.5,
+              "unit": "1"
+            },
+            {
+              "source": "Ramsay Maunder Associates (2016), NAFEMS Benchmark Challenge 06 response, The Sleipner incident revisited, p. 13: the Gauss point of the basic mesh's wall element, at the quarter point, gives 2.2727 N/m2 for unit pressure; times 0.55 m that is 1.25 N of the 2.5 N at the wall end",
+              "location": "research/case-studies/jakobsen-1994/reference-results/paper-data.json /nafems/quarterPointShearStress",
+              "value": 0.499994,
+              "unit": "1"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.001,
+            "justification": "The column statics hold exactly for a pure membrane; the engine's triangles also carry the Hughes-Brezzi drilling stabilization of the shell (gamma = G t / 1000), which does work on the same virtual displacement, so the reading may differ from the statics by that order. Observed 5.6e-5 of the wall-end shear over every unskewed mesh; NAFEMS's printed value differs from the exact half by its four-decimal rounding.",
+            "evidence": "research/case-studies/jakobsen-1994/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/jakobsen_1994.rs",
+              "pattern": "check\\(\"\",\\s*\"\",\\s*strip,\\s*(1e\\-3)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py evaluates the column statics in Python with no engine code, from the transcribed NAFEMS geometry the model is generated from; NAFEMS's value comes from their own four-node element in another program."
+        }
+      ]
+    },
+    {
+      "id": "billah-1991",
+      "files": [
+        "engine/tests/benchmarks/billah_1991.json",
+        "engine/tests/benchmarks/billah_1991.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Frequency of the one-node antisymmetric torsional (1-NT) and vertical (1-NV) modes of the 1940 Tacoma Narrows Bridge main span with its tower tops and deck held along the bridge, by inverse iteration whose every stiffness solve is a 3D P-Delta solve about the dead-load state (cables and hangers prestrained, midspan ties)",
+          "unit": "1",
+          "references": [
+            {
+              "source": "Plane beam-column chain of one cable and its girder under the dead-load tension, with hangers, girder and midspan ties, solved by subspace iteration in standard-library Python (research/case-studies/billah-1991/reference.py): 1-NT 0.290516 Hz, 1-NV 0.224166 Hz",
+              "location": "research/case-studies/billah-1991/reference-results/reference.json /chain/torsionAntisymmetric/0/hz",
+              "value": 0.2905156,
+              "unit": "Hz"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.005,
+            "justification": "Both models carry the same stations, sections, masses and dead-load tension; they differ in what the plane chain leaves out: the girders continue over the towers into the side spans in the engine and stop at the towers in the chain, the engine's girders and towers carry 0.14 % of the dead load (so its cable tension is that much lower), and the engine's deck bends in plan and its floor beams bend. Each moves the frequencies by a few parts in ten thousand; 0.5 % bounds their sum. Observed 1.4e-3.",
+            "evidence": "research/case-studies/billah-1991/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/billah_1991.rs",
+              "pattern": "check\\(\"\",\\s*\"\",\\s*round\\(verification,\\s*9\\),\\s*(5e\\-3)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py builds and solves its own plane model in Python with no engine code, from the same case file's stations, sections and masses; the engine solves the whole 3D bridge.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "No published frequency exists for this verification configuration (tower tops and deck held); the bridge's own frequencies are compared with the paper's Fig. 3 and with the observed 0.20-0.23 Hz in published_comparison.json, within the published-data tolerances stated there.",
+            "issue": 1481,
+            "reviewed": "Added with this page; the published comparison is in research/case-studies/billah-1991/reference-results/published_comparison.json"
+          }
+        },
+        {
+          "quantity": "Frequency of the vertical one-node antisymmetric mode (1-NV) of the 1940 Tacoma Narrows Bridge as modelled (towers and side spans free, midspan ties), P-Delta inverse iteration",
+          "unit": "1",
+          "references": [
+            {
+              "source": "Taut string plus girder with the cable tension unchanged, f = sqrt((2 H k^2 + EI k^4) / m) / 2 pi with k = 2 pi / L (research/case-studies/billah-1991/reference.py)",
+              "location": "research/case-studies/billah-1991/reference-results/reference.json /string/vertical1NV",
+              "value": 0.132354908,
+              "unit": "Hz"
+            },
+            {
+              "source": "Billah and Scanlan (1991), Resonance, Tacoma Narrows bridge failure, and undergraduate physics textbooks, Am. J. Phys. 59(2), DOI 10.1119/1.16590, Fig. 3: 1-NV at N = 0.90 Hz on the 1:50 model, 0.90 / sqrt 50 Hz on the bridge",
+              "location": "research/case-studies/billah-1991/reference-results/paper-data.json /paper/figure3ModelFrequenciesHz",
+              "value": 0.127279,
+              "unit": "Hz"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.005,
+            "justification": "Against the taut string: an antisymmetric mode leaves the cable tension unchanged to first order, so the string plus girder holds except for what the midspan ties and the hangers add (the deck's surge and the hangers' sway), a few parts in ten thousand; 0.5 % bounds it. Observed 6.4e-4. The 1:50 model of Fig. 3 is compared within 5 % in published_comparison.json: the two published masses of the bridge (8498 kg/m from the paper, 9160 kg/m from Song et al. 2022) differ by 7.8 %, which alone moves every frequency by 3.7 %.",
+            "evidence": "research/case-studies/billah-1991/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/billah_1991.rs",
+              "pattern": "check\\(\"\",\\s*\"\",\\s*round\\(\\(\\(one_nv\\.hz - string_1nv\\) / string_1nv\\)\\.abs\\(\\),\\s*9\\),\\s*(5e\\-3)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py evaluates the closed form in Python with no engine code; the paper's value is Farquharson's wind-tunnel model, scaled as the paper scales 1-NT."
+        }
+      ]
+    },
+    {
+      "id": "seed-1988",
+      "files": [
+        "engine/tests/benchmarks/seed_1988.json",
+        "engine/tests/benchmarks/seed_1988.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Fundamental period of the SCT soil column in Mexico City (uniform clay 38 m deep at 75 m/s on a rigid base), modal analysis of the lumped shear chain (1 m elements, guided nodes, nodal masses)",
+          "unit": "s",
+          "references": [
+            {
+              "source": "Uniform shear beam on a rigid base in closed form, T = 4 H / Vs (research/case-studies/seed-1988/reference.py)",
+              "location": "research/case-studies/seed-1988/reference-results/reference.json /uniform/0/quarterWave",
+              "value": 2.026666666667,
+              "unit": "s"
+            },
+            {
+              "source": "Seed, Romo, Sun, Jaime, Lysmer (1987), Relationships between soil conditions and earthquake ground motions in Mexico City in the earthquake of Sept. 19, 1985, UCB/EERC-87/15; published in Earthquake Spectra 4(4):687-729 (1988), DOI 10.1193/1.1585498, p. 13: SCT spectral peak at a period of about 2 seconds",
+              "location": "research/case-studies/seed-1988/reference-results/paper-data.json /records/sct/periodS",
+              "value": 2.0,
+              "unit": "s"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.0012,
+            "justification": "Against the closed form over seven uniform columns from 10 to 80 m deep: the lumped chain's leading error in the first frequency is (pi / 2n)^2 / 24 for n elements, 1.03e-3 for the 10 m column of ten elements and below 7e-5 for the report's sites; 1.2e-3 bounds it. Observed 1.03e-3. The report's 'about 2 seconds' is compared within 10 % in published_comparison.json.",
+            "evidence": "research/case-studies/seed-1988/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/seed_1988.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*quarter,\\s*(1\\.2e\\-3)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py evaluates the closed form in Python with no engine code; the report's period is read from its recorded spectra."
+        },
+        {
+          "quantity": "Fundamental period of the layered SCT soil profile of Fig. 4-1 (sand, clay, sandy silt, clay on a rigid base), modal analysis of the lumped shear chain",
+          "unit": "s",
+          "references": [
+            {
+              "source": "The same lumped chain by Sturm-sequence bisection in standard-library Python (research/case-studies/seed-1988/reference.py)",
+              "location": "research/case-studies/seed-1988/reference-results/reference.json /layered/sct/chainPeriods/0",
+              "value": 1.828849247005,
+              "unit": "s"
+            },
+            {
+              "source": "Continuous layered shear column on a rigid base by its transfer matrix, bisection on the base displacement (research/case-studies/seed-1988/reference.py)",
+              "location": "research/case-studies/seed-1988/reference-results/reference.json /layered/sct/continuousPeriod",
+              "value": 1.828727123852,
+              "unit": "s"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.0003,
+            "justification": "The chain by bisection is the same discrete model, so the engine matches it to round-off (1e-8 in the test, observed 3e-12); the continuous column differs by the chain's discretization, a few parts in 1e5 for 1 m elements (observed 6.7e-5), bounded by 3e-4.",
+            "evidence": "research/case-studies/seed-1988/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/seed_1988.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*chain\\.max\\(layered\\.0\\),\\s*(1e\\-8)\\)"
+            },
+            {
+              "file": "engine/tests/benchmarks/seed_1988.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*layered\\.1,\\s*(3e\\-4)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py builds the chain and the continuous column in Python with no engine code, from the profile transcribed from the report."
+        },
+        {
+          "quantity": "Steady amplification of a harmonic base acceleration at the surface of the uniform SCT, CAF and CAO soil columns, 3 % damping, harmonic analysis with base-inertia loads",
+          "unit": "1",
+          "references": [
+            {
+              "source": "Uniform layer with 3 % hysteretic damping on a rigid base, |1 / cos(w H / v*)| at w = pi Vs / 2H (research/case-studies/seed-1988/reference.py)",
+              "location": "research/case-studies/seed-1988/reference-results/reference.json /amplification/sct/resonance",
+              "value": 21.239081572,
+              "unit": "1"
+            },
+            {
+              "source": "The lumped chain with the same Rayleigh damping (3 % at its first two modes), complex tridiagonal solve in standard-library Python",
+              "location": "research/case-studies/seed-1988/reference-results/reference.json /amplification/sct/amplification/36",
+              "value": 19.284651438,
+              "unit": "1"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.0005,
+            "justification": "Against the chain solved in Python the engine agrees to 1e-6 (observed 1e-8) at 97 periods; at the first period the chain with Rayleigh damping exact at that mode meets the continuous hysteretic layer to the chain's period error, observed 4.8e-5, bounded by 5e-4.",
+            "evidence": "research/case-studies/seed-1988/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/seed_1988.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*amp,\\s*(1e\\-6)\\)"
+            },
+            {
+              "file": "engine/tests/benchmarks/seed_1988.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*amp_peak,\\s*(5e\\-4)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py solves the damped chain and evaluates the continuous closed form in Python with no engine code."
+        },
+        {
+          "quantity": "Periods of the plane reinforced-concrete frames of 3 to 25 storeys (three bays, floor masses at the joints, gravity-sized columns, uncracked and cracked sections), modal analysis, twelve modes",
+          "unit": "s",
+          "references": [
+            {
+              "source": "The same frames assembled by hand in standard-library Python, rotations and vertical displacements condensed, Jacobi eigenvalues (research/case-studies/seed-1988/reference.py): 12 storeys, uncracked, first mode",
+              "location": "research/case-studies/seed-1988/reference-results/reference.json /frames/6/periods/0",
+              "value": 1.584653656088,
+              "unit": "s"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-08,
+            "justification": "Same Euler-Bernoulli members, masses and supports; the condensation is exact, so the two agree to round-off (observed 1.8e-11).",
+            "evidence": "research/case-studies/seed-1988/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/seed_1988.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*modes_err\\.max\\(mass_err\\),\\s*(1e\\-8)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py assembles and solves the frames in Python with no engine code, from the case file's frame data.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "The frames are ours: the report has no building model and publishes no building periods; it gives the storeys of the heavily damaged buildings, compared in published_comparison.json.",
+            "issue": 1481,
+            "reviewed": "Added with this page; the published comparison is in research/case-studies/seed-1988/reference-results/published_comparison.json"
+          }
+        },
+        {
+          "quantity": "CQC base shear and roof displacement of the same frames on the recorded 5 %-damped spectra of Figs. 6-1 to 6-4 (UNAM, SCT, CAF, CAO), spectral analysis",
+          "unit": "kN",
+          "references": [
+            {
+              "source": "CQC with Der Kiureghian's coefficient on the Python modes, linear interpolation of the digitized spectra (research/case-studies/seed-1988/reference.py): 12 storeys, uncracked, SCT",
+              "location": "research/case-studies/seed-1988/reference-results/reference.json /frames/6/sct/baseShear",
+              "value": 3388.12279472,
+              "unit": "kN"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-07,
+            "justification": "Same modes to round-off, the same interpolation and combination rule; observed 1.8e-11 for the base shear and 2.5e-11 for the roof.",
+            "evidence": "research/case-studies/seed-1988/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/seed_1988.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*shear_err,\\s*(1e\\-7)\\)"
+            },
+            {
+              "file": "engine/tests/benchmarks/seed_1988.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*roof_err,\\s*(1e\\-7)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py combines its own modes in Python with no engine code.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "No published building response exists for these frames; the spectra themselves are the report's, read from its figures with their uncertainty stated in paper-data.json.",
+            "issue": 1481,
+            "reviewed": "Added with this page; the published comparison is in research/case-studies/seed-1988/reference-results/published_comparison.json"
+          }
+        }
+      ]
     }
   ]
 }
