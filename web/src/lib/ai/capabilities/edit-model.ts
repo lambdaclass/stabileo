@@ -1,6 +1,7 @@
 import { isPlainObject } from './actions';
 import { AiActionError } from './limits';
 import { type Json, asU64, at } from './snapshot-json';
+import { is3DWorkspace } from '../../utils/workspace';
 import { applyAddMembers, applyMembersWhere, type AddMember, type MembersWhere } from './edit-select';
 
 export interface EditModelParams {
@@ -110,7 +111,7 @@ export function applyModelEdit(snapshot: Json, p: EditModelParams): Json {
   patch('nodes', p.update_nodes, NODE_FIELDS, 'node');
   patch('elements', p.update_elements, ELEMENT_FIELDS, 'element');
   if (p.members_where?.length) applyMembersWhere(snap, p.members_where);
-  if (p.add_members?.length) applyAddMembers(snap, p.add_members, snap.analysisMode === '3d');
+  if (p.add_members?.length) applyAddMembers(snap, p.add_members, is3DWorkspace(String(snap.analysisMode ?? '')));
 
   const next = isPlainObject(snap.nextId) ? { ...snap.nextId } : {};
   for (const [key, name] of Object.entries(NEXT)) {
