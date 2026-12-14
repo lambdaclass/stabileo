@@ -11177,6 +11177,7 @@ const pl: Translations = {
   'appShell.panelRight': "Przenieś panel w prawo",
   'appShell.projectSettings': "Właściwości projektu",
   'appShell.discord': "Społeczność Stabileo na Discordzie",
+  'appShell.feedbackShort': "Kontakt",
   'appShell.feedbackTip': "Błąd, pytanie lub coś, czego brakuje: zespół Stabileo to czyta.",
   'appShell.workspace': "Tryb",
   'appShell.homeView': "Widok początkowy",

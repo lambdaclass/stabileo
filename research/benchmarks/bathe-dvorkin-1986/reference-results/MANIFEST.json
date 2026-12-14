@@ -1,0 +1,7 @@
+{
+  "what": "MacNeal and Harder's (1985) normalisation values for the Scordelis-Lo roof (0.3024), the pinched cylinder (1.8248e-5) and the pinched hemisphere (0.094), with the converged hemisphere value 0.0924 quoted by later shell studies, as carried in engine/tests/benchmarks/bathe_dvorkin_1986.json; written by ../reference.py. No reference code adapted.",
+  "source": "../reference.py and ../README.md",
+  "files_sha256": {
+    "references.json": "5cea087ad020260b51d8b56d56fbfd389d100981c335320322964f3680ae89e8"
+  }
+}
