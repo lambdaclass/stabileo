@@ -35,6 +35,7 @@ import { parkCard } from './park2019/card';
 import { jakobsenCard } from './jakobsen1994/card';
 import { billahCard } from './billah1991/card';
 import { seedCard } from './seed1988/card';
+import { crossCard } from './cross1932/card';
 import { ps } from './plastic-collapse/i18n';
 import { navierStrings } from './navier1823/strings';
 import { strings as leeStrings } from './lee1968/i18n';
@@ -84,6 +85,7 @@ export function cardTitle(e: Experiment): string {
     case 'jakobsen-1994': return (jakobsenCard[locale as keyof typeof jakobsenCard] ?? jakobsenCard.en).title;
     case 'billah-1991': return (billahCard[locale as keyof typeof billahCard] ?? billahCard.en).title;
     case 'seed-1988': return (seedCard[locale as keyof typeof seedCard] ?? seedCard.en).title;
+    case 'cross-1932': return (crossCard[locale as keyof typeof crossCard] ?? crossCard.en).title;
     case 'newmark-1959': return newmarkStrings().title;
     case 'fairclough-2026': return fs().title;
     case 'zmyslony-2026': return archStrings().title;

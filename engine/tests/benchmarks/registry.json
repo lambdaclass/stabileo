@@ -4262,6 +4262,205 @@
           }
         }
       ]
+    },
+    {
+      "id": "cross-1932",
+      "files": [
+        "engine/tests/benchmarks/cross_1932.json",
+        "engine/tests/benchmarks/cross_1932.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Fixed-end moments of the members of Cross's Fig. 1 under the loads chosen for them, linear static analysis with every joint locked",
+          "unit": "kN m",
+          "references": [
+            {
+              "source": "Hardy Cross, \"Analysis of continuous frames by distributing fixed-end moments\", Transactions of the ASCE 96 (1932) 1-10, DOI 10.1061/TACEAT.0004333, p. 5: the fixed-end moments assumed for Fig. 1 (at C in CD, -200)",
+              "location": "research/benchmarks/cross-1932/reference-results/paper-data.json /fig1/fixedEndMoments/CD",
+              "value": -200,
+              "unit": "kN m"
+            },
+            {
+              "source": "Fixed-end moments of the same loads in closed form (P a b^2 / L^2, trapezoidal load) in standard-library Python (research/benchmarks/cross-1932/reference.py)",
+              "location": "research/benchmarks/cross-1932/reference-results/reference.json /cross/femFromLoads/CD/0",
+              "value": -200.0,
+              "unit": "kN m"
+            }
+          ],
+          "tolerance": {
+            "absolute": 1e-09,
+            "justification": "The loads were chosen so that their fixed-end moments are exactly Cross's; the engine's end moments of a locked member are closed-form, so only round-off separates them (observed 2e-12 kN m).",
+            "evidence": "research/benchmarks/cross-1932/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/cross_1932.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*fem_err,\\s*(1e\\-9)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "The paper's values are Cross's assumptions; reference.py evaluates the closed forms with no engine code."
+        },
+        {
+          "quantity": "End moments of Cross's Fig. 1 (joints held against translation, as the paper assumes), linear static analysis",
+          "unit": "kN m",
+          "references": [
+            {
+              "source": "Slope-deflection equations of the same frame (rotations of B, C, D, E and F), Gaussian elimination in standard-library Python (research/benchmarks/cross-1932/reference.py)",
+              "location": "research/benchmarks/cross-1932/reference-results/reference.json /cross/exact/CD/0",
+              "value": -259.9135446686,
+              "unit": "kN m"
+            },
+            {
+              "source": "Hardy Cross, \"Analysis of continuous frames by distributing fixed-end moments\", Transactions of the ASCE 96 (1932) 1-10, DOI 10.1061/TACEAT.0004333, p. 7, Table 1: moment at C in CD after six distributions",
+              "location": "research/benchmarks/cross-1932/reference-results/paper-data.json /table1/values/5/4",
+              "value": -259.93,
+              "unit": "kN m"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-09,
+            "justification": "Against slope deflection the engine solves the same frame (inextensible members follow from the held joints), so the bound is round-off relative to the largest moment, 260 kN m (observed 0). Cross's Table 1 stops after six distributions with two-decimal arithmetic; it is compared within 0.1 kN m in published_comparison.json (observed at most 0.026).",
+            "evidence": "research/benchmarks/cross-1932/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/cross_1932.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*fig1,\\s*(1e\\-9)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py solves the slope-deflection equations with no engine code; Table 1 is Cross's hand distribution."
+        },
+        {
+          "quantity": "End moments of Cross's Fig. 1 held at the joint rotations moment distribution reaches after each cycle (0 to 16 cycles; all joints at once, and one joint at a time in three orders), linear static analysis with prescribed rotations",
+          "unit": "kN m",
+          "references": [
+            {
+              "source": "Moment distribution written from the paper in standard-library Python: the moments after the carry-overs of each cycle (research/benchmarks/cross-1932/reference.py)",
+              "location": "research/benchmarks/cross-1932/reference-results/reference.json /cross/simultaneous/6/held/CD/0",
+              "value": -259.8734949515,
+              "unit": "kN m"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-09,
+            "justification": "After every carry-over the distribution's moments are those of the frame with each joint turned by the rotation released so far (distributed moment over joint stiffness); the engine solves that frame directly, so only round-off separates them, relative to 260 kN m (observed 1e-12).",
+            "evidence": "research/benchmarks/cross-1932/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/cross_1932.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*cycles,\\s*(1e\\-9)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py distributes the moments with no engine code; the engine solves the frame with the joints' rotations prescribed.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "The intermediate states of the iteration are defined by the distribution itself; Cross tabulates the moments with the joints balanced (before the last carry-over), a different state, compared in published_comparison.json.",
+            "issue": 1481,
+            "reviewed": "Added with the Cross (1932) research page"
+          }
+        },
+        {
+          "quantity": "End moments of Pilkey's two-storey bent with every joint held against translation (no sway), linear static analysis",
+          "unit": "kN m",
+          "references": [
+            {
+              "source": "Slope-deflection equations without sway, standard-library Python (research/benchmarks/cross-1932/reference.py)",
+              "location": "research/benchmarks/cross-1932/reference-results/reference.json /pilkey/heldExact/2ab/0",
+              "value": -810.4511924982,
+              "unit": "kN m"
+            },
+            {
+              "source": "O. H. Pilkey, discussion of Cross (1932), Transactions of the ASCE 96 (1932) 29-32, Figs. 10 and 11, Fig. 11(a): top left girder at its left end, joints held against sway",
+              "location": "research/benchmarks/cross-1932/reference-results/paper-data.json /pilkey/girderEndMoment/noSway",
+              "value": -802,
+              "unit": "kN m"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-09,
+            "justification": "Same frame as the slope-deflection equations, round-off relative to the 1000 kN m fixed-end moment (observed 0). Pilkey's hand distribution stopped after about two cycles; it is compared within 2 % in published_comparison.json (two cycles of our own distribution are 1.6 % from the exact value).",
+            "evidence": "research/benchmarks/cross-1932/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/cross_1932.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*held,\\s*(1e\\-9)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py solves the slope-deflection equations with no engine code; Pilkey's value is his hand distribution."
+        },
+        {
+          "quantity": "End moments of Pilkey's two-storey bent free to sway on its fixed bases, linear static analysis",
+          "unit": "kN m",
+          "references": [
+            {
+              "source": "Slope-deflection equations with one horizontal displacement per floor (inextensible members), standard-library Python (research/benchmarks/cross-1932/reference.py)",
+              "location": "research/benchmarks/cross-1932/reference-results/reference.json /pilkey/swayExact/2ab/0",
+              "value": -781.9301728003,
+              "unit": "kN m"
+            },
+            {
+              "source": "Pilkey's correction for sway carried out by moment distribution (30 cycles), standard-library Python (research/benchmarks/cross-1932/reference.py)",
+              "location": "research/benchmarks/cross-1932/reference-results/reference.json /pilkey/correction/final/2ab/0",
+              "value": -781.9301728006,
+              "unit": "kN m"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-05,
+            "justification": "The engine's members stretch (area 10 m^2) where the references' do not; the difference, relative to 1000 kN m, is 3.0e-6 and falls about 100 times when the areas are 100 times larger (check pilkey-sway-axial), so it is that axial strain. 1e-5 bounds it.",
+            "evidence": "research/benchmarks/cross-1932/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/cross_1932.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*axial,\\s*(1e\\-5)\\)"
+            },
+            {
+              "file": "engine/tests/benchmarks/cross_1932.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*correction,\\s*(1e\\-5)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py solves slope deflection and distributes the moments with no engine code."
+        },
+        {
+          "quantity": "Ratio of the engine-minus-inextensible difference in Pilkey's swaying bent with member areas 100 times larger to that with the model's areas",
+          "unit": "1",
+          "references": [
+            {
+              "source": "First-order effect of axial flexibility: the moments' departure from the inextensible solution scales with 1 / (E A), so it falls by the factor 1/100",
+              "location": "research/benchmarks/cross-1932/README.md (Checks)",
+              "value": 0.01,
+              "unit": "1"
+            }
+          ],
+          "tolerance": {
+            "absolute": 0.02,
+            "justification": "Distinguishes axial strain (ratio near 0.01) from any other cause, which would not scale with the area (observed 0.0107).",
+            "evidence": "research/benchmarks/cross-1932/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/cross_1932.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*axial_ratio,\\s*(0\\.02)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "A scaling argument; the engine runs the two models.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "A diagnostic of the cause of a 3e-6 difference, not a published quantity.",
+            "issue": 1481,
+            "reviewed": "Added with the Cross (1932) research page"
+          }
+        }
+      ]
     }
   ]
 }

@@ -43,6 +43,7 @@ export const researchDetails: Record<string, () => Promise<{ default: Component 
   '/research/case-studies/jakobsen-1994': () => import('./jakobsen1994/JakobsenPage.svelte'),
   '/research/case-studies/billah-1991': () => import('./billah1991/BillahPage.svelte'),
   '/research/case-studies/seed-1988': () => import('./seed1988/SeedPage.svelte'),
+  '/research/benchmarks/cross-1932': () => import('./cross1932/CrossPage.svelte'),
   '/research/benchmarks/der-kiureghian-1981': () => import('./derKiureghian1981/DkPage.svelte'),
   '/research/benchmarks/smeby-der-kiureghian-1985': () => import('./smebyDerKiureghian1985/SmebyPage.svelte'),
   '/research/benchmarks/wang-der-kiureghian-2014': () => import('./wangDerKiureghian2014/RitzPage.svelte'),

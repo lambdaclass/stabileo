@@ -217,6 +217,12 @@ export const EXPERIMENTS: Experiment[] = [
     code: 'https://github.com/lambdaclass/stabileo/tree/main/research/case-studies/seed-1988',
   },
   {
+    paperId: 'cross-1932', path: '/research/benchmarks/cross-1932',
+    name: 'Hardy Cross: moment distribution, cycle by cycle', hook: 'Lock every joint, release them, carry half over: Cross’s 1932 frame and his Table 1 against the engine’s exact answer, cycle by cycle, and a two-storey bent corrected for sway.',
+    thumbnail: 'research-thumbs/cross-1932.svg', thumbnailAlt: 'Cross’s frame of Fig. 1 with its bending-moment diagram, from our run', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/cross-1932',
+  },
+  {
     paperId: 'turner-1956', path: '/research/benchmarks/turner-1956',
     name: 'The first finite element', hook: 'Constant-strain triangles converge on a cantilever.',
     thumbnail: 'research-thumbs/turner-1956.svg', thumbnailAlt: 'Cantilever meshed with triangles and coloured by von Mises stress from our run', thumbnailQuery: '',

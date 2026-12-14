@@ -2784,6 +2784,48 @@
    "contacts": []
   },
   {
+   "id": "cross-1932",
+   "doi": "10.1061/TACEAT.0004333",
+   "crossref": {
+    "title": "Analysis of Continuous Frames By Distributing Fixed-End Moments",
+    "authors": [
+     "Hardy Cross"
+    ],
+    "year": 1932,
+    "venue": "Transactions of the American Society of Civil Engineers"
+   },
+   "area": "numerical-methods",
+   "keywords": [
+    "moment distribution",
+    "Hardy Cross method",
+    "slope deflection",
+    "continuous frames",
+    "side-sway"
+   ],
+   "summary": "",
+   "summary_source": null,
+   "code": [],
+   "data": [],
+   "methods": [
+    "linear static analysis of plane frames",
+    "prescribed joint rotations and displacements",
+    "moment distribution (Jacobi and Gauss-Seidel orders) on engine solves"
+   ],
+   "dependencies": [],
+   "complexity": "low",
+   "relevance": "Cross's frame of Fig. 1 on the production 2D solver with loads that give exactly his assumed fixed-end moments; the page distributes the moments and the engine solves, cycle by cycle, the frame held at the rotations reached, against the exact frame and Table 1. Pilkey's two-storey bent from the discussion, held against sway and free, with his correction for sway carried out by moment distribution. Read from the scanned Transactions, vol. 96 (1932).",
+   "status": "published-figures-compared",
+   "stage": "first-version",
+   "reproduced_published_results": true,
+   "benchmarks": [
+    "Table 1 (moments at the joints after six distributions) against the exact frame",
+    "Pilkey's top left girder moment held against sway and free, and the change due to sway"
+   ],
+   "implementation": "benchmarks/cross-1932",
+   "page": "web/src/components/research/cross1932/CrossPage.svelte",
+   "contacts": []
+  },
+  {
    "id": "zienkiewicz-zhu-1987",
    "doi": "10.1002/nme.1620240206",
    "crossref": {
