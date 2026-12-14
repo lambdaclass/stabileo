@@ -50,6 +50,7 @@ export const ROADMAP: readonly RoadmapEntry[] = [
     ['NBC 110', 'NP'], ['SP 63.13330', 'RU'], ['TCVN 5574', 'VN'],
   ]),
   { area: 'steel', key: 'aisc360-22', name: 'AISC 360-22', country: 'US', state: 'review', pr: 2725 },
+  { area: 'steel', key: 'nsr10-f2', name: 'NSR-10 Título F.2', country: 'CO', state: 'review', pr: 2907 },
   ...planned('steel', [
     ['BS EN 1993-1-1 + UK NA', 'GB'], ['ÇYTHYE 2016', 'TR'], ['NCh 427/1', 'CL'], ['NBR 8800', 'BR'], ['IS 800', 'IN'],
     ['SNI 1729', 'ID'], ['NSCP 2015', 'PH'], ['SBC 306', 'SA'],
