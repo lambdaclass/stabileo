@@ -283,7 +283,7 @@ export function restraint(b: Built, cw: Ends): number[] {
   return b.floors.map((_, f) => shear[f + 1] - shear[f]);
 }
 
-export type Correction = { theta: Record<string, number>; delta: number[]; held: Ends; final: Ends; coefficients: number[]; restraint: number[] };
+export type Correction = { theta: Record<string, number>; delta: number[]; held: Ends; final: Ends; coefficients: number[]; restraint: number[]; unbalance: number };
 
 /** Pilkey's correction for sway, by moment distribution with `cycles` cycles: the frame held at the floors, then each floor displaced 1 m alone with column fixed-end moments 6 E I / h^2, every case distributed, and the cases mixed so that each floor is in equilibrium. */
 export function swayCorrection(b: Built, fem: Ends, scheme: Scheme, cycles: number): Correction {
@@ -304,7 +304,9 @@ export function swayCorrection(b: Built, fem: Ends, scheme: Scheme, cycles: numb
   const coefficients = [(-r0[0] * e + c * r0[1]) / det, (-a * r0[1] + d * r0[0]) / det];
   const mix = (pick: (row: Row) => Ends) => Object.fromEntries(Object.keys(last.held).map((k) => [k, [0, 1].map((x) => pick(last)[k][x] + coefficients.reduce((s, cf, n) => s + cf * pick(cases[n])[k][x], 0)) as [number, number]]));
   const theta = Object.fromEntries(b.free.map((j) => [j, last.theta[j] + coefficients.reduce((s, cf, n) => s + cf * cases[n].theta[j], 0)]));
-  return { theta, delta: coefficients, held: last.held, final: mix((r) => r.held), coefficients, restraint: r0 };
+  const final = mix((r) => r.held);
+  const unbalance = Math.max(...b.free.map((j) => Math.abs(b.members.reduce((sum, m) => sum + (m.start === j ? final[m.name][0] : 0) + (m.end === j ? final[m.name][1] : 0), 0))));
+  return { theta, delta: coefficients, held: last.held, final, coefficients, restraint: r0, unbalance };
 }
 
 export type Run = {

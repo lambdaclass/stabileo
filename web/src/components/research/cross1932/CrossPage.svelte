@@ -52,7 +52,7 @@
   const shown = $derived(pick(shownStep));
   const target = $derived(p && stage === 'corrected' ? p.free : result.exact);
   const difference = $derived(largestDifference(shown, target));
-  const unbalance = $derived(shownStep >= EXACT ? 0 : result.rows[shownStep].unbalance);
+  const unbalance = $derived(shownStep >= EXACT ? 0 : p && stage === 'corrected' ? p.corrections[shownStep].unbalance : result.rows[shownStep].unbalance);
   const converged = $derived(convergedAt(result));
   const extent = $derived.by(() => {
     const [x0, z0, x1, z1] = bounds(result.built);
