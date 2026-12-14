@@ -20,6 +20,7 @@
   import { reinforcementSheets, unifiedPlates } from '../../../lib/features';
   import { roleSelectOptions } from './role-select-options';
   import { hasLoadModule } from '../../../lib/codes/families';
+  import { FAMILY_STACKS, loadFamilyOfRegulations } from '../../../lib/codes/families/stacks';
   import { consequenceOf } from '../../../lib/codes/revisions';
   import { maturityLabelKey } from '../../../lib/codes/maturity';
   import { choiceOf, roleCodes } from './role-codes';
@@ -43,6 +44,8 @@
   let refusal = $state<string | null>(null);
 
   const roles = $derived(regulationsStore.roles);
+  const family = $derived(loadFamilyOfRegulations(roles));
+  const notInFamily = (role: RegulationRole) => isLoadAffecting(role) && !!family && FAMILY_STACKS[family][role] === null;
   const validation = $derived(regulationsStore.validation);
 
   /** The code the project names for concrete or steel, where the sheets on screen design to another one. */
@@ -166,7 +169,7 @@
               value={choice?.pick ?? ''}
               onchange={(e) => onSelect(role, e.currentTarget.value)}
             >
-              <option value="">{t('regulations.none')}</option>
+              <option value="">{t(notInFamily(role) ? 'regulations.notInFamily' : 'regulations.none')}</option>
               {#each codes as c (c.code)}
                 <option value={c.pick} disabled={!c.selectable && c.pick !== b.adapterId} data-testid={c.selectable ? undefined : `not-yet-option-${c.pick}`}>{c.name}{c.selectable ? '' : ` · ${t('regulations.notYet')}`}</option>
               {/each}

@@ -58,6 +58,8 @@ export const CODE_EDITIONS: readonly CodeEdition[] = [
   foreign('tbdy', 'TBDY', '2018'),
   foreign('tms-402', 'TMS 402', '2016'),
   foreign('nds', 'NDS', '2018'),
+  foreign('inpres-cirsoc-103-iii', 'INPRES-CIRSOC 103 Parte III', '2018'),
+  foreign('cirsoc-601', 'CIRSOC 601', '2016'),
 ];
 
 /** The code and edition each role option and sheet code stands for. */
@@ -104,6 +106,8 @@ export const OPTION_EDITION: Readonly<Record<string, { code: string; edition: st
   'tbdy2018': { code: 'tbdy', edition: '2018' },
   'masonry': { code: 'tms-402', edition: '2016' },
   'nds': { code: 'nds', edition: '2018' },
+  'inpres103-iii-2018': { code: 'inpres-cirsoc-103-iii', edition: '2018' },
+  'cirsoc601-2016': { code: 'cirsoc-601', edition: '2016' },
 };
 
 const byKey = new Map(CODE_EDITIONS.map((e) => [`${e.code} ${e.edition}`, e]));

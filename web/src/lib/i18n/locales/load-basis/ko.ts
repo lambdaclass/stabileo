@@ -1,6 +1,9 @@
 import type { Translations } from '../../types';
 
 const messages: Translations = {
+  "regulations.name.inpres103iii": "INPRES-CIRSOC 103 Parte III ({edition})",
+  "regulations.name.cirsoc601": "CIRSOC 601 ({edition})",
+  "regulations.notInFamily": "— 이 계열에는 해당 없음 —",
   "pro.examples.loadGenerationRefused": "{example}의 하중을 생성할 수 없습니다. {reasons}",
   "pro.examples.loadSuperseded": "{example} 불러오기를 중단했습니다. 하중을 생성하는 동안 모델이 변경되었으며, 모델은 예제의 하중 없이 마지막 상태 그대로 유지됩니다.",
   "loadPlan.warning.replacedDefinitions": "계획에서 생성한 바닥 하중 정의 {n}개를 교체합니다.",

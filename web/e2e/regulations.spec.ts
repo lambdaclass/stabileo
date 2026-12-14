@@ -198,7 +198,8 @@ test.describe('@smoke project regulations — code-neutral roles', () => {
     await openRegulations(page);
     await expect(page.getByTestId('role-state-concrete')).toHaveText('Applied');
     await expect(page.getByTestId('role-maturity-concrete')).toHaveText('Validated');
-    await expect(page.getByTestId('role-state-steel')).toHaveCount(0);   // unset
+    // A new Argentine project names a code for every topic, steel included.
+    await expect(page.getByTestId('role-state-steel')).toHaveText('Applied');
   });
 
   test('R4 — aggregate size is NOT owned here; it points at Materials', async ({ pro: page }) => {
@@ -258,15 +259,18 @@ test.describe('@smoke pending load-regulation change', () => {
     await expect(page.getByRole('button', { name: /Auto-generate from code/i })).toBeVisible();
   });
 
-  test('R5c — Cancel change reverts to the applied binding', async ({ pro: page }) => {
-    await openRegulations(page);
-    await page.getByTestId('role-select-seismic').selectOption('inpres103-2018');
-    await expect(page.getByTestId('role-state-seismic')).toHaveText('Pending');
-    await page.getByTestId('pending-cancel').click();
-    await expect(page.getByTestId('pending-load-change')).toBeHidden();
-    // Back to what was applied: no seismic regulation.
-    await expect(page.getByTestId('role-state-seismic')).toHaveCount(0);
-    await expect(page.getByTestId('role-select-seismic')).toHaveValue('');
+  test.describe('a project whose family has no seismic code', () => {
+    test.use({ appCountry: 'GB' });
+    test('R5c — Cancel change reverts to the applied binding', async ({ pro: page }) => {
+      await openRegulations(page);
+      await page.getByTestId('role-select-seismic').selectOption('en1998-1');
+      await expect(page.getByTestId('role-state-seismic')).toHaveText('Pending');
+      await page.getByTestId('pending-cancel').click();
+      await expect(page.getByTestId('pending-load-change')).toBeHidden();
+      // Back to what was applied: no seismic regulation.
+      await expect(page.getByTestId('role-state-seismic')).toHaveCount(0);
+      await expect(page.getByTestId('role-select-seismic')).toHaveValue('');
+    });
   });
 
   test('R5d — a design-only change applies in place, with no pending banner', async ({ pro: page }) => {
@@ -334,14 +338,20 @@ test.describe('@smoke regulation-backed load generation', () => {
     await expect(page.getByTestId('al-preview-btn')).toBeVisible();
   });
 
-  test('R10 — seismic is disabled until a seismic regulation is bound, and says why', async ({ pro: page }) => {
-    await openDialog(page);
-    await alSection(page, 'seismic');
-    await expect(page.getByTestId('al-enable-seismic')).toBeDisabled();
-    const why = page.getByTestId('al-seismic-unavailable');
-    await expect(why).toBeVisible();
-    await expect(why).toContainText(/need a seismic code/i);
-    await expect(page.getByTestId('al-goto-regulations')).toBeVisible();
+  test.describe('a project whose family has no seismic code', () => {
+    test.use({ appCountry: 'GB' });
+    test('R10 — seismic is disabled until a seismic regulation is bound, and says why', async ({ pro: page }) => {
+      await loadModel(page, 'rc-design-qa-8');
+      await page.getByTestId('pr-stage-model').click();
+      await page.getByTestId('pr-cmd-loads').click();
+      await page.getByTestId('pro-auto-loads-btn').click();
+      await alSection(page, 'seismic');
+      await expect(page.getByTestId('al-enable-seismic')).toBeDisabled();
+      const why = page.getByTestId('al-seismic-unavailable');
+      await expect(why).toBeVisible();
+      await expect(why).toContainText(/need a seismic code/i);
+      await expect(page.getByTestId('al-goto-regulations')).toBeVisible();
+    });
   });
 
   test('R11 — binding the seismic role enables seismic loads', async ({ pro: page }) => {

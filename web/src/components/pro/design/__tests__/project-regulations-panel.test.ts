@@ -1,5 +1,8 @@
 import { render } from 'svelte/server';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { modelStore } from '../../../../lib/store';
+import { regulationsForCountry } from '../../../../lib/codes/country-defaults';
+import { REGULATIONS_SCHEMA_VERSION } from '../../../../lib/codes/roles';
 import ProjectRegulationsPanel from '../ProjectRegulationsPanel.svelte';
 import { setLocale } from '../../../../lib/i18n/store.svelte';
 import { unifiedPlates } from '../../../../lib/features';
@@ -9,7 +12,10 @@ const select = (li: string) => li.match(/<select[\s\S]*?<\/select>/)?.[0] ?? '';
 const editions = (li: string) => li.match(/<select[^>]*data-testid="role-edition-[\s\S]*?<\/select>/)?.[0] ?? '';
 const beforeInfo = (li: string) => li.slice(0, li.indexOf('<details'));
 
+const project = (country: string) => { modelStore.model.regulations = { version: REGULATIONS_SCHEMA_VERSION, roles: regulationsForCountry(country) }; };
+
 describe('the project regulations panel', () => {
+  beforeEach(() => project('AR'));
   afterEach(() => setLocale('en'));
 
   it('shows each topic as its name and its list, with the rest behind More information', () => {
@@ -54,5 +60,14 @@ describe('the project regulations panel', () => {
     expect(wind).toContain('value="asce7-22-wind"');
     if (unifiedPlates()) for (const id of ['en1991-1-4', 'en1991-1-4-uk', 'asce7-22-wind', 'ts498-1997-wind']) expect(wind).toMatch(new RegExp(`<option value="${id}">`));
     else expect(wind).toMatch(/<option value="en1991-1-4"[^>]*disabled/);
+  });
+
+  it('says a load topic the bound family has no code for does not apply, rather than that none was chosen', () => {
+    setLocale('en');
+    project('US');
+    const thermal = select(row(render(ProjectRegulationsPanel).body, 'thermal'));
+    expect(thermal).toContain('not covered by this family');
+    project('AR');
+    expect(select(row(render(ProjectRegulationsPanel).body, 'thermal'))).not.toContain('not covered by this family');
   });
 });
