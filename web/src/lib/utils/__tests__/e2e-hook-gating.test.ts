@@ -15,7 +15,7 @@
  */
 
 import { describe, it, expect, afterAll } from 'vitest';
-import { bundleScripts, HOOK_MARKERS } from '../../../../scripts/check-e2e-hooks';
+import { bundleScripts, HOOK_MARKERS } from '../../../../scripts/e2e-hook-bundle';
 import { readFileSync, rmSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';

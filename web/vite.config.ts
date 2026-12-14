@@ -293,6 +293,9 @@ const INCLUDED_SWITCH_ON_UNIT_TESTS = [...switchOnUnitFiles, ...sharedSwitchOnUn
  */
 const RESULTS_SNAPSHOT_TESTS = ['src/lib/results-snapshot/__tests__/**'];
 
+const checkHooksInSiteJob = process.env.GITHUB_ACTIONS === 'true' && process.env.GITHUB_JOB === 'web-build'
+  && process.env.STABILEO_E2E_HOOKS_JOB === 'site-e2e';
+
 const PRODUCTION_BUILD_TESTS = [
   'src/components/edu/__tests__/exam-deadline-overlap.test.ts',
   'src/lib/__tests__/route-worker-footprint.test.ts',
@@ -554,11 +557,7 @@ const baseConfig = defineConfig({
         test: {
           name: 'build',
           setupFiles: ['./vitest.setup.ts'],
-          include: PRODUCTION_BUILD_TESTS,
-          // Only the CI Web Build job delegates the positive check to the real Playwright build.
-          exclude: process.env.GITHUB_ACTIONS === 'true' && process.env.GITHUB_JOB === 'web-build'
-            && process.env.STABILEO_E2E_HOOKS_JOB === 'site-e2e'
-            ? ['src/lib/utils/__tests__/e2e-hook-bundle.test.ts'] : [],
+          include: PRODUCTION_BUILD_TESTS.filter(file => !checkHooksInSiteJob || file !== 'src/lib/utils/__tests__/e2e-hook-bundle.test.ts'),
           // Forks here on purpose: this test shells out to real builds, and a child
           // process tree belongs to a process, not to a thread of the coordinator.
           pool: 'forks',

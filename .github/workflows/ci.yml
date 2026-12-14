@@ -1979,7 +1979,7 @@ jobs:
       - name: Build and production-build tests
         env:
           # CI OK requires the positive check on this commit. Keep the production exclusion check here.
-          STABILEO_E2E_HOOKS_JOB: site-e2e
+          STABILEO_E2E_HOOKS_JOB: ${{ needs.changes.outputs.web == 'true' && 'site-e2e' || '' }}
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
           NO_WALL_CLOCK: ${{ runner.environment == 'self-hosted' && '1' || '' }}
         run: |
@@ -2678,7 +2678,7 @@ jobs:
       - timing-budgets
     steps:
       - name: Require the E2E hook check for this build
-        if: needs.changes.outputs.web_build == 'true'
+        if: needs.changes.outputs.web == 'true'
         env:
           HOOKS_SHA: ${{ needs.site-e2e.outputs.hooks_sha }}
         run: test "$HOOKS_SHA" = "$GITHUB_SHA"
