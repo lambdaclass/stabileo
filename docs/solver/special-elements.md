@@ -22,7 +22,7 @@ and in the open-questions table.
 | Cable solver | `engine/src/solver/cable.rs`: `solve_cable_2d`, `solve_cable_3d`, `ernst_factor`, `ernst_diff(_2d/_3d)`, `horizontal_projection_2d/3d` |
 | Curved beam | `engine/src/element/curved_beam.rs`: `expand_curved_beam`, `check_curved_beam_sizes`, `fix_arc_direction`, `intersect_lines`; `engine/src/solver/linear.rs`: `expand_curved_beams_3d` |
 | Connector | `engine/src/element/connector.rs`: `connector_stiffness_2d/3d`, `connector_element_2d/3d`, `restrict`, `validate_connectors`, `corotational_connectors_2d/3d`, `refuse_for_corotational_2d/3d` |
-| Fiber element | `engine/src/element/fiber_beam.rs`: `material_response`, `steel_bilinear_response`, `concrete_hognestad_response`, `section_response_2d/3d`, `gauss_lobatto_points`, `b_matrix_2d/3d`, `fiber_element_response_2d/3d`, `rectangular_fiber_section`, `wide_flange_fiber_section` |
+| Fiber element | `engine/src/element/fiber_beam.rs`: `material_response`, `steel_bilinear_response`, `concrete_hognestad_response`, `mander_constants`, `concrete_mander_response`, `section_response_2d/3d`, `gauss_lobatto_points`, `b_matrix_2d/3d`, `fiber_element_response_2d/3d`, `rectangular_fiber_section`, `wide_flange_fiber_section` |
 | Fiber solver (element side) | `engine/src/solver/fiber_nonlinear.rs`: `assemble_fiber_elements(_3d)`, `assemble_elastic_elements(_3d)`, `fiber_member_forces_2d/3d` |
 
 ---
@@ -415,6 +415,30 @@ The descending branch keeps the reported tangent negative (so $k_t$ can be indef
 compression the law is **nonlinear elastic**: no unloading branch and crushing is not
 remembered; only cracking is (SP-8, pinned). No tension stiffening, no confinement model.
 
+**Mander concrete** (`concrete_mander`; Mander, Priestley & Park 1988; compression negative;
+$f'_{co}$, $f'_{cc}$, $\varepsilon_{co}$, $E_c$, optional $\varepsilon_{cu}$, $\varepsilon_{sp}$, $f_t$).
+With $E_c = 5000\sqrt{f'_{co}}$ MPa unless given, $\varepsilon_{cc} = \varepsilon_{co}[1 + 5(f'_{cc}/f'_{co} - 1)]$,
+$E_\text{sec} = f'_{cc}/\varepsilon_{cc}$, $r = E_c/(E_c - E_\text{sec})$, $x = |\varepsilon|/\varepsilon_{cc}$:
+
+$$
+\sigma = \begin{cases}
+-f'_{cc}\,x r/(r - 1 + x^r) & \text{compression}\\
+-\sigma_2\,(\varepsilon_{sp} - |\varepsilon|)/(\varepsilon_{sp} - 2\varepsilon_{co}) & 2\varepsilon_{co} < |\varepsilon| < \varepsilon_{sp}\ (\text{cover, } f'_{cc} = f'_{co};\ \sigma_2 \text{ the curve at } 2\varepsilon_{co})\\
+0 \ (E_t = 10^{-6}) & |\varepsilon| > \varepsilon_{cu} \text{ (first hoop fracture) or } |\varepsilon| \ge \varepsilon_{sp} \text{ (spalled)}\\
+E_c\varepsilon & 0<\varepsilon\le f_t/E_c,\ \text{never cracked}\\
+0 \ (E_t = 10^{-6}) & \text{otherwise (cracked, permanent)}
+\end{cases}
+$$
+
+The tangent is the exact derivative, $E_t = f'_{cc} r(r-1)(1-x^r)/(\varepsilon_{cc}(r-1+x^r)^2)$ on the
+curve ($E_c$ at the origin, zero at the peak, negative past it). The confined strength
+$f'_{cc}$ and the strain $\varepsilon_{cu}$ at first hoop fracture come from the transverse steel
+(the paper's confinement coefficient, five-parameter strength surface and energy balance) and are
+inputs here. Like Hognestad's law it is nonlinear elastic in compression (SP-19): the paper's
+unloading and reloading rules and its strain-rate factors are not implemented, so it is meant for
+monotonic loading. Parameters without a curve ($E_c \le E_\text{sec}$, $f'_{cc} < f'_{co}$,
+$\varepsilon_{sp} \le 2\varepsilon_{co}$ or a confined $\varepsilon_{sp}$) are refused by both fiber solvers.
+
 **Elastic**: $\sigma = E\varepsilon$.
 
 ### 4.5 Force recovery and what the solver reports
@@ -488,6 +512,8 @@ a subdivision angle; no mass or modal test specific to curved beams beyond the f
   kinematic hardening).
 - E. Hognestad, *A Study of Combined Bending and Axial Load in RC Members*, Univ. Illinois Bull.
   399, 1951.
+- J. B. Mander, M. J. N. Priestley, R. Park, "Theoretical stress-strain model for confined concrete",
+  *Journal of Structural Engineering* 114(8), 1804–1826, 1988.
 - M. Abramowitz, I. Stegun, *Handbook of Mathematical Functions*, §25.4.32 (Lobatto quadrature).
 
 ## Discrepancies and open questions for review
@@ -514,6 +540,7 @@ All tests are in `engine/tests/derivation_special_elements.rs` unless stated.
 | SP-16 | Zero-length 3D connector axes are $e_x=X$, $e_y=-Z$, $e_z=Y$ (its own reference rule), so `k_shear` acts along global Z and `k_shear_z` along Y; the "local Y" in the type doc is not the frame's local y. | DOCUMENTED-CHOICE | `connector_zero_length_3d_axis_mapping` |
 | SP-17 | 3D connector triad is discontinuous where its reference switches ($|e_{x,X}|=0.9$) for directions with a Z component, and has no user orientation input: anisotropic transverse springs change by O(k) between nearly parallel connectors. | OPEN | `connector_3d_axes_are_continuous_in_direction` |
 | SP-18 | Fiber solvers return an empty `reactions` list. | OPEN | `fiber_solver_reports_reactions` |
+| SP-19 | Mander concrete is nonlinear-elastic in compression like Hognestad's (SP-8): a returning strain follows the monotonic envelope; the paper's cyclic rules (its Eqs. 31–52) are not implemented. | DOCUMENTED-CHOICE | `fiber_beam.rs::concrete_mander_is_history_free_in_compression` |
 
 ### Cable validity outside cable analysis (SP-14)
 
