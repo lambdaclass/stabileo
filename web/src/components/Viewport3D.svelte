@@ -2629,14 +2629,13 @@
   let aiGhostFramedAt = 0;
   $effect(() => {
     void livePreview.revision;
-    const withSections = uiStore.renderMode3D !== 'wireframe';
     if (!scene) return;
     const frag = livePreview.fragment;
     disposePreviewSolids(aiSolids);
     aiSolids = null;
     if (!frag) { aiGhost?.hide(); aiGhostExtent = ''; invalidate(); return; }
     if (!aiGhost) aiGhost = new PlacementGhost(scene, 0x4ecdc4);
-    if (withSections && livePreview.solids.length) {
+    if (livePreview.solids.length) {
       aiGhost.hide();
       aiSolids = previewSolidsGroup(livePreview.solids, 0x4ecdc4);
       scene.add(aiSolids);

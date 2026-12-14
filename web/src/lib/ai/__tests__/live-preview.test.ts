@@ -58,6 +58,31 @@ describe('the ghost of a tool input written so far', () => {
     expect(previewOf('create_building', null)).toBeNull();
   });
 
+  it('a free model carries each member\'s catalogue profile, a thin bar when it has none, and its repeated sectors', () => {
+    const g = previewOf('create_model', {
+      analysisMode: '3d',
+      sections: [{ id: 1, name: 'IPE 300' }, { id: 2, name: 'my plate girder' }],
+      nodes: [{ id: 1, x: 0, y: 0, z: 0 }, { id: 2, x: 0, y: 0, z: 4 }, { id: 3, x: 6, y: 0, z: 4 }],
+      elements: [{ nodeI: 1, nodeJ: 2, sectionId: 1 }, { nodeI: 2, nodeJ: 3, sectionId: 2 }],
+    })!;
+    expect(g.solids).toEqual([
+      { kind: 'member', a: [0, 0, 0], b: [0, 0, 4], w: 0.15, h: 0.3, profile: 'IPE 300' },
+      { kind: 'member', a: [0, 0, 4], b: [6, 0, 4], w: 0.06, h: 0.06 },
+    ]);
+    const hex = previewOf('create_model', {
+      analysisMode: '3d',
+      sections: [{ id: 1, name: 'HEB 200' }],
+      nodes: [{ id: 1, x: 0, y: 0, z: 11 }, { id: 2, x: 30, y: 0, z: 8 }],
+      elements: [{ nodeI: 1, nodeJ: 2, sectionId: 1 }],
+      repeat: [{ copies: 5, rotate_deg: 60 }],
+    })!;
+    expect(hex.nodes).toHaveLength(7);
+    expect(hex.elements).toHaveLength(6);
+    expect(hex.solids.every((s) => s.kind === 'member' && s.profile === 'HEB 200')).toBe(true);
+    const half = previewOf('create_model', { analysisMode: '3d', nodes: [{ id: 1, x: 0, y: 0, z: 0 }, { id: 2, x: 1, y: 0, z: 0 }], elements: [{ nodeI: 1, nodeJ: 2 }], repeat: [{ copies: 2 }] })!;
+    expect(half.elements).toHaveLength(1);
+  });
+
   it('carries the sizes for a view with sections: columns and hanging beams, slabs and walls with their thickness', () => {
     const g = previewOf('create_building', {
       axes_x: [0, 5], axes_y: [0, 4], column_section: { b: 0.4, h: 0.3 }, beam_section: { b: 0.25, h: 0.5 }, slab_thickness: 0.15, wall_thickness: 0.2,

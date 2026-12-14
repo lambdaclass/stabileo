@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import type { PreviewSolid } from '../ai/live-preview.svelte';
 import { disposeObject } from './selection-helpers';
+import { createSectionShape } from './section-profiles';
+import { profileByName } from '../data/steel-profiles';
+import { fromCatalogue } from '../ai/capabilities/sections';
+import type { Section } from '../store/model.svelte';
 
 type V = [number, number, number];
 const noRaycast = () => {};
@@ -20,16 +24,62 @@ function prism(a: V, b: V, u: V, v: V, w: number, h: number, shift: V = [0, 0, 0
   return out;
 }
 
-function memberCorners(s: Extract<PreviewSolid, { kind: 'member' }>): V[] {
+type Member = Extract<PreviewSolid, { kind: 'member' }>;
+
+function memberFrame(s: Member): { u: V; v: V; shift: V } {
   const d = unit(sub(s.b, s.a));
   if (Math.abs(d[2]) > 0.99) {
     const r = ((s.angle ?? 0) * Math.PI) / 180;
-    const u: V = [Math.cos(r), Math.sin(r), 0], v: V = [-Math.sin(r), Math.cos(r), 0];
-    return prism(s.a, s.b, u, v, s.w, s.h);
+    return { u: [Math.cos(r), Math.sin(r), 0], v: [-Math.sin(r), Math.cos(r), 0], shift: [0, 0, 0] };
   }
   const u = unit(cross([0, 0, 1], d));
   const v = unit(cross(d, u));
-  return prism(s.a, s.b, u, v, s.w, s.h, s.hang ? mul(v, -s.h / 2) : [0, 0, 0]);
+  return { u, v, shift: s.hang ? mul(v, -s.h / 2) : [0, 0, 0] };
+}
+
+function memberCorners(s: Member): V[] {
+  const { u, v, shift } = memberFrame(s);
+  return prism(s.a, s.b, u, v, s.w, s.h, shift);
+}
+
+/** A catalogue profile's outline in metres, x across and y up, with its cap triangulated. */
+interface Outline { rings: THREE.Vector2[][]; points: THREE.Vector2[]; tris: number[][] }
+
+const outlines = new Map<string, Outline | null>();
+
+function outlineOf(name: string): Outline | null {
+  if (outlines.has(name)) return outlines.get(name)!;
+  let out: Outline | null = null;
+  const p = profileByName(name);
+  if (p) {
+    const sec = fromCatalogue(p);
+    const shape = createSectionShape({ ...sec, t: sec.tw } as unknown as Section);
+    if (shape) {
+      const { shape: contour, holes } = shape.extractPoints(4);
+      const tris = THREE.ShapeUtils.triangulateShape(contour, holes);
+      if (tris.length) out = { rings: [contour, ...holes], points: [contour, ...holes].flat(), tris };
+    }
+  }
+  outlines.set(name, out);
+  return out;
+}
+
+function pushProfile(s: Member, o: Outline, tris: number[], edges: number[]): void {
+  const { u, v, shift } = memberFrame(s);
+  const at = (end: V, q: THREE.Vector2): V => add(add(end, shift), add(mul(u, q.x), mul(v, q.y)));
+  for (const [i, j, k] of o.tris) {
+    tris.push(...at(s.a, o.points[i]!), ...at(s.a, o.points[k]!), ...at(s.a, o.points[j]!));
+    tris.push(...at(s.b, o.points[i]!), ...at(s.b, o.points[j]!), ...at(s.b, o.points[k]!));
+  }
+  for (const ring of o.rings) {
+    ring.forEach((q, i) => {
+      const r = ring[(i + 1) % ring.length]!;
+      const qa = at(s.a, q), ra = at(s.a, r), qb = at(s.b, q), rb = at(s.b, r);
+      tris.push(...qa, ...ra, ...rb, ...qa, ...rb, ...qb);
+      edges.push(...qa, ...ra, ...qb, ...rb);
+    });
+  }
+  if (o.rings[0]!.length <= 16) for (const q of o.rings[0]!) edges.push(...at(s.a, q), ...at(s.b, q));
 }
 
 /** Box faces of a prism's eight corners (four bottom, four top), as triangles. */
@@ -61,7 +111,11 @@ export function previewSolidsGroup(solids: readonly PreviewSolid[], color: numbe
     for (const i of BOX_EDGES) edges.push(...c[i]!);
   };
   for (const s of solids) {
-    if (s.kind === 'member') pushBox(memberCorners(s));
+    if (s.kind === 'member') {
+      const o = s.profile ? outlineOf(s.profile) : null;
+      if (o) pushProfile(s, o, tris, edges);
+      else pushBox(memberCorners(s));
+    }
     else if (s.kind === 'wall') {
       const zm = (s.z0 + s.z1) / 2, a: V = [s.a[0], s.a[1], zm], b: V = [s.b[0], s.b[1], zm];
       pushBox(prism(a, b, unit(cross([0, 0, 1], unit(sub(b, a)))), [0, 0, 1], s.t, s.z1 - s.z0));
