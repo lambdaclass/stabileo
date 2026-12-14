@@ -4,7 +4,7 @@
     "research": true,
     "tools": true,
     "globalAxes": false,
-    "proPlatesUnified": false,
+    "proPlatesUnified": true,
     "proRcSheets": true,
     "diagramGame": true
   },

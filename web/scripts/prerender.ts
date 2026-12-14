@@ -286,6 +286,13 @@ async function capture(page: Page, base: string, locale: Locale, path: string) {
         if (name.startsWith('data-') && name !== 'data-engine') canvas.removeAttribute(name);
       }
     }
+    // A control's current value is a property, which innerHTML drops: without these the copy shows every slider at its midpoint.
+    for (const input of document.querySelectorAll<HTMLInputElement>('#app input')) {
+      if (input.type === 'checkbox' || input.type === 'radio') input.toggleAttribute('checked', input.checked);
+      else if (input.type !== 'password' && input.type !== 'file') input.setAttribute('value', input.value);
+    }
+    for (const select of document.querySelectorAll<HTMLSelectElement>('#app select')) for (const option of select.options) option.toggleAttribute('selected', option.selected);
+    for (const area of document.querySelectorAll<HTMLTextAreaElement>('#app textarea')) area.textContent = area.value;
     for (const control of document.querySelectorAll('#app form, #app input, #app select, #app textarea')) control.setAttribute('inert', '');
     return { head: document.head.innerHTML, body: document.querySelector('#app')?.innerHTML ?? '' };
   });

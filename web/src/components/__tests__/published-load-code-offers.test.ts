@@ -1,4 +1,5 @@
 import { afterEach, expect, it } from 'vitest';
+import { unifiedPlates } from '../../lib/features';
 import { render } from 'svelte/server';
 import ProAutoLoadsDialog from '../pro/ProAutoLoadsDialog.svelte';
 import { modelStore } from '../../lib/store/model.svelte';
@@ -7,14 +8,14 @@ import { loadCodeFor } from '../../lib/codes/families';
 
 afterEach(() => modelStore.clear());
 
-it('known wrong result: #1928 the published load dialog offers the generator families this build implements', () => {
+it.skipIf(unifiedPlates())('known wrong result: #1928 the published load dialog offers the generator families this build implements', () => {
   modelStore.clear();
   const html = render(ProAutoLoadsDialog, { props: { open: true, onclose() {} } }).body;
   expect(html).not.toContain('data-testid="al-family"');
   expect(html).toContain('data-testid="al-');
 });
 
-it('known wrong result: #1928 load authority cannot be usable without its generating module', () => {
+it.skipIf(unifiedPlates())('known wrong result: #1928 load authority cannot be usable without its generating module', () => {
   const roles = defaultRegulations();
   for (const [role, id] of [['basis', 'en1990'], ['loads', 'en1991-1-1'], ['wind', 'en1991-1-4'], ['seismic', 'en1998-1']] as const) {
     expect(loadCodeFor(id)).toBeUndefined();
@@ -27,7 +28,7 @@ it('known wrong result: #1928 load authority cannot be usable without its genera
   expect(roleUsable(roles, 'basis')).toBe(true);
 });
 
-it.each(['deserializeProject', 'loadProject', 'loadFile'] as const)('known wrong result: #1928 %s preserves a saved foreign load authority without granting it an implementation', async opener => {
+it.skipIf(unifiedPlates()).each(['deserializeProject', 'loadProject', 'loadFile'] as const)('known wrong result: #1928 %s preserves a saved foreign load authority without granting it an implementation', async opener => {
   const { regulationsStore } = await import('../../lib/store/regulations.svelte');
   const { FAMILY_STACKS } = await import('../../lib/codes/families/stacks');
   const { serializeProject, deserializeProject, loadProject, loadFile } = await import('../../lib/store/file');

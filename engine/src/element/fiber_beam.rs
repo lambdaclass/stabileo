@@ -47,11 +47,79 @@ pub enum FiberMaterial {
         #[serde(default)]
         ft: f64,
     },
+    /// Mander, Priestley & Park (1988) concrete, confined or unconfined, under
+    /// monotonic compression: Popovics' curve through (ε_cc, f'cc) with
+    /// ε_cc = ε_co [1 + 5 (f'cc/f'co − 1)], r = E_c / (E_c − f'cc/ε_cc).
+    /// Like Hognestad it is nonlinear-elastic in compression: a returning
+    /// strain follows the envelope back, the paper's cyclic rules are not used.
+    #[serde(rename = "concrete_mander")]
+    ConcreteMander {
+        /// Unconfined strength f'co (MPa, positive)
+        fco: f64,
+        /// Peak stress f'cc (MPa): the confined strength, or f'co for unconfined concrete
+        fcc: f64,
+        /// Strain at f'co of unconfined concrete
+        #[serde(default = "default_eps_c0")]
+        eps_co: f64,
+        /// Initial tangent modulus (MPa), 5000·√f'co when omitted
+        #[serde(default)]
+        ec: Option<f64>,
+        /// Compressive strain at which the curve ends (first hoop fracture);
+        /// beyond it the fiber carries no stress
+        #[serde(default)]
+        eps_cu: Option<f64>,
+        /// Spalling strain of unconfined cover (requires fcc = fco): past
+        /// 2·ε_co the stress falls on a straight line to zero at ε_sp
+        #[serde(default)]
+        eps_sp: Option<f64>,
+        /// Tensile strength (MPa), linear at E_c up to it; 0 for no tension
+        #[serde(default)]
+        ft: f64,
+    },
     /// Elastic material (for validation)
     #[serde(rename = "elastic")]
     Elastic {
         e: f64,
     },
+}
+
+impl FiberMaterial {
+    /// Parameters a material needs to be evaluated; only Mander concrete has
+    /// conditions beyond finiteness (its curve exists only for E_c > E_sec).
+    pub fn validate(&self) -> Result<(), String> {
+        let FiberMaterial::ConcreteMander { fco, fcc, eps_co, ec, eps_cu, eps_sp, ft } = self else {
+            return Ok(());
+        };
+        let fail = |what: &str| Err(format!("Mander concrete (concrete_mander): {what}"));
+        if !(fco.is_finite() && *fco > 0.0) {
+            return fail("fco must be a positive strength in MPa");
+        }
+        if !(fcc.is_finite() && *fcc >= *fco) {
+            return fail("fcc must be finite and at least fco");
+        }
+        if !(eps_co.is_finite() && *eps_co > 0.0) {
+            return fail("eps_co must be a positive strain");
+        }
+        if !(ft.is_finite() && *ft >= 0.0) {
+            return fail("ft must be finite and not negative");
+        }
+        let (_, _, r) = mander_constants(*fco, *fcc, *eps_co, *ec);
+        if !(r.is_finite() && r > 1.0) {
+            return fail("the initial modulus ec must exceed the secant modulus fcc / eps_cc at the peak");
+        }
+        if eps_cu.is_some_and(|e| !(e.is_finite() && e > 0.0)) {
+            return fail("eps_cu must be a positive strain");
+        }
+        if let Some(sp) = eps_sp {
+            if *fcc != *fco {
+                return fail("eps_sp describes unconfined cover; give fcc = fco");
+            }
+            if !(sp.is_finite() && *sp > 2.0 * eps_co) {
+                return fail("eps_sp must exceed 2·eps_co");
+            }
+        }
+        Ok(())
+    }
 }
 
 fn default_hardening() -> f64 { 0.01 }
@@ -98,6 +166,9 @@ pub fn material_response(
         }
         FiberMaterial::ConcreteHognestad { fc, eps_c0, eps_cu, ft } => {
             concrete_hognestad_response(*fc, *eps_c0, *eps_cu, *ft, strain, state)
+        }
+        FiberMaterial::ConcreteMander { fco, fcc, eps_co, ec, eps_cu, eps_sp, ft } => {
+            concrete_mander_response(*fco, *fcc, *eps_co, *ec, *eps_cu, *eps_sp, *ft, strain, state)
         }
         FiberMaterial::Elastic { e } => {
             state.strain = strain;
@@ -201,6 +272,64 @@ fn concrete_hognestad_response(
         }
     }
 
+    (state.stress, state.tangent)
+}
+
+/// E_c, ε_cc and r of the Mander curve.
+pub fn mander_constants(fco: f64, fcc: f64, eps_co: f64, ec: Option<f64>) -> (f64, f64, f64) {
+    let ec = ec.unwrap_or(5000.0 * fco.sqrt());
+    let eps_cc = eps_co * (1.0 + 5.0 * (fcc / fco - 1.0));
+    let e_sec = fcc / eps_cc;
+    (ec, eps_cc, ec / (ec - e_sec))
+}
+
+/// Compressive stress (positive) and its slope dσ/dε of Popovics' curve at a
+/// compressive strain `eps` ≥ 0.
+fn mander_popovics(fcc: f64, eps_cc: f64, r: f64, eps: f64) -> (f64, f64) {
+    let x = eps / eps_cc;
+    let xr = x.powf(r);
+    let d = r - 1.0 + xr;
+    (fcc * x * r / d, fcc * r * (r - 1.0) * (1.0 - xr) / (eps_cc * d * d))
+}
+
+/// Mander concrete (compression negative). Cracking in tension is remembered,
+/// as in Hognestad's model; compression has no memory.
+#[allow(clippy::too_many_arguments)]
+fn concrete_mander_response(
+    fco: f64,
+    fcc: f64,
+    eps_co: f64,
+    ec: Option<f64>,
+    eps_cu: Option<f64>,
+    eps_sp: Option<f64>,
+    ft: f64,
+    strain: f64,
+    state: &mut FiberMaterialState,
+) -> (f64, f64) {
+    state.strain = strain;
+    let (ec, eps_cc, r) = mander_constants(fco, fcc, eps_co, ec);
+    if strain <= 0.0 {
+        let eps = -strain;
+        state.max_compression_strain = state.max_compression_strain.min(strain);
+        let ended = eps_cu.is_some_and(|cu| eps > cu) || eps_sp.is_some_and(|sp| eps >= sp);
+        let (sigma, slope) = if ended {
+            (0.0, 1e-6)
+        } else if let Some(sp) = eps_sp.filter(|_| eps > 2.0 * eps_co) {
+            let (s2, _) = mander_popovics(fcc, eps_cc, r, 2.0 * eps_co);
+            (s2 * (sp - eps) / (sp - 2.0 * eps_co), -s2 / (sp - 2.0 * eps_co))
+        } else {
+            mander_popovics(fcc, eps_cc, r, eps)
+        };
+        state.stress = -sigma;
+        state.tangent = slope;
+    } else if ft > 0.0 && !state.cracked && strain <= ft / ec {
+        state.stress = ec * strain;
+        state.tangent = ec;
+    } else {
+        state.cracked = true;
+        state.stress = 0.0;
+        state.tangent = 1e-6;
+    }
     (state.stress, state.tangent)
 }
 
@@ -692,6 +821,113 @@ mod tests {
         // At peak strain (negative = compression)
         let (sigma, _) = material_response(&mat, -0.002, &mut state);
         assert!((sigma - (-30.0)).abs() < 0.5, "At peak: σ should be ~-30 MPa, got {}", sigma);
+    }
+
+    fn mander(fcc: f64, eps_cu: Option<f64>, eps_sp: Option<f64>, ft: f64) -> FiberMaterial {
+        FiberMaterial::ConcreteMander { fco: 30.0, fcc, eps_co: 0.002, ec: None, eps_cu, eps_sp, ft }
+    }
+
+    fn stress(mat: &FiberMaterial, strain: f64) -> (f64, f64) {
+        material_response(mat, strain, &mut FiberMaterialState::new())
+    }
+
+    #[test]
+    fn concrete_mander_confined_curve_matches_closed_form_points() {
+        let mat = mander(45.0, None, None, 0.0);
+        let (ec, eps_cc, r) = mander_constants(30.0, 45.0, 0.002, None);
+        assert!((ec - 27_386.127_875_258_306).abs() < 1e-9);
+        assert!((eps_cc - 0.007).abs() < 1e-15, "eps_cc = eps_co [1 + 5 (fcc/fco - 1)]");
+        assert!((r - 1.306_742_412_691_328).abs() < 1e-12);
+        for (eps, expected) in [
+            (0.001, 21.797_477_336_441_712),
+            (0.0035, 41.354_061_220_625_93),
+            (0.007, 45.0),
+            (0.014, 42.296_004_621_309_11),
+            (0.03, 35.981_958_758_186_515),
+        ] {
+            let (sigma, _) = stress(&mat, -eps);
+            assert!((sigma + expected).abs() < 1e-11 * expected, "eps {eps}: {sigma} against -{expected}");
+        }
+        let (_, e0) = stress(&mat, 0.0);
+        assert!((e0 - ec).abs() < 1e-9 * ec, "initial tangent {e0} against Ec {ec}");
+        let (_, at_peak) = stress(&mat, -eps_cc);
+        assert!(at_peak.abs() < 1e-9 * ec, "slope at the peak {at_peak}");
+    }
+
+    #[test]
+    fn concrete_mander_tangent_is_the_derivative_of_the_stress() {
+        let cover = mander(30.0, None, Some(0.006), 0.0);
+        let core = mander(45.0, Some(0.03), None, 0.0);
+        for (mat, strains) in [(&core, [0.0005, 0.004, 0.009, 0.02, 0.029]), (&cover, [0.0005, 0.0015, 0.003, 0.0045, 0.0055])] {
+            for eps in strains {
+                let h = 1e-7;
+                let fd = (stress(mat, -eps + h).0 - stress(mat, -eps - h).0) / (2.0 * h);
+                let (_, tangent) = stress(mat, -eps);
+                assert!((tangent - fd).abs() < 1e-5 * (1.0 + fd.abs()), "eps {eps}: tangent {tangent}, central difference {fd}");
+            }
+        }
+    }
+
+    #[test]
+    fn concrete_mander_cover_spalls_on_a_straight_line_and_the_core_ends_at_eps_cu() {
+        let cover = mander(30.0, None, Some(0.006), 0.0);
+        assert!((stress(&cover, -0.002).0 + 30.0).abs() < 1e-12);
+        let s2 = 22.711_820_156_863_12;
+        assert!((stress(&cover, -0.004).0 + s2).abs() < 1e-11);
+        let (mid, slope) = stress(&cover, -0.005);
+        assert!((mid + s2 / 2.0).abs() < 1e-11 && (slope + s2 / 0.002).abs() < 1e-6, "{mid}, {slope}");
+        assert_eq!(stress(&cover, -0.006).0, 0.0);
+        assert_eq!(stress(&cover, -0.01).0, 0.0);
+        let core = mander(45.0, Some(0.03), None, 0.0);
+        assert!(stress(&core, -0.03).0 < -35.0, "the curve holds up to eps_cu");
+        assert_eq!(stress(&core, -0.0301).0, 0.0, "no stress past first hoop fracture");
+    }
+
+    #[test]
+    fn concrete_mander_tension_is_linear_to_ft_then_cracked_for_good() {
+        let mat = mander(30.0, None, None, 3.0);
+        let ec = 5000.0 * 30.0_f64.sqrt();
+        let mut st = FiberMaterialState::new();
+        let (s, t) = material_response(&mat, 1e-4, &mut st);
+        assert!((s - ec * 1e-4).abs() < 1e-12 && t == ec);
+        let _ = material_response(&mat, 2e-4, &mut st);
+        assert_eq!(material_response(&mat, 1e-5, &mut st).0, 0.0, "a cracked fibre stays cracked");
+        assert_eq!(stress(&mander(30.0, None, None, 0.0), 1e-5).0, 0.0);
+    }
+
+    #[test]
+    fn concrete_mander_is_history_free_in_compression() {
+        let mat = mander(45.0, Some(0.03), None, 0.0);
+        let mut st = FiberMaterialState::new();
+        let (first, _) = material_response(&mat, -0.004, &mut st);
+        let _ = material_response(&mat, -0.02, &mut st);
+        let (back, _) = material_response(&mat, -0.004, &mut st);
+        assert_eq!(first, back, "a returning strain follows the envelope");
+    }
+
+    #[test]
+    fn concrete_mander_refuses_parameters_without_a_curve() {
+        assert!(mander(45.0, Some(0.03), None, 0.0).validate().is_ok());
+        assert!(mander(30.0, None, Some(0.006), 0.0).validate().is_ok());
+        let bad = [
+            FiberMaterial::ConcreteMander { fco: 0.0, fcc: 30.0, eps_co: 0.002, ec: None, eps_cu: None, eps_sp: None, ft: 0.0 },
+            FiberMaterial::ConcreteMander { fco: 30.0, fcc: 25.0, eps_co: 0.002, ec: None, eps_cu: None, eps_sp: None, ft: 0.0 },
+            FiberMaterial::ConcreteMander { fco: 30.0, fcc: 30.0, eps_co: 0.002, ec: Some(15_000.0), eps_cu: None, eps_sp: None, ft: 0.0 },
+            mander(45.0, None, Some(0.006), 0.0),
+            mander(30.0, None, Some(0.003), 0.0),
+            mander(45.0, Some(-0.01), None, 0.0),
+            mander(30.0, None, None, -1.0),
+        ];
+        for m in bad {
+            assert!(m.validate().is_err(), "{m:?} should be refused");
+        }
+    }
+
+    #[test]
+    fn concrete_mander_reads_its_wire_form() {
+        let m: FiberMaterial = serde_json::from_str(r#"{"type":"concrete_mander","fco":30,"fcc":45,"eps_cu":0.03}"#).unwrap();
+        let FiberMaterial::ConcreteMander { eps_co, ec, eps_cu, eps_sp, ft, .. } = m else { panic!("{m:?}") };
+        assert_eq!((eps_co, ec, eps_cu, eps_sp, ft), (0.002, None, Some(0.03), None, 0.0));
     }
 
     #[test]

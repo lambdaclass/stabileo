@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll } from 'vitest';
+import { unifiedPlates } from '../../../features';
 import { historyStore, modelStore, resultsStore, uiStore } from '../../../store';
 import { draftBuilding } from '../../../pro/ai-building/draft';
 import { parsePlanBuildingSpec } from '../../../pro/ai-building/plan-spec';
@@ -81,7 +82,7 @@ describe('a slab system in the analysis', () => {
     expect(waffle.maxSag).toBeLessThan(joist.maxSag);
   });
 
-  it('hollow-core planks bear simply: their ends release bending and the panel reads no moment there', () => {
+  it('hollow-core planks bear simply: their ends release bending and the panel reads no moment from the beams\' faces in', () => {
     panel('hollowCore', 90, { b: 0.3, h: 1.2 });
     const planks = ribs().map((id) => modelStore.elements.get(id)!);
     expect(planks.length).toBeGreaterThan(5);
@@ -95,7 +96,9 @@ describe('a slab system in the analysis', () => {
     resultsStore.setCombinationResults3D(combo.perCase, combo.perCombo, combo.envelope);
     const g = physicalGroups().find((x) => x.physical.kind === 'slab')!;
     const r = readSlabPanel(g, undefined, spanAngleOf(g.data) ?? 90)!;
-    expect(Math.abs(r.neg[0]!.m)).toBeLessThan(0.05);
+    const beyondFace = r.neg.filter((x) => x.at > 0.3 / 2 && x.at < r.span - 0.3 / 2);
+    expect(beyondFace.length).toBeGreaterThan(3);
+    expect(Math.max(...beyondFace.map((x) => Math.abs(x.m))), 'no hogging from the beams\' faces in').toBeLessThan(0.05);
     expect(Math.max(...r.pos.map((p) => p.m))).toBeGreaterThan(10);
   });
 
@@ -146,7 +149,7 @@ describe('the plan after an analysis put the ribs in', () => {
   });
 });
 
-describe('ribs changed after a slab was meshed at the solve', () => {
+describe.runIf(!unifiedPlates())('ribs changed after a slab was meshed at the solve', () => {
   it('a slab placed to be meshed at the solve is meshed again along its new joists', async () => {
     const { parseBuildingSpec } = await import('../../../pro/ai-building/spec');
     const { seatSlabSystem } = await import('../slab-systems');

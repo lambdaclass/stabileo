@@ -357,6 +357,14 @@ export interface ConnectorElement {
   kBendY?: number;
   /** 3D only — bending stiffness about local Z (kN·m/rad). */
   kBendZ?: number;
+  /** Viscous dashpots on the deformations of the springs of the same name (kN·s/m, kN·m·s/rad).
+   *  Only the harmonic and time-history analyses read them; the spectral and reduction analyses refuse them. */
+  cAxial?: number;
+  cShear?: number;
+  cMoment?: number;
+  cShearZ?: number;
+  cBendY?: number;
+  cBendZ?: number;
 }
 
 // ─── Input ───────────────────────────────────────────────────────

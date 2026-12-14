@@ -9,6 +9,7 @@ import { uiStore } from '../store/ui.svelte';
 import { slabOutlines } from '../model/building/slab-outlines';
 import { spanAngleOf } from '../model/building/slab-span';
 import { buildingView } from '../store/building-view.svelte';
+import { buildTimelapse } from '../store/build-timelapse.svelte';
 import { storedCirculations } from '../model/building/circulation-on-plan';
 import { DETAILED_SLABS, type SlabDetailSpec, type StairDetailSpec, type WallDetailSpec } from '../three/slab-detail';
 import { byElement, modelColours, shellColourKey } from './model-colours.svelte';
@@ -16,9 +17,9 @@ import { COLORS } from '../three/selection-helpers';
 import { flightCorners3 } from '../model/building/circulation';
 import { RIB_GROUP_KIND } from '../model/building/slab-ribs';
 
-/** Whether the building is drawn as built: in PRO's solid and sections views, but not in the plan view, which draws the plan of formwork. */
+/** Whether the building is drawn as built: in PRO's solid and sections views, but not in the plan view, which draws the plan of formwork, nor while the build timelapse puts it up piece by piece. */
 export function asBuiltShown(): boolean {
-  return uiStore.analysisMode === 'pro' && (uiStore.renderMode3D === 'sections' || uiStore.renderMode3D === 'solid') && !uiStore.planView3D;
+  return uiStore.analysisMode === 'pro' && (uiStore.renderMode3D === 'sections' || uiStore.renderMode3D === 'solid') && !uiStore.planView3D && !buildTimelapse.active;
 }
 
 /** The slabs drawn as built, by group id. */
