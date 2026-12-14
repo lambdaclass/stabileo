@@ -9,7 +9,7 @@ defmodule StabileoMarketing.AdminAccounts do
   alias StabileoRepo.Repo
   alias StabileoRepo.Schemas.{AccountMilestone, SignupSource}
 
-  @channels ~w(google meta search social referral email direct other)
+  @channels SignupSource.channels()
   @source_fields ~w(channel paid placement utm_source utm_medium utm_campaign utm_content utm_term referrer landing_path trigger first_seen_at inserted_at)a
 
   @impl true
