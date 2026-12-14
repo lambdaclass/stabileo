@@ -269,12 +269,12 @@ describe('a tool call that cannot be read', () => {
     expect(err.message).toContain('"create_bridge" call could not be read');
   });
 
-  it('keeps the call as made and what it cost, so the panel keeps the turn in the history', async () => {
+  it('keeps the call as made and what both attempts cost, so the panel keeps the turn in the history', async () => {
     answer([{ type: 'tool_use', name: 'create_beam', input: { span: '6', interpretation: 'a' } }]);
     const err = await buildModel({ provider: 'anthropic', apiKey: KEY }, 'Build a beam', 'en', '2d').catch((e) => e);
     expect(err).toBeInstanceOf(AiToolCallError);
     expect(err.rawAiResponse).toBe('tool_call: create_beam({"span":"6","interpretation":"a"})');
-    expect(err.meta).toMatchObject({ inputTokens: 11, outputTokens: 42 });
+    expect(err.meta).toMatchObject({ inputTokens: 22, outputTokens: 84 });
   });
 
   it('edit tools are offered only with a model to edit', async () => {

@@ -47,6 +47,8 @@
   </div>
   {#if review === 'running'}
     <p class="running"><span class="spinner"></span>{t('senior.running')}</p>
+  {:else if items.length === 0}
+    <p class="running" data-testid="senior-nothing">{t('senior.nothing')}</p>
   {:else}
     <ul class="items">
       {#each items as i (i.key)}

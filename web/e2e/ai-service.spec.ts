@@ -356,6 +356,7 @@ test.describe('@smoke AI through a connected OpenRouter account', () => {
     expect(completions[0].body.model).toBe('anthropic/claude-opus-5.5');
     expect(stabileoAi).toEqual([]);
 
+    await page.getByTestId('ai-menu').click();
     await page.getByTestId('ai-key-manage').click();
     await expect(page.getByTestId('ai-openrouter-manage')).toHaveAttribute('href', /^https:\/\/openrouter\.ai\/keys\/[0-9a-f]{64}$/);
     await page.getByTestId('ai-key-forget').click();

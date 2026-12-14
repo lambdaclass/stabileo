@@ -378,6 +378,8 @@ export interface BuildOptions {
   images?: LlmImage[];
   pro?: boolean;
   onProgress?: (p: LlmProgress) => void;
+  /** A mode the person chose: `build` always answers with a tool, `ask` never gets one. */
+  intent?: 'build' | 'ask';
 }
 
 export const aiTakesImages = (): boolean => aiKeys.active !== null;

@@ -1,5 +1,6 @@
 // Keys whose right translation is the English text itself: names of standards, symbols, units.
 export const SAME_AS_ENGLISH: readonly string[] = [
+  'ai.mode.auto',
   'admin.ads.kpi.ctr',
   'admin.ads.kpi.cpc',
   "account.menuLabel",

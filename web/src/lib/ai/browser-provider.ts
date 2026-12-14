@@ -45,6 +45,7 @@ import {
   reviewSystemPrompt,
 } from './prompts';
 import { failedCallTurn } from './conversation';
+import { MODE_NOTE } from './modes';
 import { AiProviderError, withoutKey, type LlmProvider, type LlmRequest, type LlmResponse } from './providers/types';
 
 async function providerFor(creds: AiCredentials): Promise<LlmProvider> {
@@ -350,14 +351,17 @@ export async function buildModel(
   const current = currentSnapshot ? { ...currentSnapshot, analysisMode: mode } : undefined;
   const pro = opts.pro === true;
   const { system, context } = buildPromptParts(sanitizeLocale(locale), mode, modelContext, current, axesStore.frame, pro);
-  const conversation = buildConversation(description, messages, solverDiagnostics, opts.images);
+  const said = buildConversation(description, messages, solverDiagnostics, opts.images);
+  const conversation = opts.intent
+    ? said.map((m, i) => (i === said.length - 1 ? { ...m, content: `${m.content}\n\n${MODE_NOTE[opts.intent!]}` } : m))
+    : said;
   checkPromptSize(system, context + conversation.map((m) => m.content).join(''));
   const request: LlmRequest = {
     system,
     ...(context ? { context: context.trim() } : {}),
     messages: conversation,
     maxTokens: BUILD_MAX_TOKENS,
-    tools: toolDefinitions(mode, current !== undefined, pro),
+    ...(opts.intent === 'ask' ? {} : { tools: toolDefinitions(mode, current !== undefined, pro) }),
     signal,
     effort: 'medium',
     onProgress: opts.onProgress,
@@ -377,10 +381,13 @@ export async function buildModel(
     built = parse(resp);
   } catch (err) {
     if (!(err instanceof AiToolCallError) || signal?.aborted) throw err;
-    resp = await completeWithinLimit(creds, {
+    const first = resp;
+    const fixed = await completeWithinLimit(creds, {
       ...request,
       messages: [...conversation, { role: 'assistant', content: failedCallTurn(err.rawAiResponse, err.message) }, { role: 'user', content: TOOL_FIX_RETRY }],
     });
+    // The turn costs both calls: what the session counts and the person pays.
+    resp = { ...fixed, inputTokens: first.inputTokens + fixed.inputTokens, outputTokens: first.outputTokens + fixed.outputTokens, latencyMs: first.latencyMs + fixed.latencyMs };
     built = parse(resp);
   }
   if ((built.snapshot || built.building || built.generated) && mentionsKey(JSON.stringify(built.snapshot ?? built.building ?? built.generated), creds.apiKey)) throw new AiActionError(t('ai.err.keyInAnswer'));

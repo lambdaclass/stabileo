@@ -8,7 +8,7 @@
   import { authStore } from '../lib/store/auth.svelte';
   import { feedbackDialog } from '../lib/store/feedback-dialog.svelte';
   import AiKeySettings from './AiKeySettings.svelte';
-  import { aiBackendConfigured, reviewModel, buildArtifact, buildModel, buildModelContext, type ReviewModelResponse, type ReviewFinding, type BuildModelResponse, type ConversationMessage, type SolverDiagnosticMsg } from '../lib/ai/client';
+  import { aiBackendConfigured, reviewModel, buildArtifact, buildModel, buildModelContext, type ReviewModelResponse, type BuildModelResponse, type ConversationMessage, type SolverDiagnosticMsg } from '../lib/ai/client';
   import { runGlobalSolve } from '../lib/engine/live-calc';
   import type { ModelSnapshot } from '../lib/store/history.svelte';
   import { compactSnapshotForAi, isValidReleaseShape, normalizeSnapshotReleases } from '../lib/ai/build-model';
@@ -17,7 +17,11 @@
   import { dxfAttachment } from '../lib/ai/dxf-attachment';
   import { draftBuilding } from '../lib/pro/ai-building/draft';
   import { extentOf, frameModel, quietDraftView, restoreDraftView } from '../lib/ai/draft-view';
-  import AiAttachButton from './ai/AiAttachButton.svelte';
+  import AiComposer from './ai/AiComposer.svelte';
+  import AiPanelHeader from './ai/AiPanelHeader.svelte';
+  import AiReviewCard from './ai/AiReviewCard.svelte';
+  import { slashMode, type AiMode } from '../lib/ai/modes';
+  import { solveNow } from '../lib/actions/solve';
   import AiAttachmentStrip from './ai/AiAttachmentStrip.svelte';
   import AiBuildStatus from './ai/AiBuildStatus.svelte';
   import { buildReplay, finishReplay, playReplay } from '../lib/ai/build-replay.svelte';
@@ -78,23 +82,11 @@
   });
   const PROVIDER_ACCOUNT = { anthropic: 'Anthropic', openai: 'OpenAI', openrouter: 'OpenRouter' } as const;
 
-  type AiTab = 'review' | 'explain' | 'query' | 'build';
-  let activeTab = $state<AiTab>('build');
+  let mode = $state<AiMode>('auto');
 
   // ─── Internal limits ───
   const MAX_MESSAGE_LENGTH = 2000;
   const MAX_CHAT_HISTORY = 50;
-
-  // ─── Review state ───
-  let reviewLoading = $state(false);
-  let reviewError = $state<string | null>(null);
-  let reviewResponse = $state<ReviewModelResponse | null>(null);
-  // The engineering review of the Review tab: the senior review on any solved model, no AI in it.
-  let engReview = $state<SeniorReview | 'running' | null>(null);
-  let engSizing = $state(false);
-  let engPasses = $state<string[]>([]);
-  let engProgress = $state('');
-  let expandedFinding = $state<number | null>(null);
 
   const is3DMode = $derived(uiStore.is3DWorkspace);
   const aiAnalysisMode = $derived(is3DMode ? '3d' : '2d');
@@ -146,6 +138,9 @@
     hypotheses?: string[];
     /** A brief the app answers from its accumulated knowledge, and the option the person took. */
     knowledge?: { brief: KnowledgeBrief; knowledge: Knowledge; chosen: KnowledgeChoice | null };
+    /** The AI's own reading of the solved model, beside the app's review. */
+    aiReview?: ReviewModelResponse | 'running' | null;
+    aiReviewError?: string;
   }
 
   const tray = new AttachmentTray();
@@ -502,7 +497,7 @@
    * Sends what the person typed. With a draft pending it is a correction to that draft: the draft stays
    * until a corrected one comes back, and a plain answer (a question asked about it) leaves it as it is.
    */
-  async function handleBuildSend(opts: { text?: string; checks?: string[]; prompt?: string; digest?: string } = {}) {
+  async function handleBuildSend(opts: { text?: string; checks?: string[]; prompt?: string; digest?: string; intent?: 'build' | 'ask' } = {}) {
     if (buildLoading || tray.pending > 0 || modelBusy) return;
     const images = tray.items;
     const text = (opts.text ?? chatInput).trim() || (images.length > 0 ? t('ai.attach.defaultPrompt') : '');
@@ -564,7 +559,7 @@
       const said = opts.prompt ?? (contexts.length ? `${text}\n\n${contexts.join('\n\n')}` : text);
       sent = correcting ? correctionPrompt(said, parametric, opts.checks) : opts.checks?.length ? reviewPrompt(said, opts.checks, opts.digest) : said;
       const history = historyToSend(conversationHistory);
-      const resp = await buildModel(sent, i18n.locale, mode, ctx, currentSnap, history.length > 0 ? history : undefined, undefined, ac.signal, { images, pro: inPro, onProgress: onStreamProgress });
+      const resp = await buildModel(sent, i18n.locale, mode, ctx, currentSnap, history.length > 0 ? history : undefined, undefined, ac.signal, { images, pro: inPro, onProgress: onStreamProgress, ...(opts.intent ? { intent: opts.intent } : {}) });
 
       clearLivePreview();
       chatMessages = chatMessages.filter(m => !m.isBuilding);
@@ -843,7 +838,8 @@
   let compareSeq = 0;
   let comparing = $state(false);
   // Sizing and comparing rewrite the model pass by pass: while either runs, nothing else may touch it.
-  const modelBusy = $derived(comparing || sizingIndex >= 0 || engSizing);
+  let reviewing = $state(false);
+  const modelBusy = $derived(comparing || sizingIndex >= 0 || reviewing);
 
   async function compareInto(index: number, spec: CompareSpec) {
     const at = chatMessages[index];
@@ -950,36 +946,6 @@
     const ranked = rankResults(results, brief.objective);
     row.recommended = ranked[0]!.sound ? ranked[0]!.index : -1;
     noteDraft(msg, rankedDigest(alts, results, ranked, brief.objective, brief.kind === 'truss' ? brief.spanM * (brief.spacingM ?? 6) : null));
-  }
-
-  async function runEngReview() {
-    engReview = 'running';
-    await new Promise((r) => setTimeout(r, 30));
-    try { engReview = await seniorReview(); } catch { engReview = null; }
-  }
-
-  async function engSize() {
-    if (modelBusy || buildLoading || pendingDraft) return;
-    engSizing = true;
-    engPasses = [t('sizing.start')];
-    try {
-      const run = await autoSizeSteel((p) => { engPasses = [...engPasses, passLine(p)]; }, undefined, (g) => {
-        engProgress = tp(g.certifying ? 'sizing.certifying' : 'sizing.progress', { pass: g.pass, done: g.done, total: g.total, name: g.name });
-      });
-      const kg = ((run.passes.at(-1)?.kg ?? 0) / 1000).toLocaleString(i18n.locale, { maximumFractionDigits: 1 });
-      engPasses = [...engPasses, run.failed ?? (run.converged ? tp('sizing.converged', { passes: run.passes.length, kg }) : tp('sizing.notConverged', { passes: run.passes.length }))];
-      if (!run.failed) await runEngReview();
-    } finally {
-      engSizing = false;
-      engProgress = '';
-    }
-  }
-
-  function engAskFix() {
-    if (!engReview || engReview === 'running') return;
-    const review = $state.snapshot(engReview) as SeniorReview;
-    activeTab = 'build';
-    void handleBuildSend({ text: t('senior.askFixMessage'), checks: fixLines(review), digest: modelDigest(review, false) });
   }
 
   function askFixReview(index: number) {
@@ -1188,88 +1154,86 @@
     revealDraft();
   }
 
-  // ─── One-click review after build ───
-
-  async function handlePostBuildReview() {
-    justApplied = false;
-    activeTab = 'review';
-    // Small delay so the tab switches visually before the review starts
-    setTimeout(() => handleReview(), 100);
-  }
-
   function handleAbortBuild() {
     if (abortController) {
       abortController.abort();
     }
   }
 
-  function handleBuildKeydown(e: KeyboardEvent) {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      handleBuildSend();
-    }
-  }
+  // ─── Review, in the chat ───
 
-  // ─── Review handlers ───
-  async function handleReview() {
-    reviewLoading = true;
-    reviewError = null;
-
+  /** The app's review of the solved model, and the AI's reading of it when an AI is set up; solves first when there are no results. */
+  async function reviewTurn(text: string) {
+    if (reviewing || buildLoading || pendingDraft || !hasModelOnCanvas) return;
+    reviewing = true;
+    justApplied = false;
+    examplesUi.dismissStart(tabManager.activeTabId);
+    chatMessages.push({ role: 'user', text: text || t('ai.chip.review') });
+    scrollChatToBottom();
     try {
-      const is3D = is3DMode;
-      const results = is3D ? resultsStore.results3D : resultsStore.results;
-      if (!results) {
-        reviewError = t('ai.noResults');
-        return;
+      if (!hasResults) {
+        chatMessages.push({ role: 'system', tone: 'info', text: t('ai.review.solving') });
+        scrollChatToBottom();
+        const outcome = await solveNow();
+        if (!outcome.ok) {
+          chatMessages.push({ role: 'system', tone: 'error', text: t('ai.review.solveFailed'), detail: outcome.error });
+          return;
+        }
       }
-
-      const artifact = buildArtifact(results as any, modelStore.nodes.size, modelStore.elements.size);
-      reviewResponse = await reviewModel(artifact, i18n.locale);
-    } catch (e: any) {
-      reviewError = e.message || t('ai.unknownError');
+      chatMessages.push({ role: 'ai', text: t('ai.review.intro'), ...(aiEnabled ? { aiReview: 'running' as const } : {}) });
+      const at = chatMessages.length - 1;
+      reviewInto(at);
+      if (aiEnabled) await aiReviewInto(at);
     } finally {
-      reviewLoading = false;
+      reviewing = false;
+      scrollChatToBottom();
     }
   }
 
-  function severityColor(severity: string): string {
-    switch (severity) {
-      case 'error': return '#e94560';
-      case 'warning': return '#f0a500';
-      case 'info': return '#4fc3f7';
-      default: return '#aaa';
+  async function aiReviewInto(index: number) {
+    const msg = chatMessages[index];
+    if (!msg) return;
+    msg.aiReview = 'running';
+    msg.aiReviewError = undefined;
+    try {
+      const results = is3DMode ? resultsStore.results3D : resultsStore.results;
+      if (!results) throw new Error(t('ai.noResults'));
+      msg.aiReview = await reviewModel(buildArtifact(results as never, modelStore.nodes.size, modelStore.elements.size), i18n.locale);
+    } catch (e) {
+      msg.aiReview = null;
+      msg.aiReviewError = (e as Error)?.message || t('ai.unknownError');
     }
   }
 
-  function severityLabel(severity: string): string {
-    switch (severity) {
-      case 'error': return 'ERR';
-      case 'warning': return 'WARN';
-      case 'info': return 'INFO';
-      default: return severity.toUpperCase().slice(0, 4);
-    }
+  /** A fresh conversation: the chat and what the AI remembers of it go, the model stays. */
+  function newConversation() {
+    if (pendingDraft || buildLoading || modelBusy) return;
+    chatMessages = [];
+    conversationHistory = [];
+    buildError = null;
+    justApplied = false;
+    lastSolverDiagnostics = [];
+    mode = 'auto';
   }
 
-  function riskColor(risk: string): string {
-    switch (risk) {
-      case 'high': case 'critical': return '#e94560';
-      case 'medium': return '#f0a500';
-      case 'low': return '#4caf50';
-      default: return '#aaa';
+  /** The person's words, or a leading /mode, sent where the mode says. */
+  function send(opts: { text?: string } = {}) {
+    const raw = (opts.text ?? chatInput).trim();
+    const slash = pendingDraft ? null : slashMode(raw);
+    const chosen = slash?.mode ?? mode;
+    const text = slash ? slash.rest : raw;
+    if (slash && !text && slash.mode !== 'review') {
+      mode = slash.mode;
+      if (opts.text === undefined) chatInput = '';
+      return;
     }
-  }
-
-  function handleFindingClick(finding: ReviewFinding, index: number) {
-    expandedFinding = expandedFinding === index ? null : index;
-    if (finding.affectedIds.length > 0) {
-      const nodeIds = new Set<number>();
-      const elemIds = new Set<number>();
-      for (const id of finding.affectedIds) {
-        if (modelStore.nodes.has(id)) nodeIds.add(id);
-        if (modelStore.elements.has(id)) elemIds.add(id);
-      }
-      uiStore.setSelection(nodeIds, elemIds);
+    if (chosen === 'review' && !pendingDraft) {
+      if (opts.text === undefined) chatInput = '';
+      void reviewTurn(text);
+      return;
     }
+    if (opts.text === undefined && !buildLoading && !modelBusy && tray.pending === 0) chatInput = '';
+    void handleBuildSend({ text, intent: pendingDraft || chosen === 'auto' || chosen === 'review' ? undefined : chosen });
   }
 
   /*
@@ -1299,125 +1263,30 @@
     </div>
   {/if}
 
-  <!-- Tabs -->
-  <div class="tab-bar">
-    <button class="tab" class:active={activeTab === 'build'} onclick={() => activeTab = 'build'}>{t('ai.tabBuild')}</button>
-    <button class="tab" class:active={activeTab === 'review'} onclick={() => activeTab = 'review'}>{t('ai.tabReview')}</button>
-    <button class="tab" class:active={activeTab === 'explain'} onclick={() => activeTab = 'explain'}>{t('ai.tabExplain')}</button>
-    <button class="tab" class:active={activeTab === 'query'} onclick={() => activeTab = 'query'}>{t('ai.tabQuery')}</button>
-  </div>
+  {#if aiEnabled}
+    <AiPanelHeader
+      status={aiKeys.active ? (aiKeys.active.service
+        ? tp('ai.service.using', { provider: modelName(aiKeys.active.model ?? ''), amount: formatBalance(aiService.account?.balance_micros ?? 0, i18n.locale) })
+        : tp('ai.key.using', { provider: PROVIDER_ACCOUNT[aiKeys.active.provider] })) : ''}
+      trial={aiKeys.active?.service && aiService.account && !aiService.funded && !aiService.purchasable && !aiService.account.balance_request ? () => feedbackDialog.requestAiTokens(() => void aiService.refresh()) : undefined}
+      onManage={() => (showKeySettings = true)}
+      manageDisabled={!!pendingDraft || buildLoading}
+      onNew={newConversation}
+      newDisabled={!!pendingDraft || buildLoading || modelBusy || chatMessages.length === 0}
+      onHandoff={hasModelOnCanvas && !pendingDraft && !buildLoading ? copyForAssistant : undefined}
+    />
+  {/if}
 
   {#if (!aiEnabled || showKeySettings) && !pendingDraft}
     <div class="drawer-body">
       <AiKeySettings onDone={aiEnabled ? () => (showKeySettings = false) : undefined} />
     </div>
-  {:else if activeTab === 'review'}
-    <div class="drawer-body">
-      <section class="eng-review" data-testid="eng-review">
-        <span class="section-label">{t('senior.engTitle')}</span>
-        <p class="eng-hint">{t('senior.engHint')}</p>
-        {#if engReview}
-          <SeniorReviewCard review={engReview} sizing={modelBusy} blocked={!!pendingDraft} progress={engProgress} onSize={engSize} onAskFix={aiEnabled ? engAskFix : undefined} />
-        {/if}
-        {#if engPasses.length}
-          <ul class="eng-passes">{#each engPasses as line, k (k)}<li>{line}</li>{/each}</ul>
-        {/if}
-        {#if engReview !== 'running' && !engSizing}
-          <button class="action-btn secondary-action" disabled={!hasResults} onclick={runEngReview} data-testid="eng-review-run">{engReview ? t('senior.engRerun') : t('senior.engRun')}</button>
-        {/if}
-        {#if !hasResults}
-          <p class="hint">{t('ai.solveFirst')}</p>
-        {/if}
-      </section>
-
-      <span class="section-label ai-review-label">{t('ai.reviewAiTitle')}</span>
-      {#if !reviewResponse && !reviewLoading}
-        <button class="action-btn" disabled={!aiEnabled || !hasResults} onclick={handleReview}>
-          {t('ai.reviewModel')}
-        </button>
-        {#if !hasResults}
-          <p class="hint">{t('ai.solveFirst')}</p>
-        {/if}
-      {:else if reviewLoading}
-        <div class="loading-state">
-          <span class="spinner"></span>
-          <span class="loading-text">{t('ai.reviewing')}</span>
-        </div>
-      {/if}
-
-      {#if reviewError}
-        <div class="error-box">{reviewError}</div>
-      {/if}
-
-      {#if reviewResponse}
-        <div class="results">
-          <div class="risk-row">
-            <div class="risk-chip" style="background: {riskColor(reviewResponse.riskLevel)}20; border-color: {riskColor(reviewResponse.riskLevel)}">
-              <span class="risk-dot" style="background: {riskColor(reviewResponse.riskLevel)}"></span>
-              <span class="risk-text" style="color: {riskColor(reviewResponse.riskLevel)}">{reviewResponse.riskLevel.toUpperCase()}</span>
-            </div>
-            <button class="regen-btn" onclick={handleReview} disabled={reviewLoading} title={t('ai.rerunReview')}>↻</button>
-          </div>
-
-          <p class="summary">{reviewResponse.summary}</p>
-
-          {#if reviewResponse.findings.length > 0}
-            <div class="findings">
-              <span class="section-label">{tp('ai.findings', { n: reviewResponse.findings.length })}</span>
-              {#each reviewResponse.findings as finding, i}
-                <div class="finding" class:expanded={expandedFinding === i} role="button" tabindex="0" onclick={() => handleFindingClick(finding, i)} onkeydown={(e) => { if (e.key === 'Enter') handleFindingClick(finding, i); }}>
-                  <div class="finding-header">
-                    <span class="severity-badge" style="background: {severityColor(finding.severity)}">{severityLabel(finding.severity)}</span>
-                    <span class="finding-title">{finding.title}</span>
-                    <span class="finding-chevron">{expandedFinding === i ? '▾' : '▸'}</span>
-                  </div>
-                  {#if expandedFinding === i}
-                    <div class="finding-body">
-                      <p>{finding.explanation}</p>
-                      {#if finding.recommendation}
-                        <p class="recommendation">{finding.recommendation}</p>
-                      {/if}
-                      {#if finding.affectedIds.length > 0}
-                        <div class="finding-actions">
-                          <button class="finding-action" onclick={(e) => { e.stopPropagation(); handleFindingClick(finding, i); }}>{t('ai.zoomToIssue')}</button>
-                        </div>
-                      {/if}
-                    </div>
-                  {/if}
-                </div>
-              {/each}
-            </div>
-          {:else}
-            <p class="no-findings">{t('ai.noFindings')}</p>
-          {/if}
-
-          {#if reviewResponse.reviewOrder.length > 0}
-            <div class="collapsible-section">
-              <span class="section-label">{t('ai.reviewOrder')}</span>
-              <ol>{#each reviewResponse.reviewOrder as step}<li>{step}</li>{/each}</ol>
-            </div>
-          {/if}
-
-          {#if reviewResponse.riskyAssumptions.length > 0}
-            <div class="collapsible-section">
-              <span class="section-label">{t('ai.riskyAssumptions')}</span>
-              <ul>{#each reviewResponse.riskyAssumptions as assumption}<li>{assumption}</li>{/each}</ul>
-            </div>
-          {/if}
-
-          <div class="meta">
-            {reviewResponse.meta.modelUsed} · {reviewResponse.meta.latencyMs}ms · {reviewResponse.meta.inputTokens + reviewResponse.meta.outputTokens} tok
-          </div>
-        </div>
-      {/if}
-    </div>
-
-  {:else if activeTab === 'build'}
+  {:else}
     <div
       class="build-container"
       class:dragging
       role="region"
-      aria-label={t('ai.tabBuild')}
+      aria-label={t('ai.title')}
       ondragover={handleDragOver}
       ondragleave={(e) => { if (e.currentTarget === e.target) dragging = false; }}
       ondrop={handleDrop}
@@ -1476,6 +1345,9 @@
             {#if msg.review}
               <SeniorReviewCard review={msg.review} sizing={modelBusy} blocked={!!pendingDraft} progress={sizingIndex === i ? sizingNow : ''} onSize={() => sizeSteel(i)} onAskFix={() => askFixReview(i)} />
             {/if}
+            {#if msg.aiReview !== undefined}
+              <AiReviewCard review={msg.aiReview} error={msg.aiReviewError} busy={reviewing || buildLoading} onRerun={() => void aiReviewInto(i)} />
+            {/if}
             {#if __PUBLIC_FEATURES__.aiKnowledge && msg.knowledge}
               <KnowledgeCard brief={msg.knowledge.brief} knowledge={msg.knowledge.knowledge} chosen={msg.knowledge.chosen} busy={modelBusy || buildLoading || !!pendingDraft} estimate={(c) => knowledgeCost(i, c)} onChoose={(c) => chooseKnowledge(i, c)} />
             {/if}
@@ -1518,89 +1390,40 @@
         </div>
       {/if}
 
-      <!-- Fix solver issues -->
-      {#if justApplied && lastSolverDiagnostics.length > 0 && !pendingDraft}
-        <div class="post-build-bar">
-          <button class="post-build-btn fix-issues-btn" onclick={handleFixIssues} disabled={!aiEnabled || buildLoading}>
-            {lastSolverDiagnostics.length > 1 ? tp('ai.fixIssuesMany', { n: lastSolverDiagnostics.length }) : t('ai.fixIssuesOne')}
-          </button>
-        </div>
-      {/if}
-
-      <!-- Post-build review shortcut -->
-      {#if justApplied && hasResults && lastSolverDiagnostics.length === 0}
-        <div class="post-build-bar">
-          <button class="post-build-btn" onclick={handlePostBuildReview}>{t('ai.reviewThisModel')}</button>
-        </div>
-      {/if}
-
       <AiBuildStatus waiting={buildLoading} phase={streamPhase} counts={streamCounts} startedAt={buildStartedAt} />
-      <div class="build-footer">
-        <label class="live-toggle" title={t('ai.live.hint')}>
-          <input type="checkbox" role="switch" checked={buildReplay.live} onchange={(e) => (buildReplay.live = e.currentTarget.checked)} data-testid="ai-live-toggle" />
-          <span class="live-track" aria-hidden="true"><span class="live-thumb"></span></span>
-          <span class="live-label">{t('ai.live.toggle')}</span>
-        </label>
-        {#if hasModelOnCanvas && !pendingDraft && !buildLoading}
-          <button class="handoff-btn" onclick={copyForAssistant} title={t('ai.handoff.copy')} data-testid="ai-handoff">
-            <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3" /><path d="M10.5 3.5v-.5a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 3v5A1.5 1.5 0 0 0 4 9.5h.5" fill="none" stroke="currentColor" stroke-width="1.3" /></svg>
-            <span>{t('ai.handoff.copy')}</span>
-          </button>
+      <div class="composer-area">
+        {#if !pendingDraft && !buildLoading && !reviewing && chatMessages.length > 0 && (hasModelOnCanvas || (justApplied && lastSolverDiagnostics.length > 0))}
+          <div class="next-actions" data-testid="ai-next-actions">
+            {#if justApplied && lastSolverDiagnostics.length > 0}
+              <button type="button" class="next-chip fix-issues-btn" onclick={handleFixIssues} disabled={!aiEnabled}>
+                {lastSolverDiagnostics.length > 1 ? tp('ai.fixIssuesMany', { n: lastSolverDiagnostics.length }) : t('ai.fixIssuesOne')}
+              </button>
+            {/if}
+            {#if hasModelOnCanvas}
+              <button type="button" class="next-chip" onclick={() => void reviewTurn('')} data-testid="ai-review-now">{hasResults ? t('ai.chip.review') : t('ai.chip.solveReview')}</button>
+            {/if}
+          </div>
         {/if}
-      </div>
-      <AiAttachmentStrip {tray} />
-      {#if hasModelOnCanvas && !pendingDraft && (uiStore.selectedElements.size > 0 || uiStore.selectedNodes.size > 0)}
-        <p class="selection-chip" data-testid="ai-selection-chip">{uiStore.selectedElements.size > 0 ? tpn('ai.selectionMembers', uiStore.selectedElements.size) : tpn('ai.selectionNodes', uiStore.selectedNodes.size)}</p>
-      {/if}
-      <div class="chat-input-row">
-        <AiAttachButton {tray} {takesImages} disabled={!aiEnabled || buildLoading || modelBusy} />
-        <textarea
-          class="chat-input"
-          class:correcting={!!pendingDraft}
-          placeholder={pendingDraft ? t('ai.draft.correctPlaceholder') : hasModelOnCanvas ? t('ai.describeChange') : t('ai.describeBuild')}
+        <AiAttachmentStrip {tray} />
+        {#if hasModelOnCanvas && !pendingDraft && (uiStore.selectedElements.size > 0 || uiStore.selectedNodes.size > 0)}
+          <p class="selection-chip" data-testid="ai-selection-chip">{uiStore.selectedElements.size > 0 ? tpn('ai.selectionMembers', uiStore.selectedElements.size) : tpn('ai.selectionNodes', uiStore.selectedNodes.size)}</p>
+        {/if}
+        <AiComposer
           bind:value={chatInput}
-          onkeydown={handleBuildKeydown}
-          onpaste={handlePaste}
+          bind:mode
+          placeholder={pendingDraft ? t('ai.draft.correctPlaceholder') : t('ai.composer.placeholder')}
           disabled={!aiEnabled || buildLoading || editingDraft || modelBusy}
-          rows="2"
-        ></textarea>
-        {#if buildLoading}
-          <button class="chat-send stop-btn" onclick={handleAbortBuild} title={t('ai.stop')}>■</button>
-        {:else}
-          <button class="chat-send" onclick={() => handleBuildSend()} disabled={!aiEnabled || (!chatInput.trim() && tray.items.length === 0) || tray.pending > 0 || editingDraft} data-testid="ai-send">→</button>
-        {/if}
+          canSend={aiEnabled && (!!chatInput.trim() || tray.items.length > 0) && tray.pending === 0 && !editingDraft && !modelBusy}
+          loading={buildLoading}
+          correcting={!!pendingDraft}
+          {tray}
+          {takesImages}
+          attachDisabled={!aiEnabled || buildLoading || modelBusy}
+          onSend={() => send()}
+          onStop={handleAbortBuild}
+          onPaste={handlePaste}
+        />
       </div>
-    </div>
-
-  {:else if activeTab === 'explain'}
-    <div class="drawer-body">
-      <div class="placeholder">
-        <span class="placeholder-icon">?</span>
-        <p>{t('ai.explainPlaceholder')}</p>
-        <p class="hint">{t('ai.comingSoon')}</p>
-      </div>
-    </div>
-
-  {:else if activeTab === 'query'}
-    <div class="drawer-body">
-      <div class="placeholder">
-        <span class="placeholder-icon">⌕</span>
-        <p>{t('ai.queryPlaceholder')}</p>
-        <p class="hint">{t('ai.comingSoon')}</p>
-      </div>
-    </div>
-  {/if}
-
-  {#if aiKeys.active && !showKeySettings}
-    <div class="ai-key-bar" data-testid="ai-key-bar">
-      <span class="ai-key-mark" aria-hidden="true"></span>
-      <span class="ai-key-bar-text" data-testid="ai-key-bar-text">{aiKeys.active.service
-        ? tp('ai.service.using', { provider: modelName(aiKeys.active.model ?? ''), amount: formatBalance(aiService.account?.balance_micros ?? 0, i18n.locale) })
-        : tp('ai.key.using', { provider: PROVIDER_ACCOUNT[aiKeys.active.provider] })}</span>
-      {#if aiKeys.active.service && aiService.account && !aiService.funded && !aiService.purchasable && !aiService.account.balance_request}
-        <button class="ai-key-manage" data-testid="ai-key-bar-trial" onclick={() => feedbackDialog.requestAiTokens(() => void aiService.refresh())}>{t('ai.trial.request')}</button>
-      {/if}
-      <button class="ai-key-manage" data-testid="ai-key-manage" disabled={!!pendingDraft || buildLoading} onclick={() => (showKeySettings = true)}>{t('ai.key.manage')}</button>
     </div>
   {/if}
 </svelte:element>
@@ -1617,42 +1440,6 @@
     flex-shrink: 0;
   }
 
-  .ai-key-bar {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-shrink: 0;
-    margin: 0;
-    padding: 7px 12px calc(7px + env(safe-area-inset-bottom, 0px));
-    border-top: 1px solid var(--st-hair);
-    color: var(--st-text-3);
-    font-size: 0.65rem;
-    line-height: 1.4;
-  }
-  .ai-key-mark {
-    width: 5px;
-    height: 5px;
-    flex-shrink: 0;
-    border-radius: 50%;
-    background: var(--st-accent);
-  }
-  .ai-key-bar-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-  .ai-key-manage {
-    flex-shrink: 0;
-    min-height: 28px;
-    padding: 0 0.6rem;
-    background: none;
-    border: 1px solid var(--st-surface-3);
-    border-radius: 5px;
-    color: var(--st-text-2);
-    font-size: 0.65rem;
-    cursor: pointer;
-  }
-  .ai-key-manage:disabled { opacity: 0.4; cursor: not-allowed; }
-  @media (pointer: coarse) {
-    .ai-key-manage { min-height: 44px; }
-  }
-
   /* Docked: the panel owns the box, so this contributes no chrome of its own. */
   .ai-drawer.ai-docked {
     width: auto;
@@ -1663,17 +1450,11 @@
        height to offer — which is the phone sheet, and PRO's desktop drawer.
        Where the parent is ordinary flow the `flex` shorthand is simply
        ignored and the drawer stays content-sized, as it was.
-
-       This is what puts the key bar at the FOOT. Content-sized, it landed
-       directly under the composer with the rest of the panel empty below it
-       on desktop, and at y≈1017 on a 667 px phone — a note about the feature
-       that you had to scroll past the feature to reach.
     */
     flex: 1 1 auto;
     min-height: 0;
   }
-  /* Whatever room is left goes above the note, not below it. */
-  .ai-drawer.ai-docked .ai-key-bar { margin-top: auto; }
+  
 
   .drawer-header {
     display: flex;
@@ -1702,48 +1483,7 @@
   }
   .close-btn:hover { color: var(--st-text-2); }
 
-  /* ─── Tabs ───────────────────────────────────────────────────────────
-     A segmented control, not the underlined row this panel used to carry.
-     The four views are one exclusive choice, and a recessed track with a
-     raised active segment says that in the shape itself — an underline only
-     says it in colour. It is also the one piece of chrome here allowed to be
-     more finished than the rest of the app: a real track, a lifted thumb.
-     ─────────────────────────────────────────────────────────────────── */
-  .tab-bar {
-    display: flex;
-    gap: 2px;
-    flex-shrink: 0;
-    margin: 8px 12px 4px;
-    padding: 2px;
-    border-radius: 7px;
-    background: var(--st-surface-2);
-    border: 1px solid var(--st-hair);
-  }
-
-  .tab {
-    flex: 1;
-    padding: 0.34rem 0;
-    background: none;
-    border: none;
-    border-radius: 5px;
-    color: var(--st-text-3);
-    font-size: 0.64rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    cursor: pointer;
-    transition: background 0.15s, color 0.15s;
-  }
-  .tab:hover { color: var(--st-text-2); }
-  .tab.active {
-    color: var(--st-text);
-    background: var(--st-surface-3);
-    box-shadow: 0 1px 2px rgb(0 0 0 / 0.28);
-  }
-  /* The lit segment is named by a rule under it rather than by tinting the
-     whole chip — the tint would compete with the accent the body already
-     spends on values. */
-  .tab.active { box-shadow: 0 1px 2px rgb(0 0 0 / 0.28), inset 0 -2px 0 -1px var(--st-accent); }
+  
 
   /* ─── Body ─── */
   .drawer-body {
@@ -1763,33 +1503,6 @@
     flex-direction: column;
     gap: 0.6rem;
   }
-
-  /* ─── Action button ─── */
-  .action-btn {
-    width: 100%;
-    padding: 0.55rem;
-    background: var(--st-hair);
-    border: 1px solid var(--st-surface-3);
-    border-radius: 4px;
-    color: var(--st-text);
-    cursor: pointer;
-    font-size: 0.78rem;
-    font-weight: 600;
-    transition: all 0.2s;
-  }
-  .action-btn:hover:not(:disabled) { background: var(--st-surface-3); color: var(--st-text); }
-  .action-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-
-  /* ─── Loading ─── */
-  .loading-state {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    padding: 1rem 0;
-    color: var(--st-text-3);
-  }
-  .loading-text { font-size: 0.78rem; }
 
   .spinner {
     display: inline-block;
@@ -1814,8 +1527,6 @@
 
   @keyframes spin { to { transform: rotate(360deg); } }
 
-  .hint { color: var(--st-hair-strong); font-size: 0.73rem; font-style: italic; margin: 0; }
-
   .error-box {
     background: color-mix(in srgb, var(--st-accent) 12%, transparent);
     border: 1px solid color-mix(in srgb, var(--st-accent) 40%, transparent);
@@ -1825,123 +1536,6 @@
     font-size: 0.73rem;
     word-break: break-word;
   }
-
-  /* ─── Results ─── */
-  .results { display: flex; flex-direction: column; gap: 0.6rem; }
-
-  .risk-row { display: flex; align-items: center; justify-content: space-between; }
-
-  .risk-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 0.25rem 0.6rem;
-    border: 1px solid;
-    border-radius: 12px;
-  }
-  .risk-dot { width: 7px; height: 7px; border-radius: 50%; }
-  .risk-text { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em; }
-
-  .regen-btn {
-    background: none;
-    border: 1px solid var(--st-hair);
-    color: var(--st-text-3);
-    width: 28px;
-    height: 28px;
-    border-radius: 4px;
-    cursor: pointer;
-    font-size: 1rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.15s;
-  }
-  .regen-btn:hover:not(:disabled) { border-color: var(--st-accent); color: var(--st-accent); }
-  .regen-btn:disabled { opacity: 0.4; }
-
-  .summary { color: var(--st-text-2); font-size: 0.76rem; line-height: 1.5; margin: 0; }
-
-  /* ─── Findings ─── */
-  .section-label { color: var(--st-text-3); font-size: 0.65rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
-
-  .findings { display: flex; flex-direction: column; gap: 0.35rem; }
-
-  .finding {
-    width: 100%;
-    background: color-mix(in srgb, var(--st-text) 2%, transparent);
-    border: 1px solid var(--st-surface-2);
-    border-radius: 5px;
-    padding: 0;
-    cursor: pointer;
-    text-align: left;
-    color: var(--st-text);
-    transition: border-color 0.15s;
-  }
-  .finding:hover { border-color: var(--st-hair); }
-  .finding.expanded { border-color: var(--st-hair-strong); }
-
-  .finding-header { display: flex; align-items: center; gap: 0.45rem; padding: 0.4rem 0.55rem; }
-
-  .severity-badge {
-    font-size: 0.55rem;
-    font-weight: 700;
-    letter-spacing: 0.03em;
-    color: white;
-    padding: 0.1rem 0.35rem;
-    border-radius: 3px;
-    flex-shrink: 0;
-    line-height: 1.3;
-  }
-  .finding-title { flex: 1; font-size: 0.73rem; font-weight: 500; }
-  .finding-chevron { color: var(--st-hair-strong); font-size: 0.65rem; }
-
-  .finding-body { padding: 0.4rem 0.55rem 0.5rem; border-top: 1px solid var(--st-surface-2); }
-  .finding-body p { margin: 0 0 0.3rem; font-size: 0.72rem; color: var(--st-text-2); line-height: 1.45; }
-  .recommendation { color: var(--st-text-2) !important; font-style: italic; }
-
-  .finding-actions { display: flex; gap: 0.4rem; margin-top: 0.3rem; }
-  .finding-action {
-    background: none;
-    border: 1px solid var(--st-hair);
-    color: var(--st-text-3);
-    font-size: 0.65rem;
-    padding: 0.2rem 0.45rem;
-    border-radius: 3px;
-    cursor: pointer;
-    transition: all 0.15s;
-  }
-  .finding-action:hover { border-color: var(--st-accent); color: var(--st-accent); }
-
-  .no-findings { color: var(--st-ok); font-size: 0.73rem; margin: 0; }
-
-  .collapsible-section { font-size: 0.72rem; }
-  .collapsible-section ol, .collapsible-section ul { margin: 0.2rem 0 0; padding-left: 1.1rem; color: var(--st-text-2); line-height: 1.5; }
-
-  .meta { color: var(--st-hair); font-size: 0.6rem; text-align: right; padding-top: 0.3rem; border-top: 1px solid var(--st-surface-2); }
-
-  /* ─── Placeholder tabs ─── */
-  .placeholder {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 2rem 1rem;
-    text-align: center;
-    gap: 0.4rem;
-  }
-  .placeholder-icon {
-    font-size: 1.5rem;
-    color: var(--st-hair);
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    border: 2px solid var(--st-surface-2);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin-bottom: 0.3rem;
-  }
-  .placeholder p { color: var(--st-text-3); font-size: 0.75rem; margin: 0; line-height: 1.4; }
 
   /* ─── Build / Chat ─── */
   .build-container {
@@ -1954,10 +1548,10 @@
   .chat-messages {
     flex: 1;
     overflow-y: auto;
-    padding: 0.75rem;
+    padding: 14px 12px;
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: 12px;
   }
 
   .chat-empty {
@@ -2017,7 +1611,7 @@
   .chat-msg {
     display: flex;
     flex-direction: column;
-    gap: 0.15rem;
+    gap: 6px;
   }
 
   .chat-user { align-items: flex-end; }
@@ -2025,14 +1619,14 @@
   .chat-system { align-items: center; }
 
   .chat-bubble {
-    max-width: 90%;
-    padding: 0.4rem 0.6rem;
-    border-radius: 6px;
-    font-size: 0.73rem;
-    line-height: 1.45;
+    max-width: 88%;
+    padding: 7px 11px;
+    border-radius: 10px;
+    font-size: 0.76rem;
+    line-height: 1.5;
     display: flex;
     align-items: flex-start;
-    gap: 0.4rem;
+    gap: 8px;
   }
 
   .chat-text {
@@ -2043,14 +1637,14 @@
   .chat-user .chat-bubble {
     background: var(--st-surface-3);
     color: var(--st-text);
-    border-bottom-right-radius: 2px;
+    border-bottom-right-radius: 3px;
   }
 
   .chat-ai .chat-bubble {
-    background: color-mix(in srgb, var(--st-text) 4%, transparent);
-    border: 1px solid var(--st-surface-2);
-    color: var(--st-text-2);
-    border-bottom-left-radius: 2px;
+    max-width: 100%;
+    padding: 0 2px;
+    background: none;
+    color: var(--st-text);
   }
 
   .chat-system { align-items: stretch; }
@@ -2127,74 +1721,6 @@
     padding: 0 0.2rem;
   }
 
-  .build-footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 6px 12px 0;
-  }
-  .live-toggle {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 11.5px;
-    color: var(--st-text-2);
-    cursor: pointer;
-    user-select: none;
-    min-height: 28px;
-  }
-  .live-toggle input {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    opacity: 0;
-    cursor: pointer;
-    z-index: 1;
-  }
-  .live-track {
-    position: relative;
-    flex-shrink: 0;
-    width: 28px;
-    height: 16px;
-    border-radius: 8px;
-    background: var(--st-surface-3);
-    border: 1px solid var(--st-hair-strong);
-    transition: background 0.15s, border-color 0.15s;
-  }
-  .live-thumb {
-    position: absolute;
-    top: 2px;
-    left: 2px;
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: var(--st-text-3);
-    transition: transform 0.15s, background 0.15s;
-  }
-  .live-toggle input:checked + .live-track { background: color-mix(in srgb, var(--st-interactive) 35%, transparent); border-color: var(--st-interactive); }
-  .live-toggle input:checked + .live-track .live-thumb { transform: translateX(12px); background: var(--st-interactive); }
-  .live-toggle input:focus-visible + .live-track { outline: 2px solid var(--st-interactive); outline-offset: 2px; }
-  .live-toggle:hover .live-label { color: var(--st-text); }
-  .handoff-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    min-height: 26px;
-    padding: 0 8px;
-    background: none;
-    border: 1px solid var(--st-hair-strong);
-    border-radius: 5px;
-    font-size: 11px;
-    color: var(--st-text-2);
-    cursor: pointer;
-    white-space: nowrap;
-  }
-  .handoff-btn:hover { color: var(--st-text); border-color: var(--st-interactive); }
-  @media (pointer: coarse) { .handoff-btn, .live-toggle { min-height: 44px; } }
 
   /* ─── Draft actions (Apply / Retry / Cancel) ─── */
   .draft-actions {
@@ -2232,117 +1758,34 @@
   .draft-cancel:hover:not(:disabled) { color: var(--st-text); border-color: var(--st-text-3); }
   .draft-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
-  /* ─── Post-build review ─── */
-  .post-build-bar {
-    display: flex;
-    padding: 0.35rem 0.75rem;
-    border-top: 1px solid var(--st-hair);
-    flex-shrink: 0;
-  }
-
-  .post-build-btn {
-    width: 100%;
-    padding: 0.35rem 0;
-    background: color-mix(in srgb, var(--st-interactive) 8%, transparent);
-    border: 1px solid color-mix(in srgb, var(--st-interactive) 35%, transparent);
-    border-radius: 5px;
-    color: var(--st-interactive);
-    font-size: 0.7rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.15s;
-  }
-  .post-build-btn:hover {
-    background: color-mix(in srgb, var(--st-interactive) 15%, transparent);
-    border-color: var(--st-interactive);
-  }
-  .fix-issues-btn {
-    background: var(--st-warn-bg);
-    border-color: color-mix(in srgb, var(--st-warn) 40%, transparent);
-    color: var(--st-warn);
-  }
-  .fix-issues-btn:hover {
-    background: color-mix(in srgb, var(--st-warn) 20%, transparent);
-    border-color: var(--st-warn);
-  }
-  .fix-issues-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-
   .build-container.dragging { outline: 2px dashed var(--st-accent); outline-offset: -4px; }
   .chat-images { display: flex; flex-wrap: wrap; gap: 4px; max-width: 90%; justify-content: flex-end; }
   .chat-images img { width: 64px; height: 64px; object-fit: cover; border-radius: 4px; border: 1px solid var(--st-surface-3); }
   .chat-empty-hint { margin: 0; font-size: 0.68rem; color: var(--st-text-3); text-align: center; max-width: 18rem; }
 
-  .chat-input-row {
-    display: flex;
-    gap: 0.4rem;
-    padding: 0.5rem 0.75rem;
-    border-top: 1px solid var(--st-hair);
-    flex-shrink: 0;
-    align-items: flex-end;
-  }
-
-  .chat-input {
-    flex: 1;
-    background: var(--st-hair);
-    border: 1px solid var(--st-surface-3);
-    border-radius: 6px;
-    color: var(--st-text);
-    font-size: 0.75rem;
-    padding: 0.4rem 0.5rem;
-    resize: none;
-    line-height: 1.4;
-    font-family: inherit;
-  }
-  .chat-input.correcting { border-color: color-mix(in srgb, var(--st-interactive) 50%, var(--st-hair)); }
-  .chat-input.correcting::placeholder { color: var(--st-text-2); }
-  .chat-input:focus {
-    outline: none;
-    border-color: var(--st-accent);
-  }
-  .chat-input::placeholder {
-    color: var(--st-hair-strong);
-  }
-  .chat-input:disabled {
-    opacity: 0.5;
-  }
-
-  .chat-send {
-    width: 36px;
-    height: 36px;
-    background: var(--st-hair);
-    border: 1px solid var(--st-surface-3);
-    border-radius: 6px;
-    color: var(--st-text);
-    font-size: 1rem;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.15s;
-    flex-shrink: 0;
-  }
-  .chat-send:hover:not(:disabled) {
-    background: var(--st-surface-3);
-    border-color: var(--st-accent);
-    color: var(--st-accent);
-  }
-  .chat-send:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
-  .stop-btn {
-    background: color-mix(in srgb, var(--st-accent) 15%, transparent);
-    border-color: var(--st-text-2);
-    color: var(--st-text-2);
-    font-size: 0.7rem;
-  }
-  .stop-btn:hover {
-    background: color-mix(in srgb, var(--st-accent) 30%, transparent);
-  }
-  .eng-review { display: flex; flex-direction: column; gap: 0.4rem; padding-bottom: 0.75rem; margin-bottom: 0.6rem; border-bottom: 1px solid var(--st-hair); }
-  .eng-hint { margin: 0; font-size: 0.7rem; line-height: 1.45; color: var(--st-text-2); }
-  .eng-passes { margin: 0; padding-left: 1rem; font-size: 0.66rem; color: var(--st-text-2); display: flex; flex-direction: column; gap: 0.2rem; }
-  .secondary-action { background: none; border: 1px solid var(--st-hair-strong); color: var(--st-text); }
-  .ai-review-label { display: block; margin-bottom: 0.35rem; }
   .selection-chip { margin: 0 0 0.3rem; font-size: 0.64rem; color: var(--st-text-2); }
+
+  .composer-area {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--st-hair);
+  }
+  .next-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+  .next-chip {
+    min-height: 28px;
+    padding: 4px 11px;
+    border-radius: 14px;
+    border: 1px solid var(--st-hair-strong);
+    background: none;
+    color: var(--st-interactive);
+    font: inherit;
+    font-size: 0.68rem;
+    cursor: pointer;
+  }
+  .next-chip:hover:not(:disabled) { background: var(--st-surface-2); border-color: var(--st-interactive); }
+  .next-chip:disabled { opacity: 0.45; cursor: not-allowed; }
+  .next-chip.fix-issues-btn { color: var(--st-warn); border-color: color-mix(in srgb, var(--st-warn) 45%, transparent); }
 </style>
