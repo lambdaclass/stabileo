@@ -5,14 +5,19 @@ import { cadSegments } from '../model/underlay';
 import { drawingUnit } from '../pro/ai-building/dxf-template';
 import { area, bbox, centroid, dist, mergeCollinearWalls, pointInPolygon, scaleFromDimensions, straightenWalls } from './geometry';
 import { roomsFromWalls } from './rooms';
+import { wallsFromFaces, type FaceSeg } from './dxf-walls';
+import type { CadDocument } from '../cad/types';
 import { newId } from './ops';
-import { ROOM_USES, type Certainty, type PlanFlag, type PlanItem, type PlanSheet, type Pt, type RegionItem, type RoomUse, type WallItem } from './types';
+import { ROOM_USES, type Certainty, type PlanFlag, type OpeningItem, type PlanItem, type PlanSheet, type Pt, type RegionItem, type RoomUse, type WallItem } from './types';
 
 export const SCALE_SPREAD_FLAG = 0.05;
 
 export interface RoomLabel { at: Pt; name?: string; use?: RoomUse; certainty: Certainty; source: 'code' | 'ai' }
 
 const flag = (text: string, itemIds: string[] = []): PlanFlag => ({ id: newId('f'), text, itemIds, resolved: false });
+
+/** A drawing's exact scale lets a room close across a window as wide as this in its wall line. */
+const DXF_BRIDGE_M = 2.6;
 
 export function withRooms(sheet: PlanSheet, labels: readonly RoomLabel[], metresPerUnit: number | null): PlanSheet {
   const walls = sheet.items.filter((i): i is WallItem => i.kind === 'wall');
@@ -21,11 +26,12 @@ export function withRooms(sheet: PlanSheet, labels: readonly RoomLabel[], metres
   const ext = bbox(points);
   const size = Math.max(ext.max[0] - ext.min[0], ext.max[1] - ext.min[1]) || 1;
   const k = metresPerUnit;
+  const bridge = sheet.source.kind === 'dxf' ? DXF_BRIDGE_M : 1.3;
   const tol = k
-    ? { snap: 0.2 / k, gap: 1.3 / k, minArea: 1 / (k * k) }
+    ? { snap: 0.2 / k, gap: bridge / k, minArea: 1 / (k * k) }
     : { snap: size / 150, gap: size / 12, minArea: (size / 40) ** 2 };
   const kept = sheet.items.filter((i) => !(i.kind === 'room' && i.source === 'code'));
-  const outlines = roomsFromWalls(walls, tol);
+  const outlines = roomsFromWalls([...walls, ...sheet.items.filter((i): i is OpeningItem => i.kind === 'window' || i.kind === 'door')], tol);
   const rooms: RegionItem[] = outlines.map((outline) => {
     const inside = labels.filter((l) => pointInPolygon(l.at, outline));
     const label = inside[0];
@@ -51,12 +57,14 @@ export function sheetFromDxf(text: string, name: string): PlanSheet | { refused:
   const problem = cadImportProblem(doc);
   if (problem) return { refused: problem === 'emptyFile' ? 'empty' : 'unreadable' };
   const unit = drawingUnit(doc);
-  const plan = extractArchPlan(doc, suggestLayerMappings(doc, unit), unit);
+  const mappings = suggestLayerMappings(doc, unit);
+  const plan = extractArchPlan(doc, mappings, unit);
   const core = coreBBox(doc), k = CAD_UNIT_SCALE[unit];
   const box = core ? { minX: core.minX * k, minY: core.minY * k, maxX: core.maxX * k, maxY: core.maxY * k } : null;
   const { segments } = cadSegments(doc, unit, undefined, { box });
   const items: PlanItem[] = [];
-  for (const w of plan.walls) items.push({ id: newId('w'), kind: 'wall', a: [w.a.x, w.a.y], b: [w.b.x, w.b.y], ...(w.thickness ? { thicknessM: w.thickness } : {}), bearing: 'unknown', certainty: 'read', source: 'code' });
+  const walls = dxfWalls(doc, new Set(mappings.filter((m) => m.role === 'wall').map((m) => m.layer)), CAD_UNIT_SCALE[unit]);
+  items.push(...walls);
   for (const c of plan.columns) items.push({ id: newId('c'), kind: 'column', at: [c.at.x, c.at.y], ...(c.b ? { bM: c.b } : {}), ...(c.h ? { hM: c.h } : {}), ...(c.mark ? { label: c.mark } : {}), certainty: 'read', source: 'code' });
   for (const g of plan.gridLines) items.push({ id: newId('g'), kind: 'grid', a: [g.a.x, g.a.y], b: [g.b.x, g.b.y], certainty: 'read', source: 'code' });
   for (const o of plan.openings) items.push({ id: newId('v'), kind: 'void', outline: o.outline.map((p) => [p.x, p.y] as Pt), certainty: 'read', source: 'code' });
@@ -68,8 +76,42 @@ export function sheetFromDxf(text: string, name: string): PlanSheet | { refused:
     items, flags: [],
   };
   sheet = withRooms(sheet, labels, 1);
-  if (!plan.walls.length) sheet.flags.push(flag('planRead.flag.noWallsDxf'));
+  if (!items.some((i) => i.kind === 'wall')) sheet.flags.push(flag('planRead.flag.noWallsDxf'));
   return sheet;
+}
+
+/** A face no other one pairs with, this long or more, is kept as a wall to check in a drawing of double-line walls. */
+const LONE_FACE_M = 1.5;
+const PAIRED_DRAWING = 0.5;
+
+/**
+ * The walls of the wall layers as centrelines. Faces are paired stretch by stretch (`wallsFromFaces`);
+ * in a drawing of double-line walls the faces left over are ends, jambs and returns, and only a long
+ * one is kept, to check. A drawing of single-line walls keeps every line.
+ */
+function straightLines(doc: CadDocument, layers: ReadonlySet<string>, k: number): FaceSeg[] {
+  const out: FaceSeg[] = [];
+  const p = (q: { x: number; y: number }): Pt => [q.x * k, q.y * k];
+  for (const e of doc.entities) {
+    if (!layers.has(e.layer)) continue;
+    if (e.kind === 'line') out.push({ a: p(e.a), b: p(e.b) });
+    else if (e.kind === 'polyline') {
+      const n = e.closed ? e.pts.length : e.pts.length - 1;
+      for (let i = 0; i < n; i++) if (!e.bulges?.[i]) out.push({ a: p(e.pts[i]!), b: p(e.pts[(i + 1) % e.pts.length]!) });
+    }
+  }
+  return out;
+}
+
+
+function dxfWalls(doc: CadDocument, layers: ReadonlySet<string>, k: number): WallItem[] {
+  const { walls, leftover, pairedShare } = wallsFromFaces(straightLines(doc, layers, k));
+  const double = pairedShare >= PAIRED_DRAWING;
+  const items: WallItem[] = [
+    ...walls.map((w): WallItem => ({ id: newId('w'), kind: 'wall', a: w.a, b: w.b, thicknessM: w.thicknessM, bearing: 'unknown', certainty: 'read', source: 'code' })),
+    ...leftover.filter((s) => !double || dist(s.a, s.b) >= LONE_FACE_M).map((s): WallItem => ({ id: newId('w'), kind: 'wall', a: s.a, b: s.b, bearing: 'unknown', certainty: double ? 'uncertain' : 'read', source: 'code' })),
+  ];
+  return mergeCollinearWalls(items, 0.02);
 }
 
 function useOfCategory(category: string): RoomUse {

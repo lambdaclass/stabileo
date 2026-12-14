@@ -271,7 +271,7 @@
       {#if sheet.source.image}
         <image href={sheet.source.image} x="0" y="0" width={sheet.source.widthPx} height={sheet.source.heightPx} preserveAspectRatio="none" />
       {:else if dxfPath}
-        <path d={dxfPath} stroke="var(--st-text-2)" stroke-width={px} fill="none" vector-effect="non-scaling-stroke" />
+        <path d={dxfPath} stroke="var(--st-text-2)" stroke-width="1" fill="none" vector-effect="non-scaling-stroke" />
       {/if}
     </g>
   {/if}
