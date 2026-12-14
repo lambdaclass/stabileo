@@ -65,7 +65,7 @@
   const view = $derived.by((): [number, number, number, number] => {
     const [x0, z0, x1, z1] = bounds(result.built);
     const pad = 0.16 * extent;
-    return narrow ? [x0 - pad, z0 - pad, x1 + 0.6 * extent, z1 + pad] : [x0 - pad, z0 - pad, x1 + pad, z1 + pad];
+    return narrow ? [x0 - 0.06 * extent, z0 - 0.55 * extent, x1 + 0.06 * extent, z1 + 0.12 * extent] : [x0 - pad, z0 - pad, x1 + pad, z1 + pad];
   });
   const order = $derived((params.scheme === 'backward' ? [...result.built.free].reverse() : result.built.free).join(' → '));
 

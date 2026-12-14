@@ -232,7 +232,7 @@ fn cross_1932_moment_distribution_and_sway() {
         let observed = round((computed - refv).abs(), 12);
         assert!(observed <= 0.1, "{key}: {computed} against {refv}");
         let id = format!("table1-{}", key.replace(':', "-").to_lowercase());
-        published.push(json!({"id": id, "name": format!("Moment at {} after six distributions (Table 1) against the engine's exact frame", key.replace(':', " in ")), "source": "Cross (1932), Table 1", "unit": "kN m",
+        published.push(json!({"id": id, "name": format!("Moment at {} after six distributions (Table 1) against the engine's exact frame", key.replace(':', " in ")), "source": "Cross (1932), Table 1", "unit": "kN·m",
             "reference": refv, "computed": computed, "metric": "absolute difference", "observed": observed, "tolerance": 0.1, "passed": true}));
     }
     let pd = &paper["pilkey"];
@@ -240,8 +240,8 @@ fn cross_1932_moment_distribution_and_sway() {
     let (s, _) = ends(&free, "2ab");
     let percent = 100.0 * (h.abs() - s.abs()) / h.abs();
     let rows = [
-        ("pilkey-girder-held", "Top left girder at its left end, joints held against sway", "Pilkey, Fig. 11(a)", "kN m", f(&pd["girderEndMoment"]["noSway"]), h, "relative difference", 0.02),
-        ("pilkey-girder-sway", "The same moment with the bent free to sway", "Pilkey, Fig. 11(d)", "kN m", f(&pd["girderEndMoment"]["corrected"]), s, "relative difference", 0.02),
+        ("pilkey-girder-held", "Top left girder at its left end, joints held against sway", "Pilkey, Fig. 11(a)", "kN·m", f(&pd["girderEndMoment"]["noSway"]), h, "relative difference", 0.02),
+        ("pilkey-girder-sway", "The same moment with the bent free to sway", "Pilkey, Fig. 11(d)", "kN·m", f(&pd["girderEndMoment"]["corrected"]), s, "relative difference", 0.02),
         ("pilkey-sway-percent", "Change of that moment due to sway, per cent", "Pilkey, p. 32: 3.4 %", "%", f(&pd["swayError"]["percent"]), percent, "absolute difference", 0.5),
     ];
     for (id, name, source, unit, refv, computed, metric, tolerance) in rows {

@@ -10,7 +10,7 @@
       "reference": 18.55,
       "source": "Cross (1932), Table 1",
       "tolerance": 0.1,
-      "unit": "kN m"
+      "unit": "kN·m"
     },
     {
       "computed": -37.152738,
@@ -22,7 +22,7 @@
       "reference": -37.13,
       "source": "Cross (1932), Table 1",
       "tolerance": 0.1,
-      "unit": "kN m"
+      "unit": "kN·m"
     },
     {
       "computed": -114.236311,
@@ -34,7 +34,7 @@
       "reference": -114.26,
       "source": "Cross (1932), Table 1",
       "tolerance": 0.1,
-      "unit": "kN m"
+      "unit": "kN·m"
     },
     {
       "computed": 101.40634,
@@ -46,7 +46,7 @@
       "reference": 101.41,
       "source": "Cross (1932), Table 1",
       "tolerance": 0.1,
-      "unit": "kN m"
+      "unit": "kN·m"
     },
     {
       "computed": -259.913545,
@@ -58,7 +58,7 @@
       "reference": -259.93,
       "source": "Cross (1932), Table 1",
       "tolerance": 0.1,
-      "unit": "kN m"
+      "unit": "kN·m"
     },
     {
       "computed": -44.270893,
@@ -70,7 +70,7 @@
       "reference": -44.28,
       "source": "Cross (1932), Table 1",
       "tolerance": 0.1,
-      "unit": "kN m"
+      "unit": "kN·m"
     },
     {
       "computed": -23.14121,
@@ -82,7 +82,7 @@
       "reference": -23.15,
       "source": "Cross (1932), Table 1",
       "tolerance": 0.1,
-      "unit": "kN m"
+      "unit": "kN·m"
     },
     {
       "computed": -52.864553,
@@ -94,7 +94,7 @@
       "reference": -52.86,
       "source": "Cross (1932), Table 1",
       "tolerance": 0.1,
-      "unit": "kN m"
+      "unit": "kN·m"
     },
     {
       "computed": -810.451192,
@@ -106,7 +106,7 @@
       "reference": -802.0,
       "source": "Pilkey, Fig. 11(a)",
       "tolerance": 0.02,
-      "unit": "kN m"
+      "unit": "kN·m"
     },
     {
       "computed": -781.930199,
@@ -118,7 +118,7 @@
       "reference": -775.0,
       "source": "Pilkey, Fig. 11(d)",
       "tolerance": 0.02,
-      "unit": "kN m"
+      "unit": "kN·m"
     },
     {
       "computed": 3.51915,
