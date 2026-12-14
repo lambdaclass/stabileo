@@ -1,0 +1,64 @@
+/**
+ * A new project starts from the codes of the country the user works in (`stabileo-country`,
+ * else the regional variant or the browser), and keeps what the user changes.
+ */
+import { test, expect, designPlace } from './fixtures';
+
+type Page = import('@playwright/test').Page;
+
+async function openRegulations(page: Page) {
+  await designPlace(page, 'designData');
+  await expect(page.getByTestId('project-regulations')).toBeVisible();
+}
+
+const picked = (page: Page, role: string) => page.getByTestId(`role-select-${role}`);
+
+test.describe('@smoke project codes by country', () => {
+  test.describe('Argentina', () => {
+    test.use({ appCountry: 'AR' });
+    test('every topic starts on CIRSOC or INPRES-CIRSOC, the seismic code waiting for its zone', async ({ pro: page }) => {
+      await openRegulations(page);
+      const expected: Record<string, string> = {
+        basis: 'cirsoc101-2025-basis', loads: 'cirsoc101-2025-loads', wind: 'cirsoc102-2025', snow: 'cirsoc104-2005',
+        seismic: 'inpres103-2018', thermal: 'cirsoc101-2025-thermal', concrete: 'cirsoc', steel: 'cirsoc301-2018',
+        masonry: 'inpres103-iii-2018', timber: 'cirsoc601-2016',
+      };
+      for (const [role, id] of Object.entries(expected)) await expect(picked(page, role), role).toHaveValue(id);
+      await expect(page.getByTestId('role-attention-seismic')).toHaveCount(0);
+      await page.getByTestId('role-info-seismic').locator('summary').click();
+      await expect(page.getByTestId('role-info-seismic')).toContainText('Settings still required');
+    });
+  });
+
+  test.describe('the United States', () => {
+    test.use({ appCountry: 'US' });
+    test('ASCE 7-22, ACI 318 and AISC 360; the thermal topic says its family has no code for it', async ({ pro: page }) => {
+      await openRegulations(page);
+      for (const [role, id] of Object.entries({ basis: 'asce7-22-basis', wind: 'asce7-22-wind', seismic: 'asce7-22-seismic', concrete: 'aci-aisc', steel: 'aisc360-22' })) {
+        await expect(picked(page, role), role).toHaveValue(id);
+      }
+      await expect(picked(page, 'thermal')).toHaveValue('');
+      await expect(picked(page, 'thermal').locator('option[value=""]')).toHaveText(/not covered by this family/);
+    });
+
+    test('a code the user picks stays with the project when it is saved and opened again', async ({ pro: page }) => {
+      await openRegulations(page);
+      await picked(page, 'concrete').selectOption('eurocode');
+      await expect(picked(page, 'concrete')).toHaveValue('eurocode');
+      expect(await page.evaluate(() => window.__stabileoActions.loadProject(JSON.parse(window.__stabileo.serializeProject())))).toBe(true);
+      await openRegulations(page);
+      await expect(picked(page, 'concrete')).toHaveValue('eurocode');
+      await expect(picked(page, 'basis')).toHaveValue('asce7-22-basis');
+    });
+  });
+
+  test.describe('a CEN member', () => {
+    test.use({ appCountry: 'DE' });
+    test('the Eurocodes', async ({ pro: page }) => {
+      await openRegulations(page);
+      for (const [role, id] of Object.entries({ basis: 'en1990', loads: 'en1991-1-1', wind: 'en1991-1-4', snow: 'en1991-1-3', seismic: 'en1998-1', concrete: 'eurocode', steel: 'eurocode3' })) {
+        await expect(picked(page, role), role).toHaveValue(id);
+      }
+    });
+  });
+});

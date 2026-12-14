@@ -23,7 +23,9 @@ import { refreshRatios } from '../section/drawn';
 import {
   emptyDetailingStore, migrateDetailingStore, type DetailingStore,
 } from '../engine/detailing/assembly';
-import { migrateRegulations, type StoredRegulations } from '../codes/roles';
+import { migrateRegulations, REGULATIONS_SCHEMA_VERSION, type StoredRegulations } from '../codes/roles';
+import { regulationsForCountry } from '../codes/country-defaults';
+import { workingCountry } from './working-country';
 import { defaultLoadCases, defaultCombinations, DEFAULT_CASE_NAME_KEYS } from '../model/default-loads';
 import {
   cloneStoredJointDesigns, type StoredJointDesigns,
@@ -1237,8 +1239,15 @@ function createModelStore() {
   const loadList = batchedList<Load>();
   const constraintList = batchedList<Constraint3D>();
   let authoredFootings = $state.raw(new Map<number, Footing>());
+  /** A new project's codes are written into it, so it keeps them whoever opens it and wherever. */
+  const countryRegulations = (): StoredRegulations => ({
+    version: REGULATIONS_SCHEMA_VERSION,
+    roles: regulationsForCountry(workingCountry()),
+  });
+
   let model = $state<LiveStructureModel>({
     name: t('tabBar.newStructure'),
+    regulations: countryRegulations(),
     nodes: new Map(),
     materials: new Map(),
     sections: new Map(),
@@ -4085,6 +4094,7 @@ function createModelStore() {
       // A new model is a new project: it adopts the edition in force, not whatever the
       // previously open project happened to be designed to.
       model.codeSettings = defaultCodeSettings();
+      model.regulations = countryRegulations();
       model.detailing = emptyDetailingStore();
       // A new project has no designed joints. Same reasoning as the soil two blocks up: keeping
       // them would attach the previous project's bolts to this one's node ids.

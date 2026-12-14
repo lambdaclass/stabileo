@@ -1,6 +1,9 @@
 import type { Translations } from '../../types';
 
 const messages: Translations = {
+  "regulations.name.inpres103iii": "INPRES-CIRSOC 103 Parte III ({edition})",
+  "regulations.name.cirsoc601": "CIRSOC 601 ({edition})",
+  "regulations.notInFamily": "— non previsto in questa famiglia —",
   "pro.examples.loadGenerationRefused": "Impossibile generare i carichi per {example}. {reasons}",
   "pro.examples.loadSuperseded": "Caricamento di {example} interrotto: il modello è cambiato mentre se ne generavano i carichi e resta come lo avete lasciato, senza i carichi dell’esempio.",
   "loadPlan.warning.replacedDefinitions": "Il piano sostituirà {n} definizioni di carico di solaio da esso generate.",

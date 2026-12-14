@@ -1,7 +1,9 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { setWorkingCountry } from '../working-country';
+import { regulationsForCountry } from '../../codes/country-defaults';
 import { modelStore } from '../model.svelte';
 import {
-  REGULATIONS_SCHEMA_VERSION, bindRole, defaultRegulations, migrateRegulations,
+  REGULATIONS_SCHEMA_VERSION, bindRole, defaultRegulations, migrateRegulations, unsetBinding,
 } from '../../codes/roles';
 import { emptyRevisions } from '../../codes/revisions';
 
@@ -150,6 +152,7 @@ describe('the regulations store, called twice in a row from plain code', () => {
   it('builds the second change on the first, not on the roles before it', async () => {
     const { regulationsStore } = await import('../regulations.svelte');
     modelStore.clear();
+    modelStore.model.regulations = { version: REGULATIONS_SCHEMA_VERSION, roles: { ...regulationsForCountry('AR'), seismic: unsetBinding('seismic') } };
     expect(regulationsStore.requestChange('seismic', 'inpres103-2018').kind).toBe('needsLoadReview');
     regulationsStore.setJurisdiction('seismic', 'Mendoza', 'adopted');
     expect(regulationsStore.binding('seismic')).toMatchObject({ adapterId: 'inpres103-2018', state: 'pending', jurisdiction: 'Mendoza' });
@@ -184,5 +187,35 @@ describe('the settings kept per code survive every restore', () => {
     modelStore.clear();
     expect(deserializeProject(text)).toBe(true);
     expect(modelStore.model.regulations?.settingsByCode).toEqual(kept);
+  });
+});
+
+describe('a new project starts from the codes of the country the person works in, and keeps what they change', () => {
+  afterEach(() => setWorkingCountry('AR'));
+
+  it('writes them into the project, so it opens on them anywhere', async () => {
+    setWorkingCountry('AR');
+    modelStore.clear();
+    expect(modelStore.model.regulations?.roles.seismic.adapterId).toBe('inpres103-2018');
+    expect(modelStore.model.regulations?.roles.timber.adapterId).toBe('cirsoc601-2016');
+    setWorkingCountry('US');
+    modelStore.clear();
+    expect(modelStore.model.regulations?.roles.concrete.adapterId).toBe('aci-aisc');
+    expect(modelStore.model.regulations?.roles.steel.adapterId).toBe('aisc360-22');
+    const snap = modelStore.snapshot();
+    setWorkingCountry('GB');
+    modelStore.restore(snap);
+    expect(modelStore.model.regulations?.roles.concrete.adapterId, 'reopened elsewhere, the project keeps its codes').toBe('aci-aisc');
+  });
+
+  it('a code the person picks stays in the project through save and reopen', async () => {
+    const { regulationsStore } = await import('../regulations.svelte');
+    setWorkingCountry('US');
+    modelStore.clear();
+    expect(regulationsStore.requestChange('concrete', 'eurocode').kind).not.toBe('refused');
+    const snap = modelStore.snapshot();
+    modelStore.clear();
+    modelStore.restore(snap);
+    expect(modelStore.model.regulations?.roles.concrete.adapterId).toBe('eurocode');
   });
 });

@@ -1,6 +1,9 @@
 import type { Translations } from '../../types';
 
 const messages: Translations = {
+  "regulations.name.inpres103iii": "INPRES-CIRSOC 103 Parte III ({edition})",
+  "regulations.name.cirsoc601": "CIRSOC 601 ({edition})",
+  "regulations.notInFamily": "— sans objet dans cette famille —",
   "pro.examples.loadGenerationRefused": "Impossible de générer les charges pour {example}. {reasons}",
   "pro.examples.loadSuperseded": "Le chargement de {example} a été arrêté : le modèle a changé pendant la génération de ses charges, et il reste tel que vous l'avez laissé, sans les charges de l'exemple.",
   "loadPlan.warning.replacedDefinitions": "Le plan remplacera {n} définitions de charges de plancher qu’il a générées.",

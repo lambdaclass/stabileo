@@ -1,6 +1,9 @@
 import type { Translations } from '../../types';
 
 const messages: Translations = {
+  "regulations.name.inpres103iii": "INPRES-CIRSOC 103 Parte III ({edition})",
+  "regulations.name.cirsoc601": "CIRSOC 601 ({edition})",
+  "regulations.notInFamily": "— не применяется в этом семействе —",
   "pro.examples.loadGenerationRefused": "Не удалось создать нагрузки для {example}. {reasons}",
   "pro.examples.loadSuperseded": "Загрузка {example} остановлена: модель изменилась во время создания нагрузок и осталась такой, какой вы её оставили, без нагрузок примера.",
   "loadPlan.warning.replacedDefinitions": "План заменит созданные им определения нагрузок на перекрытия в количестве {n}.",
