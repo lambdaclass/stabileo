@@ -89,20 +89,17 @@ describe('directions', () => {
     const s = spectral('Es', { x: 1, y: 0.3, z: 0 }, { directions: 'srss' });
     const r = results();
     const n = (id: number) => ef(r.get(id)!, 1).nStart;
-    // Engine values (snapshots), the modes found on members cut into the recommended 4
-    // elements. The rule is what is asserted: |Ex| + 0.3·|Ey|.
-    expect(Math.abs(n(ex))).toBeCloseTo(2.828, 3);
-    expect(Math.abs(n(ey))).toBeCloseTo(4.329, 3);
+    // Engine values (snapshots), with the support-coupled mass in the participation since
+    // #434 (they were 2.828 / 4.236 / 4.099 with the free block only). The rule is what is
+    // asserted: |Ex| + 0.3·|Ey|.
+    expect(Math.abs(n(ex))).toBeCloseTo(2.869, 3);
+    expect(Math.abs(n(ey))).toBeCloseTo(4.332, 3);
     expect(Math.abs(n(e))).toBeCloseTo(Math.abs(n(ex)) + 0.3 * Math.abs(n(ey)), 9);
-    expect(Math.abs(n(e))).toBeCloseTo(4.126, 3);
+    expect(Math.abs(n(e))).toBeCloseTo(4.168, 3);
     // The sense across does not matter; the sign is the main direction's.
     expect(n(minus)).toBeCloseTo(n(e), 9);
     expect(Math.sign(n(e))).toBe(Math.sign(n(ex)));
     expect(Math.abs(n(s))).toBeCloseTo(Math.hypot(n(ex), 0.3 * n(ey)), 9);
-    modelStore.setAnalysis({ eigenDivisions: 1 });
-    const whole = results();
-    expect(Math.abs(ef(whole.get(ex)!, 1).nStart), 'one element per member').toBeCloseTo(2.869, 3);
-    expect(Math.abs(ef(whole.get(ey)!, 1).nStart), 'one element per member').toBeCloseTo(4.332, 3);
   });
 
   it('the rule on its own: percentages, SRSS, the main direction’s sign', () => {
@@ -229,8 +226,7 @@ describe('vertical excitation', () => {
   });
 
   it('when Z cannot have its mass, the case says how much moved', () => {
-    // One element: the top is the only node free to move in Z, and the modes run out before 90 % moves.
-    modelStore.setAnalysis({ eigenDivisions: 1 });
+    // Every node's vertical held but the top's: the modes run out before 90 % moves in Z.
     const a = modelStore.addNode(0, 0, 0), b = modelStore.addNode(0, 0, 4);
     modelStore.addElement(a, b, 'frame');
     modelStore.addSupport(a, 'fixed3d' as never);

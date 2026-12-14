@@ -11170,7 +11170,7 @@ const fr: Translations = {
   'eigenDivisions.recommended': 'recommandé',
   'eigenDivisions.help': 'Pour trouver les modes, chaque barre droite est divisée en ce nombre d\'éléments. Votre modèle ne change pas et les résultats reviennent à vos barres. Avec un seul élément, les fréquences et les facteurs de flambement des modes supérieurs sont plus élevés que les vrais et certains modes manquent : un poteau bi-articulé donne 12·EI/L² au lieu de π²·EI/L², 22 % de trop. Avec 4 éléments, l\'erreur descend sous 0,1 %. Plus d\'éléments allongent le calcul des grands modèles. Les barres à section variable et les barres courbes sont déjà calculées par tronçons et ne sont pas redivisées.',
   'eigenDivisions.oneWarn': 'Avec 1 élément par barre, les fréquences et les facteurs de flambement des modes supérieurs sont surestimés et des modes peuvent manquer.',
-  'eigenDivisions.usedBy': 'S\'applique à l\'analyse modale, au flambement, aux cas spectraux, à l\'analyse harmonique et à l\'analyse temporelle du projet.',
+  'eigenDivisions.usedBy': 'S\'applique à l\'analyse modale, au flambement, à l\'analyse spectrale, à l\'analyse harmonique et à l\'analyse temporelle du projet.',
   'appShell.feedbackTip': 'Un bug, une question ou un manque : l’équipe Stabileo le lit.',
   'appShell.workspace': 'Mode',
   'appShell.homeView': 'Vue initiale',

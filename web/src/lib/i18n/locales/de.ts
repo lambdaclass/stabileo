@@ -11169,7 +11169,7 @@ const de: Translations = {
   'eigenDivisions.recommended': 'empfohlen',
   'eigenDivisions.help': 'Zur Bestimmung der Eigenformen wird jeder gerade Stab in diese Anzahl von Elementen geteilt. Ihr Modell bleibt unverändert, und die Ergebnisse werden auf Ihre Stäbe zurückgeführt. Mit nur einem Element fallen die Frequenzen und Knicklastfaktoren der höheren Eigenformen zu hoch aus, und einige Eigenformen fehlen: Eine beidseitig gelenkig gelagerte Stütze ergibt 12·EI/L² statt π²·EI/L², 22 % zu viel. Mit 4 Elementen sinkt der Fehler unter 0,1 %. Mehr Elemente verlängern die Berechnung großer Modelle. Stäbe mit veränderlichem Querschnitt und gekrümmte Stäbe werden bereits in Abschnitten gerechnet und nicht erneut geteilt.',
   'eigenDivisions.oneWarn': 'Mit 1 Element je Stab werden die Frequenzen und Knicklastfaktoren der höheren Eigenformen überschätzt, und Eigenformen können fehlen.',
-  'eigenDivisions.usedBy': 'Gilt für Modalanalyse, Knicken, die Antwortspektrum-Lastfälle, die harmonische Analyse und die Zeitverlaufsberechnung des Projekts.',
+  'eigenDivisions.usedBy': 'Gilt für Modalanalyse, Knicken, die Antwortspektrumanalyse, die harmonische Analyse und die Zeitverlaufsberechnung des Projekts.',
   'appShell.feedbackTip': 'Ein Fehler, eine Frage oder etwas, das fehlt: Das Stabileo-Team liest es.',
   'appShell.workspace': 'Modus',
   'appShell.homeView': 'Startansicht',

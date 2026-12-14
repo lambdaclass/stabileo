@@ -16,6 +16,9 @@ with 4 elements the error is below 0.1 %. In the results corpus the PRO portal f
 fourth buckling factors fall by 41 % and 34 % and its sixth frequency by 18 %; the braced tower's
 first buckling factor falls by 18 %, the textbook ratio of member buckling between joints.
 
-Spectral load cases take their periods, mass participation and shapes from the modes on the
-cut members, and impose the shapes, read at the model's nodes, on the model's own members, as
-before. Choosing 1 element per member gives the earlier numbers.
+Choosing 1 element per member gives the earlier numbers.
+
+Spectral load cases in combinations keep finding their modes on whole members. They ask for
+modes until 90 % of the mass moves in each direction they act in, and on cut members much of
+the vertical mass sits at nodes inside the beams: a vertical case then needed many more modes on
+a larger model, about nine times the time in the spectral case tests.

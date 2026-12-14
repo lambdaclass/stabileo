@@ -6,9 +6,8 @@ import { errorText } from '../utils/error-text';
  * with its own multipliers, direction by direction. Computed when the combinations are solved and
  * handed to them as the cases' results (`engine/combination-methods.ts` `finishBundle`).
  *
- * The modes are found on the members cut into the project's eigen divisions (`meshedDynamicInput`),
- * and their shapes, read at the model's nodes, are imposed on the model's own members, on the
- * structure the modes were found on: its centerline, as every dynamic analysis reads it (member offsets are not expanded), and linear, as
+ * The mode shapes are imposed on the very structure the modes were found on (`dynamicInput`): its
+ * centerline, as every dynamic analysis reads it (member offsets are not expanded), and linear, as
  * the modal analysis is: a tension-only brace or a lifting support is an ordinary member or
  * support here, whatever the static solve does with it. Imposed on the static model instead, the
  * offsets were expanded under modes found without them, and a tension-only brace went slack under
@@ -17,8 +16,7 @@ import { errorText } from '../utils/error-text';
 import { modelStore } from './model.svelte';
 import { regulationsStore } from './regulations.svelte';
 import { t, tp } from '../i18n';
-import { dynamicInput, meshedDynamicInput } from './dynamic-input';
-import { onMembers } from '../engine/eigen-mesh';
+import { dynamicInput } from './dynamic-input';
 import { modalUntilMass } from '../engine/dynamics/requests';
 import { solveModal3D, solve3D } from '../engine/wasm-solver';
 import { finalizeSolve3DResults } from '../engine/solver-service';
@@ -128,9 +126,9 @@ export function spectralCaseResults(): SpectralCases | string {
   let modal: ModalResult3D;
   const warnings: string[] = [];
   try {
-    const meshed = meshedDynamicInput();
-    input = dynamicInput().input;
-    const r = modalUntilMass((n) => onMembers(solveModal3D(meshed.input, meshed.densities, n), meshed.sub) as never, 12, PARTICIPATION_TARGET, 200, dirs.length ? dirs : ['x', 'y']);
+    const dyn = dynamicInput();
+    input = dyn.input;
+    const r = modalUntilMass((n) => solveModal3D(input, dyn.densities, n) as never, 12, PARTICIPATION_TARGET, 200, dirs.length ? dirs : ['x', 'y']);
     if (typeof r.result === 'string') return errorText(r.result, t('spectralCase.noModes'));
     modal = r.result as unknown as ModalResult3D;
     // Not reached (no more modes, or the most asked for): the case is worked out on the mass that

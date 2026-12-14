@@ -11284,7 +11284,7 @@ const ko: Translations = {
   'eigenDivisions.recommended': '권장',
   'eigenDivisions.help': '모드를 구하기 위해 각 직선 부재를 이 개수의 요소로 나눕니다. 모델은 바뀌지 않고 결과는 원래 부재로 돌아옵니다. 요소가 하나뿐이면 고차 모드의 진동수와 좌굴 계수가 실제보다 크게 나오고 일부 모드가 나타나지 않습니다. 양단 핀 기둥은 π²·EI/L² 대신 12·EI/L²가 되어 22 % 큽니다. 요소 4개면 오차가 0.1 % 미만으로 줄어듭니다. 요소가 많을수록 큰 모델의 계산 시간이 길어집니다. 변단면 부재와 곡선 부재는 이미 여러 조각으로 해석되므로 다시 나누지 않습니다.',
   'eigenDivisions.oneWarn': '부재당 요소가 1개이면 고차 모드의 진동수와 좌굴 계수가 과대평가되고 모드가 누락될 수 있습니다.',
-  'eigenDivisions.usedBy': '프로젝트의 모달, 좌굴, 스펙트럼 하중 케이스, 조화 응답, 시간 이력 해석에 적용됩니다.',
+  'eigenDivisions.usedBy': '프로젝트의 모달, 좌굴, 스펙트럼, 조화 응답, 시간 이력 해석에 적용됩니다.',
   'appShell.feedbackTip': "버그, 질문, 빠진 기능이 있으면 알려 주십시오. Stabileo 팀이 읽습니다.",
   'appShell.workspace': "모드",
   'appShell.homeView': "홈 뷰",
