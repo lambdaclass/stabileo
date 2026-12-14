@@ -20,6 +20,8 @@ mod cirsoc301_check;
 mod cirsoc303_examples;
 #[path = "../cirsoc303_soundness.rs"]
 mod cirsoc303_soundness;
+#[path = "../cirsoc303_sizing.rs"]
+mod cirsoc303_sizing;
 #[path = "../cirsoc301_inputs.rs"]
 mod cirsoc301_inputs;
 #[path = "../tension_net_area.rs"]
