@@ -1,4 +1,5 @@
 import { withA360 } from './a360';
+import c303Ru from './c303-ru';
 import type { Translations } from '../../types';
 
 const steelRu: Translations = {
@@ -350,10 +351,10 @@ const steelRu: Translations = {
   "steel.panel.codeEdition": "Редакция {edition}",
   "steel.coldFormed.title": "Холодногнутые сечения (C/Z)",
   "steel.coldFormed.scope.parametricGeometryAvailable": "Доступна параметрическая геометрия: сечение задаётся высотой, полкой, отгибом и толщиной, а его характеристики и контур вычисляются по ним.",
-  "steel.coldFormed.scope.tabulatedCatalogueUnavailable": "Табличного сортамента нет: в приложении нет списка коммерческих типоразмеров, потому что это данные завода-изготовителя, а не норматива.",
+  "steel.coldFormed.scope.tabulatedCatalogueAvailable": "Есть каталоги с источником: PC и PU по IRAM-IAS U 500-206 (Acindar Performa) и C от Pentaka; Z пока нет.",
   "steel.coldFormed.scope.cirsoc301Excludes": "CIRSOC 301 прямо исключает эти сечения и отсылает к CIRSOC 303.",
-  "steel.coldFormed.scope.cirsoc303NotIncorporated": "CIRSOC 303 в приложение не включён.",
-  "steel.coldFormed.scope.noNormativeVerification": "Поэтому нормативной проверки нет: ни несущей способности, ни коэффициента использования, ни результата проектирования.",
+  "steel.coldFormed.scope.cirsoc303Verifies": "Стальные ведомости проверяют их по CIRSOC 303-2009 методом эффективных ширин.",
+  "steel.coldFormed.scope.otherCodesNotIncorporated": "AISI S100 и EN 1993-1-3 не внедрены: по этим нормам эти сечения не проверяются.",
   "steel.coldFormed.axesAngle": "Главные оси повёрнуты на {angle}° относительно геометрических.",
   "steel.coldFormed.designation": "Обозначение",
   "steel.coldFormed.designationHint": "Форма, затем высота × полка × отгиб × толщина в mm. Например, C 100x50x15x2.0",
@@ -1779,6 +1780,7 @@ const steelRu: Translations = {
   "steelSheet.missing.firstOrderShort": "Стержней к подтверждению расчётом второго порядка: {n}",
   "steelSheet.proposal.noneSlender": "Ни один профиль сортамента не проходит по гибкости: KL/r = {klr} при пределе {limit} ({clause}). Это меняет меньшая расчётная длина (раскрепить промежуточную точку, соединить крестовые связи в месте пересечения), работа стержня только на растяжение, сортамент с большим радиусом инерции (трубы) или пары уголков с заданными прокладками.",
   "steelSheet.proposal.noneStrength": "Ни один профиль сортамента не проходит определяющую проверку ({clause}). Попробуйте другой сортамент, пары уголков с заданными прокладками или другую геометрию: больше опор, меньший пролёт или раскреплённый стержень.",
+  ...c303Ru,
 };
 
 export default withA360(steelRu, 'ru');

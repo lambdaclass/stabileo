@@ -1,4 +1,5 @@
 import { withA360 } from './a360';
+import c303Id from './c303-id';
 import type { Translations } from '../../types';
 
 const steelId: Translations = {
@@ -352,10 +353,10 @@ const steelId: Translations = {
   "steel.panel.codeEdition": "Edisi {edition}",
   "steel.coldFormed.title": "Penampang baja canai dingin (C/Z)",
   "steel.coldFormed.scope.parametricGeometryAvailable": "Geometri parametrik tersedia: penampang ditentukan oleh tinggi, sayap, bibir, dan tebal, dan properti serta bentuk garis luarnya mengikuti dari nilai-nilai itu.",
-  "steel.coldFormed.scope.tabulatedCatalogueUnavailable": "Tidak ada katalog tabel: aplikasi tidak menyertakan daftar ukuran komersial, karena itu data pabrik, bukan data peraturan.",
+  "steel.coldFormed.scope.tabulatedCatalogueAvailable": "Tersedia katalog bersumber: PC dan PU IRAM-IAS U 500-206 (Acindar Performa) serta C Pentaka; Z belum ada.",
   "steel.coldFormed.scope.cirsoc301Excludes": "CIRSOC 301 secara tegas mengecualikan penampang ini dan merujuk ke CIRSOC 303.",
-  "steel.coldFormed.scope.cirsoc303NotIncorporated": "CIRSOC 303 tidak dimasukkan ke dalam aplikasi.",
-  "steel.coldFormed.scope.noNormativeVerification": "Karena itu tidak ada pemeriksaan peraturan: tidak ada kekuatan, tidak ada pemanfaatan, tidak ada hasil desain.",
+  "steel.coldFormed.scope.cirsoc303Verifies": "Lembar baja memeriksanya menurut CIRSOC 303-2009 dengan metode lebar efektif.",
+  "steel.coldFormed.scope.otherCodesNotIncorporated": "AISI S100 dan EN 1993-1-3 belum dimasukkan: dengan standar itu penampang ini tidak diperiksa.",
   "steel.coldFormed.axesAngle": "Sumbu utama berputar {angle}° dari sumbu geometris.",
   "steel.coldFormed.designation": "Penamaan",
   "steel.coldFormed.designationHint": "Bentuk, lalu tinggi × sayap × bibir × tebal dalam mm. Contoh: C 100x50x15x2.0",
@@ -1779,6 +1780,7 @@ const steelId: Translations = {
   "c301.slenderness.tension": "  kL/r = {KLr} ≤ {limit} (D.1, tarik)",
   "c301.slenderness.noDynamic": "  Tanpa aksi dinamis selain angin: batas 200 dan 300. Nyatakan pada batang untuk menurunkan batas menjadi 150 dan 250.",
   "steel.results.check.slenderness": "Kelangsingan (D.1, E.2)",
+  ...c303Id,
 };
 
 export default withA360(steelId, 'id');

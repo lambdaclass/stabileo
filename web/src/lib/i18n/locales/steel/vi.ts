@@ -1,4 +1,5 @@
 import { withA360 } from './a360';
+import c303Vi from './c303-vi';
 import type { Translations } from '../../types';
 
 const steelVi: Translations = {
@@ -352,10 +353,10 @@ const steelVi: Translations = {
   "steel.panel.codeEdition": "Phiên bản {edition}",
   "steel.coldFormed.title": "Thép tạo hình nguội (C/Z)",
   "steel.coldFormed.scope.parametricGeometryAvailable": "Có sẵn hình học tham số: tiết diện được xác định bằng chiều cao, cánh, mép gờ và chiều dày, còn đặc trưng và đường bao suy ra từ các giá trị đó.",
-  "steel.coldFormed.scope.tabulatedCatalogueUnavailable": "Không có danh mục dạng bảng: ứng dụng không kèm danh sách kích thước thương mại, vì đó là dữ liệu của nhà máy, không phải dữ liệu của tiêu chuẩn.",
+  "steel.coldFormed.scope.tabulatedCatalogueAvailable": "Đã có danh mục có nguồn: PC và PU theo IRAM-IAS U 500-206 (Acindar Performa) và C của Pentaka; chưa có Z.",
   "steel.coldFormed.scope.cirsoc301Excludes": "CIRSOC 301 loại trừ các tiết diện này theo tên và chuyển sang CIRSOC 303.",
-  "steel.coldFormed.scope.cirsoc303NotIncorporated": "CIRSOC 303 chưa được tích hợp vào ứng dụng.",
-  "steel.coldFormed.scope.noNormativeVerification": "Vì vậy không có kiểm tra theo tiêu chuẩn: không có khả năng chịu lực, không có hệ số sử dụng, không có kết quả thiết kế.",
+  "steel.coldFormed.scope.cirsoc303Verifies": "Các bảng thép kiểm tra chúng theo CIRSOC 303-2009, bằng phương pháp bề rộng hữu hiệu.",
+  "steel.coldFormed.scope.otherCodesNotIncorporated": "AISI S100 và EN 1993-1-3 chưa được tích hợp: theo các tiêu chuẩn đó các tiết diện này không được kiểm tra.",
   "steel.coldFormed.axesAngle": "Các trục chính xoay {angle}° so với các trục hình học.",
   "steel.coldFormed.designation": "Ký hiệu",
   "steel.coldFormed.designationHint": "Hình dạng, sau đó là chiều cao × cánh × mép gờ × chiều dày tính bằng mm. Ví dụ C 100x50x15x2.0",
@@ -1779,6 +1780,7 @@ const steelVi: Translations = {
   "c301.slenderness.tension": "  kL/r = {KLr} ≤ {limit} (D.1, kéo)",
   "c301.slenderness.noDynamic": "  Không có tác động động lực khác gió: giới hạn 200 và 300. Khai báo trên thanh để hạ giới hạn xuống 150 và 250.",
   "steel.results.check.slenderness": "Độ mảnh (D.1, E.2)",
+  ...c303Vi,
 };
 
 export default withA360(steelVi, 'vi');

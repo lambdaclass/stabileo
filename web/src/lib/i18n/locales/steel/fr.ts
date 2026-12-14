@@ -1,6 +1,7 @@
 import { withA360 } from './a360';
 import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, shearForce, torsionalLengthTrace, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
+import c303Fr from './c303-fr';
 import type { Translations } from '../../types';
 
 const steelFr: Translations = {
@@ -391,10 +392,10 @@ const steelFr: Translations = {
   // ─── Cold-formed sections (M2) ───
   'steel.coldFormed.title': 'Sections formées à froid (C/Z)',
   'steel.coldFormed.scope.parametricGeometryAvailable': 'La géométrie paramétrique est disponible : une section est définie par sa hauteur, son aile, son bord tombé et son épaisseur, et ses caractéristiques et son contour en découlent.',
-  'steel.coldFormed.scope.tabulatedCatalogueUnavailable': 'Aucun catalogue tabulé : l\'application ne fournit pas de liste de dimensions commerciales, car ce sont des données de fabricant, pas des données de norme.',
+  'steel.coldFormed.scope.tabulatedCatalogueAvailable': 'Des catalogues sourcés sont fournis : PC et PU de l’IRAM-IAS U 500-206 (Acindar Performa) et C de Pentaka ; pas encore de Z.',
   'steel.coldFormed.scope.cirsoc301Excludes': 'Le CIRSOC 301 exclut ces sections nommément et renvoie au CIRSOC 303.',
-  'steel.coldFormed.scope.cirsoc303NotIncorporated': 'Le CIRSOC 303 n\'est pas intégré à l\'application.',
-  'steel.coldFormed.scope.noNormativeVerification': 'Il n\'y a donc aucune vérification réglementaire : ni résistance, ni taux de travail, ni résultat de dimensionnement.',
+  'steel.coldFormed.scope.cirsoc303Verifies': 'Les feuilles acier les vérifient selon CIRSOC 303-2009, par la méthode des largeurs efficaces.',
+  'steel.coldFormed.scope.otherCodesNotIncorporated': 'AISI S100 et EN 1993-1-3 ne sont pas intégrés : selon ces codes, ces sections ne sont pas vérifiées.',
   'steel.coldFormed.axesAngle': 'Axes principaux tournés de {angle}° par rapport aux axes géométriques.',
   'steel.coldFormed.designation': 'Désignation',
   'steel.coldFormed.designationHint': 'Forme, puis hauteur × aile × bord tombé × épaisseur en mm. Par exemple C 100x50x15x2.0',
@@ -1836,6 +1837,7 @@ const steelFr: Translations = {
   'steelSheet.missing.firstOrderShort': '{n} barres à confirmer au second ordre',
   'steelSheet.proposal.noneSlender': 'Aucun profil de la famille ne respecte l\'élancement : KL/r = {klr} pour une limite de {limit} ({clause}). Une longueur de flambement plus courte le change (maintenir un point intermédiaire, relier les croix là où elles se coupent), tout comme une barre travaillant en traction seule, une famille de plus grand rayon de giration (tubes) ou des paires de cornières avec leurs fourrures déclarées.',
   'steelSheet.proposal.noneStrength': 'Aucun profil de la famille ne vérifie ce qui gouverne ({clause}). Essayez une autre famille, des paires de cornières avec leurs fourrures déclarées ou une autre géométrie : plus d’appuis, une portée plus courte ou la barre maintenue.',
+  ...c303Fr,
 };
 
 export default withA360(steelFr, 'fr');

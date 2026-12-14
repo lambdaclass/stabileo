@@ -1,4 +1,5 @@
 import { withA360 } from './a360';
+import c303Ja from './c303-ja';
 import type { Translations } from '../../types';
 
 const steelJa: Translations = {
@@ -352,10 +353,10 @@ const steelJa: Translations = {
   "steel.panel.codeEdition": "{edition} 版",
   "steel.coldFormed.title": "冷間成形断面 (C/Z)",
   "steel.coldFormed.scope.parametricGeometryAvailable": "パラメトリックな形状を利用できます。断面はせい、フランジ、リップ、板厚で指定し、断面性能と外形はそこから求まります。",
-  "steel.coldFormed.scope.tabulatedCatalogueUnavailable": "表形式のカタログはありません。市販サイズの一覧はアプリに含まれていません。それは基準のデータではなく、メーカーのデータだからです。",
+  "steel.coldFormed.scope.tabulatedCatalogueAvailable": "出典付きのカタログを収録：IRAM-IAS U 500-206のPCとPU（Acindar Performa）、PentakaのC。Zはまだありません。",
   "steel.coldFormed.scope.cirsoc301Excludes": "CIRSOC 301 はこれらの断面を名指しで除外し、CIRSOC 303 に委ねています。",
-  "steel.coldFormed.scope.cirsoc303NotIncorporated": "CIRSOC 303 はアプリに組み込まれていません。",
-  "steel.coldFormed.scope.noNormativeVerification": "そのため基準に基づく検定は行いません。耐力も、検定比も、設計結果も出ません。",
+  "steel.coldFormed.scope.cirsoc303Verifies": "鋼材シートはCIRSOC 303-2009により有効幅法で検定します。",
+  "steel.coldFormed.scope.otherCodesNotIncorporated": "AISI S100とEN 1993-1-3は未搭載です。これらの基準ではこの断面は検定されません。",
   "steel.coldFormed.axesAngle": "主軸は幾何学的な軸から {angle}° 回転しています。",
   "steel.coldFormed.designation": "呼び名",
   "steel.coldFormed.designationHint": "形状、続いてせい × フランジ × リップ × 板厚 (mm)。例：C 100x50x15x2.0",
@@ -1779,6 +1780,7 @@ const steelJa: Translations = {
   "c301.slenderness.tension": "  kL/r = {KLr} ≤ {limit} (D.1、引張)",
   "c301.slenderness.noDynamic": "  風以外の動的作用なし：制限は 200 と 300。部材に指定すると、制限は 150 と 250 に下がります。",
   "steel.results.check.slenderness": "細長比 (D.1, E.2)",
+  ...c303Ja,
 };
 
 export default withA360(steelJa, 'ja');

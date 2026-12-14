@@ -2,6 +2,7 @@ import { withA360 } from './a360';
 import { ruptureForce, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import c301Es from './c301-es';
+import c303Es from './c303-es';
 /**
  * Claves de la superficie metálica y de los generadores, en un diccionario aparte.
  *
@@ -37,7 +38,7 @@ const steelEs: Record<string, string> = {
   'steel.reason.noMetallicAuthority': 'No hay un código de diseño metálico utilizable ligado al proyecto.',
   // CIRSOC 301 excluye por nombre los conformados en frío (Cap. A): los rige CIRSOC 303-2009,
   // cuyo texto no está disponible. Es una razón permanente, distinta de «falta el código».
-  'steel.reason.coldFormedOutOfScope': 'Sección conformada en frío: CIRSOC 301 la excluye y remite a CIRSOC 303, que no está disponible.',
+  'steel.reason.coldFormedOutOfScope': 'Sección conformada en frío: CIRSOC 301 la excluye; la planilla de acero la verifica con CIRSOC 303-2009.',
   'steel.reason.designNotRun': 'Hay un código metálico declarado, pero no se corrió ningún diseño.',
 
   // ─── Avisos ───
@@ -408,10 +409,10 @@ const steelEs: Record<string, string> = {
   // conclusión. Ver `profiles/cold-formed-scope.ts`.
   'steel.coldFormed.title': 'Perfiles conformados en frío (C/Z)',
   'steel.coldFormed.scope.parametricGeometryAvailable': 'La geometría paramétrica está disponible: una sección se especifica con canto, ala, labio y espesor, y de ahí salen sus propiedades y su contorno.',
-  'steel.coldFormed.scope.tabulatedCatalogueUnavailable': 'No hay catálogo tabulado: la app no trae la lista de medidas comerciales, porque es un dato de acería y no de norma.',
+  'steel.coldFormed.scope.tabulatedCatalogueAvailable': 'Hay catálogos con fuente: PC y PU de IRAM-IAS U 500-206 (Acindar Performa) y C de Pentaka; los Z todavía no.',
   'steel.coldFormed.scope.cirsoc301Excludes': 'CIRSOC 301 excluye estas secciones por nombre y remite a CIRSOC 303.',
-  'steel.coldFormed.scope.cirsoc303NotIncorporated': 'CIRSOC 303 no está incorporado a la app.',
-  'steel.coldFormed.scope.noNormativeVerification': 'Por lo tanto no hay verificación normativa: ni resistencia, ni aprovechamiento, ni resultado de cálculo.',
+  'steel.coldFormed.scope.cirsoc303Verifies': 'Las planillas de acero los verifican con CIRSOC 303-2009, por el método de anchos efectivos.',
+  'steel.coldFormed.scope.otherCodesNotIncorporated': 'AISI S100 y EN 1993-1-3 no están incorporados: con esos reglamentos estas secciones no se verifican.',
   'steel.coldFormed.axesAngle': 'Ejes principales rotados {angle}° respecto de los geométricos.',
   'steel.coldFormed.designation': 'Designación',
   'steel.coldFormed.designationHint': 'Forma, canto × ala × labio × espesor, en mm. Por ejemplo C 100x50x15x2.0',
@@ -1302,6 +1303,7 @@ const steelEs: Record<string, string> = {
   'steel.tc.calc.governs': 'Gobierna: {which}, φPn = {phiPn} kN; Pu = {Pu} kN; relación = {ratio}',
   // The CIRSOC 301 calculation the engine emits (c301-es.ts).
   ...c301Es,
+  ...c303Es,
   'steel.b41.c1': 'Alas de perfiles laminados doble Te, canales y Tes; alas de pares de ángulos en unión continua; ángulos y placas salientes de perfiles laminados',
   'steel.b41.c2': 'Alas de perfiles soldados; ángulos y elementos salientes de secciones armadas soldadas',
   'steel.b41.c3': 'Alas de ángulos simples, de ángulos dobles con separadores y demás elementos no rigidizados',

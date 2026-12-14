@@ -1,6 +1,7 @@
 import { withA360 } from './a360';
 import { elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, torsionalLengthTrace, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
+import c303Zh from './c303-zh';
 import type { Translations } from '../../types';
 
 const steelZh: Translations = {
@@ -354,10 +355,10 @@ const steelZh: Translations = {
   "steel.panel.codeEdition": "{edition} 版",
   "steel.coldFormed.title": "冷弯截面（C/Z）",
   "steel.coldFormed.scope.parametricGeometryAvailable": "提供参数化几何：截面由高度、翼缘、卷边和厚度指定，其特性和轮廓由此得出。",
-  "steel.coldFormed.scope.tabulatedCatalogueUnavailable": "没有表列型钢库：应用不附带商品规格清单，因为那是钢厂数据，而不是规范数据。",
+  "steel.coldFormed.scope.tabulatedCatalogueAvailable": "已收录有来源的目录：IRAM-IAS U 500-206 的 PC 和 PU（Acindar Performa）以及 Pentaka 的 C；尚无 Z。",
   "steel.coldFormed.scope.cirsoc301Excludes": "CIRSOC 301 明确将这些截面排除在外，并转引 CIRSOC 303。",
-  "steel.coldFormed.scope.cirsoc303NotIncorporated": "应用尚未纳入 CIRSOC 303。",
-  "steel.coldFormed.scope.noNormativeVerification": "因此没有规范验算：没有强度，没有利用率，也没有设计结果。",
+  "steel.coldFormed.scope.cirsoc303Verifies": "钢材表按 CIRSOC 303-2009 以有效宽度法验算这些截面。",
+  "steel.coldFormed.scope.otherCodesNotIncorporated": "尚未纳入 AISI S100 与 EN 1993-1-3：按这些规范不验算这些截面。",
   "steel.coldFormed.axesAngle": "主轴相对几何轴旋转了 {angle}°。",
   "steel.coldFormed.designation": "代号",
   "steel.coldFormed.designationHint": "先写形状，再写 高 × 翼缘 × 卷边 × 厚度（mm）。例如 C 100x50x15x2.0",
@@ -1781,6 +1782,7 @@ const steelZh: Translations = {
   "steelSheet.missing.firstOrderShort": "需用二阶弯矩确认的杆件：{n}",
   "steelSheet.proposal.noneSlender": "该系列中没有型材满足长细比：KL/r = {klr}，限值为 {limit}（{clause}）。缩短计算长度可以改变这一点（在中间点设支撑、在交叉处连接交叉支撑），也可以让杆件只受拉、选用回转半径更大的系列（钢管）或设定填板的双角钢。",
   "steelSheet.proposal.noneStrength": "该系列中没有型材满足控制验算（{clause}）。请尝试其他系列、设定填板的双角钢或不同的几何形状：增加支座、减小跨度或对杆件设支撑。",
+  ...c303Zh,
 };
 
 export default withA360(steelZh, 'zh');

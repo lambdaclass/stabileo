@@ -36,14 +36,14 @@
 export type ColdFormedScopeFact =
   /** A section can be specified, its properties derived and its outline drawn. */
   | 'parametricGeometryAvailable'
-  /** No sourced list of commercially rolled sizes ships with the app. */
-  | 'tabulatedCatalogueUnavailable'
+  /** Sourced catalogues of commercial sizes ship with the app (`ar-cold-formed.ts`). */
+  | 'tabulatedCatalogueAvailable'
   /** CIRSOC 301-2018 chapter A excludes cold-formed open sections and defers to 303. */
   | 'cirsoc301Excludes'
-  /** CIRSOC 303-2009 is not in `docs/codes/`, so the code that covers them is absent. */
-  | 'cirsoc303NotIncorporated'
-  /** Nothing verifies these sections. No utilization, no capacity, no pass. */
-  | 'noNormativeVerification';
+  /** The steel sheets check them to CIRSOC 303-2009 (`engine/src/postprocess/cold_formed`). */
+  | 'cirsoc303Verifies'
+  /** AISI S100 and EN 1993-1-3 are not incorporated: under those codes nothing checks them. */
+  | 'otherCodesNotIncorporated';
 
 export interface ColdFormedScopeEntry {
   fact: ColdFormedScopeFact;
@@ -80,9 +80,9 @@ export const COLD_FORMED_SCOPE: readonly ColdFormedScopeEntry[] = Object.freeze(
     key: 'steel.coldFormed.scope.parametricGeometryAvailable',
   },
   {
-    fact: 'tabulatedCatalogueUnavailable',
-    kind: 'unavailable',
-    key: 'steel.coldFormed.scope.tabulatedCatalogueUnavailable',
+    fact: 'tabulatedCatalogueAvailable',
+    kind: 'available',
+    key: 'steel.coldFormed.scope.tabulatedCatalogueAvailable',
   },
   {
     fact: 'cirsoc301Excludes',
@@ -92,15 +92,15 @@ export const COLD_FORMED_SCOPE: readonly ColdFormedScopeEntry[] = Object.freeze(
     clause: 'CIRSOC 301-2018 A',
   },
   {
-    fact: 'cirsoc303NotIncorporated',
-    kind: 'unavailable',
-    key: 'steel.coldFormed.scope.cirsoc303NotIncorporated',
+    fact: 'cirsoc303Verifies',
+    kind: 'available',
+    key: 'steel.coldFormed.scope.cirsoc303Verifies',
     clause: 'CIRSOC 303-2009',
   },
   {
-    fact: 'noNormativeVerification',
+    fact: 'otherCodesNotIncorporated',
     kind: 'unavailable',
-    key: 'steel.coldFormed.scope.noNormativeVerification',
+    key: 'steel.coldFormed.scope.otherCodesNotIncorporated',
   },
 ] as const);
 

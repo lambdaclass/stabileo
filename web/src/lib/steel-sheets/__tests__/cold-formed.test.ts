@@ -1,0 +1,83 @@
+/**
+ * A cold-formed purlin on the steel sheet: the FIUBA purlin (Pentaka C 180×100×30×3,2, 4 m simply
+ * supported, Fy 240 MPa) checked to CIRSOC 303-2009 rather than refused or checked to CIRSOC 301.
+ *
+ * The expected strength comes from an independent thin-walled calculation (centreline with the
+ * bends as arcs): Cw = 14 243 cm⁶, Cb = 1,136, Fe = 320,7 MPa, Fc = 211,2 MPa, the section fully
+ * effective at Fc, Md = 0,90·Sx·Fc = 15,04 kN·m. The students' sheet gives 9,86 kN·m because it
+ * reads the web height (167,2) as Cw.
+ */
+import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
+import { modelStore } from '../../store/model.svelte';
+import { resultsStore } from '../../store/results.svelte';
+import { historyStore } from '../../store/history.svelte';
+import { uiStore } from '../../store/ui.svelte';
+import '../../store/index';
+import { initSolver } from '../../engine/wasm-solver';
+import { PROFILE_FAMILIES, profileToSectionFull } from '../../data/steel-profiles';
+import { steelSheets } from '../../store/steel-sheets.svelte';
+
+function solve(): boolean {
+  const r = modelStore.solve3D(false, false, true);
+  if (!r || typeof r === 'string') return false;
+  resultsStore.setResults3D(r);
+  return true;
+}
+
+function purlin(profile = 'Pentaka C 180x100x30x3.2') {
+  modelStore.clear();
+  for (const c of [...modelStore.combinations]) modelStore.removeCombination(c.id);
+  historyStore.clear();
+  const p = PROFILE_FAMILIES.PKC.find((x) => x.name === profile)!;
+  const sec = modelStore.addSection({ name: p.name, profileFamily: p.family, ...profileToSectionFull(p) } as never);
+  const mat = modelStore.addMaterial({ name: 'F24', e: 200000, nu: 0.3, rho: 0, fy: 240, fu: 370 } as never);
+  const a = modelStore.addNode(0, 0, 0), b = modelStore.addNode(4, 0, 0);
+  const id = modelStore.addElement(a, b, 'frame');
+  modelStore.updateElementSection(id, sec);
+  modelStore.updateElementMaterial(id, mat);
+  modelStore.addSupport(a, 'fixed3d'); modelStore.addSupport(b, 'pinned3d');
+  modelStore.toggleHinge3D(id, 'start');
+  modelStore.addDistributedLoad3D(id, 0, 0, -2, -2);
+  return id;
+}
+
+const memberOf = (id: number) => steelSheets.sheet!.pieces.flatMap((p) => p.members).find((m) => m.elementId === id)!;
+
+describe('a cold-formed purlin on the steel sheet', () => {
+  beforeAll(async () => { await initSolver(); });
+  beforeEach(() => { uiStore.analysisMode = 'pro'; steelSheets.clear(); });
+  afterEach(() => { uiStore.analysisMode = '3d'; });
+
+  it('is checked to CIRSOC 303, and stays incomplete while the twist of the C is not stated', async () => {
+    const id = purlin();
+    expect(solve()).toBe(true);
+    await steelSheets.setCode('cirsoc301-2018');
+    await steelSheets.verify();
+    const member = memberOf(id);
+    expect(member.rows.filter((r) => r.code !== 'cirsoc-303').map((r) => r.code)).toEqual(['serviceability']);
+    expect(member.rows.map((r) => r.clause)).toEqual(expect.arrayContaining(['B.1', 'C.3.2.1', 'C.3.1']));
+    expect(member.verdict).toBe('incomplete');
+  });
+
+  it('with the twist restrained, lateral-torsional buckling over 4 m governs flexure at 15,04 kN·m', async () => {
+    const id = purlin();
+    expect(solve()).toBe(true);
+    modelStore.setSteelCheckData('coldFormed', new Map([[id, { torsionRestrained: true }]]));
+    await steelSheets.setCode('cirsoc301-2018');
+    await steelSheets.verify();
+    const member = memberOf(id);
+    const flexure = member.rows.find((r) => r.titleKey?.startsWith('check.c303.flexureX'))!;
+    expect(flexure.clause, JSON.stringify(flexure.derivationMessages)).toBe('C.3.1.2.1');
+    expect(flexure.capacity!).toBeCloseTo(15.04, 1);
+    expect(flexure.demand!).toBeCloseTo(4, 2);
+    expect(member.verdict).toBe('ok');
+  });
+
+  it('is reported not checked under AISC 360: AISI S100 is another method', async () => {
+    const id = purlin();
+    expect(solve()).toBe(true);
+    await steelSheets.setCode('aisc360-22');
+    await steelSheets.verify();
+    expect(memberOf(id).reasonKeys).toContain('steelSheet.reason.coldFormedCode');
+  });
+});

@@ -48,11 +48,11 @@ function model(section: object): InventoryModel {
 const coldFormed = model(coldFormedSectionFields(coldFormedSource.byId('C 150x60x20x2.0')!));
 const hotRolled = model({ name: 'IPE 200', profileFamily: 'IPE', b: 0.1, h: 0.2 });
 
-describe('with an authority bound, a cold-formed member says why it is still out of scope', () => {
-  it('reports NOT_DESIGNED and names the exclusion', () => {
+describe('with an authority bound, a cold-formed member is no longer out of scope', () => {
+  it('reads like any member whose design has not run: CIRSOC 303 is implemented', () => {
     const inv = buildSteelInventory(coldFormed, { hasDemands: true, authorityBound: true });
     expect(inv.members[0].state.status).toBe('NOT_DESIGNED');
-    expect(inv.members[0].state.reasons[0].key).toBe('steel.reason.coldFormedOutOfScope');
+    expect(inv.members[0].state.reasons[0].key).toBe('steel.reason.designNotRun');
   });
 
   it('and NOT `DEMAND_UNAVAILABLE`, because the forces are not the obstacle', () => {

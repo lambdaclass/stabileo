@@ -2,6 +2,7 @@ import { withA360 } from './a360';
 import { ruptureForce, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import c301Pt from './c301-pt';
+import c303Pt from './c303-pt';
 /**
  * Contrapartida em português de `steel/es.ts`. As mesmas chaves, na mesma ordem — um teste
  * verifica isso.
@@ -41,7 +42,7 @@ const steelPt: Record<string, string> = {
   // ─── Motivos ───
   'steel.reason.noDemands': 'Resolva o modelo e defina combinações antes de olhar o aço.',
   'steel.reason.noMetallicAuthority': 'Não há norma de dimensionamento metálico utilizável vinculada ao projeto.',
-  'steel.reason.coldFormedOutOfScope': 'Seção conformada a frio: a CIRSOC 301 a exclui e remete à CIRSOC 303, que não está disponível.',
+  'steel.reason.coldFormedOutOfScope': 'Seção formada a frio: a CIRSOC 301 a exclui; a planilha de aço a verifica pela CIRSOC 303-2009.',
   'steel.reason.designNotRun': 'Há uma norma metálica declarada, mas nenhum dimensionamento foi executado.',
 
   // ─── Avisos ───
@@ -410,10 +411,10 @@ const steelPt: Record<string, string> = {
   // ─── Perfis conformados a frio (M2) ───
   'steel.coldFormed.title': 'Perfis conformados a frio (C/Z)',
   'steel.coldFormed.scope.parametricGeometryAvailable': 'A geometria paramétrica está disponível: uma seção se especifica com altura, mesa, aba e espessura, e daí saem suas propriedades e seu contorno.',
-  'steel.coldFormed.scope.tabulatedCatalogueUnavailable': 'Não há catálogo tabelado: o app não traz a lista de medidas comerciais, porque é um dado de siderúrgica e não de norma.',
+  'steel.coldFormed.scope.tabulatedCatalogueAvailable': 'Há catálogos com fonte: PC e PU da IRAM-IAS U 500-206 (Acindar Performa) e C da Pentaka; Z ainda não.',
   'steel.coldFormed.scope.cirsoc301Excludes': 'A CIRSOC 301 exclui estas seções pelo nome e remete à CIRSOC 303.',
-  'steel.coldFormed.scope.cirsoc303NotIncorporated': 'A CIRSOC 303 não está incorporada ao app.',
-  'steel.coldFormed.scope.noNormativeVerification': 'Portanto não há verificação normativa: nem resistência, nem aproveitamento, nem resultado de dimensionamento.',
+  'steel.coldFormed.scope.cirsoc303Verifies': 'As planilhas de aço os verificam pela CIRSOC 303-2009, pelo método das larguras efetivas.',
+  'steel.coldFormed.scope.otherCodesNotIncorporated': 'A AISI S100 e a EN 1993-1-3 não estão incorporadas: com essas normas estas seções não são verificadas.',
   'steel.coldFormed.axesAngle': 'Eixos principais girados {angle}° em relação aos geométricos.',
   'steel.coldFormed.designation': 'Designação',
   'steel.coldFormed.designationHint': 'Forma, altura × mesa × enrijecedor × espessura, em mm. Por exemplo C 100x50x15x2.0',
@@ -1300,6 +1301,7 @@ const steelPt: Record<string, string> = {
   'steel.tc.calc.governs': 'Governa: {which}, φPn = {phiPn} kN; Pu = {Pu} kN; razão = {ratio}',
   // The CIRSOC 301 calculation the engine emits (c301-pt.ts).
   ...c301Pt,
+  ...c303Pt,
   'steel.b41.c1': 'Mesas de perfis laminados I, canais e tês; abas de pares de cantoneiras em contato contínuo; cantoneiras e chapas salientes de perfis laminados',
   'steel.b41.c2': 'Mesas de perfis I soldados; cantoneiras e elementos salientes de seções compostas soldadas',
   'steel.b41.c3': 'Abas de cantoneiras simples, de cantoneiras duplas com espaçadores e demais elementos não enrijecidos',

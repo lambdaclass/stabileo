@@ -1,6 +1,7 @@
 import { withA360 } from './a360';
 import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, shearForce, torsionalLengthTrace, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
+import c303Hu from './c303-hu';
 import type { Translations } from '../../types';
 
 const steelHu: Translations = {
@@ -354,10 +355,10 @@ const steelHu: Translations = {
   "steel.panel.codeEdition": "{edition}. kiadás",
   "steel.coldFormed.title": "Hidegen alakított keresztmetszetek (C/Z)",
   "steel.coldFormed.scope.parametricGeometryAvailable": "Paraméteres geometria elérhető: a keresztmetszetet magasság, öv, perem és vastagság adja meg, és a jellemzői, valamint a körvonala ezekből adódik.",
-  "steel.coldFormed.scope.tabulatedCatalogueUnavailable": "Nincs táblázatos katalógus: az alkalmazás nem szállít kereskedelmi méretek listáját, mert az gyártói adat, nem szabványi adat.",
+  "steel.coldFormed.scope.tabulatedCatalogueAvailable": "Forrással ellátott katalógusok érhetők el: IRAM-IAS U 500-206 PC és PU (Acindar Performa) és Pentaka C; Z még nincs.",
   "steel.coldFormed.scope.cirsoc301Excludes": "A CIRSOC 301 név szerint kizárja ezeket a keresztmetszeteket, és a CIRSOC 303-ra utal.",
-  "steel.coldFormed.scope.cirsoc303NotIncorporated": "A CIRSOC 303 nincs beépítve az alkalmazásba.",
-  "steel.coldFormed.scope.noNormativeVerification": "Ezért nincs szabványi ellenőrzés: nincs teherbírás, nincs kihasználtság, nincs méretezési eredmény.",
+  "steel.coldFormed.scope.cirsoc303Verifies": "Az acéllapok a CIRSOC 303-2009 szerint, a hatékony szélességek módszerével ellenőrzik őket.",
+  "steel.coldFormed.scope.otherCodesNotIncorporated": "Az AISI S100 és az EN 1993-1-3 nincs beépítve: e szabványok szerint ezek a szelvények nincsenek ellenőrizve.",
   "steel.coldFormed.axesAngle": "A főtengelyek {angle}°-kal el vannak forgatva a geometriai tengelyektől.",
   "steel.coldFormed.designation": "Jelölés",
   "steel.coldFormed.designationHint": "Alak, majd magasság × öv × perem × vastagság mm-ben. Például C 100x50x15x2.0",
@@ -1781,6 +1782,7 @@ const steelHu: Translations = {
   "steelSheet.missing.firstOrderShort": "{n} rúd másodrendű nyomatékkal megerősítendő",
   "steelSheet.proposal.noneSlender": "A család egyetlen szelvénye sem felel meg a karcsúságnak: KL/r = {klr}, a határ {limit} ({clause}). Rövidebb kihajlási hossz változtat rajta (egy közbenső pont megtámasztása, a kereszteződő rudak összekötése), ahogy a csak húzott rúd, nagyobb inerciasugarú család (csövek) vagy megadott hézaglemezekkel ellátott szögacélpárok is.",
   "steelSheet.proposal.noneStrength": "A család egyetlen szelvénye sem felel meg a mértékadó ellenőrzésnek ({clause}). Próbáljon más családot, megadott hézaglemezekkel ellátott szögacélpárokat vagy más geometriát: több támasz, rövidebb fesztáv vagy megtámasztott rúd.",
+  ...c303Hu,
 };
 
 export default withA360(steelHu, 'hu');

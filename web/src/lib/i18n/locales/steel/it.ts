@@ -1,6 +1,7 @@
 import { withA360 } from './a360';
 import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, shearForce, torsionalLengthTrace, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
+import c303It from './c303-it';
 import type { Translations } from '../../types';
 
 const steelIt: Translations = {
@@ -354,10 +355,10 @@ const steelIt: Translations = {
   "steel.panel.codeEdition": "edizione {edition}",
   "steel.coldFormed.title": "Sezioni formate a freddo (C/Z)",
   "steel.coldFormed.scope.parametricGeometryAvailable": "È disponibile la geometria parametrica: una sezione si specifica con altezza, ala, risvolto e spessore, e le sue caratteristiche e il suo contorno ne discendono.",
-  "steel.coldFormed.scope.tabulatedCatalogueUnavailable": "Nessun catalogo tabulato: l’app non include alcun elenco di misure commerciali, perché sono dati dell’acciaieria, non dati normativi.",
+  "steel.coldFormed.scope.tabulatedCatalogueAvailable": "Ci sono cataloghi con fonte: PC e PU della IRAM-IAS U 500-206 (Acindar Performa) e C di Pentaka; ancora nessuna Z.",
   "steel.coldFormed.scope.cirsoc301Excludes": "La CIRSOC 301 esclude queste sezioni espressamente e rimanda alla CIRSOC 303.",
-  "steel.coldFormed.scope.cirsoc303NotIncorporated": "La CIRSOC 303 non è incorporata nell’app.",
-  "steel.coldFormed.scope.noNormativeVerification": "Quindi non c’è alcuna verifica normativa: né resistenza, né coefficiente di utilizzo, né risultato di progetto.",
+  "steel.coldFormed.scope.cirsoc303Verifies": "I fogli acciaio li verificano secondo CIRSOC 303-2009, con il metodo delle larghezze efficaci.",
+  "steel.coldFormed.scope.otherCodesNotIncorporated": "AISI S100 ed EN 1993-1-3 non sono integrate: con quelle norme queste sezioni non vengono verificate.",
   "steel.coldFormed.axesAngle": "Assi principali ruotati di {angle}° rispetto a quelli geometrici.",
   "steel.coldFormed.designation": "Designazione",
   "steel.coldFormed.designationHint": "Forma, poi altezza × ala × risvolto × spessore in mm. Ad esempio C 100x50x15x2.0",
@@ -1781,6 +1782,7 @@ const steelIt: Translations = {
   "steelSheet.missing.firstOrderShort": "{n} aste da confermare con il secondo ordine",
   "steelSheet.proposal.noneSlender": "Nessun profilo della famiglia rispetta la snellezza: KL/r = {klr} contro un limite di {limit} ({clause}). Lo cambia una lunghezza di libera inflessione più corta (vincolare un punto intermedio, collegare le croci dove si incrociano), un'asta che lavori solo a trazione, una famiglia con raggio d'inerzia maggiore (tubi) o coppie di angolari con le imbottiture dichiarate.",
   "steelSheet.proposal.noneStrength": "Nessun profilo della famiglia verifica ciò che governa ({clause}). Prova un'altra famiglia, coppie di angolari con le imbottiture dichiarate o una geometria diversa: più appoggi, luce minore o l'asta vincolata.",
+  ...c303It,
 };
 
 export default withA360(steelIt, 'it');

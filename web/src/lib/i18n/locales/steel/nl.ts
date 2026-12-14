@@ -1,6 +1,7 @@
 import { withA360 } from './a360';
 import { elasticBucklingMoment, inelasticBucklingMoment, compressionForce, ruptureForce, shearForce, yieldForce, torsionalLengthTrace } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
+import c303Nl from './c303-nl';
 import type { Translations } from '../../types';
 
 const steelNl: Translations = {
@@ -352,10 +353,10 @@ const steelNl: Translations = {
   "steel.panel.codeEdition": "editie {edition}",
   "steel.coldFormed.title": "Koudgevormde doorsneden (C/Z)",
   "steel.coldFormed.scope.parametricGeometryAvailable": "Parametrische geometrie is beschikbaar: een doorsnede wordt gespecificeerd met hoogte, flens, lip en dikte, en haar eigenschappen en omtrek volgen daaruit.",
-  "steel.coldFormed.scope.tabulatedCatalogueUnavailable": "Geen getabelleerde catalogus: de app levert geen lijst met commerciële maten mee, omdat dat fabrieksgegevens zijn en geen normgegevens.",
+  "steel.coldFormed.scope.tabulatedCatalogueAvailable": "Er zijn catalogi met bron: PC en PU volgens IRAM-IAS U 500-206 (Acindar Performa) en C van Pentaka; nog geen Z.",
   "steel.coldFormed.scope.cirsoc301Excludes": "CIRSOC 301 sluit deze doorsneden met name uit en verwijst naar CIRSOC 303.",
-  "steel.coldFormed.scope.cirsoc303NotIncorporated": "CIRSOC 303 is niet in de app opgenomen.",
-  "steel.coldFormed.scope.noNormativeVerification": "Dus er is geen normtoetsing: geen sterkte, geen benutting, geen dimensioneringsresultaat.",
+  "steel.coldFormed.scope.cirsoc303Verifies": "De staalbladen toetsen ze aan CIRSOC 303-2009, met de methode van effectieve breedtes.",
+  "steel.coldFormed.scope.otherCodesNotIncorporated": "AISI S100 en EN 1993-1-3 zijn niet opgenomen: volgens die normen worden deze profielen niet getoetst.",
   "steel.coldFormed.axesAngle": "Hoofdassen {angle}° gedraaid ten opzichte van de geometrische.",
   "steel.coldFormed.designation": "Aanduiding",
   "steel.coldFormed.designationHint": "Vorm, dan hoogte × flens × lip × dikte in mm. Bijvoorbeeld C 100x50x15x2.0",
@@ -1781,6 +1782,7 @@ const steelNl: Translations = {
   "steelSheet.missing.firstOrderShort": "{n} staven te bevestigen met tweede-orde momenten",
   "steelSheet.proposal.noneSlender": "Geen profiel van de familie voldoet aan de slankheid: KL/r = {klr} tegen een grens van {limit} ({clause}). Een kortere kniklengte verandert dat (een tussenpunt steunen, kruisverbanden verbinden waar ze kruisen), net als een staaf die alleen op trek werkt, een familie met grotere traagheidsstraal (buizen) of paren hoekprofielen met vastgelegde vulplaten.",
   "steelSheet.proposal.noneStrength": "Geen profiel van de familie voldoet aan wat maatgevend is ({clause}). Probeer een andere familie, paren hoekprofielen met vastgelegde vulplaten of een andere geometrie: meer opleggingen, een kortere overspanning of de staaf gesteund.",
+  ...c303Nl,
 };
 
 export default withA360(steelNl, 'nl');

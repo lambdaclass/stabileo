@@ -1,6 +1,7 @@
 import { withA360 } from './a360';
 import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, shearForce, torsionalLengthTrace, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
+import c303Tr from './c303-tr';
 import type { Translations } from '../../types';
 
 const steelTr: Translations = {
@@ -391,10 +392,10 @@ const steelTr: Translations = {
   // ─── Cold-formed sections (M2) ───
   'steel.coldFormed.title': 'Soğuk şekillendirilmiş kesitler (C/Z)',
   'steel.coldFormed.scope.parametricGeometryAvailable': 'Parametrik geometri mevcut: bir kesit yükseklik, başlık, dudak ve kalınlıkla tanımlanır; özellikleri ve konturu bunlardan çıkar.',
-  'steel.coldFormed.scope.tabulatedCatalogueUnavailable': 'Tablolu katalog yok: uygulama ticari boyutların listesini içermez, çünkü bu yönetmelik verisi değil üretici verisidir.',
+  'steel.coldFormed.scope.tabulatedCatalogueAvailable': 'Kaynaklı kataloglar var: IRAM-IAS U 500-206 PC ve PU (Acindar Performa) ile Pentaka C; Z henüz yok.',
   'steel.coldFormed.scope.cirsoc301Excludes': 'CIRSOC 301 bu kesitleri adıyla kapsam dışı bırakır ve CIRSOC 303\'e yönlendirir.',
-  'steel.coldFormed.scope.cirsoc303NotIncorporated': 'CIRSOC 303 uygulamaya dahil edilmemiştir.',
-  'steel.coldFormed.scope.noNormativeVerification': 'Bu nedenle yönetmelik kontrolü yoktur: dayanım yok, kullanım oranı yok, tasarım sonucu yok.',
+  'steel.coldFormed.scope.cirsoc303Verifies': 'Çelik tabloları bunları CIRSOC 303-2009’a göre, etkin genişlik yöntemiyle kontrol eder.',
+  'steel.coldFormed.scope.otherCodesNotIncorporated': 'AISI S100 ve EN 1993-1-3 eklenmedi: bu yönetmeliklerle bu kesitler kontrol edilmez.',
   'steel.coldFormed.axesAngle': 'Asal eksenler geometrik eksenlere göre {angle}° döndürülmüş.',
   'steel.coldFormed.designation': 'Tanım',
   'steel.coldFormed.designationHint': 'Biçim, ardından yükseklik × başlık × dudak × kalınlık, mm cinsinden. Örneğin C 100x50x15x2.0',
@@ -1836,6 +1837,7 @@ const steelTr: Translations = {
   'steelSheet.missing.firstOrderShort': 'İkinci mertebe ile doğrulanacak {n} çubuk',
   'steelSheet.proposal.noneSlender': 'Ailenin hiçbir profili narinliği sağlamıyor: KL/r = {klr}, sınır {limit} ({clause}). Daha kısa bir burkulma boyu bunu değiştirir (bir ara noktayı tutmak, çaprazları kesiştikleri yerde birleştirmek); ayrıca yalnız çekmeye çalışan bir çubuk, daha büyük atalet yarıçaplı bir aile (borular) veya ara levhaları tanımlanmış köşebent çiftleri.',
   'steelSheet.proposal.noneStrength': 'Ailenin hiçbir profili belirleyici kontrolü sağlamıyor ({clause}). Başka bir aile, ara levhaları tanımlanmış köşebent çiftleri veya farklı bir geometri deneyin: daha fazla mesnet, daha kısa açıklık veya tutulmuş çubuk.',
+  ...c303Tr,
 };
 
 export default withA360(steelTr, 'tr');

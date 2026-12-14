@@ -1,6 +1,7 @@
 import { withA360 } from './a360';
 import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, shearForce, torsionalLengthTrace, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
+import c303De from './c303-de';
 import type { Translations } from '../../types';
 
 const steelDe: Translations = {
@@ -391,10 +392,10 @@ const steelDe: Translations = {
   // ─── Cold-formed sections (M2) ───
   'steel.coldFormed.title': 'Kaltgeformte Profile (C/Z)',
   'steel.coldFormed.scope.parametricGeometryAvailable': 'Parametrische Geometrie ist verfügbar: Ein Querschnitt wird durch Höhe, Flansch, Lippe und Dicke festgelegt, und seine Kennwerte und sein Umriss folgen daraus.',
-  'steel.coldFormed.scope.tabulatedCatalogueUnavailable': 'Kein tabellierter Katalog: Die App enthält keine Liste handelsüblicher Größen, weil das Herstellerdaten sind, keine Normdaten.',
+  'steel.coldFormed.scope.tabulatedCatalogueAvailable': 'Quellenbelegte Kataloge sind enthalten: PC und PU nach IRAM-IAS U 500-206 (Acindar Performa) und C von Pentaka; noch keine Z-Profile.',
   'steel.coldFormed.scope.cirsoc301Excludes': 'CIRSOC 301 schließt diese Querschnitte ausdrücklich aus und verweist auf CIRSOC 303.',
-  'steel.coldFormed.scope.cirsoc303NotIncorporated': 'CIRSOC 303 ist nicht in die App eingebunden.',
-  'steel.coldFormed.scope.noNormativeVerification': 'Daher gibt es keinen Normnachweis: keine Tragfähigkeit, keine Ausnutzung, kein Bemessungsergebnis.',
+  'steel.coldFormed.scope.cirsoc303Verifies': 'Die Stahlblätter weisen sie nach CIRSOC 303-2009 mit der Methode der mitwirkenden Breiten nach.',
+  'steel.coldFormed.scope.otherCodesNotIncorporated': 'AISI S100 und EN 1993-1-3 sind nicht eingebunden: nach diesen Normen werden diese Querschnitte nicht nachgewiesen.',
   'steel.coldFormed.axesAngle': 'Hauptachsen um {angle}° gegenüber den geometrischen gedreht.',
   'steel.coldFormed.designation': 'Bezeichnung',
   'steel.coldFormed.designationHint': 'Form, dann Höhe × Flansch × Lippe × Dicke in mm. Zum Beispiel C 100x50x15x2.0',
@@ -1836,6 +1837,7 @@ const steelDe: Translations = {
   'steelSheet.missing.firstOrderShort': '{n} Stäbe mit Theorie II. Ordnung zu bestätigen',
   'steelSheet.proposal.noneSlender': 'Kein Profil der Reihe erfüllt die Schlankheit: KL/r = {klr} bei einer Grenze von {limit} ({clause}). Das ändert eine kürzere Knicklänge (einen Zwischenpunkt halten, Kreuzverbände am Kreuzungspunkt verbinden), ein nur auf Zug wirkender Stab, eine Reihe mit größerem Trägheitsradius (Rohre) oder Winkelpaare mit festgelegten Futterblechen.',
   'steelSheet.proposal.noneStrength': 'Kein Profil der Reihe erfüllt den maßgebenden Nachweis ({clause}). Eine andere Reihe, Winkelpaare mit festgelegten Futterblechen oder eine andere Geometrie versuchen: mehr Auflager, kürzere Spannweite oder den Stab halten.',
+  ...c303De,
 };
 
 export default withA360(steelDe, 'de');

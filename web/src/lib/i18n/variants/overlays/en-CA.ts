@@ -320,7 +320,6 @@ const overlay: Record<string, string> = {
   "stair.ui.lead": "Each stair is designed as a one-way slab bearing at the ends of its landings, with its load on plan. Its reactions per metre of width can be applied to the supporting beams.",
   "stair.ui.modelled": "Modelled in the analysis: {n} shell(s) of the inclined plate.",
   "stair.ui.notModelled": "Not modelled in the analysis: its load reaches the beams through the reactions. To model it as a plate, use Model › Shells › Stair with the same flight.",
-  "steel.coldFormed.scope.tabulatedCatalogueUnavailable": "No tabulated catalogue: the app ships no list of commercial sizes, because that is mill data, not code data.",
   "steel.coldFormed.sharpCorners": "Corners modelled square: the bend radius rule belongs to the forming standard and is not guessed. It overestimates the area by {pct} %, always in the same direction.",
   "steel.e4.gap.shearCentre": "Shear centre: r̄o and H are built from it, and the app cannot place it for this shape.",
   "steel.e4.shapeUnknown": "The app cannot name this shape, so it cannot rule out its torsional behaviour either.",

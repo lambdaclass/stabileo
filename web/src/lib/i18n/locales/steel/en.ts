@@ -2,6 +2,7 @@ import { withA360 } from './a360';
 import { ruptureForce, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import c301En from './c301-en';
+import c303En from './c303-en';
 /**
  * English counterpart of `steel/es.ts`. Same keys, same order — a test asserts it.
  *
@@ -29,7 +30,7 @@ const steelEn: Record<string, string> = {
   // ─── Reasons ───
   'steel.reason.noDemands': 'Solve the model and define combinations before looking at the steel.',
   'steel.reason.noMetallicAuthority': 'No usable steel design code is bound to this project.',
-  'steel.reason.coldFormedOutOfScope': 'Cold-formed section: CIRSOC 301 excludes it and defers to CIRSOC 303, which is not available.',
+  'steel.reason.coldFormedOutOfScope': 'Cold-formed section: CIRSOC 301 excludes it; the steel sheet checks it to CIRSOC 303-2009.',
   'steel.reason.designNotRun': 'A steel design code is declared, but no design has been run.',
 
   // ─── Notices ───
@@ -398,10 +399,10 @@ const steelEn: Record<string, string> = {
   // ─── Cold-formed sections (M2) ───
   'steel.coldFormed.title': 'Cold-formed sections (C/Z)',
   'steel.coldFormed.scope.parametricGeometryAvailable': 'Parametric geometry is available: a section is specified by depth, flange, lip and thickness, and its properties and outline follow from those.',
-  'steel.coldFormed.scope.tabulatedCatalogueUnavailable': 'No tabulated catalog: the app ships no list of commercial sizes, because that is mill data, not code data.',
+  'steel.coldFormed.scope.tabulatedCatalogueAvailable': 'Sourced catalogues ship: IRAM-IAS U 500-206 PC and PU (Acindar Performa) and Pentaka C; no Z yet.',
   'steel.coldFormed.scope.cirsoc301Excludes': 'CIRSOC 301 excludes these sections by name and defers to CIRSOC 303.',
-  'steel.coldFormed.scope.cirsoc303NotIncorporated': 'CIRSOC 303 is not incorporated into the app.',
-  'steel.coldFormed.scope.noNormativeVerification': 'So there is no code check: no strength, no utilization, no design result.',
+  'steel.coldFormed.scope.cirsoc303Verifies': 'The steel sheets check them to CIRSOC 303-2009, by the effective width method.',
+  'steel.coldFormed.scope.otherCodesNotIncorporated': 'AISI S100 and EN 1993-1-3 are not incorporated: under those codes these sections are not checked.',
   'steel.coldFormed.axesAngle': 'Principal axes rotated {angle}° from the geometric ones.',
   'steel.coldFormed.designation': 'Designation',
   'steel.coldFormed.designationHint': 'Shape, then depth × flange × lip × thickness in mm. For example C 100x50x15x2.0',
@@ -1296,6 +1297,7 @@ const steelEn: Record<string, string> = {
   'steel.tc.calc.governs': 'Governs: {which}, φPn = {phiPn} kN; Pu = {Pu} kN; ratio = {ratio}',
   // The CIRSOC 301 calculation the engine emits (c301-en.ts).
   ...c301En,
+  ...c303En,
   'steel.b41.c1': 'Flanges of rolled I-shapes, channels and tees; legs of pairs of angles in continuous contact; angles and plates projecting from rolled shapes',
   'steel.b41.c2': 'Flanges of welded I-shapes; angles and plates projecting from welded built-up sections',
   'steel.b41.c3': 'Legs of single angles, of double angles with separators, and other unstiffened elements',

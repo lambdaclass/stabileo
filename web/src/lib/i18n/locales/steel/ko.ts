@@ -1,4 +1,5 @@
 import { withA360 } from './a360';
+import c303Ko from './c303-ko';
 import type { Translations } from '../../types';
 
 const steelKo: Translations = {
@@ -352,10 +353,10 @@ const steelKo: Translations = {
   "steel.panel.codeEdition": "{edition}판",
   "steel.coldFormed.title": "냉간성형 단면(C/Z)",
   "steel.coldFormed.scope.parametricGeometryAvailable": "매개변수 형상을 사용할 수 있습니다. 단면은 높이, 플랜지, 립, 두께로 지정하며 단면 성질과 외곽선은 이 값으로부터 구해집니다.",
-  "steel.coldFormed.scope.tabulatedCatalogueUnavailable": "표로 정리된 카탈로그는 없습니다. 상용 규격 목록은 기준 데이터가 아니라 제조사 데이터이므로 앱에 포함하지 않습니다.",
+  "steel.coldFormed.scope.tabulatedCatalogueAvailable": "출처가 있는 카탈로그 수록: IRAM-IAS U 500-206 PC·PU(Acindar Performa)와 Pentaka C; Z는 아직 없음.",
   "steel.coldFormed.scope.cirsoc301Excludes": "CIRSOC 301은 이러한 단면을 명시적으로 제외하고 CIRSOC 303을 따르도록 하고 있습니다.",
-  "steel.coldFormed.scope.cirsoc303NotIncorporated": "CIRSOC 303은 앱에 포함되어 있지 않습니다.",
-  "steel.coldFormed.scope.noNormativeVerification": "따라서 기준 검토가 없습니다. 강도, 검토비, 설계 결과를 제공하지 않습니다.",
+  "steel.coldFormed.scope.cirsoc303Verifies": "강재 시트는 CIRSOC 303-2009에 따라 유효폭법으로 검토합니다.",
+  "steel.coldFormed.scope.otherCodesNotIncorporated": "AISI S100과 EN 1993-1-3은 아직 없음: 이 기준으로는 이 단면을 검토하지 않습니다.",
   "steel.coldFormed.axesAngle": "주축이 기하학적 축에서 {angle}° 회전해 있습니다.",
   "steel.coldFormed.designation": "명칭",
   "steel.coldFormed.designationHint": "형상, 이어서 높이 × 플랜지 × 립 × 두께(mm). 예: C 100x50x15x2.0",
@@ -1779,6 +1780,7 @@ const steelKo: Translations = {
   "c301.slenderness.tension": "  kL/r = {KLr} ≤ {limit} (D.1, 인장)",
   "c301.slenderness.noDynamic": "  풍하중 외의 동적 작용 없음: 한계 200과 300. 부재에 지정하면 한계가 150과 250으로 내려갑니다.",
   "steel.results.check.slenderness": "세장비 (D.1, E.2)",
+  ...c303Ko,
 };
 
 export default withA360(steelKo, 'ko');
