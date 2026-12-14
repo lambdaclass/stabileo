@@ -1,0 +1,26 @@
+[
+  {
+    "computed": 0.8428291090893931,
+    "id": "B",
+    "metric": "absolute difference",
+    "name": "B",
+    "observed": 0.02807910908939315,
+    "passed": false,
+    "reference": 0.81475,
+    "source": "Figure 9 mean line at η = 0.09785, ten periodic realizations",
+    "tolerance": 0.005,
+    "unit": ""
+  },
+  {
+    "computed": 0.4298598112038843,
+    "id": "G",
+    "metric": "absolute difference",
+    "name": "G",
+    "observed": 0.010649811203884252,
+    "passed": false,
+    "reference": 0.41921,
+    "source": "Figure 9 mean line at η = 0.09785, ten periodic realizations",
+    "tolerance": 0.005,
+    "unit": ""
+  }
+]

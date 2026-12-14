@@ -1,0 +1,18 @@
+export const maxwellCard = {
+  en: { title: "Maxwell 1864: counting bars and joints", hook: "Is a frame stiff? Maxwell counted bars and joints. Remove bars from six frames and watch the count, the mechanisms and Stabileo’s solver agree." },
+  es: { title: "Maxwell 1864: contar barras y nudos", hook: "¿Un reticulado es rígido? Maxwell contó barras y nudos. Sacá barras de seis reticulados y mirá cómo coinciden el conteo, los mecanismos y el solver de Stabileo." },
+  pt: { title: "Maxwell 1864: contar barras e nós", hook: "Uma treliça é rígida? Maxwell contou barras e nós. Tire barras de seis treliças e veja o cálculo, os mecanismos e o solver do Stabileo concordarem." },
+  de: { title: "Maxwell 1864: Stäbe und Knoten zählen", hook: "Ist ein Fachwerk steif? Maxwell zählte Stäbe und Knoten. Entfernen Sie Stäbe aus sechs Fachwerken und sehen Sie, wie Abzählung, Mechanismen und der Löser von Stabileo übereinstimmen." },
+  fr: { title: "Maxwell 1864 : compter barres et nœuds", hook: "Un treillis est-il rigide ? Maxwell comptait barres et nœuds. Retirez des barres de six treillis et voyez le comptage, les mécanismes et le solveur de Stabileo concorder." },
+  tr: { title: "Maxwell 1864: çubukları ve düğümleri saymak", hook: "Bir kafes rijit mi? Maxwell çubukları ve düğümleri saydı. Altı kafesten çubuk çıkarın; sayım, mekanizmalar ve Stabileo çözücüsünün nasıl uyuştuğunu görün." },
+  hu: { title: "Maxwell 1864: rudak és csomópontok számlálása", hook: "Merev-e egy rácsos tartó? Maxwell megszámolta a rudakat és a csomópontokat. Végy ki rudakat hat rácsból, és nézd, hogyan egyezik a számlálás, a mechanizmusok és a Stabileo megoldója." },
+  it: { title: "Maxwell 1864: contare aste e nodi", hook: "Una travatura è rigida? Maxwell contava aste e nodi. Togli aste da sei travature e guarda il conteggio, i meccanismi e il solutore di Stabileo andare d’accordo." },
+  zh: { title: "Maxwell 1864：数杆件与节点", hook: "桁架是否稳定？Maxwell 数了杆件和节点。从六个桁架中移除杆件，看计数、机构与 Stabileo 求解器如何一致。" },
+  nl: { title: "Maxwell 1864: staven en knopen tellen", hook: "Is een vakwerk stijf? Maxwell telde staven en knopen. Haal staven weg uit zes vakwerken en zie hoe de telling, de mechanismen en de rekenkern van Stabileo overeenkomen." },
+  ru: { title: "Максвелл 1864: подсчёт стержней и узлов", hook: "Геометрически неизменяема ли ферма? Максвелл считал стержни и узлы. Убирайте стержни из шести ферм и смотрите, как сходятся подсчёт, механизмы и решатель Stabileo." },
+  id: { title: "Maxwell 1864: menghitung batang dan simpul", hook: "Apakah rangka kaku? Maxwell menghitung batang dan simpul. Lepaskan batang dari enam rangka dan lihat hitungan, mekanisme, dan pemecah Stabileo saling cocok." },
+  ja: { title: "Maxwell 1864：部材と節点を数える", hook: "トラスは安定か。Maxwell は部材と節点を数えました。六つのトラスから部材を取り除き、計数と機構と Stabileo のソルバーが一致する様子を見てください。" },
+  vi: { title: "Maxwell 1864: đếm thanh và nút", hook: "Một dàn có bất biến hình không? Maxwell đếm thanh và nút. Bỏ bớt thanh khỏi sáu dàn và xem phép đếm, cơ cấu và bộ giải của Stabileo khớp nhau." },
+  ko: { title: "Maxwell 1864: 부재와 절점 세기", hook: "트러스는 안정한가? Maxwell은 부재와 절점을 셌습니다. 여섯 트러스에서 부재를 빼 보며 계수, 기구, Stabileo 해석기가 일치하는 모습을 보세요." },
+  pl: { title: "Maxwell 1864: liczenie prętów i węzłów", hook: "Czy kratownica jest geometrycznie niezmienna? Maxwell liczył pręty i węzły. Usuwaj pręty z sześciu kratownic i patrz, jak zgadzają się rachunek, mechanizmy i solver Stabileo." },
+};

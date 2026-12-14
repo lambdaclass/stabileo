@@ -412,7 +412,7 @@
   .wl-done { margin: 0; font-size: 0.66rem; color: var(--st-ok); }
   /* The same button and count as the Add support card. */
   .wl-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-  .wl-add { flex: none; padding: 0.3rem 0.8rem; border: 1px solid var(--st-accent); border-radius: var(--st-radius); background: var(--st-accent); color: #fff; font: inherit; font-size: 0.72rem; cursor: pointer; }
+  .wl-add { flex: none; padding: 0.3rem 0.8rem; border: 1px solid var(--st-accent-fill); border-radius: var(--st-radius); background: var(--st-accent-fill); color: var(--st-text-on-accent); font: inherit; font-size: 0.72rem; cursor: pointer; }
   .wl-count { font-size: 0.66rem; color: var(--st-text-2); }
   .wl-count.warn { color: var(--st-warn); }
   /* The sketch stays beside the fields and gives way first (down to 150 px) when the panel is narrow. */

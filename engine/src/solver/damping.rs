@@ -17,10 +17,16 @@ pub const ANCHOR_UNRESOLVED: &str = "DAMPING-ANCHOR-UNRESOLVED";
 /// diagonals of K and M is not a natural frequency and has given hundreds of times the damping
 /// asked for. A model with one natural frequency is anchored on it and on three times it.
 pub fn rayleigh_from_modes(k: &[f64], m: &[f64], n: usize, xi: f64) -> Result<(f64, f64), String> {
+    if xi == 0.0 {
+        return Ok((0.0, 0.0));
+    }
     anchored(crate::linalg::lanczos_generalized_eigen(k, m, n, 2, 0.0), xi)
 }
 
 fn anchored(eigen: Option<crate::linalg::EigenResult>, xi: f64) -> Result<(f64, f64), String> {
+    if xi == 0.0 {
+        return Ok((0.0, 0.0));
+    }
     let positive: Vec<f64> = eigen.iter().flat_map(|result| &result.values).copied().filter(|&v| v.is_finite() && v > 1e-10).collect();
     match positive[..] {
         [first, second, ..] => Ok(rayleigh_coefficients(first.sqrt(), second.sqrt(), xi)),
@@ -44,6 +50,9 @@ pub fn rayleigh_from_modes_sparse(
     m: &crate::linalg::sparse::CscMatrix,
     xi: f64,
 ) -> Result<(f64, f64), String> {
+    if xi == 0.0 {
+        return Ok((0.0, 0.0));
+    }
     anchored(crate::linalg::lanczos_generalized_eigen_sparse(k, m, 2, 0.0), xi)
 }
 
@@ -68,6 +77,8 @@ mod tests {
         let (rows, cols) = ([0, 1, 1], [0, 0, 1]);
         let sparse = |a: &[f64; 4]| crate::linalg::sparse::CscMatrix::from_triplets(2, &rows, &cols, &[a[0], a[2], a[3]]);
         assert!(refused(rayleigh_from_modes_sparse(&sparse(&stiffness), &sparse(&indefinite_mass), 0.05)));
+        assert_eq!(rayleigh_from_modes(&stiffness, &indefinite_mass, 2, 0.0), Ok((0.0, 0.0)));
+        assert_eq!(rayleigh_from_modes_sparse(&sparse(&stiffness), &sparse(&indefinite_mass), 0.0), Ok((0.0, 0.0)));
         assert_eq!(rayleigh_from_modes(&stiffness, &[1.0, 0.0, 0.0, 1.0], 2, 0.05), Ok(rayleigh_coefficients(3f64.sqrt(), 5f64.sqrt(), 0.05)));
     }
 

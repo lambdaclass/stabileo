@@ -1,0 +1,4702 @@
+[
+ {
+  "id": "cirsoc301/example-1",
+  "kind": "worked example",
+  "title": "E.3-λc reproduces INTI Ejemplos 301-2018, p. 63 (Fcr = 114,6)",
+  "sources": [
+   "INTI Ejemplos 301-2018, p. 63 (Fcr = 114,6)"
+  ],
+  "status": "pass",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "expected 114.6, spec gives 114.6",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "cirsoc301/example-2",
+  "kind": "worked example",
+  "title": "E.3-λc reproduces INTI Ejemplos 301-2018, p. 65 (Fcr = 126,04)",
+  "sources": [
+   "INTI Ejemplos 301-2018, p. 65 (Fcr = 126,04)"
+  ],
+  "status": "pass",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "expected 126.04, spec gives 126",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "cirsoc301/example-3",
+  "kind": "worked example",
+  "title": "E.3-λc reproduces INTI Ejemplos 301-2018, p. 70 (Fcr = 147,6)",
+  "sources": [
+   "INTI Ejemplos 301-2018, p. 70 (Fcr = 147,6)"
+  ],
+  "status": "pass",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "expected 147.6, spec gives 147.6",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "cirsoc301/example-4",
+  "kind": "worked example",
+  "title": "F.5.2 reproduces INTI Ejemplos 301-2018, Ej. 15, p. 106 (Fcr = 143,5)",
+  "sources": [
+   "INTI Ejemplos 301-2018, Ej. 15, p. 106 (Fcr = 143,5)"
+  ],
+  "status": "pass",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "expected 143.5, spec gives 143.5",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.2.2/units",
+  "kind": "units",
+  "title": "F.2.2 lateral-torsional buckling, compact I-section: units",
+  "sources": [
+   "F.2.2 (F.2.1)-(F.2.3)"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.3-rolled/units",
+  "kind": "units",
+  "title": "F.3 flange local buckling, rolled I-section, λrf with FL from Table B.4.1b note (b): units",
+  "sources": [
+   "F.3.2 (F.3.1), (F.3.2a); B.4.1b case 11 and note (b)"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.4.6/units",
+  "kind": "units",
+  "title": "F.4.6 FL against Sxt/Sxc: units",
+  "sources": [
+   "F.4.6a, F.4.6b"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.5.2/units",
+  "kind": "units",
+  "title": "F.5.2 lateral-torsional buckling, slender-web girder: units",
+  "sources": [
+   "F.5.2 (F.5.3)-(F.5.5)"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.6.2/units",
+  "kind": "units",
+  "title": "F.6.2 flange local buckling, weak axis: units",
+  "sources": [
+   "F.6.2, F.6.3; B.4.1b case 14"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.7.4/units",
+  "kind": "units",
+  "title": "F.7.4 web local buckling, box section (F.7.16 as printed): units",
+  "sources": [
+   "F.7.16; B.4.1b case 21"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.7.4-fixed/units",
+  "kind": "units",
+  "title": "F.7.4 with denominator λrw − λpw (proposed fix): units",
+  "sources": [
+   "F.7.16, corrected"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": true,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.9.3/units",
+  "kind": "units",
+  "title": "F.9.3 flange local buckling, tee (λrf from case 11, FL from note (b)): units",
+  "sources": [
+   "F.9.6, F.9.7; B.4.1b case 11"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.10.2/units",
+  "kind": "units",
+  "title": "F.10.2 single angle, lateral-torsional buckling (Mn/My against Mob/My): units",
+  "sources": [
+   "F.10.2, F.10.3"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "G.2.1-kv/units",
+  "kind": "units",
+  "title": "G.2.1 stiffened web: Cv against stiffener spacing a/h (kv by G.2.6): units",
+  "sources": [
+   "G.2.6 and the 'kv = 5 cuando (a/h) > 3,00 ó (a/h) > [260/(h/tw)]²' rule"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "cirsoc301/symbol-Mr",
+  "kind": "symbol units",
+  "title": "symbol Mr: one unit across clauses",
+  "sources": [
+   "F.2.7a 'siendo', p. 129",
+   "F.3.2 'siendo', p. 133"
+  ],
+  "status": "contradiction",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "F.3.2 'siendo', p. 133 says MPa but its formula gives kNm; declared as kNm in F.2.7a 'siendo', p. 129, MPa in F.3.2 'siendo', p. 133",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.2.2/continuity@Lp",
+  "kind": "continuity",
+  "title": "F.2.2 lateral-torsional buckling, compact I-section: (a) F.2.1 and (b) F.2.2 meet at Lb = Lp",
+  "sources": [
+   "F.2.2 (F.2.1)-(F.2.3)"
+  ],
+  "status": "consistent",
+  "gap": 0.0,
+  "witness": null,
+  "values": null,
+  "z3": "unknown (timeout)",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.2.2/continuity@Lr",
+  "kind": "continuity",
+  "title": "F.2.2 lateral-torsional buckling, compact I-section: (b) F.2.2 and (c) F.2.3 meet at Lb = Lr",
+  "sources": [
+   "F.2.2 (F.2.1)-(F.2.3)"
+  ],
+  "status": "consistent",
+  "gap": 6.96178888754622e-21,
+  "witness": null,
+  "values": null,
+  "z3": "unknown (timeout)",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.3-rolled/continuity@λpf",
+  "kind": "continuity",
+  "title": "F.3 flange local buckling, rolled I-section, λrf with FL from Table B.4.1b note (b): compact, F.2 and (a) F.3.1 meet at lam = λpf",
+  "sources": [
+   "F.3.2 (F.3.1), (F.3.2a); B.4.1b case 11 and note (b)"
+  ],
+  "status": "consistent",
+  "gap": 0.0,
+  "witness": null,
+  "values": null,
+  "z3": "unsat: no gap above 1e-09 anywhere in range",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.3-rolled/continuity@λrf",
+  "kind": "continuity",
+  "title": "F.3 flange local buckling, rolled I-section, λrf with FL from Table B.4.1b note (b): (a) F.3.1 and (b) F.3.2a meet at lam = λrf",
+  "sources": [
+   "F.3.2 (F.3.1), (F.3.2a); B.4.1b case 11 and note (b)"
+  ],
+  "status": "contradiction",
+  "gap": 0.17190820010904065,
+  "witness": {
+   "Fy": 450.0,
+   "Sx": 65.8,
+   "sf": 1.21
+  },
+  "values": [
+   "(a) F.3.1",
+   25.0698,
+   "(b) F.3.2a",
+   20.760095804906374
+  ],
+  "z3": "sat: a gap exists",
+  "reference": false,
+  "detail": "",
+  "lean_status": "proved: CodeContradictions.Auto.Cirsoc301.F_3_rolled_continuity_lamrf",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.4.6/continuity@0.7",
+  "kind": "continuity",
+  "title": "F.4.6 FL against Sxt/Sxc: (2) F.4.6b and (1) F.4.6a meet at Rs = 0.7",
+  "sources": [
+   "F.4.6a, F.4.6b"
+  ],
+  "status": "contradiction",
+  "gap": 0.26443768996960487,
+  "witness": {
+   "Fr": 114.0,
+   "Fyf": 235.0
+  },
+  "values": [
+   "(2) F.4.6b",
+   164.5,
+   "(1) F.4.6a",
+   121.0
+  ],
+  "z3": "sat: a gap exists",
+  "reference": false,
+  "detail": "",
+  "lean_status": "proved: CodeContradictions.Auto.Cirsoc301.F_4_6_continuity_0_7",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.5.2/continuity@Lp",
+  "kind": "continuity",
+  "title": "F.5.2 lateral-torsional buckling, slender-web girder: (a) not critical and (b) F.5.3 meet at Lb = Lp",
+  "sources": [
+   "F.5.2 (F.5.3)-(F.5.5)"
+  ],
+  "status": "consistent",
+  "gap": 0.0,
+  "witness": null,
+  "values": null,
+  "z3": "unsat: no gap above 1e-09 anywhere in range",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.5.2/continuity@Lr",
+  "kind": "continuity",
+  "title": "F.5.2 lateral-torsional buckling, slender-web girder: (b) F.5.3 and (c) F.5.4 meet at Lb = Lr",
+  "sources": [
+   "F.5.2 (F.5.3)-(F.5.5)"
+  ],
+  "status": "contradiction",
+  "gap": 0.818537190754982,
+  "witness": {
+   "Cb": 1.17,
+   "Fr": 69.0,
+   "Fyf": 450.0,
+   "rt": 13.8
+  },
+  "values": [
+   "(b) F.5.3",
+   80.73,
+   "(c) F.5.4",
+   444.88454871761235
+  ],
+  "z3": "sat: a gap exists",
+  "reference": false,
+  "detail": "",
+  "lean_status": "proved: CodeContradictions.Auto.Cirsoc301.F_5_2_continuity_Lr",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.6.2/continuity@λpf",
+  "kind": "continuity",
+  "title": "F.6.2 flange local buckling, weak axis: compact and (b) F.6.2 meet at lam = λpf",
+  "sources": [
+   "F.6.2, F.6.3; B.4.1b case 14"
+  ],
+  "status": "consistent",
+  "gap": 0.0,
+  "witness": null,
+  "values": null,
+  "z3": "unsat: no gap above 1e-09 anywhere in range",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.6.2/continuity@λrf",
+  "kind": "continuity",
+  "title": "F.6.2 flange local buckling, weak axis: (b) F.6.2 and (c) F.6.3 meet at lam = λrf",
+  "sources": [
+   "F.6.2, F.6.3; B.4.1b case 14"
+  ],
+  "status": "contradiction",
+  "gap": 0.014285714285714285,
+  "witness": {
+   "Fy": 264.0,
+   "Sy": 1740.0,
+   "sfy": 1.58
+  },
+  "values": [
+   "(b) F.6.2",
+   321.552,
+   "(c) F.6.3",
+   316.9584
+  ],
+  "z3": "sat: a gap exists",
+  "reference": false,
+  "detail": "",
+  "lean_status": "proved: CodeContradictions.Auto.Cirsoc301.F_6_2_continuity_lamrf",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.7.4/continuity@λpw",
+  "kind": "continuity",
+  "title": "F.7.4 web local buckling, box section (F.7.16 as printed): compact and F.7.16 meet at lamw = λpw",
+  "sources": [
+   "F.7.16; B.4.1b case 21"
+  ],
+  "status": "consistent",
+  "gap": 0.0,
+  "witness": null,
+  "values": null,
+  "z3": "unsat: no gap above 1e-09 anywhere in range",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.7.4/continuity@λrw",
+  "kind": "continuity",
+  "title": "F.7.4 web local buckling, box section (F.7.16 as printed): F.7.16 and beyond λrw: no rule meet at lamw = λrw",
+  "sources": [
+   "F.7.16; B.4.1b case 21"
+  ],
+  "status": "skipped",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "no input satisfies the clause's conditions",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.7.4-fixed/continuity@λpw",
+  "kind": "continuity",
+  "title": "F.7.4 with denominator λrw − λpw (proposed fix): compact and F.7.16 fixed meet at lamw = λpw",
+  "sources": [
+   "F.7.16, corrected"
+  ],
+  "status": "consistent",
+  "gap": 0.0,
+  "witness": null,
+  "values": null,
+  "z3": "unsat: no gap above 1e-09 anywhere in range",
+  "reference": true,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.7.4-fixed/continuity@λrw",
+  "kind": "continuity",
+  "title": "F.7.4 with denominator λrw − λpw (proposed fix): F.7.16 fixed and beyond λrw: no rule meet at lamw = λrw",
+  "sources": [
+   "F.7.16, corrected"
+  ],
+  "status": "consistent",
+  "gap": 0.0,
+  "witness": null,
+  "values": null,
+  "z3": "unsat: no gap above 1e-09 anywhere in range",
+  "reference": true,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.9.3/continuity@λpf",
+  "kind": "continuity",
+  "title": "F.9.3 flange local buckling, tee (λrf from case 11, FL from note (b)): (a) compact and (b) F.9.6 meet at lam = λpf",
+  "sources": [
+   "F.9.6, F.9.7; B.4.1b case 11"
+  ],
+  "status": "consistent",
+  "gap": 0.0,
+  "witness": null,
+  "values": null,
+  "z3": "unsat: no gap above 1e-09 anywhere in range",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.9.3/continuity@λrf",
+  "kind": "continuity",
+  "title": "F.9.3 flange local buckling, tee (λrf from case 11, FL from note (b)): (b) F.9.6 and (c) F.9.7 meet at lam = λrf",
+  "sources": [
+   "F.9.6, F.9.7; B.4.1b case 11"
+  ],
+  "status": "contradiction",
+  "gap": 0.015857142857142858,
+  "witness": {
+   "Fy": 264.0,
+   "Sx": 6970.0,
+   "sf": 1.2
+  },
+  "values": [
+   "(b) F.9.6",
+   1288.056,
+   "(c) F.9.7",
+   1308.8099869356945
+  ],
+  "z3": "sat: a gap exists",
+  "reference": false,
+  "detail": "",
+  "lean_status": "proved: CodeContradictions.Auto.Cirsoc301.F_9_3_continuity_lamrf",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.10.2/continuity@Mob = My",
+  "kind": "continuity",
+  "title": "F.10.2 single angle, lateral-torsional buckling (Mn/My against Mob/My): (a) F.10.2 and (b) F.10.3 meet at mob = Mob = My",
+  "sources": [
+   "F.10.2, F.10.3"
+  ],
+  "status": "consistent",
+  "gap": 0.0,
+  "witness": null,
+  "values": null,
+  "z3": "unsat: no gap above 1e-09 anywhere in range",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "G.2.1-kv/continuity@min(3, [260/(h/tw)]²)",
+  "kind": "continuity",
+  "title": "G.2.1 stiffened web: Cv against stiffener spacing a/h (kv by G.2.6): kv = 5 + 5/(a/h)² and kv = 5 meet at ah = min(3, [260/(h/tw)]²)",
+  "sources": [
+   "G.2.6 and the 'kv = 5 cuando (a/h) > 3,00 ó (a/h) > [260/(h/tw)]²' rule"
+  ],
+  "status": "contradiction",
+  "gap": 0.7269133205363443,
+  "witness": {
+   "Fy": 237.6,
+   "hw": 332.1
+  },
+  "values": [
+   "kv = 5 + 5/(a/h)²",
+   0.2110047553695168,
+   "kv = 5",
+   0.05762258799490232
+  ],
+  "z3": "sat: a gap exists",
+  "reference": false,
+  "detail": "",
+  "lean_status": "proved: CodeContradictions.Auto.Cirsoc301.G_2_1_kv_continuity_min_3_260_h_tw",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.2.2/order-Lp<Lr",
+  "kind": "ordering",
+  "title": "F.2.2 lateral-torsional buckling, compact I-section: Lp < Lr for every input",
+  "sources": [
+   "F.2.2 (F.2.1)-(F.2.3)"
+  ],
+  "status": "consistent",
+  "gap": -0.5708909753278214,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.3-rolled/order-λpf<λrf",
+  "kind": "ordering",
+  "title": "F.3 flange local buckling, rolled I-section, λrf with FL from Table B.4.1b note (b): λpf < λrf for every input",
+  "sources": [
+   "F.3.2 (F.3.1), (F.3.2a); B.4.1b case 11 and note (b)"
+  ],
+  "status": "consistent",
+  "gap": -0.616950831225363,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.5.2/order-Lp<Lr",
+  "kind": "ordering",
+  "title": "F.5.2 lateral-torsional buckling, slender-web girder: Lp < Lr for every input",
+  "sources": [
+   "F.5.2 (F.5.3)-(F.5.5)"
+  ],
+  "status": "consistent",
+  "gap": -0.6778196541239876,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.6.2/order-λpf<λrf",
+  "kind": "ordering",
+  "title": "F.6.2 flange local buckling, weak axis: λpf < λrf for every input",
+  "sources": [
+   "F.6.2, F.6.3; B.4.1b case 14"
+  ],
+  "status": "consistent",
+  "gap": -0.62,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.7.4/order-λpw<λrw",
+  "kind": "ordering",
+  "title": "F.7.4 web local buckling, box section (F.7.16 as printed): λpw < λrw for every input",
+  "sources": [
+   "F.7.16; B.4.1b case 21"
+  ],
+  "status": "consistent",
+  "gap": -0.4299980110874022,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.7.4-fixed/order-λpw<λrw",
+  "kind": "ordering",
+  "title": "F.7.4 with denominator λrw − λpw (proposed fix): λpw < λrw for every input",
+  "sources": [
+   "F.7.16, corrected"
+  ],
+  "status": "consistent",
+  "gap": -0.4299980110874022,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": true,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.9.3/order-λpf<λrf",
+  "kind": "ordering",
+  "title": "F.9.3 flange local buckling, tee (λrf from case 11, FL from note (b)): λpf < λrf for every input",
+  "sources": [
+   "F.9.6, F.9.7; B.4.1b case 11"
+  ],
+  "status": "consistent",
+  "gap": -0.616950831225363,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.2.2/monotone",
+  "kind": "monotonicity",
+  "title": "F.2.2 lateral-torsional buckling, compact I-section: Mn is decreasing in Lb",
+  "sources": [
+   "F.2.2 (F.2.1)-(F.2.3)"
+  ],
+  "status": "consistent",
+  "gap": 0.0,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.3-rolled/monotone",
+  "kind": "monotonicity",
+  "title": "F.3 flange local buckling, rolled I-section, λrf with FL from Table B.4.1b note (b): Mn is decreasing in lam",
+  "sources": [
+   "F.3.2 (F.3.1), (F.3.2a); B.4.1b case 11 and note (b)"
+  ],
+  "status": "consistent",
+  "gap": 0.0,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.4.6/monotone",
+  "kind": "monotonicity",
+  "title": "F.4.6 FL against Sxt/Sxc: FL is increasing in Rs",
+  "sources": [
+   "F.4.6a, F.4.6b"
+  ],
+  "status": "contradiction",
+  "gap": 0.26443768996960487,
+  "witness": {
+   "Fr": 114.0,
+   "Fyf": 235.0,
+   "Rs": 0.7,
+   "Rs₂": 0.878
+  },
+  "values": [
+   "FL(Rs=0.7)",
+   164.5,
+   "FL(Rs=0.878)",
+   121.0
+  ],
+  "z3": "not run",
+  "reference": false,
+  "detail": "from branch (2) F.4.6b to (1) F.4.6a",
+  "lean_status": "proved: CodeContradictions.Auto.Cirsoc301.F_4_6_monotone",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.5.2/monotone",
+  "kind": "monotonicity",
+  "title": "F.5.2 lateral-torsional buckling, slender-web girder: Fcr is decreasing in Lb",
+  "sources": [
+   "F.5.2 (F.5.3)-(F.5.5)"
+  ],
+  "status": "contradiction",
+  "gap": 4.104625194570129,
+  "witness": {
+   "Cb": 1.204,
+   "Fr": 69.0,
+   "Fyf": 425.1,
+   "Lb": 1080.0,
+   "Lb₂": 1084.0,
+   "rt": 14.51
+  },
+  "values": [
+   "Fcr(Lb=1080)",
+   83.25400099898556,
+   "Fcr(Lb=1084)",
+   424.98047104818835
+  ],
+  "z3": "not run",
+  "reference": false,
+  "detail": "from branch (b) F.5.3 to (c) F.5.4",
+  "lean_status": "proved: CodeContradictions.Auto.Cirsoc301.F_5_2_monotone",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.6.2/monotone",
+  "kind": "monotonicity",
+  "title": "F.6.2 flange local buckling, weak axis: Mn is decreasing in lam",
+  "sources": [
+   "F.6.2, F.6.3; B.4.1b case 14"
+  ],
+  "status": "consistent",
+  "gap": 0.0,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.7.4/monotone",
+  "kind": "monotonicity",
+  "title": "F.7.4 web local buckling, box section (F.7.16 as printed): Mn is decreasing in lamw",
+  "sources": [
+   "F.7.16; B.4.1b case 21"
+  ],
+  "status": "consistent",
+  "gap": 581564.8617686981,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.7.4-fixed/monotone",
+  "kind": "monotonicity",
+  "title": "F.7.4 with denominator λrw − λpw (proposed fix): Mn is decreasing in lamw",
+  "sources": [
+   "F.7.16, corrected"
+  ],
+  "status": "consistent",
+  "gap": 0.0,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": true,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.9.3/monotone",
+  "kind": "monotonicity",
+  "title": "F.9.3 flange local buckling, tee (λrf from case 11, FL from note (b)): Mn is decreasing in lam",
+  "sources": [
+   "F.9.6, F.9.7; B.4.1b case 11"
+  ],
+  "status": "consistent",
+  "gap": 0.0,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.10.2/monotone",
+  "kind": "monotonicity",
+  "title": "F.10.2 single angle, lateral-torsional buckling (Mn/My against Mob/My): Mn/My is increasing in mob",
+  "sources": [
+   "F.10.2, F.10.3"
+  ],
+  "status": "consistent",
+  "gap": 0.0,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "G.2.1-kv/monotone",
+  "kind": "monotonicity",
+  "title": "G.2.1 stiffened web: Cv against stiffener spacing a/h (kv by G.2.6): Cv is decreasing in ah",
+  "sources": [
+   "G.2.6 and the 'kv = 5 cuando (a/h) > 3,00 ó (a/h) > [260/(h/tw)]²' rule"
+  ],
+  "status": "consistent",
+  "gap": 0.0,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.2.2/positive",
+  "kind": "positivity",
+  "title": "F.2.2 lateral-torsional buckling, compact I-section: Mn > 0",
+  "sources": [
+   "F.2.2 (F.2.1)-(F.2.3)"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.3-rolled/positive",
+  "kind": "positivity",
+  "title": "F.3 flange local buckling, rolled I-section, λrf with FL from Table B.4.1b note (b): Mn > 0",
+  "sources": [
+   "F.3.2 (F.3.1), (F.3.2a); B.4.1b case 11 and note (b)"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.4.6/positive",
+  "kind": "positivity",
+  "title": "F.4.6 FL against Sxt/Sxc: FL > 0",
+  "sources": [
+   "F.4.6a, F.4.6b"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.5.2/positive",
+  "kind": "positivity",
+  "title": "F.5.2 lateral-torsional buckling, slender-web girder: Fcr > 0",
+  "sources": [
+   "F.5.2 (F.5.3)-(F.5.5)"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.6.2/positive",
+  "kind": "positivity",
+  "title": "F.6.2 flange local buckling, weak axis: Mn > 0",
+  "sources": [
+   "F.6.2, F.6.3; B.4.1b case 14"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.7.4/positive",
+  "kind": "positivity",
+  "title": "F.7.4 web local buckling, box section (F.7.16 as printed): Mn > 0",
+  "sources": [
+   "F.7.16; B.4.1b case 21"
+  ],
+  "status": "contradiction",
+  "gap": null,
+  "witness": {
+   "Fy": 344.0,
+   "Sx": 20000.0,
+   "lamw": 168.0,
+   "sfb": 1.2
+  },
+  "values": [
+   "Mn by F.7.16",
+   -1261188.6829001466,
+   "zero",
+   0.0
+  ],
+  "z3": "not run",
+  "reference": false,
+  "detail": "Mn = -1.261e+06 kNm at lamw = 168",
+  "lean_status": "proved: CodeContradictions.Auto.Cirsoc301.F_7_4_positive",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.7.4-fixed/positive",
+  "kind": "positivity",
+  "title": "F.7.4 with denominator λrw − λpw (proposed fix): Mn > 0",
+  "sources": [
+   "F.7.16, corrected"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": true,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.9.3/positive",
+  "kind": "positivity",
+  "title": "F.9.3 flange local buckling, tee (λrf from case 11, FL from note (b)): Mn > 0",
+  "sources": [
+   "F.9.6, F.9.7; B.4.1b case 11"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.10.2/positive",
+  "kind": "positivity",
+  "title": "F.10.2 single angle, lateral-torsional buckling (Mn/My against Mob/My): Mn/My > 0",
+  "sources": [
+   "F.10.2, F.10.3"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "G.2.1-kv/positive",
+  "kind": "positivity",
+  "title": "G.2.1 stiffened web: Cv against stiffener spacing a/h (kv by G.2.6): Cv > 0",
+  "sources": [
+   "G.2.6 and the 'kv = 5 cuando (a/h) > 3,00 ó (a/h) > [260/(h/tw)]²' rule"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.2.4a/two-forms",
+  "kind": "agreement",
+  "title": "F.2.4a: the two printed forms of Mcr are equal",
+  "sources": [
+   "F.2.4a, first form",
+   "F.2.4a, second form with X1, X2"
+  ],
+  "status": "consistent",
+  "gap": 9.044555726327253e-21,
+  "witness": null,
+  "values": null,
+  "z3": "unknown (timeout)",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.3-rolled/two-readings",
+  "kind": "agreement",
+  "title": "F.3 rolled: Mn is the same whichever FL the reader puts in λrf",
+  "sources": [
+   "λrf with note (b) FL = 0.7 Fy",
+   "λrf with F.3's FL = Fy − 69"
+  ],
+  "status": "contradiction",
+  "gap": 0.1712251378171342,
+  "witness": {
+   "Fy": 450.0,
+   "Sx": 5520.0,
+   "lam": 20.9,
+   "sf": 1.25
+  },
+  "values": [
+   "λrf with note (b) FL = 0.7 Fy",
+   2104.209718117245,
+   "λrf with F.3's FL = Fy − 69",
+   1743.9161191364667
+  ],
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "proved: CodeContradictions.Auto.Cirsoc301.F_3_rolled_two_readings",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "FL/two-definitions",
+  "kind": "agreement",
+  "title": "FL for rolled sections: Table B.4.1b note (b) and F.2/F.3 give the same value",
+  "sources": [
+   "Table B.4.1b note (b)",
+   "F.2.7 / F.3.2 'siendo'"
+  ],
+  "status": "contradiction",
+  "gap": 0.1732283464566929,
+  "witness": {
+   "Fy": 450.0
+  },
+  "values": [
+   "Table B.4.1b note (b)",
+   315.0,
+   "F.2.7 / F.3.2 'siendo'",
+   381.0
+  ],
+  "z3": "sat: a gap exists",
+  "reference": false,
+  "detail": "",
+  "lean_status": "proved: CodeContradictions.Auto.Cirsoc301.FL_two_definitions",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "F.7.16/printed-vs-fixed",
+  "kind": "agreement",
+  "title": "F.7.16 as printed equals F.7.16 with denominator λrw − λpw",
+  "sources": [
+   "F.7.16 as printed",
+   "F.7.16 with λrw − λpw"
+  ],
+  "status": "contradiction",
+  "gap": 1.991183809846664,
+  "witness": {
+   "Fy": 379.0,
+   "Sx": 13600.0,
+   "lamw": 151.0,
+   "sfb": 1.19
+  },
+  "values": [
+   "F.7.16 as printed",
+   -5186.250170349146,
+   "F.7.16 with λrw − λpw",
+   5232.379825848303
+  ],
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "proved: CodeContradictions.Auto.Cirsoc301.F_7_16_printed_vs_fixed",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "B.4.1b-21/λrw",
+  "kind": "agreement",
+  "title": "Box webs: Table B.4.1b case 21 λrw equals the λrw INTI's worked example uses",
+  "sources": [
+   "Table B.4.1b case 21: 5.70√(E/FL)",
+   "INTI Ejemplos 301-2018, Ej. 16 p. 117: 2550/√Fy"
+  ],
+  "status": "contradiction",
+  "gap": 0.2821906997340452,
+  "witness": {
+   "Fy": 235.0
+  },
+  "values": [
+   "Table B.4.1b case 21: 5.70√(E/FL)",
+   231.7379540317964,
+   "INTI Ejemplos 301-2018, Ej. 16 p. 117: 2550/√Fy",
+   166.34365862862776
+  ],
+  "z3": "sat: a gap exists",
+  "reference": false,
+  "detail": "",
+  "lean_status": "proved: CodeContradictions.Auto.Cirsoc301.B_4_1b_21_lamrw",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "cirsoc301/note-1",
+  "kind": "reading",
+  "title": "[Tier 1 clarification] F.5 uses FL and Fr without defining them: F.5.8 needs FL, F.5.5b needs Fr, and F.5's 'siendo' gives Fr no value",
+  "sources": [
+   "F.5.3 (F.5.8), F.5.5b, p. 140-141",
+   "general symbol list p. 33"
+  ],
+  "status": "contradiction",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "The reader must fall back on the general list (FL = min(Fyf - Fr, Fyw); Fr = 69 rolled, 114 welded). AISC 360 F5-8 uses 0.7 Fyf here.",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "cirsoc301/note-2",
+  "kind": "reading",
+  "title": "[Tier 1 coordination] FL for box sections is undefined, yet Table B.4.1b case 21 uses it",
+  "sources": [
+   "Table B.4.1b case 21 and note (b), p. 77",
+   "F.7, pp. 143-147"
+  ],
+  "status": "contradiction",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "Note (b) defines FL only for rolled sections and built-up I-sections bent about the strong axis.",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "cirsoc301/note-3",
+  "kind": "reading",
+  "title": "[Tier 1 editorial] G.2.2 cites 'Sección G.2.1 (b)', which does not exist: G.2.1 has only item (a)",
+  "sources": [
+   "G.2.2, p. 165",
+   "G.2.1, pp. 164-165"
+  ],
+  "status": "contradiction",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "AISC 360-05 G2.1 had (a) rolled I-shapes exception and (b) all other webs. CIRSOC omitted (a), relabelled (b) as (a), and left G.2.2 pointing at the missing label (the intended kv = 5 reference is identifiable; G.2.2 addresses stiffened built-up girders).",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "cirsoc301/note-4",
+  "kind": "reading",
+  "title": "[Tier 1 clarification] kv is undefined for unstiffened webs with h/tw > 260",
+  "sources": [
+   "G.2.1 'kv', p. 165"
+  ],
+  "status": "contradiction",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "kv = 5 is given only for 'almas sin rigidizadores transversales y con (h/tw) ≤ 260'; no other value or prohibition is stated in G.2.",
+  "lean_status": "",
+  "spec": "cirsoc301"
+ },
+ {
+  "id": "11.6.1/squat (hw/lw ≤ 1.5)",
+  "kind": "agreement",
+  "title": "Wall shear threshold for minimum reinforcement, squat (hw/lw ≤ 1.5) walls: CIRSOC 201 equals ACI 318 in SI",
+  "sources": [
+   "CIRSOC 201-2025 §11.6.1",
+   "ACI 318-19 §11.6.1 (US units, via StructurePoint 2019)"
+  ],
+  "status": "contradiction",
+  "gap": 0.9197122462761212,
+  "witness": {
+   "Acv": 186000.0,
+   "fc": 53.9,
+   "lam": 1.0,
+   "phi": 0.75
+  },
+  "values": [
+   "CIRSOC 201-2025 §11.6.1",
+   10241.61840238153,
+   "ACI 318-19 §11.6.1 (US units, via StructurePoint 2019)",
+   127561.4016753283
+  ],
+  "z3": "sat: a gap exists",
+  "reference": false,
+  "detail": "",
+  "lean_status": "proved: CodeContradictions.Auto.Cirsoc201Aci318.c11_6_1_squat_hw_lw_le_1_5",
+  "spec": "cirsoc201-aci318"
+ },
+ {
+  "id": "11.6.1/slender (hw/lw ≥ 2)",
+  "kind": "agreement",
+  "title": "Wall shear threshold for minimum reinforcement, slender (hw/lw ≥ 2) walls: CIRSOC 201 equals ACI 318 in SI",
+  "sources": [
+   "CIRSOC 201-2025 §11.6.1",
+   "ACI 318-19 §11.6.1 (US units, via StructurePoint 2019)"
+  ],
+  "status": "contradiction",
+  "gap": 0.9181064912016437,
+  "witness": {
+   "Acv": 186000.0,
+   "fc": 53.9,
+   "lam": 1.0,
+   "phi": 0.75
+  },
+  "values": [
+   "CIRSOC 201-2025 §11.6.1",
+   6964.300513619441,
+   "ACI 318-19 §11.6.1 (US units, via StructurePoint 2019)",
+   85040.93445021888
+  ],
+  "z3": "sat: a gap exists",
+  "reference": false,
+  "detail": "",
+  "lean_status": "proved: CodeContradictions.Auto.Cirsoc201Aci318.c11_6_1_slender_hw_lw_2",
+  "spec": "cirsoc201-aci318"
+ },
+ {
+  "id": "cirsoc103_i/example-1",
+  "kind": "worked example",
+  "title": "3.5.1-Sa-5pct reproduces §3.5.1 [3.2] Zone 4 Site 1 plateau Sa = 2.5*0.37 = 0.925g",
+  "sources": [
+   "§3.5.1 [3.2] Zone 4 Site 1 plateau Sa = 2.5*0.37 = 0.925g"
+  ],
+  "status": "pass",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "expected 0.925, spec gives 0.925",
+  "lean_status": "",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "cirsoc103_i/example-2",
+  "kind": "worked example",
+  "title": "3.5.1.2-Sa-damped reproduces §3.5.1.2 [3.6],[3.9] at ξ = 5% reproduces [3.2]",
+  "sources": [
+   "§3.5.1.2 [3.6],[3.9] at ξ = 5% reproduces [3.2]"
+  ],
+  "status": "pass",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "expected 0.925, spec gives 0.925",
+  "lean_status": "",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "cirsoc103_i/example-3",
+  "kind": "worked example",
+  "title": "6.2.2-Cmin-Z3-vs-Z2-SE reproduces §6.2.2 [6.5]-[6.6] Zone 3 − Zone 2 (SE, Group Ao, R=7) = −0.01521",
+  "sources": [
+   "§6.2.2 [6.5]-[6.6] Zone 3 − Zone 2 (SE, Group Ao, R=7) = −0.01521"
+  ],
+  "status": "pass",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "expected -0.015214285714285715, spec gives -0.01521",
+  "lean_status": "",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "cirsoc103_i/example-4",
+  "kind": "worked example",
+  "title": "6.2.2-Cmin-Z4-vs-Z2-SE reproduces §6.2.2 [6.5]-[6.6] Zone 4 − Zone 2 (SE, Group Ao, R=7) = −0.00150",
+  "sources": [
+   "§6.2.2 [6.5]-[6.6] Zone 4 − Zone 2 (SE, Group Ao, R=7) = −0.00150"
+  ],
+  "status": "pass",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "expected -0.0015000000000000013, spec gives -0.0015",
+  "lean_status": "",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "3.5.1-Sa-5pct/units",
+  "kind": "units",
+  "title": "§3.5.1 elastic acceleration spectrum Sa(T) at 5% damping: units",
+  "sources": [
+   "§3.5.1 [3.1]-[3.4], [3.13]-[3.14]"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "3.5.1.2-Sa-damped/units",
+  "kind": "units",
+  "title": "§3.5.1.2 elastic acceleration spectrum Sa(T) for damping ξ ≤ 5%: units",
+  "sources": [
+   "§3.5.1.2 [3.5]-[3.9]"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "6.2.2-C-curve/units",
+  "kind": "units",
+  "title": "§6.2.2 base shear coefficient C(T) across T = T2 (without minimum floors): units",
+  "sources": [
+   "§6.2.2 [6.3]-[6.4]"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "6.2.2-Cmin-Z3-vs-Z2-SE/units",
+  "kind": "units",
+  "title": "§6.2.2 Zone 3 minimum floor exceeds Zone 2 (Site Type 3 / SE): Cmin(Z3) − Cmin(Z2) > 0: units",
+  "sources": [
+   "§6.2.2 [6.5]-[6.6]; Table 3.1 (p. 50)"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "6.2.2-Cmin-Z4-vs-Z2-SE/units",
+  "kind": "units",
+  "title": "§6.2.2 Zone 4 minimum floor exceeds Zone 2 (Site Type 3 / SE): Cmin(Z4) − Cmin(Z2) > 0: units",
+  "sources": [
+   "§6.2.2 [6.5]-[6.6]; Table 3.1 (p. 50)"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "6.2.2-Cmin-Z3-vs-Z2-SD/units",
+  "kind": "units",
+  "title": "§6.2.2 Zone 3 minimum floor exceeds Zone 2 (Site Type 2 / SD): Cmin(Z3) − Cmin(Z2) > 0: units",
+  "sources": [
+   "§6.2.2 [6.5]-[6.6]; Table 3.1 (p. 50)"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "6.2.2-Cfull-Z3-vs-Z2-SE-5s/units",
+  "kind": "units",
+  "title": "§6.2.2 full base shear at T = 5.0 s: C(Z3) − C(Z2) > 0 (Site Type 3 / SE): units",
+  "sources": [
+   "§6.2.2 [6.4]-[6.6]; Tables 3.1-3.2"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "6.2.2-Cfull-Z4-vs-Z2-SE-5s/units",
+  "kind": "units",
+  "title": "§6.2.2 full base shear at T = 5.0 s: C(Z4) − C(Z2) > 0 (Site Type 3 / SE): units",
+  "sources": [
+   "§6.2.2 [6.4]-[6.6]; Tables 3.1-3.2"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "6.2.2-Cmin-Z3-vs-Z2-SE-fixed/units",
+  "kind": "units",
+  "title": "§6.2.2 proposed UBC-97 fix: Cmin_fixed(Z3) − Cmin(Z2) > 0 (Site Type 3 / SE): units",
+  "sources": [
+   "UBC-97 Eqs. (30-6)-(30-7) form"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": true,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "6.2.4.1-Fn/units",
+  "kind": "units",
+  "title": "§6.2.4.1 top-level seismic force share Fn / Vo across T = 2 T2: units",
+  "sources": [
+   "§6.2.4.1 [6.11], [6.13]"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "6.2.4.1-Fk/units",
+  "kind": "units",
+  "title": "§6.2.4.1 intermediate-level force multiplier across T = 2 T2: units",
+  "sources": [
+   "§6.2.4.1 [6.11], [6.12]"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "8.4.4-PDelta/units",
+  "kind": "units",
+  "title": "§8.4.4 P-Delta amplification Ψ(CE) across CE = 0.10 and CEMÁX = min(0.5/(β·Cd), 0.25): units",
+  "sources": [
+   "§8.4.4.1 [8.3], [8.5]; §8.4.4.2 [8.6]"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "10.2-Cpk/units",
+  "kind": "units",
+  "title": "§10.2 nonstructural component coefficient Cpk(z/H) with [10.3] bounds: units",
+  "sources": [
+   "§10.2 [10.2]-[10.4]"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "3.5.1-Sa-5pct/continuity@T1",
+  "kind": "continuity",
+  "title": "§3.5.1 elastic acceleration spectrum Sa(T) at 5% damping: [3.1] T ≤ T1 and [3.2] T1 < T ≤ T2 meet at T = T1",
+  "sources": [
+   "§3.5.1 [3.1]-[3.4], [3.13]-[3.14]"
+  ],
+  "status": "consistent",
+  "gap": 0.0,
+  "witness": null,
+  "values": null,
+  "z3": "unsat: no gap above 1e-09 anywhere in range",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "3.5.1-Sa-5pct/continuity@T2",
+  "kind": "continuity",
+  "title": "§3.5.1 elastic acceleration spectrum Sa(T) at 5% damping: [3.2] T1 < T ≤ T2 and [3.3] T2 < T ≤ T3 meet at T = T2",
+  "sources": [
+   "§3.5.1 [3.1]-[3.4], [3.13]-[3.14]"
+  ],
+  "status": "consistent",
+  "gap": 1.4180286878882272e-21,
+  "witness": null,
+  "values": null,
+  "z3": "unsat: no gap above 1e-09 anywhere in range",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "3.5.1-Sa-5pct/continuity@T3",
+  "kind": "continuity",
+  "title": "§3.5.1 elastic acceleration spectrum Sa(T) at 5% damping: [3.3] T2 < T ≤ T3 and [3.4] T > T3 meet at T = T3",
+  "sources": [
+   "§3.5.1 [3.1]-[3.4], [3.13]-[3.14]"
+  ],
+  "status": "consistent",
+  "gap": 0.0,
+  "witness": null,
+  "values": null,
+  "z3": "unsat: no gap above 1e-09 anywhere in range",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "3.5.1.2-Sa-damped/continuity@T1",
+  "kind": "continuity",
+  "title": "§3.5.1.2 elastic acceleration spectrum Sa(T) for damping ξ ≤ 5%: [3.5] T ≤ T1 and [3.6] T1 < T ≤ T2 meet at T = T1",
+  "sources": [
+   "§3.5.1.2 [3.5]-[3.9]"
+  ],
+  "status": "consistent",
+  "gap": 2.9911112555498617e-21,
+  "witness": null,
+  "values": null,
+  "z3": "unsat: no gap above 1e-09 anywhere in range",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "3.5.1.2-Sa-damped/continuity@T2",
+  "kind": "continuity",
+  "title": "§3.5.1.2 elastic acceleration spectrum Sa(T) for damping ξ ≤ 5%: [3.6] T1 < T ≤ T2 and [3.7] T2 < T ≤ T3 meet at T = T2",
+  "sources": [
+   "§3.5.1.2 [3.5]-[3.9]"
+  ],
+  "status": "consistent",
+  "gap": 3.0893938635976093e-21,
+  "witness": null,
+  "values": null,
+  "z3": "unsat: no gap above 1e-09 anywhere in range",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "3.5.1.2-Sa-damped/continuity@T3",
+  "kind": "continuity",
+  "title": "§3.5.1.2 elastic acceleration spectrum Sa(T) for damping ξ ≤ 5%: [3.7] T2 < T ≤ T3 and [3.8] T > T3 meet at T = T3",
+  "sources": [
+   "§3.5.1.2 [3.5]-[3.9]"
+  ],
+  "status": "consistent",
+  "gap": 1.6940074844907488e-21,
+  "witness": null,
+  "values": null,
+  "z3": "unsat: no gap above 1e-09 anywhere in range",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "6.2.2-C-curve/continuity@T2",
+  "kind": "continuity",
+  "title": "§6.2.2 base shear coefficient C(T) across T = T2 (without minimum floors): [6.3] T ≤ T2 and [6.4] T2 < T ≤ T3 meet at T = T2",
+  "sources": [
+   "§6.2.2 [6.3]-[6.4]"
+  ],
+  "status": "consistent",
+  "gap": 3.313150942414777e-21,
+  "witness": null,
+  "values": null,
+  "z3": "unsat: no gap above 1e-09 anywhere in range",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "6.2.2-C-curve/continuity@T3",
+  "kind": "continuity",
+  "title": "§6.2.2 base shear coefficient C(T) across T = T2 (without minimum floors): [6.4] T2 < T ≤ T3 and [6.4] T > T3 meet at T = T3",
+  "sources": [
+   "§6.2.2 [6.3]-[6.4]"
+  ],
+  "status": "consistent",
+  "gap": 0.0,
+  "witness": null,
+  "values": null,
+  "z3": "unsat: no gap above 1e-09 anywhere in range",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "6.2.4.1-Fn/continuity@2 T2",
+  "kind": "continuity",
+  "title": "§6.2.4.1 top-level seismic force share Fn / Vo across T = 2 T2: [6.11] T ≤ 2 T2 and [6.13] T > 2 T2 meet at T = 2 T2",
+  "sources": [
+   "§6.2.4.1 [6.11], [6.13]"
+  ],
+  "status": "contradiction",
+  "gap": 0.5348837209302325,
+  "witness": {
+   "Ca": 0.236,
+   "Cv": 0.537,
+   "alpha_n": 0.08
+  },
+  "values": [
+   "[6.11] T ≤ 2 T2",
+   0.08,
+   "[6.13] T > 2 T2",
+   0.172
+  ],
+  "z3": "sat: a gap exists",
+  "reference": false,
+  "detail": "",
+  "lean_status": "proved: CodeContradictions.Auto.Cirsoc103I.c6_2_4_1_Fn_continuity_2_T2",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "6.2.4.1-Fk/continuity@2 T2",
+  "kind": "continuity",
+  "title": "§6.2.4.1 intermediate-level force multiplier across T = 2 T2: [6.11] T ≤ 2 T2 and [6.12] T > 2 T2 meet at T = 2 T2",
+  "sources": [
+   "§6.2.4.1 [6.11], [6.12]"
+  ],
+  "status": "contradiction",
+  "gap": 0.1,
+  "witness": {
+   "Ca": 0.244,
+   "Cv": 0.557
+  },
+  "values": [
+   "[6.11] T ≤ 2 T2",
+   1.0,
+   "[6.12] T > 2 T2",
+   0.9
+  ],
+  "z3": "sat: a gap exists",
+  "reference": false,
+  "detail": "",
+  "lean_status": "proved: CodeContradictions.Auto.Cirsoc103I.c6_2_4_1_Fk_continuity_2_T2",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "8.4.4-PDelta/continuity@0.10",
+  "kind": "continuity",
+  "title": "§8.4.4 P-Delta amplification Ψ(CE) across CE = 0.10 and CEMÁX = min(0.5/(β·Cd), 0.25): CE ≤ 0.10 (ignored) and 0.10 < CE ≤ CEMÁX [8.6] meet at CE = 0.10",
+  "sources": [
+   "§8.4.4.1 [8.3], [8.5]; §8.4.4.2 [8.6]"
+  ],
+  "status": "contradiction",
+  "gap": 0.1,
+  "witness": {
+   "Cd": 2.67,
+   "beta": 0.924
+  },
+  "values": [
+   "CE ≤ 0.10 (ignored)",
+   1.0,
+   "0.10 < CE ≤ CEMÁX [8.6]",
+   1.1111111111111112
+  ],
+  "z3": "sat: a gap exists",
+  "reference": false,
+  "detail": "",
+  "lean_status": "proved: CodeContradictions.Auto.Cirsoc103I.c8_4_4_PDelta_continuity_0_10",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "8.4.4-PDelta/continuity@CEMÁX",
+  "kind": "continuity",
+  "title": "§8.4.4 P-Delta amplification Ψ(CE) across CE = 0.10 and CEMÁX = min(0.5/(β·Cd), 0.25): 0.10 < CE ≤ CEMÁX [8.6] and CE > CEMÁX (redesign) meet at CE = CEMÁX",
+  "sources": [
+   "§8.4.4.1 [8.3], [8.5]; §8.4.4.2 [8.6]"
+  ],
+  "status": "consistent",
+  "gap": 0.0,
+  "witness": null,
+  "values": null,
+  "z3": "unsat: no gap above 1e-09 anywhere in range",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "10.2-Cpk/continuity@0.5",
+  "kind": "continuity",
+  "title": "§10.2 nonstructural component coefficient Cpk(z/H) with [10.3] bounds: lower half and upper half meet at zH = 0.5",
+  "sources": [
+   "§10.2 [10.2]-[10.4]"
+  ],
+  "status": "consistent",
+  "gap": 0.0,
+  "witness": null,
+  "values": null,
+  "z3": "unsat: no gap above 1e-09 anywhere in range",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "3.5.1-Sa-5pct/order-T1<T2",
+  "kind": "ordering",
+  "title": "§3.5.1 elastic acceleration spectrum Sa(T) at 5% damping: T1 < T2 for every input",
+  "sources": [
+   "§3.5.1 [3.1]-[3.4], [3.13]-[3.14]"
+  ],
+  "status": "consistent",
+  "gap": -0.8,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "3.5.1-Sa-5pct/order-T2<T3",
+  "kind": "ordering",
+  "title": "§3.5.1 elastic acceleration spectrum Sa(T) at 5% damping: T2 < T3 for every input",
+  "sources": [
+   "§3.5.1 [3.1]-[3.4], [3.13]-[3.14]"
+  ],
+  "status": "consistent",
+  "gap": -0.6000001004657152,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "3.5.1.2-Sa-damped/order-T1<T2",
+  "kind": "ordering",
+  "title": "§3.5.1.2 elastic acceleration spectrum Sa(T) for damping ξ ≤ 5%: T1 < T2 for every input",
+  "sources": [
+   "§3.5.1.2 [3.5]-[3.9]"
+  ],
+  "status": "consistent",
+  "gap": -0.8,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "3.5.1.2-Sa-damped/order-T2<T3",
+  "kind": "ordering",
+  "title": "§3.5.1.2 elastic acceleration spectrum Sa(T) for damping ξ ≤ 5%: T2 < T3 for every input",
+  "sources": [
+   "§3.5.1.2 [3.5]-[3.9]"
+  ],
+  "status": "consistent",
+  "gap": -0.6000001004657152,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "6.2.2-C-curve/order-T2<T3",
+  "kind": "ordering",
+  "title": "§6.2.2 base shear coefficient C(T) across T = T2 (without minimum floors): T2 < T3 for every input",
+  "sources": [
+   "§6.2.2 [6.3]-[6.4]"
+  ],
+  "status": "consistent",
+  "gap": -0.6000001004657152,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "8.4.4-PDelta/order-0.10<CEMÁX",
+  "kind": "ordering",
+  "title": "§8.4.4 P-Delta amplification Ψ(CE) across CE = 0.10 and CEMÁX = min(0.5/(β·Cd), 0.25): 0.10 < CEMÁX for every input",
+  "sources": [
+   "§8.4.4.1 [8.3], [8.5]; §8.4.4.2 [8.6]"
+  ],
+  "status": "contradiction",
+  "gap": 0.4,
+  "witness": {
+   "Cd": 7.0,
+   "beta": 1.0
+  },
+  "values": [
+   "0.10",
+   0.1,
+   "CEMÁX",
+   0.07142857142857142
+  ],
+  "z3": "not run",
+  "reference": false,
+  "detail": "0.10 ≥ CEMÁX: the middle branch never applies and the outer conditions overlap",
+  "lean_status": "proved: CodeContradictions.Auto.Cirsoc103I.c8_4_4_PDelta_order_0_10ltCEM_X",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "6.2.2-C-curve/monotone",
+  "kind": "monotonicity",
+  "title": "§6.2.2 base shear coefficient C(T) across T = T2 (without minimum floors): C is decreasing in T",
+  "sources": [
+   "§6.2.2 [6.3]-[6.4]"
+  ],
+  "status": "consistent",
+  "gap": 0.0,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "6.2.4.1-Fn/monotone",
+  "kind": "monotonicity",
+  "title": "§6.2.4.1 top-level seismic force share Fn / Vo across T = 2 T2: Fn/Vo is increasing in T",
+  "sources": [
+   "§6.2.4.1 [6.11], [6.13]"
+  ],
+  "status": "consistent",
+  "gap": 0.0,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "6.2.4.1-Fk/monotone",
+  "kind": "monotonicity",
+  "title": "§6.2.4.1 intermediate-level force multiplier across T = 2 T2: Fk/(αk·Vo) is decreasing in T",
+  "sources": [
+   "§6.2.4.1 [6.11], [6.12]"
+  ],
+  "status": "consistent",
+  "gap": 0.0,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "8.4.4-PDelta/monotone",
+  "kind": "monotonicity",
+  "title": "§8.4.4 P-Delta amplification Ψ(CE) across CE = 0.10 and CEMÁX = min(0.5/(β·Cd), 0.25): Ψ is increasing in CE",
+  "sources": [
+   "§8.4.4.1 [8.3], [8.5]; §8.4.4.2 [8.6]"
+  ],
+  "status": "consistent",
+  "gap": 0.0,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "10.2-Cpk/monotone",
+  "kind": "monotonicity",
+  "title": "§10.2 nonstructural component coefficient Cpk(z/H) with [10.3] bounds: Cpk is increasing in zH",
+  "sources": [
+   "§10.2 [10.2]-[10.4]"
+  ],
+  "status": "consistent",
+  "gap": 0.0,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "3.5.1-Sa-5pct/positive",
+  "kind": "positivity",
+  "title": "§3.5.1 elastic acceleration spectrum Sa(T) at 5% damping: Sa > 0",
+  "sources": [
+   "§3.5.1 [3.1]-[3.4], [3.13]-[3.14]"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "3.5.1.2-Sa-damped/positive",
+  "kind": "positivity",
+  "title": "§3.5.1.2 elastic acceleration spectrum Sa(T) for damping ξ ≤ 5%: Sa > 0",
+  "sources": [
+   "§3.5.1.2 [3.5]-[3.9]"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "6.2.2-C-curve/positive",
+  "kind": "positivity",
+  "title": "§6.2.2 base shear coefficient C(T) across T = T2 (without minimum floors): C > 0",
+  "sources": [
+   "§6.2.2 [6.3]-[6.4]"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "6.2.2-Cmin-Z3-vs-Z2-SE/positive",
+  "kind": "positivity",
+  "title": "§6.2.2 Zone 3 minimum floor exceeds Zone 2 (Site Type 3 / SE): Cmin(Z3) − Cmin(Z2) > 0: ΔC_min > 0",
+  "sources": [
+   "§6.2.2 [6.5]-[6.6]; Table 3.1 (p. 50)"
+  ],
+  "status": "contradiction",
+  "gap": null,
+  "witness": {
+   "R": 7.0,
+   "gr": 1.5
+  },
+  "values": [
+   "ΔC_min by Zone 3 [6.5] − Zone 2 [6.6]",
+   -0.015214285714285715,
+   "zero",
+   0.0
+  ],
+  "z3": "not run",
+  "reference": false,
+  "detail": "ΔC_min = -0.01521 1 at R = 7",
+  "lean_status": "proved: CodeContradictions.Auto.Cirsoc103I.c6_2_2_Cmin_Z3_vs_Z2_SE_positive",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "6.2.2-Cmin-Z4-vs-Z2-SE/positive",
+  "kind": "positivity",
+  "title": "§6.2.2 Zone 4 minimum floor exceeds Zone 2 (Site Type 3 / SE): Cmin(Z4) − Cmin(Z2) > 0: ΔC_min > 0",
+  "sources": [
+   "§6.2.2 [6.5]-[6.6]; Table 3.1 (p. 50)"
+  ],
+  "status": "contradiction",
+  "gap": null,
+  "witness": {
+   "R": 7.0,
+   "gr": 1.5
+  },
+  "values": [
+   "ΔC_min by Zone 4 [6.5] − Zone 2 [6.6]",
+   -0.0015,
+   "zero",
+   0.0
+  ],
+  "z3": "not run",
+  "reference": false,
+  "detail": "ΔC_min = -0.0015 1 at R = 7",
+  "lean_status": "proved: CodeContradictions.Auto.Cirsoc103I.c6_2_2_Cmin_Z4_vs_Z2_SE_positive",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "6.2.2-Cmin-Z3-vs-Z2-SD/positive",
+  "kind": "positivity",
+  "title": "§6.2.2 Zone 3 minimum floor exceeds Zone 2 (Site Type 2 / SD): Cmin(Z3) − Cmin(Z2) > 0: ΔC_min > 0",
+  "sources": [
+   "§6.2.2 [6.5]-[6.6]; Table 3.1 (p. 50)"
+  ],
+  "status": "contradiction",
+  "gap": null,
+  "witness": {
+   "R": 7.0,
+   "gr": 1.5
+  },
+  "values": [
+   "ΔC_min by Zone 3 [6.5] − Zone 2 [6.6]",
+   -0.002014285714285714,
+   "zero",
+   0.0
+  ],
+  "z3": "not run",
+  "reference": false,
+  "detail": "ΔC_min = -0.002014 1 at R = 7",
+  "lean_status": "proved: CodeContradictions.Auto.Cirsoc103I.c6_2_2_Cmin_Z3_vs_Z2_SD_positive",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "6.2.2-Cfull-Z3-vs-Z2-SE-5s/positive",
+  "kind": "positivity",
+  "title": "§6.2.2 full base shear at T = 5.0 s: C(Z3) − C(Z2) > 0 (Site Type 3 / SE): ΔC > 0",
+  "sources": [
+   "§6.2.2 [6.4]-[6.6]; Tables 3.1-3.2"
+  ],
+  "status": "contradiction",
+  "gap": null,
+  "witness": {
+   "R": 7.0,
+   "gr": 1.5
+  },
+  "values": [
+   "ΔC by Zone 3 − Zone 2 at T=5s",
+   -0.011442857142857144,
+   "zero",
+   0.0
+  ],
+  "z3": "not run",
+  "reference": false,
+  "detail": "ΔC = -0.01144 1 at R = 7",
+  "lean_status": "proved: CodeContradictions.Auto.Cirsoc103I.c6_2_2_Cfull_Z3_vs_Z2_SE_5s_positive",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "6.2.2-Cfull-Z4-vs-Z2-SE-5s/positive",
+  "kind": "positivity",
+  "title": "§6.2.2 full base shear at T = 5.0 s: C(Z4) − C(Z2) > 0 (Site Type 3 / SE): ΔC > 0",
+  "sources": [
+   "§6.2.2 [6.4]-[6.6]; Tables 3.1-3.2"
+  ],
+  "status": "contradiction",
+  "gap": null,
+  "witness": {
+   "R": 7.0,
+   "gr": 1.5
+  },
+  "values": [
+   "ΔC by Zone 4 − Zone 2 at T=5s",
+   -0.0015,
+   "zero",
+   0.0
+  ],
+  "z3": "not run",
+  "reference": false,
+  "detail": "ΔC = -0.0015 1 at R = 7",
+  "lean_status": "proved: CodeContradictions.Auto.Cirsoc103I.c6_2_2_Cfull_Z4_vs_Z2_SE_5s_positive",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "6.2.2-Cmin-Z3-vs-Z2-SE-fixed/positive",
+  "kind": "positivity",
+  "title": "§6.2.2 proposed UBC-97 fix: Cmin_fixed(Z3) − Cmin(Z2) > 0 (Site Type 3 / SE): ΔC_min > 0",
+  "sources": [
+   "UBC-97 Eqs. (30-6)-(30-7) form"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": true,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "6.2.4.1-Fn/positive",
+  "kind": "positivity",
+  "title": "§6.2.4.1 top-level seismic force share Fn / Vo across T = 2 T2: Fn/Vo > 0",
+  "sources": [
+   "§6.2.4.1 [6.11], [6.13]"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "6.2.4.1-Fk/positive",
+  "kind": "positivity",
+  "title": "§6.2.4.1 intermediate-level force multiplier across T = 2 T2: Fk/(αk·Vo) > 0",
+  "sources": [
+   "§6.2.4.1 [6.11], [6.12]"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "8.4.4-PDelta/positive",
+  "kind": "positivity",
+  "title": "§8.4.4 P-Delta amplification Ψ(CE) across CE = 0.10 and CEMÁX = min(0.5/(β·Cd), 0.25): Ψ > 0",
+  "sources": [
+   "§8.4.4.1 [8.3], [8.5]; §8.4.4.2 [8.6]"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "10.2-Cpk/positive",
+  "kind": "positivity",
+  "title": "§10.2 nonstructural component coefficient Cpk(z/H) with [10.3] bounds: Cpk > 0",
+  "sources": [
+   "§10.2 [10.2]-[10.4]"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "3.5.1/damping-5pct",
+  "kind": "agreement",
+  "title": "§3.5.1.2 [3.5]-[3.9] at ξ = 5% equals §3.5.1 [3.1]-[3.4]",
+  "sources": [
+   "§3.5.1 [3.1]-[3.4]",
+   "§3.5.1.2 [3.5]-[3.9] at ξ = 5%"
+  ],
+  "status": "consistent",
+  "gap": 0.0,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "7.3.4/double-R",
+  "kind": "agreement",
+  "title": "§7.3.4 [7.7] ultimate displacement du (where de is already reduced by R) equals §6.4 [6.17] / §7.2.7 [7.3]",
+  "sources": [
+   "§6.4 [6.17] (p. 71) & §7.2.7 [7.3] prose (p. 76)",
+   "§7.3.4 [7.7] as printed (p. 77)"
+  ],
+  "status": "contradiction",
+  "gap": 0.8571428571428571,
+  "witness": {
+   "Cd": 5.53,
+   "R": 7.0,
+   "de": 0.292,
+   "gr": 1.5
+  },
+  "values": [
+   "§6.4 [6.17] (p. 71) & §7.2.7 [7.3] prose (p. 76)",
+   1.0765066666666667,
+   "§7.3.4 [7.7] as printed (p. 77)",
+   0.15378666666666665
+  ],
+  "z3": "sat: a gap exists",
+  "reference": false,
+  "detail": "",
+  "lean_status": "proved: CodeContradictions.Auto.Cirsoc103I.c7_3_4_double_R",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "cirsoc103_i/note-1",
+  "kind": "reading",
+  "title": "[Tier 2 — high-priority committee review] §6.2.2 [6.5]-[6.6] invert minimum base-shear floors between Zone 2 and Zones 3/4, propagating into dynamic scaling via §7.2.5 / §7.3.2",
+  "sources": [
+   "§6.2.2 [6.5]-[6.6], p. 67",
+   "§7.2.5 [7.2], p. 75",
+   "§7.3.2 [7.6], p. 77"
+  ],
+  "status": "contradiction",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "UBC-97 applied V ≥ 0.11 Ca I W in ALL zones plus V ≥ 0.8 Z Nv I W / R in Zone 4. INPRES-CIRSOC 103-I (2018) dropped γr from [6.5] and made [6.5] and [6.6] mutually exclusive by zone. For essential hospital areas (Group Ao, γr = 1.5) with ductile frames/walls (R = 7) on Soil SE, Zone 3 minimum C_min = 0.0343 is 30.7% lower than Zone 2 (0.0495), and Zone 4 (0.0480) is 3.0% lower than Zone 2. Note: T = 5.0 s falls outside direct static-method applicability (§2.7.3); its design relevance enters via Chapter 7 dynamic scaling (0.85 Voe) where the minimum governs. Because adopting the UBC-97 floor raises force demands, committee confirmation of intent or a technical amendment is required.",
+  "lean_status": "",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "cirsoc103_i/note-2",
+  "kind": "reading",
+  "title": "[Tier 1] §7.3.4 [7.7] divides by R twice in linear time-history ultimate displacement calculations",
+  "sources": [
+   "§7.3.4 [7.7], p. 77",
+   "§6.4 [6.17], p. 71",
+   "§7.2.7 [7.3], p. 76"
+  ],
+  "status": "contradiction",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "§7.3.4 explicitly defines de as the average elastic displacement ALREADY reduced by R, and prose states du = Cd·de/γr; yet printed Eq. [7.7] writes du = Cd·de/(R·γr), returning 1/R of the prose-prescribed displacement (85.7% drift calculation error at R = 7). Note: seismic separation (§8.4.5.3) has its own formulas and minimums, so the factor R does not automatically transfer unchanged to final joint width.",
+  "lean_status": "",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "cirsoc103_i/note-3",
+  "kind": "reading",
+  "title": "[Tier 1 editorial] Table 2.3 (torsional irregularity) and Table 2.4 (stiffness irregularity) overlap at exact boundaries 1.4 and 1.7",
+  "sources": [
+   "Tabla 2.3 rows 1b-1c, p. 37",
+   "Tabla 2.4 rows 1b-1c, p. 38"
+  ],
+  "status": "contradiction",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "Row 1b uses ≤ 1.4 (≤ 1.7) while row 1c uses ≥ 1.4 (≥ 1.7), creating an editorial boundary overlap at the classification threshold that can trigger redesign under §8.3.1.1.",
+  "lean_status": "",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "cirsoc103_i/note-4",
+  "kind": "reading",
+  "title": "[Tier 1 editorial] Tables 10.1 and 10.2 captions mislabel ap ('Factor de amplificación dinámica') as 'Factor de riesgo'",
+  "sources": [
+   "Tabla 10.1, p. 93",
+   "Tabla 10.2, p. 94",
+   "§10.2.2, p. 92"
+  ],
+  "status": "contradiction",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "Both table headings say 'Factor de riesgo y modificación de respuesta', whereas column 1 is ap (dynamic amplification factor), not risk factor γr or Ip.",
+  "lean_status": "",
+  "spec": "cirsoc103_i"
+ },
+ {
+  "id": "aisc360_22/example-1",
+  "kind": "worked example",
+  "title": "G2.1-kv reproduces AISC 360-22 G2-5 at a/h = 3.0 -> kv = 5.5556",
+  "sources": [
+   "AISC 360-22 G2-5 at a/h = 3.0 -> kv = 5.5556"
+  ],
+  "status": "pass",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "expected 5.555555555555555, spec gives 5.556",
+  "lean_status": "",
+  "spec": "aisc360_22"
+ },
+ {
+  "id": "aisc360_22/example-2",
+  "kind": "worked example",
+  "title": "G2.1-kv reproduces AISC 360-22 G2.1(b)(2) at a/h > 3.0 -> kv = 5.34",
+  "sources": [
+   "AISC 360-22 G2.1(b)(2) at a/h > 3.0 -> kv = 5.34"
+  ],
+  "status": "pass",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "expected 5.34, spec gives 5.34",
+  "lean_status": "",
+  "spec": "aisc360_22"
+ },
+ {
+  "id": "aisc360_22/example-3",
+  "kind": "worked example",
+  "title": "E7.2-round-HSS reproduces AISC 360-22 E7-7 at D/t = 64 > 0.11*E/Fy = 63.77 gives Ae/Ag = 1.0109 > 1",
+  "sources": [
+   "AISC 360-22 E7-7 at D/t = 64 > 0.11*E/Fy = 63.77 gives Ae/Ag = 1.0109 > 1"
+  ],
+  "status": "pass",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "expected 1.0108695652173911, spec gives 1.011",
+  "lean_status": "",
+  "spec": "aisc360_22"
+ },
+ {
+  "id": "E7.2-round-HSS/units",
+  "kind": "units",
+  "title": "[Tier 1 candidate] AISC 360-22 E7.2 round HSS effective area Ae/Ag exceeds 1.0 (1.01212): units",
+  "sources": [
+   "AISC 360-22 §E7.2 (E7-6), (E7-7); Table B4.1a Case 9"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aisc360_22"
+ },
+ {
+  "id": "F3.2-rolled/units",
+  "kind": "units",
+  "title": "[Tier 2] AISC 360-22 F3.2 formula-level splice: rolled λrf (Case 10) vs kc in Eq. (F3-2): units",
+  "sources": [
+   "AISC 360-22 §F3.2 (F3-1), (F3-2); Table B4.1b Case 10"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aisc360_22"
+ },
+ {
+  "id": "G2.1-kv/units",
+  "kind": "units",
+  "title": "[Tier 2] AISC 360-22 G2.1(b)(2) shear buckling coefficient kv steps -3.88% across a/h = 3.0: units",
+  "sources": [
+   "AISC 360-22 §G2.1(b)(2) (G2-5), (G2-6)"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aisc360_22"
+ },
+ {
+  "id": "F4-FL/units",
+  "kind": "units",
+  "title": "AISC 360-22 F4-6a/b FL against Sxt/Sxc (consistent control): units",
+  "sources": [
+   "AISC 360-22 §F4 (F4-6a), (F4-6b)"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aisc360_22"
+ },
+ {
+  "id": "F5.2-LTB/units",
+  "kind": "units",
+  "title": "AISC 360-22 F5.2 slender-web girder LTB (consistent control): units",
+  "sources": [
+   "AISC 360-22 §F5.2 (F5-3), (F5-4), (F5-5)"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aisc360_22"
+ },
+ {
+  "id": "F6.2-FLB/units",
+  "kind": "units",
+  "title": "AISC 360-22 F6.2 minor-axis FLB with F6-4 = 0.70 (consistent control): units",
+  "sources": [
+   "AISC 360-22 §F6.2 (F6-1)-(F6-4); Table B4.1b Case 10"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aisc360_22"
+ },
+ {
+  "id": "F9.3-FLB/units",
+  "kind": "units",
+  "title": "AISC 360-22 F9.3 tee flange local buckling (consistent control): units",
+  "sources": [
+   "AISC 360-22 §F9.3 (F9-14), (F9-15); Table B4.1b Case 10"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aisc360_22"
+ },
+ {
+  "id": "G2.1-Cv1/units",
+  "kind": "units",
+  "title": "AISC 360-22 G2.1 web shear strength coefficient Cv1 (consistent control): units",
+  "sources": [
+   "AISC 360-22 §G2.1 (G2-3), (G2-4)"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aisc360_22"
+ },
+ {
+  "id": "H1-1-surface/units",
+  "kind": "units",
+  "title": "AISC 360-22 H1-1a/b allowable moment ratio on U = 1 boundary (consistent control): units",
+  "sources": [
+   "AISC 360-22 §H1.1 (H1-1a), (H1-1b)"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aisc360_22"
+ },
+ {
+  "id": "E7.2-round-HSS/continuity@0.11 E/Fy",
+  "kind": "continuity",
+  "title": "[Tier 1 candidate] AISC 360-22 E7.2 round HSS effective area Ae/Ag exceeds 1.0 (1.01212): E7-6 and E7-7 meet at Dt = 0.11 E/Fy",
+  "sources": [
+   "AISC 360-22 §E7.2 (E7-6), (E7-7); Table B4.1a Case 9"
+  ],
+  "status": "contradiction",
+  "gap": 0.011976047904191617,
+  "witness": {
+   "Fy": 296.0
+  },
+  "values": [
+   "E7-6",
+   1.0,
+   "E7-7",
+   1.0121212121212122
+  ],
+  "z3": "sat: a gap exists",
+  "reference": false,
+  "detail": "",
+  "lean_status": "proved: CodeContradictions.Auto.Aisc36022.E7_2_round_HSS_continuity_0_11_E_Fy",
+  "spec": "aisc360_22"
+ },
+ {
+  "id": "F3.2-rolled/continuity@λpf",
+  "kind": "continuity",
+  "title": "[Tier 2] AISC 360-22 F3.2 formula-level splice: rolled λrf (Case 10) vs kc in Eq. (F3-2): compact, F2 and F3-1 meet at lam = λpf",
+  "sources": [
+   "AISC 360-22 §F3.2 (F3-1), (F3-2); Table B4.1b Case 10"
+  ],
+  "status": "consistent",
+  "gap": 0.0,
+  "witness": null,
+  "values": null,
+  "z3": "unsat: no gap above 1e-09 anywhere in range",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aisc360_22"
+ },
+ {
+  "id": "F3.2-rolled/continuity@λrf",
+  "kind": "continuity",
+  "title": "[Tier 2] AISC 360-22 F3.2 formula-level splice: rolled λrf (Case 10) vs kc in Eq. (F3-2): F3-1 and F3-2 meet at lam = λrf",
+  "sources": [
+   "AISC 360-22 §F3.2 (F3-1), (F3-2); Table B4.1b Case 10"
+  ],
+  "status": "contradiction",
+  "gap": 0.5074036247434078,
+  "witness": {
+   "Fy": 236.0,
+   "Sx": 13200.0,
+   "hw_f3": 109.0,
+   "sf": 1.11
+  },
+  "values": [
+   "F3-1",
+   2180.64,
+   "F3-2",
+   1074.175359739535
+  ],
+  "z3": "sat: a gap exists",
+  "reference": false,
+  "detail": "",
+  "lean_status": "proved: CodeContradictions.Auto.Aisc36022.F3_2_rolled_continuity_lamrf",
+  "spec": "aisc360_22"
+ },
+ {
+  "id": "G2.1-kv/continuity@a/h = 3.0",
+  "kind": "continuity",
+  "title": "[Tier 2] AISC 360-22 G2.1(b)(2) shear buckling coefficient kv steps -3.88% across a/h = 3.0: a/h ≤ 3.0: 5 + 5/(a/h)² and a/h > 3.0: 5.34 meet at ah = a/h = 3.0",
+  "sources": [
+   "AISC 360-22 §G2.1(b)(2) (G2-5), (G2-6)"
+  ],
+  "status": "contradiction",
+  "gap": 0.0388,
+  "witness": {},
+  "values": [
+   "a/h ≤ 3.0: 5 + 5/(a/h)²",
+   5.555555555555555,
+   "a/h > 3.0: 5.34",
+   5.34
+  ],
+  "z3": "sat: a gap exists",
+  "reference": false,
+  "detail": "",
+  "lean_status": "proved: CodeContradictions.Auto.Aisc36022.G2_1_kv_continuity_a_h_3_0",
+  "spec": "aisc360_22"
+ },
+ {
+  "id": "F4-FL/continuity@0.7",
+  "kind": "continuity",
+  "title": "AISC 360-22 F4-6a/b FL against Sxt/Sxc (consistent control): F4-6b and F4-6a meet at Rs = 0.7",
+  "sources": [
+   "AISC 360-22 §F4 (F4-6a), (F4-6b)"
+  ],
+  "status": "consistent",
+  "gap": 0.0,
+  "witness": null,
+  "values": null,
+  "z3": "unsat: no gap above 1e-09 anywhere in range",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aisc360_22"
+ },
+ {
+  "id": "F5.2-LTB/continuity@Lp",
+  "kind": "continuity",
+  "title": "AISC 360-22 F5.2 slender-web girder LTB (consistent control): F5.2(a) and F5-3 meet at Lb = Lp",
+  "sources": [
+   "AISC 360-22 §F5.2 (F5-3), (F5-4), (F5-5)"
+  ],
+  "status": "consistent",
+  "gap": 0.0,
+  "witness": null,
+  "values": null,
+  "z3": "unsat: no gap above 1e-09 anywhere in range",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aisc360_22"
+ },
+ {
+  "id": "F5.2-LTB/continuity@Lr",
+  "kind": "continuity",
+  "title": "AISC 360-22 F5.2 slender-web girder LTB (consistent control): F5-3 and F5-4 meet at Lb = Lr",
+  "sources": [
+   "AISC 360-22 §F5.2 (F5-3), (F5-4), (F5-5)"
+  ],
+  "status": "consistent",
+  "gap": 7.942627593753107e-21,
+  "witness": null,
+  "values": null,
+  "z3": "unsat: no gap above 1e-09 anywhere in range",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aisc360_22"
+ },
+ {
+  "id": "F6.2-FLB/continuity@λpf",
+  "kind": "continuity",
+  "title": "AISC 360-22 F6.2 minor-axis FLB with F6-4 = 0.70 (consistent control): F6-1 and F6-2 meet at lam = λpf",
+  "sources": [
+   "AISC 360-22 §F6.2 (F6-1)-(F6-4); Table B4.1b Case 10"
+  ],
+  "status": "consistent",
+  "gap": 0.0,
+  "witness": null,
+  "values": null,
+  "z3": "unsat: no gap above 1e-09 anywhere in range",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aisc360_22"
+ },
+ {
+  "id": "F6.2-FLB/continuity@λrf",
+  "kind": "continuity",
+  "title": "AISC 360-22 F6.2 minor-axis FLB with F6-4 = 0.70 (consistent control): F6-2 and F6-3/F6-4 (0.70) meet at lam = λrf",
+  "sources": [
+   "AISC 360-22 §F6.2 (F6-1)-(F6-4); Table B4.1b Case 10"
+  ],
+  "status": "consistent",
+  "gap": 4.66160335183551e-21,
+  "witness": null,
+  "values": null,
+  "z3": "unsat: no gap above 1e-09 anywhere in range",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aisc360_22"
+ },
+ {
+  "id": "F9.3-FLB/continuity@λpf",
+  "kind": "continuity",
+  "title": "AISC 360-22 F9.3 tee flange local buckling (consistent control): compact and F9-14 meet at lam = λpf",
+  "sources": [
+   "AISC 360-22 §F9.3 (F9-14), (F9-15); Table B4.1b Case 10"
+  ],
+  "status": "consistent",
+  "gap": 0.0,
+  "witness": null,
+  "values": null,
+  "z3": "unsat: no gap above 1e-09 anywhere in range",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aisc360_22"
+ },
+ {
+  "id": "F9.3-FLB/continuity@λrf",
+  "kind": "continuity",
+  "title": "AISC 360-22 F9.3 tee flange local buckling (consistent control): F9-14 and F9-15 meet at lam = λrf",
+  "sources": [
+   "AISC 360-22 §F9.3 (F9-14), (F9-15); Table B4.1b Case 10"
+  ],
+  "status": "consistent",
+  "gap": 4.6214700496222755e-21,
+  "witness": null,
+  "values": null,
+  "z3": "unsat: no gap above 1e-09 anywhere in range",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aisc360_22"
+ },
+ {
+  "id": "G2.1-Cv1/continuity@1.10√(kvE/Fy)",
+  "kind": "continuity",
+  "title": "AISC 360-22 G2.1 web shear strength coefficient Cv1 (consistent control): G2-3 and G2-4 meet at hw = 1.10√(kvE/Fy)",
+  "sources": [
+   "AISC 360-22 §G2.1 (G2-3), (G2-4)"
+  ],
+  "status": "consistent",
+  "gap": 0.0,
+  "witness": null,
+  "values": null,
+  "z3": "unsat: no gap above 1e-09 anywhere in range",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aisc360_22"
+ },
+ {
+  "id": "H1-1-surface/continuity@0.2",
+  "kind": "continuity",
+  "title": "AISC 360-22 H1-1a/b allowable moment ratio on U = 1 boundary (consistent control): H1-1b (Pr/Pc < 0.2) and H1-1a (Pr/Pc ≥ 0.2) meet at pr = 0.2",
+  "sources": [
+   "AISC 360-22 §H1.1 (H1-1a), (H1-1b)"
+  ],
+  "status": "consistent",
+  "gap": 9.411477191714449e-22,
+  "witness": null,
+  "values": null,
+  "z3": "unsat: no gap above 1e-09 anywhere in range",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aisc360_22"
+ },
+ {
+  "id": "F3.2-rolled/order-λpf<λrf",
+  "kind": "ordering",
+  "title": "[Tier 2] AISC 360-22 F3.2 formula-level splice: rolled λrf (Case 10) vs kc in Eq. (F3-2): λpf < λrf for every input",
+  "sources": [
+   "AISC 360-22 §F3.2 (F3-1), (F3-2); Table B4.1b Case 10"
+  ],
+  "status": "consistent",
+  "gap": -0.62,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aisc360_22"
+ },
+ {
+  "id": "F5.2-LTB/order-Lp<Lr",
+  "kind": "ordering",
+  "title": "AISC 360-22 F5.2 slender-web girder LTB (consistent control): Lp < Lr for every input",
+  "sources": [
+   "AISC 360-22 §F5.2 (F5-3), (F5-4), (F5-5)"
+  ],
+  "status": "consistent",
+  "gap": -0.7070511263973522,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aisc360_22"
+ },
+ {
+  "id": "F6.2-FLB/order-λpf<λrf",
+  "kind": "ordering",
+  "title": "AISC 360-22 F6.2 minor-axis FLB with F6-4 = 0.70 (consistent control): λpf < λrf for every input",
+  "sources": [
+   "AISC 360-22 §F6.2 (F6-1)-(F6-4); Table B4.1b Case 10"
+  ],
+  "status": "consistent",
+  "gap": -0.62,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aisc360_22"
+ },
+ {
+  "id": "F9.3-FLB/order-λpf<λrf",
+  "kind": "ordering",
+  "title": "AISC 360-22 F9.3 tee flange local buckling (consistent control): λpf < λrf for every input",
+  "sources": [
+   "AISC 360-22 §F9.3 (F9-14), (F9-15); Table B4.1b Case 10"
+  ],
+  "status": "consistent",
+  "gap": -0.62,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aisc360_22"
+ },
+ {
+  "id": "E7.2-round-HSS/monotone",
+  "kind": "monotonicity",
+  "title": "[Tier 1 candidate] AISC 360-22 E7.2 round HSS effective area Ae/Ag exceeds 1.0 (1.01212): Ae/Ag is decreasing in Dt",
+  "sources": [
+   "AISC 360-22 §E7.2 (E7-6), (E7-7); Table B4.1a Case 9"
+  ],
+  "status": "contradiction",
+  "gap": 0.012081960383289778,
+  "witness": {
+   "Dt": 14.4,
+   "Dt₂": 67.7,
+   "Fy": 325.0
+  },
+  "values": [
+   "Ae/Ag(Dt=14.4)",
+   1.0,
+   "Ae/Ag(Dt=67.7)",
+   1.0120819603832898
+  ],
+  "z3": "not run",
+  "reference": false,
+  "detail": "from branch E7-6 to E7-7",
+  "lean_status": "proved: CodeContradictions.Auto.Aisc36022.E7_2_round_HSS_monotone",
+  "spec": "aisc360_22"
+ },
+ {
+  "id": "F3.2-rolled/monotone",
+  "kind": "monotonicity",
+  "title": "[Tier 2] AISC 360-22 F3.2 formula-level splice: rolled λrf (Case 10) vs kc in Eq. (F3-2): Mn is decreasing in lam",
+  "sources": [
+   "AISC 360-22 §F3.2 (F3-1), (F3-2); Table B4.1b Case 10"
+  ],
+  "status": "consistent",
+  "gap": 0.0,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aisc360_22"
+ },
+ {
+  "id": "G2.1-kv/monotone",
+  "kind": "monotonicity",
+  "title": "[Tier 2] AISC 360-22 G2.1(b)(2) shear buckling coefficient kv steps -3.88% across a/h = 3.0: kv is decreasing in ah",
+  "sources": [
+   "AISC 360-22 §G2.1(b)(2) (G2-5), (G2-6)"
+  ],
+  "status": "consistent",
+  "gap": 0.0,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aisc360_22"
+ },
+ {
+  "id": "F4-FL/monotone",
+  "kind": "monotonicity",
+  "title": "AISC 360-22 F4-6a/b FL against Sxt/Sxc (consistent control): FL is increasing in Rs",
+  "sources": [
+   "AISC 360-22 §F4 (F4-6a), (F4-6b)"
+  ],
+  "status": "consistent",
+  "gap": 0.0,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aisc360_22"
+ },
+ {
+  "id": "F5.2-LTB/monotone",
+  "kind": "monotonicity",
+  "title": "AISC 360-22 F5.2 slender-web girder LTB (consistent control): Fcr is decreasing in Lb",
+  "sources": [
+   "AISC 360-22 §F5.2 (F5-3), (F5-4), (F5-5)"
+  ],
+  "status": "consistent",
+  "gap": 0.0,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aisc360_22"
+ },
+ {
+  "id": "F6.2-FLB/monotone",
+  "kind": "monotonicity",
+  "title": "AISC 360-22 F6.2 minor-axis FLB with F6-4 = 0.70 (consistent control): Mn is decreasing in lam",
+  "sources": [
+   "AISC 360-22 §F6.2 (F6-1)-(F6-4); Table B4.1b Case 10"
+  ],
+  "status": "consistent",
+  "gap": 0.0,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aisc360_22"
+ },
+ {
+  "id": "F9.3-FLB/monotone",
+  "kind": "monotonicity",
+  "title": "AISC 360-22 F9.3 tee flange local buckling (consistent control): Mn is decreasing in lam",
+  "sources": [
+   "AISC 360-22 §F9.3 (F9-14), (F9-15); Table B4.1b Case 10"
+  ],
+  "status": "consistent",
+  "gap": 0.0,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aisc360_22"
+ },
+ {
+  "id": "G2.1-Cv1/monotone",
+  "kind": "monotonicity",
+  "title": "AISC 360-22 G2.1 web shear strength coefficient Cv1 (consistent control): Cv1 is decreasing in hw",
+  "sources": [
+   "AISC 360-22 §G2.1 (G2-3), (G2-4)"
+  ],
+  "status": "consistent",
+  "gap": 0.0,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aisc360_22"
+ },
+ {
+  "id": "H1-1-surface/monotone",
+  "kind": "monotonicity",
+  "title": "AISC 360-22 H1-1a/b allowable moment ratio on U = 1 boundary (consistent control): M_allow is decreasing in pr",
+  "sources": [
+   "AISC 360-22 §H1.1 (H1-1a), (H1-1b)"
+  ],
+  "status": "consistent",
+  "gap": -3.6410161470907305e-06,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aisc360_22"
+ },
+ {
+  "id": "E7.2-round-HSS/positive",
+  "kind": "positivity",
+  "title": "[Tier 1 candidate] AISC 360-22 E7.2 round HSS effective area Ae/Ag exceeds 1.0 (1.01212): Ae/Ag > 0",
+  "sources": [
+   "AISC 360-22 §E7.2 (E7-6), (E7-7); Table B4.1a Case 9"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aisc360_22"
+ },
+ {
+  "id": "F3.2-rolled/positive",
+  "kind": "positivity",
+  "title": "[Tier 2] AISC 360-22 F3.2 formula-level splice: rolled λrf (Case 10) vs kc in Eq. (F3-2): Mn > 0",
+  "sources": [
+   "AISC 360-22 §F3.2 (F3-1), (F3-2); Table B4.1b Case 10"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aisc360_22"
+ },
+ {
+  "id": "G2.1-kv/positive",
+  "kind": "positivity",
+  "title": "[Tier 2] AISC 360-22 G2.1(b)(2) shear buckling coefficient kv steps -3.88% across a/h = 3.0: kv > 0",
+  "sources": [
+   "AISC 360-22 §G2.1(b)(2) (G2-5), (G2-6)"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aisc360_22"
+ },
+ {
+  "id": "F4-FL/positive",
+  "kind": "positivity",
+  "title": "AISC 360-22 F4-6a/b FL against Sxt/Sxc (consistent control): FL > 0",
+  "sources": [
+   "AISC 360-22 §F4 (F4-6a), (F4-6b)"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aisc360_22"
+ },
+ {
+  "id": "F5.2-LTB/positive",
+  "kind": "positivity",
+  "title": "AISC 360-22 F5.2 slender-web girder LTB (consistent control): Fcr > 0",
+  "sources": [
+   "AISC 360-22 §F5.2 (F5-3), (F5-4), (F5-5)"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aisc360_22"
+ },
+ {
+  "id": "F6.2-FLB/positive",
+  "kind": "positivity",
+  "title": "AISC 360-22 F6.2 minor-axis FLB with F6-4 = 0.70 (consistent control): Mn > 0",
+  "sources": [
+   "AISC 360-22 §F6.2 (F6-1)-(F6-4); Table B4.1b Case 10"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aisc360_22"
+ },
+ {
+  "id": "F9.3-FLB/positive",
+  "kind": "positivity",
+  "title": "AISC 360-22 F9.3 tee flange local buckling (consistent control): Mn > 0",
+  "sources": [
+   "AISC 360-22 §F9.3 (F9-14), (F9-15); Table B4.1b Case 10"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aisc360_22"
+ },
+ {
+  "id": "G2.1-Cv1/positive",
+  "kind": "positivity",
+  "title": "AISC 360-22 G2.1 web shear strength coefficient Cv1 (consistent control): Cv1 > 0",
+  "sources": [
+   "AISC 360-22 §G2.1 (G2-3), (G2-4)"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aisc360_22"
+ },
+ {
+  "id": "H1-1-surface/positive",
+  "kind": "positivity",
+  "title": "AISC 360-22 H1-1a/b allowable moment ratio on U = 1 boundary (consistent control): M_allow > 0",
+  "sources": [
+   "AISC 360-22 §H1.1 (H1-1a), (H1-1b)"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aisc360_22"
+ },
+ {
+  "id": "aci318_19_shear/example-1",
+  "kind": "worked example",
+  "title": "22.5.5.1/Av-Vc reproduces ACI 318M-19 Table 22.5.5.1(a) at Av = 71 mm² ≥ Av,min",
+  "sources": [
+   "ACI 318M-19 Table 22.5.5.1(a) at Av = 71 mm² ≥ Av,min"
+  ],
+  "status": "pass",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "expected 408000.0, spec gives 4.08e+05",
+  "lean_status": "",
+  "spec": "aci318_19_shear"
+ },
+ {
+  "id": "aci318_19_shear/example-2",
+  "kind": "worked example",
+  "title": "22.5.5.1/Av-Vc reproduces ACI 318M-19 Table 22.5.5.1(c) at Av = 70 mm² < Av,min",
+  "sources": [
+   "ACI 318M-19 Table 22.5.5.1(c) at Av = 70 mm² < Av,min"
+  ],
+  "status": "pass",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "expected 160289.1, spec gives 1.603e+05",
+  "lean_status": "",
+  "spec": "aci318_19_shear"
+ },
+ {
+  "id": "aci318_19_shear/example-3",
+  "kind": "worked example",
+  "title": "22.5.5.1.1/fc-Vn-318-25 reproduces ACI 318M-25 §22.5.5.1.1 floor governs at d=1500 mm, r=0.14 (Vc=0.083√f'c·bw·d + Vs)",
+  "sources": [
+   "ACI 318M-25 §22.5.5.1.1 floor governs at d=1500 mm, r=0.14 (Vc=0.083√f'c·bw·d + Vs)"
+  ],
+  "status": "pass",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "expected 519300.0, spec gives 5.193e+05",
+  "lean_status": "",
+  "spec": "aci318_19_shear"
+ },
+ {
+  "id": "22.5.5.1/Av-Vc/units",
+  "kind": "units",
+  "title": "[Tier 2] ACI 318-19 & CIRSOC 201-2025 Table 22.5.5.1: Vc across Av = Av,min: units",
+  "sources": [
+   "ACI 318M-19 Table 22.5.5.1; CIRSOC 201-2025 Tabla 22.5.5.1"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aci318_19_shear"
+ },
+ {
+  "id": "22.5.5.1/Av-Vn/units",
+  "kind": "units",
+  "title": "[Tier 2] ACI 318-19 & CIRSOC 201-2025: calculated Vn = Vc + Vs across Av = Av,min: units",
+  "sources": [
+   "ACI 318M-19 §22.5.1.1, Table 22.5.5.1, §9.6.3.4; CIRSOC 201-2025"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aci318_19_shear"
+ },
+ {
+  "id": "22.5.5.1/fc-Vn-318-19/units",
+  "kind": "units",
+  "title": "[Tier 2] ACI 318-19 & CIRSOC 201-2025: calculated Vn drops up to 51.8% as f'c crosses fc,crit: units",
+  "sources": [
+   "ACI 318M-19 Table 22.5.5.1 & §9.6.3.4; CIRSOC 201-2025"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aci318_19_shear"
+ },
+ {
+  "id": "22.5.5.1/bw-Vn-318-19/units",
+  "kind": "units",
+  "title": "[Tier 2] ACI 318-19 & CIRSOC 201-2025: calculated Vn drops as bw crosses bw,crit (fixed Av, ρw): units",
+  "sources": [
+   "ACI 318M-19 Table 22.5.5.1 & §9.6.3.4; CIRSOC 201-2025"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aci318_19_shear"
+ },
+ {
+  "id": "22.5.5.1.1/fc-Vn-318-25/units",
+  "kind": "units",
+  "title": "[Tier 2] ACI 318M-25 §22.5.5.1.1 (with 0.083 floor): residual Vn drop is 37.5% SI as f'c crosses fc,crit: units",
+  "sources": [
+   "ACI 318M-25 §22.5.5.1.1, Table 22.5.5.1, §9.6.3.4"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aci318_19_shear"
+ },
+ {
+  "id": "22.5.5.1/Av-Vc/continuity@Av,min",
+  "kind": "continuity",
+  "title": "[Tier 2] ACI 318-19 & CIRSOC 201-2025 Table 22.5.5.1: Vc across Av = Av,min: row (c): Av < Av,min and rows (a)/(b): Av ≥ Av,min meet at Av = Av,min",
+  "sources": [
+   "ACI 318M-19 Table 22.5.5.1; CIRSOC 201-2025 Tabla 22.5.5.1"
+  ],
+  "status": "contradiction",
+  "gap": 0.7094713087916704,
+  "witness": {
+   "bw": 343.0,
+   "d": 1500.0,
+   "fc": 55.8,
+   "fyt": 420.0,
+   "lam": 1.0,
+   "r": 0.14,
+   "s": 232.0
+  },
+  "values": [
+   "row (c): Av < Av,min",
+   189819.32626988224,
+   "rows (a)/(b): Av ≥ Av,min",
+   653358.2810028507
+  ],
+  "z3": "sat: a gap exists",
+  "reference": false,
+  "detail": "",
+  "lean_status": "proved: CodeContradictions.Auto.Aci31819Shear.c22_5_5_1_Av_Vc_continuity_Av_min",
+  "spec": "aci318_19_shear"
+ },
+ {
+  "id": "22.5.5.1/Av-Vn/continuity@Av,min",
+  "kind": "continuity",
+  "title": "[Tier 2] ACI 318-19 & CIRSOC 201-2025: calculated Vn = Vc + Vs across Av = Av,min: row (c): Av < Av,min and rows (a)/(b): Av ≥ Av,min meet at Av = Av,min",
+  "sources": [
+   "ACI 318M-19 §22.5.1.1, Table 22.5.5.1, §9.6.3.4; CIRSOC 201-2025"
+  ],
+  "status": "contradiction",
+  "gap": 0.5198712176490689,
+  "witness": {
+   "bw": 343.0,
+   "d": 1500.0,
+   "fc": 55.8,
+   "fyt": 420.0,
+   "lam": 1.0,
+   "r": 0.14,
+   "s": 232.0
+  },
+  "values": [
+   "row (c): Av < Av,min",
+   428102.9346356278,
+   "rows (a)/(b): Av ≥ Av,min",
+   891641.8893685963
+  ],
+  "z3": "sat: a gap exists",
+  "reference": false,
+  "detail": "",
+  "lean_status": "proved: CodeContradictions.Auto.Aci31819Shear.c22_5_5_1_Av_Vn_continuity_Av_min",
+  "spec": "aci318_19_shear"
+ },
+ {
+  "id": "22.5.5.1/fc-Vn-318-19/continuity@fc,crit where Av = Av,min",
+  "kind": "continuity",
+  "title": "[Tier 2] ACI 318-19 & CIRSOC 201-2025: calculated Vn drops up to 51.8% as f'c crosses fc,crit: Av ≥ Av,min (rows a/b + Vs) and Av < Av,min (row c + Vs, uncapped) meet at fc = fc,crit where Av = Av,min",
+  "sources": [
+   "ACI 318M-19 Table 22.5.5.1 & §9.6.3.4; CIRSOC 201-2025"
+  ],
+  "status": "contradiction",
+  "gap": 0.5198712176490689,
+  "witness": {
+   "Av": 203.0,
+   "bw": 766.0,
+   "d": 1500.0,
+   "fyt": 420.0,
+   "lam": 1.0,
+   "r": 0.14,
+   "s": 227.0
+  },
+  "values": [
+   "Av ≥ Av,min (rows a/b + Vs)",
+   2108176.779877789,
+   "Av < Av,min (row c + Vs, uncapped)",
+   1012196.3503032298
+  ],
+  "z3": "sat: a gap exists",
+  "reference": false,
+  "detail": "",
+  "lean_status": "Lean rejected the generated proof",
+  "spec": "aci318_19_shear"
+ },
+ {
+  "id": "22.5.5.1/bw-Vn-318-19/continuity@bw,crit where Av = Av,min",
+  "kind": "continuity",
+  "title": "[Tier 2] ACI 318-19 & CIRSOC 201-2025: calculated Vn drops as bw crosses bw,crit (fixed Av, ρw): Av ≥ Av,min (rows a/b + Vs) and Av < Av,min (row c + Vs, uncapped) meet at bw = bw,crit where Av = Av,min",
+  "sources": [
+   "ACI 318M-19 Table 22.5.5.1 & §9.6.3.4; CIRSOC 201-2025"
+  ],
+  "status": "contradiction",
+  "gap": 0.5198712176490689,
+  "witness": {
+   "Av": 126.0,
+   "d": 1500.0,
+   "fc": 55.8,
+   "fyt": 420.0,
+   "lam": 1.0,
+   "r": 0.14,
+   "s": 232.0
+  },
+  "values": [
+   "Av ≥ Av,min (rows a/b + Vs)",
+   1280322.5806451612,
+   "Av < Av,min (row c + Vs, uncapped)",
+   614719.7216615631
+  ],
+  "z3": "sat: a gap exists",
+  "reference": false,
+  "detail": "",
+  "lean_status": "proved: CodeContradictions.Auto.Aci31819Shear.c22_5_5_1_bw_Vn_318_19_continuity_bw_crit_where_Av_Av_min",
+  "spec": "aci318_19_shear"
+ },
+ {
+  "id": "22.5.5.1.1/fc-Vn-318-25/continuity@fc,crit where Av = Av,min",
+  "kind": "continuity",
+  "title": "[Tier 2] ACI 318M-25 §22.5.5.1.1 (with 0.083 floor): residual Vn drop is 37.5% SI as f'c crosses fc,crit: Av ≥ Av,min (rows a/b + Vs) and Av < Av,min (row c with 0.083 floor + Vs) meet at fc = fc,crit where Av = Av,min",
+  "sources": [
+   "ACI 318M-25 §22.5.5.1.1, Table 22.5.5.1, §9.6.3.4"
+  ],
+  "status": "contradiction",
+  "gap": 0.375,
+  "witness": {
+   "Av": 183.0,
+   "bw": 659.0,
+   "d": 1370.0,
+   "fyt": 420.0,
+   "lam": 1.0,
+   "r": 0.173,
+   "s": 238.0
+  },
+  "values": [
+   "Av ≥ Av,min (rows a/b + Vs)",
+   1655542.3149905123,
+   "Av < Av,min (row c with 0.083 floor + Vs)",
+   1034713.9468690702
+  ],
+  "z3": "sat: a gap exists",
+  "reference": false,
+  "detail": "",
+  "lean_status": "Lean rejected the generated proof",
+  "spec": "aci318_19_shear"
+ },
+ {
+  "id": "22.5.5.1/Av-Vc/monotone",
+  "kind": "monotonicity",
+  "title": "[Tier 2] ACI 318-19 & CIRSOC 201-2025 Table 22.5.5.1: Vc across Av = Av,min: Vc is increasing in Av",
+  "sources": [
+   "ACI 318M-19 Table 22.5.5.1; CIRSOC 201-2025 Tabla 22.5.5.1"
+  ],
+  "status": "consistent",
+  "gap": 0.0,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aci318_19_shear"
+ },
+ {
+  "id": "22.5.5.1/Av-Vn/monotone",
+  "kind": "monotonicity",
+  "title": "[Tier 2] ACI 318-19 & CIRSOC 201-2025: calculated Vn = Vc + Vs across Av = Av,min: Vn is increasing in Av",
+  "sources": [
+   "ACI 318M-19 §22.5.1.1, Table 22.5.5.1, §9.6.3.4; CIRSOC 201-2025"
+  ],
+  "status": "consistent",
+  "gap": -2.7514709470879017e-06,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aci318_19_shear"
+ },
+ {
+  "id": "22.5.5.1/fc-Vn-318-19/monotone",
+  "kind": "monotonicity",
+  "title": "[Tier 2] ACI 318-19 & CIRSOC 201-2025: calculated Vn drops up to 51.8% as f'c crosses fc,crit: Vn is increasing in fc",
+  "sources": [
+   "ACI 318M-19 Table 22.5.5.1 & §9.6.3.4; CIRSOC 201-2025"
+  ],
+  "status": "contradiction",
+  "gap": 0.5183328271589126,
+  "witness": {
+   "Av": 97.164,
+   "bw": 606.32,
+   "d": 1500.0,
+   "fc": 37.32,
+   "fc₂": 37.861,
+   "fyt": 420.0,
+   "lam": 1.0,
+   "r": 0.14,
+   "s": 177.7
+  },
+  "values": [
+   "Vn(fc=37.32)",
+   1288999.4033632476,
+   "Vn(fc=37.861)",
+   620868.698411824
+  ],
+  "z3": "not run",
+  "reference": false,
+  "detail": "from branch Av ≥ Av,min (rows a/b + Vs) to Av < Av,min (row c + Vs, uncapped)",
+  "lean_status": "proved: CodeContradictions.Auto.Aci31819Shear.c22_5_5_1_fc_Vn_318_19_monotone",
+  "spec": "aci318_19_shear"
+ },
+ {
+  "id": "22.5.5.1/bw-Vn-318-19/monotone",
+  "kind": "monotonicity",
+  "title": "[Tier 2] ACI 318-19 & CIRSOC 201-2025: calculated Vn drops as bw crosses bw,crit (fixed Av, ρw): Vn is increasing in bw",
+  "sources": [
+   "ACI 318M-19 Table 22.5.5.1 & §9.6.3.4; CIRSOC 201-2025"
+  ],
+  "status": "contradiction",
+  "gap": 0.5175684846919147,
+  "witness": {
+   "Av": 69.1,
+   "bw": 343.0,
+   "bw₂": 346.0,
+   "d": 1500.0,
+   "fc": 35.6,
+   "fyt": 420.0,
+   "lam": 1.0,
+   "r": 0.14,
+   "s": 228.0
+  },
+  "values": [
+   "Vn(bw=343)",
+   712800.5666080237,
+   "Vn(bw=346)",
+   343877.4574611707
+  ],
+  "z3": "not run",
+  "reference": false,
+  "detail": "from branch Av ≥ Av,min (rows a/b + Vs) to Av < Av,min (row c + Vs, uncapped)",
+  "lean_status": "proved: CodeContradictions.Auto.Aci31819Shear.c22_5_5_1_bw_Vn_318_19_monotone",
+  "spec": "aci318_19_shear"
+ },
+ {
+  "id": "22.5.5.1.1/fc-Vn-318-25/monotone",
+  "kind": "monotonicity",
+  "title": "[Tier 2] ACI 318M-25 §22.5.5.1.1 (with 0.083 floor): residual Vn drop is 37.5% SI as f'c crosses fc,crit: Vn is increasing in fc",
+  "sources": [
+   "ACI 318M-25 §22.5.5.1.1, Table 22.5.5.1, §9.6.3.4"
+  ],
+  "status": "contradiction",
+  "gap": 0.3749472640938569,
+  "witness": {
+   "Av": 126.5,
+   "bw": 481.0,
+   "d": 791.9,
+   "fc": 41.84,
+   "fc₂": 41.85,
+   "fyt": 420.0,
+   "lam": 1.0,
+   "r": 0.1793,
+   "s": 275.4
+  },
+  "values": [
+   "Vn(fc=41.84)",
+   571624.4648025482,
+   "Vn(fc=41.85)",
+   357295.43563571747
+  ],
+  "z3": "not run",
+  "reference": false,
+  "detail": "from branch Av ≥ Av,min (rows a/b + Vs) to Av < Av,min (row c with 0.083 floor + Vs)",
+  "lean_status": "proved: CodeContradictions.Auto.Aci31819Shear.c22_5_5_1_1_fc_Vn_318_25_monotone",
+  "spec": "aci318_19_shear"
+ },
+ {
+  "id": "22.5.5.1/Av-Vc/positive",
+  "kind": "positivity",
+  "title": "[Tier 2] ACI 318-19 & CIRSOC 201-2025 Table 22.5.5.1: Vc across Av = Av,min: Vc > 0",
+  "sources": [
+   "ACI 318M-19 Table 22.5.5.1; CIRSOC 201-2025 Tabla 22.5.5.1"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aci318_19_shear"
+ },
+ {
+  "id": "22.5.5.1/Av-Vn/positive",
+  "kind": "positivity",
+  "title": "[Tier 2] ACI 318-19 & CIRSOC 201-2025: calculated Vn = Vc + Vs across Av = Av,min: Vn > 0",
+  "sources": [
+   "ACI 318M-19 §22.5.1.1, Table 22.5.5.1, §9.6.3.4; CIRSOC 201-2025"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aci318_19_shear"
+ },
+ {
+  "id": "22.5.5.1/fc-Vn-318-19/positive",
+  "kind": "positivity",
+  "title": "[Tier 2] ACI 318-19 & CIRSOC 201-2025: calculated Vn drops up to 51.8% as f'c crosses fc,crit: Vn > 0",
+  "sources": [
+   "ACI 318M-19 Table 22.5.5.1 & §9.6.3.4; CIRSOC 201-2025"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aci318_19_shear"
+ },
+ {
+  "id": "22.5.5.1/bw-Vn-318-19/positive",
+  "kind": "positivity",
+  "title": "[Tier 2] ACI 318-19 & CIRSOC 201-2025: calculated Vn drops as bw crosses bw,crit (fixed Av, ρw): Vn > 0",
+  "sources": [
+   "ACI 318M-19 Table 22.5.5.1 & §9.6.3.4; CIRSOC 201-2025"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aci318_19_shear"
+ },
+ {
+  "id": "22.5.5.1.1/fc-Vn-318-25/positive",
+  "kind": "positivity",
+  "title": "[Tier 2] ACI 318M-25 §22.5.5.1.1 (with 0.083 floor): residual Vn drop is 37.5% SI as f'c crosses fc,crit: Vn > 0",
+  "sources": [
+   "ACI 318M-25 §22.5.5.1.1, Table 22.5.5.1, §9.6.3.4"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "aci318_19_shear"
+ },
+ {
+  "id": "eurocode3/example-1",
+  "kind": "worked example",
+  "title": "5.5-1.5/internal-comp-Class3-4 reproduces EN 1993-1-1:2005 Table 5.2 Class 3 boundary at S235",
+  "sources": [
+   "EN 1993-1-1:2005 Table 5.2 Class 3 boundary at S235"
+  ],
+  "status": "pass",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "expected 1.0, spec gives 1",
+  "lean_status": "",
+  "spec": "eurocode3"
+ },
+ {
+  "id": "eurocode3/example-2",
+  "kind": "worked example",
+  "title": "5.5-1.5/internal-comp-Class3-4 reproduces EN 1993-1-5:2006 Eq. (4.2) immediately above 42ε",
+  "sources": [
+   "EN 1993-1-5:2006 Eq. (4.2) immediately above 42ε"
+  ],
+  "status": "pass",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "expected 0.95003, spec gives 0.95",
+  "lean_status": "",
+  "spec": "eurocode3"
+ },
+ {
+  "id": "eurocode3/example-3",
+  "kind": "worked example",
+  "title": "AnnexB.2/kzy-monotone reproduces EN 1993-1-1:2005 Table B.2 Class 1/2 at λ̄z=1, nz=0.9, CmLT=0.4",
+  "sources": [
+   "EN 1993-1-1:2005 Table B.2 Class 1/2 at λ̄z=1, nz=0.9, CmLT=0.4"
+  ],
+  "status": "pass",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "expected 0.4, spec gives 0.4",
+  "lean_status": "",
+  "spec": "eurocode3"
+ },
+ {
+  "id": "AnnexB.2/kzy-monotone/units",
+  "kind": "units",
+  "title": "[Tier 2] EN 1993-1-1:2005 Table B.2 (Class 1/2): kzy drops as λ̄z grows: units",
+  "sources": [
+   "EN 1993-1-1:2005 Annex B Table B.2"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "eurocode3"
+ },
+ {
+  "id": "6.3.3/Eq6.62-longer-passes/units",
+  "kind": "units",
+  "title": "[Tier 2] EN 1993-1-1:2005 Eq. (6.62) + Table B.2: U_662 drops as λ̄z grows (fixed χLT): units",
+  "sources": [
+   "EN 1993-1-1:2005 §6.3.3 Eq. (6.62), §6.3.1.2, Table B.2"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "eurocode3"
+ },
+ {
+  "id": "5.5-1.5/internal-comp-Class3-4/units",
+  "kind": "units",
+  "title": "[Tier 2, 1st-gen] EN 1993-1-1:2005 Table 5.2 (42ε) vs EN 1993-1-5 Eq. (4.2) ρ (-5.0% plate cliff; 2022 lowers limit to 38ε): units",
+  "sources": [
+   "EN 1993-1-1:2005 Table 5.2 (Sheet 1); EN 1993-1-5:2006 §4.4 Eq. (4.2)"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "eurocode3"
+ },
+ {
+  "id": "5.5-1.5/internal-web-Class3-4/units",
+  "kind": "units",
+  "title": "[Tier 2, 1st-gen] EN 1993-1-1:2005 Table 5.2 (124ε) vs EN 1993-1-5 Eq. (4.2) ρ for bending web (-1.82% plate cliff): units",
+  "sources": [
+   "EN 1993-1-1:2005 Table 5.2 (Sheet 1); EN 1993-1-5:2006 §4.4 Eq. (4.2)"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "eurocode3"
+ },
+ {
+  "id": "6.2.5/fy-Class2-3-cliff/units",
+  "kind": "units",
+  "title": "[Tier 2, 1st-gen] EN 1993-1-1:2005 Table 5.2 + §6.2.5: Class 2→3 cliff on fy upgrade (addressed by 2022 Annex B): units",
+  "sources": [
+   "EN 1993-1-1:2005 Table 5.2 (Sheet 2: c/tf ≤ 10ε), §6.2.5(2)"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "eurocode3"
+ },
+ {
+  "id": "5.5-1.5/fix-internal-comp/units",
+  "kind": "units",
+  "title": "Continuous Class 3→4 threshold c/t = 56.8·(0.5+√0.03)·ε ≈ 38.24ε (cf. EN 1993-1-1:2022 38ε): units",
+  "sources": [
+   "Continuous reference matching EN 1993-1-5 Eq. (4.2) onset"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": true,
+  "detail": "",
+  "lean_status": "",
+  "spec": "eurocode3"
+ },
+ {
+  "id": "AnnexB.2/kzy-monotone/continuity@λ̄z = 0.4",
+  "kind": "continuity",
+  "title": "[Tier 2] EN 1993-1-1:2005 Table B.2 (Class 1/2): kzy drops as λ̄z grows: λ̄z < 0.4 and λ̄z ≥ 0.4 meet at lz = λ̄z = 0.4",
+  "sources": [
+   "EN 1993-1-1:2005 Annex B Table B.2"
+  ],
+  "status": "consistent",
+  "gap": 0.0,
+  "witness": null,
+  "values": null,
+  "z3": "unsat: no gap above 1e-09 anywhere in range",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "eurocode3"
+ },
+ {
+  "id": "6.3.3/Eq6.62-longer-passes/continuity@λ̄z = 0.4",
+  "kind": "continuity",
+  "title": "[Tier 2] EN 1993-1-1:2005 Eq. (6.62) + Table B.2: U_662 drops as λ̄z grows (fixed χLT): λ̄z < 0.4 and λ̄z ≥ 0.4 meet at lz = λ̄z = 0.4",
+  "sources": [
+   "EN 1993-1-1:2005 §6.3.3 Eq. (6.62), §6.3.1.2, Table B.2"
+  ],
+  "status": "consistent",
+  "gap": 0.0,
+  "witness": null,
+  "values": null,
+  "z3": "unsat: no gap above 1e-09 anywhere in range",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "eurocode3"
+ },
+ {
+  "id": "5.5-1.5/internal-comp-Class3-4/continuity@42ε (2005 Table 5.2 Class 3 limit)",
+  "kind": "continuity",
+  "title": "[Tier 2, 1st-gen] EN 1993-1-1:2005 Table 5.2 (42ε) vs EN 1993-1-5 Eq. (4.2) ρ (-5.0% plate cliff; 2022 lowers limit to 38ε): Class 1–3: ρ = 1 and Class 4: EN 1993-1-5 Eq. (4.2) meet at ct = 42ε (2005 Table 5.2 Class 3 limit)",
+  "sources": [
+   "EN 1993-1-1:2005 Table 5.2 (Sheet 1); EN 1993-1-5:2006 §4.4 Eq. (4.2)"
+  ],
+  "status": "contradiction",
+  "gap": 0.04998458049886621,
+  "witness": {
+   "fy": 265.0
+  },
+  "values": [
+   "Class 1–3: ρ = 1",
+   1.0,
+   "Class 4: EN 1993-1-5 Eq. (4.2)",
+   0.9500154195011338
+  ],
+  "z3": "sat: a gap exists",
+  "reference": false,
+  "detail": "",
+  "lean_status": "proved: CodeContradictions.Auto.Eurocode3.c5_5_1_5_internal_comp_Class3_4_continuity_42_2005_Table_5_2_Class_3_limit",
+  "spec": "eurocode3"
+ },
+ {
+  "id": "5.5-1.5/internal-web-Class3-4/continuity@124ε (2005 Table 5.2 Class 3 limit)",
+  "kind": "continuity",
+  "title": "[Tier 2, 1st-gen] EN 1993-1-1:2005 Table 5.2 (124ε) vs EN 1993-1-5 Eq. (4.2) ρ for bending web (-1.82% plate cliff): Class 1–3: ρ = 1 and Class 4: EN 1993-1-5 Eq. (4.2) meet at ct = 124ε (2005 Table 5.2 Class 3 limit)",
+  "sources": [
+   "EN 1993-1-1:2005 Table 5.2 (Sheet 1); EN 1993-1-5:2006 §4.4 Eq. (4.2)"
+  ],
+  "status": "contradiction",
+  "gap": 0.018221890029624262,
+  "witness": {
+   "fy": 265.0
+  },
+  "values": [
+   "Class 1–3: ρ = 1",
+   1.0,
+   "Class 4: EN 1993-1-5 Eq. (4.2)",
+   0.9817781099703757
+  ],
+  "z3": "sat: a gap exists",
+  "reference": false,
+  "detail": "",
+  "lean_status": "proved: CodeContradictions.Auto.Eurocode3.c5_5_1_5_internal_web_Class3_4_continuity_124_2005_Table_5_2_Class_3_limit",
+  "spec": "eurocode3"
+ },
+ {
+  "id": "6.2.5/fy-Class2-3-cliff/continuity@fy where c/tf = 10ε",
+  "kind": "continuity",
+  "title": "[Tier 2, 1st-gen] EN 1993-1-1:2005 Table 5.2 + §6.2.5: Class 2→3 cliff on fy upgrade (addressed by 2022 Annex B): Class 2 (Wpl·fy) and Class 3 (Wel·fy) meet at fy = fy where c/tf = 10ε",
+  "sources": [
+   "EN 1993-1-1:2005 Table 5.2 (Sheet 2: c/tf ≤ 10ε), §6.2.5(2)"
+  ],
+  "status": "contradiction",
+  "gap": 0.3333333333333333,
+  "witness": {
+   "ct": 9.61,
+   "sf": 1.5
+  },
+  "values": [
+   "Class 2 (Wpl·fy)",
+   381.691374641183,
+   "Class 3 (Wel·fy)",
+   254.46091642745535
+  ],
+  "z3": "sat: a gap exists",
+  "reference": false,
+  "detail": "",
+  "lean_status": "proved: CodeContradictions.Auto.Eurocode3.c6_2_5_fy_Class2_3_cliff_continuity_fy_where_c_tf_10",
+  "spec": "eurocode3"
+ },
+ {
+  "id": "5.5-1.5/fix-internal-comp/continuity@56.8·(0.5+√0.03)·ε",
+  "kind": "continuity",
+  "title": "Continuous Class 3→4 threshold c/t = 56.8·(0.5+√0.03)·ε ≈ 38.24ε (cf. EN 1993-1-1:2022 38ε): Class 1–3: ρ = 1 and Class 4: EN 1993-1-5 Eq. (4.2) meet at ct = 56.8·(0.5+√0.03)·ε",
+  "sources": [
+   "Continuous reference matching EN 1993-1-5 Eq. (4.2) onset"
+  ],
+  "status": "consistent",
+  "gap": 1.6940658945086007e-21,
+  "witness": null,
+  "values": null,
+  "z3": "unsat: no gap above 1e-09 anywhere in range",
+  "reference": true,
+  "detail": "",
+  "lean_status": "",
+  "spec": "eurocode3"
+ },
+ {
+  "id": "AnnexB.2/kzy-monotone/monotone",
+  "kind": "monotonicity",
+  "title": "[Tier 2] EN 1993-1-1:2005 Table B.2 (Class 1/2): kzy drops as λ̄z grows: kzy is increasing in lz",
+  "sources": [
+   "EN 1993-1-1:2005 Annex B Table B.2"
+  ],
+  "status": "contradiction",
+  "gap": 0.5294117647058824,
+  "witness": {
+   "CmLT": 0.4,
+   "lz": 0.25,
+   "lz₂": 1.08,
+   "nz": 0.9
+  },
+  "values": [
+   "kzy(lz=0.25)",
+   0.85,
+   "kzy(lz=1.08)",
+   0.4
+  ],
+  "z3": "not run",
+  "reference": false,
+  "detail": "from branch λ̄z < 0.4 to λ̄z ≥ 0.4",
+  "lean_status": "proved: CodeContradictions.Auto.Eurocode3.AnnexB_2_kzy_monotone_monotone",
+  "spec": "eurocode3"
+ },
+ {
+  "id": "6.3.3/Eq6.62-longer-passes/monotone",
+  "kind": "monotonicity",
+  "title": "[Tier 2] EN 1993-1-1:2005 Eq. (6.62) + Table B.2: U_662 drops as λ̄z grows (fixed χLT): U_662 is increasing in lz",
+  "sources": [
+   "EN 1993-1-1:2005 §6.3.3 Eq. (6.62), §6.3.1.2, Table B.2"
+  ],
+  "status": "contradiction",
+  "gap": 0.11629647565522219,
+  "witness": {
+   "CmLT": 0.4,
+   "alpha": 0.13,
+   "lz": 0.299,
+   "lz₂": 1.0,
+   "m_rat": 0.95,
+   "n_rat": 0.5
+  },
+  "values": [
+   "U_662(lz=0.299)",
+   1.3610374146116933,
+   "U_662(lz=1)",
+   1.202753560057458
+  ],
+  "z3": "not run",
+  "reference": false,
+  "detail": "from branch λ̄z < 0.4 to λ̄z ≥ 0.4",
+  "lean_status": "proved: CodeContradictions.Auto.Eurocode3.c6_3_3_Eq6_62_longer_passes_monotone",
+  "spec": "eurocode3"
+ },
+ {
+  "id": "5.5-1.5/internal-comp-Class3-4/monotone",
+  "kind": "monotonicity",
+  "title": "[Tier 2, 1st-gen] EN 1993-1-1:2005 Table 5.2 (42ε) vs EN 1993-1-5 Eq. (4.2) ρ (-5.0% plate cliff; 2022 lowers limit to 38ε): rho is decreasing in ct",
+  "sources": [
+   "EN 1993-1-1:2005 Table 5.2 (Sheet 1); EN 1993-1-5:2006 §4.4 Eq. (4.2)"
+  ],
+  "status": "consistent",
+  "gap": 0.0,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "eurocode3"
+ },
+ {
+  "id": "5.5-1.5/internal-web-Class3-4/monotone",
+  "kind": "monotonicity",
+  "title": "[Tier 2, 1st-gen] EN 1993-1-1:2005 Table 5.2 (124ε) vs EN 1993-1-5 Eq. (4.2) ρ for bending web (-1.82% plate cliff): rho is decreasing in ct",
+  "sources": [
+   "EN 1993-1-1:2005 Table 5.2 (Sheet 1); EN 1993-1-5:2006 §4.4 Eq. (4.2)"
+  ],
+  "status": "consistent",
+  "gap": 0.0,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "eurocode3"
+ },
+ {
+  "id": "6.2.5/fy-Class2-3-cliff/monotone",
+  "kind": "monotonicity",
+  "title": "[Tier 2, 1st-gen] EN 1993-1-1:2005 Table 5.2 + §6.2.5: Class 2→3 cliff on fy upgrade (addressed by 2022 Annex B): Mc,Rd/Wel is increasing in fy",
+  "sources": [
+   "EN 1993-1-1:2005 Table 5.2 (Sheet 2: c/tf ≤ 10ε), §6.2.5(2)"
+  ],
+  "status": "contradiction",
+  "gap": 0.3332176796006091,
+  "witness": {
+   "ct": 8.2425,
+   "fy": 345.86,
+   "fy₂": 345.92,
+   "sf": 1.5
+  },
+  "values": [
+   "Mc,Rd/Wel(fy=345.86)",
+   518.79,
+   "Mc,Rd/Wel(fy=345.92)",
+   345.92
+  ],
+  "z3": "not run",
+  "reference": false,
+  "detail": "from branch Class 2 (Wpl·fy) to Class 3 (Wel·fy)",
+  "lean_status": "proved: CodeContradictions.Auto.Eurocode3.c6_2_5_fy_Class2_3_cliff_monotone",
+  "spec": "eurocode3"
+ },
+ {
+  "id": "5.5-1.5/fix-internal-comp/monotone",
+  "kind": "monotonicity",
+  "title": "Continuous Class 3→4 threshold c/t = 56.8·(0.5+√0.03)·ε ≈ 38.24ε (cf. EN 1993-1-1:2022 38ε): rho is decreasing in ct",
+  "sources": [
+   "Continuous reference matching EN 1993-1-5 Eq. (4.2) onset"
+  ],
+  "status": "consistent",
+  "gap": 0.0,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": true,
+  "detail": "",
+  "lean_status": "",
+  "spec": "eurocode3"
+ },
+ {
+  "id": "AnnexB.2/kzy-monotone/positive",
+  "kind": "positivity",
+  "title": "[Tier 2] EN 1993-1-1:2005 Table B.2 (Class 1/2): kzy drops as λ̄z grows: kzy > 0",
+  "sources": [
+   "EN 1993-1-1:2005 Annex B Table B.2"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "eurocode3"
+ },
+ {
+  "id": "6.3.3/Eq6.62-longer-passes/positive",
+  "kind": "positivity",
+  "title": "[Tier 2] EN 1993-1-1:2005 Eq. (6.62) + Table B.2: U_662 drops as λ̄z grows (fixed χLT): U_662 > 0",
+  "sources": [
+   "EN 1993-1-1:2005 §6.3.3 Eq. (6.62), §6.3.1.2, Table B.2"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "eurocode3"
+ },
+ {
+  "id": "5.5-1.5/internal-comp-Class3-4/positive",
+  "kind": "positivity",
+  "title": "[Tier 2, 1st-gen] EN 1993-1-1:2005 Table 5.2 (42ε) vs EN 1993-1-5 Eq. (4.2) ρ (-5.0% plate cliff; 2022 lowers limit to 38ε): rho > 0",
+  "sources": [
+   "EN 1993-1-1:2005 Table 5.2 (Sheet 1); EN 1993-1-5:2006 §4.4 Eq. (4.2)"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "eurocode3"
+ },
+ {
+  "id": "5.5-1.5/internal-web-Class3-4/positive",
+  "kind": "positivity",
+  "title": "[Tier 2, 1st-gen] EN 1993-1-1:2005 Table 5.2 (124ε) vs EN 1993-1-5 Eq. (4.2) ρ for bending web (-1.82% plate cliff): rho > 0",
+  "sources": [
+   "EN 1993-1-1:2005 Table 5.2 (Sheet 1); EN 1993-1-5:2006 §4.4 Eq. (4.2)"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "eurocode3"
+ },
+ {
+  "id": "6.2.5/fy-Class2-3-cliff/positive",
+  "kind": "positivity",
+  "title": "[Tier 2, 1st-gen] EN 1993-1-1:2005 Table 5.2 + §6.2.5: Class 2→3 cliff on fy upgrade (addressed by 2022 Annex B): Mc,Rd/Wel > 0",
+  "sources": [
+   "EN 1993-1-1:2005 Table 5.2 (Sheet 2: c/tf ≤ 10ε), §6.2.5(2)"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "eurocode3"
+ },
+ {
+  "id": "5.5-1.5/fix-internal-comp/positive",
+  "kind": "positivity",
+  "title": "Continuous Class 3→4 threshold c/t = 56.8·(0.5+√0.03)·ε ≈ 38.24ε (cf. EN 1993-1-1:2022 38ε): rho > 0",
+  "sources": [
+   "Continuous reference matching EN 1993-1-5 Eq. (4.2) onset"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": true,
+  "detail": "",
+  "lean_status": "",
+  "spec": "eurocode3"
+ },
+ {
+  "id": "AnnexB/B1-vs-B2-Class12",
+  "kind": "agreement",
+  "title": "[Tier 2] EN 1993-1-1:2005 Table B.1 vs Table B.2 model kzy gap (Class 1/2, equal χLT=1, Cmy=CmLT, ly=lz, ny=nz)",
+  "sources": [
+   "EN 1993-1-1:2005 Table B.1 (torsionally braced)",
+   "EN 1993-1-1:2005 Table B.2 (unbraced, λ̄z ≥ 0.4)"
+  ],
+  "status": "contradiction",
+  "gap": 0.7547118644067796,
+  "witness": {
+   "CmLT": 0.4,
+   "lz": 0.25,
+   "nz": 0.1
+  },
+  "values": [
+   "EN 1993-1-1:2005 Table B.1 (torsionally braced)",
+   0.2412,
+   "EN 1993-1-1:2005 Table B.2 (unbraced, λ̄z ≥ 0.4)",
+   0.9833333333333333
+  ],
+  "z3": "sat: a gap exists",
+  "reference": false,
+  "detail": "",
+  "lean_status": "proved: CodeContradictions.Auto.Eurocode3.AnnexB_B1_vs_B2_Class12",
+  "spec": "eurocode3"
+ },
+ {
+  "id": "AnnexB/B1-vs-B2-Class34",
+  "kind": "agreement",
+  "title": "[Tier 2] EN 1993-1-1:2005 Table B.1 vs Table B.2 model kzy gap (Class 3/4, up to +31.1% at stipulated ratios)",
+  "sources": [
+   "EN 1993-1-1:2005 Table B.1 (torsionally braced)",
+   "EN 1993-1-1:2005 Table B.2 (unbraced)"
+  ],
+  "status": "contradiction",
+  "gap": 0.6724705882352942,
+  "witness": {
+   "CmLT": 0.4,
+   "lz": 0.25,
+   "nz": 0.1
+  },
+  "values": [
+   "EN 1993-1-1:2005 Table B.1 (torsionally braced)",
+   0.3248,
+   "EN 1993-1-1:2005 Table B.2 (unbraced)",
+   0.9916666666666667
+  ],
+  "z3": "sat: a gap exists",
+  "reference": false,
+  "detail": "",
+  "lean_status": "proved: CodeContradictions.Auto.Eurocode3.AnnexB_B1_vs_B2_Class34",
+  "spec": "eurocode3"
+ },
+ {
+  "id": "eurocode8/example-1",
+  "kind": "worked example",
+  "title": "4.4.2.2/pdelta-theta-cliff reproduces EN 1998-1:2004 §4.4.2.2(2) at θ = 0.10",
+  "sources": [
+   "EN 1998-1:2004 §4.4.2.2(2) at θ = 0.10"
+  ],
+  "status": "pass",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "expected 1.0, spec gives 1",
+  "lean_status": "",
+  "spec": "eurocode8"
+ },
+ {
+  "id": "eurocode8/example-2",
+  "kind": "worked example",
+  "title": "4.4.2.2/pdelta-theta-cliff reproduces EN 1998-1:2004 §4.4.2.2(2) at θ = 0.15",
+  "sources": [
+   "EN 1998-1:2004 §4.4.2.2(2) at θ = 0.15"
+  ],
+  "status": "pass",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "expected 1.17647, spec gives 1.176",
+  "lean_status": "",
+  "spec": "eurocode8"
+ },
+ {
+  "id": "eurocode8/example-3",
+  "kind": "worked example",
+  "title": "4.3.3.2.2/lambda-T-cliff reproduces EN 1998-1:2004 §4.3.3.2.2(1) at T1 = 2·TC = 1.2s (Soil C, q=4, λ=0.85)",
+  "sources": [
+   "EN 1998-1:2004 §4.3.3.2.2(1) at T1 = 2·TC = 1.2s (Soil C, q=4, λ=0.85)"
+  ],
+  "status": "pass",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "expected 0.30546875, spec gives 0.3055",
+  "lean_status": "",
+  "spec": "eurocode8"
+ },
+ {
+  "id": "4.3.3.2.2/lambda-T-cliff/units",
+  "kind": "units",
+  "title": "[Tier 2] EN 1998-1:2004 §4.3.3.2.2(1): Fb/(m·ag) steps +17.65% across T1 = 2·TC (λ: 0.85 → 1.00): units",
+  "sources": [
+   "EN 1998-1:2004 §4.3.3.2.2(1) & §3.2.2.5(4) Eq. (3.15)"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "eurocode8"
+ },
+ {
+  "id": "4.4.2.2/pdelta-theta-cliff/units",
+  "kind": "units",
+  "title": "[Tier 2] EN 1998-1:2004 §4.4.2.2(2): approximate second-order multiplier steps +11.1% at θ = 0.10: units",
+  "sources": [
+   "EN 1998-1:2004 §4.4.2.2(2)"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "eurocode8"
+ },
+ {
+  "id": "4.3.3.2.2/ref-lambda-ramp/units",
+  "kind": "units",
+  "title": "Mathematical continuity reference: ramped λ(T) on [TC, 2·TC] with β outside λ (uncalibrated): units",
+  "sources": [
+   "Mathematical continuity reference for EN 1998-1:2004 §4.3.3.2.2(1)"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": true,
+  "detail": "",
+  "lean_status": "",
+  "spec": "eurocode8"
+ },
+ {
+  "id": "4.4.2.2/ref-pdelta-continuous/units",
+  "kind": "units",
+  "title": "Mathematical continuity reference: 1/(1 − θ) applied continuously (alters θ ≤ 0.10 demands): units",
+  "sources": [
+   "Mathematical continuity reference for EN 1998-1:2004 §4.4.2.2(2)"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": true,
+  "detail": "",
+  "lean_status": "",
+  "spec": "eurocode8"
+ },
+ {
+  "id": "4.3.3.2.2/lambda-T-cliff/continuity@2·TC",
+  "kind": "continuity",
+  "title": "[Tier 2] EN 1998-1:2004 §4.3.3.2.2(1): Fb/(m·ag) steps +17.65% across T1 = 2·TC (λ: 0.85 → 1.00): T1 ≤ 2·TC (λ = 0.85) and T1 > 2·TC (λ = 1.00) meet at T = 2·TC",
+  "sources": [
+   "EN 1998-1:2004 §4.3.3.2.2(1) & §3.2.2.5(4) Eq. (3.15)"
+  ],
+  "status": "contradiction",
+  "gap": 0.15,
+  "witness": {
+   "S": 1.15,
+   "TC": 0.4,
+   "beta": 0.2,
+   "q": 2.09
+  },
+  "values": [
+   "T1 ≤ 2·TC (λ = 0.85)",
+   0.5846291866028708,
+   "T1 > 2·TC (λ = 1.00)",
+   0.687799043062201
+  ],
+  "z3": "sat: a gap exists",
+  "reference": false,
+  "detail": "",
+  "lean_status": "proved: CodeContradictions.Auto.Eurocode8.c4_3_3_2_2_lambda_T_cliff_continuity_2_TC",
+  "spec": "eurocode8"
+ },
+ {
+  "id": "4.4.2.2/pdelta-theta-cliff/continuity@θ = 0.10",
+  "kind": "continuity",
+  "title": "[Tier 2] EN 1998-1:2004 §4.4.2.2(2): approximate second-order multiplier steps +11.1% at θ = 0.10: θ ≤ 0.10 (neglected: 1.00) and 0.10 < θ ≤ 0.20: 1/(1 − θ) meet at theta = θ = 0.10",
+  "sources": [
+   "EN 1998-1:2004 §4.4.2.2(2)"
+  ],
+  "status": "contradiction",
+  "gap": 0.1,
+  "witness": {},
+  "values": [
+   "θ ≤ 0.10 (neglected: 1.00)",
+   1.0,
+   "0.10 < θ ≤ 0.20: 1/(1 − θ)",
+   1.1111111111111112
+  ],
+  "z3": "sat: a gap exists",
+  "reference": false,
+  "detail": "",
+  "lean_status": "proved: CodeContradictions.Auto.Eurocode8.c4_4_2_2_pdelta_theta_cliff_continuity_0_10",
+  "spec": "eurocode8"
+ },
+ {
+  "id": "4.3.3.2.2/ref-lambda-ramp/continuity@2·TC",
+  "kind": "continuity",
+  "title": "Mathematical continuity reference: ramped λ(T) on [TC, 2·TC] with β outside λ (uncalibrated): T1 ≤ 2·TC: max(λ_ramp·Sd, β) and T1 > 2·TC: max(Sd, β) meet at T = 2·TC",
+  "sources": [
+   "Mathematical continuity reference for EN 1998-1:2004 §4.3.3.2.2(1)"
+  ],
+  "status": "consistent",
+  "gap": 0.0,
+  "witness": null,
+  "values": null,
+  "z3": "unsat: no gap above 1e-09 anywhere in range",
+  "reference": true,
+  "detail": "",
+  "lean_status": "",
+  "spec": "eurocode8"
+ },
+ {
+  "id": "4.4.2.2/ref-pdelta-continuous/continuity@θ = 0.10",
+  "kind": "continuity",
+  "title": "Mathematical continuity reference: 1/(1 − θ) applied continuously (alters θ ≤ 0.10 demands): θ ≤ 0.10: 1/(1 − θ) and 0.10 < θ ≤ 0.20: 1/(1 − θ) meet at theta = θ = 0.10",
+  "sources": [
+   "Mathematical continuity reference for EN 1998-1:2004 §4.4.2.2(2)"
+  ],
+  "status": "consistent",
+  "gap": 0.0,
+  "witness": null,
+  "values": null,
+  "z3": "unsat: no gap above 1e-09 anywhere in range",
+  "reference": true,
+  "detail": "",
+  "lean_status": "",
+  "spec": "eurocode8"
+ },
+ {
+  "id": "4.3.3.2.2/lambda-T-cliff/monotone",
+  "kind": "monotonicity",
+  "title": "[Tier 2] EN 1998-1:2004 §4.3.3.2.2(1): Fb/(m·ag) steps +17.65% across T1 = 2·TC (λ: 0.85 → 1.00): Fb/(m·ag) is decreasing in T",
+  "sources": [
+   "EN 1998-1:2004 §4.3.3.2.2(1) & §3.2.2.5(4) Eq. (3.15)"
+  ],
+  "status": "contradiction",
+  "gap": 0.17647058823529413,
+  "witness": {
+   "S": 1.0,
+   "T": 1.18,
+   "TC": 0.6,
+   "T₂": 1.84,
+   "beta": 0.2,
+   "q": 6.48
+  },
+  "values": [
+   "Fb/(m·ag)(T=1.18)",
+   0.17,
+   "Fb/(m·ag)(T=1.84)",
+   0.2
+  ],
+  "z3": "not run",
+  "reference": false,
+  "detail": "from branch T1 ≤ 2·TC (λ = 0.85) to T1 > 2·TC (λ = 1.00)",
+  "lean_status": "proved: CodeContradictions.Auto.Eurocode8.c4_3_3_2_2_lambda_T_cliff_monotone",
+  "spec": "eurocode8"
+ },
+ {
+  "id": "4.4.2.2/pdelta-theta-cliff/monotone",
+  "kind": "monotonicity",
+  "title": "[Tier 2] EN 1998-1:2004 §4.4.2.2(2): approximate second-order multiplier steps +11.1% at θ = 0.10: M_2nd/M_1st is increasing in theta",
+  "sources": [
+   "EN 1998-1:2004 §4.4.2.2(2)"
+  ],
+  "status": "consistent",
+  "gap": 0.0,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "eurocode8"
+ },
+ {
+  "id": "4.3.3.2.2/ref-lambda-ramp/monotone",
+  "kind": "monotonicity",
+  "title": "Mathematical continuity reference: ramped λ(T) on [TC, 2·TC] with β outside λ (uncalibrated): Fb/(m·ag) is decreasing in T",
+  "sources": [
+   "Mathematical continuity reference for EN 1998-1:2004 §4.3.3.2.2(1)"
+  ],
+  "status": "consistent",
+  "gap": 0.0,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": true,
+  "detail": "",
+  "lean_status": "",
+  "spec": "eurocode8"
+ },
+ {
+  "id": "4.4.2.2/ref-pdelta-continuous/monotone",
+  "kind": "monotonicity",
+  "title": "Mathematical continuity reference: 1/(1 − θ) applied continuously (alters θ ≤ 0.10 demands): M_2nd/M_1st is increasing in theta",
+  "sources": [
+   "Mathematical continuity reference for EN 1998-1:2004 §4.4.2.2(2)"
+  ],
+  "status": "consistent",
+  "gap": -1.5196806584164224e-08,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": true,
+  "detail": "",
+  "lean_status": "",
+  "spec": "eurocode8"
+ },
+ {
+  "id": "4.3.3.2.2/lambda-T-cliff/positive",
+  "kind": "positivity",
+  "title": "[Tier 2] EN 1998-1:2004 §4.3.3.2.2(1): Fb/(m·ag) steps +17.65% across T1 = 2·TC (λ: 0.85 → 1.00): Fb/(m·ag) > 0",
+  "sources": [
+   "EN 1998-1:2004 §4.3.3.2.2(1) & §3.2.2.5(4) Eq. (3.15)"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "eurocode8"
+ },
+ {
+  "id": "4.4.2.2/pdelta-theta-cliff/positive",
+  "kind": "positivity",
+  "title": "[Tier 2] EN 1998-1:2004 §4.4.2.2(2): approximate second-order multiplier steps +11.1% at θ = 0.10: M_2nd/M_1st > 0",
+  "sources": [
+   "EN 1998-1:2004 §4.4.2.2(2)"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": false,
+  "detail": "",
+  "lean_status": "",
+  "spec": "eurocode8"
+ },
+ {
+  "id": "4.3.3.2.2/ref-lambda-ramp/positive",
+  "kind": "positivity",
+  "title": "Mathematical continuity reference: ramped λ(T) on [TC, 2·TC] with β outside λ (uncalibrated): Fb/(m·ag) > 0",
+  "sources": [
+   "Mathematical continuity reference for EN 1998-1:2004 §4.3.3.2.2(1)"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": true,
+  "detail": "",
+  "lean_status": "",
+  "spec": "eurocode8"
+ },
+ {
+  "id": "4.4.2.2/ref-pdelta-continuous/positive",
+  "kind": "positivity",
+  "title": "Mathematical continuity reference: 1/(1 − θ) applied continuously (alters θ ≤ 0.10 demands): M_2nd/M_1st > 0",
+  "sources": [
+   "Mathematical continuity reference for EN 1998-1:2004 §4.4.2.2(2)"
+  ],
+  "status": "consistent",
+  "gap": null,
+  "witness": null,
+  "values": null,
+  "z3": "not run",
+  "reference": true,
+  "detail": "",
+  "lean_status": "",
+  "spec": "eurocode8"
+ }
+]

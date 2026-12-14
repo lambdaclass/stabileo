@@ -8,6 +8,7 @@
 // zoomAround, panView, screenToWorld, cropScreenRect) so it is unit-testable.
 
 import type { ArchPlan, CadDocument, CadEntity, CadPt, LayerRole } from './types';
+import { themedContext } from '../theme/ink';
 
 export const ROLE_COLORS: Record<LayerRole, string> = {
   column: '#e94560',
@@ -141,7 +142,7 @@ export function drawCadPreview(
   roleOf: (layer: string) => LayerRole,
   opts: DrawCadPreviewOptions = {},
 ): PreviewView | null {
-  const ctx = canvas.getContext('2d');
+  const ctx = themedContext(canvas);
   if (!ctx) return null;
   const W = canvas.width, H = canvas.height;
   ctx.clearRect(0, 0, W, H);
@@ -271,7 +272,7 @@ export function drawSemanticPreview(
   canvas: HTMLCanvasElement, plan: ArchPlan, opts: DrawSemanticOptions = {},
 ): SemanticPreviewStats {
   const stats = semanticPreviewStats(plan);
-  const ctx = canvas.getContext('2d');
+  const ctx = themedContext(canvas);
   if (!ctx) return stats;
   const W = canvas.width, H = canvas.height;
   ctx.clearRect(0, 0, W, H);

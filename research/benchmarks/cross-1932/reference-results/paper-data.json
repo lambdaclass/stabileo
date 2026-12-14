@@ -1,0 +1,31 @@
+{
+  "about": "Numbers transcribed by hand from the scanned Transactions of the ASCE, vol. 96 (1932), Internet Archive item sim_american-society-of-civil-engineers-transactions_1932_96 (page images read at full resolution). Cross's paper is pp. 1-10 (scan leaves 14-23); Pilkey's discussion pp. 29-32 (leaves 42-45); Cross's closure pp. 138-156 (leaves 151-169). Moments in Cross's sign convention: positive when they sag a girder, columns read with the sheet turned so that the top is the right end.",
+  "fig1": {
+    "source": "Cross (1932), p. 5 and Fig. 1",
+    "relativeIOverL": {"AB": 2, "BC": 4, "CD": 5, "DE": 3, "CF": 2, "CG": 1},
+    "fixedEndMoments": {"A": 0, "BA": 0, "BC": -100, "CB": -100, "CF": 80, "CD": -200, "CG": -50, "F": 60, "G": -50, "DC": -100, "DE": 0, "ED": 0, "cantilever": -10}
+  },
+  "table1": {
+    "source": "Cross (1932), p. 7, Table 1: successive values of bending moment at the joints after one to six distributions",
+    "rows": ["A", "B", "C:CB", "C:CF", "C:CD", "C:CG", "D", "E", "F", "G"],
+    "values": [
+      [0, -33.34, -90.00, 75.00, -212.50, -47.50, -37.50, -10.00, 0, -50.00],
+      [16.67, -35.01, -112.66, 99.66, -257.10, -44.83, -32.03, -10.00, 0, -51.25],
+      [17.50, -36.79, -113.22, 100.36, -258.09, -44.55, -23.66, -10.00, 0, -52.59],
+      [18.39, -36.97, -114.24, 101.32, -259.89, -44.36, -23.48, -10.00, 0, -52.73],
+      [18.48, -37.10, -114.23, 101.36, -259.88, -44.31, -23.15, -10.00, 0, -52.83],
+      [18.55, -37.13, -114.26, 101.41, -259.93, -44.28, -23.15, -10.00, 0, -52.86]
+    ]
+  },
+  "pilkey": {
+    "source": "O. H. Pilkey, discussion, pp. 29-32, Figs. 10 and 11",
+    "spansFt": [16, 24, 18],
+    "storeyHeightsFt": [15, 12],
+    "relativeStiffness": {"girders": [0.144, 0.395, 0.168], "columnsFirstStorey": 0.389, "columnsSecondStorey": 0.479},
+    "loadedGirderFixedEndMoments": [-1000, -1000],
+    "noSwayColumnShears": {"secondStorey": [-85.6, 57.7, -8.7, 0.9], "firstStorey": [17.4, -8.8, 2.1, -0.1], "note": "Fig. 11(a), columns left to right; the text on p. 30 lists the second-storey values in the order -85.6, -8.7, +57.7, +0.9"},
+    "restrainingForces": {"roof": 35.7, "firstFloor": 46.3},
+    "girderEndMoment": {"noSway": -802, "corrected": -775, "note": "the top left girder at its left end, Fig. 11(a) and (d)"},
+    "swayError": {"moment": 27, "percent": 3.4, "note": "p. 32: the error due to ignoring the effect of side-sway in this example is 27, or 3.4 per cent"}
+  }
+}

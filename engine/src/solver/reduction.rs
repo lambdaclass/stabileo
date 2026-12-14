@@ -228,6 +228,7 @@ fn csc_times_dense(a: &CscMatrix, x: &[f64], ncols: usize) -> Vec<f64> {
 ///
 /// Recovery: u_I = K_II^{-1} * (F_I - K_IB * u_B)
 pub fn guyan_reduce_2d(input: &GuyanInput) -> Result<GuyanResult, String> {
+    crate::element::connector::refuse_damped(&input.solver.connectors, "Guyan reduction (its reduced matrices carry no damping)")?;
     let mut r = guyan_reduce_2d_contained(input)?;
     crate::known_issues::attach(&mut r.structured_diagnostics, crate::known_issues::for_2d(&input.solver, crate::known_issues::Analysis::StaticReduction));
     Ok(r)
@@ -590,6 +591,7 @@ fn guyan_reduce_2d_dense(input: &GuyanInput, dof_num: &DofNumbering) -> Result<G
 /// where Ψ_s = -K_II^{-1} K_IB (constraint modes)
 ///       Φ_m = first n_modes eigenvectors of K_II with respect to M_II
 pub fn craig_bampton_2d(input: &CraigBamptonInput) -> Result<CraigBamptonResult, String> {
+    crate::element::connector::refuse_damped(&input.solver.connectors, "Craig-Bampton reduction (its reduced matrices carry no damping)")?;
     let mut r = craig_bampton_2d_contained(input)?;
     crate::known_issues::attach(&mut r.structured_diagnostics, crate::known_issues::for_2d(&input.solver, crate::known_issues::Analysis::Modal));
     Ok(r)
@@ -1082,6 +1084,7 @@ fn craig_bampton_2d_sparse(input: &CraigBamptonInput, dof_num: &DofNumbering) ->
 
 /// Perform Guyan (static) condensation on a 3D model.
 pub fn guyan_reduce_3d(input: &GuyanInput3D) -> Result<GuyanResult3D, String> {
+    crate::element::connector::refuse_damped(&input.solver.connectors, "Guyan reduction (its reduced matrices carry no damping)")?;
     let known_model = crate::known_issues::for_3d(&input.solver, crate::known_issues::Analysis::StaticReduction);
     crate::known_issues::refuse(&known_model)?;
     crate::known_issues::refuse_distorted(&known_model)?;
@@ -1284,6 +1287,7 @@ fn guyan_reduce_3d_contained(input: &GuyanInput3D) -> Result<GuyanResult3D, Stri
 
 /// Perform Craig-Bampton reduction on a 3D model.
 pub fn craig_bampton_3d(input: &CraigBamptonInput3D) -> Result<CraigBamptonResult, String> {
+    crate::element::connector::refuse_damped(&input.solver.connectors, "Craig-Bampton reduction (its reduced matrices carry no damping)")?;
     let known_model = crate::known_issues::for_3d(&input.solver, crate::known_issues::Analysis::Modal);
     crate::known_issues::refuse(&known_model)?;
     crate::known_issues::refuse_distorted(&known_model)?;

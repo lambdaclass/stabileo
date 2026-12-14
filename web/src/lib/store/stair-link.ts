@@ -12,7 +12,9 @@ import type { StairSpec } from '../model/stair';
 /** Design the flight just built as a stair of the desk; returns its id. Landings none, ends cast with the beams, finishes 1 kN/m². */
 export function designStairFromFlight(spec: StairSpec, width: number, quads: readonly number[]): string {
   const n = stairEntries().length + 1;
-  const id = `st-${Date.now().toString(36)}`;
+  const taken = new Set(stairEntries().map((e) => e.id)), stamp = `st-${Date.now().toString(36)}`;
+  let id = stamp;
+  for (let k = 1; taken.has(id); k++) id = `${stamp}-${k}`;
   const e: StairEntry = {
     id, name: `E${n}`, riser: spec.riser, tread: spec.tread, steps: Math.round(spec.steps), waist: spec.waist, width,
     landingBottom: 0, landingTop: 0, ends: 'monolithic', finishes: 1, live: findOccupancy('escalera_otros')?.uniformKNm2 ?? 5,

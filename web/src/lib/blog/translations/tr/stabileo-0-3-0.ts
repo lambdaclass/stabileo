@@ -9,6 +9,14 @@ const body: PostBody = {
       "t": "0.3.0 sürümü 21 Ekim 2026'da yayımlandı. 0.2.0'dan bu yana çözücüyü birbirinden bağımsız birkaç yolla kontrol etmeye devam ettik ve yanlış sonuç verebilecek on altı kusur daha bulduk. Hepsi düzeltildi ve her biri için neyin yanlış olduğunu, kimi etkilediğini ve neyin yeniden kontrol edilmesi gerektiğini anlatan bir güvenlik bildirimi yayımlandı."
     },
     {
+      "k": "img",
+      "base": "blog/covers/stabileo-0-3-0",
+      "w": 1600,
+      "h": 1000,
+      "alt": "Stabileo’da çözülmüş, uzayda mafsallı bir kemer ve kemer boyunca eksenel kuvvet diyagramı.",
+      "caption": "X–Z düzlemi dışındaki bir kemer: 0.3.0’ın düzelttiği durumlardan biri."
+    },
+    {
       "k": "note",
       "t": "stabileo.com her değişikliği birleştirildiği anda yayına alır; bu düzeltmeler de 19, 20 veya 21 Ekim'den beri canlıdır. Uygulama, sonuçların değişmiş olabileceğini bir kez bildirir; kendilerini ilgilendiren bir değişiklikten önce kaydedilmiş projeler ise açıldıklarında yeniden kontrol edilmeyi ister."
     },
@@ -65,7 +73,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Diğer bildirimler şunları kapsar: CQC ile tepki spektrumu, düğüm momentleri olan ve 3B olarak çözülen düzlem modeller, yaydan rijide çevrilen mesnetler, X–Z düzleminin dışındaki kemerler, p-y, t-z ve q-z zemin eğrileri, ince plaklarda katı kabuk eleman ve hesap motorunu ya da API'sini doğrudan kullananlar için malzeme bakımından doğrusal olmayan analiz, eğrisel MITC9 elemanları ve çubuklardaki sıcaklık yükleri."
+      "t": "Diğer bildirimler şunları kapsar: CQC ile tepki spektrumu, düğüm momentleri olan ve 3B olarak çözülen düzlem modeller, yaydan rijide çevrilen mesnetler, X–Z düzleminin dışındaki kemerler, p-y, t-z ve q-z zemin eğrileri, ince plaklarda katı kabuk eleman ve hesap motorunu ya da API'sini doğrudan kullananlar için malzeme bakımından doğrusal olmayan analiz, eğrisel MITC9 elemanları ve çubuklardaki sıcaklık yükleri. 2026-10-07 öncesinde tarayıcıda çözülen ve çubuk sıcaklık yükleri içeren modelleri de yeniden kontrol edin."
     },
     {
       "k": "h",
@@ -87,7 +95,7 @@ const body: PostBody = {
       "k": "ul",
       "items": [
         "Çerçeveler ve kafes kirişler için uçtan uca sertifikalar: bağımsız bir denetleyici rijitliği ve yükleri modelden yeniden kurar ve yer değiştirmeleri yalnızca hesap motorunun kurduğu matrislere karşı değil, modele karşı sertifikalandırır. Şimdiden motor ile modelin uyuşmadığı üç durum buldu.",
-        "Aynı model her zaman bit bit aynı sayıları verir; her rapor, çalışma kitabı ve CSV dosyası kendisini hangi sürümün ve hangi verilerin ürettiğini kaydeder.",
+        "Aynı çözücü derlemesi ve çalışma ortamında tekrarlanan çözümler bit düzeyinde aynıdır. Her rapor, çalışma kitabı ve CSV sürümü ve girdileri kaydeder.",
         "CIRSOC 201 betonarme boyutlandırması hesap motorundaki tek bir uygulamadan gelir.",
         "Plaklar ve kabuklar için ağ hatası tahminleri, sertifikalı olarak değil, her zaman tahmin olarak gösterilir."
       ]

@@ -1,0 +1,4 @@
+- Equal-period difference ODE cancels ground acceleration explicitly, yielding a bilinear play-operator L1 bound (43 core Lean 4 declarations with paper-side ODE-uniqueness and a.e.-play extensions).
+- Prescribed equal-peak elastic-EPP free rebound reaches ((1+gamma)/sqrt(2))(1-1/mu) SRSS without reverse yielding (crossing 0.7-SRSS at mu=2.15, SRSS at mu=4.21 at 5% damping).
+- Flag-shaped self-centering PT enforces unique zero static equilibrium (collapsing static RA-SRSS to SRSS) while its conservative skeleton period exceeds 2T0 by mu=6.
+- Raw equivalent-linear DDC stays strictly below SRSS algebraically; 149-record SDOF and OpenSeesPy 1D shear-chain benchmarks confirm widespread SRSS and 0.7-SRSS exceedance under yield asymmetry.

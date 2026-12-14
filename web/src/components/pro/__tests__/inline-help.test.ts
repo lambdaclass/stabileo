@@ -19,7 +19,7 @@ const STATE = new Set([
   'spec.supports.oneForDetail', 'pro.shellOffsetWarn', 'spec.variable.framesOnly', 'spec.variable.offHint', 'combos.empty',
   'contour.line.noShell', 'report.qty.noDetailing', 'frameEd.pick', 'desk.pickMember', 'desk.frameUnique', 'desk.pickLevel',
   'colEd.pick', 'colEd.allChecks', 'fdnEd.none', 'joist.none', 'seisDes.noStoreys', 'seisDes.noFrame', 'slabEd.none',
-  'wallEd.none', 'pro.po.stale', 'shear.noShape',
+  'wallEd.none', 'pro.po.stale', 'shear.noShape', 'rcSheets.noPhysical',
 ]);
 const isState = (k: string) => STATE.has(k) || /\.off$|empty|periodCapped|floorNearFault|floorLowZone|topHeavy|suction|^windProfile\.b/.test(k);
 

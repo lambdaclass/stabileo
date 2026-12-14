@@ -1,0 +1,52 @@
+{
+  "id": "aci-wall-column-tie-diameter",
+  "date": "2026-11-29",
+  "prs": [
+    2670
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "concreteMembers",
+      "aci318"
+    ]
+  },
+  "title": {
+    "en": "ACI wall and column tie diameters",
+    "es": "Diámetros de amarres en muros y columnas ACI",
+    "pt": "Diâmetros de estribos em paredes e pilares ACI",
+    "de": "Bügeldurchmesser in ACI-Wänden und -Stützen",
+    "fr": "Diamètres des cadres des voiles et poteaux ACI",
+    "tr": "ACI perde ve kolon etriye çapları",
+    "zh": "ACI 墙柱箍筋直径",
+    "hu": "ACI falak és oszlopok kengyelátmérője",
+    "ar": "أقطار كانات الجدران والأعمدة وفق ACI",
+    "hi": "ACI दीवारों और स्तंभों की रकाबों का व्यास",
+    "id": "Diameter sengkang dinding dan kolom ACI",
+    "it": "Diametri delle staffe di pareti e pilastri ACI",
+    "ja": "ACI 壁と柱の帯筋径",
+    "ko": "ACI 벽체 및 기둥의 띠철근 직경",
+    "ru": "Диаметр хомутов стен и колонн по ACI"
+  },
+  "explanation": {
+    "en": "Recheck wall boundary ties and large-bar column ties under ACI 318-19.",
+    "es": "Revise los amarres de los bordes de muros y columnas con barras grandes según ACI 318-19.",
+    "pt": "Verifique os estribos nas bordas das paredes e nos pilares com barras grossas segundo ACI 318-19.",
+    "de": "Randbügel der Wände und Bügel der Stützen mit großen Stäben nach ACI 318-19 prüfen.",
+    "fr": "Vérifiez les cadres de rive des voiles et ceux des poteaux à grosses barres selon ACI 318-19.",
+    "tr": "Perde uçlarındaki ve büyük çaplı donatı içeren kolonlardaki etriyeleri ACI 318-19 uyarınca denetleyin.",
+    "zh": "按 ACI 318-19 复核墙端箍筋和大直径纵筋柱的箍筋。",
+    "hu": "Ellenőrizze a falszélek és a vastag hosszvasas oszlopok kengyeleit az ACI 318-19 szerint.",
+    "ar": "راجع كانات أطراف الجدران والأعمدة ذات القضبان الكبيرة وفق ACI 318-19.",
+    "hi": "ACI 318-19 के अनुसार दीवार के सिरों और बड़े सरियों वाले स्तंभों की रकाबें जाँचें।",
+    "id": "Periksa sengkang tepi dinding serta kolom bertulangan besar menurut ACI 318-19.",
+    "it": "Verificare le staffe ai bordi delle pareti e nei pilastri con barre grandi secondo ACI 318-19.",
+    "ja": "ACI 318-19 に従い壁端部と太径主筋を用いた柱の帯筋を再確認してください。",
+    "ko": "ACI 318-19에 따라 벽체 단부와 대구경 주근을 쓰는 기둥의 띠철근을 재검토하세요.",
+    "ru": "Проверьте хомуты на краях стен и в колоннах с крупными стержнями по ACI 318-19."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-aci-wall-column-tie-diameter.md",
+    "heading": "ACI wall and column tie diameters"
+  }
+}

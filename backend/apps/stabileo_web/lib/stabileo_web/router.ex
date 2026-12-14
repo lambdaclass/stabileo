@@ -11,12 +11,17 @@ defmodule StabileoWeb.Router do
     pipe_through(:api)
 
     get("/health", HealthController, :index)
+    get("/community", CommunityController, :show)
   end
 
   forward("/api/v1/auth", StabileoAuth.Router)
+  forward("/api/v1/autoresearch/public", StabileoAuth.AutoresearchPublicRouter)
+  forward("/api/v1/autoresearch/worker", StabileoAuth.AutoresearchWorkerRouter)
   forward("/api/v1/projects", StabileoProjects.Router)
   forward("/api/v1/insights", StabileoInsights.Router)
   forward("/api/v1/marketing", StabileoMarketing.Router)
+  forward("/api/v1/assignments", StabileoAssignments.Router)
+  forward("/api/v1/exams", StabileoAssignments.ExamRouter)
   forward("/api/v1/admin/projects", StabileoProjects.AdminRouter)
   forward("/api/v1/admin/insights", StabileoInsights.AdminRouter)
   forward("/api/v1/admin/marketing", StabileoMarketing.AdminRouter)
