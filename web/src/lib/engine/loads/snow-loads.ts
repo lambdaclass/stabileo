@@ -41,6 +41,33 @@ export function surfaceSlopes(model: WindModel): Map<number, number> {
   return new Map(surfaces.roof.map(m => [m.id, surfaces.atMember.get(m.id)?.slope ?? 0]));
 }
 
+/**
+ * The slope every code-family snow plan reads its shape factor at: a member the slope of the roof
+ * plane it carries (its own where it carries none), a panel the slope of the roof plane over its
+ * centre, flat where none is over it.
+ */
+export function snowSlopes(model: WindModel, layout?: GravityLayout, surfaces = roofSurfaceModel(model)): {
+  member: (id: number) => number; panel: (index: number) => number;
+  of: (elementId: number, panel?: number) => number;
+} {
+  const own = (id: number) => {
+    const e = model.elements.get(id);
+    const a = e && model.nodes.get(e.nodeI), b = e && model.nodes.get(e.nodeJ);
+    if (!a || !b) return 0;
+    return (Math.atan(Math.abs(Z(b) - Z(a)) / Math.max(Math.hypot(b.x - a.x, b.y - a.y), 1e-9)) * 180) / Math.PI;
+  };
+  const member = (id: number) => surfaces.atMember.get(id)?.slope ?? own(id);
+  const cache = new Map<number, number>();
+  const panel = (index: number) => {
+    let deg = cache.get(index);
+    if (deg !== undefined) return deg;
+    deg = layout?.panels[index] ? surfaces.panel(index, layout).slope : 0;
+    cache.set(index, deg);
+    return deg;
+  };
+  return { member, panel, of: (elementId, p) => (p === undefined ? member(elementId) : panel(p)) };
+}
+
 type SnowUnit = { panel: number; point: [number, number]; surface?: SnowPlane; inside?: [number, number]; region?: true } | { member: number; point?: [number, number]; inside?: [number, number] };
 
 type Intensity = number | [number, number];
@@ -111,6 +138,15 @@ function panelLoads(model: WindModel, layout: GravityLayout, tributaryWidth: num
   return out;
 }
 
+export function distributeRoofPressure(
+  model: WindModel, layout: GravityLayout | undefined, tributaryWidth: number, roof: Set<number>,
+  only: ReadonlySet<number> | undefined, surfaces: ReturnType<typeof roofSurfaceModel>, profile: PressureProfile,
+): Pick<SnowCaseLoads, 'distributed' | 'nodal'> {
+  return layout
+    ? { distributed: panelLoads(model, layout, tributaryWidth, only, surfaces, profile), nodal: pointLoads(model, layout, profile, surfaces, only) }
+    : projectionLoads(model, roof, profile, tributaryWidth);
+}
+
 export function snowLoadCases(input: SnowCasesInput): {
   result: SnowResult; geometry: RoofGeometry; cases: SnowCaseLoads[]; derivation: EngineMessage[]; refs: ClauseRef[];
   surfaces: Array<{ slopeDeg: number; cs: number; ps: number }>;
@@ -143,9 +179,7 @@ export function snowLoadCases(input: SnowCasesInput): {
       const [a, b] = ends(pOf(id, panel === undefined ? { member: id, ...station } : { panel, surface, region: true, ...station }));
       return (a + b) / 2;
     }, splitRidge);
-    return layout
-      ? { distributed: panelLoads(input.model, layout, input.tributaryWidth, only, surfaceModel, profile), nodal: pointLoads(input.model, layout, profile, surfaceModel, only) }
-      : projectionLoads(input.model, all, profile, input.tributaryWidth);
+    return distributeRoofPressure(input.model, layout, input.tributaryWidth, all, only, surfaceModel, profile);
   };
   const derivation: EngineMessage[] = [], refs: ClauseRef[] = [];
   const axisVector = (axis: Axis, frame = geometry): [number, number] => axis === 'x' ? frame.direction : frame.transverse;

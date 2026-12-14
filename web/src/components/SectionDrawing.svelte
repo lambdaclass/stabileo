@@ -428,7 +428,7 @@
     padding: 0;
     cursor: zoom-out;
     /* Lifts the figure off whatever is behind without hiding it. */
-    background: rgba(8, 16, 22, 0.82);
+    background: color-mix(in srgb, var(--st-bg) 82%, transparent);
   }
 
   .sd.sd-max svg {

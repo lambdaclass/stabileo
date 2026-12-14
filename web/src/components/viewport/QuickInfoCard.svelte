@@ -58,7 +58,7 @@
 
 <style>
   .qi { position: absolute; left: 12px; top: 12px; z-index: 20; max-width: 300px; padding: 8px 10px; border-radius: 6px;
-    background: rgba(20, 24, 38, 0.88); border: 1px solid rgba(255, 255, 255, 0.14); color: #e6e9f0; font-size: 11px; line-height: 1.45; pointer-events: none; }
+    background: color-mix(in srgb, var(--st-surface) 92%, transparent); border: 1px solid color-mix(in srgb, var(--st-text) 14%, transparent); color: var(--st-text); font-size: 11px; line-height: 1.45; pointer-events: none; }
   .qi-title { font-weight: 600; margin-bottom: 2px; }
   .qi-hint { opacity: 0.6; font-size: 10px; }
 </style>

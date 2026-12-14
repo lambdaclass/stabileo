@@ -1,0 +1,38 @@
+{
+  "id": "common-stair-occupancy",
+  "date": "2026-11-29",
+  "prs": [],
+  "area": "analysis",
+  "when": {
+    "any": [
+      "example:pro-rc-party-wall",
+      "physicalStairOccupancy"
+    ]
+  },
+  "title": {
+    "en": "Common stair occupancy",
+    "es": "Sobrecarga de la escalera común",
+    "pt": "Sobrecarga da escada comum",
+    "de": "Nutzlast gemeinsamer Treppen",
+    "fr": "Charge d’exploitation des escaliers communs",
+    "tr": "Ortak merdiven hareketli yükü",
+    "hu": "Közös lépcsők hasznos terhe",
+    "it": "Destinazione d’uso delle scale comuni",
+    "zh": "公共楼梯活荷载"
+  },
+  "explanation": {
+    "en": "Verify the live load on each flight and landing and check concentrated tread loads before using the stair results.",
+    "es": "Verifique la sobrecarga de cada tramo y descanso y compruebe las cargas concentradas en los peldaños antes de usar los resultados.",
+    "pt": "Verifique a sobrecarga de cada lance e patamar e as cargas concentradas nos degraus antes de usar os resultados.",
+    "de": "Prüfen Sie vor der Nutzung der Ergebnisse die Nutzlast auf jedem Lauf und Podest sowie die Einzellasten auf den Stufen.",
+    "fr": "Vérifiez la charge d’exploitation de chaque volée et palier et les charges concentrées sur les marches avant d’utiliser les résultats.",
+    "tr": "Sonuçları kullanmadan önce her kol ve sahanlığın hareketli yükü ile basamaklardaki tekil yükleri doğrulayın.",
+    "hu": "Az eredmények használata előtt ellenőrizze minden lépcsőkar és pihenő hasznos terhét és a lépcsőfokokra jutó koncentrált terheket.",
+    "it": "Verificare il carico variabile su ogni rampa e pianerottolo e controllare i carichi concentrati sui gradini prima di usare i risultati delle scale.",
+    "zh": "使用计算结果前，请核实每个梯段和平台的活荷载，并校核踏步上的集中荷载。"
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-common-stair-occupancy.md",
+    "heading": "Common stairs in the apartment example"
+  }
+}

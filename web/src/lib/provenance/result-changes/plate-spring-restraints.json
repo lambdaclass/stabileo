@@ -1,0 +1,54 @@
+{
+  "id": "plate-spring-restraints",
+  "date": "2026-11-29",
+  "prs": [
+    2670
+  ],
+  "area": "analysis",
+  "when": {
+    "all": [
+      "physicalPlateSprings"
+    ]
+  },
+  "quantities": [
+    "solve.ok"
+  ],
+  "title": {
+    "en": "Altered foundation spring restraints",
+    "es": "Restricciones modificadas en resortes de fundación",
+    "pt": "Restrições alteradas nas molas de fundação",
+    "de": "Veränderte Lagerung von Bettungsfedern",
+    "fr": "Blocages modifiés des ressorts de fondation",
+    "tr": "Temel yaylarında değişen mesnet koşulları",
+    "zh": "已更改的地基弹簧约束",
+    "hu": "Módosított alapozási rugótámaszok",
+    "ar": "تغيّر قيود نوابض الأساس",
+    "hi": "नींव के स्प्रिंग अवरोधों में बदलाव",
+    "id": "Perubahan kekangan pegas fondasi",
+    "it": "Vincoli modificati delle molle di fondazione",
+    "ja": "地盤ばねの拘束変更",
+    "ko": "변경된 기초 스프링 구속",
+    "ru": "Изменённые закрепления пружин основания"
+  },
+  "explanation": {
+    "en": "Compare each generated support with its slab soil settings, including free rotations, lateral stiffness and nonlinear curves. Reapply the intended settings before solving.",
+    "es": "Compará cada apoyo generado con el suelo de la losa, incluidos los giros libres, la rigidez lateral y las curvas no lineales. Reaplicá la configuración antes de resolver.",
+    "pt": "Compare cada apoio gerado com os parâmetros do solo da laje, incluindo rotações livres, rigidez lateral e curvas não lineares. Reaplique a configuração antes do cálculo.",
+    "de": "Alle erzeugten Lager mit der Plattenbettung abgleichen, einschließlich freier Drehungen, Seitensteifigkeit und nichtlinearer Kennlinien. Einstellungen vor dem Rechnen erneut zuweisen.",
+    "fr": "Comparez les appuis générés au sol de la dalle, y compris rotations libres, raideur latérale et courbes non linéaires. Réappliquez les réglages avant le calcul.",
+    "tr": "Üretilen mesnetlerin serbest dönmelerini, yanal rijitliğini ve doğrusal olmayan eğrilerini plak zemin ayarlarıyla karşılaştırın. Çözümden önce ayarları yeniden uygulayın.",
+    "zh": "逐一核对生成支座与板的地基设置，包括自由转动、侧向刚度和非线性曲线。求解前重新应用预期设置。",
+    "hu": "Hasonlítsa össze a támaszok szabad elfordulásait, oldalirányú merevségét és nemlineáris görbéit a lemez ágyazásával. Számítás előtt alkalmazza újra a beállításokat.",
+    "ar": "قارن الدوران الحر والصلابة الجانبية والمنحنيات غير الخطية لكل مسند بإعدادات تربة البلاطة ثم أعد تطبيق الإعدادات قبل الحل.",
+    "hi": "हर सपोर्ट के मुक्त घूर्णन, पार्श्व कठोरता और गैर-रैखिक वक्रों की तुलना स्लैब की मिट्टी के मानों से करें। हल करने से पहले सेटिंग फिर लागू करें।",
+    "id": "Bandingkan rotasi bebas, kekakuan lateral dan kurva nonlinier setiap tumpuan dengan pengaturan tanah pelat. Terapkan kembali sebelum analisis.",
+    "it": "Confrontare rotazioni libere, rigidezza laterale e curve non lineari di ogni appoggio con le impostazioni del terreno della piastra. Riapplicarle prima del calcolo.",
+    "ja": "各支点の回転自由度、水平剛性、非線形曲線を床版の地盤設定と照合し、求解前に設定を再適用してください。",
+    "ko": "각 지점의 자유 회전, 횡강성 및 비선형 곡선을 슬래브 지반 설정과 대조하고 해석 전에 설정을 다시 적용하세요.",
+    "ru": "Сверьте свободные повороты, боковую жёсткость и нелинейные кривые каждой опоры с заданным основанием плиты. До расчёта повторно примените настройки."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-plate-spring-restraints.md",
+    "heading": "Altered foundation spring restraints"
+  }
+}

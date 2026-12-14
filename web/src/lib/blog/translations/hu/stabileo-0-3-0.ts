@@ -9,6 +9,14 @@ const body: PostBody = {
       "t": "A 0.3.0-s verzió 2026. október 21-én jelent meg. A 0.2.0 óta több, egymástól független módon ellenőriztük tovább a megoldót, és további tizenhat olyan hibát találtunk, amely hibás eredményt adhatott. Mindegyiket kijavítottuk, és mindegyikhez közzétettünk egy biztonsági figyelmeztetést, amely leírja, mi volt a hiba, kit érint, és mit kell újraellenőrizni."
     },
     {
+      "k": "img",
+      "base": "blog/covers/stabileo-0-3-0",
+      "w": 1600,
+      "h": 1000,
+      "alt": "Térbeli csuklós ív Stabileóban számolva, az ív mentén a normálerő-ábrával.",
+      "caption": "Az X–Z síkon kívüli ív, a 0.3.0 által javított esetek egyike."
+    },
+    {
       "k": "note",
       "t": "A stabileo.com minden változtatást azonnal közzétesz, amint beolvasztják, így ezek a javítások október 19., 20. vagy 21. óta élesek. Az alkalmazás egyszer jelzi, hogy az eredmények megváltozhattak, az érintett változtatás előtt mentett projektek pedig megnyitáskor újraellenőrzést kérnek."
     },
@@ -72,7 +80,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "A többi figyelmeztetés a CQC-vel kombinált válaszspektrumot, a 3D-ben számított, csomóponti nyomatékokkal terhelt síkbeli modelleket, a rugósról merevre változtatott támaszokat, az X–Z síkon kívüli íveket, a p-y, t-z és q-z talajgörbéket, vékony lemezekben a tömör héjelemet, valamint azoknak, akik közvetlenül a motort vagy annak API-ját használják, az anyagi nemlinearitású analízist, a görbe MITC9 elemeket és a rudakon működő hőmérsékleti terheket érinti."
+      "t": "A többi figyelmeztetés a CQC-vel kombinált válaszspektrumot, a 3D-ben számított, csomóponti nyomatékokkal terhelt síkbeli modelleket, a rugósról merevre változtatott támaszokat, az X–Z síkon kívüli íveket, a p-y, t-z és q-z talajgörbéket, vékony lemezekben a tömör héjelemet, valamint azoknak, akik közvetlenül a motort vagy annak API-ját használják, az anyagi nemlinearitású analízist, a görbe MITC9 elemeket és a rudakon működő hőmérsékleti terheket érinti. A 2026-10-07 előtt böngészőben számolt rúdhőterhes modelleket is ellenőrizze újra."
     },
     {
       "k": "h",
@@ -94,7 +102,7 @@ const body: PostBody = {
       "k": "ul",
       "items": [
         "Végponttól végpontig tartó tanúsítványok keretekre és rácsos tartókra: egy független ellenőrző a modellből újraépíti a merevséget és a terheket, és az elmozdulásokat a modellhez képest tanúsítja, nem csak a motor által összeállított mátrixokhoz képest. Már három olyan esetet talált, ahol a motor és a modell nem egyezett.",
-        "Ugyanaz a modell mindig bitre pontosan ugyanazokat a számokat adja, és minden jelentés, munkafüzet és CSV rögzíti, melyik verzió és milyen adatok állították elő.",
+        "Azonos megoldóprogrammal és futtatási környezetben az ismételt számítás bitenként reprodukálható. A jelentés, munkafüzet és CSV rögzíti a verziót és a bemeneti adatokat.",
         "A CIRSOC 201 szerinti betonméretezés egyetlen implementációból származik, a motorból.",
         "Hibabecslés a lemezek és héjak hálójára, becslésként megjelenítve, sosem tanúsítottként."
       ]

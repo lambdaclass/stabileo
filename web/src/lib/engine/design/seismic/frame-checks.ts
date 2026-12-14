@@ -20,7 +20,7 @@ import type { SeismicDesignSettings, SeismicRole } from '../../../model/seismic-
 import { layersTotalArea, resolveBarGroups, resolveLayers, resolveColumnReinf } from '../../station-design-forces';
 import type { Bar, Outline } from '../../codes/argentina/cirsoc201-section';
 import {
-  beamCapacityShear, columnCapacityShear, columnConfinement, nominalMomentAt, probableMoment,
+  beamCapacityShear, columnCapacityShear, columnConfinement, nominalMomentAt, probableColumnMoments, probableMoment,
   seismicJointShear, strongColumn, type BeamCapacityResult, type JointConfinementKind,
 } from './capacity';
 
@@ -55,12 +55,18 @@ export interface MemberSeismic {
   issues: string[];
 }
 
-export interface JointSeismic {
+interface JointMembers {
   nodeId: number; direction: 'X' | 'Y'; columns: number[]; beams: number[];
+}
+
+type AssessedJoint = JointMembers & {
+  missingColumns?: undefined;
   strongColumn: ReturnType<typeof strongColumn> & { roof: boolean };
   shear: ReturnType<typeof seismicJointShear> & { confinement: JointConfinementKind };
   ok: boolean;
 }
+
+export type JointSeismic = AssessedJoint | (JointMembers & { ok: false; missingColumns: number[] });
 
 export interface SeismicReport { members: MemberSeismic[]; joints: JointSeismic[] }
 
@@ -81,6 +87,26 @@ const beamDepths = (m: FrameMember, dia: number) => {
   return { d: m.h - m.cover - (st + dia / 2) / 1000, dPrime: m.cover + (st + dia / 2) / 1000 };
 };
 
+type ColumnSection = NonNullable<FrameMember['section']>;
+
+const columnMnAt = (sec: ColumnSection, fc: number, fy: number, P: number): number => {
+  const a = nominalMomentAt(sec.outline, sec.bars, fc, fy, Math.PI / 2, P), b = nominalMomentAt(sec.outline, sec.bars, fc, fy, 0, P);
+  return Math.min(a, b);
+};
+
+/** The nominal moment a column brings to the strong-column sum (§18.7.3.2): the least about either axis under either end of its axial range, kN·m. */
+export function columnLeastMn(sec: ColumnSection, fc: number, fy: number, axial: { min: number; max: number }): number {
+  return Math.min(columnMnAt(sec, fc, fy, axial.min), columnMnAt(sec, fc, fy, axial.max));
+}
+
+function unassessedMember(m: FrameMember): MemberSeismic {
+  const needsReinforcement = m.role === 'primary';
+  return {
+    id: m.id, kind: m.kind, role: m.role, ...(m.assumed ? { assumed: true } : {}),
+    ok: !needsReinforcement, issues: needsReinforcement ? ['seisDes.issue.reinforcementUnassessed'] : [],
+  };
+}
+
 export function seismicFrameChecks(i: { nodes: ReadonlyMap<number, P>; members: readonly FrameMember[]; settings: SeismicDesignSettings }): SeismicReport {
   const { settings: s } = i;
   const members: MemberSeismic[] = [];
@@ -91,7 +117,7 @@ export function seismicFrameChecks(i: { nodes: ReadonlyMap<number, P>; members: 
   const beamOut = new Map<number, { mprNeg: [number, number]; mprPos: [number, number]; mnNeg: [number, number]; mnPos: [number, number]; top: [number, number]; bottom: number }>();
   for (const m of i.members) {
     if (m.kind !== 'beam') continue;
-    if (m.role !== 'primary' || !m.r) { members.push({ id: m.id, kind: 'beam', role: m.role, ...(m.assumed ? { assumed: true } : {}), ok: true, issues: [] }); continue; }
+    if (m.role !== 'primary' || !m.r) { members.push(unassessedMember(m)); continue; }
     const st = beamSteel(m.r), { d, dPrime } = beamDepths(m, st.minDia);
     const hoopDef = m.r.regions?.stirrupsSupport ?? m.r.stirrups ?? { diameter: m.stirrupDia, legs: 2, spacing: 0.2 };
     const drawing = m.r[drawnBeamReinforcement];
@@ -141,21 +167,19 @@ export function seismicFrameChecks(i: { nodes: ReadonlyMap<number, P>; members: 
     map.set(n, [...(map.get(n) ?? []), m.id]);
   }
   const colMn = new Map<number, { least: number; most: number }>();
-  const mnOf = (m: FrameMember, fy: number, P: number, pick: 'least' | 'most') => {
-    if (!m.section) return 0;
-    const a = nominalMomentAt(m.section.outline, m.section.bars, m.fc, fy, Math.PI / 2, P), b = nominalMomentAt(m.section.outline, m.section.bars, m.fc, fy, 0, P);
-    return pick === 'least' ? Math.min(a, b) : Math.max(a, b);
-  };
   for (const m of i.members) {
     if (m.kind !== 'column' || !m.section) continue;
-    const ax = m.axial ?? { min: 0, max: 0 };
-    colMn.set(m.id, { least: Math.min(mnOf(m, m.fy, ax.min, 'least'), mnOf(m, m.fy, ax.max, 'least')), most: Math.max(mnOf(m, s.overstrength * m.fy, ax.min, 'most'), mnOf(m, s.overstrength * m.fy, ax.max, 'most')) });
+    const ax = m.axial;
+    if (!ax || !Number.isFinite(ax.min) || !Number.isFinite(ax.max) || ax.min > ax.max) continue;
+    const probable = probableColumnMoments(m.section.outline, m.section.bars, m.fc, s.overstrength * m.fy, ax);
+    colMn.set(m.id, { least: columnLeastMn(m.section, m.fc, m.fy, ax), most: Math.max(probable.x, probable.y) });
   }
   const joints: JointSeismic[] = [];
   const fromBeamsAt = new Map<string, number>();
   for (const [node, beams] of beamsAt) {
     const cols = (colsAt.get(node) ?? []).filter((c) => byId.get(c)!.role === 'primary');
-    if (cols.length === 0) continue;
+    if (!cols.length) continue;
+    const missingColumns = cols.filter(id => !colMn.has(id));
     const p = i.nodes.get(node)!;
     for (const dir of ['X', 'Y'] as const) {
       const along = beams.filter((b) => {
@@ -164,6 +188,10 @@ export function seismicFrameChecks(i: { nodes: ReadonlyMap<number, P>; members: 
         return dir === 'X' ? Math.abs(o.x - p.x) > Math.abs(o.y - p.y) : Math.abs(o.y - p.y) >= Math.abs(o.x - p.x);
       });
       if (along.length === 0) continue;
+      if (missingColumns.length) {
+        joints.push({ nodeId: node, direction: dir, columns: cols, beams: along, ok: false, missingColumns });
+        continue;
+      }
       const endOf = (b: number) => (byId.get(b)!.nodeI === node ? 0 : 1);
       // One beam hogging (its negative, with slab) and the other sagging: the larger pairing.
       const neg = along.map((b) => beamOut.get(b)!.mnNeg[endOf(b)]), pos = along.map((b) => beamOut.get(b)!.mnPos[endOf(b)]);
@@ -192,7 +220,11 @@ export function seismicFrameChecks(i: { nodes: ReadonlyMap<number, P>; members: 
   // ── Columns ──
   for (const m of i.members) {
     if (m.kind !== 'column') continue;
-    if (m.role !== 'primary' || !m.r || !m.section) { members.push({ id: m.id, kind: 'column', role: m.role, ...(m.assumed ? { assumed: true } : {}), ok: true, issues: [] }); continue; }
+    if (m.role !== 'primary' || !m.r || !m.section) { members.push(unassessedMember(m)); continue; }
+    if (!colMn.has(m.id) || !m.axial) {
+      members.push({ id: m.id, kind: 'column', role: m.role, ...(m.assumed ? { assumed: true } : {}), ok: false, issues: ['seisDes.issue.confinementUnassessed'] });
+      continue;
+    }
     const [lo, hi] = z(m.nodeI) <= z(m.nodeJ) ? [m.nodeI, m.nodeJ] : [m.nodeJ, m.nodeI];
     const beamH = Math.max(0, ...(beamsAt.get(hi) ?? []).map((b) => byId.get(b)!.h));
     const lu = Math.max(0.3, m.L - beamH);
@@ -202,7 +234,7 @@ export function seismicFrameChecks(i: { nodes: ReadonlyMap<number, P>; members: 
     const fb: [number, number] | undefined = fromBeamsAt.has(`${m.id}:${hi}`) || fromBeamsAt.has(`${m.id}:${lo}`)
       ? [fromBeamsAt.get(`${m.id}:${hi}`) ?? mpr, fromBeamsAt.get(`${m.id}:${lo}`) ?? mpr] : undefined;
     const d = Math.max(m.b, m.h) - m.cover - (ties.diameter + 16) / 1000;
-    const sh = columnCapacityShear({ b: Math.min(m.b, m.h), h: Math.max(m.b, m.h), d, fc: m.fc, fyt: m.fy, mpr: [mpr, mpr], ...(fb ? { fromBeams: fb } : {}), lu, vu: m.vu ?? 0, pu: m.axial?.min ?? 0, ties: { diameter: ties.diameter, legs: ties.legs, spacing: Math.min(ties.spacing, zones.endSpacing) } });
+    const sh = columnCapacityShear({ b: Math.min(m.b, m.h), h: Math.max(m.b, m.h), d, fc: m.fc, fyt: m.fy, mpr: [mpr, mpr], ...(fb ? { fromBeams: fb } : {}), lu, vu: m.vu ?? 0, pu: m.axial.min, ties: { diameter: ties.diameter, legs: ties.legs, spacing: Math.min(ties.spacing, zones.endSpacing) } });
     const col = resolveColumnReinf(m.r.column, m.r.longitudinal);
     const perFace = m.r.column ? Math.max(m.r.column.nBottom, m.r.column.nTop, m.r.column.nLeft, m.r.column.nRight) : 1;
     const hx = (Math.max(m.b, m.h) - 2 * m.cover) / (perFace + 1);
@@ -210,10 +242,11 @@ export function seismicFrameChecks(i: { nodes: ReadonlyMap<number, P>; members: 
       b: m.b, h: m.h, cover: m.cover, lu, fc: m.fc, fyt: m.fy, longMinDiaMm: Math.min(col?.cornerDia ?? 16, m.r.column?.faceDia ?? 99),
       tieDiaMm: ties.diameter, legsB: ties.legs, legsH: ties.legs, hx,
       provided: m.r.tieZones ? { length: zones.endLength, spacing: zones.endSpacing } : { length: lu / 2, spacing: ties.spacing },
-    });
+    }, m.axial.max);
     const issues = [
+      ...(!conf ? ['seisDes.issue.confinementUnassessed'] : []),
       ...(sh.utilization > 1 + 1e-9 ? ['seisDes.issue.columnShear'] : []),
-      ...(!conf.lengthOk ? ['seisDes.issue.confinedLength'] : []), ...(!conf.spacingOk ? ['seisDes.issue.confinedSpacing'] : []), ...(!conf.ashOk ? ['seisDes.issue.ash'] : []),
+      ...(conf && !conf.lengthOk ? ['seisDes.issue.confinedLength'] : []), ...(conf && !conf.spacingOk ? ['seisDes.issue.confinedSpacing'] : []), ...(conf && !conf.ashOk ? ['seisDes.issue.ash'] : []),
     ];
     members.push({ id: m.id, kind: 'column', role: 'primary', ...(m.assumed ? { assumed: true } : {}), shear: { ve: sh.ve, phiVn: sh.phiVn, utilization: sh.utilization, vcZero: sh.vcZero }, confinement: conf, ok: issues.length === 0, issues });
   }

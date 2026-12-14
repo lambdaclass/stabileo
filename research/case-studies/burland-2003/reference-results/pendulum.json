@@ -1,0 +1,364 @@
+{
+ "about": "Closed-form inverted pendulum on a rotational spring (paper p. 67): critical load factor k_alpha / (W h cos theta0), tilt linearised as P-delta is, exact rigid-body tilt, and the tilt with the ground lowered under the outer north strip.",
+ "stiffness": {
+  "winkler": 1137349.226379,
+  "halfSpace": 3576529.6,
+  "counterweight": 188423000.0
+ },
+ "factorOfSafety": {
+  "winkler": 0.354902588208,
+  "halfSpace": 1.116033301297,
+  "counterweight": 58.796198060337
+ },
+ "settlementWinkler": 2.99346754808,
+ "cases": [
+  {
+   "stiffness": "winkler",
+   "weight": 141800.0,
+   "centreOfGravity": 22.6,
+   "leanDeg": 0.25,
+   "lambda": 0.354905966657
+  },
+  {
+   "stiffness": "winkler",
+   "weight": 141800.0,
+   "centreOfGravity": 22.6,
+   "leanDeg": 0.5,
+   "lambda": 0.354916102326
+  },
+  {
+   "stiffness": "winkler",
+   "weight": 141800.0,
+   "centreOfGravity": 22.6,
+   "leanDeg": 1.0,
+   "lambda": 0.354956649825
+  },
+  {
+   "stiffness": "winkler",
+   "weight": 135000.0,
+   "centreOfGravity": 22.6,
+   "leanDeg": 0.25,
+   "lambda": 0.372782711644
+  },
+  {
+   "stiffness": "winkler",
+   "weight": 135000.0,
+   "centreOfGravity": 22.6,
+   "leanDeg": 0.5,
+   "lambda": 0.37279335785
+  },
+  {
+   "stiffness": "winkler",
+   "weight": 135000.0,
+   "centreOfGravity": 22.6,
+   "leanDeg": 1.0,
+   "lambda": 0.372835947742
+  },
+  {
+   "stiffness": "winkler",
+   "weight": 93000.0,
+   "centreOfGravity": 22.6,
+   "leanDeg": 0.25,
+   "lambda": 0.541136194323
+  },
+  {
+   "stiffness": "winkler",
+   "weight": 93000.0,
+   "centreOfGravity": 22.6,
+   "leanDeg": 0.5,
+   "lambda": 0.541151648493
+  },
+  {
+   "stiffness": "winkler",
+   "weight": 93000.0,
+   "centreOfGravity": 22.6,
+   "leanDeg": 1.0,
+   "lambda": 0.541213472529
+  },
+  {
+   "stiffness": "winkler",
+   "weight": 141800.0,
+   "centreOfGravity": 18.0,
+   "leanDeg": 0.25,
+   "lambda": 0.445604158136
+  },
+  {
+   "stiffness": "winkler",
+   "weight": 141800.0,
+   "centreOfGravity": 18.0,
+   "leanDeg": 0.5,
+   "lambda": 0.445616884031
+  },
+  {
+   "stiffness": "winkler",
+   "weight": 141800.0,
+   "centreOfGravity": 18.0,
+   "leanDeg": 1.0,
+   "lambda": 0.44566779367
+  },
+  {
+   "stiffness": "halfSpace",
+   "weight": 141800.0,
+   "centreOfGravity": 22.6,
+   "leanDeg": 0.25,
+   "lambda": 1.116043925231,
+   "tiltDeg": 2.404370304729,
+   "exactTiltDeg": 2.39851702285,
+   "lowering": 0.05,
+   "loweredTiltDeg": 1.888906649456
+  },
+  {
+   "stiffness": "halfSpace",
+   "weight": 141800.0,
+   "centreOfGravity": 22.6,
+   "leanDeg": 0.5,
+   "lambda": 1.116075798043,
+   "tiltDeg": 4.807639501149,
+   "exactTiltDeg": 4.761879074842,
+   "lowering": 0.05,
+   "loweredTiltDeg": 4.292302668132
+  },
+  {
+   "stiffness": "halfSpace",
+   "weight": 141800.0,
+   "centreOfGravity": 22.6,
+   "leanDeg": 1.0,
+   "lambda": 1.116203304467,
+   "tiltDeg": 9.606481167679,
+   "exactTiltDeg": 9.270112796838,
+   "lowering": 0.05,
+   "loweredTiltDeg": 9.091650988198
+  },
+  {
+   "stiffness": "halfSpace",
+   "weight": 135000.0,
+   "centreOfGravity": 22.6,
+   "leanDeg": 0.25,
+   "lambda": 1.172259471094,
+   "tiltDeg": 1.701308221099,
+   "exactTiltDeg": 1.699945147688,
+   "lowering": 0.05,
+   "loweredTiltDeg": 1.336571228712
+  },
+  {
+   "stiffness": "halfSpace",
+   "weight": 135000.0,
+   "centreOfGravity": 22.6,
+   "leanDeg": 0.5,
+   "lambda": 1.172292949352,
+   "tiltDeg": 3.402107687279,
+   "exactTiltDeg": 3.391292148926,
+   "lowering": 0.05,
+   "loweredTiltDeg": 3.037431152563
+  },
+  {
+   "stiffness": "halfSpace",
+   "weight": 135000.0,
+   "centreOfGravity": 22.6,
+   "leanDeg": 1.0,
+   "lambda": 1.172426878321,
+   "tiltDeg": 6.800148800761,
+   "exactTiltDeg": 6.716334689564,
+   "lowering": 0.05,
+   "loweredTiltDeg": 6.435713890689
+  },
+  {
+   "stiffness": "halfSpace",
+   "weight": 93000.0,
+   "centreOfGravity": 22.6,
+   "leanDeg": 0.25,
+   "lambda": 1.701666974169,
+   "tiltDeg": 0.606296641804,
+   "exactTiltDeg": 0.606286480735,
+   "lowering": 0.05,
+   "loweredTiltDeg": 0.476314794108
+  },
+  {
+   "stiffness": "halfSpace",
+   "weight": 93000.0,
+   "centreOfGravity": 22.6,
+   "leanDeg": 0.5,
+   "lambda": 1.70171557164,
+   "tiltDeg": 1.212557499059,
+   "exactTiltDeg": 1.212476241391,
+   "lowering": 0.05,
+   "loweredTiltDeg": 1.082580941424
+  },
+  {
+   "stiffness": "halfSpace",
+   "weight": 93000.0,
+   "centreOfGravity": 22.6,
+   "leanDeg": 1.0,
+   "lambda": 1.70190998466,
+   "tiltDeg": 2.42482878627,
+   "exactTiltDeg": 2.424179711338,
+   "lowering": 0.05,
+   "loweredTiltDeg": 2.294873384071
+  },
+  {
+   "stiffness": "halfSpace",
+   "weight": 141800.0,
+   "centreOfGravity": 18.0,
+   "leanDeg": 0.25,
+   "lambda": 1.401255150567,
+   "tiltDeg": 0.873048915902,
+   "exactTiltDeg": 0.8729814948,
+   "lowering": 0.05,
+   "loweredTiltDeg": 0.685879117059
+  },
+  {
+   "stiffness": "halfSpace",
+   "weight": 141800.0,
+   "centreOfGravity": 18.0,
+   "leanDeg": 0.5,
+   "lambda": 1.401295168654,
+   "tiltDeg": 1.745997290363,
+   "exactTiltDeg": 1.745458518384,
+   "lowering": 0.05,
+   "loweredTiltDeg": 1.558840811725
+  },
+  {
+   "stiffness": "halfSpace",
+   "weight": 141800.0,
+   "centreOfGravity": 18.0,
+   "leanDeg": 1.0,
+   "lambda": 1.401455260052,
+   "tiltDeg": 3.491190553545,
+   "exactTiltDeg": 3.486899360634,
+   "lowering": 0.05,
+   "loweredTiltDeg": 3.304087335511
+  },
+  {
+   "stiffness": "counterweight",
+   "weight": 141800.0,
+   "centreOfGravity": 22.6,
+   "leanDeg": 0.25,
+   "lambda": 58.796757763094,
+   "tiltDeg": 0.254325529601,
+   "exactTiltDeg": 0.254325529589,
+   "lowering": 0.05,
+   "loweredTiltDeg": 0.199801358275
+  },
+  {
+   "stiffness": "counterweight",
+   "weight": 141800.0,
+   "centreOfGravity": 22.6,
+   "leanDeg": 0.5,
+   "lambda": 58.798436924646,
+   "tiltDeg": 0.508650972576,
+   "exactTiltDeg": 0.508650972477,
+   "lowering": 0.05,
+   "loweredTiltDeg": 0.454126828191
+  },
+  {
+   "stiffness": "counterweight",
+   "weight": 141800.0,
+   "centreOfGravity": 22.6,
+   "leanDeg": 1.0,
+   "lambda": 58.805154370176,
+   "tiltDeg": 1.017301252153,
+   "exactTiltDeg": 1.01730125136,
+   "lowering": 0.05,
+   "loweredTiltDeg": 0.962777215529
+  },
+  {
+   "stiffness": "counterweight",
+   "weight": 135000.0,
+   "centreOfGravity": 22.6,
+   "leanDeg": 0.25,
+   "lambda": 61.758372228198,
+   "tiltDeg": 0.254114685391,
+   "exactTiltDeg": 0.25411468538,
+   "lowering": 0.05,
+   "loweredTiltDeg": 0.19963571611
+  },
+  {
+   "stiffness": "counterweight",
+   "weight": 135000.0,
+   "centreOfGravity": 22.6,
+   "leanDeg": 0.5,
+   "lambda": 61.76013596974,
+   "tiltDeg": 0.508229288575,
+   "exactTiltDeg": 0.50822928849,
+   "lowering": 0.05,
+   "loweredTiltDeg": 0.453750344901
+  },
+  {
+   "stiffness": "counterweight",
+   "weight": 135000.0,
+   "centreOfGravity": 22.6,
+   "leanDeg": 1.0,
+   "lambda": 61.767191775489,
+   "tiltDeg": 1.016457919517,
+   "exactTiltDeg": 1.016457918834,
+   "lowering": 0.05,
+   "loweredTiltDeg": 0.961979078266
+  },
+  {
+   "stiffness": "counterweight",
+   "weight": 93000.0,
+   "centreOfGravity": 22.6,
+   "leanDeg": 0.25,
+   "lambda": 89.649250008674,
+   "tiltDeg": 0.252820120718,
+   "exactTiltDeg": 0.252820120714,
+   "lowering": 0.05,
+   "loweredTiltDeg": 0.19861868797
+  },
+  {
+   "stiffness": "counterweight",
+   "weight": 93000.0,
+   "centreOfGravity": 22.6,
+   "leanDeg": 0.5,
+   "lambda": 89.651810278654,
+   "tiltDeg": 0.505640185927,
+   "exactTiltDeg": 0.5056401859,
+   "lowering": 0.05,
+   "loweredTiltDeg": 0.45143877064
+  },
+  {
+   "stiffness": "counterweight",
+   "weight": 93000.0,
+   "centreOfGravity": 22.6,
+   "leanDeg": 1.0,
+   "lambda": 89.662052577323,
+   "tiltDeg": 1.011279927798,
+   "exactTiltDeg": 1.011279927579,
+   "lowering": 0.05,
+   "loweredTiltDeg": 0.957078582352
+  },
+  {
+   "stiffness": "counterweight",
+   "weight": 141800.0,
+   "centreOfGravity": 18.0,
+   "leanDeg": 0.25,
+   "lambda": 73.822595858107,
+   "tiltDeg": 0.253433022177,
+   "exactTiltDeg": 0.253433022171,
+   "lowering": 0.05,
+   "loweredTiltDeg": 0.199100191941
+  },
+  {
+   "stiffness": "counterweight",
+   "weight": 141800.0,
+   "centreOfGravity": 18.0,
+   "leanDeg": 0.5,
+   "lambda": 73.824704138723,
+   "tiltDeg": 0.506865976301,
+   "exactTiltDeg": 0.506865976252,
+   "lowering": 0.05,
+   "loweredTiltDeg": 0.452533167373
+  },
+  {
+   "stiffness": "counterweight",
+   "weight": 141800.0,
+   "centreOfGravity": 18.0,
+   "leanDeg": 1.0,
+   "lambda": 73.833138264777,
+   "tiltDeg": 1.013731408193,
+   "exactTiltDeg": 1.013731407797,
+   "lowering": 0.05,
+   "loweredTiltDeg": 0.959398684491
+  }
+ ]
+}

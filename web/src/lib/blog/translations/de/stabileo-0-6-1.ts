@@ -28,7 +28,7 @@ const body: PostBody = {
         [
           "SA-2026-064",
           "Hoch",
-          "Cb für Stahl konnte aus einer anderen Kombination oder einem kurzen Abschnitt ohne bekannte Halterungspositionen stammen (#1316, #2088). CIRSOC-301-Nachweise erneut ausführen und Biegetragfähigkeit, Interaktionsausnutzung und maßgebende Kombinationen prüfen."
+          "Cb für Stahl konnte aus einer anderen Kombination oder einem kurzen Abschnitt ohne bekannte Halterungspositionen stammen (#1316, #2088). CIRSOC-301-Nachweise erneut ausführen und Biegetragfähigkeit, Interaktionsausnutzung und maßgebende Kombinationen prüfen. Bei unbekannten Halterungspositionen nahm der Nachweis einen mittig liegenden Abschnitt an und konnte den tatsächlichen ungestützten Abschnitt übergehen. Bis die Halterungspositionen und der Momentenverlauf in diesem Abschnitt für dieselbe Kombination bekannt sind, Cb = 1 verwenden."
         ],
         [
           "SA-2026-065",
@@ -124,7 +124,7 @@ const body: PostBody = {
         ],
         [
           "80",
-          "Bauteilnachweise benötigen vollständige Stationsdaten"
+          "0.6.1 kann fehlende gleichzeitige Schnittgrößen akzeptieren. Betroffene Nachweise mit 0.6.2 oder neuer wiederholen (SA-2026-071)."
         ],
         [
           "80",
@@ -180,11 +180,11 @@ const body: PostBody = {
     },
     {
       "k": "img",
-      "base": "blog/results-recheck",
+      "base": "blog/covers/stabileo-0-6-1",
       "w": 1600,
       "h": 1000,
-      "alt": "Ein Dialog zur erneuten Ergebnisprüfung in Stabileo Basic mit Änderungen, die ein früher gespeichertes Projekt betreffen.",
-      "caption": "Ihre Ergebnisse können sich ändern: betroffene Projekte neu berechnen"
+      "alt": "Eine Stahlhalle aus der Stabileo-PRO-Galerie mit den Dachlasten auf den Stäben.",
+      "caption": "Eine Halle mit Dachlasten. 0.6.1 korrigiert erzeugte Schneelasten: die Anhäufung an Höhensprüngen (SA-2026-065) und den Einfluss einer Drehung im Grundriss (SA-2026-067). Erzeugen Sie die Lasten vor der nächsten Berechnung neu."
     },
     {
       "k": "h",
@@ -192,7 +192,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Beton- und Stahlnachweise behalten Kräfte derselben Kombination und Station bei. Unvollständige Kombinations- oder Stationsdaten werden abgelehnt, statt Ergebnisse an den Enden einzusetzen. Erforderliche und vorhandene Bewehrungszustände bleiben getrennt; fehlende Angaben zur vorhandenen Torsionslängsbewehrung werden ausdrücklich gemeldet."
+      "t": "Beton- und Stahlnachweise behalten Kräfte derselben Kombination und Station bei. Wiederholen Sie die betroffenen Nachweise ab Version 0.6.2, da Version 0.6.1 fehlende gleichzeitige Schnittgrößen an einer Station akzeptieren konnte (SA-2026-071). Erforderliche und vorhandene Bewehrungszustände bleiben getrennt; fehlende Angaben zur vorhandenen Torsionslängsbewehrung werden ausdrücklich gemeldet."
     },
     {
       "k": "h",
