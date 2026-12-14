@@ -39,7 +39,8 @@ import type { JSONModel } from '../templates/load-fixture';
 import { meshBeforeAnalysis } from '../store/mesh-policy.svelte';
 import { solveNow } from '../actions/solve';
 import { runSteelCheck } from '../store/steel-check';
-import { centerlineInput, dynamicInput } from '../store/dynamic-input';
+import { centerlineInput, dynamicInput, meshedCenterlineInput, meshedDynamicInput } from '../store/dynamic-input';
+import { onMembers } from '../engine/eigen-mesh';
 import { solvePDelta3D, solveModal3D, solveBuckling3D, solveSpectral3D } from '../engine/wasm-solver';
 import { amplification } from '../engine/pdelta-amplification';
 import { spectralModesFrom, HORIZONTAL_DIRECTIONS } from '../engine/dynamics/requests';
@@ -242,8 +243,8 @@ function captureAdvanced(c: SnapshotCase, out: Values): void {
       analysis('pdelta.results', res.results, out);
     });
     if (a === 'modal') guard('modal', () => {
-      const { input, densities } = dynamicInput();
-      const res = solveModal3D(input, densities, 6);
+      const { input, densities, sub } = meshedDynamicInput();
+      const res = onMembers(solveModal3D(input, densities, 6), sub);
       collectContainment(res);
       if (typeof res === 'string') { out['modal.refusal'] = res; return; }
       modal = res as never;
@@ -274,7 +275,8 @@ function captureAdvanced(c: SnapshotCase, out: Values): void {
       }
     });
     if (a === 'buckling') guard('buckling', () => {
-      const res = solveBuckling3D(centerlineInput(), 4);
+      const meshed = meshedCenterlineInput();
+      const res = onMembers(solveBuckling3D(meshed.input, 4), meshed.sub);
       collectContainment(res);
       if (typeof res === 'string') { out['buckling.refusal'] = res; return; }
       const factors = (res as { factors?: number[]; eigenvalues?: number[]; modes?: Array<{ loadFactor?: number; factor?: number; eigenvalue?: number }> });
