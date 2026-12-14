@@ -488,7 +488,8 @@ Harmonic and time history use $C=a_0M+a_1K+C_\text{dashpots}$ (Rayleigh only whe
 dashpots make $C$ non-proportional, so a damped model never takes the modal superposition paths.
 Every new code path runs only when some dashpot is nonzero; a model without dashpots, or with
 explicit zeros, gives bit-identical results (`connector_damping.rs::zero_damping_leaves_every_result_identical`).
-Static, buckling and modal analyses do not read the dashpots: a dashpot carries no force at rest,
+In time history a dashpot may not touch a massless row (a massless rotation of a frame elsewhere is
+fine), because those rows are condensed with stiffness-proportional damping. Static, buckling and modal analyses do not read the dashpots: a dashpot carries no force at rest,
 and the undamped normal modes are defined without $C$. Analyses whose damping is a single modal
 ratio or that return matrices without $C$ refuse a damped model by name: response spectrum,
 Guyan and Craig–Bampton reduction, the harmonic and time-history certificates, and the traced
@@ -689,8 +690,8 @@ harmonic 2D/3D, spectral 2D, buckling 3D, time history 3D, Craig–Bampton 2D/3D
 - Response spectrum: single direction, equal modal damping, absolute-value force combination
   (MD-6), SRSS base shear (MD-7), no inelastic displacement amplification.
 - Time history: implicit Newmark/HHT only, Rayleigh damping plus connector dashpots, ground
-  record sampled at $\Delta t$, peak reactions at the peak-norm step only. With dashpots every free
-  DOF needs mass: the condensation of massless rows assumes stiffness-proportional damping.
+  record sampled at $\Delta t$, peak reactions at the peak-norm step only. A dashpot may not act on a
+  massless direction (refused): the condensation of massless rows assumes stiffness-proportional damping.
 - Harmonic with connector dashpots: dense direct solve only, up to $2n\le6000$.
 
 ---

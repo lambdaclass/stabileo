@@ -243,7 +243,7 @@ fn solve_harmonic_2d_contained(input: &HarmonicInput) -> Result<(HarmonicResult,
     let mut c_s = rayleigh_damping_matrix(&m_s, &k_s, ns, a0, a1);
     if damped {
         let entries = crate::element::connector::connector_damping_entries_2d(&input.solver, &dof_num);
-        add_connector_damping(&mut c_s, entries, n, nf, |c| rotate_inclined_dense(c, n, its), cs.as_ref());
+        add_connector_damping(&mut c_s, entries, its, nf, cs.as_ref());
     }
 
     let mut response_points = Vec::new();
@@ -441,7 +441,7 @@ fn solve_harmonic_3d_contained(input: &HarmonicInput3D) -> Result<(HarmonicResul
     let mut c_s = rayleigh_damping_matrix(&m_s, &k_s, ns, a0, a1);
     if damped {
         let entries = crate::element::connector::connector_damping_entries_3d(&input.solver, &dof_num);
-        add_connector_damping(&mut c_s, entries, n, nf, |c| rotate_inclined_dense(c, n, its), cs.as_ref());
+        add_connector_damping(&mut c_s, entries, its, nf, cs.as_ref());
     }
 
     let mut response_points = Vec::new();
@@ -507,27 +507,17 @@ fn refuse_damped_past_dense_ceiling(ns: usize) -> Result<(), String> {
 }
 
 /// Add the connector dashpots, given as global (row, column, value) entries,
-/// to the reduced damping matrix `c_s`: in the inclined-support frames (`rotate`),
-/// restricted to the free DOFs and reduced through the constraints.
-fn add_connector_damping(
+/// to the reduced damping matrix `c_s`: assembled sparse over the free DOFs in
+/// the inclined-support frames and reduced through the constraints, as time
+/// integration does, so only the reduced `ns × ns` block is ever dense.
+fn add_connector_damping<T: InclinedFrame>(
     c_s: &mut [f64],
     entries: Vec<(usize, usize, f64)>,
-    n: usize,
+    its: &[T],
     nf: usize,
-    rotate: impl FnOnce(&mut [f64]),
     cs: Option<&FreeConstraintSystem>,
 ) {
-    let mut c_full = vec![0.0; n * n];
-    for (i, j, v) in entries {
-        c_full[i * n + j] += v;
-    }
-    rotate(&mut c_full);
-    let free_idx: Vec<usize> = (0..nf).collect();
-    let c_ff = extract_submatrix(&c_full, n, &free_idx, &free_idx);
-    let c_red = match cs {
-        Some(cs) => cs.reduce_matrix(&c_ff),
-        None => c_ff,
-    };
+    let c_red = super::time_integration::connector_damping_sparse(entries, its, nf, cs).to_dense_symmetric();
     for (a, b) in c_s.iter_mut().zip(c_red) {
         *a += b;
     }

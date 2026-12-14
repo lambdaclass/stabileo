@@ -250,7 +250,7 @@ pub fn validate_connector_dampers(
         for (cv, kv, cn, kn) in rotational.into_iter().chain(shear.into_iter().filter(|_| finite)) {
             if cv != 0.0 && kv == 0.0 {
                 return Err(format!(
-                    "Connector {}: {cn} acts on rotation DOFs that only a spring in the same direction creates; give the connector {kn} as well, or set {cn} to 0",
+                    "Connector {}: {cn} needs the connector's {kn} as well: a dashpot is accepted only beside a spring on rotations (and on the shear of a connector with length), whose stiffness holds those rotations; give it {kn} or set {cn} to 0",
                     c.id
                 ));
             }

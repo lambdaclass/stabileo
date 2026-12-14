@@ -196,7 +196,7 @@ fn solve_time_history_2d_inner(
         if let Some(ref cs) = cs { cs.reduce_vector(&slope) } else { slope }
     };
     let f_dot = slope_at(0.0, false);
-    let massless_rows = compute_initial_state(&m_s, c_s, &k_s, a1, dashpots.is_some(), &mut u, &mut v, &f_0, &f_dot, ns, &[], &mut a_vec)?;
+    let massless_rows = compute_initial_state(&m_s, c_s, &k_s, a1, dashpots.as_ref(), &mut u, &mut v, &f_0, &f_dot, ns, &[], &mut a_vec)?;
     if let Some(t) = trace.as_deref_mut() {
         let mut tr = DynamicTrace::start(&k_s, &m_s, a0, a1, beta, gamma, alpha, dt);
         tr.push(&f_0, &u, &v, &a_vec);
@@ -482,7 +482,7 @@ fn compute_damping_sparse(
 /// The connector dashpots, given as global (row, column, value) entries, as a
 /// lower-triangle CSC matrix over the free DOFs, in the inclined-support frames
 /// and reduced through the constraints, as K and M are.
-fn connector_damping_sparse<T: assembly::InclinedFrame>(
+pub(super) fn connector_damping_sparse<T: assembly::InclinedFrame>(
     entries: Vec<(usize, usize, f64)>,
     its: &[T],
     nf: usize,
@@ -526,7 +526,7 @@ fn solve_spd_sparse_or_dense(a: &CscMatrix, b: &[f64], what: &str) -> Result<Vec
 /// Returns the massless rows when M is singular, so that their rates can be settled at every step.
 #[allow(clippy::too_many_arguments)]
 fn compute_initial_state(
-    m: &CscMatrix, c: Option<&CscMatrix>, k: &CscMatrix, a1: f64, dashpots: bool,
+    m: &CscMatrix, c: Option<&CscMatrix>, k: &CscMatrix, a1: f64, dashpots: Option<&CscMatrix>,
     u: &mut [f64], v: &mut [f64], f: &[f64], f_dot: &[f64],
     n: usize, triads: &[[usize; 3]], a: &mut [f64],
 ) -> Result<Option<MasslessRows>, String> {
@@ -551,12 +551,28 @@ fn compute_initial_state(
         t.iter().for_each(|&i| scale[i] = block);
     }
     let (massive, massless): (Vec<usize>, Vec<usize>) = (0..n).partition(|&i| md[i].abs() > scale[i] * 64.0 * f64::EPSILON);
-    if dashpots && !massless.is_empty() {
-        return Err(String::from(
-            "Time history with connector damping needs mass in every free direction: the massless \
-             rows are condensed assuming stiffness-proportional damping, which connector dashpots are not. Give every \
-             free DOF some mass (for example a small rotary inertia), or remove the connector damping"
-        ));
+    if let Some(d) = dashpots {
+        let mut touched = vec![false; n];
+        for j in 0..d.n {
+            for p in d.col_ptr[j]..d.col_ptr[j + 1] {
+                if d.values[p] != 0.0 {
+                    touched[d.row_idx[p]] = true;
+                    touched[j] = true;
+                }
+            }
+        }
+        for t in triads {
+            if t.iter().any(|&i| touched[i]) {
+                t.iter().for_each(|&i| touched[i] = true);
+            }
+        }
+        if massless.iter().any(|&i| touched[i]) {
+            return Err(String::from(
+                "Time history: a connector dashpot acts on a direction that has no mass. The massless directions are \
+                 condensed assuming stiffness-proportional damping, which a dashpot is not. Give the nodes the dashpot \
+                 connects mass in its direction, or remove the connector damping"
+            ));
+        }
     }
     let kt = rotate_symmetric(k, &basis);
     let k_zz = kt.extract_principal_submatrix(&massless);
@@ -1377,7 +1393,7 @@ fn solve_time_history_3d_inner(
     };
     let f_dot = slope_at(0.0, false);
     let triads = rotation_triads(&dof_num, cs3.as_ref());
-    let massless_rows = compute_initial_state(&m_s, c_s, &k_s, a1, dashpots.is_some(), &mut u, &mut v, &f_0, &f_dot, ns, &triads, &mut a_vec)?;
+    let massless_rows = compute_initial_state(&m_s, c_s, &k_s, a1, dashpots.as_ref(), &mut u, &mut v, &f_0, &f_dot, ns, &triads, &mut a_vec)?;
     if let Some(t) = trace.as_deref_mut() {
         let mut tr = DynamicTrace::start(&k_s, &m_s, a0, a1, beta, gamma, alpha, dt);
         tr.push(&f_0, &u, &v, &a_vec);

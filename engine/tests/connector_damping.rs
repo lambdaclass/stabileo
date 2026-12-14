@@ -420,34 +420,67 @@ fn invalid_dashpots_are_refused() {
     };
     assert!(with(json!({"id": 2, "nodeI": 2, "nodeJ": 3, "kAxial": 1.0, "cAxial": -1.0})).contains("damping must be >= 0"));
     assert!(with(json!({"id": 2, "nodeI": 2, "nodeJ": 3, "kAxial": 1.0, "cBendY": 1.0})).contains("act only in 3D"));
-    assert!(with(json!({"id": 2, "nodeI": 2, "nodeJ": 3, "kAxial": 1.0, "cMoment": 1.0})).contains("give the connector kMoment"));
-    assert!(with(json!({"id": 2, "nodeI": 2, "nodeJ": 3, "kAxial": 1.0, "cShear": 1.0})).contains("give the connector kShear"));
+    assert!(with(json!({"id": 2, "nodeI": 2, "nodeJ": 3, "kAxial": 1.0, "cMoment": 1.0})).contains("needs the connector's kMoment"));
+    assert!(with(json!({"id": 2, "nodeI": 2, "nodeJ": 3, "kAxial": 1.0, "cShear": 1.0})).contains("needs the connector's kShear"));
     let mut nan = SYSTEM.model_2d();
     nan.connectors.get_mut("2").unwrap().c_axial = f64::NAN;
     assert!(solve_2d(&nan).unwrap_err().contains("damping must be finite"));
     assert!(serde_json::from_value::<ConnectorElement>(json!({"id": 1, "nodeI": 1, "nodeJ": 2, "cAxail": 1.0})).is_err());
 }
 
-#[test]
-fn time_history_refuses_dashpots_on_a_singular_mass() {
-    // A frame whose rotations carry no mass: the massless rows are condensed
-    // assuming stiffness-proportional damping, which dashpots are not.
-    let solver: SolverInput = serde_json::from_value(json!({
-        "nodes": {"1": {"id": 1, "x": 0.0, "z": 0.0}, "2": {"id": 2, "x": 0.0, "z": 3.0}, "3": {"id": 3, "x": 1.0, "z": 3.0}},
+/// A cantilever column carrying a tuned absorber at its top, masses on the translations only (the rotations are
+/// massless), forced horizontally at the top.
+fn column_with_absorber(absorber_mass: f64) -> SolverInput {
+    serde_json::from_value(json!({
+        "nodes": {"1": {"id": 1, "x": 0.0, "z": 0.0}, "2": {"id": 2, "x": 0.0, "z": 1.5}, "3": {"id": 3, "x": 0.0, "z": 3.0}, "4": {"id": 4, "x": 1.0, "z": 3.0}},
         "materials": {"1": {"id": 1, "e": 200000.0, "nu": 0.3}},
-        "sections": {"1": {"id": 1, "a": 0.01, "iz": 1e-4}},
-        "elements": {"1": {"id": 1, "type": "frame", "nodeI": 1, "nodeJ": 2, "materialId": 1, "sectionId": 1, "hingeStart": false, "hingeEnd": false}},
-        "supports": {"1": {"id": 1, "nodeId": 1, "type": "fixed"}, "3": {"id": 3, "nodeId": 3, "type": "rollerX"}},
+        "sections": {"1": {"id": 1, "a": 0.01, "iz": 1e-5}},
+        "elements": {
+            "1": {"id": 1, "type": "frame", "nodeI": 1, "nodeJ": 2, "materialId": 1, "sectionId": 1, "hingeStart": false, "hingeEnd": false},
+            "2": {"id": 2, "type": "frame", "nodeI": 2, "nodeJ": 3, "materialId": 1, "sectionId": 1, "hingeStart": false, "hingeEnd": false}
+        },
+        "supports": {"1": {"id": 1, "nodeId": 1, "type": "fixed"}, "4": {"id": 4, "nodeId": 4, "type": "rollerX"}},
         "loads": [],
-        "connectors": {"1": {"id": 1, "nodeI": 2, "nodeJ": 3, "kAxial": 100.0, "cAxial": 5.0}},
-        "masses": {"nodal": [{"nodeId": 2, "mass": 1.0}, {"nodeId": 3, "mass": 0.1}]},
+        "connectors": {"1": {"id": 1, "nodeI": 3, "nodeJ": 4, "kAxial": 12.0, "cAxial": 0.4}},
+        "masses": {"nodal": [{"nodeId": 2, "mass": 1.0}, {"nodeId": 3, "mass": 2.0}, {"nodeId": 4, "mass": absorber_mass}]},
+    }))
+    .unwrap()
+}
+
+#[test]
+fn time_history_with_dashpots_on_a_frame_with_massless_rotations_reaches_the_harmonic_steady_state() {
+    let solver = column_with_absorber(0.1);
+    let w = 0.8 * solve_modal_2d(&solver, &HashMap::new(), 1).unwrap().modes[0].omega;
+    let mut loaded = solver.clone();
+    loaded.loads = serde_json::from_value(json!([{"type": "nodal", "data": {"nodeId": 3, "fx": 1.0, "fz": 0.0, "my": 0.0}}])).unwrap();
+    let harmonic = solve_harmonic_2d(&HarmonicInput {
+        solver: loaded, densities: HashMap::new(), frequencies: vec![w / (2.0 * PI)], damping_ratio: 0.02,
+        response_node_id: 3, response_dof: "x".into(),
+    })
+    .unwrap();
+    let per_cycle = 200;
+    let dt = 2.0 * PI / w / per_cycle as f64;
+    let steps = 80 * per_cycle;
+    let history: Vec<Value> = (0..=steps)
+        .map(|i| json!({"time": i as f64 * dt, "loads": [{"nodeId": 3, "fx": (w * i as f64 * dt).sin(), "fz": 0.0, "my": 0.0}]}))
+        .collect();
+    let input: TimeHistoryInput = serde_json::from_value(json!({
+        "solver": solver, "densities": {}, "timeStep": dt, "nSteps": steps, "method": "newmark", "dampingXi": 0.02, "forceHistory": history,
     }))
     .unwrap();
+    let r = solve_time_history_2d(&input).unwrap();
+    let ux = &r.node_histories.iter().find(|h| h.node_id == 3).unwrap().ux;
+    let last = ux[ux.len() - 1 - per_cycle..].iter().fold(0.0f64, |m, v| m.max(v.abs()));
+    close("steady top amplitude with dashpot and Rayleigh", last, harmonic.response_points[0].amplitude, 2e-3);
+}
+
+#[test]
+fn time_history_refuses_a_dashpot_on_a_massless_direction() {
     let input: TimeHistoryInput = serde_json::from_value(json!({
-        "solver": solver, "densities": {}, "timeStep": 0.01, "nSteps": 10, "method": "newmark",
-        "forceHistory": [{"time": 0.0, "loads": [{"nodeId": 2, "fx": 1.0, "fz": 0.0, "my": 0.0}]}, {"time": 1.0, "loads": [{"nodeId": 2, "fx": 1.0, "fz": 0.0, "my": 0.0}]}],
+        "solver": column_with_absorber(0.0), "densities": {}, "timeStep": 0.01, "nSteps": 10, "method": "newmark",
+        "forceHistory": [{"time": 0.0, "loads": [{"nodeId": 3, "fx": 1.0, "fz": 0.0, "my": 0.0}]}, {"time": 1.0, "loads": [{"nodeId": 3, "fx": 1.0, "fz": 0.0, "my": 0.0}]}],
     }))
     .unwrap();
     let e = solve_time_history_2d(&input).unwrap_err();
-    assert!(e.contains("connector damping needs mass in every free direction"), "{e}");
+    assert!(e.contains("a connector dashpot acts on a direction that has no mass"), "{e}");
 }
