@@ -90,7 +90,7 @@ export function response(w: Wasm, s: System, ratios: number[], node = 2): Comple
   return pts;
 }
 
-export const amplitudes = (w: Wasm, s: System, ratios: number[]) => response(w, s, ratios).map(([a, b]) => Math.hypot(a, b));
+export const amplitudes = (w: Wasm, s: System, ratios: number[]) => response(w, s, ratios).map(([a, b]) => Math.sqrt(a * a + b * b));
 
 export function linspace(lo: number, hi: number, n: number): number[] {
   return Array.from({ length: n }, (_, k) => lo + ((hi - lo) * k) / (n - 1));

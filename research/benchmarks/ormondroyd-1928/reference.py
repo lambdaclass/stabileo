@@ -16,7 +16,6 @@
 Writes reference-results/reference.json.
 Usage: python3 -I research/benchmarks/ormondroyd-1928/reference.py
 """
-import cmath
 import json
 import math
 import pathlib
@@ -38,28 +37,46 @@ def r(v, digits=10):
 def parts(s):
     big_m = s["weight"] / G
     m = big_m / s["p"]
-    return big_m, big_m * s["omega1"] ** 2, m, m * (s["tuning"] * s["omega1"]) ** 2
+    wa = s["tuning"] * s["omega1"]
+    return big_m, big_m * (s["omega1"] * s["omega1"]), m, m * (wa * wa)
+
+
+def cmul(a, b):
+    return (a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0])
+
+
+def cdiv(a, b):
+    d = b[0] * b[0] + b[1] * b[1]
+    return ((a[0] * b[0] + a[1] * b[1]) / d, (a[1] * b[0] - a[0] * b[1]) / d)
+
+
+def cabs(a):
+    return math.sqrt(a[0] * a[0] + a[1] * a[1])
 
 
 def response(s, ratio):
-    """Complex amplitudes (X1, X2) of the main and absorber masses at w = ratio w1, over the static deflection P0/K."""
+    """Complex amplitudes (X1, X2), as (real, imaginary) pairs, of the main and absorber masses at w = ratio w1, over the
+    static deflection P0/K. Plain float operations only (no complex type, no hypot), so every platform rounds alike."""
     big_m, big_k, m, k = parts(s)
     w = ratio * s["omega1"]
     xst = P0 / big_k
+    scale = P0 / xst
     if s["absorber"] != "damped":
         mass = big_m + (m if s["absorber"] == "locked" else 0.0)
-        return P0 / complex(big_k - mass * w * w, w * s["C"]) / xst, 0j
+        return cdiv((scale, 0.0), (big_k - mass * w * w, w * s["C"])), (0.0, 0.0)
     c, big_c = s["c"], s["C"]
     if s["location"] == "relative":
-        a11 = complex(big_k + k - big_m * w * w, w * (big_c + c))
-        a12 = complex(-k, -w * c)
-        a22 = complex(k - m * w * w, w * c)
+        a11 = (big_k + k - big_m * w * w, w * (big_c + c))
+        a12 = (-k, -w * c)
     else:
-        a11 = complex(big_k + k - big_m * w * w, w * big_c)
-        a12 = complex(-k, 0.0)
-        a22 = complex(k - m * w * w, w * c)
-    det = a11 * a22 - a12 * a12
-    return P0 * a22 / det / xst, -P0 * a12 / det / xst
+        a11 = (big_k + k - big_m * w * w, w * big_c)
+        a12 = (-k, 0.0)
+    a22 = (k - m * w * w, w * c)
+    p, q = cmul(a11, a22), cmul(a12, a12)
+    det = (p[0] - q[0], p[1] - q[1])
+    x1 = cdiv((scale * a22[0], scale * a22[1]), det)
+    x2 = cdiv((-scale * a12[0], -scale * a12[1]), det)
+    return x1, x2
 
 
 def eq22(s, ratio):
@@ -69,16 +86,17 @@ def eq22(s, ratio):
     beta = 1.0 / (ratio * ratio)
     cc = s["c"] / (m * s["omega1"])
     bc = s["C"] / (m * s["omega1"])
-    num = cc * cc * beta + (1.0 - beta) ** 2
+    sq = lambda v: v * v
+    num = cc * cc * beta + sq(1.0 - beta)
     if s["location"] == "absolute":
-        den = cc * cc / beta * (p - (p + 1.0) * beta) ** 2 + (p * (1.0 - beta) ** 2 - beta) ** 2 / beta ** 2
+        den = cc * cc / beta * sq(p - (p + 1.0) * beta) + sq(p * sq(1.0 - beta) - beta) / sq(beta)
     else:
-        den = (cc * (p + 1.0 - p * beta) + bc * (1.0 - beta)) ** 2 / beta + (p * (1.0 - beta) ** 2 - beta * (1.0 + bc * cc)) ** 2 / beta ** 2
+        den = sq(cc * (p + 1.0 - p * beta) + bc * (1.0 - beta)) / beta + sq(p * sq(1.0 - beta) - beta * (1.0 + bc * cc)) / sq(beta)
     return p * math.sqrt(num / den)
 
 
 def amplitude(s, ratio):
-    return abs(response(s, ratio)[0])
+    return cabs(response(s, ratio)[0])
 
 
 def golden_max(f, a, b, steps):
@@ -121,8 +139,10 @@ def with_gamma(s, gamma):
 
 def optimum(s):
     """The absorber damping c (as gamma = c/(m w1)) that makes the largest amplitude of the main mass smallest."""
-    lo, hi = SEARCH["gammaLo"], SEARCH["gammaHi"]
-    grid = [lo * (hi / lo) ** (k / 59) for k in range(60)]
+    lo = SEARCH["gammaLo"]
+    grid = [lo]
+    while len(grid) < 60:
+        grid.append(grid[-1] * 1.115)
     vals = [peak(with_gamma(s, g))[1] for g in grid]
     k = min(range(60), key=lambda i: vals[i])
     a, b = grid[max(k - 1, 0)], grid[min(k + 1, 59)]
@@ -154,7 +174,8 @@ def fixed_points(mu, f):
 
 
 def brock(mu):
-    return math.sqrt(3.0 * mu / (8.0 * (1.0 + mu) ** 3))
+    a = 1.0 + mu
+    return math.sqrt(3.0 * mu / (8.0 * (a * a * a)))
 
 
 def newmark(s, ratio, steps_per_cycle, cycles):
@@ -282,7 +303,7 @@ def main():
     for k in range(fr["points"]):
         x = fr["rLo"] + (fr["rHi"] - fr["rLo"]) * k / (fr["points"] - 1)
         x1, x2 = response(d, x)
-        frames.append([r(x1.real), r(x1.imag), r(x2.real), r(x2.imag)])
+        frames.append([r(x1[0]), r(x1[1]), r(x2[0]), r(x2[1])])
     out["page"]["frames"] = frames
     h = page["history"]
     out["page"]["history"] = {

@@ -37,7 +37,8 @@ def system(weight, omega1, p, tuning=1.0, c=0.0, big_c=0.0, location="relative",
 def masses(s):
     big_m = s["weight"] / G
     m = big_m / s["p"]
-    return big_m, big_m * s["omega1"] ** 2, m, m * (s["tuning"] * s["omega1"]) ** 2
+    wa = s["tuning"] * s["omega1"]
+    return big_m, big_m * (s["omega1"] * s["omega1"]), m, m * (wa * wa)
 
 
 def model(s):

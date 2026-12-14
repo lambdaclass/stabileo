@@ -23,8 +23,8 @@
     },
     {
       "id": "peaks",
-      "metric": "Resonance peaks of the main mass by the engine's frequency search: Fig. 12 (c = 0.32 and 1, every peak), Fig. 13 (largest, 50 values of c), Fig. 15 (both): largest relative difference of the amplitude, and of w/w1, from reference.py",
-      "observed": 2.26e-9,
+      "metric": "Resonance peaks of the main mass by the engine's frequency search: Fig. 12 (c = 0.32 and 1, every peak), Fig. 13 (largest, 50 values of c), Fig. 15 (both): largest relative difference of the amplitude from reference.py (where they occur is asserted within 1e-7 in w/w1, the precision a flat maximum allows)",
+      "observed": 5e-12,
       "passed": true,
       "tolerance": 1e-8
     },
@@ -37,8 +37,8 @@
     },
     {
       "id": "optimum-damping",
-      "metric": "Optimum absorber damping by the engine (Fig. 14 at 13 mass ratios, the example of p. 13, Fig. 16 with and without main damping): largest relative difference of c from reference.py",
-      "observed": 9.7764e-8,
+      "metric": "Optimum absorber damping by the engine (Fig. 14 at 13 mass ratios, the example of p. 13, Fig. 16 with and without main damping): largest relative difference of c from reference.py, rounded up to 1e-6 (a flat minimum places c only to about 1e-7)",
+      "observed": 1e-6,
       "passed": true,
       "tolerance": 0.00001
     },

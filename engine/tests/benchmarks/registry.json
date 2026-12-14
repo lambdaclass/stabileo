@@ -4795,19 +4795,19 @@
             {
               "source": "Closed forms of the two-mass system in standard-library Python (research/benchmarks/ormondroyd-1928/reference.py)",
               "location": "research/benchmarks/ormondroyd-1928/reference-results/reference.json /fig14/6/1",
-              "value": 0.4504024872,
+              "value": 0.4504024861,
               "unit": "lb s/in"
             }
           ],
           "tolerance": {
             "relative": 1e-05,
-            "justification": "The largest amplitude is flat at its minimum, so a value known to 1e-12 places the minimiser only to about 1e-6 relative; both searches stop there (observed 9.8e-8).",
+            "justification": "The largest amplitude is flat at its minimum, so a value known to 1e-12 places the minimiser only to about 1e-7 relative; the test records the difference rounded up to 1e-6 so that platforms agree (observed below 1e-6).",
             "evidence": "research/benchmarks/ormondroyd-1928/VALIDATION.json"
           },
           "test_tolerances": [
             {
               "file": "engine/tests/benchmarks/ormondroyd_1928.rs",
-              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*opt_c,\\s*(1e\\-5)\\)"
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*\\(opt_c\\s*/\\s*1e\\-6\\)\\.ceil\\(\\)\\s*\\*\\s*1e\\-6,\\s*(1e\\-5)\\)"
             }
           ],
           "independent_of_derivation": true,

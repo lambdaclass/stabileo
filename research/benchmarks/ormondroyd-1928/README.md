@@ -61,11 +61,11 @@ higher fixed point P, so Fig. 14's amplitude curve is |1/(1 − (1 + μ) r_P²)|
 ## Validation
 
 `engine/tests/benchmarks/ormondroyd_1928.rs` writes `VALIDATION.json` (12 checks), `published_comparison.json` and
-the replay `results/stabileo_results.json`. `reference.py` (standard-library Python, no engine code) solves the same
+the replay `results/stabileo_results.json`. `reference.py` (standard-library Python, no engine code, plain float operations so every platform rounds alike) solves the same
 equations of motion in complex arithmetic, checks them against the paper's Eqs. 22 and 23 (1.5e-14), searches its own
 curves with golden-section search on a 2 801-point grid, evaluates Eq. 17 and the later closed forms, and integrates
-the start from rest with its own Newmark loop. Engine against reference: response curves 4e-10, peaks 2e-9, optimum c
-1e-7 (a flat minimum), optimum amplitude 7e-12, modes 8e-11, fixed points 1.4e-9 (steep curves near resonance), time
+the start from rest with its own Newmark loop. Engine against reference: response curves 4e-10, peak amplitudes 5e-12 (positions within 1e-7), optimum c
+below 1e-6 (a flat minimum; recorded rounded up to 1e-6), optimum amplitude 7e-12, modes 8e-11, fixed points 1.4e-9 (steep curves near resonance), time
 history 2e-12. `web/src/components/research/ormondroyd1928/__tests__/case.test.ts` runs the page's code on the
 production WASM against the replay. Agreement with a reference code is not an engineering certification.
 
