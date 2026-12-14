@@ -2,6 +2,9 @@ import type { Translations } from '../../types';
 
 const messages: Translations = {
   "autoLoad.noFamilyWind": "Diese Normenfamilie bindet keine Windnorm.",
+  "regulations.name.inpres103iii": "INPRES-CIRSOC 103 Parte III ({edition})",
+  "regulations.name.cirsoc601": "CIRSOC 601 ({edition})",
+  "regulations.notInFamily": "— in dieser Familie nicht vorgesehen —",
   "pro.examples.loadGenerationRefused": "Die Lasten für {example} konnten nicht erzeugt werden. {reasons}",
   "pro.examples.loadSuperseded": "Das Laden von {example} wurde abgebrochen: Das Modell hat sich geändert, während seine Lasten erzeugt wurden, und bleibt so, wie Sie es verlassen haben, ohne die Lasten des Beispiels.",
   "loadPlan.warning.replacedDefinitions": "Der Plan ersetzt {n} von ihm erzeugte Flächenlastdefinitionen.",

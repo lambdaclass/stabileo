@@ -16,7 +16,7 @@ export interface Jurisdiction {
 export const JURISDICTIONS: readonly Jurisdiction[] = [
   {
     id: 'AR', loadFamily: 'cirsoc',
-    options: ['cirsoc101-2025-basis', 'cirsoc101-2005-basis', 'cirsoc101-2025-loads', 'cirsoc101-2005-loads', 'cirsoc101-2025-thermal', 'cirsoc102-2025', 'cirsoc102-2005', 'cirsoc104-2005', 'inpres103-2018', 'cirsoc', 'cirsoc-2005', 'cirsoc201-2025', 'cirsoc301-2018'],
+    options: ['cirsoc101-2025-basis', 'cirsoc101-2005-basis', 'cirsoc101-2025-loads', 'cirsoc101-2005-loads', 'cirsoc101-2025-thermal', 'cirsoc102-2025', 'cirsoc102-2005', 'cirsoc104-2005', 'inpres103-2018', 'cirsoc', 'cirsoc-2005', 'cirsoc201-2025', 'cirsoc301-2018', 'inpres103-iii-2018', 'cirsoc601-2016'],
   },
   {
     id: 'US', loadFamily: 'us',

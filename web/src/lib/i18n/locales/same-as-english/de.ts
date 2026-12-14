@@ -26,6 +26,8 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'loads.nec.seismic.systemY',
   'loads.nec.seismic.derivation.mass',
   'loads.nec.seismic.derivation.shear',
+  'regulations.name.inpres103iii',
+  'regulations.name.cirsoc601',
   'regulations.name.en1992_1_1Uk',
   'regulations.name.ts500',
   'regulations.name.aisc360',
