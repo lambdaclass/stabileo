@@ -344,7 +344,7 @@
   {/if}
 </svg>
 </div>
-<span class="pr-zoom-hint">{tp('planRead.canvasHint', { tool: t(`planRead.tool.${tool}`) })}</span>
+<span class="pr-zoom-hint">{tp('planRead.canvasHint', { tool: t(`planRead.toolHint.${tool}`) })}</span>
 
 <style>
   .pr-wrap { position: absolute; inset: 0; }

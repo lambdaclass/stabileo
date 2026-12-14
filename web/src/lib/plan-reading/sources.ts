@@ -52,6 +52,12 @@ export function withRooms(sheet: PlanSheet, labels: readonly RoomLabel[], metres
 }
 
 export function sheetFromDxf(text: string, name: string): PlanSheet | { refused: 'unreadable' | 'empty' } {
+  const read = readDxf(text, name);
+  return 'refused' in read ? read : read.sheet;
+}
+
+/** A DXF read by code, with its texts in the drawing's units for a reader that also looks at it. */
+export function readDxf(text: string, name: string): { sheet: PlanSheet; texts: Array<{ at: Pt; value: string }> } | { refused: 'unreadable' | 'empty' } {
   let doc;
   try { doc = parseCadDxf(text, name); } catch { return { refused: 'unreadable' }; }
   const problem = cadImportProblem(doc);
@@ -64,7 +70,7 @@ export function sheetFromDxf(text: string, name: string): PlanSheet | { refused:
   const { segments } = cadSegments(doc, unit, undefined, { box });
   const items: PlanItem[] = [];
   const walls = dxfWalls(doc, new Set(mappings.filter((m) => m.role === 'wall').map((m) => m.layer)), CAD_UNIT_SCALE[unit]);
-  items.push(...walls);
+  items.push(...walls, ...dxfStairs(doc, CAD_UNIT_SCALE[unit]));
   for (const c of plan.columns) items.push({ id: newId('c'), kind: 'column', at: [c.at.x, c.at.y], ...(c.b ? { bM: c.b } : {}), ...(c.h ? { hM: c.h } : {}), ...(c.mark ? { label: c.mark } : {}), certainty: 'read', source: 'code' });
   for (const g of plan.gridLines) items.push({ id: newId('g'), kind: 'grid', a: [g.a.x, g.a.y], b: [g.b.x, g.b.y], certainty: 'read', source: 'code' });
   for (const o of plan.openings) items.push({ id: newId('v'), kind: 'void', outline: o.outline.map((p) => [p.x, p.y] as Pt), certainty: 'read', source: 'code' });
@@ -77,7 +83,88 @@ export function sheetFromDxf(text: string, name: string): PlanSheet | { refused:
   };
   sheet = withRooms(sheet, labels, 1);
   if (!items.some((i) => i.kind === 'wall')) sheet.flags.push(flag('planRead.flag.noWallsDxf'));
-  return sheet;
+  const texts = doc.entities.flatMap((e) => (e.kind === 'text' && e.value.trim() ? [{ at: [e.at.x * CAD_UNIT_SCALE[unit], e.at.y * CAD_UNIT_SCALE[unit]] as Pt, value: e.value.trim() }] : []));
+  return { sheet, texts };
+}
+
+const STAIR_LAYER = /stair|escal|escada|treppe|scala/i;
+const STAIR_JOIN_M = 0.5;
+const STAIR_MIN_SIDE_M = 0.7;
+
+/** Stairs drawn on a layer of their own: its pieces that touch, gathered into the outline they cover. */
+function dxfStairs(doc: CadDocument, k: number): RegionItem[] {
+  const boxes: Array<{ min: Pt; max: Pt }> = [];
+  for (const e of doc.entities) {
+    if (!STAIR_LAYER.test(e.layer)) continue;
+    const pts: Pt[] = e.kind === 'line' ? [[e.a.x, e.a.y], [e.b.x, e.b.y]]
+      : e.kind === 'polyline' ? e.pts.map((q) => [q.x, q.y] as Pt)
+      : e.kind === 'arc' || e.kind === 'circle' ? [[e.center.x - e.r, e.center.y - e.r], [e.center.x + e.r, e.center.y + e.r]]
+      : [];
+    if (pts.length) boxes.push(bbox(pts.map(([x, y]) => [x * k, y * k] as Pt)));
+  }
+  const near = (a: { min: Pt; max: Pt }, b: { min: Pt; max: Pt }) =>
+    a.min[0] <= b.max[0] + STAIR_JOIN_M && b.min[0] <= a.max[0] + STAIR_JOIN_M && a.min[1] <= b.max[1] + STAIR_JOIN_M && b.min[1] <= a.max[1] + STAIR_JOIN_M;
+  const groups: Array<{ min: Pt; max: Pt }> = [];
+  for (const b of boxes) {
+    let g = { min: [...b.min] as Pt, max: [...b.max] as Pt };
+    for (let i = groups.length - 1; i >= 0; i--) {
+      if (!near(groups[i]!, g)) continue;
+      const o = groups.splice(i, 1)[0]!;
+      g = { min: [Math.min(o.min[0], g.min[0]), Math.min(o.min[1], g.min[1])], max: [Math.max(o.max[0], g.max[0]), Math.max(o.max[1], g.max[1])] };
+    }
+    groups.push(g);
+  }
+  return groups
+    .filter((g) => Math.min(g.max[0] - g.min[0], g.max[1] - g.min[1]) >= STAIR_MIN_SIDE_M)
+    .map((g): RegionItem => ({ id: newId('x'), kind: 'stair', outline: [[g.min[0], g.min[1]], [g.max[0], g.min[1]], [g.max[0], g.max[1]], [g.min[0], g.max[1]]], certainty: 'read', source: 'code' }));
+}
+
+/** Flags the reading of the picture raises that a drawing to scale already answers. */
+const SCALE_FLAGS = /^planRead\.flag\.(noScale|scaleSpread|roomsUnnamed)/;
+
+/**
+ * What the AI read on a picture of a DXF, laid over what the code read: the walls stay the code's,
+ * exact; the AI names and uses the rooms the code closed, adds the rooms it could not, and the stairs,
+ * shafts, voids and openings it sees. Its points, in the picture's pixels, are taken to the drawing's units.
+ */
+export function aiOverDxf(sheet: PlanSheet, raw: Record<string, unknown>, raster: { width: number; height: number; toSheet: (p: Pt) => Pt }): PlanSheet {
+  const seen = applyVisionReading(sheetFromRaster('', raster.width, raster.height, sheet.name, 'image'), raw);
+  const out: PlanItem[] = [...sheet.items];
+  const regionAt = (kind: RegionItem['kind'], p: Pt) => out.findIndex((i) => i.kind === kind && pointInPolygon(p, (i as RegionItem).outline));
+  for (const it of seen.items) {
+    if (it.kind === 'room') {
+      const outline = it.outline.map(raster.toSheet);
+      const k = regionAt('room', centroid(outline));
+      if (k < 0) { out.push({ ...it, outline, source: 'ai', certainty: 'inferred' }); continue; }
+      const host = out[k] as RegionItem;
+      out[k] = { ...host, ...(host.name ? {} : it.name ? { name: it.name } : {}), ...(host.use && host.use !== 'unknown' ? {} : it.use ? { use: it.use } : {}) };
+    } else if (it.kind === 'stair' || it.kind === 'elevator' || it.kind === 'void') {
+      const outline = it.outline.map(raster.toSheet);
+      if (regionAt(it.kind, centroid(outline)) < 0) out.push({ ...it, outline, source: 'ai' });
+    } else if (it.kind === 'door' || it.kind === 'window') {
+      out.push({ ...it, a: raster.toSheet(it.a), b: raster.toSheet(it.b) });
+    } else if (it.kind === 'column' && !sheet.items.some((i) => i.kind === 'column')) {
+      out.push({ ...it, at: raster.toSheet(it.at) });
+    }
+  }
+  const rooms = Array.isArray(raw.rooms) ? (raw.rooms as unknown[]) : [];
+  for (const r of rooms) {
+    const o = r && typeof r === 'object' ? (r as Record<string, unknown>) : null;
+    const at = Array.isArray(o?.at) ? (o!.at as unknown[]) : null;
+    const x = num(at?.[0]), y = num(at?.[1]);
+    if (x === null || y === null) continue;
+    const p = raster.toSheet([(x / 1000) * raster.width, (y / 1000) * raster.height]);
+    const k = regionAt('room', p);
+    if (k < 0) continue;
+    const host = out[k] as RegionItem;
+    const name = typeof o!.name === 'string' && o!.name.trim() ? o!.name.trim().slice(0, 60) : undefined;
+    const use = roomUse(o!.use);
+    out[k] = { ...host, ...(host.name || !name ? {} : { name }), ...(host.use && host.use !== 'unknown' ? {} : use !== 'unknown' ? { use } : {}) };
+  }
+  const flags = [...sheet.flags.filter((f) => !SCALE_FLAGS.test(f.text)), ...seen.flags.filter((f) => !SCALE_FLAGS.test(f.text) && !f.text.startsWith('planRead.flag.labelOutside'))];
+  const unnamed = out.filter((i): i is RegionItem => i.kind === 'room' && !i.name);
+  if (unnamed.length) flags.push(flag(`planRead.flag.roomsUnnamed|${unnamed.length}`, unnamed.map((r) => r.id)));
+  return { ...sheet, items: out, flags, ...(sheet.levelHint || !seen.levelHint ? {} : { levelHint: seen.levelHint }) };
 }
 
 /** A face no other one pairs with, this long or more, is kept as a wall to check in a drawing of double-line walls. */

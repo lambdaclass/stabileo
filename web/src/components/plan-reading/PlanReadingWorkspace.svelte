@@ -77,7 +77,11 @@
   const openFlags = $derived(reading ? reading.sheets.reduce((n, s) => n + s.flags.filter((f) => !f.resolved).length, 0) : 0);
   const step = $derived(!reading ? 1 : confirmed ? 4 : rightTab === 'levels' ? 3 : 2);
 
-  const TOOLS: CanvasTool[] = ['select', 'wall', 'room', 'stair', 'elevator', 'void', 'noColumn', 'column'];
+  const TOOL_GROUPS: Array<{ key: string; tools: CanvasTool[] }> = [
+    { key: 'fix', tools: ['select'] },
+    { key: 'draw', tools: ['wall', 'room', 'column'] },
+    { key: 'zone', tools: ['stair', 'elevator', 'void', 'noColumn'] },
+  ];
   const KEYS: Record<string, CanvasTool> = { v: 'select', w: 'wall', r: 'room', c: 'column' };
 
   async function read() {
@@ -256,11 +260,16 @@
 
         <main class="stage">
           <div class="toolbar" role="toolbar" aria-label={t('planRead.tools')}>
-            <div class="pk-tabs tools">
-              {#each TOOLS as tl (tl)}
-                <button type="button" class:on={tool === tl} disabled={confirmed && tl !== 'select'} title={t(`planRead.toolHint.${tl}`)} onclick={() => { tool = tl; calibrating = null; canvas?.cancel(); }} data-testid={`plan-tool-${tl}`}>{t(`planRead.tool.${tl}`)}</button>
-              {/each}
-            </div>
+            {#each TOOL_GROUPS as g (g.key)}
+              <div class="tool-group">
+                <span class="pk-label">{t(`planRead.toolGroup.${g.key}`)}</span>
+                <div class="pk-tabs tools">
+                  {#each g.tools as tl (tl)}
+                    <button type="button" class:on={tool === tl} disabled={confirmed && tl !== 'select'} title={t(`planRead.toolHint.${tl}`)} onclick={() => { tool = tl; calibrating = null; canvas?.cancel(); }} data-testid={`plan-tool-${tl}`}>{t(`planRead.tool.${tl}`)}</button>
+                  {/each}
+                </div>
+              </div>
+            {/each}
             <button type="button" class="pk-btn" disabled={confirmed} onclick={refindRooms} title={t('planRead.refindHint')}>{t('planRead.refind')}</button>
             <span class="pk-grow"></span>
             <div class="pk-tabs">
@@ -353,6 +362,7 @@
   .stage { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
   .toolbar { display: flex; align-items: center; gap: 0.4rem; padding: 0.35rem 0.5rem; border-bottom: 1px solid var(--st-hair); flex-wrap: wrap; background: var(--st-surface); }
   .tools button { font-size: 0.66rem; }
+  .tool-group { display: flex; flex-direction: column; gap: 0.15rem; }
   .opacity { display: flex; align-items: center; gap: 0.3rem; }
   .opacity input { width: 80px; }
   .canvas-wrap { position: relative; flex: 1; min-height: 0; }

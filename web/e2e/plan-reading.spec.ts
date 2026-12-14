@@ -149,6 +149,32 @@ if (BUILD_FEATURES.planReading) test.describe('Plan reading: drawings read, chec
     expect(await columns(), 'the keys taken by the workspace never reach the model behind it').toBe(4);
   });
 
+  test('a DXF with the AI on: the code keeps its exact walls and scale, the AI reads a picture of it and adds what lines do not say', async ({ pro: page }) => {
+    const seen: Req[] = [];
+    await page.route('https://api.anthropic.com/**', async (route) => {
+      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors(route) });
+      seen.push(route.request().postDataJSON() as Req);
+      const reply = { sheet_role: 'plan', walls: [], rooms: [], regions: [{ kind: 'elevator', outline: [[450, 450], [550, 450], [550, 550], [450, 550]] }], openings: [], uncertainties: ['Revisar el ascensor.'] };
+      await route.fulfill({ status: 200, headers: { ...cors(route), 'content-type': 'text/event-stream' }, body: toolUseStream('read_plan', reply) });
+    });
+    await page.getByTestId('ai-open').click();
+    await page.getByTestId('ai-key-input').fill(KEY);
+    await page.getByTestId('ai-key-save').click();
+    await page.getByTestId('ai-plan-open').click();
+    await page.getByTestId('plan-load-input').setInputFiles(DXF.pathname);
+    await page.getByTestId('plan-load-read').click();
+    await expect(page.getByTestId('plan-canvas')).toBeVisible({ timeout: 20_000 });
+
+    expect(seen).toHaveLength(1);
+    expect(seen[0]!.tools?.map((t) => t.name)).toEqual(['read_plan']);
+    expect((seen[0]!.messages[0]!.content as Block[]).some((b) => b.type === 'image'), 'the drawing goes as a picture').toBe(true);
+    const sheet = (await saved(page)).planReading!.sheets[0]!;
+    expect(sheet.scale).toMatchObject({ metresPerUnit: 1, by: 'dxf' });
+    expect(sheet.items.filter((i) => i.kind === 'room').length).toBeGreaterThanOrEqual(2);
+    expect(sheet.items.filter((i) => i.kind === 'elevator')).toHaveLength(1);
+    await expect(page.getByTestId('plan-sidebar')).toContainText('Revisar el ascensor.');
+  });
+
   test('a DXF is read by code without the AI; a plan without a scale stops the confirmation until it is calibrated', async ({ pro: page }) => {
     let calls = 0;
     await page.route('https://api.anthropic.com/**', (route) => { calls++; return route.abort(); });

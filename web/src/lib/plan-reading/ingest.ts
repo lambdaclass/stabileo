@@ -3,7 +3,8 @@ import { readPlanImage } from '../ai/client';
 import { flagText } from './flags';
 import { initialLevels } from './levels';
 import { pageTextHint } from './read-tool';
-import { applyVisionReading, sheetFromDxf, sheetFromRaster } from './sources';
+import { aiOverDxf, applyVisionReading, readDxf, sheetFromRaster } from './sources';
+import { rasterLines, type PlanRaster } from './dxf-raster';
 import { newId } from './ops';
 import type { PlanReading, PlanSheet } from './types';
 
@@ -29,14 +30,18 @@ export async function readPlanFiles(
   files: readonly File[],
   opts: { locale: string; brief: string; useAi: boolean; signal?: AbortSignal; onProgress?: (p: IngestProgress) => void },
 ): Promise<IngestResult> {
-  type Job = { sheet: PlanSheet; image?: { mediaType: 'image/jpeg' | 'image/png' | 'image/webp'; data: string }; hint: string };
+  type Job = { sheet: PlanSheet; image?: { mediaType: 'image/jpeg' | 'image/png' | 'image/webp'; data: string }; hint: string; raster?: PlanRaster };
   const jobs: Job[] = [];
   for (const file of files) {
     const kind = planFileKind(file);
     try {
       if (kind === 'dxf') {
-        const sheet = sheetFromDxf(await file.text(), file.name);
-        jobs.push({ sheet: 'refused' in sheet ? unreadable(file.name, 'dxf') : sheet, hint: '' });
+        const read = readDxf(await file.text(), file.name);
+        if ('refused' in read) { jobs.push({ sheet: unreadable(file.name, 'dxf'), hint: '' }); continue; }
+        const raster = opts.useAi && read.sheet.source.lines ? rasterLines(read.sheet.source.lines) : null;
+        if (!raster) { jobs.push({ sheet: read.sheet, hint: '' }); continue; }
+        const texts = read.texts.map((t) => { const [x, y] = raster.toPx(t.at); return { x, y, str: t.value }; });
+        jobs.push({ sheet: read.sheet, image: raster.image, hint: pageTextHint(texts, raster.width, raster.height), raster });
       } else if (kind === 'image') {
         const img = await prepareImage(file);
         const dataUrl = `data:${img.mediaType};base64,${img.data}`;
@@ -64,7 +69,7 @@ export async function readPlanFiles(
       const { raw, meta } = await readPlanImage(job.image!, job.hint, opts.locale, opts.brief, opts.signal);
       tokens += meta.inputTokens + meta.outputTokens;
       aiCalls++;
-      sheets[k] = applyVisionReading(job.sheet, raw);
+      sheets[k] = job.raster ? aiOverDxf(job.sheet, raw, job.raster) : applyVisionReading(job.sheet, raw);
     } catch (e) {
       if ((e as Error)?.name === 'AbortError' || opts.signal?.aborted) throw e;
       sheets[k] = { ...job.sheet, flags: [...job.sheet.flags, { id: newId('f'), text: flagText('planRead.flag.readFailed', (e as Error)?.message ?? ''), itemIds: [], resolved: false }] };
