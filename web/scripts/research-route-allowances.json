@@ -738,6 +738,13 @@
         "after": "it-shipped",
         "reason": "#2900 Cross (1932) research page: its Italian gallery card",
         "module": "src/components/research/cross1932/card.ts"
+      },
+      {
+        "bytes": 400,
+        "locale": "it",
+        "after": "it-shipped",
+        "reason": "#2904 Mander, Priestley and Park (1988) research page: its Italian gallery card",
+        "module": "src/components/research/mander1988/card.ts"
       }
     ],
     "/en/tools/": [
