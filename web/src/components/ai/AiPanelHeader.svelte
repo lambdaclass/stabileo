@@ -133,7 +133,7 @@
     background: var(--st-surface-2);
     border: 1px solid var(--st-hair-strong);
     border-radius: var(--st-radius-lg);
-    box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+    box-shadow: 0 8px 24px color-mix(in srgb, var(--st-bg) 75%, transparent);
   }
   .ai-menu button {
     text-align: left;
