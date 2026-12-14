@@ -1,4 +1,4 @@
-# Irvine and Caughey (1974): the free vibrations of a suspended cable, first version
+# Irvine (1974), Caltech report DYNL-108: the free vibrations of a suspended cable, first version
 
 Route: `/research/benchmarks/irvine-1974`. Catalogue area: `seismic` (seismic and dynamics). Research, not a design
 tool. The production engine's 2D P-Delta solver (`solve_pdelta_2d`) gives the stiffness of a tensioned, sagged cable;
@@ -6,18 +6,17 @@ the modes come from a subspace iteration whose every K⁻¹ M v is a pair of P-D
 
 ## Source
 
-H. M. Irvine and T. K. Caughey, "The linear theory of free vibrations of a suspended cable", Proceedings of the Royal
-Society of London A 341, 299-315 (1974), doi:10.1098/rspa.1974.0189.
+H. M. Irvine, "Studies in the statics and dynamics of simple cable systems", EERL/DYNL-108, Dynamics Laboratory,
+California Institute of Technology, January 1974, doi:10.7907/K4Y4-8H02,
+https://authors.library.caltech.edu/records/est91-et256. Irvine's thesis, supervised by P. C. Jennings and
+T. K. Caughey. The page follows Chapter I, section B ("The linear theory of free vibrations of a parabolic cable",
+pp. 57-92), and the static examples of section A (pp. 34-36 and 51-56), read in full: the text by OCR of the scanned
+pages, the equations and numbers from the page images. Equation and page numbers are the report's. The catalogue
+summary is written from the report.
 
-The journal text was not accessible: the publisher's PDF sits behind a Cloudflare challenge, Unpaywall and Semantic
-Scholar list no open copy, and CaltechAUTHORS holds no record of the article. CaltechAUTHORS does hold H. M. Irvine,
-"Studies in the statics and dynamics of simple cable systems", report DYNL-108, Dynamics Laboratory, California
-Institute of Technology, January 1974 (record `est91-et256`): Irvine's thesis, supervised by P. C. Jennings and
-T. K. Caughey, whose Chapter I, section B ("The linear theory of free vibrations of a parabolic cable", pp. 57-92)
-develops the same theory with worked examples. Everything on the page and here was read from that report: the text
-by OCR of the scanned pages, the equations and numbers from the page images. Equation and page numbers are the
-report's. The catalogue entry keeps the journal's DOI, and its summary stays empty because the journal's own text and
-abstract were not read.
+The theory also appeared as H. M. Irvine and T. K. Caughey, "The linear theory of free vibrations of a suspended
+cable", Proc. R. Soc. Lond. A 341, 299-315 (1974); that article was not read (its PDF sits behind a Cloudflare
+challenge and no open copy exists), and nothing on the page comes from it.
 
 What the page takes from the report, all in `reference-results/paper-data.json`:
 
@@ -30,7 +29,7 @@ What the page takes from the report, all in `reference-results/paper-data.json`:
 - The linearized tension increment under a point load, h/H = 6 P* (x₁/l)(1 − x₁/l) / (1 + 12/λ²) (Eq. 1.32).
 - The worked examples: the flying fox (Examples 3 and 10), the roof cable (Examples 5 and 11) and the free-hanging
   cable of a 915 m suspension bridge (Examples 1, 2 and 9), with their printed λ², roots, periods and increments.
-- Two accuracy statements quoted from Caughey's more exact analysis: under 4 % for the antisymmetric frequencies at a
+- Two accuracy statements the report quotes from Caughey's more exact analysis: under 4 % for the antisymmetric frequencies at a
   sag of 1:8 (p. 70), under 0.2 % for the inextensible symmetric ones (p. 72).
 
 The report gives every quantity in SI with the imperial original beside it; the cases here use the imperial values,

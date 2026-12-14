@@ -5072,7 +5072,7 @@
           "exemption": {
             "kind": "single-reference",
             "issue": 1481,
-            "reviewed": "Added with the Irvine and Caughey (1974) research page",
+            "reviewed": "Added with the Irvine (1974) research page",
             "reason": "The report prints no frequency of this discrete model; the continuous theory is compared in the quantities below and in published_comparison.json."
           }
         },
@@ -5081,7 +5081,7 @@
           "unit": "-",
           "references": [
             {
-              "source": "H. M. Irvine and T. K. Caughey, \"The linear theory of free vibrations of a suspended cable\", Proc. R. Soc. Lond. A 341, 299-315 (1974), doi:10.1098/rspa.1974.0189, as written out in the Caltech report DYNL-108 (Irvine, 1974), Eq. 1.81, solved by bisection in research/benchmarks/irvine-1974/reference.py",
+              "source": "H. M. Irvine, \"Studies in the statics and dynamics of simple cable systems\", EERL/DYNL-108, California Institute of Technology, January 1974, doi:10.7907/K4Y4-8H02, Eq. 1.81, solved by bisection in research/benchmarks/irvine-1974/reference.py",
               "location": "research/benchmarks/irvine-1974/reference-results/reference.json /runs/frame10/theory/symmetric/0",
               "value": 7.2062512757,
               "unit": "-"
@@ -5103,7 +5103,7 @@
           "exemption": {
             "kind": "single-reference",
             "issue": 1481,
-            "reviewed": "Added with the Irvine and Caughey (1974) research page",
+            "reviewed": "Added with the Irvine (1974) research page",
             "reason": "The report prints the roots only for its worked examples, compared in published_comparison.json."
           }
         },
@@ -5112,7 +5112,7 @@
           "unit": "-",
           "references": [
             {
-              "source": "H. M. Irvine and T. K. Caughey, \"The linear theory of free vibrations of a suspended cable\", Proc. R. Soc. Lond. A 341, 299-315 (1974), doi:10.1098/rspa.1974.0189, as written out in the Caltech report DYNL-108 (Irvine, 1974), p. 74: the first cross-over at lambda^2 = 4 pi^2, the second at 16 pi^2",
+              "source": "H. M. Irvine, \"Studies in the statics and dynamics of simple cable systems\", EERL/DYNL-108, California Institute of Technology, January 1974, doi:10.7907/K4Y4-8H02, p. 74: the first cross-over at lambda^2 = 4 pi^2, the second at 16 pi^2",
               "location": "research/benchmarks/irvine-1974/reference-results/paper-data.json /crossovers/value",
               "value": 4.0,
               "unit": "pi^2"
@@ -5143,7 +5143,7 @@
           "unit": "-",
           "references": [
             {
-              "source": "H. M. Irvine and T. K. Caughey, \"The linear theory of free vibrations of a suspended cable\", Proc. R. Soc. Lond. A 341, 299-315 (1974), doi:10.1098/rspa.1974.0189, as written out in the Caltech report DYNL-108 (Irvine, 1974), Eq. 1.32: h/H = 6 P* (x1/l)(1 - x1/l) / (1 + 12/lambda^2)",
+              "source": "H. M. Irvine, \"Studies in the statics and dynamics of simple cable systems\", EERL/DYNL-108, California Institute of Technology, January 1974, doi:10.7907/K4Y4-8H02, Eq. 1.32: h/H = 6 P* (x1/l)(1 - x1/l) / (1 + 12/lambda^2)",
               "location": "research/benchmarks/irvine-1974/reference-results/reference.json /runs/frame10/theory/tension",
               "value": 1.25085185231,
               "unit": "-"
@@ -5165,7 +5165,7 @@
           "exemption": {
             "kind": "single-reference",
             "issue": 1481,
-            "reviewed": "Added with the Irvine and Caughey (1974) research page",
+            "reviewed": "Added with the Irvine (1974) research page",
             "reason": "The report prints the linear increment only for Examples 2 and 3, compared in published_comparison.json."
           }
         },
@@ -5174,7 +5174,7 @@
           "unit": "-",
           "references": [
             {
-              "source": "H. M. Irvine and T. K. Caughey, \"The linear theory of free vibrations of a suspended cable\", Proc. R. Soc. Lond. A 341, 299-315 (1974), doi:10.1098/rspa.1974.0189, as written out in the Caltech report DYNL-108 (Irvine, 1974), Eqs. 1.82 and 1.83: tan(w/2) = w/2, roots 2.86 pi and 4.92 pi",
+              "source": "H. M. Irvine, \"Studies in the statics and dynamics of simple cable systems\", EERL/DYNL-108, California Institute of Technology, January 1974, doi:10.7907/K4Y4-8H02, Eqs. 1.82 and 1.83: tan(w/2) = w/2, roots 2.86 pi and 4.92 pi",
               "location": "research/benchmarks/irvine-1974/reference-results/paper-data.json /inextensibleRoots/value",
               "value": 2.86,
               "unit": "pi"

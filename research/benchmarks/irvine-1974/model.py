@@ -1,4 +1,4 @@
-"""The suspended cable of Irvine and Caughey (1974) as an engine model, and the cases the engine test and the page share.
+"""The suspended cable of Irvine's Caltech report DYNL-108 (1974) as an engine model, and the cases the engine test and the page share.
 
 Writes engine/tests/benchmarks/irvine_1974.json.
 

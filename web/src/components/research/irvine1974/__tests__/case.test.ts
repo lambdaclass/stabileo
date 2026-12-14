@@ -13,7 +13,7 @@ async function engine(): Promise<Wasm> {
 
 const rel = (a: number, b: number) => Math.abs(a - b) / Math.abs(b);
 
-describe('Irvine and Caughey (1974), the cable in the page', () => {
+describe('Irvine (1974), the cable in the page', () => {
   it('builds the sample model exactly as model.py wrote it for the native test', () => {
     expect(model(benchmark.sample.run as Run)).toEqual(benchmark.sample.solver);
   });

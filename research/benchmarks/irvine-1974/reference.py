@@ -1,4 +1,4 @@
-"""Independent references for the Irvine and Caughey (1974) page, in standard-library Python with no engine code.
+"""Independent references for the Irvine (1974) page (Caltech report DYNL-108), in standard-library Python with no engine code.
 
 1. The paper's theory: lambda^2 of a cable (Eqs. 1.18 and 1.28), the symmetric in-plane frequencies from the
    transcendental Eq. 1.81, tan(w/2) = w/2 - (4 / lambda^2) (w/2)^3 with w = omega l sqrt(m / H), its root k lying

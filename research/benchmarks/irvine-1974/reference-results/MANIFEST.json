@@ -3,7 +3,7 @@
   "source": "../reference.py, ../model.py and ../README.md",
   "command": "python3 -I research/benchmarks/irvine-1974/model.py && python3 -I research/benchmarks/irvine-1974/reference.py",
   "files_sha256": {
-    "paper-data.json": "ffb32fb0412ac8b28c2a6954eccff0b7a032d56d5dfb1baa22b91263b8ee5e79",
+    "paper-data.json": "48ba60c4389ebeec5ce469c7cc0e2108bbc8c3cd76b7bd0968a866586b60572a",
     "published_comparison.json": "d2813914453426945ec937fe3e7ff3c76fc0a27abeb19d0f653f99bc8e232970",
     "reference.json": "e4bb82e96dfee1d29ceb37b07f66166b33acbe3f2fa1eb0416306b0013f02b02"
   }

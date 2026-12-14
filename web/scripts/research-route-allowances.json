@@ -757,7 +757,7 @@
         "bytes": 400,
         "locale": "it",
         "after": "it-shipped",
-        "reason": "#2911 Irvine and Caughey (1974) research page: its Italian gallery card",
+        "reason": "#2911 Irvine (1974) research page: its Italian gallery card",
         "module": "src/components/research/irvine1974/card.ts"
       }
     ],

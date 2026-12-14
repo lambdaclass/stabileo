@@ -2917,15 +2917,14 @@
   },
   {
    "id": "irvine-1974",
-   "doi": "10.1098/rspa.1974.0189",
+   "doi": "10.7907/K4Y4-8H02",
    "crossref": {
-    "title": "The linear theory of free vibrations of a suspended cable",
+    "title": "Studies in the statics and dynamics of simple cable systems",
     "authors": [
-     "H. M. Irvine",
-     "T. K. Caughey"
+     "Hilary Max Irvine"
     ],
     "year": 1974,
-    "venue": "Proceedings of the Royal Society of London. A. Mathematical and Physical Sciences"
+    "venue": "California Institute of Technology"
    },
    "area": "seismic",
    "keywords": [
@@ -2933,10 +2932,10 @@
     "cable vibration",
     "Irvine parameter",
     "modal cross-over",
-    "cable tension"
+    "cable truss"
    ],
-   "summary": "",
-   "summary_source": null,
+   "summary": "A Caltech report (EERL/DYNL-108) on single suspended cables and cable trusses whose sag is about one eighth of the span or less. It gives closed-form static responses to point and distributed loads, accurate to second order, and a linear theory of free vibrations in which one parameter, lambda squared, built from the cable's geometry and elasticity, decides the symmetric in-plane modes and where they cross the antisymmetric ones; tests on a model wire show the cross-over, and the cable truss is also studied for lateral instability under load.",
+   "summary_source": "full-text",
    "code": [],
    "data": [],
    "methods": [
@@ -2946,7 +2945,7 @@
    ],
    "dependencies": [],
    "complexity": "medium",
-   "relevance": "A sagged cable on the production engine (64 frame members on the parabola, prestrained so the dead load leaves it in place), its symmetric and antisymmetric in-plane modes found by subspace iteration over P-Delta solves and swept from a taut string to an inextensible chain; checked against the paper's frequency equation, its two cross-overs and its tension increment, and against an independent Python model of the same cable. Read from the Caltech report DYNL-108 (Irvine, 1974), which develops the same theory; the journal text was not accessible.",
+   "relevance": "The report's suspended cable on the production engine (64 frame members on the parabola, prestrained so the dead load leaves it in place), its symmetric and antisymmetric in-plane modes found by subspace iteration over P-Delta solves and swept from a taut string to an inextensible chain; checked against the report's frequency equation, its two cross-overs and its tension increment, and against an independent Python model of the same cable. Read in full from CaltechAUTHORS (https://authors.library.caltech.edu/records/est91-et256). The same theory was published by Irvine and Caughey in Proc. R. Soc. Lond. A 341 (1974), which the page has not read.",
    "status": "numerically-validated",
    "stage": "first-version",
    "reproduced_published_results": false,
