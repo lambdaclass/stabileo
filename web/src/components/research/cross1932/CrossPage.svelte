@@ -20,7 +20,7 @@
   import validation from '../../../../../research/benchmarks/cross-1932/VALIDATION.json';
   import published from '../../../../../research/benchmarks/cross-1932/reference-results/published_comparison.json';
 
-  const COLOURS: Record<Scheme, string> = { simultaneous: 'var(--rs-plot-axis)', forward: 'var(--rs-plot-ours)', backward: 'var(--rs-plot-variant)', largest: 'var(--rs-plot-exact)' };
+  const COLOURS: Record<Scheme, string> = { simultaneous: 'var(--rs-plot-axis)', forward: 'var(--rs-plot-ours)', backward: 'var(--rs-plot-ref)', largest: 'var(--rs-plot-exact)' };
   const EXACT = CYCLES + 1;
   const replayed = replayRun();
 
