@@ -923,7 +923,7 @@ jobs:
           cp $D/VALIDATION.json "$RUNNER_TEMP/mander-committed.json"
           jq '.checks = []' "$RUNNER_TEMP/mander-committed.json" > $D/VALIDATION.json
           MANDER_1988_VALIDATION_OUT="$PWD/$D/VALIDATION.json" MANDER_1988_PUBLISHED_OUT="$RUNNER_TEMP/mander-published.json" MANDER_1988_REPLAY_OUT="$RUNNER_TEMP/mander-replay.json" nix develop -c cargo test --release --locked --manifest-path engine/Cargo.toml --test solver mander_1988 -- --nocapture
-          python3 -I -c "import json, sys; c = json.load(open('$D/VALIDATION.json'))['checks']; sys.exit(len(c) != 15 or not all(x['passed'] for x in c))"
+          python3 -I -c "import json, sys; c = json.load(open('$D/VALIDATION.json'))['checks']; sys.exit(len(c) != 16 or not all(x['passed'] for x in c))"
           python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/mander-committed.json" $D/VALIDATION.json
           python3 -I research/tools/compare_evidence.py $D/reference-results/published_comparison.json "$RUNNER_TEMP/mander-published.json"
           python3 -I research/tools/compare_evidence.py $D/results/stabileo_results.json "$RUNNER_TEMP/mander-replay.json"

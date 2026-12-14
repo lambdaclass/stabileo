@@ -75,7 +75,7 @@ Default results (engine, equal to `reference.json`):
 `reference.py` (standard-library Python, no engine code) evaluates the curves and integrates the same fibre
 sections, finding the centroidal strain that carries the axial load by a bracketed root search at every
 curvature, and finds first yield and the end of each curve by bisection. `engine/tests/benchmarks/mander_1988.rs`
-writes `VALIDATION.json` (15 checks), `reference-results/published_comparison.json` (9 rows) and
+writes `VALIDATION.json` (16 checks), `reference-results/published_comparison.json` (9 rows) and
 `results/stabileo_results.json` (the replay):
 
 | Check | Tolerance | Observed |
@@ -87,6 +87,7 @@ writes `VALIDATION.json` (15 checks), `reference-results/published_comparison.js
 | Axial force at those states against the load | 1e-6 | < 2e-9 |
 | Confined columns solved as the page does (axial load and curvature prescribed), / peak | 1e-6 | < 1e-10 |
 | Strain at the core edge at the reference's first hoop fracture, / ε_cu | 1e-6 | < 5e-10 |
+| Curvature at first yield of the lowest bar under the axial load (engine, Illinois method), against the reference's bisection | 1e-6 | 5.6e-11 |
 
 Published comparison: the worked example, 1.6504 against 1.65 (tolerance 0.005, the printed precision) and
 49.51 MPa against 49.5 MPa (0.15 MPa); seven curves of Fig. 4 at their last read point against the surface,

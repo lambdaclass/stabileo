@@ -589,12 +589,14 @@ export async function curve(w: Wasm, col: Column, variant: Variant, stopped: () 
   }
   const phiEnd = good.phi;
   const points: State[] = [];
+  const found: Found[] = [];
   let from: Found = { phi: 0, x: solver.startGuess(), s: { phi: 0, eps0: 0, moment: 0, axial: 0 } };
   for (let k = 1; k <= POINTS && phiEnd > 0; k++) {
     const target = phiEnd * (k / POINTS) ** 1.5;
     try {
       from = solve(target, from);
       points.push(from.s);
+      found.push(from);
     } catch (e) {
       fail(e, `curve ${target}`);
       break;
@@ -604,20 +606,35 @@ export async function curve(w: Wasm, col: Column, variant: Variant, stopped: () 
       if (stopped()) return null;
     }
   }
-  return { points, end, phiY: firstYield(col, points), reason };
+  return { points, end, phiY: firstYield(col, found, solve), reason };
 }
 
-/** The curvature at which the lowest bar reaches the yield strain, interpolated between the computed states. */
-export function firstYield(col: Column, points: State[]): number | null {
+/** The curvature at which the lowest bar reaches the yield strain under the axial load: the Illinois method between the computed states that bracket it. */
+function firstYield(col: Column, found: Found[], solve: (phi: number, from: Found) => Found): number | null {
   const y = lowestBar(col);
   const ey = STEEL.fy / STEEL.es;
-  let last = { phi: 0, e: points.length ? -col.conf.axialLoad / col.initialEA : 0 };
-  for (const s of points) {
-    const e = s.eps0 - s.phi * y;
-    if (e >= ey) return last.phi + ((ey - last.e) * (s.phi - last.phi)) / (e - last.e);
-    last = { phi: s.phi, e };
+  const g = (s: State) => s.eps0 - s.phi * y - ey;
+  const k = found.findIndex((f) => g(f.s) >= 0);
+  if (k < 0) return null;
+  const a = k > 0 ? found[k - 1] : null;
+  const b = found[k];
+  let [pa, ga] = a ? [a.phi, g(a.s)] : [0, -ey - col.conf.axialLoad / col.initialEA];
+  let [pb, gb] = [b.phi, g(b.s)];
+  let from = a ?? b;
+  for (let it = 0; it < 100; it++) {
+    const c = (pa * gb - pb * ga) / (gb - ga);
+    try {
+      from = solve(c, from);
+    } catch {
+      return c;
+    }
+    const gc = g(from.s);
+    if (Math.abs(gc) <= 1e-13 || Math.abs(pb - pa) <= 1e-15 * pb) return c;
+    if (gc * gb < 0) [pa, ga] = [pb, gb];
+    else ga /= 2;
+    [pb, gb] = [c, gc];
   }
-  return null;
+  return pb;
 }
 
 export type Run = { params: Params; col: Column; curves: Record<Variant, Curve> };
@@ -626,10 +643,10 @@ export type Run = { params: Params; col: Column; curves: Record<Variant, Curve> 
 export function replayRun(shape: Shape): Run {
   const params = defaults(shape);
   const col = column(params);
-  const data = replay.columns[shape] as Record<Variant, number[][]>;
+  const data = replay.columns[shape] as Record<Variant, { phiY: number; points: number[][] }>;
   const curves = Object.fromEntries(VARIANTS.map((v) => {
-    const points = data[v].map(([phi, moment, eps0]) => ({ phi, moment, eps0, axial: -col.conf.axialLoad }));
-    return [v, { points, end: 'limit', phiY: firstYield(col, points) }];
+    const points = data[v].points.map(([phi, moment, eps0]) => ({ phi, moment, eps0, axial: -col.conf.axialLoad }));
+    return [v, { points, end: 'limit', phiY: data[v].phiY }];
   })) as Record<Variant, Curve>;
   return { params, col, curves };
 }

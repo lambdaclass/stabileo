@@ -114,6 +114,33 @@ pub fn at_strains(case: &Value, column: &Value, variant: &str, eps0: f64, phi: f
     drive(case, column, variant, guess, [[-1.0 / ka, 0.0], [0.0, 1.0 / kr]], |s| [s.eps0 - eps0, s.phi - phi], [1e-14 + 1e-12 * eps0.abs(), 1e-12 * phi.abs().max(1e-6)])
 }
 
+/// The curvature at which the lowest bar reaches the yield strain under the axial load, by the Illinois
+/// method between two states that bracket it.
+fn first_yield(case: &Value, column: &Value, variant: &str, lo: (f64, [f64; 2], f64), hi: (f64, f64)) -> f64 {
+    let y = column["fibers"].as_array().unwrap().iter().filter(|x| x[3] == 2).map(|x| f(&x[0])).fold(f64::INFINITY, f64::min);
+    let ey = f(&case["steel"]["fy"]) / f(&case["steel"]["es"]);
+    let kr = f(&column["rotationalSpring"]) * f(&case["length"]) / 2.0;
+    let (mut a, mut ga) = (lo.0, lo.2 - ey);
+    let (mut b, mut gb) = (hi.0, hi.1 - ey);
+    let mut x = lo.1;
+    for _ in 0..100 {
+        let c = (a * gb - b * ga) / (gb - ga);
+        let (xc, s) = at_curvature(case, column, variant, c, [x[0], x[1] + (c - a) * kr]);
+        x = xc;
+        let gc = s.eps0 - s.phi * y - ey;
+        if gc.abs() <= 1e-13 || (b - a).abs() <= 1e-15 * b.abs() {
+            return c;
+        }
+        if gc * gb < 0.0 {
+            (a, ga) = (b, gb);
+        } else {
+            ga /= 2.0;
+        }
+        (b, gb) = (c, gc);
+    }
+    panic!("{variant}: first yield does not converge");
+}
+
 fn core_edge(column: &Value) -> f64 {
     let c = &column["confinement"];
     (if column["input"]["shape"] == "circular" { f(&c["ds"]) } else { f(&c["dc"]) }) / 2000.0
@@ -149,6 +176,7 @@ fn mander_1988_confined_columns_against_the_reference() {
     check("curve", "Core and cover of both columns at seven strains: largest |engine concrete_mander stress - reference.py| / f'cc", curve_err, 1e-9);
 
     let mut replay = serde_json::Map::new();
+    let mut yield_err: f64 = 0.0;
     for (key, column) in case["cases"].as_object().unwrap() {
         let p = f(&column["confinement"]["axialLoad"]);
         let (ka, kr) = springs(&case, column);
@@ -161,10 +189,22 @@ fn mander_1988_confined_columns_against_the_reference() {
             let mut xp = xs;
             let mut prev = State { phi: 0.0, eps0: 0.0, moment: 0.0, axial: 0.0 };
             let mut points = vec![];
+            let low_bar = column["fibers"].as_array().unwrap().iter().filter(|x| x[3] == 2).map(|x| f(&x[0])).fold(f64::INFINITY, f64::min);
+            let ey = f(&case["steel"]["fy"]) / f(&case["steel"]["es"]);
+            let mut below = (0.0, [p * ka / f(&column["initialEA"]), 0.0], -p / f(&column["initialEA"]));
+            let mut above: Option<(f64, f64)> = None;
             for pt in r["points"].as_array().unwrap() {
                 let (phi, eps0) = (f(&pt["phi"]), f(&pt["eps0"]));
                 let (x, s) = at_strains(&case, column, variant, eps0, phi, [xs[0], xs[1] + (phi - prev.phi) * kr]);
                 xs = x;
+                let bar = s.eps0 - s.phi * low_bar;
+                if above.is_none() {
+                    if bar >= ey {
+                        above = Some((s.phi, bar));
+                    } else {
+                        below = (s.phi, x, bar);
+                    }
+                }
                 moment_err = moment_err.max((s.moment - f(&pt["moment"])).abs() / peak);
                 axial_err = axial_err.max((s.axial + p).abs() / p);
                 points.push(json!([round(s.phi, 9), round(s.moment, 3), round(s.eps0, 10)]));
@@ -187,11 +227,14 @@ fn mander_1988_confined_columns_against_the_reference() {
                 let reached = ((prev.eps0 - prev.phi * core_edge(column)) + eps_cu).abs() / eps_cu;
                 check(&format!("{key}-hoop-fracture"), &format!("{key} column at the reference's curvature of first hoop fracture: |engine strain at the core edge + eps_cu| / eps_cu"), reached, 1e-6);
             }
-            println!("{key} {variant}: peak {peak:.2} kN m, states {moment_err:.2e}, load-controlled {path_err:.2e}, last {:.5} 1/m {:.2} kN m", prev.phi, prev.moment);
-            variants.insert(variant.to_string(), json!(points));
+            let phi_y = first_yield(&case, column, variant, below, above.unwrap());
+            yield_err = yield_err.max((phi_y - f(&r["phiY"])).abs() / f(&r["phiY"]));
+            println!("{key} {variant}: peak {peak:.2} kN m, states {moment_err:.2e}, load-controlled {path_err:.2e}, first yield {phi_y:.6}, last {:.5} 1/m {:.2} kN m", prev.phi, prev.moment);
+            variants.insert(variant.to_string(), json!({"phiY": round(phi_y, 9), "points": points}));
         }
         replay.insert(key.clone(), Value::Object(variants));
     }
+    check("first-yield", "Curvature at first yield of the lowest bar under the axial load, 4 columns: largest |engine - reference.py| / reference", yield_err, 1e-6);
 
     let ex = &paper["fig4Example"];
     let mut published = vec![];

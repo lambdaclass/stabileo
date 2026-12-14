@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import reference from '../../../../../../research/benchmarks/mander-1988/reference-results/reference.json';
 import {
-  benchmark, column, compressiveMeridian, concreteStress, confinement, columnInput, curve, defaults, eq29, fibreRatios, fig4Curves, firstYield, paper, replay, replayRun,
+  benchmark, column, compressiveMeridian, concreteStress, confinement, columnInput, curve, defaults, eq29, fibreRatios, fig4Curves, paper, replay, replayRun,
   SectionSolver, SHAPES, steelStress, strengthRatio, VARIANTS, type Shape, type Wasm,
 } from '../case';
 
@@ -98,7 +98,7 @@ describe('Mander (1988), the columns in the browser engine', () => {
         x = r.x;
         prev = pt.phi;
         expect(Math.abs(r.s.moment - pt.moment) / peak).toBeLessThan(1e-6);
-        expect(Math.abs(r.s.moment - recorded[v][k][1])).toBeLessThan(2e-3);
+        expect(Math.abs(r.s.moment - recorded[v].points[k][1])).toBeLessThan(2e-3);
       });
     }
   });
@@ -115,7 +115,7 @@ describe('Mander (1988), the columns in the browser engine', () => {
     const ref = reference.cases.circular.confined;
     expect(rel(c!.points[39].phi, ref.phiU)).toBeLessThan(1e-6);
     c!.points.forEach((s, k) => expect(Math.abs(s.moment - ref.points[k].moment) / ref.peakMoment).toBeLessThan(1e-5));
-    expect(rel(c!.phiY!, ref.phiY)).toBeLessThan(0.02);
+    expect(rel(c!.phiY!, ref.phiY)).toBeLessThan(1e-6);
     expect(elapsed).toBeLessThan(20000);
     const ratios = fibreRatios(col, 'confined', c!.points[39]);
     const concrete = ratios.filter((_, i) => col.section.fibers[i][3] !== 2);
@@ -129,7 +129,6 @@ describe('Mander (1988), the columns in the browser engine', () => {
   it('replays the native run with its first yield', () => {
     const run = replayRun('circular');
     expect(run.curves.confined.points).toHaveLength(40);
-    expect(rel(run.curves.confined.phiY!, reference.cases.circular.confined.phiY)).toBeLessThan(0.02);
-    expect(firstYield(run.col, [])).toBeNull();
+    expect(rel(run.curves.confined.phiY!, reference.cases.circular.confined.phiY)).toBeLessThan(1e-6);
   });
 });

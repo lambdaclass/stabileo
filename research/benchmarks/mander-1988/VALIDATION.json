@@ -104,6 +104,13 @@
       "observed": 7.16e-10,
       "passed": true,
       "tolerance": 1e-6
+    },
+    {
+      "id": "first-yield",
+      "metric": "Curvature at first yield of the lowest bar under the axial load, 4 columns: largest |engine - reference.py| / reference",
+      "observed": 5.6e-11,
+      "passed": true,
+      "tolerance": 1e-6
     }
   ]
 }
