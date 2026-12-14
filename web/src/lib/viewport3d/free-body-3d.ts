@@ -38,7 +38,7 @@ export function freeBodyActions3D(opts: {
   basis: DespieceBasis;
   resultant: boolean;
   showReactions: boolean;
-  loads?: Load[];
+  loads?: readonly Load[];
   /** Write a load intensity or force with its unit. */
   loadText: (v: number, q: 'force' | 'distributedLoad' | 'moment') => string;
   /**

@@ -139,9 +139,12 @@ describe('the summary the picker shows', () => {
    * here — where the decision is — instead of silently rendering a step that
    * does not exist.
    */
-  it('assumes two bands, and every catalogued grade has exactly two', () => {
+  it('quotes every step of a grade with more than two bands', () => {
+    const three = BANDED.find((g) => g.id === 'as-3679-300')!;
+    expect(bandSummary({ thicknessBands: three.byThickness, bandStandard: three.bandStandard })!.tail).toBe('(>11mm: 300, >17mm: 280)');
     for (const g of BANDED) {
-      expect(g.byThickness!.length, `${g.designation} — bandSummary would skip a step`).toBe(2);
+      const steps = bandSummary({ thicknessBands: g.byThickness, bandStandard: g.bandStandard })!.tail.split(',').length;
+      expect(steps, g.designation).toBe(g.byThickness!.length - 1);
     }
   });
 });

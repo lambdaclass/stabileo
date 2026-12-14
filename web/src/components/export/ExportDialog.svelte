@@ -20,13 +20,18 @@
   function onKey(e: KeyboardEvent) {
     if (open && e.key === 'Escape') open = false;
   }
+
+  function atBody(node: HTMLElement) {
+    document.body.appendChild(node);
+    return { destroy: () => node.remove() };
+  }
 </script>
 
 <svelte:window onkeydown={onKey} />
 
 {#if open}
   <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
-  <div class="xd-overlay" onclick={() => (open = false)}>
+  <div class="xd-overlay" use:atBody onclick={() => (open = false)}>
     <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
     <div class="xd" role="dialog" aria-modal="true" aria-label={title} data-testid={testid} style:width={`min(${width}px, 100%)`} onclick={(e) => e.stopPropagation()}>
       <h3>{title}</h3>
@@ -83,7 +88,7 @@
     cursor: pointer;
   }
   .xd-actions :global(button:hover:not(:disabled)) { color: var(--st-text); border-color: var(--st-text-3); }
-  .xd-actions :global(button.primary) { background: var(--st-accent); border-color: var(--st-accent); color: var(--st-text-on-accent); font-weight: 600; }
-  .xd-actions :global(button.primary:hover:not(:disabled)) { background: var(--st-accent-hover); color: var(--st-text-on-accent); }
+  .xd-actions :global(button.primary) { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); font-weight: 600; }
+  .xd-actions :global(button.primary:hover:not(:disabled)) { background: var(--st-accent-fill-hover); color: var(--st-text-on-accent); }
   .xd-actions :global(button:disabled) { opacity: 0.45; cursor: not-allowed; }
 </style>

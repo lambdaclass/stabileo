@@ -16,7 +16,8 @@ import { solveLimit, type LimitSolution } from '../plastic/solve-limit';
 import { limitModel, asMechanism, type LimitModel, type Mechanism, type Elementary, type Distribution } from '../plastic/limit';
 import { workRow, dot } from '../plastic/kinematics';
 import { checkPoints, momentAt } from '../plastic/sections';
-import { plasticCollapse2D } from '../plastic-collapse';
+import { plasticCollapse2D, certifiedCollapse2D, type CertifiedCollapse } from '../plastic-collapse';
+import { PlasticSolverUnavailable } from '../wasm-solver';
 
 export const MAX_SECTIONS = 20;
 export const MAX_MECHANISMS = 10;
@@ -32,7 +33,7 @@ export function plasticApplies(ctx: MethodContext): Applicability {
   const { input, pm } = ctx;
   const frames = [...pm.members.values()].filter((m) => !m.truss);
   if (!frames.length) return no('course.plastic.req.frames');
-  if ((input.constraints?.length ?? 0) > 0 || (input.connectors?.size ?? 0) > 0) return no('course.plastic.req.links');
+  if ((input.constraints?.length ?? 0) > 0 || (input.connectors?.size ?? 0) > 0) return { ok: false, reason: tx('course.plastic.req.links'), issue: 758 };
   for (const s of pm.supports.values()) if (s.type === 'spring') return no('course.plastic.req.springs');
   if (input.loads.some((l) => l.type === 'pointOnElement' && Math.abs(l.data.my ?? 0) > 1e-12)) return no('course.plastic.req.couples');
   if (!input.loads.some((l) => l.type === 'nodal' || l.type === 'pointOnElement' || l.type === 'distributed')) return no('course.plastic.req.loads');
@@ -42,7 +43,18 @@ export function plasticApplies(ctx: MethodContext): Applicability {
   const lm = limitModel(input, mp);
   if (lm.N > MAX_SECTIONS) return no('course.plastic.req.size', { n: lm.N, max: MAX_SECTIONS });
   if (lm.m > MAX_MECHANISMS) return no('course.plastic.req.mechanisms', { n: lm.m, max: MAX_MECHANISMS });
-  return { ok: false, reason: tx('knownIssue.PL-2D-INVARIANCE'), issue: 758 };
+  return certifiedCollapse(input, mp, solveLimit(input, mp));
+}
+
+function certifiedCollapse(input: MethodContext['input'], mp: (member: number) => number, teaching: LimitSolution | null): Applicability {
+  let check: CertifiedCollapse;
+  try { check = certifiedCollapse2D(input, mp, () => Infinity); } catch (error) {
+    if (error instanceof PlasticSolverUnavailable) return no('pro.wasmNotReady');
+    throw error;
+  }
+  if (check.kind === 'refused') return { ok: false, reason: tx('knownIssue.PL-2D-INVARIANCE'), issue: 758 };
+  if (check.kind === 'exact' && teaching && teaching.best.lambda >= check.limit.lambda && teaching.best.lambda <= check.limit.lambdaUpper) return { ok: true };
+  return no('course.plastic.doc.inconclusive');
 }
 
 export interface PlasticCase {
@@ -64,7 +76,8 @@ export const noSolutionNote = (pc: PlasticCase): Block =>
 
 export function solveCase(ctx: MethodContext): PlasticCase {
   const mp = mpOfContext(ctx);
-  const sol = solveLimit(ctx.input, mp);
+  const candidate = solveLimit(ctx.input, mp);
+  const sol = candidate && certifiedCollapse(ctx.input, mp, candidate).ok ? candidate : null;
   let incrementalResult: PlasticCase['incrementalResult'] = null;
   try { incrementalResult = plasticCollapse2D(ctx.input, { mp, np: () => Infinity }); } catch { incrementalResult = null; }
   const verified = !!incrementalResult && incrementalResult.isMechanism && !incrementalResult.unresolved && Number.isFinite(incrementalResult.collapseFactor) && incrementalResult.collapseFactor > 0;
