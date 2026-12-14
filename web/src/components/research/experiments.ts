@@ -181,6 +181,48 @@ export const EXPERIMENTS: Experiment[] = [
     code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/timoshenko-1921',
   },
   {
+    paperId: 'marshall-1982', path: '/research/case-studies/marshall-1982',
+    name: 'Hyatt Regency walkways: one connection carried two floors', hook: 'The 1981 collapse rebuilt from the federal investigation: the hanger detail as built doubled the load on the fourth floor connections.',
+    thumbnail: 'research-thumbs/marshall-1982.svg', thumbnailAlt: 'The walkways and their hanger rods coloured by the force they carry, from our run', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/case-studies/marshall-1982',
+  },
+  {
+    paperId: 'burland-2003', path: '/research/case-studies/burland-2003',
+    name: 'Leaning Tower of Pisa: a tower on the verge of leaning instability', hook: 'The tower as the inverted pendulum of the committee that stabilised it: the lean grows without bound as the ground’s stiffness nears its critical value.',
+    thumbnail: 'research-thumbs/burland-2003.svg', thumbnailAlt: 'The tower leaning on its foundation springs, coloured by bending moment, from our run', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/case-studies/burland-2003',
+  },
+  {
+    paperId: 'park-2019', path: '/research/case-studies/park-2019',
+    name: 'Citicorp Center: face wind and corner wind', hook: 'A tower on four mid-side legs: turned to a corner, the same wind unloads the legs and loads the chevron braces; the wind tunnel’s peaks are smaller at the corner.',
+    thumbnail: 'research-thumbs/park-2019.svg', thumbnailAlt: 'The tower on its mid-side legs with the chevron braces coloured by axial force under a corner wind, from our run', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/case-studies/park-2019',
+  },
+  {
+    paperId: 'jakobsen-1994', path: '/research/case-studies/jakobsen-1994',
+    name: 'Sleipner A: the shear the coarse mesh missed', hook: 'A tricell wall failed in shear at its end; the elements next to the joint read half that shear on the coarse mesh.',
+    thumbnail: 'research-thumbs/jakobsen-1994.svg', thumbnailAlt: 'A sixth of a Sleipner A tricell in triangles, coloured by shear stress, from our run', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/case-studies/jakobsen-1994',
+  },
+  {
+    paperId: 'billah-1991', path: '/research/case-studies/billah-1991',
+    name: 'Tacoma Narrows: the flutter textbooks called resonance', hook: 'The bridge twisted apart in a steady 42 mph wind: self-excited torsional flutter, with modes from the engine and the paper’s flutter derivative.',
+    thumbnail: 'research-thumbs/billah-1991.svg', thumbnailAlt: 'The Tacoma Narrows Bridge with its deck twisting in the one-node torsional mode, from our run', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/case-studies/billah-1991',
+  },
+  {
+    paperId: 'seed-1988', path: '/research/case-studies/seed-1988',
+    name: 'Mexico City 1985: a lake bed in tune with its buildings', hook: 'The soft lake-bed clay amplified the 1985 shaking around 2 s: the site period from the engine, and frames of 3 to 25 storeys on the spectra recorded that day.',
+    thumbnail: 'research-thumbs/seed-1988.svg', thumbnailAlt: 'A twelve-storey frame deformed by the SCT spectrum over the soil column in its first mode, from our run', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/case-studies/seed-1988',
+  },
+  {
+    paperId: 'cross-1932', path: '/research/benchmarks/cross-1932',
+    name: 'Hardy Cross: moment distribution, cycle by cycle', hook: 'Lock every joint, release them, carry half over: Cross’s 1932 frame and his Table 1 against the engine’s exact answer, cycle by cycle, and a two-storey bent corrected for sway.',
+    thumbnail: 'research-thumbs/cross-1932.svg', thumbnailAlt: 'Cross’s frame of Fig. 1 with its bending-moment diagram, from our run', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/cross-1932',
+  },
+  {
     paperId: 'turner-1956', path: '/research/benchmarks/turner-1956',
     name: 'The first finite element', hook: 'Constant-strain triangles converge on a cantilever.',
     thumbnail: 'research-thumbs/turner-1956.svg', thumbnailAlt: 'Cantilever meshed with triangles and coloured by von Mises stress from our run', thumbnailQuery: '',
