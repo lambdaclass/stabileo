@@ -58,14 +58,22 @@
     const [x0, z0, x1, z1] = bounds(result.built);
     return Math.max(x1 - x0, z1 - z0);
   });
+  const span = $derived.by(() => {
+    const [x0, z0, x1, z1] = bounds(result.built);
+    return Math.min(x1 - x0, z1 - z0);
+  });
   const peakMoment = $derived(Math.max(1e-9, ...[result.locked, result.exact, ...(p ? [p.free] : [])].flatMap((s) => Object.values(s.moments).flat().map(Math.abs))));
   const peakShift = $derived(Math.max(1e-12, ...[result.exact, ...(p ? [p.free] : [])].flatMap((s) => s.shape.map(Math.abs))) * 1e-6);
   const scale = $derived(isPilkey ? Math.max(1, Math.round((0.04 * extent) / peakShift / 10) * 10) : 0);
-  const geo = $derived(geometry(result.built, shown, scale, (0.16 * extent) / peakMoment));
+  const size = $derived((0.22 * span) / peakMoment);
+  const geo = $derived(geometry(result.built, shown, scale, size));
   const view = $derived.by((): [number, number, number, number] => {
-    const [x0, z0, x1, z1] = bounds(result.built);
-    const pad = 0.16 * extent;
-    return narrow ? [x0 - 0.06 * extent, z0 - 0.55 * extent, x1 + 0.06 * extent, z1 + 0.12 * extent] : [x0 - pad, z0 - pad, x1 + pad, z1 + pad];
+    const xy = [result.locked, result.exact, ...(p ? [p.free] : [])].flatMap((s) => geometry(result.built, s, scale, size).xy);
+    const xs = xy.filter((_, k) => k % 2 === 0);
+    const zs = xy.filter((_, k) => k % 2 === 1);
+    const [x0, z0, x1, z1] = [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)];
+    const pad = 0.06 * extent;
+    return narrow ? [x0 - pad, z0 - 0.5 * (z1 - z0) - pad, x1 + pad, z1 + pad] : [x0 - pad, z0 - pad, x1 + pad + 0.22 * (x1 - x0), z1 + pad];
   });
   const order = $derived((params.scheme === 'backward' ? [...result.built.free].reverse() : result.built.free).join(' → '));
 
