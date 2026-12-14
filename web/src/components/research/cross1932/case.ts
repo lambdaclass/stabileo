@@ -366,7 +366,7 @@ export const stateEnds = (s: State, b: Built): Ends => crossEnds(toCw(s, b));
 
 export const largestDifference = (a: State, c: State) => Math.max(...Object.keys(a.moments).flatMap((k) => a.moments[k].map((v, i) => Math.abs(v - c.moments[k][i]))));
 
-/** The viewer's lines: every member at its stations, displaced by `scale` times its displacements; then its moment diagram drawn on the tension side, `size` metres per kN m, with an ordinate at each station. Values are the moments. */
+/** The viewer's lines: every member at its stations (value 0), displaced by `scale` times its displacements; then its moment diagram drawn on the tension side, `size` metres per kN m, with an ordinate at each station, valued by the moment there. */
 export function geometry(b: Built, s: State, scale: number, size: number) {
   const xy: number[] = [];
   const displacement: number[] = [];
@@ -390,7 +390,7 @@ export function geometry(b: Built, s: State, scale: number, size: number) {
       const [, x, z] = b.nodes[id - 1];
       const [dx, dz] = [s.shape[2 * (id - 1)] * 1e-6 * scale, s.shape[2 * (id - 1) + 1] * 1e-6 * scale];
       const v = s.moments[m.name][k];
-      base.push(push(x, z, dx, dz, v));
+      base.push(push(x, z, dx, dz, 0));
       diagram.push(push(x - nx * v * size, z - nz * v * size, dx, dz, v));
     });
     for (let k = 0; k < chain.length; k++) {

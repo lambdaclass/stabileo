@@ -3,7 +3,6 @@ import { crossCard } from './card';
 export const en = {
   title: crossCard.en.title,
   lead: crossCard.en.hook,
-  citation: '”, the method run on',
   referenceLabel: 'Slope deflection and distribution (Python)',
   publishedLabel: 'The paper and Pilkey’s discussion',
   paperTitle: 'Arithmetic instead of equations',
@@ -83,7 +82,8 @@ export const en = {
   stageLabel: 'Pilkey’s steps',
   stages: { held: 'Held against sway', corrected: 'Corrected for sway' } as Record<string, string>,
   viewerTitle: 'Bending moment',
-  viewerNote: 'Moment diagram on the tension side of each member, coloured by moment (positive: sagging, in Cross’s sign). The members are drawn deformed, {scale} times larger.',
+  viewerNote: 'Moment diagram on the tension side of each member, coloured by moment (positive: sagging, in Cross’s sign).',
+  viewerNoteSway: 'Moment diagram on the tension side of each member, coloured by moment (positive: sagging, in Cross’s sign). The members are drawn deformed, {scale} times larger.',
   statusCycle: 'Cycle',
   statusUnbalance: 'Largest unbalance',
   readoutTitle: 'This cycle',

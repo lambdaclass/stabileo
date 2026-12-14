@@ -20,7 +20,7 @@
   import validation from '../../../../../research/benchmarks/cross-1932/VALIDATION.json';
   import published from '../../../../../research/benchmarks/cross-1932/reference-results/published_comparison.json';
 
-  const COLOURS: Record<Scheme, string> = { simultaneous: 'var(--rs-plot-ours)', forward: 'var(--rs-plot-ref)', backward: 'var(--rs-plot-variant)', largest: 'var(--rs-plot-exact)' };
+  const COLOURS: Record<Scheme, string> = { simultaneous: 'var(--rs-plot-axis)', forward: 'var(--rs-plot-ours)', backward: 'var(--rs-plot-variant)', largest: 'var(--rs-plot-exact)' };
   const EXACT = CYCLES + 1;
   const replayed = replayRun();
 
@@ -60,8 +60,8 @@
   });
   const peakMoment = $derived(Math.max(1e-9, ...[result.locked, result.exact, ...(p ? [p.free] : [])].flatMap((s) => Object.values(s.moments).flat().map(Math.abs))));
   const peakShift = $derived(Math.max(1e-12, ...[result.exact, ...(p ? [p.free] : [])].flatMap((s) => s.shape.map(Math.abs))) * 1e-6);
-  const scale = $derived(Math.max(1, Math.round((0.04 * extent) / peakShift / 10) * 10));
-  const geo = $derived(geometry(result.built, shown, scale, (0.11 * extent) / peakMoment));
+  const scale = $derived(isPilkey ? Math.max(1, Math.round((0.04 * extent) / peakShift / 10) * 10) : 0);
+  const geo = $derived(geometry(result.built, shown, scale, (0.16 * extent) / peakMoment));
   const view = $derived.by((): [number, number, number, number] => {
     const [x0, z0, x1, z1] = bounds(result.built);
     const pad = 0.16 * extent;
@@ -106,7 +106,7 @@
     const exact = stateEnds(result.exact, result.built);
     const paperCase = isPaperFrame(result.params.cross);
     return paper.table1.rows.map((key, k) => ({
-      key: key.replace(':', ' '),
+      key: key.includes(':') ? `${key.split(':')[0]} (${key.split(':')[1]})` : key,
       cross: paperCase && tableCycle <= 6 ? paper.table1.values[tableCycle - 1][k] : null,
       ours: tableEntry(result.built, crossEnds(row.balanced!), key),
       exact: tableEntry(result.built, exact, key),
@@ -232,7 +232,7 @@
   });
 </script>
 
-<ExperimentShell paperId="cross-1932" name={t.title} lead={t.lead} introInArticle compactHeader locale={publicI18n.locale} citationRelation={t.citation}
+<ExperimentShell paperId="cross-1932" name={t.title} lead={t.lead} introInArticle compactHeader locale={publicI18n.locale}
   sourcePath="research/benchmarks/cross-1932"
   referenceLabel={t.referenceLabel} publishedLabel={t.publishedLabel}
   verification={{ reference: { kind: 'checks', passed, total: validation.checks.length, href: '#checks' } }}
@@ -268,7 +268,7 @@
         range={{ min: -peakMoment, max: peakMoment }} colourMap="diverging" title={t.viewerTitle} unit="kN·m" displacement={geo.displacement} deformScale={1} lineWidth={3} {view}
         status={[{ label: t.statusCycle, value: shownStep >= EXACT ? t.exactLabel : num(shownStep) }, { label: t.statusUnbalance, value: qty(unbalance, 'kN·m', { dp: 2 }) }]}
         height="clamp(18rem, 44dvh, 26rem)" ariaLabel={t.alt} oninteract={() => playback.interact()} />
-      <p class="hint">{fill(t.viewerNote, { scale: num(scale) })}</p>
+      <p class="hint">{isPilkey ? fill(t.viewerNoteSway, { scale: num(scale) }) : t.viewerNote}</p>
       <section>
         {#if isPilkey}
           <Segmented label={t.stageLabel} options={['held', 'corrected'].map((s) => ({ id: s, label: t.stages[s] }))} bind:value={stageChoice} onchange={() => { playback.interact(); stage = stageChoice as typeof stage; }} />
@@ -358,7 +358,7 @@
   .param { display: flex; flex-direction: column; font-size: 0.85rem; }
   .param input { width: 100%; min-height: 44px; margin: 0; }
   .hint { font-size: 0.8rem; color: var(--fg-2); margin: 0.2rem 0; }
-  .muted { color: var(--fg-2); }
+  .muted { color: var(--fg-2); margin-left: 0.3em; }
   .alert { color: var(--st-warning, #b7791f); font-weight: 600; }
   .readout { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.2rem 0.75rem; margin: 0; font-size: 0.85rem; }
   .readout dt { color: var(--fg-2); }
