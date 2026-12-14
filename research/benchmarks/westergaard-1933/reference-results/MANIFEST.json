@@ -4,7 +4,7 @@
   "command": "python3 -I research/benchmarks/westergaard-1933/model.py && python3 -I research/benchmarks/westergaard-1933/reference.py",
   "files_sha256": {
     "paper-data.json": "b7947e3e42b2a469b27a94f5104583a59d6319fc340f132ab0931ab2f742ae3b",
-    "published_comparison.json": "3fb38f9a7885f223e1317287812df91b2141da33527c031a0e876c0db3e30495",
-    "reference.json": "d103c883ef4aba4cc0d5b696e7706dd1a7a5eaaf519d99a00c49441726330579"
+    "published_comparison.json": "382f1dee3ff9a13945e4fdf4684cc3b522dedd80a78c1f01a953c4672dd195ac",
+    "reference.json": "af1950a1a58760901e318022cb9fa02fb72337536a716d4bf65b191586ffa3db"
   }
 }

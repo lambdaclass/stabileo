@@ -5380,13 +5380,13 @@
             {
               "source": "The same slice assembled again (constant-strain membrane with the drilling penalty) and solved by a banded Cholesky factor in standard-library Python (research/benchmarks/westergaard-1933/reference.py)",
               "location": "research/benchmarks/westergaard-1933/reference-results/reference.json /dam/statics/water/crest/0",
-              "value": 0.130515925481,
+              "value": 0.1305159255,
               "unit": "m"
             }
           ],
           "tolerance": {
             "relative": 1e-08,
-            "justification": "Same discrete model on both sides; the residual is round-off and the twelve digits of reference.json (observed 4.2e-12).",
+            "justification": "Same discrete model on both sides; the residual is round-off and the ten digits of reference.json (observed 2.6e-10).",
             "evidence": "research/benchmarks/westergaard-1933/VALIDATION.json"
           },
           "test_tolerances": [
@@ -5411,13 +5411,13 @@
             {
               "source": "The sum of the applied nodal loads of each case, written by research/benchmarks/westergaard-1933/model.py",
               "location": "research/benchmarks/westergaard-1933/reference-results/reference.json /dam/statics/gravity/reactions/0/1",
-              "value": 29142.8117592,
+              "value": 29142.81176,
               "unit": "kN"
             }
           ],
           "tolerance": {
             "relative": 1e-09,
-            "justification": "Exact statics of a linear solve; round-off only (observed 7.4e-14).",
+            "justification": "Exact statics of a linear solve; round-off only (observed 3.6e-14).",
             "evidence": "research/benchmarks/westergaard-1933/VALIDATION.json"
           },
           "test_tolerances": [
@@ -5442,13 +5442,13 @@
             {
               "source": "Subspace iteration with a Rayleigh-Ritz step on reference.py's own stiffness and lumped masses",
               "location": "research/benchmarks/westergaard-1933/reference-results/reference.json /dam/modes/full/periods/0",
-              "value": 0.76541245877,
+              "value": 0.7654124588,
               "unit": "s"
             }
           ],
           "tolerance": {
             "relative": 1e-08,
-            "justification": "Converged eigenpairs of the same discrete model on both sides (observed 1.6e-12).",
+            "justification": "Converged eigenpairs of the same discrete model on both sides (observed 8.5e-11).",
             "evidence": "research/benchmarks/westergaard-1933/VALIDATION.json"
           },
           "test_tolerances": [
@@ -5504,7 +5504,7 @@
             {
               "source": "Eqs. 37 and 39 of the paper summed to 200 000 terms in reference.py",
               "location": "research/benchmarks/westergaard-1933/reference-results/reference.json /paper/table2/600/4",
-              "value": 658.302381843,
+              "value": 658.3023818,
               "unit": "ton/ft"
             },
             {
@@ -5516,7 +5516,7 @@
           ],
           "tolerance": {
             "relative": 1e-08,
-            "justification": "The face loads integrate Eq. 31 exactly over each segment with 20 000 terms, whose tail is below 1e-9 of the sums (observed 3.4e-10).",
+            "justification": "The face loads integrate Eq. 31 exactly over each segment with 20 000 terms, whose tail is below 1e-9 of the sums (observed 3.6e-10).",
             "evidence": "research/benchmarks/westergaard-1933/VALIDATION.json"
           },
           "test_tolerances": [
@@ -5535,19 +5535,19 @@
             {
               "source": "The same closed forms in reference.py",
               "location": "research/benchmarks/westergaard-1933/reference-results/reference.json /paper/table2/600/5",
-              "value": 0.00729452016578,
+              "value": 0.007294520166,
               "unit": "ton/ft³"
             }
           ],
           "tolerance": {
-            "relative": 1e-10,
-            "justification": "Same series in two languages, both summed backwards to 200 000 terms (observed 3.3e-12).",
+            "relative": 1e-09,
+            "justification": "Same series in two languages, both summed backwards to 200 000 terms; reference.json keeps ten significant digits (observed 3.4e-10).",
             "evidence": "research/benchmarks/westergaard-1933/VALIDATION.json"
           },
           "test_tolerances": [
             {
               "file": "engine/tests/benchmarks/westergaard_1933.rs",
-              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*closed_err,\\s*(1e\\-10)\\)"
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*closed_err,\\s*(1e\\-9)\\)"
             }
           ],
           "independent_of_derivation": false,

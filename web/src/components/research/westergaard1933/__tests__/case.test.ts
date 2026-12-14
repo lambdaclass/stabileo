@@ -21,7 +21,7 @@ describe('Westergaard (1933) in the page', () => {
     expect(solverFor(DEFAULT.depth)).toEqual(shared.sample);
   });
 
-  it('builds the four load cases and the body of water as model.py does', () => {
+  it('builds the four load cases and the body of water as model.py does (the earthquake loads and masses to its ten digits)', () => {
     const cases = loadCases(DEFAULT.depth, DEFAULT.period);
     for (const k of LOADS) {
       const ours = cases[k];
@@ -29,13 +29,13 @@ describe('Westergaard (1933) in the page', () => {
       expect(ours.map((l) => l.data.nodeId)).toEqual(theirs.map((l) => l.data.nodeId));
       const scale = Math.max(...theirs.map((l) => Math.abs(l.data.fx) + Math.abs(l.data.fy)));
       ours.forEach((l, i) => {
-        expect(Math.abs(l.data.fx - theirs[i].data.fx) / scale).toBeLessThan(1e-12);
-        expect(Math.abs(l.data.fy - theirs[i].data.fy) / scale).toBeLessThan(1e-12);
+        expect(Math.abs(l.data.fx - theirs[i].data.fx) / scale).toBeLessThan(1e-9);
+        expect(Math.abs(l.data.fy - theirs[i].data.fy) / scale).toBeLessThan(1e-9);
       });
     }
     const added = addedMass(DEFAULT.depth);
     expect(added.map((a) => a.nodeId)).toEqual(shared.addedMass.map((a) => a.nodeId));
-    added.forEach((a, i) => expect(rel(a.massX, shared.addedMass[i].massX)).toBeLessThan(1e-12));
+    added.forEach((a, i) => expect(rel(a.massX, shared.addedMass[i].massX)).toBeLessThan(1e-9));
   });
 
   it('sums the paper\'s series to Table 2 (h = 600 ft, T = 4/3 s) as reference.py does', () => {
@@ -46,8 +46,8 @@ describe('Westergaard (1933) in the page', () => {
     expect(rel(s.m0 / TON / 600 ** 3, col['5'])).toBeLessThan(1e-9);
     expect(rel(s.p0 / (TON_FT / FT) / 600, col['1'])).toBeLessThan(1e-9);
     expect(rel(pressure(h, DEFAULT.period, h / 2, 200000) / s.p0, reference.paper.halfDepthRatio)).toBeLessThan(1e-6);
-    expect(rel(resonanceDepth(1) / FT, reference.paper.quarterWaveFt)).toBeLessThan(1e-12);
-    expect(rel(beamPeriod(200 * FT), reference.paper.beamPeriodS)).toBeLessThan(1e-12);
+    expect(rel(resonanceDepth(1) / FT, reference.paper.quarterWaveFt)).toBeLessThan(1e-9);
+    expect(rel(beamPeriod(200 * FT), reference.paper.beamPeriodS)).toBeLessThan(1e-9);
   });
 
   it('runs live in the engine to the replay, and the replay matches reference.py', async () => {

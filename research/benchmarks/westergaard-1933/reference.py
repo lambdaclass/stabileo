@@ -13,6 +13,8 @@ Two parts, neither calling the engine:
   stiffness, the four load cases by forward and back substitution, and the lowest modes by subspace iteration with a
   Rayleigh-Ritz step (Jacobi rotations), with and without the body of water of Fig. 3.
 
+reference.json keeps ten significant digits, so it regenerates identically on any platform's libm.
+
 Usage: python3 -I research/benchmarks/westergaard-1933/reference.py
 """
 import json
@@ -50,14 +52,14 @@ def sums(h, t):
 
 def table2_column(h, t, alpha):
     s1, q, s4 = sums(h, t)
-    p = 8 * W_US / math.pi**2 * s1
-    shear = 16 * W_US / math.pi**3 * q
-    moment = W_US * (16 * q / math.pi**3 - 32 / math.pi**4 * s4)
+    p = 8 * W_US / (math.pi * math.pi) * s1
+    shear = 16 * W_US / (math.pi * math.pi * math.pi) * q
+    moment = W_US * (16 * q / (math.pi * math.pi * math.pi) - 32 / (math.pi * math.pi * math.pi * math.pi) * s4)
     c = 15 * moment / 4
-    root = math.sqrt(1 - 0.72 * (h / (1000 * t)) ** 2)
+    root = math.sqrt(1 - 0.72 * (h / (1000 * t)) * (h / (1000 * t)))
     parabola = 0.0255 / root
     return {
-        "1": p, "2": p * alpha * h, "3": shear, "4": shear * alpha * h * h, "5": moment, "6": moment * alpha * h**3,
+        "1": p, "2": p * alpha * h, "3": shear, "4": shear * alpha * h * h, "5": moment, "6": moment * alpha * h * h * h,
         "7": c, "8": c * root, "9": parabola, "10": 2 / 3 * parabola, "11": 4 / 15 * parabola,
     }
 
@@ -81,7 +83,7 @@ def paper_values():
         columns[str(col)] = table2_column(h, t2["periodS"], t2["alpha"])
     pre = pr["preliminaryPressureTonFt2"]
     amp = pr["damAmplitudeFt"]
-    r = amp["alpha"] * G_US * amp["periodS"] ** 2 / (4 * math.pi**2)
+    r = amp["alpha"] * G_US * amp["periodS"] * amp["periodS"] / (4 * (math.pi * math.pi))
     t1 = pr["table1"]
     h1 = t1["depthFt"]
     approx = [r * (2 * math.log(10) / math.pi * math.log10(h1 / x) + 2 / math.pi * math.log(4 / math.pi)) for x in t1["distancesFt"]]
@@ -97,7 +99,7 @@ def paper_values():
         "damAmplitudeFt": r,
         "table1": {"eq30": approx, "eq29": exact},
         "halfDepthRatio": pressure_ratio(half["depthFt"], half["periodS"], half["depthFt"] / 2),
-        "beamPeriodS": beam["heightFt"] ** 2 / (2000 * beam["baseOverHeight"] * beam["heightFt"]),
+        "beamPeriodS": beam["heightFt"] * beam["heightFt"] / (2000 * beam["baseOverHeight"] * beam["heightFt"]),
         "bodyOfWater": 0.02734 / W_US,
         "bodyOfConcrete": 0.875 * W_US * K_US["tonLb"] / K_US["concreteWeightLbFt3"],
     }
@@ -371,7 +373,7 @@ def reaction_forces(solver, index, u, base):
     return out
 
 
-def rounded(v, digits=12):
+def rounded(v, digits=10):
     if isinstance(v, dict):
         return {k: rounded(x, digits) for k, x in v.items()}
     if isinstance(v, list):

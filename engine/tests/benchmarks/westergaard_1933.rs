@@ -335,7 +335,7 @@ fn westergaard_1933_dam_against_the_reference() {
     for (k, v) in pv.table1.iter().enumerate() {
         closed_err = closed_err.max(rel(*v, f(&rp["table1"]["eq30"][k])));
     }
-    check("closed-forms", "The paper's closed forms evaluated here (Table 2, Table 1 by Eq. 30, Eqs. 9, 12, 22, 24, the pressure at half depth, the beam period, Eqs. 53 and 54) against reference.py: largest relative difference", closed_err, 1e-10);
+    check("closed-forms", "The paper's closed forms evaluated here (Table 2, Table 1 by Eq. 30, Eqs. 9, 12, 22, 24, the pressure at half depth, the beam period, Eqs. 53 and 54) against reference.py: largest relative difference", closed_err, 1e-9);
 
     let pr = &paper_data["printed"];
     let mut published = vec![];

@@ -145,11 +145,11 @@
       "unit": "ton/ft"
     },
     {
-      "computed": 658.302381753,
+      "computed": 658.302381738,
       "id": "table2-4-600",
       "metric": "relative difference",
       "name": "Table 2, item 4, h = 600 ft: Q0 from the engine's base reactions",
-      "observed": 3.6180358499297544e-6,
+      "observed": 3.6180130640341815e-6,
       "passed": true,
       "reference": 658.3,
       "source": "p. 428: Q0 = 658.3",
@@ -229,11 +229,11 @@
       "unit": "ft·ton/ft"
     },
     {
-      "computed": 157561.635527024,
+      "computed": 157561.635524991,
       "id": "table2-6-600",
       "metric": "relative difference",
       "name": "Table 2, item 6, h = 600 ft: M0 from the engine's base reactions",
-      "observed": 0.00024342939705591763,
+      "observed": 0.00024342940995559955,
       "passed": true,
       "reference": 157600.0,
       "source": "p. 428: M0 = 157600",

@@ -10,6 +10,8 @@ to the crest. The nodes of the base are fixed; every other node keeps its two in
 the engine's shell carries with a small penalty (G t / 1000) against the membrane's own rotation. Poisson's
 ratio (0.2) is ours: the paper does not use one. Masses are the engine's (lumped, a third of a triangle to each node).
 The paper's units are converted with its own constants (Eqs. 10, g = 32.2 ft/s²), so a pound of water weighs a pound.
+Values that pass through sines, cosines or square roots of non-squares (the earthquake loads, the added masses) are
+written to ten significant digits, so the file regenerates identically on any platform's libm.
 
 Usage: python3 -I research/benchmarks/westergaard-1933/model.py
 """
@@ -25,10 +27,10 @@ CONST = PAPER["constants"]
 
 FT = 0.3048
 LBF = 4.4482216152605
-PSI = LBF / (0.0254**2)
+PSI = LBF / (0.0254 * 0.0254)
 G = CONST["gFtS2"] * FT
-GAMMA_W = CONST["unitWeightWaterTonFt3"] * CONST["tonLb"] * LBF / FT**3 / 1000.0
-GAMMA_C = CONST["concreteWeightLbFt3"] * LBF / FT**3 / 1000.0
+GAMMA_W = CONST["unitWeightWaterTonFt3"] * CONST["tonLb"] * LBF / (FT * FT * FT) / 1000.0
+GAMMA_C = CONST["concreteWeightLbFt3"] * LBF / (FT * FT * FT) / 1000.0
 BULK = CONST["bulkModulusPsi"] * PSI / 1000.0
 E_MPA = CONST["concreteModulusPsi"] * PSI / 1e6
 NU = 0.2
@@ -88,7 +90,7 @@ TERMS = 20000
 
 
 def c_n(n, depth, period):
-    return (1 - 16 * GAMMA_W * depth**2 / (n**2 * G * BULK * period**2)) ** 0.5
+    return math.sqrt(1 - 16 * GAMMA_W * depth * depth / (n * n * G * BULK * period * period))
 
 
 def face(ids, height, rows):
@@ -108,7 +110,7 @@ def segment_shares(column, integrate):
 
 def water_quake(column, depth, period):
     """Eq. 31 at alpha = 1 (kN per metre of dam), integrated exactly against the linear shape functions of each segment."""
-    coef = 8 * GAMMA_W * depth / math.pi**2
+    coef = 8 * GAMMA_W * depth / (math.pi * math.pi)
 
     def integrate(da, db):
         length = db - da
@@ -118,7 +120,7 @@ def water_quake(column, depth, period):
             kk = n * math.pi / (2 * depth)
             w = coef / (n * n * c_n(n, depth, period))
             s0 = (math.cos(kk * da) - math.cos(kk * db)) / kk
-            s1 = (-db * math.cos(kk * db) + da * math.cos(kk * da)) / kk + (math.sin(kk * db) - math.sin(kk * da)) / kk**2
+            s1 = (-db * math.cos(kk * db) + da * math.cos(kk * da)) / kk + (math.sin(kk * db) - math.sin(kk * da)) / (kk * kk)
             a += w * (db * s0 - s1) / length
             b += w * (s1 - da * s0) / length
         return a, b
@@ -136,12 +138,12 @@ def hydrostatic(column):
 
 def added_mass(column, depth):
     """The body of water of Fig. 3, b = 7/8 sqrt(h y), lumped consistently on the face (tonnes per metre of dam)."""
-    rho = GAMMA_W / G * 0.875 * depth**0.5
+    rho = GAMMA_W / G * 0.875 * math.sqrt(depth)
 
     def integrate(da, db):
         length = db - da
-        i0 = 2 / 3 * (db**1.5 - da**1.5)
-        i1 = 2 / 5 * (db**2.5 - da**2.5)
+        i0 = 2 / 3 * (db * math.sqrt(db) - da * math.sqrt(da))
+        i1 = 2 / 5 * (db * db * math.sqrt(db) - da * da * math.sqrt(da))
         return rho * (db * i0 - i1) / length, rho * (i1 - da * i0) / length
 
     return segment_shares(column, integrate)
@@ -157,10 +159,14 @@ def body(xy, tris):
     return out
 
 
-def nodal(forces, direction):
+def sig10(v):
+    return float(f"{v:.10g}") + 0.0
+
+
+def nodal(forces, direction, digits=None):
     loads = []
     for k in sorted(forces):
-        v = forces[k] + 0.0
+        v = (sig10(forces[k]) if digits else forces[k]) + 0.0
         loads.append({"type": "nodal", "data": {"nodeId": k, "fx": v if direction == "x" else 0.0, "fy": v if direction == "y" else 0.0, "fz": 0.0, "mx": 0.0, "my": 0.0, "mz": 0.0}})
     return loads
 
@@ -173,7 +179,7 @@ def load_cases(height, period, rows, columns):
         "gravity": nodal({k: -v for k, v in weights.items()}, "y"),
         "hydrostatic": nodal(hydrostatic(column), "x"),
         "inertia": nodal(weights, "x"),
-        "water": nodal(water_quake(column, height, period), "x"),
+        "water": nodal(water_quake(column, height, period), "x", digits=10),
     }
 
 
@@ -198,7 +204,7 @@ def main():
         "terms": TERMS,
         "sample": solver(height, MESH["rows"], MESH["columns"]),
         "loads": load_cases(height, DEFAULT["period"], MESH["rows"], MESH["columns"]),
-        "addedMass": [{"nodeId": k, "mass": 0.0, "massX": masses[k]} for k in sorted(masses) if masses[k] > 0],
+        "addedMass": [{"nodeId": k, "mass": 0.0, "massX": sig10(masses[k])} for k in sorted(masses) if masses[k] > 0],
     }
     OUT.write_text(json.dumps(case, indent=1, sort_keys=True) + "\n")
 
