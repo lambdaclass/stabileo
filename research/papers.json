@@ -2472,6 +2472,102 @@
    "contacts": []
   },
   {
+   "id": "marshall-1982",
+   "doi": "10.6028/nbs.bss.143",
+   "crossref": {
+    "title": "Investigation of the Kansas City Hyatt Regency walkways collapse",
+    "authors": [
+     "R D Marshall",
+     "E O Pfrang",
+     "E V Leyendecker",
+     "K A Woodward"
+    ],
+    "year": 1982,
+    "venue": ""
+   },
+   "area": "case-studies",
+   "keywords": [
+    "structural failure",
+    "suspended walkway",
+    "box beam-hanger rod connection",
+    "Hyatt Regency"
+   ],
+   "summary": "",
+   "summary_source": null,
+   "code": [],
+   "data": [],
+   "methods": [
+    "linear static 3D frame analysis",
+    "hand statics of the hanger load path"
+   ],
+   "dependencies": [],
+   "complexity": "low",
+   "relevance": "The second and fourth floor walkways as one 3D frame on the production linear solver, in the original and the as-built hanger detail; the connection forces against the report's design loads, its Table 9.6 and the connection capacities NBS measured.",
+   "status": "numerically-validated",
+   "stage": "first-version",
+   "reproduced_published_results": false,
+   "benchmarks": [
+    "connection forces under the code's design loads, both hanger details",
+    "hanger forces on the night of the collapse (Table 9.6)"
+   ],
+   "implementation": "case-studies/marshall-1982",
+   "page": "web/src/components/research/marshall1982/MarshallPage.svelte",
+   "contacts": [],
+   "bibliography": {
+    "authors": [
+     "R. D. Marshall",
+     "E. O. Pfrang",
+     "E. V. Leyendecker",
+     "K. A. Woodward"
+    ],
+    "venue": "NBS Building Science Series 143, National Bureau of Standards",
+    "source": "https://doi.org/10.6028/nbs.bss.143"
+   }
+  },
+  {
+   "id": "burland-2003",
+   "doi": "10.3208/sandf.43.5_63",
+   "crossref": {
+    "title": "The Stabilisation of the Leaning Tower of Pisa",
+    "authors": [
+     "J.B. Burland",
+     "M. Jamiolkowski",
+     "C. Viggiani"
+    ],
+    "year": 2003,
+    "venue": "Soils and Foundations"
+   },
+   "area": "case-studies",
+   "keywords": [
+    "leaning instability",
+    "Leaning Tower of Pisa",
+    "soil-structure interaction",
+    "underexcavation"
+   ],
+   "summary": "",
+   "summary_source": null,
+   "code": [],
+   "data": [],
+   "methods": [
+    "P-delta analysis",
+    "linear buckling",
+    "Winkler springs"
+   ],
+   "dependencies": [],
+   "complexity": "low",
+   "relevance": "The tower as the paper's inverted pendulum on the production 2D solver, a rigid pole on ten Winkler springs; P-delta gives the tilt and linear buckling the factor of safety, against the paper's values for Winkler springs, an elastic half space and the stiffness measured under the counterweight.",
+   "status": "numerically-validated",
+   "stage": "first-version",
+   "reproduced_published_results": false,
+   "benchmarks": [
+    "factor of safety against leaning instability for three estimates of the ground's stiffness",
+    "amplification of the lean near neutral equilibrium"
+   ],
+   "implementation": "case-studies/burland-2003",
+   "page": "web/src/components/research/burland2003/BurlandPage.svelte",
+   "contacts": []
+  },
+  {
    "id": "belytschko-1985",
    "doi": "10.1016/0045-7825(85)90035-0",
    "crossref": {
@@ -2508,6 +2604,183 @@
    "reproduced_published_results": false,
    "benchmarks": [],
    "implementation": null,
+   "contacts": []
+  },
+  {
+   "id": "park-2019",
+   "doi": "10.1061/(asce)st.1943-541x.0002328",
+   "crossref": {
+    "title": "Wind Effects on a Tall Building with Square Cross-Section and Mid-Side Base Columns: Database-Assisted Design Approach",
+    "authors": [
+     "Sejun Park",
+     "Dat Duthinh",
+     "Emil Simiu",
+     "DongHun Yeo"
+    ],
+    "year": 2019,
+    "venue": "Journal of Structural Engineering"
+   },
+   "area": "case-studies",
+   "keywords": [
+    "wind direction",
+    "corner wind",
+    "mid-side columns",
+    "chevron bracing",
+    "Citicorp Center"
+   ],
+   "summary": "",
+   "summary_source": null,
+   "code": [],
+   "data": [],
+   "methods": [
+    "linear static 3D frame analysis",
+    "rigid floor diaphragms",
+    "hand statics of the bracing"
+   ],
+   "dependencies": [],
+   "complexity": "low",
+   "relevance": "A tower on four mid-side legs with chevron-braced stacks as one 3D frame with rigid floors on the production linear solver, under static wind turned from a face to a corner and under the paper's two measured peak instants; the ratio of peak leg forces against the paper's Table 2.",
+   "status": "numerically-validated",
+   "stage": "first-version",
+   "reproduced_published_results": false,
+   "benchmarks": [
+    "largest leg and chevron brace forces as the wind turns from face to corner",
+    "peak leg force, corner wind over face wind (Table 2)"
+   ],
+   "implementation": "case-studies/park-2019",
+   "page": "web/src/components/research/park2019/ParkPage.svelte",
+   "contacts": []
+  },
+  {
+   "id": "jakobsen-1994",
+   "doi": "10.2749/101686694780601971",
+   "crossref": {
+    "title": "The Sleipner Platform Accident",
+    "authors": [
+     "Bernt Jakobsen",
+     "Finn Rosendahl"
+    ],
+    "year": 1994,
+    "venue": "Structural Engineering International"
+   },
+   "area": "case-studies",
+   "keywords": [
+    "Sleipner A",
+    "tricell",
+    "shear",
+    "mesh refinement",
+    "offshore platform"
+   ],
+   "summary": "",
+   "summary_source": null,
+   "code": [],
+   "data": [],
+   "methods": [
+    "linear plane-stress finite elements",
+    "mesh refinement and distortion",
+    "recovery-based error estimation"
+   ],
+   "dependencies": [],
+   "complexity": "low",
+   "relevance": "NAFEMS's model of a Sleipner A tricell on the production shell triangles, refined and skewed, with the shear read from the element stresses next to the joint against the statics, the wall-end resultants from the reactions against NAFEMS's converged values, and the engine's error estimate.",
+   "status": "numerically-validated",
+   "stage": "first-version",
+   "reproduced_published_results": false,
+   "benchmarks": [
+    "shear read from the wall elements next to the joint against the wall-end shear by statics",
+    "converged wall-end axial force and moment (NAFEMS NBC06 response, Fig. 13)"
+   ],
+   "implementation": "case-studies/jakobsen-1994",
+   "page": "web/src/components/research/jakobsen1994/JakobsenPage.svelte",
+   "contacts": []
+  },
+  {
+   "id": "billah-1991",
+   "doi": "10.1119/1.16590",
+   "crossref": {
+    "title": "Resonance, Tacoma Narrows bridge failure, and undergraduate physics textbooks",
+    "authors": [
+     "K. Yusuf Billah",
+     "Robert H. Scanlan"
+    ],
+    "year": 1991,
+    "venue": "American Journal of Physics"
+   },
+   "area": "case-studies",
+   "keywords": [
+    "Tacoma Narrows Bridge",
+    "torsional flutter",
+    "self-excited oscillation",
+    "suspension bridge",
+    "resonance"
+   ],
+   "summary": "",
+   "summary_source": null,
+   "code": [],
+   "data": [],
+   "methods": [
+    "P-Delta (geometric stiffness of the cables' tension)",
+    "inverse iteration for modes",
+    "single-degree-of-freedom torsional flutter (flutter derivative A2*)"
+   ],
+   "dependencies": [],
+   "complexity": "medium",
+   "relevance": "The 1940 Tacoma Narrows Bridge as a 3D frame on the production engine, its torsional and vertical modes found by inverse iteration with P-Delta solves about the dead load, checked against a plane beam-column model, the taut string and the paper's 1:50 model; the paper's flutter derivative turns the engine's torsional mode into a total damping that goes negative with the wind, and Table I is read again from Fig. 4.",
+   "status": "numerically-validated",
+   "stage": "first-version",
+   "reproduced_published_results": false,
+   "benchmarks": [
+    "torsional and vertical frequencies against the paper's Fig. 3 (1:50 model) and the reported 0.20 to 0.23 Hz",
+    "(A2*)crit coefficient and Table I's critical reduced velocities from Fig. 4"
+   ],
+   "implementation": "case-studies/billah-1991",
+   "page": "web/src/components/research/billah1991/BillahPage.svelte",
+   "contacts": []
+  },
+  {
+   "id": "seed-1988",
+   "doi": "10.1193/1.1585498",
+   "crossref": {
+    "title": "3. The Mexico Earthquake of September 19, 1985—Relationships between Soil Conditions and Earthquake Ground Motions",
+    "authors": [
+     "H. B. Seed",
+     "M. P. Romo",
+     "J. I. Sun",
+     "A. Jaime",
+     "J. Lysmer"
+    ],
+    "year": 1988,
+    "venue": "Earthquake Spectra"
+   },
+   "area": "case-studies",
+   "keywords": [
+    "1985 Mexico City earthquake",
+    "site amplification",
+    "soil column",
+    "site period",
+    "response spectrum"
+   ],
+   "summary": "",
+   "summary_source": null,
+   "code": [],
+   "data": [],
+   "methods": [
+    "modal analysis of a lumped shear-beam soil column",
+    "harmonic analysis with base-inertia loads",
+    "response-spectrum analysis (CQC) of plane frames on recorded spectra"
+   ],
+   "dependencies": [],
+   "complexity": "medium",
+   "relevance": "The soft lake-bed clay of Mexico City as a shear column on the production engine, its site period and harmonic amplification checked against closed forms and a continuous layered column, and plane frames of 3 to 25 storeys placed by the engine's response-spectrum analysis on the spectra recorded at UNAM, SCT, CAF and CAO; the storeys of the largest base shear on the SCT spectrum fall inside the report's 6 to 18. Read from the full report UCB/EERC-87/15 (1987).",
+   "status": "numerically-validated",
+   "stage": "first-version",
+   "reproduced_published_results": true,
+   "benchmarks": [
+    "site periods of SCT and CAO against the report's about 2 s and 3.5 s",
+    "storeys of the largest base shear on the SCT spectrum against the 6 to 18 storeys of the heavy damage"
+   ],
+   "implementation": "case-studies/seed-1988",
+   "page": "web/src/components/research/seed1988/SeedPage.svelte",
    "contacts": []
   },
   {

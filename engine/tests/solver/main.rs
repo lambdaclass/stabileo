@@ -59,6 +59,18 @@ mod tower_fixture_test;
 mod cqc_1981;
 #[path = "../benchmarks/timoshenko_1921.rs"]
 mod timoshenko_1921;
+#[path = "../benchmarks/marshall_1982.rs"]
+mod marshall_1982;
+#[path = "../benchmarks/burland_2003.rs"]
+mod burland_2003;
+#[path = "../benchmarks/park_2019.rs"]
+mod park_2019;
+#[path = "../benchmarks/jakobsen_1994.rs"]
+mod jakobsen_1994;
+#[path = "../benchmarks/billah_1991.rs"]
+mod billah_1991;
+#[path = "../benchmarks/seed_1988.rs"]
+mod seed_1988;
 #[path = "../benchmarks/turner_1956.rs"]
 mod turner_1956;
 #[path = "../benchmarks/hrennikoff_1941.rs"]
