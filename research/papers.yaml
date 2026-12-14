@@ -2387,6 +2387,50 @@ papers:
   implementation: benchmarks/cross-1932
   page: web/src/components/research/cross1932/CrossPage.svelte
   contacts: []
+- id: mander-1988
+  doi: 10.1061/(ASCE)0733-9445(1988)114:8(1804)
+  crossref:
+    title: Theoretical Stress‐Strain Model for Confined Concrete
+    authors:
+    - J. B. Mander
+    - M. J. N. Priestley
+    - R. Park
+    year: 1988
+    venue: Journal of Structural Engineering
+  area: constitutive
+  keywords:
+  - confined concrete
+  - stress-strain model
+  - confinement effectiveness
+  - five-parameter failure surface
+  - ultimate compressive strain
+  - moment-curvature
+  summary: ''
+  summary_source: null
+  code: []
+  data: []
+  methods:
+  - confinement effectiveness coefficient and effective lateral pressures
+  - five-parameter strength surface rebuilt from Eq. 29 and Fig. 4
+  - energy balance for the strain at first hoop fracture
+  - fibre-section moment-curvature analysis
+  dependencies: []
+  complexity: medium
+  relevance: The model as a new fibre material of the production engine (concrete_mander) with its exact tangent;
+    the confinement coefficient, the lateral pressures, the strength surface and the energy balance for the strain
+    at first hoop fracture computed from the transverse steel; a circular and a rectangular column whose moment and
+    curvature the engine follows to first hoop fracture, against the same columns without confinement. Fig. 4 and
+    its worked example compared with the rebuilt surface. Read from the copy published by the Canterbury
+    Earthquakes Royal Commission.
+  status: published-figures-compared
+  stage: first-version
+  reproduced_published_results: true
+  benchmarks:
+  - Worked example of Fig. 4 (f'cc = 1.65 f'co) against the strength surface
+  - Seven curves of Fig. 4 read from the chart against the strength surface
+  implementation: benchmarks/mander-1988
+  page: web/src/components/research/mander1988/ManderPage.svelte
+  contacts: []
 - id: zienkiewicz-zhu-1987
   doi: 10.1002/nme.1620240206
   crossref:

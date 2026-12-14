@@ -61,6 +61,7 @@
     "/research/benchmarks/kane-2014",
     "/research/benchmarks/lee-frame-1968",
     "/research/benchmarks/macneal-harder-1985",
+    "/research/benchmarks/mander-1988",
     "/research/benchmarks/mattiasson-elastica",
     "/research/benchmarks/maxwell-1864",
     "/research/benchmarks/menun-der-kiureghian-1998",
@@ -229,7 +230,8 @@
     "/research/case-studies/jakobsen-1994",
     "/research/case-studies/billah-1991",
     "/research/case-studies/seed-1988",
-    "/research/benchmarks/cross-1932"
+    "/research/benchmarks/cross-1932",
+    "/research/benchmarks/mander-1988"
   ],
   "researchLocales": {
     "/research": [
@@ -790,6 +792,16 @@
       "zh"
     ],
     "/research/benchmarks/cross-1932": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/mander-1988": [
       "en",
       "es",
       "pt",

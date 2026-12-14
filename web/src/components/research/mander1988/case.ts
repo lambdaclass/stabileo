@@ -85,6 +85,28 @@ export function strengthRatio(p1: number, p2: number): number {
   return 0.5 * (lo + hi);
 }
 
+function outside(s1: number, s2: number, s3: number): boolean {
+  const { a0, a1, a2, apex } = MERIDIAN;
+  const { b0, b1 } = shared.surface;
+  const [s, tau, cth] = invariants(s1, s2, s3);
+  const d = apex - s;
+  return tau > williamWarnke(a0 + a1 * s + a2 * s * s, b0 * d + b1 * d * d, cth);
+}
+
+/** The uniaxial tensile strength and the equal biaxial compressive strength the surface implies, over f'co. */
+export function surfaceStrengths(): { tension: number; biaxial: number } {
+  const edge = (state: (v: number) => [number, number, number], hi: number) => {
+    let [lo, up] = [0, hi];
+    for (let k = 0; k < 100; k++) {
+      const mid = 0.5 * (lo + up);
+      if (outside(...state(mid))) up = mid;
+      else lo = mid;
+    }
+    return 0.5 * (lo + up);
+  };
+  return { tension: edge((v) => [v, 0, 0], 1), biaxial: edge((v) => [0, -v, -v], 3) };
+}
+
 export const eq29 = (p: number) => EQ.eq29.a + EQ.eq29.b * Math.sqrt(1 + EQ.eq29.c * p) - EQ.eq29.d * p;
 
 export function curveConstants(fco: number, fcc: number) {

@@ -4461,6 +4461,201 @@
           }
         }
       ]
+    },
+    {
+      "id": "mander-1988",
+      "files": [
+        "engine/tests/benchmarks/mander_1988.json",
+        "engine/tests/benchmarks/mander_1988.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Stress of the engine's concrete_mander fibre material (Popovics' curve with the confined strength, and the unconfined cover's straight line to the spalling strain) at seven compressive strains, core and cover of both columns",
+          "unit": "MPa",
+          "references": [
+            {
+              "source": "Eqs. 3 to 8 of the paper and its cover rule evaluated in standard-library Python (research/benchmarks/mander-1988/reference.py)",
+              "location": "research/benchmarks/mander-1988/reference-results/reference.json /cases/circular/curve/core/3",
+              "value": -39.462877,
+              "unit": "MPa"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-09,
+            "justification": "The engine and the reference evaluate the same closed-form curve; the reference stores ten significant digits, so the bound is that rounding relative to f'cc (observed 1.2e-10).",
+            "evidence": "research/benchmarks/mander-1988/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/mander_1988.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*curve_err,\\s*(1e\\-9)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py writes the curve from the paper's equations with no engine code.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "The paper prints the curve as equations, not as values; the comparison with its Fig. 4 and worked example is in published_comparison.json.",
+            "issue": 1481,
+            "reviewed": "Added with the Mander, Priestley and Park (1988) research page"
+          }
+        },
+        {
+          "quantity": "Moment of the circular and rectangular fibre sections, confined and without confinement, under their axial load at forty states (curvature and centroidal strain) up to first hoop fracture or to the spalling strain at the outer face, fibre nonlinear 2D analysis",
+          "unit": "kN m",
+          "references": [
+            {
+              "source": "Independent fibre integration of the same sections in standard-library Python, centroidal strain found by root search at each curvature (research/benchmarks/mander-1988/reference.py)",
+              "location": "research/benchmarks/mander-1988/reference-results/reference.json /cases/circular/confined/points/39/moment",
+              "value": 672.072918,
+              "unit": "kN m"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-06,
+            "justification": "Both integrate the same fibres with the same laws at the same strains; the engine's Newton tolerance is 1e-12 of the load and the reference's axial root 1e-12 of the load, so the bound is round-off and solver tolerance relative to the peak moment (observed below 4e-10).",
+            "evidence": "research/benchmarks/mander-1988/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/mander_1988.rs",
+              "pattern": "check\\(&id,\\s*&format!\\(\\\"\\\"\\),\\s*moment_err,\\s*(1e\\-6)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py integrates the fibres and solves the axial equilibrium with no engine code.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "The paper gives no moment-curvature results; the columns are ours.",
+            "issue": 1481,
+            "reviewed": "Added with the Mander, Priestley and Park (1988) research page"
+          }
+        },
+        {
+          "quantity": "Moment of the confined columns solved as the page does, with the axial load and the curvature prescribed (Broyden iterations on the applied force and moment, one load increment per solve)",
+          "unit": "kN m",
+          "references": [
+            {
+              "source": "Independent fibre integration of the same sections in standard-library Python (research/benchmarks/mander-1988/reference.py)",
+              "location": "research/benchmarks/mander-1988/reference-results/reference.json /cases/rectangular/confined/points/39/moment",
+              "value": 554.8440233,
+              "unit": "kN m"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-06,
+            "justification": "Same states as the strain-prescribed comparison, reached through the load; the axial force is matched to 1e-10 of the load, so only solver tolerances separate them (observed below 1e-10).",
+            "evidence": "research/benchmarks/mander-1988/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/mander_1988.rs",
+              "pattern": "check\\(&format!\\(\\\"\\\"\\),\\s*&format!\\(\\\"\\\"\\),\\s*path_err,\\s*(1e\\-6)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py solves the sections with no engine code.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "The paper gives no moment-curvature results; the columns are ours.",
+            "issue": 1481,
+            "reviewed": "Added with the Mander, Priestley and Park (1988) research page"
+          }
+        },
+        {
+          "quantity": "Strain at the edge of the confined core at the curvature the reference finds for first hoop fracture, against the strain the energy balance gives",
+          "unit": "-",
+          "references": [
+            {
+              "source": "Energy balance of Eq. 60 with Eqs. 62 and 63 solved in standard-library Python (research/benchmarks/mander-1988/model.py)",
+              "location": "engine/tests/benchmarks/mander_1988.json /cases/circular/confinement/epsCU",
+              "value": 0.0222866334648,
+              "unit": "-"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-06,
+            "justification": "The reference's curvature is found by bisection to round-off; the engine solves that curvature under the axial load (observed below 5e-10).",
+            "evidence": "research/benchmarks/mander-1988/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/mander_1988.rs",
+              "pattern": "check\\(&format!\\(\\\"\\\"\\),\\s*&format!\\(\\\"\\\"\\),\\s*reached,\\s*(1e\\-6)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "model.py solves the energy balance and reference.py marches to it, with no engine code.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "The paper defines the strain at first hoop fracture by the energy balance and gives no value for these columns.",
+            "issue": 1481,
+            "reviewed": "Added with the Mander, Priestley and Park (1988) research page"
+          }
+        },
+        {
+          "quantity": "Confined strength for equal lateral pressures 0 to 0.3 f'co on the strength surface rebuilt for the page",
+          "unit": "f'cc/f'co",
+          "references": [
+            {
+              "source": "J. B. Mander, M. J. N. Priestley, R. Park, \"Theoretical stress-strain model for confined concrete\", Journal of Structural Engineering 114(8) (1988) 1804-1826, DOI 10.1061/(ASCE)0733-9445(1988)114:8(1804), Eq. 29 (its constant 2.254)",
+              "location": "research/benchmarks/mander-1988/reference-results/paper-data.json /equations/eq29/b",
+              "value": 2.254,
+              "unit": "-"
+            }
+          ],
+          "tolerance": {
+            "absolute": 1e-12,
+            "justification": "The compressive meridian is derived from Eq. 29's constants in closed form, so the surface reproduces Eq. 29 to round-off (observed 0).",
+            "evidence": "research/benchmarks/mander-1988/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/mander_1988.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*f\\(&fig4\\[\\\"\\\"\\]\\),\\s*(1e\\-12)\\)"
+            }
+          ],
+          "independent_of_derivation": false,
+          "independence_note": "The surface is built from Eq. 29, so this checks the derivation, not an independent result.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "Eq. 29 is the only closed form the paper gives for the surface.",
+            "issue": 1481,
+            "reviewed": "Added with the Mander, Priestley and Park (1988) research page"
+          }
+        },
+        {
+          "quantity": "Confined strength for unequal lateral pressures on the rebuilt strength surface, against the curves of Fig. 4 left out of the fit and the worked example",
+          "unit": "f'cc/f'co",
+          "references": [
+            {
+              "source": "J. B. Mander, M. J. N. Priestley, R. Park, \"Theoretical stress-strain model for confined concrete\", Journal of Structural Engineering 114(8) (1988) 1804-1826, DOI 10.1061/(ASCE)0733-9445(1988)114:8(1804), Fig. 4 (p. 1813), curves read from the page image",
+              "location": "research/benchmarks/mander-1988/reference-results/paper-data.json /fig4/families/0.10/0/1",
+              "value": 1.637,
+              "unit": "-"
+            },
+            {
+              "source": "J. B. Mander, M. J. N. Priestley, R. Park, \"Theoretical stress-strain model for confined concrete\", Journal of Structural Engineering 114(8) (1988) 1804-1826, DOI 10.1061/(ASCE)0733-9445(1988)114:8(1804), p. 1812: the worked example, f'cc = 1.65 f'co",
+              "location": "research/benchmarks/mander-1988/reference-results/paper-data.json /fig4Example/ratio",
+              "value": 1.65,
+              "unit": "-"
+            }
+          ],
+          "tolerance": {
+            "absolute": 0.025,
+            "justification": "The chart's lines are about 13 pixels wide (0.015 in f'cc/f'co) and reading Eq. 29's own curve the same way places the grid within about 0.01; the worked example is compared to its two decimals (0.005) in published_comparison.json. Observed 0.018 over 62 points.",
+            "evidence": "research/benchmarks/mander-1988/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/mander_1988.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*f\\(&fig4\\[\\\"\\\"\\]\\),\\s*(0\\.025)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "Only the chart's biaxial curve is used to fit the tensile meridian; these curves and the example are not."
+        }
+      ]
     }
   ]
 }

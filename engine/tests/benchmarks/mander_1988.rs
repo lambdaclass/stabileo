@@ -132,7 +132,8 @@ fn mander_1988_confined_columns_against_the_reference() {
 
     let fig4 = &case["fig4"];
     check("eq29", "Equal confining stresses 0 to 0.3 f'co: largest |strength surface - Eq. 29| in f'cc/f'co", f(&fig4["eq29Difference"]), 1e-12);
-    check("fig4-curves", "Every point read from the curves of Fig. 4 left out of the fit (smallest confining stress 0.02 to 0.26 f'co): largest |surface - reading| in f'cc/f'co", f(&fig4["familiesDifference"]), f(&paper["fig4"]["readingUncertainty"]));
+    assert_eq!(f(&paper["fig4"]["readingUncertainty"]), 0.025);
+    check("fig4-curves", "Every point read from the curves of Fig. 4 left out of the fit (smallest confining stress 0.02 to 0.26 f'co): largest |surface - reading| in f'cc/f'co", f(&fig4["familiesDifference"]), 0.025);
 
     let mut curve_err: f64 = 0.0;
     for (key, column) in case["cases"].as_object().unwrap() {

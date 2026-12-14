@@ -44,6 +44,7 @@ const PUBLISHED: Record<string, readonly string[]> = {
   '/research/case-studies/billah-1991': ALL,
   '/research/case-studies/seed-1988': ALL,
   '/research/benchmarks/cross-1932': ALL,
+  '/research/benchmarks/mander-1988': ALL,
   '/research/benchmarks/dadeppo-arch-1975': ALL,
   '/research/benchmarks/der-kiureghian-1981': SPECTRA,
   '/research/benchmarks/smeby-der-kiureghian-1985': SPECTRA,

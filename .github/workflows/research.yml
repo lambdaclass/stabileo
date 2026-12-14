@@ -910,6 +910,23 @@ jobs:
           python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/cross-committed.json" $D/VALIDATION.json
           python3 -I research/tools/compare_evidence.py $D/reference-results/published_comparison.json "$RUNNER_TEMP/cross-published.json"
           python3 -I research/tools/compare_evidence.py $D/results/stabileo_results.json "$RUNNER_TEMP/cross-replay.json"
+      - name: Mander 1988 columns and references regenerate from the paper data
+        if: ${{ !cancelled() }}
+        run: |
+          python3 -I research/benchmarks/mander-1988/model.py
+          python3 -I research/benchmarks/mander-1988/reference.py
+          git diff --exit-code -- engine/tests/benchmarks/mander_1988.json research/benchmarks/mander-1988/reference-results
+      - name: Mander 1988 material, strength surface and column sections match the committed VALIDATION.json, comparison and replay
+        if: ${{ !cancelled() }}
+        run: |
+          D=research/benchmarks/mander-1988
+          cp $D/VALIDATION.json "$RUNNER_TEMP/mander-committed.json"
+          jq '.checks = []' "$RUNNER_TEMP/mander-committed.json" > $D/VALIDATION.json
+          MANDER_1988_VALIDATION_OUT="$PWD/$D/VALIDATION.json" MANDER_1988_PUBLISHED_OUT="$RUNNER_TEMP/mander-published.json" MANDER_1988_REPLAY_OUT="$RUNNER_TEMP/mander-replay.json" nix develop -c cargo test --release --locked --manifest-path engine/Cargo.toml --test solver mander_1988 -- --nocapture
+          python3 -I -c "import json, sys; c = json.load(open('$D/VALIDATION.json'))['checks']; sys.exit(len(c) != 15 or not all(x['passed'] for x in c))"
+          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/mander-committed.json" $D/VALIDATION.json
+          python3 -I research/tools/compare_evidence.py $D/reference-results/published_comparison.json "$RUNNER_TEMP/mander-published.json"
+          python3 -I research/tools/compare_evidence.py $D/results/stabileo_results.json "$RUNNER_TEMP/mander-replay.json"
       - name: Upload the fresh evidence when it disagrees with the committed one
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
