@@ -536,6 +536,7 @@ struct ModalSweep {
     residuals: Vec<f64>,
     uncorrected: Vec<f64>,
     truncation: Vec<f64>,
+    basis_diagnostics: Vec<StructuredDiagnostic>,
 }
 
 /// Above this relative residual a modal response is refused, never reported.
@@ -772,7 +773,7 @@ fn harmonic_modal_from_eigen(
     }
 
     let result = HarmonicResult {
-        structured_diagnostics: basis_diagnostics,
+        structured_diagnostics: Vec::new(),
         response_points,
         peak_frequency: peak_freq,
         peak_amplitude: peak_amp,
@@ -784,7 +785,7 @@ fn harmonic_modal_from_eigen(
         direct_frequencies: Vec::new(),
         warnings,
     };
-    Some(ModalSweep { result, damping: (a0, a1), residuals, uncorrected, truncation })
+    Some(ModalSweep { result, damping: (a0, a1), residuals, uncorrected, truncation, basis_diagnostics })
 }
 
 /// Refuses, never re-solves, a kept modal frequency whose residual exceeds
@@ -797,7 +798,7 @@ fn resolve_unbounded_frequencies(
     target: &[(usize, f64)],
     sparse: Option<(&CscMatrix, &CscMatrix)>,
 ) -> Result<(HarmonicResult, (f64, f64)), String> {
-    let ModalSweep { mut result, damping: (a0, a1), residuals, uncorrected, truncation } = sweep;
+    let ModalSweep { mut result, damping: (a0, a1), residuals, uncorrected, truncation, basis_diagnostics } = sweep;
     let affordable = 2 * n <= MAX_DENSE_FALLBACK_DOFS;
     let direct: Vec<usize> = if n < DIRECT_HARMONIC_DOFS {
         (0..truncation.len()).collect()
@@ -815,6 +816,7 @@ fn resolve_unbounded_frequencies(
         ));
     }
     if direct.is_empty() {
+        crate::known_issues::attach(&mut result.structured_diagnostics, basis_diagnostics);
         return Ok((result, (a0, a1)));
     }
     let dense = affordable.then(|| {
@@ -850,7 +852,6 @@ fn resolve_unbounded_frequencies(
         result.warnings.retain(|w| !w.starts_with(UNCORRECTED_WARNING));
     }
     if direct.len() == result.response_points.len() {
-        result.structured_diagnostics.retain(|d| !d.phase.as_deref().unwrap_or("").starts_with("self_check:modal_"));
         return Ok((HarmonicResult {
             method: HarmonicMethod::Direct,
             modes_used: 0,
@@ -861,6 +862,7 @@ fn resolve_unbounded_frequencies(
             ..result
         }, (a0, a1)));
     }
+    crate::known_issues::attach(&mut result.structured_diagnostics, basis_diagnostics);
     result.warnings.push(format!(
         "{} frequenc{} where the modes do not bound the truncation error (q over {MODAL_TRUNCATION_Q}) {} solved directly",
         direct.len(),
@@ -1167,10 +1169,7 @@ mod tests {
         );
         let orthogonal = sweep(vec![1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]).expect("an orthogonal basis is superposed");
         assert_eq!(orthogonal.result.modes_used, 3);
-        let checks: Vec<_> = orthogonal.result.structured_diagnostics.iter()
-            .filter(|d| d.phase.as_deref().unwrap_or("").starts_with("self_check:modal_"))
-            .collect();
-        assert_eq!(checks.len(), 6);
+        assert_eq!(orthogonal.basis_diagnostics.len(), 6);
         assert!(sweep(vec![1.0, h, 0.0, 0.0, h, 0.0, 0.0, 0.0, 1.0]).is_none(), "the second column is an eigenvector along the first and the second axes");
     }
 
