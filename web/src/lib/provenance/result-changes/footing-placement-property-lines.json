@@ -1,0 +1,50 @@
+{
+  "id": "footing-placement-property-lines",
+  "date": "2026-11-27",
+  "prs": [2670],
+  "area": "design",
+  "when": {
+    "any": [
+      "savedFootingPropertyLines",
+      "footings"
+    ]
+  },
+  "title": {
+    "en": "Review footing placement near property lines",
+    "es": "Revisá la posición de las bases cerca de las medianeras",
+    "pt": "Revise a posição das fundações junto às divisas",
+    "de": "Fundamentlage an Grundstücksgrenzen prüfen",
+    "fr": "Vérifier la position des fondations en limite de propriété",
+    "tr": "Parsel sınırındaki temellerin konumunu denetleyin",
+    "zh": "检查地界附近的基础位置",
+    "hu": "A telekhatár melletti alaptestek helyzetének ellenőrzése",
+    "ar": "موضع القواعد عند حدود الملكية",
+    "hi": "संपत्ति सीमा पर नींव का स्थान",
+    "id": "Penempatan fondasi di batas lahan",
+    "it": "Posizione dei plinti sui confini",
+    "ja": "敷地境界での基礎配置",
+    "ko": "대지 경계에서의 기초 배치",
+    "ru": "Размещение фундаментов у границ участка"
+  },
+  "explanation": {
+    "en": "Check existing isolated footings and pile caps against the intended boundaries. A wider column flush with a selected boundary could receive a centred foundation. In integration builds the placement form could also use saved sheet boundaries. Newly placed foundations use column faces at the selected boundaries.",
+    "es": "Revisá las bases aisladas y los cabezales existentes contra las medianeras previstas. Una columna más ancha con la cara sobre una medianera seleccionada podía recibir una base centrada. En versiones de integración también podían aplicarse medianeras guardadas en las planillas. Las nuevas fundaciones consideran las caras de las columnas en las medianeras seleccionadas.",
+    "pt": "Confira as sapatas isoladas e os blocos sobre estacas existentes em relação às divisas previstas. Um pilar mais largo com a face na divisa selecionada podia receber uma fundação centrada. Versões de integração também podiam usar divisas salvas nas folhas. Novas fundações consideram as faces dos pilares nas divisas selecionadas.",
+    "de": "Prüfen Sie vorhandene Einzelfundamente und Pfahlkopfplatten an den vorgesehenen Grundstücksgrenzen. Eine breitere Stütze mit bündiger Außenkante konnte ein zentrisches Fundament erhalten. Integrationsversionen konnten zudem gespeicherte Grenzen aus Bewehrungsplänen übernehmen. Neue Fundamente berücksichtigen die Stützenkanten an den gewählten Grenzen.",
+    "fr": "Vérifiez les semelles isolées et les semelles sur pieux par rapport aux limites prévues. Un poteau plus large dont la face atteignait la limite choisie pouvait recevoir une semelle centrée. Les versions d’intégration pouvaient aussi reprendre les limites enregistrées dans les feuilles de ferraillage. Les nouvelles implantations tiennent compte des faces des poteaux aux limites choisies.",
+    "tr": "Mevcut tekil temelleri ve kazık başlıklarını amaçlanan parsel sınırlarına göre kontrol edin. Yüzü seçili sınıra dayanan daha geniş bir kolona merkezî temel yerleştirilebiliyordu. Entegrasyon sürümleri donatı paftalarında kayıtlı sınırları da kullanabiliyordu. Yeni temeller seçilen sınırlardaki kolon yüzlerini dikkate alır.",
+    "zh": "请按预期地界核查已有独立基础和桩承台。较宽柱的外侧面与所选地界齐平时，以前仍可能布置居中基础。集成版本还可能采用配筋表中保存的地界。新布置的基础按所选地界处的柱面定位。",
+    "hu": "Ellenőrizze a meglévő pontalapok és cölöpfejek helyzetét a tervezett telekhatárokhoz képest. A szélesebb oszlop akkor is központos alapot kaphatott, ha a külső síkja a kijelölt határra esett. Az integrációs verziók a vasalási lapokon mentett határokat is átvehették. Az új alapok elhelyezése figyelembe veszi az oszlopok külső síkját a kijelölt határokon.",
+    "ar": "راجع القواعد المنفردة وقبعات الخوازيق بالنسبة للحدود الفعلية؛ قد تتمركز القاعدة رغم ملامسة وجه العمود العريض للحد.",
+    "hi": "एकल नींव और पाइल कैप वास्तविक सीमाओं से मिलाएँ। चौड़े स्तंभ का फलक सीमा पर होने पर भी नींव केंद्रित हो सकती थी।",
+    "id": "Periksa fondasi telapak dan pile cap terhadap batas yang dimaksud. Fondasi dapat terpusat walau muka kolom lebar tepat di batas.",
+    "it": "Controllare plinti e plinti su pali rispetto ai confini previsti. Una fondazione poteva risultare centrata anche con la faccia del pilastro largo sul confine.",
+    "ja": "独立基礎と杭頭フーチングを敷地境界と照合してください。幅広い柱の面が境界に接しても基礎が中央配置される場合がありました。",
+    "ko": "독립기초와 파일캡을 실제 대지 경계와 대조하세요. 넓은 기둥의 면이 경계에 닿아도 기초가 중앙에 배치될 수 있었습니다.",
+    "ru": "Сверьте отдельные фундаменты и ростверки с границами участка. При широкой колонне грань могла касаться границы, а подошва оставаться центрированной."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-footing-placement-property-lines.md",
+    "heading": "Review footing placement near property lines"
+  }
+}

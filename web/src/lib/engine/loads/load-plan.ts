@@ -33,6 +33,7 @@ import type { WindCaseSet, WindDirection } from './wind-cases';
 import { gravityLayout, widthSpans, type GravityLayout, type GravityModel } from './plan-gravity';
 import { specialLoads, type ThermalInput, type SoilInput, type FluidInput } from './special-loads';
 import type { OtherStructure } from './wind-other';
+import { seismicInventory } from '../../model/loads/seismic-inventory';
 import { buildSeismicModel, type SeismicModel } from './seismic-mass';
 import { modalSeismicRefusal } from './seismic-generation';
 import type { TorsionalIrregularity } from './seismic-cases';
@@ -45,7 +46,7 @@ import {
 import type { DestinationGroup, OccupancyProbability, SeismicZone, SiteClass } from '../../codes/cirsoc103/spectrum';
 import { SIMULTANEITY_F2 } from '../../codes/cirsoc103/spectrum';
 import type { MassLevel, PeriodSystem, PlanRegularity } from '../../codes/cirsoc103/static-method';
-import { dedupeMessages, msg, round, type EngineMessage } from '../../codes/message';
+import { EngineMessageError, dedupeMessages, msg, round, type EngineMessage } from '../../codes/message';
 import type { ProjectRegulations } from '../../codes/roles';
 import { findOption, optionLabel, roleUsable } from '../../codes/roles';
 import { resolveLoadCodes, withOrigin } from '../../codes/families';
@@ -58,6 +59,12 @@ import type { DrawnSection } from '../../section/drawn';
 type PlanShell = { id: number; nodes: number[]; thickness?: number; materialId?: number; curved?: boolean; offset?: import('../../model/element-3d-metadata').ShellOffset };
 
 export interface LoadModelData extends GravityModel {
+  commonStairQuads?: readonly number[];
+  unclassifiedStair?: number;
+  floorMassDefinitions?: Array<{ id: number; generatedBy?: string }>;
+  loads?: readonly import('../../store/model.svelte').Load[];
+  massSource?: import('../dynamics/mass-source').MassSource;
+  physicalPlateSource?: string;
   elements: Map<number, {
     id: number; nodeI: number; nodeJ: number; sectionId: number; materialId: number; type?: 'frame' | 'truss';
     offset?: import('../../model/element-3d-metadata').MemberOffset;
@@ -69,7 +76,6 @@ export interface LoadModelData extends GravityModel {
    */
   quads?: Map<number, PlanShell>;
   plates?: Map<number, PlanShell>;
-  supports?: ReadonlyMap<number, { nodeId: number }>;
   materials: Map<number, { id: number; rho: number }>;
   /**
    * `alternatives`: the group a case belongs to, a generated full load among its patterns.
@@ -81,11 +87,23 @@ export interface LoadModelData extends GravityModel {
 
 // ─── Inputs ──────────────────────────────────────────────────────
 
-export interface DeadComponent {
-  /** i18n key naming the component, e.g. `loads.dead.piso_porcelanato`. */
-  labelKey: string;
-  /** Area load, kPa. */
-  q: number;
+export type DeadComponent = { labelKey: string } & ({ q: number; error?: undefined } | { q: null; error: EngineMessage });
+
+export function uniformOccupancy(entry: OccupancyEntry | undefined, key: string) {
+  if (!entry) return { ok: false, reason: msg('loadPlan.blocked.unknownOccupancy', { key }) } as const;
+  if (entry.uniformKNm2 === null) {
+    return { ok: false, reason: msg('loadPlan.blocked.occupancyCrossReference', { article: entry.seeArticle ?? '', occupancy: entry.labelKey }) } as const;
+  }
+  return { ok: true, entry, pressure: entry.uniformKNm2 } as const;
+}
+
+export function totalDeadPressure(components: readonly DeadComponent[]): number | null {
+  let total = 0;
+  for (const component of components) {
+    if (component.q === null) return null;
+    total += component.q;
+  }
+  return total;
 }
 
 /**
@@ -117,6 +135,11 @@ export interface SeismicCodeInputs {
 
 export interface LoadPlanInput {
   regulations: ProjectRegulations;
+  /**
+   * What a code other than CIRSOC asks for, by the adapter id of its module (its wind speed and
+   * terrain, its spectrum, its snow load…): each module reads and types its own entry.
+   */
+  codeInputs?: Readonly<Record<string, unknown>>;
   model: LoadModelData;
   /** Superimposed dead components, kPa. */
   dead: DeadComponent[];
@@ -134,7 +157,7 @@ export interface LoadPlanInput {
    * How area loads reach the structure (`plan-gravity.ts`): by the real tributary area of the
    * panels the beams close, or with `tributaryWidth` on every beam. Absent: the width.
    */
-  gravity?: { mode: 'panels' | 'width'; slab?: 'twoWay' | 'oneWay'; spanAxis?: 'x' | 'y'; loadEveryPanel?: boolean };
+  gravity?: { mode: 'panels' | 'width'; slab?: 'twoWay' | 'oneWay'; slabSpanM?: number; spanAxis?: 'x' | 'y'; loadEveryPanel?: boolean };
   /**
    * The roof's own loads (`plan-area-loads.ts`): its superimposed dead load and either the roof
    * live load Lr of §4.8.1 (`maintenance`) or the live load of an occupancy (`occupancy`, §4.8.2).
@@ -276,6 +299,12 @@ export function windDirectionsOf(w: { directions: { x: boolean; y: boolean }; bo
 // ─── Plan ────────────────────────────────────────────────────────
 
 export interface PlannedCase {
+  /**
+   * The part of its action this case holds, where the code combines the parts at their own
+   * factors (`CombinationTerm.group`): the live load of a roof whose category of use is not the
+   * floors' (EN 1990 ψ by category). Absent: the action whole.
+   */
+  group?: string;
   snowBasis?: 'flatRoof';
   /** Existing case id when one matches, else null → a new case is needed. */
   existingId: number | null;
@@ -352,6 +381,7 @@ export interface PlannedNodal {
 
 /** The lists a planning step appends to: the plan's cases, loads and what it says about them. */
 export interface PlanSink {
+  massContext?: { layout: GravityLayout; area: ReturnType<typeof planAreaLoads>; levelOfNode: Map<number, number> };
   cases: PlannedCase[];
   nodal: PlannedNodal[];
   distributed: PlannedDistributed[];
@@ -365,17 +395,25 @@ export interface PlanSink {
    * "cubiertas que no permitan la evacuación de la nieve" of INPRES-CIRSOC 103 Tabla 3.3.
    */
   snowRetains?: boolean;
+  snowFlat?: { caseIndex: number; pf: number; distributed: PlannedDistributed[]; nodal: PlannedNodal[] };
 }
 
 export type SeismicPlanSink = PlanSink & { surface: PlannedSurface[]; levelRefusals: EngineMessage[] };
 
 export interface LevelMass {
+  centreOfMass?: { x: number; y: number };
   elevation: number;
   nodeIds: number[];
   planAreaM2: number;
   selfWeightKN: number;
   superimposedKN: number;
   liveTotalKN: number;
+  /**
+   * The part of `liveTotalKN` from a roof with an occupancy of its own (§4.8.2 and the like): a
+   * code that weighs the live load by occupancy weighs it with the roof's (EN 1998-1 ψE per
+   * category, TBDY Tablo 4.3, ASCE 7 §12.7.2).
+   */
+  liveRoofKN?: number;
   liveParticipatingKN: number;
   weightKN: number;
 }
@@ -409,7 +447,9 @@ export interface SeismicPlanDetail {
 }
 
 export interface LoadPlan {
+  physicalPlateSource?: string;
   seismicGeneration?: 'static';
+  seismicMassInventory?: ReturnType<typeof seismicInventory>;
   outcome: PlanOutcome;
   cases: PlannedCase[];
   distributed: PlannedDistributed[];
@@ -488,6 +528,7 @@ export function levelsWithPlanArea(
 /** A shell's weight is spread evenly over the levels its corners are on, so a wall weighs half on each floor. */
 export function selfWeightByLevel(
   model: LoadModelData, levelOfNode: Map<number, number>, count: number,
+  observe?: { member: (id: number, weight: number) => void; shell: (id: number, weight: number) => void },
 ): { weights: number[]; skipped: number; skippedShells: number } {
   const weights = new Array(count).fill(0);
   const sectionWeight = createSectionWeight(model.materials);
@@ -506,6 +547,7 @@ export function selfWeightByLevel(
     let w: number;
     try { w = sectionWeight(sec, el.materialId) * L * meanRatio; }
     catch { skipped++; continue; }
+    observe?.member(el.id, w);
     for (const lv of ends) weights[lv] += w / ends.length;
   }
   let skippedShells = 0;
@@ -517,6 +559,7 @@ export function selfWeightByLevel(
     const corners = q.nodes.map((id) => levelOfNode.get(id)).filter((lv) => lv !== undefined);
     if (corners.length === 0) { skippedShells++; continue; }
     const w = q.thickness! * rho * surfaceArea(xyz);
+    observe?.shell(q.id, w);
     for (const lv of corners) weights[lv] += w / corners.length;
   }
   return { weights, skipped, skippedShells };
@@ -555,13 +598,14 @@ export function roofWeightOf(model: LoadModelData, layout: GravityLayout, dead: 
       const L = Math.hypot(nJ.x - nI.x, nJ.y - nI.y, elevationOf(nJ) - elevationOf(nI));
       kN += sectionWeight(sec, el.materialId) * L * share;
     }
-    for (const sq of layout.shellQuads) {
-      if (!layout.roofQuads.has(sq.quadId)) continue;
-      area += sq.area;
-      const q = model.quads?.get(sq.quadId);
+    const roofShells = layout.shellQuads.filter(shell => layout.roofQuads.has(shell.quadId));
+    for (const shell of roofShells) area += shell.area;
+    const structure = roofShells.map(shell => ({ quadId: shell.quadId, surface: shell.area / shell.cos }));
+    for (const shell of structure) {
+      const q = model.quads?.get(shell.quadId);
       const rho = q?.materialId !== undefined ? model.materials.get(q.materialId)?.rho : undefined;
       if (!q || !(q.thickness! > 0) || rho === undefined || !(rho >= 0)) { known = false; continue; }
-      kN += q.thickness! * rho * (sq.area / sq.cos);
+      kN += q.thickness! * rho * shell.surface;
     }
   } catch { known = false; }
   if (!known) return { weight: 'heavy', structure: null };
@@ -678,23 +722,25 @@ function buildLoadPlanWithEngine(input: LoadPlanInput): LoadPlan {
   derivation.push(msg('loadPlan.derivation.basis', { regulation: optionLabel(loadsOpt) }));
 
   // ── Dead ──
-  const deadTotal = input.dead.reduce((s, d) => s + d.q, 0);
-  refs.push(R101('3.1.1', 'definición de cargas permanentes'));
+  const deadTotal = totalDeadPressure(input.dead);
+  if (deadTotal === null) return { ...empty, blockedKeys: input.dead.flatMap(d => d.error ? [d.error] : []) };
+  if (codes.basis.family === 'cirsoc') refs.push(R101('3.1.1', 'definición de cargas permanentes'));
 
   // ── Live: Table 4.1 then §4.7.2 ──
-  const occ: OccupancyEntry | undefined = codes.loads.occupancy(input.occupancyKey);
-  if (!occ) {
-    blockedKeys.push(msg('loadPlan.blocked.unknownOccupancy', { key: input.occupancyKey }));
+  const occupancy = uniformOccupancy(codes.loads.occupancy(input.occupancyKey), input.occupancyKey);
+  if (!occupancy.ok) {
+    blockedKeys.push(occupancy.reason);
     return { ...empty, blockedKeys };
   }
-  if (occ.uniformKNm2 === null) {
-    blockedKeys.push(msg('loadPlan.blocked.occupancyCrossReference', {
-      article: occ.seeArticle ?? '', occupancy: occ.labelKey,
-    }));
-    return { ...empty, blockedKeys };
+  const { entry: occ, pressure: lo } = occupancy;
+  if (input.model.unclassifiedStair !== undefined) {
+    return { ...empty, blockedKeys: [msg('loadPlan.blocked.stairOccupancy', { id: input.model.unclassifiedStair })] };
   }
+  const stair = input.model.commonStairQuads === undefined ? undefined
+    : uniformOccupancy(codes.loads.occupancy('escalera_otros'), 'escalera_otros');
+  if (stair && !stair.ok) return { ...empty, blockedKeys: [stair.reason] };
+  if (stair) refs.push(...stair.entry.refs);
   refs.push(...occ.refs);
-  const lo = occ.uniformKNm2;
   derivation.push(msg('loadPlan.derivation.occupancy', {
     occupancy: msg(occ.labelKey), lo,
   }));
@@ -711,9 +757,12 @@ function buildLoadPlanWithEngine(input: LoadPlanInput): LoadPlan {
     ...levelsRaw.map((l) => l.planAreaM2 / Math.max(1, l.nodeIds.length / 4)),
   );
 
+  const slab = input.reductionElementKind !== 'other' ? undefined
+    : input.gravity && (input.gravity.slab === 'oneWay' || input.gravity.mode === 'width' && input.gravity.slabSpanM !== undefined) ? { kind: 'oneWay' as const, spanM: input.gravity.slabSpanM }
+    : input.gravity?.mode === 'panels' && input.gravity.slab === 'twoWay' ? { kind: 'other' as const } : undefined;
   let liveDesign = lo;
   if (input.applyLiveReduction) {
-    const red = codes.loads.reduce({
+    const red = codes.loads.reduce({ slab, occupancyKey: input.occupancyKey,
       loKNm2: lo, tributaryAreaM2, elementKind: input.reductionElementKind,
       floorsSupported: input.floorsSupported,
       // Structured, not sniffed from the label: `garaje_camiones` is a garage but not a
@@ -735,7 +784,8 @@ function buildLoadPlanWithEngine(input: LoadPlanInput): LoadPlan {
    * the reduction, member by member; the roofs take their own loads, not this one.
    */
   const partitionAsked = input.partitionLive ?? 0;
-  const partition = partitionLiveAllowance(lo, partitionAsked);
+  // The code's own partition allowance (`ImposedLoadCode.partition`); CIRSOC 101 §4.3.2 where it has none.
+  const partition = (codes.loads.partition ?? partitionLiveAllowance)(lo, partitionAsked);
   if (partitionAsked > 0) {
     derivation.push(partition.message);
     refs.push(...partition.refs);
@@ -768,8 +818,9 @@ function buildLoadPlanWithEngine(input: LoadPlanInput): LoadPlan {
   // ── Dead, live and roof live, where the area loads go (`plan-gravity.ts`, `plan-area-loads.ts`) ──
   const panelMode = input.gravity?.mode === 'panels';
   const layout = gravityLayout(input.model, {
+    massFootprints: !!input.seismic?.enabled && !!codes.seismic && 'planFromLevels' in codes.seismic,
     mode: panelMode ? 'panels' : 'width', slab: input.gravity?.slab, spanAxis: input.gravity?.spanAxis, loadEveryPanel: input.gravity?.loadEveryPanel,
-    tributaryWidth: input.tributaryWidth,
+    tributaryWidth: input.tributaryWidth, uniformPressure: !input.roof && !input.snow?.enabled,
   });
   derivation.push(...layout.notes);
   if (layout.oneSided.length > 0) {
@@ -791,7 +842,7 @@ function buildLoadPlanWithEngine(input: LoadPlanInput): LoadPlan {
   const widthArea = new Map(layout.widthMembers.map((m) => [m.elementId, widthSpans(m, input.tributaryWidth).reduce((s, w) => s + w.width * (w.t1 - w.t0), 0) * m.horizontalLength]));
   const reducedFor = (entry: OccupancyEntry, loKNm2: number, _uniform: number, areas: Map<number, number>) => (elementId: number): number => {
     if (!input.applyLiveReduction) return loKNm2;
-    return codes.loads.reduce({
+    return codes.loads.reduce({ slab, occupancyKey: entry.key,
       loKNm2, tributaryAreaM2: (panelMode ? areas.get(elementId) : widthArea.get(elementId)) ?? 0, elementKind: input.reductionElementKind,
       floorsSupported: input.floorsSupported,
       passengerGarage: entry.assemblyKind === 'passengerGarage', publicAssembly: entry.assemblyKind === 'publicAssembly',
@@ -813,8 +864,9 @@ function buildLoadPlanWithEngine(input: LoadPlanInput): LoadPlan {
   let roofOccupancy: OccupancyEntry | undefined;
   if (input.roof) {
     const r = input.roof;
-    if (r.weight) roofWeight = r.weight;
-    else {
+    const ownRoofLive = !!codes.loads.roofLive;
+    roofWeight = r.weight;
+    if (roofWeight === undefined && !ownRoofLive) {
       const w = roofWeightOf(input.model, layout, r.dead);
       roofWeight = w.weight;
       derivation.push(w.structure === null
@@ -824,6 +876,7 @@ function buildLoadPlanWithEngine(input: LoadPlanInput): LoadPlan {
             weight: msg(`loads.cirsoc101.roofWeight.${w.weight}`),
           }));
     }
+    const calculationWeight = roofWeight ?? 'heavy';
     const slopePercent = Math.tan((r.slopeDeg * Math.PI) / 180) * 100;
     if (r.use === 'occupancy') {
       const roofOcc = codes.loads.occupancy(r.occupancyKey ?? '');
@@ -833,21 +886,22 @@ function buildLoadPlanWithEngine(input: LoadPlanInput): LoadPlan {
       }
       const rlo = roofOcc.uniformKNm2;
       roofOccupancy = roofOcc;
-      refs.push(...roofOcc.refs, clause('cirsoc-101', '2025', '4.8.2', 'cubiertas para propósitos especiales'));
+      refs.push(...roofOcc.refs, ...(ownRoofLive ? [] : [clause('cirsoc-101', '2025', '4.8.2', 'cubiertas para propósitos especiales')]));
       const uniform = input.applyLiveReduction
-        ? codes.loads.reduce({ loKNm2: rlo, tributaryAreaM2, elementKind: input.reductionElementKind, floorsSupported: 1,
+        ? codes.loads.reduce({ slab, occupancyKey: roofOcc.key, loKNm2: rlo, tributaryAreaM2, elementKind: input.reductionElementKind, floorsSupported: 1,
             passengerGarage: roofOcc.assemblyKind === 'passengerGarage', publicAssembly: roofOcc.assemblyKind === 'publicAssembly',
             noReduction: roofOcc.noReduction === true }).lKNm2
         : rlo;
-      roofLoads = { dead: r.dead, use: 'occupancy', weight: roofWeight, slopePercent, lo: rlo, liveOf: reducedFor(roofOcc, rlo, uniform, layout.roofAreaOf) };
+      roofLoads = { dead: r.dead, use: 'occupancy', weight: calculationWeight, slopePercent, lo: rlo, liveOf: reducedFor(roofOcc, rlo, uniform, layout.roofAreaOf) };
       derivation.push(msg('loadPlan.derivation.roofOccupancy', { occupancy: msg(roofOcc.labelKey), lo: rlo, dead: round(r.dead, 3), n: layout.roof.size }));
     } else {
-      roofLoads = { dead: r.dead, use: 'maintenance', weight: roofWeight, slopePercent };
+      roofLoads = { dead: r.dead, use: 'maintenance', weight: calculationWeight, slopePercent };
       derivation.push(msg('loadPlan.derivation.roofDead', { dead: round(r.dead, 3), n: layout.roof.size + layout.roofQuads.size }));
     }
   }
   const area = planAreaLoads({
-    layout, tributaryWidth: input.tributaryWidth,
+    layout, tributaryWidth: input.tributaryWidth, markRoofLoads: !!codes.loads.groupRoofLoads, ...(codes.loads.roofLive ? { roofLive: (r) => codes.loads.roofLive!(r) } : {}),
+    shellLive: stair ? new Map(input.model.commonStairQuads!.map(id => [id, stair.pressure])) : undefined,
     floor: { dead: deadTotal, lo: floorLo, liveOf }, roof: roofLoads, patterns: input.patterns, model: input.model,
   });
   derivation.push(...area.derivation);
@@ -911,6 +965,7 @@ function buildLoadPlanWithEngine(input: LoadPlanInput): LoadPlan {
    * the table rather than assumed. A typed value still wins over both, and the 0,25
    * fallback is what it always was: an assumption, and reported as one.
    */
+  const inpres = codes.seismic?.adapterId === 'inpres103-2018';
   const codeF1 = input.seismic?.code
     ? codes.seismic?.liveInMass(input.seismic.code.occupancy)
     : undefined;
@@ -918,11 +973,11 @@ function buildLoadPlanWithEngine(input: LoadPlanInput): LoadPlan {
     && input.seismic?.liveParticipation !== undefined
     ? fromProject(input.seismic.liveParticipation)
     : codeF1 !== undefined
-      ? fromCode(codeF1, [clause('inpres-cirsoc-103-i', '2018', 'Tabla 3.3',
-          'factor de simultaneidad para sobrecargas')])
+      ? fromCode(codeF1, inpres ? [clause('inpres-cirsoc-103-i', '2018', 'Tabla 3.3',
+          'factor de simultaneidad para sobrecargas')] : [])
       : assumed(DEFAULT_LIVE_PARTICIPATION, msg('loadPlan.assumption.liveParticipation', { fraction: DEFAULT_LIVE_PARTICIPATION }),
-          [clause('inpres-cirsoc-103-i', '2018', '3.6', 'acciones gravitatorias para la acción sísmica')]);
-  if (participation.origin === 'assumed' && input.seismic?.enabled) {
+          inpres ? [clause('inpres-cirsoc-103-i', '2018', '3.6', 'acciones gravitatorias para la acción sísmica')] : []);
+  if (participation.origin === 'assumed' && input.seismic?.enabled && inpres) {
     assumptions.push(participation.assumption!);
   }
 
@@ -931,14 +986,17 @@ function buildLoadPlanWithEngine(input: LoadPlanInput): LoadPlan {
     levelsRaw.forEach((lv, k) => { if (Math.abs(lv.elevation - z) < Math.abs(levelsRaw[best]!.elevation - z)) best = k; });
     return best;
   };
-  const byArea = levelsRaw.map(() => ({ area: 0, dead: 0, live: 0 }));
+  const byArea = levelsRaw.map(() => ({ area: 0, dead: 0, live: 0, liveRoof: 0 }));
+  /** A roof's live load is of its own occupancy only when it has one: else the roof is weighed as a floor. */
+  const roofOwnLive = roofLoads?.use === 'occupancy';
   const slopeOf = new Map(layout.widthMembers.map(m => [m.elementId, m.length / m.horizontalLength]));
-  for (const [areas, pressures] of [[layout.areaOf, area.floorMass], [layout.roofAreaOf, area.roofMass]] as const) {
+  for (const [areas, pressures, atRoof] of [[layout.areaOf, area.floorMass, false], [layout.roofAreaOf, area.roofMass, true]] as const) {
     for (const [id, carried] of areas) {
       const level = byArea[levelIndexOf(layout.zOf.get(id) ?? 0)]!;
       level.area += carried;
       level.dead += carried * (slopeOf.get(id) ?? 1) * pressures.dead;
       level.live += carried * pressures.live;
+      if (atRoof && roofOwnLive) level.liveRoof += carried * pressures.live;
     }
   }
   for (const shell of layout.shellQuads) {
@@ -947,14 +1005,15 @@ function buildLoadPlanWithEngine(input: LoadPlanInput): LoadPlan {
     level.area += shell.area;
     level.dead += shell.area / shell.cos * pressures.dead;
     level.live += shell.area * pressures.live;
+    if (roofOwnLive && layout.roofQuads.has(shell.quadId)) level.liveRoof += shell.area * pressures.live;
   }
   const windLevels: LevelMass[] = levelsRaw.map((lv, i) => {
-    const { area, dead: superimposed, live: liveTotal } = byArea[i]!;
+    const { area, dead: superimposed, live: liveTotal, liveRoof } = byArea[i]!;
     const liveP = liveTotal * DEFAULT_LIVE_PARTICIPATION;
     return {
       elevation: lv.elevation, nodeIds: lv.nodeIds, planAreaM2: area,
       selfWeightKN: sw.weights[i], superimposedKN: superimposed,
-      liveTotalKN: liveTotal, liveParticipatingKN: liveP,
+      liveTotalKN: liveTotal, ...(liveRoof > 0 ? { liveRoofKN: liveRoof } : {}), liveParticipatingKN: liveP,
       weightKN: sw.weights[i] + superimposed + liveP,
     };
   });
@@ -963,6 +1022,9 @@ function buildLoadPlanWithEngine(input: LoadPlanInput): LoadPlan {
   // ── Wind (load-plan-wind.ts) ──
   const nodal: PlannedNodal[] = area.nodal.map(({ arrangement, ...n }) =>
     ({ ...n, fx: 0, fy: 0, ...(arrangement !== undefined ? { caseIndex: arrangementCase[arrangement]! } : {}) }));
+
+  codes.loads.groupRoofLoads?.(input.occupancyKey, roofOccupancy?.key, { cases, distributed, nodal, surface, derivation });
+
   const sink: PlanSink = { cases, nodal, distributed, derivation, refs, assumptions, unsupportedKeys, blockedKeys };
   const { windQh, windGust } = codes.wind && input.wind?.enabled ? codes.wind.plan(input, windLevels, sink) : { windQh: undefined, windGust: undefined };
 
@@ -980,7 +1042,7 @@ function buildLoadPlanWithEngine(input: LoadPlanInput): LoadPlan {
    */
   let seismicF2: number | undefined;
   let snowMass: Parameters<typeof buildSeismicModel>[5];
-  if (snowPlanned && input.seismic?.enabled) {
+  if (snowPlanned && input.seismic?.enabled && inpres) {
     const retains = input.seismic.snowRetaining ?? sink.snowRetains ?? true;
     seismicF2 = retains ? SIMULTANEITY_F2.retaining : SIMULTANEITY_F2.other;
     const balanced = cases.findIndex((c) => c.type === 'S' && (c.nameKey === 'snow.case.balanced' || c.nameKey === 'snow.case.balancedShaped'));
@@ -1003,18 +1065,32 @@ function buildLoadPlanWithEngine(input: LoadPlanInput): LoadPlan {
    * shear onto the topmost mass. Nothing in a typed coefficient says what T is, so that
    * branch is unreachable without the spectrum.
    */
-  const seismicModel = codes.seismic && input.seismic?.enabled
+  const seismicCode = input.seismic?.enabled ? codes.seismic : undefined;
+  const seismicModel = seismicCode && 'plan' in seismicCode
     ? buildSeismicModel(input.model, layout, area, input.tributaryWidth, participation.value, snowMass)
     : undefined;
-  const seismicLevels = seismicModel?.levels;
-  if (snowMass && seismicLevels) {
-    const snow = seismicLevels.reduce((s, l) => s + l.snowWeightKN, 0);
+  const seismicLevels = seismicModel?.levels ?? (seismicCode && 'planFromLevels' in seismicCode
+    ? windLevels.map(level => ({ ...level }))
+    : undefined);
+  if (snowMass && seismicModel) {
+    const snow = seismicModel.levels.reduce((s, l) => s + l.snowWeightKN, 0);
     derivation.push(msg('loadPlan.derivation.seismicSnow', { f2: snowMass.factor, snow: round(snow, 1), added: round(snowMass.factor * snow, 1) }));
   }
   const levelRefusals: EngineMessage[] = [];
-  const { seismicWeight, baseShear, seismicDetail } = codes.seismic && seismicModel
-    ? codes.seismic.plan(input, seismicModel, { ...sink, surface, levelRefusals })
-    : { seismicWeight: undefined, baseShear: undefined, seismicDetail: undefined };
+  const seismicSink = { ...sink, surface, levelRefusals };
+  const { seismicWeight, baseShear, seismicDetail } = seismicCode && seismicModel && 'plan' in seismicCode
+    ? seismicCode.plan(input, seismicModel, seismicSink)
+    : seismicCode && seismicLevels && 'planFromLevels' in seismicCode
+      ? (() => {
+        try {
+          return seismicCode.planFromLevels(input, seismicLevels, { ...seismicSink, massContext: { layout, area, levelOfNode } });
+        } catch (error) {
+          if (!(error instanceof EngineMessageError) || error.key !== 'loadPlan.blocked.seismicMassLocation') throw error;
+          levelRefusals.push(msg(error.key));
+          return { seismicWeight: undefined, baseShear: undefined, seismicDetail: undefined };
+        }
+      })()
+      : { seismicWeight: undefined, baseShear: undefined, seismicDetail: undefined };
 
   /*
    * Blocked conditions found while generating, not only while gating.
@@ -1060,7 +1136,9 @@ function buildLoadPlanWithEngine(input: LoadPlanInput): LoadPlan {
     cases.push({ existingId: earlier[1]?.id ?? null, type: 'T', nameKey: 'autoLoad.thermalCaseReversed', alternatives: THERMAL_SENSES, own: true });
     for (const th of special.thermal) thermal.push({ ...th, caseIndex: heat }, { ...th, dtUniform: -th.dtUniform || 0, dtGradient: -th.dtGradient || 0, caseIndex: heat + 1 });
     derivation.push(msg('loadPlan.derivation.thermalSenses'));
-    refs.push(codes.thermal?.combinationRef ?? clause('cirsoc-101', '2025', '2.3.4', 'cargas de coacción T'));
+    // The thermal role's clause; a family with no thermal code cites none of another family's.
+    const thermalRef = codes.thermal?.combinationRef ?? (codes.basis.family === 'cirsoc' ? clause('cirsoc-101', '2025', '2.3.4', 'cargas de coacción T') : undefined);
+    if (thermalRef) refs.push(thermalRef);
   }
   if (special.soil.length) {
     const index = cases.length;
@@ -1099,22 +1177,41 @@ function buildLoadPlanWithEngine(input: LoadPlanInput): LoadPlan {
     if (input.projectCombinations) {
       combinations = [...input.projectCombinations];
     } else if (set !== 'service') {
-      const strength = codes.basis.strength(ci);
+      const strength = codes.basis.strength(ci, input);
       combinations = strength.combinations;
       derivation.push(...strength.notes);
       refs.push(...strength.refs);
     }
-    if (set !== 'ultimate' && !input.projectCombinations) combinations = [...combinations, ...codes.basis.service(ci)];
-    // The seismic code's vertical component, when it asks for one (INPRES-CIRSOC 103 §3.5.2).
-    if (input.seismic?.enabled && input.seismic.vertical && codes.seismic?.vertical) combinations = codes.seismic.vertical(combinations, seismicDetail, sink);
+    if (set !== 'ultimate' && !input.projectCombinations) combinations = [...combinations, ...codes.basis.service(ci, input)];
+    // The seismic code's vertical component: by the project's toggle (INPRES-CIRSOC 103 §3.5.2), or by the code's own rule.
+    if (input.seismic?.enabled && codes.seismic?.vertical && (codes.seismic.verticalByCode || input.seismic.vertical)) combinations = codes.seismic.vertical(combinations, seismicDetail, sink);
     // Each combination says which code, edition and rule wrote it, and what for.
     combinations = combinations.map((c) => withOrigin(c, codes.basis, !!input.projectCombinations));
     derivation.push(msg('loadPlan.derivation.combinationCount', { count: combinations.length }));
   }
 
-  const limits = codes.loads.generationBlockers({ occupancies: [occ, ...(roofOccupancy ? [roofOccupancy] : [])], roof: input.roof !== undefined });
+  /*
+   * The generator's own steps are said in CIRSOC 101's clauses (Table 4.1, §4.3.3, §4.7, §4.8.2,
+   * §2.3.4). Under another family the same steps are said without them: that family's own modules
+   * cite their clauses, and a CIRSOC clause there would be another code's.
+   */
+  if (codes.loads.family !== 'cirsoc') {
+    const code = [codes.loads.title, codes.loads.sections?.live ?? ''].filter(Boolean).join(' ');
+    for (const list of [derivation, assumptions, unsupportedKeys]) {
+      for (let i = 0; i < list.length; i++) {
+        const m = list[i]!;
+        if (NEUTRAL_KEYS.has(m.key)) list[i] = { ...m, key: `${m.key}Code`, params: { ...(m.params ?? {}), ...(m.key === 'loadPlan.derivation.occupancy' ? { code } : {}) } };
+      }
+    }
+  }
+
+  const limits = codes.loads.generationBlockers({ occupancies: [occ, ...(stair ? [stair.entry] : []), ...(roofOccupancy ? [roofOccupancy] : [])], roof: input.roof !== undefined });
   blockedKeys.push(...limits.messages, ...levelRefusals);
+  // A negative shell is a plate not meshed yet (`store/saved-loads.ts`): only a plain area load becomes its definition.
+  if (surface.some((s) => s.quadId < 0 && s.vary)) blockedKeys.push(msg('loadPlan.blocked.unmeshedPlatePressure'));
+  if (thermal.some((t) => t.quadId !== undefined && t.quadId < 0)) blockedKeys.push(msg('loadPlan.blocked.unmeshedPlateThermal'));
   refs.push(...limits.refs);
+  assumptions.push(...(limits.notes ?? []));
 
   // Each case with the action category of its type, as the basis code reads it.
   for (const c of cases) if (!c.category) c.category = codes.basis.categoryOf(String(c.type));
@@ -1128,16 +1225,25 @@ function buildLoadPlanWithEngine(input: LoadPlanInput): LoadPlan {
       ...(partitionAsked > 0 ? { partitionLive: fromProject(partitionQ, 'kN/m²') } : {}),
       windQh, ...(windGust ? { windGust } : {}), seismicWeight, baseShear,
     },
-    levels: windLevels,
+    levels: seismicCode && 'planFromLevels' in seismicCode ? seismicLevels! : windLevels,
     ...(seismicModel ? { seismicModel } : {}),
     ...(roofWeight ? { roofWeight } : {}),
     seismic: seismicDetail,
+    ...(seismicLevels?.some(l => l.centreOfMass) && cases.some(c => c.type === 'E') ? { seismicMassInventory: seismicInventory(input.model) } : {}),
     ...(cases.some(c => c.type === 'E') ? { seismicGeneration: 'static' as const } : {}),
+    ...(input.model.physicalPlateSource ? { physicalPlateSource: input.model.physicalPlateSource } : {}),
     generatedBy: codes.basis.adapterId,
     assumptions: dedupeMessages(assumptions),
     unsupportedKeys, refs, derivation, blockedKeys,
   };
 }
+
+/** The generator's steps said in CIRSOC 101's clauses, each with a neutral `…Code` twin for the other families. */
+const NEUTRAL_KEYS: ReadonlySet<string> = new Set([
+  'loadPlan.derivation.occupancy', 'loadPlan.derivation.patterns', 'loadPlan.derivation.adjacentSpans',
+  'loadPlan.derivation.reductionPerMember', 'loadPlan.derivation.roofOccupancy', 'loadPlan.derivation.thermalSenses',
+  'loadPlan.derivation.soil',
+]);
 
 export { describePlanDelta, type CaseAction, type CaseDisposition, type PlanDelta, type CurrentLoadState } from './load-plan-delta';
 
@@ -1147,7 +1253,8 @@ export { describePlanDelta, type CaseAction, type CaseDisposition, type PlanDelt
  */
 export function snowWeightByLevel(
   model: LoadModelData, distributed: readonly PlannedDistributed[], nodal: readonly PlannedNodal[],
-  caseIndex: number, elevations: readonly number[],
+  caseIndex: number, elevations: readonly number[], scale: (item: object) => number = () => 1,
+  observe?: (k: number, weight: number, x: number, y: number) => void,
 ): number[] {
   const out = elevations.map(() => 0);
   if (caseIndex < 0 || elevations.length === 0) return out;
@@ -1160,20 +1267,37 @@ export function snowWeightByLevel(
     if (d.caseType !== 'S' || d.caseIndex !== caseIndex) continue;
     const el = model.elements.get(d.elementId);
     const a = el && model.nodes.get(el.nodeI), b = el && model.nodes.get(el.nodeJ);
-    if (!a || !b) continue;
+    if (!a || !b) {
+      if (observe) throw new EngineMessageError(msg('loadPlan.blocked.seismicMassLocation'));
+      continue;
+    }
     const L = Math.hypot(b.x - a.x, b.y - a.y, (b.z ?? 0) - (a.z ?? 0));
     const Lh = Math.hypot(b.x - a.x, b.y - a.y);
-    if (L <= 0) continue;
+    if (L <= 0) {
+      if (observe) throw new EngineMessageError(msg('loadPlan.blocked.seismicMassLocation'));
+      continue;
+    }
     const span = (d.b ?? L) - (d.a ?? 0);
-    const q = Math.abs((d.q + (d.qJ ?? d.q)) / 2);
-    // Per metre of member along local z or global Z: its vertical resultant is q over the span's
-    // horizontal projection; per metre of projection, the same.
-    out[nearest(((a.z ?? 0) + (b.z ?? 0)) / 2)]! += q * span * (Lh / L);
+    const qj = d.qJ ?? d.q;
+    if (observe && (!Number.isFinite(d.q + qj) || d.q * qj < 0 || span < 0 || (d.a ?? 0) < 0 || (d.b ?? L) > L)) throw new EngineMessageError(msg('loadPlan.blocked.seismicMassLocation'));
+    const q = Math.abs((d.q + qj) / 2);
+    const verticalLength = d.frame === 'global' ? span : span * (Lh / L);
+    const k = nearest(((a.z ?? 0) + (b.z ?? 0)) / 2), weight = q * verticalLength * scale(d);
+    out[k]! += weight;
+    if (observe && weight > 0) {
+      const t = ((d.a ?? 0) + span * (d.q + 2 * qj) / (3 * (d.q + qj))) / L;
+      observe(k, weight, a.x + t * (b.x - a.x), a.y + t * (b.y - a.y));
+    }
   }
   for (const n of nodal) {
     if (n.caseType !== 'S' || n.caseIndex !== caseIndex) continue;
     const node = model.nodes.get(n.nodeId);
-    if (node) out[nearest(node.z ?? 0)]! += Math.abs(n.fz);
+    if (!node && observe) throw new EngineMessageError(msg('loadPlan.blocked.seismicMassLocation'));
+    if (node) {
+      const k = nearest(node.z ?? 0), weight = Math.abs(n.fz) * scale(n);
+      out[k]! += weight;
+      observe?.(k, weight, node.x, node.y);
+    }
   }
   return out;
 }

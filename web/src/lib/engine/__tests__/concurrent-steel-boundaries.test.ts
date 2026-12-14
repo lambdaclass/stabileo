@@ -49,7 +49,7 @@ it('#1316 — variable-section steel keeps each station combination concurrent',
 for (const fraction of [0.5, 0.7]) {
   it(`#1316 — steel interaction uses its own Cb at M/Mn=${fraction}`, () => {
     const sec = { ...section, fabrication: 'rolled' as const };
-    const len = { L: 8, Lb: 8, loadPosition: 'web' as const };
+    const len = { L: 8, Lb: 8, Ly: 4, loadPosition: 'web' as const };
     const seed = checkDeclaredSteelMember(1, { ...base, Nc: 1, MuStrong: 1, Vu: 0, tuples: [{ ...tuples[0]!, N: 1, MStrong: 1 }] }, sec, steel, len)!;
     const N = 0.4 * seed.compression!.phiPn;
     const M = fraction * seed.flexureZ.phiMn;

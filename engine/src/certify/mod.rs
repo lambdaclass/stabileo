@@ -16,6 +16,7 @@ pub mod interval;
 pub mod linear;
 pub mod modal;
 pub mod pdelta;
+pub mod pdelta_bundle;
 pub mod plastic;
 pub mod plastic_3d;
 pub mod plastic_bundle;

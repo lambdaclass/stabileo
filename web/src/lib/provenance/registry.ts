@@ -20,12 +20,16 @@ import { REGISTRY_LOCALES, resultChangeLocaleProblems } from '../../../scripts/r
 
 export { REGISTRY_LOCALES };
 export type RegistryLocale = (typeof REGISTRY_LOCALES)[number];
-export type Localised = Record<RegistryLocale, string> & { hu?: string };
+const supplementalLocales = ['ar', 'hi', 'id', 'ja', 'ko', 'ru'] as const;
+type SupplementalLocale = (typeof supplementalLocales)[number] | 'hu';
+export type Localised = Record<RegistryLocale, string> & Partial<Record<SupplementalLocale, string>>;
 
 export function registryLocale(locale: string): RegistryLocale;
-export function registryLocale(locale: string, first: Localised, ...rest: Localised[]): RegistryLocale | 'hu';
-export function registryLocale(locale: string, ...texts: Localised[]): RegistryLocale | 'hu' {
-  if (locale === 'hu' && researchBuilt() && texts.length > 0 && texts.every(text => typeof text.hu === 'string' && !!text.hu.trim())) return 'hu';
+export function registryLocale(locale: string, first: Localised, ...rest: Localised[]): RegistryLocale | SupplementalLocale;
+export function registryLocale(locale: string, ...texts: Localised[]): RegistryLocale | SupplementalLocale {
+  const supplemental = locale === 'hu' ? researchBuilt() : (supplementalLocales as readonly string[]).includes(locale);
+  const key = locale as SupplementalLocale;
+  if (supplemental && texts.length > 0 && texts.every(text => typeof text[key] === 'string' && !!text[key]?.trim())) return key;
   return (REGISTRY_LOCALES as readonly string[]).includes(locale) ? (locale as RegistryLocale) : 'en';
 }
 
@@ -75,6 +79,7 @@ export interface ResultChange {
    * (`quadNodalStresses`) or one field of it (`quadStresses.sigmaXx`). Absent: it explains no
    * difference in a solve's results, which is right for a design change and strict for any other.
    */
+  quantityScope?: 'thermalLoads';
   quantities?: Array<string | ScopedQuantity>;
   title: Localised;
   explanation: Localised;
@@ -144,6 +149,7 @@ export function validateRegistry(r: ResultChangeRegistry, knownFeatures: Readonl
     if (!['analysis', 'design', 'loads'].includes(c.area)) problems.push(`${where}: unknown area ${c.area}`);
     problems.push(...resultChangeLocaleProblems(c));
     if (!c.changelog?.file || !c.changelog?.heading) problems.push(`${where}: missing changelog link`);
+    if (c.quantityScope !== undefined && (c.quantityScope !== 'thermalLoads' || !c.when?.any?.length)) problems.push(where + ': invalid quantity scope');
     if (c.quantities !== undefined && (!Array.isArray(c.quantities) || c.quantities.length === 0
       || c.quantities.some((q) => typeof q === 'string' ? !QUANTITY.test(q)
         : !q || typeof q !== 'object' || typeof q.quantity !== 'string' || !QUANTITY.test(q.quantity)

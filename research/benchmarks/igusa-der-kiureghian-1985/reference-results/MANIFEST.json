@@ -1,0 +1,9 @@
+{
+  "what": "closed-form.json: independent stdlib evaluation (reference.py) of the floor spectra from the exact composite frequency response with Table III's modal properties, for the paper's three oscillator masses and both inputs, and of Eqs. (3)-(4) against the exact tuned pair. The engine case's reference frequencies come from primary.py, an independent model of our reading of Tables I-II. published_comparison.json: Table III frequencies against the replayed production model, written by the page's test. No paper text, figures or external code copied.",
+  "source": "../reference.py, ../primary.py, ../README.md",
+  "command": "python3 -I research/benchmarks/igusa-der-kiureghian-1985/reference.py --write",
+  "files_sha256": {
+    "closed-form.json": "7fa95474e4897e7b771e0fd5c4ba5365756d51d945f7909b60a696993d5a21b3",
+    "published_comparison.json": "b8ceb19deb0b8a83ada476dff49b0637f0fd80296a89cb3df2c0be8236dc7877"
+  }
+}

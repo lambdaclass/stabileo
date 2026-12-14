@@ -84,34 +84,34 @@ test.describe('reaching the modal', () => {
 test.describe('the axes PRO adds', () => {
   test('offers every material category, not only the metals', async ({ page }) => {
     await openModal(page);
-    for (const c of ['acero', 'conformado', 'inox', 'aluminio', 'hormigon', 'madera']) {
-      await expect(page.getByTestId(`material-cat-${c}`)).toBeVisible();
-    }
+    const kinds = await page.getByTestId('material-kind').locator('option').evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value));
+    expect(kinds).toEqual(['all', 'acero', 'conformado', 'inox', 'aluminio', 'hormigon', 'madera']);
   });
 
   test('a metal category shows the grade panel, with its own filters', async ({ page }) => {
     await openModal(page);
-    await page.getByTestId('material-cat-acero').click();
+    await page.getByTestId('material-kind').selectOption('acero');
     await expect(page.getByTestId('grade-list')).toBeVisible();
     await expect(page.getByTestId('grade-search')).toBeVisible();
-    await expect(page.getByTestId('grade-region-AR')).toBeVisible();
+    // The dialog's own scope narrows it; the panel does not repeat it.
+    await expect(page.getByTestId('material-scope')).toBeVisible();
+    await expect(page.getByTestId('grade-region-AR')).toHaveCount(0);
     // And exactly one search box: the modal hides its own where the panel brings a better one.
     await expect(page.getByTestId('material-search')).toHaveCount(0);
   });
 
   test('a non-metal category shows the preset list', async ({ page }) => {
     await openModal(page);
-    await page.getByTestId('material-cat-hormigon').click();
+    await page.getByTestId('material-kind').selectOption('hormigon');
     await expect(page.getByTestId('material-list')).toBeVisible();
     await expect(page.getByTestId('grade-list')).toHaveCount(0);
   });
 
   test('filters by origin on the non-metal list', async ({ page }) => {
     await openModal(page);
-    await page.getByTestId('material-cat-hormigon').click();
-    await expect(page.getByTestId('material-region-AR')).toBeVisible();
+    await page.getByTestId('material-kind').selectOption('hormigon');
     const before = await page.getByTestId('material-list').locator('button.row').count();
-    await page.getByTestId('material-region-AR').click();
+    await page.getByTestId('material-scope').selectOption('region:AR');
     const after = await page.getByTestId('material-list').locator('button.row').count();
     expect(after).toBeLessThanOrEqual(before);
     expect(after).toBeGreaterThan(0);
@@ -119,7 +119,7 @@ test.describe('the axes PRO adds', () => {
 
   test('search narrows the non-metal list', async ({ page }) => {
     await openModal(page);
-    await page.getByTestId('material-cat-hormigon').click();
+    await page.getByTestId('material-kind').selectOption('hormigon');
     const before = await page.getByTestId('material-list').locator('button.row').count();
     await page.getByTestId('material-search').fill('H-25');
     const after = await page.getByTestId('material-list').locator('button.row').count();
@@ -135,7 +135,7 @@ test.describe('the data sheet, on the non-metal branch', () => {
    */
   async function openConcrete(page: Page): Promise<void> {
     await openModal(page);
-    await page.getByTestId('material-cat-hormigon').click();
+    await page.getByTestId('material-kind').selectOption('hormigon');
     await expect(page.getByTestId('material-sheet')).toBeVisible();
   }
 
@@ -200,9 +200,7 @@ test.describe('one way in', () => {
     await expect(page.getByTestId('material-list')).toHaveCount(0);
     await expect(page.getByTestId('material-search')).toHaveCount(0);
     await expect(page.getByTestId('material-custom')).toHaveCount(0);
-    for (const c of ['acero', 'hormigon']) {
-      await expect(page.getByTestId(`material-cat-${c}`)).toHaveCount(0);
-    }
+    await expect(page.getByTestId('material-kind')).toHaveCount(0);
   });
 
   test('the count on the tab is what says a material was added', async ({ page }) => {
@@ -216,7 +214,7 @@ test.describe('one way in', () => {
     const count = () => page.locator('[data-testid^="mat-aggregate-"]').count();
     const before = await count();
     await page.getByTestId('pro-open-material-modal').click();
-    await page.getByTestId('material-cat-hormigon').click();
+    await page.getByTestId('material-kind').selectOption('hormigon');
     await page.getByTestId('material-row-0').click();
     await expect(page.getByTestId('pro-material-modal')).toBeHidden();
     expect(await count()).toBe(before + 1);
@@ -370,7 +368,7 @@ test.describe('the non-metallic materials survive', () => {
   test('concrete and timber are still addable, through the dialog', async ({ page }) => {
     for (const cat of ['hormigon', 'madera']) {
       await openModal(page);
-      await page.getByTestId(`material-cat-${cat}`).click();
+      await page.getByTestId('material-kind').selectOption(cat);
       await expect(page.getByTestId('material-list')).toBeVisible();
       await expect(page.getByTestId('material-row-0')).toBeVisible();
       const name = await page.getByTestId('material-current').innerText();
@@ -397,4 +395,19 @@ test.describe('the generators are unaffected', () => {
     await expect(page.getByTestId('material-division-custom')).toHaveCount(0);
     await expect(page.getByTestId('material-division-catalogue')).toHaveCount(0);
   });
+});
+
+test('@smoke rejecting a thermal coefficient restores the saved value', async ({ page }) => {
+  await openMaterialsTab(page);
+  const alpha = page.getByTestId('mat-alpha-1');
+  await expect(alpha).toHaveAttribute('inputmode', 'text');
+  await alpha.fill('-5');
+  await alpha.press('Tab');
+  for (const rejected of ['1000', '-1000']) {
+    await alpha.fill(rejected);
+    await alpha.press('Tab');
+    await expect(alpha).toHaveValue('-5');
+    const materials = await page.evaluate(() => JSON.parse(window.__stabileo.serializeProject()).snapshot.materials);
+    expect(new Map<number, { alpha: number }>(materials).get(1)?.alpha).toBe(-5 * 1e-6);
+  }
 });

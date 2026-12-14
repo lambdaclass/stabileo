@@ -148,7 +148,7 @@
   .ilp-snaps { display: flex; flex-wrap: wrap; gap: 0.25rem; }
   .ilp-pick { display: flex; flex-direction: column; gap: 0.3rem; }
   .ilp-pick .ilp-snaps button { min-height: 2rem; font-size: 0.78rem; }
-  .ilp-pick .ilp-snaps button.on { background: var(--st-accent); border-color: var(--st-accent); color: var(--st-text-on-accent); }
+  .ilp-pick .ilp-snaps button.on { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .ilp-snaps button, .ilp-btn {
     background: none; border: 1px solid var(--st-hair); border-radius: var(--st-radius); color: var(--st-text-2);
     font-size: 0.7rem; padding: 0.2rem 0.45rem; cursor: pointer;

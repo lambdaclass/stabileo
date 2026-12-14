@@ -1,25 +1,11 @@
-// PR [10] PART 2 — PRO solve no longer runs a redundant baseline single solve.
-//
-// Before: globalSolve3D's PRO branch ran a full single-case solve AND then the
-// combination solve (which already returns per-case results) — an extra full
-// solve every time. After: it runs combinations directly and falls back to a
-// single solve ONLY when the combination path fails.
-//
-// We mock the two solve entry points on modelStore and assert the call FLOW
-// (the perf win is "one fewer full solve per PRO combo solve"); we don't need
-// the real WASM solver for a call-count test.
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import { runGlobalSolve } from '../live-calc';
 import { modelStore } from '../../store/model.svelte';
+import { resultsStore } from '../../store/results.svelte';
 import { uiStore } from '../../store/ui.svelte';
 import * as wasm from '../wasm-solver';
 
 const fakeCaseResult = () => ({ elementForces: [], reactions: [], displacements: [], solverDiagnostics: [] }) as any;
-const fakeComboResult = () => ({
-  perCase: new Map([[1, fakeCaseResult()]]),
-  perCombo: new Map([[1, fakeCaseResult()]]),
-  envelope: {} as any,
-});
 
 describe('PRO solve: no redundant baseline single solve', () => {
   beforeEach(() => {
@@ -30,16 +16,24 @@ describe('PRO solve: no redundant baseline single solve', () => {
     modelStore.addElement(n1, n2, 'frame');
     modelStore.addSupport(n1, 'fixed');
     uiStore.analysisMode = 'pro';
-    // WASM readiness is irrelevant — the solve entry points are mocked — but
-    // globalSolve3D calls ensureWasmReady(); stub it so no real init runs.
-    vi.spyOn(wasm, 'isWasmReady').mockReturnValue(true);
   });
   afterEach(() => { vi.restoreAllMocks(); uiStore.analysisMode = '2d'; });
 
   it('combo success: single solve3D is NOT called; combos run once', async () => {
+    await wasm.initSolver();
+    const cases = modelStore.loadCases.map(c => c.id);
+    expect(cases.length).toBeGreaterThan(1);
+    const node = [...modelStore.nodes.keys()][1]!;
+    modelStore.addNodalLoad3D(node, 7, 0, 0, 0, 0, 0, cases[0]!);
+    modelStore.addNodalLoad3D(node, 10, 0, 0, 0, 0, 0, cases[1]!);
+    const complete = modelStore.solveCombinations3D(uiStore.includeSelfWeight, false, true);
+    if (!complete || typeof complete === 'string') throw Error(String(complete));
+    for (const id of cases) expect(complete.perCase.has(id)).toBe(true);
     const single = vi.spyOn(modelStore, 'solve3DAsync');
-    const combo = vi.spyOn(modelStore, 'solveCombinations3DParallel').mockResolvedValue(fakeComboResult());
-    await runGlobalSolve();
+    const combo = vi.spyOn(modelStore, 'solveCombinations3DParallel').mockResolvedValue(complete);
+    expect((await runGlobalSolve()).ok).toBe(true);
+    const rx = resultsStore.singleResults3D!.reactions.reduce((total, r) => total + r.fx, 0);
+    expect(rx).toBeCloseTo(-17, 6);
     expect(combo).toHaveBeenCalledTimes(1);
     expect(single).not.toHaveBeenCalled(); // ← the redundant baseline solve is gone
   });

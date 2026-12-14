@@ -17,6 +17,7 @@ export const endToEndCertificates: Post = {
   slug: 'end-to-end-certificates',
   date: '2026-10-22',
   order: 11,
+  cover: { shot: 'blog/covers/end-to-end-certificates' },
   authors: ['Federico Carrone'],
   tagKeys: ['blog.tag.verification', 'blog.tag.solver', 'blog.tag.safety'],
   i18n: {
@@ -75,7 +76,7 @@ export const endToEndCertificates: Post = {
           items: [
             'Láminas, sólidos, conectores, vigas curvas y torsión con alabeo todavía no se reconstruyen: se informan fuera de alcance, nunca como verificados.',
             'Las fórmulas del verificador codifican la mecánica del modelo. Están escritas aparte del motor y se contrastan con él, pero no están demostradas.',
-            'La implementación en Rust no está demostrada equivalente al algoritmo de Lean, como ocurre con todos los certificados.',
+            'No se demostró la equivalencia entre este verificador integral en Rust y el algoritmo demostrado en Lean.',
             'Un certificado dice que el resultado corresponde al modelo. No dice que el modelo represente bien la estructura: eso sigue siendo trabajo del ingeniero.',
           ],
         },
@@ -139,7 +140,7 @@ export const endToEndCertificates: Post = {
           items: [
             'Shells, solids, connectors, curved beams and warping torsion are not rebuilt yet: they are reported out of scope, never as checked.',
             'The checker’s formulas encode the model’s mechanics. They are written separately from the engine and compared with it, but they are not proved.',
-            'The Rust implementation is not proved equivalent to the Lean algorithm, as for every certificate.',
+            'Equivalence between this end-to-end Rust checker and the proved Lean algorithm has not been proved.',
             'A certificate says the result belongs to the model. It does not say the model represents the structure well: that remains the engineer’s work.',
           ],
         },
@@ -203,7 +204,7 @@ export const endToEndCertificates: Post = {
           items: [
             'Cascas, sólidos, conectores, vigas curvas e torção com empenamento ainda não são reconstruídos: são informados fora de escopo, nunca como verificados.',
             'As fórmulas do verificador codificam a mecânica do modelo. Estão escritas à parte do motor e são confrontadas com ele, mas não estão provadas.',
-            'A implementação em Rust não está provada equivalente ao algoritmo de Lean, como em todos os certificados.',
+            'A equivalência entre este verificador de ponta a ponta em Rust e o algoritmo provado em Lean não foi demonstrada.',
             'Um certificado diz que o resultado corresponde ao modelo. Não diz que o modelo representa bem a estrutura: isso continua sendo trabalho do engenheiro.',
           ],
         },

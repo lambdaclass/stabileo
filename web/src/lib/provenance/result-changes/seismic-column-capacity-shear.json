@@ -1,0 +1,37 @@
+{
+  "id": "seismic-column-capacity-shear",
+  "date": "2026-11-28",
+  "prs": [],
+  "area": "design",
+  "when": {
+    "all": [
+      "seismicFrameAssessment"
+    ]
+  },
+  "title": {
+    "en": "Seismic column capacity shear",
+    "es": "Corte por capacidad en columnas sísmicas",
+    "pt": "Cortante por capacidade em pilares sísmicos",
+    "de": "Querkraft aus Kapazitätsbemessung von Erdbebenstützen",
+    "fr": "Effort tranchant de capacité des poteaux sismiques",
+    "tr": "Deprem kolonlarında kapasite kesme kuvveti",
+    "hu": "Szeizmikus oszlopok kapacitás szerinti nyíróereje",
+    "it": "Taglio di capacità delle colonne sismiche",
+    "zh": "抗震柱的能力设计剪力"
+  },
+  "explanation": {
+    "en": "An interior axial force can give a higher probable moment than either endpoint. Recheck seismic column shear and transverse reinforcement.",
+    "es": "Un esfuerzo axial intermedio puede dar un momento probable mayor que ambos extremos. Revise el corte y la armadura transversal de las columnas sísmicas.",
+    "pt": "Uma força axial intermediária pode gerar um momento provável maior que os dois extremos. Verifique o cortante e a armadura transversal dos pilares sísmicos.",
+    "de": "Eine Normalkraft innerhalb des Bereichs kann ein höheres wahrscheinliches Moment ergeben als beide Randwerte. Prüfen Sie die Querkraft und die Querbewehrung der Stützen.",
+    "fr": "Un effort normal intermédiaire peut donner un moment probable supérieur à celui des deux bornes. Vérifiez le cisaillement et les armatures transversales des poteaux sismiques.",
+    "tr": "Ara bir eksenel kuvvet, iki uç değerden de daha büyük olası moment verebilir. Kolon kesme kuvvetini ve enine donatıyı yeniden kontrol edin.",
+    "hu": "A tartomány belsejében a normálerő nagyobb várható nyomatékot eredményezhet, mint a végpontokban. Ellenőrizze az oszlop nyírását és keresztirányú vasalását.",
+    "it": "Una forza assiale intermedia può dare un momento probabile maggiore di quello di entrambe le estremità. Ricontrollare il taglio e l’armatura trasversale delle colonne sismiche.",
+    "zh": "轴力区间内部的可能弯矩可大于两个端点处的弯矩。请重新验算抗震柱的剪力和横向钢筋。"
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-seismic-column-capacity-shear.md",
+    "heading": "Seismic column capacity shear over the axial demand range"
+  }
+}

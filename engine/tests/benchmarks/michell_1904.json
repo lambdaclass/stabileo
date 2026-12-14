@@ -1,0 +1,15 @@
+{
+  "id": "michell-1904",
+  "description": "Michell's least-volume trusses through ground structures: the three-point problem (unit load midway between two pins 2a = 2 apart) on grids of potential bars over [0, 2] x [-1, 1], every pair of grid nodes joined unless the bar passes through another node. The linear program min sum L|N| subject to equilibrium is solved by an interior point on the engine's Cholesky (and, on the small grids, by the engine's own simplex); the optimal truss is then sized A = |N|/sigma and solved by the production 2D solver.",
+  "divisions": [
+    2,
+    3,
+    4,
+    6,
+    8,
+    10,
+    16
+  ],
+  "stress": 250000,
+  "elasticDivisions": 3
+}
