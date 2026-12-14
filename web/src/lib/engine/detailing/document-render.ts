@@ -1209,9 +1209,15 @@ function wallDetail(
     )}</p>`);
 
   out.push(`<h4>${L('Resultados', 'Results', 'Resultados')}</h4><table><tbody>`);
-  out.push(kv(L('Axial-flexión Pu / φMn', 'Axial-flexure Pu / φMn', 'Flexo-compressão Pu / φMn'),
-    `${n(r.axialFlexure.pu, 1)} kN / ${n(r.axialFlexure.phiMn, 1)} kN·m `
-    + `(${util(r.axialFlexure)})`));
+  const axial = r.axialFlexure;
+  out.push(kv('Pu', `${n(axial.pu, 1)} kN`));
+  if (axial.phiPn !== undefined) {
+    out.push(kv('|Pu| / φPn', `${n(Math.abs(axial.pu), 1)} / ${n(axial.phiPn, 1)} kN (${util(axial)})`));
+  } else {
+    const moments = new Set(r.demands.map(d => d.muInPlane));
+    const mu = axial.mu ?? (moments.size === 1 ? r.demands[0]?.muInPlane : undefined);
+    out.push(kv('|Mu| / φMn(Pu)', `${n(mu === undefined ? undefined : Math.abs(mu), 1)} / ${n(axial.phiMn, 1)} kN·m (${util(axial)})`));
+  }
   out.push(kv(L('Corte en el plano Vu / φVn', 'In-plane shear Vu / φVn', 'Cortante no plano Vu / φVn'),
     `${n(r.inPlaneShear.Vu, 1)} / ${n(r.inPlaneShear.phiVn, 1)} kN `
     + `(${util(r.inPlaneShear)})`));

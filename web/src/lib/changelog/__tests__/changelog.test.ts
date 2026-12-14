@@ -17,7 +17,7 @@ import {
 } from '..';
 import { findStandingPage } from '../../blog/pages';
 
-const LOCALES = ['es', 'en', 'pt', 'de', 'fr', 'tr', 'hu', 'zh'] as const;
+const LOCALES = ['es', 'en', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi', 'ko', 'pl'] as const;
 const changelogPage = findStandingPage('/changelog')!;
 const SCREENSHOTS = resolve(__dirname, '../../../../public/screenshots');
 
@@ -111,6 +111,13 @@ describe('the changelog', () => {
     expect(formatChangeDate('2026-10-23', 'tr')).toBe('23 Ekim 2026');
     expect(formatChangeDate('2026-10-23', 'hu')).toBe('2026. október 23.');
     expect(formatChangeDate('2026-10-23', 'zh')).toBe('2026年10月23日');
+    expect(formatChangeDate('2026-10-23', 'nl')).toBe('23 oktober 2026');
+    expect(formatChangeDate('2026-10-23', 'ru')).toBe('23 октября 2026 г.');
+    expect(formatChangeDate('2026-10-23', 'id')).toBe('23 Oktober 2026');
+    expect(formatChangeDate('2026-10-23', 'ja')).toBe('2026年10月23日');
+    // Older ICU data puts a comma before the year in Vietnamese, and CI runs an older Node than local machines.
+    expect(formatChangeDate('2026-10-23', 'vi')).toMatch(/^23 tháng 10,? 2026$/);
+    expect(formatChangeDate('2026-10-23', 'ko')).toBe('2026년 10월 23일');
   });
 });
 
@@ -183,5 +190,17 @@ describe('the changelog helpers', () => {
     expect(formatChangeMonth('2026-02-01', 'hu')).toBe('2026. február');
     expect(changeStamp(week, 'zh')).toEqual({ big: '2', small: '10月' });
     expect(formatChangeMonth('2026-02-01', 'zh')).toBe('2026年2月');
+    expect(changeStamp(week, 'nl')).toEqual({ big: '2', small: 'okt' });
+    expect(formatChangeMonth('2026-02-01', 'nl')).toBe('Februari 2026');
+    expect(changeStamp(week, 'ru')).toEqual({ big: '2', small: 'окт' });
+    expect(formatChangeMonth('2026-02-01', 'ru')).toBe('Февраль 2026 г.');
+    expect(changeStamp(week, 'id')).toEqual({ big: '2', small: 'Okt' });
+    expect(formatChangeMonth('2026-02-01', 'id')).toBe('Februari 2026');
+    expect(changeStamp(week, 'ja')).toEqual({ big: '2', small: '10月' });
+    expect(formatChangeMonth('2026-02-01', 'ja')).toBe('2026年2月');
+    expect(changeStamp(week, 'vi')).toEqual({ big: '2', small: 'Tháng 10' });
+    expect(formatChangeMonth('2026-02-01', 'vi')).toBe('Tháng 2 năm 2026');
+    expect(changeStamp(week, 'ko')).toEqual({ big: '2', small: '10월' });
+    expect(formatChangeMonth('2026-02-01', 'ko')).toBe('2026년 2월');
   });
 });

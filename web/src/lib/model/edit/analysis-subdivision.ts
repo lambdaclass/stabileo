@@ -49,7 +49,7 @@ export function subdivideForAnalysis(model: ModelData, n: number): Subdivision {
     }
     const ends = [e.nodeI, ...added, e.nodeJ];
     const ids = ends.slice(1).map((_, k) => (k === 0 ? id : nextElem++));
-    ids.forEach((sid, k) => elements.set(sid, { ...segmentFields(e, k, n), id: sid, nodeI: ends[k], nodeJ: ends[k + 1] } as Element));
+    ids.forEach((sid, k) => elements.set(sid, { ...segmentFields(e, k, n, k / n, (k + 1) / n, Math.hypot(nj.x - ni.x, nj.y - ni.y, (nj.z ?? 0) - (ni.z ?? 0))), id: sid, nodeI: ends[k], nodeJ: ends[k + 1] } as Element));
     const { bounds, lengths, points } = geometry.partition(e, nodes, elements, ids);
     const split = splitElementLoads(loads, id, bounds(), ids, () => nextLoad++, lengths, points);
     loads = [...split.kept, ...split.added];

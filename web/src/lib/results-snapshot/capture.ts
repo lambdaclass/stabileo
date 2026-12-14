@@ -36,6 +36,7 @@ import { deserializeProjectOrThrow } from '../store/file';
 import { ModelAliasConflict } from '../model/canonical-aliases';
 import { getFixture } from '../templates/fixture-index';
 import type { JSONModel } from '../templates/load-fixture';
+import { meshBeforeAnalysis } from '../store/mesh-policy.svelte';
 import { solveNow } from '../actions/solve';
 import { runSteelCheck } from '../store/steel-check';
 import { centerlineInput, dynamicInput } from '../store/dynamic-input';
@@ -90,6 +91,9 @@ function reset(c: SnapshotCase): void {
   // Basic with it off.
   uiStore.includeSelfWeight = c.workspace === 'pro';
   uiStore.designInPro = !!c.design;
+  // A case is the model it was recorded on: plates that came as one shell per bay are solved as
+  // they came, not meshed at 0.5 m, which made the mat's snapshot thirty times its size.
+  meshBeforeAnalysis.value = false;
 }
 
 async function open(c: SnapshotCase, fixture?: unknown): Promise<ModelAliasConflict | undefined> {
@@ -322,9 +326,11 @@ export async function openedFeatures(c: SnapshotCase, fixture?: unknown): Promis
     context.storedElements = source?.elements.map(member => [member.id, member]);
   }
   const refusal = await open(c, fixture);
+  context.resultScopes = new Set<string>();
   const features: string[] = refusal
     ? [is3DWorkspace(c.workspace) ? 'space3D' : 'plane2D', 'analysis:linear', refusal.feature]
     : [...modelFeatures(modelStore.snapshot(), context)];
+  features.push(...context.resultScopes);
   if ('example' in c.source) features.push(`example:${c.source.example}`);
   return features;
 }

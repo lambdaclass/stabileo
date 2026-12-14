@@ -1,0 +1,888 @@
+% Main Article for SIAM Journal on Applied Mathematics (SIAP)
+% Compiled and tested against siamart220329.cls under TeX Live 2025.
+\pdfsuppresswarningpagegroup=1
+\documentclass[review,onefignum,onetabnum]{siamart220329}
+
+\usepackage{amssymb,amsfonts,mathtools}
+\usepackage{amsopn}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{microtype}
+
+% TeX Live 2025 / siamart220329 v1.4.4 compatibility shim:
+% Tested specifically against siamart220329.cls (v1.4.4) under TeX Live 2025
+% (LaTeX2e <2025-11-01>). All cross-references in this manuscript use explicit
+% Section~\ref{...}, Theorem~\ref{...}, Lemma~\ref{...}, Table~\ref{...},
+% Figure~\ref{...}, and \eqref{...} (never \cref/\Cref).
+\makeatletter
+\@ifclassloaded{siamart220329}{%
+  \renewcommand{\theHtheorem}{\arabic{section}.\arabic{theorem}}%
+  \@ifpackageloaded{cleveref}{%
+    \AtBeginDocument{%
+      \@ifundefined{refstepcounter@optarg}{}{%
+        \@ifundefined{cref@old@refstepcounter}{}{%
+          \def\refstepcounter@optarg[#1]#2{\cref@old@refstepcounter{#2}}%
+        }%
+      }%
+    }%
+  }{}%
+}{}
+\makeatother
+
+% Explicitly numbered main-theorem wrapper preserving Theorems 1, 2, 3, 4, 5A, 5B, 6
+% and Lemma 3.1 with native siamart220329 typography and unique hyperref anchors.
+\newenvironment{namedtheorem}[2]{%
+  \def\thetheorem{#1}%
+  \begin{theorem}[#2]%
+}{%
+  \end{theorem}%
+}
+
+% Compact SIAM-consistent list spacing and gentle line-breaking slack
+\setlist[enumerate]{leftmargin=*,topsep=2.5pt,itemsep=1.5pt,parsep=0pt}
+\setlist[itemize]{leftmargin=*,topsep=2.5pt,itemsep=1.5pt,parsep=0pt}
+\emergencystretch=1.2em
+
+% Line-breakable upright monospace identifier macro (prevents overflow in 5.125in width)
+\urlstyle{tt}
+\makeatletter
+\AtBeginDocument{%
+  \g@addto@macro\UrlBreaks{\do\/\do\_\do\.\do\-\do\[\do\]\do\"}%
+  \g@addto@macro\UrlBigBreaks{\do\/\do\_}%
+}
+\makeatother
+\newcommand{\code}[1]{{\normalfont\nolinkurl{#1}}}
+
+% Mathematical macros
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\T}{\mathbb{T}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\cL}{\mathcal{L}}
+\newcommand{\cM}{\mathcal{M}}
+\newcommand{\cO}{\mathcal{O}}
+\newcommand{\cQ}{\mathcal{Q}}
+\newcommand{\cS}{\mathcal{S}}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\norm}[1]{\lVert #1 \rVert}
+\newcommand{\abs}[1]{\lvert #1 \rvert}
+\newcommand{\TV}{\mathrm{TV}}
+\newcommand{\per}{\mathrm{per}}
+\newcommand{\phys}{\mathrm{phys}}
+\newcommand{\SRSS}{\mathrm{SRSS}}
+\newcommand{\DDC}{\mathrm{DDC}}
+\newcommand{\ABS}{\mathrm{ABS}}
+\newcommand{\sym}{\mathrm{sym}}
+\newcommand{\st}{\mathrm{st}}
+\newcommand{\odd}{\mathrm{odd}}
+\newcommand{\tar}{\mathrm{tar}}
+\newcommand{\plat}{\mathrm{plat}}
+\newcommand{\eval}{\mathrm{eval}}
+\newcommand{\tail}{\mathrm{tail}}
+\newcommand{\ring}{\mathrm{ring}}
+\newcommand{\hi}{\mathrm{hi}}
+\newcommand{\lo}{\mathrm{lo}}
+\renewcommand{\Re}{\operatorname{Re}}
+\renewcommand{\Im}{\operatorname{Im}}
+\DeclareMathOperator{\Res}{Res}
+\DeclareMathOperator{\supp}{supp}
+
+% Running headers
+\headers{Sharp Bounds on Seismic Separation}{F. Carrone, B. Chesta, and D. Kingston}
+
+% Title and authors
+\title{Sharp Bounds on Seismic Separation under a Common Response-Spectrum Constraint}
+
+\author{Federico Carrone\thanks{Facultad de Ingenier\'ia, Universidad de Buenos Aires, Av. Paseo Col\'on 850, C1063ACV Buenos Aires, Argentina, and Stabileo, Buenos Aires, Argentina (corresponding author, \email{mail@fcarrone.com}).}
+\and Bautista Chesta\thanks{Facultad de Ingenier\'ia, Universidad de Buenos Aires, Av. Paseo Col\'on 850, C1063ACV Buenos Aires, Argentina, and Stabileo, Buenos Aires, Argentina.}
+\and Diego Kingston\footnotemark[2]}
+
+\ifpdf
+\hypersetup{
+  pdftitle={Sharp Bounds on Seismic Separation under a Common Response-Spectrum Constraint},
+  pdfauthor={Federico Carrone, Bautista Chesta, and Diego Kingston}
+}
+\fi
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Motivated by seismic building-separation standards (ASCE/SEI 7-22 \S 12.12.2 and EN 1998-1:2004 \S 4.4.2.7), we maximize the relative displacement $\abs{x_{\omega_1}(0) - x_{\omega_2}(0)}$ of two linear single-degree-of-freedom oscillators driven by a common ground acceleration obeying $\abs{x_\omega(t)} \le D(\omega)$ on $J \times I$. At finite damping $\zeta \in (0, 1)$, Hahn--Banach and Riesz representation yield an exact weighted minimum-measure dual, an $L^1$-residual dual under peak-acceleration caps, and a strictly proper midpoint transfer-function $L^1$ bound. In the slow-envelope limit $\zeta \downarrow 0$ at dimensionless detuning $\delta = \abs{\omega_2 - \omega_1}/(2\zeta\overline{\omega})$, the two-oscillator extremum $M_2(\delta; d_+, d_-)$ admits an exact two-regime closed form with AM--GM square-root-of-sum-of-squares (SRSS) crossing $\delta_2^{\SRSS} = (d_+^2 + d_-^2)/(2 d_+ d_-)$, while equal-radius $M_2(\delta) = 2\delta/\sqrt{1+\delta^2}$ equals $\sqrt{2}$ times the limiting spectral-difference rule and its maximizing tone violates the midpoint constraint by $\sqrt{1+\delta^2}$. Imposing the midpoint constraint yields $B_3(\delta) = L(\delta)(1 + \delta/\sinh(\pi/(2\delta)))$ over the midpoint tone $L(\delta) = 2\delta/(1+\delta^2)$ and strict separation $M_3(\delta) < M_2(\delta)$ for every $\delta > 0$. An explicit $C^1$ unimodal bump proves strict full-continuum improvement $M_\infty(\delta) > L(\delta)$ and the exponential contact law $M_\infty(\delta) - L(\delta) = \Theta(\delta^2 e^{-\pi/(2\delta)})$ as $\delta \downarrow 0^+$. Physically, third-harmonic peak clipping on $J = [0.9, 1.1]$ beats $B_3(1/4) \ge M_\infty(1/4)$, whereas half-line coverage $J = [\omega_{\min}, \infty)$ with $D(\omega) \ge d/(1+\omega^2)$ eliminates higher odd harmonics via two-scale convergence and recovers $M_\infty(\delta)$. Interval certificates pin $\delta_\infty^{\SRSS} \in (1.20, 1.24)$, alongside Lean~4 proofs and a 149-record strong-motion benchmark.
+\end{abstract}
+
+\begin{keywords}
+seismic pounding, building separation, response spectrum constraint, SRSS combination, critical excitation, Radon measure duality, two-scale convergence, interval arithmetic, Lean 4
+\end{keywords}
+
+\begin{MSCcodes}
+49K27, 49N15, 34C15, 70J99, 65G40, 86A15
+\end{MSCcodes}
+
+% =============================================================================
+% Section 1: Introduction
+% =============================================================================
+\section{Introduction}\label{sec:intro}
+
+Structural pounding between insufficiently separated adjacent buildings has caused severe structural and nonstructural damage in major earthquakes, including the 1985 Mexico City and 1989 Loma Prieta events \cite{Anagnostopoulos1988,MaisonKasai1992,KasaiMaison1997}. Modern seismic standards prescribe minimum seismic-joint separations $G_{\mathrm{code}}$ from the individual design displacements $D_1, D_2$ of adjacent structures. Specifically, ASCE/SEI 7-22 \S 12.12.2 \cite{ASCE7_22} combines Design Earthquake Displacements at adjacent edges on the same property (with distinct property-line requirements) via the square-root-of-sum-of-squares (SRSS) formula
+\begin{equation}\label{eq:srss}
+  G_{\SRSS} = \sqrt{D_1^2 + D_2^2},
+\end{equation}
+while Eurocode 8 (EN 1998-1:2004 \S 4.4.2.7) \cite{EN1998_1_2004} uses the same SRSS combination of design displacements at corresponding levels for buildings on the same property and allows reducing the required gap to
+\begin{equation}\label{eq:ec8-07}
+  G_{\mathrm{EC8}, 0.7} = 0.7 \sqrt{D_1^2 + D_2^2}
+\end{equation}
+whenever the floor elevations of the two adjacent buildings coincide.
+
+In random vibration theory, the double difference combination (DDC) or spectral difference method of Jeng, Kasai, and Maison \cite{JengKasaiMaison1992}---adapting the complete quadratic combination (CQC) modal correlation coefficient $\rho_{12}$ of Der Kiureghian and Wilson \cite{DerKiureghian1980,DerKiureghian1981,WilsonDerKiureghianBayo1981} under stationary broadband excitation and equal peak factors---replaces \eqref{eq:srss} with
+\begin{equation}\label{eq:ddc}
+  G_{\DDC} = \sqrt{D_1^2 + D_2^2 - 2\rho_{12} D_1 D_2} \le G_{\SRSS},
+\end{equation}
+and subsequent studies examined pounding separation under stochastic, probabilistic, inelastic, asymmetric, and soil--structure-interaction models \cite{FiliatraultCervantes1995,KasaiJagiasiJeng1996,Penzien1997,HaoShen2001,LinWeng2001,Jankowski2006,ChouwHao2008,LopezGarciaSoong2009,TubaldiBarbatoGhazizadeh2012,KhatamiNaderpour2021}. In particular, Filiatrault and Cervantes \cite{FiliatraultCervantes1995} found that the Canadian static separation rule then in force substantially overestimated dynamic separation demands, and Lopez-Garcia and Soong \cite{LopezGarciaSoong2009} demonstrated for $5\%$-damped systems that the accuracy and conservatism of DDC depend sensitively on structural periods and ground-motion characteristics. Meanwhile, the critical-excitation literature pioneered by Drenick \cite{Drenick1970}, Shinozuka \cite{Shinozuka1970}, Abbas and Manohar \cite{AbbasManohar2002}, and Takewaki \cite{Takewaki2007} analyzed worst-case seismic responses under energy ($L^2$), Fourier-envelope, or peak-acceleration constraints.
+
+Neither ASCE 7-22 \S 12.12.2 nor EN 1998-1:2004 \S 4.4.2.7 posits an all-oscillator upper-envelope constraint, yet a natural deterministic question sits at the foundation of response-spectrum combination theory: \emph{What is the exact maximum relative displacement $\abs{x_{\omega_1}(0) - x_{\omega_2}(0)}$ achievable by a single common ground acceleration $a(t)$ whose elastic response spectrum obeys the entire design envelope $\abs{x_\omega(t)} \le D(\omega)$ across all oscillators $\omega \in J$?} Unlike unconstrained absolute-sum bounds $G \le D_1 + D_2$ (which ignore that the two structures share one input) or two-oscillator critical excitations (which can concentrate energy at an intermediate frequency and violate the design spectrum there), enforcing the \emph{full response spectrum} simultaneously couples every frequency $\omega \in J$ to the same forcing history.
+
+\subsection{Main Mathematical and Engineering Findings}\label{sec:findings}
+
+This paper resolves the sharp common-spectrum separation problem analytically, computationally, and empirically across six linked theorems:
+\begin{enumerate}
+  \item \emph{Exact finite-damping duality and midpoint transfer bound (Theorem~\ref{thm:duality}, Section~\ref{sec:duality}).} On a compact frequency domain $J$ containing $\{\omega_1, \omega_2\}$ and finite observation interval $I = [-T, 0]$, the supremum peak separation equals the exact minimum $D$-weighted total variation of a signed Radon measure $\mu \in \cM(J \times I)$ solving the adjoint equation $A^*\mu = \ell$. Adding a peak-acceleration cap $\abs{a(t)} \le R$ adds an $L^1(I)$ residual penalty $R\norm{\ell - A^*\mu}_{L^1(I)}$. Moreover, eliminating $a(t)$ through any intermediate oscillator $\omega_m \in J$ yields the strictly proper transfer function $H_{12|m}(z) = P_m(z)(P_2(z) - P_1(z)) / (P_1(z) P_2(z))$ and explicit bound $G \le D(\omega_m)\norm{\cL^{-1} H_{12|m}}_{L^1(0, \infty)}$.
+
+  \item \emph{Sharp two-oscillator slow-envelope extremum, unequal-ordinate geometry, and DDC identity (Theorem~\ref{thm:two-osc}, Section~\ref{sec:slow-envelope}).} In the lightly damped narrowband scaling $\omega = \overline{\omega}(1 + \zeta\eta)$ with dimensionless detuning $\delta = \abs{\omega_2 - \omega_1} / (2\zeta\overline{\omega})$, the two-oscillator supremum $M_2(\delta; d_+, d_-)$ over unequal spectral radii $d_+, d_- > 0$ admits an exact two-regime closed form: a linear cap-active regime $2\delta \min(d_+, d_-)$ for $4\delta^2 \min(d_+, d_-)^2 \le \abs{d_+^2 - d_-^2}$ and an interior radical regime where the discriminant collapses identically to a perfect square at SRSS, yielding the exact AM--GM crossing threshold $\delta_2^{\SRSS}(d_+, d_-) = (d_+^2 + d_-^2) / (2 d_+ d_-) \ge 1$. At equal radii ($d_+ = d_- = 1$), $M_2(\delta) = 2\delta / \sqrt{1 + \delta^2} = \sqrt{2}\,G_{\DDC}(\delta)$ is uniquely attained (up to phase) by the steady midpoint tone $f \equiv \sqrt{1 + \delta^2}$, which violates $\abs{Z_0} \le 1$ by $\sqrt{1 + \delta^2}$.
+
+  \item \emph{Midpoint constraint, closed-form $B_3(\delta)$, and compactness strictness (Theorem~\ref{thm:midpoint}, Section~\ref{sec:midpoint-filter}).} Adding just the single midpoint oscillator $\eta = 0$ expresses the terminal separation as the exact convolution $W(0) = -2i\delta \int_0^\infty e^{-\tau}\cos(\delta\tau) Z_0(-\tau)\dd\tau$, yielding the exact midpoint-kernel $L^1$-norm bound $B_3(\delta) = L(\delta)(1 + \delta / \sinh(\pi / (2\delta)))$ over the unit midpoint tone $L(\delta) = 2\delta / (1 + \delta^2)$. Because $B_3(1) \approx 1.4345 > \sqrt{2}$, $B_3$ alone cannot separate $M_3(1)$ from $M_2(1) = \sqrt{2}$; an Arzel\`a--Ascoli and weak-$*$ compactness argument establishes $M_3(\delta) < M_2(\delta)$ strictly for \emph{every} $\delta > 0$.
+
+  \item \emph{All-orders exponential contact $\Theta(\delta^2 e^{-\pi/(2\delta)})$ (Theorem~\ref{thm:exp-contact}, Section~\ref{sec:exp-contact}).} Perturbing the midpoint response $p = Z_0 = 1 - \tfrac{1}{16} h$ by a $C^1$ unimodal polynomial bump $\phi(s) = 16 s^2 (1 - s)^2$ supported on the first negative half-wave of $\cos(\delta\tau)$ preserves $\abs{Z_\eta(t)} \le 1$ uniformly over \emph{all} $(\eta, t) \in \R \times (-\infty, 0]$ and proves strict improvement $M_\infty(\delta) > L(\delta)$ for every $\delta > 0$, together with the matching two-sided law
+  \begin{equation}\label{eq:intro-contact}
+    \begin{aligned}
+      \frac{1}{180}\,\delta^2 e^{-\pi/(2\delta)}
+      &\le M_\infty(\delta) - \frac{2\delta}{1 + \delta^2} \\
+      &\le \frac{2\delta^2}{(1 + \delta^2)\sinh(\pi/(2\delta))}
+      \le 4\delta^2 e^{-\pi/(2\delta)} \qquad (0 < \delta \le 1).
+    \end{aligned}
+  \end{equation}
+  Thus, as $\delta \downarrow 0^+$, the full-continuum optimum agrees with the single midpoint tone to \emph{all polynomial orders}, whereas $M_2(\delta) - L(\delta) \sim \delta^3$.
+
+  \item \emph{Physical realization: fixed-band counterexample and global harmonic convergence (Theorems~\ref{thm:5a} and~\ref{thm:5b}, Section~\ref{sec:physical}).} Remarkably, smoothness of $D$ on a fixed bounded band $J = [0.9, 1.1]$ containing $\omega_0 = 1$ does \emph{not} imply convergence of the physical problem to $M_\infty(\delta)$: an off-band third harmonic driving $x_1(t) = A\cos t - b\cos 3t$ ($A = 1.01, b = 0.02$) clips the limiting band supremum on $J$ to $A - b = 0.99 < 1$ (keeping finite-damping peaks strictly below $1$ on $J$ for small $\zeta$) while canceling from $x_{\omega_+} - x_{\omega_-}$ to leading order, strictly beating $B_3(1/4) \ge M_\infty(1/4)$ as $\zeta \downarrow 0$ (Theorem~\ref{thm:5a}). Extending spectral coverage to $J = [\omega_{\min}, \infty)$ with $D(\omega) \ge d / (1 + \omega^2)$ eliminates every odd harmonic $n \in \{3, 5, 7, \dots\}$ in the weak two-scale limit and restores exact convergence $G_{\phys} \to M_\infty(\delta)$ (Theorem~\ref{thm:5b}).
+
+  \item \emph{SRSS crossing, zero-tolerance interval certificates, Lean 4 formalization, and 149-record strong-motion benchmark (Theorem~\ref{thm:monotonicity} and Sections~\ref{sec:certs}--\ref{sec:benchmark}).} Exact dilation monotonicity, $2$-Lipschitz continuity, and an elementary witness $f(t) = \tfrac{3}{2}\cos(2t + \alpha)$ at $\delta = 2$ (attaining $6/\sqrt{17} > \sqrt{2}$) prove analytically that the first full-spectrum SRSS crossing satisfies $1 < \delta_\infty^{\SRSS} < 2$. Four standalone zero-tolerance directed-rounding interval certificate packages (\code{mpmath.iv}, \texttt{dps = 30}, safe under \texttt{python3 -O}) tighten this to $\delta_\infty^{\SRSS} \in (1.20, 1.24)$, prove $M_\infty(1) < 129/100 < 13/10 < M_3(1)$, and certify periodic steady-state $5\%$-damped multi-harmonic witnesses across $T \in (0, \infty)$ achieving lower bounds $> 1.30\times$ unreduced SRSS ($> 1.87\times$ Eurocode 8 $0.7$-SRSS, $> 97.6\%$ of $D_1 + D_2$) at $(1.2, 0.6)\,\mathrm{s}$ under both the four-branch EN 1998-1:2004 \S 3.2.2.2 Type-1 Soil C constant-displacement continuation and the two-period ASCE/SEI 7-22 \S 11.4.5.2 spectrum (and $> 1.27\times$ SRSS at $(1.0, 0.5)\,\mathrm{s}$ under EC8). Core slow-envelope and algebraic bounds are formally verified with zero \code{sorry} in Lean 4 (\code{SeismicJointSeparation/}), and a benchmark across 149 real strong-motion records from 21 historical earthquakes (45 period pairs) documents the detuning dependence in recorded seismicity.
+\end{enumerate}
+
+% =============================================================================
+% Section 2: Finite-Damping Formulation and Radon-Measure Duality
+% =============================================================================
+\section{Finite-Damping Formulation and Exact Radon-Measure Duality}\label{sec:duality}
+
+Fix a damping ratio $\zeta \in (0, 1)$, a finite observation interval $I = [-T, 0]$ ($T > 0$), a compact frequency set $J \subset (0, \infty)$ containing two distinct building circular frequencies $\omega_1, \omega_2 \in J$, and a positive continuous design displacement spectrum $D \in C(J)$ ($\inf_{\omega \in J} D(\omega) > 0$). Given a real-valued continuous ground acceleration $a \in C(I)$, the displacement $x_\omega = x_\omega[a]$ of a unit-mass linear single-degree-of-freedom (SDOF) oscillator with natural frequency $\omega$ starting from rest at $t = -T$ solves
+\begin{equation}\label{eq:sdof}
+  \ddot{x}_\omega(t) + 2\zeta\omega\dot{x}_\omega(t) + \omega^2 x_\omega(t) = -a(t), \qquad x_\omega(-T) = \dot{x}_\omega(-T) = 0,
+\end{equation}
+whose exact Duhamel representation is $(A a)(\omega, t) := x_\omega[a](t) = -\int_{-T}^0 \tilde{h}_\omega(t - s)\,a(s)\dd s$, where we extend the impulse response by zero for negative arguments,
+\begin{equation}\label{eq:duhamel}
+  \tilde{h}_\omega(r) := \one_{\{r \ge 0\}}\,\frac{1}{\omega_d}\,e^{-\zeta\omega r}\sin(\omega_d r), \qquad \omega_d := \omega\sqrt{1 - \zeta^2}.
+\end{equation}
+Because $\tilde{h}_\omega(0) = 0$, the map $(\omega, t, s) \mapsto \tilde{h}_\omega(t - s)$ is jointly continuous on the compact product $J \times I \times I$ (including along the diagonal $t = s$). Defining the terminal separation functional $\ell(a) := x_{\omega_1}[a](0) - x_{\omega_2}[a](0)$, the finite-damping rest-start common-spectrum separation values without and with a peak-acceleration cap $R > 0$ are
+\begin{equation}\label{eq:gphys}
+  G_{\phys}(J, D, T) := \sup\bigl\{ \abs{\ell(a)} : a \in C(I),\ \abs{(A a)(\omega, t)} \le D(\omega)\ \forall (\omega, t) \in J \times I \bigr\},
+\end{equation}
+\begin{equation}\label{eq:gphys-r}
+  \begin{aligned}
+    G_{\phys}(J, D, T, R) := \sup\bigl\{ \abs{\ell(a)} :\; &a \in C(I),\ \norm{a}_\infty \le R, \\
+    &\abs{(A a)(\omega, t)} \le D(\omega)\ \forall (\omega, t) \in J \times I \bigr\}.
+  \end{aligned}
+\end{equation}
+For comparison with periodic multi-harmonic steady-state witnesses (Section~\ref{sec:interval-certs}), we also define the $T_{\per}$-periodic steady-state extremum over real continuous $T_{\per}$-periodic accelerations $a \in C_{\per}(\R / T_{\per}\Z)$ with unique periodic steady response $x_\omega^{\per}[a](t) = -\int_0^\infty \tilde{h}_\omega(r) a(t - r)\dd r$:
+\begin{equation}\label{eq:gper}
+  \begin{aligned}
+    G_{\per}(J, D, T_{\per}) := \sup\bigl\{ &\abs{x_{\omega_1}^{\per}[a](0) - x_{\omega_2}^{\per}[a](0)} : a \in C_{\per}(\R / T_{\per}\Z), \\
+    &\abs{x_\omega^{\per}[a](t)} \le D(\omega)\ \forall (\omega, t) \in J \times [0, T_{\per}] \bigr\}.
+  \end{aligned}
+\end{equation}
+If post-shaking free-vibration ringdown is included in the rest-start spectral constraint, one replaces $I$ in the constraint operator $A$ by $[-T, T_{\ring}]$ while keeping $a$ supported on $[-T, 0]$; the duality proof below applies verbatim on $J \times [-T, T_{\ring}]$.
+
+Let $\cM(J \times I)$ denote the Banach space of finite signed Radon measures on $J \times I$ equipped with total-variation norm $\norm{\mu}_{\TV} = \abs{\mu}(J \times I)$. The Banach adjoint of $A : C(I) \to C(J \times I)$ maps $\mu \in \cM(J \times I)$ into $\cM(I)$ as an absolutely continuous measure whose continuous density $A^*\mu \in C(I)$ is
+\begin{equation}\label{eq:adjoint}
+  (A^*\mu)(s) := -\int_{J \times I} \tilde{h}_\omega(t - s)\dd\mu(\omega, t) = -\int_{J \times [s, 0]} \tilde{h}_\omega(t - s)\dd\mu(\omega, t), \qquad s \in I,
+\end{equation}
+while identifying $\ell$ with its continuous kernel $\ell(s) := -(\tilde{h}_{\omega_1}(-s) - \tilde{h}_{\omega_2}(-s))$ on $I$, so that $\ell(a) = \int_I \ell(s) a(s)\dd s$.
+
+\begin{namedtheorem}{1}{Finite-Damping Physical Duality and Midpoint Transfer Bound}\label{thm:duality}
+Let $\zeta \in (0, 1)$, $I = [-T, 0]$, $J \subset (0, \infty)$ be compact with $\omega_1, \omega_2 \in J$, and $D \in C(J)$ be strictly positive.
+\begin{enumerate}
+  \item \emph{(Exact weighted minimum-measure dual.)} The unconstrained-acceleration extremum satisfies
+  \begin{equation}\label{eq:dual-uncapped}
+    G_{\phys}(J, D, T) = \min\biggl\{ \int_{J \times I} D(\omega)\dd\abs{\mu}(\omega, t) : \mu \in \cM(J \times I),\ A^*\mu = \ell \text{ on } I \biggr\},
+  \end{equation}
+  where the minimum is attained by a signed Radon measure $\mu \in \cM(J \times I)$ even when the primal supremum is not attained in $C(I)$.
+
+  \item \emph{(Peak-acceleration-capped dual.)} For every $R > 0$,
+  \begin{equation}\label{eq:dual-capped}
+    G_{\phys}(J, D, T, R) = \min_{\mu \in \cM(J \times I)} \biggl( \int_{J \times I} D(\omega)\dd\abs{\mu}(\omega, t) + R \int_I \abs{\ell(s) - (A^*\mu)(s)}\dd s \biggr).
+  \end{equation}
+
+  \item \emph{(Explicit midpoint transfer-function bound.)} For any intermediate frequency $\omega_m \in J$, let $P_j(z) := z^2 + 2\zeta\omega_j z + \omega_j^2$ ($j \in \{1, 2, m\}$) and define the strictly proper transfer function
+  \begin{equation}\label{eq:H12m}
+    H_{12|m}(z) := \frac{P_m(z)\bigl(P_2(z) - P_1(z)\bigr)}{P_1(z) P_2(z)},
+  \end{equation}
+  whose inverse Laplace transform is
+  \begin{equation}\label{eq:h12m}
+    h_{12|m}(t) = 2\Re\biggl( \frac{P_m(p_1)}{2i\omega_{d1}}\,e^{p_1 t} - \frac{P_m(p_2)}{2i\omega_{d2}}\,e^{p_2 t} \biggr), \qquad p_j = -\zeta\omega_j + i\omega_{dj}.
+  \end{equation}
+  Then $h_{12|m} \in L^1(0, \infty)$ and
+  \begin{equation}\label{eq:midpoint-phys-bound}
+    \begin{aligned}
+      G_{\phys}(J, D, T)
+      &\le \min\biggl( D(\omega_1) + D(\omega_2),\ D(\omega_m)\int_0^T \abs{h_{12|m}(t)}\dd t \biggr) \\
+      &\le D(\omega_m)\norm{h_{12|m}}_{L^1(0, \infty)}.
+    \end{aligned}
+  \end{equation}
+\end{enumerate}
+\end{namedtheorem}
+
+\begin{proof}
+\emph{(1)} Equip $C(J \times I)$ with the uniform norm $\norm{g}_\infty$, and define the linear subspace $\cS := \{ (A a)/D : a \in C(I) \} \subset C(J \times I)$. Define $\Lambda : \cS \to \R$ by $\Lambda((A a)/D) := \ell(a)$. Since $\omega_1, \omega_2 \in J$ and $0 \in I$, if $(A a)/D \equiv 0$ on $J \times I$ then $x_{\omega_1}[a](0) = x_{\omega_2}[a](0) = 0$, so $\ell(a) = 0$; hence $\Lambda$ is well-defined. Moreover, $\abs{\Lambda((A a)/D)} = \abs{x_{\omega_1}[a](0) - x_{\omega_2}[a](0)} \le (D(\omega_1) + D(\omega_2))\norm{(A a)/D}_\infty$, so $\Lambda$ is bounded with operator norm $\norm{\Lambda} = G_{\phys}(J, D, T)$. By the Hahn--Banach theorem, $\Lambda$ admits a norm-preserving extension $\tilde{\Lambda} \in C(J \times I)^*$ with $\norm{\tilde{\Lambda}} = G_{\phys}(J, D, T)$. By the Riesz--Markov--Kakutani representation theorem \cite{Rudin1987}, there exists $\nu \in \cM(J \times I)$ such that $\tilde{\Lambda}(g) = \int_{J \times I} g\dd\nu$ and $\abs{\nu}(J \times I) = \norm{\tilde{\Lambda}}$. Setting $\dd\mu(\omega, t) := D(\omega)^{-1}\dd\nu(\omega, t)$ gives $\int_{J \times I} D\dd\abs{\mu} = \abs{\nu}(J \times I) = G_{\phys}(J, D, T)$, and for every $a \in C(I)$,
+\[
+  \int_I \ell(s) a(s)\dd s = \ell(a) = \int_{J \times I} (A a)(\omega, t)\dd\mu(\omega, t) = \int_I (A^*\mu)(s) a(s)\dd s
+\]
+by Fubini's theorem (since $(\omega, t, s) \mapsto \tilde{h}_\omega(t - s) a(s)$ is jointly continuous on the compact product $J \times I \times I$, so the integral against $\dd s\,\dd\abs{\mu}(\omega, t)$ is absolutely convergent and $A^*\mu \in C(I)$ even when $\mu$ has atoms). Because both $\ell$ and $A^*\mu$ are continuous on $I$, $A^*\mu = \ell$ everywhere on $I$. Weak duality is immediate: for any $\mu \in \cM(J \times I)$ with $A^*\mu = \ell$ and any feasible $a \in C(I)$, $\abs{\ell(a)} = \abs{\int_{J \times I} (A a)\dd\mu} \le \int_{J \times I} D\dd\abs{\mu}$.
+
+\emph{(2)} Consider the product Banach space $C(J \times I) \times C(I)$ equipped with norm $\norm{(g, u)} := \max(\norm{g}_\infty, \norm{u}_\infty)$, whose dual is $\cM(J \times I) \times \cM(I)$ with norm $\abs{\nu}(J \times I) + \abs{\sigma}(I)$. Repeating the Hahn--Banach and Riesz argument on the subspace $\{ ((A a)/D, a/R) : a \in C(I) \}$ yields $(\nu, \sigma)$ attaining $G_{\phys}(J, D, T, R) = \abs{\nu}(J \times I) + \abs{\sigma}(I)$ such that for all $a \in C(I)$,
+\[
+  \int_I \ell(s) a(s)\dd s = \int_I (A^*\mu)(s) a(s)\dd s + R^{-1} \int_I a(s)\dd\sigma(s),
+\]
+where $\dd\mu = D^{-1}\dd\nu$. By uniqueness in the Riesz representation on $C(I)$, the measure $\sigma$ is absolutely continuous with continuous density $\dd\sigma(s) = R(\ell(s) - (A^*\mu)(s))\dd s$, whence $\abs{\sigma}(I) = R\int_I \abs{\ell(s) - (A^*\mu)(s)}\dd s$. Weak duality follows directly from $\abs{\ell(a)} \le \abs{\int (A a)\dd\mu} + \abs{\int (\ell - A^*\mu) a\dd s} \le \int D\dd\abs{\mu} + R\norm{\ell - A^*\mu}_{L^1(I)}$.
+
+\emph{(3)} Shifting the origin to $t_0 = -T$, zero initial conditions imply $P_j(z)\hat{x}_j(z) = -\hat{a}(z)$ for $j \in \{1, 2, m\}$, so $\hat{x}_1(z) - \hat{x}_2(z) = (P_1(z)^{-1} - P_2(z)^{-1})(-\hat{a}(z)) = H_{12|m}(z)\hat{x}_m(z)$. Since $P_2(z) - P_1(z) = 2\zeta(\omega_2 - \omega_1) z + (\omega_2^2 - \omega_1^2)$ has degree $1$, $\deg(P_m(P_2 - P_1)) = 3 < 4 = \deg(P_1 P_2)$, so $H_{12|m}$ is strictly proper with possible simple poles $p_1, \overline{p}_1, p_2, \overline{p}_2$ in the open left half-plane (if $\omega_m = \omega_j$, the pole pair $p_j, \overline{p}_j$ cancels and $P_m(p_j) = 0$). Because $P_1(p_1) = 0$, the residue at $p_1$ simplifies by exact cancellation:
+\[
+  \Res(H_{12|m}, p_1) = \frac{P_m(p_1)(P_2(p_1) - P_1(p_1))}{P'_1(p_1) P_2(p_1)} = \frac{P_m(p_1)}{2i\omega_{d1}},
+\]
+and similarly $\Res(H_{12|m}, p_2) = -P_m(p_2) / (2i\omega_{d2})$, yielding \eqref{eq:h12m}. Exponential decay of $e^{p_j t}$ guarantees $h_{12|m} \in L^1(0, \infty)$, and $(x_1 - x_2)(0) = \int_0^T h_{12|m}(\tau) x_m(-\tau)\dd\tau$ gives \eqref{eq:midpoint-phys-bound}.
+\end{proof}
+
+Remarkably, for well-separated pairs such as $(T_1, T_2) = (1.2\,\mathrm{s}, 0.6\,\mathrm{s})$ at $\zeta = 5\%$ on the EC8 constant-velocity branch ($D(\omega) \propto 1/\omega$, $\omega_m = (\omega_1 + \omega_2)/2$, $D_m = \tfrac{2}{3} D_1$), $\norm{h_{12|m}}_{L^1} = 16.084$ so the single-midpoint bound $D_m\norm{h_{12|m}}_{L^1}$ far exceeds the trivial sum $D_1 + D_2$, whereas at small dimensionless detuning $\delta = \abs{\omega_2 - \omega_1}/(2\zeta\overline{\omega}) \ll 1$ (with $\zeta \ll 1$) the midpoint filter dominates sharply---precisely the regime governed by the slow-envelope theory developed next.
+
+% =============================================================================
+% Section 3: Slow-Envelope Model and Sharp Two-Oscillator Extremum
+% =============================================================================
+\section{Slow-Envelope Model, Sharp Two-Oscillator Extremum, and Unequal-Ordinate Geometry}\label{sec:slow-envelope}
+
+In the lightly damped narrowband scaling $\omega = \overline{\omega}(1 + \zeta\eta)$ around a reference frequency $\overline{\omega} = (\omega_1 + \omega_2)/2$ with dimensionless detuning
+\begin{equation}\label{eq:detuning}
+  \delta := \frac{\abs{\omega_2 - \omega_1}}{2\zeta\overline{\omega}} > 0,
+\end{equation}
+the complex response envelope $Z_\eta(t)$ driven by a bounded measurable complex envelope input $f \in L^\infty((-\infty, 0]; \C)$ is defined by the bounded causal convolution
+\begin{equation}\label{eq:Keta}
+  Z_\eta[f](t) := (K_\eta f)(t) := \int_0^\infty e^{-(1 + i\eta) u} f(t - u)\dd u, \qquad t \le 0,\ \eta \in \R.
+\end{equation}
+For continuous $f$, $Z_\eta$ solves the complex first-order ODE $\dot{Z}_\eta + (1 + i\eta) Z_\eta = f$, and $\norm{K_\eta f}_\infty \le \norm{f}_\infty$ for all $\eta \in \R$. Given any symmetric constraint set $E = -E \subset \R$ containing $\{-\delta, +\delta\}$ and positive radius function $d : E \to (0, \infty)$, define the steady-history supremum
+\begin{equation}\label{eq:ME}
+  \begin{aligned}
+    M_E(\delta; d) := \sup\Bigl\{ \abs{Z_{+\delta}[f](0) - Z_{-\delta}[f](0)} :\; &f \in L^\infty((-\infty, 0]; \C), \\
+    &\sup_{t \le 0} \abs{Z_\eta[f](t)} \le d(\eta)\ \forall \eta \in E \Bigr\}.
+  \end{aligned}
+\end{equation}
+For equal unit radii $d \equiv 1$, we write $M_2(\delta) := M_{\{\pm\delta\}}(\delta; 1)$, $M_3(\delta) := M_{\{0,\pm\delta\}}(\delta; 1)$, and $M_\infty(\delta) := M_{\R}(\delta; 1)$.
+
+\subsection{Rest-Start Equivalence and Phase-Rotated Symmetrization}\label{sec:rest-sym}
+
+Because a nonzero constant steady input does not decay to zero as $t \to -\infty$, we first verify that steady histories and rest-initialized histories have the \emph{exact same} supremum---uniformly across all $\eta \in \R$---and that after phase rotation we may restrict to purely imaginary forcing $f = i v$ ($v$ real).
+
+\begin{lemma}[Smooth Past Cutoff and Phase Symmetrization---Lean~4: \code{Envelope.lean}]\label{lem:cutoff-sym}
+\leavevmode
+\begin{enumerate}
+  \item \emph{(Uniform rest-start cutoff.)} Let $\chi \in C^1(\R; [0, 1])$ satisfy $\chi(t) = 0$ for $t \le -T$, $\chi(0) = 1$, and $\norm{\chi'}_\infty \le L$. For every $f \in L^\infty((-\infty, 0]; \C)$, every $\eta \in \R$, and every $t \le 0$,
+  \begin{equation}\label{eq:cutoff}
+    K_\eta(\chi f)(t) = \chi(t)(K_\eta f)(t) - K_\eta(\chi' K_\eta f)(t).
+  \end{equation}
+  Consequently, if $\sup_{t \le 0} \abs{K_\eta f(t)} \le d(\eta)$, then $\abs{K_\eta(\chi f)(t)} \le (1 + L) d(\eta)$ uniformly in $\eta$, while $(K_\eta(\chi f))(0) \to (K_\eta f)(0)$ as $L \to 0^+$ along increasing horizons $T \to \infty$. Hence the supremum over all finite-horizon rest-initialized inputs ($\sup_{T > 0}$) coincides identically with the steady-history supremum $M_E(\delta; d)$.
+
+  \item \emph{(Phase-rotated symmetrization.)} Let $E = -E$ and $d(-\eta) = d(\eta)$. For any feasible $f$, choose $\phi \in \R$ such that $W(0) = e^{i\phi}(Z_{+\delta}[f](0) - Z_{-\delta}[f](0)) \in [0, \infty)$, replace $f$ by $\tilde{f} := e^{i\phi} f$, and define $f_{\sym} := (\tilde{f} - \overline{\tilde{f}})/2 = i v$ ($v := \Im\tilde{f}$ real). Then
+  \begin{equation}\label{eq:sym}
+    K_\eta f_{\sym}(t) = \frac{1}{2}\Bigl( K_\eta \tilde{f}(t) - \overline{K_{-\eta}\tilde{f}(t)} \Bigr),
+  \end{equation}
+  so $\abs{K_\eta f_{\sym}(t)} \le d(\eta)$ for all $\eta \in E, t \le 0$, $W[f_{\sym}](0) = W[\tilde{f}](0) = \abs{Z_{+\delta}[f](0) - Z_{-\delta}[f](0)}$, and
+  \begin{equation}\label{eq:Wsym}
+    W[f_{\sym}](0) = 2\int_0^\infty e^{-\tau}\sin(\delta\tau)\,v(-\tau)\dd\tau.
+  \end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+\emph{(1)} For any $f \in L^\infty((-\infty, 0]; \C)$, $Z_\eta = K_\eta f$ is locally absolutely continuous with $\dot{Z}_\eta + (1 + i\eta) Z_\eta = f$ a.e.; integrating by parts on $(0, \infty)$ (or directly applying Fubini's theorem to $K_\eta(\chi' K_\eta f)$ under the integrable majorant $L\norm{f}_\infty e^{-(u+v)}$) yields \eqref{eq:cutoff}. Taking norms gives $\abs{K_\eta(\chi f)(t)} \le \chi(t) d(\eta) + L d(\eta)\int_0^\infty e^{-u}\dd u \le (1 + L) d(\eta)$. Rescaling by $(1 + L)^{-1}$ and sending $L \to 0^+$ ($T \to \infty$) establishes equality of the steady-history supremum and the union-over-$T$ rest-start supremum.
+
+\emph{(2)} Direct conjugation of \eqref{eq:Keta} gives $\overline{K_{-\eta}\tilde{f}(t)} = K_\eta(\overline{\tilde{f}})(t)$, proving \eqref{eq:sym}. Feasibility follows by the triangle inequality, and at $t = 0$, $K_{+\delta} f_{\sym}(0) - K_{-\delta} f_{\sym}(0) = \Re(K_{+\delta}\tilde{f}(0) - K_{-\delta}\tilde{f}(0)) = \abs{Z_{+\delta}[f](0) - Z_{-\delta}[f](0)}$, while substituting $f_{\sym} = i v$ into \eqref{eq:Keta} yields \eqref{eq:Wsym}.
+\end{proof}
+
+\subsection{Sharp Two-Oscillator Extremum, Unequal-Ordinate Law, and DDC Identity}\label{sec:two-osc}
+
+Eliminating the common input $f(t)$ between $Z_{+\delta}$ and $Z_{-\delta}$ completely determines the two-oscillator problem for arbitrary unequal radii $d_+, d_- > 0$.
+
+\begin{namedtheorem}{2}{Sharp Two-Oscillator Extremum, Unequal-Ordinate Law, Rigidity, and DDC Identity---Lean~4: \code{Endpoint.lean}}\label{thm:two-osc}
+Let $\delta > 0$ and $d_+ \ge d_- > 0$.
+\begin{enumerate}
+  \item \emph{(Exact unequal-radius closed form.)} The two-oscillator supremum $M_2(\delta; d_+, d_-)$ is the unique largest $r \ge 0$ satisfying
+  \begin{equation}\label{eq:r-cond}
+    y := \frac{r}{2\delta} \le d_-, \qquad r \le \sqrt{d_+^2 - y^2} + \sqrt{d_-^2 - y^2},
+  \end{equation}
+  which evaluates in closed form to
+  \begin{equation}\label{eq:M2-unequal}
+    M_2(\delta; d_+, d_-) =
+    \begin{cases}
+      2\delta d_-, & 4\delta^2 d_-^2 \le d_+^2 - d_-^2, \\[4pt]
+      \dfrac{\delta}{\sqrt{1 + \delta^2}}\sqrt{d_+^2 + d_-^2 + \Delta}, & 4\delta^2 d_-^2 > d_+^2 - d_-^2,
+    \end{cases}
+  \end{equation}
+  where $\Delta := \sqrt{4 d_+^2 d_-^2 - (d_+^2 - d_-^2)^2/\delta^2}$, and is attained in the steady class by a single displaced complex tone $f(t) = A e^{i\nu_* t}$ (with $\nu_* = -\delta$ in the cap-active regime and $\nu_* = -\delta(\sqrt{d_+^2 - y^2} - \sqrt{d_-^2 - y^2}) / r$ in the interior regime).
+
+  \item \emph{(Exact AM--GM SRSS crossing.)} $M_2(\delta; d_+, d_-) = \sqrt{d_+^2 + d_-^2}$ holds if and only if
+  \begin{equation}\label{eq:delta2-srss}
+    \delta = \delta_2^{\SRSS}(d_+, d_-) := \frac{d_+^2 + d_-^2}{2 d_+ d_-} = \frac{1}{2}\biggl(\frac{d_+}{d_-} + \frac{d_-}{d_+}\biggr) \ge 1,
+  \end{equation}
+  with equality $\delta_2^{\SRSS} = 1$ if and only if $d_+ = d_-$.
+
+  \item \emph{(Equal-radius rigidity and midpoint violation.)} For $d_+ = d_- = 1$,
+  \begin{equation}\label{eq:M2-equal}
+    M_2(\delta) = \frac{2\delta}{\sqrt{1 + \delta^2}}.
+  \end{equation}
+  In the steady class, equality $\abs{Z_{+\delta}[f](0) - Z_{-\delta}[f](0)} = M_2(\delta)$ holds if and only if $f(t) = e^{i\phi}\sqrt{1 + \delta^2}$ almost everywhere on $(-\infty, 0]$ for some constant $\phi \in \R$, for which $\abs{Z_0[f](t)} \equiv \sqrt{1 + \delta^2} > 1$.
+
+  \item \emph{(Exact $\sqrt{2}$ limiting DDC/CQC identity.)} For equal damping $\zeta > 0$ with $0 < \zeta\delta < 1$ and frequency ratio $b = (1 - \zeta\delta) / (1 + \zeta\delta) \in (0, 1)$, the equal-damping CQC/DDC correlation coefficient \cite{DerKiureghian1980,JengKasaiMaison1992}
+  \begin{equation}\label{eq:rho-cqc}
+    \rho(b, \zeta) = \frac{8\zeta^2 b^{3/2}}{(1 + b)\bigl[(1 - b)^2 + 4\zeta^2 b\bigr]}
+  \end{equation}
+  satisfies $\lim_{\zeta \downarrow 0^+} \rho(b, \zeta) = 1 / (1 + \delta^2)$, and hence the equal-ordinate DDC estimate $G_{\DDC}(\delta) := \lim_{\zeta \downarrow 0^+} \sqrt{2(1 - \rho(b, \zeta))}$ satisfies the exact identity
+  \begin{equation}\label{eq:M2-ddc}
+    M_2(\delta) = \sqrt{2}\,G_{\DDC}(\delta) = \frac{2\delta}{\sqrt{1 + \delta^2}}.
+  \end{equation}
+\end{enumerate}
+\end{namedtheorem}
+
+\begin{proof}
+Set $W := Z_{+\delta} - Z_{-\delta}$ and $S := Z_{+\delta} + Z_{-\delta}$. Subtracting the two state equations eliminates $f(t)$ identically:
+\begin{equation}\label{eq:W-ode}
+  \dot{W} + W = -i\delta S.
+\end{equation}
+\emph{(1)} Let $r(t) := \abs{W(t)}$. At any time where $r(t) > 0$, rotate coordinates by $e^{-i\arg W(t)}$ so $\tilde{W} = r \in (0, \infty)$; then $\tilde{Z}_{+\delta} - \tilde{Z}_{-\delta} = r$ forces $\Im\tilde{Z}_{+\delta} = \Im\tilde{Z}_{-\delta} =: v$, while \eqref{eq:W-ode} yields
+\begin{equation}\label{eq:r-ode}
+  \dot{r} = \Re\biggl(\frac{\overline{W}}{r}\,\dot{W}\biggr) = -r + 2\delta v.
+\end{equation}
+Since $\abs{\tilde{Z}_{\pm\delta}} \le d_\pm$, we must have $\abs{v} \le \min(d_+, d_-) = d_-$ and $r = \Re\tilde{Z}_{+\delta} - \Re\tilde{Z}_{-\delta} \le \sqrt{d_+^2 - v^2} + \sqrt{d_-^2 - v^2}$. Let $r_*$ be the largest $r \ge 0$ satisfying \eqref{eq:r-cond}. For any $r_0 > r_*$, the compact set of feasible configurations $\{(\tilde{Z}_{+\delta}, \tilde{Z}_{-\delta}) : \abs{\tilde{Z}_{\pm\delta}} \le d_\pm,\ \tilde{Z}_{+\delta} - \tilde{Z}_{-\delta} = r \in [r_0, d_+ + d_-]\}$ has strictly negative maximum radial drift $\max(-r + 2\delta v) \le -\eta_0 < 0$ (since $2\delta v < r$ on every point of this compact set). Hence if a bounded trajectory satisfied $r(0) \ge r_0 > r_*$, integrating $\dot{r}(t) \le -\eta_0$ backwards in time would force $r(t) \ge r_0 + \eta_0\abs{t} \to \infty$ as $t \to -\infty$, contradicting $r(t) \le d_+ + d_-$. Thus $r(0) \le r_*$ without assuming attainment of $\sup_t r(t)$. In the cap-active regime $2\delta d_- \le \sqrt{d_+^2 - d_-^2}$ (i.e., $4\delta^2 d_-^2 \le d_+^2 - d_-^2$), $r_* = 2\delta d_-$ is attained by $f(t) = d_-\sqrt{1 + 4\delta^2}\,e^{-i\delta t}$ ($\abs{Z_{-\delta}} = d_-$, $\abs{Z_{+\delta}} = d_-\sqrt{1 + 4\delta^2} \le d_+$). In the interior regime $4\delta^2 d_-^2 > d_+^2 - d_-^2$, $r \mapsto \sqrt{d_+^2 - (r/(2\delta))^2} + \sqrt{d_-^2 - (r/(2\delta))^2}$ is strictly decreasing on $[0, 2\delta d_-]$ and crosses $r$ at a unique root $r_* \in (\sqrt{d_+^2 - d_-^2}, 2\delta d_-)$; squaring $r = \sqrt{d_+^2 - y^2} + \sqrt{d_-^2 - y^2}$ twice with $y = r/(2\delta)$ cancels both $y^4$ and $(d_+^2 + d_-^2) y^2$ identically, leaving the quadratic in $r^2$
+\begin{equation}\label{eq:r-quartic}
+  (1 + \delta^{-2}) r^4 - 2(d_+^2 + d_-^2) r^2 + (d_+^2 - d_-^2)^2 = 0.
+\end{equation}
+When $d_+ > d_-$, between the two positive roots of \eqref{eq:r-quartic}, the smaller satisfies $r^2 < d_+^2 - d_-^2$ (corresponding to the extraneous minus-sign square root $\sqrt{d_+^2 - y^2} - \sqrt{d_-^2 - y^2}$), while the larger root gives the unique solution \eqref{eq:M2-unequal} (when $d_+ = d_-$, the smaller root is $0$ and the positive root again yields \eqref{eq:M2-unequal}). Holding the maximizing configuration $\tilde{Z}_{+\delta} = \sqrt{d_+^2 - y^2} + i y$, $\tilde{Z}_{-\delta} = -\sqrt{d_-^2 - y^2} + i y$ in a frame rotating at $\nu_* = -\delta(\sqrt{d_+^2 - y^2} - \sqrt{d_-^2 - y^2}) / r_*$ solves $(1 + i\nu_*) W = -i\delta S$ and therefore admits the common single-tone input $f(t) = (1 + i(\delta + \nu_*))\tilde{Z}_{+\delta} e^{i\nu_* t}$ attaining $r_*$.
+
+\emph{(2)} In the cap-active regime, $r_*^2 = 4\delta^2 d_-^2 \le d_+^2 - d_-^2 < d_+^2 + d_-^2$, so SRSS equality cannot occur there. In the interior regime, substituting $r_*^2 = d_+^2 + d_-^2$ directly into \eqref{eq:r-quartic} gives $(1 + \delta^{-2})(d_+^2 + d_-^2)^2 - 2(d_+^2 + d_-^2)^2 + (d_+^2 - d_-^2)^2 = 0$, i.e., $\delta^{-2}(d_+^2 + d_-^2)^2 = 4 d_+^2 d_-^2$, which yields \eqref{eq:delta2-srss} directly; moreover, $4(\delta_2^{\SRSS})^2 d_-^2 - (d_+^2 - d_-^2) = (3 d_+^2 d_-^2 + d_-^4) / d_+^2 > 0$, confirming that $\delta_2^{\SRSS}$ lies strictly inside the interior regime and matches the larger root of \eqref{eq:r-quartic}.
+
+\emph{(3)} At $d_+ = d_- = 1$, the parallelogram identity $\abs{S}^2 + \abs{W}^2 = 2(\abs{Z_{+\delta}}^2 + \abs{Z_{-\delta}}^2) \le 4$ sharpens \eqref{eq:r-ode} to
+\begin{equation}\label{eq:r-para}
+  \dot{r} \le F(r) := -r + \delta\sqrt{4 - r^2},
+\end{equation}
+whose unique positive zero is $r_* = 2\delta / \sqrt{1 + \delta^2}$. Because $F$ is locally Lipschitz at $r_*$ with $F'(r_*) = -(1 + \delta^2) < 0$, any trajectory with $r(t_0) < r_*$ stays strictly below $r_*$ for all $t \ge t_0$. Hence $r(0) = r_*$ forces $r(t) \equiv r_*$ for all $t \le 0$, which forces $\dot{r} \equiv 0$, $\abs{S} \equiv \sqrt{4 - r_*^2}$, $S = (i/\delta) W$, $\dot{W} = -W - i\delta S \equiv 0$, and therefore $f = \dot{Z}_{+\delta} + (1 + i\delta) Z_{+\delta} \equiv e^{i\phi}\sqrt{1 + \delta^2}$ a.e. For this tone, $Z_0 \equiv e^{i\phi}\sqrt{1 + \delta^2}$ violates $\abs{Z_0} \le 1$ for every $\delta > 0$.
+
+\emph{(4)} Substituting $b = (1 - \zeta\delta) / (1 + \zeta\delta)$ into \eqref{eq:rho-cqc} gives $1 - b = 2\zeta\delta / (1 + \zeta\delta)$, $1 + b = 2 / (1 + \zeta\delta)$, and $4\zeta^2 b / (1 - b)^2 \to 1 / \delta^2$ as $\zeta \downarrow 0^+$, whence $\rho(b, \zeta) \to 1 / (1 + \delta^2)$ and $\sqrt{2(1 - \rho)} \to \sqrt{2}\,\delta / \sqrt{1 + \delta^2} = M_2(\delta) / \sqrt{2}$.
+\end{proof}
+
+Note that \eqref{eq:M2-ddc} compares a \emph{deterministic support value} $M_2(\delta)$ against the random-vibration DDC rule (which assumes stationary white-noise excitation and equal peak factors across individual and relative responses \cite{JengKasaiMaison1992}). Figure~\ref{fig:witnesses}(a) illustrates the unequal-radius curves \eqref{eq:M2-unequal}, their cap-to-interior transitions, and the AM--GM SRSS crossings \eqref{eq:delta2-srss}.
+
+% =============================================================================
+% Section 4: Midpoint Constraint and Exponential Contact
+% =============================================================================
+\section{Effect of the Midpoint Constraint and All-Orders Exponential Contact}\label{sec:midpoint}
+
+Theorem~\ref{thm:two-osc}(3) shows that the unique maximizer of the two-oscillator problem saturates no intermediate constraint and violates $\abs{Z_0} \le 1$ by $\sqrt{1 + \delta^2}$. We now analyze the dramatic geometric collapse caused by enforcing even the \emph{single} midpoint oscillator $\eta = 0$, followed by the full continuum $E_\infty = \R$.
+
+\subsection{Exact Midpoint Filter, Closed-Form \texorpdfstring{$B_3(\delta)$}{B3(delta)}, and Strict Separation}\label{sec:midpoint-filter}
+
+\begin{namedtheorem}{3}{Midpoint Filter, Closed-Form $B_3$, and Strict Separation $M_3 < M_2$---Lean~4: \code{Midpoint.lean}}\label{thm:midpoint}
+Let $\delta > 0$, $L(\delta) := 2\delta / (1 + \delta^2)$, and
+\begin{equation}\label{eq:B3}
+  B_3(\delta) := \frac{2\delta}{1 + \delta^2}\biggl(1 + \frac{\delta}{\sinh(\pi / (2\delta))}\biggr).
+\end{equation}
+\begin{enumerate}
+  \item \emph{(Exact midpoint-filter identity.)} For every $f \in L^\infty((-\infty, 0]; \C)$,
+  \begin{equation}\label{eq:midpoint-filter}
+    Z_{+\delta}[f](0) - Z_{-\delta}[f](0) = -2i\delta \int_0^\infty e^{-\tau}\cos(\delta\tau)\,Z_0[f](-\tau)\dd\tau.
+  \end{equation}
+  \item \emph{(Exact $L^1$ norm and upper bound.)} The half-wave integral evaluates in closed form to $2\delta \int_0^\infty e^{-\tau}\abs{\cos(\delta\tau)}\dd\tau = B_3(\delta)$. Consequently,
+  \begin{equation}\label{eq:hierarchy}
+    L(\delta) \le M_\infty(\delta) \le M_3(\delta) \le B_3(\delta).
+  \end{equation}
+  \item \emph{(Strict separation for every $\delta > 0$.)} For \emph{every} $\delta > 0$,
+  \begin{equation}\label{eq:M3-lt-M2}
+    M_3(\delta) < M_2(\delta).
+  \end{equation}
+  In particular, at $\delta = 1$ (where $B_3(1) = 1 + 1/\sinh(\pi/2) \approx 1.434537 > \sqrt{2}$), $M_\infty(1) \le M_3(1) < M_2(1) = \sqrt{2}$.
+\end{enumerate}
+\end{namedtheorem}
+
+\begin{proof}
+\emph{(1)} Setting $Q := Z_{+\delta} + Z_{-\delta} - 2 Z_0$ and $W := Z_{+\delta} - Z_{-\delta}$ eliminates $f$ from both equations:
+\[
+  \dot{Q} + Q + i\delta W = 0, \qquad \dot{W} + W + i\delta Q = -2i\delta Z_0.
+\]
+Diagonalizing via $U_\pm := W \pm Q$ yields $\dot{U}_\pm + (1 \pm i\delta) U_\pm = -2i\delta Z_0$, so $U_\pm(0) = -2i\delta \int_0^\infty e^{-(1 \pm i\delta)\tau} Z_0(-\tau)\dd\tau$; averaging $W(0) = (U_+(0) + U_-(0))/2$ gives \eqref{eq:midpoint-filter}. (For general $f \in L^\infty$, \eqref{eq:midpoint-filter} follows directly by Fubini's theorem on the double integral.)
+
+\emph{(2)} Partition $(0, \infty)$ into the initial quarter-wave $[0, \pi/(2\delta)]$ plus shifted half-waves $I_k := [(2k+1)\pi/(2\delta), (2k+3)\pi/(2\delta)]$ ($k \ge 0$). Using the antiderivative $\int e^{-u}\cos(\delta u)\dd u = e^{-u}(\delta\sin(\delta u) - \cos(\delta u)) / (1 + \delta^2)$, the initial quarter-wave contributes $(1 + \delta e^{-\pi/(2\delta)}) / (1 + \delta^2)$. On each half-wave $I_k$, $\abs{\cos(\delta u)} = (-1)^{k+1}\cos(\delta u)$ and $\sin((2k+1)\pi/2) = (-1)^k$, so the integral over $I_k$ equals $\delta(e^{-(2k+1)\pi/(2\delta)} + e^{-(2k+3)\pi/(2\delta)}) / (1 + \delta^2)$. Summing the geometric series over $k \ge 0$ yields
+\[
+  \int_0^\infty e^{-\tau}\abs{\cos(\delta\tau)}\dd\tau = \frac{1}{1 + \delta^2}\biggl(1 + \frac{2\delta e^{-\pi/(2\delta)}}{1 - e^{-\pi/\delta}}\biggr) = \frac{1}{1 + \delta^2}\biggl(1 + \frac{\delta}{\sinh(\pi / (2\delta))}\biggr).
+\]
+Multiplying by $2\delta$ gives \eqref{eq:B3}. Taking norms in \eqref{eq:midpoint-filter} under $\abs{Z_0} \le 1$ gives $M_3(\delta) \le B_3(\delta)$, while the unit midpoint tone $f \equiv 1$ satisfies $\abs{Z_\eta} = (1 + \eta^2)^{-1/2} \le 1$ for all $\eta \in \R$ and attains $\abs{W(0)} = L(\delta)$, giving \eqref{eq:hierarchy}.
+
+\emph{(3)} Suppose for contradiction that $M_3(\delta) = M_2(\delta) =: r_*$ for some $\delta > 0$. Take a sequence $f_n \in L^\infty((-\infty, 0]; \C)$ feasible for $E_3 = \{-\delta, 0, +\delta\}$ such that $\abs{W_n(0)} \to r_*$, where $Z_{\eta, n} = K_\eta f_n$, $W_n = Z_{+\delta, n} - Z_{-\delta, n}$, $S_n = Z_{+\delta, n} + Z_{-\delta, n}$, and $Q_n = S_n - 2 Z_{0, n}$. Since $\abs{S_n(t)} \le 2$ and $\abs{W_n(t)} \le 2$, the identities $\dot{W}_n = -W_n - i\delta S_n$ and $\dot{Q}_n = -Q_n - i\delta W_n$ hold a.e., so $\{W_n\}$ and $\{Q_n\}$ are uniformly bounded and uniformly Lipschitz on $(-\infty, 0]$ (with Lipschitz constants $2 + 2\delta$ and $4 + 2\delta$). By Arzel\`a--Ascoli on compact intervals $[-M, 0]$ ($M \in \mathbb{N}$), separability of $L^1((-\infty, 0]; \C)$, and a diagonal subsequence extraction, we obtain locally uniform limits $W_n \to W$, $Q_n \to Q$ on $(-\infty, 0]$ and sequential weak-$*$ limits $Z_{\eta, n} \rightharpoonup^* Z_\eta$ in $L^\infty((-\infty, 0]; \C)$ for $\eta \in \{-\delta, 0, +\delta\}$ (with $S := Z_{+\delta} + Z_{-\delta}$). The closed unit-ball constraints $\norm{Z_\eta}_\infty \le 1$ survive weak-$*$ convergence, and the linear differential relations $\dot{W} + W = -i\delta S$ (a.e.\ for the Lipschitz function $W$) and $\dot{Q} + Q = -i\delta W$ (classically for $Q \in C^1$) follow by testing against $C_c^\infty((-\infty, 0))$. Moreover, the parallelogram inequality $\abs{S(t)}^2 + \abs{W(t)}^2 \le 4$ holds for a.e.\ $t \le 0$, so $r(t) := \abs{W(t)}$ is locally Lipschitz and satisfies $\dot{r} \le -r + \delta\sqrt{4 - r^2}$ a.e. Since $r(0) = \lim \abs{W_n(0)} = r_*$, the barrier comparison of Theorem~\ref{thm:two-osc}(3) applied a.e.\ forces $r(t) \equiv r_*$ for all $t \le 0$, hence $\dot{r} = 0$, $\abs{S(t)} = \sqrt{4 - r_*^2}$, $S(t) = (i/\delta) W(t)$, and $\dot{W}(t) = 0$ for a.e.\ $t \le 0$. Because $W$ is Lipschitz, $W(t) \equiv e^{i\phi} r_*$ everywhere and $S(t) = (i/\delta) e^{i\phi} r_*$ a.e. The unique bounded ancient solution on $(-\infty, 0]$ of $\dot{Q} + Q = -i\delta W \equiv -i\delta e^{i\phi} r_*$ is $Q(t) \equiv -i\delta e^{i\phi} r_*$. Therefore, for a.e.\ $t \le 0$,
+\[
+  \abs{Z_0(t)} = \frac{1}{2}\abs{S(t) - Q(t)} = \frac{1}{2}\biggl(\frac{1}{\delta} + \delta\biggr) r_* = \sqrt{1 + \delta^2} > 1,
+\]
+contradicting $\norm{Z_0}_{L^\infty} \le 1$.
+\end{proof}
+
+Notice why the compactness step in Theorem~\ref{thm:midpoint}(3) is indispensable: excluding the unique maximizer $f \equiv \sqrt{1 + \delta^2}$ alone would only prove nonattainment of $M_2(\delta)$, whereas Arzel\`a--Ascoli plus weak-$*$ closure rules out every maximizing sequence and proves strict inequality $M_3(\delta) < M_2(\delta)$ for every $\delta > 0$---including at $\delta = 1$ where $B_3(1) > \sqrt{2}$ fails to separate $M_3(1)$ from $\sqrt{2}$.
+
+\subsection{Matching Exponential Lower Bound and All-Orders Contact}\label{sec:exp-contact}
+
+Since $B_3(\delta) - L(\delta) = 2\delta^2 / ((1 + \delta^2)\sinh(\pi/(2\delta))) \sim 4\delta^2 e^{-\pi/(2\delta)}$ as $\delta \downarrow 0^+$, the midpoint constraint forces $M_\infty(\delta)$ to agree with the single midpoint tone $L(\delta)$ to \emph{every polynomial order} in $\delta$. Does the full continuum $E_\infty = \R$ collapse all the way down to $L(\delta)$, or does it still achieve a genuine exponentially small gain? Theorem~\ref{thm:exp-contact} resolves this completely.
+
+\begin{namedtheorem}{4}{Two-Sided Exponential Contact Law---Lean~4: \code{Bump.lean}}\label{thm:exp-contact}
+For \emph{every} $\delta > 0$, $M_\infty(\delta) > L(\delta)$ strictly. Moreover, for all $0 < \delta \le 1$,
+\begin{equation}\label{eq:exp-contact}
+  \frac{1}{180}\,\delta^2 e^{-\pi/(2\delta)} \le M_\infty(\delta) - \frac{2\delta}{1 + \delta^2} \le \frac{2\delta^2}{(1 + \delta^2)\sinh(\pi/(2\delta))} \le 4\delta^2 e^{-\pi/(2\delta)}.
+\end{equation}
+Consequently, $M_\infty(\delta) - L(\delta) = \Theta(\delta^2 e^{-\pi/(2\delta)})$ as $\delta \downarrow 0^+$.
+\end{namedtheorem}
+
+\begin{proof}
+Fix the explicit $C^1$ unimodal polynomial bump $\phi(s) := 16 s^2 (1 - s)^2 \one_{[0, 1]}(s)$, which satisfies $0 \le \phi(s) \le 1$, $\phi(1/2) = 1$, $\phi(0) = \phi(1) = \phi'(0) = \phi'(1) = 0$, and total variation $\TV(\phi) = \int_\R \abs{\phi'(s)}\dd s = 2$. Given $\delta > 0$, set $a := \pi/(2\delta)$, $w := \min(1, \pi/(2\delta))$, $\varepsilon := 1/16$, and define the perturbed midpoint response
+\begin{equation}\label{eq:bump-def}
+  h(t) := \phi\biggl(\frac{-t - a}{w}\biggr), \qquad p(t) := 1 - \varepsilon h(t), \qquad f(t) := p'(t) + p(t).
+\end{equation}
+Notice that $h$ is supported in $[-a - w, -a] \subset (-\infty, 0)$ with $0 \le h \le 1$ and $\TV(h) = 2$, independent of $a$ and $w$. Since $K_\eta(1) = b_\eta := (1 + i\eta)^{-1}$ and $K_\eta(h' + h) = h - i\eta K_\eta h =: V_\eta$ (by integration by parts, since $h$ is compactly supported and $C^1$), the full-spectrum response is
+\begin{equation}\label{eq:bump-resp}
+  Z_\eta[f](t) = b_\eta - \varepsilon V_\eta(t), \qquad V_\eta(t) = h(t) - i\eta (K_\eta h)(t) = K_\eta(h + h')(t).
+\end{equation}
+We verify $\abs{Z_\eta[f](t)} \le 1$ for \emph{every} $(\eta, t) \in \R^2$, uniformly in $a$ and $w$:
+\begin{itemize}
+  \item \emph{Case 1 ($\abs{\eta} \ge 1$).} Here $\abs{b_\eta} = (1 + \eta^2)^{-1/2} \le 1/\sqrt{2}$, while from $V_\eta = K_\eta h + K_\eta h'$ and $\abs{e^{-(1 + i\eta) u}} = e^{-u} \le 1$ we obtain
+  \begin{align*}
+    \abs{V_\eta(t)} &\le \abs{K_\eta h(t)} + \abs{K_\eta h'(t)} \\
+    &\le \norm{h}_\infty \int_0^\infty e^{-u}\dd u + \int_0^\infty \abs{h'(t - u)}\dd u \le 1 + \TV(h) = 3.
+  \end{align*}
+  Hence $\abs{Z_\eta[f](t)} \le 1/\sqrt{2} + 3/16 < 0.895 < 1$.
+
+  \item \emph{Case 2 ($\abs{\eta} \le 1$).} Set $A := \Re(K_\eta h(t))$ and $B := \Im(K_\eta h(t))$, so that $B = -\int_0^\infty e^{-u}\sin(\eta u)\,h(t - u)\dd u$, $\abs{A} \le 1$, and $\abs{B} \le \abs{\eta}\int_0^\infty u e^{-u}\dd u = \abs{\eta}$. Expanding
+  \[
+    \Re(\overline{b}_\eta V_\eta) = \frac{1}{1 + \eta^2}\Re\bigl((1 + i\eta)(h - i\eta(A + i B))\bigr) = \frac{h + \eta B + \eta^2 A}{1 + \eta^2} \ge \frac{h}{2} - 2\eta^2,
+  \]
+  together with $\abs{V_\eta}^2 = \abs{h - i\eta K_\eta h}^2 \le 2 h^2 + 2\eta^2\abs{K_\eta h}^2 \le 2 h^2 + 2\eta^2$ and $1 - \abs{b_\eta}^2 = \eta^2/(1 + \eta^2) \ge \eta^2/2$, we obtain
+  \begin{align*}
+    1 - \abs{b_\eta - \varepsilon V_\eta}^2 &= (1 - \abs{b_\eta}^2) + 2\varepsilon\Re(\overline{b}_\eta V_\eta) - \varepsilon^2\abs{V_\eta}^2 \\
+    &\ge \varepsilon h(1 - 2\varepsilon h) + \eta^2\Bigl(\frac{1}{2} - 4\varepsilon - 2\varepsilon^2\Bigr) \ge 0,
+  \end{align*}
+  since $1 - 2/16 = 7/8 > 0$ and $1/2 - 4/16 - 2/256 = 31/128 > 0$.
+\end{itemize}
+
+Thus $f$ is feasible for $E_\infty = \R$. Applying the exact midpoint representation \eqref{eq:midpoint-filter} to $Z_0 = p = 1 - \varepsilon h$ (noting $\cos(\delta(a + u)) = -\sin(\delta u)$) yields
+\begin{equation}\label{eq:bump-gain}
+  \abs{W[f](0)} - L(\delta) = 2\varepsilon\delta e^{-a} \int_0^w e^{-u}\sin(\delta u)\,\phi(u/w)\dd u > 0
+\end{equation}
+for every $\delta > 0$, since $\sin(\delta u) > 0$ and $\phi(u/w) > 0$ on $(0, w) \subset (0, \pi/(2\delta))$. For $0 < \delta \le 1$, $w = 1$, $\sin(\delta u) \ge (2/\pi)\delta u$, and $e^{-u} \ge e^{-1}$ on $[0, 1]$, while direct polynomial integration gives $\int_0^1 u\,\phi(u)\dd u = 16\int_0^1 u^3(1 - u)^2\dd u = 16(\tfrac{1}{4} - \tfrac{2}{5} + \tfrac{1}{6}) = \tfrac{4}{15}$. Hence
+\[
+  M_\infty(\delta) - L(\delta) \ge \frac{4\varepsilon}{\pi e}\biggl(\int_0^1 u\,\phi(u)\dd u\biggr)\delta^2 e^{-\pi/(2\delta)} = \frac{1}{15\pi e}\,\delta^2 e^{-\pi/(2\delta)} \ge \frac{1}{180}\,\delta^2 e^{-\pi/(2\delta)},
+\]
+since $15\pi e \approx 128.10 < 180$ (matching the explicit rational constant \texttt{c\_bump := 1/180} verified in \code{Bump.lean}; the exact integral $\int_0^1 u e^{-u}\phi(u)\dd u = 16(78 - 212 e^{-1}) \approx 0.15294$ yields the tighter coefficient $\approx 0.01217$). For the upper bound in \eqref{eq:exp-contact}, Theorem~\ref{thm:midpoint}(2) gives
+\[
+  M_\infty(\delta) - L(\delta) \le \frac{2\delta^2}{(1 + \delta^2)\sinh(\pi/(2\delta))} = \frac{4\delta^2 e^{-\pi/(2\delta)}}{(1 + \delta^2)(1 - e^{-\pi/\delta})} \le 4\delta^2 e^{-\pi/(2\delta)},
+\]
+because $e^{\pi/\delta} \ge 1 + \pi/\delta + \pi^2/(2\delta^2) > 1 + \delta^{-2}$ implies $(1 + \delta^2)(1 - e^{-\pi/\delta}) > 1$ for all $\delta > 0$.
+\end{proof}
+
+Figure~\ref{fig:hierarchy}(b) displays this two-sided exponential contact across six decades of excess $M_\infty(\delta) - L(\delta)$, contrasting it with the polynomial gap $M_2(\delta) - L(\delta) \sim \delta^3$.
+
+% =============================================================================
+% Section 5: Physical Realization and Its Limits
+% =============================================================================
+\section{Physical Realization and Its Limits: Fixed-Band Counterexample and Global Harmonic Convergence}\label{sec:physical}
+
+Does the physical real-valued finite-damping separation problem \eqref{eq:gphys}--\eqref{eq:gphys-r} converge to $M_\infty(\delta)$ as $\zeta \downarrow 0$ whenever $D$ is smooth and positive on a neighborhood of $\overline{\omega} = 1$? Surprisingly, the answer is \emph{no}---and understanding why uncovers an unexpected real-spectrum peak-clipping mechanism.
+
+\subsection{Fixed-Band Third-Harmonic Counterexample}\label{sec:counterexample}
+
+\begin{namedtheorem}{5A}{Failure of Slow-Envelope Convergence on a Fixed Bounded Band---Lean~4: \code{Threshold.lean}}\label{thm:5a}
+Normalize $\overline{\omega} = 1$ and fix the smooth design band $J = [0.9, 1.1]$ with flat target $D(\omega) \equiv 1$ on $J$, $\delta = 1/4$, and any peak-acceleration cap $R > 0.17$. There exists a family of rest-initialized real continuous ground accelerations $a_\zeta$ on $[-T_\zeta, 0]$ (with $\zeta T_\zeta \to \infty$ and $\norm{a_\zeta}_\infty \le R$) satisfying $\abs{x_\omega[a_\zeta](t)} \le 1$ for all $(\omega, t) \in J \times [-T_\zeta, 0]$ and all sufficiently small $\zeta > 0$, such that
+\begin{equation}\label{eq:counterexample-liminf}
+  \begin{aligned}
+    \liminf_{\zeta \downarrow 0^+} \abs{x_{1 + \zeta/4}[a_\zeta](0) - x_{1 - \zeta/4}[a_\zeta](0)}
+    &\ge 1.01 \cdot L(1/4) = 0.475294\ldots \\
+    &> 0.471028\ldots = B_3(1/4) \ge M_\infty(1/4).
+  \end{aligned}
+\end{equation}
+In particular, smoothness and positivity of $D$ on an interior band $J$, long duration $\zeta T_\zeta \to \infty$, and a fixed peak-acceleration cap do \emph{not} imply $\limsup_{\zeta \downarrow 0} G_{\phys} \le M_\infty(\delta)$.
+\end{namedtheorem}
+
+\begin{proof}
+Fix $A = 101/100$ and $b = 2/100$. Consider the two-harmonic steady ground acceleration $a_\zeta^{\st}(t) := \Re(a_1 e^{i t} + a_3 e^{i 3 t})$ with $a_1 := -2 i\zeta A$ and $a_3 := (-8 + 6 i\zeta) b$, chosen so that $L_1 x_1^{\st} = -a_\zeta^{\st}$ has the exact steady solution
+\begin{equation}\label{eq:x1-st}
+  x_1^{\st}(t) = A\cos t - b\cos 3t.
+\end{equation}
+Notice that $\abs{a_1} = O(\zeta)$ while $\abs{a_3} \to 8 b = 0.16 < R$ as $\zeta \downarrow 0$, so $\norm{a_\zeta^{\st}}_\infty \le 0.165 < R$ for all small $\zeta > 0$.
+
+For any $\omega = 1 + \zeta\eta \in J$, the fundamental transfer coefficient $-a_1 / (\omega^2 - 1 + 2 i\zeta\omega)$ equals $A(1 - i\eta)^{-1} + O_\eta(\zeta) = \tfrac{A}{2}(1 + e^{i\psi}) + O_\eta(\zeta)$ where $e^{i\psi} := (1 + i\eta)/(1 - i\eta)$ traces the unit circle as $\eta$ varies over $\R$. Meanwhile, the third-harmonic response satisfies $-a_3 / (\omega^2 - 9 + 6 i\zeta\omega) \to -b$ locally uniformly in $\eta$ (and is uniformly bounded by $0.17 / (9 - 1.1^2) < 0.022$ across all $\omega \in J$). Inside any compact detuning window $\abs{\eta} \le K$, the limiting steady response has envelope
+\begin{equation}\label{eq:clipping-sup}
+  \sup_{\eta \in \R,\ t \in \R} \biggl\lvert \Re\biggl( \frac{A}{1 - i\eta}\,e^{i t} - b e^{i 3 t} \biggr) \biggr\rvert
+  = \max_{\theta \in \R}\biggl( \frac{A}{2} + \biggl\lvert \frac{A}{2}\cos\theta - b\cos 3\theta \biggr\rvert \biggr) = A - b = \frac{99}{100} < 1.
+\end{equation}
+To prove the equality in \eqref{eq:clipping-sup} (verified formally in \code{Threshold.lean}), put $y := \cos\theta \in [-1, 1]$ and write $g(y) := (A/2) y - b(4 y^3 - 3 y) = (A/2 + 3 b) y - 4 b y^3$. Since $g'(y) = A/2 + 3 b - 12 b y^2 \ge A/2 - 9 b = 0.325 > 0$ on $[-1, 1]$, $\abs{g(y)}$ attains its maximum at $y = \pm 1$, giving $A/2 + \abs{g(1)} = A/2 + (A/2 - b) = A - b = 0.99$. Outside $\abs{\omega - 1} \le K\zeta$ on $J = [0.9, 1.1]$, the fundamental response is bounded by $O(1/K)$ and the third harmonic by $0.022$, so choosing $K$ large and $\zeta$ small yields $\sup_{\omega \in J, t \in \R} \abs{x_\omega^{\st}(t)} \le 0.995 < 1$.
+
+To obtain rest-initialized signals on $[-T_\zeta, 0]$, fix a smooth ramp $\chi \in C^\infty(\R; [0, 1])$ with $\chi = 0$ on $(-\infty, -1]$ and $\chi = 1$ on $[-1/2, \infty)$, and set $\chi_\zeta(t) := \chi(t / L_\zeta)$ with $L_\zeta := \min(T_\zeta, \zeta^{-3/2})$ (so $\zeta L_\zeta \to \infty$ as $\zeta \downarrow 0$). Applying $L_\omega$ to the ramped steady response $\chi_\zeta x_\omega^{\st}$ gives the exact residual identity
+\[
+  L_\omega\bigl(\chi_\zeta x_\omega^{\st} - x_\omega[\chi_\zeta a_\zeta^{\st}]\bigr) = 2\chi'_\zeta \dot{x}_\omega^{\st} + (\chi''_\zeta + 2\zeta\omega\chi'_\zeta) x_\omega^{\st}
+\]
+with zero initial data at $-T_\zeta$. Since $x_\omega^{\st}$ and $\dot{x}_\omega^{\st}$ are uniformly bounded on $J \times \R$, $\norm{\chi'_\zeta}_\infty = O(1/L_\zeta)$, $\norm{\chi''_\zeta}_\infty = O(1/L_\zeta^2)$, and $\norm{\tilde{h}_\omega}_{L^1(0, \infty)} = O(1/\zeta)$ uniformly on $J = [0.9, 1.1]$, Duhamel's formula yields $\sup_{\omega \in J, t \in [-T_\zeta, 0]} \abs{x_\omega[\chi_\zeta a_\zeta^{\st}](t) - \chi_\zeta(t) x_\omega^{\st}(t)} = O(1/(\zeta L_\zeta)) \to 0$, preserving $\abs{x_\omega} \le 1$ for all sufficiently small $\zeta > 0$. Applying a common time shift $t \mapsto t + \theta_0$ to both steady harmonics before applying the ramp $\chi_\zeta$ preserves feasibility on $J$ and realizes the terminal fundamental difference $\abs{x_{1 + \zeta\delta}(0) - x_{1 - \zeta\delta}(0)} \to A L(\delta)$ (while the third-harmonic difference is $O(\zeta\delta) \to 0$). At $\delta = 1/4$, $1 + (1/4)/\sinh(2\pi) < 1.001 < 1.01$ (\code{third_harmonic_beats_B3} in \code{Threshold.lean}), establishing \eqref{eq:counterexample-liminf}.
+\end{proof}
+
+The physical mechanism is illustrated in Figure~\ref{fig:counterexample}: an odd harmonic clips both antipodal peaks of $A\cos t$ simultaneously (unlike a DC offset, which shifts one peak up while pulling the other down), permitting an order-one relative boost in the fundamental amplitude while canceling out of the close-frequency relative displacement. Crucially, the price of this clipping is an off-band resonance peak $\abs{x_3(t)} = O(1/\zeta) \gg 1$ at $\omega = 3$ outside $J$ (Figure~\ref{fig:counterexample}(a)).
+
+\subsection{Sufficient Global Spectral Coverage and Two-Scale Convergence}\label{sec:twoscale}
+
+Imposing the response-spectrum constraint over a half-line containing all odd carrier harmonics completely defeats this cancellation mechanism and restores exact convergence to $M_\infty(\delta)$.
+
+\begin{namedtheorem}{5B}{Physical Convergence under Global Harmonic Coverage}\label{thm:5b}
+Normalize $\overline{\omega} = 1$, fix $\delta > 0$, $0 < \omega_{\min} < 1$, and $J = [\omega_{\min}, \infty)$. Let $D \in C(J)$ be strictly positive with $D(1) = 1$ and high-frequency lower bound
+\begin{equation}\label{eq:D-lower}
+  D(\omega) \ge \frac{d}{1 + \omega^2} \qquad \forall \omega \in J
+\end{equation}
+for some $d > 0$. For any fixed peak-acceleration cap $R > 0$ and horizons $T_\zeta > 0$ satisfying $\zeta T_\zeta \to \infty$ as $\zeta \downarrow 0^+$,
+\begin{equation}\label{eq:phys-conv}
+  \lim_{\zeta \downarrow 0^+} G_{\phys}(\zeta, \delta; J, D, T_\zeta, R) = M_\infty(\delta),
+\end{equation}
+where $G_{\phys}(\zeta, \delta; J, D, T_\zeta, R)$ denotes \eqref{eq:gphys-r} evaluated at $\omega_1 = 1 + \zeta\delta$ and $\omega_2 = 1 - \zeta\delta$.
+\end{namedtheorem}
+
+\begin{proof}
+\emph{(Upper bound: $\limsup_{\zeta \downarrow 0^+} G_{\phys} \le M_\infty(\delta)$.)} Take any sequence $\zeta_k \downarrow 0^+$ and feasible rest-initialized accelerations $a_k \in C([-T_{\zeta_k}, 0])$ with $\abs{a_k} \le R$ and $\abs{x_\omega[a_k](t)} \le D(\omega)$ on $J \times [-T_{\zeta_k}, 0]$ achieving the limit superior; replacing $a_k$ by $-a_k$ if necessary, assume $x_{1 + \zeta_k\delta}[a_k](0) - x_{1 - \zeta_k\delta}[a_k](0) \ge 0$. Extend $x_\omega[a_k](t) := 0$ for $t < -T_{\zeta_k}$ and introduce slow time $s := \zeta_k t \in (-\infty, 0]$ and fast phase $\theta \in \T := \R / (2\pi\Z)$.
+
+\emph{Step 1 (Two-scale extraction on the half-line via periodic averaging).} Let $\cQ := \Q \cup \{-\delta, 0, +\delta\}$ and let $\cO := \{3, 5, 7, \dots\}$ be the odd integers $\ge 3$. For each fixed $\eta \in \cQ$, discard the finitely many initial indices $k$ with $1 + \zeta_k\eta \notin J$ so that $u_{\eta, k}(s) := x_{1 + \zeta_k\eta}[a_k](s/\zeta_k)$ satisfies $\norm{u_{\eta, k}}_{L^\infty(-\infty, 0]} \le D(1 + \zeta_k\eta) \to D(1) = 1$; for each $n \in \cO$, $v_{n, k}(s) := x_n[a_k](s/\zeta_k)$ satisfies $\norm{v_{n, k}}_{L^\infty(-\infty, 0]} \le D(n)$. Following Allaire's two-scale compactness framework \cite{Allaire1992}, view each $u_{\eta, k}$ as a bounded linear functional $F_{\eta, k}(\psi) := \int_{-\infty}^0 u_{\eta, k}(s)\,\psi(s, s/\zeta_k)\dd s$ on the separable Banach space $\mathcal{B} := L^1((-\infty, 0]; C(\T))$ ($\norm{\psi}_{\mathcal{B}} = \int_{-\infty}^0 \max_\theta \abs{\psi(s, \theta)}\dd s$). For any finite sum of compactly supported tensor tests $\psi(s, \theta) = \sum_{j=1}^m \phi_j(s)\chi_j(\theta)$ ($\phi_j \in C_c((-\infty, 0])$, $\chi_j \in C(\T)$), Riemann-sum periodic averaging gives
+\[
+  \lim_{k \to \infty} \int_{-\infty}^0 \abs{\psi(s, s/\zeta_k)}\dd s = \int_{-\infty}^0 \biggl(\frac{1}{2\pi}\int_0^{2\pi} \abs{\psi(s, \theta)}\dd\theta\biggr)\dd s = \norm{\psi}_{L^1((-\infty, 0] \times \T)},
+\]
+and by density of such tensor sums in $\mathcal{B}$ this identity holds for every $\psi \in \mathcal{B}$ (with $\T$ carrying normalized Haar measure $\dd\theta/(2\pi)$). Because $\mathcal{B}$ is separable and $\norm{F_{\eta, k}}_{\mathcal{B}^*} \le D(1 + \zeta_k\eta)$, Banach--Alaoglu and diagonal extraction across the countable family $\cQ \cup \cO$ yield a subsequence along which $F_{\eta, k}(\psi) \to F_\eta(\psi)$ for all $\psi \in \mathcal{B}$ and $\eta \in \cQ$ (and similarly for $v_{n, k}$). Passing to the limit in $\abs{F_{\eta, k}(\psi)} \le D(1 + \zeta_k\eta)\int_{-\infty}^0 \abs{\psi(s, s/\zeta_k)}\dd s$ yields $\abs{F_\eta(\psi)} \le \norm{\psi}_{L^1((-\infty, 0] \times \T)}$ for all $\psi \in \mathcal{B}$. Since $\mathcal{B}$ is dense in $L^1((-\infty, 0] \times \T)$, $F_\eta$ extends uniquely to a bounded functional on $L^1((-\infty, 0] \times \T)$ of norm $\le 1$, hence is represented by a measurable density $X_\eta \in L^\infty((-\infty, 0] \times \T)$ with $\norm{X_\eta}_{L^\infty} \le 1$ satisfying
+\begin{equation}\label{eq:twoscale}
+  \int_{-\infty}^0 x_{1 + \zeta_k\eta}[a_k](s/\zeta_k)\,\psi(s, s/\zeta_k)\dd s \to \int_{-\infty}^0 \biggl(\frac{1}{2\pi}\int_0^{2\pi} X_\eta(s, \theta)\,\psi(s, \theta)\dd\theta\biggr)\dd s
+\end{equation}
+for every $\psi \in L^1((-\infty, 0]; C(\T))$ and $\eta \in \cQ$, and analogously $v_{n, k} \to Y_n \in L^\infty((-\infty, 0] \times \T)$ with $\norm{Y_n}_{L^\infty} \le D(n)$ for every $n \in \cO$.
+
+\emph{Step 2 (Elimination of higher odd harmonics).} Let $L_\omega := \partial_t^2 + 2\zeta_k\omega\partial_t + \omega^2$ with formal adjoint $L_\omega^* := \partial_t^2 - 2\zeta_k\omega\partial_t + \omega^2$. Fix $\eta \in \cQ$, $n \in \cO$, and any $\varphi \in C_c^\infty((-\infty, 0))$. For $k$ large enough that $-\zeta_k T_{\zeta_k} < \inf \supp\varphi$ and $1 + \zeta_k\eta \in J$, multiplying $L_n x_n = -a_k = L_{1 + \zeta_k\eta} x_{1 + \zeta_k\eta}$ by $\varphi(\zeta_k t) e^{i n t}$, integrating by parts twice (all boundary terms vanish), and changing variables to $s = \zeta_k t$ (where $\partial_t = \zeta_k\partial_s$) yields
+\[
+  \int_{-\infty}^0 x_n(s/\zeta_k)\,L_n^*\bigl(\varphi(s) e^{i n s/\zeta_k}\bigr)\dd s = \int_{-\infty}^0 x_{1 + \zeta_k\eta}(s/\zeta_k)\,L_{1 + \zeta_k\eta}^*\bigl(\varphi(s) e^{i n s/\zeta_k}\bigr)\dd s.
+\]
+Direct differentiation gives $L_n^*(\varphi(s) e^{i n s/\zeta_k}) = e^{i n s/\zeta_k}[(-n^2 + n^2)\varphi(s) + 2 i n\zeta_k(\varphi'(s) - n\varphi(s)) + O(\zeta_k^2)] = O(\zeta_k)$, so the left-hand side is bounded by $O(\zeta_k D(n)) \to 0$. Meanwhile $L_{1 + \zeta_k\eta}^*(\varphi(s) e^{i n s/\zeta_k}) = e^{i n s/\zeta_k}[(1 - n^2)\varphi(s) + O(\zeta_k)]$. Passing to the limit via \eqref{eq:twoscale} yields
+\[
+  (1 - n^2)\int_{-\infty}^0 \varphi(s)\biggl(\frac{1}{2\pi}\int_0^{2\pi} X_\eta(s, \theta) e^{i n\theta}\dd\theta\biggr)\dd s = 0.
+\]
+Because $1 - n^2 \neq 0$ for every $n \in \cO$ and $\varphi \in C_c^\infty((-\infty, 0))$ is arbitrary, the Fourier coefficient $\hat{X}_\eta(s, n) := \frac{1}{2\pi}\int_0^{2\pi} X_\eta(s, \theta) e^{i n\theta}\dd\theta$ vanishes for a.e.\ $s \le 0$ and every odd $n \ge 3$ (and by reality of $X_\eta$, for all odd $n \le -3$). Consequently, the odd part $X_\eta^{\odd}(s, \theta) := (X_\eta(s, \theta) - X_\eta(s, \theta + \pi))/2$ consists solely of the fundamental mode:
+\begin{equation}\label{eq:Xodd}
+  X_\eta^{\odd}(s, \theta) = \Re\bigl(e^{-i\theta} P_\eta(s)\bigr), \qquad P_\eta(s) := 2\hat{X}_\eta(s, 1) = \frac{1}{\pi}\int_0^{2\pi} X_\eta(s, \theta) e^{i\theta}\dd\theta.
+\end{equation}
+Since $\norm{X_\eta}_{L^\infty} \le 1$, we have $\norm{X_\eta^{\odd}}_{L^\infty} \le 1$, and maximizing over $\theta \in \T$ gives $\abs{P_\eta(s)} \le 1$ for a.e.\ $s \le 0$ and every $\eta \in \cQ$. (Arbitrary DC and even harmonics are permitted in $X_\eta$ and drop out of $X_\eta^{\odd}$.)
+
+\emph{Step 3 (Exact difference-kernel identity and terminal objective).} From $L_\omega(x_\omega - x_1) = (L_1 - L_\omega) x_1 = (1 - \omega^2) x_1 + 2\zeta_k(1 - \omega)\dot{x}_1$ with zero initial data at $-T_{\zeta_k}$, integrating the $\dot{x}_1$ term by parts in Duhamel's integral (boundary terms vanish since $\tilde{h}_\omega(0) = 0$ and $x_1(-T_{\zeta_k}) = 0$, giving positive sign on $\tilde{h}'_\omega$) yields
+\begin{equation}\label{eq:diff-kernel}
+  (x_\omega - x_1)(t) = \int_0^{t + T_{\zeta_k}} \bigl[(1 - \omega^2)\tilde{h}_\omega(r) + 2\zeta_k(1 - \omega)\tilde{h}'_\omega(r)\bigr] x_1(t - r)\dd r.
+\end{equation}
+Setting $\omega = 1 + \zeta_k\eta$ and changing to slow lag $u = \zeta_k r$, the phase discrepancy $\omega_d r - (u/\zeta_k + \eta u) = O_\eta(\zeta_k u)$ and exponential factor $e^{-\zeta_k\omega r} = e^{-(1+\zeta_k\eta)u}$ show that the kernel in $\dd u$ equals $-2\eta e^{-u}\sin(u/\zeta_k + \eta u) + E_{k,\eta}(u)$ with $\abs{E_{k,\eta}(u)} \le C_\eta \zeta_k (1 + u) e^{-u/2}$ for large $k$, hence $\norm{E_{k,\eta}}_{L^1(0, \infty)} \to 0$. Testing $(x_{1 + \zeta_k\eta} - x_1)(s/\zeta_k)$ against $2\varphi(s) e^{i s/\zeta_k}$ ($\varphi \in C_c^\infty((-\infty, 0))$, extended by $0$ on $[0, \infty)$), expanding
+\[
+  -2\eta\sin(u/\zeta_k + \eta u)\,e^{i s/\zeta_k} = -i\eta e^{i(s - u)/\zeta_k} e^{-i\eta u} + i\eta e^{i(s + u)/\zeta_k} e^{i\eta u},
+\]
+substituting $v = s - u$ (so $s = v + u$ and $s + u = v + 2 u$), and applying Fubini's theorem (justified by the integrable majorant $C e^{-u}\abs{\varphi(v + u)}$) yields two terms. The first term equals $\int_{-\infty}^0 x_1(v/\zeta_k) e^{i v/\zeta_k}\bigl(-2 i\eta \int_0^\infty e^{-(1 + i\eta) u}\varphi(v + u)\dd u\bigr)\dd v$, which converges by \eqref{eq:twoscale} and Fubini's theorem to $\int_{-\infty}^0 \varphi(s)\bigl(-i\eta (K_\eta P_0)(s)\bigr)\dd s$ (since $2\hat{X}_0(v, 1) = P_0(v)$). In the second term, the inner $u$-integral $I_k(v) := \int_0^\infty e^{-(1 - i\eta) u}\varphi(v + u) e^{2 i u/\zeta_k}\dd u$ satisfies, upon one integration by parts against $e^{2 i u/\zeta_k}$ (with $\varphi(v + u) = 0$ for large $u$),
+\[
+  I_k(v) = -\frac{\zeta_k}{2 i}\,\varphi(v) - \frac{\zeta_k}{2 i}\int_0^\infty e^{2 i u/\zeta_k} e^{-(1 - i\eta) u}\bigl(\varphi'(v + u) - (1 - i\eta)\varphi(v + u)\bigr)\dd u.
+\]
+Integrating $\abs{I_k(v)}$ over $v \in (-\infty, 0]$ via Fubini's theorem yields $\int_{-\infty}^0 \abs{I_k(v)}\dd v \le C_\eta \zeta_k(\norm{\varphi}_{L^1} + \norm{\varphi'}_{L^1}) \to 0$, so multiplying by the bounded factor $x_1(v/\zeta_k) e^{i v/\zeta_k}$ ($\abs{x_1} \le D(1) = 1$) forces the second term to vanish. Thus
+\begin{equation}\label{eq:Peta}
+  P_\eta(s) = P_0(s) - i\eta (K_\eta P_0)(s) \qquad \text{for a.e.\ } s \le 0,\ \forall \eta \in \cQ.
+\end{equation}
+At $t = 0$, subtracting \eqref{eq:diff-kernel} for $\omega = 1 - \zeta_k\delta$ from $\omega = 1 + \zeta_k\delta$ \emph{cancels $x_1(0)$ identically}, leaving
+\begin{equation}\label{eq:terminal-diff}
+  x_{1 + \zeta_k\delta}(0) - x_{1 - \zeta_k\delta}(0) = \int_0^{\zeta_k T_{\zeta_k}} \bigl(-4\delta e^{-u}\cos(\delta u)\sin(u/\zeta_k)\bigr) x_1(-u/\zeta_k)\dd u + o(1).
+\end{equation}
+Because $(s, \theta) \mapsto 4\delta e^{s}\cos(\delta s)\sin\theta \in L^1((-\infty, 0]; C(\T))$ and $\zeta_k T_{\zeta_k} \to \infty$, \eqref{eq:twoscale} passes \eqref{eq:terminal-diff} directly to the limit without requiring pointwise trace convergence at $t = 0$:
+\begin{equation}\label{eq:terminal-limit}
+  \lim_{k \to \infty} \bigl(x_{1 + \zeta_k\delta}(0) - x_{1 - \zeta_k\delta}(0)\bigr) = \Re\biggl(-2i\delta \int_0^\infty e^{-u}\cos(\delta u)\,P_0(-u)\dd u\biggr).
+\end{equation}
+
+\emph{Step 4 (Resolvent extension, mollification, and lower-bound recovery).} Since $\eta \mapsto (I - i\eta K_\eta) P_0$ is continuous from $\R$ into $L^\infty((-\infty, 0]; \C)$, density of $\cQ \subset \R$ extends $\norm{(I - i\eta K_\eta) P_0}_\infty \le 1$ to \emph{every} $\eta \in \R$. Convolving $P_0$ with a smooth one-sided mollifier $\rho_\varepsilon \ge 0$ supported in $[0, \varepsilon]$ ($\int \rho_\varepsilon = 1$) defines smooth $p_\varepsilon := P_0 * \rho_\varepsilon$ and bounded $f_\varepsilon := p'_\varepsilon + p_\varepsilon$ satisfying $K_\eta f_\varepsilon = ((I - i\eta K_\eta) P_0) * \rho_\varepsilon$, so $\norm{K_\eta f_\varepsilon}_\infty \le 1$ for all $\eta \in \R$ while $\Re(W[f_\varepsilon](0))$ converges to the right-hand side of \eqref{eq:terminal-limit} as $\varepsilon \downarrow 0$ (Theorem~\ref{thm:midpoint}(1)). Hence $\limsup G_{\phys} \le M_\infty(\delta)$.
+
+Conversely, given $\varepsilon \in (0, 1/4)$, start from a feasible $f_0 \in L^\infty((-\infty, 0]; \C)$ attaining $\Re(W[f_0](0)) \ge (1 - \varepsilon/2) M_\infty(\delta)$. Applying the normalized smooth past cutoff $\chi f_0 / (1 + L)$ of Lemma~\ref{lem:cutoff-sym}(1) (with small slope $L > 0$, preserving $\sup_{\eta, s}\abs{K_\eta(\chi f_0 / (1 + L))(s)} \le 1$), convolving from the past with a nonnegative mollifier $\rho_\sigma \in C_c^\infty((0, \sigma))$ (which preserves $\abs{K_\eta(g * \rho_\sigma)} = \abs{(K_\eta g) * \rho_\sigma} \le 1$ by convexity and translation invariance while preserving terminal convergence), and rescaling by $(1 - \varepsilon)$ produces a smooth compactly supported envelope $f \in C_c^\infty((-\infty, 0]; \C)$ satisfying $\sup_{\eta \in \R, s \le 0} \abs{K_\eta f(s)} \le 1 - \varepsilon$ and $\Re(K_{+\delta} f(0) - K_{-\delta} f(0)) \ge (1 - 2\varepsilon) M_\infty(\delta)$. Define the real carrier-modulated acceleration with conjugate envelope
+\begin{equation}\label{eq:recovery-signal}
+  a_\zeta(t) := -2\zeta \Re\bigl(i \overline{f(\zeta t)} e^{i t}\bigr) = 2\zeta \Re\bigl(i f(\zeta t) e^{-i t}\bigr),
+\end{equation}
+which is supported in $[-T_\zeta, 0]$ once $\zeta T_\zeta > \sup\abs{\supp f}$ and obeys $\norm{a_\zeta}_\infty \le 2\zeta\norm{f}_\infty \le R$ for all small $\zeta > 0$. Setting $s := \zeta t$, $\lambda_\pm := \zeta\omega - i(1 \pm \omega_d)$, and $I_\pm(t) := \int_0^\infty e^{-\lambda_\pm r} f(s - \zeta r)\dd r$, substituting $\tilde{h}_\omega(r) = \frac{1}{2 i\omega_d}(e^{(-\zeta\omega + i\omega_d) r} - e^{(-\zeta\omega - i\omega_d) r})$ into Duhamel's integral and integrating $I_\pm$ once by parts in $r$ (using compact support of $f$ at $r \to \infty$) yields the exact identities
+\begin{equation}\label{eq:recovery-duhamel}
+  \begin{aligned}
+    x_\omega[a_\zeta](t) &= \frac{\zeta}{\omega_d}\Re\Bigl[e^{-i t}\bigl(I_-(t) - I_+(t)\bigr)\Bigr], \\
+    I_\pm(t) &= \frac{f(s)}{\lambda_\pm} - \frac{\zeta}{\lambda_\pm}\int_0^\infty e^{-\lambda_\pm r} f'(s - \zeta r)\dd r.
+  \end{aligned}
+\end{equation}
+Since $\Re(\lambda_\pm) = \zeta\omega > 0$ and $\zeta\int_0^\infty \abs{f'(s - \zeta r)}\dd r \le \norm{f'}_{L^1}$, \eqref{eq:recovery-duhamel} gives the uniform bound $\abs{I_\pm(t)} \le (\norm{f}_\infty + \norm{f'}_{L^1})/\abs{\lambda_\pm}$ (including boundary terms) for all $t \le 0$, $\omega > 0$, and $\zeta \in (0, 1)$. We now verify $\abs{x_\omega[a_\zeta](t)} \le D(\omega)$ across three frequency zones uniformly in $t \in [-T_\zeta, 0]$:
+(a) on the resonant core $\abs{\omega - 1} \le K\zeta$ ($\omega = 1 + \zeta\eta$), $\omega_d - 1 = \eta\zeta + O_K(\zeta^2)$ gives $\lambda_-/\zeta = 1 + i\eta + O_K(\zeta)$ while $\abs{\lambda_+} \ge 1 + \omega_d \ge 1$; changing to $u = \zeta r$ in $\frac{\zeta}{\omega_d} I_-(t)$ and applying the uniform bound to $I_+(t)$ yields $x_{1 + \zeta\eta}[a_\zeta](t) = \Re(e^{-i t} K_\eta f(\zeta t)) + O_K(\zeta)$, which stays $< 1 - \varepsilon/2 \le D(\omega)$ for small $\zeta$ (by continuity $D(1) = 1$) and satisfies $x_{1 + \zeta\delta}[a_\zeta](0) - x_{1 - \zeta\delta}[a_\zeta](0) \to \Re(K_{+\delta} f(0) - K_{-\delta} f(0))$;
+(b) on the bounded off-resonant band $\{\omega \in [\omega_{\min}, \omega_{\hi}] : \abs{\omega - 1} > K\zeta\}$, for $\zeta \le \min(1/2, K/(2\omega_{\hi}))$ we have $\omega_d \ge \tfrac{1}{2}\omega_{\min}$, $\abs{\lambda_+} \ge 1$, and $\abs{\lambda_-} \ge \abs{\omega_d - 1} \ge \abs{\omega - 1} - \omega_{\hi}\zeta^2 \ge \tfrac{1}{2} K\zeta$, so \eqref{eq:recovery-duhamel} gives $\abs{x_\omega[a_\zeta](t)} \le \frac{2}{\omega_{\min}}(\norm{f}_\infty + \norm{f'}_{L^1})(2/K + \zeta) < \min_{[\omega_{\min}, \omega_{\hi}]} D$ for $K$ sufficiently large and $\zeta$ sufficiently small;
+(c) on the high-frequency tail $\omega > \omega_{\hi} := \max(2, 2/\omega_{\min})$, for $\zeta \le 1/2$ we have $\omega_d \ge \frac{\sqrt{3}}{2}\omega$ and $\abs{\lambda_\pm} \ge \abs{\omega_d \pm 1} > \frac{1}{3}\omega$, so \eqref{eq:recovery-duhamel} gives $\abs{x_\omega[a_\zeta](t)} \le 4\sqrt{3}\,\zeta(\norm{f}_\infty + \norm{f'}_{L^1})/\omega^2 \le d / (1 + \omega^2) \le D(\omega)$ for all small $\zeta > 0$, using \eqref{eq:D-lower}.
+Thus $a_\zeta$ is feasible for all sufficiently small $\zeta$, yielding $\liminf G_{\phys} \ge (1 - 2\varepsilon) M_\infty(\delta)$. Letting $\varepsilon \downarrow 0$ proves \eqref{eq:phys-conv}.
+\end{proof}
+
+Notice the clean division of roles in \eqref{eq:D-lower}: odd harmonic points $n \in \{3, 5, 7, \dots\} \subset J$ are what enter the upper bound (Step 2), whereas the tail floor $D(\omega) \ge d / (1 + \omega^2)$ is what absorbs the $O(\zeta / \omega^2)$ nonresonant response of the smooth recovery signal (Step 4)---a condition automatically satisfied by both Eurocode 8 and ASCE 7-22 elastic displacement spectra since $S_{De}(\omega) \sim S_a(0)/\omega^2$ as $\omega \to \infty$.
+
+% =============================================================================
+% Section 6: Monotonicity, SRSS Threshold, Certificates, and Lean 4
+% =============================================================================
+\section{Monotonicity, SRSS Threshold, Interval Certificates, and Lean 4 Formalization}\label{sec:certs}
+
+We now establish the global regularity of $M_\infty(\delta)$, bracket its first SRSS crossing analytically and with directed-rounding interval arithmetic, and summarize the machine-checked Lean~4 formalization.
+
+\subsection{Analytic Structure and First SRSS Crossing Bracket}\label{sec:analytic-srss}
+
+\begin{namedtheorem}{6}{Dilation Monotonicity, Continuity, and Analytic SRSS Bracket---Lean~4: \code{Envelope.lean}, \code{Threshold.lean}}\label{thm:monotonicity}
+\leavevmode
+\begin{enumerate}
+  \item \emph{(Dilation monotonicity.)} For every symmetric set family $E_K$ ($K \in \{2, 3, \infty\}$), $\delta \mapsto M_K(\delta)$ is nondecreasing on $(0, \infty)$.
+  \item \emph{(Continuity.)} The full-spectrum curve $M_\infty$ is globally $2$-Lipschitz on $[0, \infty)$ with $M_\infty(0) = 0$: $\abs{M_\infty(\delta_1) - M_\infty(\delta_2)} \le 2\abs{\delta_1 - \delta_2}$. Moreover, the three-oscillator curve $M_3$ is continuous on $(0, \infty)$.
+  \item \emph{(Analytic first SRSS crossing bracket and EC8 $0.7$-SRSS violation.)} At $\delta = 2$, $M_\infty(2) \ge 6/\sqrt{17} > \sqrt{2}$. Consequently, the first full-spectrum SRSS crossing $\delta_\infty^{\SRSS} := \inf\{\delta > 0 : M_\infty(\delta) \ge \sqrt{2}\}$ and the first three-oscillator crossing $\delta_3^{\SRSS} := \inf\{\delta > 0 : M_3(\delta) \ge \sqrt{2}\}$ satisfy strictly
+  \begin{equation}\label{eq:srss-bracket}
+    1 < \delta_3^{\SRSS} \le \delta_\infty^{\SRSS} < 2.
+  \end{equation}
+  Moreover, at $\delta = 1$, even the unit midpoint tone $f \equiv 1$ strictly violates Eurocode 8's $0.7$-SRSS rule: $M_\infty(1) \ge L(1) = 1 > 0.7\sqrt{2} \approx 0.98995$.
+\end{enumerate}
+\end{namedtheorem}
+
+\begin{proof}
+\emph{(1)} Given $c \ge 1$ and any feasible $f$ at detuning $\delta$, set $g(t) := c e^{(c - 1) t} f(c t)$ for $t \le 0$. Substituting $v = c u$ in \eqref{eq:Keta} yields the exact scaling identity
+\begin{equation}\label{eq:dilation}
+  K_{c\eta} g(t) = e^{(c - 1) t} K_\eta f(c t) \qquad \forall t \le 0,\ \eta \in \R.
+\end{equation}
+Because $e^{(c - 1) t} \le 1$ for $t \le 0$ and $e^0 = 1$ at $t = 0$, $g$ remains feasible at detuning $c\delta$ while preserving $\abs{W[g](0)} = \abs{W[f](0)}$. Hence $M_K(c\delta) \ge M_K(\delta)$.
+
+\emph{(2)} For any $f \in L^\infty((-\infty, 0]; \C)$ and any $\eta, \nu \in \R$, subtracting the ODEs (or applying Fubini's theorem to \eqref{eq:Keta}) yields the resolvent identity $K_\eta f - K_\nu f = -i(\eta - \nu) K_\eta(K_\nu f)$. Since $\norm{K_\eta}_{L^\infty \to L^\infty} \le 1$, $\norm{K_\eta f - K_\nu f}_\infty \le \abs{\eta - \nu}\norm{K_\nu f}_\infty$. For $f$ feasible on $E_\infty = \R$, $\norm{K_\nu f}_\infty \le 1$, so applying this at $\pm\delta_1$ and $\pm\delta_2$ yields $\abs{\abs{W_{\delta_1}[f](0)} - \abs{W_{\delta_2}[f](0)}} \le 2\abs{\delta_1 - \delta_2}$; taking suprema proves $M_\infty$ is $2$-Lipschitz (with $M_\infty(0) = 0$). For $M_3$ at distinct $\delta, \delta' > 0$ with $h := \abs{\delta' - \delta}$, any $E_3(\delta)$-feasible $f$ satisfies $\norm{K_{\pm\delta'} f - K_{\pm\delta} f}_\infty \le h\norm{K_{\pm\delta} f}_\infty \le h$, hence $\norm{K_{\pm\delta'} f}_\infty \le 1 + h$ and $\norm{K_0 f}_\infty \le 1 \le 1 + h$. Rescaling $\tilde{f} := f / (1 + h)$ yields an $E_3(\delta')$-feasible input with $\abs{W_{\delta'}[\tilde{f}](0)} \ge (\abs{W_\delta[f](0)} - 2 h)/(1 + h)$, so $M_3(\delta') \ge (M_3(\delta) - 2 h)/(1 + h)$. Interchanging $\delta$ and $\delta'$ proves continuity of $M_3$ on $(0, \infty)$.
+
+\emph{(3)} At $\delta = 2$, consider the real cosine input $f(t) = \tfrac{3}{2}\cos(2 t + \alpha) = \tfrac{3}{4}(e^{i(2 t + \alpha)} + e^{-i(2 t + \alpha)})$. By \eqref{eq:Keta},
+\[
+  \abs{K_\eta f(t)} \le \frac{3}{4}\biggl(\frac{1}{\sqrt{1 + (\eta - 2)^2}} + \frac{1}{\sqrt{1 + (\eta + 2)^2}}\biggr) < 1 \qquad \forall \eta \in \R,
+\]
+since the parenthesized sum is at most $1/\sqrt{2} + 1/\sqrt{5} < 1.155 < 4/3$ for $\abs{\eta} \le 1$, and at most $1 + 1/\sqrt{10} < 1.317 < 4/3$ for $\abs{\eta} \ge 1$. Because $f$ is real, $K_{-2} f = \overline{K_2 f}$, so writing $C := 1 - (1 + 4i)^{-1} = 4i/(1 + 4i)$ gives
+\[
+  K_2 f(0) - K_{-2} f(0) = \frac{3}{4}\bigl(-C e^{i\alpha} + \overline{C e^{i\alpha}}\bigr) = -\frac{3}{2}\,i\,\Im\bigl(C e^{i\alpha}\bigr).
+\]
+Choosing $\alpha = \arg(1 + 4i)$ yields $C e^{i\alpha} = 4 i / \sqrt{17}$, hence $K_2 f(0) - K_{-2} f(0) = -6 i / \sqrt{17}$ and $\abs{K_2 f(0) - K_{-2} f(0)} = 6/\sqrt{17} \approx 1.45521 > \sqrt{2} \approx 1.41421$. Combining $M_\infty(1) \le M_3(1) < \sqrt{2}$ (Theorem~\ref{thm:midpoint}(3)), continuity of both $M_3$ and $M_\infty$ (Part 2), and $M_3(2) \ge M_\infty(2) > \sqrt{2}$ yields \eqref{eq:srss-bracket}. Finally, $1^2 = 100/100 > 98/100 = (0.7\sqrt{2})^2$.
+\end{proof}
+
+\subsection{Four Zero-Tolerance Computer-Assisted Interval Certificate Packages}\label{sec:interval-certs}
+
+To pin the slow-envelope curve $M_\infty(\delta)$ at benchmark detunings, establish strict separation $M_\infty(1) < M_3(1)$, narrow the first SRSS crossings \eqref{eq:srss-bracket}, and quantify finite-damping ($\zeta = 5\%$) periodic steady-state lower bounds on $G_{\per}((0, \infty), D, T_{\per})$ \eqref{eq:gper} under code-shaped spectra over $T \in (0, \infty)$, we construct exact rational witnesses and dual measures in \code{code/compute_certificates.py} (\code{code/certificates.json}, SHA-256 prefix \code{ecb42c54d94a2177}; full digest in Reproducibility) and check every inequality independently in the standalone script \code{code/verify_seismic_joint.py}. The verifier imports nothing from the generator, hardcodes all theorem specifications independently of the JSON payload (checking exact rational detunings, modes, damping, periods, spectrum IDs, harmonic counts, and targets via Python \code{Fraction}, with an optional \texttt{--check-release} mode enforcing the frozen digest and \code{mpmath} version), uses explicit \code{RuntimeError} checks safe under \texttt{python3 -O}, and performs outward-rounded interval arithmetic via \code{mpmath.iv} (\texttt{iv.dps = 30}; tested under \texttt{mpmath 1.4.1}, whose interval context forms part of the trusted computational base and whose installed version is logged on each run).
+
+\begin{itemize}
+  \item \emph{Primal slow-envelope verification (continuous piecewise-linear $p(t)$).} Representing $q(\tau) := p(-\tau)$ as continuous piecewise-linear with exact rational nodes $q_0, \dots, q_{N-1}$ on $[0, T]$ ($q \equiv 0$ on $[T, \infty)$) gives $Z_\eta(-\tau) = i q(\tau) + \eta K_\eta p(-\tau) = i q(\tau) + \eta \int_0^\infty e^{-(1+i\eta)u} q(\tau + u)\dd u$ in closed form with zero jump discontinuities. Integration by parts twice proves the exact high-frequency tail $\abs{Z_\eta(t)} \le (M_0 + M_1 + V_1)/\sqrt{1 + \eta^2}$ ($M_0 = \norm{p}_\infty$, $M_1 = \norm{p'}_\infty$, $V_1 = \TV(p')$), certifying all $\eta \ge \eta_{\max}$ analytically. On $[0, \eta_{\max}] \times [0, T]$, the verifier uses de-rotated cumulative sums (eliminating interval rotation wrapping), exact second-order Taylor enclosures of $\abs{Z_\eta}^2$ in $\eta$, exact flat-segment ODE monotonicity ($\tfrac{\mathrm{d}}{\mathrm{d}t}\abs{Z_\eta} \le M_0 - \abs{Z_\eta} < 0$ whenever $\abs{Z_\eta} > M_0$ and exact rational nodes satisfy $q_k = q_{k+1}$), and the $\eta$-independent ODE radial barrier $\abs{\tfrac{\mathrm{d}}{\mathrm{d}t}\abs{Z_\eta}} \le \abs{p'_k} + M_0 + 1$ whenever $\abs{Z_\eta} \le 1$.
+
+  \item \emph{Dual slow-envelope verification (continuous piecewise-linear hat densities).} Writing $W(0) = 2\delta \int_0^\infty e^{-\tau}\cos(\delta\tau) q(\tau)\dd\tau$ and integrating $\Re(e^{-i\theta} Z_\eta(-s)) \le 1$ against continuous piecewise-linear hat weights $\psi_i(s)$ on strictly increasing rational nodes starting at exact $0$ yields the unconditional upper bound
+  \begin{equation}\label{eq:dual-cert}
+    M_\infty(\delta) \le \sum_p \sqrt{\alpha_p^2 + \beta_p^2}\,A_p + \int_0^{T_{\eval}} \abs{R(\tau)}\dd\tau + C_{\tail} e^{-T_{\eval}},
+  \end{equation}
+  where $A_p = \int \psi_{i_p}(s)\dd s$ and the adjoint residual $R(\tau)$ is integrated rigorously over all of $[0, T_{\eval}]$ via the exact mean-value bound $\int_{a_m}^{b_m} \abs{R(\tau)}\dd\tau \le \abs{R(\tau_m)} h_m + \tfrac{1}{4}\sup_{[a_m, b_m]} \abs{R'}\,h_m^2$ plus the analytical tail $C_{\tail} e^{-T_{\eval}}$ ($T_{\eval} = 14$).
+
+  \item \emph{Finite-damping periodic steady-state multi-harmonic verification.} For $T_{\per}$-periodic $a(t) = \sum_{m=1}^{12} (c_m\cos(m\Omega_{\per} t) + s_m\sin(m\Omega_{\per} t))$ ($\Omega_{\per} = 2\pi/T_{\per}$, $T_{\per} > 0.24\,\mathrm{s}$) with exact rational coefficients, we certify periodic steady-state feasibility $\abs{x_\omega^{\per}(t)} < S_d(2\pi/\omega)$ for \eqref{eq:gper} across \emph{all} $T \in (0, \infty)$ on: (i) the short-period tail $T \in (0, 0.02\,\mathrm{s}]$ via $\omega^2\abs{x_\omega^{\per}(t)} \le \norm{a}_\infty + \sum_m A_m\sqrt{r_m^4 + 4\zeta^2 r_m^2}/(1 - r_m^2) < S_a(0)$ ($r_m = \Omega_m/\omega_{\hi}$), (ii) the long-period tail $T \in [T_{\max}, \infty)$ via $\sum_m A_m/(\Omega_m^2 - \omega_{\lo}^2) < S_d^{\plat}$, and (iii) $[0.02\,\mathrm{s}, T_{\max}] \times [0, T_{\per}]$ via adaptive 2D mean-value branch-and-bound split at exact spectrum corners. Two standard piecewise-smooth target shapes are certified: (a) the four-branch EN 1998-1:2004 \S 3.2.2.2 Type-1 Soil C spectrum continued at constant spectral displacement $S_d^{\plat} = 2.5 T_C T_D / (4\pi^2) \approx 0.07599$ for $T \ge T_D = 2\,\mathrm{s}$ (note that EN 1998-1:2004 \S 3.2.2.2 defines its fourth branch through $4\,\mathrm{s}$ while informative Annex~A introduces a long-period reduction over $T_E = 6\,\mathrm{s}$ to $T_F = 10\,\mathrm{s}$ down to $d_g = 0.025 a_g S T_C T_D = 0.0300$, which is \emph{not} enforced in Package~4); and (b) the two-period ASCE/SEI 7-22 \S 11.4.5.2 design spectrum ($S_{DS} = 1, S_{D1} = 0.6, T_0 = 0.12\,\mathrm{s}, T_S = 0.60\,\mathrm{s}, T_L = 8\,\mathrm{s}$, where \S 11.4.5 takes the multi-period spectrum as default).
+\end{itemize}
+
+\begin{table}[tbp]
+  \centering
+  \caption{Directed-rounded interval-certified slow-envelope bounds (\code{verify_seismic_joint.py}, \code{mpmath.iv}, \texttt{dps = 30}, exact rational inputs) establishing Packages~1--3. Lower bounds are rounded downward and upper bounds upward; all squared comparisons against $\sqrt{2}$ are tested strictly against exact integer $2$.}\label{tab:slow-certs}
+  \scriptsize
+  \setlength{\tabcolsep}{2.6pt}
+  \renewcommand{\arraystretch}{1.12}
+  \begin{tabularx}{\textwidth}{@{} l c l l >{\raggedright\arraybackslash}X @{}}
+    \toprule
+    \textbf{Pkg / Quantity} & $\boldsymbol{\delta}$ & \textbf{Cert.\ LB ($\le$)} & \textbf{Cert.\ UB ($\ge$)} & \textbf{Established Claim} \\
+    \midrule
+    Pkg 1: $M_\infty(1/2)$ & $1/2$ & $0.821918 > \tfrac{41}{50}$ & $0.828741 < \tfrac{829}{1000}$ & Beats $L(1/2)=0.8000$; $< B_3(1/2)=0.8346$ \\
+    Pkg 1: $M_\infty(2)$ & $2$ & $1.663189 > \tfrac{33}{20}$ & $1.706406 < \tfrac{171}{100}$ & $> 1.176\times$ SRSS ($> 1.680\times$ EC8 $0.7$) \\
+    Pkg 2: $M_\infty(1)$ vs.\ $M_3(1)$ & $1$ & $1.273432$ & $1.286780 < \tfrac{129}{100}$ & $1 < M_\infty(1) < \tfrac{129}{100} < \tfrac{13}{10} < 1.301730 \le M_3(1) < \sqrt{2}$ \\
+    Pkg 3: $M_\infty(6/5)$ & $6/5$ & --- & $1.405978$ (sq $\le 1.977$) & Proves $\delta_\infty^{\SRSS} > 6/5 = 1.20$ strictly \\
+    Pkg 3: $M_\infty(31/25)$ & $31/25$ & $1.416773$ (sq $\ge 2.007$) & --- & Proves $\delta_\infty^{\SRSS} < 31/25 = 1.24$ strictly \\
+    Pkg 3: $M_3(59/50)$ & $59/50$ & $1.420164$ (sq $\ge 2.016$) & --- & Proves $\delta_2^{\SRSS} = 1 < \delta_3^{\SRSS} < 1.18 < 1.20 < \delta_\infty^{\SRSS}$ \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{table}[tbp]
+  \centering
+  \caption{Package~4: Directed-rounded periodic steady-state $T \in (0, \infty)$ certified $\zeta = 5\%$ 12-harmonic witness lower bounds on $G_{\per}((0, \infty), D, T_{\per})$ \eqref{eq:gper} (with witness forcing period $T_{\per} > 0.24\,\mathrm{s}$) for the four-branch EN 1998-1:2004 \S 3.2.2.2 Type-1 Soil C constant-displacement continuation ($T_B = 0.20\,\mathrm{s}, T_C = 0.60\,\mathrm{s}, T_D = 2.00\,\mathrm{s}, a_g S = 1$) and the two-period ASCE 7-22 \S 11.4.5.2 spectrum ($S_{DS} = 1, S_{D1} = 0.6, T_0 = 0.12\,\mathrm{s}, T_S = 0.60\,\mathrm{s}, T_L = 8.0\,\mathrm{s}$). Optimality of these witnesses is not claimed.}\label{tab:finite-certs}
+  \scriptsize
+  \setlength{\tabcolsep}{2.4pt}
+  \renewcommand{\arraystretch}{1.12}
+  \begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}X c c r r r r @{}}
+    \toprule
+    \textbf{Target Spectrum Shape} & $\boldsymbol{(T_1, T_2)}$ & $\boldsymbol{T_{\per}}$ & $\boldsymbol{G/\mathrm{SRSS}}$ & $\boldsymbol{G/(0.7\,\mathrm{SRSS})}$ & $\boldsymbol{G/\mathrm{ABS}}$ & \textbf{Cert.\ LB} \\
+    \midrule
+    EC8 \S 3.2.2.2 Soil C (const.\ $S_d$) & $(1.2, 0.6)$ & $4.8\,\mathrm{s}$ & $1.310546$ & $1.87220$ & $97.68\%$ & $> 13/10$ \\
+    EC8 \S 3.2.2.2 Soil C (const.\ $S_d$) & $(1.0, 0.5)$ & $4.0\,\mathrm{s}$ & $1.271445$ & $1.81635$ & $97.22\%$ & $> 127/100$ \\
+    ASCE 7-22 \S 11.4.5.2 & $(1.2, 0.6)$ & $4.8\,\mathrm{s}$ & $1.309893$ & $1.87127$ & $97.63\%$ & $> 13/10$ \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Table~\ref{tab:finite-certs} establishes certified deterministic lower bounds on the periodic steady-state optimum \eqref{eq:gper}: at $(T_1, T_2) = (1.2, 0.6)\,\mathrm{s}$ ($\zeta = 5\%$) under \emph{either} the four-branch EN 1998-1:2004 \S 3.2.2.2 Type-1 Soil C constant-displacement continuation or the two-period ASCE 7-22 \S 11.4.5.2 design spectrum enforced across \emph{all} periods $T \in (0, \infty)$ (including the zero-period PGA anchor and infinite-period PGD plateau), the exhibited $T_{\per} = 4.8\,\mathrm{s}$ witnesses achieve $97.63\%$--$97.68\%$ of $D_1 + D_2$ ($1.309893\times$--$1.310546\times$ unreduced SRSS, $1.87127\times$--$1.87220\times$ Eurocode 8 $0.7$-SRSS; Figure~\ref{fig:witnesses}(b)), while the $T_{\per} = 4.0\,\mathrm{s}$ witness at $(1.0, 0.5)\,\mathrm{s}$ achieves $97.22\%$ of $D_1 + D_2$ ($1.271445\times$ SRSS, $1.81635\times$ $0.7$-SRSS). Thus at $(1.2, 0.6)\,\mathrm{s}$ the common full-spectrum constraint reduces $G_{\per}$ by at most $2.4\%$ below $D_1 + D_2$. (Realizing the same full-line witnesses under finite-horizon rest-start initial conditions \eqref{eq:gphys} without violating the arbitrarily slow long-period tail remains open.)
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_slow_envelope_hierarchy.pdf}
+  \caption{Universal slow-envelope hierarchy and exponential contact. (a) Analytic curves $M_2(\delta) = \sqrt{2}\,G_{\DDC}(\delta)$, $B_3(\delta)$, $L(\delta)$, and $G_{\DDC}(\delta)$, together with sampled primal--dual envelopes for $M_3(\delta)$ and $M_\infty(\delta)$ across a 14-point detuning grid; standalone zero-tolerance interval certification (Table~\ref{tab:slow-certs}) is established at the discrete detunings $\delta \in \{1/2, 1, 6/5, 31/25, 2\}$ (plus $M_3$ at $59/50$), pinning $\delta_\infty^{\SRSS} \in (1.20, 1.24)$. (b) Semilogarithmic comparison of Theorem~\ref{thm:exp-contact}'s analytic bounds $M_\infty(\delta) - L(\delta) = \Theta(\delta^2 e^{-\pi/(2\delta)})$ against sampled primal--dual excess values and the polynomial gap $M_2(\delta) - L(\delta) \sim \delta^3$.}\label{fig:hierarchy}
+\end{figure}
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_unequal_and_witnesses.pdf}
+  \caption{Unequal-ordinate geometry and finite-damping periodic steady-state witnesses. (a) Exact two-oscillator ratio $M_2(\delta; d_+, d_-) / \sqrt{d_+^2 + d_-^2}$ from Theorem~\ref{thm:two-osc} across radius ratios $\rho = d_- / d_+ \in \{1.0, 0.7, 0.5, 0.3\}$, marking both the cap-to-interior regime transition $\delta = \sqrt{1 - \rho^2}/(2\rho)$ (hollow diamonds) and the exact AM--GM SRSS crossing $\delta_2^{\SRSS} = (1 + \rho^2)/(2\rho)$ (filled circles). (b) Certified periodic steady-state $T \in (0, \infty)$ 12-harmonic witness (Package~4) riding strictly beneath the four-branch EN 1998-1:2004 \S 3.2.2.2 Type-1 Soil C constant-displacement continuation ($\zeta = 5\%$) while attaining $1.311\times$ SRSS ($1.872\times$ EC8 $0.7$-SRSS, $97.7\%$ of $D_1 + D_2$) at $(1.2\,\mathrm{s}, 0.6\,\mathrm{s})$.}\label{fig:witnesses}
+\end{figure}
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig3_physical_counterexample.pdf}
+  \caption{Fixed-band third-harmonic peak clipping (Theorem~\ref{thm:5a}). (a) Steady peak displacement $\max_t \abs{x_\omega(t)}$ at $\zeta = 0.005$ for $x_1(t) = 1.01\cos t - 0.02\cos 3t$: the response equals the limiting ceiling $0.99$ at $\omega = 1, t = 0$ and remains strictly below $1$ across the design band $J = [0.9, 1.1]$ (finite-damping peak $\approx 0.99002 < 1$ near $\omega \approx 0.99997$), at the cost of an off-band resonance peak $\abs{x_3} \approx 1.78 > 1$ at $\omega = 3$ (which global coverage $J = [\omega_{\min}, \infty)$ eliminates). (b) Convergence as $\zeta \downarrow 0$ of the feasible and rescaled physical relative peaks at $\delta = 1/4$ strictly above $B_3(1/4) \ge M_\infty(1/4)$.}\label{fig:counterexample}
+\end{figure}
+
+\subsection{Machine-Checked Lean 4 Formalization Scope}\label{sec:lean}
+
+Our Lean~4 library \code{SeismicJointSeparation/} (\code{leanprover/lean4:v4.34.1}, Mathlib \code{v4.34.1}, \texttt{autoImplicit = false}; 3,926 lines across five submodules plus a 5-line root import \code{SeismicJointSeparation.lean}, totaling 3,931 lines) contains \emph{50 \code{theorem} declarations} and \emph{67 supporting \code{lemma} declarations} (117 proved propositions total) with \emph{zero \code{sorry}}, \emph{zero warnings}, and live \texttt{\#print axioms} across all 50 theorems depending strictly on \code{propext}, \code{Classical.choice}, and \code{Quot.sound}:
+\begin{itemize}
+  \item \code{Envelope.lean} (920 lines, 15 \code{theorem}s): causal operator $K_\eta$, $L^\infty$-input contraction bound from the kernel's unit $L^1$ norm (\code{norm_K_le}), $C^1$ ODE, phase-rotated symmetrization (Lemma~\ref{lem:cutoff-sym}(2)), resolvent identity and $2$-Lipschitz operator/difference bounds (Theorem~\ref{thm:monotonicity}(2) for $M_\infty$), and smooth past-cutoff identity and uniform bound (Lemma~\ref{lem:cutoff-sym}(1)).
+  \item \code{Endpoint.lean} (943 lines, 15 \code{theorem}s): parallelogram radial inequality, Lyapunov barrier comparison, equal-radius upper bound for continuous bounded inputs (\code{M2_upper_bound_K}), pointwise rigidity implication under a derivative hypothesis (\code{M2_rigidity}), midpoint-tone attainment and violation, single-tone feasible realization of the unequal-radius closed form (\code{M2_unequal_closed}, \code{M2_unequal_geom_case1/2}), forward equality at $\delta_2^{\SRSS}$ (\code{delta2_srss_exact}), and the limiting $\sqrt{2}$ DDC/CQC identity (\code{rho_cqc_tendsto}, \code{ddc_limit_identity}).
+  \item \code{Midpoint.lean} (512 lines, 6 \code{theorem}s): exact midpoint-filter convolution identity, exact closed-form half-wave Laplace integral giving $B_3(\delta)$, uniform $4\delta^2 e^{-\pi/(2\delta)}$ upper contact bound, and strict separation $B_3(1/2) < M_2(1/2)$ (Theorem~\ref{thm:midpoint}(1)--(2)).
+  \item \code{Bump.lean} (1,118 lines, 6 \code{theorem}s): explicit $C^1$ bump $\phi(s) = 16 s^2 (1 - s)^2$, total variation $\TV(\phi) = 2$, uniform full-continuum feasibility $\abs{K_\eta f(t)} \le 1$ for all $(\eta, t) \in \R^2$, strict improvement of the bump witness over $L(\delta)$ for every $\delta > 0$, and the explicit lower bound \texttt{c\_bump := 1/180} multiplying $\delta^2 e^{-\pi/(2\delta)}$ for $0 < \delta \le 1$ (Theorem~\ref{thm:exp-contact}).
+  \item \code{Threshold.lean} (433 lines, 8 \code{theorem}s): exact dilation scaling, norm nonincrease on $(-\infty, 0]$, and terminal value preservation at $t = 0$ (\code{dilation_identity}, \code{dilation_norm_le}, \code{dilation_at_zero}), feasible analytic full-spectrum witness attaining $6/\sqrt{17} > \sqrt{2}$ at $\delta = 2$, single-tone EC8 $0.7$-SRSS violation at $\delta = 1$, and the algebraic third-harmonic clipping bound $A/2 + \abs{(A/2)\cos\theta - b\cos 3\theta} \le 99/100$ and scalar overshoot $B_3(1/4) < 1.01 L(1/4)$ (\code{third_harmonic_sup_eq}, \code{third_harmonic_beats_B3}).
+\end{itemize}
+
+We keep the formal verification boundary strictly transparent: the following analytical steps are proved on paper in Sections~\ref{sec:duality}--\ref{sec:certs} and are \emph{not} formalized in Lean~4: Hahn--Banach/Riesz duality (Theorem~\ref{thm:duality}); the measurable $L^\infty$ extension of \code{M2_upper_bound_K}, the unequal-radius global upper bound (backward barrier) and converse of $\delta_2^{\SRSS}$, and the full past a.e.\ rigidity conclusion of Theorem~\ref{thm:two-osc}; Arzel\`a--Ascoli compactness for $M_3 < M_2$ (Theorem~\ref{thm:midpoint}(3)); physical ramp recovery and the $\liminf$ conclusion in Theorem~\ref{thm:5a}; weak two-scale convergence (Theorem~\ref{thm:5b}); optimization-level monotonicity/continuity statements derived from the formalized operator identities in Theorem~\ref{thm:monotonicity}; and the four \code{mpmath.iv} interval certificate packages (Tables~\ref{tab:slow-certs}--\ref{tab:finite-certs}).
+
+% =============================================================================
+% Section 7: Empirical Validation on 149 Real Historical Strong-Motion Records
+% =============================================================================
+\section{Empirical Benchmark on 149 Real Historical Strong-Motion Accelerograms}\label{sec:benchmark}
+
+To evaluate how deterministic relative-displacement exceedances behave across recorded seismicity, we analyze a frozen catalog of \emph{149 genuinely recorded horizontal strong-motion accelerograms} from \emph{21 major historical earthquakes} (\code{earthquake-benchmark/data/real_catalog_waveforms.npz}, with per-record station/network provenance, resampling/processing metadata, pulse labels, and SHA-256 digests archived in \code{catalog_manifest.json}; zero synthetics), assembled from the Engineering Strong-Motion (ESM) database \cite{Luzi2016,ESMv3}, GeoNet New Zealand, EarthScope/IRIS, SCEDC, and NCEDC, including \emph{52 paired two-component horizontal stations} (88 near-fault pulse records, 61 non-pulse records; resampled uniformly to $\Delta t = 0.01\,\mathrm{s}$).
+
+\emph{Numerical integration, peak refinement, and classification sensitivity.} Each linear SDOF trajectory is marched on the piecewise-linear acceleration samples via the exact Nigam--Jennings discrete transition operator \cite{NigamJennings1969} (verified to $< 10^{-13}$ against direct scalar recurrence). Between samples, every sign change in the discrete relative or individual velocity is refined by 18 steps of vectorized bisection, followed by free-decay ringdown marching after shaking stops until the remaining envelope falls below $10^{-6}$ of the peak. Because endpoint-sign bisection alone does not formally exclude multiple extrema inside a single $\Delta t = 0.01\,\mathrm{s}$ step, we independently verified classification stability across all 11 Table~\ref{tab:comp-a} pairs $\times$ 149 records ($1,639$ cases, a subset of the 45 Figure~\ref{fig:benchmark}(a) pairs) by (i) $4\times$ exact piecewise-linear sub-stepping at refined step $h_{\mathrm{ref}} = \Delta t / 4 = 0.0025\,\mathrm{s}$, yielding zero flips for $> \SRSS$, $> 0.7\,\SRSS$, and both one-sided thresholds ($\max\abs{\Delta(G/\SRSS)} = 1.64 \times 10^{-11}$), and (ii) combining the refined-grid second-derivative interpolation bound $B h_{\mathrm{ref}}^2 / 8 = B(\Delta t / 4)^2 / 8$ (using oscillator-ODE acceleration bounds $B_j$ on $\abs{\ddot{x}_j}$ and $B_1 + B_2$ on $\abs{\ddot{x}_1 - \ddot{x}_2}$) with the sum of individual free-decay envelopes after ringdown truncation, confirming $0/1,639$ ambiguous $> \SRSS$ or $> 0.7\,\SRSS$ classifications on the Table~\ref{tab:comp-a} pairs. Because a physical seismic joint closes in one direction for a fixed building ordering, we report two-sided $G_k = \max_t \abs{x_1(t) - x_2(t)}$ as well as both signed one-sided gaps $G_k^+ = \max_t (x_1(t) - x_2(t))$ and $G_k^- = \max_t (x_2(t) - x_1(t))$ pooled across recorded component polarities.
+
+\emph{Three distinct empirical comparisons.} Because each protocol tests a different aspect of the problem, we separate them cleanly:
+(A) \emph{Record-own-spectrum ratios} $G_k / \SRSS_k$, $G_k^\pm / \SRSS_k$, $G_k / G_{\DDC, k}$, and $G_k / (D_{k1} + D_{k2})$ (invariant under positive amplitude scaling) across a frozen 10-period ($45$-pair) grid $T \in \{0.3, 0.5, 0.6, 0.8, 1.0, 1.2, 1.5, 2.0, 2.5, 3.0\}\,\mathrm{s}$---explicitly marking the four pairs $(0.5, 1.0)$, $(0.6, 1.2)$, $(1.0, 2.0)$, and $(1.0, 1.2)\,\mathrm{s}$ inspected during initial exploration---with record-weighted and 21-event-clustered summaries, leave-one-event-out (LOO) ranges, and 2,000-replicate event-cluster bootstrap $95\%$ intervals (measuring sensitivity to the 21 sampled events rather than site-hazard probabilities). Note that at $\zeta = 5\%$, the 45 pairs span $\delta \in [20/11, 180/11] \approx [1.82, 16.36]$ (minimum at $(0.5, 0.6)$, $(1.0, 1.2)$, and $(2.5, 3.0)\,\mathrm{s}$; maximum at $(0.3, 3.0)\,\mathrm{s}$), and individual records have unequal ordinates $D_{k1} \neq D_{k2}$; thus Comparison~A measures the empirical \emph{detuning association} across $\delta \in [1.82, 16.36]$ rather than directly bracketing the equal-ordinate continuum crossing $\delta_\infty^{\SRSS} \in (1.20, 1.24)$.
+(B) \emph{Sampled-grid amplitude-scaled recorded motions}: scaling each record by $c_k := \min(S_a^{\tar}(0)/\mathrm{PGA}_k,\ \min_{T \in \mathcal{G}} D_{\tar}(T)/D_k(T))$ over the 105-period discrete grid $\mathcal{G}$ formed by the union of the 10-period evaluation grid and a 95-point geometric grid on $[0.05, 4.0]\,\mathrm{s}$ (so $\mathcal{G}$ contains every evaluation period and $c_k a_k$ satisfies the target envelope on $\mathcal{G}$ and at PGA, with equality at either PGA or an active period in $\mathcal{G}$, providing sampled-grid empirical witnesses rather than continuum-certified bounds); and
+(C) \emph{Code-inspired hazard-suite scaling}: 200 event-stratified 7-record suites enforcing the Eurocode 8 \S 3.2.3.1.2(4) $90\%$ mean-spectrum floor over $[0.2 T_s, 2.0 T_l]$ (and mean $\mathrm{PGA} \ge a_g S$) and 200 event-stratified 11-pair RotD100 suites enforcing the ASCE 7-22 Ch.~16 $90\%$ mean-spectrum floor over $[0.2 T_s, 2.0 T_l]$, reported alongside achieved mean individual ordinates $\overline{D}_1 / D_{\tar, 1}$ and $\overline{D}_2 / D_{\tar, 2}$. Full regulatory compliance under EC8 \S 3.2.3.1.3 / \S 4.3.3.4.3 or ASCE 7-22 \S\S 16.2.1--16.2.3 additionally requires tectonic, magnitude--distance, site-class, and hazard-level qualification not imposed here; note also that a $90\%$ suite-mean floor imposes no upper cap on individual spectral ordinates, so part of any target-SRSS exceedance reflects achieved mean ordinates $\overline{D}_j > D_{\tar, j}$.
+
+\begin{table}[tbp]
+  \centering
+  \caption{Comparison~A (record-own-spectrum ratios, $\zeta = 5\%$, 149 real records from 21 earthquakes, including all five $2:1$ period pairs on the 10-period grid). Pairs marked $\dagger$ were inspected during initial exploration; all 45 pairs appear in Figure~\ref{fig:benchmark}(a). Brackets show 2,000-replicate event-cluster bootstrap $95\%$ CIs for the record-weighted rate; event-weighted rates appear after the slash (their CIs are archived in \code{verified_earthquake_study.json}). The final column lists the SRSS maximizer and the pair-wide maximum $G_k/(D_{k1}+D_{k2})$ (marked $*$ where attained by a distinct record).}\label{tab:comp-a}
+  \scriptsize
+  \setlength{\tabcolsep}{1.6pt}
+  \renewcommand{\arraystretch}{1.12}
+  \begin{tabularx}{\textwidth}{@{} c r l r c r >{\raggedright\arraybackslash}X @{}}
+    \toprule
+    $\boldsymbol{(T_s, T_l)}$ & $\boldsymbol{\delta}$ & \textbf{2-sided $>$ SRSS (Rec [CI] / Ev)} & $\boldsymbol{>0.7}$ & \textbf{1s+/1s$-$} & \textbf{Max} & \textbf{Max SRSS Record (Max/ABS)} \\
+    \midrule
+    $(1.0, 1.2)^\dagger$ & $1.82$ & 5/149 (3.4\% [1.2, 6.0] / 2.9\%) & 117 & 3 / 4 & $1.043$ & \code{anchorage2018_AK_GLI_HNE} (0.738) \\
+    $(2.5, 3.0)$ & $1.82$ & 4/149 (2.7\% [0.0, 5.9] / 2.1\%) & 98 & 3 / 4 & $1.054$ & \code{christchurch2011_NZ_SHLC_HN1} (0.759) \\
+    $(1.2, 1.5)$ & $2.22$ & 26/149 (17.4\% [10.8, 23.7] / 16.4\%) & 132 & 22 / 21 & $1.123$ & \code{duzce1999_A_487_HNN} (0.800*) \\
+    $(0.8, 1.0)$ & $2.22$ & 37/149 (24.8\% [14.1, 34.8] / 21.0\%) & 136 & 29 / 28 & $1.169$ & \code{illapel2015_C_GO04_HNN} (0.833*) \\
+    $(1.5, 2.0)$ & $2.86$ & 45/149 (30.2\% [23.7, 38.0] / 33.5\%) & 139 & 39 / 37 & $1.224$ & \code{southnapa2014_NC_N016_HNN} (0.877) \\
+    $(0.3, 0.6)$ & $6.67$ & 91/149 (61.1\% [51.9, 70.7] / 67.9\%) & 149 & 52 / 52 & $1.308$ & \code{southnapa2014_BK_VALB_HN2} (0.961*) \\
+    $(0.5, 1.0)^\dagger$ & $6.67$ & 108/149 (72.5\% [63.1, 79.7] / 66.9\%) & 149 & 58 / 74 & $1.342$ & \code{norcia2016_3A_MZ24_HNE} (0.974*) \\
+    $(0.6, 1.2)^\dagger$ & $6.67$ & 103/149 (69.1\% [59.0, 78.4] / 64.5\%) & 148 & 57 / 74 & $1.333$ & \code{kaikoura2016_NZ_WTMC_HN1} (0.983*) \\
+    $(1.0, 2.0)^\dagger$ & $6.67$ & 101/149 (67.8\% [61.7, 73.7] / 70.1\%) & 148 & 60 / 71 & $1.354$ & \code{christchurch2011_NZ_CCCC_HN2} (0.994) \\
+    $(1.5, 3.0)$ & $6.67$ & 93/149 (62.4\% [53.8, 69.3] / 54.5\%) & 148 & 56 / 58 & $1.380$ & \code{southnapa2014_NC_N016_HNN} (1.000*) \\
+    $(1.0, 3.0)$ & $10.00$ & 102/149 (68.5\% [58.7, 76.8] / 64.0\%) & 149 & 67 / 67 & $1.347$ & \code{laquila2009_IT_AQA_HNN} (0.991*) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\emph{Key empirical findings.}
+\begin{enumerate}
+  \item \emph{Strong detuning association across the 45-pair grid (Comparison~A).} Across Figure~\ref{fig:benchmark}(a) and Table~\ref{tab:comp-a}, record-own SRSS exceedances rise sharply with dimensionless detuning $\delta = \abs{\omega_2 - \omega_1}/(2\zeta\overline{\omega})$. Across all \emph{five} $2:1$ period pairs on the grid---$(0.3, 0.6)$, $(0.5, 1.0)^\dagger$, $(0.6, 1.2)^\dagger$, $(1.0, 2.0)^\dagger$, and $(1.5, 3.0)\,\mathrm{s}$ ($\delta = 6.67$)---\emph{91--108 of 149} records (\emph{61.1\%--72.5\%}, event-weighted \emph{54.5\%--70.1\%}; on the three initially explored pairs marked $\dagger$, \emph{101--108/149} or \emph{67.8\%--72.5\%}, LOO \emph{66.7\%--74.5\%}) exceed their own SRSS, reaching up to $1.380\times$ SRSS at $(1.5, 3.0)\,\mathrm{s}$ (\code{southnapa2014_NC_N016_HNN}; note that for an individual record's own spectrum $D_{k1}/D_{k2}$ varies and need not equal $2$, so $G_k/\SRSS_k$ can exceed the $2:1$ ordinate-ratio ABS reference $3/\sqrt{5} \approx 1.342$ up to $\sqrt{2}$), while \emph{148--149 of 149} (\emph{99.3\%--100\%}) exceed $0.7$-SRSS. Under pooled signed one-sided gaps ($G_k^+$ / $G_k^-$), \emph{52--60/149} ($G_k^+$) and \emph{52--74/149} ($G_k^-$) exceed SRSS across the five $2:1$ pairs (\emph{143--146/149} exceed $0.7$-SRSS). By contrast, at the close pairs $(1.0, 1.2)^\dagger$ and $(2.5, 3.0)\,\mathrm{s}$ ($\delta = 1.82$), only \emph{4--5 of 149} (\emph{2.7\%--3.4\%}) exceed SRSS (while 98--117/149 still exceed $0.7$-SRSS and 40/149 exceed DDC at $(1.0, 1.2)\,\mathrm{s}$). Varying damping on $(1.0, 1.2)\,\mathrm{s}$ produces an analogous shift: $\zeta = 2\%$ ($\delta = 4.55$) gives \emph{83/149} ($55.7\%$, max $1.199\times$), whereas $\zeta = 10\%$ ($\delta = 0.91$) gives \emph{0/149} (max $0.824\times$)---consistent with the theoretical trend, though changing $\zeta$ simultaneously modifies each record's individual spectral ordinates and normalization. Near-fault pulse and non-pulse subsets show comparable sample exceedance rates ($68.2\%$ vs.\ $70.5\%$ at $(0.6, 1.2)\,\mathrm{s}$), indicating that SRSS exceedances in this catalog are not confined to pulse-like motions.
+
+  \item \emph{Sampled-grid amplitude-scaled recorded motions (Comparison~B).} Scaled using the 105-period grid $\mathcal{G} \subset [0.05, 4.0]\,\mathrm{s}$ (plus PGA) and evaluated at $(T_s, T_l)$, individual amplitude-scaled historical records still exceed target SRSS: \code{chichi1999_A_C080_HNN} (controlled at $T \approx 0.988\,\mathrm{s} \in \mathcal{G}$, not PGA) reaches $1.0112\times \SRSS_{\tar}$ ($1.445\times$ EC8 $0.7$-SRSS) at $(0.5, 1.0)\,\mathrm{s}$ under both target spectra, and \code{pazarcik2023_TK_3138_HNE} (controlled at $T = 1.500\,\mathrm{s} \in \mathcal{G}$) reaches $1.0497\times \SRSS_{\tar}$ ($1.500\times$ EC8 $0.7$-SRSS) at $(1.0, 2.0)\,\mathrm{s}$ under ASCE 7-22 (while \code{anchorage2018_AK_GLI_HNE} at $(0.6, 1.2)\,\mathrm{s}$ under EC8 is controlled at $T \approx 0.184\,\mathrm{s} \in \mathcal{G}$; 20--32 scaled records exceed $0.7$-SRSS at $2:1$ pairs; Table~\ref{tab:comp-bc}). Because these margins are modest ($1.1\%$ and $5.0\%$) and $c_k$ is evaluated on the discrete 105-period grid $\mathcal{G}$ rather than interval-certified over a continuum, Comparison~B is reported as sampled-grid empirical evidence rather than a certified continuum witness.
+
+  \item \emph{Code-inspired hazard-suite scaling (Comparison~C).} Across 200 event-stratified 7-record EC8-floor suites, the across-suite mean of the 200 suite-mean separations is $1.264\times \SRSS_{\tar}$ (5th--95th percentiles $[1.04, 1.60]$) at $(0.6, 1.2)\,\mathrm{s}$ ($97.5\%$ of suites $> \SRSS_{\tar}$, $100\%$ $> 0.7\,\SRSS_{\tar}$; achieved mean ordinates $\overline{D}_1 = 1.18 D_{\tar, 1}$, $\overline{D}_2 = 1.13 D_{\tar, 2}$) and $1.309\times$ ($[1.07, 1.68]$) at $(0.5, 1.0)\,\mathrm{s}$. Across 200 event-stratified 11-pair RotD100-floor suites, the across-suite mean of the stronger-component suite-mean separations is $1.110\times \SRSS_{\tar}$ ($0.942\times$ component-averaged) at $(0.6, 1.2)\,\mathrm{s}$ ($85.0\%$ of suites $> \SRSS_{\tar}$ on the stronger component; component-average achieved $\overline{D}_1 = 0.89 D_{\tar, 1}$, $\overline{D}_2 = 0.84 D_{\tar, 2}$ because RotD100 exceeds individual components).
+\end{enumerate}
+
+\begin{table}[tbp]
+  \centering
+  \caption{Comparisons~B and~C ($\zeta = 5\%$): recorded motions scaled using the 105-period grid $\mathcal{G} \subset [0.05, 4.0]\,\mathrm{s}$ (plus PGA) and evaluated at $(T_s, T_l)$ (Comparison~B), and 200 event-stratified code-inspired hazard suites (Comparison~C). In Comparison~C, main values are across-suite means of the 200 suite-mean $G/\SRSS_{\tar}$ ratios, brackets give the 5th--95th percentile range across the 200 suites, and for ASCE 11-pair suites the slash reports stronger-component / component-average across-suite means.}\label{tab:comp-bc}
+  \scriptsize
+  \setlength{\tabcolsep}{1.8pt}
+  \renewcommand{\arraystretch}{1.12}
+  \begin{tabularx}{\textwidth}{@{} l c l l c >{\raggedright\arraybackslash}X @{}}
+    \toprule
+    \textbf{Comparison} & $\boldsymbol{(T_s, T_l)}$ & $\boldsymbol{G/\mathrm{SRSS}_{\mathrm{tar}}}$ & $\boldsymbol{>\mathrm{SRSS}_{\mathrm{tar}}}$ & $\boldsymbol{(\overline{D}_1, \overline{D}_2)}$ & \textbf{Detail / Best Witness} \\
+    \midrule
+    Comp B: EC8 C & $(0.5, 1.0)$ & $1.0112$ (best) & 2/149 (24 $> 0.7$) & $\le 1$ on $\mathcal{G}$ & \code{chichi1999_A_C080_HNN} ($1.445\times 0.7$) \\
+    Comp B: EC8 C & $(0.6, 1.2)$ & $0.9178$ (best) & 0/149 (20 $> 0.7$) & $\le 1$ on $\mathcal{G}$ & \code{anchorage2018_AK_GLI_HNE} ($1.311\times 0.7$) \\
+    Comp B: ASCE 7 & $(1.0, 2.0)$ & $1.0497$ (best) & 3/149 (32 $> 0.7$) & $\le 1$ on $\mathcal{G}$ & \code{pazarcik2023_TK_3138_HNE} ($1.500\times 0.7$) \\
+    Comp C: EC8 7-rec & $(0.6, 1.2)$ & $1.264$ [1.04, 1.60] & 97.5\% (100\% $>0.7$) & $(1.18, 1.13)$ & 1-sided+ mean $1.165\times$; floor $\ge 0.90$ \\
+    Comp C: EC8 7-rec & $(0.5, 1.0)$ & $1.309$ [1.07, 1.68] & 98.0\% (100\% $>0.7$) & $(1.18, 1.32)$ & 1-sided+ mean $1.192\times$; floor $\ge 0.90$ \\
+    Comp C: EC8 7-rec & $(1.0, 1.2)$ & $0.961$ [0.75, 1.26] & 33.0\% (98.5\% $>0.7$) & $(1.15, 1.17)$ & 1-sided+ mean $0.941\times$; floor $\ge 0.90$ \\
+    Comp C: ASCE 11p & $(0.6, 1.2)$ & $1.110$ / $0.942$ & 85.0\% (maxc) & $(0.89, 0.84)$ & RotD100 $\ge 0.90$; 1-sided+ $0.983\times$ \\
+    Comp C: ASCE 11p & $(0.5, 1.0)$ & $1.102$ / $0.960$ & 82.5\% (maxc) & $(0.88, 0.88)$ & RotD100 $\ge 0.90$; 1-sided+ $0.928\times$ \\
+    Comp C: ASCE 11p & $(1.0, 1.2)$ & $0.889$ / $0.738$ & 10.5\% (maxc) & $(0.89, 0.89)$ & RotD100 $\ge 0.90$; 1-sided+ $0.805\times$ \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig4_earthquake_benchmark.pdf}
+  \caption{Empirical benchmark across 149 recorded strong-motion accelerograms from 21 historical earthquakes ($\zeta = 5\%$). (a) Full frozen 45-pair grid: upper triangle shows the percentage of records with two-sided $G_k > \SRSS_k$; lower triangle shows the maximum recorded ratio $\max_k G_k / \SRSS_k$. (b) Medians (circles) and maxima or 95th percentiles (arrows) across selected close, moderate, and $2:1$ period pairs (two-sided and pooled one-sided $G_k^+$), EC8-floor 7-record suites, and the certified $1.311\times$ EC8 periodic witness against the EC8 $0.7$-SRSS, unreduced SRSS, and $2:1$ ordinate-ratio ABS ($3/\sqrt{5} \approx 1.342$) reference lines.}\label{fig:benchmark}
+\end{figure}
+
+\emph{Benchmark scope.} All figures in Tables~\ref{tab:comp-a}--\ref{tab:comp-bc} are linear elastic SDOF benchmark exceedances on a single 21-event catalog. Translating them to building-level pounding risk or code calibration additionally involves inelastic period elongation and phase shifting \cite{KasaiJagiasiJeng1996}, higher-mode roof-versus-floor displacements, aligned-versus-misaligned slab impact mechanics, site-specific hazard curves, and code performance objectives.
+
+% =============================================================================
+% Section 8: Discussion, Engineering Interpretation, and Open Problems
+% =============================================================================
+\section{Discussion, Engineering Interpretation, and Open Problems}\label{sec:discussion}
+
+We conclude by stating the precise engineering scope of our deterministic bounds and outlining open mathematical problems.
+
+\subsection{Scope of Deterministic Bounds for Seismic Separation Rules}\label{sec:code-implications}
+
+Our analytical theorems, zero-tolerance certificates, and 149-record benchmark establish sharp deterministic counterexamples to treating SRSS or $0.7$-SRSS as universal response-spectrum-enforced upper bounds in linear SDOF models, while also clarifying the limits of what linear deterministic bounds alone can prescribe for code design:
+\begin{enumerate}
+  \item \emph{Eurocode 8 \S 4.4.2.7 aligned-floor $0.7$-SRSS reduction.} Even for closely spaced equal-ordinate oscillators at $\delta = 1$ (where $M_\infty(1) < \sqrt{2}$, so unreduced SRSS still bounds the slow-envelope extremum), the \emph{single steady midpoint tone} already attains $L(1) = 1.000 > 0.7\sqrt{2} \approx 0.990$. At $\zeta = 5\%$ under the four-branch EN 1998-1:2004 \S 3.2.2.2 constant-displacement continuation, periodic steady-state witnesses achieve $1.872\times$ the $0.7$-SRSS gap at $(1.2, 0.6)\,\mathrm{s}$ ($1.816\times$ at $(1.0, 0.5)\,\mathrm{s}$), and 148--149 of 149 recorded motions exceed $0.7$-SRSS on their own spectra across all five $2:1$ pairs. Consequently, the $0.7$ reduction cannot be interpreted as a universal linear displacement-combination bound preventing elastic contact under common-spectrum constraints.
+
+  \item \emph{ASCE/SEI 7-22 \S 12.12.2 and Eurocode 8 unreduced SRSS above $\delta_\infty^{\SRSS}$.} In the equal-ordinate slow-envelope limit, $M_\infty(\delta) < \sqrt{2}$ for $\delta < \delta_\infty^{\SRSS}$, equals $\sqrt{2}$ at the first crossing $\delta_\infty^{\SRSS} \in (1.20, 1.24)$, and \emph{strictly exceeds} $\sqrt{2}$ for every $\delta \ge 31/25 = 1.24$ by Package~3 and Theorem~\ref{thm:monotonicity}(1) (at $\zeta = 5\%$, the exact arithmetic-mean period identity $\abs{T_2 - T_1}/\overline{T} = 2\zeta\delta$ maps $(1.20, 1.24)$ to $12.0\%$--$12.4\%$ as a parameter conversion rather than a finite-damping design threshold; in the two-oscillator relaxation with unequal ordinates $d_+ > d_-$, the crossing shifts rightward to $\delta_2^{\SRSS} = (d_+^2 + d_-^2)/(2 d_+ d_-)$). At $(1.2, 0.6)\,\mathrm{s}$ ($\delta = 6.67$ at $\zeta = 5\%$), periodic witnesses obeying the full-line constant-displacement code spectra achieve $97.63\%$--$97.68\%$ of $D_1 + D_2$ ($1.310\times$--$1.311\times$ SRSS; and $97.22\%$ or $1.271\times$ SRSS at $(1.0, 0.5)\,\mathrm{s}$), and 61.1\%--72.5\% of the 149 recorded motions exceed their own SRSS across all five $2:1$ pairs. Thus, while SRSS remains a probabilistic/code benchmark (not a deterministic upper bound), the common response-spectrum constraint does not bound elastic relative displacements by SRSS in well-separated regimes; paired response-history analysis tests the selected ground-motion suite (rather than certifying every admissible spectrum-compatible input), whereas the absolute-sum envelope $D_1 + D_2$ always supplies a universal deterministic upper bound.
+
+  \item \emph{Role of spectral bandwidth in narrowband vs.\ broadband bounding (Theorems~\ref{thm:5a} and~\ref{thm:5b}).} Theorem~\ref{thm:5a} exhibits a narrow band ($J = [0.9, 1.1]$) excluding the third carrier harmonic on which peak-clipping excitations strictly beat the full-continuum slow-envelope limit $M_\infty$, whereas Theorem~\ref{thm:5b} gives a sufficient half-line coverage condition eliminating all higher odd harmonics. Although this sufficient condition does not imply that practical ground-motion selection must enforce upper caps at every odd harmonic, the exhibited narrowband counterexample shows that off-band high-frequency energy can materially increase peak relative displacements when spectral constraints are restricted to a narrow period window around $(T_1, T_2)$.
+\end{enumerate}
+
+\subsection{Open Mathematical Problems}\label{sec:open-problems}
+
+Four sharp analytical questions remain open:
+\begin{enumerate}
+  \item \emph{Exact exponential contact constant:} Theorem~\ref{thm:exp-contact} proves $1/180 \le \liminf_{\delta \downarrow 0^+} (M_\infty(\delta) - L(\delta))/(\delta^2 e^{-\pi/(2\delta)}) \le \limsup \le 4$. Determining the exact limiting constant $C_* := \lim_{\delta \downarrow 0^+} (M_\infty(\delta) - L(\delta))/(\delta^2 e^{-\pi/(2\delta)})$ (and whether $M_3$ and $M_\infty$ share the same leading constant) is open.
+  \item \emph{Strict monotonicity and uniqueness of the SRSS crossing:} Theorem~\ref{thm:monotonicity} proves $M_\infty$ is nondecreasing and $2$-Lipschitz, and Package~3 pins its \emph{first} crossing in $(1.20, 1.24)$. Proving that $M_\infty$ is \emph{strictly} increasing on $(0, \infty)$ (ruling out any plateau at $\sqrt{2}$) remains open.
+  \item \emph{Weakest spectral hypothesis in Theorem~\ref{thm:5b} and full-line rest-start realization:} Characterizing the minimal subset of odd harmonics and tail decay needed to prevent finite-band peak-clipping counterexamples, as well as proving uniform rest-start realization of periodic full-line witnesses \eqref{eq:gper} under finite-horizon \eqref{eq:gphys} including EN 1998-1:2004 Annex~A long-period tails, remains open.
+  \item \emph{Inelastic and MDOF common-spectrum separation:} Extending the exact Radon-measure duality (Theorem~\ref{thm:duality}) and slow-envelope hierarchy to yielding bilinear oscillators (where inelastic phase-synchronization effects \cite{KasaiJagiasiJeng1996} interact with spectral constraints) and multi-story frames remains a major open direction.
+\end{enumerate}
+
+\section*{Reproducibility and Data Availability}
+
+All code, exact rational certificates (\code{code/certificates.json}, full SHA-256 \texttt{ecb42c54d94a2177}\-\texttt{b23786c204e4b03a}\-\texttt{2d9ea99f162c2f52}\-\texttt{bbcd8817623fa3d5}), empirical benchmark data, and machine-checked Lean~4 proofs are archived under \code{papers/tier-a/17-sharp-seismic-joint-separation/} and \code{SeismicJointSeparation/} at \url{https://github.com/unbalancedparentheses/research-structural-engineering}:
+\begin{itemize}
+  \item \code{code/compute_certificates.py} generates \code{code/certificates.json} and \code{code/curve_data.json};
+  \item \code{code/verify_seismic_joint.py} independently verifies all four certificate packages against hardcoded exact rational specifications (\texttt{python3 -O}, \code{mpmath.iv}, \texttt{dps = 30}, logging installed \code{mpmath} version and input SHA-256; pass \texttt{--check-release} to enforce the frozen digest and \code{mpmath 1.4.1});
+  \item \code{code/run_earthquake_study.py} reproduces all 149-record / 21-event / 45-pair statistics (\code{code/verified_earthquake_study.json}) from the frozen waveform archive \code{earthquake-benchmark/data/real_catalog_waveforms.npz} and \code{catalog_manifest.json};
+  \item \code{code/generate_figures.py} regenerates Figures~\ref{fig:hierarchy}--\ref{fig:benchmark};
+  \item \texttt{lake build SeismicJointSeparation} builds all five Lean 4 modules with zero warnings, and \code{SeismicJointSeparation/check_axioms.sh} prints \texttt{c\_bump := 1/180} and \texttt{\#print axioms} for all 50 \code{theorem} declarations confirming dependence solely on \code{propext}, \code{Classical.choice}, and \code{Quot.sound}.
+\end{itemize}
+
+\bibliographystyle{siamplain}
+\bibliography{refs}
+
+\end{document}

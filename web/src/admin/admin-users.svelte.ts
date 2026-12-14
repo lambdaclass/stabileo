@@ -1,6 +1,7 @@
-import { adminApi, type AdminAccount } from '../lib/api/admin';
+import { adminApi, type AdminAccount, type AnnotationInput } from '../lib/api/admin';
 import { adminAuth } from './admin-auth.svelte';
 import { toParams, type ListQuery } from './list-query';
+import { activeDefinition } from './active-definition.svelte';
 
 export type UserAction = 'disable' | 'enable' | 'force-logout';
 
@@ -26,11 +27,11 @@ function replaceRow(next: AdminAccount): void {
 
 async function runAction(id: string, action: UserAction): Promise<ActionOutcome> {
   if (action === 'force-logout') {
-    const out = await adminAuth.call(() => adminApi.forceLogout(id));
+    const out = await adminAuth.call(() => adminApi.forceLogout(id, activeDefinition.params));
     return { account: out.data, revoked: out.revoked };
   }
   const call = action === 'disable' ? adminApi.disableUser : adminApi.enableUser;
-  return { account: await adminAuth.call(() => call(id)), revoked: null };
+  return { account: await adminAuth.call(() => call(id, activeDefinition.params)), revoked: null };
 }
 
 export const adminUsers = {
@@ -47,7 +48,7 @@ export const adminUsers = {
     const seq = ++listSeq;
     loading = true;
     try {
-      const page = await adminAuth.call(() => adminApi.listUsers(toParams(query)));
+      const page = await adminAuth.call(() => adminApi.listUsers(toParams(query, activeDefinition.params)));
       if (seq !== listSeq) return;
       rows = page.data;
       total = page.meta.total;
@@ -67,7 +68,7 @@ export const adminUsers = {
     detailError = null;
     detailLoading = true;
     try {
-      const account = await adminAuth.call(() => adminApi.getUser(id));
+      const account = await adminAuth.call(() => adminApi.getUser(id, activeDefinition.params));
       if (seq !== detailSeq) return;
       selected = account;
       replaceRow(account);
@@ -92,6 +93,13 @@ export const adminUsers = {
     replaceRow(outcome.account);
     if (selectedId === id) selected = outcome.account;
     return outcome;
+  },
+
+  async annotate(id: string, input: AnnotationInput): Promise<AdminAccount> {
+    const account = await adminAuth.call(() => adminApi.annotateUser(id, input, activeDefinition.params));
+    replaceRow(account);
+    if (selectedId === id) selected = account;
+    return account;
   },
 
   reset(): void {

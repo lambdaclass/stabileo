@@ -5,14 +5,16 @@
  * rc-design-visual.spec.ts and are non-blocking on this first landing.
  */
 
-import { test, expect, loadModel, solveModel, computeDemands, designPlace, sizeAll } from './fixtures';
+import { test, expect, loadModel, solveModel, computeDemands, designPlace, sizeAll, stateSuiteCovers, setLateralBeams } from './fixtures';
 
 const QA = 'rc-design-qa-8';
 const FLAGSHIP = 'rc-design-frame';
+const PROPOSALS_FAILING_SAVED_CAGES = [277, 305, 308, 311, 336, 339, 342, 367, 370, 373];
 
 async function setupDesigned(page: import('@playwright/test').Page) {
   const ids = await loadModel(page, QA);
   await solveModel(page);
+  await stateSuiteCovers(page);
   await computeDemands(page);
   await page.evaluate(() => window.__stabileoActions.designAll());
   await expect.poll(() => page.evaluate(() => window.__stabileo.runCounts()?.verified ?? 0)).toBeGreaterThan(0);
@@ -231,6 +233,7 @@ test.describe('@smoke RC design workflow', () => {
   test('B10 — every generated design VERIFIES under the selected code', async ({ pro: page }) => {
     const ids = await loadModel(page, QA);
     await solveModel(page);
+    await stateSuiteCovers(page);
 
     /*
      * Since 292b87f68 a beam that declares no role in the lateral-force-resisting system is
@@ -249,7 +252,7 @@ test.describe('@smoke RC design workflow', () => {
     expect(undeclared, 'undeclared, every beam anchors with the concurrent compression').toEqual([]);
 
     await designPlace(page, 'designData');
-    await page.getByTestId('design-data-lateral-beams').selectOption('gravity');
+    await setLateralBeams(page, 'gravity');
     const runBefore = await page.evaluate(() => window.__stabileo.designRunId());
     await page.evaluate(() => window.__stabileoActions.designAll());
     await expect.poll(() => page.evaluate(() => window.__stabileo.designRunId())).not.toBe(runBefore);
@@ -479,10 +482,10 @@ test.describe('@slow RC design at scale', () => {
      * that moves on this branch is member 185's.
      */
     const counts = (await page.evaluate(() => window.__stabileo.runCounts()))!;
-    expect(counts.verified).toBe(276);
+    expect(counts.verified).toBe(233);
     expect(counts.sectionInadequate, 'nothing is called inadequate without a proof').toBe(0);
-    expect(counts.searchExhausted, 'the members for which the bounded search found no verified candidate').toBe(42);
-    expect(counts.unsupported, 'members refused at final verification').toBe(77);
+    expect(counts.searchExhausted, 'the members for which the bounded search found no verified candidate').toBe(53);
+    expect(counts.unsupported, 'members refused at final verification').toBe(109);
     expect(counts.provisionalBiaxial, 'the 13 are proposals').toBe(13);
     expect(counts.aborted).toBe(0);
     expect(counts.notReached).toBe(0);
@@ -544,6 +547,9 @@ test.describe('@slow RC design at scale', () => {
       expect(o.basis, `verified member ${o.id} carries no proposal`).toBeNull();
       expect(o.certificate, `verified member ${o.id} holds a certificate`).toBe(true);
     }
+    const verifiedLocal = await page.evaluate((ids) => ids.map((id) => window.__stabileo.memberVerdict(id).local),
+      outcomes.filter((x) => x.outcome === 'VERIFIED').map((x) => x.id));
+    expect(verifiedLocal.filter((l) => l !== 'ok' && l !== 'warn'), 'a certified member passes its own steel against the saved cages').toEqual([]);
 
     /**
      * The summary bar counts DISPLAY status, which is a different question from the run
@@ -601,13 +607,13 @@ test.describe('@slow RC design at scale', () => {
      * 36 refused, member 185 among them, read unavailable.
      */
     const display = await page.evaluate(() => window.__stabileo.counts());
-    expect(display.ok + display.warn + display.fail, 'the fully checked members').toBe(276);
-    expect(display.provisional, 'the proposals, named as proposals').toBe(13);
-    expect(display.fail, 'the checked members held by detailing').toBe(164);
-    expect(display.unavailable, 'the refused members are left without approved steel').toBe(119);
+    expect(display.ok + display.warn + display.fail, 'the fully checked members').toBe(243);
+    expect(display.provisional, 'the proposals, named as proposals').toBe(3);
+    expect(display.fail, 'the checked members held by detailing').toBe(115);
+    expect(display.unavailable, 'the refused members are left without approved steel').toBe(162);
     // A proposal is never folded into the passes. This is the assertion that would catch the
     // exception being widened into a way of making red things green.
-    expect(display.ok + display.warn, 'proposals are not counted as verified').toBe(112);
+    expect(display.ok + display.warn, 'proposals are not counted as verified').toBe(128);
     // Every member lands in exactly one display bucket. A member missing from all of them
     // would be a row the summary bar does not describe.
     expect(display.ok + display.warn + display.fail + display.provisional
@@ -620,8 +626,11 @@ test.describe('@slow RC design at scale', () => {
       return h.elementIds().map((id) => [id, h.displayStatus(id)] as const);
     }));
     for (const p of proposals) {
-      expect(displayByMember.get(p.id), `member ${p.id} display status`).toBe('provisional');
+      expect(displayByMember.get(p.id), `member ${p.id} display status`)
+        .toBe(PROPOSALS_FAILING_SAVED_CAGES.includes(p.id) ? 'fail' : 'provisional');
     }
+    expect(PROPOSALS_FAILING_SAVED_CAGES.filter((id) => proposals.some((p) => p.id === id)))
+      .toEqual(PROPOSALS_FAILING_SAVED_CAGES);
     for (const o of refused) {
       expect(o.certificate, `member ${o.id} certificate`).toBe(false);
       expect(displayByMember.get(o.id), `member ${o.id} display status`).toBe('unavailable');

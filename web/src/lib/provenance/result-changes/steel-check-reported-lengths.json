@@ -1,0 +1,45 @@
+{
+  "id": "steel-check-reported-lengths",
+  "date": "2026-11-28",
+  "prs": [
+    2613
+  ],
+  "area": "design",
+  "when": {
+    "any": [
+      "steelCirsoc301"
+    ]
+  },
+  "title": {
+    "en": "Connection and torsional lengths in steel check reports",
+    "es": "Longitudes de unión y de torsión en los informes de acero",
+    "pt": "Comprimentos de ligação e de torção nos relatórios de aço",
+    "de": "Anschlusslänge und Drillknicklänge im Stahlnachweis",
+    "fr": "Longueurs d’assemblage et de torsion dans les notes de calcul acier",
+    "it": "Lunghezza del collegamento e lunghezza torsionale nei calcoli in acciaio",
+    "tr": "Çelik hesap raporlarında birleşim ve burulma boyları",
+    "hu": "Kapcsolati és csavarási hossz az acélszerkezeti számításban",
+    "zh": "钢构件验算报告中的连接长度和扭转无支撑长度",
+    "nl": "Verbindingslengte en torsielengte in de staalberekening"
+  },
+  "explanation": {
+    "en": "Regenerate CIRSOC 301 reports that use D.3.2 or E.4. The shear-lag calculation showed a rounded connection length. The torsional buckling trace now identifies the specified length or the member length used by default. Calculated strengths are unchanged.",
+    "es": "Volvé a generar los informes CIRSOC 301 que usen D.3.2 o E.4. El desarrollo de D.3.2 redondeaba la longitud de la unión. La comprobación torsional ahora identifica la longitud indicada o la longitud de la barra usada por defecto. Las resistencias calculadas se mantienen.",
+    "pt": "Gere novamente os relatórios CIRSOC 301 que usam D.3.2 ou E.4. A memória de D.3.2 arredondava o comprimento da ligação. A verificação de torção agora identifica o comprimento informado ou o comprimento da barra usado por padrão. As resistências calculadas permanecem iguais.",
+    "de": "Erstellen Sie Berichte nach CIRSOC 301 mit D.3.2 oder E.4 erneut. Bei D.3.2 wurde die Anschlusslänge gerundet angezeigt. Der Drillknicknachweis nennt jetzt die angegebene Länge oder die als Vorgabe verwendete Stablänge. Die berechneten Tragfähigkeiten bleiben gleich.",
+    "fr": "Régénérez les rapports CIRSOC 301 utilisant D.3.2 ou E.4. Le calcul selon D.3.2 affichait une longueur d’assemblage arrondie. La vérification au flambement par torsion indique désormais la longueur prescrite ou la longueur de la barre retenue par défaut. Les résistances calculées restent identiques.",
+    "it": "Rigenera le relazioni CIRSOC 301 che applicano D.3.2 o E.4. Il calcolo secondo D.3.2 riportava la lunghezza del collegamento arrotondata. La verifica torsionale identifica ora la lunghezza specificata o la lunghezza dell’asta assunta in sua assenza. Le resistenze calcolate restano invariate.",
+    "tr": "D.3.2 veya E.4 kullanan CIRSOC 301 raporlarını yeniden oluşturun. D.3.2 hesabında birleşim boyu yuvarlanarak gösteriliyordu. Burulmalı burkulma hesabı artık belirtilen boyu veya varsayılan olarak kullanılan çubuk boyunu gösterir. Hesaplanan dayanımlar değişmez.",
+    "hu": "Készítse el újra a D.3.2 vagy E.4 szerinti CIRSOC 301 jelentéseket. A D.3.2 levezetése kerekítve mutatta a kapcsolat hosszát. A csavarási kihajlás ellenőrzése most feltünteti a megadott hosszt vagy az alapértelmezett rúdhosszt. A számított ellenállások változatlanok.",
+    "zh": "请重新生成采用 CIRSOC 301 第 D.3.2 或 E.4 条的报告。D.3.2 的推导曾显示取整后的连接长度。扭转屈曲验算现在注明所用长度来自输入值还是默认的杆件长度。计算承载力保持不变。",
+    "nl": "Genereer CIRSOC 301-rapporten met D.3.2 of E.4 opnieuw. De berekening volgens D.3.2 toonde een afgeronde verbindingslengte. De toets op torsieknik vermeldt nu de opgegeven lengte of de standaard gebruikte staaflengte. De berekende weerstanden blijven gelijk."
+  },
+  "quantities": [
+    "member",
+    "steel"
+  ],
+  "changelog": {
+    "file": "docs/results-changes/2026-11-steel-check-reported-lengths.md",
+    "heading": "Connection and torsional lengths in steel check reports"
+  }
+}

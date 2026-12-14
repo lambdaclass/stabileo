@@ -1,0 +1,13 @@
+{
+  "produced_by": "make evidence.research.vella: cargo run --release --bin replay (replay.json) and --bin validate -- --write (study.json, published_comparison.json, ../VALIDATION.json), on the engine of this commit",
+  "published_inputs": "published.json transcribes arXiv:2312.13908v2 (sha256 33d95f01b305100739562691008f63d97ee2d4262eb573ecc022060f47fa0329) with page sources; fig2c_digitized.csv is the output of reference/digitize_fig2c.py (PyMuPDF 1.26.5) on that PDF",
+  "toolchain": "rustc 1.99.1 (58cf8f9c3 2026-10-13); Linux x86_64",
+  "files_sha256": {
+    "published.json": "2624a26068f90847b85884ae771e22993de1837c75ba26b20bd56befafbc7fa7",
+    "fig2c_digitized.csv": "cfe6487aec3c207fbee2cb378adc6dc81dda38c56b84fc5b5048c0742d54ccca",
+    "study.json": "d0de614a89925c69fbb50086dab3fcd94886f378a7a97b51e1f4a5e45308386e",
+    "replay.json": "26d62d13635856f04e3ba829c53d6eec97f365940cc1a031204b1990e2d6339d",
+    "published_comparison.json": "c4aa59d9d06cae4107c75a73abba0a95de0dc999b85950ea4b5ba9764d1cc4b7"
+  },
+  "not_hashed": "../VALIDATION.json: research/tools/catalog.py accepts hashed files only inside reference-results/ (as for every other crate); instead `validate` (CI's research job) recomputes it and fails if the stored file differs from a fresh run."
+}
