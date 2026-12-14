@@ -216,7 +216,7 @@
   .send:hover:not(:disabled) { background: var(--st-accent-fill-hover); }
   .send:disabled { background: var(--st-surface-3); color: var(--st-text-3); cursor: not-allowed; }
   .send.stop { background: var(--st-surface-3); color: var(--st-text); }
-  .send.stop:hover { background: var(--st-hair-strong); }
+  .send.stop:hover { background: var(--st-hair-strong); color: var(--st-text); }
   .composer-hint { margin: 4px 2px 0; font-size: 0.6rem; color: var(--st-text-3); }
   @media (pointer: coarse) {
     .send, .composer-row :global(.ai-attach) { width: 44px; height: 44px; }
