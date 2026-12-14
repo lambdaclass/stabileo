@@ -171,12 +171,12 @@ export const FOREIGN_LOAD_OPTIONS: readonly RoleOption[] = [
   { adapterId: 'asce7-22-loads', role: 'loads', edition: 'ASCE/SEI 7-22', nameKey: 'regulations.name.asce7', family: 'aci-aisc', ...foreignLoadStatus(true) },
   { adapterId: 'asce7-22-wind', role: 'wind', edition: 'ASCE/SEI 7-22', nameKey: 'regulations.name.asce7Wind', family: 'aci-aisc', ...foreignLoadStatus(true) },
   { adapterId: 'asce7-22-snow', role: 'snow', edition: 'ASCE/SEI 7-22', nameKey: 'regulations.name.asce7Snow', family: 'aci-aisc', ...foreignLoadStatus(true) },
-  { adapterId: 'asce7-22-seismic', role: 'seismic', edition: 'ASCE/SEI 7-22', nameKey: 'regulations.name.asce7Seismic', family: 'aci-aisc', ...foreignLoadStatus(true) },
+  { adapterId: 'asce7-22-seismic', role: 'seismic', edition: 'ASCE/SEI 7-22', nameKey: 'regulations.name.asce7Seismic', family: 'aci-aisc', ...foreignLoadStatus(true, true) },
   { adapterId: 'ts500-2000-basis', role: 'basis', edition: 'TS 500:2000 + TBDY 2018', nameKey: 'regulations.name.trBasis', family: 'turkey', ...foreignLoadStatus(false) },
   { adapterId: 'ts498-1997-loads', role: 'loads', edition: 'TS 498:1997', nameKey: 'regulations.name.ts498', family: 'turkey', ...foreignLoadStatus(true) },
   { adapterId: 'ts498-1997-wind', role: 'wind', edition: 'TS 498:1997', nameKey: 'regulations.name.ts498Wind', family: 'turkey', ...foreignLoadStatus(true) },
   { adapterId: 'ts498-1997-snow', role: 'snow', edition: 'TS 498:1997', nameKey: 'regulations.name.ts498Snow', family: 'turkey', ...foreignLoadStatus(true) },
-  { adapterId: 'tbdy2018', role: 'seismic', edition: 'TBDY 2018', nameKey: 'regulations.name.tbdy2018', family: 'turkey', ...foreignLoadStatus(true) },
+  { adapterId: 'tbdy2018', role: 'seismic', edition: 'TBDY 2018', nameKey: 'regulations.name.tbdy2018', family: 'turkey', ...foreignLoadStatus(true, true) },
   { adapterId: 'nec15-basis', role: 'basis', edition: 'NEC-15', nameKey: 'regulations.name.necCg', family: 'ecuador', ...foreignLoadStatus(false) },
   { adapterId: 'nec15-loads', role: 'loads', edition: 'NEC-15', nameKey: 'regulations.name.necCg', family: 'ecuador', ...foreignLoadStatus(true) },
   { adapterId: 'nec15-wind', role: 'wind', edition: 'NEC-15', nameKey: 'regulations.name.necCgWind', family: 'ecuador', ...foreignLoadStatus(true) },
@@ -263,7 +263,7 @@ export const ROLE_CATALOG: readonly RoleOption[] = Object.freeze([
   {
     adapterId: 'cirsoc104-2005', role: 'snow', regulation: 'cirsoc-104',
     edition: '2005', nameKey: 'regulations.name.cirsoc104', family: 'cirsoc',
-    maturity: 'IMPLEMENTED_PROVISIONAL', requiresConfig: true,
+    maturity: 'VALIDATED', requiresConfig: true,
   },
   // ── seismic: selected through the ROLE, never a hardcoded tab ──
   {
@@ -275,13 +275,13 @@ export const ROLE_CATALOG: readonly RoleOption[] = Object.freeze([
   {
     adapterId: 'inpres103-2018', role: 'seismic', regulation: 'inpres-cirsoc-103-i',
     edition: '2018', nameKey: 'regulations.name.inpres103', family: 'cirsoc',
-    maturity: 'IMPLEMENTED_PROVISIONAL', requiresConfig: true,
+    maturity: 'VALIDATED', requiresConfig: true,
     noteKey: 'regulations.note.seismicSuppliedEditions',
   },
   {
     adapterId: 'en1998-1', role: 'seismic', edition: 'EN 1998-1',
     nameKey: 'regulations.name.en1998_1', family: 'eurocode',
-    ...foreignLoadStatus(true),
+    ...foreignLoadStatus(true, true),
   },
   // ── the load families beside CIRSOC: Eurocode (recommended values), the UK National Annexes, ASCE 7, Türkiye ──
   ...(unifiedPlates() ? FOREIGN_LOAD_OPTIONS : []),

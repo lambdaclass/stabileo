@@ -18,11 +18,17 @@
  *    distribution in height is used: 1991 §14.1.1.3 prints Fk = Wk·hk·Vo / Σ Wi·hi, which is
  *    2018's [6.11] word for word. Vo is taken from the example as published.
  *
+ * 3. G. Torrisi, "Método estático del reglamento INPRES-CIRSOC 103 parte 1" (2013 edition with
+ *    the 2018 addendum), Ingeniería Sismorresistente, Universidad Nacional de Cuyo,
+ *    https://aulaabierta.ingenieria.uncuyo.edu.ar/pluginfile.php/45339/course/section/1798/ISR-Ejercicio%20Metodo%20Estatico.pdf.
+ *    A four-level residential building in zone 4 on site SD: Tabla 3.1, [3.13], [3.15] with
+ *    Tabla 3.3, Tabla 6.2, [6.7], [6.3], [6.5], [6.1] and [6.11] in both directions.
+ *
  * Tolerances are the published rounding.
  */
 import { describe, it, expect } from 'vitest';
-import { designSpectrum, isBlocked, type DesignSpectrum } from '../spectrum';
-import { approximatePeriod, designSeismicCoefficient, baseShear, distributeInHeight, staticMethodApplicable } from '../static-method';
+import { designSpectrum, isBlocked, seismicWeight, type DesignSpectrum } from '../spectrum';
+import { approximatePeriod, designPeriod, designSeismicCoefficient, baseShear, distributeInHeight, staticMethodApplicable } from '../static-method';
 import { findBehaviour } from '../behaviour';
 
 const spec = (zone: 1 | 4, site: 'SC'): DesignSpectrum => {
@@ -98,4 +104,54 @@ describe('INPRES/INTI wall-building example: distribution in height [6.11] (pp. 
       expect(v).toBeCloseTo(published[dir].vo, 6);
     });
   }
+});
+
+describe('UNCuyo exercise: four-level residential building, zone 4, site SD, group B', () => {
+  const s = designSpectrum({ zone: 4, site: 'SD', na: 1, nv: 1.2 });
+  if (isBlocked(s)) throw new Error('blocked');
+  const floor = seismicWeight({ deadKN: 2238.3, liveKN: 560, occupancy: 'reduced' });
+  const roof = seismicWeight({ deadKN: 1996.3, liveKN: 280, snowKN: 84, occupancy: 'exceptional', snowRetaining: true });
+  const W = 3 * floor.weightKN + roof.weightKN;
+  const levels = [3, 6, 9, 12].map((h, i) => ({ h, w: i === 3 ? roof.weightKN : floor.weightKN }));
+
+  it('Ca = 0,40·1,0, Cv = 0,59·1,2 = 0,708, T2 = 0,708 s and T1 = 0,1416 s', () => {
+    expect(s.ca).toBeCloseTo(0.4, 12);
+    expect(s.cv).toBeCloseTo(0.708, 12);
+    expect(s.t2).toBeCloseTo(0.708, 12);
+    expect(s.t1).toBeCloseTo(0.1416, 12);
+  });
+
+  it('[3.15] with Tabla 3.3: 2378,3 kN a floor (f1 = 0,25), 2055,1 kN at the inaccessible roof (f1 = 0, f2 = 0,70), W = 9190 kN', () => {
+    expect(floor.weightKN).toBeCloseTo(2378.3, 9);
+    expect(roof.weightKN).toBeCloseTo(2055.1, 9);
+    expect(Math.round(W)).toBe(9190);
+  });
+
+  it('Tabla 6.2 and [6.7]: Ta = 0,436 s (concrete frames) and 0,315 s (others), the computed 0,41 and 0,22 s below Cu·Ta', () => {
+    expect(approximatePeriod(12, 'concreteMomentFrame')).toBeCloseTo(0.436, 3);
+    expect(approximatePeriod(12, 'other')).toBeCloseTo(0.315, 3);
+    expect(designPeriod({ heightM: 12, system: 'concreteMomentFrame', computedT: 0.41 }, s.as)).toMatchObject({ t: 0.41, capped: false, cu: 1.4 });
+    expect(designPeriod({ heightM: 12, system: 'other', computedT: 0.22 }, s.as)).toMatchObject({ t: 0.22, capped: false });
+  });
+
+  it('C = 2,5·0,40/7 = 0,143 in X and 2,5·0,40/4,65 = 0,215 in Y on the plateau; the floors 0,048 and 0,072 do not govern', () => {
+    const r = findBehaviour('rc_frame_full_ductility')!.r!;
+    expect(r).toBe(7);
+    const x = designSeismicCoefficient({ spectrum: s, group: 'B', r, t: 0.41 });
+    const y = designSeismicCoefficient({ spectrum: s, group: 'B', r: 4.65, t: 0.22 });
+    expect(x.basis).toBe('plateau');
+    expect(Math.abs(x.c - 0.143)).toBeLessThanOrEqual(0.0005);
+    expect(Math.abs(y.c - 0.215)).toBeLessThanOrEqual(0.0005);
+    expect([x.floorApplied, y.floorApplied]).toEqual([null, null]);
+    expect(Math.abs(baseShear(x.c, W) - 1314.2)).toBeLessThanOrEqual(0.0005 * W);
+    expect(Math.abs(baseShear(y.c, W) - 1975.9)).toBeLessThanOrEqual(0.0005 * W);
+  });
+
+  it('[6.11]: the storey forces of both tables, from the published Vo', () => {
+    for (const [vo, f] of [[1314.17, [138.971, 277.942, 416.914, 480.343]], [1975.85, [208.943, 417.885, 626.828, 722.194]]] as const) {
+      const d = distributeInHeight(levels, vo, 0.41, s.t2);
+      expect(d.topHeavy).toBe(false);
+      d.forces.forEach((x, k) => expect(Math.abs(x.f - f[k]!), `level ${k + 1}`).toBeLessThanOrEqual(0.01));
+    }
+  });
 });
