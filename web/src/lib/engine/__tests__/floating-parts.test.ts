@@ -77,3 +77,17 @@ describe('the dense rank check', () => {
     dense.mockRestore();
   });
 });
+
+describe('parts apart, each on its own supports', () => {
+  it('solve, by the single solve and by the combinations: only a part joined to no support is refused', () => {
+    historyStore.clear(); uiStore.analysisMode = 'pro'; modelStore.clear();
+    for (let i = 0; i < 3; i++) {
+      const a = modelStore.addNode(4 * i, 0, 0), b = modelStore.addNode(4 * i, 0, 3);
+      modelStore.addElement(a, b);
+      modelStore.addSupport(a, 'fixed3d' as never);
+      modelStore.addNodalLoad3D(b, 1, 0, -10, 0, 0, 0, 1);
+    }
+    expect(typeof modelStore.solveCombinations3D(false, false, false)).not.toBe('string');
+    expect(floatingParts(input())).toEqual([]);
+  });
+});
