@@ -250,7 +250,7 @@
     padding: 0.4rem 0.5rem;
     margin-bottom: 0.3rem;
     border-left: 2px solid var(--st-hair);
-    background: rgba(255, 255, 255, 0.02);
+    background: color-mix(in srgb, var(--st-text) 2%, transparent);
   }
 
   .ssp-tt-row.governs { border-left-color: var(--st-accent); }
@@ -316,7 +316,7 @@
     text-transform: uppercase;
     letter-spacing: 0.5px;
     cursor: pointer;
-    border-bottom: 1px solid rgba(26, 74, 122, 0.3);
+    border-bottom: 1px solid color-mix(in srgb, var(--st-blue) 30%, transparent);
   }
   .ssp-section-toggle:hover { color: var(--st-text-2); }
   .ssp-chevron { font-size: 0.6rem; width: 10px; }
@@ -333,8 +333,8 @@
     display: inline-block;
     padding: 2px 7px;
     border-radius: 3px;
-    background: rgba(127, 212, 204, 0.14);
-    border: 1px solid rgba(127, 212, 204, 0.35);
+    background: color-mix(in srgb, var(--st-value) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--st-value) 35%, transparent);
     color: var(--st-value);
     font-size: 0.62rem;
   }
@@ -359,7 +359,7 @@
   .ssp-tor-warp {
     margin-top: 8px;
     padding-top: 6px;
-    border-top: 1px solid rgba(26, 74, 122, 0.3);
+    border-top: 1px solid color-mix(in srgb, var(--st-blue) 30%, transparent);
   }
   .ssp-tor-warp-head {
     font-size: 0.6rem;
@@ -374,14 +374,14 @@
     flex: 1;
     padding: 2px 4px;
     border-radius: 3px;
-    border: 1px solid rgba(127, 212, 204, 0.25);
+    border: 1px solid color-mix(in srgb, var(--st-value) 25%, transparent);
     background: none;
     color: var(--st-text-3);
     font-size: 0.56rem;
     cursor: pointer;
   }
   .ssp-tor-rtab.active {
-    background: rgba(127, 212, 204, 0.14);
+    background: color-mix(in srgb, var(--st-value) 14%, transparent);
     border-color: var(--st-value);
     color: var(--st-value);
   }
@@ -424,13 +424,13 @@
     width: 13px;
     height: 13px;
     border-radius: 50%;
-    background: rgba(127, 212, 204, 0.12);
+    background: color-mix(in srgb, var(--st-value) 12%, transparent);
     color: var(--st-value);
     font-size: 0.5rem;
     font-weight: 700;
     cursor: help;
     flex-shrink: 0;
-    border: 1px solid rgba(127, 212, 204, 0.25);
+    border: 1px solid color-mix(in srgb, var(--st-value) 25%, transparent);
     opacity: 0.6;
     font-style: normal;
     line-height: 1;

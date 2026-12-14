@@ -221,12 +221,11 @@ export const REFERENCES: string[] = [
 /** The paper's own headings and labels: part of its text, not the site's interface. */
 export const LABELS = {
   abstract: 'Abstract',
+  contents: 'Contents',
   keywords: 'Keywords:',
   table: 'Table',
   figure: 'Figure',
   references: 'References',
 };
 
-/** The LaTeX-typeset English PDF, and the original Spanish paper as presented. */
-export const PDF_HREF = '/papers/jaie-2026/stabileo-jaie-2026.pdf';
-export const ORIGINAL_PDF_HREF = '/papers/jaie-2026/stabileo-jaie-2026-es.pdf';
+export { PDF_HREF, ORIGINAL_PDF_HREF } from './pdfs';

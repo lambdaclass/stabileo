@@ -1,11 +1,13 @@
 import { afterEach, beforeAll, beforeEach, expect, it } from 'vitest';
-import { PLATE_EDGE_TOL } from '../../model/physical/plate-analysis';
+import { PLATE_EDGE_TOL, nonconformingWallSlab } from '../../model/physical/plate-analysis';
 import { modelStore, resultsStore, uiStore } from '../../store';
-import { addPlateLoad, createPlate, meshBeforeAnalysis, plateStatus, preparePlatesForAnalysis } from '../../store/physical-plates';
+import { deserializeProject, serializeProject } from '../../store/file';
+import { applyPlateMeshes, planPlateMesh, setPlateShellSpec, addPlateLoad, createPlate, meshBeforeAnalysis, plateStatus, preparePlatesForAnalysis } from '../../store/physical-plates';
 import { runDirectAnalysis } from '../direct-analysis';
 import { runGlobalSolve } from '../live-calc';
 import type { AnalysisResults3D } from '../types-3d';
 import { initSolver } from '../wasm-solver';
+import { unifiedPlates } from '../../features';
 
 beforeAll(async () => { await initSolver(); });
 beforeEach(() => {
@@ -34,6 +36,19 @@ function missingFloor() {
   expect(plateStatus(plate.id)).toBe('unmeshed');
   modelStore.updateNode(outline[0]!, 8, 0, 3);
   expect(plateStatus(plate.id)).toBe('invalid');
+}
+
+/** Published, the global solve refuses `error`; with unified plates it remeshes the joint, which then conforms and carries the slab's 16 kN to the supports. */
+async function refusedOrRemeshed(error: unknown) {
+  const outcome = await runGlobalSolve({ directBase: true });
+  if (!unifiedPlates()) {
+    expect(outcome).toEqual({ ok: false, error });
+    expect(resultsStore.results3D).toBeNull();
+    return;
+  }
+  expect(outcome).toMatchObject({ ok: true });
+  expect(nonconformingWallSlab(modelStore.model)).toBeNull();
+  expectLoadedSlab(resultsStore.results3D);
 }
 
 function expectLoadedSlab(result: AnalysisResults3D | string | null) {
@@ -151,10 +166,12 @@ function editMeshedFloor() {
   return group.id;
 }
 
-it('#2368 preparation refuses the stale outline with automatic meshing disabled', () => {
+it('#2368 preparation with automatic meshing disabled refuses the stale outline, or with unified plates solves its last mesh and names it stale', () => {
   editMeshedFloor();
   meshBeforeAnalysis.value = false;
-  expect(preparePlatesForAnalysis()).toEqual({ ok: false, reason: 'needsMesh', plates: ['supported floor'] });
+  expect(preparePlatesForAnalysis()).toEqual(unifiedPlates()
+    ? { ok: true, meshed: 0, cells: 0, stale: ['supported floor'] }
+    : { ok: false, reason: 'needsMesh', plates: ['supported floor'] });
 });
 
 it('#2368 automatic preparation remeshes the edited outline and balances its new area load', async () => {
@@ -213,8 +230,7 @@ function wallSlabJoint(stations: 'wall' | 'slab' | 'both' | 'duplicate' | 'neith
 
 it('#2388 global analysis refuses duplicate junction endpoints and publishes no results', async () => {
   wallSlabJoint('duplicate');
-  expect(await runGlobalSolve({ directBase: true })).toEqual({ ok: false, error: expect.stringMatching(/wall.*slab/i) });
-  expect(resultsStore.results3D).toBeNull();
+  await refusedOrRemeshed(expect.stringMatching(/wall.*slab/i));
 });
 
 it('#2388 refuses overlapping endpoints inside the distance limit', () => {
@@ -238,8 +254,7 @@ it('#2388 solves shells with only point contact and a separate frame connection'
 
 it.each(['wall', 'slab'] as const)('#2388 refuses a hanging %s node where the wall meets the slab', async stations => {
   wallSlabJoint(stations);
-  expect(await runGlobalSolve({ directBase: true })).toEqual({ ok: false, error: expect.any(String) });
-  expect(resultsStore.results3D).toBeNull();
+  await refusedOrRemeshed(expect.any(String));
 });
 
 it.each(entries)('#2388 the %s entry refuses a nonconforming wall–slab joint', async (_entry, solve) => {
@@ -375,7 +390,7 @@ it('#2409 propagates a load through the interpolated wall station in the global 
   const wallNode = constrainedWallJoint([0, 1, 2, 3, 4, 5], [0.5, 0.5]);
   modelStore.addNodalLoad3D(wallNode, 0, 0, -1, 0, 0, 0);
   expect(modelStore.buildSolverInput3D()?.constraints).toHaveLength(6);
-  expect(modelStore.singleSolveInput3D(false, false, true)?.wire()).toHaveProperty('constraints', expect.arrayContaining(modelStore.constraints));
+  expect(modelStore.singleSolveInput3D(false, false, true)?.wire()).toHaveProperty('constraints', expect.arrayContaining([...modelStore.constraints]));
   expect(await runGlobalSolve({ directBase: true })).toMatchObject({ ok: true });
   const result = resultsStore.results3D!;
   expect(result.displacements.find(d => d.nodeId === wallNode)?.uz).toBeCloseTo(0, 12);
@@ -419,9 +434,7 @@ it('#2430 refuses a supported wall ending inside a loaded slab face', async () =
   }
   modelStore.clear();
   wallUnderSlab();
-  const outcome = await runGlobalSolve({ directBase: true });
-  expect(outcome.ok ? 'returned a result' : outcome.error).toEqual(expect.stringMatching(/wall.*slab/i));
-  expect(resultsStore.results3D).toBeNull();
+  await refusedOrRemeshed(expect.stringMatching(/wall.*slab/i));
 });
 
 it('#2430 refuses a wall edge piercing the interior of a loaded slab', async () => {
@@ -505,8 +518,7 @@ it.each(directEntries)(
 
 it('global analysis refuses a wall passing through a slab', async () => {
   throughSlab(2);
-  expect(await runGlobalSolve({ directBase: true })).toEqual({ ok: false, error: expect.stringMatching(/wall.*slab/i) });
-  expect(resultsStore.results3D).toBeNull();
+  await refusedOrRemeshed(expect.stringMatching(/wall.*slab/i));
 });
 
 it.each([[2, 0.01], [-0.01, -1]])('solves the loaded slab and a wall clear of its face at y=%s, bottom=%s', (y, bottom) => {
@@ -521,8 +533,7 @@ it.each(directEntries)('#2586 the %s entry refuses a wall spanning the slab face
 
 it('#2586 global solve refuses a face intersection with no wall-edge crossings', async () => {
   throughSlab(2, -1, -1, 5);
-  expect(await runGlobalSolve({ directBase: true })).toEqual({ ok: false, error: expect.stringMatching(/wall.*slab/i) });
-  expect(resultsStore.results3D).toBeNull();
+  await refusedOrRemeshed(expect.stringMatching(/wall.*slab/i));
 });
 
 it('solves when the wide wall crosses the slab plane beyond its face', () => {
@@ -649,9 +660,7 @@ it('#2430 refuses a wall piercing the internal edge of a loaded slab mesh', asyn
 
   modelStore.clear();
   wallPiercingSeam();
-  const outcome = await runGlobalSolve({ directBase: true });
-  expect.soft(outcome.ok ? 'returned a result' : outcome.error).toEqual(expect.stringMatching(/wall q3.*slab q[12]/i));
-  expect(resultsStore.results3D).toBeNull();
+  await refusedOrRemeshed(expect.stringMatching(/wall q3.*slab q[12]/i));
 });
 
 it('#2430 solves a loaded acute wall joint that shares the slab seam', async () => {
@@ -726,7 +735,8 @@ it.each([
   modelStore.clear();
   const id = wall();
   const outcome = await runGlobalSolve({ directBase: true });
-  expect.soft(outcome.ok ? 'returned a result' : outcome.error).toEqual(expect.stringMatching(new RegExp('wall q' + id + '.*slab q1', 'i')));
+  const refusal = unifiedPlates() ? /Plate [LM]1 has a different area or boundary|Wall M1 meets slab L1/ : new RegExp('wall q' + id + '.*slab q1', 'i');
+  expect.soft(outcome.ok ? 'returned a result' : outcome.error).toEqual(expect.stringMatching(refusal));
   expect(resultsStore.results3D).toBeNull();
 });
 
@@ -763,6 +773,10 @@ it('#2580 solves a wall that shares the slab edge within the contact band', asyn
     expect.soft(typeof result, entry + ': ' + String(result)).toBe('object');
   }
   const outcome = await runGlobalSolve({ directBase: true });
+  if (unifiedPlates()) {
+    expect(outcome, 'a wall 0.3 mm tall is no outline to mesh').toEqual({ ok: false, error: expect.stringMatching(/M1/) });
+    return;
+  }
   expect.soft(outcome).toMatchObject({ ok: true });
   const result = resultsStore.results3D;
   if (!result) throw new Error('Missing result for the shared wall edge');
@@ -778,6 +792,79 @@ it('#2580 refuses a wall edge that shares slab corners across an unmeshed diagon
   for (const [entry, solve] of directEntries) {
     expect.soft(await solve(), entry).toEqual(entry === 'reproducible input' ? null : refusal);
   }
-  expect(await runGlobalSolve({ directBase: true })).toEqual({ ok: false, error: refusal });
-  expect(resultsStore.results3D).toBeNull();
+  await refusedOrRemeshed(refusal);
+});
+
+function springFloor(holdHorizontal = true) {
+  const outline = [[0, 0], [2, 0], [2, 2], [0, 2]].map(([x, y]) => modelStore.addNode(x!, y!, 0));
+  const plate = createPlate({ outline, materialId: 1, thickness: 0.2 });
+  if ('problem' in plate) throw Error(plate.problem);
+  const soil = { ks: 20000, holdHorizontal, uplift: false };
+  setPlateShellSpec([plate.id], { springs: soil });
+  expect(applyPlateMeshes([planPlateMesh(plate.id, { size: 2, element: 'quad' })!]).plates).toBe(1);
+  for (const shell of modelStore.quads.keys()) modelStore.addSurfaceLoad3D(shell, 1, 1);
+  return soil;
+}
+
+for (const [entry, solve] of directEntries) {
+  it(`known wrong result: #1928 the ${entry} entry rejects a reopened foundation with stale spring stiffness`, async () => {
+    springFloor();
+    const first = [...modelStore.supports.values()][0]!;
+    modelStore.updateSupport(first.id, { kz: first.kz! * 2 });
+    expect(deserializeProject(serializeProject())).toBe(true);
+    expect(await solve()).toEqual(entry === 'reproducible input' ? null : expect.stringContaining('subgrade stiffness'));
+  });
+}
+
+function solvedSpringFloor() {
+  const soil = springFloor();
+  const result = modelStore.solve3D(false, false, true);
+  if (!result || typeof result === 'string') throw Error(String(result));
+  return { result, soil };
+}
+
+function expectSpringResponse(result: AnalysisResults3D, soil: ReturnType<typeof springFloor>) {
+  const loadedNodes = new Set([...modelStore.quads.values()].flatMap(q => q.nodes));
+  expect(loadedNodes.size).toBeGreaterThan(0);
+  const expected = [...loadedNodes].sort((a, b) => a - b);
+  expect([...modelStore.supports.values()].map(s => s.nodeId).sort((a, b) => a - b)).toEqual(expected);
+  expect(result.displacements.map(d => d.nodeId).sort((a, b) => a - b)).toEqual(expected);
+  for (const point of result.displacements) expect(point.uz).toBeCloseTo(-1 / soil.ks, 10);
+  expect(result.reactions.reduce((sum, row) => sum + row.fz, 0)).toBeCloseTo(2 * 2, 8);
+}
+
+it('known wrong result: #1928 a uniformly loaded spring floor keeps its analytical settlement and reaction', () => {
+  const { result, soil } = solvedSpringFloor();
+  expectSpringResponse(result, soil);
+});
+
+it.each(['empty', 'partial', 'duplicate', 'foreign'] as const)('rejects a spring response with %s node inventory', mutation => {
+  const { result, soil } = solvedSpringFloor();
+  const [first, ...rest] = result.displacements;
+  if (!first) throw new Error('Missing spring-floor displacement');
+  const replacements = {
+    empty: [], partial: rest, duplicate: [first, first, ...rest], foreign: [{ ...first, nodeId: -1 }, ...rest],
+  };
+  expect(() => expectSpringResponse({ ...result, displacements: replacements[mutation] }, soil)).toThrow();
+});
+
+for (const [entry, solve] of directEntries) {
+  it(`known wrong result: #2670 a fixed rotation blocks the ${entry} spring-floor solve`, async () => {
+    springFloor();
+    const first = [...modelStore.supports.values()][0]!;
+    modelStore.updateSupport(first.id, { dofRestraints: { ...first.dofRestraints!, rx: true } });
+    expect(deserializeProject(serializeProject())).toBe(true);
+    expect(await solve()).toEqual(entry === 'reproducible input' ? null : expect.stringContaining('subgrade stiffness'));
+  });
+}
+
+it.each(['ry', 'rz', 'kx', 'ky', 'krx', 'kry', 'krz', 'curveX', 'curveY', 'dx', 'drx', 'inclined'])('known wrong result: #2670 a changed %s is detected on a foundation spring', async key => {
+  springFloor(key !== 'kx' && key !== 'ky');
+  const first = [...modelStore.supports.values()][0]!;
+  const patch = key === 'ry' || key === 'rz' ? { dofRestraints: { ...first.dofRestraints!, [key]: true } }
+    : key.startsWith('curve') ? { curves: { [key.slice(-1).toLowerCase()]: [[0, 0], [1, 1]] } }
+    : key === 'inclined' ? { isInclined: true, normalX: 1, normalY: 0, normalZ: 0 }
+    : { [key]: 1 };
+  modelStore.updateSupport(first.id, patch);
+  expect(modelStore.solve3D(false, false, true)).toEqual(expect.stringContaining('subgrade stiffness'));
 });

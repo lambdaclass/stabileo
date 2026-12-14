@@ -1,0 +1,39 @@
+{
+  "id": "sheet-beam-adopted-depth",
+  "date": "2026-11-29",
+  "prs": [
+    2670
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "savedBeamDetailing"
+    ]
+  },
+  "title": {
+    "en": "Beam steel at the placed bar depths",
+    "es": "Armadura de vigas a las profundidades adoptadas",
+    "pt": "Armadura de vigas nas profundidades adotadas",
+    "de": "Balkenbewehrung in der gewählten Einbaulage",
+    "fr": "Armatures de poutre aux profondeurs adoptées",
+    "tr": "Seçilen donatı derinliklerinde kiriş hesabı",
+    "hu": "Gerendavasalás a választott betétek mélységében",
+    "it": "Armatura delle travi alle profondità delle barre posizionate",
+    "zh": "按选定钢筋位置计算梁配筋"
+  },
+  "explanation": {
+    "en": "Recheck the opt-in beam sheet. The required compression and tension reinforcement now use the depths of the selected bars.",
+    "es": "Revise la planilla opcional de vigas. Las armaduras de compresión y tracción se calculan a las profundidades de las barras adoptadas.",
+    "pt": "Revise a planilha opcional de vigas. As armaduras de compressão e tração são calculadas nas profundidades das barras adotadas.",
+    "de": "Prüfen Sie das optionale Balkenblatt. Die erforderliche Druck- und Zugbewehrung wird mit der tatsächlichen Lage der gewählten Stäbe berechnet.",
+    "fr": "Vérifiez la fiche de poutre optionnelle. Les armatures comprimées et tendues sont calculées aux profondeurs des barres adoptées.",
+    "tr": "İsteğe bağlı kiriş föyünü yeniden kontrol edin. Gerekli basınç ve çekme donatısı seçilen çubukların derinliklerine göre hesaplanır.",
+    "hu": "Ellenőrizze az opcionális gerendalapot. A szükséges nyomott és húzott vasalást a kiválasztott betétek mélységével számítjuk.",
+    "it": "Ricontrollare la tabella facoltativa delle travi. Le armature compresse e tese richieste ora usano le profondità delle barre selezionate.",
+    "zh": "请复核可选的梁设计表。所需受压和受拉钢筋面积现按选定钢筋的实际位置计算。"
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-sheet-beam-adopted-depth.md",
+    "heading": "Sheet beam reinforcement at the placed depths"
+  }
+}

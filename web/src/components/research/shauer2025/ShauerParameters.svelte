@@ -112,7 +112,7 @@
     margin: 0.4rem 0;
   }
   .warnt {
-    color: #d9a441;
+    color: var(--rs-warn-text);
   }
   .rs-buttons {
     display: flex;

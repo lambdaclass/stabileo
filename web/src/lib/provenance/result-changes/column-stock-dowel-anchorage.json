@@ -1,0 +1,51 @@
+{
+  "id": "column-stock-dowel-anchorage",
+  "date": "2026-11-29",
+  "prs": [
+    2670
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "concreteMembers"
+    ]
+  },
+  "title": {
+    "en": "Column stock laps and dowel anchorage",
+    "es": "Empalmes y anclaje de esperas de columnas",
+    "pt": "Emendas e ancoragem das esperas de pilares",
+    "de": "Stützenstöße und Anschlussstabverankerung",
+    "fr": "Recouvrements et ancrages des attentes de poteaux",
+    "tr": "Kolon stok ekleri ve filiz ankrajları",
+    "zh": "柱定尺搭接和插筋锚固",
+    "hu": "Oszlopvasak toldása és tüskék lehorgonyzása",
+    "ar": "وصلات قضبان الأعمدة وتثبيت الأشاير",
+    "hi": "स्तंभ स्टॉक लैप और डॉवेल एंकरेज",
+    "id": "Sambungan stok kolom dan angkur stek",
+    "it": "Sovrapposizioni e ancoraggi delle riprese dei pilastri",
+    "ja": "柱の定尺継手と差し筋定着",
+    "ko": "기둥 정척 이음과 다월 정착",
+    "ru": "Нахлёст мерных стержней колонн и анкеровка выпусков"
+  },
+  "explanation": {
+    "en": "Regenerate column schedules and check the anchorage below the joint.",
+    "es": "Regenere los despieces de columnas y revise el anclaje bajo el nudo.",
+    "pt": "Gere novamente as tabelas dos pilares e confira a ancoragem abaixo do nó.",
+    "de": "Erstellen Sie die Stützenlisten neu und prüfen Sie die Verankerung unter dem Knoten.",
+    "fr": "Régénérez les bordereaux de poteaux et vérifiez l’ancrage sous le nœud.",
+    "tr": "Kolon cetvellerini yenileyin ve düğüm altındaki ankrajı kontrol edin.",
+    "zh": "重新生成柱钢筋表并核查节点下方的锚固。",
+    "hu": "Készítse újra az oszlopok vaskimutatását és ellenőrizze a csomópont alatti lehorgonyzást.",
+    "ar": "أعد توليد جداول الأعمدة وراجع التثبيت تحت العقدة.",
+    "hi": "स्तंभ सरिया सूची फिर बनाएँ और जोड़ के नीचे एंकरेज जाँचें।",
+    "id": "Buat ulang daftar kolom dan periksa penyaluran di bawah simpul.",
+    "it": "Rigenerare le distinte dei pilastri e verificare l’ancoraggio sotto il nodo.",
+    "ja": "柱鉄筋表を再生成し、接合部下の定着を確認してください。",
+    "ko": "기둥 철근표를 다시 생성하고 접합부 아래 정착을 확인하세요.",
+    "ru": "Обновите ведомости колонн и проверьте анкеровку под узлом."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-column-stock-dowel-anchorage.md",
+    "heading": "Column stock laps and dowel anchorage"
+  }
+}

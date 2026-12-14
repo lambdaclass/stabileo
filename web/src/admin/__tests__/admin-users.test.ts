@@ -76,7 +76,7 @@ afterEach(() => {
 describe('the admin users store', () => {
   it('loads a page with the query mapped to list params', async () => {
     const { adminUsers } = await signedIn();
-    on('GET /users?search=ada&status=active&sort_by=email&sort_dir=asc&limit=50&offset=50',
+    on('GET /users?search=ada&status=active&min_days=2&window=30&sort_by=email&sort_dir=asc&limit=50&offset=50',
       () => json(200, { data: [account(1), account(2)], meta: { total: 52, limit: 50, offset: 50 } }));
 
     const pending = adminUsers.load({ ...DEFAULT_QUERY, search: 'ada', status: 'active', sortBy: 'email', sortDir: 'asc', page: 2 });
@@ -93,11 +93,11 @@ describe('the admin users store', () => {
     const { adminUsers } = await signedIn();
     let releaseFirst!: () => void;
     const gate = new Promise<void>((r) => { releaseFirst = r; });
-    on('GET /users?status=all&sort_by=inserted_at&sort_dir=desc&limit=50&offset=0', async () => {
+    on('GET /users?status=all&min_days=2&window=30&sort_by=inserted_at&sort_dir=desc&limit=50&offset=0', async () => {
       await gate;
       return json(200, { data: [account(1)], meta: { total: 1, limit: 50, offset: 0 } });
     });
-    on('GET /users?search=two&status=all&sort_by=inserted_at&sort_dir=desc&limit=50&offset=0',
+    on('GET /users?search=two&status=all&min_days=2&window=30&sort_by=inserted_at&sort_dir=desc&limit=50&offset=0',
       () => json(200, { data: [account(2)], meta: { total: 1, limit: 50, offset: 0 } }));
 
     const first = adminUsers.load(DEFAULT_QUERY);
@@ -111,7 +111,7 @@ describe('the admin users store', () => {
 
   it('records a list error and keeps the previous rows', async () => {
     const { adminUsers } = await signedIn();
-    on('GET /users?status=all&sort_by=inserted_at&sort_dir=desc&limit=50&offset=0',
+    on('GET /users?status=all&min_days=2&window=30&sort_by=inserted_at&sort_dir=desc&limit=50&offset=0',
       () => json(200, { data: [account(1)], meta: { total: 1, limit: 50, offset: 0 } }),
       () => json(500, { error: 'internal_error', message: 'Boom' }));
 
@@ -124,9 +124,9 @@ describe('the admin users store', () => {
 
   it('opens a user from the row immediately, then from the server', async () => {
     const { adminUsers } = await signedIn();
-    on('GET /users?status=all&sort_by=inserted_at&sort_dir=desc&limit=50&offset=0',
+    on('GET /users?status=all&min_days=2&window=30&sort_by=inserted_at&sort_dir=desc&limit=50&offset=0',
       () => json(200, { data: [account(1)], meta: { total: 1, limit: 50, offset: 0 } }));
-    on('GET /users/u1', () => json(200, { data: account(1, { active_sessions: 3 }) }));
+    on('GET /users/u1?min_days=2&window=30', () => json(200, { data: account(1, { active_sessions: 3 }) }));
     await adminUsers.load(DEFAULT_QUERY);
 
     const pending = adminUsers.open('u1');
@@ -142,7 +142,7 @@ describe('the admin users store', () => {
 
   it('records a 404 on open', async () => {
     const { adminUsers } = await signedIn();
-    on('GET /users/missing', () => json(404, { error: 'not_found', message: 'Not found' }));
+    on('GET /users/missing?min_days=2&window=30', () => json(404, { error: 'not_found', message: 'Not found' }));
 
     await adminUsers.open('missing');
 
@@ -152,12 +152,12 @@ describe('the admin users store', () => {
 
   it('disable, enable and force logout update the row and the open detail', async () => {
     const { adminUsers } = await signedIn();
-    on('GET /users?status=all&sort_by=inserted_at&sort_dir=desc&limit=50&offset=0',
+    on('GET /users?status=all&min_days=2&window=30&sort_by=inserted_at&sort_dir=desc&limit=50&offset=0',
       () => json(200, { data: [account(1), account(2)], meta: { total: 2, limit: 50, offset: 0 } }));
-    on('GET /users/u1', () => json(200, { data: account(1) }));
-    on('POST /users/u1/disable', () => json(200, { data: account(1, { is_active: false, active_sessions: 0 }) }));
-    on('POST /users/u1/enable', () => json(200, { data: account(1) }));
-    on('POST /users/u1/force-logout', () => json(200, { data: account(1, { active_sessions: 0 }), revoked: 4 }));
+    on('GET /users/u1?min_days=2&window=30', () => json(200, { data: account(1) }));
+    on('POST /users/u1/disable?min_days=2&window=30', () => json(200, { data: account(1, { is_active: false, active_sessions: 0 }) }));
+    on('POST /users/u1/enable?min_days=2&window=30', () => json(200, { data: account(1) }));
+    on('POST /users/u1/force-logout?min_days=2&window=30', () => json(200, { data: account(1, { active_sessions: 0 }), revoked: 4 }));
     await adminUsers.load(DEFAULT_QUERY);
     await adminUsers.open('u1');
 
@@ -176,14 +176,14 @@ describe('the admin users store', () => {
     expect(adminUsers.rows[0].active_sessions).toBe(0);
     expect(adminUsers.selected?.active_sessions).toBe(0);
 
-    expect(seen.slice(-3)).toEqual(['POST /users/u1/disable', 'POST /users/u1/enable', 'POST /users/u1/force-logout']);
+    expect(seen.slice(-3)).toEqual(['POST /users/u1/disable?min_days=2&window=30', 'POST /users/u1/enable?min_days=2&window=30', 'POST /users/u1/force-logout?min_days=2&window=30']);
   });
 
   it('a refused action changes nothing and rethrows cannot_disable_self', async () => {
     const { adminUsers, adminAuth } = await signedIn();
-    on('GET /users?status=all&sort_by=inserted_at&sort_dir=desc&limit=50&offset=0',
+    on('GET /users?status=all&min_days=2&window=30&sort_by=inserted_at&sort_dir=desc&limit=50&offset=0',
       () => json(200, { data: [account(0, { is_admin: true })], meta: { total: 1, limit: 50, offset: 0 } }));
-    on('POST /users/u0/disable', () => json(422, { error: 'cannot_disable_self', message: 'You cannot disable yourself' }));
+    on('POST /users/u0/disable?min_days=2&window=30', () => json(422, { error: 'cannot_disable_self', message: 'You cannot disable yourself' }));
     await adminUsers.load(DEFAULT_QUERY);
 
     await expect(adminUsers.act('u0', 'disable')).rejects.toMatchObject({ status: 422, code: 'cannot_disable_self' });
@@ -194,9 +194,9 @@ describe('the admin users store', () => {
 
   it('close and reset clear the state', async () => {
     const { adminUsers } = await signedIn();
-    on('GET /users?status=all&sort_by=inserted_at&sort_dir=desc&limit=50&offset=0',
+    on('GET /users?status=all&min_days=2&window=30&sort_by=inserted_at&sort_dir=desc&limit=50&offset=0',
       () => json(200, { data: [account(1)], meta: { total: 1, limit: 50, offset: 0 } }));
-    on('GET /users/u1', () => json(200, { data: account(1) }));
+    on('GET /users/u1?min_days=2&window=30', () => json(200, { data: account(1) }));
     await adminUsers.load(DEFAULT_QUERY);
     await adminUsers.open('u1');
 

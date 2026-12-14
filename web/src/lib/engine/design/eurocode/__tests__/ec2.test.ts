@@ -6,6 +6,7 @@
  * section's resistance, Annex B's creep coefficient and 6.3.2's torsion.
  */
 import { describe, expect, it } from 'vitest';
+import { unifiedPlates } from '../../../../features';
 import { EC2_RECOMMENDED, EC2_UK, ec2CreepCoefficient, ec2Material, ec2Psi2 } from '../ec2-params';
 import { ec2BeamDesign, ec2FlexuralSteel } from '../ec2-beam';
 import { biaxialExponent, ec2ColumnDesign, momentAt, sectionResistance } from '../ec2-column';
@@ -60,9 +61,23 @@ describe('EC2 beams', () => {
     expect(d.rows[0]!.derivation!.join(' ')).toContain('compression steel');
   });
 
+  it('known wrong result: #2365 keeps the saved UK compression-steel transition for both concrete strength ranges; with unified plates, the profile\'s NA limit', () => {
+    for (const fck of [30, 50, 51]) {
+      const saved = unifiedPlates() ? EC2_UK : { ...EC2_RECOMMENDED, code: EC2_UK.code, alphaCC: EC2_UK.alphaCC, alphaCCShear: EC2_UK.alphaCCShear };
+      const section = [0.3, 0.55, 0.05, fck, 500] as const;
+      const { Kp } = ec2FlexuralSteel(0, ...section, saved);
+      const limit = Kp * section[0] * section[1] ** 2 * fck * 1000;
+      for (const scale of [0.99, 1.01]) {
+        const expected = ec2FlexuralSteel(limit * scale, ...section, saved);
+        expect(expected.as2 > 0).toBe(scale > 1);
+        expect(ec2FlexuralSteel(limit * scale, ...section, EC2_UK)).toEqual(expected);
+      }
+    }
+  });
+
   it('the UK National Annex (αcc = 0,85) asks for more steel than the recommended values', () => {
     const uk = ec2FlexuralSteel(250, 0.3, 0.55, 0.05, 30, 500, EC2_UK);
-    expect(uk.Kp).toBeCloseTo(0.16728, 4);
+    expect(uk.Kp).toBeCloseTo(unifiedPlates() ? 0.20672 : 0.16728, 4);
     expect(uk.as * 1e4).toBeCloseTo(11.8045, 3);
     const d = ec2BeamDesign({ ...beam, MEdPos: 250, VEd: 200, params: EC2_UK });
     expect(d.rows[0]!.code).toBe('bs-en-1992-1-1');
@@ -80,10 +95,10 @@ describe('EC2 columns', () => {
   const m = ec2Material(30, 500, EC2_RECOMMENDED), s = { b: 0.4, h: 0.4, d2: 0.055 };
 
   it('the section by strain compatibility', () => {
-    expect(momentAt(1500, { ...s, as: 0.002 }, m, 200000)).toBeCloseTo(275.65, 1);
+    expect(momentAt(1500, { ...s, as: 0.002 }, m, 200000)).toBeCloseTo(271.7391, 1);
     expect(momentAt(800, { ...s, as: 0 }, m, 200000)).toBeCloseTo(120, 3);
     // Wholly in compression, the steel at the pivot strain εc3.
-    expect(sectionResistance(400, { ...s, as: 0.004 }, m, 200000).n).toBeCloseTo(4599.9, 0);
+    expect(sectionResistance(400, { ...s, as: 0.004 }, m, 200000).n).toBeCloseTo(4519.9, 0);
   });
 
   it('a short column: first order with the imperfection, the minimum steel of 9.5.2(2)', () => {
@@ -98,32 +113,24 @@ describe('EC2 columns', () => {
     expect(d.as! * 1e4).toBeCloseTo(3.45, 3);
   });
 
-  /*
-   * The slender column below: N = 1200 kN over 400 × 400, C30/37, B500 (fyd = 434,78 MPa, εyd = 2,174 ‰),
-   * d2 = 55 mm. Both layers yield (x = 1200/(20 000·0,4·0,8) = 0,1875 m, in 145,2 to 212,8 mm), so
-   * MRd = 1200·(0,2 − 0,075) + As·434 783·0,145 = 150 + 63 043·As. n = 0,375 < 0,4: Kr = 1 whatever As,
-   * and M2 = 1200·(εyd/(0,45·0,345))·8²/10 = 107,540 kN·m.
-   */
   it('a slender column: second order by nominal curvature', () => {
     // φef = 0: A = 1, λlim = 20·1·1,1·0,7/√0,375 = 25,148 < λ = 69,28. MEd = 84 + 107,54 = 191,54;
-    // As = (191,54 − 150)/63 043 = 6,589 cm².
     const d = ec2ColumnDesign({ ...col, NEd: 1200, M01: 60, M02: 60, l0: 8, phiEf: 0 });
     expect(d.lambda).toBeCloseTo(69.282, 2);
     expect(d.lambdaLim).toBeCloseTo(25.1481, 3);
     expect(d.M2).toBeCloseTo(107.5404, 2);
     expect(d.MEd).toBeCloseTo(191.5404, 2);
-    expect(d.as! * 1e4).toBeCloseTo(6.5892, 2);
+    expect(d.as! * 1e4).toBeCloseTo(6.6904, 2);
     expect(d.rows.map((r) => r.clause)).toEqual(['6.1; 5.8']);
   });
 
   it('φef > 0 enters both λlim\'s A and the curvature\'s Kφ', () => {
     // φef = 2: λlim = 25,148/1,4 = 17,963; β = 0,35 + 30/200 − 69,282/150 = 0,03812, Kφ = 1,07624,
-    // M2 = 107,540·1,07624 = 115,739, MEd = 84 + 115,739 = 199,739; As = (199,739 − 150)/63 043 = 7,890 cm².
     const d = ec2ColumnDesign({ ...col, NEd: 1200, M01: 60, M02: 60, l0: 8, phiEf: 2 });
     expect(d.lambdaLim).toBeCloseTo(17.9629, 3);
     expect(d.M2).toBeCloseTo(115.7393, 2);
     expect(d.MEd).toBeCloseTo(199.7393, 2);
-    expect(d.as! * 1e4).toBeCloseTo(7.8897, 2);
+    expect(d.as! * 1e4).toBeCloseTo(8.0110, 2);
   });
 
   it('braced and unbraced: C and the design moment of 5.8.8.2', () => {
@@ -133,11 +140,10 @@ describe('EC2 columns', () => {
     expect(braced.lambdaLim).toBeCloseTo(76.4707, 3);
     expect(braced.M2).toBe(0);
     expect(braced.MEd).toBeCloseTo(84, 6);
-    // Unbraced: C = 0,7, λlim = 25,148: slender, MEd = M02 + M2 = 84 + 107,54 = 191,54, As = 6,589 cm².
     const sway = ec2ColumnDesign({ ...col, NEd: 1200, M01: -60, M02: 60, l0: 8, phiEf: 0, braced: false });
     expect(sway.lambdaLim).toBeCloseTo(25.1481, 3);
     expect(sway.MEd).toBeCloseTo(191.5404, 2);
-    expect(sway.as! * 1e4).toBeCloseTo(6.5892, 2);
+    expect(sway.as! * 1e4).toBeCloseTo(6.6904, 2);
   });
 
   it('a section that cannot carry it at the largest steel fails', () => {
