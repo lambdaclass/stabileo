@@ -85,6 +85,8 @@ mod irvine_1974;
 mod fajfar_2000;
 #[path = "../benchmarks/westergaard_1933.rs"]
 mod westergaard_1933;
+#[path = "../benchmarks/bazant_zhou_2002.rs"]
+mod bazant_zhou_2002;
 #[path = "../benchmarks/turner_1956.rs"]
 mod turner_1956;
 #[path = "../benchmarks/hrennikoff_1941.rs"]

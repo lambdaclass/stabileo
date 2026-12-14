@@ -1,0 +1,53 @@
+{
+  "checks": [
+    {
+      "id": "drop",
+      "metric": "The fall of the upper part on the spring (engine 2D linear time history, Newmark): lowest displacement and peak force over the weight, against reference.py's integration of the same scheme: largest relative difference",
+      "observed": 2.7e-10,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "id": "eq1",
+      "metric": "The engine's peak force over the weight against the paper's Eq. 1 for the same inputs: relative difference",
+      "observed": 0.0000245,
+      "passed": true,
+      "tolerance": 0.0001
+    },
+    {
+      "id": "tower-modes",
+      "metric": "Periods of the three lowest modes of the tower (engine 2D modal analysis, consistent mass) against reference.py's subspace iteration: largest relative difference",
+      "observed": 2.02e-10,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "id": "tower-stiffness",
+      "metric": "Static stiffness of the tower at the impact node (engine 2D linear solve) and the equivalent mass it gives, against reference.py: largest relative difference",
+      "observed": 2.23e-10,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "id": "calibration",
+      "metric": "The engine's first period and equivalent-mass fraction at the impact node against the paper's T1 = 14 s and 44 % that the tower was built to: largest relative difference",
+      "observed": 2.95e-9,
+      "passed": true,
+      "tolerance": 1e-6
+    },
+    {
+      "id": "impact",
+      "metric": "Horizontal displacement at the impact node and at the top through 16 s after the aircraft's impulse (engine 2D linear time history) against reference.py's Newmark integration: largest difference over the largest displacement at the impact node",
+      "observed": 2.07e-9,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "id": "closed-forms",
+      "metric": "The paper's closed forms evaluated here (Eqs. 1, 3, 5 to 7, the free fall, Appendix I) against reference.py: largest relative difference",
+      "observed": 4.5e-10,
+      "passed": true,
+      "tolerance": 1e-9
+    }
+  ]
+}

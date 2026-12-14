@@ -5560,6 +5560,232 @@
           }
         }
       ]
+    },
+    {
+      "id": "bazant-zhou-2002",
+      "files": [
+        "engine/tests/benchmarks/bazant_zhou_2002.json",
+        "engine/tests/benchmarks/bazant_zhou_2002.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "The fall of the upper part of the North Tower on the lower part as a spring (engine 2D linear time history): lowest displacement and peak force over the weight",
+          "unit": "m",
+          "references": [
+            {
+              "source": "The same Newmark scheme on the one degree of freedom in standard-library Python (research/case-studies/bazant-zhou-2002/reference.py)",
+              "location": "research/case-studies/bazant-zhou-2002/reference-results/reference.json /drop/minUy",
+              "value": -0.2516720924,
+              "unit": "m"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-08,
+            "justification": "Same scheme and step on both sides; ten digits in reference.json (observed 2.7e-10).",
+            "evidence": "research/case-studies/bazant-zhou-2002/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/bazant_zhou_2002.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*drop_err,\\s*(1e\\-8)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py integrates its own one-degree-of-freedom Newmark loop; the engine runs its production 2D time history.",
+          "exemption": {
+            "kind": "single-reference",
+            "issue": 1481,
+            "reviewed": "Added with the Bažant and Zhou (2002) research page",
+            "reason": "The paper gives the elastic overload in closed form only; that comparison is the eq1 quantity."
+          }
+        },
+        {
+          "quantity": "Peak force of the fall over the weight from the engine's time history against the paper's Eq. 1",
+          "unit": "-",
+          "references": [
+            {
+              "source": "Z. P. Bažant and Y. Zhou (2002), Eq. 1 evaluated at the printed m = 58 000 t, h = 3.7 m, C = 71 GN/m (reference.py)",
+              "location": "research/case-studies/bazant-zhou-2002/reference-results/reference.json /paper/overload/value",
+              "value": 31.40405891,
+              "unit": "-"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.0001,
+            "justification": "The impact is a one-step pulse of a step of T/4000 and the peak is read at step times, so the engine's discrete history approaches the energy balance of Eq. 1 to a few parts in 100 000 (observed 2.4e-05).",
+            "evidence": "research/case-studies/bazant-zhou-2002/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/bazant_zhou_2002.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*eq1_err,\\s*(1e\\-4)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "A closed-form energy balance against a step-by-step time integration.",
+          "exemption": {
+            "kind": "single-reference",
+            "issue": 1481,
+            "reviewed": "Added with the Bažant and Zhou (2002) research page",
+            "reason": "Eq. 1 is the only statement of this quantity in the paper."
+          }
+        },
+        {
+          "quantity": "Periods of the three lowest modes of the tower as a uniform cantilever with consistent mass (engine 2D modal analysis)",
+          "unit": "s",
+          "references": [
+            {
+              "source": "Subspace iteration on reference.py's own frame assembly",
+              "location": "research/case-studies/bazant-zhou-2002/reference-results/reference.json /tower/periods/0",
+              "value": 13.99999998,
+              "unit": "s"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-08,
+            "justification": "Converged eigenpairs of the same discrete model (observed 2e-10).",
+            "evidence": "research/case-studies/bazant-zhou-2002/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/bazant_zhou_2002.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*mode_err,\\s*(1e\\-8)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py assembles its own Euler-Bernoulli members and consistent mass.",
+          "exemption": {
+            "kind": "single-reference",
+            "issue": 1481,
+            "reviewed": "Added with the Bažant and Zhou (2002) research page",
+            "reason": "The paper gives only the first period, which the tower was built to; that is the calibration quantity."
+          }
+        },
+        {
+          "quantity": "Static stiffness of the tower at the impact node and the equivalent mass it gives",
+          "unit": "kN/m",
+          "references": [
+            {
+              "source": "reference.py's static solve of the same cantilever",
+              "location": "research/case-studies/bazant-zhou-2002/reference-results/reference.json /tower/stiffnessAtImpact",
+              "value": 28400290.21,
+              "unit": "kN/m"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-08,
+            "justification": "Same discrete model; round-off and ten digits (observed 2.2e-10).",
+            "evidence": "research/case-studies/bazant-zhou-2002/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/bazant_zhou_2002.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*stiff_err,\\s*(1e\\-8)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "Independent assembly and banded Cholesky in reference.py.",
+          "exemption": {
+            "kind": "single-reference",
+            "issue": 1481,
+            "reviewed": "Added with the Bažant and Zhou (2002) research page",
+            "reason": "The paper's equivalent mass is the calibration target, checked in the calibration quantity."
+          }
+        },
+        {
+          "quantity": "First period and equivalent-mass fraction of the engine's tower against the paper's T1 = 14 s and Meq = 44 %",
+          "unit": "s",
+          "references": [
+            {
+              "source": "Z. P. Bažant and Y. Zhou (2002), Appendix I, p. 10",
+              "location": "research/case-studies/bazant-zhou-2002/reference-results/paper-data.json /printed/aircraft/periodS",
+              "value": 14,
+              "unit": "s"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-06,
+            "justification": "The bending stiffness comes from the exact first eigenvalue of a continuous uniform cantilever; 50 cubic members reproduce it to a few parts in a billion (observed 2.9e-09).",
+            "evidence": "research/case-studies/bazant-zhou-2002/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/bazant_zhou_2002.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*calib_err,\\s*(1e\\-6)\\)"
+            }
+          ],
+          "independent_of_derivation": false,
+          "independence_note": "The tower is built to the paper's two values; the check confirms the discrete model reaches them.",
+          "exemption": {
+            "kind": "single-reference",
+            "issue": 1481,
+            "reviewed": "Added with the Bažant and Zhou (2002) research page",
+            "reason": "A calibration check: the paper gives these two values and nothing else about the tower's stiffness."
+          }
+        },
+        {
+          "quantity": "Horizontal displacement history at the impact node and at the top after the aircraft's impulse (engine 2D linear time history)",
+          "unit": "m",
+          "references": [
+            {
+              "source": "reference.py's Newmark integration of its own assembly",
+              "location": "research/case-studies/bazant-zhou-2002/reference-results/reference.json /tower/firstSwing",
+              "value": 0.4442445787,
+              "unit": "m"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-08,
+            "justification": "Same scheme and step on the same discrete model (observed 2.1e-09).",
+            "evidence": "research/case-studies/bazant-zhou-2002/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/bazant_zhou_2002.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*hist_err,\\s*(1e\\-8)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "Independent assembly, factorisation and time stepping in reference.py.",
+          "exemption": {
+            "kind": "single-reference",
+            "issue": 1481,
+            "reviewed": "Added with the Bažant and Zhou (2002) research page",
+            "reason": "The paper estimates the sway with one mode only; the comparison with its 0.4 m is in published_comparison.json."
+          }
+        },
+        {
+          "quantity": "The paper's closed forms evaluated in the engine test",
+          "unit": "-",
+          "references": [
+            {
+              "source": "The same closed forms in reference.py",
+              "location": "research/case-studies/bazant-zhou-2002/reference-results/reference.json /paper/energyRatio/value",
+              "value": 8.420904,
+              "unit": "-"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-09,
+            "justification": "Same formulas in two languages; ten digits in reference.json (observed 4.5e-10).",
+            "evidence": "research/case-studies/bazant-zhou-2002/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/bazant_zhou_2002.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*closed_err,\\s*(1e\\-9)\\)"
+            }
+          ],
+          "independent_of_derivation": false,
+          "independence_note": "Both sides evaluate the paper's formulas; the printed values are compared in published_comparison.json.",
+          "exemption": {
+            "kind": "single-reference",
+            "issue": 1481,
+            "reviewed": "Added with the Bažant and Zhou (2002) research page",
+            "reason": "A transcription check between the two languages; the paper's printed values are the comparison that matters."
+          }
+        }
+      ]
     }
   ]
 }

@@ -1,0 +1,10 @@
+{
+  "what": "paper-data.json: the paper's printed inputs and results (Eqs. 1 to 7, the free fall, Appendices I to III), transcribed by hand from the authors' version of Z. P. Ba\u017eant and Y. Zhou (2002) posted at MIT. reference.json: the paper's closed forms with the spread of their rounded inputs, the fall on the spring and the tower's modes, stiffness and impact history, by ../reference.py (stdlib Python, no engine code), from engine/tests/benchmarks/bazant_zhou_2002.json written by ../model.py. published_comparison.json: the printed values against the closed forms and the engine's time histories, written by engine/tests/benchmarks/bazant_zhou_2002.rs. No text, figures or external code copied.",
+  "source": "../reference.py, ../model.py and ../README.md",
+  "command": "python3 -I research/case-studies/bazant-zhou-2002/model.py && python3 -I research/case-studies/bazant-zhou-2002/reference.py",
+  "files_sha256": {
+    "paper-data.json": "dd553e9195974413c05c936867e5619c9117a77bc9c197f26a0dd2e01876eb6d",
+    "published_comparison.json": "e3a8c71892f3071c5f3b7264948907a9fcff4f4192d426a98aeb16b5ab38fd88",
+    "reference.json": "1c8181ad1a637cbb7b1e9c8495004510b43ebc0cae477c7645cd24c7a87ccc51"
+  }
+}

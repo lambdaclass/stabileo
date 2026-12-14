@@ -1,0 +1,172 @@
+{
+  "checks": [
+    {
+      "computed": 31.404827174,
+      "id": "overload",
+      "metric": "relative difference",
+      "name": "overload of the fall, the engine's time history",
+      "observed": 0.01305894109677423,
+      "passed": true,
+      "reference": 31.0,
+      "source": "p. 4, Eq. 1: Pdyn/P0 = 31",
+      "tolerance": 0.0303028,
+      "unit": ""
+    },
+    {
+      "computed": 2.105226,
+      "id": "per-floor",
+      "metric": "relative difference",
+      "name": "energy released by a fall of one storey",
+      "observed": 0.002488571428571406,
+      "passed": true,
+      "reference": 2.1,
+      "source": "p. 7, Eq. 3: m g h = 2.1",
+      "tolerance": 0.0460602,
+      "unit": "GN·m"
+    },
+    {
+      "computed": 4.210452,
+      "id": "release",
+      "metric": "relative difference",
+      "name": "energy released by a fall of two storeys",
+      "observed": 0.002488571428571406,
+      "passed": true,
+      "reference": 4.2,
+      "source": "p. 7, Eq. 3: Wg = 4.2",
+      "tolerance": 0.0341555,
+      "unit": "GN·m"
+    },
+    {
+      "computed": 8.420904,
+      "id": "energy-ratio",
+      "metric": "relative difference",
+      "name": "released over dissipated energy",
+      "observed": 0.002488571428571406,
+      "passed": true,
+      "reference": 8.4,
+      "source": "p. 7, Eq. 3: Wg/Wp = 8.4",
+      "tolerance": 0.141786,
+      "unit": ""
+    },
+    {
+      "computed": 8.92830202,
+      "id": "free-fall",
+      "metric": "relative difference",
+      "name": "free fall from the top to the heap",
+      "observed": 0.0001901433370660059,
+      "passed": true,
+      "reference": 8.93,
+      "source": "p. 7: t = 8.93",
+      "tolerance": 0.0011995,
+      "unit": "s"
+    },
+    {
+      "computed": 0.868523065,
+      "id": "storey-fall",
+      "metric": "relative difference",
+      "name": "free fall through one storey",
+      "observed": 0.0016976264367816237,
+      "passed": true,
+      "reference": 0.87,
+      "source": "p. 14: t = 0.87",
+      "tolerance": 0.0125269,
+      "unit": "s"
+    },
+    {
+      "computed": 0.69822695,
+      "id": "v0-kmh",
+      "metric": "relative difference",
+      "name": "velocity given to the upper part by the aircraft",
+      "observed": 0.00253292857142849,
+      "passed": true,
+      "reference": 0.7,
+      "source": "p. 10, Appendix I: v0 = 0.7",
+      "tolerance": 0.0869393,
+      "unit": "km/h"
+    },
+    {
+      "computed": 0.193951931,
+      "id": "v0-ms",
+      "metric": "relative difference",
+      "name": "velocity given to the upper part by the aircraft",
+      "observed": 0.02079963684210522,
+      "passed": true,
+      "reference": 0.19,
+      "source": "p. 10, Appendix I: v0 = 0.19",
+      "tolerance": 0.0418265,
+      "unit": "m/s"
+    },
+    {
+      "computed": 0.432157719,
+      "id": "w0",
+      "metric": "relative difference",
+      "name": "largest sway at the impact, v0 T1 / 2 pi",
+      "observed": 0.08039429749999993,
+      "passed": true,
+      "reference": 0.4,
+      "source": "p. 10, Appendix I: w0 = 0.4",
+      "tolerance": 0.176779,
+      "unit": "m"
+    },
+    {
+      "computed": 320.05125,
+      "id": "fmax",
+      "metric": "relative difference",
+      "name": "largest horizontal reaction of the pivoting upper part",
+      "observed": 0.00016015624999994317,
+      "passed": true,
+      "reference": 320.0,
+      "source": "pp. 12-13, Appendix II, Eqs. 5 to 7: Fmax = 320",
+      "tolerance": 0.0213721,
+      "unit": "MN"
+    },
+    {
+      "computed": 31.2,
+      "id": "fp",
+      "metric": "relative difference",
+      "name": "plastic shear resistance of the columns of one floor",
+      "observed": 0.006451612903225784,
+      "passed": true,
+      "reference": 31.0,
+      "source": "pp. 12-13, Appendix II, Eqs. 5 to 7: Fp = 31",
+      "tolerance": 0.252393,
+      "unit": "MN"
+    },
+    {
+      "computed": 10.258052885,
+      "id": "pivot-ratio",
+      "metric": "relative difference",
+      "name": "horizontal reaction over the plastic shear resistance",
+      "observed": 0.004072535436893304,
+      "passed": true,
+      "reference": 10.3,
+      "source": "pp. 12-13, Appendix II, Eqs. 5 to 7: Fmax/Fp = 10.3",
+      "tolerance": 0.28513,
+      "unit": ""
+    },
+    {
+      "computed": 2.785736638,
+      "id": "theta",
+      "metric": "relative difference",
+      "name": "inclination at which the columns start to shear",
+      "observed": 0.0050940578571428185,
+      "passed": true,
+      "reference": 2.8,
+      "source": "pp. 12-13, Appendix II, Eqs. 5 to 7: θ = 2.8",
+      "tolerance": 0.0227507,
+      "unit": "°"
+    },
+    {
+      "computed": 0.444244579,
+      "id": "w0-engine",
+      "metric": "relative difference",
+      "name": "largest sway at the impact, first swing of the engine's tower",
+      "observed": 0.11061144749999988,
+      "passed": true,
+      "reference": 0.4,
+      "source": "p. 10, Appendix I: w0 = 0.4",
+      "tolerance": 0.176779,
+      "unit": "m"
+    }
+  ]
+}
