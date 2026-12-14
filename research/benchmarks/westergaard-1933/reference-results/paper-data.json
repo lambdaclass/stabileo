@@ -1,0 +1,204 @@
+{
+ "source": "H. M. Westergaard, Water pressures on dams during earthquakes, Transactions of the American Society of Civil Engineers 98 (1933) 418-433 (Paper No. 1835; published in Proceedings, November 1931). Read in full from the scan of the volume at the Internet Archive, item sim_american-society-of-civil-engineers-transactions_1933_98.",
+ "constants": {
+  "unitWeightWaterTonFt3": 0.03125,
+  "bulkModulusTonFt2": 21600,
+  "bulkModulusPsi": 300000,
+  "gFtS2": 32.2,
+  "concreteWeightLbFt3": 144,
+  "concreteModulusPsi": 2000000,
+  "tonLb": 2000,
+  "pages": {
+   "constants": "p. 422, Eqs. 10",
+   "concrete": "p. 419 and p. 433"
+  }
+ },
+ "printed": {
+  "soundSpeedFtS": {
+   "value": 4718,
+   "page": "p. 422"
+  },
+  "preliminaryPressureTonFt2": {
+   "value": 3.13,
+   "alpha": 0.1,
+   "periodS": 1.3333333333333333,
+   "page": "p. 423, Eq. 12 with beta = 1"
+  },
+  "quarterWaveFt": {
+   "value": 1180,
+   "periodS": 1,
+   "page": "p. 425"
+  },
+  "damAmplitudeFt": {
+   "value": 0.145,
+   "alpha": 0.1,
+   "periodS": 1.3333333333333333,
+   "page": "p. 426, Eq. 24"
+  },
+  "table1": {
+   "depthFt": 200,
+   "distancesFt": [
+    0.1,
+    1,
+    5,
+    10,
+    20
+   ],
+   "movementFt": [
+    0.724,
+    0.511,
+    0.363,
+    0.299,
+    0.235
+   ],
+   "page": "p. 426, Table 1 (Eq. 30)"
+  },
+  "halfDepthRatio": {
+   "value": 0.814,
+   "depthFt": 600,
+   "periodS": 1.3333333333333333,
+   "page": "p. 427"
+  },
+  "beamPeriod": {
+   "heightFt": 200,
+   "baseOverHeight": 0.8,
+   "valueS": 0.125,
+   "page": "p. 419"
+  },
+  "bodyOfWater": {
+   "value": 0.875,
+   "page": "p. 432, Eq. 53 (7/8)"
+  },
+  "bodyOfConcrete": {
+   "value": 0.38,
+   "page": "p. 433, Eq. 54"
+  },
+  "kFitted": {
+   "value": 0.0255,
+   "page": "p. 431"
+  },
+  "table2": {
+   "page": "p. 428, Table 2",
+   "periodS": 1.3333333333333333,
+   "alpha": 0.1,
+   "columns": [
+    "small",
+    200,
+    600,
+    800
+   ],
+   "items": {
+    "1": {
+     "name": "p0/(alpha h)",
+     "unit": "ton/ft³",
+     "values": [
+      0.023202,
+      0.023407,
+      0.025254,
+      0.027257
+     ]
+    },
+    "2": {
+     "name": "p0 at alpha = 0.1",
+     "unit": "ton/ft²",
+     "values": [
+      null,
+      0.468,
+      1.515,
+      2.181
+     ]
+    },
+    "3": {
+     "name": "Q0/(alpha h²)",
+     "unit": "ton/ft³",
+     "values": [
+      0.016961,
+      0.017094,
+      0.018286,
+      0.019576
+     ]
+    },
+    "4": {
+     "name": "Q0 at alpha = 0.1",
+     "unit": "ton/ft",
+     "values": [
+      null,
+      68.4,
+      658.3,
+      1253
+     ]
+    },
+    "5": {
+     "name": "M0/(alpha h³)",
+     "unit": "ton/ft³",
+     "values": [
+      0.0068089,
+      0.0068576,
+      0.0072947,
+      0.0077666
+     ]
+    },
+    "6": {
+     "name": "M0 at alpha = 0.1",
+     "unit": "ft·ton/ft",
+     "values": [
+      null,
+      5486,
+      157600,
+      397600
+     ]
+    },
+    "7": {
+     "name": "C = 15 M0/(4 alpha h³)",
+     "unit": "ton/ft³",
+     "values": [
+      0.025533,
+      0.025716,
+      0.027355,
+      0.029125
+     ]
+    },
+    "8": {
+     "name": "K = C sqrt(1 - 0.72 (h/1000T)²)",
+     "unit": "ton/ft³",
+     "values": [
+      0.025533,
+      0.025507,
+      0.025282,
+      0.025068
+     ]
+    },
+    "9": {
+     "name": "p0/(alpha h) by Eq. 49",
+     "unit": "ton/ft³",
+     "values": [
+      0.0255,
+      0.0257,
+      0.0276,
+      0.0296
+     ]
+    },
+    "10": {
+     "name": "Q0/(alpha h²) by Eq. 49",
+     "unit": "ton/ft³",
+     "values": [
+      0.017,
+      0.0171,
+      0.0184,
+      0.0198
+     ]
+    },
+    "11": {
+     "name": "M0/(alpha h³) by Eq. 49",
+     "unit": "ton/ft³",
+     "values": [
+      0.0068,
+      0.00686,
+      0.00736,
+      0.0079
+     ]
+    }
+   }
+  }
+ }
+}
