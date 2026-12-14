@@ -39,7 +39,7 @@ async function translateLikeABrowser(page: Page): Promise<void> {
 async function boot(page: Page, example: string) {
   await page.addInitScript(() => localStorage.setItem('liveCalc', 'false'));
   await page.goto('/app/basic?e2e=1');
-  await page.waitForFunction(() => !!window.__stabileoActions, null, { timeout: 60_000 });
+  await page.waitForFunction(() => !!window.__stabileoActions, null, { timeout: 30_000 });
   await page.evaluate((ex) => window.__stabileoActions.loadExample(ex), example);
 }
 
@@ -76,7 +76,7 @@ test.describe('@smoke advanced mode readouts', () => {
     await expect(page.locator('html')).not.toHaveAttribute('translate', 'no');
     await page.goto('/app/basic?e2e=1');
     await expect(page.locator('html')).toHaveAttribute('translate', 'no');
-    await page.waitForFunction(() => !!window.__stabileoActions, null, { timeout: 60_000 });
+    await page.waitForFunction(() => !!window.__stabileoActions, null, { timeout: 30_000 });
     await expect(page.locator('html')).toHaveAttribute('translate', 'no');
   });
 

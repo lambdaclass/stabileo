@@ -46,7 +46,7 @@ test.describe('@smoke the editor header at every desktop width', () => {
     test(`${mode}: signed in, nothing leaves the header and the tab keeps its name`, async ({ page }) => {
       await signedIn(page);
       await page.goto(`/app/${mode}?e2e=1`);
-      await page.waitForFunction(() => !!window.__stabileoActions, null, { timeout: 60_000 });
+      await page.waitForFunction(() => !!window.__stabileoActions, null, { timeout: 30_000 });
       await page.evaluate(() => window.__stabileoActions.loadExample('portal-frame'));
       await expect(page.getByTestId('account-button')).toContainText('Bautista Chesta');
       for (const width of [800, 900, 1024, 1100, 1180, 1246, 1280, 1366, 1440, 1920]) {
@@ -63,7 +63,7 @@ test.describe('@smoke the editor header at every desktop width', () => {
     await signedIn(page);
     await page.setViewportSize({ width: 1920, height: 900 });
     await page.goto('/app/basic?e2e=1');
-    await page.waitForFunction(() => !!window.__stabileoActions, null, { timeout: 60_000 });
+    await page.waitForFunction(() => !!window.__stabileoActions, null, { timeout: 30_000 });
     const button = page.getByTestId('tb-feedback');
     await expect(button).toHaveText('Contactanos');
     expect((await button.boundingBox())!.height).toBeLessThanOrEqual(26);
