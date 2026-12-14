@@ -12,7 +12,7 @@ export const BASIS_DEFAULTS = { group: 'B' as Group };
 
 export type Roughness = 'R1' | 'R2' | 'R3' | 'R4';
 export type Topography = 'T1' | 'T2' | 'T3' | 'T4' | 'T5a' | 'T5b';
-export interface NtcWindInput { vr?: number; roughness?: Roughness; topography?: Topography; directions?: Axes }
+export interface NtcWindInput { vr?: number; colonia?: { alcaldia: string; name: string }; roughness?: Roughness; topography?: Topography; directions?: Axes }
 export const WIND_DEFAULTS = { roughness: 'R3' as Roughness, topography: 'T3' as Topography };
 
 export type SeismicZone = 'A' | 'B' | 'C';

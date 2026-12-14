@@ -64,6 +64,17 @@ describe('the previews show the values the plan uses', () => {
     expect(render(NtcWindInput, { props: { value: {}, onchange } }).body).not.toContain('ntc-wind-bands');
     expect(render(NtcWindInput, { props: { value: { vr: 36, roughness: 'R2' }, onchange } }).body).toContain('0.674');
   });
+  it('NTC-Viento: a colonia gives VR at the period of the group chosen in the combinations pane', () => {
+    setLocale('en');
+    const value = { colonia: { alcaldia: 'Álvaro Obregón', name: 'Corpus Christy' } };
+    const html = (group: string) => render(NtcWindInput, { props: { value, onchange, codeInputs: { 'ntc23-basis': { group }, 'ntc23-wind': value } } }).body;
+    expect(html('A')).toContain('value="39.53"');
+    expect(html('B')).toContain('value="35.03"');
+    expect(html('B')).toContain('ntc-wind-colonia-vr');
+    expect(html('B')).toContain('ntc-wind-bands');
+    expect(codeInputStatus('wind', value, { 'ntc23-basis': { group: 'A' } })).toEqual({ symbol: 'VR', value: 39.53, kind: 'speed' });
+    expect(codeInputStatus('wind', value)).toEqual({ symbol: 'VR', value: 35.03, kind: 'speed' });
+  });
 });
 
 describe('the value beside wind and seismic for the Latin American families', () => {

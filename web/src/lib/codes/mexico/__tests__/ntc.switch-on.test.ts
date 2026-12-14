@@ -6,6 +6,7 @@ import { EngineMessageError } from '../../message';
 import { ntcService, ntcStrength } from '../ntc-combinations';
 import { findNtcOccupancy, ntcOccupancies, ntcRoofLive, ratiosOf, reduceNtc } from '../ntc-loads';
 import { basePressure, frz } from '../ntc-wind';
+import { ALCALDIAS, RETURN_PERIOD, coloniaSpeeds, coloniaVr, coloniasOf } from '../ntc-colonias';
 import { hailLoad, slopeFactor } from '../ntc-hail';
 import { accidentalShare, heightLimit, overstrength, qPrime, storeyForces } from '../ntc-seismic';
 
@@ -130,5 +131,44 @@ describe('the NTC family plans a frame', () => {
     const p = buildLoadPlan(planInput('mexico', { wind, codeInputs: { 'ntc23-wind': { vr: 36, directions: { x: true, y: false } } } }));
     expect(p.blockedKeys).toEqual([]);
     expect(p.cases.filter((c) => c.type === 'W')).toHaveLength(2);
+  });
+  it('VR of a colonia from Tabla A.1, at the return period of the structure\'s group, over any VR typed', () => {
+    const wind = { enabled: true, basicSpeed: 36, exposure: 'B', enclosure: 'enclosed', siteAltitudeM: 0, kzt: 1, kztSurveyed: false, roofSlopeDeg: 0, rigid: true, directions: { x: true, y: false } } as LoadPlanInput['wind'];
+    const colonia = { alcaldia: 'Álvaro Obregón', name: 'Corpus Christy' };
+    const at = (group: string, vr?: number) => buildLoadPlan(planInput('mexico', { wind, codeInputs: { 'ntc23-basis': { group }, 'ntc23-wind': { colonia, ...(vr ? { vr } : {}) } } }));
+    const typed = (group: string, vr: number) => buildLoadPlan(planInput('mexico', { wind, codeInputs: { 'ntc23-basis': { group }, 'ntc23-wind': { vr } } }));
+    for (const [group, vr] of [['A', 39.53], ['B', 35.03], ['temporary', 29.83]] as const) {
+      const p = at(group, 20);
+      expect(p.blockedKeys).toEqual([]);
+      expect(p.factors.windQh!.value).toBeCloseTo(typed(group, vr).factors.windQh!.value, 9);
+      expect(p.derivation.find((m) => m.key === 'loads.ntc.wind.derivation.colonia')?.params).toMatchObject({ colonia: 'Corpus Christy', vr, period: RETURN_PERIOD[group] });
+    }
+    const unknown = buildLoadPlan(planInput('mexico', { wind, codeInputs: { 'ntc23-wind': { colonia: { alcaldia: 'Álvaro Obregón', name: 'Atlántida' }, vr: 30 } } }));
+    expect(unknown.blockedKeys.map((m) => m.key)).toEqual(['loadPlan.blocked.invalidCodeInput']);
+  });
+});
+
+describe('NTC-Viento 2023 Tabla A.1, VR by colonia', () => {
+  it('sixteen alcaldías, 1513 colonias, each faster at a longer return period', () => {
+    expect(ALCALDIAS).toHaveLength(16);
+    expect(ALCALDIAS.reduce((n, a) => n + coloniasOf(a).length, 0)).toBe(1513);
+    for (const a of ALCALDIAS) for (const name of coloniasOf(a)) {
+      const v = coloniaSpeeds({ alcaldia: a, name })!;
+      expect(v[10] < v[50] && v[50] < v[200], `${a} / ${name}`).toBe(true);
+    }
+  });
+
+  it('rows read from the printed pages, a name the table repeats kept apart', () => {
+    expect(coloniaSpeeds({ alcaldia: 'Álvaro Obregón', name: '2da Ampliación La Mexicana' })).toEqual({ 10: 28.93, 50: 33.83, 200: 38.06 });
+    expect(coloniaSpeeds({ alcaldia: 'Álvaro Obregón', name: 'Lomas de Cápula' })).toEqual({ 10: 28.47, 50: 33.2, 200: 37.28 });
+    expect(coloniaSpeeds({ alcaldia: 'Álvaro Obregón', name: 'Las Águilas II Parque' })).toEqual({ 10: 29.99, 50: 35.24, 200: 39.76 });
+    expect(coloniaSpeeds({ alcaldia: 'Álvaro Obregón', name: 'Las Águilas II Parque (2)' })).toEqual({ 10: 29.37, 50: 34.43, 200: 38.79 });
+    expect(coloniasOf('Xochimilco').every((n) => !/PARA|POR|NORMA/.test(n))).toBe(true);
+  });
+
+  it('200 years for Group A, 50 for Group B, 10 for temporary buildings', () => {
+    const c = { alcaldia: 'Álvaro Obregón', name: 'Corpus Christy' };
+    expect([coloniaVr(c, 'A'), coloniaVr(c, 'B'), coloniaVr(c, 'temporary')]).toEqual([39.53, 35.03, 29.83]);
+    expect(coloniaVr({ alcaldia: 'Coyoacán', name: 'Corpus Christy' }, 'B')).toBeUndefined();
   });
 });

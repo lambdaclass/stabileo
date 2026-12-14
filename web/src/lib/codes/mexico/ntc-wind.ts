@@ -4,6 +4,7 @@ import { windDirectionsOf, type LevelMass, type LoadPlanInput, type PlanSink } f
 import { levelLoads, type WindDirection } from '../../engine/loads/wind-cases';
 import { MX_ADAPTER, WIND_DEFAULTS, codeInput, groupOf, type NtcWindInput, type Roughness, type Topography } from './inputs';
 import { NTC_VIENTO } from './refs';
+import { RETURN_PERIOD, coloniaVr } from './ntc-colonias';
 import { invalidField } from '../families/code-input-guard';
 
 /** Tabla 3.1.3.2.1: c, α and δ (m) by roughness. */
@@ -62,17 +63,24 @@ export function planNtcWind(input: LoadPlanInput, levels: LevelMass[], sink: Pla
   const lv = region ? levels.map((l) => ({ ...l, nodeIds: l.nodeIds.filter((id) => region.has(id)) })).filter((l) => l.nodeIds.length > 0) : levels;
   const nodes = [...input.model.nodes.values()].filter((n) => !region || region.has(n.id));
   if (!nodes.length || !lv.length) { sink.unsupportedKeys.push(msg('loadPlan.note.windEmptyRegion')); return { windQh: undefined }; }
-  if (!(wi.vr !== undefined && wi.vr > 0)) { sink.blockedKeys.push(msg('loads.ntc.wind.blocked.vr')); return { windQh: undefined }; }
-  const roughness = wi.roughness ?? WIND_DEFAULTS.roughness, topography = wi.topography ?? WIND_DEFAULTS.topography;
   const group = groupOf(input);
+  const fromColonia = wi.colonia ? coloniaVr(wi.colonia, group) : undefined;
+  if (wi.colonia && fromColonia === undefined) { sink.blockedKeys.push(msg('loadPlan.blocked.invalidCodeInput', { field: 'colonia', value: `${wi.colonia.alcaldia} / ${wi.colonia.name}` })); return { windQh: undefined }; }
+  const vr = fromColonia ?? wi.vr;
+  if (!(vr !== undefined && vr > 0)) { sink.blockedKeys.push(msg('loads.ntc.wind.blocked.vr')); return { windQh: undefined }; }
+  const roughness = wi.roughness ?? WIND_DEFAULTS.roughness, topography = wi.topography ?? WIND_DEFAULTS.topography;
   const base = Math.min(...levels.map((l) => l.elevation));
   const h = Math.max(...lv.map((l) => l.elevation)) - base;
   const xs = nodes.map((n) => n.x), ys = nodes.map((n) => n.y);
   const bx = Math.max(...xs) - Math.min(...xs), by = Math.max(...ys) - Math.min(...ys);
   sink.refs.push(NTC_VIENTO('3.1.1', 'velocidad de diseño VD'), NTC_VIENTO('Tabla 3.1.3.2.1', 'valores de c, α y δ'), NTC_VIENTO('Tabla 3.1.4.1.1', 'factor FT'),
     NTC_VIENTO('5.1.2', 'presiones exteriores'), NTC_VIENTO('Tabla 5.2.1.1.1', 'coeficientes de presión exterior'));
-  sink.derivation.push(msg('loads.ntc.wind.derivation.speed', { vr: round(wi.vr, 2), period: group === 'A' ? 200 : group === 'temporary' ? 10 : 50, roughness, topography, ft: TOPOGRAPHY[topography] }));
-  sink.derivation.push(msg('loads.ntc.wind.derivation.top', { h: round(h, 2), q: round(basePressure(wi.vr, roughness, topography, h), 3) }));
+  if (wi.colonia) {
+    sink.refs.push(NTC_VIENTO('Tabla A.1', 'VR por colonia'));
+    sink.derivation.push(msg('loads.ntc.wind.derivation.colonia', { colonia: wi.colonia.name, alcaldia: wi.colonia.alcaldia, period: RETURN_PERIOD[group], vr: round(vr, 2) }));
+  }
+  sink.derivation.push(msg('loads.ntc.wind.derivation.speed', { vr: round(vr, 2), period: RETURN_PERIOD[group], roughness, topography, ft: TOPOGRAPHY[topography] }));
+  sink.derivation.push(msg('loads.ntc.wind.derivation.top', { h: round(h, 2), q: round(basePressure(vr, roughness, topography, h), 3) }));
   if (wi.roughness === undefined) sink.assumptions.push(msg('loads.ntc.wind.assumption.roughness', { roughness }));
   if (wi.topography === undefined) sink.assumptions.push(msg('loads.ntc.wind.assumption.topography'));
   sink.assumptions.push(msg('loads.ntc.wind.assumption.walls'));
@@ -83,7 +91,7 @@ export function planNtcWind(input: LoadPlanInput, levels: LevelMass[], sink: Pla
     const senses = dirs.filter((d) => d.endsWith(axis));
     if (!senses.length) continue;
     const across = axis === 'x' ? by : bx;
-    const storeys = storeyWind(lv, base, across, h, wi.vr, roughness, topography);
+    const storeys = storeyWind(lv, base, across, h, vr, roughness, topography);
     for (const s of storeys) {
       sink.derivation.push(msg('loads.ntc.wind.derivation.level', { dir: axis.toUpperCase(), level: round(s.elevation, 2), z0: round(s.z0, 2), z1: round(s.z1, 2), b: round(across, 2), force: round(s.force, 2) }));
     }
@@ -100,5 +108,5 @@ export function planNtcWind(input: LoadPlanInput, levels: LevelMass[], sink: Pla
   }
   if (input.wind.structure && input.wind.structure.kind !== 'building') sink.unsupportedKeys.push(msg('loads.ntc.wind.note.notBuilding'));
   sink.unsupportedKeys.push(msg('loads.ntc.wind.note.notCovered'));
-  return { windQh: fromProject(basePressure(wi.vr, roughness, topography, h) * 1000, 'N/m²') };
+  return { windQh: fromProject(basePressure(vr, roughness, topography, h) * 1000, 'N/m²') };
 }
