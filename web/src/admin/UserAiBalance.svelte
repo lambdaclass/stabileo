@@ -3,7 +3,7 @@
   import { adminAuth } from './admin-auth.svelte';
   import { adminErrorText } from './error-text';
   import { formatDateTime } from './format';
-  import { formatBalance } from '../lib/ai/balance-format';
+  import { TOKEN_MICROS, formatBalance, formatTokens } from '../lib/ai/balance-format';
   import { t } from '../lib/i18n';
 
   let { accountId }: { accountId: string } = $props();
@@ -11,10 +11,10 @@
   let account = $state<AdminAiAccount | null>(null);
   let error = $state<string | null>(null);
   let busy = $state(false);
-  let dollars = $state<number | null>(null);
+  let tokens = $state<number | null>(null);
   let note = $state('');
 
-  const micros = $derived(dollars === null ? NaN : Math.round(dollars * 1_000_000));
+  const micros = $derived(tokens === null || !Number.isInteger(tokens) ? NaN : tokens * TOKEN_MICROS);
   const valid = $derived(Number.isFinite(micros) && micros !== 0 && note.trim() !== '');
 
   async function load(id: string) {
@@ -37,7 +37,7 @@
     busy = true;
     try {
       await adminAuth.call(() => adminApi.aiGrant(accountId, micros, note.trim()));
-      dollars = null;
+      tokens = null;
       note = '';
       await load(accountId);
     } catch (err) {
@@ -53,13 +53,13 @@
 {#if account}
   <dl class="adm-fields">
     <dt>{t('admin.ai.balance')}</dt>
-    <dd class="mono" data-testid="admin-ai-balance">{formatBalance(account.balance_micros, 'en')}</dd>
+    <dd class="mono" data-testid="admin-ai-balance">{formatTokens(account.balance_micros, 'en')} <span class="adm-muted">({formatBalance(account.balance_micros, 'en')})</span></dd>
   </dl>
 
   <form class="adm-ai-grant" onsubmit={grant}>
     <label>
       <span>{t('admin.ai.amount')}</span>
-      <input type="number" step="0.01" bind:value={dollars} disabled={busy} data-testid="admin-ai-amount" />
+      <input type="number" step="1" bind:value={tokens} disabled={busy} data-testid="admin-ai-amount" />
     </label>
     <label class="adm-ai-note">
       <span>{t('admin.ai.note')}</span>
@@ -73,7 +73,7 @@
     <ul class="adm-ai-entries" data-testid="admin-ai-entries">
       {#each account.entries as entry (entry.id)}
         <li>
-          <span class="mono">{formatBalance(entry.amount_micros, 'en')}</span>
+          <span class="mono">{formatTokens(entry.amount_micros, 'en', entry.amount_micros < 0 ? 'charge' : 'balance')}</span>
           <span>{t(`admin.ai.kind.${entry.kind}`)}{#if entry.note} · {entry.note}{/if}</span>
           <span class="adm-muted">{formatDateTime(entry.inserted_at)}</span>
         </li>

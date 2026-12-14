@@ -191,9 +191,26 @@ describe('the balance as the reader sees it', () => {
 describe('every Stabileo AI text is in every full dictionary', () => {
   it('has a non-empty text in es, en, pt, de, fr and tr', () => {
     const keys = Object.keys(en).filter((k) => k.startsWith('ai.service.') || k.startsWith('ai.source.'));
-    expect(keys.length).toBe(25);
+    expect(keys.length).toBe(26);
     for (const dict of [es, en, pt, de, fr, tr] as Array<Record<string, string>>) {
       for (const key of keys) expect(dict[key], key).toBeTruthy();
     }
+  });
+});
+
+describe('the balance in tokens', () => {
+  it('is a cent a token: a balance rounds down, a charge rounds up, a tenth below 10', async () => {
+    const { formatTokens, tokenAmount } = await import('../balance-format');
+    expect(tokenAmount(5_000_000)).toBe(500);
+    expect(tokenAmount(4_986_000)).toBe(498);
+    expect(tokenAmount(95_000)).toBe(9.5);
+    expect(tokenAmount(4_840)).toBe(0.4);
+    expect(tokenAmount(4_840, 'charge')).toBe(0.5);
+    expect(tokenAmount(12, 'charge')).toBe(0.1);
+    expect(tokenAmount(0, 'charge')).toBe(0);
+    expect(tokenAmount(-15_400, 'charge')).toBe(-1.5);
+    expect(formatTokens(10_000, 'en')).toBe('1 token');
+    expect(formatTokens(110_000_00, 'en')).toBe('1,100 tokens');
+    expect(formatTokens(0, 'en')).toBe('0 tokens');
   });
 });

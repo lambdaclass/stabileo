@@ -1,4 +1,5 @@
 export const SAME_AS_ENGLISH: readonly string[] = [
+  'ai.tokens.one',
   'admin.ads.kpi.ctr',
   'admin.ads.kpi.cpc',
   "admin.ads.channel.google",

@@ -183,18 +183,18 @@ describe('the admin settings store', () => {
     const { adminSettings } = await signedIn();
     on('GET /settings', () => json(200, { data: { user_login_enabled: true } }));
     await adminSettings.load();
-    expect(adminSettings.number('ai_margin_percent')).toBe(0);
+    expect(adminSettings.number('ai_token_value_micros')).toBe(0);
     expect(adminSettings.number('ai_signup_grant_micros')).toBe(0);
     expect(adminSettings.flag('ai_service_enabled')).toBe(false);
     expect(adminSettings.flag('ai_purchases_enabled')).toBe(false);
 
-    on('PUT /settings', () => json(200, { data: { user_login_enabled: true, ai_margin_percent: 10 } }));
-    const pending = adminSettings.setNumber('ai_margin_percent', 10);
-    expect(adminSettings.number('ai_margin_percent')).toBe(10);
+    on('PUT /settings', () => json(200, { data: { user_login_enabled: true, ai_token_value_micros: 8_000 } }));
+    const pending = adminSettings.setNumber('ai_token_value_micros', 8_000);
+    expect(adminSettings.number('ai_token_value_micros')).toBe(8_000);
     await expect(pending).resolves.toBe(true);
-    expect(seen.at(-1)).toEqual({ route: 'PUT /settings', body: { ai_margin_percent: 10 }, auth: 'Bearer admin-access-1' });
+    expect(seen.at(-1)).toEqual({ route: 'PUT /settings', body: { ai_token_value_micros: 8_000 }, auth: 'Bearer admin-access-1' });
 
-    on('PUT /settings', () => json(200, { data: { user_login_enabled: true, ai_margin_percent: 10, ai_signup_grant_micros: 2_000_000, ai_service_enabled: true } }));
+    on('PUT /settings', () => json(200, { data: { user_login_enabled: true, ai_token_value_micros: 8_000, ai_signup_grant_micros: 2_000_000, ai_service_enabled: true } }));
     await expect(adminSettings.setNumber('ai_signup_grant_micros', 2_000_000)).resolves.toBe(true);
     expect(adminSettings.number('ai_signup_grant_micros')).toBe(2_000_000);
     expect(adminSettings.flag('ai_service_enabled')).toBe(true);

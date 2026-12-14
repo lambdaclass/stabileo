@@ -1,22 +1,26 @@
 <script lang="ts">
   import { adminSettings } from './admin-settings.svelte';
   import { t, tp } from '../lib/i18n';
-  import { formatBalance } from '../lib/ai/balance-format';
+  import { TOKEN_MICROS, formatTokens } from '../lib/ai/balance-format';
 
-  let marginDraft = $state<number | null>(null);
+  let valueDraft = $state<number | null>(null);
   let grantDraft = $state<number | null>(null);
 
-  const margin = $derived(marginDraft ?? adminSettings.number('ai_margin_percent'));
-  const marginValid = $derived(Number.isInteger(margin) && margin >= 0 && margin <= 500);
-  const grantDollars = $derived(grantDraft ?? adminSettings.number('ai_signup_grant_micros') / 1_000_000);
-  const grantMicros = $derived(Math.round(grantDollars * 1_000_000));
-  const grantValid = $derived(Number.isFinite(grantDollars) && grantMicros >= 0 && grantMicros <= 100_000_000);
+  // What a token is worth at OpenRouter, in cents: the person pays one.
+  const savedMicros = $derived(adminSettings.number('ai_token_value_micros') || TOKEN_MICROS);
+  const valueCents = $derived(valueDraft ?? savedMicros / TOKEN_MICROS);
+  const valueMicros = $derived(Math.round(valueCents * TOKEN_MICROS));
+  const valueValid = $derived(Number.isFinite(valueCents) && valueMicros >= 1_000 && valueMicros <= 10_000);
+  const savedCents = $derived(savedMicros / TOKEN_MICROS);
+  const grantTokens = $derived(grantDraft ?? adminSettings.number('ai_signup_grant_micros') / TOKEN_MICROS);
+  const grantMicros = $derived(Math.round(grantTokens * TOKEN_MICROS));
+  const grantValid = $derived(Number.isFinite(grantTokens) && Number.isInteger(grantTokens) && grantMicros >= 0 && grantMicros <= 100_000_000);
   const on = $derived(adminSettings.flag('ai_service_enabled'));
   const purchasesOn = $derived(adminSettings.flag('ai_purchases_enabled'));
 
-  async function saveMargin() {
-    if (!marginValid || marginDraft === null) return;
-    if (await adminSettings.setNumber('ai_margin_percent', marginDraft)) marginDraft = null;
+  async function saveValue() {
+    if (!valueValid || valueDraft === null) return;
+    if (await adminSettings.setNumber('ai_token_value_micros', valueMicros)) valueDraft = null;
   }
 
   async function saveGrant() {
@@ -56,24 +60,24 @@
   <p class="adm-help">{t('admin.settings.aiPurchasesHelp')}</p>
 
   <label class="adm-limit">
-    <span>{t('admin.settings.aiMargin')}</span>
+    <span>{t('admin.settings.aiTokenValue')}</span>
     <input
-      type="number" min="0" max="500" step="1" value={margin}
-      oninput={(e) => (marginDraft = Number(e.currentTarget.value))}
+      type="number" min="0.1" max="1" step="0.01" value={valueCents}
+      oninput={(e) => (valueDraft = Number(e.currentTarget.value))}
       disabled={adminSettings.saving}
-      aria-invalid={!marginValid}
-      data-testid="admin-settings-ai-margin"
+      aria-invalid={!valueValid}
+      data-testid="admin-settings-ai-token-value"
     />
-    <button type="button" class="adm-btn" onclick={saveMargin} disabled={marginDraft === null || !marginValid || adminSettings.saving} data-testid="admin-settings-ai-margin-save">
+    <button type="button" class="adm-btn" onclick={saveValue} disabled={valueDraft === null || !valueValid || adminSettings.saving} data-testid="admin-settings-ai-token-value-save">
       {t('admin.settings.saveLimit')}
     </button>
   </label>
-  <p class="adm-help">{tp('admin.settings.aiMarginHelp', { n: adminSettings.number('ai_margin_percent') })}</p>
+  <p class="adm-help">{tp('admin.settings.aiTokenValueHelp', { value: savedCents.toLocaleString('en', { maximumFractionDigits: 2 }), margin: Math.round((1 - savedCents) * 100) })}</p>
 
   <label class="adm-limit">
     <span>{t('admin.settings.aiSignupGrant')}</span>
     <input
-      type="number" min="0" max="100" step="0.01" value={grantDollars}
+      type="number" min="0" max="10000" step="1" value={grantTokens}
       oninput={(e) => (grantDraft = Number(e.currentTarget.value))}
       disabled={adminSettings.saving}
       aria-invalid={!grantValid}
@@ -83,7 +87,7 @@
       {t('admin.settings.saveLimit')}
     </button>
   </label>
-  <p class="adm-help">{tp('admin.settings.aiSignupGrantHelp', { amount: formatBalance(adminSettings.number('ai_signup_grant_micros'), 'en') })}</p>
+  <p class="adm-help">{tp('admin.settings.aiSignupGrantHelp', { amount: formatTokens(adminSettings.number('ai_signup_grant_micros'), 'en') })}</p>
 </div>
 
 <style>

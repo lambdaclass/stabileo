@@ -1,7 +1,7 @@
 import { i18n, t, tp } from '../lib/i18n';
 import type { AuditEntry } from '../lib/api/admin';
 import { autoresearchCopy, fillCopy } from './autoresearch-copy';
-import { formatBalance } from '../lib/ai/balance-format';
+import { formatTokens } from '../lib/ai/balance-format';
 
 const SETTING_LABEL: Record<string, string> = {
   user_login_enabled: 'admin.settings.userLogin',
@@ -14,6 +14,7 @@ const SETTING_LABEL: Record<string, string> = {
   ai_service_enabled: 'admin.settings.aiService',
   ai_purchases_enabled: 'admin.settings.aiPurchases',
   ai_margin_percent: 'admin.settings.aiMargin',
+  ai_token_value_micros: 'admin.settings.aiTokenValue',
   ai_signup_grant_micros: 'admin.settings.aiSignupGrant',
 };
 
@@ -44,7 +45,7 @@ export function auditSentence(entry: AuditEntry): string {
     case 'ai.model':
       return tp('admin.audit.s.aiModel', { model: text(d.model) });
     case 'ai.grant':
-      return tp('admin.audit.s.aiGrant', { amount: formatBalance(Number(d.amount_micros ?? 0), 'en'), note: text(d.note) });
+      return tp('admin.audit.s.aiGrant', { amount: formatTokens(Number(d.amount_micros ?? 0), 'en'), note: text(d.note) });
     case 'account.annotate':
       return tp('admin.audit.s.annotate', { fields: (Array.isArray(d.fields) ? d.fields : Object.keys(d)).join(', ') || '—' });
     case 'institution.create': return tp('admin.audit.s.institutionCreate', { name: text(d.name) });

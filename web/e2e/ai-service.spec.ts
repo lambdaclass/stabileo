@@ -121,14 +121,15 @@ test.describe('@smoke Stabileo AI as a service', () => {
     const backend = await boot(page, { signedIn: true });
 
     await expect(page.getByTestId('ai-source-stabileo')).toHaveAttribute('aria-checked', 'true');
-    await expect(page.getByTestId('ai-service-balance')).toContainText('$5.00');
+    await expect(page.getByTestId('ai-service-balance')).toContainText('500 tokens');
     await expect(page.getByTestId('ai-service-note')).toContainText('OpenRouter');
     await expect(page.getByTestId('ai-service-model')).toContainText('Claude Opus 5.5');
     await expect(page.getByTestId('ai-send')).toHaveCount(0);
 
     await page.getByTestId('ai-service-use').click();
     await expect(page.getByTestId('ai-key-bar-text')).toContainText('Stabileo AI · Claude Opus 5.5');
-    await expect(page.getByTestId('ai-key-bar-text')).toContainText('$5.00');
+    await expect(page.getByTestId('ai-key-bar-text')).toContainText('500 tokens');
+    await expect(page.getByTestId('ai-key-bar-text')).not.toContainText('$');
 
     backend.balance = 4_986_000;
     await page.locator('.chat-input').fill('simply supported 6 m beam with 10 kN/m');
@@ -149,7 +150,7 @@ test.describe('@smoke Stabileo AI as a service', () => {
     expect(backend.messages[0].body.stream).toBe(true);
     expect(backend.providerHosts).toEqual([]);
     expect(await page.evaluate(() => [localStorage.getItem('stabileo.ai.key.anthropic'), localStorage.getItem('stabileo.ai.key.openai')])).toEqual([null, null]);
-    await expect(page.getByTestId('ai-key-bar-text')).toContainText('$4.99');
+    await expect(page.getByTestId('ai-key-bar-text')).toContainText('498 tokens');
   });
 
   test('NEGATIVE: signed out, the panel asks to sign in and nothing can be sent', async ({ page }) => {
@@ -198,7 +199,7 @@ test.describe('@smoke Stabileo AI as a service', () => {
     await page.reload();
     await page.waitForFunction(() => !!window.__stabileoActions, null, { timeout: 30_000 });
     await page.getByTestId('ai-open').click();
-    await expect(page.getByTestId('ai-service-balance')).toContainText('$2.00');
+    await expect(page.getByTestId('ai-service-balance')).toContainText('200 tokens');
     await expect(page.getByTestId('ai-service-use')).toBeEnabled();
     await expect(page.getByTestId('ai-trial-pending')).toHaveCount(0);
   });
@@ -223,7 +224,7 @@ test.describe('@smoke Stabileo AI as a service', () => {
     await page.waitForFunction(() => !!window.__stabileoActions, null, { timeout: 30_000 });
     await page.getByTestId('ai-open').click();
 
-    await expect(page.getByTestId('ai-key-bar-text')).toContainText('$0.00');
+    await expect(page.getByTestId('ai-key-bar-text')).toContainText('0 tokens');
     await page.getByTestId('ai-key-bar-trial').click();
     await page.getByTestId('feedback-send').click();
     await expect(page.getByTestId('feedback-msg')).toContainText('We got your request');
@@ -260,7 +261,7 @@ test.describe('@smoke Stabileo AI as a service', () => {
 
   test('buying balance opens the payment in another tab, keeps the model, and shows the new balance once it is paid', async ({ page, context }) => {
     const backend = await boot(page, { signedIn: true, balance: 1_000_000, purchases: true });
-    await expect(page.getByTestId('ai-service-balance')).toContainText('$1.00');
+    await expect(page.getByTestId('ai-service-balance')).toContainText('100 tokens');
 
     const opened = context.waitForEvent('page');
     await page.getByTestId('ai-service-buy-1000').click();
@@ -269,13 +270,13 @@ test.describe('@smoke Stabileo AI as a service', () => {
 
     expect(backend.purchases).toEqual([{ amount_cents: 1000 }]);
     await expect(page.getByTestId('ai-service-pay-pending')).toBeVisible();
-    await expect(page.getByTestId('ai-service-balance')).toContainText('$1.00');
+    await expect(page.getByTestId('ai-service-balance')).toContainText('100 tokens');
 
     backend.paid = true;
     await page.getByTestId('ai-service-pay-check').click();
 
     await expect(page.getByTestId('ai-service-pay-paid')).toBeVisible();
-    await expect(page.getByTestId('ai-service-balance')).toContainText('$11.00');
+    await expect(page.getByTestId('ai-service-balance')).toContainText('1,100 tokens');
     expect(backend.refreshes).toBeGreaterThan(0);
     expect(new URL(page.url()).pathname).toBe('/app/basic');
   });

@@ -149,8 +149,8 @@ defmodule StabileoAi.RequestsTest do
   end
 
   describe "finish/4" do
-    test "charges the cost OpenRouter reported plus the margin, once", %{account: account} do
-      {:ok, _} = Features.set_ai_margin_percent(10)
+    test "charges the cost OpenRouter reported by the token value, once", %{account: account} do
+      {:ok, _} = Features.set_ai_token_value_micros(8_000)
       fund(account, 1_000_000)
       {:ok, started} = Requests.start(account, @params)
 
@@ -160,16 +160,16 @@ defmodule StabileoAi.RequestsTest do
       assert request.input_tokens == 1_000
       assert request.output_tokens == 500
       assert request.provider_cost_micros == 14_000
-      assert request.charged_micros == 15_400
+      assert request.charged_micros == 17_500
       assert request.provider_request_id == "gen-1"
       assert request.duration_ms == 1_234
       assert request.finished_at
 
       assert [entry] = entries(account, "usage")
-      assert entry.amount_micros == -15_400
-      assert entry.balance_after_micros == 1_000_000 - 15_400
+      assert entry.amount_micros == -17_500
+      assert entry.balance_after_micros == 1_000_000 - 17_500
       assert entry.ai_request_id == request.id
-      assert Ledger.balance(account.id) == 1_000_000 - 15_400
+      assert Ledger.balance(account.id) == 1_000_000 - 17_500
     end
 
     test "a request with no usage costs nothing and writes no entry", %{account: account} do

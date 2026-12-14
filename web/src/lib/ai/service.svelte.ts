@@ -3,7 +3,7 @@ import { API_URL, ApiError } from '../api/client';
 import { accounts } from '../features';
 import { authStore } from '../store/auth.svelte';
 
-export { formatBalance } from './balance-format';
+export { formatBalance, formatTokens } from './balance-format';
 
 export type AiSource = 'stabileo' | 'own';
 

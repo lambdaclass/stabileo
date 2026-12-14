@@ -3,7 +3,7 @@ import { tp } from '../lib/i18n';
 import { adminAuth } from './admin-auth.svelte';
 import { adminFeedback } from './admin-insights.svelte';
 
-export const TRIAL_PRESETS_USD = [1, 5, 10] as const;
+export const TRIAL_PRESETS_TOKENS = [100, 500, 1000] as const;
 
 /** The grant stands even when closing the request fails: `closeError` says so, and the caller must not grant again. */
 export async function grantRequestedTokens(request: AdminFeedback, micros: number): Promise<{ entry: AdminAiEntry; closeError: unknown }> {

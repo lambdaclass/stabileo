@@ -151,7 +151,7 @@ describe('the admin AI page', () => {
     expect(body).not.toContain('data-testid="admin-ai-no-key"');
     expect(body).toContain('Paid to OpenRouter');
     expect(body).toContain('ada@example.com');
-    expect(body).toContain('$9.50');
+    expect(body).toContain('950 tokens');
     expect(body).toContain('$10.00');
     expect(body.match(/data-testid="admin-ai-user-row"/g)).toHaveLength(1);
     expect(body.match(/data-testid="admin-ai-payment-row"/g)).toHaveLength(1);

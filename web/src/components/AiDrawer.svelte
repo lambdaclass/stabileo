@@ -3,7 +3,7 @@
   import { resultsStore, modelStore, uiStore, historyStore } from '../lib/store';
   import { t, tp, tpn, i18n } from '../lib/i18n';
   import { aiKeys } from '../lib/ai/keys.svelte';
-  import { aiService, formatBalance } from '../lib/ai/service.svelte';
+  import { aiService, formatTokens } from '../lib/ai/service.svelte';
   import { modelName } from '../lib/ai/keys.svelte';
   import { authStore } from '../lib/store/auth.svelte';
   import { feedbackDialog } from '../lib/store/feedback-dialog.svelte';
@@ -206,7 +206,7 @@
     if (aiKeys.active?.service && balanceBefore !== null) {
       await aiService.refresh();
       const after = aiService.account?.balance_micros ?? balanceBefore;
-      text = tp('ai.trust.service', { model, seconds, amount: formatBalance(Math.max(0, balanceBefore - after), i18n.locale) });
+      text = tp('ai.trust.service', { model, seconds, amount: formatTokens(Math.max(0, balanceBefore - after), i18n.locale, 'charge') });
     } else {
       text = tp('ai.trust.own', { model, seconds, tokens: (meta.inputTokens + meta.outputTokens).toLocaleString(i18n.locale) });
     }
@@ -1266,7 +1266,7 @@
   {#if aiEnabled}
     <AiPanelHeader
       status={aiKeys.active ? (aiKeys.active.service
-        ? tp('ai.service.using', { provider: modelName(aiKeys.active.model ?? ''), amount: formatBalance(aiService.account?.balance_micros ?? 0, i18n.locale) })
+        ? tp('ai.service.using', { provider: modelName(aiKeys.active.model ?? ''), amount: formatTokens(aiService.account?.balance_micros ?? 0, i18n.locale) })
         : tp('ai.key.using', { provider: PROVIDER_ACCOUNT[aiKeys.active.provider] })) : ''}
       trial={aiKeys.active?.service && aiService.account && !aiService.funded && !aiService.purchasable && !aiService.account.balance_request ? () => feedbackDialog.requestAiTokens(() => void aiService.refresh()) : undefined}
       onManage={() => (showKeySettings = true)}

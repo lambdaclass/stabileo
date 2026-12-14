@@ -54,26 +54,24 @@ defmodule StabileoRepo.FeaturesTest do
     assert Features.cloud_projects_limit() == 1
   end
 
-  test "the AI margin is 50 and the starting balance 0 until set, and they only take their ranges" do
-    assert Features.ai_margin_percent() == 50
+  test "a token is a cent at OpenRouter and the starting balance 0 until set, each in its range" do
+    assert Features.ai_token_value_micros() == 10_000
     assert Features.ai_signup_grant_micros() == 0
 
-    {:ok, _} = Features.set_ai_margin_percent(0)
-    assert Features.ai_margin_percent() == 0
-
-    {:ok, _} = Features.set_ai_margin_percent(25)
+    {:ok, _} = Features.set_ai_token_value_micros(8_000)
     {:ok, _} = Features.set_ai_signup_grant_micros(1_000_000)
-    assert Features.ai_margin_percent() == 25
+    assert Features.ai_token_value_micros() == 8_000
     assert Features.ai_signup_grant_micros() == 1_000_000
 
-    assert_raise FunctionClauseError, fn -> Features.set_ai_margin_percent(501) end
+    assert_raise FunctionClauseError, fn -> Features.set_ai_token_value_micros(10_001) end
+    assert_raise FunctionClauseError, fn -> Features.set_ai_token_value_micros(999) end
     assert_raise FunctionClauseError, fn -> Features.set_ai_signup_grant_micros(-1) end
 
-    {:ok, _} = SystemSettings.set("ai_margin_percent", %{"value" => 9_000})
-    assert Features.ai_margin_percent() == 50
+    {:ok, _} = SystemSettings.set("ai_token_value_micros", %{"value" => 90_000})
+    assert Features.ai_token_value_micros() == 10_000
 
-    {:ok, _} = SystemSettings.set("ai_margin_percent", %{"value" => "30"})
-    assert Features.ai_margin_percent() == 50
+    {:ok, _} = SystemSettings.set("ai_token_value_micros", %{"value" => "8000"})
+    assert Features.ai_token_value_micros() == 10_000
 
     {:ok, _} = SystemSettings.set("ai_signup_grant_micros", %{"value" => -5})
     assert Features.ai_signup_grant_micros() == 0

@@ -2,7 +2,7 @@
   import { t, tp, i18n } from '../lib/i18n';
   import { aiKeys, modelName, AI_PROVIDERS, OPENROUTER_MODELS, type AiProviderId } from '../lib/ai/keys.svelte';
   import { connectOpenRouter, openRouterKeyUrl, OpenRouterConnectError, type PendingConnect } from '../lib/ai/openrouter-connect';
-  import { aiService, formatBalance, type AiSource } from '../lib/ai/service.svelte';
+  import { aiService, formatTokens, type AiSource } from '../lib/ai/service.svelte';
   import { authStore } from '../lib/store/auth.svelte';
   import { feedbackDialog } from '../lib/store/feedback-dialog.svelte';
   import AuthDialog from './account/AuthDialog.svelte';
@@ -107,7 +107,7 @@
       <p class="ai-key-lead" data-testid="ai-service-unavailable">{aiService.loading ? '…' : t('ai.service.unavailable')}</p>
     {:else}
       <p class="ai-key-saved-text" data-testid="ai-service-balance">
-        {tp('ai.service.balance', { amount: formatBalance(aiService.account.balance_micros, i18n.locale) })}
+        {tp('ai.service.balance', { amount: formatTokens(aiService.account.balance_micros, i18n.locale) })}
       </p>
       {#if !aiService.funded && !aiService.purchasable}
         {#if aiService.account.balance_request}
@@ -128,7 +128,7 @@
           <span class="ai-key-label">{t('ai.service.add')}</span>
           {#each aiService.amountsCents as cents (cents)}
             <button type="button" class="ai-key-btn" data-testid="ai-service-buy-{cents}" disabled={aiService.purchase === 'starting'} onclick={() => aiService.buy(cents)}>
-              {dollars(cents)}
+              {tp('ai.service.buyOption', { tokens: formatTokens(cents * 10_000, i18n.locale), price: dollars(cents) })}
             </button>
           {/each}
         </div>

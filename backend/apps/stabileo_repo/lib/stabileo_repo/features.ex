@@ -16,12 +16,12 @@ defmodule StabileoRepo.Features do
   @cloud_projects_limit_range 1..100
   @ai_service "ai_service_enabled"
   @ai_purchases "ai_purchases_enabled"
-  @ai_margin_percent "ai_margin_percent"
-  @ai_margin_percent_range 0..500
+  @ai_token_value_micros "ai_token_value_micros"
+  @ai_token_value_micros_range 1_000..10_000
   @ai_signup_grant_micros "ai_signup_grant_micros"
   @ai_signup_grant_micros_range 0..100_000_000
   @ai_model "ai_model"
-  @ai_margin_percent_default 50
+  @ai_token_value_micros_default 10_000
 
   @doc "Off when the row is unset or unreadable."
   def user_login_enabled? do
@@ -156,17 +156,25 @@ defmodule StabileoRepo.Features do
     )
   end
 
-  @doc "50 when unset, 0 when unreadable."
-  def ai_margin_percent,
-    do: number(@ai_margin_percent, @ai_margin_percent_range, @ai_margin_percent_default)
+  @doc """
+  What one token of balance is worth at OpenRouter, in micro-dollars. A person pays one cent for a
+  token, so 10,000 (the value when unset) charges OpenRouter's cost and 8,000 keeps a fifth.
+  """
+  def ai_token_value_micros,
+    do:
+      number(
+        @ai_token_value_micros,
+        @ai_token_value_micros_range,
+        @ai_token_value_micros_default
+      )
 
-  def ai_margin_percent_range, do: @ai_margin_percent_range
+  def ai_token_value_micros_range, do: @ai_token_value_micros_range
 
-  def set_ai_margin_percent(n) when is_integer(n) and n in @ai_margin_percent_range do
+  def set_ai_token_value_micros(n) when is_integer(n) and n in @ai_token_value_micros_range do
     SystemSettings.set(
-      @ai_margin_percent,
+      @ai_token_value_micros,
       %{"value" => n},
-      "Percent added to what OpenRouter charges for each AI request"
+      "What one token of Stabileo AI balance is worth at OpenRouter, in micro-dollars"
     )
   end
 
