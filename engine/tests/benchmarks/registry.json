@@ -5201,6 +5201,170 @@
           "independence_note": "The roots of tan x = x are classical; the engine solves the discrete cable."
         }
       ]
+    },
+    {
+      "id": "fajfar-2000",
+      "files": [
+        "engine/tests/benchmarks/fajfar_2000.json",
+        "engine/tests/benchmarks/fajfar_2000.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Load factor of every event of the event-to-event pushover (3D plastic analysis of a four-storey, two-bay plane frame with elastic-perfectly plastic member ends) under three lateral patterns, with the hinges each event forms",
+          "unit": "kN",
+          "references": [
+            {
+              "source": "The same frame assembled again (2D Euler-Bernoulli members, a hinge as a rotation degree of freedom of its own) and pushed event by event in standard-library Python (research/benchmarks/fajfar-2000/reference.py)",
+              "location": "research/benchmarks/fajfar-2000/reference-results/reference.json /patterns/paper/events/18/lambda",
+              "value": 426.7710714,
+              "unit": "kN"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-08,
+            "justification": "Both trace the same piecewise-linear history exactly; reference.json keeps ten significant digits, so differences of a few parts in 1e10 remain (observed 2.1e-10).",
+            "evidence": "research/benchmarks/fajfar-2000/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/fajfar_2000.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*lam_err,\\s*(1e\\-8)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py assembles its own stiffness with explicit hinge rotations and dense elimination; the engine runs its production 3D plastic solver.",
+          "exemption": {
+            "kind": "single-reference",
+            "issue": 1481,
+            "reviewed": "Added with the Fajfar (2000) research page",
+            "reason": "The paper's pushover belongs to its own DRAIN-2DX model of a reinforced concrete building, whose reinforcement it does not give; the page's frame is its own, so only an independent model of the same frame can check it."
+          }
+        },
+        {
+          "quantity": "Displacement of every node at every event of the same pushovers, over the roof displacement at the mechanism",
+          "unit": "-",
+          "references": [
+            {
+              "source": "reference.py's event-to-event analysis of the same frame",
+              "location": "research/benchmarks/fajfar-2000/reference-results/reference.json /patterns/paper/events/18/ux/12",
+              "value": 0.2434167946,
+              "unit": "m"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-08,
+            "justification": "Same discrete model on both sides; the residual is round-off and the ten digits of reference.json (observed 2.9e-10).",
+            "evidence": "research/benchmarks/fajfar-2000/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/fajfar_2000.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*u_err,\\s*(1e\\-8)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "Independent assembly and solution in reference.py.",
+          "exemption": {
+            "kind": "single-reference",
+            "issue": 1481,
+            "reviewed": "Added with the Fajfar (2000) research page",
+            "reason": "No published displacement of this frame exists; the paper's Fig. 7 belongs to another model."
+          }
+        },
+        {
+          "quantity": "First-mode period and shape of the frame with horizontal storey masses (3D modal analysis)",
+          "unit": "s",
+          "references": [
+            {
+              "source": "Static condensation onto the horizontal degrees of freedom and Jacobi rotations in reference.py",
+              "location": "research/benchmarks/fajfar-2000/reference-results/reference.json /firstMode/period",
+              "value": 0.7190714705,
+              "unit": "s"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-08,
+            "justification": "Exact condensation and a converged dense eigen solve on both sides (observed 4.3e-11).",
+            "evidence": "research/benchmarks/fajfar-2000/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/fajfar_2000.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*modal_err,\\s*(1e\\-8)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py condenses its own stiffness; the engine solves the full 3D eigenproblem with massless degrees of freedom.",
+          "exemption": {
+            "kind": "single-reference",
+            "issue": 1481,
+            "reviewed": "Added with the Fajfar (2000) research page",
+            "reason": "The paper uses a linear displacement shape for its example; the first-mode shape is the page's alternative pattern."
+          }
+        },
+        {
+          "quantity": "N2 on the engine's pushovers: bilinear idealisation, period T*, ductility demand, target top displacement and floor displacements there, at five levels of the paper's spectrum",
+          "unit": "m",
+          "references": [
+            {
+              "source": "The same steps (Eqs. 1-5 and 13-24 of the paper, equal-area idealisation up to the mechanism) on reference.py's pushover",
+              "location": "research/benchmarks/fajfar-2000/reference-results/reference.json /patterns/paper/n2/2/Dt",
+              "value": 0.2373279481,
+              "unit": "m"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-08,
+            "justification": "Closed-form steps on two pushovers that agree to 3e-10 (observed 3.5e-10).",
+            "evidence": "research/benchmarks/fajfar-2000/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/fajfar_2000.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*n2_err,\\s*(1e\\-8)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py computes the idealisation, the demand and the interpolation along its own pushover.",
+          "exemption": {
+            "kind": "single-reference",
+            "issue": 1481,
+            "reviewed": "Added with the Fajfar (2000) research page",
+            "reason": "The paper prints these quantities for its own building; they are compared in published_comparison.json from the paper's printed capacity."
+          }
+        },
+        {
+          "quantity": "The paper's worked example from its printed data: Gamma, m*, T*, Say and the demand at 0.6, 0.3 and 0.15 g",
+          "unit": "cm",
+          "references": [
+            {
+              "source": "P. Fajfar, \"A nonlinear analysis method for performance based seismic design\", Earthquake Spectra 16(3), 573-592 (2000), doi:10.1193/1.1586128, p. 14: Dt = 23.7 cm at 0.6 g",
+              "location": "research/benchmarks/fajfar-2000/reference-results/paper-data.json /example/printed/levels/0.6/DtCm",
+              "value": 23.7,
+              "unit": "cm"
+            },
+            {
+              "source": "The same chain in reference.py",
+              "location": "research/benchmarks/fajfar-2000/reference-results/reference.json /paper/rows/0.6:DtCm/value",
+              "value": 23.73279478,
+              "unit": "cm"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-08,
+            "justification": "Against reference.py the chain is the same arithmetic; reference.json keeps ten significant digits (observed 3.7e-10). Against the printed values each row of published_comparison.json allows half a unit of the printed digit plus the spread the rounding of the printed F*y and D*y gives.",
+            "evidence": "research/benchmarks/fajfar-2000/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/fajfar_2000.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*chain_err,\\s*(1e\\-8)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "The printed values are the paper's; reference.py repeats the chain without engine code."
+        }
+      ]
     }
   ]
 }

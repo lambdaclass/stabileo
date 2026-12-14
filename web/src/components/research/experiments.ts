@@ -241,6 +241,12 @@ export const EXPERIMENTS: Experiment[] = [
     code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/irvine-1974',
   },
   {
+    paperId: 'fajfar-2000', path: '/research/benchmarks/fajfar-2000',
+    name: 'Fajfar (2000): the N2 method, a pushover against inelastic spectra', hook: 'Push a frame until it forms a mechanism, turn the curve into one degree of freedom and lay it over the inelastic spectra: where they cross is the demand. A four-storey frame pushed on the engine, hinge by hinge, to the target displacement of the paper’s spectrum.',
+    thumbnail: 'research-thumbs/fajfar-2000.svg', thumbnailAlt: 'The capacity diagram of a four-storey frame crossing the elastic and inelastic demand spectra in the acceleration-displacement format, from our run', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/fajfar-2000',
+  },
+  {
     paperId: 'turner-1956', path: '/research/benchmarks/turner-1956',
     name: 'The first finite element', hook: 'Constant-strain triangles converge on a cantilever.',
     thumbnail: 'research-thumbs/turner-1956.svg', thumbnailAlt: 'Cantilever meshed with triangles and coloured by von Mises stress from our run', thumbnailQuery: '',

@@ -55,6 +55,7 @@
     "/research/benchmarks/dadeppo-arch-1975",
     "/research/benchmarks/der-kiureghian-1981",
     "/research/benchmarks/der-kiureghian-neuenhofer-1992",
+    "/research/benchmarks/fajfar-2000",
     "/research/benchmarks/gilbert-2003",
     "/research/benchmarks/hrennikoff-1941",
     "/research/benchmarks/igusa-der-kiureghian-1985",
@@ -235,7 +236,8 @@
     "/research/benchmarks/cross-1932",
     "/research/benchmarks/mander-1988",
     "/research/benchmarks/ormondroyd-1928",
-    "/research/benchmarks/irvine-1974"
+    "/research/benchmarks/irvine-1974",
+    "/research/benchmarks/fajfar-2000"
   ],
   "researchLocales": {
     "/research": [
@@ -826,6 +828,16 @@
       "zh"
     ],
     "/research/benchmarks/irvine-1974": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/fajfar-2000": [
       "en",
       "es",
       "pt",
