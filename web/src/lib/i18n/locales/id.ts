@@ -11291,6 +11291,7 @@ const id: Translations = {
   'appShell.panelRight': "Pindahkan panel ke kanan",
   'appShell.projectSettings': "Properti proyek",
   'appShell.discord': "Komunitas Stabileo di Discord",
+  'appShell.feedbackShort': "Hubungi kami",
   'appShell.feedbackTip': "Bug, pertanyaan, atau sesuatu yang kurang: tim Stabileo membacanya.",
   'appShell.workspace': "Mode",
   'appShell.homeView': "Tampilan awal",
