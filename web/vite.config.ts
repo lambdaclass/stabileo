@@ -304,6 +304,7 @@ const PRODUCTION_BUILD_TESTS = [
   // 5,000-member fixture and thresholds; run it in the serial pass, including in CI.
   'src/lib/engine/__tests__/scale-budget.test.ts',
   'src/lib/utils/__tests__/e2e-hook-gating.test.ts',
+  'src/lib/utils/__tests__/e2e-hook-bundle.test.ts',
   'src/lib/utils/__tests__/shared-build.test.ts',
   // Runs `scripts/typecheck.mjs` itself, to prove the gate cannot report a green it has not
   // earned. It spawns a Node process rather than a vite build, but it is the same reason for
@@ -554,6 +555,10 @@ const baseConfig = defineConfig({
           name: 'build',
           setupFiles: ['./vitest.setup.ts'],
           include: PRODUCTION_BUILD_TESTS,
+          // Only the CI Web Build job delegates the positive check to the real Playwright build.
+          exclude: process.env.GITHUB_ACTIONS === 'true' && process.env.GITHUB_JOB === 'web-build'
+            && process.env.STABILEO_E2E_HOOKS_JOB === 'site-e2e'
+            ? ['src/lib/utils/__tests__/e2e-hook-bundle.test.ts'] : [],
           // Forks here on purpose: this test shells out to real builds, and a child
           // process tree belongs to a process, not to a thread of the coordinator.
           pool: 'forks',

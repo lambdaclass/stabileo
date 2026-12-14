@@ -89,6 +89,22 @@ class CiAggregate(unittest.TestCase):
             self.assertNotIn('stop-failed-run.yml', jobs[name])
         self.assertIn('make check.web.production-parity', jobs['production-parity'])
 
+    def test_web_build_requires_the_positive_hook_check_on_the_same_commit(self):
+        workflow = (ROOT / '.github/workflows/ci.yml').read_text().split('\njobs:\n', 1)[1]
+        jobs = dict(re.findall(r'^  ([\w-]+):\n((?:^(?:    .*|)\n)*)', workflow, re.M))
+        self.assertIn('STABILEO_E2E_HOOKS_JOB: site-e2e', jobs['web-build'])
+        site = jobs['site-e2e']
+        self.assertIn('hooks_sha: ${{ steps.hooks.outputs.sha }}', site)
+        hooks = site.split('id: hooks', 1)[1].split('      - uses:', 1)[0]
+        self.assertLess(hooks.index('web/scripts/check-e2e-hooks.ts web/dist'), hooks.index('echo "sha=$GITHUB_SHA"'))
+        gate = jobs['ci-ok'].split('Require the E2E hook check', 1)[1].split('      - name:', 1)[0]
+        self.assertIn("if: needs.changes.outputs.web_build == 'true'", gate)
+        self.assertIn('HOOKS_SHA: ${{ needs.site-e2e.outputs.hooks_sha }}', gate)
+        for checked in ['', 'different', 'same']:
+            result = subprocess.run(['bash', '-c', gate.split('run: ', 1)[1]],
+                                    env={**os.environ, 'HOOKS_SHA': checked, 'GITHUB_SHA': 'same'})
+            self.assertEqual(result.returncode == 0, checked == 'same')
+
     def test_pr_parity_uses_one_merge_base_from_the_actual_pr_head(self):
         workflow = (ROOT / '.github/workflows/ci.yml').read_text()
         self.assertEqual(workflow.count('github.event.pull_request.base.sha'), 0,
