@@ -86,6 +86,7 @@
     "/research/benchmarks/westergaard-1933",
     "/research/benchmarks/zheng-2014",
     "/research/benchmarks/zienkiewicz-zhu-1987",
+    "/research/case-studies/bazant-zhou-2002",
     "/research/case-studies/billah-1991",
     "/research/case-studies/burland-2003",
     "/research/case-studies/jakobsen-1994",
@@ -239,7 +240,8 @@
     "/research/benchmarks/ormondroyd-1928",
     "/research/benchmarks/irvine-1974",
     "/research/benchmarks/fajfar-2000",
-    "/research/benchmarks/westergaard-1933"
+    "/research/benchmarks/westergaard-1933",
+    "/research/case-studies/bazant-zhou-2002"
   ],
   "researchLocales": {
     "/research": [
@@ -850,6 +852,16 @@
       "zh"
     ],
     "/research/benchmarks/westergaard-1933": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/case-studies/bazant-zhou-2002": [
       "en",
       "es",
       "pt",

@@ -44,6 +44,7 @@ const expected: Record<string, string[]> = {
   'irvine1974/IrvinePage.svelte': ['elevation'],
   'fajfar2000/FajfarPage.svelte': ['elevation'],
   'westergaard1933/WestergaardPage.svelte': ['elevation'],
+  'bazantZhou2002/BazantZhouPage.svelte': ['elevation'],
   'batheDvorkin1985/BatheDvorkinPage.svelte': ['plan'],
   'batoz1980/BatozPage.svelte': ['plan'],
   'courant1943/CourantPage.svelte': ['plan'],

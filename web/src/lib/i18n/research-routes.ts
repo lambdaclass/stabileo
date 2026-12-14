@@ -49,6 +49,7 @@ const PUBLISHED: Record<string, readonly string[]> = {
   '/research/benchmarks/irvine-1974': ALL,
   '/research/benchmarks/fajfar-2000': ALL,
   '/research/benchmarks/westergaard-1933': ALL,
+  '/research/case-studies/bazant-zhou-2002': ALL,
   '/research/benchmarks/dadeppo-arch-1975': ALL,
   '/research/benchmarks/der-kiureghian-1981': SPECTRA,
   '/research/benchmarks/smeby-der-kiureghian-1985': SPECTRA,

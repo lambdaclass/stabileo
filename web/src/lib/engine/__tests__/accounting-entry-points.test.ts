@@ -48,6 +48,7 @@ it('keeps WASM structural entry points and raw load conversion in the audited ca
     'components/research/batheDvorkin1985/case.ts dynamic',
     'components/research/batheDvorkin1986/case.ts dynamic',
     'components/research/batoz1980/case.ts dynamic',
+    'components/research/bazantZhou2002/case.ts dynamic',
     'components/research/billah1991/modes.worker.ts dynamic',
     'components/research/bucalem1993/case.ts dynamic',
     'components/research/burland2003/case.ts dynamic',
@@ -154,6 +155,7 @@ it('keeps WASM structural entry points and raw load conversion in the audited ca
   expect([...bindings].sort()).toEqual([
     'components/research/bathe2000/case.ts',
     'components/research/batheDvorkin1986/case.ts',
+    'components/research/bazantZhou2002/case.ts',
     'components/research/billah1991/modes.worker.ts',
     'components/research/bucalem1993/case.ts',
     'components/research/burland2003/case.ts',
