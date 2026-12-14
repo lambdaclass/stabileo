@@ -246,15 +246,19 @@ impl PathProblem for ArcLength3D<'_> {
         let mut f_int = vec![0.0; n];
         let (mut k_t, mut trip_rows, mut trip_cols, mut trip_vals) =
             (Vec::new(), Vec::new(), Vec::new(), Vec::new());
-        if self.ns >= SPARSE_THRESHOLD {
-            assemble_corotational_triplets_3d(
+        if n >= SPARSE_THRESHOLD {
+            assemble_corotational_3d_impl(
                 input,
                 dof_num,
                 &u_geom,
                 &mut f_int,
-                &mut trip_rows,
-                &mut trip_cols,
-                &mut trip_vals,
+                &mut |i, j, value| {
+                    if i >= j {
+                        trip_rows.push(i);
+                        trip_cols.push(j);
+                        trip_vals.push(value);
+                    }
+                },
                 left_hand,
             );
             add_spring_contributions_3d(input, dof_num, &u_geom, &mut f_int, &mut |gi, gj, v| {
@@ -276,7 +280,16 @@ impl PathProblem for ArcLength3D<'_> {
             }
         } else {
             k_t = vec![0.0; n * n];
-            assemble_corotational_3d(input, dof_num, &u_geom, &mut f_int, &mut k_t, left_hand);
+            assemble_corotational_3d_impl(
+                input,
+                dof_num,
+                &u_geom,
+                &mut f_int,
+                &mut |i, j, value| {
+                    k_t[i * n + j] += value;
+                },
+                left_hand,
+            );
             add_spring_contributions_3d(input, dof_num, &u_geom, &mut f_int, &mut |gi, gj, v| {
                 k_t[gi * n + gj] += v
             });
