@@ -331,7 +331,7 @@ pub fn size_member(input: &Cirsoc303SizingInput) -> Cirsoc303SizingResult {
         alt.deflection_ratio = deflection;
         let mut fails = true;
         if evaluated_fail || !(ratio <= 1.0) {
-            alt.reasons.push(msg("size.fails", &[("check", P::S(alt.governing_check.clone())), ("ratio", P::N(ratio, 3))]));
+            alt.reasons.push(msg("size.fails", &[("check", P::M(check_title(&alt.governing_check))), ("ratio", P::N(ratio, 3))]));
         } else if ratio > target {
             alt.reasons.push(msg("size.overTarget", &[("ratio", P::N(ratio, 3)), ("target", P::N(target, 3))]));
         } else {
@@ -353,7 +353,7 @@ pub fn size_member(input: &Cirsoc303SizingInput) -> Cirsoc303SizingResult {
                     held_by.push(h);
                 }
             }
-            alt.reasons.push(msg("size.incomplete", &[("checks", P::S(alt.unevaluated.join(", ")))]));
+            alt.reasons.push(msg("size.incomplete", &[("n", P::N(alt.unevaluated.len() as f64, 0))]));
             CandidateStatus::Incomplete
         } else {
             CandidateStatus::Passes
@@ -366,6 +366,10 @@ pub fn size_member(input: &Cirsoc303SizingInput) -> Cirsoc303SizingResult {
     alternatives.sort_by(order(c.rank_by));
     let chosen = alternatives.first().filter(|a| a.status == CandidateStatus::Passes).map(|a| a.name.clone());
     Cirsoc303SizingResult { chosen, alternatives, held_by, refused: None }
+}
+
+fn check_title(id: &str) -> Msg {
+    Msg { key: format!("check.c303.{}", id.trim_end_matches(|c: char| c.is_ascii_digit())), params: Map::new() }
 }
 
 fn member_e(member: &Map<String, Value>) -> f64 {

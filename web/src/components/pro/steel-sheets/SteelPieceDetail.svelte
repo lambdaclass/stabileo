@@ -18,6 +18,7 @@
   import TensionConnectionEditor from '../steel/TensionConnectionEditor.svelte';
   import AngleCompressionEditor from '../steel/AngleCompressionEditor.svelte';
   import ColdFormedEditor from './ColdFormedEditor.svelte';
+  import ColdFormedSizing from './ColdFormedSizing.svelte';
   import SteelProfilePicker from './SteelProfilePicker.svelte';
   import SteelBracingEditor from '../steel/SteelBracingEditor.svelte';
   import Tip from './Tip.svelte';
@@ -70,6 +71,7 @@
       {#if proposal?.kind === 'none'}<p class="note warn" data-testid="steel-piece-none-why">{noProposalReason(group, tp)}</p>{/if}
       {#if group?.profile && !steelSheets.outOfDate}
         <SteelProfilePicker {group} {validated} />
+        <ColdFormedSizing groupKey={group.key} ids={group.elementIds} />
       {:else if steelSheets.outOfDate}
         <p class="note">{t('steelSheet.picker.outOfDate')}</p>
       {:else}

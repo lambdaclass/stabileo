@@ -1,0 +1,4 @@
+### Added
+#### Size cold-formed purlins and girts to CIRSOC 303 from the steel sheet (2026-12-14)
+
+A cold-formed piece of the steel sheet lists the alternatives of the Argentine catalogs (Pentaka C, IRAM-IAS PC and PU) checked to CIRSOC 303-2009 against the current analysis, ranked by weight, cost, depth or utilization, with the reason each one was set aside: a failing check, the target ratio, the deflection scaled by its second moment (the effective one at the service moment when given), a size limit, or a check that could not be evaluated. Only a section whose every check was evaluated and passes is chosen, and applying it solves the structure and checks it again. The engine entry point `size_cirsoc303_member` takes the group of members, the candidates and the criteria as JSON, for tools outside the app.
