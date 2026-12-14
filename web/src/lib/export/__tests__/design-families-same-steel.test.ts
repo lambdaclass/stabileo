@@ -5,6 +5,7 @@
  */
 
 import { describe, it, expect, vi, afterEach } from 'vitest';
+import { runWithWorkerYields } from '../../../__tests__/worker-yield';
 import { createHash } from 'node:crypto';
 import { modelStore } from '../../store/model.svelte';
 import { detailingStore } from '../../store/detailing.svelte';
@@ -38,7 +39,7 @@ describe('the global command is the individual commands', () => {
 
     await ready('pro-edificio-7p');
     const generate = vi.spyOn(detailingStore, 'generate');
-    designRunStore.designAll({ maxRunMs: 180_000 });
+    await runWithWorkerYields(designRunStore.designAllStages({ maxRunMs: 180_000 }));
     expect(verificationStore.runSummary?.aborted).toBe(false);
     expect(generate).toHaveBeenCalledTimes(1);
     detailingStore.generate({ verifierId: 'cirsoc201.provided.v2.2025' });

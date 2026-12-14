@@ -37,6 +37,7 @@ export const determinismBoundary: Post = {
   slug: 'the-determinism-boundary',
   date: '2026-08-12',
   order: 1,
+  cover: { shot: 'blog/covers/the-determinism-boundary' },
   authors: ['Bautista Chesta', 'Raúl Bertero', 'Federico Carrone', 'Diego Kingston'],
   tagKeys: ['blog.tag.ai', 'blog.tag.solver', 'blog.tag.research'],
   i18n: {
@@ -73,7 +74,7 @@ export const determinismBoundary: Post = {
 
         { k: 'h', t: 'Un caso que obliga a volver a resolver' },
         { k: 'p', t: 'El ingeniero describe un pórtico de hormigón armado de 6 m de luz y 4 m de altura, con bases empotradas y una carga distribuida sobre la viga. El agente pregunta lo que falta: ¿acero u hormigón?, ¿bases empotradas o articuladas?, ¿hay carga lateral? Después emite la acción que crea el pórtico. El backend la expande de forma determinística en un modelo de 4 nodos, 3 elementos y 6 grados de libertad libres. Se adopta H-21, viga inicial de 25×40 cm, columnas de 30×30 cm y 30 kN/m sobre la viga.' },
-        { k: 'p', t: 'Resuelto el modelo, las reacciones verticales son de 90 kN por columna y el equilibrio global se cumple de forma exacta: ΣRz = 180 kN = q·L. El momento gobernante de la viga es Mu = 80,8 kN·m en el centro de la luz. La verificación CIRSOC 201 a flexión de la viga 25×40 armada con 3Ø16 da una capacidad φMn = 73,3 kN·m. La viga no verifica.' },
+        { k: 'p', t: 'Resuelto el modelo, las reacciones verticales son de 90 kN por columna y el equilibrio de fuerzas verticales se cumple de forma exacta: ΣRz = 180 kN = q·L. El momento gobernante de la viga es Mu = 80,8 kN·m en el centro de la luz. La verificación CIRSOC 201 a flexión de la viga 25×40 armada con 3Ø16 da una capacidad φMn = 73,3 kN·m. La viga no verifica.' },
         { k: 'img', base: 'blog/determinism-portal', w: 1600, h: 1000, alt: 'Stabileo Básico con un pórtico de hormigón de 6 m de luz y 4 m de altura, empotrado en la base, resuelto con 30 kN/m sobre la viga. El diagrama de momento flector marca 80,8 kN·m en el centro del tramo, −54,2 kN·m en los extremos de la viga y 27,0 kN·m en la base de las columnas.', caption: 'El pórtico de esta sección en Stabileo (H-21, columnas de 30×30, viga de 25×40): el solver da el momento de 80,8 kN·m en el centro del tramo citado arriba.' },
         {
           k: 'table',
@@ -90,7 +91,7 @@ export const determinismBoundary: Post = {
 
         { k: 'h', t: 'Sacar una columna de un proyecto ya calculado' },
         { k: 'p', t: 'El segundo caso parte de un pórtico de cuatro vanos de 5 m y tres pisos de 3 m, con bases empotradas, vigas de 25×50 cm (4Φ16), columnas de 35×35 cm y 25 kN/m sobre todas las vigas: 20 nodos, 27 elementos, 45 grados de libertad libres. Resuelto y verificado, todas las vigas cumplen con holgura.' },
-        { k: 'p', t: 'Por una decisión de arquitectura se elimina una columna interior de planta baja. La acción de edición la quita con validación de integridad estructural y el modelo se vuelve a resolver; el equilibrio global se mantiene antes y después (ΣRz = 1500 kN). Las vigas que apoyaban en esa columna pasan a salvar 10 m y, junto con las que quedan alineadas encima, redistribuyen el apoyo perdido. Seis vigas superan D/C = 1.' },
+        { k: 'p', t: 'Por una decisión de arquitectura se elimina una columna interior de planta baja. La acción de edición la quita con validación de integridad estructural y el modelo se vuelve a resolver; el equilibrio de fuerzas verticales se mantiene antes y después (ΣRz = 1500 kN). Las vigas que apoyaban en esa columna pasan a salvar 10 m y, junto con las que quedan alineadas encima, redistribuyen el apoyo perdido. Seis vigas superan D/C = 1.' },
         {
           k: 'table',
           caption: 'La viga gobernante del edificio en los tres estados.',
@@ -125,7 +126,7 @@ export const determinismBoundary: Post = {
             'Equilibrio global: ΣR = P, con independencia de la geometría, los materiales o los apoyos.',
             'Simetría de la matriz de rigidez: K = Kᵀ por construcción.',
             'Definitud positiva de K para cualquier estructura sin mecanismos.',
-            'Invariancia ante transformaciones rígidas: desplazar o rotar un modelo no cambia los esfuerzos internos.',
+            'Al rotar juntos geometría, ejes de sección, cargas y direcciones de apoyo, las fuerzas y momentos coinciden en los ejes locales correspondientes. Una traslación rígida también los conserva.',
           ],
         },
         { k: 'p', t: 'La verificación formal ataca la misma brecha por el otro lado: escribir una especificación matemática de esas propiedades y demostrar, con un asistente de pruebas como Lean 4, que la implementación la satisface. El testing puede encontrar errores; la verificación formal puede demostrar su ausencia dentro del dominio especificado. Las dos técnicas se complementan: cuando el fuzzer encuentra una entrada que viola una propiedad, esa propiedad pasa a ser candidata para una prueba.' },
@@ -173,7 +174,7 @@ export const determinismBoundary: Post = {
 
         { k: 'h', t: 'A case where the model has to be solved again' },
         { k: 'p', t: 'The engineer describes a reinforced concrete portal frame with a 6 m span and a height of 4 m, fixed bases and a distributed load on the beam. The agent asks for what is missing: steel or concrete? Fixed or pinned bases? Any lateral load? It then emits the action that creates the frame. The backend expands it deterministically into a model with 4 nodes, 3 elements and 6 free degrees of freedom. The design uses H-21 concrete, a 25×40 cm beam to start with, 30×30 cm columns and 30 kN/m on the beam.' },
-        { k: 'p', t: 'Once the model is solved, each column carries a vertical reaction of 90 kN and global equilibrium holds exactly: ΣRz = 180 kN = q·L. The governing beam moment is Mu = 80.8 kN·m at midspan. The CIRSOC 201 flexural check of the 25×40 beam with 3Ø16 gives a capacity of φMn = 73.3 kN·m, so the beam fails the check.' },
+        { k: 'p', t: 'Once the model is solved, each column carries a vertical reaction of 90 kN and vertical force balance holds exactly: ΣRz = 180 kN = q·L. The governing beam moment is Mu = 80.8 kN·m at midspan. The CIRSOC 201 flexural check of the 25×40 beam with 3Ø16 gives a capacity of φMn = 73.3 kN·m, so the beam fails the check.' },
         { k: 'img', base: 'blog/determinism-portal', w: 1600, h: 1000, alt: 'Stabileo Basic with a concrete portal frame, 6 m wide and 4 m high on fixed bases, solved under 30 kN/m on the beam. The bending moment diagram reads 80.8 kN·m at midspan, −54.2 kN·m at the beam ends and 27.0 kN·m at the column bases.', caption: 'The frame from this section in Stabileo (H-21, 30×30 columns, 25×40 beam): the solver gives the 80.8 kN·m midspan moment quoted above.' },
         {
           k: 'table',
@@ -190,7 +191,7 @@ export const determinismBoundary: Post = {
 
         { k: 'h', t: 'Removing a column from a building that has already been designed' },
         { k: 'p', t: 'The second case starts from a frame with four 5 m bays and three 3 m storeys, fixed bases, 25×50 cm beams (4Φ16), 35×35 cm columns and 25 kN/m on every beam: 20 nodes, 27 elements and 45 free degrees of freedom. Once solved and checked, every beam passes comfortably.' },
-        { k: 'p', t: 'An architectural change removes an interior ground-floor column. The edit action deletes it with a structural-integrity validation, and the model is solved again; global equilibrium holds before and after (ΣRz = 1500 kN). The beams that were supported by that column now span 10 m and, together with the beams aligned above them, pick up the lost support. Six beams exceed D/C = 1.' },
+        { k: 'p', t: 'An architectural change removes an interior ground-floor column. The edit action deletes it with a structural-integrity validation, and the model is solved again; vertical force balance holds before and after (ΣRz = 1500 kN). The beams that were supported by that column now span 10 m and, together with the beams aligned above them, pick up the lost support. Six beams exceed D/C = 1.' },
         {
           k: 'table',
           caption: 'The governing beam of the building in its three states.',
@@ -225,7 +226,7 @@ export const determinismBoundary: Post = {
             'Global equilibrium: ΣR = P, regardless of geometry, materials or supports.',
             'Stiffness-matrix symmetry: K = Kᵀ by construction.',
             'Positive definiteness of K for any structure without mechanisms.',
-            'Invariance under rigid-body transformations: translating or rotating a model does not change the internal forces.',
+            'When geometry, section axes, loads and restraint directions rotate together, member forces and moments agree in the corresponding local axes. A rigid translation also preserves them.',
           ],
         },
         { k: 'p', t: 'Formal verification approaches the same gap from the other side: write a mathematical specification of those properties and prove, with a proof assistant such as Lean 4, that the implementation satisfies it. Testing can find errors; formal verification can show they are absent within the specified domain. The two complement each other: when the fuzzer finds an input that breaks a property, that property becomes a candidate for a proof.' },
@@ -273,7 +274,7 @@ export const determinismBoundary: Post = {
 
         { k: 'h', t: 'Um caso que obriga a resolver o modelo de novo' },
         { k: 'p', t: 'O engenheiro descreve um pórtico de concreto armado com 6 m de vão e 4 m de altura, bases engastadas e uma carga distribuída sobre a viga. O agente pergunta o que falta: aço ou concreto? Bases engastadas ou rotuladas? Há carga lateral? Depois emite a ação que cria o pórtico. O backend a expande de forma determinística em um modelo com 4 nós, 3 elementos e 6 graus de liberdade livres. Adotam-se concreto H-21, viga inicial de 25×40 cm, pilares de 30×30 cm e 30 kN/m sobre a viga.' },
-        { k: 'p', t: 'Com o modelo resolvido, as reações verticais são de 90 kN por pilar e o equilíbrio global é atendido de forma exata: ΣRz = 180 kN = q·L. O momento que governa a viga é Mu = 80,8 kN·m no meio do vão. A verificação à flexão da viga 25×40 com 3Ø16 segundo o CIRSOC 201 dá uma capacidade φMn = 73,3 kN·m. A viga não passa.' },
+        { k: 'p', t: 'Com o modelo resolvido, as reações verticais são de 90 kN por pilar e o equilíbrio das forças verticais é atendido de forma exata: ΣRz = 180 kN = q·L. O momento que governa a viga é Mu = 80,8 kN·m no meio do vão. A verificação à flexão da viga 25×40 com 3Ø16 segundo o CIRSOC 201 dá uma capacidade φMn = 73,3 kN·m. A viga não passa.' },
         { k: 'img', base: 'blog/determinism-portal', w: 1600, h: 1000, alt: 'Stabileo Básico com um pórtico de concreto de 6 m de vão e 4 m de altura, engastado na base, resolvido com 30 kN/m na viga. O diagrama de momento fletor marca 80,8 kN·m no meio do vão, −54,2 kN·m nas extremidades da viga e 27,0 kN·m na base dos pilares.', caption: 'O pórtico desta seção no Stabileo (H-21, pilares de 30×30, viga de 25×40): o solver dá o momento de 80,8 kN·m no meio do vão citado acima.' },
         {
           k: 'table',
@@ -290,7 +291,7 @@ export const determinismBoundary: Post = {
 
         { k: 'h', t: 'Tirar um pilar de um projeto já calculado' },
         { k: 'p', t: 'O segundo caso parte de um pórtico com quatro vãos de 5 m e três pavimentos de 3 m, bases engastadas, vigas de 25×50 cm (4Φ16), pilares de 35×35 cm e 25 kN/m sobre todas as vigas: 20 nós, 27 elementos e 45 graus de liberdade livres. Depois de resolvido e verificado, todas as vigas passam com folga.' },
-        { k: 'p', t: 'Por uma decisão de arquitetura, retira-se um pilar interno do térreo. A ação de edição o remove com validação de integridade estrutural, e o modelo é resolvido de novo; o equilíbrio global se mantém antes e depois (ΣRz = 1500 kN). As vigas que se apoiavam nesse pilar passam a vencer 10 m e, junto com as que estão alinhadas acima delas, redistribuem o apoio perdido. Seis vigas ultrapassam D/C = 1.' },
+        { k: 'p', t: 'Por uma decisão de arquitetura, retira-se um pilar interno do térreo. A ação de edição o remove com validação de integridade estrutural, e o modelo é resolvido de novo; o equilíbrio das forças verticais se mantém antes e depois (ΣRz = 1500 kN). As vigas que se apoiavam nesse pilar passam a vencer 10 m e, junto com as que estão alinhadas acima delas, redistribuem o apoio perdido. Seis vigas ultrapassam D/C = 1.' },
         {
           k: 'table',
           caption: 'A viga governante do edifício nos três estados.',
@@ -325,7 +326,7 @@ export const determinismBoundary: Post = {
             'Equilíbrio global: ΣR = P, independentemente da geometria, dos materiais ou dos apoios.',
             'Simetria da matriz de rigidez: K = Kᵀ por construção.',
             'K positiva definida para qualquer estrutura sem mecanismos.',
-            'Invariância a transformações de corpo rígido: transladar ou girar um modelo não muda os esforços internos.',
+            'Ao girar juntos geometria, eixos da seção, cargas e direções dos apoios, forças e momentos coincidem nos eixos locais correspondentes. Uma translação rígida também os preserva.',
           ],
         },
         { k: 'p', t: 'A verificação formal ataca a mesma lacuna pelo outro lado: escrever uma especificação matemática dessas propriedades e demonstrar, com um assistente de provas como o Lean 4, que a implementação a satisfaz. Os testes podem encontrar erros; a verificação formal pode demonstrar que eles não existem dentro do domínio especificado. As duas técnicas se complementam: quando o fuzzer encontra uma entrada que viola uma propriedade, essa propriedade passa a ser candidata a uma prova.' },

@@ -14,6 +14,7 @@
 
 import * as THREE from 'three';
 import { COLORS } from './selection-helpers';
+import { SHELL_SHAPE_OPACITY } from './result-colors';
 import type { Displacement3D, ElementForces3D } from '../engine/types-3d';
 import type { Node, Element } from '../store/model.svelte';
 import { memberLocalCurve, type ElementEI, type LocalCurve } from '../engine/member-deflection';
@@ -252,7 +253,7 @@ export function createDeformedShells(
   const byNode = new Map<number, Displacement3D>();
   for (const d of displacements) byNode.set(d.nodeId, d);
 
-  const mat = new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.9 });
+  const mat = new THREE.LineBasicMaterial({ color, transparent: true, opacity: SHELL_SHAPE_OPACITY });
 
   const outline = (ids: readonly number[]) => {
     const pts: THREE.Vector3[] = [];

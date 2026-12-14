@@ -1,5 +1,7 @@
 import { BUILD_FEATURES } from './build-features';
-import { test, expect, loadPlateMeshExample } from './fixtures';
+import { test, expect, loadPlateMeshExample, solveModel } from './fixtures';
+import { plateMeshExample } from '../src/lib/store/__tests__/fixtures/plate-mesh-example';
+import { shellMesh } from './shell-mesh';
 if (BUILD_FEATURES.proPlatesUnified) {
 
   test.use({ viewport: { width: 1440, height: 900 } });
@@ -41,7 +43,13 @@ if (BUILD_FEATURES.proPlatesUnified) {
   });
 
   test('@smoke a batch meshed from its dialog shows its progress at the viewer\'s foot, and the analysis keeps that mesh', async ({ pro: page }) => {
-    await loadPlateMeshExample(page);
+    const fixture = plateMeshExample();
+    const supported = {
+      ...fixture, supports: fixture.nodes.map(n => ({ id: n.id, nodeId: n.id, type: 'fixed3d' })),
+      loadCases: [{ id: 1, name: 'D', type: 'D' }], combinations: [{ id: 1, name: 'D', factors: [{ caseId: 1, factor: 1 }] }],
+      loads: [{ type: 'nodal3d', data: { id: 1, nodeId: fixture.nodes[0]!.id, caseId: 1, fz: -1, fx: 0, fy: 0, mx: 0, my: 0, mz: 0 } }],
+    };
+    await page.evaluate(model => window.__stabileoActions.loadModelData(model), supported);
     await page.getByTestId('pr-stage-model').click();
     await page.getByTestId('pr-cmd-shells').click();
     const slabs = (await page.evaluate(() => window.__stabileo.plates())).filter((p) => p.name.startsWith('L'));
@@ -71,11 +79,17 @@ if (BUILD_FEATURES.proPlatesUnified) {
     await page.getByTestId('plate-mesh-dialog').getByRole('button', { name: 'Close' }).click();
 
     await page.getByTestId('pr-stage-analyse').click();
+    await page.getByTestId('pr-solve-settings').click();
     const all = (await page.evaluate(() => window.__stabileo.plates())).length;
     const pending = Number(await page.getByTestId('analysis-mesh-state').getAttribute('data-pending'));
     expect(pending).toBeGreaterThan(0);
     expect(pending).toBeLessThanOrEqual(all - chosen);
     await expect(page.getByTestId('analysis-mesh-state')).toHaveText(`Mesh: ${pending} to mesh · ${all - pending} kept`);
     await expect(page.getByTestId('analysis-mesh-state')).toHaveAttribute('title', `Mesh: ${pending} of ${all} plates meshed at the analysis · ${all - pending} keep their mesh`);
+    const owners = slabs.map(s => s.id);
+    const before = await Promise.all(owners.map(id => shellMesh(page, [id])));
+    for (const mesh of before) expect(mesh.length).toBeGreaterThan(1);
+    await solveModel(page);
+    for (const [i, id] of owners.entries()) expect(await shellMesh(page, [id])).toEqual(before[i]);
   });
 }

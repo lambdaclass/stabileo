@@ -1,3 +1,5 @@
+import { mayUseSettlementCase, recordSettlementDependency } from './combination-sources';
+import { sumCombinationFactors } from './wasm-solver';
 import { fullSpanFallback } from './member-diagram';
 /**
  * What a combination bundle is made of, after the cases are solved:
@@ -334,11 +336,9 @@ export function magnitudeCombination(
   factors: ReadonlyArray<{ caseId: number; factor: number }>,
   perCase: ReadonlyMap<number, AnalysisResults3D>,
 ): AnalysisResults3D | null {
-  // A case named twice enters once, with its factors added, as a linear combination takes it:
-  // 1,2 D and 0,2 D are 1,4 D, not two terms squared apart.
-  const summed = new Map<number, number>();
-  for (const f of factors) if (perCase.has(f.caseId) && f.caseId !== SETTLEMENT_CASE_ID) summed.set(f.caseId, (summed.get(f.caseId) ?? 0) + f.factor);
-  const terms = [...summed].filter(([, f]) => f !== 0);
+  const terms: [number, number][] = sumCombinationFactors(factors.filter(
+    ({ caseId }) => perCase.has(caseId) && caseId !== SETTLEMENT_CASE_ID,
+  )).filter(({ factor }) => factor !== 0).map(({ caseId, factor }) => [caseId, factor]);
   if (!terms.length) return null;
   // The settlement, once with factor 1, as every linear combination takes it (`settlement-case.ts`).
   if (perCase.has(SETTLEMENT_CASE_ID)) terms.push([SETTLEMENT_CASE_ID, 1]);
@@ -419,7 +419,7 @@ export function finishBundle<B extends CombinationBundle>(
         ...(rest ? [{ r: rest, f: 1 }] : []),
         ...c.factors.filter((f) => f.factor !== 0 && spectralSet.has(f.caseId)).map((f) => ({ r: basePerCase.get(f.caseId)!, f: f.factor })),
       ];
-      perCombo.set(c.id, superposed(parts, opts.plates));
+      perCombo.set(c.id, recordSettlementDependency(superposed(parts, opts.plates), rest !== undefined && mayUseSettlementCase(rest)));
     }
   }
   const perCase = hidden.size ? new Map([...basePerCase].filter(([id]) => !hidden.has(id))) : basePerCase;
@@ -428,8 +428,10 @@ export function finishBundle<B extends CombinationBundle>(
     for (const c of magnitude) {
       if (!perCombo.has(c.id) && c.factors.some((f) => f.factor !== 0 && spectralSet.has(f.caseId) && !basePerCase.has(f.caseId))) continue;
       const r = unstable.has(c.id) ? null : magnitudeCombination(c.method as MagnitudeMethod, c.factors, basePerCase);
-      if (r) perCombo.set(c.id, opts.firstOrder ? { ...r, magnitude: { method: r.magnitude!.method, firstOrder: true } } : r);
-      else perCombo.delete(c.id);
+      if (r) {
+        if (opts.firstOrder) r.magnitude = { method: r.magnitude!.method, firstOrder: true };
+        perCombo.set(c.id, recordSettlementDependency(r, basePerCase.has(SETTLEMENT_CASE_ID)));
+      } else perCombo.delete(c.id);
     }
     const linear = combinations.filter((c) => !isMagnitudeCombination(c)).map((c) => c.id).filter((id) => perCombo.has(id));
     // Without a linear combination, the envelope is the listed cases' (`scopeBundle3D` the same).

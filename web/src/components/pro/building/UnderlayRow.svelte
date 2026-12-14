@@ -10,7 +10,8 @@
    * way to convert part of it. Nothing here moves the structure modelled on it.
    */
   import { t, tp } from '../../../lib/i18n';
-  import { alignByPoints, editUnderlay, removeUnderlay, replaceUnderlayDrawing } from '../../../lib/store/underlays';
+  import { alignByPoints, copyUnderlayTo, editUnderlay, removeUnderlay, replaceUnderlayDrawing } from '../../../lib/store/underlays';
+  import { modelStore } from '../../../lib/store';
   import { parseCadDxf, cadImportProblem } from '../../../lib/cad/parse';
   import type { Underlay } from '../../../lib/model/underlay';
   import type { Level } from '../../../lib/model/grid';
@@ -60,6 +61,12 @@
     if (cadImportProblem(d)) { message = t('cad.parseError'); return; }
     const layers = d.layers.filter((l) => !l.hidden && l.total > 0).map((l) => l.name);
     message = replaceUnderlayDrawing(u.id, d, { unit: u.unit ?? 'm', layers, source: f.name }) ? t('underlay.replaced') : t('underlay.lockedRefused');
+  }
+  let useOn = $state<string[]>([]);
+  function copyTo() {
+    const n = copyUnderlayTo(u.id, levels.filter((l) => useOn.includes(l.id)));
+    message = tp('underlay.usedOn', { n });
+    useOn = [];
   }
   const toggle = (list: string[] | undefined, name: string) => ((list ?? []).includes(name) ? (list ?? []).filter((x) => x !== name) : [...(list ?? []), name]);
   const f2 = (v: number) => v.toFixed(2);
@@ -129,6 +136,13 @@
       </label>
       <button class="pk-btn" disabled={!u.shapes?.length} onclick={() => (convertOpen = true)} data-testid="underlay-convert-{u.name}">{t('underlay.convert')}…</button>
     </div>
+    <div class="pk-row ul-use">
+      <span>{t('underlay.useOn')}</span>
+      {#each levels.filter((l) => l.id !== u.levelId && !modelStore.underlays.some((x) => x.levelId === l.id)) as l (l.id)}
+        <label class="ul-inline"><input type="checkbox" bind:group={useOn} value={l.id} /> {l.name}</label>
+      {/each}
+      <button class="pk-btn" disabled={useOn.length === 0} onclick={copyTo} data-testid="underlay-use-on-{u.name}">{t('underlay.useOnDo')}</button>
+    </div>
     {#if message}<p class="pk-hint" role="status">{message}</p>{/if}
   </td></tr>
   {#if convertOpen}<UnderlayConvertDialog {u} {levels} onclose={() => (convertOpen = false)} />{/if}
@@ -149,4 +163,5 @@
   .ul-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
   .ul-file.disabled { opacity: 0.5; }
   .pk-btn.on { border-color: var(--st-accent); }
+  .ul-use { flex-wrap: wrap; gap: 4px 8px; align-items: center; font-size: 0.66rem; margin-top: 4px; }
 </style>

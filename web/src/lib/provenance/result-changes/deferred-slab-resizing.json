@@ -1,0 +1,52 @@
+{
+  "id": "deferred-slab-resizing",
+  "date": "2026-11-28",
+  "prs": [],
+  "area": "analysis",
+  "when": {
+    "all": [
+      "deferredSlabPanels"
+    ]
+  },
+  "quantities": [
+    "*"
+  ],
+  "title": {
+    "en": "Deferred slab meshes between design rounds",
+    "es": "Mallado de losas diferidas entre iteraciones de diseño",
+    "pt": "Malha de lajes diferidas entre ciclos de dimensionamento",
+    "de": "Nachträgliche Deckenvernetzung zwischen Bemessungsschritten",
+    "fr": "Maillage différé des dalles entre itérations de dimensionnement",
+    "hu": "Födémháló készítése a méretezési lépések között",
+    "tr": "Tasarım yinelemeleri arasında ertelenen döşeme ağları",
+    "zh": "设计迭代间的延迟楼板网格划分",
+    "ar": "إعادة تحجيم البلاطة ذات الشبكة المؤجلة",
+    "hi": "स्थगित जाल वाले स्लैब का पुनः आकार निर्धारण",
+    "id": "Penyesuaian ukuran pelat dengan mesh tertunda",
+    "it": "Ridimensionamento di solette con mesh differita",
+    "ja": "メッシュ生成を保留した床版の再寸法決定",
+    "ko": "메시 생성을 미룬 슬래브의 치수 재검토",
+    "ru": "Повторный подбор размеров плиты с отложенной сеткой"
+  },
+  "explanation": {
+    "en": "Repeat design resizing if a slab was saved for meshing at the next analysis.",
+    "es": "Repita el dimensionamiento si se guardó una losa para mallarla durante el análisis.",
+    "pt": "Repita o dimensionamento se uma laje foi salva para gerar a malha na análise.",
+    "de": "Wiederholen Sie die Bemessung, wenn für eine Decke die Vernetzung beim nächsten Rechenlauf vorgesehen war.",
+    "fr": "Relancez le dimensionnement si une dalle devait être maillée lors de la prochaine analyse.",
+    "hu": "Ismételje meg a méretezést, ha egy födém hálózását a következő számításra halasztották.",
+    "tr": "Bir döşemenin ağı sonraki analizde oluşturulmak üzere kaydedildiyse boyutlandırmayı tekrarlayın.",
+    "zh": "若模型中有计划在下次分析时划分网格的楼板，请重新运行构件尺寸设计。",
+    "ar": "أعد تحجيم المقطع إذا حُفظت البلاطة لتشبيكها عند التحليل التالي.",
+    "hi": "यदि स्लैब का जाल अगले विश्लेषण तक टाला गया था तो उसका आकार फिर निर्धारित करें।",
+    "id": "Ulangi penentuan ukuran jika mesh pelat ditunda hingga analisis berikutnya.",
+    "it": "Ripetere il dimensionamento se la mesh della soletta era stata rinviata all’analisi successiva.",
+    "ja": "床版の分割を次回解析まで保留して保存した場合は、寸法決定をやり直してください。",
+    "ko": "다음 해석에서 메시를 생성하도록 슬래브를 저장했다면 단면 치수를 다시 산정하세요.",
+    "ru": "Повторите подбор размеров, если при сохранении плиты построение сетки отложили до следующего расчёта."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-deferred-slab-resizing.md",
+    "heading": "Deferred slab meshes in design resizing"
+  }
+}

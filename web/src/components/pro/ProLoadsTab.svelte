@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { floorLoadRequest } from '../../lib/store/floor-load-request.svelte';
+  import { watchFloorLoadRequest } from '../../lib/store/selected-floor-load';
   import Hint from './Hint.svelte';
   import ProWriteLoadCard from './loads/ProWriteLoadCard.svelte';
   import ProLoadTables from './loads/ProLoadTables.svelte';
@@ -7,16 +7,19 @@
   import ProCombinationsList from './ProCombinationsList.svelte';
   import { windCaseReversible } from '../../lib/store/wind-reversal';
   import ProFloorLoadSection from './ProFloorLoadSection.svelte';
-  import { expandCombinations, presentSymbols, type CaseCombination } from '../../lib/engine/loads/combination-cases';
-  import { addGeneratedCombinations, addCompositeCases, combinationExists, templateCombinationSpecs } from '../../lib/store/generated-combinations';
+  import { expandCombinations, modelCombinationCases, presentSymbols, type CaseCombination } from '../../lib/engine/loads/combination-cases';
+  import { activeCombinationFactors, addGeneratedCombinations, addCompositeCases, generatedCombinationMatcher, templateCombinationSpecs } from '../../lib/store/generated-combinations';
   import { withNotionalVariants } from '../../lib/engine/loads/notional-combinations';
   import { modelStore, uiStore } from '../../lib/store';
-  import { runEngineAction } from '../../lib/store/engine-action';
+  import { errorText, runEngineAction } from '../../lib/store/engine-action';
   import { t, tp, capitalized } from '../../lib/i18n';
   import WriteInPanelButton from './WriteInPanelButton.svelte';
   import WriteCard from './WriteCard.svelte';
   import { drawState } from '../../lib/store/draw-state.svelte';
   import ProAutoLoadsDialog from './ProAutoLoadsDialog.svelte';
+  import MassSourcePanel from './dynamics/MassSourcePanel.svelte';
+  import ProUserSpectra from './dynamics/ProUserSpectra.svelte';
+  import { proAnalyses } from '../../lib/store/pro-analyses.svelte';
   import type { AutoLoadFocus } from './ProAutoLoadsDialog.svelte';
 
   let showAutoLoadsDialog = $state(false);
@@ -61,11 +64,6 @@
   let seismicBothSenses = $state(true);
   let windBySign = $state(false);
 
-  // Read through the composite cases: one written as a composite case is the same combination.
-  function comboExists(factors: Array<{caseId: number; factor: number}>): boolean {
-    return combinationExists(factors, combinations, modelStore.model.loadCases);
-  }
-
   function buildCandidates(template: ComboTemplate): CandidateCombo[] {
     return candidatesFrom(template);
   }
@@ -80,7 +78,7 @@
    * and an ASD set labelled "service", which is allowable-stress design and not serviceability.
    */
   function candidatesFrom(template: ComboTemplate): CandidateCombo[] {
-    const cases = modelStore.model.loadCases;
+    const cases = modelCombinationCases(modelStore.model);
     const present = presentSymbols(cases);
     // The project's rules carry their own factors: W is written as the engineer means it. Each
     // says which code wrote it and what for, so service ones stay out of design.
@@ -90,12 +88,15 @@
       // A wind case with roof suction is not reversed by sign (store/wind-reversal.ts).
       reversible: (id) => windCaseReversible(modelStore.model, id),
     });
+    const alreadyExists = generatedCombinationMatcher(combinations, asComposite ? modelStore.model : undefined, (combo, error) => {
+      uiStore.toast(`${combo.name} — ${errorText(error)}`, 'error');
+    });
     // The notional cases, each with its source's factor, in the combinations without lateral load.
     const out = (addNotionals ? withNotionalVariants(expanded, cases) : expanded).map((c) => {
-      const factors = cases.map((lc) => ({ caseId: lc.id, factor: c.factors.find((f) => f.caseId === lc.id)?.factor ?? 0 }));
-      return { name: c.name, factors, exists: comboExists(factors), selected: false, template, generated: c };
+      const factors = activeCombinationFactors(c.factors);
+      const exists = alreadyExists(factors);
+      return { name: c.name, factors, exists, selected: !exists, template, generated: c };
     });
-    for (const c of out) c.selected = !c.exists;
     return out;
   }
 
@@ -139,8 +140,9 @@
    * Which part of the load definition is being edited. Cases first: a load
    * belongs to a case, so the case is chosen before the load exists.
    */
-  let loadSection = $state('cases');
-  $effect(() => { if (floorLoadRequest.target) loadSection = 'floor'; });
+  let loadSection = $state(proAnalyses.takeLoadsSection() ?? 'cases');
+  $effect(() => { const asked = proAnalyses.takeLoadsSection(); if (asked) loadSection = asked; });
+  watchFloorLoadRequest?.(() => { loadSection = 'floor'; });
 
   let autoLoadsFocus = $state<AutoLoadFocus | null>(null);
 </script>
@@ -188,6 +190,7 @@
         { id: 'cases', labelKey: 'pro.loadCases', n: loadCases.length },
         { id: 'combos', labelKey: 'pro.combos', n: combinations.length },
         { id: 'floor', labelKey: 'floorLoad.tab', n: null },
+        { id: 'dynamics', labelKey: 'proAnalysis.massAndSpectra', n: null },
       ] as sec (sec.id)}
         <button
           class="load-tab"
@@ -218,8 +221,15 @@
     <div class="pro-section-content"><ProFloorLoadSection /></div>
   {/if}
 
+  {#if loadSection === 'dynamics'}
+    <div class="pro-section-content" data-testid="loads-dynamics">
+      <MassSourcePanel report={proAnalyses.massReport} />
+      <ProUserSpectra />
+    </div>
+  {/if}
 
-  <ProLoadTables />
+
+  {#if loadSection !== 'dynamics'}<ProLoadTables />{/if}
 </div>
 
 <!-- LRFD Combination Generator Modal -->
@@ -253,12 +263,12 @@
         </label>
       {/if}
       <label class="combo-wind-basis" data-testid="combo-as-composite">
-        <input type="checkbox" bind:checked={asComposite} />
+        <input type="checkbox" bind:checked={asComposite} onchange={() => { candidateCombos = runEngineAction(() => buildCandidates(activeTemplate)) ?? candidateCombos; }} />
         <span>{t('combos.asComposite')}</span>
       </label>
       <div class="combo-modal-body">
         {#each candidateCombos as cand, i}
-          {@const nonZero = cand.factors.filter(f => Math.abs(f.factor) > 1e-9).sort((a, b) => {
+          {@const nonZero = [...cand.factors].sort((a, b) => {
             const typePri = (id: number) => {
               const lc2 = loadCases.find(c => c.id === id);
               const tp = (lc2?.type || '').toUpperCase();
@@ -355,12 +365,12 @@
   .combo-modal { background: var(--st-surface); border: 1px solid var(--st-surface-3); border-radius: 10px; width: min(520px, calc(100vw - 40px)); max-height: 80vh; display: flex; flex-direction: column; box-shadow: 0 12px 40px rgba(0,0,0,0.5); }
   .combo-modal-header { padding: 14px 18px; border-bottom: 1px solid var(--st-surface-3); display: flex; align-items: center; gap: 10px; }
   .combo-modal-header h3 { font-size: 0.85rem; color: var(--st-text); font-weight: 700; margin: 0; }
-  .combo-modal-sub { font-size: 0.62rem; color: var(--st-text-2); background: rgba(127, 212, 204,0.1); padding: 2px 6px; border-radius: 3px; }
+  .combo-modal-sub { font-size: 0.62rem; color: var(--st-text-2); background: color-mix(in srgb, var(--st-value) 10%, transparent); padding: 2px 6px; border-radius: 3px; }
   .combo-modal-close { margin-left: auto; background: none; border:  none; color: var(--st-text-3); font-size: 1.1rem; cursor: pointer; }
   .combo-modal-close:hover { color: var(--st-accent); }
   .combo-modal-body { flex: 1; overflow-y: auto; padding: 8px 12px; }
   .combo-cand-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 5px; cursor: pointer; font-size: 0.75rem; color: var(--st-text-2); transition: background 0.1s; }
-  .combo-cand-row:hover { background: rgba(127, 212, 204,0.06); }
+  .combo-cand-row:hover { background: color-mix(in srgb, var(--st-value) 6%, transparent); }
   .combo-cand-row.combo-exists { opacity: 0.5; }
   .combo-cand-row input[type="checkbox"] { accent-color: var(--st-text-2); cursor: pointer; }
   .combo-cand-name { font-weight: 600; min-width: 120px; color: var(--st-text); }

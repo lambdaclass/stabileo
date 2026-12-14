@@ -42,13 +42,34 @@ describe('the Basic course units return with their review fixes', () => {
     expect(ids(frame(), v, ['linear', 'plastic'])).not.toContain('basic-plastic-closes-unloading-hinges-returns');
   });
 
-  it('writes each returning entry in the eight languages', () => {
+  it('writes each returning entry in all public languages', () => {
     for (const c of RESULT_CHANGES.changes.filter((x) => x.id.endsWith('-returns'))) {
       const e = c as unknown as { title: Record<string, string>; explanation: Record<string, string> };
-      for (const locale of ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'zh']) {
+      for (const locale of ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi', 'ko', 'pl']) {
         expect(e.title[locale]?.trim(), `${c.id} title.${locale}`).toBeTruthy();
         expect(e.explanation[locale]?.trim(), `${c.id} explanation.${locale}`).toBeTruthy();
       }
     }
   });
+});
+
+it('known wrong result: #1551 — modal-only projects omit the linear second-order notice', () => {
+  const id = 'linear-second-order-critical-factor-2d';
+  const changes = (analyses: string[]) => assessProject(frame(), { resultsVersion: versionOf(id) - 1, analyses } as unknown as SolveStamp, '2d').changes.map(c => c.id);
+  expect(changes(['modal'])).not.toContain(id);
+  for (const analysis of ['linear', 'pdelta', 'buckling']) expect(changes([analysis])).toContain(id);
+});
+
+it('known wrong result: #1551 — a pending member-screen notice survives older saved feature lists and partial stamps', () => {
+  const id = 'linear-second-order-critical-factor-2d';
+  const recorded = ['linear', 'pdelta', 'buckling', 'modal'];
+  const changes = (analyses: string[], tracked: string[], features: string[]) => assessProject(
+    {}, { resultsVersion: versionOf(id) - 1, analyses, recorded: tracked } as unknown as SolveStamp,
+    '2d', undefined, new Set(features),
+  ).changes.map(change => change.id);
+  const members = ['plane2D', 'members'];
+  for (const analysis of ['linear', 'pdelta', 'buckling']) expect(changes([analysis], recorded, members)).toContain(id);
+  expect(changes(['modal'], ['modal'], members)).toContain(id);
+  expect(changes(['modal'], recorded, [...members, 'linearScreenResult'])).not.toContain(id);
+  expect(changes(['linear'], recorded, ['plane2D'])).not.toContain(id);
 });

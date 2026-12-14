@@ -1,6 +1,7 @@
 /** The verdicts of the legacy-projects test (#718), and the negative tests that prove they fail. */
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { modelFeatures, type FeatureSnapshot } from '../../provenance/model-features';
+import { plasticWireSections } from '../../engine/plastic-moments';
 import * as applicability from '../../provenance/applicability';
 import refinementEvidence from '../../../../../docs/results-changes/1753-refinement-corpus-evidence.json';
 import appliedForceEvidence from '../../../../../docs/results-changes/2223-independent-applied-force-corpus-evidence.json';
@@ -9,15 +10,17 @@ import frozenInputs from '../../results-snapshot/frozen-inputs.json';
 import { initSolver, solveSSI3D } from '../../engine/wasm-solver';
 import type { ResultChange } from '../../provenance/registry';
 import { RESULT_CHANGES, RESULT_CHANGES as CURRENT_RESULT_CHANGES } from '../../provenance/full-registry';
+import { unscopedChange } from '../../provenance/__tests__/unscoped-change';
 import {
-  againstExample, captureExample, currentFixtureBlob, declaresMove, fingerprintDifference, judge, modelFingerprint, migrationMessage, openAndSolve, openExample, openSession,
+  CORPUS_DIR, againstExample, captureExample, currentFixtureBlob, declaresMove, fingerprintDifference, judge, modelFingerprint, migrationMessage, openAndSolve, openExample, openSession,
   readCorpusText, readManifest, readResults, resultFingerprint, savedFixture, unexplainedMessage,
 } from '../legacy';
 import type { Values } from '../capture-results';
+import type { Workspace } from '../legacy';
 import { fieldCovered } from '../../../../scripts/results-snapshot/applicability.mjs';
 import { modelStore } from '../../store/model.svelte';
 
-const change = (id: string, quantities?: ResultChange['quantities']): ResultChange => ({ ...RESULT_CHANGES.changes[0], id, area: 'analysis', resultsVersion: 1, when: {}, quantities });
+const change = (id: string, quantities?: ResultChange['quantities']): ResultChange => unscopedChange(id, 1, { quantities });
 const designOnly = change('design-only');
 const shellStresses = change('shell-stresses', ['quadStresses.sigmaXx', 'quadStresses.sigmaYy']);
 const everything = change('everything', ['*']);
@@ -47,6 +50,20 @@ describe('which values a registered change declares it moves', () => {
     expect(declaresMove(shellStresses, 'combo[1].quadStresses[e9].sigmaXx')).toBe(true);
     expect(declaresMove(change('c', ['reactions']), 'base.reactions[n1].fz')).toBe(true);
     expect(declaresMove(refusals, 'solve.ok')).toBe(true);
+  });
+  it.each(['base', 'case[2]', 'combo[1]'])('known wrong result: #718 — %s honors an exact summary quantity only for its declared field', prefix => {
+    const quantity = 'resultSummary.secondOrderPhysicalBound';
+    const entry = { ...change('physical-bound'), quantities: [quantity] };
+    for (const [field, covered] of [[quantity, true], ['resultSummary.secondOrderPhysicalBoundExtra', false],
+      ['equilibrium.secondOrderPhysicalBound', false]] as const) {
+      const path = `${prefix}.${field}`;
+      expect(fieldCovered(entry, path, ['plane2D', 'analysis:linear'])).toBe(covered);
+      const verdict = covered ? 'explained' : 'unexplained';
+      expect(judge('added', {}, { [path]: 1 }, [entry]).kind).toBe(verdict);
+      expect(judge('removed', { [path]: 1 }, {}, [entry]).kind).toBe(verdict);
+      expect(judge('changed', { [path]: 1 }, { [path]: 2 }, [entry]).kind).toBe(verdict);
+      expect(judge('unchanged', { [path]: 1 }, { [path]: 1 }, [entry]).kind).toBe('same');
+    }
   });
   it('NEGATIVE: nothing else', () => {
     expect(declaresMove(shellStresses, 'base.quadStresses[e9].mx')).toBe(false);
@@ -283,7 +300,8 @@ describe('against real corpus files', () => {
     const opened = await openAndSolve(readCorpusText('v0.2.0/truss.ded'));
     expect(opened.changes.length).toBeGreaterThan(20);
     const then = readResults('v0.2.0/truss.results.json');
-    expect(judge('truss', then, opened.values, opened.changes).kind).toBe('same');
+    const unchanged = judge('truss', then, opened.values, opened.changes);
+    expect(unchanged.kind, unchanged.report + '\n' + opened.values['base.diagnosticCodes']).toBe('same');
     const wrong = { ...then, 'base.elementForces[e1].nStart': (then['base.elementForces[e1].nStart'] as number) * 1.01 };
     expect(opened.changes.map((c) => c.id)).toContain('linear-stability-refusals');
     expect(opened.changes.map((c) => c.id)).toEqual(expect.arrayContaining(['nonlinear-equilibrium-arithmetic', 'nonlinear-physical-convergence', 'nonlinear-supported-and-soil-equilibrium']));
@@ -328,19 +346,26 @@ describe('against real corpus files', () => {
       try {
         const entry = readManifest('v0.4.0').examples.find((e) => e.example === 'deep-beam-shell')!;
         const opened = await openAndSolve(readCorpusText(`v0.4.0/${entry.file}`));
+        const plateWithdrawals = ['plates-coarse-as-modelled-meshed-withdrawn', 'plates-conforming-batch-mesh-withdrawn'];
         expect(opened.changes.map((c) => c.id)).toEqual(orderedIds([
           'solid-shell-local-stress-axes', 'modal-repeated-eigenspace-completeness', 'static-modal-runtime-self-checks',
           'shell-envelope-per-component', 'modal-mechanism-refused', 'shell-figures-paint-the-screen-field', 'safety-containment-diagnostics',
           'harmonic-modal-residual-checked', 'nonlinear-equilibrium-arithmetic', 'nonlinear-physical-convergence', 'nonlinear-supported-and-soil-equilibrium', 'nonlinear-continuation-and-curve-reactions', 'nonlinear-reference-and-initial-shaft-stiffness',
           'soft-rotation-not-orphan', 'linear-small-displacement-warning', 'harmonic-modal-or-direct-per-frequency', 'combined-shell-stresses', 'linear-stability-refusals', 'harmonic-omitted-modes', 'linear-pin-coupling',
           'time-history-reaction-availability', 'time-history-withheld-reaction-estimates', 'independent-applied-force-checks', 'compensated-applied-force-totals',
+          ...plateWithdrawals, 'dynamics-rotary-inertia-advisory-deep-members',
+          'reduced-stiffness-rank',
+          'incomplete-all-loads-batch',
           ...(includeSSI ? ['ssi-support-reactions'] : []),
         ]));
+        function checkHistoricalMergeOrder(opened: { changes: ResultChange[] }) {
         if (includeSSI) {
-        if (mainFirst) expect(opened.changes.slice(-13).map(c => c.id)).toEqual(orderedIds(['compensated-applied-force-totals', 'independent-applied-force-checks', 'time-history-reaction-availability', 'time-history-withheld-reaction-estimates', 'harmonic-omitted-modes', 'ssi-support-reactions', 'nonlinear-equilibrium-arithmetic', 'nonlinear-physical-convergence', 'nonlinear-supported-and-soil-equilibrium', 'nonlinear-continuation-and-curve-reactions', 'nonlinear-reference-and-initial-shaft-stiffness', 'linear-stability-refusals', 'linear-pin-coupling']));
+        if (mainFirst) expect(opened.changes.slice(-17).map(c => c.id)).toEqual(orderedIds(['dynamics-rotary-inertia-advisory-deep-members', 'compensated-applied-force-totals', 'independent-applied-force-checks', 'time-history-reaction-availability', 'time-history-withheld-reaction-estimates', 'harmonic-omitted-modes', 'ssi-support-reactions', 'nonlinear-equilibrium-arithmetic', 'nonlinear-physical-convergence', 'nonlinear-supported-and-soil-equilibrium', 'nonlinear-continuation-and-curve-reactions', 'nonlinear-reference-and-initial-shaft-stiffness', 'linear-stability-refusals', 'linear-pin-coupling', 'reduced-stiffness-rank', ...plateWithdrawals]));
         } else {
-        if (mainFirst) expect(opened.changes.slice(-12).map(c => c.id)).toEqual(orderedIds(['compensated-applied-force-totals', 'independent-applied-force-checks', 'time-history-reaction-availability', 'time-history-withheld-reaction-estimates', 'harmonic-omitted-modes', 'nonlinear-equilibrium-arithmetic', 'nonlinear-physical-convergence', 'nonlinear-supported-and-soil-equilibrium', 'nonlinear-continuation-and-curve-reactions', 'nonlinear-reference-and-initial-shaft-stiffness', 'linear-stability-refusals', 'linear-pin-coupling']));
+        if (mainFirst) expect(opened.changes.slice(-16).map(c => c.id)).toEqual(orderedIds(['dynamics-rotary-inertia-advisory-deep-members', 'compensated-applied-force-totals', 'independent-applied-force-checks', 'time-history-reaction-availability', 'time-history-withheld-reaction-estimates', 'harmonic-omitted-modes', 'nonlinear-equilibrium-arithmetic', 'nonlinear-physical-convergence', 'nonlinear-supported-and-soil-equilibrium', 'nonlinear-continuation-and-curve-reactions', 'nonlinear-reference-and-initial-shaft-stiffness', 'linear-stability-refusals', 'linear-pin-coupling', 'reduced-stiffness-rank', ...plateWithdrawals]));
         }
+        }
+        checkHistoricalMergeOrder({ changes: opened.changes.filter(c => c.id !== 'incomplete-all-loads-batch') });
         const then = readResults(`v0.4.0/${entry.results}`);
         const stress = Object.keys(then).find((k) => /^base\.quadStresses\[[^\]]+\]\.sigmaXx$/.test(k))!;
         const disp = Object.keys(then).find((k) => /^base\.displacements\[[^\]]+\]\.uz$/.test(k) && then[k] !== 0)!;
@@ -475,7 +500,7 @@ describe('against real corpus files', () => {
       await open();
       const fingerprintWith = (ends: Array<[number, number]>) => {
         const base = modelStore.loads.filter((l) => (l.data as { id: number }).id < 1_000_000);
-        modelStore.loads.splice(0, modelStore.loads.length, ...base, ...ends.map(([qZI, qZJ], i) => ({
+        (modelStore.loads as typeof modelStore.loads[number][]).splice(0, modelStore.loads.length, ...base, ...ends.map(([qZI, qZJ], i) => ({
           type: 'distributed3d', data: { id: 1_000_000 + i, elementId: 1, qYI: 0, qYJ: 0, qZI, qZJ, caseId: 1 },
         }) as never));
         return modelFingerprint();
@@ -504,8 +529,8 @@ describe('against real corpus files', () => {
     }, 120_000);
 
     it('NEGATIVE: against today\'s edited example it differs, so the comparison is not vacuous', async () => {
-      const opened = await openAndSolve(readCorpusText(`v0.2.0/${arch.file}`));
-      const { failure } = await againstExample('hinged-arch', 'v0.2.0', { ...arch, fixtureBlob: currentFixtureBlob('hinged-arch-3d')! }, opened, true);
+      const current = await openExample(arch.example, arch.workspace, { solve: true });
+      const { failure } = await againstExample('hinged-arch with current loads', 'v0.2.0', arch, current, true);
       expect(failure).toContain('loads[1].distributed3d.qZI');
     }, 120_000);
 
@@ -560,3 +585,169 @@ describe('against real corpus files', () => {
   });
 });
 
+
+it('known wrong result: #1927 — a plain education beam cannot explain a changed support reaction', () => {
+  const registered = RESULT_CHANGES.changes.find(c => c.id === 'education-profile-and-guides')!;
+  const entry = { ...registered, quantities: declaredQuantities[registered.id]!.filter((q): q is string => typeof q === 'string') };
+  const features = modelFeatures({ analysisMode: 'edu', supports: [[1, { nodeId: 1, type: 'pinned' }]],
+    elements: [[1, { id: 1, type: 'frame', nodeI: 1, nodeJ: 2, sectionId: 1, materialId: 1 }]],
+    sections: [[1, { id: 1, name: 'IPN 300' }]] });
+  const applicable = applicability.conditionHolds(entry.when ?? {}, features) ? [entry] : [];
+  expect(judge('plain education beam', { 'base.reactions[n1].rz': 1 }, { 'base.reactions[n1].rz': 2 }, applicable).kind).toBe('unexplained');
+});
+
+it.each(['plastic-missing-member-material', 'plastic-mixed-grade-members'])(
+  'known wrong result: #1927 — equal fully specified member strengths cannot explain a collapse factor through %s', id => {
+    const features = modelFeatures({ analysisMode: 'pro',
+      elements: [1, 2].map(i => [i, { id: i, type: 'frame', nodeI: i, nodeJ: i + 1, sectionId: 1, materialId: i }]),
+      materials: [1, 2].map(i => [i, { id: i, fy: 235 }]),
+    }, { analysesRun: ['plastic'] });
+    const registered = RESULT_CHANGES.changes.find(c => c.id === id)!;
+    const entry = { ...registered, quantities: declaredQuantities[id]!.filter((q): q is string => typeof q === 'string') };
+    const applicable = applicability.conditionHolds(entry.when ?? {}, features) ? [entry] : [];
+    expect(judge('fully specified frame', { 'plastic.collapseFactor': 1 }, { 'plastic.collapseFactor': 2 }, applicable).kind).toBe('unexplained');
+    expect(applicable).toHaveLength(0);
+  },
+);
+
+it('distinguishes an absent yield record from a supplied plastic moment on the same member', () => {
+  const wire = { solver: { elements: { 1: { type: 'frame', sectionId: 1, materialId: 2 } } },
+    sections: { 1: {} }, materials: { 1: { fy: 235 } } };
+  expect(modelFeatures({}, { plasticInput: wire })).toContain('missingDerivedPlasticMaterial');
+  expect(modelFeatures({}, { plasticInput: { ...wire, mpOverrides: { 1: [10, 20] } } })).not.toContain('missingDerivedPlasticMaterial');
+  expect(modelFeatures({}, { plasticInput: { ...wire, materials: { 2: { fy: 235 } } } })).not.toContain('missingDerivedPlasticMaterial');
+});
+
+it('looks up a supplied plastic moment by the wire section the member is solved with, not by its element id', () => {
+  const moment = (sectionId: number, materialId: number, mp: number) => ({ sectionId, materialId, memberIds: [], name: `S${sectionId}`,
+    mp, zp: 1, fy: 235, source: 'geometry' as const, fyAssumed: false });
+  const elements = new Map([7, 8].map((id, i) => [id, { id, type: 'frame', sectionId: 3, materialId: 4 + i }]));
+  const wired = plasticWireSections({ elements, sections: new Map([[3, { id: 3, a: 0.01, iz: 1e-4 }]]) },
+    [moment(3, 4, 10), moment(3, 5, 20)], m => m.mp);
+  expect([...wired.elements.values()].map(e => [e.id, e.sectionId])).toEqual([[7, 3], [8, 4]]);
+  expect(wired.mpOverrides).toEqual({ 3: 10, 4: 20 });
+  const plasticInput = { solver: { elements: Object.fromEntries([...wired.elements].map(([id, e]) => [id, e])) },
+    sections: wired.sections, materials: {}, mpOverrides: wired.mpOverrides };
+  expect(modelFeatures({}, { plasticInput })).not.toContain('missingDerivedPlasticMaterial');
+  for (const dropped of ['3', '4']) {
+    const mpOverrides = Object.fromEntries(Object.entries(wired.mpOverrides).filter(([id]) => id !== dropped));
+    expect(modelFeatures({}, { plasticInput: { ...plasticInput, mpOverrides } }), dropped).toContain('missingDerivedPlasticMaterial');
+  }
+});
+
+it('A non-default section cannot excuse a doubled pin reaction', () => {
+  const change = RESULT_CHANGES.changes.find(c => c.id === 'education-profile-and-guides')!;
+  const features = modelFeatures({ analysisMode: 'edu',
+    nodes: [[1, { x: 0, y: 0 }], [2, { x: 4, y: 0 }]],
+    supports: [[1, { nodeId: 1, type: 'pinned' }], [2, { nodeId: 2, type: 'rollerX' }]],
+    elements: [[1, { id: 1, type: 'frame', nodeI: 1, nodeJ: 2, sectionId: 1, materialId: 1 }]],
+    sections: [[1, { id: 1, name: 'IPE 300' }]],
+    loads: [{ type: 'pointOnElement', data: { elementId: 1, a: 2, p: -20 } }],
+  });
+  expect(applicability.conditionHolds(change.when ?? {}, features)).toBe(true);
+  const quantities = declaredQuantities[change.id]!.filter((q): q is string => typeof q === 'string');
+  const result = judge('midspan point load', { 'base.reactions[n1].rz': 10 }, { 'base.reactions[n1].rz': 20 }, [{ ...change, quantities }]);
+  expect(result.kind).toBe('unexplained');
+});
+
+it('known wrong result: #2491 preserves the explicit strength and unit weight of an unrecorded fixture with the release seed identity', async () => {
+  const earlier = readManifest('v0.2.0');
+  const other = readManifest('v0.4.0').examples.find(e => !earlier.examples.some(old => old.example === e.example && old.fixtureBlob === e.fixtureBlob))!;
+  expect(await savedFixture(other.example, other.fixtureBlob, 'v0.4.0').fixture()).toBeDefined();
+  expect(() => savedFixture(other.example, other.fixtureBlob, 'v0.2.0')).toThrow(/manifest/);
+  const { createHash } = await import('node:crypto');
+  const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs');
+  const { basename, join } = await import('node:path');
+  const folder = mkdtempSync(join(import.meta.dirname, '../../templates/fixtures/test-replay-'));
+  const material = { id: 1, name: 'Acero A36', e: 200000, nu: 0.3, rho: 76, fy: 310, alpha: -5e-6 };
+  const bytes = Buffer.from(JSON.stringify({ name: basename(folder), materials: [material] }));
+  const id = basename(folder) + '/unrecorded';
+  const blob = createHash('sha1').update('blob ' + bytes.length + '\x00').update(bytes).digest('hex');
+  try {
+    writeFileSync(join(folder, 'unrecorded.json'), bytes);
+    expect(() => savedFixture(id, blob, 'v0.2.0')).toThrow(/manifest/);
+    const replay = await savedFixture(id, blob).fixture();
+    expect(replay).toEqual({ name: basename(folder), materials: [material] });
+    const recorded = readManifest('v0.2.0').examples[0]!;
+    expect(recorded.fixtureBlob).not.toBe(blob);
+    const path = new URL('fixtures/' + recorded.example + '@' + blob + '.json', CORPUS_DIR);
+    writeFileSync(path, bytes, { flag: 'wx' });
+    try {
+      expect(() => savedFixture(recorded.example, blob, 'v0.2.0')).toThrow(/manifest/);
+      expect(await savedFixture(recorded.example, blob).fixture()).toEqual({ name: basename(folder), materials: [material] });
+    } finally {
+      rmSync(path);
+    }
+  } finally {
+    rmSync(folder, { recursive: true });
+  }
+});
+
+it.each(['custom-thermal-family', 'signed-thermal-expansion', 'invalid-thermal-coefficient'])('known wrong result: #2491 %s cannot explain a dead-load reaction in a thermally loaded project', id => {
+  const entry = { ...RESULT_CHANGES.changes.find(c => c.id === id)!, quantities: declaredQuantities[id] };
+  const before = { 'solve.ok': true, 'case[1].reactions[n1].rz': 10, 'case[2].reactions[n1].rz': 5 };
+  const after = { ...before, 'case[1].reactions[n1].rz': 3 };
+  expect(judge('Dead and temperature', before, after, [entry]).kind).toBe('unexplained');
+  expect(fieldCovered({ ...entry, quantities: entry.quantities.filter((q): q is string => typeof q === 'string') },
+    'case[1].reactions[n1].rz', ['analysis:linear', ...entry.when!.any!])).toBe(false);
+});
+
+it('limits a signed coefficient change to the heated physical case and its nonzero combination', () => {
+  const id = 'signed-thermal-expansion';
+  const resultScopes = new Set<string>();
+  const snapshot = {
+    materials: [[1, { id: 1, e: 200000, alpha: -5e-6 }]],
+    elements: [[1, { id: 1, materialId: 1, nodeI: 1, nodeJ: 2 }]],
+    loadCases: [{ id: 1, name: 'Dead' }, { id: 2, name: 'Temperature' }],
+    loads: [{ type: 'thermal', data: { elementId: 1, caseId: 2, dtUniform: 20 } }],
+    combinations: [{ id: 3, factors: [{ caseId: 2, factor: 1 }] }, { id: 4, factors: [{ caseId: 2, factor: 0 }] }],
+  } as FeatureSnapshot;
+  const features = [...modelFeatures(snapshot, { resultScopes }), ...resultScopes];
+  const entry = { ...RESULT_CHANGES.changes.find(c => c.id === id)!, quantities: declaredQuantities[id], resultScopes: [...resultScopes] };
+  for (const [scope, covered] of [['case[1]', false], ['case[2]', true], ['combo[3]', true], ['combo[4]', false], ['base', true]] as const) {
+    const path = scope + '.reactions[n1].rz';
+    expect(judge(scope, { [path]: 4 }, { [path]: 9 }, [entry]).kind).toBe(covered ? 'explained' : 'unexplained');
+    expect(judge(scope, { [path]: 4 }, { [path]: false }, [entry]).kind).toBe('unexplained');
+    expect(judge(scope, { [path]: 4 }, {}, [entry]).kind).toBe('unexplained');
+    expect(fieldCovered({ ...entry, quantities: entry.quantities.filter((q): q is string => typeof q === 'string') }, path, features)).toBe(covered);
+  }
+});
+
+it('accepts only the thermal default warning and reaction sum in the heated scope', () => {
+  const id = 'custom-thermal-family';
+  const entry = { ...RESULT_CHANGES.changes.find(c => c.id === id)!, quantities: declaredQuantities[id].filter((q): q is string => typeof q === 'string') };
+  const features = ['plane2D', 'analysis:linear', 'assumedThermalFamily', 'assumedThermalFamily:case[2]'];
+  const before = 'warning:known_issue';
+  const after = before + ' warning:thermal_default_assumed';
+  expect(fieldCovered(entry, 'case[2].diagnosticCodes', features, { before, after })).toBe(true);
+  expect(fieldCovered(entry, 'case[1].diagnosticCodes', features, { before, after })).toBe(false);
+  expect(fieldCovered(entry, 'case[2].diagnosticCodes', features, { before, after: 'warning:thermal_default_assumed' })).toBe(false);
+  expect(fieldCovered(entry, 'case[2].equilibrium.reactionForceSum[2]', features)).toBe(true);
+  expect(fieldCovered(entry, 'case[2].equilibrium.residualOk', features)).toBe(false);
+});
+
+it.each(['v0.2.0', 'v0.3.0', 'v0.4.0'])('#2491 opens the %s replay with the release default material in the slot the fixture shares with it', async release => {
+  const { default: defaults } = await import('../release-defaults.json');
+  const seed = defaults[release as keyof typeof defaults].material;
+  const entry = readManifest(release).examples.find(e => e.example === '3d-nave-industrial')!;
+  const { readFileSync } = await import('node:fs');
+  const saved = JSON.parse(readFileSync(new URL('fixtures/3d-nave-industrial@' + entry.fixtureBlob + '.json', CORPUS_DIR), 'utf8')) as { materials: Array<Record<string, unknown>> };
+  const differing = Object.keys(saved.materials[0]!).filter(key => (saved.materials[0] as Record<string, unknown>)[key] !== (seed as Record<string, unknown>)[key]);
+  expect(differing.length).toBeGreaterThan(0);
+  await openExample('3d-nave-industrial', entry.workspace as Workspace, { solve: false, release, fixtureBlob: entry.fixtureBlob });
+  expect(modelStore.materials.get(seed.id)).toEqual(seed);
+});
+
+it.each(['v0.2.0', 'v0.3.0', 'v0.4.0'])('replays the %s default material where the release kept it and every other saved material as saved', async release => {
+  const { default: defaults } = await import('../release-defaults.json');
+  const seed = defaults[release as keyof typeof defaults].material;
+  const entry = readManifest(release).examples.find(e => e.example === '3d-nave-industrial')!;
+  const { readFileSync } = await import('node:fs');
+  const saved = JSON.parse(readFileSync(new URL('fixtures/3d-nave-industrial@' + entry.fixtureBlob + '.json', CORPUS_DIR), 'utf8')) as { materials: Array<Record<string, unknown>> };
+  const [first, ...rest] = saved.materials;
+  expect(first).toMatchObject({ id: seed.id, name: seed.name, e: seed.e });
+  expect(first).not.toEqual(seed);
+  expect(rest.length).toBeGreaterThan(0);
+  const replay = await savedFixture('3d-nave-industrial', entry.fixtureBlob, release).fixture() as typeof saved;
+  expect(replay.materials).toEqual([seed, ...rest]);
+});

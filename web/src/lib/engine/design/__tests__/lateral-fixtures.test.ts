@@ -119,6 +119,9 @@ describe('rc-design-frame, 408 members', () => {
 
   it('certifies supported flagship beams and reports each role’s refusals', () => {
     assertRealSolver();
+    for (const r of [gravity, undeclared]) {
+      expect(new Set([...r.solved.contexts.values()].map((c) => c.material.cover)), 'measured at the legacy 25 mm cover, not the production default').toEqual(new Set([0.025]));
+    }
     expect(counts(gravity.s)).toEqual({
       verified: 286, searchExhausted: 27, provisionalBiaxial: 13, sectionInadequate: 0, unsupported: 82,
     });

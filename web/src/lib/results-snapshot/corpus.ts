@@ -7,7 +7,9 @@
  * every 2D/3D example small enough to snapshot whole, one or more of each analysis and design
  * family, and the refusals. The large showcase models (stadiums, towers, bridges, the CAD
  * imports, the 408-member flagship) are left out: they exercise the same code paths at a size
- * that would make the snapshot a megabyte and the job minutes long.
+ * that would make the snapshot a megabyte and the job minutes long. The exception is
+ * `pro-edificio-7p` (about 6 MB, seconds to run): it is the example's own before/after record
+ * for result changes to it.
  *
  * Adding a case is free (a new snapshot is coverage, not a result change); changing or removing
  * one is a result change for the gate (`scripts/results-snapshot/gate.mjs`).
@@ -54,7 +56,9 @@ export const CORPUS: SnapshotCase[] = [
   { name: '2d-two-story-frame', source: ex('two-story-frame'), workspace: '2d', group: 'basic', covers: '2D multi-storey frame' },
   { name: '2d-multi-section-frame', source: ex('multi-section-frame'), workspace: '2d', group: 'basic', covers: '2D frame, several sections' },
   { name: '2d-warren-truss', source: ex('warren-truss'), workspace: '2d', group: 'basic', covers: '2D truss' },
-  { name: '2d-howe-truss', source: ex('howe-truss'), workspace: '2d', group: 'basic', covers: '2D truss' },
+  // Named before the example was found to be a Pratt; renaming it reads to the results gate as deleted coverage.
+  { name: '2d-howe-truss', source: ex('pratt-truss'), workspace: '2d', group: 'basic', covers: '2D truss, Pratt web' },
+  { name: '2d-true-howe-truss', source: ex('howe-truss'), workspace: '2d', group: 'basic', covers: '2D truss, Howe web' },
   { name: '2d-gerber-beam', source: ex('gerber-beam'), workspace: '2d', group: 'basic', covers: '2D hinges (Gerber beam)' },
   { name: '2d-three-hinge-arch', source: ex('three-hinge-arch'), workspace: '2d', group: 'basic', covers: '2D three-hinged arch' },
   { name: '2d-spring-support', source: ex('spring-support'), workspace: '2d', group: 'basic', covers: '2D spring support' },
@@ -79,6 +83,7 @@ export const CORPUS: SnapshotCase[] = [
   // ── PRO: self-weight rules, combinations, shells, advanced analyses ──
   { name: 'pro-3d-portal-frame', source: ex('3d-portal-frame'), workspace: 'pro', advanced: ['pdelta', 'modal', 'spectral', 'buckling'], group: 'pro', covers: 'PRO frame: P-Δ, modal, spectral, buckling' },
   { name: 'pro-3d-tower', source: ex('3d-tower'), workspace: 'pro', advanced: ['pdelta', 'modal', 'buckling'], group: 'pro', covers: 'PRO braced tower: P-Δ, modal, buckling' },
+  { name: 'pro-edificio-7p', source: ex('pro-edificio-7p'), workspace: 'pro', group: 'pro', covers: 'Seven-storey RC building with a lift and a stair: slabs and walls as shells, a rigid diaphragm per floor, wind' },
   { name: 'pro-deep-beam-shell', source: ex('deep-beam-shell'), workspace: 'pro', group: 'pro', covers: 'PRO shell (MITC4 quads in membrane)' },
   { name: 'pro-rc-qa-diagnostic-shells', source: ex('rc-qa-diagnostic-shells'), workspace: 'pro', group: 'pro', covers: 'PRO slab and wall shells with frame members, combinations' },
   { name: 'pro-mat-foundation', source: ex('mat-foundation'), workspace: 'pro', group: 'pro', covers: 'PRO mat on plates with a frame' },

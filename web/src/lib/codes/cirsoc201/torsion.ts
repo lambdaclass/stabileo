@@ -200,7 +200,7 @@ export function torsionShearReserve(Vu: number, phiVc: number, d: number, fyt: n
   return Math.max(0, (Vu - phiVc) / PHI) / (shearFy(fyt) * 1000 * d);
 }
 
-export function torsionActivation(section: { b: number; h: number; fc: number }, edition: RegulationEdition, demand: ConcurrentSectionDemand) {
+export function torsionActivation(section: { b: number; h: number; fc: number }, edition: RegulationEdition, demand: Pick<ConcurrentSectionDemand, 'Nu' | 'Tu'>) {
   const { Nu, Tu } = demand;
   const root = edition === '2005' ? Math.sqrt(section.fc) : shearSqrtFc(section.fc);
   const coefficient = edition === '2005' ? 1 / 12 : 0.083;

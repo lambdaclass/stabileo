@@ -206,3 +206,25 @@ describe('the private clone is genuinely private', () => {
     expect(disposed).toBe(true); // the shared original is still protected
   });
 });
+
+describe('the fixed support drawn in 3D', () => {
+  it('hatches the four sides of its block, every stroke on a face and within it, the block\'s top at the node', async () => {
+    const THREE = await import('three');
+    const { createSupportGizmo } = await import('../create-support-gizmo');
+    const g = createSupportGizmo({ x: 0, y: 0, z: 0 }, { supportType: 'fixed3d', supportId: 1 } as never);
+    const box = new THREE.Box3().setFromObject(g.children.find((c) => (c as THREE.Mesh).isMesh)!);
+    expect(box.max.z).toBeCloseTo(0, 6);
+    const lines = g.children.filter((c) => (c as THREE.LineSegments).isLineSegments) as THREE.LineSegments[];
+    const hatch = lines[lines.length - 1]!.geometry.getAttribute('position');
+    const w = (box.max.x - box.min.x) / 2;
+    const faces = new Set<string>();
+    for (let i = 0; i < hatch.count; i++) {
+      const x = hatch.getX(i), y = hatch.getY(i), z = hatch.getZ(i);
+      const onX = Math.abs(Math.abs(x) - w) < 0.003, onY = Math.abs(Math.abs(y) - w) < 0.003;
+      expect(onX || onY, `point ${i} on a side face`).toBe(true);
+      expect(Math.abs(x) <= w + 0.003 && Math.abs(y) <= w + 0.003 && z <= 1e-6 && z >= box.min.z - 1e-6).toBe(true);
+      faces.add(onX ? `x${Math.sign(x)}` : `y${Math.sign(y)}`);
+    }
+    expect(faces.size).toBe(4);
+  });
+});

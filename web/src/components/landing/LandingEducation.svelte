@@ -6,7 +6,7 @@
   /**
    * Education: the round trip, and one picture of a student inside it.
    *
-   * What each audience pays is in the pricing section, not here. This one
+   * What each audience pays is on the pricing page, not here. This one
    * carried the university promise for a draft and it belonged with the rest
    * of the prices, in one place, where it cannot drift out of step.
    */
