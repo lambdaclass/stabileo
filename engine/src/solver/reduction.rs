@@ -694,7 +694,7 @@ fn craig_bampton_2d_dense(input: &CraigBamptonInput, dof_num: &DofNumbering) -> 
     // Use Lanczos shift-invert (factorizes K_II, not M_II) — works even if M_II is singular
     let eigen = lanczos_generalized_eigen(&k_ii, &m_ii, ni, n_modes, 0.0)
         .ok_or_else(|| crate::linalg::lanczos::eigen_failure_message(ni))?;
-    check_interior_modes(&super::self_checks::Pencil::Dense(&k_ii, &m_ii, ni), &eigen, n_modes)?;
+    let basis_diagnostics = check_interior_modes(&super::self_checks::Pencil::Dense(&k_ii, &m_ii, ni), &eigen, n_modes)?;
 
     // Lanczos returns eigenvalues sorted ascending, already filtered to n_modes
     let n_modes = n_modes.min(eigen.values.len());
@@ -866,8 +866,10 @@ fn craig_bampton_2d_dense(input: &CraigBamptonInput, dof_num: &DofNumbering) -> 
         }
     }
 
+    let mut structured_diagnostics: Vec<StructuredDiagnostic> = crate::known_issues::dense_stiffness_conditioning(&k_ff, ns).or(assembled_conditioning).into_iter().collect();
+    crate::known_issues::attach(&mut structured_diagnostics, basis_diagnostics);
     Ok(CraigBamptonResult {
-        structured_diagnostics: crate::known_issues::dense_stiffness_conditioning(&k_ff, ns).or(assembled_conditioning).into_iter().collect(),
+        structured_diagnostics,
         k_reduced,
         m_reduced,
         n_reduced: nr,
@@ -943,7 +945,7 @@ fn craig_bampton_2d_sparse(input: &CraigBamptonInput, dof_num: &DofNumbering) ->
     // Sparse Lanczos shift-invert (factorizes K_II, not M_II) — works even if M_II is singular
     let eigen = lanczos_generalized_eigen_sparse(&k_ii, &m_ii, n_modes, 0.0)
         .ok_or_else(|| crate::linalg::lanczos::eigen_failure_message(k_ii.n))?;
-    check_interior_modes(&super::self_checks::Pencil::Sparse(&k_ii, &m_ii), &eigen, n_modes)?;
+    let basis_diagnostics = check_interior_modes(&super::self_checks::Pencil::Sparse(&k_ii, &m_ii), &eigen, n_modes)?;
 
     // Lanczos returns eigenvalues sorted ascending, already filtered to n_modes
     let n_modes = n_modes.min(eigen.values.len());
@@ -1070,8 +1072,10 @@ fn craig_bampton_2d_sparse(input: &CraigBamptonInput, dof_num: &DofNumbering) ->
         }
     }
 
+    let mut structured_diagnostics: Vec<StructuredDiagnostic> = crate::known_issues::sparse_stiffness_conditioning(k_sp).or_else(|| crate::known_issues::sparse_conditioning(&stiff.k_ff)).into_iter().collect();
+    crate::known_issues::attach(&mut structured_diagnostics, basis_diagnostics);
     Ok(CraigBamptonResult {
-        structured_diagnostics: crate::known_issues::sparse_stiffness_conditioning(k_sp).or_else(|| crate::known_issues::sparse_conditioning(&stiff.k_ff)).into_iter().collect(),
+        structured_diagnostics,
         k_reduced,
         m_reduced,
         n_reduced: nr,
@@ -1299,11 +1303,11 @@ pub fn craig_bampton_3d(input: &CraigBamptonInput3D) -> Result<CraigBamptonResul
     Ok(r)
 }
 
-/// Refuses the interior modes a reduction would keep unless those with a frequency pass the
+/// Refuses the interior modes a reduction would keep unless every retained mode passes the
 /// modal checks as one basis.
-fn check_interior_modes(pencil: &super::self_checks::Pencil, eigen: &EigenResult, n_modes: usize) -> Result<(), String> {
-    let kept: Vec<usize> = (0..n_modes.min(eigen.values.len())).filter(|&m| eigen.values[m] > 0.0 && eigen.values[m].is_finite()).collect();
-    super::self_checks::check_basis(pencil, eigen, &kept).map(|_| ())
+fn check_interior_modes(pencil: &super::self_checks::Pencil, eigen: &EigenResult, n_modes: usize) -> Result<Vec<StructuredDiagnostic>, String> {
+    let kept: Vec<usize> = (0..n_modes.min(eigen.values.len())).collect();
+    super::self_checks::check_basis(pencil, eigen, &kept)
 }
 
 fn craig_bampton_3d_contained(input: &CraigBamptonInput3D) -> Result<CraigBamptonResult, String> {
@@ -1397,7 +1401,7 @@ fn craig_bampton_3d_contained(input: &CraigBamptonInput3D) -> Result<CraigBampto
     // Sparse Lanczos shift-invert (factorizes K_II, not M_II) — works even if M_II is singular
     let eigen = lanczos_generalized_eigen_sparse(&k_ii, &m_ii, n_modes, 0.0)
         .ok_or_else(|| crate::linalg::lanczos::eigen_failure_message(k_ii.n))?;
-    check_interior_modes(&super::self_checks::Pencil::Sparse(&k_ii, &m_ii), &eigen, n_modes)?;
+    let basis_diagnostics = check_interior_modes(&super::self_checks::Pencil::Sparse(&k_ii, &m_ii), &eigen, n_modes)?;
 
     let n_modes = n_modes.min(eigen.values.len());
     let nk = eigen.values.len();
@@ -1511,8 +1515,10 @@ fn craig_bampton_3d_contained(input: &CraigBamptonInput3D) -> Result<CraigBampto
         }
     }
 
+    let mut structured_diagnostics: Vec<StructuredDiagnostic> = crate::known_issues::sparse_stiffness_conditioning(k_sp).or_else(|| crate::known_issues::sparse_conditioning(&sasm.k_ff)).into_iter().collect();
+    crate::known_issues::attach(&mut structured_diagnostics, basis_diagnostics);
     Ok(CraigBamptonResult {
-        structured_diagnostics: crate::known_issues::sparse_stiffness_conditioning(k_sp).or_else(|| crate::known_issues::sparse_conditioning(&sasm.k_ff)).into_iter().collect(),
+        structured_diagnostics,
         k_reduced,
         m_reduced,
         n_reduced: nr,
@@ -1537,13 +1543,20 @@ mod tests {
         let (k_sparse, m_sparse) = (CscMatrix::from_triplets(n, &rows, &cols, &[100.0; 3]), CscMatrix::from_triplets(n, &rows, &cols, &[1.0; 3]));
         for pencil in [crate::solver::self_checks::Pencil::Dense(&k, &m, n), crate::solver::self_checks::Pencil::Sparse(&k_sparse, &m_sparse)] {
             let orthogonal = EigenResult { values: vec![100.0; 3], vectors: vec![1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0] };
-            assert_eq!(check_interior_modes(&pencil, &orthogonal, 3), Ok(()));
+            let diags = check_interior_modes(&pencil, &orthogonal, 3).unwrap();
+            assert_eq!(diags.len(), 6);
             let skewed = EigenResult { values: vec![100.0; 3], vectors: vec![1.0, h, 0.0, 0.0, h, 0.0, 0.0, 0.0, 1.0] };
             let refusal = check_interior_modes(&pencil, &skewed, 3).unwrap_err();
             assert!(refusal.starts_with("REFUSE: self-check modal_orthogonality"), "{refusal}");
-            assert_eq!(check_interior_modes(&pencil, &skewed, 1), Ok(()), "the modes past those kept are not part of the basis");
+            assert_eq!(check_interior_modes(&pencil, &skewed, 1).unwrap().len(), 2, "the modes past those kept are not part of the basis");
             let without_frequency = EigenResult { values: vec![100.0, 0.0, 100.0], vectors: skewed.vectors.clone() };
-            assert_eq!(check_interior_modes(&pencil, &without_frequency, 3), Ok(()));
+            assert!(check_interior_modes(&pencil, &without_frequency, 3).is_err(), "retained zero-frequency modes are checked too");
+            let non_finite = EigenResult { values: vec![100.0, f64::NAN, 100.0], vectors: orthogonal.vectors.clone() };
+            assert!(check_interior_modes(&pencil, &non_finite, 3).is_err(), "retained non-finite eigenvalues are refused");
+            let rectangular_ok = EigenResult { values: vec![100.0, 100.0], vectors: vec![1.0, 0.0, 0.0, 1.0, 0.0, 0.0] };
+            assert_eq!(check_interior_modes(&pencil, &rectangular_ok, 2).unwrap().len(), 4);
+            let rectangular_skewed = EigenResult { values: vec![100.0, 100.0], vectors: vec![1.0, h, 0.0, h, 0.0, 0.0] };
+            assert!(check_interior_modes(&pencil, &rectangular_skewed, 2).unwrap_err().starts_with("REFUSE: self-check modal_orthogonality"));
         }
     }
 }

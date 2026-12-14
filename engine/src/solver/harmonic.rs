@@ -622,7 +622,7 @@ fn harmonic_modal_from_eigen(
     if mode_indices.is_empty() {
         return None;
     }
-    super::self_checks::check_basis(pencil, eigen, &mode_indices).ok()?;
+    let basis_diagnostics = super::self_checks::check_basis(pencil, eigen, &mode_indices).ok()?;
 
     let p = mode_indices.len();
 
@@ -772,7 +772,7 @@ fn harmonic_modal_from_eigen(
     }
 
     let result = HarmonicResult {
-        structured_diagnostics: Vec::new(),
+        structured_diagnostics: basis_diagnostics,
         response_points,
         peak_frequency: peak_freq,
         peak_amplitude: peak_amp,
@@ -850,6 +850,7 @@ fn resolve_unbounded_frequencies(
         result.warnings.retain(|w| !w.starts_with(UNCORRECTED_WARNING));
     }
     if direct.len() == result.response_points.len() {
+        result.structured_diagnostics.retain(|d| !d.phase.as_deref().unwrap_or("").starts_with("self_check:modal_"));
         return Ok((HarmonicResult {
             method: HarmonicMethod::Direct,
             modes_used: 0,
@@ -1166,6 +1167,10 @@ mod tests {
         );
         let orthogonal = sweep(vec![1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]).expect("an orthogonal basis is superposed");
         assert_eq!(orthogonal.result.modes_used, 3);
+        let checks: Vec<_> = orthogonal.result.structured_diagnostics.iter()
+            .filter(|d| d.phase.as_deref().unwrap_or("").starts_with("self_check:modal_"))
+            .collect();
+        assert_eq!(checks.len(), 6);
         assert!(sweep(vec![1.0, h, 0.0, 0.0, h, 0.0, 0.0, 0.0, 1.0]).is_none(), "the second column is an eigenvector along the first and the second axes");
     }
 
