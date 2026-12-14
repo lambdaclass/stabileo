@@ -43,7 +43,6 @@ const overlay: Record<string, string> = {
   "analysisValidity.contact": "Resultados retidos: o contacto congelado {elements} não satisfaz as condições de apoio, abertura e ausência de tração dentro da tolerância de contacto. Revise o modelo de contacto ou as configurações de iteração e resolva novamente.",
   "analysisValidity.contactTolerance": "Resultados retidos: a tolerância de contacto deve ser finita e positiva. Defina uma tolerância de contacto positiva e resolva novamente.",
   "analysisValidity.member": "Resultados retidos: o membro unidirecional congelado {elements} tem forças axiais incompatíveis com seu comportamento dentro da tolerância de contacto escalada. Revise o modelo de contacto ou as configurações de iteração e resolva novamente.",
-  "appShell.feedbackShort": "Contacte-nos",
   "appShell.feedbackTip": "Um erro, uma dúvida ou algo que falta: a equipa do Stabileo lê.",
   "appShell.file": "Ficheiro",
   "appShell.openFile": "Abrir ficheiro…",
