@@ -79,7 +79,7 @@ describe('the dense rank check', () => {
 });
 
 describe('parts apart, each on its own supports', () => {
-  it('solve, by the single solve and by the combinations: only a part joined to no support is refused', () => {
+  it('solve by the combinations, which refuse only a part joined to no support', () => {
     historyStore.clear(); uiStore.analysisMode = 'pro'; modelStore.clear();
     for (let i = 0; i < 3; i++) {
       const a = modelStore.addNode(4 * i, 0, 0), b = modelStore.addNode(4 * i, 0, 3);
