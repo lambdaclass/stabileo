@@ -28,7 +28,7 @@ describe('Lee frame', () => {
     expect(s.sections['1']).toEqual({ id: 1, a: 6e-4, iz: 2e-8 });
     expect(s.materials['1'].e * 1000 * s.sections['1'].iz).toBeCloseTo(.144, 12);
     const { solver: _, ...arcLength } = benchmark.input;
-    expect(arcLength).toEqual({ maxSteps: 90, maxIter: 40, tolerance: 1e-8, initialDs: .1, minDs: 1e-6, maxDs: .2, targetIter: 5 });
+    expect(arcLength).toEqual({ maxSteps: 200, maxIter: 40, tolerance: 1e-8, initialDs: .085, minDs: 1e-6, maxDs: .085, targetIter: 5 });
   });
 
   it('rejects incomplete and non-finite solver results with codes the page localizes', () => {
@@ -39,15 +39,15 @@ describe('Lee frame', () => {
     expect(failureCode(new SolveFailure('invalid'))).toBe('invalid');
   });
 
-  it('shows the first sampled peak at step 47 of the replay, then the descending branch', () => {
+  it('shows the first sampled peak at step 76 of the replay, then the descending branch', () => {
     const peak = firstPeak(replay.frames)!;
     expect(peak.step).toBe(benchmark.regression.firstPeakStep);
-    expect(peak.step).toBe(47);
+    expect(peak.step).toBe(76);
     expect(Math.abs(peak.load - benchmark.regression.firstLimitLoad)).toBeLessThan(REGRESSION);
-    expect(Math.abs(peak.load - 1.8657781212)).toBeLessThan(REGRESSION);
-    expect(Math.abs(point(peak)[0] - 48.5252446)).toBeLessThan(1e-6);
+    expect(Math.abs(peak.load - 1.8658667111)).toBeLessThan(REGRESSION);
+    expect(Math.abs(point(peak)[0] - 48.70823608918909)).toBeLessThan(1e-6);
     expect(Math.abs(point(peak)[1] - peak.load)).toBe(0);
-    expect(replay.frames).toHaveLength(90);
+    expect(replay.frames).toHaveLength(200);
     replay.frames.forEach((f, i) => expect(f.step).toBe(i + 1));
     expect(replay.frames.at(-1)!.load).toBeLessThan(peak.load * .5);
     expect(viewer(peak).displacement).toHaveLength(42);
@@ -55,8 +55,8 @@ describe('Lee frame', () => {
   });
 
   it('pins the mesh and step study shown on the page', () => {
-    expect(convergence.elements40).toEqual({ split: 2, stepScale: .25, maxSteps: 300, firstPeak: 1.8582372627054071 });
-    expect(convergence.elements80).toEqual({ split: 4, stepScale: .0625, maxSteps: 1000, firstPeak: 1.8563164846311262 });
+    expect(convergence.elements40).toEqual({ split: 2, stepScale: .25, maxSteps: 400, firstPeak: 1.858246692930837 });
+    expect(convergence.elements80).toEqual({ split: 4, stepScale: .0625, maxSteps: 2000, firstPeak: 1.856317567134904 });
     expect(convergence.stepEffectBound).toBe(1e-4);
   });
 
@@ -115,10 +115,10 @@ it('runs the shared case through the production WASM wrapper', async () => {
   expect(point(frame)[0]).toBeCloseTo(point(replay.frames.at(-1)!)[0], 7);
   expect(Math.max(...result.steps.map((s: { loadFactor: number }) => s.loadFactor))).toBeCloseTo(benchmark.regression.firstLimitLoad, 8);
   const peakRun = solveArcLength({ ...benchmark.input, maxSteps: benchmark.regression.firstPeakStep });
-  const peak = firstPeak([frameFrom(solveArcLength({ ...benchmark.input, maxSteps: 46 }), 46), frameFrom(peakRun, 47), frameFrom(solveArcLength({ ...benchmark.input, maxSteps: 48 }), 48)])!;
-  expect(peak.step).toBe(47);
+  const peak = firstPeak([frameFrom(solveArcLength({ ...benchmark.input, maxSteps: 75 }), 75), frameFrom(peakRun, 76), frameFrom(solveArcLength({ ...benchmark.input, maxSteps: 77 }), 77)])!;
+  expect(peak.step).toBe(76);
   expect(peak.load).toBeCloseTo(benchmark.regression.firstLimitLoad, 8);
-  expect(Math.abs(point(peak)[0] - point(replay.frames[46])[0])).toBeLessThan(1e-7);
+  expect(Math.abs(point(peak)[0] - point(replay.frames[75])[0])).toBeLessThan(1e-7);
 });
 
 it('rejects invalid interior loads even with a finite final load', () => {

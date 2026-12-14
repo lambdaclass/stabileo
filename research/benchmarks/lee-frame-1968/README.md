@@ -21,36 +21,36 @@ The engine-owned definition is `engine/tests/benchmarks/lee_frame.json`;
 both native tests and the browser worker read it. The web unit test asserts every
 node, element, support, the load and the arc-length settings.
 
-The production spherical arc-length solver runs 90 steps, with residual tolerance
+The production spherical arc-length solver runs 200 steps, with residual tolerance
 1e-8. Each replay frame is the full final displacement field from a prefix run.
 The WASM worker repeats exactly that procedure through `initSolver` and
 `solveArcLength`, and can be stopped by terminating the worker. This deliberately
 trades performance for a small implementation without changing the solver API.
 The solver's `controlDisplacement` is not the load-point vertical displacement;
 the page measures `-uz` at node 13 from the returned full displacement field.
-After about 61 cm (step 73) the load-point displacement turns back: a real
-snap-back of the path, so the chart marks the shown step by index, not by x.
+At step 200 the load point has moved 62.1255828 cm downward and the load factor is
+−0.9284163254. The chart marks the shown step by index, not by x.
 
 ## Result
 
-First sampled peak (20 elements, the replay): **1.8657781212 kN** at step 47,
-**48.5252446 cm** downward displacement of the load point. Neighbouring steps are
-1.8637 / 1.8658 / 1.8652 kN, so this is a sampled local maximum, labelled as such.
+First sampled peak (20 elements, the replay): **1.8658667111 kN** at step 76,
+**48.7082360892 cm** downward displacement of the load point. Neighbouring steps are
+1.8652831255 / 1.8658667111 / 1.8655579064 kN, so this is a sampled local maximum, labelled as such.
 
 Mesh and step study (`lee_frame_first_peak_converges_in_mesh_and_step`, values in
 `lee_frame.json` → `convergence`, pinned to 1e-8 kN):
 
 | Elements | Arc-length step | First sampled peak (kN) |
 |---------:|----------------:|------------------------:|
-| 20 | × 1 | 1.8657781212 |
-| 20 | × 1/4 | 1.8658763037 |
-| 40 | × 1 | 1.8581495615 |
-| 40 | × 1/4 | 1.8582372627 |
-| 80 | × 1 | 1.8563049718 |
-| 80 | × 1/16 | 1.8563164846 |
+| 20 | × 1 | 1.8658667111 |
+| 20 | × 1/4 | 1.8658732646 |
+| 40 | × 1 | 1.8582466843 |
+| 40 | × 1/4 | 1.8582466929 |
+| 80 | × 1 | 1.8563165472 |
+| 80 | × 1/16 | 1.8563175671 |
 
 The step size changes the peak by less than 1e-4 kN at every mesh. Halving the
-element size changes it by 0.0076 then 0.0019 kN (ratio 3.98, asserted in 3–5),
+element size changes it by 0.0076 then 0.0019 kN (ratio 3.9479, asserted in 3–5),
 the second-order rate expected for this element, so the 80-element value is within
 about 0.001 kN of the mesh limit and the 20-element replay is about 0.5% high.
 
@@ -79,7 +79,7 @@ and serve only to check the figure's scale.
 `validate.py` reads a fresh native export (`LEE_REPLAY_OUTPUT`) of the engine test
 `lee_frame_limit_load`, which also asserts the mesh and step study values of the case file to
 10⁻⁸ kN, and writes `VALIDATION.json`, `reference-results/published_comparison.json` and
-`reference-results/MANIFEST.json`. Its checks: all 90 steps converge; the 20-element first
+`reference-results/MANIFEST.json`. Its checks: all 200 steps converge; the 20-element first
 peak against the regression value (a historical bound, not accuracy); the arc-length step
 effect at 20, 40 and 80 elements (below 10⁻⁴ kN); the ratio of successive mesh changes within
 1 of 4 (second order); the committed replay against the fresh run (10⁻⁹); and the three
@@ -127,7 +127,7 @@ The JSON is published solver output allowed by `research/README.md`.
 - Reference: the unverified "provisional 1.83 kN" became a stated by-eye reading,
   compared to the nearest percent; the unused `tolerance: 0.02` was removed.
 - "First limit load" relabelled "First sampled peak"; mesh and step study added.
-- Tests: full model, step 47 / 1.8657781212 kN / 48.5252446 cm through the page's
+- Tests: full model, step 76 / 1.8658667111 kN / 48.7082360892 cm through the page's
   `firstPeak` and `point`, the same through a fresh WASM solve, the study values
   and the displayed percentages.
 - The old `validation_corotational_ext_lee_frame` (fixed-base cantilever L-frame)
@@ -136,6 +136,6 @@ The JSON is published solver output allowed by `research/README.md`.
   legend titled "Displacement magnitude |u| (m)", six locales, localized errors and
   chart label, one-based slider with `aria-valuetext` and a visible readout, the
   shown step marked on the chart by index, reduced motion followed live,
-  "Stopped at k/90" for an interrupted run, 44 px targets, viewer first on phones.
+  "Stopped at k/200" for an interrupted run, 44 px targets, viewer first on phones.
 - e2e: six locales × 360, 390, 844×390, 810; viewer position, element-level text
   size and target checks, `aria-valuetext`, reduced-motion live run.

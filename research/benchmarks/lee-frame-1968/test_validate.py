@@ -40,11 +40,10 @@ class LeeEvidence(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'selector'):
                 lee.evidence(self.run)
 
-    def test_promised_ninety_step_path_is_independent_of_configured_length(self):
-        self.case['input']['maxSteps'] -= 1
+    def test_configured_step_path_is_checked_against_the_case(self):
         self.run['frames'].pop()
         with patch.object(lee, 'load', side_effect=lambda p: self.case if p == lee.CASE else self.run if p.name == 'stabileo_results.json' else original(p)):
-            with self.assertRaisesRegex(ValueError, '90'):
+            with self.assertRaisesRegex(ValueError, str(self.case['input']['maxSteps'])):
                 lee.evidence(self.run)
 
     def test_nearly_equal_scales_cannot_certify_refinement(self):

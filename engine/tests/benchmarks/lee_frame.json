@@ -349,12 +349,12 @@
         }
       ]
     },
-    "maxSteps": 90,
+    "maxSteps": 200,
     "maxIter": 40,
     "tolerance": 1e-08,
-    "initialDs": 0.1,
+    "initialDs": 0.085,
     "minDs": 1e-06,
-    "maxDs": 0.2,
+    "maxDs": 0.085,
     "targetIter": 5
   },
   "loadNode": 13,
@@ -365,9 +365,9 @@
     "source": "de Souza, Vanalli & de Luz (2020), DOI 10.1155/2020/3613892, section 3.3 Figure 10 (pinned curve, compared there with Schweizerhof & Wriggers 1986): first peak measured in pixels, scale checked on the semirigid peak 2.1474 kN stated in Figure 11; the paper tabulates no value for the pinned frame. Every published value compared is in research/benchmarks/lee-frame-1968/reference-results/published-peaks.json"
   },
   "regression": {
-    "firstLimitLoad": 1.8657781212114986,
+    "firstLimitLoad": 1.8658667111097298,
     "absoluteTolerance": 1e-08,
-    "firstPeakStep": 47
+    "firstPeakStep": 76
   },
   "convergence": {
     "absoluteTolerance": 1e-08,
@@ -376,38 +376,38 @@
       {
         "split": 1,
         "stepScale": 1.0,
-        "maxSteps": 90,
-        "firstPeak": 1.8657781212114988
+        "maxSteps": 200,
+        "firstPeak": 1.8658667111097298
       },
       {
         "split": 1,
         "stepScale": 0.25,
-        "maxSteps": 300,
-        "firstPeak": 1.865876303677203
+        "maxSteps": 400,
+        "firstPeak": 1.8658732646174443
       },
       {
         "split": 2,
         "stepScale": 1.0,
         "maxSteps": 90,
-        "firstPeak": 1.8581495614987202
+        "firstPeak": 1.8582466842753091
       },
       {
         "split": 2,
         "stepScale": 0.25,
-        "maxSteps": 300,
-        "firstPeak": 1.8582372627054071
+        "maxSteps": 400,
+        "firstPeak": 1.858246692930837
       },
       {
         "split": 4,
         "stepScale": 1.0,
         "maxSteps": 150,
-        "firstPeak": 1.8563049717548423
+        "firstPeak": 1.856316547191972
       },
       {
         "split": 4,
         "stepScale": 0.0625,
-        "maxSteps": 1000,
-        "firstPeak": 1.8563164846311262
+        "maxSteps": 2000,
+        "firstPeak": 1.856317567134904
       }
     ]
   }
