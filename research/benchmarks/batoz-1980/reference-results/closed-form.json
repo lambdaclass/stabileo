@@ -1,0 +1,7 @@
+{
+  "simplySupportedUniform": 0.004062352660675045,
+  "simplySupportedPoint": 0.011600829462952489,
+  "clampedUniform": 0.00126,
+  "clampedPoint": 0.0056,
+  "clampedSource": "Timoshenko and Woinowsky-Krieger, Theory of Plates and Shells (1959), tables 35 and 37, square plate, three significant figures"
+}
