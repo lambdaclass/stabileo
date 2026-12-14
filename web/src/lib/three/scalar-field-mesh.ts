@@ -21,8 +21,8 @@ export type ScalarFieldMesh = {
   setUncoloured(): void;
   /** Unlit surfaces show their colours exactly as given (category colours); lit ones are shaded like the app's contours. */
   setLit(lit: boolean): void;
-  /** Nodal displacements [ux0, uy0, ux1, ...] times `scale`, or null for the undeformed mesh. */
-  setDisplacement(u: ArrayLike<number> | null, scale: number): void;
+  /** Nodal displacements [ux0, uy0, ux1, ...] times `scale`, or null for the undeformed mesh; line cells with a `depth` also take `w`, one displacement per node out of the plane. */
+  setDisplacement(u: ArrayLike<number> | null, scale: number, w?: ArrayLike<number> | null): void;
   /** Leave out the cells for which `hide(cell)` is true (for instance a fully broken element). */
   setHidden(hide: ((cell: number) => boolean) | null): void;
   setEdgesVisible(visible: boolean): void;
@@ -34,10 +34,11 @@ export type ScalarFieldMesh = {
 /**
  * `xy` holds node coordinates [x0, y0, x1, y1, ...]; `cells` the node indices of each cell, with
  * `cellSize` 4 (quads, counter-clockwise), 3 (triangles) or 2 (line elements such as bars and
- * springs, drawn `lineWidth` pixels wide and coloured per cell or per node).
+ * springs, drawn `lineWidth` pixels wide and coloured per cell or per node). Line cells may take a
+ * `depth` per node, the local z out of the data plane, to draw a frame that is not planar.
  */
-export function createScalarFieldMesh(xy: ArrayLike<number>, cells: ArrayLike<number>, cellSize: 2 | 3 | 4 = 4, lineWidth = 3): ScalarFieldMesh {
-  if (cellSize === 2) return createLineField(xy, cells, lineWidth);
+export function createScalarFieldMesh(xy: ArrayLike<number>, cells: ArrayLike<number>, cellSize: 2 | 3 | 4 = 4, lineWidth = 3, depth: ArrayLike<number> | null = null): ScalarFieldMesh {
+  if (cellSize === 2) return createLineField(xy, cells, lineWidth, depth);
   const nCells = cells.length / cellSize;
   // Per-cell vertices (not shared), so a per-cell value or a hidden cell does not bleed into its
   // neighbours; nodal values are copied to every vertex of the node.
@@ -161,7 +162,7 @@ export function createScalarFieldMesh(xy: ArrayLike<number>, cells: ArrayLike<nu
   };
 }
 
-function createLineField(xy: ArrayLike<number>, cells: ArrayLike<number>, lineWidth: number): ScalarFieldMesh {
+function createLineField(xy: ArrayLike<number>, cells: ArrayLike<number>, lineWidth: number, depth: ArrayLike<number> | null): ScalarFieldMesh {
   const n = cells.length / 2;
   const position = new Float32Array(n * 6);
   const colour = new Float32Array(n * 6).fill(0.6);
@@ -225,13 +226,13 @@ function createLineField(xy: ArrayLike<number>, cells: ArrayLike<number>, lineWi
       }
       upload();
     },
-    setDisplacement(u, scale) {
+    setDisplacement(u, scale, w = null) {
       for (let c = 0; c < n; c++) {
         for (let end = 0; end < 2; end++) {
           const node = cells[2 * c + end];
           position[6 * c + 3 * end] = xy[2 * node] + (u ? scale * u[2 * node] : 0);
           position[6 * c + 3 * end + 1] = xy[2 * node + 1] + (u ? scale * u[2 * node + 1] : 0);
-          position[6 * c + 3 * end + 2] = 0;
+          position[6 * c + 3 * end + 2] = (depth?.[node] ?? 0) + (w ? scale * w[node] : 0);
         }
       }
       upload();
