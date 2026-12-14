@@ -180,6 +180,7 @@ pub fn modes(case: &Value, run: &Run, symmetric: bool, start: Vec<Vec<f64>>) -> 
     let n = cb.n;
     let it = &case["iteration"];
     let (scale, tol, max_it) = (f(&it["scale"]), f(&it["tolerance"]), it["maxIterations"].as_u64().unwrap() as usize);
+    assert!(start.len() >= 2, "the convergence test watches the two lowest modes");
     let mass: Vec<f64> = (0..2 * (n + 1)).map(|k| if k % 2 == 0 || k / 2 == 0 || k / 2 == n { 0.0 } else { cb.mass }).collect();
     let dot = |a: &[f64], b: &[f64]| -> f64 { a.iter().zip(b).zip(&mass).map(|((x, y), m)| x * y * m).sum() };
     let mut vs: Vec<Vec<f64>> = start.iter().map(|v| symmetrize(v, symmetric)).collect();
@@ -369,7 +370,8 @@ fn irvine_1974_cable_against_the_reference() {
     let mut published = vec![];
     let mut row = |id: &str, name: &str, source: String, unit: &str, reference_value: f64, computed: f64, tolerance: f64| {
         let observed = (computed - reference_value).abs() / reference_value.abs();
-        published.push(json!({"id": id, "name": name, "source": source, "unit": unit, "reference": reference_value, "computed": computed, "metric": "relative difference", "observed": observed, "tolerance": round(tolerance, 6), "passed": observed <= tolerance}));
+        let tolerance = round(tolerance, 6);
+        published.push(json!({"id": id, "name": name, "source": source, "unit": unit, "reference": reference_value, "computed": computed, "metric": "relative difference", "observed": observed, "tolerance": tolerance, "passed": observed <= tolerance}));
     };
     let half_unit = |v: f64, dp: i32| 0.5 * 10f64.powi(-dp) / v;
     let allowance = |key: &str, kind: &str, j: usize| {

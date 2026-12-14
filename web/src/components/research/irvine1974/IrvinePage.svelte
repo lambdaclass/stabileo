@@ -188,7 +188,7 @@
 
   function setParams(q: Record<string, number | string | boolean>) {
     playback.interact();
-    const preset = typeof q.preset === 'string' && q.preset in PRESETS ? PRESETS[q.preset] : null;
+    const preset = typeof q.preset === 'string' && Object.hasOwn(PRESETS, q.preset) ? PRESETS[q.preset] : null;
     const next: Run = { ...(preset ?? DEFAULT) };
     if (typeof q.case === 'string' && CASE_KEYS.some((k) => k === q.case)) next.case = q.case as CaseKey;
     next.spanOverSag = clamp(q.spanOverSag, RANGES.spanOverSag) ?? next.spanOverSag;

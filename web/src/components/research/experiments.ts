@@ -236,8 +236,8 @@ export const EXPERIMENTS: Experiment[] = [
   },
   {
     paperId: 'irvine-1974', path: '/research/benchmarks/irvine-1974',
-    name: 'Irvine and Caughey: the free vibrations of a suspended cable', hook: 'One parameter, λ², joins a cable\'s sag and its elasticity and takes the symmetric modes from a taut string to an inextensible chain; at λ² = 4π² the first symmetric mode overtakes the first antisymmetric one. A sagged cable on the engine, its modes by inverse iteration over P-Delta.',
-    thumbnail: 'research-thumbs/irvine-1974.svg', thumbnailAlt: 'A sagged cable in its first symmetric in-plane mode, coloured by the tension the mode adds, from our run', thumbnailQuery: '',
+    name: 'Irvine and Caughey: the free vibrations of a suspended cable', hook: 'One parameter, λ², joins a cable\'s sag and its elasticity and takes the symmetric modes from a taut string to an inextensible chain; at λ² = 4π² the first symmetric mode overtakes the first antisymmetric one. A sagged cable on the engine, its modes by subspace iteration over P-Delta.',
+    thumbnail: 'research-thumbs/irvine-1974.svg', thumbnailAlt: 'The first symmetric in-plane mode of a sagged cable at three sags, taut, at the cross-over and slack, from our run', thumbnailQuery: '',
     code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/irvine-1974',
   },
   {

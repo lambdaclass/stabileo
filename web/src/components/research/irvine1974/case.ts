@@ -207,7 +207,7 @@ export function generalized(k: number[][], m: number[][]): [number[], number[][]
 const pause = () => new Promise((r) => setTimeout(r, 0));
 
 /**
- * The two lowest modes of one symmetry class by subspace iteration, as engine/tests/benchmarks/irvine_1974.rs does:
+ * The two lowest modes of one symmetry class by subspace iteration, with the steps of engine/tests/benchmarks/irvine_1974.rs:
  * every K^-1 M v is half the difference of the P-Delta responses to the vertical inertia forces M v, scaled down,
  * added to and taken from the dead load. Yields between engine solves; null when `stopped` says so.
  */
@@ -281,7 +281,7 @@ export function tension(w: Wasm, run: Run): number {
 /** Everything the page shows for one cable: S1, S2, A1, A2 (bars, shapes, added tension) and h / (H P*). */
 export type Result = { run: Run; lambda2: number; h: number; sag: number; span: number; bars: number[]; omegas: number[]; shapes: number[][]; added: number[][]; hStar: number };
 
-/** The page's live run: both classes, warm-started from `warm` (a previous result) when given. */
+/** The page's live run: both classes, the two lowest vectors of each warm-started from `warm` (a previous result) when given. */
 export async function live(w: Wasm, run: Run, warm: Result | null = null, stopped: () => boolean = () => false): Promise<Result | null> {
   const pick = (symmetric: boolean) => {
     const s = starts(symmetric);

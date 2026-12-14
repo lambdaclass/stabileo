@@ -64,6 +64,18 @@ describe('Irvine and Caughey (1974), the cable in the page', () => {
     expect(rel(tension(w, { case: 'roof', spanOverSag: benchmark.runs.roof.spanOverSag, eaScale: 1 }), replay.runs.roof.hStar)).toBeLessThan(1e-8);
   }, 120_000);
 
+  it('solves the corners of the page’s sliders for every cable', async () => {
+    const w = await engine();
+    const { spanOverSag: [nLo, nHi], eaScale: [eLo, eHi] } = benchmark.page.ranges;
+    for (const c of ['fox', 'roof', 'bridge'] as const) {
+      for (const [spanOverSag, eaScale] of [[nLo, eLo], [nLo, eHi], [nHi, eLo], [nHi, eHi]]) {
+        const out = await live(w, { case: c, spanOverSag, eaScale });
+        const lam2 = cable({ case: c, spanOverSag, eaScale }).lambda2;
+        out!.bars.forEach((b, j) => expect(rel(b, theoryBars(lam2)[j])).toBeLessThan(0.05));
+      }
+    }
+  }, 180_000);
+
   it('stops a live run when asked', async () => {
     const w = await engine();
     let calls = 0;
