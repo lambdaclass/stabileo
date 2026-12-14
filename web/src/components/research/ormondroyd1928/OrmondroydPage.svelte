@@ -71,7 +71,7 @@
   const values = $derived(displaced(geo, instant[0], instant[1]).filter((_, k) => k % 2 === 1));
   const viewBox = $derived.by((): [number, number, number, number] => {
     const bottom = p.location === 'absolute' && p.zeta > 0 ? LEVELS.floor - 0.1 : LEVELS.absorber - 0.6;
-    return narrow ? [-1.5, bottom - 0.3, 0.9, LEVELS.ceiling + 0.15] : [-1.0, bottom, 1.0, LEVELS.ceiling + 0.15];
+    return narrow ? [-1.3, bottom - 1.1, 1.3, LEVELS.ceiling + 0.55] : [-1.0, bottom, 1.0, LEVELS.ceiling + 0.15];
   });
 
   const fill = (s: string, v: Record<string, string>) => s.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m);
@@ -106,7 +106,7 @@
     { name: t.seriesNow, color: 'var(--rs-plot-ours)', points: clip(FRF, run.curves.damped, cap) },
     { name: t.seriesUndamped, color: 'var(--rs-plot-exact)', points: clip(FRF, run.curves.undamped, cap) },
     { name: t.seriesLocked, color: 'var(--rs-plot-axis)', points: clip(FRF, run.curves.locked, cap) },
-    { name: t.seriesNone, color: 'var(--rs-plot-ref)', points: clip(FRF_MID, run.curves.none, cap) },
+    { name: t.seriesNone, color: 'var(--st-green-text)', points: clip(FRF_MID, run.curves.none, cap) },
     ...(fixed ? [{ name: t.seriesFixed, color: 'var(--fg)', markers: true, points: fixed.filter((q) => q[0] >= FRF[0] && q[0] <= FRF[FRF.length - 1]) }] : []),
   ]);
   const frfLabels = $derived(fixed ? fixed.filter((q) => q[0] >= FRF[0] && q[0] <= FRF[FRF.length - 1]).map((q, k) => ({ x: q[0], y: q[1], text: k === 0 ? 'P' : 'Q', anchor: 'middle' as const, dy: -10 })) : []);
@@ -120,7 +120,7 @@
   const ratioSeries = $derived<Series[]>([
     { name: t.seriesPaper, color: 'var(--rs-plot-ours)', points: replay.massRatios.map((r) => [r[0], r[2]] as [number, number]) },
     { name: t.seriesLater, color: 'var(--rs-plot-ref)', points: replay.massRatios.map((r) => [r[0], r[3]] as [number, number]) },
-    { name: t.seriesHeight, color: 'var(--rs-plot-exact)', points: replay.massRatios.map((r) => [r[0], fixedHeight(r[0])] as [number, number]) },
+    { name: t.seriesHeight, color: 'var(--rs-plot-axis)', points: replay.massRatios.map((r) => [r[0], fixedHeight(r[0])] as [number, number]) },
   ]);
   const freqSeries = $derived<Series[]>([
     { name: t.seriesLow, color: 'var(--rs-plot-ours)', points: replay.massRatios.map((r) => [r[0], r[4]] as [number, number]) },
