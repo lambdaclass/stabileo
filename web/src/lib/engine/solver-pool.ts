@@ -14,6 +14,7 @@ import { getWasmBytes, input3DToWireObject } from './wasm-solver';
 import type { NonlinearStep } from './member-behaviour';
 import type { SolverInput3D } from './types-3d';
 import { plainDeepCopy, findUncloneablePath } from '../utils/plain-deep-copy';
+import { sharesStructure } from './case-sessions';
 
 /** Thrown when the pool cannot be used (no Worker support, init failure). */
 export class PoolUnavailableError extends Error {
@@ -288,7 +289,7 @@ async function ensurePool(): Promise<void> {
  * because the caller's fallback swallows the throw, so this string may be the only trace
  * the failure ever leaves.
  */
-type JobType = 'solve' | 'solve3d' | 'pdelta3d' | 'harmonic3d' | 'certify2d' | 'certify3d' | 'certify' | 'nonlinear-step' | 'nonlinear-free' | BridgeJob;
+type JobType = 'solve' | 'solve3d' | 'solve3d-case' | 'pdelta3d' | 'harmonic3d' | 'certify2d' | 'certify3d' | 'certify' | 'nonlinear-step' | 'nonlinear-free' | BridgeJob;
 
 function runJob(type: JobType, input: any, target?: PoolWorker, extra: Record<string, unknown> = {}): Promise<any> {
   const pw = target ?? defaultWorker();
@@ -397,6 +398,12 @@ export async function solveParallel(
   const settle = (id: number, result: any) => { results.set(id, result); told?.(results.size, cases.length); };
   const queue = [...cases];
 
+  const structure = oneConstrainedStructure(cases);
+  if (structure) {
+    await solveOnSessions(structure, queue, settle);
+    return results;
+  }
+
   // Only the workers this dispatch reaches, each by name: left to `runJob`, every warm-up lands on worker 0.
   for (const target of pool.slice(0, cases.length)) await warm(target);
 
@@ -407,6 +414,64 @@ export async function solveParallel(
     ),
   );
   return results;
+}
+
+/** The structure the cases share, when they are cases of one constrained structure: every field but the loads is the same value. */
+function oneConstrainedStructure(cases: Array<{ id: number; input: any }>): Record<string, unknown> | null {
+  const first = cases[0]?.input;
+  if (cases.length < 2 || !first || typeof first !== 'object' || !sharesStructure(first)) return null;
+  const fields = Object.keys(first).filter((field) => field !== 'loads');
+  const same = cases.every(({ input }) => input && typeof input === 'object' && Array.isArray(input.loads)
+    && Object.keys(input).filter((field) => field !== 'loads').length === fields.length
+    && fields.every((field) => Object.is(input[field], first[field])));
+  return same ? { ...first, loads: [] } : null;
+}
+
+/** Whether the cases left take longer on the worker that has the structure than another worker takes to build its own. */
+export function worthMoreWorkers(firstCaseMs: number, laterCaseMs: number, casesLeft: number): boolean {
+  return casesLeft > 1 && casesLeft * laterCaseMs > firstCaseMs - laterCaseMs;
+}
+
+/**
+ * The cases of one constrained structure. A worker builds the structure with its first case and
+ * solves the rest on it, so the first two cases go to one worker, one after the other; the others
+ * are given the structure only when `worthMoreWorkers` says the cases left pay for it.
+ */
+async function solveOnSessions(
+  structure: Record<string, unknown>,
+  queue: Array<{ id: number; input: any }>,
+  settle: (id: number, result: any) => void,
+): Promise<void> {
+  const key = nextId++;
+  const opened: PoolWorker[] = [];
+  const open = async (pw: PoolWorker) => {
+    await warm(pw);
+    if (!pool.includes(pw)) throw new Error('Worker retired before its cases');
+    pw.worker.postMessage({ type: 'session3d-open', key, input: structure });
+    opened.push(pw);
+  };
+  const next = async (pw: PoolWorker) => {
+    const job = queue.shift()!;
+    const started = performance.now();
+    settle(job.id, await runJob('solve3d-case', job.input.loads, pw, { key }));
+    return performance.now() - started;
+  };
+  const drain = async (pw: PoolWorker) => { while (queue.length > 0) await next(pw); };
+  try {
+    const first = pool.find((pw) => pw.warmed && pw.pending.size === 0) ?? pool[0]!;
+    await open(first);
+    const firstCaseMs = await next(first);
+    const laterCaseMs = await next(first);
+    const others = worthMoreWorkers(firstCaseMs, laterCaseMs, queue.length)
+      ? pool.filter((pw) => pw !== first).slice(0, queue.length - 1)
+      : [];
+    await Promise.all([drain(first), ...others.map(async (pw) => { await open(pw); await drain(pw); })]);
+  } catch (error) {
+    queue.length = 0;
+    throw error;
+  } finally {
+    for (const pw of opened) if (pool.includes(pw)) pw.worker.postMessage({ type: 'session3d-close', key });
+  }
 }
 
 /** The bridge's jobs (`lib/bridge/analysis.ts`): its staged solves, slices of its influence matrix and groups of its live-load envelopes. */
