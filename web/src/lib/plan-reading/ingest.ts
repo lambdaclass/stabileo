@@ -1,7 +1,3 @@
-/**
- * Attached drawings into a plan reading: a DXF by code, each image or PDF page by one AI call. A
- * sheet the AI cannot read stays, flagged, for the person to draw on; nothing fails the whole step.
- */
 import { prepareImage } from '../ai/attachments.svelte';
 import { readPlanImage } from '../ai/client';
 import { flagText } from './flags';

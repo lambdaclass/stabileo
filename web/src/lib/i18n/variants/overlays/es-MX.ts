@@ -218,6 +218,7 @@ const overlay: Record<string, string> = {
   "plan.notes.concrete": "Concreto: {v}.",
   "planDraw.deckHint": "La chapa bajo el concreto: 60 (nervios de 58 mm cada 207 mm), o las de 2 y 3 pulgadas cada 12 pulgadas.",
   "planDraw.typologyHint": "De qué es la próxima columna: el acero y los tubos rellenos se colocan por su punto fijo; el concreto, la madera y los perfiles embebidos se dibujan.",
+  "planRead.load.briefHint": "Edificio de cuatro pisos de departamentos, locales en planta baja, concreto reforzado…",
   "prestressed.bridgeOwned": "Su sección, su losa y sus concretos vienen del modo Puente; los cordones se pueden cambiar acá solo para esta viga.",
   "pro.cirsoc201": "CIRSOC 201 — Concreto reforzado",
   "pro.examples.groupRcBuildings": "Edificios de concreto reforzado",

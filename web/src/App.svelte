@@ -386,6 +386,7 @@
   import Icon from './components/ribbon/Icon.svelte';
   import ProPanel from './components/pro/ProPanel.svelte';
   import RebarWorkspace from './components/pro/design/RebarWorkspace.svelte';
+  import PlanReadingWorkspace from './components/plan-reading/PlanReadingWorkspace.svelte';
   import DesignDesk from './components/pro/desk/DesignDesk.svelte';
   import BridgeWorkbench from './components/pro/bridge/BridgeWorkbench.svelte';
   import { bridgeUi } from './lib/store/bridge.svelte';
@@ -2576,6 +2577,7 @@
   and closing costs the model nothing.
 -->
 <RebarWorkspace />
+{#if __PUBLIC_FEATURES__.planReading}<PlanReadingWorkspace />{/if}
 {#if !deskDocked}<DesignDesk />{/if}
 
 {#snippet toastContainer(progress?: Snippet)}

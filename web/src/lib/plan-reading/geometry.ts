@@ -1,13 +1,8 @@
-/**
- * Plain geometry on a plan reading, in sheet units until a scale makes them metres. What code can
- * compute exactly (areas, a scale from the drawing's own dimensions, straightening and merging walls)
- * is done here, never asked of the AI. Pure.
- */
 import type { DimensionItem, PlanLevel, PlanSheet, Pt, WallItem } from './types';
 
 export const dist = (a: Pt, b: Pt): number => Math.hypot(b[0] - a[0], b[1] - a[1]);
 
-/** Signed area by the shoelace formula; positive counterclockwise in a y-up frame. */
+/** Positive counterclockwise in a y-up frame, so clockwise on a page image. */
 export function signedArea(poly: readonly Pt[]): number {
   let s = 0;
   for (let i = 0; i < poly.length; i++) {
@@ -49,7 +44,6 @@ export function pointInPolygon(p: Pt, poly: readonly Pt[]): boolean {
   return inside;
 }
 
-/** Distance from a point to a segment. */
 export function distToSegment(p: Pt, a: Pt, b: Pt): number {
   const dx = b[0] - a[0], dy = b[1] - a[1];
   const L2 = dx * dx + dy * dy;
@@ -58,11 +52,6 @@ export function distToSegment(p: Pt, a: Pt, b: Pt): number {
   return dist(p, [a[0] + t * dx, a[1] + t * dy]);
 }
 
-/**
- * The scale the drawing's own dimensions give, metres per unit: the median of value over drawn
- * length, and how far the dimensions disagree under it (the largest relative misfit). Dimensions
- * shorter than a hundredth of the longest are left out: a slip of the pen there is all error.
- */
 export function scaleFromDimensions(dims: readonly DimensionItem[]): { metresPerUnit: number; spread: number; used: number } | null {
   const usable = dims.filter((d) => d.valueM > 0 && dist(d.a, d.b) > 0);
   if (!usable.length) return null;
@@ -75,16 +64,13 @@ export function scaleFromDimensions(dims: readonly DimensionItem[]): { metresPer
   return { metresPerUnit, spread, used: kept.length };
 }
 
-/** Metres per unit from two points and the distance between them. */
 export function scaleFromTwoPoints(a: Pt, b: Pt, distanceM: number): number | null {
   const d = dist(a, b);
   return d > 0 && distanceM > 0 ? distanceM / d : null;
 }
 
-/** A wall within this many degrees of the sheet's axes is set on them. */
 const STRAIGHTEN_DEG = 3;
 
-/** Walls drawn nearly along the sheet's axes, set exactly on them about their midpoint. */
 export function straightenWalls(walls: readonly WallItem[]): WallItem[] {
   return walls.map((w) => {
     const dx = w.b[0] - w.a[0], dy = w.b[1] - w.a[1];
@@ -97,10 +83,6 @@ export function straightenWalls(walls: readonly WallItem[]): WallItem[] {
   });
 }
 
-/**
- * Walls on one line that overlap or touch, made one: the AI and a drawing's line work both break a
- * wall where a door or a crossing wall interrupts it. `tol` in sheet units.
- */
 export function mergeCollinearWalls(walls: readonly WallItem[], tol: number): WallItem[] {
   const out: WallItem[] = [];
   const used = new Set<number>();
@@ -124,7 +106,6 @@ export function mergeCollinearWalls(walls: readonly WallItem[], tol: number): Wa
   return out;
 }
 
-/** Both ends of `v` on the line of `w`, and their stretches touching or overlapping along it. */
 function joinable(w: WallItem, v: WallItem, tol: number): boolean {
   if (lineDistance(v.a, w.a, w.b) > tol || lineDistance(v.b, w.a, w.b) > tol) return false;
   const L = dist(w.a, w.b);
@@ -141,7 +122,6 @@ function lineDistance(p: Pt, a: Pt, b: Pt): number {
   return Math.abs((b[0] - a[0]) * (a[1] - p[1]) - (a[0] - p[0]) * (b[1] - a[1])) / L;
 }
 
-/** The longest segment through the four ends of two collinear walls, keeping the first's fields. */
 function spanOf(w: WallItem, v: WallItem): WallItem {
   const dir: Pt = [w.b[0] - w.a[0], w.b[1] - w.a[1]];
   const L = Math.hypot(dir[0], dir[1]) || 1;
@@ -152,15 +132,12 @@ function spanOf(w: WallItem, v: WallItem): WallItem {
   return { ...w, a: [w.a[0] + lo * u[0], w.a[1] + lo * u[1]], b: [w.a[0] + hi * u[0], w.a[1] + hi * u[1]], certainty: w.certainty === 'read' && v.certainty === 'read' ? 'read' : 'inferred' };
 }
 
-/** A sheet's length in metres, or null without a scale. */
 export const metres = (sheet: PlanSheet, units: number): number | null =>
   sheet.scale.metresPerUnit === null ? null : units * sheet.scale.metresPerUnit;
 
-/** A sheet's area in square metres, or null without a scale. */
 export const squareMetres = (sheet: PlanSheet, unitsSquared: number): number | null =>
   sheet.scale.metresPerUnit === null ? null : unitsSquared * sheet.scale.metresPerUnit ** 2;
 
-/** The building's floors, the typical ones repeated, from the lowest up. */
 export function expandLevels(levels: readonly PlanLevel[]): Array<{ name: string; elevationM: number; heightM: number; sheetId: string | null; of: string }> {
   const out: Array<{ name: string; elevationM: number; heightM: number; sheetId: string | null; of: string }> = [];
   for (const l of [...levels].sort((a, b) => a.elevationM - b.elevationM)) {
@@ -172,7 +149,6 @@ export function expandLevels(levels: readonly PlanLevel[]): Array<{ name: string
   return out;
 }
 
-/** Repeated levels that overlap the next level up: a typical floor that runs into the floor above it. */
 export function overlappingLevels(levels: readonly PlanLevel[]): string[] {
   const sorted = [...levels].sort((a, b) => a.elevationM - b.elevationM);
   const out: string[] = [];

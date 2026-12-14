@@ -304,7 +304,6 @@ function toBuildResponse(outcome: ToolOutcome, raw: string, meta: ReviewMeta): B
 
 export const BUILD_MAX_TOKENS = 64000;
 
-/** One drawing read by the AI: the `read_plan` answer, or a refusal said in the person's words. */
 export async function readPlan(creds: AiCredentials, image: LlmImage, hint: string, locale: string, brief: string, signal?: AbortSignal): Promise<{ raw: Record<string, unknown>; meta: ReviewMeta }> {
   const { READ_PLAN_TOOL, readPlanSystemPrompt, readPlanToolDefinition } = await import('../plan-reading/read-tool');
   const resp = await completeWithinLimit(creds, {
@@ -317,6 +316,20 @@ export async function readPlan(creds: AiCredentials, image: LlmImage, hint: stri
   });
   const call = resp.toolCalls.find((c) => c.name === READ_PLAN_TOOL);
   if (!call || !isPlainObjectValue(call.input)) throw new AiActionError(t('planRead.err.noReading'));
+  return { raw: call.input as Record<string, unknown>, meta: metaOf(resp) };
+}
+
+export async function editPlanReading(creds: AiCredentials, digest: string, request: string, locale: string, signal?: AbortSignal): Promise<{ raw: Record<string, unknown>; meta: ReviewMeta }> {
+  const { EDIT_PLAN_TOOL, editPlanSystemPrompt, editPlanToolDefinition } = await import('../plan-reading/edit-tool');
+  const resp = await completeWithinLimit(creds, {
+    system: editPlanSystemPrompt(sanitizeLocale(locale)),
+    messages: [{ role: 'user', content: `${digest}\n\nThe engineer asks: ${request}` }],
+    maxTokens: 4000,
+    tools: [editPlanToolDefinition()],
+    ...(signal ? { signal } : {}),
+  });
+  const call = resp.toolCalls.find((c) => c.name === EDIT_PLAN_TOOL);
+  if (!call || !isPlainObjectValue(call.input)) throw new AiActionError(resp.text?.trim() || t('planRead.err.noEdit'));
   return { raw: call.input as Record<string, unknown>, meta: metaOf(resp) };
 }
 

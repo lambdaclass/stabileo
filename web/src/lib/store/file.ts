@@ -93,7 +93,6 @@ export interface DedalFile {
   analysisMode?: '2d' | '3d' | 'pro' | 'edu';
   axisConvention3D?: 'rightHand' | 'leftHand';
   viewportPresentation3D?: ViewportPresentation3D;
-  /** What was read off the project's drawings, before and after the person confirmed it. */
   planReading?: PlanReading;
   /**
    * Whether the model is solved with its own weight.

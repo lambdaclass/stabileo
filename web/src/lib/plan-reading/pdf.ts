@@ -1,11 +1,5 @@
-/**
- * A PDF's pages as images for the reading, each with the text it holds and where, so dimensions and
- * room names are read from the file rather than off pixels. pdf.js loads only when a PDF is opened.
- * Browser only.
- */
 export interface PdfPage { page: number; image: string; widthPx: number; heightPx: number; texts: Array<{ x: number; y: number; str: string }> }
 
-/** The longest side of a rendered page, px: enough to read a 1:100 plan's dimensions. */
 const PAGE_PX = 2000;
 export const MAX_PDF_PAGES = 12;
 

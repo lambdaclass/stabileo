@@ -390,11 +390,16 @@ export interface SolverDiagnosticMsg {
   message: string;
 }
 
-/** A drawing read by the AI before any structure (plan reading); only through a key or the service. */
 export async function readPlanImage(image: LlmImage, hint: string, locale: string, brief: string, signal?: AbortSignal) {
   const creds = aiKeys.active;
   if (!creds) throw new Error(t('planRead.err.noAi'));
   return (await browserProvider()).readPlan(creds, image, hint, locale, brief, signal);
+}
+
+export async function editPlanReadingText(digest: string, request: string, locale: string, signal?: AbortSignal) {
+  const creds = aiKeys.active;
+  if (!creds) throw new Error(t('planRead.err.noAi'));
+  return (await browserProvider()).editPlanReading(creds, digest, request, locale, signal);
 }
 
 export async function buildModel(

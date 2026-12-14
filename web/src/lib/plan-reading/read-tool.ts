@@ -1,8 +1,4 @@
-/**
- * The one AI call of a raster sheet: what is drawn, in thousandths of the image, for code to clean
- * and measure (`sources.ts`). Rooms come as a labelled point each, never as a polygon: the walls
- * enclose them, and code finds the faces.
- */
+/** Rooms come as one labelled point each, never a polygon: code finds them as the faces the walls enclose. */
 import { ROOM_USES } from './types';
 
 export const READ_PLAN_TOOL = 'read_plan';
@@ -49,7 +45,6 @@ export function readPlanSystemPrompt(locale: string, brief: string): string {
 - Names as written; uncertainties in the locale ${locale}.${brief ? `\n\nWhat the person said about the building: ${brief}` : ''}`;
 }
 
-/** The text a PDF page carries, with its place, for the AI to read values exactly rather than off pixels. */
 export function pageTextHint(texts: ReadonlyArray<{ x: number; y: number; str: string }>, widthPx: number, heightPx: number): string {
   const rows = texts
     .filter((t) => t.str.trim())

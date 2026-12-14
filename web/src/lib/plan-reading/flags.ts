@@ -1,7 +1,4 @@
-/**
- * A flag's text: the app's own as an i18n key and one parameter (`key|param`), translated when shown,
- * or the AI's sentence as it wrote it, in the person's language.
- */
+/** The app's own flags are stored as `key|param` and translated when shown; the AI's are its own sentence. */
 import { t, tp } from '../i18n';
 
 export const flagText = (key: string, param = ''): string => `${key}|${param}`;

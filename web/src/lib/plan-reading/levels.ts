@@ -1,4 +1,3 @@
-/** The building's first levels from its plan sheets: their titles where they say, a 3 m floor otherwise. */
 import { newId } from './ops';
 import type { PlanLevel, PlanSheet } from './types';
 

@@ -14,6 +14,9 @@
   import { compactSnapshotForAi, isValidReleaseShape, normalizeSnapshotReleases } from '../lib/ai/build-model';
   import { aiTakesImages } from '../lib/ai/client';
   import { AttachmentTray, dataUrl, isDxfFile, type AiImage } from '../lib/ai/attachments.svelte';
+  import { planReading } from '../lib/plan-reading/store.svelte';
+  import { planHandoff } from '../lib/plan-reading/handoff.svelte';
+  import { planFileKind } from '../lib/plan-reading/ingest';
   import { dxfAttachment } from '../lib/ai/dxf-attachment';
   import { draftBuilding } from '../lib/pro/ai-building/draft';
   import { extentOf, frameModel, quietDraftView, restoreDraftView } from '../lib/ai/draft-view';
@@ -151,7 +154,19 @@
 
   $effect(() => { tray.dxfReader = inPro ? dxfAttachment : null; });
 
+  const readsPlans = $derived(__PUBLIC_FEATURES__.planReading && inPro);
+  let planFiles = $state<File[]>([]);
+
+  function routePlans(files: File[]): File[] {
+    const plans = files.filter((f) => planFileKind(f));
+    if (plans.length) planFiles = plans;
+    if (plans.some((f) => planFileKind(f) === 'pdf')) { planReading.openWith(plans); return files.filter((f) => planFileKind(f) !== 'pdf'); }
+    return files;
+  }
+  $effect(() => { tray.planRouter = readsPlans ? routePlans : null; });
+
   function offerFiles(files: File[]) {
+    if (readsPlans && files.some((f) => planFileKind(f) === 'pdf')) { void tray.add(files); return true; }
     const images = files.filter((f) => f.type.startsWith('image/') || (inPro && isDxfFile(f)));
     if (images.length === 0) return false;
     if (!aiEnabled || buildLoading || pendingDraft) return true;
@@ -509,6 +524,7 @@
 
     if (opts.text === undefined) chatInput = '';
     tray.take();
+    planFiles = [];
     buildError = null;
     justApplied = false;
     const correcting = pendingDraft ? chatMessages[pendingIndex] : undefined;
@@ -960,6 +976,15 @@
     return [...reviewFindings(review), ...draftIssueLines().map(findingLine)];
   }
 
+  $effect(() => {
+    if (!__PUBLIC_FEATURES__.planReading || !planHandoff.pending || buildLoading || modelBusy || !aiEnabled) return;
+    const p = planHandoff.take()!;
+    planFiles = [];
+    tray.take();
+    if (pendingDraft) handleCancel();
+    void handleBuildSend({ text: p.shown, prompt: p.prompt, intent: 'build' });
+  });
+
   function handleCancel() {
     settleDraft(chatMessages[pendingIndex], 'discarded');
     aiTelemetry.discarded();
@@ -1404,6 +1429,12 @@
             {/if}
           </div>
         {/if}
+        {#if readsPlans && !pendingDraft && !buildLoading && (planFiles.length > 0 || chatMessages.length === 0 || planReading.reading)}
+          <div class="plan-offer" data-testid="ai-plan-offer">
+            <span>{planFiles.length ? t('planRead.offer.files') : planReading.reading ? t('planRead.offer.open') : t('planRead.offer.start')}</span>
+            <button type="button" class="next-chip" onclick={() => { planReading.openWith(planFiles); planFiles = []; tray.take(); }} data-testid="ai-plan-open">{planReading.reading && !planFiles.length ? t('planRead.offer.openBtn') : t('planRead.offer.btn')}</button>
+          </div>
+        {/if}
         <AiAttachmentStrip {tray} />
         {#if hasModelOnCanvas && !pendingDraft && (uiStore.selectedElements.size > 0 || uiStore.selectedNodes.size > 0)}
           <p class="selection-chip" data-testid="ai-selection-chip">{uiStore.selectedElements.size > 0 ? tpn('ai.selectionMembers', uiStore.selectedElements.size) : tpn('ai.selectionNodes', uiStore.selectedNodes.size)}</p>
@@ -1429,6 +1460,8 @@
 </svelte:element>
 
 <style>
+  .plan-offer { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin: 0 0 0.4rem; padding: 0.35rem 0.5rem; border: 1px solid var(--st-hair); border-radius: var(--st-radius); background: var(--st-surface-2); font-size: 0.68rem; color: var(--st-text-2); line-height: 1.35; }
+  .plan-offer .next-chip { flex: none; }
   .ai-drawer {
     width: 380px;
     height: 100%;

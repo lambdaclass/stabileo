@@ -1,12 +1,6 @@
-/**
- * What was read off an architectural drawing, before any structural decision: the editable,
- * persistent step between the drawing and the structure (`plan-reading.md` in the PR). Coordinates
- * are the sheet's own: pixels of the page image, or the DXF's drawing units. The sheet's scale turns
- * them into metres; until it is known, lengths and areas are not shown as metres.
- */
+/** Coordinates are the sheet's own (page pixels y down, or DXF units y up) until its scale makes them metres. */
 export type Pt = [number, number];
 
-/** How sure the reading is of an item: drawn and read, deduced from what is drawn, or a guess to check. */
 export type Certainty = 'read' | 'inferred' | 'uncertain';
 export type ItemSource = 'code' | 'ai' | 'user';
 
@@ -28,13 +22,10 @@ export interface GridItem extends ItemBase { kind: 'grid'; a: Pt; b: Pt; label?:
 export type PlanItem = RegionItem | WallItem | OpeningItem | ColumnItem | DimensionItem | GridItem;
 
 export interface SheetScale {
-  /** Metres per sheet unit; null while unknown. */
   metresPerUnit: number | null;
   by: 'dxf' | 'dimensions' | 'twoPoints' | 'manual' | null;
-  /** The two points and the distance a calibration was made with. */
   points?: [Pt, Pt];
   distanceM?: number;
-  /** How far the drawing's dimensions disagree with one another under this scale, as a fraction. */
   spread?: number;
 }
 
@@ -42,11 +33,9 @@ export interface SheetSource {
   kind: 'image' | 'pdf' | 'dxf';
   fileName: string;
   page?: number;
-  /** The page as a JPEG data URL, for an image or a PDF page. */
   image?: string;
   widthPx?: number;
   heightPx?: number;
-  /** A DXF's line work in drawing units, flat [x1, y1, x2, y2, …], for the background. */
   lines?: number[];
 }
 
@@ -55,26 +44,20 @@ export interface PlanFlag { id: string; text: string; itemIds: string[]; resolve
 export interface PlanSheet {
   id: string;
   name: string;
-  /** What the sheet shows: one floor plan, or something to keep out of the building. */
   role: 'plan' | 'section' | 'elevation' | 'site' | 'structure' | 'other';
   source: SheetSource;
   scale: SheetScale;
   items: PlanItem[];
   flags: PlanFlag[];
-  /** The floor its title says it shows, as read. */
   levelHint?: { name?: string; repeats?: number; elevationM?: number; heightM?: number };
 }
 
 export interface PlanLevel {
   id: string;
   name: string;
-  /** Floor level, m. */
   elevationM: number;
-  /** Floor to the floor above, m. */
   heightM: number;
-  /** The sheet this level's plan is read from. */
   sheetId: string | null;
-  /** The same plan repeated this many times upward, each `heightM` above the last (typical floors). */
   repeats: number;
 }
 
@@ -85,7 +68,6 @@ export interface PlanReading {
   stage: ReadingStage;
   sheets: PlanSheet[];
   levels: PlanLevel[];
-  /** What the person said that is not geometry: use of the building, materials, wishes. */
   brief?: string;
   confirmedAt?: string;
 }

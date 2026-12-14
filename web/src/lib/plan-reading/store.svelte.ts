@@ -1,8 +1,4 @@
-/**
- * The plan reading of the open project, with its own undo: kept out of the model's history, so a
- * page image in it never rides along with every model snapshot. Saved in the project file and in
- * each tab's state.
- */
+/** Kept out of the model's history, so a page image never rides along with every model snapshot. */
 import type { PlanReading } from './types';
 
 const MAX_UNDO = 50;
@@ -14,6 +10,7 @@ let selection = $state<string[]>([]);
 let past: PlanReading[] = [];
 let future: PlanReading[] = [];
 let revision = $state(0);
+let queued: File[] = [];
 
 export const planReading = {
   get reading() { return reading; },
@@ -23,11 +20,12 @@ export const planReading = {
   set sheetId(v: string | null) { sheetId = v; selection = []; },
   get sheet() { const id = this.sheetId; return reading?.sheets.find((s) => s.id === id) ?? null; },
   get selection() { return selection; },
+  openWith(files: File[]) { queued = files; open = true; },
+  takeQueued(): File[] { const f = queued; queued = []; return f; },
   select(ids: string[]) { selection = ids; },
   get canUndo() { void revision; return past.length > 0; },
   get canRedo() { void revision; return future.length > 0; },
 
-  /** A new reading, replacing the one there was, without undo. */
   start(r: PlanReading) {
     reading = r;
     past = [];
@@ -36,7 +34,6 @@ export const planReading = {
     selection = [];
     revision++;
   },
-  /** One step of editing, undoable. */
   apply(next: PlanReading) {
     if (!reading || next === reading) return;
     past = [...past.slice(-(MAX_UNDO - 1)), reading];

@@ -41,3 +41,17 @@ describe('rooms from the walls', () => {
     expect(rooms).toEqual([20, 20, 21, 35].map((x) => expect.closeTo(x, 6)));
   });
 });
+
+describe('rooms from many walls', () => {
+  it('a 20 × 20 grid of rooms, 840 wall pieces, in well under a second', () => {
+    const walls: Array<{ a: Pt; b: Pt }> = [];
+    for (let i = 0; i <= 20; i++) for (let j = 0; j < 20; j++) {
+      walls.push(w([i * 4, j * 4], [i * 4, j * 4 + 4]));
+      walls.push(w([j * 4, i * 4], [j * 4 + 4, i * 4]));
+    }
+    const t0 = performance.now();
+    const rooms = roomsFromWalls(walls, { snap: 0.15, gap: 0.5, minArea: 1 });
+    expect(rooms).toHaveLength(400);
+    expect(performance.now() - t0).toBeLessThan(1500);
+  });
+});

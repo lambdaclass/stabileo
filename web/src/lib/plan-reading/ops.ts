@@ -1,9 +1,7 @@
-/** Edits of a plan reading, each a pure function from one reading to the next. */
 import { scaleFromDimensions, scaleFromTwoPoints } from './geometry';
 import type { PlanItem, PlanLevel, PlanReading, PlanSheet, Pt } from './types';
 
 let counter = 0;
-/** A fresh id; unique within a session and readable in a file. */
 export const newId = (prefix: string): string => `${prefix}${Date.now().toString(36)}${(counter++).toString(36)}`;
 
 const onSheet = (r: PlanReading, sheetId: string, fn: (s: PlanSheet) => PlanSheet): PlanReading => ({
@@ -18,7 +16,6 @@ export function addItem(r: PlanReading, sheetId: string, item: PlanItem): PlanRe
   return onSheet(r, sheetId, (s) => ({ ...s, items: [...s.items, item] }));
 }
 
-/** Items gone, and the flags about them closed: nothing is left to answer about what is not there. */
 export function deleteItems(r: PlanReading, sheetId: string, ids: readonly string[]): PlanReading {
   const gone = new Set(ids);
   return onSheet(r, sheetId, (s) => ({
@@ -45,7 +42,6 @@ export function resolveFlag(r: PlanReading, sheetId: string, flagId: string): Pl
   return onSheet(r, sheetId, (s) => ({ ...s, flags: s.flags.map((f) => (f.id === flagId ? { ...f, resolved: true } : f)) }));
 }
 
-/** The scale by two points and their distance; a scale taken from the dimensions keeps their spread. */
 export function calibrate(r: PlanReading, sheetId: string, a: Pt, b: Pt, distanceM: number): PlanReading {
   const k = scaleFromTwoPoints(a, b, distanceM);
   if (k === null) return r;
@@ -65,7 +61,6 @@ export function setSheet(r: PlanReading, sheetId: string, change: Partial<Pick<P
   return onSheet(r, sheetId, (s) => ({ ...s, ...change }));
 }
 
-/** What still keeps the reading from being confirmed, as i18n keys with their sheet. */
 export function blockers(r: PlanReading): Array<{ key: string; sheetId?: string }> {
   const out: Array<{ key: string; sheetId?: string }> = [];
   const plans = r.sheets.filter((s) => s.role === 'plan');
@@ -80,7 +75,6 @@ export function confirm(r: PlanReading, atIso: string): PlanReading {
   return { ...r, stage: 'confirmed', confirmedAt: atIso };
 }
 
-/** Back to review after a confirmation: the structure built on it stays until it is built again. */
 export function reopen(r: PlanReading): PlanReading {
   const { confirmedAt: _, ...rest } = r;
   return { ...rest, stage: 'review' };

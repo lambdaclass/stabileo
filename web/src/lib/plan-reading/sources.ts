@@ -1,9 +1,3 @@
-/**
- * A plan reading's sheets from what was attached. A DXF is read by code alone: its walls, columns,
- * grids and room labels, in metres. An image or a PDF page is read once by the AI (`read_plan`),
- * whose answer is cleaned here: walls straightened and joined, rooms found from the walls, the scale
- * taken from the drawing's own dimensions, and what does not add up flagged.
- */
 import { parseCadDxf, cadImportProblem, coreBBox } from '../cad/parse';
 import { suggestLayerMappings, extractArchPlan } from '../cad/classify';
 import { cadSegments } from '../model/underlay';
@@ -13,14 +7,12 @@ import { roomsFromWalls } from './rooms';
 import { newId } from './ops';
 import { ROOM_USES, type Certainty, type PlanFlag, type PlanItem, type PlanSheet, type Pt, type RegionItem, type RoomUse, type WallItem } from './types';
 
-/** A drawing's dimensions disagreeing by more than this under one scale are flagged. */
 export const SCALE_SPREAD_FLAG = 0.05;
 
 export interface RoomLabel { at: Pt; name?: string; use?: RoomUse; certainty: Certainty; source: 'code' | 'ai' }
 
 const flag = (text: string, itemIds: string[] = []): PlanFlag => ({ id: newId('f'), text, itemIds, resolved: false });
 
-/** Rooms from the sheet's walls, each named by the label inside it; labels outside every room are kept as flags. */
 export function withRooms(sheet: PlanSheet, labels: readonly RoomLabel[], metresPerUnit: number | null): PlanSheet {
   const walls = sheet.items.filter((i): i is WallItem => i.kind === 'wall');
   const points = walls.flatMap((w) => [w.a, w.b]);
@@ -52,7 +44,6 @@ export function withRooms(sheet: PlanSheet, labels: readonly RoomLabel[], metres
   return { ...sheet, items: [...kept, ...rooms], flags };
 }
 
-/** A DXF as a sheet in metres: line work for the background, and what its layers say. */
 export function sheetFromDxf(text: string, name: string): PlanSheet | { refused: 'unreadable' | 'empty' } {
   let doc;
   try { doc = parseCadDxf(text, name); } catch { return { refused: 'unreadable' }; }
@@ -95,7 +86,6 @@ function useOfCategory(category: string): RoomUse {
   return 'other';
 }
 
-/** An image or a PDF page as an empty sheet in pixels, y down, waiting for its reading. */
 export function sheetFromRaster(image: string, widthPx: number, heightPx: number, fileName: string, kind: 'image' | 'pdf', page?: number): PlanSheet {
   return {
     id: newId('s'), name: page ? `${fileName} · ${page}` : fileName, role: 'plan',
@@ -105,16 +95,12 @@ export function sheetFromRaster(image: string, widthPx: number, heightPx: number
   };
 }
 
-// ─── The AI's reading of a raster sheet ───────────────────────────────
 
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const certainty = (v: unknown): Certainty => (v === 'read' || v === 'inferred' || v === 'uncertain' ? v : 'inferred');
 const roomUse = (v: unknown): RoomUse => (typeof v === 'string' && (ROOM_USES as readonly string[]).includes(v) ? (v as RoomUse) : 'unknown');
 
-/**
- * The `read_plan` answer onto a raster sheet. Points come as [x, y] in thousandths of the image's
- * width and height from its top left, which a vision model places better than pixels.
- */
+/** Points arrive as [x, y] in thousandths of the image from its top left, y down. */
 export function applyVisionReading(sheet: PlanSheet, raw: Record<string, unknown>): PlanSheet {
   const W = sheet.source.widthPx ?? 1000, H = sheet.source.heightPx ?? 1000;
   const pt = (v: unknown): Pt | null => {
@@ -184,7 +170,6 @@ export function applyVisionReading(sheet: PlanSheet, raw: Record<string, unknown
   return withRooms({ ...sheet, name: named, role, items, flags, scale, ...(levelHint ? { levelHint } : {}) }, labels, scale.metresPerUnit);
 }
 
-/** A room's area and size in metres, or null without a scale. */
 export function roomMetrics(sheet: PlanSheet, room: RegionItem): { areaM2: number; widthM: number; depthM: number; centre: Pt } | null {
   const k = sheet.scale.metresPerUnit;
   if (k === null) return null;

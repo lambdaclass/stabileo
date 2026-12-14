@@ -1,16 +1,9 @@
-/**
- * Rooms as the faces the walls enclose: doors bridged, ends met, walls cut where they cross, then
- * every face of the planar graph but the outside one. Computed, never asked of the AI. Pure.
- */
 import { area, dist, signedArea } from './geometry';
 import type { Pt } from './types';
 
 export interface RoomTolerances {
-  /** An end this close to a wall meets it, sheet units. */
   snap: number;
-  /** A gap this wide between walls on one line is a door and is closed, sheet units. */
   gap: number;
-  /** Faces smaller than this are shafts or drawing slips, square sheet units. */
   minArea: number;
 }
 
@@ -20,34 +13,34 @@ const sub = (a: Pt, b: Pt): Pt => [a[0] - b[0], a[1] - b[1]];
 const cross = (a: Pt, b: Pt) => a[0] * b[1] - a[1] * b[0];
 const dot = (a: Pt, b: Pt) => a[0] * b[0] + a[1] * b[1];
 
-/** Segments on one line with a gap no wider than `gap` between them, joined into one. */
 function bridgeGaps(segs: Seg[], gap: number, snap: number): Seg[] {
-  const out = segs.map((s) => [s[0], s[1]] as Seg);
-  for (let changed = true; changed;) {
-    changed = false;
-    outer: for (let i = 0; i < out.length; i++) {
-      for (let j = i + 1; j < out.length; j++) {
-        const [a, b] = out[i]!, [c, d] = out[j]!;
-        const L = dist(a, b);
-        if (L === 0) continue;
-        const u: Pt = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
-        const off = (p: Pt) => Math.abs(cross(u, sub(p, a)));
-        if (off(c) > snap || off(d) > snap) continue;
-        const t = (p: Pt) => dot(sub(p, a), u);
-        const [lo2, hi2] = [t(c), t(d)].sort((x, y) => x - y) as [number, number];
-        if (lo2 > L + gap || hi2 < -gap) continue;
-        const lo = Math.min(0, lo2), hi = Math.max(L, hi2);
-        out[i] = [[a[0] + lo * u[0], a[1] + lo * u[1]], [a[0] + hi * u[0], a[1] + hi * u[1]]];
-        out.splice(j, 1);
-        changed = true;
-        break outer;
-      }
+  const lines = new Map<string, Array<{ u: Pt; o: Pt; lo: number; hi: number }>>();
+  for (const [a, b] of segs) {
+    const L = dist(a, b);
+    if (L === 0) continue;
+    let u: Pt = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
+    if (u[0] < -1e-9 || (Math.abs(u[0]) <= 1e-9 && u[1] < 0)) u = [-u[0], -u[1]];
+    const n: Pt = [-u[1], u[0]];
+    const off = dot(n, a);
+    const key = `${Math.round(Math.atan2(u[1], u[0]) * 180 / Math.PI)}|${Math.round(off / snap)}`;
+    const ta = dot(u, a), tb = dot(u, b);
+    const o: Pt = [n[0] * off, n[1] * off];
+    (lines.get(key) ?? lines.set(key, []).get(key)!).push({ u, o, lo: Math.min(ta, tb), hi: Math.max(ta, tb) });
+  }
+  const out: Seg[] = [];
+  for (const runs of lines.values()) {
+    runs.sort((p, q) => p.lo - q.lo);
+    let cur = { ...runs[0]! };
+    const flush = () => out.push([[cur.o[0] + cur.lo * cur.u[0], cur.o[1] + cur.lo * cur.u[1]], [cur.o[0] + cur.hi * cur.u[0], cur.o[1] + cur.hi * cur.u[1]]]);
+    for (const r of runs.slice(1)) {
+      if (r.lo <= cur.hi + gap) cur.hi = Math.max(cur.hi, r.hi);
+      else { flush(); cur = { ...r }; }
     }
+    flush();
   }
   return out;
 }
 
-/** Each end that stops short of a wall (or runs past it by a little) set on that wall. */
 function meetEnds(segs: Seg[], snap: number): Seg[] {
   return segs.map((s, i) => s.map((p, end) => {
     const other = s[1 - end]!;
@@ -58,7 +51,6 @@ function meetEnds(segs: Seg[], snap: number): Seg[] {
       const dir = sub(other, p), e = sub(d, c);
       const denom = cross(dir, e);
       if (Math.abs(denom) < 1e-12) continue;
-      // The point on segment j along this segment's own line.
       const tSeg = cross(sub(c, p), e) / denom;
       const tOther = cross(sub(c, p), dir) / denom;
       const slack = snap / (Math.hypot(e[0], e[1]) || 1);
@@ -71,7 +63,6 @@ function meetEnds(segs: Seg[], snap: number): Seg[] {
   }) as Seg);
 }
 
-/** All segments cut at every crossing. */
 function splitAtCrossings(segs: Seg[]): Seg[] {
   const cuts = segs.map(() => [0, 1] as number[]);
   for (let i = 0; i < segs.length; i++) {
@@ -98,7 +89,6 @@ function splitAtCrossings(segs: Seg[]): Seg[] {
   return out;
 }
 
-/** The faces of the planar graph the segments draw, as polygons, the outside one left out. */
 function faces(segs: Seg[], snap: number): Pt[][] {
   const key = (p: Pt) => `${Math.round(p[0] / (snap / 2))},${Math.round(p[1] / (snap / 2))}`;
   const nodes = new Map<string, { p: Pt; out: number[] }>();
@@ -136,7 +126,6 @@ function faces(segs: Seg[], snap: number): Pt[][] {
   return polys;
 }
 
-/** Room outlines the walls enclose, counterclockwise in the sheet's own frame. */
 export function roomsFromWalls(walls: ReadonlyArray<{ a: Pt; b: Pt }>, tol: RoomTolerances): Pt[][] {
   const segs = splitAtCrossings(meetEnds(bridgeGaps(walls.map((w) => [w.a, w.b] as Seg), tol.gap, tol.snap), tol.snap));
   const all = faces(segs, tol.snap);

@@ -106,6 +106,7 @@ export class AttachmentTray {
 
   /** Reads a DXF into a picture and its context (PRO); null where drawings are not taken. */
   dxfReader = $state<((file: File) => Promise<AiImage>) | null>(null);
+  planRouter = $state<((files: File[]) => File[]) | null>(null);
 
   constructor(private readonly codec: ImageCodec = browserCodec) {}
 
@@ -115,7 +116,8 @@ export class AttachmentTray {
   async add(files: Iterable<File>): Promise<void> {
     this.refusal = null;
     const jobs: Array<Promise<AiImage | null>> = [];
-    for (const file of files) {
+    const offered = this.planRouter ? this.planRouter([...files]) : files;
+    for (const file of offered) {
       const dxf = isDxfFile(file) && this.dxfReader;
       if (!dxf && !isAcceptedImage(file.type)) { this.refusal ??= 'type'; continue; }
       if (this.full) { this.refusal ??= 'tooMany'; continue; }
