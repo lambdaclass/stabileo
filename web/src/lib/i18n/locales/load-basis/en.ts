@@ -2,6 +2,9 @@ import type { Translations } from '../../types';
 
 const messages: Translations = {
   "autoLoad.noFamilyWind": "This family of codes binds no wind code.",
+  "regulations.name.inpres103iii": "INPRES-CIRSOC 103 Parte III ({edition})",
+  "regulations.name.cirsoc601": "CIRSOC 601 ({edition})",
+  "regulations.notInFamily": "— not covered by this family —",
   "pro.examples.loadGenerationRefused": "Could not generate loads for {example}. {reasons}",
   "pro.examples.loadSuperseded": "Stopped loading {example}: the model changed while its loads were being generated, and it stays as you left it, without the example's loads.",
   "loadPlan.warning.replacedDefinitions": "The plan will replace {n} floor-load definitions that it generated.",

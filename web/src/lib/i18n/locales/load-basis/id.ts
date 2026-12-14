@@ -2,6 +2,9 @@ import type { Translations } from '../../types';
 
 const messages: Translations = {
   "autoLoad.noFamilyWind": "Keluarga peraturan ini tidak menyertakan peraturan angin.",
+  "regulations.name.inpres103iii": "INPRES-CIRSOC 103 Parte III ({edition})",
+  "regulations.name.cirsoc601": "CIRSOC 601 ({edition})",
+  "regulations.notInFamily": "— tidak berlaku di keluarga ini —",
   "pro.examples.loadGenerationRefused": "Tidak dapat membuat beban untuk {example}. {reasons}",
   "pro.examples.loadSuperseded": "Pemuatan {example} dihentikan: model berubah saat bebannya sedang dibuat, dan model tetap seperti yang Anda tinggalkan, tanpa beban contoh tersebut.",
   "loadPlan.warning.replacedDefinitions": "Rencana akan mengganti {n} definisi beban lantai yang dibuatnya.",
