@@ -294,6 +294,10 @@ fn outcome(clause: &str, demand: f64, capacity: f64, steps: Vec<Msg>, values: &[
     CheckOutcome { demand, capacity, ratio, pass: ratio <= 1.0, clause: clause.into(), not_evaluated: None, values: v, steps }
 }
 
+fn beyond_round_off(v: f64) -> f64 {
+    if v.abs() > TINY { v.abs() } else { 0.0 }
+}
+
 fn not_evaluated(clause: &str, demand: f64, why: Msg, steps: Vec<Msg>) -> CheckOutcome {
     let loaded = demand > TINY;
     CheckOutcome {
@@ -758,7 +762,7 @@ fn compression_capacity(c: &Ctx, st: &mut Steps) -> Result<f64, Msg> {
             let s_t = (c.m.g * gp.j + pi2 * e * gp.cw / (kt * kt)) / (gp.a * gp.ro * gp.ro);
             let beta = 1.0 - (gp.x_o / gp.ro).powi(2);
             let sum = s_ex + s_t;
-            let f_ft = (sum - (sum * sum - 4.0 * beta * s_ex * s_t).max(0.0).sqrt()) / (2.0 * beta);
+            let f_ft = (sum - crate::check::positive_part(sum * sum - 4.0 * beta * s_ex * s_t).sqrt()) / (2.0 * beta);
             st.push("c42", &[("Fey", n(f_ey, 2)), ("sex", n(s_ex, 2)), ("st", n(s_t, 2)), ("beta", n(beta, 4)), ("Fft", n(f_ft, 2))]);
             f_ey.min(f_ft)
         }
@@ -806,13 +810,13 @@ pub fn check_member(input: &Cirsoc303CheckInput) -> Cirsoc303CheckResult {
     let c = Ctx { m, g, outline, gross };
 
     let d = &input.demands;
-    let max_of = |f: &dyn Fn(&Cirsoc303Demand) -> f64| d.iter().map(f).fold(0.0f64, f64::max);
-    let nu_c = max_of(&|x| x.n.max(0.0));
-    let nu_t = max_of(&|x| (-x.n).max(0.0));
-    let mx_pos = max_of(&|x| x.mx.max(0.0));
-    let mx_neg = max_of(&|x| (-x.mx).max(0.0));
-    let my_pos = max_of(&|x| x.my.max(0.0));
-    let my_neg = max_of(&|x| (-x.my).max(0.0));
+    let max_of = |f: &dyn Fn(&Cirsoc303Demand) -> f64| d.iter().map(f).fold(0.0f64, |a, b| if a.is_nan() || b.is_nan() { f64::NAN } else { a.max(b) });
+    let nu_c = max_of(&|x| crate::check::positive_part(x.n));
+    let nu_t = max_of(&|x| crate::check::positive_part(-x.n));
+    let mx_pos = max_of(&|x| crate::check::positive_part(x.mx));
+    let mx_neg = max_of(&|x| crate::check::positive_part(-x.mx));
+    let my_pos = max_of(&|x| crate::check::positive_part(x.my));
+    let my_neg = max_of(&|x| crate::check::positive_part(-x.my));
     let vx = max_of(&|x| x.vx.abs());
     let vy = max_of(&|x| x.vy.abs());
 
@@ -972,8 +976,8 @@ pub fn check_member(input: &Cirsoc303CheckInput) -> Cirsoc303CheckResult {
         let cap_x = |mx: f64| if mx >= 0.0 { mdx_pos } else { mdx_neg };
         let cap_y = |my: f64| if my >= 0.0 { mdy_pos } else { mdy_neg };
         for x in d {
-            let mxr = if x.mx.abs() > TINY { x.mx.abs() / cap_x(x.mx) } else { 0.0 };
-            let myr = if x.my.abs() > TINY { x.my.abs() / cap_y(x.my) } else { 0.0 };
+            let mxr = crate::check::ratio_if_loaded(beyond_round_off(x.mx), cap_x(x.mx)).value().unwrap_or(f64::NAN);
+            let myr = crate::check::ratio_if_loaded(beyond_round_off(x.my), cap_y(x.my)).value().unwrap_or(f64::NAN);
             let v = if x.n > TINY {
                 x.n / pd + mxr + myr
             } else if x.n < -TINY {
@@ -1008,7 +1012,7 @@ pub fn check_member(input: &Cirsoc303CheckInput) -> Cirsoc303CheckResult {
         for x in d {
             let cx = if x.mx >= 0.0 { mdx_pos } else { mdx_neg };
             let cy = if x.my >= 0.0 { mdy_pos } else { mdy_neg };
-            let v = (if x.mx.abs() > TINY { x.mx.abs() / cx } else { 0.0 }) + (if x.my.abs() > TINY { x.my.abs() / cy } else { 0.0 });
+            let v = crate::check::ratio_if_loaded(beyond_round_off(x.mx), cx).value().unwrap_or(f64::NAN) + crate::check::ratio_if_loaded(beyond_round_off(x.my), cy).value().unwrap_or(f64::NAN);
             if v > worst || v.is_nan() {
                 worst = v;
                 at = x.label.clone().unwrap_or_default();
