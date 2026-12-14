@@ -764,7 +764,6 @@ pub struct ModeShape3D {
     pub mass_ratio_z: f64,
 }
 
-/// Solve 3D modal analysis.
 /// The modal solves run inside `f` condense the massless coordinates of a sparse model before
 /// the eigen solve, as they did before solving the uncondensed pencil: what that is compared
 /// with.
@@ -779,6 +778,7 @@ pub fn uncondensed_solves() -> usize {
     super::modal_mass::uncondensed_solves()
 }
 
+/// Solve 3D modal analysis.
 pub fn solve_modal_3d(
     input: &SolverInput3D,
     densities: &HashMap<String, f64>,
