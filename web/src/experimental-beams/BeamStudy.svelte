@@ -86,7 +86,7 @@
             <text x="70" y={sy(y) + 4} text-anchor="end">{fmt(y)}</text>
           {/each}
           <text x="80" y="20">Carga vertical (N)</text>
-          <text x="80" y="345">{fmt(xmin)}</text><text x="650" y="345" text-anchor="end">{fmt(xmax || 0.001)}</text>
+          <text x="80" y="345">{fmt(xmin)}</text><text x="650" y="345" text-anchor="end">{fmt(xmin + (xmax - xmin || 0.001))}</text>
           <text x="365" y="370" text-anchor="middle">{example === 'column' ? 'Desplazamiento lateral del centro (m)' : 'Descenso de la clave (m)'}</text>
           {#each points as p, i}
             {#if i > 0}<line x1={sx(points[i-1][0])} y1={sy(points[i-1][1])} x2={sx(p[0])} y2={sy(p[1])} stroke={colors[segmentVerdict(result.states[i-1], result.states[i])]} stroke-width="2" />{/if}
