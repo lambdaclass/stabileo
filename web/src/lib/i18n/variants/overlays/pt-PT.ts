@@ -43,6 +43,7 @@ const overlay: Record<string, string> = {
   "advHelp.cirsocFlex.text": "Dimensiona ou verifica uma seção de betão armado por si só, sem modelo resolvido: você informa a geometria, os materiais e a solicitação. Cinco casos, os mesmos que a planilha CIRSOC FLEX imprime — retangular e com mesa em flexão simples, pilares retangular e circular com axial mais flexão, e pilar retangular em flexão oblíqua. Dimensionar devolve a armadura necessária; verificar devolve o aproveitamento da armadura informada.",
   "ai.as.concrete": "Betão",
   "ai.attach.hintPro": "Anexe fotos das plantas, ou o próprio desenho DXF, e o Stabileo AI monta a estrutura de betão: sobre uma grade a partir de imagens, sobre o desenho a partir de um DXF.",
+  "ai.bestPro": "O que faz melhor: galpões com o vento e o sismo do local, comparar alternativas, edifícios de betão pré-dimensionados, pontes e estruturas a partir de uma planta.",
   "ai.key.save": "Guardar chave",
   "ai.sum.building": "Edifício de betão sobre uma grade de {nx} × {ny} eixos, {levels}: {parts}. {sizes}{loads}.",
   "ai.sum.planBuilding": "Edifício de betão sobre o modelo, {levels}: {parts}{loads}.",

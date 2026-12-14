@@ -7,6 +7,7 @@ const overlay: Record<string, string> = {
   "advHelp.cirsocFlex.text": "Dimensiona o verifica una sección de concreto reforzado por su cuenta, sin modelo resuelto: vos cargás la geometría, los materiales y la solicitación. Cinco casos, los mismos que imprime la planilla CIRSOC FLEX — rectangular y con alas en flexión simple, columnas rectangular y circular con axil más flexión, y columna rectangular en flexión oblicua. Dimensionar devuelve la armadura que la sección necesita; verificar devuelve el aprovechamiento de la armadura que le des.",
   "ai.as.concrete": "Concreto",
   "ai.attach.hintPro": "Adjuntá fotos de los planos, o el dibujo DXF mismo, y Stabileo AI arma la estructura de concreto: sobre una grilla desde imágenes, sobre el dibujo desde un DXF.",
+  "ai.bestPro": "Lo que mejor hace: galpones con el viento y el sismo del lugar, comparar alternativas, edificios de concreto predimensionados, puentes y estructuras a partir de un plano.",
   "ai.sum.building": "Edificio de concreto sobre una grilla de {nx} × {ny} ejes, {levels}: {parts}. {sizes}{loads}.",
   "ai.sum.planBuilding": "Edificio de concreto sobre la plantilla, {levels}: {parts}{loads}.",
   "autoLoad.dead.ceiling": "Plafón suspendido",

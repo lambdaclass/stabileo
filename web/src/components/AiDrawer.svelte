@@ -43,6 +43,7 @@
   import { buildingSummary } from '../lib/pro/ai-building/spec';
   import { planBuildingSummary } from '../lib/pro/ai-building/plan-spec';
   import { examplesUi } from '../lib/store/examples-ui.svelte';
+  import { aiExamples } from '../lib/ai/examples';
   import { tabManager } from '../lib/store/tabs.svelte';
   import { placeGenerated } from '../lib/ai/generated-place';
   import { placeBridge } from '../lib/ai/bridge-place';
@@ -493,6 +494,7 @@
   // ─── Model context for edit actions ───
 
   const hasModelOnCanvas = $derived(modelStore.nodes.size > 0 && modelStore.elements.size > 0);
+  const examples = $derived(aiExamples(inPro ? 'pro' : uiStore.is3DWorkspace ? 'space' : 'plane', hasModelOnCanvas));
 
   // ─── Build handler ───
 
@@ -1429,9 +1431,10 @@
             <p class="chat-empty-title">
               {hasModelOnCanvas ? t('ai.emptyChange') : t('ai.emptyBuild')}
             </p>
+            {#if examples.bestAt}<p class="chat-empty-hint" data-testid="ai-best-at">{t(examples.bestAt)}</p>{/if}
             {#if inPro && takesImages}<p class="chat-empty-hint">{t('ai.attach.hintPro')}</p>{/if}
             <div class="chat-empty-chips">
-              {#each (hasModelOnCanvas ? ['ai.exBay', 'ai.exStory', 'ai.exProfile', 'ai.exFrame3'] : ['ai.exBeam', 'ai.exPortal', 'ai.exBridge']) as k (k)}
+              {#each examples.keys as k (k)}
                 <button
                   class="chat-chip"
                   disabled={!aiEnabled}
