@@ -5365,6 +5365,170 @@
           "independence_note": "The printed values are the paper's; reference.py repeats the chain without engine code."
         }
       ]
+    },
+    {
+      "id": "westergaard-1933",
+      "files": [
+        "engine/tests/benchmarks/westergaard_1933.json",
+        "engine/tests/benchmarks/westergaard_1933.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Displacements of the up-stream face and the crest and the base reactions of a triangular gravity dam (plane-stress slice of three-node shells) under its weight, the hydrostatic pressure, its own inertia and Westergaard's earthquake pressure",
+          "unit": "m",
+          "references": [
+            {
+              "source": "The same slice assembled again (constant-strain membrane with the drilling penalty) and solved by a banded Cholesky factor in standard-library Python (research/benchmarks/westergaard-1933/reference.py)",
+              "location": "research/benchmarks/westergaard-1933/reference-results/reference.json /dam/statics/water/crest/0",
+              "value": 0.130515925481,
+              "unit": "m"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-08,
+            "justification": "Same discrete model on both sides; the residual is round-off and the twelve digits of reference.json (observed 4.2e-12).",
+            "evidence": "research/benchmarks/westergaard-1933/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/westergaard_1933.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*static_err,\\s*(1e\\-8)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py assembles and factors its own stiffness; the engine runs its production 3D linear solver.",
+          "exemption": {
+            "kind": "single-reference",
+            "issue": 1481,
+            "reviewed": "Added with the Westergaard (1933) research page",
+            "reason": "No published displacement of this dam exists; the paper computes pressures, not the dam's response."
+          }
+        },
+        {
+          "quantity": "Equilibrium of the dam: base reactions against the applied loads, as forces and as moments about the heel",
+          "unit": "kN",
+          "references": [
+            {
+              "source": "The sum of the applied nodal loads of each case, written by research/benchmarks/westergaard-1933/model.py",
+              "location": "research/benchmarks/westergaard-1933/reference-results/reference.json /dam/statics/gravity/reactions/0/1",
+              "value": 29142.8117592,
+              "unit": "kN"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-09,
+            "justification": "Exact statics of a linear solve; round-off only (observed 7.4e-14).",
+            "evidence": "research/benchmarks/westergaard-1933/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/westergaard_1933.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*eq_err,\\s*(1e\\-9)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "The loads are summed from the input; the reactions come from the engine's solve.",
+          "exemption": {
+            "kind": "single-reference",
+            "issue": 1481,
+            "reviewed": "Added with the Westergaard (1933) research page",
+            "reason": "Equilibrium has one reference by nature: the loads themselves."
+          }
+        },
+        {
+          "quantity": "Periods and up-stream face shapes of the three lowest modes of the dam, alone and with Westergaard's body of water (Fig. 3, b = 7/8 sqrt(h y)) lumped on its face",
+          "unit": "s",
+          "references": [
+            {
+              "source": "Subspace iteration with a Rayleigh-Ritz step on reference.py's own stiffness and lumped masses",
+              "location": "research/benchmarks/westergaard-1933/reference-results/reference.json /dam/modes/full/periods/0",
+              "value": 0.76541245877,
+              "unit": "s"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-08,
+            "justification": "Converged eigenpairs of the same discrete model on both sides (observed 1.6e-12).",
+            "evidence": "research/benchmarks/westergaard-1933/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/westergaard_1933.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*modal_err,\\s*(1e\\-8)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py iterates on its own banded factor; the engine runs its production 3D modal solver.",
+          "exemption": {
+            "kind": "single-reference",
+            "issue": 1481,
+            "reviewed": "Added with the Westergaard (1933) research page",
+            "reason": "The paper gives the empty dam's period only by a beam formula, which a plane-stress slice of a squat wedge does not reproduce; the page shows both and compares neither as a check."
+          }
+        },
+        {
+          "quantity": "Shear and overturning moment that the base reactions carry under Westergaard's earthquake pressure (h = 600 ft, T = 4/3 s)",
+          "unit": "ton/ft",
+          "references": [
+            {
+              "source": "Eqs. 37 and 39 of the paper summed to 200 000 terms in reference.py",
+              "location": "research/benchmarks/westergaard-1933/reference-results/reference.json /paper/table2/600/4",
+              "value": 658.302381843,
+              "unit": "ton/ft"
+            },
+            {
+              "source": "H. M. Westergaard, Water pressures on dams during earthquakes, Trans. ASCE 98 (1933), Table 2, item 4 (p. 428)",
+              "location": "research/benchmarks/westergaard-1933/reference-results/paper-data.json /printed/table2/items/4/values/2",
+              "value": 658.3,
+              "unit": "ton/ft"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-08,
+            "justification": "The face loads integrate Eq. 31 exactly over each segment with 20 000 terms, whose tail is below 1e-9 of the sums (observed 3.4e-10).",
+            "evidence": "research/benchmarks/westergaard-1933/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/westergaard_1933.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*base_err,\\s*(1e\\-8)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "The engine's reactions against the paper's closed form; the printed value is compared in published_comparison.json at half a unit of its last digit."
+        },
+        {
+          "quantity": "The paper's closed forms (Tables 1 and 2, Eqs. 9, 12, 22, 24, 53 and 54, the pressure at half depth) evaluated in the engine test",
+          "unit": "-",
+          "references": [
+            {
+              "source": "The same closed forms in reference.py",
+              "location": "research/benchmarks/westergaard-1933/reference-results/reference.json /paper/table2/600/5",
+              "value": 0.00729452016578,
+              "unit": "ton/ft³"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-10,
+            "justification": "Same series in two languages, both summed backwards to 200 000 terms (observed 3.3e-12).",
+            "evidence": "research/benchmarks/westergaard-1933/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/westergaard_1933.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*closed_err,\\s*(1e\\-10)\\)"
+            }
+          ],
+          "independent_of_derivation": false,
+          "independence_note": "Both sides evaluate the paper's own formulas; the printed values are compared in published_comparison.json.",
+          "exemption": {
+            "kind": "single-reference",
+            "issue": 1481,
+            "reviewed": "Added with the Westergaard (1933) research page",
+            "reason": "A transcription check of the paper's formulas between the two languages; the paper's printed values are the comparison that matters."
+          }
+        }
+      ]
     }
   ]
 }

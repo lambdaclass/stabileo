@@ -344,7 +344,7 @@ def dam_solution():
         for v in vec:
             top = v[index[crest]]
             shapes.append([v[index[k]] / top if k in index else 0.0 for k in face_nodes()])
-        out["modes"][key] = {"periods": [2 * math.pi / math.sqrt(x) for x in lam], "faceUx": shapes, "massX": sum(m[i] for i in range(0, n, 3))}
+        out["modes"][key] = {"periods": [2 * math.pi / math.sqrt(x) for x in lam], "faceUx": shapes}
     return out
 
 
