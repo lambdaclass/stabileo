@@ -11,7 +11,7 @@ pub fn reproduce() -> serde_json::Value {
     let buckling = solve_buckling_2d(&perfect, 1).unwrap();
     let mut frames = vec![json!({"lambda":0.,"theta":0.,"displacement":vec![0.;2*(2*n+1)]})];
     for steps in (4..=100).step_by(4) {
-        let config:ArcLengthInput=serde_json::from_value(json!({"solver":input,"maxSteps":steps,"maxIter":40,"tolerance":1e-9,"initialDs":0.04,"minDs":1e-7,"maxDs":0.04,"targetIter":5})).unwrap();
+        let config:ArcLengthInput=serde_json::from_value(json!({"solver":input,"maxSteps":steps,"maxIter":40,"tolerance":1e-9,"initialDs":0.8,"minDs":1e-7,"maxDs":0.8,"targetIter":5})).unwrap();
         let run = solve_arc_length(&config).unwrap();
         assert!(run.converged && run.steps.iter().all(|s| s.converged));
         let mut displacement = vec![0.; 2 * (2 * n + 1)];

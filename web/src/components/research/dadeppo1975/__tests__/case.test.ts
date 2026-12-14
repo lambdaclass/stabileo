@@ -48,9 +48,9 @@ describe('DaDeppo–Schmidt shared benchmark', () => {
 
   it('compares the full native replay and requires a descending branch', () => {
     const comparison = compare(replay.steps);
-    expect(comparison.peak).toBeCloseTo(9.0112911888175, 10);
-    expect(comparison.difference).toBeCloseTo(0.0412911888175, 10);
-    expect(comparison.relative * 100).toBeCloseTo(0.46032540, 6);
+    expect(comparison.peak).toBeCloseTo(9.011293047220358, 10);
+    expect(comparison.difference).toBeCloseTo(0.041293047220358, 10);
+    expect(comparison.relative * 100).toBeCloseTo(0.46034612, 6);
     expect(comparison.pass).toBe(true);
     expect(compare(replay.steps.slice(0, 220)).pass).toBe(false);
     expect(compare(replay.steps.map(s => ({ ...s, loadFactor: s.step }))).pass).toBe(false);
@@ -64,15 +64,15 @@ describe('DaDeppo–Schmidt shared benchmark', () => {
     expect(rows.map(r => r.quantity)).toEqual(quantities);
     expect(rows.every(r => r.pass)).toBe(true);
     const by = Object.fromEntries(rows.map(r => [r.quantity, r]));
-    expect(replay.limitPoint.peakStep).toBe(267);
-    expect(by.loadFactor.value).toBeCloseTo(9.011295412, 8);
+    expect(replay.limitPoint.peakStep).toBe(636);
+    expect(by.loadFactor.value).toBeCloseTo(9.011295675, 8);
     expect(by.loadFactor.relative * 100).toBeCloseTo(0.4604, 4);
-    expect(by.uOverR.value).toBeCloseTo(0.611893, 6);
-    expect(by.uOverR.relative * 100).toBeCloseTo(0.0479, 4);
-    expect(by.vOverR.value).toBeCloseTo(1.137807, 6);
-    expect(by.vOverR.relative * 100).toBeCloseTo(0.0534, 4);
-    expect(by.rotation.value).toBeCloseTo(0.0513456, 7);
-    expect(by.rotation.relative * 100).toBeCloseTo(3.1036, 4);
+    expect(by.uOverR.value).toBeCloseTo(0.611891, 6);
+    expect(by.uOverR.relative * 100).toBeCloseTo(0.0476, 4);
+    expect(by.vOverR.value).toBeCloseTo(1.137801, 6);
+    expect(by.vOverR.relative * 100).toBeCloseTo(0.0528, 4);
+    expect(by.rotation.value).toBeCloseTo(0.0513512, 7);
+    expect(by.rotation.relative * 100).toBeCloseTo(3.1150, 4);
     const swapped = { ...replay.limitPoint, crown: { ...replay.limitPoint.crown, vOverR: -replay.limitPoint.crown.vOverR } };
     expect(checks(swapped).find(r => r.quantity === 'vOverR')!.pass).toBe(false);
     const axes = { ...replay.limitPoint, crown: { ...replay.limitPoint.crown, uOverR: replay.limitPoint.crown.vOverR, vOverR: replay.limitPoint.crown.uOverR } };
@@ -81,7 +81,7 @@ describe('DaDeppo–Schmidt shared benchmark', () => {
 
   it('places the limit point from the replayed path', () => {
     const bracket = peakBracket(replay.steps);
-    expect(bracket.prefixes).toEqual([266, 267, 268]);
+    expect(bracket.prefixes).toEqual([635, 636, 637]);
     expect(bracket.peakStep).toBe(replay.limitPoint.peakStep);
     expect(bracket.offset).toBeCloseTo(replay.limitPoint.offset, 8);
     expect(bracket.loadFactor).toBeCloseTo(replay.limitPoint.loadFactor, 8);
@@ -99,11 +99,11 @@ describe('DaDeppo–Schmidt shared benchmark', () => {
       expect(r.tolerance).toBeGreaterThanOrEqual(r.budget);
       expect(r.tolerance).toBeLessThanOrEqual(1.25 * r.budget);
     }
-    expect(rows.loadFactor.extrapolated).toBeCloseTo(8.972642, 5);
+    expect(rows.loadFactor.extrapolated).toBeCloseTo(8.972647, 5);
     expect(rows.loadFactor.relative * 100).toBeCloseTo(0.0295, 3);
-    expect(rows.uOverR.extrapolated).toBeCloseTo(0.611428, 5);
-    expect(rows.vOverR.extrapolated).toBeCloseTo(1.137280, 5);
-    expect(rows.rotation.extrapolated).toBeCloseTo(0.049870, 5);
+    expect(rows.uOverR.extrapolated).toBeCloseTo(0.611424, 5);
+    expect(rows.vOverR.extrapolated).toBeCloseTo(1.137267, 5);
+    expect(rows.rotation.extrapolated).toBeCloseTo(0.049882, 5);
     expect(rows.loadFactor.rounding).toBeCloseTo(0.005 / 8.97, 12);
   });
 

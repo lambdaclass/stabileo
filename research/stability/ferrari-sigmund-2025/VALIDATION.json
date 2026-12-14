@@ -80,7 +80,7 @@
     {
       "metric": "max abs difference/(1+abs(value)) over every saved number",
       "name": "Every replay frame reproduced by the production arc-length solver",
-      "observed": 3.235523009522184e-14,
+      "observed": 0.0,
       "passed": true,
       "tolerance": 1e-9
     }

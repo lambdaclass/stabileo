@@ -19,7 +19,7 @@
   let limit = $state<LimitPoint | null>(replay.limitPoint);
   let source = $state<Source>('replay');
   let busy = $state(false);
-  let liveSteps = $state(400);
+  let liveSteps = $state(benchmark.input.maxSteps);
   let elements = $state<Mesh>(40);
   let shownElements = $state<Mesh>(40);
   const shownInput = $derived(archInput(shownElements));
@@ -83,7 +83,7 @@
 
 <ExperimentShell compactHeader introInArticle paperId="dadeppo-arch-1975" name={s.title} lead={s.hook}
   sourcePath="research/benchmarks/dadeppo-arch-1975"
-  actions={{ goToStep: i => playback.seek(i), setParams: p => { if (meshes.includes(p.elements as Mesh)) { elements = p.elements as Mesh; liveSteps = 400; run(); } }, showTab: () => {} }}
+  actions={{ goToStep: i => playback.seek(i), setParams: p => { if (meshes.includes(p.elements as Mesh)) { elements = p.elements as Mesh; liveSteps = archInput(p.elements as Mesh).maxSteps; run(); } }, showTab: () => {} }}
   checks={referenceChecks} referenceLabel={s.validationLabel}
   comparison={publishedRows.checks} comparisonNames={{ 'limit-load': s.rowLoad, 'crown-u': s.rowU, 'crown-v': s.rowV, 'crown-rotation': s.rowRot }}>
   {#snippet article()}
@@ -126,7 +126,7 @@
         <label class="path">{s.livePath}
           <select aria-label={s.livePath} bind:value={liveSteps} disabled={busy}>
             <option value={20}>{s.shortPath}</option>
-            <option value={400}>{s.fullPath.replace('{n}', String(archInput(elements).maxSteps))}</option>
+            <option value={archInput(elements).maxSteps}>{s.fullPath.replace('{n}', String(archInput(elements).maxSteps))}</option>
           </select>
         </label>
         <button onclick={run} disabled={busy}>{s.run}</button><button onclick={stop}>{s.stop}</button><button onclick={restart}>{s.restart}</button>

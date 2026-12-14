@@ -5,135 +5,135 @@
     {
       "name": "Limit load PR²/EI, 40 elements",
       "metric": "relative difference",
-      "observed": 0.004603724906557822,
+      "observed": 0.004603754170137415,
       "tolerance": 0.006,
       "passed": true,
       "reference": 8.97,
-      "computed": 9.011295412411824
+      "computed": 9.011295674906133
     },
     {
       "name": "Crown horizontal displacement u/R at the limit point, 40 elements",
       "metric": "relative difference",
-      "observed": 0.00047911401769623564,
+      "observed": 0.0004757343600421087,
       "tolerance": 0.0011,
       "passed": true,
       "reference": 0.6116,
-      "computed": 0.611893026133223
+      "computed": 0.6118909591346018
     },
     {
       "name": "Crown vertical displacement v/R at the limit point, 40 elements",
       "metric": "relative difference",
-      "observed": 0.0005335032553910136,
+      "observed": 0.0005282035982992109,
       "tolerance": 0.0007,
       "passed": true,
       "reference": 1.1372,
-      "computed": 1.1378066999020306
+      "computed": 1.1378006731319859
     },
     {
       "name": "Crown rotation magnitude at the limit point, 40 elements",
       "metric": "relative difference",
-      "observed": 0.031036234058729885,
+      "observed": 0.031149562084924184,
       "tolerance": 0.04,
       "passed": true,
       "reference": 0.0498,
-      "computed": 0.051345604456124745
+      "computed": 0.05135124819182922
     },
     {
       "name": "The path passes the limit point and descends",
       "metric": "final load / largest load",
-      "observed": 0.5354211555726431,
+      "observed": 0.8549460230725409,
       "tolerance": 0.95,
       "passed": true
     },
     {
       "name": "Limit load PR²/EI: observed order of mesh convergence",
       "metric": "absolute difference from 2",
-      "observed": 0.04036788442283923,
+      "observed": 0.040203403839463636,
       "tolerance": 0.5,
       "passed": true
     },
     {
       "name": "Limit load PR²/EI: extrapolated to zero element length",
       "metric": "relative difference",
-      "observed": 0.0002945877514773917,
-      "tolerance": 0.0019418224410364838,
+      "observed": 0.00029513029412855365,
+      "tolerance": 0.0019414989812278755,
       "passed": true,
       "reference": 8.97,
-      "computed": 8.972642452130753
+      "computed": 8.972647318738334
     },
     {
       "name": "Limit load PR²/EI: tolerance within 1.25 × its 40-element budget",
       "metric": "tolerance / budget − 1",
-      "observed": 0.009718755353866904,
+      "observed": 0.009828253095099493,
       "tolerance": 0.25,
       "passed": true
     },
     {
       "name": "Crown horizontal displacement u/R at the limit point: observed order of mesh convergence",
       "metric": "absolute difference from 2",
-      "observed": 0.07949950644093251,
+      "observed": 0.07409954358285864,
       "tolerance": 0.5,
       "passed": true
     },
     {
       "name": "Crown horizontal displacement u/R at the limit point: extrapolated to zero element length",
       "metric": "relative difference",
-      "observed": 0.00028046957988186685,
-      "tolerance": 0.00030645930641184547,
+      "observed": 0.0002872043861290004,
+      "tolerance": 0.00030645931246425805,
       "passed": true,
       "reference": 0.6116,
-      "computed": 0.6114284648049443
+      "computed": 0.6114243457974435
     },
     {
       "name": "Crown horizontal displacement u/R at the limit point: tolerance within 1.25 × its 40-element budget",
       "metric": "tolerance / budget − 1",
-      "observed": 0.06640953772747915,
+      "observed": 0.06208341991269095,
       "tolerance": 0.25,
       "passed": true
     },
     {
       "name": "Crown vertical displacement v/R at the limit point: observed order of mesh convergence",
       "metric": "absolute difference from 2",
-      "observed": 0.3547322176344594,
+      "observed": 0.3691350655124461,
       "tolerance": 0.5,
       "passed": true
     },
     {
       "name": "Crown vertical displacement v/R at the limit point: extrapolated to zero element length",
       "metric": "relative difference",
-      "observed": 7.014684386758478e-05,
-      "tolerance": 0.00022911595869979918,
+      "observed": 5.8667134292614524e-05,
+      "tolerance": 0.00022911597743576926,
       "passed": true,
       "reference": 1.1372,
-      "computed": 1.1372797709908462
+      "computed": 1.1372667162651175
     },
     {
       "name": "Crown vertical displacement v/R at the limit point: tolerance within 1.25 × its 40-element budget",
       "metric": "tolerance / budget − 1",
-      "observed": 0.1233745662883281,
+      "observed": 0.10960734851747378,
       "tolerance": 0.25,
       "passed": true
     },
     {
       "name": "Crown rotation magnitude at the limit point: observed order of mesh convergence",
       "metric": "absolute difference from 2",
-      "observed": 0.009722877218416581,
+      "observed": 0.004582120736266182,
       "tolerance": 0.5,
       "passed": true
     },
     {
       "name": "Crown rotation magnitude at the limit point: extrapolated to zero element length",
       "metric": "relative difference",
-      "observed": 0.0013988265223782168,
-      "tolerance": 0.010315309692828298,
+      "observed": 0.0016373599510932557,
+      "tolerance": 0.010240793503210941,
       "passed": true,
       "reference": 0.0498,
-      "computed": 0.04986966156081443
+      "computed": 0.04988154052556444
     },
     {
       "name": "Crown rotation magnitude at the limit point: tolerance within 1.25 × its 40-element budget",
       "metric": "tolerance / budget − 1",
-      "observed": 0.05265856346717723,
+      "observed": 0.05725107480205249,
       "tolerance": 0.25,
       "passed": true
     },

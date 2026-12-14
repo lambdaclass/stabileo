@@ -138,9 +138,9 @@ Koiter result by accident.
 `cargo run --locked --release` writes `results/stabileo_results.json` with 26 frames.
 Each frame is the full final displacement of a deterministic production arc-length run
 with a progressively larger step budget. This avoids changing the engine's history API.
-Settings: max_iter 40, tolerance 1e-9, initial/max step 0.04, minimum 1e-7, target iterations 5.
-Every run must converge. Final sampled load factor: 2.1796142222595205; corner rotation:
-0.4883699212868724 rad. These are regression results, not paper targets.
+Settings: max_iter 40, tolerance 1e-9, initial/max step 0.8 in the predictor-normalized metric, minimum 1e-7, target iterations 5.
+Every run must converge. Final sampled load factor: 2.1875668080678308; corner rotation:
+0.4676217257964423 rad. These are regression results, not paper targets.
 
 The paper's Figure 2b traces both signs of the imperfection. The page traces −0.001 and
 −0.01 kN·m live, in the browser, with the replay's settings. With −0.001 kN·m the production
