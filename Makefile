@@ -491,6 +491,7 @@ e2e.web.setup:
 
 # The site the e2e suites test with E2E_PREBUILT=1: VITE_E2E=1 compiles the read-only test hooks in,
 # and web/playwright.config.ts refuses a prebuilt dist without the marker. Needs make e2e.web.setup.
+# Vite preview serves the prerendered site without the .br files used by Caddy in production.
 .PHONY: e2e.web.build.production e2e.web.build.switch-on e2e.web.smoke.production e2e.web.smoke.switch-on
 e2e.web.build.production e2e.web.smoke.production: E2E_PROFILE = production
 e2e.web.build.switch-on e2e.web.smoke.switch-on: E2E_PROFILE = test
@@ -498,7 +499,7 @@ e2e.web.build.switch-on e2e.web.smoke.switch-on: E2E_PROFILE = test
 e2e.web.build e2e.web.build.production: | test.web.e2e-features
 
 e2e.web.build e2e.web.build.production e2e.web.build.switch-on:
-	$(NIX_RUN) env STABILEO_E2E_PROFILE=$(or $(E2E_PROFILE),$(STABILEO_E2E_PROFILE)) bash -c 'cd web && VITE_E2E=1 npm run build && echo "VITE_E2E=1 build of $${GITHUB_SHA:-$$(git rev-parse HEAD)}" > dist/e2e-build.txt'
+	$(NIX_RUN) env STABILEO_E2E_PROFILE=$(or $(E2E_PROFILE),$(STABILEO_E2E_PROFILE)) bash -c 'cd web && VITE_E2E=1 npm run build:preview && echo "VITE_E2E=1 build of $${GITHUB_SHA:-$$(git rev-parse HEAD)}" > dist/e2e-build.txt'
 
 # SHARD=i/n picks whole spec files balanced by measured duration (web/scripts/e2e-shard.mjs).
 # `@flaky` tests are quarantined (web/e2e/README.md): left out here, run by e2e.web.flaky.
