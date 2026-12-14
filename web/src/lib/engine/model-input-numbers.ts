@@ -754,7 +754,7 @@ export function requireStructureInput(model: {
   for (const [id, connector] of model.connectors ?? []) {
     const path = `connectors.${id}`;
     recordNumbers(path, recordAt(path, connector), {
-      required: ['id', 'nodeI', 'nodeJ'], optional: ['kAxial', 'kShear', 'kMoment', 'kShearZ', 'kBendY', 'kBendZ'],
+      required: ['id', 'nodeI', 'nodeJ'], optional: ['kAxial', 'kShear', 'kMoment', 'kShearZ', 'kBendY', 'kBendZ', 'cAxial', 'cShear', 'cMoment', 'cShearZ', 'cBendY', 'cBendZ'],
     });
   }
   requireAnalysisInput(model.analysis);

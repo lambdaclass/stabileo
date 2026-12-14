@@ -5,6 +5,8 @@ import { NO_RESEARCH_QUERY, decades, isDefaultResearchQuery, searchResearch, typ
 import { SEARCH_STRINGS } from '../search-i18n';
 import { publicI18n, setLocale } from '../../../lib/i18n/store.svelte';
 import { PUBLIC_LOCALES } from '../../../lib/i18n/offered';
+import { FIELD_NAMES } from '../i18n';
+import catalog from '../../../../../research/papers.json';
 
 const ITEMS: Searchable[] = [
   { id: 'turner', title: 'Turner 1956: triangles', year: 1956, field: 'numerical-methods', statuses: ['numerically-validated', 'interactive'], text: ['M. J. Turner', 'Journal of the Aeronautical Sciences', '10.2514/8.3664'] },
@@ -74,5 +76,24 @@ describe('the gallery search bar', () => {
       for (const id of ['research-search', 'research-field', 'research-status', 'research-decade', 'research-order']) expect(body, `${locale} ${id}`).toContain(`data-testid="${id}"`);
       expect(body).toContain(`placeholder="${SEARCH_STRINGS[locale].placeholder.replace(/&/g, '&amp;')}"`);
     }
+  });
+});
+
+describe('the case studies area', () => {
+  const original = publicI18n.locale;
+  afterEach(() => setLocale(original));
+
+  it('is named in every public language and offered by the field filter, which keeps only its papers', () => {
+    const cases = catalog.papers.filter((p) => p.area === 'case-studies').map((p) => p.id);
+    expect(cases).toContain('marshall-1982');
+    for (const locale of PUBLIC_LOCALES) {
+      const name = FIELD_NAMES[locale]?.['case-studies'];
+      expect(name, locale).toBeTruthy();
+      setLocale(locale);
+      const { body } = render(Gallery);
+      expect(body, locale).toContain(`<option value="case-studies">${name!.replace(/&/g, '&amp;')} (${cases.length})</option>`);
+    }
+    const view = (p: (typeof catalog.papers)[number]): Searchable => ({ id: p.id, title: p.crossref.title, year: p.crossref.year, field: p.area, statuses: [p.status], text: [] });
+    expect(searchResearch(catalog.papers, view, { ...NO_RESEARCH_QUERY, field: 'case-studies' }).map((p) => p.id)).toEqual(cases);
   });
 });

@@ -71,7 +71,14 @@
   .rs-viewer-host :global(button), .rs-viewer-host :global(input) { min-width: 44px; min-height: 44px; }
   .rs-viewer-host :global(.sfv-wrap *) { font-size: max(12px, 0.75rem); }
   .rs-viewer-host :global(.sfv-toolbar) { flex-wrap: wrap; }
+  .rs-viewer-host { container-type: inline-size; }
   .rs-viewer-host :global(.shell-legend) { max-width: calc(100% - 24px); }
+  @container (max-width: 520px) {
+    .rs-viewer-host :global(.shell-legend) { right: 6px; bottom: 6px; padding: 4px 6px; }
+    .rs-viewer-host :global(.shell-legend .legend-title) { margin-bottom: 3px; }
+    .rs-viewer-host :global(:is(.shell-legend .legend-bar, .shell-legend .legend-levels)) { height: 52px !important; }
+    .rs-viewer-host :global(.shell-legend .legend-ticks) { height: 52px; }
+  }
 
   .rs-viewer-failed {
     color: var(--fg-2);

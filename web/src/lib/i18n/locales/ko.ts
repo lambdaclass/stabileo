@@ -11282,6 +11282,7 @@ const ko: Translations = {
   'appShell.panelRight': "패널을 오른쪽으로 이동",
   'appShell.projectSettings': "프로젝트 속성",
   'appShell.discord': "Discord의 Stabileo 커뮤니티",
+  'appShell.feedbackShort': "문의하기",
   'appShell.feedbackTip': "버그, 질문, 빠진 기능이 있으면 알려 주십시오. Stabileo 팀이 읽습니다.",
   'appShell.workspace': "모드",
   'appShell.homeView': "홈 뷰",
