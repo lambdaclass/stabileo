@@ -1,0 +1,50 @@
+{
+  "triangle": {
+    "joints": 3,
+    "bars": 3,
+    "dof": 3,
+    "rank": 3,
+    "s": 0,
+    "m": 0
+  },
+  "square": {
+    "joints": 4,
+    "bars": 4,
+    "dof": 5,
+    "rank": 4,
+    "s": 0,
+    "m": 1
+  },
+  "braced": {
+    "joints": 4,
+    "bars": 5,
+    "dof": 5,
+    "rank": 5,
+    "s": 0,
+    "m": 0
+  },
+  "crossed": {
+    "joints": 4,
+    "bars": 6,
+    "dof": 5,
+    "rank": 5,
+    "s": 1,
+    "m": 0
+  },
+  "collinear": {
+    "joints": 3,
+    "bars": 2,
+    "dof": 2,
+    "rank": 1,
+    "s": 1,
+    "m": 1
+  },
+  "pratt": {
+    "joints": 12,
+    "bars": 21,
+    "dof": 21,
+    "rank": 21,
+    "s": 0,
+    "m": 0
+  }
+}
