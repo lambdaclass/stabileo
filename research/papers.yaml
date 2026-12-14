@@ -728,12 +728,17 @@ papers:
   - sparse linear solve
   dependencies: []
   complexity: low
-  relevance: The force density method behind queued pastrana-2026; one sparse solve with the engine's
-    Cholesky, and the found form opens in the editor. Crossref has no abstract, so no summary.
-  status: proposed
+  relevance: The force density method as one solve of Stabileo's production 3D solver, with zero-length
+    connectors of stiffness q and every node starting at the origin. It gives the exact hypar, a loaded net
+    converging at order 2 to the membrane, and edge cables that straighten as their force density grows. Crossref has no abstract, so no
+    summary.
+  status: numerically-validated
+  stage: first-version
   reproduced_published_results: false
-  benchmarks: []
-  implementation: null
+  benchmarks:
+  - hypar, loaded membrane and free-edge cable nets by force densities
+  implementation: benchmarks/schek-1974
+  page: web/src/components/research/schek1974/SchekPage.svelte
   contacts: []
 - id: heyman-1966
   doi: 10.1016/0020-7683(66)90018-7
@@ -845,12 +850,16 @@ papers:
   - optimal truss layout theory
   dependencies: []
   complexity: low
-  relevance: Analytical optimal trusses used as benchmarks for layout optimization; a Michell layout can
-    be built and checked on Stabileo's truss solver. Crossref has no abstract, so no summary.
-  status: proposed
+  relevance: Michell's three-point problem by ground structures on the engine's simplex and an interior point
+    on its Cholesky, approaching (1 + pi/2) P a / sigma from above, with Michell's criterion read from the dual
+    and the optimum analysed by the production solver. Crossref has no abstract, so no summary.
+  status: numerically-validated
+  stage: first-version
   reproduced_published_results: false
-  benchmarks: []
-  implementation: null
+  benchmarks:
+  - three-point problem, ground structures against the closed form
+  implementation: benchmarks/michell-1904
+  page: web/src/components/research/michell1904/MichellPage.svelte
   contacts: []
 - id: gilbert-2003
   doi: 10.1108/02644400310503017
@@ -880,12 +889,16 @@ papers:
   - ground structure
   dependencies: []
   complexity: medium
-  relevance: Truss layout optimization whose optimal layouts can be analysed and checked on Stabileo's
-    truss solver; useful to engineers for early-stage layouts.
-  status: proposed
+  relevance: Member adding on Michell's three-point problem up to 5.4 million potential bars, with linear programs
+    solved by an interior point on the engine's sparse Cholesky. At 1/32 its dual certifies the full ground structure's
+    optimum with under 1 % of the bars, and on the small grid it also runs on the engine's own simplex.
+  status: numerically-validated
+  stage: first-version
   reproduced_published_results: false
-  benchmarks: []
-  implementation: null
+  benchmarks:
+  - member adding against full ground structures, three-point problem
+  implementation: benchmarks/gilbert-2003
+  page: web/src/components/research/gilbert2003/GilbertPage.svelte
   contacts: []
 - id: bendsoe-1988
   doi: 10.1016/0045-7825(88)90086-2
@@ -954,12 +967,16 @@ papers:
   - lattice mechanics
   dependencies: []
   complexity: low
-  relevance: Stretch- versus bending-dominated lattices are a direct truss and frame comparison on Stabileo's
-    solvers (stiffness against relative density).
-  status: proposed
+  relevance: Octet and Kelvin lattice blocks on Stabileo's production 3D solver and kinematics, as frames and
+    as trusses; E ~ rho^1.000 with E/(Es rho) -> 1/9 for the octet, E ~ rho^2.00 for Kelvin, whose
+    stiffness doubles with the struts' second moment while the octet's does not move.
+  status: numerically-validated
+  stage: first-version
   reproduced_published_results: false
-  benchmarks: []
-  implementation: null
+  benchmarks:
+  - octet and Kelvin blocks, stiffness against relative density
+  implementation: benchmarks/zheng-2014
+  page: web/src/components/research/zheng2014/ZhengPage.svelte
   contacts: []
 - id: kane-2014
   doi: 10.1038/nphys2835
@@ -986,13 +1003,16 @@ papers:
   - zero modes
   dependencies: []
   complexity: medium
-  relevance: Isostatic (Maxwell) lattices with boundary floppy modes; a truss-network experiment on Stabileo's
-    solver, following the Grossman spring-network work. Crossref dates it 2013 (online); the print issue
-    is 2014. Crossref has no abstract, so no summary.
-  status: proposed
+  relevance: The deformed kagome lattice as pin-jointed strips through Stabileo's kinematic analysis and solver;
+    per-edge zero-mode counts at k = pi move by -G.R_T/2pi for all eight sign octants, and the bulk
+    winding numbers reproduce R_T. Crossref dates it 2013 (online); the print issue is 2014.
+  status: numerically-validated
+  stage: first-version
   reproduced_published_results: false
-  benchmarks: []
-  implementation: null
+  benchmarks:
+  - deformed kagome strips, zero modes per edge against the topological polarization
+  implementation: benchmarks/kane-2014
+  page: web/src/components/research/kane2014/KanePage.svelte
   contacts: []
 - id: strogatz-2005
   doi: 10.1038/438043a
@@ -1021,13 +1041,16 @@ papers:
   - modal dynamics
   dependencies: []
   complexity: low
-  relevance: Pedestrian-induced lateral vibration of a footbridge; the bridge's lateral modes come from
-    Stabileo's modal analysis, relevant to engineers designing footbridges. Crossref has no abstract,
-    so no summary.
-  status: proposed
+  relevance: The walker model of Eckhardt et al. on a deck whose lateral mode and resonant response come from
+    Stabileo's modal and harmonic analyses. The critical crowd comes out at 72.2 walkers against the 73
+    quoted, and individual walkers lock to the bridge above it. Crossref has no abstract, so no summary.
+  status: numerically-validated
+  stage: first-version
   reproduced_published_results: false
-  benchmarks: []
-  implementation: null
+  benchmarks:
+  - critical crowd and synchronised sway of a footbridge
+  implementation: benchmarks/strogatz-2005
+  page: web/src/components/research/strogatz2005/StrogatzPage.svelte
   contacts: []
 - id: aage-2017
   doi: 10.1038/nature23911
@@ -1435,13 +1458,17 @@ papers:
   - time history
   dependencies: []
   complexity: medium
-  relevance: The companion application (six-storey building in DRAIN-3DX, time-history comparisons and
-    reinforced concrete column designs). Its theory runs on the menun-der-kiureghian-2000 page; the
-    building and the designs are not reproduced.
-  status: proposed
+  relevance: Part II's application on our own six-storey frame with Stabileo's modes, time histories and
+    CIRSOC 201 biaxial column check. The envelope of a corner column's (N, My, Mz) matches the mean
+    peaks of 20 record pairs within 4.3 %, and its utilisation the records' within 6 %. The paper's
+    building, records and designs are not reproduced.
+  status: numerically-validated
+  stage: first-version
   reproduced_published_results: false
-  benchmarks: []
-  implementation: null
+  benchmarks:
+  - envelope of a column force vector against engine time histories and a biaxial column check
+  implementation: benchmarks/menun-der-kiureghian-2000b
+  page: web/src/components/research/menunDerKiureghian2000b/EnvelopeAppPage.svelte
   contacts: []
 - id: pozzi-der-kiureghian-2015
   doi: 10.1002/eqe.2583
@@ -2000,12 +2027,17 @@ papers:
   methods: *id008
   dependencies: []
   complexity: low
-  relevance: Exercises the mixed-interpolation basis of Stabileo's MITC shells, restricted to supported
-    linear shell analysis.
-  status: proposed
+  relevance: Stabileo's production curved shell is the degenerated continuum element with MITC4 tying. Its
+    rank, and MacNeal and Harder's roof, pinched cylinder and hemisphere are checked beside the flat MITC4;
+    it solves the hemisphere meshes the engine withholds for MITC4 (#798).
+  status: numerically-validated
+  stage: first-version
   reproduced_published_results: false
-  benchmarks: []
-  implementation: null
+  benchmarks:
+  - rank of one curved element
+  - Scordelis-Lo roof, pinched cylinder and hemisphere beside the flat MITC4
+  implementation: benchmarks/bathe-dvorkin-1986
+  page: web/src/components/research/batheDvorkin1986/BatheDvorkin1986Page.svelte
   contacts: []
 - id: timoshenko-1921
   doi: 10.1080/14786442108636264
@@ -2042,6 +2074,86 @@ papers:
   implementation: benchmarks/timoshenko-1921
   page: web/src/components/research/timoshenko1921/TimoshenkoPage.svelte
   contacts: []
+- id: marshall-1982
+  doi: 10.6028/nbs.bss.143
+  crossref:
+    title: Investigation of the Kansas City Hyatt Regency walkways collapse
+    authors:
+    - R D Marshall
+    - E O Pfrang
+    - E V Leyendecker
+    - K A Woodward
+    year: 1982
+    venue: ''
+  area: case-studies
+  keywords:
+  - structural failure
+  - suspended walkway
+  - box beam-hanger rod connection
+  - Hyatt Regency
+  summary: ''
+  summary_source: null
+  code: []
+  data: []
+  methods:
+  - linear static 3D frame analysis
+  - hand statics of the hanger load path
+  dependencies: []
+  complexity: low
+  relevance: The second and fourth floor walkways as one 3D frame on the production linear solver, in the
+    original and the as-built hanger detail; the connection forces against the report's design loads, its
+    Table 9.6 and the connection capacities NBS measured.
+  status: numerically-validated
+  stage: first-version
+  reproduced_published_results: false
+  benchmarks:
+  - connection forces under the code's design loads, both hanger details
+  - hanger forces on the night of the collapse (Table 9.6)
+  implementation: case-studies/marshall-1982
+  page: web/src/components/research/marshall1982/MarshallPage.svelte
+  contacts: []
+  bibliography:
+    authors: [R. D. Marshall, E. O. Pfrang, E. V. Leyendecker, K. A. Woodward]
+    venue: NBS Building Science Series 143, National Bureau of Standards
+    source: https://doi.org/10.6028/nbs.bss.143
+- id: burland-2003
+  doi: 10.3208/sandf.43.5_63
+  crossref:
+    title: The Stabilisation of the Leaning Tower of Pisa
+    authors:
+    - J.B. Burland
+    - M. Jamiolkowski
+    - C. Viggiani
+    year: 2003
+    venue: Soils and Foundations
+  area: case-studies
+  keywords:
+  - leaning instability
+  - Leaning Tower of Pisa
+  - soil-structure interaction
+  - underexcavation
+  summary: ''
+  summary_source: null
+  code: []
+  data: []
+  methods:
+  - P-delta analysis
+  - linear buckling
+  - Winkler springs
+  dependencies: []
+  complexity: low
+  relevance: The tower as the paper's inverted pendulum on the production 2D solver, a rigid pole on ten
+    Winkler springs; P-delta gives the tilt and linear buckling the factor of safety, against the paper's
+    values for Winkler springs, an elastic half space and the stiffness measured under the counterweight.
+  status: numerically-validated
+  stage: first-version
+  reproduced_published_results: false
+  benchmarks:
+  - factor of safety against leaning instability for three estimates of the ground's stiffness
+  - amplification of the lean near neutral equilibrium
+  implementation: case-studies/burland-2003
+  page: web/src/components/research/burland2003/BurlandPage.svelte
+  contacts: []
 - id: belytschko-1985
   doi: 10.1016/0045-7825(85)90035-0
   crossref:
@@ -2073,6 +2185,293 @@ papers:
   benchmarks: []
   implementation: null
   contacts: []
+- id: park-2019
+  doi: 10.1061/(asce)st.1943-541x.0002328
+  crossref:
+    title: 'Wind Effects on a Tall Building with Square Cross-Section and Mid-Side Base
+      Columns: Database-Assisted Design Approach'
+    authors:
+    - Sejun Park
+    - Dat Duthinh
+    - Emil Simiu
+    - DongHun Yeo
+    year: 2019
+    venue: Journal of Structural Engineering
+  area: case-studies
+  keywords:
+  - wind direction
+  - corner wind
+  - mid-side columns
+  - chevron bracing
+  - Citicorp Center
+  summary: ''
+  summary_source: null
+  code: []
+  data: []
+  methods:
+  - linear static 3D frame analysis
+  - rigid floor diaphragms
+  - hand statics of the bracing
+  dependencies: []
+  complexity: low
+  relevance: A tower on four mid-side legs with chevron-braced stacks as one 3D frame with rigid floors on
+    the production linear solver, under static wind turned from a face to a corner and under the paper's
+    two measured peak instants; the ratio of peak leg forces against the paper's Table 2.
+  status: numerically-validated
+  stage: first-version
+  reproduced_published_results: false
+  benchmarks:
+  - largest leg and chevron brace forces as the wind turns from face to corner
+  - peak leg force, corner wind over face wind (Table 2)
+  implementation: case-studies/park-2019
+  page: web/src/components/research/park2019/ParkPage.svelte
+  contacts: []
+- id: jakobsen-1994
+  doi: 10.2749/101686694780601971
+  crossref:
+    title: The Sleipner Platform Accident
+    authors:
+    - Bernt Jakobsen
+    - Finn Rosendahl
+    year: 1994
+    venue: Structural Engineering International
+  area: case-studies
+  keywords:
+  - Sleipner A
+  - tricell
+  - shear
+  - mesh refinement
+  - offshore platform
+  summary: ''
+  summary_source: null
+  code: []
+  data: []
+  methods:
+  - linear plane-stress finite elements
+  - mesh refinement and distortion
+  - recovery-based error estimation
+  dependencies: []
+  complexity: low
+  relevance: NAFEMS's model of a Sleipner A tricell on the production shell triangles, refined and skewed,
+    with the shear read from the element stresses next to the joint against the statics, the wall-end
+    resultants from the reactions against NAFEMS's converged values, and the engine's error estimate.
+  status: numerically-validated
+  stage: first-version
+  reproduced_published_results: false
+  benchmarks:
+  - shear read from the wall elements next to the joint against the wall-end shear by statics
+  - converged wall-end axial force and moment (NAFEMS NBC06 response, Fig. 13)
+  implementation: case-studies/jakobsen-1994
+  page: web/src/components/research/jakobsen1994/JakobsenPage.svelte
+  contacts: []
+- id: billah-1991
+  doi: 10.1119/1.16590
+  crossref:
+    title: Resonance, Tacoma Narrows bridge failure, and undergraduate physics textbooks
+    authors:
+    - K. Yusuf Billah
+    - Robert H. Scanlan
+    year: 1991
+    venue: American Journal of Physics
+  area: case-studies
+  keywords:
+  - Tacoma Narrows Bridge
+  - torsional flutter
+  - self-excited oscillation
+  - suspension bridge
+  - resonance
+  summary: ''
+  summary_source: null
+  code: []
+  data: []
+  methods:
+  - P-Delta (geometric stiffness of the cables' tension)
+  - inverse iteration for modes
+  - single-degree-of-freedom torsional flutter (flutter derivative A2*)
+  dependencies: []
+  complexity: medium
+  relevance: The 1940 Tacoma Narrows Bridge as a 3D frame on the production engine, its torsional and vertical
+    modes found by inverse iteration with P-Delta solves about the dead load, checked against a plane
+    beam-column model, the taut string and the paper's 1:50 model; the paper's flutter derivative turns
+    the engine's torsional mode into a total damping that goes negative with the wind, and Table I is
+    read again from Fig. 4.
+  status: numerically-validated
+  stage: first-version
+  reproduced_published_results: false
+  benchmarks:
+  - torsional and vertical frequencies against the paper's Fig. 3 (1:50 model) and the reported 0.20 to 0.23 Hz
+  - (A2*)crit coefficient and Table I's critical reduced velocities from Fig. 4
+  implementation: case-studies/billah-1991
+  page: web/src/components/research/billah1991/BillahPage.svelte
+  contacts: []
+- id: seed-1988
+  doi: 10.1193/1.1585498
+  crossref:
+    title: 3. The Mexico Earthquake of September 19, 1985—Relationships between Soil
+      Conditions and Earthquake Ground Motions
+    authors:
+    - H. B. Seed
+    - M. P. Romo
+    - J. I. Sun
+    - A. Jaime
+    - J. Lysmer
+    year: 1988
+    venue: Earthquake Spectra
+  area: case-studies
+  keywords:
+  - 1985 Mexico City earthquake
+  - site amplification
+  - soil column
+  - site period
+  - response spectrum
+  summary: ''
+  summary_source: null
+  code: []
+  data: []
+  methods:
+  - modal analysis of a lumped shear-beam soil column
+  - harmonic analysis with base-inertia loads
+  - response-spectrum analysis (CQC) of plane frames on recorded spectra
+  dependencies: []
+  complexity: medium
+  relevance: The soft lake-bed clay of Mexico City as a shear column on the production engine, its site period
+    and harmonic amplification checked against closed forms and a continuous layered column, and plane frames
+    of 3 to 25 storeys placed by the engine's response-spectrum analysis on the spectra recorded at UNAM, SCT,
+    CAF and CAO; the storeys of the largest base shear on the SCT spectrum fall inside the report's 6 to 18.
+    Read from the full report UCB/EERC-87/15 (1987).
+  status: numerically-validated
+  stage: first-version
+  reproduced_published_results: true
+  benchmarks:
+  - site periods of SCT and CAO against the report's about 2 s and 3.5 s
+  - storeys of the largest base shear on the SCT spectrum against the 6 to 18 storeys of the heavy damage
+  implementation: case-studies/seed-1988
+  page: web/src/components/research/seed1988/SeedPage.svelte
+  contacts: []
+- id: cross-1932
+  doi: 10.1061/TACEAT.0004333
+  crossref:
+    title: Analysis of Continuous Frames By Distributing Fixed-End Moments
+    authors:
+    - Hardy Cross
+    year: 1932
+    venue: Transactions of the American Society of Civil Engineers
+  area: numerical-methods
+  keywords:
+  - moment distribution
+  - Hardy Cross method
+  - slope deflection
+  - continuous frames
+  - side-sway
+  summary: ''
+  summary_source: null
+  code: []
+  data: []
+  methods:
+  - linear static analysis of plane frames
+  - prescribed joint rotations and displacements
+  - moment distribution (Jacobi and Gauss-Seidel orders) on engine solves
+  dependencies: []
+  complexity: low
+  relevance: Cross's frame of Fig. 1 on the production 2D solver with loads that give exactly his assumed
+    fixed-end moments; the page distributes the moments and the engine solves, cycle by cycle, the frame held
+    at the rotations reached, against the exact frame and Table 1. Pilkey's two-storey bent from the
+    discussion, held against sway and free, with his correction for sway carried out by moment distribution.
+    Read from the scanned Transactions, vol. 96 (1932).
+  status: published-figures-compared
+  stage: first-version
+  reproduced_published_results: true
+  benchmarks:
+  - Table 1 (moments at the joints after six distributions) against the exact frame
+  - Pilkey's top left girder moment held against sway and free, and the change due to sway
+  implementation: benchmarks/cross-1932
+  page: web/src/components/research/cross1932/CrossPage.svelte
+  contacts: []
+- id: mander-1988
+  doi: 10.1061/(ASCE)0733-9445(1988)114:8(1804)
+  crossref:
+    title: Theoretical Stress‐Strain Model for Confined Concrete
+    authors:
+    - J. B. Mander
+    - M. J. N. Priestley
+    - R. Park
+    year: 1988
+    venue: Journal of Structural Engineering
+  area: constitutive
+  keywords:
+  - confined concrete
+  - stress-strain model
+  - confinement effectiveness
+  - five-parameter failure surface
+  - ultimate compressive strain
+  - moment-curvature
+  summary: ''
+  summary_source: null
+  code: []
+  data: []
+  methods:
+  - confinement effectiveness coefficient and effective lateral pressures
+  - five-parameter strength surface rebuilt from Eq. 29 and Fig. 4
+  - energy balance for the strain at first hoop fracture
+  - fibre-section moment-curvature analysis
+  dependencies: []
+  complexity: medium
+  relevance: The model as a new fibre material of the production engine (concrete_mander) with its exact tangent;
+    the confinement coefficient, the lateral pressures, the strength surface and the energy balance for the strain
+    at first hoop fracture computed from the transverse steel; a circular and a rectangular column whose moment and
+    curvature the engine follows to first hoop fracture, against the same columns without confinement. Fig. 4 and
+    its worked example compared with the rebuilt surface. Read from the copy published by the Canterbury
+    Earthquakes Royal Commission.
+  status: published-figures-compared
+  stage: first-version
+  reproduced_published_results: true
+  benchmarks:
+  - Worked example of Fig. 4 (f'cc = 1.65 f'co) against the strength surface
+  - Seven curves of Fig. 4 read from the chart against the strength surface
+  implementation: benchmarks/mander-1988
+  page: web/src/components/research/mander1988/ManderPage.svelte
+  contacts: []
+- id: ormondroyd-1928
+  doi: 10.1115/1.4058553
+  crossref:
+    title: The Theory of the Dynamic Vibration Absorber
+    authors:
+    - J. Ormondroyd
+    - J. P. Den Hartog
+    year: 1928
+    venue: Transactions of the American Society of Mechanical Engineers
+  area: seismic
+  keywords:
+  - dynamic vibration absorber
+  - tuned mass damper
+  - two degrees of freedom
+  - optimum damping
+  - fixed points
+  summary: ''
+  summary_source: null
+  code: []
+  data: []
+  methods:
+  - steady-state harmonic response with connector dashpots
+  - modal analysis of the two-mass system
+  - Newmark time history from rest
+  - frequency and damping searches on engine runs
+  dependencies: []
+  complexity: low
+  relevance: The paper's two-mass system on the production engine, with viscous dashpots added to the engine's
+    connectors for this page; the main mass's response with and without the absorber, the two critical speeds
+    that replace one, the optimum absorber damping found from engine runs as the paper found it by hand
+    (Figs. 12 to 16 and the example of p. 13), and the later fixed-point theory and optimum tuning checked on
+    the same curves. Read from the Transactions of the ASME, vol. 49-50 (1928).
+  status: numerically-validated
+  stage: first-version
+  reproduced_published_results: false
+  benchmarks:
+  - Fig. 10 mode shapes and the model test's critical speeds (p. 15) against modal analysis
+  - Figs. 12 to 16 and the optimum damping of p. 13 against harmonic analysis
+  implementation: benchmarks/ormondroyd-1928
+  page: web/src/components/research/ormondroyd1928/OrmondroydPage.svelte
+  contacts: []
 - id: zienkiewicz-zhu-1987
   doi: 10.1002/nme.1620240206
   crossref:
@@ -2094,12 +2493,17 @@ papers:
   methods: *id011
   dependencies: []
   complexity: low
-  relevance: Exercises Stabileo's existing recovery-based energy-norm error estimator and shell mesh-refinement
-    workflow.
-  status: proposed
+  relevance: Stabileo's production zz-spr estimate on four-node shells in plane stress, against the true
+    energy-norm error of the Timoshenko-Goodier cantilever (effectivity 0.9997) and of Williams' L-shaped
+    corner (1.13, on the safe side), with the corner grading chosen from the estimate.
+  status: numerically-validated
+  stage: first-version
   reproduced_published_results: false
-  benchmarks: []
-  implementation: null
+  benchmarks:
+  - Timoshenko-Goodier cantilever, effectivity index
+  - L-shaped plate under Williams' corner field, effectivity and grading
+  implementation: benchmarks/zienkiewicz-zhu-1987
+  page: web/src/components/research/zienkiewiczZhu1987/ZienkiewiczZhuPage.svelte
   contacts: []
 - id: sigmund-2001
   doi: 10.1007/s001580050176
@@ -2249,13 +2653,21 @@ papers:
   methods: *id016
   dependencies: []
   complexity: low
-  relevance: Exercises Stabileo's MITC9 shell elements on the linear subset of the paper's formulation
-    and tests.
-  status: proposed
+  relevance: Stabileo's production nine-node shell is a flat-facet MITC9. Its rank, the square plate down to
+    t/a = 0.0001 against the Reissner-Mindlin series, and the Scordelis-Lo roof and pinched cylinder
+    are checked, beside MITC4 on the same nodes.
+  status: numerically-validated
+  stage: first-version
   reproduced_published_results: false
-  benchmarks: []
-  implementation: null
+  benchmarks:
+  - element rank and square plate from thin to very thin
+  - Scordelis-Lo roof and pinched cylinder beside MITC4
+  implementation: benchmarks/bucalem-1993
+  page: web/src/components/research/bucalem1993/BucalemPage.svelte
   contacts: []
+  bibliography:
+    authors: [Miguel Luiz Bucalem, Klaus-Jürgen Bathe]
+    source: https://doi.org/10.1002/nme.1620362109
 - id: chapelle-1998
   doi: 10.1016/s0045-7949(97)00078-3
   crossref:
@@ -2280,12 +2692,20 @@ papers:
   methods: *id017
   dependencies: []
   complexity: low
-  relevance: Exercises Stabileo's shell mesh convergence across thicknesses, geometries and boundary conditions.
-  status: proposed
+  relevance: Chapelle and Bathe's cylinder under cos(2 theta) pressure on Stabileo's production curved shell
+    and MITC4. With free ends it bends and its displacement grows as t^-3; with clamped ends it stretches
+    and grows as t^-1, over three decades of thickness and without locking.
+  status: numerically-validated
+  stage: first-version
   reproduced_published_results: false
-  benchmarks: []
-  implementation: null
+  benchmarks:
+  - bending- and membrane-dominated cylinder, load-scaling exponents
+  implementation: benchmarks/chapelle-1998
+  page: web/src/components/research/chapelle1998/ChapellePage.svelte
   contacts: []
+  bibliography:
+    authors: [D. Chapelle, Klaus-Jürgen Bathe]
+    source: https://doi.org/10.1016/S0045-7949(97)00078-3
 - id: zupan-2004
   doi: 10.1016/j.finel.2003.10.001
   crossref:
@@ -2340,12 +2760,16 @@ papers:
   methods: *id019
   dependencies: []
   complexity: low
-  relevance: Exercises Stabileo's MITC4 and MITC9 shells against published shell test results and mesh-convergence
-    comparisons.
-  status: proposed
+  relevance: The clamped hyperboloid of the paper on Stabileo's production curved shell, MITC4 and facet
+    MITC9 at t/L = 1/100 to 1/10000. The curved shell converges uniformly at order 2; MITC4 loses some
+    accuracy on coarse meshes at 1/10000; the facet MITC9 does not converge uniformly on this thin shell.
+  status: numerically-validated
+  stage: first-version
   reproduced_published_results: false
-  benchmarks: []
-  implementation: null
+  benchmarks:
+  - clamped hyperboloid, uniform convergence in the thickness
+  implementation: benchmarks/bathe-2000
+  page: web/src/components/research/bathe2000/Bathe2000Page.svelte
   contacts: []
 - id: carrone-2026-first-yield-collapse
   doi: 10.5281/zenodo.24876304

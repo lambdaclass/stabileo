@@ -13,7 +13,8 @@
     "engine/tests/validation/benchmarks/mod.rs": "Module list, no tests.",
     "engine/tests/validation/benchmarks/sparse_3d_benchmark.rs": "Performance benchmark (dense versus sparse wall clock and memory); no reference value.",
     "engine/tests/validation/benchmarks/sparse_3d_parity.rs": "Dense-versus-sparse assembly parity: a self-consistency check between two engine paths, no external reference.",
-    "engine/tests/validation/benchmarks/sparse_3d_drilling_regression.rs": "Regression for the sparse path falling back on a singular drilling DOF; no external reference."
+    "engine/tests/validation/benchmarks/sparse_3d_drilling_regression.rs": "Regression for the sparse path falling back on a singular drilling DOF; no external reference.",
+    "engine/tests/benchmarks/shell_surfaces.rs": "Shared structured shell meshes for the classics shell benchmarks; no tests and no reference value."
   },
   "benchmarks": [
     {
@@ -3356,6 +3357,1683 @@
             "reason": "One reference per quantity: the closed form or published value this page reproduces; a second independent source is tracked in the issue.",
             "issue": 1481,
             "reviewed": "Recorded with the classics research series; reviewed in the PR that adds bathe-dvorkin-1985"
+          }
+        }
+      ]
+    },
+    {
+      "id": "bucalem-1993",
+      "files": [
+        "engine/tests/benchmarks/bucalem_1993.json",
+        "engine/tests/benchmarks/bucalem_1993.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Midspan deflection of the Scordelis-Lo roof at its free edge",
+          "unit": "ft",
+          "references": [
+            {
+              "source": "MacNeal & Harder (1985), Finite Elem. Anal. Des. 1(1), 3-20, DOI 10.1016/0168-874X(85)90003-4: the Scordelis-Lo roof reference 0.3024, used by Bucalem & Bathe (1993)",
+              "location": "engine/tests/benchmarks/bucalem_1993.json /references/roof",
+              "value": 0.3024,
+              "unit": "ft"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.01,
+            "justification": "Discretisation error of 16 x 16 nine-node elements on the quarter (observed 4.6e-3).",
+            "evidence": "research/benchmarks/bucalem-1993/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/bucalem_1993.rs",
+              "pattern": "err\\(\\*roof9\\.last\\(\\)\\.unwrap\\(\\),\\s*roof_ref\\),\\s*(1e\\-2)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "The reference is a published value; no engine code produces it.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "One reference per quantity: the closed form or published value this page reproduces; a second independent source is tracked in the issue.",
+            "issue": 1481,
+            "reviewed": "Recorded with the classics research series; reviewed in the PR that adds bucalem-1993"
+          }
+        }
+      ]
+    },
+    {
+      "id": "bathe-dvorkin-1986",
+      "files": [
+        "engine/tests/benchmarks/bathe_dvorkin_1986.json",
+        "engine/tests/benchmarks/bathe_dvorkin_1986.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Midspan deflection of the Scordelis-Lo roof at its free edge",
+          "unit": "ft",
+          "references": [
+            {
+              "source": "MacNeal & Harder (1985), Finite Elem. Anal. Des. 1(1), 3-20, DOI 10.1016/0168-874X(85)90003-4: the Scordelis-Lo roof reference 0.3024, used by Bathe & Dvorkin (1986)",
+              "location": "engine/tests/benchmarks/bathe_dvorkin_1986.json /references/roof",
+              "value": 0.3024,
+              "unit": "ft"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.01,
+            "justification": "Aitken extrapolation of 8, 16 and 32 divisions with the curved element (observed 3.1e-3).",
+            "evidence": "research/benchmarks/bathe-dvorkin-1986/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/bathe_dvorkin_1986.rs",
+              "pattern": "err\\(aitken,\\s*roof_ref\\),\\s*(1e\\-2)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "The reference is a published value; no engine code produces it.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "One reference per quantity: the closed form or published value this page reproduces; a second independent source is tracked in the issue.",
+            "issue": 1481,
+            "reviewed": "Recorded with the classics research series; reviewed in the PR that adds bathe-dvorkin-1986"
+          }
+        }
+      ]
+    },
+    {
+      "id": "chapelle-1998",
+      "files": [
+        "engine/tests/benchmarks/chapelle_1998.json",
+        "engine/tests/benchmarks/chapelle_1998.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Exponent rho of the bending-dominated cylinder, displacement growing as t^-rho",
+          "unit": "1",
+          "references": [
+            {
+              "source": "Chapelle & Bathe (1998), Comput. Struct. 66(1), 19-36, DOI 10.1016/S0045-7949(97)00078-3: rho = 3 for a bending-dominated shell",
+              "location": "engine/tests/benchmarks/chapelle_1998.json /exponents/bending",
+              "value": 3,
+              "unit": "1"
+            }
+          ],
+          "tolerance": {
+            "absolute": 0.01,
+            "justification": "Exponent fitted between thicknesses on 32 x 32 meshes of both elements (observed |rho - 3| = 4.1e-3).",
+            "evidence": "research/benchmarks/chapelle-1998/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/chapelle_1998.rs",
+              "pattern": "bending_err,\\s*(1e\\-2)\\)",
+              "kind": "absolute"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "The exponent is a theoretical value; no engine code produces it.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "One reference per quantity: the closed form or published value this page reproduces; a second independent source is tracked in the issue.",
+            "issue": 1481,
+            "reviewed": "Recorded with the classics research series; reviewed in the PR that adds chapelle-1998"
+          }
+        }
+      ]
+    },
+    {
+      "id": "bathe-2000",
+      "files": [
+        "engine/tests/benchmarks/bathe_2000.json",
+        "engine/tests/benchmarks/bathe_2000.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Convergence order of the control-point error of the curved shell on the clamped hyperboloid",
+          "unit": "1",
+          "references": [
+            {
+              "source": "Bathe, Iosilevich & Chapelle (2000), Comput. Struct. 75(1), 1-30, DOI 10.1016/S0045-7949(99)00214-X: uniform optimal convergence, order 2 for four-node elements",
+              "location": "research/benchmarks/bathe-2000/README.md",
+              "value": 2,
+              "unit": "1"
+            }
+          ],
+          "tolerance": {
+            "absolute": 0.2,
+            "justification": "Order measured from 16 to 32 divisions at every thickness; 0.2 admits the pre-asymptotic spread.",
+            "evidence": "research/benchmarks/bathe-2000/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/bathe_2000.rs",
+              "pattern": "curved_order,\\s*(0\\.2)\\)",
+              "kind": "absolute"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "The order is a theoretical value; no engine code produces it.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "One reference per quantity: the closed form or published value this page reproduces; a second independent source is tracked in the issue.",
+            "issue": 1481,
+            "reviewed": "Recorded with the classics research series; reviewed in the PR that adds bathe-2000"
+          }
+        }
+      ]
+    },
+    {
+      "id": "zienkiewicz-zhu-1987",
+      "files": [
+        "engine/tests/benchmarks/zienkiewicz_zhu_1987.json",
+        "engine/tests/benchmarks/zienkiewicz_zhu_1987.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Effectivity of the Zienkiewicz-Zhu error estimate on the cantilever (estimated over true error)",
+          "unit": "1",
+          "references": [
+            {
+              "source": "Zienkiewicz & Zhu (1987), Int. J. Numer. Methods Eng. 24(2), 337-357, DOI 10.1002/nme.1620240206: the estimate is asymptotically exact, effectivity 1",
+              "location": "research/benchmarks/zienkiewicz-zhu-1987/reference.py",
+              "value": 1,
+              "unit": "1"
+            }
+          ],
+          "tolerance": {
+            "absolute": 0.025,
+            "justification": "Every mesh from 10 x 2 to 80 x 16 (observed largest |effectivity - 1| = 1.7e-2).",
+            "evidence": "research/benchmarks/zienkiewicz-zhu-1987/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/zienkiewicz_zhu_1987.rs",
+              "pattern": "worst,\\s*(0\\.025)\\)",
+              "kind": "absolute"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "The true error comes from the exact elasticity solution in reference.py, with no engine code.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "One reference per quantity: the closed form or published value this page reproduces; a second independent source is tracked in the issue.",
+            "issue": 1481,
+            "reviewed": "Recorded with the classics research series; reviewed in the PR that adds zienkiewicz-zhu-1987"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kane-2014",
+      "files": [
+        "engine/tests/benchmarks/kane_2014.json",
+        "engine/tests/benchmarks/kane_2014.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Distance of the bottom edge's zero-mode count from an integer, k = pi",
+          "unit": "1",
+          "references": [
+            {
+              "source": "Kane & Lubensky (2014), Nat. Phys. 10(1), 39-45, DOI 10.1038/nphys2835: edge zero modes are counted by an integer topological index",
+              "location": "research/benchmarks/kane-2014/reference.py",
+              "value": 0,
+              "unit": "1"
+            }
+          ],
+          "tolerance": {
+            "absolute": 0.001,
+            "justification": "Eight lattices of 16 rows; the count comes from the null space and 1e-3 is a rounding bound.",
+            "evidence": "research/benchmarks/kane-2014/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/kane_2014.rs",
+              "pattern": "worst_integer,\\s*(1e\\-3)\\)",
+              "kind": "absolute"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py computes the lattice counts in Python with no engine code.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "One reference per quantity: the closed form or published value this page reproduces; a second independent source is tracked in the issue.",
+            "issue": 1481,
+            "reviewed": "Recorded with the classics research series; reviewed in the PR that adds kane-2014"
+          }
+        }
+      ]
+    },
+    {
+      "id": "zheng-2014",
+      "files": [
+        "engine/tests/benchmarks/zheng_2014.json",
+        "engine/tests/benchmarks/zheng_2014.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Prefactor of the octet lattice's stretch-dominated stiffness, E / (Es rho)",
+          "unit": "1",
+          "references": [
+            {
+              "source": "Deshpande, Fleck & Ashby (2001), J. Mech. Phys. Solids 49(8), 1747-1769, DOI 10.1016/S0022-5096(01)00010-2: 1/9, the scaling tested by Zheng et al. (2014), Science 344(6190), 1373-1377",
+              "location": "research/benchmarks/zheng-2014/README.md",
+              "value": 0.1111111111111111,
+              "unit": "1"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.01,
+            "justification": "Extrapolated in 1/n from blocks of 3 and 4 cells a side (observed 1.4e-3).",
+            "evidence": "research/benchmarks/zheng-2014/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/zheng_2014.rs",
+              "pattern": "\\(limit\\s*\\*\\s*9\\.0\\s*\\-\\s*1\\.0\\)\\.abs\\(\\),\\s*(0\\.01)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "The prefactor is a published closed form; no engine code produces it.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "One reference per quantity: the closed form or published value this page reproduces; a second independent source is tracked in the issue.",
+            "issue": 1481,
+            "reviewed": "Recorded with the classics research series; reviewed in the PR that adds zheng-2014"
+          }
+        }
+      ]
+    },
+    {
+      "id": "schek-1974",
+      "files": [
+        "engine/tests/benchmarks/schek_1974.json",
+        "engine/tests/benchmarks/schek_1974.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Centre sag of the flat square cable net under uniform load, membrane value w / q",
+          "unit": "1",
+          "references": [
+            {
+              "source": "Poisson series for a membrane, the limit of Schek's (1974) force density net, Comput. Methods Appl. Mech. Eng. 3(1), 115-134, DOI 10.1016/0045-7825(74)90045-0",
+              "location": "research/benchmarks/schek-1974/reference-results/forms.json /membraneCentre",
+              "value": 0.0736713512666702,
+              "unit": "1"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.001,
+            "justification": "Discretisation error of the 32 x 32 net (observed within 1e-3).",
+            "evidence": "research/benchmarks/schek-1974/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/schek_1974.rs",
+              "pattern": "errs\\[k\\s*\\-\\s*1\\],\\s*(1e\\-3)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py sums the series in Python with no engine code.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "One reference per quantity: the closed form or published value this page reproduces; a second independent source is tracked in the issue.",
+            "issue": 1481,
+            "reviewed": "Recorded with the classics research series; reviewed in the PR that adds schek-1974"
+          }
+        }
+      ]
+    },
+    {
+      "id": "michell-1904",
+      "files": [
+        "engine/tests/benchmarks/michell_1904.json",
+        "engine/tests/benchmarks/michell_1904.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Least volume of Michell's truss for a point load a from the support",
+          "unit": "P a / sigma",
+          "references": [
+            {
+              "source": "Michell (1904), Phil. Mag. 8(47), 589-597, DOI 10.1080/14786440409463229: (1 + pi/2) P a / sigma",
+              "location": "research/benchmarks/michell-1904/reference.py (exact)",
+              "value": 2.5707963267948966,
+              "unit": "P a / sigma"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.01,
+            "justification": "Ground structure of h = 1/16 (observed excess 5.6e-3).",
+            "evidence": "research/benchmarks/michell-1904/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/michell_1904.rs",
+              "pattern": "v\\s*/\\s*exact\\s*\\-\\s*1\\.0,\\s*(0\\.01)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "The volume is a closed form; no engine code produces it.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "One reference per quantity: the closed form or published value this page reproduces; a second independent source is tracked in the issue.",
+            "issue": 1481,
+            "reviewed": "Recorded with the classics research series; reviewed in the PR that adds michell-1904"
+          }
+        }
+      ]
+    },
+    {
+      "id": "gilbert-2003",
+      "files": [
+        "engine/tests/benchmarks/gilbert_2003.json",
+        "engine/tests/benchmarks/gilbert_2003.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Least volume of Michell's truss for a point load a from the support",
+          "unit": "P a / sigma",
+          "references": [
+            {
+              "source": "Michell (1904), Phil. Mag. 8(47), 589-597, DOI 10.1080/14786440409463229: (1 + pi/2) P a / sigma, the limit of Gilbert & Tyas (2003) member adding",
+              "location": "research/benchmarks/gilbert-2003/reference.py (exact)",
+              "value": 2.5707963267948966,
+              "unit": "P a / sigma"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.005,
+            "justification": "Member adding on the grid of 1/32 (observed excess 2.1e-3).",
+            "evidence": "research/benchmarks/gilbert-2003/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/gilbert_2003.rs",
+              "pattern": "volumes\\.last\\(\\)\\.unwrap\\(\\)\\s*/\\s*exact\\s*\\-\\s*1\\.0,\\s*(5e\\-3)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "The volume is a closed form; no engine code produces it.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "One reference per quantity: the closed form or published value this page reproduces; a second independent source is tracked in the issue.",
+            "issue": 1481,
+            "reviewed": "Recorded with the classics research series; reviewed in the PR that adds gilbert-2003"
+          }
+        }
+      ]
+    },
+    {
+      "id": "strogatz-2005",
+      "files": [
+        "engine/tests/benchmarks/strogatz_2005.json",
+        "engine/tests/benchmarks/strogatz_2005.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "First lateral frequency of the bridge deck modelled as a simply supported beam",
+          "unit": "Hz",
+          "references": [
+            {
+              "source": "Strogatz et al. (2005), Nature 438, 43-44, DOI 10.1038/438043a, via the reduced model's lateral mode of the Millennium Bridge, 1.03 Hz",
+              "location": "engine/tests/benchmarks/strogatz_2005.json /bridge/frequency",
+              "value": 1.03,
+              "unit": "Hz"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-05,
+            "justification": "The deck of 32 beam elements is built for 1.03 Hz; the bound is discretisation (observed below 1e-5).",
+            "evidence": "research/benchmarks/strogatz-2005/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/strogatz_2005.rs",
+              "pattern": "\\(mode\\.frequency\\s*/\\s*f_hz\\s*\\-\\s*1\\.0\\)\\.abs\\(\\),\\s*(1e\\-5)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "The frequency is the published input of the reduced model; no engine code produces it.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "One reference per quantity: the closed form or published value this page reproduces; a second independent source is tracked in the issue.",
+            "issue": 1481,
+            "reviewed": "Recorded with the classics research series; reviewed in the PR that adds strogatz-2005"
+          }
+        }
+      ]
+    },
+    {
+      "id": "menun-der-kiureghian-2000b",
+      "files": [
+        "engine/tests/benchmarks/menun_der_kiureghian_2000b.json",
+        "engine/tests/benchmarks/menun_der_kiureghian_2000b.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Peak ground acceleration of the first synthetic record, X component",
+          "unit": "m/s^2",
+          "references": [
+            {
+              "source": "research/benchmarks/menun-der-kiureghian-2000b/reference.py: the seeded Clough-Penzien record generator, an independent Python implementation of the records the engine test builds for Menun & Der Kiureghian (2000), J. Struct. Eng. 126(4), 474-481, DOI 10.1061/(ASCE)0733-9445(2000)126:4(474)",
+              "location": "research/benchmarks/menun-der-kiureghian-2000b/reference-results/records.json /records/0/0/pga",
+              "value": 2.8742541747530637,
+              "unit": "m/s^2"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-09,
+            "justification": "Two implementations of the same seeded generator; the bound is rounding over 2000 steps (observed below 1e-12).",
+            "evidence": "research/benchmarks/menun-der-kiureghian-2000b/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/menun_der_kiureghian_2000b.json",
+              "pointer": "/tolerances/records",
+              "consumers": [
+                {
+                  "file": "engine/tests/benchmarks/menun_der_kiureghian_2000b.rs",
+                  "bindings": {
+                    "records_tolerance": "case[\"tolerances\"][\"records\"].as_f64().unwrap()"
+                  },
+                  "assertions": [
+                    "generator <= records_tolerance"
+                  ]
+                }
+              ]
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py generates the records in Python with no engine code; the engine test builds them in Rust from the same seed.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "The paper's records are not published; the only reference is our own seeded generator in Python.",
+            "issue": 1481,
+            "reviewed": "Recorded with the classics research series; reviewed in the PR that adds menun-der-kiureghian-2000b"
+          }
+        }
+      ]
+    },
+    {
+      "id": "marshall-1982",
+      "files": [
+        "engine/tests/benchmarks/marshall_1982.json",
+        "engine/tests/benchmarks/marshall_1982.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Force at the most loaded fourth floor box beam-hanger rod connection of the Hyatt Regency walkways, as built, under nominal dead load and design live load",
+          "unit": "kN",
+          "references": [
+            {
+              "source": "Hand statics of the walkway hangers (research/case-studies/marshall-1982/reference.py): simply supported spans, each box beam a simple beam on its rods",
+              "location": "research/case-studies/marshall-1982/reference-results/hand-statics.json /deadNominal/asBuilt/10UE + /liveDesign/asBuilt/10UE",
+              "value": 180.931414201,
+              "unit": "kN"
+            },
+            {
+              "source": "Marshall, Pfrang, Leyendecker, Woodward (1982), NBS Building Science Series 143, DOI 10.6028/nbs.bss.143, Section 9.3.1: 40.7 kips",
+              "location": "research/case-studies/marshall-1982/reference-results/report-data.json /codeKip/designFourthAsBuilt",
+              "value": 181.042619741,
+              "unit": "kN"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.001,
+            "justification": "The engine's frame is slightly indeterminate (rod bending and stringer torsion at the box beams), which hand statics leave out; observed 8.8e-5 over twelve connections, two details and five load cases. The report prints 40.7 kips to 0.1 kip.",
+            "evidence": "research/case-studies/marshall-1982/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/marshall_1982.rs",
+              "pattern": "check\\(\"\",\\s*\"\",\\s*worst_hand,\\s*(1e\\-3)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py computes the hanger forces by hand statics in Python with no engine code, from the report data the model is generated from; the report's value is NBS's own analysis."
+        }
+      ]
+    },
+    {
+      "id": "burland-2003",
+      "files": [
+        "engine/tests/benchmarks/burland_2003.json",
+        "engine/tests/benchmarks/burland_2003.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Factor of safety against leaning instability of the Leaning Tower of Pisa on the elastic half space: the critical load factor of its weight, linear buckling of the inverted pendulum on Winkler springs",
+          "unit": "1",
+          "references": [
+            {
+              "source": "Inverted pendulum in closed form (research/case-studies/burland-2003/reference.py): k_alpha / (W h) with k_alpha = E D^3 / (6 (1 - nu^2))",
+              "location": "research/case-studies/burland-2003/reference-results/pendulum.json /factorOfSafety/halfSpace",
+              "value": 1.116033301297,
+              "unit": "1"
+            },
+            {
+              "source": "Burland, Jamiolkowski, Viggiani (2003), The stabilisation of the Leaning Tower of Pisa, Soils and Foundations 43(5):63-80, DOI 10.3208/sandf.43.5_63, p. 67: FS = 1.12",
+              "location": "research/case-studies/burland-2003/reference-results/paper-data.json /linearModels/fsHalfSpace",
+              "value": 1.12,
+              "unit": "1"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.0001,
+            "justification": "Against the closed form, over 36 cases: the pole and foundation are 10^4 times stiffer than the ground, which leaves about 4e-5 of flexibility in the engine's load factor. The paper prints 1.12 to two decimals; that row is compared within 0.007 (half a unit plus the rounding of E/(1 - nu^2) = 2.85).",
+            "evidence": "research/case-studies/burland-2003/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/burland_2003.rs",
+              "pattern": "check\\(\"\",\\s*\"\",\\s*worst_lambda,\\s*(1e\\-4)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py evaluates the paper's closed-form pendulum in Python with no engine code, from the transcribed paper data the model is generated from; the paper's value is the authors' own evaluation."
+        }
+      ]
+    },
+    {
+      "id": "park-2019",
+      "files": [
+        "engine/tests/benchmarks/park_2019.json",
+        "engine/tests/benchmarks/park_2019.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Ratio of the largest leg axial forces of a tower on four mid-side legs, corner wind over face wind, under the two peak instants of base overturning moment the paper circles in its Fig. 3, linear static 3D frame with rigid floors",
+          "unit": "1",
+          "references": [
+            {
+              "source": "Moment components of the two peak instants by statics (research/case-studies/park-2019/reference.py): the largest component of the corner-wind instant over the largest of the face-wind instant",
+              "location": "research/case-studies/park-2019/reference-results/hand-statics.json /legRatio/statics",
+              "value": 0.71705914,
+              "unit": "1"
+            },
+            {
+              "source": "Park, Duthinh, Simiu, Yeo (2019), Wind effects on a tall building with square cross-section and mid-side base columns, J. Struct. Eng. 145(5), DOI 10.1061/(asce)st.1943-541x.0002328, Table 2: 73.7 MN / 104 MN",
+              "location": "research/case-studies/park-2019/reference-results/paper-data.json /table2PeakLegAxialMN",
+              "value": 0.708653846,
+              "unit": "1"
+            }
+          ],
+          "tolerance": {
+            "absolute": 1e-08,
+            "justification": "Against the statics of the moment components: four identical legs at mid-side and a square plan make each leg's force proportional to the moment component about the axis through the other two legs, so the engine must reproduce the component ratio to round-off; 1e-8 covers the nine digits reference.py prints. The paper's Table 2 includes factored gravity and comes from a dynamic analysis; that row is compared within 0.0199, the uncertainty of reading the two instants from Fig. 3 (0.08 GN m per component) plus the rounding of Table 2.",
+            "evidence": "research/case-studies/park-2019/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/park_2019.rs",
+              "pattern": "check\\(\"\",\\s*\"\",\\s*\\(leg_ratio - statics\\)\\.abs\\(\\),\\s*(1e\\-8)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py computes the moment components of the two peak instants in Python with no engine code, from the transcribed paper data the model is generated from; the paper's value is the authors' own dynamic analysis of measured pressures."
+        }
+      ]
+    },
+    {
+      "id": "jakobsen-1994",
+      "files": [
+        "engine/tests/benchmarks/jakobsen_1994.json",
+        "engine/tests/benchmarks/jakobsen_1994.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Shear force read from the stresses of the first column of wall elements next to the joint of NAFEMS's Sleipner tricell model (constant-strain triangles of the DKT+CST shell, plane stress, unskewed meshes of 1 to 32 elements per edge), over the wall-end shear by statics",
+          "unit": "1",
+          "references": [
+            {
+              "source": "Statics of a column with vertical sides (research/case-studies/jakobsen-1994/reference.py): a virtual displacement 1 left of the column, 0 right of it and linear across it makes the column's average shear stress times the thickness equal the exact shear at its centre line, p (l - w/2) for a column of width w = l/n",
+              "location": "research/case-studies/jakobsen-1994/reference-results/hand-statics.json /columns/0/firstOverWallEnd",
+              "value": 0.5,
+              "unit": "1"
+            },
+            {
+              "source": "Ramsay Maunder Associates (2016), NAFEMS Benchmark Challenge 06 response, The Sleipner incident revisited, p. 13: the Gauss point of the basic mesh's wall element, at the quarter point, gives 2.2727 N/m2 for unit pressure; times 0.55 m that is 1.25 N of the 2.5 N at the wall end",
+              "location": "research/case-studies/jakobsen-1994/reference-results/paper-data.json /nafems/quarterPointShearStress",
+              "value": 0.499994,
+              "unit": "1"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.001,
+            "justification": "The column statics hold exactly for a pure membrane; the engine's triangles also carry the Hughes-Brezzi drilling stabilization of the shell (gamma = G t / 1000), which does work on the same virtual displacement, so the reading may differ from the statics by that order. Observed 5.6e-5 of the wall-end shear over every unskewed mesh; NAFEMS's printed value differs from the exact half by its four-decimal rounding.",
+            "evidence": "research/case-studies/jakobsen-1994/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/jakobsen_1994.rs",
+              "pattern": "check\\(\"\",\\s*\"\",\\s*strip,\\s*(1e\\-3)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py evaluates the column statics in Python with no engine code, from the transcribed NAFEMS geometry the model is generated from; NAFEMS's value comes from their own four-node element in another program."
+        }
+      ]
+    },
+    {
+      "id": "billah-1991",
+      "files": [
+        "engine/tests/benchmarks/billah_1991.json",
+        "engine/tests/benchmarks/billah_1991.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Frequency of the one-node antisymmetric torsional (1-NT) and vertical (1-NV) modes of the 1940 Tacoma Narrows Bridge main span with its tower tops and deck held along the bridge, by inverse iteration whose every stiffness solve is a 3D P-Delta solve about the dead-load state (cables and hangers prestrained, midspan ties)",
+          "unit": "1",
+          "references": [
+            {
+              "source": "Plane beam-column chain of one cable and its girder under the dead-load tension, with hangers, girder and midspan ties, solved by subspace iteration in standard-library Python (research/case-studies/billah-1991/reference.py): 1-NT 0.290516 Hz, 1-NV 0.224166 Hz",
+              "location": "research/case-studies/billah-1991/reference-results/reference.json /chain/torsionAntisymmetric/0/hz",
+              "value": 0.2905156,
+              "unit": "Hz"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.005,
+            "justification": "Both models carry the same stations, sections, masses and dead-load tension; they differ in what the plane chain leaves out: the girders continue over the towers into the side spans in the engine and stop at the towers in the chain, the engine's girders and towers carry 0.14 % of the dead load (so its cable tension is that much lower), and the engine's deck bends in plan and its floor beams bend. Each moves the frequencies by a few parts in ten thousand; 0.5 % bounds their sum. Observed 1.4e-3.",
+            "evidence": "research/case-studies/billah-1991/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/billah_1991.rs",
+              "pattern": "check\\(\"\",\\s*\"\",\\s*round\\(verification,\\s*9\\),\\s*(5e\\-3)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py builds and solves its own plane model in Python with no engine code, from the same case file's stations, sections and masses; the engine solves the whole 3D bridge.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "No published frequency exists for this verification configuration (tower tops and deck held); the bridge's own frequencies are compared with the paper's Fig. 3 and with the observed 0.20-0.23 Hz in published_comparison.json, within the published-data tolerances stated there.",
+            "issue": 1481,
+            "reviewed": "Added with this page; the published comparison is in research/case-studies/billah-1991/reference-results/published_comparison.json"
+          }
+        },
+        {
+          "quantity": "Frequency of the vertical one-node antisymmetric mode (1-NV) of the 1940 Tacoma Narrows Bridge as modelled (towers and side spans free, midspan ties), P-Delta inverse iteration",
+          "unit": "1",
+          "references": [
+            {
+              "source": "Taut string plus girder with the cable tension unchanged, f = sqrt((2 H k^2 + EI k^4) / m) / 2 pi with k = 2 pi / L (research/case-studies/billah-1991/reference.py)",
+              "location": "research/case-studies/billah-1991/reference-results/reference.json /string/vertical1NV",
+              "value": 0.132354908,
+              "unit": "Hz"
+            },
+            {
+              "source": "Billah and Scanlan (1991), Resonance, Tacoma Narrows bridge failure, and undergraduate physics textbooks, Am. J. Phys. 59(2), DOI 10.1119/1.16590, Fig. 3: 1-NV at N = 0.90 Hz on the 1:50 model, 0.90 / sqrt 50 Hz on the bridge",
+              "location": "research/case-studies/billah-1991/reference-results/paper-data.json /paper/figure3ModelFrequenciesHz",
+              "value": 0.127279,
+              "unit": "Hz"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.005,
+            "justification": "Against the taut string: an antisymmetric mode leaves the cable tension unchanged to first order, so the string plus girder holds except for what the midspan ties and the hangers add (the deck's surge and the hangers' sway), a few parts in ten thousand; 0.5 % bounds it. Observed 6.4e-4. The 1:50 model of Fig. 3 is compared within 5 % in published_comparison.json: the two published masses of the bridge (8498 kg/m from the paper, 9160 kg/m from Song et al. 2022) differ by 7.8 %, which alone moves every frequency by 3.7 %.",
+            "evidence": "research/case-studies/billah-1991/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/billah_1991.rs",
+              "pattern": "check\\(\"\",\\s*\"\",\\s*round\\(\\(\\(one_nv\\.hz - string_1nv\\) / string_1nv\\)\\.abs\\(\\),\\s*9\\),\\s*(5e\\-3)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py evaluates the closed form in Python with no engine code; the paper's value is Farquharson's wind-tunnel model, scaled as the paper scales 1-NT."
+        }
+      ]
+    },
+    {
+      "id": "seed-1988",
+      "files": [
+        "engine/tests/benchmarks/seed_1988.json",
+        "engine/tests/benchmarks/seed_1988.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Fundamental period of the SCT soil column in Mexico City (uniform clay 38 m deep at 75 m/s on a rigid base), modal analysis of the lumped shear chain (1 m elements, guided nodes, nodal masses)",
+          "unit": "s",
+          "references": [
+            {
+              "source": "Uniform shear beam on a rigid base in closed form, T = 4 H / Vs (research/case-studies/seed-1988/reference.py)",
+              "location": "research/case-studies/seed-1988/reference-results/reference.json /uniform/0/quarterWave",
+              "value": 2.026666666667,
+              "unit": "s"
+            },
+            {
+              "source": "Seed, Romo, Sun, Jaime, Lysmer (1987), Relationships between soil conditions and earthquake ground motions in Mexico City in the earthquake of Sept. 19, 1985, UCB/EERC-87/15; published in Earthquake Spectra 4(4):687-729 (1988), DOI 10.1193/1.1585498, p. 13: SCT spectral peak at a period of about 2 seconds",
+              "location": "research/case-studies/seed-1988/reference-results/paper-data.json /records/sct/periodS",
+              "value": 2.0,
+              "unit": "s"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.0012,
+            "justification": "Against the closed form over seven uniform columns from 10 to 80 m deep: the lumped chain's leading error in the first frequency is (pi / 2n)^2 / 24 for n elements, 1.03e-3 for the 10 m column of ten elements and below 7e-5 for the report's sites; 1.2e-3 bounds it. Observed 1.03e-3. The report's 'about 2 seconds' is compared within 10 % in published_comparison.json.",
+            "evidence": "research/case-studies/seed-1988/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/seed_1988.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*quarter,\\s*(1\\.2e\\-3)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py evaluates the closed form in Python with no engine code; the report's period is read from its recorded spectra."
+        },
+        {
+          "quantity": "Fundamental period of the layered SCT soil profile of Fig. 4-1 (sand, clay, sandy silt, clay on a rigid base), modal analysis of the lumped shear chain",
+          "unit": "s",
+          "references": [
+            {
+              "source": "The same lumped chain by Sturm-sequence bisection in standard-library Python (research/case-studies/seed-1988/reference.py)",
+              "location": "research/case-studies/seed-1988/reference-results/reference.json /layered/sct/chainPeriods/0",
+              "value": 1.828849247005,
+              "unit": "s"
+            },
+            {
+              "source": "Continuous layered shear column on a rigid base by its transfer matrix, bisection on the base displacement (research/case-studies/seed-1988/reference.py)",
+              "location": "research/case-studies/seed-1988/reference-results/reference.json /layered/sct/continuousPeriod",
+              "value": 1.828727123852,
+              "unit": "s"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.0003,
+            "justification": "The chain by bisection is the same discrete model, so the engine matches it to round-off (1e-8 in the test, observed 3e-12); the continuous column differs by the chain's discretization, a few parts in 1e5 for 1 m elements (observed 6.7e-5), bounded by 3e-4.",
+            "evidence": "research/case-studies/seed-1988/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/seed_1988.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*chain\\.max\\(layered\\.0\\),\\s*(1e\\-8)\\)"
+            },
+            {
+              "file": "engine/tests/benchmarks/seed_1988.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*layered\\.1,\\s*(3e\\-4)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py builds the chain and the continuous column in Python with no engine code, from the profile transcribed from the report."
+        },
+        {
+          "quantity": "Steady amplification of a harmonic base acceleration at the surface of the uniform SCT, CAF and CAO soil columns, 3 % damping, harmonic analysis with base-inertia loads",
+          "unit": "1",
+          "references": [
+            {
+              "source": "Uniform layer with 3 % hysteretic damping on a rigid base, |1 / cos(w H / v*)| at w = pi Vs / 2H (research/case-studies/seed-1988/reference.py)",
+              "location": "research/case-studies/seed-1988/reference-results/reference.json /amplification/sct/resonance",
+              "value": 21.239081572,
+              "unit": "1"
+            },
+            {
+              "source": "The lumped chain with the same Rayleigh damping (3 % at its first two modes), complex tridiagonal solve in standard-library Python",
+              "location": "research/case-studies/seed-1988/reference-results/reference.json /amplification/sct/amplification/36",
+              "value": 19.284651438,
+              "unit": "1"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.0005,
+            "justification": "Against the chain solved in Python the engine agrees to 1e-6 (observed 1e-8) at 97 periods; at the first period the chain with Rayleigh damping exact at that mode meets the continuous hysteretic layer to the chain's period error, observed 4.8e-5, bounded by 5e-4.",
+            "evidence": "research/case-studies/seed-1988/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/seed_1988.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*amp,\\s*(1e\\-6)\\)"
+            },
+            {
+              "file": "engine/tests/benchmarks/seed_1988.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*amp_peak,\\s*(5e\\-4)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py solves the damped chain and evaluates the continuous closed form in Python with no engine code."
+        },
+        {
+          "quantity": "Periods of the plane reinforced-concrete frames of 3 to 25 storeys (three bays, floor masses at the joints, gravity-sized columns, uncracked and cracked sections), modal analysis, twelve modes",
+          "unit": "s",
+          "references": [
+            {
+              "source": "The same frames assembled by hand in standard-library Python, rotations and vertical displacements condensed, Jacobi eigenvalues (research/case-studies/seed-1988/reference.py): 12 storeys, uncracked, first mode",
+              "location": "research/case-studies/seed-1988/reference-results/reference.json /frames/6/periods/0",
+              "value": 1.584653656088,
+              "unit": "s"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-08,
+            "justification": "Same Euler-Bernoulli members, masses and supports; the condensation is exact, so the two agree to round-off (observed 1.8e-11).",
+            "evidence": "research/case-studies/seed-1988/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/seed_1988.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*modes_err\\.max\\(mass_err\\),\\s*(1e\\-8)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py assembles and solves the frames in Python with no engine code, from the case file's frame data.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "The frames are ours: the report has no building model and publishes no building periods; it gives the storeys of the heavily damaged buildings, compared in published_comparison.json.",
+            "issue": 1481,
+            "reviewed": "Added with this page; the published comparison is in research/case-studies/seed-1988/reference-results/published_comparison.json"
+          }
+        },
+        {
+          "quantity": "CQC base shear and roof displacement of the same frames on the recorded 5 %-damped spectra of Figs. 6-1 to 6-4 (UNAM, SCT, CAF, CAO), spectral analysis",
+          "unit": "kN",
+          "references": [
+            {
+              "source": "CQC with Der Kiureghian's coefficient on the Python modes, linear interpolation of the digitized spectra (research/case-studies/seed-1988/reference.py): 12 storeys, uncracked, SCT",
+              "location": "research/case-studies/seed-1988/reference-results/reference.json /frames/6/sct/baseShear",
+              "value": 3388.12279472,
+              "unit": "kN"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-07,
+            "justification": "Same modes to round-off, the same interpolation and combination rule; observed 1.8e-11 for the base shear and 2.5e-11 for the roof.",
+            "evidence": "research/case-studies/seed-1988/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/seed_1988.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*shear_err,\\s*(1e\\-7)\\)"
+            },
+            {
+              "file": "engine/tests/benchmarks/seed_1988.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*roof_err,\\s*(1e\\-7)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py combines its own modes in Python with no engine code.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "No published building response exists for these frames; the spectra themselves are the report's, read from its figures with their uncertainty stated in paper-data.json.",
+            "issue": 1481,
+            "reviewed": "Added with this page; the published comparison is in research/case-studies/seed-1988/reference-results/published_comparison.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "cross-1932",
+      "files": [
+        "engine/tests/benchmarks/cross_1932.json",
+        "engine/tests/benchmarks/cross_1932.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Fixed-end moments of the members of Cross's Fig. 1 under the loads chosen for them, linear static analysis with every joint locked",
+          "unit": "kN m",
+          "references": [
+            {
+              "source": "Hardy Cross, \"Analysis of continuous frames by distributing fixed-end moments\", Transactions of the ASCE 96 (1932) 1-10, DOI 10.1061/TACEAT.0004333, p. 5: the fixed-end moments assumed for Fig. 1 (at C in CD, -200)",
+              "location": "research/benchmarks/cross-1932/reference-results/paper-data.json /fig1/fixedEndMoments/CD",
+              "value": -200,
+              "unit": "kN m"
+            },
+            {
+              "source": "Fixed-end moments of the same loads in closed form (P a b^2 / L^2, trapezoidal load) in standard-library Python (research/benchmarks/cross-1932/reference.py)",
+              "location": "research/benchmarks/cross-1932/reference-results/reference.json /cross/femFromLoads/CD/0",
+              "value": -200.0,
+              "unit": "kN m"
+            }
+          ],
+          "tolerance": {
+            "absolute": 1e-09,
+            "justification": "The loads were chosen so that their fixed-end moments are exactly Cross's; the engine's end moments of a locked member are closed-form, so only round-off separates them (observed 2e-12 kN m).",
+            "evidence": "research/benchmarks/cross-1932/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/cross_1932.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*fem_err,\\s*(1e\\-9)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "The paper's values are Cross's assumptions; reference.py evaluates the closed forms with no engine code."
+        },
+        {
+          "quantity": "End moments of Cross's Fig. 1 (joints held against translation, as the paper assumes), linear static analysis",
+          "unit": "kN m",
+          "references": [
+            {
+              "source": "Slope-deflection equations of the same frame (rotations of B, C, D, E and F), Gaussian elimination in standard-library Python (research/benchmarks/cross-1932/reference.py)",
+              "location": "research/benchmarks/cross-1932/reference-results/reference.json /cross/exact/CD/0",
+              "value": -259.9135446686,
+              "unit": "kN m"
+            },
+            {
+              "source": "Hardy Cross, \"Analysis of continuous frames by distributing fixed-end moments\", Transactions of the ASCE 96 (1932) 1-10, DOI 10.1061/TACEAT.0004333, p. 7, Table 1: moment at C in CD after six distributions",
+              "location": "research/benchmarks/cross-1932/reference-results/paper-data.json /table1/values/5/4",
+              "value": -259.93,
+              "unit": "kN m"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-09,
+            "justification": "Against slope deflection the engine solves the same frame (inextensible members follow from the held joints), so the bound is round-off relative to the largest moment, 260 kN m (observed 0). Cross's Table 1 stops after six distributions with two-decimal arithmetic; it is compared within 0.1 kN m in published_comparison.json (observed at most 0.026).",
+            "evidence": "research/benchmarks/cross-1932/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/cross_1932.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*fig1,\\s*(1e\\-9)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py solves the slope-deflection equations with no engine code; Table 1 is Cross's hand distribution."
+        },
+        {
+          "quantity": "End moments of Cross's Fig. 1 held at the joint rotations moment distribution reaches after each cycle (0 to 16 cycles; all joints at once, and one joint at a time in three orders), linear static analysis with prescribed rotations",
+          "unit": "kN m",
+          "references": [
+            {
+              "source": "Moment distribution written from the paper in standard-library Python: the moments after the carry-overs of each cycle (research/benchmarks/cross-1932/reference.py)",
+              "location": "research/benchmarks/cross-1932/reference-results/reference.json /cross/simultaneous/6/held/CD/0",
+              "value": -259.8734949515,
+              "unit": "kN m"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-09,
+            "justification": "After every carry-over the distribution's moments are those of the frame with each joint turned by the rotation released so far (distributed moment over joint stiffness); the engine solves that frame directly, so only round-off separates them, relative to 260 kN m (observed 1e-12).",
+            "evidence": "research/benchmarks/cross-1932/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/cross_1932.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*cycles,\\s*(1e\\-9)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py distributes the moments with no engine code; the engine solves the frame with the joints' rotations prescribed.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "The intermediate states of the iteration are defined by the distribution itself; Cross tabulates the moments with the joints balanced (before the last carry-over), a different state, compared in published_comparison.json.",
+            "issue": 1481,
+            "reviewed": "Added with the Cross (1932) research page"
+          }
+        },
+        {
+          "quantity": "End moments of Pilkey's two-storey bent with every joint held against translation (no sway), linear static analysis",
+          "unit": "kN m",
+          "references": [
+            {
+              "source": "Slope-deflection equations without sway, standard-library Python (research/benchmarks/cross-1932/reference.py)",
+              "location": "research/benchmarks/cross-1932/reference-results/reference.json /pilkey/heldExact/2ab/0",
+              "value": -810.4511924982,
+              "unit": "kN m"
+            },
+            {
+              "source": "O. H. Pilkey, discussion of Cross (1932), Transactions of the ASCE 96 (1932) 29-32, Figs. 10 and 11, Fig. 11(a): top left girder at its left end, joints held against sway",
+              "location": "research/benchmarks/cross-1932/reference-results/paper-data.json /pilkey/girderEndMoment/noSway",
+              "value": -802,
+              "unit": "kN m"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-09,
+            "justification": "Same frame as the slope-deflection equations, round-off relative to the 1000 kN m fixed-end moment (observed 0). Pilkey's hand distribution stopped after about two cycles; it is compared within 2 % in published_comparison.json (two cycles of our own distribution are 1.6 % from the exact value).",
+            "evidence": "research/benchmarks/cross-1932/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/cross_1932.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*held,\\s*(1e\\-9)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py solves the slope-deflection equations with no engine code; Pilkey's value is his hand distribution."
+        },
+        {
+          "quantity": "End moments of Pilkey's two-storey bent free to sway on its fixed bases, linear static analysis",
+          "unit": "kN m",
+          "references": [
+            {
+              "source": "Slope-deflection equations with one horizontal displacement per floor (inextensible members), standard-library Python (research/benchmarks/cross-1932/reference.py)",
+              "location": "research/benchmarks/cross-1932/reference-results/reference.json /pilkey/swayExact/2ab/0",
+              "value": -781.9301728003,
+              "unit": "kN m"
+            },
+            {
+              "source": "Pilkey's correction for sway carried out by moment distribution (30 cycles), standard-library Python (research/benchmarks/cross-1932/reference.py)",
+              "location": "research/benchmarks/cross-1932/reference-results/reference.json /pilkey/correction/final/2ab/0",
+              "value": -781.9301728006,
+              "unit": "kN m"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-05,
+            "justification": "The engine's members stretch (area 10 m^2) where the references' do not; the difference, relative to 1000 kN m, is 3.0e-6 and falls about 100 times when the areas are 100 times larger (check pilkey-sway-axial), so it is that axial strain. 1e-5 bounds it.",
+            "evidence": "research/benchmarks/cross-1932/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/cross_1932.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*axial,\\s*(1e\\-5)\\)"
+            },
+            {
+              "file": "engine/tests/benchmarks/cross_1932.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*correction,\\s*(1e\\-5)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py solves slope deflection and distributes the moments with no engine code."
+        },
+        {
+          "quantity": "Ratio of the engine-minus-inextensible difference in Pilkey's swaying bent with member areas 100 times larger to that with the model's areas",
+          "unit": "1",
+          "references": [
+            {
+              "source": "First-order effect of axial flexibility: the moments' departure from the inextensible solution scales with 1 / (E A), so it falls by the factor 1/100",
+              "location": "research/benchmarks/cross-1932/README.md (Checks)",
+              "value": 0.01,
+              "unit": "1"
+            }
+          ],
+          "tolerance": {
+            "absolute": 0.02,
+            "justification": "Distinguishes axial strain (ratio near 0.01) from any other cause, which would not scale with the area (observed 0.0107).",
+            "evidence": "research/benchmarks/cross-1932/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/cross_1932.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*axial_ratio,\\s*(0\\.02)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "A scaling argument; the engine runs the two models.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "A diagnostic of the cause of a 3e-6 difference, not a published quantity.",
+            "issue": 1481,
+            "reviewed": "Added with the Cross (1932) research page"
+          }
+        }
+      ]
+    },
+    {
+      "id": "mander-1988",
+      "files": [
+        "engine/tests/benchmarks/mander_1988.json",
+        "engine/tests/benchmarks/mander_1988.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Stress of the engine's concrete_mander fibre material (Popovics' curve with the confined strength, and the unconfined cover's straight line to the spalling strain) at seven compressive strains, core and cover of both columns",
+          "unit": "MPa",
+          "references": [
+            {
+              "source": "Eqs. 3 to 8 of the paper and its cover rule evaluated in standard-library Python (research/benchmarks/mander-1988/reference.py)",
+              "location": "research/benchmarks/mander-1988/reference-results/reference.json /cases/circular/curve/core/3",
+              "value": -39.462877,
+              "unit": "MPa"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-09,
+            "justification": "The engine and the reference evaluate the same closed-form curve; the reference stores ten significant digits, so the bound is that rounding relative to f'cc (observed 1.2e-10).",
+            "evidence": "research/benchmarks/mander-1988/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/mander_1988.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*curve_err,\\s*(1e\\-9)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py writes the curve from the paper's equations with no engine code.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "The paper prints the curve as equations, not as values; the comparison with its Fig. 4 and worked example is in published_comparison.json.",
+            "issue": 1481,
+            "reviewed": "Added with the Mander, Priestley and Park (1988) research page"
+          }
+        },
+        {
+          "quantity": "Moment of the circular and rectangular fibre sections, confined and without confinement, under their axial load at forty states (curvature and centroidal strain) up to first hoop fracture or to the spalling strain at the outer face, fibre nonlinear 2D analysis",
+          "unit": "kN m",
+          "references": [
+            {
+              "source": "Independent fibre integration of the same sections in standard-library Python, centroidal strain found by root search at each curvature (research/benchmarks/mander-1988/reference.py)",
+              "location": "research/benchmarks/mander-1988/reference-results/reference.json /cases/circular/confined/points/39/moment",
+              "value": 672.072918,
+              "unit": "kN m"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-06,
+            "justification": "Both integrate the same fibres with the same laws at the same strains; the engine's Newton tolerance is 1e-12 of the load and the reference's axial root 1e-12 of the load, so the bound is round-off and solver tolerance relative to the peak moment (observed below 4e-10).",
+            "evidence": "research/benchmarks/mander-1988/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/mander_1988.rs",
+              "pattern": "check\\(&id,\\s*&format!\\(\\\"\\\"\\),\\s*moment_err,\\s*(1e\\-6)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py integrates the fibres and solves the axial equilibrium with no engine code.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "The paper gives no moment-curvature results; the columns are ours.",
+            "issue": 1481,
+            "reviewed": "Added with the Mander, Priestley and Park (1988) research page"
+          }
+        },
+        {
+          "quantity": "Moment of the confined columns solved as the page does, with the axial load and the curvature prescribed (Broyden iterations on the applied force and moment, one load increment per solve)",
+          "unit": "kN m",
+          "references": [
+            {
+              "source": "Independent fibre integration of the same sections in standard-library Python (research/benchmarks/mander-1988/reference.py)",
+              "location": "research/benchmarks/mander-1988/reference-results/reference.json /cases/rectangular/confined/points/39/moment",
+              "value": 554.8440233,
+              "unit": "kN m"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-06,
+            "justification": "Same states as the strain-prescribed comparison, reached through the load; the axial force is matched to 1e-10 of the load, so only solver tolerances separate them (observed below 1e-10).",
+            "evidence": "research/benchmarks/mander-1988/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/mander_1988.rs",
+              "pattern": "check\\(&format!\\(\\\"\\\"\\),\\s*&format!\\(\\\"\\\"\\),\\s*path_err,\\s*(1e\\-6)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py solves the sections with no engine code.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "The paper gives no moment-curvature results; the columns are ours.",
+            "issue": 1481,
+            "reviewed": "Added with the Mander, Priestley and Park (1988) research page"
+          }
+        },
+        {
+          "quantity": "Strain at the edge of the confined core at the curvature the reference finds for first hoop fracture, against the strain the energy balance gives",
+          "unit": "-",
+          "references": [
+            {
+              "source": "Energy balance of Eq. 60 with Eqs. 62 and 63 solved in standard-library Python (research/benchmarks/mander-1988/model.py)",
+              "location": "engine/tests/benchmarks/mander_1988.json /cases/circular/confinement/epsCU",
+              "value": 0.0222866334648,
+              "unit": "-"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-06,
+            "justification": "The reference's curvature is found by bisection to round-off; the engine solves that curvature under the axial load (observed below 5e-10).",
+            "evidence": "research/benchmarks/mander-1988/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/mander_1988.rs",
+              "pattern": "check\\(&format!\\(\\\"\\\"\\),\\s*&format!\\(\\\"\\\"\\),\\s*reached,\\s*(1e\\-6)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "model.py solves the energy balance and reference.py marches to it, with no engine code.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "The paper defines the strain at first hoop fracture by the energy balance and gives no value for these columns.",
+            "issue": 1481,
+            "reviewed": "Added with the Mander, Priestley and Park (1988) research page"
+          }
+        },
+        {
+          "quantity": "Confined strength for equal lateral pressures 0 to 0.3 f'co on the strength surface rebuilt for the page",
+          "unit": "f'cc/f'co",
+          "references": [
+            {
+              "source": "J. B. Mander, M. J. N. Priestley, R. Park, \"Theoretical stress-strain model for confined concrete\", Journal of Structural Engineering 114(8) (1988) 1804-1826, DOI 10.1061/(ASCE)0733-9445(1988)114:8(1804), Eq. 29 (its constant 2.254)",
+              "location": "research/benchmarks/mander-1988/reference-results/paper-data.json /equations/eq29/b",
+              "value": 2.254,
+              "unit": "-"
+            }
+          ],
+          "tolerance": {
+            "absolute": 1e-12,
+            "justification": "The compressive meridian is derived from Eq. 29's constants in closed form, so the surface reproduces Eq. 29 to round-off (observed 0).",
+            "evidence": "research/benchmarks/mander-1988/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/mander_1988.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*f\\(&fig4\\[\\\"\\\"\\]\\),\\s*(1e\\-12)\\)"
+            }
+          ],
+          "independent_of_derivation": false,
+          "independence_note": "The surface is built from Eq. 29, so this checks the derivation, not an independent result.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "Eq. 29 is the only closed form the paper gives for the surface.",
+            "issue": 1481,
+            "reviewed": "Added with the Mander, Priestley and Park (1988) research page"
+          }
+        },
+        {
+          "quantity": "Confined strength for unequal lateral pressures on the rebuilt strength surface, against the curves of Fig. 4 left out of the fit and the worked example",
+          "unit": "f'cc/f'co",
+          "references": [
+            {
+              "source": "J. B. Mander, M. J. N. Priestley, R. Park, \"Theoretical stress-strain model for confined concrete\", Journal of Structural Engineering 114(8) (1988) 1804-1826, DOI 10.1061/(ASCE)0733-9445(1988)114:8(1804), Fig. 4 (p. 1813), curves read from the page image",
+              "location": "research/benchmarks/mander-1988/reference-results/paper-data.json /fig4/families/0.10/0/1",
+              "value": 1.637,
+              "unit": "-"
+            },
+            {
+              "source": "J. B. Mander, M. J. N. Priestley, R. Park, \"Theoretical stress-strain model for confined concrete\", Journal of Structural Engineering 114(8) (1988) 1804-1826, DOI 10.1061/(ASCE)0733-9445(1988)114:8(1804), p. 1812: the worked example, f'cc = 1.65 f'co",
+              "location": "research/benchmarks/mander-1988/reference-results/paper-data.json /fig4Example/ratio",
+              "value": 1.65,
+              "unit": "-"
+            }
+          ],
+          "tolerance": {
+            "absolute": 0.025,
+            "justification": "The chart's lines are about 13 pixels wide (0.015 in f'cc/f'co) and reading Eq. 29's own curve the same way places the grid within about 0.01; the worked example is compared to its two decimals (0.005) in published_comparison.json. Observed 0.018 over 62 points.",
+            "evidence": "research/benchmarks/mander-1988/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/mander_1988.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*f\\(&fig4\\[\\\"\\\"\\]\\),\\s*(0\\.025)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "Only the chart's biaxial curve is used to fit the tensile meridian; these curves and the example are not."
+        }
+      ]
+    },
+    {
+      "id": "ormondroyd-1928",
+      "files": [
+        "engine/tests/benchmarks/ormondroyd_1928.json",
+        "engine/tests/benchmarks/ormondroyd_1928.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Closed form of the two-mass system (complex 2 x 2 solve) against the paper's Eqs. 22 and 23 and the absolute-damping variant, 3 200 points",
+          "unit": "-",
+          "references": [
+            {
+              "source": "J. Ormondroyd, J. P. Den Hartog, \"The Theory of the Dynamic Vibration Absorber\", Transactions of the ASME 49-50 (1928), APM-50-7, doi:10.1115/1.4058553, Eqs. 22 and 23, evaluated in research/benchmarks/ormondroyd-1928/reference.py",
+              "location": "research/benchmarks/ormondroyd-1928/reference-results/reference.json /eq22Check",
+              "value": 1.5e-14,
+              "unit": "-"
+            }
+          ],
+          "tolerance": {
+            "absolute": 1e-12,
+            "justification": "Both are exact expressions of the same steady state, so they agree to round-off (observed 1.5e-14).",
+            "evidence": "research/benchmarks/ormondroyd-1928/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/ormondroyd_1928.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*f\\(\\&reference\\[\"\"\\]\\),\\s*(1e\\-12)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "Eqs. 22 and 23 are the paper's; the complex solve is written from the equations of motion (Eq. 18).",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "The paper prints the steady state only as Eqs. 22 and 23.",
+            "issue": 1481,
+            "reviewed": "Added with the Ormondroyd and Den Hartog (1928) research page"
+          }
+        },
+        {
+          "quantity": "Amplitude of the main mass over its static deflection by harmonic analysis with connector dashpots: Fig. 12 system with c = 0.32 lb s/in, undamped and locked absorber (321 frequencies each), and the main mass alone",
+          "unit": "-",
+          "references": [
+            {
+              "source": "Closed forms of the two-mass system in standard-library Python (research/benchmarks/ormondroyd-1928/reference.py)",
+              "location": "research/benchmarks/ormondroyd-1928/reference-results/reference.json /page/damped/160",
+              "value": 4.0327636266,
+              "unit": "-"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-09,
+            "justification": "Same steady state, solved by the engine's direct complex solve and by reference.py; the reference stores ten decimals and the engine's solve near resonance loses a few digits (observed 4.1e-10).",
+            "evidence": "research/benchmarks/ormondroyd-1928/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/ormondroyd_1928.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*frf_err,\\s*(1e\\-9)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py solves the same equations of motion in complex arithmetic with no engine code.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "The paper gives these curves only as figures, compared in published_comparison.json.",
+            "issue": 1481,
+            "reviewed": "Added with the Ormondroyd and Den Hartog (1928) research page"
+          }
+        },
+        {
+          "quantity": "Complex amplitudes of both masses at 61 frequencies (the replay frames)",
+          "unit": "-",
+          "references": [
+            {
+              "source": "Closed forms of the two-mass system in standard-library Python (research/benchmarks/ormondroyd-1928/reference.py)",
+              "location": "research/benchmarks/ormondroyd-1928/reference-results/reference.json /page/frames/30/0",
+              "value": -0.8131591234,
+              "unit": "-"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-09,
+            "justification": "Same equations, ten stored decimals (observed 1.9e-11).",
+            "evidence": "research/benchmarks/ormondroyd-1928/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/ormondroyd_1928.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*frame_err,\\s*(1e\\-9)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py solves the same equations of motion in complex arithmetic with no engine code.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "The paper gives no phases.",
+            "issue": 1481,
+            "reviewed": "Added with the Ormondroyd and Den Hartog (1928) research page"
+          }
+        },
+        {
+          "quantity": "Resonance peaks of the main mass found by the engine's frequency search (Fig. 12, Fig. 13 at 50 dampings, Fig. 15), and where they occur",
+          "unit": "-",
+          "references": [
+            {
+              "source": "Closed forms of the two-mass system in standard-library Python (research/benchmarks/ormondroyd-1928/reference.py)",
+              "location": "research/benchmarks/ormondroyd-1928/reference-results/reference.json /fig13/amplitude/8",
+              "value": 8.7732862376,
+              "unit": "-"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-08,
+            "justification": "The engine search zooms nine frequencies at a time to 4e-11 in w/w1, reference.py uses golden-section search on a 2 801-point grid; both reach the maximum to round-off of the response near the peak (observed 2.3e-9).",
+            "evidence": "research/benchmarks/ormondroyd-1928/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/ormondroyd_1928.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*peak_err,\\s*(1e\\-8)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py finds the peaks with its own search on its own closed form.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "The paper's values are read from its figures and compared in published_comparison.json.",
+            "issue": 1481,
+            "reviewed": "Added with the Ormondroyd and Den Hartog (1928) research page"
+          }
+        },
+        {
+          "quantity": "Optimum absorber damping c that makes the largest amplitude smallest (Fig. 14 at 13 mass ratios, the example of p. 13, Fig. 16 with and without main damping)",
+          "unit": "lb s/in",
+          "references": [
+            {
+              "source": "Closed forms of the two-mass system in standard-library Python (research/benchmarks/ormondroyd-1928/reference.py)",
+              "location": "research/benchmarks/ormondroyd-1928/reference-results/reference.json /fig14/6/1",
+              "value": 0.4504024861,
+              "unit": "lb s/in"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-05,
+            "justification": "The largest amplitude is flat at its minimum, so a value known to 1e-12 places the minimiser only to about 1e-7 relative; the test records the difference rounded up to 1e-6 so that platforms agree (observed below 1e-6).",
+            "evidence": "research/benchmarks/ormondroyd-1928/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/ormondroyd_1928.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*\\(opt_c\\s*/\\s*1e\\-6\\)\\.ceil\\(\\)\\s*\\*\\s*1e\\-6,\\s*(1e\\-5)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py brackets and refines the minimum with its own golden-section search.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "The paper's optimum values are read from Fig. 14 and p. 13, compared in published_comparison.json.",
+            "issue": 1481,
+            "reviewed": "Added with the Ormondroyd and Den Hartog (1928) research page"
+          }
+        },
+        {
+          "quantity": "Smallest largest amplitude of the main mass at the optimum damping, same cases",
+          "unit": "-",
+          "references": [
+            {
+              "source": "Closed forms of the two-mass system in standard-library Python (research/benchmarks/ormondroyd-1928/reference.py)",
+              "location": "research/benchmarks/ormondroyd-1928/reference-results/reference.json /fig14/6/2",
+              "value": 8.7732804493,
+              "unit": "-"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-10,
+            "justification": "The value at a flat minimum is insensitive to where the minimiser stops (observed 7e-12).",
+            "evidence": "research/benchmarks/ormondroyd-1928/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/ormondroyd_1928.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*opt_a,\\s*(1e\\-10)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "Independent searches on independent solutions.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "The paper's values are read from Figs. 13, 14 and 16, compared in published_comparison.json.",
+            "issue": 1481,
+            "reviewed": "Added with the Ormondroyd and Den Hartog (1928) research page"
+          }
+        },
+        {
+          "quantity": "Natural frequencies and x2/x1 of the undamped modes by the engine's modal analysis: Fig. 10, 90 points of Fig. 7, the model test",
+          "unit": "-",
+          "references": [
+            {
+              "source": "J. Ormondroyd, J. P. Den Hartog, \"The Theory of the Dynamic Vibration Absorber\", Transactions of the ASME 49-50 (1928), APM-50-7, doi:10.1115/1.4058553, Eq. 17, evaluated in research/benchmarks/ormondroyd-1928/reference.py",
+              "location": "research/benchmarks/ormondroyd-1928/reference-results/reference.json /fig10/0/x2OverX1",
+              "value": 5.0,
+              "unit": "-"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-09,
+            "justification": "The engine's eigensolver and Eq. 17 agree to round-off (observed 7.8e-11).",
+            "evidence": "research/benchmarks/ormondroyd-1928/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/ormondroyd_1928.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*mode_err,\\s*(1e\\-9)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "Eq. 17 is the paper's closed form, evaluated in reference.py.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "Eq. 17 is the only reference for these frequencies; the paper's own numbers for Fig. 10 and the model test are in published_comparison.json.",
+            "issue": 1481,
+            "reviewed": "Added with the Ormondroyd and Den Hartog (1928) research page"
+          }
+        },
+        {
+          "quantity": "Amplitude of the main mass at the two fixed points for four dampings (a later result, Den Hartog's textbook), Fig. 12 system and the optimally tuned absorber at 7 mass ratios",
+          "unit": "-",
+          "references": [
+            {
+              "source": "Closed forms of the two-mass system in standard-library Python (research/benchmarks/ormondroyd-1928/reference.py)",
+              "location": "research/benchmarks/ormondroyd-1928/reference-results/reference.json /later/2/fixedHeight",
+              "value": 6.4031242374,
+              "unit": "-"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-08,
+            "justification": "At the fixed points every damping gives the same amplitude; the curves are steep there and the engine's direct solve near resonance keeps about nine digits (observed 1.4e-9).",
+            "evidence": "research/benchmarks/ormondroyd-1928/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/ormondroyd_1928.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*fixed_err,\\s*(1e\\-8)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "The fixed points and their height are closed forms in reference.py.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "A later result with one closed form; the paper does not name the fixed points.",
+            "issue": 1481,
+            "reviewed": "Added with the Ormondroyd and Den Hartog (1928) research page"
+          }
+        },
+        {
+          "quantity": "Largest amplitude with the optimum tuning 1/(1 + mu) and Brock's (1946) damping, 7 mass ratios",
+          "unit": "-",
+          "references": [
+            {
+              "source": "Closed forms of the two-mass system in standard-library Python (research/benchmarks/ormondroyd-1928/reference.py)",
+              "location": "research/benchmarks/ormondroyd-1928/reference-results/reference.json /later/2/peak",
+              "value": 6.4459292946,
+              "unit": "-"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-08,
+            "justification": "Same peak search tolerance as the paper's curves (observed 4e-10).",
+            "evidence": "research/benchmarks/ormondroyd-1928/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/ormondroyd_1928.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*later_err,\\s*(1e\\-8)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py evaluates the closed form with its own search.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "Later results with no published numbers for these cases.",
+            "issue": 1481,
+            "reviewed": "Added with the Ormondroyd and Den Hartog (1928) research page"
+          }
+        },
+        {
+          "quantity": "The page's default case: largest amplitude over 41 dampings and the optima at 25 mass ratios with and without the later tuning",
+          "unit": "-",
+          "references": [
+            {
+              "source": "Closed forms of the two-mass system in standard-library Python (research/benchmarks/ormondroyd-1928/reference.py)",
+              "location": "research/benchmarks/ormondroyd-1928/reference-results/reference.json /page/gammaSweep/20",
+              "value": 9.6277856212,
+              "unit": "-"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-08,
+            "justification": "Same searches as above (observed 1.3e-11).",
+            "evidence": "research/benchmarks/ormondroyd-1928/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/ormondroyd_1928.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*sweep_err,\\s*(1e\\-8)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py evaluates the closed form with its own searches.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "The page's own sweeps; the paper's points are compared in published_comparison.json.",
+            "issue": 1481,
+            "reviewed": "Added with the Ormondroyd and Den Hartog (1928) research page"
+          }
+        },
+        {
+          "quantity": "Main mass from rest under P0 sin w1 t, with the absorber (c = 0.32) and alone, 1 500 Newmark steps of the engine's time history with connector dashpots",
+          "unit": "-",
+          "references": [
+            {
+              "source": "Closed forms of the two-mass system in standard-library Python (research/benchmarks/ormondroyd-1928/reference.py)",
+              "location": "research/benchmarks/ormondroyd-1928/reference-results/reference.json /page/history/with/750",
+              "value": -4.0335274181,
+              "unit": "-"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-09,
+            "justification": "The same average-acceleration rule written again in reference.py; only round-off separates them (observed 2e-12, relative to the largest amplitude).",
+            "evidence": "research/benchmarks/ormondroyd-1928/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/ormondroyd_1928.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*th_err,\\s*(1e\\-9)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py integrates the two equations of motion with its own Newmark loop and no engine code.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "The paper gives no time histories.",
+            "issue": 1481,
+            "reviewed": "Added with the Ormondroyd and Den Hartog (1928) research page"
+          }
+        },
+        {
+          "quantity": "Smallest largest amplitude at the paper's optimum damping (tuned k/m = K/M) against the height of the higher fixed point, 13 mass ratios",
+          "unit": "-",
+          "references": [
+            {
+              "source": "Height of the fixed point P, |1/(1 - (1 + mu) r_P^2)|, a later result (Den Hartog's textbook), in research/benchmarks/ormondroyd-1928/reference.py",
+              "location": "research/benchmarks/ormondroyd-1928/reference-results/reference.json /fig14FixedHeight/6/1",
+              "value": 8.7732804493,
+              "unit": "-"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-09,
+            "justification": "The optimum leaves the left peak exactly at P, so the two agree to the precision of the search (observed below 1e-11).",
+            "evidence": "research/benchmarks/ormondroyd-1928/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/ormondroyd_1928.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*p_err,\\s*(1e\\-9)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "The fixed point is a closed form; the optimum is the engine's search.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "A later closed form; the paper gives the optimum only as Fig. 14.",
+            "issue": 1481,
+            "reviewed": "Added with the Ormondroyd and Den Hartog (1928) research page"
           }
         }
       ]

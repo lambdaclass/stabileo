@@ -91,7 +91,8 @@
 
   const ty = (v: number) => (log ? Math.log10(Math.max(v, 1e-300)) : v);
   const all = $derived(series.flatMap((s) => s.points).filter((p) => Number.isFinite(p[0]) && Number.isFinite(p[1]) && (!log || p[1] > 0)));
-  const xt = $derived(niceTicks(xFrom, Math.max(xFrom + 1e-12, ...all.map((p) => p[0]))));
+  const xHi = $derived(Math.max(-Infinity, ...all.map((p) => p[0])));
+  const xt = $derived(niceTicks(xFrom, xHi > xFrom ? xHi : xFrom + 1));
   const yVals = $derived([...all.map((p) => ty(p[1])), ...rules.map((r) => ty(r.y))]);
   const yLo = $derived(log ? Math.floor(Math.min(...yVals)) : Math.min(0, ...yVals));
   const yHi = $derived(log ? Math.ceil(Math.max(...yVals)) : Math.max(1e-12, ...yVals));
