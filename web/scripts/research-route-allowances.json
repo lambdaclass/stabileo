@@ -752,6 +752,13 @@
         "after": "it-shipped",
         "reason": "#2909 Ormondroyd and Den Hartog (1928) research page: its Italian gallery card",
         "module": "src/components/research/ormondroyd1928/card.ts"
+      },
+      {
+        "bytes": 400,
+        "locale": "it",
+        "after": "it-shipped",
+        "reason": "#2911 Irvine and Caughey (1974) research page: its Italian gallery card",
+        "module": "src/components/research/irvine1974/card.ts"
       }
     ],
     "/en/tools/": [
