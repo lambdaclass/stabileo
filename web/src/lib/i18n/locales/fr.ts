@@ -11208,6 +11208,7 @@ const fr: Translations = {
   'appShell.panelRight': 'Placer le panneau à droite',
   'appShell.projectSettings': 'Propriétés du projet',
   'appShell.discord': 'Communauté Stabileo sur Discord',
+  'appShell.feedbackShort': 'Nous contacter',
   'appShell.feedbackTip': 'Un bug, une question ou un manque : l’équipe Stabileo le lit.',
   'appShell.workspace': 'Mode',
   'appShell.homeView': 'Vue initiale',
