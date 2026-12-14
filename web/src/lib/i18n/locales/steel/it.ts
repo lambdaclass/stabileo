@@ -131,6 +131,7 @@ const steelIt: Translations = {
   "generator.assume.craneOnInnerChord": "Ogni trave di scorrimento appoggia sulla gamba della colonna reticolare, semplicemente appoggiata da telaio a telaio.",
   "generator.assume.craneOnBracket": "Ogni trave di scorrimento appoggia su una mensola della colonna, semplicemente appoggiata da telaio a telaio.",
   "generator.assume.craneLoadsMissing": "Manca il carico per ruota del carroponte: è posizionato ma senza carichi. Chiedetelo al costruttore.",
+  "generator.assume.craneWheelEstimated": "Senza il carico per ruota del costruttore, è stato stimato dalla portata (0,95 volte il peso sollevato per ruota, come nell’esempio della Design Guide 7 dell’AISC). Confermalo con la scheda del costruttore.",
   "generator.assume.multiSpanSharedColumns": "Le campate adiacenti condividono le colonne interne; le capriate di due campate appoggiano sull’asse di quelle colonne.",
   "generator.assume.latticeColumnFaceOnTruss": "Ogni colonna reticolare ha la faccia esterna sul nodo di estremità della trave reticolare: la trave appoggia solo sul corrente esterno, e il corrente interno termina un pannello più in basso, triangolato fino a quel nodo.",
   "generator.assume.eaveBeamsContinuous": "Travi di gronda continue tra i telai.",

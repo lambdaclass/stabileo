@@ -21,6 +21,7 @@ import { caseSumRefusalText } from '../store/case-sum';
 import { steelTakeoff } from '../engine/steel/takeoff';
 import { t, tp, tpn, i18n } from '../i18n';
 import { findingLine } from '../ai/feedback';
+import { estimatedWheelLoadKn } from '../ai/crane-loads';
 
 export type SeniorStatus = 'fail' | 'warn' | 'pending' | 'info' | 'ok';
 
@@ -54,8 +55,10 @@ function engineReview(out: SeniorItem[]): void {
   const reviewed = modelSanityReview();
   if (!reviewed) return;
   const { report } = reviewed;
-  const found = new Set(report.findings.map((f) => f.check));
-  for (const f of report.findings) {
+  const notBuilding = NOT_BUILDINGS.has(generatedSpec()?.generator ?? '');
+  const findings = report.findings.filter((f) => !(notBuilding && f.code.startsWith('weight_per_area')));
+  const found = new Set(findings.map((f) => f.check));
+  for (const f of findings) {
     const code = `SANITY_${f.code.toUpperCase()}`;
     const why = t(`diag.tooltip.${code}`);
     out.push({
@@ -67,7 +70,7 @@ function engineReview(out: SeniorItem[]): void {
       ...(f.nodeIds?.length ? { nodeIds: f.nodeIds } : {}),
     });
   }
-  const clean = report.checks.filter((c) => c.status === 'ran' && !found.has(c.check)).map((c) => t(`diag.sanity.check.${c.check}`));
+  const clean = report.checks.filter((c) => c.status === 'ran' && !found.has(c.check) && !(notBuilding && c.check === 'gravity_weight')).map((c) => t(`diag.sanity.check.${c.check}`));
   if (clean.length) out.push({ key: 'sanity-clean', status: 'ok', title: t('senior.sanityClean'), detail: clean.join(' · '), why: t('senior.sanityCleanWhy') });
   const skipped = report.checks.filter((c) => c.status !== 'ran').map((c) => t(`diag.sanity.check.${c.check}`));
   if (skipped.length) out.push({ key: 'sanity-skipped', status: 'pending', title: t('senior.sanitySkipped'), detail: skipped.join(' · ') });
@@ -213,11 +216,27 @@ function weight(out: SeniorItem[]): { kg: number | null; area: number | null } {
  * span over 360, and its first vertical frequency, estimated from the sag under the permanent load
  * (f ≈ 17.75 / √δ[mm], a simply supported span of even mass), against the 3 Hz footfall can excite.
  */
-function footbridge(out: SeniorItem[]): void {
-  // From the generator itself, or from an applied AI draft, which keeps the generator's spec as its answer.
-  type Given = { generator?: string; spanM?: number; params?: { spanM?: number }; answer?: Given };
+type Given = { generator?: string; spanM?: number; params?: { spanM?: number; crane?: { capacityT?: number; wheelLoadKn?: number } | null }; answer?: Given };
+
+/** The generator's spec, from the generator itself or from an applied AI draft, which keeps it as its answer. */
+function generatedSpec(): Given | undefined {
   const given = modelStore.model.provenance?.generatorParams as Given | undefined;
-  const spec = given?.generator ? given : given?.answer;
+  return given?.generator ? given : given?.answer;
+}
+
+/** Light roofs and footbridges: the gravity weight bands of buildings say nothing about them. */
+const NOT_BUILDINGS = new Set(['shed', 'truss', 'footbridge']);
+
+/** A crane whose wheel load the app estimated from its capacity: the design rests on it until the maker's figure is in. */
+function craneEstimate(out: SeniorItem[]): void {
+  const spec = generatedSpec();
+  const crane = spec?.generator === 'shed' ? spec.params?.crane : null;
+  if (!crane?.capacityT || crane.wheelLoadKn) return;
+  out.push({ key: 'crane-estimated', status: 'warn', title: tp('senior.craneEstimated', { kn: estimatedWheelLoadKn(crane.capacityT), t: fmt(crane.capacityT, 1) }), why: t('senior.craneEstimatedWhy') });
+}
+
+function footbridge(out: SeniorItem[]): void {
+  const spec = generatedSpec();
   const span = spec?.generator === 'footbridge' ? spec.spanM ?? spec.params?.spanM : undefined;
   if (!span) return;
   const sag = (type: string) => {
@@ -254,6 +273,7 @@ export async function seniorReview(opts: { startingProfiles?: boolean } = {}): P
   const utilization = uiStore.analysisMode === 'pro' ? await steelChecks(out, opts.startingProfiles ?? false) : null;
   const deflection = deflections(out);
   footbridge(out);
+  craneEstimate(out);
   uplift(out);
   const w = weight(out);
   out.sort((a, b) => ORDER[a.status] - ORDER[b.status]);

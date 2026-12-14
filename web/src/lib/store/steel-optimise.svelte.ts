@@ -19,7 +19,7 @@ import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
 import { designCombinationsWithheld, stationDemandBasis } from './active-results';
 import { steelLengths } from '../engine/steel/flange-bracing';
-import { memberEndsFor } from '../engine/steel/tension-connection';
+import { memberEndsFor, weldedConnectionFor } from '../engine/steel/tension-connection';
 import { withTypicalEnds } from '../engine/steel/typical-ends';
 import { lightestPassing, seriesVerdicts, verdictFor, type OptimiseMember, type OptimiseResult, type CandidateVerdict, type OptimiseCriteria } from '../engine/steel/profile-optimise';
 import { deflectionChecks, type ServiceabilityRun } from './serviceability';
@@ -280,6 +280,18 @@ export function writeProfile(sectionId: number, elementIds: readonly number[], p
       const sid = sameAs(rotation)?.id ?? modelStore.addSection({ ...fields, rotation } as never);
       modelStore.updateElementSection(id, sid);
     }
+  }
+  restateWeldedEnds(elementIds, fields.shape, fields.h);
+}
+
+/** The members' declared welded ends, and an angle's E.5 loading, read for the shape they now take. */
+export function restateWeldedEnds(elementIds: readonly number[], shape: string | undefined, h: number | undefined): void {
+  for (const id of elementIds) {
+    const e = modelStore.elements.get(id);
+    if (!e) continue;
+    const c = weldedConnectionFor(e.tensionConnection, shape, h);
+    if (c === e.tensionConnection) continue;
+    modelStore.updateElement(id, { tensionConnection: c, angleCompression: shape === 'L' ? (e.angleCompression ?? { endCondition: 'e5aLong' }) : undefined });
   }
 }
 

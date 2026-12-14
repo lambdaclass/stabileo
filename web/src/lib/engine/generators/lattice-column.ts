@@ -273,7 +273,10 @@ function twinStepped(p: LatticeColumnParams, step: NonNullable<LatticeColumnPara
   }
   for (let i = 0; i < nLow; i++) members.push({ a: left[i]!, b: right[i]!, role: 'post', type: p.webContinuity });
   members.push({ a: left[nLow]!, b: shaft[0]!, role: 'post', type: 'frame' }, { a: shaft[0]!, b: right[nLow]!, role: 'post', type: 'frame' });
-  for (let i = 0; i < nLow; i++) {
+  // The shaft's load reaches the two legs along an inverted V: on the post alone it is a point load on a 0.7 m beam.
+  const vee = step.shaft === 'column' && nLow > 0;
+  if (vee) members.push({ a: shaft[0]!, b: left[nLow - 1]!, role: 'diagonal', type: p.webContinuity }, { a: shaft[0]!, b: right[nLow - 1]!, role: 'diagonal', type: p.webContinuity });
+  for (let i = 0; i < nLow - (vee ? 1 : 0); i++) {
     const up = p.lacing === 'parallel' ? true : i % 2 === 0;
     members.push(up
       ? { a: left[i]!, b: right[i + 1]!, role: 'diagonal', type: p.webContinuity }

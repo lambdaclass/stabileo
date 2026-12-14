@@ -527,3 +527,28 @@ export function presetConnection(p: TensionPreset, shape?: string): EndConnectio
       };
   }
 }
+
+const ANGLE_LEGS: ReadonlySet<ConnectedElements> = new Set(['legH', 'legB']);
+
+/**
+ * A welded end declared for one shape, read for another the member now takes: an angle welded by one
+ * leg becomes a rolled section welded by all its elements, and the reverse, as the draft's welded
+ * hypothesis states it for each. A bolted end, and a weld the shape still reads, stay as described.
+ */
+export function weldedEndFor(end: EndConnection | undefined, shape: string | undefined, legM?: number): EndConnection | undefined {
+  if (!end || end.kind !== 'welded' || !shape) return end;
+  const tube = shape === 'RHS' || shape === 'CHS';
+  if (shape === 'L') {
+    if (ANGLE_LEGS.has(end.connected)) return end;
+    const legMm = Math.round((legM ?? 0.05) * 1000);
+    return { kind: 'welded', connected: 'legH', weld: 'longitudinal', lengthMm: Math.max(80, Math.round((2 * legMm) / 10) * 10) };
+  }
+  if (ANGLE_LEGS.has(end.connected)) return { kind: 'welded', connected: 'all', weld: tube ? 'perimeter' : 'longitudinalAndTransverse' };
+  return end;
+}
+
+export function weldedConnectionFor(c: MemberTensionConnection | undefined, shape: string | undefined, legM?: number): MemberTensionConnection | undefined {
+  if (!c) return c;
+  const i = weldedEndFor(c.i, shape, legM), j = weldedEndFor(c.j, shape, legM);
+  return i === c.i && j === c.j ? c : { ...(i ? { i } : {}), ...(j ? { j } : {}) };
+}

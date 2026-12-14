@@ -161,6 +161,7 @@ const steelEn: Record<string, string> = {
   'generator.assume.craneOnInnerChord': "Each runway beam sits on the crane leg of the latticed column, simply supported from frame to frame.",
   'generator.assume.craneOnBracket': "Each runway beam sits on a column bracket, simply supported from frame to frame.",
   'generator.assume.craneLoadsMissing': "The crane's wheel load is missing: the crane is placed but carries no load. Ask the manufacturer for it.",
+  "generator.assume.craneWheelEstimated": "Without the manufacturer's wheel load, it was estimated from the capacity (0.95 times the lifted weight per wheel, as in the AISC Design Guide 7 example). Confirm it with the manufacturer's data sheet.",
   'generator.assume.multiSpanSharedColumns': "Adjacent spans share their interior columns; the trusses of two spans bear on those columns’ axis.",
   'generator.assume.latticeColumnFaceOnTruss': "Each latticed column has its outer face at the lattice beam’s end node: the beam bears on the outer chord only, and the inner chord stops one panel lower, braced up to that node.",
   'generator.assume.eaveBeamsContinuous': 'Eave beams continuous between frames.',

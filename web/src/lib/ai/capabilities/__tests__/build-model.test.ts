@@ -62,8 +62,8 @@ describe('validate snapshot', () => {
   });
   it('NEGATIVE: a new model may not name a section that is not listed, not even one the assistant calls the user\'s own values', () => {
     const named = (name: string) => ({ ...minimal(), sections: [[1, { id: 1, name, a: 0.0171, iz: 0.000416 }]] });
-    expect(() => validateSnapshot(named('W 14x90'))).toThrow('section 1: "W 14x90" is not a listed section');
-    expect(() => validateSnapshot(named('W 14x90'), { existingModel: true })).not.toThrow();
+    expect(() => validateSnapshot(named('XQ 999'))).toThrow('section 1: "XQ 999" is not a listed section');
+    expect(() => validateSnapshot(named('XQ 999'), { existingModel: true })).not.toThrow();
     expect(() => validateSnapshot(named('Custom (user values)'))).toThrow('section 1: "Custom (user values)" is not a listed section. The assistant only uses listed sections; define any other section in the app\'s section editor, then ask again naming it');
     expect(() => validateSnapshot(named('Custom (user values) 2'))).toThrow('is not a listed section');
   });

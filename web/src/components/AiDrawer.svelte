@@ -677,7 +677,16 @@
   // ─── Apply / Retry / Cancel ───
 
   async function handleApply() {
-    if (!chat.pendingDraft) return;
+    if (!chat.pendingDraft || chat.applying) return;
+    chat.applying = true;
+    try {
+      await applyDraft();
+    } finally {
+      chat.applying = false;
+    }
+  }
+
+  async function applyDraft() {
     finishReplay();
     const drafted = chat.messages[chat.pendingIndex];
     settleDraft(drafted, 'applied');
@@ -747,8 +756,11 @@
 
   const passLine = (p: SizingPass) => {
     const kg = (p.kg / 1000).toLocaleString(i18n.locale, { maximumFractionDigits: 1 });
-    if (!p.changed.length) return tp('sizing.passNone', { pass: p.pass, kg });
-    const changes = p.changed.map((c) => `${c.from} → ${c.to} (${tpn('senior.members', c.members)})`).join('; ');
+    if (!p.changed.length && !p.split.length) return tp('sizing.passNone', { pass: p.pass, kg });
+    const changes = [
+      ...p.changed.map((c) => `${c.from} → ${c.to} (${tpn('senior.members', c.members)})`),
+      ...p.split.map((x) => tp(x.why === 'lighter' ? 'sizing.splitLighter' : 'sizing.split', { name: x.name, moved: tpn('senior.members', x.moved), of: x.of })),
+    ].join('; ');
     return tp('sizing.pass', { pass: p.pass, changes, kg });
   };
 
@@ -772,8 +784,8 @@
       chat.messages.push({
         role: 'system',
         tone: run.failed ? 'error' : run.converged && !unresolved.length ? 'success' : 'warning',
-        text: run.failed ?? (run.converged ? tp('sizing.converged', { passes: run.passes.length, kg: kg.toLocaleString(i18n.locale, { maximumFractionDigits: 1 }) }) : tp('sizing.notConverged', { passes: run.passes.length })),
-        ...(unresolved.length ? { detail: tp('sizing.unresolved', { list: unresolved.map((u) => `${u.name} (${tpn('senior.members', u.members)}${u.ratio !== null ? `, ${u.ratio.toFixed(2)}` : ''})`).join('; ') }) } : {}),
+        text: run.failed ?? (run.converged ? tp(unresolved.length ? 'sizing.doneOpen' : 'sizing.done', { passes: run.passes.length, kg: kg.toLocaleString(i18n.locale, { maximumFractionDigits: 1 }) }) : tp('sizing.notConverged', { passes: run.passes.length })),
+        ...(unresolved.length ? { detail: tp('sizing.stuck', { list: unresolved.map((u) => `${u.name} (${tpn('senior.members', u.members)}${u.ratio !== null ? `, ${u.ratio.toFixed(2)}` : ''})`).join('; ') }) } : {}),
       });
       if (!run.failed) reviewInto(chat.messages.length - 1);
     } finally {
@@ -784,7 +796,7 @@
   }
 
   // Sizing and chat.comparing rewrite the model pass by pass: while either runs, nothing else may touch it.
-  const modelBusy = $derived(chat.comparing || chat.sizingIndex >= 0 || chat.reviewing);
+  const modelBusy = $derived(chat.comparing || chat.sizingIndex >= 0 || chat.reviewing || chat.applying);
 
   async function compareInto(index: number, spec: CompareSpec) {
     const at = chat.messages[index];
@@ -915,6 +927,7 @@
   });
 
   function handleCancel() {
+    if (chat.applying) return;
     settleDraft(chat.messages[chat.pendingIndex], 'discarded');
     aiTelemetry.discarded();
     finishReplay();
@@ -1351,8 +1364,8 @@
 
       {#if chat.pendingDraft}
         <div class="draft-actions">
-          <button class="draft-btn draft-apply" onclick={handleApply} disabled={!aiEnabled || editingDraft || chat.buildLoading} data-testid="ai-apply">{t('pro.apply')}</button>
-          <button class="draft-btn draft-cancel" onclick={handleCancel} disabled={chat.buildLoading} data-testid="ai-discard">{t('ai.draft.discard')}</button>
+          <button class="draft-btn draft-apply" onclick={handleApply} disabled={!aiEnabled || editingDraft || chat.buildLoading || chat.applying} data-testid="ai-apply">{t('pro.apply')}</button>
+          <button class="draft-btn draft-cancel" onclick={handleCancel} disabled={chat.buildLoading || chat.applying} data-testid="ai-discard">{t('ai.draft.discard')}</button>
         </div>
       {/if}
 

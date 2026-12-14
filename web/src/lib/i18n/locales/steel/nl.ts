@@ -131,6 +131,7 @@ const steelNl: Translations = {
   "generator.assume.craneOnInnerChord": "Elke kraanbaan ligt op de kraanpoot van de vakwerkkolom, vrij opgelegd van spant tot spant.",
   "generator.assume.craneOnBracket": "Elke kraanbaan ligt op een console van de kolom, vrij opgelegd van spant tot spant.",
   "generator.assume.craneLoadsMissing": "De wiellast van de rolbrug ontbreekt: de kraan staat erin maar draagt niets. Vraag hem op bij de fabrikant.",
+  "generator.assume.craneWheelEstimated": "Zonder de wiellast van de fabrikant is die geschat uit het hijsvermogen (0,95 keer de hijslast per wiel, zoals in het voorbeeld van AISC Design Guide 7). Bevestig hem met het gegevensblad van de fabrikant.",
   "generator.assume.multiSpanSharedColumns": "Aangrenzende beuken delen hun binnenkolommen; de spanten van twee beuken rusten op de as van die kolommen.",
   "generator.assume.latticeColumnFaceOnTruss": "Elke vakwerkkolom heeft haar buitenzijde bij de eindknoop van de vakwerkligger: de ligger rust alleen op de buitenste regel, en de binnenste regel eindigt een vak lager, met een diagonaal naar die knoop.",
   "generator.assume.eaveBeamsContinuous": "Gootliggers doorlopend tussen de spanten.",

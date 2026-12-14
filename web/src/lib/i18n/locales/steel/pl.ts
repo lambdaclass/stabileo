@@ -129,6 +129,7 @@ const steelPl: Translations = {
   "generator.assume.craneOnInnerChord": "Każda belka podsuwnicowa leży na gałęzi podsuwnicowej słupa kratowego, swobodnie podparta od ramy do ramy.",
   "generator.assume.craneOnBracket": "Każda belka podsuwnicowa leży na wsporniku słupa, swobodnie podparta od ramy do ramy.",
   "generator.assume.craneLoadsMissing": "Brak nacisku koła suwnicy: suwnica jest w modelu, ale bez obciążeń. Poproś producenta o dane.",
+  "generator.assume.craneWheelEstimated": "Bez nacisku koła od producenta oszacowano go z udźwigu (0,95 ciężaru podnoszonego na koło, jak w przykładzie AISC Design Guide 7). Potwierdź go w karcie producenta.",
   "generator.assume.multiSpanSharedColumns": "Sąsiednie nawy dzielą słupy wewnętrzne; kratownice dwóch naw opierają się w osi tych słupów.",
   "generator.assume.latticeColumnFaceOnTruss": "Każdy słup kratowy ma zewnętrzną ścianę w węźle końcowym kratownicy: kratownica opiera się tylko na pasie zewnętrznym, a pas wewnętrzny kończy się panel niżej, połączony krzyżulcem z tym węzłem.",
   "generator.assume.eaveBeamsContinuous": "Belki okapowe ciągłe między ramami.",

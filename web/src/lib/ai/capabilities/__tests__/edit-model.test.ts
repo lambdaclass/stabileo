@@ -64,6 +64,18 @@ describe('a change to part of a model written member by member', () => {
     expect(s.sections.find(([id]) => id === 2)![1].a).not.toBe(1);
   });
 
+  it('gives a member moved from an angle to an I its welded ends as the I is welded, so the checks can read them', () => {
+    const current = model() as Record<string, unknown>;
+    const leg = { kind: 'welded', connected: 'legH', weld: 'longitudinal', lengthMm: 100 };
+    current.sections = [...(current.sections as unknown[]), [2, { id: 2, name: 'L 50x50x5', a: 4.8e-4, iy: 1.1e-7, iz: 1.1e-7, h: 0.05, b: 0.05, shape: 'L' }]];
+    current.elements = (current.elements as Array<[number, Record<string, unknown>]>).map(([id, e]) => [id, id === 3 ? { ...e, sectionId: 2, tensionConnection: { i: leg, j: leg }, angleCompression: { endCondition: 'e5aLong' } } : e]);
+    const s = edit({ add_sections: [{ id: 3, name: 'HEB 160' }], update_elements: [{ id: 3, sectionId: 3 }] }, current).snapshot as Record<string, Array<[number, Record<string, unknown>]>>;
+    const e = s.elements.find(([id]) => id === 3)![1];
+    expect(e.tensionConnection).toEqual({ i: { kind: 'welded', connected: 'all', weld: 'longitudinalAndTransverse' }, j: { kind: 'welded', connected: 'all', weld: 'longitudinalAndTransverse' } });
+    expect(e.angleCompression).toBeUndefined();
+    expect(s.sections.find(([id]) => id === 3)![1]).toMatchObject({ name: 'HEB 160', shape: 'H' });
+  });
+
   it('moves nodes and changes members by id, only in the fields given', () => {
     const s = edit({ update_nodes: [{ id: 2, z: 7 }], update_elements: [{ id: 3, type: 'truss' }] }).snapshot as Record<string, Array<[number, Record<string, unknown>]>>;
     expect(s.nodes.find(([id]) => id === 2)![1]).toMatchObject({ x: 0, y: 0, z: 7 });

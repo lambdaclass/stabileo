@@ -91,6 +91,7 @@ export class AiChatSession {
   sizingNow = $state('');
   comparing = $state(false);
   reviewing = $state(false);
+  applying = $state(false);
   planFiles = $state<File[]>([]);
   readonly tray = new AttachmentTray();
   /** The sized model of each option, kept out of the reactive state: a model per row is heavy to track. */
@@ -109,7 +110,7 @@ export class AiChatSession {
   }
 
   get busy(): boolean {
-    return !!this.pendingDraft || this.buildLoading || this.comparing || this.reviewing || this.sizingIndex >= 0;
+    return !!this.pendingDraft || this.applying || this.buildLoading || this.comparing || this.reviewing || this.sizingIndex >= 0;
   }
 
   /** Keeps the conversation on this device a moment after it changes, and when the page goes away; started once, by the first panel shown. */

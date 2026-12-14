@@ -1,4 +1,4 @@
-import type { CraneInput } from './crane-loads';
+import { estimatedWheelLoadKn, type CraneInput } from './crane-loads';
 import { modelStore } from '../store/model.svelte';
 import { applyGeneratedModel } from '../store/generator-apply';
 import { GRAVITY_SELF_WEIGHT } from '../engine/analysis-settings';
@@ -127,8 +127,8 @@ function recordSite(site: Site, roofSlopeDeg: number): void {
  */
 function craneLoadsOf(p: ShedParams): CraneInput | null {
   const c = p.crane;
-  if (!c?.wheelLoadKn || !c.capacityT) return null;
-  return { capacityT: c.capacityT, wheelLoadKn: c.wheelLoadKn, ...(c.trolleyT ? { trolleyT: c.trolleyT } : {}), ...(c.wheelBaseM ? { wheelBaseM: c.wheelBaseM } : {}), ...(c.operation ? { operation: c.operation } : {}) };
+  if (!c?.capacityT) return null;
+  return { capacityT: c.capacityT, wheelLoadKn: c.wheelLoadKn || estimatedWheelLoadKn(c.capacityT), ...(c.trolleyT ? { trolleyT: c.trolleyT } : {}), ...(c.wheelBaseM ? { wheelBaseM: c.wheelBaseM } : {}), ...(c.operation ? { operation: c.operation } : {}) };
 }
 
 function placeShedLoads(spec: GeneratedSpec, topology: Topology): void {

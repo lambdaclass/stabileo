@@ -35,6 +35,11 @@ const G = 9.81;
 /** A wheel as a load over this length of beam, m: short enough to read as a point. */
 const WHEEL_PATCH = 0.1;
 
+/** Largest static wheel load estimated from the capacity alone: 0.95 kN per kN lifted, as in the AISC Design Guide 7 example (20 t, 21 m, cab). */
+export function estimatedWheelLoadKn(capacityT: number): number {
+  return Math.round(0.95 * capacityT * G);
+}
+
 export function craneImpact(op: CraneInput['operation']): number {
   return op === 'pendant' ? 0.1 : 0.25;
 }

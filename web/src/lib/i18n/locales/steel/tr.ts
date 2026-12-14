@@ -154,6 +154,7 @@ const steelTr: Translations = {
   'generator.assume.craneOnInnerChord': "Her kren yolu kirişi kafes kolonun kren ayağına oturur, çerçeveden çerçeveye basit mesnetlidir.",
   'generator.assume.craneOnBracket': "Her kren yolu kirişi kolon konsoluna oturur, çerçeveden çerçeveye basit mesnetlidir.",
   'generator.assume.craneLoadsMissing': "Kren tekerlek yükü eksik: kren yerleştirildi ama yük taşımıyor. Üreticiden isteyin.",
+  "generator.assume.craneWheelEstimated": "Üreticinin teker yükü olmadığından kapasiteden tahmin edildi (teker başına kaldırılan yükün 0,95 katı, AISC Design Guide 7 örneğindeki gibi). Üreticinin veri sayfasıyla doğrulayın.",
   'generator.assume.multiSpanSharedColumns': "Bitişik açıklıklar iç kolonlarını paylaşır; iki açıklığın kafes kirişleri bu kolonların aksına oturur.",
   'generator.assume.latticeColumnFaceOnTruss': "Her kafes kolonun dış yüzü kafes kirişin uç düğümündedir: kiriş yalnız dış başlığa oturur, iç başlık bir panel aşağıda biter ve o düğüme kadar çaprazlanır.",
   'generator.assume.eaveBeamsContinuous': 'Saçak kirişleri çerçeveler arasında sürekli.',

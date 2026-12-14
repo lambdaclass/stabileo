@@ -84,7 +84,7 @@ describe('edit executor', () => {
 
   it('refuses an unknown section, filter or element instead of guessing', () => {
     const snap = makeFrame();
-    expect(() => applyEdit({ action: 'change_section', params: { section: 'W 14x90' } }, snap)).toThrow("Unknown section 'W 14x90'");
+    expect(() => applyEdit({ action: 'change_section', params: { section: 'XQ 999' } }, snap)).toThrow("Unknown section 'XQ 999'");
     expect(() => applyEdit({ action: 'change_section', params: { section: 'HEB 400', element_filter: 'brace' } }, snap)).toThrow("Unknown element_filter 'brace'");
     expect(() => applyEdit({ action: 'change_section', params: { section: 'HEB 400', element_ids: [1, 42] } }, snap)).toThrow('Element 42 not found');
     expect(arr(snap, 'sections').map((x) => x[1].name)).toEqual(['IPE 300', 'HEB 300']);

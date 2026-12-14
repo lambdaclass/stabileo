@@ -131,6 +131,7 @@ const steelHu: Translations = {
   "generator.assume.craneOnInnerChord": "Minden darupálya-tartó a rácsos oszlop darulábára fekszik fel, keretről keretre kéttámaszúként.",
   "generator.assume.craneOnBracket": "Minden darupálya-tartó az oszlop konzoljára fekszik fel, keretről keretre kéttámaszúként.",
   "generator.assume.craneLoadsMissing": "Hiányzik a daru kerékterhe: a daru a modellben van, de nem kap terhet. Kérje el a gyártótól.",
+  "generator.assume.craneWheelEstimated": "A gyártói kerékteher hiányában a teherbírásból becsültük (kerekenként az emelt teher 0,95-szöröse, mint az AISC Design Guide 7 példájában). Erősítsd meg a gyártó adatlapjával.",
   "generator.assume.multiSpanSharedColumns": "A szomszédos hajók közösek a belső oszlopokon; két hajó rácsos tartói ezen oszlopok tengelyére támaszkodnak.",
   "generator.assume.latticeColumnFaceOnTruss": "Minden rácsos oszlop külső síkja a rácsos tartó végcsomópontjában van: a tartó csak a külső övre támaszkodik, a belső öv egy mezővel lejjebb végződik, rácsozással felkötve ehhez a csomóponthoz.",
   "generator.assume.eaveBeamsContinuous": "Az ereszgerendák folytonosak a keretek között.",

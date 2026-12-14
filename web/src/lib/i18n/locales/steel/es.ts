@@ -169,6 +169,7 @@ const steelEs: Record<string, string> = {
   'generator.assume.craneOnInnerChord': "Cada viga portagrúa apoya sobre la pata de grúa de la columna reticulada, simplemente apoyada de pórtico a pórtico.",
   'generator.assume.craneOnBracket': "Cada viga portagrúa apoya sobre una ménsula de la columna, simplemente apoyada de pórtico a pórtico.",
   'generator.assume.craneLoadsMissing': "Falta la carga por rueda del puente grúa: la grúa quedó armada pero sin cargas. Pedila al fabricante.",
+  "generator.assume.craneWheelEstimated": "Sin la carga por rueda del fabricante, se estimó con la capacidad (0,95 veces el peso izado por rueda, como el ejemplo de la Guía de Diseño 7 de AISC). Confirmala con la hoja del fabricante.",
   'generator.assume.multiSpanSharedColumns': "Las naves contiguas comparten sus columnas interiores; las cabriadas de dos naves apoyan en el eje de esas columnas.",
   'generator.assume.latticeColumnFaceOnTruss': "Cada columna reticulada tiene su cara exterior en el nodo extremo de la viga reticulada: la viga apoya sólo en el cordón exterior, y el cordón interior termina un panel más abajo, triangulado hasta ese nodo.",
   'generator.assume.eaveBeamsContinuous': 'Vigas de borde continuas entre pórticos.',

@@ -13,12 +13,20 @@ import { sectionGroups, writeProfile } from '../store/steel-optimise.svelte';
 import { searchGroups, verdictGroups } from './group-jobs';
 import { deflectionChecks } from '../store/serviceability';
 import { tp } from '../i18n';
+import type { ProfileFamily, SteelProfile } from '../data/steel-profiles';
+import type { OptimiseResult } from '../engine/steel/profile-optimise';
+import type { SectionGroup } from '../store/steel-optimise.svelte';
+import type { ServiceabilityRun } from '../store/serviceability';
 
 export interface SizingChange { from: string; to: string; members: number }
+
+export interface SizingSplit { name: string; moved: number; of: number; why: 'beyond' | 'lighter' }
 
 export interface SizingPass {
   pass: number;
   changed: SizingChange[];
+  /** Members no profile of their family passes, moved to a section of their own so the rest are sized without them. */
+  split: SizingSplit[];
   /** Sections no catalogue profile of their family passes, with the best ratio found. */
   unresolved: Array<{ name: string; members: number; ratio: number | null; elementIds: number[] }>;
   kg: number;
@@ -32,7 +40,20 @@ export interface SizingRun {
   worst?: number;
 }
 
-export const MAX_SIZING_PASSES = 6;
+export const MAX_SIZING_PASSES = 12;
+
+/** Where a section no profile of its family passes looks next: stiffer rolled shapes a shop builds the same member with. */
+const WIDER: Partial<Record<ProfileFamily, ProfileFamily[]>> = {
+  L: ['UPN', 'IPE', 'HEA', 'HEB'],
+  UPN: ['IPE', 'HEA', 'HEB'],
+  UPE: ['IPE', 'HEA', 'HEB'],
+  IPN: ['IPE', 'HEA', 'HEB'],
+  IPE: ['HEA', 'HEB', 'HEM'],
+  HEA: ['HEB', 'HEM'],
+  HEB: ['HEM'],
+};
+
+export const widerFamilies = (family: string): ProfileFamily[] => WIDER[family as ProfileFamily] ?? [];
 
 
 /** Steel weight of the model's members, kg. */
@@ -88,10 +109,12 @@ async function sizingPasses(onPass: (p: SizingPass) => void, maxPasses: number, 
   const passes: SizingPass[] = [];
   let certifyAll = false;
   const history: SizingHistory = { had: new Map(), settled: new Set() };
+  const examined = new Set<number>();
   for (let pass = 1; pass <= maxPasses; pass++) {
     const solved = await runGlobalSolve();
     if (!solved || (solved as { ok?: boolean }).ok === false) return { passes, converged: false, failed: tp('sizing.solveFailed', {}) };
-    const picks: Array<{ sectionId: number; elementIds: number[]; to: import('../data/steel-profiles').SteelProfile; from: string }> = [];
+    const picks: Array<{ sectionId: number; elementIds: number[]; to: SteelProfile; from: string }> = [];
+    const split: SizingSplit[] = [];
     const unresolved: SizingPass['unresolved'] = [];
     const groups = sectionGroups();
     // Each group's members are read off the model here; the searches run side by side in the pool.
@@ -106,18 +129,38 @@ async function sizingPasses(onPass: (p: SizingPass) => void, maxPasses: number, 
       const r = results[k];
       if (!r) continue;
       if (!r.chosen) {
-        unresolved.push({ name: g.profile.name, members: g.elementIds.length, ratio: r.best?.ratio ?? null, elementIds: g.elementIds });
+        const outcome = await beyondFamily(g, r, !certifyAll, deflections);
+        if ('moved' in outcome) {
+          const twin = splitOff(g.sectionId, outcome.moved);
+          if (twin !== null) examined.add(twin);
+          split.push({ name: g.profile.name, moved: outcome.moved.length, of: g.elementIds.length, why: 'beyond' });
+          continue;
+        }
+        if (!outcome.chosen) {
+          unresolved.push({ name: g.profile.name, members: g.elementIds.length, ratio: outcome.best?.ratio ?? r.best?.ratio ?? null, elementIds: g.elementIds });
+          continue;
+        }
+        if (takesProfile(history, g.sectionId, g.profile, outcome.chosen.profile)) picks.push({ sectionId: g.sectionId, elementIds: g.elementIds, to: outcome.chosen.profile, from: g.profile.name });
         continue;
       }
       const to = r.chosen.profile;
       const changes = g.elementIds.some((id) => modelStore.sections.get(modelStore.elements.get(id)!.sectionId)?.name !== to.name);
       if (changes && takesProfile(history, g.sectionId, g.profile, to)) picks.push({ sectionId: g.sectionId, elementIds: g.elementIds, to, from: g.profile.name });
     }
+    // Read on this pass's results, so before any split of it changes the model.
+    if (!split.length && (pass === 2 || !picks.length)) {
+      const settled = groups.filter((g) => !picks.some((p) => p.sectionId === g.sectionId));
+      for (const s of await lighterMembers(settled, examined, !certifyAll, deflections, unresolved).catch(() => [])) {
+        const twin = splitOff(s.g.sectionId, s.moved);
+        if (twin !== null) examined.add(twin);
+        split.push({ name: s.g.profile.name, moved: s.moved.length, of: s.g.elementIds.length, why: 'lighter' });
+      }
+    }
     if (picks.length) modelStore.batch(() => { for (const p of picks) writeProfile(p.sectionId, p.elementIds, p.to, true); });
-    const report: SizingPass = { pass, changed: picks.map((p) => ({ from: p.from, to: p.to.name, members: p.elementIds.length })), unresolved, kg: steelWeightKg() };
+    const report: SizingPass = { pass, changed: picks.map((p) => ({ from: p.from, to: p.to.name, members: p.elementIds.length })), split, unresolved, kg: steelWeightKg() };
     passes.push(report);
     onPass(report);
-    if (picks.length) continue;
+    if (picks.length || split.length) continue;
     // Nothing changes: certify each section as it stands, after a screened pass and after a full one.
     const held = sectionGroups();
     const heldDeflections = deflectionChecks(held.flatMap((g) => g.elementIds));
@@ -140,4 +183,59 @@ async function sizingPasses(onPass: (p: SizingPass) => void, maxPasses: number, 
   // The last pass changed sections: the results on hand are of the ones before it.
   await runGlobalSolve();
   return { passes, converged: false };
+}
+
+/**
+ * A group its family cannot pass. The members its family's best still fails, when they are not all
+ * of them, go to a section of their own: a few members must not size the many. A group failing whole
+ * is searched in the stiffer families (`WIDER`); what none passes asks for a change of scheme.
+ */
+async function beyondFamily(g: SectionGroup, r: OptimiseResult, screenOnly: boolean, deflections: ServiceabilityRun): Promise<{ moved: number[] } | Pick<OptimiseResult, 'chosen' | 'best'>> {
+  if (r.best && g.elementIds.length > 1) {
+    const best = r.best.profile;
+    const each = await verdictGroups(g.elementIds.map((id) => ({ ...g, profile: best, elementIds: [id] })), { deflection: true }, { screen: screenOnly, deflections });
+    const moved = g.elementIds.filter((_, k) => each[k] && !each[k]!.passes && !each[k]!.memberRefusal);
+    if (moved.length && moved.length < g.elementIds.length) return { moved };
+  }
+  const families = widerFamilies(g.profile.family);
+  if (!families.length) return { chosen: null, best: r.best };
+  const [wider] = await searchGroups([g], { deflection: true, families }, { screenOnly, deflections });
+  return wider ?? { chosen: null, best: r.best };
+}
+
+/** The members moved to a copy of their section, which the next pass sizes on its own. */
+function splitOff(sectionId: number, ids: readonly number[]): number | null {
+  const sec = modelStore.sections.get(sectionId);
+  if (!sec) return null;
+  const { id: _, ...copy } = JSON.parse(JSON.stringify(sec)) as typeof sec;
+  let twin: number | null = null;
+  modelStore.batch(() => {
+    twin = modelStore.addSection(copy);
+    for (const id of ids) modelStore.updateElementSection(id, twin!);
+  });
+  return twin;
+}
+
+/** A member this far under the ratio its group's most demanded ones set is sized by them for nothing. */
+const LIGHT = 0.35;
+const DEMANDED = 0.6;
+const FEWEST_MOVED = 4;
+
+/**
+ * Once the passes settle, each section looked at once: when most of its members work far below the
+ * few that set its profile, those go to a section of their own, which the next pass makes lighter.
+ */
+async function lighterMembers(groups: readonly SectionGroup[], examined: Set<number>, screen: boolean, deflections: ServiceabilityRun, unresolved: SizingPass['unresolved']): Promise<Array<{ g: SectionGroup; moved: number[] }>> {
+  const looked = groups.filter((g) => !examined.has(g.sectionId) && g.elementIds.length >= 2 * FEWEST_MOVED && !unresolved.some((u) => u.elementIds[0] === g.elementIds[0]));
+  for (const g of looked) examined.add(g.sectionId);
+  const out: Array<{ g: SectionGroup; moved: number[] }> = [];
+  for (const g of looked) {
+    const each = await verdictGroups(g.elementIds.map((id) => ({ ...g, elementIds: [id] })), { deflection: true }, { screen, deflections });
+    const ratios = each.map((v) => (v && !v.memberRefusal ? v.ratio : null));
+    if (ratios.some((r) => r === null)) continue;
+    const top = Math.max(...(ratios as number[]));
+    const moved = g.elementIds.filter((_, k) => ratios[k]! < LIGHT);
+    if (top >= DEMANDED && moved.length >= FEWEST_MOVED && moved.length < g.elementIds.length) out.push({ g, moved });
+  }
+  return out;
 }

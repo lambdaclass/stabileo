@@ -16,6 +16,7 @@ import { initSolver } from '../../engine/wasm-solver';
 import { runGlobalSolve } from '../../engine/live-calc';
 import { deflectionChecks } from '../../store/serviceability';
 import { seniorReview } from '../../review/senior-review';
+import { aiProvenance } from '../ai-provenance';
 import { toolDefinitions } from '../capabilities/registry';
 import { buildPromptParts } from '../capabilities/build-model';
 import { candidateSection, catalogueProfileOf, membersFor } from '../../store/steel-optimise.svelte';
@@ -312,11 +313,26 @@ describe('an overhead crane\'s loads', () => {
     expect(modelStore.model.combinations.some((k) => k.factors.some((f) => crane.some((c) => c.id === f.caseId)))).toBe(true);
   });
 
-  it('are not invented without the manufacturer\'s wheel load: the crane stands unloaded and the draft says so', () => {
+  it('without the manufacturer\'s wheel load, take one estimated from the capacity, say so in the draft and warn in the review until it is given', async () => {
     const { spec } = parseShed({ ...CRANE, crane: { rail_height_m: 6.5, capacity_t: 10 } });
     const placed = placeGenerated(spec, '2026-12-08T10:00:00Z');
-    expect(casesOf('L')).toHaveLength(0);
-    expect(placed.assumptionKeys).toContain('generator.assume.craneLoadsMissing');
+    const crane = casesOf('L');
+    expect(crane).toHaveLength(4);
+    expect(resultant(crane[0]!.id).z).toBeCloseTo(-2 * 2 * 93 * 1.25, 3);
+    expect(placed.assumptionKeys).toContain('generator.assume.craneWheelEstimated');
+    expect(placed.assumptionKeys).not.toContain('generator.assume.craneLoadsMissing');
+    modelStore.model.provenance = aiProvenance({ assistant: 'Stabileo AI', request: 'a shed with a crane', assumptions: [], params: spec as unknown as Record<string, unknown>, atIso: '2026-12-08T10:00:00Z' });
+    expect(await runGlobalSolve()).toMatchObject({ ok: true });
+    const r = await seniorReview();
+    expect(r.items.find((i) => i.key === 'crane-estimated')).toMatchObject({ status: 'warn' });
+    expect(r.items.find((i) => i.title.includes('93 kN'))).toBeTruthy();
+    expect(r.items.some((i) => i.key.startsWith('sanity-weight_per_area'))).toBe(false);
+  });
+
+  it('given the wheel load, the review asks for nothing about it', async () => {
+    place(CRANE);
+    expect(await runGlobalSolve()).toMatchObject({ ok: true });
+    expect((await seniorReview()).items.some((i) => i.key === 'crane-estimated')).toBe(false);
   });
 
   it('solves with the crane patterns in the combinations', async () => {
