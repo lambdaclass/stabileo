@@ -12,6 +12,7 @@ const REVIEW_NOTE = /First version|Primera versión|Primeira versão|Erste Versi
 
 for (const locale of BUILD_PUBLIC_LOCALES) {
   test(`@smoke no research page shows a first-version or review-round note in ${locale}`, async ({ page }) => {
+    test.setTimeout(2_000 * (EXPERIMENTS.length + 1));
     for (const path of ['/research', ...EXPERIMENTS.map((e) => e.path)]) {
       await page.goto(`/${locale}${path}/`);
       await expect(page.locator('h1').first()).toBeVisible();
