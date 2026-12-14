@@ -1,0 +1,51 @@
+Dual License — Code & Formal Proofs (MIT) / Manuscripts & Figures (CC-BY-4.0)
+==============================================================================
+
+Copyright (c) 2026 Federico Carrone, Bautista Chesta, and Diego Kingston
+
+------------------------------------------------------------------------------
+1. MIT License (Lean 4 Proofs, Native Verifiers, Python/Rust Code, CLI, Benchmarks)
+------------------------------------------------------------------------------
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+------------------------------------------------------------------------------
+2. Creative Commons Attribution 4.0 International (CC BY 4.0)
+   (Manuscripts in papers/*/ and book/, SVG Figures, and Documentation)
+------------------------------------------------------------------------------
+
+All manuscripts, monograph chapters, tables, and vector figures are licensed
+under the Creative Commons Attribution 4.0 International License (CC BY 4.0):
+https://creativecommons.org/licenses/by/4.0/
+
+You are free to share (copy and redistribute in any medium or format) and adapt
+(remix, transform, and build upon the material for any purpose, even
+commercially), provided you give appropriate credit to Federico Carrone,
+Bautista Chesta, and Diego Kingston, provide a link to the license, and
+indicate if changes were made.
+
+------------------------------------------------------------------------------
+3. Third-Party Seismic Waveform Provenance (earthquake-benchmark/)
+------------------------------------------------------------------------------
+
+Real strong-motion accelerograms in earthquake-benchmark/data/ were retrieved
+from five public institutional archives (INGV/ORFEUS ESM v3.0, GeoNet New
+Zealand, EarthScope/IRIS, SCEDC Caltech, and NCEDC UC Berkeley) and remain
+subject to their respective open-data attribution terms documented in
+earthquake-benchmark/data/catalog_manifest.json.

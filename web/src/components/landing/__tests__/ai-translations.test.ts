@@ -12,7 +12,7 @@ describe('the landing AI section copy', () => {
   it('holds every key the section reads, and the points it builds at runtime', () => {
     const literal = [...source.matchAll(/t\('(landingAi\.[A-Za-z0-9]+)'\)/g)].map((m) => m[1]);
     const points = [...source.matchAll(/'(aiPt\d)'/g)].map((m) => `landingAi.${m[1]}`);
-    expect(points).toHaveLength(4);
+    expect(points).toHaveLength(5);
     for (const key of [...literal, ...points]) expect(english, key).toContain(key);
     expect(new Set([...literal, ...points])).toEqual(new Set(english));
   });

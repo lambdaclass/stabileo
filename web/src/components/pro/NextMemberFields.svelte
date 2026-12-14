@@ -37,7 +37,7 @@
   .nmf select {
     width: 8.5rem;
     padding: 1px 5px;
-    background: var(--st-ink); color: var(--st-text);
+    background: var(--st-bg); color: var(--st-text);
     border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius);
     font: inherit;
     text-overflow: ellipsis;

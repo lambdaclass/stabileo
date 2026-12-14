@@ -44,7 +44,10 @@
  * cases the regulation generator makes (the same forces on every node of a level, mirrored),
  * and a statement about any case loaded by hand, which the option says where it is offered.
  */
-import { isCombinationGroup } from './combination-rules';
+import { isCombinationGroup, resolveCombinationAction, usesLegacyFlatRoofSnow } from './combination-rules';
+import { EngineCheckError } from '../engine-unavailable';
+import { sumCombinationFactors } from '../wasm-solver';
+import type { AnalysisSettings } from '../analysis-settings';
 import { EngineMessageError, msg } from '../../codes/message';
 import type { LoadCombinationSpec, LoadSymbol, CombinationInputs } from '../../codes/cirsoc101/combinations';
 
@@ -99,8 +102,8 @@ export interface CaseCombination {
 }
 
 /** Which load symbols the model has cases for. */
-export function presentSymbols(cases: ReadonlyArray<{ type?: string; includes?: ReadonlyArray<unknown> }>): CombinationInputs['present'] {
-  const has = (s: LoadSymbol) => cases.some((c) => symbolOfCase(c) === s);
+export function presentSymbols(cases: readonly CombinationSymbolCase[]): CombinationInputs['present'] {
+  const has = (s: LoadSymbol) => cases.some((c) => combinationSymbol(c) === s);
   return { L: has('L'), Lr: has('Lr'), S: has('S'), R: has('R'), W: has('W'), E: has('E'), F: has('F'), H: has('H'), Wa: has('Wa'), T: has('T') };
 }
 
@@ -141,12 +144,57 @@ export interface CombinationCase {
   pattern?: boolean;
   includes?: ReadonlyArray<unknown>;
   snowBasis?: 'flatRoof';
+  autoLoadsRetired?: true;
+}
+
+type CombinationSymbolCase = Pick<CombinationCase, 'type' | 'includes' | 'autoLoadsRetired'>;
+
+type DirectEffectsModel<C> = {
+  loadCases: readonly C[];
+  loads: ReadonlyArray<{ data: { caseId?: unknown } & Record<string, unknown> }>;
+  analysis?: Pick<AnalysisSettings, 'selfWeight'>;
+};
+
+export function loadCasesWithDirectEffects({
+  loadCases, loads, analysis,
+}: DirectEffectsModel<{ id: number; spectral?: unknown; notional?: unknown }>): Set<number> {
+  const ids = new Set([
+    ...(analysis?.selfWeight ?? []).map(row => row.caseId),
+    ...loadCases.filter(c => c.spectral !== undefined || c.notional !== undefined).map(c => c.id),
+  ]);
+  for (const { data } of loads) {
+    if (data.caseId == null) ids.add(1);
+    else if (typeof data.caseId === 'number') ids.add(data.caseId);
+  }
+  return ids;
+}
+
+export function eligibleCombinationCase<C extends { autoLoadsRetired?: true }>(c: C, hasDirectEffects = false): Omit<C, 'autoLoadsRetired'> | undefined {
+  if (c.autoLoadsRetired !== true) return c;
+  if (hasDirectEffects) return { ...c, autoLoadsRetired: undefined };
+  return undefined;
+}
+
+export function modelCombinationCases<C extends CombinationCase & { spectral?: unknown; notional?: unknown }>(
+  model: DirectEffectsModel<C>,
+): readonly Omit<C, 'autoLoadsRetired'>[] {
+  if (!model.loadCases.some(c => c.autoLoadsRetired === true)) return model.loadCases;
+  const occupied = loadCasesWithDirectEffects(model);
+  return model.loadCases.flatMap(c => {
+    const eligible = eligibleCombinationCase(c, occupied.has(c.id));
+    return eligible ? [eligible] : [];
+  });
+}
+
+function combinationSymbol(c: CombinationSymbolCase): LoadSymbol | null {
+  const eligible = eligibleCombinationCase(c);
+  return eligible ? symbolOfCase(eligible) : null;
 }
 
 function casesBySymbol(cases: readonly CombinationCase[]): Map<LoadSymbol, CombinationCase[]> {
   const bySymbol = new Map<LoadSymbol, CombinationCase[]>();
   for (const c of cases) {
-    const symbol = symbolOfCase(c);
+    const symbol = combinationSymbol(c);
     if (!symbol) continue;
     const matching = bySymbol.get(symbol);
     if (matching) matching.push(c);
@@ -171,9 +219,11 @@ export function symbolsByAlternativeSet(
 
 type CasePick = { factors: CaseCombination['factors']; label: string; direction?: DirectionalSymbol };
 type CaseChoice = { loadCase: CombinationCase; symbol: LoadSymbol; factors: number[]; allowPattern: boolean };
-type ChoiceSlot = { choices: Map<number, CaseChoice>; directional: boolean };
+type ChoiceKind = { kind: 'direction'; direction: DirectionalSymbol } | { kind: 'alternatives'; set: string };
+type ChoiceSlot = ChoiceKind & { choices: Map<number, CaseChoice> };
+type PickSlot = (ChoiceKind | { kind: 'plain' }) & { picks: CasePick[] };
 
-function choicePicks({ choices, directional }: ChoiceSlot, opts: ExpandOptions): CasePick[] {
+function choicePicks({ choices, kind }: ChoiceSlot, opts: ExpandOptions): CasePick[] {
   const candidates = [...choices.values()];
   const wholeSymbols = new Set(candidates.filter(({ loadCase }) => !loadCase.pattern).map(({ symbol }) => symbol));
   const eligible = candidates.filter(({ loadCase, symbol, allowPattern }) =>
@@ -189,33 +239,67 @@ function choicePicks({ choices, directional }: ChoiceSlot, opts: ExpandOptions):
       direction,
     }));
   });
-  return picks.length === 1 && (directional || eligible[0]?.loadCase.snowBasis !== 'flatRoof')
+  return picks.length === 1 && (kind === 'direction' || eligible[0]?.loadCase.snowBasis !== 'flatRoof')
     ? [{ ...picks[0]!, label: '' }]
     : picks;
 }
 
-function combineChoiceSlots(slots: readonly CasePick[][]): CasePick[][] {
-  const directionsBySlot = slots.map(slot => new Set(slot.map(pick => pick.direction)));
+function combineChoiceSlots(slots: readonly PickSlot[], rule: string): CasePick[][] {
   const directionSlots = new Map<DirectionalSymbol, number>();
-  for (const directions of directionsBySlot) {
-    for (const direction of directions) {
+  for (const slot of slots) {
+    for (const direction of new Set(slot.picks.map(pick => pick.direction))) {
       if (direction) directionSlots.set(direction, (directionSlots.get(direction) ?? 0) + 1);
     }
   }
   let selections: { picks: CasePick[]; omitted: DirectionalSymbol[] }[] = [{ picks: [], omitted: [] }];
-  for (const [i, slot] of slots.entries()) {
-    const directions = [...directionsBySlot[i]!];
-    const omittable = directions.every(direction => direction !== undefined)
-      && directions.every(direction => (directionSlots.get(direction) ?? 0) > 1)
-      ? directions : undefined;
+  for (const slot of slots) {
+    const substitute = slot.kind === 'direction' && (directionSlots.get(slot.direction) ?? 0) > 1
+      ? slot.direction : undefined;
     selections = selections.flatMap(({ picks, omitted }) => {
-      const choices = slot.filter(pick => !pick.direction || !picks.some(p => p.direction === pick.direction))
+      const choices = slot.picks.filter(pick => !pick.direction || !picks.some(p => p.direction === pick.direction))
         .map(pick => ({ picks: [...picks, pick], omitted }));
-      return omittable ? [...choices, { picks, omitted: [...omitted, ...omittable] }] : choices;
+      return substitute ? [...choices, { picks, omitted: [...omitted, substitute] }] : choices;
     });
   }
-  return selections.filter(({ picks, omitted }) => omitted.every(direction => picks.some(pick => pick.direction === direction)))
+  const complete = selections.filter(({ picks, omitted }) => omitted.every(direction => picks.some(pick => pick.direction === direction)))
     .map(({ picks }) => picks);
+  const required = slots.filter(slot => slot.kind === 'alternatives');
+  if (required.length === 0) return complete;
+  const covered = new Set<CasePick>();
+  for (const picks of complete) for (const pick of picks) covered.add(pick);
+  for (const slot of required) {
+    if (complete.length === 0 || slot.picks.some(pick => !covered.has(pick))) {
+      throw new EngineMessageError(msg('combos.refused.alternativeSet', { rule, set: slot.set }));
+    }
+  }
+  return complete;
+}
+
+type ResolvedAction = { id: number; symbol: LoadSymbol; cases: CombinationCase[] };
+type ResolvedTerm = { action: ResolvedAction; factor: number };
+type ActiveAction = ResolvedAction & { magnitude: number };
+
+function activeActions(terms: readonly ResolvedTerm[], actions: readonly ResolvedAction[], rule: string): Map<number, ActiveAction> {
+  const factors = terms.map(({ action, factor }) => ({ caseId: action.id, factor }));
+  let totals: ReturnType<typeof sumCombinationFactors>;
+  try {
+    totals = sumCombinationFactors(factors);
+  } catch (error) {
+    if (!(error instanceof EngineCheckError)) throw error;
+    throw new EngineMessageError(msg('combos.refused.factorTotal', { rule }));
+  }
+  const active = new Map<number, ActiveAction>();
+  for (const { caseId, factor } of totals) {
+    if (factor !== 0) active.set(caseId, { ...actions[caseId]!, magnitude: Math.abs(factor) });
+  }
+  return active;
+}
+
+function principalPatternActions(actions: readonly ActiveAction[]): ActiveAction[] {
+  const variable = actions.filter(action => VARIABLE.has(action.symbol));
+  const principal = variable.reduce((largest, { magnitude }) => Math.max(largest, magnitude), 0);
+  return variable.filter(({ magnitude, symbol, cases }) =>
+    magnitude >= principal - 1e-9 && !isDirectional(symbol) && cases.some(c => c.pattern));
 }
 
 export function expandCombinations(
@@ -242,19 +326,23 @@ export function expandCombinations(
       const retained = retainedBySymbol.get(symbol);
       if (retained) availableBySymbol.set(symbol, [...(bySymbol.get(symbol) ?? []), ...retained]);
     }
-    const activeTerms = spec.terms.filter((t) => t.factor !== 0);
-    const legacyFlatRoof = spec.notes?.some(n => n.key === 'loads.cirsoc101.note.snowAsFlatRoof');
+    const nonzeroTerms = spec.terms.filter((t) => t.factor !== 0);
+    const legacyFlatRoof = usesLegacyFlatRoofSnow(spec.notes);
     const seismic = hasSeismicProvenance(spec);
-    const selected = new Map(activeTerms.map(t => {
+    const resolvedActions: ResolvedAction[] = [];
+    const actionsByKey = new Map<string, ResolvedAction>();
+    const resolvedTerms = nonzeroTerms.map(t => {
       if (t.snowBasis && t.symbol !== 'S') throw new EngineMessageError(msg('snow.refused.flatRoofCase'));
       if (t.symbol === 'S' && !t.snowBasis && legacyFlatRoof && seismic) throw new EngineMessageError(msg('snow.refused.legacyCombination'));
+      const { key, snowBasis: basis } = resolveCombinationAction(t, legacyFlatRoof);
+      const known = actionsByKey.get(key);
+      if (known) return { action: known, factor: t.factor };
       const available = availableBySymbol.get(t.symbol) ?? [];
       const named = namedGroups.get(t.symbol);
       const all = t.group === undefined
         ? available.filter(c => c.group === undefined || !named?.has(c.group))
         : available.filter(c => c.group === t.group);
       if (t.group !== undefined && all.length === 0) throw unresolvedGroup(t.symbol, t.group);
-      const basis = t.snowBasis ?? (t.symbol === 'S' && legacyFlatRoof ? 'flatRoof' : undefined);
       const matching = all.filter(c => t.symbol !== 'S' || c.snowBasis === basis);
       const missingSnowCase = basis === 'flatRoof' ? msg('snow.refused.flatRoofCase') : msg('snow.refused.physicalCase');
       if (t.symbol === 'S') {
@@ -267,54 +355,75 @@ export function expandCombinations(
         if (counterparts.some(c => !covered(c))) throw new EngineMessageError(missingSnowCase);
       }
       if ((basis === 'flatRoof' || all.length > 0) && !matching.length) throw new EngineMessageError(missingSnowCase);
-      return [t, matching] as const;
-    }));
-    const casesFor = (t: (typeof activeTerms)[number]) => selected.get(t)!;
-    const terms = activeTerms.filter(t => casesFor(t).length > 0);
-    if (activeTerms.some(t => !availableBySymbol.has(t.symbol))) continue;
-    const principal = Math.max(0, ...terms.filter((t) => VARIABLE.has(t.symbol)).map((t) => Math.abs(t.factor)));
-    const arranged = (t: (typeof terms)[number]) => !isDirectional(t.symbol) && casesFor(t).some((c) => c.pattern);
-    const tied = terms.flatMap((t, i) => (VARIABLE.has(t.symbol) && Math.abs(t.factor) >= principal - 1e-9 && arranged(t) ? [i] : []));
-    const alternativeSymbols = symbolsByAlternativeSet(terms.flatMap(casesFor));
-    const slotsFor = (varying: number | null): CasePick[][] => {
-      const slots: Array<CasePick | ChoiceSlot> = [];
+      const action = { id: resolvedActions.length, symbol: t.symbol, cases: matching };
+      resolvedActions.push(action);
+      actionsByKey.set(key, action);
+      return { action, factor: t.factor };
+    }).filter(({ action }) => action.cases.length > 0);
+    if (nonzeroTerms.some(t => !availableBySymbol.has(t.symbol))) continue;
+    const activeById = activeActions(resolvedTerms, resolvedActions, spec.label);
+    const actions = [...activeById.values()];
+    const terms = resolvedTerms.flatMap(({ action, factor }) => {
+      const active = activeById.get(action.id);
+      return active ? [{ action: active, factor }] : [];
+    });
+    const tied = principalPatternActions(actions);
+    const alternativeSymbols = symbolsByAlternativeSet(actions.flatMap(action => action.cases));
+    const slotsFor = (varying: ActiveAction | null): PickSlot[] => {
+      const slots: Array<PickSlot | ChoiceSlot> = [];
       const slotsByAction = new Map<string, ChoiceSlot>();
-      terms.forEach((t, i) => {
-        const direction = isDirectional(t.symbol) ? t.symbol : undefined;
-        const all = casesFor(t);
+      for (const { action, factor } of terms) {
+        const { symbol, cases: all } = action;
+        const direction = isDirectional(symbol) ? symbol : undefined;
         const plain = direction ? [] : all.filter(c => !c.alternatives);
-        if (plain.length > 0) slots.push({ factors: plain.map(c => ({ caseId: c.id, factor: t.factor })), label: '' });
+        if (plain.length > 0) {
+          slots.push({ kind: 'plain', picks: [{ factors: plain.map(c => ({ caseId: c.id, factor })), label: '' }] });
+        }
         for (const c of all) {
-          if (!direction && !c.alternatives) continue;
-          const directional = !!direction && (!c.alternatives || alternativeSymbols.get(c.alternatives)?.size === 1);
-          const key = directional ? `direction:${direction}` : `alternatives:${c.alternatives}`;
+          const set = c.alternatives || undefined;
+          const kind: ChoiceKind | undefined = direction && (!set || alternativeSymbols.get(set)?.size === 1)
+            ? { kind: 'direction', direction }
+            : set ? { kind: 'alternatives', set } : undefined;
+          if (!kind) continue;
+          const key = kind.kind === 'direction' ? `direction:${kind.direction}` : `alternatives:${kind.set}`;
           let slot = slotsByAction.get(key);
           if (!slot) {
-            slot = { choices: new Map(), directional };
+            slot = { ...kind, choices: new Map() };
             slotsByAction.set(key, slot);
             slots.push(slot);
           }
           let choice = slot.choices.get(c.id);
           if (!choice) {
-            choice = { loadCase: c, symbol: t.symbol, factors: [], allowPattern: false };
+            choice = { loadCase: c, symbol, factors: [], allowPattern: false };
             slot.choices.set(c.id, choice);
           }
-          choice.factors.push(t.factor);
-          choice.allowPattern ||= opts.patternsInCompanions === true || i === varying;
+          choice.factors.push(factor);
+          choice.allowPattern ||= opts.patternsInCompanions === true || action === varying;
         }
-      });
-      return slots.map(slot => 'choices' in slot ? choicePicks(slot, opts) : [slot]);
+      }
+      return slots.map(slot => 'choices' in slot ? {
+        ...slot,
+        picks: choicePicks(slot, __PUBLIC_FEATURES__.proPlatesUnified && spec.requiredSeismicSenses === 'both'
+          ? { ...opts, bothSenses: { ...opts.bothSenses, E: true } } : opts),
+      } : slot);
     };
+    const missingDirections = new Map(actions.filter(action => isDirectional(action.symbol))
+      .flatMap(action => action.cases.map(c => [c.id, c.name] as const)));
     const seen = new Set<string>();
     for (const varying of opts.patternsInCompanions || tied.length === 0 ? [null] : tied) {
-      for (const chosen of combineChoiceSlots(slotsFor(varying))) {
+      for (const chosen of combineChoiceSlots(slotsFor(varying), spec.label)) {
         const factors = chosen.flatMap(p => p.factors);
         const key = factors.map((f) => `${f.caseId}:${f.factor}`).sort().join(' ');
         if (seen.has(key)) continue;
         seen.add(key);
+        for (const { caseId } of factors) missingDirections.delete(caseId);
         const which = chosen.map((p) => p.label).filter(Boolean).join(', ');
         out.push({ name: which ? `${spec.label} (${which})` : spec.label, factors, purpose: spec.purpose ?? 'strength', specId: spec.id, ...(spec.origin ? { origin: spec.origin } : {}) });
       }
+    }
+    const omittedCase = missingDirections.values().next().value;
+    if (omittedCase !== undefined) {
+      throw new EngineMessageError(msg('combos.refused.directionalCase', { rule: spec.label, case: omittedCase }));
     }
   }
   return out;

@@ -19,6 +19,7 @@ import { viewVisibility } from './view-state.svelte';
 import { levels } from './architecture';
 import { builtBy, phasesByLevel, safetyItems, stagesFromPhases, type Phase, type SafetyItem, type SiteData, type SiteMember } from '../engine/site/phases';
 import { polygonArea, polygonPerimeter } from '../engine/architecture/architecture';
+import { stagedDefaultCaseIds } from '../engine/advanced-analyses';
 
 export type { Phase, SiteData, SafetyItem };
 
@@ -156,5 +157,5 @@ export function phaseScopes(): Array<{ phase: Phase; elements: Set<number>; shel
 
 /** The phases as staged construction stages. */
 export function stagesForAnalysis() {
-  return stagesFromPhases(siteData(), expandKey, modelStore.model.loadCases.map((c) => c.id));
+  return stagesFromPhases(siteData(), expandKey, stagedDefaultCaseIds(modelStore.model));
 }

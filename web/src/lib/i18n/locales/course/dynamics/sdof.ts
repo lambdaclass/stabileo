@@ -17,7 +17,7 @@ export const es: Translations = {
   'course.dynamics.sdof.intro.units': 'Unidades: masa en t (kN·s²/m), rigidez en kN/m, amortiguamiento en kN·s/m, fuerzas en kN, desplazamientos en m y tiempo en s. Los gráficos muestran los desplazamientos en mm.',
   'course.dynamics.sdof.intro.fromModel': 'El resorte es tu estructura: k es la fuerza que hay que aplicar en el nudo {node} para desplazarlo 1 m en la dirección elegida, con el resto de la estructura libre de fuerzas. La masa es la masa puntual de ese nudo.',
   'course.dynamics.sdof.intro.manual': 'Los valores de m y k se ingresaron a mano en el panel Dinámico.',
-  'course.dynamics.sdof.dataCaption': 'Datos del sistema. ξ es la razón de amortiguamiento, u_0 y v_0 el desplazamiento y la velocidad iniciales, F_0 y Ω la amplitud y la frecuencia de la fuerza armónica.',
+  'course.dynamics.sdof.dataCaption': "Datos del sistema. ξ es la razón de amortiguamiento, u_0 y v_0 el desplazamiento y la velocidad iniciales, F_0 y Ω la amplitud y la frecuencia de la fuerza armónica. Ω = 2π f_exc (rad/s).",
   'course.dynamics.sdof.s1': 'Rigidez y masa',
   'course.dynamics.sdof.s2': 'Frecuencia natural y período',
   'course.dynamics.sdof.s3': 'Amortiguamiento',
@@ -92,7 +92,7 @@ export const es: Translations = {
   'course.dynamics.sdof.err.restrained': 'Ese nudo tiene un apoyo que impide el movimiento en la dirección elegida.',
   'course.dynamics.sdof.err.mechanism': 'La estructura no ofrece rigidez en ese nudo y esa dirección: es un mecanismo.',
   'course.dynamics.sdof.err.noMass': 'El nudo elegido no tiene masa puntual en esa dirección. Agregala en el panel Dinámico.',
-  'course.dynamics.sdof.err.otherMasses': 'Otras masas del modelo (en otros nudos, o una inercia de rotación) se moverían junto con este nudo y no entran en m: la frecuencia saldría más alta que la real. Usá el análisis de varios grados de libertad, o dejá una sola masa puntual.',
+  'course.dynamics.sdof.err.otherMasses': 'Otras masas del modelo (en otros nudos, o una inercia de rotación) pueden cambiar la frecuencia, y este cálculo de un grado de libertad deja su inercia fuera de m. Usá el análisis de varios grados de libertad, o dejá una sola masa puntual.',
 };
 
 export const en: Translations = {
@@ -112,7 +112,7 @@ export const en: Translations = {
   'course.dynamics.sdof.intro.units': 'Units: mass in t (kN·s²/m), stiffness in kN/m, damping in kN·s/m, forces in kN, displacements in m and time in s. The charts show displacements in mm.',
   'course.dynamics.sdof.intro.fromModel': 'The spring is your structure: k is the force needed at node {node} to move it 1 m in the chosen direction, with the rest of the structure free of forces. The mass is that node’s point mass.',
   'course.dynamics.sdof.intro.manual': 'The values of m and k were typed in the Dynamic panel.',
-  'course.dynamics.sdof.dataCaption': 'System data. ξ is the damping ratio, u_0 and v_0 the initial displacement and velocity, F_0 and Ω the amplitude and frequency of the harmonic force.',
+  'course.dynamics.sdof.dataCaption': "System data. ξ is the damping ratio, u_0 and v_0 the initial displacement and velocity, F_0 and Ω the amplitude and frequency of the harmonic force. Ω = 2π f_exc (rad/s).",
   'course.dynamics.sdof.s1': 'Stiffness and mass',
   'course.dynamics.sdof.s2': 'Natural frequency and period',
   'course.dynamics.sdof.s3': 'Damping',
@@ -187,7 +187,7 @@ export const en: Translations = {
   'course.dynamics.sdof.err.restrained': 'That node has a support that prevents movement in the chosen direction.',
   'course.dynamics.sdof.err.mechanism': 'The structure offers no stiffness at that node in that direction: it is a mechanism.',
   'course.dynamics.sdof.err.noMass': 'The chosen node has no point mass in that direction. Add one in the Dynamic panel.',
-  'course.dynamics.sdof.err.otherMasses': 'Other masses in the model (at other nodes, or a rotational inertia) would move with this node and are not in m: the frequency would come out higher than the real one. Use the multi-degree-of-freedom analysis, or keep a single point mass.',
+  'course.dynamics.sdof.err.otherMasses': 'Other masses in the model (at other nodes, or a rotational inertia) can change the frequency, and this single-degree-of-freedom calculation leaves their inertia out of m. Use the multi-degree-of-freedom analysis, or keep a single point mass.',
 };
 
 export const pt: Translations = {
@@ -207,7 +207,7 @@ export const pt: Translations = {
   'course.dynamics.sdof.intro.units': 'Unidades: massa em t (kN·s²/m), rigidez em kN/m, amortecimento em kN·s/m, forças em kN, deslocamentos em m e tempo em s. Os gráficos mostram os deslocamentos em mm.',
   'course.dynamics.sdof.intro.fromModel': 'A mola é a sua estrutura: k é a força que é preciso aplicar no nó {node} para deslocá-lo 1 m na direção escolhida, com o resto da estrutura livre de forças. A massa é a massa pontual desse nó.',
   'course.dynamics.sdof.intro.manual': 'Os valores de m e k foram digitados no painel Dinâmico.',
-  'course.dynamics.sdof.dataCaption': 'Dados do sistema. ξ é a razão de amortecimento, u_0 e v_0 o deslocamento e a velocidade iniciais, F_0 e Ω a amplitude e a frequência da força harmônica.',
+  'course.dynamics.sdof.dataCaption': "Dados do sistema. ξ é a razão de amortecimento, u_0 e v_0 o deslocamento e a velocidade iniciais, F_0 e Ω a amplitude e a frequência da força harmônica. Ω = 2π f_exc (rad/s).",
   'course.dynamics.sdof.s1': 'Rigidez e massa',
   'course.dynamics.sdof.s2': 'Frequência natural e período',
   'course.dynamics.sdof.s3': 'Amortecimento',
@@ -282,5 +282,5 @@ export const pt: Translations = {
   'course.dynamics.sdof.err.restrained': 'Esse nó tem um apoio que impede o movimento na direção escolhida.',
   'course.dynamics.sdof.err.mechanism': 'A estrutura não oferece rigidez nesse nó e nessa direção: é um mecanismo.',
   'course.dynamics.sdof.err.noMass': 'O nó escolhido não tem massa pontual nessa direção. Adicione uma no painel Dinâmico.',
-  'course.dynamics.sdof.err.otherMasses': 'Outras massas do modelo (em outros nós, ou uma inércia de rotação) se moveriam junto com este nó e não entram em m: a frequência sairia mais alta que a real. Use a análise de vários graus de liberdade, ou deixe uma só massa pontual.',
+  'course.dynamics.sdof.err.otherMasses': 'Outras massas do modelo (em outros nós, ou uma inércia de rotação) podem mudar a frequência, e este cálculo de um grau de liberdade deixa a inércia delas fora de m. Use a análise de vários graus de liberdade, ou deixe uma só massa pontual.',
 };

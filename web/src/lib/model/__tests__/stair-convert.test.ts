@@ -8,6 +8,15 @@ import { convertQuadToFlight } from '../stair-convert';
 import { addLoads } from '../../store/load-ops';
 import { shellLoadForces, type ShellLoadSpec, type Vec3 } from '../../engine/shell-load-integration';
 
+/** A triangle given the id of a quad, as a project saved before shells shared their numbering can hold. */
+function numberPlateAs(plate: number, id: number): number {
+  const s = modelStore.snapshot();
+  s.plates = (s.plates ?? []).map(([k, p]) => (k === plate ? [id, { ...p, id }] : [k, p])) as typeof s.plates;
+  modelStore.restore(s);
+  return id;
+}
+
+
 beforeEach(() => { modelStore.clear(); historyStore.clear(); });
 
 /** A 1.2 m × 4.2 m slab at z = 0, its low edge along y = 0, held on that edge. */
@@ -117,8 +126,8 @@ describe('the slab\'s loads on the flight, every field of them', () => {
 
   it('leaves a triangle numbered as the slab with its own loads', () => {
     const { q } = slab();
-    const t = modelStore.addPlate([modelStore.addNode(5, 0, 0), modelStore.addNode(6, 0, 0), modelStore.addNode(5, 1, 0)], 1, 0.15);
-    expect(t).toBe(q);
+    const t = numberPlateAs(modelStore.addPlate([modelStore.addNode(5, 0, 0), modelStore.addNode(6, 0, 0), modelStore.addNode(5, 1, 0)], 1, 0.15), q);
+    expect(modelStore.quads.has(t) && modelStore.plates.has(t)).toBe(true);
     modelStore.addSurfaceLoad3D(t, 4, 1, { on: 'plate' });
     addLoads([{ type: 'thermalQuad3d', data: { id: 0, quadId: t, on: 'plate', dtUniform: 15, dtGradient: 0, caseId: 1 } }]);
     const r = convertQuadToFlight(q, 0, 2.8, opts)!;

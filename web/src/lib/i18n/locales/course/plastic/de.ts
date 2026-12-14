@@ -1,3 +1,4 @@
+import { axialPlasticWork } from './axial-work';
 import type { Translations } from '../../../types';
 
 const words: Translations = {
@@ -80,18 +81,18 @@ const words: Translations = {
   'course.plastic.kin.midLoad': 'Mitte der Last',
   'course.plastic.kin.positionTitle': 'Lage des Gelenks unter einer Streckenlast',
   'course.plastic.kin.positionLead': 'Unter einer Streckenlast ist die Lage des Gelenks nicht im Voraus bekannt. Man beginnt in der Mitte der Last, zeichnet die Momente und verschiebt das Gelenk zum Punkt des größten Moments, bis es liegen bleibt.',
-  'course.plastic.kin.positionWhy': 'Das entspricht dλ/dx = 0: Im gesuchten Punkt verschwindet die Querkraft und das Moment ist gleich Mp.',
+  'course.plastic.kin.positionWhy': 'Liegt der gesuchte Punkt glatt im Feld, entspricht das dλ/dx = 0: Dort verschwindet die Querkraft und |M| = Mp. Fällt er auf eine Einzellast, wechselt die Querkraft dort sprunghaft das Vorzeichen, ohne null zu werden.',
   'course.plastic.kin.checkLead': 'Für das kleinste λ werden die Momente gezeichnet: Mp mit Vorzeichen in den Gelenken, im Übrigen das, was das Gleichgewicht ergibt. Überschreitet |M| nirgends Mp, ist der Mechanismus der maßgebende.',
 
   'course.plastic.st.s1': 'Unbestimmtheit und kritische Querschnitte',
   'course.plastic.st.s2': 'Gleichgewichtsgleichungen',
-  'course.plastic.st.s3': 'Eine erste zulässige Verteilung',
+  'course.plastic.st.s3': "Schätzung des ersten Fließens",
   'course.plastic.st.s4': 'Versuchsverteilungen',
   'course.plastic.st.s5': 'Traglast',
   'course.plastic.st.eqLead': 'Zwischen den {n} Momenten der kritischen Querschnitte bestehen {m} unabhängige Gleichgewichtsgleichungen. Sie werden über die virtuelle Arbeit aufgestellt, eine je Elementarmechanismus.',
   'course.plastic.st.eqWhy': 'Das Prinzip der virtuellen Arbeit gilt für jede Verteilung im Gleichgewicht, ob im Versagenszustand oder nicht: Deshalb sind dies Gleichgewichtsgleichungen, gültig für alle Versuche.',
   'course.plastic.st.eqCount': 'Es bleiben {unknowns} Unbekannte (die Momente und λ) und {m} Gleichungen: {free} Werte sind festzulegen. Man legt sie fest, indem man Mp in den Querschnitten eines Mechanismus ansetzt.',
-  'course.plastic.st.elasticLead': 'Die elastische Lösung, skaliert bis der erste Querschnitt Mp erreicht, steht im Gleichgewicht und überschreitet Mp nirgends. Nach dem statischen Satz ist ihr λ eine untere Schranke.',
+  'course.plastic.st.elasticLead': "S bezeichnet die untersuchten Querschnitte. Die geschätzte erste Fließlast liefert nur dann eine untere Schranke, wenn das Momentenfeld im Gleichgewicht Mp an den Enden, an allen inneren Extremstellen und auf beiden Seiten jeder Unstetigkeit einhält. |M| ≤ Mp.",
   'course.plastic.st.firstYield': 'Erstes Fließen',
   'course.plastic.st.elasticWhy': 'Es ist der erste Schritt der inkrementellen Berechnung. In einem statisch unbestimmten Tragwerk kann die Last weiter steigen: Nach jedem Gelenk lagern sich die Momente um, und die elastische Verteilung gilt nicht mehr. In einem statisch bestimmten Tragwerk bildet schon das erste Gelenk einen Mechanismus.',
   'course.plastic.st.trialLead': 'In den Querschnitten eines Mechanismus wird Mp mit passendem Vorzeichen angesetzt; die Gleichgewichtsgleichungen liefern λ und die übrigen Momente. Dann wird |M| ≤ Mp geprüft.',
@@ -105,7 +106,7 @@ const words: Translations = {
   'course.plastic.st.upper': 'Obere Schranke',
   'course.plastic.st.boundsCaption': 'Jeder Versuch schließt λc zwischen einer unteren und einer oberen Schranke ein.',
   'course.plastic.st.result': 'Beide Schranken fallen zusammen: λc = {lambda}.',
-  'course.plastic.st.unfinished': 'Die Versuche haben sich nicht von selbst geschlossen; das Minimum über alle Mechanismen ergibt λc = {lambda}.',
+  'course.plastic.st.unfinished': 'Die Versuche führten zu keiner Übereinstimmung. Die untersuchten Mechanismen liefern eine obere Schranke: λc ≤ {lambda}.',
 
   'course.plastic.whatIsIt': 'Was steckt dahinter?',
   'course.plastic.rotationTitle': 'Bis zu diesem Schritt aufsummierte plastische Verdrehung des Gelenks',
@@ -114,16 +115,17 @@ const words: Translations = {
 
   'course.plastic.trace.title': 'Was in diesem Schritt geschieht',
   'course.plastic.trace.summary': 'Schritt {k}: Δλ = {dl} → λ = {lambda}',
-  'course.plastic.trace.help': 'Inkrementelles Verfahren (von Ereignis zu Ereignis). Zwischen zwei Gelenken ist das Tragwerk linear: Es wird für λ = 1 gelöst, und jeder Querschnitt sammelt sein Moment je Einheit λ, m. Das Inkrement, das einen Querschnitt auf Mp bringt, ist das kleinste Δλ > 0 mit |M + Δλ·m| = Mp: (Mp − |M|)/|m|, wenn m das Vorzeichen von M hat, (Mp + |M|)/|m|, wenn es entgegengesetzt ist. Das kleinste bestimmt das nächste Ereignis: Dort entsteht ein Gelenk, das Mp hält und sich frei dreht, und das Tragwerk verliert eine Unbekannte. Das wiederholt sich, bis das Tragwerk ein Mechanismus ist.',
+  'course.plastic.trace.help': "Inkrementelles Verfahren (von Ereignis zu Ereignis). Zwischen zwei Gelenken ist das Tragwerk linear: Es wird für λ = 1 gelöst, und jeder Querschnitt sammelt sein Moment je Einheit λ, m. Das Inkrement, das einen Querschnitt auf Mp bringt, ist das kleinste Δλ > 0 mit |M + Δλ·m| = Mp: (Mp − |M|)/|m|, wenn m das Vorzeichen von M hat, (Mp + |M|)/|m|, wenn es entgegengesetzt ist. Vergleiche die positiven Biegeinkremente an den abgetasteten Querschnitten mit den Inkrementen für axiales Fließen aller Stäbe, |N + Δλ·n| = Np. Das kleinste positive Inkrement bestimmt das Ereignis.",
   'course.plastic.trace.solve': 'Das aktuelle Tragwerk mit {n} bereits gebildeten Gelenken wird für die Lasten mit λ = 1 gelöst: Das ergibt das Moment m je Einheit λ in jedem Querschnitt.',
   'course.plastic.trace.event': 'Der erste Querschnitt, der Mp erreicht, liegt im Stab {member}, x = {x}: m = {m}, aufsummiertes M = {M}, Mp = {mp}.',
   'course.plastic.trace.eventAxial': 'Der Stab {member} erreicht als erster Np: n = {n} je Einheit λ, aufsummiertes N = {N}, Np = {np}.',
   'course.plastic.trace.min': 'Es ist das kleinste Δλ aller Querschnitte: Die übrigen erreichen es noch nicht.',
   'course.plastic.trace.update': 'λ = {before} + {dl} = {after}. Schnittgrößen und Verschiebungen werden um das Δλ-fache dieser Lösung erhöht.',
+  "course.plastic.trace.moved": "Gelenk {i} im Stab {member} wandert von x = {from} nach x = {to} zum Maximum von |M| mit |M| = Mp. Am glatten Maximum verschwindet die Querkraft, an einer Einzellast kann sie das Vorzeichen wechseln. Der frühere Querschnitt behält seine plastische Verdrehung.",
   'course.plastic.trace.hinge': 'Gelenk {i} wird in Stab {member}, x = {x} eingefügt: Dort bleibt das Moment bei Mp und der Querschnitt dreht sich frei.',
   'course.plastic.trace.yield': 'Der Stab {member} fließt (Gelenk {i}): Er behält Np und trägt keine Steifigkeit mehr bei.',
-  'course.plastic.trace.collapse': 'Mit diesem Gelenk ist das Tragwerk ein Mechanismus: λc = {lambda}.',
-  'course.plastic.trace.noMechanism': 'Kein weiterer Querschnitt kann Mp erreichen: Das Tragwerk bildet unter diesen Lasten keinen Mechanismus.',
+  'course.plastic.trace.collapse': "Das diskretisierte Tragwerk wird zum Mechanismus. Geschätzter Kollapslastfaktor λ ≈ {lambda}.",
+  'course.plastic.trace.noMechanism': "Im diskretisierten Modell tritt unter diesen Lasten kein weiteres Fließen durch Biegung (Mp) oder Normalkraft (Np) ein.",
   'course.plastic.trace.next': 'Mit dem neuen Gelenk hat das Tragwerk eine Unbekannte weniger, und der nächste Schritt rechnet so weiter.',
 
   'course.plastic.curve.title': 'λ-Verschiebungs-Diagramm',
@@ -143,10 +145,10 @@ const words: Translations = {
   'course.plastic.mech.show': 'Mechanismus zeichnen',
   'course.plastic.mech.hide': 'Zurück zu den Momenten',
   'course.plastic.mech.manyDof': 'Die Gelenke lassen {k} Freiheitsgrade; gezeichnet wird die Bewegung, in der die Lasten die meiste Arbeit leisten.',
-  'course.plastic.mech.axialNote': 'Einige Stäbe sind unter Normalkraft geflossen: Ihre Arbeit Np·Δ gehört ebenfalls in die Gleichung, die hier nicht aufgestellt wird.',
+  'course.plastic.mech.axialNote': `Einige Stäbe sind unter Normalkraft geflossen: Ihre Arbeit ${axialPlasticWork} gehört ebenfalls in die Gleichung, die hier nicht aufgestellt wird.`,
   'course.plastic.mech.vwLead': 'Virtuelle Arbeit mit diesem Mechanismus:',
-  'course.plastic.mech.vwAgree': 'Die schrittweise Berechnung ergab λc = {lambda}.',
-  'course.plastic.mech.vwDiffer': 'Sie stimmen nicht überein: Der Mechanismus in der Abbildung ist nicht der der schrittweisen Berechnung. Prüfen Sie das Modell, bevor Sie λc verwenden.',
+  'course.plastic.mech.vwAgree': "Die schrittweise Berechnung ergab λ ≈ {lambda}.",
+  'course.plastic.mech.vwDiffer': 'Sie stimmen nicht überein: Die beiden Kontrollen widersprechen sich. Prüfen Sie vor der Verwendung von λc die Gelenklagen sowie die innere und die äußere Arbeit.',
 
   'course.plastic.user.title': 'Mechanismus vorschlagen',
   'course.plastic.user.help': 'GH + 1 Gelenke ergeben einen vollständigen Mechanismus, sofern die Gelenke unabhängige Freigaben sind: Dann bleibt keine Überzählige, und die Momente folgen allein aus dem Gleichgewicht. Ein Mechanismus kann auch ein Teilmechanismus (lokal) sein: Er bewegt einen Teil des Tragwerks, während anderswo Überzählige bleiben, sodass das Gleichgewicht allein nicht alle Momente liefert. Ob eine Gelenkmenge vollständig, partiell oder mehrfach beweglich ist, hängt davon ab, welche Freigaben unabhängig sind, wie viele Überzählige bleiben und welche Dimension der Mechanismus hat, nicht von der Anzahl allein. Über die virtuelle Arbeit liefert jeder Mechanismus ein λ, das eine obere Schranke ist (kinematischer Satz). Bleiben die Momente bei diesem λ überall unter Mp, ist es auch eine untere Schranke (statischer Satz) und damit die Traglast (Eindeutigkeit).',
@@ -174,12 +176,13 @@ const words: Translations = {
   'course.plastic.user.type.overcomplete': 'Überzähliger Mechanismus: {n} Gelenke, mehr als GH + 1 = {need}.',
   'course.plastic.user.admissible': 'Die Momente überschreiten nirgends Mp (|M| ≤ Mp): λ = {lambda} ist die Traglast (Eindeutigkeitssatz).',
   'course.plastic.user.exceeds': 'M überschreitet Mp im Stab {member}, x = {x}: |M| = {M} > Mp = {mp}. λ = {lambda} ist eine obere Schranke und λ / max(|M|/Mp) = {lower} eine untere.',
-  'course.plastic.user.compare': 'Die schrittweise Berechnung ergab λc = {lambda} (Abweichung {diff} %).',
+  'course.plastic.user.compare': "Die schrittweise Berechnung ergab λ ≈ {lambda} (Abweichung {diff} %).",
   'course.plastic.user.showLabel': 'Was gezeichnet wird',
   'course.plastic.user.showMech': 'Mechanismus',
   'course.plastic.user.showMoments': 'Momente',
   'course.plastic.closed': 'geschlossen',
   'course.plastic.closedTitle': 'Das Gelenk wurde bei λ = {lambda} entlastet und ist wieder starr.',
+  "course.plastic.limitOnly": "Der Verlauf endet bei λ = {history}. Die Grenzlastanalyse ergibt den Traglastfaktor λc = {lambda}. Die Gelenklagen im Verlauf sind Näherungen.",
   'course.plastic.unresolved': 'Die Berechnung hielt bei einem Mechanismus an, den sie nicht von einem falschen unterscheiden konnte (Gelenke, die sich entlasten würden): Dieses λ ist der Haltepunkt, keine nachgewiesene Traglast.',
 };
 

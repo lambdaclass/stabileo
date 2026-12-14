@@ -1,0 +1,39 @@
+{
+  "id": "ec-empirical-period-height",
+  "date": "2026-11-28",
+  "prs": [
+    2670
+  ],
+  "area": "loads",
+  "when": {
+    "all": [
+      "ecEmpiricalPeriodHeight"
+    ]
+  },
+  "title": {
+    "en": "Height range for the Eurocode empirical period",
+    "es": "Altura de aplicación del período empírico del Eurocódigo",
+    "de": "Höhengrenze für die empirische Periode nach Eurocode",
+    "pt": "Altura de aplicação do período empírico do Eurocódigo",
+    "fr": "Hauteur limite pour la période empirique de l’Eurocode",
+    "tr": "Eurocode ampirik periyodu için yükseklik sınırı",
+    "hu": "Az Eurocode tapasztalati periódusképletének magassági korlátja",
+    "it": "Intervallo di altezza per il periodo empirico dell’Eurocodice",
+    "zh": "欧洲规范经验周期的适用高度"
+  },
+  "explanation": {
+    "en": "Review the full building height. Above 40 m enter an independently determined period and regenerate the seismic cases.",
+    "es": "Revisá la altura total. Por encima de 40 m ingresá un período determinado independientemente y regenerá los casos sísmicos.",
+    "de": "Gesamthöhe prüfen. Über 40 m eine unabhängig ermittelte Periode eingeben und die Erdbebenlastfälle neu erzeugen.",
+    "pt": "Verifique a altura total. Acima de 40 m, informe um período determinado independentemente e gere novamente os casos sísmicos.",
+    "fr": "Vérifiez la hauteur totale. Au-delà de 40 m, saisissez une période déterminée indépendamment et régénérez les cas sismiques.",
+    "tr": "Toplam yüksekliği kontrol edin. 40 m üzerinde bağımsız olarak belirlenen periyodu girip deprem yük durumlarını yeniden oluşturun.",
+    "hu": "Ellenőrizze a teljes épületmagasságot. 40 m felett adjon meg függetlenül meghatározott periódusidőt, és generálja újra a földrengési tehereseteket.",
+    "it": "Rivedere l’altezza complessiva dell’edificio. Oltre i 40 m inserire un periodo determinato in modo indipendente e rigenerare i casi sismici.",
+    "zh": "请核查建筑总高度。超过 40 m 时，请输入独立确定的周期，并重新生成地震工况。"
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-ec-empirical-period-height.md",
+    "heading": "Height range for the Eurocode empirical period"
+  }
+}

@@ -492,6 +492,22 @@ describe('the designed and detailed 7-storey building', () => {
     expect(snapshotHoldsWork(modelStore.snapshot())).toBe(false);
   });
 
+  it.each([false, true])('known wrong result: #1927 — leaving during detailing restore cannot add tabs to a new route (edited=%s)', async edited => {
+    startWith([designed], designed.id);
+    expect(await saveWorkspaceSettled()).toBe(true);
+    boot();
+    const saved = loadWorkspaceFromLocalStorage()!;
+    let active = true;
+    const replace = vi.fn();
+    const pending = restoreWorkspaceDetailing(saved, replace, () => active);
+    if (edited) modelStore.addNode(1, 2, 3);
+    active = false;
+    await pending;
+    expect(replace).not.toHaveBeenCalled();
+    expect(tabManager.tabs.map(tab => tab.id)).toEqual(['boot']);
+    expect(saved.tabs[0]?.detailingRef).toBeTruthy();
+  });
+
   it('work started while the bars are read is kept, and the stored tabs open beside it', async () => {
     startWith([designed, smallTab('b', 'Pórtico B')], designed.id);
     expect(await saveWorkspaceSettled()).toBe(true);
@@ -649,4 +665,32 @@ describe('the designed and detailed 7-storey building', () => {
     expect(await saveWorkspaceSettled()).toBe(true);
     expect(workspaceSaveStatus.failed).toBe(false);
   }, 300_000);
+});
+
+it.each(['2d', '3d', 'pro'] as const)('the %s workspace offers the file rescue action while saves fail: throughout them when published, until closed with unified plates', async mode => {
+  const closable = __PUBLIC_FEATURES__.proPlatesUnified;
+  let full = false;
+  storage = memoryStorage(key => full && key === WORKSPACE_KEY ? quota() : null);
+  vi.stubGlobal('localStorage', storage);
+  tabManager.restoreSession([{ ...smallTab('a', 'A'), analysisMode: mode }], 'a');
+  const notice = () => render(WorkspaceSaveNotice).body;
+  expect(await saveWorkspaceSettled()).toBe(true);
+  expect(notice()).not.toContain('workspace-save-notice');
+  full = true;
+  modelStore.model.name = 'B';
+  expect(saveWorkspaceToLocalStorage()).toBe(false);
+  expect(notice()).toContain('workspace-save-session');
+  expect(notice().includes('workspace-save-dismiss')).toBe(closable);
+  workspaceSaveStatus.dismiss?.();
+  expect(await saveWorkspaceSettled()).toBe(false);
+  expect(workspaceSaveStatus.failed).toBe(true);
+  expect(notice().includes('workspace-save-session')).toBe(!closable);
+  full = false;
+  expect(await saveWorkspaceSettled()).toBe(true);
+  expect(notice()).not.toContain('workspace-save-notice');
+});
+
+it('known wrong result: #1928 published workspace failures expose no dismissal control; unified plates add one', () => {
+  expect('dismiss' in workspaceSaveStatus).toBe(__PUBLIC_FEATURES__.proPlatesUnified);
+  expect('shown' in workspaceSaveStatus).toBe(__PUBLIC_FEATURES__.proPlatesUnified);
 });

@@ -60,7 +60,7 @@
   }
   nav.rs-related :global(a:any-link:hover),
   nav.rs-related :global(a:any-link:focus-visible) {
-    color: var(--lp-paper-2);
+    color: var(--lp-on-ground);
     border-color: rgba(143, 163, 179, 0.45);
   }
 </style>

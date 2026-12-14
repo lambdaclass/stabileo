@@ -1,0 +1,43 @@
+import { cqc3Card, envelopeCard } from './card';
+
+export const en = {
+  cqc3: cqc3Card.en,
+  envelope: envelopeCard.en,
+  citation: '”, the method of',
+  referenceLabel: 'Against the production spectrum solver and an independent rotated-input computation',
+  noPublished: 'The paper analyses Caltrans’ compression model of this bridge, whose properties it does not give; its Figure 3 cannot be recomputed, so no number of the paper is compared here.',
+  ideaHeading: 'What the paper shows',
+  cqc3Idea: 'The two horizontal components of ground motion are uncorrelated along their principal axes, but nobody knows where those axes point. Design codes combine the responses to the two directions by SRSS or by the 30% and 40% rules, which assume the principal axes coincide with the structure’s. Menun and Der Kiureghian give the response for any orientation θ, Eq. (6), and the orientation that maximises it, Eq. (9). It needs only one term beyond conventional CQC: the cross term R₁₂ between the responses to the two structure directions.',
+  envelopeIdea: 'A column is designed for a pair or a triple of forces acting together, not for each peak separately. Taking every peak at once draws a rectangle around the response vector that no instant of the earthquake reaches. Menun and Der Kiureghian show that, for a known orientation of the ground motion, the response vector stays inside an ellipse defined by the response matrix X of the CQC3 cross terms, Eqs. (14) and (23): its semi-axes are the square roots of the eigenvalues of X.',
+  modelHeading: 'The bridge',
+  model: 'Our illustration of the paper’s Figure 2: five 61 m spans on a 436 m radius, four single columns 15.2 m high and 2.44 m in diameter with fixed bases, in-span hinges 7.6 m before columns 2 and 4, spring abutments of 2 × 10⁵ kN/m. Deck: A = 7 m², I = 6 m⁴ vertical and 120 m⁴ horizontal, J = 15 m⁴; concrete with E = 25 GPa and 2.5 t/m³. Fifteen modes, as in the paper, carry 95% of the mass in X and 90% in Y. The spectrum is ours: 0.3 g peak ground acceleration, a plateau of 2.5 up to 0.6 s, 5% damping.',
+  stepsHeading: 'How we compute it',
+  steps: 'The production modal solver gives the modes. For each mode the production static solver takes the mode shape as imposed displacements and returns the forces at the base of column 4; with the participation factors and the spectrum these are the modal maxima for input along X and along Y. CQC of those maxima reproduces the production spectrum solver’s own CQC for both directions to 10⁻¹⁵.',
+  cqc3Result: 'For the moment M_z at the base of column 4, the critical orientation is {angle}° and the response there is {gain} larger than SRSS along the structure axes, with γ = 0.85. When both components are equally strong (γ = 1) the orientation no longer matters, as Eq. (8) predicts.',
+  envelopeResult: 'With γ = 0.85 and the ground motion at θ = 0, the ellipse of (M_y, M_z) at the base of column 4 fills {fill} of the rectangle of separate peaks. Sweeping θ traces the envelope over all orientations.',
+  tryHeading: 'Try it',
+  cqc3Try: 'Move γ to 1 and the curve flattens; stiffen the abutments and the critical angle moves.',
+  envelopeTry: 'Turn the ground motion and watch the ellipse rotate inside its box.',
+  tryGammaOne: 'γ = 1',
+  tryStiff: 'Stiff abutments',
+  tryTheta: 'θ = 60°',
+  checksHeading: 'Checks',
+  checks: 'The modal maxima of N, M_y and M_z at column 4, combined by CQC, agree with the production spectrum solver for input along X and Y ({n} checks, largest difference {max}). Eq. (8) agrees with an independent computation, CQC along each principal axis combined by SRSS, at every orientation and ratio, in this page’s code and in a stdlib Python reference (10⁻¹⁰); Eq. (9) agrees with a sweep of 18,000 orientations.',
+  scopeHeading: 'Scope',
+  limitations: [
+    'The bridge is our illustration of the paper’s geometry, not Caltrans’ model; Figure 3 of the paper is not recomputed.',
+    'Horizontal components only, with the same spectral shape (S₂ = γS₁), as in the paper’s example.',
+    'Envelopes for a known orientation; the companion paper’s column designs (Part II) are not reproduced.',
+  ],
+  run: 'Recompute live', stop: 'Stop', restart: 'Restart', running: 'Computing…',
+  replay: 'Precomputed replay (same solver)', live: 'Live result (production WASM)', error: 'Live calculation failed',
+  response: 'Response', gamma: 'Ratio γ', theta: 'Orientation θ', abutment: 'Abutment springs', mode: 'Mode shown',
+  responses: { N: 'Axial force N · kN', My: 'Moment M_y · kN·m', Mz: 'Moment M_z · kN·m' },
+  viewer: 'Mode shape of the production model, plan view', viewNote: 'Plan view, the columns drawn slightly offset; horizontal mode shape normalised and growing with the slider.',
+  step: 'Amplitude',
+  thetaAxis: 'θ · °', cqc3Series: 'CQC3', srss: 'SRSS', p30: '30% rule', p40: '40% rule',
+  critical: 'Critical angle', atCritical: 'CQC3 at the critical angle', ellipseSeries: 'Ellipse at θ', allOrientations: 'All orientations', box: 'Separate peaks',
+  My: 'M_y · kN·m', Mz: 'M_z · kN·m', frequencies: 'Periods · s',
+};
+
+export type Strings = typeof en;

@@ -9,9 +9,17 @@ import fullFr from '../src/lib/i18n/locales/full/fr';
 import fullTr from '../src/lib/i18n/locales/full/tr';
 import fullHu from '../src/lib/i18n/locales/full/hu';
 import fullZh from '../src/lib/i18n/locales/full/zh';
+import fullIt from '../src/lib/i18n/locales/full/it';import fullVi from '../src/lib/i18n/locales/full/vi';
+import fullKo from '../src/lib/i18n/locales/full/ko';
+import fullPl from '../src/lib/i18n/locales/full/pl';
 
-const NAME: Record<Locale, string> = { en: 'English', es: 'Español', pt: 'Português', de: 'Deutsch', fr: 'Français', tr: 'Türkçe', hu: 'Magyar', zh: '中文' };
-const OG: Record<Locale, string> = { en: 'en_US', es: 'es_AR', pt: 'pt_BR', de: 'de_DE', fr: 'fr_FR', tr: 'tr_TR', hu: 'hu_HU', zh: 'zh_CN' };
+import fullNl from '../src/lib/i18n/locales/full/nl';
+import fullRu from '../src/lib/i18n/locales/full/ru';
+import fullId from '../src/lib/i18n/locales/full/id';
+import fullJa from '../src/lib/i18n/locales/full/ja';
+
+const NAME: Record<Locale, string> = { en: 'English', es: 'Español', pt: 'Português', de: 'Deutsch', fr: 'Français', tr: 'Türkçe', hu: 'Magyar', zh: '中文', it: 'Italiano', nl: 'Nederlands', ru: 'Русский', id: 'Bahasa Indonesia', ja: '日本語', vi: 'Tiếng Việt', ko: '한국어', pl: 'Polski' };
+const OG: Record<Locale, string> = { en: 'en_US', es: 'es_AR', pt: 'pt_BR', de: 'de_DE', fr: 'fr_FR', tr: 'tr_TR', hu: 'hu_HU', zh: 'zh_CN', it: 'it_IT', nl: 'nl_NL', ru: 'ru_RU', id: 'id_ID', ja: 'ja_JP', vi: 'vi_VN', ko: 'ko_KR', pl: 'pl_PL' };
 /** The Open Graph alternates a public page in `locale` declares: every other public language. */
 const ogAlternates = (locale: Locale) => BUILD_PUBLIC_LOCALES.filter((l) => l !== locale).map((l) => OG[l]);
 
@@ -66,9 +74,13 @@ const SECTIONS = [
   'ai',
   'verification',
   'education',
-  'pricing',
   'blog',
 ] as const;
+
+async function expectSectionOrder(page: Page) {
+  const sections = page.locator('.landing > section[data-section]');
+  await expect.poll(() => sections.evaluateAll(items => items.map(item => item.getAttribute('data-section')))).toEqual([...SECTIONS]);
+}
 
 async function bootWithHeroClock(page: Page) {
   await page.clock.install({ time: 0 });
@@ -227,15 +239,13 @@ test.describe('@landing landing page', () => {
   test('composes the expected section inventory, in order', async ({ page }) => {
     await bootLanding(page);
 
-    const order = await page
-      .locator('.landing > section[data-section]')
-      .evaluateAll((els) => els.map((el) => el.getAttribute('data-section')));
-    expect(order).toEqual([...SECTIONS]);
+    await expectSectionOrder(page);
 
     // The single public header persists outside the lazy page's scroll container.
     await expect(page.locator('nav.nav')).toHaveCount(1);
     await expect(page.locator('nav.site-header')).toBeVisible();
     await expect(page.locator('.landing footer.lp-footer')).toHaveCount(1);
+    await expect(page.locator('.landing footer.lp-footer a[href="mailto:contact@stabileo.com"]')).toContainText('contact@stabileo.com');
   });
 
 
@@ -333,7 +343,7 @@ test.describe('@landing landing page', () => {
     await bootLanding(page, { locale: 'en' });
 
     const h1 = page.locator('.landing h1');
-    await expect(h1).toHaveText('Structural analysis you can check.');
+    await expect(h1).toHaveText('Structural analysis with AI. Every result checked.');
 
     /*
        A drawn listbox now, not a native `<select>` — the platform put the
@@ -343,17 +353,14 @@ test.describe('@landing landing page', () => {
     await page.getByTestId('nav-lang-button').click();
     await page.getByTestId('nav-lang-list').getByRole('option', { name: 'Español' }).click();
 
-    await expect(h1).toHaveText('Análisis estructural que puedes verificar.');
+    await expect(h1).toHaveText('Análisis estructural con IA. Cada resultado, verificado.');
     /*
      * A second heading, further down, so the assertion covers the whole page
      * rather than the one string the switcher is most likely to get right.
-     * It used to be the status section's; that section is gone, and the
-     * pricing heading sits at the far end of the deck, which is the better
+     * The blog heading sits at the far end of the deck, which is the better
      * hostage: a switcher that only repaints the top would pass otherwise.
      */
-    await expect(page.locator('.landing #pricing-title')).toHaveText(
-      'Cómo pensamos sostener un proyecto abierto',
-    );
+    await expect(page.locator('.landing #blog-cta-title')).toHaveText('Accedé a nuestro blog');
 
     expect(await page.evaluate(() => localStorage.getItem('stabileo-lang'))).toBe('es');
     expect(await page.evaluate(() => localStorage.getItem('stabileo-lang-manual'))).toBe('1');
@@ -374,7 +381,7 @@ test.describe('@landing landing page', () => {
     const ctx = await browser.newContext({ locale: 'pt-BR' });
     const page = await ctx.newPage();
     await bootLanding(page, { manual: false });
-    await expect(page.locator('.landing h1')).toHaveText('Análise estrutural que você pode verificar.');
+    await expect(page.locator('.landing h1')).toHaveText('Análise estrutural com IA. Cada resultado, verificado.');
     await expect(page.getByTestId('nav-lang')).toHaveAttribute('data-value', 'pt');
     await ctx.close();
   });
@@ -383,7 +390,7 @@ test.describe('@landing landing page', () => {
     const ctx = await browser.newContext({ locale: 'es-AR' });
     const page = await ctx.newPage();
     await bootLanding(page, { manual: false });
-    await expect(page.locator('.landing h1')).toHaveText('Análisis estructural que puedes verificar.');
+    await expect(page.locator('.landing h1')).toHaveText('Análisis estructural con IA. Cada resultado, verificado.');
     await ctx.close();
   });
 
@@ -396,10 +403,10 @@ test.describe('@landing landing page', () => {
   });
 
   test('any other browser language gets the English landing', async ({ browser }) => {
-    const ctx = await browser.newContext({ locale: 'it-IT' });
+    const ctx = await browser.newContext({ locale: 'ja-JP' });
     const page = await ctx.newPage();
     await bootLanding(page, { manual: false });
-    await expect(page.locator('.landing h1')).toHaveText('Structural analysis you can check.');
+    await expect(page.locator('.landing h1')).toHaveText('Structural analysis with AI. Every result checked.');
     await expect(page.getByTestId('nav-lang')).toHaveAttribute('data-value', 'en');
     await ctx.close();
   });
@@ -838,7 +845,7 @@ test.describe('@landing landing page', () => {
        * already uses.
        */
       await pickLanguage(page, 'nav-lang', 'es');
-      await expect(page.locator('.landing h1')).toHaveText('Análisis estructural que puedes verificar.');
+      await expect(page.locator('.landing h1')).toHaveText('Análisis estructural con IA. Cada resultado, verificado.');
       const h = await readHead(page);
 
       expect(h.headTitles).toBe(1);
@@ -858,7 +865,7 @@ test.describe('@landing landing page', () => {
     test('the Portuguese landing carries Portuguese metadata', async ({ page }) => {
       await bootLanding(page);
       await pickLanguage(page, 'nav-lang', 'pt');
-      await expect(page.locator('.landing h1')).toHaveText('Análise estrutural que você pode verificar.');
+      await expect(page.locator('.landing h1')).toHaveText('Análise estrutural com IA. Cada resultado, verificado.');
       const h = await readHead(page);
 
       expect(h.headTitles).toBe(1);
@@ -978,7 +985,7 @@ test.describe('@landing landing page', () => {
     await expect(fab).toHaveAttribute('aria-expanded', 'true');
 
     const links = page.locator('.landing .links-panel a');
-    await expect(links).toHaveCount(5);
+    await expect(links).toHaveCount(6);
 
     const rows = await links.evaluateAll((els) =>
       els.map((e) => ({
@@ -991,7 +998,7 @@ test.describe('@landing landing page', () => {
     );
 
     // WhatsApp first — it is the one that reaches a person rather than a feed.
-    expect(rows.map((r) => r.id)).toEqual(['whatsapp', 'instagram', 'x', 'linkedin', 'discord']);
+    expect(rows.map((r) => r.id)).toEqual(['whatsapp', 'instagram', 'x', 'linkedin', 'discord', 'email']);
     // Digits only. wa.me accepts a `+` or a space without complaining and then
     // opens WhatsApp on an invalid contact, so that failure is silent.
     expect(rows[0].href).toMatch(/^https:\/\/wa\.me\/\d{8,15}\?text=/);
@@ -1114,11 +1121,11 @@ test.describe('@landing the model the deck states', () => {
     await expect(ai.locator('.mode-note')).toHaveText('El panel ya está en el editor, desactivado mientras lo probamos.');
   });
 
-  test('the footer links the five accounts, and opens none of them in place', async ({ page }) => {
+  test('the footer links the accounts and the address, and opens none of them in place', async ({ page }) => {
     await bootLanding(page);
 
     const links = page.locator('.landing .footer-social a');
-    await expect(links).toHaveCount(5);
+    await expect(links).toHaveCount(6);
 
     const hrefs = await links.evaluateAll((els) => els.map((e) => e.getAttribute('href') ?? ''));
     expect([...hrefs].sort()).toEqual([
@@ -1127,6 +1134,7 @@ test.describe('@landing the model the deck states', () => {
       'https://www.instagram.com/stabileoapp/',
       'https://www.linkedin.com/company/stabileo',
       'https://x.com/Stabileoapp',
+      'mailto:contact@stabileo.com',
     ]);
 
     // Labelled by handle, not by platform: a reader scanning a footer knows
@@ -1143,10 +1151,10 @@ test.describe('@landing the model the deck states', () => {
     }
   });
 
-  test('the footer links both alternative pages, with a 44px target each', async ({ page }) => {
+  test('the footer links every alternative page, with a 44px target each', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await bootLanding(page);
-    for (const [path, name] of [['/sap2000-alternative', 'SAP2000 alternative'], ['/etabs-alternative', 'ETABS alternative']]) {
+    for (const [path, name] of [['/sap2000-alternative', 'SAP2000 alternative'], ['/etabs-alternative', 'ETABS alternative'], ['/staad-pro-alternative', 'STAAD.Pro alternative']]) {
       const link = page.locator(`.landing .footer-links a[href$="${path}/"], .landing .footer-links a[href$="${path}"]`);
       await expect(link).toHaveText(name);
       const box = (await link.boundingBox())!;
@@ -1169,34 +1177,23 @@ test.describe('@landing every language gets the whole deck', () => {
     es: 'Cómo pensamos sostener un proyecto abierto',
     en: 'How we plan to sustain an open project',
     pt: 'Como pensamos sustentar um projeto aberto',
-    de: fullDe['landing.pricingH'], fr: fullFr['landing.pricingH'], tr: fullTr['landing.pricingH'], hu: fullHu['landing.pricingH'], zh: fullZh['landing.pricingH'],
+    de: fullDe['landing.pricingH'], fr: fullFr['landing.pricingH'], tr: fullTr['landing.pricingH'], hu: fullHu['landing.pricingH'], zh: fullZh['landing.pricingH'], it: fullIt['landing.pricingH'], nl: fullNl['landing.pricingH'], ru: fullRu['landing.pricingH'], id: fullId['landing.pricingH'], ja: fullJa['landing.pricingH'], vi: fullVi['landing.pricingH'], ko: fullKo['landing.pricingH'], pl: fullPl['landing.pricingH'],
   };
 
   const FREE: Record<Locale, string> = {
     es: 'Gratis', en: 'Free', pt: 'Grátis',
-    de: fullDe['landing.priceFree'], fr: fullFr['landing.priceFree'], tr: fullTr['landing.priceFree'], hu: fullHu['landing.priceFree'], zh: fullZh['landing.priceFree'],
+    de: fullDe['landing.priceFree'], fr: fullFr['landing.priceFree'], tr: fullTr['landing.priceFree'], hu: fullHu['landing.priceFree'], zh: fullZh['landing.priceFree'], it: fullIt['landing.priceFree'], nl: fullNl['landing.priceFree'], ru: fullRu['landing.priceFree'], id: fullId['landing.priceFree'], ja: fullJa['landing.priceFree'], vi: fullVi['landing.priceFree'], ko: fullKo['landing.priceFree'], pl: fullPl['landing.priceFree'],
   };
 
   for (const locale of BUILD_PUBLIC_LOCALES) {
-    test(`${locale}: ten sections, no raw keys, and a priced table`, async ({ page }) => {
+    test(`${locale}: nine sections, no raw keys, and a priced table`, async ({ page }) => {
       await bootLanding(page, { locale });
 
-      const order = await page
-        .locator('.landing > section[data-section]')
-        .evaluateAll((els) => els.map((el) => el.getAttribute('data-section')));
-      expect(order).toEqual([...SECTIONS]);
+      await expectSectionOrder(page);
 
       // A key that reached the page as text is a missing translation.
       const body = await page.locator('.landing').innerText();
       expect(body, `${locale} renders a raw i18n key`).not.toMatch(/\blanding\.[a-zA-Z]/);
-
-      await expect(page.locator('.landing #pricing-title')).toHaveText(HEADING[locale]);
-
-      // Five modules, and the free ones say so in this language rather than
-      // falling through to English.
-      const rows = page.locator('section[data-section="pricing"] .model-table tbody tr');
-      await expect(rows).toHaveCount(5);
-      await expect(rows.first().locator('td').first()).toHaveText(FREE[locale]);
 
       // Every picture carries a description someone can hear.
       const alts = await page.locator('.landing img').evaluateAll((els) =>
@@ -1204,6 +1201,15 @@ test.describe('@landing every language gets the whole deck', () => {
       );
       expect(alts.length).toBeGreaterThan(5);
       for (const alt of alts) expect(alt.trim().length, `${locale}: an image with no alt`).toBeGreaterThan(10);
+
+      await page.goto((await page.locator('.site-header [data-nav="pricing"]').getAttribute('href'))!);
+      await expect(page.locator('.landing h1#pricing-title')).toHaveText(HEADING[locale]);
+
+      // Five modules, and the free ones say so in this language rather than
+      // falling through to English.
+      const rows = page.locator('[data-section="pricing"] .model-table tbody tr');
+      await expect(rows).toHaveCount(5);
+      await expect(rows.first().locator('td').first()).toHaveText(FREE[locale]);
     });
   }
 });

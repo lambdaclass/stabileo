@@ -1,6 +1,5 @@
 <script lang="ts">
   import { is3DWorkspace } from '../lib/utils/workspace';
-  import { viewportCanvas } from '../lib/utils/viewport-canvas';
   import { resultsStore, modelStore, uiStore, historyStore } from '../lib/store';
   import { t, tp, i18n } from '../lib/i18n';
   import { aiKeys } from '../lib/ai/keys.svelte';
@@ -9,6 +8,13 @@
   import { runGlobalSolve } from '../lib/engine/live-calc';
   import type { ModelSnapshot } from '../lib/store/history.svelte';
   import { compactSnapshotForAi, isValidReleaseShape, normalizeSnapshotReleases } from '../lib/ai/build-model';
+  import { aiTakesImages } from '../lib/ai/client';
+  import { AttachmentTray, dataUrl, isDxfFile, type AiImage } from '../lib/ai/attachments.svelte';
+  import { dxfAttachment } from '../lib/ai/dxf-attachment';
+  import { draftBuilding } from '../lib/pro/ai-building/draft';
+  import { extentOf, frameModel, quietDraftView, restoreDraftView } from '../lib/ai/draft-view';
+  import AiAttachButton from './ai/AiAttachButton.svelte';
+  import AiAttachmentStrip from './ai/AiAttachmentStrip.svelte';
 
   /**
    * `docked` — the body without its own chrome, for rendering inside a panel.
@@ -54,6 +60,44 @@
     rawAiResponse?: string;
     /** The draft snapshot pending Apply/Cancel. */
     draft?: Record<string, unknown>;
+    images?: AiImage[];
+  }
+
+  const tray = new AttachmentTray();
+  $effect(() => () => restoreDraftView());
+  const takesImages = $derived(aiTakesImages());
+  const inPro = $derived(uiStore.analysisMode === 'pro');
+  let lastImages: AiImage[] = [];
+  let dragging = $state(false);
+
+  $effect(() => { tray.dxfReader = inPro ? dxfAttachment : null; });
+
+  function offerFiles(files: File[]) {
+    const images = files.filter((f) => f.type.startsWith('image/') || (inPro && isDxfFile(f)));
+    if (images.length === 0) return false;
+    if (!aiEnabled || buildLoading || pendingDraft) return true;
+    if (!takesImages) tray.refuse('unavailable');
+    else void tray.add(images);
+    return true;
+  }
+
+  function handlePaste(e: ClipboardEvent) {
+    const files = [...(e.clipboardData?.files ?? [])];
+    if (offerFiles(files)) e.preventDefault();
+  }
+
+  function handleDrop(e: DragEvent) {
+    dragging = false;
+    const files = [...(e.dataTransfer?.files ?? [])];
+    if (files.length === 0) return;
+    e.preventDefault();
+    if (!offerFiles(files)) tray.refuse('type');
+  }
+
+  function handleDragOver(e: DragEvent) {
+    if (!e.dataTransfer?.types.includes('Files')) return;
+    e.preventDefault();
+    dragging = true;
   }
 
   let chatMessages = $state<ChatMessage[]>([]);
@@ -175,21 +219,24 @@
   // ─── Build handler ───
 
   async function handleBuildSend(descriptionOverride?: string) {
-    const text = (descriptionOverride ?? chatInput).trim();
-    if (!text || buildLoading) return;
+    if (buildLoading || tray.pending > 0) return;
+    const images = descriptionOverride !== undefined ? lastImages : tray.items;
+    const text = (descriptionOverride ?? chatInput).trim() || (images.length > 0 ? t('ai.attach.defaultPrompt') : '');
+    if (!text) return;
     if (text.length > MAX_MESSAGE_LENGTH) {
       buildError = tp('ai.msgTooLong', { max: MAX_MESSAGE_LENGTH });
       return;
     }
 
-    if (!descriptionOverride) chatInput = '';
+    if (!descriptionOverride) { chatInput = ''; tray.take(); }
+    lastImages = images;
     buildError = null;
     justApplied = false;
     pendingDraft = null;
 
     // Add user message (only if not a retry)
     if (!descriptionOverride) {
-      chatMessages.push({ role: 'user', text });
+      chatMessages.push({ role: 'user', text, ...(images.length ? { images } : {}) });
       if (chatMessages.length > MAX_CHAT_HISTORY) chatMessages.shift();
     }
     lastDescription = text;
@@ -217,7 +264,9 @@
       const mode = aiAnalysisMode;
       const ctx = hasModelOnCanvas ? buildModelContext(modelStore) : undefined;
       const currentSnap = hasModelOnCanvas ? compactSnapshotForAi($state.snapshot(modelStore.snapshot()) as Record<string, unknown>) : undefined;
-      const resp = await buildModel(text, i18n.locale, mode, ctx, currentSnap, conversationHistory.length > 0 ? conversationHistory : undefined, undefined, ac.signal);
+      const contexts = images.map((i) => i.context).filter((c): c is string => !!c);
+      const sent = contexts.length ? `${text}\n\n${contexts.join('\n\n')}` : text;
+      const resp = await buildModel(sent, i18n.locale, mode, ctx, currentSnap, conversationHistory.length > 0 ? conversationHistory : undefined, undefined, ac.signal, { images, pro: inPro });
 
       // Remove building indicator
       chatMessages = chatMessages.filter(m => !m.isBuilding);
@@ -225,9 +274,14 @@
       // Track conversation history
       conversationHistory = [
         ...conversationHistory,
-        { role: 'user', content: text },
+        { role: 'user', content: sent, ...(images.length ? { images } : {}) },
         { role: 'assistant', content: resp.message || resp.rawAiResponse || '' },
       ];
+
+      if (resp.building) {
+        showBuildingDraft(resp);
+        return;
+      }
 
       // Check if snapshot has actual structural content
       const snap = resp.snapshot;
@@ -313,9 +367,17 @@
     if (!pendingDraft) return;
 
     // Model is already on canvas — just solve
-    await runGlobalSolve();
-
+    const extent = extentOf(modelStore.nodes.values());
+    try {
+      await runGlobalSolve();
+    } catch (e: any) {
+      // The draft stays pending, so it can still be applied again or cancelled.
+      buildError = e?.message || t('ai.fixFailed');
+      return;
+    }
+    restoreDraftView();
     pendingDraft = null;
+    if (extentOf(modelStore.nodes.values()) !== extent) frameModel();
     justApplied = true;
 
     // Capture solver diagnostics for potential "Fix issues"
@@ -338,6 +400,8 @@
   function handleCancel() {
     // Revert to previous model via undo
     historyStore.undo();
+    restoreDraftView();
+    frameModel();
     pendingDraft = null;
     chatMessages.push({
       role: 'system',
@@ -349,6 +413,7 @@
   function handleRetry() {
     // Revert and resend
     historyStore.undo();
+    restoreDraftView();
     pendingDraft = null;
     if (lastDescription) {
       handleBuildSend(lastDescription);
@@ -377,6 +442,8 @@
         currentSnap,
         conversationHistory.length > 0 ? conversationHistory : undefined,
         lastSolverDiagnostics,
+        undefined,
+        { pro: inPro },
       );
 
       chatMessages = chatMessages.filter(m => !m.isBuilding);
@@ -387,6 +454,11 @@
         { role: 'user', content: 'Fix the solver issues' },
         { role: 'assistant', content: resp.message || resp.rawAiResponse || '' },
       ];
+
+      if (resp.building) {
+        showBuildingDraft(resp);
+        return;
+      }
 
       const snap = resp.snapshot;
       const hasStructure = snap
@@ -437,6 +509,30 @@
     }
   }
 
+  function showBuildingDraft(resp: BuildModelResponse) {
+    const before = historyStore.lastStep;
+    try {
+      draftBuilding(resp.building!);
+    } catch (err) {
+      if (historyStore.lastStep !== before) historyStore.undo();
+      throw err;
+    }
+    resultsStore.clear();
+    quietDraftView();
+    frameModel();
+    const draft = $state.snapshot(modelStore.snapshot()) as unknown as Record<string, unknown>;
+    pendingDraft = draft;
+    chatMessages.push({
+      role: 'ai',
+      text: resp.message,
+      changeSummary: resp.changeSummary,
+      rawAiResponse: resp.rawAiResponse,
+      draft,
+      meta: { modelUsed: resp.meta.modelUsed, latencyMs: resp.meta.latencyMs, tokens: resp.meta.inputTokens + resp.meta.outputTokens },
+    });
+    scrollChatToBottom();
+  }
+
   // ─── Fast rebuild (no diff animation) ───
 
   function fastRebuild(snapshot: ModelSnapshot) {
@@ -453,11 +549,8 @@
     resultsStore.clear();
     modelStore.restore(snapshot);
 
-    // Zoom to fit
-    const canvas = viewportCanvas();
-    if (canvas && modelStore.nodes.size > 0) {
-      uiStore.zoomToFit(modelStore.nodes.values(), canvas.width, canvas.height);
-    }
+    quietDraftView();
+    frameModel();
   }
 
   // ─── One-click review after build ───
@@ -667,7 +760,16 @@
     </div>
 
   {:else if activeTab === 'build'}
-    <div class="build-container">
+    <div
+      class="build-container"
+      class:dragging
+      role="region"
+      aria-label={t('ai.tabBuild')}
+      ondragover={handleDragOver}
+      ondragleave={(e) => { if (e.currentTarget === e.target) dragging = false; }}
+      ondrop={handleDrop}
+      data-testid="ai-build"
+    >
       <!-- Chat messages -->
       <div class="chat-messages" bind:this={chatContainer}>
         {#if chatMessages.length === 0}
@@ -676,6 +778,7 @@
             <p class="chat-empty-title">
               {hasModelOnCanvas ? t('ai.emptyChange') : t('ai.emptyBuild')}
             </p>
+            {#if inPro && takesImages}<p class="chat-empty-hint">{t('ai.attach.hintPro')}</p>{/if}
             <div class="chat-empty-chips">
               {#each (hasModelOnCanvas ? ['ai.exBay', 'ai.exStory', 'ai.exProfile', 'ai.exFrame3'] : ['ai.exBeam', 'ai.exPortal', 'ai.exBridge']) as k (k)}
                 <button
@@ -695,6 +798,11 @@
               {/if}
               <span class="chat-text">{msg.text}</span>
             </div>
+            {#if msg.images?.length}
+              <div class="chat-images">
+                {#each msg.images as img, i (i)}<img src={dataUrl(img)} alt={img.name} />{/each}
+              </div>
+            {/if}
             {#if msg.changeSummary}
               <div class="change-summary">{msg.changeSummary}</div>
             {/if}
@@ -739,20 +847,22 @@
         </div>
       {/if}
 
-      <!-- Chat input -->
+      <AiAttachmentStrip {tray} />
       <div class="chat-input-row">
+        <AiAttachButton {tray} {takesImages} disabled={!aiEnabled || buildLoading || !!pendingDraft} />
         <textarea
           class="chat-input"
           placeholder={hasModelOnCanvas ? t('ai.describeChange') : t('ai.describeBuild')}
           bind:value={chatInput}
           onkeydown={handleBuildKeydown}
+          onpaste={handlePaste}
           disabled={!aiEnabled || buildLoading || !!pendingDraft}
           rows="2"
         ></textarea>
         {#if buildLoading}
           <button class="chat-send stop-btn" onclick={handleAbortBuild} title={t('ai.stop')}>■</button>
         {:else}
-          <button class="chat-send" onclick={() => handleBuildSend()} disabled={!aiEnabled || !chatInput.trim() || !!pendingDraft} data-testid="ai-send">→</button>
+          <button class="chat-send" onclick={() => handleBuildSend()} disabled={!aiEnabled || (!chatInput.trim() && tray.items.length === 0) || tray.pending > 0 || !!pendingDraft} data-testid="ai-send">→</button>
         {/if}
       </div>
     </div>
@@ -957,7 +1067,7 @@
     font-weight: 600;
     transition: all 0.2s;
   }
-  .action-btn:hover:not(:disabled) { background: var(--st-surface-3); color: white; }
+  .action-btn:hover:not(:disabled) { background: var(--st-surface-3); color: var(--st-text); }
   .action-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
   /* ─── Loading ─── */
@@ -997,8 +1107,8 @@
   .hint { color: var(--st-hair-strong); font-size: 0.73rem; font-style: italic; margin: 0; }
 
   .error-box {
-    background: rgba(233, 69, 96, 0.12);
-    border: 1px solid rgba(233, 69, 96, 0.4);
+    background: color-mix(in srgb, var(--st-accent) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--st-accent) 40%, transparent);
     border-radius: 4px;
     padding: 0.5rem 0.6rem;
     color: var(--st-text-2);
@@ -1048,7 +1158,7 @@
 
   .finding {
     width: 100%;
-    background: rgba(255, 255, 255, 0.02);
+    background: color-mix(in srgb, var(--st-text) 2%, transparent);
     border: 1px solid var(--st-surface-2);
     border-radius: 5px;
     padding: 0;
@@ -1227,15 +1337,15 @@
   }
 
   .chat-ai .chat-bubble {
-    background: rgba(255, 255, 255, 0.04);
+    background: color-mix(in srgb, var(--st-text) 4%, transparent);
     border: 1px solid var(--st-surface-2);
     color: var(--st-text-2);
     border-bottom-left-radius: 2px;
   }
 
   .chat-system .chat-bubble {
-    background: rgba(78, 205, 196, 0.08);
-    border: 1px solid rgba(78, 205, 196, 0.2);
+    background: color-mix(in srgb, var(--st-value) 8%, transparent);
+    border: 1px solid color-mix(in srgb, var(--st-value) 20%, transparent);
     color: var(--st-accent);
     font-size: 0.68rem;
     padding: 0.3rem 0.5rem;
@@ -1301,11 +1411,11 @@
   }
 
   .draft-apply {
-    background: rgba(78, 205, 196, 0.15);
+    background: color-mix(in srgb, var(--st-value) 15%, transparent);
     border-color: var(--st-accent);
     color: var(--st-accent);
   }
-  .draft-apply:hover { background: rgba(78, 205, 196, 0.25); }
+  .draft-apply:hover { background: color-mix(in srgb, var(--st-value) 25%, transparent); }
 
   .draft-retry {
     background: rgba(240, 165, 0, 0.1);
@@ -1315,11 +1425,11 @@
   .draft-retry:hover { background: rgba(240, 165, 0, 0.2); }
 
   .draft-cancel {
-    background: rgba(255, 255, 255, 0.03);
+    background: color-mix(in srgb, var(--st-text) 3%, transparent);
     border-color: var(--st-hair);
     color: var(--st-text-3);
   }
-  .draft-cancel:hover { background: rgba(255, 255, 255, 0.06); color: var(--st-text-2); }
+  .draft-cancel:hover { background: color-mix(in srgb, var(--st-text) 6%, transparent); color: var(--st-text-2); }
 
   /* ─── Post-build review ─── */
   .post-build-bar {
@@ -1355,6 +1465,11 @@
     border-color: rgba(240, 165, 0, 0.5);
   }
   .fix-issues-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .build-container.dragging { outline: 2px dashed var(--st-accent); outline-offset: -4px; }
+  .chat-images { display: flex; flex-wrap: wrap; gap: 4px; max-width: 90%; justify-content: flex-end; }
+  .chat-images img { width: 64px; height: 64px; object-fit: cover; border-radius: 4px; border: 1px solid var(--st-surface-3); }
+  .chat-empty-hint { margin: 0; font-size: 0.68rem; color: var(--st-text-3); text-align: center; max-width: 18rem; }
 
   .chat-input-row {
     display: flex;
@@ -1413,12 +1528,12 @@
     cursor: not-allowed;
   }
   .stop-btn {
-    background: rgba(233, 69, 96, 0.15);
+    background: color-mix(in srgb, var(--st-accent) 15%, transparent);
     border-color: var(--st-text-2);
     color: var(--st-text-2);
     font-size: 0.7rem;
   }
   .stop-btn:hover {
-    background: rgba(233, 69, 96, 0.3);
+    background: color-mix(in srgb, var(--st-accent) 30%, transparent);
   }
 </style>

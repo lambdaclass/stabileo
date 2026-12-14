@@ -18,8 +18,8 @@
 import { caseOrder } from '../engine/case-effects';
 import { EngineCheckError } from '../engine/engine-unavailable';
 import { sumCombinationFactors } from '../engine/wasm-solver';
-import { modelStore, type LoadCombination, type StructureModel } from './model.svelte';
-import type { CaseCombination } from '../engine/loads/combination-cases';
+import { modelStore, type LoadCombination, type LiveStructureModel } from './model.svelte';
+import { loadCasesWithDirectEffects, type CaseCombination } from '../engine/loads/combination-cases';
 import { generateCombinations, type LoadCombinationSpec, type CombinationInputs } from '../codes/cirsoc101/combinations';
 import { generateServiceCombinations } from '../codes/cirsoc101/service-combinations';
 import { ruleToSpec, type CombinationRule } from '../engine/loads/combination-rules';
@@ -107,11 +107,12 @@ export function addCompositeCases(list: readonly CaseCombination[], prefix: (c: 
  */
 export function takeBackCompositeCases(): number[] {
   const gone: number[] = [];
+  const occupied = loadCasesWithDirectEffects(modelStore.model);
   // One removed can leave another unused (a generated case taken in only by a generated one).
   for (let changed = true; changed;) {
     changed = false;
     const cases = modelStore.model.loadCases;
-    const used = new Set<number>();
+    const used = new Set(occupied);
     for (const c of modelStore.combinations) for (const f of c.factors) if (f.factor !== 0) used.add(f.caseId);
     for (const c of cases) {
       for (const i of c.includes ?? []) if (i.caseId !== c.id) used.add(i.caseId);
@@ -133,7 +134,7 @@ export function activeCombinationFactors(factors: Factors): LoadCombination['fac
 }
 
 type ExistingCombination = Pick<LoadCombination, 'factors' | 'method'> & Partial<Pick<LoadCombination, 'name'>>;
-type CompositeModel = Pick<StructureModel, 'loadCases' | 'loads' | 'analysis'>;
+type CompositeModel = Pick<LiveStructureModel, 'loadCases' | 'loads' | 'analysis'>;
 type ReportInvalid = (combination: ExistingCombination, error: EngineCheckError) => void;
 
 export function combinationExists(
@@ -145,14 +146,11 @@ export function combinationExists(
   return generatedCombinationMatcher(combinations, compositeModel, reportInvalid)(factors);
 }
 
-function generatedWrappers({ loadCases, loads, analysis }: CompositeModel): Map<number, Factors> {
-  const occupied = new Set([
-    ...loads.map(load => load.data.caseId ?? 1),
-    ...(analysis?.selfWeight ?? []).map(row => row.caseId),
-    ...caseOrder(loadCases).looped,
-  ]);
-  return new Map(loadCases
-    .filter(c => c.generated && c.includes?.length && c.type === '' && !c.notional && !c.spectral && !occupied.has(c.id))
+function generatedWrappers(model: CompositeModel): Map<number, Factors> {
+  const occupied = loadCasesWithDirectEffects(model);
+  for (const id of caseOrder(model.loadCases).looped) occupied.add(id);
+  return new Map(model.loadCases
+    .filter(c => c.generated && c.includes?.length && c.type === '' && !occupied.has(c.id))
     .map(c => [c.id, c.includes!]));
 }
 

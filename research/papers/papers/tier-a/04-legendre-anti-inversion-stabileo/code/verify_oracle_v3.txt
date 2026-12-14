@@ -1,0 +1,77 @@
+=============================================================================
+STABILEO vs OPENSEESPY 3.8.0 UNIT-TEST ORACLE VERIFICATION
+=============================================================================
+
+Model 4st_baseline: eigen_res=2.68e-14 | T1=1.17304s T2=0.44279s T3=0.23990s | Vmax=2965.2kN
+  [modal           ] max_period_err=0.0069% | Vmax_err=0.0000% (Stab=2965.2kN vs OPS=2965.2kN)
+    izmit1999_A_YPT_HNN_Sa0.40g        | col=0/0 st=0/0 | maxIDR=0.0155/0.0155 ( 0.00%) | roof=0.1824/0.1824 ( 0.00%) | E_res=1.39e-15
+    izmit1999_A_YPT_HNN_Sa0.70g        | col=0/0 st=0/0 | maxIDR=0.0258/0.0258 ( 0.02%) | roof=0.3110/0.3111 ( 0.01%) | E_res=1.98e-11
+    laquila2009_IT_AQV_HNE_Sa0.40g     | col=0/0 st=0/0 | maxIDR=0.0283/0.0283 ( 0.01%) | roof=0.2094/0.2094 ( 0.00%) | E_res=3.09e-15
+    laquila2009_IT_AQV_HNE_Sa0.70g     | col=0/1 st=0/4 | maxIDR=0.0777/0.1003 (22.52%) | roof=0.4085/0.4740 (13.83%) | E_res=1.12e-14
+    pazarcik2023_TK_3138_HNN_Sa0.40g   | col=0/0 st=0/0 | maxIDR=0.0166/0.0166 ( 0.00%) | roof=0.1808/0.1808 ( 0.01%) | E_res=1.17e-14
+    pazarcik2023_TK_3138_HNN_Sa0.70g   | col=0/0 st=0/0 | maxIDR=0.0274/0.0274 ( 0.01%) | roof=0.2784/0.2784 ( 0.00%) | E_res=4.39e-15
+  [rayleigh_tangent] max_period_err=0.0069% | Vmax_err=0.0000% (Stab=2965.2kN vs OPS=2965.2kN)
+    izmit1999_A_YPT_HNN_Sa0.40g        | col=0/0 st=0/0 | maxIDR=0.0156/0.0156 ( 0.00%) | roof=0.1821/0.1822 ( 0.01%) | E_res=1.08e-15
+    izmit1999_A_YPT_HNN_Sa0.70g        | col=0/0 st=0/0 | maxIDR=0.0267/0.0267 ( 0.03%) | roof=0.3029/0.3029 ( 0.01%) | E_res=4.54e-15
+    laquila2009_IT_AQV_HNE_Sa0.40g     | col=0/0 st=0/0 | maxIDR=0.0299/0.0299 ( 0.01%) | roof=0.2124/0.2124 ( 0.00%) | E_res=6.11e-15
+    laquila2009_IT_AQV_HNE_Sa0.70g     | col=1/1 st=4/4 | maxIDR=0.1000/0.1001 ( 0.05%) | roof=0.4809/0.4811 ( 0.04%) | E_res=7.90e-15
+    pazarcik2023_TK_3138_HNN_Sa0.40g   | col=0/0 st=0/0 | maxIDR=0.0171/0.0171 ( 0.00%) | roof=0.1816/0.1816 ( 0.00%) | E_res=1.90e-14
+    pazarcik2023_TK_3138_HNN_Sa0.70g   | col=0/0 st=0/0 | maxIDR=0.0285/0.0285 ( 0.00%) | roof=0.2774/0.2774 ( 0.00%) | E_res=1.18e-14
+
+Model 4st_omega_upper: eigen_res=3.69e-14 | T1=1.16303s T2=0.42817s T3=0.23489s | Vmax=2995.1kN
+  [modal           ] max_period_err=0.0069% | Vmax_err=0.0001% (Stab=2995.1kN vs OPS=2995.1kN)
+    izmit1999_A_YPT_HNN_Sa0.40g        | col=0/0 st=0/0 | maxIDR=0.0144/0.0144 ( 0.00%) | roof=0.1805/0.1805 ( 0.00%) | E_res=1.17e-14
+    izmit1999_A_YPT_HNN_Sa0.70g        | col=0/0 st=0/0 | maxIDR=0.0279/0.0279 ( 0.02%) | roof=0.3108/0.3109 ( 0.02%) | E_res=1.52e-14
+    laquila2009_IT_AQV_HNE_Sa0.40g     | col=0/0 st=0/0 | maxIDR=0.0236/0.0236 ( 0.00%) | roof=0.2001/0.2001 ( 0.00%) | E_res=3.29e-15
+    laquila2009_IT_AQV_HNE_Sa0.70g     | col=0/0 st=0/0 | maxIDR=0.0486/0.0486 ( 0.02%) | roof=0.3731/0.3731 ( 0.00%) | E_res=7.23e-15
+    pazarcik2023_TK_3138_HNN_Sa0.40g   | col=0/0 st=0/0 | maxIDR=0.0149/0.0149 ( 0.01%) | roof=0.1754/0.1755 ( 0.01%) | E_res=1.90e-14
+    pazarcik2023_TK_3138_HNN_Sa0.70g   | col=0/0 st=0/0 | maxIDR=0.0238/0.0238 ( 0.00%) | roof=0.2725/0.2725 ( 0.00%) | E_res=4.14e-16
+  [rayleigh_tangent] max_period_err=0.0069% | Vmax_err=0.0001% (Stab=2995.1kN vs OPS=2995.1kN)
+    izmit1999_A_YPT_HNN_Sa0.40g        | col=0/0 st=0/0 | maxIDR=0.0145/0.0145 ( 0.00%) | roof=0.1806/0.1806 ( 0.00%) | E_res=1.29e-14
+    izmit1999_A_YPT_HNN_Sa0.70g        | col=0/0 st=0/0 | maxIDR=0.0286/0.0286 ( 0.01%) | roof=0.3015/0.3016 ( 0.02%) | E_res=1.22e-14
+    laquila2009_IT_AQV_HNE_Sa0.40g     | col=0/0 st=0/0 | maxIDR=0.0242/0.0242 ( 0.01%) | roof=0.2020/0.2020 ( 0.00%) | E_res=2.11e-16
+    laquila2009_IT_AQV_HNE_Sa0.70g     | col=0/0 st=0/0 | maxIDR=0.0525/0.0525 ( 0.07%) | roof=0.3868/0.3868 ( 0.01%) | E_res=2.05e-14
+    pazarcik2023_TK_3138_HNN_Sa0.40g   | col=0/0 st=0/0 | maxIDR=0.0151/0.0151 ( 0.01%) | roof=0.1761/0.1761 ( 0.00%) | E_res=1.88e-15
+    pazarcik2023_TK_3138_HNN_Sa0.70g   | col=0/0 st=0/0 | maxIDR=0.0245/0.0245 ( 0.02%) | roof=0.2708/0.2708 ( 0.01%) | E_res=7.23e-15
+
+Model 8st_baseline: eigen_res=8.93e-14 | T1=2.12167s T2=0.84479s T3=0.49597s | Vmax=3272.6kN
+  [modal           ] max_period_err=0.0046% | Vmax_err=0.0000% (Stab=3272.6kN vs OPS=3272.6kN)
+    izmit1999_A_YPT_HNN_Sa0.40g        | col=0/0 st=0/0 | maxIDR=0.0369/0.0369 ( 0.01%) | roof=0.7621/0.7621 ( 0.00%) | E_res=1.91e-14
+    izmit1999_A_YPT_HNN_Sa0.70g        | col=1/1 st=1/1 | maxIDR=0.1015/0.1015 ( 0.00%) | roof=1.6012/1.6011 ( 0.00%) | E_res=4.35e-15
+    laquila2009_IT_AQV_HNE_Sa0.40g     | col=0/0 st=0/0 | maxIDR=0.0686/0.0686 ( 0.00%) | roof=0.6163/0.6163 ( 0.00%) | E_res=1.25e-15
+    laquila2009_IT_AQV_HNE_Sa0.70g     | col=1/1 st=1/1 | maxIDR=0.1009/0.1009 ( 0.02%) | roof=0.8941/0.8941 ( 0.00%) | E_res=1.55e-15
+    pazarcik2023_TK_3138_HNN_Sa0.40g   | col=0/0 st=0/0 | maxIDR=0.0599/0.0599 ( 0.01%) | roof=0.4713/0.4712 ( 0.03%) | E_res=3.85e-11
+    pazarcik2023_TK_3138_HNN_Sa0.70g   | col=1/1 st=1/1 | maxIDR=0.1015/0.1015 ( 0.08%) | roof=0.4308/0.4308 ( 0.00%) | E_res=2.59e-12
+  [rayleigh_tangent] max_period_err=0.0046% | Vmax_err=0.0000% (Stab=3272.6kN vs OPS=3272.6kN)
+    izmit1999_A_YPT_HNN_Sa0.40g        | col=0/0 st=0/0 | maxIDR=0.0396/0.0396 ( 0.01%) | roof=0.7845/0.7843 ( 0.03%) | E_res=2.75e-15
+    izmit1999_A_YPT_HNN_Sa0.70g        | col=1/1 st=8/8 | maxIDR=0.1016/0.1016 ( 0.04%) | roof=1.4916/1.4916 ( 0.00%) | E_res=3.19e-15
+    laquila2009_IT_AQV_HNE_Sa0.40g     | col=0/0 st=0/0 | maxIDR=0.0730/0.0728 ( 0.27%) | roof=0.6164/0.6164 ( 0.00%) | E_res=9.53e-15
+    laquila2009_IT_AQV_HNE_Sa0.70g     | col=1/1 st=1/1 | maxIDR=0.1051/0.1051 ( 0.00%) | roof=0.8271/0.8271 ( 0.00%) | E_res=4.13e-15
+    pazarcik2023_TK_3138_HNN_Sa0.40g   | col=0/0 st=0/0 | maxIDR=0.0636/0.0636 ( 0.00%) | roof=0.5092/0.5091 ( 0.02%) | E_res=6.21e-15
+    pazarcik2023_TK_3138_HNN_Sa0.70g   | col=1/1 st=1/1 | maxIDR=0.1040/0.1040 ( 0.00%) | roof=0.4245/0.4245 ( 0.00%) | E_res=2.63e-15
+
+Model 8st_omega_upper: eigen_res=5.25e-14 | T1=2.07307s T2=0.75808s T3=0.44929s | Vmax=3295.8kN
+  [modal           ] max_period_err=0.0050% | Vmax_err=0.0029% (Stab=3295.8kN vs OPS=3295.9kN)
+    izmit1999_A_YPT_HNN_Sa0.40g        | col=0/0 st=0/0 | maxIDR=0.0358/0.0358 ( 0.00%) | roof=0.6749/0.6750 ( 0.02%) | E_res=1.96e-14
+    izmit1999_A_YPT_HNN_Sa0.70g        | col=1/1 st=1/1 | maxIDR=0.1003/0.1003 ( 0.03%) | roof=1.4606/1.4608 ( 0.01%) | E_res=2.50e-14
+    laquila2009_IT_AQV_HNE_Sa0.40g     | col=0/0 st=0/0 | maxIDR=0.0331/0.0346 ( 4.44%) | roof=0.5838/0.5838 ( 0.00%) | E_res=7.61e-10
+    laquila2009_IT_AQV_HNE_Sa0.70g     | col=1/1 st=1/1 | maxIDR=0.1021/0.1020 ( 0.11%) | roof=1.0167/1.0167 ( 0.00%) | E_res=1.65e-15
+    pazarcik2023_TK_3138_HNN_Sa0.40g   | col=0/0 st=0/0 | maxIDR=0.0368/0.0368 ( 0.03%) | roof=0.4119/0.4120 ( 0.01%) | E_res=1.95e-15
+    pazarcik2023_TK_3138_HNN_Sa0.70g   | col=1/1 st=1/1 | maxIDR=0.1004/0.1001 ( 0.23%) | roof=0.9373/0.9374 ( 0.01%) | E_res=6.11e-15
+  [rayleigh_tangent] max_period_err=0.0050% | Vmax_err=0.0029% (Stab=3295.8kN vs OPS=3295.9kN)
+    izmit1999_A_YPT_HNN_Sa0.40g        | col=0/0 st=0/0 | maxIDR=0.0372/0.0372 ( 0.01%) | roof=0.6777/0.6776 ( 0.01%) | E_res=1.49e-14
+    izmit1999_A_YPT_HNN_Sa0.70g        | col=1/1 st=1/1 | maxIDR=0.1008/0.1008 ( 0.03%) | roof=1.4421/1.4422 ( 0.01%) | E_res=6.10e-15
+    laquila2009_IT_AQV_HNE_Sa0.40g     | col=0/0 st=0/0 | maxIDR=0.0347/0.0347 ( 0.02%) | roof=0.5843/0.5843 ( 0.00%) | E_res=1.11e-14
+    laquila2009_IT_AQV_HNE_Sa0.70g     | col=1/1 st=1/1 | maxIDR=0.1004/0.1004 ( 0.00%) | roof=0.8319/0.8319 ( 0.00%) | E_res=3.63e-15
+    pazarcik2023_TK_3138_HNN_Sa0.40g   | col=0/0 st=0/0 | maxIDR=0.0390/0.0390 ( 0.04%) | roof=0.4148/0.4148 ( 0.01%) | E_res=1.11e-14
+    pazarcik2023_TK_3138_HNN_Sa0.70g   | col=1/1 st=1/1 | maxIDR=0.1003/0.1004 ( 0.09%) | roof=0.9277/0.9258 ( 0.21%) | E_res=8.56e-15
+
+-----------------------------------------------------------------------------
+SUMMARY:
+  Max modal period error    : 0.00693%
+  Max Sa_raw(T1) error      : 0.00030%
+  Max pushover Vmax error   : 0.00285%
+  Collapse state agreement  : 47/48
+  Max non-collapse IDR err  : 4.4389%
+  Max non-collapse roof err : 0.0305%
+-----------------------------------------------------------------------------

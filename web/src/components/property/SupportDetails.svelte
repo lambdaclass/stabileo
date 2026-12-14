@@ -174,7 +174,7 @@
 <style>
   h4 {
     font-size: 0.7rem;
-    color: #aaa;
+    color: var(--st-text-2);
     margin-top: 0.5rem;
   }
 
@@ -188,19 +188,19 @@
   .prop-input {
     width: 65px;
     padding: 0.2rem 0.3rem;
-    background: #0f3460;
-    border: 1px solid #1a4a7a;
+    background: var(--st-surface-3);
+    border: 1px solid var(--st-hair-strong);
     border-radius: 3px;
-    color: #eee;
+    color: var(--st-text);
     font-size: 0.8rem;
   }
 
   select {
     padding: 0.5rem;
-    background: #0f3460;
-    border: 1px solid #1a4a7a;
+    background: var(--st-surface-3);
+    border: 1px solid var(--st-hair-strong);
     border-radius: 4px;
-    color: #eee;
+    color: var(--st-text);
     font-size: 0.875rem;
   }
 
@@ -214,8 +214,8 @@
   }
 
   .btn-secondary {
-    background: #0f3460;
-    color: #aaa;
+    background: var(--st-surface-3);
+    color: var(--st-text-2);
   }
 
   .btn-secondary:hover {

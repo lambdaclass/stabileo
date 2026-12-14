@@ -1,3 +1,6 @@
+import { unifiedPlates } from '../features';
+import { turnSlabShellsUp } from '../model/shell-facing';
+import { ModelInputError, requireStoredProjectInput } from '../engine/model-input-numbers';
 import { resultComponents } from '../axes/result-components';
 import { exportMessages, warningImage, warningCanvas } from '../export/containment';
 // File operations: save/load projects, export results, autosave
@@ -6,6 +9,7 @@ import { noteDesignHeldIfOff } from './design-presence';
 import { adoptLoadCases } from './load-cases-mode';
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
+import { withSavedCovers } from '../model/stored-design-data';
 import { historyStore } from './history.svelte';
 import { uiStore } from './ui.svelte';
 import { is3DWorkspace } from '../utils/workspace';
@@ -18,6 +22,7 @@ import { saveFile } from '../export/save-file';
 import { milestone } from '../tracking/activity.svelte';
 import type { TabState } from './tabs.svelte';
 import { resetSwitchBackup } from './switch-2d';
+import { baseWithWeight, storedViewTab, viewBase, viewEdited } from './view-base.svelte';
 import { t, tp } from '../i18n';
 import { plainDeepCopy, findUncloneablePath } from '../utils/plain-deep-copy';
 import {
@@ -26,6 +31,7 @@ import {
   type AutosaveFingerprint, type AutosavePolicy, type AutosaveReadResult, type AutosaveWriteResult,
 } from './autosave-db';
 import { noteDetailingKnown, onDetailingWrite, pruneDetailing, readDetailing, splitDetailing, stageDetailing, storeDetailing, type HeavyDetailing, type StagedDetailing } from './workspace-detailing';
+import { compactDesignRefusals, expandDesignRefusals, hasCompactRefusals } from './ded-design-refusals';
 import { workspaceSaveStatus } from './workspace-save-status.svelte';
 import {
   type ViewportPresentation3D,
@@ -48,6 +54,8 @@ import { axesStatement } from '../axes/statement';
  * Unknown versions are rejected.
  */
 export const DEDAL_FILE_VERSION = '2.0' as const;
+const COMPACT_REFUSALS_FILE_VERSION = '2.1' as const;
+const newestProjectVersion = () => unifiedPlates() ? COMPACT_REFUSALS_FILE_VERSION : DEDAL_FILE_VERSION;
 const KNOWN_VERSIONS = new Set(['1.0', '2.0']);
 /** The session envelope (`DedalSessionFile`): every release so far has written 1.0. */
 export const SESSION_FILE_VERSION = '1.0' as const;
@@ -60,7 +68,7 @@ export const SESSION_FILE_VERSION = '1.0' as const;
  * opens it. Never read partially: fields this build does not know would be dropped in silence,
  * and saving it back would overwrite the newer file with less than it had (#718).
  */
-export function isNewerFileVersion(version: unknown, newest: string = DEDAL_FILE_VERSION): boolean {
+export function isNewerFileVersion(version: unknown, newest: string = newestProjectVersion()): boolean {
   if (typeof version !== 'string' || !/^\d+(\.\d+)*$/.test(version)) return false;
   const a = version.split('.').map(Number);
   const b = newest.split('.').map(Number);
@@ -254,6 +262,18 @@ export function buildProjectFile(): DedalFile {
     selfWeightCaseId: statedSelfWeightCaseId(),
   });
   file.snapshot.detailing = snapshot.detailing;
+  const base = viewBase.current;
+  if (base && !viewEdited()) {
+    const kept = baseWithWeight(base, { includeSelfWeight: uiStore.includeSelfWeight, selfWeightCaseId: uiStore.selfWeightCaseId });
+    Object.assign(file, plainDeepCopy({
+      snapshot: { ...kept.snapshot, detailing: undefined },
+      appMode: base.mode === 'pro' ? 'pro' : 'basico',
+      analysisMode: base.mode,
+      includeSelfWeight: kept.includeSelfWeight,
+      selfWeightCaseId: kept.selfWeightCaseId,
+    }));
+    file.snapshot.detailing = base.snapshot.detailing;
+  }
   return file;
 }
 
@@ -267,37 +287,18 @@ export function statedSelfWeightCaseId(): number | null {
   return chosen !== null && modelStore.model.loadCases.some((c) => c.id === chosen) ? chosen : null;
 }
 
-/**
- * The project as a `.ded`, serialised COMPACT.
- *
- * ── What the indentation was costing ───────────────────────────────
- *
- * Measured on `pro-edificio-7p` after the whole chain — 203 members solved, designed, detailed,
- * floors designed, about 21 000 bars in the coordinated document:
- *
- *     JSON.stringify(payload, null, 2)   110 341 310 bytes    202 ms
- *     JSON.stringify(payload)             47 783 950 bytes     56 ms
- *
- * Sixty-two megabytes of a hundred-and-ten were spaces and newlines. A detailing document is
- * mostly deeply-nested arrays of numbers, and at that depth `null, 2` spends about twenty bytes
- * of indentation on every six-byte coordinate.
- *
- * ── Why this is safe ───────────────────────────────────────────────
- *
- * Whitespace is not part of the format. `deserializeProject` and `loadFile` both go through
- * `JSON.parse`, which does not care, and every `.ded` ever written — including the committed
- * `rc-footing-cad-poc.ded.json`, which stays pretty-printed on disk — still opens. The change is
- * one-directional and needs no migration: new files are smaller, old files are unaffected.
- *
- * One consequence worth knowing rather than discovering: regenerating that committed fixture
- * (`WRITE_FIXTURE=1`) now writes it on one line, because it is deliberately produced by this
- * same production writer.
- *
- * `saveSession` keeps its indentation. A session is a handful of tab records and is read by
- * people far more often than it is large.
- */
 export function serializeProject(): string {
-  return JSON.stringify(buildProjectFile());
+  const file = buildProjectFile();
+  if (!unifiedPlates()) return JSON.stringify(file);
+  const detailing = file.snapshot.detailing;
+  const refusals = detailing?.designRefusals;
+  const compact = refusals && compactDesignRefusals(refusals);
+  if (!compact) return JSON.stringify(file);
+  return JSON.stringify({
+    ...file,
+    version: COMPACT_REFUSALS_FILE_VERSION,
+    snapshot: { ...file.snapshot, detailing: { ...detailing, designRefusals: compact } },
+  });
 }
 
 /**
@@ -309,7 +310,7 @@ function deserializeProjectWithNotice(text: string): boolean {
   try {
     return deserializeProject(text);
   } catch (error) {
-    if (!(error instanceof ModelAliasConflict)) throw error;
+    if (!(error instanceof ModelAliasConflict || error instanceof ModelInputError)) throw error;
     uiStore.toast(error.message, 'error');
     return false;
   }
@@ -324,13 +325,25 @@ function deserializeProject(text: string): boolean {
   } catch {
     return false;
   }
+  return openProjectData(parsed);
+}
+
+function openProjectData(parsed: unknown): boolean {
   if (!parsed || typeof parsed !== 'object') return false;
   const d = parsed as Record<string, unknown>;
-  if (typeof d.version !== 'string' || !KNOWN_VERSIONS.has(d.version)) return false;
-  if (!isValidDedalFile({ ...d, version: DEDAL_FILE_VERSION })) return false;
-
-  const data = d as unknown as DedalFile;
-  const analysisMode = adoptStoredProject(data.snapshot, data.name, data.analysisMode);
+  const compact = unifiedPlates() && d.version === COMPACT_REFUSALS_FILE_VERSION;
+  if (!compact && (typeof d.version !== 'string' || !KNOWN_VERSIONS.has(d.version))) return false;
+  const snapshot = d.snapshot as Record<string, unknown> | undefined;
+  if (!snapshot) return false;
+  if (compact) {
+    const detailing = snapshot.detailing as Record<string, unknown> | undefined;
+    const refusals = expandDesignRefusals(detailing?.designRefusals);
+    if (!detailing || !refusals) return false;
+    detailing.designRefusals = refusals;
+  }
+  const data = { ...d, version: DEDAL_FILE_VERSION };
+  if (!isValidDedalFile(data)) return false;
+  adoptStoredProject(data.snapshot, data.name, data.analysisMode);
   if (data.axisConvention3D) uiStore.axisConvention3D = data.axisConvention3D;
   if (data.viewportPresentation3D) uiStore.viewportPresentation3D = data.viewportPresentation3D;
   // `!== undefined`, not truthiness: `false` is the value that most needs restoring, and a
@@ -339,7 +352,6 @@ function deserializeProject(text: string): boolean {
   uiStore.selfWeightCaseId = data.selfWeightCaseId ?? null;
   noteBasicSelfWeightRuleIfNeeded(data.selfWeightCaseId !== undefined, uiStore.analysisMode);
   viewVisibility.showAll();
-  validateAxisSafety(data.snapshot, analysisMode);
   resultsStore.clear(); // stale results dropped — the model must be re-solved
   resultsStore.forgetView();
   onProjectOpened(data.snapshot, uiStore.analysisMode);
@@ -371,8 +383,15 @@ export function adoptStoredProject(raw: ModelSnapshot, name: string, analysisMod
   return snapshot.analysisMode;
 }
 
-function storedProjectSnapshot(snapshot: ModelSnapshot, mode: ModelSnapshot['analysisMode']): ModelSnapshot {
-  return { ...snapshot, analysisMode: mode ?? snapshot.analysisMode };
+export function storedProjectSnapshot(snapshot: ModelSnapshot, mode: ModelSnapshot['analysisMode']): ModelSnapshot {
+  turnSlabShellsUp(snapshot as never);
+  return withSavedCovers({ ...snapshot, analysisMode: mode ?? snapshot.analysisMode });
+}
+
+function acceptStoredProjectSnapshot(snapshot: ModelSnapshot, mode: ModelSnapshot['analysisMode']): ModelSnapshot {
+  const stored = storedProjectSnapshot(snapshot, mode);
+  requireStoredProjectInput(stored);
+  return canonicalizeModelAliases(stored);
 }
 
 /**
@@ -395,6 +414,7 @@ export function onProjectOpened(snap: ModelSnapshot | undefined, analysisMode: s
     recheckStore.openProject({
       ...current,
       includeSelfWeight: usesSelfWeightToggle && uiStore.includeSelfWeight,
+      drawPlane2D: snap.drawPlane2D,
       solvedWith: snap.solvedWith,
       pendingRecheckNotice: snap.pendingRecheckNotice,
     } as never, analysisMode, snap.loads);
@@ -497,6 +517,7 @@ function sessionTabsCopy(): TabState[] {
 const HISTORY_KEYS = new Set(['undoStack', 'redoStack', 'undoKinds', 'redoKinds']);
 
 function workspaceTab(tab: TabState, staged: StagedDetailing[]): TabState {
+  tab = storedViewTab(tab);
   const out: Record<string, unknown> = { undoStack: [], redoStack: [], undoKinds: [], redoKinds: [] };
   for (const [k, v] of Object.entries(tab)) if (!HISTORY_KEYS.has(k) && k !== 'detailingRef') out[k] = v;
   const { light, heavy } = splitDetailing(tab.modelSnapshot.detailing);
@@ -560,7 +581,7 @@ export function acceptSessionTabs(rawTabs: unknown): SessionTabsVerdict {
         verdict.dropped.push({ index, name: tabName });
       }
     } catch (error) {
-      if (!(error instanceof ModelAliasConflict)) throw error;
+      if (!(error instanceof ModelAliasConflict || error instanceof ModelInputError)) throw error;
       verdict.dropped.push({ index, name: tabName, reason: error.message });
     }
   });
@@ -575,12 +596,12 @@ function acceptSessionTab(raw: unknown): { tab: TabState; discardedHistory?: { r
     if (!SESSION_TAB_MODES.has(tab.analysisMode)) return null;
     const asFile = (snapshot: unknown) => ({ version: DEDAL_FILE_VERSION, name: tab.name, snapshot });
     if (!isValidDedalFile(asFile(tab.modelSnapshot))) return null;
-    tab.modelSnapshot = canonicalizeModelAliases({ ...tab.modelSnapshot, analysisMode: tab.analysisMode });
+    tab.modelSnapshot = acceptStoredProjectSnapshot(tab.modelSnapshot, tab.analysisMode);
     const normalizeHistory = (stack: ModelSnapshot[]) => {
       if (!Array.isArray(stack) || !stack.every(snap => isValidDedalFile(asFile(snap)))) {
         throw new Error(t('file.invalidFormat'));
       }
-      return stack.map(snap => canonicalizeModelAliases({ ...snap, analysisMode: snap.analysisMode ?? tab.analysisMode }));
+      return stack.map(snap => acceptStoredProjectSnapshot(snap, snap.analysisMode ?? tab.analysisMode));
     };
     let discardedHistory: { reason?: string } | undefined;
     try {
@@ -591,14 +612,14 @@ function acceptSessionTab(raw: unknown): { tab: TabState; discardedHistory?: { r
       tab.redoStack = [];
       tab.undoKinds = [];
       tab.redoKinds = [];
-      discardedHistory = error instanceof ModelAliasConflict ? { reason: error.message } : {};
+      discardedHistory = error instanceof ModelAliasConflict || error instanceof ModelInputError ? { reason: error.message } : {};
     }
     for (const snap of [tab.modelSnapshot, ...tab.undoStack, ...tab.redoStack]) {
       forgetSessionDemandRevisions(snap);
     }
     return { tab, discardedHistory };
   } catch (error) {
-    if (error instanceof ModelAliasConflict) throw error;
+    if (error instanceof ModelAliasConflict || error instanceof ModelInputError) throw error;
     return null;
   }
 }
@@ -629,6 +650,9 @@ function validateDedalFile(data: unknown): data is DedalFile {
   if (!Array.isArray(s.sections)) return false;
   if (!Array.isArray(s.supports)) return false;
   if (!Array.isArray(s.loads)) return false;
+
+  const detailing = s.detailing as { designRefusals?: unknown } | undefined;
+  if (hasCompactRefusals(detailing?.designRefusals)) return false;
 
   const nextId = s.nextId as Record<string, unknown> | undefined;
   if (!nextId || typeof nextId.node !== 'number') return false;
@@ -665,33 +689,6 @@ function validateDedalFile(data: unknown): data is DedalFile {
   return true;
 }
 
-/**
- * Axis safety validation for loaded files.
- * Checks that 2D snapshots don't contain mixed z coordinates that would indicate
- * a 3D model was saved with the wrong analysisMode.
- */
-function validateAxisSafety(snapshot: ModelSnapshot, mode: NonNullable<ModelSnapshot['analysisMode']> = '2d'): void {
-  if (is3DWorkspace(mode)) return; // 3D/PRO files can have any coordinates
-
-  const nodes = snapshot.nodes;
-  if (nodes.length === 0) return;
-
-  let hasNonZeroZ = false;
-  for (const [, node] of nodes) {
-    if (node.z !== undefined && node.z !== 0) {
-      hasNonZeroZ = true;
-      break;
-    }
-  }
-
-  // If a 2D file has non-zero z coordinates, upgrade it to 3D mode
-  // to prevent the model from being silently flattened
-  if (hasNonZeroZ) {
-    uiStore.analysisMode = '3d';
-    console.warn('[Dedaliano] File loaded as 2D but contains non-zero Z coordinates — upgraded to 3D mode');
-  }
-}
-
 // ─── Save / Load ────────────────────────────────────────────────
 
 export function saveProject(): void {
@@ -704,9 +701,9 @@ export async function loadProject(file: File): Promise<void> {
   let data: unknown;
   try { data = JSON.parse(text); } catch { throw new Error(t('file.invalidFormat')); }
   const version = (data as { version?: unknown } | null)?.version;
-  const newest = isSessionFile(data) ? SESSION_FILE_VERSION : DEDAL_FILE_VERSION;
+  const newest = isSessionFile(data) ? SESSION_FILE_VERSION : newestProjectVersion();
   if (isNewerFileVersion(version, newest)) throw newerVersionError(String(version), newest);
-  if (!deserializeProject(text)) throw new Error(t('file.invalidFormat'));
+  if (!openProjectData(data)) throw new Error(t('file.invalidFormat'));
   // Members lying over each other: ask about each, as drawing one would.
   askAboutOverlapsInModel();
 }
@@ -754,8 +751,8 @@ export async function loadFile(file: File): Promise<{ type: 'tab' | 'session'; c
     }
     return { type: 'session', count: tabs.length };
   } else if (isNewerFileVersion(version)) {
-    throw newerVersionError(String(version), DEDAL_FILE_VERSION);
-  } else if (deserializeProject(text)) {
+    throw newerVersionError(String(version), newestProjectVersion());
+  } else if (openProjectData(data)) {
     askAboutOverlapsInModel();
     return { type: 'tab', count: 1 };
   } else {
@@ -903,6 +900,8 @@ import type { ResultProvenance } from '../provenance/result-provenance';
 import { provenanceTextLines } from '../provenance/result-provenance';
 import { askAboutOverlapsInModel } from '../model/edit/connection-questions';
 import { viewVisibility } from './view-state.svelte';
+import { examLock } from './exam-lock.svelte';
+import { meshProgress, whenMeshEnds } from './mesh-progress.svelte';
 
 // ─── Export Excel ────────────────────────────────────────────────
 
@@ -951,10 +950,10 @@ export function acceptAutosavePayload(raw: unknown, onRefusal?: (reason: string)
   if (typeof data.version !== 'string' || !KNOWN_VERSIONS.has(data.version)) return null;
   if (!isValidDedalFile(data)) return null;
   try {
-    data.snapshot = canonicalizeModelAliases(storedProjectSnapshot(data.snapshot, data.analysisMode));
+    data.snapshot = acceptStoredProjectSnapshot(data.snapshot, data.analysisMode);
     data.analysisMode = data.snapshot.analysisMode;
   } catch (error) {
-    if (!(error instanceof ModelAliasConflict)) throw error;
+    if (!(error instanceof ModelAliasConflict || error instanceof ModelInputError)) throw error;
     onRefusal?.(error.message);
     return null;
   }
@@ -1227,7 +1226,7 @@ function protectStoredWorkspace(
   uiStore.toast(notices.join(' '), 'error');
 }
 
-let workspaceRestorePending = false;
+let workspaceRestorePending = 0;
 const unreadDetailing = new Map<string, { ref: string; key: string }>();
 onDetailingWrite(() => unreadDetailing.delete(tabManager.activeTabId ?? ''));
 
@@ -1282,7 +1281,7 @@ function withdrawWorkspace(): void {
  * workspace. True when the save was written or is under way; `saveWorkspaceSettled` waits for it.
  */
 export function saveWorkspaceToLocalStorage(): boolean {
-  if (workspaceOverwriteHeld || workspaceRestorePending) return false;
+  if (workspaceOverwriteHeld || workspaceRestorePending || examLock.holdsWorkspace) return false;
   const gen = ++saveGen;
   const staged: StagedDetailing[] = [];
   let text: string;
@@ -1340,6 +1339,19 @@ function storedWorkspaceRefs(): string[] {
   return [...refsIn(storedWorkspaceText()), ...readWorkspaceBackups().flatMap((b) => refsIn(b.raw))];
 }
 
+let workspaceAfterMesh = false;
+
+/** The timer's workspace save: during a plate-mesh run it waits for the run to end, then saves once. */
+export function requestWorkspaceSave(): void {
+  if (__PUBLIC_FEATURES__.proPlatesUnified && meshProgress.now) {
+    if (workspaceAfterMesh) return;
+    workspaceAfterMesh = true;
+    whenMeshEnds(() => { workspaceAfterMesh = false; saveWorkspaceToLocalStorage(); });
+    return;
+  }
+  saveWorkspaceToLocalStorage();
+}
+
 /** For a caller about to reload the page. */
 export async function saveWorkspaceSettled(): Promise<boolean> {
   if (!saveWorkspaceToLocalStorage()) return false;
@@ -1365,11 +1377,12 @@ export function workspaceNeedsDetailing(session: DedalSessionFile): boolean {
  * empty start-up tab is not written over the stored one. Bars the store could not read keep their
  * ref only while the tab's detailing stays the one restored.
  */
-export async function restoreWorkspaceDetailing(session: DedalSessionFile, replace: (session: DedalSessionFile) => void): Promise<void> {
+export async function restoreWorkspaceDetailing(session: DedalSessionFile, replace: (session: DedalSessionFile) => void, isCurrent = () => true): Promise<void> {
   const wanted = session.tabs.filter((tab) => typeof tab.detailingRef === 'string');
-  workspaceRestorePending = true;
+  workspaceRestorePending++;
   try {
     const records = wanted.length > 0 ? await readDetailing(wanted.map((tab) => tab.detailingRef!)) : new Map<string, HeavyDetailing>();
+    if (!isCurrent()) return;
     const lost: DroppedSessionTab[] = [];
     const unread = new Map<TabState, string>();
     const known: [TabState, string, HeavyDetailing][] = [];
@@ -1404,7 +1417,7 @@ export async function restoreWorkspaceDetailing(session: DedalSessionFile, repla
       uiStore.toast(message.replace('{names}', droppedTabNames(lost)), 'error', undefined, true);
     }
   } finally {
-    workspaceRestorePending = false;
+    workspaceRestorePending--;
   }
 }
 
