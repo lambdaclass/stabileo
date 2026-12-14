@@ -9,6 +9,7 @@ import { profileNamed } from '../../../data/steel-profiles';
 import { parseColdFormedDesignation } from '../../../profiles/cold-formed';
 import { isColdFormedSection } from '../../../profiles/cold-formed-catalogue';
 import { checkCirsoc303Member } from '../../wasm-solver';
+import { ES_MPA } from './cirsoc201-basis';
 import type { SteelMemberDemand } from '../../verification-service';
 
 /** One sheet bent into a C or Z, mm: depth, flange, lip (0 without), thickness, inside radius. */
@@ -123,7 +124,7 @@ export function cirsoc303Request(m: ColdFormedMemberInput): { member: Record<str
       geometry: m.geometry,
       Fy: fy,
       ...(m.material.fu ? { Fu: m.material.fu } : {}),
-      E: m.material.e && m.material.e > 1e4 ? m.material.e : 200000,
+      E: m.material.e && m.material.e > 1e4 ? m.material.e : ES_MPA,
       length: L,
       kxLx: m.lengths.Lx ?? L,
       kyLy: m.lengths.Ly ?? m.lengths.Lb,
