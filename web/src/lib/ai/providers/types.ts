@@ -112,9 +112,16 @@ export interface LlmProvider {
   complete(apiKey: string, req: LlmRequest, serviceUrl?: string): Promise<LlmResponse>;
 }
 
+/** A failure the provider's SDK did not type: a fetch cut mid-stream is the connection's, anything else keeps its words. */
+export function untypedFailure(err: unknown, apiKey = ''): AiProviderError {
+  const message = err instanceof Error ? err.message : typeof err === 'string' ? err : undefined;
+  if (err instanceof TypeError && /fetch|network|load failed|terminated|aborted|reset/i.test(message ?? '')) return new AiProviderError('connection', undefined, shortDetail(message, apiKey));
+  return new AiProviderError('unknown', undefined, shortDetail(message, apiKey));
+}
+
 export function withoutKey(err: unknown, apiKey: string): unknown {
   if (err instanceof DOMException && err.name === 'AbortError') return err;
-  if (!(err instanceof AiProviderError)) return new AiProviderError('unknown');
+  if (!(err instanceof AiProviderError)) return untypedFailure(err, apiKey);
   if (apiKey && err.message.includes(apiKey.slice(0, 12))) return new AiProviderError(err.kind, err.status);
   return err;
 }

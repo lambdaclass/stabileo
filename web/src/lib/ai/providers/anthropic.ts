@@ -4,6 +4,7 @@ import {
   abortError,
   kindForStatus,
   shortDetail,
+  untypedFailure,
   type LlmMessage,
   type LlmProvider,
   type LlmRequest,
@@ -76,7 +77,8 @@ export function mapAnthropicError(err: unknown, apiKey = ''): unknown {
     return new AiProviderError(kind, err.status, kind === 'badRequest' || kind === 'unknown' ? shortDetail(err.message, apiKey) : undefined);
   }
   if (err instanceof Anthropic.AnthropicError && /stream ended without|stream has ended/.test(err.message)) return new AiProviderError('truncated');
-  return err;
+  if (err instanceof Anthropic.AnthropicError) return new AiProviderError('badResponse', undefined, shortDetail(err.message, apiKey));
+  return untypedFailure(err, apiKey);
 }
 
 export function readAnthropicMessage(msg: Anthropic.Message, startedAt: number): LlmResponse {

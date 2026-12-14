@@ -10,6 +10,7 @@ import {
   abortError,
   kindForStatus,
   shortDetail,
+  untypedFailure,
   type LlmMessage,
   type LlmProvider,
   type LlmRequest,
@@ -90,7 +91,8 @@ export function mapOpenAiError(err: unknown, apiKey = ''): unknown {
     return new AiProviderError(kind, err.status, kind === 'badRequest' || kind === 'unknown' ? shortDetail(err.message, apiKey) : undefined);
   }
   if (err instanceof OpenAI.OpenAIError && STREAM_CUT.test(err.message)) return new AiProviderError('truncated');
-  return err;
+  if (err instanceof OpenAI.OpenAIError) return new AiProviderError('badResponse', undefined, shortDetail(err.message, apiKey));
+  return untypedFailure(err, apiKey);
 }
 
 const STREAM_CUT = /missing finish_reason|request ended without sending any chunks|stream ended without/;
