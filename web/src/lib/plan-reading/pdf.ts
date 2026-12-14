@@ -1,3 +1,4 @@
+import { plainContext } from '../theme/ink';
 export interface PdfPage { page: number; image: string; widthPx: number; heightPx: number; texts: Array<{ x: number; y: number; str: string }> }
 
 const PAGE_PX = 2000;
@@ -18,7 +19,7 @@ export async function readPdfPages(file: File, maxPages = MAX_PDF_PAGES): Promis
       const canvas = document.createElement('canvas');
       canvas.width = Math.round(viewport.width);
       canvas.height = Math.round(viewport.height);
-      const ctx = canvas.getContext('2d')!;
+      const ctx = plainContext(canvas)!;
       ctx.fillStyle = '#fff';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       await page.render({ canvas, canvasContext: ctx, viewport }).promise;

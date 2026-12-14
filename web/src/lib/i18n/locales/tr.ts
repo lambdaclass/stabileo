@@ -20102,7 +20102,7 @@ const tr: Translations = {
   "planRead.lv.newName": "Kat {n}",
   "planRead.lv.total": "{floors} kat · {height} m",
   "planRead.lv.overlap": "Tekrarlanan bir kat üstündekine taşıyor. Her birini alttakinin üstüne koymak için Üst üste diz'e basın.",
-  "planRead.footFlags": "Onaylamadan önce {n} konu kontrol edilecek. Yine de onaylayabilirsiniz.",
+  "planRead.footFlags": "Onaylamadan önce kontrol edilecek konular var. Yine de onaylayabilirsiniz.",
   "planRead.footReady": "Hepsi kontrol edildi. Okuma planlarla eşleşince onaylayın.",
   "planRead.restart": "Yeni okuma",
   "planRead.restartAsk": "Yeni bir okuma başlatılsın mı? Bu okuma silinir.",

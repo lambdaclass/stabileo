@@ -19817,7 +19817,7 @@ const hu: Translations = {
   "planRead.lv.newName": "{n}. szint",
   "planRead.lv.total": "{floors} szint · {height} m",
   "planRead.lv.overlap": "Egy ismétlődő szint belelóg a felette lévőbe. Az Egymásra gombbal mindegyik az alatta lévőre kerül.",
-  "planRead.footFlags": "Jóváhagyás előtt még {n} dolgot érdemes ellenőrizni. Így is jóváhagyhatja.",
+  "planRead.footFlags": "Jóváhagyás előtt még van mit ellenőrizni. Így is jóváhagyhatja.",
   "planRead.footReady": "Minden ellenőrizve. Hagyja jóvá, ha az olvasat egyezik a tervekkel.",
   "planRead.restart": "Új olvasás",
   "planRead.restartAsk": "Új olvasást kezd? Ez elvész.",

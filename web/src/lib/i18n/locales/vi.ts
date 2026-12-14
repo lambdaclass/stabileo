@@ -19816,7 +19816,7 @@ const vi: Translations = {
   "planRead.lv.newName": "Tầng {n}",
   "planRead.lv.total": "{floors} tầng · {height} m",
   "planRead.lv.overlap": "Một tầng lặp lại lấn vào tầng trên. Nhấn Xếp chồng để đặt mỗi tầng lên tầng dưới.",
-  "planRead.footFlags": "Còn {n} điểm cần kiểm tra trước khi xác nhận. Bạn vẫn có thể xác nhận.",
+  "planRead.footFlags": "Còn điểm cần kiểm tra trước khi xác nhận. Bạn vẫn có thể xác nhận.",
   "planRead.footReady": "Đã kiểm tra hết. Xác nhận khi kết quả đọc khớp với bản vẽ.",
   "planRead.restart": "Đọc mới",
   "planRead.restartAsk": "Bắt đầu lần đọc mới? Lần đọc này sẽ bị bỏ.",

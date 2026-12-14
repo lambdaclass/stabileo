@@ -19816,7 +19816,7 @@ const ko: Translations = {
   "planRead.lv.newName": "{n}층",
   "planRead.lv.total": "{floors}개 층 · {height} m",
   "planRead.lv.overlap": "반복되는 층이 위층과 겹칩니다. 쌓기를 눌러 각 층을 아래층 위에 놓으세요.",
-  "planRead.footFlags": "확정 전에 검토할 항목이 {n}건 남았습니다. 그래도 확정할 수 있습니다.",
+  "planRead.footFlags": "확정 전에 검토할 항목이 남았습니다. 그래도 확정할 수 있습니다.",
   "planRead.footReady": "모두 검토했습니다. 판독이 도면과 일치하면 확정하세요.",
   "planRead.restart": "새 판독",
   "planRead.restartAsk": "새 판독을 시작할까요? 현재 판독은 삭제됩니다.",

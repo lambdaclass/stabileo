@@ -19841,7 +19841,7 @@ const zh: Translations = {
   "planRead.lv.newName": "楼层 {n}",
   "planRead.lv.total": "{floors} 层 · {height} m",
   "planRead.lv.overlap": "某个重复楼层与上一层重叠。点击“依次叠放”，让每层落在下一层之上。",
-  "planRead.footFlags": "确认前还有 {n} 项待核对，也可以直接确认。",
+  "planRead.footFlags": "确认前还有待核对的项目，也可以直接确认。",
   "planRead.footReady": "已全部核对。识读与图纸一致后请确认。",
   "planRead.restart": "新的识读",
   "planRead.restartAsk": "开始新的识读？当前识读将被丢弃。",

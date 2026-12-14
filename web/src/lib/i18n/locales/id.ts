@@ -19816,7 +19816,7 @@ const id: Translations = {
   "planRead.lv.newName": "Lantai {n}",
   "planRead.lv.total": "{floors} lantai · {height} m",
   "planRead.lv.overlap": "Lantai yang berulang masuk ke lantai di atasnya. Tekan Tumpuk agar tiap lantai berada di atas lantai sebelumnya.",
-  "planRead.footFlags": "Masih ada {n} hal yang perlu dicek sebelum konfirmasi. Anda tetap bisa mengonfirmasi.",
+  "planRead.footFlags": "Masih ada hal yang perlu dicek sebelum konfirmasi. Anda tetap bisa mengonfirmasi.",
   "planRead.footReady": "Semua sudah dicek. Konfirmasi bila pembacaan sesuai dengan gambar.",
   "planRead.restart": "Pembacaan baru",
   "planRead.restartAsk": "Mulai pembacaan baru? Pembacaan ini akan dibuang.",

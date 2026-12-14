@@ -19816,7 +19816,7 @@ const ja: Translations = {
   "planRead.lv.newName": "{n} 階",
   "planRead.lv.total": "{floors} 層 · {height} m",
   "planRead.lv.overlap": "繰り返しの階が上の階に食い込んでいます。「積み上げ」で各階を下の階の上に置きます。",
-  "planRead.footFlags": "確定前に確認事項が {n} 件あります。このまま確定することもできます。",
+  "planRead.footFlags": "確定前に確認事項が残っています。このまま確定することもできます。",
   "planRead.footReady": "すべて確認済みです。読み取りが図面と一致したら確定してください。",
   "planRead.restart": "新しい読み取り",
   "planRead.restartAsk": "新しい読み取りを始めますか？現在の読み取りは破棄されます。",
