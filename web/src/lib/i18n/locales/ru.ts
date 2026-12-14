@@ -13254,6 +13254,7 @@ const ru: Translations = {
   'detailed.atNodeEnd': "{desc}, узел {end} {dof}",
   'cat.missingFamily.unequalAngles': "Неравнополочные уголки",
   'cat.missingFamily.coldFormedCZ': "Холодногнутые C/Z (CIRSOC 303)",
+  'cat.missingFamily.coldFormedZ': 'Гнутые Z-профили (CIRSOC 303)',
   'toast.solverNotReady': "Решатель WASM не инициализирован",
   'calcReport.basisEnvelope': "Огибающая всех сочетаний нагрузок",
   'calcReport.basisEnvelopeNote': "Пиковые абсолютные значения по всем сочетаниям. Они не обязательно возникают одновременно. Не используйте значения огибающей напрямую для проектирования стержней, не проверив определяющее сочетание.",

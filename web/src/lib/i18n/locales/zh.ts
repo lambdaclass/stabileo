@@ -13246,6 +13246,7 @@ const zh: Translations = {
   "detailed.atNodeEnd": "{desc}，节点 {end} {dof}",
   "cat.missingFamily.unequalAngles": "不等边角钢",
   "cat.missingFamily.coldFormedCZ": "冷弯 C/Z 型钢（CIRSOC 303）",
+  "cat.missingFamily.coldFormedZ": "冷弯Z型钢（CIRSOC 303）",
   "toast.solverNotReady": "WASM 求解器未初始化",
   "calcReport.basisEnvelope": "所有荷载组合的包络",
   "calcReport.basisEnvelopeNote": "各组合中的绝对值峰值。它们不一定同时出现。未验算控制组合时，请勿直接将包络值用于杆件设计。",

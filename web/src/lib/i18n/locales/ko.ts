@@ -12700,6 +12700,7 @@ const ko: Translations = {
   'detailed.atNodeEnd': "{desc}, 절점 {end} {dof}",
   'cat.missingFamily.unequalAngles': "부등변 앵글",
   'cat.missingFamily.coldFormedCZ': "냉간성형 C/Z형강 (CIRSOC 303)",
+  'cat.missingFamily.coldFormedZ': '냉간성형 Z형강 (CIRSOC 303)',
   'toast.solverNotReady': "WASM 해석기가 초기화되지 않음",
   'calcReport.basisEnvelope': "모든 하중조합의 포락선",
   'calcReport.basisEnvelopeNote': "모든 조합에 걸친 최대 절댓값입니다. 반드시 동시에 발생하는 것은 아닙니다. 지배 조합을 확인하지 않고 포락선 값을 부재 설계에 그대로 사용하지 마십시오.",

@@ -77,7 +77,8 @@ export type ProfileFamily =
   | 'STKR' | 'STK' | 'ISSHS' | 'ISRHS' | 'ISCHS'
   | 'AISCW' | 'AISCWT' | 'AISCHP' | 'AISCM' | 'AISCMT' | 'AISCS' | 'AISCST'
   | 'AISCC' | 'AISCMC' | 'AISCL' | 'AISCHSS' | 'AISCHSSR' | 'AISCPIPE'
-  | 'GBH' | 'GBHK' | 'GBI' | 'GBC' | 'GBPC' | 'GBL' | 'GBSHS' | 'GBRHS' | 'GBCHS';
+  | 'GBH' | 'GBHK' | 'GBI' | 'GBC' | 'GBPC' | 'GBL' | 'GBSHS' | 'GBRHS' | 'GBCHS'
+  | 'IRAMPC' | 'IRAMPU' | 'PKC';
 
 export type SectionShape = 'I' | 'H' | 'U' | 'L' | 'RHS' | 'CHS' | 'rect' | 'generic' | 'T' | 'invL' | 'C' | 'Z';
 
@@ -109,6 +110,7 @@ import {
   AISC_W, AISC_WT, AISC_HP, AISC_M, AISC_MT, AISC_S, AISC_ST, AISC_C, AISC_MC, AISC_L, AISC_HSS, AISC_HSS_ROUND, AISC_PIPE,
 } from './aisc-sections';
 import { GB_H, GB_HK, GB_I, GB_C, GB_PC, GB_L, GB_SHS, GB_RHS, GB_CHS } from './gb-sections';
+import { IRAM_PC, IRAM_PU, PENTAKA_C } from './ar-cold-formed';
 
 export interface SteelProfile {
   family: ProfileFamily;
@@ -154,6 +156,14 @@ export interface SteelProfile {
    * properties-only; it must never be guessed or back-solved from A or I.
    */
   r?: number;
+  /**
+   * Cold-formed open sections bent from one sheet: `t` is the sheet thickness, `r` the inside
+   * bend radius, `lip` the lip depth from the outer face of the flange (0 without lips), all mm.
+   * `cw` (cm⁶) and `xo` (cm, shear centre to centroid) as the mill publishes them, where it does.
+   */
+  lip?: number;
+  cw?: number;
+  xo?: number;
 }
 
 // IPE profiles (European I-beams)
@@ -300,6 +310,7 @@ export const PROFILE_FAMILIES: Record<ProfileFamily, SteelProfile[]> = {
   STKR: JIS_STKR, STK: JIS_STK, ISSHS: IS_SHS, ISRHS: IS_RHS, ISCHS: IS_CHS,
   AISCW: AISC_W, AISCWT: AISC_WT, AISCHP: AISC_HP, AISCM: AISC_M, AISCMT: AISC_MT, AISCS: AISC_S, AISCST: AISC_ST, AISCC: AISC_C, AISCMC: AISC_MC, AISCL: AISC_L, AISCHSS: AISC_HSS, AISCHSSR: AISC_HSS_ROUND, AISCPIPE: AISC_PIPE,
   GBH: GB_H, GBHK: GB_HK, GBI: GB_I, GBC: GB_C, GBPC: GB_PC, GBL: GB_L, GBSHS: GB_SHS, GBRHS: GB_RHS, GBCHS: GB_CHS,
+  IRAMPC: IRAM_PC, IRAMPU: IRAM_PU, PKC: PENTAKA_C,
 };
 
 /** All families available */
@@ -311,6 +322,7 @@ export const FAMILY_LIST: ProfileFamily[] = [
   'T', 'AISCWT', 'AISCMT', 'AISCST', 'L', 'AUEA', 'AUUA', 'ISA', 'GBL', 'AISCL',
   'RHS', 'SHS', 'CHS', 'HFRHS', 'HFSHS', 'HFCHS', 'CFRHS', 'CFSHS', 'CFCHS', 'AURHS', 'AUSHS', 'AUCHS',
   'ISRHS', 'ISSHS', 'ISCHS', 'STKR', 'STK', 'GBRHS', 'GBSHS', 'GBCHS', 'AISCHSS', 'AISCHSSR', 'AISCPIPE',
+  'IRAMPC', 'IRAMPU', 'PKC',
 ];
 
 /** All profiles flat list */
@@ -323,7 +335,8 @@ export const ALL_PROFILES: SteelProfile[] = [
     'ISMB', 'ISJB', 'ISLB', 'ISWB', 'ISSC', 'ISHB', 'ISMC', 'ISJC', 'ISLC', 'ISMCP', 'ISA', 'NPB', 'WPB', 'PBP',
     'JISH', 'JISI', 'JISC', 'BRW', 'BRHP', 'STKR', 'STK', 'ISSHS', 'ISRHS', 'ISCHS',
     'AISCW', 'AISCWT', 'AISCHP', 'AISCM', 'AISCMT', 'AISCS', 'AISCST', 'AISCC', 'AISCMC', 'AISCL', 'AISCHSS', 'AISCHSSR', 'AISCPIPE',
-    'GBH', 'GBHK', 'GBI', 'GBC', 'GBPC', 'GBL', 'GBSHS', 'GBRHS', 'GBCHS'] as const).flatMap((f) => PROFILE_FAMILIES[f]),
+    'GBH', 'GBHK', 'GBI', 'GBC', 'GBPC', 'GBL', 'GBSHS', 'GBRHS', 'GBCHS',
+    'IRAMPC', 'IRAMPU', 'PKC'] as const).flatMap((f) => PROFILE_FAMILIES[f]),
 ];
 
 /** Map from ProfileFamily to SectionShape */
@@ -353,6 +366,8 @@ export function familyToShape(family: ProfileFamily): SectionShape {
     case 'AISCHSSR': case 'AISCPIPE': case 'GBCHS':
       return 'CHS';
     case 'UKC': return 'H';
+    case 'IRAMPC': case 'PKC': return 'C';
+    case 'IRAMPU': return 'U';
     case 'W': return 'I';
     case 'HP': return 'H';
     case 'M': return 'I';
@@ -457,8 +472,18 @@ export function profileToSection(p: SteelProfile): { a: number; iy: number; iz: 
 export function profileToSectionFull(p: SteelProfile): {
   a: number; iy: number; iz: number; j?: number; b: number; h: number;
   shape: SectionShape;
-  tw?: number; tf?: number; t?: number;
+  tw?: number; tf?: number; t?: number; tl?: number;
 } {
+  if (p.lip !== undefined && p.t !== undefined) {
+    const sheet = p.t * 1e-3;
+    return {
+      ...profileToSection(p),
+      shape: familyToShape(p.family),
+      tw: sheet, tf: sheet,
+      ...(p.lip > 0 ? { t: p.lip * 1e-3, tl: sheet } : {}),
+      j: p.j != null ? p.j * 1e-8 : undefined,
+    };
+  }
   return {
     ...profileToSection(p),
     shape: familyToShape(p.family),

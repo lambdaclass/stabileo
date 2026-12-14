@@ -12272,6 +12272,7 @@ const hu: Translations = {
   "detailed.atNodeEnd": "{desc}, {end} csomópont {dof}",
   "cat.missingFamily.unequalAngles": "Egyenlőtlen szárú szögacélok",
   "cat.missingFamily.coldFormedCZ": "Hidegen alakított C/Z (CIRSOC 303)",
+  "cat.missingFamily.coldFormedZ": "Hidegen alakított Z-szelvények (CIRSOC 303)",
   "toast.solverNotReady": "A WASM megoldó nincs inicializálva",
   "calcReport.basisEnvelope": "Az összes teherkombináció burkolója",
   "calcReport.basisEnvelopeNote": "Az összes kombináció csúcsértékei abszolút értékben. Nem feltétlenül lépnek fel egyszerre. A burkolóértékeket ne használja közvetlenül a rudak méretezéséhez a mértékadó kombináció ellenőrzése nélkül.",

@@ -44,7 +44,7 @@ export type GeometryFidelity =
   | 'propertiesOnly';
 
 /** The bodies that publish the dimensional standards, in the order the picker lists them. */
-export const STANDARDS_BODIES = ['IRAM-IAS', 'CEN', 'DIN', 'BSI', 'ASTM/AISC', 'ABNT', 'SA/SNZ', 'BIS', 'JISC', 'SAC'] as const;
+export const STANDARDS_BODIES = ['IRAM-IAS', 'CEN', 'DIN', 'BSI', 'ASTM/AISC', 'ABNT', 'SA/SNZ', 'BIS', 'JISC', 'SAC', 'Pentaka'] as const;
 export type StandardsBody = (typeof STANDARDS_BODIES)[number];
 
 export interface FamilyClassification {
@@ -128,6 +128,9 @@ export const FAMILY_CLASSIFICATION: Record<ProfileFamily, FamilyClassification> 
   AISCMC: { family: 'AISCMC', standard: 'ASTM A6', standardsBody: 'ASTM/AISC', country: 'US', label: 'MC (AISC)', material: 'hot-rolled-steel', series: 'channel', fidelity: 'propertiesOnly' },
   GBC: { family: 'GBC', standard: 'GB/T 706', standardsBody: 'SAC', country: 'CN', label: '[ (GB)', material: 'hot-rolled-steel', series: 'channel', fidelity: 'exact' },
   GBPC: { family: 'GBPC', standard: 'GB/T 706', standardsBody: 'SAC', country: 'CN', label: 'PC (GB)', material: 'hot-rolled-steel', series: 'channel', fidelity: 'exact' },
+  IRAMPC: { family: 'IRAMPC', standard: 'IRAM-IAS U 500-206-3', standardsBody: 'IRAM-IAS', country: 'AR', label: 'PC (IRAM)', material: 'cold-formed-steel', series: 'channel', fidelity: 'exact' },
+  IRAMPU: { family: 'IRAMPU', standard: 'IRAM-IAS U 500-206-2', standardsBody: 'IRAM-IAS', country: 'AR', label: 'PU (IRAM)', material: 'cold-formed-steel', series: 'channel', fidelity: 'exact' },
+  PKC: { family: 'PKC', standard: 'Pentaka «Perfil C standard»', standardsBody: 'Pentaka', country: 'AR', label: 'C (Pentaka)', material: 'cold-formed-steel', series: 'channel', fidelity: 'exact' },
   C:   { family: 'C',   standard: 'IRAM-IAS U 500-509-4', standardsBody: 'IRAM-IAS', country: 'AR', material: 'hot-rolled-steel', series: 'channel', fidelity: 'nominalDimensions' },
   AISCWT: { family: 'AISCWT', standard: 'ASTM A6', standardsBody: 'ASTM/AISC', country: 'US', label: 'WT (AISC)', material: 'hot-rolled-steel', series: 'tee', fidelity: 'nominalDimensions' },
   AISCMT: { family: 'AISCMT', standard: 'ASTM A6', standardsBody: 'ASTM/AISC', country: 'US', label: 'MT (AISC)', material: 'hot-rolled-steel', series: 'tee', fidelity: 'propertiesOnly' },
@@ -203,8 +206,8 @@ export const DESIGN_CODES: DesignCode[] = [
     id: 'cirsoc-301',
     label: 'CIRSOC 301',
     region: 'AR',
-    families: ['IPN', 'UPN', 'W', 'HP', 'M', 'C', 'MC', 'L', 'T', 'CHS', 'RHS', 'SHS'],
-    missingFamilies: ['cat.missingFamily.unequalAngles', 'cat.missingFamily.coldFormedCZ'],
+    families: ['IPN', 'UPN', 'W', 'HP', 'M', 'C', 'MC', 'L', 'T', 'CHS', 'RHS', 'SHS', 'IRAMPC', 'IRAMPU', 'PKC'],
+    missingFamilies: ['cat.missingFamily.unequalAngles', 'cat.missingFamily.coldFormedZ'],
     note: 'cat.note.cirsoc',
   },
   {

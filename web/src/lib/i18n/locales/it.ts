@@ -12972,6 +12972,7 @@ const it: Translations = {
   'detailed.atNodeEnd': "{desc}, nodo {end} {dof}",
   'cat.missingFamily.unequalAngles': "Angolari a lati disuguali",
   'cat.missingFamily.coldFormedCZ': "C/Z formati a freddo (CIRSOC 303)",
+  'cat.missingFamily.coldFormedZ': 'Z formati a freddo (CIRSOC 303)',
   'toast.solverNotReady': "Solutore WASM non inizializzato",
   'calcReport.basisEnvelope': "Inviluppo di tutte le combinazioni di carico",
   'calcReport.basisEnvelopeNote': "Valori assoluti massimi su tutte le combinazioni. Non si verificano necessariamente nello stesso momento. Non usare direttamente i valori di inviluppo per il progetto delle aste senza controllare la combinazione che governa.",

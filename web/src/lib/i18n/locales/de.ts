@@ -12639,6 +12639,7 @@ const de: Translations = {
   'detailed.atNodeEnd': '{desc}, Knoten {end} {dof}',
   'cat.missingFamily.unequalAngles': 'Ungleichschenklige Winkel',
   'cat.missingFamily.coldFormedCZ': 'Kaltgeformte C/Z (CIRSOC 303)',
+  'cat.missingFamily.coldFormedZ': 'Kaltgeformte Z-Profile (CIRSOC 303)',
   'toast.solverNotReady': 'WASM-Gleichungslöser nicht initialisiert',
   'calcReport.basisEnvelope': 'Einhüllende aller Lastkombinationen',
   'calcReport.basisEnvelopeNote': 'Absolute Spitzenwerte über alle Kombinationen. Sie treten nicht unbedingt gleichzeitig auf. Verwenden Sie Werte der Einhüllenden nicht direkt für die Bemessung von Stäben, ohne die maßgebende Kombination zu prüfen.',

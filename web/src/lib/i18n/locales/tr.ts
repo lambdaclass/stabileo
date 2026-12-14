@@ -12649,6 +12649,7 @@ const tr: Translations = {
   'detailed.atNodeEnd': '{desc}, düğüm {end} {dof}',
   'cat.missingFamily.unequalAngles': 'Farklı kollu korniyerler',
   'cat.missingFamily.coldFormedCZ': 'Soğuk şekillendirilmiş C/Z (CIRSOC 303)',
+  'cat.missingFamily.coldFormedZ': 'Soğuk şekillendirilmiş Z (CIRSOC 303)',
   'toast.solverNotReady': 'WASM çözücüsü başlatılmadı',
   'calcReport.basisEnvelope': 'Tüm yük kombinasyonlarının zarfı',
   'calcReport.basisEnvelopeNote': 'Tüm kombinasyonlar üzerindeki en büyük mutlak değerler. Aynı anda oluşmaları gerekmez. Belirleyici kombinasyonu kontrol etmeden zarf değerlerini doğrudan çubuk boyutlandırmasında kullanmayın.',

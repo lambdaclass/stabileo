@@ -77,7 +77,7 @@ describe('design codes are an index over families, not a relabelling', () => {
     // What remains unshipped is the T series and the cold-formed families.
     expect(cirsoc.missingFamilies!.join(' ')).toMatch(/coldFormed|conformados/);
     // These are shipped now, so they must NOT still be advertised as missing.
-    for (const f of ['W', 'HP', 'M', 'C', 'MC']) expect(cirsoc.families).toContain(f);
+    for (const f of ['W', 'HP', 'M', 'C', 'MC', 'IRAMPC', 'PKC']) expect(cirsoc.families).toContain(f);
   });
 
   it('a family carries its own standard regardless of which code lists it', () => {

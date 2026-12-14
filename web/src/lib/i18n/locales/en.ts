@@ -13470,6 +13470,7 @@ const en: Record<string, string> = {
   'detailed.atNodeEnd': '{desc}, node {end} {dof}',
   'cat.missingFamily.unequalAngles': 'Unequal-leg angles',
   'cat.missingFamily.coldFormedCZ': 'Cold-formed C/Z (CIRSOC 303)',
+  'cat.missingFamily.coldFormedZ': 'Cold-formed Z (CIRSOC 303)',
   'toast.solverNotReady': 'WASM solver not initialized',
   'calcReport.basisEnvelope': 'Envelope of all load combinations',
   'calcReport.basisEnvelopeNote': 'Peak absolute values across all combinations. They do not necessarily occur simultaneously. Do not use envelope values directly for member design without checking the governing combination.',
