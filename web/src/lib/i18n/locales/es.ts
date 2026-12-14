@@ -11999,6 +11999,7 @@ const es: Record<string, string> = {
   'appShell.panelRight': 'Poner el panel a la derecha',
   'appShell.projectSettings': 'Propiedades del proyecto',
   'appShell.discord': 'Comunidad de Stabileo en Discord',
+  'appShell.feedbackShort': 'Contactanos',
   'appShell.feedbackTip': 'Un error, una duda o algo que te falte: lo lee el equipo de Stabileo.',
   'appShell.workspace': 'Modo',
   'appShell.homeView': 'Vista inicial',

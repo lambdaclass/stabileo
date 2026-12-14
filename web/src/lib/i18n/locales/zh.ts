@@ -11805,6 +11805,7 @@ const zh: Translations = {
   "appShell.panelRight": "将面板移到右侧",
   "appShell.projectSettings": "项目属性",
   "appShell.discord": "Discord 上的 Stabileo 社区",
+  "appShell.feedbackShort": "联系我们",
   "appShell.feedbackTip": "错误、问题或缺少的功能：Stabileo 团队都会阅读。",
   "appShell.workspace": "模式",
   "appShell.homeView": "初始视图",
