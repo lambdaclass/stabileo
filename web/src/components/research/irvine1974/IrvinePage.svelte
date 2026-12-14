@@ -70,7 +70,10 @@
   const fill = (s: string, v: Record<string, string>) => s.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m);
   const row = (id: string) => published.checks.find((c) => c.id === id)!;
   const check = (id: string) => validation.checks.find((c) => c.id === id)!;
-  const pct = (v: number) => num(100 * v, { dp: 1 }) + ' %';
+  const pct = (v: number) => {
+    const n = num(100 * v, { dp: 1 });
+    return publicI18n.locale === 'tr' ? `%${n}` : ['hu', 'zh', 'ja', 'ko'].some((l) => l === publicI18n.locale) ? `${n}%` : `${n} %`;
+  };
   const words = $derived({
     c1: num(replay.crossovers[0].lambda2, { dp: 1 }), c2: num(replay.crossovers[1].lambda2, { dp: 1 }),
     r1: num(replay.crossovers[0].lambda2 / (Math.PI * Math.PI), { dp: 2 }), r2: num(replay.crossovers[1].lambda2 / (Math.PI * Math.PI), { dp: 2 }),

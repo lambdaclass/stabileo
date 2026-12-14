@@ -163,7 +163,7 @@ export function generalized(k: number[][], m: number[][]): [number[], number[][]
     for (let p = 0; p < n; p++) for (let q = 0; q < n; q++) t += inv[i][p] * k[p][q] * inv[j][q];
     return t;
   }));
-  const v = k.map((_, i) => k.map((__, j) => (i === j ? 1 : 0)));
+  const v: number[][] = k.map((_, i) => k.map((__, j) => (i === j ? 1 : 0)));
   for (let sweep = 0; sweep < 100; sweep++) {
     let off = 0;
     for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++) off += a[p][q] * a[p][q];
