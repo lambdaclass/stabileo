@@ -252,24 +252,57 @@ const liveBenchmarkReady = new Map<string, { selector: string; hasText?: RegExp 
   }],
 ]);
 
-// Blog articles and standing pages render with the route chunk. Give the header
-// and footer a paint to finish their fetches, without waiting on embedded media.
+// Blog articles and standing pages render with the route chunk. Wait for
+// tracked script/fetch/xhr requests to drain and the resulting paint to flush,
+// without waiting on embedded media.
 async function openArticle(page: Page, url: string) {
   const pending = new Set<Request>();
+  let wake: (() => void) | undefined;
   function start(request: Request) {
     if (['script', 'fetch', 'xhr'].includes(request.resourceType())) pending.add(request);
   }
-  function finish(request: Request) { pending.delete(request); }
+  function finish(request: Request) {
+    if (!pending.delete(request)) return;
+    if (pending.size === 0 && wake) {
+      const resolve = wake;
+      wake = undefined;
+      resolve();
+    }
+  }
+  function waitForTrackedDrain(deadline: number): Promise<void> {
+    if (pending.size === 0) return Promise.resolve();
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) {
+      return Promise.reject(new Error(`Timed out waiting for ${pending.size} article requests on ${url}`));
+    }
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        wake = undefined;
+        reject(new Error(`Timed out waiting for ${pending.size} article requests on ${url}`));
+      }, remaining);
+      wake = () => {
+        clearTimeout(timer);
+        resolve();
+      };
+    });
+  }
   page.on('request', start);
   page.on('requestfinished', finish);
   page.on('requestfailed', finish);
   try {
-    await page.goto(url, { waitUntil: 'load' });
+    const deadline = Date.now() + PRERENDER_NAVIGATION_TIMEOUT_MS;
+    await page.goto(url, { waitUntil: 'domcontentloaded' });
     await waitForRenderedApp(page);
-    await page.waitForFunction(() => new Promise<boolean>(resolve => {
-      requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)));
-    }), undefined, { timeout: PRERENDER_NAVIGATION_TIMEOUT_MS });
-    if (pending.size) await page.waitForLoadState('networkidle');
+    while (true) {
+      await waitForTrackedDrain(deadline);
+      await page.evaluate(() => new Promise<void>(resolve => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+      }));
+      if (pending.size === 0) break;
+      if (Date.now() >= deadline) {
+        throw new Error(`Timed out waiting for ${pending.size} article requests on ${url}`);
+      }
+    }
   } finally {
     page.off('request', start);
     page.off('requestfinished', finish);
