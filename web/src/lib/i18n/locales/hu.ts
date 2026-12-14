@@ -10845,6 +10845,7 @@ const hu: Translations = {
   "appShell.panelRight": "Panel áthelyezése jobbra",
   "appShell.projectSettings": "Projekt tulajdonságai",
   "appShell.discord": "Stabileo közösség a Discordon",
+  "appShell.feedbackShort": "Kapcsolat",
   "appShell.feedbackTip": "Hiba, kérdés vagy valami, ami hiányzik: a Stabileo csapata elolvassa.",
   "appShell.workspace": "Mód",
   "appShell.homeView": "Kezdőnézet",

@@ -11207,6 +11207,7 @@ const tr: Translations = {
   'appShell.panelRight': 'Paneli sağa al',
   'appShell.projectSettings': 'Proje özellikleri',
   'appShell.discord': 'Discord’da Stabileo topluluğu',
+  'appShell.feedbackShort': 'Bize ulaşın',
   'appShell.feedbackTip': 'Bir hata, bir soru ya da eksik bir şey: Stabileo ekibi okur.',
   'appShell.workspace': 'Mod',
   'appShell.homeView': 'Başlangıç görünümü',

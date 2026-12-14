@@ -11598,6 +11598,7 @@ const nl: Translations = {
   "appShell.panelRight": "Paneel naar rechts verplaatsen",
   "appShell.projectSettings": "Projecteigenschappen",
   "appShell.discord": "Stabileo-community op Discord",
+  "appShell.feedbackShort": "Contact",
   "appShell.feedbackTip": "Een fout, een vraag of iets wat ontbreekt: het Stabileo-team leest het.",
   "appShell.workspace": "Modus",
   "appShell.homeView": "Startweergave",
