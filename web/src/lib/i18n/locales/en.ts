@@ -14148,6 +14148,8 @@ const en: Record<string, string> = {
   "senior.weightWhy": "Kilos per square meter are a senior engineer’s first comparison: far above similar projects points to overdesign or a modeling error; far below, to something missing.",
   "senior.craneEstimated": "The {t} t crane's wheel load is estimated at {kn} kN: the whole sizing rests on it.",
   "senior.craneEstimatedWhy": "Without the manufacturer's data sheet, the wheel reaction was estimated from the capacity. The columns, runway beams and their connections depend on it: ask the manufacturer for the maximum wheel load and build the shed again with it.",
+  "senior.craneUnloaded": "The {t} t crane carries no load in this model.",
+  "senior.craneUnloadedWhy": "The shed was built before the app estimated the wheel load, so the crane loads neither the columns nor the runway beams. Build it again, better with the manufacturer's maximum wheel load.",
   "senior.askFix": "Ask the AI to fix it",
   "senior.askFixMessage": "Fix what the review found.",
   "senior.why": "Why it matters",

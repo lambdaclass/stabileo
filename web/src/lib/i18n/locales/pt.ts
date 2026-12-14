@@ -13790,6 +13790,8 @@ const pt: Translations = {
   "senior.weightWhy": "Os quilos por metro quadrado são a primeira comparação de um sênior: muito acima de obras parecidas indica superdimensionamento ou erro de modelo; muito abaixo, algo que falta.",
   "senior.craneEstimated": "A carga por roda da ponte rolante de {t} t está estimada em {kn} kN: todo o dimensionamento depende dela.",
   "senior.craneEstimatedWhy": "Sem a folha do fabricante, a reação por roda foi estimada pela capacidade. As colunas, as vigas de rolamento e suas ligações dependem desse valor: peça ao fabricante a carga máxima por roda e refaça o galpão com ela.",
+  "senior.craneUnloaded": "A ponte rolante de {t} t não tem cargas neste modelo.",
+  "senior.craneUnloadedWhy": "O galpão foi montado antes de o app estimar a carga por roda, então a ponte não carrega colunas nem vigas de rolamento. Monte-o de novo, de preferência com a carga máxima por roda do fabricante.",
   "senior.askFix": "Pedir à IA que corrija",
   "senior.askFixMessage": "Corrija o que a revisão encontrou.",
   "senior.why": "Por que importa",

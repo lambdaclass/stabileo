@@ -232,6 +232,10 @@ function craneEstimate(out: SeniorItem[]): void {
   const spec = generatedSpec();
   const crane = spec?.generator === 'shed' ? spec.params?.crane : null;
   if (!crane?.capacityT || crane.wheelLoadKn) return;
+  if (!modelStore.model.loadCases.some((c) => (c as { alternatives?: string }).alternatives === 'crane')) {
+    out.push({ key: 'crane-unloaded', status: 'warn', title: tp('senior.craneUnloaded', { t: fmt(crane.capacityT, 1) }), why: t('senior.craneUnloadedWhy') });
+    return;
+  }
   out.push({ key: 'crane-estimated', status: 'warn', title: tp('senior.craneEstimated', { kn: estimatedWheelLoadKn(crane.capacityT), t: fmt(crane.capacityT, 1) }), why: t('senior.craneEstimatedWhy') });
 }
 

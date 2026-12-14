@@ -13416,6 +13416,8 @@ const it: Translations = {
   "senior.weightWhy": "I chili al metro quadrato sono il primo confronto di un ingegnere esperto: molto sopra opere simili indica sovradimensionamento o un errore di modello; molto sotto, qualcosa che manca.",
   "senior.craneEstimated": "Il carico per ruota del carroponte da {t} t è stimato in {kn} kN: tutto il dimensionamento dipende da esso.",
   "senior.craneEstimatedWhy": "Senza la scheda del costruttore, la reazione per ruota è stata stimata dalla portata. Le colonne, le vie di corsa e i loro collegamenti dipendono da quel valore: chiedi al costruttore il carico massimo per ruota e rigenera il capannone con esso.",
+  "senior.craneUnloaded": "Il carroponte da {t} t non porta carichi in questo modello.",
+  "senior.craneUnloadedWhy": "Il capannone è stato generato prima che l’app stimasse il carico per ruota, quindi il carroponte non carica né colonne né vie di corsa. Rigeneralo, meglio con il carico massimo per ruota del costruttore.",
   "senior.askFix": "Chiedi all’IA di correggerlo",
   "senior.askFixMessage": "Correggi ciò che ha trovato la revisione.",
   "senior.why": "Perché è importante",

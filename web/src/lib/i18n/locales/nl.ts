@@ -13280,6 +13280,8 @@ const nl: Translations = {
   "senior.weightWhy": "Kilo’s per vierkante meter zijn de eerste vergelijking van een ervaren ingenieur: ver boven vergelijkbare projecten wijst op overdimensionering of een modelfout, ver eronder op iets wat ontbreekt.",
   "senior.craneEstimated": "De wiellast van de kraan van {t} t is geschat op {kn} kN: de hele dimensionering hangt ervan af.",
   "senior.craneEstimatedWhy": "Zonder het gegevensblad van de fabrikant is de wielreactie geschat uit het hijsvermogen. De kolommen, de kraanbanen en hun verbindingen hangen ervan af: vraag de fabrikant de grootste wiellast en genereer de hal daarmee opnieuw.",
+  "senior.craneUnloaded": "De kraan van {t} t draagt in dit model geen last.",
+  "senior.craneUnloadedWhy": "De hal is gegenereerd voordat de app de wiellast schatte, dus de kraan belast kolommen noch kraanbanen. Genereer hem opnieuw, liefst met de grootste wiellast van de fabrikant.",
   "senior.askFix": "Laat de AI het verbeteren",
   "senior.askFixMessage": "Verbeter wat de controle vond.",
   "senior.why": "Waarom het ertoe doet",

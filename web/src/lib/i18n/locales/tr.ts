@@ -13323,6 +13323,8 @@ const tr: Translations = {
   "senior.weightWhy": "Metrekare başına kilogram, kıdemli bir mühendisin ilk karşılaştırmasıdır: benzer işlerin çok üzerinde olması fazla boyutlandırmaya veya model hatasına, çok altında olması ise eksik bir şeye işaret eder.",
   "senior.craneEstimated": "{t} t vincin teker yükü {kn} kN olarak tahmin edildi: tüm boyutlandırma buna dayanıyor.",
   "senior.craneEstimatedWhy": "Üretici veri sayfası olmadan teker tepkisi kapasiteden tahmin edildi. Kolonlar, vinç kirişleri ve birleşimleri bu değere bağlı: üreticiden en büyük teker yükünü iste ve yapıyı onunla yeniden oluştur.",
+  "senior.craneUnloaded": "{t} t vinç bu modelde yük taşımıyor.",
+  "senior.craneUnloadedWhy": "Yapı, uygulama teker yükünü tahmin etmeden önce oluşturuldu; vinç kolonları ve vinç kirişlerini yüklemiyor. Yeniden oluştur, tercihen üreticinin en büyük teker yüküyle.",
   "senior.askFix": "Yapay zekâdan düzeltmesini iste",
   "senior.askFixMessage": "İncelemenin bulduklarını düzelt.",
   "senior.why": "Neden önemli",

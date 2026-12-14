@@ -13313,6 +13313,8 @@ const de: Translations = {
   "senior.weightWhy": "Kilogramm pro Quadratmeter sind der erste Vergleich eines erfahrenen Ingenieurs: weit über ähnlichen Bauten deutet auf Überdimensionierung oder einen Modellfehler hin, weit darunter auf etwas Fehlendes.",
   "senior.craneEstimated": "Die Radlast des {t}-t-Krans ist auf {kn} kN geschätzt: die ganze Bemessung hängt davon ab.",
   "senior.craneEstimatedWhy": "Ohne Datenblatt des Herstellers wurde die Radlast aus der Tragfähigkeit geschätzt. Stützen, Kranbahnträger und ihre Anschlüsse hängen davon ab: frag den Hersteller nach der größten Radlast und erzeuge die Halle damit neu.",
+  "senior.craneUnloaded": "Der {t}-t-Kran trägt in diesem Modell keine Last.",
+  "senior.craneUnloadedWhy": "Die Halle wurde erzeugt, bevor die App die Radlast schätzte; der Kran belastet daher weder Stützen noch Kranbahnträger. Erzeuge sie neu, am besten mit der größten Radlast des Herstellers.",
   "senior.askFix": "Die KI korrigieren lassen",
   "senior.askFixMessage": "Von der Prüfung gefundene Punkte beheben",
   "senior.why": "Warum das wichtig ist",

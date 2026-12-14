@@ -13313,6 +13313,8 @@ const fr: Translations = {
   "senior.weightWhy": "Les kilos par mètre carré sont la première comparaison d’un ingénieur expérimenté : bien au-dessus d’ouvrages comparables, ils signalent un surdimensionnement ou une erreur de modèle ; bien en dessous, un oubli.",
   "senior.craneEstimated": "La charge par roue du pont roulant de {t} t est estimée à {kn} kN : tout le dimensionnement en dépend.",
   "senior.craneEstimatedWhy": "Sans la fiche du fabricant, la réaction par roue a été estimée à partir de la capacité. Les poteaux, les poutres de roulement et leurs assemblages en dépendent : demandez au fabricant la charge maximale par roue et regénérez la halle avec elle.",
+  "senior.craneUnloaded": "Le pont roulant de {t} t ne porte aucune charge dans ce modèle.",
+  "senior.craneUnloadedWhy": "La halle a été générée avant que l’app estime la charge par roue : le pont ne charge ni les poteaux ni les poutres de roulement. Regénérez-la, de préférence avec la charge maximale par roue du fabricant.",
   "senior.askFix": "Demander à l’IA de corriger",
   "senior.askFixMessage": "Corrige ce que la revue a trouvé.",
   "senior.why": "Pourquoi c’est important",

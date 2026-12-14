@@ -14137,6 +14137,8 @@ const es: Record<string, string> = {
   "senior.weightWhy": "Los kilos por metro cuadrado son la primera comparación de un senior: muy por encima de obras parecidas indica sobredimensionado o un error de modelo; muy por debajo, algo que falta.",
   "senior.craneEstimated": "La carga por rueda del puente grúa de {t} t está estimada en {kn} kN: todo el dimensionado depende de ella.",
   "senior.craneEstimatedWhy": "Sin la hoja del fabricante, la reacción por rueda se estimó con la capacidad. Las columnas, las vigas carrileras y sus uniones dependen de ese valor: pedile al fabricante la carga máxima por rueda y volvé a armar la nave con ella.",
+  "senior.craneUnloaded": "El puente grúa de {t} t no tiene cargas en este modelo.",
+  "senior.craneUnloadedWhy": "La nave se armó antes de que la app estimara la carga por rueda, así que la grúa no carga columnas ni vigas carrileras. Volvé a armarla, mejor con la carga máxima por rueda del fabricante.",
   "senior.askFix": "Pedile a la IA que lo corrija",
   "senior.askFixMessage": "Corregí lo que marcó la revisión.",
   "senior.why": "Por qué importa",

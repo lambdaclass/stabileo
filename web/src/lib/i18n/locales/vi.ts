@@ -19534,6 +19534,8 @@ const vi: Translations = {
   'senior.weightWhy': "Số ký thép trên mỗi mét vuông là phép so sánh đầu tiên của một kỹ sư giàu kinh nghiệm: cao hơn nhiều so với các công trình tương tự cho thấy thiết kế thừa hoặc lỗi mô hình; thấp hơn nhiều cho thấy đang thiếu thứ gì đó.",
   "senior.craneEstimated": "Tải trọng bánh xe của cầu trục {t} t được ước tính là {kn} kN: toàn bộ thiết kế phụ thuộc vào nó.",
   "senior.craneEstimatedWhy": "Không có tài liệu của nhà sản xuất, phản lực bánh xe được ước tính từ sức nâng. Cột, dầm cầu trục và các liên kết phụ thuộc vào giá trị đó: hãy hỏi nhà sản xuất tải trọng bánh xe lớn nhất và tạo lại nhà xưởng với giá trị đó.",
+  "senior.craneUnloaded": "Cầu trục {t} t không có tải trong mô hình này.",
+  "senior.craneUnloadedWhy": "Nhà xưởng được tạo trước khi ứng dụng ước tính tải trọng bánh xe, nên cầu trục không tác dụng lên cột và dầm cầu trục. Hãy tạo lại, tốt nhất với tải trọng bánh xe lớn nhất của nhà sản xuất.",
   'senior.askFix': "Nhờ AI sửa",
   'senior.askFixMessage': "Hãy sửa những gì phần rà soát phát hiện.",
   'senior.why': "Vì sao điều này quan trọng",

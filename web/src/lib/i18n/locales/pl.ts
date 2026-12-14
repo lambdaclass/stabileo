@@ -19534,6 +19534,8 @@ const pl: Translations = {
   'senior.weightWhy': "Kilogramy na metr kwadratowy to pierwsze porównanie doświadczonego inżyniera: znacznie powyżej podobnych obiektów wskazuje na przewymiarowanie lub błąd modelu; znacznie poniżej na to, że czegoś brakuje.",
   "senior.craneEstimated": "Nacisk koła suwnicy {t} t oszacowano na {kn} kN: od niego zależy całe wymiarowanie.",
   "senior.craneEstimatedWhy": "Bez karty producenta reakcję koła oszacowano z udźwigu. Słupy, belki podsuwnicowe i ich połączenia zależą od tej wartości: poproś producenta o największy nacisk koła i wygeneruj halę od nowa z tą wartością.",
+  "senior.craneUnloaded": "Suwnica {t} t nie ma w tym modelu obciążeń.",
+  "senior.craneUnloadedWhy": "Halę wygenerowano, zanim aplikacja szacowała nacisk koła, więc suwnica nie obciąża słupów ani belek podsuwnicowych. Wygeneruj ją ponownie, najlepiej z największym naciskiem koła od producenta.",
   'senior.askFix': "Poproś AI o poprawkę",
   'senior.askFixMessage': "Popraw to, co wykazał przegląd.",
   'senior.why': "Dlaczego to ważne",

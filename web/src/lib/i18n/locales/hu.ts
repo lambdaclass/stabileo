@@ -12726,6 +12726,8 @@ const hu: Translations = {
   "senior.weightWhy": "A négyzetméterenkénti kilogramm egy tapasztalt mérnök első összevetése: a hasonló műveknél jóval nagyobb érték túlméretezésre vagy modellhibára, jóval kisebb pedig hiányra utal.",
   "senior.craneEstimated": "A {t} t-s daru kerékterhe becsült, {kn} kN: az egész méretezés erre épül.",
   "senior.craneEstimatedWhy": "Gyártói adatlap nélkül a kerékreakciót a teherbírásból becsültük. Az oszlopok, a darupályatartók és kapcsolataik ettől függenek: kérd el a gyártótól a legnagyobb kerékterhet, és generáld újra a csarnokot vele.",
+  "senior.craneUnloaded": "A {t} t-s daru ebben a modellben nem ad terhet.",
+  "senior.craneUnloadedWhy": "A csarnok azelőtt készült, hogy az app megbecsülte volna a kerékterhet, így a daru nem terheli sem az oszlopokat, sem a darupályatartókat. Generáld újra, lehetőleg a gyártó legnagyobb kerékterhével.",
   "senior.askFix": "Javíttassa ki az MI-vel",
   "senior.askFixMessage": "Az ellenőrzés által talált hibák javítása",
   "senior.why": "Miért fontos",

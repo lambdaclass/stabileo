@@ -13706,6 +13706,8 @@ const zh: Translations = {
   "senior.weightWhy": "每平方米用钢量是资深工程师的第一项对比：远高于同类工程说明过度设计或模型有误，远低于则说明有遗漏。",
   "senior.craneEstimated": "{t} t 起重机的轮压按估算取 {kn} kN：整个设计都取决于它。",
   "senior.craneEstimatedWhy": "没有制造商资料，轮压是按起重量估算的。柱、吊车梁及其连接都取决于这个值：请向制造商索取最大轮压，并用它重新生成厂房。",
+  "senior.craneUnloaded": "此模型中 {t} t 起重机没有荷载。",
+  "senior.craneUnloadedWhy": "厂房是在应用估算轮压之前生成的，起重机没有作用在柱和吊车梁上。请重新生成，最好使用制造商的最大轮压。",
   "senior.askFix": "让 AI 修正",
   "senior.askFixMessage": "修正审查发现的问题。",
   "senior.why": "为什么重要",

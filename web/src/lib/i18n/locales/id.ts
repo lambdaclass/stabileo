@@ -19534,6 +19534,8 @@ const id: Translations = {
   'senior.weightWhy': "Kilogram per meter persegi adalah pembanding pertama bagi insinyur senior: jauh di atas proyek serupa menandakan desain berlebih atau kesalahan pemodelan; jauh di bawahnya, ada sesuatu yang terlewat.",
   "senior.craneEstimated": "Beban roda kran {t} t diperkirakan {kn} kN: seluruh desain bergantung padanya.",
   "senior.craneEstimatedWhy": "Tanpa lembar data pabrikan, reaksi roda diperkirakan dari kapasitas. Kolom, balok rel kran, dan sambungannya bergantung pada nilai itu: minta beban roda maksimum ke pabrikan dan buat ulang bangunan dengan nilai itu.",
+  "senior.craneUnloaded": "Kran {t} t tidak memberi beban dalam model ini.",
+  "senior.craneUnloadedWhy": "Bangunan dibuat sebelum aplikasi memperkirakan beban roda, jadi kran tidak membebani kolom maupun balok rel. Buat ulang, sebaiknya dengan beban roda maksimum dari pabrikan.",
   'senior.askFix': "Minta AI memperbaikinya",
   'senior.askFixMessage': "Perbaiki temuan dari tinjauan ini.",
   'senior.why': "Mengapa ini penting",

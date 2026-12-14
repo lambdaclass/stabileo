@@ -14,7 +14,7 @@ import { searchGroups, verdictGroups } from './group-jobs';
 import { deflectionChecks } from '../store/serviceability';
 import { tp } from '../i18n';
 import type { ProfileFamily, SteelProfile } from '../data/steel-profiles';
-import type { OptimiseResult } from '../engine/steel/profile-optimise';
+import { familyByWeight, type OptimiseResult } from '../engine/steel/profile-optimise';
 import type { SectionGroup } from '../store/steel-optimise.svelte';
 import type { ServiceabilityRun } from '../store/serviceability';
 
@@ -152,7 +152,11 @@ async function sizingPasses(onPass: (p: SizingPass) => void, maxPasses: number, 
       const settled = groups.filter((g) => !picks.some((p) => p.sectionId === g.sectionId));
       for (const s of await lighterMembers(settled, examined, !certifyAll, deflections, unresolved).catch(() => [])) {
         const twin = splitOff(s.g.sectionId, s.moved);
-        if (twin !== null) examined.add(twin);
+        if (twin === null) continue;
+        examined.add(twin);
+        // Welded ends draw moment by stiffness: sized down from the heavy profile, it would lose one size a pass.
+        const lightest = familyByWeight(s.g.profile.family as ProfileFamily)[0];
+        if (lightest) writeProfile(twin, s.moved, lightest, true);
         split.push({ name: s.g.profile.name, moved: s.moved.length, of: s.g.elementIds.length, why: 'lighter' });
       }
     }

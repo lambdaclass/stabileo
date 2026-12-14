@@ -327,6 +327,11 @@ describe('an overhead crane\'s loads', () => {
     expect(r.items.find((i) => i.key === 'crane-estimated')).toMatchObject({ status: 'warn' });
     expect(r.items.find((i) => i.title.includes('93 kN'))).toBeTruthy();
     expect(r.items.some((i) => i.key.startsWith('sanity-weight_per_area'))).toBe(false);
+    for (const c of crane) modelStore.removeLoadCase(c.id);
+    expect(await runGlobalSolve()).toMatchObject({ ok: true });
+    const old = await seniorReview();
+    expect(old.items.find((i) => i.key === 'crane-unloaded')).toMatchObject({ status: 'warn' });
+    expect(old.items.some((i) => i.key === 'crane-estimated')).toBe(false);
   });
 
   it('given the wheel load, the review asks for nothing about it', async () => {

@@ -19534,6 +19534,8 @@ const ko: Translations = {
   'senior.weightWhy': "제곱미터당 강재량은 숙련된 엔지니어가 가장 먼저 비교하는 값입니다. 비슷한 프로젝트보다 훨씬 많으면 과다 설계나 모델링 오류를, 훨씬 적으면 무언가 빠졌음을 의미합니다.",
   "senior.craneEstimated": "{t} t 크레인의 윤하중은 {kn} kN으로 추정했습니다: 모든 설계가 이 값에 달려 있습니다.",
   "senior.craneEstimatedWhy": "제조사 자료 없이 바퀴 반력을 정격하중으로 추정했습니다. 기둥, 주행보와 그 접합부가 이 값에 좌우됩니다: 제조사에 최대 윤하중을 요청하고 그 값으로 건물을 다시 만드세요.",
+  "senior.craneUnloaded": "이 모델에서 {t} t 크레인은 하중이 없습니다.",
+  "senior.craneUnloadedWhy": "앱이 윤하중을 추정하기 전에 만든 건물이라 크레인이 기둥과 주행보에 하중을 주지 않습니다. 다시 만드세요. 가능하면 제조사의 최대 윤하중으로.",
   'senior.askFix': "AI에 수정 요청",
   'senior.askFixMessage': "검토에서 발견된 문제를 수정해 주세요.",
   'senior.why': "중요한 이유",
