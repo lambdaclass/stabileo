@@ -78,7 +78,7 @@ function sectionFor(profile: SteelProfile, own: import('../store/model.svelte').
 }
 
 /** The model's analysis reads moments amplified by compression: every steel member is held on it, as the sheet holds it. */
-const amplifiedNow = () => amplifiedByCompression([resultsStore.results3D ?? {}, ...activePerCombo3D().values()]);
+export const amplifiedNow = () => amplifiedByCompression([resultsStore.results3D ?? {}, ...activePerCombo3D().values()]);
 
 /**
  * How `profile` does on `members`, each read as the sheet reads it (`steelMember`: the rows and

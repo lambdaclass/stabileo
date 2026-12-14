@@ -194,6 +194,7 @@ let wasmCheckEc2Members: ((json: string) => string) | null = null;
 let wasmCheckCirsoc201Members: ((json: string) => string) | null = null;
 let wasmCheckCfsMembers: ((json: string) => string) | null = null;
 let wasmCheckCirsoc303Member: ((json: string) => string) | null = null;
+let wasmSizeCirsoc303Member: ((json: string) => string) | null = null;
 let wasmCheckMasonryMembers: ((json: string) => string) | null = null;
 let wasmCheckServiceability: ((json: string) => string) | null = null;
 let wasmCheckBoltGroups: ((json: string) => string) | null = null;
@@ -405,6 +406,7 @@ export async function initSolver(): Promise<void> {
     wasmCheckCirsoc201Members = wasm.check_cirsoc201_members ?? null;
     wasmCheckCfsMembers = wasm.check_cfs_members ?? null;
     wasmCheckCirsoc303Member = wasm.check_cirsoc303_member ?? null;
+    wasmSizeCirsoc303Member = wasm.size_cirsoc303_member ?? null;
     wasmCheckMasonryMembers = wasm.check_masonry_members ?? null;
     wasmCheckServiceability = wasm.check_serviceability ?? null;
     wasmCheckBoltGroups = wasm.check_bolt_groups ?? null;
@@ -1942,6 +1944,14 @@ export function checkCfsMembers(input: any): any {
 /** CIRSOC 303-2009 check of one cold-formed member via WASM. Throws like `checkCfsMembers`. */
 export function checkCirsoc303Member(input: unknown): any {
   return runDesignCheck('CIRSOC 303 member check', wasmCheckCirsoc303Member, input);
+}
+
+export function coldFormedSection(input: unknown): any {
+}
+
+/** Ranked CIRSOC 303-2009 alternatives for a group of cold-formed members via WASM. Throws like `checkCfsMembers`. */
+export function sizeCirsoc303Member(input: unknown): any {
+  return runDesignCheck('CIRSOC 303 sizing', wasmSizeCirsoc303Member, input);
 }
 
 /** Masonry member checks via WASM. Throws `EngineUnavailableError` without the engine, `EngineCheckError` with the engine's message when it fails. */
