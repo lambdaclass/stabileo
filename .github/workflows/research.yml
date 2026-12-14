@@ -791,12 +791,133 @@ jobs:
           MENUN_DER_KIUREGHIAN_2000B_VALIDATION_OUT="$PWD/research/benchmarks/menun-der-kiureghian-2000b/VALIDATION.json" nix develop -c cargo test --release --locked --manifest-path engine/Cargo.toml --test solver menun_der_kiureghian_2000b -- --nocapture
           python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/menun-der-kiureghian-2000b/VALIDATION.json'))['checks']; sys.exit(len(c) != 9 or not all(x['passed'] for x in c))"
           python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/menun-der-kiureghian-2000b-committed.json" research/benchmarks/menun-der-kiureghian-2000b/VALIDATION.json
+      - name: Marshall 1982 walkway model and hand statics regenerate from the transcribed report data
+        if: ${{ !cancelled() }}
+        run: |
+          python3 -I research/case-studies/marshall-1982/model.py
+          python3 -I research/case-studies/marshall-1982/reference.py
+          git diff --exit-code -- engine/tests/benchmarks/marshall_1982.json research/case-studies/marshall-1982/reference-results
+      - name: Marshall 1982 production 3D frame checks match the committed VALIDATION.json, comparison and replay
+        if: ${{ !cancelled() }}
+        run: |
+          D=research/case-studies/marshall-1982
+          cp $D/VALIDATION.json "$RUNNER_TEMP/marshall-committed.json"
+          jq '.checks = []' "$RUNNER_TEMP/marshall-committed.json" > $D/VALIDATION.json
+          MARSHALL_1982_VALIDATION_OUT="$PWD/$D/VALIDATION.json" MARSHALL_1982_PUBLISHED_OUT="$RUNNER_TEMP/marshall-published.json" MARSHALL_1982_REPLAY_OUT="$RUNNER_TEMP/marshall-replay.json" nix develop -c cargo test --release --locked --manifest-path engine/Cargo.toml --test solver marshall_1982 -- --nocapture
+          python3 -I -c "import json, sys; c = json.load(open('$D/VALIDATION.json'))['checks']; sys.exit(len(c) != 3 or not all(x['passed'] for x in c))"
+          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/marshall-committed.json" $D/VALIDATION.json
+          python3 -I research/tools/compare_evidence.py $D/reference-results/published_comparison.json "$RUNNER_TEMP/marshall-published.json"
+          python3 -I research/tools/compare_evidence.py $D/results/stabileo_results.json "$RUNNER_TEMP/marshall-replay.json"
+      - name: Burland 2003 tower model and closed-form pendulum regenerate from the transcribed paper data
+        if: ${{ !cancelled() }}
+        run: |
+          python3 -I research/case-studies/burland-2003/model.py
+          python3 -I research/case-studies/burland-2003/reference.py
+          git diff --exit-code -- engine/tests/benchmarks/burland_2003.json research/case-studies/burland-2003/reference-results
+      - name: Burland 2003 production P-delta and buckling checks match the committed VALIDATION.json, comparison and replay
+        if: ${{ !cancelled() }}
+        run: |
+          D=research/case-studies/burland-2003
+          cp $D/VALIDATION.json "$RUNNER_TEMP/burland-committed.json"
+          jq '.checks = []' "$RUNNER_TEMP/burland-committed.json" > $D/VALIDATION.json
+          BURLAND_2003_VALIDATION_OUT="$PWD/$D/VALIDATION.json" BURLAND_2003_PUBLISHED_OUT="$RUNNER_TEMP/burland-published.json" BURLAND_2003_REPLAY_OUT="$RUNNER_TEMP/burland-replay.json" nix develop -c cargo test --release --locked --manifest-path engine/Cargo.toml --test solver burland_2003 -- --nocapture
+          python3 -I -c "import json, sys; c = json.load(open('$D/VALIDATION.json'))['checks']; sys.exit(len(c) != 6 or not all(x['passed'] for x in c))"
+          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/burland-committed.json" $D/VALIDATION.json
+          python3 -I research/tools/compare_evidence.py $D/reference-results/published_comparison.json "$RUNNER_TEMP/burland-published.json"
+          python3 -I research/tools/compare_evidence.py $D/results/stabileo_results.json "$RUNNER_TEMP/burland-replay.json"
+      - name: Park 2019 tower model and hand statics regenerate from the transcribed paper data
+        if: ${{ !cancelled() }}
+        run: |
+          python3 -I research/case-studies/park-2019/model.py
+          python3 -I research/case-studies/park-2019/reference.py
+          git diff --exit-code -- engine/tests/benchmarks/park_2019.json research/case-studies/park-2019/reference-results
+      - name: Park 2019 production 3D frame checks match the committed VALIDATION.json, comparison and replay
+        if: ${{ !cancelled() }}
+        run: |
+          D=research/case-studies/park-2019
+          cp $D/VALIDATION.json "$RUNNER_TEMP/park-committed.json"
+          jq '.checks = []' "$RUNNER_TEMP/park-committed.json" > $D/VALIDATION.json
+          PARK_2019_VALIDATION_OUT="$PWD/$D/VALIDATION.json" PARK_2019_PUBLISHED_OUT="$RUNNER_TEMP/park-published.json" PARK_2019_REPLAY_OUT="$RUNNER_TEMP/park-replay.json" nix develop -c cargo test --release --locked --manifest-path engine/Cargo.toml --test solver park_2019 -- --nocapture
+          python3 -I -c "import json, sys; c = json.load(open('$D/VALIDATION.json'))['checks']; sys.exit(len(c) != 4 or not all(x['passed'] for x in c))"
+          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/park-committed.json" $D/VALIDATION.json
+          python3 -I research/tools/compare_evidence.py $D/reference-results/published_comparison.json "$RUNNER_TEMP/park-published.json"
+          python3 -I research/tools/compare_evidence.py $D/results/stabileo_results.json "$RUNNER_TEMP/park-replay.json"
+      - name: Jakobsen 1994 tricell model and wall statics regenerate from the transcribed NAFEMS data
+        if: ${{ !cancelled() }}
+        run: |
+          python3 -I research/case-studies/jakobsen-1994/model.py
+          python3 -I research/case-studies/jakobsen-1994/reference.py
+          git diff --exit-code -- engine/tests/benchmarks/jakobsen_1994.json research/case-studies/jakobsen-1994/reference-results
+      - name: Jakobsen 1994 production shell-triangle checks match the committed VALIDATION.json, comparison and replay
+        if: ${{ !cancelled() }}
+        run: |
+          D=research/case-studies/jakobsen-1994
+          cp $D/VALIDATION.json "$RUNNER_TEMP/jakobsen-committed.json"
+          jq '.checks = []' "$RUNNER_TEMP/jakobsen-committed.json" > $D/VALIDATION.json
+          JAKOBSEN_1994_VALIDATION_OUT="$PWD/$D/VALIDATION.json" JAKOBSEN_1994_PUBLISHED_OUT="$RUNNER_TEMP/jakobsen-published.json" JAKOBSEN_1994_REPLAY_OUT="$RUNNER_TEMP/jakobsen-replay.json" nix develop -c cargo test --release --locked --manifest-path engine/Cargo.toml --test solver jakobsen_1994 -- --nocapture
+          python3 -I -c "import json, sys; c = json.load(open('$D/VALIDATION.json'))['checks']; sys.exit(len(c) != 7 or not all(x['passed'] for x in c))"
+          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/jakobsen-committed.json" $D/VALIDATION.json
+          python3 -I research/tools/compare_evidence.py $D/reference-results/published_comparison.json "$RUNNER_TEMP/jakobsen-published.json"
+          python3 -I research/tools/compare_evidence.py $D/results/stabileo_results.json "$RUNNER_TEMP/jakobsen-replay.json"
+      - name: Billah 1991 bridge model and references regenerate from the transcribed data
+        if: ${{ !cancelled() }}
+        run: |
+          python3 -I research/case-studies/billah-1991/model.py
+          python3 -I research/case-studies/billah-1991/reference.py
+          git diff --exit-code -- engine/tests/benchmarks/billah_1991.json research/case-studies/billah-1991/reference-results
+      - name: Billah 1991 P-Delta inverse-iteration modes match the committed VALIDATION.json, comparison and replay
+        if: ${{ !cancelled() }}
+        run: |
+          D=research/case-studies/billah-1991
+          cp $D/VALIDATION.json "$RUNNER_TEMP/billah-committed.json"
+          jq '.checks = []' "$RUNNER_TEMP/billah-committed.json" > $D/VALIDATION.json
+          BILLAH_1991_VALIDATION_OUT="$PWD/$D/VALIDATION.json" BILLAH_1991_PUBLISHED_OUT="$RUNNER_TEMP/billah-published.json" BILLAH_1991_REPLAY_OUT="$RUNNER_TEMP/billah-replay.json" nix develop -c cargo test --release --locked --manifest-path engine/Cargo.toml --test solver billah_1991 -- --nocapture
+          python3 -I -c "import json, sys; c = json.load(open('$D/VALIDATION.json'))['checks']; sys.exit(len(c) != 6 or not all(x['passed'] for x in c))"
+          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/billah-committed.json" $D/VALIDATION.json
+          python3 -I research/tools/compare_evidence.py $D/reference-results/published_comparison.json "$RUNNER_TEMP/billah-published.json"
+          python3 -I research/tools/compare_evidence.py $D/results/stabileo_results.json "$RUNNER_TEMP/billah-replay.json"
+      - name: Seed 1988 soil columns, frames and references regenerate from the transcribed data
+        if: ${{ !cancelled() }}
+        run: |
+          python3 -I research/case-studies/seed-1988/model.py
+          python3 -I research/case-studies/seed-1988/reference.py
+          git diff --exit-code -- engine/tests/benchmarks/seed_1988.json research/case-studies/seed-1988/reference-results
+      - name: Seed 1988 soil-column modes, harmonic amplification and frame spectra match the committed VALIDATION.json, comparison and replay
+        if: ${{ !cancelled() }}
+        run: |
+          D=research/case-studies/seed-1988
+          cp $D/VALIDATION.json "$RUNNER_TEMP/seed-committed.json"
+          jq '.checks = []' "$RUNNER_TEMP/seed-committed.json" > $D/VALIDATION.json
+          SEED_1988_VALIDATION_OUT="$PWD/$D/VALIDATION.json" SEED_1988_PUBLISHED_OUT="$RUNNER_TEMP/seed-published.json" SEED_1988_REPLAY_OUT="$RUNNER_TEMP/seed-replay.json" nix develop -c cargo test --release --locked --manifest-path engine/Cargo.toml --test solver seed_1988 -- --nocapture
+          python3 -I -c "import json, sys; c = json.load(open('$D/VALIDATION.json'))['checks']; sys.exit(len(c) != 8 or not all(x['passed'] for x in c))"
+          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/seed-committed.json" $D/VALIDATION.json
+          python3 -I research/tools/compare_evidence.py $D/reference-results/published_comparison.json "$RUNNER_TEMP/seed-published.json"
+          python3 -I research/tools/compare_evidence.py $D/results/stabileo_results.json "$RUNNER_TEMP/seed-replay.json"
+      - name: Cross 1932 frames and references regenerate from the case data
+        if: ${{ !cancelled() }}
+        run: |
+          python3 -I research/benchmarks/cross-1932/model.py
+          python3 -I research/benchmarks/cross-1932/reference.py
+          git diff --exit-code -- engine/tests/benchmarks/cross_1932.json research/benchmarks/cross-1932/reference-results
+      - name: Cross 1932 fixed-end moments, distribution cycles and sway match the committed VALIDATION.json, comparison and replay
+        if: ${{ !cancelled() }}
+        run: |
+          D=research/benchmarks/cross-1932
+          cp $D/VALIDATION.json "$RUNNER_TEMP/cross-committed.json"
+          jq '.checks = []' "$RUNNER_TEMP/cross-committed.json" > $D/VALIDATION.json
+          CROSS_1932_VALIDATION_OUT="$PWD/$D/VALIDATION.json" CROSS_1932_PUBLISHED_OUT="$RUNNER_TEMP/cross-published.json" CROSS_1932_REPLAY_OUT="$RUNNER_TEMP/cross-replay.json" nix develop -c cargo test --release --locked --manifest-path engine/Cargo.toml --test solver cross_1932 -- --nocapture
+          python3 -I -c "import json, sys; c = json.load(open('$D/VALIDATION.json'))['checks']; sys.exit(len(c) != 7 or not all(x['passed'] for x in c))"
+          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/cross-committed.json" $D/VALIDATION.json
+          python3 -I research/tools/compare_evidence.py $D/reference-results/published_comparison.json "$RUNNER_TEMP/cross-published.json"
+          python3 -I research/tools/compare_evidence.py $D/results/stabileo_results.json "$RUNNER_TEMP/cross-replay.json"
       - name: Upload the fresh evidence when it disagrees with the committed one
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: classics-fresh-evidence
-          path: research/benchmarks/*/VALIDATION.json
+          path: |
+            research/benchmarks/*/VALIDATION.json
+            research/case-studies/*/VALIDATION.json
           retention-days: 7
 
   der-kiureghian:

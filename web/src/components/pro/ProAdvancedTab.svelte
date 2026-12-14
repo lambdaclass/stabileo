@@ -327,6 +327,7 @@
   let modalConstrained = $state(false);
   /** The model the modal result describes. Spectral reuses its modes and must not outlive it. */
   let modalModelVersion = $state<number | null>(null);
+  const published: { modal: unknown; buckling: unknown } = { modal: null, buckling: null };
 
   function forgetModal() {
     modalResult = null;
@@ -364,6 +365,7 @@
       modalElapsed = elapsed;
       modalResult = res;
       resultsStore.setModalResult3D(res);
+      published.modal = resultsStore.modalResult3D;
       modalModelVersion = modelStore.modelVersion;
       if (res.modes || res.frequencies) {
         const modes = (res.modes ?? res.frequencies ?? []).map((m: any, i: number) => ({
@@ -433,6 +435,7 @@
       bucklingElapsed = elapsed;
       bucklingResult = res;
       resultsStore.setBucklingResult3D(res);
+      published.buckling = resultsStore.bucklingResult3D;
       const factors = res.factors ?? res.eigenvalues ?? (res.modes?.map((m: any) => m.loadFactor ?? m.factor ?? m.eigenvalue) ?? []);
       advancedResults = { ...advancedResults, buckling: { disposition: containment, factors, loads: sourceLabel('buckling') } };
       ranWith = { ...ranWith, buckling: sourceLabel('buckling') };
@@ -762,7 +765,7 @@
         <div bind:this={modalResults}>
           <ModalResultsTable modes={modalResult.modes} withheld={modalConstrained}
             activeMode={resultsStore.diagramType === 'modeShape' ? resultsStore.activeModeIndex : undefined}
-            selectMode={(i) => { resultsStore.activeModeIndex = i; resultsStore.diagramType = 'modeShape'; }} />
+            selectMode={(i) => { if (resultsStore.modalResult3D !== published.modal) { resultsStore.setModalResult3D(modalResult); published.modal = resultsStore.modalResult3D; } resultsStore.activeModeIndex = i; resultsStore.diagramType = 'modeShape'; }} />
         </div>
         <ProRecordVideo testid="modal-record" />
         </div>
@@ -866,7 +869,7 @@
             <tbody>
               {#each bucklingResult.modes as mode, i}
                 <tr class="adv-mode-row" class:adv-mode-on={resultsStore.diagramType === 'bucklingMode' && resultsStore.activeBucklingMode === i}
-                  onclick={() => { resultsStore.activeBucklingMode = i; resultsStore.diagramType = 'bucklingMode'; }}
+                  onclick={() => { if (resultsStore.bucklingResult3D !== published.buckling) { resultsStore.setBucklingResult3D(bucklingResult); published.buckling = resultsStore.bucklingResult3D; } resultsStore.activeBucklingMode = i; resultsStore.diagramType = 'bucklingMode'; }}
                   title={t('pro.showMode')} data-testid="adv-buckling-row-{i}">
                   <td class="col-id">{i + 1}</td>
                   <td class="col-num">{fmtNum(mode.loadFactor)}</td>

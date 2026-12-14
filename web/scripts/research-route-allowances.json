@@ -731,6 +731,13 @@
         "bytes": 300,
         "reason": "#1927 the exam address /app/exam/<code> in the app-mode router that every page loads",
         "module": "src/lib/app-mode.ts"
+      },
+      {
+        "bytes": 400,
+        "locale": "it",
+        "after": "it-shipped",
+        "reason": "#2900 Cross (1932) research page: its Italian gallery card",
+        "module": "src/components/research/cross1932/card.ts"
       }
     ],
     "/en/tools/": [

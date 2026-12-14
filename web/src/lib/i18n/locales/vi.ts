@@ -11186,6 +11186,7 @@ const vi: Translations = {
   'appShell.panelRight': "Chuyển bảng điều khiển sang phải",
   'appShell.projectSettings': "Thuộc tính dự án",
   'appShell.discord': "Cộng đồng Stabileo trên Discord",
+  'appShell.feedbackShort': "Liên hệ",
   'appShell.feedbackTip': "Một lỗi, một câu hỏi hoặc một điều còn thiếu: nhóm Stabileo sẽ đọc.",
   'appShell.workspace': "Chế độ",
   'appShell.homeView': "Chế độ xem chính",

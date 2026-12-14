@@ -108,6 +108,8 @@ export interface StabileoTestHooks {
   baselineRevision(): number;
   isBaselineStale(): boolean;
   solveCount(): number;
+  /** The published mode shapes of the workspace on screen and the one each stepper points at. */
+  eigenModes(): { frequencies: number[] | null; periods: number[] | null; loadFactors: number[] | null; modeIndex: number; bucklingIndex: number; diagram: string };
   /** The influence line on screen: what it is of and where it is read; null when none. */
   influenceLine(): { quantity: string; targetPosition?: number; targetElementId?: number; targetNodeId?: number } | null;
   /** The discretization store (`store/discretization.svelte.ts`): estimate status, whether it applies to what is on screen, study status. */
@@ -643,6 +645,19 @@ export function installE2EHooks(): void {
     version: 1,
     solverReady: () => isSolverReady(),
     aiTelemetry: () => aiTelemetry.summary(),
+    eigenModes: () => {
+      const space = uiStore.is3DWorkspace;
+      const modal = space ? resultsStore.modalResult3D : resultsStore.modalResult;
+      const buckling = space ? resultsStore.bucklingResult3D : resultsStore.bucklingResult;
+      return {
+        frequencies: modal ? modal.modes.map((m) => m.frequency) : null,
+        periods: modal ? modal.modes.map((m) => m.period) : null,
+        loadFactors: buckling ? buckling.modes.map((m) => m.loadFactor) : null,
+        modeIndex: resultsStore.activeModeIndex,
+        bucklingIndex: resultsStore.activeBucklingMode,
+        diagram: resultsStore.diagramType,
+      };
+    },
     analysisRevision: () => verificationStore.analysisRevision,
     demandRevision: () => verificationStore.demandRevision,
     providedRevision: () => verificationStore.providedRevision,

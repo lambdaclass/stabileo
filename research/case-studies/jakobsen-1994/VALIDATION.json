@@ -1,0 +1,103 @@
+{
+  "checks": [
+    {
+      "id": "equilibrium",
+      "metric": "every mesh and skew: |applied load + reactions + linear-constraint forces| over the applied load",
+      "observed": 2.3391691597144718e-11,
+      "passed": true,
+      "tolerance": 1e-9
+    },
+    {
+      "id": "column-statics",
+      "metric": "unskewed meshes, 1 to 32 elements per edge: largest |first-column shear read from the triangles' stresses - exact shear at the column's centre line (reference.py)| over the wall-end shear; the shell's drilling stabilization, G t / 1000, also works on the virtual field",
+      "observed": 0.00005643730409641279,
+      "passed": true,
+      "tolerance": 0.001
+    },
+    {
+      "id": "extrapolation",
+      "metric": "unskewed meshes, 2 to 32 elements per edge: largest |first two columns' readings extrapolated to the wall end - wall-end shear by statics| over the latter; drilling stabilization as above",
+      "observed": 0.0001048493697552999,
+      "passed": true,
+      "tolerance": 0.001
+    },
+    {
+      "id": "mesh-conforming",
+      "metric": "every mesh and skew: |edges used by one quadrilateral only - 10 n| (the outline of the five blocks has 10 sides of n edges; a crack between blocks adds more)",
+      "observed": 0.0,
+      "passed": true,
+      "tolerance": 0.0
+    },
+    {
+      "id": "mitc4-refuses",
+      "metric": "the basic mesh as four-node shells (MITC4): 1 if the production solver returns results instead of withholding them for distorted elements in membrane bending (known issue #798), else 0",
+      "observed": 0.0,
+      "passed": true,
+      "tolerance": 0.0
+    },
+    {
+      "id": "skew-resultants",
+      "metric": "32 elements per edge, every skew: largest relative difference of the wall-end axial force and moment (nodal forces) from NAFEMS's converged 1.21 and 1.82 (Fig. 13)",
+      "observed": 0.009851518541028224,
+      "passed": true,
+      "tolerance": 0.01
+    },
+    {
+      "id": "resultants-converge",
+      "metric": "unskewed meshes: largest relative change of the wall-end axial force and moment (nodal forces) from 16 to 32 elements per edge",
+      "observed": 0.006167624946882702,
+      "passed": true,
+      "tolerance": 0.01
+    }
+  ],
+  "observations": {
+    "basicMesh": {
+      "axial": 1.05312,
+      "eta": 0.529013,
+      "first": 1.249992,
+      "moment": 0.786945,
+      "overWallEnd": 0.499997
+    },
+    "finest": {
+      "axial": 1.213196,
+      "eta": 0.148347,
+      "first": 2.460973,
+      "moment": 1.821786,
+      "overWallEnd": 0.984389
+    },
+    "skewed": [
+      {
+        "exactAtColumn": 1.330966,
+        "first": 1.095497,
+        "n": 1,
+        "ownError": -0.176916,
+        "skewDeg": -30.0,
+        "wallEndError": -0.561801
+      },
+      {
+        "exactAtColumn": 1.172409,
+        "first": 1.242055,
+        "n": 1,
+        "ownError": 0.059405,
+        "skewDeg": 30.0,
+        "wallEndError": -0.503178
+      },
+      {
+        "exactAtColumn": 2.32919,
+        "first": 1.454199,
+        "n": 4,
+        "ownError": -0.375663,
+        "skewDeg": -30.0,
+        "wallEndError": -0.41832
+      },
+      {
+        "exactAtColumn": 2.051716,
+        "first": 2.097844,
+        "n": 4,
+        "ownError": 0.022483,
+        "skewDeg": 30.0,
+        "wallEndError": -0.160862
+      }
+    ]
+  }
+}

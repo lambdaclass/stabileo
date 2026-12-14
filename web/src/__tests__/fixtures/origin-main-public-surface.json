@@ -51,6 +51,7 @@
     "/research/benchmarks/chapelle-1998",
     "/research/benchmarks/courant-1943",
     "/research/benchmarks/cqc-1981",
+    "/research/benchmarks/cross-1932",
     "/research/benchmarks/dadeppo-arch-1975",
     "/research/benchmarks/der-kiureghian-1981",
     "/research/benchmarks/der-kiureghian-neuenhofer-1992",
@@ -80,6 +81,12 @@
     "/research/benchmarks/wang-der-kiureghian-2014",
     "/research/benchmarks/zheng-2014",
     "/research/benchmarks/zienkiewicz-zhu-1987",
+    "/research/case-studies/billah-1991",
+    "/research/case-studies/burland-2003",
+    "/research/case-studies/jakobsen-1994",
+    "/research/case-studies/marshall-1982",
+    "/research/case-studies/park-2019",
+    "/research/case-studies/seed-1988",
     "/research/form-finding/pastrana-2026",
     "/research/fracture/shauer-2025",
     "/research/mechanics/biggins-2026",
@@ -215,7 +222,14 @@
     "/research/benchmarks/michell-1904",
     "/research/benchmarks/gilbert-2003",
     "/research/benchmarks/strogatz-2005",
-    "/research/benchmarks/menun-der-kiureghian-2000b"
+    "/research/benchmarks/menun-der-kiureghian-2000b",
+    "/research/case-studies/marshall-1982",
+    "/research/case-studies/burland-2003",
+    "/research/case-studies/park-2019",
+    "/research/case-studies/jakobsen-1994",
+    "/research/case-studies/billah-1991",
+    "/research/case-studies/seed-1988",
+    "/research/benchmarks/cross-1932"
   ],
   "researchLocales": {
     "/research": [
@@ -706,6 +720,76 @@
       "zh"
     ],
     "/research/benchmarks/menun-der-kiureghian-2000b": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/case-studies/marshall-1982": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/case-studies/burland-2003": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/case-studies/park-2019": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/case-studies/jakobsen-1994": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/case-studies/billah-1991": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/case-studies/seed-1988": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/cross-1932": [
       "en",
       "es",
       "pt",
