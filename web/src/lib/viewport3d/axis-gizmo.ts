@@ -3,10 +3,11 @@ import { Vector3 } from 'three';
 import { quantityTransform } from '../axes/quantity-transform';
 import { axesStore } from '../axes/axes.svelte';
 import { AXIS_NAMES } from '../axes/frame';
+import { themedContext } from '../theme/ink';
 
 /** The X/Y/Z triad in the viewport's corner, drawn from the camera's current orientation. */
 export function drawAxisGizmoOn(canvas: HTMLCanvasElement, camera: THREE.Camera): void {
-  const gc = canvas.getContext('2d');
+  const gc = themedContext(canvas);
   if (!gc) return;
   const s = canvas.width;
   gc.clearRect(0, 0, s, s);

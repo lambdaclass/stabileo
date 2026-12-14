@@ -20,7 +20,7 @@ export function shearState(t: Ts500Mat, b: number, h: number, d: number, vd: num
 }
 
 export const vrOf = (t: Ts500Mat, s: ShearState, st: Stirrups): number =>
-  s.vc + (st.spacing > 0 ? st.legs * barArea(st.dia) * 1e-4 / st.spacing : 0) * t.fyd * 1000 * s.d;
+  Math.min(s.vc + (st.spacing > 0 ? st.legs * barArea(st.dia) * 1e-4 / st.spacing : 0) * t.fyd * 1000 * s.d, s.vmax);
 
 export interface TorsionState {
   se: number; tcr: number; td: number; tdDesign: number;
@@ -37,7 +37,8 @@ export function torsionState(t: Ts500Mat, c: BeamContext, b: number, h: number, 
   const se = x * x * y / 3;
   const tcr = 1.35 * t.fctd * se * 1000;
   const tdDesign = mode === 'compatibility' ? Math.min(td, tcr) : td;
-  const interaction = (sh.vcr > 0 ? (sh.vd / sh.vcr) ** 2 : 0) + (tcr > 0 ? (tdDesign / tcr) ** 2 : 0);
+  const share = (demand: number, capacity: number) => (Math.abs(demand) <= 1e-9 ? 0 : capacity > 0 ? (demand / capacity) ** 2 : Infinity);
+  const interaction = share(sh.vd, sh.vcr) + share(td, tcr);
   const design = tdDesign > 1e-6 && interaction > 1 + 1e-9;
   const bk = b - 2 * c.cover - sd / 1000, hk = h - 2 * c.cover - sd / 1000;
   const ak = Math.max(1e-6, bk * hk), uk = 2 * (bk + hk);

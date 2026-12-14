@@ -3,11 +3,12 @@
  * the committed format, and when a pull request must register a result change.
  */
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import spanAxial from '../../src/lib/provenance/result-changes/pdelta-span-axial.json';
 import { compareValues, mergeValues, flatten, storeNumber, serialiseSnapshot, parseSnapshot, RTOL, ATOL } from '../results-snapshot/compare.mjs';
 // @ts-expect-error plain JavaScript shared with the CI gate (no declaration file)
-import { decide, isBreakingResultsFragment, newlyRecorded, corpusExamples, modelInputs, proveEquivalence, headEngineServesBase, corpusCases } from '../results-snapshot/gate.mjs';
+import { decide, isBreakingResultsFragment, newlyRecorded, corpusExamples, readExampleFeatures, modelInputs, proveEquivalence, headEngineServesBase, corpusCases, CAPTURE_TEST, EQUIVALENCE_TEST } from '../results-snapshot/gate.mjs';
+import { unexplainedDiff } from '../results-snapshot/applicability.mjs';
 
 describe('the tolerance', () => {
   const ref = { 'r.m[e1].my': 100, 'r.m[e2].my': -40, 'r.m[e3].my': 0, 'r.d[n1].ux': 0.0123 };
@@ -90,7 +91,49 @@ describe('the gate', () => {
   const registered = { ...registry, unnumbered: [{ id: 'new', when: {}, quantities: ['*'] }] };
   const caseFeatures = { 'web/results-snapshots/c.json': ['space3D', 'analysis:linear'], 'web/results-snapshots/d.json': ['space3D', 'analysis:linear'] };
   const breaking = { file: 'changelog.d/a.md', text: '### BREAKING (results)\n#### A (2026-10-28)\n' };
+  it('review #2491 thermal magnitude coverage requires a retained field and the plane reaction moment sum', () => {
+    const file = 'web/results-snapshots/thermal.json';
+    const entry = { id: 'new', quantityScope: 'thermalLoads', when: { any: ['assumedThermalFamily'] }, quantities: ['displacements', 'equilibrium'] };
+    const gate = (path: string, before?: unknown, after?: unknown, dimension = 'plane2D') => decide({
+      snapshots: [{ file, base: snap(before === undefined ? {} : { [path]: before }), head: snap(after === undefined ? {} : { [path]: after }) }],
+      baseRegistry: registry, headRegistry: { ...registry, unnumbered: [entry] }, fragments: [breaking],
+      caseFeatures: { [file]: [dimension, 'analysis:linear', 'assumedThermalFamily', 'assumedThermalFamily:base'] },
+    }).ok;
+    const tip = 'base.displacements[n3].ux';
+    expect.soft(gate(tip, 1, 2)).toBe(true);
+    expect.soft(gate(tip, 1, false)).toBe(false);
+    expect.soft(gate(tip, false, 1)).toBe(false);
+    expect.soft(gate(tip, 1)).toBe(false);
+    expect.soft(gate(tip, undefined, 1)).toBe(false);
+    for (const index of [0, 1, 2]) expect.soft(gate('base.equilibrium.reactionForceSum[' + index + ']', 0, 1)).toBe(index === 2);
+    expect(gate('base.equilibrium.reactionForceSum[2]', 0, 1, 'space3D')).toBe(false);
+  });
+
   const moved = [{ file: 'web/results-snapshots/c.json', base: snap({ v: 1 }), head: snap({ v: 1.01 }) }];
+
+  it.each([false, true])('known wrong result: #2670 snapshot removal needs explicit authorization (whole file %s)', (wholeFile) => {
+    const path = 'base.reactions[n7].fz';
+    const other = 'base.reactions[n8].fz';
+    const example = { file: 'web/results-snapshots/c.json', base: snap({ [path]: 1 }), head: wholeFile ? null : snap({}) };
+    const entry = { id: 'reactions', when: {}, quantities: ['reactions'] };
+    const check = (removedPaths?: string[]) => decide({
+      snapshots: [example], fragments: [breaking], baseRegistry: registry, caseFeatures,
+      headRegistry: { ...registry, unnumbered: [{ ...entry, removedPaths }] },
+    }).ok;
+    expect(check()).toBe(false);
+    expect(check([other])).toBe(false);
+    expect(check([path])).toBe(true);
+  });
+
+  it('known wrong result: #2670 example equivalence preserves a missing reaction even when its value can change', () => {
+    const first = 'base.reactions[n7].fz';
+    const second = 'base.reactions[n8].fz';
+    const diff = compareValues({ [first]: 1, [second]: 2 }, {});
+    const entry = { id: 'reactions', when: {}, quantities: ['reactions'] };
+    const features = ['analysis:linear'];
+    expect(unexplainedDiff(diff, { entries: [entry], features }).removed).toEqual([first, second]);
+    expect(unexplainedDiff(diff, { entries: [{ ...entry, removedPaths: [second] }], features }).removed).toEqual([first]);
+  });
 
   it.each([
     ['pro-3d-portal-frame', 1.006424741],
@@ -108,6 +151,21 @@ describe('the gate', () => {
     });
     expect(r.changed).toHaveLength(1);
     expect(r.ok, r.report).toBe(true);
+  });
+
+  it('known wrong result: #2529 a new notice cannot share a version with a released save, even without snapshot changes', () => {
+    const baseVersions = { currentResultsVersion: 4, changes: [{ id: 'old', resultsVersion: 4 }] };
+    const check = (released: number, added: number) => decide({
+      snapshots: [], fragments: [], baseRegistry: registry, headRegistry: registered,
+      baseVersions, headVersions: { currentResultsVersion: Math.max(released, added), changes: [
+        { id: 'old', resultsVersion: released }, { id: 'new', resultsVersion: added },
+      ] },
+    });
+    expect(check(4, 4).ok).toBe(false);
+    expect(check(4, 3).ok).toBe(false);
+    expect(check(3, 5).ok).toBe(false);
+    expect(check(5, 6).ok).toBe(false);
+    expect(check(4, 5).ok).toBe(true);
   });
 
   it('passes a pull request whose snapshots did not move', () => {
@@ -237,6 +295,12 @@ describe('the gate', () => {
       const withEngineEntry = { ...examplesOnly, unnumbered: [{ id: 'engine', when: {}, quantities: ['*'] }, ...examplesOnly.unnumbered] };
       expect(run(moved, ['torsion'], withEngineEntry).equivalence).toEqual(proof);
     });
+    it('hands the proof the engine entries of the same pull request, and only those', () => {
+      const engine = { id: 'engine', when: { allOf: [['defaultDesignCovers']] }, area: 'design', quantities: ['rc'] };
+      const both = { ...examplesOnly, unnumbered: [engine, ...examplesOnly.unnumbered] };
+      expect(run(moved, ['torsion'], both).engineEntries).toEqual([engine]);
+      expect(run(moved, ['torsion']).engineEntries).toEqual([]);
+    });
     it('NEGATIVE: fails for a listed example no corpus case opens: nothing could prove its numbers', () => {
       const unknown = { ...examplesOnly, unnumbered: [{ ...examplesOnly.unnumbered[0], examples: ['torsion', 'nowhere'] }] };
       const r = run(moved, ['torsion', 'nowhere'], unknown);
@@ -262,13 +326,15 @@ describe('the gate', () => {
   });
 });
 
+const testComparators = async () => [{ parseSnapshot, compareValues }, { parseSnapshot, compareValues }];
+
 describe('the examples-only equivalence proof, with both engines', () => {
   const base = 'base-sha';
   const IPN = '{"sections":[{"name":"IPN 300"}]}';
   const SHS = '{"sections":[{"name":"SHS 100"}]}';
   const files: Record<string, Record<string, string>> = {
-    [base]: { 'web/results-snapshots/torsion-beam.json': '{"v":1}', 'web/src/lib/templates/fixtures/torsion.json': IPN, 'web/src/lib/results-snapshot/__tests__/examples-equivalence.test.ts': 'proof' },
-    HEAD: { 'web/results-snapshots/torsion-beam.json': '{"v":2}', 'web/src/lib/templates/fixtures/torsion.json': SHS },
+    [base]: { "web/src/lib/results-snapshot/corpus.ts": "{ name: 'torsion-beam', source: ex('torsion'), workspace: '3d' }", 'web/results-snapshots/torsion-beam.json': '{"v":1}', 'web/src/lib/templates/fixtures/torsion.json': IPN, 'web/src/lib/results-snapshot/__tests__/examples-equivalence.test.ts': 'proof' },
+    HEAD: { "web/src/lib/results-snapshot/corpus.ts": "{ name: 'torsion-beam', source: ex('torsion'), workspace: '3d' }", 'web/results-snapshots/torsion-beam.json': '{"v":2}', 'web/src/lib/templates/fixtures/torsion.json': SHS },
   };
   const at = (rev: string, path: string) => files[rev]?.[path] ?? null;
   const cases = [{ file: 'web/results-snapshots/torsion-beam.json', example: 'torsion' }];
@@ -277,14 +343,15 @@ describe('the examples-only equivalence proof, with both engines', () => {
     let disposed = 0;
     const solve = async (tree: string | null, list: string) => {
       const { readFileSync } = await import('node:fs');
-      const items = JSON.parse(readFileSync(list, 'utf8')) as Array<{ fixture: string; snapshot: string }>;
+      const items = JSON.parse(readFileSync(list, 'utf8')) as Array<{ fixture: string; snapshot: string; output: string }>;
       return items.every((item) => {
         const call = { tree, fixture: readFileSync(item.fixture, 'utf8'), snapshot: readFileSync(item.snapshot, 'utf8') };
+        writeFileSync(item.output, JSON.stringify(parseSnapshot(call.snapshot).values));
         calls.push(call);
         return engine(call.tree, call.fixture, call.snapshot);
       }) ? 0 : 1;
     };
-    const code = await proveEquivalence(cases, base, at, { solve, baseTree: async () => ({ dir: 'base-tree', dispose: () => { disposed += 1; } }) });
+    const code = await proveEquivalence(cases, base, at, { solve, comparators: testComparators, baseTree: async () => ({ dir: 'base-tree', dispose: () => { disposed += 1; } }) });
     return { code, calls, disposed };
   };
 
@@ -325,6 +392,59 @@ describe('the examples-only equivalence proof, with both engines', () => {
       { solve: async () => { calls.push(1); return 0; }, baseTree: async () => ({ dir: 'x', dispose: () => {} }) });
     expect(code).toBe(1);
     expect(calls).toEqual([]);
+  });
+});
+
+describe('the proof reads the engine entries of the same pull request for the model it solved', () => {
+  const covers = { id: 'covers', when: { allOf: [['defaultDesignCovers']] }, area: 'design', quantities: ['rc', 'member'] };
+  const diff = compareValues(
+    { 'design.rc[e1]': 1, 'design.member[e1]': 2, 'base.displacements[n1]': 3, 'design.steelCheck[e2]': 4 },
+    { 'design.rc[e1]': 1.1, 'design.member[e1]': 2.2, 'base.displacements[n1]': 3, 'design.steelCheck[e2]': 4 },
+  );
+
+  it('drops what an entry holding for that model declares', () => {
+    const r = unexplainedDiff(diff, { entries: [covers], features: ['defaultDesignCovers', 'cirsoc201'] });
+    expect(r.differs).toBe(false);
+    expect(r.explainedBy).toEqual(['covers']);
+  });
+  it('NEGATIVE: keeps it when the entry does not hold for that model, as for a project that stored its covers', () => {
+    expect(unexplainedDiff(diff, { entries: [covers], features: ['cirsoc201'] }).changed.map((c) => c.path)).toEqual(['design.rc[e1]', 'design.member[e1]']);
+  });
+  it('NEGATIVE: keeps a value the entry does not declare, and one it would only explain outside its area', () => {
+    const wider = compareValues({ 'design.rc[e1]': 1, 'base.displacements[n1]': 3, 'design.steelCheck[e2]': 4 }, { 'design.rc[e1]': 1.1, 'base.displacements[n1]': 3.3, 'design.steelCheck[e2]': 5 });
+    const r = unexplainedDiff(wider, { entries: [{ ...covers, quantities: ['*'] }], features: ['defaultDesignCovers', 'analysis:linear'] });
+    expect(r.changed.map((c) => c.path)).toEqual(['base.displacements[n1]']);
+    expect(unexplainedDiff(wider, { entries: [covers], features: ['defaultDesignCovers'] }).changed.map((c) => c.path)).toEqual(['base.displacements[n1]', 'design.steelCheck[e2]']);
+  });
+  it('NEGATIVE: an examples-scoped entry explains nothing, and without an excuse everything counts', () => {
+    expect(unexplainedDiff(diff, { entries: [{ id: 'ex', scope: 'examples', quantities: ['*'], when: {} }], features: ['defaultDesignCovers'] }).changed).toHaveLength(2);
+    expect(unexplainedDiff(diff).changed).toHaveLength(2);
+  });
+  it('gives the old fixture\'s features to this engine\'s run and the new one\'s to the base engine\'s, and the base checkout this build\'s harness', async () => {
+    const { readFileSync } = await import('node:fs');
+    const base = 'base-sha';
+    const files: Record<string, Record<string, string>> = {
+      [base]: { "web/src/lib/results-snapshot/corpus.ts": "{ name: 't', source: ex('t'), workspace: '3d' }", 'web/results-snapshots/t.json': '{"v":1}', 'web/src/lib/templates/fixtures/t.json': '{"a":1}', [EQUIVALENCE_TEST]: 'proof' },
+      HEAD: { "web/src/lib/results-snapshot/corpus.ts": "{ name: 't', source: ex('t'), workspace: '3d' }", 'web/results-snapshots/t.json': '{"v":2}', 'web/src/lib/templates/fixtures/t.json': '{"a":2}' },
+    };
+    const seen: Array<{ tree: string | null; excuse: unknown }> = [];
+    const solve = async (tree: string | null, list: string) => {
+      for (const item of JSON.parse(readFileSync(list, 'utf8'))) {
+        writeFileSync(item.output, '{}');
+        seen.push({ tree, excuse: item.excuse });
+      }
+      return 0;
+    };
+    const excuse = { entries: [covers], features: { 'web/results-snapshots/t.json': { base: ['defaultDesignCovers'], head: ['cirsoc201'] } } };
+    const code = await proveEquivalence([{ file: 'web/results-snapshots/t.json', example: 't' }], base, (rev: string, path: string) => files[rev]?.[path] ?? null,
+      { solve, comparators: testComparators, baseTree: async () => ({ dir: 'base-tree', dispose: () => {} }), excuse });
+    expect(code).toBe(0);
+    expect(seen).toEqual([
+      { tree: null, excuse: { entries: [covers], features: ['defaultDesignCovers'] } },
+      { tree: 'base-tree', excuse: { entries: [covers], features: ['cirsoc201'] } },
+    ]);
+    expect(CAPTURE_TEST).toBe('web/src/lib/results-snapshot/__tests__/equivalence-capture.test.ts');
+    expect(CAPTURE_TEST).not.toBe(EQUIVALENCE_TEST);
   });
 });
 
@@ -387,7 +507,7 @@ const knownWrongArrayPath = it;
 
 for (const path of ['snowDerivation[0].key', 'snowDerivation[0].params.n', 'snowDerivation[1].params.axis']) for (const change of ['changed', 'removed', 'added']) {
   knownWrongArrayPath(`known wrong result: #2095 bracketed snow derivation applicability ${path} ${change}`, () => {
-    const entry = { id: 'snow', area: 'loads', when: { all: ['snow', 'generatedLoads'] }, quantities: ['*'] };
+    const entry = { id: 'snow', area: 'loads', when: { all: ['snow', 'generatedLoads'] }, quantities: ['*'], removedPaths: [path] };
     const features = ['snow', 'members', 'space3D', 'generatedLoads'];
     const check = (notice = entry, opened = features) => decide({
       snapshots: [{ file: 'web/results-snapshots/snow.json', base: { values: change === 'added' ? {} : { [path]: 'before' } }, head: { values: change === 'removed' ? {} : { [path]: 'after' } } }],
@@ -397,6 +517,7 @@ for (const path of ['snowDerivation[0].key', 'snowDerivation[0].params.n', 'snow
       caseFeatures: { 'web/results-snapshots/snow.json': opened },
     }).ok;
     expect(check()).toBe(true);
+    expect(check({ ...entry, removedPaths: [] })).toBe(change !== 'removed');
     expect(check(entry, features.filter(f => f !== 'generatedLoads'))).toBe(false);
     expect(check(entry, features.filter(f => f !== 'snow'))).toBe(false);
     expect(check({ ...entry, area: 'analysis' })).toBe(false);
@@ -404,3 +525,71 @@ for (const path of ['snowDerivation[0].key', 'snowDerivation[0].params.n', 'snow
     expect(check({ ...entry, when: { all: ['snow', 'generatedLoads', 'analysis:linear'] } })).toBe(false);
   });
 }
+
+it('known wrong result: #2670 both engines and applicability open the case belonging to each snapshot', async () => {
+  const file = 'web/results-snapshots/moving.json';
+  const corpus = 'web/src/lib/results-snapshot/corpus.ts';
+  const fixture = (id: string) => 'web/src/lib/templates/fixtures/' + id + '.json';
+  const baseCase = "{ name: 'moving', source: ex('old-model'), workspace: '2d', group: 'basic' }";
+  const headCase = "{ name: 'moving', source: ex('new-model'), workspace: 'pro', design: true, advanced: ['modal'], group: 'pro' }";
+  const files: Record<string, Record<string, string>> = {
+    old: { [corpus]: baseCase, [file]: '{"revision":"old"}', [EQUIVALENCE_TEST]: 'proof',
+      [fixture('old-model')]: '{"model":1}', [fixture('new-model')]: '{"model":99}' },
+    HEAD: { [corpus]: headCase, [file]: '{"revision":"new"}', [fixture('new-model')]: '{"model":2}' },
+  };
+  const at = (rev: string, path: string) => files[rev]?.[path] ?? null;
+  const cases = [{ file, example: 'new-model' }];
+  const opening: unknown[] = [];
+  const solve = async (_tree: string | null, list: string) => {
+    const [item] = JSON.parse(readFileSync(list, 'utf8'));
+    writeFileSync(item.output, '{}');
+    opening.push([item.definition, JSON.parse(readFileSync(item.fixture, 'utf8')), JSON.parse(readFileSync(item.snapshot, 'utf8'))]);
+    return 0;
+  };
+  const expected = [
+    [expect.objectContaining({ source: { example: 'old-model' }, workspace: '2d', design: false, advanced: [] }), { model: 1 }, { revision: 'old' }],
+    [expect.objectContaining({ source: { example: 'new-model' }, workspace: 'pro', design: true, advanced: ['modal'] }), { model: 2 }, { revision: 'new' }],
+  ];
+  expect(await proveEquivalence(cases, 'old', at, { solve, comparators: testComparators, baseTree: async () => ({ dir: 'base-tree', dispose() {} }) })).toBe(0);
+  expect(opening).toEqual(expected);
+  const featureRequests: unknown[] = [];
+  await readExampleFeatures(cases, 'old', at, '.', (requests: Array<{ key: string; case: unknown; fixture: unknown }>) => {
+    for (const r of requests) featureRequests.push([r.case, r.fixture]);
+    return Object.fromEntries(requests.map(r => [r.key, []]));
+  });
+  expect(featureRequests).toEqual(expected.map(row => row.slice(0, 2)));
+});
+
+describe('known wrong result: #2670 a changed comparator cannot erase base snapshot assertions', () => {
+  const file = 'web/results-snapshots/joint.json';
+  const path = 'base.reactions[7].fz';
+  const at = (_rev: string, key: string) => {
+    if (key === 'web/src/lib/results-snapshot/corpus.ts') return "{ name: 'joint', source: ex('joint'), workspace: '3d' }";
+    if (key === file) return JSON.stringify({ values: { [path]: 12 } });
+    if (key.endsWith('fixtures/joint.json')) return '{}';
+    if (key === EQUIVALENCE_TEST) return 'proof';
+    return null;
+  };
+  const weakened = { parseSnapshot, compareValues: () => compareValues({}, {}) };
+  const original = { parseSnapshot, compareValues };
+  const entry = { id: 'forces', when: { all: ['analysis:linear'] }, area: 'solver', quantities: ['reactions.fz'] };
+  const run = (on: 'head' | 'base', output: Record<string, number> | null, entries: object[] = []) => proveEquivalence(
+    [{ file, example: 'joint' }], 'old', at, {
+      baseTree: async () => ({ dir: 'base-tree', dispose() {} }),
+      comparators: async () => [weakened, original],
+      excuse: { entries, features: { [file]: { base: ['analysis:linear'], head: ['analysis:linear'] } } },
+      solve: async (tree: string | null, list: string) => {
+        const [item] = JSON.parse(readFileSync(list, 'utf8'));
+        const fresh = (tree === null ? 'head' : 'base') === on ? output : { [path]: 12 };
+        if (fresh && item.output) writeFileSync(item.output, JSON.stringify(fresh));
+        return 0;
+      },
+    });
+  it.each(['head', 'base'] as const)('still checks historical fields on the %s engine', async engine => {
+    expect.soft(await run(engine, { [path]: 11 })).toBe(1);
+    expect.soft(await run(engine, {}, [entry])).toBe(1);
+    expect.soft(await run(engine, null)).toBe(1);
+    expect.soft(await run(engine, { [path]: 11 }, [entry])).toBe(0);
+    expect.soft(await run(engine, { [path]: 12 })).toBe(0);
+  });
+});

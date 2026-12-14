@@ -180,8 +180,8 @@
   }
 
   .ft-btn.active {
-    background: var(--st-accent);
-    border-color: var(--st-accent);
+    background: var(--st-accent-fill);
+    border-color: var(--st-accent-fill);
     color: var(--st-text-on-accent);
   }
 
@@ -214,8 +214,8 @@
   }
 
   .ft-close:hover {
-    background: var(--st-accent);
-    color: white;
+    background: var(--st-accent-fill);
+    color: var(--st-text-on-accent);
   }
 
   /* Options row */
@@ -225,7 +225,7 @@
     justify-content: center;
     gap: 4px;
     padding: 3px 8px 5px;
-    border-top: 1px solid rgba(26, 74, 122, 0.5);
+    border-top: 1px solid color-mix(in srgb, var(--st-blue) 50%, transparent);
     flex-wrap: wrap;
   }
 
@@ -255,8 +255,8 @@
   }
 
   .ft-opt-btn.active {
-    background: var(--st-accent);
-    border-color: var(--st-accent);
+    background: var(--st-accent-fill);
+    border-color: var(--st-accent-fill);
     color: var(--st-text-on-accent);
   }
 
@@ -292,7 +292,7 @@
     z-index: 100;
     width: 32px;
     height: 32px;
-    background: rgba(22, 33, 62, 0.9);
+    background: color-mix(in srgb, var(--st-surface) 90%, transparent);
     border: 1px solid var(--st-hair-strong);
     border-radius: 6px;
     color: var(--st-text-3);
@@ -307,7 +307,7 @@
 
   .ft-reopen:hover {
     background: var(--st-surface-3);
-    color: white;
+    color: var(--st-text);
     border-color: var(--st-interactive);
   }
 

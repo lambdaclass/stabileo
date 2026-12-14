@@ -154,8 +154,8 @@
   }
   .pro-sup-table td { padding: 5px 8px; border-bottom: 1px solid var(--st-surface-2); color: var(--st-text-2); }
   .pro-sup-table tbody tr { cursor: pointer; transition: background 0.1s; }
-  .pro-sup-table tbody tr:hover { background: rgba(127, 212, 204, 0.08); }
-  .pro-sup-table tbody tr.selected { background: rgba(127, 212, 204, 0.18); box-shadow: inset 3px 0 0 var(--st-value); }
+  .pro-sup-table tbody tr:hover { background: color-mix(in srgb, var(--st-value) 8%, transparent); }
+  .pro-sup-table tbody tr.selected { background: color-mix(in srgb, var(--st-value) 18%, transparent); box-shadow: inset 3px 0 0 var(--st-value); }
   .col-id { width: 34px; color: var(--st-text-3); font-family: monospace; text-align: center; }
   .col-num { font-family: monospace; }
   .pro-delete-btn { background: none; border:  none; color: var(--st-text-3); font-size: 1rem; cursor: pointer; padding: 0; }

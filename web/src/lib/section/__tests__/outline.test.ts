@@ -94,19 +94,18 @@ describe('the thumbnail and the committed section are the same geometry', () => 
 });
 
 describe('the outline is framed so it always fits its box', () => {
-  // CPU-bound loop over ~700 profiles: 1.5 s on a quiet machine, well over
-  // the 5 s default when the suite shares cores with a build. The budget is
-  // generous on purpose — a genuine hang still fails, contention does not.
-  it('every geometry-backed profile stays inside the shared viewBox', { timeout: 30000 }, () => {
+  const families = [...new Set(ALL_PROFILES.map((p) => p.family))];
+  it.each(families)('every geometry-backed %s profile stays inside the shared viewBox', { timeout: 30000 }, (family) => {
     expect(OUTLINE_VIEWBOX).toBe('-90 -90 180 180');
-    for (const p of ALL_PROFILES) {
+    const outside: string[] = [];
+    for (const p of ALL_PROFILES.filter((q) => q.family === family)) {
       const o = profileOutline(p);
       if (!o.d) continue;
-      for (const [x, y] of coords(o.d)) {
-        expect(Math.abs(x), `${p.name} x`).toBeLessThanOrEqual(90);
-        expect(Math.abs(y), `${p.name} y`).toBeLessThanOrEqual(90);
-      }
+      let far = 0;
+      for (const [x, y] of coords(o.d)) far = Math.max(far, Math.abs(x), Math.abs(y));
+      if (far > 90) outside.push(`${p.name} (${far.toFixed(1)})`);
     }
+    expect(outside).toEqual([]);
   });
 
   it('an angle is centred on its bounding box, not on its off-centre centroid', () => {

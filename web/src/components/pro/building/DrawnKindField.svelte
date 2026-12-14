@@ -35,7 +35,7 @@
   .dk-field { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
   .dk-name { color: var(--st-text-3); }
   .dk select {
-    padding: 1px 5px; background: var(--st-ink); color: var(--st-text);
+    padding: 1px 5px; background: var(--st-bg); color: var(--st-text);
     border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); font: inherit;
   }
 </style>

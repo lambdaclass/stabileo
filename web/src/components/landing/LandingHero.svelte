@@ -1,20 +1,24 @@
 <script lang="ts">
   import { tPublic as t } from '../../lib/i18n/store.svelte';
   import { tools } from '../../lib/features';
-  import { enterApp } from './landing-utils';
+  import OpenEditorButton from './OpenEditorButton.svelte';
   import PublicLink from './PublicLink.svelte';
   import Eyebrow from './Eyebrow.svelte';
   import HeroFigures from './HeroFigures.svelte';
+  import CommunityCount from './community/CommunityCount.svelte';
+  import { headingSentences } from './hero-heading';
 
   type Props = { prefersReducedMotion?: boolean };
   let { prefersReducedMotion = false }: Props = $props();
+
+  const sentences = $derived(headingSentences(t('landing.heroH')));
 </script>
 
 <section class="sec sec--ink hero" data-section="hero" id="top" aria-labelledby="hero-title">
   <div class="wrap hero-grid">
     <div class="hero-heading">
       <Eyebrow n="01" label={t('landing.ebHero')} />
-      <h1 id="hero-title">{t('landing.heroH')}</h1>
+      <h1 id="hero-title">{#each sentences as sentence}<span class="hero-sentence">{sentence}</span>{/each}</h1>
     </div>
 
     <div class="hero-figure">
@@ -25,7 +29,7 @@
       <p class="lead">{t('landing.heroP')}</p>
 
       <div class="hero-ctas">
-        <button class="btn btn-primary btn-lg" onclick={() => enterApp()}>{t('landing.heroCtaPrimary')}</button>
+        <OpenEditorButton class="btn btn-primary btn-lg">{t('landing.heroCtaPrimary')}</OpenEditorButton>
         <PublicLink to={tools() ? '/tools' : '/examples'} class="btn btn-ghost btn-lg">{t(tools() ? 'landing.navTools' : 'landing.navExamples')} →</PublicLink>
       </div>
 
@@ -37,6 +41,8 @@
         equal choices.
       -->
       <PublicLink to="/blog" class="link-arrow hero-blog">{t('landing.heroBlogLink')}</PublicLink>
+
+      {#if __PUBLIC_FEATURES__.accounts}<CommunityCount />{/if}
 
       <!--
         The three modes, named in the first screen.

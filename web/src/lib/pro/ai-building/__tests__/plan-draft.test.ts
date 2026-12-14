@@ -1,0 +1,95 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import { modelStore } from '../../../store/model.svelte';
+import { historyStore } from '../../../store/history.svelte';
+import '../../../store/index';
+import { physicalGroups } from '../../../store/physical';
+import { draftBuilding } from '../draft';
+import { parsePlanBuildingSpec, planBuildingSummary } from '../plan-spec';
+import { outcomeFromToolCall } from '../../../ai/capabilities/build-model';
+import { toolDefinitions } from '../../../ai/capabilities/registry';
+import { addUnderlays } from '../../../store/underlays';
+
+const corners: Array<[number, number]> = [[0, 0], [6, 0], [6, 5], [0, 5]];
+const house = {
+  levels: [{ name: 'PB', elevation: 0 }, { name: 'P1', elevation: 3 }, { name: 'Roof', elevation: 6 }],
+  columns: corners.map((at) => ({ at, b: 0.25, h: 0.25, from: 'PB', to: 'Roof' })),
+  walls: [{ from: [8, 0], to: [8, 5], thickness: 0.2, bottom: 'PB', top: 'P1' }],
+  beams: ['P1', 'Roof'].flatMap((level) => corners.map((a, i) => ({ level, from: a, to: corners[(i + 1) % 4]!, b: 0.2, h: 0.45 }))),
+  slabs: [
+    { level: 'P1', at: [3, 2.5], thickness: 0.3, type: 'joist', direction: 90 },
+    { level: 'Roof', outline: corners, thickness: 0.12 },
+  ],
+  stairs: [{ path: [[3, -3], [3, 0]], width: 1, bottom: 'PB', top: 'P1' }],
+  dead_load: 2, live_load: 2,
+};
+
+const byKind = (kind: string) => physicalGroups().filter((g) => g.physical.kind === kind);
+
+describe('a building drafted by coordinates on the template', () => {
+  beforeEach(() => { modelStore.clear(); historyStore.clear(); });
+
+  it('places columns, a wall, beams, a slab by its panel and one by its outline, a stair, fixed bases and the floor loads', () => {
+    const placed = draftBuilding(parsePlanBuildingSpec(house));
+    expect(placed).toMatchObject({ columns: 4, walls: 1, beams: 8, slabs: 2, floorLoads: 4 });
+    expect((placed as { refused?: string[] }).refused).toEqual([]);
+    expect(byKind('column')).toHaveLength(4);
+    expect(byKind('beam')).toHaveLength(8);
+    const slabs = byKind('slab');
+    expect(slabs.map((g) => g.physical.typology).sort()).toEqual(['joist', 'solid']);
+    const joist = slabs.find((g) => g.physical.typology === 'joist')!;
+    expect((joist.data as { spanAngle?: number }).spanAngle).toBeCloseTo(90, 6);
+    expect(physicalGroups().some((g) => g.physical.kind === 'stair')).toBe(true);
+    const base = [...modelStore.supports.values()].map((s) => modelStore.nodes.get(s.nodeId)!);
+    expect(base.length).toBeGreaterThanOrEqual(4);
+    expect(base.every((n) => Math.abs(n.z ?? 0) < 1e-9)).toBe(true);
+    expect(modelStore.grid?.levels.map((l) => l.name)).toEqual(['PB', 'P1', 'Roof']);
+    historyStore.undo();
+    expect(modelStore.elements.size).toBe(0);
+  });
+
+  it('refuses a slab laid on another at the same level, naming it', () => {
+    const placed = draftBuilding(parsePlanBuildingSpec({ ...house, slabs: [...house.slabs, { level: 'P1', at: [2, 2], thickness: 0.15 }] }));
+    expect((placed as { refused?: string[] }).refused).toEqual([expect.stringMatching(/^slab 3 \(P1 at 2, 2\): overlaps L\d+$/)]);
+    expect(placed.slabs).toBe(2);
+  });
+
+  it('keeps the template it was drawn over', () => {
+    addUnderlays([{ id: 'ul-1', name: 'plan', z: 0, segments: [0, 0, 6, 0], dx: 0, dy: 0, rotationDeg: 0, visible: true }]);
+    draftBuilding(parsePlanBuildingSpec(house));
+    expect(modelStore.underlays.map((u) => u.id)).toEqual(['ul-1']);
+  });
+
+  it('reports a slab whose point lies in no panel instead of failing the building', () => {
+    const placed = draftBuilding(parsePlanBuildingSpec({ ...house, slabs: [{ level: 'P1', at: [30, 30], thickness: 0.12 }] }));
+    expect((placed as { refused?: string[] }).refused).toEqual(['slab 1 (P1 at 30, 30): noPanel']);
+    expect(placed.columns).toBe(4);
+  });
+
+  it('refuses what cannot be built: an unknown level, a beam on the foundation, a slab with neither point nor outline, a column upside down', () => {
+    expect(() => parsePlanBuildingSpec({ ...house, beams: [{ level: 'P9', from: [0, 0], to: [6, 0], b: 0.2, h: 0.4 }] })).toThrow(/P9|levels/);
+    expect(() => parsePlanBuildingSpec({ ...house, beams: [{ level: 'PB', from: [0, 0], to: [6, 0], b: 0.2, h: 0.4 }] })).toThrow();
+    expect(() => parsePlanBuildingSpec({ ...house, slabs: [{ level: 'P1', thickness: 0.12 }] })).toThrow(/at|outline/);
+    expect(() => parsePlanBuildingSpec({ ...house, columns: [{ at: [0, 0], b: 0.25, h: 0.25, from: 'P1', to: 'PB' }] })).toThrow(/below/);
+    expect(() => parsePlanBuildingSpec({ ...house, columns: [], walls: [] })).toThrow();
+  });
+
+  it('is offered in PRO beside the grid tool, and its call becomes a building with a summary', () => {
+    expect(toolDefinitions('3d', false, true).map((d) => d.name)).toContain('create_building_on_plan');
+    expect(toolDefinitions('3d', false, false).map((d) => d.name)).not.toContain('create_building_on_plan');
+    const out = outcomeFromToolCall('create_building_on_plan', { ...house, interpretation: 'read from the template' }, undefined, true);
+    expect(out?.kind).toBe('building');
+    expect(out && 'spec' in out && (out.spec as { kind?: string }).kind).toBe('plan');
+    expect(planBuildingSummary(parsePlanBuildingSpec(house))).toMatch(/^Concrete building on the template, 2 storeys: 4 columns, 8 beams, 2 slabs, 1 wall, 1 stair; D = 2 and L = 2 kN\/m² on the slabs\.$/);
+    expect(() => outcomeFromToolCall('create_building_on_plan', house, undefined, false)).toThrow();
+  });
+});
+
+describe('a stair asked of Stabileo AI', () => {
+  const spec = (stair: Record<string, unknown>) => ({ levels: [{ name: 'F', elevation: 0 }, { name: 'L1', elevation: 3 }], columns: [{ at: [-1, -1], b: 0.3, h: 0.3, from: 'F', to: 'L1' }], stairs: [{ path: [[0, 0], [3, 0], [3, 2], [0, 2]], width: 1.2, bottom: 'F', top: 'L1', ...stair }] });
+
+  it('is modelled as plates unless asked as loads, its landing free unless it says what it rests on', () => {
+    expect(parsePlanBuildingSpec(spec({})).stairs[0]).toMatchObject({ plates: true, landing: 'free' });
+    expect(parsePlanBuildingSpec(spec({ plates: false, landing: 'wall' })).stairs[0]).toMatchObject({ plates: false, landing: 'wall' });
+    expect(() => parsePlanBuildingSpec(spec({ landing: 'column' }))).toThrow(/landing/);
+  });
+});

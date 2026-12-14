@@ -1,0 +1,9 @@
+.lake/
+build/
+.autoresearch/
+AutoresearchOut/
+structlean/**/__pycache__/
+structlean/**/*.pyc
+structlean/**/.pytest_cache/
+tools/**/__pycache__/
+tools/**/*.pyc

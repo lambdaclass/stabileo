@@ -7,7 +7,8 @@ import { prepareElementVerification, verifyElement } from '../codes/argentina/ci
 
 it('#2080 tower e12 stores the concurrent interaction in its engine summary and recheck', () => {
   const v = tower.values['design.steel[e12]'];
-  expect(v['engine.unityRatio']).toBe(v['interaction.ratio']);
+  expect(v['engine.unityRatio']).toBe(Math.max(v['interaction.ratio'], v['slenderness.ratio']));
+  expect(v['engine.governingCheck']).toBe(v['slenderness.ratio'] > v['interaction.ratio'] ? 'slenderness' : 'interaction');
   expect(v['engine.unityRatio']).toBe(v['engineRecheck.utilizationLower']);
   expect(v['engine.unityRatio']).toBe(v['engineRecheck.utilizationUpper']);
 });

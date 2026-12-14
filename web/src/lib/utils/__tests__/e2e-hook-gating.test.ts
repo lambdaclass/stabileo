@@ -22,12 +22,10 @@
 
 import { describe, it, expect, afterAll } from 'vitest';
 import ts from 'typescript';
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
 import { readdirSync, readFileSync, rmSync, existsSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { sharedBuild, SHARED_PLAIN_BUILD } from './shared-build';
+import { sharedBuild, SHARED_PLAIN_BUILD, viteBuild } from './shared-build';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const WEB_ROOT = resolve(__dirname, '../../../..');
@@ -40,15 +38,8 @@ const SHARED = sharedBuild(SHARED_PLAIN_BUILD);
 const OUT_OFF = SHARED ?? '.dist-hookgate-off';
 const OUT_ON = '.dist-hookgate-on';
 
-const execFileAsync = promisify(execFile);
-
 async function build(outDir: string, env: Record<string, string>): Promise<void> {
-  await execFileAsync('npx', ['vite', 'build', '--outDir', outDir, '--emptyOutDir', '--logLevel', 'error'], {
-    cwd: WEB_ROOT,
-    env: { ...process.env, ...env },
-    timeout: 240_000,
-    maxBuffer: 32 * 1024 * 1024,
-  });
+  await viteBuild(outDir, { env, timeout: 240_000 });
 }
 
 function bundleText(outDir: string): string {

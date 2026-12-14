@@ -1,0 +1,114 @@
+\documentclass[twocolumn,10pt]{article}
+\usepackage[margin=0.65in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{xcolor}
+
+\definecolor{navy}{HTML}{1B3A5C}
+\newtheorem{theorem}{Theorem}
+
+\title{\textbf{\color{navy}End-to-End Certified Lower Bounds for Non-Associative Cohesive-Frictional Geomechanics: General Dilation Angle $\psi \in [0, \phi]$, Davis Equivalence Breakdown, and Exact-$\mathbb{Q}$ Certification}}
+\author{Federico Carrone, Bautista Chesta, and Diego Kingston\\
+\small Formally Verified Structural Mechanics Monograph Series --- Paper VIII (\texttt{research-structural-engineering})}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Classical geotechnical limit analysis of slopes, retaining walls, shallow foundations, and jointed rock abutments assumes an associative Mohr--Coulomb flow rule ($\psi = \phi$), producing a convex linear program whose collapse load is a systematic \emph{upper} bound on true non-associative strength ($0 \le \psi < \phi$) and is therefore potentially unsafe. Engineering practice widely adopts Davis's (1968) coaxiality proxy with reduced associative parameters $(\phi^*, c^*)$. We make three contributions. First, we formalize cohesive-frictional Mohr--Coulomb discontinuities with cohesion $c_j \ge 0$, friction $\mu_j = \tan \phi_j > 0$, and arbitrary dilation $\eta_j = \tan \psi_j \in [0, \mu_j]$ in Lean~4 (\texttt{GeomechanicsLimit}, 31 kernel-audited theorems, zero \texttt{sorry}, core axioms only), proving the exact non-associative dissipation defect $(\mu_j - \eta_j) N_j$, unconditional one-sided slip reduction, associative upper-bound duality, and a unified Cohesive-Dilatant Unloadable-Contact Theorem proving that $c_j > 0$ alone suppresses Level-1 RLT split-slip escape rays even when $N_j = 0$, while $\eta_j > 0$ caps split slip via $\eta_j(s_j^+ + s_j^-) \le \min(g_j^+, g_j^-)$. Second, we formalize Davis's reduction factor $\beta(\phi, \psi)$ over $\mathbb{R}$ and prove a closed-form Two-Sided Davis Breakdown Theorem on a canonical Pythagorean dipping-toe assembly ($\tan \phi = 3/4$, $\tan \alpha = 5/12$): while associative plasticity is $+24.3\%$ unsafe ($131/51$ vs.\ exact $31/15$), Davis fails on \emph{both} sides---being $-12.7\%$ overly conservative at $\psi = 0$ ($617/342$) yet $+9.1\%$ \emph{unsafe} at partial dilation $\psi = \arctan(7/24)$ ($5021/2226 > 31/15$). Third, we pair a compiled zero-trust Lean~4 verifier (\texttt{certcheckgeo}) with a simplex-vertex exact-$\mathbb{Q}$ solver across 16 canonical benchmarks spanning slopes, retaining walls, 4-wedge Prandtl strip footings ($N_\gamma, N_c$), and anchored rock dam abutments: associative plasticity is unsafe on 11/16 cases (up to $+27.8\%$), Davis is unsafe on 4/16 cases (up to $+13.2\%$) and up to $-44.0\%$ conservative elsewhere, whereas Split-RLT + \texttt{certcheckgeo} certifies all 16/16 benchmarks at $100.0\%$ exactness and rejects 4/4 tampered certificates.
+\end{abstract}
+
+\section{Introduction}
+Limit analysis of cohesive-frictional slopes, retaining walls, shallow strip foundations, and jointed rock abutments commonly assumes associative Mohr--Coulomb plasticity ($\psi = \phi$) to obtain convex dual linear programs~\cite{terzaghi1943,drucker1954,chen1975,sloan2013}. Real soils and rock discontinuities obey non-associative dilation $0 \le \psi < \phi$~\cite{drescher1993,loukidis2009,krabbenhoft2012}, making $\lambda_{\mathrm{assoc}}$ a potentially unsafe upper bound. Classical workarounds either enforce Radenkovi\'c's safe lower bound ($\phi_{\mathrm{eff}} = \psi$)~\cite{radenkovic1961,casapulla2001}---often overly conservative or statically infeasible---or apply Davis's (1968) coaxiality proxy $(\phi^*, c^*)$~\cite{davis1968}. We prove in Lean~4 that Davis's rule fails on both the conservative and unsafe sides on multi-block geotechnical assemblies, unify cohesive and dilatant regularization of bilinear RLT relaxations~\cite{ferris2001,trentadue2025}, and certify 16 geotechnical benchmarks end-to-end over exact $\mathbb{Q}$.
+
+\section{Cohesive-Frictional Dilatant Mechanics}
+In \texttt{GeomechanicsLimit/CohesiveContact.lean}, $n_b$ rigid blocks interact across $n_j$ planar Mohr--Coulomb discontinuities of length $L_j = 2 h_j > 0$, cohesion $c_j \ge 0$ ($C_j = c_j L_j$), friction $\mu_j = \tan \phi_j > 0$, and dilation $\eta_j = \tan \psi_j \in [0, \mu_j]$. Endpoint compressive reactions $r_j^\pm \ge 0$ ($N_j = r_j^+ + r_j^-$) and shear $V_j$ satisfy
+\begin{equation}
+  y_j^+ = c_j L_j + \mu_j N_j + V_j \ge 0, \qquad
+  y_j^- = c_j L_j + \mu_j N_j - V_j \ge 0.
+\end{equation}
+With unit live power $P_1(u) = 1$ and split tangential slip $v_{t,j}(u) = s_j^+ - s_j^-$, non-associative dilation imposes
+\begin{equation}
+  d_j^\pm(u, s^+, s^-) := g_j^\pm(u) - \eta_j (s_j^+ + s_j^-) \ge 0,
+\end{equation}
+together with complementarity $r_j^\pm d_j^\pm = y_j^\pm s_j^\pm = 0$ (\texttt{GeoCollapseState}).
+
+\begin{theorem}[Dissipation Defect \& Associative Duality]
+On every \texttt{GeoCollapseState} $(\lambda, r, u, s^+, s^-)$ with $c_j \ge 0$ and $\eta_j \in [0, \mu_j]$:
+\begin{equation}
+  \lambda + P_0(u) = \sum_{j=0}^{n_j-1} \bigl(c_j L_j + (\mu_j - \eta_j) N_j\bigr)(s_j^+ + s_j^-) \ge 0.
+\end{equation}
+Moreover, every associative mechanism upper-bounds $\lambda$, strong static--kinematic duality holds when $\eta_j = \mu_j$, one-sided slip ($s_j^+ = 0 \lor s_j^- = 0$) holds unconditionally, and replacing $\mu_j$ by $\eta_j$ yields a provably safe lower bound.
+\end{theorem}
+
+Bilinear Positivstellensatz certificates $\lambda - L = \sum_{p,q} c_{p,q} S_p K_q$ over static generators $S_p \in \{y_j^+, y_j^-, r_j^+, r_j^-, 1\}$ and dilated kinematic generators $K_q \in \{s_j^+, s_j^-, d_j^+, d_j^-, 1\}$ are formally proved sound (\texttt{geo\_dual\_positivstellensatz\_sound}, \texttt{geo\_sign\_split\_tree\_sound}).
+
+\section{Davis Breakdown and Cohesive Regularization}
+In \texttt{GeomechanicsLimit/DavisAndDiscontinuity.lean}, we formalize
+\begin{equation}
+  \beta(\phi, \psi) := \frac{\cos\psi\cos\phi}{1 - \sin\psi\sin\phi}, \quad
+  \tan\phi^* = \beta \tan\phi, \quad c^* = \beta c,
+\end{equation}
+proving $0 < \beta < 1$, $0 < \tan\phi^* < \tan\phi$, $\beta(\phi, \phi) = 1$, $\beta(\phi, 0) = \cos\phi$, and strict monotonicity in $\psi \in [0, \phi]$.
+
+\begin{theorem}[Exact Two-Sided Davis Breakdown]
+On the canonical dipping-toe assembly ($W_0 = 3$, $W_1 = 5$, $\tan\alpha = 5/12$, $\tan\phi = 3/4$, $c = 0$):
+\begin{enumerate}
+  \item For all $\mu \in [3/5, 3/4]$, $\lambda_{\mathrm{assoc}}(\mu) = 1 + \frac{5(12\mu - 5)}{12 + 10\mu - 12\mu^2}$, giving exact $\lambda_{\mathrm{assoc}}(3/4) = 131/51 \approx 2.5686$.
+  \item For every $\eta = \tan\psi \in [0, 5/12]$, exact non-associative collapse attains $\lambda_{\mathrm{true}} = 31/15 \approx 2.0667$ (associative is $+24.3\%$ unsafe).
+  \item At $\psi = 0$ ($\tan\phi^* = 3/5$), $\lambda_{\mathrm{Davis}}(0) = 617/342 \approx 1.8041 < 31/15$ ($-12.7\%$ conservative); at $\psi = \arctan(7/24)$ ($\tan\phi^* = 9/13$), $\lambda_{\mathrm{Davis}}(\psi) = 5021/2226 \approx 2.2556 > 31/15$ ($+9.1\%$ unsafe).
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Cohesive \& Dilatant Split-Slip Regularization]
+Whenever $N_{j_0}(r) \ge N_{\min, j_0} \ge 0$ on all statically admissible states, every Level-1 RLT feasible state satisfies
+\begin{equation}
+  \bigl(c_{j_0} L_{j_0} + (\mu_{j_0} - \eta_{j_0}) N_{\min, j_0}\bigr)(s_{j_0}^+ + s_{j_0}^-) \le \lambda + P_0(u),
+\end{equation}
+and every kinematically admissible field satisfies $\eta_{j_0}(s_{j_0}^+ + s_{j_0}^-) \le \min(g_{j_0}^+, g_{j_0}^-)$. Only cohesionless zero-dilation unloadable contacts spawn zero-dissipation split-slip rays, which are eliminated by a single big-$M$-free disjunction $s_{j_0}^+ = 0 \lor s_{j_0}^- = 0$.
+\end{theorem}
+
+\section{Exact-$\mathbb{Q}$ Verification and 16-Benchmark Suite}
+\texttt{GeomechanicsLimit/RatCheckGeo.lean} and \texttt{CertCheckGeo.lean} implement \texttt{certcheckgeo} (\texttt{checkGeoTreeRat\_sound}). All 31 theorems depend solely on \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}. Table~\ref{tab:bench} summarizes all 16 verified benchmarks across slopes, retaining walls, 4-wedge Prandtl strip footings ($N_\gamma, N_c$~\cite{meyerhof1963,vesic1973,michalowski1997,martin2005}), and anchored keyed gravity dams.
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\begin{tabular}{lccrrrrrrrc}
+\toprule
+Benchmark & $n_b/n_j$ & $\phi/\psi\ (^\circ)$ & $c$ & Rad.\ LB & Davis & Base RLT & \textbf{Cert.\ $L$} & Assoc. & Lvs & \texttt{certcheckgeo} \\
+\midrule
+\texttt{slope\_dipping\_c0\_psi0} & 2/3 & 36.9/0.0 & 0.00 & infeas & 1.8041 & 2.0667 & \textbf{2.0667} & 2.5686* & 1 & \texttt{31/15} \\
+\texttt{slope\_dipping\_c0\_psi16} & 2/3 & 36.9/16.3 & 0.00 & infeas & 2.2556* & 2.0667 & \textbf{2.0667} & 2.5686* & 1 & \texttt{31/15} \\
+\texttt{slope\_dipping\_coh\_psi16} & 2/3 & 36.9/16.3 & 0.25 & 1.1162 & 2.9347* & 2.5928 & \textbf{2.5928} & 3.3143* & 1 & \texttt{1802/695} \\
+\texttt{slope\_3bench\_coh\_psi0} & 3/5 & 36.9/0.0 & 0.20 & infeas & 6.0066 & 8.4114 & \textbf{8.4114} & 9.1539* & 1 & \texttt{1472/175} \\
+\texttt{slope\_3bench\_coh\_psi16} & 3/5 & 36.9/16.3 & 0.20 & 2.8072 & 7.7583 & 8.6563 & \textbf{8.6563} & 9.1539* & 1 & \texttt{10604/1225} \\
+\midrule
+\texttt{wall\_buttress\_c0\_psi0} & 2/3 & 36.9/0.0 & 0.00 & 0.0000 & 3.6000* & 3.0784 & \textbf{3.5714} & 4.5000* & 2 & \texttt{25/7} \\
+\texttt{wall\_buttress\_coh\_psi0} & 2/3 & 36.9/0.0 & 0.25 & 0.7500 & 4.2000 & 4.3593 & \textbf{4.7143} & 5.2500* & 2 & \texttt{33/7} \\
+\texttt{wall\_active\_seismic\_psi0} & 2/3 & 36.9/0.0 & 0.00 & -0.5714 & 0.3196 & 0.3913 & \textbf{0.3913} & 0.4437* & 1 & \texttt{9/23} \\
+\texttt{wall\_active\_seismic\_coh\_psi14} & 2/3 & 36.9/14.0 & 0.10 & -0.0677 & 0.4202 & 0.4675 & \textbf{0.4675} & 0.4675 & 1 & \texttt{187/400} \\
+\midrule
+\texttt{footing\_prandtl\_phi27\_psi0} & 4/7 & 26.6/0.0 & 0.00 & -0.0004 & 25.303 & 35.585 & \textbf{35.585} & 35.585 & 1 & exact $\mathbb{Q}$ (18d) \\
+\texttt{footing\_prandtl\_phi31\_psi14} & 4/7 & 31.0/14.0 & 0.00 & 7.8702 & 59.333 & 73.129 & \textbf{73.129} & 73.129 & 1 & \texttt{3656443/50000} \\
+\texttt{footing\_prandtl\_coh\_phi31\_psi0} & 4/7 & 31.0/0.0 & 0.25 & 3.0315 & 53.576 & 95.601 & \textbf{95.601} & 95.601 & 1 & exact $\mathbb{Q}$ (30d) \\
+\texttt{footing\_layered\_inclined\_psi0} & 2/3 & 36.9/0.0 & 0.10 & infeas & 3.5316 & 3.8224 & \textbf{3.8224} & 4.8212* & 1 & \texttt{2389/625} \\
+\midrule
+\texttt{dam\_keyed\_c0\_psi0} & 3/5 & 36.9/0.0 & 0.00 & infeas & 4.2472 & 4.4764 & \textbf{4.4764} & 4.9144* & 1 & \texttt{1231/275} \\
+\texttt{dam\_keyed\_anchored\_psi16} & 3/5 & 36.9/16.3 & 0.25 & 4.5479 & 6.2471* & 6.0199 & \textbf{6.0199} & 6.6014* & 1 & \texttt{14237/2365} \\
+\texttt{dam\_keyed\_anchored\_psi27} & 3/5 & 36.9/26.6 & 0.25 & 5.4130 & 6.4960 & 6.6014 & \textbf{6.6014} & 6.6014 & 1 & \texttt{18517/2805} \\
+\bottomrule
+\end{tabular}
+\caption{Head-to-head audit across 16 geotechnical benchmarks ($U_{\mathrm{feas}} = \text{Cert.\ } L$ on all 16 rows). Asterisks (*) mark unsafe overshoots above $U_{\mathrm{feas}}$. All 16 certificates pass \texttt{certcheckgeo} and 4/4 tampered certificates are rejected.}
+\label{tab:bench}
+\end{table*}
+
+\section{Conclusion}
+We deliver an end-to-end formally verified exact-$\mathbb{Q}$ lower-bound framework for non-associative cohesive-frictional geomechanics across arbitrary dilation angles $\psi \in [0, \phi]$, proving two-sided breakdown of Davis's (1968) rule and certifying 16 benchmarks spanning slopes, retaining walls, shallow footings, and rock dam abutments with zero trust in external LP solvers.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+\end{document}

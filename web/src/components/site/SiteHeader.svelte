@@ -3,15 +3,18 @@
   import { tPublic as t, publicI18n, PUBLIC_LOCALES } from '../../lib/i18n/store.svelte';
   import LocaleSelect from '../LocaleSelect.svelte';
   import { LOCALE_NAMES } from '../../lib/i18n/offered';
-  import { REPO_URL, enterApp, scrollToId, fetchGithubStars, switchPublicLocale, goPublic } from '../landing/landing-utils';
+  import { REPO_URL, scrollToId, fetchGithubStars, switchPublicLocale, goPublic } from '../landing/landing-utils';
   import { publicHref } from '../../lib/i18n/public-routes';
   import { SITE_NAV, currentNav } from './site-nav';
+  import './public-base.css';
   import './site-header.css';
 
   let { path = '/', actions }: { path?: string; actions?: Snippet } = $props();
   const current = $derived(currentNav(path));
   import BrandMark from '../landing/BrandMark.svelte';
   import PublicLink from '../landing/PublicLink.svelte';
+  import OpenEditorButton from '../landing/OpenEditorButton.svelte';
+  import ThemeToggle from '../ThemeToggle.svelte';
 
   let stars = $state<number | null>(null);
   let open = $state(false);
@@ -63,16 +66,18 @@
     <div class="nav-links" id="nav-links" class:open>
       {#each SITE_NAV as item (item.id)}
         {#if item.kind === 'section'}
-          <a class="nav-link" data-nav={item.id} href="{publicHref('/', publicI18n.locale)}#{item.id}" onclick={(e) => { if (plain(e)) go(item.id); }}>{t(item.key)}</a>
+          {@const here = path === '/' && item.id === 'basic'}
+          <a class="nav-link" class:current={here} aria-current={here ? 'page' : undefined} data-nav={item.id} href="{publicHref('/', publicI18n.locale)}#{item.id}" onclick={(e) => { if (plain(e)) go(item.id); }}>{t(item.key)}</a>
         {:else}
           <PublicLink to={item.to} class="nav-link{current === item.id ? ' current' : ''}" data-nav={item.id} aria-current={current === item.id ? 'page' : undefined}>{t(item.key)}</PublicLink>
         {/if}
       {/each}
-      <button class="btn btn-primary nav-menu-cta" onclick={() => { open = false; enterApp(); }}>{t('landing.navOpenEditor')}</button>
+      <OpenEditorButton class="btn btn-primary nav-menu-cta">{t('landing.navOpenEditor')}</OpenEditorButton>
     </div>
     {/if}
 
     <div class="nav-actions" style:margin-left={__PUBLIC_FEATURES__.accounts && actions ? 'auto' : null}>
+      <ThemeToggle class="nav-theme" toLight={t('landing.themeToLight')} toDark={t('landing.themeToDark')} />
       {#if !__PUBLIC_FEATURES__.accounts || !actions}
       <a class="nav-gh" href={REPO_URL} target="_blank" rel="noreferrer" aria-label={t('landing.navGithubRepo')}>
         <svg viewBox="0 0 24 24" fill="currentColor" width="13" height="13" aria-hidden="true" focusable="false">
@@ -91,6 +96,7 @@
         value={publicI18n.locale}
         options={PUBLIC_LOCALES}
         label={(c) => LOCALE_NAMES[c as (typeof PUBLIC_LOCALES)[number]]}
+        short={(c) => c}
         onChange={(c) => switchPublicLocale(c as (typeof PUBLIC_LOCALES)[number])}
         ariaLabel={t('landing.navLanguage')}
         testid="nav-lang"
@@ -99,7 +105,7 @@
       {#if __PUBLIC_FEATURES__.accounts && actions}
         {@render actions()}
       {:else}
-      <button class="btn btn-primary btn-sm" onclick={() => enterApp()}>{t('landing.navOpenEditor')}</button>
+      <OpenEditorButton class="btn btn-primary btn-sm">{t('landing.navOpenEditor')}</OpenEditorButton>
 
       <button
         class="nav-toggle"

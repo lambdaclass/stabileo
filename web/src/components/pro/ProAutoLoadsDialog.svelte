@@ -16,10 +16,9 @@
   // is gone: it implemented the 2005 editions, had no wind pressure coefficients, and
   // built the seismic weight on a literal "* 50 // rough 50m2 per floor".
   import {
-    buildLoadPlan, describePlanDelta, levelsWithPlanArea, roofWeightFor, type LoadPlan, type LoadPlanInput, type PlanDelta,
+    buildLoadPlan, levelsWithPlanArea, roofWeightFor, type LoadPlan, type LoadPlanInput, type PlanDelta,
   } from '../../lib/engine/loads/load-plan';
   import { OCCUPANCY_TABLE_2025, PARTITION_LIVE_MINIMUM_KNM2, partitionLiveAllowance } from '../../lib/codes/cirsoc101/live-loads';
-  import { findDeadEntry, deadComponentLoad } from '../../lib/codes/cirsoc101/dead-loads';
   import ProDeadLoadBuilder from './ProDeadLoadBuilder.svelte';
   import type { ComboSource, DeadRow, GravityMode } from './auto-loads-sections';
   import type { ElementKind } from '../../lib/codes/cirsoc101/live-loads';
@@ -30,6 +29,7 @@
   import ProWindCladding from './ProWindCladding.svelte';
   import ProAutoLoadsCombos from './ProAutoLoadsCombos.svelte';
   import ProAutoLoadsApplying from './ProAutoLoadsApplying.svelte';
+  import OccupancySelect from './OccupancySelect.svelte';
   import ProRoofLoadSection, { roofLrRange } from './ProRoofLoadSection.svelte';
   import ProSeismicMethod from './ProSeismicMethod.svelte';
   import ProWindStructure from './ProWindStructure.svelte';
@@ -37,7 +37,9 @@
   import { windFrequenciesForPlan } from '../../lib/store/seismic-modes';
   import { MODAL_SEISMIC_ISSUE_URL, MODAL_SEISMIC_UNAVAILABLE } from '../../lib/engine/loads/seismic-generation';
   import ProWindDynamics from './ProWindDynamics.svelte';
-  import { autoLoadsDefaults, autoLoadsMemory } from './auto-loads-memory';
+  import { autoLoadsDefaults, autoLoadsMemory, type AutoLoadsMemory } from './auto-loads-memory';
+  import { totalDeadPressure, uniformOccupancy } from '../../lib/engine/loads/load-plan';
+  import { deadComponent, planInputOf, roleSettingsOf } from './auto-loads-plan';
   import QuantityInput from './loads/QuantityInput.svelte';
   import ProActionRegion from './loads/ProActionRegion.svelte';
   import ProfileChart from './loads/ProfileChart.svelte';
@@ -45,14 +47,14 @@
   import { regionNodes, regionMembers, type ActionRegion } from '../../lib/model/loads/region-nodes';
   import { toQ, unitQ } from '../../lib/store/display-units.svelte';
   import { loadCodeFor } from '../../lib/codes/families';
-  import { codeInputStatus } from './load-codes/nav-status';
   import type { ImposedLoadCode } from '../../lib/codes/families/load-codes';
-  import { FAMILY_STACKS, LOAD_FAMILY_CHOICES, loadFamilyOfRegulations, type LoadFamilyChoice } from '../../lib/codes/families/stacks';
-  import { CODE_INPUTS } from './load-codes/registry';
+  import { CODE_INPUTS, LoadFamilyChooser, familyEditor } from './load-codes/registry';
   import { defaultBeta, isBuildingKind, isLowRise, type WindDynamics, type fundamentalFrequencies } from '../../lib/engine/loads/wind-dynamics';
-  import { applyLoadPlan, loadStateForPlan } from '../../lib/store/apply-load-plan';
+  import { applyLoadPlan, previewLoadPlan } from '../../lib/store/apply-load-plan';
+  import { engineGuarded } from '../../lib/store/engine-action';
+  import { loadPlanModel } from '../../lib/store/load-plan-model';
   import { ruleToSpec } from '../../lib/engine/loads/combination-rules';
-  import { snowPg, snowPreview, type SnowConfig } from '../../lib/engine/loads/snow-config';
+  import { snowPreview, type SnowConfig } from '../../lib/engine/loads/snow-config';
   import { roofGeometry } from '../../lib/engine/loads/snow-loads';
   import { regulationsStore } from '../../lib/store/regulations.svelte';
   import { allOptionsForRole, bindingLabel, optionIsAvailable, optionLabel } from '../../lib/codes/roles';
@@ -108,33 +110,27 @@
   const start = autoLoadsDefaults();
   let deadRows = $state<DeadRow[]>(start.deadRows);
 
-  /** One row's contribution, resolved the same way the builder resolves it. */
-  function rowLoad(row: DeadRow): { labelKey: string; q: number } {
-    if (row.entryKey === null) return { labelKey: 'loads.dead.custom', q: row.q };
-    const entry = findDeadEntry(row.entryKey);
-    if (!entry) return { labelKey: 'loads.dead.custom', q: 0 };
-    const r = deadComponentLoad(entry, { thicknessM: row.thickness, onBattens: row.onBattens });
-    return { labelKey: entry.labelKey, q: r.qKNm2 };
-  }
-  const deadComponents = $derived(deadRows.map(rowLoad));
-  const totalDead = $derived(deadComponents.reduce((s, c) => s + c.q, 0));
+  const deadComponents = $derived(deadRows.map(deadComponent));
+  const totalDead = $derived(totalDeadPressure(deadComponents));
+
+  const deadError = $derived(deadComponents.find(c => c.error)?.error);
 
   // ─── Live load config ──────────────────
   let selectedOccupancy = $state(start.selectedOccupancy);
-  const loadsCode = $derived(loadCodeFor(regulationsStore.binding('loads')?.adapterId) as ImposedLoadCode | undefined);
+  const loadsCode = $derived(__PUBLIC_FEATURES__.proPlatesUnified ? loadCodeFor(regulationsStore.binding('loads')?.adapterId) as ImposedLoadCode | undefined : undefined);
   const occupancyTable = $derived(loadsCode?.occupancies?.() ?? OCCUPANCY_TABLE_2025);
   const occupancyEntry = $derived(occupancyTable.find(o => o.key === selectedOccupancy));
-  $effect(() => { if (occupancyTable.length && !occupancyTable.some((o) => o.key === selectedOccupancy)) selectedOccupancy = occupancyTable[0]!.key; });
-  const occupancyQ = $derived(occupancyEntry?.uniformKNm2 ?? 0);
+  const liveOccupancy = $derived(uniformOccupancy(occupancyEntry, selectedOccupancy));
+  const occupancyQ = $derived(liveOccupancy.ok ? liveOccupancy.pressure : null);
   /*
    * §4.3.2 — the partition live load ("sobrecarga de repartición"), 0,75 kN/m² of floor at least.
    * A live load, entered here with Lo; it was a dead row of the build-up. The weight of known
    * partitions stays in the dead load (§3.1.4).
    */
   let partitionLive = $state(start.partitionLive);
-  const partitionAllowance = $derived((loadsCode?.partition ?? partitionLiveAllowance)(occupancyQ, partitionLive.on ? partitionLive.q : 0));
+  const partitionAllowance = $derived(occupancyQ === null ? null : (loadsCode?.partition ?? partitionLiveAllowance)(occupancyQ, partitionLive.on ? partitionLive.q : 0));
   /** The bound loads code is CIRSOC 101's: its Tabla 3.1 build-up, §4.3.2 minimum and K_LL labels are shown; another code's are not. */
-  const cirsocLoads = $derived(!loadsCode || loadsCode.family === 'cirsoc');
+  const usesForeignLoads = __PUBLIC_FEATURES__.proPlatesUnified ? () => !!loadsCode && loadsCode.family !== 'cirsoc' : undefined;
   const partitionInput = $derived(loadsCode?.partitionInput ?? { kind: 'minimum' as const, min: PARTITION_LIVE_MINIMUM_KNM2 });
   const loadsRef = (k: string) => loadsCode?.sections?.[k] ?? '';
   // §4.7.2 reduction inputs — a real code feature the legacy path did not have at all.
@@ -156,6 +152,7 @@
     const span = (k: 'x' | 'y') => Math.max(...ns.map((n) => n[k])) - Math.min(...ns.map((n) => n[k]));
     return { h: Math.max(...ns.map((n) => n.z ?? 0)), least: Math.min(span('x'), span('y')) || Math.max(span('x'), span('y')) };
   });
+  let slabSpan = $state<number | null>(start.slabSpanM ?? null);
   let gravitySlab = $state<'twoWay' | 'oneWay'>(start.gravitySlab);
   let gravityLoadEveryPanel = $state(start.gravityLoadEveryPanel);
   let gravitySpan = $state<'x' | 'y'>(start.gravitySpan);
@@ -311,6 +308,7 @@
   let plan = $state<LoadPlan | null>(null);
   /** A load per area in the display units, with its unit. */
   const aq = (v: number, d = 2) => `${toQ(v, 'areaLoad').toFixed(d)} ${unitQ('areaLoad')}`;
+  const liveSummary = $derived(occupancyQ === null || !partitionAllowance ? t('autoLoad.nav.pending') : aq(occupancyQ + partitionAllowance.qKNm2));
   /** A section's heading: the bound code's name and the clause it stands on, both from its module. */
   function codeHead(role: 'basis' | 'loads' | 'snow' | 'wind' | 'seismic', section?: string): string {
     const m = loadCodeFor(regulationsStore.binding(role)?.adapterId);
@@ -357,7 +355,9 @@
   const autoRoofWeight = $derived(open && roofCfg.enabled && !roofCfg.weight
     ? (() => {
         try {
-          return roofWeightFor(modelSlice(), { mode: gravityMode, slab: gravitySlab, spanAxis: gravitySpan, loadEveryPanel: gravityLoadEveryPanel }, tributaryWidth, roofCfg.dead ?? totalDead);
+          const pressure = roofCfg.dead ?? totalDead;
+          if (pressure === null) return deadError;
+          return roofWeightFor(loadPlanModel(), { mode: gravityMode, slab: gravitySlab, spanAxis: gravitySpan, loadEveryPanel: gravityLoadEveryPanel }, tributaryWidth, pressure);
         } catch (error) {
           const message = engineFailureMessage(error);
           if (!message) throw error;
@@ -393,117 +393,41 @@
     });
   });
 
-  function windStructurePlan(): NonNullable<LoadPlanInput['wind']>['structure'] {
-    const w = windStructure;
-    switch (w.kind) {
-      case 'freeRoof': {
-        // Af per axis for §2.1.5; an axis left at 0 takes the whole vertical projection.
-        const area = { ...((w.areaX ?? 0) > 0 ? { x: w.areaX } : {}), ...((w.areaY ?? 0) > 0 ? { y: w.areaY } : {}) };
-        return { kind: 'freeRoof', roof: w.roof, blocked: w.blocked, ...(Object.keys(area).length ? { area } : {}) };
-      }
-      case 'latticeTower': return { kind: 'latticeTower', section: w.towerSection, round: w.round, solidity: w.solidity, diagonal: w.diagonal, ...(w.width > 0 ? { width: w.width } : {}) };
-      case 'openSign': return { kind: 'openSign', members: w.members, solidity: w.solidity, ...(w.width > 0 ? { width: w.width } : {}) };
-      case 'solidSign': return { kind: 'solidSign', clearance: w.clearance };
-      case 'chimney': return { kind: 'chimney', section: w.chimney, ...(w.diameter > 0 ? { diameter: w.diameter } : {}) };
-      default: return { kind: 'building' };
-    }
-  }
 
-  /** The model as the plan reads it. */
-  function modelSlice(): LoadPlanInput['model'] {
-    return {
-      nodes: modelStore.nodes as never,
-      elements: modelStore.elements as never,
-      sections: modelStore.model.sections as never,
-      materials: modelStore.model.materials as never,
-      loadCases: modelStore.model.loadCases,
-      quads: modelStore.model.quads as never,
-      plates: modelStore.model.plates as never,
-      supports: modelStore.supports,
-      constraints: modelStore.model.constraints,
-    };
-  }
 
   /** Each non-CIRSOC code's own inputs, by adapter (`load-codes/registry.ts`). */
   let codeInputs = $state<Record<string, unknown>>({});
   const codeAdapter = (role: 'wind' | 'snow' | 'seismic') => regulationsStore.binding(role)?.adapterId ?? '';
-  const family = $derived(loadFamilyOfRegulations(regulationsStore.roles) ?? 'cirsoc');
-  let familyError = $state<string | null>(null);
-  function chooseFamily(f: LoadFamilyChoice) {
-    familyError = null;
-    const r = regulationsStore.requestStack(FAMILY_STACKS[f]);
-    if (r.kind === 'refused') familyError = r.problems.map((p) => te(p)).join(' · ');
-    else restoreFromRoles();
-    plan = null; delta = null;
+  const family = $derived(familyEditor?.familyOf(regulationsStore.roles) ?? 'cirsoc');
+  function familyChanged(applied: boolean) {
+    if (applied) restoreFromRoles();
+    plan = null;
+    delta = null;
+  }
+
+  /** The dialog's settings as they stand. */
+  function memoryNow(): AutoLoadsMemory {
+    return $state.snapshot({
+      genCombos, comboSet, comboSource, bothSenses, patternsInCompanions, selectedOccupancy, tributaryWidth, applyLiveReduction,
+      reductionElementKind, floorsSupported, deadRows, partitionLive, gravityMode, gravitySlab, ...(slabSpan === null ? {} : { slabSpanM: slabSpan }), gravitySpan, gravityLoadEveryPanel,
+      roofCfg, livePatterns, special, enableWind, windV, windExposure, windEnclosure, windAltitude, windKzt, windKztSurveyed,
+      windRoofSlope, windDyn, windDirs, windCaseSet, windService, windStructure, snowCfg, enableSeismic, seismicZone, siteClass,
+      destinationGroup, systemKey, periodSystem, regularity, seismicOccupancy, elasticDesign, seismicMethod, seismicDirectionX, seismicDirectionZ,
+    }) as AutoLoadsMemory;
   }
 
   function planInput(): LoadPlanInput {
-    return {
-      regulations: regulationsStore.roles,
-      codeInputs: $state.snapshot(codeInputs),
-      model: modelSlice(),
-      dead: deadComponents.map(d => ({ labelKey: d.labelKey, q: d.q })),
-      occupancyKey: selectedOccupancy,
-      partitionLive: partitionLive.on ? partitionLive.q : 0,
-      tributaryWidth,
-      gravity: { mode: gravityMode, slab: gravitySlab, spanAxis: gravitySpan, loadEveryPanel: gravityLoadEveryPanel },
-      patterns: livePatterns,
-      thermal: special.thermal.on ? { dtUniform: special.thermal.dt, dtGradient: special.thermal.grad } : undefined,
-      soil: special.soil.on ? { gradeZ: special.soil.gradeZ, gamma: special.soil.gamma, k: special.soil.k, surcharge: special.soil.surcharge, permanent: special.soil.permanent,
-        ...(special.soil.sideOn ? { side: { x: special.soil.sideX, y: special.soil.sideY } } : {}) } : undefined,
-      fluid: special.fluid.on ? { levelZ: special.fluid.levelZ, gamma: special.fluid.gamma,
-        ...(special.fluid.insideOn ? { inside: { x: special.fluid.insideX, y: special.fluid.insideY } } : {}) } : undefined,
-      roof: roofCfg.enabled ? {
-        use: roofCfg.use, dead: roofCfg.dead ?? totalDead, deadFromFloors: roofCfg.dead === null,
-        // Absent unless chosen: the plan weighs the roof's structure with its cladding (§4.8.1,
-        // `roofWeightOf`); the dead load alone took a concrete roof with light finishes for light.
-        ...(roofCfg.weight ? { weight: roofCfg.weight } : {}),
-        occupancyKey: roofCfg.occupancyKey, slopeDeg: roofCfg.slopeDeg ?? (snowRoof?.slopeDeg ?? windRoofSlope),
-      } : undefined,
-      reductionElementKind,
-      floorsSupported,
-      applyLiveReduction,
-      wind: enableWind ? {
-        enabled: true, basicSpeed: windV, exposure: windExposure,
-        enclosure: windEnclosure, siteAltitudeM: windAltitude,
-        kzt: windKzt, kztSurveyed: windKztSurveyed,
-        roofSlopeDeg: windRoofSlope, rigid: windDyn.n1Source === 'declaredRigid', dynamics: planDynamics(),
-        directions: { x: windDirs.some((d) => d.endsWith('x')), y: windDirs.some((d) => d.endsWith('y')) },
-        caseSet: windCaseSet, senses: [...windDirs],
-        service: windService.enabled ? { ...windService } : undefined,
-        structure: windStructurePlan(),
-        ...(windRegionNodes ? { region: windRegionNodes } : {}),
-        ...(windProfileOn && windProfile ? { profile: windProfile } : {}),
-      } : undefined,
-      snow: snowCfg.enabled ? {
-        enabled: true, ...snowPg(snowCfg),
-        terrain: snowCfg.terrain, exposure: snowCfg.exposure, thermal: snowCfg.thermal,
-        category: snowCfg.category, roofKind: snowCfg.roofKind, slippery: snowCfg.slippery,
-        ...(snowCfg.roofKind === 'curved' && snowCfg.abutting ? { abutting: true } : {}),
-        partial: snowCfg.partial,
-        ...(snowRoofMembers ? { roof: snowRoofMembers } : {}),
-        ...(snowCfg.parapet > 0 ? { parapet: { height: snowCfg.parapet } } : {}),
-        ...(snowCfg.adjacent.length ? { adjacent: $state.snapshot(snowCfg.adjacent) } : {}),
-      } : undefined,
-      seismic: enableSeismic ? {
-        /* `coefficient` is the fallback the plan uses only when `code` is absent or
-           blocked; the 103 path below is what normally produces C. */
-        enabled: true, coefficient: 0, method: seismicMethod.method,
-        code: {
-          zone: seismicZone, site: siteClass, group: destinationGroup,
-          systemKey, periodSystem, regularity, occupancy: seismicOccupancy,
-          elastic: elasticDesign,
-        },
-        liveParticipation: null,
-        directions: { x: seismicDirectionX, y: seismicDirectionZ },
-        // Read by INPRES-CIRSOC 103 alone: the other codes decide the vertical component themselves (`verticalByCode`).
-        vertical: seismicMethod.vertical, torsion: seismicMethod.torsion, diagonal: seismicMethod.diagonal,
-      } : undefined,
-      generateCombinations: genCombos,
-      combinationSet: comboSet,
-      projectCombinations: comboSource === 'project' && modelStore.combinationRules.length > 0
-        ? modelStore.combinationRules.map(ruleToSpec) : undefined,
-    };
+    return planInputOf(memoryNow(), {
+      roles: regulationsStore.roles,
+      ...(__PUBLIC_FEATURES__.proPlatesUnified ? { codeInputs: $state.snapshot(codeInputs) } : {}),
+      model: loadPlanModel(),
+      windDynamics: planDynamics(),
+      ...(windRegionNodes ? { windRegion: windRegionNodes } : {}),
+      ...(windProfileOn && windProfile ? { windProfile } : {}),
+      ...(snowRoof?.slopeDeg !== undefined ? { snowRoofSlope: snowRoof.slopeDeg } : {}),
+      ...(snowRoofMembers ? { snowRoofMembers } : {}),
+      projectCombinations: modelStore.combinationRules.length > 0 ? modelStore.combinationRules.map(ruleToSpec) : undefined,
+    });
   }
 
   /**
@@ -516,38 +440,11 @@
    * instead of reporting a blocked plan with no way to unblock it.
    */
   function recordRoleConfiguration() {
-    regulationsStore.configureRole('basis', {
-      generateCombinations: genCombos,
-      dialog: $state.snapshot({ comboSet, comboSource, bothSenses, patternsInCompanions }),
-    }, true);
-    regulationsStore.configureRole('loads', {
-      occupancyKey: selectedOccupancy,
-      dead: deadComponents.map(d => ({ labelKey: d.labelKey, q: d.q })),
-      tributaryWidth, applyLiveReduction, reductionElementKind, floorsSupported,
-      // The dialog's own state, to start from next time (`restoreFromRoles`).
-      dialog: $state.snapshot({ deadRows, partitionLive, gravityMode, gravitySlab, gravitySpan, gravityLoadEveryPanel, roofCfg, livePatterns, special }),
-    }, true);
-    if (enableWind) {
-      regulationsStore.configureRole('wind', {
-        basicSpeed: windV, exposure: windExposure, enclosure: windEnclosure,
-        siteAltitudeM: windAltitude, kzt: windKzt, kztSurveyed: windKztSurveyed,
-        roofSlopeDeg: windRoofSlope, dynamics: { ...$state.snapshot(windDyn) },
-        dialog: $state.snapshot({ windDirs, windCaseSet, windService, windStructure }),
-      }, true);
-    }
-    if (snowCfg.enabled) {
-      regulationsStore.configureRole('snow', { ...$state.snapshot(snowCfg) }, true);
-    }
+    for (const [role, settings] of roleSettingsOf(memoryNow())) regulationsStore.configureRole(role, settings, true);
+    if (!__PUBLIC_FEATURES__.proPlatesUnified) return;
     for (const role of ['wind', 'snow', 'seismic'] as const) {
       const id = codeAdapter(role);
       if (CODE_INPUTS[id] && codeInputs[id] !== undefined) regulationsStore.configureRole(role, { codeInput: $state.snapshot(codeInputs[id]) }, true);
-    }
-    if (enableSeismic) {
-      regulationsStore.configureRole('seismic', {
-        zone: seismicZone, site: siteClass, destinationGroup, systemKey,
-        periodSystem, regularity, occupancy: seismicOccupancy, elastic: elasticDesign,
-        dialog: $state.snapshot({ seismicMethod, seismicDirectionX, seismicDirectionZ }),
-      }, true);
     }
   }
 
@@ -561,20 +458,22 @@
    * time, and the modal frequencies of a previous preview belong to the model as it was then.
    */
   function restoreFromRoles() {
-    const ci: Record<string, unknown> = {};
-    for (const role of ['wind', 'snow', 'seismic'] as const) {
-      const b = regulationsStore.binding(role);
-      const saved = (b?.settings as { codeInput?: unknown } | undefined)?.codeInput;
-      if (b?.adapterId && saved !== undefined) ci[b.adapterId] = JSON.parse(JSON.stringify(saved));
+    if (__PUBLIC_FEATURES__.proPlatesUnified) {
+      const ci: Record<string, unknown> = {};
+      for (const role of ['wind', 'snow', 'seismic'] as const) {
+        const b = regulationsStore.binding(role);
+        const saved = (b?.settings as { codeInput?: unknown } | undefined)?.codeInput;
+        if (b?.adapterId && CODE_INPUTS[b.adapterId] && saved !== undefined) ci[b.adapterId] = JSON.parse(JSON.stringify(saved));
+      }
+      codeInputs = ci;
     }
-    codeInputs = ci;
     const m = autoLoadsMemory(regulationsStore.roles, { wind: windAvailable, seismic: seismicAvailable });
     genCombos = m.genCombos; comboSet = m.comboSet; comboSource = m.comboSource;
     bothSenses = m.bothSenses; patternsInCompanions = m.patternsInCompanions;
     selectedOccupancy = m.selectedOccupancy; tributaryWidth = m.tributaryWidth;
     applyLiveReduction = m.applyLiveReduction; reductionElementKind = m.reductionElementKind;
     floorsSupported = m.floorsSupported;
-    deadRows = m.deadRows; partitionLive = m.partitionLive; gravityMode = m.gravityMode; gravitySlab = m.gravitySlab; gravitySpan = m.gravitySpan; gravityLoadEveryPanel = m.gravityLoadEveryPanel;
+    deadRows = m.deadRows; partitionLive = m.partitionLive; gravityMode = m.gravityMode; gravitySlab = m.gravitySlab; slabSpan = m.slabSpanM ?? null; gravitySpan = m.gravitySpan; gravityLoadEveryPanel = m.gravityLoadEveryPanel;
     roofCfg = m.roofCfg; livePatterns = m.livePatterns; special = m.special;
     enableWind = m.enableWind; windV = m.windV; windExposure = m.windExposure; windEnclosure = m.windEnclosure;
     windAltitude = m.windAltitude; windKzt = m.windKzt; windKztSurveyed = m.windKztSurveyed;
@@ -595,7 +494,7 @@
   async function handlePreview() {
     applyError = null;
     recordRoleConfiguration();
-    const windModes = enableWind && !CODE_INPUTS[codeAdapter('wind')] && windDyn.n1Source === 'modal' && !windLowRise;
+    const windModes = enableWind && (!__PUBLIC_FEATURES__.proPlatesUnified || !CODE_INPUTS[codeAdapter('wind')]) && windDyn.n1Source === 'modal' && !windLowRise;
     const total = 2 + (windModes ? 1 : 0);
     let at = 1;
     working = null;
@@ -619,19 +518,18 @@
       planGust = p.factors.windGust;
       // The flag has to go in: the same plan produces a different model depending on it, and
       // reporting the plan's own counts as "after" was the defect the audit caught.
-      delta = describePlanDelta(p, currentLoadState(), { replaceExisting: clearExisting, bothSenses: { E: bothSenses }, patternsInCompanions, alsoUnmarked });
+      updateDelta(p, clearExisting, bothSenses, patternsInCompanions, alsoUnmarked);
     } finally {
       working = null;
     }
   }
 
-  /**
-   * The model's current load counts, as the delta needs them, for the plan on screen: counted from
-   * the scope apply removes (`loadStateForPlan`, `replaceScope`), so the preview cannot disagree
-   * with what Apply does.
-   */
-  function currentLoadState() {
-    return loadStateForPlan(plan!, (key, params) => tp(key, params));
+  function updateDelta(p: LoadPlan, replaceExisting: boolean, both: boolean, patterns: boolean, removeUnmarked: boolean) {
+    const result = engineGuarded(() => previewLoadPlan(p, (key, params) => tp(key, params), {
+      replaceExisting, bothSenses: { E: both }, patternsInCompanions: patterns, alsoUnmarked: removeUnmarked,
+    }));
+    delta = result.value;
+    applyError = result.error;
   }
 
   /**
@@ -642,7 +540,7 @@
   function onClearExistingChange(next: boolean) {
     clearExisting = next;
     if (plan && plan.outcome === 'READY') {
-      delta = describePlanDelta(plan, currentLoadState(), { replaceExisting: next, bothSenses: { E: bothSenses }, patternsInCompanions, alsoUnmarked });
+      updateDelta(plan, next, bothSenses, patternsInCompanions, alsoUnmarked);
     }
   }
 
@@ -650,7 +548,7 @@
   function onAlsoUnmarkedChange(next: boolean) {
     alsoUnmarked = next;
     if (plan && plan.outcome === 'READY') {
-      delta = describePlanDelta(plan, currentLoadState(), { replaceExisting: clearExisting, bothSenses: { E: bothSenses }, patternsInCompanions, alsoUnmarked: next });
+      updateDelta(plan, clearExisting, bothSenses, patternsInCompanions, next);
     }
   }
 
@@ -662,7 +560,7 @@
     const both = bothSenses, companions = patternsInCompanions;
     untrack(() => {
       if (plan && plan.outcome === 'READY') {
-        delta = describePlanDelta(plan, currentLoadState(), { replaceExisting: clearExisting, bothSenses: { E: both }, patternsInCompanions: companions, alsoUnmarked });
+        updateDelta(plan, clearExisting, both, companions, alsoUnmarked);
       }
     });
   });
@@ -670,8 +568,8 @@
   /** Step 2 — commit the previewed plan and invalidate downstream; said while it runs and until it is drawn. */
   async function handleApply() {
     const p = plan;
-    if (!p || p.outcome !== 'READY') return;
-    if (delta && (delta.replaceExisting !== clearExisting || delta.alsoUnmarked !== alsoUnmarked)) {
+    if (!p || p.outcome !== 'READY' || !delta) return;
+    if (delta.replaceExisting !== clearExisting || delta.alsoUnmarked !== alsoUnmarked) {
       // Cannot happen through the UI, but applying a plan whose preview described a
       // different outcome is the one thing this dialog must never do.
       applyError = t('autoLoad.previewStale');
@@ -681,10 +579,10 @@
     const count = p.distributed.length + p.nodal.length + p.surface.length + p.thermal.length;
     if (!(await stepTo(tp('autoLoad.work.apply', { n: count }), 1, 2))) { working = null; return; }
 
-    const refusal = applyLoadPlan(p, { clearExisting, alsoUnmarked: clearExisting && alsoUnmarked, bothSenses, patternsInCompanions, nameOf: (key, params) => tp(key, params) });
+    const applied = engineGuarded(() => applyLoadPlan(p, { clearExisting, alsoUnmarked: clearExisting && alsoUnmarked, bothSenses, patternsInCompanions, nameOf: (key, params) => tp(key, params) }));
 
-    if (refusal) {
-      applyError = te(refusal);
+    if (applied.error || applied.value) {
+      applyError = applied.error ?? te(applied.value!);
       working = null;
       return;
     }
@@ -712,17 +610,18 @@
 
   // ─── The navigation: each section, and what it comes to ─────────
   // CIRSOC 104's preview: another family's snow is read off its own inputs, in its pane.
-  const snowNow = $derived(snowCfg.enabled && !CODE_INPUTS[codeAdapter('snow')] ? snowPreview(snowCfg, snowRoof) : null);
-  const lrNow = $derived(roofCfg.enabled && roofCfg.use === 'maintenance' && typeof autoRoofWeight !== 'object' ? roofLrRange(roofCfg, totalDead, snowRoof?.slopeDeg ?? windRoofSlope, autoRoofWeight, loadsCode) : null);
+  const snowNow = $derived(snowCfg.enabled && (!__PUBLIC_FEATURES__.proPlatesUnified || !CODE_INPUTS[codeAdapter('snow')]) ? snowPreview(snowCfg, snowRoof) : null);
+  const lrNow = $derived(totalDead !== null && roofCfg.enabled && roofCfg.use === 'maintenance' && typeof autoRoofWeight !== 'object' ? roofLrRange(roofCfg, totalDead, snowRoof?.slopeDeg ?? windRoofSlope, autoRoofWeight, loadsCode) : null);
   const specialOn = $derived([special.thermal.on && 'T', special.soil.on && 'H', special.fluid.on && 'F'].filter(Boolean) as string[]);
   const f2 = (v: number) => v.toFixed(2);
   /** Wind and seismic beside their section, from the code's own inputs when it has them; null when it has them and they are still empty. */
   function navOf(role: 'wind' | 'seismic', cirsoc: () => string): string | null {
+    if (!familyEditor) return cirsoc();
     const id = codeAdapter(role);
     // A family with no code bound for the role (UK has no seismic one) has no CIRSOC zone to show either.
     if (!id && family !== 'cirsoc') return null;
     if (!CODE_INPUTS[id]) return cirsoc();
-    const s = codeInputStatus(role, codeInputs[id]);
+    const s = familyEditor.status(role, codeInputs[id]);
     if (!s) return null;
     return s.kind === 'speed' ? `${s.symbol} ${+toQ(s.value, 'speed').toFixed(1)} ${unitQ('speed')}` : `${s.symbol} ${+s.value.toFixed(3)}`;
   }
@@ -733,8 +632,8 @@
         status: regulationsStore.pendingNeedsLoadRegeneration ? t('autoLoad.nav.pending') : null },
     ] },
     { titleKey: 'autoLoad.nav.actions', items: [
-      { id: 'dead', symbol: 'D', labelKey: 'autoLoad.nav.dead', on: true, status: aq(totalDead) },
-      { id: 'live', symbol: 'L', labelKey: 'autoLoad.nav.live', on: true, status: aq(occupancyQ + partitionAllowance.qKNm2) },
+      { id: 'dead', symbol: 'D', labelKey: 'autoLoad.nav.dead', on: true, status: totalDead === null ? t('autoLoad.blocked') : aq(totalDead) },
+      { id: 'live', symbol: 'L', labelKey: 'autoLoad.nav.live', on: true, status: liveSummary },
       { id: 'roof', symbol: 'Lr', labelKey: 'autoLoad.roof.title', on: roofCfg.enabled,
         status: !roofCfg.enabled ? null : typeof autoRoofWeight === 'object' ? t('autoLoad.blocked') : lrNow ? (Math.abs(lrNow.hi - lrNow.lo) > 1e-9 ? `${f2(toQ(lrNow.lo, "areaLoad"))}–` : '') + f2(toQ(lrNow.hi, "areaLoad")) : t('autoLoad.roof.occupancyShort') },
       { id: 'wind', symbol: 'W', labelKey: 'autoLoad.wind', on: enableWind, status: enableWind ? navOf('wind', () => `V ${+toQ(windV, 'speed').toFixed(1)} ${unitQ('speed')}`) : null },
@@ -767,12 +666,7 @@
   <div class="al-dialog" onclick={(e) => e.stopPropagation()}>
     <div class="al-header">
       <h2>{t('autoLoad.title')}</h2>
-      <label class="al-family" title={t('autoLoad.familyHint')}><span>{t('autoLoad.family')}</span>
-        <select value={family} onchange={(e) => chooseFamily(e.currentTarget.value as LoadFamilyChoice)} data-testid="al-family">
-          {#each LOAD_FAMILY_CHOICES as f (f)}<option value={f}>{t(`autoLoad.familyName.${f}`)}</option>{/each}
-        </select>
-      </label>
-      {#if familyError}<span class="al-warn" data-testid="al-family-error">{familyError}</span>{/if}
+      {#if LoadFamilyChooser}<LoadFamilyChooser {family} onchange={familyChanged} />{/if}
       <button class="al-close" onclick={onclose} aria-label={t('report.cancel')}>&times;</button>
     </div>
 
@@ -869,7 +763,7 @@
                 </details>
               {/if}
               <p><strong>{t('autoLoad.designLive')}:</strong> {aq(plan.factors.liveReduced.value)}
-                ({cirsocLoads ? tp('autoLoad.fromTableLo', { lo: plan.factors.occupancy.value.toFixed(2) }) : tp('autoLoad.fromTableLoCode', { lo: plan.factors.occupancy.value.toFixed(2), code: codeHead('loads', 'live') })})</p>
+                ({!usesForeignLoads?.() ? tp('autoLoad.fromTableLo', { lo: plan.factors.occupancy.value.toFixed(2) }) : tp('autoLoad.fromTableLoCode', { lo: plan.factors.occupancy.value.toFixed(2), code: codeHead('loads', 'live') })})</p>
               {#if plan.factors.partitionLive && plan.factors.partitionLive.value > 0}
                 <p data-testid="al-partition-live-plan">{tp('autoLoad.live.partitionInPlan', { q: aq(plan.factors.partitionLive.value) })}</p>
               {/if}
@@ -947,64 +841,67 @@
             <div class="al-pane-head">
               <h3><span class="al-head-sym">D</span>{t('autoLoad.deadLoads')}</h3>
               <span class="al-sec-code">{codeHead('loads', 'dead')}</span>
-              <span class="al-sec-value" data-testid="dead-total">{aq(totalDead)}</span>
+              <span class="al-sec-value" data-testid="dead-total">{totalDead === null ? t('autoLoad.blocked') : aq(totalDead)}</span>
             </div>
             <div class="al-pane-scroll" data-testid="al-dead-section">
-              <div class="al-pane-body"><ProDeadLoadBuilder bind:rows={deadRows} liveLo={occupancyQ} liveAllowance={partitionAllowance.qKNm2}
-                catalogue={cirsocLoads} codeHint={cirsocLoads ? null : tp('autoLoad.dead.codeHint', { code: codeHead('loads', 'dead') })} /></div>
+              <div class="al-pane-body"><ProDeadLoadBuilder bind:rows={deadRows} liveLo={occupancyQ} liveAllowance={partitionAllowance?.qKNm2 ?? 0}
+                catalogue={!usesForeignLoads?.()} codeHint={!usesForeignLoads?.() ? null : tp('autoLoad.dead.codeHint', { code: codeHead('loads', 'dead') })} /></div>
             </div>
 
           {:else if section === 'live'}
             <div class="al-pane-head">
               <h3><span class="al-head-sym">L</span>{t('autoLoad.liveLoads')}</h3>
               <span class="al-sec-code">{codeHead('loads', 'live')}</span>
-              <span class="al-sec-value" data-testid="live-total">{aq(occupancyQ + partitionAllowance.qKNm2)}</span>
+              <span class="al-sec-value" data-testid="live-total">{liveSummary}</span>
             </div>
             <div class="al-pane-scroll" data-testid="al-live-section">
               <div class="al-pane-body">
-                <label class="al-field"><span class="al-label">{t('autoLoad.occupancy')}</span>
-                  <select bind:value={selectedOccupancy} data-testid="al-occupancy">
-                    {#each occupancyTable as occ}
-                      <option value={occ.key}>{t(occ.labelKey)}{occ.uniformKNm2 !== null ? ` · ${aq(occ.uniformKNm2)}` : ''}</option>
-                    {/each}
-                  </select>
+                <label class="al-field" for="al-occupancy"><span class="al-label">{t(!usesForeignLoads?.() ? 'loads.cirsoc101.occupancy' : 'autoLoad.occupancy')}</span>
+                  <OccupancySelect id="al-occupancy" value={selectedOccupancy} rows={occupancyTable}
+                    formatPressure={aq} choose={key => { selectedOccupancy = key; }} />
                 </label>
+                {#if !liveOccupancy.ok}<p class="al-warn" data-testid="al-live-occupancy-error">{te(liveOccupancy.reason)}</p>{/if}
                 <div class="al-sub" data-testid="al-partition-live">
-                  <span class="al-sub-title">{cirsocLoads ? t('autoLoad.live.partitionTitle') : tp('autoLoad.live.partitionTitleCode', { ref: loadsRef('partition') })}</span>
+                  <span class="al-sub-title">{!usesForeignLoads?.() ? t('autoLoad.live.partitionTitle') : tp('autoLoad.live.partitionTitleCode', { ref: loadsRef('partition') })}</span>
                   <label class="al-check">
                     <input type="checkbox" bind:checked={partitionLive.on} data-testid="al-partition-live-on" />
-                    {cirsocLoads ? t('autoLoad.live.partitionOn') : t('autoLoad.live.partitionOnCode')}
+                    {!usesForeignLoads?.() ? t('autoLoad.live.partitionOn') : t('autoLoad.live.partitionOnCode')}
                   </label>
                   {#if partitionLive.on}
-                    {#if partitionInput.kind === 'choices'}
+                    {#if __PUBLIC_FEATURES__.proPlatesUnified && partitionInput.kind === 'choices'}
                       <label class="al-field"><span class="al-label">{t('autoLoad.live.partitionValueCode')}</span>
                         <select bind:value={partitionLive.q} data-testid="al-partition-live-choice">
                           {#each partitionInput.values as q, k (q)}<option value={q}>{tp('autoLoad.live.partitionChoice', { wall: partitionInput.walls[k]!, q })}</option>{/each}
                         </select>
                       </label>
                     {:else}
-                      <label class="al-field"><span class="al-label">{cirsocLoads ? t('autoLoad.live.partitionValue') : t('autoLoad.live.partitionValueCode')}</span>
+                      <label class="al-field"><span class="al-label">{!usesForeignLoads?.() ? t('autoLoad.live.partitionValue') : t('autoLoad.live.partitionValueCode')}</span>
                         <QuantityInput bind:value={partitionLive.q} quantity="areaLoad" min={partitionInput.kind === 'minimum' ? partitionInput.min : 0} testid="al-partition-live-q" wrap="al-unit-field" />
                       </label>
                     {/if}
                   {/if}
-                  <p class="al-hint" data-testid="al-partition-live-note">{te(partitionAllowance.message)}</p>
+                  {#if partitionAllowance}<p class="al-hint" data-testid="al-partition-live-note">{te(partitionAllowance.message)}</p>{/if}
                 </div>
                 <div class="al-sub">
-                  <span class="al-sub-title">{cirsocLoads ? t('autoLoad.live.reductionTitle') : tp('autoLoad.live.reductionTitleCode', { ref: loadsRef('reduction') })}</span>
+                  <span class="al-sub-title">{!usesForeignLoads?.() ? t('autoLoad.live.reductionTitle') : tp('autoLoad.live.reductionTitleCode', { ref: loadsRef('reduction') })}</span>
                   <label class="al-check">
                     <input type="checkbox" bind:checked={applyLiveReduction} data-testid="al-live-reduction" />
-                    {cirsocLoads ? t('autoLoad.applyLiveReduction') : t('autoLoad.applyLiveReductionCode')}
+                    {!usesForeignLoads?.() ? t('autoLoad.applyLiveReduction') : t('autoLoad.applyLiveReductionCode')}
                   </label>
                   {#if applyLiveReduction}
                     <div class="al-grid">
-                      <label class="al-field"><span class="al-label">{cirsocLoads || loadsCode?.family === 'aci-aisc' ? t('autoLoad.reductionElement') : t('autoLoad.reductionElementCode')}</span>
+                      <label class="al-field"><span class="al-label">{!usesForeignLoads?.() || loadsCode?.family === 'aci-aisc' ? t('autoLoad.reductionElement') : t('autoLoad.reductionElementCode')}</span>
                         <select bind:value={reductionElementKind} data-testid="al-elemkind">
                           {#each ['interiorColumn','exteriorColumnNoCantilever','edgeColumnWithCantilever','cornerColumnWithCantilever','edgeBeamNoCantilever','interiorBeam','other'] as k (k)}
                             <option value={k}>{t(`autoLoad.elementKind.${k}`)}</option>
                           {/each}
                         </select>
                       </label>
+                      {#if __PUBLIC_FEATURES__.proPlatesUnified && regulationsStore.binding('loads')?.adapterId === 'asce7-22-loads' && reductionElementKind === 'other' && (gravityMode === 'width' || gravitySlab === 'oneWay')}
+                        <label class="al-field"><span class="al-label">{t('loads.asce7.ui.slabSpan')}</span>
+                          <QuantityInput bind:value={slabSpan} nullable quantity="length" testid="al-slab-span" />
+                        </label>
+                      {/if}
                       <label class="al-field"><span class="al-label">{t('autoLoad.floorsSupported')}</span>
                         <input type="number" step="1" min="1" bind:value={floorsSupported} data-testid="al-floors" />
                       </label>
@@ -1012,7 +909,7 @@
                   {/if}
                 </div>
                 <div class="al-sub">
-                  <span class="al-sub-title">{cirsocLoads ? t('autoLoad.patterns') : loadsRef('patterns') ? tp('autoLoad.patternsCode', { ref: loadsRef('patterns') }) : t('autoLoad.patternsNoRef')}</span>
+                  <span class="al-sub-title">{!usesForeignLoads?.() ? t('autoLoad.patterns') : loadsRef('patterns') ? tp('autoLoad.patternsCode', { ref: loadsRef('patterns') }) : t('autoLoad.patternsNoRef')}</span>
                   <label class="al-field"><span class="al-label">{t('autoLoad.patternsMode')}</span>
                     <select bind:value={livePatterns} data-testid="al-live-patterns">
                       <option value="all">{t('autoLoad.patterns.all')}</option>
@@ -1020,7 +917,7 @@
                       <option value="none">{t('autoLoad.patterns.none')}</option>
                     </select>
                   </label>
-                  <Hint text={cirsocLoads ? t('autoLoad.patternsHint') : t('autoLoad.patternsHintCode')} />
+                  <Hint text={!usesForeignLoads?.() ? t('autoLoad.patternsHint') : t('autoLoad.patternsHintCode')} />
                 </div>
               </div>
             </div>
@@ -1033,7 +930,9 @@
               {#if lrNow}<span class="al-sec-value" data-testid="al-roof-lr">Lr {Math.abs(lrNow.hi - lrNow.lo) > 1e-9 ? `${toQ(lrNow.lo, 'areaLoad').toFixed(2)}–` : ''}{aq(lrNow.hi)}</span>{/if}
             </div>
             <div class="al-pane-scroll">
-              {#if roofCfg.enabled}
+              {#if roofCfg.enabled && totalDead === null && deadError}
+                <p role="alert">{te(deadError)}</p>
+              {:else if roofCfg.enabled && totalDead !== null}
                 <ProRoofLoadSection bind:config={roofCfg} floorDead={totalDead} modelSlopeDeg={snowRoof?.slopeDeg ?? windRoofSlope} autoWeight={autoRoofWeight} code={loadsCode} />
               {:else}
                 <div class="al-pane-body"><p class="al-hint">{t('autoLoad.roof.off')}</p></div>
@@ -1054,7 +953,7 @@
                 {:else if !enableWind}
                   <p class="al-hint">{t('autoLoad.wind.off')}</p>
                 {:else}
-                {#if CODE_INPUTS[codeAdapter('wind')]}{@render codeInput('wind')}{:else}
+                {#if __PUBLIC_FEATURES__.proPlatesUnified && CODE_INPUTS[codeAdapter('wind')]}{@render codeInput('wind')}{:else}
                   <div class="al-sub">
                     <span class="al-sub-title">{t('autoLoad.wind.siteTitle')}</span>
                     <!-- Both editions are named; one without its text is shown and cannot be chosen. -->
@@ -1148,7 +1047,7 @@
                 <div class="al-pane-body"><p class="al-warn">{t('autoLoad.snowNeedsRole')}</p></div>
               {:else if !snowCfg.enabled}
                 <div class="al-pane-body" data-testid="al-snow-section"><p class="al-hint">{t('autoLoad.snow.off')}</p></div>
-              {:else if CODE_INPUTS[codeAdapter('snow')]}
+              {:else if __PUBLIC_FEATURES__.proPlatesUnified && CODE_INPUTS[codeAdapter('snow')]}
                 <div class="al-pane-body" data-testid="al-snow-section">{@render codeInput('snow')}</div>
               {:else}
                 <ProSnowSection bind:config={snowCfg} roof={snowRoof} />
@@ -1171,7 +1070,7 @@
                   {@render bindHere('seismic')}
                 {:else if !enableSeismic}
                   <p class="al-hint">{t('autoLoad.seismic.off')}</p>
-                {:else if CODE_INPUTS[codeAdapter('seismic')]}
+                {:else if __PUBLIC_FEATURES__.proPlatesUnified && CODE_INPUTS[codeAdapter('seismic')]}
                   {@render codeInput('seismic')}
                 {:else}
                   <div class="al-sub">
@@ -1289,8 +1188,7 @@
               <span class="al-sec-code">{codeHead('basis', 'combinations')}</span>
             </div>
             <div class="al-pane-scroll">
-              <ProAutoLoadsCombos generate={genCombos} bind:source={comboSource} bind:set={comboSet} bind:bothSenses bind:patternsInCompanions
-                basisTitle={loadCodeFor(regulationsStore.binding('basis')?.adapterId)?.title ?? ''} />
+              <ProAutoLoadsCombos generate={genCombos} bind:source={comboSource} bind:set={comboSet} bind:bothSenses bind:patternsInCompanions />
             </div>
           {/if}
         {/if}
@@ -1318,9 +1216,9 @@
       {#if !plan}
         <button class="al-btn al-btn-primary" onclick={handlePreview} disabled={!!working} data-testid="al-preview-btn">{t('autoLoad.preview')}</button>
       {:else}
-        <button class="al-btn al-btn-secondary" onclick={() => { plan = null; delta = null; }} disabled={!!working} data-testid="al-back">{t('autoLoad.back')}</button>
+        <button class="al-btn al-btn-secondary" onclick={() => { plan = null; delta = null; applyError = null; }} disabled={!!working} data-testid="al-back">{t('autoLoad.back')}</button>
         <button class="al-btn al-btn-primary" onclick={handleApply}
-                disabled={plan.outcome !== 'READY' || !!working} data-testid="al-apply">{t('autoLoad.apply')}</button>
+                disabled={plan.outcome !== 'READY' || !delta || !!working} data-testid="al-apply">{t('autoLoad.apply')}</button>
       {/if}
     </div>
     {/if}
@@ -1331,7 +1229,7 @@
 {#snippet codeInput(role: 'wind' | 'snow' | 'seismic')}
   {@const id = codeAdapter(role)}
   {@const C = CODE_INPUTS[id]}
-  {#if C}<div data-testid={`al-code-input-${role}`}><C value={codeInputs[id]} onchange={(v: unknown) => { codeInputs = { ...codeInputs, [id]: v }; plan = null; }} /></div>{/if}
+  {#if C}<div data-testid={`al-code-input-${role}`}><C snowRoofKind={role === 'snow' ? snowCfg.roofKind : undefined} value={codeInputs[id]} onchange={(v: unknown) => { codeInputs = { ...codeInputs, [id]: v }; plan = null; }} /></div>{/if}
 {/snippet}
 
 {#snippet bindHere(role: 'wind' | 'seismic')}
@@ -1339,12 +1237,12 @@
     <label class="al-field"><span class="al-label">{t('autoLoad.bindHere')}</span>
       <select value="" onchange={(e) => bindRegulation(role, e.currentTarget.value)} data-testid={`al-bind-${role}-select`}>
         <option value="">{t('regulations.none')}</option>
-        {#each roleSelectOptions(role, null).filter((o) => !o.noModule && o.option.adapterId === FAMILY_STACKS[family][role]) as { option: o } (o.adapterId)}
+        {#each roleSelectOptions(role, null).filter((o) => !o.noModule && (!familyEditor || o.option.adapterId === familyEditor.bindings[family][role])) as { option: o } (o.adapterId)}
           <option value={o.adapterId}>{te(optionLabel(o))}</option>
         {/each}
       </select>
     </label>
-    {#if !FAMILY_STACKS[family][role]}<p class="al-hint" data-testid={`al-bind-${role}-none`}>{t(role === 'seismic' ? 'autoLoad.noFamilySeismic' : 'autoLoad.windNeedsRole')}</p>{/if}
+    {#if familyEditor && !familyEditor.bindings[family][role]}<p class="al-hint" data-testid={`al-bind-${role}-none`}>{t(role === 'seismic' ? 'autoLoad.noFamilySeismic' : 'autoLoad.windNeedsRole')}</p>{/if}
     <button class="al-link" data-testid={role === 'wind' ? 'al-goto-regulations-wind' : 'al-goto-regulations'}
             onclick={() => { proNav.openRegulations(); onclose(); }}>{t('autoLoad.openRegulations')}</button>
   </div>
@@ -1368,10 +1266,8 @@
     border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius-lg, 8px);
     width: min(1040px, calc(100vw - 32px)); height: min(780px, 92vh); display: flex; flex-direction: column;
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
-    font-family: var(--st-sans); font-size: 0.72rem; color-scheme: dark;
+    font-family: var(--st-sans); font-size: 0.72rem; color-scheme: inherit;
   }
-  .al-family { display: inline-flex; gap: 6px; align-items: center; margin-left: auto; margin-right: 12px; font-size: 0.78rem; color: var(--st-text-2); }
-  .al-family select { font: inherit; padding: 3px 6px; background: var(--st-surface); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 4px; }
   .al-header { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px 10px; border-bottom: 1px solid var(--st-hair); }
   .al-header h2 { margin: 0; font-size: 0.9rem; font-weight: 600; color: var(--st-text); }
   .al-close { background: none; border: none; color: var(--st-text-3); font-size: 1.2rem; line-height: 1; cursor: pointer; }
@@ -1471,7 +1367,7 @@
   .al-reg-role { min-width: 10rem; color: var(--st-text-3); }
   .al-reg-name { flex: 1; color: var(--st-text-2); }
   .al-reg-state { font-size: 0.62rem; padding: 1px 6px; border-radius: 3px; background: var(--st-surface-3); color: var(--st-text-2); }
-  .al-state-stale { background: var(--st-accent); color: var(--st-text-on-accent, #fff); }
+  .al-state-stale { background: var(--st-accent-fill); color: var(--st-text-on-accent, #fff); }
 
   /* ── Preview ── */
   .al-preview { padding: 12px 16px 16px; display: flex; flex-direction: column; gap: 8px; }
@@ -1493,8 +1389,8 @@
   @keyframes al-spin { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { .al-spinner { animation: none; } }
   .al-btn { height: 30px; padding: 0 16px; border-radius: var(--st-radius); font: inherit; font-size: 0.74rem; font-weight: 600; cursor: pointer; border: 1px solid transparent; }
-  .al-btn-primary { background: var(--st-accent); color: var(--st-text-on-accent, #fff); }
-  .al-btn-primary:hover:not(:disabled) { background: var(--st-accent-hover, var(--st-accent)); }
+  .al-btn-primary { background: var(--st-accent-fill); color: var(--st-text-on-accent, #fff); }
+  .al-btn-primary:hover:not(:disabled) { background: var(--st-accent-fill-hover); }
   .al-btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
   .al-btn-secondary { background: none; border-color: var(--st-hair-strong); color: var(--st-text-2); }
   .al-btn-secondary:hover { color: var(--st-text); border-color: var(--st-text-3); }
