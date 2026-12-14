@@ -94,8 +94,8 @@
         const out: [number, number][] = [];
         if (c.phiY) {
           const k = c.points.findIndex((p) => p.phi >= c.phiY!);
-          const [a, b] = [k > 0 ? c.points[k - 1] : { phi: 0, moment: 0 }, c.points[Math.max(0, k)]];
-          if (b) out.push([c.phiY, a.moment + ((c.phiY - a.phi) * (b.moment - a.moment)) / (b.phi - a.phi || 1)]);
+          const [a, b] = [k > 0 ? c.points[k - 1] : { phi: 0, moment: 0 }, c.points[k]];
+          if (k >= 0) out.push([c.phiY, a.moment + ((c.phiY - a.phi) * (b.moment - a.moment)) / (b.phi - a.phi || 1)]);
         }
         const e = end(c);
         if (e) out.push([e.phi, e.moment]);
@@ -118,7 +118,8 @@
     const [pts, cap] = variant === 'confined' ? [curves.core, col.conf.epsCU] : [curves.cover, EPS_SP];
     const e = Math.min(-edgeStrain, cap) * 1000;
     const k = pts.findIndex((p) => p[0] >= e);
-    return k <= 0 ? pts[Math.max(0, k)] : [e, pts[k - 1][1] + ((e - pts[k - 1][0]) * (pts[k][1] - pts[k - 1][1])) / (pts[k][0] - pts[k - 1][0])];
+    if (k < 0) return pts[pts.length - 1];
+    return k === 0 ? pts[0] : [e, pts[k - 1][1] + ((e - pts[k - 1][0]) * (pts[k][1] - pts[k - 1][1])) / (pts[k][0] - pts[k - 1][0])];
   });
   const SMALLEST = Array.from({ length: 15 }, (_, k) => k / 50);
   const surfaceLines = fig4Curves(SMALLEST);
@@ -204,7 +205,7 @@
   function setParams(q: Record<string, number | string | boolean>) {
     playback.interact();
     const shape = SHAPES.find((s) => s === q.shape) ?? params.shape;
-    const next: Params = shape === params.shape ? ($state.snapshot(params) as Params) : defaults(shape);
+    const next = defaults(shape);
     if (q.transverse === 'spiral' || q.transverse === 'hoops') next.transverse = q.transverse;
     const clamp = (v: unknown, [lo, hi]: readonly [number, number]) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : null);
     next.spacing = clamp(q.spacing, RANGES.spacing) ?? next.spacing;
