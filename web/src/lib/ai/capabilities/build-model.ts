@@ -15,7 +15,7 @@ import {
   AiActionError, MAX_LIST_LEN, MAX_MESSAGES, checkListLen, checkText, localeVoice, promptLabel, promptLine, sanitizeLocale,
 } from './limits';
 import { type AnalysisMode, CREATE_BUILDING_TOOL, CREATE_BUILDING_ON_PLAN_TOOL, isSpaceProtocol, promptText } from './registry';
-import { validateSnapshot } from './validate-snapshot';
+import { floatingSnapshotNodes, validateSnapshot } from './validate-snapshot';
 import { asU64 } from './snapshot-json';
 import { lookupSection } from './sections';
 import { sectionToJson } from './builder';
@@ -203,7 +203,7 @@ const knowledgeRules = (pro: boolean) => `${pro ? 'For a steel shed, warehouse o
 
 const DESIGN_KNOWLEDGE = 'What the structural library advises (experimental; the app reviews a building\'s draft against it and lists what it advises against; where it differs from other sizes in these instructions, it prevails):\n- Concrete columns 6 to 10 m apart. Past about 10 m a floor of beams and slabs stops being economic: a flat slab (4 to 13 m), a post-tensioned one (6 to 13 m) or band beams (8 to 10 m).\n- Columns at least 0.25 m, and of the clear height over 10 inside, over 9 on an edge and over 8 at a corner, so their slenderness needs no check; one section on every storey up to about 8.\n- Beams at least span/14 deep (span/11 simply supported) and 0.20 m wide.\n- Concrete walls, when there are any, in at least two lines per direction near the perimeter and continuous down to the foundation, never all on one line; a ground storey much taller than the rest is soft.\n- Where the place is in an INPRES-CIRSOC 103 zone of 2 to 4 (Mendoza, San Juan, for instance): columns at least 0.30 m, beams at least 0.25 m wide, and concrete walls continuous from the foundation in both directions where the plan allows them.\n- A shed up to about 16 m of span is a solid-web portal frame; from about 20 m trusses weigh less.';
 
-const PRO_SHED_RULES = "A shed's place is decisive too: it sets the wind and the earthquake the app loads it with. When a shed is asked for without saying where it stands, ask where among the questions (the free answer takes any town), and once it is known pass it as create_shed's site with the values read off CIRSOC 102 and INPRES-CIRSOC 103 for that place. If the person leaves the choice to you, build without site rather than invent a place.\n\nWhen the person asks which option is better, lighter or cheaper, compare them with compare_shed_options: the app builds, sizes and weighs each one, which no rule of thumb does.";
+const PRO_SHED_RULES = "A shed's place is decisive too: it sets the wind and the earthquake the app loads it with. When a shed is asked for without saying where it stands, ask where among the questions (the free answer takes any town), and once it is known pass it as create_shed's site with the values read off CIRSOC 102 and INPRES-CIRSOC 103 for that place. If the person leaves the choice to you, build without site rather than invent a place.\n\nA shed with an overhead crane (puente grúa) is create_shed with crane: never runway beams added with edit_model, which land beside the columns instead of on them. If the rail or hook height or the capacity is not given, ask them among the questions. Up to about 10 t a bracket on solid columns; above it latticed columns, whose inner chord is the crane leg.\n\nWhen the person asks which option is better, lighter or cheaper, compare them with compare_shed_options: the app builds, sizes and weighs each one, which no rule of thumb does.";
 
 function systemText(safeLocale: string, capabilities: string, proRules = ''): string {
   return `You are a helpful assistant embedded in Stabileo, a structural analysis app.
@@ -301,8 +301,17 @@ function withCatalogueGeometry(entry: unknown): unknown {
   return sectionToJson(entry[0] as number, listed);
 }
 
+/** Refuses a model the AI left with parts joined to nothing that is supported, naming their nodes, unless they were loose before it. */
+function refuseNewlyLoose(snapshot: Record<string, unknown>, before?: Record<string, unknown>): Record<string, unknown> {
+  const was = before ? floatingSnapshotNodes(before) : new Set<number>();
+  const loose = [...floatingSnapshotNodes(snapshot)].filter((n) => !was.has(n)).sort((a, b) => a - b);
+  if (loose.length === 0) return snapshot;
+  const shown = loose.length > 24 ? `${loose.slice(0, 24).join(', ')}, … (${loose.length})` : loose.join(', ');
+  throw new AiActionError(`nodes ${shown} are joined to no support and to nothing that reaches one, so the model would be a mechanism. A member connects only at its own end nodes: start or end the new members at existing nodes of the structure, or split the member they should meet with a node there`);
+}
+
 function runAction(action: BuildAction, current?: Record<string, unknown>): Record<string, unknown> {
-  if (action.action === 'create_model') return assembleCreateModel(action.params);
+  if (action.action === 'create_model') return refuseNewlyLoose(assembleCreateModel(action.params));
   if (isEdit(action)) {
     if (!current) throw new AiActionError('Edit actions require an existing model (send currentSnapshot)');
     const edited = applyEdit(action, current);
@@ -311,7 +320,7 @@ function runAction(action: BuildAction, current?: Record<string, unknown>): Reco
       edited.sections = edited.sections.map((e) => (Array.isArray(e) && kept.has(e[0]) ? e : withCatalogueGeometry(e)));
     }
     validateSnapshot(edited, { existingModel: true });
-    return edited;
+    return refuseNewlyLoose(edited, current);
   }
   const snapshot = executeAction(action);
   validateSnapshot(snapshot);

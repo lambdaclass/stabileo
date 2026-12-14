@@ -247,3 +247,37 @@ describe('the latticed column cap', () => {
     for (const m of web) expect(m.type).toBe('truss');
   });
 });
+
+describe('a shed with an overhead crane', () => {
+  const CRANE_PROFILES: EmitOptions['profiles'] = { ...PROFILES, craneBeam: defaultProfileSpec('IPE 450'), bracket: defaultProfileSpec('HEB 200') };
+  const emitCrane = (params: Parameters<typeof generateShed>[0], name: string) =>
+    emitModel(generateShed(params), { name, profiles: CRANE_PROFILES }).json as any;
+  /** A wheel load on a runway beam at mid-bay of the second bay, with its 20 % lateral thrust. */
+  function solveWheel(json: any) {
+    assertRealSolver();
+    const runway = json.elements.filter((e: any) => e.releaseI?.my && e.releaseJ?.my);
+    const e = runway[1];
+    const res = validateAndSolve3D(modelFromFixture({
+      ...json,
+      loadCases: [{ id: 1, type: 'live', name: 'Grúa' }],
+      loads: [{ type: 'pointOnElement3d', data: { id: 1, elementId: e.id, a: 0.5, py: 0, pz: -60, caseId: 1 } },
+        { type: 'nodal3d', data: { id: 2, nodeId: e.nodeJ, fx: 12, fy: 0, fz: 0, mx: 0, my: 0, mz: 0, caseId: 1 } }],
+    }).model, false, false);
+    return { res, runway };
+  }
+
+  it('on latticed columns stands, the runway simply supported on the crane legs', () => {
+    const json = emitCrane({ ...DEFAULT_SHED_PARAMS, frames: 4, clearHeightM: 9, crane: { railHeightM: 7 } }, 'Nave con grúa');
+    const { res, runway } = solveWheel(json);
+    expect(runway.length).toBe(6);
+    expect(typeof res, typeof res === 'string' ? String(res) : '').not.toBe('string');
+    expect(maxDisplacement(res)).toBeLessThan(0.05);
+  }, 30_000);
+
+  it('on solid columns stands, the runway on brackets', () => {
+    const json = emitCrane({ ...DEFAULT_SHED_PARAMS, columnKind: 'solid', frames: 4, clearHeightM: 8, crane: { railHeightM: 6.5 } }, 'Nave con ménsulas');
+    const { res } = solveWheel(json);
+    expect(typeof res, typeof res === 'string' ? String(res) : '').not.toBe('string');
+    expect(maxDisplacement(res)).toBeLessThan(0.05);
+  }, 30_000);
+});

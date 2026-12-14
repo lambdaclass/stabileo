@@ -209,3 +209,39 @@ export function validateSnapshot(snapshot: unknown, { existingModel = false } = 
     }
   }
 }
+
+const entriesOf = (v: unknown): Array<[number, Record<string, unknown>]> =>
+  Array.isArray(v) ? v.filter((e): e is [number, Record<string, unknown>] => Array.isArray(e) && typeof e[0] === 'number' && isPlainObject(e[1])) : [];
+
+/** Every node id under a key that names a node, at any depth: how constraints of any kind name theirs. */
+function namedNodes(value: unknown, underNodeKey = false, out: number[] = []): number[] {
+  if (typeof value === 'number') { if (underNodeKey && Number.isInteger(value)) out.push(value); return out; }
+  if (Array.isArray(value)) { for (const v of value) namedNodes(v, underNodeKey, out); return out; }
+  if (isPlainObject(value)) for (const [k, v] of Object.entries(value)) namedNodes(v, underNodeKey || /node/i.test(k), out);
+  return out;
+}
+
+/**
+ * The nodes of a snapshot that members, shells and constraints join to one another but to no
+ * support: parts that would move as a rigid body. Empty when the snapshot has no support at all,
+ * which is refused on its own.
+ */
+export function floatingSnapshotNodes(snapshot: Record<string, unknown>): Set<number> {
+  const parent = new Map<number, number>();
+  const find = (n: number): number => { let r = n; while (parent.get(r) !== r) r = parent.get(r)!; parent.set(n, r); return r; };
+  const join = (ids: number[]) => {
+    for (const id of ids) if (!parent.has(id)) parent.set(id, id);
+    for (let i = 1; i < ids.length; i++) { const a = find(ids[0]!), b = find(ids[i]!); if (a !== b) parent.set(b, a); }
+  };
+  for (const [, e] of entriesOf(snapshot.elements)) if (typeof e.nodeI === 'number' && typeof e.nodeJ === 'number') join([e.nodeI, e.nodeJ]);
+  for (const key of ['quads', 'plates', 'connectors'] as const) {
+    for (const [, s] of entriesOf(snapshot[key])) join(namedNodes(s));
+  }
+  if (Array.isArray(snapshot.constraints)) for (const c of snapshot.constraints) join(namedNodes(c));
+  const held = new Set<number>();
+  for (const [, s] of entriesOf(snapshot.supports)) if (typeof s.nodeId === 'number' && parent.has(s.nodeId)) held.add(find(s.nodeId));
+  const out = new Set<number>();
+  if (held.size === 0) return out;
+  for (const n of parent.keys()) if (!held.has(find(n))) out.add(n);
+  return out;
+}

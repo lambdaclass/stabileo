@@ -44,6 +44,7 @@ import {
   interpretSystemPrompt,
   reviewSystemPrompt,
 } from './prompts';
+import { failedCallTurn } from './conversation';
 import { AiProviderError, withoutKey, type LlmProvider, type LlmRequest, type LlmResponse } from './providers/types';
 
 async function providerFor(creds: AiCredentials): Promise<LlmProvider> {
@@ -302,6 +303,9 @@ function toBuildResponse(outcome: ToolOutcome, raw: string, meta: ReviewMeta): B
 
 export const BUILD_MAX_TOKENS = 64000;
 
+/** A tool call the app could not use is sent back once with what was wrong, before the person sees an error. */
+export const TOOL_FIX_RETRY = 'Correct that call and send it again: fix exactly what the app reported and keep everything else as it was.';
+
 export const CUT_OFF_RETRY = 'Your previous answer to this request reached the output limit before it was complete, so none of it was used. Answer again, much shorter: use a generator if one fits; with create_model, write one repeating sector or bay and copy it with repeat, use longer panels and only the members that carry load; keep the interpretation to two sentences.';
 
 /** A build cut off at the output limit is asked once more, shorter, rather than lost. */
@@ -358,14 +362,26 @@ export async function buildModel(
     effort: 'medium',
     onProgress: opts.onProgress,
   };
-  const resp = await completeWithinLimit(creds, request);
+  const parse = (r: LlmResponse): BuildModelResponse => {
+    try {
+      return buildFromResponse(r, mode, current, pro);
+    } catch (err) {
+      if (err instanceof AiActionError && mentionsKey(err.message, creds.apiKey)) throw new AiActionError(t('ai.err.keyInAnswer'));
+      if (err instanceof AiActionError) throw new AiToolCallError(err.message, scrubKey(rawOf(r), creds.apiKey), metaOf(r));
+      throw err;
+    }
+  };
+  let resp = await completeWithinLimit(creds, request);
   let built: BuildModelResponse;
   try {
-    built = buildFromResponse(resp, mode, current, pro);
+    built = parse(resp);
   } catch (err) {
-    if (err instanceof AiActionError && mentionsKey(err.message, creds.apiKey)) throw new AiActionError(t('ai.err.keyInAnswer'));
-    if (err instanceof AiActionError) throw new AiToolCallError(err.message, scrubKey(rawOf(resp), creds.apiKey), metaOf(resp));
-    throw err;
+    if (!(err instanceof AiToolCallError) || signal?.aborted) throw err;
+    resp = await completeWithinLimit(creds, {
+      ...request,
+      messages: [...conversation, { role: 'assistant', content: failedCallTurn(err.rawAiResponse, err.message) }, { role: 'user', content: TOOL_FIX_RETRY }],
+    });
+    built = parse(resp);
   }
   if ((built.snapshot || built.building || built.generated) && mentionsKey(JSON.stringify(built.snapshot ?? built.building ?? built.generated), creds.apiKey)) throw new AiActionError(t('ai.err.keyInAnswer'));
   const clean = (v: string | undefined): string | undefined => (v === undefined ? v : scrubKey(v, creds.apiKey));

@@ -58,6 +58,13 @@ export interface LatticeColumnParams {
    * cap would be two members and a node that exist for no reason.
    */
   capTop: boolean;
+  /**
+   * One chord ends below the head and the other goes on alone: under a truss the inner chord
+   * stops a panel short and is braced to the outer chord's head, so the truss bears on the outer
+   * chord at its own end node; under a crane the inner chord is the crane leg, ending at the
+   * runway seat, and the outer chord above it is the column shaft (`shaft: 'column'`).
+   */
+  step?: { chord: 'left' | 'right'; atM: number; shaft: 'chord' | 'column' };
 }
 
 export const DEFAULT_LATTICE_COLUMN_PARAMS: LatticeColumnParams = Object.freeze({
@@ -95,6 +102,7 @@ export function generateLatticeColumn(params: Partial<LatticeColumnParams> = {})
     throw new Error(`generateLatticeColumn: invalid parameters — ${problems.map((x) => x.key).join(', ')}`);
   }
 
+  if (p.step) return steppedColumn(p, p.step);
   const n = p.divisions;
   const dz = p.heightM / n;
   const halfW = p.widthM / 2;
@@ -180,6 +188,61 @@ export function generateLatticeColumn(params: Partial<LatticeColumnParams> = {})
     nodes,
     members,
     supports,
+    counts: tallyRoles(members),
+    totalLengthM,
+    slopePercent: null,
+    assumptions,
+  };
+}
+
+function steppedColumn(p: LatticeColumnParams, step: NonNullable<LatticeColumnParams['step']>): Topology {
+  const nLow = Math.max(1, Math.round((p.divisions * step.atM) / p.heightM));
+  const dz = step.atM / nLow;
+  const nUp = Math.max(1, Math.round((p.heightM - step.atM) / dz));
+  const halfW = p.widthM / 2;
+  const nodes: GenNode[] = [];
+  const at = (x: number, z: number) => { nodes.push({ i: nodes.length, x, y: 0, z }); return nodes.length - 1; };
+  const goesOn = step.chord === 'left' ? 1 : -1;
+  const short: number[] = [], long: number[] = [];
+  for (let i = 0; i <= nLow; i++) short.push(at(-goesOn * halfW, i * dz));
+  for (let i = 0; i <= nLow; i++) long.push(at(goesOn * halfW, i * dz));
+  for (let i = 1; i <= nUp; i++) long.push(at(goesOn * halfW, step.atM + ((p.heightM - step.atM) * i) / nUp));
+
+  const members: GenMember[] = [];
+  for (let i = 0; i < nLow; i++) {
+    members.push({ a: short[i]!, b: short[i + 1]!, role: 'chord', type: p.chordContinuity });
+    members.push({ a: long[i]!, b: long[i + 1]!, role: 'chord', type: p.chordContinuity });
+  }
+  for (let i = nLow; i < nLow + nUp; i++) {
+    members.push({ a: long[i]!, b: long[i + 1]!, role: step.shaft, type: 'frame' });
+  }
+  // The post where the short chord ends is a plate: its end node, otherwise met only by pin-ended
+  // web and its own chord, has nothing else to hold it out of the column's plane.
+  for (let i = 0; i <= nLow; i++) members.push({ a: short[i]!, b: long[i]!, role: 'post', type: i === nLow ? 'frame' : p.webContinuity });
+  for (let i = 0; i < nLow; i++) {
+    const up = p.lacing === 'parallel' ? true : i % 2 === 0;
+    members.push(up
+      ? { a: short[i]!, b: long[i + 1]!, role: 'diagonal', type: p.webContinuity }
+      : { a: long[i]!, b: short[i + 1]!, role: 'diagonal', type: p.webContinuity });
+  }
+  if (step.shaft === 'chord') members.push({ a: short[nLow]!, b: long[nLow + 1]!, role: 'diagonal', type: p.webContinuity });
+
+  const baseType = p.fixedBase ? 'fixed' as const : 'pinned' as const;
+  const assumptions = [
+    p.fixedBase ? 'generator.assume.baseFixed' : 'generator.assume.baseChordsPinned',
+    p.webContinuity === 'truss' ? 'generator.assume.webPinned' : 'generator.assume.webContinuous',
+    p.lacing === 'zigzag' ? 'generator.assume.lacingZigzag' : 'generator.assume.lacingParallel',
+    ...(step.shaft === 'column' ? ['generator.assume.craneLegStepped'] : []),
+  ];
+  let totalLengthM = 0;
+  for (const m of members) {
+    const a = nodes[m.a]!, b = nodes[m.b]!;
+    totalLengthM += Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
+  }
+  return {
+    nodes,
+    members,
+    supports: [{ node: short[0]!, type: baseType }, { node: long[0]!, type: baseType }],
     counts: tallyRoles(members),
     totalLengthM,
     slopePercent: null,

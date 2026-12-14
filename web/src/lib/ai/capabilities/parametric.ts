@@ -157,6 +157,9 @@ export function startingProfiles(generator: GeneratorId, p: { spanM?: number; ba
     purlin: pick(bay, [[5, 'UPN 100'], [6, 'UPN 120'], [7.5, 'UPN 140'], [Infinity, 'UPN 160']]),
     // A shed's braces are crosses in tension only (`designedAsBuilt`): ties, round bars.
     bracing: generator === 'shed' ? 'RD 16' : 'L 50x50x5',
+    // A rolled runway beam about span/12 deep (L/10 to L/15), a bracket as heavy as a column head.
+    craneBeam: pick(bay, [[5, 'IPE 400'], [6, 'IPE 450'], [7.5, 'IPE 550'], [Infinity, 'IPE 600']]),
+    bracket: pick(bay, [[6, 'HEB 200'], [Infinity, 'HEB 260']]),
   };
 }
 
@@ -181,6 +184,15 @@ function profilesFor(t: Topology, generator: GeneratorId, given: unknown, sizes:
 function gradeOf(o: Record<string, unknown>): { gradeId: string; gradeAsked?: string } {
   const id = steelGradeId(o.steel_grade);
   return id ? { gradeId: id } : { gradeId: DEFAULT_STEEL_GRADE, ...(typeof o.steel_grade === 'string' && o.steel_grade.trim() ? { gradeAsked: o.steel_grade } : {}) };
+}
+
+function craneOf(raw: unknown): ShedParams['crane'] {
+  if (raw === undefined || raw === null || raw === false) return null;
+  const c = obj(raw);
+  return {
+    railHeightM: num(c.rail_height_m, 'crane.rail_height_m'),
+    ...(c.bracket_m !== undefined ? { bracketM: num(c.bracket_m, 'crane.bracket_m') } : {}),
+  };
 }
 
 export function parseShed(input: unknown, opts: ParseOptions = {}): { spec: GeneratedSpec; topology: Topology } {
@@ -210,6 +222,7 @@ export function parseShed(input: unknown, opts: ParseOptions = {}): { spec: Gene
     trussBracing: bool(bracing.between_trusses, true),
     bracingBays: oneOf(bracing.bays, ['end', 'all'] as const, 'bracing.bays', 'end'),
     fixedBase: bool(o.fixed_base, true),
+    crane: craneOf(o.crane),
   };
   if (params.frames > MAX_SHED_FRAMES) fail(`frames must be at most ${MAX_SHED_FRAMES}`);
   problems(validateShedParams(params) as never);
@@ -460,11 +473,14 @@ export function generatedSummary(spec: GeneratedSpec, topology: Topology): strin
   const members = topology.members.length;
   if (spec.generator === 'shed') {
     const p = spec.params as ShedParams;
-    return tp('ai.gen.shedSummary', {
+    const shed = tp('ai.gen.shedSummary', {
       span: p.spanM, frames: p.frames, bay: p.bayM, height: p.clearHeightM,
       truss: t(`generator.truss.${p.truss.kind}`), columns: t(p.columnKind === 'solid' ? 'generator.ui.columnSolid' : 'generator.ui.columnLattice'),
       members,
     });
+    return p.crane
+      ? `${shed} ${tp('ai.gen.shedCrane', { rail: p.crane.railHeightM, support: t(p.columnKind === 'solid' ? 'ai.gen.craneOnBrackets' : 'ai.gen.craneOnLegs') })}`
+      : shed;
   }
   if (spec.generator === 'footbridge') {
     const p = spec.params as FootbridgeParams;
@@ -534,8 +550,17 @@ export function parametricToolDefinitions(space: boolean, interpretation: Record
         eave_beams: { type: 'boolean', description: 'Longitudinal beams tying the column heads to the wall bracing. Default true' },
         bracing: { type: 'object', properties: { walls: { type: 'boolean' }, roof: { type: 'boolean' }, between_trusses: { type: 'boolean' }, bays: { type: 'string', enum: ['end', 'all'] } }, description: 'All on in the end bays by default' },
         fixed_base: { type: 'boolean', description: 'Fixed column bases. Default true' },
+        crane: {
+          type: 'object',
+          description: 'An overhead crane, when the shed has one. The app places the runway beams along both column lines, each simply supported over one bay at span/12 deep, at the rail height less beam and rail. On latticed columns the inner chord is the crane leg and ends at the runway seat, and the outer chord goes on to the truss as the column shaft. On solid columns the runway sits on a bracket. Choose the columns by the crane: a bracket on a solid column up to about 10 t (a wheel reaction of about 110 kN, at most about 20 t on a portal); latticed columns with the crane leg above that. Set clear_height_m from the hook height plus the crane above the hook plus clearance, never below the rail',
+          properties: {
+            rail_height_m: { type: 'number', description: 'Top of rail above the floor, m' },
+            bracket_m: { type: 'number', description: 'Solid columns: column axis to runway axis, m. Default 0.5' },
+          },
+          required: ['rail_height_m'],
+        },
         steel_grade: STEEL_GRADE,
-        profiles: profilesSchema(['chord', 'post', 'diagonal', 'rafter', 'column', 'beam', 'purlin', 'bracing']),
+        profiles: profilesSchema(['chord', 'post', 'diagonal', 'rafter', 'column', 'beam', 'purlin', 'bracing', 'craneBeam', 'bracket']),
         ...LOADS,
         // Wind and earthquake by code are PRO's.
         ...(pro ? { site: SITE_SCHEMA } : {}),
