@@ -21,7 +21,7 @@
     "physicalLoad": "P = loadFactor * referenceLoad, positive downward",
     "effectiveYoungsModulus": "E = E_MPa * 1000 kN/m^2",
     "limitCondition": "L^3 = halfSpan^2 * L0 at either stationary point; the upper limit has 0 < y < rise",
-    "frameBending": "The production models use frame elements. This axial reference omits bending, so measured disagreement is reported rather than removed from the comparison."
+    "frameBending": "The production models use frame elements. The path includes the rigid-frame energy correction -6 E I halfSpan beta/(L0 L^2), with beta=atan(y/halfSpan)-atan(rise/halfSpan). upperLimit remains an axial-truss normalization scale, not a frame limit."
   },
   "wasmParityTolerance": {
     "absolute": 1e-10,
@@ -139,10 +139,10 @@
         },
         "maxSteps": 100,
         "maxIter": 30,
-        "tolerance": 1e-05,
+        "tolerance": 1e-08,
         "initialDs": 0.05,
         "minDs": 1e-08,
-        "maxDs": 0.5,
+        "maxDs": 0.05,
         "targetIter": 5
       }
     },
@@ -257,9 +257,9 @@
         "maxSteps": 1400,
         "maxIter": 30,
         "tolerance": 1e-08,
-        "initialDs": 12.5,
+        "initialDs": 6.25,
         "minDs": 1e-06,
-        "maxDs": 12.5,
+        "maxDs": 6.25,
         "targetIter": 5
       }
     }

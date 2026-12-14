@@ -4,8 +4,8 @@
     "analysis": "solve_arc_length",
     "input": [
       {
-        "initialDs": 25.0,
-        "maxDs": 25.0,
+        "initialDs": 0.035355339059327376,
+        "maxDs": 0.035355339059327376,
         "maxIter": 30,
         "maxSteps": 109,
         "minDs": 1e-06,
@@ -91,7 +91,7 @@
             }
           }
         },
-        "targetIter": 5,
+        "targetIter": 15,
         "tolerance": 1e-08
       }
     ],
@@ -102,8 +102,8 @@
     "analysis": "solve_arc_length",
     "input": [
       {
-        "initialDs": 25.0,
-        "maxDs": 25.0,
+        "initialDs": 0.7071067811865476,
+        "maxDs": 0.7071067811865476,
         "maxIter": 30,
         "maxSteps": 121,
         "minDs": 1e-08,
@@ -189,7 +189,7 @@
             }
           }
         },
-        "targetIter": 5,
+        "targetIter": 15,
         "tolerance": 1e-10
       }
     ],

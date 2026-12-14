@@ -249,6 +249,10 @@ research.newmark.replay:
 	NEWMARK_REPLAY_OUT=$(NEWMARK_DIR)/results/stabileo_results.json NEWMARK_VALIDATION_OUT=$(NEWMARK_DIR)/VALIDATION.json \
 		$(MAKE) test.engine.targeted TEST=integration FILTER=newmark_1959
 
+.PHONY: research.riks-crisfield
+research.riks-crisfield:
+	$(NIX_RUN) cargo run --release --locked --manifest-path research/numerical-methods/riks-crisfield/native/Cargo.toml -- $(or $(MODE),check)
+
 test.engine.benchmark-protocol:
 	$(NIX_RUN) cargo test -p dedaliano-engine --test validation $(or $(FILTER),benchmark_protocol) -- --nocapture --test-threads=2
 

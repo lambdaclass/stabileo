@@ -224,7 +224,7 @@ fn nonzero_arc_continuation() {
             let mut model = case["model"].clone();
             model["loads"] = json!([]);
             model["supports"]["2"][if case["rotation"] == true { "dry" } else { "dz" }] = json!(pattern);
-            let input = serde_json::from_value(json!({"solver":model,"maxSteps":3,"maxIter":50,"tolerance":1e-10,"initialDs":4.0*motion.abs(),"minDs":1e-8,"maxDs":4.0*motion.abs()})).unwrap();
+            let input = serde_json::from_value(json!({"solver":model,"maxSteps":3,"maxIter":50,"tolerance":1e-10,"initialDs":4.0*std::f64::consts::SQRT_2,"minDs":1e-8,"maxDs":4.0*std::f64::consts::SQRT_2})).unwrap();
             let result = solver::arc_length::solve_arc_length_from(&input,Some(&start)).unwrap();
             assert!(result.converged);
             let change = result.final_load_factor * pattern;

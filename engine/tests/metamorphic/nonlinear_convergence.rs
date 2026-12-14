@@ -989,7 +989,7 @@ fn issue_761_rotated_split_loads_preserve_the_tangent_resultant() {
         support.support_type = "inclinedRoller".into();
         support.angle = Some(angle);
         let expected = 4.0 * length / (1000.0 * solver.materials["1"].e * solver.sections["1"].a);
-        let ds = 4.0_f64.hypot(expected) / 10.0;
+        let ds = 0.1 * std::f64::consts::SQRT_2;
         solver.loads = vec![SolverLoad::Nodal(SolverNodalLoad {
             node_id: 2,
             fx: normal[0] * 2.0_f64.powi(70),

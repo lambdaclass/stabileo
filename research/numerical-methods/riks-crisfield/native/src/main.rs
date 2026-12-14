@@ -186,11 +186,9 @@ fn validate(case: &Case, native: &NativeCase) -> Result<(Vec<Value>, Value), Str
         let length = case.geometry.half_span.hypot(y);
         let length0 = case.geometry.half_span.hypot(case.geometry.rise);
         let mut reference_load = 2.0 * e_eff * section.a * (1.0 - length / length0) * y / length;
-        if case.id == "shallow-toggle" {
-            let a = case.geometry.half_span;
-            let beta = y.atan2(a) - case.geometry.rise.atan2(a);
-            reference_load -= 6.0 * e_eff * section.iz * a * beta / (length0 * length * length);
-        }
+        let a = case.geometry.half_span;
+        let beta = y.atan2(a) - case.geometry.rise.atan2(a);
+        reference_load -= 6.0 * e_eff * section.iz * a * beta / (length0 * length * length);
         let computed_load = frame.load_factor * case.apex.reference_load;
         let error = (computed_load - reference_load).abs() / case.reference.upper_limit.load.abs();
         if error > max_path_error {

@@ -1,0 +1,59 @@
+{
+  "id": "nonlinear-committed-states-arc-units",
+  "date": "2026-12-14",
+  "prs": [2879],
+  "area": "analysis",
+  "when": {
+    "all": ["analysis:nonlinear"],
+    "any": ["plane2D", "space3D"]
+  },
+  "quantities": [
+    "displacements",
+    "elementForces",
+    "steps",
+    "finalLoadFactor",
+    "converged",
+    "totalIterations",
+    "displacementScale"
+  ],
+  "title": {
+    "en": "Committed nonlinear states and normalized arc-length",
+    "es": "Estados no lineales comprometidos y longitud de arco normalizada",
+    "pt": "Estados não lineares confirmados e comprimento de arco normalizado",
+    "de": "Übernommene nichtlineare Zustände und normierte Bogenlänge",
+    "fr": "États non linéaires validés et longueur d’arc normalisée",
+    "tr": "Kararlaştırılmış doğrusal olmayan durumlar ve normalize yay uzunluğu",
+    "zh": "已提交的非线性状态与归一化弧长",
+    "hu": "Rögzített nemlineáris állapotok és normalizált ívhossz",
+    "it": "Stati non lineari consolidati e lunghezza d'arco normalizzata",
+    "nl": "Vastgelegde niet-lineaire toestanden en genormaliseerde booglengte",
+    "ru": "Зафиксированные нелинейные состояния и нормализованная длина дуги",
+    "id": "Status nonlinier yang dikomit dan panjang busur ternormalisasi",
+    "ja": "確定した非線形状態と正規化された弧長",
+    "vi": "Trạng thái phi tuyến đã chốt và độ dài cung chuẩn hóa",
+    "ko": "확정된 비선형 상태와 정규화된 호 길이",
+    "pl": "Zatwierdzone stany nieliniowe i znormalizowana długość łuku"
+  },
+  "explanation": {
+    "en": "An unconverged material-nonlinear increment now restores the last committed state and all its loads, instead of reporting the failed trial with a converged prefix of the load. Arc-length uses a dimensionless constraint normalized by the initial free predictor's physical norm, with prescribed support motion as the fallback when that response is zero. Previously recorded incomplete results and continuation paths can therefore differ.",
+    "es": "Un incremento no lineal que no converge ahora restaura el último estado comprometido y todas sus cargas, en lugar de informar el intento fallido con una parte convergida de la carga. La longitud de arco usa una restricción adimensional normalizada por la norma física del predictor libre inicial, con el movimiento prescrito de apoyos como respaldo cuando esa respuesta es cero. Los resultados incompletos y las trayectorias de continuación registrados anteriormente pueden ser distintos.",
+    "pt": "Um incremento não linear que não converge agora restaura o último estado confirmado e todas as suas cargas, em vez de apresentar a tentativa falhada com uma parte convergida da carga. O comprimento de arco usa uma restrição adimensional normalizada pela norma física do preditor livre inicial, com o movimento prescrito dos apoios como alternativa quando essa resposta é zero. Resultados incompletos e trajetórias de continuação registados anteriormente podem ser diferentes.",
+    "de": "Ein nicht konvergierender material-nichtlinearer Schritt stellt nun den letzten übernommenen Zustand und alle zugehörigen Lasten wieder her, statt den fehlgeschlagenen Versuch mit einem konvergierten Teil der Last auszugeben. Die Bogenlänge verwendet eine dimensionslose Bedingung, normiert durch die physikalische Norm des ersten freien Prädiktors; vorgeschriebene Auflagerbewegung dient als Rückfall, wenn diese Antwort null ist. Früher gespeicherte unvollständige Ergebnisse und Fortsetzungspfade können daher abweichen.",
+    "fr": "Un incrément non linéaire non convergent restaure maintenant le dernier état validé et toutes ses charges, au lieu de présenter l’essai échoué avec une partie convergée de la charge. La longueur d’arc utilise une contrainte adimensionnelle normalisée par la norme physique du prédicteur libre initial, avec le mouvement imposé des appuis comme repli lorsque cette réponse est nulle. Les résultats incomplets et les chemins de continuation enregistrés précédemment peuvent donc différer.",
+    "tr": "Yakınsamayan bir malzeme-doğrusal olmayan artım, başarısız denemeyi yükün yakınsamış bir kısmıyla raporlamak yerine son kararlaştırılmış durumu ve tüm yüklerini geri yükler. Yay uzunluğu, ilk serbest öngörücünün fiziksel normuyla normalize edilmiş boyutsuz bir kısıt kullanır; bu yanıt sıfır olduğunda tanımlı mesnet hareketi yedek olarak kullanılır. Önceden kaydedilmiş eksik sonuçlar ve devam yolları bu nedenle farklı olabilir.",
+    "zh": "未收敛的材料非线性增量现在会恢复最后提交的状态及其全部荷载，而不是用部分收敛的荷载报告失败的试探。弧长法采用按初始自由预测向量物理范数归一化的无量纲约束；当该响应为零时，则使用指定支座位移的范数。因此，此前记录的不完整结果和延拓路径可能不同。",
+    "hu": "A nem konvergens anyag-nemlineáris lépés most az utolsó rögzített állapotot és annak összes terhét visszaállítja, ahelyett, hogy a sikertelen próbát a teher egy konvergált részével jelenítené meg. Az ívhossz a kezdeti szabad prediktor fizikai normájával normalizált dimenzió nélküli feltételt használ; ha ez a válasz nulla, az előírt támaszmozgás szolgál tartalékként. A korábban rögzített hiányos eredmények és folytatási pályák ezért eltérhetnek.",
+    "it": "Un incremento non lineare non convergente ora ripristina l'ultimo stato consolidato e tutti i suoi carichi, invece di riportare il tentativo fallito con una parte convergita del carico. La lunghezza d'arco usa un vincolo adimensionale normalizzato dalla norma fisica del predittore libero iniziale, con il movimento prescritto degli appoggi come ripiego quando tale risposta è zero. I risultati incompleti e i percorsi di continuazione registrati in precedenza possono quindi differire.",
+    "nl": "Een niet-convergente materiaal-niet-lineaire stap herstelt nu de laatste vastgelegde toestand en alle bijbehorende belastingen, in plaats van de mislukte poging met een geconvergeerd deel van de belasting te tonen. Booglengte gebruikt een dimensieloze voorwaarde genormaliseerd door de fysische norm van de eerste vrije voorspeller, met voorgeschreven steunpuntsbeweging als terugval wanneer die respons nul is. Eerder vastgelegde onvolledige resultaten en voortzettingspaden kunnen daarom verschillen.",
+    "ru": "Несходящийся шаг нелинейного материала теперь восстанавливает последнее зафиксированное состояние и все его нагрузки, вместо того чтобы сообщать неудачную попытку с частично сошедшейся нагрузкой. Длина дуги использует безразмерное ограничение, нормированное физической нормой начального свободного предиктора; если этот отклик равен нулю, используется норма заданного перемещения опор. Поэтому ранее записанные неполные результаты и траектории продолжения могут отличаться.",
+    "id": "Inkrement material nonlinier yang tidak konvergen kini memulihkan status terkomit terakhir beserta semua bebannya, bukan melaporkan percobaan gagal dengan sebagian beban yang konvergen. Panjang busur menggunakan kendala tanpa dimensi yang dinormalisasi oleh norma fisik prediktor bebas awal, dengan gerakan tumpuan yang ditetapkan sebagai cadangan ketika respons itu nol. Hasil tidak lengkap dan lintasan lanjutan yang sebelumnya terekam dapat berbeda.",
+    "ja": "収束しない材料非線形インクリメントでは、失敗した試行を収束済みの荷重の一部として報告するのではなく、最後に確定した状態とそのすべての荷重を復元します。弧長は、初期の自由予測子の物理的ノルムで正規化された無次元拘束を使用し、その応答がゼロの場合は指定支座位移をフォールバックとします。以前に記録された不完全な結果と継続経路は異なる場合があります。",
+    "vi": "Một gia số vật liệu phi tuyến không hội tụ giờ sẽ khôi phục trạng thái đã chốt gần nhất cùng toàn bộ tải trọng, thay vì báo cáo lần thử thất bại với một phần tải trọng đã hội tụ. Độ dài cung sử dụng ràng buộc vô thứ nguyên được chuẩn hóa bởi chuẩn vật lý của bộ dự đoán tự do ban đầu, với chuyển vị gối tựa quy định làm phương án dự phòng khi phản hồi đó bằng không. Các kết quả chưa hoàn chỉnh và quỹ đạo tiếp nối đã ghi trước đây do đó có thể khác.",
+    "ko": "수렴하지 않는 재료 비선형 증분은 이제 실패한 시도를 수렴한 하중의 일부로 보고하지 않고 마지막으로 확정된 상태와 그 모든 하중을 복원합니다. 호 길이는 초기 자유 예측기의 물리적 노름으로 정규화된 무차원 제약을 사용하며, 해당 응답이 0이면 지정된 지지점 이동을 대체 경로로 사용합니다. 따라서 이전에 기록된 불완전한 결과와 연속 경로가 달라질 수 있습니다.",
+    "pl": "Niezbieżny krok materiałowo nieliniowy przywraca teraz ostatni zatwierdzony stan i wszystkie jego obciążenia, zamiast raportować nieudaną próbę ze zbieżnym fragmentem obciążenia. Długość łuku używa bezwymiarowego wiązania znormalizowanego fizyczną normą początkowego swobodnego predyktora, z zaleconym ruchem podpór jako zastrzeżeniem, gdy ta odpowiedź wynosi zero. Wcześniej zapisane niepełne wyniki i ścieżki kontynuacji mogą się zatem różnić."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-12-nonlinear-committed-states-arc-units.md",
+    "heading": "Committed nonlinear states and normalized arc-length"
+  }
+}
