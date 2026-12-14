@@ -3,6 +3,7 @@ import { modelStore, uiStore, historyStore } from '../../store';
 import { bucklingBasic2D, withFirstModeB2 } from '../../actions/second-order';
 import { basicModal2D, basicModal3D, basicBuckling3D, EIGEN_PIECES } from '../eigen-mesh';
 import { G } from '../dynamics/requests';
+import { solveBuckling3D } from '../wasm-solver';
 
 type Mat = number[][];
 const zeros = (n: number, m = n): Mat => Array.from({ length: n }, () => new Array(m).fill(0));
@@ -161,6 +162,7 @@ describe('Basic Pcr and Dynamic against an independent frame model of the portal
     const meshed = modelStore.buildMeshedSolverInput3D(EIGEN_PIECES, false, false, { basic: true, expandMemberOffsets: false })!;
     const bk = basicBuckling3D(meshed) as { modes: Array<{ loadFactor: number; displacements: Array<{ nodeId: number }> }>; elementData: Array<{ elementId: number; effectiveLength: number; kEffective: number; length: number }> };
     close(bk.modes.map((m) => m.loadFactor), hand.lambdas, 1e-6);
+    expect((bk as { certificate?: unknown }).certificate, 'the buckling certificate survives folding the pieces back').toEqual((solveBuckling3D(meshed.input) as { certificate?: unknown }).certificate);
     const md = basicModal3D(meshed, modelStore.model) as { modes: Array<{ frequency: number; displacements: Array<{ nodeId: number }> }> };
     close(md.modes.map((m) => m.frequency), hand.freqs, 1e-6);
     const nodes = [...modelStore.nodes.keys()].sort();

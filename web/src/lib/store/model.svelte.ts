@@ -1759,11 +1759,6 @@ function createModelStore() {
     };
   }
 
-  /**
-   * The analysis rules a solve reads. Basic has its own self-weight toggle and no rule of its own:
-   * a model that visited PRO carries a stated rule (`selfWeight: []` when it had none), and it
-   * silenced Basic's toggle. Basic reads the rest of the settings and its toggle for self-weight.
-   */
   function analysisData3D(includeSelfWeight: boolean, opts: { basic?: boolean; uncut?: boolean; caseDisplacements?: boolean }): ModelData {
     // Loads that follow the model (floor-load definitions) brought up to date first, unless this is
     // read inside a reactive computation, which must not write the model.
@@ -1776,6 +1771,11 @@ function createModelStore() {
       constraints: model.constraints, connectors: model.connectors } as ModelData;
   }
 
+  /**
+   * The analysis rules a solve reads. Basic has its own self-weight toggle and no rule of its own:
+   * a model that visited PRO carries a stated rule (`selfWeight: []` when it had none), and it
+   * silenced Basic's toggle. Basic reads the rest of the settings and its toggle for self-weight.
+   */
   function analysisFor(isPro: boolean, includeSelfWeight: boolean): StructureModel['analysis'] {
     if (isPro) return model.analysis;
     const { selfWeight: _stated, ...rest } = model.analysis ?? {};

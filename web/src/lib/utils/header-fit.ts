@@ -21,8 +21,9 @@ export function fitHeader(header: HTMLElement): number {
 /** Refits when the header or what it holds changes size: a window, a name signed in, a language, a font arriving. */
 export function watchHeaderFit(header: HTMLElement): () => void {
   let frame = 0;
+  let disposed = false;
   const schedule = () => {
-    if (frame) return;
+    if (frame || disposed) return;
     frame = requestAnimationFrame(() => { frame = 0; fitHeader(header); });
   };
   const ro = new ResizeObserver(schedule);
@@ -33,5 +34,5 @@ export function watchHeaderFit(header: HTMLElement): () => void {
   void document.fonts?.ready.then(schedule);
   window.addEventListener('resize', schedule);
   fitHeader(header);
-  return () => { ro.disconnect(); mo.disconnect(); window.removeEventListener('resize', schedule); if (frame) cancelAnimationFrame(frame); };
+  return () => { disposed = true; ro.disconnect(); mo.disconnect(); window.removeEventListener('resize', schedule); if (frame) cancelAnimationFrame(frame); };
 }
