@@ -1,3 +1,4 @@
+import { BUILD_FEATURES } from './build-features';
 /**
  * PR18 — the visible floor-family deliverable, in a browser, in English and Spanish.
  *
@@ -175,6 +176,8 @@ async function capture(page: Page, testid: string): Promise<string> {
 
 // ─── The English journey ────────────────────────────────────────
 
+const slabPrefix = BUILD_FEATURES.proPlatesUnified ? 'L' : 'P';
+
 test.describe('@smoke the floor-family deliverable, end to end', () => {
   test('FD-A the punching evidence is visible in the panel', async ({ pro: page }) => {
     await designFloor(page);
@@ -185,7 +188,7 @@ test.describe('@smoke the floor-family deliverable, end to end', () => {
     // a utilisation, "not verified", or "no joint". Three distinct states, never collapsed:
     // a dash for the second would read as the first, which is how a flat plate came to look
     // like a beam-supported floor.
-    const cells = page.locator('[data-testid^="slab-punching-P"]');
+    const cells = page.locator(`[data-testid^="slab-punching-${slabPrefix}"]`);
     await expect(cells.first()).toBeVisible();
     const texts = await cells.allInnerTexts();
     expect(texts.length).toBeGreaterThan(0);
@@ -193,7 +196,7 @@ test.describe('@smoke the floor-family deliverable, end to end', () => {
 
     // And the joint-by-joint table, so the number above can be traced to a node. A
     // utilisation with no joint behind it is a figure a reviewer cannot check.
-    const joints = page.locator('[data-testid^="slab-punching-joints-P"]').first();
+    const joints = page.locator(`[data-testid^="slab-punching-joints-${slabPrefix}"]`).first();
     await expect(joints).toBeVisible();
     await expect(joints).toContainText('#');
   });
@@ -281,7 +284,7 @@ test.describe('@smoke the floor-family deliverable, end to end', () => {
    * unwalkable AND say so with the name filled in, which is the state a user reaches just before
    * signing. `floor-design.spec.ts` reads the same control the same way.
    */
-  test('FD-E the review gate is live and refuses a floor that is not CONSTRUCTIBLE',
+  test('FD-E the review gate refuses a floor that is not CONSTRUCTIBLE, and the joints it cannot verify say why',
     async ({ pro: page }) => {
       await designFloor(page);
       await openDetailingPanel(page);
@@ -316,13 +319,24 @@ test.describe('@smoke the floor-family deliverable, end to end', () => {
       await expect(blockers).not.toContainText('engineer');
       await expect(page.getByTestId('review-record')).toHaveCount(0);
 
-      // Punching is no longer one of the blockers: it carries its unbalanced moment since the
-      // slab and punching work, so every slab-column joint on this fixture reads as evaluated.
       await openFloorFamilies(page);
       await page.getByTestId('floor-family-slabs').click();
-      const cells = await page.locator('[data-testid^="slab-punching-P"]').allInnerTexts();
-      expect(cells.length).toBeGreaterThan(0);
-      expect(cells.some((t) => /not verified/i.test(t))).toBe(false);
+      const cells = page.locator(`[data-testid^="slab-punching-${slabPrefix}"]`);
+      const ids = await cells.evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')!));
+      const texts = await cells.allInnerTexts();
+      expect(texts.length).toBeGreaterThan(0);
+      const withheld = BUILD_FEATURES.proPlatesUnified ? [] : ['P1', 'P4'];
+      for (const panel of withheld) {
+        await expect(page.getByTestId(`slab-punching-${panel}`)).toHaveText(/not verified/i);
+        const reasons = page.getByTestId(`slab-punching-joints-${panel}`)
+          .locator('[data-testid^="slab-punching-reason-"]');
+        await expect(reasons).toHaveCount(1);
+        await expect(reasons).toContainText('could not close the punching free body');
+        await expect(reasons).toContainText('withheld');
+      }
+      const others = texts.filter((_, i) => !withheld.includes(ids[i].slice('slab-punching-'.length)));
+      expect(others.length).toBe(texts.length - withheld.length);
+      expect(others.some((t) => /not verified/i.test(t))).toBe(false);
     });
 
   test('FD-F editing the footing SUPERSEDES the document, and regeneration issues a new one',
@@ -374,7 +388,7 @@ test.describe('@smoke the same deliverable in Spanish', () => {
       const table = page.getByTestId('floor-slabs-table');
       await expect(table).toBeVisible();
       await expect(table).toContainText('Utiliz. punzonado');
-      const joints = page.locator('[data-testid^="slab-punching-joints-P"]').first();
+      const joints = page.locator(`[data-testid^="slab-punching-joints-${slabPrefix}"]`).first();
       await expect(joints).toBeVisible();
       await expect(joints).toContainText('Nudo');
       await expect(joints).toContainText('Columna');

@@ -3,6 +3,7 @@
  * lane load becomes an ordinary load case. The numbers are pinned in `moving-loads-3d.test.ts`.
  */
 import { test, expect } from './fixtures';
+import { openProAnalysis } from './pro-analysis';
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -13,9 +14,7 @@ test.describe('@smoke moving loads in PRO', () => {
       // Beams 7 (5→7), 5 (5→6) and 8 (6→8): one row through nodes 7, 5, 6, 8.
       window.__stabileoActions.selectElements([7, 5, 8]);
     });
-    await page.getByTestId('pr-stage-analyse').click();
-    await page.getByTestId('pr-cmd-advanced').click();
-    await page.getByTestId('adv-chip-moving').click();
+    await openProAnalysis(page, 'movingLoads');
     await expect(page.getByTestId('moving-path')).toContainText('3');
     await page.getByTestId('moving-run').click();
     await expect(page.getByTestId('moving-table')).toBeVisible({ timeout: 45_000 });
@@ -31,14 +30,31 @@ test.describe('@smoke moving loads in PRO', () => {
     expect(await page.evaluate(() => window.__stabileo.modelCensus().loadCases)).toBe(before + 1);
   });
 
+  test('the envelope goes when the model it was computed on changes, while the panel stays open', async ({ pro: page }) => {
+    await page.evaluate(async () => {
+      await window.__stabileoActions.loadExample('3d-portal-frame');
+      window.__stabileoActions.selectElements([7, 5, 8]);
+    });
+    await openProAnalysis(page, 'movingLoads');
+    await page.getByTestId('moving-run').click();
+    await expect(page.getByTestId('moving-table')).toBeVisible({ timeout: 45_000 });
+    await page.evaluate(() => {
+      const s = window.__stabileo;
+      const id = s.nodeIds().find((n) => s.nodePos(n)!.z > 0)!;
+      const p = s.nodePos(id)!;
+      window.__stabileoActions.moveNode(id, p.x + 0.1, p.y, p.z);
+    });
+    await expect(page.getByTestId('moving-run'), 'the panel is still the one shown').toBeVisible();
+    await expect(page.getByTestId('moving-table')).toHaveCount(0);
+    await expect(page.getByTestId('moving-summary')).toHaveCount(0);
+  });
+
   test('a selection that is not one row is refused, with the reason', async ({ pro: page }) => {
     await page.evaluate(async () => {
       await window.__stabileoActions.loadExample('3d-portal-frame');
       window.__stabileoActions.selectElements([5, 6]);
     });
-    await page.getByTestId('pr-stage-analyse').click();
-    await page.getByTestId('pr-cmd-advanced').click();
-    await page.getByTestId('adv-chip-moving').click();
+    await openProAnalysis(page, 'movingLoads');
     await page.getByTestId('moving-run').click();
     await expect(page.getByTestId('moving-error')).toContainText(/one continuous chain/);
   });

@@ -4,7 +4,7 @@
  * ends.
  */
 import { describe, it, expect } from 'vitest';
-import { endZoneFor } from '../candidate-enumerate-column';
+import { COLUMN_LIMITS, endZoneFor } from '../candidate-enumerate-column';
 import { extractGoverningDemands, verifyProvidedReinforcement } from '../../station-design-forces';
 
 describe('column end zones', () => {
@@ -13,6 +13,16 @@ describe('column end zones', () => {
     // lo = max(0,60, 3,2/6 = 0,533, 0,45) = 0,60; half of 25 cm on the 2,5 cm grid is 12,5 cm.
     expect(endZoneFor(ctx, 0.25)).toEqual({ endLength: 0.6, endSpacing: 0.125 });
     expect(endZoneFor({ ...(ctx as object), material: {} } as never, 0.25)).toBeUndefined();
+  });
+
+  it.each([[2.998, 0.5], [3, 0.5], [3.002, 0.501]])('covers the full confinement length at clear height %s', (L, length) => {
+    const ctx = { material: { columnEndZones: true }, section: { b: 0.3, h: 0.3 }, L } as never;
+    expect(endZoneFor(ctx, 0.25)?.endLength).toBe(length);
+  });
+
+  it.each([[0.2 - 1e-12, 0.075], [0.2, 0.1], [0.2 + 1e-12, 0.1]])('fits whole tie-grid intervals within half of %s', (spacing, expected) => {
+    const ctx = { material: { columnEndZones: true }, section: { b: 0.3, h: 0.3 }, L: 3 } as never;
+    expect(endZoneFor(ctx, spacing)?.endSpacing).toBe(expected);
   });
 
   it('the shear at the ends is read with the denser ties', () => {
@@ -37,5 +47,18 @@ describe('column end zones', () => {
       expect(vy(zoned).capacity).toBeCloseTo(mid, 1);
       expect(vy(zoned).stationX).toBeCloseTo(1.5, 9);
     }
+  });
+});
+
+describe('known wrong result: #1928 ordinary column end zones use the design spacing floor', () => {
+  const ctx = { material: { columnEndZones: true }, section: { b: 0.3, h: 0.6 }, L: 3.2 } as never;
+  const floor = COLUMN_LIMITS.minSpacing;
+
+  it.each([floor / 2, floor, floor * 1.5, floor * 2])('keeps the project floor at a middle spacing of %s', spacing => {
+    expect(endZoneFor(ctx, spacing)).toEqual({ endLength: 0.6, endSpacing: floor });
+  });
+
+  it('still proposes a wider end spacing when the ordinary grid allows it', () => {
+    expect(endZoneFor(ctx, floor * 4)).toEqual({ endLength: 0.6, endSpacing: floor * 2 });
   });
 });

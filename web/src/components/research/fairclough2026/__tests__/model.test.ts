@@ -13,6 +13,13 @@ describe('Fairclough five-node data contract', () => {
       expect(()=>validateLayout(bad)).toThrow();
     }
   });
+  it('rejects a replay labeled with another published weight', () => {
+    expect(() => validateLayout(result.layout, 1.85)).toThrow();
+  });
+  it('keeps the absolute replay volume budget', () => {
+    expect(() => validateLayout({ ...result.layout, volume: result.layout.volume + 2e-8 })).toThrow();
+    expect(validateLayout({ ...result.layout, volume: result.layout.volume + 0.5e-8 })).toBeTruthy();
+  });
   it('rejects altered geometry and negative residuals but accepts signed end forces', () => {
     for (const field of ['nodes','edges','forces','curves'] as const) {
       const value = structuredClone(result.layout);
@@ -90,4 +97,53 @@ it('uses the selected public language for the page and its shared shell', async 
       if (locale !== 'en') expect(rs().notDesign).not.toBe('Research, not a design tool');
     }
   } finally { setLocale(original); }
+});
+
+it('untabulated weight cannot relabel a solved layout', () => {
+  expect(() => validateLayout(result.layout, 1.66)).toThrow();
+});
+
+it('pairs the fixed-weight article volume with its own Table 1 row after reordering', async () => {
+  const { render } = await import('svelte/server');
+  const published = (await import('../../../../../../research/optimisation/fairclough-2026/reference-results/published_comparison.json')).default;
+  const { default: Page } = await import('../FaircloughPage.svelte');
+  const rows = published.checks;
+  const before = render(Page).body.split('<dl').find(section => section.includes('data-testid="volume"'))!.split('</dl>')[0];
+  rows.reverse();
+  try {
+    expect(render(Page).body.split('<dl').find(section => section.includes('data-testid="volume"'))!.split('</dl>')[0]).toBe(before);
+  } finally {
+    rows.reverse();
+  }
+});
+
+it('retains a lightly loaded opposite pair carrying significant end forces', () => {
+  const weight = 1.85;
+  const layout = structuredClone(result.layout);
+  const length = Math.hypot(...layout.nodes[0].slice(0, 2));
+  const angle = weight * length;
+  const endSlope = Math.cos(angle) / (1 + Math.sin(angle));
+  const startSlope = 1 / endSlope;
+  layout.volume = 2 * Math.sin(angle) / (weight * (1 - Math.sin(angle)));
+  layout.nodes[4][2] = Math.log(startSlope) / weight;
+  layout.curves = [];
+  layout.forces = layout.edges.map(([start, end]) => {
+    if (end !== 4) return [0, 0, 0];
+    const thrust = start % 2 === 0 ? 0.9e-5 : 0.5 / endSlope - 0.9e-5;
+    const theta = Math.atan(startSlope);
+    layout.curves.push(Array.from({length: 33}, (_, i) => {
+      const t = i / 32;
+      const cos = Math.cos(theta - angle * t);
+      return [layout.nodes[start][0] * (1 - t), layout.nodes[start][1] * (1 - t), Math.log(cos / Math.cos(theta)) / weight, thrust / cos];
+    }));
+    return [thrust, thrust * startSlope, -thrust * endSlope];
+  });
+  expect(validateLayout(layout, weight)).toBe(layout);
+});
+
+it('every locale scopes the reproduction to the seven Table 1 weights and the 1.65 reference', () => {
+  for (const locale of PUBLIC_LOCALES) {
+    expect(translations[locale].missing).toMatch(/1[.,]65/);
+    expect(translations[locale].missing).toMatch(/\b7\b|seven|siete|sete|sieben|sept|yedi|hét|sette|zeven|семь|tujuh|bảy|일곱|siedmiu|七/i);
+  }
 });

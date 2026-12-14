@@ -23,6 +23,6 @@ export async function completeOAuthCallback(search: string): Promise<OAuthOutcom
       : adminErrorText(e);
     return { ok: false, message };
   }
-  adminRoute.replace(PAGE_PATHS.users);
+  adminRoute.replace(PAGE_PATHS.overview);
   return { ok: true };
 }

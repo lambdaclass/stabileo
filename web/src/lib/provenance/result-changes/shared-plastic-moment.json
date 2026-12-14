@@ -1,0 +1,52 @@
+{
+  "id": "shared-plastic-moment",
+  "date": "2026-11-29",
+  "prs": [
+    1927
+  ],
+  "area": "analysis",
+  "when": {
+    "allOf": [
+      [
+        "frameMembers"
+      ],
+      [
+        "analysis:plastic"
+      ]
+    ]
+  },
+  "quantities": [
+    "solve.ok",
+    "collapseFactor"
+  ],
+  "title": {
+    "en": "One plastic moment for the solver and its certificate",
+    "es": "Un mismo momento plástico para el solver y su certificado",
+    "pt": "Um mesmo momento plástico para o solver e seu certificado",
+    "de": "Ein plastisches Moment für Löser und Zertifikat",
+    "fr": "Un même moment plastique pour le solveur et son certificat",
+    "tr": "Çözücü ve sertifikası için tek plastik moment",
+    "hu": "Egy képlékeny nyomaték a megoldónak és a tanúsítványnak",
+    "zh": "求解器与其证书使用同一塑性弯矩",
+    "it": "Un unico momento plastico per il solutore e il suo certificato",
+    "nl": "Eén plastisch moment voor de rekenkern en zijn certificaat",
+    "ru": "Единый пластический момент для расчётного ядра и его сертификата"
+  },
+  "explanation": {
+    "en": "The plastic solvers and their certificates take each member's plastic moment from one function, rounded down from the exact moment of the section's inputs. Collapse factors can drop by at most one rounding step, and 2D factors withheld for that step are released.",
+    "es": "Los solvers plásticos y sus certificados toman el momento plástico de cada barra de una misma función, redondeado hacia abajo desde el momento exacto de los datos de la sección. Los factores de colapso pueden bajar a lo sumo un paso de redondeo y se publican los factores 2D que se retenían por ese paso.",
+    "pt": "Os solvers plásticos e seus certificados obtêm o momento plástico de cada barra de uma mesma função, arredondado para baixo a partir do momento exato dos dados da seção. Os fatores de colapso podem baixar no máximo um passo de arredondamento, e os fatores 2D retidos por esse passo são publicados.",
+    "de": "Die plastischen Löser und ihre Zertifikate beziehen das plastische Moment jedes Stabes aus einer gemeinsamen Funktion, abgerundet vom exakten Moment der Querschnittsangaben. Traglastfaktoren können um höchstens einen Rundungsschritt sinken, und 2D-Faktoren, die wegen dieses Schritts zurückgehalten wurden, werden ausgegeben.",
+    "fr": "Les solveurs plastiques et leurs certificats tirent le moment plastique de chaque barre d’une même fonction, arrondi vers le bas à partir du moment exact des données de la section. Les facteurs de ruine peuvent baisser d’au plus un pas d’arrondi, et les facteurs 2D retenus pour ce pas sont publiés.",
+    "tr": "Plastik çözücüler ve sertifikaları her elemanın plastik momentini, kesit verilerinin tam momentinden aşağı yuvarlanan tek bir fonksiyondan alır. Göçme katsayıları en fazla bir yuvarlama adımı kadar düşebilir ve bu adım nedeniyle tutulan 2B katsayılar yayımlanır.",
+    "hu": "A képlékeny megoldók és tanúsítványaik minden rúd képlékeny nyomatékát egyetlen függvényből veszik, a keresztmetszeti adatok pontos nyomatékából lefelé kerekítve. A tönkremeneteli tényezők legfeljebb egy kerekítési lépéssel csökkenhetnek, és az emiatt visszatartott 2D tényezők megjelennek.",
+    "zh": "塑性求解器及其证书通过同一函数取得每根杆件的塑性弯矩，该值由截面输入的精确弯矩向下舍入。倒塌荷载系数最多降低一个舍入步长，此前因该步长而被扣留的二维系数现在予以发布。",
+    "it": "I solutori plastici e i loro certificati prendono il momento plastico di ogni asta da un’unica funzione, arrotondato per difetto dal momento esatto dei dati della sezione. I moltiplicatori di collasso possono diminuire al massimo di un passo di arrotondamento, e i moltiplicatori 2D trattenuti per quel passo vengono rilasciati.",
+    "nl": "De plastische rekenkernen en hun certificaten halen het plastische moment van elke staaf uit één functie, naar beneden afgerond vanaf het exacte moment van de doorsnedegegevens. Bezwijkfactoren kunnen hoogstens één afrondingsstap dalen, en 2D-factoren die om die stap werden achtergehouden, worden vrijgegeven.",
+    "ru": "Пластические расчёты и их сертификаты берут пластический момент каждого стержня из одной функции, округлённым вниз от точного момента по данным сечения. Коэффициенты разрушения могут уменьшиться не более чем на один шаг округления, а плоские коэффициенты, не выдававшиеся из-за этого шага, теперь выдаются."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-shared-plastic-moment.md",
+    "heading": "One plastic moment for the solver and its certificate"
+  }
+}

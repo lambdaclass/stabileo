@@ -1,0 +1,51 @@
+{
+  "id": "plastic-simultaneous-span-hinges",
+  "date": "2026-11-27",
+  "prs": [
+    1927
+  ],
+  "area": "analysis",
+  "when": {
+    "allOf": [
+      [
+        "plane2D"
+      ],
+      [
+        "analysis:plastic"
+      ]
+    ]
+  },
+  "quantities": [
+    "hinges"
+  ],
+  "title": {
+    "en": "Simultaneous moving span hinges",
+    "es": "Rótulas móviles simultáneas en el vano",
+    "pt": "Rótulas móveis simultâneas no vão",
+    "de": "Gleichzeitig wandernde Feldgelenke",
+    "fr": "Déplacement simultané des rotules en travée",
+    "tr": "Açıklıkta eşzamanlı hareket eden mafsallar",
+    "hu": "Egyidejűleg mozgó mezőbeli csuklók",
+    "zh": "跨内塑性铰同步移动",
+    "it": "Cerniere in campata mobili e simultanee",
+    "nl": "Gelijktijdige verschuivende scharnieren in het veld",
+    "ru": "Одновременные перемещающиеся шарниры в пролёте"
+  },
+  "explanation": {
+    "en": "The step history now tracks both moment peaks when simultaneous span hinges admit only a motion with zero external work. Review previous hinge positions. Guided joints retain distinct end hinges. A peak at a load boundary forms one hinge. The search retains a finite interior yield candidate and splits each distributed load at its sign change. A singular trial can leave a certified factor without a step history. Every simultaneous hinge must reach capacity at the accepted factor. Obsolete interior splits are removed when a hinge unloads. A small positive load increment is retained. At an interior point couple both faces are checked at the physical section and the yielding face determines the release and the external work.",
+    "es": "El historial sigue ambos picos de momento cuando las rótulas simultáneas solo permiten un movimiento sin trabajo externo. Revisá las posiciones anteriores. Los nudos guiados conservan las rótulas de cada extremo. Un pico en el límite de carga forma una sola rótula. Un ensayo singular puede dejar un factor certificado sin historial. Cada rótula simultánea debe alcanzar su capacidad con el factor aceptado. Al descargarse una rótula se eliminan las subdivisiones interiores obsoletas. Se conservan incrementos positivos pequeños. En un par puntual se comprueban ambas caras de la sección y se libera la que plastifica. La búsqueda conserva un candidato finito de plastificación interior y divide cada carga distribuida donde cambia de signo. La cara que plastifica determina el trabajo externo del par.",
+    "pt": "O histórico acompanha ambos os picos de momento quando as rótulas simultâneas permitem apenas um movimento sem trabalho externo. Reveja as posições anteriores. Nós guiados conservam rótulas distintas nas extremidades. Um pico no limite da carga forma uma só rótula. Uma tentativa singular pode deixar um fator certificado sem histórico. Cada rótula simultânea deve atingir sua capacidade no fator aceito. O descarregamento remove as subdivisões internas obsoletas. Pequenos incrementos positivos são mantidos. Em um momento concentrado verificam-se as duas faces da seção e libera-se a que plastifica. A busca mantém um candidato finito à plastificação no interior do vão e divide cada carga distribuída onde ela muda de sinal. A face que plastifica determina o trabalho externo do momento concentrado.",
+    "de": "Der Verlauf verfolgt beide Momentenextrema, wenn gleichzeitig entstehende Feldgelenke nur eine Bewegung ohne äußere Arbeit zulassen. Prüfen Sie frühere Gelenklagen. An geführten Knoten bleiben die Endgelenke getrennt. Ein Extremum an einer Lastgrenze bildet nur ein Gelenk. Bei einem singulären Versuch kann ein zertifizierter Faktor ohne Schrittverlauf vorliegen. Jedes gleichzeitig entstehende Gelenk muss beim angenommenen Lastfaktor seine Tragfähigkeit erreichen. Beim Entlasten entfallen überholte innere Unterteilungen. Kleine positive Lastschritte bleiben erhalten. Am Einzelmoment werden beide Schnittufer geprüft und das plastifizierende Ufer freigegeben. Die Suche berücksichtigt einen endlichen Kandidaten für das Fließen im Feld und unterteilt jede Streckenlast an ihrem Vorzeichenwechsel. Das plastifizierende Schnittufer bestimmt die äußere Arbeit des Einzelmoments.",
+    "fr": "L’historique suit les deux pics de moment lorsque les rotules simultanées ne permettent qu’un mouvement sans travail extérieur. Vérifiez les anciennes positions. Les nœuds guidés conservent des rotules distinctes aux extrémités. Un pic en limite de charge forme une seule rotule. Un essai singulier peut laisser un facteur certifié sans historique. Chaque rotule simultanée doit atteindre sa capacité au facteur retenu. Les subdivisions intérieures devenues inutiles sont supprimées au déchargement. Les petits incréments positifs sont conservés. Au droit d’un couple ponctuel, les deux faces sont vérifiées et la face plastifiée est libérée. La recherche conserve un candidat fini à la plastification en travée et subdivise chaque charge répartie là où elle change de signe. La face plastifiée détermine le travail extérieur du couple.",
+    "tr": "Eşzamanlı mafsallar yalnızca dış işin sıfır olduğu bir harekete izin verdiğinde adım geçmişi her iki moment tepesini izler. Önceki mafsal konumlarını kontrol edin. Kılavuzlu düğümlerde uç mafsalları ayrı kalır. Yük sınırındaki tepe tek mafsal oluşturur. Tekil bir denemeden sonra adım geçmişi olmadan doğrulanmış bir katsayı verilebilir. Eşzamanlı her mafsal kabul edilen yük katsayısında kapasitesine ulaşmalıdır. Boşalmada gereksiz iç bölmeler kaldırılır. Küçük pozitif yük artımları korunur. Tekil momentin iki yüzü de kontrol edilir ve plastikleşen yüz serbest bırakılır. Arama, açıklık içindeki sonlu bir akma adayını korur ve her yayılı yükü işaret değiştirdiği noktada böler. Tekil momentin dış işini akmanın gerçekleştiği yüz belirler.",
+    "hu": "Ha az egyidejű csuklók csak külső munka nélküli mozgást tesznek lehetővé, a lépéstörténet mindkét nyomatéki szélsőértéket követi. Ellenőrizze a korábbi csuklóhelyeket. Vezetett csomópontnál a rúdvégek csuklói külön maradnak. A terhelési szakasz határán lévő szélsőérték egyetlen csuklót ad. Szinguláris próba után a tanúsított tényező lépéstörténet nélkül jelenhet meg. Minden egyidejű csuklónak el kell érnie a teherbírását az elfogadott teherparaméternél. Tehermentesüléskor a felesleges belső osztások megszűnnek. A kis pozitív tehernövekmények megmaradnak. Koncentrált nyomatéknál a szelvény mindkét oldalát ellenőrizzük, és a képlékennyé váló oldalt oldjuk. A keresés megőrzi a mező belsejében található véges folyási jelöltet, és minden megoszló terhet az előjelváltásánál oszt fel. A koncentrált nyomaték külső munkáját a képlékennyé váló oldal határozza meg.",
+    "zh": "当同时形成的跨内塑性铰只允许外力做功为零的运动时，分步记录会跟踪两个弯矩峰值。请复核先前的塑性铰位置。 导向节点保留各杆端的独立塑性铰。荷载分段交界处的峰值只形成一个铰。若试算奇异，可能只给出经认证的系数而没有分步历程。每个同时形成的铰都必须在采用的荷载系数下达到承载力。铰卸载后移除失效的内部分段。保留微小的正荷载增量。集中力偶处校核同一截面的两侧，并释放达到屈服的一侧。搜索保留跨内有限的屈服候选值，并在每个分布荷载变号处将其分段。屈服一侧决定集中力偶所做的外功。",
+    "it": "La sequenza dei passi ora segue entrambi i picchi di momento quando cerniere simultanee in campata ammettono solo un cinematismo a lavoro esterno nullo. Rivedi le posizioni precedenti delle cerniere. I nodi con glifo mantengono cerniere distinte alle estremità. Un picco al limite di un carico forma una sola cerniera. La ricerca mantiene un candidato di plasticizzazione interno finito e divide ogni carico distribuito nel punto in cui cambia segno. Un passo di prova singolare può lasciare un moltiplicatore certificato senza sequenza dei passi. Ogni cerniera simultanea deve raggiungere la capacità al moltiplicatore accettato. Le suddivisioni interne obsolete vengono rimosse quando una cerniera si scarica. Viene mantenuto un piccolo incremento di carico positivo. In una coppia concentrata interna entrambe le facce vengono verificate nella sezione fisica e la faccia che si plasticizza determina il rilascio e il lavoro esterno.",
+    "nl": "Het stappenverloop volgt nu beide momentpieken wanneer gelijktijdige scharnieren in het veld alleen een beweging zonder uitwendige arbeid toelaten. Controleer eerdere scharnierposities. Geleide knopen behouden afzonderlijke scharnieren aan de uiteinden. Een piek op een belastinggrens vormt één scharnier. De zoektocht behoudt een eindige inwendige vloeikandidaat en splitst elke verdeelde belasting waar die van teken wisselt. Een singuliere proefstap kan een gecertificeerde factor zonder stappenverloop achterlaten. Elk gelijktijdig scharnier moet bij de aanvaarde factor zijn capaciteit bereiken. Verouderde inwendige splitsingen worden verwijderd wanneer een scharnier ontlast. Een kleine positieve belastingstap blijft behouden. Bij een inwendig geconcentreerd koppel worden beide zijden in de fysieke doorsnede gecontroleerd, en de vloeiende zijde bepaalt de vrijgave en de uitwendige arbeid.",
+    "ru": "История шагов теперь отслеживает оба пика момента, когда одновременные шарниры в пролёте допускают только движение с нулевой внешней работой. Проверьте прежние положения шарниров. Узлы с ползунами сохраняют отдельные концевые шарниры. Пик на границе нагрузки образует один шарнир. Поиск сохраняет конечного внутреннего кандидата текучести и делит каждую распределённую нагрузку в точке смены её знака. Особый (сингулярный) пробный шаг может оставить сертифицированный коэффициент без истории шагов. Каждый одновременный шарнир должен достичь несущей способности при принятом коэффициенте. Устаревшие внутренние разбиения удаляются, когда шарнир разгружается. Малое положительное приращение нагрузки сохраняется. У внутренней сосредоточенной пары проверяются обе грани в физическом сечении, и грань, переходящая в текучесть, определяет освобождение и внешнюю работу."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-plastic-simultaneous-span-hinges.md",
+    "heading": "Simultaneous moving span hinges"
+  }
+}
