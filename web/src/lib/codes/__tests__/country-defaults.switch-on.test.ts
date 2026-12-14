@@ -38,6 +38,10 @@ describe('a new project starts from the codes of its country', () => {
     expect(ids('EC')).toMatchObject({ basis: 'nec15-basis', loads: 'nec15-loads', wind: 'nec15-wind', snow: 'nec15-hail', seismic: 'nec15-seismic', thermal: null, concrete: 'aci-aisc', steel: 'aisc360-22' });
   });
 
+  it('Brazil: ABNT NBR for the loads, no snow code in its family, ACI 318 and AISC 360 for design', () => {
+    expect(ids('BR')).toMatchObject({ basis: 'nbr8681-basis', loads: 'nbr6120-loads', wind: 'nbr6123-wind', snow: null, seismic: 'nbr15421-seismic', thermal: null });
+  });
+
   it('a country whose codes Stabileo has not adapted yet takes the American ones', () => {
     for (const c of ['JP', 'CN', 'ZA', 'NG']) {
       expect(jurisdictionOfCountry(c).id).toBe('US');
@@ -46,7 +50,7 @@ describe('a new project starts from the codes of its country', () => {
   });
 
   it('every role bound starts applied, the stack valid, and a seismic code waiting only for its site data', () => {
-    for (const c of ['AR', 'US', 'DE', 'GB', 'TR', 'JP', 'EC']) {
+    for (const c of ['AR', 'US', 'DE', 'GB', 'TR', 'JP', 'EC', 'BR']) {
       const reg = regulationsForCountry(c);
       expect(validateStack(reg).ok, c).toBe(true);
       for (const r of REGULATION_ROLES) if (reg[r].adapterId) expect(reg[r].state, `${c} ${r}`).toBe('applied');
