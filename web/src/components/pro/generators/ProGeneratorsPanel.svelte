@@ -594,6 +594,7 @@
     <GenSection id="frames" title={t('generator.sec.frames')} summary={sumFrames}>
       <GenRow name={t('generator.ui.spanVT')} {...hint('spanVT')}><QuantityInput quantity="length" bind:value={shed.spanM} describedBy="gen-hint-spanVT" /></GenRow>
       <GenRow name={t('generator.ui.clearHeight')} {...hint('clearHeight')}><QuantityInput quantity="length" bind:value={shed.clearHeightM} describedBy="gen-hint-clearHeight" /></GenRow>
+      <GenRow name={t('generator.ui.spans')}><input type="number" min="1" max="8" step="1" bind:value={shed.spans} data-testid="gen-spans" /></GenRow>
       <GenRow name={t('generator.ui.bayVP')} {...hint('bayVP')}><QuantityInput quantity="length" bind:value={shed.bayM} describedBy="gen-hint-bayVP" /></GenRow>
       <GenRow name={t('generator.ui.frames')} {...hint('frames')}><input type="number" min="2" step="1" bind:value={shed.frames} aria-describedby="gen-hint-frames" /></GenRow>
       <GenRow name={t('generator.ui.beams')} check {...hint('beams')}><input type="checkbox" bind:checked={shed.longitudinalBeams} aria-describedby="gen-hint-beams" /></GenRow>

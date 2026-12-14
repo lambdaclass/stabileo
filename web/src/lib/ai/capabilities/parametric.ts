@@ -189,9 +189,15 @@ function gradeOf(o: Record<string, unknown>): { gradeId: string; gradeAsked?: st
 function craneOf(raw: unknown): ShedParams['crane'] {
   if (raw === undefined || raw === null || raw === false) return null;
   const c = obj(raw);
+  const operation = c.operation === undefined ? undefined : oneOf(c.operation, ['cab', 'pendant'] as const, 'crane.operation', 'cab');
   return {
     railHeightM: num(c.rail_height_m, 'crane.rail_height_m'),
     ...(c.bracket_m !== undefined ? { bracketM: num(c.bracket_m, 'crane.bracket_m') } : {}),
+    ...(c.capacity_t !== undefined ? { capacityT: num(c.capacity_t, 'crane.capacity_t') } : {}),
+    ...(c.wheel_load_kn !== undefined ? { wheelLoadKn: num(c.wheel_load_kn, 'crane.wheel_load_kn') } : {}),
+    ...(c.trolley_t !== undefined ? { trolleyT: num(c.trolley_t, 'crane.trolley_t') } : {}),
+    ...(c.wheel_base_m !== undefined ? { wheelBaseM: num(c.wheel_base_m, 'crane.wheel_base_m') } : {}),
+    ...(operation ? { operation } : {}),
   };
 }
 
@@ -205,6 +211,7 @@ export function parseShed(input: unknown, opts: ParseOptions = {}): { spec: Gene
     ...DEFAULT_SHED_PARAMS,
     spanM,
     bayM: num(o.bay_m, 'bay_m'),
+    spans: int(o.spans, 'spans', 1),
     frames: int(o.frames, 'frames'),
     clearHeightM: num(o.clear_height_m, 'clear_height_m'),
     columnKind,
@@ -478,9 +485,10 @@ export function generatedSummary(spec: GeneratedSpec, topology: Topology): strin
       truss: t(`generator.truss.${p.truss.kind}`), columns: t(p.columnKind === 'solid' ? 'generator.ui.columnSolid' : 'generator.ui.columnLattice'),
       members,
     });
+    const multi = (p.spans ?? 1) > 1 ? ` ${tp('ai.gen.shedSpans', { spans: p.spans ?? 1, width: (p.spans ?? 1) * p.spanM })}` : '';
     return p.crane
-      ? `${shed} ${tp('ai.gen.shedCrane', { rail: p.crane.railHeightM, support: t(p.columnKind === 'solid' ? 'ai.gen.craneOnBrackets' : 'ai.gen.craneOnLegs') })}`
-      : shed;
+      ? `${shed}${multi} ${tp('ai.gen.shedCrane', { rail: p.crane.railHeightM, support: t(p.columnKind === 'solid' ? 'ai.gen.craneOnBrackets' : 'ai.gen.craneOnLegs') })}`
+      : `${shed}${multi}`;
   }
   if (spec.generator === 'footbridge') {
     const p = spec.params as FootbridgeParams;
@@ -540,7 +548,8 @@ export function parametricToolDefinitions(space: boolean, interpretation: Record
     input_schema: {
       type: 'object',
       properties: {
-        span_m: { type: 'number', description: 'Transverse span between column centrelines, m' },
+        span_m: { type: 'number', description: 'Transverse span between column centrelines, m: of each span when there are several' },
+        spans: { type: 'integer', description: 'Equal spans side by side, sharing their interior columns (naves múltiples): the building is spans × span_m wide. Default 1' },
         bay_m: { type: 'number', description: 'Spacing between frames along the building, m' },
         frames: { type: 'integer', description: 'Number of transverse frames (length = bay_m × (frames − 1))' },
         clear_height_m: { type: 'number', description: 'Ground to the underside of the roof structure, m' },
@@ -556,6 +565,11 @@ export function parametricToolDefinitions(space: boolean, interpretation: Record
           properties: {
             rail_height_m: { type: 'number', description: 'Top of rail above the floor, m' },
             bracket_m: { type: 'number', description: 'Solid columns: column axis to runway axis, m. Default 0.5' },
+            capacity_t: { type: 'number', description: 'Rated capacity, t' },
+            wheel_load_kn: { type: 'number', description: 'Largest static wheel load, kN, from the manufacturer\'s data sheet. Never estimate it: without it the crane is placed but carries no load, and the person is told so. Ask for it with the capacity' },
+            trolley_t: { type: 'number', description: 'Trolley and hoist, t, from the data sheet' },
+            wheel_base_m: { type: 'number', description: 'End-truck wheel base, m. Default 3' },
+            operation: { type: 'string', enum: ['cab', 'pendant'], description: 'Run from a cab or by radio (25 % impact) or from a pendant (10 %). Default cab' },
           },
           required: ['rail_height_m'],
         },

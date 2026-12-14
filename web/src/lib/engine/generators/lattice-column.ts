@@ -62,9 +62,11 @@ export interface LatticeColumnParams {
    * One chord ends below the head and the other goes on alone: under a truss the inner chord
    * stops a panel short and is braced to the outer chord's head, so the truss bears on the outer
    * chord at its own end node; under a crane the inner chord is the crane leg, ending at the
-   * runway seat, and the outer chord above it is the column shaft (`shaft: 'column'`).
+   * runway seat, and the outer chord above it is the column shaft (`shaft: 'column'`). An
+   * interior column of a multi-span shed stops both chords (`'both'`) and rises on its axis, where
+   * the trusses of the two spans bear.
    */
-  step?: { chord: 'left' | 'right'; atM: number; shaft: 'chord' | 'column' };
+  step?: { chord: 'left' | 'right' | 'both'; atM: number; shaft: 'chord' | 'column' };
 }
 
 export const DEFAULT_LATTICE_COLUMN_PARAMS: LatticeColumnParams = Object.freeze({
@@ -196,6 +198,7 @@ export function generateLatticeColumn(params: Partial<LatticeColumnParams> = {})
 }
 
 function steppedColumn(p: LatticeColumnParams, step: NonNullable<LatticeColumnParams['step']>): Topology {
+  if (step.chord === 'both') return twinStepped(p, step);
   const nLow = Math.max(1, Math.round((p.divisions * step.atM) / p.heightM));
   const dz = step.atM / nLow;
   const nUp = Math.max(1, Math.round((p.heightM - step.atM) / dz));
@@ -247,6 +250,59 @@ function steppedColumn(p: LatticeColumnParams, step: NonNullable<LatticeColumnPa
     totalLengthM,
     slopePercent: null,
     assumptions,
+  };
+}
+
+/** Both chords end at the step; a shaft on the axis rises from the step's post to the head. */
+function twinStepped(p: LatticeColumnParams, step: NonNullable<LatticeColumnParams['step']>): Topology {
+  const nLow = Math.max(1, Math.round((p.divisions * step.atM) / p.heightM));
+  const dz = step.atM / nLow;
+  const nUp = Math.max(1, Math.round((p.heightM - step.atM) / dz));
+  const halfW = p.widthM / 2;
+  const nodes: GenNode[] = [];
+  const at = (x: number, z: number) => { nodes.push({ i: nodes.length, x, y: 0, z }); return nodes.length - 1; };
+  const left: number[] = [], right: number[] = [], shaft: number[] = [];
+  for (let i = 0; i <= nLow; i++) left.push(at(-halfW, i * dz));
+  for (let i = 0; i <= nLow; i++) right.push(at(halfW, i * dz));
+  for (let i = 0; i <= nUp; i++) shaft.push(at(0, step.atM + ((p.heightM - step.atM) * i) / nUp));
+
+  const members: GenMember[] = [];
+  for (let i = 0; i < nLow; i++) {
+    members.push({ a: left[i]!, b: left[i + 1]!, role: 'chord', type: p.chordContinuity });
+    members.push({ a: right[i]!, b: right[i + 1]!, role: 'chord', type: p.chordContinuity });
+  }
+  for (let i = 0; i < nLow; i++) members.push({ a: left[i]!, b: right[i]!, role: 'post', type: p.webContinuity });
+  members.push({ a: left[nLow]!, b: shaft[0]!, role: 'post', type: 'frame' }, { a: shaft[0]!, b: right[nLow]!, role: 'post', type: 'frame' });
+  for (let i = 0; i < nLow; i++) {
+    const up = p.lacing === 'parallel' ? true : i % 2 === 0;
+    members.push(up
+      ? { a: left[i]!, b: right[i + 1]!, role: 'diagonal', type: p.webContinuity }
+      : { a: right[i]!, b: left[i + 1]!, role: 'diagonal', type: p.webContinuity });
+  }
+  for (let i = 0; i < nUp; i++) members.push({ a: shaft[i]!, b: shaft[i + 1]!, role: step.shaft, type: 'frame' });
+  if (step.shaft === 'chord') {
+    members.push({ a: left[nLow]!, b: shaft[1]!, role: 'diagonal', type: p.webContinuity }, { a: right[nLow]!, b: shaft[1]!, role: 'diagonal', type: p.webContinuity });
+  }
+
+  const baseType = p.fixedBase ? 'fixed' as const : 'pinned' as const;
+  let totalLengthM = 0;
+  for (const m of members) {
+    const a = nodes[m.a]!, b = nodes[m.b]!;
+    totalLengthM += Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
+  }
+  return {
+    nodes,
+    members,
+    supports: [{ node: left[0]!, type: baseType }, { node: right[0]!, type: baseType }],
+    counts: tallyRoles(members),
+    totalLengthM,
+    slopePercent: null,
+    assumptions: [
+      p.fixedBase ? 'generator.assume.baseFixed' : 'generator.assume.baseChordsPinned',
+      p.webContinuity === 'truss' ? 'generator.assume.webPinned' : 'generator.assume.webContinuous',
+      p.lacing === 'zigzag' ? 'generator.assume.lacingZigzag' : 'generator.assume.lacingParallel',
+      ...(step.shaft === 'column' ? ['generator.assume.craneLegStepped'] : []),
+    ],
   };
 }
 
