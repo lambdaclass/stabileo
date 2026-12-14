@@ -271,6 +271,33 @@ defmodule StabileoAi.Controllers.ProxyControllerTest do
     assert UpstreamStub.requests() == []
   end
 
+  test "a caller gone mid-stream stops the call to OpenRouter and frees the account at once", %{
+    account: account,
+    token: token
+  } do
+    parts = List.duplicate(~s(: OPENROUTER PROCESSING\n\n), 40) ++ @stream
+    UpstreamStub.stub({:ok, 200, "text/event-stream", parts})
+
+    conn =
+      :post
+      |> Plug.Test.conn(@path, Map.put(@chat, "stream", true))
+      |> Plug.Conn.put_req_header("accept", "application/json")
+      |> Plug.Conn.put_req_header("authorization", "Bearer #{token}")
+
+    {_mod, payload} = conn.adapter
+
+    StabileoAi.Router.call(
+      %{conn | adapter: {__MODULE__.GoneClient, payload}},
+      StabileoAi.Router.init([])
+    )
+
+    assert UpstreamStub.parts_read() == 1
+    row = request_row(account)
+    assert row.status == "cancelled"
+    assert row.charged_micros == 0
+    assert {:ok, _next} = StabileoAi.Requests.start(account, @chat)
+  end
+
   test "a second request while one is in flight answers 409", %{account: account, token: token} do
     {:ok, _started} = StabileoAi.Requests.start(account, @chat)
     UpstreamStub.stub({:ok, 200, "application/json", [@answer]})
@@ -310,4 +337,20 @@ defmodule StabileoAi.Controllers.ProxyControllerTest do
       refute inspect(conn.resp_headers) =~ "test-openrouter-key"
     end
   end
+end
+
+defmodule StabileoAi.Controllers.ProxyControllerTest.GoneClient do
+  @moduledoc "The test adapter, but the caller has hung up: every chunk fails."
+  @behaviour Plug.Conn.Adapter
+
+  for {name, arity} <- Plug.Adapters.Test.Conn.__info__(:functions),
+      name not in [:chunk, :conn] do
+    args = Macro.generate_arguments(arity, __MODULE__)
+    @impl true
+    def unquote(name)(unquote_splicing(args)),
+      do: Plug.Adapters.Test.Conn.unquote(name)(unquote_splicing(args))
+  end
+
+  @impl true
+  def chunk(_payload, _body), do: {:error, :closed}
 end

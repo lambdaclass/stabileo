@@ -85,6 +85,16 @@ export class AiProviderError extends Error {
   }
 }
 
+/** The Stabileo AI service turned the request away (session, balance, busy, rate): said as it is, not as a bad answer. */
+export class AiServiceError extends Error {
+  readonly status?: number;
+  constructor(message: string, status?: number) {
+    super(message);
+    this.name = 'AiServiceError';
+    this.status = status;
+  }
+}
+
 export function abortError(): DOMException {
   return new DOMException('The request was cancelled', 'AbortError');
 }

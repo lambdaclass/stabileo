@@ -151,4 +151,61 @@ defmodule StabileoAi.Controllers.AccountControllerTest do
     assert :get |> request("/usage", %{}, token) |> json_body(403) |> Map.get("error") ==
              "ai_service_disabled"
   end
+
+  describe "DELETE /requests/in-flight" do
+    @chat %{
+      "model" => "anthropic/claude-opus-5.5",
+      "max_completion_tokens" => 1_000,
+      "messages" => [%{"role" => "user", "content" => "hello"}]
+    }
+
+    defp fund(account) do
+      Repo.transaction(fn ->
+        {:ok, _entry, _balance} =
+          account.id |> Ledger.lock() |> Ledger.post("admin_grant", 1_000_000)
+      end)
+    end
+
+    test "closes the account's stuck request without a charge, and the next one starts", %{
+      account: account,
+      token: token
+    } do
+      fund(account)
+      {:ok, stuck} = StabileoAi.Requests.start(account, @chat)
+      assert StabileoAi.Requests.start(account, @chat) == {:error, :ai_request_in_flight}
+
+      body = :delete |> request("/requests/in-flight", %{}, token) |> json_body(200)
+      assert body["data"] == %{"released" => 1}
+
+      closed = Repo.get!(StabileoRepo.Schemas.AiRequest, stuck.request.id)
+      assert closed.status == "cancelled"
+      assert closed.charged_micros == 0
+      assert closed.finished_at
+      assert {:ok, next} = StabileoAi.Requests.start(account, @chat)
+      assert next.request.id != stuck.request.id
+    end
+
+    test "with nothing in flight releases nothing, and never another account's", %{token: token} do
+      other = Factory.insert(:account)
+      fund(other)
+      {:ok, theirs} = StabileoAi.Requests.start(other, @chat)
+
+      body = :delete |> request("/requests/in-flight", %{}, token) |> json_body(200)
+      assert body["data"] == %{"released" => 0}
+      assert Repo.get!(StabileoRepo.Schemas.AiRequest, theirs.request.id).status == "started"
+    end
+
+    test "answers 401 signed out and 403 while the service is off", %{token: token} do
+      assert :delete |> request("/requests/in-flight") |> json_body(401) |> Map.get("error") ==
+               "missing_token"
+
+      {:ok, _} = Features.set_ai_service_enabled(false)
+
+      assert :delete
+             |> request("/requests/in-flight", %{}, token)
+             |> json_body(403)
+             |> Map.get("error") ==
+               "ai_service_disabled"
+    end
+  end
 end

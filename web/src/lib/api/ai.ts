@@ -44,6 +44,10 @@ export const aiApi = {
     return (await request<{ data: AiPayment }>('POST', `${BASE}/purchases/${encodeURIComponent(id)}/refresh`, { auth: true })).data;
   },
 
+  async releaseInFlight(): Promise<number> {
+    return (await request<{ data: { released: number } }>('DELETE', `${BASE}/requests/in-flight`, { auth: true })).data.released;
+  },
+
   usage(offset = 0): Promise<{ data: AiLedgerEntry[]; meta: { total: number; limit: number; offset: number } }> {
     return request('GET', `${BASE}/usage?limit=50&offset=${offset}`, { auth: true });
   },

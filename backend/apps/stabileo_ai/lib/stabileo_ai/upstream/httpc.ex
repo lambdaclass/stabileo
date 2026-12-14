@@ -24,17 +24,17 @@ defmodule StabileoAi.Upstream.Httpc do
     receive do
       # :httpc streams only 200 and 206 answers; any other status arrives whole, two clauses below.
       {:http, {^ref, :stream_start, headers}} ->
-        receive_response(ref, fun.({:status, 200, content_type(headers)}, acc), fun)
+        continue(ref, fun.({:status, 200, content_type(headers)}, acc), fun)
 
       {:http, {^ref, :stream, part}} ->
-        receive_response(ref, fun.({:data, part}, acc), fun)
+        continue(ref, fun.({:data, part}, acc), fun)
 
       {:http, {^ref, :stream_end, _headers}} ->
         {:ok, acc}
 
       {:http, {^ref, {{_version, status, _reason}, headers, body}}} ->
-        acc = fun.({:status, status, content_type(headers)}, acc)
-        {:ok, fun.({:data, body}, acc)}
+        acc = unhalted(fun.({:status, status, content_type(headers)}, acc))
+        {:ok, unhalted(fun.({:data, body}, acc))}
 
       {:http, {^ref, {:error, reason}}} ->
         {:error, reason, acc}
@@ -44,6 +44,16 @@ defmodule StabileoAi.Upstream.Httpc do
         {:error, :timeout, acc}
     end
   end
+
+  defp continue(ref, {:halt, acc}, _fun) do
+    :httpc.cancel_request(ref)
+    {:ok, acc}
+  end
+
+  defp continue(ref, acc, fun), do: receive_response(ref, acc, fun)
+
+  defp unhalted({:halt, acc}), do: acc
+  defp unhalted(acc), do: acc
 
   defp content_type(headers) do
     case List.keyfind(headers, ~c"content-type", 0) do

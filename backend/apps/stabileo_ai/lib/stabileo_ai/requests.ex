@@ -160,6 +160,24 @@ defmodule StabileoAi.Requests do
     if Repo.exists?(in_flight(account_id)), do: {:error, :ai_request_in_flight}, else: :ok
   end
 
+  @doc """
+  Lets the account go on when it asks to: its requests still marked started, which a
+  request cut on its way can leave for up to `@stale_after_s`, are closed as cancelled
+  without a charge. A process still streaming one charges it when it ends. Answers how
+  many were closed.
+  """
+  def release(account_id) do
+    now = DateTime.utc_now() |> DateTime.truncate(:second)
+
+    {released, _} =
+      Repo.update_all(in_flight(account_id),
+        set: [status: "cancelled", finished_at: now, updated_at: now]
+      )
+
+    if released > 0, do: Logger.info("released #{released} AI request(s) on request")
+    {:ok, released}
+  end
+
   defp close_stale(account_id) do
     cutoff = DateTime.utc_now() |> DateTime.add(-@stale_after_s)
     now = DateTime.utc_now() |> DateTime.truncate(:second)

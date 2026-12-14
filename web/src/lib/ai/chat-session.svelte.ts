@@ -59,6 +59,8 @@ export interface ChatMessage {
   /** The AI's own reading of the solved model, beside the app's review. */
   aiReview?: ReviewModelResponse | 'running' | null;
   aiReviewError?: string;
+  /** The service still holds a request of the account's: offered to be let go. */
+  release?: 'offered' | 'running' | 'done';
 }
 
 const SAVE_DELAY_MS = 1200;

@@ -1,7 +1,9 @@
 defmodule StabileoAi.Upstream do
   @moduledoc """
   The call to a provider. `fun` is folded over `{:status, status, content_type}`
-  once and then `{:data, binary}` for each part of the body as it arrives.
+  once and then `{:data, binary}` for each part of the body as it arrives. It
+  answers the new accumulator, or `{:halt, acc}` to drop the call there: the
+  provider is not read further and `{:ok, acc}` is answered.
 
   Swapped in tests through `config :stabileo_ai, StabileoAi.Upstream`.
   """
@@ -13,7 +15,7 @@ defmodule StabileoAi.Upstream do
               headers :: [{String.t(), String.t()}],
               body :: binary(),
               acc,
-              fun :: (event(), acc -> acc)
+              fun :: (event(), acc -> acc | {:halt, acc})
             ) :: {:ok, acc} | {:error, term(), acc}
             when acc: term()
 

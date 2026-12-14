@@ -19,7 +19,13 @@ defmodule StabileoAi.Controllers.ProxyController do
   def chat(conn, _params) do
     with {:ok, started} <- Requests.start(conn.assigns.current_account, conn.body_params) do
       started_at = System.monotonic_time(:millisecond)
-      state = %{conn: conn, status: nil, client_open?: true, usage: Usage.new(started.stream?)}
+
+      state = %{
+        conn: conn,
+        status: nil,
+        client_open?: true,
+        usage: Usage.new(started.stream?)
+      }
 
       result =
         Upstream.post(
@@ -65,12 +71,11 @@ defmodule StabileoAi.Controllers.ProxyController do
     ArgumentError -> if status >= 500, do: 503, else: 400
   end
 
-  defp forward(%{client_open?: false} = state, _data), do: state
-
+  # Reading on after the caller left would hold the account's one request until the answer ends.
   defp forward(state, data) do
     case chunk(state.conn, data) do
       {:ok, conn} -> %{state | conn: conn}
-      {:error, _reason} -> %{state | client_open?: false}
+      {:error, _reason} -> {:halt, %{state | client_open?: false}}
     end
   end
 

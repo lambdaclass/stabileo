@@ -46,7 +46,7 @@ import {
 } from './prompts';
 import { failedCallTurn } from './conversation';
 import { MODE_NOTE } from './modes';
-import { AiProviderError, withoutKey, type LlmImage, type LlmProvider, type LlmRequest, type LlmResponse } from './providers/types';
+import { AiProviderError, AiServiceError, abortError, withoutKey, type LlmImage, type LlmProvider, type LlmRequest, type LlmResponse } from './providers/types';
 
 async function providerFor(creds: AiCredentials): Promise<LlmProvider> {
   if (creds.provider === 'anthropic') return (await import('./providers/anthropic')).anthropicProvider;
@@ -76,9 +76,33 @@ const SERVICE_ERRORS: Record<number, string> = {
 function serviceError(err: unknown, token: string): unknown {
   const clean = withoutKey(err, token);
   if (clean instanceof AiProviderError && clean.status !== undefined && SERVICE_ERRORS[clean.status]) {
-    return new AiActionError(t(SERVICE_ERRORS[clean.status]));
+    return new AiServiceError(t(SERVICE_ERRORS[clean.status]), clean.status);
   }
   return clean;
+}
+
+/** Waits before asking again while the service still holds the account's previous request: one cut off on the way frees it within seconds. */
+export const SERVICE_BUSY_WAITS_MS = [3_000, 6_000, 12_000];
+
+function pause(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) { reject(abortError()); return; }
+    const timer = setTimeout(() => { signal?.removeEventListener('abort', stop); resolve(); }, ms);
+    const stop = () => { clearTimeout(timer); reject(abortError()); };
+    signal?.addEventListener('abort', stop, { once: true });
+  });
+}
+
+async function completeWhenFree(provider: LlmProvider, token: string, req: LlmRequest, url: string): Promise<LlmResponse> {
+  for (const wait of [...SERVICE_BUSY_WAITS_MS, null]) {
+    try {
+      return await provider.complete(token, req, url);
+    } catch (err) {
+      if (wait === null || !(err instanceof AiProviderError && err.status === 409)) throw err;
+      await pause(wait, req.signal);
+    }
+  }
+  throw new AiProviderError('unknown');
 }
 
 async function completeOnService(provider: LlmProvider, creds: AiCredentials, req: LlmRequest): Promise<LlmResponse> {
@@ -86,12 +110,12 @@ async function completeOnService(provider: LlmProvider, creds: AiCredentials, re
   let token = creds.apiKey;
   try {
     try {
-      return await provider.complete(token, req, url);
+      return await completeWhenFree(provider, token, req, url);
     } catch (err) {
       const expired = err instanceof AiProviderError && err.status === 401;
       if (!expired || (await renewSession()) !== 'ok') throw err;
       token = accessToken() ?? token;
-      return await provider.complete(token, req, url);
+      return await completeWhenFree(provider, token, req, url);
     }
   } catch (err) {
     throw serviceError(err, token);

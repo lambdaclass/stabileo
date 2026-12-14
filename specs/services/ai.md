@@ -61,6 +61,7 @@ Product: `/api/v1/ai`, behind `StabileoAuth.Plugs.Authenticate` (product tokens)
 | `GET` | `/account` | owner | `200 {data}`: `balance_micros`, `available` (the OpenRouter key is set), `model`, `max_output_tokens`, `purchases`, `balance_request` | 401, 403 `ai_service_disabled` |
 | `GET` | `/usage` | owner | `200 {data, meta}`: the account's ledger, newest first | 401, 403 |
 | `POST` | `/chat/completions` | owner | OpenRouter's response, streamed or whole, relayed as is | 401, 402 `insufficient_balance`, 403, 409 `request_in_flight`, 413, 422 `validation_error` with `details` per field (a model not offered, a field not allowed, an output limit over the cap, a tool that is not a function), 429 `rate_limited`, OpenRouter's own status and body when it answers with an error (a 403 goes out as 400), 502 `provider_error` (it could not be reached), 503 `provider_unavailable` (no key set, or OpenRouter refused Stabileo's own key or credit with a 401 or 402, whose body is not relayed) |
+| `DELETE` | `/requests/in-flight` | owner | `{data: {released}}`: the account's requests still marked started are closed as cancelled without a charge, so a request cut on its way stops blocking the next one; a process still streaming one charges it when it ends | 401, 403 |
 
 | `POST` | `/purchases` | owner | `201 {data}`: `checkout_url` to send the browser to; body `amount_cents` | 401, 403 `ai_purchases_disabled`, 422 (amount off the list), 503 `payment_source_unavailable` |
 | `POST` | `/purchases/:id/refresh` | owner | `200 {data}`: the payment after asking the payment source for its state; called when the browser returns from the checkout | 401, 403, 404 |
@@ -143,6 +144,7 @@ The seeds give each demo account a balance of 5 dollars. In development the back
 | Balance at zero or below | 402 `insufficient_balance`; OpenRouter never called |
 | First use by an account | `signup_grant` written once, on reading the balance or on a request; a second concurrent first use does not grant twice |
 | Second request while one is in flight | 409 `request_in_flight` |
+| The caller hangs up mid-stream | OpenRouter is no longer read: the request closes as `cancelled` at once and the account can ask again |
 | Model off the list, field off the allowlist, output limit over the cap, body too large | 422 or 413; OpenRouter never called; nothing charged |
 | OpenRouter error without a cost | Error relayed with its status; request `failed`; nothing charged |
 | Error inside a 200 answer, streamed or whole | Relayed; request `failed` |

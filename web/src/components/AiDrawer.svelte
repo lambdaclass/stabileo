@@ -4,6 +4,7 @@
   import { t, tp, tpn, i18n } from '../lib/i18n';
   import { aiKeys } from '../lib/ai/keys.svelte';
   import { aiService, formatTokens } from '../lib/ai/service.svelte';
+  import { aiApi } from '../lib/api/ai';
   import { modelName } from '../lib/ai/keys.svelte';
   import { authStore } from '../lib/store/auth.svelte';
   import { feedbackDialog } from '../lib/store/feedback-dialog.svelte';
@@ -664,7 +665,8 @@
         const friendly = msg.includes('Could not generate')
           ? t('ai.canBuild')
           : e.name === 'AiActionError' ? `${t('ai.validationFailed')} ${msg}` : msg;
-        chat.messages.push({ role: 'ai', text: friendly });
+        if (e.name === 'AiServiceError' && e.status === 409) chat.messages.push({ role: 'system', tone: 'warning', text: msg, release: 'offered' });
+        else chat.messages.push({ role: 'ai', text: friendly });
       }
       scrollChatToBottom();
     } finally {
@@ -1172,6 +1174,22 @@
     }
   }
 
+  /** Lets go of the account's request the service still holds, which one cut on its way leaves behind. */
+  async function releaseStuck(index: number) {
+    const msg = chat.messages[index];
+    if (!msg || msg.release !== 'offered') return;
+    msg.release = 'running';
+    try {
+      await aiApi.releaseInFlight();
+      msg.release = 'done';
+      chat.messages.push({ role: 'system', tone: 'success', text: t('ai.service.released') });
+    } catch {
+      msg.release = 'offered';
+      chat.messages.push({ role: 'system', tone: 'error', text: t('ai.service.releaseFailed') });
+    }
+    scrollChatToBottom();
+  }
+
   /** A fresh conversation: the chat and what the AI remembers of it go, the model stays. */
   function newConversation() {
     if (chat.busy) return;
@@ -1297,6 +1315,9 @@
                 <span class="status-body">
                   <span class="chat-text">{msg.text}</span>
                   {#if msg.detail}<span class="status-detail">{msg.detail}</span>{/if}
+                  {#if msg.release && msg.release !== 'done'}
+                    <button type="button" class="next-chip release-btn" disabled={msg.release === 'running'} onclick={() => void releaseStuck(i)} data-testid="ai-release">{t('ai.service.release')}</button>
+                  {/if}
                 </span>
               </div>
             {:else}
@@ -1416,6 +1437,7 @@
 <style>
   .plan-offer { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin: 0 0 0.4rem; padding: 0.35rem 0.5rem; border: 1px solid var(--st-hair); border-radius: var(--st-radius); background: var(--st-surface-2); font-size: 0.68rem; color: var(--st-text-2); line-height: 1.35; }
   .plan-offer .next-chip { flex: none; }
+  .release-btn { align-self: flex-start; margin-top: 0.35rem; }
   .ai-drawer {
     width: 380px;
     height: 100%;
