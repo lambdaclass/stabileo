@@ -1,4 +1,5 @@
 import { accountingCaseSources, accountingSource } from './accounting-source';
+import { projectSelfWeightMembers, selfWeightMemberProjection } from './self-weight';
 import type { Load } from '../store/model.svelte';
 /**
  * What a member or a support does beyond the linear, stored on it and honoured by every solve.
@@ -26,6 +27,7 @@ import type { Load } from '../store/model.svelte';
  */
 import { expandVariableMembers } from './variable-members';
 import type { ModelData } from './solver-service';
+import { sourceSectionId } from './types-3d';
 import type { AnalysisResults3D, SolverInput3D, ElementForces3D, NonlinearReport } from './types-3d';
 import { solve3D, solveSSI3D, solveCable3D, type SolverInputCable3D } from './wasm-solver';
 import { computeLocalAxes3D } from './local-axes-3d';
@@ -35,7 +37,8 @@ import { stripStabilisedReactions } from './stabilised-reactions';
 import { finishSolve3D } from './solve-finish';
 import { addConstraintConnectivity } from './constraint-connectivity';
 import { t } from '../i18n';
-import { massDensities } from './dynamics/requests';
+import { G } from './dynamics/requests';
+import { requireMaterialDensity } from '../section/weight';
 import { CONCRETE_FY_CEILING } from '../model/material-family';
 
 export type MemberBehaviour = 'tensionOnly' | 'compressionOnly' | 'inactive' | 'cable';
@@ -81,6 +84,10 @@ export function solvableModel<M extends ModelData>(model: M): M {
   };
 }
 
+export function solvableStructure<M extends ModelData>(model: M): M {
+  return pruneModel(model, true);
+}
+
 function pruneModel<M extends ModelData>(model: M, dropLoose: boolean): M {
   const inactive = new Set<number>();
   for (const e of model.elements.values()) if ((e as El).behaviour === 'inactive') inactive.add(e.id);
@@ -110,6 +117,9 @@ function pruneModel<M extends ModelData>(model: M, dropLoose: boolean): M {
   return {
     ...model,
     elements,
+    ...(inactive.size > 0 ? {
+      [selfWeightMemberProjection]: projectSelfWeightMembers(model, new Map([...inactive].map(id => [id, []]))),
+    } : {}),
     nodes: new Map([...model.nodes].filter(([id]) => keepNode(id))),
     supports: new Map([...model.supports].filter(([, s]) => keepNode(s.nodeId))),
     loads: model.loads.filter(keepLoad),
@@ -302,11 +312,13 @@ function* nonlinearSteps(model: ModelData, input: SolverInput3D): Generator<Nonl
   // Their own weight sets their sag and softens them, from the density in kg/m³ (the one
   // conversion the dynamic analyses use too). It is not a load to the engine: the self-weight
   // already in the loads carries it.
-  const kgPerM3 = massDensities(model.materials as Map<number, { rho?: number }>);
   const densities: Record<string, number> = {};
   for (const id of cables) {
     const mid = input.elements.get(id)!.materialId;
-    if ((kgPerM3.get(mid) ?? 0) > 0) densities[String(mid)] = kgPerM3.get(mid)!;
+    const material = model.materials.get(mid);
+    if (material?.rho === undefined) continue;
+    const rho = requireMaterialDensity(mid, material);
+    if (rho > 0) densities[String(mid)] = rho * 1000 / G;
   }
   // The pretensions given (#527); a cable without one is as long as its chord.
   const pretension: Record<string, number> = {};
@@ -529,7 +541,7 @@ export function applyStiffnessModifiers(input: SolverInput3D, model: ModelData):
       const base = input.sections.get(el.sectionId);
       if (!base) continue;
       sid = next++;
-      const scaled: SolverSection = { ...base, id: sid, a: base.a * f.a, iy: base.iy * f.iy, iz: base.iz * f.iz, j: base.j * f.j };
+      const scaled: SolverSection = { ...base, id: sid, [sourceSectionId]: base[sourceSectionId] ?? base.id, a: base.a * f.a, iy: base.iy * f.iy, iz: base.iz * f.iz, j: base.j * f.j };
       input.sections.set(sid, scaled);
       made.set(key, sid);
     }

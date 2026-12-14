@@ -225,7 +225,7 @@ export function ensureSection(snap: Json, name: string): number {
   for (const s of asArray(snap.sections) ?? []) {
     const data = at(s, 1);
     if (at(data, 'name') !== name) continue;
-    const needed = (k: string): boolean => k === 'a' || k === 'iz' || isSnapshot3d(snap);
+    const needed = (k: string): boolean => k === 'a' || k === 'iy' || isSnapshot3d(snap);
     if (!props || (['a', 'iz', 'iy'] as const).every((k) => (at(data, k) === undefined && !needed(k)) || close(at(data, k), props[k])) && sameJ(at(data, 'j'), props.j)) {
       return asU64(at(s, 0)) ?? 1;
     }

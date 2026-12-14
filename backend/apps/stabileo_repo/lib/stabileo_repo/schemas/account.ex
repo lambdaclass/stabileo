@@ -10,7 +10,7 @@ defmodule StabileoRepo.Schemas.Account do
 
   @type t :: %__MODULE__{}
 
-  @locales ~w(es en pt de fr tr hu zh)
+  @locales ~w(es en pt de fr tr hu it zh nl ru id ja vi ko pl)
   @profile_fields [:name, :company, :job_title, :country, :locale]
 
   schema "accounts" do
@@ -25,6 +25,12 @@ defmodule StabileoRepo.Schemas.Account do
     field(:locale, :string, default: "es")
     field(:email_verified_at, :utc_datetime)
     field(:last_sign_in_at, :utc_datetime)
+    field(:given_name, :string)
+    field(:family_name, :string)
+    field(:picture_url, :string)
+    field(:signup_ip, :string)
+    field(:last_ip, :string)
+    field(:last_active_at, :utc_datetime)
     field(:is_active, :boolean, default: true)
 
     timestamps()
@@ -49,9 +55,14 @@ defmodule StabileoRepo.Schemas.Account do
     |> validate_required([:email, :name, :google_subject])
     |> validate_email()
     |> validate_profile()
+    |> put_google_profile(attrs)
     |> unique_constraint(:google_subject)
     |> put_change(:email_verified_at, DateTime.utc_now() |> DateTime.truncate(:second))
   end
+
+  @doc "What Google says about the person at each sign-in. A value Google does not send, or one too long to keep, is left as it was."
+  def google_profile_changeset(account, attrs),
+    do: account |> change() |> put_google_profile(attrs)
 
   @doc "Profile edits. Never touches email, credentials or status."
   def profile_changeset(account, attrs) do
@@ -104,6 +115,27 @@ defmodule StabileoRepo.Schemas.Account do
     |> validate_format(:country, ~r/^[A-Z]{2}$/, message: "must be a two-letter ISO code")
     |> validate_inclusion(:locale, @locales)
   end
+
+  defp put_google_profile(changeset, attrs) do
+    Enum.reduce([:given_name, :family_name, :picture_url], changeset, fn field, acc ->
+      case google_value(field, attrs[field] || attrs[Atom.to_string(field)]) do
+        nil -> acc
+        value -> put_change(acc, field, value)
+      end
+    end)
+  end
+
+  defp google_value(:picture_url, "https://" <> _ = url) when byte_size(url) <= 255, do: url
+  defp google_value(:picture_url, _value), do: nil
+
+  defp google_value(_name, value) when is_binary(value) do
+    case String.trim(value) do
+      "" -> nil
+      name -> String.slice(name, 0, 255)
+    end
+  end
+
+  defp google_value(_name, _value), do: nil
 
   defp validate_password(changeset) do
     validate_length(changeset, :password, min: 8, max: 72)

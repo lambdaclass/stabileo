@@ -1,0 +1,8 @@
+{
+  "what": "closed-form.json: independent stdlib evaluation (reference.py) of the load-dependent Ritz vectors (Eqs. 9 and 11) and the MSRS peaks of the five responses of the 1992 two-span beam, case 4, for 3, 6 and 9 Ritz vectors and 3, 6, 9 and 16 modes, from the committed production flexibility, unit-load responses, influence vectors and modes. No paper text, figures or external code copied.",
+  "source": "../reference.py, ../README.md",
+  "command": "python3 -I research/benchmarks/wang-der-kiureghian-2014/reference.py --write",
+  "files_sha256": {
+    "closed-form.json": "1b750947bea2b5dbc406cd26706a03c17ab472086f3ecdd004f1e37aeb6747c4"
+  }
+}

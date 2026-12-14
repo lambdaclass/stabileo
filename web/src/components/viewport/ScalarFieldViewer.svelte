@@ -35,6 +35,8 @@
   } from '../../lib/viewport3d/scene-setup';
   import { createFrameCoalescer } from '../../lib/viewport3d/frame-coalesce';
   import { drawAxisGizmoOn } from '../../lib/viewport3d/axis-gizmo';
+  import { sceneBackground } from '../../lib/three/selection-helpers';
+  import { setInkTheme } from '../../lib/theme/ink';
   import { type ScalarFieldMesh } from '../../lib/three/scalar-field-mesh';
   import { ScalarFieldScene } from '../../lib/three/scalar-field-scene';
   import type { ColourMap } from '../../lib/three/colour-maps';
@@ -51,6 +53,8 @@
     cellSize?: 2 | 3 | 4;
     /** Width in pixels of line elements. */
     lineWidth?: number;
+    /** Per-node offset out of the plane for line elements (world −Y at an elevation, +Z at a plan), for frames that are not planar. */
+    depth?: ArrayLike<number> | null;
     /** The field: one value per node, or per cell with `perCell`. */
     values: ArrayLike<number> | null;
     /** Default hides missing fields; geometry draws a neutral mesh without a legend. */
@@ -67,6 +71,8 @@
     colourMap?: ColourMap;
     /** Nodal displacements [ux0, uy0, ...] drawn at `deformScale`; null for the undeformed mesh. */
     displacement?: ArrayLike<number> | null;
+    /** With `depth`: one displacement per node out of the plane, drawn at `deformScale`. */
+    depthDisplacement?: ArrayLike<number> | null;
     deformScale?: number;
     showMesh?: boolean;
     /** Cells to leave out (for instance fully broken elements). */
@@ -91,6 +97,8 @@
     /** The global plane the data's (x, y) lies in, Z up: 'plan' is XY, 'elevation' is XZ (y becomes Z). */
     plane?: ScalarFieldPlane;
     showAxes?: boolean;
+    /** The camera a page opens with: 'plan' looks straight at the plane, 'orbit' obliquely (3D frames whose depth matters). */
+    initialProjection?: 'plan' | 'orbit';
     /** False drops the camera buttons, the viewer mark and the status bar; drag, wheel and keys still navigate. */
     chrome?: boolean;
   };
@@ -100,6 +108,7 @@
     cells,
     cellSize = 4,
     lineWidth = 3,
+    depth = null,
     values,
     displayMode = 'field',
     renderDiagnostics = import.meta.env.VITE_E2E === '1',
@@ -111,6 +120,7 @@
     bands = 0,
     colourMap = 'shell',
     displacement = null,
+    depthDisplacement = null,
     deformScale = 1,
     showMesh = true,
     hideCell = null,
@@ -127,6 +137,7 @@
     plane = 'plan',
     showAxes = true,
     chrome = true,
+    initialProjection = 'plan',
   }: Props = $props();
 
   const t = (key: string) => locale ? tAt(key, locale) : appT(key);
@@ -143,9 +154,10 @@
   let field = $state.raw<ScalarFieldMesh | null>(null);
   let mounted = $state(false);
   let ro: ResizeObserver | null = null;
+  let themeWatch: MutationObserver | null = null;
   let damping = 0;
   let pendingFit = true;
-  let projection = $state<'plan' | 'orbit'>('plan');
+  let projection = $state<'plan' | 'orbit'>(untrack(() => initialProjection));
   let menuOpen = $state(false);
   let pointer = $state<string | null>(null);
   let zoomText = $state<string>('—');
@@ -282,6 +294,16 @@
     controls.addEventListener('start', invalidate);
     renderer.domElement.addEventListener('pointermove', onPointerMove);
     mounted = true;
+    const root = container.ownerDocument.documentElement;
+    const paintTheme = () => {
+      const light = root.dataset.theme === 'light';
+      setInkTheme(light);
+      scene.background = new THREE.Color(sceneBackground(light, 'public'));
+      invalidate();
+    };
+    paintTheme();
+    themeWatch = new MutationObserver(paintTheme);
+    themeWatch.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
     ro = new ResizeObserver(resize);
     ro.observe(container);
     resize();
@@ -291,6 +313,7 @@
 
   onDestroy(() => {
     ro?.disconnect();
+    themeWatch?.disconnect();
     controls?.dispose();
     renderer?.dispose();
     renderer?.domElement.remove();
@@ -299,7 +322,7 @@
 
   $effect(() => {
     if (!mounted) return;
-    field = meshScene.rebuild(xy, cells, cellSize, lineWidth);
+    field = meshScene.rebuild(xy, cells, cellSize, lineWidth, depth);
     untrack(() => { resize(); fit(); });
     return () => meshScene.dispose();
   });
@@ -318,7 +341,7 @@
   });
   $effect(() => {
     if (!field) return;
-    field.setDisplacement(displacement, deformScale);
+    field.setDisplacement(displacement, deformScale, depthDisplacement);
     invalidate();
   });
   $effect(() => {
@@ -350,7 +373,7 @@
 <svelte:window onkeydown={event => { if (event.key === 'Escape' && menuOpen) { event.preventDefault(); closeMenu(); } }} />
 <div class="sfv-wrap">
   {#if toolbar}<div class="sfv-toolbar">{@render toolbar()}</div>{/if}
-  <div class="sfv-stage">
+  <div class="sfv viewport-container" style:height>
     {#if chrome}
     <div class="sfv-navigation">
       <div class="camera-controls">
@@ -362,7 +385,7 @@
           {#if menuOpen}
             <button class="cam-backdrop" onclick={closeMenu} aria-label={t('scalarViewer.close')} tabindex="-1"></button>
             <div class="cam-menu" bind:this={menu}>
-              <button class="cam-item" onclick={() => { closeMenu(); fit(); }}><span class="cam-glyph" aria-hidden="true">⤢</span><span>{t('scalarViewer.fit')}</span></button>
+              <button class="cam-item" onclick={() => { closeMenu(); fit(); }}><span class="cam-glyph" aria-hidden="true"><Icon name="fit" size={14} /></span><span>{t('scalarViewer.fit')}</span></button>
               <div class="cam-sep"></div>
               <button class="cam-item" class:on={projection === 'plan'} onclick={() => setProjection('plan')}><span class="cam-glyph" aria-hidden="true">⊤</span><span>{t('scalarViewer.plan')}</span></button>
               <button class="cam-item" class:on={projection === 'orbit'} onclick={() => setProjection('orbit')}><span class="cam-glyph" aria-hidden="true">◇</span><span>{t('scalarViewer.orbit')}</span></button>
@@ -370,20 +393,18 @@
           {/if}
         </div>
         <button class="sfv-mode" onclick={() => setProjection(projection === 'plan' ? 'orbit' : 'plan')} title={t('scalarViewer.switchProjection')} aria-label={t(projection === 'plan' ? 'scalarViewer.orbit' : 'scalarViewer.plan')}>{projection === 'plan' ? '2D' : '3D'}</button>
-        <button class="sfv-mode" onclick={() => fit()} title={t('scalarViewer.fit')} aria-label={t('scalarViewer.fit')}>⤢</button>
+        <button class="sfv-mode" onclick={() => fit()} title={t('scalarViewer.fit')} aria-label={t('scalarViewer.fit')}><Icon name="fit" size={16} /></button>
       </div>
     </div>
     {/if}
-    <div class="sfv viewport-container" style:height>
-      <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
-      <div class="sfv-canvas" bind:this={container} role="application" tabindex="0" onkeydown={onKey} aria-label={ariaLabel} title={t('scalarViewer.keyboard')} aria-describedby={keysId} aria-keyshortcuts={SCALAR_FIELD_SHORTCUTS}></div>
-      <span id={keysId} hidden>{t('scalarViewer.keyboard')}</span>
-      <canvas bind:this={gizmo} class="axis-gizmo" class:sfv-hidden={!showAxes} width="80" height="80" aria-hidden="true"></canvas>
-      {#if displayMode === 'field' && values && !geometryOnly}
-        <ContourLegend {title} {unit} min={range.min} max={range.max} {bands} footer={legendFooter} {colourMap} format={legendFormat} ariaLabel={`${title}${unit ? ` [${unit}]` : ''}: ${legendFormat(range.min, range.min, range.max, bands)} – ${legendFormat(range.max, range.min, range.max, bands)}`} />
-      {/if}
-      {#if chrome}<span class="sfv-mark">{t('scalarViewer.viewer')}</span>{/if}
-    </div>
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+    <div class="sfv-canvas" bind:this={container} role="application" tabindex="0" onkeydown={onKey} aria-label={ariaLabel} title={t('scalarViewer.keyboard')} aria-describedby={keysId} aria-keyshortcuts={SCALAR_FIELD_SHORTCUTS}></div>
+    <span id={keysId} hidden>{t('scalarViewer.keyboard')}</span>
+    <canvas bind:this={gizmo} class="axis-gizmo" class:sfv-hidden={!showAxes} width="80" height="80" aria-hidden="true"></canvas>
+    {#if displayMode === 'field' && values && !geometryOnly}
+      <ContourLegend {title} {unit} min={range.min} max={range.max} {bands} footer={legendFooter} {colourMap} format={legendFormat} ariaLabel={`${title}${unit ? ` [${unit}]` : ''}: ${legendFormat(range.min, range.min, range.max, bands)} – ${legendFormat(range.max, range.min, range.max, bands)}`} />
+    {/if}
+    {#if chrome}<span class="sfv-mark">{t('scalarViewer.viewer')}</span>{/if}
   </div>
   {#if chrome}
   <div class="status-bar sfv-status">
@@ -411,25 +432,20 @@
   .sfv-status :global(.status-value) { font-size: 12px; }
   .sfv-wrap {
     width: 100%;
-    background: var(--st-surface, #0f1e2b);
+    background: var(--st-surface);
     border: 1px solid var(--st-hair-strong, rgba(143, 163, 179, 0.38));
     border-radius: var(--st-radius-lg, 6px);
     overflow: hidden;
   }
   .sfv-navigation {
-    display: flex;
-    justify-content: flex-end;
-    padding: 6px;
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    z-index: 10;
   }
-  .sfv-navigation .camera-controls { position: relative; inset: auto; flex-direction: row; }
+  .sfv-navigation .camera-controls { position: relative; inset: auto; flex-direction: row; right: auto; }
   .sfv-navigation :global(button) { min-width: 44px; min-height: 44px; }
-  .sfv-stage { display: contents; }
-  @media (orientation: landscape) and (max-height: 500px) {
-    .sfv-stage { display: flex; flex: 1 1 auto; min-height: 0; }
-    .sfv-stage .sfv-navigation { order: 1; align-items: flex-start; }
-    .sfv-navigation .camera-controls { flex-direction: column; }
-    .sfv-stage .sfv { flex: 1 1 0; min-width: 0; }
-  }
+  .sfv-mode { display: inline-flex; align-items: center; justify-content: center; padding: 0; }
   .sfv-toolbar {
     padding: 0.4rem 0.5rem;
     border-bottom: 1px solid var(--st-hair, rgba(143, 163, 179, 0.22));

@@ -8,14 +8,15 @@
  *  - a waffle slab is meshed no coarser than its ribs, a solid one at its own size whatever ribs are on record;
  *  - a wall with a window is a plate with a hole, its mesh current.
  */
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, vi } from 'vitest';
 import * as wasmSolver from '../../../engine/wasm-solver';
 import { historyStore, modelStore, uiStore } from '../../../store';
 import { placeFrame, placeSlabs, placeWall } from '../build-on-grid';
 import { addPlateLoad, applyPlateMeshes, plateEntry, clearPlateMesh, physicalPlates, planPlateMesh, plateStatus, preparePlatesForAnalysis } from '../../../store/physical-plates';
 import { syncDefinedLoadsForAnalysis } from '../../../store/defined-loads';
 import { patchOwnDesignData } from '../../../store/design-data';
-import { plateLoops } from '../../physical/plate';
+import { plateLoops, plateSurfaceOf } from '../../physical/plate';
+import { physicalPlateProblems } from '../../physical/plate-analysis';
 import { physicalThickness } from '../../../store/physical';
 import { stripUnderWall, supportWallBase } from '../../foundation/generate';
 import type { AnalysisResults3D } from '../../../engine/types-3d';
@@ -76,7 +77,7 @@ describe('slabs placed by the building tool', () => {
     expect(Math.abs(atSolve.beam / meshedNow.beam - 1)).toBeLessThan(0.05);
   });
 
-  it('give their mesh back and take it again, the load following and each step undoable', () => {
+  it('give their mesh back and take it again, the load following, each step undoable, and no analysis without a mesh', () => {
     const id = build(true);
     const placed = census();
     preparePlatesForAnalysis();
@@ -91,8 +92,8 @@ describe('slabs placed by the building tool', () => {
     expect(held()).toBeCloseTo(5 * 6 * 5, 3);
     historyStore.undo();
     expect(census()).toEqual(placed);
-    const total = solve().reactions.reduce((s, r) => s + r.fz, 0);
-    expect(Math.abs(total)).toBeLessThan(1e-6);
+    syncDefinedLoadsForAnalysis();
+    expect(String(modelStore.solve3D(false, false, true))).toContain('L1');
   });
 
   it('are meshed no coarser than a waffle slab\'s ribs', () => {
@@ -148,6 +149,18 @@ describe('a slab panel meshed with its columns\' sections', () => {
     expect((modelStore.model.constraints ?? []).length).toBe(12);
   });
 
+  it('reads a mesh saved with its column sections inside the signature as current, for the plates and the analysis, and solves it', () => {
+    const id = build(true);
+    applyPlateMeshes([planPlateMesh(id, { element: 'quad', size: 0.5, pattern: 'free' })!]);
+    const groups = modelStore.model.groups!, g = groups.get(id)!, surface = plateSurfaceOf(g)!, m = surface.meshed!;
+    expect(m.footprints).toBeDefined();
+    const { footprints, ...rest } = m;
+    modelStore.model.groups = new Map(groups).set(id, { ...g, data: { ...g.data, surface: { ...surface, meshed: { ...rest, signature: `${m.signature}#fp:${footprints}` } } } });
+    expect(plateStatus(id)).toBe('current');
+    expect(physicalPlateProblems(modelStore.model).needsMesh).toEqual([]);
+    expect(solve().displacements.length).toBeGreaterThan(0);
+  });
+
   it('solves in equilibrium with a triangular mesh', () => {
     const id = build(true);
     const plan = planPlateMesh(id, { element: 'tri', size: 0.5, pattern: 'free' })!;
@@ -195,4 +208,37 @@ describe('walls placed by the building tool', () => {
     const r3 = solve();
     expect(r3.reactions.length).toBeGreaterThan(2);
   });
+});
+
+it.each([false, true])('known wrong result: #2670 reports shells retained by a refused plate conversion with deferral %s', async meshAtSolve => {
+  const converter = await import('../../../store/plates-from-shells');
+  const spy = vi.spyOn(converter, 'platesFromShells').mockReturnValueOnce([]);
+  try {
+    modelStore.clear(); historyStore.clear(); uiStore.analysisMode = 'pro';
+    placeFrame(grid, { x: ['x0', 'x1'], y: ['y0', 'y1'], levels: ['N0', 'N1'], columns: S, beamsX: S, beamsY: S }, {});
+    const r = placeSlabs(grid, { levels: ['N1'], thickness: 0.15, materialId: 1, meshSize: 1, meshAtSolve });
+    expect(spy).toHaveBeenCalledOnce();
+    expect(r.created).toBe(0);
+    expect(r.refused).toBe('plateConversion');
+    expect(r.shells).toBe(modelStore.quads.size + modelStore.plates.size);
+    expect(r.shells).toBeGreaterThan(0);
+  } finally {
+    spy.mockRestore();
+  }
+});
+
+it('reports both a converted level and the retained mesh at another level', async () => {
+  const converter = await import('../../../store/plates-from-shells');
+  const spy = vi.spyOn(converter, 'platesFromShells').mockReturnValueOnce([]);
+  try {
+    modelStore.clear(); historyStore.clear(); uiStore.analysisMode = 'pro';
+    const two = { ...grid, levels: [...grid.levels, { id: 'N2', name: 'N2', z: 6 }] };
+    placeFrame(two, { x: ['x0', 'x1'], y: ['y0', 'y1'], levels: ['N0', 'N2'], columns: S, beamsX: S, beamsY: S }, {});
+    const result = placeSlabs(two, { levels: ['N1', 'N2'], thickness: 0.15, materialId: 1, meshSize: 1, meshAtSolve: true });
+    expect(result).toMatchObject({ created: 1, refused: 'plateConversion' });
+    expect(result.shells).toBeGreaterThan(0);
+    expect(result.shells).toBe(modelStore.quads.size + modelStore.plates.size);
+  } finally {
+    spy.mockRestore();
+  }
 });

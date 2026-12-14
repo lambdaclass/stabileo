@@ -1,0 +1,39 @@
+{
+  "id": "wall-vertical-bar-spacing",
+  "date": "2026-11-29",
+  "prs": [
+    2670
+  ],
+  "area": "design",
+  "when": {
+    "any": [
+      "savedWallDesign"
+    ]
+  },
+  "title": {
+    "en": "Wall vertical bars at the adopted spacing",
+    "es": "Barras verticales de muros a la separación adoptada",
+    "pt": "Barras verticais de paredes no espaçamento adotado",
+    "de": "Vertikalstäbe von Wänden im gewählten Abstand",
+    "fr": "Barres verticales des voiles à l’espacement retenu",
+    "tr": "Perde düşey donatısı seçilen aralıkta",
+    "hu": "Falak függőleges vasai a választott osztásközzel",
+    "it": "Barre verticali della parete al passo adottato",
+    "zh": "墙竖向钢筋按采用间距布置"
+  },
+  "explanation": {
+    "en": "Rerun wall design and regenerate detailing. Vertical bars were counted from the wall length but laid between the end bars, so they could sit wider apart than the adopted spacing; the bar count now keeps every gap within it.",
+    "es": "Repita el diseño del muro y regenere los detalles. Las barras verticales se contaban con el largo del muro pero se colocaban entre las barras extremas, y podían quedar más separadas que lo adoptado; ahora ningún intervalo supera la separación adoptada.",
+    "pt": "Refaça o dimensionamento e o detalhamento das paredes. As barras verticais eram contadas pelo comprimento da parede mas colocadas entre as barras extremas, podendo ficar mais afastadas que o adotado; agora nenhum intervalo excede o espaçamento adotado.",
+    "de": "Wandbemessung und Bewehrungsdetails erneuern. Die Vertikalstäbe wurden über die Wandlänge gezählt, aber zwischen den Randstäben verteilt und lagen so weiter auseinander als gewählt. Jetzt überschreitet kein Abstand den gewählten Wert.",
+    "fr": "Recalculez le voile et régénérez les plans. Les barres verticales étaient comptées sur la longueur du voile mais réparties entre les barres d’extrémité, et pouvaient être plus espacées que prévu ; aucun intervalle ne dépasse plus l’espacement retenu.",
+    "tr": "Perde tasarımını ve detaylarını yenileyin. Düşey donatı perde boyuna göre sayılıp uç donatılar arasına yerleştiriliyordu ve seçilen aralıktan daha seyrek kalabiliyordu. Artık hiçbir aralık seçilen değeri aşmaz.",
+    "hu": "Számítsa újra a falat és a vasalási terveket. A függőleges vasakat a fal hosszából számolta, de a szélső vasak közé osztotta el, így ritkábban kerülhettek a választottnál. Most egyik osztásköz sem haladja meg a választott értéket.",
+    "it": "Rieseguire il progetto della parete e rigenerare i dettagli costruttivi. Le barre verticali venivano contate in base alla lunghezza della parete ma disposte tra le barre di estremità, quindi potevano trovarsi a distanza maggiore del passo adottato; ora il numero di barre mantiene ogni intervallo entro tale passo.",
+    "zh": "请重新计算墙体并生成配筋详图。竖向钢筋原按墙长计数、却布置在两端钢筋之间，间距可能大于采用值；现在任何间距都不超过采用值。"
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-wall-vertical-bar-spacing.md",
+    "heading": "Wall vertical bars at the adopted spacing"
+  }
+}

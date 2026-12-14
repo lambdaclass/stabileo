@@ -1,0 +1,9 @@
+{
+  "what": "Reference values used by the page, written from the engine-owned case file; not transcribed paper data.",
+  "source": "engine/tests/benchmarks/shell_obstacle_course.json; ../README.md",
+  "command": "node research/benchmarks/shell-obstacle-course/wasm/check.mjs <native results directory> --write",
+  "date": "2026-11-28",
+  "files_sha256": {
+    "references.json": "310b278a7d9a11d3eba03ff71a9389a6a0fcefc1dcb3bc91914c0ec991396055"
+  }
+}

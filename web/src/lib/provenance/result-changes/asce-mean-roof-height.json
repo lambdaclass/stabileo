@@ -1,0 +1,39 @@
+{
+  "id": "asce-mean-roof-height",
+  "date": "2026-11-29",
+  "prs": [
+    2670
+  ],
+  "area": "loads",
+  "when": {
+    "any": [
+      "usRoofWind"
+    ]
+  },
+  "title": {
+    "en": "ASCE wind pressure at mean roof height",
+    "es": "Presión de viento ASCE a la altura media del techo",
+    "pt": "Pressão do vento ASCE na altura média do telhado",
+    "de": "ASCE-Winddruck auf mittlerer Dachhöhe",
+    "fr": "Pression de vent ASCE à la hauteur moyenne de toiture",
+    "tr": "Ortalama çatı yüksekliğinde ASCE rüzgâr basıncı",
+    "hu": "ASCE szélnyomás az átlagos tetőmagasságban",
+    "it": "Pressione del vento ASCE all’altezza media della copertura",
+    "zh": "平均屋面高度处的 ASCE 风压"
+  },
+  "explanation": {
+    "en": "Regenerate ASCE wind cases for pitched roofs. The reference pressure now uses the mean of eave and peak height above the base.",
+    "es": "Regenere los casos de viento ASCE de techos inclinados. La presión de referencia usa el promedio de las alturas del alero y la cumbrera sobre la base.",
+    "pt": "Gere novamente os casos de vento ASCE em telhados inclinados. A pressão de referência usa a média das alturas do beiral e da cumeeira acima da base.",
+    "de": "ASCE-Windlastfälle für geneigte Dächer neu erzeugen. Der Bezugsdruck verwendet das Mittel aus Trauf- und Firsthöhe über der Basis.",
+    "fr": "Régénérez les cas de vent ASCE des toits inclinés. La pression de référence utilise la moyenne des hauteurs de l’égout et du faîtage au-dessus de la base.",
+    "tr": "Eğimli çatılar için ASCE rüzgâr yüklerini yeniden oluşturun. Referans basınçta saçak ve mahyanın tabandan yüksekliklerinin ortalaması kullanılır.",
+    "hu": "Generálja újra a ferde tetők ASCE széltehereseteit. A referencianyomás az eresz és a gerinc alap feletti magasságának átlagát használja.",
+    "it": "Rigenerare i casi di vento ASCE per le coperture inclinate. La pressione di riferimento ora usa la media tra l’altezza di gronda e quella di colmo rispetto alla base.",
+    "zh": "请重新生成坡屋面的 ASCE 风荷载工况。参考风压采用檐口和屋脊相对基底高度的平均值。"
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-asce-mean-roof-height.md",
+    "heading": "ASCE wind pressure at mean roof height"
+  }
+}

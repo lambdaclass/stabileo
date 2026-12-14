@@ -1,0 +1,54 @@
+{
+  "checks": [
+    {
+      "id": "timoshenko-80",
+      "metric": "largest relative error, modes 1-5, L/h 4 to 32, 80 elements",
+      "observed": 0.0005948059829366525,
+      "passed": true,
+      "tolerance": 0.001
+    },
+    {
+      "id": "euler-40",
+      "metric": "largest relative error without shear or rotary inertia, 40 elements",
+      "observed": 0.000016442502542840654,
+      "passed": true,
+      "tolerance": 0.0001
+    },
+    {
+      "id": "shear-80",
+      "metric": "largest relative error with shear only, 80 elements",
+      "observed": 0.0007114973558636373,
+      "passed": true,
+      "tolerance": 0.001
+    },
+    {
+      "id": "rotary-80",
+      "metric": "largest relative error with rotary inertia only, 80 elements",
+      "observed": 0.0005088565378330898,
+      "passed": true,
+      "tolerance": 0.001
+    },
+    {
+      "id": "order-mode1",
+      "metric": "|observed convergence order - 2|, 40 to 80 elements, L/h 4",
+      "observed": 0.0010179115063415622,
+      "passed": true,
+      "tolerance": 0.1
+    },
+    {
+      "id": "order-mode5",
+      "metric": "|observed convergence order - 2|, 40 to 80 elements, L/h 4",
+      "observed": 0.009203195568636469,
+      "passed": true,
+      "tolerance": 0.1
+    },
+    {
+      "id": "shear-over-rotary",
+      "metric": "|engine / closed-form| - 1 of the shear over rotary-inertia correction, mode 1, L/h 32",
+      "observed": 0.0000769114144187899,
+      "passed": true,
+      "tolerance": 0.01
+    }
+  ],
+  "observations": {}
+}

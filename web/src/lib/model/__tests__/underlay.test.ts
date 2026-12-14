@@ -63,3 +63,18 @@ describe('a background drawing', () => {
     expect(modelStore.underlays).toEqual([u]);
   });
 });
+
+describe('a drawing\'s extent', () => {
+  it('is read from its segments once: the model\'s proxies make every read count on a plan of thousands of lines', async () => {
+    const { underlayExtent } = await import('../underlay');
+    const raw = [0, 0, 10, 5, -2, 3, 4, 8];
+    let reads = 0;
+    const segments = new Proxy(raw, { get(t, k) { if (typeof k === 'string' && /^\d+$/.test(k)) reads++; return Reflect.get(t, k); } });
+    expect(underlayExtent(segments)).toEqual({ minX: -2, minY: 0, maxX: 10, maxY: 8 });
+    const first = reads;
+    expect(first).toBe(8);
+    expect(underlayExtent(segments)).toEqual({ minX: -2, minY: 0, maxX: 10, maxY: 8 });
+    expect(reads, 'the second time, none').toBe(first);
+    expect(underlayExtent([1, 1, 2, 2]), 'another drawing is its own').toEqual({ minX: 1, minY: 1, maxX: 2, maxY: 2 });
+  });
+});
