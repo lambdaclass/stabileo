@@ -104,6 +104,7 @@ web/src/lib/store/file.ts: switch (result.failure?.kind) {
 ## Matches text Stabileo does not write (backend validation messages, GitHub Actions logs, browser and runtime errors, git subjects): there is no code to key on.
 web/src/lib/ai/providers/anthropic.ts: if (err instanceof Anthropic.AnthropicError && /stream ended without|stream has ended/.test(err.message)) return new AiProviderError('truncated');
 web/src/lib/ai/providers/openai.ts: if (err instanceof OpenAI.OpenAIError && STREAM_CUT.test(err.message)) return new AiProviderError('truncated');
+web/src/lib/ai/providers/types.ts: if (err instanceof TypeError && /fetch|network|load failed|terminated|aborted|reset/i.test(message ?? '')) return new AiProviderError('connection', undefined, shortDetail(message, apiKey));
 .github/scripts/revert-check.py: if not lines or not re.fullmatch(r'[0-9a-f]{40,64}', lines[0]):
 .github/scripts/select-ci.py: if SLOW_TAG.search(source):
 .github/scripts/select-ci.py: for spec in IMPORT.findall(source):
