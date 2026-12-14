@@ -300,6 +300,21 @@ function toBuildResponse(outcome: ToolOutcome, raw: string, meta: ReviewMeta): B
   return { snapshot: null, message: outcome.message, rawAiResponse: raw, meta };
 }
 
+export const BUILD_MAX_TOKENS = 64000;
+
+export const CUT_OFF_RETRY = 'Your previous answer to this request reached the output limit before it was complete, so none of it was used. Answer again, much shorter: use a generator if one fits; with create_model, write one repeating sector or bay and copy it with repeat, use longer panels and only the members that carry load; keep the interpretation to two sentences.';
+
+/** A build cut off at the output limit is asked once more, shorter, rather than lost. */
+async function completeWithinLimit(creds: AiCredentials, req: LlmRequest): Promise<LlmResponse> {
+  try {
+    return await complete(creds, req);
+  } catch (err) {
+    if (!(err instanceof AiProviderError && err.kind === 'truncated') || req.signal?.aborted) throw err;
+  }
+  const messages = req.messages.map((m, i) => (i === req.messages.length - 1 ? { ...m, content: `${m.content}\n\n${CUT_OFF_RETRY}` } : m));
+  return complete(creds, { ...req, messages });
+}
+
 export async function buildModel(
   creds: AiCredentials,
   description: string,
@@ -333,16 +348,17 @@ export async function buildModel(
   const { system, context } = buildPromptParts(sanitizeLocale(locale), mode, modelContext, current, axesStore.frame, pro);
   const conversation = buildConversation(description, messages, solverDiagnostics, opts.images);
   checkPromptSize(system, context + conversation.map((m) => m.content).join(''));
-  const resp = await complete(creds, {
+  const request: LlmRequest = {
     system,
     ...(context ? { context: context.trim() } : {}),
     messages: conversation,
-    maxTokens: 32000,
+    maxTokens: BUILD_MAX_TOKENS,
     tools: toolDefinitions(mode, current !== undefined, pro),
     signal,
     effort: 'medium',
     onProgress: opts.onProgress,
-  });
+  };
+  const resp = await completeWithinLimit(creds, request);
   let built: BuildModelResponse;
   try {
     built = buildFromResponse(resp, mode, current, pro);

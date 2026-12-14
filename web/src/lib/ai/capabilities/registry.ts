@@ -6,6 +6,7 @@ import { systemToolDefinition } from '../knowledge/system-tool';
 import { compareToolDefinition } from './compare';
 import { askToolDefinition } from './ask';
 import { SECTIONS } from './sections';
+import { REPEAT_SCHEMA } from './repeat';
 
 export type AnalysisMode = '2d' | '3d';
 
@@ -274,6 +275,7 @@ const CREATE_MODEL_SCHEMA: Record<string, unknown> = {
       type: { type: 'string' },
       data: { type: 'object' },
     }, required: ['type', 'data'] } },
+    repeat: REPEAT_SCHEMA,
     interpretation: INTERPRETATION,
   },
   required: ['analysisMode', 'nodes', 'elements', 'materials', 'sections', 'supports', 'interpretation'],

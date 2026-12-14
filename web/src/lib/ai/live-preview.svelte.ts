@@ -1,5 +1,7 @@
 import type { Fragment } from '../model/edit/fragment';
 import { is3DWorkspace } from '../utils/workspace';
+import { applyRepeat, parseRepeat } from './capabilities/repeat';
+import { MAX_CREATE_MODEL_ENTRIES } from './capabilities/actions';
 
 /** Lines and outlines to draw, enough for the ghost: node positions, members by their ends, shells by their corners. */
 export interface PreviewGeometry {
@@ -151,7 +153,26 @@ function freeModel(input: Record<string, unknown>): PreviewGeometry {
     const e = obj(raw);
     if (e && num(e.nodeI) && num(e.nodeJ) && ids.has(e.nodeI) && ids.has(e.nodeJ)) g.elements.push({ nodeI: e.nodeI, nodeJ: e.nodeJ });
   }
-  return g;
+  return repeated(g, input.repeat);
+}
+
+function repeated(g: PreviewGeometry, raw: unknown): PreviewGeometry {
+  if (raw === undefined) return g;
+  try {
+    const out = applyRepeat({
+      nodes: g.nodes.map((n) => [n.id, { ...n }]),
+      elements: g.elements.map((e, i) => [i + 1, { ...e }]),
+      supports: [],
+      loads: [],
+    }, parseRepeat(raw, true), true, MAX_CREATE_MODEL_ENTRIES);
+    return {
+      ...g,
+      nodes: out.nodes.map(([id, d]) => ({ id, x: Number(d.x), y: Number(d.y), z: Number(d.z ?? 0) })),
+      elements: out.elements.map(([, d]) => ({ nodeI: Number(d.nodeI), nodeJ: Number(d.nodeJ) })),
+    };
+  } catch {
+    return g;
+  }
 }
 
 /** What a tool input written so far already places, or null for a tool with nothing to draw before it is complete. */

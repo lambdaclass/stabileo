@@ -35,7 +35,7 @@ export interface ActionParams {
   edit_model: EditModelParams;
   create_model: {
     analysis_mode: string; nodes: unknown[]; elements: unknown[]; materials: unknown[];
-    sections: unknown[]; supports: unknown[]; loads?: unknown[];
+    sections: unknown[]; supports: unknown[]; loads?: unknown[]; repeat?: unknown[];
   };
   unsupported: Record<string, never>;
 }
@@ -77,7 +77,7 @@ const SPECS: Record<ActionName, Field[]> = {
   create_model: [
     [ 'analysis_mode', 'string', true, ['analysisMode'] ],
     req('nodes', 'value[]'), req('elements', 'value[]'), req('materials', 'value[]'),
-    req('sections', 'value[]'), req('supports', 'value[]'), opt('loads', 'value[]'),
+    req('sections', 'value[]'), req('supports', 'value[]'), opt('loads', 'value[]'), opt('repeat', 'value[]'),
   ],
   unsupported: [],
 };

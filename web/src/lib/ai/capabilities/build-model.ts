@@ -4,7 +4,8 @@ import { COMPARE_TOOL, parseCompare, type CompareSpec } from './compare';
 import { selectionSection } from '../selection-prompt';
 import type { ConversationMessage, ModelContext, SolverDiagnosticMsg } from '../client';
 import { gravityLabel, signedLabel, userAxisAlong, planeSigns, type AxesFrame } from '../../axes/frame';
-import { type BuildAction, isEdit, isPlainObject, parseAction, parseActionResponse, validateAction } from './actions';
+import { type BuildAction, MAX_CREATE_MODEL_ENTRIES, isEdit, isPlainObject, parseAction, parseActionResponse, validateAction } from './actions';
+import { applyRepeat, parseRepeat } from './repeat';
 import { applyEdit } from './edit-executor';
 import { modelEditCounts } from './edit-model';
 import { generatedSummary, parseParametric, type GeneratedSpec } from './parametric';
@@ -13,7 +14,7 @@ import { executeAction } from './generators';
 import {
   AiActionError, MAX_LIST_LEN, MAX_MESSAGES, checkListLen, checkText, localeVoice, promptLabel, promptLine, sanitizeLocale,
 } from './limits';
-import { type AnalysisMode, CREATE_BUILDING_TOOL, CREATE_BUILDING_ON_PLAN_TOOL, promptText } from './registry';
+import { type AnalysisMode, CREATE_BUILDING_TOOL, CREATE_BUILDING_ON_PLAN_TOOL, isSpaceProtocol, promptText } from './registry';
 import { validateSnapshot } from './validate-snapshot';
 import { asU64 } from './snapshot-json';
 import { lookupSection } from './sections';
@@ -222,6 +223,7 @@ Rules for create_model:
 - For 2D: nodes have x, y where y = vertical (up). Nodal loads use fx/fz/my (Z-up convention). Gravity = negative fz. Downward loads use negative fz.
 - For 3D: nodes have x, y, z where z = elevation (up). Gravity = negative z. Downward loads use negative fz.
 - Model every member the structure needs to carry its loads to the supports, with realistic geometry: a stadium needs columns, tiers and roof trusses with diagonals; a bridge needs deck, piers and cables or trusses. A large regular structure is better made with a generator than written member by member.
+- Your answer has an output limit, and a model past a few hundred members does not fit in it when written member by member. When the structure repeats (equal sectors of a radial or polygonal roof, equal bays, equal frames), write one sector or bay and copy it with repeat. Otherwise keep it within about 400 members with longer panels and only the members that carry load.
 - Use realistic dimensions in meters (e.g. stadium ~60-100m wide, bridge ~30-80m span, tower ~20-50m tall)
 
 For everything else (greetings, questions, explanations, advice, any topic), reply in plain text: the chat shows it as written, so no Markdown (no asterisks, headings or tables).
@@ -266,12 +268,15 @@ function withLoadIds(loads: unknown[]): unknown[] {
 }
 
 function assembleCreateModel(p: Extract<BuildAction, { action: 'create_model' }>['params']): Record<string, unknown> {
-  const nodes = toTuples(p.nodes);
-  const elements = toTuples(p.elements);
+  const space = isSpaceProtocol(p.analysis_mode);
+  const { nodes, elements, supports, loads } = applyRepeat(
+    { nodes: toTuples(p.nodes) as never, elements: toTuples(p.elements) as never, supports: toTuples(p.supports) as never, loads: withLoadIds(p.loads ?? []) },
+    parseRepeat(p.repeat, space),
+    space,
+    MAX_CREATE_MODEL_ENTRIES,
+  );
   const materials = toTuples(p.materials);
   const sections = toTuples(p.sections);
-  const supports = toTuples(p.supports);
-  const loads = withLoadIds(p.loads ?? []);
   const snapshot = {
     analysisMode: p.analysis_mode,
     nodes, elements, materials, sections, supports, loads,
@@ -362,7 +367,9 @@ function outcomeFromAction(action: BuildAction, interpretation: string, current:
   if (action.action === 'unsupported') return { kind: 'refusal', message: interpretation };
   validateAction(action);
   const snapshot = runAction(action, current);
-  const summary = actionSummary(action);
+  const summary = action.action === 'create_model' && Array.isArray(snapshot.nodes) && Array.isArray(snapshot.elements)
+    ? tp('ai.sum.custom', { nodes: snapshot.nodes.length, elements: snapshot.elements.length })
+    : actionSummary(action);
   return {
     kind: 'snapshot',
     snapshot,
