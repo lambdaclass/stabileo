@@ -149,7 +149,7 @@ def limits(case, variant):
     else:
         core_top, outer = conf["dc"] / 2000.0, case["input"]["depth"] / 2000.0
     if variant == "confined":
-        return core_top, -mats[0]["eps_cu"]
+        return core_top, -conf["epsCU"]
     return outer, -mats[1]["eps_sp"]
 
 

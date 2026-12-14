@@ -16,7 +16,7 @@
  "spallingStrain": 0.005,
  "length": 1.0,
  "springFactor": 10.0,
- "axialFactor": 1.0,
+ "axialFactor": 4.0,
  "mesh": {
   "coreRings": 8,
   "coverRings": 4,
@@ -2516,8 +2516,7 @@
       "type": "concrete_mander",
       "fco": 30.0,
       "fcc": 40.161677761,
-      "eps_co": 0.002,
-      "eps_cu": 0.0222866334648
+      "eps_co": 0.002
      },
      {
       "type": "concrete_mander",
@@ -2557,7 +2556,7 @@
     ]
    },
    "rotationalSpring": 2001471.62758,
-   "axialSpring": 8610897.18901,
+   "axialSpring": 34443588.756,
    "initialEA": 8610897.18901,
    "initialEI": 200147.162758
   },
@@ -5356,8 +5355,7 @@
       "type": "concrete_mander",
       "fco": 30.0,
       "fcc": 41.241954482,
-      "eps_co": 0.002,
-      "eps_cu": 0.0380946914244
+      "eps_co": 0.002
      },
      {
       "type": "concrete_mander",
@@ -5397,7 +5395,7 @@
     ]
    },
    "rotationalSpring": 2183300.03806,
-   "axialSpring": 7114953.16264,
+   "axialSpring": 28459812.6505,
    "initialEA": 7114953.16264,
    "initialEI": 218330.003806
   }

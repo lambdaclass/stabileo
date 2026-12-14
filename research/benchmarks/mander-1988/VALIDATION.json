@@ -45,7 +45,7 @@
     {
       "id": "circular-hoop-fracture",
       "metric": "circular column at the reference's curvature of first hoop fracture: |engine strain at the core edge + eps_cu| / eps_cu",
-      "observed": 3.94e-10,
+      "observed": 4.31e-10,
       "passed": true,
       "tolerance": 1e-6
     },
@@ -59,7 +59,7 @@
     {
       "id": "circular-unconfined-axial",
       "metric": "circular column, core without confinement, the same states: largest |engine axial force + axial load| / axial load",
-      "observed": 6.22e-10,
+      "observed": 6.23e-10,
       "passed": true,
       "tolerance": 1e-6
     },
@@ -73,7 +73,7 @@
     {
       "id": "rectangular-confined-axial",
       "metric": "rectangular column, confined core, the same states: largest |engine axial force + axial load| / axial load",
-      "observed": 1.567e-9,
+      "observed": 1.566e-9,
       "passed": true,
       "tolerance": 1e-6
     },
@@ -87,7 +87,7 @@
     {
       "id": "rectangular-hoop-fracture",
       "metric": "rectangular column at the reference's curvature of first hoop fracture: |engine strain at the core edge + eps_cu| / eps_cu",
-      "observed": 2.05e-10,
+      "observed": 2.08e-10,
       "passed": true,
       "tolerance": 1e-6
     },
@@ -101,7 +101,7 @@
     {
       "id": "rectangular-unconfined-axial",
       "metric": "rectangular column, core without confinement, the same states: largest |engine axial force + axial load| / axial load",
-      "observed": 7.15e-10,
+      "observed": 7.16e-10,
       "passed": true,
       "tolerance": 1e-6
     }

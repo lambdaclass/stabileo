@@ -33,7 +33,7 @@ STEEL = {"es": 200000.0, "fy": 420.0, "hardening": 0.01}
 EPS_SP = 0.005
 LENGTH = 1.0
 SPRING_FACTOR = 10.0
-AXIAL_FACTOR = 1.0
+AXIAL_FACTOR = 4.0
 ROWS = ["0.02", "0.06", "0.10", "0.14", "0.18", "0.22", "0.26"]
 MESH = {"coreRings": 8, "coverRings": 4, "sectors": 32, "coreColumns": 8, "coreRows": 20, "coverLayers": 4}
 
@@ -271,7 +271,7 @@ def fibers(case, conf):
 def materials(case, conf, confined):
     fco = case["fco"]
     cover = {"type": "concrete_mander", "fco": fco, "fcc": fco, "eps_co": EQ["epsCo"], "eps_sp": EPS_SP}
-    core = {"type": "concrete_mander", "fco": fco, "fcc": conf["fcc"], "eps_co": EQ["epsCo"], "eps_cu": conf["epsCU"]} if confined else cover
+    core = {"type": "concrete_mander", "fco": fco, "fcc": conf["fcc"], "eps_co": EQ["epsCo"]} if confined else cover
     steel = {"type": "steel_bilinear", "e": STEEL["es"], "fy": STEEL["fy"], "hardening_ratio": STEEL["hardening"]}
     return [core, cover, steel]
 
