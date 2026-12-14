@@ -60,6 +60,10 @@
 
   const fill = (s: string, v: Record<string, string>) => s.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m);
   const cm = (v: number, dp = 1) => num(100 * v, { dp });
+  const pct = (v: number) => {
+    const n = num(100 * v, { dp: 2 });
+    return publicI18n.locale === 'tr' ? `%${n}` : ['hu', 'zh', 'ja', 'ko'].some((l) => l === publicI18n.locale) ? `${n}%` : `${n} %`;
+  };
   const row = (id: string) => published.checks.find((c) => c.id === id)!;
   const printed = paperData.example.printed;
   const paperCap = capacity(replayPush('paper'));
@@ -229,7 +233,7 @@
     };
   });
 
-  const viewBox = $derived<[number, number, number, number]>(narrow ? [-1.5, -1.2, 17.5, 14] : [-1.5, -1, 16.5, 14]);
+  const viewBox = $derived<[number, number, number, number]>(narrow ? [-7.2, -6, 17.2, 14.2] : [-1.5, -1, 16.5, 14]);
   const isDefault = $derived(params.pattern === DEFAULT.pattern && params.ag === DEFAULT.ag && params.tc === DEFAULT.tc);
   const mus = DUCTILITIES.map((m) => num(m, {})).join(', ');
 </script>
@@ -321,7 +325,7 @@
         <LineChart series={driftSeries} dataTable xLabel={t.driftX} yLabel={t.driftY} height={260} nearest="xy" />
         <div class="rs-table-scroll"><table class="drifts" data-testid="drifts">
           <thead><tr><th>{t.driftTable.storey}</th><th>{t.driftTable.drift}</th><th>{t.driftTable.ratio}</th></tr></thead>
-          <tbody>{#each [3, 2, 1, 0] as s (s)}<tr><td>{s + 1}</td><td data-testid={`drift-${s + 1}`}>{cm(fl.drifts[s], 2)}</td><td>{num(100 * fl.drifts[s] / (HEIGHTS[s + 1] - HEIGHTS[s]), { dp: 2 })} %</td></tr>{/each}</tbody>
+          <tbody>{#each [3, 2, 1, 0] as s (s)}<tr><td>{s + 1}</td><td data-testid={`drift-${s + 1}`}>{cm(fl.drifts[s], 2)}</td><td>{pct(fl.drifts[s] / (HEIGHTS[s + 1] - HEIGHTS[s]))}</td></tr>{/each}</tbody>
         </table></div>
         <p class="hint">{t.driftNote}</p>
       </section>
