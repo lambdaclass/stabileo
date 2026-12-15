@@ -273,6 +273,8 @@ pub enum EffectiveError {
     LipOutsideTable,
     /// Z sections in weak-axis bending: principal axes, not covered here.
     ZedWeakAxis,
+    /// The neutral axis of the effective section did not settle.
+    NotConverged,
 }
 
 fn slice(f: &Flat, pieces: &[(f64, f64)]) -> Vec<Seg> {
@@ -330,6 +332,7 @@ pub fn effective_in_bending(g: &CfGeometry, outline: &Outline, bending: Bending,
     let mut converged = false;
     let mut iterations = 0;
     let (mut fc, mut ft) = (0.0, 0.0);
+    let mut last_step = f64::INFINITY;
     for it in 0..200 {
         iterations = it + 1;
         let yc = u_top - na;
@@ -348,12 +351,16 @@ pub fn effective_in_bending(g: &CfGeometry, outline: &Outline, bending: Bending,
         let m = assemble(outline, &elements);
         let na_new = centroid_u(&m);
         i_eff = axis_i(&m);
-        if (na_new - na).abs() < 1e-10 * g.h.max(g.b) {
+        last_step = (na_new - na).abs();
+        if last_step < 1e-10 * g.h.max(g.b) {
             na = na_new;
             converged = true;
             break;
         }
         na = 0.5 * na + 0.5 * na_new;
+    }
+    if !converged && !(last_step < 1e-6 * g.h.max(g.b)) {
+        return Err(EffectiveError::NotConverged);
     }
     let m = assemble(outline, &elements);
     let i = axis_i(&m);
@@ -406,8 +413,8 @@ fn reduce_elements(
             (Bending::WeakWebCompressed, Part::TopFlange | Part::BottomFlange) => {
                 if lipped {
                     gradient_stiffened(f.part, w, t, s_from, s_to, g.b, g.h, e)
-                } else if s_to > 0.0 {
-                    uniform_unstiffened(f.part, w, t, s_from, e, Rule::UnstiffenedGradient)
+                } else if s_from.max(s_to) > 0.0 {
+                    uniform_unstiffened(f.part, w, t, s_from.max(s_to), e, Rule::UnstiffenedGradient)
                 } else {
                     ElementResult::full(f.part, w, s_from)
                 }

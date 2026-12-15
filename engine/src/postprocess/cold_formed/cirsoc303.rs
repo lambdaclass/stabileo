@@ -24,6 +24,8 @@ pub const PHI_B_LTB: f64 = 0.90;
 pub const PHI_V: f64 = 0.95;
 pub const PHI_T_COMBINED: f64 = 0.95;
 const TINY: f64 = 1e-6;
+/// An axial force below this, kN, is solver round-off on a member that carries none.
+const AXIAL_LOADED: f64 = 1e-3;
 
 pub enum P {
     N(f64, i32),
@@ -399,6 +401,7 @@ fn effective_error(e: EffectiveError) -> Msg {
     match e {
         EffectiveError::LipOutsideTable => msg("refuse.lipOutsideTable", &[]),
         EffectiveError::ZedWeakAxis => msg("refuse.zedWeakAxis", &[]),
+        EffectiveError::NotConverged => msg("refuse.notConverged", &[]),
     }
 }
 
@@ -553,8 +556,12 @@ fn r_method_violation(c: &Ctx, continuous: bool, span_ratio: Option<f64>) -> Opt
     if c.m.length > 10.0 {
         return Some(msg("c313.span", &[("L", n(c.m.length, 2))]));
     }
-    if continuous && span_ratio.is_some_and(|r| r > 1.2) {
-        return Some(msg("c313.spanRatio", &[("ratio", n(span_ratio.unwrap(), 2))]));
+    if continuous {
+        match span_ratio {
+            Some(r) if r <= 1.2 => {}
+            Some(r) => return Some(msg("c313.spanRatio", &[("ratio", n(r, 2))])),
+            None => return Some(msg("c313.spanRatioUnknown", &[])),
+        }
     }
     if c.m.fy > 410.0 {
         return Some(msg("c313.fy", &[("Fy", n(c.m.fy, 0))]));
@@ -723,6 +730,9 @@ fn web_crippling(c: &Ctx, b: &Bearing, st: &mut Steps) -> Result<(f64, f64), Msg
     let g = &c.g;
     let (t, r, h) = (g.t, g.r, g.flat_web());
     let end = b.position == BearingPosition::End;
+    if g.shape == CfShape::Z && !g.lipped() {
+        return Err(msg("refuse.cripplingZedUnstiffened", &[]));
+    }
     let k = crippling_coefficients(g.shape, b.fastened, g.lipped(), b.two_flange, end).ok_or_else(|| msg("refuse.cripplingFastenedUnstiffened", &[]))?;
     let (ht, nt, nh, rt) = (h / t, b.n_mm / t, b.n_mm / h, r / t);
     if ht > 200.0 || nt > 210.0 || nh > 2.0 || b.n_mm < 20.0 {
@@ -806,6 +816,9 @@ pub fn check_member(input: &Cirsoc303CheckInput) -> Cirsoc303CheckResult {
     if !(m.fy > 0.0) || !(m.length > 0.0) {
         return refused_result(msg("refuse.material", &[]), notes);
     }
+    if input.demands.is_empty() {
+        return refused_result(msg("refuse.noDemands", &[]), notes);
+    }
     let gross = outline.gross(&g);
     let c = Ctx { m, g, outline, gross };
 
@@ -827,8 +840,13 @@ pub fn check_member(input: &Cirsoc303CheckInput) -> Cirsoc303CheckResult {
 
     let section = section_report(&g, m.fy, m.e).ok();
 
+    let r_min = match g.shape {
+        CfShape::C => c.gross.ry.min(c.gross.rx),
+        CfShape::Z => (c.gross.i_min / c.gross.a).sqrt(),
+    };
+
     // ── C.2 tension ──
-    if nu_t > TINY {
+    if nu_t > AXIAL_LOADED {
         let mut st = Steps(Vec::new());
         let ag = c.gross.a;
         let ty = PHI_T * ag * m.fy / 1000.0;
@@ -846,13 +864,13 @@ pub fn check_member(input: &Cirsoc303CheckInput) -> Cirsoc303CheckResult {
             outcome("C.2", nu_t, cap, st.0, &[])
         };
         push(&mut checks, "tension", o);
-        let r = c.kx_lx().max(c.ky_ly()) * 1000.0 / c.gross.ry.min(c.gross.rx);
+        let r = c.kx_lx().max(c.ky_ly()) * 1000.0 / r_min;
         push(&mut checks, "slendernessTension", outcome("C.2(d)", r, 300.0, vec![msg("c2.klr", &[("klr", n(r, 1))])], &[]));
     }
 
     // ── C.4 compression ──
     let mut pd = f64::NAN;
-    if nu_c > TINY {
+    if nu_c > AXIAL_LOADED {
         let mut st = Steps(Vec::new());
         match compression_capacity(&c, &mut st) {
             Ok(cap) => {
@@ -861,10 +879,6 @@ pub fn check_member(input: &Cirsoc303CheckInput) -> Cirsoc303CheckResult {
             }
             Err(why) => push(&mut checks, "compression", not_evaluated("C.4", nu_c, why, st.0)),
         }
-        let r_min = match g.shape {
-            CfShape::C => c.gross.ry.min(c.gross.rx),
-            CfShape::Z => (c.gross.i_min / c.gross.a).sqrt(),
-        };
         let klr = c.kx_lx().max(c.ky_ly()) * 1000.0 / r_min;
         push(&mut checks, "slendernessCompression", outcome("C.4(c)", klr, 200.0, vec![msg("c4.klr", &[("klr", n(klr, 1))])], &[]));
     }
@@ -879,11 +893,13 @@ pub fn check_member(input: &Cirsoc303CheckInput) -> Cirsoc303CheckResult {
         }
         let mut st = Steps(Vec::new());
         let cap = strong_flexure(&c, top, &mut st);
-        mnxo = cap.design_yield;
-        if top {
-            mdx_pos = cap.design;
-        } else {
-            mdx_neg = cap.design;
+        if cap.refused.is_none() {
+            mnxo = cap.design_yield;
+            if top {
+                mdx_pos = cap.design;
+            } else {
+                mdx_neg = cap.design;
+            }
         }
         let o = match cap.refused {
             Some(why) => not_evaluated(&cap.clause, demand, why, st.0),
@@ -901,10 +917,12 @@ pub fn check_member(input: &Cirsoc303CheckInput) -> Cirsoc303CheckResult {
         }
         let mut st = Steps(Vec::new());
         let cap = weak_flexure(&c, web, &mut st);
-        if web {
-            mdy_pos = cap.design;
-        } else {
-            mdy_neg = cap.design;
+        if cap.refused.is_none() {
+            if web {
+                mdy_pos = cap.design;
+            } else {
+                mdy_neg = cap.design;
+            }
         }
         let o = match cap.refused {
             Some(why) => not_evaluated(&cap.clause, demand, why, st.0),
@@ -935,7 +953,7 @@ pub fn check_member(input: &Cirsoc303CheckInput) -> Cirsoc303CheckResult {
     }
 
     // ── C.3.3 flexure and shear at the same station ──
-    if vdx.is_finite() && mnxo.is_finite() {
+    if vdx > 0.0 && mnxo > 0.0 {
         let mut worst = 0.0f64;
         let mut at = String::new();
         for x in d {
@@ -957,10 +975,23 @@ pub fn check_member(input: &Cirsoc303CheckInput) -> Cirsoc303CheckResult {
             Ok((pd_b, _)) => {
                 push(&mut checks, &id, outcome("C.3.4.1", b.pu.abs(), pd_b, st.0, &[]));
                 if b.mu.abs() > TINY {
-                    let mxo = if mnxo.is_finite() { mnxo } else { strong_flexure(&c, b.mu > 0.0, &mut Steps(Vec::new())).design_yield };
-                    let v = 1.07 * b.pu.abs() / pd_b + b.mu.abs() / mxo;
-                    let st2 = vec![msg("c35", &[("value", n(v, 3)), ("limit", n(1.42, 2))])];
-                    push(&mut checks, &format!("flexureCrippling{}", i + 1), outcome("C.3.5", v, 1.42, st2, &[]));
+                    let id = format!("flexureCrippling{}", i + 1);
+                    let fallback = || {
+                        let cap = strong_flexure(&c, b.mu > 0.0, &mut Steps(Vec::new()));
+                        match cap.refused {
+                            Some(why) => Err(why),
+                            None => Ok(cap.design_yield),
+                        }
+                    };
+                    match if mnxo > 0.0 { Ok(mnxo) } else { fallback() } {
+                        Ok(mxo) if mxo > 0.0 => {
+                            let v = 1.07 * b.pu.abs() / pd_b + b.mu.abs() / mxo;
+                            let st2 = vec![msg("c35", &[("value", n(v, 3)), ("limit", n(1.42, 2))])];
+                            push(&mut checks, &id, outcome("C.3.5", v, 1.42, st2, &[]));
+                        }
+                        Ok(_) => push(&mut checks, &id, not_evaluated("C.3.5", 1.0, msg("refuse.interactionParts", &[]), Vec::new())),
+                        Err(why) => push(&mut checks, &id, not_evaluated("C.3.5", 1.0, why, Vec::new())),
+                    }
                 }
             }
             Err(why) => push(&mut checks, &id, not_evaluated("C.3.4.1", b.pu.abs(), why, st.0)),
@@ -969,7 +1000,7 @@ pub fn check_member(input: &Cirsoc303CheckInput) -> Cirsoc303CheckResult {
 
     // ── C.5 combined axial force and bending ──
     let any_m = mx_pos.max(mx_neg).max(my_pos).max(my_neg) > TINY;
-    if any_m && (nu_c > TINY || nu_t > TINY) {
+    if any_m && (nu_c > AXIAL_LOADED || nu_t > AXIAL_LOADED) {
         let mut worst = 0.0f64;
         let mut at = String::new();
         let mut held = false;
@@ -978,12 +1009,13 @@ pub fn check_member(input: &Cirsoc303CheckInput) -> Cirsoc303CheckResult {
         for x in d {
             let mxr = crate::check::ratio_if_loaded(beyond_round_off(x.mx), cap_x(x.mx)).value().unwrap_or(f64::NAN);
             let myr = crate::check::ratio_if_loaded(beyond_round_off(x.my), cap_y(x.my)).value().unwrap_or(f64::NAN);
-            let v = if x.n > TINY {
+            let v = if x.n > AXIAL_LOADED {
                 x.n / pd + mxr + myr
-            } else if x.n < -TINY {
+            } else if x.n < -AXIAL_LOADED {
                 let tn = PHI_T_COMBINED * c.gross.a * m.fy / 1000.0;
                 let sx_t = c.gross.sx;
-                let tension_side = x.mx.abs() / (PHI_B_LTB * sx_t * m.fy * 1e-6) + x.my.abs() / (PHI_B_LTB * c.gross.sy_web.min(c.gross.sy_tips) * m.fy * 1e-6) + (-x.n) / tn;
+                let sy_t = if x.my >= 0.0 { c.gross.sy_tips } else { c.gross.sy_web };
+                let tension_side = x.mx.abs() / (PHI_B_LTB * sx_t * m.fy * 1e-6) + x.my.abs() / (PHI_B_LTB * sy_t * m.fy * 1e-6) + (-x.n) / tn;
                 tension_side.max(mxr + myr - (-x.n) / tn)
             } else {
                 mxr + myr
@@ -996,11 +1028,11 @@ pub fn check_member(input: &Cirsoc303CheckInput) -> Cirsoc303CheckResult {
                 at = x.label.clone().unwrap_or_default();
             }
         }
-        let clause = if nu_c > TINY { "C.5.2.1" } else { "C.5.1" };
+        let clause = if nu_c > AXIAL_LOADED { "C.5.2.1" } else { "C.5.1" };
         let st = vec![msg("c5", &[("value", n(worst, 3)), ("at", s(at))])];
         let o = if held || !worst.is_finite() {
             not_evaluated(clause, 1.0, msg("refuse.interactionParts", &[]), st)
-        } else if nu_c > TINY && !m.second_order {
+        } else if nu_c > AXIAL_LOADED && !m.second_order {
             not_evaluated(clause, worst, msg("refuse.secondOrder", &[]), st)
         } else {
             outcome(clause, worst, 1.0, st, &[])

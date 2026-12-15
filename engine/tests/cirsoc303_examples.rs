@@ -245,3 +245,71 @@ fn a_lip_deeper_than_0_8_of_the_flange_is_refused() {
     let r = run(member(json!({ "geometry": { "shape": "C", "h": 160.0, "b": 30.0, "d": 25.0, "t": 1.0, "r": 1.0 } })), json!([{ "mx": 1.0 }]));
     assert!(!r.pass);
 }
+
+#[test]
+fn a_member_without_demands_is_refused_not_passed() {
+    let r = run(member(json!({})), json!([]));
+    assert!(!r.pass);
+    assert_eq!(r.refused.map(|m| m.key).as_deref(), Some("c303.refuse.noDemands"));
+}
+
+#[test]
+fn a_refused_strong_flexure_leaves_flexure_with_shear_and_crippling_unevaluated() {
+    let lip = json!({ "shape": "C", "h": 160.0, "b": 30.0, "d": 25.0, "t": 1.0, "r": 1.0 });
+    let bearing = json!([{ "position": "end", "nMm": 50.0, "pu": 2.0, "mu": 0.5, "fastened": false }]);
+    let r = run(member(json!({ "geometry": lip, "bearings": bearing })), json!([{ "mx": 1.0, "vx": 2.0 }]));
+    assert!(!r.pass);
+    assert!(r.checks.iter().all(|c| c.id != "flexureShear"), "C.3.3 needs Mnxo");
+    let fc = check(&r, "flexureCrippling1");
+    assert!(fc.outcome.not_evaluated.is_some(), "C.3.5 without Mnxo is not evaluated, not failed");
+    assert!(r.unevaluated.contains(&"flexureCrippling1".to_string()));
+}
+
+#[test]
+fn round_off_axial_force_does_not_hold_a_purlin_in_bending() {
+    let r = run(member(json!({ "kyLy": 1.5, "lbTop": 1.5, "lbBottom": 1.5 })), json!([{ "n": -1e-5, "mx": 3.0 }]));
+    assert!(r.checks.iter().all(|c| c.id != "tension" && c.id != "interaction"), "{:?}", r.checks.iter().map(|c| &c.id).collect::<Vec<_>>());
+}
+
+#[test]
+fn a_zed_in_tension_uses_its_least_radius_of_gyration() {
+    let z = json!({ "shape": "Z", "h": 200.0, "b": 75.0, "d": 20.0, "t": 2.0, "r": 2.0 });
+    let m = member(json!({ "geometry": z, "connectionsChecked": true, "kxLx": 3.0, "kyLy": 3.0 }));
+    let g = m.geometry;
+    let p = g.outline().unwrap().gross(&g);
+    let r = run(m, json!([{ "n": -5.0 }]));
+    let expected = 3000.0 / (p.i_min / p.a).sqrt();
+    close(check(&r, "slendernessTension").outcome.demand, expected, 1e-9, "kL/r of a zed in tension");
+    assert!(expected > 3000.0 / p.rx.min(p.ry));
+}
+
+#[test]
+fn an_unlipped_channel_with_its_web_compressed_reduces_its_flanges() {
+    let g = CfGeometry { shape: CfShape::C, h: 100.0, b: 80.0, d: 0.0, t: 1.6, r: 1.6 };
+    let outline = g.outline().unwrap();
+    let e = effective_in_bending(&g, &outline, Bending::WeakWebCompressed, Level::FirstYield(235.0), 200000.0).unwrap();
+    assert!(!e.fully_effective, "flange w/t {:.1} with its web edge compressed", g.flat_flange() / g.t);
+    assert!(e.elements.iter().any(|el| el.rule == Rule::UnstiffenedGradient && el.be < el.w));
+}
+
+#[test]
+fn an_unlipped_zed_has_no_web_crippling_row() {
+    let z = json!({ "shape": "Z", "h": 200.0, "b": 60.0, "d": 0.0, "t": 2.0, "r": 2.0 });
+    let bearing = json!([{ "position": "end", "nMm": 50.0, "pu": 2.0, "mu": 0.0 }]);
+    let r = run(member(json!({ "geometry": z, "bearings": bearing })), json!([{ "mx": 1.0 }]));
+    let wc = check(&r, "webCrippling1");
+    assert_eq!(wc.outcome.not_evaluated.as_ref().map(|m| m.key.as_str()), Some("c303.refuse.cripplingZedUnstiffened"));
+}
+
+#[test]
+fn a_continuous_purlin_needs_its_span_ratio_for_the_r_factor() {
+    let geometry = json!({ "shape": "C", "h": 200.0, "b": 60.0, "d": 20.0, "t": 2.0, "r": 2.0 });
+    let read = |flange: Value| {
+        let r = run(member(json!({ "geometry": geometry, "lbBottom": 4.5, "topFlange": flange })), json!([{ "mx": -1.0 }]));
+        let c = check(&r, "flexureXBottom");
+        (c.outcome.clause == "C.3.1.3", c.outcome.steps.iter().any(|m| m.key == "c303.c313.spanRatioUnknown"))
+    };
+    assert_eq!(read(json!({ "kind": "throughFastened", "panelConditions": true, "continuous": true })), (false, true));
+    assert_eq!(read(json!({ "kind": "throughFastened", "panelConditions": true, "continuous": true, "spanRatio": 1.1 })), (true, false));
+    assert_eq!(read(json!({ "kind": "throughFastened", "panelConditions": true, "continuous": true, "spanRatio": 1.3 })), (false, false));
+}
