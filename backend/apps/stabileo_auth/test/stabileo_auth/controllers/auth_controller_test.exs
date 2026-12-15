@@ -11,6 +11,7 @@ defmodule StabileoAuth.Controllers.AuthControllerTest do
              "save_requires_account" => false,
              "assignments_enabled" => false,
              "editor_requires_account" => false,
+             "ai_service_enabled" => false,
              "google_login" => true
            }
   end
