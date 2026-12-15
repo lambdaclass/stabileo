@@ -77,7 +77,7 @@ describe('sizing a cold-formed purlin to CIRSOC 303', () => {
     expect(coldFormedSizing.resultFor('p')).toBeNull();
   });
 
-  it('drops the alternatives read before a declaration changed, since the sheet checks again', async () => {
+  it('drops the alternatives read before a declaration or a criterion changed', async () => {
     const id = purlin();
     await steelSheets.setCode('cirsoc301-2018');
     await steelSheets.verify();
@@ -87,7 +87,11 @@ describe('sizing a cold-formed purlin to CIRSOC 303', () => {
     expect(coldFormedSizing.resultFor(key)).toBe(held);
     await steelSheets.setColdFormed([id], { torsionRestrained: true });
     expect(coldFormedSizing.resultFor(key)).toBeNull();
-    expect(coldFormedSizing.run(key, [id])!.chosen).toBeDefined();
+    const found = coldFormedSizing.run(key, [id])!;
+    expect(found.chosen).toBeDefined();
+    coldFormedSizing.setCriteria({ maxDepthMm: 150 });
+    expect(coldFormedSizing.resultFor(key)).toBeNull();
+    coldFormedSizing.setCriteria({ maxDepthMm: undefined });
   });
 
   it('keeps to the families and size limits asked for', () => {

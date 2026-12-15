@@ -31,16 +31,20 @@
   }
   const setNumber = (key: 'target' | 'minDepthMm' | 'maxDepthMm' | 'maxFlangeMm' | 'minThicknessMm', v: string) => {
     const n = Number(v);
-    coldFormedSizing.setCriteria({ [key]: v === '' || !Number.isFinite(n) || n <= 0 ? undefined : n });
+    const value = v === '' || !Number.isFinite(n) || n <= 0 ? undefined : key === 'target' ? Math.min(n, 1) : n;
+    coldFormedSizing.setCriteria({ [key]: value });
   };
   const setPrice = (f: ProfileFamily, v: string) => {
     const n = Number(v);
     coldFormedSizing.setCriteria({ pricePerKg: { ...criteria.pricePerKg, [f]: v === '' || !(n > 0) ? undefined : n } });
   };
-  const run = () => { all = false; coldFormedSizing.run(groupKey, ids); };
-  function apply(a: SizingAlternative) {
+  let applyError = $state<string | null>(null);
+  const run = () => { all = false; applyError = null; coldFormedSizing.run(groupKey, ids); };
+  async function apply(a: SizingAlternative) {
     const p = profileOfAlternative(a);
-    if (p) void steelSheets.assignProfile(ids, p);
+    if (!p) return;
+    applyError = null;
+    try { await steelSheets.assignProfile(ids, p); } catch (e) { applyError = e instanceof Error ? e.message : String(e); }
   }
 </script>
 
@@ -75,8 +79,12 @@
     {#if failure}
       <p class="note warn" data-testid="cfs-error">{t(failure.message)}{#if failure.detail}<span class="dim"> · {failure.detail}</span>{/if}</p>
     {/if}
-    {#if result}
-      {#if result.refused}<p class="note warn">{te(result.refused)}</p>{/if}
+    {#if applyError}
+      <p class="note warn" data-testid="cfs-apply-error">{t('engine.failed')} <span class="dim">{applyError}</span></p>
+    {/if}
+    {#if result?.refused}
+      <p class="note warn" data-testid="cfs-refused">{te(result.refused)}</p>
+    {:else if result}
       {#if !result.chosen && result.heldBy.length}
         <div class="note warn" data-testid="cfs-held">{t('c303.ui.sizing.heldBy')}<ul>{#each result.heldBy as m, i (i)}<li>{te(m)}</li>{/each}</ul></div>
       {:else if !result.chosen}
@@ -87,8 +95,8 @@
           <th>{t('c303.ui.sizing.col.profile')}</th><th>kg/m</th><th>η</th><th>{t('c303.ui.sizing.col.governs')}</th><th>{t('steelSheet.check.deflection')}</th><th>{t('c303.ui.sizing.col.status')}</th><th></th>
         </tr></thead>
         <tbody>
-          {#each rows as a (a.family + a.name)}
-            <tr class={a.status} class:chosen={a.name === result.chosen} data-testid="cfs-row">
+          {#each rows as a, i (a.family + a.name)}
+            <tr class={a.status} class:chosen={i === 0 && a.status === 'passes'} data-testid="cfs-row">
               <td>{a.name}</td>
               <td>{a.mass === undefined ? '—' : num(a.mass, 2)}</td>
               <td>{ratioText(a)}</td>
