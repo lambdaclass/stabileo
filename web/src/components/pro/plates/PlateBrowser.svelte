@@ -1,7 +1,8 @@
 <script lang="ts">
   import { modelStore, resultsStore, uiStore } from '../../../lib/store';
   import { t, tp } from '../../../lib/i18n';
-  import { physicalPlates, plateStatus, platesNeedingMesh } from '../../../lib/store/physical-plates';
+  import { physicalPlates, plateMeshSummary, plateStatus } from '../../../lib/store/physical-plates';
+  import { keptWhileMeshing } from '../../../lib/store/mesh-progress.svelte';
   import { plateArea, plateGeometry } from '../../../lib/model/physical/plate';
   import { fmtQ, unitQ } from '../../../lib/store/display-units.svelte';
   import { byLevel, plateLevelKey, plateMeshState, thicknessText } from './plate-state';
@@ -19,7 +20,7 @@
     return `${z >= 0 ? '+' : ''}${fmtQ(z, 'length')} ${unitQ('length')}`;
   };
 
-  const rows = $derived.by(() => {
+  const rows = $derived.by(keptWhileMeshing(() => {
     void modelStore.modelVersion; void modelStore.model.groups;
     return physicalPlates().map((p) => {
       const geo = plateGeometry(modelStore, p.group);
@@ -27,17 +28,21 @@
       const level = plateLevelKey(p.physical.levelFrom, geo?.outer ?? []);
       return {
         id: p.id, name: p.name, wall: p.physical.kind === 'wall', level, z: zOf(level),
-        area: geo ? plateArea(geo) : 0, thickness: p.surface.thickness, state: plateMeshState(p, status),
+        area: geo ? plateArea(geo) : null, thickness: p.surface.thickness, state: plateMeshState(p, status),
       };
     }).sort((a, b) => a.z - b.z || Number(a.wall) - Number(b.wall) || a.name.localeCompare(b.name, undefined, { numeric: true }));
-  });
+  }));
   const levelIds = $derived([...new Set(rows.map((r) => r.level))]);
+  $effect(() => {
+    if (level !== 'all' && !levelIds.includes(level)) level = 'all';
+  });
   const shown = $derived(rows.filter((r) => (kind === 'all' || (kind === 'wall') === r.wall) && (level === 'all' || r.level === level)));
   const groups = $derived(byLevel(shown));
   const counts = $derived({ all: rows.length, slab: rows.filter((r) => !r.wall).length, wall: rows.filter((r) => r.wall).length });
   const selected = $derived(uiStore.selectedPlates);
   const allShown = $derived(shown.length > 0 && shown.every((r) => selected.has(r.id)));
-  const pending = $derived.by(() => { void rows; return platesNeedingMesh(); });
+  const summary = $derived.by(keptWhileMeshing(plateMeshSummary));
+  const pending = $derived(summary.pending);
   let meshIds = $state<number[] | null>(null);
   let listEl = $state<HTMLDivElement | null>(null);
   $effect(() => {
@@ -77,7 +82,7 @@
 
     <div class="pb-head">
       <label class="pb-all"><input type="checkbox" checked={allShown} onchange={pickAll} data-testid="plate-select-all" /> {selected.size ? tp('plates.nSelectedOf', { n: selected.size, of: rows.length }) : t('plates.selectAll')}</label>
-      <label class="pb-mesh" title={t('plates.showMeshHint')}><input type="checkbox" checked={uiStore.platesShowMesh ?? resultsStore.results3D != null} onchange={(e) => (uiStore.platesShowMesh = e.currentTarget.checked)} data-testid="plates-show-mesh" /> {t('plates.showMesh')}</label>
+      <label class="pb-mesh" title={t('plates.unified.showMeshHint')}><input type="checkbox" checked={uiStore.platesShowMesh ?? resultsStore.results3D != null} onchange={(e) => (uiStore.platesShowMesh = e.currentTarget.checked)} data-testid="plates-show-mesh" /> {t('plates.showMesh')}</label>
     </div>
 
     <div class="pb-list" bind:this={listEl} role="listbox" aria-multiselectable="true" aria-label={tp('plates.scopePlates', { n: rows.length })}>
@@ -91,7 +96,7 @@
             <input type="checkbox" checked={selected.has(r.id)} onclick={(e) => { e.stopPropagation(); pick(r.id, true); }} aria-label={r.name} tabindex="-1" />
             <span class="pb-name">{r.name}</span>
             <span class="pb-kind">{t(r.wall ? 'plates.kind.wall' : 'plates.kind.slab')}</span>
-            <span class="pb-num">{fmtQ(r.area, 'planArea')} {unitQ('planArea')}</span>
+            <span class="pb-num">{r.area === null ? '—' : `${fmtQ(r.area, 'planArea')} ${unitQ('planArea')}`}</span>
             <span class="pb-num">{thicknessText(r.thickness)}</span>
             <span class="pb-state tone-{r.state.tone}" data-testid="plate-state-{r.id}">{r.state.text}</span>
           </div>
@@ -115,7 +120,7 @@
   .pb-seg button + button { border-left: 1px solid var(--st-hair-strong); }
   .pb-seg button.on { background: var(--st-selected-bg, var(--st-surface-3)); color: var(--st-text); }
   .pb-seg button:disabled { opacity: 0.4; cursor: default; }
-  .pb-bar select { font: inherit; padding: 2px 4px; background: var(--st-ink); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); }
+  .pb-bar select { font: inherit; padding: 2px 4px; background: var(--st-bg); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); }
   .pb-all, .pb-mesh { display: inline-flex; gap: 4px; align-items: center; cursor: pointer; }
   .pb-list { max-height: 260px; overflow-y: auto; border: 1px solid var(--st-hair); border-radius: var(--st-radius); background: var(--st-surface-2); }
   .pb-level { position: sticky; top: 0; z-index: 1; padding: 3px 8px; background: var(--st-surface-3); color: var(--st-text-3); font-size: 0.66rem; }

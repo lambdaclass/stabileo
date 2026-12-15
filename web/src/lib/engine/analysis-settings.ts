@@ -22,9 +22,10 @@ export interface SelfWeightLoad {
   direction: GlobalAxis;
   /** Multiplies ρ·A (and ρ·t over a shell) along +direction. Gravity is −1 along Z. */
   factor: number;
-  /** Members it covers. Neither this nor `groupId`: every member and shell. */
+  /** Members it covers. Neither this nor `groupId`: every member and shell, but those of `exceptGroupId`. */
   elements?: number[];
   groupId?: number;
+  exceptGroupId?: number;
 }
 
 export type CombinationMethod = 'solveEach' | 'superpose';
@@ -55,7 +56,7 @@ export const GRAVITY_SELF_WEIGHT = { direction: 'Z' as const, factor: -1 };
 /** The same case, direction and reach: two such rules would count the same weight twice. */
 export function sameSelfWeightRule(a: SelfWeightLoad, b: SelfWeightLoad): boolean {
   const reach = (r: SelfWeightLoad) => (r.groupId !== undefined ? `g${r.groupId}`
-    : r.elements ? `e${[...new Set(r.elements)].sort((x, y) => x - y).join(',')}` : 'all');
+    : r.elements ? `e${[...new Set(r.elements)].sort((x, y) => x - y).join(',')}` : r.exceptGroupId !== undefined ? `x${r.exceptGroupId}` : 'all');
   return a.caseId === b.caseId && a.direction === b.direction && reach(a) === reach(b);
 }
 

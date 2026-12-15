@@ -7,6 +7,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { gravityLayout, type GravityModel } from '../plan-gravity';
+import { mesh } from './snow-surface-round2-fixture';
 import { snowSlopes } from '../snow-loads';
 import { buildLoadPlan, type LoadModelData, type LoadPlanInput } from '../load-plan';
 import { otherRefusals, planInput } from '../../../codes/__tests__/family-plan-helpers';
@@ -47,34 +48,52 @@ describe('the slope of a roof panel', () => {
 });
 
 describe('the snow codes read the panel at the roof slope', () => {
-  const run = (family: LoadFamilyChoice, codeInputs: LoadPlanInput['codeInputs'], slippery: boolean) => buildLoadPlan(planInput(family, {
-    model: shed(), tributaryWidth: 1, gravity: { mode: 'panels' }, codeInputs,
+  const run = (family: LoadFamilyChoice, codeInputs: LoadPlanInput['codeInputs'], slippery: boolean, model: LoadModelData = shed()) => buildLoadPlan(planInput(family, {
+    model, tributaryWidth: 1, gravity: { mode: 'panels' }, codeInputs,
     snow: { enabled: true, pg: 1, source: 'site', terrain: 'C', exposure: 'partial', thermal: 'normal', category: 'II', roofKind: 'mono', slippery, partial: false } as LoadPlanInput['snow'],
   }));
   /** The balanced snow per m² of plan on the eaves' roof pieces: every piece loaded, and at one intensity. */
   const onPanels = (p: ReturnType<typeof buildLoadPlan>) => {
-    const pieces = layoutOf().pieces.filter((x) => x.roof && x.wI > 1e-6);
-    expect(pieces.length).toBeGreaterThan(0);
-    const s = p.cases.findIndex((c) => c.type === 'S');
-    const ratios = pieces.map((pc) => {
-      const d = p.distributed.find((x) => x.caseIndex === s && x.elementId === pc.elementId && (x.a ?? 0) === (pc.a ?? 0) && Math.abs(x.q) > 0);
+    const pieces = layoutOf().pieces.filter(x => x.roof && (x.wI > 0 || x.wJ > 0));
+    expect(pieces.some(x => x.wI === 0 && x.wJ > 0)).toBe(true);
+    const s = p.cases.findIndex(c => c.type === 'S');
+    const ratios: number[] = [];
+    for (const pc of pieces) {
+      const d = p.distributed.find(x => x.caseIndex === s && x.elementId === pc.elementId
+        && (x.a ?? 0) === (pc.a ?? 0) && x.b === pc.b && (x.q !== 0 || (x.qJ ?? x.q) !== 0));
       expect(d, `roof piece on element ${pc.elementId} at a = ${pc.a ?? 0}`).toBeDefined();
-      return -d!.q / pc.wI;
-    });
+      for (const [width, force] of [[pc.wI, d!.q], [pc.wJ, d!.qJ ?? d!.q]] as const) {
+        if (width === 0) expect(Math.abs(force)).toBe(0);
+        else ratios.push(-force / width);
+      }
+    }
     for (const r of ratios) expect(r).toBeCloseTo(ratios[0]!, 9);
     return ratios[0]!;
   };
-  it('CIRSOC 104: Cs of a slippery roof at the roof slope', () => {
+  it.each([
+    ['us', { 'asce7-22-snow': { pg: 1 } }],
+    ['eurocode', { 'en1991-1-3': { sk: 1, roof: 'monopitch' } }],
+    ['uk', { 'en1991-1-3-uk': { zone: 1, altitude: 100, roof: 'monopitch' } }],
+    ['turkey', { 'ts498-1997-snow': { zone: 'II', altitudeM: 900 } }],
+  ] as const)('known wrong result: #2670 %s refuses a partial pitched surface over a snow panel', (family, inputs) => {
+    const model = mesh([[[1, 0, 3], [2, 0, 3], [2, 1, 3], [1, 1, 3]], [[0, 0.25, 4], [10, 0.25, 5]]]);
+    const result = run(family, inputs, false, model);
+    expect(result.blockedKeys).toContainEqual({ key: 'snow.refused.roofPlane' });
+    expect(result.outcome).toBe('BLOCKED');
+    expect(result.cases.filter(c => c.type === 'S')).toEqual([]);
+  });
+
+  it('known wrong result: #2670 CIRSOC 104: Cs of a slippery roof at the roof slope', () => {
     const slippery = run('cirsoc', {}, true), rough = run('cirsoc', {}, false);
     expect(otherRefusals(slippery)).toEqual([]);
     expect(onPanels(slippery) / onPanels(rough)).toBeCloseTo(slopeFactor(SLOPE, 1, true), 6);
   });
-  it('ASCE 7-22: Cs at the roof slope, and no low-slope minimum on it', () => {
+  it('known wrong result: #2670 ASCE 7-22: Cs at the roof slope, and no low-slope minimum on it', () => {
     const p = run('us', { 'asce7-22-snow': { pg: 20 * PSF, ce: 1, ct: 1, slippery: true } }, true);
     expect(otherRefusals(p)).toEqual([]);
     expect(onPanels(p)).toBeCloseTo(0.7 * 20 * PSF * slopeFactor(SLOPE, 1, true), 6);
   });
-  it('EN 1991-1-3 and TS 498: flat up to 30°, the same value on the panel and the rafters', () => {
+  it('known wrong result: #2670 EN 1991-1-3 and TS 498: flat up to 30°, the same value on the panel and the rafters', () => {
     const ec = run('eurocode', { 'en1991-1-3': { sk: 1, roof: 'monopitch' } }, false);
     expect(onPanels(ec)).toBeCloseTo(0.8, 6);
     const tr = run('turkey', { 'ts498-1997-snow': { zone: 'II', altitudeM: 900 } }, false);

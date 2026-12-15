@@ -1,3 +1,6 @@
+mod axial;
+
+use crate::types::unique_table;
 use crate::solver::support::support_dofs_2d;
 use crate::postprocess::diagrams::compute_diagram_value_at;
 use crate::types::*;
@@ -24,6 +27,33 @@ pub struct LimitHinge {
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct LimitMotion {
+    nodes: std::collections::BTreeMap<usize, [f64; 3]>,
+    paths: std::collections::BTreeMap<usize, Vec<[f64; 3]>>,
+    hinges: Vec<(usize, f64, f64)>,
+}
+
+fn checked_motion(model: &crate::certify::plastic::PlasticModel, mechanism: &crate::certify::plastic::Mechanism, check: &crate::certify::plastic::MechanismCheck) -> LimitMotion {
+    use crate::certify::exact::{qi, to_f64};
+    let nodes = model.node_ids.iter().copied().zip(mechanism.nodes.iter().map(|u| u.each_ref().map(to_f64))).collect();
+    let paths = model.elems.iter().zip(&mechanism.elems).map(|(e, motion)| {
+        let [mut x, mut z, _] = mechanism.nodes[e.ni].clone();
+        let mut last = qi(0);
+        let mut path = vec![[0.0, to_f64(&x), to_f64(&z)]];
+        for (t, omega) in motion.hinges.iter().chain(std::iter::once(&qi(1))).zip(&motion.omegas) {
+            let angle = omega * (t - &last);
+            x -= &angle * &e.dz;
+            z += &angle * &e.dx;
+            path.push([to_f64(t), to_f64(&x), to_f64(&z)]);
+            last = t.clone();
+        }
+        (e.id, path)
+    }).collect();
+    let hinges = check.hinges.iter().map(|(id, t, rotation)| (*id, to_f64(t), to_f64(rotation))).collect();
+    LimitMotion { nodes, paths, hinges }
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LimitResult {
     /// Statically admissible load factor: the field it comes with satisfies equilibrium and
@@ -32,6 +62,8 @@ pub struct LimitResult {
     /// Optimum of the linear program on the sampled sections, an upper bound of it.
     pub lambda_upper: f64,
     pub hinges: Vec<LimitHinge>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub motion: Option<LimitMotion>,
     /// What the exact plastic certificate, which shares nothing with this linear program, says
     /// of `lambda`. Outside its scope the caller confirms `lambda` some other way or not at all.
     pub confirmation: Confirmation,
@@ -82,10 +114,10 @@ impl Confirmation {
 pub struct LimitInput {
     pub solver: SolverInput,
     /// Plastic moment per element id; every frame needs a finite, positive entry or the input is refused.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "unique_table::mp")]
     pub mp: HashMap<String, f64>,
     /// Axial yield force per element id, positive; a missing entry never yields axially, an infinite one is refused.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "unique_table::np")]
     pub np: HashMap<String, f64>,
 }
 
@@ -153,22 +185,55 @@ fn unique_key<V>(map: &HashMap<String, V>, id: usize) -> String {
     k
 }
 
+enum FactorCheck {
+    Bending { lower: f64, upper: f64, motion: Option<LimitMotion> },
+    Contradicted { lower: f64, reason: String },
+    Bracketed { lower: f64, upper: f64, reason: String },
+    Axial { lower: f64, upper: f64 },
+}
+
+impl FactorCheck {
+    fn confirmation(self, proposed: f64) -> Confirmation {
+        match self {
+            Self::Bending { lower, .. } if proposed == lower => Confirmation::Exact,
+            Self::Bending { lower, upper, .. } => Confirmation::Bracketed { lower, upper, reason: format!("the proposed factor {proposed} differs from the published statically admissible factor {lower}") },
+            Self::Contradicted { lower, reason } => Confirmation::Contradicted { lower, reason },
+            Self::Bracketed { lower, upper, reason } => Confirmation::Bracketed { lower, upper, reason },
+            Self::Axial { lower, .. } if lower == proposed => Confirmation::Exact,
+            Self::Axial { lower, upper } => Confirmation::Contradicted { lower, reason: format!("the exact axial collapse factor is enclosed by [{lower}, {upper}]") },
+        }
+    }
+}
+
 /// What the exact plastic certificate (`certify::plastic`, rational arithmetic, its own
 /// equilibrium and mechanism) says of `lambda` as the collapse factor of the model. Its static
 /// field is held to the axial capacities too; its mechanism is bending-only, which bounds the
 /// factor with axial yield from above but leaves the bounds apart when axial yield governs.
 pub fn confirm_2d(input: &SolverInput, mp: &HashMap<usize, f64>, np: &HashMap<usize, f64>, lambda: f64) -> Confirmation {
-    certificate_encloses(input, mp, np, lambda).unwrap_or_else(|reason| Confirmation::OutOfScope { reason })
+    certificate_encloses(input, mp, np, lambda).map(|check| check.confirmation(lambda)).unwrap_or_else(|reason| Confirmation::OutOfScope { reason })
 }
 
-fn certificate_encloses(input: &SolverInput, mp: &HashMap<usize, f64>, np: &HashMap<usize, f64>, lambda: f64) -> Result<Confirmation, String> {
+fn validate_capacities(mp: &HashMap<usize, f64>, np: &HashMap<usize, f64>) -> Result<(), String> {
+    for (what, map) in [("plastic moment", mp), ("axial yield force", np)] {
+        let mut bad: Vec<(usize, f64)> = map.iter().filter(|(_, v)| !(v.is_finite() && **v > 0.0)).map(|(k, v)| (*k, *v)).collect();
+        bad.sort_by_key(|b| b.0);
+        if let Some((id, v)) = bad.first() {
+            return Err(format!("element {id}: {what} {v} must be finite and positive; leave out a member that never yields"));
+        }
+    }
+    Ok(())
+}
+
+fn certificate_encloses(input: &SolverInput, mp: &HashMap<usize, f64>, np: &HashMap<usize, f64>, lambda: f64) -> Result<FactorCheck, String> {
+    validate_capacities(mp, np)?;
     super::support::validate_supports_2d(input)?;
-    use crate::certify::exact::{q, to_f64_up, Q};
+    use crate::certify::exact::to_f64_up;
     if input.elements.len() > MAX_CERTIFIED_ELEMENTS {
         return Err(format!("more than {MAX_CERTIFIED_ELEMENTS} members: too large for the exact certificate"));
     }
-    use crate::certify::plastic::{build_model, check_static, plastic_candidates, ElemLoad};
+    use crate::certify::plastic::{build_model, plastic_candidates};
     let mut solver = mechanical(input);
+    solver.loads.retain(|l| !matches!(l, SolverLoad::AxialDistributed(_)));
     for sup in solver.supports.values_mut() {
         let base = support_dofs_2d(sup).map(|d| d.restrained);
         let sprung = support_dofs_2d(sup).map(|d| d.spring).map(|k| k.is_some_and(|k| k > 0.0));
@@ -209,46 +274,84 @@ fn certificate_encloses(input: &SolverInput, mp: &HashMap<usize, f64>, np: &Hash
     let pi = PlasticInput { solver, sections, materials, max_hinges: None, mp_overrides: Some(overrides) };
     let refused = |why: String| format!("the exact certificate does not apply: {why}");
     crate::certify::finite::check_input(&pi).map_err(refused)?;
-    let model = build_model(&pi).map_err(refused)?;
-    let c = plastic_candidates(&model, None).map_err(refused)?;
-    let (Some(field), Some(mech)) = (&c.static_field, &c.mechanism_check) else {
-        return Err(refused(c.static_reason.or(c.mechanism_reason).unwrap_or_else(|| "no bound".into())));
-    };
-    let scale = check_static(&model, field).map_err(refused)?.scale;
-    let up = to_f64_up(&mech.lambda_upper).ok_or_else(|| refused("upper bound out of range".into()))?;
-    let lower = q(lambda * (1.0 - 1e-6)).ok_or("non-finite collapse factor")? / &field.lambda;
-    let mut admissible = lower <= scale;
-    let mut axial_scale = f64::INFINITY;
-    for e in model.elems.iter().zip(&field.elems).filter(|(e, _)| np.get(&e.id).is_some_and(|n| n.is_finite())) {
-        let (e, [fx, fz, _]) = e;
-        let npl = q(np[&e.id]).ok_or("non-finite axial capacity")?;
-        let lsq = &e.dx * &e.dx + &e.dz * &e.dz;
-        let mut n = fx * &e.dx + fz * &e.dz;
-        let mut points: Vec<(&Q, &Q)> = e.loads.iter().filter_map(|ld| if let ElemLoad::Point { ta, px, .. } = ld { Some((ta, px)) } else { None }).collect();
-        points.sort_by(|a, b| a.0.cmp(b.0));
-        let mut values = vec![n.clone()];
-        for (_, px) in points {
-            n += &field.lambda * px * e.l.as_ref().ok_or("point load on a member of irrational length")?;
-            values.push(n.clone());
-        }
-        admissible &= values.iter().all(|v| &lower * &lower * v * v <= &npl * &npl * &lsq);
-        let lsq = crate::certify::exact::to_f64(&lsq);
-        for v in &values {
-            let v = crate::certify::exact::to_f64(v).abs();
-            if v > 0.0 {
-                axial_scale = axial_scale.min(np[&e.id] * lsq.sqrt() / v);
-            }
+    let mut model = build_model(&pi).map_err(refused)?;
+    let axial_fields = axial::assemble(input, &mut model)?;
+    if let Some(support) = axial::physical_support(input) {
+        let (lower, upper) = axial::physical_limit(&model, &axial_fields, np, support)?;
+        return Ok(FactorCheck::Axial { lower, upper });
+    }
+    if !np.is_empty()
+        && input.elements.values().all(|e| e.elem_type == "truss")
+        && axial_fields.is_empty()
+        && input.loads.iter().all(|l| matches!(l, SolverLoad::AxialDistributed(_)) || matches!(l, SolverLoad::Nodal(p) if p.my == 0.0))
+        && input.supports.values().all(|s| [s.kx, s.ky, s.kz, s.dx, s.dz, s.dry, s.angle].iter().all(|v| v.unwrap_or(0.0) == 0.0))
+    {
+        if let Some((lower, upper)) = crate::certify::plastic::truss_axial_factor(&model, np)? {
+            return Ok(FactorCheck::Axial { lower, upper });
         }
     }
-    let lower = (crate::certify::exact::to_f64(&field.lambda) * crate::certify::exact::to_f64(&scale).min(axial_scale) * (1.0 - 1e-9)).min(up);
+    let c = plastic_candidates(&model, None).map_err(refused)?;
+    let (Some(mechanism), Some(mech)) = (&c.mechanism, &c.mechanism_check) else {
+        return Err(refused(c.mechanism_reason.unwrap_or_else(|| "no mechanism bound".into())));
+    };
+    let upper = |v: &crate::certify::exact::Q| to_f64_up(v).ok_or_else(|| refused("upper bound out of range".into()));
+    let mut up = upper(&mech.lambda_upper)?;
+    let field = c.static_field.as_ref().ok_or_else(|| c.static_reason.clone().unwrap_or_else(|| "no static bound".into()))?;
+    let (mut lower, lower_squared) = static_lower(&model, field, &axial_fields, np)?;
+    let perturbations = axial::resultant_perturbations(&model, &axial_fields);
+    let fixed_resultants = perturbations.is_empty();
+    for (node, x, z) in perturbations {
+        let centre = model.nodal[node].clone();
+        for sign in [-1, 1] {
+            let factor = crate::certify::exact::qi(sign);
+            model.nodal[node][0] = &centre[0] + &factor * &x;
+            model.nodal[node][1] = &centre[1] + &factor * &z;
+            let vertex = plastic_candidates(&model, None).map_err(refused)?;
+            let check = crate::certify::plastic::check_mechanism(&model, mechanism).map_err(refused)?;
+            let vertex_upper = upper(&check.lambda_upper)?;
+            let (vertex_lower, _) = static_lower(&model, vertex.static_field.as_ref().ok_or("no perturbed static field")?, &axial_fields, np)?;
+            lower = lower.min(vertex_lower);
+            up = up.max(vertex_upper);
+        }
+        model.nodal[node] = centre;
+    }
+    if lower > up { return Err(format!("inconsistent static and kinematic bounds [{lower}, {up}]")); }
+    let contradicted = lambda > up * (1.0 + 1e-7) || lambda < lower * (1.0 - 1e-6);
+    if !contradicted && crate::certify::plastic::narrow_collapse_interval(lower, up, lambda) && lower >= lambda * (1.0 - 1e-6) && lambda >= up * (1.0 - 1e-6) {
+        let motion = (fixed_resultants && lower_squared == mech.lambda_upper.pow(2))
+            .then(|| checked_motion(&model, mechanism, mech));
+        return Ok(FactorCheck::Bending { lower, upper: up, motion });
+    }
+    let lower = lower * (1.0 - 1e-9);
     let bounds = format!("the exact certificate bounds the collapse factor by [{lower}, {up}]");
-    Ok(if lambda > up * (1.0 + 1e-7) || lambda < lower * (1.0 - 1e-6) {
-        Confirmation::Contradicted { reason: format!("{bounds}, not {lambda}"), lower }
-    } else if admissible && lambda >= up * (1.0 - 1e-6) {
-        Confirmation::Exact
+    Ok(if contradicted {
+        FactorCheck::Contradicted { reason: format!("{bounds}, not {lambda}"), lower }
     } else {
-        Confirmation::Bracketed { reason: format!("{bounds}, too far apart to confirm {lambda}"), lower, upper: up }
+        FactorCheck::Bracketed { reason: format!("{bounds}, too far apart to confirm {lambda}"), lower, upper: up }
     })
+}
+
+fn static_lower(
+    model: &crate::certify::plastic::PlasticModel, field: &crate::certify::plastic::StaticField,
+    axial_fields: &HashMap<usize, axial::AxialField>, np: &HashMap<usize, f64>,
+) -> Result<(f64, crate::certify::exact::Q), String> {
+    use crate::certify::{exact::{q, sqrt_f64_bounds, to_f64_down}, plastic::check_static};
+    let bending = check_static(model, field)?.lambda_lower;
+    let mut lower_sq = bending.pow(2);
+    for (e, [fx, fz, _]) in model.elems.iter().zip(&field.elems) {
+        let Some(&capacity) = np.get(&e.id) else { continue };
+        let capacity = q(capacity).ok_or("non-finite axial capacity")?;
+        let peak = axial::peak(axial_fields.get(&e.id).cloned().unwrap_or_default(), e, &field.lambda, fx * &e.dx + fz * &e.dz)?;
+        let demand = peak.pow(2);
+        let available = (capacity * &field.lambda).pow(2) * &e.l2;
+        if &lower_sq * &demand > available { lower_sq = available / demand; }
+    }
+    let lower = if lower_sq == bending.pow(2) {
+        to_f64_down(&bending).ok_or_else(|| "static load factor out of range".to_owned())?
+    } else {
+        sqrt_f64_bounds(&lower_sq)?.0
+    };
+    Ok((lower, lower_sq))
 }
 
 fn uniform_stiffness(input: &SolverInput) -> SolverInput {
@@ -341,11 +444,14 @@ fn self_stresses(input: &SolverInput, members: &[usize]) -> Result<Vec<(HashMap<
             cases.push((vec![thermal(h, 0.0, 1.0)], ei));
         }
     }
+    let prepared = s.constraints.is_empty().then(|| super::linear::prepare_static_2d(&s)).transpose()?;
     let mut out = Vec::with_capacity(cases.len());
     for (loads, reference) in cases {
-        s.loads = loads;
-        let r = super::linear::solve_2d(&s)?;
-        let ef: HashMap<usize, &ElementForces> = r.element_forces.iter().map(|f| (f.element_id, f)).collect();
+        let forces = match &prepared {
+            Some(frame) => frame.plastic_increment(&loads)?.element_forces,
+            None => super::linear::solve_2d(&SolverInput { loads, ..s.clone() })?.element_forces,
+        };
+        let ef: HashMap<usize, &ElementForces> = forces.iter().map(|f| (f.element_id, f)).collect();
         let mut field = HashMap::new();
         for &id in members {
             let (Some(a), Some(b)) = (ef.get(&id), ef.get(halves.get(&id).unwrap_or(&id))) else {
@@ -379,23 +485,28 @@ pub fn limit_analysis_2d(input: &SolverInput, mp: &HashMap<usize, f64>, np: &Has
     if input.elements.len() > MAX_LIMIT_ELEMENTS {
         return Err(format!("more than {MAX_LIMIT_ELEMENTS} members: too large for the limit analysis"));
     }
-    for (what, map) in [("plastic moment", mp), ("axial yield force", np)] {
-        let mut bad: Vec<(usize, f64)> = map.iter().filter(|(_, v)| !(v.is_finite() && **v > 0.0)).map(|(k, v)| (*k, *v)).collect();
-        bad.sort_by_key(|b| b.0);
-        if let Some((id, v)) = bad.first() {
-            return Err(format!("element {id}: {what} {v} must be finite and positive; leave out a member that never yields"));
-        }
-    }
+    validate_capacities(mp, np)?;
     let mut frames: Vec<usize> = crate::ordered::values(&input.elements).filter(|e| e.elem_type == "frame").map(|e| e.id).collect();
     frames.sort();
     if let Some(id) = frames.iter().find(|id| !mp.get(id).is_some_and(|m| m.is_finite())) {
         return Err(format!("element {id}: frame has no finite plastic moment"));
     }
-    let mech = mechanical(input);
-    if !super::kinematic::analyze_kinematics_2d(&mech).is_solvable {
-        return Err(super::plastic::INITIAL_MECHANISM.into());
+    super::linear::validate_input_2d(&mechanical(input))?;
+    if axial::physical_support(input).is_some() {
+        if let FactorCheck::Axial { lower, upper } = certificate_encloses(input, mp, np, 0.0)? {
+            return Ok(LimitResult { lambda: lower, lambda_upper: upper, hinges: Vec::new(), motion: None, confirmation: Confirmation::Exact });
+        }
     }
-    let r0 = super::linear::solve_2d(&uniform_stiffness(input))?;
+    let stiffness = uniform_stiffness(input);
+    let kinematics = super::kinematic::analyze_kinematics_2d(&stiffness);
+    if !kinematics.is_solvable {
+        return if kinematics.classification == "indeterminate" {
+            Err(kinematics.diagnosis)
+        } else {
+            Err(super::plastic::INITIAL_MECHANISM.into())
+        };
+    }
+    let r0 = super::linear::plastic_increment_2d(&stiffness)?;
     let ef0: HashMap<usize, &ElementForces> = r0.element_forces.iter().map(|f| (f.element_id, f)).collect();
     let mut elems: Vec<&SolverElement> = crate::ordered::values(&input.elements).collect();
     elems.sort_by_key(|e| e.id);
@@ -637,12 +748,36 @@ pub fn limit_analysis_2d(input: &SolverInput, mp: &HashMap<usize, f64>, np: &Has
                 return Err("the loads produce no moment or axial force at any section that can yield".into());
             }
             let lambda = lam / worst;
-            let confirmation = confirm_2d(input, mp, np, lambda);
-            return Ok(LimitResult { lambda, lambda_upper: lam, hinges, confirmation });
+            let confirmation = match certificate_encloses(input, mp, np, lambda) {
+                Ok(FactorCheck::Axial { lower, upper }) => {
+                    if lambda < lower || lambda > upper { hinges.clear(); }
+                    return Ok(LimitResult { lambda: lower, lambda_upper: upper, hinges, motion: None, confirmation: Confirmation::Exact });
+                }
+                Ok(FactorCheck::Bending { lower, upper, motion }) => {
+                    if motion.is_none() { hinges.clear(); }
+                    return Ok(LimitResult { lambda: lower, lambda_upper: upper, hinges, motion, confirmation: Confirmation::Exact });
+                }
+                Ok(check) => check.confirmation(lambda),
+                Err(reason) => Confirmation::OutOfScope { reason },
+            };
+            return Ok(LimitResult { lambda, lambda_upper: lam, hinges, motion: None, confirmation });
         }
         samples.extend(added);
     }
     Err("the limit analysis did not settle the moment peaks".into())
+}
+
+/// `limit_analysis_2d_input`, released from PL-2D-INVARIANCE (#758) only where `confirm_2d` is
+/// `Exact`; every other outcome, errors included, is that refusal.
+pub fn certified_limit_2d(input: &LimitInput) -> Result<LimitResult, String> {
+    use crate::known_issues::{for_2d, refuse, Analysis};
+    let mut diagnostics = for_2d(&input.solver, Analysis::Plastic);
+    let result = limit_analysis_2d_input(input);
+    if matches!(&result, Ok(r) if r.confirmation == Confirmation::Exact && r.lambda.is_finite() && r.lambda > 0.0) {
+        diagnostics.retain(|d| d.phase.as_deref() != Some("PL-2D-INVARIANCE"));
+    }
+    refuse(&diagnostics)?;
+    result
 }
 
 /// `limit_analysis_2d` from its JSON input.

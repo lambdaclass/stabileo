@@ -74,6 +74,7 @@ const SPAWN_MARKERS = [
   /\bexecFileSync\s*\(/,
   /\bspawnSync\s*\(/,
   /\bexecSync\s*\(/,
+  /\bviteBuild\s*\(/,
 ];
 
 describe('Vitest harness architecture', () => {
@@ -246,5 +247,26 @@ describe('Vitest harness architecture', () => {
         && !/--project/.test(line));
       expect(bad, `${rel} runs Vitest as a single pool; use \`npm test\``).toEqual([]);
     }
+  });
+});
+
+describe('the application build has one heap limit', () => {
+  const heap = /^(NODE_OPTIONS=--max-old-space-size=\d+) /.exec(PKG.scripts.typecheck)?.[1];
+
+  it('build:only carries the heap the typecheck already uses', () => {
+    expect(heap).toBeDefined();
+    expect(PKG.scripts['build:only']).toBe(`${heap} vite build`);
+    expect(PKG.scripts.build).toBe('npm run build:only && npm run build:finish');
+  });
+
+  it('no build test starts vite build on its own', () => {
+    const direct = allTestFiles().filter((f) => /['"]vite['"],\s*['"]build['"]/.test(readFileSync(resolve(WEB_ROOT, f), 'utf8')));
+    expect(direct, 'call viteBuild from shared-build.ts').toEqual([]);
+    expect(readFileSync(resolve(WEB_ROOT, 'src/lib/utils/__tests__/shared-build.ts'), 'utf8')).toContain("['run', 'build:only', '--',");
+  });
+
+  it('the Makefile builds the application through build:only or build', () => {
+    const makefile = readFileSync(resolve(WEB_ROOT, '../Makefile'), 'utf8');
+    expect(makefile.split('\n').filter((line) => /\bvite build\b/.test(line))).toEqual([]);
   });
 });

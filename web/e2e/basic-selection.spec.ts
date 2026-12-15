@@ -76,7 +76,14 @@ test.describe('box select in Basic 2D', () => {
     await armSelect(page);
   });
 
-  test('a drag takes members, and only members', async ({ page }) => {
+  async function membersOnly(page: Page) {
+    await page.getByTestId('rb-cmd-select').click();
+    await page.getByTestId('select-mode-elements').click();
+    await armSelect(page);
+  }
+
+  test('a drag takes members, and only members, once Members is pressed', async ({ page }) => {
+    await membersOnly(page);
     await sweepAll(page);
     const got = await picked(page);
     expect(got.elements.length, 'members').toBeGreaterThan(0);
@@ -98,6 +105,7 @@ test.describe('box select in Basic 2D', () => {
     }));
     expect(before.supports).toBeGreaterThan(0);
 
+    await membersOnly(page);
     await sweepAll(page);
     expect((await picked(page)).elements.length).toBeGreaterThan(0);
     await page.keyboard.press('Delete');
@@ -162,9 +170,13 @@ test.describe('box select in Basic 2D', () => {
     }
   });
 
-  test('multi is off to begin with, so a click keeps one meaning', async ({ page }) => {
+  test('every kind is armed to begin with, and pressing one narrows to it', async ({ page }) => {
     await page.getByTestId('rb-cmd-select').click();
+    await expect(page.getByTestId('multi-kind')).toBeChecked();
+    await page.getByTestId('select-mode-nodes').click();
     await expect(page.getByTestId('multi-kind')).not.toBeChecked();
+    await expect(page.getByTestId('select-mode-nodes')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('select-mode-elements')).toHaveAttribute('aria-pressed', 'false');
   });
 });
 
@@ -199,15 +211,14 @@ test.describe('the colour scale legend', () => {
     await expect(legend(page)).toBeHidden();
   });
 
-  test('the switch that hides it is only offered while there is one', async ({ page }) => {
-    const box = page.getByRole('checkbox', { name: /colour scale|color scale|escala/i });
-    await page.getByTestId('rb-cmd-momentY').click();
-    await expect(box).toHaveCount(0);
-
+  test('the legends switch hides it, and it comes back when switched on', async ({ page }) => {
     await page.getByTestId('rb-cmd-stress').click();
-    await expect(box).toHaveCount(1);
+    await expect(legend(page)).toBeVisible();
+    const box = page.getByTestId('results-show-legend');
     await box.uncheck();
     await expect(legend(page)).toBeHidden();
+    await box.check();
+    await expect(legend(page)).toBeVisible();
   });
 });
 

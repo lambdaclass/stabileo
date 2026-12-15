@@ -3,7 +3,7 @@ import { byLevel, plateLevelKey } from '../plate-state';
 
 describe('the plates list by level', () => {
   it('lists a plate with no level at its outline\'s lowest elevation, not at +0', () => {
-    expect(plateLevelKey(undefined, [[0, 0, 3], [4, 0, 3], [4, 0, 6]])).toBe('z:3');
+    expect(plateLevelKey(undefined, [[0, 0, 5], [4, 0, 3], [4, 0, 6]])).toBe('z:3');
     expect(plateLevelKey('N1', [[0, 0, 3]])).toBe('N1');
   });
 

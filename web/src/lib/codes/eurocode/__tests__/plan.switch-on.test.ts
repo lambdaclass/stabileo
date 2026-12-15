@@ -7,6 +7,7 @@ import { buildLoadPlan, type LoadModelData, type LoadPlanInput } from '../../../
 import { bindRole, defaultRegulations, unsetBinding, type ProjectRegulations, type RegulationRole } from '../../roles';
 import { FAMILY_STACKS } from '../../families/stacks';
 import { designSpectrum, SPECTRUM } from '../seismic';
+import { modelFeatures } from '../../../provenance/model-features';
 
 function frame(storeys = 3, bay = 6, h = 3): LoadModelData {
   const nodes = new Map<number, { id: number; x: number; y: number; z?: number }>();
@@ -42,6 +43,111 @@ function input(family: 'eurocode' | 'uk', over: Partial<LoadPlanInput> = {}): Lo
     reductionElementKind: 'interiorBeam', floorsSupported: 1, applyLiveReduction: false, generateCombinations: true, ...over,
   };
 }
+
+it.each(['eurocode', 'uk'] as const)('emits favorable-action omissions in the %s service plan', family => {
+  const adapter = family === 'uk' ? 'en1991-1-3-uk' : 'en1991-1-3';
+  for (const combinationSet of ['both', 'service'] as const) {
+    const plan = buildLoadPlan(input(family, {
+      combinationSet,
+      snow: { enabled: true, pg: 0, source: '', terrain: 'B', exposure: 'partial', thermal: 'normal', category: 'II', roofKind: 'gable', slippery: false },
+      codeInputs: { [adapter]: { sk: 1, zone: 3, altitude: 1001 } },
+    }));
+    expect(plan.blockedKeys).toEqual([]);
+    expect(plan.cases.some(c => c.type === 'S')).toBe(true);
+    const service = plan.combinations.filter(c => c.purpose === 'service');
+    expect(service.map(c => c.label)).toContain('1.0 D');
+    expect(service.map(c => c.label)).toContain('1.0 D + 0.3 L');
+  }
+});
+
+describe('EN 1991-1-4 façade strips', () => {
+  const geometries = [
+    { storeys: 1, bay: 4, spacing: 4, forces: [4.783882104962, 4.783882104962] },
+    { storeys: 3, bay: 6, spacing: 3, forces: [6.517641991821, 13.035283983641, 13.701263955325, 7.183621963505] },
+    { storeys: 3, bay: 6, spacing: 4, forces: [9.527754097332, 19.055508194664, 22.223635477040, 11.111817738520] },
+    { storeys: 6, bay: 6, spacing: 3, forces: [8.356313354580, 16.712626709159, 17.097562194015, 18.692526425185, 19.971598262538, 20.754075954341, 10.377037977170] },
+  ];
+
+  it('keeps the upper half-band on the selected nodes when the foundation is outside the region', () => {
+    const model = frame(1, 4, 4);
+    const region = [5, 6, 7, 8];
+    const p = buildLoadPlan(input('eurocode', { model, wind: { ...cirsocWind, enabled: true, region },
+      codeInputs: { 'en1991-1-4': { vb0: 26, terrain: 'III' } },
+    }));
+    const index = p.cases.findIndex(c => c.type === 'W' && c.nameParams?.dir === '+X');
+    const loads = p.nodal.filter(n => n.caseType === 'W' && n.caseIndex === index);
+    expect(loads.map(n => n.nodeId).sort()).toEqual(region);
+    expect(loads.reduce((sum, n) => sum + n.fx, 0)).toBeCloseTo(4.783882104962, 9);
+  });
+
+  for (const family of ['eurocode', 'uk'] as const) {
+    it.each(geometries)(`${family} gives each level its signed strip forces for $storeys storeys at $spacing m`, ({ storeys, bay, spacing, forces }) => {
+      const model = frame(storeys, bay, spacing);
+      const p = buildLoadPlan(input(family, { model, wind: { ...cirsocWind, enabled: true },
+        codeInputs: family === 'uk' ? { 'en1991-1-4-uk': { vbMap: 26, altitude: 0, terrain: 'III' } } : { 'en1991-1-4': { vb0: 26, terrain: 'III' } },
+      }));
+      expect(p.outcome).toBe('READY');
+      expect(p.cases.filter(c => c.type === 'W')).toHaveLength(4);
+      for (const axis of ['X', 'Y'] as const) for (const sign of [1, -1]) {
+        const dir = (sign > 0 ? '+' : '−') + axis;
+        const index = p.cases.findIndex(c => c.type === 'W' && c.nameParams?.dir === dir);
+        expect(index).toBeGreaterThanOrEqual(0);
+        const loads = p.nodal.filter(n => n.caseIndex === index && n.caseType === 'W');
+        const factor = sign * (family === 'uk' ? 1.226 / 1.25 : 1);
+        for (const [level, force] of forces.entries()) {
+          const nodes = loads.filter(n => model.nodes.get(n.nodeId)?.z === level * spacing);
+          const applied = nodes.reduce((sum, n) => sum + (axis === 'X' ? n.fx : n.fy), 0);
+          expect.soft(applied).toBeCloseTo(factor * force, 9);
+        }
+      }
+    });
+  }
+});
+
+describe('EN 1998 empirical period height range', () => {
+  const plan = (height: number, t1?: number, model = frame(2, 6, height / 2)) => buildLoadPlan(input('eurocode', {
+    model,
+    seismic: { enabled: true, coefficient: 0, liveParticipation: null, directions: { x: true, y: false } },
+    codeInputs: { 'en1998-1': { agR: 0.1, groundType: 'C', q: 3, periodSystem: 'other', t1 } },
+  }));
+
+  it.each([40.001, 50])('withholds seismic cases and forces above the empirical height range at %s m', height => {
+    const p = plan(height);
+    expect(p.outcome).toBe('BLOCKED');
+    expect(p.blockedKeys.map(m => m.key)).toContain('loads.ec.seismic.periodHeight');
+    expect(p.factors.baseShear).toBeUndefined();
+    expect(p.cases.filter(c => c.type === 'E')).toEqual([]);
+    expect(p.nodal.filter(n => n.caseType === 'E')).toEqual([]);
+  });
+
+  it('uses the building height including a top level without participating mass', () => {
+    const model = frame(2, 6, 10);
+    model.nodes.set(13, { id: 13, x: 0, y: 0, z: 50 });
+    model.materials.set(2, { id: 2, rho: 0 });
+    model.elements.set(17, { id: 17, nodeI: 9, nodeJ: 13, materialId: 2, sectionId: 1 });
+    const p = plan(50, undefined, model);
+    const independent = plan(50, 0.9, model);
+    expect(independent.blockedKeys).toEqual([]);
+    expect(independent.levels.at(-1)).toMatchObject({ elevation: 50, weightKN: 0 });
+    expect(p.blockedKeys.map(m => m.key)).toContain('loads.ec.seismic.periodHeight');
+    expect(p.nodal.filter(n => n.caseType === 'E')).toEqual([]);
+  });
+
+  it.each([[50, 1, true], [40, 1, false], [30, 0, true]] as const)('identifies affected saved empirical periods at %s m', (elevation, weightKN, affected) => {
+    const levels = [{ elevation: 0, weightKN: 1 }, { elevation, weightKN }];
+    for (const key of ['loads.ec.seismic.period', 'loads.ec.seismic.periodTyped']) {
+      const features = modelFeatures({ designData: { loadBasis: { levels, derivation: [{ key }] } } });
+      expect(features.has('ecEmpiricalPeriodHeight')).toBe(affected && key === 'loads.ec.seismic.period');
+    }
+  });
+
+  it.each([[39.999, undefined], [40, undefined], [50, 0.9]] as const)('retains in-range periods and independently supplied periods at %s m', (height, t1) => {
+    const p = plan(height, t1);
+    expect(p.outcome).toBe('READY');
+    expect(p.factors.baseShear?.value).toBeGreaterThan(0);
+    expect(p.nodal.some(n => n.caseType === 'E' && n.fx !== 0)).toBe(true);
+  });
+});
 
 describe('Eurocode stack end to end', () => {
   const p = buildLoadPlan(input('eurocode', {
@@ -95,8 +201,8 @@ describe('Eurocode stack end to end', () => {
   it('the wind on each level is the net D − E pressure times the front, cs·cd = 1', () => {
     const w = p.cases.findIndex((c) => c.type === 'W');
     const total = p.nodal.filter((n) => n.caseType === 'W' && n.caseIndex === w).reduce((s, n) => s + n.fx, 0);
-    expect(total).toBeGreaterThan(0);
-    expect(p.factors.windQh!.value).toBeGreaterThan(0);
+    expect(total).toBeCloseTo(6.517641991821 + 13.035283983641 + 13.701263955325 + 7.183621963505, 9);
+    expect(p.factors.windQh!.value).toBeCloseTo(693.4102614727715, 9);
   });
 
   it('writes 6.10a, 6.10b, 6.12b and the service sets, each saying it is EN 1990', () => {
@@ -119,6 +225,22 @@ describe('Eurocode stack end to end', () => {
 });
 
 describe('UK stack end to end', () => {
+  it.each([['windswept', 0.8], ['normal', 1], ['sheltered', 1.2]] as const)('applies the national snow coefficients on a %s roof', (exposure, enCe) => {
+    for (const family of ['uk', 'eurocode'] as const) {
+      const uk = family === 'uk';
+      const adapter = uk ? 'en1991-1-3-uk' : 'en1991-1-3';
+      const p = buildLoadPlan(input(family, {
+        codeInputs: { [adapter]: { zone: 3, altitude: 205, sk: 0.7, exposure, ct: 0.75 } },
+        snow: { enabled: true, pg: 0, source: '', terrain: 'B', exposure: 'partial', thermal: 'normal', category: 'II', roofKind: 'gable', slippery: false },
+      }));
+      expect(p.outcome).toBe('READY');
+      const loads = p.distributed.filter(d => d.caseType === 'S');
+      expect(loads).toHaveLength(4);
+      for (const load of loads) expect(load.q).toBeCloseTo(-3 * 0.8 * 0.7 * (uk ? 1 : enCe * 0.75), 9);
+      if (uk) expect(p.refs.map(r => r.clause)).toEqual(expect.arrayContaining(['NA.2.15', 'NA.2.16']));
+    }
+  });
+
   it('UK combinations and the snow from zone and altitude', () => {
     const p = buildLoadPlan(input('uk', {
       codeInputs: { 'en1991-1-3-uk': { zone: 3, altitude: 205 } },
@@ -166,6 +288,11 @@ describe('EN 1991-1-1 §3.3.2(2)P: ψ or αn, not both', () => {
   }));
   const lOf = (p: ReturnType<typeof buildLoadPlan>, want: (c: (typeof p.combinations)[number]) => boolean) =>
     p.combinations.filter(want).map((c) => c.terms.find((t) => t.symbol === 'L')?.factor);
+  it('every wind-leading reduction scenario has a live-load companion', () => {
+    for (const p of [run(true), run(true, 'interiorBeam'), run(false)]) {
+      expect(lOf(p, c => c.id.startsWith('6.10b-W')).some(f => f !== undefined)).toBe(true);
+    }
+  });
   it('a column under four floors: αn = 0,85 leads, and L accompanies at 1,5·0,7·Lo = 1,05·Lo, not 0,595·1,5·Lo', () => {
     const alpha = (2 + 2 * 0.7) / 4;
     const p = run(true);

@@ -8,7 +8,9 @@
       import ProMesher from '../../../src/components/pro/ProMesher.svelte';
       import { modelStore, uiStore } from '../../../src/lib/store';
       import { setLocale } from '../../../src/lib/i18n';
-      import '../../../src/lib/i18n/full-dictionaries';
+      import en from '../../../src/lib/i18n/locales/en';
+      import { registerDictionaries } from '../../../src/lib/i18n/store.svelte';
+      registerDictionaries({ en });
 
       modelStore.clear();
       uiStore.analysisMode = 'pro';

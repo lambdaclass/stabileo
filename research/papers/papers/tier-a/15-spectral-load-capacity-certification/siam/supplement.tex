@@ -1,0 +1,731 @@
+% SIAM Journal on Applied Mathematics (SIAP) -- Supplementary Materials
+% Verified under siamart220329.cls on TeX Live 2025 (version-guarded shim in shared.tex).
+\documentclass[supplement,onefignum,onetabnum]{siamart220329}
+
+\input{shared}
+
+% Cross-references to Main Article (main.tex)
+\externaldocument[][nocite]{main}
+
+\begin{document}
+
+\maketitle
+
+These Supplementary Materials collect the complete technical proofs, extended numerical and finite-element specifications, interval-verification midpoint tables, and Lean~4 formalization inventory supporting the main article: Section~\ref{sec:sm_laguerre} proves the exact monic Laguerre identity and Rouch\'e $O(1)$ asymptotic remainder for Theorem~\ref{thm:2a}; Section~\ref{sec:sm_bezout} gives the full Cauchy--Binet, log-Jacobian, and B\'ezout proof of Theorem~\ref{thm:2c}; Section~\ref{sec:sm_sec3} completes the technical proofs of Theorems~\ref{thm:2b}, \ref{thm:2d}, and~\ref{thm:2e} and records the selected-$N$ M1/M2 bound table (Table~\ref{tab:sm_m1m2_bounds}); Section~\ref{sec:sm_sec4} proves Lemma~\ref{lem:3.1}, establishes the self-contained Stieltjes S-fraction and dual-pencil stripping lemmas (Lemmas~\ref{lem:stieltjes} and~\ref{lem:dual_strip}), and completes the technical proofs of Theorems~\ref{thm:3a}--\ref{thm:3c}; Section~\ref{sec:sm_sec5} supplies the Jacobian expansions, compactness, conic duality, pseudoinverse, and $k_2$-conditioning proofs for Theorem~\ref{thm:4} together with the placement-by-placement local LP sensitivity study (Table~\ref{tab:sm_lp_halfwidths}); Section~\ref{sec:sm_krawczyk} records the exact $N = 4$ M2 Sylvester resultant coefficient lists, branch-and-bound (B\&B) contraction protocol, synthetic 2D finite-element (FE) specifications, 11/11 verification contract (Table~\ref{tab:sm_krawczyk_summary}), and decimal midpoints used in the 55-digit Krawczyk interval verification (Tables~\ref{tab:sm_witness_m4_m1}--\ref{tab:sm_witness_m3_roof}); and Section~\ref{sec:sm_lean} provides the complete verification summary map (Table~\ref{tab:sm_verification_map}), the module-by-module inventory of all $38$ public Lean~4 theorem/lemma declarations in \code{SpectralLoadCapacity/} (Tables~\ref{tab:sm_lean_inventory_a}--\ref{tab:sm_lean_inventory_b}), and exact reproducibility commands with repository provenance and SHA-256 digests.
+
+% ==============================================================================
+\section{Exact Monic Laguerre Identity and Rouch\'e \texorpdfstring{$O(1)$}{O(1)} Asymptotic Remainder (Theorem~\ref{thm:2a})}\label{sec:sm_laguerre}
+
+To prove the exact $O(1)$ remainder in \eqref{eq:3.3} for $M = I_N$ and $\mbar = (N, N - 1, \dots, 1)$, reverse the floor index via $J_N$: the matrix $\widetilde{K}_N := J_N K(\mbar) J_N$ is tridiagonal with diagonal entries $2s - 1$ ($s = 1,\dots,N$) and off-diagonal entries $-s$ ($s = 1,\dots,N - 1$). Its leading $n \times n$ characteristic polynomials $p_n(\lambda) := \det(\lambda I_n - (\widetilde{K}_N)_{1..n, 1..n})$ satisfy $p_0 \equiv 1$, $p_1(\lambda) = \lambda - 1$, and
+\begin{equation*}
+  p_n(\lambda) = (\lambda - (2n - 1)) p_{n-1}(\lambda) - (n - 1)^2 p_{n-2}(\lambda), \qquad n \ge 2.
+\end{equation*}
+Multiplying the classical Laguerre polynomial recurrence $n L_n(\lambda) = (2n - 1 - \lambda) L_{n-1}(\lambda) - (n - 1) L_{n-2}(\lambda)$ ($L_0 = 1$, $L_1(\lambda) = 1 - \lambda$) by $(-1)^n (n - 1)!$ proves inductively that for every $N \ge 1$,
+\begin{equation}\label{eq:sm_laguerre}
+  \det(\lambda I_N - K(\mbar)) = (-1)^N N!\, L_N(\lambda), \qquad L_N(\lambda) = \sum_{j=0}^N \binom{N}{j} \frac{(-\lambda)^j}{j!}.
+\end{equation}
+Evaluating \eqref{eq:sm_laguerre} at $\lambda = z/N$ and comparing termwise against $g(z) := J_0(2\sqrt{z}) = \sum_{j=0}^\infty (-z)^j / (j!)^2$ gives
+\begin{equation*}
+  L_N(z/N) = \sum_{j=0}^N \frac{(-z)^j}{(j!)^2} \prod_{\ell=0}^{j-1} \left(1 - \frac{\ell}{N}\right).
+\end{equation*}
+Because $0 \le 1 - \prod_{\ell=0}^{j-1}(1 - \ell/N) \le \sum_{\ell=0}^{j-1} \ell/N = j(j - 1)/(2N)$ for $1 \le j \le N$ and the tail $\sum_{j > N} R^j / (j!)^2 = o(N^{-1})$, uniformly on every compact disk $|z| \le R$ there is a constant $A_R > 0$ such that
+\begin{equation*}
+  \abs{L_N(z/N) - J_0(2\sqrt{z})} \le \frac{1}{2N} \sum_{j=2}^\infty \frac{j(j - 1) R^j}{(j!)^2} + o(N^{-1}) \le \frac{A_R}{N}.
+\end{equation*}
+Fix $R > z_1 := j_{0,1}^2 / 4$. Because $z_1$ is the smallest positive zero of the entire function $g(z)$ and is simple ($g'(z_1) = -J_1(j_{0,1})/\sqrt{z_1} \ne 0$), choosing $C > 2 A_R / \abs{g'(z_1)}$ ensures $\abs{g(z)} > A_R/N \ge \abs{L_N(z/N) - g(z)}$ on the circle $\abs{z - z_1} = C/N$ for all sufficiently large $N$, so Rouch\'e's theorem places a unique zero of $L_N(z/N)$ inside $\abs{z - z_1} < C/N$. Moreover, since $g(z)$ has a strictly positive minimum on the compact interval $[0, z_1 - C/N]$ (away from $z_1$ for small fixed $\delta_0 > 0$, while $\abs{g(z)} > A_R/N$ on $[z_1 - \delta_0, z_1 - C/N]$), uniform convergence excludes any smaller positive zero of $L_N(z/N)$ for large $N$. Therefore $N \omega_1^2(K(\mbar), I_N) = z_1 + O(N^{-1})$, hence $\omega_1^{-2}(K(\mbar), I_N) = N/(z_1 + O(N^{-1})) = (4/j_{0,1}^2) N + O(1)$, proving \eqref{eq:3.3}. \hfill $\proofbox$
+
+% ==============================================================================
+\section{Proof of Theorem~\ref{thm:2c} (Cauchy--Binet Gram Ratios, Log-Jacobian, and B\'ezout Count)}\label{sec:sm_bezout}
+
+Building on the multiplicative inverse eigenvalue framework of \cite{hadeler1968,hadeler1969,friedland1975,friedland1977}, let $B := M^{-1/2}\Gamma \in \RR^{N \times N}$ with columns $b_i := M^{-1/2}\gamma_i$. Because $M > 0$ and $\det\Gamma = 1$, $B$ is invertible and $J(k,M) = B D_k B^\top$. By the Cauchy--Binet formula, the $\ell$-th elementary symmetric polynomial $E_\ell(k) := e_\ell(\omega_1^2,\dots,\omega_N^2)$ of $J(k,M)$ is
+\begin{equation}\label{eq:sm_cb}
+  E_\ell(k) = \sum_{|T| = \ell} \det(B_T^\top B_T) \prod_{i \in T} k_i, \qquad \ell = 1,\dots,N,
+\end{equation}
+where every Gram determinant satisfies $\det(B_T^\top B_T) > 0$ because all columns of $B$ are linearly independent.
+
+Fix $\pi = (r_1,\dots,r_N) \in S_N$ and set $T_\ell := \{r_{N - \ell + 1},\dots,r_N\}$ (with $T_0 := \emptyset$ and $\det(B_{T_0}^\top B_{T_0}) := 1$). For $\ell \in \{1,\dots,N\}$, let $s := N - \ell + 1$ so $T_\ell = \{r_s\} \cup T_{\ell-1}$. Let $\mathcal{V}_s := \ker(\gamma_{r_{s+1}}^\top,\dots,\gamma_{r_N}^\top) \subset \RR^N$ be the $s$-dimensional subspace of displacements constant on each connected component obtained by retaining edges $T_{\ell-1}$ and zero on the ground component, and set $\mathcal{U}_s := M^{1/2}\mathcal{V}_s = \spn(B_{T_{\ell-1}})^\perp$. Retaining $T_\ell$ leaves edge $r_s$ inside component $C_s = \{a,\dots,b-1\}$ of \eqref{eq:3.8}, while cutting $r_s$ splits $C_s$ into $L_s = \{a,\dots,r_s - 1\}$ and $R_s = \{r_s,\dots,b - 1\}$. Let $\mathcal{V}_{s-1}^{\perp, M} := \{v \in \RR^N : v^\top M w = 0\ \forall\, w \in \mathcal{V}_{s-1}\}$ denote the $M$-orthogonal complement of $\mathcal{V}_{s-1}$; the 1D intersection $\mathcal{V}_s \cap \mathcal{V}_{s-1}^{\perp, M}$ is spanned by the vector $w_s$ with jump $\gamma_{r_s}^\top w_s = 1$:
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt,topsep=2pt]
+  \item If $a = 0$, $w_s = \one_{R_s}$ with $w_s^\top M w_s = m_R = \mu_s(\pi)$;
+  \item If $a \ge 1$, $w_s = \frac{m_L}{m_L + m_R}\one_{R_s} - \frac{m_R}{m_L + m_R}\one_{L_s}$ with $w_s^\top M w_s = \frac{m_L m_R}{m_L + m_R} = \mu_s(\pi)$.
+\end{itemize}
+
+Thus $\hat{u}_s := M^{1/2} w_s / \sqrt{\mu_s(\pi)}$ is a unit vector spanning $\mathcal{U}_s \cap \mathcal{U}_{s-1}^\perp$. Since $b_{r_s} \perp \mathcal{U}_{s-1}$, the orthogonal projection of $b_{r_s}$ onto $\mathcal{U}_s = \spn(B_{T_{\ell-1}})^\perp$ is $\inner{\hat{u}_s}{b_{r_s}}\hat{u}_s$, so the Gram base-times-height identity yields
+\begin{equation}\label{eq:sm_gram}
+  \begin{aligned}
+    \frac{\det(B_{T_\ell}^\top B_{T_\ell})}{\det(B_{T_{\ell-1}}^\top B_{T_{\ell-1}})}
+    &= \dist\bigl(b_{r_s}, \spn(B_{T_{\ell-1}})\bigr)^2
+     = \inner{\hat{u}_s}{b_{r_s}}^2 \\
+    &= \left(\frac{w_s^\top \gamma_{r_s}}{\sqrt{\mu_s(\pi)}}\right)^2
+     = \frac{1}{\mu_s(\pi)}
+     = \frac{1}{\mu_{N - \ell + 1}(\pi)},
+  \end{aligned}
+\end{equation}
+hence $\det(B_{T_\ell}^\top B_{T_\ell}) = \prod_{s = N - \ell + 1}^N \mu_s(\pi)^{-1}$.
+
+Parameterize $k_{r_s} = c_s \delta^{N + 1 - s}$ ($c \in \RR_{>0}^N$). Across all $|T| = \ell$, the exponent $\sum_{i \in T}(N + 1 - \pi^{-1}(i))$ is uniquely minimized at $T = T_\ell$ with value $\ell(\ell + 1)/2$. Defining $G_\ell(c, \delta) := \delta^{-\ell(\ell+1)/2} E_\ell(k(c, \delta))$ and $\tilde{\sigma}_\ell(\delta) := \delta^{-\ell(\ell+1)/2} e_\ell(\Lambda(\delta))$, both extend as polynomials to $\delta = 0$ with $G_\ell(c, 0) = \prod_{s = N - \ell + 1}^N c_s / \mu_s(\pi)$ and $\tilde{\sigma}_\ell(0) = \prod_{s = N - \ell + 1}^N \alpha_s$. In log coordinates $y_s := \log c_s$ around $y_s^0 := \log(\mu_s(\pi)\alpha_s)$, the map $F_\ell(y, \delta) := \log G_\ell(e^y, \delta) - \log\tilde{\sigma}_\ell(\delta)$ satisfies $F_\ell(y, 0) = \sum_{s = N - \ell + 1}^N (y_s - y_s^0)$, whose Jacobian with respect to $(y_N, y_{N-1}, \dots, y_1)$ at $(y^0, 0)$ is unit lower-triangular with determinant $1 \ne 0$. By the Implicit Function Theorem, a unique real-analytic branch $k^{(\pi)}(\delta)$ satisfying \eqref{eq:3.9} exists on $(0, \delta_\pi)$; shrinking $\delta_0 \le \min_{\pi \in S_N} \delta_\pi$ so that $k_{r_1}^{(\pi)}(\delta) < \dots < k_{r_N}^{(\pi)}(\delta)$ strictly renders all $N!$ branches pairwise distinct.
+
+To verify zero solutions at projective infinity, homogenize $E_\ell(k) - e_\ell(\Lambda) k_0^\ell = 0$ in $\CP^N$ and set $k_0 = 0$. From $E_N(k) = \det(B^\top B)\prod_{i=1}^N k_i = 0$ and $\det(B^\top B) > 0$, some $k_{i_1} = 0$. Inductively, once $k_{i_1} = \dots = k_{i_r} = 0$, the sole surviving term in $E_{N-r}(k)$ is $T = \{1,\dots,N\} \setminus \{i_1,\dots,i_r\}$ with strictly positive coefficient $\det(B_T^\top B_T) > 0$, forcing another coordinate $k_{i_{r+1}} = 0$. After $N$ steps $k = 0$, proving the projective solution set does not intersect the hyperplane at infinity $\{k_0 = 0\}$. Because every positive-dimensional projective subvariety of $\CP^N$ meets every hyperplane, the solution set is zero-dimensional (finite); B\'ezout's theorem then fixes the complex count (with multiplicity) at $\prod_{\ell=1}^N \ell = N!$, completely exhausted by our $N!$ simple real positive branches.
+
+Finally, for any $\pi$ with softest story $r_1 \in \mathcal{A}(p)$, $\mu_1(\pi) = M_{r_1}$ while all $i \ne r_1$ obey $k_i^{(\pi)}(\delta) = \Omega(\delta^{N-1})$, so story~$r_1$ uniquely governs collapse for small $\delta > 0$, giving $\lambda_c(k^{(\pi)}(\delta)) = c \alpha_1^\beta \delta^{\beta N} (M_{r_1}/V_{r_1}^{1/\beta})^\beta (1 + O(\delta))$. Choosing $\pi_A, \pi_B$ maximizing and minimizing $M_r/V_r^{1/\beta}$ over $\mathcal{A}(p)$ and letting $\delta \to 0^+$ proves \eqref{eq:3.10}. \hfill $\proofbox$
+
+% ==============================================================================
+\section{Technical Proof Details for Section~\ref{sec:m1m2} (Theorems~\ref{thm:2b}, \ref{thm:2d}, and~\ref{thm:2e})}\label{sec:sm_sec3}
+
+\subsection{Complete Two-Story Classification Proof (Theorem~\ref{thm:2b})}\label{sec:sm_thm2b_box}
+
+\emph{Part~(1):} Since $\det(\lambda I_2 - K(k_1, k_2)) = \lambda^2 - (k_1 + 2k_2)\lambda + k_1 k_2$, matching trace and $2\det$ equates $\{a_1, 2a_2\} = \{k_1, 2k_2\}$, yielding the exact fiber $\{(k_1, k_2), (2k_2, k_1/2)\}$.
+
+\emph{Part~(2):} Setting $\rho := V_1/(2V_2) > 0$, $x := k_1/V_1$, and $y := k_2/V_2$ gives $\lambda_c(k^A)/c = \min(x,y)$ and $\lambda_c(k^B)/c = \min(y/\rho, \rho x) \ge \min(\rho^{-1}, \rho)\min(x,y)$, yielding $\lambda_c(k^A)/\lambda_c(k^B) \le \max(\rho, \rho^{-1})$ with equality at $x = y = 1$, which proves \eqref{eq:3.6}.
+
+\emph{Part~(3):} By scale invariance take $\mathcal{K}_{\mathrm{box}} = [1, \kappa]^2$. Both $(k_1, k_2)$ and its isospectral twin $T(k_1, k_2) = (2k_2, k_1/2)$ lie in $[1, \kappa]^2$ if and only if $k_1 \in [2, \kappa]$ and $k_2 \in [1, \kappa/2]$. This feasible rectangle is empty for $1 \le \kappa < 2$ and collapses to the fixed point $(2, 1)$ (where $T(2,1) = (2,1)$ and the fiber is a singleton with ratio $1$) at $\kappa = 2$, giving $R^{(1)}(2; \mathcal{K}_{\mathrm{box}}, I_2, e_2) = 1$ for $1 \le \kappa \le 2$. For $\kappa > 2$, we maximize $\min(2k_2, k_1/2)/\min(k_1, k_2)$ over $k_1 \in [2, \kappa]$ and $k_2 \in [1, \kappa/2]$. When $k_2 \le k_1$, $\min(k_1, k_2) = k_2$, so the ratio equals $\min(2, k_1/(2k_2)) \le \min(2, \kappa/2)$, attained with equality at $(k_1, k_2) = (\kappa, 1)$ (with twin $(2, \kappa/2)$). When $k_1 < k_2$, $k_1/2 < k_1 = \min(k_1, k_2)$ yields ratio $< 1$ and reduces to the first case upon exchanging $A \leftrightarrow B$. This proves \eqref{eq:3.7}.
+
+\emph{Part~(4):} Equating $k_1^{-1} + k_2^{-1} = (2k_2)^{-1} + 2k_1^{-1}$ forces $k_1 = 2k_2$, i.e., $k^A = k^B$. \hfill $\proofbox$
+
+\subsection{Schur-Complement Reduction and Jacobian Lifting (Theorem~\ref{thm:2d})}\label{sec:sm_thm2d}
+
+Fix an integer split $m_1 + m_2 = N$ ($1 \le m_1 < m_2 \le N - 1$) and consider two $N$-story chains with two $O(1)$ springs and $N - 2$ stiff springs of order $\varepsilon^{-1}$ ($\varepsilon > 0$ small):
+\begin{equation*}
+  k^A = (a_1, \varepsilon^{-1}\xi, a_2, \varepsilon^{-1}\zeta), \qquad k^B = (b_1, \varepsilon^{-1}\zeta', b_2, \varepsilon^{-1}\xi'),
+\end{equation*}
+where $\xi \in \RR_{>0}^{m_1 - 1}$ (empty when $m_1 = 1$) and $\zeta \in \RR_{>0}^{m_2 - 1}$ are internal stiff-spring vectors. For any module of $m \ge 2$ floors, the $m - 1$ columns of its free--free path incidence matrix are linearly independent on the orthogonal complement $\spn\{\one_m\}^\perp$ of rigid translations, so the separated-scale Cauchy--Binet log-Jacobian argument of Section~\ref{sec:sm_bezout} applies directly on $\spn\{\one_m\}^\perp$. Choosing $(\xi, \zeta)$ at separated scales with \emph{disjoint} module spectra ensures that the $N - 2$ high-mode eigenvalues of the direct sum $K_{11}(\zeta, \xi) := L_{\mathrm{free}}(\zeta)|_{\one_{m_2}^\perp} \oplus L_{\mathrm{free}}(\xi)|_{\one_{m_1}^\perp} > 0$ (with the $\xi$-block empty when $m_1 = 1$) are strictly simple and have an invertible Jacobian with respect to $(\zeta', \xi')$.
+
+Decompose $\RR^N = \mathcal{S}_B \oplus \mathcal{S}_B^\perp$, where $\mathcal{S}_B := \spn\{\one_{\{1..m_2\}}/\sqrt{m_2},\ \one_{\{m_2+1..N\}}/\sqrt{m_1}\}$ is the 2D rigid-block subspace of Chain~$B$. In an adapted orthonormal basis,
+\begin{equation*}
+  K_{\mathrm{blk}}(\varepsilon) = \begin{pmatrix}
+    K_{00}(b_1, b_2) & K_{01}(b_1, b_2) \\
+    K_{01}(b_1, b_2)^\top & \varepsilon^{-1} K_{11}(\zeta', \xi') + K_{11}^{(0)}(b_1, b_2)
+  \end{pmatrix},
+\end{equation*}
+where $K_{00}$ is the $2 \times 2$ reduced chain with masses $(m_2, m_1)$, trace $\tr_B = b_1/m_2 + (N b_2)/(m_1 m_2)$, and determinant $\det_B = (b_1 b_2)/(m_1 m_2)$. For bounded $\lambda$ and small $\varepsilon$, eliminating the high-mode block produces the explicit $2 \times 2$ Schur complement
+\begin{equation*}
+  \begin{aligned}
+    S_B(\lambda; \varepsilon) := K_{00}(b_1, b_2) - \lambda I_2
+    &- \varepsilon K_{01}(b_1, b_2)\bigl[K_{11}(\zeta', \xi') \\
+    &\qquad + \varepsilon(K_{11}^{(0)}(b_1, b_2) - \lambda I_{N-2})\bigr]^{-1} K_{01}(b_1, b_2)^\top,
+  \end{aligned}
+\end{equation*}
+which depends real-analytically on $(b_1, b_2, \zeta', \xi', \lambda, \varepsilon)$ around $\varepsilon = 0$ (since $K_{11} > 0$ is invertible). Together with the rescaled operator $\varepsilon K_{\mathrm{blk}}(\varepsilon)$ for the $N - 2$ simple high eigenvalues $\mu_j = \varepsilon \omega_{j+2}^2$, the map $(b_1, b_2, \zeta', \xi') \mapsto (\omega_1^2, \omega_2^2, \varepsilon \omega_3^2, \dots, \varepsilon \omega_N^2)$ extends real-analytically (including all spring derivatives) to $\varepsilon = 0$ with block-diagonal Jacobian whose upper-left $2 \times 2$ block satisfies
+\begin{equation*}
+  \det \frac{\partial(\tr_B, \det_B)}{\partial(b_1, b_2)} = \frac{m_1 b_1 - N b_2}{m_1^2 m_2^2}.
+\end{equation*}
+Matching $(\tr_B, \det_B) = (\tr_A, \det_A)$ at $\varepsilon = 0$ is equivalent to \eqref{eq:3.14}:
+\begin{equation*}
+  m_1 b_1 + N b_2 = m_2 a_1 + N a_2, \qquad b_1 b_2 = a_1 a_2.
+\end{equation*}
+
+\emph{Part~(1) (M1 roof load):} Set $m_1 = 1, m_2 = N - 1$ and $a_1 = a_2 = 1$ ($\lambda_c(k^A) = c$). Then \eqref{eq:3.14} gives $b_1 + N b_2 = 2N - 1$, $b_1 b_2 = 1$, with root $b_1 = (2N - 1 + \sqrt{4N^2 - 8N + 1})/2 = 1/b_2$. Since $b_1 - N b_2 = \sqrt{4N^2 - 8N + 1} > 0$ for all $N \ge 3$, the Implicit Function Theorem yields exact finite-$\varepsilon$ isospectral chains with $\lambda_c(k^A)/\lambda_c(k^B) \to b_1$. Expanding $\sqrt{4N^2 - 8N + 1} = 2(N-1)\sqrt{1 - \frac{3}{4}(N-1)^{-2}}$ gives \eqref{eq:3.11}.
+
+\emph{Part~(2) (M1 uniform load):} Set $m_1 = 1, m_2 = N - 1$ and $a_1 = N, a_2 = N - 1$ ($\lambda_c(k^A) = c$). Equation \eqref{eq:3.14} yields $b_1/N = (N - 1) - \sqrt{(N - 1)(N - 2)}$ with $b_1 - N b_2 = -2N\sqrt{(N-1)(N-2)} \ne 0$ for all $N \ge 3$, giving $\lambda_c(k^A)/\lambda_c(k^B) \to N/b_1$ and \eqref{eq:3.12}.
+
+\emph{Part~(3) (M2 spectrum + roof compliance, uniform load):} For any $1 \le m_1 < m_2 = N - m_1$, take $(a_1, a_2, b_1, b_2) = (m_2, m_1, m_1, m_2)$, which satisfies \eqref{eq:3.14} and matches roof compliance $C_{NN}^A = m_2^{-1} + m_1^{-1} = C_{NN}^B$ at $\varepsilon = 0$. Freeing $a_1$ alongside $(b_1, b_2, \zeta', \xi')$, the $3 \times 3$ Jacobian of $(\tr_B - \tr_A, \det_B - \det_A, C_{NN}^B - C_{NN}^A)$ with respect to $(a_1, b_1, b_2)$ has exact determinant
+\begin{equation*}
+  \det \begin{pmatrix}
+    -1/m_1 & 1/m_2 & N/(m_1 m_2) \\
+    -1/m_2 & 1/m_1 & 1/m_2 \\
+    1/m_2^2 & -1/m_1^2 & -1/m_2^2
+  \end{pmatrix}
+  = \frac{m_2 - m_1}{m_1^2 m_2^3} > 0.
+\end{equation*}
+By the Implicit Function Theorem, exact M2-indistinguishable pairs exist for small $\varepsilon > 0$ with $\lambda_c(k^A)/c \to \min(m_2/N, m_1/m_2)$ and $\lambda_c(k^B)/c \to m_1/N$, giving ratio $\min(m_2/m_1, N/m_2)$ and proving \eqref{eq:3.13}. Checking $\min(m_2/(N - m_2), N/m_2) \ge 3/2 \iff 3N/5 \le m_2 \le 2N/3$ (interval width $N/15$) for $N = 3,\dots,15$ confirms $N = 4$ and $N = 7$ are the sole exceptions for $N \ge 3$, while choosing $m_2/N \to 1/\phi$ yields $\liminf_{N \to \infty} R_N^{(2)} \ge \phi$. \hfill $\proofbox$
+
+\subsection{Palindromic Block-Continuant Algebra and Orthogonal Verification (Theorem~\ref{thm:2e})}\label{sec:sm_thm2e}
+
+\emph{Part~(1):} From the dual spring-space identity \eqref{eq:3.17}, $\det(K(k) - \lambda M) = (\det M)(\det D_k)\det H(k, M; \lambda)$ holds identically in $\lambda$, where $H(k,M;\lambda) = \Gamma^\top M^{-1}\Gamma - \lambda D_k^{-1}$. For $m = 1$, $\det H(\lambda) = \lambda^{N_0} Q_{\kbar}((m_1\lambda)^{-1}, -(m_1\lambda)^{-1})$, so $Q_{\kbar^A} \equiv Q_{\kbar^B}$ forces $\prod \kbar_r^A = (-1)^{N_0}/Q_{\kbar^A}(0,0) = \prod \kbar_r^B$ and identical $\det(K - \lambda M)$. For $m \ge 2$, partition spring indices into coarse springs $C = \{1, m+1, \dots, (N_0 - 1)m + 1\}$ and internal springs $I = \{1,\dots,N_0 m\} \setminus C$. Then $H_{II}(\lambda) = I_{N_0} \otimes B_0(\lambda)$, where $B_0(\lambda)$ is palindromic ($J_{m-1} B_0(\lambda) J_{m-1} = B_0(\lambda)$). Away from the finite zero set $\{\lambda : \lambda \det B_0(\lambda) = 0\}$, Schur-complement elimination onto $C$ yields
+\begin{equation*}
+  \det H(\lambda) = (\det B_0(\lambda))^{N_0} \lambda^{N_0} Q_{\kbar}\bigl(\gamma(\lambda)/\lambda,\ \tau(\lambda)/\lambda\bigr),
+\end{equation*}
+where $\gamma(\lambda) = m_1^{-1} - m_1^{-2}(B_0(\lambda)^{-1})_{1,1}$ and $\tau(\lambda) = -m_1^{-2}(B_0(\lambda)^{-1})_{1, m-1}$ (using $m_1 = m_m$ and $(B_0^{-1})_{1,1} = (B_0^{-1})_{m-1,m-1}$). Since both sides of \eqref{eq:3.17} are polynomials in $\lambda$ agreeing on a cofinite set, they coincide identically.
+
+\emph{Part~(2):} Direct block multiplication verifies $U^\top = U$, $U^2 = I_{2m}$, $U M U^\top = M$, and $U K(\mathcal{I}_{m,\mathbf{c}}(2b, a/2)) U^\top = K(\mathcal{I}_{m,\mathbf{c}}(a, b))$ (using $J_m K_{\mathrm{int}} J_m = K_{\mathrm{int}}$ for the palindromic internal stiffness block). Because both chains share top springs $(k_{m+2},\dots,k_{2m}) = \mathbf{c}$, upper masses $M_0$, and all $2m$ eigenvalues, the trailing eigenvector recurrence \eqref{eq:4.1} of Lemma~\ref{lem:3.1} immediately implies identical M3 mode ratios on $\{m+1,\dots,2m\}$. Taking $a = V_1$, $b = V_{m+1} > 0$, and $c_r \ge V_1$ ensures stories $1$ and $m+1$ govern collapse, giving exact ratio $\max(V_1/(2 V_{m+1}), 2 V_{m+1}/V_1)$ ($= 2$ identically under roof load for every $m \ge 1$).
+
+\emph{Parts~(3)--(4):} Setting $b := 1/t > 1/2$, the coarse reciprocals are $((2b-1)/2, b, 1, 2b-1)$ for $\kbar^A(t)$ versus $((2b-1)/2, 1, 2b-1, b)$ for $\kbar^B(t)$. Expanding the four-term tridiagonal continuant $Q_{\kbar}(u,v)$ shows that both the $v^2$-coefficient and the coefficient of $v^0$ cancel identically in $(u,v)$, establishing identical spectra for every $N = 4m$ via part~(1). Shared first $m$ springs fix $c_1,\dots,c_m$ and M3 mode ratios on $\{1,\dots,m\}$ by Lemma~\ref{lem:3.1}, and identical member stock fixes $c_{4m}$. Under uniform load $p = \one_{4m}$ and $M = I_{4m}$, the coarse stories sit at indices $1, m+1, 2m+1, 3m+1$ with cumulative shear demands $4m, 3m, 2m, m$. For $t \in [3/2, 2)$ ($2t/(2-t) \ge 6$, $t/(2-t) \ge 3$), the coarse capacity-to-demand ratios are bounded below by $c/(2m)$ on $\mathcal{I}_{m,\mathbf{c}}(\kbar^A(t))$ (attained at story~$2m+1$, stiffness $1$) and by $c/(3m)$ on $\mathcal{I}_{m,\mathbf{c}}(\kbar^B(t))$ (attained at story~$m+1$, stiffness $1$), while every internal spring $c_r \ge 2m$ has capacity-to-demand ratio at least $c(2m)/(4m) = c/2 \ge c/(2m) > c/(3m)$ for all $m \ge 1$; hence $\lambda_c^A / \lambda_c^B = (c/(2m))/(c/(3m)) = 3/2$. Part~(4) follows by direct integer polynomial evaluation (also formally certified by \code{six_story_base_M3_nonuniqueness} in \code{NodalAndSixStory.lean}). \hfill $\proofbox$
+
+\begin{table}[tbhp]
+\caption{Selected-$N$ M1/M2 explicit upper bounds (UB, rounded up) and constructive lower bounds (LB, rounded down) for $M = I_N$, $\beta = 1$, $\mathcal{K} = \RR_{>0}^N$ (complementing Figure~\ref{fig:scaling}(a)). The last two columns compare the \emph{roof-load} M2 UB \eqref{eq:3.5} against the \emph{uniform-load} M2 split LB \eqref{eq:3.13} ($N = 2$ value $1$ by Theorem~\ref{thm:2b}(4)).}
+\label{tab:sm_m1m2_bounds}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}crrrrrr@{}}
+\toprule
+$N$ & \textbf{M1 Unif.\ UB} & \textbf{M1 Unif.\ LB} & \textbf{M1 Roof UB} & \textbf{M1 Roof LB} & \textbf{M2 Roof UB} & \textbf{M2 Unif.\ Split LB} \\
+\midrule
+2 & 1.708 & 1.000 & 2.619 & 2.000 & 2 & 1.0000 \\
+3 & 2.406 & 1.707 & 5.049 & 4.302 & 3 & 1.5000 \\
+4 & 3.101 & 1.816 & 8.291 & 6.372 & 4 & 1.3333 \\
+6 & 4.488 & 1.894 & 17.207 & 10.424 & 6 & 1.5000 \\
+8 & 5.873 & 1.925 & 29.366 & 14.446 & 8 & 1.6000 \\
+10 & 7.258 & 1.942 & 44.767 & 18.458 & 10 & 1.5000 \\
+12 & 8.642 & 1.953 & 63.410 & 22.465 & 12 & 1.5000 \\
+\midrule
+Asymp. & $(4N)/j_{0,1}^2 + O(1)$ & $\to 2$ & $(2N+1)^2/\pi^2 + O(1)$ & $2N - \frac{3}{2} - O(N^{-1})$ & $N$ & $\to \phi \approx 1.6180$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+% ==============================================================================
+\section{Stripping Lemmas and Technical Proof Details for Section~\ref{sec:sensors} (Lemma~\ref{lem:3.1} and Theorems~\ref{thm:3a}--\ref{thm:3c})}\label{sec:sm_sec4}
+
+\subsection{Continuant Derivation of Lemma~\ref{lem:3.1} and Self-Contained Stripping Lemmas}\label{sec:sm_stripping}
+
+\emph{Proof of Lemma~\ref{lem:3.1}:} Set $q_i(\lambda) := P_{1..i-1}(\lambda)/\prod_{s=2}^i k_s$ ($q_0 \equiv 0, q_1 \equiv 1$). Expanding $P_{1..i}(\lambda)$ along its last row gives $P_{1..1}(\lambda) = k_1 + k_2 - m_1 \lambda$,
+\begin{equation}\label{eq:sm_lem31_rec}
+  P_{1..i}(\lambda) = (k_i + k_{i+1} - m_i \lambda) P_{1..i-1}(\lambda) - k_i^2 P_{1..i-2}(\lambda), \qquad i = 2,\dots,N - 1,
+\end{equation}
+and at the free roof row $i = N$, $P_{1..N}(\lambda) = (k_N - m_N \lambda) P_{1..N-1}(\lambda) - k_N^2 P_{1..N-2}(\lambda)$. Dividing $P_{1..1}$ by $k_2$ and \eqref{eq:sm_lem31_rec} by $\prod_{s=2}^{i+1} k_s$ ($2 \le i \le N - 1$) shows that $v_i := q_i(\omega_r^2)$ satisfies rows $1,\dots,N - 1$ of $(K - \omega_r^2 M)v = 0$, while dividing the roof row by $\prod_{s=2}^N k_s$ evaluates row~$N$ to $P_{1..N}(\omega_r^2)/\prod_{s=2}^N k_s = 0$. Since eigenvalues are simple and $v_1 = 1 \ne 0$, $\phi_r \propto v$, proving $\phi_r(1) \ne 0$ and the first identity in \eqref{eq:4.1}. Reversing the recurrence from row~$N$ proves $\phi_r(N) \ne 0$ and the second. \hfill $\proofbox$
+
+\begin{lemma}[Physical-Space Stieltjes S-Fraction Stripping --- Theorem~\ref{thm:3c}]\label{lem:stieltjes}
+Any rational Weyl function
+\begin{equation}\label{eq:sm_weyl}
+  Z(\lambda) = c_0 + \sum_{r=1}^p \frac{\rho_r}{\gamma_r} - \sum_{r=1}^p \frac{\rho_r}{\gamma_r - \lambda}
+\end{equation}
+with $p \ge 0$, $c_0 \ge 0$, $0 < \gamma_1 < \dots < \gamma_p$, and $\rho_r > 0$ expands uniquely into a finite positive Stieltjes ladder \cite{stieltjes1894} of springs $\tilde{k}_1,\dots,\tilde{k}_p > 0$ and masses $\tilde{m}_1,\dots,\tilde{m}_p > 0$, such that induction preserves \emph{strict positivity} of the static value ($Z_{\mathrm{next}}(0) > 0$) for grounded termination ($c_0 > 0$, ending in a positive terminal spring $\tilde{k}_{p+1} > 0$ with $Z(0) = (\sum_{i=1}^{p+1} \tilde{k}_i^{-1})^{-1} = c_0$) and preserves \emph{zero} ($Z_{\mathrm{next}}(0) = 0$) for free termination ($c_0 = 0$).
+\end{lemma}
+
+\begin{proof}
+We induct on $p \ge 0$. At $p = 0$, $Z(\lambda) \equiv c_0$ gives terminal spring $\tilde{k}_1 = c_0 > 0$ (grounded) or free termination $0$ (if $c_0 = 0$). For $p \ge 1$, writing $Z(\lambda) = c_0 - \lambda \sum_{r=1}^p \rho_r/(\gamma_r(\gamma_r - \lambda))$ yields the finite high-frequency limit $\tilde{k}_1 := \lim_{\lambda \to \infty} Z(\lambda) = c_0 + \sum_{r=1}^p \rho_r/\gamma_r > 0$. Setting $S := \sum_{r=1}^p \rho_r > 0$, we have $Z(\lambda) = \tilde{k}_1 + S/\lambda + O(\lambda^{-2})$, so $Y(\lambda) := Z(\lambda)^{-1} - \tilde{k}_1^{-1} = -S/(\tilde{k}_1^2 \lambda) + O(\lambda^{-2})$. Inverting gives $W(\lambda) := Y(\lambda)^{-1} = -\tilde{m}_1 \lambda + Z_{\mathrm{next}}(\lambda)$ with strictly positive mass $\tilde{m}_1 := \tilde{k}_1^2 / S > 0$. Moreover,
+\begin{equation*}
+  W(\lambda) = \frac{\tilde{k}_1 Z(\lambda)}{\tilde{k}_1 - Z(\lambda)}, \qquad \tilde{k}_1 - Z(\lambda) = \sum_{r=1}^p \frac{\rho_r}{\gamma_r - \lambda}.
+\end{equation*}
+Because $\sum_{r=1}^p \rho_r/(\gamma_r - \lambda)$ is strictly increasing from $-\infty$ to $+\infty$ on each open interval $(\gamma_r, \gamma_{r+1})$, $W(\lambda)$ has exactly $p - 1$ simple positive poles $\gamma_1 < \tilde{\gamma}_1 < \gamma_2 < \dots < \tilde{\gamma}_{p-1} < \gamma_p$ with strictly positive residues $\tilde{\rho}_\ell = \tilde{k}_1^2 / \bigl(\sum_{r=1}^p \rho_r/(\gamma_r - \tilde{\gamma}_\ell)^2\bigr) > 0$, and static value $Z_{\mathrm{next}}(0) = W(0) = \tilde{k}_1 c_0/(\tilde{k}_1 - c_0)$, which is strictly positive iff $c_0 > 0$ and identically zero iff $c_0 = 0$. Applying the induction hypothesis to $Z_{\mathrm{next}}(\lambda)$ completes the proof (with uniqueness at each step fixed by $\tilde{k}_1 = \lim_{\lambda \to \infty} Z(\lambda)$ and $\tilde{m}_1 = -\lim_{\lambda \to \infty} W(\lambda)/\lambda$).
+\end{proof}
+
+\begin{lemma}[Dual-Pencil S-Fraction Stripping Recursion --- Theorem~\ref{thm:3a}]\label{lem:dual_strip}
+Let $s \ge 1$ and let $(A_s^*, B_{s-1}^*)$ be the determinant pair of a positive physical shear-chain sub-pencil---either a base tail $H_{r+1..N}$ ($s = N - r$, $m_0 = m_r$, $F_s^*(0) = \Mtail^{-1} > 0$) or a roof tail $H_{1..s}$ ($m_0 = m_s$, $F_s^*(0) = 0$)---where $F_s(\lambda) := A_s(\lambda)/B_{s-1}(\lambda) - m_0^{-1}$. For any polynomial pair $(A_s, B_{s-1})$ of degrees $(s, s - 1)$ in a sufficiently small coefficient neighborhood of $(A_s^*, B_{s-1}^*)$, define the recursive stripping step:
+\begin{enumerate}[leftmargin=2em,itemsep=2pt,topsep=2pt]
+  \item Extract the leading linear slope $\tilde{k}_1^{-1} := -\lim_{\lambda \to \infty} F_s(\lambda)/\lambda > 0$, and form the proper rational remainder $R_s(\lambda) := F_s(\lambda) + \lambda/\tilde{k}_1$.
+  \item If $s = 1$, $R_1(\lambda) \equiv F_1(0)$ is constant: $F_1(0) > 0$ yields a free-ended terminal mass $\tilde{m}_1 = F_1(0)^{-1} > 0$, whereas $F_1(0) = 0$ yields grounded termination (absent reciprocal-mass term).
+  \item If $s \ge 2$, extract $\tilde{m}_1^{-1} := \lim_{\lambda \to \infty} R_s(\lambda) > 0$ and set
+  \begin{equation}\label{eq:sm_dual_step}
+    F_{s-1}(\lambda) := \frac{R_s(\lambda)}{1 - \tilde{m}_1 R_s(\lambda)},
+  \end{equation}
+  which has degrees $(s - 1, s - 2)$ and obeys $F_{s-1}(0) = (F_s(0)^{-1} - \tilde{m}_1)^{-1}$ when $F_s(0) > 0$ and preserves grounded termination $F_{s-1}(0) = 0$ directly whenever $F_s(0) = R_s(0) = 0$.
+\end{enumerate}
+Then: \textup{(i)} at $(A_s^*, B_{s-1}^*)$, the $s$-step recursion uniquely recovers all tail springs and masses with exact free-end total mass $\sum \tilde{m}_j = F_s^*(0)^{-1}$ (base tail) or grounded termination $R_1 \equiv 0$ (roof tail); and \textup{(ii)} because all signed extracted pivots remain strictly positive on a sufficiently small coefficient neighborhood of $(A_s^*, B_{s-1}^*)$, every perturbed pair $(A_s, B_{s-1})$ in that neighborhood preserving $F_s(0) = \Mtail^{-1}$ (resp.\ $F_s(0) = 0$) strips smoothly to strictly positive tail parameters satisfying the same terminal condition.
+\end{lemma}
+
+\begin{proof}
+For a base tail $T_s(\lambda) = \det(H_{N-s+1..N, N-s+1..N})$, Laplace expansion along row~$1$ gives $T_s(\lambda) = (m_r^{-1} + m_{r+1}^{-1} - \lambda/k_{r+1}) T_{s-1}(\lambda) - m_{r+1}^{-2} T_{s-2}(\lambda)$ ($T_0 \equiv 1, T_{-1} \equiv 0$), so $F_s(\lambda) = T_s/T_{s-1} - m_r^{-1} = -\lambda/k_{r+1} + (m_{r+1} + F_{s-1}(\lambda)^{-1})^{-1}$ ($s \ge 2$) and $F_1(\lambda) = -\lambda/k_N + m_N^{-1}$. Reading off $-\lim_{\lambda \to \infty} F_s(\lambda)/\lambda = k_{r+1}^{-1}$ and $\lim_{\lambda \to \infty} (F_s(\lambda) + \lambda/k_{r+1}) = m_{r+1}^{-1}$ yields $F_{s-1}(\lambda) = R_s(\lambda)/(1 - m_{r+1} R_s(\lambda))$ and recovers $(k_{r+1}, m_{r+1})$ uniquely by induction, with $F_s(0)^{-1} = m_{r+1} + F_{s-1}(0)^{-1} = \sum_{j=r+1}^N m_j = \Mtail$. Identically, for a roof tail $D_s(\lambda) = \det(H_{1..s, 1..s})$, Laplace expansion along row~$s$ gives $E_s(\lambda) := D_s/D_{s-1} - m_s^{-1} = -\lambda/k_s + (m_{s-1} + E_{s-1}(\lambda)^{-1})^{-1}$ ($s \ge 2$) and $E_1(\lambda) = -\lambda/k_1$, with $E_s(0) \equiv 0$ preserved algebraically at every step by \eqref{eq:sm_dual_step} because $D_s(0) = \prod_{j=1}^s m_j^{-1}$. At every nonterminal step ($s \ge 2$) of a physical tail, the proper remainder expands at infinity as $R_s(\lambda) = b + d/\lambda + O(\lambda^{-2})$ with $b = \tilde{m}_1^{-1} > 0$ and $d = b^2 \tilde{k}_{\mathrm{next}} > 0$, so $F_{s-1}(\lambda) = R_s(\lambda)/(1 - R_s(\lambda)/b) = -(b^2/d)\lambda + O(1)$ exhibits the required degree drop with signed extracted pivot $b^2/d = \tilde{k}_{\mathrm{next}}^{-1} > 0$. Part~(ii) follows directly by continuity of this finite sequence of rational extractions in a sufficiently small coefficient neighborhood of $(A_s^*, B_{s-1}^*)$ (where every signed extracted spring and mass pivot remains strictly positive and $R_1 \equiv 0$ is preserved whenever $E_s(0) = 0$).
+\end{proof}
+
+\subsection{Dual-Pencil Polynomial Division and Necessity Constructions (Theorem~\ref{thm:3a}(2))}\label{sec:sm_thm3a_nec}
+
+We give the complete sufficiency and necessity algebra for both contiguous base and contiguous roof arrays in Theorem~\ref{thm:3a}(2). In the dual spring-space pencil $H(k,M;\lambda) = \Gamma^\top M^{-1}\Gamma - \lambda D_k^{-1}$ ($H_{11} = m_1^{-1} - \lambda/k_1$, $H_{ii} = m_{i-1}^{-1} + m_i^{-1} - \lambda/k_i$ for $i \ge 2$, $H_{i, i+1} = -b_i := -m_i^{-1} < 0$), set $D_j(\lambda) := \det(H_{1..j, 1..j})$ ($D_0 \equiv 1$) and $T_s(\lambda) := \det(H_{N-s+1..N, N-s+1..N})$ ($T_0 \equiv 1$). Expanding across the interface between springs $r$ and $r + 1$ gives
+\begin{equation}\label{eq:sm_dual_exp}
+  \det H(\lambda) = D_r(\lambda) T_{N-r}(\lambda) - b_r^2 D_{r-1}(\lambda) T_{N-r-1}(\lambda),
+\end{equation}
+with $\gcd(D_r, \lambda D_{r-1}) = 1$ by strict interlacing of positive roots (and likewise $\gcd(T_{t-1}, \lambda T_{t-2}) = 1$ at the roof interface). Matching the full spectrum equates the monic characteristic polynomial $\det(\lambda I_N - M^{-1} K(k)) = (-1)^N (\det D_k)\det H(\lambda)$ (from \eqref{eq:3.17}), so comparing normalized determinants yields
+\begin{equation}\label{eq:sm_dual_norm}
+  \begin{aligned}
+    \frac{\det H^A(\lambda)}{\det H^A(0)} &\equiv \frac{\det H^B(\lambda)}{\det H^B(0)}
+    \iff \det H^A(\lambda) \equiv \alpha\,\det H^B(\lambda), \\
+    \alpha &:= \frac{\det D_{k^B}}{\det D_{k^A}} = \frac{\det H^A(0)}{\det H^B(0)} = \frac{\det M^B}{\det M^A} > 0.
+  \end{aligned}
+\end{equation}
+
+\emph{Base sufficiency ($r \ge r^*_{\mathrm{bot}}(N)$):} For $N = 2$ ($r = 2$) use Theorem~\ref{thm:3a}(1); for $N \ge 3, r = N$ use Theorem~\ref{thm:3b}(1). For $N \ge 3$ and $2 \le r \le N - 1$, Theorem~\ref{thm:3b}(1) recovers $(k_1,\dots,k_r)$ using only $(m_1,\dots,m_{r-1})$, fixing $D_r, D_{r-1}, b_r$. At $\lambda = 0$, $\det H(0) = \prod_{j=1}^N m_j^{-1}$ and $T_{N-r-1}(0) = \Mtail \prod_{j=r+1}^N m_j^{-1}$ by induction on the trailing minor of $\Gamma^\top M^{-1}\Gamma$, yielding the invariant ratio
+\begin{equation}\label{eq:sm_dual_inv}
+  \frac{T_{N-r-1}(0)}{\det H(0)} = \left(\prod_{j=1}^r m_j\right) \Mtail,
+\end{equation}
+determined purely by $(m_{1..r}, \Mtail)$. Setting $\widetilde{\Delta} T_s := T_s^A - \alpha T_s^B$, \eqref{eq:sm_dual_exp} and \eqref{eq:sm_dual_norm} give
+\begin{equation}\label{eq:sm_dual_diff}
+  D_r(\lambda)\,\widetilde{\Delta} T_{N-r}(\lambda) = b_r^2 D_{r-1}(\lambda)\,\widetilde{\Delta} T_{N-r-1}(\lambda).
+\end{equation}
+By \eqref{eq:sm_dual_norm}--\eqref{eq:sm_dual_inv}, $\widetilde{\Delta} T_{N-r-1}(0) = 0$, so $\widetilde{\Delta} T_{N-r-1} = \lambda q$ with $\deg q \le N - r - 2$. Coprimality forces $D_r \mid q$; whenever $r > N - r - 2 \iff r \ge \lfloor N/2 \rfloor$, $\deg D_r > \deg q$ forces $q \equiv 0$, fixing $F_{N-r}(\lambda) := T_{N-r}/T_{N-r-1} - m_r^{-1}$ and uniquely reconstructing $(k_{r+1..N}; m_{r+1..N})$ by Lemma~\ref{lem:dual_strip}.
+
+\emph{Base necessity ($2 \le r \le \lfloor N/2 \rfloor - 1$, $N \ge 6$, $s = N - r$):} Pick any small real polynomial $g(\lambda) = \sum_{\ell=0}^{N - 2r - 2} g_\ell \lambda^\ell$ (dimension $N - 2r - 1 \ge 1$) and define the \emph{proposed} perturbed polynomials $\widetilde{T}_{s-1} := T_{s-1}^A + \lambda D_r g$ and $\widetilde{T}_s := T_s^A + b_r^2 \lambda D_{r-1} g$. By \eqref{eq:sm_dual_exp}, $D_r \widetilde{T}_s - b_r^2 D_{r-1} \widetilde{T}_{s-1} \equiv \det H^A(\lambda)$, while $\deg(\lambda D_{r-1} g) \le N - r - 2 < s = \deg(T_s^A)$ and both perturbations vanish at $\lambda = 0$. Define $\widetilde{F}_s(\lambda) := \widetilde{T}_s(\lambda)/\widetilde{T}_{s-1}(\lambda) - m_r^{-1}$, which obeys $\widetilde{F}_s(0) = F_s^A(0) = \Mtail^{-1} > 0$. By Lemma~\ref{lem:dual_strip}, the $s$-step dual-pencil stripping algorithm is a finite composition of smooth rational operations on the coefficients of $(\widetilde{T}_s, \widetilde{T}_{s-1})$ returning $(k_{r+1}^A,\dots,k_N^A; m_{r+1}^A,\dots,m_N^A) > 0$ at $g = 0$; by continuity, for $\norm{g}$ sufficiently small it returns strictly positive tail parameters $(k_{r+1}^B,\dots,k_N^B; m_{r+1}^B,\dots,m_N^B)$ with free roof termination and $\sum_{j=r+1}^N m_j^B = \widetilde{F}_s(0)^{-1} = \Mtail$. Assembling chain~$B$ from $(k_{1..r}^A, k_{r+1..N}^B)$ and $(m_{1..r}^A, m_{r+1..N}^B)$ yields \emph{actual} trailing minors $(T_s^B, T_{s-1}^B)$ satisfying $T_s^B/T_{s-1}^B \equiv \widetilde{T}_s/\widetilde{T}_{s-1}$. Because $(T_s^B, T_{s-1}^B)$ and $(\widetilde{T}_s, \widetilde{T}_{s-1})$ are coprime polynomial pairs of degrees $(s, s-1)$ for small $g$, they share a single nonzero scalar $\beta$ with $(T_s^B, T_{s-1}^B) = \beta (\widetilde{T}_s, \widetilde{T}_{s-1})$, whence \eqref{eq:sm_dual_exp} gives $\det H^B(\lambda) = \beta (D_r \widetilde{T}_s - b_r^2 D_{r-1} \widetilde{T}_{s-1}) = \beta \det H^A(\lambda)$. Thus $B$ shares the exact spectrum and M3 mode ratios on $\{1,\dots,r\}$ with $A$. Evaluating $\beta(T_{s-1}^A + \lambda D_r g_1) = T_{s-1}^A + \lambda D_r g_2$ at $\lambda = 0$ gives $\beta = 1 \Rightarrow g_1 = g_2$; moreover, because $T_{s-1}^B(\lambda)/T_{s-1}^B(0) - T_{s-1}^A(\lambda)/T_{s-1}^A(0) = (\lambda D_r(\lambda)/T_{s-1}^A(0)) g(\lambda)$, exact division by $\lambda D_r$ recovers $g$ smoothly from the normalized minor coefficients of chain~$B$, establishing a smooth embedded $(N - 2r - 1)$-dimensional manifold along which $k_{r+1}^B = k_{r+1}^A - g_{N - 2r - 2}\,\LC(D_r)/\LC(T_s^A)$ varies strictly linearly in $g_{N - 2r - 2}$.
+
+\emph{Roof sufficiency ($t \ge t^*_{\mathrm{roof}}(N)$) and necessity ($2 \le t \le \lfloor N/2 \rfloor$, $N \ge 4$, $s = N - t + 1$):} For $N = 2$ ($t = 2$) use Theorem~\ref{thm:3a}(1). For $N \ge 3$ and $t = N$ ($S = \{1,\dots,N\}$), applying \eqref{eq:4.9} directly recovers $k_i = \omega_1^2 (\sum_{j=i}^N m_j \phi_1(j))/(\phi_1(i) - \phi_1(i-1))$ for $i = 2,\dots,N$, and row~$1$ of $K\phi_1 = \omega_1^2 M\phi_1$ then yields $k_1 = \omega_1^2 (\sum_{j=1}^N m_j \phi_1(j))/\phi_1(1)$. For $N \ge 3$ and $2 \le t \le N - 1$, \eqref{eq:4.9} recovers $(k_{s+1},\dots,k_N)$ from $(m_s,\dots,m_N)$, fixing $T_{t-1}, T_{t-2}, b_s$. Because $D_{N-t}(0)/\det H(0) = \prod_{j=s}^N m_j$ depends only on known roof masses (requiring no lower total-mass constraint), setting $\widetilde{\Delta} D_j := D_j^A - \alpha D_j^B$ with $\alpha$ from \eqref{eq:sm_dual_norm} gives $\widetilde{\Delta} D_{N-t}(0) = 0$ and $T_{t-1}\widetilde{\Delta} D_{N-t+1} = b_s^2 T_{t-2}\widetilde{\Delta} D_{N-t}$; writing $\widetilde{\Delta} D_{N-t} = \lambda \tilde{q}$ ($\deg \tilde{q} \le N - t - 1$), $T_{t-1} \mid \tilde{q}$ forces $\tilde{q} \equiv 0$ whenever $t - 1 > N - t - 1 \iff t \ge \lfloor N/2 \rfloor + 1$, uniquely recovering $(k_{1..s}; m_{1..s-1})$ by Lemma~\ref{lem:dual_strip} (grounded termination). Conversely, for $2 \le t \le \lfloor N/2 \rfloor$, defining proposed polynomials $\widetilde{D}_{s-1} = D_{s-1}^A + \lambda T_{t-1} g$ and $\widetilde{D}_s = D_s^A + b_s^2 \lambda T_{t-2} g$ ($\deg g \le N - 2t$, dimension $N - 2t + 1 \ge 1$) preserves $\widetilde{E}_s(0) = \widetilde{D}_s(0)/\widetilde{D}_{s-1}(0) - m_s^{-1} = 0$ (enforcing grounded termination at $H_{11} = m_1^{-1} - \lambda/k_1$ with no $m_0$ term). Continuity of Lemma~\ref{lem:dual_strip} yields strictly positive $(k_1^B,\dots,k_s^B; m_1^B,\dots,m_{s-1}^B)$, coprimality supplies $(D_s^B, D_{s-1}^B) = \beta (\widetilde{D}_s, \widetilde{D}_{s-1})$ giving $\det H^B \equiv \beta \det H^A$, exact polynomial division by $\lambda T_{t-1}$ recovers $g$ smoothly from $D_{s-1}^B(\lambda)/D_{s-1}^B(0)$, and $k_s^B$ varies strictly linearly in $g_{N - 2t}$. \hfill $\proofbox$
+
+\subsection{Analytic-Rank Proof, Wide-Box Elimination, and Top-Down Jacobian (Theorem~\ref{thm:3b}(3)--(4))}\label{sec:sm_thm3b_details}
+
+\emph{Open-dense rank~$2$ and continuum necessity for $2 \le r \le N - 3$ (Theorem~\ref{thm:3b}(3)):} For every $N \ge 4$ (covering both $r = N - 2$, including $N = 4$, and $2 \le r \le N - 3$), the $2 \times 2$ Jacobian of $(\omega_1^2, \omega_2^2)$ with respect to $(k_{N-1}, k_N)$ has entries $(\delta_i^{(m)})^2 := (\phi_m(i) - \phi_m(i-1))^2$. Letting $R_i := \delta_i^{(2)} / \delta_i^{(1)}$, top-down equilibrium at stories $N$ and $N - 1$ gives
+\begin{equation*}
+  \frac{R_{N-1}}{R_N} = \frac{m_{N-1} + m_N - m_{N-1} m_N \omega_2^2 / k_N}{m_{N-1} + m_N - m_{N-1} m_N \omega_1^2 / k_N}.
+\end{equation*}
+Since $\omega_2^2 > \omega_1^2 > 0$, $R_{N-1}/R_N \ne 1$ everywhere, while $R_{N-1}/R_N = -1 \iff g(k_N) := 2(m_{N-1} + m_N) k_N - m_{N-1} m_N (\omega_1^2(k_N) + \omega_2^2(k_N)) = 0$. Holding $(k_1,\dots,k_{N-1})$ fixed and letting $k_N \to +\infty$, the fused $(N - 1)$-DOF chain retains $N - 1 \ge 3 \ge 2$ finite eigenvalues, so $\omega_1^2(k_N)$ and $\omega_2^2(k_N)$ converge monotonically to finite limits and $g(k_N) \to +\infty$. Because the one-variable function $g(k_N)$ is real-analytic and not identically zero, its zero set $g^{-1}(0)$ is discrete for every fixed $(k_1,\dots,k_{N-1})$, proving $\det \frac{\partial(\omega_1^2,\omega_2^2)}{\partial(k_{N-1},k_N)} \ne 0$ on an open dense subset of $\RR_{>0}^N$ (giving local injectivity at $r = N - 2$ for all $N \ge 4$ and open density of the $(N - r - 2)$-dimensional upper fiber in Theorem~\ref{thm:3b}(2) for $2 \le r \le N - 3$). Now suppose $2 \le r \le N - 3$ ($N \ge 5$) and $V_{r+1}/V_1 > \kappa^{-\beta}$. Choose $\varepsilon > 0$ so $(\kmin + \varepsilon)^\beta / V_{r+1} < (\kmax - \varepsilon)^\beta / V_1$, and pick an interior point $k^{(0)} \in \mathcal{K}_{\mathrm{box}}$ with $k_1^{(0)} = \dots = k_r^{(0)} = \kmax - \varepsilon$, $k_{r+1}^{(0)} = \kmin + \varepsilon$, and remaining upper springs $k_i^{(0)} \in (\kmin + \varepsilon, \kmax - \varepsilon)$ for $i \ge r + 2$, so story~$r + 1$ uniquely governs collapse on an open neighborhood of $k^{(0)}$. Holding $(k_1^{(0)},\dots,k_{N-1}^{(0)})$ fixed, discreteness of $g^{-1}(0)$ supplies an arbitrarily small perturbation of $k_N^{(0)}$ within that open story-$(r+1)$-critical neighborhood yielding rank~$2$ on columns $\{N - 1, N\} \subseteq \{r + 2, \dots, N\}$. By the Implicit Function Theorem, a smooth curve $k(s)$ parameterized by $k_{r+1}(s) = k_{r+1}^{(0)} + s$ (with $k_{1..r}$ and any remaining springs $k_{r+2..N-2}$ fixed) preserves $(k_{1..r}, \omega_1^2, \omega_2^2)$---hence $\mathcal{M}_{S_r}^{(3,2)}$ via Lemma~\ref{lem:3.1}---while strictly varying $\lambda_c(k(s)) = c(k_{r+1}^{(0)} + s)^\beta / V_{r+1}$.
+
+\emph{Wide-box witness at $N = 4, r = N - 2 = 2$ (Theorem~\ref{thm:3b}(3)):} Expanding $\det(\lambda I_4 - K(100, 100, x, y))$ yields the exact bivariate identity (algebraic identity formally certified by \code{wide_box_N4_bivariate_charpoly} in \code{NodalAndSixStory.lean}, which covers the bivariate polynomial expansion only)
+\begin{multline*}
+  P(\lambda; x, y) = \lambda^2 (\lambda^2 - 300\lambda + 10000) - \lambda(2\lambda^2 - 500\lambda + 10000) x \\
+  - \lambda(2\lambda^2 - 600\lambda + 20000) y + (3\lambda^2 - 700\lambda + 10000) x y.
+\end{multline*}
+\emph{Root isolation.} At $(x,y) = (10,1)$, $P(\lambda; 10, 1) = \lambda^4 - 322\lambda^3 + 15630\lambda^2 - 127000\lambda + 100000$. Running $100$ steps of exact rational bisection on $[0, 2]$ and $[8, 10]$ isolates the lowest two roots in exact dyadic rational working brackets of width $2^{-99} < 1.6 \times 10^{-30}$, whose rounded 18-decimal display brackets are $\lambda_1 \in (0.881247655988926831,\allowbreak 0.881247655988926832)$ and $\lambda_2 \in (9.064750786863037054,\allowbreak 9.064750786863037055)$.
+
+\emph{Bivariate elimination and interval evaluation.} Requiring $P(\lambda_j; x, y) = 0$ for $j = 1, 2$ gives two affine equations in $(x, y, z)$ with $z = xy$ (linear determinant $\approx 2.48589404 \times 10^8 \ne 0$); solving linearly yields $x(z) = x_0 + x_1 z$ and $y(z) = y_0 + y_1 z$, and intersecting with the hyperbola yields the quadratic $x(z) y(z) - z = x_1 y_1 z^2 + (x_0 y_1 + x_1 y_0 - 1) z + x_0 y_0 = 0$ ($x_1 y_1 \ne 0$). Since $z_A = 10$ is an exact root, Vieta's formula gives $z_B = (x_0 y_0)/(10 x_1 y_1)$, $x_B = x_0 + x_1 z_B$, and $y_B = y_0 + y_1 z_B$. Evaluating these Cramer and Vieta formulas in outward-rounded 60-digit interval arithmetic (\code{mpmath.iv}) from the exact width-$2^{-99}$ working bisection brackets certifies output enclosures of widths $< 5 \times 10^{-27}$, rigorously establishing the printed 18-decimal brackets $z_B \in (8.343963217019830685,\allowbreak 8.343963217019830686)$, $x_B \in (2.100167342601449082,\allowbreak 2.100167342601449083)$, and $y_B \in (3.972999221425981942,\allowbreak 3.972999221425981943)$ (by contrast, direct interval substitution of the rounded 18-decimal display endpoints of $\lambda_1, \lambda_2$ widens the output enclosures to $\sim 4 \times 10^{-16}$ for $z_B$ and $\sim 3 \times 10^{-15}$ for $x_B$).
+
+\emph{Eigenvalue ordering.} Finally, since $K(100, 100, x, y) \succeq K(100, 100, 0, 0)$ whose nonzero eigenvalues are $100(3 \pm \sqrt{5})/2$, Weyl monotonicity guarantees $\omega_3^2(k^B) \ge 100(3 - \sqrt{5})/2 \approx 38.197 > \lambda_2$, certifying that $\lambda_1, \lambda_2$ are genuinely the lowest two eigenvalues of $k^B$ (and Lemma~\ref{lem:3.1} equates $[\phi_1|_{S_2}], [\phi_2|_{S_2}]$).
+
+\emph{Top-down non-certification and Jacobian calculation (Theorem~\ref{thm:3b}(4)):} Top-down $1$-mode recovery of $(k_{s+1},\dots,k_N)$ follows directly from \eqref{eq:4.9}. For $1$-mode non-certification ($s \ge 2$), pick an interior point where $k_1$ uniquely governs collapse and move $(k_1, k_2)$ along $\{\omega_1^2 = \mathrm{const}\}$ (regular since $\partial\omega_1^2/\partial k_i = (\delta_i^{(1)})^2 > 0$), preserving $(\omega_1^2, [\phi_1|_{S_s^{\mathrm{top}}}])$ via \eqref{eq:4.1} while varying $\lambda_c = c k_1^\beta / V_1$. For $2$-mode $(1,2)$ non-certification ($3 \le s \le N - 1$, $N \ge 4$), consider the real-analytic Jacobian determinant $h(k) := \det \frac{\partial(\omega_1^2, \omega_2^2)}{\partial(k_2, k_3)}$. Write $x := m_2 > 0$, $y := M_3 = \sum_{j=3}^N m_j > 0$, fix $k_2 = a > 0, k_3 = b > 0$, and let $k_1 = k_4 = \dots = k_N = \Lambda \to +\infty$. Floor~$1$ fuses rigidly to ground and floors $\{3,\dots,N\}$ fuse into a single rigid mass $y$; by the Schur-complement reduction of Section~\ref{sec:sm_thm2d}, $(\omega_1^2, \omega_2^2)$ converges smoothly to the two simple eigenvalues $(\lambda_1, \lambda_2)$ ($\lambda_1 < \lambda_2$) of the $2$-DOF chain with masses $(x, y)$, springs $(a, b)$, trace $T = (a+b)/x + b/y$, and determinant $D = ab/(xy)$. Because $\det \frac{\partial(T,D)}{\partial(\lambda_1,\lambda_2)} = \lambda_1 - \lambda_2 \ne 0$, we obtain
+\begin{equation}\label{eq:sm_topdown_jac}
+  \det \frac{\partial(T, D)}{\partial(a, b)} = \frac{y a - (x + y) b}{x^2 y^2}, \qquad
+  \lim_{\Lambda \to +\infty} h(k) = \frac{y a - (x + y) b}{x^2 y^2 (\lambda_1 - \lambda_2)}.
+\end{equation}
+Choosing $a = b > 0$ gives numerator $-x b \ne 0$ for \emph{every} positive mass pair $(x, y)$, proving $h \not\equiv 0$ on the connected open set $\RR_{>0}^N$. Hence its zero set is nowhere dense, so the nonempty open base-critical set $\{k \in \interior(\mathcal{K}_{\mathrm{box}}) : k_1/V_1^{1/\beta} < \min_{i \ge 2} k_i/V_i^{1/\beta}\}$ contains a point $k^{(0)}$ with $h(k^{(0)}) \ne 0$. Holding $(k_4,\dots,k_N)$ fixed, the Implicit Function Theorem yields a smooth curve $(k_1(t), k_2(t), k_3(t))$ parameterized by $k_1(t) = k_1^{(0)} + t$ preserving $(\omega_1^2, \omega_2^2)$ and all top-down mode ratios on $S_s^{\mathrm{top}}$ while strictly varying $\lambda_c(k(t)) = c (k_1^{(0)} + t)^\beta / V_1$. Substituting uniform and exponential shear profiles into \eqref{eq:4.12} at $\gamma = 1$ yields the stated cutoffs. \hfill $\proofbox$
+
+\subsection{Case-by-Case Interior M4 Proofs (Theorem~\ref{thm:3c})}\label{sec:sm_thm3c_details}
+
+Throughout, let $\mathbf{M}_L := \diag(m_1,\dots,m_{j-1})$ and $\mathbf{M}_U := \diag(m_{j+1},\dots,m_N)$ denote the diagonal branch mass matrices (with corresponding scalar total branch masses $M_L := \sum_{i=1}^{j-1} m_i$ and $M_U := \sum_{i=j+1}^N m_i$), and let $K_L, K_U$ denote the deleted lower and upper branch stiffness matrices obtained by removing row and column~$j$ from $K(k)$.
+
+\emph{Part~(1) (Regime~I --- unknown masses, distinct and shared poles, converse, and unboundedness):} Applying Lemma~\ref{lem:stieltjes} to $\widetilde{Z}_U$ ($c_0 = 0, p = N - j$) and $\widetilde{Z}_L$ ($c_0 = Z_L(0) > 0, p = j - 1$) reconstructs every distinct-pole partition $(A', B')$ and every shared-pole split $0 < \alpha'_{a_s} < \rho_s$, $\beta'_{b_s} = \rho_s - \alpha'_{a_s}$ ($s = 1,\dots,h$) uniquely into a strictly positive physical chain $(k', m') \in \RR_{>0}^{2N}$ with matching reduced resolvent $G'_{jj,\mathrm{red}}(\lambda) = (\widetilde{Z}_L(\lambda) + \widetilde{Z}_U(\lambda) - \lambda m_j)^{-1} = G_{jj,\mathrm{red}}(\lambda)$. For $h \ge 1$ shared poles $\gamma_1,\dots,\gamma_h$, each $\gamma_s$ is a common simple zero of $P'_L$ and $P'_U$ and hence a double zero of $P'_L P'_U$ and a simple root of $P'_{1..N}(\lambda)$ (a sensor-nodal eigenvalue); canceling one factor $(\gamma_s - \lambda)$ reduces the denominator degree by $h$, so at known $N$ the degree defect $h = N - \deg\operatorname{den}(G_{jj,\mathrm{red}})$ fixes $h$ while leaving $N - 1 - h$ distinct simple zeros of $G_{jj,\mathrm{red}}$ (simple poles of $G_{jj,\mathrm{red}}^{-1}$). Under \emph{reduced $G_{jj,\mathrm{red}}$ alone}, any $h$ of those $N - 1 - h$ distinct reduced zeros may be designated shared before partitioning the remaining $N - 1 - 2h$ unshared zeros into $(A', B')$ ($|A'| = j - 1 - h$, $|B'| = N - j - h$), yielding $\binom{N - 1 - h}{h}\binom{N - 1 - 2h}{j - 1 - h}$ disjoint $h$-dimensional residue-split continua. Under \emph{full M4} $(\sigma(k,M), G_{jj,\mathrm{red}})$, the missing eigenvalues $\sigma(k,M) \setminus \poles(G_{jj,\mathrm{red}}) = \{\gamma_1,\dots,\gamma_h\}$ uniquely identify the $h$ shared zeros---eliminating the factor $\binom{N - 1 - h}{h}$---and multiplying the denominator polynomial of $G'_{jj,\mathrm{red}}(\lambda)$ by $\prod_{s=1}^h (\lambda - \gamma_s)$ restores precisely those $h$ nodal eigenvalues, matching $\sigma(k,M)$ identically. Conversely, every realizing chain $(k', m') \in \RR_{>0}^{2N}$ matching $\mathcal{M}_{\{j\}}^{(4)}$ (resp.\ $G_{jj,\mathrm{red}}$) yields Weyl functions $Z'_L, Z'_U$ with simple positive poles and strictly positive residues whose sum equals $G_{jj,\mathrm{red}}^{-1}(\lambda) + \lambda m_j$; thus its pole--residue data necessarily induce one of the listed choices of shared zeros (when only $G_{jj,\mathrm{red}}$ is observed), partitions of the unshared zeros, and strictly positive residue splits $\alpha'_{a_s} + \beta'_{b_s} = \rho_s$, so uniqueness of Lemma~\ref{lem:stieltjes} implies these branches exhaust the exact fiber.
+
+To prove \eqref{eq:4.16} for a \emph{fixed} load vector $p$ with $p_N > 0$, fix $Z_L(0) = 1$, $m_j = 1$, fixed poles $\gamma_2 < \dots < \gamma_{N-1} \in [2, N]$ with $\rho_2 = \dots = \rho_{N-1} = 1$, and one small pole $\gamma_1 = \varepsilon \in (0, 1/2)$ with $\rho_1 = \varepsilon^2$. Assigning $(\gamma_1, \rho_1)$ to $L_j$ (Chain~$A$) forces $(k_i^A)^{-1} \le Z_L^A(0)^{-1} = 1 \Rightarrow k_i^A \ge 1$ ($i \le j$) while $U_j^A$ is $\varepsilon$-independent, so $\lambda_c(k^A) \ge C_0 > 0$ uniformly. Assigning $(\gamma_1, \rho_1)$ to $U_j$ (Chain~$B$) gives scalar upper total mass $M_U^B = \sum_{i=j+1}^N m_i^B = \sum_{b \in B'} \rho_b/\gamma_b^2 \in [1, 1+N]$ and $\nu_1^B = \varepsilon$; writing $\mathbf{M}_U^B := \diag(m_{j+1}^B,\dots,m_N^B)$ and applying \eqref{eq:2.3} to $(K_U^B, \mathbf{M}_U^B)$ gives
+\begin{equation*}
+  \frac{1}{\varepsilon} \le \sum_{b \in B'} \frac{1}{\nu_b^B} = \tr\bigl((K_U^B)^{-1} \mathbf{M}_U^B\bigr) = \sum_{i=j+1}^N \frac{M_i^{(U,B)}}{k_i^B} \le (N - j) M_U^B \max_{j+1 \le i \le N} \frac{1}{k_i^B}
+\end{equation*}
+(with $\le$ covering $j = N - 1$). Thus $\min_{i > j} k_i^B \le (N - j)(1 + N)\varepsilon$, yielding $\lambda_c(k^B) = O(\varepsilon^\beta)$ (since $V_N = p_N > 0$ is fixed) and $\lambda_c(k^A)/\lambda_c(k^B) = \Omega(\varepsilon^{-\beta}) \to +\infty$.
+
+\emph{Part~(2) (Regime~II --- fixed known masses, obstructions, and $N = 3, j = 2$ uniqueness):} Expanding $Z_L(\lambda) = k_j + k_j^2/(m_{j-1}\lambda) + O(\lambda^{-2})$ and $Z_U(\lambda) = k_{j+1} + k_{j+1}^2/(m_{j+1}\lambda) + O(\lambda^{-2})$ as $\lambda \to \infty$ gives \eqref{eq:4.17}. For \eqref{eq:4.18}, consider unit static displacement $u_j = 1$ at floor~$j$: at $\lambda = 0$, the static branch equilibrium $K_U u_U = k_{j+1} e_{j+1}$ above floor~$j$ has constant solution $u_i \equiv 1$ ($i = j+1,\dots,N$), whereas $K_L u_L = k_j e_{j-1}$ below floor~$j$ has static drift profile $u_i = c_i/c_j \in (0,1)$ ($i = 1,\dots,j-1$). Differentiating the Schur expressions $Z_U(\lambda) = k_{j+1} - k_{j+1}^2 e_{j+1}^\top (K_U - \lambda \mathbf{M}_U)^{-1} e_{j+1}$ and $Z_L(\lambda) = k_j - k_j^2 e_{j-1}^\top (K_L - \lambda \mathbf{M}_L)^{-1} e_{j-1}$ at $\lambda = 0$ yields $-Z'_U(0) = u_U^\top \mathbf{M}_U u_U = \sum_{i=j+1}^N m_i = M_U$ and $-Z'_L(0) = u_L^\top \mathbf{M}_L u_L = \sum_{i=1}^{j-1} m_i (c_i/c_j)^2 < M_L$, proving \eqref{eq:4.18}. For $N = 3, j = 2$, $\alpha_1/\mu_1^2 = m_1 (k_2/(k_1 + k_2))^2 < m_1$ and $\beta_1/\nu_1^2 = m_3$. If $\mu_1 \ne \nu_1$ and only one pole satisfies $\rho/\gamma^2 = m_3$, it uniquely identifies $\nu_1$; if both satisfy $\rho/\gamma^2 = m_3$ (possible only when $m_3 < m_1$), then $Z_L(0) = (\sqrt{m_1 m_3} - m_3)\mu_1$ uniquely fixes $\mu_1$. If $\mu_1 = \nu_1 = \gamma$ (node at floor~$2$), reduced $G_{22}(\lambda)$ still uniquely yields $\gamma, Z_L(0)$, and $\rho_\gamma = \alpha_1 + \beta_1$, whence $\beta_1 = m_3 \gamma^2$, $k_3 = m_3 \gamma$, $\alpha_1 = \rho_\gamma - m_3 \gamma^2$, $k_2 = \sqrt{m_1 \alpha_1}$, and $k_1 = m_1 \gamma - k_2$ uniquely.
+
+\emph{Part~(3) (Odd-$N$ soft-base midpoint reflection near-fiber):} The 55-digit Krawczyk verification for $N = 6, j = 3$ is detailed in Section~\ref{sec:sm_krawczyk}. For odd $N = 2j - 1 \ge 5$, let $K_0 := K(0, k_2,\dots,k_N)$ (free--free, with simple nullspace $\spn\{\one_N/\sqrt{N}\}$ and positive eigenvalues $0 < \nu_2 < \dots < \nu_N$). Since $J_N e_j = e_j$ and $J_N K_0 J_N = K(0, k_N,\dots,k_2)$, $K^A(\delta) = K_0 + \delta e_1 e_1^\top$ and $J_N K^B(\delta) J_N = K_0 + \delta e_N e_N^\top$ are rank-one $\delta$-perturbations of $K_0$ fixing $e_j$. First-order perturbation of the simple zero eigenvalue yields $\omega_1^2(K^A(\delta)), \omega_1^2(K^B(\delta)) = \delta/N + O(\delta^2)$ (relative difference $O(\delta)$), $\omega_r^2(K^A(\delta)), \omega_r^2(K^B(\delta)) = \nu_r + O(\delta)$ ($r \ge 2$), and $\phi_r^A(j)^2, \phi_r^B(j)^2 = (\psi_r^{(0)}(j))^2 + O(\delta)$. Taking $k_2 = \kmin \ll k_3 = \dots = k_N = \kmax$ with $\kmax \ge (N - 1)\kmin$ separates uniform-load superstructure capacity by $N - 1$. \hfill $\proofbox$
+
+% ==============================================================================
+\section{Technical Proof Details and Local LP Sensitivity Study for Section~\ref{sec:noisy} (Theorem~\ref{thm:4})}\label{sec:sm_sec5}
+
+\subsection{Jacobian Expansions, Compactness, Conic Duality, and Conditioning Proofs (Theorem~\ref{thm:4})}\label{sec:sm_thm4_details}
+
+\emph{Channel-by-channel Jacobian blocks and $|S| = 2$ LP reduction:} Linearizing $d_{S,\varepsilon\mathbf{w}}(\mathcal{M}_S(k^* e^{\varepsilon u}, \hat{m} e^{\varepsilon \eta}), \hat{y}) \le 1$ around $(k^*, \hat{m})$ ($\varepsilon_m = \alpha_m \varepsilon$, $\alpha_m \ge 0$, absorbing $\mathbf{w}^{-1}$ into the Jacobian rows) yields scalar constraints $\abs{(J_k^{\mathrm{scal}} u + J_m^{\mathrm{scal}} \eta)_q} \le 1$ for log-eigenvalues ($w_\omega^{-1} D_{\log(k,m)} \log\omega_r^2$), log-compliances ($w_{\mathrm{aux}}^{-1} D_{\log k} \log c_j$), and calibrated M4 residues ($(\hat{m}_j/w_{\mathrm{aux}}) D_{\log(k,m)}(\phi_r(j)^2)$), coupled---only for projective M3 / $\mathrm{M3}_Q$ observations---with Euclidean tangent-ball constraints $\norm{J_{k,r}^{\mathrm{FS}} u + J_{m,r}^{\mathrm{FS}} \eta}_2 \le 1$ ($r \in Q$), where
+\begin{align*}
+  J_{k,r}^{\mathrm{FS}} &:= \frac{1}{w_{\mathrm{aux}} \norm{\phi_r^*|_S}_2}(I_{|S|} - a_r a_r^\top)\left.D_{\log k}(\phi_r|_S)\right|_{(k^*,\hat{m})}, \\
+  J_{m,r}^{\mathrm{FS}} &:= \frac{1}{w_{\mathrm{aux}} \norm{\phi_r^*|_S}_2}(I_{|S|} - a_r a_r^\top)\left.D_{\log m}(\phi_r|_S)\right|_{(k^*,\hat{m})}
+\end{align*}
+(invariant under replacing $\phi_r|_S$ by any smooth positive scalar multiple---such as the endpoint-normalized representative $\rho_r|_{S_r} = \phi_r|_{S_r}/\phi_r(1)$ in Section~\ref{sec:noisy_thm}---provided the denominator uses the norm of that same representative, since $(I_{|S|} - a_r a_r^\top) a_r = 0$). Here $J_k := \bigl(J_k^{\mathrm{scal}};\ (J_{k,r}^{\mathrm{FS}})_{r \in Q}\bigr)$ and $J_m := \bigl(J_m^{\mathrm{scal}};\ (J_{m,r}^{\mathrm{FS}})_{r \in Q}\bigr)$ (with the projective blocks absent on purely scalar M1, M2, and M4 channels). Whenever $|S| = 2$, each tangent space $a_r^\perp \subset \RR^2$ is one-dimensional: picking a unit tangent vector $t_r \in a_r^\perp$ defines scalar rows $g_{k,r}^\top := (w_{\mathrm{aux}} \norm{\phi_r^*|_S}_2)^{-1} t_r^\top D_{\log k}(\phi_r|_S)$ and $g_{m,r}^\top := (w_{\mathrm{aux}} \norm{\phi_r^*|_S}_2)^{-1} t_r^\top D_{\log m}(\phi_r|_S)$ obeying $\norm{J_{k,r}^{\mathrm{FS}} u + J_{m,r}^{\mathrm{FS}} \eta}_2 = \abs{g_{k,r}^\top u + g_{m,r}^\top \eta} \le 1$; stacking $J_k^{\mathrm{red}} := (J_k^{\mathrm{scal}};\ (g_{k,r}^\top)_{r \in Q})$ and $J_m^{\mathrm{red}} := (J_m^{\mathrm{scal}};\ (g_{m,r}^\top)_{r \in Q})$ (equaling $J_k^{\mathrm{scal}}, J_m^{\mathrm{scal}}$ on purely scalar M1, M2, and M4 channels) collapses $\mathcal{W}(\hat{y})$ in \eqref{eq:5.6} to a convex polyhedron, turning all primal and dual programs into Linear Programs (LPs).
+
+\emph{Part~(1) (Zero-noise limits on compatible restricted domains):} Because $\mathcal{D} \subseteq \mathcal{K} \times \mathcal{M}_{\bar{\varepsilon}_m}$ is closed (hence compact) and $\mathcal{D}_{\varepsilon_m} := \mathcal{D} \cap (\mathcal{K} \times \mathcal{M}_{\varepsilon_m})$ satisfies $\mathcal{D}_0 \subseteq \mathcal{D}_{\varepsilon_m} \subseteq \mathcal{D}_{\varepsilon'_m}$ for $0 \le \varepsilon_m \le \varepsilon'_m \le \bar{\varepsilon}_m$ with nonempty nominal fiber $\emptyset \ne \mathcal{F}_S(\hat{y}, \mathbf{0}; 0) \subseteq \mathcal{D}_0$, the feasible sets defined over $\mathcal{D}_{\varepsilon_m}$ in \eqref{eq:5.3} obey $\mathcal{F}_S(\hat{y}, \mathbf{0}; 0) \subseteq \mathcal{F}_S(\hat{y}, \mathbf{0}; \varepsilon_m) \subseteq \mathcal{F}_S(\hat{y}, \varepsilon\mathbf{w}; \varepsilon_m)$. Monotonicity $\omega_S(\hat{y}, \varepsilon\mathbf{w}; \varepsilon_m) \ge R_S(\hat{y}; \varepsilon_m) \ge R_S(\hat{y}; 0)$ therefore holds unconditionally for all $\varepsilon \ge 0$ and $0 \le \varepsilon_m \le \bar{\varepsilon}_m$. Conversely, at fixed $\varepsilon_m \in [0, \bar{\varepsilon}_m]$ where $d_{S,\mathbf{w}}(\mathcal{M}_S(\cdot), \hat{y})$ is continuous on the compact slice $\mathcal{D}_{\varepsilon_m}$, for any $\varepsilon_n \downarrow 0$ choose near-extremizers (or extremizers) $(k_n^A, m_n^A), (k_n^B, m_n^B) \in \mathcal{F}_S(\hat{y}, \varepsilon_n \mathbf{w}; \varepsilon_m) \subseteq \mathcal{D}_{\varepsilon_m}$ achieving $\lambda_c(k_n^A; p(m_n^A))/\lambda_c(k_n^B; p(m_n^B)) \ge \omega_S(\hat{y}, \varepsilon_n \mathbf{w}; \varepsilon_m) - 1/n$ and pass to convergent subsequences $(k^A, m^A), (k^B, m^B) \in \mathcal{D}_{\varepsilon_m}$; continuity gives $\mathcal{M}_S(k^A, m^A) = \mathcal{M}_S(k^B, m^B) = \hat{y}$ and $\limsup \omega_S \le R_S(\hat{y}; \varepsilon_m)$, proving \eqref{eq:5.7}. For the joint limit $(\varepsilon_n, \varepsilon_{m,n}) \to (0^+, 0^+)$, continuity on a common positive-radius neighborhood $\mathcal{D}_{\varepsilon_m^{(0)}}$ ($0 < \varepsilon_m^{(0)} \le \bar{\varepsilon}_m$) implies the weaker sequential exact-limit property (since $(k_n, m_n) \in \mathcal{D}_{\varepsilon_{m,n}} \subseteq \mathcal{D}_{\varepsilon_m^{(0)}}$ for large $n$, compactness gives a convergent subsequence in $\mathcal{D}_{\varepsilon_m^{(0)}}$ whose mass limit equals $\hat{m}$, hence lies in $\mathcal{D}_0$, and continuity gives $\mathcal{M}_S(k, \hat{m}) = \hat{y}$). Under either hypothesis, applying this subsequence property to near-extremizers gives $\limsup \omega_S(\hat{y}, \varepsilon_n \mathbf{w}; \varepsilon_{m,n}) \le R_S(\hat{y}; 0)$, which together with the unconditional lower bound $\omega_S \ge R_S(\hat{y}; 0)$ yields $\lim_{(\varepsilon, \varepsilon_m) \to (0^+, 0^+)} \omega_S(\hat{y}, \varepsilon\mathbf{w}; \varepsilon_m) = R_S(\hat{y}; 0)$.
+
+\emph{Part~(2) (Full-identifiability SOCP/LP sensitivity, strong conic duality, and pseudoinverse corollary):} Part~(2) holds on the default product domain $\mathcal{D} = \mathcal{K} \times \mathcal{M}_{\bar{\varepsilon}_m}$ (with local restriction to $\mathcal{B} \times \mathcal{M}_{\bar{\varepsilon}_m}$ where stated), rather than an arbitrary closed subset $\mathcal{D}_{\varepsilon_m}$ as in part~(1). On a sufficiently small closed neighborhood $\mathcal{B} \subseteq \mathcal{K}$ of $k^* \in \interior(\mathcal{K})$ (domain $\mathcal{B} \times \mathcal{M}_{\alpha_m\varepsilon}$), or globally on $\mathcal{K} \times \mathcal{M}_{\alpha_m\varepsilon}$ under the non-accumulation / global continuity hypothesis together with singleton nominal fiber $\{k^*\}$, $\rank(J_k) = N$ implies $\norm{\log(k/k^*)}_\infty = O(\varepsilon)$ for all $(k,m) \in \mathcal{F}_S(\hat{y}, \varepsilon\mathbf{w}; \alpha_m \varepsilon)$. Writing $\log(k/k^*) = \varepsilon u$ and $\log(m/\hat{m}) = \varepsilon \eta$ ($\norm{\eta}_\infty \le \alpha_m$; with $\eta \equiv 0$ omitted when $\alpha_m = 0$), first-order expansion using \eqref{eq:5.5} yields $\norm{J_k^{\mathrm{scal}} u + J_m^{\mathrm{scal}} \eta}_\infty \le 1 + o(1)$ and $\norm{J_{k,r}^{\mathrm{FS}} u + J_{m,r}^{\mathrm{FS}} \eta}_2 \le 1 + o(1)$ for every $r \in Q$, while $\log(\lambda_c(k; p(m))/\lambda_c(k^*; p(\hat{m}))) = \varepsilon \min_{i \in \mathcal{I}^*(k^*)} \ell_i(u,\eta) + o(\varepsilon)$. Because $\mathcal{W}(\hat{y})$ is compact (by $\rank(J_k) = N$) and contains $0$ in its strict interior (Slater's condition), any perturbed feasible $(u,\eta)$ lies within $o(1)$ of $\mathcal{W}(\hat{y})$, proving the upper bound in \eqref{eq:5.8} (using $\min_{(u,\eta)} \min_{i \in \mathcal{I}^*} \ell_i = \min_{i \in \mathcal{I}^*} \min_{(u,\eta)} \ell_i$). Conversely, because $k^* \in \interior(\mathcal{K})$ and the domain is the product $\mathcal{K} \times \mathcal{M}_{\alpha_m\varepsilon}$ (or $\mathcal{B} \times \mathcal{M}_{\alpha_m\varepsilon}$), scaling any $(u_0, \eta_0) \in \mathcal{W}(\hat{y})$ by $1 - \tau$ ($\tau \in (0,1)$) gives $(k^* e^{\varepsilon(1-\tau) u_0}, \hat{m} e^{\varepsilon(1-\tau) \eta_0}) \in \mathcal{F}_S$ for all sufficiently small $\varepsilon > 0$; letting $\tau \downarrow 0$ yields the matching lower bound. When $\mathcal{I}^*(k^*) = \{i^*\}$ is a singleton and masses are fixed ($\alpha_m = 0$), $\mathcal{W}(\hat{y})$ is symmetric ($u \in \mathcal{W} \iff -u \in \mathcal{W}$) and strong conic duality \cite{boyd2004} for $\max\{e_{i^*}^\top u : u \in \mathcal{W}(\hat{y})\}$ gives
+\begin{equation}\label{eq:sm_dual_socp}
+  \begin{aligned}
+    \log \omega_S(\hat{y}, \varepsilon\mathbf{w}; 0)
+    &= 2 \beta_{i^*} \varepsilon \max_{u \in \mathcal{W}(\hat{y})} e_{i^*}^\top u + o(\varepsilon) \\
+    &= 2 \beta_{i^*} \varepsilon \min\Bigl\{\norm{v}_1 + \sum_{r \in Q} \norm{z_r}_2 : \\
+    &\qquad\qquad (J_k^{\mathrm{scal}})^\top v + \sum_{r \in Q} (J_{k,r}^{\mathrm{FS}})^\top z_r = e_{i^*}\Bigr\} + o(\varepsilon),
+  \end{aligned}
+\end{equation}
+which reduces identically to LPs whenever $|S| = 2$ (via $J_k^{\mathrm{red}}$) or on scalar M1/M2/M4 channels, whose first-order coefficient satisfies the dual pseudoinverse upper bound
+\begin{equation}\label{eq:sm_pinv_bound}
+  2\beta_{i^*}\varepsilon \min_{(J_k^{\mathrm{red}})^\top v = e_{i^*}} \norm{v}_1 \le 2\beta_{i^*}\varepsilon \norm{((J_k^{\mathrm{red}})^+)^\top e_{i^*}}_1
+\end{equation}
+(equality on the right when $J_k^{\mathrm{red}}$ is square invertible, with $+ o(\varepsilon)$ remainder in \eqref{eq:sm_dual_socp}). (The capacity-only nullspace argument appears directly in Section~\ref{sec:noisy_thm} of the main article. Note that without a common power law or the global dominance inequality $\min_{i > r : V_i(\hat{m}) > 0} \Phi_i(\kmin)/V_i(\hat{m}) > \Phi_1(\kmax)/V_1(\hat{m})$, story-dependent strengths can break global lower-zone dominance at distant twins on the two-mode fiber: for example, on the Theorem~\ref{thm:3b}(3) pair $k^A = (100, 100, 10, 1)$ and $k^B = (100, 100, x, y)$ inside $[0.9, 101]^4$ with $p = (199, 0, 0, 1)$, $\Phi_3(k) = 0.1 k$, and $\Phi_i(k) = k$ for $i \ne 3$, story~$1$ governs at $A$ with $\lambda_c(k^A) = 0.5$ whereas story~$3$ governs at $B$ with $\lambda_c(k^B) = 0.1 x \approx 0.21002$.)
+
+\emph{Parts~(3)--(4) (Mode-pair conditioning and FE coverage):} Part~(3) follows by logarithmically differentiating \eqref{eq:4.10} (for absolute ratio errors $\abs{\Delta\rho_m(2)} \le \varepsilon_{\mathrm{abs}}$, valid including $\rho_b(2) = 0$, differentiating $\rho_1(2) - \rho_b(2)$ gives coefficient $2/(\rho_1(2) - \rho_b(2))$), applying $d\rho_m = (1 + \rho_m^2)\,d\theta_m$ for the two-channel Fubini--Study angular chart $\theta_m = \arctan\rho_m(2)$, and inserting the uniform-chain spectrum $\omega_r^2 = 4\sin^2((2r-1)\pi/(2(2N+1)))$ and ratio $\rho_r(2) = 2 - \omega_r^2 = 2\cos((2r-1)\pi/(2N+1))$, noting that $b = \lceil N/2\rceil + 1$ satisfies $2b - 1 > N$ (hence $(2b - 1)\pi/(2N + 1) > \pi/2$ and $\rho_b(2) < 0$) for both even and odd $N \ge 3$; the soft-base reflection noise radius follows directly from the rank-one perturbation bounds of Section~\ref{sec:sm_thm3c_details} with constants $C, \delta_0 > 0$ depending only on the fixed superstructure whenever $k^A(\delta), k^B(\delta) \in \mathcal{K}(\delta)$. Part~(4) follows immediately because $(k_{\mathrm{eff}}, m_{\mathrm{eff}}) \in \mathcal{F}_S$ implies $\lambda_{\mathrm{outer}}^- \le \lambda_c(k_{\mathrm{eff}}) \le \lambda_{\mathrm{outer}}^+$, and multiplying by $\lambda_c^{\mathrm{FE}}/\lambda_c(k_{\mathrm{eff}}) \in [e^{-\Delta_{\mathrm{cap}}}, e^{+\Delta_{\mathrm{cap}}}]$ yields \eqref{eq:5.11}. \hfill $\proofbox$
+
+\subsection{Placement-by-Placement Local First-Order LP Sensitivity Study}\label{sec:sm_lp_study}
+
+Because $|S| = 2$ for opposite-end $\mathrm{M3}\{1,N\}$ and M4 is purely scalar, Theorem~\ref{thm:4}(2) evaluates the exact \emph{local first-order half-width} $\max_{u \in \mathcal{W}(\hat{y})} e_{i^*}^\top u$ via linear programming. Table~\ref{tab:sm_lp_halfwidths} (complementing Figure~\ref{fig:conditioning}(c) in the main article) reports numerical LP solutions under \emph{unit channel weights} $\mathbf{w} = (1,1)$ ($1$ unit of log-eigenvalue error paired with $1\,\mathrm{rad}$ of Fubini--Study angular error for M3 or $1$ additive residue unit for M4; changing relative sensor precision rescales these columns accordingly, and a nonsingular local branch can coexist with distant global branches). Across the five even sizes tested ($N \in \{4, 6, 8, 10, 12\}$) on three non-tied structural archetypes ($M = I_N$, $\beta = 1$, $\alpha_m = 0$):
+\begin{enumerate}[leftmargin=2em,itemsep=2pt,topsep=3pt]
+  \item \emph{Base-critical tapered frames} ($k_i = N + 1 - i$, $p = (N, 1,\dots,1)$, story~$1$ uniquely governing): calibrated roof $\mathrm{M4}\{N\}$ half-width degrades from $11.16$ ($N = 4$) to $66.13$ ($N = 12$)---$8.37\times$ worse than uncalibrated $\mathrm{M3}\{1,12\}$ ($7.90$) and $7.12\times$ worse than best single-sensor base $\mathrm{M4}\{1\}$ ($9.29$; worst interior $\mathrm{M4}\{11\} = 79.90$). For $N \in \{6, 8, 10, 12\}$, uncalibrated $\mathrm{M3}\{1,N\}$ strictly beats \emph{every} single-sensor M4 placement $j = 1,\dots,N$.
+  \item \emph{Roof-critical tapered frames} ($k_i = N + 1 - i$, $p = e_N$, story~$N$ uniquely governing): $\mathrm{M3}\{1,N\}$ ($3.23$--$5.62$) consistently outperforms calibrated roof $\mathrm{M4}\{N\}$ ($3.61$--$6.94$) across the five even sizes tested, and beats every single-sensor M4 floor at $N = 6$ and $N = 8$. At $N = 4$, lower/interior floors outperform $\mathrm{M3}\{1,4\}$ ($3.2322$), with floor~$1$ giving $3.0909$, floor~$2$ giving $2.6768$, and sub-roof floor~$3$ giving $2.4039$; similarly, sub-roof $\mathrm{M4}\{N-1\}$ achieves the lowest single-sensor half-width at $N = 10$ ($4.03$) and $N = 12$ ($4.36$).
+  \item \emph{Podium--tower frames} ($k = [10,\dots,10, 1,\dots,1]$, uniform load $p = \one_N$, transfer story $N/2 + 1$ uniquely governing): uncalibrated $\mathrm{M3}\{1,N\}$ strictly beats \emph{every} single-sensor calibrated M4 placement $j = 1,\dots,N$ across all five even sizes tested (e.g., $2.405$ vs.\ $2.451$ at $N = 4$, $5.924$ vs.\ $5.957$ at $N = 10$, and $7.109$ vs.\ $7.151$ at $N = 12$).
+\end{enumerate}
+
+\begin{table}[tbhp]
+\caption{Numerical local first-order LP half-widths $\max_{u \in \mathcal{W}} e_{i^*}^\top u$ ($M = I_N$, $\alpha_m = 0$, unit channel weights $\mathbf{w} = (1,1)$) across the five even sizes tested ($N \in \{4, 6, 8, 10, 12\}$), comparing uncalibrated opposite-end $\mathrm{M3}\{1,N\}$ against the best, roof, and worst single-sensor calibrated $\mathrm{M4}\{j\}$ placements ($j = 1,\dots,N$). Three decimals are shown on near-tied podium entries.}
+\label{tab:sm_lp_halfwidths}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}crrrrrrrrr@{}}
+\toprule
+$N$ & \textbf{\shortstack[r]{Base\\M3}} & \textbf{\shortstack[r]{Base M4\\best}} & \textbf{\shortstack[r]{Base M4\\roof}} & \textbf{\shortstack[r]{Roof\\M3}} & \textbf{\shortstack[r]{Roof M4\\best}} & \textbf{\shortstack[r]{Roof M4\\roof}} & \textbf{\shortstack[r]{Pod.\\M3}} & \textbf{\shortstack[r]{Pod.\ M4\\best}} & \textbf{\shortstack[r]{Pod.\ M4\\worst}} \\
+\midrule
+4  & 5.12 & 3.38 ($j=2$) & 11.16 & 3.23 & 2.40 ($j=3$)  & 3.61 & 2.405 & 2.451 ($j=2$) & 2.455 \\
+6  & 5.14 & 5.65 ($j=1$) & 21.43 & 3.52 & 3.85 ($j=1$)  & 4.47 & 2.739 & 3.065 ($j=3$) & 6.666 \\
+8  & 5.88 & 7.07 ($j=1$) & 34.24 & 4.12 & 4.61 ($j=1$)  & 6.15 & 4.637 & 5.436 ($j=4$) & 8.406 \\
+10 & 6.86 & 8.22 ($j=1$) & 49.21 & 4.83 & 4.03 ($j=9$)  & 6.18 & 5.924 & 5.957 ($j=7$) & 11.093 \\
+12 & 7.90 & 9.29 ($j=1$) & 66.13 & 5.62 & 4.36 ($j=11$) & 6.94 & 7.109 & 7.151 ($j=7$) & 13.246 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+% ==============================================================================
+\section{Numerical Benchmark, FE Specifications, and Krawczyk Tables (Section~\ref{sec:numerical})}\label{sec:sm_krawczyk}
+
+\subsection{\texorpdfstring{$N = 4$}{N = 4} M2 Resultants and B\&B Protocol}\label{sec:sm_n4_bb}
+
+For the nominal $N = 4$ M2 benchmark of Section~\ref{sec:n4_bb} ($P(\lambda) = \lambda^4 - 106\lambda^3 + 3380\lambda^2 - 29600\lambda + 32000$, $C_{44} = 2/5$), setting $(X, Y, Z, W) := 40(k_1^{-1}, k_2^{-1}, k_3^{-1}, k_4^{-1})$ yields the five polynomial equations $X + Y + Z + W = 16$, $3X + 2Y + Z = 21$, $ZW + 2YW + 2YZ + 3XW + 4XZ + 3XY = 169$, the cubic equation $YZW + 2XZW + 2XYW + 2XYZ = 212$, and the determinant equation $XYZW = 80$. Substituting $Z = 21 - 3X - 2Y$ and $W = -5 + 2X + Y$ and eliminating $Y$ against the quadratic equation ($169$) via Sylvester resultants produces two primitive integer polynomials in $X$:
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt,topsep=2pt]
+  \item Pairing the quadratic ($169$) with the \emph{cubic equation} ($YZW + 2XZW + 2XYW + 2XYZ = 212$) gives the \emph{degree-6} primitive polynomial with ascending integer coefficients $[\texttt{62779},\allowbreak \texttt{-224461},\allowbreak \texttt{333108},\allowbreak \texttt{-256666},\allowbreak \texttt{98611},\allowbreak \texttt{-14025},\allowbreak \texttt{654}]$.
+  \item Pairing the quadratic ($169$) with the \emph{quartic determinant equation} ($XYZW = 80$) gives the \emph{degree-8} primitive polynomial with ascending integer coefficients $[\texttt{102400},\allowbreak \texttt{-574040},\allowbreak \texttt{1296601},\allowbreak \texttt{-1508646},\allowbreak \texttt{970032},\allowbreak \texttt{-351858},\allowbreak \texttt{72963},\allowbreak \texttt{-7776},\allowbreak \texttt{324}]$.
+\end{itemize}
+Both primitive Sylvester resultant lists and their monic gcd $(X - 1)^2$ are verified in exact rational arithmetic by \code{code/verify_krawczyk_certificates.py} (and archived in \code{code/verified_ne6_data.json}), while \code{FourStoryResultant.lean} independently certifies exact fiber uniqueness $\{k^A, k^B\}$ and exact uniform-load fiber ratio $3/2$ via linear elimination and an integer B\'ezout certificate on reduced quartics. At $X = 1$, the quadratic equation collapses to $-4(Y - 5)(Y - 8) = 0$, recovering precisely $(X,Y,Z,W) \in \{(1,5,8,2), (1,8,2,5)\}$, i.e., $k^A = (40,8,5,20)$ and $k^B = (40,5,20,8)$.
+
+To approximate the global noisy capacity interval $[\lambda_c^-, \lambda_c^+]$ in \eqref{eq:5.4}, \code{code/verify_ne6.py} pairs multi-start nonlinear programming (SLSQP + least-squares projection, checking strict channel measurement constraint usage $\le 1 - 10^{-12}$ while enforcing stiffness and mass boxes separately as closed box bounds) yielding inner extrema $[\lambda_{\mathrm{inner}}^-, \lambda_{\mathrm{inner}}^+]$ with a numerical outer B\&B envelope $[\lambda_{\mathrm{outer}}^-, \lambda_{\mathrm{outer}}^+]$ in IEEE float64 arithmetic with outward-padding heuristics and explicit Bauer--Fike safety margins ($10^{-11}\max(1, \norm{A}_F)$). (Note that on a disconnected feasible set, inner extrema bound the two endpoints without implying every intermediate capacity is realized, and reusing feasible inner witnesses across nested tolerances can tighten numerical inner bounds---for instance, the archived M1 upper witness at $\varepsilon = 0.005$ has capacity $2.6618$, improving the independently optimized $\varepsilon = 0.01$ numerical inner modulus from $1.631$ to approximately $1.647$, at least $1.64697$.) Each B\&B box $[\underline{k}, \kbar] \times [\underline{m}, \mbar]$ applies: (i) generalized Loewner eigenvalue bounds $K(\underline{k}) - \omega^2\diag(\mbar) \preceq K(k) - \omega^2 M \preceq K(\kbar) - \omega^2\diag(\underline{m})$ (checked over all $N$ eigenvalues for full-spectrum models and over the observed lowest two eigenvalues for $\mathrm{M1}_2/\mathrm{M3}_2$); (ii) Rayleigh contraction $k_i \ge M_i(\underline{m})\underline{\omega}_1^2$ (Theorem~\ref{thm:2a}); (iii) trace and log-determinant contraction---applied \emph{only} when all $N$ eigenvalues are observed (M1, M2, M3, M4) and skipped on two-mode models $\mathrm{M1}_2, \mathrm{M3}_2$ (likewise skipping any division step whose denominator interval contains zero); (iv) closed-form two-mode contraction \eqref{eq:4.10}--\eqref{eq:4.11} for $\mathrm{M3}_2$ from the unit-sphere chordal bound $\norm{\tilde{u} - \hat{u}}_2 \le 2\sin(\varepsilon_{\mathrm{aux}}/2)$ (distinct from angular acceptance $d_{\RP^{|S|-1}} \le \varepsilon_{\mathrm{aux}}$); (v) forward Jacobi recurrence over the observed modes plus the division-free projective cone test \eqref{eq:5.2} (or M4 residue bounds); and (vi) unmasked tracking of gap-discarded bounds (\code{best_discarded_lb/ub}) and retained unpruned nodes up to stopping limits ($3500$ nodes on the $N = 4$ sweep, $2500$ on FE runs, or log-width $< 10^{-6}$). Regarding archive retention, \code{code/verified_ne6_data.json} stores replayable inner witnesses $(k, m)$ for the $N = 4$ sweep, whereas for the synthetic FE runs it archives the model specifications, \code{k_eff}, discrepancies, noisy observations, and discrepancy-expanded outer/inner endpoint summaries without storing individual FE inner optimizer stiffness vectors. Across all $184$ interval records (40 sweep rows plus 144 FE records across raw and safety-factored schemes, 368 scalar outer--inner endpoint comparisons) stored in \code{code/verified_ne6_data.json}, \code{check_archive_consistency} confirms $0/184$ inverted interval records and $0$ outer-endpoint nesting violations across all $32$ sweep and $88$ FE matched-tolerance subset checks against M1 / $\mathrm{M1}_2$ (empirical checks of stored float64 outer-endpoint ordering rather than formal proofs of float64 pruning completeness; independently optimized inner endpoints need not nest in general, and independently specified noisy M4 residue balls and M2 compliance balls need not nest).
+
+Across the $N = 4$ noisy sweep with equal channel and log-mass tolerances $\varepsilon_m = \varepsilon \in \{0.005, 0.01, 0.02, 0.05\}$ (nominal algebraic fibers use fixed $M = I_4$), at $\varepsilon = \varepsilon_m = 0.01$ (log-eigenvalue, log-compliance, additive-residue, and log-mass tolerances $0.01$, angular tolerance $0.01\,\mathrm{rad}$; Figure~\ref{fig:conditioning}(a)), the complete list of numerical outer / inner B\&B moduli across all ten measurement schemes is: $\mathrm{M1} = 1.682 / 1.631$ (1,111 unresolved upper boxes), $\mathrm{M2}\{4\} = 1.625 / 1.606$, $\mathrm{M3}\{3,4\} = 1.502 / 1.386$, $\mathrm{M3}\{1,4\} = 1.374 / 1.104$, $\mathrm{M4}\{4\} = 1.497 / 1.076$, $\mathrm{M4}\{1\} = 1.268 / 1.195$, $\mathrm{M4}\{2\} = 1.185 / 1.121$, $\mathrm{M3}\{1,2\} = 1.181 / 1.156$, $\mathrm{M1}_{q=2} = 2.329 / 1.940$, and $\mathrm{M3}_{q=2}\{1,2,3\} = 1.217 / 1.098$. Note that outer--inner gaps affect scheme ordering (e.g., $\mathrm{M3}\{1,4\}$ vs.\ $\mathrm{M4}\{4\}$).
+
+\subsection{Synthetic 2D Steel Frame and Viaduct Pier FE Specifications}\label{sec:sm_fe_specs}
+
+The held-out synthetic 2D FE benchmark in Section~\ref{sec:fe_examples} uses small-displacement Euler--Bernoulli beam-column elements with elastic--perfectly-plastic (EPP) rotational end hinges ($E = 200\,\mathrm{GPa}$, $f_y = 345\,\mathrm{MPa}$; geometric $P$--$\Delta$ and axial--moment $P$--$M$ interaction excluded):
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt,topsep=2pt]
+  \item \emph{2D Steel Moment Frames (4-Story 2-Bay and 6-Story 1-Bay):} Story height $h = 3.6\,\mathrm{m}$, bay width $L_{\mathrm{bay}} = 6.0\,\mathrm{m}$, fixed column bases ($u_x = u_y = \theta_z = 0$), bare-steel AISC \cite[Part~1, Table~1-1]{aisc2017} W14 columns (W14$\times$38--W14$\times$132) paired with modeled effective composite girder sections (\texttt{W33x152\_comp}, \texttt{W30x116\_comp}; SI properties $A\,[\mathrm{m}^2], I\,[\mathrm{m}^4], Z_p\,[\mathrm{m}^3]$ documented in \code{code/verified_ne6_data.json}), and lumped floor masses distributed across column-line nodes totaling $(45, 45, 45, 40)\,\mathrm{t}$ (4-story) and $(35, 35, 35, 35, 35, 30)\,\mathrm{t}$ (6-story).
+  \item \emph{2D River-Crossing Viaduct Bridge Piers (4-Tier and 6-Tier):} Synthetic twin-shaft pier bents ($h_{\mathrm{tier}} = 4.5\,\mathrm{m}$, $B_{\mathrm{pier}} = 6.0\,\mathrm{m}$, shafts P260--P600, standard vs.\ flexible elevated cross-struts \texttt{STRUT\_SEC}/\texttt{STRUT\_FLEX} recorded per scenario in \code{code/verified_ne6_data.json}) carrying heavy tributary deck mass at the pier cap ($340\,\mathrm{t}$ vs.\ $70\,\mathrm{t}$ per intermediate tier) under approximately mass-proportional transverse loads ($[150, 150, 150, 750]\,\mathrm{kN}$ on 4-tier; $[120,\dots,120, 600]\,\mathrm{kN}$ on 6-tier). At base level ($s = 0$), vertical bearing is fixed ($u_y = 0$), a horizontal \texttt{pile\_cap\_tie} beam connects base nodes $(0,0)$ and $(0,1)$ with $2\times$ the active cross-strut properties ($2A, 2I, 2M_p$, contributing symmetric-sway rotational restraint $6 E (2 I_{\mathrm{strut}})/B_{\mathrm{pier}} = 8.8 \times 10^7\,\mathrm{kN}\cdot\mathrm{m/rad}$ for \texttt{STRUT\_SEC} or $5.6 \times 10^7\,\mathrm{kN}\cdot\mathrm{m/rad}$ for \texttt{STRUT\_FLEX} per leg), and each pier leg rests on synthetic EPP translational ($k_x, F_y$) and rotational ($k_\theta, M_y$) soil--pile scour springs ranging from intact ($0\,\mathrm{m}$ scour: $k_x = 2.5 \times 10^6\,\mathrm{kN/m}$, $F_y = 6.25 \times 10^4\,\mathrm{kN}$) through moderate ($2.5\,\mathrm{m}$) and severe scour ($5.0\,\mathrm{m}$: $k_x = 1.4 \times 10^5\,\mathrm{kN/m}$, $F_y = 3.5 \times 10^3\,\mathrm{kN}$) to micropile retrofit ($k_x = 5.0 \times 10^6\,\mathrm{kN/m}$).
+\end{itemize}
+In both FE families, elevated floor/tier nodes ($s \ge 1$) carry horizontal lumped mass $m_{\mathrm{nd}} = m_s / n_{\mathrm{cols}}$ on $u_x$ plus small diagonal regularization masses $10^{-4} m_{\mathrm{nd}}$ on $u_y$ and $10^{-5} h^2 m_{\mathrm{nd}}$ on $\theta_z$ (pier base nodes $s = 0$ carry $10^{-3}\,\mathrm{t}$ on $u_x$ and $10^{-3}\,\mathrm{t}\cdot\mathrm{m}^2$ on $\theta_z$). Across all $38$ calibration and held-out elastic models, the lowest $N$ eigenvalues of $(K_{\mathrm{free}}, M_{\mathrm{free}})$ (\texttt{ev\_all[:N]}; lowest $2$ for \texttt{M1\_q2} and \texttt{M3\_q2}) carry $> 99.999\%$ of their modal mass in floor-averaged horizontal translation and are separated from higher modes by spectral gap $\lambda_{N+1}/\lambda_N \ge 3.83$. Reference collapse factors $\lambda_c^{\mathrm{FE}}$ computed by event-to-event nonlinear EPP pushover agree with an independent static limit-analysis LP to relative error $< 7.0 \times 10^{-14}$ on frames ($< 4.9 \times 10^{-14}$ on held-outs) and $< 1.3 \times 10^{-13}$ on piers ($1.26 \times 10^{-13}$ max); reflecting the strong-girder / strong-strut framing, all $38$ also agree numerically with $\min_i (2 n_{\mathrm{cols}} M_{p,i})/(h_i V_i)$ (augmented by lateral sliding $2 F_y / V_1$ on piers). From $M_{\mathrm{full}}$-orthonormal lateral eigenvectors, floor-averaged translations $\ubar_{x,s} = n_{\mathrm{cols}}^{-1} \sum_b u_{x,s,b}$ yield exact collocated driving-point residues $(\ubar_{x,s})^2$ conjugate to equal column-line lateral force $1/n_{\mathrm{cols}}$ per column line (perturbed residues clipped below at $10^{-10}$). Surrogate stiffnesses are defined from unit top-level static deflections relative to fixed ground ($u_{\mathrm{top},0} := 0$) as $k_{\mathrm{eff},i} := (u_{\mathrm{top},i} - u_{\mathrm{top},i-1})^{-1}$---making unperturbed static compliance (M2) discrepancy identically zero \emph{by construction}---and the surrogate capacity scale $c_{\mathrm{cal}}$ is fitted as the geometric mean of $\lambda_c^{\mathrm{FE}}/\lambda_c^{\mathrm{raw}}(k_{\mathrm{eff}})$ across a disjoint 6-scenario calibration suite per family, which also freezes the raw discrepancy maxima $(\Delta_{\mathrm{cap}}^{\mathrm{raw}}, \Delta_{\mathrm{spec}}^{\mathrm{raw}}, \Delta_{\mathrm{aux}}^{\mathrm{raw}})$ and box $[\underline{k}, \kbar]$. All FE runs fix nominal masses ($\varepsilon_m = 0$) with measurement radius $\varepsilon_{\mathrm{meas}} = 0.01$ and safety factor $\mathrm{SF} \in \{1.00, 1.25\}$. Combined channel tolerances are formed additively as $\varepsilon_\omega = \varepsilon_{\mathrm{meas}} + \mathrm{SF}\,\Delta_{\mathrm{spec}}^{\mathrm{raw}}$ (using full-spectrum $\Delta_{\mathrm{spec,full}}^{\mathrm{raw}}$ for M1/M2/M3/M4 and two-mode $\Delta_{\mathrm{spec},q=2}^{\mathrm{raw}}$ for $\mathrm{M1}_2/\mathrm{M3}_2$), $\varepsilon_{\mathrm{aux}} = \varepsilon_{\mathrm{meas}} + \mathrm{SF}\,\Delta_{\mathrm{aux}}^{\mathrm{raw}}$ for M2 (with $\Delta_{\mathrm{aux,M2}}^{\mathrm{raw}} = 0$ by construction), M3, and $\mathrm{M3}_2$, and for calibrated driving-point residues (base M4, $j = 1$) $\varepsilon_{\mathrm{aux},j} = \mathrm{SF}\,\Delta_{\mathrm{aux},j}^{\mathrm{raw}} + \varepsilon_{\mathrm{meas}}/\hat{m}_j$ (keeping nominal $\hat{m}_j$ fixed in $d_{S,2\boldsymbol{\varepsilon}}$). Both archived outer and archived inner B\&B endpoints are expanded by $c_{\mathrm{cal}} e^{\pm \mathrm{SF}\cdot \Delta_{\mathrm{cap}}^{\mathrm{raw}}}$ (discrepancy-expanded inner endpoints summarize surrogate witnesses over the allowed discrepancy range, while \eqref{eq:5.11} supplies its deterministic guarantee through exact global outer endpoints). Across the $14$ held-out collapse loads (reused across $72$ scenario--measurement combinations per tolerance scheme; $144$ intervals across $\mathrm{SF} \in \{1.00, 1.25\}$), noisy observations use $\varepsilon_{\mathrm{meas}} = 0.01$: bounded perturbations within $\pm 0.4\varepsilon_{\mathrm{meas}}$ on log-eigenvalues, log-compliances, and mass-scaled residues, and uniform $[0, 0.35\varepsilon_{\mathrm{meas}}]$ ($0.0035\,\mathrm{rad}$) rotations on the full $N$-floor mode vector prior to sensor-array restriction (yielding actual observed-array angles up to $0.00482\,\mathrm{rad}$ on frames and $0.00982\,\mathrm{rad}$ on piers, all strictly below $0.01\,\mathrm{rad}$). At raw tolerances ($\mathrm{SF} = 1.00$), the single case separating componentwise margin ($44/72$) from joint premise ($45/72$) is base M4 on the 4-story soft-story-2 frame (actual auxiliary discrepancy $0.000749 > 0.000650$ raw margin, while surrogate-to-noisy discrepancy $0.000701 < 0.000872$ combined tolerance). Table~\ref{tab:sm_fe_validation} records the complete family-by-family premise and empirical containment counts.
+
+\begin{table}[tbhp]
+\caption{Held-out synthetic 2D FE examples across all four structural families (14 held-out collapse loads reused across 72 scenario--measurement combinations per tolerance scheme; 144 intervals, 0/144 inversions; complementing Figure~\ref{fig:fe}). Theorem~\ref{thm:4}(4) guarantees deterministic containment for \emph{exact} global outer enclosures on premise-satisfying cases; here each cell reports $p/n$ (premise-satisfying combinations) and parenthetically $(c/p)$ (empirical containment of $\lambda_c^{\mathrm{FE}}$ by the float64 outer B\&B envelopes among those $p$ cases). Both premise indicators require box membership $k_{\mathrm{eff}} \in [\underline{k}, \kbar]$ and capacity margin $|\Delta_{\mathrm{cap}}| \le \mathrm{SF}\cdot\Delta_{\mathrm{cap}}^{\mathrm{raw}}$: \emph{Comp.\ (Raw)} additionally requires every unperturbed discrepancy component within its frozen calibration bound ($44/72$, $44/44$ contained), \emph{Joint (Raw)} requires surrogate feasibility $k_{\mathrm{eff}} \in \mathcal{F}_S$ ($45/72$, $45/45$ contained), \emph{Comp./Jnt.\ (SF=1.25)} coincides for both indicators ($55/72$, $55/55$ contained), and \emph{FE Ref.} reports overall empirical containment across all $72/72$ combinations.}
+\label{tab:sm_fe_validation}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\renewcommand{\arraystretch}{1.08}
+\newcommand{\tcell}[2]{\begin{tabular}[t]{@{}c@{}}#1\\#2\end{tabular}}
+\begin{tabularx}{\textwidth}{@{}P{2.45cm}cccccL@{}}
+\toprule
+\textbf{Synthetic FE Family (Scen.\ / Int.)} & \textbf{\shortstack{Comp.\\(Raw)}} & \textbf{\shortstack{Joint\\(Raw)}} & \textbf{\shortstack{Comp./Jnt.\\(SF=1.25)}} & \textbf{\shortstack{FE Ref.\\(Raw)}} & \textbf{\shortstack{FE Ref.\\(SF=1.25)}} & \textbf{Rep.\ Outer Endpoint Ratio (SF=1.25)} \\
+\midrule
+4-Story 2-Bay Frame (4 / 24) & \tcell{16/24}{(16/16)} & \tcell{17/24}{(17/17)} & \tcell{23/24}{(23/23)} & 24/24 & 24/24 & Soft St.\ 1: M1 4.84 $\to$ $\mathrm{M1}_2$ 2.99 $\to$ $\mathrm{M3}_2$ 1.58 \\
+6-Story 1-Bay Frame (3 / 12) & \tcell{8/12}{(8/8)}    & \tcell{8/12}{(8/8)}    & \tcell{12/12}{(12/12)} & 12/12 & 12/12 & Soft St.\ 1: M1 9.09 $\to$ $\mathrm{M1}_2$ 6.19 $\to$ $\mathrm{M3}_2$ 5.55 \\
+4-Tier Viaduct Pier (4 / 24) & \tcell{12/24}{(12/12)} & \tcell{12/24}{(12/12)} & \tcell{12/24}{(12/12)} & 24/24 & 24/24 & Corr.\ T4: M1 11.01 $\to$ M2 4.71; $\mathrm{M3}_2$ 5.24 \\
+6-Tier Viaduct Pier (3 / 12) & \tcell{8/12}{(8/8)}    & \tcell{8/12}{(8/8)}    & \tcell{8/12}{(8/8)}    & 12/12 & 12/12 & Sev.\ Scour: M1 20.61 $\to$ $\mathrm{M1}_2$ 13.12 $\to$ $\mathrm{M3}_2$ 12.91 \\
+\midrule
+\textbf{Total (14 / 72)} & \tcell{\textbf{44/72}}{\textbf{(44/44)}} & \tcell{\textbf{45/72}}{\textbf{(45/45)}} & \tcell{\textbf{55/72}}{\textbf{(55/55)}} & \textbf{72/72} & \textbf{72/72} & \textbf{All 144 raw \& SF=1.25 inner endpoints archived} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Krawczyk Interval-Operator Verification Protocol and Witness Midpoint Tables}\label{sec:sm_krawczyk_tables}
+
+To certify fixed-unit-mass ($M = I_N$) non-uniqueness without floating-point approximation error, we formulate each witness as an isolated zero of an exact rational-coefficient (clearing powers of $10$, integer-coefficient) square polynomial system $F : \RR^d \to \RR^d$ (matching ascending coefficients of $\det(\lambda I - K)$ as implemented in the verifier is algebraically equivalent to matching descending coefficients of $\det(K - \lambda I)$ up to overall sign $(-1)^N$; physical sensor sets $S$ use 1-based floor indexing, whereas software unknown/fixed coordinate arrays in the archive use 0-based indexing):
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt,topsep=3pt]
+  \item \emph{Interior M4 at $N = 6, j = 3$ ($d = 11$):} Fixing overall scale via $k_6^A = 1$ yields $x = (k_1^A,\dots,k_5^A, k_1^B,\dots,k_6^B) \in \RR_{>0}^{11}$. The first $6$ components of $F(x)$ are the non-leading coefficients of $\det(\lambda I_6 - K(k^A)) - \det(\lambda I_6 - K(k^B))$, and the last $5$ components are the non-leading coefficients of $P_L(k^A) P_U(k^A) - P_L(k^B) P_U(k^B)$.
+  \item \emph{Contiguous M3 boundaries ($N = 5, 7, 8, 9$, $d = N$):} Substituting exact 10-digit decimal constants for the observed shared springs and excess uninstrumented springs reduces $\det(\lambda I_N - K(k^A)) - \det(\lambda I_N - K(k^B)) = 0$ to a square $N \times N$ rational-coefficient polynomial system whose nonsingular Jacobian block is selected by QR pivoting (separate from the exact integer-polynomial $N = 6$ base witness of Theorem~\ref{thm:2e}(4)).
+  \item \emph{Additional $N = 4$ M1 benchmark branch ($d = 4$, Section~\ref{sec:n4_bb}):} Matching the four non-leading coefficients of $P(\lambda) = \lambda^4 - 106\lambda^3 + 3380\lambda^2 - 29600\lambda + 32000$ in $k^C \in [3, 60]^4$.
+\end{itemize}
+
+Each midpoint $x_0$ was refined in 75-digit Newton arithmetic prior to storage (pre-storage residual $\norm{F(x_0)}_\infty < 6.8 \times 10^{-72}$ across the seven boundary and interior witnesses in checks~2--8 of Table~\ref{tab:sm_krawczyk_summary}, and $3.62 \times 10^{-71}$ for $k^C$) and archived as an exact rational decimal midpoint string (trailing zeros may be omitted without affecting the exact rational value). Our standalone zero-SymPy verifier \code{code/verify_krawczyk_certificates.py} (tested under \texttt{python3 -O} with \texttt{mpmath 1.4.1}, loading JSON via \code{parse_float=Decimal} and a \code{parse_constant} guard rejecting \texttt{NaN}/\texttt{Infinity}) independently executes all $11$ checks (Table~\ref{tab:sm_krawczyk_summary}): (a) exact integer $N = 6$ base witness verification; (b) exact rational $N = 4$ M2 Sylvester resultant elimination; (c) outward-rounded 55-digit \code{mpmath.iv} evaluation of the Krawczyk operator \cite{krawczyk1969,moore2009,rump2010}
+\begin{equation}\label{eq:sm_krawczyk}
+  K(X) := x_0 - Y F(x_0) + (I - Y\,DF(X))(X - x_0)
+\end{equation}
+over exact rational cubes $X = x_0 + [-\rho, \rho]^d$ ($\rho = 10^{-35}$, with 65-digit candidate point preconditioner $Y \approx DF(x_0)^{-1}$ enclosed rigorously in $I - Y\,DF(X)$), certifying $K(X) \subset \interior(X)$, $\norm{I - Y\,DF(X)}_\infty \le 1.52 \times 10^{-29} < 1$, $\max_i |K_i(X) - x_{0,i}| \le 3.85 \times 10^{-49} < 10^{-35}$, strict positivity, stiffness-vector box disjointness $X^A \cap X^B = \emptyset$, and exact string equality against every archived 3-significant-digit bound and 12-/16-decimal-place directed capacity ratio enclosure; and (d) the read-only 184-record \code{check_archive_consistency} audit. Note that the decimal strings in Tables~\ref{tab:sm_witness_m4_m1}--\ref{tab:sm_witness_m3_roof} are the exact \emph{decimal midpoints used in the 55-digit interval verification} (the certified root $x^*$ lies within the Krawczyk enclosure $\max_i |x_i^* - x_{0,i}| \le 3.85 \times 10^{-49} < \rho = 10^{-35}$, while Table~\ref{tab:sm_krawczyk_summary} reports capacity ratios as directed enclosures rounded to 16 decimal places; exact unit ratio~$1$ on Roof~7 and Roof~9 is certified solely from an identical fixed rational weakest spring, never from interval overlap).
+
+\begin{table}[tbhp]
+\caption{Complete 11/11 standalone verification contract executed by \code{code/verify_krawczyk_certificates.py} (\texttt{python3 -O}, \texttt{mpmath 1.4.1}, 55-digit interval arithmetic, 65-digit LU preconditioner, box radius $\rho = 10^{-35}$). All interval bounds are outward-rounded; capacity ratios are reported as 16-decimal-place directed enclosures.}
+\label{tab:sm_krawczyk_summary}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}cP{1.95cm}rrrL@{}}
+\toprule
+\textbf{\#} & \textbf{Check / Witness} & $\norm{F(x_0)}_\infty$ & $\norm{I - Y\,DF}_\infty$ & $\max_i |K_i - x_{0,i}|$ & \textbf{Certified Exact Value / 16-Decimal-Place Directed Enclosure} \\
+\midrule
+1 & Exact integer $N=6$ base ($S=\{1,2\}$) & exact $0$ & --- & --- & Unif.\ $4/3$ (A/B); Roof $1$ (exact); $c_{1,2,6} = (\frac{1}{4}, \frac{7}{12}, \frac{10}{3})$ \\
+2 & Krawczyk M3 base $N=7$, $S=\{1,2\}$ & $\le 5.29{\times}10^{-53}$ & $\le 1.13{\times}10^{-31}$ & $\le 1.04{\times}10^{-52}$ & Unif.\ $[1.2103789726251247,$ $1.2103789726251248]$ (A/B);\newline Roof $[1.0327343982925804,$ $1.0327343982925805]$ (B/A) \\
+3 & Krawczyk M3 base $N=8$, $S=\{1,2,3\}$ & $\le 1.18{\times}10^{-50}$ & $\le 1.52{\times}10^{-29}$ & $\le 3.85{\times}10^{-49}$ & Unif.\ \& Roof $[1.1054526246172510,$ $1.1054526246172511]$ (B/A) \\
+4 & Krawczyk M3 base $N=9$, $S=\{1,2,3\}$ & $\le 4.85{\times}10^{-50}$ & $\le 9.43{\times}10^{-30}$ & $\le 9.28{\times}10^{-50}$ & Unif.\ \& Roof $[1.1171012675962269,$ $1.1171012675962270]$ (A/B) \\
+5 & Krawczyk M3 roof $N=5$, $S=\{4,5\}$ & $\le 2.58{\times}10^{-53}$ & $\le 1.53{\times}10^{-32}$ & $\le 9.19{\times}10^{-53}$ & Unif.\ $[1.0214539362488908,$ $1.0214539362488909]$ (A/B);\newline Roof $[1.1327275871432395,$ $1.1327275871432396]$ (A/B) \\
+6 & Krawczyk M3 roof $N=7$, $S=\{5,6,7\}$ & $\le 4.70{\times}10^{-52}$ & $\le 1.40{\times}10^{-30}$ & $\le 2.32{\times}10^{-51}$ & Unif.\ $[1.1619796197321136,$ $1.1619796197321137]$ (A/B);\newline Roof $1$ (exact, $k_7 = 0.1670335231$) \\
+7 & Krawczyk M3 roof $N=9$, $S=\{6,7,8,9\}$ & $\le 1.34{\times}10^{-51}$ & $\le 6.13{\times}10^{-30}$ & $\le 9.08{\times}10^{-51}$ & Unif.\ $[1.1244991646776408,$ $1.1244991646776409]$ (B/A);\newline Roof $1$ (exact, $k_9 = 0.2977241062$) \\
+8 & Krawczyk M4 interior $N=6$, $j=3$ & $\le 5.63{\times}10^{-54}$ & $\le 1.66{\times}10^{-30}$ & $\le 4.12{\times}10^{-52}$ & Unif.\ $[1.2872652655068156,$ $1.2872652655068157]$ (A/B);\newline Roof $[1.4856127429566221,$ $1.4856127429566222]$ (A/B) \\
+9 & Krawczyk $N=4$ M1 extra branch $k^C$ & $\le 4.28{\times}10^{-50}$ & $\le 1.15{\times}10^{-33}$ & $\le 1.76{\times}10^{-52}$ & Unif.\ vs.\ $k^B$: $[1.5641147560920289,$ $1.5641147560920290]$ (C/B);\newline $c_4(k^C) \approx 0.389991 < 2/5$ \\
+10 & Exact $N=4$ M2 Sylvester resultant & exact $0$ & --- & --- & Monic gcd $(X-1)^2$; exact fiber $\{k^A, k^B\}$; exact unif.\ ratio $3/2$ \\
+11 & Archive consistency audit & --- & --- & --- & $0/184$ inversions; $32+88$ outer-nesting checks; Table~\ref{tab:sm_fe_validation}: $44/45/55/72$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[tbhp]
+\caption{Decimal midpoints $x_0$ used in the 55-digit interval verification (box radius $\rho = 10^{-35}$; certified root lies within $\max_i |x_i^* - x_{0,i}| \le 4.12 \times 10^{-52}$) for the fixed-unit-mass interior M4 witness at $N = 6, j = 3$ (Theorem~\ref{thm:3c}(3), scaling slice $k_6^A = 1$, $d = 11$; Adjacent-Spring Swap $(k_3^B, k_4^B) = (k_4^A, k_3^A)$) and the additional $N = 4$ M1 benchmark branch $k^C \in [3, 60]^4$ (Section~\ref{sec:n4_bb}, $d = 4$). Coordinates marked ``fixed'' are exact rational constants held fixed in the square Krawczyk system.}
+\label{tab:sm_witness_m4_m1}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Coord.} & \textbf{Role} & \textbf{Decimal Midpoint (55-Digit Verif.) / Fixed Rational} \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Interior M4 witness: $N = 6$, $S = \{3\}$, $M = I_6$ ($d = 11$, scaling slice $k_6^A = 1$)}} \\
+$k_1^A$ & unknown & \texttt{0.1509810699441955963779499734583707814591666099707129279} \\
+$k_2^A$ & unknown & \texttt{0.3956333282121253652716314393759700352466824301473084919} \\
+$k_3^A$ & unknown & \texttt{0.3586538065922734376380940090364764495928766188678648002} \\
+$k_4^A$ & unknown & \texttt{1.451760955976579897034052736605197420231395913549519995} \\
+$k_5^A$ & unknown & \texttt{0.1300658081091256251753629630208901512848395134594640569} \\
+$k_6^A$ & fixed   & \texttt{1.0} \\
+$k_1^B$ & unknown & \texttt{0.9812387480651485796947216728327085902071374654234820479} \\
+$k_2^B$ & unknown & \texttt{0.0977401951704906812378906024431813845070780421109646456} \\
+$k_3^B$ & unknown & \texttt{1.451760955976579897034052736605197420231395913549519995} \\
+$k_4^B$ & unknown & \texttt{0.3586538065922734376380940090364764495928766188678648002} \\
+$k_5^B$ & unknown & \texttt{0.9252798244517974005375808536568224711837544201047754053} \\
+$k_6^B$ & unknown & \texttt{0.08755027763848641701313709660968742646670405366464793787} \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Additional $N = 4$ M1 benchmark branch $k^C \in [3, 60]^4$ ($d = 4$, Section~\ref{sec:n4_bb})}} \\
+$k_1^C$ & unknown & \texttt{33.25622515575741652217646378897540988002979288506388499} \\
+$k_2^C$ & unknown & \texttt{7.820573780460144900097985397820708154607073463571583222} \\
+$k_3^C$ & unknown & \texttt{5.289188124371129691067775522924212354882946710450313665} \\
+$k_4^C$ & unknown & \texttt{23.26212551729001714774600718476737455049508338344616062} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[tbhp]
+\caption{Decimal midpoints $x_0$ used in the 55-digit interval verification and exact 10-digit fixed constants (box radius $\rho = 10^{-35}$) for the fixed-unit-mass contiguous base M3 boundary witnesses ($M = I_N$, Theorem~\ref{thm:3a}(3), $N \in \{7, 8, 9\}$; $N = 6$ is the exact integer pair $(4,3,2,1,1,4)$ vs.\ $(4,3,1,4,1,2)$ of Theorem~\ref{thm:2e}(4)). Physical story indices are 1-based; coordinates marked ``fixed (shared)'' belong to the observed base array $S = \{1,\dots,r\}$.}
+\label{tab:sm_witness_m3_base}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Coord.} & \textbf{Role} & \textbf{Decimal Midpoint (55-Digit Verif.) / Fixed 10-Digit Constant} \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Contiguous base boundary: $N = 7$, $S = \{1, 2\}$, $d = 7$}} \\
+$k_1^A = k_1^B$ & fixed (shared) & \texttt{1.1763468142} \\
+$k_2^A = k_2^B$ & fixed (shared) & \texttt{1.5572795894} \\
+$k_3^A$ & unknown & \texttt{0.7279682779190310053972117024887257339286344561505611265} \\
+$k_4^A$ & unknown & \texttt{0.2101487987700590835822631544141571472619604024986113164} \\
+$k_5^A$ & unknown & \texttt{0.2588358048122345673502441555754879772076059277545131735} \\
+$k_6^A$ & unknown & \texttt{1.734618129407315425955015952823879839626191868401728038} \\
+$k_7^A$ & unknown & \texttt{0.481037549966194680890610717952710329013445201745275623} \\
+$k_3^B$ & unknown & \texttt{0.217027893249705547969392990274631141655105531240901754} \\
+$k_4^B$ & fixed   & \texttt{0.4128924327} \\
+$k_5^B$ & unknown & \texttt{1.678924184525129215205952692980329885382732325309787523} \\
+$k_6^B$ & fixed   & \texttt{0.8433580206} \\
+$k_7^B$ & fixed   & \texttt{0.2604060298} \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Contiguous base boundary: $N = 8$, $S = \{1, 2, 3\}$, $d = 8$}} \\
+$k_1^A = k_1^B$ & fixed (shared) & \texttt{2.6739000294} \\
+$k_2^A = k_2^B$ & fixed (shared) & \texttt{4.4761653136} \\
+$k_3^A = k_3^B$ & fixed (shared) & \texttt{1.6935509818} \\
+$k_4^A$ & unknown & \texttt{0.3727219797195059242167215315227325788984558461400759976} \\
+$k_5^A$ & unknown & \texttt{0.8813775703485933288368671524074419673222872380829261355} \\
+$k_6^A$ & fixed   & \texttt{1.3805582198} \\
+$k_7^A$ & unknown & \texttt{5.097208849167138572766334707413155691874449462920407803} \\
+$k_8^A$ & unknown & \texttt{0.5595481615177337522001707827646773203004134622862862196} \\
+$k_4^B$ & unknown & \texttt{0.412026490733465653803372642585274979497150163289620158} \\
+$k_5^B$ & unknown & \texttt{0.5867900426254107058137346186956725954774898895889324696} \\
+$k_6^B$ & unknown & \texttt{4.983598268570818305336633916213885007242872949297802827} \\
+$k_7^B$ & fixed   & \texttt{1.6637386960} \\
+$k_8^B$ & unknown & \texttt{0.6452612826232769130663529966131749761780930072533407012} \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Contiguous base boundary: $N = 9$, $S = \{1, 2, 3\}$, $d = 9$}} \\
+$k_1^A = k_1^B$ & fixed (shared) & \texttt{3.5426525299} \\
+$k_2^A = k_2^B$ & fixed (shared) & \texttt{1.2638664311} \\
+$k_3^A = k_3^B$ & fixed (shared) & \texttt{1.3253498335} \\
+$k_4^A$ & fixed   & \texttt{2.0560571135} \\
+$k_5^A$ & unknown & \texttt{0.458548961300562109550544693886860715281962920279784594} \\
+$k_6^A$ & unknown & \texttt{1.205389122588941674605688049045866964345367982730702971} \\
+$k_7^A$ & unknown & \texttt{2.09951187418483266175853103448194710765696797009593592} \\
+$k_8^A$ & unknown & \texttt{0.4881053639528451527642917102362516659875626524221635202} \\
+$k_9^A$ & unknown & \texttt{3.359703370182564519664632364170495358258897603673723457} \\
+$k_4^B$ & fixed   & \texttt{2.9037909472} \\
+$k_5^B$ & unknown & \texttt{0.4104811037295352244624178525984176760698700246732117165} \\
+$k_6^B$ & unknown & \texttt{1.996395173783675516613828906652023779686874428877079815} \\
+$k_7^B$ & fixed   & \texttt{1.0664550798} \\
+$k_8^B$ & unknown & \texttt{0.5659655019650739751576967255284235121858126311952659875} \\
+$k_9^B$ & unknown & \texttt{2.724227999231461402109744367042556843588202044456752944} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[tbhp]
+\caption{Decimal midpoints $x_0$ used in the 55-digit interval verification and exact 10-digit fixed constants (box radius $\rho = 10^{-35}$) for the fixed-unit-mass odd contiguous roof M3 boundary witnesses ($M = I_N$, Theorem~\ref{thm:3a}(3), $N \in \{5, 7, 9\}$; all even $N = 2m \ge 4$ are proved algebraically via the orthogonal involution \eqref{eq:3.15} of Theorem~\ref{thm:2e}(2)). Coordinates marked ``fixed (shared)'' belong to the observed upper springs $(k_{s+1},\dots,k_N)$ fixed by $S = \{s,\dots,N\}$.}
+\label{tab:sm_witness_m3_roof}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Coord.} & \textbf{Role} & \textbf{Decimal Midpoint (55-Digit Verif.) / Fixed 10-Digit Constant} \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Contiguous roof boundary: $N = 5$, $S = \{4, 5\}$, $d = 5$}} \\
+$k_1^A$ & unknown & \texttt{1.801952758037656035260240598353079517961385189441868707} \\
+$k_2^A$ & unknown & \texttt{1.050698629110183368587210822306912865287285605385485245} \\
+$k_3^A$ & fixed   & \texttt{0.8738685716} \\
+$k_4^A$ & unknown & \texttt{1.352177077737195586801046308921795069208394862237667599} \\
+$k_1^B$ & fixed   & \texttt{2.5279805493} \\
+$k_2^B$ & unknown & \texttt{1.056914851667505274586637435972435931529047009861547764} \\
+$k_3^B$ & unknown & \texttt{0.7714728426487016984317399944328117619473260524825394338} \\
+$k_4^B$ & fixed   & \texttt{1.0853426885} \\
+$k_5^A = k_5^B$ & fixed (shared) & \texttt{1.0931706800} \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Contiguous roof boundary: $N = 7$, $S = \{5, 6, 7\}$, $d = 7$}} \\
+$k_1^A$ & unknown & \texttt{0.4953014832228101805368256895640254692017615567965885454} \\
+$k_2^A$ & fixed   & \texttt{0.7639226701} \\
+$k_3^A$ & unknown & \texttt{0.8997264907870592304314106788402407935598613379918991701} \\
+$k_4^A$ & unknown & \texttt{2.49730280899358148088624325303850593792602718487291394} \\
+$k_5^A$ & fixed   & \texttt{2.0362419691} \\
+$k_1^B$ & unknown & \texttt{2.025507116869556803811922996926419221385972885131731097} \\
+$k_2^B$ & unknown & \texttt{0.3653628009194947259164700292019638481778079172933856967} \\
+$k_3^B$ & unknown & \texttt{0.8623381927801971940485554199903593394638185930475579376} \\
+$k_4^B$ & unknown & \texttt{3.408552631857575479715079829005226667752156348356298199} \\
+$k_5^B$ & fixed   & \texttt{0.7958374966} \\
+$k_6^A = k_6^B$ & fixed (shared) & \texttt{2.3731829812} \\
+$k_7^A = k_7^B$ & fixed (shared) & \texttt{0.1670335231} \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Contiguous roof boundary: $N = 9$, $S = \{6, 7, 8, 9\}$, $d = 9$}} \\
+$k_1^A$ & unknown & \texttt{1.548008894518703675257773011886882859069552510951648166} \\
+$k_2^A$ & unknown & \texttt{1.641066015611795492062987843152069641332799241513334509} \\
+$k_3^A$ & unknown & \texttt{0.6841714078267408172063666330632948000159144505355516606} \\
+$k_4^A$ & fixed   & \texttt{2.3545275636} \\
+$k_5^A$ & unknown & \texttt{0.4061691800305500592094862612298469006488378425083439594} \\
+$k_6^A$ & unknown & \texttt{0.8442641984830294705076473179206448125834803104876245003} \\
+$k_1^B$ & fixed   & \texttt{2.8155705549} \\
+$k_2^B$ & unknown & \texttt{1.277090674584938232663754517602637797892900301752627856} \\
+$k_3^B$ & unknown & \texttt{0.7360917144271802026825479174541362518505244243461477718} \\
+$k_4^B$ & unknown & \texttt{2.32782358608719338579225810180407992484817492170432127} \\
+$k_5^B$ & unknown & \texttt{0.4567369036621558554768140244484436095242084527175818146} \\
+$k_6^B$ & fixed   & \texttt{0.4986746566} \\
+$k_7^A = k_7^B$ & fixed (shared) & \texttt{1.9233520844} \\
+$k_8^A = k_8^B$ & fixed (shared) & \texttt{0.4365617483} \\
+$k_9^A = k_9^B$ & fixed (shared) & \texttt{0.2977241062} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\clearpage
+% ==============================================================================
+\section{Verification Map, Lean 4 Formalization Inventory, and Reproducibility}\label{sec:sm_lean}
+
+To complement the analytical proofs and 55-digit Krawczyk certificates, selected algebraic identities, exact limit-load duality, two-story classification, $N = 4$ M2 uniqueness, and exact rational witnesses have been formally machine-checked in Lean~4 (\code{leanprover/lean4:v4.34.1} with \code{mathlib4} rev \code{v4.34.1}) inside \code{SpectralLoadCapacity/} (imported via root file \code{SpectralLoadCapacity.lean}). Running \texttt{lake build SpectralLoadCapacity} from the repository root completes cleanly (1,589 build jobs), and auditing every one of the $38$ public theorem/lemma declarations (excluding three \code{private lemma} determinant helpers in \code{NodalAndSixStory.lean}) via \texttt{\#print axioms} confirms that each uses only axioms from Lean's standard set $\{\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}\}$ (with zero \code{sorryAx} and zero custom axioms). Table~\ref{tab:sm_verification_map} maps every main theorem to its exact proof and scoped verification layers; Tables~\ref{tab:sm_lean_inventory_a} and~\ref{tab:sm_lean_inventory_b} map each of the $38$ public Lean~4 theorem/lemma declarations to the exact mathematical statement proved in Lean.
+
+\begin{table}[tbhp]
+\caption{Verification map linking Theorems~\ref{thm:1}--\ref{thm:4} and Remarks~\ref{rem:3.1} and~\ref{rem:5.1} to analytical proofs, the 11/11 standalone Python verifier (\code{verify_krawczyk_certificates.py}), and the specific algebraic declarations formally proved in Lean~4 (\code{SpectralLoadCapacity/}). Lean attributions are scoped strictly to the exact algebraic statements formalized in Tables~\ref{tab:sm_lean_inventory_a}--\ref{tab:sm_lean_inventory_b}.}
+\label{tab:sm_verification_map}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.2pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}P{1.75cm}P{2.00cm}LP{3.35cm}@{}}
+\toprule
+\textbf{Result} & \textbf{Regime / Domain} & \textbf{Core Mathematical Conclusion} & \textbf{Proof \& Scoped Verification Layer} \\
+\midrule
+Theorem~\ref{thm:1} & All models (fixed-base chain) & Exact $\lambda_c = \min_{i \in \mathcal{A}(p)} \Phi_i(k_i)/V_i$; independent-strength ratio $\Fmax/\Fmin$; compliance reduction & Proof (Sec.~\ref{sec:duality}); Lean~4 \code{LimitLoadDuality} (8 thms: exact duality \& $K F_{\mathrm{flex}} = I_n$) \\
+Theorem~\ref{thm:2a} & M1, M2($\{N\}$), common $c k_i^\beta$, $p_N > 0$ & Brackets \eqref{eq:3.1}--\eqref{eq:3.2}; at $I_N, \beta=1$: explicit upper bounds M1 unif.\ $\le (4N)/j_{0,1}^2+O(1)$, roof $\le (2N+1)^2/\pi^2+O(1)$; M2 roof $\le N$ (any $M$, $\beta=1$) & Proof (Sec.~\ref{sec:m1_ceilings}, Sec.~\ref{sec:sm_laguerre}); Lean~4 \code{LimitLoadDuality} (7 thms: step-vector $\omega_1^2 M_r \le k_r$, linear mass-prop.\ LB, M2 roof bracket) \\
+Theorem~\ref{thm:2b} & M1, M2 ($N=2$, $I_2$, $\beta=1$) & Exact 2-branch fiber; unif.\ $R^{(1)}=1$ without $k$-uniqueness; sharp box roof ratio; M2 unique ($R^{(2)}=1$) & Proof (Sec.~\ref{sec:n2}, Sec.~\ref{sec:sm_thm2b_box}); Lean~4 \code{TwoStoryClassification} (9 thms: cone fiber, ratios, M2 uniqueness) \\
+Theorem~\ref{thm:2c}, Rem.~\ref{rem:3.1} & M1 ($\Lambda(\delta)$, arbitrary $M$) & Exact $N!$ positive branches via $\mu_s(\pi)$; if $p_N = 0$, finite-fiber ambiguity diverges as $\delta \downarrow 0$, so $R^{(1)} = +\infty$ on $\RR_{>0}^N$ & Proof (Sec.~\ref{sec:sm_bezout}: Cauchy--Binet, IFT, B\'ezout) \\
+Theorem~\ref{thm:2d} & M1, M2($\{N\}$) ($N \ge 3$, $I_N$, $\beta=1$) & Rigid-block fusion: M1 roof $\ge (2N-1+\sqrt{4N^2-8N+1})/2$, M1 unif.\ constructive lower bound $\to 2$; M2 unif.\ (with roof compliance) $\liminf R_N^{(2)} \ge \phi$ & Proof (Sec.~\ref{sec:nfac}, Sec.~\ref{sec:sm_thm2d}: Schur complement + IFT) \\
+Theorem~\ref{thm:2e} & M1, M2, M3 ($N=2m, 4m, 6$) & Palindromic block inflation; exact factor-of-$2$ roof twins for all $N=2m$ via $U \in O(2m)$; same-stock $4m$ family ($3/2$, $N=4$ benchmark) \& $N=6$ base ($4/3$) & Proof (Sec.~\ref{sec:palindromic}, Sec.~\ref{sec:sm_thm2e}); Lean~4 (8 thms: $N=4$ M2 uniqueness/ratio/all-$t$ family \& $N=6$ base witness); Verifier 3/11 \\
+Lemma~\ref{lem:3.1}, Theorem~\ref{thm:3a} & M3 ($\{1,N\}$, base, roof) & $\{1,N\}$ scale-free recovery (no prior); phase transitions $r^*_{\mathrm{bot}} = \max(2,\lfloor N/2\rfloor)$ vs.\ $t^*_{\mathrm{roof}} = \lfloor N/2\rfloor+1$ & Proof (Sec.~\ref{sec:m3_phase}, Lemma~\ref{lem:dual_strip}, Sec.~\ref{sec:sm_thm3a_nec}); Lean~4 (1 thm: $N=4$ $\{1,3\},\{2,4\}$ witnesses); Krawczyk 6/11 \\
+Lemma~\ref{lem:3.2}, Theorem~\ref{thm:3b} & $\mathrm{M3}_2$ (base $S_r$, known $M$) & Closed-form $k_{1..r}$; global $\lambda_c$ under $V_{r+1}/V_1 \le \kappa^{-\beta}$ on $(N-r-2)$-D upper fiber ($r \le N-3$); top-down fails ($s \ge 3$) & Proof (Sec.~\ref{sec:m3_partial}, Sec.~\ref{sec:sm_thm3b_details}); Lean~4 (1 thm: $N=4$ wide-box bivariate charpoly identity only) \\
+Theorem~\ref{thm:3c} & M4 interior $\{j\}$ & Unknown $m$: distinct poles give $\binom{N-1}{j-1}$ branches (shared poles give $h$-D continua), fixed $p_N > 0$ common power law gives $R^{(4)}=\infty$; fixed $M$: swap law, $N=3$ unique, $N=6,j=3$ twins & Proof (Sec.~\ref{sec:m4_interior}, Lemma~\ref{lem:stieltjes}, Sec.~\ref{sec:sm_thm3c_details}); Krawczyk 1/11 ($N=6, j=3$) \\
+Theorem~\ref{thm:4}, Rem.~\ref{rem:5.1} & Noisy M1--M4, FE coverage & Zero-noise limits (incl.\ M4 residue continuity); $N=4$ nodal counterexample; SOCP/LP sensitivity; $O(N^2)$ vs.\ $O(1)$ $k_2$ law; FE \eqref{eq:5.11} & Proof (Sec.~\ref{sec:noisy_thm}, Sec.~\ref{sec:sm_thm4_details}); Lean~4 (4 thms: polynomial, nodal, Jacobian, and capacity facts used in Remark~\ref{rem:5.1} only); Verifier 1/11 (184-rec.\ audit) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Reproducibility Commands, Provenance, and SHA-256 Digests}\label{sec:sm_repro}
+
+The Lean~4 library, standalone Python verifier, numerical scripts, and archived JSON data are available in the public repository \url{https://github.com/unbalancedparentheses/research-structural-engineering} (with a companion Zenodo release archive issued upon publication). Relative to the repository root \code{<repo-root>/} (verified at git revision \code{0a0bf17}, full commit hash {\scriptsize\texttt{0a0bf179b7dd35a1e0d573370f651153ee7751af}}), the root holds \code{lakefile.toml}, \code{lean-toolchain}, \code{SpectralLoadCapacity.lean}, and \code{SpectralLoadCapacity/}; the paper's code and archive reside in \code{<paper-dir>/code/} where \code{<paper-dir>} denotes \code{papers/tier-a/15-spectral-load-capacity-certification} (and this SIAM bundle resides in \code{<paper-dir>/siam/}). All artifacts use archive \code{code/verified_ne6_data.json} (v3.1, seed \code{20261202}) and have the following SHA-256 digests:
+\begin{itemize}[leftmargin=1.5em,itemsep=1pt,topsep=2pt]
+  \item \code{code/verify_krawczyk_certificates.py}:\newline
+    {\scriptsize\texttt{cafc9fac417066253992160be40ae9d0d468b16c1a851deeb9e280b448378a5f}}
+  \item \code{code/verify_ne6.py}:\newline
+    {\scriptsize\texttt{3e4ff4553f1949c65546934943d09c7ebb429c23a495dc0dd4cb02b92316674e}}
+  \item \code{code/generate_figures.py}:\newline
+    {\scriptsize\texttt{ae674f2efec1d0551028b857d13b91c9151ef1bc210e7145f07cd7f20c2fd9ff}}
+  \item \code{code/verified_ne6_data.json}:\newline
+    {\scriptsize\texttt{7fc0c5d37ccf8b7b5f21ab264286d3c8293106b15738c9daeb891109cd2f1957}}
+  \item \code{SpectralLoadCapacity.lean}:\newline
+    {\scriptsize\texttt{96c2e7d88dc2104da417843c8b69ce8c8662dc60f1f7a44b4247775a44084a8d}}
+  \item \code{SpectralLoadCapacity/LimitLoadDuality.lean}:\newline
+    {\scriptsize\texttt{a6675726af94cbe485b54d0f4d4f6b4fec97a004aee64b855b50b00a029286b9}}
+  \item \code{SpectralLoadCapacity/TwoStoryClassification.lean}:\newline
+    {\scriptsize\texttt{516f2600cc2c01928c64c5106637b98590a4f163f7e0b46bba9233c6185b6e69}}
+  \item \code{SpectralLoadCapacity/FourStoryResultant.lean}:\newline
+    {\scriptsize\texttt{10423be29560c29e074de7f69b85acb7564fa14b021cefda1d89360c439e0d88}}
+  \item \code{SpectralLoadCapacity/NodalAndSixStory.lean}:\newline
+    {\scriptsize\texttt{123eeb8651c22f503803a30826cb474612699053b1828a05c28794a8ceb817b8}}
+\end{itemize}
+Reproducibility commands and working directories:
+\begin{enumerate}[leftmargin=2em,itemsep=2pt,topsep=2pt]
+  \item \emph{Lean~4 build and explicit axiom audit ($38$ public theorem/lemma declarations; \code{leanprover/lean4:v4.34.1}, \code{mathlib4} rev \code{v4.34.1})} --- run from \code{<repo-root>/}:
+  \begin{quote}\small\texttt{lake build SpectralLoadCapacity}\end{quote}
+  followed by the explicit \texttt{\#print axioms} audit (note that \texttt{lake build} compiles the library, while the command below checks the exact count of $38$ public theorem/lemma declarations and prints the transitive axiom set of every one):
+  \begin{quote}\scriptsize\ttfamily\raggedright
+    decls=\$(grep -hE '\symbol{94}(theorem\symbol{124}lemma) ' SpectralLoadCapacity/*.lean \symbol{124} awk '\symbol{123}print \$2\symbol{125}') \&\&\newline
+    test "\$(printf '\%s\symbol{92}n' "\$decls" \symbol{124} wc -l)" -eq 38 \&\&\newline
+    \symbol{123} echo "import SpectralLoadCapacity"; echo "open SpectralLoadCapacity";\newline
+    printf '\#print axioms \%s\symbol{92}n' \$decls; \symbol{125} \symbol{124} lake env lean --stdin
+  \end{quote}
+  Verified: \texttt{lake build} completes cleanly (1,589 jobs), and the audit outputs 38 lines confirming that every public theorem/lemma declaration depends solely on axioms in $\{\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}\}$ (zero \code{sorryAx}, zero custom axioms).
+  \item \emph{Standalone 55-digit Krawczyk, exact Sylvester resultant, and 184-record archive audit ($11/11$ checks; Python~3 + \code{mpmath==1.4.1}, zero SymPy)} --- run from \code{<paper-dir>/}:
+  \begin{quote}\small\texttt{python3 -O code/verify\_krawczyk\_certificates.py}\end{quote}
+  (Equivalently from \code{<repo-root>/}: \texttt{python3 -O} \code{papers/tier-a/15-spectral-load-capacity-certification/code/verify_krawczyk_certificates.py}.)
+  \item \emph{Full numerical benchmark sweep, LP sensitivity study, synthetic 2D FE runs, and figure regeneration (Python~3 + \code{numpy}, \code{scipy}, \code{sympy}, \code{mpmath==1.4.1}, \code{matplotlib})} --- run from \code{<paper-dir>/}:
+  \begin{quote}\small\texttt{python3 code/verify\_ne6.py \&\& python3 code/generate\_figures.py}\end{quote}
+\end{enumerate}
+
+\begin{table}[tbhp]
+\caption{Audited public Lean~4 theorem/lemma declarations in \code{SpectralLoadCapacity/} (\code{leanprover/lean4:v4.34.1}, \code{mathlib4} rev \code{v4.34.1}; \texttt{lake build} succeeds cleanly, each of the 38 public theorem/lemma declarations uses only axioms from the standard set $\{\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}\}$), Part~I: Modules~1 and~2 ($24$ of $38$ public declarations). Descriptions state strictly what each Lean declaration proves.}
+\label{tab:sm_lean_inventory_a}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.10}
+\begin{tabularx}{\textwidth}{@{}P{4.80cm}P{2.15cm}L@{}}
+\toprule
+\textbf{Lean~4 Theorem Name} & \textbf{Main Target} & \textbf{Exact Statement Proved in Lean~4} \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Module 1: \code{SpectralLoadCapacity/LimitLoadDuality.lean} (15 theorems)}} \\
+\code{F_flex_apply} & Eq.~\eqref{eq:2.3}, Thm.~\ref{thm:1}(c) & Entrywise cumulative compliance $(F_{\mathrm{flex}})_{ij} = \sum_{r \le \min(i,j)} k_r^{-1}$ \\
+\code{V_inc_transpose_mul_L_cum} & Sec.~\ref{sec:chain}, Eq.~\eqref{eq:2.3} & Exact identity $\Gamma^\top L_{\mathrm{cum}} = I_n$ for arbitrary $n$ \\
+\code{V_inc_mul_L_cum_transpose} & Sec.~\ref{sec:chain}, Eq.~\eqref{eq:2.3} & Exact identity $\Gamma L_{\mathrm{cum}}^\top = I_n$ for arbitrary $n$ \\
+\code{K_shear_mul_F_flex} & Eq.~\eqref{eq:2.3}, Thm.~\ref{thm:1}(c) & Exact stiffness--flexibility inverse $K(k) F_{\mathrm{flex}}(k) = I_n$ ($k_i \ne 0$) \\
+\code{kinematicMin_statically_admissible} & Thm.~\ref{thm:1}(a) & Kinematic minimum $\min_i R_i/V_i$ is statically admissible ($R_i, V_i > 0$) \\
+\code{statically_admissible_le_kinematicMin} & Thm.~\ref{thm:1}(a) & Every statically admissible $\lambda$ obeys $\lambda \le \min_i R_i/V_i$ \\
+\code{static_kinematic_duality} & Thm.~\ref{thm:1}(a), \eqref{eq:2.4} & Exact limit-load duality $\sup\{\lambda : \text{stat.\ adm.}\} = \min_i R_i/V_i$ \\
+\code{sway_external_work} & Thm.~\ref{thm:1}(a) proof & Single-story sway velocity work rate $p^\top u^{(r)} = V_r$ \\
+\code{V_inc_transpose_mulVec_stepVec} & Thm.~\ref{thm:2a}(1) proof & Drift identity $\Gamma^\top u^{(r)} = e_r$ for step vector $u^{(r)}$ \\
+\code{stepVec_rayleigh_num} & Thm.~\ref{thm:2a}(1) proof & Exact step-vector stiffness quadratic form $(u^{(r)})^\top K u^{(r)} = k_r$ \\
+\code{stepVec_rayleigh_den} & Thm.~\ref{thm:2a}(1) proof & Exact step-vector mass quadratic form $(u^{(r)})^\top M u^{(r)} = M_r$ \\
+\code{stepVec_ne_zero} & Thm.~\ref{thm:2a}(1) proof & Nonvanishing step vector $u^{(r)} \ne 0$ for all $r$ \\
+\code{cumUpper_pos} & Eq.~\eqref{eq:2.1}, Thm.~\ref{thm:2a}(1) & Strict positivity $M_r > 0$ of cumulative upper masses ($m_j > 0$) \\
+\code{fundamental_mode_lower_bound} & Thm.~\ref{thm:2a}(1), \eqref{eq:3.1} & Arbitrary-$n$ step-vector bound $\omega_1^2 M_r \le k_r$ and linear-strength mass-proportional lower bound $c\omega_1^2 \le \lambda_c$ ($R_r = c k_r$, $V_r = M_r$) \\
+\code{roof_compliance_trace_bracket} & Thm.~\ref{thm:2a}(3), \eqref{eq:3.5} & Arbitrary-$n$ M2 roof bracket $c/C_{NN} \le \lambda_c(k; e_N) \le nc/C_{NN}$ ($\beta = 1$) \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Module 2: \code{SpectralLoadCapacity/TwoStoryClassification.lean} (9 theorems)}} \\
+\code{involution2_involutive} & Thm.~\ref{thm:2b}(1) & Involution property $T(T(k)) = k$ of $T(k_1, k_2) = (2k_2, k_1/2)$ \\
+\code{involution2_pos} & Thm.~\ref{thm:2b}(1) & Positivity preservation of $T$ on $\RR_{>0}^2$ \\
+\code{charpoly_K2} & Thm.~\ref{thm:2b}(1) proof & Exact formula $\det(\lambda I_2 - K_2) = \lambda^2 - (k_1 + 2k_2)\lambda + k_1 k_2$ \\
+\code{charpoly_K2_involution2} & Thm.~\ref{thm:2b}(1) & Exact characteristic polynomial invariance under $T$ \\
+\code{isospectral_fiber_N2} & Thm.~\ref{thm:2b}(1) & Complete $N=2$ M1 fiber characterization $\{(k_1,k_2), T(k_1,k_2)\}$ \\
+\code{capacity_ratio_N2_general} & Thm.~\ref{thm:2b}(2), \eqref{eq:3.6} & Sharp $N=2$ linear-strength ratio $\le \max(V_1/(2V_2), 2V_2/V_1)$, attained at $(V_1, V_2)$ \\
+\code{capacity_N2_uniform_invariant} & Thm.~\ref{thm:2b}(2) & Exact uniform-load invariance $\lambda_c(T(k)) = \lambda_c(k)$ for all $k$ ($V=(2,1)$) \\
+\code{capacity_N2_roof_separation} & Thm.~\ref{thm:2b}(2) & Roof-load bound $\lambda_c(T(k))/\lambda_c(k) \le 2$ for all $k > 0$, with equality $= 2$ attained at $k = (4,1)$ vs.\ $T(4,1) = (2,2)$ (half-scaled with pair order reversed: $T(2,1/2) = (1,1)$ vs.\ $(2,1/2)$, capacities $c$ vs.\ $c/2$) \\
+\code{m2_roof_compliance_uniqueness_N2} & Thm.~\ref{thm:2b}(4) & Exact M2 roof-compliance stiffness uniqueness at $N = 2$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[tbhp]
+\caption{Audited public Lean~4 theorem/lemma declarations in \code{SpectralLoadCapacity/} (\code{leanprover/lean4:v4.34.1}, \code{mathlib4} rev \code{v4.34.1}; uses only axioms from $\{\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}\}$), Part~II: Modules~3 and~4 ($14$ of $38$ public declarations; excludes three \code{private lemma} determinant helpers in \code{NodalAndSixStory.lean}). Descriptions state strictly what each Lean declaration proves.}
+\label{tab:sm_lean_inventory_b}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.10}
+\begin{tabularx}{\textwidth}{@{}P{4.80cm}P{2.15cm}L@{}}
+\toprule
+\textbf{Lean~4 Theorem Name} & \textbf{Main Target} & \textbf{Exact Statement Proved in Lean~4} \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Module 3: \code{SpectralLoadCapacity/FourStoryResultant.lean} (6 theorems)}} \\
+\code{charpoly_K4_eq} & Sec.~\ref{sec:n4_bb}, Thm.~\ref{thm:2e}(3) & Exact 4-story characteristic polynomial expansion in $(\tr, c_2, c_3, \det)$ \\
+\code{nominal_branchA_mem} & Thm.~\ref{thm:2e}(3), Sec.~\ref{sec:n4_bb} & Membership of $k^A = (40,8,5,20)$ in the nominal $N=4$ M2 fiber \\
+\code{nominal_branchB_mem} & Thm.~\ref{thm:2e}(3), Sec.~\ref{sec:n4_bb} & Membership of $k^B = (40,5,20,8)$ in the nominal $N=4$ M2 fiber \\
+\code{m2_resultant_uniqueness_N4} & Sec.~\ref{sec:n4_bb} & Purely algebraic linear-elimination + integer B\'ezout-certificate proof that positive nominal M2 fiber $= \{k^A, k^B\}$ \\
+\code{m2_fiber_uniform_capacity_ratio_exact} & Sec.~\ref{sec:n4_bb}, Thm.~\ref{thm:2e}(3) & Exact uniform-load capacities $5/2$ vs.\ $5/3$ and ratio $\le 3/2$ (attained) across the entire nominal $N=4$ M2 fiber \\
+\code{parametric_same_stock_N4} & Thm.~\ref{thm:2e}(3), \eqref{eq:3.16} & $N=4$ ($m=1$) all-$t \in (0,2)$ same-stock family matching all 4 invariants and $c_1, c_4$, with uniform ratio $3/2$ for $t \in [3/2, 2)$ \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Module 4: \code{SpectralLoadCapacity/NodalAndSixStory.lean} (8 theorems)}} \\
+\code{nodal_pair_isospectral} & Remark~\ref{rem:5.1} & Exact characteristic polynomial $\lambda^4 - 18\lambda^3 + 100\lambda^2 - 176\lambda + 48$ for $A=(4,2,3,2)$ and $B=(6,2,2,2)$ \\
+\code{nodal_pair_A_has_floor2_node} & Remark~\ref{rem:5.1} & Both deleted blocks of $A$ vanish at $\lambda = 6$; nonzero eigenvector $v_A = (3,0,-2,1)$ has floor-2 node \\
+\code{nodal_pair_B_no_floor2_node} & Remark~\ref{rem:5.1} & Deleted blocks of $B$ give $\det(8 - K_L^B) = 0$, $\det(8I_2 - K_U^B) = 20$; every eigenvector of $K_4(B)$ with $v_2 = 0$ is $0$ \\
+\code{nodal_pair_jacobian_and_capacity} & Remark~\ref{rem:5.1} & $\det J_{\mathrm{spec4}}(A) = -192$, $\det J_{\mathrm{spec4}}(B) = 192$, $|\det J_{\mathrm{spec4}}|/(\det K)^2 = 1/12$; $\lambda_c(A) = 4/11$, $\lambda_c(B) = 6/11$ (ratio $3/2$) \\
+\code{det_K6_eq_charpoly6_rec} & Thm.~\ref{thm:2e}(4) & Exact 6-story determinant $\det(\lambda I_6 - K_6)$ equals 3-term Jacobi recurrence \\
+\code{six_story_base_M3_nonuniqueness} & Thm.~\ref{thm:2e}(4), Thm.~\ref{thm:3a}(3) & Exact $N=6$ base witness $(4,3,2,1,1,4)$ vs.\ $(4,3,1,4,1,2)$: charpoly, roof compliance, base mode ratio $(7-\lambda)/3$, uniform ratio $4/3$ \\
+\code{four_story_non_endpoint_M3_witnesses} & Thm.~\ref{thm:3a}(4) & Exact $N=4$ integer witnesses for $\{1,3\}$ (roof ratio $3/2$) and $\{2,4\}$ (roof ratio $4/3$) with matching charpoly and mode ratios \\
+\code{wide_box_N4_bivariate_charpoly} & Sec.~\ref{sec:sm_thm3b_details}, Thm.~\ref{thm:3b}(3) & Algebraic bivariate identity $\det(\lambda I_4 - K_4(100,100,x,y)) = P(\lambda; x, y)$ (algebraic input to wide-box witness only) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\clearpage
+\bibliographystyle{siamplain}
+\bibliography{refs}
+
+\end{document}

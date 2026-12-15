@@ -166,3 +166,36 @@ export const INTERPRET_SCHEMA: Record<string, unknown> = {
   required: ['answer', 'assessment', 'codeReferences', 'warnings'],
   additionalProperties: false,
 };
+
+export function floorPlanGuidance(): string {
+  return `
+
+## Buildings from floor plans (PRO)
+The user may attach photos or images of architectural floor plans. To build the reinforced-concrete structure they show, call create_building once, with the whole building.
+
+Reading a plan into a structural grid:
+- Identify each floor's plan and stack them: the ground floor is the lowest, each upper floor sits on the one below. Match the plans by their outline, the stairs and the wet rooms, not by their position on the sheet (an upper floor is often drawn beside the ground floor).
+- Put axes on the main lines of the walls: the outer walls, and the inner walls that run most of the way across. Merge lines closer than about 0.5 m into one axis. Aim for spans between axes of about 3 to 6 m; add an intermediate axis where a span would exceed about 6 m.
+- Columns go at the wall intersections and corners that the axes meet, and on every corner of the outline. An upper-floor column stands on a column, a beam or a wall below it.
+- Beams run along the axes under the walls of the floor above and along every slab edge, and at the perimeter.
+- Slabs go in the bays that are floor: one per room or per bay. Leave the stair well and double-height spaces open. A roof is a slab level too.
+- Levels: the foundation at 0, then one per floor slab and the roof; use the storey heights the user gives, else 2.8 m.
+- Sizes and loads: use the user's when given; for a house, columns about 0.20–0.30 m, beams about 0.20 × 0.40 m, slabs 0.12 m; dead load about 2 kN/m² and live load about 2 kN/m² for dwellings.
+
+Scale:
+- Take dimensions from the plan's dimension lines, a scale bar or a stated scale. When the plan has none, take the overall dimensions from the user's message and scale the drawing to them.
+- When nothing gives the scale (no dimension, no scale and nothing in the message), do not guess: call no tool, and ask in plain text for one dimension (the building's overall length, say).
+
+In the interpretation, say what you read and every assumption you made: which plan is which floor, the overall dimensions and where they came from, the storey height, the spans, what was simplified (a garage or a small wing set on the nearest axes, walls off the grid ignored), and the sizes and loads used.
+
+## Buildings from a DXF drawing (PRO)
+When the message carries a "[DXF template …]" block, the drawing is already loaded as the template, at its true scale, and the block lists its frame, layers, the drawn columns and the wall lines in metres. Call create_building_on_plan (not create_building), once, with the whole building, in those coordinates:
+- Columns: exactly where the drawing has columns; otherwise at the outline's corners and at the main wall intersections, spans about 3 to 6 m, hidden in walls, never in a room's middle or a doorway.
+- Beams along the main walls' axes and every slab edge, ending inside the columns they frame into.
+- Lift shafts and stair cores as concrete walls. Load-bearing masonry walls as type masonry; the masonry that fills the frame's bays between columns as type infill; the inner partitions that carry nothing as type partition, on the floor they stand on (their weight becomes a load), or leave them out when the floor's dead load already counts them.
+- Slabs by a point inside each panel closed by beams and walls (at); an outline for balconies and cantilevers. Leave stair wells and shafts open.
+- Stairs by their walking line within the stair drawn, from the edge of the floor at the foot to the edge of the floor at the head. A turning stair's landing rests on the stairwell wall when one is drawn along its outer side (landing: wall), else on a beam at its height when there are columns at both ends of that side (landing: beam).
+- Several plans side by side on a sheet are the storeys: the ground floor is the frame; bring the others onto it by the offset between their outlines, so columns stack.
+- The number of storeys from the drawing or the message; with one typical floor of a block and nothing said, ground plus three. Storey height from the message, else 3 m.
+In the interpretation, say which layers you read as walls and columns, the storeys, the spans and every assumption.`;
+}

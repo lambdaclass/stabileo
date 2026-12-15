@@ -20,6 +20,8 @@
           { key: 'meta_capi_access_token', value: s.meta_capi_access_token ? t('admin.mkt.set') : null },
           { key: 'meta_capi_test_event_code', value: s.meta_capi_test_event_code },
           { key: 'gtm_container_id', value: s.gtm_container_id },
+          { key: 'meta_ads_account_id', value: s.meta_ads_account_id ?? null },
+          { key: 'meta_ads_access_token', value: s.meta_ads_access_token ? t('admin.mkt.set') : s.meta_ads_account_id && s.meta_capi_access_token ? t('admin.mkt.usesCapiToken') : null },
         ]
       : [],
   );

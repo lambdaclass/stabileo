@@ -1,0 +1,13 @@
+{
+  "id": "bathe-dvorkin-1986",
+  "description": "The general shell of Bathe and Dvorkin, a degenerated continuum element with MITC4 tying of the transverse shear, as Stabileo's production curved shell: the rank of one curved element, and the Scordelis-Lo roof, the pinched cylinder and the pinched hemisphere of MacNeal and Harder, beside the flat MITC4 on the same meshes.",
+  "meshes": [4, 8, 16, 32],
+  "patch": { "radius": 10.0, "angle": 30.0, "length": 2.0, "thickness": 0.1, "e": 200000, "nu": 0.3 },
+  "references": {
+    "roof": 0.3024,
+    "cylinder": 1.8248e-5,
+    "hemisphere": 0.094,
+    "hemisphereConverged": 0.0924,
+    "source": "MacNeal and Harder (1985), the normalisation values of the roof, the pinched cylinder and the hemisphere; 0.0924 is the converged hemisphere value quoted by later shell studies"
+  }
+}

@@ -8,6 +8,7 @@ export const whenResultsChange: Post = {
   slug: 'when-results-change',
   date: '2026-11-05',
   order: 15,
+  cover: { shot: 'blog/covers/when-results-change' },
   authors: ['Federico Carrone'],
   tagKeys: ['blog.tag.safety', 'blog.tag.verification', 'blog.tag.solver'],
   i18n: {

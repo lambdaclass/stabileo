@@ -191,3 +191,16 @@ for (const enabled of [false, true]) {
     });
   }
 }
+
+test('Playwright collects the RC-sheet design-data journey only when both switches are active', () => {
+  for (const profile of ['production', 'development', 'test']) {
+    const listing = execFileSync(process.execPath, [resolve(root, 'node_modules/@playwright/test/cli.js'), 'test',
+      'e2e/design-data.switch-on.spec.ts', '--project=smoke', '--list', '--pass-with-no-tests', '--reporter=line'], {
+      cwd: root, encoding: 'utf8', env: { ...process.env, E2E_PREBUILT: '0', STABILEO_E2E_PROFILE: profile },
+    });
+    const flags = config[profile];
+    assert.equal(listing.includes('the default covers meet the table'), flags.proPlatesUnified, profile);
+    assert.equal(listing.includes('say what beams and slabs carry'), flags.proPlatesUnified, profile);
+    assert.equal(listing.includes('the sheets and the building edit'), flags.proPlatesUnified && flags.proRcSheets, profile);
+  }
+});

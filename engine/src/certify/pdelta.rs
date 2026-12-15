@@ -40,9 +40,9 @@ use serde::{Deserialize, Serialize};
 
 use super::interval::Interval;
 use super::solver::{gather_u_2d, gather_u_3d};
-use super::sparse::certify_lambda_min_lower;
+use super::sparse::certify_lambda_min_lower_with_factor;
 use crate::linalg::sparse::CscMatrix;
-use crate::linalg::sparse_chol::{numeric_cholesky, sparse_cholesky_solve, symbolic_cholesky};
+use crate::linalg::sparse_chol::{numeric_cholesky, sparse_cholesky_solve, symbolic_cholesky, NumericCholesky};
 use crate::solver::assembly::{assemble_load_vector_2d, assemble_sparse_3d};
 use crate::solver::dof::DofNumbering;
 use crate::solver::geometric_stiffness::{geometric_stiffness_terms_2d, geometric_stiffness_terms_3d, span_axial_geometric_stiffness_2d, span_axial_geometric_stiffness_3d, KgAffineTerm};
@@ -202,7 +202,7 @@ fn pdelta_results_3d(input: &SolverInput3D, results: &AnalysisResults3D) -> PDel
     }
 }
 
-fn with_span_stiffness(k: &CscMatrix, span: Vec<(usize, Vec<usize>, Vec<f64>)>) -> CscMatrix {
+pub(crate) fn with_span_stiffness(k: &CscMatrix, span: Vec<(usize, Vec<usize>, Vec<f64>)>) -> CscMatrix {
     if span.is_empty() { return k.clone(); }
     let mut rows = Vec::new();
     let mut cols = Vec::new();
@@ -240,6 +240,25 @@ struct TermAt {
     t_free: Vec<(usize, Interval)>,
 }
 
+/// Per-term dyadic witness intervals and Cauchy-Schwarz weight used to export a
+/// P-Delta certificate bundle (`certify::pdelta_bundle`).
+pub(crate) struct TermWitness {
+    pub c: Interval,
+    pub n: Interval,
+    pub w: f64,
+}
+
+/// Complete witness data emitted by `certify_pdelta_system_with_witness` for
+/// independent re-checking by `lake exe certcheck`.
+pub(crate) struct PDeltaCertWitness {
+    pub cert: PDeltaCertificate,
+    pub term_witnesses: Vec<TermWitness>,
+    pub d: Vec<f64>,
+    pub dn: f64,
+    pub l_j: NumericCholesky,
+    pub stability_factor: Option<(f64, NumericCholesky, f64)>,
+}
+
 /// Certify `ũ` (full vector, free DOFs first) for the P-Delta model with the
 /// lower-triangle full stiffness `k_full`, load `f` and affine geometric terms.
 pub fn certify_pdelta_system(
@@ -249,18 +268,31 @@ pub fn certify_pdelta_system(
     terms: &[KgAffineTerm],
     u: &[f64],
 ) -> PDeltaCertificate {
+    match certify_pdelta_system_with_witness(k_full, nf, f, terms, u) {
+        Ok(w) => w.cert,
+        Err(reason) => PDeltaCertificate::uncertified(reason),
+    }
+}
+
+pub(crate) fn certify_pdelta_system_with_witness(
+    k_full: &CscMatrix,
+    nf: usize,
+    f: &[f64],
+    terms: &[KgAffineTerm],
+    u: &[f64],
+) -> Result<PDeltaCertWitness, String> {
     let n = k_full.n;
     if f.len() != n || u.len() != n || nf > n || k_full.col_ptr.len() != n + 1 {
-        return PDeltaCertificate::uncertified("dimension mismatch");
+        return Err("dimension mismatch".into());
     }
     if nf == 0 {
-        return PDeltaCertificate::uncertified("no free DOFs");
+        return Err("no free DOFs".into());
     }
     if !k_full.values.iter().chain(f).all(|x| x.is_finite()) {
-        return PDeltaCertificate::uncertified("non-finite entry in K or f");
+        return Err("non-finite entry in K or f".into());
     }
     if !u.iter().all(|x| x.is_finite()) {
-        return PDeltaCertificate::uncertified("non-finite displacement");
+        return Err("non-finite displacement".into());
     }
     for t in terms {
         let nd = t.dofs.len();
@@ -271,13 +303,13 @@ pub fn certify_pdelta_system(
             || !finite
             || !(t.l > 0.0)
         {
-            return PDeltaCertificate::uncertified(format!("malformed geometric term of element {}", t.element_id));
+            return Err(format!("malformed geometric term of element {}", t.element_id));
         }
     }
 
     let at: Vec<TermAt> = terms.iter().map(|t| term_at(t, u, nf)).collect();
     if at.iter().any(|a| !a.n.is_finite() || !a.c.is_finite() || !a.gu.iter().all(|x| x.is_finite())) {
-        return PDeltaCertificate::uncertified("non-finite axial force or geometric term");
+        return Err("non-finite axial force or geometric term".into());
     }
 
     // ρ ≥ ‖F(ũ)‖₂.
@@ -302,7 +334,7 @@ pub fn certify_pdelta_system(
         }
     }
     let Some(rho) = norm_up(&r) else {
-        return PDeltaCertificate::uncertified("non-finite residual");
+        return Err("non-finite residual".into());
     };
 
     // sym(K + K_G(ũ))_FF and sym(J) on the lower triangle.
@@ -342,17 +374,14 @@ pub fn certify_pdelta_system(
     }
     let (jm, jv) = to_csc(nf, &j_map);
     if !jv.iter().all(|v| v.is_finite()) {
-        return PDeltaCertificate::uncertified("non-finite Jacobian entry");
+        return Err("non-finite Jacobian entry".into());
     }
-    let mu = match certify_lambda_min_lower(&jm, &jv) {
-        Ok(mu) => mu,
-        Err(reason) => {
-            return PDeltaCertificate::uncertified(format!("Jacobian not certified coercive: {reason}"));
-        }
-    };
+    let (mu, l_j) = certify_lambda_min_lower_with_factor(&jm, &jv)
+        .map_err(|reason| format!("Jacobian not certified coercive: {reason}"))?;
 
     // β with ‖q(x, y)‖ ≤ β‖x‖‖y‖ (Cauchy–Schwarz with weights w_e).
     let mut load = vec![0.0f64; nf];
+    let mut term_witnesses = Vec::with_capacity(terms.len());
     for (t, a) in terms.iter().zip(&at) {
         let nd = t.dofs.len();
         let tn2 = a.t_free.iter().fold(0.0f64, |s, (_, c)| up(s + up(c.mag() * c.mag())));
@@ -366,6 +395,7 @@ pub fn certify_pdelta_system(
             }
         }
         let w = up(up(a.c.mag() * up(tn2.sqrt())) * up(gn2.sqrt()));
+        term_witnesses.push(TermWitness { c: a.c, n: a.n, w });
         if w == 0.0 {
             continue;
         }
@@ -377,7 +407,7 @@ pub fn certify_pdelta_system(
     }
     let beta = load.iter().fold(0.0f64, |m, &x| m.max(x));
     if !beta.is_finite() {
-        return PDeltaCertificate::uncertified("non-finite quadratic bound β");
+        return Err("non-finite quadratic bound β".into());
     }
 
     // η ≥ ‖J⁻¹F(ũ)‖: any f64 Newton step d, plus ‖F(ũ) − J d‖/μ (rigorous).
@@ -386,22 +416,25 @@ pub fn certify_pdelta_system(
     let e: Vec<Interval> = r.iter().zip(&jd).map(|(a, b)| *a - *b).collect();
     let (Some(dn), Some(en)) = (norm_up(&d.iter().map(|&x| Interval::point(x)).collect::<Vec<_>>()), norm_up(&e))
     else {
-        return PDeltaCertificate::uncertified("non-finite Newton step");
+        return Err("non-finite Newton step".into());
     };
     let eta = up(dn + up(en / mu));
     let gamma = up(beta / mu);
     let Some((radius, uniqueness_radius)) = kantorovich_radius(1.0, gamma, eta) else {
-        return PDeltaCertificate::uncertified(format!(
+        return Err(format!(
             "Kantorovich condition 4γη < 1 not certified (γ = β/μ = {gamma:.3e}, η = {eta:.3e}, μ = {mu:.3e})"
         ));
     };
 
     // λ_min(K + K_G(u*)) ≥ μ_A − β r.
     let (am, av) = to_csc(nf, &a_map);
-    let stability_margin = certify_lambda_min_lower(&am, &av)
+    let stability_factor = certify_lambda_min_lower_with_factor(&am, &av)
         .ok()
-        .map(|mu_a| down(mu_a - up(beta * radius)))
-        .filter(|&m| m > 0.0);
+        .and_then(|(mu_a, l_a)| {
+            let m = down(mu_a - up(beta * radius));
+            (m > 0.0 && m.is_finite()).then_some((mu_a, l_a, m))
+        });
+    let stability_margin = stability_factor.as_ref().map(|(_, _, m)| *m);
 
     let unorm = {
         let s = u[..nf].iter().fold(0.0f64, |s, &x| down(s + down(x * x)).max(0.0));
@@ -414,7 +447,7 @@ pub fn certify_pdelta_system(
     } else {
         f64::INFINITY
     };
-    PDeltaCertificate::Certified {
+    let cert = PDeltaCertificate::Certified {
         abs_bound: radius,
         rel_bound,
         uniqueness_radius,
@@ -423,7 +456,8 @@ pub fn certify_pdelta_system(
         residual_norm: rho,
         newton_step: eta,
         stability_margin,
-    }
+    };
+    Ok(PDeltaCertWitness { cert, term_witnesses, d, dn, l_j, stability_factor })
 }
 
 /// Self-validated Kantorovich radius: `r` with `ρ + βr² ≤ μr` and `2βr < μ`
