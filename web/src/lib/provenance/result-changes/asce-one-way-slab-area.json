@@ -1,0 +1,51 @@
+{
+  "id": "asce-one-way-slab-area",
+  "date": "2026-11-29",
+  "prs": [
+    2670
+  ],
+  "area": "loads",
+  "when": {
+    "any": [
+      "usSlabReduction"
+    ]
+  },
+  "title": {
+    "en": "ASCE one-way slab tributary area",
+    "es": "Área tributaria de losas unidireccionales ASCE",
+    "pt": "Área de influência das lajes unidirecionais ASCE",
+    "de": "ASCE-Lasteinzugsfläche einachsig gespannter Platten",
+    "fr": "Aire tributaire ASCE des dalles unidirectionnelles",
+    "tr": "Tek doğrultulu döşemelerde ASCE yük alanı",
+    "hu": "Egyirányú lemezek ASCE szerinti tehergyűjtő területe",
+    "zh": "ASCE 单向板从属面积",
+    "ar": "مساحة التحميل للبلاطات أحادية الاتجاه وفق ASCE",
+    "hi": "ASCE के अनुसार एकदिश स्लैब का प्रभावी भार क्षेत्र",
+    "id": "Luas tributari pelat satu arah menurut ASCE",
+    "it": "Area di influenza dei solai monodirezionali secondo ASCE",
+    "ja": "ASCE の一方向スラブの負担面積",
+    "ko": "ASCE 일방향 슬래브의 부담면적",
+    "ru": "Грузовая площадь плит, работающих в одном направлении, по ASCE"
+  },
+  "explanation": {
+    "en": "Check the span of each one-way slab and regenerate the floor and occupied-roof loads that used a live-load reduction.",
+    "es": "Comprobá la luz de cada losa unidireccional y volvé a generar las cargas de entrepisos y cubiertas ocupadas que usaron una reducción de sobrecarga.",
+    "pt": "Confira o vão de cada laje unidirecional e gere novamente as cargas de pisos e coberturas ocupadas que usaram redução de sobrecarga.",
+    "de": "Die Spannweite jeder einachsig gespannten Platte prüfen und Lasten auf Geschossdecken und genutzten Dächern mit abgeminderter Nutzlast neu erzeugen.",
+    "fr": "Vérifiez la portée de chaque dalle unidirectionnelle et régénérez les charges des planchers et toitures occupées ayant bénéficié d’une réduction de charge d’exploitation.",
+    "tr": "Her tek doğrultulu döşemenin açıklığını kontrol edin ve hareketli yük azaltımı uygulanan kat ve kullanılan çatı yüklerini yeniden oluşturun.",
+    "hu": "Ellenőrizze az egyirányú lemezek fesztávját, és generálja újra azokat a födém- és használt tetőterheket, amelyeknél csökkentették a hasznos terhet.",
+    "zh": "请核对各单向板的跨度，并重新生成采用过活荷载折减的楼面和上人屋面荷载。",
+    "ar": "تحقق من بحر كل بلاطة أحادية الاتجاه وأعد توليد أحمال الطوابق والأسطح المشغولة التي استُخدم لها تخفيض الحمل الحي.",
+    "hi": "हर एकदिश स्लैब का स्पैन जाँचें और जिन फ़र्शों तथा उपयोग में आने वाली छतों पर चल भार घटाया गया था, उनके भार फिर से बनाएँ।",
+    "id": "Periksa bentang setiap pelat satu arah lalu hitung ulang beban lantai dan atap yang digunakan penghuni jika beban hidupnya pernah direduksi.",
+    "it": "Verificare la luce di ciascun solaio monodirezionale e rigenerare i carichi di piano e delle coperture praticabili per i quali era stato ridotto il sovraccarico.",
+    "ja": "各一方向スラブのスパンを確認し、積載荷重を低減していた床と利用可能な屋根の荷重を再生成してください。",
+    "ko": "각 일방향 슬래브의 경간을 확인하고 활하중 저감을 적용했던 바닥과 사용 지붕의 하중을 다시 생성하십시오.",
+    "ru": "Проверьте пролёт каждой плиты, работающей в одном направлении, и пересчитайте нагрузки на перекрытия и эксплуатируемые кровли, для которых снижалась временная нагрузка."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-asce-one-way-slab-area.md",
+    "heading": "ASCE one-way slab tributary area"
+  }
+}

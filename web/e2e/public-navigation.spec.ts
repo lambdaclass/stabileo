@@ -181,14 +181,31 @@ for (const width of [390, 1440]) {
     await expect(page.locator('#app .landing h1')).toBeVisible();
     const header = page.locator('#app .site-header');
     if (width === 390) await header.locator('.nav-toggle').click();
-    await header.locator('[data-nav="pricing"]').click();
-    await expect(page).toHaveURL(/\/en\/#pricing$/);
-    const section = page.locator('#app .landing #pricing');
+    await header.locator('[data-nav="basic"]').click();
+    await expect(page).toHaveURL(/\/en\/#basic$/);
+    const section = page.locator('#app .landing #basic');
     await expect(section).toBeVisible();
     await expect.poll(() => section.evaluate((el) => Math.round(el.getBoundingClientRect().top - document.querySelector('#app .landing')!.getBoundingClientRect().top))).toBeLessThan(80);
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
   });
 }
+
+test('@smoke pricing is a page of its own, and the landing\'s old anchor opens it', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/es/#pricing');
+  await expect(page).toHaveURL(/\/es\/prices\/$/);
+  await expect(page.locator('#app h1#pricing-title')).toHaveText('Cómo pensamos sostener un proyecto abierto');
+  const header = page.locator('#app .site-header');
+  await expect(header).toHaveAttribute('data-current', 'pricing');
+  await expect(header.locator('[data-nav="pricing"]')).toHaveClass(/current/);
+  await header.locator('[data-nav="basic"]').click();
+  await expect(page).toHaveURL(/\/es\/#basic$/);
+  await expect(page.locator('#app .landing [data-section="pricing"]')).toHaveCount(0);
+  await expect(header.locator('[aria-current="page"]')).toHaveAttribute('data-nav', 'basic');
+  await header.locator('[data-nav="pricing"]').click();
+  await expect(page).toHaveURL(/\/es\/prices\/$/);
+  await expect(page.locator('#app [data-section="pricing"] .model-table tbody tr')).toHaveCount(5);
+});
 
 test('@smoke a direct load whose language fails to download still opens a working page, in English', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });

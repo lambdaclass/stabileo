@@ -3,7 +3,9 @@
 // v2: compact JSON + fflate deflate + base64url (new default)
 
 import { canonicalizeModelAliases, ModelAliasConflict, NO_RELEASE } from '../model/canonical-aliases';
+import { withSavedCovers } from '../model/stored-design-data';
 import { adoptLoadCases } from '../store/load-cases-mode';
+import { fitRequest } from '../store/fit-request.svelte';
 import { defaultCodeSettings } from '../codes/project-code-settings';
 import { emptyDetailingStore } from '../engine/detailing/assembly';
 import { emptyGeotechnical } from '../model/geotechnical';
@@ -19,11 +21,14 @@ import { viewVisibility } from '../store/view-state.svelte';
 import type { Release } from '../store/model.svelte';
 import { uiStore } from '../store/ui.svelte';
 import { resultsStore } from '../store/results.svelte';
-import { onProjectOpened, noteBasicSelfWeightRuleIfNeeded, statedSelfWeightCaseId } from '../store/file';
+import { onProjectOpened, noteBasicSelfWeightRuleIfNeeded, statedSelfWeightCaseId, deserializeProject } from '../store/file';
+import { DED_HASH, decodeDed } from './ded-link';
+import { t } from '../i18n';
 import { packJointDesigns, unpackJointDesigns } from '../connection/joint-share';
 import { CODE_HASH, readCodeFragment, codeShareUrl } from '../model/code/share';
 import { mergeCode } from '../model/code/apply';
 import { prepareSharedSnapshot } from './share-snapshot';
+import { ModelInputError } from '../engine/model-input-numbers';
 
 /**
  * The wire schema tag.
@@ -245,6 +250,7 @@ function toCompact(snapshot: ModelSnapshot, meta?: ShareMeta): Record<string, un
 
   // Analysis mode
   if (snapshot.analysisMode) c.m = snapshot.analysisMode;
+  if (snapshot.drawPlane2D) c.dp = snapshot.drawPlane2D;
   if (snapshot.name) c.nm = snapshot.name;
   // Local-axis convention tag — carry it so a shared NEW (post-fix) model stays
   // self-describing and the migration note (see noteAxisConventionMigrationIfNeeded)
@@ -253,6 +259,7 @@ function toCompact(snapshot: ModelSnapshot, meta?: ShareMeta): Record<string, un
   // Which build last solved it (provenance/solve-stamp.ts): without it every opened link would
   // read as solved with the oldest version and raise the re-check notice.
   if (snapshot.solvedWith) c.sw = snapshot.solvedWith;
+  if (snapshot.coverDefaults) c.cd = snapshot.coverDefaults;
 
   // Nodes: [[id, x, y, z?], ...]  (z omitted when undefined/0 in 2D)
   c.n = snapshot.nodes.map(([, v]) => {
@@ -470,15 +477,18 @@ function toCompact(snapshot: ModelSnapshot, meta?: ShareMeta): Record<string, un
 }
 
 type CompactElement = ModelSnapshot['elements'][number][1];
-type DecodedCompactSnapshot = Omit<ModelSnapshot, 'elements'> & {
+type DecodedCompactSnapshot = Omit<ModelSnapshot, 'elements' | 'drawPlane2D'> & {
+  drawPlane2D?: unknown;
   elements: Array<[number, Partial<CompactElement>]>;
 };
 
 function fromCompact(c: Record<string, unknown>): DecodedCompactSnapshot {
   const snapshot: DecodedCompactSnapshot = {
     analysisMode: c.m as '2d' | '3d' | 'pro' | 'edu' | undefined,
+    ...(c.dp !== undefined ? { drawPlane2D: c.dp } : {}),
     name: c.nm as string | undefined,
     localAxisConvention: c.lx as ModelSnapshot['localAxisConvention'],
+    ...(c.cd === 'table' ? { coverDefaults: 'table' as const } : {}),
     ...(c.sw && typeof c.sw === 'object' ? { solvedWith: c.sw as ModelSnapshot['solvedWith'] } : {}),
 
     // Nodes
@@ -666,7 +676,7 @@ function compressV2(snapshot: ModelSnapshot, meta?: ShareMeta): string {
   return V2_PREFIX + uint8ToBase64url(deflated);
 }
 
-function decompressV2(data: string, onConflict?: (error: ModelAliasConflict) => void): ModelSnapshot | null {
+function decompressV2(data: string, onRefusal?: (error: ModelAliasConflict | ModelInputError) => void): ModelSnapshot | null {
   try {
     const b64 = data.slice(V2_PREFIX.length);
     const deflated = base64urlToUint8(b64);
@@ -677,7 +687,7 @@ function decompressV2(data: string, onConflict?: (error: ModelAliasConflict) => 
     if (!Array.isArray(compact.ni)) return null;
     return prepareSharedSnapshot(fromCompact(compact));
   } catch (error) {
-    if (error instanceof ModelAliasConflict) onConflict?.(error);
+    if (error instanceof ModelAliasConflict || error instanceof ModelInputError) onRefusal?.(error);
     return null;
   }
 }
@@ -695,10 +705,10 @@ export function compressSnapshot(snapshot: ModelSnapshot): string {
  * Decompress a URL-safe string back to a ModelSnapshot.
  * Auto-detects v2 (prefix "2.") vs v1 (LZ-String) format.
  */
-export function decompressSnapshot(data: string, onConflict?: (error: ModelAliasConflict) => void): ModelSnapshot | null {
+export function decompressSnapshot(data: string, onRefusal?: (error: ModelAliasConflict | ModelInputError) => void): ModelSnapshot | null {
   // v2 format
   if (data.startsWith(V2_PREFIX)) {
-    return decompressV2(data, onConflict);
+    return decompressV2(data, onRefusal);
   }
   // v1 (legacy LZ-String) — migrate hingeStart/hingeEnd → releaseI.mz/releaseJ.mz
   // LZ-String's output can grow quadratically in its input and its decoder cannot be stopped
@@ -710,7 +720,7 @@ export function decompressSnapshot(data: string, onConflict?: (error: ModelAlias
     if (!json) return null;
     return prepareSharedSnapshot(JSON.parse(json));
   } catch (error) {
-    if (error instanceof ModelAliasConflict) onConflict?.(error);
+    if (error instanceof ModelAliasConflict || error instanceof ModelInputError) onRefusal?.(error);
     return null;
   }
 }
@@ -925,6 +935,13 @@ function restoreMeta(snapshot: ModelSnapshot): void {
 
 // ─── Load from URL / link ─────────────────────────────────────────────────
 
+/** A link that carries a camera stands where it stood; one without frames the model it opened. */
+function placeCamera(snapshot: ModelSnapshot): void {
+  const meta = (snapshot as { _shareMeta?: ShareMeta })._shareMeta;
+  if (meta?.cameraPosition3D) queueMicrotask(() => window.dispatchEvent(new Event('stabileo-restore-camera-3d')));
+  else fitRequest.afterLoad();
+}
+
 /**
  * Try to load a model from the current URL hash.
  * Returns 'data' | 'embed' | null depending on what was found.
@@ -950,6 +967,16 @@ export function loadFromURLHash(): 'data' | 'embed' | null {
     return 'data';
   }
 
+  if (hash.startsWith(DED_HASH)) {
+    const text = decodeDed(hash.slice(DED_HASH.length));
+    const opened = text !== null && deserializeProject(text);
+    if (!opened) uiStore.toast(t('share.dedDamaged'), 'error');
+    history.replaceState(null, '', location.pathname + location.search);
+    if (!opened) return null;
+    queueMicrotask(() => window.dispatchEvent(new Event('stabileo-restore-camera-3d')));
+    return 'data';
+  }
+
   let mode: 'data' | 'embed' | null = null;
   let compressed: string | null = null;
 
@@ -968,7 +995,7 @@ export function loadFromURLHash(): 'data' | 'embed' | null {
 
   const loadedMode = applyLinkMode(snapshot.analysisMode);
 
-  modelStore.restore(snapshot);
+  modelStore.restore(withSavedCovers(snapshot));
   adoptLoadCases();
   restoreMeta(snapshot);
   // Same pre-metadata convention note as a .ded open — a shared link is the most
@@ -976,10 +1003,7 @@ export function loadFromURLHash(): 'data' | 'embed' | null {
   // silently here. (New models carry the tag below, so this never false-fires.)
   onProjectOpened(snapshot, loadedMode);
 
-  // Notify 3D viewport to restore camera from uiStore
-  queueMicrotask(() => {
-    window.dispatchEvent(new Event('stabileo-restore-camera-3d'));
-  });
+  placeCamera(snapshot);
 
   // Clean hash from URL without triggering navigation
   history.replaceState(null, '', location.pathname + location.search);
@@ -1047,10 +1071,7 @@ export function loadFromShareLink(url: string): boolean {
   // silently here. (New models carry the tag below, so this never false-fires.)
   onProjectOpened(snapshot, loadedMode);
 
-  // Notify 3D viewport to restore camera from uiStore
-  queueMicrotask(() => {
-    window.dispatchEvent(new Event('stabileo-restore-camera-3d'));
-  });
+  placeCamera(snapshot);
 
   return true;
 }

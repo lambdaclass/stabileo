@@ -363,7 +363,7 @@ describe('the whole element, and what it still must not claim', () => {
     expect(v.steps.length).toBeGreaterThan(0);
   });
 
-  it('and its status is one of three words, none of them “verified”', () => {
+  it('and its status is ok, warn, fail or held, never “verified”', () => {
     /*
      * The boundary this file must not cross. Producing numbers is not verification: the capability
      * matrix gates every metallic facet and `steelCountsAsVerified()` returns the literal `false`.
@@ -372,7 +372,9 @@ describe('the whole element, and what it still must not claim', () => {
     const v = verifySteelElement({
       elementId: 1, Nu: -100, Muy: 2, Muz: 10, Vu: 20, params: IPE200(),
     });
-    expect(['ok', 'warn', 'fail']).toContain(v.overallStatus);
+    expect(['ok', 'warn', 'fail', 'held']).toContain(v.overallStatus);
+    // In tension with no end connection described, rupture (D.2(b)) cannot be read: held, not failed.
+    expect(v.overallStatus).toBe('held');
   });
 
   it('is deterministic — same inputs, same numbers', () => {

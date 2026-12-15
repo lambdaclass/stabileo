@@ -1,0 +1,84 @@
+{
+  "checks": [
+    {
+      "metric": "relative difference",
+      "name": "frequency 1 against the independent shear-beam model",
+      "observed": 0.000014334429797337283,
+      "passed": true,
+      "tolerance": 0.001
+    },
+    {
+      "metric": "relative difference",
+      "name": "frequency 2 against the independent shear-beam model",
+      "observed": 0.000018612008629703222,
+      "passed": true,
+      "tolerance": 0.001
+    },
+    {
+      "metric": "relative difference",
+      "name": "frequency 3 against the independent shear-beam model",
+      "observed": 9.3739730398283e-6,
+      "passed": true,
+      "tolerance": 0.001
+    },
+    {
+      "metric": "relative difference",
+      "name": "frequency 4 against the independent shear-beam model",
+      "observed": 0.000018775543406269447,
+      "passed": true,
+      "tolerance": 0.001
+    },
+    {
+      "metric": "relative difference",
+      "name": "frequency 5 against the independent shear-beam model",
+      "observed": 9.252149987036057e-6,
+      "passed": true,
+      "tolerance": 0.001
+    },
+    {
+      "metric": "relative difference",
+      "name": "frequency 6 against the independent shear-beam model",
+      "observed": 7.080534634689345e-6,
+      "passed": true,
+      "tolerance": 0.001
+    },
+    {
+      "metric": "relative difference",
+      "name": "frequency 7 against the independent shear-beam model",
+      "observed": 0.00001510680019076425,
+      "passed": true,
+      "tolerance": 0.001
+    },
+    {
+      "metric": "relative difference",
+      "name": "frequency 8 against the independent shear-beam model",
+      "observed": 6.230923286194683e-6,
+      "passed": true,
+      "tolerance": 0.001
+    },
+    {
+      "metric": "relative difference",
+      "name": "frequency 9 against the independent shear-beam model",
+      "observed": 5.621486361112171e-6,
+      "passed": true,
+      "tolerance": 0.001
+    },
+    {
+      "metric": "relative difference",
+      "name": "frequency 10 against the independent shear-beam model",
+      "observed": 2.2591310238532736e-6,
+      "passed": true,
+      "tolerance": 0.001
+    },
+    {
+      "metric": "relative difference",
+      "name": "frequency 11 against the independent shear-beam model",
+      "observed": 1.4656361661377435e-6,
+      "passed": true,
+      "tolerance": 0.001
+    }
+  ],
+  "command": "cargo test --locked --manifest-path engine/Cargo.toml --test solver igusa_der_kiureghian_1985 -- --nocapture",
+  "reviews": [],
+  "stage": "first-version"
+}

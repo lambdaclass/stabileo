@@ -1,0 +1,17 @@
+[package]
+name = "frictional-rlt-solver"
+version = "0.1.0"
+edition = "2021"
+description = "Non-associative frictional limit analysis: Radenkovic, Casapulla, Level-1 RLT, unloadable-joint sign-split, exact rational certificate projection for Lean 4"
+
+[dependencies]
+clarabel = { version = "=0.11.1", default-features = false, features = ["serde"] }
+num-bigint = "0.4.8"
+num-rational = "0.4.2"
+num-traits = "0.2.19"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# Standalone crate: keep Cargo from attaching it to any enclosing workspace
+# (e.g. when mirrored into stabileo/research/papers/).
+[workspace]

@@ -1,9 +1,10 @@
 import { BUILD_PUBLIC_LOCALES } from './build-locales';
 import { test, expect, type Page } from '@playwright/test';
-import { pickLanguage } from './fixtures';
+import { closeTabList, openTabList, pickLanguage } from './fixtures';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { CHANGELOG } from '../src/lib/changelog';
+import { COVERAGE_AREAS } from '../src/lib/coverage/types';
 
 /**
  * The blog at /blog.
@@ -58,7 +59,7 @@ async function expectChangelogMonths(page: Page, locale: (typeof BUILD_PUBLIC_LO
 async function boot(page: Page, path: string, locale = 'en') {
   await page.addInitScript((l) => {
     try {
-      localStorage.clear();
+      localStorage.clear(); localStorage.setItem('stabileo-start-card', 'off'); localStorage.setItem('stabileo-panel-side', 'right'); localStorage.setItem('stabileo-panel-open', 'closed');
       localStorage.setItem('stabileo-lang', l);
       localStorage.setItem('stabileo-lang-manual', '1');
     } catch {
@@ -136,6 +137,57 @@ test.describe('blog', () => {
     await expect(page.locator('.app-container')).toHaveCount(0);
   });
 
+  test('@smoke every card on the index shows its cover', async ({ page }) => {
+    await boot(page, '/blog');
+
+    const cards = page.locator('.post-card');
+    await expect(cards).not.toHaveCount(0);
+    const count = await cards.count();
+    for (let i = 0; i < count; i++) {
+      const cover = cards.nth(i).locator('.post-cover');
+      await cover.scrollIntoViewIfNeeded();
+      const box = await cover.boundingBox();
+      expect(box!.height, `card ${i} cover height`).toBeGreaterThan(80);
+      if (['drawing', 'release'].includes((await cover.getAttribute('data-cover')) ?? '')) {
+        await expect(cover.locator('svg')).toBeVisible();
+      } else {
+        await expect
+          .poll(() => cover.locator('img:visible').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0), { message: `card ${i} image` })
+          .toBe(true);
+      }
+    }
+    const stems = await page.locator('.post-cover img:visible').evaluateAll((imgs) => imgs.map((img) => (img as HTMLImageElement).currentSrc.replace(/-(800|1600)\.\w+$/, '')));
+    expect(new Set(stems).size).toBe(stems.length);
+  });
+
+  test('@smoke the index searches, filters and lists its posts', async ({ page }) => {
+    await boot(page, '/es/blog', 'es');
+    await expect(page.locator('#prerender')).toHaveCount(0);
+    const cards = page.locator('#app .post-card');
+    await expect(cards).not.toHaveCount(0);
+    const all = await cards.count();
+    await page.getByTestId('blog-search').fill('nieve');
+    await expect(cards.first()).toHaveAttribute('data-slug', 'stabileo-0-6-1');
+    expect(await cards.count()).toBeLessThan(all);
+    await expect(page.getByTestId('blog-count')).toContainText(String(await cards.count()));
+
+    await page.getByTestId('blog-view-list').click();
+    await expect(page.getByTestId('blog-view-list')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#app .post-row').first()).toHaveAttribute('data-slug', 'stabileo-0-6-1');
+
+    await page.getByTestId('blog-search').fill('zzzz sin resultados');
+    await expect(page.getByTestId('blog-empty')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Limpiar filtros' }).click();
+    await expect(page.locator('#app .post-row')).toHaveCount(all);
+    await page.getByTestId('blog-order').selectOption('oldest');
+    const dates = await page.locator('#app .post-row time').evaluateAll((els) => els.map((e) => e.getAttribute('datetime') ?? ''));
+    expect(dates).toEqual([...dates].sort());
+    await page.getByTestId('blog-view-cards').click();
+    await page.getByTestId('blog-order').selectOption('newest');
+    await expect(cards).toHaveCount(all);
+  });
+
   test('@smoke opens a post and keeps its address', async ({ page }) => {
     await boot(page, '/blog');
 
@@ -151,7 +203,7 @@ test.describe('blog', () => {
     await expect(page).toHaveTitle(/— Stabileo$/);
   });
 
-  for (const slug of ['jaie-2026-talk', 'tiic-2026-second-place']) {
+  for (const slug of ['jaie-2026-talk', 'tiic-2026-second-place', 'tiic-2026-companies']) {
     test(`@smoke the ${slug} post shows its photos, loaded and described`, async ({ page }) => {
       await boot(page, `/blog/${slug}`);
       await expect(page.locator('.post-title')).toBeVisible();
@@ -166,6 +218,23 @@ test.describe('blog', () => {
       await expect(page.locator('.post-photo figcaption').first()).not.toBeEmpty();
     });
   }
+
+  test('@smoke the stabileo-ai-from-dxf post shows its clip silent, looping and with a poster', async ({ page }) => {
+    await boot(page, '/blog/stabileo-ai-from-dxf');
+    await expect(page.locator('.post-title')).toBeVisible();
+    const video = page.locator('.post-video');
+    await expect(video).toHaveCount(1);
+    // Playwright's Chromium has no H.264 decoder, so this checks what the page
+    // promises (silent, looping, inline, described) and that both files are served.
+    expect(await video.evaluate((el: HTMLVideoElement) => [el.muted, el.loop, el.playsInline])).toEqual([true, true, true]);
+    expect((await video.getAttribute('aria-label'))?.length).toBeGreaterThan(20);
+    for (const attr of ['src', 'poster']) {
+      const url = await video.getAttribute(attr);
+      expect(url).toMatch(/^\/videos\/[a-z0-9/-]+(\.mp4|-poster\.webp)$/);
+      expect((await page.request.get(url!)).status()).toBe(200);
+    }
+    await expect(page.locator('.post-shot figcaption').first()).not.toBeEmpty();
+  });
 
   test('@smoke a cold deep link renders the post', async ({ page }) => {
     // How a shared link arrives in production: 404.html hands the path over as
@@ -296,6 +365,7 @@ test.describe('blog', () => {
      * `goBack` would return to it.
      */
     await boot(page, `/pt/blog/${SLUG}/`);
+    await expect(page.locator('#prerender')).toHaveCount(0);
     await pickLanguage(page, 'nav-lang', 'es');
     await expect(page).toHaveURL(new RegExp(`/es/blog/${SLUG}/$`));
 
@@ -347,6 +417,62 @@ test.describe('blog', () => {
     await expect(app.locator('body')).toContainText('Cauchy', { timeout: 45_000 });
     await expect(app.locator('body')).toContainText('13.34');
     await expect(app.locator('body')).toContainText('12.73');
+  });
+
+  test('@smoke the STAAD.Pro page links the samples it compares, and a link opens one in PRO', async ({ page }) => {
+    await boot(page, '/en/staad-pro-alternative/', 'en');
+    const links = page.locator('.post-link a[href^="/app/pro?example="]');
+    await expect(links).toHaveCount(4);
+    expect(await links.evaluateAll((as) => as.map((a) => a.getAttribute('href')))).toEqual(
+      ['06', '02', '07', '05'].map((n) => `/app/pro?example=validation-${n}`),
+    );
+    await expect(links.first()).toHaveAttribute('target', '_blank');
+
+    await page.goto('/app/pro?example=validation-06&e2e=1');
+    await expect(page.getByTestId('tab-switcher').locator('.mts-name')).toHaveText(/Validación 06/, { timeout: 30_000 });
+    await expect.poll(() => page.evaluate(() => window.__stabileo?.elementIds().length ?? 0), { timeout: 30_000 }).toBe(25);
+  });
+
+  test('@smoke the coverage page counts each area from what is published', async ({ page }) => {
+    await boot(page, '/en/coverage/', 'en');
+    await expect(page.locator('.coverage-card')).toHaveCount(COVERAGE_AREAS.length);
+    await expect(page.locator('[data-area="languages"] .coverage-total')).toHaveText(`${BUILD_PUBLIC_LOCALES.length} languages`);
+    await expect(page.locator('[data-area="languages"] [data-state="available"] li')).toHaveCount(BUILD_PUBLIC_LOCALES.length);
+    await expect(page.locator('[data-area="languages"] [data-state="available"]')).toContainText('Spanish');
+    await expect(page.locator('[data-area="concrete"] [data-state="available"]')).toContainText('ACI 318-19');
+    await expect(page.locator('[data-area="steel"] [data-state="available"]')).toContainText('CIRSOC 301-2018');
+    await expect(page.locator('[data-area="sections"] .coverage-total')).toHaveText(/^[\d,]+ sections$/);
+
+    const map = page.locator('[data-testid="coverage-map"]');
+    await expect(map.locator('path[data-country="AR"]')).toHaveAttribute('fill', 'var(--cov-available)');
+    await expect(map.locator('path[data-country="NG"]')).not.toHaveAttribute('fill', 'var(--wm-empty)');
+    await page.locator('[data-area-option="concrete"]').click();
+    await expect(page.locator('[data-area-option="concrete"]')).toHaveAttribute('aria-checked', 'true');
+    await expect(map.locator('path[data-country="FR"]')).toHaveAttribute('fill', 'var(--cov-available)');
+    await expect(map.locator('path[data-country="NG"]')).toHaveAttribute('fill', 'var(--wm-empty)');
+
+    await boot(page, '/es/coverage/', 'es');
+    await expect(page.locator('[data-area="languages"] [data-state="available"]')).toContainText('Inglés');
+    await expect(page.locator('[data-area="sections"] [data-state="available"]')).toContainText('Argentina');
+  });
+
+  test('@smoke a STAAD.Pro link keeps the open project and opens its model in a PRO tab of its own', async ({ context }) => {
+    const first = await context.newPage();
+    await first.clock.install();
+    await first.goto('/app/basic?example=portal-frame&e2e=1');
+    await expect(first.getByTestId('tab-switcher').locator('.mts-name')).toHaveText(/Portal Frame/, { timeout: 30_000 });
+    await first.clock.fastForward(31_000);
+    await expect.poll(() => first.evaluate(() => localStorage.getItem('stabileo-workspace') ?? '')).toContain('Portal Frame');
+    await first.close();
+
+    const page = await context.newPage();
+    await page.goto('/app/pro?example=validation-06&e2e=1');
+    await expect(page.getByTestId('tab-switcher').locator('.mts-name')).toHaveText(/Validación 06/, { timeout: 30_000 });
+    await openTabList(page);
+    await expect(page.getByTestId('tab-switcher-row').filter({ hasText: /Portal Frame/ })).toHaveCount(1);
+    await closeTabList(page);
+    await expect(page).toHaveURL(/\/app\/pro/);
+    await expect.poll(() => page.evaluate(() => window.__stabileo?.elementIds().length ?? 0), { timeout: 30_000 }).toBe(25);
   });
 
   test('@smoke the CIRSOC post opens PRO on the check it describes', async ({ page }) => {
@@ -421,8 +547,8 @@ test.describe('blog', () => {
     await embed.scrollIntoViewIfNeeded();
     // The numbers read back below are the ones the caption quotes.
     const caption = await embed.locator('figcaption').innerText();
-    expect(caption).toContain('D/C = 0,91');
-    expect(caption).toContain('Gobierna la flexión positiva en el tramo (My+).');
+    expect(caption).toContain('D/C = 0,94');
+    expect(caption).toContain('Gobierna la armadura máxima en el tramo (Max steel (span))');
     await embed.locator('.post-embed-start').click();
 
     const app = page.frameLocator('.post-embed iframe');
@@ -444,10 +570,10 @@ test.describe('blog', () => {
     const table = app.locator('body');
     for (const id of [1, 2]) {
       const row = app.getByTestId('design-row-' + id);
-      await expect(app.getByTestId('row-util-' + id)).toHaveText('0.91', { timeout: 90_000 });
-      await expect(row).toHaveAttribute('data-util', '0.908');
+      await expect(app.getByTestId('row-util-' + id)).toHaveText('0.94', { timeout: 90_000 });
+      await expect(row).toHaveAttribute('data-util', '0.935');
       await expect(app.getByTestId('row-status-' + id)).toContainText('Verificada');
-      await expect(row.getByText('Bottom Span (My+)', { exact: true })).toBeVisible();
+      await expect(row.getByText('Max steel (span)', { exact: true })).toBeVisible();
     }
     await expect(table).not.toContainText('sin armadura');
   });
@@ -476,7 +602,7 @@ test.describe('blog', () => {
     // The report is docked in the Advanced tab; if the deep link fails to open
     // it, nothing below this line can pass.
     // 'Avanzado' in the DOM; the ribbon uppercases it in CSS.
-    await expect(app.getByTestId('bp-title')).toHaveText('Avanzado', { timeout: 60_000 });
+    await expect(app.getByTestId('bp-title')).toHaveText(/^Avanzado\s*›\s*Análisis cinemático$/, { timeout: 60_000 });
 
     const body = app.locator('body');
     await expect(body).toContainText('GH = 3×2 + 3 − 3×3 − 0 = 0');
@@ -500,6 +626,7 @@ test.describe('blog', () => {
 
   test('@smoke a post marks Blog as the current section, and its Blog item goes back to the index', async ({ page }) => {
     await boot(page, `/es/blog/${SLUG}`, 'es');
+    await expect(page.locator('#prerender')).toHaveCount(0);
     const blog = page.locator('nav.site-header [data-nav="blog"]');
     await expect(blog).toHaveText('Blog');
     await expect(blog).toHaveAttribute('aria-current', 'page');
@@ -581,7 +708,7 @@ test.describe('blog', () => {
       .locator('link[rel="alternate"][hreflang]')
       .evaluateAll((els) => els.map((e) => `${e.getAttribute('hreflang')} ${e.getAttribute('href')}`).sort());
     // The languages the post is written in: the three it is published in, and any whose translation file exists.
-    const written = ['en', 'es', 'pt', ...['de', 'fr', 'tr', 'hu', 'zh'].filter((l) =>
+    const written = ['en', 'es', 'pt', ...['de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi', 'ko', 'pl'].filter((l) =>
       existsSync(fileURLToPath(new URL(`../src/lib/blog/translations/${l}/${SLUG}.ts`, import.meta.url))))];
     expect(alts).toEqual([
       ...[...BUILD_PUBLIC_LOCALES].sort().filter((l) => written.includes(l)).map((l) => `${l} https://stabileo.com/${l}/blog/${SLUG}/`),

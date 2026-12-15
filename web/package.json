@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "vite",
     "dev:admin": "VITE_APP_TYPE=admin vite",
-    "build": "vite build && npm run build:finish",
+    "build": "npm run build:only && npm run build:finish",
     "build:finish": "npm run prerender && node scripts/precompress.mjs dist",
     "build:admin": "VITE_APP_TYPE=admin vite build",
     "preview": "vite preview",
@@ -27,7 +27,7 @@
     "test:e2e:flaky": "playwright test --grep @flaky --retries=2",
     "test:e2e:install": "playwright install --with-deps chromium",
     "test:e2e:update-snapshots": "playwright test --update-snapshots",
-    "typecheck": "node scripts/typecheck.mjs",
+    "typecheck": "NODE_OPTIONS=--max-old-space-size=8192 node scripts/typecheck.mjs",
     "typecheck:baseline": "node scripts/typecheck.mjs --write",
     "test:units:types": "tsc -p tsconfig.units.json",
     "test:unit": "vitest run --project unit",
@@ -39,7 +39,7 @@
     "bench:numerical": "node scripts/bench-design.mjs --numerical",
     "bench:design": "node scripts/bench-design.mjs",
     "bench:collision-worker": "node scripts/bench-collision-worker.mjs",
-    "build:only": "vite build",
+    "build:only": "NODE_OPTIONS=--max-old-space-size=8192 vite build",
     "prerender": "npx tsx scripts/prerender.ts",
     "test:mutation": "stryker run"
   },

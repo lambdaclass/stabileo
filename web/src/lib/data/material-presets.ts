@@ -78,20 +78,17 @@ export interface MaterialPreset {
  * gets stronger with thickness, so it renders "(>5mm: 260)" and reads as the
  * rise it is. A wording like "falls to" would have been wrong for it.
  *
- * Exact for two bands, which every banded grade currently has — a test pins
- * that, so a three-band grade fails loudly here instead of silently skipping
- * an intermediate step.
+ * Every step is quoted, so an Australian 300 with three bands reads
+ * "(>11mm: 300, >17mm: 280)" rather than skipping the middle one.
  */
 export function bandSummary(
   p: Pick<MaterialPreset, 'thicknessBands' | 'bandStandard'>,
 ): { tail: string; full: string } | null {
   const bands = p.thicknessBands;
-  if (!bands || bands.length === 0) return null;
-  const first = bands[0];
-  const last = bands[bands.length - 1];
+  if (!bands || bands.length < 2) return null;
   const table = bands.map((b) => `${b.overMm}–${b.upToMm} mm: fy ${b.fy} MPa`).join(' · ');
   return {
-    tail: `(>${first.upToMm}mm: ${last.fy})`,
+    tail: `(${bands.slice(1).map((b) => `>${b.overMm}mm: ${b.fy}`).join(', ')})`,
     full: p.bandStandard ? `${p.bandStandard} · ${table}` : table,
   };
 }

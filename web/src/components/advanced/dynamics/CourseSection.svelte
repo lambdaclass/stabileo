@@ -42,7 +42,7 @@
     width: 20px; height: 20px; flex: none; border-radius: 50%; cursor: pointer; font-size: 0.66rem; font-weight: 700;
     border: 1px solid var(--st-hair-strong); background: var(--st-surface-2); color: var(--st-text-2);
   }
-  .cs-help.on { background: var(--st-accent); border-color: var(--st-accent); color: #fff; }
+  .cs-help.on { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .cs-helptext { margin: 0 8px 6px; font-size: 0.68rem; line-height: 1.45; color: var(--st-text-2); }
   .cs-body { padding: 2px 8px 8px; display: flex; flex-direction: column; gap: 6px; font-size: 0.7rem; color: var(--st-text-2); }
   .cs-body :global(.cf-grid) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 8px; }
@@ -62,11 +62,11 @@
   .cs-body :global(.cf-seg button.on) { background: var(--st-surface-3); color: var(--st-text); box-shadow: inset 0 -2px 0 -1px var(--st-accent); }
   .cs-body :global(.cf-res) { font-size: 0.68rem; color: var(--st-text); font-variant-numeric: tabular-nums; line-height: 1.5; }
   .cs-body :global(.cf-hint) { margin: 0; font-size: 0.64rem; line-height: 1.4; color: var(--st-text-3); }
-  .cs-body :global(.cf-err) { margin: 0; font-size: 0.66rem; line-height: 1.4; color: #e5484d; }
+  .cs-body :global(.cf-err) { margin: 0; font-size: 0.66rem; line-height: 1.4; color: var(--st-danger); }
   .cs-body :global(.cf-check) { display: flex; align-items: center; gap: 5px; font-size: 0.68rem; color: var(--st-text-2); cursor: pointer; }
   .cs-body :global(.cf-primary) {
     align-self: stretch; padding: 5px 8px; border-radius: 4px; cursor: pointer; font: inherit; font-size: 0.72rem; font-weight: 600;
-    background: var(--st-accent); border: 1px solid var(--st-accent); color: #fff;
+    background: var(--st-accent-fill); border: 1px solid var(--st-accent-fill); color: var(--st-text-on-accent);
   }
   .cs-body :global(.cf-link) { align-self: flex-start; padding: 0; border: none; background: none; color: var(--st-accent); font: inherit; font-size: 0.66rem; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 2px; }
   .cs-body :global(.cf-table) { width: 100%; border-collapse: collapse; font-size: 0.66rem; font-variant-numeric: tabular-nums; }

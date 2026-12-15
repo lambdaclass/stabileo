@@ -30,4 +30,9 @@
 
 <style>
   .rg-figure { width: 100%; height: 100%; display: block; }
+  :global(:root[data-theme='light']) .rg-figure [fill='#f4f7fa'] { fill: #0c1620; }
+  :global(:root[data-theme='light']) .rg-figure [fill='#8fa3b3'] { fill: #4f5f6d; }
+  :global(:root[data-theme='light']) .rg-figure [stroke='#8fa3b3'] { stroke: #6b7a86; }
+  :global(:root[data-theme='light']) .rg-figure [stroke='#c7d3dd'] { stroke: #34424f; }
+  :global(:root[data-theme='light']) .rg-figure g[stroke^='rgba'] { stroke: rgba(52, 66, 79, 0.12); }
 </style>

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8"><title>Floor occupancy</title></head>
+  <body>
+    <main></main>
+    <script type="module">
+      import { mount } from 'svelte';
+      import { initSolver } from '../../../src/lib/engine/wasm-solver';
+      import Dialog from '../../../src/components/pro/ProAutoLoadsDialog.svelte';
+      import { defaultRoofConfig } from '../../../src/components/pro/auto-loads-sections';
+      import { modelStore, uiStore } from '../../../src/lib/store';
+      import { regulationsStore } from '../../../src/lib/store/regulations.svelte';
+      import { setLocale } from '../../../src/lib/i18n';
+      import '../../../src/lib/i18n/full-dictionaries';
+
+      await initSolver();
+      setLocale('en');
+      modelStore.clear();
+      uiStore.analysisMode = 'pro';
+      const a = modelStore.addNode(0, 0, 3), b = modelStore.addNode(4, 0, 3);
+      const base = modelStore.addNode(0, 0, 0);
+      modelStore.addElement(base, a, 'frame');
+      const beam = modelStore.addElement(a, b, 'frame');
+      modelStore.addSupport(base, 'fixed3d');
+      const occupancyKey = new URL(location.href).searchParams.get('key') ?? 'saved-unknown';
+      regulationsStore.configureRole('loads', {
+        occupancyKey, tributaryWidth: 3, applyLiveReduction: false,
+        dialog: { roofCfg: { ...defaultRoofConfig(), enabled: false }, deadRows: [], partitionLive: { on: false, q: 0 }, gravityMode: 'width' },
+      }, true);
+      window.floorLoads = () => {
+        const live = new Set(modelStore.loadCases.filter(c => c.type === 'L').map(c => c.id));
+        return {
+          total: modelStore.loads.length,
+          live: modelStore.loads.filter(l => live.has(l.data.caseId)).map(({ data }) => ({
+            beam: data.elementId === beam, start: data.qZI, end: data.qZJ, a: data.a ?? 0, b: data.b ?? 4,
+          })),
+        };
+      };
+      mount(Dialog, { target: document.querySelector('main'), props: { open: true, onclose() { window.floorApplyCompleted = true; } } });
+    </script>
+  </body>
+</html>
