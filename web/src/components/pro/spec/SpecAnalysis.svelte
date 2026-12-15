@@ -4,16 +4,19 @@
    * Specifications › Analysis: the project's rules for how it is solved, written on the model
    * (`analysis`). How combinations with one-way behaviour are formed, linear or P-Delta per
    * combination, whether members deform in shear, and the torsional stiffness concrete beams keep
-   * once cracked. Self-weight is a load of a case, and is set
+   * once cracked, and the elements per member the modes are sought on. Self-weight is a load of a case, and is set
    * with the cases. Every change is one undo step and retires the results on hand.
    */
   import { t } from '../../../lib/i18n';
   import { modelStore } from '../../../lib/store';
+  import EigenDivisionsPicker from '../../advanced/EigenDivisionsPicker.svelte';
+  import { eigenDivisionsOf, EIGEN_DIVISIONS_RECOMMENDED } from '../../../lib/engine/analysis-settings';
 
   const method = $derived(modelStore.analysis?.combinationMethod ?? 'solveEach');
   const perCombination = $derived(modelStore.analysis?.perCombination ?? 'linear');
   const shear = $derived(modelStore.analysis?.shearDeformation !== 'none');
   const beamTorsion = $derived(modelStore.analysis?.beamTorsion ?? 1);
+  const eigenDivisions = $derived(eigenDivisionsOf(modelStore.analysis));
   const oneWay = $derived([...modelStore.elements.values()].some((e) => e.behaviour === 'tensionOnly' || e.behaviour === 'compressionOnly' || e.behaviour === 'cable')
     || [...modelStore.supports.values()].some((s) => s.uplift));
 </script>
@@ -55,6 +58,11 @@
              onchange={(e) => { const v = Number(e.currentTarget.value); modelStore.setAnalysis({ beamTorsion: Number.isFinite(v) && v > 0 && v < 1 ? v : undefined }); }} />
     </label>
     <Hint text={t('spec.analysis.beamTorsionHint')} />
+  </section>
+  <section class="pk-card" data-testid="spec-eigen-divisions">
+    <h4 class="pk-heading">{t('eigenDivisions.label')}</h4>
+    <EigenDivisionsPicker value={eigenDivisions} usedBy
+      onchange={(n) => { if (n !== eigenDivisions) modelStore.setAnalysis({ eigenDivisions: n === EIGEN_DIVISIONS_RECOMMENDED ? undefined : n }); }} />
   </section>
 </div>
 
