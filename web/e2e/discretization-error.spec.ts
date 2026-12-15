@@ -54,6 +54,7 @@ test('@smoke the adaptive refinement is folded away until asked for, runs in the
   await expect.poll(() => page.evaluate(() => window.__stabileo.discretizationState().estimate), { timeout: 30_000 })
     .toBe('done');
   await page.evaluate(() => window.__stabileoActions.openProTab('results'));
+  await page.getByTestId('result-checks-toggle').click();
   const section = page.getByTestId('discretization-adaptive').first();
   await expect(section).toBeVisible({ timeout: 30_000 });
   const run = page.getByTestId('discretization-run-adaptive').first();
