@@ -41,16 +41,18 @@ floor of the internal force).
   µ = ΔL/(α²L) (Eq. 1).
 - Natural state: turn the clamps with the right end sliding, then move both ends to ±ΔL/2
   (production `solve_corotational_2d_from`).
-- Inverted state: a downward midpoint load traced by production arc-length from the natural state
-  through its limit point, until the load returns to zero on the inverted side; the arc-length
-  constraint mixes displacements with loads, so EI is scaled by 0.005 on that path (shapes do not
-  depend on it).
-- Inverted branch: production arc-length on the end-shortening brackets µ_A and the fold. The
-  curves drawn in the diagram (natural branch, inverted branch, load path) are equilibria at
-  midpoint heights fixed in advance (steps of 0.002α; 0.01α on the load path), each converged by
+- Inverted state: first try a downward midpoint load traced by production arc-length from the
+  natural state through its limit point. Its radius is in the engine's predictor-normalized
+  metric; EI is scaled by 0.005 on that path without changing equilibrium shapes. If the path
+  cannot supply a stable inversion, `invert_by_height` decreases midpoint height through the
+  load fold, releases candidate states to zero load and accepts only a negative equilibrium
+  whose antisymmetric tangent is stable. The regression covers 24, 48 and 96 elements.
+- Inverted branch: midpoint-height continuation brackets µ_A and the fold. The curves drawn in
+  the diagram (natural branch, inverted branch, load path) are equilibria at midpoint heights
+  fixed in advance (steps of 0.002α; 0.01α on the load path), each converged by
   `statics::at_height` from the previous one. The arc-length's adaptive steps, and its direction
-  test past the fold, follow Newton iteration counts that round-off changes between platforms: on
-  Linux CI the inverted path ran on to µ = 0.6 where on macOS it turned back at µ ≈ 0.39. Points
+  test past the fold, follow Newton iteration counts that round-off changes between platforms;
+  height control supplies the same physical branch independently of those step choices. Points
   at fixed heights differ between platforms by round-off only, so they can be stored as evidence.
 - µ_A: bisection on the midpoint height for the sign change of the antisymmetric tangent
   (positive definiteness by Cholesky factorization); µ*: golden-section search for the least shortening along the
@@ -230,7 +232,7 @@ The catalogue area is `metamaterials`, the area of the catalogue's two other sna
 - Bifurcation order: µ*/µ_A ≤ 0.995 at α = π/12 (observed 0.9879).
 - Critical heights: 10⁻⁴ αL between h_A, h* and the heights where the drawn branch's ω²_A and ω²_S
   cross zero, read by linear interpolation between branch points 0.002 αL apart (5 % of that
-  step; observed 4.1 × 10⁻⁶). The old heights, in L, were off by the factor α = π/12 and fail it
+  step; observed 1.9 × 10⁻⁵). The old heights, in L, were off by the factor α = π/12 and fail it
   by 0.10.
 - Fig. 2a requires aligned finite channels through the observed snap. Its dimensional time and rate use the simulated strip’s oscillation period. The speed check uses a relative tolerance of 10⁻⁹. Over the same pre-fold window, the validator
   compares both the slope of measured end-node travel and the speed derived from prescribed

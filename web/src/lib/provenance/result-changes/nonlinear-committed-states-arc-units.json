@@ -4,8 +4,11 @@
   "prs": [2879],
   "area": "analysis",
   "when": {
-    "all": ["analysis:nonlinear"],
-    "any": ["plane2D", "space3D"]
+    "allOf": [
+      ["members", "shells", "curvedShells", "connectors", "springs"],
+      ["analysis:nonlinear"],
+      ["plane2D", "space3D"]
+    ]
   },
   "quantities": [
     "displacements",

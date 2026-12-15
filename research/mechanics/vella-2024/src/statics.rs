@@ -143,9 +143,8 @@ fn arc_length(strip: &Strip, from: &Equilibrium, pattern: Clamps, stiffness: f64
     Ok(Path { points, states })
 }
 
-/// From the natural state, a downward midpoint load traced by production arc-length through
-/// its limit point until it returns to zero on the inverted side; the last state is then
-/// relaxed to zero load.
+/// Try production arc-length from the natural state, keeping a converged, stable inverted
+/// equilibrium. If that path cannot supply one, continue by height through the load fold.
 pub fn invert(strip: &Strip, natural: &Equilibrium, eigen: bool) -> Result<(Path, Equilibrium), String> {
     let scale = 1.0;
     let mut crossings = 0;
@@ -157,7 +156,7 @@ pub fn invert(strip: &Strip, natural: &Equilibrium, eigen: bool) -> Result<(Path
         last_load = s.clamps.load;
         crossings > 0 && s.clamps.load > 0.0
     };
-    let path = arc_length(strip, natural, Clamps { left: 0.0, right: 0.0, load: 1.0 }, 0.005, scale * strip.alpha, 4.0 * scale * strip.alpha, 4000, &mut stop, eigen)?;
+    let mut path = arc_length(strip, natural, Clamps { left: 0.0, right: 0.0, load: 1.0 }, 0.005, scale * strip.alpha, 4.0 * scale * strip.alpha, 4000, &mut stop, eigen)?;
     let last = path.states.last().map(|s| (s.clamps.load, s.height(strip))).unwrap_or((0.0, 0.0));
     let minimum = path.states.iter().map(|s| s.height(strip)).fold(f64::INFINITY, f64::min);
     let original = path.states.iter().enumerate().skip(1)
@@ -178,7 +177,50 @@ pub fn invert(strip: &Strip, natural: &Equilibrium, eigen: bool) -> Result<(Path
             return Ok((path, inverted));
         }
     }
-    Err(format!("the load path did not reach the inverted state: no stable state after {} steps: scale={scale}, last={last:?}, minimum height={minimum}", path.states.len() - 1))
+    match invert_by_height(strip, natural, eigen) {
+        Ok((continuation, inverted)) => {
+            path.points.extend(continuation.points.into_iter().skip(1));
+            path.states.extend(continuation.states.into_iter().skip(1));
+            Ok((path, inverted))
+        }
+        Err(height_error) => Err(format!("the load path did not reach the inverted state: no stable state after {} steps: scale={scale}, last={last:?}, minimum height={minimum}; height continuation: {height_error}", path.states.len() - 1)),
+    }
+}
+
+/// A load-path-independent route to inversion: height control remains regular through the load
+/// fold, then each negative equilibrium is checked by releasing its load and by its tangent.
+pub fn invert_by_height(strip: &Strip, natural: &Equilibrium, eigen: bool) -> Result<(Path, Equilibrium), String> {
+    let h0 = natural.height(strip);
+    let mut states = vec![natural.clone()];
+    let mut points = vec![PathPoint {
+        shortening: natural.clamps.shortening(), load: natural.clamps.load,
+        height: h0, mid_angle: natural.mid_angle(strip),
+        spectrum: eigen.then(|| spectrum(strip, &mut Assembler::new(strip), &natural.q)),
+    }];
+    let mut solver = Assembler::new(strip);
+    let mut candidate_solver = Assembler::new(strip);
+    for k in 1..=4000 {
+        let next = at_height(strip, &mut solver, states.last().unwrap(), h0 - k as f64 * 0.002 * strip.alpha, Free::Load)?;
+        let inverted = if next.height(strip) < 0.0 && next.clamps.load <= 0.0 {
+            let from_input = strip.input(next.clamps, strip.alpha, false);
+            reach(strip, &next, &from_input, Clamps { load: 0.0, ..next.clamps }, 4)
+                .ok()
+                .and_then(|(state, _)| settle(strip, &mut candidate_solver, &state).ok())
+                .filter(|state| state.height(strip) < 0.0 && mirror_stable(strip, &mut candidate_solver, &state.q, -1.0))
+        } else {
+            None
+        };
+        points.push(PathPoint {
+            shortening: next.clamps.shortening(), load: next.clamps.load,
+            height: next.height(strip), mid_angle: next.mid_angle(strip),
+            spectrum: eigen.then(|| spectrum(strip, &mut Assembler::new(strip), &next.q)),
+        });
+        states.push(next);
+        if let Some(inverted) = inverted {
+            return Ok((Path { points, states }, inverted));
+        }
+    }
+    Err("no stable inverted state after 4000 height steps".into())
 }
 
 /// Production arc-length on the end-shortening with the load held at zero, both ends moving

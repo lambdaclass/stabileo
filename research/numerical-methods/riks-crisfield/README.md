@@ -78,7 +78,9 @@ nix develop -c node research/numerical-methods/riks-crisfield/wasm/check.mjs web
 compares without rewriting. Native results use `abs(a-b) <= 1e-12 * max(abs(a), abs(b), 1)` across machines.
 VALIDATION.json is compared by `research/tools/compare_evidence.py`: published references and tolerances stay exact,
 while computed and observed values use that check's existing uncertainty budget, never a larger physical acceptance
-budget. Within each run every step record in every independent maxSteps=k prefix must match exactly.
+budget. The step reported as attaining a residual maximum is a diagnostic locator, not an acceptance measurement:
+round-off can select a different step while the residual and native path retain their usual comparisons.
+Within each run every step record in every independent maxSteps=k prefix must match exactly.
 The browser rejects missing/nonfinite displacements and mismatches anywhere in the prefix.
 The WASM parity rule remains `abs(wasm-native) <= 1e-10 + 1e-9*abs(native)`; integer counts
 and convergence flags match exactly. No tolerance was loosened.

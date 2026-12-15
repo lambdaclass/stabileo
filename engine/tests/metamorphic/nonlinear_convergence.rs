@@ -3372,9 +3372,8 @@ mod r5 {
             .all(|s| s.support_type != "inclinedRoller"
                 && [s.dx, s.dz, s.dry].into_iter().flatten().all(|v| v == 0.0)));
         let dofs = dedaliano_engine::solver::dof::DofNumbering::build_2d(&input.solver);
-        let assembly = dedaliano_engine::solver::assembly::assemble_2d(&input.solver, &dofs);
-        let psi2 = assembly.f[..dofs.n_free].iter().map(|f| f * f).sum::<f64>();
-        assert!(psi2.is_finite() && psi2 > 0.0);
+        let scale = result["displacementScale"].as_f64().unwrap();
+        assert!(scale.is_finite() && scale > 0.0);
         let displacements = result["results"]["displacements"].as_array().unwrap();
         let mut du2 = 0.0;
         for node in input.solver.nodes.values() {
@@ -3401,7 +3400,7 @@ mod r5 {
             }
         }
         let factor = result["finalLoadFactor"].as_f64().unwrap();
-        let arc2 = du2 + factor.powi(2) * psi2;
+        let arc2 = du2 / scale.powi(2) + factor.powi(2);
         let ds2 = input.initial_ds.powi(2);
         assert!(ds2.is_finite() && ds2 > 0.0);
         assert!(

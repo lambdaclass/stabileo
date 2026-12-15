@@ -103,7 +103,6 @@ function open(entry: typeof legacyNodalEntries[number], file: ReturnType<typeof 
 }
 
 const resultantsVersion = RESULT_CHANGES.changes.find(c => c.id === 'planar-nonlinear-resultants')?.resultsVersion ?? RESULTS_VERSION;
-const continuationNotice = (analysis: 'linear' | 'nonlinear') => analysis === 'nonlinear' ? ['nonlinear-committed-states-arc-units'] : [];
 
 for (const [analysis, latest, issue] of [
   ['linear', RESULTS_VERSION, 2223],
@@ -111,14 +110,14 @@ for (const [analysis, latest, issue] of [
 ] as const) {
   const version = latest - 1;
   for (const entry of entries) {
-    it.each(['2d', '3d', 'pro'] as const)(`known wrong result: #${issue} — ${entry} reports only applicable changes for an older %s ${analysis} project`, async mode => {
+    it.each(['2d', '3d', 'pro'] as const)(`known wrong result: #${issue} — ${entry} keeps an unrelated older %s ${analysis} project quiet through autosave recovery`, async mode => {
       const file = project(mode, analysis, version);
       open(entry, file);
       await vi.waitFor(() => expect(recheckStore.pending).toBe(false));
-      expect(recheckStore.assessment?.changes.map(c => c.id)).toEqual(continuationNotice(analysis));
-      expect(recheckStore.noticeOpen).toBe(analysis === 'nonlinear');
-      expect(recheckStore.stale).toBe(analysis === 'nonlinear');
-      expect(recheckStore.captureNotice()).toEqual(analysis === 'nonlinear' ? expect.any(Object) : undefined);
+      expect(recheckStore.assessment?.changes.map(c => c.id)).toEqual([]);
+      expect(recheckStore.noticeOpen).toBe(false);
+      expect(recheckStore.stale).toBe(false);
+      expect(recheckStore.captureNotice()).toBeUndefined();
       expect(recheckStore.capture()?.resultsVersion).toBe(version);
       if (mode === 'pro') migrateSelfWeightIfNeeded();
       const saved = JSON.parse(JSON.stringify(buildProjectFile()));
@@ -126,10 +125,10 @@ for (const [analysis, latest, issue] of [
       adoptStoredProject(saved.snapshot, saved.name);
       onProjectOpened(saved.snapshot, saved.analysisMode);
       await vi.waitFor(() => expect(recheckStore.pending).toBe(false));
-      expect(recheckStore.assessment?.changes.map(c => c.id)).toEqual(continuationNotice(analysis));
-      expect(recheckStore.noticeOpen).toBe(analysis === 'nonlinear');
-      expect(recheckStore.stale).toBe(analysis === 'nonlinear');
-      expect(recheckStore.captureNotice()).toEqual(analysis === 'nonlinear' ? expect.any(Object) : undefined);
+      expect(recheckStore.assessment?.changes.map(c => c.id)).toEqual([]);
+      expect(recheckStore.noticeOpen).toBe(false);
+      expect(recheckStore.stale).toBe(false);
+      expect(recheckStore.captureNotice()).toBeUndefined();
       expect(recheckStore.capture()?.resultsVersion).toBe(version);
     });
   }

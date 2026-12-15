@@ -52,9 +52,10 @@ are retried with a smaller radius.
   load 2.1875668081 and corner rotation 0.4676217258. All 26 frames reproduce from the production
   solver and the published buckling/Koiter comparisons are unchanged.
 - Vella keeps the original crossing candidate first, with other inverted states nearest to zero
-  load as fallbacks. Acceptance requires a negative relaxed height and a stable antisymmetric
-  tangent. Its regression covers 24, 48 and 96 elements, and the fold is bracketed by height
-  continuation rather than by a continuation that stops before reaching it.
+  load as fallbacks. If that path cannot supply an inversion, an independent height-controlled
+  continuation traverses the load fold instead. Acceptance requires a negative relaxed height
+  and a stable antisymmetric tangent. Both the inversion regression on 24, 48 and 96 elements
+  and the bracketing of the inverted branch's fold use height control.
 
 The shallow Riks input uses a tighter solver tolerance (1e-8) and a fixed maximum radius of 0.05.
 The von Mises replay uses Δs=6.25 and 1400 steps. Acceptance tolerances and independent physical
