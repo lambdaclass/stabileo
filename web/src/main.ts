@@ -36,6 +36,11 @@ function installTestHooks() {
 
 async function bootstrap() {
   restoreRedirectedRoute();
+  if (import.meta.env.VITE_DESKTOP === '1') {
+    if (routeKind().kind !== 'app') history.replaceState(null, '', '/app/basic');
+    const selfCheckPassed = await (await import('./lib/platform/self-check')).runSelfCheck();
+    window.addEventListener('stabileo-app-ready', () => void import('./lib/platform/desktop.svelte').then((m) => m.startDesktop(selfCheckPassed)), { once: true });
+  }
   if (__PUBLIC_FEATURES__.tools || __PUBLIC_FEATURES__.diagramGame) restoreMovedRoute();
   if (__PUBLIC_FEATURES__.accounts && accounts()) void import('./lib/tracking/tracking').then(m => m.startTracking());
   const target = document.getElementById('app')!;

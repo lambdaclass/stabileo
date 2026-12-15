@@ -1210,7 +1210,7 @@ function restoreDetailing(saved: DetailingStore | undefined): DetailingStore {
   return restored;
 }
 
-function createModelStore() {
+export function createModelStore() {
   /**
    * Where the project's own history comes from when a snapshot is taken.
    *

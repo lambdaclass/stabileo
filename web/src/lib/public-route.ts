@@ -17,7 +17,7 @@ import { isGameRoute } from './game-routes';
  */
 const SHARED_MODEL = /^#(data=|embed=|code=|ded=)/;
 
-export type RouteKind = 'app' | 'blog' | 'research' | 'paper' | 'tools' | 'examples' | 'game' | 'register' | 'map' | 'prices' | 'landing';
+export type RouteKind = 'app' | 'blog' | 'research' | 'paper' | 'tools' | 'examples' | 'game' | 'register' | 'map' | 'prices' | 'download' | 'landing';
 
 /** `/app` and everything under it: the application's own addresses. */
 export function isAppPath(pathname: string): boolean {
@@ -48,6 +48,10 @@ export function isMapPath(path: string): boolean {
 
 export function isPricesPath(path: string): boolean {
   return path === '/prices' || path === '/prices/';
+}
+
+export function isDownloadPath(path: string): boolean {
+  return path === '/download' || path === '/download/';
 }
 
 /** The landing's old pricing anchor (`/es/#pricing`), now the page `/es/prices/`; the query string is kept. */
@@ -82,6 +86,7 @@ export function routeKind(loc: Pick<Location, 'pathname' | 'search' | 'hash'> = 
   if (__PUBLIC_FEATURES__.accounts && isRegisterPath(path)) return { kind: 'register', path };
   if (__PUBLIC_FEATURES__.accounts && isMapPath(path)) return { kind: 'map', path };
   if (isPricesPath(path)) return { kind: 'prices', path };
+  if (isDownloadPath(path)) return { kind: 'download', path };
   return { kind: 'landing', path };
 }
 

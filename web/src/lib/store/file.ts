@@ -7,7 +7,8 @@ import { exportMessages, warningImage, warningCanvas } from '../export/containme
 
 import { noteDesignHeldIfOff } from './design-presence';
 import { adoptLoadCases } from './load-cases-mode';
-import { modelStore } from './model.svelte';
+import { createModelStore, modelStore } from './model.svelte';
+import { modelFeatures, type FeatureSnapshot } from '../provenance/model-features';
 import { resultsStore } from './results.svelte';
 import { withSavedCovers } from '../model/stored-design-data';
 import { historyStore } from './history.svelte';
@@ -163,6 +164,9 @@ export function saveTextTo(
   mime: string,
   opts: { chooseLocation?: boolean } = {},
 ): Promise<'saved' | 'downloaded' | 'cancelled'> {
+  if (import.meta.env.VITE_DESKTOP === '1') {
+    return import('../platform/desktop.svelte').then((m) => m.saveTextAs(content, filename));
+  }
   return accountGate.run('save', () => writeTextTo(content, filename, mime, opts), 'cancelled');
 }
 
@@ -470,7 +474,11 @@ export function noteBasicSelfWeightRuleIfNeeded(statesCase: boolean, analysisMod
  */
 function isValidDedalFile(data: unknown): data is DedalFile {
   try {
-    return validateDedalFile(data);
+    if (!validateDedalFile(data)) return false;
+    // A payload the checks pass can still throw on restore: tried on a throwaway store first.
+    createModelStore().restore(data.snapshot);
+    modelFeatures(data.snapshot as unknown as FeatureSnapshot, { analysisMode: data.analysisMode });
+    return true;
   } catch {
     return false;
   }
@@ -572,7 +580,7 @@ export function acceptSessionTabs(rawTabs: unknown): SessionTabsVerdict {
     const tabName = typeof name === 'string' && name.trim() !== '' ? name : null;
     try {
       const accepted = acceptSessionTab(raw);
-      if (accepted) {
+      if (accepted && !verdict.tabs.some((other) => other.id === accepted.tab.id)) {
         verdict.tabs.push(accepted.tab);
         if (accepted.discardedHistory) {
           verdict.discardedHistory.push({ index, name: tabName, ...accepted.discardedHistory });
@@ -657,6 +665,33 @@ function validateDedalFile(data: unknown): data is DedalFile {
   const nextId = s.nextId as Record<string, unknown> | undefined;
   if (!nextId || typeof nextId.node !== 'number') return false;
 
+  const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+  if (s.manualEdits !== undefined && (!Array.isArray(s.manualEdits) || !s.manualEdits.every(Number.isSafeInteger))) return false;
+  if (s.exports !== undefined && (!Array.isArray(s.exports) || !s.exports.every((entry) => record(entry)
+    && Array.isArray(entry.elements) && entry.elements.every(Number.isSafeInteger)
+    && Array.isArray(entry.limitations) && entry.limitations.every((value) => typeof value === 'string')
+    && record(entry.retouched) && Array.isArray(entry.retouched.members)
+    && entry.retouched.members.every(Number.isSafeInteger)))) return false;
+  for (const key of ['nodes', 'elements', 'materials', 'sections', 'supports', 'plates', 'quads', 'groups', 'connectors']) {
+    const entries = s[key];
+    if (entries === undefined) continue;
+    if (!Array.isArray(entries) || !entries.every((entry) => Array.isArray(entry) && entry.length === 2
+      && Number.isSafeInteger(entry[0]) && record(entry[1]))) return false;
+    if (new Set(entries.map((entry) => entry[0])).size !== entries.length) return false;
+  }
+  for (const key of ['loads', 'loadCases', 'combinations', 'constraints']) {
+    if (s[key] !== undefined && (!Array.isArray(s[key]) || !s[key].every(record))) return false;
+  }
+  for (const c of (s.combinations ?? []) as Record<string, unknown>[]) {
+    if (!Array.isArray(c.factors) || !c.factors.every((f) => record(f) && Number.isFinite(f.factor) && Number.isSafeInteger(f.caseId))) return false;
+  }
+  if (!(s.loads as Record<string, unknown>[]).every((load) => typeof load.type === 'string' && record(load.data))) return false;
+  if (d.viewportPresentation3D !== undefined && !['native3d', 'upright2dIn3d'].includes(String(d.viewportPresentation3D))) return false;
+  if (d.analysisMode !== undefined && !['2d', '3d', 'pro', 'edu'].includes(String(d.analysisMode))) return false;
+  if (d.axisConvention3D !== undefined && !['rightHand', 'leftHand'].includes(String(d.axisConvention3D))) return false;
+  if (d.includeSelfWeight !== undefined && typeof d.includeSelfWeight !== 'boolean') return false;
+  if (d.selfWeightCaseId !== undefined && d.selfWeightCaseId !== null && !Number.isSafeInteger(d.selfWeightCaseId)) return false;
+
   // Verify referential integrity: element nodes exist
   const nodeIds = new Set((s.nodes as Array<[number, unknown]>).map(([id]) => id));
   for (const [, elem] of s.elements as Array<[number, { nodeI: number; nodeJ: number }]>) {
@@ -692,6 +727,10 @@ function validateDedalFile(data: unknown): data is DedalFile {
 // ─── Save / Load ────────────────────────────────────────────────
 
 export function saveProject(): void {
+  if (import.meta.env.VITE_DESKTOP === '1') {
+    void import('../platform/desktop.svelte').then((m) => m.runCommand('save'));
+    return;
+  }
   const { content, filename } = projectPayload();
   saveFile(filename, () => new Blob([content], { type: 'application/json' }), 'save');
 }
@@ -711,6 +750,10 @@ export async function loadProject(file: File): Promise<void> {
 // ─── Session Save / Load (all tabs) ─────────────────────────────
 
 export function saveSession(): void {
+  if (import.meta.env.VITE_DESKTOP === '1') {
+    void import('../platform/desktop.svelte').then((m) => m.runCommand('save_session'));
+    return;
+  }
   const { content, filename } = sessionPayload();
   saveFile(filename, () => new Blob([content], { type: 'application/json' }), 'save');
 }
@@ -723,7 +766,10 @@ function isSessionFile(data: unknown): data is DedalSessionFile {
 
 /** Load a .ded file — auto-detects single tab vs full session */
 export async function loadFile(file: File): Promise<{ type: 'tab' | 'session'; count: number }> {
-  const text = await file.text();
+  return loadFileText(await file.text());
+}
+
+export function loadFileText(text: string): { type: 'tab' | 'session'; count: number } {
   let data: unknown;
   try {
     data = JSON.parse(text);
@@ -740,7 +786,8 @@ export async function loadFile(file: File): Promise<{ type: 'tab' | 'session'; c
     // one of them. Nothing is lost either way, since the file stays on disk as it was; but
     // refusing it kept every good tab out of reach, and the toast says what did not open.
     const { tabs, dropped, discardedHistory } = acceptSessionTabs(data.tabs);
-    if (tabs.length === 0) throw new Error(dropped.find(d => d.reason)?.reason ?? t('file.invalidFormat'));
+    // A desktop save writes the file back: one that opened with tabs left out would lose them.
+    if (tabs.length === 0 || (import.meta.env.VITE_DESKTOP === '1' && dropped.length > 0)) throw new Error(dropped.find(d => d.reason)?.reason ?? t('file.invalidFormat'));
     const activeTabId = typeof data.activeTabId === 'string' ? data.activeTabId : '';
     tabManager.restoreSession(tabs, activeTabId);
     if (dropped.length > 0) {

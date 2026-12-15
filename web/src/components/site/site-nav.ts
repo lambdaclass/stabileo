@@ -6,7 +6,7 @@
 import { buildFeatures } from '../../../config/public-features.mjs';
 import { tools, publicFeatureEnabled, PUBLIC_POLICY_AVAILABLE } from '../../lib/features';
 
-export type NavPage = 'examples' | 'tools' | 'game' | 'research' | 'autoresearch' | 'pricing' | 'blog';
+export type NavPage = 'examples' | 'tools' | 'game' | 'research' | 'autoresearch' | 'pricing' | 'blog' | 'download';
 
 export type NavItem =
   | { kind: 'section'; id: string; key: string }
@@ -20,6 +20,7 @@ const NAV_ITEMS: NavItem[] = [
   { kind: 'page', id: 'autoresearch', to: '/autoresearch', key: 'landing.navAutoresearch' },
   { kind: 'page', id: 'pricing', to: '/prices', key: 'landing.navPricing' },
   { kind: 'page', id: 'blog', to: '/blog', key: 'landing.navBlog' },
+  { kind: 'page', id: 'download', to: '/download', key: 'landing.navDownload' },
 ];
 
 export const SITE_NAV = PUBLIC_POLICY_AVAILABLE ? NAV_ITEMS.flatMap(item => {

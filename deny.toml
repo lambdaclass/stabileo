@@ -9,7 +9,11 @@ all-features = true
 # fails the check unless it is listed here with a reason.
 version = 2
 yanked = "deny"
-ignore = []
+ignore = [
+  { id = "RUSTSEC-2026-0370", reason = "zvariant, desktop shell only: Linux D-Bus through tauri-plugin-opener and single-instance; merged into zbus 6, which no Tauri 2 plugin uses yet" },
+  { id = "RUSTSEC-2026-0371", reason = "zbus_names, desktop shell only: same zbus 5 path as zvariant" },
+  { id = "RUSTSEC-2026-0372", reason = "zvariant_derive, desktop shell only: same zbus 5 path as zvariant" },
+]
 
 [licenses]
 version = 2
@@ -25,6 +29,7 @@ allow = [
   "ISC",
   "LGPL-2.1-or-later",
   "MIT",
+  "MPL-2.0",
   "Unicode-3.0",
   "Unlicense",
   "Zlib",
