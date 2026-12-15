@@ -21,6 +21,13 @@ defmodule StabileoMarketing.Controllers.AdminTest do
                "meta_capi_test_event_code" => nil,
                "meta_ads_account_id" => nil,
                "meta_ads_access_token" => false,
+               "tiktok_pixel_id" => nil,
+               "tiktok_events_access_token" => false,
+               "tiktok_test_event_code" => nil,
+               "x_pixel_id" => nil,
+               "x_conversions_access_token" => false,
+               "x_sign_up_event_id" => nil,
+               "x_first_save_event_id" => nil,
                "meta_ad_spend_sync" => nil
              }
 
