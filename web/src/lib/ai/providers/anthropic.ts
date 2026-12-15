@@ -4,6 +4,7 @@ import {
   abortError,
   kindForStatus,
   shortDetail,
+  type LlmMessage,
   type LlmProvider,
   type LlmRequest,
   type LlmResponse,
@@ -11,13 +12,24 @@ import {
 
 export const ANTHROPIC_MODEL = 'claude-opus-5-5';
 
+function anthropicMessage(m: LlmMessage): Anthropic.MessageParam {
+  if (!m.images?.length) return { role: m.role, content: m.content };
+  return {
+    role: m.role,
+    content: [
+      ...m.images.map((img): Anthropic.ImageBlockParam => ({ type: 'image', source: { type: 'base64', media_type: img.mediaType, data: img.data } })),
+      { type: 'text', text: m.content },
+    ],
+  };
+}
+
 export function anthropicParams(req: LlmRequest): Anthropic.MessageStreamParams {
   const params: Anthropic.MessageStreamParams = {
     model: ANTHROPIC_MODEL,
     max_tokens: req.maxTokens,
     thinking: { type: 'adaptive' },
     system: req.system,
-    messages: req.messages.map((m) => ({ role: m.role, content: m.content })),
+    messages: req.messages.map(anthropicMessage),
     output_config: {
       effort: 'high',
       ...(req.json ? { format: { type: 'json_schema' as const, schema: req.json.schema } } : {}),

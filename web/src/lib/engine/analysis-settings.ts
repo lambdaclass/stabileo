@@ -22,9 +22,10 @@ export interface SelfWeightLoad {
   direction: GlobalAxis;
   /** Multiplies ρ·A (and ρ·t over a shell) along +direction. Gravity is −1 along Z. */
   factor: number;
-  /** Members it covers. Neither this nor `groupId`: every member and shell. */
+  /** Members it covers. Neither this nor `groupId`: every member and shell, but those of `exceptGroupId`. */
   elements?: number[];
   groupId?: number;
+  exceptGroupId?: number;
 }
 
 export type CombinationMethod = 'solveEach' | 'superpose';
@@ -47,6 +48,20 @@ export interface AnalysisSettings {
    * beam and the slab are both designed for the redistributed forces. Absent: J as the section has it.
    */
   beamTorsion?: number;
+  /**
+   * Elements each straight member is cut into for the analyses that look for modes: modal,
+   * buckling, spectral, time history and harmonic. Absent: `EIGEN_DIVISIONS_RECOMMENDED`.
+   */
+  eigenDivisions?: EigenDivisions;
+}
+
+export const EIGEN_DIVISION_CHOICES = [1, 2, 4, 8] as const;
+export type EigenDivisions = (typeof EIGEN_DIVISION_CHOICES)[number];
+export const EIGEN_DIVISIONS_RECOMMENDED: EigenDivisions = 4;
+
+export function eigenDivisionsOf(a: AnalysisSettings | undefined): EigenDivisions {
+  const n = a?.eigenDivisions;
+  return n !== undefined && (EIGEN_DIVISION_CHOICES as readonly number[]).includes(n) ? n : EIGEN_DIVISIONS_RECOMMENDED;
 }
 
 /** The self-weight rule a gravity case gets when none is written: the whole model, downward. */
@@ -55,7 +70,7 @@ export const GRAVITY_SELF_WEIGHT = { direction: 'Z' as const, factor: -1 };
 /** The same case, direction and reach: two such rules would count the same weight twice. */
 export function sameSelfWeightRule(a: SelfWeightLoad, b: SelfWeightLoad): boolean {
   const reach = (r: SelfWeightLoad) => (r.groupId !== undefined ? `g${r.groupId}`
-    : r.elements ? `e${[...new Set(r.elements)].sort((x, y) => x - y).join(',')}` : 'all');
+    : r.elements ? `e${[...new Set(r.elements)].sort((x, y) => x - y).join(',')}` : r.exceptGroupId !== undefined ? `x${r.exceptGroupId}` : 'all');
   return a.caseId === b.caseId && a.direction === b.direction && reach(a) === reach(b);
 }
 
@@ -73,7 +88,7 @@ export function editSelfWeightRule(rules: readonly SelfWeightLoad[], i: number, 
 
 /** Whether settings say anything; an empty object is stored as absent. */
 export function isEmptyAnalysis(a: AnalysisSettings | undefined): boolean {
-  return !a || ((a.selfWeight === undefined) && a.standaloneSelfWeight === undefined && a.combinationMethod === undefined && a.perCombination === undefined && a.shearDeformation === undefined && a.beamTorsion === undefined);
+  return !a || ((a.selfWeight === undefined) && a.standaloneSelfWeight === undefined && a.combinationMethod === undefined && a.perCombination === undefined && a.shearDeformation === undefined && a.beamTorsion === undefined && a.eigenDivisions === undefined);
 }
 
 export interface SelfWeightPlan {

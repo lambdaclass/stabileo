@@ -11,6 +11,7 @@
  * The section is recomputed here from the members' own numbers, independently of the envelope.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
+import { runWithWorkerYields } from '../../../__tests__/worker-yield';
 import { modelStore } from '../model.svelte';
 import { uiStore } from '../ui.svelte';
 import '../index';
@@ -24,12 +25,14 @@ import { samplePath, type BarPath } from '../../codes/cirsoc201/bar-geometry';
 import { memoriaInput } from '../memoria-inputs';
 import { projectIfcInput } from '../ifc-export';
 import { designSheets } from '../design-exchange';
+import { stateSuiteCovers } from './suite-covers';
 
 beforeAll(async () => { await initSolver(); });
 
 describe('the flagship: the repair ladder bounded by the section', () => {
   beforeAll(async () => {
     await modelStore.loadExample('rc-design-frame');
+    stateSuiteCovers();
     uiStore.analysisMode = 'pro';
     const combo: any = solveCombinations3D(modelStore.model as never, modelStore.model.loadCases, modelStore.model.combinations, true, false);
     resultsStore.setResults3D(validateAndSolve3D(modelStore.model as never, true, false) as never);
@@ -37,7 +40,7 @@ describe('the flagship: the repair ladder bounded by the section', () => {
     // The whole frame, whatever the machine: the user's 20 s cap (`DEFAULT_RUN_MS`) stops the run
     // on a slower runner with members not designed, and the assertions below are about all of them.
     // The engine's tests on this frame give `runDesign` the same 180 s.
-    designRunStore.designAll({ maxRunMs: 180_000 });
+    await runWithWorkerYields(designRunStore.designAllStages({ maxRunMs: 180_000 }));
     const summary = verificationStore.runSummary;
     if (!summary || summary.aborted || summary.notReached > 0) throw new Error(`design all left the frame incomplete: aborted ${summary?.aborted}, not reached ${summary?.notReached}`);
   }, 600_000);

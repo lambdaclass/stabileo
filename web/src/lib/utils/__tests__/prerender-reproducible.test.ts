@@ -4,14 +4,15 @@ import { promisify } from 'node:util';
 import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { sharedBuild, SHARED_PLAIN_BUILD } from './shared-build';
+import { sharedBuild, SHARED_PLAIN_BUILD, viteBuild } from './shared-build';
 
 const execFileAsync = promisify(execFile);
 const WEB_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
 const FIRST = resolve(WEB_ROOT, '.dist-reproducible-a');
 const SECOND = resolve(WEB_ROOT, '.dist-reproducible-b');
 const MATTIASSON = '/research/benchmarks/mattiasson-elastica';
-const PAGES = ['/', '/research/fracture/shauer-2025', '/research/benchmarks/newmark-1959', '/research/form-finding/pastrana-2026', '/tools/simply-supported-beam'];
+const BLOG_POST = '/blog/stabileo-ai-from-dxf';
+const PAGES = ['/', BLOG_POST, '/research/fracture/shauer-2025', '/research/benchmarks/newmark-1959', '/research/form-finding/pastrana-2026', '/tools/simply-supported-beam'];
 
 function files(root: string): string[] {
   return readdirSync(root, { recursive: true, encoding: 'utf8' })
@@ -33,9 +34,7 @@ async function prepareBuild(out: string) {
   if (shared) {
     cpSync(shared, out, { recursive: true });
   } else {
-    await execFileAsync('npx', ['vite', 'build', '--outDir', relative(WEB_ROOT, out), '--emptyOutDir', '--logLevel', 'error'], {
-      cwd: WEB_ROOT, timeout: 300_000, maxBuffer: 32 * 1024 * 1024,
-    });
+    await viteBuild(relative(WEB_ROOT, out), { timeout: 300_000 });
   }
 }
 
@@ -76,6 +75,13 @@ describe('two prerenders of one build are byte-identical (#875)', () => {
     expect(differing, differing.map(difference).join('\n')).toEqual([]);
   });
 
+  it('publishes the video and distinct English and Spanish social cards', () => {
+    const article = readFileSync(join(FIRST, `en${BLOG_POST}`, 'index.html'), 'utf8');
+    expect(article).toMatch(/<video\b[^>]*\bsrc="\/videos\/blog\/ai-dxf-building\.mp4"/);
+    const card = (locale: string) => readFileSync(join(FIRST, `og${BLOG_POST}.${locale}.png`));
+    expect(card('en').equals(card('es'))).toBe(false);
+  });
+
   async function withDelayedSolver(pages: string[], check: (html: (locale: string, path: string) => string) => void) {
     const out = mkdtempSync(join(WEB_ROOT, '.dist-live-benchmarks-'));
     try {
@@ -104,7 +110,7 @@ describe('two prerenders of one build are byte-identical (#875)', () => {
 
   it('known wrong result: #2365 — captures completed Mattiasson results when the solver starts late', async () => {
     await withDelayedSolver([MATTIASSON], html => {
-      for (const locale of ['en', 'tr', 'zh']) {
+      for (const locale of ['en', 'it', 'tr', 'zh', 'nl', 'ru', 'id', 'ja', 'vi', 'ko', 'pl']) {
         expect(html(locale, MATTIASSON), locale).toMatch(/data-testid="mattiasson-summary"[^>]*>[^<]*5\/5/);
       }
     });
@@ -115,7 +121,7 @@ describe('two prerenders of one build are byte-identical (#875)', () => {
     const macneal = '/research/benchmarks/macneal-harder-1985';
     const plastic = '/research/benchmarks/plastic-collapse';
     await withDelayedSolver([shell, macneal, plastic], html => {
-      expect(html('en', shell)).toMatch(/data-testid="shell-summary"[^>]*>Finest selected meshes passing: \d+\/3/);
+      expect(html('en', shell)).toMatch(/data-testid="shell-summary"[^>]*>Cases passing at 16 × 16: 1\/3/);
       expect(html('en', macneal)).toContain('data-testid="summary-frame"');
       expect(html('en', plastic)).toMatch(/data-testid="source"[^>]*>Live computation/);
     });
@@ -158,7 +164,7 @@ it('Ferrari prerenders omit live WebGL diagnostics (#2483)', async () => {
   try {
     await prepareBuild(out);
     await prerender(out, '4', [path]);
-    for (const locale of ['es', 'en', 'pt', 'zh', 'hu']) {
+    for (const locale of ['es', 'en', 'pt', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi', 'ko', 'pl', 'hu']) {
       const html = readFileSync(join(out, locale + path, 'index.html'), 'utf8');
       const canvas = html.match(/<canvas data-engine="three\.js [^"]+"[^>]*>/)?.[0];
       expect(canvas, locale).toBeDefined();

@@ -10,14 +10,14 @@
     "solve.ok"
   ],
   "title": {
-    "en": "Invalid frozen contacts and cable bar analyses are withheld",
-    "es": "Se retienen contactos congelados inválidos y análisis de cables como barras",
-    "pt": "Contatos congelados inválidos e análises de cabos como barras são retidos",
-    "de": "Ungültige eingefrorene Kontakte und Seilberechnungen als Stäbe werden zurückgehalten",
+    "en": "The solver rejects invalid frozen contacts and analyses treating cables as bars",
+    "es": "El motor rechaza los contactos congelados no válidos y los análisis de cables como barras",
+    "pt": "O solver recusa contatos congelados inválidos e análises de cabos como barras",
+    "de": "Der Löser lehnt ungültige eingefrorene Kontakte und Seilberechnungen als Stäbe ab",
     "fr": "Les contacts figés invalides et les analyses de câbles comme barres sont refusés",
-    "hu": "Az érvénytelen befagyasztott kontaktok és a kábeleket rúdként kezelő analízisek eredményei vissza vannak tartva",
+    "hu": "A program elutasítja az érvénytelen befagyasztott kontaktokat és a kábeleket rúdként kezelő vizsgálatokat",
     "tr": "Geçersiz sabitlenmiş temaslar ve kabloları çubuk sayan analizler reddediliyor",
-    "zh": "无效的冻结接触和索杆分析暂不提供结果"
+    "zh": "求解器拒绝无效的冻结接触以及将索视为杆件的分析"
   },
   "explanation": {
     "en": "Contact now refuses a frozen state that fails the contact conditions after the final solve without damping. Active frozen contacts may carry compression with ordinary penalty penetration; open contacts must not penetrate or carry force. Analyses outside the dedicated cable solver refuse cable elements, including tensile or unloaded cases, because they do not enforce slackening. Use cable analysis for tension-only behavior. The native base reproducers carried warnings; web requests now preserve cable identity so advanced analyses cannot bypass validation (#432, #417). SA-2026-059 confirms silent web cable compression on main; fixed in PR #1921, pending release.",

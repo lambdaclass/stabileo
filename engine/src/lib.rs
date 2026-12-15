@@ -37,6 +37,8 @@ mod unrefused_oracles;
 
 use wasm_bindgen::prelude::*;
 
+mod analysis_js;
+
 #[wasm_bindgen(start)]
 pub fn init() {
     #[cfg(feature = "console_error_panic_hook")]
@@ -75,6 +77,10 @@ fn from_js_value<T: serde::de::DeserializeOwned>(value: JsValue) -> Result<T, Js
         .map_err(|e| JsValue::from_str(&format!("Parse error: {}", e)))
 }
 
+fn from_analysis_js<T: serde::de::DeserializeOwned>(value: JsValue) -> Result<T, JsValue> {
+    analysis_js::deserialize(value).map_err(|e| JsValue::from_str(&format!("Parse error: {e}")))
+}
+
 /// Model sanity review (`sanity`): the modelling errors a solver cannot see — equilibrium per
 /// case against an independent applied sum, weight per floor area, period against the code's
 /// formula, tributary column loads, material/section/support/spring plausibility, absurd
@@ -111,7 +117,7 @@ pub fn canonical_member_load_interval(i: &[f64], j: &[f64], a: f64, b: f64, valu
 /// Solve 2D linear static analysis. JsValue in → JsValue out (hot path).
 #[wasm_bindgen]
 pub fn solve_2d(input: JsValue) -> Result<JsValue, JsValue> {
-    let input: types::units::ElasticInput2D = from_js_value(input)?;
+    let input: types::units::ElasticInput2D = from_analysis_js(input)?;
     let results = solver::linear::solve_2d_typed(&input)
         .map_err(|e| JsValue::from_str(&e))?;
     to_js_value(&results.into_typed())
@@ -120,7 +126,7 @@ pub fn solve_2d(input: JsValue) -> Result<JsValue, JsValue> {
 /// Solve 3D linear static analysis. JsValue in → JsValue out (hot path).
 #[wasm_bindgen]
 pub fn solve_3d(input: JsValue) -> Result<JsValue, JsValue> {
-    let input = from_js_value::<types::units::ElasticInput3D>(input)?.into_legacy();
+    let input = from_analysis_js::<types::units::ElasticInput3D>(input)?.into_legacy();
     let results = solver::linear::solve_3d(&input)
         .map_err(|e| JsValue::from_str(&e))?;
     to_js_value(&results.into_typed())
@@ -131,7 +137,7 @@ pub fn solve_3d(input: JsValue) -> Result<JsValue, JsValue> {
 /// element and for the model. An estimate, never a bound (`certified` is always false).
 #[wasm_bindgen]
 pub fn estimate_discretization_3d(input: JsValue) -> Result<JsValue, JsValue> {
-    let input = from_js_value::<types::units::ElasticInput3D>(input)?.into_legacy();
+    let input = from_analysis_js::<types::units::ElasticInput3D>(input)?.into_legacy();
     let out = postprocess::discretization::solve_and_estimate_3d(&input).map_err(|e| JsValue::from_str(&e))?;
     to_js_value(&out)
 }
@@ -141,7 +147,7 @@ pub fn estimate_discretization_3d(input: JsValue) -> Result<JsValue, JsValue> {
 /// (testing/docs/DISCRETIZATION.md). `options` may be null for the defaults.
 #[wasm_bindgen]
 pub fn convergence_study_3d(input: JsValue, options: JsValue) -> Result<JsValue, JsValue> {
-    let input = from_js_value::<types::units::ElasticInput3D>(input)?.into_legacy();
+    let input = from_analysis_js::<types::units::ElasticInput3D>(input)?.into_legacy();
     let opts: postprocess::discretization::convergence::ConvergenceOptions =
         if options.is_null() || options.is_undefined() { Default::default() } else { from_js_value(options)? };
     let out = postprocess::discretization::convergence::convergence_study_3d(&input, &opts).map_err(|e| JsValue::from_str(&e))?;
@@ -152,7 +158,7 @@ pub fn convergence_study_3d(input: JsValue, options: JsValue) -> Result<JsValue,
 /// (testing/docs/CERTIFY.md). JsValue in → `{ results, certificate }`.
 #[wasm_bindgen]
 pub fn certify_linear_2d(input: JsValue) -> Result<JsValue, JsValue> {
-    let input: types::SolverInput = from_js_value(input)?;
+    let input: types::SolverInput = from_analysis_js(input)?;
     let out = certify::certify_linear_2d_full(&input).map_err(|e| JsValue::from_str(&e))?;
     to_js_value(&out)
 }
@@ -161,7 +167,7 @@ pub fn certify_linear_2d(input: JsValue) -> Result<JsValue, JsValue> {
 /// (testing/docs/CERTIFY.md). JsValue in → `{ results, certificate }`.
 #[wasm_bindgen]
 pub fn certify_linear_3d(input: JsValue) -> Result<JsValue, JsValue> {
-    let input = from_js_value::<types::units::ElasticInput3D>(input)?.into_legacy();
+    let input = from_analysis_js::<types::units::ElasticInput3D>(input)?.into_legacy();
     let out = certify::certify_linear_3d_full(&input).map_err(|e| JsValue::from_str(&e))?;
     to_js_value(&out)
 }
@@ -434,6 +440,16 @@ pub fn solve_plastic_2d(json: &str) -> Result<String, JsValue> {
     let results = solver::plastic::solve_plastic_2d(&input)
         .map_err(|e| JsValue::from_str(&e))?;
     to_json(&results)
+}
+
+/// Collapse load factor of a 2D frame by limit analysis, where the exact certificate confirms it
+/// (`certified_limit_2d`). JSON (`LimitInput`) in → JSON `LimitResult` out.
+#[wasm_bindgen]
+pub fn plastic_limit_2d(json: &str) -> Result<String, JsValue> {
+    let input: solver::plastic_limit::LimitInput = serde_json::from_str(json)
+        .map_err(|e| JsValue::from_str(&format!("Parse error: {}", e)))?;
+    let out = solver::plastic_limit::certified_limit_2d(&input).map_err(|e| JsValue::from_str(&e))?;
+    to_json(&out)
 }
 
 /// Solve 2D plastic analysis and certify the collapse load factor λ_c:
@@ -890,6 +906,16 @@ pub fn compute_influence_line_3d(json: &str) -> Result<String, JsValue> {
     to_json(&result)
 }
 
+/// Influence matrix of a 3D structure: responses at targets to a unit downward force at each load node. JSON: InfluenceMatrixInput3D
+#[wasm_bindgen]
+pub fn compute_influence_matrix_3d(json: &str) -> Result<String, JsValue> {
+    let input: postprocess::influence::InfluenceMatrixInput3D = serde_json::from_str(json)
+        .map_err(|e| JsValue::from_str(&format!("Parse error: {}", e)))?;
+    let result = postprocess::influence::compute_influence_matrix_3d(&input)
+        .map_err(|e| JsValue::from_str(&e))?;
+    to_json(&result)
+}
+
 // ==================== Section Stress ====================
 
 /// Compute 2D section stress. JSON: SectionStressInput
@@ -989,7 +1015,7 @@ pub fn compute_diagram_value_at_3d(json: &str) -> Result<f64, JsValue> {
 /// Solve 2D multi-case load combinations with envelope. JsValue in → JsValue out (hot path).
 #[wasm_bindgen]
 pub fn solve_multi_case_2d(input: JsValue) -> Result<JsValue, JsValue> {
-    let input: solver::load_cases::MultiCaseInput = from_js_value(input)?;
+    let input: solver::load_cases::MultiCaseInput = from_analysis_js(input)?;
     let result = solver::load_cases::solve_multi_case_2d(&input)
         .map_err(|e| JsValue::from_str(&e))?;
     to_js_value(&result)
@@ -998,7 +1024,7 @@ pub fn solve_multi_case_2d(input: JsValue) -> Result<JsValue, JsValue> {
 /// Solve 3D multi-case load combinations with envelope. JsValue in → JsValue out (hot path).
 #[wasm_bindgen]
 pub fn solve_multi_case_3d(input: JsValue) -> Result<JsValue, JsValue> {
-    let input: solver::load_cases::MultiCaseInput3D = from_js_value(input)?;
+    let input: solver::load_cases::MultiCaseInput3D = from_analysis_js(input)?;
     let result = solver::load_cases::solve_multi_case_3d(&input)
         .map_err(|e| JsValue::from_str(&e))?;
     to_js_value(&result)
@@ -1009,7 +1035,7 @@ pub fn solve_multi_case_3d(input: JsValue) -> Result<JsValue, JsValue> {
 /// envelopes"). JsValue in → `{ results, cases, combinations, envelope }`.
 #[wasm_bindgen]
 pub fn certify_multi_case_2d(input: JsValue) -> Result<JsValue, JsValue> {
-    let input: solver::load_cases::MultiCaseInput = from_js_value(input)?;
+    let input: solver::load_cases::MultiCaseInput = from_analysis_js(input)?;
     let out = certify::combinations::certify_multi_case_2d(&input).map_err(|e| JsValue::from_str(&e))?;
     to_js_value(&out)
 }
@@ -1017,7 +1043,7 @@ pub fn certify_multi_case_2d(input: JsValue) -> Result<JsValue, JsValue> {
 /// 3D version of `certify_multi_case_2d`.
 #[wasm_bindgen]
 pub fn certify_multi_case_3d(input: JsValue) -> Result<JsValue, JsValue> {
-    let input: solver::load_cases::MultiCaseInput3D = from_js_value(input)?;
+    let input: solver::load_cases::MultiCaseInput3D = from_analysis_js(input)?;
     let out = certify::combinations::certify_multi_case_3d(&input).map_err(|e| JsValue::from_str(&e))?;
     to_js_value(&out)
 }
@@ -1369,6 +1395,18 @@ pub fn build_section_geometry(json: &str) -> Result<String, JsValue> {
             #[serde(default)] profile_id: Option<String>,
             #[serde(default)] standard: Option<String>,
         },
+        /// I with tapered flanges; `taper_ref` is where `tf` is quoted, from the axis of symmetry.
+        #[serde(rename = "taperedI")]
+        TaperedI {
+            h: f64, b: f64, tw: f64, tf: f64,
+            slope: f64,
+            #[serde(default)] root_radius: f64,
+            #[serde(default)] toe_radius: f64,
+            taper_ref: f64,
+            #[serde(default)] arc_segments: Option<usize>,
+            #[serde(default)] profile_id: Option<String>,
+            #[serde(default)] standard: Option<String>,
+        },
         /// UPN — tapered flanges, radii per DIN 1025-5's own rules.
         Upn {
             h: f64, b: f64, tw: f64, tf: f64,
@@ -1407,6 +1445,7 @@ pub fn build_section_geometry(json: &str) -> Result<String, JsValue> {
         Rhs {
             b: f64, h: f64, t: f64,
             #[serde(default)] corner_radius: f64,
+            #[serde(default)] inner_radius: Option<f64>,
             #[serde(default)] arc_segments: Option<usize>,
             #[serde(default)] profile_id: Option<String>,
             #[serde(default)] standard: Option<String>,
@@ -1456,6 +1495,11 @@ pub fn build_section_geometry(json: &str) -> Result<String, JsValue> {
             cat::ipn_section(h, b, tw, tf, segs(arc_segments)?,
                 catalogue_source(profile_id, standard, "DIN 1025-1", "ipn"))
         }
+        Request::TaperedI { h, b, tw, tf, slope, root_radius, toe_radius, taper_ref,
+                            arc_segments, profile_id, standard } => {
+            cat::tapered_i_section(h, b, tw, tf, slope, root_radius, toe_radius, taper_ref,
+                segs(arc_segments)?, catalogue_source(profile_id, standard, "tapered I", "tapered-i"))
+        }
         Request::Upn { h, b, tw, tf, arc_segments, profile_id, standard } => {
             cat::upn_section(h, b, tw, tf, segs(arc_segments)?,
                 catalogue_source(profile_id, standard, "DIN 1025-5", "upn"))
@@ -1474,8 +1518,8 @@ pub fn build_section_geometry(json: &str) -> Result<String, JsValue> {
                 taper_ref.unwrap_or(tw + (b - tw) / 2.0), segs(arc_segments)?,
                 catalogue_source(profile_id, standard, "IRAM-IAS U 500-509-4", "channel"))
         }
-        Request::Rhs { b, h, t, corner_radius, arc_segments, profile_id, standard } => {
-            cat::rectangular_hollow_rounded(b, h, t, corner_radius, segs(arc_segments)?,
+        Request::Rhs { b, h, t, corner_radius, inner_radius, arc_segments, profile_id, standard } => {
+            cat::rectangular_hollow_radii(b, h, t, corner_radius, inner_radius, segs(arc_segments)?,
                 catalogue_source(profile_id, standard, "IRAM-IAS U 500-218", "rhs"))
         }
         Request::Custom { outer, holes } => cat::custom(outer, holes),
@@ -1650,10 +1694,20 @@ pub fn check_masonry_members(json: &str) -> Result<String, JsValue> {
 
 #[wasm_bindgen]
 pub fn check_ec3_members(json: &str) -> Result<String, JsValue> {
-    let input: postprocess::ec3_check::Ec3CheckInput = serde_json::from_str(json)
+    let input: postprocess::ec3_check::Ec3TracedInput = serde_json::from_str(json)
         .map_err(|e| JsValue::from_str(&format!("Parse error: {}", e)))?;
-    let results = postprocess::ec3_check::check_ec3_members(&input);
+    let results = postprocess::ec3_check::check_ec3_members_traced(&input);
     to_json(&results)
+}
+
+/// The elastic critical factor of a tee or an angle member under its forces, by the member
+/// buckling eigenproblem (`postprocess::member_buckling`), in its least favourable orientation.
+#[wasm_bindgen]
+pub fn open_member_buckling(json: &str) -> Result<String, JsValue> {
+    let input: postprocess::member_buckling::OpenMemberInput = serde_json::from_str(json)
+        .map_err(|e| JsValue::from_str(&format!("Parse error: {}", e)))?;
+    let result = postprocess::member_buckling::open_member_buckling(&input).map_err(|e| JsValue::from_str(&e))?;
+    to_json(&result)
 }
 
 /// Batched CIRSOC 201 beam-section flexure and shear; layout in

@@ -132,6 +132,7 @@
   .to-cell {
     fill: #e8edf2;
   }
+  :global(:root[data-theme='light']) .to-cell { fill: #1c2a36; }
   .to-sym {
     stroke: var(--lp-accent);
     stroke-width: 0.8;

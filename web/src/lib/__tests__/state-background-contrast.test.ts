@@ -366,7 +366,7 @@ describe('the steel surfaces, for the record', () => {
     // proposal is trying to reach for the older surfaces.
     for (const f of [
       'components/pro/steel/GradePickerPanel.svelte',
-      'components/pro/generators/ProfileSelectorPanel.svelte',
+      'components/pro/section/ProfileTableBrowser.svelte',
     ]) {
       const src = read(f);
       const styleBlock = src.slice(src.indexOf('<style>'));

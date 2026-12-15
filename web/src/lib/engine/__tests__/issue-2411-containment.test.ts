@@ -129,7 +129,7 @@ it('#2411 refuses a start couple with conflicting nonzero aliases on a short pro
 
 it('#2411 refuses a short-projection interior couple even when the solve cuts the member there', () => {
   const { member } = verticalMember(1, { mz: couple });
-  modelStore.model.loads.push({
+  modelStore.model.loads = modelStore.model.loads.concat({
     type: 'pointOnElement3d',
     data: { id: 2, elementId: member, a: 1, py: 0, pz: 1, frame: 'global', caseId: source.id },
   });

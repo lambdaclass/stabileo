@@ -81,19 +81,18 @@ test.describe('@smoke project regulations — code-neutral roles', () => {
     // label-distinguishability invariant it used to guard is now covered by R1 (no duplicate
     // labels) plus the unit gate over the whole catalogue.
     await openRegulations(page);
-    const opts = await page.getByTestId('role-select-concrete').locator('option').allInnerTexts();
+    const opts = await page.getByTestId('role-select-concrete').locator('option:not([disabled])').allInnerTexts();
     const trimmed = opts.map((s) => s.trim());
     expect(trimmed).toContain('CIRSOC 201 (2025)');
-    expect(trimmed).not.toContain('CIRSOC 201 (2005)');
+    expect(trimmed.some((o) => o.startsWith('CIRSOC 201 (2005)'))).toBe(false);
   });
 
   test('R1c — the withdrawn edition is EXPLAINED, not silently missing', async ({ pro: page }) => {
     // A user looking for 2005 must learn why it is gone and what would bring it back,
     // rather than concluding the option was lost or the product will never support it.
     await openRegulations(page);
-    const panel = page.getByTestId('unavailable-editions');
-    await expect(panel).toBeVisible();
-    await panel.locator('summary').click();
+    await expect(page.getByTestId('role-select-concrete').locator('option[value="cirsoc-2005"]')).toBeDisabled();
+    await page.getByTestId('role-info-concrete').locator('summary').click();
     const row = page.getByTestId('unavailable-cirsoc-2005');
     await expect(row).toBeVisible();
     await expect(row).toContainText('CIRSOC 201 (2005)');
@@ -104,14 +103,15 @@ test.describe('@smoke project regulations — code-neutral roles', () => {
   });
 
   test('R1d — 2005 cannot be applied even by driving the select directly', async ({ pro: page }) => {
-    // Defence in depth: the option is absent from the DOM, so selecting it is impossible.
+    // Defence in depth: the option is listed disabled, so selecting it is impossible.
     await openRegulations(page);
     const sel = page.getByTestId('role-select-concrete');
-    await expect(sel.locator('option[value="cirsoc-2005"]')).toHaveCount(0);
+    await expect(sel.locator('option[value="cirsoc-2005"]')).toBeDisabled();
+    await expect(sel.selectOption('cirsoc-2005', { timeout: 2_000 })).rejects.toThrow();
     // The applied binding stays on the edition in force.
-    await expect(page.getByTestId('role-state-concrete')).toBeVisible();
     const advanced = page.getByTestId('role-concrete').locator('details.advanced');
     await advanced.locator('summary').click();
+    await expect(page.getByTestId('role-state-concrete')).toBeVisible();
     await expect(page.getByTestId('role-concrete')).toContainText('2025');
   });
 
@@ -187,6 +187,7 @@ test.describe('@smoke project regulations — code-neutral roles', () => {
 
   test('R4 — aggregate size is NOT owned here; it points at Materials', async ({ pro: page }) => {
     await openRegulations(page);
+    await page.getByTestId('role-info-concrete').locator('summary').click();
     const x = page.getByTestId('aggregate-crossref');
     await expect(x).toBeVisible();
     await expect(x).toContainText(/property of the mix/i);

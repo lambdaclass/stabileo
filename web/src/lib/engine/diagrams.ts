@@ -32,7 +32,7 @@ type PlanarForces = {
   distributedLoadsX?: Array<{ qI: number; qJ: number; a: number; b: number }>;
 };
 
-function planarCurve(kind: PlanarKind, ef: PlanarForces) {
+export function planarCurve(kind: PlanarKind, ef: PlanarForces) {
   const { length } = ef;
   const points = [...(ef.pointLoads ?? [])].sort((a, b) => a.a - b.a);
   if (kind === 'axial') {
@@ -230,4 +230,23 @@ export function computeDisplacementAt(
     throw new Error('Member displacement recovery did not return finite displacement and rotation.');
   }
   return sample;
+}
+
+export function envelopeExtrema(data?: { elements: { elementId: number; tPositions: number[]; posValues: number[]; negValues: number[] }[] }) {
+  const ranges = new Map<number, { minValue: number; maxValue: number }>();
+  for (const { elementId, tPositions, posValues, negValues } of data?.elements ?? []) {
+    if (!Array.isArray(tPositions) || !Array.isArray(posValues) || !Array.isArray(negValues) ||
+        tPositions[0] !== 0 || tPositions.at(-1) !== 1 ||
+        tPositions.length !== posValues.length || tPositions.length !== negValues.length) continue;
+    let maxValue = 0, minValue = 0;
+    const valid = tPositions.every((station, i) => {
+      const positive = posValues[i], negative = negValues[i];
+      if (!Number.isFinite(station) || (i > 0 && station < tPositions[i - 1]!) || !Number.isFinite(positive) || !Number.isFinite(negative) || positive < 0 || negative > 0) return false;
+      maxValue = Math.max(maxValue, positive);
+      minValue = Math.min(minValue, negative);
+      return true;
+    });
+    if (valid) ranges.set(elementId, { maxValue, minValue });
+  }
+  return ranges;
 }

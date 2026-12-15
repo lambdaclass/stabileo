@@ -5,6 +5,7 @@ import { extractGoverningDemands, type ElementStationResult } from '../station-d
 import { profileByName, profileToSectionFull } from '../../data/steel-profiles';
 import { momentGradient } from '../steel/moment-gradient';
 import type { AnalysisResults3D } from '../types-3d';
+import { elementFlanges } from '../steel/flange-bracing';
 
 const section = { ...profileToSectionFull(profileByName('IPE 300')!), fabrication: 'rolled' as const };
 const steel = { fy: 250, fu: 400, e: 200000 };
@@ -84,6 +85,6 @@ it('#2080 the model verification entry point uses the bottom flange window', () 
   const raw = { elementForces: [ef], displacements: [], reactions: [] } as unknown as AnalysisResults3D;
   const sd = new Map([[1, extractGoverningDemands(stations)]]);
   const actual = runSteelVerification(raw, model as never, sd, new Map([[1, stations]]))[0]!;
-  const own = checkDeclaredSteelMember(1, demand(), section, steel, { L: 16, Lb: 16, LbNeg: 8, bracing: { bottom: [8] } })!;
+  const own = checkDeclaredSteelMember(1, demand(), section, steel, { L: 16, Lb: 16, LbNeg: 8, flanges: elementFlanges(16, 16, { bottom: [8] }) })!;
   expect(actual.flexureZ.phiMn).toBe(own.flexureZ.phiMn);
 });
