@@ -642,8 +642,8 @@ mod tests {
         assert!((peak.load_factor - expected).abs() < tolerance, "{} vs {expected}", peak.load_factor);
         assert_eq!(peak.step as u64, data["regression"]["firstPeakStep"].as_u64().unwrap());
         let published = data["reference"]["load"].as_f64().unwrap();
-        let percent = 100.0 * (peak.load_factor / published - 1.0);
-        assert_eq!(percent.round() as i32, 2, "published reading {published} kN, computed {} kN", peak.load_factor);
+        let uncertainty = data["reference"]["uncertainty"].as_f64().unwrap();
+        assert!((peak.load_factor - published).abs() <= uncertainty, "published reading {published} ± {uncertainty} kN, computed {} kN", peak.load_factor);
         assert!(followed.final_load_factor < 0.5 * peak.load_factor);
     }
 
