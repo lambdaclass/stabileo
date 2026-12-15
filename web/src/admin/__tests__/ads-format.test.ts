@@ -10,7 +10,9 @@ describe('ads formatting', () => {
   });
 
   it('words where an account came from and what asked for it', () => {
-    expect(channelLabel('tiktok')).toBe('tiktok');
+    expect(channelLabel('tiktok')).toBe('TikTok');
+    expect(channelLabel('x')).toBe('X');
+    expect(channelLabel('billboard')).toBe('billboard');
     expect(triggerLabel('gate.save')).not.toBe('gate.save');
     expect(triggerLabel('register.hero')).not.toBe('register.hero');
     expect(triggerLabel('something_new')).toBe('something_new');

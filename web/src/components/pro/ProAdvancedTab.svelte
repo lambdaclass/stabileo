@@ -6,7 +6,11 @@
   import KnownIssueResult from "../KnownIssueResult.svelte";
   import { knownIssueResultDisposition } from '../../lib/engine/known-issues';
   import Hint from './Hint.svelte';
-  import { centerlineInput, dynamicInput } from '../../lib/store/dynamic-input';
+  import { centerlineInput, meshedCenterlineInput, meshedDynamicInput } from '../../lib/store/dynamic-input';
+  import { onMembers, onMemberNodes } from '../../lib/engine/eigen-mesh';
+  import EigenDivisionsPicker from '../advanced/EigenDivisionsPicker.svelte';
+  import { eigenDivisionsOf, EIGEN_DIVISIONS_RECOMMENDED, type EigenDivisions } from '../../lib/engine/analysis-settings';
+  import type { Subdivision } from '../../lib/model/edit/analysis-subdivision';
   import { previewCodeSpectrum, spectrumFromProject } from '../../lib/store/spectrum-preview';
   import { lateralPatternLoads } from '../../lib/engine/pushover-pattern';
   import { incrementalOutcome, convergedPercent } from '../../lib/engine/incremental-outcome';
@@ -167,6 +171,10 @@
       default: return '';
     }
   }
+  const eigenDivisions = $derived(eigenDivisionsOf(modelStore.analysis));
+  function setEigenDivisions(n: EigenDivisions) {
+    if (n !== eigenDivisions) modelStore.setAnalysis({ eigenDivisions: n === EIGEN_DIVISIONS_RECOMMENDED ? undefined : n });
+  }
   const runStamp = (a: ProAnalysis) => `${modelStamp()}|${settingsKey(a)}`;
   let stamps = $state<Partial<Record<ProAnalysis, string>>>({});
   let ranWith = $state<Partial<Record<Sourced, string>>>({});
@@ -235,10 +243,10 @@
    * One builder for modal, spectral, time history and harmonic, so the four cannot disagree
    * about how heavy the structure is.
    */
-  function buildDynamicInput(): { input: any; densities: Map<number, number> } {
-    const d = dynamicInput();
+  function buildDynamicInput(): { input: any; densities: Map<number, number>; sub: Subdivision } {
+    const d = meshedDynamicInput();
     proAnalyses.massReport = d.report;
-    return { input: d.input, densities: d.densities };
+    return { input: d.input, densities: d.densities, sub: d.sub };
   }
 
   /**
@@ -345,17 +353,17 @@
     solving = true;
     modalElapsed = null;
     try {
-      const { input, densities } = buildDynamicInput();
+      const { input, densities, sub } = buildDynamicInput();
       let res: any;
       const t0 = performance.now();
       modalConstrained = (input.constraints?.length ?? 0) > 0;
       modalAutoSummary = null;
       if (modalAuto && !modalConstrained) {
-        const r = modalUntilMass((n) => wasmModal3D(input, densities, n), numModes);
+        const r = modalUntilMass((n) => onMembers(wasmModal3D(input, densities, n), sub), numModes);
         res = r.result;
         if (typeof res !== 'string') modalAutoSummary = { kind: 'mass', reached: r.reached, modes: r.modes, x: r.x, y: r.y };
       } else {
-        res = wasmModal3D(input, densities, numModes);
+        res = onMembers(wasmModal3D(input, densities, numModes), sub);
         if (modalAuto) modalAutoSummary = { kind: 'constrained' };
       }
       const elapsed = performance.now() - t0;
@@ -424,10 +432,11 @@
     solving = true;
     bucklingElapsed = null;
     try {
-      const input = sourcedInput('buckling', { caseDisplacements: false });
+      const meshed = meshedCenterlineInput();
+      const input = withLoadSource({ ...modelStore.model, ...meshed.sub.model } as never, meshed.input, loadSources.buckling, uiStore.includeSelfWeight, uiStore.axisConvention3D === 'leftHand');
       let res: any;
       const t0 = performance.now();
-      res = wasmBuckling3D(input, numBucklingModes);
+      res = onMembers(wasmBuckling3D(input, numBucklingModes), meshed.sub);
       const elapsed = performance.now() - t0;
       if (typeof res === 'string') { forgetBuckling(); solveError = tp('adv.failed', { analysis: t('adv.name.buckling'), error: eigenRefusalText(errorText(res, t('pro.unknownError')), t) }); solving = false; return; }
       const containment = knownIssueResultDisposition(res);
@@ -477,14 +486,14 @@
       const responseNodeId = harmNodeId ?? defaultFreeNode();
       if (responseNodeId == null) throw new Error(t('advanced.emptyModel'));
       const t0 = performance.now();
-      const res = await solveHarmonic3DAsync({
+      const res = onMemberNodes(await solveHarmonic3DAsync({
         solver: input,
         densities,
         frequencies,
         dampingRatio: damping,
         responseNodeId,
         responseDof: direction.toLowerCase(),
-      });
+      }), dyn.sub);
       if (at !== runStamp('harmonic')) { harmError = t('proAnalysis.discardedStale'); harmRunning = false; return; }
       harmonicElapsed = performance.now() - t0;
       harmResult = res;
@@ -691,6 +700,10 @@
 
 </script>
 
+{#snippet divisions()}
+  <div class="adv-divisions"><EigenDivisionsPicker value={eigenDivisions} onchange={setEigenDivisions} usedBy /></div>
+{/snippet}
+
 {#snippet loadPicker(a: Sourced)}
   <label class="adv-label">{t('proAnalysis.loads')}:
     <select class="adv-sel" bind:value={loadSources[a]} data-testid="adv-load-source">
@@ -747,6 +760,7 @@
           <label class="adv-check"><input type="checkbox" bind:checked={modalAuto} data-testid="modal-auto" /> {t('pro.modalAuto')}</label>
           <button class="adv-link" onclick={() => proAnalyses.openMassAndSpectra()} title={t('proAnalysis.massFromLoads')} data-testid="adv-open-mass">{t('proAnalysis.massAndSpectra')} →</button>
         </div>
+        {@render divisions()}
         <button class="adv-run-btn" onclick={handleModal} disabled={!hasModel || solving} data-testid="adv-run-modal">{t('pro.adv.modal')}</button>
       </div>
       {#if diaphragmCount > 0}<p class="adv-hint" data-testid="adv-diaphragms">{tp('pro.diaphragmsFromModel', { n: diaphragmCount })}</p>{/if}
@@ -794,6 +808,7 @@
           {#if fromProject}· {t('spectral.fromProject')}{/if}
         {/if}
       </div>
+      {@render divisions()}
       </div>
       <TimeHistoryPanel {buildDynamicInput} disabled={!hasModel || solving || !wasmAvailable} onError={(m) => (solveError = m)}
         spectrumSa={isBlocked(codeSpectrum) ? null : (T) => spectralOrdinate(T, codeSpectrum as never)} />
@@ -814,6 +829,7 @@
             </select>
           </label>
         </div>
+        {@render divisions()}
         <button class="adv-run-btn" onclick={handleHarmonic} disabled={!hasModel || harmRunning || !wasmAvailable} data-testid="adv-run-harmonic">{harmRunning ? t('pro.solving') : t('pro.runHarmonic')}</button>
         {#if harmRunning}<span class="adv-hint" data-testid="harmonic-running">{t('proAnalysis.runningInBackground')}</span>{/if}
       {#if harmError}<div class="adv-error" data-testid="harmonic-error">{localizeEngineText(harmError)}</div>{/if}
@@ -854,6 +870,7 @@
           </label>
           {@render loadPicker('buckling')}
         </div>
+        {@render divisions()}
         <button class="adv-run-btn" onclick={handleBuckling} disabled={!hasModel || solving || !!sourceIssue('buckling')} data-testid="adv-run-buckling">{t('pro.adv.buckling')}</button>
       </div>
       <Hint text={t('adv.help.buckling')} />
@@ -1055,6 +1072,7 @@
 </div>
 
 <style>
+  .adv-divisions { margin: 0.35rem 0; max-width: 22rem; }
   /*
    * One look for every analysis, and for the panels it embeds (time history, staged construction,
    * load trains): the analyses as one segmented control, what the analysis computes first, its
