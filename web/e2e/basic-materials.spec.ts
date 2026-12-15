@@ -18,10 +18,62 @@ function materials(page: Page): Promise<Mat[]> {
 
 async function displacements(page: Page) {
   await page.evaluate(() => window.__stabileoActions.solve());
-  return page.evaluate(() => window.__stabileo.nodeIds().map((id) => window.__stabileo.nodeDisplacement(id)!));
+  return page.evaluate(() => window.__stabileo.nodeIds().map(id => {
+    const displacement = window.__stabileo.nodeDisplacement(id);
+    if (!displacement) throw Error(`Missing displacement for node ${id}`);
+    return { id, ...displacement };
+  }));
 }
 
 test.describe('@smoke materials typed by hand in Basic', () => {
+  test('explains each excluded material value and accepts both ends of the usable Poisson range', async ({ page }) => {
+    await openPortal(page);
+    await page.getByTestId('rb-cmd-materials').click();
+    await page.getByTestId('mat-new').click();
+    await page.getByTestId('mat-invent-tab').click();
+    await page.getByTestId('mat-form-extra-summary').click();
+    const save = page.getByTestId('mat-form-save');
+    const problem = page.getByTestId('mat-form-problem');
+    for (const [field, invalid, valid, message] of [
+      ['e', '0', '200000', 'E must be greater than zero.'],
+      ['nu', '-1', '-0.99', 'Poisson’s ratio must be strictly between −1 and 0.5. At −1 the shear modulus is undefined, and at 0.5 the bulk modulus is undefined. Beyond those limits the respective modulus is negative.'],
+      ['nu', '0.5', '0.49', 'Poisson’s ratio must be strictly between −1 and 0.5. At −1 the shear modulus is undefined, and at 0.5 the bulk modulus is undefined. Beyond those limits the respective modulus is negative.'],
+      ['nu', '3', '0.49', 'Poisson’s ratio must be strictly between −1 and 0.5. At −1 the shear modulus is undefined, and at 0.5 the bulk modulus is undefined. Beyond those limits the respective modulus is negative.'],
+      ['rho', '-1', '0', 'The unit weight cannot be negative.'],
+      ['fy', '0', '1', 'fy is optional, but if it is stated it must be greater than zero.'],
+      ['fy', '-1', '', 'fy is optional, but if it is stated it must be greater than zero.'],
+      ['alpha', '1000', '999', 'Enter a finite thermal expansion coefficient in 10⁻⁶/°C (−1000 < α < 1000).'],
+      ['alpha', '-1000', '-999', 'Enter a finite thermal expansion coefficient in 10⁻⁶/°C (−1000 < α < 1000).'],
+      ['alpha', 'Infinity', '0', 'Enter a finite thermal expansion coefficient in 10⁻⁶/°C (−1000 < α < 1000).'],
+    ]) {
+      const input = page.getByTestId('mat-form-' + field);
+      await input.fill(invalid);
+      await expect(problem).toHaveText(message);
+      await expect(save).toBeDisabled();
+      await input.fill(valid);
+      await expect(problem).toHaveCount(0);
+      await expect(save).toBeEnabled();
+    }
+  });
+
+  for (const micro of [-5, 0]) {
+    test(`saves and reopens a Basic material with alpha ${micro}`, async ({ page }) => {
+      await openPortal(page);
+      await page.getByTestId('rb-cmd-materials').click();
+      const id = (await materials(page))[0]!.id;
+      await page.getByTestId(`mat-edit-${id}`).click();
+      await page.getByTestId('mat-form-extra-summary').click();
+      await expect(page.getByTestId('mat-form-alpha')).toHaveAttribute('inputmode', 'text');
+      await page.getByTestId('mat-form-alpha').fill('1000');
+      await expect(page.getByTestId('mat-form-save')).toBeDisabled();
+      await page.getByTestId('mat-form-alpha').fill(String(micro));
+      await page.getByTestId('mat-form-save').click();
+      const reopened = await page.evaluate(() => window.__stabileoActions.loadProject(JSON.parse(window.__stabileo.serializeProject())));
+      expect(reopened).toBe(true);
+      expect((await materials(page)).find(m => m.id === id)?.alpha).toBe(micro * 1e-6);
+    });
+  }
+
   test('a new material with half the E doubles every displacement', async ({ page }) => {
     await openPortal(page);
     const members = await page.evaluate(() => window.__stabileo.elementIds());
@@ -42,6 +94,8 @@ test.describe('@smoke materials typed by hand in Basic', () => {
     await expect(form).toBeVisible();
     await expect(page.locator('.preset-list')).toHaveCount(0);
     await page.getByTestId('mat-form-name').fill('Half stiffness');
+    await page.getByTestId('mat-form-name').dispatchEvent('keydown', { key: 'Escape', isComposing: true });
+    await expect(page.getByTestId('mat-form-name')).toHaveValue('Half stiffness');
     await page.getByTestId('mat-form-e').fill('0');
     await expect(page.getByTestId('mat-form-problem')).toBeVisible();
     await expect(page.getByTestId('mat-form-save')).toBeDisabled();
@@ -74,9 +128,11 @@ test.describe('@smoke materials typed by hand in Basic', () => {
     await page.getByTestId('dt-tab-elements').click();
     for (const id of members) await page.getByTestId(`elem-material-${id}`).selectOption(String(created.id));
     const after = await displacements(page);
-    for (const [i, d] of after.entries()) {
-      expect(d.ux).toBeCloseTo(2 * before[i]!.ux, 9);
-      expect(d.uz).toBeCloseTo(2 * before[i]!.uz, 9);
+    const byId = new Map(after.map(d => [d.id, d]));
+    expect([...byId.keys()].sort()).toEqual(before.map(d => d.id).sort());
+    for (const d of before) {
+      expect(byId.get(d.id)!.ux).toBeCloseTo(2 * d.ux!, 9);
+      expect(byId.get(d.id)!.uz).toBeCloseTo(2 * d.uz!, 9);
     }
   });
 });
@@ -89,9 +145,17 @@ for (const [width, height] of [[390, 844], [360, 740]] as const) {
       await openPortal(page);
       await page.getByTestId('rb-cmd-model').tap();
       await page.getByTestId('dt-tab-materials').tap();
-      const rowButtons = await page.locator('[data-testid^=mat-row-] button').evaluateAll((els) =>
-        els.map((e) => { const r = e.getBoundingClientRect(); return Math.min(r.width, r.height); }));
-      expect(Math.min(...rowButtons)).toBeGreaterThanOrEqual(44);
+      const rows = await page.locator('[data-testid^=mat-row-]').all();
+      expect(rows.length).toBeGreaterThan(0);
+      for (const row of rows) {
+        const id = (await row.getAttribute('data-testid'))!.slice('mat-row-'.length);
+        for (const action of ['edit', 'delete']) {
+          const button = row.getByTestId(`mat-${action}-${id}`);
+          await expect(button).toBeVisible();
+          const bounds = (await button.boundingBox())!;
+          expect(Math.min(bounds.width, bounds.height)).toBeGreaterThanOrEqual(44);
+        }
+      }
 
       await page.getByTestId('mat-new').tap();
       const tab = page.getByTestId('mat-invent-tab');

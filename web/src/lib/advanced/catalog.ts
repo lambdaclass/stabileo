@@ -8,6 +8,8 @@
  * matched as typed (accents, case and Greek letters are folded by the search).
  */
 
+import { tools } from '../features';
+
 export type AdvGroupId = 'analysis' | 'moving' | 'sections' | 'explore' | 'learn';
 
 export const ADV_GROUPS: readonly AdvGroupId[] = ['analysis', 'moving', 'sections', 'explore', 'learn'];
@@ -99,11 +101,11 @@ export const ADV_FUNCTIONS: readonly AdvFunction[] = [
     steps: [], requires: { model: true, results: true },
     keywords: ['stress', 'tensión', 'tensiones', 'tensão', 'Spannung', 'contrainte', 'gerilme', 'feszültség', '应力', 'σ', 'sigma', 'τ', 'tau', 'Navier', 'Jourawski', 'Zhuravskii', 'shear flow', 'flujo de corte', 'neutral axis', 'eje neutro', 'von Mises', 'Tresca', 'section', 'sección', 'normal stress', 'tensión normal', 'shear stress', 'tensión tangencial'],
   },
-  {
+  ...((typeof __PUBLIC_FEATURES_COMPILED__ !== 'undefined' ? __PUBLIC_FEATURES__.tools : typeof __PUBLIC_FEATURES__ === 'undefined' || __PUBLIC_FEATURES__.tools) ? [{
     id: 'mohr', group: 'sections', titleKey: 'advanced.mohr', helpKey: 'advHelp.mohr.text', thumb: 'mohr', feature: 'tools',
     steps: [], requires: {},
     keywords: ['Mohr', 'círculo de Mohr', 'Mohr circle', 'círculo', 'Mohrscher Kreis', 'cercle de Mohr', 'Mohr çemberi', 'Mohr-kör', '莫尔圆', 'principal stresses', 'tensiones principales', 'σ1', 'σ2', 'τmax', 'stress state', 'estado tensional', 'θ', 'theta', 'plane stress', 'estado plano'],
-  },
+  } satisfies AdvFunction] : []),
   {
     id: 'cirsocFlex', group: 'sections', titleKey: 'flex.title', helpKey: 'advHelp.cirsocFlex.text', thumb: 'concrete', beta: true,
     steps: [], requires: {},
@@ -154,7 +156,12 @@ export const ADV_FUNCTIONS: readonly AdvFunction[] = [
 const BY_ID = new Map(ADV_FUNCTIONS.map((f) => [f.id, f]));
 
 export function advFunction(id: string): AdvFunction | undefined {
-  return BY_ID.get(id);
+  const fn = BY_ID.get(id);
+  return fn && offered(fn) ? fn : undefined;
+}
+
+export function offered(fn: AdvFunction): boolean {
+  return fn.feature !== 'tools' || tools();
 }
 
 export function functionsIn(group: AdvGroupId, offered: (f: AdvFunction) => boolean = () => true): AdvFunction[] {
@@ -172,12 +179,36 @@ export function linkedMethods(): string[] {
   return [...new Set(ADV_FUNCTIONS.flatMap((f) => f.steps))];
 }
 
-export type AdvUnavailable = 'plane' | 'model' | 'results';
+export type AdvUnavailable = 'plane' | 'model' | 'results' | 'plastic';
 
-/** Why a function cannot run on this model, or null. `results` is advisory: opening still says so. */
-export function unavailable(f: AdvFunction, state: { is3D: boolean; members: number; solved: boolean }): AdvUnavailable | null {
+export type PlasticRelease = 'certified' | 'withheld' | 'unchecked';
+
+export const plasticWithheld = (release: PlasticRelease): boolean => release === 'withheld';
+
+export interface AdvModelState {
+  is3D: boolean;
+  members: number;
+  solved: boolean;
+  plastic?: () => PlasticRelease;
+}
+
+/** Why a function cannot run on this model, or null. `results` is advisory: opening still says so. Plastic is withheld unless `plastic` answers otherwise. */
+export function unavailable(f: AdvFunction, state: AdvModelState): AdvUnavailable | null {
   if (f.requires.plane && state.is3D) return 'plane';
   if (f.requires.model && state.members === 0) return 'model';
+  if (f.id === 'plastic' && plasticWithheld(state.plastic?.() ?? 'withheld')) return 'plastic';
   if (f.requires.results && !state.solved) return 'results';
   return null;
 }
+
+export function refusal(f: AdvFunction, state: AdvModelState): Exclude<AdvUnavailable, 'plastic'> | null {
+  const why = unavailable(f, state);
+  return why === 'plastic' ? null : why;
+}
+
+export const unavailableReasonKey = {
+  plastic: 'knownIssue.PL-2D-INVARIANCE',
+  plane: 'advanced.only2d',
+  model: 'advCat.req.model',
+  results: 'advanced.calculateFirst',
+} as const;

@@ -1,0 +1,52 @@
+{
+  "id": "plate-mesh-shared-edges",
+  "date": "2026-11-27",
+  "prs": [
+    1928,
+    2365
+  ],
+  "area": "analysis",
+  "when": {
+    "all": [
+      "physicalPlateDefinitions"
+    ]
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-plate-build-and-schedules.md",
+    "heading": "Shared edges of declared plates"
+  },
+  "title": {
+    "en": "Shared edges of declared plates",
+    "es": "Bordes compartidos de placas",
+    "pt": "Bordas compartilhadas de placas",
+    "de": "Gemeinsame Plattenränder",
+    "fr": "Bords communs des plaques",
+    "tr": "Plakların ortak kenarları",
+    "zh": "板的共用边",
+    "hu": "Lemezek közös peremei",
+    "ar": "الحواف المشتركة بين البلاطات",
+    "hi": "प्लेटों के साझा किनारे",
+    "id": "Tepi bersama antarpelat",
+    "it": "Bordi comuni tra piastre",
+    "ja": "隣接プレートの共有辺",
+    "ko": "인접 판의 공유 모서리",
+    "ru": "Общие края плит"
+  },
+  "explanation": {
+    "en": "An integration build could mesh adjoining plates with different nodes on the shared edge. Remesh them and check their connection before solving.",
+    "es": "Una compilación de integración podía mallar placas contiguas con nodos distintos en el borde común. Vuelva a mallarlas y compruebe la conexión antes del análisis.",
+    "pt": "Uma versão de integração podia gerar malhas de placas adjacentes com nós diferentes na borda comum. Gere as malhas novamente e verifique a ligação antes da análise.",
+    "de": "Ein Integrationsbuild konnte benachbarte Platten mit verschiedenen Knoten am gemeinsamen Rand vernetzen. Vernetzen Sie die Platten erneut und prüfen Sie die Verbindung vor der Berechnung.",
+    "fr": "Une version d’intégration pouvait mailler des plaques adjacentes avec des nœuds distincts sur leur bord commun. Refaites le maillage et vérifiez la liaison avant le calcul.",
+    "tr": "Bir entegrasyon sürümü, bitişik plakların ortak kenarında farklı ağ düğümleri oluşturabiliyordu. Ağı yeniden oluşturup analizden önce bağlantıyı kontrol edin.",
+    "zh": "某个集成版本可能在相邻板的共用边上生成不同的节点。请重新划分网格并在求解前检查连接。",
+    "hu": "Egy integrációs változat eltérő csomópontokat hozhatott létre a szomszédos lemezek közös peremén. Hálózza újra a lemezeket és számítás előtt ellenőrizze a kapcsolatot.",
+    "ar": "قد تحمل الحافة المشتركة عقدا مختلفة. أعد تشبيك البلاطتين وتحقق من الاتصال قبل الحل.",
+    "hi": "साझे किनारे पर अलग नोड बन सकते थे। दोनों प्लेटों का जाल फिर बनाएँ और हल से पहले जुड़ाव जाँचें।",
+    "id": "Tepi bersama dapat memiliki simpul berbeda. Buat ulang mesh pelat dan periksa sambungan sebelum analisis.",
+    "it": "Sul bordo comune potevano risultare nodi distinti. Rigenerare la mesh e verificare la connessione prima dell’analisi.",
+    "ja": "共有辺に別々の節点ができる場合がありました。再分割して解析前に接続を確認してください。",
+    "ko": "공유 변에 서로 다른 절점이 생길 수 있었습니다. 메시를 다시 만들고 해석 전에 연결을 확인하세요.",
+    "ru": "На общем краю могли оказаться разные узлы. Перестройте сетку и проверьте соединение перед расчётом."
+  }
+}

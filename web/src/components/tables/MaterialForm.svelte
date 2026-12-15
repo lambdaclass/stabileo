@@ -4,7 +4,7 @@
   import { t } from '../../lib/i18n';
   import QuantityInput from '../pro/loads/QuantityInput.svelte';
   import { fmtQ, unitQ } from '../../lib/store/display-units.svelte';
-  import { thermalAlphaOf } from '../../lib/engine/thermal-alpha';
+  import { thermalAlphaForDisplay } from '../../lib/engine/thermal-alpha';
   import {
     readCustomMaterial, customMaterialForm, saveCustomMaterial, type CustomMaterialForm,
   } from '../../lib/material/custom-material';
@@ -29,8 +29,8 @@
     e: badE !== null ? null : form.e,
     rho: badRho !== null ? null : form.rho,
     fy: badFy !== null ? -1 : form.fy,
-  }));
-  const familyAlpha = $derived(String(+(thermalAlphaOf({ e: form.e ?? undefined, gradeId: stored?.gradeId }) * 1e6).toPrecision(3)));
+  }, stored));
+  const familyAlpha = $derived(String(+(thermalAlphaForDisplay({ e: form.e ?? undefined, gradeId: stored?.gradeId }) * 1e6).toPrecision(3)));
   const extraSummary = $derived(
     `fy ${form.fy !== null ? `${fmtQ(form.fy, 'stress')} ${unitQ('stress')}` : '—'} · α ${form.alpha.trim() || familyAlpha}·10⁻⁶/°C`,
   );
@@ -47,6 +47,7 @@
 
   function keydown(e: KeyboardEvent) {
     e.stopPropagation();
+    if (e.isComposing) return;
     if (e.key === 'Escape') { e.preventDefault(); onDone(null); }
   }
 </script>
@@ -90,7 +91,7 @@
     <p class="note">{t('matEdit.fyHelp')}</p>
     <label class="row">
       <span class="lbl">{t('matEdit.alpha')} <i>α</i></span>
-      <span class="q"><input class="field" type="text" inputmode="decimal" placeholder={familyAlpha} bind:value={form.alpha} data-testid="mat-form-alpha" /><span class="unit">10⁻⁶/°C</span></span>
+      <span class="q"><input class="field" type="text" inputmode="text" placeholder={familyAlpha} bind:value={form.alpha} data-testid="mat-form-alpha" /><span class="unit">10⁻⁶/°C</span></span>
     </label>
     <p class="note">{t('materials.alphaHelp')}</p>
   </details>

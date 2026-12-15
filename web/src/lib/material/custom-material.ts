@@ -1,4 +1,7 @@
 /** The rules and reason keys must stay those of PRO's `CustomMaterialPanel.svelte` and `materials.alphaInvalid`. */
+import { t } from '../i18n';
+import { isValidThermalAlpha } from '../engine/thermal-alpha';
+import { yieldExceedsUltimate } from './strength-limit';
 import { parseDecimal } from '../utils/numeric-input';
 import { modelStore, type Material } from '../store/model.svelte';
 import { toMaterialFields, type MaterialChoice } from './material-choice';
@@ -23,24 +26,37 @@ export type CustomMaterialRead =
   | { ok: true; choice: CustomMaterialChoice }
   | { ok: false; reasonKey: string };
 
-export const ALPHA_MAX_PER_MILLION = 100;
+export function alphaField(alpha: number | undefined): string {
+  return alpha === undefined ? '' : String(alpha * 1e6);
+}
 
-export function readCustomMaterial(form: CustomMaterialForm): CustomMaterialRead {
+export function readAlpha(raw: string, stored?: number): number | null | undefined {
+  if (!raw.trim()) return undefined;
+  const value = parseDecimal(raw);
+  if (value === null) return null;
+  const alpha = stored !== undefined && Number.isFinite(stored) && raw === alphaField(stored) ? stored : value * 1e-6;
+  return isValidThermalAlpha(alpha) ? alpha : null;
+}
+
+type StoredStrength = Pick<Material, 'fu' | 'gradeId' | 'userDefined'>;
+
+function exceedsRetainedStrength(fy: number | null | undefined, stored?: StoredStrength) {
+  return !stored?.gradeId && stored?.userDefined !== false && yieldExceedsUltimate(fy, stored?.fu);
+}
+
+export function readCustomMaterial(form: CustomMaterialForm, stored?: Pick<Material, 'alpha'> & StoredStrength): CustomMaterialRead {
   const name = form.name.trim();
   if (!name) return { ok: false, reasonKey: 'material.custom.needName' };
   const nu = parseDecimal(form.nu);
   const { e, rho, fy } = form;
   if (e === null || nu === null || rho === null) return { ok: false, reasonKey: 'material.custom.needNumbers' };
-  if (!(e > 0)) return { ok: false, reasonKey: 'material.custom.badE' };
+  if (!Number.isFinite(e) || !(e > 0)) return { ok: false, reasonKey: 'material.custom.badE' };
   if (nu <= -1 || nu >= 0.5) return { ok: false, reasonKey: 'material.custom.badNu' };
-  if (!(rho >= 0)) return { ok: false, reasonKey: 'material.custom.badRho' };
-  if (fy !== null && !(fy > 0)) return { ok: false, reasonKey: 'material.custom.badFy' };
-  let alpha: number | undefined;
-  if (form.alpha.trim() !== '') {
-    const a = parseDecimal(form.alpha);
-    if (a === null || a <= 0 || a > ALPHA_MAX_PER_MILLION) return { ok: false, reasonKey: 'materials.alphaInvalid' };
-    alpha = a * 1e-6;
-  }
+  if (!Number.isFinite(rho) || !(rho >= 0)) return { ok: false, reasonKey: 'material.custom.badRho' };
+  if (fy !== null && (!Number.isFinite(fy) || !(fy > 0))) return { ok: false, reasonKey: 'material.custom.badFy' };
+  if (exceedsRetainedStrength(fy, stored)) return { ok: false, reasonKey: 'material.custom.fyExceedsFu' };
+  const alpha = readAlpha(form.alpha, stored?.alpha);
+  if (alpha === null) return { ok: false, reasonKey: 'materials.alphaInvalid' };
   return {
     ok: true,
     choice: {
@@ -59,23 +75,26 @@ export function customMaterialForm(m: Pick<Material, 'name' | 'e' | 'nu' | 'rho'
     nu: String(m.nu),
     rho: m.rho,
     fy: m.fy ?? null,
-    alpha: m.alpha !== undefined && m.alpha > 0 ? String(+(m.alpha * 1e6).toPrecision(6)) : '',
+    alpha: alphaField(m.alpha),
   };
 }
 
-/**
- * Adds the material, or rewrites the one with `id`: one undo step either way. Typed numbers are
- * no catalogue grade, so an edit drops the grade and what came from it (fu, the timber class), as
- * PRO's hand-entered material carries none; it keeps f'c and the concrete's placing data, which
- * the form does not show. A blank fy or α clears the stored one.
- */
 export function saveCustomMaterial(choice: CustomMaterialChoice, id: number | null = null): number {
   const fields = toMaterialFields(choice);
-  if (id === null || !modelStore.materials.has(id)) return modelStore.addMaterial({ ...fields, userDefined: true });
-  modelStore.updateMaterial(id, {
-    name: fields.name, e: fields.e, nu: fields.nu, rho: fields.rho, fy: fields.fy, alpha: fields.alpha,
-    gradeId: undefined, fu: undefined, timber: undefined, userDefined: true,
-  });
+  const original = id === null ? undefined : modelStore.materials.get(id);
+  if (id === null || !original) return modelStore.addMaterial({ ...fields, userDefined: true });
+  if (exceedsRetainedStrength(fields.fy, original)) throw new RangeError(t('material.custom.fyExceedsFu'));
+  if (original.e === fields.e && original.nu === fields.nu && original.rho === fields.rho
+    && original.fy === fields.fy) {
+    modelStore.updateMaterial(id, { name: fields.name, ...(original.alpha !== fields.alpha ? { alpha: fields.alpha } : {}) });
+    return id;
+  }
+  if (!original.gradeId && original.userDefined !== false) {
+    modelStore.updateMaterial(id, { ...fields, fy: fields.fy, alpha: fields.alpha, userDefined: true });
+  } else {
+    const { maxAggregateSizeMm, spacingMarginMm, shotcrete } = original;
+    modelStore.updateMaterial(id, { replacement: { ...fields, userDefined: true, maxAggregateSizeMm, spacingMarginMm, shotcrete } });
+  }
   return id;
 }
 
@@ -87,9 +106,6 @@ export function saveCustomMaterial(choice: CustomMaterialChoice, id: number | nu
 export function saveCatalogueMaterial(preset: MaterialPreset, id: number | null = null): number {
   const fields = toMaterialFields({ kind: 'preset', preset });
   if (id === null || !modelStore.materials.has(id)) return modelStore.addMaterial(fields);
-  modelStore.updateMaterial(id, {
-    fy: undefined, fu: undefined, fc: undefined, alpha: undefined, gradeId: undefined, timber: undefined, userDefined: undefined,
-    ...fields,
-  });
+  modelStore.updateMaterial(id, { replacement: fields });
   return id;
 }

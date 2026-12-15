@@ -1,0 +1,7 @@
+{
+  "what": "Closed-form state of self-stress of the triangular tensegrity prism at its 150-degree twist, from joint equilibrium, checked at all six joints; computed by ../reference.py. Not transcribed paper data; no reference code adapted.",
+  "source": "../reference.py and ../README.md",
+  "files_sha256": {
+    "closed-form.json": "19e624b080d1ea3e9a234920f35e2a64029131b6250f01f7234739703008d4f4"
+  }
+}

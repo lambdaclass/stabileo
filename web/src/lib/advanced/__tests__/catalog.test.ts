@@ -1,8 +1,8 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import '../../engine/steps/methods';
 import { allMethods, methodsIn } from '../../engine/steps/registry';
-import { ADV_FUNCTIONS, ADV_GROUPS, linkedMethods, ownerOfMethod, unavailable } from '../catalog';
+import { ADV_FUNCTIONS, ADV_GROUPS, linkedMethods, ownerOfMethod, refusal, unavailable } from '../catalog';
 import { DICTS, LOCALES } from './dictionaries';
 
 const toolbar = readFileSync(new URL('../../../components/toolbar/ToolbarAdvanced.svelte', import.meta.url), 'utf8');
@@ -45,17 +45,21 @@ describe('advanced functions catalog', () => {
     expect(ADV_FUNCTIONS.find((f) => f.id === 'influenceLine')!.steps.map(groupOf)).toEqual(['influence']);
   });
 
-  it('has an entry for every function the panel can run, and the panel runs every entry', () => {
-    const keys = [...toolbar.matchAll(/\{ key: '(\w+)'/g)].map((m) => m[1]);
-    const runnable = ADV_FUNCTIONS.filter((f) => !f.stepsGroup).map((f) => f.id);
-    expect(new Set(keys)).toEqual(new Set(runnable));
-    for (const id of runnable) expect(toolbar, `openFunction does not start ${id}`).toContain(`case '${id}':`);
-  });
-
-  it('offers the Mohr circle only in builds with the public tools, whose strings are pruned otherwise', () => {
-    expect(ADV_FUNCTIONS.find((f) => f.id === 'mohr')!.feature).toBe('tools');
-    expect(ADV_FUNCTIONS.filter((f) => f.feature).map((f) => f.id)).toEqual(['mohr']);
-    expect(launcher).toContain("f.feature !== 'tools' || (__PUBLIC_FEATURES__.tools && tools())");
+  it.each([true, false])('matches the runnable functions in a build with tools=%s', async tools => {
+    vi.stubGlobal('__PUBLIC_FEATURES__', { tools });
+    vi.resetModules();
+    try {
+      const { ADV_FUNCTIONS: built } = await import('../catalog');
+      const keys = [...toolbar.matchAll(/\{ key: '(\w+)'/g)].map(m => m[1]).filter(id => tools || id !== 'mohr');
+      const runnable = built.filter(f => !f.stepsGroup).map(f => f.id);
+      expect(new Set(keys)).toEqual(new Set(runnable));
+      for (const id of runnable) expect(toolbar).toContain(`case '${id}':`);
+      expect(built.filter(f => f.feature).map(f => [f.id, f.feature])).toEqual(tools ? [['mohr', 'tools']] : []);
+      expect(launcher).toContain('ADV_FUNCTIONS.filter(offered)');
+    } finally {
+      vi.unstubAllGlobals();
+      vi.resetModules();
+    }
   });
 
   it('says why a function cannot run', () => {
@@ -66,4 +70,62 @@ describe('advanced functions catalog', () => {
     expect(unavailable(despiece, { is3D: false, members: 3, solved: false })).toBe('results');
     expect(unavailable(despiece, { is3D: true, members: 3, solved: true })).toBeNull();
   });
+
+  it('refuses every unavailable function except plastic, whose withheld notice is its answer', () => {
+    const states = [false, true].flatMap(is3D => [0, 3].flatMap(members => [false, true].map(solved => ({ is3D, members, solved }))));
+    for (const f of ADV_FUNCTIONS) for (const state of states) {
+      const why = unavailable(f, state);
+      expect(refusal(f, state), `${f.id} ${JSON.stringify(state)}`).toBe(why === 'plastic' ? null : why);
+    }
+    const stress = ADV_FUNCTIONS.find((f) => f.id === 'stress')!;
+    expect(refusal(stress, { is3D: false, members: 0, solved: false })).toBe('model');
+    expect(refusal(stress, { is3D: false, members: 3, solved: false })).toBe('results');
+    expect(refusal(stress, { is3D: false, members: 3, solved: true })).toBeNull();
+    expect(refusal(ADV_FUNCTIONS.find((f) => f.id === 'plastic')!, { is3D: false, members: 3, solved: true })).toBeNull();
+  });
+});
+
+it.each([false, true])('dispatches buckling exclusively to its workspace handler, space=%s', async space => {
+  const { dispatchSecondOrder } = await import('../second-order-dispatch');
+  const handlers = { handleBuckling: vi.fn(), handleBuckling3D: vi.fn(), handlePDelta: vi.fn(), handlePDelta3D: vi.fn() };
+  dispatchSecondOrder('buckling', space, handlers);
+  expect(space ? handlers.handleBuckling3D : handlers.handleBuckling).toHaveBeenCalledOnce();
+  expect(space ? handlers.handleBuckling : handlers.handleBuckling3D).not.toHaveBeenCalled();
+  for (const handler of [handlers.handlePDelta, handlers.handlePDelta3D]) expect(handler).not.toHaveBeenCalled();
+});
+
+it('gives plastic analysis and its methods the same containment reason', async () => {
+  const { stepBlockedReason } = await import('../open-step');
+
+  const { uiStore } = await import('../../store');
+  uiStore.analysisMode = '2d';
+  const plastic = ADV_FUNCTIONS.find(f => f.id === 'plastic')!;
+  const reason = unavailable(plastic, { is3D: false, members: 1, solved: true });
+  expect(reason).toBe('plastic');
+  expect(plastic.steps.length).toBeGreaterThan(0);
+  for (const id of plastic.steps) expect(stepBlockedReason(id)).toBe('knownIssue.PL-2D-INVARIANCE');
+});
+
+it('looks up pending functions with the same runtime tools policy as the launcher', async () => {
+  const { advFunction } = await import('../catalog');
+  const flags = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: (key: string) => flags.get(key) ?? null });
+  try {
+    flags.set('stabileo-feature-tools', '0');
+    expect(advFunction('mohr')).toBeUndefined();
+    expect(advFunction('buckling')?.id).toBe('buckling');
+    flags.set('stabileo-feature-tools', '1');
+    const { tools } = await import('../../features');
+    expect(!!advFunction('mohr')).toBe(tools());
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it.each([false, true])('dispatches P-delta exclusively to its workspace handler, space=%s', async space => {
+  const { dispatchSecondOrder } = await import('../second-order-dispatch');
+  const handlers = { handleBuckling: vi.fn(), handleBuckling3D: vi.fn(), handlePDelta: vi.fn(), handlePDelta3D: vi.fn() };
+  dispatchSecondOrder('pdelta', space, handlers);
+  const selected = space ? handlers.handlePDelta3D : handlers.handlePDelta;
+  for (const handler of Object.values(handlers)) expect(handler).toHaveBeenCalledTimes(handler === selected ? 1 : 0);
 });

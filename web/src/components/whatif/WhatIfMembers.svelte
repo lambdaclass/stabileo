@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   /**
    * The members' stiffness, all at once or one by one, and how each end is connected. A member
    * picked on the canvas opens here; past a few dozen members only the picked and the changed
@@ -12,7 +13,7 @@
 
   const is3D = $derived(uiStore.is3DWorkspace);
   const MANY = 30;
-  const elements = $derived([...modelStore.elements.values()].sort((a, b) => a.id - b.id));
+  const elements = $derived((whatIf.baseline?.elements.map(([, member]) => member) ?? [...modelStore.elements.values()]).sort((a, b) => a.id - b.id));
   const selected = $derived(new Set([...uiStore.selectedElements].filter((id) => modelStore.elements.has(id))));
   const listed = $derived(elements.length <= MANY ? elements : elements.filter((e) => selected.has(e.id) || whatIf.isMemberChanged(e.id)));
 
@@ -20,9 +21,10 @@
   $effect(() => {
     const s = selected;
     if (s.size === 0 || s.size > 4) return;
-    const next = new Set(expanded);
+    const current = untrack(() => expanded);
+    const next = new Set(current);
     for (const id of s) next.add(id);
-    if (next.size !== expanded.size) expanded = next;
+    if (next.size !== current.size) expanded = next;
   });
   function toggle(id: number) {
     const next = new Set(expanded);
@@ -38,13 +40,13 @@
   function releaseOf(id: number, end: 'i' | 'j') {
     const o = whatIf.releases[id]?.[end];
     if (o) return o;
-    const el = modelStore.elements.get(id);
+    const el = elements.find(member => member.id === id);
     return end === 'i' ? el?.releaseI : el?.releaseJ;
   }
 
-  const FACTORS: Array<{ k: keyof MemberFactors; label: string }> = [
-    { k: 'e', label: 'E' }, { k: 'a', label: 'A' }, { k: 'iy', label: 'I' },
-  ];
+  const factors = $derived<Array<{ k: keyof MemberFactors; label: string }>>([
+    { k: 'e', label: 'E' }, { k: 'a', label: 'A' }, { k: 'iy', label: is3D ? 'Iy, Iz' : 'Iy' },
+  ]);
   const times = (v: number) => `${v.toFixed(2)}×`;
 </script>
 
@@ -58,7 +60,7 @@
 
 <div class="wif-item">
   <div class="wif-item-title">{t('whatif.allMembers')}</div>
-  {#each FACTORS as f (f.k)}
+  {#each factors as f (f.k)}
     <WifSlider label={f.label} min={0.1} max={5} step={0.05} value={whatIf.all[f.k]} changed={whatIf.all[f.k] !== 1}
       format={times} oninput={(v) => whatIf.setAll(f.k, v)} />
   {/each}
@@ -77,13 +79,13 @@
       {#if el.type === 'truss'}<span class="wif-tag">{t('whatif.truss')}</span>{/if}
     </button>
     {#if open}
-      {#each FACTORS as fk (fk.k)}
+      {#each factors as fk (fk.k)}
         {#if !(el.type === 'truss' && fk.k === 'iy')}
           <WifSlider label={fk.label} min={0.1} max={5} step={0.05} value={f[fk.k]} changed={f[fk.k] !== 1}
             format={times} oninput={(v) => whatIf.setMember(el.id, fk.k, v)} />
         {/if}
       {/each}
-      {#if el.type !== 'truss' || !is3D}
+      {#if el.type !== 'truss'}
         {#each [{ end: 'i', label: t('whatif.hingeI') }, { end: 'j', label: t('whatif.hingeJ') }] as const as row (row.end)}
           <div class="wif-row">
             <span class="wif-label">{row.label}</span>

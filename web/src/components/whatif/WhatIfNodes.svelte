@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
+  import { nodeEditorReach } from '../../lib/whatif/node-editor-reach';
   /**
    * Moving the geometry: each node by an offset along the axes the reader sees, which moves every
    * member that meets it. A node picked on the canvas opens here, and a model of more than a few
@@ -20,20 +22,17 @@
   const listed = $derived(base.length <= MANY ? base : base.filter((n) => selected.has(n.id) || moved(n.id)));
 
   /* Half the model's size each way, and at least a metre, so a small frame still has room to move. */
-  const reach = $derived.by(() => {
-    if (!base.length) return 1;
-    const span = (k: 'x' | 'y' | 'z') => Math.max(...base.map((n) => n[k] ?? 0)) - Math.min(...base.map((n) => n[k] ?? 0));
-    return Math.max(1, 0.5 * Math.max(span('x'), span('y'), span('z')));
-  });
+  const reach = $derived(nodeEditorReach(base));
   const length = (v: number) => `${v > 0 ? '+' : ''}${fmtQ(v, 'length')} ${unitQ('length')}`;
 
   let expanded = $state<Set<number>>(new Set());
   $effect(() => {
     const s = selected;
     if (s.size === 0 || s.size > 4) return;
-    const next = new Set(expanded);
+    const current = untrack(() => expanded);
+    const next = new Set(current);
     for (const id of s) next.add(id);
-    if (next.size !== expanded.size) expanded = next;
+    if (next.size !== current.size) expanded = next;
   });
   function toggle(id: number) {
     const next = new Set(expanded);

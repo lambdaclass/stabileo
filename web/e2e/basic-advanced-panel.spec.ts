@@ -1,11 +1,11 @@
 /**
  * Basic's Advanced panel on a phone: the list in the bottom sheet, its closed groups, the
- * search with the on-screen keyboard and a function opened and left by touch, with nothing
+ * search field and a function opened and left by touch, with nothing
  * wider than the screen and every target large enough to tap.
  */
 import { test, expect, type Page } from './fixtures';
-import { ADV_FUNCTIONS, ADV_GROUPS } from '../src/lib/advanced/catalog';
-import { openAdvancedList, openStepsCatalog, expandStepsCatalog } from './advanced-panel';
+import { ADV_GROUPS } from '../src/lib/advanced/catalog';
+import { openAdvancedFunction, openAdvancedList, openStepsCatalog, expandStepsCatalog } from './advanced-panel';
 
 async function boot(page: Page) {
   await page.addInitScript(() => localStorage.setItem('liveCalc', 'false'));
@@ -53,7 +53,9 @@ for (const [label, viewport] of [['390×844', { width: 390, height: 844 }], ['36
       await expectFits(page);
 
       await page.getByTestId('adv-group-toggle-analysis').tap();
+      await expect(page.getByTestId('adv-fn-modal')).toHaveAccessibleName(/Dynamic/);
       await expect(page.getByTestId('adv-fn-buckling')).toBeVisible();
+      await expect(page.getByTestId('adv-fn-buckling').locator('svg .sup')).toHaveCount(2);
       await tallEnough(page, 'button[data-testid^=adv-fn-]');
       await expectFits(page);
 
@@ -67,6 +69,11 @@ for (const [label, viewport] of [['390×844', { width: 390, height: 844 }], ['36
       await tallEnough(page, '[data-testid^=adv-step-]');
       await expectFits(page);
 
+      await search.dispatchEvent('keydown', { key: 'Enter', isComposing: true });
+      await expect(search).toBeVisible();
+      await expect(search).toHaveValue('phi');
+      await expect(page.getByTestId('steps-doc')).toHaveCount(0);
+      await expect(page.getByTestId('adv-running')).toHaveCount(0);
       await page.getByTestId('adv-search-clear').tap();
       await page.getByTestId('adv-fn-buckling').tap();
       await expect(page.getByTestId('adv-running')).toHaveAttribute('data-adv', 'buckling');
@@ -79,27 +86,119 @@ for (const [label, viewport] of [['390×844', { width: 390, height: 844 }], ['36
   });
 }
 
+for (const solved of ['2d', '3d'] as const) {
+  test(`@smoke section picking requires results in the active workspace after a ${solved} solve`, async ({ page }) => {
+    await boot(page);
+    const other = solved === '2d' ? '3d' : '2d';
+    await page.evaluate(mode => window.__stabileoActions.loadExample(mode === '2d' ? 'portal-frame' : '3d-portal-frame'), solved);
+    await page.evaluate(mode => window.__stabileoActions.showWorkspace(mode), other);
+    await openAdvancedList(page);
+    await page.evaluate(([source, active]) => {
+      window.__stabileoActions.showWorkspace(source);
+      window.__stabileoActions.solveOnMainThread();
+      window.__stabileoActions.showWorkspace(active);
+    }, [solved, other] as const);
+    const slots = () => page.evaluate(mode => ({
+      active: window.__stabileo.hasDrawnResults(),
+      other: mode === '2d' ? window.__stabileo.verticalReaction2D() : window.__stabileo.verticalReaction3D(),
+    }), solved);
+    await expect.poll(slots).toEqual({ active: false, other: expect.any(Number) });
+    const sections = page.getByTestId('adv-group-toggle-sections');
+    if (await sections.getAttribute('aria-expanded') === 'false') await sections.click();
+    await expect(page.getByTestId('adv-fn-stress')).toBeDisabled();
+    await expect(page.getByTestId('adv-reason-stress')).toHaveText('Solve first');
+    await expect(page.getByTestId('adv-launcher')).toBeVisible();
+    await expect(page.getByTestId('adv-running')).toHaveCount(0);
+    expect(await slots()).toEqual({ active: false, other: expect.any(Number) });
+    await page.evaluate(mode => window.__stabileoActions.showWorkspace(mode), solved);
+    await page.evaluate(() => window.__stabileoActions.solve());
+    await expect.poll(() => page.evaluate(() => window.__stabileo.hasDrawnResults())).toBe(true);
+    await openAdvancedList(page);
+    const group = page.getByTestId('adv-group-toggle-sections');
+    if (await group.getAttribute('aria-expanded') === 'false') await group.click();
+    await page.getByTestId('adv-launcher').locator('.ac-title').filter({ hasText: /^section analysis$/i }).click();
+    await expect(page.getByTestId('adv-running')).toHaveAttribute('data-adv', 'stress');
+    expect(await page.evaluate(() => window.__stabileo.viewportPick().selectMode)).toBe('stress');
+  });
+}
+
 test.describe('@smoke plane-only functions in a 3D workspace', () => {
   test('no list, search hit or step-by-step link starts one', async ({ page }) => {
     await boot(page);
-    await page.getByTestId('rb-cmd-dim').click();
+    await page.getByTestId('ws-space').click();
     await openAdvancedList(page);
-    const planeOnly = ADV_FUNCTIONS.filter((f) => f.requires.plane);
-    expect(planeOnly.map((f) => f.id)).toContain('influenceLine');
-
-    await page.getByTestId('adv-search').fill('influence');
-    await expect(page.getByTestId('adv-fn-influenceLine')).toBeDisabled();
-    const steps = page.locator('[data-testid^=adv-step-]');
-    for (let i = await steps.count(); i-- > 0;) {
-      const id = (await steps.nth(i).getAttribute('data-testid'))!.slice('adv-step-'.length);
-      if (planeOnly.some((f) => f.steps.includes(id))) await expect(steps.nth(i)).toBeDisabled();
+    const restricted = [
+      ['analysis', 'kinematic', 'Grübler'], ['analysis', 'plastic', 'Mp'],
+      ['moving', 'influenceLine', 'Müller-Breslau'], ['moving', 'trainLoad', 'Wanderlast'],
+    ] as const;
+    for (const group of ['analysis', 'moving']) await page.getByTestId(`adv-group-toggle-${group}`).click();
+    const search = page.getByTestId('adv-search');
+    for (const [, id, query] of restricted) {
+      const card = page.getByTestId(`adv-fn-${id}`);
+      await expect(card).toBeDisabled();
+      await search.fill(query);
+      await expect(card).toBeDisabled();
+      await search.press('Enter');
+      await expect(page.getByTestId('adv-running')).toHaveCount(0);
+      await expect(search).toHaveValue(query);
+      await search.fill('');
     }
-    await page.getByTestId('adv-search-clear').click();
-
+    await search.fill('Influence line');
+    await expect(page.getByTestId('adv-step-influenceLine')).toBeDisabled();
+    await search.press('Enter');
+    await expect(search).toHaveValue('Influence line');
+    await expect(page.getByTestId('adv-running')).toHaveCount(0);
+    await search.fill('influence');
+    await expect(page.getByTestId('adv-step-influenceLine')).toBeDisabled();
+    const hits = page.getByTestId('adv-search-results').getByRole('button');
+    await expect(hits.first()).toBeDisabled();
+    const firstAvailable = page.getByTestId('adv-search-results').locator('button:enabled').first();
+    const target = await firstAvailable.getAttribute('data-testid');
+    await search.press('Enter');
+    await expect(page.getByTestId('adv-running')).toHaveAttribute('data-adv', target!.replace('adv-fn-', ''));
+    await openAdvancedList(page);
+    await search.fill('');
     await openStepsCatalog(page);
     await expandStepsCatalog(page);
-    for (const f of planeOnly) {
-      for (const m of f.steps) await expect(page.getByTestId(`steps-function-${m}`), m).toHaveCount(0);
+    for (const method of ['influenceLine', 'plasticKinematic', 'plasticStatic']) {
+      await expect(page.getByTestId(`steps-function-${method}`)).toHaveCount(0);
+      await expect(page.locator(`[data-testid="steps-open-${method}"]:enabled`)).toHaveCount(0);
     }
+  });
+});
+
+test('@smoke an empty model cannot start plastic analysis from the method catalogue', async ({ page }) => {
+  await page.goto('/app/basic?e2e=1');
+  await page.waitForFunction(() => !!window.__stabileoActions);
+  await openStepsCatalog(page);
+  await expandStepsCatalog(page);
+  await page.getByTestId('steps-function-plasticStatic').click();
+  await expect(page.getByTestId('plastic-withheld')).toHaveCount(0);
+  await expect(page.getByTestId('adv-launcher')).toBeVisible();
+  await expect(page.locator('.toast').last()).toContainText(/Draw a structure first/i);
+});
+
+test.describe('@smoke functions that need a structure or current results', () => {
+  test('cannot start from a card or a search hit without them, and start once they exist', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('liveCalc', 'false'));
+    await page.goto('/app/basic?e2e=1');
+    await page.waitForFunction(() => !!window.__stabileoActions, null, { timeout: 30_000 });
+    await openAdvancedList(page);
+    for (const group of ['analysis', 'sections']) await page.getByTestId(`adv-group-toggle-${group}`).click();
+    await expect(page.getByTestId('adv-fn-pdelta')).toBeDisabled();
+    await expect(page.getByTestId('adv-reason-pdelta')).toHaveText('Draw a structure first');
+    await page.evaluate(() => window.__stabileoActions.loadExample('portal-second-order'));
+    await expect(page.getByTestId('adv-fn-pdelta')).toBeEnabled();
+    await expect(page.getByTestId('adv-fn-stress')).toBeDisabled();
+    await expect(page.getByTestId('adv-reason-stress')).toHaveText('Solve first');
+    const search = page.getByTestId('adv-search');
+    await search.fill('section');
+    const hits = page.getByTestId('adv-search-results').getByRole('button');
+    await expect(hits.first()).toHaveAttribute('data-testid', 'adv-fn-stress');
+    await expect(hits.first()).toBeDisabled();
+    const target = await page.getByTestId('adv-search-results').locator('button:enabled').first().getAttribute('data-testid');
+    await search.press('Enter');
+    await expect(page.getByTestId('adv-running')).toHaveAttribute('data-adv', target!.replace('adv-fn-', ''));
+    await expect(page.locator('.toast-error')).toHaveCount(0);
   });
 });

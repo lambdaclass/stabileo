@@ -3,8 +3,7 @@
  * catalog of methods by group, each saying what it does and what the
  * structure must be, and an example that opens straight into the method.
  * Every method's document is walked to its last step without an error, and
- * each one ends comparing itself with the matrix solve, except 2D plastic
- * collapse, which is withheld (#758) and says so.
+ * each one ends comparing itself with the matrix solve.
  */
 import { test, expect, type Page } from './fixtures';
 import { advFunction, ADV_GROUPS } from '../src/lib/advanced/catalog';
@@ -37,9 +36,8 @@ test.describe('explained step by step', () => {
     await expect(first).toContainText(/draw one|dibujá una|desenhe uma/);
   });
 
-  test('@slow every method opens from its example and walks to the end, comparing with the matrix method, except 2D plastic collapse, which says it is withheld (#758)', async ({ page }) => {
+  test('@slow every method opens from its example and walks to the end, comparing with the matrix method', async ({ page }) => {
     test.setTimeout(600_000);
-    const withheld = ['plasticKinematic', 'plasticStatic'];
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(String(e)));
     await boot(page);
@@ -47,27 +45,23 @@ test.describe('explained step by step', () => {
     const ids = await page.locator('[data-testid^=steps-method-]').evaluateAll((els) =>
       els.map((e) => e.getAttribute('data-testid')!.replace('steps-method-', '')));
     const documented = ids.filter((id) => id !== 'dsm' && id !== 'fm');
-    expect(documented).toEqual(expect.arrayContaining(withheld));
+    expect(documented).toEqual(expect.arrayContaining(['plasticKinematic', 'plasticStatic']));
     for (const id of documented) {
       await test.step(id, async () => {
         await page.getByTestId(`steps-example-${id}`).click();
         const doc = page.getByTestId('steps-doc');
         await expect(doc).toBeVisible({ timeout: 30_000 });
-        if (withheld.includes(id)) {
-          await expect(page.getByTestId('steps-error')).toContainText(/4[.,]6/);
-          await expect(page.getByTestId('steps-tab')).toHaveCount(0);
-        } else {
-          await expect(page.getByTestId('steps-error')).toHaveCount(0);
-          const n = await page.getByTestId('steps-tab').count();
-          expect(n).toBeGreaterThan(1);
-          let compared = false;
-          for (let k = 0; k < n; k++) {
-            await page.getByTestId('steps-next').click();
-            if (await doc.locator('.sb-compare').count()) compared = true;
-          }
-          await expect(page.getByTestId('steps-next')).toBeDisabled();
-          expect(compared, `${id} compares with the matrix method`).toBe(true);
+        await expect(page.getByTestId('steps-error')).toHaveCount(0);
+        const n = await page.getByTestId('steps-tab').count();
+        expect(n).toBeGreaterThan(1);
+
+        for (let k = 0; k < n; k++) {
+          if (await page.getByTestId('steps-next').isDisabled()) break;
+          await page.getByTestId('steps-next').click();
         }
+        await expect(page.getByTestId('steps-tab').last()).toHaveClass(/\bon\b/);
+        await expect(page.getByTestId('steps-next')).toBeDisabled();
+        await expect(doc.locator('.sb-compare')).toBeVisible();
         await page.getByTestId('steps-back').click();
         await expect(page.getByTestId('steps-catalog')).toBeVisible();
       });
@@ -177,6 +171,10 @@ test.describe('explained step by step', () => {
     // And from the catalog, back to the list of advanced functions.
     await page.getByTestId('steps-catalog-back').click();
     await expect(page.getByTestId('adv-fn-steps')).toBeVisible();
+    await expect(panelTitle).toHaveText('Advanced');
+    await expect(panelTitle.locator('.bp-level')).toHaveCount(0);
+    await expect(page.getByTestId('adv-help')).toHaveCount(0);
+    await expect(page.getByTestId('steps-catalog-back')).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 
@@ -185,7 +183,7 @@ test.describe('explained step by step', () => {
     await openAdvancedList(page);
     const launcher = page.getByTestId('adv-launcher');
     const groups = await launcher.locator('section[data-testid^=adv-group-]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')));
-    expect(groups).toEqual(ADV_GROUPS.map((g) => `adv-group-${g}`));
+    expect(groups).toEqual(['analysis', 'moving', 'sections', 'explore', 'learn'].map((g) => `adv-group-${g}`));
     // Closed until opened, each header naming what it holds.
     await expect(launcher.locator('button[data-testid^=adv-fn-]')).toHaveCount(0);
     for (const g of ADV_GROUPS) await expect(page.getByTestId(`adv-group-toggle-${g}`)).toHaveAttribute('aria-expanded', 'false');
@@ -196,7 +194,16 @@ test.describe('explained step by step', () => {
     expect(cards).toEqual(['adv-fn-influenceLine', 'adv-fn-trainLoad', 'adv-fn-loadStates']);
     await expect(page.getByTestId('adv-fn-influenceLine').locator('.ac-thumb svg')).toBeVisible();
     await expect(page.getByTestId('adv-fn-influenceLine')).toContainText(/unit load|carga unitaria/i);
-    await expect(launcher).not.toContainText(/^Envelope$|^Envolvente$/);
+    for (const group of ADV_GROUPS) {
+      const toggle = page.getByTestId(`adv-group-toggle-${group}`);
+      if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
+    }
+    const titles = launcher.locator('button[data-testid^=adv-fn-] .ac-title');
+    expect(await titles.count()).toBeGreaterThan(cards.length);
+    await expect(launcher.locator('button[data-testid^=adv-fn-][data-testid*=envelope i]')).toHaveCount(0);
+    await expect(page.getByTestId('adv-fn-loadStates').locator('.ac-title')).toHaveText(/^(Load cases and envelopes|Estados de carga y envolventes|Casos de carga e envoltórias)$/i);
+    await expect(launcher.locator('button[data-testid^=adv-fn-]:not([data-testid=adv-fn-loadStates]) .ac-title')
+      .filter({ hasText: /envelope|envolvente|envoltória/i })).toHaveCount(0);
   });
 
   test('@smoke a function opens from its card and goes back to the list; its step by step opens inside it', async ({ page }) => {

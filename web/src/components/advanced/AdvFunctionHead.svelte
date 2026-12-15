@@ -5,8 +5,10 @@
    * that explain it.
    */
   import { t, tp } from '../../lib/i18n';
+  import { publicHref } from '../../lib/i18n/public-routes';
+  import { publicI18n } from '../../lib/i18n/store.svelte';
   import type { AdvFunction } from '../../lib/advanced/catalog';
-  import { openStepMethod } from '../../lib/advanced/open-step';
+  import { openStepMethod, stepBlockedReason } from '../../lib/advanced/open-step';
   import { panelTrail } from '../../lib/advanced/panel-trail.svelte';
   import Prose from '../steps/Prose.svelte';
 
@@ -27,8 +29,11 @@
     <summary><span>{t('advCat.related')}</span><span class="afh-n" aria-label={tp('advCat.stepsBadge', { n: steps.length })}>{steps.length}</span></summary>
     <div class="afh-list">
       {#each steps as m (m)}
-        <button class="afh-step" onclick={() => openStepMethod(m)} data-testid="adv-related-{m}"><Prose text={t(`steps.m.${m}.title`)} /> <span aria-hidden="true">›</span></button>
+        <button class="afh-step" disabled={!!stepBlockedReason(m)} title={stepBlockedReason(m) ? t(stepBlockedReason(m)!) : undefined} onclick={() => openStepMethod(m)} data-testid="adv-related-{m}"><Prose text={t(`steps.m.${m}.title`)} /> <span aria-hidden="true">›</span></button>
       {/each}
+      {#if fn.id === 'plastic'}
+        <a href={publicHref('/blog/safety-advisories', publicI18n.locale)} target="_blank" rel="noopener noreferrer">{t('landing.verifAdvisories')} · SA-2026-044</a>
+      {/if}
     </div>
   </details>
 {/if}
@@ -43,9 +48,10 @@
     background: var(--st-surface-2); border: 1px solid var(--st-hair); border-radius: var(--st-radius); color: var(--st-text);
     font: inherit; font-size: 0.74rem; text-align: left; cursor: pointer;
   }
+  .afh-list a { display: flex; align-items: center; min-height: 24px; }
   .afh-step:hover { border-color: var(--st-accent); }
   @media (max-width: 767px), (pointer: coarse) {
     .afh-steps summary { min-height: 44px; }
-    .afh-step { min-height: 44px; }
+    .afh-step, .afh-list a { display: flex; align-items: center; min-height: 44px; }
   }
 </style>

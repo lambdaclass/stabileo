@@ -37,7 +37,7 @@ const ALIASES: Record<string, readonly string[]> = {
 export function fold(text: string): string {
   let s = '';
   for (const ch of text.toLowerCase()) s += GREEK[ch] ? ` ${GREEK[ch]} ` : SCRIPTS[ch] ?? ch;
-  return s.normalize('NFD').replace(/\p{M}+/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  return s.normalize('NFD').replace(/(\p{Script=Latin})\p{M}+/gu, '$1').normalize('NFC').replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim();
 }
 
 export function words(text: string): string[] {
@@ -120,7 +120,7 @@ function wordScore(q: string, alternatives: readonly string[], field: { words: s
         }
       }
     }
-    if (alt.length >= 3 && field.compact.includes(alt)) best = Math.max(best, 0.6);
+    if ((alt.length >= 3 || /^(?:\p{Script=Han}{2}|\p{Script=Hangul}{2})$/u.test(alt)) && field.compact.includes(alt)) best = Math.max(best, 0.6);
   }
   if (q.length >= 4 && field.compact.includes(q)) best = Math.max(best, 0.6);
   return best;
@@ -138,7 +138,7 @@ export function search<T>(index: SearchIndex<T>, query: string): SearchHit<T>[] 
     let total = 0;
     let all = true;
     for (const q of qWords) {
-      const alternatives = [q, ...(ALIASES[q] ?? [])];
+      const alternatives = [q, ...(Object.hasOwn(ALIASES, q) ? ALIASES[q]! : [])];
       let best = 0;
       for (const f of p.fields) {
         const s = wordScore(q, alternatives, f) * WEIGHT[f.field];

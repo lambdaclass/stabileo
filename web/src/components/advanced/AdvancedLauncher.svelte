@@ -6,28 +6,31 @@
    */
   import { t, tp } from '../../lib/i18n';
   import { tAt } from '../../lib/i18n/store.svelte';
-  import { tools } from '../../lib/features';
   import { modelStore, resultsStore, uiStore } from '../../lib/store';
-  import { ADV_FUNCTIONS, ADV_GROUPS, ownerOfMethod, linkedMethods, unavailable, type AdvFunction, type AdvGroupId } from '../../lib/advanced/catalog';
-  import { buildIndex, search, type SearchDoc } from '../../lib/advanced/search';
+  import { ADV_FUNCTIONS, ADV_GROUPS, offered, ownerOfMethod, linkedMethods, refusal, unavailable, unavailableReasonKey, type AdvFunction, type AdvGroupId } from '../../lib/advanced/catalog';
+  import { buildIndex, fold, search, type SearchDoc } from '../../lib/advanced/search';
   import { advancedList } from '../../lib/advanced/panel-state.svelte';
-  import { openStepMethod } from '../../lib/advanced/open-step';
+  import { openStepMethod, stepBlockedReason } from '../../lib/advanced/open-step';
+  import { plasticRelease } from '../../lib/actions/plastic';
   import AdvThumb from './AdvThumb.svelte';
   import Prose from '../steps/Prose.svelte';
 
   let { onOpen }: { onOpen: (id: string) => void } = $props();
 
+  import { hasCurrentResults } from '../../lib/actions/solve';
+
   type Entry = { kind: 'fn'; fn: AdvFunction } | { kind: 'step'; method: string; owner: AdvFunction };
 
-  const offered = (f: AdvFunction) => f.feature !== 'tools' || (__PUBLIC_FEATURES__.tools && tools());
   const functions = $derived(ADV_FUNCTIONS.filter(offered));
 
   const is3D = $derived(uiStore.is3DWorkspace);
   const modelState = $derived({
     is3D,
     members: modelStore.elements.size,
-    solved: !!(is3D ? resultsStore.results3D : resultsStore.results),
+    solved: hasCurrentResults(),
+    plastic: () => plasticState,
   });
+  const plasticState = $derived(!is3D && modelStore.elements.size > 0 ? plasticRelease() : 'unchecked');
 
   const both = (key: string) => [t(key), tAt(key, 'en')];
   const descKey = (f: AdvFunction) => `advCat.fn.${f.id}.desc`;
@@ -68,14 +71,16 @@
 
   function reasonOf(f: AdvFunction): string | null {
     const why = unavailable(f, modelState);
-    if (why === 'plane') return t('advanced.only2d');
-    if (why === 'model') return t('advCat.req.model');
-    if (why === 'results') return t('advanced.calculateFirst');
-    return null;
+    return why ? t(unavailableReasonKey[why]) : null;
   }
 
   const ownerOf = (e: Entry) => (e.kind === 'fn' ? e.fn : e.owner);
-  const blocked = (e: Entry) => unavailable(ownerOf(e), modelState) === 'plane';
+  const refusalKey = (f: AdvFunction) => {
+    const why = refusal(f, modelState);
+    return why ? unavailableReasonKey[why] : null;
+  };
+  const blockedReason = (e: Entry) => e.kind === 'step' ? stepBlockedReason(e.method) : refusalKey(ownerOf(e));
+  const blocked = (e: Entry) => blockedReason(e) !== null;
 
   function open(e: Entry): void {
     if (blocked(e)) return;
@@ -88,8 +93,10 @@
   let results = $state<HTMLElement | null>(null);
 
   function onKey(ev: KeyboardEvent): void {
+    if (ev.isComposing) return;
     if (ev.key === 'Enter') {
-      const first = flat.find((e) => !blocked(e));
+      const exact = flat.find(e => e.kind === 'step' && both(methodTitle(e.method)).some(name => fold(name) === fold(advancedList.query)));
+      const first = exact ?? flat.find(entry => !blocked(entry));
       if (first) { ev.preventDefault(); open(first); }
     } else if (ev.key === 'Escape') {
       if (advancedList.query) { ev.preventDefault(); ev.stopPropagation(); advancedList.query = ''; }
@@ -104,8 +111,7 @@
 
 {#snippet card(fn: AdvFunction)}
   {@const reason = reasonOf(fn)}
-  {@const plane = unavailable(fn, modelState) === 'plane'}
-  <button type="button" class="ac-card" class:muted={!!reason} disabled={plane} onclick={() => open({ kind: 'fn', fn })}
+  <button type="button" class="ac-card" class:muted={!!reason} disabled={refusalKey(fn) !== null} onclick={() => open({ kind: 'fn', fn })}
     data-testid="adv-fn-{fn.id}" title={reason ?? undefined}>
     <span class="ac-thumb"><AdvThumb id={fn.thumb} /></span>
     <span class="ac-text">
@@ -149,7 +155,7 @@
             {#if e.kind === 'fn'}
               {@render card(e.fn)}
             {:else}
-              <button type="button" class="ac-step" disabled={blocked(e)} title={blocked(e) ? t('advanced.only2d') : undefined} onclick={() => open(e)} data-testid="adv-step-{e.method}">
+              <button type="button" class="ac-step" disabled={blocked(e)} title={blocked(e) ? t(blockedReason(e)!) : undefined} onclick={() => open(e)} data-testid="adv-step-{e.method}">
                 <span class="ac-step-tag">{t('advCat.search.step')}</span>
                 <span class="ac-step-title"><Prose text={t(methodTitle(e.method))} /></span>
                 <span class="ac-step-owner">{tp('advCat.search.stepOf', { name: t(e.owner.titleKey) })}</span>

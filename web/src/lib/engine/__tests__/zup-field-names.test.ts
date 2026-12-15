@@ -99,7 +99,6 @@ describe('Bug 1: 2D Displacement uses uz/ry (not uy/rz)', () => {
     const selectedEntityPanel = readFileSync(new URL('../../../components/floating-tools/SelectedEntityPanel.svelte', import.meta.url), 'utf8');
     const nodeDetails = readFileSync(new URL('../../../components/property/NodeDetails.svelte', import.meta.url), 'utf8');
     const loadsTable = readFileSync(new URL('../../../components/tables/LoadsTable.svelte', import.meta.url), 'utf8');
-    // Explore delegates load formatting to this shared module.
     const whatIfLoadLabel = readFileSync(new URL('../../whatif/load-label.ts', import.meta.url), 'utf8');
     // The PRO report's load table. F5 moved `serializeLoads` out of `ProPanel.svelte` and into
     // `pro-report-inputs.ts`; the requirement — a report never prints a raw `fy`/`mz` alias —
@@ -305,9 +304,8 @@ describe('Bug 2: 3D self-weight must apply gravity to fz (not fy)', () => {
         nodeJ: 2,
         materialId: 1,
         sectionId: 1,
-        releaseMyStart: false, releaseMyEnd: false,
-        releaseMzStart: false, releaseMzEnd: false,
-        releaseTStart: false, releaseTEnd: false,
+        releaseI: { my: false, mz: false, t: false },
+        releaseJ: { my: false, mz: false, t: false },
       }]]),
       supports: new Map([[1, { id: 1, nodeId: 1, type: 'fixed3d' as const }]]),
       loads: [],
@@ -347,9 +345,8 @@ describe('Bug 2: 3D self-weight must apply gravity to fz (not fy)', () => {
         nodeJ: 2,
         materialId: 1,
         sectionId: 1,
-        releaseMyStart: false, releaseMyEnd: false,
-        releaseMzStart: false, releaseMzEnd: false,
-        releaseTStart: false, releaseTEnd: false,
+        releaseI: { my: false, mz: false, t: false },
+        releaseJ: { my: false, mz: false, t: false },
       }]]),
       supports: new Map([[1, { id: 1, nodeId: 1, type: 'pinned' as const }]]),
       loads: [

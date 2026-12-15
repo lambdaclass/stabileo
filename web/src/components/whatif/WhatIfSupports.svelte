@@ -2,6 +2,7 @@
   /** Each support: what it restrains, and on which node it stands (any node without a support of its own). */
   import { uiStore, modelStore } from '../../lib/store';
   import { whatIf } from '../../lib/store/whatif.svelte';
+  import { supportTypeOptions } from '../../lib/pro/support-types';
   import { supportNameShown } from '../../lib/axes/user-names';
   import type { SupportType } from '../../lib/store/model.svelte';
   import { t } from '../../lib/i18n';
@@ -11,11 +12,11 @@
   /* As they were on entry: a moved support is still the same support. */
   const supports = $derived((whatIf.baseline ? whatIf.baseline.supports.map(([, sup]) => ({ ...sup, type: sup.type as SupportType }))
     : [...modelStore.supports.values()]).sort((a, b) => a.id - b.id));
-  const nodeIds = $derived((whatIf.baseline?.nodes ?? []).map(([id]) => id).sort((a, b) => a - b));
+  const nodeIds = $derived((whatIf.baseline ? whatIf.baseline.nodes.map(([id]) => id) : [...modelStore.nodes.keys()]).sort((a, b) => a - b));
   const nodeOf = (s: { id: number; nodeId: number }) => whatIf.supportNode[s.id] ?? s.nodeId;
   /* A node can hold one support: the others' nodes are not offered. */
   const free = (s: { id: number; nodeId: number }) => {
-    const taken = new Set(supports.filter((o) => o.id !== s.id).map(nodeOf));
+    const taken = new Set(supports.filter((o) => o.id !== s.id && !whatIf.supportAlong[o.id]).map(nodeOf));
     return nodeIds.filter((id) => !taken.has(id));
   };
 
@@ -25,13 +26,15 @@
   ];
   const SUPPORTS_3D: Array<{ v: SupportType; k: string }> = [
     { v: 'fixed3d', k: 'pro.fixed3d' }, { v: 'pinned3d', k: 'pro.pinned3d' },
-    { v: 'rollerX', k: 'pro.rollerX' }, { v: 'rollerY', k: 'pro.rollerY' }, { v: 'rollerZ', k: 'pro.rollerY' },
+    { v: 'rollerX', k: 'pro.rollerX' }, { v: 'rollerY', k: 'pro.rollerY' }, { v: 'rollerZ', k: 'pro.rollerZ' },
     { v: 'rollerXY', k: 'pro.rollerXY' }, { v: 'rollerXZ', k: 'pro.rollerXZ' }, { v: 'rollerYZ', k: 'pro.rollerYZ' },
   ];
   const options = $derived(is3D ? SUPPORTS_3D : SUPPORTS_2D);
+  function currentLabel(type: SupportType): string {
+    return supportTypeOptions(is3D, t).find(o => o.value === type)?.label ?? supportNameShown(type, type, is3D);
+  }
   function label(o: { v: SupportType; k: string }): string {
-    const s = is3D && o.v === 'rollerZ' ? t(o.k).replace(/\bY\b/, 'Z') : t(o.k);
-    return supportNameShown(o.v, s, is3D);
+    return supportNameShown(o.v, t(o.k), is3D);
   }
 </script>
 
@@ -45,7 +48,7 @@
       <span class="wif-label">{t('whatif.supportType')}</span>
       <select class="wif-select" value={type} onchange={(e) => whatIf.setSupportType(s.id, e.currentTarget.value as SupportType)}
         data-testid="whatif-support-{s.id}">
-        {#if !options.some((o) => o.v === type)}<option value={type}>{type}</option>{/if}
+        {#if !options.some((o) => o.v === s.type)}<option value={s.type}>{currentLabel(s.type)}</option>{/if}
         {#each options as o (o.v)}<option value={o.v}>{label(o)}</option>{/each}
       </select>
     </label>

@@ -1,7 +1,10 @@
+import { yieldExceedsUltimate } from '../material/strength-limit';
 import { globalAxes } from '../features';
+import { catalogueGradeFamily } from '../model/grade-family';
+import { isValidThermalAlpha } from '../engine/thermal-alpha';
 import { readLoadData } from './load-data';
 import { GRAVITY_SELF_WEIGHT } from '../engine/analysis-settings';
-import { selfWeightFor } from '../engine/self-weight';
+import { resolveSelfWeightScope, selfWeightFor, selfWeightScopeRefusal } from '../engine/self-weight';
 const modelVector = (f: import('../axes/frame').AxesFrame, values: import('../axes/frame').Vec3) => quantityTransform(f, 'toModel').triple({ kind: 'vector', values });
 const modelRotation = (f: import('../axes/frame').AxesFrame, values: import('../axes/frame').Vec3) => quantityTransform(f, 'toModel').triple({ kind: 'pseudovector', values });
 import { quantityTransform } from '../axes/quantity-transform';
@@ -172,6 +175,17 @@ function num(v: unknown): number | null {
 
 function str(v: unknown): string {
   return v == null ? '' : String(v).trim();
+}
+
+function readSelfWeightMemberIds(text: string): number[] | { invalidMemberId: string } {
+  const ids: number[] = [];
+  for (const token of text.split(/\s+/)) {
+    if (!/^\d+$/.test(token)) return { invalidMemberId: token };
+    const id = Number(token);
+    if (!Number.isSafeInteger(id)) return { invalidMemberId: token };
+    ids.push(id);
+  }
+  return ids;
 }
 
 const MOMENT_COLUMNS = ['mx', 'my', 'mz'] as const;
@@ -686,10 +700,34 @@ export function parseWorkbookSheets(
        silent default — the same contract the Materials panel has. */
     const dAgg = num(row.cells.dagg);
     const margin = num(row.cells.spacingmargin);
+    const alpha = num(row.cells.alpha);
+    const gradeId = str(row.cells.gradeid);
+    const authored = str(row.cells.userdefined).toLowerCase();
+    if (alpha !== null && !isValidThermalAlpha(alpha)) {
+      problems.push({ sheet: 'Materials', row: row.n, column: 'alpha', message: t('materials.workbookAlphaInvalid'), blocking: true });
+      continue;
+    }
+    if (gradeId && !catalogueGradeFamily(gradeId)) {
+      problems.push({ sheet: 'Materials', row: row.n, column: 'gradeId', message: tp('svc.engine.invalidInputField', { path: 'gradeId: ' + gradeId }), blocking: true });
+      continue;
+    }
+    if (authored && authored !== 'true' && authored !== 'false') {
+      problems.push({ sheet: 'Materials', row: row.n, column: 'userDefined', message: tp('svc.engine.invalidInputField', { path: 'userDefined' }), blocking: true });
+      continue;
+    }
+    const fy = num(row.cells.fy) ?? undefined;
+    const fu = num(row.cells.fu) ?? undefined;
+    if (yieldExceedsUltimate(fy, fu)) {
+      problems.push({ sheet: 'Materials', row: row.n, column: 'fy', message: t('material.custom.fyExceedsFu'), blocking: true });
+      continue;
+    }
     model.materials.push({
+      ...(gradeId ? { gradeId } : {}),
+      ...(authored ? { userDefined: authored === 'true' } : {}),
+      ...(alpha !== null ? { alpha } : {}),
       id, name, e, nu,
       rho: num(row.cells.rho) ?? 0,
-      fy: num(row.cells.fy) ?? undefined,
+      fy, fu,
       ...(dAgg !== null ? { maxAggregateSizeMm: dAgg } : {}),
       ...(margin !== null ? { spacingMarginMm: margin } : {}),
     });
@@ -1095,9 +1133,19 @@ export function parseWorkbookSheets(
       const dir = str(row.cells.direction);
       if (!['X', 'Y', 'Z'].includes(dir)) { invalid('direction'); continue; }
       if (!['all', 'members'].includes(scope) || str(row.cells.group) !== '') { invalid('scope'); continue; }
+      const refuseMembers = (message: string) => problems.push({
+        sheet: 'SelfWeight', row: row.n, column: 'members', message, blocking: true,
+      });
       const membersText = str(row.cells.members);
-      const elements = membersText === '' ? [] : membersText.split(/\s+/).map(Number);
-      if (scope === 'members' ? !elements.length || elements.some(id => !memberIds.has(id)) : elements.length > 0) { invalid('members'); continue; }
+      if (scope === 'members' ? membersText === '' : membersText !== '') {
+        refuseMembers(tp('xls.err.selfWeightRule', { field: 'members' }));
+        continue;
+      }
+      const elements = scope === 'members' ? readSelfWeightMemberIds(membersText) : [];
+      if (!Array.isArray(elements)) {
+        refuseMembers(selfWeightScopeRefusal(elements));
+        continue;
+      }
       const userIndex = 'XYZ'.indexOf(dir);
       const mapped = quantityTransform(frame, 'toModel').component(userIndex, factor, 'vector');
       if (source === 'single') {
@@ -1105,7 +1153,13 @@ export function parseWorkbookSheets(
         standaloneGravityRow = row.n;
         continue;
       }
-      selfWeight.push({ caseId, direction: mapped.name, factor: mapped.value, ...(scope === 'members' ? { elements } : {}) });
+      const rule = { caseId, direction: mapped.name, factor: mapped.value, ...(scope === 'members' ? { elements } : {}) };
+      const selected = resolveSelfWeightScope({ elements: memberIds }, rule);
+      if (!('members' in selected)) {
+        refuseMembers(selfWeightScopeRefusal(selected));
+        continue;
+      }
+      selfWeight.push(rule);
     }
     if (standaloneGravityRow !== undefined && selfWeight.length > 0) {
       const cases = model.loadCases.length ? model.loadCases : defaultLoadCases();

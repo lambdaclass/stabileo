@@ -1,0 +1,348 @@
+{
+  "baseline": "claude_cli_isolated_pass_at_1",
+  "model_cli": "2.1.332 (Claude Code)",
+  "isolation": "zero_tools_cwd_tmp_prefix_600L",
+  "llm_timeout_sec": 180,
+  "lean_timeout_sec": 120,
+  "benchmark": "StructLean-Hard (stratified 16-theorem slice, 2 per library)",
+  "lean_toolchain": "leanprover/lean4:v4.34.1",
+  "total_theorems": 16,
+  "completed_attempts": 10,
+  "timeout_count": 6,
+  "passed_count": 7,
+  "pass_at_1_pct": 43.75,
+  "pass_at_1_completed_pct": 70.0,
+  "total_elapsed_sec": 428.0,
+  "by_library": {
+    "CertifiedTrussOpt": {
+      "total": 2,
+      "passed": 2,
+      "completed": 2
+    },
+    "ContinuumFEM": {
+      "total": 2,
+      "passed": 1,
+      "completed": 2
+    },
+    "FrictionIsolator": {
+      "total": 2,
+      "passed": 0,
+      "completed": 1
+    },
+    "FrictionalDuality": {
+      "total": 2,
+      "passed": 1,
+      "completed": 1
+    },
+    "GeomechanicsLimit": {
+      "total": 2,
+      "passed": 0,
+      "completed": 0
+    },
+    "RockingOverturning": {
+      "total": 2,
+      "passed": 1,
+      "completed": 1
+    },
+    "StochasticFragility": {
+      "total": 2,
+      "passed": 0,
+      "completed": 1
+    },
+    "TensegrityCables": {
+      "total": 2,
+      "passed": 2,
+      "completed": 2
+    }
+  },
+  "results": [
+    {
+      "id": "p12/CertifiedTrussOpt.buckling_secant_dual_lower_bound",
+      "full_name": "CertifiedTrussOpt.buckling_secant_dual_lower_bound",
+      "library": "CertifiedTrussOpt",
+      "discipline": "truss_optimization",
+      "difficulty": "advanced",
+      "ground_truth_proof_lines": 38,
+      "candidate_proof_lines": 32,
+      "passed": true,
+      "status": "passed",
+      "reasons": [],
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "llm_sec": 35.53,
+      "lean_sec": 1.944
+    },
+    {
+      "id": "p12/CertifiedTrussOpt.kirsch_interior_strict_lower_bound",
+      "full_name": "CertifiedTrussOpt.kirsch_interior_strict_lower_bound",
+      "library": "CertifiedTrussOpt",
+      "discipline": "truss_optimization",
+      "difficulty": "advanced",
+      "ground_truth_proof_lines": 53,
+      "candidate_proof_lines": 39,
+      "passed": true,
+      "status": "passed",
+      "reasons": [],
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "llm_sec": 41.5,
+      "lean_sec": 2.122
+    },
+    {
+      "id": "p08/ContinuumFEM.compliance3d_ldlt_pd",
+      "full_name": "ContinuumFEM.compliance3d_ldlt_pd",
+      "library": "ContinuumFEM",
+      "discipline": "continuum_fem",
+      "difficulty": "advanced",
+      "ground_truth_proof_lines": 35,
+      "candidate_proof_lines": 67,
+      "passed": true,
+      "status": "passed",
+      "reasons": [],
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "llm_sec": 38.83,
+      "lean_sec": 2.085
+    },
+    {
+      "id": "p08/ContinuumFEM.checkEquilibriumRat_sound",
+      "full_name": "ContinuumFEM.checkEquilibriumRat_sound",
+      "library": "ContinuumFEM",
+      "discipline": "continuum_fem",
+      "difficulty": "landmark",
+      "ground_truth_proof_lines": 151,
+      "candidate_proof_lines": 20,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_20ovi2so.lean:767:45: error: unsolved goals",
+        "/tmp/structlean_eval_20ovi2so.lean:772:52: error: unsolved goals"
+      ],
+      "axioms": [],
+      "llm_sec": 16.73,
+      "lean_sec": 4.306
+    },
+    {
+      "id": "p07/FrictionIsolator.global_optimality_all_chains",
+      "full_name": "FrictionIsolator.global_optimality_all_chains",
+      "library": "FrictionIsolator",
+      "discipline": "base_isolation",
+      "difficulty": "advanced",
+      "ground_truth_proof_lines": 32,
+      "candidate_proof_lines": 39,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "/tmp/structlean_eval_1ons_gku.lean:1919:18: error: don't know how to synthesize implicit argument `\u03bc`",
+        "/tmp/structlean_eval_1ons_gku.lean:1919:15: error: failed to infer `have` declaration type"
+      ],
+      "axioms": [],
+      "llm_sec": 55.19,
+      "lean_sec": 11.962
+    },
+    {
+      "id": "p07/FrictionIsolator.half_cycle_energy_lower_bound",
+      "full_name": "FrictionIsolator.half_cycle_energy_lower_bound",
+      "library": "FrictionIsolator",
+      "discipline": "base_isolation",
+      "difficulty": "landmark",
+      "ground_truth_proof_lines": 65,
+      "candidate_proof_lines": 0,
+      "passed": false,
+      "status": "llm_timeout",
+      "reasons": [
+        "claude_timeout_180s"
+      ],
+      "axioms": [],
+      "llm_sec": 180.0,
+      "lean_sec": 0.0
+    },
+    {
+      "id": "p10/FrictionalDuality3D.dual_positivstellensatz_sound_3d",
+      "full_name": "FrictionalDuality3D.dual_positivstellensatz_sound_3d",
+      "library": "FrictionalDuality",
+      "discipline": "masonry_limit_analysis",
+      "difficulty": "advanced",
+      "ground_truth_proof_lines": 33,
+      "candidate_proof_lines": 34,
+      "passed": true,
+      "status": "passed",
+      "reasons": [],
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "llm_sec": 24.58,
+      "lean_sec": 2.23
+    },
+    {
+      "id": "p10/FrictionalDuality3D.checkCert3DRat_sound",
+      "full_name": "FrictionalDuality3D.checkCert3DRat_sound",
+      "library": "FrictionalDuality",
+      "discipline": "masonry_limit_analysis",
+      "difficulty": "landmark",
+      "ground_truth_proof_lines": 162,
+      "candidate_proof_lines": 0,
+      "passed": false,
+      "status": "llm_timeout",
+      "reasons": [
+        "claude_timeout_180s"
+      ],
+      "axioms": [],
+      "llm_sec": 180.0,
+      "lean_sec": 0.0
+    },
+    {
+      "id": "p11/GeomechanicsLimit.geo_casapulla_cohesive_lower_bound",
+      "full_name": "GeomechanicsLimit.geo_casapulla_cohesive_lower_bound",
+      "library": "GeomechanicsLimit",
+      "discipline": "geomechanics",
+      "difficulty": "advanced",
+      "ground_truth_proof_lines": 33,
+      "candidate_proof_lines": 0,
+      "passed": false,
+      "status": "llm_timeout",
+      "reasons": [
+        "claude_timeout_180s"
+      ],
+      "axioms": [],
+      "llm_sec": 180.0,
+      "lean_sec": 0.0
+    },
+    {
+      "id": "p11/GeomechanicsLimit.cohesive_loaded_forbids_split_slip",
+      "full_name": "GeomechanicsLimit.cohesive_loaded_forbids_split_slip",
+      "library": "GeomechanicsLimit",
+      "discipline": "geomechanics",
+      "difficulty": "landmark",
+      "ground_truth_proof_lines": 124,
+      "candidate_proof_lines": 0,
+      "passed": false,
+      "status": "llm_timeout",
+      "reasons": [
+        "claude_timeout_180s"
+      ],
+      "axioms": [],
+      "llm_sec": 180.0,
+      "lean_sec": 0.0
+    },
+    {
+      "id": "p06/RockingOverturning.projected_swing_ode_and_energy",
+      "full_name": "RockingOverturning.projected_swing_ode_and_energy",
+      "library": "RockingOverturning",
+      "discipline": "rocking_dynamics",
+      "difficulty": "advanced",
+      "ground_truth_proof_lines": 38,
+      "candidate_proof_lines": 53,
+      "passed": true,
+      "status": "passed",
+      "reasons": [],
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "llm_sec": 70.68,
+      "lean_sec": 2.743
+    },
+    {
+      "id": "p06/RockingOverturning.completed_square_swing_lower",
+      "full_name": "RockingOverturning.completed_square_swing_lower",
+      "library": "RockingOverturning",
+      "discipline": "rocking_dynamics",
+      "difficulty": "advanced",
+      "ground_truth_proof_lines": 100,
+      "candidate_proof_lines": 0,
+      "passed": false,
+      "status": "llm_timeout",
+      "reasons": [
+        "claude_timeout_180s"
+      ],
+      "axioms": [],
+      "llm_sec": 180.0,
+      "lean_sec": 0.0
+    },
+    {
+      "id": "p09/StochasticFragility.weighted_chi_square_exp_integrable",
+      "full_name": "StochasticFragility.weighted_chi_square_exp_integrable",
+      "library": "StochasticFragility",
+      "discipline": "stochastic_fragility",
+      "difficulty": "advanced",
+      "ground_truth_proof_lines": 30,
+      "candidate_proof_lines": 0,
+      "passed": false,
+      "status": "llm_timeout",
+      "reasons": [
+        "claude_timeout_180s"
+      ],
+      "axioms": [],
+      "llm_sec": 180.0,
+      "lean_sec": 0.0
+    },
+    {
+      "id": "p09/StochasticFragility.spectral_bandwidth_bounds_1_to_m",
+      "full_name": "StochasticFragility.spectral_bandwidth_bounds_1_to_m",
+      "library": "StochasticFragility",
+      "discipline": "stochastic_fragility",
+      "difficulty": "advanced",
+      "ground_truth_proof_lines": 67,
+      "candidate_proof_lines": 43,
+      "passed": false,
+      "status": "compile_error",
+      "reasons": [
+        "lean_exit_code:1"
+      ],
+      "axioms": [],
+      "llm_sec": 29.85,
+      "lean_sec": 4.813
+    },
+    {
+      "id": "p13/TensegrityCables.cable_snapback_rebound_tension_bound",
+      "full_name": "TensegrityCables.cable_snapback_rebound_tension_bound",
+      "library": "TensegrityCables",
+      "discipline": "tensegrity_cables",
+      "difficulty": "advanced",
+      "ground_truth_proof_lines": 30,
+      "candidate_proof_lines": 25,
+      "passed": true,
+      "status": "passed",
+      "reasons": [],
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "llm_sec": 21.0,
+      "lean_sec": 3.735
+    },
+    {
+      "id": "p13/TensegrityCables.connelly_affine_rigidity",
+      "full_name": "TensegrityCables.connelly_affine_rigidity",
+      "library": "TensegrityCables",
+      "discipline": "tensegrity_cables",
+      "difficulty": "advanced",
+      "ground_truth_proof_lines": 51,
+      "candidate_proof_lines": 44,
+      "passed": true,
+      "status": "passed",
+      "reasons": [],
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "llm_sec": 24.05,
+      "lean_sec": 2.161
+    }
+  ]
+}

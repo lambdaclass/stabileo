@@ -195,7 +195,7 @@
 
   .undo-redo-btn:hover:not(:disabled) {
     background: var(--st-surface-3);
-    color: white;
+    color: var(--st-text);
   }
 
   .undo-redo-btn:disabled {
@@ -220,7 +220,7 @@
   .dim-toggle button {
     background: var(--st-surface-2);
     border: none;
-    color: #778;
+    color: var(--st-text-3);
     font-size: 0.75rem;
     font-weight: 700;
     padding: 0.3rem 0;
@@ -234,22 +234,22 @@
   }
 
   .dim-toggle button:hover {
-    background: #1a3860;
+    background: var(--st-surface-3);
     color: var(--st-text);
   }
 
   .dim-toggle button.active {
-    background: var(--st-accent);
-    color: white;
+    background: var(--st-accent-fill);
+    color: var(--st-text-on-accent);
   }
 
   .solve-btn {
     width: 100%;
     padding: 0.5rem 0.5rem;
-    background: var(--st-accent);
+    background: var(--st-accent-fill);
     border: 1px solid var(--st-danger);
     border-radius: 4px;
-    color: white;
+    color: var(--st-text-on-accent);
     cursor: pointer;
     font-size: 0.8rem;
     font-weight: 600;
@@ -258,7 +258,7 @@
   }
 
   .solve-btn:hover:not(:disabled) {
-    background: var(--st-danger);
+    background: var(--st-accent-fill-hover);
   }
 
   .solve-btn:disabled {
@@ -272,10 +272,10 @@
 
   @keyframes gentle-pulse {
     0%, 100% {
-      box-shadow: 0 0 0 0 rgba(233, 69, 96, 0);
+      box-shadow: 0 0 0 0 color-mix(in srgb, var(--st-accent) 0%, transparent);
     }
     50% {
-      box-shadow: 0 0 8px 2px rgba(233, 69, 96, 0.4);
+      box-shadow: 0 0 8px 2px color-mix(in srgb, var(--st-accent) 40%, transparent);
     }
   }
 
@@ -287,12 +287,12 @@
 
   .solve-btn.solve-steps:hover {
     background: var(--st-surface-3);
-    color: white;
+    color: var(--st-text);
   }
 
   .mode-3d-note {
     text-align: center;
-    color: #667;
+    color: var(--st-text-3);
     font-size: 0.7rem;
     margin-top: 0.25rem;
     font-style: italic;
@@ -326,7 +326,7 @@
   .plane-modal p {
     margin: 0;
     font-size: 0.78rem;
-    color: #999;
+    color: var(--st-text-2);
     line-height: 1.4;
   }
   .plane-options {
@@ -349,7 +349,7 @@
   }
   .plane-btn:hover {
     background: var(--st-surface-3);
-    color: white;
+    color: var(--st-text);
     border-color: var(--st-interactive);
   }
   .plane-label {
@@ -361,18 +361,18 @@
     font-size: 0.6rem;
     color: var(--st-text-3);
   }
-  .plane-btn:hover .plane-desc { color: #bbb; }
-  .plane-btn-warn .plane-desc { color: #e9a045; font-weight: 500; font-size: 0.55rem; }
+  .plane-btn:hover .plane-desc { color: var(--st-text-2); }
+  .plane-btn-warn .plane-desc { color: var(--st-warn); font-weight: 500; font-size: 0.55rem; }
   .plane-btn-destructive {
-    background: #2a1520;
+    background: color-mix(in srgb, var(--st-danger) 12%, var(--st-surface-2));
     border-color: var(--st-accent);
     color: var(--st-accent);
     font-size: 0.68rem;
     flex: unset;
   }
   .plane-btn-destructive:hover {
-    background: var(--st-accent);
-    color: white;
+    background: var(--st-accent-fill);
+    color: var(--st-text-on-accent);
   }
   .plane-modal-footer {
     display: flex;
@@ -380,7 +380,7 @@
     margin-top: 0.25rem;
   }
   .plane-btn-secondary {
-    background: #12192e;
+    background: var(--st-surface);
     border-color: var(--st-hair);
     color: var(--st-text-3);
     font-size: 0.75rem;

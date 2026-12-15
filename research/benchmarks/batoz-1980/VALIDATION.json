@@ -1,0 +1,219 @@
+{
+  "checks": [
+    {
+      "id": "patch",
+      "metric": "patch test, ten distorted triangles under constant curvature: largest error of an interior node's w or slope, over the largest prescribed value",
+      "observed": 7.392287539673894e-16,
+      "passed": true,
+      "tolerance": 1e-9
+    },
+    {
+      "id": "navier",
+      "metric": "simply supported, uniform pressure and central point load, both patterns, 32 x 32 mesh: largest relative difference from Navier's series",
+      "observed": 0.0016505413542257812,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "id": "order",
+      "metric": "simply supported plate under uniform pressure, both patterns: largest |order - 2| of the centre-deflection error from 16 to 32 divisions",
+      "observed": 0.017789486525261022,
+      "passed": true,
+      "tolerance": 0.1
+    },
+    {
+      "id": "timoshenko-table",
+      "metric": "clamped, uniform and point load, both patterns: Richardson extrapolation of 16 and 32 divisions against Timoshenko's three-figure coefficients",
+      "observed": 0.004361135085004092,
+      "passed": true,
+      "tolerance": 0.005
+    },
+    {
+      "id": "patterns",
+      "metric": "32 x 32 mesh: largest relative difference between the diagonal and crossed patterns over the four cases",
+      "observed": 0.0008089221096949179,
+      "passed": true,
+      "tolerance": 0.003
+    },
+    {
+      "id": "thin-limit",
+      "metric": "16 x 16 simply supported plate under pressure, thickness 0.1, 0.01 and 0.001 m: spread of w D / (q a^4), which a locking element would let collapse",
+      "observed": 1.5548562354086422e-12,
+      "passed": true,
+      "tolerance": 1e-6
+    }
+  ],
+  "observations": {
+    "cases": [
+      {
+        "case": "simply supported, uniform",
+        "clamped": false,
+        "coefficients": [
+          0.0038995850009284558,
+          0.0040234069057815,
+          0.004052711037194592,
+          0.004059947780533613
+        ],
+        "meshes": [
+          4,
+          8,
+          16,
+          32
+        ],
+        "pattern": "diagonal",
+        "point": false,
+        "reference": 0.004062352660675045,
+        "richardson": 0.004062360028313287
+      },
+      {
+        "case": "simply supported, uniform",
+        "clamped": false,
+        "coefficients": [
+          0.0038911871702064006,
+          0.004009197117649838,
+          0.004048348354126685,
+          0.0040588081459373175
+        ],
+        "meshes": [
+          4,
+          8,
+          16,
+          32
+        ],
+        "pattern": "crossed",
+        "point": false,
+        "reference": 0.004062352660675045,
+        "richardson": 0.004062294743207529
+      },
+      {
+        "case": "simply supported, point",
+        "clamped": false,
+        "coefficients": [
+          0.012260209895000804,
+          0.011811593296191308,
+          0.011665484258938078,
+          0.011619977111724413
+        ],
+        "meshes": [
+          4,
+          8,
+          16,
+          32
+        ],
+        "pattern": "diagonal",
+        "point": true,
+        "reference": 0.011600829462952489,
+        "richardson": 0.011604808062653191
+      },
+      {
+        "case": "simply supported, point",
+        "clamped": false,
+        "coefficients": [
+          0.011944301373228368,
+          0.011721333254024122,
+          0.011642003315577102,
+          0.01161407760158397
+        ],
+        "meshes": [
+          4,
+          8,
+          16,
+          32
+        ],
+        "pattern": "crossed",
+        "point": true,
+        "reference": 0.011600829462952489,
+        "richardson": 0.011604769030252926
+      },
+      {
+        "case": "clamped, uniform",
+        "clamped": true,
+        "coefficients": [
+          0.0013868464525551272,
+          0.0013029275606236917,
+          0.0012750870646922995,
+          0.0012677878778439048
+        ],
+        "meshes": [
+          4,
+          8,
+          16,
+          32
+        ],
+        "pattern": "diagonal",
+        "point": false,
+        "reference": 0.00126,
+        "richardson": 0.0012653548155611065
+      },
+      {
+        "case": "clamped, uniform",
+        "clamped": true,
+        "coefficients": [
+          0.001388461821902198,
+          0.0012975414468596805,
+          0.001273851150341551,
+          0.0012675840602407167
+        ],
+        "meshes": [
+          4,
+          8,
+          16,
+          32
+        ],
+        "pattern": "crossed",
+        "point": false,
+        "reference": 0.00126,
+        "richardson": 0.0012654950302071052
+      },
+      {
+        "case": "clamped, point",
+        "clamped": true,
+        "coefficients": [
+          0.006069370185997211,
+          0.00579787494844051,
+          0.005671633844021605,
+          0.005629984530512987
+        ],
+        "meshes": [
+          4,
+          8,
+          16,
+          32
+        ],
+        "pattern": "diagonal",
+        "point": true,
+        "reference": 0.0056,
+        "richardson": 0.005616101426010114
+      },
+      {
+        "case": "clamped, point",
+        "clamped": true,
+        "coefficients": [
+          0.005879403619350564,
+          0.005724595159794325,
+          0.005652746940230378,
+          0.005625430311549015
+        ],
+        "meshes": [
+          4,
+          8,
+          16,
+          32
+        ],
+        "pattern": "crossed",
+        "point": true,
+        "reference": 0.0056,
+        "richardson": 0.005616324768655226
+      }
+    ],
+    "navier": {
+      "point": 0.011600829462952489,
+      "uniform": 0.004062352660675045
+    },
+    "thinLimit": [
+      0.004052711037190936,
+      0.004052711037194592,
+      0.004052711037197237
+    ]
+  }
+}

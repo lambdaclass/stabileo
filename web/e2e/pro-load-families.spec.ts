@@ -1,0 +1,151 @@
+import { BUILD_FEATURES } from './build-features';
+import { test, expect, loadModel, alSection } from './fixtures';
+
+/**
+ * The load generator by code family: the dialog's code selector binds a whole family at once
+ * (basis, imposed loads, wind, snow, seismic), and each pane then asks for that code's own inputs.
+ */
+async function openDialog(page: import('@playwright/test').Page, geometryOnly = false) {
+  await loadModel(page, 'rc-design-qa-8');
+  if (geometryOnly) {
+    expect(await page.evaluate(() => {
+      const project = JSON.parse(window.__stabileo.serializeProject());
+      project.snapshot.loads = [];
+      return window.__stabileoActions.loadProject(project);
+    })).toBe(true);
+  }
+  await page.getByTestId('pr-stage-model').click();
+  await page.getByTestId('pr-cmd-loads').click();
+  await page.getByTestId('pro-auto-loads-btn').click();
+  await page.getByTestId('al-family').selectOption('cirsoc');
+  await alSection(page, 'dead');
+  await expect(page.getByTestId('dead-picker')).toBeVisible();
+}
+
+if (BUILD_FEATURES.proPlatesUnified) {
+  test.describe('@smoke loads by code family', () => {
+    test('Eurocodes: EN 1991-1-4 wind and EN 1998-1 seismic from their own inputs, combined by EN 1990', async ({ pro: page }) => {
+      const generate = async (speed: number, acceleration: number) => {
+        await openDialog(page, true);
+        await page.getByTestId('al-family').selectOption('eurocode');
+        await expect(page.getByTestId('al-family-error')).toHaveCount(0);
+
+        await alSection(page, 'live');
+        await expect(page.getByTestId('al-occupancy').locator('option')).toContainText([/Category B|offices/i]);
+        await page.getByTestId('al-occupancy').selectOption('ec-B');
+
+        await alSection(page, 'wind');
+        await page.getByTestId('al-enable-wind').check();
+        await page.getByTestId('ec-wind-vb0').fill(String(speed));
+        await page.getByTestId('ec-wind-terrain').selectOption('III');
+        await expect(page.getByTestId('al-nav-wind')).toContainText(`vb,0 ${speed}`);
+
+        await alSection(page, 'seismic');
+        await page.getByTestId('al-enable-seismic').check();
+        await page.getByTestId('ec-seismic-agr').fill(String(acceleration));
+        await page.getByTestId('ec-seismic-ground').selectOption('C');
+        await page.getByTestId('ec-seismic-q').fill('3.9');
+        await expect(page.getByTestId('al-nav-seismic')).toContainText(`agR ${acceleration}`);
+
+        const before = (await page.evaluate(() => window.__stabileo.modelCensus())).combinations;
+        await page.getByTestId('al-preview-btn').click();
+        await expect(page.getByTestId('al-apply')).toBeEnabled({ timeout: 45_000 });
+        await expect(page.getByTestId('al-preview')).toContainText('EN 1990');
+        await page.getByTestId('al-apply').click();
+        await expect(page.getByTestId('al-apply')).toHaveCount(0, { timeout: 45_000 });
+
+        const names = await page.evaluate(() => window.__stabileo.loadCaseNames());
+        expect(names.some((n) => /^Wind /.test(n))).toBe(true);
+        expect(names.some((n) => /^(Seismic|Earthquake)/.test(n))).toBe(true);
+        expect((await page.evaluate(() => window.__stabileo.modelCensus())).combinations).toBeGreaterThan(before);
+
+        return page.evaluate(() => {
+          const snap = JSON.parse(window.__stabileo.serializeProject()).snapshot as {
+            loadCases: { id: number; name: string; type: string }[];
+            loads: { type: string; data: { nodeId: number; caseId: number; fx: number; fy: number; fz: number } }[];
+            combinations: { name: string; factors: { caseId: number; factor: number }[] }[];
+          };
+          const named = (name: string) => snap.loadCases.find(c => c.name === name)!.id;
+          const forces = (name: string) => {
+            const id = named(name);
+            return snap.loads.filter(l => l.data.caseId === id && l.type === 'nodal3d').map(l => l.data)
+              .sort((a, b) => a.nodeId - b.nodeId).map(({ nodeId, fx, fy, fz }) => ({ nodeId, fx, fy, fz }));
+          };
+          return { wind: forces('Wind +X'), seismic: forces('Seismic X + 0.3 Y, e +'),
+            factors: snap.combinations.find(c => c.name === '1.35 D + 0.9 W (Wind +X)')?.factors,
+            deadId: snap.loadCases.find(c => c.type === 'D')!.id, windId: named('Wind +X') };
+        });
+      };
+      const reference = await generate(20, 0.15);
+      const applied = await generate(26, 0.25);
+      for (const [kind, scale] of [['wind', (26 / 20) ** 2], ['seismic', 0.25 / 0.15]] as const) {
+        const loads = applied[kind], baseline = reference[kind];
+        expect(loads.map(l => l.nodeId)).toEqual(baseline.map(l => l.nodeId));
+        expect(loads.reduce((sum, l) => sum + l.fx, 0)).toBeGreaterThan(0);
+        for (const [i, load] of loads.entries()) {
+          for (const axis of ['fx', 'fy', 'fz'] as const) expect(load[axis]).toBeCloseTo(scale * baseline[i]![axis], 8);
+        }
+      }
+      expect(applied.seismic.reduce((sum, l) => sum + l.fy, 0)).toBeCloseTo(0.3 * applied.seismic.reduce((sum, l) => sum + l.fx, 0), 8);
+      expect(applied.factors).toEqual([{ caseId: applied.deadId, factor: 1.35 }, { caseId: applied.windId, factor: 0.9 }]);
+
+      await page.getByTestId('pro-auto-loads-btn').click();
+      await expect(page.getByTestId('al-family')).toHaveValue('eurocode');
+      await alSection(page, 'wind');
+      await expect(page.getByTestId('ec-wind-vb0')).toHaveValue('26');
+      await expect(page.getByTestId('ec-wind-terrain')).toHaveValue('III');
+    });
+
+    test('the roof pane follows the family: CIRSOC weighs heavy and light roofs, TS 498 and the Eurocodes do not', async ({ pro: page }) => {
+      await openDialog(page);
+      await alSection(page, 'roof');
+      await page.getByTestId('al-roof').check();
+      await page.getByTestId('al-roof-use').selectOption('maintenance');
+      await expect(page.getByTestId('al-roof-weight')).toBeVisible();
+      await expect(page.getByTestId('al-roof-lr')).toContainText('–');
+
+      await page.getByTestId('al-family').selectOption('eurocode');
+      await alSection(page, 'roof');
+      await expect(page.getByTestId('al-roof-weight')).toHaveCount(0);
+      await expect(page.getByTestId('al-roof-lr')).toHaveText(/^Lr 0\.40\b/);
+
+      await page.getByTestId('al-family').selectOption('turkey');
+      await expect(page.getByTestId('al-family-error')).toHaveCount(0);
+      await alSection(page, 'roof');
+      await expect(page.getByTestId('al-roof-weight')).toHaveCount(0);
+      await page.getByTestId('al-roof-use').selectOption('occupancy');
+      await expect(page.getByTestId('al-roof-occupancy').locator('option:disabled')).toHaveCount(1);
+      const choices = page.getByTestId('al-roof-occupancy').locator('option:enabled');
+      await expect(choices).toHaveCount(2);
+      expect(await choices.evaluateAll(rows => rows.map(row => (row as HTMLOptionElement).value))).toEqual(['tr_roof_occasional', 'tr_roof_terrace_garden']);
+
+      await page.getByTestId('al-family').selectOption('cirsoc');
+      await alSection(page, 'roof');
+      await page.getByTestId('al-roof-use').selectOption('maintenance');
+      await expect(page.getByTestId('al-roof-weight')).toBeVisible();
+    });
+
+    test('no pane of another family shows CIRSOC: each lists its own occupancies, dead load and rules', async ({ pro: page }) => {
+      await openDialog(page);
+      const own: Record<string, RegExp> = { eurocode: /^A · /, uk: /^A1 · /, us: /^Access floor/, turkey: /^Mosques\b/ };
+      for (const family of ['eurocode', 'uk', 'us', 'turkey'] as const) {
+        await page.getByTestId('al-family').selectOption(family);
+        await expect(page.getByTestId('al-family-error')).toHaveCount(0);
+        for (const section of ['dead', 'live', 'roof', 'wind', 'snow', 'seismic', 'special', 'applying', 'combos'] as const) {
+          await alSection(page, section);
+          const pane = page.locator('.al-pane');
+          await expect(pane, `${family} · ${section}`).not.toContainText(/CIRSOC|INPRES|Tabla|Table 3\.1|Table 4\.1/);
+        }
+        await alSection(page, 'dead');
+        await expect(page.getByTestId('dead-picker')).toHaveCount(0);
+        await alSection(page, 'live');
+        const options = await page.getByTestId('al-occupancy').locator('option').allTextContents();
+        expect(options.length, family).toBeGreaterThan(1);
+        expect(options.some((o) => own[family]!.test(o)), `${family}: ${options[0]}`).toBe(true);
+        if (family === 'turkey') expect(await page.getByTestId('al-occupancy').locator('option').evaluateAll((xs) => xs.map((x) => (x as HTMLOptionElement).value).filter((v) => !v.startsWith('tr_')))).toEqual([]);
+        // CIRSOC 101 Tabla 4.1's dwellings row is not among them.
+        expect(options.some((o) => o.startsWith('Dwellings — rooms generally'))).toBe(false);
+      }
+    });
+  });
+}

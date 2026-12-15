@@ -65,6 +65,12 @@ describe('search', () => {
     expect(ids('concrete')).toEqual(['flex']);
   });
 
+  it('matches two Han characters inside a keyword', () => {
+    const index = buildIndex([doc('moving', { keywords: ['移动荷载'] })]);
+    expect(search(index, '荷载').map(h => h.doc.id)).toEqual(['moving']);
+    expect(search(index, '荷')).toEqual([]);
+  });
+
   it('matches the start of a word', () => {
     expect(ids('pand')[0]).toBe('buckling');
     expect(ids('influ')).toContain('influence');
@@ -86,4 +92,25 @@ describe('search', () => {
     expect(ids('zzzz')).toEqual([]);
     expect(ids('   ')).toEqual([]);
   });
+});
+
+it('preserves Hindi vowel signs in exact title matches', () => {
+  const index = buildIndex([doc('force', { title: ['बल'] }), doc('hair', { title: ['बाल'] })]);
+  for (const [query, id] of [['बल', 'force'], ['बाल', 'hair']]) expect(search(index, query)[0]?.doc.id).toBe(id);
+});
+
+it('prefers a title over the same word in an equally ranked description', () => {
+  const index = buildIndex([doc('description', { description: ['pandeo'] }), doc('title', { title: ['pandeo'] })]);
+  expect(search(index, 'pandeo').map(hit => hit.doc.id)).toEqual(['title', 'description']);
+});
+
+it('review #2491 searches constructor as an ordinary word', () => {
+  expect(ids('constructor')).toEqual([]);
+  expect(search(buildIndex([doc('constructor', { title: ['Constructor'] })]), 'constructor')[0]?.doc.id).toBe('constructor');
+});
+
+it('known wrong result: #2491 finds moving loads by their Korean load suffix', () => {
+  const index = buildIndex([doc('moving', { keywords: ['이동하중'] })]);
+  expect(search(index, '하중').map(h => h.doc.id)).toEqual(['moving']);
+  expect(search(index, '중')).toEqual([]);
 });

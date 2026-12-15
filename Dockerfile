@@ -65,6 +65,7 @@ RUN npm ci --ignore-scripts
 RUN npx playwright install --with-deps chromium
 
 COPY web/ .
+COPY docs/releases/ /app/docs/releases/
 COPY research/ /app/research/
 # Engine benchmark pages read their shared case files (the same JSON the engine tests use).
 COPY engine/tests/benchmarks/ /app/engine/tests/benchmarks/

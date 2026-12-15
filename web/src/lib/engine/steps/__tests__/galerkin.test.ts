@@ -98,9 +98,10 @@ describe('the Galerkin finite-element worked example', () => {
   it('keeps methods that need a constant or pointwise axial force out of the distributed-load example', async () => {
     await modelStore.loadExample('galerkin-bar');
     const ctx = context();
-    for (const id of ['compatibility', 'cuts']) {
+    const refusals = { compatibility: 'steps.trusses.req.axialDistributedCompat', cuts: 'steps.req.axialDistributed' };
+    for (const [id, key] of Object.entries(refusals)) {
       const other = allMethods().find((m) => m.id === id)!;
-      expect(other.applies(ctx)).toEqual({ ok: false, reason: { key: 'steps.req.axialDistributed' } });
+      expect(other.applies(ctx)).toEqual({ ok: false, reason: { key } });
     }
   });
 });

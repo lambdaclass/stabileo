@@ -218,6 +218,22 @@ describe('what an SRSS or ABS combination is combined from', () => {
     expect(disp(r.perCombo.get(s)!, n3).uz).toBeCloseTo(Math.abs(1.4 * disp(r.perCase.get(D)!, n3).uz), 12);
   });
 
+  it.each(['abs', 'srss'] as const)('#2491 a heated case named with +1 and −1 leaves a %s combination unchanged', (method) => {
+    const { n3, beam, D } = portal();
+    const T = modelStore.addLoadCase('T', 'T');
+    modelStore.addThermalLoad(beam, 30, 0, T);
+    const without = modelStore.addCombination('D', [{ caseId: D, factor: 1 }]);
+    const cancelled = modelStore.addCombination('D + T − T', [{ caseId: D, factor: 1 }, { caseId: T, factor: 1 }, { caseId: T, factor: -1 }]);
+    const doubled = modelStore.addCombination('D + T + T', [{ caseId: D, factor: 1 }, { caseId: T, factor: 1 }, { caseId: T, factor: 1 }]);
+    for (const id of [without, cancelled, doubled]) modelStore.updateCombination(id, { method });
+    const r = solve();
+    expect(disp(r.perCase.get(T)!, n3).ux).not.toBe(0);
+    expect(r.perCombo.get(cancelled)!.displacements).toEqual(r.perCombo.get(without)!.displacements);
+    expect(r.perCombo.get(cancelled)!.reactions).toEqual(r.perCombo.get(without)!.reactions);
+    expect(r.perCombo.get(cancelled)!.elementForces.map((e) => [e.nStart, e.vyStart, e.vzStart, e.myStart, e.mzStart])).toEqual(r.perCombo.get(without)!.elementForces.map((e) => [e.nStart, e.vyStart, e.vzStart, e.myStart, e.mzStart]));
+    expect(disp(r.perCombo.get(doubled)!, n3).ux).not.toBe(disp(r.perCombo.get(without)!, n3).ux);
+  });
+
   it('shell stresses, factored and combined component by component', () => {
     const n: number[][] = [];
     for (let i = 0; i <= 2; i++) { n.push([]); for (let k = 0; k <= 2; k++) n[i]!.push(modelStore.addNode(i, 0, k)); }

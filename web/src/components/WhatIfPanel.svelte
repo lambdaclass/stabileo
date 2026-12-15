@@ -12,10 +12,11 @@
   import { whatIf } from '../lib/store/whatif.svelte';
   import { showDiagram } from '../lib/store/view-mode';
   import type { DiagramType } from '../lib/store/results.svelte';
-  import { t } from '../lib/i18n';
-  import { fmtQ, unitQ } from '../lib/store/display-units.svelte';
+  import { untrack } from 'svelte';
+  import { i18n, t } from '../lib/i18n';
+  import { fmtQ, toQ, unitQ } from '../lib/store/display-units.svelte';
   import { TWO_D_INTERNAL_FORCE_LABELS as F2D } from '../lib/geometry/coordinate-system';
-  import { RESPONSE_QUANTITY, percentChange, response2D, response3D, type Response, type ResponseKey } from '../lib/whatif/response';
+  import { RESPONSE_QUANTITY, percentChange, type Response, type ResponseKey } from '../lib/whatif/response';
   import WhatIfLoads from './whatif/WhatIfLoads.svelte';
   import WhatIfMembers from './whatif/WhatIfMembers.svelte';
   import WhatIfSupports from './whatif/WhatIfSupports.svelte';
@@ -48,7 +49,7 @@
     { key: 'moment', label: `|${is3D ? 'My' : F2D.moment}|`, title: t('whatif.paint.moment'), diagram: 'colorMap', kind: is3D ? 'momentY' : 'moment' },
     { key: 'ratio', label: 'σ/fy', title: t('whatif.paint.ratio'), diagram: 'colorMap', kind: 'stressRatio' },
   ]);
-  const painting = (p: Paint) => resultsStore.diagramType === p.diagram && (!p.kind || resultsStore.colorMapKind === p.kind);
+  const painting = (p: Paint) => resultsStore.screen.diagram === p.diagram && (!p.kind || resultsStore.colorMapKind === p.kind);
   function paint(p: Paint) {
     if (p.kind) resultsStore.colorMapKind = p.kind;
     showDiagram(p.diagram);
@@ -58,25 +59,48 @@
    * The answer next to the question. The numbers keep their last value between solves, like the
    * picture; the first results of the unchanged model are what each change is measured against.
    */
-  const live = $derived<Response | null>(is3D
-    ? (resultsStore.results3D ? response3D(resultsStore.results3D) : null)
-    : (resultsStore.results ? response2D(resultsStore.results) : null));
-  let shown = $state.raw<Response | null>(null);
-  $effect(() => { if (live) shown = live; });
-  $effect(() => { if (live && !whatIf.reference && !whatIf.changed) whatIf.setReference(live); });
-  const ROWS: Array<{ k: ResponseKey; key: string }> = [
-    { k: 'delta', key: 'whatif.resp.delta' }, { k: 'moment', key: 'whatif.resp.moment' }, { k: 'shear', key: 'whatif.resp.shear' },
+  const shown = $derived(uiStore.liveCalcError ? null : whatIf.screenResponse());
+  const live = $derived(resultsStore.screen.held ? null : shown);
+  $effect(() => { if (!whatIf.reference) untrack(() => void whatIf.startReferenceSolve()); });
+  $effect(() => { if (live) whatIf.captureReference(); });
+  function boundKey(k: ResponseKey, response: Response | null) {
+    const bounded = k === 'delta' || k === 'reaction' ? response?.nodalEnvelopeBound
+      : (k === 'moment' || k === 'shear') && response?.componentEnvelopeBound;
+    return bounded ? 'whatif.resp.' + k + 'Bound' : null;
+  }
+  const ROWS = $derived<Array<{ k: ResponseKey; key: string }>>([
+    { k: 'delta', key: 'whatif.resp.delta' }, { k: 'moment', key: is3D ? 'whatif.resp.momentResultant' : 'whatif.resp.moment' }, { k: 'shear', key: is3D ? 'whatif.resp.shearResultant' : 'whatif.resp.shear' },
     { k: 'axial', key: 'whatif.resp.axial' }, { k: 'reaction', key: 'whatif.resp.reaction' },
-  ];
-  const value = (k: ResponseKey, v: number) => `${fmtQ(v, RESPONSE_QUANTITY[k])} ${unitQ(RESPONSE_QUANTITY[k])}`;
-  const rows = $derived(shown ? ROWS.filter((r) => shown![r.k] > 1e-9 || (whatIf.reference?.[r.k] ?? 0) > 1e-9) : []);
+  ]);
+  const scientific = $derived(new Intl.NumberFormat(i18n.locale, { notation: 'scientific', maximumSignificantDigits: 4 }));
+  function value(k: ResponseKey, v: number): string {
+    if (!Number.isFinite(v)) return t('solver.diagramExtremaUnavailable');
+    const quantity = RESPONSE_QUANTITY[k];
+    const formatted = fmtQ(v, quantity);
+    const number = v !== 0 && Number(formatted) === 0 ? scientific.format(toQ(v, quantity)) : formatted;
+    return `${number} ${unitQ(quantity)}`;
+  }
+  const percent = $derived(new Intl.NumberFormat(i18n.locale, { style: 'percent', maximumFractionDigits: 1 }));
+
+  function percentage(magnitude: number) {
+    const rendered = percent.format(magnitude / 100);
+    return rendered === percent.format(0) ? '<' + percent.format(0.001) : rendered;
+  }
 
   /* Results off leaves the structure and its loads alone; on again brings back the last diagram. */
   let lastDiagram: DiagramType | null = null;
-  const resultsOn = $derived(resultsStore.diagramType !== 'none');
+  let lastReactions = false;
+  const resultsOn = $derived(resultsStore.screen.diagram !== 'none' || resultsStore.screen.showReactions);
   function toggleResults() {
-    if (resultsOn) { lastDiagram = resultsStore.diagramType; showDiagram('none'); }
-    else showDiagram(lastDiagram ?? (is3D ? 'momentY' : 'moment'));
+    if (resultsOn) {
+      lastDiagram = resultsStore.screen.diagram;
+      lastReactions = resultsStore.screen.showReactions;
+      showDiagram('none');
+      resultsStore.showReactions = false;
+    } else {
+      showDiagram(lastDiagram ?? (is3D ? 'momentY' : 'moment'));
+      resultsStore.showReactions = lastReactions;
+    }
   }
   /* Loads drawn over the results; on by default while the loads are being edited, until the reader turns them off. */
   let loadsTouched = false;
@@ -86,17 +110,17 @@
   let tab = $state<Tab>('loads');
   $effect(() => { if (tab === 'loads' && !loadsTouched) whatIf.showLoads(true); });
   /* Picking on the canvas is the quickest way to say what to change: a member or a node opens its tab. */
-  let lastPicked = { members: 0, nodes: 0 };
+  let lastPicked = { members: new Set<number>(), nodes: new Set<number>() };
   $effect(() => {
-    const members = uiStore.selectedElements.size, nodes = uiStore.selectedNodes.size;
-    if (members > lastPicked.members) tab = 'members';
-    else if (nodes > lastPicked.nodes && members === 0) tab = 'nodes';
+    const members = new Set(uiStore.selectedElements), nodes = new Set(uiStore.selectedNodes);
+    if ([...members].some(id => !lastPicked.members.has(id))) tab = 'members';
+    else if (members.size === 0 && [...nodes].some(id => !lastPicked.nodes.has(id))) tab = 'nodes';
     lastPicked = { members, nodes };
   });
   const changedIn = $derived<Record<Tab, boolean>>({
-    loads: whatIf.loadFactors.some((f) => f !== 1) || Object.keys(whatIf.loadAt).length > 0 || Object.keys(whatIf.loadNode).length > 0,
+    loads: whatIf.loadFactors.some((f) => f !== 1) || Object.keys(whatIf.loadAt).length > 0 || Object.keys(whatIf.loadNode).length > 0 || Object.keys(whatIf.loadAlong).length > 0,
     members: whatIf.all.e !== 1 || whatIf.all.a !== 1 || whatIf.all.iy !== 1 || [...modelStore.elements.keys()].some((id) => whatIf.isMemberChanged(id)),
-    supports: Object.keys(whatIf.supportTypes).length > 0 || Object.keys(whatIf.supportNode).length > 0,
+    supports: Object.keys(whatIf.supportTypes).length > 0 || Object.keys(whatIf.supportNode).length > 0 || Object.keys(whatIf.supportAlong).length > 0,
     nodes: Object.values(whatIf.nodeShift).some((d) => d.some((v) => v !== 0)),
   });
   const TABS: Array<{ id: Tab; key: string }> = [
@@ -116,7 +140,9 @@
 
     <div class="wif-body">
       <div class="wif-bar">
-        <span class="wif-live" class:busy={resultsStore.screen.held} data-testid="whatif-live"><span class="wif-dot" aria-hidden="true"></span>{t('whatif.liveNote')}</span>
+        {#if !uiStore.liveCalcError && (resultsStore.screen.held || live)}
+          <span class="wif-live" class:busy={resultsStore.screen.held} data-testid="whatif-live"><span class="wif-dot" aria-hidden="true"></span>{t(resultsStore.screen.held ? 'pro.calculating' : 'whatif.liveNote')}</span>
+        {/if}
         <button class="wif-reset" onclick={() => whatIf.reset()} disabled={!whatIf.changed} title={t('whatif.restoreOriginals')}
           data-testid="whatif-reset">{t('whatif.reset')}</button>
       </div>
@@ -145,19 +171,21 @@
         <div class="wif-error" role="alert" data-testid="whatif-error">{uiStore.liveCalcError}</div>
       {/if}
 
-      {#if rows.length}
+      {#if shown || whatIf.reference}
         <table class="wif-resp" data-testid="whatif-response">
           <thead><tr><th></th><th>{t('whatif.resp.original')}</th><th>{t('whatif.resp.now')}</th><th></th></tr></thead>
           <tbody>
-            {#each rows as r (r.k)}
+            {#each ROWS as r (r.k)}
               {@const before = whatIf.reference?.[r.k]}
-              {@const pct = before === undefined ? null : percentChange(before, shown![r.k])}
+              {@const originalBasis = boundKey(r.k, whatIf.reference)}
+              {@const currentBasis = boundKey(r.k, shown)}
+              {@const pct = before === undefined || !shown || originalBasis !== currentBasis ? null : percentChange(before, shown[r.k])}
               <tr data-testid="whatif-resp-{r.k}">
-                <th scope="row">{t(r.key)}</th>
-                <td>{before === undefined ? '—' : value(r.k, before)}</td>
-                <td class="wif-now">{value(r.k, shown![r.k])}</td>
+                <th scope="row">{t(originalBasis && originalBasis === currentBasis ? originalBasis : r.key)}</th>
+                <td>{before === undefined ? '—' : value(r.k, before)}{#if originalBasis && originalBasis !== currentBasis} ({t(originalBasis)}){/if}</td>
+                <td class="wif-now">{shown ? value(r.k, shown[r.k]) : '—'}{#if currentBasis && originalBasis !== currentBasis} ({t(currentBasis)}){/if}</td>
                 <td class="wif-pct" class:up={pct !== null && pct > 0.5} class:down={pct !== null && pct < -0.5}>
-                  {pct === null || Math.abs(pct) <= 0.5 ? '' : `${pct > 0 ? '▲' : '▼'} ${Math.abs(pct) >= 10 ? Math.round(Math.abs(pct)) : Math.abs(pct).toFixed(1)}%`}
+                  {pct === null || pct === 0 ? '' : `${pct > 0 ? '▲' : '▼'} ${percentage(Math.abs(pct))}`}
                 </td>
               </tr>
             {/each}
@@ -191,7 +219,7 @@
     max-height: calc(100% - 70px);
     display: flex;
     flex-direction: column;
-    background: rgba(19, 33, 45, 0.96);
+    background: color-mix(in srgb, var(--st-surface-2) 96%, transparent);
     border: 1px solid var(--st-surface-3);
     border-radius: 8px;
     backdrop-filter: blur(8px);
@@ -206,7 +234,7 @@
   .wif-header { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-bottom: 1px solid var(--st-hair); }
   .wif-title { flex: 1; font-family: var(--st-mono); font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--st-text-2); }
   .wif-close { background: none; border: none; color: var(--st-text-2); cursor: pointer; font-size: 0.8rem; border-radius: 3px; padding: 2px 5px; }
-  .wif-close:hover { background: var(--st-accent); color: white; }
+  .wif-close:hover { background: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .wif-body { overflow-y: auto; padding: 8px 10px 10px; display: flex; flex-direction: column; gap: 8px; }
   .wif-panel.docked .wif-body { padding: 0 0 6px; overflow: visible; }
 

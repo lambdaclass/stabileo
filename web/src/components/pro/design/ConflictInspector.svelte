@@ -115,12 +115,12 @@
      error from the band below it, whose rule is the conflict red.
   */
   .head.overlap strong { color: var(--st-danger); }
-  .head span { color: var(--text-muted, #8b93a3); font-size: 0.7rem; }
+  .head span { color: var(--text-muted, var(--st-text-2)); font-size: 0.7rem; }
   dl {
     display: grid; grid-template-columns: auto 1fr; gap: 0.1rem 0.5rem;
     margin: 0; font-size: 0.74rem;
   }
-  dt { color: var(--text-muted, #8b93a3); }
+  dt { color: var(--text-muted, var(--st-text-2)); }
   dd { margin: 0; font-family: var(--st-mono); font-variant-numeric: tabular-nums; }
   .warn {
     margin: 0.2rem 0 0; padding: 0.3rem 0.4rem;
@@ -133,7 +133,7 @@
   }
   .actions { display: flex; gap: 0.35rem; flex-wrap: wrap; }
   .actions button {
-    background: none; border: 1px solid var(--st-border, #2c3444); border-radius: 4px;
+    background: none; border: 1px solid var(--st-border, var(--st-hair-strong)); border-radius: 4px;
     color: inherit; font-size: 0.72rem; padding: 0.2rem 0.45rem; cursor: pointer;
   }
   .actions button:hover { border-color: var(--st-interactive); color: var(--st-text); }

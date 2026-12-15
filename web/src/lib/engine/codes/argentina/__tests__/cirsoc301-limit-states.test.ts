@@ -13,6 +13,7 @@
 import { describe, it, expect } from 'vitest';
 import { checkSteelCompression, checkSteelFlexure, checkSteelShear, checkSteelTension, type SteelDesignParams } from '../cirsoc301';
 import { verifySteelElement } from '../../../__tests__/helpers/manual-interactions';
+import { steelCheckRows } from '../../../design/check-rows';
 
 const IPE200 = (over: Partial<SteelDesignParams> = {}): SteelDesignParams => ({
   Fy: 235, Fu: 360, E: 200_000, A: 28.5e-4, Iz: 1943e-8, Iy: 142e-8,
@@ -104,5 +105,27 @@ describe('each flange its own unbraced length', () => {
     const top = checkSteelFlexure(IPE200({ Lb: 1 }), 20, 'strong');
     expect(v.flexureZ.phiMn).toBeLessThan(top.phiMn);
     expect(v.flexureZ.phiMn).toBeCloseTo(checkSteelFlexure(IPE200({ Lb: 6 }), 20, 'strong').phiMn, 9);
+  });
+});
+
+describe('D.1 and E.2 — slenderness limits', () => {
+  // ry = √(142/28,5) = 22,32 mm: L = 4,5 m gives kL/r = 201,6.
+  it('fails a compressed member above 200 even where its strength passes, and names the clause', () => {
+    const v = verifySteelElement({ elementId: 1, Nu: 1, Muz: 0, Muy: 0, Vu: 0, params: IPE200({ L: 4.5, Lb: 4.5 }) });
+    expect(v.compression!.status).not.toBe('fail');
+    expect(v.slenderness!.KLr).toBeCloseTo(4.5 / Math.sqrt(142e-8 / 28.5e-4), 6);
+    expect(v.slenderness!.limit).toBe(200);
+    expect(v.slenderness!.clauseRef).toBe('E.2');
+    expect(v.overallStatus).toBe('fail');
+    expect(steelCheckRows(v).find((r) => r.clause === 'E.2')).toMatchObject({ titleKey: 'check.steel.E.2', status: 'fail' });
+  });
+  it('takes 300 in tension, 250 with dynamic actions, and nothing for a pretensioned rod', () => {
+    const params = IPE200({ L: 6, Lb: 6, tensionConnection: { allElementsConnected: true } });
+    const t = verifySteelElement({ elementId: 1, Nu: -1, Muz: 0, Muy: 0, Vu: 0, params });
+    expect(t.slenderness).toMatchObject({ limit: 300, clauseRef: 'D.1', status: 'ok' });
+    const dyn = verifySteelElement({ elementId: 1, Nu: -1, Muz: 0, Muy: 0, Vu: 0, params: { ...params, L: 6, dynamicActions: true } });
+    expect(dyn.slenderness!.limit).toBe(250);
+    const rod = verifySteelElement({ elementId: 1, Nu: -1, Muz: 0, Muy: 0, Vu: 0, params: { ...params, L: 20, pretensioned: true } });
+    expect(rod.slenderness).toBeUndefined();
   });
 });
