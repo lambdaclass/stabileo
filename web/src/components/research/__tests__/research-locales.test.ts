@@ -31,6 +31,15 @@ import { translations as maxwell1864 } from '../maxwell1864/strings';
 import { translations as hrennikoff1941 } from '../hrennikoff1941/strings';
 import { translations as turner1956 } from '../turner1956/strings';
 import { translations as timoshenko } from '../timoshenko1921/strings';
+import { translations as marshall } from '../marshall1982/strings';
+import { translations as burland } from '../burland2003/strings';
+import { translations as park } from '../park2019/strings';
+import { translations as jakobsen } from '../jakobsen1994/strings';
+import { translations as billah } from '../billah1991/strings';
+import { translations as seed } from '../seed1988/strings';
+import { translations as cross } from '../cross1932/strings';
+import { translations as mander } from '../mander1988/strings';
+import { translations as ormondroyd } from '../ormondroyd1928/strings';
 import { translations as dk1981 } from '../derKiureghian1981/strings';
 import { translations as smebyDerKiureghian1985Strings } from '../smebyDerKiureghian1985/strings';
 import { translations as wangDerKiureghian2014Strings } from '../wangDerKiureghian2014/strings';
@@ -128,6 +137,15 @@ const DICTIONARIES: Record<string, object[]> = {
   '/research/benchmarks/hrennikoff-1941': [hrennikoff1941],
   '/research/benchmarks/turner-1956': [turner1956],
   '/research/benchmarks/timoshenko-1921': [timoshenko],
+  '/research/case-studies/marshall-1982': [marshall],
+  '/research/case-studies/burland-2003': [burland],
+  '/research/case-studies/park-2019': [park],
+  '/research/case-studies/jakobsen-1994': [jakobsen],
+  '/research/case-studies/billah-1991': [billah],
+  '/research/case-studies/seed-1988': [seed],
+  '/research/benchmarks/cross-1932': [cross],
+  '/research/benchmarks/mander-1988': [mander],
+  '/research/benchmarks/ormondroyd-1928': [ormondroyd],
   '/research/benchmarks/der-kiureghian-1981': [dk1981],
   '/research/benchmarks/smeby-der-kiureghian-1985': [smebyDerKiureghian1985Strings],
   '/research/benchmarks/wang-der-kiureghian-2014': [wangDerKiureghian2014Strings],

@@ -14,6 +14,8 @@ mod fuzz_models;
 mod assembly_paths;
 #[path = "../chained_constraints.rs"]
 mod chained_constraints;
+#[path = "../connector_damping.rs"]
+mod connector_damping;
 #[path = "../constrained_residual.rs"]
 mod constrained_residual;
 #[path = "../constraints_inclined_supports.rs"]
@@ -59,6 +61,24 @@ mod tower_fixture_test;
 mod cqc_1981;
 #[path = "../benchmarks/timoshenko_1921.rs"]
 mod timoshenko_1921;
+#[path = "../benchmarks/marshall_1982.rs"]
+mod marshall_1982;
+#[path = "../benchmarks/burland_2003.rs"]
+mod burland_2003;
+#[path = "../benchmarks/park_2019.rs"]
+mod park_2019;
+#[path = "../benchmarks/jakobsen_1994.rs"]
+mod jakobsen_1994;
+#[path = "../benchmarks/billah_1991.rs"]
+mod billah_1991;
+#[path = "../benchmarks/seed_1988.rs"]
+mod seed_1988;
+#[path = "../benchmarks/cross_1932.rs"]
+mod cross_1932;
+#[path = "../benchmarks/mander_1988.rs"]
+mod mander_1988;
+#[path = "../benchmarks/ormondroyd_1928.rs"]
+mod ormondroyd_1928;
 #[path = "../benchmarks/turner_1956.rs"]
 mod turner_1956;
 #[path = "../benchmarks/hrennikoff_1941.rs"]
