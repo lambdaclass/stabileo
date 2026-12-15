@@ -1,13 +1,47 @@
 /**
- * Predimensioning rules, each with where it comes from and where it applies. Values only: the
+ * Predimensioning rules, each with where it comes from, where it applies, its coefficients and how
+ * far it has been checked under each code: data in `data/rules.json`, read and checked here. The
  * sources are listed by their id in the structural library's register (`fuentes-*.csv`), never
- * quoted. Every rule is experimental until checked against the app's own sizing on real cases.
+ * quoted. A rule a code cannot check (no engine of its own) says so, and none is assumed from another.
  */
+import rulesData from './data/rules.json';
 
-export type RuleStatus = 'experimental' | 'checked';
+export const RULES_SCHEMA = 'stabileo.knowledge.rules/1';
+
+export const STRUCTURE_TYPES = ['steel.truss', 'steel.portal', 'steel.purlin', 'steel.shed', 'steel.column', 'rc.beam', 'rc.slab', 'rc.column', 'rc.building', 'building.layout', 'building.joints'] as const;
+export type StructureType = (typeof STRUCTURE_TYPES)[number];
+
+/** Regulation and edition, as `REGULATIONS` names them; `any` for a rule no code bears on. */
+export const KNOWLEDGE_CODES = ['cirsoc-101-2025', 'cirsoc-301-2018', 'aisc-360-10', 'en-1993-1-1', 'cirsoc-303-2009', 'aisi-s100', 'cirsoc-201-2025', 'cirsoc-201-2005', 'aci-318-19', 'en-1992-1-1'] as const;
+export type KnowledgeCode = (typeof KNOWLEDGE_CODES)[number];
+
+export const RULE_KINDS = ['predimension', 'check', 'conceptual'] as const;
+export type RuleKind = (typeof RULE_KINDS)[number];
+
+export const RULE_STATUSES = ['experimental', 'checked', 'failed', 'unverifiable', 'notApplicable'] as const;
+export type RuleStatus = (typeof RULE_STATUSES)[number];
+
+/** Checked against the engine's optimum (within 5 % of its lightest), or only that what the rule gives passes. */
+export type Criterion = 'optimum5pct' | 'passes';
+
+export interface Verification { date: string; engine: string; cases: number; meanError?: number; maxError?: number; report: string }
+
+export interface CodeStatus {
+  status: RuleStatus;
+  criterion?: Criterion;
+  reason?: string;
+  params?: Readonly<Record<string, ParamValue>>;
+  verification?: Verification;
+}
+
+export interface Review { by: string; date: string; against: string }
+
+export type ParamValue = number | string | readonly number[];
 
 export interface Rule {
   id: string;
+  kind: RuleKind;
+  structureTypes: readonly StructureType[];
   /** Register ids of the values (`datos-*.csv`) or decision rules (`reglas-*.csv`) and their sources. */
   data: readonly string[];
   sources: readonly string[];
@@ -15,180 +49,136 @@ export interface Rule {
   gives: string;
   /** Where it applies; outside it the rule is not used. */
   range: Readonly<Record<string, readonly [number, number]>>;
+  /** Every coefficient the rule uses, by name; `units` gives each one's unit where it has one. */
+  params: Readonly<Record<string, ParamValue>>;
+  units: Readonly<Record<string, string>>;
+  byCode: Readonly<Partial<Record<KnowledgeCode | 'any', CodeStatus>>>;
+  review?: Review;
+  /** The status under its first code, as the rules had one before they were by code. */
   status: RuleStatus;
 }
 
-export const RULES = {
-  trussFlatDepth: {
-    id: 'steel.truss.flat.depth', data: ['DA-022', 'DA-075', 'DA-091'], sources: ['AC-01', 'AC-16', 'AC-34'],
-    gives: 'depth of a parallel-chord truss: span/15, the one depth inside every book\'s range (span/10 to span/20)',
-    range: { spanM: [8, 60] }, status: 'experimental',
-  },
-  trussPitchedRise: {
-    id: 'steel.truss.pitched.rise', data: ['DA-021'], sources: ['AC-01'],
-    gives: 'rise of a pitched (triangular) truss: span/5 to span/10',
-    range: { spanM: [8, 40] }, status: 'experimental',
-  },
-  trussPanel: {
-    id: 'steel.truss.panel', data: ['DA-009'], sources: ['AC-02'],
-    gives: 'diagonals at 40 to 50 degrees to the chord: panels about as long as the truss is deep',
-    range: { spanM: [8, 60] }, status: 'experimental',
-  },
-  trussChordArea: {
-    id: 'steel.truss.chord.area', data: ['DA-078'], sources: ['AC-16'],
-    gives: 'chord force from the beam moment over the depth, N = wL²/(8h), area N/(0.9 fy)',
-    range: { spanM: [8, 60] }, status: 'experimental',
-  },
-  portalRafterDepth: {
-    id: 'steel.portal.rafter.depth', data: ['DA-023', 'DA-072'], sources: ['AC-01', 'AC-16'],
-    gives: 'rafter of a solid-web portal frame about span/55 deep',
-    range: { spanM: [12, 50] }, status: 'experimental',
-  },
-  portalColumnInertia: {
-    id: 'steel.portal.column.inertia', data: ['DA-006'], sources: ['AC-02'],
-    gives: 'portal column with about 1.5 times the rafter\'s inertia',
-    range: { spanM: [12, 50] }, status: 'experimental',
-  },
-  frameSpacing: {
-    id: 'steel.shed.frame.spacing', data: ['DA-004', 'DA-081'], sources: ['AC-02', 'AC-22'],
-    gives: 'frames 5 to 8 m apart, about span/4',
-    range: { spanM: [12, 50] }, status: 'experimental',
-  },
-  purlinSpan: {
-    id: 'steel.purlin.span', data: ['DA-029', 'DA-030'], sources: ['AC-01'],
-    gives: 'cold-formed C purlins up to 10 m, Z up to 12 m',
-    range: { bayM: [3, 12] }, status: 'experimental',
-  },
-  trussTransportDepth: {
-    id: 'steel.truss.transport.depth', data: ['atlas-v1:r8-adaptativo', 'atlas-v1:transporte'], sources: ['barrido-reticulados'],
-    gives: 'a truss no deeper than the 3 m that travels whole: from about 30 m of span the lightest is span/(3 m)',
-    range: { spanM: [24, 48] }, status: 'experimental',
-  },
-  trussSuctionTypology: {
-    id: 'steel.truss.suction.typology', data: ['atlas-v1:r2-viento-arriostramiento', 'atlas-v1:r8-adaptativo'], sources: ['barrido-reticulados'],
-    gives: 'with roof suction of 1.2 kN/m² or more, Warren (with or without posts) is lighter than Pratt',
-    range: { suctionKnM2: [1.2, 1.8] }, status: 'experimental',
-  },
-  trussBottomBracing: {
-    id: 'steel.truss.bottom.bracing', data: ['atlas-v1:r2-viento-arriostramiento'], sources: ['barrido-reticulados'],
-    gives: 'a bottom chord braced only at the supports makes the truss 1.8 to 2.2 times heavier than braced at every node',
-    range: { spanM: [12, 48] }, status: 'experimental',
-  },
-  rcBeamDepth: {
-    id: 'rc.beam.depth', data: ['HD-005', 'HD-015', 'HD-016', 'HD-046'], sources: ['HOR-034', 'HOR-015', 'HOR-021'],
-    gives: 'beam depth span/12 continuous, span/10 simply supported, never under span/16 or span/21, in 5 cm steps',
-    range: { spanM: [2, 10] }, status: 'experimental',
-  },
-  rcBeamWidth: {
-    id: 'rc.beam.width', data: ['HD-006'], sources: ['HOR-034'],
-    gives: 'beam width a third to a fifth of its depth, at least 12 cm',
-    range: { depthM: [0.2, 1.2] }, status: 'experimental',
-  },
-  rcSlabThickness: {
-    id: 'rc.slab.thickness', data: ['HD-008', 'HD-013', 'HD-014', 'HD-045'], sources: ['HOR-034', 'HOR-015', 'HOR-021'],
-    gives: 'two-way slab about the short span/40, at least 12 cm; one-way span/28 continuous, span/20 simply supported',
-    range: { spanM: [2, 7] }, status: 'experimental',
-  },
-  rcColumnArea: {
-    id: 'rc.column.area', data: ['HD-004', 'HD-010', 'HD-011', 'HD-012'], sources: ['HOR-034'],
-    gives: 'column area from 10 kN/m² per floor over its tributary area, Ag = 2.1 N/(0.01 fy + 0.85 f\'c), corners 1.3 times, at least 20 cm',
-    range: { storeys: [1, 10] }, status: 'experimental',
-  },
-  rcColumnSlenderness: {
-    id: 'rc.column.slenderness', data: ['RH-022'], sources: ['HOR-039'],
-    gives: 'a column with storey height over its side of 20 or more is slender: second order to be checked',
-    range: { storeys: [1, 30] }, status: 'experimental',
-  },
-  rcColumnSimplified: {
-    id: 'rc.column.simplified', data: ['RH-041', 'RH-030'], sources: ['HOR-052'],
-    gives: 'a column side of at least 0.25 m and of the clear height over 10 inside, 9 on an edge, 8 at a corner spares the slenderness check; 0.30 m with earthquake',
-    range: { storeys: [1, 5] }, status: 'experimental',
-  },
-  rcBeamMinimum: {
-    id: 'rc.beam.minimum', data: ['RH-038', 'RH-040'], sources: ['HOR-052'],
-    gives: 'beam depth at least span/14 with both ends continuous (span/11 simply supported) under partitions; width half the depth, at least 0.20 m',
-    range: { spanM: [2, 12] }, status: 'experimental',
-  },
-  rcGridSpacing: {
-    id: 'rc.grid.spacing', data: ['RH-057', 'RH-001', 'RH-023'], sources: ['HOR-041', 'HOR-039'],
-    gives: 'columns 6 to 10 m apart; past 10 m a beam-and-slab floor stops being economic: flat or post-tensioned slab, or band beams',
-    range: { spanM: [3, 16] }, status: 'experimental',
-  },
-  rcWallsBalanced: {
-    id: 'rc.walls.balanced', data: ['RH-033', 'RH-072', 'RH-079', 'RH-091'], sources: ['HOR-052', 'HOR-054', 'HOR-062'],
-    gives: 'walls in at least two planes per direction, near the perimeter and symmetric: walls on a single line twist the building',
-    range: { storeys: [1, 30] }, status: 'experimental',
-  },
-  rcWallsContinuous: {
-    id: 'rc.walls.continuous', data: ['RH-036', 'RH-075'], sources: ['HOR-052', 'HOR-054'],
-    gives: 'walls continuous down to the foundation: a wall that stops above an open storey makes it soft',
-    range: { storeys: [2, 30] }, status: 'experimental',
-  },
-  rcStoreyRegular: {
-    id: 'rc.storey.regular', data: ['RH-076'], sources: ['HOR-054'],
-    gives: 'storey stiffness constant or decreasing upwards: a ground storey much taller than the rest is soft',
-    range: { storeys: [2, 30] }, status: 'experimental',
-  },
-  buildingSlenderness: {
-    id: 'building.slenderness', data: ['RH-050'], sources: ['HOR-041'],
-    gives: 'height over the narrower plan width up to 6 is easy; from 8 the dynamics govern',
-    range: { storeys: [1, 60] }, status: 'experimental',
-  },
-  buildingPlanAspect: {
-    id: 'building.plan.aspect', data: ['RH-048'], sources: ['HOR-052'],
-    gives: 'a floor diaphragm no longer than 4 times its width',
-    range: { storeys: [1, 60] }, status: 'experimental',
-  },
-  buildingJoints: {
-    id: 'building.joints', data: ['RC-050', 'RH-088', 'RA-047'], sources: ['PME-057', 'HOR-061', 'AC-37'],
-    gives: 'a cast-in-place concrete building gets expansion joints every 25 to 50 m; a precast one with the temperature figure, 105 to 180 m',
-    range: { lengthM: [25, 400] }, status: 'experimental',
-  },
-  rcColumnTransfer: {
-    id: 'rc.column.transfer', data: ['RH-014'], sources: ['HOR-039'],
-    gives: 'columns stacked from storey to storey: a column that stands on no column or wall below needs a transfer beam, costly and disruptive',
-    range: { storeys: [2, 60] }, status: 'experimental',
-  },
-  rcWallSlender: {
-    id: 'rc.wall.slender', data: ['RH-026'], sources: ['HOR-039'],
-    gives: 'a concrete wall with its clear height over its thickness past 20 is slender: avoid it',
-    range: { storeys: [1, 60] }, status: 'experimental',
-  },
-  rcSlabPartitions: {
-    id: 'rc.slab.partitions', data: ['RH-039'], sources: ['HOR-052'],
-    gives: 'a one-way solid slab under masonry partitions at least span/14 simply supported, span/19 continuous',
-    range: { spanM: [2, 7] }, status: 'experimental',
-  },
-  rcBeamSeismic: {
-    id: 'rc.beam.seismic', data: ['RH-083', 'RH-040'], sources: ['HOR-054', 'HOR-052'],
-    gives: 'a beam that takes earthquake: at least 0.25 m wide, its clear span over its width up to 25 and span times depth over width squared up to 100',
-    range: { spanM: [2, 12] }, status: 'experimental',
-  },
-  rcWallsSeismic: {
-    id: 'rc.walls.seismic', data: ['RH-031', 'RC-017'], sources: ['HOR-052', 'PME-053'],
-    gives: 'in a moderate or high seismic zone, concrete walls continuous from the foundation to the roof in both directions, the frames carrying the gravity; else frames designed as ductile',
-    range: { storeys: [1, 60] }, status: 'experimental',
-  },
-  shedPortalOrTruss: {
-    id: 'steel.shed.portal.or.truss', data: ['RA-001', 'RA-049', 'DA-001'], sources: ['AC-38', 'AC-37', 'AC-02'],
-    gives: 'a solid-web portal up to about 16 m of span; from 16 to 20 m compare with trusses, which weigh 15 to 25 % less at 25 to 35 m, where portals are still the usual frame',
-    range: { spanM: [6, 40] }, status: 'experimental',
-  },
-  shedJoints: {
-    id: 'steel.shed.joints', data: ['RA-047'], sources: ['AC-37'],
-    gives: 'a shed longer than about 120 m, up to 180 m by temperature range and heating, needs an expansion joint on a double line of frames',
-    range: { lengthM: [60, 400] }, status: 'experimental',
-  },
-  trussCostDepth: {
-    id: 'steel.truss.cost.depth', data: ['RA-050', 'DA-022', 'DA-075'], sources: ['AC-37', 'AC-01', 'AC-16'],
-    gives: 'the usual depth in the books, span/15 to span/20 (span/10 to span/20 at the widest): shallower than the lightest, with shorter web members and a lower building for some more steel',
-    range: { spanM: [12, 60] }, status: 'experimental',
-  },
-} as const satisfies Record<string, Rule>;
+export const RULE_KEYS = [
+  'trussFlatDepth', 'trussPitchedRise', 'trussPanel', 'trussChordArea', 'portalRafterDepth', 'portalColumnInertia', 'frameSpacing',
+  'purlinSpan', 'trussTransportDepth', 'trussSuctionTypology', 'trussBottomBracing', 'rcBeamDepth', 'rcBeamWidth', 'rcSlabThickness',
+  'rcColumnArea', 'rcColumnSlenderness', 'rcColumnSimplified', 'rcBeamMinimum', 'rcGridSpacing', 'rcWallsBalanced', 'rcWallsContinuous',
+  'rcStoreyRegular', 'buildingSlenderness', 'buildingPlanAspect', 'buildingJoints', 'shedPortalOrTruss', 'shedJoints', 'trussCostDepth',
+  'rcColumnTransfer', 'rcWallSlender', 'rcSlabPartitions', 'rcBeamSeismic', 'rcWallsSeismic',
+] as const;
+export type RuleKey = (typeof RULE_KEYS)[number];
 
-export type RuleKey = keyof typeof RULES;
+export interface CodeEntry { role: string; params: Readonly<Record<string, number>>; ref: string }
+
+const bad = (where: string, what: string): never => { throw new Error(`knowledge rules: ${where}: ${what}`); };
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+const strings = (v: unknown, where: string): string[] => (Array.isArray(v) && v.every((x) => typeof x === 'string') ? v as string[] : bad(where, 'must be a list of strings'));
+const oneOf = <T extends string>(v: unknown, list: readonly T[], where: string): T => (list.includes(v as T) ? v as T : bad(where, `must be one of ${list.join(', ')}`));
+const isParam = (v: unknown) => (typeof v === 'number' && Number.isFinite(v)) || typeof v === 'string' || (Array.isArray(v) && v.every((x) => typeof x === 'number' && Number.isFinite(x)));
+
+function checkParams(v: unknown, where: string): Record<string, ParamValue> {
+  if (!isObj(v)) return bad(where, 'must be an object');
+  for (const [k, x] of Object.entries(v)) if (!isParam(x)) bad(`${where}.${k}`, 'must be a number, a text or a list of numbers');
+  return v as Record<string, ParamValue>;
+}
+
+function checkCodeStatus(v: unknown, where: string): CodeStatus {
+  if (!isObj(v)) return bad(where, 'must be an object');
+  const out: CodeStatus = { status: oneOf(v.status, RULE_STATUSES, `${where}.status`) };
+  if (v.criterion !== undefined) out.criterion = oneOf(v.criterion, ['optimum5pct', 'passes'] as const, `${where}.criterion`);
+  if (v.reason !== undefined) out.reason = typeof v.reason === 'string' ? v.reason : bad(`${where}.reason`, 'must be a text');
+  if (out.status === 'unverifiable' && !out.reason) bad(where, 'an unverifiable rule says why');
+  if (v.params !== undefined) out.params = checkParams(v.params, `${where}.params`);
+  if (v.verification !== undefined) {
+    const x = v.verification;
+    if (!isObj(x) || typeof x.date !== 'string' || typeof x.engine !== 'string' || typeof x.cases !== 'number' || typeof x.report !== 'string') bad(`${where}.verification`, 'needs date, engine, cases and report');
+    out.verification = x as unknown as Verification;
+  }
+  return out;
+}
+
+/** The rules file read and checked: a file that does not keep to the schema is refused whole. */
+export function loadRules(doc: unknown): { rules: Record<RuleKey, Rule>; codes: Record<string, CodeEntry> } {
+  if (!isObj(doc)) return bad('file', 'must be an object');
+  if (doc.schema !== RULES_SCHEMA) bad('schema', `must be ${RULES_SCHEMA}`);
+  if (!Array.isArray(doc.rules)) bad('rules', 'must be a list');
+  const codes: Record<string, CodeEntry> = {};
+  if (!isObj(doc.codes)) bad('codes', 'must be an object');
+  for (const [k, c] of Object.entries(doc.codes as Record<string, unknown>)) {
+    oneOf(k, KNOWLEDGE_CODES, `codes.${k}`);
+    if (!isObj(c) || typeof c.role !== 'string' || typeof c.ref !== 'string' || !isObj(c.params)) bad(`codes.${k}`, 'needs role, params and ref');
+    codes[k] = c as unknown as CodeEntry;
+  }
+  const rules = {} as Record<RuleKey, Rule>;
+  const ids = new Set<string>();
+  for (const [n, raw] of (doc.rules as unknown[]).entries()) {
+    const where = `rules[${n}]`;
+    if (!isObj(raw)) bad(where, 'must be an object');
+    const r = raw as Record<string, unknown>;
+    const key = oneOf(r.key, RULE_KEYS, `${where}.key`);
+    if (rules[key]) bad(where, `key ${key} twice`);
+    if (typeof r.id !== 'string' || ids.has(r.id)) bad(`${where}.id`, 'must be a text of its own');
+    ids.add(r.id as string);
+    if (typeof r.gives !== 'string') bad(`${where}.gives`, 'must be a text');
+    if (!isObj(r.range)) bad(`${where}.range`, 'must be an object');
+    for (const [k, v] of Object.entries(r.range as Record<string, unknown>)) {
+      if (!Array.isArray(v) || v.length !== 2 || !v.every((x) => typeof x === 'number') || v[0] > v[1]) bad(`${where}.range.${k}`, 'must be [low, high]');
+    }
+    const types = strings(r.structureTypes, `${where}.structureTypes`).map((t) => oneOf(t, STRUCTURE_TYPES, `${where}.structureTypes`));
+    if (!types.length) bad(`${where}.structureTypes`, 'must name at least one');
+    if (!isObj(r.byCode) || !Object.keys(r.byCode).length) bad(`${where}.byCode`, 'must give the status under at least one code');
+    const byCode: Partial<Record<KnowledgeCode | 'any', CodeStatus>> = {};
+    for (const [c, s] of Object.entries(r.byCode as Record<string, unknown>)) {
+      const code = c === 'any' ? 'any' : oneOf(c, KNOWLEDGE_CODES, `${where}.byCode`);
+      byCode[code] = checkCodeStatus(s, `${where}.byCode.${c}`);
+    }
+    const units = isObj(r.units) ? r.units as Record<string, string> : {};
+    const params = checkParams(r.params, `${where}.params`);
+    for (const u of Object.keys(units)) if (!(u in params)) bad(`${where}.units.${u}`, 'names no parameter');
+    rules[key] = {
+      id: r.id as string, kind: oneOf(r.kind, RULE_KINDS, `${where}.kind`), structureTypes: types,
+      data: strings(r.data, `${where}.data`), sources: strings(r.sources, `${where}.sources`),
+      gives: r.gives as string, range: r.range as Rule['range'], params, units, byCode,
+      ...(r.review !== undefined ? { review: r.review as Review } : {}),
+      status: Object.values(byCode)[0]!.status,
+    };
+  }
+  const missing = RULE_KEYS.filter((k) => !rules[k]);
+  if (missing.length) bad('rules', `missing ${missing.join(', ')}`);
+  return { rules, codes };
+}
+
+const loaded = loadRules(rulesData);
+
+export const RULES: Readonly<Record<RuleKey, Rule>> = loaded.rules;
+export const RULE_CODES: Readonly<Record<string, CodeEntry>> = loaded.codes;
 
 /** Whether every value given lies in the rule's range. */
 export function applies(rule: Rule, at: Readonly<Record<string, number>>): boolean {
   return Object.entries(rule.range).every(([k, [lo, hi]]) => at[k] === undefined || (at[k]! >= lo && at[k]! <= hi));
+}
+
+/** A rule's coefficient, as the code `code` sets it where it sets it, else the rule's own. */
+export function param(rule: Rule, name: string, code?: KnowledgeCode): number {
+  const v = (code && rule.byCode[code]?.params?.[name]) ?? rule.params[name];
+  if (typeof v !== 'number') throw new Error(`knowledge rules: ${rule.id} has no number ${name}`);
+  return v;
+}
+
+export function paramText(rule: Rule, name: string): string {
+  const v = rule.params[name];
+  if (typeof v !== 'string') throw new Error(`knowledge rules: ${rule.id} has no text ${name}`);
+  return v;
+}
+
+export function paramList(rule: Rule, name: string): readonly number[] {
+  const v = rule.params[name];
+  if (!Array.isArray(v)) throw new Error(`knowledge rules: ${rule.id} has no list ${name}`);
+  return v;
+}
+
+/** A code's own coefficient (load factors, resistance factors), from `codes` in the rules file. */
+export function codeParam(code: KnowledgeCode, name: string): number {
+  const v = RULE_CODES[code]?.params[name];
+  if (typeof v !== 'number') throw new Error(`knowledge rules: ${code} has no ${name}`);
+  return v;
 }

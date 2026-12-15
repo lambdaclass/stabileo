@@ -1,0 +1,1440 @@
+{
+  "schema": "stabileo.knowledge.rules/1",
+  "structureTypes": [
+    "steel.truss",
+    "steel.portal",
+    "steel.purlin",
+    "steel.shed",
+    "steel.column",
+    "rc.beam",
+    "rc.slab",
+    "rc.column",
+    "rc.building",
+    "building.layout",
+    "building.joints"
+  ],
+  "codes": {
+    "cirsoc-101-2025": {
+      "role": "loads",
+      "params": {
+        "ulsDead": 1.2,
+        "ulsLive": 1.6
+      },
+      "ref": "CIRSOC 101-2025, 2.3.2, combination 2: 1,2 D + 1,6 L"
+    },
+    "cirsoc-301-2018": {
+      "role": "steel",
+      "params": {
+        "phiTension": 0.9,
+        "phiFlexure": 0.9
+      },
+      "ref": "CIRSOC 301-2018, D.2 (a) and F.1 (1)"
+    },
+    "aisc-360-10": {
+      "role": "steel",
+      "params": {},
+      "ref": ""
+    },
+    "en-1993-1-1": {
+      "role": "steel",
+      "params": {},
+      "ref": ""
+    },
+    "cirsoc-303-2009": {
+      "role": "coldFormed",
+      "params": {},
+      "ref": ""
+    },
+    "aisi-s100": {
+      "role": "coldFormed",
+      "params": {},
+      "ref": ""
+    },
+    "cirsoc-201-2025": {
+      "role": "concrete",
+      "params": {},
+      "ref": ""
+    },
+    "cirsoc-201-2005": {
+      "role": "concrete",
+      "params": {},
+      "ref": ""
+    },
+    "aci-318-19": {
+      "role": "concrete",
+      "params": {},
+      "ref": ""
+    },
+    "en-1992-1-1": {
+      "role": "concrete",
+      "params": {},
+      "ref": ""
+    }
+  },
+  "rules": [
+    {
+      "key": "trussFlatDepth",
+      "id": "steel.truss.flat.depth",
+      "kind": "predimension",
+      "structureTypes": [
+        "steel.truss"
+      ],
+      "data": [
+        "DA-022",
+        "DA-075",
+        "DA-091"
+      ],
+      "sources": [
+        "AC-01",
+        "AC-16",
+        "AC-34"
+      ],
+      "gives": "depth of a parallel-chord truss: span/15, the one depth inside every book's range (span/10 to span/20)",
+      "range": {
+        "spanM": [
+          8,
+          60
+        ]
+      },
+      "params": {
+        "depthDivisor": 15,
+        "minDivisor": 20,
+        "maxDivisor": 10,
+        "minDepthM": 0.5,
+        "depthStepM": 0.05
+      },
+      "units": {
+        "minDepthM": "m",
+        "depthStepM": "m"
+      },
+      "byCode": {
+        "cirsoc-301-2018": {
+          "status": "experimental"
+        },
+        "aisc-360-10": {
+          "status": "unverifiable",
+          "reason": "equivalence of CIRSOC 301-2018, no engine of its own"
+        },
+        "en-1993-1-1": {
+          "status": "experimental",
+          "criterion": "passes"
+        }
+      }
+    },
+    {
+      "key": "trussPitchedRise",
+      "id": "steel.truss.pitched.rise",
+      "kind": "predimension",
+      "structureTypes": [
+        "steel.truss"
+      ],
+      "data": [
+        "DA-021"
+      ],
+      "sources": [
+        "AC-01"
+      ],
+      "gives": "rise of a pitched (triangular) truss: span/5 to span/10",
+      "range": {
+        "spanM": [
+          8,
+          40
+        ]
+      },
+      "params": {
+        "riseDivisor": 10,
+        "endDepthDivisor": 20,
+        "endDepthMinM": 0.4
+      },
+      "units": {
+        "endDepthMinM": "m"
+      },
+      "byCode": {
+        "cirsoc-301-2018": {
+          "status": "experimental"
+        },
+        "aisc-360-10": {
+          "status": "unverifiable",
+          "reason": "equivalence of CIRSOC 301-2018, no engine of its own"
+        },
+        "en-1993-1-1": {
+          "status": "experimental",
+          "criterion": "passes"
+        }
+      }
+    },
+    {
+      "key": "trussPanel",
+      "id": "steel.truss.panel",
+      "kind": "predimension",
+      "structureTypes": [
+        "steel.truss"
+      ],
+      "data": [
+        "DA-009"
+      ],
+      "sources": [
+        "AC-02"
+      ],
+      "gives": "diagonals at 40 to 50 degrees to the chord: panels about as long as the truss is deep",
+      "range": {
+        "spanM": [
+          8,
+          60
+        ]
+      },
+      "params": {
+        "minPanels": 4
+      },
+      "units": {},
+      "byCode": {
+        "cirsoc-301-2018": {
+          "status": "experimental"
+        },
+        "aisc-360-10": {
+          "status": "unverifiable",
+          "reason": "equivalence of CIRSOC 301-2018, no engine of its own"
+        },
+        "en-1993-1-1": {
+          "status": "experimental",
+          "criterion": "passes"
+        }
+      }
+    },
+    {
+      "key": "trussChordArea",
+      "id": "steel.truss.chord.area",
+      "kind": "predimension",
+      "structureTypes": [
+        "steel.truss"
+      ],
+      "data": [
+        "DA-078"
+      ],
+      "sources": [
+        "AC-16"
+      ],
+      "gives": "chord force from the beam moment over the depth, N = wL²/(8h), area N/(0.9 fy)",
+      "range": {
+        "spanM": [
+          8,
+          60
+        ]
+      },
+      "params": {
+        "minLeverM": 0.3,
+        "fyMPa": 250,
+        "chordFamily": "CFSHS",
+        "chordMinHmm": 60,
+        "webAreaRatio": 0.35,
+        "webMinHmm": 40
+      },
+      "units": {
+        "minLeverM": "m",
+        "fyMPa": "MPa",
+        "chordMinHmm": "mm",
+        "webMinHmm": "mm"
+      },
+      "byCode": {
+        "cirsoc-301-2018": {
+          "status": "experimental"
+        },
+        "aisc-360-10": {
+          "status": "unverifiable",
+          "reason": "equivalence of CIRSOC 301-2018, no engine of its own"
+        },
+        "en-1993-1-1": {
+          "status": "experimental",
+          "criterion": "passes"
+        }
+      }
+    },
+    {
+      "key": "portalRafterDepth",
+      "id": "steel.portal.rafter.depth",
+      "kind": "predimension",
+      "structureTypes": [
+        "steel.portal"
+      ],
+      "data": [
+        "DA-023",
+        "DA-072"
+      ],
+      "sources": [
+        "AC-01",
+        "AC-16"
+      ],
+      "gives": "rafter of a solid-web portal frame about span/55 deep",
+      "range": {
+        "spanM": [
+          12,
+          50
+        ]
+      },
+      "params": {
+        "depthDivisor": 55,
+        "family": "IPE"
+      },
+      "units": {},
+      "byCode": {
+        "cirsoc-301-2018": {
+          "status": "experimental"
+        },
+        "aisc-360-10": {
+          "status": "unverifiable",
+          "reason": "equivalence of CIRSOC 301-2018, no engine of its own"
+        },
+        "en-1993-1-1": {
+          "status": "experimental",
+          "criterion": "passes"
+        }
+      }
+    },
+    {
+      "key": "portalColumnInertia",
+      "id": "steel.portal.column.inertia",
+      "kind": "predimension",
+      "structureTypes": [
+        "steel.portal",
+        "steel.column"
+      ],
+      "data": [
+        "DA-006"
+      ],
+      "sources": [
+        "AC-02"
+      ],
+      "gives": "portal column with about 1.5 times the rafter's inertia",
+      "range": {
+        "spanM": [
+          12,
+          50
+        ]
+      },
+      "params": {
+        "inertiaRatio": 1.5,
+        "family": "IPE"
+      },
+      "units": {},
+      "byCode": {
+        "cirsoc-301-2018": {
+          "status": "experimental"
+        },
+        "aisc-360-10": {
+          "status": "unverifiable",
+          "reason": "equivalence of CIRSOC 301-2018, no engine of its own"
+        },
+        "en-1993-1-1": {
+          "status": "experimental",
+          "criterion": "passes"
+        }
+      }
+    },
+    {
+      "key": "frameSpacing",
+      "id": "steel.shed.frame.spacing",
+      "kind": "predimension",
+      "structureTypes": [
+        "steel.shed"
+      ],
+      "data": [
+        "DA-004",
+        "DA-081"
+      ],
+      "sources": [
+        "AC-02",
+        "AC-22"
+      ],
+      "gives": "frames 5 to 8 m apart, about span/4",
+      "range": {
+        "spanM": [
+          12,
+          50
+        ]
+      },
+      "params": {
+        "spanDivisor": 4,
+        "minM": 5,
+        "maxM": 8,
+        "trussDefaultM": 6,
+        "altBayOffsetsM": [
+          -1,
+          0,
+          1.5
+        ],
+        "altMinM": 4,
+        "altMaxM": 9
+      },
+      "units": {
+        "minM": "m",
+        "maxM": "m",
+        "trussDefaultM": "m",
+        "altBayOffsetsM": "m",
+        "altMinM": "m",
+        "altMaxM": "m"
+      },
+      "byCode": {
+        "cirsoc-301-2018": {
+          "status": "experimental"
+        },
+        "aisc-360-10": {
+          "status": "unverifiable",
+          "reason": "equivalence of CIRSOC 301-2018, no engine of its own"
+        },
+        "en-1993-1-1": {
+          "status": "experimental",
+          "criterion": "passes"
+        }
+      }
+    },
+    {
+      "key": "purlinSpan",
+      "id": "steel.purlin.span",
+      "kind": "predimension",
+      "structureTypes": [
+        "steel.purlin"
+      ],
+      "data": [
+        "DA-029",
+        "DA-030"
+      ],
+      "sources": [
+        "AC-01"
+      ],
+      "gives": "cold-formed C purlins up to 10 m, Z up to 12 m",
+      "range": {
+        "bayM": [
+          3,
+          12
+        ]
+      },
+      "params": {
+        "tributaryM": 1.5,
+        "family": "UPN",
+        "fyMPa": 250
+      },
+      "units": {
+        "tributaryM": "m",
+        "fyMPa": "MPa"
+      },
+      "byCode": {
+        "cirsoc-301-2018": {
+          "status": "experimental"
+        },
+        "cirsoc-303-2009": {
+          "status": "unverifiable",
+          "reason": "not implemented in this stack (#2912)"
+        },
+        "aisi-s100": {
+          "status": "experimental",
+          "criterion": "passes"
+        },
+        "aisc-360-10": {
+          "status": "unverifiable",
+          "reason": "equivalence of CIRSOC 301-2018, no engine of its own"
+        }
+      }
+    },
+    {
+      "key": "trussTransportDepth",
+      "id": "steel.truss.transport.depth",
+      "kind": "check",
+      "structureTypes": [
+        "steel.truss"
+      ],
+      "data": [
+        "atlas-v1:r8-adaptativo",
+        "atlas-v1:transporte"
+      ],
+      "sources": [
+        "barrido-reticulados"
+      ],
+      "gives": "a truss no deeper than the 3 m that travels whole: from about 30 m of span the lightest is span/(3 m)",
+      "range": {
+        "spanM": [
+          24,
+          48
+        ]
+      },
+      "params": {},
+      "units": {},
+      "byCode": {
+        "cirsoc-301-2018": {
+          "status": "experimental"
+        },
+        "aisc-360-10": {
+          "status": "unverifiable",
+          "reason": "equivalence of CIRSOC 301-2018, no engine of its own"
+        },
+        "en-1993-1-1": {
+          "status": "experimental",
+          "criterion": "passes"
+        }
+      }
+    },
+    {
+      "key": "trussSuctionTypology",
+      "id": "steel.truss.suction.typology",
+      "kind": "check",
+      "structureTypes": [
+        "steel.truss"
+      ],
+      "data": [
+        "atlas-v1:r2-viento-arriostramiento",
+        "atlas-v1:r8-adaptativo"
+      ],
+      "sources": [
+        "barrido-reticulados"
+      ],
+      "gives": "with roof suction of 1.2 kN/m² or more, Warren (with or without posts) is lighter than Pratt",
+      "range": {
+        "suctionKnM2": [
+          1.2,
+          1.8
+        ]
+      },
+      "params": {
+        "suctionKnM2": 1.2
+      },
+      "units": {
+        "suctionKnM2": "kN/m²"
+      },
+      "byCode": {
+        "cirsoc-301-2018": {
+          "status": "experimental"
+        },
+        "aisc-360-10": {
+          "status": "unverifiable",
+          "reason": "equivalence of CIRSOC 301-2018, no engine of its own"
+        },
+        "en-1993-1-1": {
+          "status": "experimental",
+          "criterion": "passes"
+        }
+      }
+    },
+    {
+      "key": "trussBottomBracing",
+      "id": "steel.truss.bottom.bracing",
+      "kind": "conceptual",
+      "structureTypes": [
+        "steel.truss"
+      ],
+      "data": [
+        "atlas-v1:r2-viento-arriostramiento"
+      ],
+      "sources": [
+        "barrido-reticulados"
+      ],
+      "gives": "a bottom chord braced only at the supports makes the truss 1.8 to 2.2 times heavier than braced at every node",
+      "range": {
+        "spanM": [
+          12,
+          48
+        ]
+      },
+      "params": {},
+      "units": {},
+      "byCode": {
+        "any": {
+          "status": "experimental"
+        }
+      }
+    },
+    {
+      "key": "rcBeamDepth",
+      "id": "rc.beam.depth",
+      "kind": "predimension",
+      "structureTypes": [
+        "rc.beam"
+      ],
+      "data": [
+        "HD-005",
+        "HD-015",
+        "HD-016",
+        "HD-046"
+      ],
+      "sources": [
+        "HOR-034",
+        "HOR-015",
+        "HOR-021"
+      ],
+      "gives": "beam depth span/12 continuous, span/10 simply supported, never under span/16 or span/21, in 5 cm steps",
+      "range": {
+        "spanM": [
+          2,
+          10
+        ]
+      },
+      "params": {
+        "continuousDivisor": 12,
+        "simpleDivisor": 10,
+        "continuousMinDivisor": 21,
+        "simpleMinDivisor": 16,
+        "minDepthM": 0.3,
+        "stepM": 0.05
+      },
+      "units": {
+        "minDepthM": "m",
+        "stepM": "m"
+      },
+      "byCode": {
+        "cirsoc-201-2025": {
+          "status": "experimental"
+        },
+        "cirsoc-201-2005": {
+          "status": "experimental"
+        },
+        "aci-318-19": {
+          "status": "unverifiable",
+          "reason": "equivalence of CIRSOC 201-2025, no engine of its own"
+        },
+        "en-1992-1-1": {
+          "status": "experimental"
+        }
+      }
+    },
+    {
+      "key": "rcBeamWidth",
+      "id": "rc.beam.width",
+      "kind": "predimension",
+      "structureTypes": [
+        "rc.beam"
+      ],
+      "data": [
+        "HD-006"
+      ],
+      "sources": [
+        "HOR-034"
+      ],
+      "gives": "beam width a third to a fifth of its depth, at least 12 cm",
+      "range": {
+        "depthM": [
+          0.2,
+          1.2
+        ]
+      },
+      "params": {
+        "depthOverWidth": 3,
+        "minWidthM": 0.2,
+        "stepM": 0.05
+      },
+      "units": {
+        "minWidthM": "m",
+        "stepM": "m"
+      },
+      "byCode": {
+        "cirsoc-201-2025": {
+          "status": "experimental"
+        },
+        "cirsoc-201-2005": {
+          "status": "experimental"
+        },
+        "aci-318-19": {
+          "status": "unverifiable",
+          "reason": "equivalence of CIRSOC 201-2025, no engine of its own"
+        },
+        "en-1992-1-1": {
+          "status": "experimental"
+        }
+      }
+    },
+    {
+      "key": "rcSlabThickness",
+      "id": "rc.slab.thickness",
+      "kind": "predimension",
+      "structureTypes": [
+        "rc.slab"
+      ],
+      "data": [
+        "HD-008",
+        "HD-013",
+        "HD-014",
+        "HD-045"
+      ],
+      "sources": [
+        "HOR-034",
+        "HOR-015",
+        "HOR-021"
+      ],
+      "gives": "two-way slab about the short span/40, at least 12 cm; one-way span/28 continuous, span/20 simply supported",
+      "range": {
+        "spanM": [
+          2,
+          7
+        ]
+      },
+      "params": {
+        "oneWayAspect": 2,
+        "oneWayContinuousDivisor": 28,
+        "oneWaySimpleDivisor": 20,
+        "oneWayMinM": 0.1,
+        "twoWayDivisor": 40,
+        "twoWayMinM": 0.12,
+        "stepM": 0.01
+      },
+      "units": {
+        "oneWayMinM": "m",
+        "twoWayMinM": "m",
+        "stepM": "m"
+      },
+      "byCode": {
+        "cirsoc-201-2025": {
+          "status": "experimental"
+        },
+        "cirsoc-201-2005": {
+          "status": "experimental"
+        },
+        "aci-318-19": {
+          "status": "unverifiable",
+          "reason": "equivalence of CIRSOC 201-2025, no engine of its own"
+        },
+        "en-1992-1-1": {
+          "status": "experimental"
+        }
+      }
+    },
+    {
+      "key": "rcColumnArea",
+      "id": "rc.column.area",
+      "kind": "predimension",
+      "structureTypes": [
+        "rc.column"
+      ],
+      "data": [
+        "HD-004",
+        "HD-010",
+        "HD-011",
+        "HD-012"
+      ],
+      "sources": [
+        "HOR-034"
+      ],
+      "gives": "column area from 10 kN/m² per floor over its tributary area, Ag = 2.1 N/(0.01 fy + 0.85 f'c), corners 1.3 times, at least 20 cm",
+      "range": {
+        "storeys": [
+          1,
+          10
+        ]
+      },
+      "params": {
+        "floorLoadKnM2": 10,
+        "cornerFactor": 1.3,
+        "loadFactor": 2.1,
+        "steelRatio": 0.01,
+        "concreteFactor": 0.85,
+        "fyMPa": 420,
+        "fcMPa": 25,
+        "minSideM": 0.2,
+        "stepM": 0.05
+      },
+      "units": {
+        "floorLoadKnM2": "kN/m²",
+        "fyMPa": "MPa",
+        "fcMPa": "MPa",
+        "minSideM": "m",
+        "stepM": "m"
+      },
+      "byCode": {
+        "cirsoc-201-2025": {
+          "status": "experimental"
+        },
+        "cirsoc-201-2005": {
+          "status": "experimental"
+        },
+        "aci-318-19": {
+          "status": "unverifiable",
+          "reason": "equivalence of CIRSOC 201-2025, no engine of its own"
+        },
+        "en-1992-1-1": {
+          "status": "experimental"
+        }
+      }
+    },
+    {
+      "key": "rcColumnSlenderness",
+      "id": "rc.column.slenderness",
+      "kind": "check",
+      "structureTypes": [
+        "rc.column"
+      ],
+      "data": [
+        "RH-022"
+      ],
+      "sources": [
+        "HOR-039"
+      ],
+      "gives": "a column with storey height over its side of 20 or more is slender: second order to be checked",
+      "range": {
+        "storeys": [
+          1,
+          30
+        ]
+      },
+      "params": {
+        "maxRatio": 20
+      },
+      "units": {},
+      "byCode": {
+        "cirsoc-201-2025": {
+          "status": "experimental"
+        },
+        "cirsoc-201-2005": {
+          "status": "experimental"
+        },
+        "aci-318-19": {
+          "status": "unverifiable",
+          "reason": "equivalence of CIRSOC 201-2025, no engine of its own"
+        },
+        "en-1992-1-1": {
+          "status": "experimental"
+        }
+      }
+    },
+    {
+      "key": "rcColumnSimplified",
+      "id": "rc.column.simplified",
+      "kind": "predimension",
+      "structureTypes": [
+        "rc.column"
+      ],
+      "data": [
+        "RH-041",
+        "RH-030"
+      ],
+      "sources": [
+        "HOR-052"
+      ],
+      "gives": "a column side of at least 0.25 m and of the clear height over 10 inside, 9 on an edge, 8 at a corner spares the slenderness check; 0.30 m with earthquake",
+      "range": {
+        "storeys": [
+          1,
+          5
+        ]
+      },
+      "params": {
+        "minSideM": 0.25,
+        "seismicMinSideM": 0.3,
+        "cornerDivisor": 8,
+        "edgeDivisor": 9,
+        "interiorDivisor": 10
+      },
+      "units": {
+        "minSideM": "m",
+        "seismicMinSideM": "m"
+      },
+      "byCode": {
+        "cirsoc-201-2025": {
+          "status": "experimental"
+        },
+        "cirsoc-201-2005": {
+          "status": "experimental"
+        },
+        "aci-318-19": {
+          "status": "unverifiable",
+          "reason": "equivalence of CIRSOC 201-2025, no engine of its own"
+        },
+        "en-1992-1-1": {
+          "status": "experimental"
+        }
+      }
+    },
+    {
+      "key": "rcBeamMinimum",
+      "id": "rc.beam.minimum",
+      "kind": "check",
+      "structureTypes": [
+        "rc.beam"
+      ],
+      "data": [
+        "RH-038",
+        "RH-040"
+      ],
+      "sources": [
+        "HOR-052"
+      ],
+      "gives": "beam depth at least span/14 with both ends continuous (span/11 simply supported) under partitions; width half the depth, at least 0.20 m",
+      "range": {
+        "spanM": [
+          2,
+          12
+        ]
+      },
+      "params": {
+        "bothEndsDivisor": 14,
+        "oneEndDivisor": 12,
+        "freeDivisor": 11,
+        "minWidthM": 0.2,
+        "seismicMinWidthM": 0.25
+      },
+      "units": {
+        "minWidthM": "m",
+        "seismicMinWidthM": "m"
+      },
+      "byCode": {
+        "cirsoc-201-2025": {
+          "status": "experimental"
+        },
+        "cirsoc-201-2005": {
+          "status": "experimental"
+        },
+        "aci-318-19": {
+          "status": "unverifiable",
+          "reason": "equivalence of CIRSOC 201-2025, no engine of its own"
+        },
+        "en-1992-1-1": {
+          "status": "experimental"
+        }
+      }
+    },
+    {
+      "key": "rcGridSpacing",
+      "id": "rc.grid.spacing",
+      "kind": "check",
+      "structureTypes": [
+        "rc.building",
+        "building.layout"
+      ],
+      "data": [
+        "RH-057",
+        "RH-001",
+        "RH-023"
+      ],
+      "sources": [
+        "HOR-041",
+        "HOR-039"
+      ],
+      "gives": "columns 6 to 10 m apart; past 10 m a beam-and-slab floor stops being economic: flat or post-tensioned slab, or band beams",
+      "range": {
+        "spanM": [
+          3,
+          16
+        ]
+      },
+      "params": {
+        "maxSpanM": 10
+      },
+      "units": {
+        "maxSpanM": "m"
+      },
+      "byCode": {
+        "cirsoc-201-2025": {
+          "status": "experimental"
+        },
+        "cirsoc-201-2005": {
+          "status": "experimental"
+        },
+        "aci-318-19": {
+          "status": "unverifiable",
+          "reason": "equivalence of CIRSOC 201-2025, no engine of its own"
+        },
+        "en-1992-1-1": {
+          "status": "experimental"
+        }
+      }
+    },
+    {
+      "key": "rcWallsBalanced",
+      "id": "rc.walls.balanced",
+      "kind": "conceptual",
+      "structureTypes": [
+        "rc.building",
+        "building.layout"
+      ],
+      "data": [
+        "RH-033",
+        "RH-072",
+        "RH-079",
+        "RH-091"
+      ],
+      "sources": [
+        "HOR-052",
+        "HOR-054",
+        "HOR-062"
+      ],
+      "gives": "walls in at least two planes per direction, near the perimeter and symmetric: walls on a single line twist the building",
+      "range": {
+        "storeys": [
+          1,
+          30
+        ]
+      },
+      "params": {},
+      "units": {},
+      "byCode": {
+        "any": {
+          "status": "experimental"
+        }
+      }
+    },
+    {
+      "key": "rcWallsContinuous",
+      "id": "rc.walls.continuous",
+      "kind": "conceptual",
+      "structureTypes": [
+        "rc.building",
+        "building.layout"
+      ],
+      "data": [
+        "RH-036",
+        "RH-075"
+      ],
+      "sources": [
+        "HOR-052",
+        "HOR-054"
+      ],
+      "gives": "walls continuous down to the foundation: a wall that stops above an open storey makes it soft",
+      "range": {
+        "storeys": [
+          2,
+          30
+        ]
+      },
+      "params": {},
+      "units": {},
+      "byCode": {
+        "any": {
+          "status": "experimental"
+        }
+      }
+    },
+    {
+      "key": "rcStoreyRegular",
+      "id": "rc.storey.regular",
+      "kind": "conceptual",
+      "structureTypes": [
+        "rc.building",
+        "building.layout"
+      ],
+      "data": [
+        "RH-076"
+      ],
+      "sources": [
+        "HOR-054"
+      ],
+      "gives": "storey stiffness constant or decreasing upwards: a ground storey much taller than the rest is soft",
+      "range": {
+        "storeys": [
+          2,
+          30
+        ]
+      },
+      "params": {
+        "softRatio": 1.4,
+        "minStoreys": 3
+      },
+      "units": {},
+      "byCode": {
+        "any": {
+          "status": "experimental"
+        }
+      }
+    },
+    {
+      "key": "buildingSlenderness",
+      "id": "building.slenderness",
+      "kind": "conceptual",
+      "structureTypes": [
+        "building.layout"
+      ],
+      "data": [
+        "RH-050"
+      ],
+      "sources": [
+        "HOR-041"
+      ],
+      "gives": "height over the narrower plan width up to 6 is easy; from 8 the dynamics govern",
+      "range": {
+        "storeys": [
+          1,
+          60
+        ]
+      },
+      "params": {
+        "maxHeightOverWidth": 6
+      },
+      "units": {},
+      "byCode": {
+        "any": {
+          "status": "experimental"
+        }
+      }
+    },
+    {
+      "key": "buildingPlanAspect",
+      "id": "building.plan.aspect",
+      "kind": "conceptual",
+      "structureTypes": [
+        "building.layout"
+      ],
+      "data": [
+        "RH-048"
+      ],
+      "sources": [
+        "HOR-052"
+      ],
+      "gives": "a floor diaphragm no longer than 4 times its width",
+      "range": {
+        "storeys": [
+          1,
+          60
+        ]
+      },
+      "params": {
+        "maxLengthOverWidth": 4
+      },
+      "units": {},
+      "byCode": {
+        "any": {
+          "status": "experimental"
+        }
+      }
+    },
+    {
+      "key": "buildingJoints",
+      "id": "building.joints",
+      "kind": "conceptual",
+      "structureTypes": [
+        "building.joints"
+      ],
+      "data": [
+        "RC-050",
+        "RH-088",
+        "RA-047"
+      ],
+      "sources": [
+        "PME-057",
+        "HOR-061",
+        "AC-37"
+      ],
+      "gives": "a cast-in-place concrete building gets expansion joints every 25 to 50 m; a precast one with the temperature figure, 105 to 180 m",
+      "range": {
+        "lengthM": [
+          25,
+          400
+        ]
+      },
+      "params": {
+        "maxLengthM": 50,
+        "precastMaxLengthM": 105
+      },
+      "units": {
+        "maxLengthM": "m",
+        "precastMaxLengthM": "m"
+      },
+      "byCode": {
+        "any": {
+          "status": "experimental"
+        }
+      }
+    },
+    {
+      "key": "shedPortalOrTruss",
+      "id": "steel.shed.portal.or.truss",
+      "kind": "check",
+      "structureTypes": [
+        "steel.shed",
+        "steel.portal",
+        "steel.truss"
+      ],
+      "data": [
+        "RA-001",
+        "RA-049",
+        "DA-001"
+      ],
+      "sources": [
+        "AC-38",
+        "AC-37",
+        "AC-02"
+      ],
+      "gives": "a solid-web portal up to about 16 m of span; from 16 to 20 m compare with trusses, which weigh 15 to 25 % less at 25 to 35 m, where portals are still the usual frame",
+      "range": {
+        "spanM": [
+          6,
+          40
+        ]
+      },
+      "params": {
+        "portalBooksMaxSpanM": 16,
+        "portalOfferedMaxSpanM": 30
+      },
+      "units": {
+        "portalBooksMaxSpanM": "m",
+        "portalOfferedMaxSpanM": "m"
+      },
+      "byCode": {
+        "cirsoc-301-2018": {
+          "status": "experimental"
+        },
+        "aisc-360-10": {
+          "status": "unverifiable",
+          "reason": "equivalence of CIRSOC 301-2018, no engine of its own"
+        },
+        "en-1993-1-1": {
+          "status": "experimental",
+          "criterion": "passes"
+        }
+      }
+    },
+    {
+      "key": "shedJoints",
+      "id": "steel.shed.joints",
+      "kind": "conceptual",
+      "structureTypes": [
+        "steel.shed",
+        "building.joints"
+      ],
+      "data": [
+        "RA-047"
+      ],
+      "sources": [
+        "AC-37"
+      ],
+      "gives": "a shed longer than about 120 m, up to 180 m by temperature range and heating, needs an expansion joint on a double line of frames",
+      "range": {
+        "lengthM": [
+          60,
+          400
+        ]
+      },
+      "params": {
+        "maxLengthM": 120
+      },
+      "units": {
+        "maxLengthM": "m"
+      },
+      "byCode": {
+        "any": {
+          "status": "experimental"
+        }
+      }
+    },
+    {
+      "key": "trussCostDepth",
+      "id": "steel.truss.cost.depth",
+      "kind": "conceptual",
+      "structureTypes": [
+        "steel.truss"
+      ],
+      "data": [
+        "RA-050",
+        "DA-022",
+        "DA-075"
+      ],
+      "sources": [
+        "AC-37",
+        "AC-01",
+        "AC-16"
+      ],
+      "gives": "the usual depth in the books, span/15 to span/20 (span/10 to span/20 at the widest): shallower than the lightest, with shorter web members and a lower building for some more steel",
+      "range": {
+        "spanM": [
+          12,
+          60
+        ]
+      },
+      "params": {
+        "shallowerThanDivisor": 13.5
+      },
+      "units": {},
+      "byCode": {
+        "any": {
+          "status": "experimental"
+        }
+      }
+    },
+    {
+      "key": "rcColumnTransfer",
+      "id": "rc.column.transfer",
+      "kind": "check",
+      "structureTypes": [
+        "rc.column",
+        "rc.building"
+      ],
+      "data": [
+        "RH-014"
+      ],
+      "sources": [
+        "HOR-039"
+      ],
+      "gives": "columns stacked from storey to storey: a column that stands on no column or wall below needs a transfer beam, costly and disruptive",
+      "range": {
+        "storeys": [
+          2,
+          60
+        ]
+      },
+      "params": {
+        "toleranceM": 0.3
+      },
+      "units": {
+        "toleranceM": "m"
+      },
+      "byCode": {
+        "any": {
+          "status": "experimental"
+        }
+      }
+    },
+    {
+      "key": "rcWallSlender",
+      "id": "rc.wall.slender",
+      "kind": "check",
+      "structureTypes": [
+        "rc.building"
+      ],
+      "data": [
+        "RH-026"
+      ],
+      "sources": [
+        "HOR-039"
+      ],
+      "gives": "a concrete wall with its clear height over its thickness past 20 is slender: avoid it",
+      "range": {
+        "storeys": [
+          1,
+          60
+        ]
+      },
+      "params": {
+        "maxClearOverThickness": 20
+      },
+      "units": {},
+      "byCode": {
+        "cirsoc-201-2025": {
+          "status": "experimental"
+        },
+        "cirsoc-201-2005": {
+          "status": "experimental"
+        },
+        "aci-318-19": {
+          "status": "unverifiable",
+          "reason": "equivalence of CIRSOC 201-2025, no engine of its own"
+        },
+        "en-1992-1-1": {
+          "status": "experimental"
+        }
+      }
+    },
+    {
+      "key": "rcSlabPartitions",
+      "id": "rc.slab.partitions",
+      "kind": "predimension",
+      "structureTypes": [
+        "rc.slab"
+      ],
+      "data": [
+        "RH-039"
+      ],
+      "sources": [
+        "HOR-052"
+      ],
+      "gives": "a one-way solid slab under masonry partitions at least span/14 simply supported, span/19 continuous",
+      "range": {
+        "spanM": [
+          2,
+          7
+        ]
+      },
+      "params": {
+        "continuousDivisor": 19,
+        "simpleDivisor": 14
+      },
+      "units": {},
+      "byCode": {
+        "cirsoc-201-2025": {
+          "status": "experimental"
+        },
+        "cirsoc-201-2005": {
+          "status": "experimental"
+        },
+        "aci-318-19": {
+          "status": "unverifiable",
+          "reason": "equivalence of CIRSOC 201-2025, no engine of its own"
+        },
+        "en-1992-1-1": {
+          "status": "experimental"
+        }
+      }
+    },
+    {
+      "key": "rcBeamSeismic",
+      "id": "rc.beam.seismic",
+      "kind": "predimension",
+      "structureTypes": [
+        "rc.beam"
+      ],
+      "data": [
+        "RH-083",
+        "RH-040"
+      ],
+      "sources": [
+        "HOR-054",
+        "HOR-052"
+      ],
+      "gives": "a beam that takes earthquake: at least 0.25 m wide, its span over its width up to 25 and span times depth over width squared up to 100",
+      "range": {
+        "spanM": [
+          2,
+          12
+        ]
+      },
+      "params": {
+        "seismicZoneFrom": 2,
+        "minWidthM": 0.25,
+        "maxSpanOverWidth": 25,
+        "maxSpanDepthOverWidthSquared": 100
+      },
+      "units": {
+        "minWidthM": "m"
+      },
+      "byCode": {
+        "cirsoc-201-2025": {
+          "status": "experimental"
+        },
+        "cirsoc-201-2005": {
+          "status": "experimental"
+        },
+        "aci-318-19": {
+          "status": "unverifiable",
+          "reason": "equivalence of CIRSOC 201-2025, no engine of its own"
+        },
+        "en-1992-1-1": {
+          "status": "experimental"
+        }
+      }
+    },
+    {
+      "key": "rcWallsSeismic",
+      "id": "rc.walls.seismic",
+      "kind": "conceptual",
+      "structureTypes": [
+        "rc.building"
+      ],
+      "data": [
+        "RH-031",
+        "RC-017"
+      ],
+      "sources": [
+        "HOR-052",
+        "PME-053"
+      ],
+      "gives": "in a moderate or high seismic zone, concrete walls continuous from the foundation to the roof in both directions, the frames carrying the gravity; else frames designed as ductile",
+      "range": {
+        "storeys": [
+          1,
+          60
+        ]
+      },
+      "params": {
+        "seismicZoneFrom": 2
+      },
+      "units": {},
+      "byCode": {
+        "any": {
+          "status": "experimental"
+        }
+      }
+    }
+  ]
+}
