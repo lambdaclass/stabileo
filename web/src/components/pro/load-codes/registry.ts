@@ -4,16 +4,24 @@
  * shows the CIRSOC fields it always had.
  */
 import type { Component } from 'svelte';
-import { EUROCODE_INPUTS } from './eurocode';
-import { ASCE7_INPUTS } from './asce7';
-import { TURKEY_INPUTS } from './turkey';
 
 export interface CodeInputProps<T = unknown> {
   value: T | undefined;
+  snowRoofKind?: import('../../../lib/engine/loads/snow-config').SnowConfig['roofKind'];
   onchange: (v: T) => void;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type CodeInputComponent = Component<CodeInputProps<any>>;
 
-export const CODE_INPUTS: Readonly<Record<string, CodeInputComponent>> = { ...EUROCODE_INPUTS, ...ASCE7_INPUTS, ...TURKEY_INPUTS };
+export const CODE_INPUTS: Readonly<Record<string, CodeInputComponent>> = {};
+
+export const LoadFamilyChooser: typeof import('./LoadFamilyChooser.svelte').default | undefined = undefined;
+
+interface LoadFamilyEditor {
+  familyOf: typeof import('../../../lib/codes/families/stacks').loadFamilyOfRegulations;
+  bindings: typeof import('../../../lib/codes/families/stacks').FAMILY_STACKS;
+  status: typeof import('./nav-status').codeInputStatus;
+}
+
+export const familyEditor: LoadFamilyEditor | undefined = undefined;

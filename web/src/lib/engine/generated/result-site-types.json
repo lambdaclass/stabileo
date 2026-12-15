@@ -543,6 +543,9 @@
             "shear": {
               "ref": "CheckOutcome"
             },
+            "slenderness": {
+              "ref": "CheckOutcome"
+            },
             "tension": {
               "ref": "CheckOutcome"
             }
@@ -782,6 +785,52 @@
         }
       }
     ],
+    "Ec3CheckResult": [
+      {
+        "origin": "src/postprocess/ec3_check.rs::Ec3CheckResult",
+        "shape": {
+          "fields": {
+            "checks": {
+              "ref": "Ec3Checks"
+            }
+          },
+          "flatten": [],
+          "kind": "struct"
+        }
+      }
+    ],
+    "Ec3Checks": [
+      {
+        "origin": "src/postprocess/ec3_trace.rs::Ec3Checks",
+        "shape": {
+          "fields": {
+            "compression": {
+              "ref": "CheckOutcome"
+            },
+            "flexureY": {
+              "ref": "CheckOutcome"
+            },
+            "flexureZ": {
+              "ref": "CheckOutcome"
+            },
+            "interaction": {
+              "ref": "CheckOutcome"
+            },
+            "section": {
+              "ref": "CheckOutcome"
+            },
+            "shear": {
+              "ref": "CheckOutcome"
+            },
+            "tension": {
+              "ref": "CheckOutcome"
+            }
+          },
+          "flatten": [],
+          "kind": "struct"
+        }
+      }
+    ],
     "EnvelopeInput": [
       {
         "origin": "src/postprocess/combinations.rs::EnvelopeInput",
@@ -835,6 +884,34 @@
           "fields": {
             "results": {
               "ref": "AnalysisResults3D"
+            }
+          },
+          "flatten": [],
+          "kind": "struct"
+        }
+      }
+    ],
+    "FlagshipCSuiteOutput": [
+      {
+        "origin": "src/bin/stabileo_ida.rs::FlagshipCSuiteOutput",
+        "shape": {
+          "fields": {
+            "meta": {
+              "map": "opaque"
+            }
+          },
+          "flatten": [],
+          "kind": "struct"
+        }
+      }
+    ],
+    "FlagshipCV3Output": [
+      {
+        "origin": "src/bin/stabileo_ida.rs::FlagshipCV3Output",
+        "shape": {
+          "fields": {
+            "meta": {
+              "map": "opaque"
             }
           },
           "flatten": [],
@@ -929,6 +1006,20 @@
     "InfluenceLineResult3D": [
       {
         "origin": "src/postprocess/influence.rs::InfluenceLineResult3D",
+        "shape": {
+          "fields": {
+            "structuredDiagnostics": {
+              "seq": "diagnostic"
+            }
+          },
+          "flatten": [],
+          "kind": "struct"
+        }
+      }
+    ],
+    "InfluenceMatrixResult3D": [
+      {
+        "origin": "src/postprocess/influence.rs::InfluenceMatrixResult3D",
         "shape": {
           "fields": {
             "structuredDiagnostics": {
@@ -1135,6 +1226,20 @@
           "fields": {
             "params": {
               "map": "opaque"
+            }
+          },
+          "flatten": [],
+          "kind": "struct"
+        }
+      }
+    ],
+    "PDeltaBundle": [
+      {
+        "origin": "src/certify/pdelta_bundle.rs::PDeltaBundle",
+        "shape": {
+          "fields": {
+            "structuredDiagnostics": {
+              "seq": "diagnostic"
             }
           },
           "flatten": [],
@@ -1432,6 +1537,14 @@
     ],
     "TimeHistoryResult": [
       {
+        "origin": "src/solver/nonlinear_dynamic.rs::TimeHistoryResult",
+        "shape": {
+          "fields": {},
+          "flatten": [],
+          "kind": "struct"
+        }
+      },
+      {
         "origin": "src/types/output.rs::TimeHistoryResult",
         "shape": {
           "fields": {
@@ -1452,6 +1565,18 @@
             "structuredDiagnostics": {
               "seq": "diagnostic"
             }
+          },
+          "flatten": [],
+          "kind": "struct"
+        }
+      }
+    ],
+    "V4SupplementOutput": [
+      {
+        "origin": "src/bin/stabileo_ida.rs::V4SupplementOutput",
+        "shape": {
+          "fields": {
+            "worst_eres_20st_baseline_audit": "opaque"
           },
           "flatten": [],
           "kind": "struct"

@@ -1,5 +1,5 @@
 import { combinationLabel, type CombinationInputs, type CombinationTerm, type LoadCombinationSpec, type LoadSymbol } from '../cirsoc101/combinations';
-import { msg, type EngineMessage } from '../message';
+import { EngineMessageError, msg, type EngineMessage } from '../message';
 import type { ClauseRef } from '../regulation';
 import type { ActionCategory } from '../families/origin';
 import { TBDY, TS498, TS500 } from './refs';
@@ -20,6 +20,7 @@ const REF = {
 
 function build(ci: CombinationInputs, service: boolean): LoadCombinationSpec[] {
   const p = ci.present;
+  if (p.R) throw new EngineMessageError(msg('loads.tr.combo.rainUnsupported'));
   const out: LoadCombinationSpec[] = [];
   const seen = new Set<string>();
   const k = (f: number) => (service ? 1 : f);
@@ -32,6 +33,7 @@ function build(ci: CombinationInputs, service: boolean): LoadCombinationSpec[] {
     out.push({
       id: `${id}${service ? '-k' : ''}`, terms, label,
       refs: [...refs, ...(withF !== raw ? [REF.fluid] : []), ...(service ? [REF.service] : [])], notes,
+      ...(terms.some(t => t.symbol === 'E') ? { requiredSeismicSenses: 'both' as const } : {}),
       ...(service ? { purpose: 'service' as const } : {}),
     });
   };

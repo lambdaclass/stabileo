@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync, existsSync } from 'fs';
+import { readdirSync, readFileSync, existsSync } from 'fs';
 import { resolve } from 'path';
 import { RESULTS_CHANGED_IN, WHATS_NEW_STORAGE_KEY, shouldShowWhatsNew, dismissWhatsNew, releaseNotesUrl } from '../whats-new';
+import { buildPublicLocales } from '../../i18n/offered-research';
 import { APP_VERSION } from '../../build-info';
 
 function memoryStore(init: Record<string, string> = {}) {
@@ -32,20 +33,21 @@ describe("what's-new notice", () => {
   });
 
   it('links notes that exist in the repository, in each offered language', () => {
-    for (const [locale, file] of [['en', ''], ['es', '.es'], ['pt', '.pt'], ['de', '.de'], ['fr', '.fr'], ['tr', '.tr'], ['it', '']] as const) {
+    for (const [locale, file] of [['en', ''], ['es', '.es'], ['pt', '.pt'], ['de', '.de'], ['fr', '.fr'], ['tr', '.tr'], ['it', '.it']] as const) {
       const url = releaseNotesUrl(locale);
       expect(url).toBe(`https://github.com/lambdaclass/stabileo/blob/main/docs/releases/v${RESULTS_CHANGED_IN}${file}.md`);
       expect(existsSync(resolve(repo, `docs/releases/v${RESULTS_CHANGED_IN}${file}.md`))).toBe(true);
     }
   });
 
-  it('preserves the English fallback for older releases', () => {
+  it('preserves the English fallback for older releases without a translation', () => {
     for (const locale of ['de', 'fr', 'tr']) {
-      for (const version of ['0.2.0', '0.3.0', '0.4.0', '0.5.0']) {
+      for (const version of ['0.2.0', '0.3.0', '0.5.0']) {
         expect(releaseNotesUrl(locale, version)).toBe(`https://github.com/lambdaclass/stabileo/blob/main/docs/releases/v${version}.md`);
       }
     }
     for (const locale of ['de', 'fr', 'tr']) {
+      expect(releaseNotesUrl(locale, '0.4.0')).toBe(`https://github.com/lambdaclass/stabileo/blob/main/docs/releases/v0.4.0.${locale}.md`);
       expect(releaseNotesUrl(locale, '0.6.0')).toBe(`https://github.com/lambdaclass/stabileo/blob/main/docs/releases/v0.6.0.${locale}.md`);
     }
     expect(RESULTS_CHANGED_IN).toBe('0.6.2');
@@ -69,4 +71,25 @@ it('links Hungarian release notes that exist in the repository', () => {
 it('links Chinese release notes that exist in the repository', () => {
   expect(releaseNotesUrl('zh')).toBe(`https://github.com/lambdaclass/stabileo/blob/main/docs/releases/v${RESULTS_CHANGED_IN}.zh.md`);
   expect(existsSync(resolve(repo, `docs/releases/v${RESULTS_CHANGED_IN}.zh.md`))).toBe(true);
+});
+
+it.each(['nl', 'it', 'ru', 'id', 'ja', 'vi', 'ko', 'pl'])('links %s release notes that exist in the repository', locale => {
+  expect(releaseNotesUrl(locale)).toBe(`https://github.com/lambdaclass/stabileo/blob/main/docs/releases/v${RESULTS_CHANGED_IN}.${locale}.md`);
+  expect(existsSync(resolve(repo, `docs/releases/v${RESULTS_CHANGED_IN}.${locale}.md`))).toBe(true);
+});
+
+it.each(['nl', 'it'])('uses %s only when that earlier release has translated notes', locale => {
+  expect(releaseNotesUrl(locale, '0.4.0')).toMatch(new RegExp('v0\\.4\\.0\\.' + locale + '\\.md$'));
+  expect(existsSync(resolve(repo, `docs/releases/v0.4.0.${locale}.md`))).toBe(true);
+  expect(releaseNotesUrl(locale, '0.5.0')).toMatch(/v0\.5\.0\.md$/);
+});
+
+it.each(buildPublicLocales(true))('known wrong result: #2613 — release links follow the actual %s publications', locale => {
+  const versions = readdirSync(resolve(repo, 'docs/releases')).flatMap(name => /^v(\d+\.\d+\.\d+)\.md$/.exec(name)?.slice(1) ?? []);
+  expect(versions).toContain(RESULTS_CHANGED_IN);
+  for (const version of [...versions, '0.6.99', '1.0.0']) {
+    const translated = `v${version}.${locale}.md`;
+    const file = existsSync(resolve(repo, 'docs/releases', translated)) ? translated : `v${version}.md`;
+    expect(releaseNotesUrl(locale, version).split('/').at(-1)).toBe(file);
+  }
 });

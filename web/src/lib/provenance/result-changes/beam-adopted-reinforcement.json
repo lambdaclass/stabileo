@@ -1,0 +1,51 @@
+{
+  "id": "beam-adopted-reinforcement",
+  "date": "2026-11-29",
+  "prs": [
+    2670
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "concreteMembers"
+    ]
+  },
+  "title": {
+    "en": "Adopted beam reinforcement checks",
+    "es": "Comprobación de la armadura adoptada en vigas",
+    "pt": "Verificação da armadura adotada em vigas",
+    "de": "Prüfung der gewählten Balkenbewehrung",
+    "fr": "Vérification des armatures retenues pour les poutres",
+    "tr": "Kirişte seçilen donatının kontrolü",
+    "zh": "梁实配钢筋验算",
+    "hu": "A választott gerendavasalás ellenőrzése",
+    "ar": "فحص تسليح الجسور المعتمد",
+    "hi": "बीम के चयनित सरिये की जाँच",
+    "id": "Pemeriksaan tulangan balok terpasang",
+    "it": "Verifica delle armature adottate nelle travi",
+    "ja": "梁の採用配筋の検証",
+    "ko": "보 채택 철근 검토",
+    "ru": "Проверка принятого армирования балок"
+  },
+  "explanation": {
+    "en": "Review outer bar spacing, stirrup legs and any required skin or flange steel.",
+    "es": "Revise la separación exterior, las ramas de estribo y la armadura de piel o ala requerida.",
+    "pt": "Revise o espaçamento exterior, os ramos dos estribos e a armadura de pele ou mesa necessária.",
+    "de": "Außenabstände, Bügelschenkel und erforderliche Stegseiten- oder Gurtbewehrung prüfen.",
+    "fr": "Vérifiez les espacements extérieurs, les brins des cadres et les armatures de peau ou de table requises.",
+    "tr": "Dış sıra aralıklarını, etriye kollarını ve gerekli gövde veya başlık donatısını inceleyin.",
+    "zh": "复核外排间距、箍筋肢数及所需的梁侧或翼缘钢筋。",
+    "hu": "Ellenőrizze a külső rúdközöket, a kengyelszárakat és a szükséges oldalfali vagy övvasalást.",
+    "ar": "راجع تباعد القضبان الخارجية وأرجل الكانات وتسليح الجوانب أو الجناح المطلوب.",
+    "hi": "बाहरी सरियों की दूरी, रकाब की टाँगें और आवश्यक पार्श्व या फ्लैंज सरिये जाँचें।",
+    "id": "Periksa jarak batang terluar, kaki sengkang dan tulangan kulit atau sayap yang diperlukan.",
+    "it": "Verificare gli interassi esterni, i bracci delle staffe e le armature laterali o di ala richieste.",
+    "ja": "外側鉄筋の間隔、あばら筋の脚、必要な側面筋・フランジ筋を確認してください。",
+    "ko": "외측 철근 간격과 스터럽 다리 및 필요한 표피·플랜지 철근을 검토하세요.",
+    "ru": "Проверьте расстояния наружного ряда, ветви хомутов и требуемую боковую арматуру или арматуру полки."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-beam-adopted-reinforcement.md",
+    "heading": "Adopted beam reinforcement checks"
+  }
+}

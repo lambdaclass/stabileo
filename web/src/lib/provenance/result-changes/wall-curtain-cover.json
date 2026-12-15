@@ -1,0 +1,39 @@
+{
+  "id": "wall-curtain-cover",
+  "date": "2026-11-29",
+  "prs": [
+    2670
+  ],
+  "area": "design",
+  "when": {
+    "any": [
+      "savedWallDesign"
+    ]
+  },
+  "title": {
+    "en": "Placed reinforcement in thin walls",
+    "es": "Armadura colocada en muros delgados",
+    "pt": "Armadura colocada em paredes finas",
+    "de": "Bewehrungslage in dünnen Wänden",
+    "fr": "Position des armatures dans les voiles minces",
+    "tr": "İnce perdelerde donatı konumu",
+    "hu": "Vasalás helyzete vékony falakban",
+    "it": "Armatura posizionata nelle pareti sottili",
+    "zh": "薄墙钢筋的实际位置"
+  },
+  "explanation": {
+    "en": "Rerun wall design and regenerate detailing. Crossing bars must fit within cover and out-of-plane resistance uses their placed centres.",
+    "es": "Repita el diseño del muro y regenere los detalles. Las barras cruzadas deben respetar el recubrimiento y la resistencia fuera del plano usa sus posiciones reales.",
+    "pt": "Refaça o dimensionamento e o detalhamento das paredes. O cobrimento deve abrigar ambas as barras e a resistência fora do plano usa suas posições reais.",
+    "de": "Wandbemessung und Bewehrungsdetails erneuern. Beide Stabrichtungen müssen die Deckung einhalten. Biegung aus der Ebene berücksichtigt die tatsächlichen Stabachsen.",
+    "fr": "Recalculez le voile et régénérez les plans. Les deux lits doivent respecter l’enrobage et la résistance hors plan tient compte de leurs positions réelles.",
+    "tr": "Perde tasarımını ve detaylarını yenileyin. Her iki donatı yönü pas payına uymalıdır. Düzlem dışı dayanım gerçek donatı konumlarını kullanır.",
+    "hu": "Számítsa újra a falat és a vasalási terveket. Mindkét rúdiránynak el kell férnie a betonfedésen belül. A síkra merőleges hajlítás a tényleges helyzetet veszi figyelembe.",
+    "it": "Rieseguire il progetto della parete e rigenerare i dettagli costruttivi. Le barre incrociate devono rientrare nel copriferro e la resistenza fuori piano usa i loro baricentri effettivi.",
+    "zh": "请重新计算墙体并生成配筋详图。两向钢筋均须满足保护层要求，面外承载力按实际钢筋位置计算。"
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-wall-curtain-cover.md",
+    "heading": "Placed reinforcement in thin walls"
+  }
+}

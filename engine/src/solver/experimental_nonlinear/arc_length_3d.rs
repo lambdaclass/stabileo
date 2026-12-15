@@ -1,8 +1,42 @@
-use super::experimental_nonlinear_3d::admitted_3d;
 use super::*;
 use crate::solver::experimental_nonlinear::path_following::{
     solve_by_arc_length, vec_norm, ArcLengthControl, PathProblem,
 };
+
+/// What 3D co-rotational analysis accepts, with its curved beams expanded: validation, the
+/// pre-solve gates, and the refusals of shells, shear-centre offsets, prescribed
+/// displacements, thermal loads, warping and connectors, in that order.
+fn admitted_3d(
+    input: &SolverInput3D,
+    analysis: &str,
+) -> Result<(SolverInput3D, Vec<StructuredDiagnostic>), String> {
+    crate::solver::linear::validate_input_3d(input)?;
+    crate::solver::linear::refuse_initial_free_rotation_loads_3d(input)?;
+    let pre_solve_diags = crate::solver::pre_solve_gates::run_pre_solve_gates_3d(input);
+
+    let has_shells = !input.plates.is_empty()
+        || !input.quads.is_empty()
+        || !input.quad9s.is_empty()
+        || !input.solid_shells.is_empty()
+        || !input.curved_shells.is_empty();
+    if has_shells {
+        return Err("Corotational 3D solver does not support shell elements. \
+            Use the linear solver for models with plates, quads, or shells."
+            .into());
+    }
+    crate::solver::feature_gates::refuse_3d(
+        input,
+        analysis,
+        &[
+            crate::solver::feature_gates::Feature::PrescribedDisplacements,
+            crate::solver::feature_gates::Feature::ThermalLoads,
+            crate::solver::feature_gates::Feature::Warping,
+        ],
+    )?;
+    crate::element::connector::refuse_for_corotational_3d(input, analysis)?;
+    Ok((checked_corotational_frames_3d(input)?, pre_solve_diags))
+}
+
 
 fn default_max_steps() -> usize {
     100
@@ -212,15 +246,19 @@ impl PathProblem for ArcLength3D<'_> {
         let mut f_int = vec![0.0; n];
         let (mut k_t, mut trip_rows, mut trip_cols, mut trip_vals) =
             (Vec::new(), Vec::new(), Vec::new(), Vec::new());
-        if self.ns >= SPARSE_THRESHOLD {
-            assemble_corotational_triplets_3d(
+        if n >= SPARSE_THRESHOLD {
+            assemble_corotational_3d_impl(
                 input,
                 dof_num,
                 &u_geom,
                 &mut f_int,
-                &mut trip_rows,
-                &mut trip_cols,
-                &mut trip_vals,
+                &mut |i, j, value| {
+                    if i >= j {
+                        trip_rows.push(i);
+                        trip_cols.push(j);
+                        trip_vals.push(value);
+                    }
+                },
                 left_hand,
             );
             add_spring_contributions_3d(input, dof_num, &u_geom, &mut f_int, &mut |gi, gj, v| {
@@ -242,7 +280,16 @@ impl PathProblem for ArcLength3D<'_> {
             }
         } else {
             k_t = vec![0.0; n * n];
-            assemble_corotational_3d(input, dof_num, &u_geom, &mut f_int, &mut k_t, left_hand);
+            assemble_corotational_3d_impl(
+                input,
+                dof_num,
+                &u_geom,
+                &mut f_int,
+                &mut |i, j, value| {
+                    k_t[i * n + j] += value;
+                },
+                left_hand,
+            );
             add_spring_contributions_3d(input, dof_num, &u_geom, &mut f_int, &mut |gi, gj, v| {
                 k_t[gi * n + gj] += v
             });

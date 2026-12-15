@@ -1,0 +1,1113 @@
+{
+  "checks": [
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, ω1",
+      "observed": 4.258696942205018e-12,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, ω2",
+      "observed": 1.5142122223873698e-12,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, ω3",
+      "observed": 1.4017058355517774e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, ω4",
+      "observed": 8.337178060227414e-14,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, a, support 1, z1",
+      "observed": 1.466997463677446e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, a, support 1, z2",
+      "observed": 1.6977220158023185e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, a, support 1, z3",
+      "observed": 3.306392197071569e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, a, support 1, z4",
+      "observed": 1.4379016496020685e-12,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, a, support 1, z5",
+      "observed": 2.0970010913353616e-11,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, a, support 2, z1",
+      "observed": 1.0813168542385309e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, a, support 2, z2",
+      "observed": 2.5721647034529654e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, a, support 2, z3",
+      "observed": 1.6139978242768577e-12,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, a, support 2, z4",
+      "observed": 6.068958668640735e-11,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, a, support 2, z5",
+      "observed": 6.714865700976179e-11,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, a, support 3, z1",
+      "observed": 7.416978610267263e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, a, support 3, z2",
+      "observed": 8.345051145839309e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, a, support 3, z3",
+      "observed": 2.315078499220345e-11,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, a, support 3, z4",
+      "observed": 8.715093232072267e-10,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, a, support 3, z5",
+      "observed": 1.1527454545121579e-10,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z1, support 1, mode 1",
+      "observed": 6.125718044717459e-12,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z1, support 1, mode 2",
+      "observed": 6.290020431549161e-12,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z1, support 1, mode 3",
+      "observed": 2.1870526021391121e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z1, support 1, mode 4",
+      "observed": 4.665957856912197e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z1, support 2, mode 1",
+      "observed": 9.250070308448759e-12,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z1, support 2, mode 2",
+      "observed": 3.002068392671502e-12,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z1, support 2, mode 3",
+      "observed": 3.244267992454765e-25,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z1, support 2, mode 4",
+      "observed": 8.784155927312259e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z1, support 3, mode 1",
+      "observed": 2.8494507882137347e-12,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z1, support 3, mode 2",
+      "observed": 9.002347400811949e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z1, support 3, mode 3",
+      "observed": 2.187052602137986e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z1, support 3, mode 4",
+      "observed": 4.368189859376188e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z2, support 1, mode 1",
+      "observed": 1.7654236362240834e-12,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z2, support 1, mode 2",
+      "observed": 1.2975214328853178e-12,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z2, support 1, mode 3",
+      "observed": 8.062209158549178e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z2, support 1, mode 4",
+      "observed": 1.2899576311168142e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z2, support 2, mode 1",
+      "observed": 9.250070308461021e-12,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z2, support 2, mode 2",
+      "observed": 4.585468328243544e-12,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z2, support 2, mode 3",
+      "observed": 8.186258378638041e-25,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z2, support 2, mode 4",
+      "observed": 8.521942317541743e-14,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z2, support 3, mode 1",
+      "observed": 1.510843620259139e-12,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z2, support 3, mode 2",
+      "observed": 8.487600502313723e-12,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z2, support 3, mode 3",
+      "observed": 8.062209158546223e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z2, support 3, mode 4",
+      "observed": 9.921896335808053e-14,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z3, support 1, mode 1",
+      "observed": 7.922358607886035e-11,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z3, support 1, mode 2",
+      "observed": 2.965462485186809e-12,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z3, support 1, mode 3",
+      "observed": 7.420612030687861e-12,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z3, support 1, mode 4",
+      "observed": 4.1966334938243775e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z3, support 2, mode 1",
+      "observed": 1.4306043565932781e-22,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z3, support 2, mode 2",
+      "observed": 3.2239353472743824e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z3, support 2, mode 3",
+      "observed": 9.44152050028876e-24,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z3, support 2, mode 4",
+      "observed": 1.4193306044204018e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z3, support 3, mode 1",
+      "observed": 7.922358607897494e-11,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z3, support 3, mode 2",
+      "observed": 4.224813684840115e-12,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z3, support 3, mode 3",
+      "observed": 7.420612030684538e-12,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z3, support 3, mode 4",
+      "observed": 3.143529567509224e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z4, support 1, mode 1",
+      "observed": 9.637005253260612e-12,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z4, support 1, mode 2",
+      "observed": 5.273834255290821e-12,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z4, support 1, mode 3",
+      "observed": 2.4813124004149853e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z4, support 1, mode 4",
+      "observed": 8.468837449262978e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z4, support 2, mode 1",
+      "observed": 2.8622002327729016e-10,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z4, support 2, mode 2",
+      "observed": 1.9859377155732537e-12,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z4, support 2, mode 3",
+      "observed": 1.003153223810962e-10,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z4, support 2, mode 4",
+      "observed": 2.8523152040989573e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z4, support 3, mode 1",
+      "observed": 6.360813834165234e-12,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z4, support 3, mode 2",
+      "observed": 1.916340752236684e-12,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z4, support 3, mode 3",
+      "observed": 4.1164899527834487e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z4, support 3, mode 4",
+      "observed": 7.416525528430321e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z5, support 1, mode 1",
+      "observed": 4.107673186518071e-12,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z5, support 1, mode 2",
+      "observed": 1.6640987051114665e-12,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z5, support 1, mode 3",
+      "observed": 5.807295747758718e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z5, support 1, mode 4",
+      "observed": 7.275242909435739e-14,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z5, support 2, mode 1",
+      "observed": 2.8622002327859964e-10,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z5, support 2, mode 2",
+      "observed": 1.6237203453958871e-12,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z5, support 2, mode 3",
+      "observed": 1.0031532238099378e-10,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z5, support 2, mode 4",
+      "observed": 4.888870535307619e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z5, support 3, mode 1",
+      "observed": 7.384009185927886e-12,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z5, support 3, mode 2",
+      "observed": 5.526076302445955e-12,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z5, support 3, mode 3",
+      "observed": 7.443937201249645e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam, b, z5, support 3, mode 4",
+      "observed": 3.264115680347838e-14,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, ω1",
+      "observed": 4.3567720995565915e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, ω2",
+      "observed": 1.6963244247381355e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, ω3",
+      "observed": 1.2076298461008945e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, ω4",
+      "observed": 7.47479192215333e-14,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, a, support 1, z1",
+      "observed": 4.7223763361341004e-14,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, a, support 1, z2",
+      "observed": 5.046500913463015e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, a, support 1, z3",
+      "observed": 9.581668791739228e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, a, support 1, z4",
+      "observed": 9.940848144692161e-12,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, a, support 1, z5",
+      "observed": 3.1858604644401236e-11,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, a, support 2, z1",
+      "observed": 4.975091046208232e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, a, support 2, z2",
+      "observed": 1.2572730735305095e-12,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, a, support 2, z3",
+      "observed": 3.7945350565182225e-12,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, a, support 2, z4",
+      "observed": 1.046398523261934e-10,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, a, support 2, z5",
+      "observed": 1.1282222564843881e-10,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, a, support 3, z1",
+      "observed": 7.481976475398491e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, a, support 3, z2",
+      "observed": 8.69048422967979e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, a, support 3, z3",
+      "observed": 1.7174765313891776e-11,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, a, support 3, z4",
+      "observed": 6.527402030526699e-10,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, a, support 3, z5",
+      "observed": 2.2827949895299206e-10,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z1, support 1, mode 1",
+      "observed": 1.6656047831820877e-12,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z1, support 1, mode 2",
+      "observed": 5.503195545282995e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z1, support 1, mode 3",
+      "observed": 9.96600982293023e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z1, support 1, mode 4",
+      "observed": 1.1004083013416492e-12,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z1, support 2, mode 1",
+      "observed": 4.390663284512812e-12,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z1, support 2, mode 2",
+      "observed": 7.311617524219981e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z1, support 2, mode 3",
+      "observed": 8.584449001275734e-25,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z1, support 2, mode 4",
+      "observed": 3.0685658790845784e-12,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z1, support 3, mode 1",
+      "observed": 4.1017999276863843e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z1, support 3, mode 2",
+      "observed": 1.8490737032167052e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z1, support 3, mode 3",
+      "observed": 9.966009822932173e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z1, support 3, mode 4",
+      "observed": 9.791345068228275e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z2, support 1, mode 1",
+      "observed": 8.368566587305332e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z2, support 1, mode 2",
+      "observed": 5.881815398806251e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z2, support 1, mode 3",
+      "observed": 4.209762008340208e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z2, support 1, mode 4",
+      "observed": 4.686512737337516e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z2, support 2, mode 1",
+      "observed": 4.390663284525062e-12,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z2, support 2, mode 2",
+      "observed": 4.074873101496292e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z2, support 2, mode 3",
+      "observed": 3.7154178479767843e-25,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z2, support 2, mode 4",
+      "observed": 1.4106203345954743e-12,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z2, support 3, mode 1",
+      "observed": 4.185681316795418e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z2, support 3, mode 2",
+      "observed": 9.53769826346184e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z2, support 3, mode 3",
+      "observed": 4.2097620083414113e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z2, support 3, mode 4",
+      "observed": 5.899250682525733e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z3, support 1, mode 1",
+      "observed": 2.2748950185871814e-11,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z3, support 1, mode 2",
+      "observed": 2.303771719642686e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z3, support 1, mode 3",
+      "observed": 3.2731647238231066e-12,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z3, support 1, mode 4",
+      "observed": 3.563910290138559e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z3, support 2, mode 1",
+      "observed": 1.4979050743017182e-22,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z3, support 2, mode 2",
+      "observed": 4.9724185109434476e-14,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z3, support 2, mode 3",
+      "observed": 2.30688300692971e-24,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z3, support 2, mode 4",
+      "observed": 2.663757862402713e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z3, support 3, mode 1",
+      "observed": 2.274895018596493e-11,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z3, support 3, mode 2",
+      "observed": 5.95812135859974e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z3, support 3, mode 3",
+      "observed": 3.27316472382154e-12,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z3, support 3, mode 4",
+      "observed": 7.231122327824748e-14,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z4, support 1, mode 1",
+      "observed": 5.224701205239507e-12,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z4, support 1, mode 2",
+      "observed": 4.0423232697887973e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z4, support 1, mode 3",
+      "observed": 1.2853051844056998e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z4, support 1, mode 4",
+      "observed": 4.0890762602561567e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z4, support 2, mode 1",
+      "observed": 1.358579670841103e-10,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z4, support 2, mode 2",
+      "observed": 2.2344099969507777e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z4, support 2, mode 3",
+      "observed": 7.915671167211934e-12,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z4, support 2, mode 4",
+      "observed": 3.1890863650126193e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z4, support 3, mode 1",
+      "observed": 3.96916518214369e-12,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z4, support 3, mode 2",
+      "observed": 7.696271730751566e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z4, support 3, mode 3",
+      "observed": 3.0375948264701103e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z4, support 3, mode 4",
+      "observed": 1.9649651608081814e-14,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z5, support 1, mode 1",
+      "observed": 1.207679917184931e-12,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z5, support 1, mode 2",
+      "observed": 9.800752528785927e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z5, support 1, mode 3",
+      "observed": 1.162337490224719e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z5, support 1, mode 4",
+      "observed": 3.215397535865592e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z5, support 2, mode 1",
+      "observed": 1.3585796708529561e-10,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z5, support 2, mode 2",
+      "observed": 7.993445318585892e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z5, support 2, mode 3",
+      "observed": 7.915671167216254e-12,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z5, support 2, mode 4",
+      "observed": 2.31416399088033e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z5, support 3, mode 1",
+      "observed": 4.7711525520191027e-14,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z5, support 3, mode 2",
+      "observed": 1.3456044847226024e-12,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z5, support 3, mode 3",
+      "observed": 2.914627132287767e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam, b, z5, support 3, mode 4",
+      "observed": 1.0701752404735293e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    }
+  ],
+  "command": "cargo test --locked --manifest-path engine/Cargo.toml --test solver der_kiureghian_neuenhofer_1992 -- --nocapture",
+  "reviews": [],
+  "stage": "first-version"
+}

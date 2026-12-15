@@ -1652,8 +1652,8 @@
     padding: 5px 10px; font-size: 0.72rem; color: var(--st-text-2); background: transparent;
     border: none; border-bottom: 1px solid var(--st-surface-2); cursor: pointer; text-align: left;
   }
-  .conn-joint-row:hover { background: rgba(127, 212, 204, 0.05); }
-  .conn-joint-row.active { background: rgba(127, 212, 204, 0.1); color: var(--st-text); }
+  .conn-joint-row:hover { background: color-mix(in srgb, var(--st-value) 5%, transparent); }
+  .conn-joint-row.active { background: color-mix(in srgb, var(--st-value) 10%, transparent); color: var(--st-text); }
   .conn-node-id { font-weight: 600; color: var(--st-value); min-width: 35px; }
   .conn-elem-count { color: var(--st-text-3); }
   .conn-support-badge { font-size: 0.6rem; padding: 1px 5px; background: rgba(217, 164, 65, 0.2); color: var(--st-warn); border-radius: 3px; }
@@ -1696,7 +1696,7 @@
     padding: 3px 8px; font-size: 0.65rem; color: var(--st-text-2); background: transparent;
     border: 1px solid var(--st-value); border-radius: 3px; cursor: pointer;
   }
-  .conn-btn-auto:hover { background: rgba(127, 212, 204, 0.1); }
+  .conn-btn-auto:hover { background: color-mix(in srgb, var(--st-value) 10%, transparent); }
   .conn-btn-verify {
     padding: 4px 12px; font-size: 0.72rem; font-weight: 600; color: var(--st-text);
     background: var(--st-surface-3); border:  1px solid var(--st-info); border-radius: 4px; cursor: pointer;
@@ -1705,7 +1705,7 @@
 
   .conn-result-card {
     padding: 6px 8px; border-radius: 4px; font-size: 0.7rem;
-    background: rgba(127, 212, 204, 0.05); border: 1px solid var(--st-surface-3);
+    background: color-mix(in srgb, var(--st-value) 5%, transparent); border: 1px solid var(--st-surface-3);
   }
   /*
    * No `.aux-within` rule, deliberately: an outcome this block is not entitled to call a pass

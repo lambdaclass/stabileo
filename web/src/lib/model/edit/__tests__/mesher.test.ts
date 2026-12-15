@@ -211,3 +211,16 @@ describe('into the model', () => {
     expect(Math.abs(w - exact) / exact).toBeLessThan(0.05);
   });
 });
+describe('a side given stations keeps them, also in a free mesh of quads', () => {
+  it('an L-shaped plate in quads has on its side exactly the stations it was given, no midpoint between them', () => {
+    const L: Array<[number, number, number]> = [[0, 0, 0], [4, 0, 0], [4, 2, 0], [2, 2, 0], [2, 4, 0], [0, 4, 0]];
+    const stations = [0.15, 0.3, 0.45, 0.6, 0.75, 0.9];
+    const m = generateMesh({ outer: { kind: 'polygon', points: L }, holes: [], size: 0.5, element: 'quad', sides: [{ divisions: 7, stations }, { divisions: 4 }, { divisions: 4 }, { divisions: 4 }, { divisions: 4 }, { divisions: 8 }] })!;
+    expect(m.structured).toBe(false);
+    const onSide = m.points.filter((p) => Math.abs(p[1]) < 1e-9 && p[0] > 1e-9 && p[0] < 4 - 1e-9).map((p) => +(p[0] / 4).toFixed(6)).sort((a, b) => a - b);
+    expect(onSide).toEqual(stations);
+    expect(m.cells.some((c) => c.length === 3), 'a triangle takes the kept side').toBe(true);
+    expect(meshArea(m)).toBeCloseTo(12, 9);
+  });
+});
+

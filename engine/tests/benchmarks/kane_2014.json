@@ -1,0 +1,16 @@
+{
+  "id": "kane-2014",
+  "description": "Kane and Lubensky's deformed kagome lattice (x1, x2, x3; z) as a pin-jointed network: strips along a1, free on both edges, at the Bloch wavenumber pi (one cell, antiperiodic) and on 1 to 4 cells; zero modes from the equilibrium matrix, counted per edge by the projector, against the topological polarization R_T = sum a_p sgn(x_p)/2 and the winding numbers of det Q(k); the same strips through Stabileo's production kinematic analysis and linear solver.",
+  "rows": 16,
+  "zAlternative": 0.05,
+  "lattices": [
+    { "name": "twisted", "x": [0.1, 0.1, 0.1] },
+    { "name": "pol-a3", "x": [0.1, 0.1, -0.1] },
+    { "name": "pol-a2", "x": [0.1, -0.1, 0.1] },
+    { "name": "pol-a1", "x": [-0.1, 0.1, 0.1] },
+    { "name": "pol+a3", "x": [-0.1, -0.1, 0.1] },
+    { "name": "pol+a2", "x": [-0.1, 0.1, -0.1] },
+    { "name": "pol+a1", "x": [0.1, -0.1, -0.1] },
+    { "name": "twisted-", "x": [-0.1, -0.1, -0.1] }
+  ]
+}

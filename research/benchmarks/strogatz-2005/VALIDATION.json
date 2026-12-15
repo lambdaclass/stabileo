@@ -1,0 +1,129 @@
+{
+  "checks": [
+    {
+      "id": "engine-frequency",
+      "metric": "deck of 32 beam elements: relative difference of the engine's first lateral frequency from the simply supported beam's",
+      "observed": 6.449239187134026e-8,
+      "passed": true,
+      "tolerance": 0.00001
+    },
+    {
+      "id": "engine-modal-mass",
+      "metric": "same: relative difference of the modal mass for unit midspan amplitude (effective mass / participation^2) from m L / 2",
+      "observed": 2.579747855335768e-7,
+      "passed": true,
+      "tolerance": 0.0001
+    },
+    {
+      "id": "engine-participation",
+      "metric": "same: relative difference of the participation factor from 4/pi (a half-sine on a uniform beam)",
+      "observed": 1.2892228795635674e-7,
+      "passed": true,
+      "tolerance": 0.0001
+    },
+    {
+      "id": "formula-vs-quoted",
+      "metric": "N_c from the formula with the engine's bridge, against the 73 walkers the reduced-model paper quotes",
+      "observed": 0.010813269514929114,
+      "passed": true,
+      "tolerance": 0.02
+    },
+    {
+      "id": "formula-vs-exact",
+      "metric": "the small-damping formula against the exact linear threshold of the bridge and order parameter",
+      "observed": 0.0010613587566886684,
+      "passed": true,
+      "tolerance": 0.01
+    },
+    {
+      "id": "threshold-dynamics",
+      "metric": "crowds of 0.5, 0.9, 1.1 and 2 N_c whose reduced model grows below N_c or dies above it",
+      "observed": 0.0,
+      "passed": true,
+      "tolerance": 0.0
+    },
+    {
+      "id": "full-vs-reduced",
+      "metric": "crowds of 1.1 and 2 N_c: relative difference of the saturated amplitude between N individual walkers and the reduced model",
+      "observed": 0.09607993807149362,
+      "passed": true,
+      "tolerance": 0.12
+    },
+    {
+      "id": "engine-resonance",
+      "metric": "crowd of 2 N_c: the engine's harmonic peak at midspan under the synchronised crowd force N F |Z| against the saturated amplitude of the reduced model",
+      "observed": 0.005800362033008488,
+      "passed": true,
+      "tolerance": 0.03
+    }
+  ],
+  "observations": {
+    "bridge": {
+      "frequency": 1.0300000664271636,
+      "modalMass": 112999.97084884923,
+      "omega": 6.471681283769152,
+      "participation": 1.273239708884118
+    },
+    "critical": {
+      "exact": 72.28735414172635,
+      "formula": 72.21063132541018,
+      "quoted": 73.0
+    },
+    "harmonic": {
+      "forceKn": 2.4953091820792537,
+      "peak": 0.03515013055234538,
+      "peakFrequency": 1.029897,
+      "saturated": 0.035355203532585075
+    },
+    "runs": [
+      {
+        "crowdOverCritical": 0.5,
+        "full": {
+          "amplitude": 0.0016009438337286253,
+          "order": 0.12064370138468093
+        },
+        "reduced": {
+          "amplitude": 9.545324851840157e-18,
+          "order": 4.047972811798441e-17
+        },
+        "walkers": 36.0
+      },
+      {
+        "crowdOverCritical": 0.9,
+        "full": {
+          "amplitude": 0.0017266670275316008,
+          "order": 0.09749897578811116
+        },
+        "reduced": {
+          "amplitude": 1.8217861284754645e-6,
+          "order": 0.00004489644382866638
+        },
+        "walkers": 65.0
+      },
+      {
+        "crowdOverCritical": 1.1,
+        "full": {
+          "amplitude": 0.0091957517345852,
+          "order": 0.3138024232870312
+        },
+        "reduced": {
+          "amplitude": 0.008389672518561682,
+          "order": 0.2894268855120326
+        },
+        "walkers": 80.0
+      },
+      {
+        "crowdOverCritical": 2.0,
+        "full": {
+          "amplitude": 0.035767433757423236,
+          "order": 0.7042193583967754
+        },
+        "reduced": {
+          "amplitude": 0.035355203532585075,
+          "order": 0.690386088052679
+        },
+        "walkers": 145.0
+      }
+    ]
+  }
+}

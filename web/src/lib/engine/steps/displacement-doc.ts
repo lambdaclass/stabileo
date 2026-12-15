@@ -352,7 +352,7 @@ export function superpositionStep(sol: DispSolution): Step {
     const nn = ks.pm.nodes.get(u.node)!.name;
     b.push({ kind: 'calc', label: tx(`${P}sup.checkJoint`, { u: unknownSym(ks, i).prose }),
       formula: `${ends.map((e) => Mt(md.get(e.member)!, e.e)).join(' + ')}${u.spring ? ` + k_{\\theta}\\,\\theta_{${nn}}` : ''} = C_{${nn}}`,
-      subst: `${vals.map(par).join(' + ')}${u.spring ? ` + ${num(u.spring)}\\cdot${par(D[i])}` : ''} ${st.rel} ${st.tex}`,
+      subst: `${vals.map((v) => par(v)).join(' + ')}${u.spring ? ` + ${num(u.spring)}\\cdot${par(D[i])}` : ''} ${st.rel} ${st.tex}`,
       result: `\\boxed{\\sum M ${st.rel} ${st.tex}\\ ${UM}}`, check: st.ok ? '\\checkmark' : undefined });
   });
   return { title: tx(`${P}sup.title`), blocks: b };

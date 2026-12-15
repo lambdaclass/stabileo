@@ -14,6 +14,8 @@
  *
  * The result is matched by identity against the solve's, never read off the selection alone.
  */
+import { isMagnitudeCombination } from '../engine/result-scopes';
+import { sumCombinationFactors } from '../engine/wasm-solver';
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
 import { uiStore } from './ui.svelte';
@@ -21,19 +23,20 @@ import { selfWeightFor, selfWeightMemberLoads } from '../engine/self-weight';
 import { GRAVITY_SELF_WEIGHT } from '../engine/analysis-settings';
 import type { AnalysisResults } from '../engine/types';
 import { scaledLoad } from '../model/loads/load-magnitudes';
-import type { Load } from './model.svelte';
+import type { Load, LoadCombination } from './model.svelte';
 import type { DespieceNote } from './displayed-loads-3d';
 
-type Which = { kind: 'case'; id: number } | { kind: 'combo'; id: number } | { kind: 'single' } | { kind: 'envelope' } | { kind: 'other' };
+export type PlaneLoadSelection = { kind: 'case'; id: number } | { kind: 'combo'; id: number } | { kind: 'single' } | { kind: 'envelope' } | { kind: 'other' };
 
-function which2D(r: AnalysisResults): Which {
+function which2D(r: AnalysisResults): PlaneLoadSelection {
   const s = resultsStore;
+  const { cases, combos } = s.displaySets2D;
   if (r === s.envelope?.maxAbsResults || (r === s.results && s.activeView === 'envelope')) return { kind: 'envelope' };
-  if (s.activeView === 'combo' && s.activeComboId !== null && s.perCombo.get(s.activeComboId) === r) return { kind: 'combo', id: s.activeComboId };
-  if (s.activeView === 'single' && s.activeCaseId !== null && s.perCase.get(s.activeCaseId) === r) return { kind: 'case', id: s.activeCaseId };
+  if (s.activeView === 'combo' && s.activeComboId !== null && combos.get(s.activeComboId) === r) return { kind: 'combo', id: s.activeComboId };
+  if (s.activeView === 'single' && s.activeCaseId !== null && cases.get(s.activeCaseId) === r) return { kind: 'case', id: s.activeCaseId };
   if (r === s.singleResults) return { kind: 'single' };
-  for (const [id, v] of s.perCombo) if (v === r) return { kind: 'combo', id };
-  for (const [id, v] of s.perCase) if (v === r) return { kind: 'case', id };
+  for (const [id, v] of combos) if (v === r) return { kind: 'combo', id };
+  for (const [id, v] of cases) if (v === r) return { kind: 'case', id };
   return { kind: 'other' };
 }
 
@@ -43,30 +46,43 @@ export function despieceNote2D(r: AnalysisResults | null | undefined = resultsSt
 }
 
 /** The applied loads of `r`, the result on screen when absent; none for a result of no one load state. */
-export function displayedLoads2D(r: AnalysisResults | null | undefined = resultsStore.results): Load[] {
+export function displayedLoads2D(r: AnalysisResults | null | undefined = resultsStore.results): readonly Load[] {
   if (!r) return modelStore.loads;
-  const w = which2D(r);
-  if (w.kind !== 'case' && w.kind !== 'combo' && w.kind !== 'single') return [];
+  const resolve = resultsStore.screenModelFor(r)?.planeLoads ?? capturePlaneLoads(modelStore.loads);
+  return resolve(which2D(r));
+}
+
+export function capturePlaneLoads(loads: readonly Load[]): (selection: PlaneLoadSelection) => Load[] {
   const include = uiStore.includeSelfWeight;
   const model = modelStore.model;
-  const firstId = Math.max(0, ...model.loads.map((l) => l.data.id)) + 1_000_000;
-  // The plane solve's weight is the whole model's, straight down (`buildSolverLoads2D`).
-  const weight = (caseId: number, k: number) => selfWeightMemberLoads(model, [{ caseId, ...GRAVITY_SELF_WEIGHT, factor: GRAVITY_SELF_WEIGHT.factor * k }], { plane: true, firstId });
-  if (w.kind === 'single') return [...model.loads, ...(include ? weight(0, 1) : [])];
-
-  // Basic's rule for which case carries the weight, as the plane solve is given it (`remapModelForPlane`).
+  const firstId = loads.reduce((max, load) => Math.max(max, load.data.id), 0) + 1_000_000;
+  const weight = include ? selfWeightMemberLoads(model, [{ caseId: 0, ...GRAVITY_SELF_WEIGHT }], { plane: true, firstId }) : [];
   const analysis = modelStore.solveAnalysis(false, include);
-  const factors = new Map<number, number>();
-  const combo = w.kind === 'combo' ? model.combinations.find((c) => c.id === w.id) : undefined;
-  for (const f of combo?.factors ?? [{ caseId: w.id, factor: 1 }]) factors.set(f.caseId, (factors.get(f.caseId) ?? 0) + f.factor);
+  const weightedCases = new Set(model.loadCases.filter(lc => selfWeightFor({ analysis }, lc, include).length > 0).map(lc => lc.id));
+  const combinations = new Map(model.combinations.map(c => [c.id, { method: c.method, factors: c.factors.map(f => ({ ...f })) }]));
+  return selection => {
+    if (selection.kind === 'single') return [...loads, ...weight];
+    if (selection.kind !== 'case' && selection.kind !== 'combo') return [];
+    const combo = selection.kind === 'combo' ? combinations.get(selection.id) : undefined;
+    if (selection.kind === 'combo' && (!combo || isMagnitudeCombination(combo))) return [];
+    return factoredPlaneLoads(selection, combo, loads, weightedCases, weight);
+  };
+}
+
+function factoredPlaneLoads(w: Extract<PlaneLoadSelection, { id: number }>, combo: Pick<LoadCombination, 'factors'> | undefined, loads: readonly Load[], weightedCases: Set<number>, weight: Load[]): Load[] {
+  const factors = new Map(sumCombinationFactors(combo?.factors ?? [{ caseId: w.id, factor: 1 }])
+    .map(({ caseId, factor }) => [caseId, factor]));
   const out: Load[] = [];
-  for (const l of model.loads) {
-    const k = factors.get(l.data.caseId ?? 1) ?? 0;
-    if (k !== 0) out.push(k === 1 ? l : scaledLoad(l, k));
+  for (const load of loads) {
+    const k = factors.get(load.data.caseId ?? 1) ?? 0;
+    if (k !== 0) out.push(k === 1 ? load : scaledLoad(load, k));
   }
   for (const [caseId, k] of factors) {
-    const lc = model.loadCases.find((c) => c.id === caseId);
-    if (k !== 0 && lc && selfWeightFor({ analysis }, lc, include).length > 0) out.push(...weight(caseId, k));
+    if (k === 0 || !weightedCases.has(caseId)) continue;
+    for (const load of weight) {
+      const factored = scaledLoad(load, k);
+      out.push({ ...factored, data: { ...factored.data, caseId } } as Load);
+    }
   }
   return out;
 }
