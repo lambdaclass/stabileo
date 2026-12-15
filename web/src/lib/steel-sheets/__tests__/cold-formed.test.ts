@@ -58,6 +58,15 @@ describe('a cold-formed purlin on the steel sheet', () => {
     expect(member.rows.filter((r) => r.code !== 'cirsoc-303').map((r) => r.code)).toEqual(['serviceability']);
     expect(member.rows.map((r) => r.clause)).toEqual(expect.arrayContaining(['B.1', 'C.3.2.1', 'C.3.1']));
     expect(member.verdict).toBe('incomplete');
+    const torsion = member.rows.find((r) => r.titleKey === 'check.c303.torsion')!;
+    expect(torsion.status).toBe('unsupported');
+    expect([torsion.demand, torsion.capacity, torsion.ratio]).toEqual([undefined, undefined, null]);
+    const interaction = member.rows.find((r) => r.titleKey === 'check.c303.flexureShear')!;
+    expect([interaction.demand, interaction.capacity]).toEqual([undefined, undefined]);
+    expect(interaction.ratio!).toBeGreaterThan(0);
+    const shear = member.rows.find((r) => r.titleKey === 'check.c303.shearWeb')!;
+    expect(shear.demand!).toBeCloseTo(4, 2);
+    expect(shear.capacity!).toBeGreaterThan(shear.demand!);
   });
 
   it('with the twist restrained, lateral-torsional buckling over 4 m governs flexure at 15,04 kN·m', async () => {

@@ -189,7 +189,10 @@ const FORMULA: Record<string, string> = {
 
 const familyOf = (id: string) => id.replace(/\d+$/, '');
 
-/** The checks as sheet rows: a refused check under load is `unsupported`, never a pass. */
+/**
+ * The checks as sheet rows: a refused check under load is `unsupported`, never a pass. A refused
+ * check has no capacity, and a check without a unit (an interaction, a slenderness) is read by its η.
+ */
 export function cirsoc303Rows(r: Cirsoc303Result): CheckRow[] {
   return r.checks.map((c): CheckRow => {
     const fam = familyOf(c.id);
@@ -197,12 +200,14 @@ export function cirsoc303Rows(r: Cirsoc303Result): CheckRow[] {
     const ratio = held ? null : c.ratio;
     const status: CheckRow['status'] = held ? 'unsupported' : ratio !== null && ratio > 1 ? 'fail' : ratio !== null && ratio > 0.95 ? 'nearLimit' : 'ok';
     const n = c.id.length > fam.length ? ` ${c.id.slice(fam.length)}` : '';
+    const unit = UNIT[fam];
     return {
       code: 'cirsoc-303', edition: '2009', clause: c.clause,
       title: `${fam}${n}`, titleKey: `check.c303.${fam}`,
       formula: FORMULA[fam],
       inputs: [],
-      demand: c.demand, capacity: c.capacity, unit: UNIT[fam] ?? '',
+      ...(unit ? { demand: c.demand, unit } : {}),
+      ...(unit && !held ? { capacity: c.capacity } : {}),
       ratio, status,
       derivationMessages: [...c.steps, ...(c.notEvaluated ? [{ key: 'c303.notEvaluated', params: { reason: c.notEvaluated } } as EngineMessage] : [])],
     };
