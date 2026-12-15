@@ -85,7 +85,11 @@
     const all = fall.uz.map((u, i) => [i * fall.dt, (-u * k) / w] as [number, number]);
     const top = all.reduce((b, q, i) => (q[1] > all[b][1] ? i : b), 0);
     const end0 = all.findIndex((q, i) => i > top && q[1] <= 0);
-    const pts = end0 > 0 ? all.slice(0, end0 + 1) : all;
+    const pts = end0 > 0 ? all.slice(0, end0) : all;
+    if (end0 > 0) {
+      const [[ta, pa], [tb, pb]] = [all[end0 - 1], all[end0]];
+      pts.push([ta + ((tb - ta) * pa) / (pa - pb), 0]);
+    }
     const end = pts[pts.length - 1]?.[0] ?? 1;
     return [
       { name: t.sEngineFall, color: 'var(--rs-plot-ours)', points: pts },
