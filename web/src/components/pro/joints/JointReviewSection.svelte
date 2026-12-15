@@ -58,10 +58,9 @@
       <span>{t('joints.sweeping')}</span>
       <span class="jr-bar"><span style:width="{Math.round(jointReview.sweep * 100)}%"></span></span>
     </div>
-  {:else if !jointReview.ran}
-  {:else if !pending.length && !dismissed.length}
+  {:else if jointReview.ran && !pending.length && !dismissed.length}
     <p class="jr-clean" data-testid="joint-clean">{t('joints.none')}</p>
-  {:else}
+  {:else if jointReview.ran}
     <p class="jr-summary" data-testid="joint-summary">{tp('joints.summary', { n: pending.length, r: recommended.length })}</p>
     <div class="jr-bulk">
       <label><input type="checkbox" checked={allTicked} onchange={tickAll} data-testid="joint-tick-all" /> {t('joints.tickAll')}</label>

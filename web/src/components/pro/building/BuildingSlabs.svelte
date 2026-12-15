@@ -1,5 +1,4 @@
 <script lang="ts">
-  import InfoTip from '../../InfoTip.svelte';
   /**
    * Slabs, drawn on the storey's ceiling: what the next one is (typology and thickness, shared with
    * the bar over the plan), when the slabs are meshed, and the slabs placed whole that wait for
