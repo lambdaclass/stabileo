@@ -19,6 +19,13 @@ export interface MarketingSettings {
   meta_capi_test_event_code: string | null;
   meta_ads_account_id?: string | null;
   meta_ads_access_token?: boolean;
+  tiktok_pixel_id?: string | null;
+  tiktok_events_access_token?: boolean;
+  tiktok_test_event_code?: string | null;
+  x_pixel_id?: string | null;
+  x_conversions_access_token?: boolean;
+  x_sign_up_event_id?: string | null;
+  x_first_save_event_id?: string | null;
   meta_ad_spend_sync?: SpendSync | null;
 }
 

@@ -746,12 +746,12 @@ test.describe('@smoke the light theme', () => {
     await expect(page.getByTestId('cfg-theme')).toHaveValue(pick);
   });
 
-  test('on a tablet the toggle gives its width back to the title bar', async ({ page }) => {
+  test('on a tablet the title bar makes room for the toggle by folding labels first', async ({ page }) => {
     await page.setViewportSize({ width: 820, height: 720 });
     await openBasic(page);
     await page.getByTestId('ws-pro').click();
     await expect(page.getByTestId('pro-settings')).toBeVisible();
-    await expect(page.getByTestId('theme-toggle')).toBeHidden();
+    await expect(page.getByTestId('theme-toggle')).toBeVisible();
     expect(await page.evaluate(() => document.body.scrollWidth - document.documentElement.clientWidth)).toBe(0);
     await page.setViewportSize({ width: 1280, height: 720 });
     await expect(page.getByTestId('theme-toggle')).toBeVisible();

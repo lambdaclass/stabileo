@@ -328,6 +328,7 @@
     border-color: var(--st-hair-strong);
     border-bottom: 2px solid var(--st-accent);
     border-radius: 4px 4px 0 0;
+    overflow: hidden;
   }
   .mts.desk .mts-trigger:hover { background: color-mix(in srgb, var(--st-accent) 14%, transparent); }
   .mts.desk .mts-name { flex: 1 1 auto; min-width: 0; font-size: 0.85rem; font-weight: 500; }
