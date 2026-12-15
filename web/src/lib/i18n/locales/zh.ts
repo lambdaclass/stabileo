@@ -19261,6 +19261,7 @@ const zh: Translations = {
   "admin.audit.s.autoresearchBatchEnqueue": "已使用 {preset} 将 {count} 个自动研究任务加入队列",
   "admin.audit.s.autoresearchRunPriority": "已将 {problem} 的自动研究优先级设为 {priority}",
   "admin.audit.s.autoresearchRunRequeue": "已将自动研究任务 {preset}（{problem}）重新加入队列",
+  "common.moreInfo": "更多信息",
 };
 
 export default zh;

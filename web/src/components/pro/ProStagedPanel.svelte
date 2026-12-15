@@ -1,5 +1,4 @@
 <script lang="ts">
-  import Hint from './Hint.svelte';
   import { caseNameShown } from '../../lib/axes/case-names';
   import { knownIssueResultDisposition } from '../../lib/engine/known-issues';
   import { modelStore, uiStore } from '../../lib/store';
@@ -127,7 +126,6 @@
   {#if badIds.length > 0}<div class="adv-alert" role="alert" data-testid="stage-ids-invalid">{tp('adv.stageIdsInvalid', { ids: badIds.join(', ') })}</div>{/if}
   <button class="adv-run-btn" onclick={handleStaged} disabled={disabled || solving || stages.length === 0 || badIds.length > 0} data-testid="adv-run-staged">{solving ? t('pro.solving') : t('pro.solveStaged')}</button>
 </div>
-<Hint text={t('adv.help.staged')} />
 {#if badIds.length === 0}
 {#each knownIssueResultDisposition(result).messages as message}<div class="adv-alert" role="alert">{message}</div>{/each}
 {#if result && !knownIssueResultDisposition(result).refused}

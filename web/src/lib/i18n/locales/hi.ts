@@ -4056,5 +4056,6 @@ const hi: Translations = {
   "exam.mine.score": "अंक",
   "exam.mine.scoreValue": "{total} में से {correct}",
   "exam.mine.detail": "विवरण",
+  "common.moreInfo": "अधिक जानकारी",
 };
 export default hi;

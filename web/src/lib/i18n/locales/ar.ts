@@ -4042,6 +4042,7 @@ const ar: Translations = {
   "exam.mine.score": "الدرجة",
   "exam.mine.scoreValue": "{correct} من {total}",
   "exam.mine.detail": "التفاصيل",
+  "common.moreInfo": "مزيد من المعلومات",
 } as const satisfies Record<string, string>;
 
 export default ar;

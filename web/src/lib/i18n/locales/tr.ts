@@ -19522,6 +19522,7 @@ const tr: Translations = {
   "admin.audit.s.autoresearchBatchEnqueue": "{preset} ile {count} Autoresearch görevi kuyruğa alındı",
   "admin.audit.s.autoresearchRunPriority": "{problem} için Autoresearch önceliği {priority} olarak ayarlandı",
   "admin.audit.s.autoresearchRunRequeue": "{problem} için Autoresearch {preset} görevi yeniden kuyruğa alındı",
+  "common.moreInfo": "Daha fazla bilgi",
 };
 
 export default tr;

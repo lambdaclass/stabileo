@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Hint from './Hint.svelte';
+  import InfoTip from '../InfoTip.svelte';
   /**
    * The wind's dynamics (CIRSOC 102-2025 §1.9): where each direction's fundamental frequency comes
    * from, the damping, a rigid structure's G, and what came out per direction once previewed.
@@ -81,10 +81,9 @@
       </label>
     {/if}
     {#if dynamics.n1Source !== 'declaredRigid'}
-      <label class="wd-row">{t('autoLoad.windDyn.beta')}
+      <label class="wd-row">{t('autoLoad.windDyn.beta')}<InfoTip text={t('autoLoad.windDyn.betaHint')} />
         <input type="text" class="wd-num" class:wd-invalid={betaInvalid} aria-invalid={betaInvalid} value={betaShown}
           oninput={(e) => (betaDraft = e.currentTarget.value)} onchange={(e) => setBeta(e.currentTarget.value)} data-testid="wind-beta" /> %</label>
-      <Hint text={t('autoLoad.windDyn.betaHint')} />
     {/if}
   {/if}
   <label class="wd-row">{t('autoLoad.windDyn.rigidG')}

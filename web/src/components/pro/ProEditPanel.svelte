@@ -1,6 +1,6 @@
 <script lang="ts">
+  import InfoTip from '../InfoTip.svelte';
   import { axisNamesIn } from '../../lib/axes/typed-frame';
-  import Hint from './Hint.svelte';
   import { defaultShellMaterial } from '../../lib/pro/design-home';
   import { untrack } from 'svelte';
   /**
@@ -233,7 +233,7 @@
   <p class="pk-hint ep-scope" data-testid="ep-scope">{scopeText}</p>
 
   <section class="pk-card">
-    <h4 class="pk-heading">{t('edit.cutTitle')}</h4>
+    <h4 class="pk-heading">{t('edit.cutTitle')}<InfoTip text={t('edit.cutNote')} /></h4>
     <div class="pk-row ep-row">
       <button class="pk-btn" onclick={doSplitAtNodes} data-testid="ep-split-nodes">{t('edit.splitAtNodes')}</button>
       <button class="pk-btn" onclick={doIntersect} data-testid="ep-intersect">{t('edit.intersect')}</button>
@@ -242,37 +242,33 @@
       <label>{t('edit.parts')} <input type="number" min="2" max="20" step="1" bind:value={parts} data-testid="ep-parts" /></label>
       <button class="pk-btn" onclick={doSubdivide} disabled={members.length === 0} data-testid="ep-subdivide">{t('edit.subdivide')}</button>
     </div>
-    <Hint text={t('edit.cutNote')} />
   </section>
 
   <section class="pk-card">
-    <h4 class="pk-heading">{t('edit.mergeTitle')}</h4>
+    <h4 class="pk-heading">{t('edit.mergeTitle')}<InfoTip text={t('edit.mergeNote')} /></h4>
     <button class="pk-btn" onclick={doMerge} data-testid="ep-merge">{t('edit.merge')}</button>
-    <Hint text={t('edit.mergeNote')} />
   </section>
 
   <section class="pk-card">
-    <h4 class="pk-heading">{t('edit.constructTitle')}</h4>
+    <h4 class="pk-heading">{t('edit.constructTitle')}<InfoTip text={t('edit.constructNote')} /></h4>
     <div class="pk-row ep-row">
       <button class="pk-btn" onclick={doPerpendicular} disabled={selNodes.length !== 1 || members.length !== 1} data-testid="ep-perpendicular">{t('edit.perpendicular')}</button>
       <button class="pk-btn" onclick={doMidpoints} disabled={members.length !== 2} data-testid="ep-midpoints">{t('edit.midpoints')}</button>
     </div>
-    <Hint text={t('edit.constructNote')} />
   </section>
 
   <section class="pk-card">
-    <h4 class="pk-heading">{t('edit.fillTitle')}</h4>
+    <h4 class="pk-heading">{t('edit.fillTitle')}<InfoTip text={t('edit.fillNote')} /></h4>
     <div class="pk-row ep-row">
       <select bind:value={fillMaterial} aria-label={t('edit.fillMaterial')}>{#each [...modelStore.materials.values()] as m (m.id)}<option value={m.id}>{m.name}</option>{/each}</select>
       <label>{t('edit.thickness')} <QuantityInput min={0.01} bind:value={fillThickness} quantity="length" cls="ep-num" /></label>
       <label>{t('edit.fillSize')} <QuantityInput min={0} bind:value={fillSize} quantity="length" cls="ep-num" /></label>
       <button class="pk-btn" onclick={doFill} disabled={scope.length < 3} data-testid="ep-fill">{t('edit.fill')}</button>
     </div>
-    <Hint text={t('edit.fillNote')} />
   </section>
 
   <section class="pk-card">
-    <h4 class="pk-heading">{t('edit.renumberTitle')}</h4>
+    <h4 class="pk-heading">{t('edit.renumberTitle')}<InfoTip text={t('edit.renumberNote')} /></h4>
     <div class="pk-row ep-row">
       <select bind:value={order} aria-label={t('edit.order')}>
         <option value="zyx">{axisNamesIn(t('edit.order.zyx'))}</option><option value="zxy">{axisNamesIn(t('edit.order.zxy'))}</option>
@@ -287,7 +283,7 @@
       <label>{t('edit.renumberFrom')} <input type="number" min="1" step="1" bind:value={renumberFrom} placeholder="1" data-testid="ep-renumber-from" /></label>
       <button class="pk-btn" onclick={doRenumber} disabled={designDocs.length > 0 || (!renumberNodes && !renumberMembers && !renumberShells)} data-testid="ep-renumber">{t('edit.renumber')}</button>
     </div>
-    <p class="pk-hint">{designDocs.length > 0 ? tp('edit.renumberRefused', { fields: designDocs.join(', ') }) : t('edit.renumberNote')}</p>
+    {#if designDocs.length > 0}<p class="pk-hint">{tp('edit.renumberRefused', { fields: designDocs.join(', ') })}</p>{/if}
   </section>
 
   <section class="pk-card">
@@ -298,7 +294,7 @@
     <ul class="ep-findings">
       <li>{tp('edit.found.coincident', { n: findings.coincident })} <button class="pk-btn" disabled={findings.coincident === 0} onclick={() => (message = cleanupMessage(mergeCoincidentNodes()))} data-testid="ep-merge-nodes">{t('edit.fix')}</button></li>
       <li data-testid="ep-duplicates">{tp('edit.found.duplicates', { n: findings.duplicates })} <button class="pk-btn" disabled={findings.duplicates === 0} onclick={() => (message = cleanupMessage(removeDuplicateMembers()))} data-testid="ep-remove-duplicates">{t('edit.fix')}</button></li>
-      <li data-testid="ep-overlaps">{tp('edit.found.overlaps', { n: findings.overlaps.length })} <button class="pk-btn" disabled={findings.overlaps.length === 0} onclick={() => selectOverlaps(findings.overlaps)} data-testid="ep-select-overlaps">{t('edit.select')}</button>
+      <li data-testid="ep-overlaps">{tp('edit.found.overlaps', { n: findings.overlaps.length })}{#if findings.overlaps.length}<InfoTip text={t('edit.overlapHint')} />{/if} <button class="pk-btn" disabled={findings.overlaps.length === 0} onclick={() => selectOverlaps(findings.overlaps)} data-testid="ep-select-overlaps">{t('edit.select')}</button>
         {#if findings.overlaps.length}
           <ul class="ep-overlaps">
             {#each findings.overlaps.slice(0, 12) as o (`${o.a}-${o.b}`)}
@@ -306,7 +302,6 @@
             {/each}
             {#if findings.overlaps.length > 12}<li class="pk-hint">{tp('edit.overlapMore', { n: findings.overlaps.length - 12 })}</li>{/if}
           </ul>
-          <Hint text={t('edit.overlapHint')} />
         {/if}
       </li>
       <li>{tp('edit.found.zero', { n: findings.zero })} <button class="pk-btn" disabled={findings.zero === 0} onclick={() => (message = cleanupMessage(removeZeroLengthMembers()))}>{t('edit.fix')}</button></li>

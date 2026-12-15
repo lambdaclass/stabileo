@@ -19239,6 +19239,7 @@ const nl: Translations = {
   "admin.audit.s.autoresearchBatchEnqueue": "{count} Autoresearch-taken in wachtrij gezet met {preset}",
   "admin.audit.s.autoresearchRunPriority": "Autoresearch-prioriteit voor {problem} ingesteld op {priority}",
   "admin.audit.s.autoresearchRunRequeue": "Autoresearch-taak {preset} voor {problem} opnieuw in wachtrij gezet",
+  "common.moreInfo": "Meer informatie",
 };
 
 export default nl;

@@ -19673,5 +19673,6 @@ const es: Record<string, string> = {
   "admin.audit.s.autoresearchBatchEnqueue": "Encoló {count} corridas de Autoresearch con {preset}",
   "admin.audit.s.autoresearchRunPriority": "Cambió la prioridad de Autoresearch en {problem} a {priority}",
   "admin.audit.s.autoresearchRunRequeue": "Reencoló la corrida de Autoresearch {preset} en {problem}",
+  "common.moreInfo": "Más información",
 };
 export default es;

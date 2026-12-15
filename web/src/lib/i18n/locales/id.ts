@@ -19236,6 +19236,7 @@ const id: Translations = {
   'rcSheets.counts': "{n} batang · {fail} gagal",
   'rcSheets.line.showMarks': "Tanda",
   'rcSheets.designHint': "Lembar mendesain tulangan semua batang sekaligus, yang memerlukan waktu pada bangunan besar. Tidak ada yang didesain sampai Anda memintanya.",
+  "common.moreInfo": "Informasi lebih lanjut",
 };
 
 export default id;

@@ -19236,6 +19236,7 @@ const vi: Translations = {
   'rcSheets.counts': "{n} thanh · {fail} không đạt",
   'rcSheets.line.showMarks': "Ký hiệu",
   'rcSheets.designHint': "Bảng tính thiết kế cốt thép cho mọi thanh cùng lúc, việc này mất một lúc với công trình lớn. Không có gì được thiết kế cho đến khi bạn yêu cầu.",
+  "common.moreInfo": "Thêm thông tin",
 };
 
 export default vi;

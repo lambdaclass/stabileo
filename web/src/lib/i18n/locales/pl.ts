@@ -19236,6 +19236,7 @@ const pl: Translations = {
   'rcSheets.counts': "Pręty: {n} · niespełniające: {fail}",
   'rcSheets.line.showMarks': "Pozycje",
   'rcSheets.designHint': "Arkusze wymiarują zbrojenie wszystkich prętów jednocześnie, co w dużym budynku trwa chwilę. Nic nie jest wymiarowane, dopóki o to nie poprosisz.",
+  "common.moreInfo": "Więcej informacji",
 };
 
 export default pl;

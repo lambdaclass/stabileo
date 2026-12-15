@@ -19521,6 +19521,7 @@ const de: Translations = {
   "admin.audit.s.autoresearchBatchEnqueue": "{count} Autoresearch-Läufe mit {preset} eingereiht",
   "admin.audit.s.autoresearchRunPriority": "Autoresearch-Priorität für {problem} auf {priority} gesetzt",
   "admin.audit.s.autoresearchRunRequeue": "Autoresearch-Lauf {preset} für {problem} erneut eingereiht",
+  "common.moreInfo": "Weitere Informationen",
 };
 
 export default de;

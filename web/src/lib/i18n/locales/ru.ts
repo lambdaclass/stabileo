@@ -19238,6 +19238,7 @@ const ru: Translations = {
   "admin.audit.s.autoresearchBatchEnqueue": "Поставил в очередь {count} запусков Autoresearch с {preset}",
   "admin.audit.s.autoresearchRunPriority": "Установил приоритет Autoresearch для {problem} на {priority}",
   "admin.audit.s.autoresearchRunRequeue": "Повторно поставил в очередь запуск Autoresearch {preset} для {problem}",
+  "common.moreInfo": "Подробнее",
 };
 
 export default ru;

@@ -1,6 +1,6 @@
 <script lang="ts">
+  import InfoTip from '../InfoTip.svelte';
   import { watchFloorLoadRequest } from '../../lib/store/selected-floor-load';
-  import Hint from './Hint.svelte';
   import ProWriteLoadCard from './loads/ProWriteLoadCard.svelte';
   import ProLoadTables from './loads/ProLoadTables.svelte';
   import ProLoadCases from './ProLoadCases.svelte';
@@ -154,8 +154,8 @@
     <WriteInPanelButton kind="load" verb="add" label={t('pro.oneLoad')} testid="write-load" />
     <button class="pro-btn-autogen" data-testid="pro-auto-loads-btn"
       onclick={() => showAutoLoadsDialog = true}>{t('autoLoad.autoGenBtn')}</button>
+    <InfoTip text={t('pro.loadsHint')} />
   </div>
-  <Hint text={t('pro.loadsHint')} />
 
   <!-- Add a load: the card the "Add load" button opens. -->
   {#if drawState.writing === 'load'}

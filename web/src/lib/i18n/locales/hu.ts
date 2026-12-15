@@ -19237,6 +19237,7 @@ const hu: Translations = {
   "admin.audit.s.autoresearchBatchEnqueue": "{count} Autoresearch futtatást állított sorba ({preset})",
   "admin.audit.s.autoresearchRunPriority": "Az Autoresearch prioritását {priority} értékre állította ({problem})",
   "admin.audit.s.autoresearchRunRequeue": "Újra sorba állította az Autoresearch {preset} futtatását ({problem})",
+  "common.moreInfo": "További információ",
 };
 
 export default hu;

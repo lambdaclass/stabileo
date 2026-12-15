@@ -1,6 +1,6 @@
 <script lang="ts">
+  import InfoTip from '../InfoTip.svelte';
   import PhysicalRecognitionPending from './PhysicalRecognitionPending.svelte';
-  import Hint from './Hint.svelte';
   /**
    * The model's physical elements: what each set of bars and shells IS to the engineer.
    *
@@ -62,9 +62,8 @@
 
 <div class="pk ph" data-testid="physical-panel">
   <section class="pk-card">
-    <h4 class="pk-heading">{t('physical.title')}</h4>
+    <h4 class="pk-heading">{t('physical.title')}<InfoTip text={t(__PUBLIC_FEATURES__.proPlatesUnified ? 'physical.automaticExplain' : 'physical.explain')} /></h4>
     {#if __PUBLIC_FEATURES__.proPlatesUnified}
-      <Hint text={t('physical.automaticExplain')} />
       {#if list.length > 0}<p class="pk-hint">{tp('physical.summary', { n: list.length, inferred })}</p>{/if}
       {#if !review}
         {@const pending = pendingCount()}
@@ -73,7 +72,6 @@
         {/if}
       {/if}
     {:else}
-      <Hint text={t('physical.explain')} />
       <div class="pk-row">
         <button class="pk-btn pk-btn-primary" onclick={recognise} disabled={review !== null} data-testid="physical-recognize">{t('physical.recognize')}</button>
         {#if list.length > 0}<span class="pk-hint">{tp('physical.summary', { n: list.length, inferred })}</span>{/if}

@@ -19236,6 +19236,7 @@ const ko: Translations = {
   'rcSheets.counts': "부재 {n}개 · {fail}개 부적합",
   'rcSheets.line.showMarks': "마크",
   'rcSheets.designHint': "시트는 모든 부재의 배근을 한꺼번에 설계하므로 큰 건물에서는 시간이 걸립니다. 요청하기 전에는 아무것도 설계하지 않습니다.",
+  "common.moreInfo": "자세한 정보",
 };
 
 export default ko;

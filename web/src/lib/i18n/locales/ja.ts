@@ -19236,6 +19236,7 @@ const ja: Translations = {
   'rcSheets.counts': "{n} 部材 · {fail} 件不合格",
   'rcSheets.line.showMarks': "符号",
   'rcSheets.designHint': "シートはすべての部材の配筋を一括で設計するため、大きな建物では時間がかかります。指示するまで何も設計されません。",
+  "common.moreInfo": "詳細情報",
 };
 
 export default ja;

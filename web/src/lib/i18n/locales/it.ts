@@ -19237,6 +19237,7 @@ const it: Translations = {
   "admin.audit.s.autoresearchBatchEnqueue": "Accodate {count} esecuzioni Autoresearch con {preset}",
   "admin.audit.s.autoresearchRunPriority": "Impostata priorità Autoresearch su {problem} a {priority}",
   "admin.audit.s.autoresearchRunRequeue": "Riaccodata esecuzione Autoresearch {preset} su {problem}",
+  "common.moreInfo": "Altre informazioni",
 };
 
 export default it;
