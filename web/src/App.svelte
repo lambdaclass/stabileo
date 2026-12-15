@@ -16,6 +16,7 @@
   import { captureFigure } from './lib/export/figure';
   import { viewportCanvas } from './lib/utils/viewport-canvas';
   import { onMount, untrack, tick } from 'svelte';
+  import { watchHeaderFit } from './lib/utils/header-fit';
   import LocaleSelect from './components/LocaleSelect.svelte';
   import VariantSelect from './components/VariantSelect.svelte';
   import AccountButton from './components/account/AccountButton.svelte';
@@ -383,10 +384,7 @@
   import KeyboardShortcuts from './components/KeyboardShortcuts.svelte';
   import { OPEN_PANEL_EVENT } from './lib/tool-keys';
   import Icon from './components/ribbon/Icon.svelte';
-  import ProPanel from './components/pro/ProPanel.svelte';
-  import RebarWorkspace from './components/pro/design/RebarWorkspace.svelte';
-  import DesignDesk from './components/pro/desk/DesignDesk.svelte';
-  import BridgeWorkbench from './components/pro/bridge/BridgeWorkbench.svelte';
+  import { proShell, loadProShell } from './lib/pro/pro-shell.svelte';
   import { bridgeUi } from './lib/store/bridge.svelte';
   import { bridgeData } from './lib/bridge/apply';
   import { deskUi, deskLayout } from './lib/store/design-desk-ui.svelte';
@@ -396,6 +394,14 @@
   import { rebarWorkspace } from './lib/store/rebar-workspace.svelte';
   /** Design docks beside the viewer on a desktop PRO screen; elsewhere it is a full-screen sheet. */
   const deskDocked = $derived(uiStore.appMode === 'pro' && !uiStore.isMobile);
+  const pro = $derived(proShell.parts);
+  $effect(() => {
+    if (pro || !(uiStore.appMode === 'pro' || deskUi.open || rebarWorkspace.open)) return;
+    const load = () => void loadProShell().catch(() => {});
+    load();
+    window.addEventListener('online', load);
+    return () => window.removeEventListener('online', load);
+  });
   /*
    * The Design stage IS the desk: a design view opens it, any other view closes it, and opening or
    * closing it directly moves the view (`design-navigation.ts`). Outside PRO there is no desk.
@@ -452,7 +458,7 @@
   import { liveCalcFollowsEdits } from './lib/engine/live-calc-state';
   import SiteHeader from './components/site/SiteHeader.svelte';
   import PublicPending from './components/site/PublicPending.svelte';
-  import { loadPublicPage, idlePrefetchPublicPages, resetPublicScroll, manualPublicScrollRestoration } from './lib/public-navigation';
+  import { loadPublicPage, idlePrefetchPublicPages, resetPublicScroll, manualPublicScrollRestoration, saveData } from './lib/public-navigation';
   import LandingPage from './components/LandingPage.svelte';
   import { parsePublicPath, publicHref } from './lib/i18n/public-routes';
   import { skipNextAnalysis } from './lib/tracking/activity.svelte';
@@ -995,6 +1001,18 @@
   const editorActive = $derived(!showLanding && !showBlog && !showExperiment && !showPaper && !uiStore.viewerMode && !examLock.locked);
   provideEditorActivity(() => editorActive);
   $effect(() => { if (publicActive) return manualPublicScrollRestoration(); document.documentElement.lang = t('file.htmlLang'); });
+  let appHeader = $state<HTMLElement | null>(null);
+  const phoneHeader = $derived(uiStore.isMobile);
+  $effect(() => {
+    const header = appHeader;
+    if (!header || phoneHeader) { if (header) header.dataset.fit = '0'; return; }
+    return watchHeaderFit(header);
+  });
+  /* A browser's page translator swaps out the text nodes Svelte keeps writing to, so every live value in the editor would freeze. */
+  $effect(() => {
+    if (publicActive) document.documentElement.removeAttribute('translate');
+    else document.documentElement.setAttribute('translate', 'no');
+  });
 
   let pendingPaste = $state<{ inPlace: boolean; started: boolean } | null>(null);
   function handleProPaste(e: ClipboardEvent) {
@@ -1223,6 +1241,7 @@
     // that needs it says "engine not available", and the reader is told once here.
     import('./lib/engine/wasm-solver').then(m => m.initSolver()).then(() => {
       markEngineReady();
+      if (!saveData()) (window.requestIdleCallback ?? ((run: () => void) => window.setTimeout(run, 1500)))(() => void loadProShell().catch(() => {}));
       // Canonical section geometry needs the engine. Sections created or
       // loaded before it was ready could only resolve as properties-only, and
       // nothing else revisits that, so resolve them now that it is up.
@@ -1735,7 +1754,7 @@
 <div class="app-language" lang={t('file.htmlLang')} style="display: contents">
 {#if uiStore.viewerMode}<ProViewer />{/if}
 <div class="app-container" class:embed-mode={uiStore.embedMode || uiStore.viewerMode} class:viewer-mode={uiStore.viewerMode} class:hidden-behind-landing={publicActive}>
-  <header class="app-header" class:has-autosave={showAutosaveBanner}>
+  <header class="app-header" class:has-autosave={showAutosaveBanner} bind:this={appHeader}>
     <div class="logo">
       <button class="logo-home" disabled={examLock.locked} onclick={() => { history.pushState(null, '', '/'); syncRouteState(); }} title={t('app.backHome')} aria-label={t('app.backHome')} data-testid="tb-home">
         <span class="logo-mark" aria-hidden="true"><span class="logo-icon">△</span><span class="logo-house"><Icon name="home" size={17} /></span></span>
@@ -2176,7 +2195,7 @@
       unmounted (the ribbon is bound to it). On a phone the desk is still the full-screen sheet
       mounted at the root below.
     -->
-    {#if deskDocked}<DesignDesk docked />{/if}
+    {#if deskDocked && pro}<pro.DesignDesk docked />{/if}
 
     <div class="main-area" bind:this={mainAreaEl}>
       <main class="viewport-container">
@@ -2320,7 +2339,7 @@
           <KeyboardShortcuts enabled={editorActive} />
         {/if}
       </main>
-      {#if uiStore.appMode === 'pro' && bridgeUi.dock && (bridgeUi.beam !== null || (bridgeUi.results && bridgeData())) && !uiStore.viewerMode && !(deskDocked && deskUi.open)}<BridgeWorkbench />{/if}
+      {#if uiStore.appMode === 'pro' && bridgeUi.dock && (bridgeUi.beam !== null || (bridgeUi.results && bridgeData())) && !uiStore.viewerMode && !(deskDocked && deskUi.open) && pro}<pro.BridgeWorkbench />{/if}
     </div>
 
     <!--
@@ -2375,7 +2394,7 @@
             aria-label={t('ribbon.close')}
             data-testid="pro-panel-close"
           >×</button>
-          <ProPanel bind:this={proPanelRef} />
+          {#if pro}<pro.ProPanel bind:this={proPanelRef} />{:else}{@render proPending()}{/if}
         </aside>
         {#if !uiStore.proPanelVisible && !uiStore.viewerMode}
           <!-- A closed panel has to be reopenable from where it closed. -->
@@ -2506,7 +2525,7 @@
           so the bar's Calcular and the ANALYSE grid's now call the same method
           on the same component.
         -->
-        <ProPanel bind:this={proPanelRef} />
+        {#if pro}<pro.ProPanel bind:this={proPanelRef} />{:else}{@render proPending()}{/if}
       {:else if uiStore.appMode === 'educativo'}
         {#if examCode}{#key examCode}<ExamPanel code={examCode} />{/key}{:else}<EducativePanel />{/if}
       {/if}
@@ -2562,8 +2581,19 @@
   It renders nothing at all until opened, and its state lives in `rebarWorkspace`, so opening
   and closing costs the model nothing.
 -->
-<RebarWorkspace />
-{#if !deskDocked}<DesignDesk />{/if}
+{#if pro}<pro.RebarWorkspace />{/if}
+{#if !deskDocked && pro}<pro.DesignDesk />{/if}
+
+{#snippet proPending()}
+  <div class="pro-shell-pending">
+    {#if proShell.failed}
+      <p role="alert">{t('landing.loadFailed')}</p>
+      <button type="button" onclick={() => location.reload()}>{t('landing.reload')}</button>
+    {:else}
+      <p role="status">{t('exam.loading')}</p>
+    {/if}
+  </div>
+{/snippet}
 
 {#snippet toastContainer(progress?: Snippet)}
   <div class="toast-container" class:toast-over-sheet={uiStore.isMobile && uiStore.appMode === 'basico' && basicPanel !== null}>
@@ -2897,6 +2927,8 @@
   }
 
   .pro-panel-close:hover { background: var(--st-surface-3); color: var(--st-text); }
+  .pro-shell-pending { padding: 16px; font-size: 0.8rem; color: var(--st-text-2); }
+  .pro-shell-pending button { margin-top: 8px; }
 
   .pro-panel-reopen {
     align-self: stretch;
@@ -3444,11 +3476,8 @@
     flex-direction: column;
   }
   @media (min-width: 768px) and (max-width: 1100px) {
-    .logo-text { display: none; }
     .header-actions { gap: 0.35rem; }
-    .header-actions .btn-help { display: none; }
     .app-header :global(.tab-bar) { min-width: 104px; }
-    .hdr-lang :global([data-testid='variant-select']) { display: none; }
   }
   .ribbon-shell {
     display: flex;
@@ -4538,6 +4567,22 @@
   }
 
   .separator { color: var(--st-hair); font-size: 1rem; }
+
+  :global(.app-header:is([data-fit='1'], [data-fit='2'], [data-fit='3'], [data-fit='4'], [data-fit='5'], [data-fit='6'], [data-fit='7'], [data-fit='8'], [data-fit='9'], [data-fit='10'])) :global(.ta-discord .ta-label) { display: none; }
+  :global(.app-header:is([data-fit='1'], [data-fit='2'], [data-fit='3'], [data-fit='4'], [data-fit='5'], [data-fit='6'], [data-fit='7'], [data-fit='8'], [data-fit='9'], [data-fit='10'])) :global(.ta-discord) { padding: 0 7px; }
+  :global(.app-header:is([data-fit='2'], [data-fit='3'], [data-fit='4'], [data-fit='5'], [data-fit='6'], [data-fit='7'], [data-fit='8'], [data-fit='9'], [data-fit='10'])) .logo-text { display: none; }
+  :global(.app-header:is([data-fit='3'], [data-fit='4'], [data-fit='5'], [data-fit='6'], [data-fit='7'], [data-fit='8'], [data-fit='9'], [data-fit='10'])) .hdr-lang :global([data-testid='variant-select']) { display: none; }
+  :global(.app-header:is([data-fit='4'], [data-fit='5'], [data-fit='6'], [data-fit='7'], [data-fit='8'], [data-fit='9'], [data-fit='10'])) :global(.acc-name) { display: none; }
+  :global(.app-header:is([data-fit='4'], [data-fit='5'], [data-fit='6'], [data-fit='7'], [data-fit='8'], [data-fit='9'], [data-fit='10'])) :global(.acc-entry.acc-entry) { width: 32px; padding: 0; justify-content: center; }
+  :global(.app-header:is([data-fit='5'], [data-fit='6'], [data-fit='7'], [data-fit='8'], [data-fit='9'], [data-fit='10'])) :global(.ta-feedback .ta-label) { display: none; }
+  :global(.app-header:is([data-fit='5'], [data-fit='6'], [data-fit='7'], [data-fit='8'], [data-fit='9'], [data-fit='10'])) :global(.ta-feedback) { width: 28px; height: 28px; padding: 0; justify-content: center; }
+  :global(.app-header:is([data-fit='6'], [data-fit='7'], [data-fit='8'], [data-fit='9'], [data-fit='10'])) { gap: 0.4rem; }
+  :global(.app-header:is([data-fit='6'], [data-fit='7'], [data-fit='8'], [data-fit='9'], [data-fit='10'])) .header-actions { gap: 0.3rem; }
+  :global(.app-header:is([data-fit='6'], [data-fit='7'], [data-fit='8'], [data-fit='9'], [data-fit='10'])) .header-actions .btn-help { display: none; }
+  :global(.app-header:is([data-fit='7'], [data-fit='8'], [data-fit='9'], [data-fit='10'])) :global([data-testid='panel-side']) { display: none; }
+  :global(.app-header:is([data-fit='8'], [data-fit='9'], [data-fit='10'])) :global(.ta-discord) { display: none; }
+  :global(.app-header:is([data-fit='9'], [data-fit='10'])) :global(.ta-feedback) { display: none; }
+  :global(.app-header:is([data-fit='10'])) :global(.ta-theme) { display: none; }
 
   .btn-help {
     background: none;

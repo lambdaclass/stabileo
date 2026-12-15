@@ -7,12 +7,15 @@ import catalog from '../../research/papers.json' with { type: 'json' };
 import type { StabileoTestActions, StabileoTestHooks } from '../src/lib/utils/e2e-hooks';
 import { PDF_HREF, ORIGINAL_PDF_HREF } from '../src/lib/paper/pdfs';
 
-const AWAITING_REVIEW = new Set(['menun-der-kiureghian-2000b', 'strogatz-2005', 'gilbert-2003', 'michell-1904', 'schek-1974', 'zheng-2014', 'kane-2014', 'zienkiewicz-zhu-1987', 'bathe-2000', 'chapelle-1998', 'bathe-dvorkin-1986', 'bucalem-1993', 'bathe-dvorkin-1985', 'batoz-1980', 'courant-1943', 'calladine-1978', 'maxwell-1864', 'hrennikoff-1941', 'turner-1956', 'timoshenko-1921', 'der-kiureghian-1981', 'smeby-der-kiureghian-1985', 'wang-der-kiureghian-2014', 'igusa-der-kiureghian-1985', 'pozzi-der-kiureghian-2015', 'menun-der-kiureghian-2000', 'menun-der-kiureghian-1998', 'der-kiureghian-neuenhofer-1992', 'gay-neto-2014', 'feher-sipos-varkonyi-2026', 'heyman-1966', 'wang-2024']);
+const AWAITING_REVIEW = new Set(['ormondroyd-1928', 'mander-1988', 'cross-1932', 'seed-1988', 'billah-1991', 'jakobsen-1994', 'park-2019', 'burland-2003', 'marshall-1982', 'menun-der-kiureghian-2000b', 'strogatz-2005', 'gilbert-2003', 'michell-1904', 'schek-1974', 'zheng-2014', 'kane-2014', 'zienkiewicz-zhu-1987', 'bathe-2000', 'chapelle-1998', 'bathe-dvorkin-1986', 'bucalem-1993', 'bathe-dvorkin-1985', 'batoz-1980', 'courant-1943', 'calladine-1978', 'maxwell-1864', 'hrennikoff-1941', 'turner-1956', 'timoshenko-1921', 'der-kiureghian-1981', 'smeby-der-kiureghian-1985', 'wang-der-kiureghian-2014', 'igusa-der-kiureghian-1985', 'pozzi-der-kiureghian-2015', 'menun-der-kiureghian-2000', 'menun-der-kiureghian-1998', 'der-kiureghian-neuenhofer-1992', 'gay-neto-2014', 'feher-sipos-varkonyi-2026', 'heyman-1966', 'wang-2024']);
 const REVIEW_NOTE = /First version|Primera versión|Primeira versão|Erste Version|Première version|İlk sürüm|review rounds?\b|rondas? de revisión|rodadas? de revisão|Prüfrunden?|cycles? de revue|inceleme turu/;
 
-for (const locale of BUILD_PUBLIC_LOCALES) {
-  test(`@smoke no research page shows a first-version or review-round note in ${locale}`, async ({ page }) => {
-    for (const path of ['/research', ...EXPERIMENTS.map((e) => e.path)]) {
+const RESEARCH_PATHS = ['/research', ...EXPERIMENTS.map((e) => e.path)];
+const PATH_GROUPS = Array.from({ length: Math.ceil(RESEARCH_PATHS.length / 20) }, (_, i) => RESEARCH_PATHS.slice(i * 20, i * 20 + 20));
+
+for (const locale of BUILD_PUBLIC_LOCALES) for (const [group, paths] of PATH_GROUPS.entries()) {
+  test(`@smoke no research page shows a first-version or review-round note in ${locale} (${group + 1}/${PATH_GROUPS.length})`, async ({ page }) => {
+    for (const path of paths) {
       await page.goto(`/${locale}${path}/`);
       await expect(page.locator('h1').first()).toBeVisible();
       await expect(page.locator('.rs-review, .rs-g-first')).toHaveCount(0);
@@ -542,6 +545,7 @@ test('@smoke research short desktop reaches Run, Stop and Back to replay', async
 for (const interaction of ['viewer', 'wheel', 'camera', 'tab', 'keyboard tab', 'article tab']) {
   test(`@smoke research playback stops on ${interaction} interaction`, async ({ page }) => {
     await page.goto('/en/research/fracture/shauer-2025/');
+    await expect(page.locator('#prerender')).toHaveCount(0);
     const slider = page.getByRole('slider', { name: 'Load step shown' });
     await expect(page.locator('.sfv canvas').first()).toBeVisible();
     await slider.scrollIntoViewIfNeeded();
