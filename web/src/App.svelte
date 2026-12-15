@@ -384,11 +384,8 @@
   import KeyboardShortcuts from './components/KeyboardShortcuts.svelte';
   import { OPEN_PANEL_EVENT } from './lib/tool-keys';
   import Icon from './components/ribbon/Icon.svelte';
-  import ProPanel from './components/pro/ProPanel.svelte';
-  import RebarWorkspace from './components/pro/design/RebarWorkspace.svelte';
-  import PlanReadingWorkspace from './components/plan-reading/PlanReadingWorkspace.svelte';
-  import DesignDesk from './components/pro/desk/DesignDesk.svelte';
-  import BridgeWorkbench from './components/pro/bridge/BridgeWorkbench.svelte';
+  import { proShell, loadProShell } from './lib/pro/pro-shell.svelte';
+  import { planReading } from './lib/plan-reading/store.svelte';
   import { bridgeUi } from './lib/store/bridge.svelte';
   import { bridgeData } from './lib/bridge/apply';
   import { deskUi, deskLayout } from './lib/store/design-desk-ui.svelte';
@@ -398,6 +395,14 @@
   import { rebarWorkspace } from './lib/store/rebar-workspace.svelte';
   /** Design docks beside the viewer on a desktop PRO screen; elsewhere it is a full-screen sheet. */
   const deskDocked = $derived(uiStore.appMode === 'pro' && !uiStore.isMobile);
+  const pro = $derived(proShell.parts);
+  $effect(() => {
+    if (pro || !(uiStore.appMode === 'pro' || deskUi.open || rebarWorkspace.open)) return;
+    const load = () => void loadProShell().catch(() => {});
+    load();
+    window.addEventListener('online', load);
+    return () => window.removeEventListener('online', load);
+  });
   /*
    * The Design stage IS the desk: a design view opens it, any other view closes it, and opening or
    * closing it directly moves the view (`design-navigation.ts`). Outside PRO there is no desk.
@@ -454,7 +459,7 @@
   import { liveCalcFollowsEdits } from './lib/engine/live-calc-state';
   import SiteHeader from './components/site/SiteHeader.svelte';
   import PublicPending from './components/site/PublicPending.svelte';
-  import { loadPublicPage, idlePrefetchPublicPages, resetPublicScroll, manualPublicScrollRestoration } from './lib/public-navigation';
+  import { loadPublicPage, idlePrefetchPublicPages, resetPublicScroll, manualPublicScrollRestoration, saveData } from './lib/public-navigation';
   import LandingPage from './components/LandingPage.svelte';
   import { parsePublicPath, publicHref } from './lib/i18n/public-routes';
   import { skipNextAnalysis } from './lib/tracking/activity.svelte';
@@ -1237,6 +1242,7 @@
     // that needs it says "engine not available", and the reader is told once here.
     import('./lib/engine/wasm-solver').then(m => m.initSolver()).then(() => {
       markEngineReady();
+      if (!saveData()) (window.requestIdleCallback ?? ((run: () => void) => window.setTimeout(run, 1500)))(() => void loadProShell().catch(() => {}));
       // Canonical section geometry needs the engine. Sections created or
       // loaded before it was ready could only resolve as properties-only, and
       // nothing else revisits that, so resolve them now that it is up.
@@ -2190,7 +2196,7 @@
       unmounted (the ribbon is bound to it). On a phone the desk is still the full-screen sheet
       mounted at the root below.
     -->
-    {#if deskDocked}<DesignDesk docked />{/if}
+    {#if deskDocked && pro}<pro.DesignDesk docked />{/if}
 
     <div class="main-area" bind:this={mainAreaEl}>
       <main class="viewport-container">
@@ -2334,7 +2340,7 @@
           <KeyboardShortcuts enabled={editorActive} />
         {/if}
       </main>
-      {#if uiStore.appMode === 'pro' && bridgeUi.dock && (bridgeUi.beam !== null || (bridgeUi.results && bridgeData())) && !uiStore.viewerMode && !(deskDocked && deskUi.open)}<BridgeWorkbench />{/if}
+      {#if uiStore.appMode === 'pro' && bridgeUi.dock && (bridgeUi.beam !== null || (bridgeUi.results && bridgeData())) && !uiStore.viewerMode && !(deskDocked && deskUi.open) && pro}<pro.BridgeWorkbench />{/if}
     </div>
 
     <!--
@@ -2389,7 +2395,7 @@
             aria-label={t('ribbon.close')}
             data-testid="pro-panel-close"
           >×</button>
-          <ProPanel bind:this={proPanelRef} />
+          {#if pro}<pro.ProPanel bind:this={proPanelRef} />{:else}{@render proPending()}{/if}
         </aside>
         {#if !uiStore.proPanelVisible && !uiStore.viewerMode}
           <!-- A closed panel has to be reopenable from where it closed. -->
@@ -2520,7 +2526,7 @@
           so the bar's Calcular and the ANALYSE grid's now call the same method
           on the same component.
         -->
-        <ProPanel bind:this={proPanelRef} />
+        {#if pro}<pro.ProPanel bind:this={proPanelRef} />{:else}{@render proPending()}{/if}
       {:else if uiStore.appMode === 'educativo'}
         {#if examCode}{#key examCode}<ExamPanel code={examCode} />{/key}{:else}<EducativePanel />{/if}
       {/if}
@@ -2576,9 +2582,22 @@
   It renders nothing at all until opened, and its state lives in `rebarWorkspace`, so opening
   and closing costs the model nothing.
 -->
-<RebarWorkspace />
-{#if __PUBLIC_FEATURES__.planReading}<PlanReadingWorkspace />{/if}
-{#if !deskDocked}<DesignDesk />{/if}
+{#if pro}<pro.RebarWorkspace />{/if}
+{#if !deskDocked && pro}<pro.DesignDesk />{/if}
+{#if __PUBLIC_FEATURES__.planReading && planReading.open}
+  {#await import('./components/plan-reading/PlanReadingWorkspace.svelte') then m}<m.default />{/await}
+{/if}
+
+{#snippet proPending()}
+  <div class="pro-shell-pending">
+    {#if proShell.failed}
+      <p role="alert">{t('landing.loadFailed')}</p>
+      <button type="button" onclick={() => location.reload()}>{t('landing.reload')}</button>
+    {:else}
+      <p role="status">{t('exam.loading')}</p>
+    {/if}
+  </div>
+{/snippet}
 
 {#snippet toastContainer(progress?: Snippet)}
   <div class="toast-container" class:toast-over-sheet={uiStore.isMobile && uiStore.appMode === 'basico' && basicPanel !== null}>
@@ -2912,6 +2931,8 @@
   }
 
   .pro-panel-close:hover { background: var(--st-surface-3); color: var(--st-text); }
+  .pro-shell-pending { padding: 16px; font-size: 0.8rem; color: var(--st-text-2); }
+  .pro-shell-pending button { margin-top: 8px; }
 
   .pro-panel-reopen {
     align-self: stretch;

@@ -40,6 +40,15 @@ declare module 'virtual:app-i18n' {
   export const pl: Record<string, string>;
 }
 
+declare module 'virtual:app-i18n/en' {
+  export const en: Record<string, string>;
+}
+declare module 'virtual:app-i18n/es' {
+  export const es: Record<string, string>;
+}
+declare module 'virtual:app-i18n/pt' {
+  export const pt: Record<string, string>;
+}
 declare module 'virtual:app-i18n/de' {
   export const de: Record<string, string>;
 }

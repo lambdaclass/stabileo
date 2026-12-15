@@ -4461,6 +4461,582 @@
           }
         }
       ]
+    },
+    {
+      "id": "mander-1988",
+      "files": [
+        "engine/tests/benchmarks/mander_1988.json",
+        "engine/tests/benchmarks/mander_1988.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Stress of the engine's concrete_mander fibre material (Popovics' curve with the confined strength, and the unconfined cover's straight line to the spalling strain) at seven compressive strains, core and cover of both columns",
+          "unit": "MPa",
+          "references": [
+            {
+              "source": "Eqs. 3 to 8 of the paper and its cover rule evaluated in standard-library Python (research/benchmarks/mander-1988/reference.py)",
+              "location": "research/benchmarks/mander-1988/reference-results/reference.json /cases/circular/curve/core/3",
+              "value": -39.462877,
+              "unit": "MPa"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-09,
+            "justification": "The engine and the reference evaluate the same closed-form curve; the reference stores ten significant digits, so the bound is that rounding relative to f'cc (observed 1.2e-10).",
+            "evidence": "research/benchmarks/mander-1988/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/mander_1988.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*curve_err,\\s*(1e\\-9)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py writes the curve from the paper's equations with no engine code.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "The paper prints the curve as equations, not as values; the comparison with its Fig. 4 and worked example is in published_comparison.json.",
+            "issue": 1481,
+            "reviewed": "Added with the Mander, Priestley and Park (1988) research page"
+          }
+        },
+        {
+          "quantity": "Moment of the circular and rectangular fibre sections, confined and without confinement, under their axial load at forty states (curvature and centroidal strain) up to first hoop fracture or to the spalling strain at the outer face, fibre nonlinear 2D analysis",
+          "unit": "kN m",
+          "references": [
+            {
+              "source": "Independent fibre integration of the same sections in standard-library Python, centroidal strain found by root search at each curvature (research/benchmarks/mander-1988/reference.py)",
+              "location": "research/benchmarks/mander-1988/reference-results/reference.json /cases/circular/confined/points/39/moment",
+              "value": 672.072918,
+              "unit": "kN m"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-06,
+            "justification": "Both integrate the same fibres with the same laws at the same strains; the engine's Newton tolerance is 1e-12 of the load and the reference's axial root 1e-12 of the load, so the bound is round-off and solver tolerance relative to the peak moment (observed below 4e-10).",
+            "evidence": "research/benchmarks/mander-1988/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/mander_1988.rs",
+              "pattern": "check\\(&id,\\s*&format!\\(\\\"\\\"\\),\\s*moment_err,\\s*(1e\\-6)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py integrates the fibres and solves the axial equilibrium with no engine code.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "The paper gives no moment-curvature results; the columns are ours.",
+            "issue": 1481,
+            "reviewed": "Added with the Mander, Priestley and Park (1988) research page"
+          }
+        },
+        {
+          "quantity": "Moment of the confined columns solved as the page does, with the axial load and the curvature prescribed (Broyden iterations on the applied force and moment, one load increment per solve)",
+          "unit": "kN m",
+          "references": [
+            {
+              "source": "Independent fibre integration of the same sections in standard-library Python (research/benchmarks/mander-1988/reference.py)",
+              "location": "research/benchmarks/mander-1988/reference-results/reference.json /cases/rectangular/confined/points/39/moment",
+              "value": 554.8440233,
+              "unit": "kN m"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-06,
+            "justification": "Same states as the strain-prescribed comparison, reached through the load; the axial force is matched to 1e-10 of the load, so only solver tolerances separate them (observed below 1e-10).",
+            "evidence": "research/benchmarks/mander-1988/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/mander_1988.rs",
+              "pattern": "check\\(&format!\\(\\\"\\\"\\),\\s*&format!\\(\\\"\\\"\\),\\s*path_err,\\s*(1e\\-6)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py solves the sections with no engine code.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "The paper gives no moment-curvature results; the columns are ours.",
+            "issue": 1481,
+            "reviewed": "Added with the Mander, Priestley and Park (1988) research page"
+          }
+        },
+        {
+          "quantity": "Strain at the edge of the confined core at the curvature the reference finds for first hoop fracture, against the strain the energy balance gives",
+          "unit": "-",
+          "references": [
+            {
+              "source": "Energy balance of Eq. 60 with Eqs. 62 and 63 solved in standard-library Python (research/benchmarks/mander-1988/model.py)",
+              "location": "engine/tests/benchmarks/mander_1988.json /cases/circular/confinement/epsCU",
+              "value": 0.0222866334648,
+              "unit": "-"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-06,
+            "justification": "The reference's curvature is found by bisection to round-off; the engine solves that curvature under the axial load (observed below 5e-10).",
+            "evidence": "research/benchmarks/mander-1988/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/mander_1988.rs",
+              "pattern": "check\\(&format!\\(\\\"\\\"\\),\\s*&format!\\(\\\"\\\"\\),\\s*reached,\\s*(1e\\-6)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "model.py solves the energy balance and reference.py marches to it, with no engine code.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "The paper defines the strain at first hoop fracture by the energy balance and gives no value for these columns.",
+            "issue": 1481,
+            "reviewed": "Added with the Mander, Priestley and Park (1988) research page"
+          }
+        },
+        {
+          "quantity": "Confined strength for equal lateral pressures 0 to 0.3 f'co on the strength surface rebuilt for the page",
+          "unit": "f'cc/f'co",
+          "references": [
+            {
+              "source": "J. B. Mander, M. J. N. Priestley, R. Park, \"Theoretical stress-strain model for confined concrete\", Journal of Structural Engineering 114(8) (1988) 1804-1826, DOI 10.1061/(ASCE)0733-9445(1988)114:8(1804), Eq. 29 (its constant 2.254)",
+              "location": "research/benchmarks/mander-1988/reference-results/paper-data.json /equations/eq29/b",
+              "value": 2.254,
+              "unit": "-"
+            }
+          ],
+          "tolerance": {
+            "absolute": 1e-12,
+            "justification": "The compressive meridian is derived from Eq. 29's constants in closed form, so the surface reproduces Eq. 29 to round-off (observed 0).",
+            "evidence": "research/benchmarks/mander-1988/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/mander_1988.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*f\\(&fig4\\[\\\"\\\"\\]\\),\\s*(1e\\-12)\\)"
+            }
+          ],
+          "independent_of_derivation": false,
+          "independence_note": "The surface is built from Eq. 29, so this checks the derivation, not an independent result.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "Eq. 29 is the only closed form the paper gives for the surface.",
+            "issue": 1481,
+            "reviewed": "Added with the Mander, Priestley and Park (1988) research page"
+          }
+        },
+        {
+          "quantity": "Confined strength for unequal lateral pressures on the rebuilt strength surface, against the curves of Fig. 4 left out of the fit and the worked example",
+          "unit": "f'cc/f'co",
+          "references": [
+            {
+              "source": "J. B. Mander, M. J. N. Priestley, R. Park, \"Theoretical stress-strain model for confined concrete\", Journal of Structural Engineering 114(8) (1988) 1804-1826, DOI 10.1061/(ASCE)0733-9445(1988)114:8(1804), Fig. 4 (p. 1813), curves read from the page image",
+              "location": "research/benchmarks/mander-1988/reference-results/paper-data.json /fig4/families/0.10/0/1",
+              "value": 1.637,
+              "unit": "-"
+            },
+            {
+              "source": "J. B. Mander, M. J. N. Priestley, R. Park, \"Theoretical stress-strain model for confined concrete\", Journal of Structural Engineering 114(8) (1988) 1804-1826, DOI 10.1061/(ASCE)0733-9445(1988)114:8(1804), p. 1812: the worked example, f'cc = 1.65 f'co",
+              "location": "research/benchmarks/mander-1988/reference-results/paper-data.json /fig4Example/ratio",
+              "value": 1.65,
+              "unit": "-"
+            }
+          ],
+          "tolerance": {
+            "absolute": 0.025,
+            "justification": "The chart's lines are about 13 pixels wide (0.015 in f'cc/f'co) and reading Eq. 29's own curve the same way places the grid within about 0.01; the worked example is compared to its two decimals (0.005) in published_comparison.json. Observed 0.018 over 62 points.",
+            "evidence": "research/benchmarks/mander-1988/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/mander_1988.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*f\\(&fig4\\[\\\"\\\"\\]\\),\\s*(0\\.025)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "Only the chart's biaxial curve is used to fit the tensile meridian; these curves and the example are not."
+        }
+      ]
+    },
+    {
+      "id": "ormondroyd-1928",
+      "files": [
+        "engine/tests/benchmarks/ormondroyd_1928.json",
+        "engine/tests/benchmarks/ormondroyd_1928.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Closed form of the two-mass system (complex 2 x 2 solve) against the paper's Eqs. 22 and 23 and the absolute-damping variant, 3 200 points",
+          "unit": "-",
+          "references": [
+            {
+              "source": "J. Ormondroyd, J. P. Den Hartog, \"The Theory of the Dynamic Vibration Absorber\", Transactions of the ASME 49-50 (1928), APM-50-7, doi:10.1115/1.4058553, Eqs. 22 and 23, evaluated in research/benchmarks/ormondroyd-1928/reference.py",
+              "location": "research/benchmarks/ormondroyd-1928/reference-results/reference.json /eq22Check",
+              "value": 1.5e-14,
+              "unit": "-"
+            }
+          ],
+          "tolerance": {
+            "absolute": 1e-12,
+            "justification": "Both are exact expressions of the same steady state, so they agree to round-off (observed 1.5e-14).",
+            "evidence": "research/benchmarks/ormondroyd-1928/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/ormondroyd_1928.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*f\\(\\&reference\\[\"\"\\]\\),\\s*(1e\\-12)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "Eqs. 22 and 23 are the paper's; the complex solve is written from the equations of motion (Eq. 18).",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "The paper prints the steady state only as Eqs. 22 and 23.",
+            "issue": 1481,
+            "reviewed": "Added with the Ormondroyd and Den Hartog (1928) research page"
+          }
+        },
+        {
+          "quantity": "Amplitude of the main mass over its static deflection by harmonic analysis with connector dashpots: Fig. 12 system with c = 0.32 lb s/in, undamped and locked absorber (321 frequencies each), and the main mass alone",
+          "unit": "-",
+          "references": [
+            {
+              "source": "Closed forms of the two-mass system in standard-library Python (research/benchmarks/ormondroyd-1928/reference.py)",
+              "location": "research/benchmarks/ormondroyd-1928/reference-results/reference.json /page/damped/160",
+              "value": 4.0327636266,
+              "unit": "-"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-09,
+            "justification": "Same steady state, solved by the engine's direct complex solve and by reference.py; the reference stores ten decimals and the engine's solve near resonance loses a few digits (observed 4.1e-10).",
+            "evidence": "research/benchmarks/ormondroyd-1928/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/ormondroyd_1928.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*frf_err,\\s*(1e\\-9)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py solves the same equations of motion in complex arithmetic with no engine code.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "The paper gives these curves only as figures, compared in published_comparison.json.",
+            "issue": 1481,
+            "reviewed": "Added with the Ormondroyd and Den Hartog (1928) research page"
+          }
+        },
+        {
+          "quantity": "Complex amplitudes of both masses at 61 frequencies (the replay frames)",
+          "unit": "-",
+          "references": [
+            {
+              "source": "Closed forms of the two-mass system in standard-library Python (research/benchmarks/ormondroyd-1928/reference.py)",
+              "location": "research/benchmarks/ormondroyd-1928/reference-results/reference.json /page/frames/30/0",
+              "value": -0.8131591234,
+              "unit": "-"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-09,
+            "justification": "Same equations, ten stored decimals (observed 1.9e-11).",
+            "evidence": "research/benchmarks/ormondroyd-1928/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/ormondroyd_1928.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*frame_err,\\s*(1e\\-9)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py solves the same equations of motion in complex arithmetic with no engine code.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "The paper gives no phases.",
+            "issue": 1481,
+            "reviewed": "Added with the Ormondroyd and Den Hartog (1928) research page"
+          }
+        },
+        {
+          "quantity": "Resonance peaks of the main mass found by the engine's frequency search (Fig. 12, Fig. 13 at 50 dampings, Fig. 15), and where they occur",
+          "unit": "-",
+          "references": [
+            {
+              "source": "Closed forms of the two-mass system in standard-library Python (research/benchmarks/ormondroyd-1928/reference.py)",
+              "location": "research/benchmarks/ormondroyd-1928/reference-results/reference.json /fig13/amplitude/8",
+              "value": 8.7732862376,
+              "unit": "-"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-08,
+            "justification": "The engine search zooms nine frequencies at a time to 4e-11 in w/w1, reference.py uses golden-section search on a 2 801-point grid; both reach the maximum to round-off of the response near the peak (observed 2.3e-9).",
+            "evidence": "research/benchmarks/ormondroyd-1928/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/ormondroyd_1928.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*peak_err,\\s*(1e\\-8)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py finds the peaks with its own search on its own closed form.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "The paper's values are read from its figures and compared in published_comparison.json.",
+            "issue": 1481,
+            "reviewed": "Added with the Ormondroyd and Den Hartog (1928) research page"
+          }
+        },
+        {
+          "quantity": "Optimum absorber damping c that makes the largest amplitude smallest (Fig. 14 at 13 mass ratios, the example of p. 13, Fig. 16 with and without main damping)",
+          "unit": "lb s/in",
+          "references": [
+            {
+              "source": "Closed forms of the two-mass system in standard-library Python (research/benchmarks/ormondroyd-1928/reference.py)",
+              "location": "research/benchmarks/ormondroyd-1928/reference-results/reference.json /fig14/6/1",
+              "value": 0.4504024861,
+              "unit": "lb s/in"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-05,
+            "justification": "The largest amplitude is flat at its minimum, so a value known to 1e-12 places the minimiser only to about 1e-7 relative; the test records the difference rounded up to 1e-6 so that platforms agree (observed below 1e-6).",
+            "evidence": "research/benchmarks/ormondroyd-1928/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/ormondroyd_1928.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*\\(opt_c\\s*/\\s*1e\\-6\\)\\.ceil\\(\\)\\s*\\*\\s*1e\\-6,\\s*(1e\\-5)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py brackets and refines the minimum with its own golden-section search.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "The paper's optimum values are read from Fig. 14 and p. 13, compared in published_comparison.json.",
+            "issue": 1481,
+            "reviewed": "Added with the Ormondroyd and Den Hartog (1928) research page"
+          }
+        },
+        {
+          "quantity": "Smallest largest amplitude of the main mass at the optimum damping, same cases",
+          "unit": "-",
+          "references": [
+            {
+              "source": "Closed forms of the two-mass system in standard-library Python (research/benchmarks/ormondroyd-1928/reference.py)",
+              "location": "research/benchmarks/ormondroyd-1928/reference-results/reference.json /fig14/6/2",
+              "value": 8.7732804493,
+              "unit": "-"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-10,
+            "justification": "The value at a flat minimum is insensitive to where the minimiser stops (observed 7e-12).",
+            "evidence": "research/benchmarks/ormondroyd-1928/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/ormondroyd_1928.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*opt_a,\\s*(1e\\-10)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "Independent searches on independent solutions.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "The paper's values are read from Figs. 13, 14 and 16, compared in published_comparison.json.",
+            "issue": 1481,
+            "reviewed": "Added with the Ormondroyd and Den Hartog (1928) research page"
+          }
+        },
+        {
+          "quantity": "Natural frequencies and x2/x1 of the undamped modes by the engine's modal analysis: Fig. 10, 90 points of Fig. 7, the model test",
+          "unit": "-",
+          "references": [
+            {
+              "source": "J. Ormondroyd, J. P. Den Hartog, \"The Theory of the Dynamic Vibration Absorber\", Transactions of the ASME 49-50 (1928), APM-50-7, doi:10.1115/1.4058553, Eq. 17, evaluated in research/benchmarks/ormondroyd-1928/reference.py",
+              "location": "research/benchmarks/ormondroyd-1928/reference-results/reference.json /fig10/0/x2OverX1",
+              "value": 5.0,
+              "unit": "-"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-09,
+            "justification": "The engine's eigensolver and Eq. 17 agree to round-off (observed 7.8e-11).",
+            "evidence": "research/benchmarks/ormondroyd-1928/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/ormondroyd_1928.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*mode_err,\\s*(1e\\-9)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "Eq. 17 is the paper's closed form, evaluated in reference.py.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "Eq. 17 is the only reference for these frequencies; the paper's own numbers for Fig. 10 and the model test are in published_comparison.json.",
+            "issue": 1481,
+            "reviewed": "Added with the Ormondroyd and Den Hartog (1928) research page"
+          }
+        },
+        {
+          "quantity": "Amplitude of the main mass at the two fixed points for four dampings (a later result, Den Hartog's textbook), Fig. 12 system and the optimally tuned absorber at 7 mass ratios",
+          "unit": "-",
+          "references": [
+            {
+              "source": "Closed forms of the two-mass system in standard-library Python (research/benchmarks/ormondroyd-1928/reference.py)",
+              "location": "research/benchmarks/ormondroyd-1928/reference-results/reference.json /later/2/fixedHeight",
+              "value": 6.4031242374,
+              "unit": "-"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-08,
+            "justification": "At the fixed points every damping gives the same amplitude; the curves are steep there and the engine's direct solve near resonance keeps about nine digits (observed 1.4e-9).",
+            "evidence": "research/benchmarks/ormondroyd-1928/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/ormondroyd_1928.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*fixed_err,\\s*(1e\\-8)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "The fixed points and their height are closed forms in reference.py.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "A later result with one closed form; the paper does not name the fixed points.",
+            "issue": 1481,
+            "reviewed": "Added with the Ormondroyd and Den Hartog (1928) research page"
+          }
+        },
+        {
+          "quantity": "Largest amplitude with the optimum tuning 1/(1 + mu) and Brock's (1946) damping, 7 mass ratios",
+          "unit": "-",
+          "references": [
+            {
+              "source": "Closed forms of the two-mass system in standard-library Python (research/benchmarks/ormondroyd-1928/reference.py)",
+              "location": "research/benchmarks/ormondroyd-1928/reference-results/reference.json /later/2/peak",
+              "value": 6.4459292946,
+              "unit": "-"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-08,
+            "justification": "Same peak search tolerance as the paper's curves (observed 4e-10).",
+            "evidence": "research/benchmarks/ormondroyd-1928/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/ormondroyd_1928.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*later_err,\\s*(1e\\-8)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py evaluates the closed form with its own search.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "Later results with no published numbers for these cases.",
+            "issue": 1481,
+            "reviewed": "Added with the Ormondroyd and Den Hartog (1928) research page"
+          }
+        },
+        {
+          "quantity": "The page's default case: largest amplitude over 41 dampings and the optima at 25 mass ratios with and without the later tuning",
+          "unit": "-",
+          "references": [
+            {
+              "source": "Closed forms of the two-mass system in standard-library Python (research/benchmarks/ormondroyd-1928/reference.py)",
+              "location": "research/benchmarks/ormondroyd-1928/reference-results/reference.json /page/gammaSweep/20",
+              "value": 9.6277856212,
+              "unit": "-"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-08,
+            "justification": "Same searches as above (observed 1.3e-11).",
+            "evidence": "research/benchmarks/ormondroyd-1928/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/ormondroyd_1928.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*sweep_err,\\s*(1e\\-8)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py evaluates the closed form with its own searches.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "The page's own sweeps; the paper's points are compared in published_comparison.json.",
+            "issue": 1481,
+            "reviewed": "Added with the Ormondroyd and Den Hartog (1928) research page"
+          }
+        },
+        {
+          "quantity": "Main mass from rest under P0 sin w1 t, with the absorber (c = 0.32) and alone, 1 500 Newmark steps of the engine's time history with connector dashpots",
+          "unit": "-",
+          "references": [
+            {
+              "source": "Closed forms of the two-mass system in standard-library Python (research/benchmarks/ormondroyd-1928/reference.py)",
+              "location": "research/benchmarks/ormondroyd-1928/reference-results/reference.json /page/history/with/750",
+              "value": -4.0335274181,
+              "unit": "-"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-09,
+            "justification": "The same average-acceleration rule written again in reference.py; only round-off separates them (observed 2e-12, relative to the largest amplitude).",
+            "evidence": "research/benchmarks/ormondroyd-1928/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/ormondroyd_1928.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*th_err,\\s*(1e\\-9)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py integrates the two equations of motion with its own Newmark loop and no engine code.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "The paper gives no time histories.",
+            "issue": 1481,
+            "reviewed": "Added with the Ormondroyd and Den Hartog (1928) research page"
+          }
+        },
+        {
+          "quantity": "Smallest largest amplitude at the paper's optimum damping (tuned k/m = K/M) against the height of the higher fixed point, 13 mass ratios",
+          "unit": "-",
+          "references": [
+            {
+              "source": "Height of the fixed point P, |1/(1 - (1 + mu) r_P^2)|, a later result (Den Hartog's textbook), in research/benchmarks/ormondroyd-1928/reference.py",
+              "location": "research/benchmarks/ormondroyd-1928/reference-results/reference.json /fig14FixedHeight/6/1",
+              "value": 8.7732804493,
+              "unit": "-"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-09,
+            "justification": "The optimum leaves the left peak exactly at P, so the two agree to the precision of the search (observed below 1e-11).",
+            "evidence": "research/benchmarks/ormondroyd-1928/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/ormondroyd_1928.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*p_err,\\s*(1e\\-9)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "The fixed point is a closed form; the optimum is the engine's search.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "A later closed form; the paper gives the optimum only as Fig. 14.",
+            "issue": 1481,
+            "reviewed": "Added with the Ormondroyd and Den Hartog (1928) research page"
+          }
+        }
+      ]
     }
   ]
 }
