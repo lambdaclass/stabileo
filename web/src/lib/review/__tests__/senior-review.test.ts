@@ -7,6 +7,7 @@ import { historyStore } from '../../store/history.svelte';
 import { uiStore } from '../../store';
 import '../../store/index';
 import { reviewFindings, seniorReview } from '../senior-review';
+import { modelDigest } from '../../ai/model-digest';
 import { TIE_PROFILE } from '../../ai/capabilities/chord-ties';
 import { autoSizeSteel, steelWeightKg, takesProfile, type SizingPass } from '../auto-size';
 import { missingSteelInputs } from '../../engine/verification-service';
@@ -63,6 +64,21 @@ describe('what a senior engineer would check', () => {
     expect(r.steelKg).toBeGreaterThan(1000);
     expect(r.planAreaM2).toBeCloseTo(12 * 10, 0);
     expect(reviewFindings(r).length).toBe(r.items.filter((i) => i.status === 'fail' || i.status === 'warn').length);
+  });
+
+  it('hands the AI the failing members by id, the worst ratio and deflection, and the model in numbers', async () => {
+    const r = await seniorReview();
+    const failing = r.items.filter((i) => (i.status === 'fail' || i.status === 'warn') && i.elementIds?.length);
+    expect(failing.length).toBeGreaterThan(0);
+    const lines = reviewFindings(r);
+    for (const i of failing) expect(lines.some((l) => l.includes(`[members ${[...new Set(i.elementIds!)].sort((a, b) => a - b)[0]}`))).toBe(true);
+    expect(r.utilization!.ratio).toBeGreaterThan(0);
+    expect(r.utilization!.elementIds.length).toBeGreaterThan(0);
+    const digest = modelDigest(r);
+    expect(digest).toMatch(/^Largest displacement: [\d.]+ mm at node \d+\./);
+    expect(digest).toContain(`Highest code-check ratio: ${r.utilization!.ratio.toFixed(2)} in ${r.utilization!.name}`);
+    expect(digest).toContain('Not passing or to review:');
+    expect(modelDigest(r, false)).not.toContain('Not passing or to review:');
   });
 
   it('on the draft\'s starting profiles, gathers the sections that do not pass into one notice to size them', async () => {

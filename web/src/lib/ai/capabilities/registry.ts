@@ -1,5 +1,6 @@
 import { editModelSchema } from './edit-model';
 import { parametricToolDefinitions, CREATE_SHED_TOOL } from './parametric';
+import { bridgeToolDefinition } from './bridge-tool';
 import { compareToolDefinition } from './compare';
 import { askToolDefinition } from './ask';
 import { SECTIONS } from './sections';
@@ -356,7 +357,7 @@ const CREATE_BUILDING_ON_PLAN_SCHEMA: Record<string, unknown> = {
 export function planBuildingToolDefinition(): ToolDef {
   return {
     name: CREATE_BUILDING_ON_PLAN_TOOL,
-    description: 'Build a reinforced-concrete building over the drawing loaded as a template in PRO, by coordinates in metres on the template: columns where the drawing puts them, walls and beams along its lines, slabs in the panels they close, stairs by their walking line. Use it when a DXF template is loaded; it replaces the model on the canvas and keeps the template',
+    description: 'Build a reinforced-concrete building over the drawing loaded as a template in PRO, by coordinates in metres on the template: columns where the drawing puts them or on a logical grid hidden in its walls, beams from column to column, concrete walls only where the drawing gives them a place, slabs in the panels the beams close, stairs by their walking line, the roof closed. Use it when a DXF template is loaded; it replaces the model on the canvas and keeps the template',
     input_schema: structuredClone(CREATE_BUILDING_ON_PLAN_SCHEMA),
   };
 }
@@ -407,6 +408,6 @@ export function toolDefinitions(analysisMode: string, hasModel: boolean, pro = f
       input_schema: editModelSchema(CREATE_MODEL_SCHEMA, INTERPRETATION),
     });
   }
-  if (pro && isSpaceProtocol(analysisMode)) tools.push(buildingToolDefinition(), planBuildingToolDefinition());
+  if (pro && isSpaceProtocol(analysisMode)) tools.push(buildingToolDefinition(), planBuildingToolDefinition(), bridgeToolDefinition(INTERPRETATION));
   return tools;
 }

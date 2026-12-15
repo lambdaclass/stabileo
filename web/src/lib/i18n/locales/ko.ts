@@ -19397,6 +19397,7 @@ const ko: Translations = {
   'senior.steelUnsizedWhy': "초안은 역할(현재, 사재, 퍼린)마다 하나씩 가벼운 형강으로 시작합니다. 모델을 완성된 것으로 보기 전에, 단면 산정이 CIRSOC 301에 따라 각 단면에서 통과하는 가장 가벼운 형강을 찾고, 다시 해석하며, 더 바뀌는 것이 없을 때까지 반복합니다.",
   'ai.gen.footbridgeName': "보도교 {span} m",
   'ai.gen.footbridgeSummary': "{span} m × {width} m 보도교: 높이 {depth} m의 {web} 트러스 2개, {deck}. 부재 {members}개.",
+  'ai.gen.bridgeSummary': "{n}경간 교량({spans} m), 상판: {deck}, 폭 {width} m, {code}. 부재 {members}개.",
   'ai.gen.deck.bottom': "바닥판이 하현재 위에 있음: 보행자가 트러스 사이로 지나갑니다",
   'ai.gen.deck.top': "바닥판이 상현재 위에 있음: 보행자가 트러스 위로 지나갑니다",
   'ai.as.footbridge': "보도교",

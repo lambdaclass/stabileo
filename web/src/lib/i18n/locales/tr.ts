@@ -13179,6 +13179,7 @@ const tr: Translations = {
   "senior.steelUnsizedWhy": "Taslak hafif profillerle, her işlev için bir profille başlar (başlıklar, diyagonaller, aşıklar). Modeli bitmiş saymadan önce «Boyutlandır», CIRSOC 301'e göre her kesitte sağlayan en hafif profili bulur, yeniden hesaplar ve hiçbir şey değişmeyene kadar tekrarlar.",
   "ai.gen.footbridgeName": "Yaya köprüsü {span} m",
   "ai.gen.footbridgeSummary": "{span} m × {width} m yaya köprüsü: {depth} m yüksekliğinde iki {web} kafes kiriş, {deck}. {members} çubuk.",
+  "ai.gen.bridgeSummary": "{n} açıklıklı köprü ({spans} m), tabliye: {deck}, {width} m genişlik, {code}. {members} çubuk.",
   "ai.gen.deck.bottom": "döşeme alt başlıkta: kirişlerin arasından yürünür",
   "ai.gen.deck.top": "döşeme üst başlıkta: kirişlerin üstünden yürünür",
   "ai.as.footbridge": "Yaya köprüsü",

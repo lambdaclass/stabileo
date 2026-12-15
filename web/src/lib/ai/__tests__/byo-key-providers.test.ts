@@ -5,7 +5,7 @@ import { anthropicProvider, anthropicParams, mapAnthropicError, ANTHROPIC_MODEL 
 import { openaiProvider, openaiParams, mapOpenAiError, OPENAI_MODEL } from '../providers/openai';
 import { AiProviderError, shortDetail, withoutKey, type LlmRequest } from '../providers/types';
 import { buildModel, interpretResults, parseReview } from '../browser-provider';
-import { AiActionError } from '../capabilities';
+import { AiActionError, AiToolCallError } from '../capabilities';
 import { t } from '../../i18n';
 import es from '../../i18n/locales/es';
 import en from '../../i18n/locales/en';
@@ -267,6 +267,14 @@ describe('a tool call that cannot be read', () => {
     const err = await buildModel({ provider: 'anthropic', apiKey: KEY }, 'Build a bridge', 'en', '2d').catch((e) => e);
     expect(err).toBeInstanceOf(AiActionError);
     expect(err.message).toContain('"create_bridge" call could not be read');
+  });
+
+  it('keeps the call as made and what it cost, so the panel keeps the turn in the history', async () => {
+    answer([{ type: 'tool_use', name: 'create_beam', input: { span: '6', interpretation: 'a' } }]);
+    const err = await buildModel({ provider: 'anthropic', apiKey: KEY }, 'Build a beam', 'en', '2d').catch((e) => e);
+    expect(err).toBeInstanceOf(AiToolCallError);
+    expect(err.rawAiResponse).toBe('tool_call: create_beam({"span":"6","interpretation":"a"})');
+    expect(err.meta).toMatchObject({ inputTokens: 11, outputTokens: 42 });
   });
 
   it('edit tools are offered only with a model to edit', async () => {

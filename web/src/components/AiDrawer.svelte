@@ -44,9 +44,15 @@
   import { examplesUi } from '../lib/store/examples-ui.svelte';
   import { tabManager } from '../lib/store/tabs.svelte';
   import { placeGenerated } from '../lib/ai/generated-place';
+  import { placeBridge } from '../lib/ai/bridge-place';
+  import type { BridgeSpec } from '../lib/bridge/spec';
   import type { GeneratedSpec } from '../lib/ai/capabilities/parametric';
   import { generatedAssumptions, generatedWithEdits } from '../lib/ai/assumptions';
-  import { NOTE, type DraftFate, carryHandEdits, correctionPrompt, reviewPrompt, draftTurn, historyToSend, isClearCommand, toolCallOf, withHandEdits, withNote, type ToolCall } from '../lib/ai/conversation';
+  import { NOTE, type DraftFate, carryHandEdits, correctionPrompt, reviewPrompt, draftTurn, failedCallTurn, historyToSend, isClearCommand, toolCallOf, withHandEdits, withNote, type ToolCall } from '../lib/ai/conversation';
+  import { findingLine } from '../lib/ai/feedback';
+  import { draftIssueLines, modelDigest } from '../lib/ai/model-digest';
+  import { aiTelemetry, recordFailure, recordResponse } from '../lib/ai/telemetry';
+  import { AiToolCallError } from '../lib/ai/capabilities/limits';
 
   /**
    * `docked` — the body without its own chrome, for rendering inside a panel.
@@ -227,6 +233,15 @@
       ...conversationHistory,
       { role: 'user', content: sent, ...(images.length ? { images } : {}) },
       { role: 'assistant', content: call ? draftTurn(resp.message || '', call) : resp.message || resp.rawAiResponse || '' },
+    ];
+  }
+
+  /** Keeps the request and the call the app refused in the history, so the next request can correct it. */
+  function rememberFailure(sent: string, images: AiImage[], err: AiToolCallError) {
+    conversationHistory = [
+      ...conversationHistory,
+      { role: 'user', content: sent, ...(images.length ? { images } : {}) },
+      { role: 'assistant', content: failedCallTurn(err.rawAiResponse, err.message) },
     ];
   }
 
@@ -475,7 +490,7 @@
    * Sends what the person typed. With a draft pending it is a correction to that draft: the draft stays
    * until a corrected one comes back, and a plain answer (a question asked about it) leaves it as it is.
    */
-  async function handleBuildSend(opts: { text?: string; checks?: string[]; prompt?: string } = {}) {
+  async function handleBuildSend(opts: { text?: string; checks?: string[]; prompt?: string; digest?: string } = {}) {
     if (buildLoading || tray.pending > 0 || modelBusy) return;
     const images = tray.items;
     const text = (opts.text ?? chatInput).trim() || (images.length > 0 ? t('ai.attach.defaultPrompt') : '');
@@ -522,6 +537,7 @@
     startStream();
     const ac = new AbortController();
     abortController = ac;
+    let sent = '';
 
     try {
       const mode = aiAnalysisMode;
@@ -529,17 +545,19 @@
       const parametric = !!(correcting?.building || correcting?.generated);
       const withModel = hasModelOnCanvas && !parametric;
       const selection = withModel ? selectionContext() : null;
-      const ctx = withModel ? { ...buildModelContext(modelStore), ...(selection ? { selection } : {}) } : undefined;
+      const digest = withModel && hasResults && !opts.checks?.length ? modelDigest(null) : '';
+      const ctx = withModel ? { ...buildModelContext(modelStore), ...(selection ? { selection } : {}), ...(digest ? { resultsDigest: digest } : {}) } : undefined;
       const currentSnap = withModel ? compactSnapshotForAi($state.snapshot(modelStore.snapshot()) as Record<string, unknown>) : undefined;
       const contexts = images.map((i) => i.context).filter((c): c is string => !!c);
       const said = opts.prompt ?? (contexts.length ? `${text}\n\n${contexts.join('\n\n')}` : text);
-      const sent = correcting ? correctionPrompt(said, parametric, opts.checks) : opts.checks?.length ? reviewPrompt(said, opts.checks) : said;
+      sent = correcting ? correctionPrompt(said, parametric, opts.checks) : opts.checks?.length ? reviewPrompt(said, opts.checks, opts.digest) : said;
       const history = historyToSend(conversationHistory);
       const resp = await buildModel(sent, i18n.locale, mode, ctx, currentSnap, history.length > 0 ? history : undefined, undefined, ac.signal, { images, pro: inPro, onProgress: onStreamProgress });
 
       clearLivePreview();
       chatMessages = chatMessages.filter(m => !m.isBuilding);
       rememberExchange(sent, images, resp);
+      recordResponse(resp);
 
       if (resp.ask) {
         chatMessages.push({
@@ -575,6 +593,11 @@
       if (resp.generated) {
         if (correcting) replacePending(correcting);
         showGeneratedDraft(resp, request, balanceBefore, correcting);
+        return;
+      }
+      if (resp.bridge) {
+        if (correcting) replacePending(correcting);
+        showBridgeDraft(resp, request, balanceBefore);
         return;
       }
 
@@ -645,6 +668,8 @@
       scrollChatToBottom();
     } catch (e: any) {
       chatMessages = chatMessages.filter(m => !m.isBuilding);
+      recordFailure(e);
+      if (e instanceof AiToolCallError && sent) rememberFailure(sent, images, e);
       if (correcting && !pendingDraft) {
         restoreDraftView();
         frameModel();
@@ -673,6 +698,7 @@
     finishReplay();
     const drafted = chatMessages[pendingIndex];
     settleDraft(drafted, 'applied');
+    aiTelemetry.applied();
     if (drafted?.draft) {
       modelStore.model.provenance = aiProvenance({
         assistant: assistantName(drafted.meta?.modelUsed ?? ''),
@@ -851,19 +877,26 @@
 
   function engAskFix() {
     if (!engReview || engReview === 'running') return;
-    const checks = reviewFindings($state.snapshot(engReview) as SeniorReview);
+    const review = $state.snapshot(engReview) as SeniorReview;
     activeTab = 'build';
-    void handleBuildSend({ text: t('senior.askFixMessage'), checks });
+    void handleBuildSend({ text: t('senior.askFixMessage'), checks: fixLines(review), digest: modelDigest(review, false) });
   }
 
   function askFixReview(index: number) {
     const r = chatMessages[index]?.review;
     if (!r || r === 'running') return;
-    void handleBuildSend({ text: t('senior.askFixMessage'), checks: reviewFindings($state.snapshot(r) as SeniorReview) });
+    const review = $state.snapshot(r) as SeniorReview;
+    void handleBuildSend({ text: t('senior.askFixMessage'), checks: fixLines(review), digest: modelDigest(review, false) });
+  }
+
+  /** What the review and the building's incidences ask to change, each with its ids. */
+  function fixLines(review: SeniorReview): string[] {
+    return [...reviewFindings(review), ...draftIssueLines().map(findingLine)];
   }
 
   function handleCancel() {
     settleDraft(chatMessages[pendingIndex], 'discarded');
+    aiTelemetry.discarded();
     finishReplay();
     historyStore.undo();
     restoreSelfWeight();
@@ -893,7 +926,8 @@
 
     try {
       const mode = aiAnalysisMode;
-      const ctx = hasModelOnCanvas ? buildModelContext(modelStore) : undefined;
+      const digest = hasModelOnCanvas && hasResults ? modelDigest(null) : '';
+      const ctx = hasModelOnCanvas ? { ...buildModelContext(modelStore), ...(digest ? { resultsDigest: digest } : {}) } : undefined;
       const currentSnap = hasModelOnCanvas ? compactSnapshotForAi($state.snapshot(modelStore.snapshot()) as Record<string, unknown>) : undefined;
       const resp = await buildModel(
         'Fix the solver issues in this model',
@@ -911,6 +945,7 @@
       chatMessages = chatMessages.filter(m => !m.isBuilding);
 
       rememberExchange('Fix the solver issues', [], resp);
+      recordResponse(resp);
 
       if (resp.building) {
         showBuildingDraft(resp, t('ai.fixRequest'), balanceBefore);
@@ -965,6 +1000,8 @@
       scrollChatToBottom();
     } catch (e: any) {
       chatMessages = chatMessages.filter(m => !m.isBuilding);
+      recordFailure(e);
+      if (e instanceof AiToolCallError) rememberFailure('Fix the solver issues', [], e);
       chatMessages.push({ role: 'ai', text: e.message || t('ai.fixFailed') });
       scrollChatToBottom();
     } finally {
@@ -988,6 +1025,21 @@
       building: spec,
       assumptions: kept.list,
       ...(kept.edited.length ? { edited: kept.edited } : {}),
+      meta: { modelUsed: resp.meta.modelUsed, latencyMs: resp.meta.latencyMs, tokens: resp.meta.inputTokens + resp.meta.outputTokens },
+    }, resp.meta, balanceBefore);
+    scrollChatToBottom();
+  }
+  function showBridgeDraft(resp: BuildModelResponse, request: string, balanceBefore: number | null) {
+    const spec = $state.snapshot(resp.bridge!) as BridgeSpec;
+    const draft = placeDraft(() => placeBridge(spec));
+    pendingDraft = draft;
+    pushDraftMessage({
+      role: 'ai',
+      text: resp.message,
+      changeSummary: resp.changeSummary,
+      rawAiResponse: resp.rawAiResponse,
+      draft,
+      request,
       meta: { modelUsed: resp.meta.modelUsed, latencyMs: resp.meta.latencyMs, tokens: resp.meta.inputTokens + resp.meta.outputTokens },
     }, resp.meta, balanceBefore);
     scrollChatToBottom();
@@ -1336,7 +1388,7 @@
                 editable={!!(msg.building || msg.generated) && !buildLoading}
                 onRedraft={(edits) => handleRedraft(i, edits)}
                 onEditing={(v) => (editingDraft = v)}
-                onAskFix={(checks) => handleBuildSend({ text: t('ai.check.askFixMessage'), checks })}
+                onAskFix={(checks) => handleBuildSend({ text: t('ai.check.askFixMessage'), checks: [...checks, ...draftIssueLines().map(findingLine)] })}
               />
             {/if}
             {#if msg.rawAiResponse}

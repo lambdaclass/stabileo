@@ -13275,6 +13275,7 @@ const it: Translations = {
   "senior.steelUnsizedWhy": "La bozza parte da profili leggeri, uno per funzione (correnti, diagonali, arcarecci). Prima di leggere il modello come finito, «Dimensiona» cerca secondo la CIRSOC 301 il profilo più leggero che verifica in ogni sezione, ricalcola e ripete finché nulla cambia.",
   "ai.gen.footbridgeName": "Passerella {span} m",
   "ai.gen.footbridgeSummary": "Passerella di {span} m × {width} m: due travi reticolari {web} alte {depth} m, {deck}. {members} aste.",
+  "ai.gen.bridgeSummary": "Ponte di {n} campate ({spans} m), impalcato: {deck}, largo {width} m, {code}. {members} aste.",
   "ai.gen.deck.bottom": "impalcato sul corrente inferiore: si cammina tra le travi",
   "ai.gen.deck.top": "impalcato sul corrente superiore: si cammina sopra le travi",
   "ai.as.footbridge": "Passerella",

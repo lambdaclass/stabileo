@@ -19397,6 +19397,7 @@ const ja: Translations = {
   'senior.steelUnsizedWhy': "下書きは、役割（弦材、斜材、母屋）ごとに 1 種類の軽い形鋼から始まります。モデルを完成とみなす前に、断面算定が CIRSOC 301 により各断面で検定を満たす最軽量の形鋼を探し、再解析し、何も変わらなくなるまで繰り返します。",
   'ai.gen.footbridgeName': "歩道橋 {span} m",
   'ai.gen.footbridgeSummary': "{span} m × {width} m の歩道橋: せい {depth} m の {web} トラス 2 構面、{deck}。部材 {members} 本。",
+  'ai.gen.bridgeSummary': "{n} 径間の橋（{spans} m）、床版: {deck}、幅 {width} m、{code}。部材 {members} 本。",
   'ai.gen.deck.bottom': "床版は下弦材上: 歩行者はトラスの間を通ります",
   'ai.gen.deck.top': "床版は上弦材上: 歩行者はトラスの上を通ります",
   'ai.as.footbridge': "歩道橋",

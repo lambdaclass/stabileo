@@ -13169,6 +13169,7 @@ const fr: Translations = {
   "senior.steelUnsizedWhy": "L’ébauche part de profilés légers, un par fonction (membrures, diagonales, pannes). Avant de lire le modèle comme terminé, « Dimensionner » cherche selon la CIRSOC 301 le profilé le plus léger qui vérifie dans chaque section, recalcule et recommence jusqu’à ce que rien ne change.",
   "ai.gen.footbridgeName": "Passerelle {span} m",
   "ai.gen.footbridgeSummary": "Passerelle de {span} m × {width} m : deux poutres treillis {web} de {depth} m de hauteur, {deck}. {members} barres.",
+  "ai.gen.bridgeSummary": "Pont de {n} travées ({spans} m), tablier : {deck}, {width} m de large, {code}. {members} barres.",
   "ai.gen.deck.bottom": "tablier sur la membrure inférieure : on marche entre les poutres",
   "ai.gen.deck.top": "tablier sur la membrure supérieure : on marche sur les poutres",
   "ai.as.footbridge": "Passerelle",

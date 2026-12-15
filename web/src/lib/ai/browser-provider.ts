@@ -18,7 +18,7 @@ import { OPENROUTER_MODELS, type AiCredentials } from './keys.svelte';
 import { t } from '../i18n';
 import { is3DWorkspace } from '../utils/workspace';
 import {
-  AiActionError,
+  AiActionError, AiToolCallError,
   buildConversation,
   buildPromptParts,
   userAxesSection,
@@ -279,6 +279,9 @@ function toBuildResponse(outcome: ToolOutcome, raw: string, meta: ReviewMeta): B
   if (outcome.kind === 'compare') {
     return { snapshot: null, compare: outcome.compare, message: outcome.message, rawAiResponse: raw, meta };
   }
+  if (outcome.kind === 'bridge') {
+    return { snapshot: null, bridge: outcome.spec, message: outcome.message, changeSummary: outcome.changeSummary, rawAiResponse: raw, meta };
+  }
   if (outcome.kind === 'generated') {
     return { snapshot: null, generated: outcome.spec, message: outcome.message, changeSummary: outcome.changeSummary, rawAiResponse: raw, meta };
   }
@@ -339,6 +342,7 @@ export async function buildModel(
     built = buildFromResponse(resp, mode, current, pro);
   } catch (err) {
     if (err instanceof AiActionError && mentionsKey(err.message, creds.apiKey)) throw new AiActionError(t('ai.err.keyInAnswer'));
+    if (err instanceof AiActionError) throw new AiToolCallError(err.message, scrubKey(rawOf(resp), creds.apiKey), metaOf(resp));
     throw err;
   }
   if ((built.snapshot || built.building || built.generated) && mentionsKey(JSON.stringify(built.snapshot ?? built.building ?? built.generated), creds.apiKey)) throw new AiActionError(t('ai.err.keyInAnswer'));
@@ -350,13 +354,18 @@ const keyParts = (apiKey: string): string[] => (apiKey ? [apiKey, apiKey.slice(0
 const mentionsKey = (text: string, apiKey: string): boolean => keyParts(apiKey).some((part) => text.includes(part));
 const scrubKey = (text: string, apiKey: string): string => keyParts(apiKey).reduce((out, part) => out.split(part).join('[key]'), text);
 
+function rawOf(resp: LlmResponse): string {
+  const call = resp.toolCalls[0];
+  return call ? `tool_call: ${call.name}(${JSON.stringify(call.input)})` : resp.text.trim();
+}
+
 function buildFromResponse(resp: LlmResponse, mode: AnalysisMode, current: Record<string, unknown> | undefined, pro: boolean): BuildModelResponse {
   const meta = metaOf(resp);
   if (resp.toolCalls.length > 1) throw new AiActionError(t('ai.err.oneChange'));
   const checked = (outcome: ToolOutcome): ToolOutcome => inMode(outcome, mode);
   const call = resp.toolCalls[0];
   if (call) {
-    const raw = `tool_call: ${call.name}(${JSON.stringify(call.input)})`;
+    const raw = rawOf(resp);
     const outcome = outcomeFromToolCall(call.name, call.input, current, pro);
     if (!outcome) throw new AiActionError(`the ${JSON.stringify(call.name)} call could not be read as a tool with valid parameters; nothing was built`);
     return toBuildResponse(checked(outcome), raw, meta);

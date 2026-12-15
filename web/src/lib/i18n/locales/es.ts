@@ -13996,6 +13996,7 @@ const es: Record<string, string> = {
   "senior.steelUnsizedWhy": "El borrador arranca con perfiles livianos y el mismo para toda una función (cordones, diagonales, correas). Antes de leer el modelo como terminado, «Dimensionar» busca con CIRSOC 301 el perfil más liviano que verifica en cada sección, recalcula y repite hasta que nada cambia.",
   "ai.gen.footbridgeName": "Pasarela {span} m",
   "ai.gen.footbridgeSummary": "Pasarela de {span} m × {width} m: dos vigas reticuladas {web} de {depth} m de altura, {deck}. {members} barras.",
+  "ai.gen.bridgeSummary": "Puente de {n} tramos ({spans} m), tablero: {deck}, de {width} m de ancho, {code}. {members} barras.",
   "ai.gen.deck.bottom": "tablero inferior: se camina entre las vigas",
   "ai.gen.deck.top": "tablero superior: se camina sobre las vigas",
   "ai.as.footbridge": "Pasarela",
