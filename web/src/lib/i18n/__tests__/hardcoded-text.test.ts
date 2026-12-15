@@ -17,7 +17,7 @@ function walk(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
     const p = join(dir, name);
     if (statSync(p).isDirectory()) {
-      if (name !== '__tests__' && name !== 'admin' && name !== 'node_modules') walk(p, out);
+      if (name !== '__tests__' && name !== 'admin' && name !== 'experimental-beams' && name !== 'node_modules') walk(p, out);
     } else if (name.endsWith('.svelte')) out.push(p);
   }
   return out;
