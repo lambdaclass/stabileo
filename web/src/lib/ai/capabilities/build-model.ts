@@ -279,7 +279,8 @@ function assembleCreateModel(p: Extract<BuildAction, { action: 'create_model' }>
     MAX_CREATE_MODEL_ENTRIES,
   );
   const materials = toTuples(p.materials);
-  const sections = toTuples(p.sections);
+  // Before the check: a catalogue profile written with its values half remembered is the profile, not a refusal.
+  const sections = toTuples(p.sections).map(withCatalogueGeometry);
   const snapshot = {
     analysisMode: p.analysis_mode,
     nodes, elements, materials, sections, supports, loads,
@@ -293,7 +294,7 @@ function assembleCreateModel(p: Extract<BuildAction, { action: 'create_model' }>
     },
   };
   validateSnapshot(snapshot);
-  return { ...snapshot, sections: sections.map(withCatalogueGeometry) };
+  return snapshot;
 }
 
 /** A listed profile carries its catalogue geometry, so it is solved as the same profile picked in the app. */

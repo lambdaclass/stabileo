@@ -1,3 +1,4 @@
+import { lookupSection } from '../sections';
 import { describe, expect, it } from 'vitest';
 import {
   AiActionError, buildConversation, buildSystemPrompt, outcomeFromText, outcomeFromToolCall, validateBuildRequest,
@@ -348,6 +349,21 @@ describe('outcomeFromToolCall', () => {
       materials: [{ id: 1, name: 'S', e: 1 }], sections: [{ id: 1, name: 's', a: 1, iz: 1 }], supports: [{ id: 1, nodeId: 1, type: 'fixed' }],
       interpretation: '',
     })).toThrow(AiActionError);
+  });
+
+  it('takes a catalogue profile written with its values half remembered as the catalogue profile, not as a refusal', () => {
+    const o = outcomeFromToolCall('create_model', {
+      analysisMode: '3d',
+      nodes: [{ id: 1, x: 0, y: 0, z: 0 }, { id: 2, x: 0, y: 0, z: 6 }],
+      elements: [{ id: 1, type: 'frame', nodeI: 1, nodeJ: 2, sectionId: 1, materialId: 1 }],
+      materials: [{ id: 1, name: 'Steel', e: 200000 }],
+      sections: [{ id: 1, name: 'HEM 1000', a: 0.04, iy: 0.0072, iz: 0.0002, j: 1e-5 }],
+      supports: [{ id: 1, nodeId: 1, type: 'fixed3d' }],
+      interpretation: 'A column',
+    });
+    const sec = (snapshotOf(o).sections as Array<[number, Record<string, number | string>]>)[0]![1];
+    const listed = lookupSection('HEM 1000')!;
+    expect(sec).toMatchObject({ name: 'HEM 1000', a: listed.a, iy: listed.iy, iz: listed.iz });
   });
 
   it('numbers the loads that come without an id after the highest one given', () => {
