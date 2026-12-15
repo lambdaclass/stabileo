@@ -5612,7 +5612,7 @@
           ],
           "tolerance": {
             "relative": 0.0001,
-            "justification": "The impact is a one-step pulse of a step of T/4000 and the peak is read at step times, so the engine's discrete history approaches the energy balance of Eq. 1 to a few parts in 100 000 (observed 2.4e-05).",
+            "justification": "The impact is a one-step pulse of a step of T/4000 and the peak is read at step times, so the engine's discrete history approaches the energy balance of Eq. 1 to a few parts in 100 000 (observed 2.45e-05).",
             "evidence": "research/case-studies/bazant-zhou-2002/VALIDATION.json"
           },
           "test_tolerances": [
@@ -5643,7 +5643,7 @@
           ],
           "tolerance": {
             "relative": 1e-08,
-            "justification": "Converged eigenpairs of the same discrete model (observed 2e-10).",
+            "justification": "Converged eigenpairs of the same discrete model; the reference's Ritz stiffness comes from K y = M x, so it converges to round-off (observed 2.02e-10).",
             "evidence": "research/case-studies/bazant-zhou-2002/VALIDATION.json"
           },
           "test_tolerances": [
@@ -5663,18 +5663,18 @@
         },
         {
           "quantity": "Static stiffness of the tower at the impact node and the equivalent mass it gives",
-          "unit": "kN/m",
+          "unit": "N/m",
           "references": [
             {
               "source": "reference.py's static solve of the same cantilever",
               "location": "research/case-studies/bazant-zhou-2002/reference-results/reference.json /tower/stiffnessAtImpact",
               "value": 28400290.21,
-              "unit": "kN/m"
+              "unit": "N/m"
             }
           ],
           "tolerance": {
             "relative": 1e-08,
-            "justification": "Same discrete model; round-off and ten digits (observed 2.2e-10).",
+            "justification": "Same discrete model; round-off and ten digits (observed 1.87e-11).",
             "evidence": "research/case-studies/bazant-zhou-2002/VALIDATION.json"
           },
           "test_tolerances": [
@@ -5705,7 +5705,7 @@
           ],
           "tolerance": {
             "relative": 1e-06,
-            "justification": "The bending stiffness comes from the exact first eigenvalue of a continuous uniform cantilever; 50 cubic members reproduce it to a few parts in a billion (observed 2.9e-09).",
+            "justification": "The bending stiffness comes from the exact first eigenvalue of a continuous uniform cantilever; 50 cubic members reproduce it to a few parts in a billion (observed 2.95e-09).",
             "evidence": "research/case-studies/bazant-zhou-2002/VALIDATION.json"
           },
           "test_tolerances": [
@@ -5736,7 +5736,7 @@
           ],
           "tolerance": {
             "relative": 1e-08,
-            "justification": "Same scheme and step on the same discrete model (observed 2.1e-09).",
+            "justification": "Same scheme and step on the same discrete model (observed 2.16e-09).",
             "evidence": "research/case-studies/bazant-zhou-2002/VALIDATION.json"
           },
           "test_tolerances": [

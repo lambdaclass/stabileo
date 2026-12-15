@@ -8,8 +8,10 @@ No engine code is used:
 - the fall of the upper part on the spring, integrated with the same Newmark scheme (average acceleration,
   M a0 = F0 - K u0, the force history interpolated linearly at the step times) on its one degree of freedom;
 - the tower assembled again as 2D Euler-Bernoulli frame members with consistent mass (rho A L / 420), its three lowest
-  modes by subspace iteration (mass-orthonormalised Ritz vectors, Jacobi rotations), its static stiffness at the impact node, and the aircraft's impulse integrated with the
-  same Newmark scheme (banded LDL^T of the effective stiffness).
+  modes by subspace iteration (mass-orthonormalised Ritz vectors projected on the stiffness through K y = M x, which
+  avoids the round-off of multiplying by the stiff axial terms; Jacobi rotations), its static stiffness at the impact
+  node, and the aircraft's impulse integrated with the same Newmark scheme (banded Cholesky factor of the effective
+  stiffness).
 
 Values are written to ten significant digits, so the file regenerates identically on any platform's libm, and sums
 run left to right (Python 3.12's sum() compensates, earlier versions do not).
@@ -117,7 +119,10 @@ def frame(case):
         if k not in fixed:
             index[k] = n
             n += 3
-    band = 5
+    band = 0
+    for el in s["elements"].values():
+        dofs = [index[k] + d for k in (el["nodeI"], el["nodeJ"]) if k in index for d in range(3)]
+        band = max(band, max(dofs) - min(dofs))
     stiff = [[0.0] * (band + 1) for _ in range(n)]
     mass = [[0.0] * (band + 1) for _ in range(n)]
     for el in s["elements"].values():
@@ -130,10 +135,12 @@ def frame(case):
         kl = [[0.0] * 6 for _ in range(6)]
         kl[0][0] = kl[3][3] = ea
         kl[0][3] = kl[3][0] = -ea
-        b = [[12 / length ** 3, 6 / length ** 2, -12 / length ** 3, 6 / length ** 2],
-             [6 / length ** 2, 4 / length, -6 / length ** 2, 2 / length],
-             [-12 / length ** 3, -6 / length ** 2, 12 / length ** 3, -6 / length ** 2],
-             [6 / length ** 2, 2 / length, -6 / length ** 2, 4 / length]]
+        l2 = length * length
+        l3 = l2 * length
+        b = [[12 / l3, 6 / l2, -12 / l3, 6 / l2],
+             [6 / l2, 4 / length, -6 / l2, 2 / length],
+             [-12 / l3, -6 / l2, 12 / l3, -6 / l2],
+             [6 / l2, 2 / length, -6 / l2, 4 / length]]
         bd = [1, 2, 4, 5]
         for p in range(4):
             for q in range(4):
@@ -163,7 +170,7 @@ def frame(case):
     return index, n, band, stiff, mass
 
 
-def ldl(mat, band):
+def cholesky(mat, band):
     n = len(mat)
     low = [row[:] for row in mat]
     for i in range(n):
@@ -214,13 +221,13 @@ def jacobi(a):
     a = [r[:] for r in a]
     v = [[1.0 if i == j else 0.0 for j in range(n)] for i in range(n)]
     for _ in range(100):
-        off = total(a[i][j] * a[i][j] for i in range(n) for j in range(n) if i != j)
-        if off < 1e-30 * total(a[i][i] * a[i][i] for i in range(n)):
-            break
+        rotated = False
         for p in range(n):
             for q in range(p + 1, n):
-                if abs(a[p][q]) < 1e-300:
+                g = 100 * abs(a[p][q])
+                if abs(a[p][p]) + g == abs(a[p][p]) and abs(a[q][q]) + g == abs(a[q][q]):
                     continue
+                rotated = True
                 theta = (a[q][q] - a[p][p]) / (2 * a[p][q])
                 t = (1.0 if theta >= 0 else -1.0) / (abs(theta) + math.sqrt(theta * theta + 1))
                 c = 1 / math.sqrt(t * t + 1)
@@ -234,11 +241,15 @@ def jacobi(a):
                 for k in range(n):
                     vkp, vkq = v[k][p], v[k][q]
                     v[k][p], v[k][q] = c * vkp - s * vkq, s * vkp + c * vkq
+        if not rotated:
+            break
+    else:
+        raise RuntimeError("Jacobi rotations did not converge in 100 sweeps")
     return [a[i][i] for i in range(n)], v
 
 
 def modes(stiff, mass, band, count):
-    low = ldl(stiff, band)
+    low = cholesky(stiff, band)
     n = len(stiff)
     size = 2 * count + 2
     seed = 12345
@@ -251,18 +262,19 @@ def modes(stiff, mass, band, count):
         x.append(vec)
     previous = None
     for _ in range(300):
-        y = [solve(low, band, times(mass, band, v)) for v in x]
-        basis = []
-        for v in y:
-            w = v[:]
-            for q in basis:
-                mq = times(mass, band, q)
-                d = total(p * r for p, r in zip(w, mq))
+        basis, kbasis = [], []
+        for v in x:
+            kw = times(mass, band, v)
+            w = solve(low, band, kw)
+            for q, kq in zip(basis, kbasis):
+                d = total(p * r for p, r in zip(w, times(mass, band, q)))
                 w = [p - d * r for p, r in zip(w, q)]
+                kw = [p - d * r for p, r in zip(kw, kq)]
             norm = math.sqrt(total(p * r for p, r in zip(w, times(mass, band, w))))
             basis.append([p / norm for p in w])
-        kb = [times(stiff, band, v) for v in basis]
-        kr = [[total(p * q for p, q in zip(basis[i], kb[j])) for j in range(size)] for i in range(size)]
+            kbasis.append([p / norm for p in kw])
+        kr = [[total(p * q for p, q in zip(basis[i], kbasis[j])) for j in range(size)] for i in range(size)]
+        kr = [[0.5 * (kr[i][j] + kr[j][i]) for j in range(size)] for i in range(size)]
         lam, vec = jacobi(kr)
         order = sorted(range(size), key=lambda i: lam[i])
         x = [[total(vec[i][o] * basis[i][k] for i in range(size)) for k in range(n)] for o in order]
@@ -270,6 +282,8 @@ def modes(stiff, mass, band, count):
         if previous and max(abs(p - q) / p for p, q in zip(current, previous)) < 1e-14:
             break
         previous = current
+    else:
+        raise RuntimeError("subspace iteration did not converge in 300 iterations")
     return [2 * math.pi / math.sqrt(v) for v in current]
 
 
@@ -280,19 +294,19 @@ def tower():
     node = t["impactNode"]
     f = [0.0] * n
     f[index[node]] = 1.0
-    u = solve(ldl(stiff, band), band, f)
+    u = solve(cholesky(stiff, band), band, f)
     flex = u[index[node]] / 1000.0
     omega = 2 * math.pi / periods[0]
-    meq = 1 / flex / omega ** 2
+    meq = 1 / flex / (omega * omega)
     imp = CASE["impact"]
     dt = imp["timeStep"]
     beta, gamma = 0.25, 0.5
     c1 = 1 / (beta * dt * dt)
     eff = [[stiff[i][j] + c1 * mass[i][j] for j in range(band + 1)] for i in range(n)]
-    low = ldl(eff, band)
+    low = cholesky(eff, band)
     f0 = [0.0] * n
     f0[index[node]] = imp["forceHistory"][0]["loads"][0]["fx"]
-    acc = solve(ldl(mass, band), band, f0)
+    acc = solve(cholesky(mass, band), band, f0)
     disp, vel = [0.0] * n, [0.0] * n
     top = max(index)
     hist_node, hist_top = [0.0], [0.0]

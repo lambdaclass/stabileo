@@ -45,20 +45,21 @@ longer" is not recomputed: the column data are not printed).
 `reference.py` (standard-library Python, no engine code) gives the paper's closed forms with the largest relative
 change over the corners of the rounding intervals of their printed inputs; the fall integrated with the same Newmark
 scheme on its one degree of freedom; the tower assembled again from Euler-Bernoulli members with consistent mass,
-its three lowest modes by subspace iteration (mass-orthonormalised Ritz vectors, Jacobi rotations), its stiffness at
-the impact node, and the impact's time history (banded Cholesky of the effective stiffness). Values are written to ten
-significant digits.
+its three lowest modes by subspace iteration (mass-orthonormalised Ritz vectors whose stiffness projection comes from
+K y = M x, so it converges to round-off; Jacobi rotations), its stiffness at the impact node, and the impact's time
+history (banded Cholesky of the effective stiffness). Values are written to ten significant digits, with sums run
+left to right, so Python 3.9 and 3.12 write the same file.
 
 ## Agreement
 
 | Check | Observed | Tolerance |
 |---|---|---|
 | The fall against reference.py | 2.7e-10 | 1e-8 |
-| The engine's peak force against Eq. 1 | 2.5e-5 | 1e-4 |
-| Three periods of the tower | 2.0e-10 | 1e-8 |
-| Stiffness and Meq at the impact node | 2.2e-10 | 1e-8 |
-| T1 and Meq against the paper's 14 s and 44 % | 3.0e-9 | 1e-6 |
-| Impact history at the struck node and the top | 2.1e-9 | 1e-8 |
+| The engine's peak force against Eq. 1 | 2.45e-5 | 1e-4 |
+| Three periods of the tower | 2.02e-10 | 1e-8 |
+| Stiffness and Meq at the impact node | 1.87e-11 | 1e-8 |
+| T1 and Meq against the paper's 14 s and 44 % | 2.95e-9 | 1e-6 |
+| Impact history at the struck node and the top | 2.16e-9 | 1e-8 |
 | The paper's closed forms, Rust against Python | 4.5e-10 | 1e-9 |
 
 `published_comparison.json` holds 14 printed values against the closed forms from the printed inputs and against the

@@ -24,7 +24,7 @@
     {
       "id": "tower-stiffness",
       "metric": "Static stiffness of the tower at the impact node (engine 2D linear solve) and the equivalent mass it gives, against reference.py: largest relative difference",
-      "observed": 2.23e-10,
+      "observed": 1.87e-11,
       "passed": true,
       "tolerance": 1e-8
     },
@@ -38,7 +38,7 @@
     {
       "id": "impact",
       "metric": "Horizontal displacement at the impact node and at the top through 16 s after the aircraft's impulse (engine 2D linear time history) against reference.py's Newmark integration: largest difference over the largest displacement at the impact node",
-      "observed": 2.07e-9,
+      "observed": 2.16e-9,
       "passed": true,
       "tolerance": 1e-8
     },
