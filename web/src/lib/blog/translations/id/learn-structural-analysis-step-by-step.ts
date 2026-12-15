@@ -131,7 +131,7 @@ const body: PostBody = {
         [
           "Metode kekakuan",
           courseMethodCounts.stiffness,
-          "Metode matriks, sebagai wizard"
+          "Metode matriks, sebagai wizard; Galerkin"
         ],
         [
           "Metode fleksibilitas",
