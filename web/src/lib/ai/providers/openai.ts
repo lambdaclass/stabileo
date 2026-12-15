@@ -86,6 +86,8 @@ export function mapOpenAiError(err: unknown, apiKey = ''): unknown {
     return new AiProviderError(err.code === 'insufficient_quota' ? 'billing' : 'rateLimited', 429);
   }
   if (err instanceof OpenAI.InternalServerError) return new AiProviderError('unavailable', err.status);
+  // An error the provider sends inside a stream that had started: no status, and its words are the only cause there is.
+  if (err instanceof OpenAI.APIError && err.status === undefined) return new AiProviderError('unavailable', undefined, shortDetail(err.message, apiKey));
   if (err instanceof OpenAI.APIError) {
     const kind = kindForStatus(err.status);
     return new AiProviderError(kind, err.status, kind === 'badRequest' || kind === 'unknown' ? shortDetail(err.message, apiKey) : undefined);

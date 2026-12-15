@@ -108,6 +108,9 @@ describe('key never reaches an error message', () => {
     const cut = mapAnthropicError(new TypeError('network error')) as AiProviderError;
     expect(cut.kind).toBe('connection');
     expect((mapOpenAiError(new OpenAI.OpenAIError('missing finish_reason')) as AiProviderError).kind).toBe('truncated');
+    const midStream = mapOpenAiError(new OpenAI.APIError(undefined, { message: 'Provider returned error: overloaded', code: 502 }, undefined, new Headers())) as AiProviderError;
+    expect(midStream.kind).toBe('unavailable');
+    expect(midStream.message).toContain('overloaded');
   });
 });
 
