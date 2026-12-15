@@ -6,12 +6,21 @@ import { API_URL } from '../api/client';
 import { accounts } from '../features';
 import { adConsent } from './ad-consent.svelte';
 import { captureVisit, noteArrival, readVisit } from './visit';
-import { loadGtm, loadPixel, regrantVendors, safe } from './vendors';
+import { loadGtm, loadPixel, loadTikTok, loadX, regrantVendors, safe } from './vendors';
 
-export type TrackingIds = { meta_pixel_id: string | null; gtm_container_id: string | null };
+export type TrackingIds = {
+  meta_pixel_id: string | null;
+  gtm_container_id: string | null;
+  tiktok_pixel_id?: string | null;
+  x_pixel_id?: string | null;
+  x_sign_up_event_id?: string | null;
+  x_first_save_event_id?: string | null;
+};
 
 type PixelCall = ['track' | 'trackCustom', string, Record<string, unknown>?, { eventID: string }?];
-type Emission = { pixel: PixelCall; gtm: Record<string, unknown> };
+type TikTokCall = [string, Record<string, unknown>?, { event_id: string }?];
+type XConversion = { event: 'sign_up' | 'first_save'; conversion_id: string };
+type Emission = { pixel: PixelCall; gtm: Record<string, unknown>; tiktok: TikTokCall; x?: XConversion };
 
 const RELAY = 'stbTrackingRelay';
 const TIMEOUT_MS = 3000;
@@ -67,7 +76,7 @@ export function startTracking(fetchIds: () => Promise<TrackingIds | null> = fetc
   }
   safe(() => void noteArrival());
   ready = fetchIds().then((ids) => {
-    if (!ids || (!ids.meta_pixel_id && !ids.gtm_container_id)) return null;
+    if (!ids || (!ids.meta_pixel_id && !ids.gtm_container_id && !ids.tiktok_pixel_id && !ids.x_pixel_id)) return null;
     (window as unknown as Record<string, unknown>)[RELAY] = (e: Emission) => void send(e);
     adConsent.offer(() => load(ids));
     void import('./ad-consent-banner').then((m) => m.mountAdConsentBanner()).catch(() => {});
@@ -85,6 +94,7 @@ function load(ids: TrackingIds): void {
     if (!adConsent.granted) return;
     safe(() => void captureVisit());
     regrantVendors();
+    safe(() => loadAddressReaders(ids));
     return;
   }
   loaded = true;
@@ -100,6 +110,14 @@ function load(ids: TrackingIds): void {
       window.dataLayer?.push({ event: 'page_view', page_path: location.pathname, page_location: pageLocation(), ...utms() });
     }
   });
+  safe(() => loadAddressReaders(ids));
+}
+
+/** Both report location.href as they start, so each waits for an address without a shared model. */
+function loadAddressReaders(ids: TrackingIds): void {
+  if (sharedModel()) return;
+  if (ids.tiktok_pixel_id && !window.ttq) loadTikTok(ids.tiktok_pixel_id).page();
+  if (ids.x_pixel_id && !window.twq) loadX(ids.x_pixel_id);
 }
 
 export async function hashedId(id: string): Promise<string> {
@@ -121,6 +139,13 @@ async function send(e: Emission): Promise<void> {
     if (ids.meta_pixel_id && !sharedModel()) window.fbq?.(...e.pixel);
     if (ids.gtm_container_id) window.dataLayer?.push({ ...e.gtm, ...utms() });
   });
+  safe(() => {
+    if (sharedModel()) return;
+    loadAddressReaders(ids);
+    if (ids.tiktok_pixel_id) window.ttq?.track(...e.tiktok);
+    const xEvent = e.x && (e.x.event === 'sign_up' ? ids.x_sign_up_event_id : ids.x_first_save_event_id);
+    if (ids.x_pixel_id && e.x && xEvent) window.twq?.('event', xEvent, { conversion_id: e.x.conversion_id });
+  });
 }
 
 function emit(e: Emission): void {
@@ -138,24 +163,34 @@ async function emitHashed(accountId: string, emission: (hash: string) => Emissio
 
 export const tracking = {
   signUpClick(placement: string) {
-    emit({ pixel: ['trackCustom', 'SignUpClick', { placement }], gtm: { event: 'sign_up_click', placement } });
+    emit({ pixel: ['trackCustom', 'SignUpClick', { placement }], gtm: { event: 'sign_up_click', placement }, tiktok: ['SignUpClick', { placement }] });
   },
   registrationStart(placement: string) {
-    emit({ pixel: ['trackCustom', 'RegistrationStart', { placement }], gtm: { event: 'sign_up_start', placement } });
+    emit({ pixel: ['trackCustom', 'RegistrationStart', { placement }], gtm: { event: 'sign_up_start', placement }, tiktok: ['RegistrationStart', { placement }] });
   },
   registrationStep(step: 'terms') {
-    emit({ pixel: ['trackCustom', 'RegistrationStep', { step }], gtm: { event: 'sign_up_step', step } });
+    emit({ pixel: ['trackCustom', 'RegistrationStep', { step }], gtm: { event: 'sign_up_step', step }, tiktok: ['RegistrationStep', { step }] });
   },
   completeRegistration(accountId: string) {
-    return emitHashed(accountId, eventID => ({ pixel: ['track', 'CompleteRegistration', {}, { eventID }], gtm: { event: 'sign_up', event_id: eventID } }));
+    return emitHashed(accountId, eventID => ({
+      pixel: ['track', 'CompleteRegistration', {}, { eventID }],
+      gtm: { event: 'sign_up', event_id: eventID },
+      tiktok: ['CompleteRegistration', {}, { event_id: eventID }],
+      x: { event: 'sign_up', conversion_id: eventID },
+    }));
   },
   login() {
-    emit({ pixel: ['trackCustom', 'Login'], gtm: { event: 'login' } });
+    emit({ pixel: ['trackCustom', 'Login'], gtm: { event: 'login' }, tiktok: ['Login'] });
   },
   firstSave(accountId: string) {
     return emitHashed(accountId, hash => {
       const eventID = `first_save-${hash}`;
-      return { pixel: ['trackCustom', 'FirstSave', {}, { eventID }], gtm: { event: 'first_save', event_id: eventID } };
+      return {
+        pixel: ['trackCustom', 'FirstSave', {}, { eventID }],
+        gtm: { event: 'first_save', event_id: eventID },
+        tiktok: ['FirstSave', {}, { event_id: eventID }],
+        x: { event: 'first_save', conversion_id: eventID },
+      };
     });
   },
 };
