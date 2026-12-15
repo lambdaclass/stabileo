@@ -17,6 +17,7 @@ import { initSolver } from '../../engine/wasm-solver';
 import { PROFILE_FAMILIES, profileToSectionFull } from '../../data/steel-profiles';
 import { steelSheets } from '../../store/steel-sheets.svelte';
 import { steelOptimise } from '../../store/steel-optimise.svelte';
+import { verificationStore } from '../../store/verification.svelte';
 
 function solve(): boolean {
   const r = modelStore.solve3D(false, false, true);
@@ -58,6 +59,7 @@ describe('a cold-formed purlin on the steel sheet', () => {
     expect(member.rows.filter((r) => r.code !== 'cirsoc-303').map((r) => r.code)).toEqual(['serviceability']);
     expect(member.rows.map((r) => r.clause)).toEqual(expect.arrayContaining(['B.1', 'C.3.2.1', 'C.3.1']));
     expect(member.verdict).toBe('incomplete');
+    expect(verificationStore.steel.map((v) => v.elementId)).not.toContain(id);
     const torsion = member.rows.find((r) => r.titleKey === 'check.c303.torsion')!;
     expect(torsion.status).toBe('unsupported');
     expect([torsion.demand, torsion.capacity, torsion.ratio]).toEqual([undefined, undefined, null]);
