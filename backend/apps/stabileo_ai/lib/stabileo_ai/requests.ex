@@ -67,7 +67,7 @@ defmodule StabileoAi.Requests do
       Map.merge(counts, %{
         status: status,
         provider_cost_micros: cost,
-        charged_micros: Pricing.charge(cost, Features.ai_token_value_micros()),
+        charged_micros: Pricing.charge(cost, Features.ai_markup_percent()),
         duration_ms: duration_ms,
         finished_at: DateTime.utc_now()
       })

@@ -15,6 +15,7 @@ const SETTING_LABEL: Record<string, string> = {
   ai_purchases_enabled: 'admin.settings.aiPurchases',
   ai_margin_percent: 'admin.settings.aiMargin',
   ai_token_value_micros: 'admin.settings.aiTokenValue',
+  ai_markup_percent: 'admin.settings.aiMarkup',
   ai_signup_grant_micros: 'admin.settings.aiSignupGrant',
 };
 

@@ -18,12 +18,12 @@ defmodule StabileoAuth.Controllers.Admin.SettingsController do
   }
   @numbers %{
     "cloud_projects_limit" => &Features.set_cloud_projects_limit/1,
-    "ai_token_value_micros" => &Features.set_ai_token_value_micros/1,
+    "ai_markup_percent" => &Features.set_ai_markup_percent/1,
     "ai_signup_grant_micros" => &Features.set_ai_signup_grant_micros/1
   }
   @ranges %{
     "cloud_projects_limit" => &Features.cloud_projects_limit_range/0,
-    "ai_token_value_micros" => &Features.ai_token_value_micros_range/0,
+    "ai_markup_percent" => &Features.ai_markup_percent_range/0,
     "ai_signup_grant_micros" => &Features.ai_signup_grant_micros_range/0
   }
   @settings Map.merge(@flags, @numbers)
@@ -89,7 +89,7 @@ defmodule StabileoAuth.Controllers.Admin.SettingsController do
       cloud_projects_limit: Features.cloud_projects_limit(),
       ai_service_enabled: Features.ai_service_enabled?(),
       ai_purchases_enabled: Features.ai_purchases_enabled?(),
-      ai_token_value_micros: Features.ai_token_value_micros(),
+      ai_markup_percent: Features.ai_markup_percent(),
       ai_signup_grant_micros: Features.ai_signup_grant_micros(),
       terms_version: Consents.terms_version()
     }

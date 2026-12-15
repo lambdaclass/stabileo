@@ -149,8 +149,8 @@ defmodule StabileoAi.RequestsTest do
   end
 
   describe "finish/4" do
-    test "charges the cost OpenRouter reported by the token value, once", %{account: account} do
-      {:ok, _} = Features.set_ai_token_value_micros(8_000)
+    test "charges the cost OpenRouter reported plus the markup, once", %{account: account} do
+      {:ok, _} = Features.set_ai_markup_percent(25)
       fund(account, 1_000_000)
       {:ok, started} = Requests.start(account, @params)
 
