@@ -481,7 +481,7 @@ export function profileToSectionFull(p: SteelProfile): {
       shape: familyToShape(p.family),
       tw: sheet, tf: sheet,
       ...(p.lip > 0 ? { t: p.lip * 1e-3, tl: sheet } : {}),
-      j: p.j != null ? p.j * 1e-8 : undefined,
+      j: p.j != null ? p.j * 1e-8 : (p.a * 1e-4 * sheet * sheet) / 3,
     };
   }
   return {
