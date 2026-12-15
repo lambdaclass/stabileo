@@ -19,6 +19,8 @@
   import { resultsStore } from '../../../lib/store';
   import { recheckStore } from '../../../lib/store/recheck.svelte';
   import { solveTimeHistory3D } from '../../../lib/engine/wasm-solver';
+  import { onMemberNodes } from '../../../lib/engine/eigen-mesh';
+  import type { Subdivision } from '../../../lib/model/edit/analysis-subdivision';
   import { errorText } from '../../../lib/utils/error-text';
   import { localizeEngineText, te } from '../../../lib/i18n/engine-text';
   import { timeHistoryRefusal } from '../../../lib/engine/dynamics/time-history-refusal';
@@ -35,7 +37,7 @@
   let {
     buildDynamicInput, disabled = false, onError, spectrumSa = null,
   }: {
-    buildDynamicInput: () => { input: any; densities: Map<number, number> };
+    buildDynamicInput: () => { input: any; densities: Map<number, number>; sub: Subdivision };
     disabled?: boolean;
     onError: (message: string | null) => void;
     /** The project's INPRES-CIRSOC 103 elastic spectrum, g, or null when the project has none. */
@@ -123,9 +125,9 @@
       // The spec run is the one saved, first: saving it is a model edit (`setDynamics`), and a
       // result stamped before it would read as stale the moment it is shown.
       save(JSON.stringify(spec));
-      const { input, densities } = buildDynamicInput();
+      const { input, densities, sub } = buildDynamicInput();
       const fields = timeHistoryInput(spec, densities, spectrumSa);
-      const res = solveTimeHistory3D({ solver: input, ...fields }) as TimeHistoryResult3D;
+      const res = onMemberNodes(solveTimeHistory3D({ solver: input, ...fields }) as TimeHistoryResult3D, sub);
       timeHistoryView.set(res, modelStore.modelVersion);
       if (!knownIssueResultDisposition(res).refused) recheckStore.noteSolved('timeHistory');
       const main = (['x', 'y', 'z'] as const).find((d) => spec.ground[d].source !== 'none') ?? 'x';
