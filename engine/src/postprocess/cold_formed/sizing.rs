@@ -130,7 +130,7 @@ pub struct SizingAlternative {
     pub cost_per_m: Option<f64>,
     pub status: CandidateStatus,
     /// The largest ratio over the evaluated checks of every member; absent when none was run,
-    /// null when unbounded.
+    /// null when unbounded or unreadable.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ratio: Option<f64>,
     pub governing_check: String,
@@ -227,6 +227,14 @@ fn member_for(template: &Map<String, Value>, g: &CfGeometry) -> Result<Cirsoc303
     serde_json::from_value(Value::Object(m)).map_err(|e| e.to_string())
 }
 
+fn deflection_data_ok(d: &ServiceDeflection) -> bool {
+    d.current_mm.is_finite()
+        && d.reference_ix_mm4 > 0.0
+        && d.limit_mm > 0.0
+        && d.weak_mm.is_finite()
+        && (d.weak_mm == 0.0 || d.reference_iy_mm4.is_some_and(|i| i > 0.0))
+}
+
 fn deflection_ratio(g: &CfGeometry, d: &ServiceDeflection, e: f64) -> Option<f64> {
     let gross = g.outline().ok()?.gross(g);
     let ix = match d.service_moment_knm {
@@ -251,8 +259,18 @@ pub fn size_member(input: &Cirsoc303SizingInput) -> Cirsoc303SizingResult {
     if input.members.is_empty() {
         return refused(msg("size.noMembers", &[]));
     }
-    if input.members.iter().filter_map(|m| m.deflection.as_ref()).any(|d| !(d.current_mm.is_finite() && d.reference_ix_mm4 > 0.0 && d.limit_mm > 0.0)) {
+    if input.members.iter().filter_map(|m| m.deflection.as_ref()).any(|d| !deflection_data_ok(d)) {
         return refused(msg("size.deflectionData", &[]));
+    }
+    let Some(first) = input.candidates.first() else {
+        return Cirsoc303SizingResult { chosen: None, alternatives: Vec::new(), held_by: Vec::new(), refused: None };
+    };
+    let mut checks: Vec<(Cirsoc303CheckInput, Option<&ServiceDeflection>)> = Vec::with_capacity(input.members.len());
+    for sm in &input.members {
+        match member_for(&sm.member, &first.geometry) {
+            Ok(member) => checks.push((Cirsoc303CheckInput { member, demands: sm.demands.clone() }, sm.deflection.as_ref())),
+            Err(e) => return refused(msg("size.memberData", &[("why", P::S(e))])),
+        }
     }
     let mut alternatives = Vec::with_capacity(input.candidates.len());
     let mut held_by: Vec<Msg> = Vec::new();
@@ -279,27 +297,27 @@ pub fn size_member(input: &Cirsoc303SizingInput) -> Cirsoc303SizingResult {
             alternatives.push(alt);
             continue;
         }
-        let mut ratio = 0.0f64;
-        let mut evaluated_fail = false;
+        let mut ratio: Option<f64> = None;
+        let mut worst_fail: Option<(f64, String, usize)> = None;
         let mut refusal: Option<Msg> = None;
         let mut held: Vec<Msg> = Vec::new();
         let mut deflection: Option<f64> = None;
         let mut deflection_unread = false;
-        for sm in &input.members {
-            let member = match member_for(&sm.member, &g) {
-                Ok(m) => m,
-                Err(e) => return refused(msg("size.memberData", &[("why", P::S(e))])),
-            };
-            let element = member.element_id;
-            let r = check_member(&Cirsoc303CheckInput { member, demands: sm.demands.clone() });
+        for (check, service) in checks.iter_mut() {
+            check.member.geometry = g;
+            let element = check.member.element_id;
+            let r = check_member(check);
             if let Some(why) = r.refused {
                 refusal = Some(why);
                 break;
             }
             for x in r.checks.iter().filter(|x| x.outcome.not_evaluated.is_none()) {
-                evaluated_fail |= !x.outcome.pass;
-                if x.outcome.ratio > ratio || x.outcome.ratio.is_nan() {
-                    ratio = x.outcome.ratio;
+                let v = x.outcome.ratio;
+                if !x.outcome.pass && worst_fail.as_ref().is_none_or(|(w, _, _)| v > *w || v.is_nan()) {
+                    worst_fail = Some((v, x.id.clone(), element));
+                }
+                if !ratio.is_some_and(f64::is_nan) && ratio.is_none_or(|r| v > r || v.is_nan()) {
+                    ratio = Some(v);
                     alt.governing_check = x.id.clone();
                     alt.governing_element = element;
                 }
@@ -314,8 +332,8 @@ pub fn size_member(input: &Cirsoc303SizingInput) -> Cirsoc303SizingResult {
                     }
                 }
             }
-            if let Some(d) = &sm.deflection {
-                match deflection_ratio(&g, d, member_e(&sm.member)) {
+            if let Some(d) = service {
+                match deflection_ratio(&g, d, check.member.e) {
                     Some(v) => deflection = Some(deflection.map_or(v, |w: f64| w.max(v))),
                     None => deflection_unread = true,
                 }
@@ -327,13 +345,16 @@ pub fn size_member(input: &Cirsoc303SizingInput) -> Cirsoc303SizingResult {
             alternatives.push(alt);
             continue;
         }
-        alt.ratio = Some(ratio).filter(|r| !r.is_nan());
+        alt.ratio = ratio;
         alt.deflection_ratio = deflection;
+        let over_one = ratio.filter(|r| !(*r <= 1.0)).map(|r| (r, alt.governing_check.clone(), alt.governing_element));
         let mut fails = true;
-        if evaluated_fail || !(ratio <= 1.0) {
-            alt.reasons.push(msg("size.fails", &[("check", P::M(check_title(&alt.governing_check))), ("ratio", P::N(ratio, 3))]));
-        } else if ratio > target {
-            alt.reasons.push(msg("size.overTarget", &[("ratio", P::N(ratio, 3)), ("target", P::N(target, 3))]));
+        if let Some((v, id, element)) = worst_fail.or(over_one) {
+            alt.reasons.push(msg("size.fails", &[("check", P::M(check_title(&id))), ("ratio", ratio_param(v))]));
+            alt.governing_check = id;
+            alt.governing_element = element;
+        } else if let Some(r) = ratio.filter(|r| *r > target) {
+            alt.reasons.push(msg("size.overTarget", &[("ratio", P::N(r, 3)), ("target", P::N(target, 3))]));
         } else {
             fails = false;
         }
@@ -368,10 +389,14 @@ pub fn size_member(input: &Cirsoc303SizingInput) -> Cirsoc303SizingResult {
     Cirsoc303SizingResult { chosen, alternatives, held_by, refused: None }
 }
 
-fn check_title(id: &str) -> Msg {
-    Msg { key: format!("check.c303.{}", id.trim_end_matches(|c: char| c.is_ascii_digit())), params: Map::new() }
+fn ratio_param(v: f64) -> P {
+    if v.is_finite() {
+        P::N(v, 3)
+    } else {
+        P::S("∞".into())
+    }
 }
 
-fn member_e(member: &Map<String, Value>) -> f64 {
-    member.get("E").and_then(Value::as_f64).filter(|e| *e > 0.0).unwrap_or(200000.0)
+fn check_title(id: &str) -> Msg {
+    Msg { key: format!("check.c303.{}", id.trim_end_matches(|c: char| c.is_ascii_digit())), params: Map::new() }
 }

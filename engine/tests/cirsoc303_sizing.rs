@@ -176,6 +176,19 @@ fn the_deflection_across_the_web_scales_with_the_weak_axis() {
     assert!((a.deflection_ratio.unwrap() - expected).abs() < 0.002 * expected);
     let unread = json!({ "currentMm": 12.0, "referenceIxMm4": 4.0e6, "weakMm": 5.0, "limitMm": 20.0 });
     let r = size_member(&input(json!([purlin(1, MU, unread)]), json!({}), candidates()));
-    assert!(r.alternatives.iter().filter(|a| a.status != CandidateStatus::Filtered).all(|a| a.status == CandidateStatus::Fails));
-    assert!(alt(&r, "200x80x30x2").reasons.iter().any(|m| m.key == "c303.size.deflectionUnread"));
+    assert!(r.alternatives.is_empty() && r.chosen.is_none());
+    assert_eq!(r.refused.map(|m| m.key).as_deref(), Some("c303.size.deflectionData"));
+}
+
+#[test]
+fn a_failing_section_names_the_check_that_fails() {
+    let r = size_member(&input(json!([purlin(1, MU, Value::Null)]), json!({}), candidates()));
+    let failing: Vec<_> = r.alternatives.iter().filter(|a| a.status == CandidateStatus::Fails).collect();
+    assert!(!failing.is_empty());
+    for a in failing {
+        let why = a.reasons.iter().find(|m| m.key == "c303.size.fails").expect("a failing section says why");
+        let named = why.params["check"]["key"].as_str().unwrap();
+        assert_eq!(named, format!("check.c303.{}", a.governing_check.trim_end_matches(|c: char| c.is_ascii_digit())), "{}", a.name);
+        assert!(a.ratio.unwrap() > 1.0, "{}", a.name);
+    }
 }
