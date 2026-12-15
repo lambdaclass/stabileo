@@ -1,8 +1,9 @@
 import type { BuildingSpec } from '../../pro/ai-building/spec';
 import { rcBeam, rcColumn, rcSlab } from './predimension';
+import { param, RULES } from './rules';
 
 /** Moderate seismicity and up (INPRES-CIRSOC 103 zones 2 to 4): where the books' seismic minimums apply. */
-export const isSeismic = (zone: number | undefined) => (zone ?? 0) >= 2;
+export const isSeismic = (zone: number | undefined) => (zone ?? 0) >= param(RULES.rcBeamSeismic, 'seismicZoneFrom');
 
 export interface BuildingSizes {
   column: { b: number; h: number };

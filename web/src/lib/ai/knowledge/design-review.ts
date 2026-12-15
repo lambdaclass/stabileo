@@ -2,7 +2,7 @@ import { axisLabelX, axisLabelY, type BuildingSpec } from '../../pro/ai-building
 import type { PlanBuildingSpec } from '../../pro/ai-building/plan-spec';
 import { isSeismic } from './building-sizes';
 import { rcSlab } from './predimension';
-import { RULES } from './rules';
+import { RULES, param } from './rules';
 
 export type DesignKind =
   | 'columnSlender' | 'columnSmall' | 'beamShallow' | 'beamNarrow' | 'slabThin' | 'spanLong'
@@ -35,8 +35,6 @@ interface Frame {
 }
 
 const TOL = 0.3;
-/** Farthest apart the expansion joints of a cast-in-place concrete building go, m. */
-const JOINT_SPACING_M = 50;
 const r2 = (v: number) => Math.round(v * 100) / 100;
 const ceil5 = (v: number) => Math.ceil(v * 20 - 1e-9) / 20;
 const sub = (p: XY, q: XY): XY => [p[0] - q[0], p[1] - q[1]];
@@ -193,16 +191,17 @@ function review(f: Frame, opts: DesignOptions): DesignFinding[] {
 
   let slender: { level: string; ratio: number; side: number } | undefined;
   const small = { at: new Set<string>(), side: Infinity, need: 0 };
-  const floor = opts.seismic ? 0.3 : 0.25;
+  const sim = RULES.rcColumnSimplified;
+  const floor = param(sim, opts.seismic ? 'seismicMinSideM' : 'minSideM');
   storeys.forEach((st, k) => {
     const same = f.cols.filter((c) => c.storey === k + 1);
     const clear = Math.max(0, st.h - (deepest.get(k + 1) ?? 0));
     for (const c of same) {
       const side = Math.min(c.b, c.h);
       const ratio = st.h / side;
-      if (ratio >= 20 && (!slender || ratio > slender.ratio)) slender = { level: st.name, ratio, side };
+      if (ratio >= param(RULES.rcColumnSlenderness, 'maxRatio') && (!slender || ratio > slender.ratio)) slender = { level: st.name, ratio, side };
       const pos = position(c, same);
-      const need = Math.max(floor, clear / (pos === 'corner' ? 8 : pos === 'edge' ? 9 : 10));
+      const need = Math.max(floor, clear / param(sim, `${pos}Divisor`));
       if (side < need - 1e-9) { small.at.add(`${r2(c.at[0])},${r2(c.at[1])}`); small.side = Math.min(small.side, side); small.need = Math.max(small.need, need); }
     }
   });
@@ -222,7 +221,7 @@ function review(f: Frame, opts: DesignOptions): DesignFinding[] {
     for (const w of f.walls) {
       if (w.storey !== k + 1 || w.t <= 0) continue;
       const ratio = clear / w.t;
-      if (ratio > 20 + 1e-9 && (!slenderWall || ratio > slenderWall.ratio)) slenderWall = { ratio, t: w.t, level: st.name };
+      if (ratio > param(RULES.rcWallSlender, 'maxClearOverThickness') + 1e-9 && (!slenderWall || ratio > slenderWall.ratio)) slenderWall = { ratio, t: w.t, level: st.name };
     }
   });
   if (slenderWall) out.push({ kind: 'wallSlender', rule: RULES.rcWallSlender.id, params: { t: r2(slenderWall.t), ratio: Math.round(slenderWall.ratio), level: slenderWall.level } });
@@ -232,16 +231,16 @@ function review(f: Frame, opts: DesignOptions): DesignFinding[] {
   let longest = 0;
   for (const line of beamLines(f.beams)) for (const s of lineSpans(line, f.cols, f.walls)) {
     longest = Math.max(longest, s.span);
-    const need = s.span / (s.ends === 2 ? 14 : s.ends === 1 ? 12 : 11);
+    const need = s.span / param(RULES.rcBeamMinimum, s.ends === 2 ? 'bothEndsDivisor' : s.ends === 1 ? 'oneEndDivisor' : 'freeDivisor');
     if (s.d < need - 1e-9 && (!shallow || need / s.d > shallow.need / shallow.h)) shallow = { h: s.d, span: s.span, need };
     if (opts.seismic && s.w > 0) {
       const ratio = s.span / s.w, index = (s.span * s.d) / (s.w * s.w);
-      if ((ratio > 25 + 1e-9 || index > 100 + 1e-9) && (!lanky || index > lanky.index)) lanky = { span: s.span, b: s.w, h: s.d, ratio, index };
+      if ((ratio > param(RULES.rcBeamSeismic, 'maxSpanOverWidth') + 1e-9 || index > param(RULES.rcBeamSeismic, 'maxSpanDepthOverWidthSquared') + 1e-9) && (!lanky || index > lanky.index)) lanky = { span: s.span, b: s.w, h: s.d, ratio, index };
     }
   }
   if (lanky) out.push({ kind: 'beamSeismic', rule: RULES.rcBeamSeismic.id, params: { b: r2(lanky.b), h: r2(lanky.h), span: r2(lanky.span), ratio: Math.round(lanky.ratio), index: Math.round(lanky.index) } });
   if (shallow) out.push({ kind: 'beamShallow', rule: RULES.rcBeamMinimum.id, params: { h: r2(shallow.h), span: r2(shallow.span), need: ceil5(shallow.need) } });
-  const minB = opts.seismic ? 0.25 : 0.2;
+  const minB = param(RULES.rcBeamMinimum, opts.seismic ? 'seismicMinWidthM' : 'minWidthM');
   const narrow = Math.min(Infinity, ...f.beams.filter((b) => !b.flat).map((b) => b.w));
   if (narrow < minB - 1e-9) out.push({ kind: 'beamNarrow', rule: RULES.rcBeamMinimum.id, params: { b: r2(narrow), need: minB } });
 
@@ -252,7 +251,7 @@ function review(f: Frame, opts: DesignOptions): DesignFinding[] {
   }
   if (thin) out.push({ kind: 'slabThin', rule: thin.partitions ? RULES.rcSlabPartitions.id : RULES.rcSlabThickness.id, params: { t: r2(thin.t), a: thin.a, b: thin.b, need: r2(thin.need) } });
 
-  if (longest > 10 + 1e-9) out.push({ kind: 'spanLong', rule: RULES.rcGridSpacing.id, params: { span: r2(longest) } });
+  if (longest > param(RULES.rcGridSpacing, 'maxSpanM') + 1e-9) out.push({ kind: 'spanLong', rule: RULES.rcGridSpacing.id, params: { span: r2(longest) } });
 
   for (const dir of ['x', 'y'] as const) {
     const at = f.walls.filter((w) => direction(w.a, w.b) === dir).map((w) => (dir === 'x' ? w.a[1] : w.a[0]));
@@ -269,9 +268,9 @@ function review(f: Frame, opts: DesignOptions): DesignFinding[] {
     if (loose.length) { out.push({ kind: 'wallStopsAbove', rule: RULES.rcWallsContinuous.id, params: { n: loose.length, level: storeys[k - 2]!.name } }); break; }
   }
 
-  if (storeys.length >= 3) {
+  if (storeys.length >= param(RULES.rcStoreyRegular, 'minStoreys')) {
     const typical = median(storeys.slice(1).map((x) => x.h));
-    if (storeys[0]!.h > 1.4 * typical + 1e-9) out.push({ kind: 'softStorey', rule: RULES.rcStoreyRegular.id, params: { h: r2(storeys[0]!.h), typical: r2(typical) } });
+    if (storeys[0]!.h > param(RULES.rcStoreyRegular, 'softRatio') * typical + 1e-9) out.push({ kind: 'softStorey', rule: RULES.rcStoreyRegular.id, params: { h: r2(storeys[0]!.h), typical: r2(typical) } });
   }
 
   const pts = [...f.cols.map((c) => c.at), ...f.walls.flatMap((w) => [w.a, w.b])];
@@ -280,9 +279,9 @@ function review(f: Frame, opts: DesignOptions): DesignFinding[] {
     const dx = Math.max(...xs) - Math.min(...xs), dy = Math.max(...ys) - Math.min(...ys);
     const width = Math.min(dx, dy), length = Math.max(dx, dy);
     const height = f.levels.at(-1)!.z - f.levels[0]!.z;
-    if (width > 0 && height / width >= 6) out.push({ kind: 'buildingSlender', rule: RULES.buildingSlenderness.id, params: { ratio: Math.round((height / width) * 10) / 10 } });
-    if (width > 0 && length / width > 4) out.push({ kind: 'planElongated', rule: RULES.buildingPlanAspect.id, params: { ratio: Math.round((length / width) * 10) / 10 } });
-    if (length > JOINT_SPACING_M) out.push({ kind: 'needsJoints', rule: RULES.buildingJoints.id, params: { length: Math.round(length), limit: JOINT_SPACING_M } });
+    if (width > 0 && height / width >= param(RULES.buildingSlenderness, 'maxHeightOverWidth')) out.push({ kind: 'buildingSlender', rule: RULES.buildingSlenderness.id, params: { ratio: Math.round((height / width) * 10) / 10 } });
+    if (width > 0 && length / width > param(RULES.buildingPlanAspect, 'maxLengthOverWidth')) out.push({ kind: 'planElongated', rule: RULES.buildingPlanAspect.id, params: { ratio: Math.round((length / width) * 10) / 10 } });
+    if (length > param(RULES.buildingJoints, 'maxLengthM')) out.push({ kind: 'needsJoints', rule: RULES.buildingJoints.id, params: { length: Math.round(length), limit: param(RULES.buildingJoints, 'maxLengthM') } });
   }
   return out;
 }

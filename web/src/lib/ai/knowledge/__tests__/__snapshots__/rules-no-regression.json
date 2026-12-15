@@ -4501,9 +4501,7 @@
       }
      }
     ],
-    "warnings": [
-     "steel.truss.transport.depth"
-    ]
+    "warnings": []
    },
    "optimized": [
     {

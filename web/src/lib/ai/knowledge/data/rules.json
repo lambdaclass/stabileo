@@ -227,13 +227,16 @@
         "chordFamily": "CFSHS",
         "chordMinHmm": 60,
         "webAreaRatio": 0.35,
-        "webMinHmm": 40
+        "webMinHmm": 40,
+        "wallSlendernessFactor": 1.4,
+        "eMPa": 200000
       },
       "units": {
         "minLeverM": "m",
         "fyMPa": "MPa",
         "chordMinHmm": "mm",
-        "webMinHmm": "mm"
+        "webMinHmm": "mm",
+        "eMPa": "MPa"
       },
       "byCode": {
         "cirsoc-301-2018": {
