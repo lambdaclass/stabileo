@@ -4,23 +4,29 @@
 
 Measuring advertising: which ads and channels bring accounts, whether those accounts use
 Stabileo, and what each one cost. Lives in `stabileo_marketing`; schemas in `stabileo_repo`.
-Clicks and the platforms' own attribution stay in Meta Ads Manager and Google Ads; Stabileo keeps
+Clicks and the platforms' own attribution stay in the ad platforms' own managers; Stabileo keeps
 what only it knows, the real accounts each campaign, ad set and ad brought and what they did, and
 the spend it needs to put a cost on them.
 
 ## Features
 
-- Advertising consent: the browser loads the Meta pixel and GTM, and writes the `stb_visit` cookie,
-  only after the person accepts advertising cookies; the banner appears only when tracking ids are
-  configured. Without consent nothing is stored on the device and nothing reaches Meta or Google.
+- Advertising consent: the browser loads the Meta, TikTok and X pixels and GTM, and writes the
+  `stb_visit` cookie, only after the person accepts advertising cookies; the banner appears only
+  when tracking ids are configured. Without consent nothing is stored on the device and nothing
+  reaches Meta, TikTok, X or Google. Withdrawing tells the loaded Meta and TikTok pixels and
+  GTM to stop, sends X nothing more and keeps its pixel, which has no call for a withdrawal,
+  from writing cookies again, and deletes every tracker's cookies. A `ttclid` or `twclid` is
+  kept whole or not at all, never cut.
 - Where each account came from (`signup_sources`): the UTM tags, `gclid`/`gbraid`/`wbraid`,
-  `fbclid`, `network`, referring host, landing page and first visit, sent with `/google/register`
+  `fbclid`, `ttclid`, `twclid`, `network`, referring host, landing page and first visit, sent with `/google/register`
   as `source`, with `trigger`, what asked for the account (`gate.<action>`, `register.<place>`,
   `account_button`, `link`). With consent they come from the `stb_visit` cookie (30 days); without
   it, from the page the sign-up happens on, kept in memory only. Saved in the sign-up's transaction
   (`config :stabileo_auth, :after_sign_up`); a source that does not validate is left out and never
-  costs the sign-up. Classified into `channel` (google, meta, search, social, referral, email,
-  direct, other), `paid` (nil when only `fbclid` says Meta) and `placement`.
+  costs the sign-up. Classified into `channel` (google, meta, tiktok, x, search, social, referral,
+  email, direct, other), `paid` (nil when only `fbclid` says Meta; true for a `ttclid` or a
+  `twclid`, which only ad clicks carry) and `placement`. TikTok and X are told apart by
+  `utm_source` (`tiktok`, `x`, `twitter`), by their click id alone, or by the referring host.
 - Activity: the first analysis, save and export of each account (`account_milestones`) and the days
   it used the app (`account_active_days`), posted by the app to `/activity`, recorded only while the
   account's `usage_analytics` consent is granted. A local file save happens in the browser alone, so
@@ -30,9 +36,22 @@ the spend it needs to put a cost on them.
   `consent: true` and the pixel id and token are configured, with the test event code when set. The
   pixel sends the same events with the same ids, so Meta counts each once. Email and account id go
   hashed (SHA-256), with the IP, user agent and `_fbp`/`_fbc`.
+- TikTok and X get the same two conversions, each only when its own settings are complete, as
+  one Oban job per platform. TikTok's Events API (`/open_api/v1.3/event/track/`, event source
+  `web`) takes `CompleteRegistration` and the custom `FirstSave` with the same event ids, the
+  hashed email and account id, the IP, user agent, `_ttp` and `ttclid`, and the test event code
+  when set. X's Conversions API (`/12/measurement/conversions/:pixel_id`, authenticated with the
+  pixel's `X-Pixel-Token`) takes one conversion per event configured in X Events Manager
+  (`X_SIGN_UP_EVENT_ID`, `X_FIRST_SAVE_EVENT_ID`), with the same id as `conversion_id`, the
+  hashed email, the IP, user agent and `twclid`. Their pixels send the same events
+  with the same ids. Both pixels load with their automatic reports off (TikTok's route changes;
+  X's clicks, form fields, data layer and dwell time).
 - Settings are deploy secrets: `META_PIXEL_ID`, `META_CAPI_ACCESS_TOKEN` (secret),
-  `META_CAPI_TEST_EVENT_CODE`, `GTM_CONTAINER_ID`. The admin site shows them read-only (the token
-  only as set or not), with the URL parameters to paste into every ad.
+  `META_CAPI_TEST_EVENT_CODE`, `GTM_CONTAINER_ID`, `TIKTOK_PIXEL_ID`,
+  `TIKTOK_EVENTS_ACCESS_TOKEN` (secret), `TIKTOK_TEST_EVENT_CODE`, `X_PIXEL_ID`,
+  `X_CONVERSIONS_ACCESS_TOKEN` (secret), `X_SIGN_UP_EVENT_ID`, `X_FIRST_SAVE_EVENT_ID`. A
+  malformed id counts as unset. The admin site shows them read-only (a token only as set or
+  not), with the URL parameters to paste into every ad.
 - Acquisition, from our database alone: per channel, trigger and campaign, the period's new accounts
   and how many solved, saved, exported and came back between days 1 and 7; each campaign opens into
   its ad sets and ads by UTM (`utm_campaign`, `utm_term`, `utm_content`). Days are Buenos Aires days.
@@ -60,7 +79,7 @@ the spend it needs to put a cost on them.
 
 | Table | Fields | Notes |
 |---|---|---|
-| `signup_sources` | `account_id` (unique), `channel`, `paid`, `utm_*`, `gclid`, `gbraid`, `wbraid`, `fbclid`, `network`, `referrer` (host), `landing_path`, `first_seen_at`, `trigger`, `placement` | One per account, written once |
+| `signup_sources` | `account_id` (unique), `channel`, `paid`, `utm_*`, `gclid`, `gbraid`, `wbraid`, `fbclid`, `ttclid`, `twclid`, `network`, `referrer` (host), `landing_path`, `first_seen_at`, `trigger`, `placement` | One per account, written once |
 | `account_milestones` | `account_id`, `kind` (`first_analysis`, `first_save`, `first_export`), `occurred_at` | Unique per account and kind |
 | `account_active_days` | `account_id`, `day` (Buenos Aires) | Unique per account and day |
 | `ad_spend` | `source` (`meta_api`, `manual`, `import`), `channel`, `campaign`, `ad_set` and `ad` (empty for the level above), `campaign_external_id`, `ad_set_external_id` and `ad_external_id` (the platform's ids, empty for a CSV or typed line), `day_from`, `day_to`, `amount` (decimal), `currency`, `impressions` and `clicks` (link clicks; nil for a CSV or typed line), `created_by_id` | Unique per source, level, span, currency and `ad_external_id` |
@@ -70,9 +89,9 @@ the spend it needs to put a cost on them.
 
 | Method | Path | Auth | Answer |
 |---|---|---|---|
-| `GET` | `/api/v1/marketing/tracking` | public | `{meta_pixel_id, gtm_container_id}`, cacheable 5 min |
+| `GET` | `/api/v1/marketing/tracking` | public | `{meta_pixel_id, gtm_container_id, tiktok_pixel_id, x_pixel_id, x_sign_up_event_id, x_first_save_event_id}` (X's events as `tw-<pixel>-<event>`), cacheable 5 min |
 | `POST` | `/api/v1/marketing/activity` | account | `{milestones?: [kind] (≤3), attribution?, page?}` → `{recorded: [kind]}`; 422 for anything but a short list of names; 429 past 30 a minute from one address |
-| `GET` | `/api/v1/admin/marketing/settings` | admin | `{meta_pixel_id, gtm_container_id, meta_capi_access_token: bool, meta_capi_test_event_code}` |
+| `GET` | `/api/v1/admin/marketing/settings` | admin | `{meta_pixel_id, gtm_container_id, meta_capi_access_token: bool, meta_capi_test_event_code, tiktok_pixel_id, tiktok_events_access_token: bool, tiktok_test_event_code, x_pixel_id, x_conversions_access_token: bool, x_sign_up_event_id, x_first_save_event_id}` |
 | `GET` | `/api/v1/admin/marketing/acquisition` | admin | `days` (1 to 366, 30) or `from`/`to`; `campaigns[].ad_sets[].ads[]`; every level and the totals carry `spend: [{currency, amount}]`, `impressions` and `clicks` (nil where no line has them); `totals.ads` counts only the accounts an ad brought |
 | `GET` | `/api/v1/admin/marketing/lifecycle` | admin | same period, optional `institution`; the definition of active in `min_days` (1 to 31, 2), `window` (1 to 90, 30) and `require` (a milestone, or none) → `daily[{date, signups, active}]`, `categories` (`new`, `active`, `occasional`, `dormant`, `never_returned`, `untracked`) on the last day, `definition`; 422 with `details.definition` |
 | `GET` | `/api/v1/admin/marketing/spend` | admin | `{data, meta}`; `source`, `channel`, `search` |
@@ -81,7 +100,7 @@ the spend it needs to put a cost on them.
 | `POST` | `/api/v1/admin/marketing/spend/import` | admin | `{csv, channel}` → `{lines}`; 422 with `details.csv`; audited as `ad_spend.import` |
 | `POST` | `/api/v1/admin/marketing/spend/sync` | admin | `{days}` (1 to 400) → 202, queues the Meta sync; 422 when it is not configured |
 
-`/google/register` (accounts) also takes `source` and `attribution` (`{consent, fbp, fbc}`); the
+`/google/register` (accounts) also takes `source` and `attribution` (`{consent, fbp, fbc, ttp, ttclid, twclid}`); the
 admin's `/users` rows carry `signup_source` and `milestones`, and `/users?channel=` filters by
 channel (`unknown` for accounts without a source). Auth does not read marketing tables: both go
 through `config :stabileo_auth, :admin_accounts, StabileoMarketing.AdminAccounts`.
@@ -99,16 +118,21 @@ Tracking ids are public. Activity is the signed-in account's own. Everything und
 
 ## Non-functional Requirements
 
-- Nothing is sent to Meta or Google without consent and the ids; the browser loads no tracker for
-  an automated browser, with the accounts feature off, inside the register page's editor frame, or
-  without ids; a tracker's failure never breaks a sign-up. The pixel and GTM never receive the URL
-  fragment, where a shared model lives.
-- Conversions API calls go through `StabileoMarketing.HttpClient` (`:httpc` with peer
-  verification), replaceable in tests. A 4xx other than 429 cancels the job; anything else retries.
+- Nothing is sent to Meta, TikTok, X or Google without consent and the ids; the browser loads no
+  tracker for an automated browser, with the accounts feature off, inside the register page's
+  editor frame, or without ids; a tracker's failure never breaks a sign-up. No pixel and no GTM
+  event ever receives the URL fragment, where a shared model lives: the TikTok and X pixels
+  report the address as they start, so they are not started, nor told anything, while it carries
+  one.
+- Conversion calls go through `StabileoMarketing.HttpClient` (`:httpc` with peer
+  verification), replaceable in tests. A 4xx other than 429 cancels the job; anything else
+  retries. TikTok answers a refusal with HTTP 200 and a `code` in the body: 0 and 20001 are
+  sent, 40100 (too many calls) and codes outside 40000 to 49999 retry, any other 4xxxx cancels.
 
 ## Dependencies
 
-`stabileo_auth` (sign-up hook, admin plug, consents), Oban, Meta Conversions API.
+`stabileo_auth` (sign-up hook, admin plug, consents), Oban, Meta Conversions API, TikTok Events
+API, X Conversions API.
 
 ## Demo Data
 
@@ -119,6 +143,9 @@ None: the seeds create no sources.
 | Scenario | Expected |
 |---|---|
 | Sign-up from a Meta ad with consent, pixel and token configured | Source row (meta, paid, campaign), one `CompleteRegistration` job with the account id, hashed email, fbp/fbc; no token in the args |
+| Sign-up from a TikTok or an X ad with consent and that platform's settings | Source row (tiktok or x, paid, click id), one job for that platform alone with the account's hashed id as the event or conversion id; no token in the args |
+| Sign-up with every platform set | One job each for Meta, TikTok and X |
+| X without an event id for the conversion | No X job |
 | Sign-up without advertising consent | Source row kept, no job |
 | Sign-up without pixel or token | Source row (direct), no job |
 | A source that does not validate, a NUL in a cookie | The account is created; the field is cut or dropped |
