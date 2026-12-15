@@ -54,6 +54,7 @@
     </span>
   </button>
 
+{#if !uiStore.is3DWorkspace}
   <button
     class="mv-opt"
     class:on={mode === 'nodes'}
@@ -66,6 +67,7 @@
       <em>{t('move.nodesWhat')}</em>
     </span>
   </button>
+  {/if}
 
   {#if mode === 'nodes'}
     <!--

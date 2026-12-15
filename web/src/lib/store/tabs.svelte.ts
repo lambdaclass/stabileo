@@ -10,7 +10,7 @@ import { viewVisibility } from './view-state.svelte';
 import type { ModelSnapshot, SnapshotKind } from './history.svelte';
 import { dsmStepsStore } from './dsmSteps.svelte';
 import { fmStepsStore } from './fmSteps.svelte';
-import { onProjectOpened, noteBasicSelfWeightRuleIfNeeded } from './file';
+import { onProjectOpened, noteBasicSelfWeightRuleIfNeeded, storedProjectSnapshot } from './file';
 import type { DiagramType } from './results.svelte';
 import type { Tool, SelectMode, ElementColorMode } from './ui.svelte';
 import type { ViewportPresentation3D } from '../geometry/coordinate-system';
@@ -18,8 +18,12 @@ import { t, isDefaultName } from '../i18n';
 import { hydrateProjectProvenance } from './project-provenance';
 import { seedProStarterLibrary } from '../pro/pro-starter-library';
 import { whatIf } from './whatif.svelte';
+import { resetSwitchBackup } from './switch-2d';
+import { viewBase, type ViewBase } from './view-base.svelte';
+import { modeLock } from './mode-lock.svelte';
 import { deskUi, type DeskViewState } from './design-desk-ui.svelte';
 import { designDrafts, type DraftsState } from './design-drafts.svelte';
+import { bridgeUi, type BridgeTabState } from './bridge.svelte';
 import { tp } from '../i18n';
 
 /**
@@ -106,6 +110,14 @@ export interface TabState {
   cameraPosition3D: { x: number; y: number; z: number };
   cameraTarget3D: { x: number; y: number; z: number };
   design?: DesignTabState;
+  /** Bridge mode's spec being edited in this tab; absent, the tab starts a fresh one. */
+  bridge?: BridgeTabState;
+  /** The cut or projection this plane model was taken as, for the banner that says so. */
+  simplified2D?: typeof uiStore.simplified2DStats;
+  /** The tab's own model while it shows a reduced view of it (PRO in Basic, 3D in 2D). */
+  viewBase?: ViewBase;
+  /** Held in its mode: switching asks first. */
+  modeLocked?: boolean;
 }
 
 let tabIdCounter = 0;
@@ -134,6 +146,9 @@ function createTabManager() {
       // Explore started from — the one the user built.
       modelSnapshot: whatIf.baseline ?? modelStore.snapshot(),
       analysisMode: uiStore.analysisMode,
+      simplified2D: uiStore.is3DWorkspace ? null : uiStore.simplified2DStats,
+      viewBase: viewBase.current ?? undefined,
+      modeLocked: modeLock.locked || undefined,
       viewportPresentation3D: whatIf.baseline?.presentation3D ?? uiStore.viewportPresentation3D,
       // Results visualization
       diagramType: resultsStore.diagramType,
@@ -198,6 +213,7 @@ function createTabManager() {
         drafts: designDrafts.capture(),
         selectedElements: [...uiStore.selectedElements].sort((a, b) => a - b),
       },
+      bridge: bridgeUi.capture(),
     };
   }
 
@@ -229,9 +245,15 @@ function createTabManager() {
       /* The flexibility wizard describes one tab's model; it does not follow a switch. */
       fmStepsStore.clear();
       uiStore.resetSession();
+      // The 3D original a cut was taken from belongs to the tab it was cut in, never to the next one.
+      resetSwitchBackup();
+      uiStore.simplified2DMode = !!state.simplified2D && !!state.viewBase;
+      uiStore.simplified2DStats = state.simplified2D ?? null;
+      viewBase.adopt(state.viewBase);
+      modeLock.locked = !!state.modeLocked;
 
       // Restore model
-      modelStore.restore(state.modelSnapshot);
+      modelStore.restore(storedProjectSnapshot(state.modelSnapshot, state.analysisMode));
       modelStore.announceNewProject();
       // Each tab is its own project, so its emission list and hand-edit set travel with it.
       // Not done by `restore()`, which is also the undo path — see project-provenance.ts.
@@ -271,7 +293,7 @@ function createTabManager() {
       uiStore.showAxes = state.showAxes;
 
       // Restore per-tab visualization config — 3D
-      uiStore.renderMode3D = state.renderMode3D;
+      uiStore.renderMode3D = state.renderMode3D === 'physical' ? 'sections' : state.renderMode3D;
       uiStore.momentStyle3D = state.momentStyle3D;
       uiStore.cameraMode3D = state.cameraMode3D;
       uiStore.showGrid3D = state.showGrid3D;
@@ -304,6 +326,7 @@ function createTabManager() {
       // Design's own view of this project, and the members selected in it.
       deskUi.restore(state.design?.desk, reopenDesign);
       designDrafts.restore(state.design?.drafts);
+      bridgeUi.restore(state.bridge);
       const picked = (state.design?.selectedElements ?? []).filter((id) => modelStore.elements.has(id));
       if (picked.length > 0) uiStore.setSelection(new Set(), new Set(picked), true);
 
@@ -506,6 +529,9 @@ function createTabManager() {
       /* The flexibility wizard describes one tab's model; it does not follow a switch. */
       fmStepsStore.clear();
       uiStore.resetSession();
+      resetSwitchBackup();
+      modeLock.locked = false;
+      bridgeUi.restore(undefined);
       announce();
     },
 
@@ -543,6 +569,12 @@ function createTabManager() {
     closeTab(id: string): void {
       if (tabs.length <= 1) return; // can't close last tab
       if (!confirm(t('tabs.closeConfirm'))) return;
+      this.discardTab(id);
+    },
+
+    /** Drop a tab nothing was done in yet, without asking. */
+    discardTab(id: string): void {
+      if (tabs.length <= 1) return;
 
       const idx = tabs.findIndex(t => t.id === id);
       if (idx === -1) return;
@@ -558,6 +590,12 @@ function createTabManager() {
         restoreState(tabs[newIdx]);
         queueMicrotask(() => { _tabSwitching = false; });
       }
+    },
+
+    /** The mode a tab not on screen comes back in. */
+    setStoredMode(id: string, analysisMode: TabState['analysisMode']): void {
+      if (id === activeTabId) return;
+      tabs = tabs.map((t) => (t.id === id ? { ...t, analysisMode } : t));
     },
 
     /** Rename a tab */
@@ -610,6 +648,60 @@ function createTabManager() {
       const updated = [...tabs];
       updated[idx] = captureCurrentState();
       tabs = updated;
+    },
+
+    /** Open a model in a new tab of its own, in the mode given, keeping this tab as it is. */
+    openCopy(name: string, snapshot: ModelSnapshot, analysisMode: TabState['analysisMode']): void {
+      _tabSwitching = true;
+      const base = captureCurrentState();
+      const updated = [...tabs];
+      const idx = updated.findIndex((tab) => tab.id === activeTabId);
+      if (idx !== -1) updated[idx] = base;
+      const copy: TabState = {
+        ...base,
+        id: generateTabId(),
+        name,
+        modelSnapshot: snapshot,
+        analysisMode,
+        diagramType: 'none',
+        hadResults: false,
+        undoStack: [],
+        redoStack: [],
+        undoKinds: [],
+        redoKinds: [],
+        detailingRef: undefined,
+        design: undefined,
+        viewBase: undefined,
+        modeLocked: undefined,
+        simplified2D: null,
+      };
+      tabs = [...updated, copy];
+      activeTabId = copy.id;
+      restoreState(copy);
+      queueMicrotask(() => { _tabSwitching = false; });
+    },
+
+    /** A copy of the tab on screen with another model, added after the others; the tab on screen stays. */
+    keepCopy(name: string, snapshot: ModelSnapshot, analysisMode: TabState['analysisMode'], simplified2D: TabState['simplified2D'] = null): void {
+      const shown = captureCurrentState();
+      tabs = [...tabs, {
+        ...shown,
+        id: generateTabId(),
+        name,
+        modelSnapshot: snapshot,
+        analysisMode,
+        diagramType: 'none',
+        hadResults: false,
+        undoStack: [],
+        redoStack: [],
+        undoKinds: [],
+        redoKinds: [],
+        detailingRef: undefined,
+        design: undefined,
+        viewBase: undefined,
+        modeLocked: undefined,
+        simplified2D,
+      }];
     },
 
     /** Open stored tabs after the current ones, leaving the active tab as it is. */

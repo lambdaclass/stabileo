@@ -1,0 +1,37 @@
+import type { Strings } from './strings-en';
+import { card } from './card';
+
+export const de: Strings = {
+  ...card.de,
+  citation: '“, Verfahren und Beispiel aus',
+  referenceLabel: 'Gegen den kontinuierlichen Kragarm und eine unabhängige Umsetzung',
+  noPublished: 'Der Aufsatz gibt seine numerische Anwendung nur in Abbildungen an; hier wird kein Wert daraus abgelesen.',
+  ideaHeading: 'Was der Aufsatz zeigt',
+  idea: 'Die Gesamtbeschleunigung eines Geschosses ist die Summe der Gesamtbeschleunigungen aller Eigenformen, und die weggelassenen Eigenformen stehen nicht still: Die hohen bewegen sich starr mit dem Boden. Pozzi und Der Kiureghian fügen diesen starren Anteil über das Residuum r = 1 − Σφᵢ Γᵢ der beibehaltenen Eigenformen wieder hinzu, Gl. (9), korreliert mit jeder modalen Antwort, Gl. (18). Ohne ihn sagt eine modale Kombination dort, wo das Tragwerk den Boden berührt, Beschleunigung null voraus; mit ihm bewegt sich der Fuß genau mit dem Boden.',
+  modelHeading: 'Der Kragarm',
+  model: 'Ein gleichförmiger Kragarm von 50 m Länge mit 1 t/m und EI so gewählt, dass T₁ = 1 s, wie im Aufsatz; 200 Elemente mit konzentrierten horizontalen Massen im 2D-Löser der Produktion, fünfzig Eigenformen. Seine ersten zwanzig Eigenfrequenzen stimmen auf 0,05 % mit dem kontinuierlichen Balken (Anhang A) überein.',
+  inputHeading: 'Die Erregung',
+  input: 'Unser Bemessungsspektrum: maximale Bodenbeschleunigung 4 m/s², ansteigend auf 10 m/s² zwischen 0,04 und 0,15 s, konstant bis 0,4 s, dann mit 1/T abfallend, 5 % Dämpfung. Die kompatible Spektraldichte ergibt sich aus zehn Iterationen der Spektrumanpassung; das Spektrum der Gesamtbeschleunigung enthält die im Aufsatz zitierte Korrektur von Sadek et al.',
+  resultHeading: 'Was wir erhalten',
+  result: 'Nahe dem Fuß (2,5 m Höhe) ergibt CQC mit starrem Anteil {r3} m/s² mit drei Eigenformen und {r50} mit fünfzig; ohne ihn {c3} und {c50}. SRSS mit starrem Anteil wird mit mehr Eigenformen schlechter, weil die vielen hohen Eigenformen, die es als unabhängig behandelt, in Wahrheit alle mit dem Boden korreliert sind.',
+  tryHeading: 'Ausprobieren',
+  try: 'Ändern Sie die Anzahl der Eigenformen und die Regel und beobachten Sie das Profil nahe dem Fuß.',
+  tryOne: 'Eine Eigenform',
+  tryNoRigid: 'CQC ohne starren Anteil',
+  tryStiff: 'Steiferer Kragarm (T₁ = 0,5 s)',
+  checksHeading: 'Prüfungen',
+  checks: 'Eigenfrequenzen der Produktion gegen den kontinuierlichen Kragarm und effektive Masse von fünfzig Eigenformen ({n} Prüfungen, größte Abweichung {max}). Die kompatible Spektraldichte, die Korrelationen der Gl. (16) und Gl. (18) in vier Höhen für 1 bis 50 Eigenformen stimmen auf 10⁻⁹ mit einer unabhängigen Python-Umsetzung ohne Abhängigkeiten überein. Am Fuß liefert die Regel bei jeder Anzahl von Eigenformen genau die Bodenbeschleunigung.',
+  scopeHeading: 'Umfang',
+  limitations: [
+    'Spektrum und Ergebnisse des Aufsatzes liegen nur als Abbildungen vor; unser Spektrum hat dieselbe Form, nicht dieselben Zahlen.',
+    'Die einfache Regel der Gl. (18); die Fassung mit Spitzenfaktoren, Gl. (15), und der Vergleich mit Zeitverläufen werden nicht nachgerechnet.',
+    'Fünfzig Eigenformen eines Modells mit 200 Elementen statt der geschlossenen Eigenformen des kontinuierlichen Balkens.',
+  ],
+  run: 'Live neu berechnen', stop: 'Stopp', restart: 'Neu starten', running: 'Berechnung läuft…',
+  replay: 'Vorberechnete Wiedergabe (derselbe Löser)', live: 'Live-Ergebnis (Produktions-WASM)', error: 'Die Live-Berechnung ist fehlgeschlagen',
+  modes: 'Eigenformen', rule: 'Regel', period: 'Erste Periode', mode: 'Angezeigte Eigenform',
+  rules: { cqcRigid: 'CQC + starr', cqc: 'CQC', srssRigid: 'SRSS + starr', srss: 'SRSS' },
+  viewer: 'Maximale Geschossbeschleunigung am Produktionsmodell', viewNote: 'Der Kragarm mit der Eigenform, mit dem Schieberegler wachsend; die Farbe ist die maximale Geschossbeschleunigung der gewählten Regel in m/s².',
+  step: 'Amplitude',
+  pfaAxis: 'Maximale Beschleunigung · m/s²', heightAxis: 'Höhe · m', frequencies: 'Eigenfrequenzen der ersten Eigenformen · Hz',
+};

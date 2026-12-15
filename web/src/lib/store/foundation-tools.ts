@@ -8,6 +8,7 @@ import { modelStore } from './model.svelte';
 import { collectNodeReactions } from './detailing-footing-inputs';
 import { serviceGravity } from '../engine/detailing/service-reaction';
 import { findProfile } from '../model/geotechnical';
+import { soilOf } from './rc-sheets-footings';
 import { presizeFooting, type PresizeNote, type Presized } from '../model/foundation/presize';
 import { pileCapacity } from '../model/foundation/piles';
 import { planHalf } from '../model/building/build-on-grid';
@@ -38,7 +39,8 @@ export function presizeModelFootings(ids?: number[]): PresizeOutcome[] {
     }
     if (missing) { out.push({ id: f.id, name: f.name, refused: 'noService' }); continue; }
     const profile = findProfile(modelStore.model.geotechnical, f.soilProfileId);
-    const allowable = profile?.bearing.kind === 'allowablePressure' ? profile.bearing.allowableBearingKPa : null;
+    // The sheets' soil: the profile's allowable pressure, else the presumed one of the design data.
+    const allowable = soilOf(f.soilProfileId ?? null)?.allowable ?? null;
     let pile: { capacity: number; diameter: number; length: number } | undefined;
     if (f.kind === 'pileCap') {
       if (!profile?.strata?.length) { out.push({ id: f.id, name: f.name, refused: 'noStrata' }); continue; }

@@ -203,7 +203,7 @@
   figcaption { font-size: 0.72rem; color: var(--st-text-2); line-height: 1.35; margin-top: 2px; }
   .ax-actions { display: flex; gap: 8px; flex: none; }
   .ax-btn { padding: 6px 14px; white-space: nowrap; }
-  .ax-btn.primary { background: var(--st-interactive); border-color: var(--st-interactive); color: var(--st-text-on-accent); }
+  .ax-btn.primary { background: var(--st-blue); border-color: var(--st-blue); color: var(--st-text-on-accent); }
   @media (max-width: 640px) {
     .ax-overlay { padding: 8px; }
     .ax-body { grid-template-columns: 1fr; }

@@ -484,3 +484,15 @@ fn a_spectral_analysis_on_the_modes_found_without_condensing_is_the_one_on_the_c
         }
     }
 }
+
+#[test]
+fn with_condensed_mass_range_restores_state_after_panic() {
+    let panicked = std::panic::catch_unwind(|| {
+        with_condensed_mass_range(|| panic!("intentional"));
+    });
+    assert!(panicked.is_err());
+    let model = slab_on_columns();
+    let before = uncondensed_solves();
+    let _ = solve_modal_3d(&model, &densities(), 6).unwrap();
+    assert!(uncondensed_solves() > before);
+}

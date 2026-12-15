@@ -1,3 +1,4 @@
+import { formatSubstitutionOperand } from '../../../codes/cirsoc301/resistance-traces';
 import type { ConcurrentSectionDemand } from '../../concurrent-demand';
 /**
  * Verificacion de elementos de acero segun CIRSOC 301-2018 — the app's boundary to the engine.
@@ -67,7 +68,7 @@ export interface SteelNotEvaluated {
 
 /** A limit state left out, with the check it belongs to. */
 export interface SteelCheckNotEvaluated extends SteelNotEvaluated {
-  check: 'tension' | 'compression' | 'flexureZ' | 'flexureY' | 'shear' | 'shearWeak' | 'interaction';
+  check: 'tension' | 'compression' | 'flexureZ' | 'flexureY' | 'shear' | 'shearWeak' | 'interaction' | 'slenderness';
 }
 
 /**
@@ -104,7 +105,11 @@ export type SteelLoadHeight =
 // Types & Interfaces
 // ---------------------------------------------------------------------------
 
+/** The specification the member checker applies (`cirsoc301_check.rs` `Spec`). Absent: CIRSOC 301-2018. */
+export type SteelSpec = 'cirsoc301-2018' | 'aisc360-22';
+
 export interface SteelDesignParams {
+  spec?: SteelSpec;
   Fy: number;    // tension de fluencia (MPa)
   Fu: number;    // tension de rotura (MPa)
   E: number;     // modulo de elasticidad (MPa)
@@ -171,6 +176,12 @@ export interface SteelDesignParams {
   loadPosition?: 'web' | 'topFlange';
   /** Modulo de elasticidad transversal G (MPa). Ausente => 77 200 MPa (A.3.5). */
   G?: number;
+  /** Acciones dinamicas fuera del viento (D.1, E.2): los limites de esbeltez bajan a 250 y 150. Ausente => ninguna, y el calculo lo dice. */
+  dynamicActions?: boolean;
+  /** Dimensionada por una traccion que otras combinaciones invierten: E.2 no le pide el limite de compresion. */
+  sizedByTension?: boolean;
+  /** Cable o barra redonda maciza pretensada para que no salga de traccion: D.1 no le pide limite. */
+  pretensioned?: boolean;
   /** Elementos comprimidos para Q (§E.7), si se quieren dar explicitamente en vez de derivarlos. */
   compressionElements?: CompressionElement[];
   /**
@@ -330,8 +341,22 @@ export interface SteelShearResult {
   notEvaluatedMessage?: EngineMessage;
 }
 
+/** kL/r against D.1 (tension, 300 or 250) or E.2 (compression, 200 or 150). */
+export interface SteelSlendernessResult {
+  KLr: number;
+  limit: number;
+  ratio: number;
+  status: SteelStatus;
+  steps: string[];
+  messages: EngineMessage[];
+  clauseRef?: string;
+  notEvaluated?: string;
+  notEvaluatedMessage?: EngineMessage;
+}
+
 export interface SteelInteractionResult {
-  equation: 'H1-1a' | 'H1-1b';
+  /** H1-1a/b, or H2 for a single angle (principal axes). */
+  equation: 'H1-1a' | 'H1-1b' | 'H2';
   value: number;   // <= 1.0 verifica
   ratio: number;
   status: SteelStatus;
@@ -373,6 +398,8 @@ export interface SteelVerification {
   /** §G.6 on the flanges (I, channel), when the member carries weak-axis shear. */
   shearWeak?: SteelShearResult;
   interaction?: SteelInteractionResult;
+  /** D.1 or E.2, under the axial force the demand carries. Absent without axial force or where the code waives it. */
+  slenderness?: SteelSlendernessResult;
   overallStatus: SteelStatus;
   /** The limit states the checks left out under load, each with its check (`steelNotEvaluated`). */
   notEvaluated?: SteelCheckNotEvaluated[];
@@ -399,6 +426,7 @@ export interface SteelVerification {
     compression?: { comboId: number; comboName: string; t: number };
     flexureY?: { comboId: number; comboName: string; t: number };
     shearWeak?: { comboId: number; comboName: string; t: number };
+    slenderness?: { comboId: number; comboName: string; t: number };
     flexure?: { comboId: number; comboName: string };
     shear?: { comboId: number; comboName: string };
     axial?: { comboId: number; comboName: string };
@@ -449,7 +477,7 @@ export function renderEs(m: EngineMessage): string {
     const v = m.params![name];
     if (v === undefined || v === null) return whole;
     if (typeof v === 'object') return renderEs(v as EngineMessage);
-    return typeof v === 'number' ? fmtNum(v) : String(v);
+    return typeof v === 'number' ? (formatSubstitutionOperand(m.key, name, v) ?? fmtNum(v)) : String(v);
   });
 }
 
@@ -532,7 +560,8 @@ function common(c: EngineCheck): Common {
     ratio: c.ratio,
     // The engine decides pass or fail; a pass near the limit reads `warn` as on every surface. A
     // check it refused under load is held: no capacity was computed, so nothing passes or fails.
-    status: ne && c.demand > 0 ? 'held' : c.pass ? (utilizationStatus(c.ratio) === 'warn' ? 'warn' : 'ok') : 'fail',
+    // H.1 refused reports no demand of its own, so a refusal that did not pass is the load.
+    status: ne && (c.demand > 0 || !c.pass) ? 'held' : c.pass ? (utilizationStatus(c.ratio) === 'warn' ? 'warn' : 'ok') : 'fail',
     steps: messages.map(renderEs),
     messages,
     clauseRef: c.clause,
@@ -568,7 +597,7 @@ function tensionOf(c: EngineCheck, p?: SteelDesignParams): SteelTensionResult {
   const r: SteelTensionResult = { Pu: c.demand, phiPn: c.capacity, ...common(c) };
   // The model's end-connection refusal keeps its Spanish sentence in the log (the UI reads the message).
   const legacy = p?.tensionConnection?.refused;
-  if (legacy && r.notEvaluatedMessage?.key.startsWith('c301.refuse.end')) {
+  if (legacy && /^(c301|a360)\.refuse\.end/.test(r.notEvaluatedMessage?.key ?? '')) {
     r.notEvaluated = legacy;
     r.steps = r.steps.map((x) => (x.includes(renderEs(r.notEvaluatedMessage!)) ? `  NO EVALUADO — ${legacy}` : x));
   }
@@ -639,8 +668,12 @@ function weakShearOf(p: SteelDesignParams, VuWeak: number | undefined, trace = t
   return { axis: 'weak', Vu: w.Vu, phiVn: w.phiVn, Cv: w.Cv, ratio: w.ratio, status, steps: trace ? w.messages.map(renderEs) : [], messages: trace ? w.messages : [], clauseRef: 'G.6' };
 }
 
+function slendernessOf(c: EngineCheck): SteelSlendernessResult {
+  return { KLr: c.demand, limit: c.capacity, ...common(c) };
+}
+
 function interactionOf(c: EngineCheck): SteelInteractionResult {
-  const equation = c.clause === 'H.1.1a' ? 'H1-1a' : 'H1-1b';
+  const equation = c.clause === 'H.2' || c.clause === 'H2' ? 'H2' : c.clause === 'H.1.1a' || c.clause === 'H1-1a' ? 'H1-1a' : 'H1-1b';
   return { equation, value: c.ratio, ...common(c) };
 }
 
@@ -816,18 +849,19 @@ function verifyOnce(input: SteelVerificationInput, params: SteelDesignParams, tr
   const shear: SteelShearResult = { ...shearOf(r.shear), axis: 'strong' };
   const interaction = r.interaction && interactionOf(r.interaction);
   const shearWeak = weakShearOf(params, input.VuWeak, trace);
+  const slenderness = r.slenderness && slendernessOf(r.slenderness);
 
   const steps = [...header];
-  for (const c of [tension, compression, flexureZ, flexureY, shear, shearWeak, interaction]) {
+  for (const c of [tension, compression, flexureZ, flexureY, shear, shearWeak, interaction, slenderness]) {
     if (trace && c) steps.push(...c.steps, '');
   }
   // The verdict of the checks (`steelVerdict`): a proven failure, a hold where a check was refused
   // under load, else the passes by band. §G.6 (app-side) can only lower it.
-  const parts = { tension, compression, flexureZ, flexureY, shear, shearWeak, interaction };
+  const parts = { tension, compression, flexureZ, flexureY, shear, shearWeak, interaction, slenderness };
   const overallStatus = steelVerdict(parts);
   const notEvaluated = steelNotEvaluated(parts);
   if (trace && notEvaluated.length) {
-    const word: Record<string, string> = { tension: 'tracción', compression: 'compresión', flexureZ: 'flexión, eje fuerte', flexureY: 'flexión, eje débil', shear: 'corte', shearWeak: 'corte, eje débil', interaction: 'interacción' };
+    const word: Record<string, string> = { tension: 'tracción', compression: 'compresión', flexureZ: 'flexión, eje fuerte', flexureY: 'flexión, eje débil', shear: 'corte', shearWeak: 'corte, eje débil', interaction: 'interacción', slenderness: 'esbeltez' };
     steps.push(`Estados límite no evaluados: ${notEvaluated.map((n) => `${n.clause || '—'} (${word[n.check]})`).join(', ')}. El miembro no se da por verificado.`);
   }
   if (trace) steps.push(steelResultLine(overallStatus));
@@ -841,6 +875,7 @@ function verifyOnce(input: SteelVerificationInput, params: SteelDesignParams, tr
     { name: 'SHEAR', result: shear },
     { name: 'SHEAR_WEAK', result: shearWeak },
     { name: 'INTERACTION', result: interaction },
+    { name: 'SLENDERNESS', result: slenderness },
   ];
   for (const check of checks) {
     if (!check.result) continue;
@@ -862,7 +897,7 @@ function verifyOnce(input: SteelVerificationInput, params: SteelDesignParams, tr
 
   return {
     elementId, Nu, Muy, Muz, Vu,
-    tension, compression, flexureZ, flexureY, shear, ...(shearWeak ? { shearWeak } : {}), interaction,
+    tension, compression, flexureZ, flexureY, shear, ...(shearWeak ? { shearWeak } : {}), interaction, ...(slenderness ? { slenderness } : {}),
     overallStatus,
     ...(notEvaluated.length ? { notEvaluated } : {}),
     diagnostics: diags.length > 0 ? diags : undefined,

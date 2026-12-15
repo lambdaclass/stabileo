@@ -1,5 +1,6 @@
 <script lang="ts">
   import ToolGlyph from './ToolGlyph.svelte';
+  import IdsToggle from '../IdsToggle.svelte';
   import { uiStore } from '../../lib/store';
   import { t } from '../../lib/i18n';
   import UnitInput from '../UnitInput.svelte';
@@ -15,6 +16,7 @@
   ];
 </script>
 
+<IdsToggle kind="nodes" look="bar" />
 <button
   class="ft-opt-btn ft-primary"
   class:active={uiStore.nodeMode === 'create'}
@@ -116,9 +118,9 @@
   }
 
   .ft-opt-btn.active {
-    background: var(--st-accent);
+    background: var(--st-accent-fill);
     border-color: var(--st-danger);
-    color: white;
+    color: var(--st-text-on-accent);
   }
 
   .ft-opt-btn.glyph .jg {

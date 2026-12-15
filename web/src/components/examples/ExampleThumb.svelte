@@ -44,5 +44,5 @@
   .load { stroke-width: 1.5; }
   .diagram { fill: none; stroke: var(--lp-accent, #e5482a); stroke-width: 3; }
   .cell { fill: var(--lp-accent, #e5482a); }
-  .column { fill: var(--fg, #eee); }
+  .column { fill: var(--fg, var(--st-text)); }
 </style>

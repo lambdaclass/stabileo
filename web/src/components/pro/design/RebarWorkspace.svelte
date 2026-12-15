@@ -28,7 +28,7 @@
   import { detailingStore } from '../../../lib/store/detailing.svelte';
   import { detailingAuthor } from '../../../lib/store/detailing-author.svelte';
   import { openRebar3D } from '../../../lib/store/rebar-open';
-  import { rebarWorkspace, SOLID_KINDS } from '../../../lib/store/rebar-workspace.svelte';
+  import { rebarWorkspace, selectedWorkspaceStatus, selectedTorsionUnevaluated, SOLID_KINDS } from '../../../lib/store/rebar-workspace.svelte';
   import { filterScene, summariseScene, type SceneFilter } from '../../../lib/engine/detailing/scene-model';
   import { projectPhysicalFrame } from '../../../lib/store/physical-frame';
   import { membersFromModel } from '../../../lib/engine/detailing/member-geometry';
@@ -168,11 +168,10 @@
    * "no member matches" and must show nothing, and that distinction is the one a filter UI
    * gets wrong by default.
    */
-  const statusElementIds = $derived.by(() => {
+  const visibleStatuses = $derived.by(() => {
     if (!report || rebarWorkspace.statusFilter.length === 0) return null;
     return report.entries
-      .filter((e) => rebarWorkspace.statusFilter.includes(e.status))
-      .map((e) => e.elementId);
+      .filter((e) => rebarWorkspace.statusFilter.includes(e.status));
   });
 
   /**
@@ -183,7 +182,10 @@
    * component cannot be mounted in the test environment, so every toggle test had to restate
    * the translation instead of exercising it.
    */
-  const filter = $derived<SceneFilter>(rebarWorkspace.filterFor(statusElementIds));
+  const filter = $derived<SceneFilter>(rebarWorkspace.filterFor(
+    visibleStatuses?.filter(entry => !entry.footing).map(entry => entry.elementId) ?? null,
+    visibleStatuses?.filter(entry => entry.footing).map(entry => entry.elementId),
+  ));
 
   const visible = $derived(built ? filterScene(built.scene, filter) : null);
   const summary = $derived(visible ? summariseScene(visible) : null);
@@ -211,7 +213,7 @@
     const id = sel.elementIds[0];
     return id === undefined
       ? null
-      : visible.solids.find((s) => s.elementIds.includes(id)) ?? null;
+      : visible.solids.find(s => (s.kind === 'beam' || s.kind === 'column') && s.elementIds.includes(id)) ?? null;
   });
 
   /** What the inspector reports as the member, even when no solid could be resolved. */
@@ -219,11 +221,7 @@
     selectedBar?.elementIds ?? selectedSolid?.elementIds
     ?? rebarWorkspace.selection?.elementIds ?? []);
 
-  const selectedStatus = $derived.by(() => {
-    const ids = rebarWorkspace.selection?.elementIds ?? [];
-    if (!report || ids.length === 0) return null;
-    return report.entries.find((e) => e.elementId === ids[0]) ?? null;
-  });
+  const selectedStatus = $derived(selectedWorkspaceStatus(report, rebarWorkspace.selection, selectedBar ?? selectedSolid));
 
   function fmt(n: number, digits = 2): string {
     return n.toLocaleString(i18n.locale, {
@@ -248,7 +246,7 @@
     const req = rebarWorkspace.focusRequest;
     if (!req || req.nonce === lastNonce) return;
     lastNonce = req.nonce;
-    if (viewport?.focusElement(req.elementId)) focusedElement = req.elementId;
+    if (viewport?.focusElement(req.elementId, req.owner)) focusedElement = req.elementId;
   });
 
   /**
@@ -326,7 +324,7 @@
         <RebarLayersPanel {summary} {emptyKinds} {pieces} bounds={built?.scene.bounds ?? null} />
 
         {#if report}
-          <RebarStatusPanel {report} {reasons} {reasonGroups} />
+          <RebarStatusPanel {report} {reasons} {reasonGroups} selectedFooting={selectedStatus?.footing?.id} />
         {/if}
       </aside>
 
@@ -422,9 +420,8 @@
             elementIds={selectedElementIds}
             lockedMembers={built?.scene.lockedMembers ?? []}
             status={selectedStatus}
-            reason={selectedStatus ? reasons.get(selectedStatus.elementId) ?? null : null}
-            torsionUnevaluated={selectedElementIds.some(
-              (id) => built?.scene.torsionUnevaluatedMembers.includes(id) ?? false)}
+            reason={selectedStatus && !selectedStatus.footing ? reasons.get(selectedStatus.elementId) ?? null : null}
+            torsionUnevaluated={selectedTorsionUnevaluated(selectedStatus, built?.scene.torsionUnevaluatedMembers ?? [], selectedElementIds)}
           />
         </RebarInspector>
       </main>
@@ -537,12 +534,12 @@
     position: absolute; inset: auto 0 1rem 0; margin: 0 auto; width: max-content;
     display: flex; align-items: center; gap: 0.5rem;
     padding: 0.4rem 0.8rem; border-radius: 999px;
-    background: var(--st-surface-2, #1b2130); border: 1px solid var(--st-border, #2c3444);
+    background: var(--st-surface-2); border: 1px solid var(--st-border, var(--st-hair-strong));
     color: var(--text, #d7dce6); font-size: 0.76rem; pointer-events: none; z-index: 2;
   }
   .spinner {
     width: 0.8rem; height: 0.8rem; border-radius: 50%;
-    border: 2px solid var(--st-border, #2c3444); border-top-color: #6fa8ff;
+    border: 2px solid var(--st-border, var(--st-hair-strong)); border-top-color: #6fa8ff;
     animation: spin 0.8s linear infinite;
   }
   @keyframes spin { to { transform: rotate(360deg); } }

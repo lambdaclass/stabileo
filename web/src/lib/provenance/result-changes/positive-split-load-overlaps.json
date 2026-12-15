@@ -1,0 +1,55 @@
+{
+  "id": "positive-split-load-overlaps",
+  "date": "2026-11-27",
+  "prs": [
+    2222
+  ],
+  "area": "analysis",
+  "quantities": [
+    "*",
+    "solve.ok"
+  ],
+  "title": {
+    "en": "Positive load overlaps on split members",
+    "es": "Solapes positivos de carga en barras divididas",
+    "pt": "Sobreposição positiva de cargas em barras divididas",
+    "de": "Positive Lastüberdeckung an geteilten Stäben",
+    "fr": "Recouvrement de charge sur une barre divisée",
+    "tr": "Bölünmüş çubuklarda pozitif yük örtüşmeleri",
+    "zh": "杆件分割后的荷载重叠区间",
+    "hu": "Terhek átfedése felosztott rudakon",
+    "ar": "تداخل الأحمال عند تقسيم العنصر",
+    "hi": "सदस्य विभाजन पर भार का अंश",
+    "id": "Irisan beban pada pemisahan batang",
+    "it": "Tratti di carico al frazionamento delle aste",
+    "ja": "部材分割位置の荷重区間",
+    "ko": "부재 분할 시 하중 겹침",
+    "ru": "Участки нагрузки при разделении стержня"
+  },
+  "explanation": {
+    "en": "An integration build could drop a short part of a distributed load at a split. Check the original load extents and repeat the split. Positive overlaps below the geometry limit now give a refusal.",
+    "es": "Una compilación de integración podía omitir un tramo corto de una carga distribuida al dividir una barra. Compruebe la extensión original y repita la división. Se rechazan los solapes positivos por debajo del límite geométrico.",
+    "pt": "Uma versão de integração podia omitir um trecho curto de carga distribuída na divisão de uma barra. Confira a extensão original e repita a divisão. Sobreposições positivas abaixo do limite geométrico são recusadas.",
+    "de": "Ein Integrationsbuild konnte beim Teilen eines Stabs einen kurzen Teil einer Streckenlast verwerfen. Prüfen Sie die ursprüngliche Lastausdehnung und wiederholen Sie die Teilung. Positive Überdeckungen unter der Geometriegrenze werden abgelehnt.",
+    "fr": "Une version d’intégration pouvait omettre un court tronçon de charge répartie lors de la division d’une barre. Vérifiez l’étendue initiale de la charge et répétez la division. Les recouvrements positifs sous la limite géométrique sont refusés.",
+    "tr": "Bir entegrasyon sürümü çubuğu bölerken yayılı yükün kısa bir bölümünü kaybedebiliyordu. İlk yük sınırlarını kontrol edip bölmeyi yineleyin. Geometri sınırının altındaki pozitif örtüşmeler artık reddedilir.",
+    "zh": "某个集成版本在分割杆件时可能丢失很短一段分布荷载。请核对原始荷载范围并重新分割。现会拒绝低于几何限值的非空重叠区间。",
+    "hu": "Egy integrációs változat a rúd felosztásakor elhagyhatta a megoszló teher egy rövid szakaszát. Ellenőrizze az eredeti teher kiterjedését és ismételje meg a felosztást. A geometriai határ alatti pozitív átfedést a program elutasítja.",
+    "ar": "راجع امتداد الحمل الموزع وأعد التقسيم. كان جزء قصير يضيع؛ يرفض الآن التداخل الموجب الأصغر من الحد الهندسي.",
+    "hi": "वितरित भार की मूल सीमा जाँचकर विभाजन दोहराएँ। छोटा भाग छूट सकता था। ज्यामितीय सीमा से छोटा धनात्मक अंश अब अस्वीकार होता है।",
+    "id": "Periksa rentang beban terbagi lalu ulangi pemisahan. Sebagian kecil dapat hilang; irisan positif di bawah batas geometri kini ditolak.",
+    "it": "Verificare gli estremi del carico distribuito e ripetere il frazionamento. Un tratto breve poteva andare perso; le intersezioni positive sotto il limite geometrico sono ora rifiutate.",
+    "ja": "分布荷重の元の範囲を確認し、分割をやり直してください。微小区間が失われる場合があり、現在は幾何限界未満の正の重なりを拒否します。",
+    "ko": "분포하중의 원래 범위를 확인하고 다시 분할하세요. 짧은 구간이 누락될 수 있어 기하 한계 미만의 양의 겹침은 이제 거부됩니다.",
+    "ru": "Проверьте исходные границы распределённой нагрузки и повторите разделение. Короткий участок мог теряться; теперь положительное перекрытие ниже геометрического предела отклоняется."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-plate-build-and-schedules.md",
+    "heading": "Positive overlaps on split members"
+  },
+  "when": {
+    "any": [
+      "partialDistributedMemberLoads"
+    ]
+  }
+}

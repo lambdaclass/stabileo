@@ -1,9 +1,11 @@
+import { RESULT_CHANGES } from '../../provenance/full-registry';
 import hu from '../translations/hu/safety-advisories';
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { findPost } from '..';
-import notice from '../../provenance/result-changes/snow-combination-validation.json';
 import type { PublicLocale } from '../../i18n/store.svelte';
+
+const notice = RESULT_CHANGES.changes.find(change => change.id === 'snow-combination-validation')!;
 
 const name = 'SA-2026-082-snow-companion-basis.md';
 const document = (path: string) => readFileSync(new URL(`../../../../../docs/${path}`, import.meta.url), 'utf8');
@@ -36,4 +38,16 @@ it('#2211 records the main-source scope separately from unmerged review defects'
   expect(notice.when).toEqual({ all: ['snow'] });
   expect(notice.requiresLoadRegeneration).toBe(true);
   expect(document(notice.changelog.file.replace('docs/', ''))).toContain('#2233');
+});
+
+it.each([
+  ['en', 'seismic weight'], ['es', 'peso sísmico'], ['pt', 'peso sísmico'],
+  ['de', 'Erdbebengewicht'], ['fr', 'poids sismique'], ['tr', 'deprem ağırlığındaki'],
+  ['hu', 'szeizmikus súlyban'], ['zh', '地震重量'], ['it', 'pesi sismici'], ['nl', 'seismisch gewicht'],
+] as const)('known wrong result: #2613 — %s rechecks seismic weight in the catalog and the saved-model notice', (locale, weight) => {
+  const blocks = (locale === 'hu' ? hu : findPost('safety-advisories')!.i18n[locale]!).blocks;
+  const table = blocks.find(block => block.k === 'table');
+  const row = table?.k === 'table' && table.rows.find(entry => entry[0] === 'SA-2026-082');
+  expect(row && row[1]).toContain(weight);
+  expect(notice.explanation[locale]).toContain(row && row[1]);
 });

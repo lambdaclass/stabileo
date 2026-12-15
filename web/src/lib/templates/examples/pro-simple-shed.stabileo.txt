@@ -1,6 +1,7 @@
 stabileo-model 1
 # Four portal frames at 6 m: steel columns carrying pitched roof trusses of angles,
-# channel purlins, and crossed bracing in the end bays. Wind acts on the walls and the roof.
+# channel purlins with sag rods, square-tube eave struts and tension-only crossed bracing in the end bays.
+# Wind acts on the walls and the roof.
 name "Galpón simple"
 mode pro
 axes zUpStrongAxis
@@ -91,6 +92,7 @@ section 1 name="IPE 300" profileFamily="IPE" shape="I" a=0.00538 iy=0.00008356 i
 section 2 name="L 76.2x76.2x9.5" profileFamily="L" shape="L" a=0.001364 iy=7.19991e-7 iz=7.19991e-7 b=0.0762 h=0.0762 t=0.0095
 section 3 name="L 50.8x50.8x7.9" profileFamily="L" shape="L" a=0.000749 iy=1.70472e-7 iz=1.70472e-7 b=0.0508 h=0.0508 t=0.0079
 section 4 name="UPN 120" profileFamily="UPN" shape="U" a=0.0017 iy=0.00000364 iz=4.32e-7 b=0.055 h=0.12 tw=0.007 tf=0.009
+section 5 name="HF SHS 100x100x5" profileFamily="HFSHS" shape="RHS" a=0.00187 iy=0.00000279 iz=0.00000279 j=0.00000439 b=0.1 h=0.1 t=0.005
 member 1 frame 1 2 materialId=1 sectionId=1
 member 2 frame 2 3 materialId=1 sectionId=1
 member 3 frame 4 5 materialId=1 sectionId=1
@@ -231,63 +233,63 @@ member 137 truss 80 77 materialId=1 sectionId=3
 member 138 frame 79 66 materialId=1 sectionId=2 rollAngle=90
 member 139 frame 80 65 materialId=1 sectionId=2 rollAngle=90
 member 140 truss 65 79 materialId=1 sectionId=3
-member 141 frame 3 23 materialId=1 sectionId=4
-member 142 frame 23 43 materialId=1 sectionId=4
-member 143 frame 43 63 materialId=1 sectionId=4
-member 144 frame 7 27 materialId=1 sectionId=4
-member 145 frame 27 47 materialId=1 sectionId=4
-member 146 frame 47 67 materialId=1 sectionId=4
-member 147 frame 9 29 materialId=1 sectionId=4
-member 148 frame 29 49 materialId=1 sectionId=4
-member 149 frame 49 69 materialId=1 sectionId=4
-member 150 frame 11 31 materialId=1 sectionId=4
-member 151 frame 31 51 materialId=1 sectionId=4
-member 152 frame 51 71 materialId=1 sectionId=4
-member 153 frame 13 33 materialId=1 sectionId=4
-member 154 frame 33 53 materialId=1 sectionId=4
-member 155 frame 53 73 materialId=1 sectionId=4
-member 156 frame 15 35 materialId=1 sectionId=4
-member 157 frame 35 55 materialId=1 sectionId=4
-member 158 frame 55 75 materialId=1 sectionId=4
-member 159 frame 17 37 materialId=1 sectionId=4
-member 160 frame 37 57 materialId=1 sectionId=4
-member 161 frame 57 77 materialId=1 sectionId=4
-member 162 frame 19 39 materialId=1 sectionId=4
-member 163 frame 39 59 materialId=1 sectionId=4
-member 164 frame 59 79 materialId=1 sectionId=4
-member 165 frame 6 26 materialId=1 sectionId=4
-member 166 frame 26 46 materialId=1 sectionId=4
-member 167 frame 46 66 materialId=1 sectionId=4
-member 168 truss 3 29 materialId=1 sectionId=3
-member 169 truss 9 23 materialId=1 sectionId=3
-member 170 truss 9 33 materialId=1 sectionId=3
-member 171 truss 13 29 materialId=1 sectionId=3
-member 172 truss 13 37 materialId=1 sectionId=3
-member 173 truss 17 33 materialId=1 sectionId=3
-member 174 truss 17 26 materialId=1 sectionId=3
-member 175 truss 6 37 materialId=1 sectionId=3
-member 176 truss 1 22 materialId=1 sectionId=3
-member 177 truss 21 2 materialId=1 sectionId=3
-member 178 truss 4 25 materialId=1 sectionId=3
-member 179 truss 24 5 materialId=1 sectionId=3
-member 180 truss 43 69 materialId=1 sectionId=3
-member 181 truss 49 63 materialId=1 sectionId=3
-member 182 truss 49 73 materialId=1 sectionId=3
-member 183 truss 53 69 materialId=1 sectionId=3
-member 184 truss 53 77 materialId=1 sectionId=3
-member 185 truss 57 73 materialId=1 sectionId=3
-member 186 truss 57 66 materialId=1 sectionId=3
-member 187 truss 46 77 materialId=1 sectionId=3
-member 188 truss 41 62 materialId=1 sectionId=3
-member 189 truss 61 42 materialId=1 sectionId=3
-member 190 truss 44 65 materialId=1 sectionId=3
-member 191 truss 64 45 materialId=1 sectionId=3
-member 192 frame 2 22 materialId=1 sectionId=4
-member 193 frame 22 42 materialId=1 sectionId=4
-member 194 frame 42 62 materialId=1 sectionId=4
-member 195 frame 5 25 materialId=1 sectionId=4
-member 196 frame 25 45 materialId=1 sectionId=4
-member 197 frame 45 65 materialId=1 sectionId=4
+member 141 frame 3 23 materialId=1 sectionId=4 bracing={"Ly":3}
+member 142 frame 23 43 materialId=1 sectionId=4 bracing={"Ly":3}
+member 143 frame 43 63 materialId=1 sectionId=4 bracing={"Ly":3}
+member 144 frame 7 27 materialId=1 sectionId=4 bracing={"Ly":3}
+member 145 frame 27 47 materialId=1 sectionId=4 bracing={"Ly":3}
+member 146 frame 47 67 materialId=1 sectionId=4 bracing={"Ly":3}
+member 147 frame 9 29 materialId=1 sectionId=4 bracing={"Ly":3}
+member 148 frame 29 49 materialId=1 sectionId=4 bracing={"Ly":3}
+member 149 frame 49 69 materialId=1 sectionId=4 bracing={"Ly":3}
+member 150 frame 11 31 materialId=1 sectionId=4 bracing={"Ly":3}
+member 151 frame 31 51 materialId=1 sectionId=4 bracing={"Ly":3}
+member 152 frame 51 71 materialId=1 sectionId=4 bracing={"Ly":3}
+member 153 frame 13 33 materialId=1 sectionId=4 bracing={"Ly":3}
+member 154 frame 33 53 materialId=1 sectionId=4 bracing={"Ly":3}
+member 155 frame 53 73 materialId=1 sectionId=4 bracing={"Ly":3}
+member 156 frame 15 35 materialId=1 sectionId=4 bracing={"Ly":3}
+member 157 frame 35 55 materialId=1 sectionId=4 bracing={"Ly":3}
+member 158 frame 55 75 materialId=1 sectionId=4 bracing={"Ly":3}
+member 159 frame 17 37 materialId=1 sectionId=4 bracing={"Ly":3}
+member 160 frame 37 57 materialId=1 sectionId=4 bracing={"Ly":3}
+member 161 frame 57 77 materialId=1 sectionId=4 bracing={"Ly":3}
+member 162 frame 19 39 materialId=1 sectionId=4 bracing={"Ly":3}
+member 163 frame 39 59 materialId=1 sectionId=4 bracing={"Ly":3}
+member 164 frame 59 79 materialId=1 sectionId=4 bracing={"Ly":3}
+member 165 frame 6 26 materialId=1 sectionId=4 bracing={"Ly":3}
+member 166 frame 26 46 materialId=1 sectionId=4 bracing={"Ly":3}
+member 167 frame 46 66 materialId=1 sectionId=4 bracing={"Ly":3}
+member 168 truss 3 29 materialId=1 sectionId=3 behaviour="tensionOnly" kStrong=0.5 kWeak=0.5
+member 169 truss 9 23 materialId=1 sectionId=3 behaviour="tensionOnly" kStrong=0.5 kWeak=0.5
+member 170 truss 9 33 materialId=1 sectionId=3 behaviour="tensionOnly" kStrong=0.5 kWeak=0.5
+member 171 truss 13 29 materialId=1 sectionId=3 behaviour="tensionOnly" kStrong=0.5 kWeak=0.5
+member 172 truss 13 37 materialId=1 sectionId=3 behaviour="tensionOnly" kStrong=0.5 kWeak=0.5
+member 173 truss 17 33 materialId=1 sectionId=3 behaviour="tensionOnly" kStrong=0.5 kWeak=0.5
+member 174 truss 17 26 materialId=1 sectionId=3 behaviour="tensionOnly" kStrong=0.5 kWeak=0.5
+member 175 truss 6 37 materialId=1 sectionId=3 behaviour="tensionOnly" kStrong=0.5 kWeak=0.5
+member 176 truss 1 22 materialId=1 sectionId=3 behaviour="tensionOnly" kStrong=0.5 kWeak=0.5
+member 177 truss 21 2 materialId=1 sectionId=3 behaviour="tensionOnly" kStrong=0.5 kWeak=0.5
+member 178 truss 4 25 materialId=1 sectionId=3 behaviour="tensionOnly" kStrong=0.5 kWeak=0.5
+member 179 truss 24 5 materialId=1 sectionId=3 behaviour="tensionOnly" kStrong=0.5 kWeak=0.5
+member 180 truss 43 69 materialId=1 sectionId=3 behaviour="tensionOnly" kStrong=0.5 kWeak=0.5
+member 181 truss 49 63 materialId=1 sectionId=3 behaviour="tensionOnly" kStrong=0.5 kWeak=0.5
+member 182 truss 49 73 materialId=1 sectionId=3 behaviour="tensionOnly" kStrong=0.5 kWeak=0.5
+member 183 truss 53 69 materialId=1 sectionId=3 behaviour="tensionOnly" kStrong=0.5 kWeak=0.5
+member 184 truss 53 77 materialId=1 sectionId=3 behaviour="tensionOnly" kStrong=0.5 kWeak=0.5
+member 185 truss 57 73 materialId=1 sectionId=3 behaviour="tensionOnly" kStrong=0.5 kWeak=0.5
+member 186 truss 57 66 materialId=1 sectionId=3 behaviour="tensionOnly" kStrong=0.5 kWeak=0.5
+member 187 truss 46 77 materialId=1 sectionId=3 behaviour="tensionOnly" kStrong=0.5 kWeak=0.5
+member 188 truss 41 62 materialId=1 sectionId=3 behaviour="tensionOnly" kStrong=0.5 kWeak=0.5
+member 189 truss 61 42 materialId=1 sectionId=3 behaviour="tensionOnly" kStrong=0.5 kWeak=0.5
+member 190 truss 44 65 materialId=1 sectionId=3 behaviour="tensionOnly" kStrong=0.5 kWeak=0.5
+member 191 truss 64 45 materialId=1 sectionId=3 behaviour="tensionOnly" kStrong=0.5 kWeak=0.5
+member 192 frame 2 22 materialId=1 sectionId=5
+member 193 frame 22 42 materialId=1 sectionId=5
+member 194 frame 42 62 materialId=1 sectionId=5
+member 195 frame 5 25 materialId=1 sectionId=5
+member 196 frame 25 45 materialId=1 sectionId=5
+member 197 frame 45 65 materialId=1 sectionId=5
 
 case 1 D "Cargas permanentes"
 case 2 Lr "Sobrecarga de cubierta"

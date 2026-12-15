@@ -19,6 +19,7 @@
   import type { KinematicReport } from '../lib/engine/kinematic-report';
   import { kinematicReportOfModel } from '../lib/engine/kinematic-model';
   import { t } from '../lib/i18n';
+  import { mechanismModeMessage } from '../lib/advanced/mechanism-mode-message';
 
   // Collapsible sections
   let showStep1 = $state(true);
@@ -75,7 +76,7 @@
      * for the life of the page.
      */
     // Not for a model the engine refused: its data will not change by waiting.
-    if (report && !report.rankChecked && !report.invalidInput && rankRetries < 40) {
+    if (report && !report.rankChecked && !report.invalidInput && !report.rankRefusal && rankRetries < 40) {
       rankRetries++;
       setTimeout(() => {
         if (uiStore.showKinematicPanel) recompute();
@@ -257,7 +258,7 @@
             <div class="kp-formula">{report.formula}</div>
             <div class="kp-formula kp-formula-sub">{report.substitution}</div>
             <div class="kp-badge" class:kp-ok={report.classification === 'hyperstatic'}
-              class:kp-warn={report.classification === 'isostatic'}
+              class:kp-warn={report.classification === 'isostatic' || report.classification === 'indeterminate'}
               class:kp-danger={report.classification === 'hypostatic'}>
               {report.formula.startsWith('GH') ? 'GH' : 'g'} = {report.degree}
             </div>
@@ -285,6 +286,8 @@
               <div class="kp-result kp-danger-bg">
                 {t('kinematic.invalidInput').replace('{n}', report.invalidInput)}
               </div>
+            {:else if report.rankRefusal}
+              <div class="kp-result kp-warn-bg">{report.rankRefusal}</div>
             {:else if !report.rankChecked}
               <!--
                 The check could not run — the WASM engine was not ready. This
@@ -301,14 +304,14 @@
               </div>
             {:else if report.hasHiddenMechanism}
               <div class="kp-result kp-danger-bg">
-                {t('kinematic.hiddenMechanism').replaceAll('{n}', String(report.mechanismModes)).replaceAll('{s}', report.mechanismModes > 1 ? t('kin.plural_s') : '').replaceAll('{degree}', String(report.degree))}
+                {mechanismModeMessage(report.mechanismModes, report.degree)}
               </div>
               <div class="kp-explanation">
                 {t('kinematic.hiddenMechanismExplanation')}
               </div>
             {:else}
               <div class="kp-result kp-danger-bg">
-                {t('kinematic.mechanismDetected').replaceAll('{n}', String(report.mechanismModes)).replaceAll('{s}', report.mechanismModes > 1 ? t('kin.plural_s') : '')}
+                {mechanismModeMessage(report.mechanismModes)}
               </div>
             {/if}
 
@@ -392,6 +395,8 @@
         <div class="kp-footer">
           {#if report.isSolvable}
             <span class="kp-status kp-ok-text">{t('kinematic.stableResult')}</span>
+          {:else if report.rankRefusal}
+            <span class="kp-status kp-warn-text">{report.rankRefusal}</span>
           {:else if report.invalidInput}
             <span class="kp-status kp-danger-text">{t('kinematic.invalidResult')}</span>
           {:else}
@@ -500,7 +505,7 @@
   .kp-quick-btn:hover {
     border-color: var(--st-surface-3);
     color: var(--st-text-2);
-    background: rgba(23, 41, 58, 0.3);
+    background: color-mix(in srgb, var(--st-surface-3) 30%, transparent);
   }
   /*
      N / E / Q are view toggles, so they take the accent every other active
@@ -564,7 +569,7 @@
 
   .kp-section-toggle {
     width: 100%;
-    background: rgba(23, 41, 58, 0.3);
+    background: color-mix(in srgb, var(--st-surface-3) 30%, transparent);
     border: none;
     border-radius: 4px;
     color: var(--st-text-2);
@@ -576,7 +581,7 @@
     margin-top: 0.25rem;
     transition: background 0.15s;
   }
-  .kp-section-toggle:hover { background: rgba(23, 41, 58, 0.6); }
+  .kp-section-toggle:hover { background: color-mix(in srgb, var(--st-surface-3) 60%, transparent); }
 
   .kp-chevron {
     display: inline-block;
@@ -614,6 +619,7 @@
 
   .kp-muted { color: var(--st-text-3); }
   .kp-danger-text { color: var(--st-accent); }
+  .kp-warn-text { color: var(--st-warn); }
   .kp-ok-text { color: var(--st-ok); }
 
   .kp-formula {
@@ -710,8 +716,8 @@
 
   .kp-sub-toggle {
     width: 100%;
-    background: rgba(30, 45, 70, 0.4);
-    border: 1px dashed rgba(23, 41, 58, 0.5);
+    background: color-mix(in srgb, var(--st-surface-3) 40%, transparent);
+    border: 1px dashed color-mix(in srgb, var(--st-surface-3) 50%, transparent);
     border-radius: 4px;
     color: var(--st-text-2);
     font-size: 0.72rem;
@@ -722,7 +728,7 @@
     margin-top: 0.4rem;
     transition: background 0.15s;
   }
-  .kp-sub-toggle:hover { background: rgba(23, 41, 58, 0.5); color: var(--st-text-2); }
+  .kp-sub-toggle:hover { background: color-mix(in srgb, var(--st-surface-3) 50%, transparent); color: var(--st-text-2); }
 
   .kp-sub-section {
     padding: 0.2rem 0;
@@ -750,7 +756,7 @@
     cursor: pointer;
     transition: background 0.12s;
   }
-  .kp-elem-toggle:hover { background: rgba(255, 255, 255, 0.03); }
+  .kp-elem-toggle:hover { background: color-mix(in srgb, var(--st-text) 3%, transparent); }
   .kp-elem-toggle-left {
     font-size: 0.72rem;
     font-weight: 600;
@@ -776,7 +782,7 @@
 
   .kp-elem-body {
     padding: 0.15rem 0.4rem 0.3rem;
-    border-top: 1px solid rgba(23, 41, 58, 0.3);
+    border-top: 1px solid color-mix(in srgb, var(--st-surface-3) 30%, transparent);
   }
 
   .kp-dof-line {
@@ -815,7 +821,7 @@
     font-style: italic;
     margin-top: 0.15rem;
     padding-top: 0.1rem;
-    border-top: 1px solid rgba(23, 41, 58, 0.2);
+    border-top: 1px solid color-mix(in srgb, var(--st-surface-3) 20%, transparent);
   }
 
   @media (max-width: 640px) {

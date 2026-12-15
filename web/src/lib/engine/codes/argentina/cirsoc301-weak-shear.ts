@@ -48,9 +48,9 @@ export function weakAxisShear(p: WeakShearInput, Vu: number): WeakShear {
     phiVn, Cv, ratio, Vu: vu,
     messages: [
       { key: 'c301.g6.title' },
-      { key: 'c301.g6.flanges', params: { bf: r(bf, 1), tf: r(tf, 1), Aw: r(Aw, 0), bt: r(bt, 1) } },
+      { key: 'c301.g6.flanges', params: { bf: r(bf, 1), tf: r(tf, 1), Aw, bt: r(bt, 1) } },
       { key: 'c301.g6.cv', params: { lim1: r(l1, 1), lim2: r(l2, 1), Cv: r(Cv, 3) } },
-      { key: 'c301.g.vn', params: { Fy: r(p.Fy, 1), Aw: r(Aw, 0), Cv: r(Cv, 3), Vn: r(Vn, 2), phiVn: r(phiVn, 2) } },
+      { key: 'c301.g.vn', params: { Fy: p.Fy, Aw, Cv, Vn: r(Vn, 2), phiVn: r(phiVn, 2) } },
       { key: 'c301.demand', params: { what: 'Vu', value: r(vu, 2), ratio: r(ratio, 3) } },
     ],
   };

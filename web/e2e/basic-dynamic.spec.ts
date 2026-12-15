@@ -10,14 +10,14 @@
  * differ over whole members, not a few edge pixels.
  */
 import { test, expect, type Page } from './fixtures';
+import { openAdvancedFunction } from './advanced-panel';
 
 async function boot(page: Page) {
   await page.goto('/app/basic?e2e=1');
   await page.waitForFunction(() => !!window.__stabileoActions, null, { timeout: 45_000 });
 }
 async function runDynamic(page: Page) {
-  if (!(await page.getByTestId('adv-steps').isVisible())) await page.getByTestId('rb-cmd-advanced').click();
-  await page.getByRole('button', { name: /^(Dynamic|Dinámico|Dinâmico)$/ }).first().click();
+  await openAdvancedFunction(page, 'modal');
 }
 /**
  * How many pixels of the model view change between two frames a moment apart:
@@ -62,7 +62,7 @@ test.describe('@smoke dynamic analysis in Basic', () => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(String(e)));
     await boot(page);
-    await page.getByTestId('rb-cmd-dim').click();
+    await page.getByTestId('ws-space').click();
     await page.evaluate(() => window.__stabileoActions.loadExample('3d-portal-frame'));
     await runDynamic(page);
     await expect(page.getByTestId('adv-running')).toBeVisible();

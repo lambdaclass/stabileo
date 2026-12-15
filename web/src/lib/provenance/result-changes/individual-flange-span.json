@@ -1,0 +1,49 @@
+{
+  "id": "individual-flange-span",
+  "date": "2026-11-28",
+  "prs": [],
+  "area": "design",
+  "when": {
+    "any": [
+      "individualNearLevelFlange"
+    ]
+  },
+  "title": {
+    "en": "Individual beam flange width",
+    "es": "Ancho del ala de una viga individual",
+    "pt": "Largura da mesa de uma viga individual",
+    "de": "Flanschbreite eines einzelnen Trägers",
+    "fr": "Largeur de table d’une poutre individuelle",
+    "tr": "Tekil kirişin tabla genişliği",
+    "hu": "Egyedi gerenda övszélessége",
+    "zh": "单根梁的翼缘宽度",
+    "ar": "عرض جناح الجسر المنفرد",
+    "hi": "अलग बीम की प्रभावी फ्लैंज चौड़ाई",
+    "id": "Lebar sayap efektif balok individual",
+    "it": "Larghezza efficace della flangia della singola trave",
+    "ja": "単独梁の有効フランジ幅",
+    "ko": "개별 보의 유효 플랜지 폭",
+    "ru": "Эффективная ширина полки отдельной балки"
+  },
+  "explanation": {
+    "en": "Rerun concrete design for near-level individual beams sharing both ends with a slab. Their effective flange width uses the projected span.",
+    "es": "Repita el diseño de hormigón de las vigas individuales casi horizontales cuyos extremos pertenecen a una losa. El ancho efectivo del ala usa la luz proyectada.",
+    "pt": "Refaça o dimensionamento das vigas individuais de concreto quase horizontais com ambas as extremidades na laje. A largura efetiva da mesa usa o vão projetado.",
+    "de": "Einzelne nahezu waagerechte Betonträger mit beiden Enden in einer Platte erneut bemessen. Die mitwirkende Breite verwendet die projizierte Spannweite.",
+    "fr": "Relancez le dimensionnement des poutres individuelles en béton presque horizontales dont les deux extrémités appartiennent à une dalle. La largeur participante utilise la portée projetée.",
+    "tr": "Her iki ucu döşemede olan yataya yakın tekil betonarme kirişleri yeniden boyutlandırın. Etkin tabla genişliği yatay izdüşüm açıklığını kullanır.",
+    "hu": "Méretezze újra azokat a közel vízszintes egyedi vasbeton gerendákat, amelyek mindkét vége a lemezhez tartozik. Az együtt dolgozó szélességet a vetületi fesztáv határozza meg.",
+    "zh": "请重新设计两端均与楼板相连的近水平单根混凝土梁。其有效翼缘宽度采用投影跨度。",
+    "ar": "أعد تصميم الجسور شبه الأفقية التي تشترك مع البلاطة في الطرفين؛ يُستخدم البحر المسقط لحساب عرض الجناح.",
+    "hi": "स्लैब से दोनों सिरे साझा करने वाली लगभग क्षैतिज बीम का डिज़ाइन दोहराएँ। फ्लैंज चौड़ाई में प्रक्षेपित पाट लिया जाता है।",
+    "id": "Desain ulang balok hampir datar yang berbagi kedua ujung dengan pelat. Lebar sayap memakai bentang proyeksi.",
+    "it": "Ricalcolare le travi quasi orizzontali con entrambe le estremità comuni alla soletta. La larghezza efficace usa la luce proiettata.",
+    "ja": "両端が床版と共通のほぼ水平な梁を再設計してください。有効フランジ幅には投影スパンを使用します。",
+    "ko": "슬래브와 양 끝을 공유하는 거의 수평인 보를 다시 설계하세요. 유효 플랜지 폭은 투영 경간을 사용합니다.",
+    "ru": "Пересчитайте почти горизонтальные балки с обоими концами на плите. Эффективная ширина полки определяется по проекции пролёта."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-individual-flange-span.md",
+    "heading": "Effective flange width of an individual near-level beam"
+  }
+}

@@ -76,7 +76,7 @@
     border-radius: 4px;
     /* Informational, not an error: this is a note about supply, and the model
        is perfectly valid either way. */
-    background: rgba(127, 212, 204, 0.07);
+    background: color-mix(in srgb, var(--st-value) 7%, transparent);
     border-left: 2px solid var(--st-value);
   }
   .pn-icon { color: var(--st-value); font-size: 0.8rem; line-height: 1.3; flex: none; }

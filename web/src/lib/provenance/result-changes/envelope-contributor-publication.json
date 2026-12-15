@@ -1,0 +1,53 @@
+{
+  "id": "envelope-contributor-publication",
+  "date": "2026-11-29",
+  "prs": [
+    2491
+  ],
+  "area": "analysis",
+  "when": {
+    "all": [
+      "namedEnvelopeSources"
+    ]
+  },
+  "title": {
+    "en": "Recheck envelope contributors",
+    "es": "Revisar los resultados de la envolvente",
+    "pt": "Rever os resultados da envoltória",
+    "de": "Ergebnisse der Hüllkurve prüfen",
+    "fr": "Vérifier les résultats de l’enveloppe",
+    "tr": "Zarfı oluşturan sonuçları denetleyin",
+    "zh": "复核包络的组成结果",
+    "hu": "A burkolóhoz tartozó eredmények ellenőrzése",
+    "ar": "مراجعة النتائج المكوّنة للغلاف",
+    "hi": "आवरण के घटक परिणामों की जाँच करें",
+    "id": "Periksa hasil penyusun selubung",
+    "it": "Verificare i risultati che compongono l’inviluppo",
+    "nl": "Controleer de bijdragers aan de omhullende opnieuw",
+    "ja": "包絡を構成する結果を再確認する",
+    "ko": "포락선을 구성하는 결과 확인",
+    "ru": "Проверка результатов, образующих огибающую"
+  },
+  "explanation": {
+    "en": "Recompute the envelope after a contributor changes. The previous view could retain a peak from the old batch.",
+    "es": "Volvé a calcular la envolvente cuando cambie un resultado que la integra. La vista anterior podía conservar un extremo del cálculo previo.",
+    "pt": "Recalcule a envoltória após alterar um resultado que a compõe. A vista anterior podia manter um extremo do cálculo anterior.",
+    "de": "Berechnen Sie die Hüllkurve neu, wenn sich ein beteiligtes Ergebnis ändert. Die Ansicht konnte einen Extremwert der früheren Berechnung beibehalten.",
+    "fr": "Recalculez l’enveloppe après la modification d’un résultat qui la compose. La vue pouvait conserver un extremum du calcul précédent.",
+    "tr": "Katkıda bulunan bir sonuç değiştiğinde zarfı yeniden hesaplayın. Görünüm önceki hesabın uç değerini koruyabiliyordu.",
+    "zh": "组成包络的结果发生变化后，请重新计算包络。先前的视图可能保留上一次计算的极值。",
+    "hu": "Ha egy felhasznált eredmény változik, számítsa újra a burkolót. A nézet megőrizhette az előző számítás egyik szélsőértékét.",
+    "ar": "أعد حساب الغلاف بعد تغيّر إحدى النتائج الداخلة فيه. كان العرض قد يحتفظ بقيمة قصوى من الحساب السابق.",
+    "hi": "किसी घटक परिणाम में बदलाव के बाद आवरण की दोबारा गणना करें। दृश्य में पिछली गणना का चरम मान बना रह सकता था।",
+    "id": "Hitung ulang selubung setelah salah satu hasil penyusunnya berubah. Tampilan sebelumnya dapat mempertahankan nilai ekstrem dari perhitungan lama.",
+    "it": "Ricalcolare l’inviluppo dopo la modifica di un risultato che lo compone. La vista poteva conservare un estremo del calcolo precedente.",
+    "nl": "Bereken de omhullende opnieuw nadat een bijdrager is gewijzigd. De vorige weergave kon een piekwaarde uit de oude batch behouden.",
+    "ja": "構成する結果が変わったら包絡を再計算してください。以前の表示では前回の計算の極値が残ることがありました。",
+    "ko": "구성 결과가 바뀌면 포락선을 다시 계산하세요. 이전 화면에는 과거 계산의 극값이 남을 수 있었습니다.",
+    "ru": "Пересчитайте огибающую после изменения одного из составляющих результатов. На экране мог оставаться экстремум предыдущего расчёта."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-envelope-contributor-publication.md",
+    "heading": "Recheck envelopes after a contributor changes"
+  }
+}
