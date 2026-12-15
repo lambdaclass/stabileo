@@ -748,7 +748,7 @@
         tabindex={view === a ? 0 : -1} onclick={() => (proAnalyses.view = a)} data-testid="adv-tab-{a}">{t(`proAnalysis.${a}`)}</button>
     {/each}
   </div>
-  {#if viewHelp}<InfoTip text={viewHelp} testid="adv-help" />{/if}
+  {#if viewHelp}<InfoTip text={viewHelp} testid="pro-adv-help" />{/if}
   </div>
   {#if limits.length > 0}
     <ul class="adv-limits" data-testid="adv-limits">

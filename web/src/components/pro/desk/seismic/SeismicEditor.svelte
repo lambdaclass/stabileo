@@ -50,7 +50,7 @@
         onchange={(e) => { const v = +e.currentTarget.value; if (v > 0 && v <= 1) patchSeismic({ inertia: { ...s.inertia, [c]: v } }); }} /></td></tr>{/each}</tbody>
     </table>
     <div class="se-row"><button onclick={() => { note = tp('seisDes.inertiaApplied', { n: applyInertiaFactors() }); }} data-testid="seismic-apply-inertia">{t('seisDes.applyInertia')}</button>
-      <span class="se-hint">{t('seisDes.inertiaHint')}</span></div>
+      <InfoTip text={t('seisDes.inertiaHint')} /></div>
   </section>
 
   <section class="se-card">
