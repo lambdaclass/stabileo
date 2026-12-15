@@ -282,7 +282,7 @@ test.engine.beam-study:
 	BEAM_STUDY_NATIVE_OUTPUT=$(CURDIR)/target/beam-study-native.json $(MAKE) test.engine.experimental-nonlinear-wasm
 
 test.web.beam-study: experimental.beams.wasm
-	$(NIX_RUN) bash -c 'cd web && npx svelte-check --tsconfig tsconfig.experimental-beams.json && npx vitest run --config vitest.experimental-beams.config.ts && npx playwright test --config playwright.experimental-beams.config.ts'
+	$(NIX_RUN) bash -c 'cd web && npx svelte-check --tsconfig tsconfig.experimental-beams.json && npm run test:beam-study && npx playwright test --config playwright.experimental-beams.config.ts'
 
 test.backend: services
 	$(NIX_RUN) bash -c "cd backend && MIX_ENV=test mix ecto.create --quiet && MIX_ENV=test mix ecto.migrate --quiet && mix test"
