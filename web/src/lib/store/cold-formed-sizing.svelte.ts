@@ -15,7 +15,7 @@ import { isEngineError, isEngineUnavailable, engineFailureText } from '../engine
 
 function createColdFormedSizing() {
   let criteria = $state<ColdFormedSizingCriteria>({ families: [...COLD_FORMED_SIZING_FAMILIES], rankBy: 'weight', deflection: true });
-  let last = $state<{ key: string; basis: unknown; result: ColdFormedSizingResult } | null>(null);
+  let last = $state.raw<{ key: string; basis: unknown; result: ColdFormedSizingResult } | null>(null);
   let error = $state<{ key: string; message: string; detail?: string } | null>(null);
 
   return {

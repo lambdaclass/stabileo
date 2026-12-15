@@ -57,6 +57,8 @@ describe('sizing a cold-formed purlin to CIRSOC 303', () => {
     const id = purlin();
     modelStore.setSteelCheckData('coldFormed', new Map([[id, { torsionRestrained: true }]]));
     const r = coldFormedSizing.run('p', [id])!;
+    expect(coldFormedSizing.resultFor('p')).toBe(r);
+    expect(coldFormedSizing.resultFor('other')).toBeNull();
     const chosen = r.alternatives[0]!;
     expect(r.chosen).toBe(chosen.name);
     expect(chosen.status).toBe('passes');
