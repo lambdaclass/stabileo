@@ -37,7 +37,15 @@ export interface SheetSource {
   widthPx?: number;
   heightPx?: number;
   lines?: number[];
+  /** Which of the floors drawn side by side in one DXF this sheet is, from 1. */
+  part?: number;
 }
+
+/**
+ * Where a sheet sits over the reference sheet, in metres after its scale: turned by quarters, then moved.
+ * `score` is the share of its walls that lie on the reference's; `sure` when that, or the grid, settles it.
+ */
+export interface SheetAlign { dx: number; dy: number; quarter: 0 | 1 | 2 | 3; by: 'grid' | 'cores' | 'walls' | 'outline' | 'user'; score: number; sure: boolean; checked?: boolean }
 
 export interface PlanFlag { id: string; text: string; itemIds: string[]; resolved: boolean }
 
@@ -50,6 +58,7 @@ export interface PlanSheet {
   items: PlanItem[];
   flags: PlanFlag[];
   levelHint?: { name?: string; repeats?: number; elevationM?: number; heightM?: number };
+  align?: SheetAlign;
 }
 
 export interface PlanLevel {

@@ -1,3 +1,4 @@
+import { readingFrames } from './align';
 import { area, bbox, centroid, expandLevels } from './geometry';
 import type { PlanReading, PlanSheet, Pt, RegionItem } from './types';
 
@@ -19,8 +20,7 @@ export function sheetFrame(sheet: PlanSheet): ((p: Pt) => Pt) | null {
 
 const pts = (list: Pt[]) => list.map((p) => `${f2(p[0])},${f2(p[1])}`).join(' ');
 
-function sheetBlock(sheet: PlanSheet, label: string, levelNames: string[]): string {
-  const at = sheetFrame(sheet)!;
+function sheetBlock(sheet: PlanSheet, label: string, levelNames: string[], at: (p: Pt) => Pt): string {
   const items = sheet.items;
   const walls = items.flatMap((i) => (i.kind === 'wall' ? [i] : []));
   const outline = walls.length ? bbox(walls.flatMap((w) => [at(w.a), at(w.b)])) : null;
@@ -29,7 +29,7 @@ function sheetBlock(sheet: PlanSheet, label: string, levelNames: string[]): stri
   const rooms = region('room').slice(0, MAX_ROOMS);
   const lines = [
     `Plan ${label} "${sheet.name}" (${levelNames.join(', ')}):`,
-    outline ? `  Extent x 0 to ${f2(outline.max[0])}, y 0 to ${f2(outline.max[1])} m.` : '',
+    outline ? `  Extent x ${f2(outline.min[0])} to ${f2(outline.max[0])}, y ${f2(outline.min[1])} to ${f2(outline.max[1])} m.` : '',
     walls.length ? `  Walls (x1,y1,x2,y2${walls.some((w) => w.exterior || w.bearing !== 'unknown') ? '; ext = exterior, bearing = load-bearing as drawn, light = carries nothing' : ''}):` : '  No walls drawn.',
     ...walls.slice(0, MAX_WALLS).map((w) => `    ${pts([at(w.a), at(w.b)]).replace(' ', ',')}${w.exterior ? ' ext' : ''}${w.bearing === 'bearing' ? ' bearing' : w.bearing === 'nonBearing' ? ' light' : ''}${w.thicknessM ? ` t${f2(w.thicknessM)}` : ''}`),
     walls.length > MAX_WALLS ? `    … ${walls.length - MAX_WALLS} shorter walls left out.` : '',
@@ -57,7 +57,7 @@ export function structurePrompt(r: PlanReading): string {
   const top = floors.length ? floors[floors.length - 1]! : null;
   const levelOf = new Map(r.levels.map((l) => [l.id, l]));
   const head = [
-    '[Plan reading confirmed by the engineer: what the drawings show, checked and corrected by them; nothing structural is decided yet. Metres, x right, y up; each plan\'s lower left corner at 0,0, so the plans stack.',
+    `[Plan reading confirmed by the engineer: what the drawings show, checked and corrected by them; nothing structural is decided yet. Metres, x right, y up; ${plans.length > 1 && plans.some((s) => s.align) ? 'the plans are aligned over each other as the engineer checked them, so a point is the same place on every storey, with the lower left corner of them all at 0,0.' : 'each plan\'s lower left corner at 0,0, so the plans stack.'}`,
     r.brief ? `What they said about the building: ${r.brief}` : '',
     'Storeys, bottom up (floor elevation, floor to floor, plan):',
     ...floors.map((f, i) => {
@@ -68,7 +68,8 @@ export function structurePrompt(r: PlanReading): string {
     }),
     top ? `  Roof at ${f2(top.elevationM + top.heightM)}.` : '',
   ];
-  const blocks = plans.map((s) => sheetBlock(s, label.get(s.id)!, floors.filter((f) => f.sheetId === s.id).map((f) => f.name)));
+  const frames = readingFrames(r);
+  const blocks = plans.map((s) => sheetBlock(s, label.get(s.id)!, floors.filter((f) => f.sheetId === s.id).map((f) => f.name), frames.get(s.id) ?? sheetFrame(s)!));
   const ask = 'Propose the structure for this building with create_building_on_plan, once, in these coordinates: the foundation at the lowest floor, a slab level at every floor above and the roof, the plan of each storey as given. Columns on a logical grid hidden in walls, never inside a room, a door or a no-column zone; beams column to column; slabs in the panels; concrete walls only around a drawn elevator shaft or stair; voids and stair wells left open. Say every assumption in the interpretation.]';
   return [...head, ...blocks, ask].filter(Boolean).join('\n');
 }
@@ -79,8 +80,8 @@ export function structureRequestShown(r: PlanReading, t: (k: string, p?: Record<
   return t('planRead.handoff.shown', { floors, rooms });
 }
 
-export function templateSegments(sheet: PlanSheet): number[] {
-  const at = sheetFrame(sheet);
+export function templateSegments(sheet: PlanSheet, frame?: (p: Pt) => Pt): number[] {
+  const at = frame ?? sheetFrame(sheet);
   if (!at) return [];
   const out: number[] = [];
   for (const i of sheet.items) {

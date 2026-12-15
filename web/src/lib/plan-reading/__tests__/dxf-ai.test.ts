@@ -11,7 +11,7 @@ function plan(): { sheet: PlanSheet } {
   const stair = Array.from({ length: 10 }, (_, k) => dxfLine('STAIR', 5, 1 + k * 0.28, 7, 1 + k * 0.28));
   const read = readDxf(buildDxf({ layers: ['MUROS', 'STAIR'], entities: [...walls, ...stair].join('\n') }), 'x.dxf');
   if ('refused' in read) throw new Error('refused');
-  return read;
+  return read.parts[0]!;
 }
 
 describe('a DXF read by code', () => {

@@ -413,6 +413,7 @@ const overlay: Record<string, string> = {
   "planDraw.deckHint": "A chapa sob o betão: 60 (nervuras de 58 mm a cada 207 mm), ou as de 2 e 3 polegadas a cada 12 polegadas.",
   "planDraw.directionHint": "A direção das vigotas, placas ou nervuras da cofragem de aço, como ângulo a partir do eixo X; X e Y a colocam sobre um eixo. As nervuras de uma laje nervurada bidirecional seguem essa direção e a perpendicular a ela.",
   "planDraw.typologyHint": "Do que é o próximo pilar: o aço e os tubos preenchidos são colocados pelo ponto fixo; o betão, a madeira e os perfis embutidos são desenhados.",
+  "planRead.flag.floorsSplit": "O ficheiro tinha {p} desenhos de planta: cada um virou uma folha. Confira a ordem em Níveis e o alinhamento.",
   "planRead.flag.unreadable": "O ficheiro não pôde ser lido.",
   "planRead.load.briefHint": "Prédio residencial de quatro pavimentos, lojas no térreo, betão armado…",
   "planRead.load.kinds": "DXF, PDF (até 12 páginas), PNG, JPG ou foto · até 8 ficheiros",

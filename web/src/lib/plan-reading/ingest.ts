@@ -5,6 +5,7 @@ import { initialLevels } from './levels';
 import { pageTextHint } from './read-tool';
 import { aiOverDxf, applyVisionReading, readDxf, sheetFromRaster } from './sources';
 import { rasterLines, type PlanRaster } from './dxf-raster';
+import { alignReading } from './align';
 import { newId } from './ops';
 import type { PlanReading, PlanSheet } from './types';
 
@@ -45,10 +46,12 @@ export async function readPlanFiles(
       if (kind === 'dxf') {
         const read = readDxf(await file.text(), file.name);
         if ('refused' in read) { jobs.push({ sheet: unreadable(file.name, 'dxf'), hint: '' }); continue; }
-        const raster = opts.useAi && read.sheet.source.lines ? rasterLines(read.sheet.source.lines) : null;
-        if (!raster) { jobs.push({ sheet: read.sheet, hint: '' }); continue; }
-        const texts = read.texts.map((t) => { const [x, y] = raster.toPx(t.at); return { x, y, str: t.value }; });
-        jobs.push({ sheet: read.sheet, image: raster.image, hint: pageTextHint(texts, raster.width, raster.height), raster });
+        for (const part of read.parts) {
+          const raster = opts.useAi && part.sheet.source.lines?.length ? rasterLines(part.sheet.source.lines) : null;
+          if (!raster) { jobs.push({ sheet: part.sheet, hint: '' }); continue; }
+          const texts = part.texts.map((t) => { const [x, y] = raster.toPx(t.at); return { x, y, str: t.value }; });
+          jobs.push({ sheet: part.sheet, image: raster.image, hint: pageTextHint(texts, raster.width, raster.height), raster });
+        }
       } else if (kind === 'image') {
         const img = await prepareImage(file);
         const dataUrl = `data:${img.mediaType};base64,${img.data}`;
@@ -102,7 +105,7 @@ export async function readPlanFiles(
   await Promise.all(Array.from({ length: Math.min(READ_CONCURRENCY, queue.length) }, async () => {
     for (let k = queue.shift(); k !== undefined; k = queue.shift()) await readOne(k);
   }));
-  return { reading: { version: 1, stage: 'review', sheets, levels: initialLevels(sheets), ...(opts.brief ? { brief: opts.brief } : {}) }, tokens, aiCalls };
+  return { reading: alignReading({ version: 1, stage: 'review', sheets, levels: initialLevels(sheets), ...(opts.brief ? { brief: opts.brief } : {}) }), tokens, aiCalls };
 }
 
 function unreadable(name: string, kind: 'dxf' | 'pdf' | 'image'): PlanSheet {

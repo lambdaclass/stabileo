@@ -8,7 +8,7 @@
   import { planReading } from '../../lib/plan-reading/store.svelte';
   import { planHandoff } from '../../lib/plan-reading/handoff.svelte';
   import { readPlanFiles, type IngestProgress } from '../../lib/plan-reading/ingest';
-  import { addItem, blockers, calibrate, confirm, deleteItems, moveVertex, newId, reopen, resolveFlag, setLevels, setSheet, updateItem } from '../../lib/plan-reading/ops';
+  import { addItem, blockers, calibrate, confirm, deleteItems, keepPlacement, moveVertex, newId, placeAgain, placeSheet, reopen, resolveFlag, setLevels, setSheet, updateItem } from '../../lib/plan-reading/ops';
   import { withRooms } from '../../lib/plan-reading/sources';
   import { structurePrompt, structureRequestShown } from '../../lib/plan-reading/to-structure';
   import { layReadingTemplates } from '../../lib/plan-reading/templates';
@@ -18,6 +18,7 @@
   import PlanSidebar from './PlanSidebar.svelte';
   import PlanInspector from './PlanInspector.svelte';
   import PlanLevels from './PlanLevels.svelte';
+  import PlanAlign from './PlanAlign.svelte';
 
   const reading = $derived(planReading.reading);
   const sheet = $derived(planReading.sheet);
@@ -30,7 +31,8 @@
   let abort: AbortController | null = null;
 
   let tool = $state<CanvasTool>('select');
-  let view = $state<'overlay' | 'drawing' | 'reading'>('overlay');
+  let view = $state<'overlay' | 'drawing' | 'reading' | 'align'>('overlay');
+  let alignSheet = $state<string | null>(null);
   let opacity = $state(0.55);
   let layers = $state<Record<CanvasLayer, boolean>>({ rooms: true, walls: true, openings: true, regions: true, columns: true, dimensions: false, grids: true });
   let calibrating = $state<[Pt, Pt] | null>(null);
@@ -74,6 +76,9 @@
 
   const selectedItems = $derived(sheet ? sheet.items.filter((i) => planReading.selection.includes(i.id)) : []);
   const blocked = $derived(reading ? blockers(reading) : []);
+  const placedPlans = $derived(reading ? new Set(reading.levels.flatMap((l) => (reading.sheets.some((s) => s.id === l.sheetId && s.scale.metresPerUnit) ? [l.sheetId] : []))).size : 0);
+  const views = $derived(placedPlans > 1 ? ['overlay', 'drawing', 'reading', 'align'] : ['overlay', 'drawing', 'reading']);
+  $effect(() => { if (view === 'align' && placedPlans < 2) view = 'overlay'; });
   const openFlags = $derived(reading ? reading.sheets.reduce((n, s) => n + s.flags.filter((f) => !f.resolved).length, 0) : 0);
   const step = $derived(!reading ? 1 : confirmed ? 4 : rightTab === 'levels' ? 3 : 2);
 
@@ -209,7 +214,7 @@
         <strong>{t('planRead.block.title')}</strong>
         <span class="blist">
           {#each blocked as b, i (i)}
-            <button type="button" onclick={() => { if (b.sheetId) planReading.sheetId = b.sheetId; rightTab = b.key.includes('Level') || b.key.includes('noLevels') ? 'levels' : 'item'; }}>{t(b.key)}{b.sheetId ? ` (${reading.sheets.find((s) => s.id === b.sheetId)?.name ?? ''})` : ''}</button>
+            <button type="button" onclick={() => { if (b.key === 'planRead.block.alignCheck') { view = 'align'; alignSheet = b.sheetId ?? null; return; } if (b.sheetId) planReading.sheetId = b.sheetId; rightTab = b.key.includes('Level') || b.key.includes('noLevels') ? 'levels' : 'item'; }}>{t(b.key)}{b.sheetId ? ` (${reading.sheets.find((s) => s.id === b.sheetId)?.name ?? ''})` : ''}</button>
           {/each}
         </span>
         <button type="button" class="pk-btn pk-btn-icon" aria-label={t('planRead.close')} onclick={() => (showBlockers = false)}>×</button>
@@ -260,6 +265,7 @@
 
         <main class="stage">
           <div class="toolbar" role="toolbar" aria-label={t('planRead.tools')}>
+            {#if view !== 'align'}
             {#each TOOL_GROUPS as g (g.key)}
               <div class="tool-group">
                 <span class="pk-label">{t(`planRead.toolGroup.${g.key}`)}</span>
@@ -271,20 +277,32 @@
               </div>
             {/each}
             <button type="button" class="pk-btn" disabled={confirmed} onclick={refindRooms} title={t('planRead.refindHint')}>{t('planRead.refind')}</button>
+            {/if}
             <span class="pk-grow"></span>
             <div class="pk-tabs">
-              {#each ['overlay', 'drawing', 'reading'] as v (v)}
-                <button type="button" class:on={view === v} onclick={() => (view = v as typeof view)}>{t(`planRead.view.${v}`)}</button>
+              {#each views as v (v)}
+                <button type="button" class:on={view === v} class:warn={v === 'align' && blocked.some((b) => b.key === 'planRead.block.alignCheck')} onclick={() => (view = v as typeof view)} data-testid={`plan-view-${v}`}>{t(`planRead.view.${v}`)}</button>
               {/each}
             </div>
+            {#if view !== 'align'}
             <label class="opacity" title={t('planRead.opacity')}>
               <span class="pk-label">{t('planRead.opacity')}</span>
               <input type="range" min="0.1" max="1" step="0.05" bind:value={opacity} disabled={view === 'reading'} />
             </label>
             <button type="button" class="pk-btn" onclick={() => canvas?.fit()} title="F">{t('planRead.fit')}</button>
+            {/if}
           </div>
           <div class="canvas-wrap">
-            {#if sheet}
+            {#if view === 'align' && reading}
+              <PlanAlign
+                {reading}
+                bind:selected={alignSheet}
+                {confirmed}
+                onPlace={(id, place) => apply((r) => placeSheet(r, id, place))}
+                onKeep={(id) => apply((r) => keepPlacement(r, id))}
+                onAgain={(id) => apply((r) => placeAgain(r, id))}
+              />
+            {:else if sheet}
               <PlanCanvas
                 bind:this={canvas}
                 {sheet}
@@ -366,6 +384,7 @@
   .opacity { display: flex; align-items: center; gap: 0.3rem; }
   .opacity input { width: 80px; }
   .canvas-wrap { position: relative; flex: 1; min-height: 0; }
+  .pk-tabs button.warn:not(.on) { box-shadow: inset 0 -2px 0 var(--st-warn); }
   @media (max-width: 900px) {
     .body { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; }
     .left, .right { max-height: 32vh; border: none; }

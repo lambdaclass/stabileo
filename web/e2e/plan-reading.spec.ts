@@ -6,6 +6,7 @@ const KEY = 'sk-ant-e2e-plan-0000';
 const IMAGE = new URL('./fixtures/ai/house-plans.png', import.meta.url);
 const DXF = new URL('./fixtures/ai/two-bay-plan.dxf', import.meta.url);
 const PDF = new URL('./fixtures/plan-reading/two-rooms.pdf', import.meta.url);
+const FLOORS = new URL('./fixtures/plan-reading/two-floors.dxf', import.meta.url);
 
 function cors(route: Route): Record<string, string> {
   return {
@@ -52,7 +53,7 @@ const BUILDING = {
 
 type Block = { type: string; text?: string };
 type Req = { tools?: Array<{ name: string }>; messages: Array<{ role: string; content: Block[] | string }> };
-type Saved = { planReading?: { stage: string; levels: Array<{ repeats: number }>; sheets: Array<{ name: string; role: string; scale: { metresPerUnit: number | null; by: string | null }; items: Array<{ kind: string; name?: string; use?: string }> }> }; snapshot: { underlays?: Array<{ source?: string; z: number }> } };
+type Saved = { planReading?: { stage: string; levels: Array<{ repeats: number; name: string; sheetId: string | null }>; sheets: Array<{ id: string; name: string; role: string; align?: { dx: number; dy: number; by: string; sure: boolean }; scale: { metresPerUnit: number | null; by: string | null }; items: Array<{ kind: string; name?: string; use?: string }> }> }; snapshot: { underlays?: Array<{ source?: string; z: number }> } };
 
 const saved = async (page: Page) => JSON.parse(await page.evaluate(() => window.__stabileo.serializeProject())) as Saved;
 
@@ -219,5 +220,34 @@ if (BUILD_FEATURES.planReading) test.describe('Plan reading: drawings read, chec
     await expect.poll(async () => (await saved(page)).planReading!.sheets[1]!.scale.by).toBe('twoPoints');
     await expect(page.getByTestId('plan-blockers'), 'nothing left in the way').toBeHidden();
     expect((await saved(page)).planReading!.sheets[1]!.scale.metresPerUnit).toBeGreaterThan(0);
+  });
+  test('a DXF with two floors drawn side by side: one sheet each, in the order of their titles, the upper placed over the lower and moved by hand', async ({ pro: page }) => {
+    await page.route('https://api.anthropic.com/**', (route) => route.abort());
+    await page.getByTestId('pr-stage-model').click();
+    await page.getByTestId('pr-more-moreTools').click();
+    await page.getByTestId('pr-cmd-planReading').click();
+    await page.getByTestId('plan-load-input').setInputFiles(FLOORS.pathname);
+    await page.getByTestId('plan-load-read').click();
+    await expect(page.getByTestId('plan-canvas')).toBeVisible({ timeout: 20_000 });
+
+    const r = (await saved(page)).planReading!;
+    expect(r.sheets.map((s) => s.name)).toEqual(['two-floors.dxf · PLANTA BAJA', 'two-floors.dxf · PLANTA ALTA']);
+    expect(r.levels.map((l) => l.name)).toEqual(['PLANTA BAJA', 'PLANTA ALTA']);
+    expect(r.sheets[1]!.align, 'the upper floor, drawn 31.5 m to the left and 4 m up, is laid over the lower').toMatchObject({ dx: 31.5, dy: -4, sure: true });
+
+    await page.getByTestId('plan-view-align').click();
+    await expect(page.getByTestId('plan-align-sheet')).toHaveCount(2);
+    await expect(page.getByTestId('plan-align-state')).toHaveText('Matches');
+    const svg = (await page.getByTestId('plan-align').locator('svg').boundingBox())!;
+    await page.mouse.move(svg.x + svg.width / 2, svg.y + svg.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(svg.x + svg.width / 2 + 40, svg.y + svg.height / 2, { steps: 4 });
+    await page.mouse.up();
+    await expect(page.getByTestId('plan-align-state')).toHaveText('Placed by hand');
+    const moved = (await saved(page)).planReading!.sheets[1]!.align!;
+    expect(moved.by).toBe('user');
+    expect(moved.dx).toBeGreaterThan(31.5);
+    await page.getByTestId('plan-align-again').click();
+    await expect.poll(async () => (await saved(page)).planReading!.sheets[1]!.align).toMatchObject({ dx: 31.5, dy: -4, sure: true });
   });
 });

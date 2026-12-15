@@ -303,6 +303,7 @@ const overlay: Record<string, string> = {
   "planDraw.snapsNote": "With no snaps, the point is the cursor's, to the centimetre. Shift holds ortho while pressed.",
   "planDraw.wallHint": "From the storey's level to its ceiling; the thickness is the rectangle's short side.",
   "planDraw.wallStoreysLeft": "The wall was left out of {n} storey(ies): {why}",
+  "planRead.align.turnHint": "Turns the plan a quarter round about its centre",
   "planRead.load.briefHint": "A four-storey apartment building, stores on the ground floor, reinforced concrete…",
   "plates.analysisStairOnSlab": "Analysis stopped. Stair {stair} is modelled with plates and rests on slab {slab} without sharing its mesh. Join it to the slab (Diagnostics → Joints) or put it on its supports as loads (Building → Stairs and ramps).",
   "plates.circle.center": "Centre",

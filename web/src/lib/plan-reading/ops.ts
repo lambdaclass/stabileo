@@ -1,5 +1,6 @@
+import { alignReading, alignmentUnchecked } from './align';
 import { scaleFromDimensions, scaleFromTwoPoints } from './geometry';
-import type { PlanItem, PlanLevel, PlanReading, PlanSheet, Pt } from './types';
+import type { PlanItem, PlanLevel, PlanReading, PlanSheet, Pt, SheetAlign } from './types';
 
 let counter = 0;
 export const newId = (prefix: string): string => `${prefix}${Date.now().toString(36)}${(counter++).toString(36)}`;
@@ -45,16 +46,31 @@ export function resolveFlag(r: PlanReading, sheetId: string, flagId: string): Pl
 export function calibrate(r: PlanReading, sheetId: string, a: Pt, b: Pt, distanceM: number): PlanReading {
   const k = scaleFromTwoPoints(a, b, distanceM);
   if (k === null) return r;
-  return onSheet(r, sheetId, (s) => {
+  return alignReading(onSheet(r, sheetId, (s) => {
     const dims = s.items.filter((i) => i.kind === 'dimension');
     const check = scaleFromDimensions(dims);
     const spread = check ? Math.abs(check.metresPerUnit / k - 1) : undefined;
     return { ...s, scale: { metresPerUnit: k, by: 'twoPoints', points: [a, b], distanceM, ...(spread !== undefined ? { spread } : {}) } };
-  });
+  }), { only: sheetId });
 }
 
 export function setLevels(r: PlanReading, levels: PlanLevel[]): PlanReading {
-  return { ...r, levels };
+  return alignReading({ ...r, levels });
+}
+
+/** The engineer's own placement of a sheet over the reference: kept as theirs from then on. */
+export function placeSheet(r: PlanReading, sheetId: string, place: Pick<SheetAlign, 'dx' | 'dy' | 'quarter'>): PlanReading {
+  return onSheet(r, sheetId, (s) => ({ ...s, align: { ...place, by: 'user', score: s.align?.score ?? 0, sure: true, checked: true } }));
+}
+
+/** The placement found, looked at and kept as it is. */
+export function keepPlacement(r: PlanReading, sheetId: string): PlanReading {
+  return onSheet(r, sheetId, (s) => (s.align ? { ...s, align: { ...s.align, checked: true } } : s));
+}
+
+/** The placement looked for again: of one sheet, or of every one the engineer did not place. */
+export function placeAgain(r: PlanReading, sheetId?: string): PlanReading {
+  return sheetId ? alignReading(r, { only: sheetId }) : alignReading(r, { all: true });
 }
 
 /** A sheet that stops being a plan (a section, a site plan) takes its levels with it: no floor is read off it. */
@@ -71,6 +87,7 @@ export function blockers(r: PlanReading): Array<{ key: string; sheetId?: string 
   for (const s of r.sheets) if ((s.role === 'plan' || used.has(s.id)) && s.scale.metresPerUnit === null) out.push({ key: 'planRead.block.noScale', sheetId: s.id });
   if (!r.levels.length) out.push({ key: 'planRead.block.noLevels' });
   for (const l of r.levels) if (!l.sheetId || !r.sheets.some((s) => s.id === l.sheetId)) out.push({ key: 'planRead.block.levelWithoutSheet' });
+  for (const s of alignmentUnchecked(r)) out.push({ key: 'planRead.block.alignCheck', sheetId: s.id });
   return out;
 }
 
