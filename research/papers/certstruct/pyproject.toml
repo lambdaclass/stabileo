@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "certstruct"
+version = "0.5.0"
+description = "Zero-Trust Certified Structural Safety CLI & Python SDK backed by Lean 4 machine-checked theorems"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [
+  { name = "Federico Carrone" },
+  { name = "Bautista Chesta" },
+  { name = "Diego Kingston" },
+]
+keywords = [
+  "structural-engineering",
+  "formal-verification",
+  "lean4",
+  "earthquake-engineering",
+  "arias-intensity",
+  "safety-certificates",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Science/Research",
+  "Intended Audience :: Developers",
+  "Topic :: Scientific/Engineering",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+]
+dependencies = []
+
+[project.scripts]
+certstruct = "certstruct.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["certstruct*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

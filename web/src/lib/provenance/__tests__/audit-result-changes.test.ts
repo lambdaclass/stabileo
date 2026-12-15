@@ -100,6 +100,30 @@ describe('audited output changes are registered narrowly', () => {
     expect(applicable('arc-length-reference-norm', '2d', ['nonlinear'], { connectors: [[1, {}]] })).toBe(true);
   });
 
+  it('scopes the outrigger drift sweep to its gallery chart', () => {
+    const entry = RESULT_CHANGES.changes.find(c => c.id === 'gallery-outrigger-drift-sweep')!;
+    expect(declaredQuantities[entry.id]).toEqual(['charts']);
+    expect(conditionHolds(entry.when!, new Set(['gallery:outrigger', 'analysis:linear']))).toBe(true);
+    expect(conditionHolds(entry.when!, new Set(['gallery:outrigger']))).toBe(false);
+    expect(conditionHolds(entry.when!, new Set(['plane2D', 'analysis:linear']))).toBe(false);
+  });
+
+  it('keeps gallery notices out of saved projects, because no gallery example writes to a store', async () => {
+    const { readdirSync, readFileSync } = await import('node:fs');
+    const dir = new URL('../../../components/examples/', import.meta.url);
+    const sources = readdirSync(dir).filter(f => /\.(ts|svelte)$/.test(f));
+    expect(sources).toContain('outrigger.ts');
+    const storeUse = /lib\/store|modelStore|resultsStore|fileOps/g;
+    for (const f of sources) {
+      const text = readFileSync(new URL(f, dir), 'utf8');
+      if (f === 'editor.ts') expect(text.split('\n').filter(l => l.match(storeUse))).toEqual(["import type { ModelSnapshot } from '../../lib/store/history.svelte';"]);
+      else expect(text, f).not.toMatch(storeUse);
+    }
+    const portal: FeatureSnapshot = { elements: model.elements };
+    expect(applicable('gallery-outrigger-drift-sweep', '2d', ['linear'], portal)).toBe(false);
+    expect(applicable('gallery-outrigger-drift-sweep', 'pro', ['linear'], portal)).toBe(false);
+  });
+
   it('registers the wall gallery context without matching saved shell projects', () => {
     const entry = RESULT_CHANGES.changes.find(c => c.id === 'gallery-slab-hard-walls');
     expect(entry).toBeDefined();
@@ -199,6 +223,26 @@ it('#2586 compares generated member loads within each effective case', () => {
   expect.soft(opposed([...model.loadCases!, include(-1), { id: 4, includes: [{ caseId: 3, factor: 1 }, { caseId: 2, factor: 1 }] }])).toBe(true);
   expect.soft(opposed([...model.loadCases!, { id: 3, includes: [...include(1).includes, { caseId: 2, factor: -1 }] }])).toBe(false);
   expect.soft(opposed([...model.loadCases!, { id: 3, includes: [...include(1).includes, { caseId: 3, factor: 1 }] }])).toBe(false);
+});
+
+it('#2586 nets a composite case only over finite rows of known cases', () => {
+  const model: FeatureSnapshot = {
+    analysisMode: 'pro',
+    loadCases: [{ id: 1, type: 'E', alternatives: 'E' }, { id: 2, type: 'E', alternatives: 'E' }],
+    loads: [
+      { type: 'distributed3d', data: { elementId: 1, caseId: 1, frame: 'global', qZI: 3, qZJ: 3, generatedBy: 'inpres103-2018' } },
+      { type: 'distributed3d', data: { elementId: 1, caseId: 2, frame: 'global', qZI: -3, qZJ: -3, generatedBy: 'inpres103-2018' } },
+    ],
+  };
+  const opposed = (includes: unknown[]) =>
+    modelFeatures({ ...model, loadCases: [...model.loadCases!, { id: 3, includes } as never] }).has('opposedGeneratedLineLoads');
+  const ignored = [null, { factor: 1 }, { caseId: 2, factor: Number.NaN }, { caseId: 2, factor: Number.POSITIVE_INFINITY }, { caseId: 99, factor: 1 }];
+  for (const row of ignored) {
+    expect.soft(opposed([{ caseId: 1, factor: 1 }, row]), JSON.stringify(row)).toBe(false);
+    expect.soft(opposed([{ caseId: 1, factor: 1 }, { caseId: 2, factor: 1 }, row]), JSON.stringify(row)).toBe(true);
+  }
+  expect.soft(opposed([{ caseId: 1, factor: 1 }, { caseId: 2, factor: 0.5 }, { caseId: 2, factor: 0.5 }])).toBe(true);
+  expect.soft(opposed([{ caseId: 1, factor: 1 }, { caseId: 2, factor: 0.5 }, { caseId: 2, factor: -0.5 }])).toBe(false);
 });
 
 it.each(['invalid-self-weight-target', 'subdivided-member-self-weight'])('#2565 — registers %s in every shipped locale', id => {

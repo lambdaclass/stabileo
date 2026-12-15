@@ -2,7 +2,7 @@
  * The displacements written on the deformed shape are asked for: a check beside Animate in Basic,
  * in place of "show loads" in PRO's deformed view, off by default.
  */
-import { test, expect, loadModel } from './fixtures';
+import { test, expect, loadModel, resultCmd } from './fixtures';
 
 test.describe('@smoke displacements on the deformed shape', () => {
   test('Basic 2D: off by default beside Animate; turning it on writes them on the drawing', async ({ page }) => {
@@ -35,10 +35,23 @@ test.describe('@smoke displacements on the deformed shape', () => {
     await loadModel(page, '3d-portal-frame');
     await page.evaluate(() => window.__stabileoActions.solve());
     await page.getByTestId('pr-stage-analyse').click();
-    await page.getByTestId('pr-cmd-deformed').click();
+    await (await resultCmd(page, 'deformed')).click();
     const check = page.getByTestId('pr-show-displacements');
     await expect(check).toBeVisible();
     await expect(check).not.toBeChecked();
     await expect(page.locator('label', { hasText: /Show loads|Mostrar cargas/ })).toHaveCount(0);
+  });
+
+  test('PRO opened directly: Basic\'s panel, open on its Model data by default, does not take the diagram away, nor does the whole model turn selected', async ({ page }) => {
+    await page.goto('/app/pro?e2e=1');
+    await page.waitForFunction(() => !!window.__stabileoActions, null, { timeout: 45_000 });
+    await page.evaluate(() => window.__stabileoActions.loadExample('3d-portal-frame'));
+    await page.evaluate(() => window.__stabileoActions.solve());
+    await page.getByTestId('pr-stage-analyse').click();
+    await (await resultCmd(page, 'deformed')).click();
+    await expect(page.getByTestId('pr-show-displacements'), 'the deformed view stays on').toBeVisible();
+    await (await resultCmd(page, 'momentY')).click();
+    await expect.poll(() => page.evaluate(() => window.__stabileo.diagramType())).toBe('momentY');
+    expect(await page.evaluate(() => window.__stabileo.selection().length), 'a query over every member marks none of them').toBe(0);
   });
 });

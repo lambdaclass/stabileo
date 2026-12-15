@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { readAnswer } from './exercise-marking';
   /**
    * The student draws a diagram.
    *
@@ -146,8 +147,8 @@
   }
 
   function setValue(i: number, raw: string) {
-    const n = parseFloat(raw.replace(',', '.'));
-    if (isNaN(n)) return;
+    const n = readAnswer(raw);
+    if (n === null) return;
     const points = sketch.points.map((p, k) => (k === i ? { ...p, value: n } : p));
     commit({ ...sketch, points });
   }
@@ -218,8 +219,9 @@
           <input
             class="ds-val"
             type="number"
-            value={Number(p.value.toFixed(3))}
-            oninput={(e) => setValue(i, (e.target as HTMLInputElement).value)}
+            value={p.value}
+            oninput={(e) => setValue(i, e.currentTarget.value)}
+            onblur={(e) => { if (readAnswer(e.currentTarget.value) === null) e.currentTarget.value = String(p.value); }}
           />
           <span class="ds-unit">{unit}</span>
           {#if i > 0 && i < sketch.points.length - 1}
@@ -374,8 +376,8 @@
   .ds-pw:hover { border-color: var(--st-hair-strong); color: var(--st-text); }
 
   .ds-pw.on {
-    background: var(--st-accent);
-    border-color: var(--st-accent);
+    background: var(--st-accent-fill);
+    border-color: var(--st-accent-fill);
     color: var(--st-text-on-accent);
   }
 

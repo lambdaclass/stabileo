@@ -16,6 +16,7 @@ mod stiffness_roundoff;
 pub mod spectral;
 pub mod plastic;
 pub mod plastic_limit;
+pub(crate) mod plastic_capacity;
 pub mod moving_loads;
 pub mod kinematic;
 pub mod corotational;
@@ -51,6 +52,7 @@ pub(crate) mod sparse_tangent;
 pub mod pre_solve_gates;
 pub mod feature_gates;
 pub(crate) mod validity;
+pub mod nonlinear_dynamic;
 
 pub use dof::*;
 pub use assembly::*;

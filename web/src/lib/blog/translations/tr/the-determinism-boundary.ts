@@ -78,7 +78,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Model çözüldüğünde her kolon 90 kN düşey tepki taşır ve global denge tam olarak sağlanır: ΣRz = 180 kN = q·L. Belirleyici kiriş momenti açıklık ortasında Mu = 80,8 kN·m'dir. 3Ø16 donatılı 25×40 kirişin CIRSOC 201 eğilme kontrolü φMn = 73,3 kN·m kapasite verir; dolayısıyla kiriş kontrolü sağlamaz."
+      "t": "Model çözüldüğünde her kolon 90 kN düşey tepki taşır ve düşey kuvvet dengesi tam olarak sağlanır: ΣRz = 180 kN = q·L. Belirleyici kiriş momenti açıklık ortasında Mu = 80,8 kN·m'dir. 3Ø16 donatılı 25×40 kirişin CIRSOC 201 eğilme kontrolü φMn = 73,3 kN·m kapasite verir; dolayısıyla kiriş kontrolü sağlamaz."
     },
     {"k": "img", "base": "blog/determinism-portal", "w": 1600, "h": 1000, "alt": "Stabileo Basic’te 6 m açıklıklı, 4 m yüksekliğinde, tabanı ankastre bir betonarme çerçeve, kirişte 30 kN/m yükle çözülmüş. Eğilme momenti diyagramı açıklık ortasında 80,8 kN·m, kiriş uçlarında −54,2 kN·m ve kolon tabanlarında 27,0 kN·m gösteriyor.", "caption": "Bu bölümdeki çerçeve Stabileo’da (H-21, 30×30 kolonlar, 25×40 kiriş): çözücü yukarıda anılan 80,8 kN·m açıklık momentini veriyor."},
     {
@@ -136,7 +136,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Mimari bir değişiklik zemin kattaki bir iç kolonu kaldırır. Düzenleme eylemi kolonu yapısal bütünlük doğrulamasıyla siler ve model yeniden çözülür; global denge öncesinde ve sonrasında sağlanır (ΣRz = 1500 kN). O kolonun taşıdığı kirişler artık 10 m açıklık geçer ve üstlerinde aynı aksta bulunan kirişlerle birlikte kaybedilen mesnedi üstlenir. Altı kiriş D/C = 1 değerini aşar."
+      "t": "Mimari bir değişiklik zemin kattaki bir iç kolonu kaldırır. Düzenleme eylemi kolonu yapısal bütünlük doğrulamasıyla siler ve model yeniden çözülür; düşey kuvvet dengesi öncesinde ve sonrasında sağlanır (ΣRz = 1500 kN). O kolonun taşıdığı kirişler artık 10 m açıklık geçer ve üstlerinde aynı aksta bulunan kirişlerle birlikte kaybedilen mesnedi üstlenir. Altı kiriş D/C = 1 değerini aşar."
     },
     {
       "k": "table",
@@ -219,7 +219,7 @@ const body: PostBody = {
         "Global denge: geometri, malzeme veya mesnetlerden bağımsız olarak ΣR = P.",
         "Rijitlik matrisinin simetrisi: yapısı gereği K = Kᵀ.",
         "Mekanizması olmayan her yapı için K'nın pozitif tanımlılığı.",
-        "Rijit cisim dönüşümleri altında değişmezlik: bir modeli ötelemek veya döndürmek iç kuvvetleri değiştirmez."
+        "Geometri, kesit eksenleri, yükler ve mesnet doğrultuları birlikte döndürüldüğünde kuvvetler ve momentler karşılık gelen yerel eksenlerde aynıdır. Rijit öteleme de bunları korur."
       ]
     },
     {

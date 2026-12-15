@@ -13,6 +13,7 @@
   import { viewState, viewVisibility, MEMBER_LABELS, type MemberLabel } from '../../lib/store/view-state.svelte';
   import ViewCubeIcon, { type CubeFace } from './ViewCubeIcon.svelte';
   import { categoryCss } from '../../lib/viewport/element-colour';
+  import { colourLabel, modelColours, usedColourKeys } from '../../lib/viewport3d/model-colours.svelte';
   import type { SavedViewDisplay } from '../../lib/store/model.svelte';
   import { viewCategories, VIEW_CATEGORIES, CATEGORY_STATES } from '../../lib/store/view-categories.svelte';
   import { placementStore } from '../../lib/store/placement.svelte';
@@ -26,6 +27,7 @@
   const selectionCount = $derived(uiStore.selectedNodes.size + uiStore.selectedElements.size + uiStore.selectedShells.size);
   const hiddenCount = $derived(viewVisibility.hidden ? viewVisibility.hidden.elements.size + viewVisibility.hidden.shells.size : 0);
 
+  const elementLegend = $derived.by(() => { void modelStore.model.groups; void modelStore.elements; void modelStore.quads; void modelStore.plates; return usedColourKeys(); });
   /** What each colour means, while members are coloured by a category. */
   const colourLegend = $derived.by(() => {
     const m = uiStore.elementColorMode;
@@ -77,7 +79,7 @@
     modelStore.updateView(id, uiStore.cameraPosition3D, uiStore.cameraTarget3D, display());
   }
 
-  const STYLES = ['wireframe', 'solid', 'sections', 'physical'] as const;
+  const STYLES = ['wireframe', 'solid', 'sections'] as const;
 
   function save() {
     const n = name.trim() || tp('view.defaultName', { n: views.length + 1 });
@@ -155,10 +157,6 @@
       {/each}
     </div>
     <div class="pk-row">
-      <span class="pk-label">{t('view.style')}</span>
-      <select bind:value={uiStore.renderMode3D} data-testid="view-style">
-        {#each STYLES as m (m)}<option value={m}>{t(`config.${m}`)}</option>{/each}
-      </select>
       <button class="pk-btn" disabled={!viewCategories.anyChanged} onclick={() => viewCategories.reset()} data-testid="view-cat-reset">{t('view.catReset')}</button>
     </div>
   </section>
@@ -208,13 +206,18 @@
     <h4 class="pk-heading">{t('view.colourBy')}</h4>
     <div class="pk-row">
       <select bind:value={uiStore.elementColorMode} data-testid="view-colour-by">
-        <option value="uniform">{t('config.uniform')}</option>
+        <option value="uniform">{t('config.byElement')}</option>
         <option value="bySection">{t('config.bySection')}</option>
         <option value="byMaterial">{t('config.byMaterial')}</option>
         <option value="byGroup">{t('config.byGroup')}</option>
       </select>
     </div>
-    {#if colourLegend.length}
+    {#if uiStore.elementColorMode === 'uniform'}
+      <ul class="vp-legend" data-testid="view-colour-legend">
+        {#each elementLegend as k (k)}<li><span class="vp-swatch" style="background:{modelColours.css(k)}"></span>{colourLabel(k)}</li>{/each}
+      </ul>
+      <Hint text={t('modelColours.where')} />
+    {:else if colourLegend.length}
       <ul class="vp-legend" data-testid="view-colour-legend">
         {#each colourLegend as c (c.id)}<li><span class="vp-swatch" style="background:{categoryCss(c.id)}"></span>{c.name}</li>{/each}
       </ul>
@@ -233,13 +236,20 @@
       <kbd>Alt+M</kbd>
     </div>
     <label class="pk-check"><input type="checkbox" bind:checked={uiStore.showLengths3D} /> {t('view.labelLengths')} <kbd>Alt+L</kbd></label>
-    <label class="pk-check"><input type="checkbox" bind:checked={uiStore.showShellLabels3D} /> {t('view.labelShells')} <kbd>Alt+P</kbd></label>
+    <label class="pk-check"><input type="checkbox" bind:checked={uiStore.showShellLabels3D} data-testid="view-label-shells" /> {t('view.labelShells')} <kbd>Alt+P</kbd></label>
     <label class="pk-check"><input type="checkbox" bind:checked={viewState.labelsOnSelection} data-testid="view-labels-selection" /> {t('view.labelsOnSelection')}</label>
     <label class="pk-check"><input type="checkbox" bind:checked={viewState.quickInfo} data-testid="view-quick-info" /> {t('view.quickInfo')}</label>
   </section>
 
   <section class="pk-card">
     <h4 class="pk-heading">{t('view.draw')}</h4>
+    <div class="pk-row">
+      <span class="pk-label">{t('viewport.render.title')}</span>
+      <select bind:value={uiStore.renderMode3D} title={t(`viewport.render.${uiStore.renderMode3D}Hint`)} data-testid="view-style">
+        {#each STYLES as m (m)}<option value={m} title={t(`viewport.render.${m}Hint`)}>{t(`config.${m}`)}</option>{/each}
+      </select>
+    </div>
+    <p class="vp-style-hint" data-testid="view-style-hint">{t(`viewport.render.${uiStore.renderMode3D}Hint`)}</p>
     {#if !uiStore.isMobile}
       <label class="pk-check"><input type="checkbox" bind:checked={viewState.split} data-testid="view-split" /> {t('viewport.split')}</label>
       <Hint text={t('viewport.splitHint')} />
@@ -311,4 +321,5 @@
   .vp-legend li { display: inline-flex; gap: 4px; align-items: center; }
   .vp-swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
   kbd { font-size: 0.58rem; color: var(--st-text-3); border: 1px solid var(--st-hair); border-radius: 2px; padding: 0 3px; font-family: var(--st-mono); }
+  .vp-style-hint { margin: 0 0 0.4rem; font-size: 0.68rem; color: var(--st-text-3); line-height: 1.3; }
 </style>

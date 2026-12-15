@@ -1,0 +1,46 @@
+{
+  "source": "S. Park, D. Duthinh, E. Simiu, D. Yeo (2019), Wind effects on a tall building with square cross-section and mid-side base columns: database-assisted design approach, Journal of Structural Engineering 145(5), doi:10.1061/(asce)st.1943-541x.0002328; NIST author manuscript PMC7909585. Transcribed by hand from the manuscript; units as printed (m, GN m, MN, m/s).",
+  "building": {
+    "heightM": { "value": 238.05, "source": "Fig. 2(a): H = 238.05 m" },
+    "widthM": { "value": 47.8, "source": "text and Fig. 2(b): square cross-section 47.8 x 47.8 m" },
+    "stacks": { "value": 6, "source": "text: the 48 office floors are divided into six stacks of eight floors" },
+    "floorsPerStack": { "value": 8, "source": "text: six stacks of eight floors" },
+    "legStories": { "value": 10, "source": "text: the legs count as the bottom ten stories; members MC1, MC2, MC3 sit in stories 11, 27 and 43" },
+    "transferTrussStories": { "value": 2, "source": "text: a two-story truss system distributes the vertical loads from the lowest 8-story stack to the legs" },
+    "roofWindSpeedMs": { "value": 44.6, "source": "text: 44.6 m/s mean hourly wind speed at the rooftop of the prototype" },
+    "dampingRatio": { "value": 0.015, "source": "text: modal damping ratios of 1.5 % in all six modes" }
+  },
+  "table1PeakOverturningGNm": {
+    "source": "Table 1: peak overturning moments (GN m)",
+    "face": { "along": 5.35, "across": 6.01, "resultant": 6.58 },
+    "corner": { "along": 4.31, "across": 2.90, "resultant": 4.35 }
+  },
+  "table2PeakLegAxialMN": {
+    "source": "Table 2: peak axial forces (MN) in legs, load combination 1.2D + 1.0L + 1.0W",
+    "face": { "north": 91.8, "south": 91.8, "west": 104, "east": 104 },
+    "corner": { "north": 73.4, "south": 73.4, "west": 73.7, "east": 73.6 }
+  },
+  "table3DemandToCapacity": {
+    "source": "Table 3: DCIs of selected members for two wind directions (face wind, corner wind), load combination 1.2D + 1.0L + 1.0W",
+    "rows": [
+      ["cornerColumn", 0.306, 0.306],
+      ["mastColumn1", 0.997, 0.687],
+      ["mastColumn2", 0.826, 0.660],
+      ["mastColumn3", 0.745, 0.600],
+      ["leg1", 0.887, 0.613],
+      ["leg2", 0.716, 0.511],
+      ["chevron11", 0.721, 0.529],
+      ["chevron12", 0.724, 0.529],
+      ["chevron21", 0.818, 0.611],
+      ["chevron22", 0.808, 0.611],
+      ["chevron31", 0.728, 0.541],
+      ["chevron32", 0.726, 0.541]
+    ]
+  },
+  "figure3PeakResultantGNm": {
+    "source": "Fig. 3: the circled peak resultant overturning moment, read from the plot (scale 27.2 px per GN m in the 1050 px wide manuscript figure, reading uncertainty 0.08 GN m per component); along = moment about the axis normal to the wind, across = about the wind axis",
+    "readingUncertainty": 0.08,
+    "face": { "along": 2.75, "across": 6.01 },
+    "corner": { "along": 3.56, "across": 2.54 }
+  }
+}

@@ -6,9 +6,9 @@ export class ScalarFieldScene {
   private field: ScalarFieldMesh | null = null;
   constructor(private scene: Scene) {}
 
-  rebuild(xy: ArrayLike<number>, cells: ArrayLike<number>, cellSize: 2 | 3 | 4, lineWidth: number) {
+  rebuild(xy: ArrayLike<number>, cells: ArrayLike<number>, cellSize: 2 | 3 | 4, lineWidth: number, depth: ArrayLike<number> | null = null) {
     this.dispose();
-    this.field = createScalarFieldMesh(xy, cells, cellSize, lineWidth);
+    this.field = createScalarFieldMesh(xy, cells, cellSize, lineWidth, depth);
     this.scene.add(this.field.group);
     return this.field;
   }
