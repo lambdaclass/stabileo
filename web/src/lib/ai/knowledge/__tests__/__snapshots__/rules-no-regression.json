@@ -1,0 +1,8274 @@
+{
+ "trussDepth": [
+  {
+   "value": {
+    "depthM": 0.55,
+    "panels": 14
+   },
+   "rules": [
+    "steel.truss.flat.depth",
+    "steel.truss.panel"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "depthM": 0.8,
+    "panels": 16
+   },
+   "rules": [
+    "steel.truss.flat.depth",
+    "steel.truss.panel"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "depthM": 1.2,
+    "panels": 16
+   },
+   "rules": [
+    "steel.truss.flat.depth",
+    "steel.truss.panel"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "depthM": 1.6,
+    "panels": 16
+   },
+   "rules": [
+    "steel.truss.flat.depth",
+    "steel.truss.panel"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "depthM": 2,
+    "panels": 16
+   },
+   "rules": [
+    "steel.truss.flat.depth",
+    "steel.truss.panel"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "depthM": 2.4,
+    "panels": 16
+   },
+   "rules": [
+    "steel.truss.flat.depth",
+    "steel.truss.panel"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "depthM": 3.2,
+    "panels": 16
+   },
+   "rules": [
+    "steel.truss.flat.depth",
+    "steel.truss.panel"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "depthM": 4,
+    "panels": 16
+   },
+   "rules": [
+    "steel.truss.flat.depth",
+    "steel.truss.panel"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "depthM": 2.4,
+    "panels": 16
+   },
+   "rules": [
+    "steel.truss.flat.depth",
+    "steel.truss.panel"
+   ],
+   "outside": []
+  }
+ ],
+ "roofProfiles": [
+  {
+   "value": {
+    "chord": "CF SHS 60x60x3",
+    "diagonal": "CF SHS 40x40x2",
+    "post": "CF SHS 40x40x2",
+    "purlin": "UPN 80"
+   },
+   "rules": [
+    "steel.truss.chord.area",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "chord": "CF SHS 100x100x3",
+    "diagonal": "CF SHS 40x40x3",
+    "post": "CF SHS 40x40x3",
+    "purlin": "UPN 120"
+   },
+   "rules": [
+    "steel.truss.chord.area",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "chord": "CF SHS 60x60x3",
+    "diagonal": "CF SHS 40x40x2",
+    "post": "CF SHS 40x40x2",
+    "purlin": "UPN 80"
+   },
+   "rules": [
+    "steel.truss.chord.area",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "chord": "CF SHS 70x70x3",
+    "diagonal": "CF SHS 40x40x2",
+    "post": "CF SHS 40x40x2",
+    "purlin": "UPN 120"
+   },
+   "rules": [
+    "steel.truss.chord.area",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "rafter": "IPE 220",
+    "column": "IPE 270",
+    "purlin": "UPN 80"
+   },
+   "rules": [
+    "steel.portal.rafter.depth",
+    "steel.portal.column.inertia",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "rafter": "IPE 220",
+    "column": "IPE 270",
+    "purlin": "UPN 120"
+   },
+   "rules": [
+    "steel.portal.rafter.depth",
+    "steel.portal.column.inertia",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "chord": "CF SHS 70x70x3",
+    "diagonal": "CF SHS 40x40x2",
+    "post": "CF SHS 40x40x2",
+    "purlin": "UPN 100"
+   },
+   "rules": [
+    "steel.truss.chord.area",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "chord": "CF SHS 90x90x4",
+    "diagonal": "CF SHS 50x50x2.5",
+    "post": "CF SHS 50x50x2.5",
+    "purlin": "UPN 140"
+   },
+   "rules": [
+    "steel.truss.chord.area",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "chord": "CF SHS 60x60x3",
+    "diagonal": "CF SHS 40x40x2",
+    "post": "CF SHS 40x40x2",
+    "purlin": "UPN 100"
+   },
+   "rules": [
+    "steel.truss.chord.area",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "chord": "CF SHS 60x60x4",
+    "diagonal": "CF SHS 40x40x2.5",
+    "post": "CF SHS 40x40x2.5",
+    "purlin": "UPN 140"
+   },
+   "rules": [
+    "steel.truss.chord.area",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "rafter": "IPE 220",
+    "column": "IPE 270",
+    "purlin": "UPN 100"
+   },
+   "rules": [
+    "steel.portal.rafter.depth",
+    "steel.portal.column.inertia",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "rafter": "IPE 220",
+    "column": "IPE 270",
+    "purlin": "UPN 140"
+   },
+   "rules": [
+    "steel.portal.rafter.depth",
+    "steel.portal.column.inertia",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "chord": "CF SHS 70x70x3.5",
+    "diagonal": "CF SHS 40x40x2.5",
+    "post": "CF SHS 40x40x2.5",
+    "purlin": "UPN 120"
+   },
+   "rules": [
+    "steel.truss.chord.area",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "chord": "CF SHS 90x90x5",
+    "diagonal": "CF SHS 60x60x3",
+    "post": "CF SHS 60x60x3",
+    "purlin": "UPN 160"
+   },
+   "rules": [
+    "steel.truss.chord.area",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "chord": "CF SHS 60x60x3",
+    "diagonal": "CF SHS 40x40x2",
+    "post": "CF SHS 40x40x2",
+    "purlin": "UPN 120"
+   },
+   "rules": [
+    "steel.truss.chord.area",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "chord": "CF SHS 100x100x3",
+    "diagonal": "CF SHS 40x40x3",
+    "post": "CF SHS 40x40x3",
+    "purlin": "UPN 160"
+   },
+   "rules": [
+    "steel.truss.chord.area",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "rafter": "IPE 220",
+    "column": "IPE 270",
+    "purlin": "UPN 120"
+   },
+   "rules": [
+    "steel.portal.rafter.depth",
+    "steel.portal.column.inertia",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "rafter": "IPE 220",
+    "column": "IPE 270",
+    "purlin": "UPN 160"
+   },
+   "rules": [
+    "steel.portal.rafter.depth",
+    "steel.portal.column.inertia",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "chord": "CF SHS 70x70x3.5",
+    "diagonal": "CF SHS 40x40x2.5",
+    "post": "CF SHS 40x40x2.5",
+    "purlin": "UPN 80"
+   },
+   "rules": [
+    "steel.truss.chord.area",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "chord": "CF SHS 90x90x5",
+    "diagonal": "CF SHS 60x60x3",
+    "post": "CF SHS 60x60x3",
+    "purlin": "UPN 120"
+   },
+   "rules": [
+    "steel.truss.chord.area",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "chord": "CF SHS 60x60x3",
+    "diagonal": "CF SHS 40x40x2",
+    "post": "CF SHS 40x40x2",
+    "purlin": "UPN 80"
+   },
+   "rules": [
+    "steel.truss.chord.area",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "chord": "CF SHS 100x100x3",
+    "diagonal": "CF SHS 40x40x3",
+    "post": "CF SHS 40x40x3",
+    "purlin": "UPN 120"
+   },
+   "rules": [
+    "steel.truss.chord.area",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "rafter": "IPE 330",
+    "column": "IPE 400",
+    "purlin": "UPN 80"
+   },
+   "rules": [
+    "steel.portal.rafter.depth",
+    "steel.portal.column.inertia",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "rafter": "IPE 330",
+    "column": "IPE 400",
+    "purlin": "UPN 120"
+   },
+   "rules": [
+    "steel.portal.rafter.depth",
+    "steel.portal.column.inertia",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "chord": "CF SHS 100x100x3",
+    "diagonal": "CF SHS 40x40x3",
+    "post": "CF SHS 40x40x3",
+    "purlin": "UPN 100"
+   },
+   "rules": [
+    "steel.truss.chord.area",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "chord": "CF SHS 140x140x4",
+    "diagonal": "CF SHS 50x50x4",
+    "post": "CF SHS 50x50x4",
+    "purlin": "UPN 140"
+   },
+   "rules": [
+    "steel.truss.chord.area",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "chord": "CF SHS 70x70x3",
+    "diagonal": "CF SHS 40x40x2",
+    "post": "CF SHS 40x40x2",
+    "purlin": "UPN 100"
+   },
+   "rules": [
+    "steel.truss.chord.area",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "chord": "CF SHS 90x90x4",
+    "diagonal": "CF SHS 50x50x2.5",
+    "post": "CF SHS 50x50x2.5",
+    "purlin": "UPN 140"
+   },
+   "rules": [
+    "steel.truss.chord.area",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "rafter": "IPE 330",
+    "column": "IPE 400",
+    "purlin": "UPN 100"
+   },
+   "rules": [
+    "steel.portal.rafter.depth",
+    "steel.portal.column.inertia",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "rafter": "IPE 330",
+    "column": "IPE 400",
+    "purlin": "UPN 140"
+   },
+   "rules": [
+    "steel.portal.rafter.depth",
+    "steel.portal.column.inertia",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "chord": "CF SHS 90x90x4",
+    "diagonal": "CF SHS 50x50x2.5",
+    "post": "CF SHS 50x50x2.5",
+    "purlin": "UPN 120"
+   },
+   "rules": [
+    "steel.truss.chord.area",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "chord": "CF SHS 160x160x4",
+    "diagonal": "CF SHS 60x60x4",
+    "post": "CF SHS 60x60x4",
+    "purlin": "UPN 160"
+   },
+   "rules": [
+    "steel.truss.chord.area",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "chord": "CF SHS 70x70x3.5",
+    "diagonal": "CF SHS 40x40x2.5",
+    "post": "CF SHS 40x40x2.5",
+    "purlin": "UPN 120"
+   },
+   "rules": [
+    "steel.truss.chord.area",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "chord": "CF SHS 90x90x5",
+    "diagonal": "CF SHS 60x60x3",
+    "post": "CF SHS 60x60x3",
+    "purlin": "UPN 160"
+   },
+   "rules": [
+    "steel.truss.chord.area",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "rafter": "IPE 330",
+    "column": "IPE 400",
+    "purlin": "UPN 120"
+   },
+   "rules": [
+    "steel.portal.rafter.depth",
+    "steel.portal.column.inertia",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "rafter": "IPE 330",
+    "column": "IPE 400",
+    "purlin": "UPN 160"
+   },
+   "rules": [
+    "steel.portal.rafter.depth",
+    "steel.portal.column.inertia",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "chord": "CF SHS 80x80x4",
+    "diagonal": "CF SHS 40x40x3",
+    "post": "CF SHS 40x40x3",
+    "purlin": "UPN 80"
+   },
+   "rules": [
+    "steel.truss.chord.area",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "chord": "CF SHS 100x100x6",
+    "diagonal": "CF SHS 70x70x3",
+    "post": "CF SHS 70x70x3",
+    "purlin": "UPN 120"
+   },
+   "rules": [
+    "steel.truss.chord.area",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "chord": "CF SHS 70x70x3",
+    "diagonal": "CF SHS 40x40x2",
+    "post": "CF SHS 40x40x2",
+    "purlin": "UPN 80"
+   },
+   "rules": [
+    "steel.truss.chord.area",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "chord": "CF SHS 70x70x6",
+    "diagonal": "CF SHS 40x40x4",
+    "post": "CF SHS 40x40x4",
+    "purlin": "UPN 120"
+   },
+   "rules": [
+    "steel.truss.chord.area",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "rafter": "IPE 450",
+    "column": "IPE 550",
+    "purlin": "UPN 80"
+   },
+   "rules": [
+    "steel.portal.rafter.depth",
+    "steel.portal.column.inertia",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "rafter": "IPE 450",
+    "column": "IPE 550",
+    "purlin": "UPN 120"
+   },
+   "rules": [
+    "steel.portal.rafter.depth",
+    "steel.portal.column.inertia",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "chord": "CF SHS 70x70x6",
+    "diagonal": "CF SHS 40x40x4",
+    "post": "CF SHS 40x40x4",
+    "purlin": "UPN 100"
+   },
+   "rules": [
+    "steel.truss.chord.area",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "chord": "CF SHS 120x120x6",
+    "diagonal": "CF SHS 70x70x3.5",
+    "post": "CF SHS 70x70x3.5",
+    "purlin": "UPN 140"
+   },
+   "rules": [
+    "steel.truss.chord.area",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "chord": "CF SHS 70x70x4",
+    "diagonal": "CF SHS 40x40x2.5",
+    "post": "CF SHS 40x40x2.5",
+    "purlin": "UPN 100"
+   },
+   "rules": [
+    "steel.truss.chord.area",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "chord": "CF SHS 120x120x4",
+    "diagonal": "CF SHS 60x60x3",
+    "post": "CF SHS 60x60x3",
+    "purlin": "UPN 140"
+   },
+   "rules": [
+    "steel.truss.chord.area",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "rafter": "IPE 450",
+    "column": "IPE 550",
+    "purlin": "UPN 100"
+   },
+   "rules": [
+    "steel.portal.rafter.depth",
+    "steel.portal.column.inertia",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "rafter": "IPE 450",
+    "column": "IPE 550",
+    "purlin": "UPN 140"
+   },
+   "rules": [
+    "steel.portal.rafter.depth",
+    "steel.portal.column.inertia",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "chord": "CF SHS 120x120x4",
+    "diagonal": "CF SHS 60x60x3",
+    "post": "CF SHS 60x60x3",
+    "purlin": "UPN 120"
+   },
+   "rules": [
+    "steel.truss.chord.area",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "chord": "CF SHS 120x120x8",
+    "diagonal": "CF SHS 100x100x3",
+    "post": "CF SHS 100x100x3",
+    "purlin": "UPN 160"
+   },
+   "rules": [
+    "steel.truss.chord.area",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "chord": "CF SHS 80x80x4",
+    "diagonal": "CF SHS 40x40x3",
+    "post": "CF SHS 40x40x3",
+    "purlin": "UPN 120"
+   },
+   "rules": [
+    "steel.truss.chord.area",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "chord": "CF SHS 100x100x6",
+    "diagonal": "CF SHS 70x70x3",
+    "post": "CF SHS 70x70x3",
+    "purlin": "UPN 160"
+   },
+   "rules": [
+    "steel.truss.chord.area",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "rafter": "IPE 450",
+    "column": "IPE 550",
+    "purlin": "UPN 120"
+   },
+   "rules": [
+    "steel.portal.rafter.depth",
+    "steel.portal.column.inertia",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "rafter": "IPE 450",
+    "column": "IPE 550",
+    "purlin": "UPN 160"
+   },
+   "rules": [
+    "steel.portal.rafter.depth",
+    "steel.portal.column.inertia",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "chord": "CF SHS 100x100x4",
+    "diagonal": "CF SHS 40x40x4",
+    "post": "CF SHS 40x40x4",
+    "purlin": "UPN 80"
+   },
+   "rules": [
+    "steel.truss.chord.area",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "chord": "CF SHS 100x100x8",
+    "diagonal": "CF SHS 70x70x4",
+    "post": "CF SHS 70x70x4",
+    "purlin": "UPN 120"
+   },
+   "rules": [
+    "steel.truss.chord.area",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "chord": "CF SHS 70x70x4",
+    "diagonal": "CF SHS 40x40x2.5",
+    "post": "CF SHS 40x40x2.5",
+    "purlin": "UPN 80"
+   },
+   "rules": [
+    "steel.truss.chord.area",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "chord": "CF SHS 120x120x4",
+    "diagonal": "CF SHS 60x60x3",
+    "post": "CF SHS 60x60x3",
+    "purlin": "UPN 120"
+   },
+   "rules": [
+    "steel.truss.chord.area",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "rafter": "IPE 550",
+    "column": "IPE 750 x 134",
+    "purlin": "UPN 80"
+   },
+   "rules": [
+    "steel.portal.rafter.depth",
+    "steel.portal.column.inertia",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "rafter": "IPE 550",
+    "column": "IPE 750 x 134",
+    "purlin": "UPN 120"
+   },
+   "rules": [
+    "steel.portal.rafter.depth",
+    "steel.portal.column.inertia",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "chord": "CF SHS 120x120x4",
+    "diagonal": "CF SHS 60x60x3",
+    "post": "CF SHS 60x60x3",
+    "purlin": "UPN 100"
+   },
+   "rules": [
+    "steel.truss.chord.area",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "chord": "CF SHS 120x120x8",
+    "diagonal": "CF SHS 100x100x3",
+    "post": "CF SHS 100x100x3",
+    "purlin": "UPN 140"
+   },
+   "rules": [
+    "steel.truss.chord.area",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "chord": "CF SHS 80x80x4",
+    "diagonal": "CF SHS 40x40x3",
+    "post": "CF SHS 40x40x3",
+    "purlin": "UPN 100"
+   },
+   "rules": [
+    "steel.truss.chord.area",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "chord": "CF SHS 100x100x6",
+    "diagonal": "CF SHS 70x70x3",
+    "post": "CF SHS 70x70x3",
+    "purlin": "UPN 140"
+   },
+   "rules": [
+    "steel.truss.chord.area",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "rafter": "IPE 550",
+    "column": "IPE 750 x 134",
+    "purlin": "UPN 100"
+   },
+   "rules": [
+    "steel.portal.rafter.depth",
+    "steel.portal.column.inertia",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "rafter": "IPE 550",
+    "column": "IPE 750 x 134",
+    "purlin": "UPN 140"
+   },
+   "rules": [
+    "steel.portal.rafter.depth",
+    "steel.portal.column.inertia",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "chord": "CF SHS 120x120x5",
+    "diagonal": "CF SHS 70x70x3",
+    "post": "CF SHS 70x70x3",
+    "purlin": "UPN 120"
+   },
+   "rules": [
+    "steel.truss.chord.area",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "chord": "CF SHS 120x120x10",
+    "diagonal": "CF SHS 70x70x6",
+    "post": "CF SHS 70x70x6",
+    "purlin": "UPN 160"
+   },
+   "rules": [
+    "steel.truss.chord.area",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "chord": "CF SHS 100x100x4",
+    "diagonal": "CF SHS 40x40x4",
+    "post": "CF SHS 40x40x4",
+    "purlin": "UPN 120"
+   },
+   "rules": [
+    "steel.truss.chord.area",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "chord": "CF SHS 100x100x8",
+    "diagonal": "CF SHS 70x70x4",
+    "post": "CF SHS 70x70x4",
+    "purlin": "UPN 160"
+   },
+   "rules": [
+    "steel.truss.chord.area",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "rafter": "IPE 550",
+    "column": "IPE 750 x 134",
+    "purlin": "UPN 120"
+   },
+   "rules": [
+    "steel.portal.rafter.depth",
+    "steel.portal.column.inertia",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "rafter": "IPE 550",
+    "column": "IPE 750 x 134",
+    "purlin": "UPN 160"
+   },
+   "rules": [
+    "steel.portal.rafter.depth",
+    "steel.portal.column.inertia",
+    "steel.purlin.span"
+   ],
+   "outside": []
+  }
+ ],
+ "frameSpacing": [
+  {
+   "value": 5,
+   "rules": [],
+   "outside": [
+    "steel.shed.frame.spacing"
+   ]
+  },
+  {
+   "value": 5,
+   "rules": [
+    "steel.shed.frame.spacing"
+   ],
+   "outside": []
+  },
+  {
+   "value": 5,
+   "rules": [
+    "steel.shed.frame.spacing"
+   ],
+   "outside": []
+  },
+  {
+   "value": 6,
+   "rules": [
+    "steel.shed.frame.spacing"
+   ],
+   "outside": []
+  },
+  {
+   "value": 8,
+   "rules": [
+    "steel.shed.frame.spacing"
+   ],
+   "outside": []
+  },
+  {
+   "value": 8,
+   "rules": [
+    "steel.shed.frame.spacing"
+   ],
+   "outside": []
+  },
+  {
+   "value": 8,
+   "rules": [
+    "steel.shed.frame.spacing"
+   ],
+   "outside": []
+  }
+ ],
+ "rcBeam": [
+  {
+   "value": {
+    "b": 0.2,
+    "h": 0.3
+   },
+   "rules": [
+    "rc.beam.depth",
+    "rc.beam.width",
+    "rc.beam.minimum"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "b": 0.2,
+    "h": 0.3
+   },
+   "rules": [
+    "rc.beam.depth",
+    "rc.beam.width",
+    "rc.beam.minimum"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "b": 0.2,
+    "h": 0.45
+   },
+   "rules": [
+    "rc.beam.depth",
+    "rc.beam.width",
+    "rc.beam.minimum"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "b": 0.2,
+    "h": 0.5
+   },
+   "rules": [
+    "rc.beam.depth",
+    "rc.beam.width",
+    "rc.beam.minimum"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "b": 0.2,
+    "h": 0.6
+   },
+   "rules": [
+    "rc.beam.depth",
+    "rc.beam.width",
+    "rc.beam.minimum"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "b": 0.25,
+    "h": 0.7
+   },
+   "rules": [
+    "rc.beam.depth",
+    "rc.beam.width",
+    "rc.beam.minimum"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "b": 0.25,
+    "h": 0.75
+   },
+   "rules": [
+    "rc.beam.depth",
+    "rc.beam.width",
+    "rc.beam.minimum"
+   ],
+   "outside": []
+  },
+  {
+   "value": {
+    "b": 0.3,
+    "h": 0.9
+   },
+   "rules": [
+    "rc.beam.depth",
+    "rc.beam.width",
+    "rc.beam.minimum"
+   ],
+   "outside": []
+  }
+ ],
+ "rcSlab": [
+  {
+   "value": 0.11,
+   "rules": [
+    "rc.slab.thickness"
+   ],
+   "outside": []
+  },
+  {
+   "value": 0.15,
+   "rules": [
+    "rc.slab.thickness"
+   ],
+   "outside": []
+  },
+  {
+   "value": 0.12,
+   "rules": [
+    "rc.slab.thickness"
+   ],
+   "outside": []
+  },
+  {
+   "value": 0.12,
+   "rules": [
+    "rc.slab.thickness"
+   ],
+   "outside": []
+  },
+  {
+   "value": 0.13,
+   "rules": [
+    "rc.slab.thickness"
+   ],
+   "outside": []
+  },
+  {
+   "value": 0.13,
+   "rules": [
+    "rc.slab.thickness"
+   ],
+   "outside": []
+  },
+  {
+   "value": 0.22,
+   "rules": [
+    "rc.slab.thickness"
+   ],
+   "outside": []
+  },
+  {
+   "value": 0.3,
+   "rules": [
+    "rc.slab.thickness"
+   ],
+   "outside": []
+  }
+ ],
+ "rcColumn": [
+  {
+   "value": 0.2,
+   "rules": [
+    "rc.column.area"
+   ],
+   "outside": []
+  },
+  {
+   "value": 0.2,
+   "rules": [
+    "rc.column.area"
+   ],
+   "outside": []
+  },
+  {
+   "value": 0.35,
+   "rules": [
+    "rc.column.area",
+    "rc.column.simplified"
+   ],
+   "outside": []
+  },
+  {
+   "value": 0.35,
+   "rules": [
+    "rc.column.area",
+    "rc.column.simplified"
+   ],
+   "outside": []
+  },
+  {
+   "value": 0.2,
+   "rules": [
+    "rc.column.area"
+   ],
+   "outside": []
+  },
+  {
+   "value": 0.25,
+   "rules": [
+    "rc.column.area"
+   ],
+   "outside": []
+  },
+  {
+   "value": 0.35,
+   "rules": [
+    "rc.column.area",
+    "rc.column.simplified"
+   ],
+   "outside": []
+  },
+  {
+   "value": 0.35,
+   "rules": [
+    "rc.column.area",
+    "rc.column.simplified"
+   ],
+   "outside": []
+  },
+  {
+   "value": 0.3,
+   "rules": [
+    "rc.column.area"
+   ],
+   "outside": []
+  },
+  {
+   "value": 0.35,
+   "rules": [
+    "rc.column.area"
+   ],
+   "outside": []
+  },
+  {
+   "value": 0.35,
+   "rules": [
+    "rc.column.area"
+   ],
+   "outside": [
+    "rc.column.simplified"
+   ]
+  },
+  {
+   "value": 0.35,
+   "rules": [
+    "rc.column.area"
+   ],
+   "outside": [
+    "rc.column.simplified"
+   ]
+  },
+  {
+   "value": 0.2,
+   "rules": [
+    "rc.column.area"
+   ],
+   "outside": []
+  },
+  {
+   "value": 0.2,
+   "rules": [
+    "rc.column.area"
+   ],
+   "outside": []
+  },
+  {
+   "value": 0.35,
+   "rules": [
+    "rc.column.area",
+    "rc.column.simplified"
+   ],
+   "outside": []
+  },
+  {
+   "value": 0.35,
+   "rules": [
+    "rc.column.area",
+    "rc.column.simplified"
+   ],
+   "outside": []
+  },
+  {
+   "value": 0.3,
+   "rules": [
+    "rc.column.area"
+   ],
+   "outside": []
+  },
+  {
+   "value": 0.35,
+   "rules": [
+    "rc.column.area"
+   ],
+   "outside": []
+  },
+  {
+   "value": 0.35,
+   "rules": [
+    "rc.column.area",
+    "rc.column.simplified"
+   ],
+   "outside": []
+  },
+  {
+   "value": 0.35,
+   "rules": [
+    "rc.column.area",
+    "rc.column.simplified"
+   ],
+   "outside": []
+  },
+  {
+   "value": 0.5,
+   "rules": [
+    "rc.column.area"
+   ],
+   "outside": []
+  },
+  {
+   "value": 0.55,
+   "rules": [
+    "rc.column.area"
+   ],
+   "outside": []
+  },
+  {
+   "value": 0.5,
+   "rules": [
+    "rc.column.area"
+   ],
+   "outside": [
+    "rc.column.simplified"
+   ]
+  },
+  {
+   "value": 0.45,
+   "rules": [
+    "rc.column.area"
+   ],
+   "outside": [
+    "rc.column.simplified"
+   ]
+  },
+  {
+   "value": 0.2,
+   "rules": [
+    "rc.column.area"
+   ],
+   "outside": []
+  },
+  {
+   "value": 0.25,
+   "rules": [
+    "rc.column.area"
+   ],
+   "outside": []
+  },
+  {
+   "value": 0.35,
+   "rules": [
+    "rc.column.area",
+    "rc.column.simplified"
+   ],
+   "outside": []
+  },
+  {
+   "value": 0.35,
+   "rules": [
+    "rc.column.area",
+    "rc.column.simplified"
+   ],
+   "outside": []
+  },
+  {
+   "value": 0.4,
+   "rules": [
+    "rc.column.area"
+   ],
+   "outside": []
+  },
+  {
+   "value": 0.45,
+   "rules": [
+    "rc.column.area"
+   ],
+   "outside": []
+  },
+  {
+   "value": 0.4,
+   "rules": [
+    "rc.column.area",
+    "rc.column.simplified"
+   ],
+   "outside": []
+  },
+  {
+   "value": 0.35,
+   "rules": [
+    "rc.column.area",
+    "rc.column.simplified"
+   ],
+   "outside": []
+  },
+  {
+   "value": 0.6,
+   "rules": [
+    "rc.column.area"
+   ],
+   "outside": []
+  },
+  {
+   "value": 0.7,
+   "rules": [
+    "rc.column.area"
+   ],
+   "outside": []
+  },
+  {
+   "value": 0.6,
+   "rules": [
+    "rc.column.area"
+   ],
+   "outside": [
+    "rc.column.simplified"
+   ]
+  },
+  {
+   "value": 0.55,
+   "rules": [
+    "rc.column.area"
+   ],
+   "outside": [
+    "rc.column.simplified"
+   ]
+  }
+ ],
+ "buildings": [
+  {
+   "name": "vivienda 10x12",
+   "sizes": {
+    "column": {
+     "b": 0.3,
+     "h": 0.3
+    },
+    "beam": {
+     "b": 0.2,
+     "h": 0.45
+    },
+    "slabThickness": 0.12,
+    "rules": [
+     "rc.beam.depth",
+     "rc.beam.width",
+     "rc.beam.minimum",
+     "rc.column.area",
+     "rc.column.simplified"
+    ],
+    "outside": [
+     "rc.slab.thickness"
+    ]
+   },
+   "review": [
+    {
+     "kind": "columnSmall",
+     "rule": "rc.column.simplified",
+     "params": {
+      "n": 12,
+      "side": 0.2,
+      "need": 0.3
+     }
+    },
+    {
+     "kind": "beamShallow",
+     "rule": "rc.beam.minimum",
+     "params": {
+      "h": 0.4,
+      "span": 5,
+      "need": 0.45
+     }
+    }
+   ]
+  },
+  {
+   "name": "4 pisos 15x20",
+   "sizes": {
+    "column": {
+     "b": 0.35,
+     "h": 0.35
+    },
+    "beam": {
+     "b": 0.2,
+     "h": 0.45
+    },
+    "slabThickness": 0.13,
+    "rules": [
+     "rc.beam.depth",
+     "rc.beam.width",
+     "rc.beam.minimum",
+     "rc.slab.thickness",
+     "rc.column.area",
+     "rc.column.simplified"
+    ],
+    "outside": []
+   },
+   "review": [
+    {
+     "kind": "columnSmall",
+     "rule": "rc.column.simplified",
+     "params": {
+      "n": 4,
+      "side": 0.3,
+      "need": 0.35
+     }
+    },
+    {
+     "kind": "beamNarrow",
+     "rule": "rc.beam.minimum",
+     "params": {
+      "b": 0.2,
+      "need": 0.25
+     }
+    },
+    {
+     "kind": "wallsSeismic",
+     "rule": "rc.walls.seismic",
+     "params": {
+      "dir": "X/Y"
+     }
+    }
+   ]
+  },
+  {
+   "name": "oficinas luz 8",
+   "sizes": {
+    "column": {
+     "b": 0.6,
+     "h": 0.6
+    },
+    "beam": {
+     "b": 0.25,
+     "h": 0.7
+    },
+    "slabThickness": 0.2,
+    "rules": [
+     "rc.beam.depth",
+     "rc.beam.width",
+     "rc.beam.minimum",
+     "rc.column.area"
+    ],
+    "outside": [
+     "rc.slab.thickness",
+     "rc.column.simplified"
+    ]
+   },
+   "review": []
+  },
+  {
+   "name": "medianeras",
+   "sizes": {
+    "column": {
+     "b": 0.3,
+     "h": 0.3
+    },
+    "beam": {
+     "b": 0.25,
+     "h": 0.75
+    },
+    "slabThickness": 0.13,
+    "rules": [
+     "rc.beam.depth",
+     "rc.beam.width",
+     "rc.beam.minimum",
+     "rc.slab.thickness",
+     "rc.column.area",
+     "rc.column.simplified"
+    ],
+    "outside": []
+   },
+   "review": [
+    {
+     "kind": "beamShallow",
+     "rule": "rc.beam.minimum",
+     "params": {
+      "h": 0.7,
+      "span": 8.66,
+      "need": 0.8
+     }
+    }
+   ]
+  },
+  {
+   "name": "torre nucleo",
+   "sizes": {
+    "column": {
+     "b": 0.6,
+     "h": 0.6
+    },
+    "beam": {
+     "b": 0.2,
+     "h": 0.45
+    },
+    "slabThickness": 0.13,
+    "rules": [
+     "rc.beam.depth",
+     "rc.beam.width",
+     "rc.beam.minimum",
+     "rc.slab.thickness"
+    ],
+    "outside": [
+     "rc.column.area",
+     "rc.column.simplified"
+    ]
+   },
+   "review": []
+  },
+  {
+   "name": "PB comercial",
+   "sizes": {
+    "column": {
+     "b": 0.5,
+     "h": 0.5
+    },
+    "beam": {
+     "b": 0.2,
+     "h": 0.5
+    },
+    "slabThickness": 0.15,
+    "rules": [
+     "rc.beam.depth",
+     "rc.beam.width",
+     "rc.beam.minimum",
+     "rc.slab.thickness",
+     "rc.column.area"
+    ],
+    "outside": [
+     "rc.column.simplified"
+    ]
+   },
+   "review": [
+    {
+     "kind": "columnSmall",
+     "rule": "rc.column.simplified",
+     "params": {
+      "n": 10,
+      "side": 0.4,
+      "need": 0.5
+     }
+    },
+    {
+     "kind": "softStorey",
+     "rule": "rc.storey.regular",
+     "params": {
+      "h": 4.5,
+      "typical": 2.8
+     }
+    }
+   ]
+  },
+  {
+   "name": "living 7.5x9",
+   "sizes": {
+    "column": {
+     "b": 0.3,
+     "h": 0.3
+    },
+    "beam": {
+     "b": 0.25,
+     "h": 0.75
+    },
+    "slabThickness": 0.19,
+    "rules": [
+     "rc.beam.depth",
+     "rc.beam.width",
+     "rc.beam.minimum",
+     "rc.column.area",
+     "rc.column.simplified"
+    ],
+    "outside": [
+     "rc.slab.thickness"
+    ]
+   },
+   "review": [
+    {
+     "kind": "columnSmall",
+     "rule": "rc.column.simplified",
+     "params": {
+      "n": 4,
+      "side": 0.25,
+      "need": 0.3
+     }
+    },
+    {
+     "kind": "beamShallow",
+     "rule": "rc.beam.minimum",
+     "params": {
+      "h": 0.6,
+      "span": 9,
+      "need": 0.75
+     }
+    },
+    {
+     "kind": "slabThin",
+     "rule": "rc.slab.thickness",
+     "params": {
+      "t": 0.12,
+      "a": 7.5,
+      "b": 9,
+      "need": 0.19
+     }
+    }
+   ]
+  },
+  {
+   "name": "cocheras",
+   "sizes": {
+    "column": {
+     "b": 0.35,
+     "h": 0.35
+    },
+    "beam": {
+     "b": 0.2,
+     "h": 0.45
+    },
+    "slabThickness": 0.13,
+    "rules": [
+     "rc.beam.depth",
+     "rc.beam.width",
+     "rc.beam.minimum",
+     "rc.slab.thickness",
+     "rc.column.area",
+     "rc.column.simplified"
+    ],
+    "outside": []
+   },
+   "review": [
+    {
+     "kind": "columnTransfer",
+     "rule": "rc.column.transfer",
+     "params": {
+      "n": 2,
+      "level": "N1",
+      "at": "5, 5"
+     }
+    },
+    {
+     "kind": "beamShallow",
+     "rule": "rc.beam.minimum",
+     "params": {
+      "h": 0.6,
+      "span": 15,
+      "need": 1.4
+     }
+    },
+    {
+     "kind": "spanLong",
+     "rule": "rc.grid.spacing",
+     "params": {
+      "span": 15
+     }
+    }
+   ]
+  },
+  {
+   "name": "largo 120",
+   "sizes": {
+    "column": {
+     "b": 0.35,
+     "h": 0.35
+    },
+    "beam": {
+     "b": 0.2,
+     "h": 0.5
+    },
+    "slabThickness": 0.15,
+    "rules": [
+     "rc.beam.depth",
+     "rc.beam.width",
+     "rc.beam.minimum",
+     "rc.slab.thickness",
+     "rc.column.area",
+     "rc.column.simplified"
+    ],
+    "outside": []
+   },
+   "review": [
+    {
+     "kind": "columnSmall",
+     "rule": "rc.column.simplified",
+     "params": {
+      "n": 4,
+      "side": 0.3,
+      "need": 0.35
+     }
+    },
+    {
+     "kind": "slabThin",
+     "rule": "rc.slab.thickness",
+     "params": {
+      "t": 0.12,
+      "a": 6,
+      "b": 6,
+      "need": 0.15
+     }
+    },
+    {
+     "kind": "planElongated",
+     "rule": "building.plan.aspect",
+     "params": {
+      "ratio": 10
+     }
+    },
+    {
+     "kind": "needsJoints",
+     "rule": "building.joints",
+     "params": {
+      "length": 120,
+      "limit": 50
+     }
+    }
+   ]
+  },
+  {
+   "name": "esbelto",
+   "sizes": {
+    "column": {
+     "b": 0.55,
+     "h": 0.55
+    },
+    "beam": {
+     "b": 0.2,
+     "h": 0.35
+    },
+    "slabThickness": 0.12,
+    "rules": [
+     "rc.beam.depth",
+     "rc.beam.width",
+     "rc.beam.minimum"
+    ],
+    "outside": [
+     "rc.slab.thickness",
+     "rc.column.area",
+     "rc.column.simplified"
+    ]
+   },
+   "review": [
+    {
+     "kind": "buildingSlender",
+     "rule": "building.slenderness",
+     "params": {
+      "ratio": 7.5
+     }
+    }
+   ]
+  }
+ ],
+ "knowledge": [
+  {
+   "x": {
+    "kind": "truss",
+    "span_m": 12
+   },
+   "k": {
+    "atlas": {
+     "inDomain": true,
+     "rows": [
+      {
+       "typology": "pratt",
+       "spanM": 12,
+       "liveKnM2": 0.96,
+       "deflection": 300,
+       "spanOverDepth": 5.24,
+       "band": [
+        5.16,
+        8.16
+       ],
+       "panels": 4,
+       "kgM2": 2.96,
+       "depthM": 2.33,
+       "profiles": {
+        "topChord": "CF SHS 70x70x3.5",
+        "bottomChord": "CF SHS 40x40x2",
+        "web": "CF SHS 40x40x2.5",
+        "post": "CF SHS 60x60x3"
+       },
+       "scenario": {
+        "deflection": 300,
+        "slopeDeg": 0,
+        "spacingM": 6,
+        "deadKnM2": 0.35,
+        "suctionKnM2": 0,
+        "bottomBracing": "each",
+        "supports": "bottomPinRoller",
+        "chords": "cf_shs",
+        "webs": "cf_shs",
+        "fyMPa": 275,
+        "code": "cirsoc301",
+        "deflectionBase": "D+L"
+       },
+       "interpolated": true,
+       "tooDeep": false,
+       "source": "atlas-v1"
+      },
+      {
+       "typology": "warren",
+       "spanM": 12,
+       "liveKnM2": 0.96,
+       "deflection": 300,
+       "spanOverDepth": 6.16,
+       "band": [
+        6.08,
+        8.24
+       ],
+       "panels": 4,
+       "kgM2": 3.12,
+       "depthM": 1.96,
+       "profiles": {
+        "topChord": "CF SHS 80x80x3",
+        "bottomChord": "CF SHS 50x50x2.5",
+        "web": "CF SHS 70x70x3",
+        "post": null
+       },
+       "scenario": {
+        "deflection": 300,
+        "slopeDeg": 0,
+        "spacingM": 6,
+        "deadKnM2": 0.35,
+        "suctionKnM2": 0,
+        "bottomBracing": "each",
+        "supports": "bottomPinRoller",
+        "chords": "cf_shs",
+        "webs": "cf_shs",
+        "fyMPa": 275,
+        "code": "cirsoc301",
+        "deflectionBase": "D+L"
+       },
+       "interpolated": true,
+       "tooDeep": false,
+       "source": "atlas-v1"
+      },
+      {
+       "typology": "howe",
+       "spanM": 12,
+       "liveKnM2": 0.96,
+       "deflection": 300,
+       "spanOverDepth": 7,
+       "band": [
+        6.08,
+        8
+       ],
+       "panels": 6,
+       "kgM2": 3.28,
+       "depthM": 1.71,
+       "profiles": {
+        "topChord": "CF SHS 70x70x3",
+        "bottomChord": "CF SHS 40x40x4",
+        "web": "CF SHS 70x70x3",
+        "post": "CF SHS 30x30x2"
+       },
+       "scenario": {
+        "deflection": 300,
+        "slopeDeg": 0,
+        "spacingM": 6,
+        "deadKnM2": 0.35,
+        "suctionKnM2": 0,
+        "bottomBracing": "each",
+        "supports": "bottomPinRoller",
+        "chords": "cf_shs",
+        "webs": "cf_shs",
+        "fyMPa": 275,
+        "code": "cirsoc301",
+        "deflectionBase": "D+L"
+       },
+       "interpolated": true,
+       "tooDeep": false,
+       "source": "atlas-v1"
+      },
+      {
+       "typology": "warren_v",
+       "spanM": 12,
+       "liveKnM2": 0.96,
+       "deflection": 300,
+       "spanOverDepth": 6.08,
+       "band": [
+        6.08,
+        9.08
+       ],
+       "panels": 6,
+       "kgM2": 3.29,
+       "depthM": 1.98,
+       "profiles": {
+        "topChord": "CF SHS 60x60x3",
+        "bottomChord": "CF SHS 50x50x2.5",
+        "web": "CF SHS 70x70x3",
+        "post": "CF SHS 40x40x2"
+       },
+       "scenario": {
+        "deflection": 300,
+        "slopeDeg": 0,
+        "spacingM": 6,
+        "deadKnM2": 0.35,
+        "suctionKnM2": 0,
+        "bottomBracing": "each",
+        "supports": "bottomPinRoller",
+        "chords": "cf_shs",
+        "webs": "cf_shs",
+        "fyMPa": 275,
+        "code": "cirsoc301",
+        "deflectionBase": "D+L"
+       },
+       "interpolated": true,
+       "tooDeep": false,
+       "source": "atlas-v1"
+      },
+      {
+       "typology": "k",
+       "spanM": 12,
+       "liveKnM2": 0.96,
+       "deflection": 300,
+       "spanOverDepth": 6,
+       "band": [
+        6,
+        7
+       ],
+       "panels": 8,
+       "kgM2": 3.64,
+       "depthM": 2,
+       "profiles": {
+        "topChord": "CF SHS 60x60x3",
+        "bottomChord": "CF SHS 50x50x2.5",
+        "web": "CF SHS 50x50x2.5",
+        "post": "CF SHS 40x40x3"
+       },
+       "scenario": {
+        "deflection": 300,
+        "slopeDeg": 0,
+        "spacingM": 6,
+        "deadKnM2": 0.35,
+        "suctionKnM2": 0,
+        "bottomBracing": "each",
+        "supports": "bottomPinRoller",
+        "chords": "cf_shs",
+        "webs": "cf_shs",
+        "fyMPa": 275,
+        "code": "cirsoc301",
+        "deflectionBase": "D+L"
+       },
+       "interpolated": true,
+       "tooDeep": false,
+       "source": "atlas-v1"
+      }
+     ],
+     "table": "atlas-v1-reticulados"
+    },
+    "alternatives": [
+     {
+      "label": "Pratt L/5.2",
+      "spec": {
+       "kind": "generated",
+       "generator": "truss",
+       "params": {
+        "kind": "pratt",
+        "spanM": 12,
+        "endDepthM": 0.6,
+        "riseM": 1.2,
+        "depthM": 2.29,
+        "plateauM": 0,
+        "panelsPerHalf": 2,
+        "halfTruss": false,
+        "archCurve": "semiArch",
+        "webPattern": "pratt",
+        "subdivideDiagonals": false,
+        "chordContinuity": "frame",
+        "webContinuity": "truss"
+       },
+       "profiles": {
+        "chord": "CF SHS 70x70x3.5",
+        "post": "CF SHS 60x60x3",
+        "diagonal": "CF SHS 40x40x2.5"
+       },
+       "profilesGiven": [],
+       "replaced": [],
+       "gradeId": "en-s275",
+       "deadLoad": 0.25,
+       "liveLoad": 0.96,
+       "spacingM": 6,
+       "tubeJoints": "perimeter"
+      },
+      "summary": "Truss: Parallel chords, flat, 12 m span. 17 members.",
+      "members": 17,
+      "call": {
+       "name": "create_roof_truss",
+       "input": {
+        "span_m": 12,
+        "spacing_m": 6,
+        "dead_load": 0.25,
+        "live_load": 0.96,
+        "kind": "pratt",
+        "web": "pratt",
+        "depth_m": 2.29,
+        "panels_per_half": 2,
+        "steel_grade": "S275",
+        "profiles": {
+         "chord": "CF SHS 70x70x3.5",
+         "diagonal": "CF SHS 40x40x2.5",
+         "post": "CF SHS 60x60x3"
+        },
+        "interpretation": "Pratt L/5.2"
+       }
+      },
+      "source": "atlas",
+      "rules": [],
+      "atlas": {
+       "typology": "pratt",
+       "spanM": 12,
+       "liveKnM2": 0.96,
+       "deflection": 300,
+       "spanOverDepth": 5.24,
+       "band": [
+        5.16,
+        8.16
+       ],
+       "panels": 4,
+       "kgM2": 2.96,
+       "depthM": 2.33,
+       "profiles": {
+        "topChord": "CF SHS 70x70x3.5",
+        "bottomChord": "CF SHS 40x40x2",
+        "web": "CF SHS 40x40x2.5",
+        "post": "CF SHS 60x60x3"
+       },
+       "scenario": {
+        "deflection": 300,
+        "slopeDeg": 0,
+        "spacingM": 6,
+        "deadKnM2": 0.35,
+        "suctionKnM2": 0,
+        "bottomBracing": "each",
+        "supports": "bottomPinRoller",
+        "chords": "cf_shs",
+        "webs": "cf_shs",
+        "fyMPa": 275,
+        "code": "cirsoc301",
+        "deflectionBase": "D+L"
+       },
+       "interpolated": true,
+       "tooDeep": false,
+       "source": "atlas-v1"
+      }
+     },
+     {
+      "label": "Warren L/6.2",
+      "spec": {
+       "kind": "generated",
+       "generator": "truss",
+       "params": {
+        "kind": "pratt",
+        "spanM": 12,
+        "endDepthM": 0.6,
+        "riseM": 1.2,
+        "depthM": 1.95,
+        "plateauM": 0,
+        "panelsPerHalf": 2,
+        "halfTruss": false,
+        "archCurve": "semiArch",
+        "webPattern": "warren",
+        "subdivideDiagonals": false,
+        "chordContinuity": "frame",
+        "webContinuity": "truss"
+       },
+       "profiles": {
+        "chord": "CF SHS 80x80x3",
+        "post": "CF SHS 70x70x3",
+        "diagonal": "CF SHS 70x70x3"
+       },
+       "profilesGiven": [],
+       "replaced": [],
+       "gradeId": "en-s275",
+       "deadLoad": 0.25,
+       "liveLoad": 0.96,
+       "spacingM": 6,
+       "tubeJoints": "perimeter"
+      },
+      "summary": "Truss: Parallel chords, flat, 12 m span. 14 members.",
+      "members": 14,
+      "call": {
+       "name": "create_roof_truss",
+       "input": {
+        "span_m": 12,
+        "spacing_m": 6,
+        "dead_load": 0.25,
+        "live_load": 0.96,
+        "kind": "pratt",
+        "web": "warren",
+        "depth_m": 1.95,
+        "panels_per_half": 2,
+        "steel_grade": "S275",
+        "profiles": {
+         "chord": "CF SHS 80x80x3",
+         "diagonal": "CF SHS 70x70x3",
+         "post": "CF SHS 70x70x3"
+        },
+        "interpretation": "Warren L/6.2"
+       }
+      },
+      "source": "atlas",
+      "rules": [],
+      "atlas": {
+       "typology": "warren",
+       "spanM": 12,
+       "liveKnM2": 0.96,
+       "deflection": 300,
+       "spanOverDepth": 6.16,
+       "band": [
+        6.08,
+        8.24
+       ],
+       "panels": 4,
+       "kgM2": 3.12,
+       "depthM": 1.96,
+       "profiles": {
+        "topChord": "CF SHS 80x80x3",
+        "bottomChord": "CF SHS 50x50x2.5",
+        "web": "CF SHS 70x70x3",
+        "post": null
+       },
+       "scenario": {
+        "deflection": 300,
+        "slopeDeg": 0,
+        "spacingM": 6,
+        "deadKnM2": 0.35,
+        "suctionKnM2": 0,
+        "bottomBracing": "each",
+        "supports": "bottomPinRoller",
+        "chords": "cf_shs",
+        "webs": "cf_shs",
+        "fyMPa": 275,
+        "code": "cirsoc301",
+        "deflectionBase": "D+L"
+       },
+       "interpolated": true,
+       "tooDeep": false,
+       "source": "atlas-v1"
+      }
+     },
+     {
+      "label": "Pratt L/15, usual depth",
+      "spec": {
+       "kind": "generated",
+       "generator": "truss",
+       "params": {
+        "kind": "pratt",
+        "spanM": 12,
+        "endDepthM": 0.6,
+        "riseM": 1.2,
+        "depthM": 0.8,
+        "plateauM": 0,
+        "panelsPerHalf": 8,
+        "halfTruss": false,
+        "archCurve": "semiArch",
+        "webPattern": "pratt",
+        "subdivideDiagonals": false,
+        "chordContinuity": "frame",
+        "webContinuity": "truss"
+       },
+       "profiles": {
+        "chord": "CF SHS 100x100x3",
+        "post": "CF SHS 40x40x3",
+        "diagonal": "CF SHS 40x40x3"
+       },
+       "profilesGiven": [],
+       "replaced": [],
+       "gradeId": "iram-f24",
+       "deadLoad": 0.25,
+       "liveLoad": 0.96,
+       "spacingM": 6,
+       "tubeJoints": "perimeter"
+      },
+      "summary": "Truss: Parallel chords, flat, 12 m span. 65 members.",
+      "members": 65,
+      "call": {
+       "name": "create_roof_truss",
+       "input": {
+        "span_m": 12,
+        "spacing_m": 6,
+        "dead_load": 0.25,
+        "live_load": 0.96,
+        "kind": "pratt",
+        "web": "pratt",
+        "depth_m": 0.8,
+        "panels_per_half": 8,
+        "profiles": {
+         "chord": "CF SHS 100x100x3",
+         "diagonal": "CF SHS 40x40x3",
+         "post": "CF SHS 40x40x3",
+         "purlin": "UPN 120"
+        },
+        "interpretation": "Pratt L/15, usual depth"
+       }
+      },
+      "source": "rules",
+      "rules": [
+       "steel.truss.flat.depth",
+       "steel.truss.panel",
+       "steel.truss.cost.depth",
+       "steel.truss.chord.area",
+       "steel.purlin.span"
+      ]
+     }
+    ],
+    "warnings": []
+   },
+   "optimized": [
+    {
+     "label": "Pratt L/5.16",
+     "spec": {
+      "kind": "generated",
+      "generator": "truss",
+      "params": {
+       "kind": "pratt",
+       "spanM": 12,
+       "endDepthM": 0.6,
+       "riseM": 1.2,
+       "depthM": 2.33,
+       "plateauM": 0,
+       "panelsPerHalf": 2,
+       "halfTruss": false,
+       "archCurve": "semiArch",
+       "webPattern": "pratt",
+       "subdivideDiagonals": false,
+       "chordContinuity": "frame",
+       "webContinuity": "truss"
+      },
+      "profiles": {
+       "chord": "CF SHS 70x70x3.5",
+       "post": "CF SHS 60x60x3",
+       "diagonal": "CF SHS 40x40x2.5"
+      },
+      "profilesGiven": [
+       "chord",
+       "post",
+       "diagonal"
+      ],
+      "replaced": [],
+      "gradeId": "en-s275",
+      "deadLoad": 0.25,
+      "liveLoad": 0.96,
+      "spacingM": 6,
+      "tubeJoints": "perimeter"
+     },
+     "summary": "Truss: Parallel chords, flat, 12 m span. 17 members.",
+     "members": 17,
+     "call": {
+      "name": "create_roof_truss",
+      "input": {
+       "span_m": 12,
+       "spacing_m": 6,
+       "dead_load": 0.25,
+       "live_load": 0.96,
+       "kind": "pratt",
+       "web": "pratt",
+       "depth_m": 2.33,
+       "panels_per_half": 2,
+       "steel_grade": "S275",
+       "profiles": {
+        "chord": "CF SHS 70x70x3.5",
+        "diagonal": "CF SHS 40x40x2.5",
+        "post": "CF SHS 60x60x3"
+       },
+       "interpretation": "Pratt L/5.16"
+      }
+     },
+     "source": "atlas",
+     "rules": [],
+     "atlas": {
+      "typology": "pratt",
+      "spanM": 12,
+      "liveKnM2": 0.96,
+      "deflection": 300,
+      "spanOverDepth": 5.24,
+      "band": [
+       5.16,
+       8.16
+      ],
+      "panels": 4,
+      "kgM2": 2.96,
+      "depthM": 2.33,
+      "profiles": {
+       "topChord": "CF SHS 70x70x3.5",
+       "bottomChord": "CF SHS 40x40x2",
+       "web": "CF SHS 40x40x2.5",
+       "post": "CF SHS 60x60x3"
+      },
+      "scenario": {
+       "deflection": 300,
+       "slopeDeg": 0,
+       "spacingM": 6,
+       "deadKnM2": 0.35,
+       "suctionKnM2": 0,
+       "bottomBracing": "each",
+       "supports": "bottomPinRoller",
+       "chords": "cf_shs",
+       "webs": "cf_shs",
+       "fyMPa": 275,
+       "code": "cirsoc301",
+       "deflectionBase": "D+L"
+      },
+      "interpolated": true,
+      "tooDeep": false,
+      "source": "atlas-v1"
+     }
+    },
+    {
+     "label": "Pratt L/5.24",
+     "spec": {
+      "kind": "generated",
+      "generator": "truss",
+      "params": {
+       "kind": "pratt",
+       "spanM": 12,
+       "endDepthM": 0.6,
+       "riseM": 1.2,
+       "depthM": 2.29,
+       "plateauM": 0,
+       "panelsPerHalf": 2,
+       "halfTruss": false,
+       "archCurve": "semiArch",
+       "webPattern": "pratt",
+       "subdivideDiagonals": false,
+       "chordContinuity": "frame",
+       "webContinuity": "truss"
+      },
+      "profiles": {
+       "chord": "CF SHS 70x70x3.5",
+       "post": "CF SHS 60x60x3",
+       "diagonal": "CF SHS 40x40x2.5"
+      },
+      "profilesGiven": [
+       "chord",
+       "post",
+       "diagonal"
+      ],
+      "replaced": [],
+      "gradeId": "en-s275",
+      "deadLoad": 0.25,
+      "liveLoad": 0.96,
+      "spacingM": 6,
+      "tubeJoints": "perimeter"
+     },
+     "summary": "Truss: Parallel chords, flat, 12 m span. 17 members.",
+     "members": 17,
+     "call": {
+      "name": "create_roof_truss",
+      "input": {
+       "span_m": 12,
+       "spacing_m": 6,
+       "dead_load": 0.25,
+       "live_load": 0.96,
+       "kind": "pratt",
+       "web": "pratt",
+       "depth_m": 2.29,
+       "panels_per_half": 2,
+       "steel_grade": "S275",
+       "profiles": {
+        "chord": "CF SHS 70x70x3.5",
+        "diagonal": "CF SHS 40x40x2.5",
+        "post": "CF SHS 60x60x3"
+       },
+       "interpretation": "Pratt L/5.24"
+      }
+     },
+     "source": "atlas",
+     "rules": [],
+     "atlas": {
+      "typology": "pratt",
+      "spanM": 12,
+      "liveKnM2": 0.96,
+      "deflection": 300,
+      "spanOverDepth": 5.24,
+      "band": [
+       5.16,
+       8.16
+      ],
+      "panels": 4,
+      "kgM2": 2.96,
+      "depthM": 2.33,
+      "profiles": {
+       "topChord": "CF SHS 70x70x3.5",
+       "bottomChord": "CF SHS 40x40x2",
+       "web": "CF SHS 40x40x2.5",
+       "post": "CF SHS 60x60x3"
+      },
+      "scenario": {
+       "deflection": 300,
+       "slopeDeg": 0,
+       "spacingM": 6,
+       "deadKnM2": 0.35,
+       "suctionKnM2": 0,
+       "bottomBracing": "each",
+       "supports": "bottomPinRoller",
+       "chords": "cf_shs",
+       "webs": "cf_shs",
+       "fyMPa": 275,
+       "code": "cirsoc301",
+       "deflectionBase": "D+L"
+      },
+      "interpolated": true,
+      "tooDeep": false,
+      "source": "atlas-v1"
+     }
+    },
+    {
+     "label": "Pratt L/8.16",
+     "spec": {
+      "kind": "generated",
+      "generator": "truss",
+      "params": {
+       "kind": "pratt",
+       "spanM": 12,
+       "endDepthM": 0.6,
+       "riseM": 1.2,
+       "depthM": 1.47,
+       "plateauM": 0,
+       "panelsPerHalf": 2,
+       "halfTruss": false,
+       "archCurve": "semiArch",
+       "webPattern": "pratt",
+       "subdivideDiagonals": false,
+       "chordContinuity": "frame",
+       "webContinuity": "truss"
+      },
+      "profiles": {
+       "chord": "CF SHS 70x70x3.5",
+       "post": "CF SHS 60x60x3",
+       "diagonal": "CF SHS 40x40x2.5"
+      },
+      "profilesGiven": [
+       "chord",
+       "post",
+       "diagonal"
+      ],
+      "replaced": [],
+      "gradeId": "en-s275",
+      "deadLoad": 0.25,
+      "liveLoad": 0.96,
+      "spacingM": 6,
+      "tubeJoints": "perimeter"
+     },
+     "summary": "Truss: Parallel chords, flat, 12 m span. 17 members.",
+     "members": 17,
+     "call": {
+      "name": "create_roof_truss",
+      "input": {
+       "span_m": 12,
+       "spacing_m": 6,
+       "dead_load": 0.25,
+       "live_load": 0.96,
+       "kind": "pratt",
+       "web": "pratt",
+       "depth_m": 1.47,
+       "panels_per_half": 2,
+       "steel_grade": "S275",
+       "profiles": {
+        "chord": "CF SHS 70x70x3.5",
+        "diagonal": "CF SHS 40x40x2.5",
+        "post": "CF SHS 60x60x3"
+       },
+       "interpretation": "Pratt L/8.16"
+      }
+     },
+     "source": "atlas",
+     "rules": [],
+     "atlas": {
+      "typology": "pratt",
+      "spanM": 12,
+      "liveKnM2": 0.96,
+      "deflection": 300,
+      "spanOverDepth": 5.24,
+      "band": [
+       5.16,
+       8.16
+      ],
+      "panels": 4,
+      "kgM2": 2.96,
+      "depthM": 2.33,
+      "profiles": {
+       "topChord": "CF SHS 70x70x3.5",
+       "bottomChord": "CF SHS 40x40x2",
+       "web": "CF SHS 40x40x2.5",
+       "post": "CF SHS 60x60x3"
+      },
+      "scenario": {
+       "deflection": 300,
+       "slopeDeg": 0,
+       "spacingM": 6,
+       "deadKnM2": 0.35,
+       "suctionKnM2": 0,
+       "bottomBracing": "each",
+       "supports": "bottomPinRoller",
+       "chords": "cf_shs",
+       "webs": "cf_shs",
+       "fyMPa": 275,
+       "code": "cirsoc301",
+       "deflectionBase": "D+L"
+      },
+      "interpolated": true,
+      "tooDeep": false,
+      "source": "atlas-v1"
+     }
+    }
+   ]
+  },
+  {
+   "x": {
+    "kind": "truss",
+    "span_m": 18
+   },
+   "k": {
+    "atlas": {
+     "inDomain": true,
+     "rows": [
+      {
+       "typology": "pratt",
+       "spanM": 18,
+       "liveKnM2": 0.96,
+       "deflection": 300,
+       "spanOverDepth": 6.08,
+       "band": [
+        6.08,
+        6.08
+       ],
+       "panels": 4,
+       "kgM2": 4.58,
+       "depthM": 2.97,
+       "profiles": {
+        "topChord": "CF SHS 120x120x3",
+        "bottomChord": "CF SHS 60x60x3",
+        "web": "CF SHS 60x60x3",
+        "post": "CF SHS 80x80x3"
+       },
+       "scenario": {
+        "deflection": 300,
+        "slopeDeg": 0,
+        "spacingM": 6,
+        "deadKnM2": 0.35,
+        "suctionKnM2": 0,
+        "bottomBracing": "each",
+        "supports": "bottomPinRoller",
+        "chords": "cf_shs",
+        "webs": "cf_shs",
+        "fyMPa": 275,
+        "code": "cirsoc301",
+        "deflectionBase": "D+L"
+       },
+       "interpolated": true,
+       "tooDeep": false,
+       "source": "atlas-v1"
+      },
+      {
+       "typology": "warren",
+       "spanM": 18,
+       "liveKnM2": 0.96,
+       "deflection": 300,
+       "spanOverDepth": 6.08,
+       "band": [
+        6,
+        6.32
+       ],
+       "panels": 4,
+       "kgM2": 4.66,
+       "depthM": 2.97,
+       "profiles": {
+        "topChord": "CF SHS 120x120x3",
+        "bottomChord": "CF SHS 50x50x4",
+        "web": "CF SHS 100x100x3",
+        "post": null
+       },
+       "scenario": {
+        "deflection": 300,
+        "slopeDeg": 0,
+        "spacingM": 6,
+        "deadKnM2": 0.35,
+        "suctionKnM2": 0,
+        "bottomBracing": "each",
+        "supports": "bottomPinRoller",
+        "chords": "cf_shs",
+        "webs": "cf_shs",
+        "fyMPa": 275,
+        "code": "cirsoc301",
+        "deflectionBase": "D+L"
+       },
+       "interpolated": true,
+       "tooDeep": false,
+       "source": "atlas-v1"
+      },
+      {
+       "typology": "howe",
+       "spanM": 18,
+       "liveKnM2": 0.96,
+       "deflection": 300,
+       "spanOverDepth": 7.24,
+       "band": [
+        6.16,
+        8.32
+       ],
+       "panels": 8,
+       "kgM2": 4.86,
+       "depthM": 2.51,
+       "profiles": {
+        "topChord": "CF SHS 90x90x3",
+        "bottomChord": "CF SHS 50x50x5",
+        "web": "CF SHS 90x90x3",
+        "post": "CF SHS 40x40x2"
+       },
+       "scenario": {
+        "deflection": 300,
+        "slopeDeg": 0,
+        "spacingM": 6,
+        "deadKnM2": 0.35,
+        "suctionKnM2": 0,
+        "bottomBracing": "each",
+        "supports": "bottomPinRoller",
+        "chords": "cf_shs",
+        "webs": "cf_shs",
+        "fyMPa": 275,
+        "code": "cirsoc301",
+        "deflectionBase": "D+L"
+       },
+       "interpolated": true,
+       "tooDeep": false,
+       "source": "atlas-v1"
+      },
+      {
+       "typology": "warren_v",
+       "spanM": 18,
+       "liveKnM2": 0.96,
+       "deflection": 300,
+       "spanOverDepth": 7.24,
+       "band": [
+        6.16,
+        10.16
+       ],
+       "panels": 6,
+       "kgM2": 5.04,
+       "depthM": 2.51,
+       "profiles": {
+        "topChord": "CF SHS 100x100x3",
+        "bottomChord": "CF SHS 50x50x5",
+        "web": "CF SHS 100x100x3",
+        "post": "CF SHS 50x50x2.5"
+       },
+       "scenario": {
+        "deflection": 300,
+        "slopeDeg": 0,
+        "spacingM": 6,
+        "deadKnM2": 0.35,
+        "suctionKnM2": 0,
+        "bottomBracing": "each",
+        "supports": "bottomPinRoller",
+        "chords": "cf_shs",
+        "webs": "cf_shs",
+        "fyMPa": 275,
+        "code": "cirsoc301",
+        "deflectionBase": "D+L"
+       },
+       "interpolated": true,
+       "tooDeep": false,
+       "source": "atlas-v1"
+      },
+      {
+       "typology": "k",
+       "spanM": 18,
+       "liveKnM2": 0.96,
+       "deflection": 300,
+       "spanOverDepth": 7.16,
+       "band": [
+        6.08,
+        8.16
+       ],
+       "panels": 8,
+       "kgM2": 5.68,
+       "depthM": 2.53,
+       "profiles": {
+        "topChord": "CF SHS 90x90x3",
+        "bottomChord": "CF SHS 70x70x3",
+        "web": "CF SHS 70x70x3",
+        "post": "CF SHS 60x60x3"
+       },
+       "scenario": {
+        "deflection": 300,
+        "slopeDeg": 0,
+        "spacingM": 6,
+        "deadKnM2": 0.35,
+        "suctionKnM2": 0,
+        "bottomBracing": "each",
+        "supports": "bottomPinRoller",
+        "chords": "cf_shs",
+        "webs": "cf_shs",
+        "fyMPa": 275,
+        "code": "cirsoc301",
+        "deflectionBase": "D+L"
+       },
+       "interpolated": true,
+       "tooDeep": false,
+       "source": "atlas-v1"
+      }
+     ],
+     "table": "atlas-v1-reticulados"
+    },
+    "alternatives": [
+     {
+      "label": "Pratt L/6.1",
+      "spec": {
+       "kind": "generated",
+       "generator": "truss",
+       "params": {
+        "kind": "pratt",
+        "spanM": 18,
+        "endDepthM": 0.9,
+        "riseM": 1.8,
+        "depthM": 2.96,
+        "plateauM": 0,
+        "panelsPerHalf": 2,
+        "halfTruss": false,
+        "archCurve": "semiArch",
+        "webPattern": "pratt",
+        "subdivideDiagonals": false,
+        "chordContinuity": "frame",
+        "webContinuity": "truss"
+       },
+       "profiles": {
+        "chord": "CF SHS 120x120x3",
+        "post": "CF SHS 80x80x3",
+        "diagonal": "CF SHS 60x60x3"
+       },
+       "profilesGiven": [],
+       "replaced": [],
+       "gradeId": "en-s275",
+       "deadLoad": 0.25,
+       "liveLoad": 0.96,
+       "spacingM": 6,
+       "tubeJoints": "perimeter"
+      },
+      "summary": "Truss: Parallel chords, flat, 18 m span. 17 members.",
+      "members": 17,
+      "call": {
+       "name": "create_roof_truss",
+       "input": {
+        "span_m": 18,
+        "spacing_m": 6,
+        "dead_load": 0.25,
+        "live_load": 0.96,
+        "kind": "pratt",
+        "web": "pratt",
+        "depth_m": 2.96,
+        "panels_per_half": 2,
+        "steel_grade": "S275",
+        "profiles": {
+         "chord": "CF SHS 120x120x3",
+         "diagonal": "CF SHS 60x60x3",
+         "post": "CF SHS 80x80x3"
+        },
+        "interpretation": "Pratt L/6.1"
+       }
+      },
+      "source": "atlas",
+      "rules": [],
+      "atlas": {
+       "typology": "pratt",
+       "spanM": 18,
+       "liveKnM2": 0.96,
+       "deflection": 300,
+       "spanOverDepth": 6.08,
+       "band": [
+        6.08,
+        6.08
+       ],
+       "panels": 4,
+       "kgM2": 4.58,
+       "depthM": 2.97,
+       "profiles": {
+        "topChord": "CF SHS 120x120x3",
+        "bottomChord": "CF SHS 60x60x3",
+        "web": "CF SHS 60x60x3",
+        "post": "CF SHS 80x80x3"
+       },
+       "scenario": {
+        "deflection": 300,
+        "slopeDeg": 0,
+        "spacingM": 6,
+        "deadKnM2": 0.35,
+        "suctionKnM2": 0,
+        "bottomBracing": "each",
+        "supports": "bottomPinRoller",
+        "chords": "cf_shs",
+        "webs": "cf_shs",
+        "fyMPa": 275,
+        "code": "cirsoc301",
+        "deflectionBase": "D+L"
+       },
+       "interpolated": true,
+       "tooDeep": false,
+       "source": "atlas-v1"
+      }
+     },
+     {
+      "label": "Warren L/6.1",
+      "spec": {
+       "kind": "generated",
+       "generator": "truss",
+       "params": {
+        "kind": "pratt",
+        "spanM": 18,
+        "endDepthM": 0.9,
+        "riseM": 1.8,
+        "depthM": 2.96,
+        "plateauM": 0,
+        "panelsPerHalf": 2,
+        "halfTruss": false,
+        "archCurve": "semiArch",
+        "webPattern": "warren",
+        "subdivideDiagonals": false,
+        "chordContinuity": "frame",
+        "webContinuity": "truss"
+       },
+       "profiles": {
+        "chord": "CF SHS 120x120x3",
+        "post": "CF SHS 100x100x3",
+        "diagonal": "CF SHS 100x100x3"
+       },
+       "profilesGiven": [],
+       "replaced": [],
+       "gradeId": "en-s275",
+       "deadLoad": 0.25,
+       "liveLoad": 0.96,
+       "spacingM": 6,
+       "tubeJoints": "perimeter"
+      },
+      "summary": "Truss: Parallel chords, flat, 18 m span. 14 members.",
+      "members": 14,
+      "call": {
+       "name": "create_roof_truss",
+       "input": {
+        "span_m": 18,
+        "spacing_m": 6,
+        "dead_load": 0.25,
+        "live_load": 0.96,
+        "kind": "pratt",
+        "web": "warren",
+        "depth_m": 2.96,
+        "panels_per_half": 2,
+        "steel_grade": "S275",
+        "profiles": {
+         "chord": "CF SHS 120x120x3",
+         "diagonal": "CF SHS 100x100x3",
+         "post": "CF SHS 100x100x3"
+        },
+        "interpretation": "Warren L/6.1"
+       }
+      },
+      "source": "atlas",
+      "rules": [],
+      "atlas": {
+       "typology": "warren",
+       "spanM": 18,
+       "liveKnM2": 0.96,
+       "deflection": 300,
+       "spanOverDepth": 6.08,
+       "band": [
+        6,
+        6.32
+       ],
+       "panels": 4,
+       "kgM2": 4.66,
+       "depthM": 2.97,
+       "profiles": {
+        "topChord": "CF SHS 120x120x3",
+        "bottomChord": "CF SHS 50x50x4",
+        "web": "CF SHS 100x100x3",
+        "post": null
+       },
+       "scenario": {
+        "deflection": 300,
+        "slopeDeg": 0,
+        "spacingM": 6,
+        "deadKnM2": 0.35,
+        "suctionKnM2": 0,
+        "bottomBracing": "each",
+        "supports": "bottomPinRoller",
+        "chords": "cf_shs",
+        "webs": "cf_shs",
+        "fyMPa": 275,
+        "code": "cirsoc301",
+        "deflectionBase": "D+L"
+       },
+       "interpolated": true,
+       "tooDeep": false,
+       "source": "atlas-v1"
+      }
+     },
+     {
+      "label": "Pratt L/15, usual depth",
+      "spec": {
+       "kind": "generated",
+       "generator": "truss",
+       "params": {
+        "kind": "pratt",
+        "spanM": 18,
+        "endDepthM": 0.9,
+        "riseM": 1.8,
+        "depthM": 1.2,
+        "plateauM": 0,
+        "panelsPerHalf": 8,
+        "halfTruss": false,
+        "archCurve": "semiArch",
+        "webPattern": "pratt",
+        "subdivideDiagonals": false,
+        "chordContinuity": "frame",
+        "webContinuity": "truss"
+       },
+       "profiles": {
+        "chord": "CF SHS 80x80x6",
+        "post": "CF SHS 60x60x3",
+        "diagonal": "CF SHS 60x60x3"
+       },
+       "profilesGiven": [],
+       "replaced": [],
+       "gradeId": "iram-f24",
+       "deadLoad": 0.25,
+       "liveLoad": 0.96,
+       "spacingM": 6,
+       "tubeJoints": "perimeter"
+      },
+      "summary": "Truss: Parallel chords, flat, 18 m span. 65 members.",
+      "members": 65,
+      "call": {
+       "name": "create_roof_truss",
+       "input": {
+        "span_m": 18,
+        "spacing_m": 6,
+        "dead_load": 0.25,
+        "live_load": 0.96,
+        "kind": "pratt",
+        "web": "pratt",
+        "depth_m": 1.2,
+        "panels_per_half": 8,
+        "profiles": {
+         "chord": "CF SHS 80x80x6",
+         "diagonal": "CF SHS 60x60x3",
+         "post": "CF SHS 60x60x3",
+         "purlin": "UPN 120"
+        },
+        "interpretation": "Pratt L/15, usual depth"
+       }
+      },
+      "source": "rules",
+      "rules": [
+       "steel.truss.flat.depth",
+       "steel.truss.panel",
+       "steel.truss.cost.depth",
+       "steel.truss.chord.area",
+       "steel.purlin.span"
+      ]
+     }
+    ],
+    "warnings": []
+   },
+   "optimized": [
+    {
+     "label": "Pratt L/6.08",
+     "spec": {
+      "kind": "generated",
+      "generator": "truss",
+      "params": {
+       "kind": "pratt",
+       "spanM": 18,
+       "endDepthM": 0.9,
+       "riseM": 1.8,
+       "depthM": 2.96,
+       "plateauM": 0,
+       "panelsPerHalf": 2,
+       "halfTruss": false,
+       "archCurve": "semiArch",
+       "webPattern": "pratt",
+       "subdivideDiagonals": false,
+       "chordContinuity": "frame",
+       "webContinuity": "truss"
+      },
+      "profiles": {
+       "chord": "CF SHS 120x120x3",
+       "post": "CF SHS 80x80x3",
+       "diagonal": "CF SHS 60x60x3"
+      },
+      "profilesGiven": [
+       "chord",
+       "post",
+       "diagonal"
+      ],
+      "replaced": [],
+      "gradeId": "en-s275",
+      "deadLoad": 0.25,
+      "liveLoad": 0.96,
+      "spacingM": 6,
+      "tubeJoints": "perimeter"
+     },
+     "summary": "Truss: Parallel chords, flat, 18 m span. 17 members.",
+     "members": 17,
+     "call": {
+      "name": "create_roof_truss",
+      "input": {
+       "span_m": 18,
+       "spacing_m": 6,
+       "dead_load": 0.25,
+       "live_load": 0.96,
+       "kind": "pratt",
+       "web": "pratt",
+       "depth_m": 2.96,
+       "panels_per_half": 2,
+       "steel_grade": "S275",
+       "profiles": {
+        "chord": "CF SHS 120x120x3",
+        "diagonal": "CF SHS 60x60x3",
+        "post": "CF SHS 80x80x3"
+       },
+       "interpretation": "Pratt L/6.08"
+      }
+     },
+     "source": "atlas",
+     "rules": [],
+     "atlas": {
+      "typology": "pratt",
+      "spanM": 18,
+      "liveKnM2": 0.96,
+      "deflection": 300,
+      "spanOverDepth": 6.08,
+      "band": [
+       6.08,
+       6.08
+      ],
+      "panels": 4,
+      "kgM2": 4.58,
+      "depthM": 2.97,
+      "profiles": {
+       "topChord": "CF SHS 120x120x3",
+       "bottomChord": "CF SHS 60x60x3",
+       "web": "CF SHS 60x60x3",
+       "post": "CF SHS 80x80x3"
+      },
+      "scenario": {
+       "deflection": 300,
+       "slopeDeg": 0,
+       "spacingM": 6,
+       "deadKnM2": 0.35,
+       "suctionKnM2": 0,
+       "bottomBracing": "each",
+       "supports": "bottomPinRoller",
+       "chords": "cf_shs",
+       "webs": "cf_shs",
+       "fyMPa": 275,
+       "code": "cirsoc301",
+       "deflectionBase": "D+L"
+      },
+      "interpolated": true,
+      "tooDeep": false,
+      "source": "atlas-v1"
+     }
+    }
+   ]
+  },
+  {
+   "x": {
+    "kind": "truss",
+    "span_m": 24,
+    "live_load": 0.96
+   },
+   "k": {
+    "atlas": {
+     "inDomain": true,
+     "rows": [
+      {
+       "typology": "pratt",
+       "spanM": 24,
+       "liveKnM2": 0.96,
+       "deflection": 300,
+       "spanOverDepth": 7.08,
+       "band": [
+        6.92,
+        8.16
+       ],
+       "panels": 6,
+       "kgM2": 6.37,
+       "depthM": 3.39,
+       "profiles": {
+        "topChord": "CF SHS 120x120x4",
+        "bottomChord": "CF SHS 70x70x4",
+        "web": "CF SHS 70x70x3",
+        "post": "CF SHS 100x100x3"
+       },
+       "scenario": {
+        "deflection": 300,
+        "slopeDeg": 0,
+        "spacingM": 6,
+        "deadKnM2": 0.35,
+        "suctionKnM2": 0,
+        "bottomBracing": "each",
+        "supports": "bottomPinRoller",
+        "chords": "cf_shs",
+        "webs": "cf_shs",
+        "fyMPa": 275,
+        "code": "cirsoc301",
+        "deflectionBase": "D+L"
+       },
+       "interpolated": true,
+       "tooDeep": false,
+       "source": "atlas-v1"
+      },
+      {
+       "typology": "howe",
+       "spanM": 24,
+       "liveKnM2": 0.96,
+       "deflection": 300,
+       "spanOverDepth": 7.08,
+       "band": [
+        7,
+        9.08
+       ],
+       "panels": 8,
+       "kgM2": 6.66,
+       "depthM": 3.39,
+       "profiles": {
+        "topChord": "CF SHS 120x120x3",
+        "bottomChord": "CF SHS 100x100x3",
+        "web": "CF SHS 120x120x3",
+        "post": "CF SHS 50x50x2.5"
+       },
+       "scenario": {
+        "deflection": 300,
+        "slopeDeg": 0,
+        "spacingM": 6,
+        "deadKnM2": 0.35,
+        "suctionKnM2": 0,
+        "bottomBracing": "each",
+        "supports": "bottomPinRoller",
+        "chords": "cf_shs",
+        "webs": "cf_shs",
+        "fyMPa": 275,
+        "code": "cirsoc301",
+        "deflectionBase": "D+L"
+       },
+       "interpolated": true,
+       "tooDeep": false,
+       "source": "atlas-v1"
+      },
+      {
+       "typology": "warren",
+       "spanM": 24,
+       "liveKnM2": 0.96,
+       "deflection": 300,
+       "spanOverDepth": 8.08,
+       "band": [
+        6.08,
+        9.16
+       ],
+       "panels": 8,
+       "kgM2": 6.85,
+       "depthM": 2.97,
+       "profiles": {
+        "topChord": "CF SHS 120x120x4",
+        "bottomChord": "CF SHS 70x70x5",
+        "web": "CF SHS 100x100x3",
+        "post": null
+       },
+       "scenario": {
+        "deflection": 300,
+        "slopeDeg": 0,
+        "spacingM": 6,
+        "deadKnM2": 0.35,
+        "suctionKnM2": 0,
+        "bottomBracing": "each",
+        "supports": "bottomPinRoller",
+        "chords": "cf_shs",
+        "webs": "cf_shs",
+        "fyMPa": 275,
+        "code": "cirsoc301",
+        "deflectionBase": "D+L"
+       },
+       "interpolated": true,
+       "tooDeep": false,
+       "source": "atlas-v1"
+      },
+      {
+       "typology": "warren_v",
+       "spanM": 24,
+       "liveKnM2": 0.96,
+       "deflection": 300,
+       "spanOverDepth": 8.08,
+       "band": [
+        6.08,
+        12.08
+       ],
+       "panels": 8,
+       "kgM2": 7.24,
+       "depthM": 2.97,
+       "profiles": {
+        "topChord": "CF SHS 120x120x4",
+        "bottomChord": "CF SHS 80x80x4",
+        "web": "CF SHS 120x120x3",
+        "post": "CF SHS 60x60x3"
+       },
+       "scenario": {
+        "deflection": 300,
+        "slopeDeg": 0,
+        "spacingM": 6,
+        "deadKnM2": 0.35,
+        "suctionKnM2": 0,
+        "bottomBracing": "each",
+        "supports": "bottomPinRoller",
+        "chords": "cf_shs",
+        "webs": "cf_shs",
+        "fyMPa": 275,
+        "code": "cirsoc301",
+        "deflectionBase": "D+L"
+       },
+       "interpolated": true,
+       "tooDeep": false,
+       "source": "atlas-v1"
+      },
+      {
+       "typology": "k",
+       "spanM": 24,
+       "liveKnM2": 0.96,
+       "deflection": 300,
+       "spanOverDepth": 7.16,
+       "band": [
+        6.24,
+        8.16
+       ],
+       "panels": 10,
+       "kgM2": 7.72,
+       "depthM": 3.37,
+       "profiles": {
+        "topChord": "CF SHS 120x120x3",
+        "bottomChord": "CF SHS 60x60x5",
+        "web": "CF SHS 80x80x3",
+        "post": "CF SHS 70x70x3.5"
+       },
+       "scenario": {
+        "deflection": 300,
+        "slopeDeg": 0,
+        "spacingM": 6,
+        "deadKnM2": 0.35,
+        "suctionKnM2": 0,
+        "bottomBracing": "each",
+        "supports": "bottomPinRoller",
+        "chords": "cf_shs",
+        "webs": "cf_shs",
+        "fyMPa": 275,
+        "code": "cirsoc301",
+        "deflectionBase": "D+L"
+       },
+       "interpolated": true,
+       "tooDeep": false,
+       "source": "atlas-v1"
+      }
+     ],
+     "table": "atlas-v1-reticulados"
+    },
+    "alternatives": [
+     {
+      "label": "Pratt L/7.1",
+      "spec": {
+       "kind": "generated",
+       "generator": "truss",
+       "params": {
+        "kind": "pratt",
+        "spanM": 24,
+        "endDepthM": 1.2,
+        "riseM": 2.4,
+        "depthM": 3.39,
+        "plateauM": 0,
+        "panelsPerHalf": 3,
+        "halfTruss": false,
+        "archCurve": "semiArch",
+        "webPattern": "pratt",
+        "subdivideDiagonals": false,
+        "chordContinuity": "frame",
+        "webContinuity": "truss"
+       },
+       "profiles": {
+        "chord": "CF SHS 120x120x4",
+        "post": "CF SHS 100x100x3",
+        "diagonal": "CF SHS 70x70x3"
+       },
+       "profilesGiven": [],
+       "replaced": [],
+       "gradeId": "en-s275",
+       "deadLoad": 0.25,
+       "liveLoad": 0.96,
+       "spacingM": 6,
+       "tubeJoints": "perimeter"
+      },
+      "summary": "Truss: Parallel chords, flat, 24 m span. 25 members.",
+      "members": 25,
+      "call": {
+       "name": "create_roof_truss",
+       "input": {
+        "span_m": 24,
+        "spacing_m": 6,
+        "dead_load": 0.25,
+        "live_load": 0.96,
+        "kind": "pratt",
+        "web": "pratt",
+        "depth_m": 3.39,
+        "panels_per_half": 3,
+        "steel_grade": "S275",
+        "profiles": {
+         "chord": "CF SHS 120x120x4",
+         "diagonal": "CF SHS 70x70x3",
+         "post": "CF SHS 100x100x3"
+        },
+        "interpretation": "Pratt L/7.1"
+       }
+      },
+      "source": "atlas",
+      "rules": [],
+      "atlas": {
+       "typology": "pratt",
+       "spanM": 24,
+       "liveKnM2": 0.96,
+       "deflection": 300,
+       "spanOverDepth": 7.08,
+       "band": [
+        6.92,
+        8.16
+       ],
+       "panels": 6,
+       "kgM2": 6.37,
+       "depthM": 3.39,
+       "profiles": {
+        "topChord": "CF SHS 120x120x4",
+        "bottomChord": "CF SHS 70x70x4",
+        "web": "CF SHS 70x70x3",
+        "post": "CF SHS 100x100x3"
+       },
+       "scenario": {
+        "deflection": 300,
+        "slopeDeg": 0,
+        "spacingM": 6,
+        "deadKnM2": 0.35,
+        "suctionKnM2": 0,
+        "bottomBracing": "each",
+        "supports": "bottomPinRoller",
+        "chords": "cf_shs",
+        "webs": "cf_shs",
+        "fyMPa": 275,
+        "code": "cirsoc301",
+        "deflectionBase": "D+L"
+       },
+       "interpolated": true,
+       "tooDeep": false,
+       "source": "atlas-v1"
+      }
+     },
+     {
+      "label": "Howe L/7.1",
+      "spec": {
+       "kind": "generated",
+       "generator": "truss",
+       "params": {
+        "kind": "pratt",
+        "spanM": 24,
+        "endDepthM": 1.2,
+        "riseM": 2.4,
+        "depthM": 3.39,
+        "plateauM": 0,
+        "panelsPerHalf": 4,
+        "halfTruss": false,
+        "archCurve": "semiArch",
+        "webPattern": "howe",
+        "subdivideDiagonals": false,
+        "chordContinuity": "frame",
+        "webContinuity": "truss"
+       },
+       "profiles": {
+        "chord": "CF SHS 120x120x3",
+        "post": "CF SHS 50x50x2.5",
+        "diagonal": "CF SHS 120x120x3"
+       },
+       "profilesGiven": [],
+       "replaced": [],
+       "gradeId": "en-s275",
+       "deadLoad": 0.25,
+       "liveLoad": 0.96,
+       "spacingM": 6,
+       "tubeJoints": "perimeter"
+      },
+      "summary": "Truss: Parallel chords, flat, 24 m span. 33 members.",
+      "members": 33,
+      "call": {
+       "name": "create_roof_truss",
+       "input": {
+        "span_m": 24,
+        "spacing_m": 6,
+        "dead_load": 0.25,
+        "live_load": 0.96,
+        "kind": "pratt",
+        "web": "howe",
+        "depth_m": 3.39,
+        "panels_per_half": 4,
+        "steel_grade": "S275",
+        "profiles": {
+         "chord": "CF SHS 120x120x3",
+         "diagonal": "CF SHS 120x120x3",
+         "post": "CF SHS 50x50x2.5"
+        },
+        "interpretation": "Howe L/7.1"
+       }
+      },
+      "source": "atlas",
+      "rules": [],
+      "atlas": {
+       "typology": "howe",
+       "spanM": 24,
+       "liveKnM2": 0.96,
+       "deflection": 300,
+       "spanOverDepth": 7.08,
+       "band": [
+        7,
+        9.08
+       ],
+       "panels": 8,
+       "kgM2": 6.66,
+       "depthM": 3.39,
+       "profiles": {
+        "topChord": "CF SHS 120x120x3",
+        "bottomChord": "CF SHS 100x100x3",
+        "web": "CF SHS 120x120x3",
+        "post": "CF SHS 50x50x2.5"
+       },
+       "scenario": {
+        "deflection": 300,
+        "slopeDeg": 0,
+        "spacingM": 6,
+        "deadKnM2": 0.35,
+        "suctionKnM2": 0,
+        "bottomBracing": "each",
+        "supports": "bottomPinRoller",
+        "chords": "cf_shs",
+        "webs": "cf_shs",
+        "fyMPa": 275,
+        "code": "cirsoc301",
+        "deflectionBase": "D+L"
+       },
+       "interpolated": true,
+       "tooDeep": false,
+       "source": "atlas-v1"
+      }
+     },
+     {
+      "label": "Pratt L/15, usual depth",
+      "spec": {
+       "kind": "generated",
+       "generator": "truss",
+       "params": {
+        "kind": "pratt",
+        "spanM": 24,
+        "endDepthM": 1.2,
+        "riseM": 2.4,
+        "depthM": 1.6,
+        "plateauM": 0,
+        "panelsPerHalf": 8,
+        "halfTruss": false,
+        "archCurve": "semiArch",
+        "webPattern": "pratt",
+        "subdivideDiagonals": false,
+        "chordContinuity": "frame",
+        "webContinuity": "truss"
+       },
+       "profiles": {
+        "chord": "CF SHS 120x120x5",
+        "post": "CF SHS 70x70x3",
+        "diagonal": "CF SHS 70x70x3"
+       },
+       "profilesGiven": [],
+       "replaced": [],
+       "gradeId": "iram-f24",
+       "deadLoad": 0.25,
+       "liveLoad": 0.96,
+       "spacingM": 6,
+       "tubeJoints": "perimeter"
+      },
+      "summary": "Truss: Parallel chords, flat, 24 m span. 65 members.",
+      "members": 65,
+      "call": {
+       "name": "create_roof_truss",
+       "input": {
+        "span_m": 24,
+        "spacing_m": 6,
+        "dead_load": 0.25,
+        "live_load": 0.96,
+        "kind": "pratt",
+        "web": "pratt",
+        "depth_m": 1.6,
+        "panels_per_half": 8,
+        "profiles": {
+         "chord": "CF SHS 120x120x5",
+         "diagonal": "CF SHS 70x70x3",
+         "post": "CF SHS 70x70x3",
+         "purlin": "UPN 120"
+        },
+        "interpretation": "Pratt L/15, usual depth"
+       }
+      },
+      "source": "rules",
+      "rules": [
+       "steel.truss.flat.depth",
+       "steel.truss.panel",
+       "steel.truss.cost.depth",
+       "steel.truss.chord.area",
+       "steel.purlin.span"
+      ]
+     }
+    ],
+    "warnings": []
+   },
+   "optimized": [
+    {
+     "label": "Pratt L/6.92",
+     "spec": {
+      "kind": "generated",
+      "generator": "truss",
+      "params": {
+       "kind": "pratt",
+       "spanM": 24,
+       "endDepthM": 1.2,
+       "riseM": 2.4,
+       "depthM": 3.47,
+       "plateauM": 0,
+       "panelsPerHalf": 3,
+       "halfTruss": false,
+       "archCurve": "semiArch",
+       "webPattern": "pratt",
+       "subdivideDiagonals": false,
+       "chordContinuity": "frame",
+       "webContinuity": "truss"
+      },
+      "profiles": {
+       "chord": "CF SHS 120x120x4",
+       "post": "CF SHS 100x100x3",
+       "diagonal": "CF SHS 70x70x3"
+      },
+      "profilesGiven": [
+       "chord",
+       "post",
+       "diagonal"
+      ],
+      "replaced": [],
+      "gradeId": "en-s275",
+      "deadLoad": 0.25,
+      "liveLoad": 0.96,
+      "spacingM": 6,
+      "tubeJoints": "perimeter"
+     },
+     "summary": "Truss: Parallel chords, flat, 24 m span. 25 members.",
+     "members": 25,
+     "call": {
+      "name": "create_roof_truss",
+      "input": {
+       "span_m": 24,
+       "spacing_m": 6,
+       "dead_load": 0.25,
+       "live_load": 0.96,
+       "kind": "pratt",
+       "web": "pratt",
+       "depth_m": 3.47,
+       "panels_per_half": 3,
+       "steel_grade": "S275",
+       "profiles": {
+        "chord": "CF SHS 120x120x4",
+        "diagonal": "CF SHS 70x70x3",
+        "post": "CF SHS 100x100x3"
+       },
+       "interpretation": "Pratt L/6.92"
+      }
+     },
+     "source": "atlas",
+     "rules": [],
+     "atlas": {
+      "typology": "pratt",
+      "spanM": 24,
+      "liveKnM2": 0.96,
+      "deflection": 300,
+      "spanOverDepth": 7.08,
+      "band": [
+       6.92,
+       8.16
+      ],
+      "panels": 6,
+      "kgM2": 6.37,
+      "depthM": 3.39,
+      "profiles": {
+       "topChord": "CF SHS 120x120x4",
+       "bottomChord": "CF SHS 70x70x4",
+       "web": "CF SHS 70x70x3",
+       "post": "CF SHS 100x100x3"
+      },
+      "scenario": {
+       "deflection": 300,
+       "slopeDeg": 0,
+       "spacingM": 6,
+       "deadKnM2": 0.35,
+       "suctionKnM2": 0,
+       "bottomBracing": "each",
+       "supports": "bottomPinRoller",
+       "chords": "cf_shs",
+       "webs": "cf_shs",
+       "fyMPa": 275,
+       "code": "cirsoc301",
+       "deflectionBase": "D+L"
+      },
+      "interpolated": true,
+      "tooDeep": false,
+      "source": "atlas-v1"
+     }
+    },
+    {
+     "label": "Pratt L/7.08",
+     "spec": {
+      "kind": "generated",
+      "generator": "truss",
+      "params": {
+       "kind": "pratt",
+       "spanM": 24,
+       "endDepthM": 1.2,
+       "riseM": 2.4,
+       "depthM": 3.39,
+       "plateauM": 0,
+       "panelsPerHalf": 3,
+       "halfTruss": false,
+       "archCurve": "semiArch",
+       "webPattern": "pratt",
+       "subdivideDiagonals": false,
+       "chordContinuity": "frame",
+       "webContinuity": "truss"
+      },
+      "profiles": {
+       "chord": "CF SHS 120x120x4",
+       "post": "CF SHS 100x100x3",
+       "diagonal": "CF SHS 70x70x3"
+      },
+      "profilesGiven": [
+       "chord",
+       "post",
+       "diagonal"
+      ],
+      "replaced": [],
+      "gradeId": "en-s275",
+      "deadLoad": 0.25,
+      "liveLoad": 0.96,
+      "spacingM": 6,
+      "tubeJoints": "perimeter"
+     },
+     "summary": "Truss: Parallel chords, flat, 24 m span. 25 members.",
+     "members": 25,
+     "call": {
+      "name": "create_roof_truss",
+      "input": {
+       "span_m": 24,
+       "spacing_m": 6,
+       "dead_load": 0.25,
+       "live_load": 0.96,
+       "kind": "pratt",
+       "web": "pratt",
+       "depth_m": 3.39,
+       "panels_per_half": 3,
+       "steel_grade": "S275",
+       "profiles": {
+        "chord": "CF SHS 120x120x4",
+        "diagonal": "CF SHS 70x70x3",
+        "post": "CF SHS 100x100x3"
+       },
+       "interpretation": "Pratt L/7.08"
+      }
+     },
+     "source": "atlas",
+     "rules": [],
+     "atlas": {
+      "typology": "pratt",
+      "spanM": 24,
+      "liveKnM2": 0.96,
+      "deflection": 300,
+      "spanOverDepth": 7.08,
+      "band": [
+       6.92,
+       8.16
+      ],
+      "panels": 6,
+      "kgM2": 6.37,
+      "depthM": 3.39,
+      "profiles": {
+       "topChord": "CF SHS 120x120x4",
+       "bottomChord": "CF SHS 70x70x4",
+       "web": "CF SHS 70x70x3",
+       "post": "CF SHS 100x100x3"
+      },
+      "scenario": {
+       "deflection": 300,
+       "slopeDeg": 0,
+       "spacingM": 6,
+       "deadKnM2": 0.35,
+       "suctionKnM2": 0,
+       "bottomBracing": "each",
+       "supports": "bottomPinRoller",
+       "chords": "cf_shs",
+       "webs": "cf_shs",
+       "fyMPa": 275,
+       "code": "cirsoc301",
+       "deflectionBase": "D+L"
+      },
+      "interpolated": true,
+      "tooDeep": false,
+      "source": "atlas-v1"
+     }
+    },
+    {
+     "label": "Pratt L/8.16",
+     "spec": {
+      "kind": "generated",
+      "generator": "truss",
+      "params": {
+       "kind": "pratt",
+       "spanM": 24,
+       "endDepthM": 1.2,
+       "riseM": 2.4,
+       "depthM": 2.94,
+       "plateauM": 0,
+       "panelsPerHalf": 3,
+       "halfTruss": false,
+       "archCurve": "semiArch",
+       "webPattern": "pratt",
+       "subdivideDiagonals": false,
+       "chordContinuity": "frame",
+       "webContinuity": "truss"
+      },
+      "profiles": {
+       "chord": "CF SHS 120x120x4",
+       "post": "CF SHS 100x100x3",
+       "diagonal": "CF SHS 70x70x3"
+      },
+      "profilesGiven": [
+       "chord",
+       "post",
+       "diagonal"
+      ],
+      "replaced": [],
+      "gradeId": "en-s275",
+      "deadLoad": 0.25,
+      "liveLoad": 0.96,
+      "spacingM": 6,
+      "tubeJoints": "perimeter"
+     },
+     "summary": "Truss: Parallel chords, flat, 24 m span. 25 members.",
+     "members": 25,
+     "call": {
+      "name": "create_roof_truss",
+      "input": {
+       "span_m": 24,
+       "spacing_m": 6,
+       "dead_load": 0.25,
+       "live_load": 0.96,
+       "kind": "pratt",
+       "web": "pratt",
+       "depth_m": 2.94,
+       "panels_per_half": 3,
+       "steel_grade": "S275",
+       "profiles": {
+        "chord": "CF SHS 120x120x4",
+        "diagonal": "CF SHS 70x70x3",
+        "post": "CF SHS 100x100x3"
+       },
+       "interpretation": "Pratt L/8.16"
+      }
+     },
+     "source": "atlas",
+     "rules": [],
+     "atlas": {
+      "typology": "pratt",
+      "spanM": 24,
+      "liveKnM2": 0.96,
+      "deflection": 300,
+      "spanOverDepth": 7.08,
+      "band": [
+       6.92,
+       8.16
+      ],
+      "panels": 6,
+      "kgM2": 6.37,
+      "depthM": 3.39,
+      "profiles": {
+       "topChord": "CF SHS 120x120x4",
+       "bottomChord": "CF SHS 70x70x4",
+       "web": "CF SHS 70x70x3",
+       "post": "CF SHS 100x100x3"
+      },
+      "scenario": {
+       "deflection": 300,
+       "slopeDeg": 0,
+       "spacingM": 6,
+       "deadKnM2": 0.35,
+       "suctionKnM2": 0,
+       "bottomBracing": "each",
+       "supports": "bottomPinRoller",
+       "chords": "cf_shs",
+       "webs": "cf_shs",
+       "fyMPa": 275,
+       "code": "cirsoc301",
+       "deflectionBase": "D+L"
+      },
+      "interpolated": true,
+      "tooDeep": false,
+      "source": "atlas-v1"
+     }
+    }
+   ]
+  },
+  {
+   "x": {
+    "kind": "truss",
+    "span_m": 36,
+    "max_depth_m": 2.5
+   },
+   "k": {
+    "atlas": {
+     "inDomain": true,
+     "rows": [
+      {
+       "typology": "pratt",
+       "spanM": 36,
+       "liveKnM2": 0.96,
+       "deflection": 300,
+       "spanOverDepth": 8.08,
+       "band": [
+        8,
+        9.24
+       ],
+       "panels": 10,
+       "kgM2": 10.94,
+       "depthM": 4.46,
+       "profiles": {
+        "topChord": "CF SHS 160x160x4",
+        "bottomChord": "CF SHS 120x120x4",
+        "web": "CF SHS 100x100x3",
+        "post": "CF SHS 120x120x4"
+       },
+       "scenario": {
+        "deflection": 300,
+        "slopeDeg": 0,
+        "spacingM": 6,
+        "deadKnM2": 0.35,
+        "suctionKnM2": 0,
+        "bottomBracing": "each",
+        "supports": "bottomPinRoller",
+        "chords": "cf_shs",
+        "webs": "cf_shs",
+        "fyMPa": 275,
+        "code": "cirsoc301",
+        "deflectionBase": "D+L"
+       },
+       "interpolated": true,
+       "tooDeep": true,
+       "source": "atlas-v1"
+      },
+      {
+       "typology": "warren",
+       "spanM": 36,
+       "liveKnM2": 0.96,
+       "deflection": 300,
+       "spanOverDepth": 9.24,
+       "band": [
+        9.16,
+        11.16
+       ],
+       "panels": 10,
+       "kgM2": 11.59,
+       "depthM": 3.92,
+       "profiles": {
+        "topChord": "CF SHS 150x150x5",
+        "bottomChord": "CF SHS 140x140x4",
+        "web": "CF SHS 120x120x4",
+        "post": null
+       },
+       "scenario": {
+        "deflection": 300,
+        "slopeDeg": 0,
+        "spacingM": 6,
+        "deadKnM2": 0.35,
+        "suctionKnM2": 0,
+        "bottomBracing": "each",
+        "supports": "bottomPinRoller",
+        "chords": "cf_shs",
+        "webs": "cf_shs",
+        "fyMPa": 275,
+        "code": "cirsoc301",
+        "deflectionBase": "D+L"
+       },
+       "interpolated": true,
+       "tooDeep": true,
+       "source": "atlas-v1"
+      },
+      {
+       "typology": "howe",
+       "spanM": 36,
+       "liveKnM2": 0.96,
+       "deflection": 300,
+       "spanOverDepth": 8.16,
+       "band": [
+        7.16,
+        10.24
+       ],
+       "panels": 10,
+       "kgM2": 11.64,
+       "depthM": 4.43,
+       "profiles": {
+        "topChord": "CF SHS 160x160x4",
+        "bottomChord": "CF SHS 90x90x6",
+        "web": "CF SHS 150x150x4",
+        "post": "CF SHS 70x70x3"
+       },
+       "scenario": {
+        "deflection": 300,
+        "slopeDeg": 0,
+        "spacingM": 6,
+        "deadKnM2": 0.35,
+        "suctionKnM2": 0,
+        "bottomBracing": "each",
+        "supports": "bottomPinRoller",
+        "chords": "cf_shs",
+        "webs": "cf_shs",
+        "fyMPa": 275,
+        "code": "cirsoc301",
+        "deflectionBase": "D+L"
+       },
+       "interpolated": true,
+       "tooDeep": true,
+       "source": "atlas-v1"
+      },
+      {
+       "typology": "warren_v",
+       "spanM": 36,
+       "liveKnM2": 0.96,
+       "deflection": 300,
+       "spanOverDepth": 9.16,
+       "band": [
+        7.16,
+        11.16
+       ],
+       "panels": 10,
+       "kgM2": 11.66,
+       "depthM": 3.94,
+       "profiles": {
+        "topChord": "CF SHS 150x150x5",
+        "bottomChord": "CF SHS 140x140x4",
+        "web": "CF SHS 140x140x4",
+        "post": "CF SHS 70x70x3"
+       },
+       "scenario": {
+        "deflection": 300,
+        "slopeDeg": 0,
+        "spacingM": 6,
+        "deadKnM2": 0.35,
+        "suctionKnM2": 0,
+        "bottomBracing": "each",
+        "supports": "bottomPinRoller",
+        "chords": "cf_shs",
+        "webs": "cf_shs",
+        "fyMPa": 275,
+        "code": "cirsoc301",
+        "deflectionBase": "D+L"
+       },
+       "interpolated": true,
+       "tooDeep": true,
+       "source": "atlas-v1"
+      },
+      {
+       "typology": "k",
+       "spanM": 36,
+       "liveKnM2": 0.96,
+       "deflection": 300,
+       "spanOverDepth": 8.16,
+       "band": [
+        6,
+        9.08
+       ],
+       "panels": 10,
+       "kgM2": 12,
+       "depthM": 4.43,
+       "profiles": {
+        "topChord": "CF SHS 160x160x4",
+        "bottomChord": "CF SHS 100x100x5",
+        "web": "CF SHS 120x120x3",
+        "post": "CF SHS 90x90x4"
+       },
+       "scenario": {
+        "deflection": 300,
+        "slopeDeg": 0,
+        "spacingM": 6,
+        "deadKnM2": 0.35,
+        "suctionKnM2": 0,
+        "bottomBracing": "each",
+        "supports": "bottomPinRoller",
+        "chords": "cf_shs",
+        "webs": "cf_shs",
+        "fyMPa": 275,
+        "code": "cirsoc301",
+        "deflectionBase": "D+L"
+       },
+       "interpolated": true,
+       "tooDeep": true,
+       "source": "atlas-v1"
+      }
+     ],
+     "table": "atlas-v1-reticulados"
+    },
+    "alternatives": [
+     {
+      "label": "Pratt L/14.4",
+      "spec": {
+       "kind": "generated",
+       "generator": "truss",
+       "params": {
+        "kind": "pratt",
+        "spanM": 36,
+        "endDepthM": 1.8,
+        "riseM": 3.6,
+        "depthM": 2.5,
+        "plateauM": 0,
+        "panelsPerHalf": 5,
+        "halfTruss": false,
+        "archCurve": "semiArch",
+        "webPattern": "pratt",
+        "subdivideDiagonals": false,
+        "chordContinuity": "frame",
+        "webContinuity": "truss"
+       },
+       "profiles": {
+        "chord": "CF SHS 160x160x4",
+        "post": "CF SHS 120x120x4",
+        "diagonal": "CF SHS 100x100x3"
+       },
+       "profilesGiven": [],
+       "replaced": [],
+       "gradeId": "en-s275",
+       "deadLoad": 0.25,
+       "liveLoad": 0.96,
+       "spacingM": 6,
+       "tubeJoints": "perimeter"
+      },
+      "summary": "Truss: Parallel chords, flat, 36 m span. 41 members.",
+      "members": 41,
+      "call": {
+       "name": "create_roof_truss",
+       "input": {
+        "span_m": 36,
+        "spacing_m": 6,
+        "dead_load": 0.25,
+        "live_load": 0.96,
+        "kind": "pratt",
+        "web": "pratt",
+        "depth_m": 2.5,
+        "panels_per_half": 5,
+        "steel_grade": "S275",
+        "profiles": {
+         "chord": "CF SHS 160x160x4",
+         "diagonal": "CF SHS 100x100x3",
+         "post": "CF SHS 120x120x4"
+        },
+        "interpretation": "Pratt L/14.4"
+       }
+      },
+      "source": "atlas",
+      "rules": [
+       "steel.truss.transport.depth"
+      ],
+      "atlas": {
+       "typology": "pratt",
+       "spanM": 36,
+       "liveKnM2": 0.96,
+       "deflection": 300,
+       "spanOverDepth": 8.08,
+       "band": [
+        8,
+        9.24
+       ],
+       "panels": 10,
+       "kgM2": 10.94,
+       "depthM": 4.46,
+       "profiles": {
+        "topChord": "CF SHS 160x160x4",
+        "bottomChord": "CF SHS 120x120x4",
+        "web": "CF SHS 100x100x3",
+        "post": "CF SHS 120x120x4"
+       },
+       "scenario": {
+        "deflection": 300,
+        "slopeDeg": 0,
+        "spacingM": 6,
+        "deadKnM2": 0.35,
+        "suctionKnM2": 0,
+        "bottomBracing": "each",
+        "supports": "bottomPinRoller",
+        "chords": "cf_shs",
+        "webs": "cf_shs",
+        "fyMPa": 275,
+        "code": "cirsoc301",
+        "deflectionBase": "D+L"
+       },
+       "interpolated": true,
+       "tooDeep": true,
+       "source": "atlas-v1"
+      }
+     },
+     {
+      "label": "Warren L/14.4",
+      "spec": {
+       "kind": "generated",
+       "generator": "truss",
+       "params": {
+        "kind": "pratt",
+        "spanM": 36,
+        "endDepthM": 1.8,
+        "riseM": 3.6,
+        "depthM": 2.5,
+        "plateauM": 0,
+        "panelsPerHalf": 5,
+        "halfTruss": false,
+        "archCurve": "semiArch",
+        "webPattern": "warren",
+        "subdivideDiagonals": false,
+        "chordContinuity": "frame",
+        "webContinuity": "truss"
+       },
+       "profiles": {
+        "chord": "CF SHS 150x150x5",
+        "post": "CF SHS 120x120x4",
+        "diagonal": "CF SHS 120x120x4"
+       },
+       "profilesGiven": [],
+       "replaced": [],
+       "gradeId": "en-s275",
+       "deadLoad": 0.25,
+       "liveLoad": 0.96,
+       "spacingM": 6,
+       "tubeJoints": "perimeter"
+      },
+      "summary": "Truss: Parallel chords, flat, 36 m span. 32 members.",
+      "members": 32,
+      "call": {
+       "name": "create_roof_truss",
+       "input": {
+        "span_m": 36,
+        "spacing_m": 6,
+        "dead_load": 0.25,
+        "live_load": 0.96,
+        "kind": "pratt",
+        "web": "warren",
+        "depth_m": 2.5,
+        "panels_per_half": 5,
+        "steel_grade": "S275",
+        "profiles": {
+         "chord": "CF SHS 150x150x5",
+         "diagonal": "CF SHS 120x120x4",
+         "post": "CF SHS 120x120x4"
+        },
+        "interpretation": "Warren L/14.4"
+       }
+      },
+      "source": "atlas",
+      "rules": [
+       "steel.truss.transport.depth"
+      ],
+      "atlas": {
+       "typology": "warren",
+       "spanM": 36,
+       "liveKnM2": 0.96,
+       "deflection": 300,
+       "spanOverDepth": 9.24,
+       "band": [
+        9.16,
+        11.16
+       ],
+       "panels": 10,
+       "kgM2": 11.59,
+       "depthM": 3.92,
+       "profiles": {
+        "topChord": "CF SHS 150x150x5",
+        "bottomChord": "CF SHS 140x140x4",
+        "web": "CF SHS 120x120x4",
+        "post": null
+       },
+       "scenario": {
+        "deflection": 300,
+        "slopeDeg": 0,
+        "spacingM": 6,
+        "deadKnM2": 0.35,
+        "suctionKnM2": 0,
+        "bottomBracing": "each",
+        "supports": "bottomPinRoller",
+        "chords": "cf_shs",
+        "webs": "cf_shs",
+        "fyMPa": 275,
+        "code": "cirsoc301",
+        "deflectionBase": "D+L"
+       },
+       "interpolated": true,
+       "tooDeep": true,
+       "source": "atlas-v1"
+      }
+     },
+     {
+      "label": "Howe L/14.4",
+      "spec": {
+       "kind": "generated",
+       "generator": "truss",
+       "params": {
+        "kind": "pratt",
+        "spanM": 36,
+        "endDepthM": 1.8,
+        "riseM": 3.6,
+        "depthM": 2.5,
+        "plateauM": 0,
+        "panelsPerHalf": 5,
+        "halfTruss": false,
+        "archCurve": "semiArch",
+        "webPattern": "howe",
+        "subdivideDiagonals": false,
+        "chordContinuity": "frame",
+        "webContinuity": "truss"
+       },
+       "profiles": {
+        "chord": "CF SHS 160x160x4",
+        "post": "CF SHS 70x70x3",
+        "diagonal": "CF SHS 150x150x4"
+       },
+       "profilesGiven": [],
+       "replaced": [],
+       "gradeId": "en-s275",
+       "deadLoad": 0.25,
+       "liveLoad": 0.96,
+       "spacingM": 6,
+       "tubeJoints": "perimeter"
+      },
+      "summary": "Truss: Parallel chords, flat, 36 m span. 41 members.",
+      "members": 41,
+      "call": {
+       "name": "create_roof_truss",
+       "input": {
+        "span_m": 36,
+        "spacing_m": 6,
+        "dead_load": 0.25,
+        "live_load": 0.96,
+        "kind": "pratt",
+        "web": "howe",
+        "depth_m": 2.5,
+        "panels_per_half": 5,
+        "steel_grade": "S275",
+        "profiles": {
+         "chord": "CF SHS 160x160x4",
+         "diagonal": "CF SHS 150x150x4",
+         "post": "CF SHS 70x70x3"
+        },
+        "interpretation": "Howe L/14.4"
+       }
+      },
+      "source": "atlas",
+      "rules": [
+       "steel.truss.transport.depth"
+      ],
+      "atlas": {
+       "typology": "howe",
+       "spanM": 36,
+       "liveKnM2": 0.96,
+       "deflection": 300,
+       "spanOverDepth": 8.16,
+       "band": [
+        7.16,
+        10.24
+       ],
+       "panels": 10,
+       "kgM2": 11.64,
+       "depthM": 4.43,
+       "profiles": {
+        "topChord": "CF SHS 160x160x4",
+        "bottomChord": "CF SHS 90x90x6",
+        "web": "CF SHS 150x150x4",
+        "post": "CF SHS 70x70x3"
+       },
+       "scenario": {
+        "deflection": 300,
+        "slopeDeg": 0,
+        "spacingM": 6,
+        "deadKnM2": 0.35,
+        "suctionKnM2": 0,
+        "bottomBracing": "each",
+        "supports": "bottomPinRoller",
+        "chords": "cf_shs",
+        "webs": "cf_shs",
+        "fyMPa": 275,
+        "code": "cirsoc301",
+        "deflectionBase": "D+L"
+       },
+       "interpolated": true,
+       "tooDeep": true,
+       "source": "atlas-v1"
+      }
+     }
+    ],
+    "warnings": [
+     "steel.truss.transport.depth"
+    ]
+   },
+   "optimized": [
+    {
+     "label": "Pratt L/8",
+     "spec": {
+      "kind": "generated",
+      "generator": "truss",
+      "params": {
+       "kind": "pratt",
+       "spanM": 36,
+       "endDepthM": 1.8,
+       "riseM": 3.6,
+       "depthM": 4.5,
+       "plateauM": 0,
+       "panelsPerHalf": 5,
+       "halfTruss": false,
+       "archCurve": "semiArch",
+       "webPattern": "pratt",
+       "subdivideDiagonals": false,
+       "chordContinuity": "frame",
+       "webContinuity": "truss"
+      },
+      "profiles": {
+       "chord": "CF SHS 160x160x4",
+       "post": "CF SHS 120x120x4",
+       "diagonal": "CF SHS 100x100x3"
+      },
+      "profilesGiven": [
+       "chord",
+       "post",
+       "diagonal"
+      ],
+      "replaced": [],
+      "gradeId": "en-s275",
+      "deadLoad": 0.25,
+      "liveLoad": 0.96,
+      "spacingM": 6,
+      "tubeJoints": "perimeter"
+     },
+     "summary": "Truss: Parallel chords, flat, 36 m span. 41 members.",
+     "members": 41,
+     "call": {
+      "name": "create_roof_truss",
+      "input": {
+       "span_m": 36,
+       "spacing_m": 6,
+       "dead_load": 0.25,
+       "live_load": 0.96,
+       "kind": "pratt",
+       "web": "pratt",
+       "depth_m": 4.5,
+       "panels_per_half": 5,
+       "steel_grade": "S275",
+       "profiles": {
+        "chord": "CF SHS 160x160x4",
+        "diagonal": "CF SHS 100x100x3",
+        "post": "CF SHS 120x120x4"
+       },
+       "interpretation": "Pratt L/8"
+      }
+     },
+     "source": "atlas",
+     "rules": [
+      "steel.truss.transport.depth"
+     ],
+     "atlas": {
+      "typology": "pratt",
+      "spanM": 36,
+      "liveKnM2": 0.96,
+      "deflection": 300,
+      "spanOverDepth": 8.08,
+      "band": [
+       8,
+       9.24
+      ],
+      "panels": 10,
+      "kgM2": 10.94,
+      "depthM": 4.46,
+      "profiles": {
+       "topChord": "CF SHS 160x160x4",
+       "bottomChord": "CF SHS 120x120x4",
+       "web": "CF SHS 100x100x3",
+       "post": "CF SHS 120x120x4"
+      },
+      "scenario": {
+       "deflection": 300,
+       "slopeDeg": 0,
+       "spacingM": 6,
+       "deadKnM2": 0.35,
+       "suctionKnM2": 0,
+       "bottomBracing": "each",
+       "supports": "bottomPinRoller",
+       "chords": "cf_shs",
+       "webs": "cf_shs",
+       "fyMPa": 275,
+       "code": "cirsoc301",
+       "deflectionBase": "D+L"
+      },
+      "interpolated": true,
+      "tooDeep": true,
+      "source": "atlas-v1"
+     }
+    },
+    {
+     "label": "Pratt L/8.08",
+     "spec": {
+      "kind": "generated",
+      "generator": "truss",
+      "params": {
+       "kind": "pratt",
+       "spanM": 36,
+       "endDepthM": 1.8,
+       "riseM": 3.6,
+       "depthM": 4.46,
+       "plateauM": 0,
+       "panelsPerHalf": 5,
+       "halfTruss": false,
+       "archCurve": "semiArch",
+       "webPattern": "pratt",
+       "subdivideDiagonals": false,
+       "chordContinuity": "frame",
+       "webContinuity": "truss"
+      },
+      "profiles": {
+       "chord": "CF SHS 160x160x4",
+       "post": "CF SHS 120x120x4",
+       "diagonal": "CF SHS 100x100x3"
+      },
+      "profilesGiven": [
+       "chord",
+       "post",
+       "diagonal"
+      ],
+      "replaced": [],
+      "gradeId": "en-s275",
+      "deadLoad": 0.25,
+      "liveLoad": 0.96,
+      "spacingM": 6,
+      "tubeJoints": "perimeter"
+     },
+     "summary": "Truss: Parallel chords, flat, 36 m span. 41 members.",
+     "members": 41,
+     "call": {
+      "name": "create_roof_truss",
+      "input": {
+       "span_m": 36,
+       "spacing_m": 6,
+       "dead_load": 0.25,
+       "live_load": 0.96,
+       "kind": "pratt",
+       "web": "pratt",
+       "depth_m": 4.46,
+       "panels_per_half": 5,
+       "steel_grade": "S275",
+       "profiles": {
+        "chord": "CF SHS 160x160x4",
+        "diagonal": "CF SHS 100x100x3",
+        "post": "CF SHS 120x120x4"
+       },
+       "interpretation": "Pratt L/8.08"
+      }
+     },
+     "source": "atlas",
+     "rules": [
+      "steel.truss.transport.depth"
+     ],
+     "atlas": {
+      "typology": "pratt",
+      "spanM": 36,
+      "liveKnM2": 0.96,
+      "deflection": 300,
+      "spanOverDepth": 8.08,
+      "band": [
+       8,
+       9.24
+      ],
+      "panels": 10,
+      "kgM2": 10.94,
+      "depthM": 4.46,
+      "profiles": {
+       "topChord": "CF SHS 160x160x4",
+       "bottomChord": "CF SHS 120x120x4",
+       "web": "CF SHS 100x100x3",
+       "post": "CF SHS 120x120x4"
+      },
+      "scenario": {
+       "deflection": 300,
+       "slopeDeg": 0,
+       "spacingM": 6,
+       "deadKnM2": 0.35,
+       "suctionKnM2": 0,
+       "bottomBracing": "each",
+       "supports": "bottomPinRoller",
+       "chords": "cf_shs",
+       "webs": "cf_shs",
+       "fyMPa": 275,
+       "code": "cirsoc301",
+       "deflectionBase": "D+L"
+      },
+      "interpolated": true,
+      "tooDeep": true,
+      "source": "atlas-v1"
+     }
+    },
+    {
+     "label": "Pratt L/9.24",
+     "spec": {
+      "kind": "generated",
+      "generator": "truss",
+      "params": {
+       "kind": "pratt",
+       "spanM": 36,
+       "endDepthM": 1.8,
+       "riseM": 3.6,
+       "depthM": 3.9,
+       "plateauM": 0,
+       "panelsPerHalf": 5,
+       "halfTruss": false,
+       "archCurve": "semiArch",
+       "webPattern": "pratt",
+       "subdivideDiagonals": false,
+       "chordContinuity": "frame",
+       "webContinuity": "truss"
+      },
+      "profiles": {
+       "chord": "CF SHS 160x160x4",
+       "post": "CF SHS 120x120x4",
+       "diagonal": "CF SHS 100x100x3"
+      },
+      "profilesGiven": [
+       "chord",
+       "post",
+       "diagonal"
+      ],
+      "replaced": [],
+      "gradeId": "en-s275",
+      "deadLoad": 0.25,
+      "liveLoad": 0.96,
+      "spacingM": 6,
+      "tubeJoints": "perimeter"
+     },
+     "summary": "Truss: Parallel chords, flat, 36 m span. 41 members.",
+     "members": 41,
+     "call": {
+      "name": "create_roof_truss",
+      "input": {
+       "span_m": 36,
+       "spacing_m": 6,
+       "dead_load": 0.25,
+       "live_load": 0.96,
+       "kind": "pratt",
+       "web": "pratt",
+       "depth_m": 3.9,
+       "panels_per_half": 5,
+       "steel_grade": "S275",
+       "profiles": {
+        "chord": "CF SHS 160x160x4",
+        "diagonal": "CF SHS 100x100x3",
+        "post": "CF SHS 120x120x4"
+       },
+       "interpretation": "Pratt L/9.24"
+      }
+     },
+     "source": "atlas",
+     "rules": [
+      "steel.truss.transport.depth"
+     ],
+     "atlas": {
+      "typology": "pratt",
+      "spanM": 36,
+      "liveKnM2": 0.96,
+      "deflection": 300,
+      "spanOverDepth": 8.08,
+      "band": [
+       8,
+       9.24
+      ],
+      "panels": 10,
+      "kgM2": 10.94,
+      "depthM": 4.46,
+      "profiles": {
+       "topChord": "CF SHS 160x160x4",
+       "bottomChord": "CF SHS 120x120x4",
+       "web": "CF SHS 100x100x3",
+       "post": "CF SHS 120x120x4"
+      },
+      "scenario": {
+       "deflection": 300,
+       "slopeDeg": 0,
+       "spacingM": 6,
+       "deadKnM2": 0.35,
+       "suctionKnM2": 0,
+       "bottomBracing": "each",
+       "supports": "bottomPinRoller",
+       "chords": "cf_shs",
+       "webs": "cf_shs",
+       "fyMPa": 275,
+       "code": "cirsoc301",
+       "deflectionBase": "D+L"
+      },
+      "interpolated": true,
+      "tooDeep": true,
+      "source": "atlas-v1"
+     }
+    }
+   ]
+  },
+  {
+   "x": {
+    "kind": "truss",
+    "span_m": 30,
+    "suction": 1.4
+   },
+   "k": {
+    "atlas": {
+     "inDomain": true,
+     "rows": [
+      {
+       "typology": "pratt",
+       "spanM": 30,
+       "liveKnM2": 0.96,
+       "deflection": 300,
+       "spanOverDepth": 7.08,
+       "band": [
+        7,
+        9.08
+       ],
+       "panels": 8,
+       "kgM2": 8.43,
+       "depthM": 4.24,
+       "profiles": {
+        "topChord": "CF SHS 140x140x4",
+        "bottomChord": "CF SHS 90x90x4",
+        "web": "CF SHS 70x70x3.5",
+        "post": "CF SHS 120x120x3"
+       },
+       "scenario": {
+        "deflection": 300,
+        "slopeDeg": 0,
+        "spacingM": 6,
+        "deadKnM2": 0.35,
+        "suctionKnM2": 0,
+        "bottomBracing": "each",
+        "supports": "bottomPinRoller",
+        "chords": "cf_shs",
+        "webs": "cf_shs",
+        "fyMPa": 275,
+        "code": "cirsoc301",
+        "deflectionBase": "D+L"
+       },
+       "interpolated": true,
+       "tooDeep": false,
+       "source": "atlas-v1"
+      },
+      {
+       "typology": "warren",
+       "spanM": 30,
+       "liveKnM2": 0.96,
+       "deflection": 300,
+       "spanOverDepth": 9.08,
+       "band": [
+        8.92,
+        9.24
+       ],
+       "panels": 8,
+       "kgM2": 8.66,
+       "depthM": 3.31,
+       "profiles": {
+        "topChord": "CF SHS 160x160x4",
+        "bottomChord": "CF SHS 120x120x4",
+        "web": "CF SHS 120x120x3",
+        "post": null
+       },
+       "scenario": {
+        "deflection": 300,
+        "slopeDeg": 0,
+        "spacingM": 6,
+        "deadKnM2": 0.35,
+        "suctionKnM2": 0,
+        "bottomBracing": "each",
+        "supports": "bottomPinRoller",
+        "chords": "cf_shs",
+        "webs": "cf_shs",
+        "fyMPa": 275,
+        "code": "cirsoc301",
+        "deflectionBase": "D+L"
+       },
+       "interpolated": true,
+       "tooDeep": false,
+       "source": "atlas-v1"
+      },
+      {
+       "typology": "howe",
+       "spanM": 30,
+       "liveKnM2": 0.96,
+       "deflection": 300,
+       "spanOverDepth": 8.92,
+       "band": [
+        6.16,
+        10.84
+       ],
+       "panels": 10,
+       "kgM2": 9.49,
+       "depthM": 3.37,
+       "profiles": {
+        "topChord": "CF SHS 140x140x4",
+        "bottomChord": "CF SHS 120x120x4",
+        "web": "CF SHS 120x120x4",
+        "post": "CF SHS 60x60x3"
+       },
+       "scenario": {
+        "deflection": 300,
+        "slopeDeg": 0,
+        "spacingM": 6,
+        "deadKnM2": 0.35,
+        "suctionKnM2": 0,
+        "bottomBracing": "each",
+        "supports": "bottomPinRoller",
+        "chords": "cf_shs",
+        "webs": "cf_shs",
+        "fyMPa": 275,
+        "code": "cirsoc301",
+        "deflectionBase": "D+L"
+       },
+       "interpolated": true,
+       "tooDeep": false,
+       "source": "atlas-v1"
+      },
+      {
+       "typology": "warren_v",
+       "spanM": 30,
+       "liveKnM2": 0.96,
+       "deflection": 300,
+       "spanOverDepth": 9,
+       "band": [
+        7.92,
+        11.08
+       ],
+       "panels": 10,
+       "kgM2": 9.5,
+       "depthM": 3.33,
+       "profiles": {
+        "topChord": "CF SHS 140x140x4",
+        "bottomChord": "CF SHS 120x120x4",
+        "web": "CF SHS 120x120x4",
+        "post": "CF SHS 60x60x3"
+       },
+       "scenario": {
+        "deflection": 300,
+        "slopeDeg": 0,
+        "spacingM": 6,
+        "deadKnM2": 0.35,
+        "suctionKnM2": 0,
+        "bottomBracing": "each",
+        "supports": "bottomPinRoller",
+        "chords": "cf_shs",
+        "webs": "cf_shs",
+        "fyMPa": 275,
+        "code": "cirsoc301",
+        "deflectionBase": "D+L"
+       },
+       "interpolated": true,
+       "tooDeep": false,
+       "source": "atlas-v1"
+      },
+      {
+       "typology": "k",
+       "spanM": 30,
+       "liveKnM2": 0.96,
+       "deflection": 300,
+       "spanOverDepth": 8.08,
+       "band": [
+        6.08,
+        10.16
+       ],
+       "panels": 8,
+       "kgM2": 10.05,
+       "depthM": 3.72,
+       "profiles": {
+        "topChord": "CF SHS 140x140x4",
+        "bottomChord": "CF SHS 100x100x4",
+        "web": "CF SHS 120x120x3",
+        "post": "CF SHS 90x90x3"
+       },
+       "scenario": {
+        "deflection": 300,
+        "slopeDeg": 0,
+        "spacingM": 6,
+        "deadKnM2": 0.35,
+        "suctionKnM2": 0,
+        "bottomBracing": "each",
+        "supports": "bottomPinRoller",
+        "chords": "cf_shs",
+        "webs": "cf_shs",
+        "fyMPa": 275,
+        "code": "cirsoc301",
+        "deflectionBase": "D+L"
+       },
+       "interpolated": true,
+       "tooDeep": false,
+       "source": "atlas-v1"
+      }
+     ],
+     "table": "atlas-v1-reticulados"
+    },
+    "alternatives": [
+     {
+      "label": "Pratt L/7.1",
+      "spec": {
+       "kind": "generated",
+       "generator": "truss",
+       "params": {
+        "kind": "pratt",
+        "spanM": 30,
+        "endDepthM": 1.5,
+        "riseM": 3,
+        "depthM": 4.24,
+        "plateauM": 0,
+        "panelsPerHalf": 4,
+        "halfTruss": false,
+        "archCurve": "semiArch",
+        "webPattern": "pratt",
+        "subdivideDiagonals": false,
+        "chordContinuity": "frame",
+        "webContinuity": "truss"
+       },
+       "profiles": {
+        "chord": "CF SHS 140x140x4",
+        "post": "CF SHS 120x120x3",
+        "diagonal": "CF SHS 70x70x3.5"
+       },
+       "profilesGiven": [],
+       "replaced": [],
+       "gradeId": "en-s275",
+       "deadLoad": 0.25,
+       "liveLoad": 0.96,
+       "spacingM": 6,
+       "tubeJoints": "perimeter"
+      },
+      "summary": "Truss: Parallel chords, flat, 30 m span. 33 members.",
+      "members": 33,
+      "call": {
+       "name": "create_roof_truss",
+       "input": {
+        "span_m": 30,
+        "spacing_m": 6,
+        "dead_load": 0.25,
+        "live_load": 0.96,
+        "kind": "pratt",
+        "web": "pratt",
+        "depth_m": 4.24,
+        "panels_per_half": 4,
+        "steel_grade": "S275",
+        "profiles": {
+         "chord": "CF SHS 140x140x4",
+         "diagonal": "CF SHS 70x70x3.5",
+         "post": "CF SHS 120x120x3"
+        },
+        "interpretation": "Pratt L/7.1"
+       }
+      },
+      "source": "atlas",
+      "rules": [],
+      "atlas": {
+       "typology": "pratt",
+       "spanM": 30,
+       "liveKnM2": 0.96,
+       "deflection": 300,
+       "spanOverDepth": 7.08,
+       "band": [
+        7,
+        9.08
+       ],
+       "panels": 8,
+       "kgM2": 8.43,
+       "depthM": 4.24,
+       "profiles": {
+        "topChord": "CF SHS 140x140x4",
+        "bottomChord": "CF SHS 90x90x4",
+        "web": "CF SHS 70x70x3.5",
+        "post": "CF SHS 120x120x3"
+       },
+       "scenario": {
+        "deflection": 300,
+        "slopeDeg": 0,
+        "spacingM": 6,
+        "deadKnM2": 0.35,
+        "suctionKnM2": 0,
+        "bottomBracing": "each",
+        "supports": "bottomPinRoller",
+        "chords": "cf_shs",
+        "webs": "cf_shs",
+        "fyMPa": 275,
+        "code": "cirsoc301",
+        "deflectionBase": "D+L"
+       },
+       "interpolated": true,
+       "tooDeep": false,
+       "source": "atlas-v1"
+      }
+     },
+     {
+      "label": "Warren L/9.1",
+      "spec": {
+       "kind": "generated",
+       "generator": "truss",
+       "params": {
+        "kind": "pratt",
+        "spanM": 30,
+        "endDepthM": 1.5,
+        "riseM": 3,
+        "depthM": 3.3,
+        "plateauM": 0,
+        "panelsPerHalf": 4,
+        "halfTruss": false,
+        "archCurve": "semiArch",
+        "webPattern": "warren",
+        "subdivideDiagonals": false,
+        "chordContinuity": "frame",
+        "webContinuity": "truss"
+       },
+       "profiles": {
+        "chord": "CF SHS 160x160x4",
+        "post": "CF SHS 120x120x3",
+        "diagonal": "CF SHS 120x120x3"
+       },
+       "profilesGiven": [],
+       "replaced": [],
+       "gradeId": "en-s275",
+       "deadLoad": 0.25,
+       "liveLoad": 0.96,
+       "spacingM": 6,
+       "tubeJoints": "perimeter"
+      },
+      "summary": "Truss: Parallel chords, flat, 30 m span. 26 members.",
+      "members": 26,
+      "call": {
+       "name": "create_roof_truss",
+       "input": {
+        "span_m": 30,
+        "spacing_m": 6,
+        "dead_load": 0.25,
+        "live_load": 0.96,
+        "kind": "pratt",
+        "web": "warren",
+        "depth_m": 3.3,
+        "panels_per_half": 4,
+        "steel_grade": "S275",
+        "profiles": {
+         "chord": "CF SHS 160x160x4",
+         "diagonal": "CF SHS 120x120x3",
+         "post": "CF SHS 120x120x3"
+        },
+        "interpretation": "Warren L/9.1"
+       }
+      },
+      "source": "atlas",
+      "rules": [],
+      "atlas": {
+       "typology": "warren",
+       "spanM": 30,
+       "liveKnM2": 0.96,
+       "deflection": 300,
+       "spanOverDepth": 9.08,
+       "band": [
+        8.92,
+        9.24
+       ],
+       "panels": 8,
+       "kgM2": 8.66,
+       "depthM": 3.31,
+       "profiles": {
+        "topChord": "CF SHS 160x160x4",
+        "bottomChord": "CF SHS 120x120x4",
+        "web": "CF SHS 120x120x3",
+        "post": null
+       },
+       "scenario": {
+        "deflection": 300,
+        "slopeDeg": 0,
+        "spacingM": 6,
+        "deadKnM2": 0.35,
+        "suctionKnM2": 0,
+        "bottomBracing": "each",
+        "supports": "bottomPinRoller",
+        "chords": "cf_shs",
+        "webs": "cf_shs",
+        "fyMPa": 275,
+        "code": "cirsoc301",
+        "deflectionBase": "D+L"
+       },
+       "interpolated": true,
+       "tooDeep": false,
+       "source": "atlas-v1"
+      }
+     },
+     {
+      "label": "Pratt L/15, usual depth",
+      "spec": {
+       "kind": "generated",
+       "generator": "truss",
+       "params": {
+        "kind": "pratt",
+        "spanM": 30,
+        "endDepthM": 1.5,
+        "riseM": 3,
+        "depthM": 2,
+        "plateauM": 0,
+        "panelsPerHalf": 8,
+        "halfTruss": false,
+        "archCurve": "semiArch",
+        "webPattern": "pratt",
+        "subdivideDiagonals": false,
+        "chordContinuity": "frame",
+        "webContinuity": "truss"
+       },
+       "profiles": {
+        "chord": "CF SHS 150x150x5",
+        "post": "CF SHS 70x70x4",
+        "diagonal": "CF SHS 70x70x4"
+       },
+       "profilesGiven": [],
+       "replaced": [],
+       "gradeId": "iram-f24",
+       "deadLoad": 0.25,
+       "liveLoad": 0.96,
+       "spacingM": 6,
+       "tubeJoints": "perimeter"
+      },
+      "summary": "Truss: Parallel chords, flat, 30 m span. 65 members.",
+      "members": 65,
+      "call": {
+       "name": "create_roof_truss",
+       "input": {
+        "span_m": 30,
+        "spacing_m": 6,
+        "dead_load": 0.25,
+        "live_load": 0.96,
+        "kind": "pratt",
+        "web": "pratt",
+        "depth_m": 2,
+        "panels_per_half": 8,
+        "profiles": {
+         "chord": "CF SHS 150x150x5",
+         "diagonal": "CF SHS 70x70x4",
+         "post": "CF SHS 70x70x4",
+         "purlin": "UPN 120"
+        },
+        "interpretation": "Pratt L/15, usual depth"
+       }
+      },
+      "source": "rules",
+      "rules": [
+       "steel.truss.flat.depth",
+       "steel.truss.panel",
+       "steel.truss.cost.depth",
+       "steel.truss.chord.area",
+       "steel.purlin.span"
+      ]
+     }
+    ],
+    "warnings": []
+   },
+   "optimized": [
+    {
+     "label": "Pratt L/7",
+     "spec": {
+      "kind": "generated",
+      "generator": "truss",
+      "params": {
+       "kind": "pratt",
+       "spanM": 30,
+       "endDepthM": 1.5,
+       "riseM": 3,
+       "depthM": 4.29,
+       "plateauM": 0,
+       "panelsPerHalf": 4,
+       "halfTruss": false,
+       "archCurve": "semiArch",
+       "webPattern": "pratt",
+       "subdivideDiagonals": false,
+       "chordContinuity": "frame",
+       "webContinuity": "truss"
+      },
+      "profiles": {
+       "chord": "CF SHS 140x140x4",
+       "post": "CF SHS 120x120x3",
+       "diagonal": "CF SHS 70x70x3.5"
+      },
+      "profilesGiven": [
+       "chord",
+       "post",
+       "diagonal"
+      ],
+      "replaced": [],
+      "gradeId": "en-s275",
+      "deadLoad": 0.25,
+      "liveLoad": 0.96,
+      "spacingM": 6,
+      "tubeJoints": "perimeter"
+     },
+     "summary": "Truss: Parallel chords, flat, 30 m span. 33 members.",
+     "members": 33,
+     "call": {
+      "name": "create_roof_truss",
+      "input": {
+       "span_m": 30,
+       "spacing_m": 6,
+       "dead_load": 0.25,
+       "live_load": 0.96,
+       "kind": "pratt",
+       "web": "pratt",
+       "depth_m": 4.29,
+       "panels_per_half": 4,
+       "steel_grade": "S275",
+       "profiles": {
+        "chord": "CF SHS 140x140x4",
+        "diagonal": "CF SHS 70x70x3.5",
+        "post": "CF SHS 120x120x3"
+       },
+       "interpretation": "Pratt L/7"
+      }
+     },
+     "source": "atlas",
+     "rules": [],
+     "atlas": {
+      "typology": "pratt",
+      "spanM": 30,
+      "liveKnM2": 0.96,
+      "deflection": 300,
+      "spanOverDepth": 7.08,
+      "band": [
+       7,
+       9.08
+      ],
+      "panels": 8,
+      "kgM2": 8.43,
+      "depthM": 4.24,
+      "profiles": {
+       "topChord": "CF SHS 140x140x4",
+       "bottomChord": "CF SHS 90x90x4",
+       "web": "CF SHS 70x70x3.5",
+       "post": "CF SHS 120x120x3"
+      },
+      "scenario": {
+       "deflection": 300,
+       "slopeDeg": 0,
+       "spacingM": 6,
+       "deadKnM2": 0.35,
+       "suctionKnM2": 0,
+       "bottomBracing": "each",
+       "supports": "bottomPinRoller",
+       "chords": "cf_shs",
+       "webs": "cf_shs",
+       "fyMPa": 275,
+       "code": "cirsoc301",
+       "deflectionBase": "D+L"
+      },
+      "interpolated": true,
+      "tooDeep": false,
+      "source": "atlas-v1"
+     }
+    },
+    {
+     "label": "Pratt L/7.08",
+     "spec": {
+      "kind": "generated",
+      "generator": "truss",
+      "params": {
+       "kind": "pratt",
+       "spanM": 30,
+       "endDepthM": 1.5,
+       "riseM": 3,
+       "depthM": 4.24,
+       "plateauM": 0,
+       "panelsPerHalf": 4,
+       "halfTruss": false,
+       "archCurve": "semiArch",
+       "webPattern": "pratt",
+       "subdivideDiagonals": false,
+       "chordContinuity": "frame",
+       "webContinuity": "truss"
+      },
+      "profiles": {
+       "chord": "CF SHS 140x140x4",
+       "post": "CF SHS 120x120x3",
+       "diagonal": "CF SHS 70x70x3.5"
+      },
+      "profilesGiven": [
+       "chord",
+       "post",
+       "diagonal"
+      ],
+      "replaced": [],
+      "gradeId": "en-s275",
+      "deadLoad": 0.25,
+      "liveLoad": 0.96,
+      "spacingM": 6,
+      "tubeJoints": "perimeter"
+     },
+     "summary": "Truss: Parallel chords, flat, 30 m span. 33 members.",
+     "members": 33,
+     "call": {
+      "name": "create_roof_truss",
+      "input": {
+       "span_m": 30,
+       "spacing_m": 6,
+       "dead_load": 0.25,
+       "live_load": 0.96,
+       "kind": "pratt",
+       "web": "pratt",
+       "depth_m": 4.24,
+       "panels_per_half": 4,
+       "steel_grade": "S275",
+       "profiles": {
+        "chord": "CF SHS 140x140x4",
+        "diagonal": "CF SHS 70x70x3.5",
+        "post": "CF SHS 120x120x3"
+       },
+       "interpretation": "Pratt L/7.08"
+      }
+     },
+     "source": "atlas",
+     "rules": [],
+     "atlas": {
+      "typology": "pratt",
+      "spanM": 30,
+      "liveKnM2": 0.96,
+      "deflection": 300,
+      "spanOverDepth": 7.08,
+      "band": [
+       7,
+       9.08
+      ],
+      "panels": 8,
+      "kgM2": 8.43,
+      "depthM": 4.24,
+      "profiles": {
+       "topChord": "CF SHS 140x140x4",
+       "bottomChord": "CF SHS 90x90x4",
+       "web": "CF SHS 70x70x3.5",
+       "post": "CF SHS 120x120x3"
+      },
+      "scenario": {
+       "deflection": 300,
+       "slopeDeg": 0,
+       "spacingM": 6,
+       "deadKnM2": 0.35,
+       "suctionKnM2": 0,
+       "bottomBracing": "each",
+       "supports": "bottomPinRoller",
+       "chords": "cf_shs",
+       "webs": "cf_shs",
+       "fyMPa": 275,
+       "code": "cirsoc301",
+       "deflectionBase": "D+L"
+      },
+      "interpolated": true,
+      "tooDeep": false,
+      "source": "atlas-v1"
+     }
+    },
+    {
+     "label": "Pratt L/9.08",
+     "spec": {
+      "kind": "generated",
+      "generator": "truss",
+      "params": {
+       "kind": "pratt",
+       "spanM": 30,
+       "endDepthM": 1.5,
+       "riseM": 3,
+       "depthM": 3.3,
+       "plateauM": 0,
+       "panelsPerHalf": 4,
+       "halfTruss": false,
+       "archCurve": "semiArch",
+       "webPattern": "pratt",
+       "subdivideDiagonals": false,
+       "chordContinuity": "frame",
+       "webContinuity": "truss"
+      },
+      "profiles": {
+       "chord": "CF SHS 140x140x4",
+       "post": "CF SHS 120x120x3",
+       "diagonal": "CF SHS 70x70x3.5"
+      },
+      "profilesGiven": [
+       "chord",
+       "post",
+       "diagonal"
+      ],
+      "replaced": [],
+      "gradeId": "en-s275",
+      "deadLoad": 0.25,
+      "liveLoad": 0.96,
+      "spacingM": 6,
+      "tubeJoints": "perimeter"
+     },
+     "summary": "Truss: Parallel chords, flat, 30 m span. 33 members.",
+     "members": 33,
+     "call": {
+      "name": "create_roof_truss",
+      "input": {
+       "span_m": 30,
+       "spacing_m": 6,
+       "dead_load": 0.25,
+       "live_load": 0.96,
+       "kind": "pratt",
+       "web": "pratt",
+       "depth_m": 3.3,
+       "panels_per_half": 4,
+       "steel_grade": "S275",
+       "profiles": {
+        "chord": "CF SHS 140x140x4",
+        "diagonal": "CF SHS 70x70x3.5",
+        "post": "CF SHS 120x120x3"
+       },
+       "interpretation": "Pratt L/9.08"
+      }
+     },
+     "source": "atlas",
+     "rules": [],
+     "atlas": {
+      "typology": "pratt",
+      "spanM": 30,
+      "liveKnM2": 0.96,
+      "deflection": 300,
+      "spanOverDepth": 7.08,
+      "band": [
+       7,
+       9.08
+      ],
+      "panels": 8,
+      "kgM2": 8.43,
+      "depthM": 4.24,
+      "profiles": {
+       "topChord": "CF SHS 140x140x4",
+       "bottomChord": "CF SHS 90x90x4",
+       "web": "CF SHS 70x70x3.5",
+       "post": "CF SHS 120x120x3"
+      },
+      "scenario": {
+       "deflection": 300,
+       "slopeDeg": 0,
+       "spacingM": 6,
+       "deadKnM2": 0.35,
+       "suctionKnM2": 0,
+       "bottomBracing": "each",
+       "supports": "bottomPinRoller",
+       "chords": "cf_shs",
+       "webs": "cf_shs",
+       "fyMPa": 275,
+       "code": "cirsoc301",
+       "deflectionBase": "D+L"
+      },
+      "interpolated": true,
+      "tooDeep": false,
+      "source": "atlas-v1"
+     }
+    }
+   ]
+  },
+  {
+   "x": {
+    "kind": "shed",
+    "span_m": 14,
+    "length_m": 36,
+    "spacing_m": 6,
+    "live_load": 0.5,
+    "dead_load": 0.35
+   },
+   "k": {
+    "atlas": {
+     "inDomain": true,
+     "rows": [
+      {
+       "typology": "pratt",
+       "spanM": 14,
+       "liveKnM2": 0.5,
+       "deflection": 300,
+       "spanOverDepth": 7.33,
+       "band": [
+        7,
+        9.33
+       ],
+       "panels": 6,
+       "kgM2": 2.53,
+       "depthM": 1.93,
+       "profiles": {
+        "topChord": "CF SHS 70x70x3",
+        "bottomChord": "CF SHS 40x40x2.5",
+        "web": "CF SHS 40x40x2",
+        "post": "CF SHS 50x50x3"
+       },
+       "scenario": {
+        "deflection": 300,
+        "slopeDeg": 0,
+        "spacingM": 6,
+        "deadKnM2": 0.35,
+        "suctionKnM2": 0,
+        "bottomBracing": "each",
+        "supports": "bottomPinRoller",
+        "chords": "cf_shs",
+        "webs": "cf_shs",
+        "fyMPa": 275,
+        "code": "cirsoc301",
+        "deflectionBase": "D+L"
+       },
+       "interpolated": true,
+       "tooDeep": false,
+       "source": "atlas-v1"
+      },
+      {
+       "typology": "warren",
+       "spanM": 14,
+       "liveKnM2": 0.5,
+       "deflection": 300,
+       "spanOverDepth": 10.67,
+       "band": [
+        6.33,
+        11.67
+       ],
+       "panels": 8,
+       "kgM2": 2.74,
+       "depthM": 1.33,
+       "profiles": {
+        "topChord": "CF SHS 80x80x3",
+        "bottomChord": "CF SHS 50x50x4",
+        "web": "CF SHS 50x50x2.5",
+        "post": null
+       },
+       "scenario": {
+        "deflection": 300,
+        "slopeDeg": 0,
+        "spacingM": 6,
+        "deadKnM2": 0.35,
+        "suctionKnM2": 0,
+        "bottomBracing": "each",
+        "supports": "bottomPinRoller",
+        "chords": "cf_shs",
+        "webs": "cf_shs",
+        "fyMPa": 275,
+        "code": "cirsoc301",
+        "deflectionBase": "D+L"
+       },
+       "interpolated": true,
+       "tooDeep": false,
+       "source": "atlas-v1"
+      },
+      {
+       "typology": "howe",
+       "spanM": 14,
+       "liveKnM2": 0.5,
+       "deflection": 300,
+       "spanOverDepth": 8.33,
+       "band": [
+        6.33,
+        9.33
+       ],
+       "panels": 8,
+       "kgM2": 2.89,
+       "depthM": 1.68,
+       "profiles": {
+        "topChord": "CF SHS 70x70x3",
+        "bottomChord": "CF SHS 40x40x4",
+        "web": "CF SHS 60x60x3",
+        "post": "CF SHS 25x25x2"
+       },
+       "scenario": {
+        "deflection": 300,
+        "slopeDeg": 0,
+        "spacingM": 6,
+        "deadKnM2": 0.35,
+        "suctionKnM2": 0,
+        "bottomBracing": "each",
+        "supports": "bottomPinRoller",
+        "chords": "cf_shs",
+        "webs": "cf_shs",
+        "fyMPa": 275,
+        "code": "cirsoc301",
+        "deflectionBase": "D+L"
+       },
+       "interpolated": true,
+       "tooDeep": false,
+       "source": "atlas-v1"
+      },
+      {
+       "typology": "warren_v",
+       "spanM": 14,
+       "liveKnM2": 0.5,
+       "deflection": 300,
+       "spanOverDepth": 8.33,
+       "band": [
+        7,
+        10.67
+       ],
+       "panels": 8,
+       "kgM2": 2.95,
+       "depthM": 1.68,
+       "profiles": {
+        "topChord": "CF SHS 70x70x3",
+        "bottomChord": "CF SHS 40x40x4",
+        "web": "CF SHS 60x60x3",
+        "post": "CF SHS 30x30x2"
+       },
+       "scenario": {
+        "deflection": 300,
+        "slopeDeg": 0,
+        "spacingM": 6,
+        "deadKnM2": 0.35,
+        "suctionKnM2": 0,
+        "bottomBracing": "each",
+        "supports": "bottomPinRoller",
+        "chords": "cf_shs",
+        "webs": "cf_shs",
+        "fyMPa": 275,
+        "code": "cirsoc301",
+        "deflectionBase": "D+L"
+       },
+       "interpolated": true,
+       "tooDeep": false,
+       "source": "atlas-v1"
+      },
+      {
+       "typology": "k",
+       "spanM": 14,
+       "liveKnM2": 0.5,
+       "deflection": 300,
+       "spanOverDepth": 7,
+       "band": [
+        6.33,
+        8
+       ],
+       "panels": 12,
+       "kgM2": 3.14,
+       "depthM": 2,
+       "profiles": {
+        "topChord": "CF SHS 70x70x3",
+        "bottomChord": "CF SHS 60x60x3",
+        "web": "CF SHS 50x50x2.5",
+        "post": "CF SHS 40x40x3"
+       },
+       "scenario": {
+        "deflection": 300,
+        "slopeDeg": 0,
+        "spacingM": 6,
+        "deadKnM2": 0.35,
+        "suctionKnM2": 0,
+        "bottomBracing": "each",
+        "supports": "bottomPinRoller",
+        "chords": "cf_shs",
+        "webs": "cf_shs",
+        "fyMPa": 275,
+        "code": "cirsoc301",
+        "deflectionBase": "D+L"
+       },
+       "interpolated": true,
+       "tooDeep": false,
+       "source": "atlas-v1"
+      }
+     ],
+     "table": "atlas-v1-reticulados"
+    },
+    "alternatives": [
+     {
+      "label": "Pratt L/7.3",
+      "spec": {
+       "kind": "generated",
+       "generator": "shed",
+       "params": {
+        "spanM": 14,
+        "bayM": 6,
+        "frames": 7,
+        "clearHeightM": 6,
+        "columnKind": "lattice",
+        "column": {
+         "widthM": 0.6,
+         "divisions": 6,
+         "lacing": "zigzag",
+         "fixedBase": false
+        },
+        "longitudinalBeams": true,
+        "roof": true,
+        "truss": {
+         "kind": "pratt",
+         "spanM": 14,
+         "endDepthM": 0.7,
+         "riseM": 1.4,
+         "depthM": 1.91,
+         "plateauM": 0,
+         "panelsPerHalf": 3,
+         "halfTruss": false,
+         "archCurve": "semiArch",
+         "webPattern": "pratt",
+         "subdivideDiagonals": false,
+         "chordContinuity": "frame",
+         "webContinuity": "truss"
+        },
+        "purlins": true,
+        "wallBracing": true,
+        "roofBracing": true,
+        "trussBracing": true,
+        "bracingBays": "end",
+        "fixedBase": true,
+        "crane": null,
+        "spans": 1
+       },
+       "profiles": {
+        "chord": "CF SHS 70x70x3",
+        "post": "CF SHS 50x50x3",
+        "diagonal": "CF SHS 40x40x2",
+        "beam": "IPE 200",
+        "purlin": "UPN 120",
+        "bracing": "RD 16"
+       },
+       "profilesGiven": [],
+       "replaced": [],
+       "gradeId": "en-s275",
+       "deadLoad": 0.35,
+       "liveLoad": 0.5,
+       "tubeJoints": "perimeter"
+      },
+      "summary": "Shed of 14 m span, 7 frames every 6 m, 6 m clear height. Truss: Parallel chords, flat. Columns: Latticed. 583 members.",
+      "members": 583,
+      "call": {
+       "name": "create_shed",
+       "input": {
+        "span_m": 14,
+        "bay_m": 6,
+        "frames": 7,
+        "clear_height_m": 6,
+        "dead_load": 0.35,
+        "live_load": 0.5,
+        "truss": {
+         "kind": "pratt",
+         "web": "pratt",
+         "depth_m": 1.91,
+         "panels_per_half": 3
+        },
+        "steel_grade": "S275",
+        "profiles": {
+         "chord": "CF SHS 70x70x3",
+         "diagonal": "CF SHS 40x40x2",
+         "post": "CF SHS 50x50x3"
+        },
+        "interpretation": "Pratt L/7.3"
+       }
+      },
+      "source": "atlas",
+      "rules": [],
+      "atlas": {
+       "typology": "pratt",
+       "spanM": 14,
+       "liveKnM2": 0.5,
+       "deflection": 300,
+       "spanOverDepth": 7.33,
+       "band": [
+        7,
+        9.33
+       ],
+       "panels": 6,
+       "kgM2": 2.53,
+       "depthM": 1.93,
+       "profiles": {
+        "topChord": "CF SHS 70x70x3",
+        "bottomChord": "CF SHS 40x40x2.5",
+        "web": "CF SHS 40x40x2",
+        "post": "CF SHS 50x50x3"
+       },
+       "scenario": {
+        "deflection": 300,
+        "slopeDeg": 0,
+        "spacingM": 6,
+        "deadKnM2": 0.35,
+        "suctionKnM2": 0,
+        "bottomBracing": "each",
+        "supports": "bottomPinRoller",
+        "chords": "cf_shs",
+        "webs": "cf_shs",
+        "fyMPa": 275,
+        "code": "cirsoc301",
+        "deflectionBase": "D+L"
+       },
+       "interpolated": true,
+       "tooDeep": false,
+       "source": "atlas-v1"
+      }
+     },
+     {
+      "label": "Solid-web portal",
+      "spec": {
+       "kind": "generated",
+       "generator": "shed",
+       "params": {
+        "spanM": 14,
+        "bayM": 6,
+        "frames": 7,
+        "clearHeightM": 6,
+        "columnKind": "lattice",
+        "column": {
+         "widthM": 0.6,
+         "divisions": 6,
+         "lacing": "zigzag",
+         "fixedBase": false
+        },
+        "longitudinalBeams": true,
+        "roof": true,
+        "truss": {
+         "kind": "rolledPortal",
+         "spanM": 14,
+         "endDepthM": 0.7,
+         "riseM": 1.4,
+         "depthM": 1.2,
+         "plateauM": 0,
+         "panelsPerHalf": 5,
+         "halfTruss": false,
+         "archCurve": "semiArch",
+         "webPattern": "pratt",
+         "subdivideDiagonals": false,
+         "chordContinuity": "frame",
+         "webContinuity": "truss"
+        },
+        "purlins": true,
+        "wallBracing": true,
+        "roofBracing": true,
+        "trussBracing": true,
+        "bracingBays": "end",
+        "fixedBase": true,
+        "crane": null,
+        "spans": 1
+       },
+       "profiles": {
+        "chord": "IPE 120",
+        "post": "L 50x50x5",
+        "diagonal": "L 50x50x5",
+        "rafter": "IPE 270",
+        "beam": "IPE 200",
+        "purlin": "UPN 100",
+        "bracing": "RD 16"
+       },
+       "profilesGiven": [],
+       "replaced": [],
+       "gradeId": "iram-f24",
+       "deadLoad": 0.35,
+       "liveLoad": 0.5,
+       "tubeJoints": "perimeter"
+      },
+      "summary": "Shed of 14 m span, 7 frames every 6 m, 6 m clear height. Truss: Solid-web portal. Columns: Latticed. 366 members.",
+      "members": 366,
+      "call": {
+       "name": "create_shed",
+       "input": {
+        "span_m": 14,
+        "bay_m": 6,
+        "frames": 7,
+        "clear_height_m": 6,
+        "dead_load": 0.35,
+        "live_load": 0.5,
+        "truss": {
+         "kind": "rolledPortal"
+        },
+        "profiles": {
+         "rafter": "IPE 270",
+         "column": "IPE 330",
+         "purlin": "UPN 100"
+        },
+        "interpretation": "Solid-web portal"
+       }
+      },
+      "source": "rules",
+      "rules": [
+       "steel.shed.portal.or.truss",
+       "steel.portal.rafter.depth",
+       "steel.portal.column.inertia",
+       "steel.purlin.span"
+      ]
+     },
+     {
+      "label": "Pratt L/15, usual depth",
+      "spec": {
+       "kind": "generated",
+       "generator": "shed",
+       "params": {
+        "spanM": 14,
+        "bayM": 6,
+        "frames": 7,
+        "clearHeightM": 6,
+        "columnKind": "lattice",
+        "column": {
+         "widthM": 0.6,
+         "divisions": 6,
+         "lacing": "zigzag",
+         "fixedBase": false
+        },
+        "longitudinalBeams": true,
+        "roof": true,
+        "truss": {
+         "kind": "pratt",
+         "spanM": 14,
+         "endDepthM": 0.7,
+         "riseM": 1.4,
+         "depthM": 0.95,
+         "plateauM": 0,
+         "panelsPerHalf": 7,
+         "halfTruss": false,
+         "archCurve": "semiArch",
+         "webPattern": "pratt",
+         "subdivideDiagonals": false,
+         "chordContinuity": "frame",
+         "webContinuity": "truss"
+        },
+        "purlins": true,
+        "wallBracing": true,
+        "roofBracing": true,
+        "trussBracing": true,
+        "bracingBays": "end",
+        "fixedBase": true,
+        "crane": null,
+        "spans": 1
+       },
+       "profiles": {
+        "chord": "CF SHS 60x60x4",
+        "post": "CF SHS 40x40x2",
+        "diagonal": "CF SHS 40x40x2",
+        "beam": "IPE 200",
+        "purlin": "UPN 100",
+        "bracing": "RD 16"
+       },
+       "profilesGiven": [],
+       "replaced": [],
+       "gradeId": "iram-f24",
+       "deadLoad": 0.35,
+       "liveLoad": 0.5,
+       "tubeJoints": "perimeter"
+      },
+      "summary": "Shed of 14 m span, 7 frames every 6 m, 6 m clear height. Truss: Parallel chords, flat. Columns: Latticed. 871 members.",
+      "members": 871,
+      "call": {
+       "name": "create_shed",
+       "input": {
+        "span_m": 14,
+        "bay_m": 6,
+        "frames": 7,
+        "clear_height_m": 6,
+        "dead_load": 0.35,
+        "live_load": 0.5,
+        "truss": {
+         "kind": "pratt",
+         "web": "pratt",
+         "depth_m": 0.95,
+         "panels_per_half": 7
+        },
+        "profiles": {
+         "chord": "CF SHS 60x60x4",
+         "diagonal": "CF SHS 40x40x2",
+         "post": "CF SHS 40x40x2",
+         "purlin": "UPN 100"
+        },
+        "interpretation": "Pratt L/15, usual depth"
+       }
+      },
+      "source": "rules",
+      "rules": [
+       "steel.truss.flat.depth",
+       "steel.truss.panel",
+       "steel.truss.cost.depth",
+       "steel.truss.chord.area",
+       "steel.purlin.span"
+      ]
+     }
+    ],
+    "warnings": []
+   },
+   "optimized": [
+    {
+     "label": "Pratt L/7",
+     "spec": {
+      "kind": "generated",
+      "generator": "shed",
+      "params": {
+       "spanM": 14,
+       "bayM": 6,
+       "frames": 7,
+       "clearHeightM": 6,
+       "columnKind": "lattice",
+       "column": {
+        "widthM": 0.6,
+        "divisions": 6,
+        "lacing": "zigzag",
+        "fixedBase": false
+       },
+       "longitudinalBeams": true,
+       "roof": true,
+       "truss": {
+        "kind": "pratt",
+        "spanM": 14,
+        "endDepthM": 0.7,
+        "riseM": 1.4,
+        "depthM": 2,
+        "plateauM": 0,
+        "panelsPerHalf": 3,
+        "halfTruss": false,
+        "archCurve": "semiArch",
+        "webPattern": "pratt",
+        "subdivideDiagonals": false,
+        "chordContinuity": "frame",
+        "webContinuity": "truss"
+       },
+       "purlins": true,
+       "wallBracing": true,
+       "roofBracing": true,
+       "trussBracing": true,
+       "bracingBays": "end",
+       "fixedBase": true,
+       "crane": null,
+       "spans": 1
+      },
+      "profiles": {
+       "chord": "CF SHS 70x70x3",
+       "post": "CF SHS 50x50x3",
+       "diagonal": "CF SHS 40x40x2",
+       "beam": "IPE 200",
+       "purlin": "UPN 120",
+       "bracing": "RD 16"
+      },
+      "profilesGiven": [],
+      "replaced": [],
+      "gradeId": "en-s275",
+      "deadLoad": 0.35,
+      "liveLoad": 0.5,
+      "tubeJoints": "perimeter"
+     },
+     "summary": "Shed of 14 m span, 7 frames every 6 m, 6 m clear height. Truss: Parallel chords, flat. Columns: Latticed. 583 members.",
+     "members": 583,
+     "call": {
+      "name": "create_shed",
+      "input": {
+       "span_m": 14,
+       "bay_m": 6,
+       "frames": 7,
+       "clear_height_m": 6,
+       "dead_load": 0.35,
+       "live_load": 0.5,
+       "truss": {
+        "kind": "pratt",
+        "web": "pratt",
+        "depth_m": 2,
+        "panels_per_half": 3
+       },
+       "steel_grade": "S275",
+       "profiles": {
+        "chord": "CF SHS 70x70x3",
+        "diagonal": "CF SHS 40x40x2",
+        "post": "CF SHS 50x50x3"
+       },
+       "interpretation": "Pratt L/7"
+      }
+     },
+     "source": "atlas",
+     "rules": [],
+     "atlas": {
+      "typology": "pratt",
+      "spanM": 14,
+      "liveKnM2": 0.5,
+      "deflection": 300,
+      "spanOverDepth": 7.33,
+      "band": [
+       7,
+       9.33
+      ],
+      "panels": 6,
+      "kgM2": 2.53,
+      "depthM": 1.93,
+      "profiles": {
+       "topChord": "CF SHS 70x70x3",
+       "bottomChord": "CF SHS 40x40x2.5",
+       "web": "CF SHS 40x40x2",
+       "post": "CF SHS 50x50x3"
+      },
+      "scenario": {
+       "deflection": 300,
+       "slopeDeg": 0,
+       "spacingM": 6,
+       "deadKnM2": 0.35,
+       "suctionKnM2": 0,
+       "bottomBracing": "each",
+       "supports": "bottomPinRoller",
+       "chords": "cf_shs",
+       "webs": "cf_shs",
+       "fyMPa": 275,
+       "code": "cirsoc301",
+       "deflectionBase": "D+L"
+      },
+      "interpolated": true,
+      "tooDeep": false,
+      "source": "atlas-v1"
+     }
+    },
+    {
+     "label": "Pratt L/7.33",
+     "spec": {
+      "kind": "generated",
+      "generator": "shed",
+      "params": {
+       "spanM": 14,
+       "bayM": 6,
+       "frames": 7,
+       "clearHeightM": 6,
+       "columnKind": "lattice",
+       "column": {
+        "widthM": 0.6,
+        "divisions": 6,
+        "lacing": "zigzag",
+        "fixedBase": false
+       },
+       "longitudinalBeams": true,
+       "roof": true,
+       "truss": {
+        "kind": "pratt",
+        "spanM": 14,
+        "endDepthM": 0.7,
+        "riseM": 1.4,
+        "depthM": 1.91,
+        "plateauM": 0,
+        "panelsPerHalf": 3,
+        "halfTruss": false,
+        "archCurve": "semiArch",
+        "webPattern": "pratt",
+        "subdivideDiagonals": false,
+        "chordContinuity": "frame",
+        "webContinuity": "truss"
+       },
+       "purlins": true,
+       "wallBracing": true,
+       "roofBracing": true,
+       "trussBracing": true,
+       "bracingBays": "end",
+       "fixedBase": true,
+       "crane": null,
+       "spans": 1
+      },
+      "profiles": {
+       "chord": "CF SHS 70x70x3",
+       "post": "CF SHS 50x50x3",
+       "diagonal": "CF SHS 40x40x2",
+       "beam": "IPE 200",
+       "purlin": "UPN 120",
+       "bracing": "RD 16"
+      },
+      "profilesGiven": [],
+      "replaced": [],
+      "gradeId": "en-s275",
+      "deadLoad": 0.35,
+      "liveLoad": 0.5,
+      "tubeJoints": "perimeter"
+     },
+     "summary": "Shed of 14 m span, 7 frames every 6 m, 6 m clear height. Truss: Parallel chords, flat. Columns: Latticed. 583 members.",
+     "members": 583,
+     "call": {
+      "name": "create_shed",
+      "input": {
+       "span_m": 14,
+       "bay_m": 6,
+       "frames": 7,
+       "clear_height_m": 6,
+       "dead_load": 0.35,
+       "live_load": 0.5,
+       "truss": {
+        "kind": "pratt",
+        "web": "pratt",
+        "depth_m": 1.91,
+        "panels_per_half": 3
+       },
+       "steel_grade": "S275",
+       "profiles": {
+        "chord": "CF SHS 70x70x3",
+        "diagonal": "CF SHS 40x40x2",
+        "post": "CF SHS 50x50x3"
+       },
+       "interpretation": "Pratt L/7.33"
+      }
+     },
+     "source": "atlas",
+     "rules": [],
+     "atlas": {
+      "typology": "pratt",
+      "spanM": 14,
+      "liveKnM2": 0.5,
+      "deflection": 300,
+      "spanOverDepth": 7.33,
+      "band": [
+       7,
+       9.33
+      ],
+      "panels": 6,
+      "kgM2": 2.53,
+      "depthM": 1.93,
+      "profiles": {
+       "topChord": "CF SHS 70x70x3",
+       "bottomChord": "CF SHS 40x40x2.5",
+       "web": "CF SHS 40x40x2",
+       "post": "CF SHS 50x50x3"
+      },
+      "scenario": {
+       "deflection": 300,
+       "slopeDeg": 0,
+       "spacingM": 6,
+       "deadKnM2": 0.35,
+       "suctionKnM2": 0,
+       "bottomBracing": "each",
+       "supports": "bottomPinRoller",
+       "chords": "cf_shs",
+       "webs": "cf_shs",
+       "fyMPa": 275,
+       "code": "cirsoc301",
+       "deflectionBase": "D+L"
+      },
+      "interpolated": true,
+      "tooDeep": false,
+      "source": "atlas-v1"
+     }
+    },
+    {
+     "label": "Pratt L/9.33",
+     "spec": {
+      "kind": "generated",
+      "generator": "shed",
+      "params": {
+       "spanM": 14,
+       "bayM": 6,
+       "frames": 7,
+       "clearHeightM": 6,
+       "columnKind": "lattice",
+       "column": {
+        "widthM": 0.6,
+        "divisions": 6,
+        "lacing": "zigzag",
+        "fixedBase": false
+       },
+       "longitudinalBeams": true,
+       "roof": true,
+       "truss": {
+        "kind": "pratt",
+        "spanM": 14,
+        "endDepthM": 0.7,
+        "riseM": 1.4,
+        "depthM": 1.5,
+        "plateauM": 0,
+        "panelsPerHalf": 3,
+        "halfTruss": false,
+        "archCurve": "semiArch",
+        "webPattern": "pratt",
+        "subdivideDiagonals": false,
+        "chordContinuity": "frame",
+        "webContinuity": "truss"
+       },
+       "purlins": true,
+       "wallBracing": true,
+       "roofBracing": true,
+       "trussBracing": true,
+       "bracingBays": "end",
+       "fixedBase": true,
+       "crane": null,
+       "spans": 1
+      },
+      "profiles": {
+       "chord": "CF SHS 70x70x3",
+       "post": "CF SHS 50x50x3",
+       "diagonal": "CF SHS 40x40x2",
+       "beam": "IPE 200",
+       "purlin": "UPN 120",
+       "bracing": "RD 16"
+      },
+      "profilesGiven": [],
+      "replaced": [],
+      "gradeId": "en-s275",
+      "deadLoad": 0.35,
+      "liveLoad": 0.5,
+      "tubeJoints": "perimeter"
+     },
+     "summary": "Shed of 14 m span, 7 frames every 6 m, 6 m clear height. Truss: Parallel chords, flat. Columns: Latticed. 583 members.",
+     "members": 583,
+     "call": {
+      "name": "create_shed",
+      "input": {
+       "span_m": 14,
+       "bay_m": 6,
+       "frames": 7,
+       "clear_height_m": 6,
+       "dead_load": 0.35,
+       "live_load": 0.5,
+       "truss": {
+        "kind": "pratt",
+        "web": "pratt",
+        "depth_m": 1.5,
+        "panels_per_half": 3
+       },
+       "steel_grade": "S275",
+       "profiles": {
+        "chord": "CF SHS 70x70x3",
+        "diagonal": "CF SHS 40x40x2",
+        "post": "CF SHS 50x50x3"
+       },
+       "interpretation": "Pratt L/9.33"
+      }
+     },
+     "source": "atlas",
+     "rules": [],
+     "atlas": {
+      "typology": "pratt",
+      "spanM": 14,
+      "liveKnM2": 0.5,
+      "deflection": 300,
+      "spanOverDepth": 7.33,
+      "band": [
+       7,
+       9.33
+      ],
+      "panels": 6,
+      "kgM2": 2.53,
+      "depthM": 1.93,
+      "profiles": {
+       "topChord": "CF SHS 70x70x3",
+       "bottomChord": "CF SHS 40x40x2.5",
+       "web": "CF SHS 40x40x2",
+       "post": "CF SHS 50x50x3"
+      },
+      "scenario": {
+       "deflection": 300,
+       "slopeDeg": 0,
+       "spacingM": 6,
+       "deadKnM2": 0.35,
+       "suctionKnM2": 0,
+       "bottomBracing": "each",
+       "supports": "bottomPinRoller",
+       "chords": "cf_shs",
+       "webs": "cf_shs",
+       "fyMPa": 275,
+       "code": "cirsoc301",
+       "deflectionBase": "D+L"
+      },
+      "interpolated": true,
+      "tooDeep": false,
+      "source": "atlas-v1"
+     }
+    }
+   ]
+  },
+  {
+   "x": {
+    "kind": "shed",
+    "span_m": 24,
+    "length_m": 150
+   },
+   "k": {
+    "atlas": {
+     "inDomain": true,
+     "rows": [
+      {
+       "typology": "pratt",
+       "spanM": 24,
+       "liveKnM2": 0.96,
+       "deflection": 300,
+       "spanOverDepth": 7.08,
+       "band": [
+        6.92,
+        8.16
+       ],
+       "panels": 6,
+       "kgM2": 6.37,
+       "depthM": 3.39,
+       "profiles": {
+        "topChord": "CF SHS 120x120x4",
+        "bottomChord": "CF SHS 70x70x4",
+        "web": "CF SHS 70x70x3",
+        "post": "CF SHS 100x100x3"
+       },
+       "scenario": {
+        "deflection": 300,
+        "slopeDeg": 0,
+        "spacingM": 6,
+        "deadKnM2": 0.35,
+        "suctionKnM2": 0,
+        "bottomBracing": "each",
+        "supports": "bottomPinRoller",
+        "chords": "cf_shs",
+        "webs": "cf_shs",
+        "fyMPa": 275,
+        "code": "cirsoc301",
+        "deflectionBase": "D+L"
+       },
+       "interpolated": true,
+       "tooDeep": false,
+       "source": "atlas-v1"
+      },
+      {
+       "typology": "howe",
+       "spanM": 24,
+       "liveKnM2": 0.96,
+       "deflection": 300,
+       "spanOverDepth": 7.08,
+       "band": [
+        7,
+        9.08
+       ],
+       "panels": 8,
+       "kgM2": 6.66,
+       "depthM": 3.39,
+       "profiles": {
+        "topChord": "CF SHS 120x120x3",
+        "bottomChord": "CF SHS 100x100x3",
+        "web": "CF SHS 120x120x3",
+        "post": "CF SHS 50x50x2.5"
+       },
+       "scenario": {
+        "deflection": 300,
+        "slopeDeg": 0,
+        "spacingM": 6,
+        "deadKnM2": 0.35,
+        "suctionKnM2": 0,
+        "bottomBracing": "each",
+        "supports": "bottomPinRoller",
+        "chords": "cf_shs",
+        "webs": "cf_shs",
+        "fyMPa": 275,
+        "code": "cirsoc301",
+        "deflectionBase": "D+L"
+       },
+       "interpolated": true,
+       "tooDeep": false,
+       "source": "atlas-v1"
+      },
+      {
+       "typology": "warren",
+       "spanM": 24,
+       "liveKnM2": 0.96,
+       "deflection": 300,
+       "spanOverDepth": 8.08,
+       "band": [
+        6.08,
+        9.16
+       ],
+       "panels": 8,
+       "kgM2": 6.85,
+       "depthM": 2.97,
+       "profiles": {
+        "topChord": "CF SHS 120x120x4",
+        "bottomChord": "CF SHS 70x70x5",
+        "web": "CF SHS 100x100x3",
+        "post": null
+       },
+       "scenario": {
+        "deflection": 300,
+        "slopeDeg": 0,
+        "spacingM": 6,
+        "deadKnM2": 0.35,
+        "suctionKnM2": 0,
+        "bottomBracing": "each",
+        "supports": "bottomPinRoller",
+        "chords": "cf_shs",
+        "webs": "cf_shs",
+        "fyMPa": 275,
+        "code": "cirsoc301",
+        "deflectionBase": "D+L"
+       },
+       "interpolated": true,
+       "tooDeep": false,
+       "source": "atlas-v1"
+      },
+      {
+       "typology": "warren_v",
+       "spanM": 24,
+       "liveKnM2": 0.96,
+       "deflection": 300,
+       "spanOverDepth": 8.08,
+       "band": [
+        6.08,
+        12.08
+       ],
+       "panels": 8,
+       "kgM2": 7.24,
+       "depthM": 2.97,
+       "profiles": {
+        "topChord": "CF SHS 120x120x4",
+        "bottomChord": "CF SHS 80x80x4",
+        "web": "CF SHS 120x120x3",
+        "post": "CF SHS 60x60x3"
+       },
+       "scenario": {
+        "deflection": 300,
+        "slopeDeg": 0,
+        "spacingM": 6,
+        "deadKnM2": 0.35,
+        "suctionKnM2": 0,
+        "bottomBracing": "each",
+        "supports": "bottomPinRoller",
+        "chords": "cf_shs",
+        "webs": "cf_shs",
+        "fyMPa": 275,
+        "code": "cirsoc301",
+        "deflectionBase": "D+L"
+       },
+       "interpolated": true,
+       "tooDeep": false,
+       "source": "atlas-v1"
+      },
+      {
+       "typology": "k",
+       "spanM": 24,
+       "liveKnM2": 0.96,
+       "deflection": 300,
+       "spanOverDepth": 7.16,
+       "band": [
+        6.24,
+        8.16
+       ],
+       "panels": 10,
+       "kgM2": 7.72,
+       "depthM": 3.37,
+       "profiles": {
+        "topChord": "CF SHS 120x120x3",
+        "bottomChord": "CF SHS 60x60x5",
+        "web": "CF SHS 80x80x3",
+        "post": "CF SHS 70x70x3.5"
+       },
+       "scenario": {
+        "deflection": 300,
+        "slopeDeg": 0,
+        "spacingM": 6,
+        "deadKnM2": 0.35,
+        "suctionKnM2": 0,
+        "bottomBracing": "each",
+        "supports": "bottomPinRoller",
+        "chords": "cf_shs",
+        "webs": "cf_shs",
+        "fyMPa": 275,
+        "code": "cirsoc301",
+        "deflectionBase": "D+L"
+       },
+       "interpolated": true,
+       "tooDeep": false,
+       "source": "atlas-v1"
+      }
+     ],
+     "table": "atlas-v1-reticulados"
+    },
+    "alternatives": [
+     {
+      "label": "Pratt L/7.1",
+      "spec": {
+       "kind": "generated",
+       "generator": "shed",
+       "params": {
+        "spanM": 24,
+        "bayM": 6,
+        "frames": 26,
+        "clearHeightM": 6,
+        "columnKind": "lattice",
+        "column": {
+         "widthM": 1,
+         "divisions": 6,
+         "lacing": "zigzag",
+         "fixedBase": false
+        },
+        "longitudinalBeams": true,
+        "roof": true,
+        "truss": {
+         "kind": "pratt",
+         "spanM": 24,
+         "endDepthM": 1.2,
+         "riseM": 2.4,
+         "depthM": 3.39,
+         "plateauM": 0,
+         "panelsPerHalf": 3,
+         "halfTruss": false,
+         "archCurve": "semiArch",
+         "webPattern": "pratt",
+         "subdivideDiagonals": false,
+         "chordContinuity": "frame",
+         "webContinuity": "truss"
+        },
+        "purlins": true,
+        "wallBracing": true,
+        "roofBracing": true,
+        "trussBracing": true,
+        "bracingBays": "end",
+        "fixedBase": true,
+        "crane": null,
+        "spans": 1
+       },
+       "profiles": {
+        "chord": "CF SHS 120x120x4",
+        "post": "CF SHS 100x100x3",
+        "diagonal": "CF SHS 70x70x3",
+        "beam": "IPE 200",
+        "purlin": "UPN 120",
+        "bracing": "RD 16"
+       },
+       "profilesGiven": [],
+       "replaced": [],
+       "gradeId": "en-s275",
+       "deadLoad": 0.25,
+       "liveLoad": 0.96,
+       "tubeJoints": "perimeter"
+      },
+      "summary": "Shed of 24 m span, 26 frames every 6 m, 6 m clear height. Truss: Parallel chords, flat. Columns: Latticed. 2103 members.",
+      "members": 2103,
+      "call": {
+       "name": "create_shed",
+       "input": {
+        "span_m": 24,
+        "bay_m": 6,
+        "frames": 26,
+        "clear_height_m": 6,
+        "dead_load": 0.25,
+        "live_load": 0.96,
+        "truss": {
+         "kind": "pratt",
+         "web": "pratt",
+         "depth_m": 3.39,
+         "panels_per_half": 3
+        },
+        "steel_grade": "S275",
+        "profiles": {
+         "chord": "CF SHS 120x120x4",
+         "diagonal": "CF SHS 70x70x3",
+         "post": "CF SHS 100x100x3"
+        },
+        "interpretation": "Pratt L/7.1"
+       }
+      },
+      "source": "atlas",
+      "rules": [],
+      "atlas": {
+       "typology": "pratt",
+       "spanM": 24,
+       "liveKnM2": 0.96,
+       "deflection": 300,
+       "spanOverDepth": 7.08,
+       "band": [
+        6.92,
+        8.16
+       ],
+       "panels": 6,
+       "kgM2": 6.37,
+       "depthM": 3.39,
+       "profiles": {
+        "topChord": "CF SHS 120x120x4",
+        "bottomChord": "CF SHS 70x70x4",
+        "web": "CF SHS 70x70x3",
+        "post": "CF SHS 100x100x3"
+       },
+       "scenario": {
+        "deflection": 300,
+        "slopeDeg": 0,
+        "spacingM": 6,
+        "deadKnM2": 0.35,
+        "suctionKnM2": 0,
+        "bottomBracing": "each",
+        "supports": "bottomPinRoller",
+        "chords": "cf_shs",
+        "webs": "cf_shs",
+        "fyMPa": 275,
+        "code": "cirsoc301",
+        "deflectionBase": "D+L"
+       },
+       "interpolated": true,
+       "tooDeep": false,
+       "source": "atlas-v1"
+      }
+     },
+     {
+      "label": "Solid-web portal",
+      "spec": {
+       "kind": "generated",
+       "generator": "shed",
+       "params": {
+        "spanM": 24,
+        "bayM": 6,
+        "frames": 26,
+        "clearHeightM": 6,
+        "columnKind": "lattice",
+        "column": {
+         "widthM": 1,
+         "divisions": 6,
+         "lacing": "zigzag",
+         "fixedBase": false
+        },
+        "longitudinalBeams": true,
+        "roof": true,
+        "truss": {
+         "kind": "rolledPortal",
+         "spanM": 24,
+         "endDepthM": 1.2,
+         "riseM": 2.4,
+         "depthM": 2,
+         "plateauM": 0,
+         "panelsPerHalf": 8,
+         "halfTruss": false,
+         "archCurve": "semiArch",
+         "webPattern": "pratt",
+         "subdivideDiagonals": false,
+         "chordContinuity": "frame",
+         "webContinuity": "truss"
+        },
+        "purlins": true,
+        "wallBracing": true,
+        "roofBracing": true,
+        "trussBracing": true,
+        "bracingBays": "end",
+        "fixedBase": true,
+        "crane": null,
+        "spans": 1
+       },
+       "profiles": {
+        "chord": "IPE 140",
+        "post": "L 60x60x6",
+        "diagonal": "L 60x60x6",
+        "rafter": "IPE 450",
+        "beam": "IPE 200",
+        "purlin": "UPN 120",
+        "bracing": "RD 16"
+       },
+       "profilesGiven": [],
+       "replaced": [],
+       "gradeId": "iram-f24",
+       "deadLoad": 0.25,
+       "liveLoad": 0.96,
+       "tubeJoints": "perimeter"
+      },
+      "summary": "Shed of 24 m span, 26 frames every 6 m, 6 m clear height. Truss: Solid-web portal. Columns: Latticed. 1335 members.",
+      "members": 1335,
+      "call": {
+       "name": "create_shed",
+       "input": {
+        "span_m": 24,
+        "bay_m": 6,
+        "frames": 26,
+        "clear_height_m": 6,
+        "dead_load": 0.25,
+        "live_load": 0.96,
+        "truss": {
+         "kind": "rolledPortal"
+        },
+        "profiles": {
+         "rafter": "IPE 450",
+         "column": "IPE 550",
+         "purlin": "UPN 120"
+        },
+        "interpretation": "Solid-web portal"
+       }
+      },
+      "source": "rules",
+      "rules": [
+       "steel.shed.portal.or.truss",
+       "steel.portal.rafter.depth",
+       "steel.portal.column.inertia",
+       "steel.purlin.span"
+      ]
+     },
+     {
+      "label": "Pratt L/15, usual depth",
+      "spec": {
+       "kind": "generated",
+       "generator": "shed",
+       "params": {
+        "spanM": 24,
+        "bayM": 6,
+        "frames": 26,
+        "clearHeightM": 6,
+        "columnKind": "lattice",
+        "column": {
+         "widthM": 1,
+         "divisions": 6,
+         "lacing": "zigzag",
+         "fixedBase": false
+        },
+        "longitudinalBeams": true,
+        "roof": true,
+        "truss": {
+         "kind": "pratt",
+         "spanM": 24,
+         "endDepthM": 1.2,
+         "riseM": 2.4,
+         "depthM": 1.6,
+         "plateauM": 0,
+         "panelsPerHalf": 8,
+         "halfTruss": false,
+         "archCurve": "semiArch",
+         "webPattern": "pratt",
+         "subdivideDiagonals": false,
+         "chordContinuity": "frame",
+         "webContinuity": "truss"
+        },
+        "purlins": true,
+        "wallBracing": true,
+        "roofBracing": true,
+        "trussBracing": true,
+        "bracingBays": "end",
+        "fixedBase": true,
+        "crane": null,
+        "spans": 1
+       },
+       "profiles": {
+        "chord": "CF SHS 120x120x5",
+        "post": "CF SHS 70x70x3",
+        "diagonal": "CF SHS 70x70x3",
+        "beam": "IPE 200",
+        "purlin": "UPN 120",
+        "bracing": "RD 16"
+       },
+       "profilesGiven": [],
+       "replaced": [],
+       "gradeId": "iram-f24",
+       "deadLoad": 0.25,
+       "liveLoad": 0.96,
+       "tubeJoints": "perimeter"
+      },
+      "summary": "Shed of 24 m span, 26 frames every 6 m, 6 m clear height. Truss: Parallel chords, flat. Columns: Latticed. 3413 members.",
+      "members": 3413,
+      "call": {
+       "name": "create_shed",
+       "input": {
+        "span_m": 24,
+        "bay_m": 6,
+        "frames": 26,
+        "clear_height_m": 6,
+        "dead_load": 0.25,
+        "live_load": 0.96,
+        "truss": {
+         "kind": "pratt",
+         "web": "pratt",
+         "depth_m": 1.6,
+         "panels_per_half": 8
+        },
+        "profiles": {
+         "chord": "CF SHS 120x120x5",
+         "diagonal": "CF SHS 70x70x3",
+         "post": "CF SHS 70x70x3",
+         "purlin": "UPN 120"
+        },
+        "interpretation": "Pratt L/15, usual depth"
+       }
+      },
+      "source": "rules",
+      "rules": [
+       "steel.truss.flat.depth",
+       "steel.truss.panel",
+       "steel.truss.cost.depth",
+       "steel.truss.chord.area",
+       "steel.purlin.span"
+      ]
+     }
+    ],
+    "warnings": [
+     "steel.shed.joints"
+    ]
+   },
+   "optimized": [
+    {
+     "label": "Pratt L/6.92",
+     "spec": {
+      "kind": "generated",
+      "generator": "shed",
+      "params": {
+       "spanM": 24,
+       "bayM": 6,
+       "frames": 26,
+       "clearHeightM": 6,
+       "columnKind": "lattice",
+       "column": {
+        "widthM": 1,
+        "divisions": 6,
+        "lacing": "zigzag",
+        "fixedBase": false
+       },
+       "longitudinalBeams": true,
+       "roof": true,
+       "truss": {
+        "kind": "pratt",
+        "spanM": 24,
+        "endDepthM": 1.2,
+        "riseM": 2.4,
+        "depthM": 3.47,
+        "plateauM": 0,
+        "panelsPerHalf": 3,
+        "halfTruss": false,
+        "archCurve": "semiArch",
+        "webPattern": "pratt",
+        "subdivideDiagonals": false,
+        "chordContinuity": "frame",
+        "webContinuity": "truss"
+       },
+       "purlins": true,
+       "wallBracing": true,
+       "roofBracing": true,
+       "trussBracing": true,
+       "bracingBays": "end",
+       "fixedBase": true,
+       "crane": null,
+       "spans": 1
+      },
+      "profiles": {
+       "chord": "CF SHS 120x120x4",
+       "post": "CF SHS 100x100x3",
+       "diagonal": "CF SHS 70x70x3",
+       "beam": "IPE 200",
+       "purlin": "UPN 120",
+       "bracing": "RD 16"
+      },
+      "profilesGiven": [],
+      "replaced": [],
+      "gradeId": "en-s275",
+      "deadLoad": 0.25,
+      "liveLoad": 0.96,
+      "tubeJoints": "perimeter"
+     },
+     "summary": "Shed of 24 m span, 26 frames every 6 m, 6 m clear height. Truss: Parallel chords, flat. Columns: Latticed. 2103 members.",
+     "members": 2103,
+     "call": {
+      "name": "create_shed",
+      "input": {
+       "span_m": 24,
+       "bay_m": 6,
+       "frames": 26,
+       "clear_height_m": 6,
+       "dead_load": 0.25,
+       "live_load": 0.96,
+       "truss": {
+        "kind": "pratt",
+        "web": "pratt",
+        "depth_m": 3.47,
+        "panels_per_half": 3
+       },
+       "steel_grade": "S275",
+       "profiles": {
+        "chord": "CF SHS 120x120x4",
+        "diagonal": "CF SHS 70x70x3",
+        "post": "CF SHS 100x100x3"
+       },
+       "interpretation": "Pratt L/6.92"
+      }
+     },
+     "source": "atlas",
+     "rules": [],
+     "atlas": {
+      "typology": "pratt",
+      "spanM": 24,
+      "liveKnM2": 0.96,
+      "deflection": 300,
+      "spanOverDepth": 7.08,
+      "band": [
+       6.92,
+       8.16
+      ],
+      "panels": 6,
+      "kgM2": 6.37,
+      "depthM": 3.39,
+      "profiles": {
+       "topChord": "CF SHS 120x120x4",
+       "bottomChord": "CF SHS 70x70x4",
+       "web": "CF SHS 70x70x3",
+       "post": "CF SHS 100x100x3"
+      },
+      "scenario": {
+       "deflection": 300,
+       "slopeDeg": 0,
+       "spacingM": 6,
+       "deadKnM2": 0.35,
+       "suctionKnM2": 0,
+       "bottomBracing": "each",
+       "supports": "bottomPinRoller",
+       "chords": "cf_shs",
+       "webs": "cf_shs",
+       "fyMPa": 275,
+       "code": "cirsoc301",
+       "deflectionBase": "D+L"
+      },
+      "interpolated": true,
+      "tooDeep": false,
+      "source": "atlas-v1"
+     }
+    },
+    {
+     "label": "Pratt L/7.08",
+     "spec": {
+      "kind": "generated",
+      "generator": "shed",
+      "params": {
+       "spanM": 24,
+       "bayM": 6,
+       "frames": 26,
+       "clearHeightM": 6,
+       "columnKind": "lattice",
+       "column": {
+        "widthM": 1,
+        "divisions": 6,
+        "lacing": "zigzag",
+        "fixedBase": false
+       },
+       "longitudinalBeams": true,
+       "roof": true,
+       "truss": {
+        "kind": "pratt",
+        "spanM": 24,
+        "endDepthM": 1.2,
+        "riseM": 2.4,
+        "depthM": 3.39,
+        "plateauM": 0,
+        "panelsPerHalf": 3,
+        "halfTruss": false,
+        "archCurve": "semiArch",
+        "webPattern": "pratt",
+        "subdivideDiagonals": false,
+        "chordContinuity": "frame",
+        "webContinuity": "truss"
+       },
+       "purlins": true,
+       "wallBracing": true,
+       "roofBracing": true,
+       "trussBracing": true,
+       "bracingBays": "end",
+       "fixedBase": true,
+       "crane": null,
+       "spans": 1
+      },
+      "profiles": {
+       "chord": "CF SHS 120x120x4",
+       "post": "CF SHS 100x100x3",
+       "diagonal": "CF SHS 70x70x3",
+       "beam": "IPE 200",
+       "purlin": "UPN 120",
+       "bracing": "RD 16"
+      },
+      "profilesGiven": [],
+      "replaced": [],
+      "gradeId": "en-s275",
+      "deadLoad": 0.25,
+      "liveLoad": 0.96,
+      "tubeJoints": "perimeter"
+     },
+     "summary": "Shed of 24 m span, 26 frames every 6 m, 6 m clear height. Truss: Parallel chords, flat. Columns: Latticed. 2103 members.",
+     "members": 2103,
+     "call": {
+      "name": "create_shed",
+      "input": {
+       "span_m": 24,
+       "bay_m": 6,
+       "frames": 26,
+       "clear_height_m": 6,
+       "dead_load": 0.25,
+       "live_load": 0.96,
+       "truss": {
+        "kind": "pratt",
+        "web": "pratt",
+        "depth_m": 3.39,
+        "panels_per_half": 3
+       },
+       "steel_grade": "S275",
+       "profiles": {
+        "chord": "CF SHS 120x120x4",
+        "diagonal": "CF SHS 70x70x3",
+        "post": "CF SHS 100x100x3"
+       },
+       "interpretation": "Pratt L/7.08"
+      }
+     },
+     "source": "atlas",
+     "rules": [],
+     "atlas": {
+      "typology": "pratt",
+      "spanM": 24,
+      "liveKnM2": 0.96,
+      "deflection": 300,
+      "spanOverDepth": 7.08,
+      "band": [
+       6.92,
+       8.16
+      ],
+      "panels": 6,
+      "kgM2": 6.37,
+      "depthM": 3.39,
+      "profiles": {
+       "topChord": "CF SHS 120x120x4",
+       "bottomChord": "CF SHS 70x70x4",
+       "web": "CF SHS 70x70x3",
+       "post": "CF SHS 100x100x3"
+      },
+      "scenario": {
+       "deflection": 300,
+       "slopeDeg": 0,
+       "spacingM": 6,
+       "deadKnM2": 0.35,
+       "suctionKnM2": 0,
+       "bottomBracing": "each",
+       "supports": "bottomPinRoller",
+       "chords": "cf_shs",
+       "webs": "cf_shs",
+       "fyMPa": 275,
+       "code": "cirsoc301",
+       "deflectionBase": "D+L"
+      },
+      "interpolated": true,
+      "tooDeep": false,
+      "source": "atlas-v1"
+     }
+    },
+    {
+     "label": "Pratt L/8.16",
+     "spec": {
+      "kind": "generated",
+      "generator": "shed",
+      "params": {
+       "spanM": 24,
+       "bayM": 6,
+       "frames": 26,
+       "clearHeightM": 6,
+       "columnKind": "lattice",
+       "column": {
+        "widthM": 1,
+        "divisions": 6,
+        "lacing": "zigzag",
+        "fixedBase": false
+       },
+       "longitudinalBeams": true,
+       "roof": true,
+       "truss": {
+        "kind": "pratt",
+        "spanM": 24,
+        "endDepthM": 1.2,
+        "riseM": 2.4,
+        "depthM": 2.94,
+        "plateauM": 0,
+        "panelsPerHalf": 3,
+        "halfTruss": false,
+        "archCurve": "semiArch",
+        "webPattern": "pratt",
+        "subdivideDiagonals": false,
+        "chordContinuity": "frame",
+        "webContinuity": "truss"
+       },
+       "purlins": true,
+       "wallBracing": true,
+       "roofBracing": true,
+       "trussBracing": true,
+       "bracingBays": "end",
+       "fixedBase": true,
+       "crane": null,
+       "spans": 1
+      },
+      "profiles": {
+       "chord": "CF SHS 120x120x4",
+       "post": "CF SHS 100x100x3",
+       "diagonal": "CF SHS 70x70x3",
+       "beam": "IPE 200",
+       "purlin": "UPN 120",
+       "bracing": "RD 16"
+      },
+      "profilesGiven": [],
+      "replaced": [],
+      "gradeId": "en-s275",
+      "deadLoad": 0.25,
+      "liveLoad": 0.96,
+      "tubeJoints": "perimeter"
+     },
+     "summary": "Shed of 24 m span, 26 frames every 6 m, 6 m clear height. Truss: Parallel chords, flat. Columns: Latticed. 2103 members.",
+     "members": 2103,
+     "call": {
+      "name": "create_shed",
+      "input": {
+       "span_m": 24,
+       "bay_m": 6,
+       "frames": 26,
+       "clear_height_m": 6,
+       "dead_load": 0.25,
+       "live_load": 0.96,
+       "truss": {
+        "kind": "pratt",
+        "web": "pratt",
+        "depth_m": 2.94,
+        "panels_per_half": 3
+       },
+       "steel_grade": "S275",
+       "profiles": {
+        "chord": "CF SHS 120x120x4",
+        "diagonal": "CF SHS 70x70x3",
+        "post": "CF SHS 100x100x3"
+       },
+       "interpretation": "Pratt L/8.16"
+      }
+     },
+     "source": "atlas",
+     "rules": [],
+     "atlas": {
+      "typology": "pratt",
+      "spanM": 24,
+      "liveKnM2": 0.96,
+      "deflection": 300,
+      "spanOverDepth": 7.08,
+      "band": [
+       6.92,
+       8.16
+      ],
+      "panels": 6,
+      "kgM2": 6.37,
+      "depthM": 3.39,
+      "profiles": {
+       "topChord": "CF SHS 120x120x4",
+       "bottomChord": "CF SHS 70x70x4",
+       "web": "CF SHS 70x70x3",
+       "post": "CF SHS 100x100x3"
+      },
+      "scenario": {
+       "deflection": 300,
+       "slopeDeg": 0,
+       "spacingM": 6,
+       "deadKnM2": 0.35,
+       "suctionKnM2": 0,
+       "bottomBracing": "each",
+       "supports": "bottomPinRoller",
+       "chords": "cf_shs",
+       "webs": "cf_shs",
+       "fyMPa": 275,
+       "code": "cirsoc301",
+       "deflectionBase": "D+L"
+      },
+      "interpolated": true,
+      "tooDeep": false,
+      "source": "atlas-v1"
+     }
+    }
+   ]
+  },
+  {
+   "x": {
+    "kind": "shed",
+    "span_m": 30,
+    "length_m": 60,
+    "objective": "fewestProfiles"
+   },
+   "k": {
+    "atlas": {
+     "inDomain": false,
+     "reasons": [
+      "live load 0.96 kN/m² is outside 1 to 1 kN/m²"
+     ],
+     "table": "atlas-v1-reticulados"
+    },
+    "alternatives": [
+     {
+      "label": "Pratt, trapezoidal",
+      "spec": {
+       "kind": "generated",
+       "generator": "shed",
+       "params": {
+        "spanM": 30,
+        "bayM": 7.5,
+        "frames": 9,
+        "clearHeightM": 6,
+        "columnKind": "lattice",
+        "column": {
+         "widthM": 1.2,
+         "divisions": 6,
+         "lacing": "zigzag",
+         "fixedBase": false
+        },
+        "longitudinalBeams": true,
+        "roof": true,
+        "truss": {
+         "kind": "trapezoidal",
+         "spanM": 30,
+         "endDepthM": 1.5,
+         "riseM": 3,
+         "depthM": 2.5,
+         "plateauM": 0,
+         "panelsPerHalf": 10,
+         "halfTruss": false,
+         "archCurve": "semiArch",
+         "webPattern": "pratt",
+         "subdivideDiagonals": false,
+         "chordContinuity": "frame",
+         "webContinuity": "truss"
+        },
+        "purlins": true,
+        "wallBracing": true,
+        "roofBracing": true,
+        "trussBracing": true,
+        "bracingBays": "end",
+        "fixedBase": true,
+        "crane": null,
+        "spans": 1
+       },
+       "profiles": {
+        "chord": "CF SHS 90x90x5",
+        "post": "CF SHS 60x60x3",
+        "diagonal": "CF SHS 60x60x3",
+        "beam": "IPE 200",
+        "purlin": "UPN 160",
+        "bracing": "RD 16"
+       },
+       "profilesGiven": [],
+       "replaced": [],
+       "gradeId": "iram-f24",
+       "deadLoad": 0.25,
+       "liveLoad": 0.96,
+       "tubeJoints": "perimeter"
+      },
+      "summary": "Shed of 30 m span, 9 frames every 7.5 m, 6 m clear height. Truss: Trapezoidal or triangular. Columns: Latticed. 1387 members.",
+      "members": 1387,
+      "call": {
+       "name": "create_shed",
+       "input": {
+        "span_m": 30,
+        "bay_m": 7.5,
+        "frames": 9,
+        "clear_height_m": 6,
+        "dead_load": 0.25,
+        "live_load": 0.96,
+        "truss": {
+         "kind": "trapezoidal",
+         "web": "pratt"
+        },
+        "profiles": {
+         "chord": "CF SHS 90x90x5",
+         "diagonal": "CF SHS 60x60x3",
+         "post": "CF SHS 60x60x3",
+         "purlin": "UPN 160"
+        },
+        "interpretation": "Pratt, trapezoidal"
+       }
+      },
+      "source": "rules",
+      "rules": [
+       "steel.truss.chord.area",
+       "steel.purlin.span"
+      ]
+     },
+     {
+      "label": "Pratt, flat L/15",
+      "spec": {
+       "kind": "generated",
+       "generator": "shed",
+       "params": {
+        "spanM": 30,
+        "bayM": 7.5,
+        "frames": 9,
+        "clearHeightM": 6,
+        "columnKind": "lattice",
+        "column": {
+         "widthM": 1.2,
+         "divisions": 6,
+         "lacing": "zigzag",
+         "fixedBase": false
+        },
+        "longitudinalBeams": true,
+        "roof": true,
+        "truss": {
+         "kind": "pratt",
+         "spanM": 30,
+         "endDepthM": 1.5,
+         "riseM": 3,
+         "depthM": 2,
+         "plateauM": 0,
+         "panelsPerHalf": 8,
+         "halfTruss": false,
+         "archCurve": "semiArch",
+         "webPattern": "pratt",
+         "subdivideDiagonals": false,
+         "chordContinuity": "frame",
+         "webContinuity": "truss"
+        },
+        "purlins": true,
+        "wallBracing": true,
+        "roofBracing": true,
+        "trussBracing": true,
+        "bracingBays": "end",
+        "fixedBase": true,
+        "crane": null,
+        "spans": 1
+       },
+       "profiles": {
+        "chord": "CF SHS 200x200x5",
+        "post": "CF SHS 90x90x4",
+        "diagonal": "CF SHS 90x90x4",
+        "beam": "IPE 200",
+        "purlin": "UPN 160",
+        "bracing": "RD 16"
+       },
+       "profilesGiven": [],
+       "replaced": [],
+       "gradeId": "iram-f24",
+       "deadLoad": 0.25,
+       "liveLoad": 0.96,
+       "tubeJoints": "perimeter"
+      },
+      "summary": "Shed of 30 m span, 9 frames every 7.5 m, 6 m clear height. Truss: Parallel chords, flat. Columns: Latticed. 1203 members.",
+      "members": 1203,
+      "call": {
+       "name": "create_shed",
+       "input": {
+        "span_m": 30,
+        "bay_m": 7.5,
+        "frames": 9,
+        "clear_height_m": 6,
+        "dead_load": 0.25,
+        "live_load": 0.96,
+        "truss": {
+         "kind": "pratt",
+         "web": "pratt",
+         "depth_m": 2,
+         "panels_per_half": 8
+        },
+        "profiles": {
+         "chord": "CF SHS 200x200x5",
+         "diagonal": "CF SHS 90x90x4",
+         "post": "CF SHS 90x90x4",
+         "purlin": "UPN 160"
+        },
+        "interpretation": "Pratt, flat L/15"
+       }
+      },
+      "source": "rules",
+      "rules": [
+       "steel.truss.chord.area",
+       "steel.purlin.span",
+       "steel.truss.flat.depth",
+       "steel.truss.panel"
+      ]
+     },
+     {
+      "label": "Solid-web portal",
+      "spec": {
+       "kind": "generated",
+       "generator": "shed",
+       "params": {
+        "spanM": 30,
+        "bayM": 7.5,
+        "frames": 9,
+        "clearHeightM": 6,
+        "columnKind": "lattice",
+        "column": {
+         "widthM": 1.2,
+         "divisions": 6,
+         "lacing": "zigzag",
+         "fixedBase": false
+        },
+        "longitudinalBeams": true,
+        "roof": true,
+        "truss": {
+         "kind": "rolledPortal",
+         "spanM": 30,
+         "endDepthM": 1.5,
+         "riseM": 3,
+         "depthM": 2.5,
+         "plateauM": 0,
+         "panelsPerHalf": 10,
+         "halfTruss": false,
+         "archCurve": "semiArch",
+         "webPattern": "pratt",
+         "subdivideDiagonals": false,
+         "chordContinuity": "frame",
+         "webContinuity": "truss"
+        },
+        "purlins": true,
+        "wallBracing": true,
+        "roofBracing": true,
+        "trussBracing": true,
+        "bracingBays": "end",
+        "fixedBase": true,
+        "crane": null,
+        "spans": 1
+       },
+       "profiles": {
+        "chord": "IPE 160",
+        "post": "L 60x60x6",
+        "diagonal": "L 60x60x6",
+        "rafter": "IPE 550",
+        "beam": "IPE 200",
+        "purlin": "UPN 160",
+        "bracing": "RD 16"
+       },
+       "profilesGiven": [],
+       "replaced": [],
+       "gradeId": "iram-f24",
+       "deadLoad": 0.25,
+       "liveLoad": 0.96,
+       "tubeJoints": "perimeter"
+      },
+      "summary": "Shed of 30 m span, 9 frames every 7.5 m, 6 m clear height. Truss: Solid-web portal. Columns: Latticed. 468 members.",
+      "members": 468,
+      "call": {
+       "name": "create_shed",
+       "input": {
+        "span_m": 30,
+        "bay_m": 7.5,
+        "frames": 9,
+        "clear_height_m": 6,
+        "dead_load": 0.25,
+        "live_load": 0.96,
+        "truss": {
+         "kind": "rolledPortal"
+        },
+        "profiles": {
+         "rafter": "IPE 550",
+         "column": "IPE 750 x 134",
+         "purlin": "UPN 160"
+        },
+        "interpretation": "Solid-web portal"
+       }
+      },
+      "source": "rules",
+      "rules": [
+       "steel.portal.rafter.depth",
+       "steel.portal.column.inertia",
+       "steel.purlin.span"
+      ]
+     }
+    ],
+    "warnings": []
+   },
+   "optimized": [
+    {
+     "label": "Pratt, trapezoidal, 6.667 m",
+     "spec": {
+      "kind": "generated",
+      "generator": "shed",
+      "params": {
+       "spanM": 30,
+       "bayM": 6.667,
+       "frames": 10,
+       "clearHeightM": 6,
+       "columnKind": "lattice",
+       "column": {
+        "widthM": 1.2,
+        "divisions": 6,
+        "lacing": "zigzag",
+        "fixedBase": false
+       },
+       "longitudinalBeams": true,
+       "roof": true,
+       "truss": {
+        "kind": "trapezoidal",
+        "spanM": 30,
+        "endDepthM": 1.5,
+        "riseM": 3,
+        "depthM": 2.5,
+        "plateauM": 0,
+        "panelsPerHalf": 10,
+        "halfTruss": false,
+        "archCurve": "semiArch",
+        "webPattern": "pratt",
+        "subdivideDiagonals": false,
+        "chordContinuity": "frame",
+        "webContinuity": "truss"
+       },
+       "purlins": true,
+       "wallBracing": true,
+       "roofBracing": true,
+       "trussBracing": true,
+       "bracingBays": "end",
+       "fixedBase": true,
+       "crane": null,
+       "spans": 1
+      },
+      "profiles": {
+       "chord": "CF SHS 90x90x5",
+       "post": "CF SHS 60x60x3",
+       "diagonal": "CF SHS 60x60x3",
+       "beam": "IPE 200",
+       "purlin": "UPN 160",
+       "bracing": "RD 16"
+      },
+      "profilesGiven": [],
+      "replaced": [],
+      "gradeId": "iram-f24",
+      "deadLoad": 0.25,
+      "liveLoad": 0.96,
+      "tubeJoints": "perimeter"
+     },
+     "summary": "Shed of 30 m span, 10 frames every 6.667 m, 6 m clear height. Truss: Trapezoidal or triangular. Columns: Latticed. 1537 members.",
+     "members": 1537,
+     "call": {
+      "name": "create_shed",
+      "input": {
+       "span_m": 30,
+       "bay_m": 6.667,
+       "frames": 10,
+       "clear_height_m": 6,
+       "dead_load": 0.25,
+       "live_load": 0.96,
+       "truss": {
+        "kind": "trapezoidal",
+        "web": "pratt"
+       },
+       "profiles": {
+        "chord": "CF SHS 90x90x5",
+        "diagonal": "CF SHS 60x60x3",
+        "post": "CF SHS 60x60x3",
+        "purlin": "UPN 160"
+       },
+       "interpretation": "Pratt, trapezoidal, 6.667 m"
+      }
+     },
+     "source": "rules",
+     "rules": [
+      "steel.truss.chord.area",
+      "steel.purlin.span"
+     ]
+    },
+    {
+     "label": "Pratt, trapezoidal, 7.5 m",
+     "spec": {
+      "kind": "generated",
+      "generator": "shed",
+      "params": {
+       "spanM": 30,
+       "bayM": 7.5,
+       "frames": 9,
+       "clearHeightM": 6,
+       "columnKind": "lattice",
+       "column": {
+        "widthM": 1.2,
+        "divisions": 6,
+        "lacing": "zigzag",
+        "fixedBase": false
+       },
+       "longitudinalBeams": true,
+       "roof": true,
+       "truss": {
+        "kind": "trapezoidal",
+        "spanM": 30,
+        "endDepthM": 1.5,
+        "riseM": 3,
+        "depthM": 2.5,
+        "plateauM": 0,
+        "panelsPerHalf": 10,
+        "halfTruss": false,
+        "archCurve": "semiArch",
+        "webPattern": "pratt",
+        "subdivideDiagonals": false,
+        "chordContinuity": "frame",
+        "webContinuity": "truss"
+       },
+       "purlins": true,
+       "wallBracing": true,
+       "roofBracing": true,
+       "trussBracing": true,
+       "bracingBays": "end",
+       "fixedBase": true,
+       "crane": null,
+       "spans": 1
+      },
+      "profiles": {
+       "chord": "CF SHS 90x90x5",
+       "post": "CF SHS 60x60x3",
+       "diagonal": "CF SHS 60x60x3",
+       "beam": "IPE 200",
+       "purlin": "UPN 160",
+       "bracing": "RD 16"
+      },
+      "profilesGiven": [],
+      "replaced": [],
+      "gradeId": "iram-f24",
+      "deadLoad": 0.25,
+      "liveLoad": 0.96,
+      "tubeJoints": "perimeter"
+     },
+     "summary": "Shed of 30 m span, 9 frames every 7.5 m, 6 m clear height. Truss: Trapezoidal or triangular. Columns: Latticed. 1387 members.",
+     "members": 1387,
+     "call": {
+      "name": "create_shed",
+      "input": {
+       "span_m": 30,
+       "bay_m": 7.5,
+       "frames": 9,
+       "clear_height_m": 6,
+       "dead_load": 0.25,
+       "live_load": 0.96,
+       "truss": {
+        "kind": "trapezoidal",
+        "web": "pratt"
+       },
+       "profiles": {
+        "chord": "CF SHS 90x90x5",
+        "diagonal": "CF SHS 60x60x3",
+        "post": "CF SHS 60x60x3",
+        "purlin": "UPN 160"
+       },
+       "interpretation": "Pratt, trapezoidal, 7.5 m"
+      }
+     },
+     "source": "rules",
+     "rules": [
+      "steel.truss.chord.area",
+      "steel.purlin.span"
+     ]
+    },
+    {
+     "label": "Pratt, trapezoidal, 8.571 m",
+     "spec": {
+      "kind": "generated",
+      "generator": "shed",
+      "params": {
+       "spanM": 30,
+       "bayM": 8.571,
+       "frames": 8,
+       "clearHeightM": 6,
+       "columnKind": "lattice",
+       "column": {
+        "widthM": 1.2,
+        "divisions": 6,
+        "lacing": "zigzag",
+        "fixedBase": false
+       },
+       "longitudinalBeams": true,
+       "roof": true,
+       "truss": {
+        "kind": "trapezoidal",
+        "spanM": 30,
+        "endDepthM": 1.5,
+        "riseM": 3,
+        "depthM": 2.5,
+        "plateauM": 0,
+        "panelsPerHalf": 10,
+        "halfTruss": false,
+        "archCurve": "semiArch",
+        "webPattern": "pratt",
+        "subdivideDiagonals": false,
+        "chordContinuity": "frame",
+        "webContinuity": "truss"
+       },
+       "purlins": true,
+       "wallBracing": true,
+       "roofBracing": true,
+       "trussBracing": true,
+       "bracingBays": "end",
+       "fixedBase": true,
+       "crane": null,
+       "spans": 1
+      },
+      "profiles": {
+       "chord": "CF SHS 90x90x5",
+       "post": "CF SHS 60x60x3",
+       "diagonal": "CF SHS 60x60x3",
+       "beam": "IPE 200",
+       "purlin": "UPN 160",
+       "bracing": "RD 16"
+      },
+      "profilesGiven": [],
+      "replaced": [],
+      "gradeId": "iram-f24",
+      "deadLoad": 0.25,
+      "liveLoad": 0.96,
+      "tubeJoints": "perimeter"
+     },
+     "summary": "Shed of 30 m span, 8 frames every 8.571 m, 6 m clear height. Truss: Trapezoidal or triangular. Columns: Latticed. 1237 members.",
+     "members": 1237,
+     "call": {
+      "name": "create_shed",
+      "input": {
+       "span_m": 30,
+       "bay_m": 8.571,
+       "frames": 8,
+       "clear_height_m": 6,
+       "dead_load": 0.25,
+       "live_load": 0.96,
+       "truss": {
+        "kind": "trapezoidal",
+        "web": "pratt"
+       },
+       "profiles": {
+        "chord": "CF SHS 90x90x5",
+        "diagonal": "CF SHS 60x60x3",
+        "post": "CF SHS 60x60x3",
+        "purlin": "UPN 160"
+       },
+       "interpretation": "Pratt, trapezoidal, 8.571 m"
+      }
+     },
+     "source": "rules",
+     "rules": [
+      "steel.truss.chord.area",
+      "steel.purlin.span"
+     ]
+    }
+   ]
+  },
+  {
+   "x": {
+    "kind": "shed",
+    "span_m": 45,
+    "length_m": 90
+   },
+   "k": {
+    "atlas": {
+     "inDomain": false,
+     "reasons": [
+      "span 45 m is outside 12 to 36 m",
+      "live load 0.96 kN/m² is outside 1 to 1 kN/m²"
+     ],
+     "table": "atlas-v1-reticulados"
+    },
+    "alternatives": [
+     {
+      "label": "Pratt, trapezoidal",
+      "spec": {
+       "kind": "generated",
+       "generator": "shed",
+       "params": {
+        "spanM": 45,
+        "bayM": 8.182,
+        "frames": 12,
+        "clearHeightM": 6,
+        "columnKind": "lattice",
+        "column": {
+         "widthM": 1.8,
+         "divisions": 6,
+         "lacing": "zigzag",
+         "fixedBase": false
+        },
+        "longitudinalBeams": true,
+        "roof": true,
+        "truss": {
+         "kind": "trapezoidal",
+         "spanM": 45,
+         "endDepthM": 2.3,
+         "riseM": 4.5,
+         "depthM": 3.8,
+         "plateauM": 0,
+         "panelsPerHalf": 15,
+         "halfTruss": false,
+         "archCurve": "semiArch",
+         "webPattern": "pratt",
+         "subdivideDiagonals": false,
+         "chordContinuity": "frame",
+         "webContinuity": "truss"
+        },
+        "purlins": true,
+        "wallBracing": true,
+        "roofBracing": true,
+        "trussBracing": true,
+        "bracingBays": "end",
+        "fixedBase": true,
+        "crane": null,
+        "spans": 1
+       },
+       "profiles": {
+        "chord": "CF SHS 160x160x4",
+        "post": "CF SHS 70x70x3.5",
+        "diagonal": "CF SHS 70x70x3.5",
+        "beam": "IPE 200",
+        "purlin": "UPN 160",
+        "bracing": "RD 16"
+       },
+       "profilesGiven": [],
+       "replaced": [],
+       "gradeId": "iram-f24",
+       "deadLoad": 0.25,
+       "liveLoad": 0.96,
+       "tubeJoints": "perimeter"
+      },
+      "summary": "Shed of 45 m span, 12 frames every 8.182 m, 6 m clear height. Truss: Trapezoidal or triangular. Columns: Latticed. 2447 members.",
+      "members": 2447,
+      "call": {
+       "name": "create_shed",
+       "input": {
+        "span_m": 45,
+        "bay_m": 8.182,
+        "frames": 12,
+        "clear_height_m": 6,
+        "dead_load": 0.25,
+        "live_load": 0.96,
+        "truss": {
+         "kind": "trapezoidal",
+         "web": "pratt"
+        },
+        "profiles": {
+         "chord": "CF SHS 160x160x4",
+         "diagonal": "CF SHS 70x70x3.5",
+         "post": "CF SHS 70x70x3.5",
+         "purlin": "UPN 160"
+        },
+        "interpretation": "Pratt, trapezoidal"
+       }
+      },
+      "source": "rules",
+      "rules": [
+       "steel.truss.chord.area",
+       "steel.purlin.span"
+      ]
+     },
+     {
+      "label": "Pratt, flat L/15",
+      "spec": {
+       "kind": "generated",
+       "generator": "shed",
+       "params": {
+        "spanM": 45,
+        "bayM": 8.182,
+        "frames": 12,
+        "clearHeightM": 6,
+        "columnKind": "lattice",
+        "column": {
+         "widthM": 1.8,
+         "divisions": 6,
+         "lacing": "zigzag",
+         "fixedBase": false
+        },
+        "longitudinalBeams": true,
+        "roof": true,
+        "truss": {
+         "kind": "pratt",
+         "spanM": 45,
+         "endDepthM": 2.3,
+         "riseM": 4.5,
+         "depthM": 3,
+         "plateauM": 0,
+         "panelsPerHalf": 8,
+         "halfTruss": false,
+         "archCurve": "semiArch",
+         "webPattern": "pratt",
+         "subdivideDiagonals": false,
+         "chordContinuity": "frame",
+         "webContinuity": "truss"
+        },
+        "purlins": true,
+        "wallBracing": true,
+        "roofBracing": true,
+        "trussBracing": true,
+        "bracingBays": "end",
+        "fixedBase": true,
+        "crane": null,
+        "spans": 1
+       },
+       "profiles": {
+        "chord": "CF SHS 160x160x10",
+        "post": "CF SHS 140x140x4",
+        "diagonal": "CF SHS 140x140x4",
+        "beam": "IPE 200",
+        "purlin": "UPN 160",
+        "bracing": "RD 16"
+       },
+       "profilesGiven": [],
+       "replaced": [],
+       "gradeId": "iram-f24",
+       "deadLoad": 0.25,
+       "liveLoad": 0.96,
+       "tubeJoints": "perimeter"
+      },
+      "summary": "Shed of 45 m span, 12 frames every 8.182 m, 6 m clear height. Truss: Parallel chords, flat. Columns: Latticed. 1593 members.",
+      "members": 1593,
+      "call": {
+       "name": "create_shed",
+       "input": {
+        "span_m": 45,
+        "bay_m": 8.182,
+        "frames": 12,
+        "clear_height_m": 6,
+        "dead_load": 0.25,
+        "live_load": 0.96,
+        "truss": {
+         "kind": "pratt",
+         "web": "pratt",
+         "depth_m": 3,
+         "panels_per_half": 8
+        },
+        "profiles": {
+         "chord": "CF SHS 160x160x10",
+         "diagonal": "CF SHS 140x140x4",
+         "post": "CF SHS 140x140x4",
+         "purlin": "UPN 160"
+        },
+        "interpretation": "Pratt, flat L/15"
+       }
+      },
+      "source": "rules",
+      "rules": [
+       "steel.truss.chord.area",
+       "steel.purlin.span",
+       "steel.truss.flat.depth",
+       "steel.truss.panel"
+      ]
+     }
+    ],
+    "warnings": []
+   },
+   "optimized": [
+    {
+     "label": "Pratt, trapezoidal, 6.923 m",
+     "spec": {
+      "kind": "generated",
+      "generator": "shed",
+      "params": {
+       "spanM": 45,
+       "bayM": 6.923,
+       "frames": 14,
+       "clearHeightM": 6,
+       "columnKind": "lattice",
+       "column": {
+        "widthM": 1.8,
+        "divisions": 6,
+        "lacing": "zigzag",
+        "fixedBase": false
+       },
+       "longitudinalBeams": true,
+       "roof": true,
+       "truss": {
+        "kind": "trapezoidal",
+        "spanM": 45,
+        "endDepthM": 2.3,
+        "riseM": 4.5,
+        "depthM": 3.8,
+        "plateauM": 0,
+        "panelsPerHalf": 15,
+        "halfTruss": false,
+        "archCurve": "semiArch",
+        "webPattern": "pratt",
+        "subdivideDiagonals": false,
+        "chordContinuity": "frame",
+        "webContinuity": "truss"
+       },
+       "purlins": true,
+       "wallBracing": true,
+       "roofBracing": true,
+       "trussBracing": true,
+       "bracingBays": "end",
+       "fixedBase": true,
+       "crane": null,
+       "spans": 1
+      },
+      "profiles": {
+       "chord": "CF SHS 160x160x4",
+       "post": "CF SHS 70x70x3.5",
+       "diagonal": "CF SHS 70x70x3.5",
+       "beam": "IPE 200",
+       "purlin": "UPN 160",
+       "bracing": "RD 16"
+      },
+      "profilesGiven": [],
+      "replaced": [],
+      "gradeId": "iram-f24",
+      "deadLoad": 0.25,
+      "liveLoad": 0.96,
+      "tubeJoints": "perimeter"
+     },
+     "summary": "Shed of 45 m span, 14 frames every 6.923 m, 6 m clear height. Truss: Trapezoidal or triangular. Columns: Latticed. 2847 members.",
+     "members": 2847,
+     "call": {
+      "name": "create_shed",
+      "input": {
+       "span_m": 45,
+       "bay_m": 6.923,
+       "frames": 14,
+       "clear_height_m": 6,
+       "dead_load": 0.25,
+       "live_load": 0.96,
+       "truss": {
+        "kind": "trapezoidal",
+        "web": "pratt"
+       },
+       "profiles": {
+        "chord": "CF SHS 160x160x4",
+        "diagonal": "CF SHS 70x70x3.5",
+        "post": "CF SHS 70x70x3.5",
+        "purlin": "UPN 160"
+       },
+       "interpretation": "Pratt, trapezoidal, 6.923 m"
+      }
+     },
+     "source": "rules",
+     "rules": [
+      "steel.truss.chord.area",
+      "steel.purlin.span"
+     ]
+    },
+    {
+     "label": "Pratt, trapezoidal, 8.182 m",
+     "spec": {
+      "kind": "generated",
+      "generator": "shed",
+      "params": {
+       "spanM": 45,
+       "bayM": 8.182,
+       "frames": 12,
+       "clearHeightM": 6,
+       "columnKind": "lattice",
+       "column": {
+        "widthM": 1.8,
+        "divisions": 6,
+        "lacing": "zigzag",
+        "fixedBase": false
+       },
+       "longitudinalBeams": true,
+       "roof": true,
+       "truss": {
+        "kind": "trapezoidal",
+        "spanM": 45,
+        "endDepthM": 2.3,
+        "riseM": 4.5,
+        "depthM": 3.8,
+        "plateauM": 0,
+        "panelsPerHalf": 15,
+        "halfTruss": false,
+        "archCurve": "semiArch",
+        "webPattern": "pratt",
+        "subdivideDiagonals": false,
+        "chordContinuity": "frame",
+        "webContinuity": "truss"
+       },
+       "purlins": true,
+       "wallBracing": true,
+       "roofBracing": true,
+       "trussBracing": true,
+       "bracingBays": "end",
+       "fixedBase": true,
+       "crane": null,
+       "spans": 1
+      },
+      "profiles": {
+       "chord": "CF SHS 160x160x4",
+       "post": "CF SHS 70x70x3.5",
+       "diagonal": "CF SHS 70x70x3.5",
+       "beam": "IPE 200",
+       "purlin": "UPN 160",
+       "bracing": "RD 16"
+      },
+      "profilesGiven": [],
+      "replaced": [],
+      "gradeId": "iram-f24",
+      "deadLoad": 0.25,
+      "liveLoad": 0.96,
+      "tubeJoints": "perimeter"
+     },
+     "summary": "Shed of 45 m span, 12 frames every 8.182 m, 6 m clear height. Truss: Trapezoidal or triangular. Columns: Latticed. 2447 members.",
+     "members": 2447,
+     "call": {
+      "name": "create_shed",
+      "input": {
+       "span_m": 45,
+       "bay_m": 8.182,
+       "frames": 12,
+       "clear_height_m": 6,
+       "dead_load": 0.25,
+       "live_load": 0.96,
+       "truss": {
+        "kind": "trapezoidal",
+        "web": "pratt"
+       },
+       "profiles": {
+        "chord": "CF SHS 160x160x4",
+        "diagonal": "CF SHS 70x70x3.5",
+        "post": "CF SHS 70x70x3.5",
+        "purlin": "UPN 160"
+       },
+       "interpretation": "Pratt, trapezoidal, 8.182 m"
+      }
+     },
+     "source": "rules",
+     "rules": [
+      "steel.truss.chord.area",
+      "steel.purlin.span"
+     ]
+    }
+   ]
+  }
+ ]
+}
