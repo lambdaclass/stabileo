@@ -27,7 +27,7 @@ config :stabileo_auth, :admin_accounts, StabileoMarketing.AdminAccounts
 
 config :stabileo_marketing, Oban,
   repo: StabileoRepo.Repo,
-  queues: [ad_conversions: 1, ad_spend: 1, ai_payments: 1],
+  queues: [ad_conversions: 1, ad_spend: 1, ai_payments: 1, ai_costs: 2],
   plugins: [
     {Oban.Plugins.Pruner, max_age: 7 * 24 * 3600},
     {Oban.Plugins.Lifeline, rescue_after: :timer.minutes(30)},

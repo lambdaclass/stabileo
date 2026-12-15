@@ -31,6 +31,7 @@ defmodule StabileoAi.MixProject do
       {:stabileo_repo, in_umbrella: true},
       {:stabileo_utils, in_umbrella: true},
       {:stabileo_auth, in_umbrella: true},
+      {:stabileo_marketing, in_umbrella: true},
       {:phoenix, "~> 1.7"},
       {:jason, "~> 1.4"},
       {:oban, "~> 2.19"}

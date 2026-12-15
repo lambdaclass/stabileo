@@ -9,6 +9,7 @@ defmodule StabileoAi.Requests do
   require Logger
 
   alias StabileoAi.{Ledger, Pricing, RequestBody}
+  alias StabileoAi.Workers.GenerationCost
   alias StabileoRepo.{Features, Listing, Repo}
   alias StabileoRepo.Schemas.{Account, AiRequest}
   alias StabileoUtils.RateLimit
@@ -68,6 +69,7 @@ defmodule StabileoAi.Requests do
         status: status,
         provider_cost_micros: cost,
         charged_micros: Pricing.charge(cost, Features.ai_markup_percent()),
+        cost_status: if(match?({:ok, _}, usage), do: "reported"),
         duration_ms: duration_ms,
         finished_at: DateTime.utc_now()
       })
@@ -82,6 +84,103 @@ defmodule StabileoAi.Requests do
         {:error, reason} -> Repo.rollback(reason)
       end
     end)
+  end
+
+  @doc """
+  Keeps the generation id the stream named, as soon as it names it, so an answer cut later can
+  still be charged.
+  """
+  def note_generation(%AiRequest{id: id}, generation_id) when is_binary(generation_id) do
+    Repo.update_all(
+      from(r in AiRequest, where: r.id == ^id and is_nil(r.provider_request_id)),
+      set: [provider_request_id: generation_id]
+    )
+
+    :ok
+  end
+
+  @doc """
+  Closes a request whose answer ended without its cost: cut by the upstream's timeout, by the
+  caller hanging up or by a broken stream. With the generation id its cost is asked of OpenRouter
+  and charged when it comes (`StabileoAi.Workers.GenerationCost`); without one it is closed as
+  `missing`, uncharged, and logged.
+  """
+  def finish_cut(%AiRequest{} = request, status, generation_id, duration_ms) do
+    attrs = %{
+      status: status,
+      provider_request_id: generation_id,
+      cost_status: if(generation_id, do: "pending", else: "missing"),
+      duration_ms: duration_ms,
+      finished_at: DateTime.utc_now()
+    }
+
+    with {:ok, request} <- request |> AiRequest.finish_changeset(attrs) |> Repo.update() do
+      if generation_id do
+        {:ok, _job} = GenerationCost.enqueue(request.id)
+      else
+        Logger.warning("AI request #{request.id} cut without a generation id: cost missing")
+      end
+
+      {:ok, request}
+    end
+  end
+
+  @doc "The generation of a request still waiting for its cost, or nil."
+  def pending_generation(id) do
+    Repo.one(
+      from(r in AiRequest,
+        where: r.id == ^id and r.cost_status == "pending",
+        select: r.provider_request_id
+      )
+    )
+  end
+
+  @doc """
+  Charges a cut request the cost OpenRouter reported for its generation, plus the markup. Only a
+  request still pending is charged, under the account's lock, and the ledger keeps one usage entry
+  per request, so a generation is never charged twice.
+  """
+  def charge_generation(id, report) do
+    %AiRequest{account_id: account_id} = Repo.get!(AiRequest, id)
+
+    Repo.transaction(fn ->
+      balance = Ledger.lock(account_id)
+      request = Repo.one!(from(r in AiRequest, where: r.id == ^id, lock: "FOR UPDATE"))
+
+      case charge_pending(balance, request, report) do
+        {:ok, request} -> request
+        {:error, reason} -> Repo.rollback(reason)
+      end
+    end)
+  end
+
+  defp charge_pending(balance, %AiRequest{cost_status: "pending"} = request, report) do
+    {cost, counts} = Map.pop(report, :cost_micros)
+
+    attrs =
+      Map.merge(counts, %{
+        cost_status: "fetched",
+        provider_cost_micros: cost,
+        charged_micros: Pricing.charge(cost, Features.ai_markup_percent())
+      })
+
+    with {:ok, request} <- request |> AiRequest.cost_changeset(attrs) |> Repo.update(),
+         {:ok, _entry} <- charge(balance, request) do
+      {:ok, request}
+    end
+  end
+
+  defp charge_pending(_balance, request, _report), do: {:ok, request}
+
+  @doc "Marks a request whose cost OpenRouter never reported: left uncharged for staff to decide."
+  def cost_missing(id) do
+    {_count, rows} =
+      Repo.update_all(
+        from(r in AiRequest, where: r.id == ^id and r.cost_status == "pending", select: r),
+        set: [cost_status: "missing"]
+      )
+
+    {:ok, List.first(rows) || Repo.get!(AiRequest, id)}
   end
 
   defp charge(_balance, %AiRequest{charged_micros: 0}), do: {:ok, nil}
@@ -169,12 +268,13 @@ defmodule StabileoAi.Requests do
   def release(account_id) do
     now = DateTime.utc_now() |> DateTime.truncate(:second)
 
-    {released, _} =
-      Repo.update_all(in_flight(account_id),
+    {released, ids} =
+      Repo.update_all(from(r in in_flight(account_id), select: {r.id, r.provider_request_id}),
         set: [status: "cancelled", finished_at: now, updated_at: now]
       )
 
     if released > 0, do: Logger.info("released #{released} AI request(s) on request")
+    ask_cost(ids)
     {:ok, released}
   end
 
@@ -182,13 +282,30 @@ defmodule StabileoAi.Requests do
     cutoff = DateTime.utc_now() |> DateTime.add(-@stale_after_s)
     now = DateTime.utc_now() |> DateTime.truncate(:second)
 
-    {closed, _} =
+    {closed, ids} =
       Repo.update_all(
-        from(r in in_flight(account_id), where: r.inserted_at < ^cutoff),
+        from(r in in_flight(account_id),
+          where: r.inserted_at < ^cutoff,
+          select: {r.id, r.provider_request_id}
+        ),
         set: [status: "failed", finished_at: now, updated_at: now]
       )
 
     if closed > 0, do: Logger.warning("closed #{closed} AI request(s) left started")
+    ask_cost(ids)
+  end
+
+  # The process still streaming a released request may charge it after all; the job then skips it.
+  defp ask_cost(ids) do
+    for {id, generation_id} <- ids, is_binary(generation_id) do
+      Repo.update_all(from(r in AiRequest, where: r.id == ^id and is_nil(r.cost_status)),
+        set: [cost_status: "pending"]
+      )
+
+      {:ok, _job} = GenerationCost.enqueue(id)
+    end
+
+    :ok
   end
 
   defp in_flight(account_id) do

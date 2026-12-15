@@ -104,6 +104,50 @@ defmodule StabileoRepo.Schemas.AiRequestTest do
     assert updated.account_id == account.id
   end
 
+  test "a finished request may say where its cost came from, one of the known ways" do
+    account = Factory.insert(:account)
+    now = DateTime.utc_now()
+
+    for cost_status <- AiRequest.cost_statuses() do
+      changeset =
+        AiRequest.finish_changeset(started(account), %{
+          status: "failed",
+          finished_at: now,
+          cost_status: cost_status
+        })
+
+      assert changeset.valid?
+    end
+
+    changeset =
+      AiRequest.finish_changeset(started(account), %{
+        status: "failed",
+        finished_at: now,
+        cost_status: "guessed"
+      })
+
+    assert %{cost_status: ["is invalid"]} = errors_on(changeset)
+  end
+
+  test "the cost read after a cut requires its status and refuses negative counts" do
+    account = Factory.insert(:account)
+    changeset = AiRequest.cost_changeset(started(account), %{charged_micros: 10})
+    assert %{cost_status: ["can't be blank"]} = errors_on(changeset)
+
+    changeset =
+      AiRequest.cost_changeset(started(account), %{cost_status: "fetched", charged_micros: -1})
+
+    assert %{charged_micros: ["must be greater than or equal to 0"]} = errors_on(changeset)
+
+    {:ok, fetched} =
+      started(account)
+      |> AiRequest.cost_changeset(%{cost_status: "fetched", charged_micros: 6_000})
+      |> Repo.update()
+
+    assert Repo.get!(AiRequest, fetched.id).charged_micros == 6_000
+    assert Repo.get!(AiRequest, fetched.id).cost_status == "fetched"
+  end
+
   test "unknown key (user_id instead of account_id) is dropped by cast" do
     account = Factory.insert(:account)
 

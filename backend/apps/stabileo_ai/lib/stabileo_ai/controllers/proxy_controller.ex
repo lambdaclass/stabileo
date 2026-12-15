@@ -22,8 +22,10 @@ defmodule StabileoAi.Controllers.ProxyController do
 
       state = %{
         conn: conn,
+        request: started.request,
         status: nil,
         client_open?: true,
+        generation: nil,
         usage: Usage.new(started.stream?)
       }
 
@@ -58,9 +60,18 @@ defmodule StabileoAi.Controllers.ProxyController do
     do: state
 
   defp on_event({:data, data}, %{status: 200} = state),
-    do: forward(%{state | usage: Usage.feed(state.usage, data)}, data)
+    do: state |> read(data) |> note_generation() |> forward(data)
 
   defp on_event({:data, data}, state), do: forward(state, data)
+
+  defp read(state, data), do: %{state | usage: Usage.feed(state.usage, data)}
+
+  defp note_generation(%{generation: nil, usage: %{request_id: id}} = state) when is_binary(id) do
+    :ok = Requests.note_generation(state.request, id)
+    %{state | generation: id}
+  end
+
+  defp note_generation(state), do: state
 
   defp relayed_status(403), do: 400
 
@@ -80,9 +91,15 @@ defmodule StabileoAi.Controllers.ProxyController do
   end
 
   defp settle({:ok, %{status: 200} = state}, request, duration_ms) do
-    usage = Usage.result(state.usage)
-    if usage == :none, do: Logger.warning("AI request #{request.id} answered without usage")
-    close(request, final_status(state), usage, duration_ms)
+    case Usage.result(state.usage) do
+      :none ->
+        Logger.warning("AI request #{request.id} ended without usage: asking OpenRouter its cost")
+        close_cut(request, final_status(state), state, duration_ms)
+
+      usage ->
+        close(request, final_status(state), usage, duration_ms)
+    end
+
     state.conn
   end
 
@@ -107,12 +124,26 @@ defmodule StabileoAi.Controllers.ProxyController do
 
   defp settle({:error, reason, state}, request, duration_ms) do
     Logger.warning("AI request #{request.id} cut upstream: #{inspect(reason)}")
-    close(request, "failed", Usage.result(state.usage), duration_ms)
+
+    case Usage.result(state.usage) do
+      :none -> close_cut(request, "failed", state, duration_ms)
+      usage -> close(request, "failed", usage, duration_ms)
+    end
+
     state.conn
   end
 
   defp final_status(%{client_open?: false}), do: "cancelled"
   defp final_status(state), do: if(Usage.error?(state.usage), do: "failed", else: "completed")
+
+  defp close_cut(request, status, state, duration_ms) do
+    generation = state.generation || state.usage.request_id
+
+    case Requests.finish_cut(request, status, generation, duration_ms) do
+      {:ok, _request} -> :ok
+      {:error, reason} -> Logger.error("AI request #{request.id} not closed: #{inspect(reason)}")
+    end
+  end
 
   defp close(request, status, usage, duration_ms) do
     case Requests.finish(request, status, usage, duration_ms) do
