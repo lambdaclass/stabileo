@@ -11,7 +11,8 @@ No engine code is used:
   modes by subspace iteration (mass-orthonormalised Ritz vectors, Jacobi rotations), its static stiffness at the impact node, and the aircraft's impulse integrated with the
   same Newmark scheme (banded LDL^T of the effective stiffness).
 
-Values are written to ten significant digits, so the file regenerates identically on any platform's libm.
+Values are written to ten significant digits, so the file regenerates identically on any platform's libm, and sums
+run left to right (Python 3.12's sum() compensates, earlier versions do not).
 
 Usage: python3 -I research/case-studies/bazant-zhou-2002/reference.py
 """
@@ -27,6 +28,13 @@ PAPER = json.loads((HERE / "reference-results/paper-data.json").read_text())
 OUT = HERE / "reference-results/reference.json"
 P = PAPER["printed"]
 G = PAPER["g"]
+
+
+def total(values):
+    acc = 0.0
+    for v in values:
+        acc += v
+    return acc
 
 
 def half_unit(v):
@@ -142,8 +150,8 @@ def frame(case):
         t = [[0.0] * 6 for _ in range(6)]
         for o in (0, 3):
             t[o][o], t[o][o + 1], t[o + 1][o], t[o + 1][o + 1], t[o + 2][o + 2] = c, sn, -sn, c, 1.0
-        kg = [[sum(t[r][p] * kl[r][q2] * t[q2][q] for r in range(6) for q2 in range(6)) for q in range(6)] for p in range(6)]
-        mg = [[sum(t[r][p] * ml[r][q2] * t[q2][q] for r in range(6) for q2 in range(6)) for q in range(6)] for p in range(6)]
+        kg = [[total(t[r][p] * kl[r][q2] * t[q2][q] for r in range(6) for q2 in range(6)) for q in range(6)] for p in range(6)]
+        mg = [[total(t[r][p] * ml[r][q2] * t[q2][q] for r in range(6) for q2 in range(6)) for q in range(6)] for p in range(6)]
         dofs = [index[i] + d if i in index else None for d in range(3)] + [index[j] + d if j in index else None for d in range(3)]
         for p in range(6):
             for q in range(6):
@@ -206,8 +214,8 @@ def jacobi(a):
     a = [r[:] for r in a]
     v = [[1.0 if i == j else 0.0 for j in range(n)] for i in range(n)]
     for _ in range(100):
-        off = sum(a[i][j] * a[i][j] for i in range(n) for j in range(n) if i != j)
-        if off < 1e-30 * sum(a[i][i] * a[i][i] for i in range(n)):
+        off = total(a[i][j] * a[i][j] for i in range(n) for j in range(n) if i != j)
+        if off < 1e-30 * total(a[i][i] * a[i][i] for i in range(n)):
             break
         for p in range(n):
             for q in range(p + 1, n):
@@ -249,15 +257,15 @@ def modes(stiff, mass, band, count):
             w = v[:]
             for q in basis:
                 mq = times(mass, band, q)
-                d = sum(p * r for p, r in zip(w, mq))
+                d = total(p * r for p, r in zip(w, mq))
                 w = [p - d * r for p, r in zip(w, q)]
-            norm = math.sqrt(sum(p * r for p, r in zip(w, times(mass, band, w))))
+            norm = math.sqrt(total(p * r for p, r in zip(w, times(mass, band, w))))
             basis.append([p / norm for p in w])
         kb = [times(stiff, band, v) for v in basis]
-        kr = [[sum(p * q for p, q in zip(basis[i], kb[j])) for j in range(size)] for i in range(size)]
+        kr = [[total(p * q for p, q in zip(basis[i], kb[j])) for j in range(size)] for i in range(size)]
         lam, vec = jacobi(kr)
         order = sorted(range(size), key=lambda i: lam[i])
-        x = [[sum(vec[i][o] * basis[i][k] for i in range(size)) for k in range(n)] for o in order]
+        x = [[total(vec[i][o] * basis[i][k] for i in range(size)) for k in range(n)] for o in order]
         current = [lam[o] for o in order[:count]]
         if previous and max(abs(p - q) / p for p, q in zip(current, previous)) < 1e-14:
             break
