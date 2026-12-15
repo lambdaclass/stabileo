@@ -31,3 +31,35 @@ export const hu: Translations = {
 export const zh: Translations = {
   'steps.req.axialDistributed': '此逐步求解不考虑杆件上的分布轴向荷载。',
 };
+
+export const it: Translations = {
+  'steps.req.axialDistributed': 'Questo passo dopo passo non rappresenta i carichi assiali distribuiti sulle aste.',
+};
+
+export const nl: Translations = {
+  'steps.req.axialDistributed': 'Deze stap voor stap geeft geen verdeelde axiale belastingen op staven weer.',
+};
+
+export const ru: Translations = {
+  'steps.req.axialDistributed': 'Этот пошаговый расчёт не учитывает распределённые осевые нагрузки на стержнях.',
+};
+
+export const id: Translations = {
+  'steps.req.axialDistributed': 'Langkah demi langkah ini tidak merepresentasikan beban aksial terdistribusi pada batang.',
+};
+
+export const ja: Translations = {
+  'steps.req.axialDistributed': 'このステップごとの解説は、部材に分布する軸方向荷重を扱いません。',
+};
+
+export const vi: Translations = {
+  'steps.req.axialDistributed': 'Từng bước này không biểu diễn các tải dọc trục phân bố trên các thanh.',
+};
+
+export const ko: Translations = {
+  'steps.req.axialDistributed': '이 단계별 풀이는 부재에 작용하는 분포 축하중을 다루지 않습니다.',
+};
+
+export const pl: Translations = {
+  'steps.req.axialDistributed': 'Ten krok po kroku nie uwzględnia rozłożonych obciążeń osiowych na prętach.',
+};

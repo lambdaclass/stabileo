@@ -1,6 +1,8 @@
 import { axialStrainEnergy } from './strain-energy-label';
 import type { Translations } from '../../types';
 import course from '../course/ja';
+import { galerkinJa } from './galerkin';
+import { ja as axialLoadJa } from './axial-load';
 
 const stepsJa: Translations = {
   "steps.dsm.classification": "静的分類",
@@ -913,4 +915,4 @@ const stepsJa: Translations = {
   "steps.cuts.dia.M": "曲げモーメント M [kN·m]、引張側の繊維の側に描きます。",
 };
 
-export default { ...stepsJa, ...course };
+export default { ...stepsJa, ...galerkinJa, ...axialLoadJa, ...course };

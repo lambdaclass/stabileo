@@ -1,6 +1,8 @@
 import { axialStrainEnergy } from './strain-energy-label';
 import type { Translations } from '../../types';
 import course from '../course/id';
+import { galerkinId } from './galerkin';
+import { id as axialLoadId } from './axial-load';
 
 const stepsId: Translations = {
   "steps.dsm.classification": "Klasifikasi statis",
@@ -913,4 +915,4 @@ const stepsId: Translations = {
   "steps.cuts.dia.M": "Momen lentur M [kN·m], pada sisi serat yang tertarik.",
 };
 
-export default { ...stepsId, ...course };
+export default { ...stepsId, ...galerkinId, ...axialLoadId, ...course };
