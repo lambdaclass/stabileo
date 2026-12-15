@@ -246,7 +246,7 @@ impl PathProblem for ArcLength3D<'_> {
         let mut f_int = vec![0.0; n];
         let (mut k_t, mut trip_rows, mut trip_cols, mut trip_vals) =
             (Vec::new(), Vec::new(), Vec::new(), Vec::new());
-        if n >= SPARSE_THRESHOLD {
+        if self.ns >= SPARSE_THRESHOLD {
             assemble_corotational_3d_impl(
                 input,
                 dof_num,
@@ -546,16 +546,18 @@ mod tests {
 
     #[test]
     fn a_planar_model_follows_the_path_the_2d_solver_follows() {
-        let mut sparse = 0;
+        let (mut sparse, mut dense_under_many_restraints) = (0, 0);
         for (n, rise, element, load, ds, steps) in [
             (2, 0.3, "truss", (0.0, -1.0), 0.02, 60),
             (8, 0.3, "frame", (0.0, -1.0), 0.02, 60),
             (8, 0.0, "frame", (0.0, -1.0), 0.02, 30),
             (8, 0.6, "frame", (0.2, -1.0), 0.03, 60),
+            (12, 0.3, "frame", (0.0, -1.0), 0.02, 30),
             (30, 0.3, "frame", (0.0, -1.0), 0.02, 25),
         ] {
             let (plane, space) = planar(n, rise, element, load);
-            if DofNumbering::build_3d(&space).n_free >= SPARSE_THRESHOLD { sparse += 1; }
+            let dofs = DofNumbering::build_3d(&space);
+            if dofs.n_free >= SPARSE_THRESHOLD { sparse += 1; } else if dofs.n_total >= SPARSE_THRESHOLD { dense_under_many_restraints += 1; }
             let reference = solve_arc_length(&flat(plane, steps, ds)).unwrap();
             let followed = solve_arc_length_3d(&asked(space, steps, ds)).unwrap();
             assert!(reference.converged && followed.converged, "{element}, {n} members");
@@ -571,7 +573,7 @@ mod tests {
                 }
             }
         }
-        assert!(sparse >= 1);
+        assert!(sparse >= 1 && dense_under_many_restraints >= 1);
     }
 
     fn lee_input() -> (ArcLengthInput3D, serde_json::Value) {
