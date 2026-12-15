@@ -33,6 +33,17 @@
   }
 
   const needsAi = $derived(files.some((f) => planFileKind(f) !== 'dxf'));
+  let startedAt = $state(0);
+  let now = $state(0);
+  $effect(() => {
+    if (!progress) { startedAt = 0; return; }
+    if (!startedAt) startedAt = Date.now();
+    now = Date.now();
+    const tick = setInterval(() => (now = Date.now()), 1000);
+    return () => clearInterval(tick);
+  });
+  const elapsed = $derived(startedAt ? Math.max(0, Math.round((now - startedAt) / 1000)) : 0);
+  const share = $derived(progress && progress.total ? progress.done / progress.total : 0);
   const kb = (n: number) => (n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} kB`);
 </script>
 
@@ -83,9 +94,27 @@
 
   <div class="actions">
     {#if progress}
-      <div class="progress" role="status" data-testid="plan-load-progress">
-        <span class="spinner" aria-hidden="true"></span>
-        <span>{tp('planRead.load.reading', { done: Math.min(progress.done + 1, progress.total), total: progress.total, sheet: progress.sheet })}</span>
+      <div class="progress" role="status" aria-live="polite" data-testid="plan-load-progress">
+        <div class="bar" aria-hidden="true"><span style:width={`${Math.max(4, share * 100)}%`} class:busy={share < 1}></span></div>
+        <div class="head">
+          <span>{tp('planRead.load.reading', { done: Math.min(progress.done + 1, progress.total), total: progress.total, sheet: progress.sheet })}</span>
+          <span class="time">{tp('planRead.load.elapsed', { s: elapsed })}</span>
+        </div>
+        <ul class="sheets">
+          {#each progress.sheets as s, i (i)}
+            <li class={`st-${s.state}`} data-testid="plan-load-sheet">
+              {#if s.state === 'done'}<span class="mark" aria-hidden="true">✓</span>
+              {:else if s.state === 'failed'}<span class="mark bad" aria-hidden="true">!</span>
+              {:else if s.state === 'waiting'}<span class="mark dim" aria-hidden="true">·</span>
+              {:else}<span class="spinner" aria-hidden="true"></span>{/if}
+              <span class="sname">{s.name}</span>
+              <span class="sstate">{t(`planRead.load.state.${s.state}`)}</span>
+              {#if s.counts && (s.state === 'writing' || s.state === 'done')}<span class="counts">{tp('planRead.load.counts', s.counts)}</span>{/if}
+              {#if s.error}<span class="serr" role="alert">{s.error}</span>{/if}
+            </li>
+          {/each}
+        </ul>
+        <p class="pk-hint">{t('planRead.load.typical')}</p>
       </div>
       <button type="button" class="pk-btn" onclick={onCancel}>{t('planRead.load.cancel')}</button>
     {:else}
@@ -110,9 +139,24 @@
   .size { color: var(--st-text-3); font-size: 0.64rem; }
   .brief { display: flex; flex-direction: column; gap: 0.25rem; }
   .brief textarea { resize: vertical; font: inherit; font-size: 0.74rem; padding: 0.45rem 0.55rem; background: var(--st-surface); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); }
-  .actions { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+  .actions { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; }
   .actions .pk-hint { flex: 1; }
-  .progress { display: flex; align-items: center; gap: 0.5rem; font-size: 0.72rem; color: var(--st-text-2); flex: 1; min-width: 0; }
+  .progress { display: flex; flex-direction: column; gap: 0.45rem; font-size: 0.72rem; color: var(--st-text-2); flex: 1; min-width: 0; }
+  .progress .head { display: flex; justify-content: space-between; gap: 0.5rem; }
+  .progress .time { font-family: var(--st-mono); color: var(--st-text-3); }
+  .bar { height: 4px; border-radius: 2px; background: var(--st-hair); overflow: hidden; }
+  .bar span { display: block; height: 100%; background: var(--st-accent); transition: width 0.4s ease; }
+  .bar span.busy { background: linear-gradient(90deg, var(--st-accent), color-mix(in srgb, var(--st-accent) 45%, transparent), var(--st-accent)); background-size: 200% 100%; animation: flow 1.4s linear infinite; }
+  @keyframes flow { to { background-position: -200% 0; } }
+  .sheets { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+  .sheets li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; padding: 0.3rem 0.5rem; border: 1px solid var(--st-hair); border-radius: var(--st-radius); background: var(--st-surface); }
+  .sname { flex: 1; min-width: 8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--st-text); }
+  .sstate { color: var(--st-text-2); }
+  .counts { width: 100%; padding-left: 1.4rem; font-family: var(--st-mono); font-size: 0.64rem; color: var(--st-text-3); }
+  .serr { width: 100%; padding-left: 1.4rem; color: var(--st-danger); }
+  .mark { width: 14px; text-align: center; color: var(--st-ok); font-weight: 600; flex: none; }
+  .mark.bad { color: var(--st-danger); }
+  .mark.dim { color: var(--st-text-3); }
   .spinner { width: 14px; height: 14px; border: 2px solid var(--st-hair-strong); border-top-color: var(--st-accent); border-radius: 50%; animation: spin 0.8s linear infinite; flex: none; }
   @keyframes spin { to { transform: rotate(360deg); } }
 </style>

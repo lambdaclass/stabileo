@@ -21,7 +21,14 @@ export function planFileKind(file: File): PlanFileKind | null {
   return null;
 }
 
-export interface IngestProgress { done: number; total: number; sheet: string }
+export type SheetState = 'waiting' | 'reading' | 'looking' | 'writing' | 'done' | 'failed';
+export interface SheetProgress { name: string; state: SheetState; counts?: { walls: number; rooms: number; openings: number; regions: number }; error?: string }
+export interface IngestProgress { done: number; total: number; sheet: string; sheets: SheetProgress[] }
+
+const listLength = (v: unknown, k: string) => {
+  const x = v && typeof v === 'object' ? (v as Record<string, unknown>)[k] : undefined;
+  return Array.isArray(x) ? x.length : 0;
+};
 export interface IngestResult { reading: PlanReading; tokens: number; aiCalls: number }
 
 const base64Of = (dataUrl: string) => dataUrl.slice(dataUrl.indexOf(',') + 1);
@@ -62,20 +69,34 @@ export async function readPlanFiles(
   let tokens = 0, aiCalls = 0, done = 0;
   const sheets: PlanSheet[] = jobs.map((j) => j.sheet);
   const pending = jobs.flatMap((job, k) => (job.image && opts.useAi ? [k] : []));
-  opts.onProgress?.({ done: 0, total: jobs.length, sheet: jobs[pending[0] ?? 0]?.sheet.name ?? '' });
+  const states: SheetProgress[] = jobs.map((j, k) => ({ name: j.sheet.name, state: pending.includes(k) ? 'waiting' : j.sheet.flags.some((f) => f.text.startsWith('planRead.flag.unreadable')) ? 'failed' : 'done' }));
+  const report = (sheet: string) => opts.onProgress?.({ done, total: pending.length, sheet, sheets: states.map((s) => ({ ...s })) });
+  report(jobs[pending[0] ?? 0]?.sheet.name ?? '');
   const readOne = async (k: number) => {
     const job = jobs[k]!;
+    states[k] = { ...states[k]!, state: 'looking' };
+    report(job.sheet.name);
     try {
-      const { raw, meta } = await readPlanImage(job.image!, job.hint, opts.locale, opts.brief, opts.signal);
+      const { raw, meta } = await readPlanImage(job.image!, job.hint, opts.locale, opts.brief, opts.signal, (p) => {
+        const input = p.input;
+        states[k] = {
+          ...states[k]!,
+          state: p.phase === 'writing' ? 'writing' : 'looking',
+          ...(input !== undefined ? { counts: { walls: listLength(input, 'walls'), rooms: listLength(input, 'rooms'), openings: listLength(input, 'openings'), regions: listLength(input, 'regions') } } : {}),
+        };
+        report(job.sheet.name);
+      });
       tokens += meta.inputTokens + meta.outputTokens;
       aiCalls++;
       sheets[k] = job.raster ? aiOverDxf(job.sheet, raw, job.raster) : applyVisionReading(job.sheet, raw);
+      states[k] = { ...states[k]!, state: 'done' };
     } catch (e) {
       if ((e as Error)?.name === 'AbortError' || opts.signal?.aborted) throw e;
       sheets[k] = { ...job.sheet, flags: [...job.sheet.flags, { id: newId('f'), text: flagText('planRead.flag.readFailed', (e as Error)?.message ?? ''), itemIds: [], resolved: false }] };
+      states[k] = { ...states[k]!, state: 'failed', error: (e as Error)?.message ?? '' };
     }
     done++;
-    opts.onProgress?.({ done, total: pending.length, sheet: job.sheet.name });
+    report(job.sheet.name);
   };
   const queue = [...pending];
   await Promise.all(Array.from({ length: Math.min(READ_CONCURRENCY, queue.length) }, async () => {

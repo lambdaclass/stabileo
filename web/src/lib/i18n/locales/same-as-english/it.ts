@@ -423,5 +423,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "ai.as.storeysValue",
   "ai.as.base",
   'planRead.beta',
+  'planRead.load.elapsed',
   'planRead.lv.repeats',
 ];

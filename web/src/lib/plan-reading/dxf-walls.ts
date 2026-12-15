@@ -87,3 +87,78 @@ export function wallsFromFaces(segs: readonly FaceSeg[], o: FaceOptions = FACE_D
   });
   return { walls, leftover, pairedShare: total > 0 ? pairedLen / total : 0 };
 }
+
+export interface GapOpening { a: Pt; b: Pt; kind: 'door' | 'window'; certainty: 'read' | 'inferred' | 'uncertain' }
+
+const OPENING_MIN_M = 0.5;
+const OPENING_MAX_M = 3.5;
+const LINE_TOL_M = 0.05;
+const ARC_FIT_M = 0.25;
+const EDGE_M = 0.6;
+const SWING_TOL_DEG = 25;
+
+const segDist = (p: Pt, a: Pt, b: Pt): number => {
+  const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy;
+  const t = L2 > 0 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2)) : 0;
+  return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
+};
+
+/**
+ * The openings a drawing leaves as gaps in a wall line, whatever layer their symbol is on: between
+ * two pieces of one wall, a door where a swing arc of the gap's width starts at one side, a window on
+ * the outline of the building, and an opening of unknown kind, to check, inside it.
+ */
+export function gapOpenings(walls: ReadonlyArray<{ a: Pt; b: Pt }>, arcs: ReadonlyArray<{ c: Pt; r: number; sweepDeg: number }>): GapOpening[] {
+  const lines = new Map<string, Array<{ u: Pt; o: number; lo: number; hi: number }>>();
+  for (const w of walls) {
+    const L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]);
+    if (L < 1e-6) continue;
+    let u: Pt = [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L];
+    if (u[0] < -1e-9 || (Math.abs(u[0]) <= 1e-9 && u[1] < 0)) u = [-u[0], -u[1]];
+    const o = -u[1] * w.a[0] + u[0] * w.a[1];
+    const key = `${Math.round((Math.atan2(u[1], u[0]) * 180) / Math.PI)}|${Math.round(o / LINE_TOL_M)}`;
+    const ta = u[0] * w.a[0] + u[1] * w.a[1], tb = u[0] * w.b[0] + u[1] * w.b[1];
+    (lines.get(key) ?? lines.set(key, []).get(key)!).push({ u, o, lo: Math.min(ta, tb), hi: Math.max(ta, tb) });
+  }
+  const whole: Array<{ a: Pt; b: Pt }> = [];
+  for (const runs of lines.values()) {
+    runs.sort((p, q) => p.lo - q.lo);
+    let cur = { ...runs[0]! };
+    const push = () => whole.push({ a: [cur.u[0] * cur.lo - cur.u[1] * cur.o, cur.u[1] * cur.lo + cur.u[0] * cur.o], b: [cur.u[0] * cur.hi - cur.u[1] * cur.o, cur.u[1] * cur.hi + cur.u[0] * cur.o] });
+    for (const r of runs.slice(1)) {
+      if (r.lo - cur.hi <= OPENING_MAX_M) cur.hi = Math.max(cur.hi, r.hi);
+      else { push(); cur = { ...r }; }
+    }
+    push();
+  }
+  const hits = (from: Pt, dir: Pt) => whole.some((w) => {
+    const ex = w.b[0] - w.a[0], ey = w.b[1] - w.a[1];
+    const den = dir[0] * ey - dir[1] * ex;
+    if (Math.abs(den) < 1e-9) return false;
+    const qx = w.a[0] - from[0], qy = w.a[1] - from[1];
+    const t = (qx * ey - qy * ex) / den, u = (qx * dir[1] - qy * dir[0]) / den;
+    return t > EDGE_M && u >= 0 && u <= 1;
+  });
+  const out: GapOpening[] = [];
+  for (const runs of lines.values()) {
+    runs.sort((p, q) => p.lo - q.lo);
+    let reach = runs[0]!;
+    for (const r of runs.slice(1)) {
+      const gap = r.lo - reach.hi;
+      if (gap >= OPENING_MIN_M && gap <= OPENING_MAX_M) {
+        const at = (t: number): Pt => [r.u[0] * t - r.u[1] * r.o, r.u[1] * t + r.u[0] * r.o];
+        const a = at(reach.hi), b = at(r.lo);
+        const mid: Pt = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        const crossed = walls.some((w) => segDist(mid, w.a, w.b) < gap / 2 - 1e-6);
+        if (!crossed) {
+          const swing = arcs.some((c) => Math.abs(c.r - gap) <= ARC_FIT_M && Math.abs(c.sweepDeg - 90) <= SWING_TOL_DEG && Math.min(Math.hypot(c.c[0] - a[0], c.c[1] - a[1]), Math.hypot(c.c[0] - b[0], c.c[1] - b[1])) <= ARC_FIT_M);
+          const n: Pt = [-r.u[1], r.u[0]];
+          const facade = !hits(mid, n) || !hits(mid, [-n[0], -n[1]]);
+          out.push(swing ? { a, b, kind: 'door', certainty: 'read' } : facade ? { a, b, kind: 'window', certainty: 'inferred' } : { a, b, kind: 'door', certainty: 'uncertain' });
+        }
+      }
+      if (r.hi > reach.hi) reach = r;
+    }
+  }
+  return out;
+}

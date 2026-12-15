@@ -83,6 +83,8 @@
   let cw = $state(1000), ch = $state(700);
   /** View units per screen pixel, with the viewBox fitted inside the element as `meet` does. */
   const px = $derived(Math.max(box.w / Math.max(1, cw), box.h / Math.max(1, ch)));
+  /** A label's halo, screen pixels: in the drawing's units, as a CSS width would be, it covers metres of the drawing. */
+  const HALO = 2.5;
 
   function pointsOf(it: PlanItem): Pt[] {
     if ('outline' in it) return it.outline;
@@ -289,8 +291,8 @@
       />
       {#if r.kind === 'room' || r.kind === 'stair' || r.kind === 'elevator'}
         {@const c = toView(centroid(r.outline))}
-        <text x={c[0]} y={c[1]} font-size={12 * px} text-anchor="middle" class="pr-label">{r.name ?? t(`planRead.kind.${r.kind}`)}</text>
-        {#if r.kind === 'room' && k}<text x={c[0]} y={c[1] + 14 * px} font-size={10 * px} text-anchor="middle" class="pr-sub">{m2(r)}</text>{/if}
+        <text x={c[0]} y={c[1]} font-size={12 * px} text-anchor="middle" class="pr-label" stroke-width={HALO * px}>{r.name ?? t(`planRead.kind.${r.kind}`)}</text>
+        {#if r.kind === 'room' && k}<text x={c[0]} y={c[1] + 14 * px} font-size={10 * px} text-anchor="middle" class="pr-sub" stroke-width={HALO * px}>{m2(r)}</text>{/if}
       {/if}
       {#if r.kind === 'elevator'}
         {@const b = bbox(r.outline.map(toView))}
@@ -305,21 +307,24 @@
         {@const a = toView(it.a)}{@const b = toView(it.b)}
         <line data-pick x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]}
           stroke={selected.has(it.id) ? 'var(--st-selected)' : it.bearing === 'bearing' ? 'var(--st-text)' : it.certainty === 'uncertain' ? 'var(--st-warn)' : 'var(--st-interactive)'}
-          stroke-width={(it.bearing === 'bearing' ? 5 : 3) * px} stroke-linecap="round" />
+          stroke-width={(it.bearing === 'bearing' ? 5 : 3) * px} stroke-linecap="round" stroke-opacity={view === 'overlay' && !selected.has(it.id) ? 0.7 : 1} />
       {:else if it.kind === 'door' || it.kind === 'window'}
         {@const a = toView(it.a)}{@const b = toView(it.b)}
-        <line data-pick x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={selected.has(it.id) ? 'var(--st-selected)' : 'var(--st-value)'} stroke-width={4 * px} stroke-dasharray={it.kind === 'window' ? `${2 * px} ${2 * px}` : undefined} />
+        <line data-pick x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]}
+          stroke={selected.has(it.id) ? 'var(--st-selected)' : it.certainty === 'uncertain' ? 'var(--st-warn)' : it.kind === 'door' ? 'var(--st-value)' : 'var(--st-interactive)'}
+          stroke-width={(it.kind === 'door' ? 3 : 2) * px}
+          stroke-dasharray={it.kind === 'window' || it.certainty === 'uncertain' ? `${4 * px} ${3 * px}` : undefined} />
       {:else if it.kind === 'column'}
         {@const c = toView(it.at)}
         <rect data-pick x={c[0] - 5 * px} y={c[1] - 5 * px} width={10 * px} height={10 * px} fill={selected.has(it.id) ? 'var(--st-selected)' : 'var(--st-text)'} />
       {:else if it.kind === 'dimension'}
         {@const a = toView(it.a)}{@const b = toView(it.b)}
         <line data-pick x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={selected.has(it.id) ? 'var(--st-selected)' : 'var(--st-warn)'} stroke-width={px} />
-        <text x={(a[0] + b[0]) / 2} y={(a[1] + b[1]) / 2 - 4 * px} font-size={10 * px} text-anchor="middle" class="pr-dim">{it.valueM.toLocaleString(i18n.locale)} m</text>
+        <text x={(a[0] + b[0]) / 2} y={(a[1] + b[1]) / 2 - 4 * px} font-size={10 * px} text-anchor="middle" class="pr-dim" stroke-width={HALO * px}>{it.valueM.toLocaleString(i18n.locale)} m</text>
       {:else if it.kind === 'grid'}
         {@const a = toView(it.a)}{@const b = toView(it.b)}
-        <line data-pick x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="var(--st-text-3)" stroke-width={px} stroke-dasharray={`${12 * px} ${4 * px} ${2 * px} ${4 * px}`} />
-        {#if it.label}<text x={a[0]} y={a[1]} font-size={11 * px} class="pr-sub">{it.label}</text>{/if}
+        <line data-pick x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="var(--st-text-3)" stroke-opacity="0.45" stroke-width={px} stroke-dasharray={`${12 * px} ${4 * px} ${2 * px} ${4 * px}`} />
+        {#if it.label}<text x={a[0]} y={a[1]} font-size={11 * px} class="pr-sub" stroke-width={HALO * px}>{it.label}</text>{/if}
       {/if}
     {/if}
   {/each}
@@ -338,7 +343,7 @@
     {@const pts = [...draft, ...(hover ? [hover] : [])]}
     <polyline points={pts.map((p) => p.join(',')).join(' ')} fill="none" stroke="var(--st-accent)" stroke-width={2 * px} stroke-dasharray={`${5 * px} ${3 * px}`} />
     {#if hover && (tool === 'wall' || tool === 'calibrate') && k}
-      <text x={hover[0] + 8 * px} y={hover[1] - 8 * px} font-size={11 * px} class="pr-dim">{metres(fromView(draft[0]!), fromView(hover))}</text>
+      <text x={hover[0] + 8 * px} y={hover[1] - 8 * px} font-size={11 * px} class="pr-dim" stroke-width={HALO * px}>{metres(fromView(draft[0]!), fromView(hover))}</text>
     {/if}
     {#each draft as p, i (i)}<circle cx={p[0]} cy={p[1]} r={3 * px} fill="var(--st-accent)" />{/each}
   {/if}
@@ -351,9 +356,9 @@
   .pr-canvas { width: 100%; height: 100%; display: block; background: var(--st-surface-2); touch-action: none; user-select: none; cursor: grab; }
   .pr-canvas.drawing { cursor: crosshair; }
   .pr-canvas :global(.sel) { filter: drop-shadow(0 0 2px var(--st-selected)); }
-  .pr-label { fill: var(--st-text); font-family: inherit; font-weight: 600; pointer-events: none; paint-order: stroke; stroke: var(--st-surface-2); stroke-width: 3px; stroke-linejoin: round; }
-  .pr-sub { fill: var(--st-text-2); font-family: inherit; pointer-events: none; paint-order: stroke; stroke: var(--st-surface-2); stroke-width: 3px; }
-  .pr-dim { fill: var(--st-warn); font-family: var(--st-mono); pointer-events: none; paint-order: stroke; stroke: var(--st-surface-2); stroke-width: 3px; }
+  .pr-label { fill: var(--st-text); font-family: inherit; font-weight: 600; pointer-events: none; paint-order: stroke; stroke: var(--st-surface-2); stroke-linejoin: round; }
+  .pr-sub { fill: var(--st-text-2); font-family: inherit; pointer-events: none; paint-order: stroke; stroke: var(--st-surface-2); stroke-linejoin: round; }
+  .pr-dim { fill: var(--st-warn); font-family: var(--st-mono); pointer-events: none; paint-order: stroke; stroke: var(--st-surface-2); stroke-linejoin: round; }
   .pr-handle { fill: var(--st-surface); stroke: var(--st-selected); stroke-width: 2px; vector-effect: non-scaling-stroke; cursor: move; }
   .pr-zoom-hint { position: absolute; left: 10px; bottom: 8px; font-size: 0.62rem; color: var(--st-text-3); pointer-events: none; }
 </style>

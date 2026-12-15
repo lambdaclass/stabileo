@@ -5,7 +5,7 @@ import { cadSegments } from '../model/underlay';
 import { drawingUnit } from '../pro/ai-building/dxf-template';
 import { area, bbox, centroid, dist, mergeCollinearWalls, pointInPolygon, scaleFromDimensions, straightenWalls } from './geometry';
 import { roomsFromWalls } from './rooms';
-import { wallsFromFaces, type FaceSeg } from './dxf-walls';
+import { gapOpenings, wallsFromFaces, type FaceSeg } from './dxf-walls';
 import type { CadDocument } from '../cad/types';
 import { newId } from './ops';
 import { ROOM_USES, type Certainty, type PlanFlag, type OpeningItem, type PlanItem, type PlanSheet, type Pt, type RegionItem, type RoomUse, type WallItem } from './types';
@@ -69,8 +69,10 @@ export function readDxf(text: string, name: string): { sheet: PlanSheet; texts: 
   const box = core ? { minX: core.minX * k, minY: core.minY * k, maxX: core.maxX * k, maxY: core.maxY * k } : null;
   const { segments } = cadSegments(doc, unit, undefined, { box });
   const items: PlanItem[] = [];
-  const walls = dxfWalls(doc, new Set(mappings.filter((m) => m.role === 'wall').map((m) => m.layer)), CAD_UNIT_SCALE[unit]);
-  items.push(...walls, ...dxfStairs(doc, CAD_UNIT_SCALE[unit]));
+  const walls = dxfWalls(doc, new Set(mappings.filter((m) => m.role === 'wall').map((m) => m.layer)), k);
+  const arcs = doc.entities.flatMap((e) => (e.kind === 'arc' ? [{ c: [e.center.x * k, e.center.y * k] as Pt, r: e.r * k, sweepDeg: ((((e.endAngle - e.startAngle) * 180) / Math.PI) % 360 + 360) % 360 }] : []));
+  const openings = gapOpenings(walls, arcs).map((o): OpeningItem => ({ id: newId('o'), kind: o.kind, a: o.a, b: o.b, certainty: o.certainty, source: 'code' }));
+  items.push(...walls, ...openings, ...dxfStairs(doc, k));
   for (const c of plan.columns) items.push({ id: newId('c'), kind: 'column', at: [c.at.x, c.at.y], ...(c.b ? { bM: c.b } : {}), ...(c.h ? { hM: c.h } : {}), ...(c.mark ? { label: c.mark } : {}), certainty: 'read', source: 'code' });
   for (const g of plan.gridLines) items.push({ id: newId('g'), kind: 'grid', a: [g.a.x, g.a.y], b: [g.b.x, g.b.y], certainty: 'read', source: 'code' });
   for (const o of plan.openings) items.push({ id: newId('v'), kind: 'void', outline: o.outline.map((p) => [p.x, p.y] as Pt), certainty: 'read', source: 'code' });
@@ -83,7 +85,7 @@ export function readDxf(text: string, name: string): { sheet: PlanSheet; texts: 
   };
   sheet = withRooms(sheet, labels, 1);
   if (!items.some((i) => i.kind === 'wall')) sheet.flags.push(flag('planRead.flag.noWallsDxf'));
-  const texts = doc.entities.flatMap((e) => (e.kind === 'text' && e.value.trim() ? [{ at: [e.at.x * CAD_UNIT_SCALE[unit], e.at.y * CAD_UNIT_SCALE[unit]] as Pt, value: e.value.trim() }] : []));
+  const texts = doc.entities.flatMap((e) => (e.kind === 'text' && e.value.trim() ? [{ at: [e.at.x * k, e.at.y * k] as Pt, value: e.value.trim() }] : []));
   return { sheet, texts };
 }
 
