@@ -41,7 +41,7 @@ defmodule StabileoAi.Controllers.ProxyControllerTest do
     do:
       Repo.all(from(e in AiLedgerEntry, where: e.account_id == ^account.id and e.kind == "usage"))
 
-  test "relays OpenRouter's answer unchanged and charges its cost, a token worth a cent", %{
+  test "relays OpenRouter's answer unchanged and charges its cost plus the 50 % markup", %{
     account: account,
     token: token
   } do
@@ -65,16 +65,16 @@ defmodule StabileoAi.Controllers.ProxyControllerTest do
     assert row.input_tokens == 1_000
     assert row.output_tokens == 500
     assert row.provider_cost_micros == 14_000
-    assert row.charged_micros == 14_000
+    assert row.charged_micros == 21_000
     assert row.provider_request_id == "gen-9"
 
     assert [entry] = usage_entries(account)
-    assert entry.amount_micros == -14_000
-    assert Ledger.balance(account.id) == 986_000
+    assert entry.amount_micros == -21_000
+    assert Ledger.balance(account.id) == 979_000
   end
 
-  test "charges by the token value staff set", %{account: account, token: token} do
-    {:ok, _} = Features.set_ai_token_value_micros(8_000)
+  test "charges by the markup staff set", %{account: account, token: token} do
+    {:ok, _} = Features.set_ai_markup_percent(25)
     UpstreamStub.stub({:ok, 200, "application/json", [@answer]})
 
     request(:post, @path, @chat, token)
@@ -104,7 +104,7 @@ defmodule StabileoAi.Controllers.ProxyControllerTest do
 
     row = request_row(account)
     assert row.status == "completed"
-    assert row.charged_micros == 14_000
+    assert row.charged_micros == 21_000
     assert row.provider_request_id == "gen-7"
     assert length(usage_entries(account)) == 1
   end
@@ -231,7 +231,7 @@ defmodule StabileoAi.Controllers.ProxyControllerTest do
 
     row = request_row(account)
     assert row.status == "failed"
-    assert row.charged_micros == 14_000
+    assert row.charged_micros == 21_000
   end
 
   test "no balance answers 402 and never calls OpenRouter", %{token: _token} do

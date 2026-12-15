@@ -3,24 +3,21 @@
   import { t, tp } from '../lib/i18n';
   import { TOKEN_MICROS, formatTokens } from '../lib/ai/balance-format';
 
-  let valueDraft = $state<number | null>(null);
+  let markupDraft = $state<number | null>(null);
   let grantDraft = $state<number | null>(null);
 
-  // What a token is worth at OpenRouter, in cents: the person pays one.
-  const savedMicros = $derived(adminSettings.number('ai_token_value_micros') || TOKEN_MICROS);
-  const valueCents = $derived(valueDraft ?? savedMicros / TOKEN_MICROS);
-  const valueMicros = $derived(Math.round(valueCents * TOKEN_MICROS));
-  const valueValid = $derived(Number.isFinite(valueCents) && valueMicros >= 1_000 && valueMicros <= 10_000);
-  const savedCents = $derived(savedMicros / TOKEN_MICROS);
+  const savedMarkup = $derived(adminSettings.number('ai_markup_percent'));
+  const markup = $derived(markupDraft ?? savedMarkup);
+  const markupValid = $derived(Number.isInteger(markup) && markup >= 0 && markup <= 500);
   const grantTokens = $derived(grantDraft ?? adminSettings.number('ai_signup_grant_micros') / TOKEN_MICROS);
   const grantMicros = $derived(Math.round(grantTokens * TOKEN_MICROS));
   const grantValid = $derived(Number.isFinite(grantTokens) && Number.isInteger(grantTokens) && grantMicros >= 0 && grantMicros <= 100_000_000);
   const on = $derived(adminSettings.flag('ai_service_enabled'));
   const purchasesOn = $derived(adminSettings.flag('ai_purchases_enabled'));
 
-  async function saveValue() {
-    if (!valueValid || valueDraft === null) return;
-    if (await adminSettings.setNumber('ai_token_value_micros', valueMicros)) valueDraft = null;
+  async function saveMarkup() {
+    if (!markupValid || markupDraft === null) return;
+    if (await adminSettings.setNumber('ai_markup_percent', markupDraft)) markupDraft = null;
   }
 
   async function saveGrant() {
@@ -60,19 +57,21 @@
   <p class="adm-help">{t('admin.settings.aiPurchasesHelp')}</p>
 
   <label class="adm-limit">
-    <span>{t('admin.settings.aiTokenValue')}</span>
-    <input
-      type="number" min="0.1" max="1" step="0.01" value={valueCents}
-      oninput={(e) => (valueDraft = Number(e.currentTarget.value))}
-      disabled={adminSettings.saving}
-      aria-invalid={!valueValid}
-      data-testid="admin-settings-ai-token-value"
-    />
-    <button type="button" class="adm-btn" onclick={saveValue} disabled={valueDraft === null || !valueValid || adminSettings.saving} data-testid="admin-settings-ai-token-value-save">
+    <span>{t('admin.settings.aiMarkup')}</span>
+    <span class="adm-percent">
+      <input
+        type="number" min="0" max="500" step="1" value={markup}
+        oninput={(e) => (markupDraft = Number(e.currentTarget.value))}
+        disabled={adminSettings.saving}
+        aria-invalid={!markupValid}
+        data-testid="admin-settings-ai-markup"
+      />%
+    </span>
+    <button type="button" class="adm-btn" onclick={saveMarkup} disabled={markupDraft === null || !markupValid || adminSettings.saving} data-testid="admin-settings-ai-markup-save">
       {t('admin.settings.saveLimit')}
     </button>
   </label>
-  <p class="adm-help">{tp('admin.settings.aiTokenValueHelp', { value: savedCents.toLocaleString('en', { maximumFractionDigits: 2 }), margin: Math.round((1 - savedCents) * 100) })}</p>
+  <p class="adm-help" data-testid="admin-settings-ai-markup-help">{tp('admin.settings.aiMarkupHelp', { n: savedMarkup, tokens: ((100 + savedMarkup) / 100).toLocaleString('en', { maximumFractionDigits: 2 }) })}</p>
 
   <label class="adm-limit">
     <span>{t('admin.settings.aiSignupGrant')}</span>
@@ -95,4 +94,5 @@
   .adm-limit { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--st-text); }
   .adm-limit input { width: 6em; padding: 4px 6px; background: var(--st-surface-2); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); color: var(--st-text); font: inherit; }
   .adm-limit input[aria-invalid='true'] { border-color: var(--st-danger); }
+  .adm-percent { display: inline-flex; align-items: center; gap: 4px; }
 </style>

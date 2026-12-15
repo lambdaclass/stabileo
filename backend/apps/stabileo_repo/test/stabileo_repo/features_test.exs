@@ -54,24 +54,31 @@ defmodule StabileoRepo.FeaturesTest do
     assert Features.cloud_projects_limit() == 1
   end
 
-  test "a token is a cent at OpenRouter and the starting balance 0 until set, each in its range" do
-    assert Features.ai_token_value_micros() == 10_000
+  test "the markup is 50 % as the migration writes it and when unset, and the starting balance 0, each in its range" do
+    assert %{"value" => 50} = Repo.get_by!(SystemSetting, key: "ai_markup_percent").value
+    assert Features.ai_markup_percent() == 50
+    :ok = SystemSettings.delete("ai_markup_percent")
+    assert Features.ai_markup_percent() == 50
     assert Features.ai_signup_grant_micros() == 0
 
-    {:ok, _} = Features.set_ai_token_value_micros(8_000)
+    {:ok, _} = Features.set_ai_markup_percent(20)
     {:ok, _} = Features.set_ai_signup_grant_micros(1_000_000)
-    assert Features.ai_token_value_micros() == 8_000
+    assert Features.ai_markup_percent() == 20
+    assert %{"value" => 20} = Repo.get_by!(SystemSetting, key: "ai_markup_percent").value
     assert Features.ai_signup_grant_micros() == 1_000_000
 
-    assert_raise FunctionClauseError, fn -> Features.set_ai_token_value_micros(10_001) end
-    assert_raise FunctionClauseError, fn -> Features.set_ai_token_value_micros(999) end
+    {:ok, _} = Features.set_ai_markup_percent(0)
+    assert Features.ai_markup_percent() == 0
+
+    assert_raise FunctionClauseError, fn -> Features.set_ai_markup_percent(501) end
+    assert_raise FunctionClauseError, fn -> Features.set_ai_markup_percent(-1) end
     assert_raise FunctionClauseError, fn -> Features.set_ai_signup_grant_micros(-1) end
 
-    {:ok, _} = SystemSettings.set("ai_token_value_micros", %{"value" => 90_000})
-    assert Features.ai_token_value_micros() == 10_000
+    {:ok, _} = SystemSettings.set("ai_markup_percent", %{"value" => 900})
+    assert Features.ai_markup_percent() == 50
 
-    {:ok, _} = SystemSettings.set("ai_token_value_micros", %{"value" => "8000"})
-    assert Features.ai_token_value_micros() == 10_000
+    {:ok, _} = SystemSettings.set("ai_markup_percent", %{"value" => "20"})
+    assert Features.ai_markup_percent() == 50
 
     {:ok, _} = SystemSettings.set("ai_signup_grant_micros", %{"value" => -5})
     assert Features.ai_signup_grant_micros() == 0

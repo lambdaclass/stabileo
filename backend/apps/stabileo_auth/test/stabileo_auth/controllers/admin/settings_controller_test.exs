@@ -20,7 +20,7 @@ defmodule StabileoAuth.Controllers.Admin.SettingsControllerTest do
         "cloud_projects_limit" => 1,
         "ai_service_enabled" => false,
         "ai_purchases_enabled" => false,
-        "ai_token_value_micros" => 10_000,
+        "ai_markup_percent" => 50,
         "ai_signup_grant_micros" => 0,
         "terms_version" => StabileoAuth.Consents.terms_version()
       },
@@ -168,10 +168,10 @@ defmodule StabileoAuth.Controllers.Admin.SettingsControllerTest do
     assert StabileoRepo.Features.cloud_projects_limit() == 1
   end
 
-  test "turns Stabileo AI on and sets its token value and starting balance", %{token: token} do
+  test "turns Stabileo AI on and sets its markup and starting balance", %{token: token} do
     changes = %{
       "ai_service_enabled" => true,
-      "ai_token_value_micros" => 8_000,
+      "ai_markup_percent" => 20,
       "ai_signup_grant_micros" => 2_000_000
     }
 
@@ -179,21 +179,21 @@ defmodule StabileoAuth.Controllers.Admin.SettingsControllerTest do
 
     assert Map.take(body["data"], Map.keys(changes)) == changes
     assert StabileoRepo.Features.ai_service_enabled?()
-    assert StabileoRepo.Features.ai_token_value_micros() == 8_000
+    assert StabileoRepo.Features.ai_markup_percent() == 20
     assert StabileoRepo.Features.ai_signup_grant_micros() == 2_000_000
     assert request(:get, "/config") |> json_body(200) |> Map.get("ai_service_enabled") == true
     assert [audit] = Repo.all(StabileoRepo.Schemas.AdminAction)
     assert audit.details == changes
   end
 
-  test "422 for an AI token value or starting balance out of range", %{token: token} do
-    for value <- [999, 10_001, 1.5, "8000", true] do
+  test "422 for an AI markup or starting balance out of range", %{token: token} do
+    for value <- [-1, 501, 1.5, "20", true] do
       body =
-        admin_request(:put, "/settings", %{"ai_token_value_micros" => value}, token)
+        admin_request(:put, "/settings", %{"ai_markup_percent" => value}, token)
         |> json_body(422)
 
-      assert body["details"]["ai_token_value_micros"] == [
-               "must be a whole number from 1000 to 10000"
+      assert body["details"]["ai_markup_percent"] == [
+               "must be a whole number from 0 to 500"
              ]
     end
 
@@ -205,7 +205,7 @@ defmodule StabileoAuth.Controllers.Admin.SettingsControllerTest do
              "must be a whole number from 0 to 100000000"
            ]
 
-    assert StabileoRepo.Features.ai_token_value_micros() == 10_000
+    assert StabileoRepo.Features.ai_markup_percent() == 50
     assert StabileoRepo.Features.ai_signup_grant_micros() == 0
   end
 

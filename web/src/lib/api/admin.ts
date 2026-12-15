@@ -179,13 +179,13 @@ export interface AdminSettings {
   cloud_projects_limit?: number;
   ai_service_enabled?: boolean;
   ai_purchases_enabled?: boolean;
-  ai_token_value_micros?: number;
+  ai_markup_percent?: number;
   ai_signup_grant_micros?: number;
   terms_version?: string;
 }
 
 export type AdminFlag = 'user_login_enabled' | 'usage_telemetry_enabled' | 'cloud_projects_enabled' | 'save_requires_account' | 'assignments_enabled' | 'editor_requires_account' | 'ai_service_enabled' | 'ai_purchases_enabled';
-export type AdminNumber = 'cloud_projects_limit' | 'ai_token_value_micros' | 'ai_signup_grant_micros';
+export type AdminNumber = 'cloud_projects_limit' | 'ai_markup_percent' | 'ai_signup_grant_micros';
 export type AdminSettingsUpdate = Partial<Record<AdminFlag, boolean>> & Partial<Record<AdminNumber, number>>;
 
 export interface AdminAiEntry {
