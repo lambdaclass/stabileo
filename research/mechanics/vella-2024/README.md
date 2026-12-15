@@ -41,12 +41,13 @@ floor of the internal force).
   µ = ΔL/(α²L) (Eq. 1).
 - Natural state: turn the clamps with the right end sliding, then move both ends to ±ΔL/2
   (production `solve_corotational_2d_from`).
-- Inverted state: first try a downward midpoint load traced by production arc-length from the
-  natural state through its limit point. Its radius is in the engine's predictor-normalized
-  metric; EI is scaled by 0.005 on that path without changing equilibrium shapes. If the path
-  cannot supply a stable inversion, `invert_by_height` decreases midpoint height through the
-  load fold, releases candidate states to zero load and accepts only a negative equilibrium
-  whose antisymmetric tangent is stable. The regression covers 24, 48 and 96 elements.
+- Inverted state: dynamic runs start from `invert_by_height`, which decreases midpoint height
+  through the load fold, releases candidate states to zero load and accepts only a negative
+  equilibrium whose antisymmetric tangent is stable. This gives native and WASM the same physical
+  start independently of arc-length branch choices. For comparison, `invert` traces a downward
+  midpoint load by production arc-length, using the predictor-normalized metric and EI scaled by
+  0.005 (which does not change equilibrium shapes), and uses height continuation if that path
+  cannot supply an inversion. The height regression covers 24, 48 and 96 elements.
 - Inverted branch: midpoint-height continuation brackets µ_A and the fold. The curves drawn in
   the diagram (natural branch, inverted branch, load path) are equilibria at midpoint heights
   fixed in advance (steps of 0.002α; 0.01α on the load path), each converged by
@@ -139,7 +140,7 @@ The first asymmetric bifurcation solves tan(τ/2) = τ/2 in (2π, 3π). The anal
 Both envelopes take the maximum A over twelve phases of the same nonzero initial modal seed. The one-clamp runs start at ΔL/L = 0.2. In the separate zero-seed control, the moving clamp alone excites the asymmetric mode. Each envelope’s individual phase ratios are stored in phase order in `phase_amplifications`.
 
 Replay (default): |µ̇| = 0.01 (4.31 mm/s for the paper's strip), seed 10⁻³ rad, A = 34.4, snap at
-µ = 0.2273, 1.81 T_osc after µ*. Both clamps without a seed: largest |θ| was 4.549 × 10⁻¹⁰ rad at
+µ = 0.2273, 1.81 T_osc after µ*. Both clamps without a seed: largest |θ| was 3.150 × 10⁻¹⁰ rad at
 |µ̇| = 0.01–0.3 (round-off, amplified at slow rates). Fig. 2a's rates on the one-clamp protocol:
 1.8 mm/s (|µ̇| = 0.0042) gives A = 175, 246.6 mm/s (|µ̇| = 0.572) gives A = 1.07.
 
@@ -228,7 +229,7 @@ The catalogue area is `metamaterials`, the area of the catalogue's two other sna
 - Mesh: observed order within 0.2 of 2. Time step: amplification changes by less than 2 % from
   Δt = 0.005 to 0.0025 T_osc.
 - Both clamps without a seed: largest |θ| below 10⁻⁶ rad (a thousandth of the default seed); the
-  observed maximum of 4.549 × 10⁻¹⁰ rad is round-off amplified near the fold and differs between platforms.
+  observed maximum of 3.150 × 10⁻¹⁰ rad is round-off amplified near the fold and differs between platforms.
 - Bifurcation order: µ*/µ_A ≤ 0.995 at α = π/12 (observed 0.9879).
 - Critical heights: 10⁻⁴ αL between h_A, h* and the heights where the drawn branch's ω²_A and ω²_S
   cross zero, read by linear interpolation between branch points 0.002 αL apart (5 % of that
@@ -251,7 +252,7 @@ The catalogue area is `metamaterials`, the area of the catalogue's two other sna
   round-off amplified through Newton and the integrator: raising the dynamics' Newton floor by 37 %
   moved every dynamic number by at most 10⁻⁷ relative, and on Linux CI the Fig. 2c transition moved
   by 7 × 10⁻⁹. The absolute floor covers numbers that are round-off themselves, such as the
-  4.549 × 10⁻¹⁰ rad maximum asymmetry of the unseeded runs. Three kinds of number are worse conditioned and get
+  3.150 × 10⁻¹⁰ rad maximum asymmetry of the unseeded runs. Three kinds of number are worse conditioned and get
   bands from their conditioning instead:
   - A check's `observed` is a difference of close numbers; it may move by 10⁻³ of that check's
     tolerance, which cannot turn a verdict unless it sits within 0.1 % of the threshold.

@@ -51,11 +51,12 @@ are retried with a smaller radius.
 - Roorda's replay uses a radius of 0.8 and stays on the documented post-buckling branch, ending at
   load 2.1875668081 and corner rotation 0.4676217258. All 26 frames reproduce from the production
   solver and the published buckling/Koiter comparisons are unchanged.
-- Vella keeps the original crossing candidate first, with other inverted states nearest to zero
-  load as fallbacks. If that path cannot supply an inversion, an independent height-controlled
-  continuation traverses the load fold instead. Acceptance requires a negative relaxed height
-  and a stable antisymmetric tangent. Both the inversion regression on 24, 48 and 96 elements
-  and the bracketing of the inverted branch's fold use height control.
+- Vella initializes dynamic runs by height-controlled continuation, so native and WASM start from
+  the same physical inverted state rather than from potentially different arc-length branches.
+  Its separate arc-length consumer keeps the original crossing candidate first, with height
+  continuation as fallback. Acceptance requires a negative relaxed height and a stable
+  antisymmetric tangent. The regression covers 24, 48 and 96 elements, and the inverted branch's
+  fold is bracketed by height control.
 
 The shallow Riks input uses a tighter solver tolerance (1e-8) and a fixed maximum radius of 0.05.
 The von Mises replay uses Δs=6.25 and 1400 steps. Acceptance tolerances and independent physical

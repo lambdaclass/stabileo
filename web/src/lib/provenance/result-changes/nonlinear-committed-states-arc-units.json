@@ -5,7 +5,7 @@
   "area": "analysis",
   "when": {
     "allOf": [
-      ["members", "shells", "curvedShells", "connectors", "springs"],
+      ["members"],
       ["analysis:nonlinear"],
       ["plane2D", "space3D"]
     ]

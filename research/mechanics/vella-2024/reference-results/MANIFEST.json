@@ -5,9 +5,9 @@
   "files_sha256": {
     "published.json": "2624a26068f90847b85884ae771e22993de1837c75ba26b20bd56befafbc7fa7",
     "fig2c_digitized.csv": "cfe6487aec3c207fbee2cb378adc6dc81dda38c56b84fc5b5048c0742d54ccca",
-    "study.json": "850998b111a8f1796b5c6742c1f020c7420d477a26312afd0da81f0e029439c4",
-    "replay.json": "f7eccc88d3d4fb8e4213fd68b7923ef9c417a89ec68e6350b4c112aa719ad112",
-    "published_comparison.json": "e5c5b3f3d432f08c582e05fd2d0045406cb6d8352115a6338df0e432e34abef4"
+    "study.json": "427bc2797bff237a23aec9079f09f5144458745de1f895b0b4202c1da67b90e8",
+    "replay.json": "ddb230bcecf8db942a4486093c31a94c3054fa781fc7676ed9c7c0d6bcaa6a37",
+    "published_comparison.json": "8afb74a972033d1ad6bbd86e4b34c3aff993671df47047ad94f3ddc126025ff7"
   },
   "not_hashed": "../VALIDATION.json: research/tools/catalog.py accepts hashed files only inside reference-results/ (as for every other crate); instead `validate` (CI's research job) recomputes it and fails if the stored file differs from a fresh run."
 }

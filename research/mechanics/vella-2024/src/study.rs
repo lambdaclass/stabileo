@@ -45,8 +45,10 @@ pub fn default_settings() -> Settings {
 pub fn prepare(strip: &Strip, start: f64) -> Result<(Equilibrium, Critical), String> {
     let a2 = strip.alpha * strip.alpha;
     let up = natural(strip, start * a2)?;
-    let (_, down) = invert(strip, &up, false)?;
-    let (c, _) = critical(strip, &down)?;
+    let (_, down) = crate::statics::invert_by_height(strip, &up, false)
+        .map_err(|e| format!("the load path did not reach the inverted state: {e}"))?;
+    let (c, _) = critical(strip, &down)
+        .map_err(|e| format!("the load path did not reach the inverted state: {e}"))?;
     Ok((down, c))
 }
 
