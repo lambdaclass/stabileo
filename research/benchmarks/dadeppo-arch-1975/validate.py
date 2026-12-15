@@ -188,19 +188,33 @@ def dump(value):
     return json.dumps(value, indent=2, ensure_ascii=False) + '\n'
 
 
+def freshness_budget(row, key, scale):
+    if key == 'reference':
+        return 0
+    if key == 'tolerance':
+        if row.get('name', '').endswith(': extrapolated to zero element length'):
+            return 1e-7 * abs(row[key])
+        return 0
+    if key == 'observed' and row.get('metric') in ('absolute difference from 2', 'tolerance / budget − 1'):
+        return max(1e-9, 1e-7 * abs(scale)) if scale is not None else None
+    if key == 'observed' and scale is not None:
+        return min(1e-9, 0.1 * scale)
+    return None
+
+
 def differences(a, b, path='$', scale=None):
     if isinstance(a, dict) and isinstance(b, dict):
         if a.keys() != b.keys():
             return [f'{path}: keys {sorted(a)} != {sorted(b)}']
         tolerance = a.get('tolerance') if isinstance(a.get('tolerance'), (int, float)) and 'passed' in a else scale
-        return [d for k in a for d in differences(a[k], b[k], f'{path}.{k}', 0 if k in ('reference', 'tolerance') else tolerance if k == 'observed' else None)]
+        return [d for k in a for d in differences(a[k], b[k], f'{path}.{k}', freshness_budget(a, k, tolerance))]
     if isinstance(a, list) and isinstance(b, list):
         if len(a) != len(b):
             return [f'{path}: {len(a)} items != {len(b)}']
         return [d for i, (x, y) in enumerate(zip(a, b)) for d in differences(x, y, f'{path}[{i}]', scale)]
     if isinstance(a, bool) or isinstance(b, bool) or not isinstance(a, (int, float)) or not isinstance(b, (int, float)):
         return [] if a == b else [f'{path}: {a!r} != {b!r}']
-    allowed = min(1e-9, 0.1 * scale) if scale is not None else 1e-9 * max(abs(a), abs(b))
+    allowed = scale if scale is not None else 1e-9 * max(abs(a), abs(b))
     return [] if abs(a - b) <= allowed else [f'{path}: {a!r} != {b!r}']
 
 

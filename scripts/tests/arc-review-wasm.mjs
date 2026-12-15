@@ -73,7 +73,7 @@ export function registerRoundTwoTests({ arc, displacement, corotational }) {
       });
       const force = 0.25;
       const axial = force * length / (1000 * solver.materials[1].e * solver.sections[1].a);
-      const ds = Math.hypot(force, axial) / 10;
+      const ds = Math.SQRT2 / 10;
       const input = { solver, maxSteps: 1, maxIter: 100, tolerance: 1e-10,
         initialDs: ds, minDs: ds, maxDs: ds };
       solver.loads = [load(normal, 2 ** 70)];
@@ -148,10 +148,10 @@ export function registerRoundTwoTests({ arc, displacement, corotational }) {
     const solver = readFixture('experimental-nonlinear-two-bar');
     solver.materials[1].e = 0.01;
     const controls = { solver, maxSteps: 1, maxIter: 30, tolerance: 1e-8,
-      initialDs: 0.375, minDs: 0.375, maxDs: 0.375 };
+      initialDs: 0.75, minDs: 0.75, maxDs: 0.75 };
     const first = arc(controls);
     assert.equal(first.converged, true);
-    const fixed = arc({ ...controls, maxSteps: 2 });
+    const fixed = arc({ ...controls, maxSteps: 2, initialDs: 0.75, minDs: 0.75, maxDs: 0.75 });
     assert.equal(fixed.converged, false);
     assert.deepEqual(fixed.steps, first.steps);
     assert.deepEqual(fixed.results.displacements, first.results.displacements);
@@ -165,7 +165,7 @@ export function registerRoundTwoTests({ arc, displacement, corotational }) {
     const du = b.controlDisplacement - a.controlDisplacement;
     const dl = b.loadFactor - a.loadFactor;
     assert.ok(a.controlDisplacement * du + a.loadFactor * dl > 0);
-    assert.ok(Math.abs(Math.hypot(du, dl) / minDs - 1) <= controls.tolerance);
+    assert.ok(Math.abs(Math.hypot(du / retried.displacementScale, dl) / minDs - 1) <= controls.tolerance);
   });
 }
 
