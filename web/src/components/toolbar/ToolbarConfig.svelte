@@ -292,8 +292,6 @@
       <p class="cfg-hint">{t('config.eduInBasicHint')}</p>
     {/if}
     {#if isPro}
-      {@render check(null, t('config.inlineHelp'), uiStore.inlineHelp, (v) => { uiStore.inlineHelp = v; }, 'cfg-inline-help')}
-      <p class="cfg-hint">{t('config.inlineHelpSummary')}</p>
       {@render check(null, t('config.designInPro'), uiStore.designInPro,
         (v) => { uiStore.designInPro = v; if (v) announceDesignOn(); }, 'cfg-design-in-pro')}
       <p class="cfg-hint">{t('config.designInProSummary')}</p>

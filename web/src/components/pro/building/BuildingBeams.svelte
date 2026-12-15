@@ -21,7 +21,6 @@
 </script>
 
 <section class="pk-card" data-testid="building-beams">
-  <p class="pk-hint bk-hint">{t('building.beam.drawHint')}</p>
   <TypologyPicker kind="beam" bind:value={b.typology} dims={{ b: beamWidth, h: beamDepth, t: slabDepth }} testid="building-beam-typology" />
 </section>
 

@@ -39,8 +39,8 @@
             {#each ['ultimate', 'service', 'both'] as const as k (k)}
               <label class="al-check"><input type="radio" name="al-combo-set" value={k} bind:group={set} data-testid="al-combo-set-{k}" /> {t(`autoLoad.comboSet.${k}`)}</label>
             {/each}
+            {#if set !== 'ultimate'}<InfoTip text={t('autoLoad.comboSetServiceHint')} />{/if}
           </div>
-          {#if set !== 'ultimate'}<p class="al-hint ac-sub">{t('autoLoad.comboSetServiceHint')}</p>{/if}
         {/if}
         <label class="al-check">
           <input type="radio" name="al-combo-source" value="project" bind:group={source} disabled={rules.length === 0} data-testid="al-combo-source-project" />

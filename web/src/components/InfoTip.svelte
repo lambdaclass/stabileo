@@ -108,6 +108,7 @@
   aria-describedby={open ? tipId : undefined}
   data-testid={testid}
   data-info-tip
+  data-tip={text || undefined}
   onpointerenter={onEnter}
   onpointerleave={onLeave}
   onfocus={(e) => { if ((e.currentTarget as HTMLElement).matches(':focus-visible')) show(); }}

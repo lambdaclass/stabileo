@@ -519,7 +519,7 @@ test.describe('@smoke settings in every mode', () => {
     await page.getByTestId('ws-pro').click();
     await expect(page.getByTestId('pro-settings'), 'Settings stays open on the way to PRO').toHaveAttribute('aria-pressed', 'true');
     expect((await headings()).map((h) => h.toLowerCase())).toEqual(['view', 'grid', 'model', 'results', 'general']);
-    for (const id of ['cfg-inline-help', 'cfg-design-in-pro']) {
+    for (const id of ['cfg-design-in-pro']) {
       expect(await hintUnderItsBox(page, id), id).toEqual({ below: true, wide: true, short: true });
     }
     await page.getByTestId('cfg-live-calc').check();

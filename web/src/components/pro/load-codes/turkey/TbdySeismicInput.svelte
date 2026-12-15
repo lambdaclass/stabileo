@@ -1,7 +1,7 @@
 <script lang="ts">
+  import InfoTip from '../../../InfoTip.svelte';
   import { t, tp } from '../../../../lib/i18n';
   import type { CodeInputProps } from '../registry';
-  import Hint from '../../Hint.svelte';
   import { DEFAULT_TBDY, type MassUse, type SoilClass, type TbdyInput } from '../../../../lib/codes/turkey/inputs';
   import { designClass, designSpectrum, findSystem, MAX_WALL_CT, IMPORTANCE, SYSTEMS } from '../../../../lib/codes/turkey/tbdy-spectrum';
 
@@ -23,7 +23,7 @@
 </script>
 
 <div class="al-sub" data-testid="tr-seismic-input">
-  <span class="al-sub-title">{t('loads.tr.seismic.siteTitle')}</span>
+  <span class="al-sub-title">{t('loads.tr.seismic.siteTitle')}<InfoTip text={t('loads.tr.seismic.tdthHint')} /></span>
   <div class="al-grid">
     <label class="al-field"><span class="al-label">S<sub>S</sub></span>
       <input type="number" min="0" step="0.01" value={v.ss ?? ''} oninput={(e) => set({ ss: num(e) })} data-testid="tr-ss" /></label>
@@ -38,7 +38,6 @@
         {#each [1, 2, 3] as b (b)}<option value={b}>{`BKS ${b} · I = ${IMPORTANCE[b as 1 | 2 | 3]} · ${t(`loads.tr.seismic.bks${b}`)}`}</option>{/each}
       </select></label>
   </div>
-  <Hint text={t('loads.tr.seismic.tdthHint')} />
   {#if !ready}<p class="pk-warn" data-testid="tr-seismic-missing">{t('loads.tr.seismic.blocked.spectrum')}</p>{/if}
   {#if v.soil === 'ZF'}<p class="pk-warn">{t('loads.tr.seismic.blocked.zf')}</p>{/if}
   {#if preview}
@@ -60,7 +59,7 @@
         <option value="">{t('loads.tr.seismic.sameSystem')}</option>
         {#each SYSTEMS as s (s.key)}<option value={s.key}>{s.key} · R = {s.r}, D = {s.d}</option>{/each}
       </select></label>
-    <label class="al-field"><span class="al-label">{t('loads.tr.seismic.tp')}</span>
+    <label class="al-field"><span class="al-label">{t('loads.tr.seismic.tp')}<InfoTip text={t('loads.tr.seismic.periodHint')} /></span>
       <input type="number" min="0" step="0.01" value={v.tp ?? ''} oninput={(e) => set({ tp: num(e) })} data-testid="tr-tp" /></label>
     {#if wallCt}
       <label class="al-field"><span class="al-label">C<sub>t</sub></span>
@@ -74,7 +73,6 @@
         {#each USES as u (u)}<option value={u}>{t(`loads.tr.seismic.use.${u}`)}</option>{/each}
       </select></label>
   </div>
-  <Hint text={t('loads.tr.seismic.periodHint')} />
   <label class="pk-check"><input type="checkbox" checked={v.regular} onchange={(e) => set({ regular: e.currentTarget.checked })} data-testid="tr-regular" />{t('loads.tr.seismic.regular')}</label>
   <p class="pk-hint" data-testid="tr-ecc">{t('loads.tr.seismic.eccentricity')}</p>
   <p class="pk-hint" data-testid="tr-ortho">{t('loads.tr.seismic.orthogonal')}</p>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../InfoTip.svelte';
   /**
    * Bridge mode: a bridge described the way it is designed (its axis, the spans over their
    * supports, the deck section, the strands, the loads), generated into the model as ordinary
@@ -7,7 +8,6 @@
    */
   import { untrack } from 'svelte';
   import { modelStore } from '../../lib/store';
-  import Hint from './Hint.svelte';
   import { t, tp } from '../../lib/i18n';
   import { bridgeUi, BRIDGE_STEPS, type BridgeStep } from '../../lib/store/bridge.svelte';
   import { bridgeData, missingFromModel } from '../../lib/bridge/apply';
@@ -37,8 +37,7 @@
 
 <div class="pk bp" data-testid="bridge-panel" data-keeps-keys>
   <section class="pk-card">
-    <h4 class="pk-heading">{t('bridge.title')}</h4>
-    <Hint text={t('bridge.explain')} />
+    <h4 class="pk-heading">{t('bridge.title')}<InfoTip text={t('bridge.explain')} /></h4>
   </section>
 
   <div class="bp-tabs" role="tablist" aria-label={t('bridge.title')}>

@@ -254,9 +254,8 @@
       {#if hasWindCases}
         <label class="combo-wind-basis" data-testid="combo-wind-by-sign">
           <input type="checkbox" bind:checked={windBySign} onchange={() => { candidateCombos = runEngineAction(() => buildCandidates(activeTemplate)) ?? candidateCombos; }} />
-          <span>{t('combos.windBySign')}</span>
+          <span>{t('combos.windBySign')}<InfoTip text={t('combos.windBySignHint')} /></span>
         </label>
-        <p class="combo-senses-hint">{t('combos.windBySignHint')}</p>
       {/if}
       {#if hasNotionalCases}
         <label class="combo-wind-basis" data-testid="combo-add-notionals">
