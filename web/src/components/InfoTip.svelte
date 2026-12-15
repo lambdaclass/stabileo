@@ -170,7 +170,8 @@
     outline-offset: 1px;
   }
   @media (pointer: coarse) {
-    .info-tip::before { inset: -10px; }
+    .info-tip { position: static; width: 24px; height: 44px; margin: -14px -4px -14px -1px; }
+    .info-tip::before { content: none; }
     .info-tip svg { width: 15px; height: 15px; }
   }
 
