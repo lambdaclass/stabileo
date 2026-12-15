@@ -4,8 +4,9 @@ export const LANDING_NAV = [
   ['basic', 'Product', '/en/#basic'],
   ...(BUILD_FEATURES.tools ? [] : [['examples', 'Examples', '/en/examples/']]),
   ['tools', 'Tools', '/en/tools/'],
-  ...(BUILD_FEATURES.diagramGame ? [['game', 'Game', '/en/diagram-game/']] : []),
+  ...(BUILD_FEATURES.diagramGame ? [['game', 'Games', '/en/games/']] : []),
   ['research', 'Research', '/en/research/'],
-  ['pricing', 'Pricing', '/en/#pricing'],
+  ['autoresearch', 'Autoresearch', '/en/autoresearch/'],
+  ['pricing', 'Pricing', '/en/prices/'],
   ['blog', 'Blog', '/en/blog/'],
 ];

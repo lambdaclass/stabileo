@@ -86,7 +86,6 @@ for (const [research, tools] of [[false, false], [true, true], [true, false], [f
             '/src/components/research/riksCrisfield/article.ts',
             '/src/components/research/mattiasson1981/i18n.ts',
             '/src/components/research/fairclough2026/translations.ts',
-            '/src/components/research/english-only-cards.ts',
           ])) : null,
         }],
         build: { write: false, rollupOptions: { input: 'route-dictionaries-fixture' } },

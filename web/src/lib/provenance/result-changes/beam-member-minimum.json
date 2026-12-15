@@ -1,0 +1,39 @@
+{
+  "id": "beam-member-minimum",
+  "date": "2026-11-29",
+  "prs": [
+    2670
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "savedBeamDetailing"
+    ]
+  },
+  "title": {
+    "en": "Member-wide minimum beam steel",
+    "es": "Armadura mínima de toda la viga",
+    "pt": "Armadura mínima em toda a viga",
+    "de": "Mindestbewehrung des gesamten Balkens",
+    "fr": "Armatures minimales sur toute la poutre",
+    "tr": "Kirişin tamamında minimum donatı",
+    "hu": "Minimális vasalás a teljes gerendán",
+    "it": "Armatura minima della trave estesa a tutto l’elemento",
+    "zh": "整根梁的最小配筋"
+  },
+  "explanation": {
+    "en": "Recheck saved beam reinforcement. The reduced minimum requires surplus steel at every section of the member.",
+    "es": "Revise la armadura guardada. El mínimo reducido exige armadura excedente en todas las secciones de la viga.",
+    "pt": "Revise a armadura salva. O mínimo reduzido exige armadura excedente em todas as seções da viga.",
+    "de": "Prüfen Sie die gespeicherte Balkenbewehrung. Das verringerte Minimum setzt zusätzliche Bewehrung in jedem Querschnitt voraus.",
+    "fr": "Revérifiez les armatures enregistrées. Le minimum réduit exige un surplus dans chaque section de la poutre.",
+    "tr": "Kaydedilen kiriş donatısını yeniden kontrol edin. Azaltılmış minimum için her kesitte donatı fazlası gerekir.",
+    "hu": "Ellenőrizze a mentett gerendavasalást. A csökkentett minimumhoz minden keresztmetszetben többletvasalás szükséges.",
+    "it": "Ricontrollare l’armatura salvata delle travi. Il minimo ridotto richiede un’armatura in eccesso in ogni sezione dell’elemento.",
+    "zh": "请复核已保存的梁配筋。采用较低的最小配筋量时，梁的每个截面均须有足够的富余钢筋。"
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-beam-member-minimum.md",
+    "heading": "Verify surplus beam steel across the whole member"
+  }
+}

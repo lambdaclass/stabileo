@@ -1,0 +1,7 @@
+{
+  "id": "turner-1956",
+  "description": "Plane-stress cantilever meshed with constant-strain triangles, against the elasticity solution with the exact displacements imposed on the clamped edge and a parabolic shear traction on the free edge; and the constant-strain patch test.",
+  "beam": { "length": 10.0, "depth": 2.0, "thickness": 0.1, "e": 30000, "nu": 0.25, "load": 100.0 },
+  "meshes": [[8, 2], [16, 4], [32, 8], [64, 16]],
+  "pageMesh": [16, 4]
+}

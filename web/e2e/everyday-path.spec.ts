@@ -46,14 +46,16 @@ test.describe('@slow the everyday path', () => {
     // The solve sees what was just applied.
     await solveModel(page);
 
-    // The steel checks pick the solve up: every member has a row, and each row a verdict.
+    // The steel sheets pick the solve up: every piece has a row, and each row a verdict.
     // Design is one workspace: the profiles are its place in sizing.
     await designPlace(page, 'steel');
-    await expect(page.getByTestId('pro-steel-workflow')).toBeVisible();
-    const table = page.getByTestId('steel-results');
-    await table.scrollIntoViewIfNeeded();
-    await expect(table).toBeVisible();
-    await expect(table.locator('[data-testid^="steel-result-open-"]').first()).toBeVisible();
+    const panel = page.getByTestId('steel-sheets-panel');
+    await expect(panel.getByTestId('steel-sheets-open')).toBeVisible({ timeout: 30_000 });
+    await panel.getByTestId('steel-sheets-open').click();
+    const rows = page.getByTestId('steel-piece-row');
+    await expect(rows.first()).toBeVisible();
+    await expect(rows.first()).toHaveAttribute('data-verdict', /^(ok|fail|incomplete|skipped)$/);
+    await page.getByTestId('steel-sheets-close').click();
 
     // And the report carries the result, as a document a reader can open.
     await page.getByTestId('pr-project').click();

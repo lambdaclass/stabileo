@@ -28,7 +28,7 @@
  */
 
 import type { Section } from '../store/model.svelte';
-import { ALL_PROFILES } from '../data/steel-profiles';
+import { profileNamed } from '../data/steel-profiles';
 import { resolveCanonicalSection, catalogueOutline, type PropertiesOnlyReason } from './canonical';
 import { analyzeDrawn } from './drawn-properties';
 import type { CanonicalGeometry } from '../engine/wasm-solver';
@@ -511,7 +511,7 @@ export function propertyDeviation(
 ): { a: number; iy: number; iz: number; worst: number } | null {
   const st = sec.canonical;
   if (!st || st.kind !== 'geometry-backed' || !sec.name) return null;
-  const p = ALL_PROFILES.find((x) => x.name.trim().toUpperCase() === sec.name.trim().toUpperCase());
+  const p = profileNamed(sec.name);
   if (!p) return null;
 
   // Catalogue units are cm² and cm⁴; canonical state is SI.

@@ -4,6 +4,7 @@ export const release060: Post = {
   slug: 'stabileo-0-6-0',
   date: '2026-11-14',
   "order": 17,
+  "cover": { "shot": "blog/covers/stabileo-0-6-0" },
   "authors": [
     "Federico Carrone"
   ],
@@ -180,7 +181,7 @@ export const release060: Post = {
             ],
             [
               "65",
-              "Invalid frozen contacts and cable bar analyses are withheld"
+              "The solver rejects invalid frozen contacts and analyses treating cables as bars"
             ],
             [
               "66",
@@ -208,7 +209,7 @@ export const release060: Post = {
             ],
             [
               "73",
-              "Modal analysis preserves the physical mass range"
+              "Modal analysis preserves the range of the mass matrix"
             ],
             [
               "75",
@@ -232,11 +233,11 @@ export const release060: Post = {
         },
         {
           "k": "img",
-          "base": "blog/results-recheck",
+          "base": "blog/covers/stabileo-0-6-0",
           "w": 1600,
           "h": 1000,
-          "alt": "A results re-check dialog in Stabileo Basic, listing changes affecting an older saved project.",
-          "caption": "The results re-check dialog illustrated in the 0.5.0 article."
+          "alt": "A cable-stayed bridge from the Stabileo PRO gallery, with its deck, towers and stays.",
+          "caption": "A cable-stayed bridge. Among other fixes, 0.6.0 stops advanced analyses from giving cables compression strength (SA-2026-059) and corrects moving-load envelopes (SA-2026-051 to SA-2026-053)."
         },
         {
           "k": "h",
@@ -464,7 +465,7 @@ export const release060: Post = {
             ],
             [
               "65",
-              "Se retienen contactos congelados inválidos y análisis de cables como barras"
+              "El motor rechaza los contactos congelados no válidos y los análisis de cables como barras"
             ],
             [
               "66",
@@ -492,7 +493,7 @@ export const release060: Post = {
             ],
             [
               "73",
-              "El análisis modal conserva el rango físico de la masa"
+              "El análisis modal conserva el espacio imagen de la matriz de masa"
             ],
             [
               "75",
@@ -516,11 +517,11 @@ export const release060: Post = {
         },
         {
           "k": "img",
-          "base": "blog/results-recheck",
+          "base": "blog/covers/stabileo-0-6-0",
           "w": 1600,
           "h": 1000,
-          "alt": "Un diálogo de revisión de resultados en Stabileo Básico, con cambios que afectan a un proyecto guardado anteriormente.",
-          "caption": "El diálogo de revisión de resultados ilustrado en el artículo de la versión 0.5.0."
+          "alt": "Un puente atirantado de la galería PRO de Stabileo, con el tablero, las torres y los tirantes.",
+          "caption": "Un puente atirantado. La 0.6.0 corrige, entre otros, los cables que tomaban compresión en los análisis avanzados (SA-2026-059) y las envolventes de cargas móviles (SA-2026-051 a SA-2026-053)."
         },
         {
           "k": "h",
@@ -748,7 +749,7 @@ export const release060: Post = {
             ],
             [
               "65",
-              "Contatos congelados inválidos e análises de cabos como barras são retidos"
+              "O solver recusa contatos congelados inválidos e análises de cabos como barras"
             ],
             [
               "66",
@@ -776,7 +777,7 @@ export const release060: Post = {
             ],
             [
               "73",
-              "A análise modal preserva o espaço físico da massa"
+              "A análise modal preserva o espaço imagem da matriz de massa"
             ],
             [
               "75",
@@ -800,11 +801,11 @@ export const release060: Post = {
         },
         {
           "k": "img",
-          "base": "blog/results-recheck",
+          "base": "blog/covers/stabileo-0-6-0",
           "w": 1600,
           "h": 1000,
-          "alt": "Um diálogo de revisão de resultados no Stabileo Básico, listando mudanças que afetam um projeto salvo anteriormente.",
-          "caption": "O diálogo de revisão de resultados ilustrado no artigo da versão 0.5.0."
+          "alt": "Uma ponte estaiada da galeria PRO do Stabileo, com o tabuleiro, as torres e os estais.",
+          "caption": "Uma ponte estaiada. Entre outras correções, a 0.6.0 impede que as análises avançadas deem resistência à compressão aos cabos (SA-2026-059) e corrige as envoltórias de cargas móveis (SA-2026-051 a SA-2026-053)."
         },
         {
           "k": "h",

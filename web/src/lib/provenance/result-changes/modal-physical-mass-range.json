@@ -16,14 +16,14 @@
     ]
   },
   "title": {
-    "en": "Modal analysis preserves the physical mass range",
-    "es": "El análisis modal conserva el rango físico de la masa",
-    "pt": "A análise modal preserva o espaço físico da massa",
-    "de": "Die Modalanalyse erhält den physikalischen Massenraum",
-    "fr": "L’analyse modale préserve l’espace physique de la masse",
-    "hu": "A modális vizsgálat megőrzi a fizikai tömegtartományt",
-    "tr": "Modal analiz fiziksel kütle uzayını korur",
-    "zh": "模态分析保留物理质量子空间"
+    "en": "Modal analysis preserves the range of the mass matrix",
+    "es": "El análisis modal conserva el espacio imagen de la matriz de masa",
+    "pt": "A análise modal preserva o espaço imagem da matriz de massa",
+    "de": "Die Modalanalyse erhält den Bildraum der Massenmatrix",
+    "fr": "L’analyse modale préserve l’image de la matrice de masse",
+    "hu": "A modális vizsgálat megőrzi a tömegmátrix képterét",
+    "tr": "Modal analiz kütle matrisinin görüntü uzayını korur",
+    "zh": "模态分析保留质量矩阵的值域"
   },
   "explanation": {
     "en": "Support rotations and MPC reduction could create spurious inertia in a physically massless direction, causing modal analysis to withhold valid modes. Modal assembly now preserves massive rows and condenses massless coordinates before solving. The existing equation, orthogonality and certificate checks still apply. Re-run affected modal analyses and dependent dynamic responses.",
