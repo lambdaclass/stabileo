@@ -235,6 +235,12 @@ export const EXPERIMENTS: Experiment[] = [
     code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/ormondroyd-1928',
   },
   {
+    paperId: 'irvine-1974', path: '/research/benchmarks/irvine-1974',
+    name: 'Irvine (Caltech, 1974): the free vibrations of a suspended cable', hook: 'One parameter, λ², joins a cable\'s sag and its elasticity and takes the symmetric modes from a taut string to an inextensible chain; at λ² = 4π² the first symmetric mode overtakes the first antisymmetric one. A sagged cable on the engine, its modes by subspace iteration over P-Delta.',
+    thumbnail: 'research-thumbs/irvine-1974.svg', thumbnailAlt: 'The first symmetric in-plane mode of a sagged cable at three sags, taut, at the cross-over and slack, from our run', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/irvine-1974',
+  },
+  {
     paperId: 'turner-1956', path: '/research/benchmarks/turner-1956',
     name: 'The first finite element', hook: 'Constant-strain triangles converge on a cantilever.',
     thumbnail: 'research-thumbs/turner-1956.svg', thumbnailAlt: 'Cantilever meshed with triangles and coloured by von Mises stress from our run', thumbnailQuery: '',

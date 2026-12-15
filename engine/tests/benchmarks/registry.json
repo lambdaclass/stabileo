@@ -5037,6 +5037,170 @@
           }
         }
       ]
+    },
+    {
+      "id": "irvine-1974",
+      "files": [
+        "engine/tests/benchmarks/irvine_1974.json",
+        "engine/tests/benchmarks/irvine_1974.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "First and second symmetric and antisymmetric in-plane frequencies of a sagged cable (64 frame members, prestrained to its funicular tension), by subspace iteration whose every stiffness solve is a pair of 2D P-Delta solves about the dead load, over 26 cables",
+          "unit": "-",
+          "references": [
+            {
+              "source": "The same 64-member cable (Euler-Bernoulli plus consistent geometric stiffness, lumped vertical masses) solved by Sturm counts and bisection on half the span in standard-library Python (research/benchmarks/irvine-1974/reference.py)",
+              "location": "research/benchmarks/irvine-1974/reference-results/reference.json /runs/fox/discrete/symmetric/0",
+              "value": 7.20721306745,
+              "unit": "-"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-06,
+            "justification": "Both solve the same discrete eigenproblem; the engine's iteration stops when the eigenvalues change by less than 1e-9 and each P-Delta solve converges to 1e-9, which leaves differences of a few parts in 1e8 (observed 5e-8).",
+            "evidence": "research/benchmarks/irvine-1974/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/irvine_1974.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*mode_err,\\s*(1e\\-6)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py assembles its own stiffness and counts negative pivots of K - s M on half the cable; the engine iterates on the whole cable through its P-Delta solver.",
+          "exemption": {
+            "kind": "single-reference",
+            "issue": 1481,
+            "reviewed": "Added with the Irvine (1974) research page",
+            "reason": "The report prints no frequency of this discrete model; the continuous theory is compared in the quantities below and in published_comparison.json."
+          }
+        },
+        {
+          "quantity": "Symmetric in-plane frequencies of the flying fox swept from span/sag 324 to 19.6 against the paper's frequency equation tan(w/2) = w/2 - (4/lambda^2)(w/2)^3",
+          "unit": "-",
+          "references": [
+            {
+              "source": "H. M. Irvine, \"Studies in the statics and dynamics of simple cable systems\", EERL/DYNL-108, California Institute of Technology, January 1974, doi:10.7907/K4Y4-8H02, Eq. 1.81, solved by bisection in research/benchmarks/irvine-1974/reference.py",
+              "location": "research/benchmarks/irvine-1974/reference-results/reference.json /runs/frame10/theory/symmetric/0",
+              "value": 7.2062512757,
+              "unit": "-"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.01,
+            "justification": "The theory takes the cable's slopes as small; the engine's members follow the parabola exactly, which raises the frequencies by an amount that grows with the sag squared (observed 6.9e-3 at span/sag 19.6, under 1e-3 below lambda/pi = 4). The tolerance bounds that geometric effect over the sweep; it is not an accuracy target.",
+            "evidence": "research/benchmarks/irvine-1974/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/irvine_1974.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*sym_theory,\\s*(1e\\-2)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "Eq. 1.81 is the paper's; the engine solves a discrete cable with exact geometry.",
+          "exemption": {
+            "kind": "single-reference",
+            "issue": 1481,
+            "reviewed": "Added with the Irvine (1974) research page",
+            "reason": "The report prints the roots only for its worked examples, compared in published_comparison.json."
+          }
+        },
+        {
+          "quantity": "The two modal cross-overs of the span/sag 50 cable (factor on EA where the first or second symmetric and antisymmetric frequencies meet), found by Illinois on engine runs",
+          "unit": "-",
+          "references": [
+            {
+              "source": "H. M. Irvine, \"Studies in the statics and dynamics of simple cable systems\", EERL/DYNL-108, California Institute of Technology, January 1974, doi:10.7907/K4Y4-8H02, p. 74: the first cross-over at lambda^2 = 4 pi^2, the second at 16 pi^2",
+              "location": "research/benchmarks/irvine-1974/reference-results/paper-data.json /crossovers/value",
+              "value": 4.0,
+              "unit": "pi^2"
+            },
+            {
+              "source": "The same discrete cable's cross-overs by bisection in research/benchmarks/irvine-1974/reference.py",
+              "location": "research/benchmarks/irvine-1974/reference-results/reference.json /crossovers/0/lambda2",
+              "value": 39.6412559426,
+              "unit": "-"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.01,
+            "justification": "Against the theory's 4 pi^2 and 16 pi^2 the discrete cable's exact geometry shifts the crossing by 0.41 % and 0.28 % (reference.py and the engine agree to 1.2e-7); 1 % bounds that shift at this sag.",
+            "evidence": "research/benchmarks/irvine-1974/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/irvine_1974.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*cross_theory,\\s*(1e\\-2)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "The cross-over values are the paper's; reference.py finds the discrete crossing with its own eigen solver."
+        },
+        {
+          "quantity": "Increment of the horizontal tension under a midspan point load, h / (H P*), over the flying fox sweep",
+          "unit": "-",
+          "references": [
+            {
+              "source": "H. M. Irvine, \"Studies in the statics and dynamics of simple cable systems\", EERL/DYNL-108, California Institute of Technology, January 1974, doi:10.7907/K4Y4-8H02, Eq. 1.32: h/H = 6 P* (x1/l)(1 - x1/l) / (1 + 12/lambda^2)",
+              "location": "research/benchmarks/irvine-1974/reference-results/reference.json /runs/frame10/theory/tension",
+              "value": 1.25085185231,
+              "unit": "-"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.006,
+            "justification": "Eq. 1.32 linearizes with small slopes; the engine's cable follows the parabola exactly, which adds up to 0.45 % at span/sag 19.6 (observed 4.5e-3). Against reference.py's discrete cable the engine agrees to 4.6e-11.",
+            "evidence": "research/benchmarks/irvine-1974/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/irvine_1974.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*tension_theory,\\s*(6e\\-3)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "Eq. 1.32 is the paper's; the engine solves the discrete cable with P-Delta.",
+          "exemption": {
+            "kind": "single-reference",
+            "issue": 1481,
+            "reviewed": "Added with the Irvine (1974) research page",
+            "reason": "The report prints the linear increment only for Examples 2 and 3, compared in published_comparison.json."
+          }
+        },
+        {
+          "quantity": "First two symmetric frequencies of a nearly inextensible cable (span/sag 50, EA x 100, lambda^2 = 6.0e3) against the inextensible chain",
+          "unit": "-",
+          "references": [
+            {
+              "source": "H. M. Irvine, \"Studies in the statics and dynamics of simple cable systems\", EERL/DYNL-108, California Institute of Technology, January 1974, doi:10.7907/K4Y4-8H02, Eqs. 1.82 and 1.83: tan(w/2) = w/2, roots 2.86 pi and 4.92 pi",
+              "location": "research/benchmarks/irvine-1974/reference-results/paper-data.json /inextensibleRoots/value",
+              "value": 2.86,
+              "unit": "pi"
+            },
+            {
+              "source": "Roots of tan x = x: 4.493409457909064 and 7.725251836937707 (twice each)",
+              "location": "engine/tests/benchmarks/irvine_1974.rs",
+              "value": 8.986818915818128,
+              "unit": "-"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.002,
+            "justification": "At lambda^2 = 6.0e3 Eq. 1.81 sits 0.06 % below the inextensible roots and the exact geometry raises the engine's frequencies by about 0.1 % at this sag; 0.2 % bounds both (observed 6.1e-4).",
+            "evidence": "research/benchmarks/irvine-1974/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/irvine_1974.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*inext_err,\\s*(2e\\-3)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "The roots of tan x = x are classical; the engine solves the discrete cable."
+        }
+      ]
     }
   ]
 }
