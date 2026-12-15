@@ -160,7 +160,7 @@ pub fn convergence_study_3d(input: JsValue, options: JsValue) -> Result<JsValue,
 /// Like the estimate, never a certificate.
 #[wasm_bindgen]
 pub fn adapt_mesh_3d(input: JsValue, options: JsValue) -> Result<JsValue, JsValue> {
-    let input = from_js_value::<types::units::ElasticInput3D>(input)?.into_legacy();
+    let input = from_analysis_js::<types::units::ElasticInput3D>(input)?.into_legacy();
     let opts: postprocess::discretization::adapt::AdaptOptions =
         if options.is_null() || options.is_undefined() { Default::default() } else { from_js_value(options)? };
     let out = postprocess::discretization::adapt::adapt_3d(&input, &opts).map_err(|e| JsValue::from_str(&e))?;
