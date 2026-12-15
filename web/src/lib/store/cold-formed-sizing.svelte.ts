@@ -7,6 +7,7 @@
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
 import { membersFor } from './steel-optimise.svelte';
+import { steelSheets } from './steel-sheets.svelte';
 import { amplifiedNow } from '../steel-sheets/checkers';
 import { sheetDeflections } from '../steel-sheets/deflection';
 import { coldFormedGeometryOf } from '../engine/codes/argentina/cirsoc303';
@@ -15,16 +16,16 @@ import { isEngineError, isEngineUnavailable, engineFailureText } from '../engine
 
 function createColdFormedSizing() {
   let criteria = $state<ColdFormedSizingCriteria>({ families: [...COLD_FORMED_SIZING_FAMILIES], rankBy: 'weight', deflection: true });
-  let last = $state.raw<{ key: string; basis: unknown; result: ColdFormedSizingResult } | null>(null);
+  let last = $state.raw<{ key: string; results: unknown; sheet: unknown; result: ColdFormedSizingResult } | null>(null);
   let error = $state<{ key: string; message: string; detail?: string } | null>(null);
 
   return {
     get criteria(): ColdFormedSizingCriteria { return criteria; },
     setCriteria(patch: Partial<ColdFormedSizingCriteria>): void { criteria = { ...criteria, ...patch }; },
 
-    /** The alternatives read for `key` on the analysis on hand, or null. */
+    /** The alternatives read for `key` on the analysis and the sheet on hand, or null: a declaration changed since checks the sheet again. */
     resultFor(key: string): ColdFormedSizingResult | null {
-      return last && last.key === key && last.basis === resultsStore.results3D ? last.result : null;
+      return last && last.key === key && last.results === resultsStore.results3D && last.sheet === steelSheets.sheet ? last.result : null;
     },
     errorFor(key: string): { message: string; detail?: string } | null {
       return error && error.key === key ? error : null;
@@ -56,7 +57,7 @@ function createColdFormedSizing() {
       if ('refusal' in req) { error = { key, message: `c303.ui.sizing.${req.refusal}` }; return null; }
       try {
         const result = runSizing(req);
-        last = { key, basis: resultsStore.results3D, result };
+        last = { key, results: resultsStore.results3D, sheet: steelSheets.sheet, result };
         return result;
       } catch (e) {
         if (!isEngineError(e)) throw e;

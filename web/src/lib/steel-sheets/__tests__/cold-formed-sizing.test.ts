@@ -77,6 +77,19 @@ describe('sizing a cold-formed purlin to CIRSOC 303', () => {
     expect(coldFormedSizing.resultFor('p')).toBeNull();
   });
 
+  it('drops the alternatives read before a declaration changed, since the sheet checks again', async () => {
+    const id = purlin();
+    await steelSheets.setCode('cirsoc301-2018');
+    await steelSheets.verify();
+    const key = steelSheets.sheet!.pieces[0]!.groupKey;
+    const held = coldFormedSizing.run(key, [id])!;
+    expect(held.chosen).toBeUndefined();
+    expect(coldFormedSizing.resultFor(key)).toBe(held);
+    await steelSheets.setColdFormed([id], { torsionRestrained: true });
+    expect(coldFormedSizing.resultFor(key)).toBeNull();
+    expect(coldFormedSizing.run(key, [id])!.chosen).toBeDefined();
+  });
+
   it('keeps to the families and size limits asked for', () => {
     const id = purlin();
     modelStore.setSteelCheckData('coldFormed', new Map([[id, { torsionRestrained: true }]]));
