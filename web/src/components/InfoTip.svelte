@@ -183,7 +183,7 @@
     border: 1px solid var(--st-hair-strong);
     border-radius: var(--st-radius);
     background: var(--st-surface);
-    box-shadow: 0 4px 14px rgb(0 0 0 / 0.2);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
     color: var(--st-text-2);
     font-size: 0.72rem;
     font-weight: 400;
