@@ -5498,7 +5498,7 @@
           }
         },
         {
-          "quantity": "Shear and overturning moment that the base reactions carry under Westergaard's earthquake pressure (h = 600 ft, T = 4/3 s)",
+          "quantity": "Shear (ton/ft) and overturning moment (ton·ft/ft) that the base reactions carry under Westergaard's earthquake pressure (h = 600 ft, T = 4/3 s)",
           "unit": "ton/ft",
           "references": [
             {
@@ -5516,7 +5516,7 @@
           ],
           "tolerance": {
             "relative": 1e-08,
-            "justification": "The face loads integrate Eq. 31 exactly over each segment with 20 000 terms, whose tail is below 1e-9 of the sums (observed 3.6e-10).",
+            "justification": "The face loads integrate Eq. 31 exactly over each segment with 20 000 terms, whose tail is below 1e-9 of the sums; Eqs. 37 and 39 are summed to 200 000 terms (observed 3.6e-10).",
             "evidence": "research/benchmarks/westergaard-1933/VALIDATION.json"
           },
           "test_tolerances": [
@@ -5530,7 +5530,7 @@
         },
         {
           "quantity": "The paper's closed forms (Tables 1 and 2, Eqs. 9, 12, 22, 24, 53 and 54, the pressure at half depth) evaluated in the engine test",
-          "unit": "-",
+          "unit": "ton/ft³",
           "references": [
             {
               "source": "The same closed forms in reference.py",
