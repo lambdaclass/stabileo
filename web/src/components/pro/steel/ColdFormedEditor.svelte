@@ -27,6 +27,7 @@
   let bearingN = $state<number | null>(null);
   let fastened = $state(true);
   let method = $state<'general' | 'simplified'>('general');
+  let connections = $state(false);
 
   $effect(() => {
     const d = first as ColdFormedDeclarations;
@@ -36,7 +37,9 @@
     const tf = [d.topFlange, d.bottomFlange].find((f) => f?.kind === 'throughFastened');
     panel = tf?.kind === 'throughFastened' ? tf.panelConditions : false;
     const sv = [d.topFlange, d.bottomFlange].find((f) => f?.kind === 'screwedInValleys');
-    if (sv?.kind === 'screwedInValleys') { spacing = sv.spacingMm; d321 = sv.bracingD321; }
+    spacing = sv?.kind === 'screwedInValleys' ? sv.spacingMm : 300;
+    d321 = sv?.kind === 'screwedInValleys' ? sv.bracingD321 : false;
+    connections = d.connectionsChecked ?? false;
     bearingN = d.bearings?.[0]?.nMm ?? null;
     fastened = d.bearings?.[0]?.fastened ?? true;
     method = d.ltbMethod ?? 'general';
@@ -49,6 +52,7 @@
     const d: ColdFormedDeclarations = {
       topFlange: restraint(top), bottomFlange: restraint(bottom), ltbMethod: method,
       ...(torsion === 'unset' ? {} : { torsionRestrained: torsion === 'yes' }),
+      ...(connections ? { connectionsChecked: true } : {}),
       ...(bearingN && bearingN > 0 ? { bearings: [
         { position: 'end', nMm: bearingN, fastened, at: 'start' },
         { position: 'end', nMm: bearingN, fastened, at: 'end' },
@@ -58,7 +62,7 @@
   }
 </script>
 
-{#if members.length}
+{#if members.length && steelSheets.code === 'cirsoc301-2018'}
   <div class="cfe" data-testid="cold-formed-editor">
     <h5>{t('c303.ui.title')}</h5>
     <label>{t('c303.ui.torsion')}
@@ -86,6 +90,7 @@
     {/if}
     <label>{t('c303.ui.bearing')} <input type="number" min="0" step="5" bind:value={bearingN} placeholder="—" data-testid="cfe-bearing" /> mm</label>
     {#if bearingN}<label class="chk"><input type="checkbox" bind:checked={fastened} data-testid="cfe-fastened" /> {t('c303.ui.fastened')}</label>{/if}
+    <label class="chk"><input type="checkbox" bind:checked={connections} data-testid="cfe-connections" /> {t('c303.ui.connections')}</label>
     <label>{t('c303.ui.method')}
       <select bind:value={method} data-testid="cfe-method">
         <option value="general">{t('c303.ui.methodGeneral')}</option>

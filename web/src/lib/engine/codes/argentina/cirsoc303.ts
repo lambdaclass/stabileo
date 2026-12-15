@@ -42,6 +42,8 @@ export interface ColdFormedDeclarations {
   torsionRestrained?: boolean;
   bearings?: ColdFormedBearing[];
   ltbMethod?: 'general' | 'simplified';
+  /** The connections and the net section are checked apart from this sheet (C.2(c)). */
+  connectionsChecked?: boolean;
 }
 
 /** The geometry of a cold-formed section of the model, or null for any other section. */
@@ -136,14 +138,15 @@ export function cirsoc303Request(m: ColdFormedMemberInput): { member: Record<str
       bottomFlange: d.bottomFlange ?? { kind: 'none' },
       ...(d.torsionRestrained !== undefined ? { torsionRestrained: d.torsionRestrained } : {}),
       secondOrder: m.secondOrder ?? false,
+      ...(d.connectionsChecked ? { connectionsChecked: true } : {}),
       bearings,
     },
-    // The weak-axis moment is read with the lips compressed, the lower capacity of a C, while the
-    // model does not say which way the section opens (`note.weakAxisSide`).
-    demands: tuples.map((x) => ({
-      n: x.N, mx: x.MStrong, my: -Math.abs(x.MWeak), vx: x.VStrong, vy: x.VWeak,
+    // The model does not say which way the section opens (`note.weakAxisSide`): a weak-axis moment
+    // is read both ways, the lips compressed and the web compressed.
+    demands: tuples.flatMap((x) => (Math.abs(x.MWeak) > 0 ? [-1, 1] : [0]).map((sign) => ({
+      n: x.N, mx: x.MStrong, my: sign * Math.abs(x.MWeak), vx: x.VStrong, vy: x.VWeak,
       label: `${x.comboName} · t = ${x.t.toFixed(2)}`,
-    })),
+    }))),
   };
 }
 
@@ -176,7 +179,7 @@ export function runCirsoc303(m: ColdFormedMemberInput): Cirsoc303Result | null {
 }
 
 const UNIT: Record<string, string> = {
-  tension: 'kN', compression: 'kN', shearWeb: 'kN', shearFlanges: 'kN',
+  tension: 'kN', compression: 'kN', shearWeb: 'kN', shearFlanges: 'kN', webCrippling: 'kN',
   flexureXTop: 'kN·m', flexureXBottom: 'kN·m', flexureYWeb: 'kN·m', flexureYTips: 'kN·m',
 };
 const FORMULA: Record<string, string> = {
