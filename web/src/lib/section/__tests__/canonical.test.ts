@@ -435,7 +435,7 @@ describeCanonical('every profile in the catalogue has exact geometry', () => {
 
   it('covers every family in the picker', () => {
     const families = new Set(ALL_PROFILES.map((p) => p.family));
-    expect(families.size).toBe(94);
+    expect(families.size).toBe(95);
     expect(ALL_PROFILES.length).toBeGreaterThan(600);
   });
 

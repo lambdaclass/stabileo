@@ -5,6 +5,7 @@ defmodule StabileoWeb.Endpoint do
     plug(Phoenix.CodeReloader)
   end
 
+  plug(:unmark_confidential)
   plug(Plug.RequestId)
   plug(Plug.Telemetry, event_prefix: [:phoenix, :endpoint])
 
@@ -22,4 +23,9 @@ defmodule StabileoWeb.Endpoint do
   plug(Plug.Head)
   plug(CORSPlug)
   plug(StabileoWeb.Router)
+
+  defp unmark_confidential(conn, _opts) do
+    StabileoAi.ConfidentialLogs.unmark()
+    conn
+  end
 end

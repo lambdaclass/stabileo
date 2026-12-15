@@ -1220,6 +1220,7 @@ const steelKo: Translations = {
   "steel.tc.calc.aeTitle": "§D.3 — 유효 순단면적(모델의 단부 접합 기준)",
   "steel.tc.calc.ruptureTitle": "§D.2(b) — 순단면의 파단",
   "steel.tc.calc.rupture": "φPn = 0.75·Fu·Ae = 0.75·{Fu}·{Ae}·10⁻³ = {phiPn} kN  (D.2.2)",
+  "steel.tc.calc.threaded": "나사 가공 타이: 나사부에서 파단됩니다. J.3.6에 따라 공칭 단면적에 대해 Fnt = 0.75·Fu, 즉 Ae = 0.75·Ag = 0.75·{Ag} = {Ae} mm²",
   "steel.tc.calc.governs": "지배: {which}, φPn = {phiPn} kN; Pu = {Pu} kN; 검토비 = {ratio}",
   "c301.text": "{text}",
   "c301.demand": "  {what} = {value}; 검토비 = {ratio}",

@@ -1220,6 +1220,7 @@ const steelVi: Translations = {
   "steel.tc.calc.aeTitle": "§D.3: Diện tích thực hiệu quả, từ các liên kết đầu thanh của mô hình",
   "steel.tc.calc.ruptureTitle": "§D.2(b): Đứt gãy trên tiết diện thực",
   "steel.tc.calc.rupture": "φPn = 0.75·Fu·Ae = 0.75·{Fu}·{Ae}·10⁻³ = {phiPn} kN  (D.2.2)",
+  "steel.tc.calc.threaded": "Thanh giằng có ren: bị đứt tại phần ren; J.3.6 cho Fnt = 0.75·Fu trên diện tích danh định, tức là Ae = 0.75·Ag = 0.75·{Ag} = {Ae} mm²",
   "steel.tc.calc.governs": "Chi phối: {which}, φPn = {phiPn} kN; Pu = {Pu} kN; tỷ số = {ratio}",
   "c301.text": "{text}",
   "c301.demand": "  {what} = {value}; tỷ số = {ratio}",

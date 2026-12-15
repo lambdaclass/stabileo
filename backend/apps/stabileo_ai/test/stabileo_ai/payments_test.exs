@@ -175,6 +175,41 @@ defmodule StabileoAi.PaymentsTest do
       assert Ledger.balance(account.id) == 0
     end
 
+    test "asks Stripe with no transaction open, and a payment settled meanwhile is not paid twice",
+         %{account: account} do
+      test_pid = self()
+
+      payment =
+        started(account, fn ->
+          send(test_pid, {:in_transaction, Repo.in_transaction?()})
+          PaymentsHttpStub.paid_session("cs_1")
+        end)
+
+      assert {:ok, %{status: "paid"}} = Payments.settle(payment.id)
+      assert_received {:in_transaction, false}
+
+      Repo.update_all(from(p in AiPayment, where: p.id == ^payment.id), set: [status: "pending"])
+
+      PaymentsHttpStub.stub(fn %{method: :get} ->
+        Repo.update_all(from(p in AiPayment, where: p.id == ^payment.id), set: [status: "paid"])
+        {:ok, 200, PaymentsHttpStub.paid_session("cs_1")}
+      end)
+
+      assert {:ok, %{status: "paid"}} = Payments.settle(payment.id)
+      assert [_one] = entries(account, "purchase")
+      assert Ledger.balance(account.id) == 10_000_000
+    end
+
+    test "without Stripe's secret key it answers an error instead of raising", %{account: account} do
+      payment = started(account)
+      previous = Application.get_env(:stabileo_ai, :payments)
+      on_exit(fn -> Application.put_env(:stabileo_ai, :payments, previous) end)
+      Application.put_env(:stabileo_ai, :payments, Keyword.put(previous, :stripe_secret_key, nil))
+
+      assert Payments.settle(payment.id) == {:error, :not_configured}
+      assert Repo.get!(AiPayment, payment.id).status == "pending"
+    end
+
     test "Stripe unreachable leaves the payment as it was", %{account: account} do
       payment = started(account)
       PaymentsHttpStub.stub(fn _ -> {:error, :timeout} end)
@@ -277,14 +312,19 @@ defmodule StabileoAi.PaymentsTest do
     test "a notification for a checkout not recorded yet asks to be sent again" do
       assert notify("checkout.session.completed", %{id: "cs_unknown"}) == {:error, :not_ready}
 
-      assert notify("refund.created", %{id: "re_1", payment_intent: "pi_unknown", amount: 100}) ==
+      assert notify("refund.created", %{
+               id: "re_1",
+               payment_intent: "pi_unknown",
+               amount: 100,
+               status: "succeeded"
+             }) ==
                {:error, :not_ready}
     end
 
     test "a full refund takes the balance back, once", %{account: account} do
       payment = started(account, fn -> PaymentsHttpStub.paid_session("cs_1") end)
       {:ok, _} = Payments.settle(payment.id)
-      refund = %{id: "re_1", payment_intent: "pi_cs_1", amount: 1_000}
+      refund = %{id: "re_1", payment_intent: "pi_cs_1", amount: 1_000, status: "succeeded"}
 
       assert notify("refund.created", refund) == :ok
       assert notify("refund.created", refund) == :ok
@@ -308,13 +348,23 @@ defmodule StabileoAi.PaymentsTest do
         {:ok, _entry, _balance} = account.id |> Ledger.lock() |> Ledger.post("usage", -9_000_000)
       end)
 
-      assert notify("refund.created", %{id: "re_1", payment_intent: "pi_cs_1", amount: 400}) ==
+      assert notify("refund.created", %{
+               id: "re_1",
+               payment_intent: "pi_cs_1",
+               amount: 400,
+               status: "succeeded"
+             }) ==
                :ok
 
       assert Repo.get!(AiPayment, payment.id).status == "paid"
       assert Ledger.balance(account.id) == -3_000_000
 
-      assert notify("refund.created", %{id: "re_2", payment_intent: "pi_cs_1", amount: 900}) ==
+      assert notify("refund.created", %{
+               id: "re_2",
+               payment_intent: "pi_cs_1",
+               amount: 900,
+               status: "succeeded"
+             }) ==
                :ok
 
       saved = Repo.get!(AiPayment, payment.id)
@@ -322,6 +372,28 @@ defmodule StabileoAi.PaymentsTest do
       assert saved.refunded_cents == 1_000
       assert Enum.sum(Enum.map(entries(account, "refund"), & &1.amount_micros)) == -10_000_000
       assert Ledger.balance(account.id) == -9_000_000
+    end
+
+    test "a refund counts once it has succeeded, from either of Stripe's refund events",
+         %{account: account} do
+      payment = started(account, fn -> PaymentsHttpStub.paid_session("cs_1") end)
+      {:ok, _} = Payments.settle(payment.id)
+      refund = %{id: "re_1", payment_intent: "pi_cs_1", amount: 1_000}
+
+      for status <- ["pending", "failed", "canceled", "requires_action"] do
+        assert notify("refund.created", Map.put(refund, :status, status)) == :ok
+        assert notify("refund.updated", Map.put(refund, :status, status)) == :ok
+      end
+
+      assert entries(account, "refund") == []
+      assert Ledger.balance(account.id) == 10_000_000
+
+      assert notify("refund.updated", Map.put(refund, :status, "succeeded")) == :ok
+      assert notify("refund.created", Map.put(refund, :status, "succeeded")) == :ok
+
+      assert [entry] = entries(account, "refund")
+      assert entry.amount_micros == -10_000_000
+      assert Repo.get!(AiPayment, payment.id).status == "refunded"
     end
 
     test "a chargeback takes the balance back and marks the payment disputed", %{account: account} do

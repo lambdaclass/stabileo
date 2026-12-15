@@ -1275,6 +1275,7 @@ const steelEn: Record<string, string> = {
   'steel.tc.calc.u': `${shearLagTrace('.')}`,
   'steel.tc.calc.uFloor': 'U ≥ A connected/Ag = {Aconn}/{Ag} = {U}  (D.3, open sections)',
   'steel.tc.calc.weldNoHoles': 'No holes in the welded connection: An = Ag  (B.4.2.2)',
+  'steel.tc.calc.threaded': "Threaded tie: it breaks at the thread; J.3.6 gives Fnt = 0.75·Fu on the nominal area, that is Ae = 0.75·Ag = 0.75·{Ag} = {Ae} mm²",
   'steel.tc.calc.plateTable': 'Plate welded along both edges: L = {L} mm, w = {w} mm → U = {U}  (D.3(2)(d))',
   'steel.tc.calc.aeAg': 'Ae = Ag·U = {Ag}·{U} = {Ae} mm²  ({clause})',
   'steel.tc.calc.all': 'Every element connected: Ae = An = {Ae} mm²  (D.3(1))',

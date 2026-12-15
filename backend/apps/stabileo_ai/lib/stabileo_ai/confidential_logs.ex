@@ -21,6 +21,9 @@ defmodule StabileoAi.ConfidentialLogs do
 
   def mark, do: :logger.update_process_metadata(%{confidential_request: true})
 
+  @doc "Clears the flag: a keep-alive connection serves its next request in the same process."
+  def unmark, do: :logger.update_process_metadata(%{confidential_request: false})
+
   @doc false
   def filter(%{level: level, meta: %{confidential_request: true} = meta} = event, _extra)
       when level in @levels do

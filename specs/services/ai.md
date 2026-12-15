@@ -27,6 +27,7 @@ This spec covers the whole feature: the proxy, the ledger and the balance, buyin
 - Rate limit per account: 20 requests a minute and 500 a day
 - The person sees their balance and their own usage (date, model, tokens, cost), never anyone else's
 - Admins see any account's balance and ledger, grant or remove balance with a note (audit-logged), see totals per day and model, and change the flag, the margin and the starting balance from Settings
+- While buying is off, an account without balance asks for trial balance from the Stabileo AI panel. The request is feedback of kind `ai_tokens` (`specs/services/insights.md`); `GET /account` returns the open one as `balance_request` (`{id, status, inserted_at}` or null) so the panel says it is pending, and the admin inbox grants from the request
 - The admin site's AI page shows the last 30 days (requests, failed ones, what OpenRouter cost, what was charged, the difference), the model the service runs on with a way to change it (audit-logged), the accounts that have a balance (balance, requests, amount charged, amount paid, last use; searchable, sortable, optionally only those who paid) and every payment with its account and status
 - No prompt, answer, image or model data is stored or logged: only the request's metadata and token counts. That holds when a request crashes too: every process serving `/api/v1/ai` is flagged, and a log filter (`StabileoAi.ConfidentialLogs`) replaces any crash report it writes, which would name the failed function with its arguments, by the exception's name and where it was raised
 - Buying balance, behind its own runtime flag `ai_purchases_enabled` (off by default) and only where the deployment configures a payment source. With it off the service still runs on granted balance
@@ -57,7 +58,7 @@ Product: `/api/v1/ai`, behind `StabileoAuth.Plugs.Authenticate` (product tokens)
 
 | Method | Path | Permission | Success | Errors |
 |--------|------|------------|---------|--------|
-| `GET` | `/account` | owner | `200 {data}`: `balance_micros`, `available` (the OpenRouter key is set), `model`, `max_output_tokens` | 401, 403 `ai_service_disabled` |
+| `GET` | `/account` | owner | `200 {data}`: `balance_micros`, `available` (the OpenRouter key is set), `model`, `max_output_tokens`, `purchases`, `balance_request` | 401, 403 `ai_service_disabled` |
 | `GET` | `/usage` | owner | `200 {data, meta}`: the account's ledger, newest first | 401, 403 |
 | `POST` | `/chat/completions` | owner | OpenRouter's response, streamed or whole, relayed as is | 401, 402 `insufficient_balance`, 403, 409 `request_in_flight`, 413, 422 `validation_error` with `details` per field (a model not offered, a field not allowed, an output limit over the cap, a tool that is not a function), 429 `rate_limited`, OpenRouter's own status and body when it answers with an error (a 403 goes out as 400), 502 `provider_error` (it could not be reached), 503 `provider_unavailable` (no key set, or OpenRouter refused Stabileo's own key or credit with a 401 or 402, whose body is not relayed) |
 

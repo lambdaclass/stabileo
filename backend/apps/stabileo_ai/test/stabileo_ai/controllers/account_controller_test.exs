@@ -5,6 +5,7 @@ defmodule StabileoAi.Controllers.AccountControllerTest do
 
   alias StabileoAi.Ledger
   alias StabileoRepo.Features
+  alias StabileoRepo.Schemas.Feedback
 
   setup do
     {:ok, _} = Features.set_ai_service_enabled(true)
@@ -27,8 +28,32 @@ defmodule StabileoAi.Controllers.AccountControllerTest do
              "available" => true,
              "model" => "anthropic/claude-opus-5.5",
              "max_output_tokens" => 64_000,
-             "purchases" => %{"enabled" => false, "amounts_cents" => [500, 1_000, 2_000, 5_000]}
+             "purchases" => %{"enabled" => false, "amounts_cents" => [500, 1_000, 2_000, 5_000]},
+             "balance_request" => nil
            }
+  end
+
+  test "GET /account shows the balance request until an admin closes it", %{
+    account: account,
+    token: token
+  } do
+    open = Repo.insert!(%Feedback{account_id: account.id, kind: "ai_tokens", message: "m"})
+    Repo.insert!(%Feedback{account_id: account.id, kind: "bug", message: "b"})
+
+    other = Factory.insert(:account)
+    Repo.insert!(%Feedback{account_id: other.id, kind: "ai_tokens", message: "o"})
+
+    shown = :get |> request("/account", %{}, token) |> json_body(200)
+    assert shown["data"]["balance_request"]["id"] == open.id
+    assert shown["data"]["balance_request"]["status"] == "new"
+    assert is_binary(shown["data"]["balance_request"]["inserted_at"])
+
+    open |> Ecto.Changeset.change(status: "done") |> Repo.update!()
+
+    assert :get
+           |> request("/account", %{}, token)
+           |> json_body(200)
+           |> get_in(["data", "balance_request"]) == nil
   end
 
   test "GET /account gives a new account the starting balance, once", %{

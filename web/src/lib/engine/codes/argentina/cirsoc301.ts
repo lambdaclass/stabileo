@@ -491,7 +491,7 @@ export function statusFromRatio(ratio: number): VerifStatus {
 }
 
 /** Section family the engine classifies. Absent => 'I'. */
-export type SteelShape = 'I' | 'U' | 'T' | 'box' | 'RHS' | 'CHS' | 'solid' | 'L' | '2L';
+export type SteelShape = 'I' | 'U' | 'T' | 'box' | 'RHS' | 'CHS' | 'solid' | 'rod' | 'L' | '2L';
 
 /** Map an app shape name to the checker's family, or null for one it cannot classify. */
 export function steelShapeOf(shape: string | undefined): SteelShape | null {
@@ -503,6 +503,7 @@ export function steelShapeOf(shape: string | undefined): SteelShape | null {
     case 'RHS': return 'RHS';
     case 'CHS': return 'CHS';
     case 'rect': case 'solid': return 'solid';
+    case 'rod': return 'rod';
     case 'L': return 'L';
     case '2L': return '2L';
     default: return null; // 'C' (cold-formed, CIRSOC 303) and anything else

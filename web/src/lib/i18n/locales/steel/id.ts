@@ -1220,6 +1220,7 @@ const steelId: Translations = {
   "steel.tc.calc.aeTitle": "§D.3: Luas neto efektif, dari sambungan ujung pada model",
   "steel.tc.calc.ruptureTitle": "§D.2(b): Putus pada penampang neto",
   "steel.tc.calc.rupture": "φPn = 0.75·Fu·Ae = 0.75·{Fu}·{Ae}·10⁻³ = {phiPn} kN  (D.2.2)",
+  "steel.tc.calc.threaded": "Batang tarik berulir: putus di bagian ulir; J.3.6 memberikan Fnt = 0.75·Fu pada luas nominal, yaitu Ae = 0.75·Ag = 0.75·{Ag} = {Ae} mm²",
   "steel.tc.calc.governs": "Menentukan: {which}, φPn = {phiPn} kN; Pu = {Pu} kN; rasio = {ratio}",
   "c301.text": "{text}",
   "c301.demand": "  {what} = {value}; rasio = {ratio}",

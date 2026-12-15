@@ -32,15 +32,17 @@ defmodule StabileoAi.Payments.Stripe do
       {"line_items[0][price_data][product_data][name]", "Stabileo AI balance"}
     ]
 
-    case Http.request(:post, base_url() <> "/v1/checkout/sessions", auth(), form) do
-      {:ok, 200, %{"id" => id, "url" => url}} when is_binary(id) and is_binary(url) ->
-        {:ok, %{external_id: id, url: url}}
+    with {:ok, auth} <- auth() do
+      case Http.request(:post, base_url() <> "/v1/checkout/sessions", auth, form) do
+        {:ok, 200, %{"id" => id, "url" => url}} when is_binary(id) and is_binary(url) ->
+          {:ok, %{external_id: id, url: url}}
 
-      {:ok, status, _body} ->
-        {:error, {:http_error, status}}
+        {:ok, status, _body} ->
+          {:error, {:http_error, status}}
 
-      {:error, reason} ->
-        {:error, reason}
+        {:error, reason} ->
+          {:error, reason}
+      end
     end
   end
 
@@ -49,10 +51,12 @@ defmodule StabileoAi.Payments.Stripe do
     url =
       base_url() <> "/v1/checkout/sessions/" <> URI.encode(external_id, &URI.char_unreserved?/1)
 
-    case Http.request(:get, url, auth()) do
-      {:ok, 200, %{"id" => ^external_id} = session} -> {:ok, state(session)}
-      {:ok, status, _body} -> {:error, {:http_error, status}}
-      {:error, reason} -> {:error, reason}
+    with {:ok, auth} <- auth() do
+      case Http.request(:get, url, auth) do
+        {:ok, 200, %{"id" => ^external_id} = session} -> {:ok, state(session)}
+        {:ok, status, _body} -> {:error, {:http_error, status}}
+        {:error, reason} -> {:error, reason}
+      end
     end
   end
 
@@ -86,7 +90,10 @@ defmodule StabileoAi.Payments.Stripe do
   defp notification(type, %{"id" => id}) when type in @checkout_events and is_binary(id),
     do: {:checkout, id}
 
-  defp notification("refund.created", object), do: reversal(:refund, object)
+  defp notification(type, %{"status" => "succeeded"} = object)
+       when type in ["refund.created", "refund.updated"],
+       do: reversal(:refund, object)
+
   defp notification("charge.dispute.created", object), do: reversal(:dispute, object)
   defp notification(_type, _object), do: :ignored
 
@@ -129,7 +136,12 @@ defmodule StabileoAi.Payments.Stripe do
     end
   end
 
-  defp auth, do: [{"authorization", "Bearer " <> secret_key()}]
+  defp auth do
+    case secret_key() do
+      nil -> {:error, :not_configured}
+      key -> {:ok, [{"authorization", "Bearer " <> key}]}
+    end
+  end
 
   defp base_url, do: presence(settings()[:stripe_base_url]) || @api
   defp secret_key, do: presence(settings()[:stripe_secret_key])

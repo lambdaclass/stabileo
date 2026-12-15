@@ -1204,6 +1204,7 @@ const steelZh: Translations = {
   "steel.tc.calc.u": shearLagTrace('.'),
   "steel.tc.calc.uFloor": "U ≥ A connected/Ag = {Aconn}/{Ag} = {U}  (D.3，开口截面)",
   "steel.tc.calc.weldNoHoles": "焊接连接无孔：An = Ag  (B.4.2.2)",
+  'steel.tc.calc.threaded': "螺纹拉杆：在螺纹处断裂；J.3.6 取名义面积上 Fnt = 0.75·Fu，即 Ae = 0.75·Ag = 0.75·{Ag} = {Ae} mm²",
   "steel.tc.calc.plateTable": "板件沿两边焊接：L = {L} mm，w = {w} mm → U = {U}  (D.3(2)(d))",
   "steel.tc.calc.aeAg": "Ae = Ag·U = {Ag}·{U} = {Ae} mm²  ({clause})",
   "steel.tc.calc.all": "所有板件均连接：Ae = An = {Ae} mm²  (D.3(1))",

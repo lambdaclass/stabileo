@@ -1259,6 +1259,7 @@ const steelDe: Translations = {
   'steel.tc.calc.u': shearLagTrace(','),
   'steel.tc.calc.uFloor': 'U ≥ A angeschl./Ag = {Aconn}/{Ag} = {U}  (D.3, offene Querschnitte)',
   'steel.tc.calc.weldNoHoles': 'Keine Löcher im geschweißten Anschluss: An = Ag  (B.4.2.2)',
+  'steel.tc.calc.threaded': "Gewindestange: Bruch im Gewinde; J.3.6 gibt Fnt = 0,75·Fu auf den Nennquerschnitt, also Ae = 0,75·Ag = 0,75·{Ag} = {Ae} mm²",
   'steel.tc.calc.plateTable': 'Blech an beiden Rändern geschweißt: L = {L} mm, w = {w} mm → U = {U}  (D.3(2)(d))',
   'steel.tc.calc.aeAg': 'Ae = Ag·U = {Ag}·{U} = {Ae} mm²  ({clause})',
   'steel.tc.calc.all': 'Alle Teile angeschlossen: Ae = An = {Ae} mm²  (D.3(1))',

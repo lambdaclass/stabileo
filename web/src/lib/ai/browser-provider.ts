@@ -20,7 +20,7 @@ import { is3DWorkspace } from '../utils/workspace';
 import {
   AiActionError,
   buildConversation,
-  buildSystemPrompt,
+  buildPromptParts,
   userAxesSection,
   checkPromptSize,
   checkText,
@@ -273,6 +273,15 @@ function toBuildResponse(outcome: ToolOutcome, raw: string, meta: ReviewMeta): B
   if (outcome.kind === 'building') {
     return { snapshot: null, building: outcome.spec, message: outcome.message, changeSummary: outcome.changeSummary, rawAiResponse: raw, meta };
   }
+  if (outcome.kind === 'ask') {
+    return { snapshot: null, ask: outcome.ask, message: outcome.message, rawAiResponse: raw, meta };
+  }
+  if (outcome.kind === 'compare') {
+    return { snapshot: null, compare: outcome.compare, message: outcome.message, rawAiResponse: raw, meta };
+  }
+  if (outcome.kind === 'generated') {
+    return { snapshot: null, generated: outcome.spec, message: outcome.message, changeSummary: outcome.changeSummary, rawAiResponse: raw, meta };
+  }
   if (outcome.kind === 'snapshot') {
     return { snapshot: outcome.snapshot, message: outcome.message, changeSummary: outcome.changeSummary, rawAiResponse: raw, meta };
   }
@@ -312,15 +321,18 @@ export async function buildModel(
   }
   const current = currentSnapshot ? { ...currentSnapshot, analysisMode: mode } : undefined;
   const pro = opts.pro === true;
-  const system = buildSystemPrompt(sanitizeLocale(locale), mode, modelContext, current, axesStore.frame, pro);
+  const { system, context } = buildPromptParts(sanitizeLocale(locale), mode, modelContext, current, axesStore.frame, pro);
   const conversation = buildConversation(description, messages, solverDiagnostics, opts.images);
-  checkPromptSize(system, conversation.map((m) => m.content).join(''));
+  checkPromptSize(system, context + conversation.map((m) => m.content).join(''));
   const resp = await complete(creds, {
     system,
+    ...(context ? { context: context.trim() } : {}),
     messages: conversation,
     maxTokens: 32000,
     tools: toolDefinitions(mode, current !== undefined, pro),
     signal,
+    effort: 'medium',
+    onProgress: opts.onProgress,
   });
   let built: BuildModelResponse;
   try {
@@ -329,7 +341,7 @@ export async function buildModel(
     if (err instanceof AiActionError && mentionsKey(err.message, creds.apiKey)) throw new AiActionError(t('ai.err.keyInAnswer'));
     throw err;
   }
-  if ((built.snapshot || built.building) && mentionsKey(JSON.stringify(built.snapshot ?? built.building), creds.apiKey)) throw new AiActionError(t('ai.err.keyInAnswer'));
+  if ((built.snapshot || built.building || built.generated) && mentionsKey(JSON.stringify(built.snapshot ?? built.building ?? built.generated), creds.apiKey)) throw new AiActionError(t('ai.err.keyInAnswer'));
   const clean = (v: string | undefined): string | undefined => (v === undefined ? v : scrubKey(v, creds.apiKey));
   return { ...built, message: scrubKey(built.message, creds.apiKey), changeSummary: clean(built.changeSummary), rawAiResponse: clean(built.rawAiResponse) };
 }

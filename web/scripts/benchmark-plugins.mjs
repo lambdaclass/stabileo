@@ -33,3 +33,21 @@ export function benchmarkPlugins() {
     },
   }, svelte()];
 }
+
+// As vite.config.ts does for the app's workers: a worker shows no text, so the dictionaries its
+// imports reach are empty there.
+export function benchmarkWorkerPlugins() {
+  const locales = ['en', 'es', 'pt', ...LAZY_LOCALES];
+  const virtual = (s) => s === PUBLIC || s === APP || s.startsWith(`${APP}/`) || s === 'virtual:mesher-i18n';
+  return [{
+    name: 'benchmark-worker-i18n',
+    resolveId(source) { return virtual(source) ? '\0worker:' + source : null; },
+    load(resolved) {
+      if (!resolved.startsWith('\0worker:')) return null;
+      const id = resolved.slice('\0worker:'.length);
+      if (id === 'virtual:mesher-i18n') return 'export default {};';
+      const langs = id.startsWith(`${APP}/`) ? [id.slice(APP.length + 1)] : locales;
+      return langs.map((l) => `export const ${l} = {};`).join('\n') + (id === PUBLIC ? '\nexport const loaders = {};' : '');
+    },
+  }];
+}

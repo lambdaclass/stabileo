@@ -36,6 +36,17 @@ defmodule StabileoAi.UsageTest do
     end
   end
 
+  test "a stream line that never ends is not kept past the body limit" do
+    state = Usage.feed(Usage.new(true), "data: " <> String.duplicate("x", 20_000_001))
+    assert state.buffer == ""
+
+    assert state
+           |> Usage.feed("\n")
+           |> then(&Enum.reduce(@stream, &1, fn part, acc -> Usage.feed(acc, part) end))
+           |> Usage.result() ==
+             read(true, @stream)
+  end
+
   test "a stream cut before its last chunk reports nothing" do
     assert read(true, Enum.take(@stream, 2)) == :none
   end

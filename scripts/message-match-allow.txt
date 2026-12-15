@@ -102,6 +102,8 @@ web/src/lib/report/memoria/render.ts: const note = (s: string) => { let i = reas
 web/src/lib/store/file.ts: switch (result.failure?.kind) {
 
 ## Matches text Stabileo does not write (backend validation messages, GitHub Actions logs, browser and runtime errors, git subjects): there is no code to key on.
+web/src/lib/ai/providers/anthropic.ts: if (err instanceof Anthropic.AnthropicError && /stream ended without|stream has ended/.test(err.message)) return new AiProviderError('truncated');
+web/src/lib/ai/providers/openai.ts: if (err instanceof OpenAI.OpenAIError && STREAM_CUT.test(err.message)) return new AiProviderError('truncated');
 .github/scripts/revert-check.py: if not lines or not re.fullmatch(r'[0-9a-f]{40,64}', lines[0]):
 .github/scripts/select-ci.py: if SLOW_TAG.search(source):
 .github/scripts/select-ci.py: for spec in IMPORT.findall(source):
@@ -130,6 +132,7 @@ web/scripts/legacy-projects/in-version.capture.ts: if (!(e instanceof ReferenceE
 .github/scripts/slow-e2e-alert.cjs: const slowPassed = (j) => (j.steps ?? []).some((step) => step.name.startsWith('E2E slow suite') && step.conclusion === 'success');
 
 ## Not a message: ids, input labels, field names, file, HTML or source text that the name heuristic took for one.
+web/src/lib/ai/conversation.ts: return /^\s*(?:please\s+|por favor\s+)?(?:clean|clear|reset|limpiar|limpiá|limpia|limpar|borrar|borrá|borra|vaciar|vaciá|vacía|apagar)(?:\s+(?:todo|el modelo|la estructura|the model|everything|all|tudo|o modelo))?\s*[.!]*\s*$/i.test(text);
 web/scripts/translation-gate.ts: return /<meta\s+name="robots"\s+content="noindex"/i.test(head) && /<meta\s+http-equiv="refresh"\s+content="0;/i.test(head);
 engine/src/certify/finite.rs: .filter(|(p, x)| !(*x == f64::INFINITY && DOCUMENTED_INFINITE.iter().any(|f| p.ends_with(&format!(".{f}")))))
 engine/src/postprocess/cirsoc301_check.rs: let long = cond.ends_with("Long");

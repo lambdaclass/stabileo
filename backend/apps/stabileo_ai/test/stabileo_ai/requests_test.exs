@@ -89,17 +89,27 @@ defmodule StabileoAi.RequestsTest do
       assert second.request.id != first.request.id
     end
 
-    test "a request left started for 15 minutes is closed and no longer blocks", %{
+    test "a request left started past the upstream timeout is closed and no longer blocks", %{
       account: account
     } do
       fund(account, 1_000_000)
       assert {:ok, first} = Requests.start(account, @params)
-      old = DateTime.utc_now() |> DateTime.add(-16 * 60) |> DateTime.truncate(:second)
 
-      Repo.update_all(from(r in AiRequest, where: r.id == ^first.request.id),
-        set: [inserted_at: old]
-      )
+      age = fn minutes ->
+        DateTime.utc_now() |> DateTime.add(-minutes * 60) |> DateTime.truncate(:second)
+      end
 
+      at = fn minutes ->
+        Repo.update_all(from(r in AiRequest, where: r.id == ^first.request.id),
+          set: [inserted_at: age.(minutes)]
+        )
+      end
+
+      at.(16)
+      assert Requests.start(account, @params) == {:error, :ai_request_in_flight}
+      assert Repo.get!(AiRequest, first.request.id).status == "started"
+
+      at.(21)
       assert {:ok, _second} = Requests.start(account, @params)
 
       closed = Repo.get!(AiRequest, first.request.id)

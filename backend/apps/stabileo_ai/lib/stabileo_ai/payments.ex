@@ -18,6 +18,9 @@ defmodule StabileoAi.Payments do
   @sources %{"stripe" => Stripe}
   @amounts_cents [500, 1_000, 2_000, 5_000]
   @micros_per_cent 10_000
+  @starts_per_minute 10
+  # The panel asks every 3 s while a payment is open: 20 a minute.
+  @refreshes_per_minute 40
 
   def amounts_cents, do: @amounts_cents
 
@@ -49,6 +52,7 @@ defmodule StabileoAi.Payments do
   @doc "Starts a checkout. Answers the payment and the address to send the browser to."
   def start(%Account{} = account, params, return_url) do
     with :ok <- purchasable(),
+         :ok <- rate_limit(:ai_purchase_starts, account.id, @starts_per_minute),
          {:ok, cents} <- amount(params["amount_cents"]),
          {:ok, payment} <- insert(account.id, cents) do
       open_checkout(account, payment, return_url)
@@ -78,6 +82,7 @@ defmodule StabileoAi.Payments do
 
   def refresh(%Account{id: account_id}, id) do
     with :ok <- enabled(),
+         :ok <- rate_limit(:ai_purchase_refreshes, account_id, @refreshes_per_minute),
          {:ok, uuid} <- Ecto.UUID.cast(id),
          %AiPayment{} = payment <- Repo.get_by(AiPayment, id: uuid, account_id: account_id) do
       case settle(payment.id) do
@@ -86,37 +91,46 @@ defmodule StabileoAi.Payments do
       end
     else
       {:error, :ai_service_disabled} -> {:error, :ai_service_disabled}
+      {:error, :ai_rate_limited} -> {:error, :ai_rate_limited}
       _ -> {:error, :not_found}
     end
   end
 
   @doc """
-  Brings a payment in line with what its source says, under a lock on its row.
-  A payment already settled is answered as it stands, so this may run any
-  number of times, at once, for one checkout.
+  Brings a payment in line with what its source says. The source is asked with
+  no lock held; its answer is then applied under a lock on the payment's row,
+  only while the payment is still pending, so this may run any number of times,
+  at once, for one checkout.
   """
   def settle(payment_id) do
-    Repo.transaction(fn ->
-      payment = Repo.one(from(p in AiPayment, where: p.id == ^payment_id, lock: "FOR UPDATE"))
-
-      case apply_state(payment) do
-        {:ok, payment} -> payment
-        {:error, reason} -> Repo.rollback(reason)
-      end
-    end)
-  end
-
-  defp apply_state(nil), do: {:error, :not_found}
-
-  defp apply_state(%AiPayment{status: "pending", external_id: external_id} = payment)
-       when is_binary(external_id) do
-    with {:ok, module} <- module_for(payment.source),
-         {:ok, state} <- module.fetch_checkout(external_id) do
-      apply_state(payment, state)
+    with %AiPayment{} = payment <- Repo.get(AiPayment, payment_id),
+         {:ok, state} <- checkout_state(payment) do
+      Repo.transaction(fn -> apply_locked(payment_id, state) end)
+    else
+      nil -> {:error, :not_found}
+      {:settled, payment} -> {:ok, payment}
+      {:error, reason} -> {:error, reason}
     end
   end
 
-  defp apply_state(%AiPayment{} = payment), do: {:ok, payment}
+  defp apply_locked(payment_id, state) do
+    locked = Repo.one!(from(p in AiPayment, where: p.id == ^payment_id, lock: "FOR UPDATE"))
+
+    case apply_state(locked, state) do
+      {:ok, payment} -> payment
+      {:error, reason} -> Repo.rollback(reason)
+    end
+  end
+
+  defp checkout_state(%AiPayment{status: "pending", external_id: external_id} = payment)
+       when is_binary(external_id) do
+    with {:ok, module} <- module_for(payment.source), do: module.fetch_checkout(external_id)
+  end
+
+  defp checkout_state(%AiPayment{} = payment), do: {:settled, payment}
+
+  defp apply_state(%AiPayment{status: status} = payment, _state) when status != "pending",
+    do: {:ok, payment}
 
   defp apply_state(payment, %{status: :paid} = state) do
     if state.amount_cents == payment.amount_cents and state.currency == payment.currency do
@@ -247,6 +261,13 @@ defmodule StabileoAi.Payments do
   end
 
   defp enabled, do: if(StabileoAi.enabled?(), do: :ok, else: {:error, :ai_service_disabled})
+
+  defp rate_limit(bucket, account_id, per_minute) do
+    case StabileoUtils.RateLimit.hit(bucket, account_id, per_minute, 60_000) do
+      :ok -> :ok
+      {:error, :rate_limited} -> {:error, :ai_rate_limited}
+    end
+  end
 
   defp purchasable do
     cond do

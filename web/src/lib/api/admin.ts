@@ -547,7 +547,7 @@ export type FeedbackStatus = 'new' | 'read' | 'done';
 
 export interface AdminFeedback {
   id: string;
-  kind: 'bug' | 'idea' | 'question' | 'other' | 'glossary';
+  kind: 'bug' | 'idea' | 'question' | 'other' | 'glossary' | 'ai_tokens';
   message: string;
   contact_email: string | null;
   page: string | null;

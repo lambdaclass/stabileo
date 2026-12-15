@@ -105,7 +105,7 @@ describe('registry', () => {
     const names = toolDefinitions('2d', false).map((t) => t.name);
     expect(names).toEqual([
       'create_beam', 'create_cantilever', 'create_continuous_beam', 'create_portal_frame',
-      'create_truss', 'create_multi_story_frame', 'create_model',
+      'create_truss', 'create_multi_story_frame', 'create_model', 'create_roof_truss', 'ask_before_building',
     ]);
   });
 
@@ -117,7 +117,9 @@ describe('registry', () => {
     expect(promptText('3d')).not.toContain('create_beam');
     expect(names).toContain('add_bay');
     expect(names).toContain('delete_load');
-    expect(names[names.length - 1]).toBe('create_model');
+    expect(names).toContain('create_model');
+    expect(names.at(-1)).toBe('edit_model');
+    expect(toolDefinitions('3d', false).map((t) => t.name)).not.toContain('edit_model');
   });
 
   it('every tool schema requires interpretation and maps parameter types', () => {

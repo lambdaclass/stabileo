@@ -50,6 +50,11 @@ export function checkPromptSize(system: string, user: string): void {
 const ALPHA = /^[A-Za-z]+$/;
 const ALNUM = /^[A-Za-z0-9]+$/;
 
+/** How to address the person in that language, when the app has a register of its own: Argentine voseo for es. */
+export function localeVoice(locale: string): string {
+  return locale === 'es' || locale === 'es-AR' ? '\nWrite Spanish as the app does, the Spanish of Argentina with voseo (vos tenés, querés, fijate); never usted.' : '';
+}
+
 export function sanitizeLocale(locale?: string | null): string {
   if (locale === undefined || locale === null) return 'en';
   const [primary, ...rest] = locale.split('-');

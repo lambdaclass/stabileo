@@ -1259,6 +1259,7 @@ const steelFr: Translations = {
   'steel.tc.calc.u': shearLagTrace(','),
   'steel.tc.calc.uFloor': 'U ≥ A assemblée/Ag = {Aconn}/{Ag} = {U}  (D.3, sections ouvertes)',
   'steel.tc.calc.weldNoHoles': 'Pas de trous dans l\'assemblage soudé : An = Ag  (B.4.2.2)',
+  'steel.tc.calc.threaded': "Tirant fileté : rupture dans le filetage ; J.3.6 donne Fnt = 0,75·Fu sur l’aire nominale, soit Ae = 0,75·Ag = 0,75·{Ag} = {Ae} mm²",
   'steel.tc.calc.plateTable': 'Plat soudé le long des deux bords : L = {L} mm, w = {w} mm → U = {U}  (D.3(2)(d))',
   'steel.tc.calc.aeAg': 'Ae = Ag·U = {Ag}·{U} = {Ae} mm²  ({clause})',
   'steel.tc.calc.all': 'Tous les éléments assemblés : Ae = An = {Ae} mm²  (D.3(1))',

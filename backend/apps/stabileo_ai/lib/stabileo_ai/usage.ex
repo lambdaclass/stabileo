@@ -16,6 +16,7 @@ defmodule StabileoAi.Usage do
 
   def feed(%__MODULE__{stream?: true} = state, chunk) do
     {lines, rest} = split_lines(state.buffer <> chunk)
+    rest = if byte_size(rest) > @max_body, do: "", else: rest
     Enum.reduce(lines, %{state | buffer: rest}, &read_line/2)
   end
 

@@ -37,6 +37,8 @@ interface Backend {
   refreshes: number;
   paid: boolean;
   balance: number;
+  feedback: Record<string, unknown>[];
+  balanceRequest: { id: string; status: string; inserted_at: string } | null;
   answer: (route: Route) => Promise<void>;
 }
 
@@ -53,6 +55,8 @@ async function boot(page: Page, opts: { signedIn: boolean; serviceOn?: boolean; 
     refreshes: 0,
     paid: false,
     balance: opts.balance ?? 5_000_000,
+    feedback: [],
+    balanceRequest: null,
     answer: (route) => route.fulfill({
       status: 200,
       contentType: 'text/event-stream',
@@ -85,8 +89,13 @@ async function boot(page: Page, opts: { signedIn: boolean; serviceOn?: boolean; 
     json(r, 200, { access_token: ACCESS_TOKEN, refresh_token: 'refresh-1', expires_in: 900, account: ACCOUNT }),
   );
   await page.route('**/api/v1/ai/account', (r) =>
-    json(r, 200, { data: { balance_micros: backend.balance, available: true, model: 'anthropic/claude-opus-5.5', max_output_tokens: 64_000, purchases: { enabled: opts.purchases === true, amounts_cents: [500, 1000, 2000, 5000] } } }),
+    json(r, 200, { data: { balance_micros: backend.balance, available: true, model: 'anthropic/claude-opus-5.5', max_output_tokens: 64_000, purchases: { enabled: opts.purchases === true, amounts_cents: [500, 1000, 2000, 5000] }, balance_request: backend.balanceRequest } }),
   );
+  await page.route('**/api/v1/insights/feedback', (r) => {
+    backend.feedback.push(r.request().postDataJSON());
+    backend.balanceRequest ??= { id: 'fb-e2e', status: 'new', inserted_at: '2026-12-10T15:00:00Z' };
+    return json(r, 201, { data: { id: backend.balanceRequest.id, status: 'new' } });
+  });
   await page.route('**/api/v1/ai/purchases', (r) => {
     backend.purchases.push(r.request().postDataJSON());
     return json(r, 201, { data: { ...PAYMENT, status: 'pending', checkout_url: `${new URL(page.url()).origin}/ai-payment.html?payment=${PAYMENT.id}` } });
@@ -160,10 +169,79 @@ test.describe('@smoke Stabileo AI as a service', () => {
     await expect(page.getByTestId('ai-key-input')).toBeVisible();
   });
 
-  test('NEGATIVE: an empty balance cannot start, and one that runs out mid-way says so', async ({ page }) => {
+  test('an empty balance asks for trial tokens: one request reaches the feedback inbox, and the panel says it is pending', async ({ page }) => {
     const backend = await boot(page, { signedIn: true, balance: 0 });
 
+    await expect(page.getByTestId('ai-service-use')).toBeDisabled();
+    await expect(page.getByTestId('ai-service-empty')).toHaveCount(0);
+    await expect(page.getByTestId('ai-trial-lead')).toBeVisible();
+
+    await page.getByTestId('ai-trial-request').click();
+    const dialog = page.getByTestId('feedback-dialog');
+    await expect(dialog).toContainText('Request trial tokens');
+    await expect(dialog.getByTestId('feedback-kind')).toHaveCount(0);
+    await dialog.getByTestId('feedback-message').fill('To size a steel shed');
+    await dialog.getByTestId('feedback-send').click();
+
+    await expect(dialog.getByTestId('feedback-msg')).toContainText('We got your request');
+    await expect(dialog.getByTestId('feedback-send')).toHaveCount(0);
+    expect(backend.feedback).toEqual([expect.objectContaining({ kind: 'ai_tokens', message: 'To size a steel shed', page: '/app/basic' })]);
+    expect(backend.feedback[0].model_link).toBeUndefined();
+
+    await dialog.getByRole('button', { name: 'Close' }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByTestId('ai-trial-pending')).toContainText('You requested trial tokens on');
+    await expect(page.getByTestId('ai-trial-request')).toHaveCount(0);
+
+    backend.balanceRequest = null;
+    backend.balance = 2_000_000;
+    await page.reload();
+    await page.waitForFunction(() => !!window.__stabileoActions, null, { timeout: 30_000 });
+    await page.getByTestId('ai-open').click();
+    await expect(page.getByTestId('ai-service-balance')).toContainText('$2.00');
+    await expect(page.getByTestId('ai-service-use')).toBeEnabled();
+    await expect(page.getByTestId('ai-trial-pending')).toHaveCount(0);
+  });
+
+  test('a request with nothing written still goes out, with a default message', async ({ page }) => {
+    const backend = await boot(page, { signedIn: true, balance: 0 });
+
+    await page.getByTestId('ai-trial-request').click();
+    await page.getByTestId('feedback-send').click();
+
+    await expect(page.getByTestId('feedback-msg')).toContainText('We got your request');
+    expect(backend.feedback).toEqual([expect.objectContaining({ kind: 'ai_tokens', message: "I'd like trial tokens for Stabileo AI." })]);
+  });
+
+  test('the bar under the chat offers trial tokens once the balance runs out', async ({ page }) => {
+    const backend = await boot(page, { signedIn: true, balance: 1_000 });
+    await page.getByTestId('ai-service-use').click();
+    await expect(page.getByTestId('ai-key-bar-trial')).toHaveCount(0);
+
+    backend.balance = 0;
+    await page.reload();
+    await page.waitForFunction(() => !!window.__stabileoActions, null, { timeout: 30_000 });
+    await page.getByTestId('ai-open').click();
+
+    await expect(page.getByTestId('ai-key-bar-text')).toContainText('$0.00');
+    await page.getByTestId('ai-key-bar-trial').click();
+    await page.getByTestId('feedback-send').click();
+    await expect(page.getByTestId('feedback-msg')).toContainText('We got your request');
+    expect(backend.feedback).toHaveLength(1);
+    await page.getByTestId('feedback-dialog').getByRole('button', { name: 'Close' }).click();
+    await expect(page.getByTestId('ai-key-bar-trial')).toHaveCount(0);
+  });
+
+  test('NEGATIVE: with purchases on, an empty balance offers buying and no trial', async ({ page }) => {
+    await boot(page, { signedIn: true, balance: 0, purchases: true });
+
     await expect(page.getByTestId('ai-service-empty')).toBeVisible();
+    await expect(page.getByTestId('ai-service-buy-1000')).toBeVisible();
+    await expect(page.getByTestId('ai-trial-request')).toHaveCount(0);
+  });
+
+  test('NEGATIVE: a balance that runs out mid-way says so', async ({ page }) => {
+    const backend = await boot(page, { signedIn: true, balance: 0 });
     await expect(page.getByTestId('ai-service-use')).toBeDisabled();
 
     backend.balance = 1_000;

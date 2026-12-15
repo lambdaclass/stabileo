@@ -11,16 +11,33 @@ import {
 } from './types';
 
 export const ANTHROPIC_MODEL = 'claude-opus-5-5';
+/** Dev server only: a local stand-in for the Anthropic API (scripted demos, a bridge). */
+const DEV_BASE_URL: string | undefined = import.meta.env.DEV ? import.meta.env.VITE_ANTHROPIC_BASE_URL || undefined : undefined;
 
-function anthropicMessage(m: LlmMessage): Anthropic.MessageParam {
-  if (!m.images?.length) return { role: m.role, content: m.content };
+const CACHE = { type: 'ephemeral' as const };
+
+function anthropicMessage(m: LlmMessage, opts: { lead?: string; cache?: boolean } = {}): Anthropic.MessageParam {
+  if (!m.images?.length && !opts.lead && !opts.cache) return { role: m.role, content: m.content };
   return {
     role: m.role,
     content: [
-      ...m.images.map((img): Anthropic.ImageBlockParam => ({ type: 'image', source: { type: 'base64', media_type: img.mediaType, data: img.data } })),
-      { type: 'text', text: m.content },
+      ...(m.images ?? []).map((img): Anthropic.ImageBlockParam => ({ type: 'image', source: { type: 'base64', media_type: img.mediaType, data: img.data } })),
+      ...(opts.lead ? [{ type: 'text' as const, text: opts.lead }] : []),
+      { type: 'text', text: m.content, ...(opts.cache ? { cache_control: CACHE } : {}) },
     ],
   };
+}
+
+/**
+ * The conversation with two cache breakpoints: the system prompt, and the last turn of the history,
+ * so a correction reads both from the cache. The request's context leads its last message, after them.
+ */
+export function cachedMessages(req: LlmRequest): Anthropic.MessageParam[] {
+  const last = req.messages.length - 1;
+  return req.messages.map((m, i) => anthropicMessage(m, {
+    ...(i === last && req.context ? { lead: req.context } : {}),
+    ...(i === last - 1 ? { cache: true } : {}),
+  }));
 }
 
 export function anthropicParams(req: LlmRequest): Anthropic.MessageStreamParams {
@@ -28,10 +45,10 @@ export function anthropicParams(req: LlmRequest): Anthropic.MessageStreamParams 
     model: ANTHROPIC_MODEL,
     max_tokens: req.maxTokens,
     thinking: { type: 'adaptive' },
-    system: req.system,
-    messages: req.messages.map(anthropicMessage),
+    system: [{ type: 'text', text: req.system, cache_control: CACHE }],
+    messages: cachedMessages(req),
     output_config: {
-      effort: 'high',
+      effort: req.effort ?? 'high',
       ...(req.json ? { format: { type: 'json_schema' as const, schema: req.json.schema } } : {}),
     },
   };
@@ -58,6 +75,7 @@ export function mapAnthropicError(err: unknown, apiKey = ''): unknown {
     const kind = kindForStatus(err.status);
     return new AiProviderError(kind, err.status, kind === 'badRequest' || kind === 'unknown' ? shortDetail(err.message, apiKey) : undefined);
   }
+  if (err instanceof Anthropic.AnthropicError && /stream ended without|stream has ended/.test(err.message)) return new AiProviderError('truncated');
   return err;
 }
 
@@ -88,11 +106,22 @@ export function readAnthropicMessage(msg: Anthropic.Message, startedAt: number):
 export const anthropicProvider: LlmProvider = {
   async complete(apiKey, req) {
     if (req.signal?.aborted) throw abortError();
-    const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true, maxRetries: 2 });
+    const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true, maxRetries: 2, ...(DEV_BASE_URL ? { baseURL: DEV_BASE_URL } : {}) });
     const startedAt = performance.now();
     let msg: Anthropic.Message;
     try {
-      msg = await client.messages.stream(anthropicParams(req), { signal: req.signal }).finalMessage();
+      const stream = client.messages.stream(anthropicParams(req), { signal: req.signal });
+      const report = req.onProgress;
+      if (report) {
+        let tool: string | undefined;
+        stream.on('thinking', () => report({ phase: 'thinking', tool }));
+        stream.on('text', () => report({ phase: 'writing', tool }));
+        stream.on('streamEvent', (ev) => {
+          if (ev.type === 'content_block_start' && ev.content_block.type === 'tool_use') { tool = ev.content_block.name; report({ phase: 'writing', tool }); }
+        });
+        stream.on('inputJson', (_delta, input) => report({ phase: 'writing', tool, input }));
+      }
+      msg = await stream.finalMessage();
     } catch (err) {
       throw mapAnthropicError(err, apiKey);
     }

@@ -1200,6 +1200,7 @@ const steelNl: Translations = {
   "steel.tc.calc.u": shearLagTrace(','),
   "steel.tc.calc.uFloor": "U ≥ A verbonden/Ag = {Aconn}/{Ag} = {U}  (D.3, open doorsneden)",
   "steel.tc.calc.weldNoHoles": "Geen gaten in de gelaste verbinding: An = Ag  (B.4.2.2)",
+  'steel.tc.calc.threaded': "Draadstang: breekt in de schroefdraad; J.3.6 geeft Fnt = 0,75·Fu op de nominale doorsnede, dus Ae = 0,75·Ag = 0,75·{Ag} = {Ae} mm²",
   "steel.tc.calc.plateTable": "Plaat gelast langs beide randen: L = {L} mm, w = {w} mm → U = {U}  (D.3(2)(d))",
   "steel.tc.calc.aeAg": "Ae = Ag·U = {Ag}·{U} = {Ae} mm²  ({clause})",
   "steel.tc.calc.all": "Elk deel verbonden: Ae = An = {Ae} mm²  (D.3(1))",

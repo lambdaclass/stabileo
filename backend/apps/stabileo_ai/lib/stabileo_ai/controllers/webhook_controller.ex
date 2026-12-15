@@ -19,6 +19,10 @@ defmodule StabileoAi.Controllers.WebhookController do
       {:error, reason} when reason in [:invalid_signature, :invalid_payload] ->
         conn |> put_status(:bad_request) |> json(%{error: to_string(reason)})
 
+      {:error, :amount_mismatch} ->
+        Logger.error("Stripe notification for a payment whose amount differs: left for staff")
+        json(conn, %{received: true})
+
       {:error, reason} ->
         Logger.warning("Stripe notification not applied: #{inspect(reason)}")
         conn |> put_status(:service_unavailable) |> json(%{error: "not_applied"})

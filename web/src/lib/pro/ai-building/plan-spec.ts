@@ -106,12 +106,18 @@ export function parsePlanBuildingSpec(input: unknown): PlanBuildingSpec {
     if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 0.3) bad(`${n} is shorter than 0.3 m`);
     return { from: a, to: b, thickness: inRange('wall.thickness', num(o.thickness, `${n}.thickness`)), bottom, top, type: o.type === undefined ? (o.masonry === true ? 'masonry' : 'concrete') : oneOf(o.type, ['concrete', 'masonry', 'infill', 'partition'] as const, `${n}.type`) };
   });
-  const beams = list(p.beams, 'beams', (o, n): PlanBeam => {
+  const onLevels = (o: Record<string, unknown>, n: string): string[] => {
+    if (o.levels === undefined) return [above(o, n)];
+    if (!Array.isArray(o.levels) || o.levels.length === 0) bad(`${n}.levels must list at least one level`);
+    return [...new Set((o.levels as unknown[]).map((l, i) => above({ level: l }, `${n}.levels[${i}]`)))];
+  };
+  const beams = list(p.beams, 'beams', (o, n): PlanBeam[] => {
     const a = xy(o.from, `${n}.from`), b = xy(o.to, `${n}.to`);
     if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 0.3) bad(`${n} is shorter than 0.3 m`);
-    return { level: above(o, n), from: a, to: b, b: inRange('beam.b', num(o.b, `${n}.b`)), h: inRange('beam.h', num(o.h, `${n}.h`)), flat: o.flat === true };
-  });
-  const slabs = list(p.slabs, 'slabs', (o, n): PlanSlab => {
+    const sized = { from: a, to: b, b: inRange('beam.b', num(o.b, `${n}.b`)), h: inRange('beam.h', num(o.h, `${n}.h`)), flat: o.flat === true };
+    return onLevels(o, n).map((level) => ({ level, ...sized }));
+  }).flat();
+  const slabs = list(p.slabs, 'slabs', (o, n): PlanSlab[] => {
     const type = o.type === undefined ? 'solid' : (o.type as SlabType);
     if (!SLAB_TYPES.includes(type)) bad(`${n}.type must be one of ${SLAB_TYPES.join(', ')}`);
     const outline = o.outline === undefined ? undefined : (() => {
@@ -119,12 +125,13 @@ export function parsePlanBuildingSpec(input: unknown): PlanBuildingSpec {
       return (o.outline as unknown[]).map((q, i) => xy(q, `${n}.outline[${i}]`));
     })();
     if (!outline && o.at === undefined) bad(`${n} needs a point inside its panel (at) or its outline`);
-    return {
-      level: above(o, n), ...(outline ? { outline } : { at: xy(o.at, `${n}.at`) }),
+    const slab = {
+      ...(outline ? { outline } : { at: xy(o.at, `${n}.at`) }),
       thickness: inRange('slab.thickness', num(o.thickness, `${n}.thickness`)), type,
       ...(o.direction !== undefined ? { direction: num(o.direction, `${n}.direction`) } : {}),
     };
-  });
+    return onLevels(o, n).map((level) => ({ level, ...slab }));
+  }).flat();
   const stairs = list(p.stairs, 'stairs', (o, n): PlanStair => {
     const [bottom, top] = span(o, n, 'bottom', 'top');
     if (!Array.isArray(o.path) || o.path.length < 2) bad(`${n}.path must list at least two points`);
