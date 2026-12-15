@@ -1,1 +1,0 @@
-function n(e,r){const t=r.toLowerCase();return/^(fx|fy|fz|p|px|py|pz)$/.test(t)?"kN":/^(mx|my|mz)$/.test(t)?"kN·m":/^q/.test(t)?e==="surface3d"?"kN/m²":"kN/m":t==="pressure"?"kN/m²":/^(a|b|x|position|start|end|length)$/.test(t)?"m":/^(dt|dtg|dtuniform|dtgradient|dty|dtz)$/.test(t)?"°C":t==="angle"?"°":""}export{n as l};

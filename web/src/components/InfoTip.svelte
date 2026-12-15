@@ -71,7 +71,9 @@
 
   function reposition() {
     if (!btn || !tipEl) return;
-    place = placeTip(btn.getBoundingClientRect(), tipEl.offsetWidth, tipEl.offsetHeight, window.innerWidth, window.innerHeight);
+    const r = btn.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > window.innerHeight || (r.width === 0 && r.height === 0)) { hide(); return; }
+    place = placeTip(r, tipEl.offsetWidth, tipEl.offsetHeight, window.innerWidth, window.innerHeight);
   }
 
   $effect(() => {

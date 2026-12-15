@@ -1,1 +1,0 @@
-import{b as r}from"./index-C_nlm9PP.js";function a(e){const t=e.pathname.match(/^\/([a-z]{2})(\/research(?:\/.*)?)$/);return!t||r(t[2],t[1])?null:`/en${t[2]}${e.search}${e.hash}`}function s(){const e=a(location);e&&history.replaceState(history.state,"",e)}export{s as restoreUnpublishedResearchRoute,a as unpublishedResearchAddress};

@@ -1,1 +1,0 @@
-import{aX as l,aY as b,F as m,aS as a,aZ as g,a_ as $}from"./index-C_nlm9PP.js";function E(n,t,i,f,s,_){l(t,()=>{var r=!1,o=b?.[m];a(()=>{if(!r){var[u,v]=g(i);if(!v){var c=f(),e=!1,p=a(()=>{e||u[c]});if(e=!0,p.deps===null){var d=`${o}:${s}:${_}`;$(n,d),r=!0}}}})})}export{E as v};

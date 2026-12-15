@@ -1,1 +1,0 @@
-import{bk as n}from"./index-C_nlm9PP.js";const r="2026-10-27",c="/terms",o="/privacy",A="/usage-data",a=["es","en","pt"];function P(t,s){return n(t,a.includes(s)?s:"en")}export{r as L,o as P,c as T,A as U,P as l};
