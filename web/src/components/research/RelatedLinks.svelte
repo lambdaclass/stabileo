@@ -27,7 +27,7 @@
 </nav>
 
 <style>
-  .rs-related {
+  nav.rs-related {
     --lp-gut: clamp(1rem, 3vw, 2.5rem);
     max-width: 96rem;
     padding-block: 2rem;
@@ -60,7 +60,7 @@
   }
   nav.rs-related :global(a:any-link:hover),
   nav.rs-related :global(a:any-link:focus-visible) {
-    color: var(--lp-paper-2);
+    color: var(--lp-on-ground);
     border-color: rgba(143, 163, 179, 0.45);
   }
 </style>

@@ -1,4 +1,5 @@
 import { accountingCaseSources, accountingSource } from './accounting-source';
+import { projectSelfWeightMembers, selfWeightMemberProjection } from './self-weight';
 import type { Load } from '../store/model.svelte';
 /**
  * What a member or a support does beyond the linear, stored on it and honoured by every solve.
@@ -26,6 +27,7 @@ import type { Load } from '../store/model.svelte';
  */
 import { expandVariableMembers } from './variable-members';
 import type { ModelData } from './solver-service';
+import { sourceSectionId } from './types-3d';
 import type { AnalysisResults3D, SolverInput3D, ElementForces3D, NonlinearReport } from './types-3d';
 import { solve3D, solveSSI3D, solveCable3D, type SolverInputCable3D } from './wasm-solver';
 import { computeLocalAxes3D } from './local-axes-3d';
@@ -82,6 +84,10 @@ export function solvableModel<M extends ModelData>(model: M): M {
   };
 }
 
+export function solvableStructure<M extends ModelData>(model: M): M {
+  return pruneModel(model, true);
+}
+
 function pruneModel<M extends ModelData>(model: M, dropLoose: boolean): M {
   const inactive = new Set<number>();
   for (const e of model.elements.values()) if ((e as El).behaviour === 'inactive') inactive.add(e.id);
@@ -111,6 +117,9 @@ function pruneModel<M extends ModelData>(model: M, dropLoose: boolean): M {
   return {
     ...model,
     elements,
+    ...(inactive.size > 0 ? {
+      [selfWeightMemberProjection]: projectSelfWeightMembers(model, new Map([...inactive].map(id => [id, []]))),
+    } : {}),
     nodes: new Map([...model.nodes].filter(([id]) => keepNode(id))),
     supports: new Map([...model.supports].filter(([, s]) => keepNode(s.nodeId))),
     loads: model.loads.filter(keepLoad),
@@ -532,7 +541,7 @@ export function applyStiffnessModifiers(input: SolverInput3D, model: ModelData):
       const base = input.sections.get(el.sectionId);
       if (!base) continue;
       sid = next++;
-      const scaled: SolverSection = { ...base, id: sid, a: base.a * f.a, iy: base.iy * f.iy, iz: base.iz * f.iz, j: base.j * f.j };
+      const scaled: SolverSection = { ...base, id: sid, [sourceSectionId]: base[sourceSectionId] ?? base.id, a: base.a * f.a, iy: base.iy * f.iy, iz: base.iz * f.iz, j: base.j * f.j };
       input.sections.set(sid, scaled);
       made.set(key, sid);
     }

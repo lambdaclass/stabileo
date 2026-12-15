@@ -1,0 +1,11 @@
+{
+  "id": "chapelle-1998",
+  "description": "Chapelle and Bathe's asymptotic behaviour of shells on their classic case: a cylinder of radius 1 and length 2 under the pressure cos(2 theta). With free ends it bends inextensionally (bending-dominated) and its displacement grows as t^-3; with clamped ends bending is inhibited (membrane-dominated) and it grows as t^-1. Stabileo's curved shell and flat MITC4 on an octant, three decades of thickness.",
+  "radius": 1.0,
+  "halfLength": 1.0,
+  "e": 200000,
+  "nu": 0.3333333333333333,
+  "thicknesses": [0.01, 0.001, 0.0001],
+  "meshes": [16, 32],
+  "exponents": { "bending": 3, "membrane": 1 }
+}

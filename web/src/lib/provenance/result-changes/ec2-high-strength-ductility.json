@@ -1,0 +1,39 @@
+{
+  "id": "ec2-high-strength-ductility",
+  "date": "2026-11-28",
+  "prs": [
+    2670
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "highStrengthEc2Flexure"
+    ]
+  },
+  "title": {
+    "en": "High-strength Eurocode 2 flexure",
+    "es": "Flexión con hormigón de alta resistencia según Eurocódigo 2",
+    "fr": "Flexion du béton à haute résistance selon l’Eurocode 2",
+    "de": "Biegung mit hochfestem Beton nach Eurocode 2",
+    "pt": "Flexão com concreto de alta resistência pelo Eurocódigo 2",
+    "tr": "Eurocode 2 yüksek dayanımlı betonda eğilme",
+    "hu": "Nagy szilárdságú beton hajlítása az Eurocode 2 szerint",
+    "it": "Flessione in Eurocodice 2 per calcestruzzi ad alta resistenza",
+    "zh": "欧洲规范 2 高强混凝土受弯设计"
+  },
+  "explanation": {
+    "en": "Recheck the neutral-axis depth and reinforcement in beams and slabs stronger than C50/60 using the selected National Annex.",
+    "es": "Revise la profundidad del eje neutro y la armadura de vigas y losas con hormigón superior a C50/60 según el anexo nacional seleccionado.",
+    "fr": "Vérifiez la profondeur de l’axe neutre et les armatures des poutres et dalles au-delà de C50/60 selon l’annexe nationale choisie.",
+    "de": "Bei Beton oberhalb C50/60 die Druckzonenhöhe und Bewehrung der Balken und Platten mit dem gewählten nationalen Anhang prüfen.",
+    "pt": "Verifique a profundidade da linha neutra e a armadura das vigas e lajes acima de C50/60 conforme o anexo nacional selecionado.",
+    "tr": "C50/60 üzerindeki betonla tasarlanan kiriş ve döşemelerde tarafsız eksen derinliğini ve donatıyı seçilen ulusal eke göre kontrol edin.",
+    "hu": "C50/60 felett ellenőrizze a gerendák és lemezek semleges tengelyének mélységét és vasalását a választott nemzeti melléklet szerint.",
+    "it": "Ricontrollare la profondità dell’asse neutro e l’armatura in travi e solette con classe superiore a C50/60 secondo l’Appendice Nazionale selezionata.",
+    "zh": "对高于 C50/60 的混凝土梁和板，请按所选国家附录重新核查中和轴深度及配筋。"
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-ec2-high-strength-ductility.md",
+    "heading": "High-strength Eurocode 2 beam and slab ductility"
+  }
+}

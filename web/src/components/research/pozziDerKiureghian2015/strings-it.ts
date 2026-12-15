@@ -1,0 +1,37 @@
+import type { Strings } from './strings-en';
+import { card } from './card';
+
+export const it: Strings = {
+  ...card.it,
+  citation: '”, il metodo e l’esempio di',
+  referenceLabel: 'Rispetto alla mensola continua e a un’implementazione indipendente',
+  noPublished: 'L’articolo riporta la sua applicazione numerica solo in figure; qui non se ne legge alcun numero.',
+  ideaHeading: 'Cosa mostra l’articolo',
+  idea: 'L’accelerazione totale di un piano è la somma di tutte le accelerazioni totali modali, e i modi che scartiamo non sono inerti: quelli alti si muovono rigidamente con il suolo. Pozzi e Der Kiureghian reintroducono quella parte rigida attraverso il residuo r = 1 − Σφᵢ Γᵢ dei modi mantenuti, Eq. (9), correlato con ogni risposta modale, Eq. (18). Senza di esso una combinazione modale prevede un’accelerazione nulla dove la struttura incontra il suolo; con esso la base si muove esattamente con il suolo.',
+  modelHeading: 'La mensola',
+  model: 'Una mensola uniforme lunga 50 m con 1 t/m ed EI scelto in modo che T₁ = 1 s, come nell’articolo; 200 elementi con masse orizzontali concentrate nel solutore 2D di produzione, cinquanta modi. Le sue prime venti frequenze concordano con quelle della trave continua (Appendice A) entro lo 0,05%.',
+  inputHeading: 'L’eccitazione',
+  input: 'Il nostro spettro di progetto: accelerazione di picco del suolo 4 m/s², che sale a 10 m/s² tra 0,04 e 0,15 s, costante fino a 0,4 s, poi decrescente come 1/T, smorzamento 5%. La PSD compatibile deriva da dieci iterazioni dell’adattamento allo spettro di risposta; lo spettro dell’accelerazione totale aggiunge la correzione di Sadek et al. citata nell’articolo.',
+  resultHeading: 'Cosa otteniamo',
+  result: 'Vicino alla base (a 2,5 m di altezza) la CQC con il contributo rigido dà {r3} m/s² con tre modi e {r50} con cinquanta; senza di esso, {c3} e {c50}. SRSS con il contributo rigido va nella direzione sbagliata man mano che si aggiungono modi, perché i numerosi modi alti che tratta come indipendenti sono in realtà tutti correlati con il suolo.',
+  tryHeading: 'Provalo',
+  try: 'Cambia il numero di modi e la regola e osserva il profilo vicino alla base.',
+  tryOne: 'Un modo',
+  tryNoRigid: 'CQC senza la parte rigida',
+  tryStiff: 'Mensola più rigida (T₁ = 0,5 s)',
+  checksHeading: 'Verifiche',
+  checks: 'Frequenze di produzione rispetto alla mensola continua e massa efficace con cinquanta modi ({n} verifiche, differenza massima {max}). La PSD compatibile e le correlazioni dell’Eq. (16) e dell’Eq. (18) a quattro altezze, da 1 a 50 modi, concordano con un’implementazione Python indipendente con la sola libreria standard fino a 10⁻⁹. Alla base la regola restituisce esattamente l’accelerazione del suolo, con qualsiasi numero di modi.',
+  scopeHeading: 'Ambito',
+  limitations: [
+    'Lo spettro e i risultati dell’articolo sono dati solo in figure; il nostro spettro ha la stessa forma, non gli stessi numeri.',
+    'La regola semplice dell’Eq. (18); la versione con i fattori di picco, Eq. (15), e il confronto con le time-history non vengono riprodotti.',
+    'Cinquanta modi di un modello a 200 elementi invece dei modi in forma chiusa della trave continua.',
+  ],
+  run: 'Ricalcola dal vivo', stop: 'Ferma', restart: 'Riavvia', running: 'Calcolo in corso…',
+  replay: 'Riproduzione precalcolata (stesso solutore)', live: 'Risultato dal vivo (WASM di produzione)', error: 'Il calcolo dal vivo non è riuscito',
+  modes: 'Modi', rule: 'Regola', period: 'Primo periodo', mode: 'Modo mostrato',
+  rules: { cqcRigid: 'CQC + rigido', cqc: 'CQC', srssRigid: 'SRSS + rigido', srss: 'SRSS' },
+  viewer: 'Accelerazione di picco di piano sul modello di produzione', viewNote: 'La mensola con la forma modale crescente con il cursore; il colore è l’accelerazione di picco di piano della regola scelta, m/s².',
+  step: 'Ampiezza',
+  pfaAxis: 'PFA · m/s²', heightAxis: 'Altezza · m', frequencies: 'Frequenze dei primi modi · Hz',
+};

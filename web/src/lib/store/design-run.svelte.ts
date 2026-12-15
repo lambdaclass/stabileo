@@ -55,7 +55,7 @@ import {
 } from '../engine/design/member-context';
 import { catalogueGradeFamily } from '../engine/steel/grade-family';
 import { runOrientationDiagnostic } from '../engine/design/orientation-diagnostic';
-import { runDesign, designMember, DEFAULT_RUN_MS } from '../engine/design/candidate-search';
+import { runDesignSteps, designMember, DEFAULT_RUN_MS } from '../engine/design/candidate-search';
 import { getDesignCode } from '../engine/design/code-adapter';
 import { emptyRunSummary, type DesignRunSummary, type MemberDesignOutcome } from '../engine/design/outcome';
 import type { RunProgress } from '../engine/design/candidate-search';
@@ -82,6 +82,14 @@ function modelData(): ContextModelData {
     supports: modelStore.supports as never,
   };
 }
+
+type AutoDesignOptions = { maxRunMs?: number; deferDetailing?: boolean; edited?: 'keep' | 'overwrite' };
+
+type AutoDesignResult = CommandResult & { outcomes?: ReadonlyMap<number, MemberDesignOutcome>; unreached?: ReadonlySet<number> };
+
+type DesignFamilyOptions = { verifierId?: string; edited?: 'keep' | 'overwrite'; maxRunMs?: number };
+
+const SUPERSEDED = 'design.error.runSuperseded';
 
 function createDesignRunStore() {
   let running = $state(false);
@@ -111,6 +119,8 @@ function createDesignRunStore() {
    * because the model has none.
    */
   let lastFamilyReport = $state<DesignRunReport | null>(null);
+  let runEpoch = 0;
+  let flagsOwner: object | null = null;
   let manualOverrides = $state<Set<number>>(new Set());
   /**
    * Whether `manualOverrides` is a statement or an absence.
@@ -329,7 +339,15 @@ function createDesignRunStore() {
    *    (failing) candidates are retained on the outcome for review and are never
    *    assigned, never certified and never counted as passing.
    */
-  function autoDesign(
+  function autoDesign(elementIds: Iterable<number>, opts: AutoDesignOptions = {}): AutoDesignResult {
+    return drain(autoDesignStages(elementIds, opts));
+  }
+
+  function autoDesignStages(elementIds: Iterable<number>, opts: AutoDesignOptions = {}): Generator<void, AutoDesignResult, void> {
+    return exclusiveRun(autoDesignSteps(elementIds, opts), supersededCommand);
+  }
+
+  function* autoDesignSteps(
     elementIds: Iterable<number>,
     /**
      * `edited`: what to do with members a person edited and did not lock, keep their bars or
@@ -337,8 +355,8 @@ function createDesignRunStore() {
      * command, so no button designs over a person's bars without asking. Locked members are
      * never redesigned.
      */
-    opts: { maxRunMs?: number; deferDetailing?: boolean; edited?: 'keep' | 'overwrite' } = {},
-  ): CommandResult {
+    opts: AutoDesignOptions,
+  ): Generator<void, AutoDesignResult, void> {
     lastError = null;
     const a = adapter();
     if (!a) return fail('design.error.noAdapter');
@@ -365,22 +383,32 @@ function createDesignRunStore() {
     const ctxs = oneContextPerSpan(all);
     if (ctxs.length === 0) return fail('design.error.emptySelection');
 
+    const owner = {};
+    flagsOwner = owner;
     running = true;
     phase = 'autoDesign';
     abortFlag = { aborted: false };
     progress = { done: 0, total: ctxs.length, verified: 0, elementId: -1 };
     try {
-      const summary = runDesign(a, ctxs, {
+      const summary = yield* runDesignSteps(a, ctxs, {
         signal: abortFlag,
         maxRunMs: opts.maxRunMs ?? DEFAULT_RUN_MS,
         onProgress: (p) => { progress = p; },
       });
+      yield;
       summary.outcomes = spanOutcomesToPieces(summary.outcomes, ctxOf);
-      publishOutcomes(summary, opts.deferDetailing ?? false);
-      return { ok: true };
+      summary.notReached = all.length - summary.outcomes.size;
+      publishOutcomes(summary, summary.aborted || !!opts.deferDetailing);
+      const status = summary.aborted
+        ? fail('design.cmd.truncated', { notReached: summary.notReached })
+        : { ok: true };
+      return { ...status, outcomes: summary.outcomes, unreached: summary.aborted ? new Set(all.map(ctx => ctx.elementId).filter(id => !summary.outcomes.has(id))) : undefined };
     } finally {
-      running = false;
-      phase = 'idle';
+      if (flagsOwner === owner) {
+        flagsOwner = null;
+        running = false;
+        phase = 'idle';
+      }
     }
   }
 
@@ -484,10 +512,20 @@ function createDesignRunStore() {
    * passes its own, as the engine's tests pass theirs to `runDesign`.
    */
   function designAll(opts: { maxRunMs?: number } = {}): CommandResult {
+    return drain(designAllStages(opts));
+  }
+
+  function designAllStages(opts: { maxRunMs?: number } = {}): Generator<void, CommandResult, void> {
+    return exclusiveRun(designAllSteps(opts), supersededCommand);
+  }
+
+  function* designAllSteps(opts: { maxRunMs?: number }): Generator<void, CommandResult, void> {
     const d = computeDemands();
     if (!d.ok) return d;
+    yield;
     const c = runCodeCheck();
     if (!c.ok) return c;
+    yield;
     /*
      * Undesigned: no bars, and no refusal either. A refused member has no bars because the design
      * ran on it and refused, and its refusal is kept with the project (`design-refusals.ts`). Read
@@ -511,7 +549,7 @@ function createDesignRunStore() {
       && !verificationStore.outcomeFor(id) && !manualOverrides.has(id));
     if (answerLost) {
       const again = all.filter((id) => !manualOverrides.has(id));
-      return autoDesign(again.length > 0 ? again : all, { maxRunMs: opts.maxRunMs });
+      return yield* autoDesignSteps(again.length > 0 ? again : all, { maxRunMs: opts.maxRunMs });
     }
     const undesigned: number[] = [];
     for (const id of all) {
@@ -520,7 +558,7 @@ function createDesignRunStore() {
       undesigned.push(id);
     }
     const target = undesigned.length > 0 ? undesigned : all;
-    return autoDesign(target, { maxRunMs: opts.maxRunMs });
+    return yield* autoDesignSteps(target, { maxRunMs: opts.maxRunMs });
   }
 
   /**
@@ -548,10 +586,25 @@ function createDesignRunStore() {
    * the detailing commands bump their own revisions, which is what the staleness machinery
    * already keys off.
    */
-  function designFamilies(
+  function designFamilies(selection: DesignFamilySelection, opts: DesignFamilyOptions = {}): DesignRunReport {
+    return drain(designFamilyStages(selection, opts));
+  }
+
+  function designFamilyStages(selection: DesignFamilySelection, opts: DesignFamilyOptions = {}): Generator<void, DesignRunReport, void> {
+    const chosen = new Set(selection);
+    return exclusiveRun(designFamilySteps(selection, opts), () => ({
+      selection,
+      families: DESIGN_FAMILIES.map((f) => chosen.has(f)
+        ? { ...emptyFamilyResult(f, 'failed'), errorKey: SUPERSEDED }
+        : emptyFamilyResult(f, 'skipped')),
+      ok: false,
+    }));
+  }
+
+  function* designFamilySteps(
     selection: DesignFamilySelection,
-    opts: { verifierId?: string; edited?: 'keep' | 'overwrite'; maxRunMs?: number } = {},
-  ): DesignRunReport {
+    opts: DesignFamilyOptions,
+  ): Generator<void, DesignRunReport, void> {
     // Recorded before returning, so both the caller and the panel read one report.
     const record = <T extends DesignRunReport>(r: T): T => { lastFamilyReport = r; return r; };
     const families: FamilyRunResult[] = [];
@@ -561,7 +614,9 @@ function createDesignRunStore() {
     const frameWanted = needsFramePass(selection);
     if (frameWanted) {
       const d = computeDemands();
+      yield;
       const c = d.ok ? runCodeCheck() : d;
+      yield;
       if (!d.ok || !c.ok) {
         const bad = !d.ok ? d : c;
         for (const f of FRAME_FAMILIES) {
@@ -584,29 +639,45 @@ function createDesignRunStore() {
         const target = FRAME_FAMILIES
           .filter((f) => chosen.has(f))
           .flatMap((f) => byFamily.get(f) ?? []);
+        let run: AutoDesignResult | undefined;
         if (target.length > 0) {
-          // The global command owns detailing, including its verifier. Run its feedback
-          // once, before reading the repaired outcomes into the family summaries.
-          autoDesign(target, { deferDetailing: true, maxRunMs: opts.maxRunMs, ...(opts.edited ? { edited: opts.edited } : {}) });
-          detailingStore.generate({ verifierId: opts.verifierId });
+          run = yield* autoDesignSteps(target, { ...opts, deferDetailing: true });
+          yield;
+        }
+        let completion = run;
+        if (run?.ok && !detailingStore.generate({ verifierId: opts.verifierId })) {
+          completion = detailingStore.lastError
+            ? fail('design.reason.generic', { detail: detailingStore.lastError })
+            : fail('report.qty.noDetailing');
         }
 
         for (const f of FRAME_FAMILIES) {
           if (!chosen.has(f)) { families.push(emptyFamilyResult(f, 'skipped')); continue; }
           const ids = byFamily.get(f) ?? [];
           if (ids.length === 0) { families.push(emptyFamilyResult(f, 'noElements')); continue; }
+          let processed = 0;
           let designed = 0;
           let refused = 0;
           let notModelled = 0;
+          let awaitingDetailing = 0;
           for (const id of ids) {
-            const o = verificationStore.outcomeFor(id);
-            if (!o) continue;
+            const reached = run?.outcomes?.get(id);
+            if (!reached) continue;
+            processed++;
+            const o = verificationStore.outcomeFor(id) ?? reached;
             if (o.outcome !== 'VERIFIED') refused += 1;
-            else if (o.accepted) designed += 1;
+            else if (o.accepted && completion?.ok) designed += 1;
+            else if (o.accepted) awaitingDetailing += 1;
             else notModelled += 1;
           }
+          const notReached = ids.filter(id => run?.unreached?.has(id)).length;
+          const failure = run?.unreached && notReached === 0
+            ? (awaitingDetailing ? fail('report.qty.noDetailing') : undefined)
+            : completion?.ok === false ? completion : undefined;
           families.push({
-            family: f, state: 'designed', processed: ids.length, designed, refused, notModelled,
+            family: f, state: failure ? 'failed' : 'designed',
+            processed, designed, refused, notModelled, ...(awaitingDetailing && { awaitingDetailing }),
+            ...(failure && { errorKey: failure.reasonKey, errorParams: notReached ? { notReached } : failure.params }),
           });
         }
       }
@@ -713,6 +784,41 @@ function createDesignRunStore() {
       family, state: 'designed', processed: records.length,
       designed, refused: 0, notModelled,
     };
+  }
+
+  function drain<T>(stages: Generator<void, T, void>): T {
+    let stage = stages.next();
+    while (!stage.done) stage = stages.next();
+    return stage.value;
+  }
+
+  function supersededCommand(): CommandResult {
+    return { ok: false, reasonKey: SUPERSEDED };
+  }
+
+  function* exclusiveRun<T>(steps: Generator<void, T, void>, superseded: () => T): Generator<void, T, void> {
+    const run = ++runEpoch;
+    try {
+      let step = steps.next();
+      while (!step.done) {
+        const version = modelStore.modelVersion;
+        let thrown: { error: unknown } | null = null;
+        try {
+          yield;
+        } catch (error) {
+          thrown = { error };
+        }
+        if (thrown) {
+          step = steps.throw(thrown.error);
+          continue;
+        }
+        if (run !== runEpoch || version !== modelStore.modelVersion) return superseded();
+        step = steps.next();
+      }
+      return step.value;
+    } finally {
+      steps.return(undefined as never);
+    }
   }
 
   function fail(key: string, params?: Record<string, string | number>): CommandResult {
@@ -846,8 +952,11 @@ function createDesignRunStore() {
     computeDemands,
     runCodeCheck,
     designFamilies,
+    designFamilyStages,
     autoDesign,
+    autoDesignStages,
     designAll,
+    designAllStages,
     designOne,
     /** The bound concrete design code, or none. */
     currentAdapter: adapter,

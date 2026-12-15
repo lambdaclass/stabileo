@@ -14,3 +14,7 @@ export function previewCodeSpectrum(inputs: SpectrumInputs): DesignSpectrum | Sp
     return { blocked, refs: [] };
   }
 }
+
+export function spectrumFromProject(project: { zone?: number; site?: string } | undefined, zone: number, site: string): boolean {
+  return !!project && project.zone !== undefined && project.zone > 0 && project.site !== undefined && project.zone === zone && project.site === site;
+}

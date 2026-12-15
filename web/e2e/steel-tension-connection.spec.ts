@@ -1,7 +1,8 @@
 /**
- * Tension rupture from the end connection, as a user reaches it: a hanger in tension is NOT
- * EVALUATED until its ends are described; "Add the end connection" selects it, the editor
- * previews An, U and Ae, Apply writes both ends, and the rupture ratio appears.
+ * Tension rupture from the end connection, as a user reaches it in the steel sheets: a hanger in
+ * tension is not evaluated until its ends are described; the piece's assumptions hold the editor,
+ * which previews An, U and Ae; Apply writes both ends, and the rupture ratio appears once the
+ * sheet is solved and checked again.
  */
 import { test, expect, designPlace, CURRENT_STAMP } from './fixtures';
 
@@ -36,17 +37,20 @@ test('a tension member is not evaluated until its end connection is described', 
   await page.evaluate(async () => { await window.__stabileoActions.solve(); });
   await page.getByTestId('pr-stage-design').click();
   await designPlace(page, 'steel');
-  await expect(page.getByTestId('pro-steel-workflow')).toBeVisible();
+  const panel = page.getByTestId('steel-sheets-panel');
+  await expect(panel.getByTestId('steel-open-column')).toBeEnabled({ timeout: 30_000 });
+  await panel.getByTestId('steel-open-column').click();
 
-  const row = page.getByTestId('tc-result-1');
-  await row.scrollIntoViewIfNeeded();
-  await expect(row).toHaveAttribute('data-state', 'missing');
-  await expect(row).toContainText(/#1 I/);
+  const row = page.locator('[data-testid="steel-piece-row"][data-key="p1"]');
+  await expect(row).toHaveAttribute('data-verdict', 'incomplete');
+  await row.click();
+  const detail = page.getByTestId('steel-piece-detail');
+  await expect(detail).toContainText(/end connection is missing at #1 I/);
   await page.screenshot({ path: 'test-results/tension-not-evaluated.png', fullPage: false });
 
-  // The action selects the member and brings the editor into view.
-  await page.getByTestId('tc-result-add-1').click();
-  const editor = page.getByTestId('tc-editor').first();
+  // The piece's assumptions hold the end connection editor, on its own members.
+  await detail.locator('details.spd-more > summary').click();
+  const editor = detail.getByTestId('tc-editor').first();
   await expect(editor.getByTestId('tc-stored')).toContainText('1');
 
   await editor.getByTestId('tc-preset').selectOption('iFlangesBolted');
@@ -63,21 +67,24 @@ test('a tension member is not evaluated until its end connection is described', 
   await editor.scrollIntoViewIfNeeded();
   await page.screenshot({ path: 'test-results/tension-editor.png', fullPage: false });
   await editor.getByTestId('tc-apply').click();
-  // Writing a member property retires the results on hand, as every member edit does: re-solve.
-  await expect(page.getByTestId('tc-results-solve')).toBeVisible();
-  await page.evaluate(async () => { await window.__stabileoActions.solve(); });
+  // Writing a member property leaves the sheet out of date, as every member edit does: solve and check again.
+  const workspace = page.getByTestId('steel-sheets-workspace');
+  await workspace.getByTestId('steel-sheet-recalculate').click();
+  await expect(workspace.getByTestId('steel-sheet-stale')).toHaveCount(0, { timeout: 30_000 });
 
-  await row.scrollIntoViewIfNeeded();
-  await expect(row).toHaveAttribute('data-state', 'ok');
+  await expect(row).toHaveAttribute('data-verdict', 'ok');
   // φPn = 0,75·360·1669,7 = 450,8 kN; 300/450,8 = 67 %
-  await expect(page.getByTestId('tc-result-ratio-1')).toContainText('67');
-  await page.getByTestId('tc-result-steps-1').click();
-  await expect(page.getByTestId('tc-result-pre-1')).toContainText('D.3.2');
-  await expect(page.getByTestId('tc-result-pre-1')).toContainText('B.4.2.2');
+  await expect(row.getByTestId('steel-piece-ratio')).toHaveText('0.67');
+  const sheet = page.getByTestId('steel-piece-detail').getByTestId('steel-member-sheet').or(page.getByTestId('steel-piece-detail').getByTestId('member-rows-sheet'));
+  const tension = sheet.locator('[data-testid^="steel-sheet-row-"]').filter({ hasText: 'D.2' }).first();
+  await expect(tension).toContainText('450.8');
+  await tension.click();
+  const working = sheet.getByTestId('steel-sheet-derivation');
+  await expect(working).toContainText('D.3.2');
+  await expect(working).toContainText('B.4.2.2');
   // In the interface language, not the checker's Spanish log.
-  await expect(page.getByTestId('tc-result-pre-1')).toContainText('Yield on the gross section');
-  await expect(page.getByTestId('tc-result-pre-1')).toContainText('Member 1, end J');
-  await expect(page.getByTestId('tc-result-pre-1')).not.toContainText('Fluencia');
-  await expect(page.getByTestId('tc-result-phipn-1')).toHaveText('450.8 kN');
+  await expect(working).toContainText('Yield on the gross section');
+  await expect(working).toContainText('Member 1, end J');
+  await expect(working).not.toContainText('Fluencia');
   await page.screenshot({ path: 'test-results/tension-evaluated.png', fullPage: false });
 });

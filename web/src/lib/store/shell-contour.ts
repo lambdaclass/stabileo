@@ -50,3 +50,11 @@ export function currentShellContourField(r3d: AnalysisResults3D | null = results
     face: contourOptions.face, domainOf: shellDomainOf(contourOptions.within),
   });
 }
+
+/** Always nodal-averaged: the painted field can be one value per element, which no line crosses. */
+export function currentShellIsolineField(r3d: AnalysisResults3D, component: ShellContourComponent = resultsStore.shellContourComponent): ContourField {
+  return shellContourField(shellStressInputs(r3d, component), shellNodesOf, component, {
+    at: 'nodes', auto: true, min: 0, max: 0,
+    face: contourOptions.face, domainOf: shellDomainOf(contourOptions.within) ?? (() => ''),
+  });
+}

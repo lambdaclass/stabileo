@@ -4,6 +4,7 @@ import type { ElementForces3D } from '../../engine/types-3d';
 import { modelStore } from '../../store/model.svelte';
 import { createDiagramGroup3D } from '../diagram-render-3d';
 import { disposeObject } from '../selection-helpers';
+import { MAX_FILL_OPACITY } from '../result-colors';
 import type { Mesh } from 'three';
 
 function force(): ElementForces3D {
@@ -61,7 +62,7 @@ it('retains off-grid point-load jumps and variable-member boundaries', () => {
   expect(piecewise.maxValue).toBe(20);
 });
 
-it('draws every member of a group with one set of materials and one marker geometry', async () => {
+it('draws every member of a group with one set of materials and no sphere at a peak', async () => {
   const THREE = await import('three');
   const { createEnvelopeDiagramGroup3D } = await import('../diagram-render-3d');
   modelStore.clear();
@@ -82,9 +83,9 @@ it('draws every member of a group with one set of materials and one marker geome
     expect(new Set(fills.map((m) => m.material)).size).toBe(1);
     expect(new Set(outlines.map((m) => m.material)).size).toBe(1);
     const fill = fills[0]!.material as InstanceType<typeof THREE.MeshBasicMaterial>;
-    expect([fill.opacity, fill.transparent, fill.depthWrite, fill.side]).toEqual([0.35, true, false, THREE.DoubleSide]);
+    expect([fill.opacity, fill.transparent, fill.depthWrite, fill.side]).toEqual([MAX_FILL_OPACITY, true, false, THREE.DoubleSide]);
     expect(new Set(fills.map((m) => m.geometry)).size).toBe(3);
-    // The closing lines of all the members are one object, two segments a member, and so are the markers.
+    // The closing lines of all the members are one object, two segments a member.
     const closing = of(group, 'diagram3dClosing') as unknown as InstanceType<typeof THREE.LineSegments>[];
     expect(closing.length).toBe(1);
     expect(closing[0]).toBeInstanceOf(THREE.LineSegments);
@@ -97,26 +98,9 @@ it('draws every member of a group with one set of materials and one marker geome
       expect([0, 1, 2, 3].map((v) => [ends.getX(4 * member + v), ends.getY(4 * member + v), ends.getZ(4 * member + v)]))
         .toEqual([0, 1, last, last + 1].map((v) => [curve.getX(v), curve.getY(v), curve.getZ(v)]));
     }
-    const markers = of(group, 'diagram3dMarkers') as unknown as InstanceType<typeof THREE.InstancedMesh>[];
-    expect(markers.length).toBe(1);
-    expect([markers[0]!.count, markers[0]!.renderOrder]).toEqual([3, 1]);
-    expect((markers[0]!.material as InstanceType<typeof THREE.MeshBasicMaterial>).depthTest).toBe(false);
-    const at = new THREE.Matrix4();
-    for (let member = 0; member < 3; member++) {
-      markers[0]!.getMatrixAt(member, at);
-      const curve = fills[member]!.geometry.getAttribute('position');
-      // Each member's largest moment is at its start: the marker stands on the curve there, the
-      // mesh at the first marker and each instance placed from it.
-      const origin = markers[0]!.position;
-      [origin.x + at.elements[12]!, origin.y + at.elements[13]!, origin.z + at.elements[14]!]
-        .forEach((v, axis) => expect(v).toBeCloseTo([curve.getX(1), curve.getY(1), curve.getZ(1)][axis]!, 5));
-      if (member === 0) expect([at.elements[12], at.elements[13], at.elements[14]]).toEqual([0, 0, 0]);
-      expect([at.elements[0], at.elements[5], at.elements[10]]).toEqual([1, 1, 1]);
-    }
-    expect(group.children.length).toBe(3 + 3 + 1 + 1);
-    const disposed = vi.spyOn(markers[0]!, 'dispose');
-    disposeObject(group);
-    expect(disposed).toHaveBeenCalledTimes(1);
+    expect(group.children.length).toBe(3 + 3 + 1);
+    expect(group.children.some((c) => c instanceof THREE.InstancedMesh)).toBe(false);
+    expect(envelope.children.some((c) => c instanceof THREE.InstancedMesh)).toBe(false);
 
     // An envelope keeps its two colours apart: one set a curve.
     for (const curve of ['pos', 'neg']) {
@@ -129,74 +113,6 @@ it('draws every member of a group with one set of materials and one marker geome
       .map((m) => (m.material as InstanceType<typeof THREE.MeshBasicMaterial>).color.getHex()));
     expect(colours.size).toBe(2);
   } finally { disposeObject(group); disposeObject(envelope); modelStore.clear(); }
-});
-
-it('keeps markers far from the origin in view: the instanced mesh is culled by where its instances are', async () => {
-  const THREE = await import('three');
-  modelStore.clear();
-  const a = modelStore.addNode(5000, 3000, 40), b = modelStore.addNode(5005, 3000, 40);
-  const id = modelStore.addElement(a, b);
-  const group = createDiagramGroup3D(modelStore.elements, modelStore.nodes, [{ ...force(), elementId: id }], 'momentY', 1, false);
-  try {
-    const markers = group.children.find((child) => child.userData.type === 'diagram3dMarkers') as InstanceType<typeof THREE.InstancedMesh>;
-    const at = new THREE.Matrix4();
-    markers.getMatrixAt(0, at);
-    const placed = new THREE.Vector3().setFromMatrixPosition(at);
-    group.updateMatrixWorld(true);
-    const marker = placed.clone().applyMatrix4(markers.matrixWorld);
-    expect(marker.distanceTo(new THREE.Vector3(5000, 3000, 40))).toBeLessThan(10);
-    // What the renderer asks before it draws: a camera looking at the member, the origin 5.8 km behind it.
-    const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
-    camera.position.set(marker.x, marker.y - 20, marker.z);
-    camera.up.set(0, 0, 1);
-    camera.lookAt(marker);
-    camera.updateMatrixWorld(true);
-    const frustum = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-    expect(frustum.intersectsObject(markers)).toBe(true);
-    expect(frustum.containsPoint(new THREE.Vector3(0, 0, 0))).toBe(false);
-    expect(markers.boundingSphere!.containsPoint(placed)).toBe(true);
-  } finally { disposeObject(group); modelStore.clear(); }
-});
-
-it('draws a marker round at survey coordinates: the vertex shader adds in single precision', async () => {
-  const THREE = await import('three');
-  modelStore.clear();
-  // A one-metre member where a float32 holds X to 0.03 m and Y to 0.5 m.
-  const a = modelStore.addNode(500_000, 5_000_000, 12), b = modelStore.addNode(500_001, 5_000_000, 12);
-  const id = modelStore.addElement(a, b);
-  const group = createDiagramGroup3D(modelStore.elements, modelStore.nodes, [{ ...force(), elementId: id }], 'momentY', 1, false);
-  try {
-    const markers = group.children.find((child) => child.userData.type === 'diagram3dMarkers') as InstanceType<typeof THREE.InstancedMesh>;
-    const radius = (markers.geometry as InstanceType<typeof THREE.SphereGeometry>).parameters.radius;
-    expect(radius).toBeCloseTo(0.008, 9);
-    group.updateMatrixWorld(true);
-    const camera = new THREE.PerspectiveCamera(50, 1, 0.01, 100);
-    camera.position.set(500_000.5, 4_999_998, 12);
-    camera.up.set(0, 0, 1);
-    camera.lookAt(500_000.5, 5_000_000, 12);
-    camera.updateMatrixWorld(true);
-    // As three.js gives them to the shader: the model-view product formed in doubles and
-    // uploaded as float32, the instance matrix and the vertices float32 from the start.
-    const f = Math.fround;
-    const modelView = new THREE.Matrix4().multiplyMatrices(camera.matrixWorldInverse, markers.matrixWorld).elements.map(f);
-    const instance = Array.from(markers.instanceMatrix.array.slice(0, 16));
-    const transform = (m: ArrayLike<number>, [x, y, z]: number[]) => [0, 1, 2].map((r) =>
-      f(f(f(f(m[r]! * x!) + f(m[4 + r]! * y!)) + f(m[8 + r]! * z!)) + m[12 + r]!));
-    const vertices = markers.geometry.getAttribute('position');
-    const seen: number[][] = [];
-    for (let i = 0; i < vertices.count; i++) {
-      seen.push(transform(modelView, transform(instance, [vertices.getX(i), vertices.getY(i), vertices.getZ(i)])));
-    }
-    // In view space the sphere is still a sphere: its extent along each axis is its diameter.
-    for (const axis of [0, 1, 2]) {
-      const along = seen.map((p) => p[axis]!);
-      expect(Math.max(...along) - Math.min(...along)).toBeCloseTo(2 * radius, 3);
-    }
-    // And it stands where the member's diagram has its largest value, 2 m in front of the camera.
-    const centre = [0, 1, 2].map((axis) => seen.reduce((sum, p) => sum + p[axis]!, 0) / seen.length);
-    expect(Math.abs(centre[2]! + 2)).toBeLessThan(0.1);
-    expect(Math.hypot(centre[0]!, centre[1]!)).toBeLessThan(1);
-  } finally { disposeObject(group); modelStore.clear(); }
 });
 
 it('draws a diagram to the millimetre at survey coordinates: its vertices are held from the group, not from zero', async () => {
@@ -259,19 +175,4 @@ it('leaves an instanced mesh marked as shared for its owner to dispose', async (
   disposeObject(group);
   expect(calls.map((spy) => spy.mock.calls.length)).toEqual([1, 0]);
   pooled.geometry.dispose(); (pooled.material as InstanceType<typeof THREE.MeshBasicMaterial>).dispose(); pooled.dispose();
-});
-
-it('marks only the members whose values are worth marking', async () => {
-  const THREE = await import('three');
-  modelStore.clear();
-  const a = modelStore.addNode(0, 0, 0), b = modelStore.addNode(5, 0, 0), c = modelStore.addNode(10, 0, 0);
-  const big = modelStore.addElement(a, b), small = modelStore.addElement(b, c);
-  // The second member's values are under 5 % of the largest: it is drawn and not marked.
-  const group = createDiagramGroup3D(modelStore.elements, modelStore.nodes,
-    [{ ...force(), elementId: big, myStart: 100, myEnd: 100 }, { ...force(), elementId: small, myStart: 1, myEnd: 1 }], 'momentY', 1, false);
-  try {
-    expect(group.children.filter((child) => child.userData.type === 'diagram3dMesh').length).toBe(2);
-    const markers = group.children.filter((child) => child.userData.type === 'diagram3dMarkers') as unknown as InstanceType<typeof THREE.InstancedMesh>[];
-    expect(markers.map((m) => m.count)).toEqual([1]);
-  } finally { disposeObject(group); modelStore.clear(); }
 });

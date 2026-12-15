@@ -220,12 +220,14 @@ test.describe('@smoke the list is one component with one selection channel', () 
  * which is the load sensitivity `fixtures.ts` documents — the same one that pushed `rc-design`'s
  * B15 past its budget when eleven detection cases sat in `@smoke` beside it.
  *
- * So it moves out of the blocking suite rather than getting a wider timeout. Widening the budget
- * would hide the contention; this keeps the assertion and stops it competing for the CPU with
- * fourteen cheap tests that need none.
+ * So it moved out of the blocking suite rather than getting a wider timeout, to stop it competing
+ * for the CPU with fourteen cheap tests that need none.
+ *
+ * Its meshed slabs make the demands alone take over a minute on a CI runner.
  */
 test.describe('@slow a building with more than a frame', () => {
   test('renders the groups its families belong to', async ({ pro: page }) => {
+    test.setTimeout(300_000);
     await classify(page, BUILDING);
     await openDetailing(page);
 

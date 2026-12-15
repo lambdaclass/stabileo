@@ -12,24 +12,24 @@
     "*"
   ],
   "title": {
-    "en": "Flat-roof snow in companion combinations",
-    "es": "Nieve de cubierta plana en combinaciones complementarias",
-    "pt": "Neve de cobertura plana em combinações acompanhantes",
-    "de": "Flachdachschnee in Begleitkombinationen",
-    "fr": "Neige de toiture plate dans les combinaisons accompagnatrices",
-    "tr": "Eşlikçi birleşimlerde düz çatı kar yükü",
-    "zh": "伴随组合中的平屋面雪荷载",
-    "hu": "Lapos tető hóterhe a kísérő kombinációkban"
+    "en": "Member line load from flat-roof pressure p_f when snow is the companion action",
+    "es": "Carga lineal en la barra a partir de la presión de cubierta plana p_f cuando la nieve es la acción acompañante",
+    "pt": "Carga linear na barra calculada com a pressão de cobertura plana p_f quando a neve é a ação acompanhante",
+    "de": "Streckenlast aus dem Flachdach-Schneedruck p_f bei Schnee als Begleiteinwirkung",
+    "fr": "Charge linéique issue de la pression de neige sur toiture plate p_f lorsque la neige est l’action d’accompagnement",
+    "tr": "Kar eşlik eden etki olduğunda düz çatı kar basıncı p_f ile hesaplanan eleman çizgisel yükü",
+    "zh": "雪荷载为伴随作用时，由平屋面雪压 p_f 换算杆件线荷载",
+    "hu": "A rúd vonalmenti terhe a lapostető p_f hónyomásából, ha a hó a kísérő hatás"
   },
   "explanation": {
-    "en": "Companion combinations now select separate pf member loading instead of slope-reduced roof snow. Physical snow remains in principal and seismic combinations and mass. Regenerate snow loads and combinations, then rerun analyses and checks. (#2211).",
-    "es": "Las combinaciones complementarias seleccionan una carga de miembro pf separada en lugar de nieve reducida por pendiente. La nieve física permanece en las combinaciones principales, sísmicas y en la masa. Regenere las cargas de nieve y las combinaciones y repita los análisis y verificaciones. (#2211).",
-    "pt": "As combinações acompanhantes selecionam uma carga pf separada no membro em vez da neve reduzida pela inclinação. A neve física permanece nas combinações principais, sísmicas e na massa. Gere novamente as cargas de neve e combinações e repita as análises e verificações. (#2211).",
-    "de": "Begleitkombinationen wählen eine eigene pf-Stablast statt der durch Dachneigung reduzierten Schneelast. Physischer Schnee bleibt in Haupt- und Erdbebenkombinationen sowie in der Masse. Schneelasten und Kombinationen neu erzeugen, danach Analysen und Nachweise wiederholen. (#2211).",
-    "fr": "Les combinaisons accompagnatrices sélectionnent une charge de barre pf distincte au lieu de la neige réduite par la pente. La neige physique reste dans les combinaisons principales et sismiques et dans la masse. Régénérez les charges de neige et les combinaisons, puis relancez analyses et vérifications. (#2211).",
-    "tr": "Eşlikçi birleşimler eğimle azaltılmış çatı karı yerine ayrı pf eleman yükünü seçer. Fiziksel kar ana ve deprem birleşimlerinde ve kütlede korunur. Kar yüklerini ve birleşimleri yeniden üretip analizleri ve kontrolleri tekrarlayın. (#2211).",
-    "zh": "伴随组合现在选用单独的 pf 杆件荷载，而不是经坡度折减的屋面雪荷载。实际雪荷载保留在主组合、地震组合和质量中。请重新生成雪荷载和组合，然后重新运行分析和验算。（#2211）。",
-    "hu": "A kísérő kombinációk a lejtéssel csökkentett tetőhó helyett külön pf rúdterhet választanak. A fizikai hóteher megmarad a fő- és földrengési kombinációkban, valamint a tömegben. Generálja újra a hóterheket és a kombinációkat, majd futtassa újra az analíziseket és ellenőrzéseket. (#2211)."
+    "en": "When snow is the companion action, the member line load is derived from flat-roof snow pressure p_f instead of slope-reduced roof snow. Physical snow remains in principal and seismic combinations and mass. Regenerate snow loads and combinations, then rerun analyses and checks. (#2211).",
+    "es": "Cuando la nieve es la acción acompañante, la carga lineal de la barra se obtiene de la presión de nieve sobre cubierta plana p_f, en lugar de usar la nieve de cubierta reducida por pendiente. La nieve física permanece en las combinaciones principales, sísmicas y en la masa. Regenere las cargas de nieve y las combinaciones y repita los análisis y verificaciones. (#2211).",
+    "pt": "Quando a neve é a ação acompanhante, a carga linear na barra deriva da pressão de neve na cobertura plana p_f, em vez da neve de cobertura reduzida pela inclinação. A neve física permanece nas combinações principais, sísmicas e na massa. Gere novamente as cargas de neve e combinações e repita as análises e verificações. (#2211).",
+    "de": "Bei Schnee als Begleiteinwirkung wird die Streckenlast am Stab aus dem Flachdach-Schneedruck p_f abgeleitet, statt die durch die Dachneigung reduzierte Schneelast zu verwenden. Physischer Schnee bleibt in Haupt- und Erdbebenkombinationen sowie in der Masse. Schneelasten und Kombinationen neu erzeugen, danach Analysen und Nachweise wiederholen. (#2211).",
+    "fr": "Lorsque la neige est l’action d’accompagnement, la charge linéique sur la barre est déduite de la pression de neige sur toiture plate p_f, au lieu de la neige de toiture réduite pour la pente. La neige physique reste dans les combinaisons principales et sismiques et dans la masse. Régénérez les charges de neige et les combinaisons, puis relancez analyses et vérifications. (#2211).",
+    "tr": "Kar eşlik eden etki olduğunda eğim nedeniyle azaltılmış çatı karı yerine elemandaki çizgisel yük, düz çatı kar basıncı p_f kullanılarak hesaplanır. Fiziksel kar ana ve deprem birleşimlerinde ve kütlede korunur. Kar yüklerini ve birleşimleri yeniden üretip analizleri ve kontrolleri tekrarlayın. (#2211).",
+    "zh": "雪荷载作为伴随作用时，杆件线荷载由平屋面雪压 p_f 换算，不采用经屋面坡度折减的雪荷载。实际雪荷载保留在主组合、地震组合和质量中。请重新生成雪荷载和组合，然后重新运行分析和验算。（#2211）。",
+    "hu": "Ha a hó a kísérő hatás, a rúd vonalmenti terhét a lapostető p_f hónyomásából kell meghatározni, a lejtés miatt csökkentett tetőhó helyett. A fizikai hóteher megmarad a fő- és földrengési kombinációkban, valamint a tömegben. Generálja újra a hóterheket és a kombinációkat, majd futtassa újra az analíziseket és ellenőrzéseket. (#2211)."
   },
   "changelog": {
     "file": "docs/results-changes/2026-11-snow-companion-basis.md",

@@ -13,6 +13,7 @@ import {
   type Diagram3DKind,
 } from '../engine/diagrams-3d';
 import { createTextSprite } from './selection-helpers';
+import { diagramColors, envelopeColors, shapeColors, MAX_FILL_OPACITY } from './result-colors';
 import { structureNodes } from './node-scale';
 import type { UnitSystem } from '../utils/units';
 import { GLOBAL_Z } from '../geometry/coordinate-system';
@@ -75,16 +76,6 @@ export function computeDiagramDisplayDirection(
   return { perpVec, sign };
 }
 
-// Colors for different diagram types
-const DIAGRAM_COLORS: Record<Diagram3DKind, { fill: number; line: number; text: string }> = {
-  momentZ: { fill: 0x4169E1, line: 0x6495ED, text: '#6495ED' },   // Blue
-  momentY: { fill: 0x20B2AA, line: 0x48D1CC, text: '#48D1CC' },   // Teal
-  shearY:  { fill: 0x32CD32, line: 0x90EE90, text: '#90EE90' },   // Green
-  shearZ:  { fill: 0x3CB371, line: 0x66CDAA, text: '#66CDAA' },   // Medium green
-  axial:   { fill: 0xBA55D3, line: 0xDDA0DD, text: '#DDA0DD' },   // Purple
-  torsion: { fill: 0xFF8C00, line: 0xFFA500, text: '#FFA500' },   // Orange
-};
-
 /**
  * Create a THREE.Group with 3D diagrams for all elements.
  * Each diagram is a filled polygon (triangle strip mesh) perpendicular to the element,
@@ -119,6 +110,7 @@ export function createDiagramGroup3D(
     diagrams.set(ef.elementId, diagram);
     globalMax = Math.max(globalMax, Math.abs(diagram.maxValue), Math.abs(diagram.minValue));
   }
+  if (import.meta.env.VITE_E2E === '1') group.userData.peak = globalMax;
   if (globalMax < 1e-10) return group;
 
   // Compute model bounding box for scale reference
@@ -138,9 +130,9 @@ export function createDiagramGroup3D(
   const targetHeight = modelSize * 0.08 * scaleMult;
   const scale = targetHeight / globalMax;
 
-  const colors = DIAGRAM_COLORS[kind];
+  const colors = diagramColors(kind);
   const perpDir = getDiagramLocalDirection(kind);
-  const style = diagramStyle(colors, 0.35, modelSize * 0.008);
+  const style = diagramStyle(colors, MAX_FILL_OPACITY);
 
   // Build forces lookup
   const forcesMap = new Map<number, ElementForces3D>();
@@ -255,24 +247,17 @@ export function createDiagramGroup3D(
 
       const spriteScale = modelSize * 0.04;
 
-      // Helper to add a marker sphere + label at a given index
       const addMarker = (idx: number, val: number) => {
-        if (Math.abs(val) < globalMax * 0.05) return; // skip negligible
+        if (!showValues || Math.abs(val) < globalMax * 0.05) return;
         const pos = diagramPoints[idx];
-        // Sphere marker
-        style.markers.push(pos.x, pos.y, pos.z);
-
-        if (showValues) {
-          const labelText = formatDiagramValue3D(val, kind, unitSystem);
-          const sprite = createTextSprite(labelText, colors.text, 28);
-          sprite.position.set(
-            pos.x + perpVec.x * 0.15,
-            pos.y + perpVec.y * 0.15,
-            pos.z + perpVec.z * 0.15,
-          );
-          sprite.scale.set(spriteScale, spriteScale, 1);
-          group.add(sprite);
-        }
+        const sprite = createTextSprite(formatDiagramValue3D(val, kind, unitSystem), colors.text, 28);
+        sprite.position.set(
+          pos.x + perpVec.x * 0.15,
+          pos.y + perpVec.y * 0.15,
+          pos.z + perpVec.z * 0.15,
+        );
+        sprite.scale.set(spriteScale, spriteScale, 1);
+        group.add(sprite);
       };
 
       if (diagram.extrema === 'bounded') {
@@ -307,18 +292,15 @@ export function createDiagramGroup3D(
 
 /**
  * What every member's diagram of one colour draws with: one set of materials for the group, and
- * the two things no pointer reads, gathered to be drawn once each (`addShared`): the closing
- * lines at the members' ends and the markers at their extremes.
+ * the closing lines at the members' ends, which no pointer reads, gathered to be drawn once
+ * (`addShared`).
  */
-function diagramStyle(colors: { fill: number; line: number }, fillOpacity: number, markerRadius: number) {
+function diagramStyle(colors: { fill: number; line: number }, fillOpacity: number) {
   return {
     fill: new THREE.MeshBasicMaterial({ color: colors.fill, transparent: true, opacity: fillOpacity, side: THREE.DoubleSide, depthWrite: false }),
     line: new THREE.LineBasicMaterial({ color: colors.line, linewidth: 2 }),
     close: new THREE.LineBasicMaterial({ color: colors.line, linewidth: 1 }),
-    markerMaterial: new THREE.MeshBasicMaterial({ color: colors.line, depthTest: false }),
-    markerRadius,
     closing: [] as number[],
-    markers: [] as number[],
   };
 }
 
@@ -334,27 +316,7 @@ function addShared(group: THREE.Group, style: ReturnType<typeof diagramStyle>): 
     lines.userData = { type: 'diagram3dClosing' };
     group.add(lines);
   }
-  const count = style.markers.length / 3;
-  if (count > 0) {
-    const markers = new THREE.InstancedMesh(new THREE.SphereGeometry(style.markerRadius, 12, 8), style.markerMaterial, count);
-    // An instance matrix is float32 and the shader adds it to the sphere's vertices before the
-    // view transform: the instances are placed from the first marker, which the mesh itself carries.
-    const [ox, oy, oz] = [style.markers[0]!, style.markers[1]!, style.markers[2]!];
-    markers.position.set(ox, oy, oz);
-    const at = new THREE.Matrix4();
-    for (let i = 0; i < count; i++) {
-      markers.setMatrixAt(i, at.makeTranslation(style.markers[3 * i]! - ox, style.markers[3 * i + 1]! - oy, style.markers[3 * i + 2]! - oz));
-    }
-    markers.instanceMatrix.needsUpdate = true;
-    markers.renderOrder = 1;
-    markers.userData = { type: 'diagram3dMarkers' };
-    group.add(markers);
-  }
 }
-
-// ─── Envelope colors: positive (blue) and negative (red) ─────────
-const ENVELOPE_POS_COLOR = { fill: 0x4169E1, line: 0x6495ED, text: '#6495ED' };
-const ENVELOPE_NEG_COLOR = { fill: 0xE15041, line: 0xED6456, text: '#ED6456' };
 
 /**
  * Create a THREE.Group with dual envelope diagrams (Env+ and Env−) for 3D mode.
@@ -395,8 +357,8 @@ export function createEnvelopeDiagramGroup3D(
   const scale = targetHeight / globalMax;
   const perpDir = getDiagramLocalDirection(kind);
   const styles = {
-    pos: diagramStyle(ENVELOPE_POS_COLOR, 0.25, modelSize * 0.008),
-    neg: diagramStyle(ENVELOPE_NEG_COLOR, 0.25, modelSize * 0.008),
+    pos: diagramStyle(envelopeColors('pos'), 0.25),
+    neg: diagramStyle(envelopeColors('neg'), 0.25),
   };
 
   for (const envElem of envelopeData.elements) {
@@ -428,7 +390,7 @@ export function createEnvelopeDiagramGroup3D(
     // Draw both positive and negative envelope curves
     for (const curveType of ['pos', 'neg'] as const) {
       const values = curveType === 'pos' ? envElem.posValues : envElem.negValues;
-      const colors = curveType === 'pos' ? ENVELOPE_POS_COLOR : ENVELOPE_NEG_COLOR;
+      const colors = envelopeColors(curveType);
       const style = styles[curveType];
 
       // Check if this curve has any significant values
@@ -502,8 +464,6 @@ export function createEnvelopeDiagramGroup3D(
             const spriteScale = modelSize * 0.04;
             const pos = diagramPoints[extremeIdx];
 
-            style.markers.push(pos.x, pos.y, pos.z);
-
             const labelText = formatDiagramValue3D(extremeVal, kind, unitSystem);
             const sprite = createTextSprite(labelText, colors.text, 28);
             sprite.position.set(
@@ -521,5 +481,20 @@ export function createEnvelopeDiagramGroup3D(
 
   addShared(group, styles.pos);
   addShared(group, styles.neg);
+  return group;
+}
+
+export function tintOverlayDiagram(group: THREE.Group): THREE.Group {
+  const tint = shapeColors();
+  group.traverse((child) => {
+    if ((child as THREE.Mesh).isMesh && (child as THREE.Mesh).material) {
+      const mat = (child as THREE.Mesh).material as THREE.MeshBasicMaterial;
+      mat.color.setHex(tint.overlayFill);
+      mat.opacity = 0.2;
+    } else if ((child as THREE.Line).isLine && (child as THREE.Line).material) {
+      const mat = (child as THREE.Line).material as THREE.LineBasicMaterial;
+      mat.color.setHex(tint.overlayLine);
+    }
+  });
   return group;
 }

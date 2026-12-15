@@ -8,7 +8,8 @@ import type { RibbedGeometry } from '../engine/design/slabs/ribbed';
 import type { DeckProfile, PlankType } from '../engine/design/slabs/precast-floors';
 import type { DropPanel } from '../engine/design/slabs/drop-panels';
 
-export interface SlabSystemChoice { ribbed?: RibbedGeometry; plankId?: string; deckId?: string; direction?: 'x' | 'y' }
+/** `angle`, degrees from X, is the system's own direction; `direction` the axis nearer it. */
+export interface SlabSystemChoice { ribbed?: RibbedGeometry; plankId?: string; deckId?: string; direction?: 'x' | 'y'; angle?: number }
 export interface HeadChoice { drop?: DropPanel; capital?: number }
 export interface SpecialFloorsData {
   systems?: Record<string, SlabSystemChoice>;

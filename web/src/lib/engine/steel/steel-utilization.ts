@@ -10,7 +10,7 @@
 import type { SteelVerification } from '../codes/argentina/cirsoc301';
 
 export function steelUtilization(v: SteelVerification): number {
-  const ratios = [v.tension?.ratio, v.compression?.ratio, v.flexureZ?.ratio, v.flexureY?.ratio, v.shear?.ratio, v.shearWeak?.ratio, v.interaction?.ratio]
+  const ratios = [v.tension?.ratio, v.compression?.ratio, v.flexureZ?.ratio, v.flexureY?.ratio, v.shear?.ratio, v.shearWeak?.ratio, v.interaction?.ratio, v.slenderness?.ratio]
     .filter((r): r is number => typeof r === 'number');
   return ratios.length ? Math.max(...ratios) : 0;
 }

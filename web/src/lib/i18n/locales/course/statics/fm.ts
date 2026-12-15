@@ -35,14 +35,14 @@ export const esFm: Translations = {
   'course.statics.fm.terms.bielaRedundant': 'La biela cortada es la incógnita: Xᵢ = 1 es un par de fuerzas unitarias opuestas en los dos labios del corte. Además de mover la fundamental, estira la propia biela, y ese alargamiento 1·1·L/EA entra en δᵢᵢ.',
   'course.statics.fm.terms.springs': 'Resortes: rᵢ·rⱼ/k',
   'course.statics.fm.terms.springsWhy': 'Un resorte se deforma R/k, así que aporta rᵢ·rⱼ/k: r es la fuerza del resorte en cada estado y k su rigidez (k_θ y el momento, para un resorte de giro).',
-  'course.statics.fm.terms.springRedundant': 'El resorte liberado es la incógnita: X es su fuerza. El apoyo se mueve −X/k, por eso δᵢᵢ suma la flexibilidad del resorte, 1/k.',
+  'course.statics.fm.terms.springRedundant': 'Para un resorte traslacional, X es una fuerza y −X/k un desplazamiento. Para un resorte rotacional, X es un momento y −X/kθ un giro. La flexibilidad correspondiente se suma a δᵢᵢ.',
   'course.statics.fm.s5.axialOff': 'Sin deformación axil: las barras de pórtico aportan solo flexión. Las bielas conservan su término axil.',
   'course.statics.fm.s5.axialKept': '{list} trabaja solo a axil: su fila y su columna conservan el término axil, porque sin él su ecuación no diría nada.',
   'course.statics.fm.s5.axialAll': 'Acá no alcanza con conservar el término axil solo en algunas filas: la matriz mezclada no sería definida positiva, es decir no sería una flexibilidad. Todos los coeficientes conservan el término axil.',
   'course.statics.fm.s9.axialOff': 'Sin deformación axil la estructura es más rígida que la del método de rigidez, que sí la incluye. La mayor diferencia es {d}, el {pct} de la mayor fuerza: es lo que aporta el término axil que dejaste afuera.',
   'course.statics.fm.s9.axialUnverified': 'La mayor diferencia con el método de rigidez es {d}, el {pct} de la mayor fuerza. Puede venir del término axil que dejaste afuera, pero no hay una solución de referencia con la misma hipótesis para comprobarlo, así que el resultado queda sin verificar.',
-  'course.statics.fm.s9.rigidOk': 'Coincide con el método de rigidez resuelto con las barras axialmente rígidas, la misma hipótesis que elegiste.',
-  'course.statics.fm.s9.rigidBad': 'No coincide con el método de rigidez resuelto con las barras axialmente rígidas, la misma hipótesis que elegiste: la solución no queda verificada.',
+  'course.statics.fm.s9.rigidOk': "Coincide con el método de rigidez resuelto con las barras de pórtico axialmente rígidas, la misma hipótesis que elegiste.",
+  'course.statics.fm.s9.rigidBad': "No coincide con el método de rigidez resuelto con las barras de pórtico axialmente rígidas, la misma hipótesis que elegiste: la solución no queda verificada.",
 };
 
 export const enFm: Translations = {
@@ -80,14 +80,14 @@ export const enFm: Translations = {
   'course.statics.fm.terms.bielaRedundant': 'The cut member is the redundant: Xᵢ = 1 is a pair of opposite unit forces on the two faces of the cut. Besides moving the primary structure, it stretches the member itself, and that elongation 1·1·L/EA goes into δᵢᵢ.',
   'course.statics.fm.terms.springs': 'Springs: rᵢ·rⱼ/k',
   'course.statics.fm.terms.springsWhy': 'A spring deforms R/k, so it contributes rᵢ·rⱼ/k: r is the spring force in each state and k its stiffness (k_θ and the moment, for a rotational spring).',
-  'course.statics.fm.terms.springRedundant': 'The released spring is the redundant: X is its force. The support moves −X/k, which is why δᵢᵢ adds the spring flexibility, 1/k.',
+  'course.statics.fm.terms.springRedundant': 'For a translational spring X is a force and −X/k a displacement. For a rotational spring X is a moment and −X/kθ a rotation. Add the corresponding flexibility to δᵢᵢ.',
   'course.statics.fm.s5.axialOff': 'Without axial deformation: frame members contribute bending only. Two-force members keep their axial term.',
   'course.statics.fm.s5.axialKept': '{list} works only axially: its row and column keep the axial term, because without it its equation would say nothing.',
   'course.statics.fm.s5.axialAll': 'Keeping the axial term in only some rows is not enough here: the mixed matrix would not be positive definite, so it would not be a flexibility. Every coefficient keeps the axial term.',
   'course.statics.fm.s9.axialOff': 'Without axial deformation the structure is stiffer than the stiffness method\'s, which includes it. The largest difference is {d}, {pct} of the largest force: that is what the axial term you left out contributes.',
   'course.statics.fm.s9.axialUnverified': 'The largest difference from the stiffness method is {d}, {pct} of the largest force. It may come from the axial term you left out, but no reference solution with the same assumption can check it, so the result is not verified.',
-  'course.statics.fm.s9.rigidOk': 'It agrees with the stiffness method solved with axially rigid members, the same assumption you chose.',
-  'course.statics.fm.s9.rigidBad': 'It does not agree with the stiffness method solved with axially rigid members, the same assumption you chose: the solution is not verified.',
+  'course.statics.fm.s9.rigidOk': "It agrees with the stiffness method solved with axially rigid frame members, the same assumption you chose.",
+  'course.statics.fm.s9.rigidBad': "It does not agree with the stiffness method solved with axially rigid frame members, the same assumption you chose: the solution is not verified.",
 };
 
 export const ptFm: Translations = {
@@ -125,12 +125,12 @@ export const ptFm: Translations = {
   'course.statics.fm.terms.bielaRedundant': 'A biela cortada é a incógnita: Xᵢ = 1 é um par de forças unitárias opostas nas duas faces do corte. Além de deslocar a fundamental, ele alonga a própria biela, e esse alongamento 1·1·L/EA entra em δᵢᵢ.',
   'course.statics.fm.terms.springs': 'Molas: rᵢ·rⱼ/k',
   'course.statics.fm.terms.springsWhy': 'Uma mola se deforma R/k, então contribui com rᵢ·rⱼ/k: r é a força da mola em cada estado e k sua rigidez (k_θ e o momento, para uma mola de rotação).',
-  'course.statics.fm.terms.springRedundant': 'A mola liberada é a incógnita: X é a sua força. O apoio se desloca −X/k, por isso δᵢᵢ soma a flexibilidade da mola, 1/k.',
+  'course.statics.fm.terms.springRedundant': 'Na mola translacional, X é força e −X/k é deslocamento. Na mola rotacional, X é momento e −X/kθ é rotação. A flexibilidade correspondente soma-se a δᵢᵢ.',
   'course.statics.fm.s5.axialOff': 'Sem deformação axial: as barras de pórtico contribuem só com flexão. As bielas conservam seu termo axial.',
   'course.statics.fm.s5.axialKept': '{list} trabalha só a esforço normal: sua linha e sua coluna conservam o termo axial, porque sem ele sua equação não diria nada.',
   'course.statics.fm.s5.axialAll': 'Aqui não basta conservar o termo axial só em algumas linhas: a matriz misturada não seria definida positiva, ou seja, não seria uma flexibilidade. Todos os coeficientes conservam o termo axial.',
   'course.statics.fm.s9.axialOff': 'Sem deformação axial a estrutura é mais rígida que a do método da rigidez, que a inclui. A maior diferença é {d}, {pct} da maior força: é o que contribui o termo axial que você deixou de fora.',
   'course.statics.fm.s9.axialUnverified': 'A maior diferença com o método da rigidez é {d}, {pct} da maior força. Pode vir do termo axial que você deixou de fora, mas não há uma solução de referência com a mesma hipótese para comprová-lo, então o resultado fica sem verificar.',
-  'course.statics.fm.s9.rigidOk': 'Coincide com o método da rigidez resolvido com as barras axialmente rígidas, a mesma hipótese que você escolheu.',
-  'course.statics.fm.s9.rigidBad': 'Não coincide com o método da rigidez resolvido com as barras axialmente rígidas, a mesma hipótese que você escolheu: a solução não fica verificada.',
+  'course.statics.fm.s9.rigidOk': "Coincide com o método da rigidez resolvido com as barras de pórtico axialmente rígidas, a mesma hipótese que você escolheu.",
+  'course.statics.fm.s9.rigidBad': "Não coincide com o método da rigidez resolvido com as barras de pórtico axialmente rígidas, a mesma hipótese que você escolheu: a solução não fica verificada.",
 };

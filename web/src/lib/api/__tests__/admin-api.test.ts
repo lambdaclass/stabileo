@@ -132,6 +132,24 @@ describe('adminApi', () => {
     expect(calls(fetchMock)[0].url).toBe(`${ROOT}/users`);
   });
 
+  it('asks for the map with the list filters, the activity window and the basis, and unwraps data', async () => {
+    const map = { basis: 'signup', total: 3, located: 2, geo: 'ready', countries: [{ country: 'AR', count: 2 }], cities: [] };
+    fetchMock.mockResolvedValueOnce(json(200, { data: map }));
+
+    const out = await adminApi.userMap({ basis: 'signup', status: 'active', active_within: 30, channel: 'meta' });
+
+    expect(out).toEqual(map);
+    const [c] = calls(fetchMock);
+    expect(c.url).toBe(`${ROOT}/users/map?status=active&channel=meta&active_within=30&basis=signup`);
+    expect(c.headers.Authorization).toBe('Bearer admin-access');
+  });
+
+  it('sends an inactivity window as inactive_for', async () => {
+    fetchMock.mockResolvedValueOnce(json(200, { data: [], meta: { total: 0, limit: 50, offset: 0 } }));
+    await adminApi.listUsers({ inactive_for: 90, sort_by: 'last_active_at' });
+    expect(calls(fetchMock)[0].url).toBe(`${ROOT}/users?inactive_for=90&sort_by=last_active_at`);
+  });
+
   it('hits the per-user endpoints with an encoded id and unwraps data', async () => {
     const disabled = { ...ADA, is_active: false, active_sessions: 0 };
     fetchMock
