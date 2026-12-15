@@ -944,6 +944,23 @@ jobs:
           python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/ormondroyd-committed.json" $D/VALIDATION.json
           python3 -I research/tools/compare_evidence.py $D/reference-results/published_comparison.json "$RUNNER_TEMP/ormondroyd-published.json"
           python3 -I research/tools/compare_evidence.py $D/results/stabileo_results.json "$RUNNER_TEMP/ormondroyd-replay.json"
+      - name: Irvine 1974 cases and references regenerate from the report data
+        if: ${{ !cancelled() }}
+        run: |
+          python3 -I research/benchmarks/irvine-1974/model.py
+          python3 -I research/benchmarks/irvine-1974/reference.py
+          git diff --exit-code -- engine/tests/benchmarks/irvine_1974.json research/benchmarks/irvine-1974/reference-results
+      - name: Irvine 1974 cable modes, cross-overs and tension increments match the committed VALIDATION.json, comparison and replay
+        if: ${{ !cancelled() }}
+        run: |
+          D=research/benchmarks/irvine-1974
+          cp $D/VALIDATION.json "$RUNNER_TEMP/irvine-committed.json"
+          jq '.checks = []' "$RUNNER_TEMP/irvine-committed.json" > $D/VALIDATION.json
+          IRVINE_1974_VALIDATION_OUT="$PWD/$D/VALIDATION.json" IRVINE_1974_PUBLISHED_OUT="$RUNNER_TEMP/irvine-published.json" IRVINE_1974_REPLAY_OUT="$RUNNER_TEMP/irvine-replay.json" nix develop -c cargo test --release --locked --manifest-path engine/Cargo.toml --test solver irvine_1974 -- --nocapture
+          python3 -I -c "import json, sys; c = json.load(open('$D/VALIDATION.json'))['checks']; sys.exit(len(c) != 9 or not all(x['passed'] for x in c))"
+          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/irvine-committed.json" $D/VALIDATION.json
+          python3 -I research/tools/compare_evidence.py $D/reference-results/published_comparison.json "$RUNNER_TEMP/irvine-published.json"
+          python3 -I research/tools/compare_evidence.py $D/results/stabileo_results.json "$RUNNER_TEMP/irvine-replay.json"
       - name: Upload the fresh evidence when it disagrees with the committed one
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

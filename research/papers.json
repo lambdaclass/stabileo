@@ -2916,6 +2916,48 @@
    "contacts": []
   },
   {
+   "id": "irvine-1974",
+   "doi": "10.7907/K4Y4-8H02",
+   "crossref": {
+    "title": "Studies in the statics and dynamics of simple cable systems",
+    "authors": [
+     "Hilary Max Irvine"
+    ],
+    "year": 1974,
+    "venue": "California Institute of Technology"
+   },
+   "area": "seismic",
+   "keywords": [
+    "suspended cable",
+    "cable vibration",
+    "Irvine parameter",
+    "modal cross-over",
+    "cable truss"
+   ],
+   "summary": "A Caltech report (EERL/DYNL-108) on single suspended cables and cable trusses whose sag is about one eighth of the span or less. It gives closed-form static responses to point and distributed loads, accurate to second order, and a linear theory of free vibrations in which one parameter, lambda squared, built from the cable's geometry and elasticity, decides the symmetric in-plane modes and where they cross the antisymmetric ones; tests on a model wire show the cross-over, and the cable truss is also studied for lateral instability under load.",
+   "summary_source": "full-text",
+   "code": [],
+   "data": [],
+   "methods": [
+    "P-Delta (geometric stiffness of the cable's tension)",
+    "subspace iteration for modes",
+    "transcendental frequency equation (Eq. 1.81)"
+   ],
+   "dependencies": [],
+   "complexity": "medium",
+   "relevance": "The report's suspended cable on the production engine (64 frame members on the parabola, prestrained so the dead load leaves it in place), its symmetric and antisymmetric in-plane modes found by subspace iteration over P-Delta solves and swept from a taut string to an inextensible chain; checked against the report's frequency equation, its two cross-overs and its tension increment, and against an independent Python model of the same cable. Read in full from CaltechAUTHORS (https://authors.library.caltech.edu/records/est91-et256). The same theory was published by Irvine and Caughey in Proc. R. Soc. Lond. A 341 (1974), which the page has not read.",
+   "status": "numerically-validated",
+   "stage": "first-version",
+   "reproduced_published_results": false,
+   "benchmarks": [
+    "symmetric and antisymmetric frequencies against Eqs. 1.81 and 1.73 over lambda/pi 0.15 to 10, and the cross-overs at 4 pi^2 and 16 pi^2",
+    "the report's Examples 2, 3, 9, 10 and 11 (lambda^2, periods, tension increments)"
+   ],
+   "implementation": "benchmarks/irvine-1974",
+   "page": "web/src/components/research/irvine1974/IrvinePage.svelte",
+   "contacts": []
+  },
+  {
    "id": "zienkiewicz-zhu-1987",
    "doi": "10.1002/nme.1620240206",
    "crossref": {
