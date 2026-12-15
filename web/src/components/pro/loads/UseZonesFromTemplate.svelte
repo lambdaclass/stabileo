@@ -8,7 +8,7 @@
   import { modelStore } from '../../../lib/store';
   import { t, tp } from '../../../lib/i18n';
   import { createUseZone, suggestUse, templateOutlines } from '../../../lib/store/use-zones';
-  import { findOccupancy } from '../../../lib/codes/cirsoc101/live-loads';
+  import { findAnyOccupancy as findOccupancy } from '../../../lib/codes/families/occupancy-tables';
 
   let { onclose }: { onclose: () => void } = $props();
   const templates = $derived(modelStore.underlays.filter((u) => u.shapes?.some((s) => s.k === 'p' && s.closed)));
@@ -78,6 +78,6 @@
   td, th { padding: 2px 4px; border-bottom: 1px solid var(--st-hair); }
   .zt-actions { display: flex; justify-content: flex-end; gap: 8px; }
   .zt-btn { padding: 4px 12px; background: var(--st-surface-3); color: var(--st-text-2); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); font: inherit; cursor: pointer; }
-  .zt-btn.primary { background: var(--st-accent); border-color: var(--st-accent); color: #fff; }
+  .zt-btn.primary { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .zt-btn:disabled { opacity: 0.5; cursor: default; }
 </style>

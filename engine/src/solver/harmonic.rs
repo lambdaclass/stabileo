@@ -1,3 +1,4 @@
+use crate::types::unique_table;
 use crate::types::*;
 use crate::linalg::*;
 use serde::{Deserialize, Serialize};
@@ -15,6 +16,7 @@ use super::time_integration::MAX_DENSE_FALLBACK_DOFS;
 #[serde(rename_all = "camelCase")]
 pub struct HarmonicInput {
     pub solver: SolverInput,
+    #[serde(deserialize_with = "unique_table::densities")]
     pub densities: HashMap<String, f64>,
     /// Frequencies to evaluate (Hz)
     pub frequencies: Vec<f64>,
@@ -33,6 +35,7 @@ pub struct HarmonicInput {
 pub struct HarmonicInput3D {
     #[serde(deserialize_with = "crate::types::units::deserialize_input_3d")]
     pub solver: SolverInput3D,
+    #[serde(deserialize_with = "unique_table::densities")]
     pub densities: HashMap<String, f64>,
     pub frequencies: Vec<f64>,
     #[serde(default = "default_damping_ratio")]
@@ -163,7 +166,11 @@ fn solve_harmonic_2d_contained(input: &HarmonicInput) -> Result<(HarmonicResult,
     let cs = FreeConstraintSystem::build_2d(&input.solver, &dof_num)?;
     let ns = cs.as_ref().map_or(nf, |c| c.n_free_indep);
 
-    if nf >= super::linear::SPARSE_THRESHOLD {
+    let damped = crate::element::connector::any_damped(&input.solver.connectors);
+    if damped {
+        refuse_damped_past_dense_ceiling(ns)?;
+    }
+    if nf >= super::linear::SPARSE_THRESHOLD && !damped {
         let sasm = super::sparse_assembly::assemble_stiffness_sparse_2d(&input.solver, &dof_num);
         let assembled_conditioning = crate::known_issues::sparse_conditioning(&sasm.k_ff);
         let its = &sasm.inclined_transforms_2d;
@@ -223,8 +230,9 @@ fn solve_harmonic_2d_contained(input: &HarmonicInput) -> Result<(HarmonicResult,
     // Try modal superposition first (much faster for many frequency steps)
     let target_s = reduce_target(&target, cs.as_ref())?;
 
-    if let Some(mut sweep) =
-        solve_harmonic_modal(&k_s, &m_s, &f_s, ns, &input.frequencies, input.damping_ratio, &target_s)
+    if let Some(mut sweep) = (!damped)
+        .then(|| solve_harmonic_modal(&k_s, &m_s, &f_s, ns, &input.frequencies, input.damping_ratio, &target_s))
+        .flatten()
     {
         crate::known_issues::attach(&mut sweep.result.structured_diagnostics, assembled_conditioning.into_iter().collect());
         return resolve_unbounded_frequencies(sweep, || (k_s.clone(), m_s.clone()), &f_s, ns, &target_s, None);
@@ -232,7 +240,11 @@ fn solve_harmonic_2d_contained(input: &HarmonicInput) -> Result<(HarmonicResult,
 
     // Fallback: direct 2n×2n block LU per frequency
     let (a0, a1) = compute_rayleigh_from_stiffness_mass(&k_s, &m_s, ns, input.damping_ratio);
-    let c_s = rayleigh_damping_matrix(&m_s, &k_s, ns, a0, a1);
+    let mut c_s = rayleigh_damping_matrix(&m_s, &k_s, ns, a0, a1);
+    if damped {
+        let entries = crate::element::connector::connector_damping_entries_2d(&input.solver, &dof_num);
+        add_connector_damping(&mut c_s, entries, its, nf, cs.as_ref());
+    }
 
     let mut response_points = Vec::new();
     let mut peak_freq: f64 = 0.0;
@@ -380,8 +392,13 @@ fn solve_harmonic_3d_contained(input: &HarmonicInput3D) -> Result<(HarmonicResul
         (&sasm.k_ff, &m_csc, f_ff.clone())
     };
     let target_s = reduce_target(&target, cs.as_ref())?;
-    if let Some(mut sweep) =
-        solve_harmonic_modal_sparse(k_sp, m_sp, &f_sp, &input.frequencies, input.damping_ratio, &target_s)
+    let damped = crate::element::connector::any_damped(&input.solver.connectors);
+    if damped {
+        refuse_damped_past_dense_ceiling(ns)?;
+    }
+    if let Some(mut sweep) = (!damped)
+        .then(|| solve_harmonic_modal_sparse(k_sp, m_sp, &f_sp, &input.frequencies, input.damping_ratio, &target_s))
+        .flatten()
     {
         crate::known_issues::attach(&mut sweep.result.structured_diagnostics, assembled_conditioning.into_iter().collect());
         return resolve_unbounded_frequencies(sweep, || (k_sp.to_dense_symmetric(), m_sp.to_dense_symmetric()), &f_sp, ns, &target_s, Some((k_sp, m_sp)));
@@ -411,8 +428,9 @@ fn solve_harmonic_3d_contained(input: &HarmonicInput3D) -> Result<(HarmonicResul
     let target_s = reduce_target(&target, cs.as_ref())?;
 
     // Try dense modal superposition
-    if let Some(mut sweep) =
-        solve_harmonic_modal(&k_s, &m_s, &f_s, ns, &input.frequencies, input.damping_ratio, &target_s)
+    if let Some(mut sweep) = (!damped)
+        .then(|| solve_harmonic_modal(&k_s, &m_s, &f_s, ns, &input.frequencies, input.damping_ratio, &target_s))
+        .flatten()
     {
         crate::known_issues::attach(&mut sweep.result.structured_diagnostics, assembled_conditioning.into_iter().collect());
         return resolve_unbounded_frequencies(sweep, || (k_s.clone(), m_s.clone()), &f_s, ns, &target_s, None);
@@ -420,7 +438,11 @@ fn solve_harmonic_3d_contained(input: &HarmonicInput3D) -> Result<(HarmonicResul
 
     // Fallback: direct 2n×2n block LU per frequency
     let (a0, a1) = compute_rayleigh_from_stiffness_mass(&k_s, &m_s, ns, input.damping_ratio);
-    let c_s = rayleigh_damping_matrix(&m_s, &k_s, ns, a0, a1);
+    let mut c_s = rayleigh_damping_matrix(&m_s, &k_s, ns, a0, a1);
+    if damped {
+        let entries = crate::element::connector::connector_damping_entries_3d(&input.solver, &dof_num);
+        add_connector_damping(&mut c_s, entries, its, nf, cs.as_ref());
+    }
 
     let mut response_points = Vec::new();
     let mut peak_freq: f64 = 0.0;
@@ -469,6 +491,36 @@ fn solve_harmonic_3d_contained(input: &HarmonicInput3D) -> Result<(HarmonicResul
         direct_frequencies: Vec::new(),
         warnings: Vec::new(),
     }, (a0, a1)))
+}
+
+/// Connector dashpots make the damping non-proportional, so the response is
+/// the direct complex solve, which is dense: refused past the dense ceiling.
+fn refuse_damped_past_dense_ceiling(ns: usize) -> Result<(), String> {
+    if 2 * ns > MAX_DENSE_FALLBACK_DOFS {
+        return Err(format!(
+            "Harmonic analysis with connector damping solves the full complex system directly, which is limited to \
+             {} DOFs; this model has {ns}",
+            MAX_DENSE_FALLBACK_DOFS / 2
+        ));
+    }
+    Ok(())
+}
+
+/// Add the connector dashpots, given as global (row, column, value) entries,
+/// to the reduced damping matrix `c_s`: assembled sparse over the free DOFs in
+/// the inclined-support frames and reduced through the constraints, as time
+/// integration does, so only the reduced `ns × ns` block is ever dense.
+fn add_connector_damping<T: InclinedFrame>(
+    c_s: &mut [f64],
+    entries: Vec<(usize, usize, f64)>,
+    its: &[T],
+    nf: usize,
+    cs: Option<&FreeConstraintSystem>,
+) {
+    let c_red = super::time_integration::connector_damping_sparse(entries, its, nf, cs).to_dense_symmetric();
+    for (a, b) in c_s.iter_mut().zip(c_red) {
+        *a += b;
+    }
 }
 
 // ==================== Modal Frequency Response ====================
@@ -872,6 +924,16 @@ fn solve_harmonic_modal_sparse(
 pub fn solve_complex_system(
     k: &[f64], m: &[f64], c: &[f64], f: &[f64], n: usize, omega: f64,
 ) -> Result<(Vec<f64>, Vec<f64>), String> {
+    super::harmonic_direct::with_dc_equilibration(
+        omega,
+        || (0..n).map(|i| k[i * n + i]).collect(),
+        |roots| solve_complex_scaled(k, m, c, f, n, omega, roots),
+    )
+}
+
+fn solve_complex_scaled(
+    k: &[f64], m: &[f64], c: &[f64], f: &[f64], n: usize, omega: f64, roots: Option<&[f64]>,
+) -> Result<(Vec<f64>, Vec<f64>), String> {
     let omega2 = omega * omega;
     let n2 = 2 * n;
     // The 2n×2n dense block system is 4× the memory of a dense n×n — past the
@@ -914,14 +976,30 @@ pub fn solve_complex_system(
     // RHS: [F, 0]
     rhs[..n].copy_from_slice(&f[..n]);
 
-    for scale in &mut scales { *scale = super::harmonic_direct::column_scale(*scale)?; }
+    if let Some(roots) = roots {
+        scales[..n].copy_from_slice(roots);
+        scales[n..].copy_from_slice(roots);
+    } else {
+        for scale in &mut scales { *scale = super::harmonic_direct::column_scale(*scale)?; }
+    }
     for i in 0..n2 {
-        for j in 0..n2 { a[i * n2 + j] /= scales[j]; }
+        for j in 0..n2 {
+            if roots.is_some() { a[i * n2 + j] /= scales[i]; }
+            a[i * n2 + j] /= scales[j];
+        }
     }
     let matrix_norm = a.chunks(n2.max(1)).map(|row| row.iter().map(|v| v.abs()).sum::<f64>()).fold(0.0_f64, f64::max);
     let pivots = lu_factor(&mut a, n2).ok_or_else(|| "Complex system solve failed".to_string())?;
     super::harmonic_direct::require_nonsingular(matrix_norm, pivots.iter().enumerate().map(|(col, &row)| a[row * n2 + col]))?;
-    let mut result = lu_apply(&a, &pivots, &rhs, n2).ok_or_else(|| "Complex system solve failed".to_string())?;
+    let apply = |rhs: &[f64]| {
+        if roots.is_some() {
+            let scaled: Vec<_> = rhs.iter().zip(&scales).map(|(value, scale)| value / scale).collect();
+            lu_apply(&a, &pivots, &scaled, n2)
+        } else {
+            lu_apply(&a, &pivots, rhs, n2)
+        }
+    };
+    let mut result = apply(&rhs).ok_or_else(|| "Complex system solve failed".to_string())?;
     for (value, scale) in result.iter_mut().zip(&scales) { *value /= scale; }
     for step in 0..=2 {
         #[cfg(test)]
@@ -945,7 +1023,7 @@ pub fn solve_complex_system(
             components.require_convergence(&residual, &rhs)?;
             break;
         }
-        let correction = lu_apply(&a, &pivots, &residual, n2).ok_or_else(|| "Complex system refinement failed".to_string())?;
+        let correction = apply(&residual).ok_or_else(|| "Complex system refinement failed".to_string())?;
         for i in 0..n2 { result[i] += correction[i] / scales[i]; }
     }
     if result.iter().any(|v| !v.is_finite()) { return Err("Complex system refinement produced a non-finite response".into()); }

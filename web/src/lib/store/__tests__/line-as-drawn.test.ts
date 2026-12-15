@@ -50,18 +50,18 @@ function designedFrame() {
   expect(designRunStore.autoDesign([...verificationStore.contexts.keys()]).ok).toBe(true);
 }
 
-/** The line's first span bottom bar cut at 2,5 m with a lap of `lap` m, saved, the detailing run. */
+/** The line's second span bottom bar cut at 7,0 m with a lap of `lap` m, saved, the detailing run. */
 function cutAndDetail(lap: number) {
   designedFrame();
   const line = modelBeamLines()[0]!;
-  const open = openLine(line.members[0]!)!;
-  const bottom = open.model.bars.find((b) => b.face === 'bottom' && b.from < 0.5 && b.to > 4)!;
-  const next = cutBar(open.model, bottom.id, 2.5, lap);
+  const open = openLine(line.members[1]!)!;
+  const bottom = open.model.bars.find((b) => b.face === 'bottom' && b.from < 5.5 && b.to > 8.5)!;
+  const next = cutBar(open.model, bottom.id, 7.0, lap);
   saveLine(line, next);
   const run = detailingStore.generate()!;
   expect(detailingStore.lastError, 'detailing ran').toBeNull();
-  const left = next.bars.find((b) => b.face === 'bottom' && Math.abs(b.to - (2.5 + lap / 2)) < 1e-9)!;
-  const right = next.bars.find((b) => b.face === 'bottom' && Math.abs(b.from - (2.5 - lap / 2)) < 1e-9)!;
+  const left = next.bars.find((b) => b.face === 'bottom' && Math.abs(b.to - (7.0 + lap / 2)) < 1e-9)!;
+  const right = next.bars.find((b) => b.face === 'bottom' && Math.abs(b.from - (7.0 - lap / 2)) < 1e-9)!;
   const bars = run.assemblies.flatMap((a) => a.bars);
   const drawn = (lineBarId: string) => bars.filter((b) => b.role === 'longitudinal' && b.id.includes(`-line-${lineBarId}-`));
   return { line, run, bars, left, right, drawn, count: bottom.count };
@@ -80,9 +80,9 @@ describe('a line\'s bars, laid as drawn', () => {
     expect(L).toHaveLength(count);
     expect(R).toHaveLength(count);
     for (const b of [...L, ...R]) expect(b.source).toBe('manual');
-    // The left bar ends at 3,0 m, the right one starts at 2,0 m: the 1,0 m lap as drawn.
-    for (const b of L) expect(extentX(b)[1]).toBeCloseTo(3.0, 3);
-    for (const b of R) expect(extentX(b)[0]).toBeCloseTo(2.0, 3);
+    // The left bar ends at 7,5 m, the right one starts at 6,5 m: the 1,0 m lap as drawn.
+    for (const b of L) expect(extentX(b)[1]).toBeCloseTo(7.5, 3);
+    for (const b of R) expect(extentX(b)[0]).toBeCloseTo(6.5, 3);
   });
 
   it('a lap shorter than the splice length the bar needs is reported with its clause, a long one is not', () => {
@@ -99,6 +99,7 @@ describe('a line\'s bars, laid as drawn', () => {
       const ids = [c.barA ?? '', c.barB ?? '', ...((c as { barIds?: string[] }).barIds ?? [])].join(' ');
       return ids.includes(`-line-${left.id}-`) && ids.includes(`-line-${right.id}-`);
     });
+    expect(between.length).toBeGreaterThan(0);
     // Each pair is in contact: no clearance under zero between the bars of one lap.
     expect(between.filter((c) => (c.clearance ?? 0) <= 1e-6)).toEqual([]);
     // Four contact splices of the bottom row do not fit the 0,20 m web with the clear spacing the

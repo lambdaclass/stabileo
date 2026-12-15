@@ -1,0 +1,40 @@
+{
+  "id": "eurocode-quasi-permanent",
+  "date": "2026-11-28",
+  "prs": [
+    2670
+  ],
+  "area": "loads",
+  "when": {
+    "all": [
+      "generatedLoads",
+      "enServiceBasis"
+    ]
+  },
+  "title": {
+    "en": "Favorable actions in quasi-permanent combinations",
+    "es": "Acciones favorables en combinaciones cuasipermanentes",
+    "pt": "Ações favoráveis nas combinações quase permanentes",
+    "de": "Günstige Einwirkungen in quasi-ständigen Kombinationen",
+    "fr": "Actions favorables dans les combinaisons quasi permanentes",
+    "tr": "Yarı kalıcı birleşimlerde elverişli etkiler",
+    "hu": "Kedvező hatások a kváziállandó kombinációkban",
+    "it": "Azioni favorevoli nelle combinazioni quasi permanenti",
+    "zh": "准永久组合中的有利作用"
+  },
+  "explanation": {
+    "en": "Regenerate service combinations. Favorable imposed or snow loads could previously hide an adverse response.",
+    "es": "Regenerá las combinaciones de servicio. Una sobrecarga o nieve favorable podía ocultar una respuesta desfavorable.",
+    "pt": "Gere novamente as combinações de serviço. Uma sobrecarga ou neve favorável podia ocultar uma resposta desfavorável.",
+    "de": "Gebrauchstauglichkeitskombinationen neu erzeugen. Günstige Nutz- oder Schneelasten konnten eine ungünstige Antwort verdecken.",
+    "fr": "Régénérez les combinaisons de service. Une charge d’exploitation ou de neige favorable pouvait masquer un effet défavorable.",
+    "tr": "Kullanım birleşimlerini yeniden oluşturun. Elverişli hareketli yük veya kar yükü olumsuz bir etkiyi gizleyebiliyordu.",
+    "hu": "Állítsa elő újra a használhatósági kombinációkat. A kedvező hasznos teher vagy hóteher elfedhetett egy kedvezőtlen hatást.",
+    "it": "Rigenerare le combinazioni di esercizio. I carichi variabili o da neve favorevoli potevano in precedenza nascondere una risposta sfavorevole.",
+    "zh": "请重新生成正常使用组合。原有利活荷载或雪荷载可能掩盖不利效应。"
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-eurocode-quasi-permanent.md",
+    "heading": "Favorable actions in quasi-permanent combinations"
+  }
+}

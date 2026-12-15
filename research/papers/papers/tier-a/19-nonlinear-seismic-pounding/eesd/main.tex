@@ -1,0 +1,469 @@
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[margin=1in,headheight=22pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[font=small,labelfont=bf,labelsep=period]{caption}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{microtype}
+\usepackage[mathlines]{lineno}
+\PassOptionsToPackage{hyphens}{url}
+\usepackage[colorlinks=true,linkcolor=eesdnavy,citecolor=eesdnavy,urlcolor=eesdnavy]{hyperref}
+\makeatletter
+\g@addto@macro{\UrlBreaks}{\UrlOrds}
+\makeatother
+
+\definecolor{eesdnavy}{HTML}{1B3A5C}
+\definecolor{eesdamber}{HTML}{9A5508}
+\definecolor{eesdgray}{HTML}{4A5568}
+\definecolor{eesdrule}{HTML}{CBD5E1}
+
+\hypersetup{
+  pdftitle={Inelastic Seismic Separation Bounds: Exact Equal-Period Yield-Asymmetry Pounding, Play-Operator Difference Bounds, and Breakdown of Equivalent-Linear Rules},
+  pdfauthor={Federico Carrone, Bautista Chesta, and Diego Kingston}
+}
+
+\linespread{1.08}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\itshape\color{eesdgray}Inelastic Seismic Separation Bounds}
+\fancyhead[R]{\footnotesize\color{eesdgray}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{eesdrule}\leaders\hrule height \headrulewidth\hfill}}
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \fancyfoot[C]{\footnotesize\color{eesdgray}\thepage}%
+  \renewcommand{\headrulewidth}{0pt}%
+}
+
+\newtheoremstyle{eesdthm}%
+  {8pt}{8pt}{\itshape}{}{\color{eesdnavy}\bfseries}{.}{0.5em}%
+  {\thmname{#1}\thmnumber{ #2}\thmnote{ (#3)}}
+\newtheoremstyle{eesdrem}%
+  {8pt}{8pt}{\normalfont}{}{\color{eesdamber}\bfseries}{.}{0.5em}%
+  {\thmname{#1}\thmnumber{ #2}\thmnote{ (#3)}}
+
+\theoremstyle{eesdthm}
+\newtheorem{theorem}{Theorem}
+\theoremstyle{eesdrem}
+\newtheorem{remark}{Remark}
+
+\newcommand{\SRSS}{\mathrm{SRSS}}
+\newcommand{\ABS}{\mathrm{ABS}}
+\newcommand{\iDDC}{\mathrm{iDDC}}
+\newcommand{\DDC}{\mathrm{DDC}}
+\newcommand{\RA}{\mathrm{RA}}
+\newcommand{\scidx}{\mathrm{sc}}
+\DeclareRobustCommand{\lean}[1]{%
+  \begingroup\def\_{\textunderscore\penalty0\relax}\texttt{#1}\endgroup}
+
+\begin{document}
+\thispagestyle{plain}
+\linenumbers
+
+\begin{center}
+  {\Large\bfseries\color{eesdnavy}
+    Inelastic Seismic Separation Bounds: Exact Equal-Period Yield-Asymmetry Pounding,\\[3pt]
+    Play-Operator Difference Bounds, and Breakdown of Equivalent-Linear Rules\par}
+  \vspace{10pt}
+  {\normalsize
+    Federico Carrone$^{1,2,*}$, Bautista Chesta$^{1,2}$, and Diego Kingston$^{1,2}$\par}
+  \vspace{5pt}
+  {\small\itshape\color{eesdgray}
+    $^1$Facultad de Ingenier\'ia, Universidad de Buenos Aires, Buenos Aires, Argentina\\
+    $^2$Stabileo\qquad
+    $^*$Corresponding author: \href{mailto:mail@fcarrone.com}{\texttt{mail@fcarrone.com}}\par}
+\end{center}
+
+\par\vspace{8pt}
+{\color{eesdnavy}\hrule height 0.8pt}
+\vspace{8pt}
+
+\noindent{\bfseries\color{eesdnavy}Summary}\quad
+Two identical linear oscillators starting from rest under common ground motion exhibit identically zero relative displacement, and under a flat constant-displacement spectrum $S_d(T)\equiv D$ our companion linear analysis (Paper 17) proves a spectral-ordinate SRSS safe zone for dimensionless detuning $\delta < 1.20$. Here we show---via five exact theorems (43 Lean 4 declarations, zero \texttt{sorry}), a 149-record (21-earthquake) benchmark across four hysteretic models, grid-screened two-lobe pulses, and OpenSeesPy 3.8.0 tapered 1D shear-chain simulations---that \emph{inelastic yield asymmetry destroys equal-period cancellation and drives pre-impact separation demand systematically beyond SRSS}. Subtracting equal-period, equal-damping equations cancels arbitrary ground acceleration $a_g(t)$, giving a universal bilinear play-operator $L^1$ bound ($0/2{,}384$ Study 1 and $0/1{,}043$ Study 2 violations). From a prescribed equal-peak zero-velocity release, an elastic--EPP pair rebounds without reverse yielding to $(x_2-x_1)/\SRSS = \frac{1+\gamma(\zeta)}{\sqrt{2}}(1-1/\mu_2)$, crossing $0.7$-SRSS at $\mu_{0.7}(5\%)\approx 2.145$ and SRSS at $\mu_{\SRSS}(5\%)\approx 4.212$. Self-centering flag-shaped envelopes ($0\le\alpha\le 1, 0\le\beta<1$) enforce unique zero-force static equilibrium $x=0$ (collapsing static Residual-Augmented SRSS to SRSS) while elongating their conservative skeleton period strictly past $2T_0$ by $\mu=6$ ($\alpha=0.05$). Algebraically, equivalent-linear DDC obeys $G_{\iDDC}<\SRSS$ unconditionally for any positive parameters on the same positive peaks $(D_1,D_2)$. Across 149 records at $T_0=1.0\,$s, $R=(1,6)$, achieved-peak SRSS fails on $55.7\%$ (EPP), $61.1\%$ (Modified Clough), and $63.1\%$ (SC-PT); grid-screened EN 1998-1 Annex A and ASCE/SEI 7-22 pulses reach $1.281\times$--$1.303\times\SRSS$ (ASCE pulses also reaching $1.392\times$--$1.560\times$ spectral-ordinate SRSS); and OpenSeesPy 1D shear chains confirm $53.7\%$ (equal-period 4-story) and $75.8\%$ (4-story vs.\ 8-story Floor 4) SRSS exceedance.
+
+\vspace{5pt}
+\noindent{\bfseries\color{eesdnavy}Keywords}\quad
+seismic pounding; inelastic building separation; yield asymmetry; self-centering hysteresis; SRSS; Lean 4
+\vspace{4pt}
+{\color{eesdrule}\hrule height 0.6pt}
+
+% =============================================================================
+\section{Introduction}\label{sec:intro}
+
+Structural pounding between insufficiently separated adjacent buildings has caused severe structural and nonstructural damage in major earthquakes from 1985 Mexico City and 1989 Loma Prieta to 2011 Christchurch~\cite{Anagnostopoulos1988,MaisonKasai1992,KasaiMaison1997,ColeDhakalTurner2012}. Modern seismic standards combine individual building displacements $D_1, D_2$ using the square-root-of-sum-of-squares (SRSS) combination,
+\begin{equation}\label{eq:srss}
+  G_{\SRSS} = \sqrt{D_1^2 + D_2^2},
+\end{equation}
+in ASCE/SEI 7-22 \S 12.12.2~\cite{ASCE7_22} and EN 1998-1:2004 \S 4.4.2.7~\cite{EN1998_1_2004} (for adjacent buildings belonging to the same property; EN 1998-1:2004 \S 4.4.2.7 separately governs property-line setbacks when structures belong to different properties), with Eurocode 8 permitting a further $30\%$ reduction to
+\begin{equation}\label{eq:ec8}
+  G_{\mathrm{EC8},0.7} = 0.7\sqrt{D_1^2 + D_2^2}
+\end{equation}
+whenever neighboring floor elevations coincide. Because code design provisions also involve hazard-specific drift amplification and property-line rules, we evaluate~\eqref{eq:srss}--\eqref{eq:ec8} primarily against achieved nonlinear peaks $(D_1, D_2)$ (and separately against elastic-record-peak SRSS $\sqrt{D_{\mathrm{el},1}^2 + D_{\mathrm{el},2}^2}$) to isolate uncoupled pre-impact peak-combination kinematics.
+
+In a companion linear study~\cite{CarronePaper17_2026} (Theorems~1--6 and Section~6), we analyzed the sharp deterministic maximum pre-impact separation achievable by two linear single-degree-of-freedom (SDOF) oscillators starting from rest under a common ground acceleration constrained by a \emph{flat (constant-displacement) elastic response spectrum} $S_d(T) \equiv D$ across all periods $T>0$, normalized by the spectral-ordinate SRSS denominator $\sqrt{2}\,D$ (for unequal spectral ordinates $S_d(T_1) \neq S_d(T_2)$ across general non-flat envelopes, Paper 17's two-oscillator crossing shifts to $\delta_2^{\SRSS} = (d_+^2+d_-^2)/(2 d_+ d_-)$ and arbitrary non-constant envelopes need not preserve the flat-spectrum threshold). For the flat-spectrum class, Paper 17 established a transition governed by $\delta = |\omega_2 - \omega_1|/(\zeta_1\omega_1 + \zeta_2\omega_2)$: for well-separated periods ($\delta \ge 1.24$), periodic steady-state witnesses inside EN 1998-1 and ASCE 7-22 envelopes attain $97.6\%$--$97.7\%$ of $D_1 + D_2$ ($1.31\times\SRSS$, $1.87\times$ EC8 $0.7$-SRSS) and $61\%$--$73\%$ of 149 records (21 earthquakes) exceed achieved-peak SRSS across $2:1$ period pairs; conversely, inside the flat-spectrum safe zone $\delta < 1.20$, $G_{\mathrm{lin}} < \sqrt{2}\,D$ holds rigorously (and our equal-damping close-period linear ensemble exhibits $0/149$ achieved-peak exceedances). Independently of any spectral-shape assumption, two identical linear oscillators ($\omega_1=\omega_2$, $\zeta_1=\zeta_2$) starting from identical rest states under common support excitation have identically zero relative displacement ($x_2(t)-x_1(t)\equiv 0$) under \emph{every} ground motion and denominator. (A spectral-ordinate bound does not automatically imply an achieved-peak bound when $D_i < S_d(T_i)$, and $\delta=0$ with unequal dampings $\zeta_1\neq\zeta_2$ does not preclude $G_{\mathrm{lin}} > \SRSS_{\mathrm{achieved}}$.)
+
+A critical practical question follows immediately: \emph{Does identical-linear-twin cancellation and close-period linear safety survive realistic inelastic yielding?} Urban building pairs with equal height and closely matched elastic periods routinely exhibit large yield-strength disparities---for example, an essential facility or freshly retrofitted code-elastic structure beside an older ductile moment frame. Prior pounding literature examined linear spectral combination and probabilistic linear assessment~\cite{JengKasaiMaison1992,LopezGarciaSoong2009} as well as nonlinear time-history ensembles, equivalent-linear phase theory, directional-average spectral difference rules, and stochastic approximations~\cite{FiliatraultCervantes1995,KasaiJagiasiJeng1996,Penzien1997,LinWeng2001,Kasai2004}. Most notably, Kasai, Jagiasi, and Jeng~\cite{KasaiJagiasiJeng1996} (and Kasai and Tran~\cite{Kasai2004}) extended the linear Double Difference Combination (DDC) rule of Jeng, Kasai, and Maison~\cite{JengKasaiMaison1992} by substituting model-specific empirical effective periods and dampings---$T_i^* = T_i[1 + 0.09(\mu_i - 1)_+]$, $\zeta_i^* = \zeta_i + 0.084(\mu_i - 1)_+^{1.3}$ for bilinear systems, and $T_i^* = T_i[1 + 0.18(\mu_i - 1)_+]$, $\zeta_i^* = \zeta_i + 0.16(\mu_i - 1)_+^{0.9}$ for stiffness-degrading systems (calibrated for $\mu_i \le 6$ in~\cite{Kasai2004})---into Der Kiureghian's~\cite{DerKiureghian1980} modal correlation coefficient:
+\begin{equation}\label{eq:iddc}
+  G_{\iDDC} = \sqrt{D_1^2 + D_2^2 - 2\rho_{\DDC}(T_2^*/T_1^*, \zeta_1^*, \zeta_2^*)D_1 D_2}.
+\end{equation}
+
+Here we show---via five exact theorems (43 core analytical declarations in Lean 4), a synchronized 149-record (21-earthquake) benchmark across four hysteretic models, dense-grid spectrum-screened numerical two-lobe pulses, and $1{,}341$ independent OpenSeesPy 3.8.0 tapered 1D shear-chain MDOF histories ($894$ paired comparisons)---that \emph{inelastic yield asymmetry destroys identical-linear-twin cancellation, drives two-sided pre-impact separation demand systematically beyond achieved-peak SRSS (and grid-screened spectral-ordinate SRSS under the three ASCE/SEI 7-22 pulses), and precludes equivalent-linear DDC from acting as a deterministic upper bound}, whereas \emph{strong symmetric yielding sharply reduces achieved-peak SRSS exceedance on well-separated $2{:}1$ pairs}.
+
+% =============================================================================
+\section{Difference-ODE Cancellation and Play-Operator \texorpdfstring{$L^1$}{L1} Bound}\label{sec:diffode}
+
+Consider two unit-mass nonlinear SDOF oscillators with common initial circular frequency $\omega_0 = 2\pi/T_0 > 0$, common viscous damping ratio $\zeta \in (0,1)$, and mass-normalized hysteretic restoring forces $f_1(t), f_2(t)$ driven from identical rest conditions ($x_i(0)=\dot{x}_i(0)=0$) by an arbitrary common ground acceleration $a_g(t)$:
+\begin{equation}\label{eq:eom}
+  \ddot{x}_i(t) + 2\zeta\omega_0 \dot{x}_i(t) + f_i(t) = -a_g(t), \qquad i \in \{1, 2\}.
+\end{equation}
+Define the \emph{inelastic displacement deficit} $q_i(t) := x_i(t) - f_i(t)/\omega_0^2$. For an associative bilinear kinematic-hardening oscillator with yield displacement $u_{yi} > 0$, post-yield stiffness ratio $\alpha_i \in [0, 1]$, and plastic play displacement $p_i(t)$ obeying the Moreau/Prandtl--Ishlinskii play operator~\cite{BrokateSprekels1996} ($e_i = x_i - p_i \in [-u_{yi}, u_{yi}]$), we have $f_i = \omega_0^2[\alpha_i x_i + (1-\alpha_i)(x_i - p_i)]$, so $q_i(t) = (1 - \alpha_i)p_i(t)$ (this bilinear identity does not apply to Clough or flag-shaped laws). Let $\omega_d := \omega_0\sqrt{1-\zeta^2}$, and define
+\begin{equation}\label{eq:gamma_h}
+  \gamma(\zeta) := e^{-\pi\zeta/\sqrt{1-\zeta^2}} \in (0, 1), \qquad
+  h(\tau) := \frac{\omega_0^2}{\omega_d} e^{-\zeta\omega_0 \tau}\sin(\omega_d\tau), \quad \tau \ge 0.
+\end{equation}
+
+\begin{theorem}[Exact Difference-ODE Cancellation and Bilinear Play-Operator $L^1$ Bound]\label{thm:diffode}
+Let $x_1, x_2 \in C^2([0, T])$ satisfy~\eqref{eq:eom} with identical $\omega_0 > 0$, $\zeta \in (0, 1)$, and zero initial conditions under any continuous ground acceleration $a_g(t)$, and set $z(t) := x_2(t) - x_1(t)$ and $\Delta q(t) := q_2(t) - q_1(t)$. Then:
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt]
+  \item \emph{(Exact Ground-Motion Cancellation)} $z(t)$ solves the linear forced damped ODE
+  \begin{equation}\label{eq:zode}
+    \ddot{z}(t) + 2\zeta\omega_0 \dot{z}(t) + \omega_0^2 z(t) = \omega_0^2 \Delta q(t), \qquad z(0) = \dot{z}(0) = 0,
+  \end{equation}
+  where $a_g(t)$ cancels explicitly (entering only through $\Delta q$), with Duhamel solution $z(t) = \int_0^t h(t-s)\Delta q(s)\,ds$ for continuous $\Delta q$.
+  \item \emph{(Play-Operator Maximum Principle)} For any bilinear oscillator with continuous $x_i$, peak $D_i = \sup_{t \in [0,T]} |x_i(t)|$, and play trajectory $p_i(0)=0$---either continuous on $[0,T]$ and differentiable on $(0,T)$ (formalized in Lean 4) or absolutely continuous with a.e.\ normality---obeying $|x_i - p_i| \le u_{yi}$ and normality,
+  \begin{equation}\label{eq:play}
+    \sup_{t \in [0, T]} |p_i(t)| \le (D_i - u_{yi})_+, \qquad (u)_+ := \max(u, 0),
+  \end{equation}
+  which equals $(1 - 1/\mu_i)_+ D_i$ whenever $D_i > 0$ ($\mu_i := D_i / u_{yi}$).
+  \item \emph{(Exact Impulse $L^1$ Norm)} Summing the exact half-cycle integrals of $|h(\tau)|$ gives
+  \begin{equation}\label{eq:hL1}
+    \int_0^\infty |h(\tau)|\,d\tau = \sum_{k=0}^\infty \gamma(\zeta)^k(1+\gamma(\zeta)) = \frac{1 + \gamma(\zeta)}{1 - \gamma(\zeta)} = \coth\!\left(\frac{\pi\zeta}{2\sqrt{1-\zeta^2}}\right).
+  \end{equation}
+  \item \emph{(Universal Bilinear Bound and Piecewise Small-Ductility Safe Zone)} For bilinear pairs obeying~\eqref{eq:eom},
+  \begin{equation}\label{eq:univ}
+    \sup_{t \in [0, T]} |x_2(t) - x_1(t)| \le \min\!\left\{D_1 + D_2,\;\frac{1 + \gamma(\zeta)}{1 - \gamma(\zeta)}\!\left[(1-\alpha_1)(D_1 - u_{y1})_+ + (1-\alpha_2)(D_2 - u_{y2})_+\right]\right\}.
+  \end{equation}
+  Set $C := (1-\alpha_2)\frac{1+\gamma(\zeta)}{1-\gamma(\zeta)}$. Whenever Building 1 is elastic ($D_1 \le u_{y1}$) with $D_1 > 0, D_2 \ge 0$,~\eqref{eq:univ} guarantees $\sup_t |x_2(t)-x_1(t)| \le D_2 < G_{\SRSS}$ for all $a_g(t)$ under the sufficient condition that either $C \le 1$ (any $\mu_2 \ge 1$) or $C > 1$ and $\mu_2 \le C/(C-1)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Subtracting~\eqref{eq:eom} cancels $-a_g(t)$ identically (\lean{equal\_period\_difference\_ode\_exact}), and Leibniz differentiation confirms $z(t)=\int_0^t h(t-s)\Delta q(s)\,ds$ solves~\eqref{eq:zode} (\lean{duhamel\_difference\_ode\_solution}); linear ODE uniqueness identifies it with $z(t)$ (accepted as hypothesis \texttt{hduhamel} in Lean's \lean{equal\_period\_universal\_separation\_bound}). For~\eqref{eq:play}, Lean formalizes play paths continuous on $[0,T]$ and differentiable on $(0,T)$ via last-crossing and the Mean Value Theorem (\lean{play\_operator\_maximum\_principle}); for absolutely continuous paths with yield-onset kinks~\cite{BrokateSprekels1996}, $((p_i - M)_+)' \le 0$ a.e.\ for $M=(D_i-u_{yi})_+$ yields the same bound upon integration, and $|x_i - p_i| \le u_{yi}$ gives equality $\|p_i\|_\infty = (D_i - u_{yi})_+$ for genuine play paths. For~\eqref{eq:hL1}, $H(\tau) = -e^{-\zeta\omega_0\tau}[\cos(\omega_d\tau) + (\zeta/\sqrt{1-\zeta^2})\sin(\omega_d\tau)]$ satisfies $H'=h$, giving half-cycle integrals $\gamma^k(1+\gamma)$ whose sum equals $(1+\gamma)/(1-\gamma)$ (\lean{damped\_impulse\_L1\_norm\_exact}, bounding finite-horizon integrals uniformly, with the improper integral obtained by passage to the limit; \lean{duhamel\_Linf\_bound} also checks constant-forcing first-half-cycle sharpness without claiming attainability by virgin play oscillators). Combining $|z(t)| \le \|\Delta q\|_\infty \int_0^t |h(\tau)|\,d\tau$ with $|x_2 - x_1| \le D_1 + D_2$ yields~\eqref{eq:univ} and the sufficient safe-zone criterion (\lean{equal\_period\_asymmetric\_srss\_safe\_zone}, \lean{equal\_period\_srss\_safe\_zone}).
+\end{proof}
+
+At $\zeta = 5\%$, $\gamma(5\%) \approx 0.854468$ and $\|h\|_{L^1(5\%)} \approx 12.7427$, giving $C/(C-1) \approx 1.0852$ at $\alpha_2=0$ ($\approx 1.305$ at $\zeta=15\%$). Across all $16$ distinct equal-period bilinear configurations in Study 1 ($16\times 149 = 2{,}384$ flagged record--configuration pairs), checking both buildings' running play (tolerance $10^{-11}\max(1,D_i)$) and running Duhamel-$L^1$ bounds (tolerance $10^{-6}\max(1,D_{1,\mathrm{run}}+D_{2,\mathrm{run}})$; max archived Study 1 Duhamel-branch ratio $\approx 0.391$, evaluated against the $L^1$ branch rather than the tighter ABS branch in~\eqref{eq:univ}) at every synchronized substep flags $0/2{,}384$ violations (plus $0/1{,}043 = 0/(7\times 149)$ bilinear/EPP record--configuration pairs in Study 2).
+
+% =============================================================================
+\section{Exact Free-Vibration Rebound Breakdown and Hardening Sensitivity}\label{sec:rebound}
+
+Suppose an equal-period elastic Building 1 and EPP Building 2 ($\alpha_2 = 0$, $u_{y2} > 0$) are released from simultaneous positive peaks $x_1(t_0) = D_1 > 0$, $x_2(t_0) = D_2 = \mu_2 u_{y2}$ ($\mu_2 \ge 1$), $\dot{x}_1(t_0) = \dot{x}_2(t_0) = 0$, $p_2(t_0) = D_2 - u_{y2}$, with $a_g(t) \equiv 0$ for $t \ge t_0$.
+
+\begin{theorem}[Exact Equal-Period Free-Vibration Rebound Separation and Critical Ductilities]\label{thm:rebound}
+Under the free-rebound release state above with $\omega_0 > 0$, $\zeta \in (0, 1)$, $D_1 > 0$, $u_{y2} > 0$, and $\mu_2 = D_2/u_{y2} \ge 1$:
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt]
+  \item \emph{(Zero Reverse Yielding)} For all $t \ge t_0$, Building 2 remains elastic about $p_2(t) \equiv D_2 - u_{y2}$, with elastic excursion $e_2(t)$ obeying $|e_2(t)| \le u_{y2}$ for $t \ge t_0$ and $|e_2(t)| < u_{y2}$ strictly for all $t > t_0$.
+  \item \emph{(Exact Half-Cycle Separation)} At $t_1 = t_0 + \pi/\omega_d$,
+  \begin{equation}\label{eq:rebound}
+    x_2(t_1) - x_1(t_1) = \gamma(\zeta) D_1 + \left(1 - \frac{1 + \gamma(\zeta)}{\mu_2}\right) D_2
+    \;\xrightarrow{\;D_1 = D_2\;}\;
+    \frac{1 + \gamma(\zeta)}{\sqrt{2}}\left(1 - \frac{1}{\mu_2}\right) G_{\SRSS}.
+  \end{equation}
+  \item \emph{(Exact Idealized Rebound Thresholds)} For every $\zeta \in (0, 1)$, $1+\gamma(\zeta) > 0.7\sqrt{2}$ holds unconditionally and the equal-peak release separation~\eqref{eq:rebound} strictly exceeds $0.7\,G_{\SRSS}$ iff $\mu_2 > \mu_{0.7}(\zeta)$. Whenever $1 + \gamma(\zeta) > \sqrt{2}$ (equivalently $0 < \zeta < L/\sqrt{\pi^2 + L^2} \approx 0.27012$ with $L=\ln(1+\sqrt{2})$),~\eqref{eq:rebound} strictly exceeds full $G_{\SRSS}$ iff $\mu_2 > \mu_{\SRSS}(\zeta)$, where
+  \begin{equation}\label{eq:mu_crit}
+    \mu_{\SRSS}(\zeta) = \frac{1 + \gamma(\zeta)}{1 + \gamma(\zeta) - \sqrt{2}}, \qquad
+    \mu_{0.7}(\zeta) = \frac{1 + \gamma(\zeta)}{1 + \gamma(\zeta) - 0.7\sqrt{2}}.
+  \end{equation}
+  As $\zeta\downarrow 0^+$, $\mu_{\SRSS}(0) = 2 + \sqrt{2} \approx 3.4142$ and $\mu_{0.7}(0) \approx 1.980$; at $\zeta = 5\%$, $\gamma(5\%)\approx 0.8545$, $(1+\gamma)/\sqrt{2} \approx 1.3113$, $\mu_{0.7}(5\%) \approx 2.1451$, and $\mu_{\SRSS}(5\%) \approx 4.2123$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For $e(\tau) = A e^{-\zeta\omega_0\tau}[\cos(\omega_d\tau) + (\zeta/\sqrt{1-\zeta^2})\sin(\omega_d\tau)]$ with $A>0$, the Lyapunov energy $E(\tau) = \frac{1}{2}(\dot{e}^2 + \omega_0^2 e^2)$ satisfies $\dot{E}(\tau) = -2\zeta\omega_0 \dot{e}(\tau)^2 \le 0$ and decreases strictly on $(0, \tau)$, proving $|e(\tau)| < A$ for all $\tau > 0$ (\lean{free\_vibration\_exact\_ode}, \lean{epp\_free\_rebound\_no\_reverse\_yield}). Evaluating $x_1(t_1) = -\gamma D_1$ and $x_2(t_1) = (D_2 - u_{y2}) - \gamma u_{y2}$ yields~\eqref{eq:rebound}--\eqref{eq:mu_crit} (\lean{equal\_period\_rebound\_separation\_exact}, \lean{equal\_peak\_rebound\_srss\_factorization}, \lean{equal\_period\_srss\_threshold\_exact}, \lean{equal\_period\_ec8\_07srss\_threshold\_exact}; see also \lean{equal\_period\_zeta5\_concrete\_bounds} certifying $\gamma(5\%)>0.854$, $\mu_{\SRSS}<4.22$, $\mu_{0.7}<2.15$).
+\end{proof}
+
+\begin{theorem}[Positive Bilinear Hardening Strictly Mitigates Fixed-State Rebound Separation]\label{thm:hardening}
+Inheriting the equal-period ($\omega_0 > 0$), equal-damping ($\zeta \in (0,1)$), elastic Building 1 ($x_1(t_0) = D_1 > 0$), simultaneous zero-velocity ($\dot{x}_1(t_0)=\dot{x}_2(t_0)=0$), and zero subsequent ground-acceleration ($a_g(t)\equiv 0$ for $t \ge t_0$) release state of Theorem~\ref{thm:rebound}, suppose Building 2 has $\alpha \in (0, 1)$, is released from $x_2(t_0) = D_2 = \mu_2 u_{y2}$ with $\mu_2 > 1$ about $x_{\mathrm{eq}} = (1-\alpha)(\mu_2-1)u_{y2}$, and obeys the exact no-reverse-yield condition
+\begin{equation}\label{eq:norev}
+  (1 + \gamma(\zeta))\bigl[1 + \alpha(\mu_2 - 1)\bigr] \le 2.
+\end{equation}
+Then $x_2(t) \in [D_2 - 2 u_{y2}, D_2]$ for all $t \ge t_0$, and the signed half-cycle separation at $t_1 = t_0 + \pi/\omega_d$ is
+\begin{equation}\label{eq:hardening}
+  x_2(t_1) - x_1(t_1) = \gamma(\zeta) D_1 + (1-\alpha)\left(1 - \frac{1}{\mu_2}\right) D_2 - \gamma(\zeta)\frac{1 + \alpha(\mu_2 - 1)}{\mu_2} D_2,
+\end{equation}
+strictly below~\eqref{eq:rebound} at the same fixed $(D_1, D_2, \mu_2)$ by $\Delta G_{\mathrm{hard}} = \alpha(1 + \gamma(\zeta))(1 - 1/\mu_2)D_2 > 0$.
+\end{theorem}
+
+\begin{proof}
+With elastic unloading amplitude $A_2 = u_{y2}[1+\alpha(\mu_2-1)]$, condition~\eqref{eq:norev} enforces $(1+\gamma)A_2 \le 2 u_{y2}$, keeping $x_2(t) \in [D_2 - 2u_{y2}, D_2]$. Evaluating $x_2(t_1) = x_{\mathrm{eq}} - \gamma A_2$ and subtracting $x_1(t_1) = -\gamma D_1$ gives~\eqref{eq:hardening} (\lean{bilinear\_hardening\_rebound\_separation}).
+\end{proof}
+
+Direct RK4 integration of the fixed-state free-rebound ODE on the assumed frozen unloading branch at $\mu_2 = 4, D_1 = D_2, \zeta = 5\%$ across $\alpha \in \{0, 0.01, 0.02, 0.025\}$ matches~\eqref{eq:hardening} to $< 1.12\times 10^{-15}$. Under forced earthquakes at fixed $R_2 = 6$, where archived \emph{median} ductilities for positive-hardening cases ($\alpha \ge 0.05$) exceed~\eqref{eq:norev} and median $\mu_2$ also declines ($7.27 \to 5.21$), empirical SRSS exceedance likewise drops monotonically from $55.7\%$ ($\alpha=0$) to $27.5\%$ ($\alpha=0.25$, Table~\ref{tab:study1}).
+
+% =============================================================================
+\section{The Self-Centering Anti-Phase Paradox and Period-Elongation Law}\label{sec:selfcentering}
+
+In the Christopoulos et al.~\cite{Christopoulos2002} and OpenSees \texttt{SelfCentering}~\cite{McKenna2011} flag-shaped law (without slip or bearing activation, $k_0 = \omega_0^2$, $0 \le \alpha \le 1$, $u_y > 0$, $F_y = k_0 u_y$, $\beta \in [0, 1)$, $u_{\mathrm{knee}} = (1-\beta)u_y$), the restoring force obeys $f_{\mathrm{lo}}(x) \le f \le f_{\mathrm{hi}}(x)$ where, for $x \ge 0$ (extended to $x < 0$ by odd reflection swapping upper and lower envelopes, $f_{\mathrm{lo}}(-x)=-f_{\mathrm{hi}}(x)$ and $f_{\mathrm{hi}}(-x)=-f_{\mathrm{lo}}(x)$),
+\begin{equation}\label{eq:flag}
+  \begin{aligned}
+    f_{\mathrm{lo}}(x) &= \begin{cases}
+      k_0 x, & 0 \le x \le u_{\mathrm{knee}},\\
+      (1-\beta)F_y + \alpha k_0(x - u_{\mathrm{knee}}), & x > u_{\mathrm{knee}},
+    \end{cases}\\
+    f_{\mathrm{hi}}(x) &= \begin{cases}
+      k_0 x, & 0 \le x \le u_y,\\
+      F_y + \alpha k_0(x - u_y), & x > u_y.
+    \end{cases}
+  \end{aligned}
+\end{equation}
+
+\begin{theorem}[Zero-Residual Equilibrium, Conservative Skeleton Period, and Anti-Phase Kinematics]\label{thm:sc}
+For $k_0 = \omega_0^2 > 0$, $u_y > 0$, $0 \le \alpha \le 1$, and $0 \le \beta < 1$ in~\eqref{eq:flag}:
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt]
+  \item \emph{(Envelope Ordering, Unique Zero-Force Equilibrium \& RA-SRSS Collapse)} $f_{\mathrm{lo}}(x) \le f_{\mathrm{hi}}(x)$ for all $x \in \mathbb{R}$, $f_{\mathrm{lo}}(x) > 0$ for all $x > 0$, and $f_{\mathrm{hi}}(x) < 0$ for all $x < 0$; hence $f = 0$ implies $x = 0$ uniquely, and signed Residual-Augmented SRSS ($G_{\RA} = |r_2 - r_1| + G_{\SRSS}$) reduces identically to $G_{\SRSS}$ whenever $r_1 = r_2 = 0$.
+  \item \emph{(Exact Undamped Skeleton Period Ratio)} For the conservative bilinear-elastic skeleton ($\beta = 0, \zeta = 0$) at peak ductility $\mu = D/u_y \ge 1$, with $E(\mu,\alpha) := 1 + 2(\mu - 1) + \alpha(\mu - 1)^2$,
+  \begin{equation}\label{eq:sc_period}
+    \frac{T_{\scidx}(\mu, \alpha)}{T_0} = \begin{cases}
+      \dfrac{2}{\pi}\!\left[\arcsin\!\left(\dfrac{1}{\sqrt{E(\mu,\alpha)}}\right) + \dfrac{1}{\sqrt{\alpha}}\arccos\!\left(\dfrac{1}{1 + \alpha(\mu - 1)}\right)\right], & \alpha > 0,\\[10pt]
+      \dfrac{2}{\pi}\!\left[\arcsin\!\left(\dfrac{1}{\sqrt{2\mu - 1}}\right) + \sqrt{2(\mu - 1)}\right], & \alpha = 0.
+    \end{cases}
+  \end{equation}
+  \item \emph{(Asymptotic Growth and Strict $> 2$ Ratio at $\mu = 6$; $2{:}1$ Crossing Below $\mu = 6$)} For $\alpha = 0$, $T_{\scidx}(\mu, 0)/T_0 \ge \frac{2}{\pi}\sqrt{2(\mu-1)} \to \infty$ (for fixed $\alpha > 0$, $T_{\scidx}(\mu,\alpha)/T_0 \to 1/\sqrt{\alpha}$). At $\mu = 6$, $T_{\scidx}(6, 0.05)/T_0 \approx 2.0165 > 2$ strictly and $T_{\scidx}(6, 0)/T_0 \approx 2.2082 > 2$ (crossing $2$ strictly below $\mu = 6$).
+  \item \emph{(Conditional Anti-Periodic Kinematic Attainment)} For $x_1(t) = D_1\cos(\omega_0 t)$ and any zero-residual anti-periodic signal satisfying $x_2(0)=D_2$ and $x_2(t+T_0) = -x_2(t)$ (so $2 T_0$ is a period, not necessarily fundamental), $x_1(T_0) - x_2(T_0) = D_1 + D_2$ (reaching $100\%$ of the actual peak sum whenever $D_1 = \sup|x_1|$ and $D_2 = \sup|x_2|$, and equaling $\sqrt{2}\,G_{\SRSS}$ for $D_1 = D_2$). Note that for the demonstrated values $\alpha \in \{0, 0.05\}$ (or any $\alpha$ with $T_{\scidx}(6,\alpha) > 2T_0$; note $T_{\scidx}\equiv T_0$ at $\alpha=1$), continuity of~\eqref{eq:sc_period} between $\mu=1$ and $\mu=6$ implies an exact $2:1$ conservative skeleton orbit exists strictly below $\mu=6$ (a distinct hypothesis from the anti-periodic kinematic lemma).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part 1 follows from $1-\alpha \ge 0$, $(1-\beta)F_y > 0$, and $\alpha k_0(x - u_{\mathrm{knee}}) \ge 0$ (\lean{flag\_lower\_le\_upper}, \lean{self\_centering\_zero\_residual}, \lean{ra\_srss\_collapses\_on\_self\_centering}). For Part 2, set $E(\mu,\alpha) = 1 + 2(\mu-1) + \alpha(\mu-1)^2$ and $t_1 = \omega_0^{-1}\arcsin(E^{-1/2})$. On $[0, t_1]$, $x(t) = u_y\sqrt{E}\sin(\omega_0 t)$ solves $\ddot{x} + \omega_0^2 x = 0$ with $x(0)=0$, $x(t_1)=u_y$, and $\dot{x}(t_1) = \omega_0 u_y\sqrt{2(\mu-1)+\alpha(\mu-1)^2}$ (\lean{sc\_seg1\_ode\_and\_endpoints}). On $[t_1, t_1+t_2]$, the post-yield harmonic branch ($\alpha > 0$) or parabola ($\alpha=0$) matches $x(t_1)$ and $\dot{x}(t_1)$ identically ($C^1$ continuity) and reaches peak rest at $t_1+t_2$ (\lean{sc\_seg2\_pos\_ode\_and\_c1\_match}, \lean{sc\_seg2\_zero\_ode\_and\_c1\_match}). Forming $4(t_1+t_2)/(2\pi/\omega_0)$ yields~\eqref{eq:sc_period}. Double-angle certification of $\cos(0.642) > 4/5$ proves $T_{\scidx}(6, 0.05)/T_0 > 2$ strictly (\lean{sc\_period\_ratio\_pos\_gt\_two\_at\_mu6\_alpha005}), and evaluating $x_1(T_0) - x_2(T_0) = D_1 + D_2$ proves Part 4 (\lean{antiphase\_period\_doubling\_reaches\_abs\_sum}).
+\end{proof}
+
+\begin{figure}[tp!]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_equal_period_asymmetry.pdf}
+  \caption{Equal-period yield-asymmetry breakdown ($\delta=0$, $T_1=T_2=1.0\,$s, $\zeta=5\%$, 149 records from 21 earthquakes). (a) Constant-ductility medians and 10th--90th percentiles for EPP and zero-static-residual SC-PT overlaid with Theorem~\ref{thm:rebound}'s conditional free-rebound curve and idealized thresholds $\mu_{0.7}\approx 2.15$, $\mu_{\SRSS}\approx 4.21$. (b) SRSS and EC8 $0.7$-SRSS exceedance rates vs.\ $R_2$ ($R_1=1$) for SC-PT, Modified Clough RC, and EPP, plus bilinear hardening points ($\alpha=5\%, 10\%$) at $R_2=6$. (c) Conservative-skeleton self-centering period elongation $T_{\scidx}(\mu,\alpha)/T_0$ (Theorem~\ref{thm:sc}), crossing $2.0$ by $\mu=6$ ($\approx 2.0165$ at $\alpha=0.05$).}
+  \label{fig:equal_period}
+\end{figure}
+
+Parts 2--4 analyze the conservative ($\beta=0,\zeta=0$) quarter-cycle skeleton (with full-orbit reflection and the positive-$\alpha$ asymptote supplied as paper arguments) and a separate idealized anti-periodic kinematic lemma rather than proving forced phase locking or establishing causality for damped flag oscillators ($\beta=0.60, \zeta=5\%$); we treat the elongated post-activation half-cycle duration as a candidate physical mechanism consistent with the strong opposite-sign separation observed in forced strong motion (Section~\ref{sec:benchmark}).
+
+% =============================================================================
+\section{Symmetric Cancellation and Algebraic Ceiling of Equivalent-Linear iDDC}\label{sec:iddc}
+
+Define the Der Kiureghian~\cite{DerKiureghian1980} / Kasai--Jagiasi--Jeng~\cite{KasaiJagiasiJeng1996} modal correlation coefficient for $r = T_2^*/T_1^* > 0$ and positive effective dampings $z_1, z_2 > 0$:
+\begin{equation}\label{eq:rho_ddc}
+  \rho_{\DDC}(r, z_1, z_2) := \frac{8\sqrt{z_1 z_2}(z_2 + z_1 r) r^{3/2}}{(1-r^2)^2 + 4 z_1 z_2 r(1+r^2) + 4(z_1^2 + z_2^2) r^2}.
+\end{equation}
+
+\begin{theorem}[Symmetric Cancellation, Residual Decomposition, and Universal iDDC Ceiling]\label{thm:iddc}
+\leavevmode
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt]
+  \item \emph{(Symmetric Yielding Cancellation)} If two equal-period, equal-damping oscillators start from identical rest conditions and share identical inelastic deficit trajectories $q_1(t) = q_2(t)$, then $z(t) \equiv 0$ for all $t \ge 0$ at any ductility $\mu \ge 1$.
+  \item \emph{(Residual-Plus-Dynamic Decomposition)} Writing $x_i(t) = r_i + \tilde{x}_i(t)$ gives $|x_2 - x_1| \le |r_2 - r_1| + |\tilde{x}_2 - \tilde{x}_1|$, attained with equality when both terms share sign (both nonnegative or both nonpositive).
+  \item \emph{(Universal Algebraic Ceiling of iDDC)} For every $r > 0$ and every $z_1, z_2 > 0$, $0 < \rho_{\DDC}(r, z_1, z_2) \le 1$, and consequently for any positive pair $(D_1, D_2)$ evaluated identically in both formulas,
+  \begin{equation}\label{eq:iddc_ceiling}
+    G_{\DDC}(D_1, D_2; r, z_1, z_2) = \sqrt{D_1^2 + D_2^2 - 2\rho_{\DDC}(r, z_1, z_2) D_1 D_2} < \sqrt{D_1^2 + D_2^2} = G_{\SRSS}
+  \end{equation}
+  strictly and unconditionally. Hence no choice of positive effective periods or dampings in the raw Kasai--Jagiasi--Jeng correlation formula can bound any two-sided regime with $G \ge G_{\SRSS}$ (distinct from practical safety multipliers such as $1.2$--$1.45$ applied externally in~\cite{Kasai2004}, Eq.~(16); note also that in Theorem~\ref{thm:rebound}'s single-sign release $z(t) \ge 0$, so $G_{\mathrm{avg}} = G/2 \to 0.6557\,G_{\SRSS}$ at $\zeta=5\%$, meaning the ceiling proof rules out a two-sided guarantee while directional-average bias is evaluated empirically below).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Parts 1--2 follow from Theorem~\ref{thm:diffode}(1) and the triangle inequality (\lean{symmetric\_yielding\_zero\_separation}, \lean{residual\_plus\_dynamic\_decomposition}, \lean{residual\_plus\_dynamic\_attained}, \lean{residual\_plus\_dynamic\_attained\_nonpos}). For Part 3, $\rho_{\DDC} > 0$ is immediate (\lean{kasai\_ddc\_rho\_pos}). Setting $u = \sqrt{z_1}$, $v = \sqrt{z_2}$, and $s = \sqrt{r} > 0$ yields
+\begin{equation}\label{eq:sos}
+  \mathrm{Den} - \mathrm{Num} = (1 - r^2)^2 + 4 s^2\!\left[(uv - v^2 s)^2 + (uv s^2 - u^2 s)^2\right] \ge 0,
+\end{equation}
+proving $\rho_{\DDC} \le 1$ (\lean{kasai\_ddc\_rho\_le\_one}), whence $0 \le (D_1-D_2)^2 \le D_1^2 + D_2^2 - 2\rho_{\DDC} D_1 D_2 < D_1^2 + D_2^2$ and~\eqref{eq:iddc_ceiling} holds strictly (\lean{kasai\_ddc\_strictly\_below\_srss}, \lean{kasai\_ddc\_fails\_in\_rebound\_regime}, \lean{linear\_safe\_zone\_destroyed\_by\_asymmetry}).
+\end{proof}
+
+% =============================================================================
+\section{149-Record Benchmark and Spectrum-Screened Pulses}\label{sec:benchmark}
+
+We test Theorems~\ref{thm:diffode}--\ref{thm:iddc} across the 149-record, 21-earthquake strong-motion catalog from~\cite{CarronePaper17_2026}, reporting both pooled record counts ($N=149$) and event-level summaries (events out of 21 with $\ge 1$ exceedance). Every record is zero-padded by $12\,$s and integrated via synchronized substepped Newmark average-acceleration return maps~\cite{Newmark1959} ($8$ substeps/sample; $D_1, D_2, p_i$, and two-sided pre-impact separation demand $G = \max_t |x_2 - x_1|$ all evaluated on the identical substepped grid) across four hysteretic models: EPP ($\alpha=0$), bilinear kinematic hardening ($\alpha \in \{0.02, 0.05, 0.10, 0.25\}$), global-peak-targeted Modified Clough RC~\cite{Clough1966} ($\alpha=0.02$; unloading slope $k_0$, reloading directly toward the opposite global historical peak with slope clipped to $[\alpha k_0, k_0]$, without a separate last-unloading-point memory for interrupted partial cycles or the Takeda unloading-stiffness degradation exponent~\cite{TakedaSozenNielsen1970}), and an elastic-trial flag-shaped SC-PT projection inspired by~\cite{Christopoulos2002} ($\alpha=0.05, \beta=0.60$, advancing elastic trial force and projecting onto~\eqref{eq:flag}; Section~\ref{sec:opensees} benchmarks this custom projection against OpenSeesPy's \texttt{SelfCentering} material at one parameter point across 12 records). Yield displacements use record-normalized factors $R_i = D_{\mathrm{el},i}/u_{yi}$ ($R_i=1$ elastic sentinel). Two-sided pre-impact demand $G = \max(G_+, G_-)$ (where $G_+ = \max_t(x_2-x_1)_+$ and $G_- = \max_t(x_1-x_2)_+$) is benchmarked against achieved-peak SRSS, EC8 $0.7$-SRSS, elastic-record-peak SRSS (``El.-SRSS'', $\sqrt{D_{\mathrm{el},1}^2+D_{\mathrm{el},2}^2}$), model-matched Kasai--Jagiasi--Jeng iDDC~\cite{KasaiJagiasiJeng1996} (using the bilinear regression $T_i^*/T_i = 1 + 0.09(\mu_i-1)_+$, $\zeta_i^* - \zeta_i = 0.084(\mu_i-1)_+^{1.3}$ for bilinear/EPP; the stiffness-degrading regression $1 + 0.18(\mu_i-1)_+$, $0.16(\mu_i-1)_+^{0.9}$ for Modified Clough; and an explicit bilinear-regression extrapolation for SC-PT, where no standard iDDC regression exists---the JSON archive retains both calibrations for every row, and for identical elastic twins $G=G_{\iDDC}=0$ is logged as $0$ via a $10^{-12}$ floor), and estimator-specific signed Residual-Augmented SRSS ($G_{\RA} = |r_2 - r_1| + G_{\SRSS}$, where $r_i = 0$ identically for linear and SC-PT [static equilibrium, Theorem~\ref{thm:sc}], $r_i=(1-\alpha_i)p_{i,\mathrm{end}}$ for bilinear/EPP [frozen-branch proxy, valid as a static equilibrium when $|\alpha_i p_{i,\mathrm{end}}| \le u_{yi}$ and no post-tail slip occurs], and $r_i = u_{i,\mathrm{end}}$ for Clough [$12\,$s finite-tail endpoint]; raw $12\,$s endpoint RA is archived separately as \texttt{G\_over\_RA\_tail}). Because the SPD literature~\cite{Kasai2004} targets the directional average $G_{\mathrm{avg}} = \frac{1}{2}(G_+ + G_-)$ rather than two-sided $G$, we archive $G_{\mathrm{avg}}$ separately alongside $G$: while $G$ tests iDDC as a deterministic upper bound, $G_{\mathrm{avg}}$ tests statistical bias against its published target.
+
+\subsection{Equal-Period Breakdown and Constant-Ductility Verification}
+
+\begin{table}[tp!]
+  \centering
+  \caption{Equal-period yield-asymmetry pre-impact separation benchmark ($\delta=0$, $\zeta=5\%$, 149 records from 21 earthquakes, $12\,$s tail, 8 substeps/sample). ``El.-SRSS'' denotes elastic-record-peak SRSS $\sqrt{D_{\mathrm{el},1}^2+D_{\mathrm{el},2}^2}$; ``iDDC'' uses bilinear regression for EPP/bilinear, stiffness-degrading regression~\cite{KasaiJagiasiJeng1996} for Modified Clough, and bilinear extrapolation for SC-PT; ``RA'' uses static zero for SC-PT, frozen-branch $(1-\alpha)p_{\mathrm{end}}$ for bilinear/EPP, and $12\,$s endpoint for Clough. Med., p90, and Max report $G/\SRSS$. All 16 distinct equal-period bilinear configurations ($2{,}384$ flagged pairs) satisfy Theorem~\ref{thm:diffode} with $0/2{,}384$ running play and Duhamel-$L^1$ violations.}
+  \label{tab:study1}
+  \footnotesize
+  \setlength{\tabcolsep}{3.5pt}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}lrrrrrrrr@{}}
+    \toprule
+    Configuration ($T_0, R_1, R_2$) & $> \SRSS$ (ev.) & $> 0.7$-SRSS & $> \iDDC$ & $>$ El.-SRSS & $> \RA$ & Med. & p90 & Max \\
+    \midrule
+    $1.0\,$s, EPP, $R=(1,1)$ & $0$ ($0.0\%$, $0/21$) & $0$ ($0.0\%$) & $0$ & $0$ & $0$ & $0.00$ & $0.00$ & $0.00$ \\
+    $1.0\,$s, EPP, $R=(1,2)$ & $0$ ($0.0\%$, $0/21$) & $47$ ($31.5\%$) & $143$ & $9$ & $0$ & $0.62$ & $0.79$ & $0.92$ \\
+    $1.0\,$s, SC-PT, $R=(1,2)$ & $14$ ($9.4\%$, $10/21$) & $76$ ($51.0\%$) & $136$ & $28$ & $14$ & $0.71$ & $0.98$ & $1.17$ \\
+    $1.0\,$s, EPP, $R=(1,4)$ & $52$ ($34.9\%$, $19/21$) & $144$ ($96.6\%$) & $141$ & $73$ & $6$ & $0.93$ & $1.12$ & $1.22$ \\
+    $1.0\,$s, SC-PT, $R=(1,4)$ & $73$ ($49.0\%$, $19/21$) & $138$ ($92.6\%$) & $134$ & $78$ & $73$ & $1.00$ & $1.18$ & $1.35$ \\
+    $1.0\,$s, EPP ($\alpha=0$), $R=(1,6)$ & \textbf{83 (55.7\%, 19/21)} & \textbf{148 (99.3\%)} & $139$ & $96$ & $12$ & $1.02$ & $1.16$ & $1.37$ \\
+    $1.0\,$s, Bilin.\ ($\alpha=0.05$), $R=(1,6)$ & $67$ ($45.0\%$, $17/21$) & $146$ ($98.0\%$) & $127$ & $73$ & $37$ & $0.97$ & $1.17$ & $1.37$ \\
+    $1.0\,$s, Bilin.\ ($\alpha=0.10$), $R=(1,6)$ & $57$ ($38.3\%$, $18/21$) & $142$ ($95.3\%$) & $126$ & $62$ & $39$ & $0.93$ & $1.15$ & $1.34$ \\
+    $1.0\,$s, Bilin.\ ($\alpha=0.25$), $R=(1,6)$ & $41$ ($27.5\%$, $18/21$) & $135$ ($90.6\%$) & $103$ & $45$ & $37$ & $0.88$ & $1.09$ & $1.19$ \\
+    $1.0\,$s, Mod.\ Clough, $R=(1,6)$ & \textbf{91 (61.1\%, 21/21)} & \textbf{148 (99.3\%)} & $124$ & $85$ & $42$ & $1.05$ & $1.24$ & $1.38$ \\
+    $1.0\,$s, SC-PT (0 res.), $R=(1,6)$ & \textbf{94 (63.1\%, 20/21)} & \textbf{146 (98.0\%)} & $131$ & $95$ & \textbf{94} & $1.04$ & $1.25$ & $1.37$ \\
+    $1.0\,$s, EPP, $R=(1,8)$ & $103$ ($69.1\%$, $21/21$) & $149$ ($100\%$) & $140$ & $110$ & $11$ & $1.06$ & $1.21$ & $1.35$ \\
+    $1.0\,$s, Mod.\ Clough, $R=(1,8)$ & \textbf{107 (71.8\%, 21/21)} & $147$ ($98.7\%$) & $127$ & $95$ & $53$ & $1.06$ & $1.21$ & \textbf{1.40} \\
+    $1.0\,$s, EPP, $R=(2,6)$ & $19$ ($12.8\%$, $12/21$) & $109$ ($73.2\%$) & $97$ & $62$ & $0$ & $0.80$ & $1.04$ & $1.15$ \\
+    $1.0\,$s, SC-PT, $R=(2,6)$ & \textbf{33 (22.1\%, 14/21)} & $131$ ($87.9\%$) & $140$ & $70$ & \textbf{33} & $0.90$ & $1.06$ & $1.22$ \\
+    $0.4\,$s, EPP, $R=(1,6)$ & $97$ ($65.1\%$, $20/21$) & $149$ ($100\%$) & $136$ & $118$ & $10$ & $1.04$ & $1.21$ & $1.32$ \\
+    $0.4\,$s, Mod.\ Clough, $R=(1,6)$ & \textbf{108 (72.5\%, 21/21)} & \textbf{149 (100\%)} & $129$ & $119$ & $53$ & $1.08$ & $1.23$ & $1.34$ \\
+    $0.4\,$s, SC-PT, $R=(1,6)$ & $94$ ($63.1\%$, $20/21$) & \textbf{149 (100\%)} & $126$ & \textbf{123} & \textbf{94} & $1.06$ & $1.23$ & $1.34$ \\
+    $2.0\,$s, EPP, $R=(1,6)$ & $78$ ($52.3\%$, $21/21$) & $146$ ($98.0\%$) & $132$ & $89$ & $5$ & $1.00$ & $1.16$ & $1.32$ \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+Table~\ref{tab:study1} and Figure~\ref{fig:equal_period} quantify equal-period asymmetry across all four models. A $4\times$ time-step refinement audit ($32$ vs.\ $8$ substeps/sample across all 149 records, archived under \texttt{audit\_checks}) yields $0/149$ SRSS classification flips for EPP, Clough, and SC-PT at $T_0=1.0\,$s, $R=(1,6)$ ($\max|\Delta(G/\SRSS)| \approx 1.38\times 10^{-4}$) as well as $0/149$ fixed-input flips for the near-threshold Study 2 SC-PT $\mu_2=2.0$ case (retaining $2/149$ exceedances at the calibrated $u_{y2}$, $\max|\Delta| \approx 6.8\times 10^{-5}$). At $T_0=1.0\,$s, $R=(1,6)$, SRSS fails on $55.7\%$ (EPP, event-mean $53.1\%$), $61.1\%$ (Modified Clough, event-mean $59.1\%$), and $63.1\%$ (SC-PT, event-mean $62.4\%$), while across those three models EC8 $0.7$-SRSS fails on $98.0\%$--$99.3\%$ and raw model-matched iDDC fails as a two-sided bound on $83.2\%$--$93.3\%$ ($124$ degrading Clough, $131$ bilinear-extrapolated SC-PT [$119$ if degrading regression is applied], and $139$ bilinear EPP; across all printed asymmetric rows, iDDC is exceeded on $97$--$143/149$, $65.1\%$--$96.0\%$). Restricting strictly to records within Kasai and Tran's~\cite{Kasai2004} published calibration domain ($\max(\mu_1,\mu_2) \le 6$) separates expected-value directional-average performance from two-sided bounding cleanly: at $T_0=1.0\,$s, $R=(1,6)$, in-calibration EPP ($N=56$) and Modified Clough ($N=76$) achieve near-unbiased directional averages $G_{\mathrm{avg}}/G_{\iDDC}$ (medians $0.951$ and $0.978$, means $0.972$ and $0.989$, exceeded on $44.6\%$ and $47.4\%$; likewise $0.980$/$0.997$ medians on in-calibration $1.0/1.2\,$s [$N=63$] and $1.2/0.6\,$s [$N=40$] EPP), yet still breach raw iDDC on $91.1\%$ ($51/56$) and $80.3\%$ ($61/76$) of in-calibration records under two-sided $G$ (and $94.6\%$, $86.3\%$ for $\mu_2 > 6$). In contrast, in-calibration SC-PT ($N=60$, bilinear extrapolation) is systematically underpredicted even on the directional average $G_{\mathrm{avg}}/G_{\iDDC}$ (median and mean $1.148$, exceeded on $48/60 = 80.0\%$; pooled $107/149 = 71.8\%$ $> \iDDC$ and $55/149 = 36.9\%$ $>$ plain SRSS) because zero-static-offset oscillations generate large closures in both directions. Estimator-specific RA-SRSS sharply reduces EPP failures ($83 \to 12$ frozen-branch at $R=(1,6)$; $19 \to 0$ at $R=(2,6)$; $11$ frozen-branch vs.\ $10$ raw $12\,$s endpoint at $R=(1,8)$) yet fails identically on SC-PT ($94/149$ and $33/149$, static zero offset). Comparing paired outcomes at $1.0\,$s, $R=(1,6)$ across the 21 earthquakes, SC-PT exceeds SRSS without EPP on $29$ records vs.\ $18$ for EPP without SC-PT ($102$ concordant; SC-PT rate higher in $11/21$ events, EPP higher in $4/21$, tied in $6/21$, two-sided sign-test $p=0.1185$, event-mean difference $+9.23$ percentage points); conversely, EPP slightly exceeds SC-PT in pooled counts at $1.0\,$s, $R=(1,8)$ ($103$ vs.\ $94$) and $0.4\,$s, $R=(1,6)$ ($97$ vs.\ $94$). At $0.4\,$s, Modified Clough reaches $72.5\%$ SRSS exceedance and SC-PT reaches $123/149$ ($82.6\%$) elastic-record-peak SRSS exceedance. In Study 2 (32-step bisection hitting target $\mu_2 \in \{1.5,\dots,8\}$ to relative error $<1.4\times 10^{-8}$, Table~\ref{tab:study2} and Figure~\ref{fig:equal_period}a), Theorem~\ref{thm:rebound}'s equal-peak curve tracks 149-record EPP medians closely at moderate $\mu_2$ (about $10.5\%$ above the observed median at $\mu_2=8$, where median $D_2/D_1=1.238$), while zero-static-residual SC-PT exceeds EPP at every $\mu_2 \ge 2$ ($94/149$ vs.\ $76/149$ at $\mu_2 = 6$).
+
+\begin{table}[tp!]
+  \centering
+  \caption{Constant-ductility verification ($T_1=T_2=1.0\,$s, $\zeta=5\%$, $R_1=1$, 149 records from 21 earthquakes, achieved $|\Delta\mu_2|/\mu_2 < 1.4\times 10^{-8}$): Theorem~\ref{thm:rebound} equal-peak free-rebound prediction vs.\ empirical EPP and zero-static-residual SC-PT $G/\SRSS$ statistics ($0/1{,}043$ Study 2 play and running-$L^1$ violations).}
+  \label{tab:study2}
+  \footnotesize
+  \begin{tabular}{@{}crrrrrrr@{}}
+    \toprule
+    Target $\mu_2$ & Thm.~\ref{thm:rebound} & EPP Med. & EPP p90 & EPP $> \SRSS$ & SC-PT Med. & SC-PT p90 & SC $> \SRSS$ \\
+    \midrule
+    $1.5$ & $0.437$ & $0.434$ & $0.528$ & $0/149$ & $0.450$ & $0.590$ & $0/149$ \\
+    $2.0$ & $0.656$ & $0.637$ & $0.749$ & $0/149$ & $0.698$ & $0.876$ & $2/149$ \\
+    $3.0$ & $0.874$ & $0.830$ & $0.963$ & $7/149$ & $0.890$ & $1.067$ & $33/149$ \\
+    $4.0$ & $0.983$ & $0.910$ & $1.046$ & $35/149$ & $0.966$ & $1.134$ & $60/149$ \\
+    $5.0$ & $1.049$ & $0.970$ & $1.105$ & $60/149$ & $1.010$ & $1.167$ & $76/149$ \\
+    $6.0$ & $1.093$ & $1.005$ & $1.154$ & $76/149$ & $1.034$ & $1.207$ & \textbf{94/149} \\
+    $8.0$ & $1.147$ & $1.038$ & $1.179$ & $89/149$ & $1.067$ & $1.231$ & \textbf{98/149} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{High-Exceedance Real-Record Illustration and Dense-Grid \texorpdfstring{$\delta = 0$}{delta = 0} Pulses}
+
+Figure~\ref{fig:mechanisms}(a)--(b) contrasts both mechanisms on a selected high-exceedance record---2011 Christchurch ($M_w\,6.2$, \texttt{NZ.CCCC HN2}, maximizing $\min(G_{\mathrm{EPP}}/\SRSS, G_{\mathrm{SC}}/\SRSS)$ among records with sample-count duration $n_{\mathrm{raw}}\Delta t \le 45\,$s, i.e.\ interval $(n_{\mathrm{raw}}-1)\Delta t \le 45\,$s$-\Delta t$) at $T_1=T_2=1.0\,$s, $R=(1,6)$: EPP reaches $p_2/D_1=-0.837$ at $7.19\,$s (archived as \texttt{max\_p2\_epp\_signed\_norm}) and peaks at $1.370\times\SRSS$ ($t=7.98\,$s, $x_1/D_1=-0.982$, $x_2/D_1=+0.960$, $p_2/D_1=+0.829$), whereas SC-PT settles to $|u_{2,\mathrm{end}}|/D_1 = 3.35\times 10^{-4}$ yet illustrates an opposite-sign peak at $t=8.00\,$s ($x_1/D_1=-0.997$, $x_2/D_1=+1.333$), attaining $1.371\times\SRSS$.
+
+Study 4 constructs three elementary waveforms defined mathematically as the \emph{piecewise-linear interpolants} on a $\Delta t = 0.002\,$s grid of two-lobe sine-sampled sequences (sample generators $A_+\sin(\pi t_k/t_p)$ on $[0, t_p]$ and $-A_-\sin(\pi(t_k-t_p)/t_n)$ on $[t_p, t_p+t_n]$, with ideal lobe-area ratio $A_-/A_+$ defined by exact discrete trapezoidal balance so the ideal waveform has zero impulse and finite all-time PGD; the stored binary64 arrays retain terminal velocity residual $|v_{\mathrm{end}}| \le 1.03\times 10^{-15}\,$m/s, so their PGD is screened over the $40\,$s horizon). Scaling each waveform separately to EN 1998-1:2004 \S 3.2.2.2 + Annex A Type-1 Soil C ($a_g=1.0\,$m/s$^2, S=1.15, T_C=0.60, T_D=2.00\,$s, Table~A.1 transition $T_E=6.00\,$s, $T_F=10.00\,$s via Eq.~(A.1) $S_{De}(T) = d_g[2.5 + \frac{T-T_E}{T_F-T_E}(1-2.5)]$ for $5\%$ damping $\eta=1$ to design ground displacement $d_g = 0.025 a_g S T_C T_D = 0.0345\,$m for $T \ge T_F$, using the $S_e(T_E)(T_E/2\pi)^2\approx 0.08739\,$m branch on $T \le T_E$ and switching at $T > T_E$ to the Annex~A branch starting at $2.5 d_g=0.08625\,$m) and the ASCE/SEI 7-22 \S 11.4.5.2 two-period spectrum ($S_{DS}=1.0g, S_{D1}=0.60g, T_L=8.0\,$s, zero-period intercept $0.4S_{DS}$, and derived long-period displacement plateau $S_{d,\infty}=S_{D1}T_L g/(2\pi)^2 = 1.1923\,$m for $T>T_L$, used as an upper-envelope screen rather than full multi-period site-specific design) and verifying post-scaling across $1{,}000$ log-spaced periods in $[0.005, 20.0]\,$s, exact $T=0$ PGA, and exact analytical piecewise-linear $40\,$s ground displacement ($\Delta d_k = h v_k + \frac{h^2}{6}(2a_k+a_{k+1})$ with a cancellation-resistant Citardauq quadratic velocity-root solver unit-tested on $[-2, 1, 1+2^{-52}]$ giving $0.625$ exactly, archived separately from finite-period oscillator maxima) using \emph{both} substepped Newmark (\texttt{sub=4}) and an independent \emph{analytic PWL response verifier with continuous-time extremum search, evaluated in binary64} (using a cancellation-free 18-term ODE Taylor series for $\omega\tau \le 0.1$ unit-tested on $[0,1,0,-1,0]$ at $T=10^7\,$s giving $2.000000$, enumerating all exact zeros of $v'(\tau)=0$ via cancellation-free $C_a=p_0-\omega^2 u-2\zeta\omega v$ to partition $[0,\Delta t]$ into strictly monotone velocity intervals, bisecting every velocity root $v(\tau)=0$ for 52 iterations to bound the mathematical bracket by $2^{-52}$ of the sub-interval conditional on accurate velocity signs, and evaluating closed-form post-pulse free-vibration extrema over $t \ge t_p+t_n$) confirms grid utilization $0.99900 < 1$ under both solvers (PGA utilization $0.136$--$0.960$; $40\,$s PGD utilization $0.317$--$0.999$). These are dense-grid numerical upper-envelope screening examples (not continuum interval bounds or code record-selection/spectrum-matching compliance). Table~\ref{tab:witnesses} and Figure~\ref{fig:mechanisms}(c)--(d) show these pulses attaining $1.296\times$--$1.303\times$ achieved-peak SRSS ($1.852\times$--$1.862\times$ $0.7$-SRSS, up to $99.1\%$ ABS) for EPP and $1.281\times$ achieved-peak SRSS ($1.829\times$ $0.7$-SRSS) for SC-PT at $\delta=0$. All three ASCE/SEI 7-22 pulses also exceed the spectral-ordinate SRSS denominator $\sqrt{2}\,S_d(1\,$s$)$ ($1.392\times$--$1.560\times$), whereas EN 1998-1:2004 Annex A's tighter $d_g=0.0345\,$m limit caps two-lobe pulse amplitudes ($G/\SRSS_{\mathrm{env}} = 0.220$--$0.432$) without altering their achieved-peak ratios.
+
+\begin{figure}[tp!]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_mechanisms_christchurch_and_witness.pdf}
+  \caption{Physical pounding mechanisms at $\delta=0$ ($T_1=T_2=1.0\,$s, $R=(1,6)$) and dense-grid spectrum-screened pulses. (a)--(b) Selected high-exceedance illustration on 2011 Christchurch ($M_w\,6.2$, \texttt{NZ.CCCC HN2}) showing EPP rebound ($1.370\times\SRSS$ at $7.98\,$s) vs.\ zero-static-residual SC-PT opposite-sign peak ($1.371\times\SRSS$ at $8.00\,$s). (c)--(d) Piecewise-linear interpolants of discrete-velocity-balanced two-lobe samples grid-screened across 1,000 log-spaced periods ($[0.005,20]\,$s), the two-period $0.4S_{DS}$ ZPA intercept, and the $40\,$s $1.1923\,$m displacement-plateau cap inside ASCE/SEI 7-22 (measured utilization $0.99900$, cross-checked by exact piecewise-linear Duhamel propagation), attaining $1.296\times\SRSS$ ($99.1\%$ ABS; $1.549\times$ spectral-ordinate SRSS) for EPP and $1.281\times\SRSS$ ($1.392\times$ spectral-ordinate SRSS) for SC-PT.}
+  \label{fig:mechanisms}
+\end{figure}
+
+\begin{table}[tp!]
+  \centering
+  \caption{Dense-grid numerical upper-envelope screening of piecewise-linear interpolants of discrete-velocity-balanced two-lobe samples at equal elastic periods ($T_1=T_2=1.0\,$s, $\delta=0$, $\zeta=5\%$, 1,000 log-spaced periods in $[0.005, 20.0]\,$s + ZPA intercept + $40\,$s ground-displacement cap, cross-checked by analytic PWL response with continuous-time extremum search in binary64; max grid utilization $0.99900 < 1$, $|v_{\mathrm{end}}| \le 1.03\times 10^{-15}\,$m/s). Three $(\text{model}, R_2)$ shapes are scaled separately to EN 1998-1:2004 Annex A Soil C ($a_g=1\,$m/s$^2$, $40\,$s $\mathrm{PGD}=0.03446553<d_g=0.03450000\,$m) and the ASCE/SEI 7-22 two-period spectrum ($S_{DS}=1.0g$, $40\,$s $\mathrm{PGD}=0.379$--$0.827<1.1923\,$m plateau). $G/\SRSS_{\mathrm{env}}$ normalizes by spectral-ordinate $\sqrt{2}\,S_d(1\,$s$)$; $|r_{\mathrm{end}}|$ reports frozen-branch $(1-\alpha)|p_{\mathrm{end}}|$ for EPP vs.\ instantaneous $40\,$s endpoint displacement for SC-PT. Linear separation is identically $0$.}
+  \label{tab:witnesses}
+  \footnotesize
+  \setlength{\tabcolsep}{3.0pt}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}llrrrrrrrrr@{}}
+    \toprule
+    Target Spectrum & Model ($R_2$) & $(t_p, t_n)\,$[s] & $A_+$ [m/s$^2$] & $T^*$ [s] & $\mu_2$ & $G/\SRSS$ & $G/(0.7\,G_{\SRSS})$ & $G/\ABS$ & $G/\SRSS_{\mathrm{env}}$ & $|r_{\mathrm{end}}|$ [m] \\
+    \midrule
+    EC8 Annex A Soil C & EPP ($R_2=6$) & $(0.30, 2.00)$ & $0.157$ & $\infty$ & $14.33$ & \textbf{1.296} & \textbf{1.852} & \textbf{0.991} & $0.220$ & $5.91\times 10^{-3}$ \\
+    EC8 Annex A Soil C & EPP ($R_2=8$) & $(0.30, 1.35)$ & $0.219$ & $\infty$ & $16.70$ & \textbf{1.303} & \textbf{1.862} & \textbf{0.977} & $0.315$ & $4.80\times 10^{-3}$ \\
+    EC8 Annex A Soil C & SC-PT ($R_2=6$) & $(0.30, 0.80)$ & $0.328$ & $\infty$ & $8.15$ & \textbf{1.281} & \textbf{1.829} & \textbf{0.916} & $0.432$ & \textbf{$2.47\times 10^{-8}$} \\
+    ASCE/SEI 7-22 & EPP ($R_2=6$) & $(0.30, 2.00)$ & $3.764$ & $2.94$ & $14.33$ & \textbf{1.296} & \textbf{1.852} & \textbf{0.991} & \textbf{1.549} & $1.42\times 10^{-1}$ \\
+    ASCE/SEI 7-22 & EPP ($R_2=8$) & $(0.30, 1.35)$ & $3.699$ & $2.07$ & $16.70$ & \textbf{1.303} & \textbf{1.862} & \textbf{0.977} & \textbf{1.560} & $8.12\times 10^{-2}$ \\
+    ASCE/SEI 7-22 & SC-PT ($R_2=6$) & $(0.30, 0.80)$ & $3.604$ & $1.36$ & $8.15$ & \textbf{1.281} & \textbf{1.829} & \textbf{0.916} & \textbf{1.392} & \textbf{$2.71\times 10^{-7}$} \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\subsection{Nonlinear Separation Phase Diagrams and Rule Audit}
+
+Figure~\ref{fig:phase} maps SRSS exceedance on a $7\times 7$ grid over $(T_2/T_1, R)$ ($T_1=1.0\,$s, $T_2 \ge T_1$, $\zeta=5\%$, 149 records from 21 earthquakes), contrasting asymmetric ($R_1=1$) and symmetric ($R_1=R_2$) EPP yielding. At $\zeta=5\%$, $\delta < 1.20$ holds iff $0.94/1.06 < T_2/T_1 < 1.06/0.94$ (i.e.\ $\max(T_1,T_2)/\min(T_1,T_2) < 1.06/0.94 \approx 1.128$): across sampled $T_2/T_1 \in \{1.00, 1.05, 1.10\}$, linear exceedance is $0\%$, whereas asymmetric EPP leaps to $55.7\%$--$67.8\%$ at $R_2=6$ and $69.1\%$--$74.5\%$ at $R_2=8$ (vs.\ $0\%$--$0.67\%$ at $R_2=2$; at $(1.0, 1.2)\,$s with $\zeta=10\%$, $\delta=0.91$, linear $0/149$ leaps to $22/149$ at EPP $R=(2,6)$, $89/149$ [$59.7\%$] at EPP $R=(1,6)$, and $93/149$ [$62.4\%$] at SC-PT $R=(1,6)$). Symmetric EPP keeps $0\%$ across sampled $T_2/T_1 \le 1.10$ at $\zeta=5\%$ (though $(1.0,1.2)\,$s at $\zeta=10\%$ still records $1/149$ at $R=(4,4)$ and $2/149$ at $R=(6,6)$) and cuts $T_2/T_1 = 2.0$ exceedance from $67.8\%$ to $20.8\%$ at $R=6$ and $20.1\%$ at $R=8$ (and down to $2/149 = 1.3\%$ for symmetric Modified Clough at $(1.2, 0.6)\,$s). Figure~\ref{fig:phase}(c) shows model-matched iDDC exceeded on $65.8\%$--$94.6\%$ ($98$--$141/149$) of records across the six plotted asymmetric cases while frozen-branch RA-SRSS strongly reduces EPP failures ($83 \to 12$ at $1.0/1.0\,$s, $\zeta=5\%$, $R=(1,6)$; $22 \to 0$ at $1.0/1.2\,$s, $\zeta=10\%$, $R=(2,6)$) yet static signed RA-SRSS fails identically to SRSS on zero-static-residual SC-PT ($94/149$ at $1.0/1.0\,$s, $\zeta=5\%$, $R=(1,6)$; and $65/149$ at $1.0/1.2\,$s, $\zeta=5\%$, $R=(2,6)$, where finite-tail $12\,$s endpoint RA gives $64/149$).
+
+\begin{figure}[tp!]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig3_phase_diagrams_and_rules.pdf}
+  \caption{Nonlinear pre-impact separation phase diagrams and design-rule audit (149 records from 21 earthquakes, achieved-peak SRSS denominator). (a) Asymmetric EPP yielding ($R_1=1$) eliminates identical-twin cancellation and drives $55.7\%$--$74.5\%$ achieved-peak SRSS exceedance at $R_2 \in \{6, 8\}$ (vs.\ $0\%$--$0.67\%$ at $R_2=2$) across the sampled close-period ratios ($\delta < 1.20$, $T_2/T_1 < 1.06/0.94 \approx 1.128$ for $T_2\ge T_1$, dashed line; compare Paper 17's flat-spectrum linear safe zone). (b) Symmetric EPP yielding ($R_1=R_2$) maintains $0\%$ across sampled $T_2/T_1 \le 1.10$ and cuts $2:1$ exceedance (relative to each pair's own SRSS) from $67.8\%$ to $20.8\%$ ($R=6$) and $20.1\%$ ($R=8$) (slight increases at $T_2/T_1=1.20$ for $R=1.5, 2$: $4.70\%, 4.03\%$ vs.\ $3.36\%$ linear). (c) Exceedance audit using model-matched iDDC (bilinear for EPP, stiffness-degrading for RC, bilinear extrapolation for SC-PT; Theorem~\ref{thm:iddc}) and estimator-specific RA-SRSS (frozen-branch for EPP, $12\,$s endpoint for RC, exact zero static offset for SC-PT).}
+  \label{fig:phase}
+\end{figure}
+
+% =============================================================================
+\section{Independent OpenSeesPy 3.8.0 Verification and Shear-Chain MDOF Benchmark}\label{sec:opensees}
+
+Independent verification in OpenSeesPy 3.8.0~\cite{McKenna2011,ZhuMcKennaScott2018} (\texttt{verify\_opensees\_pounding.py}, $12\,$s tail, strict zero-silent-failure stepping) confirms two tiers:
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt]
+  \item \emph{12-Record SDOF Parity Oracle ($8$ substeps/sample):} Across 12 records ($T=1.0\,$s, $\zeta=5\%$, $R=6$, single leading zero sample for matching initial acceleration), our Newmark integrators match OpenSeesPy on both individual peaks and peak gaps $G$: \texttt{Elastic} $D_1$ max $1.61\times 10^{-9}\%$; \texttt{Steel01} ($b=10^{-12}$) $D_2$ max $1.14\times 10^{-8}\%$, $G$ max $1.01\times 10^{-8}\%$; \texttt{Steel01} ($b=0.05$) $D_2$ max $1.49\times 10^{-9}\%$, $G$ max $1.16\times 10^{-9}\%$; and \texttt{SelfCentering} ($\beta=0.60, r=0.05$) $G$ mean $0.058\%$ (max $0.21\%$) and $D_2$ mean $0.16\%$ (max $1.15\%$).
+  \item \emph{Tapered 1D Shear-Chain MDOF Benchmark Across All 149 Records (21 Earthquakes):} Uniform-mass 4-story ($T_1=0.80, 0.88,$ or $0.60\,$s) and 8-story ($T_1=1.20\,$s) 1D shear chains (\texttt{-ndm 1 -ndf 1}, triangular-shear stiffness taper, \texttt{zeroLength} springs with \texttt{Steel01} $b=0.02$, $4$ substeps/sample, story-wise $R_i$ calibration) with explicit \texttt{-doRayleigh 1} verified live via elastic modal free decay on the $0.80\,$s 4-story and $1.20\,$s 8-story exemplars at $4.999\%$ initial elastic modal damping in Modes 1--2 ($1{,}341$ histories forming $894$ paired comparisons, Table~\ref{tab:mdof} and Figure~\ref{fig:mdof}; yielding modifies the committed tangent during inelastic excursions, and Modified Clough has no external OpenSees check). Equal-period 4-story $R=(1,6)$ chains break SRSS at roof Floor 4 on $80/149$ ($53.7\%$, $19/21$ events, event-mean $52.4\%$) and $0.7$-SRSS on $147/149$ ($98.7\%$, separate per-configuration maxima $1.345\times\SRSS$ and $95.1\%$ ABS). At shared Floor 4 (specific shared roof level, not the envelope over Floors 1--4) of 4-story vs.\ 8-story chains, symmetric $R=(6,6)$ slashes linear SRSS exceedance from $62.4\%$ to $8.1\%$, whereas asymmetric $R=(1,6)$ drives exceedance to $113/149$ ($75.8\%$, $20/21$ events, event-mean $72.9\%$), $149/149$ ($100\%$) $>0.7$-SRSS, and separate per-configuration maxima $1.399\times\SRSS$ and $99.0\%$ ABS.
+\end{enumerate}
+
+\begin{table}[tp!]
+  \centering
+  \caption{Independent OpenSeesPy 3.8.0 tapered 1D shear-chain MDOF benchmark across 149 records from 21 earthquakes (\texttt{Steel01}, $b=0.02$, explicit \texttt{-doRayleigh 1} verified at $5.0\%$ initial elastic modal damping in Modes 1--2, $1{,}341$ histories forming $894$ paired comparisons). Med., p90, and Max report $G/\SRSS$; Max/ABS reports $\max_{\mathrm{rec}}[G/(D_1+D_2)]$.}
+  \label{tab:mdof}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}lrrrrrr@{}}
+    \toprule
+    OpenSeesPy 1D Shear-Chain Pair & $> \SRSS$ (ev., ev-mean) & $> 0.7$-SRSS & Med. & p90 & Max & Max/ABS \\
+    \midrule
+    4-st vs.\ 4-st ($T=0.80\,$s), $R=(1,6)$ asym. & \textbf{80 (53.7\%, 19/21, 52.4\%)} & \textbf{147 (98.7\%)} & $1.016$ & $1.242$ & \textbf{1.345} & $95.1\%$ \\
+    4-st vs.\ 4-st ($T=0.80\,$s), $R=(2,6)$ asym. & $20$ ($13.4\%$, $12/21$, $12.6\%$) & $106$ ($71.1\%$) & $0.786$ & $1.009$ & $1.179$ & $86.4\%$ \\
+    4-st vs.\ 4-st ($0.80/0.88\,$s), $R=(6,6)$ close & $0$ ($0.0\%$, $0/21$, $0.0\%$) & $1$ ($0.7\%$) & $0.254$ & $0.451$ & $0.873$ & $62.3\%$ \\
+    4-st vs.\ 8-st (Floor 4), Linear & $93$ ($62.4\%$, $19/21$, $56.5\%$) & $149$ ($100\%$) & $1.040$ & $1.208$ & $1.379$ & $97.7\%$ \\
+    4-st vs.\ 8-st (Floor 4), $R=(6,6)$ sym. & $12$ ($8.1\%$, $8/21$, $7.8\%$) & $84$ ($56.4\%$) & $0.733$ & $0.970$ & $1.156$ & $86.5\%$ \\
+    4-st vs.\ 8-st (Floor 4), $R=(1,6)$ asym. & \textbf{113 (75.8\%, 20/21, 72.9\%)} & \textbf{149 (100\%)} & \textbf{1.102} & \textbf{1.259} & \textbf{1.399} & \textbf{99.0\%} \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\begin{figure}[tp!]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig4_mdof_opensees_validation.pdf}
+  \caption{Independent OpenSeesPy 3.8.0 tapered 1D shear-chain MDOF validation across 149 records from 21 earthquakes (verified $5.0\%$ initial elastic Rayleigh modal damping in Modes 1--2). (a) SRSS and EC8 $0.7$-SRSS exceedance rates across six equal-height and unequal-height pairs. (b) Median, p90, and max $G/\SRSS$ distributions alongside the 12-record SDOF parity oracle.}
+  \label{fig:mdof}
+\end{figure}
+
+% =============================================================================
+\section{Formal Lean 4 Verification, Guidance, and Scope}\label{sec:design}
+
+All 43 core declarations underlying Theorems~\ref{thm:diffode}--\ref{thm:iddc}---within the explicit formalization boundaries summarized in Table~\ref{tab:lean}---are machine-checked with zero \texttt{sorry} in Lean 4 (\lean{NonlinearPounding/}) and verified by a strict allow-list parser (\texttt{scripts/check-axioms.sh}) ensuring that every declaration's axiom footprint is a subset of \texttt{[propext, Classical.choice, Quot.sound]}.
+
+\begin{table}[tp!]
+  \centering
+  \caption{Paper-to-Lean 4 formalization map for \lean{NonlinearPounding/} (43 audited core theorems, zero \texttt{sorry}, strict allow-list \texttt{[propext, Classical.choice, Quot.sound]}).}
+  \label{tab:lean}
+  \footnotesize
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}p{6.6cm}>{\raggedright\arraybackslash}p{5.6cm}@{}}
+    \toprule
+    Paper Result & Lean 4 Module \& Core Declarations & Verified Statement \& Scope \\
+    \midrule
+    Theorem~\ref{thm:diffode} & \lean{DifferenceODE.lean} (12): \lean{equal\_period\_difference\_ode\_exact}, \lean{play\_operator\_maximum\_principle}, \lean{damped\_impulse\_L1\_norm\_exact}, \lean{duhamel\_difference\_ode\_solution}, \lean{equal\_period\_universal\_separation\_bound}, \lean{equal\_period\_asymmetric\_srss\_safe\_zone} & Explicit $a_g(t)$ cancellation, continuous/interior-diff.\ play bound $|p_i| \le (D_i-u_{yi})_+$, series \& finite-horizon $\|h\|_{L^1}$ bound, Duhamel candidate check, universal bound (given \texttt{hduhamel}), and sufficient safe zones. \\
+    \addlinespace[3pt]
+    Theorems~\ref{thm:rebound}--\ref{thm:hardening} & \lean{ReboundBreakdown.lean} (8): \lean{free\_vibration\_exact\_ode}, \lean{epp\_free\_rebound\_no\_reverse\_yield}, \lean{equal\_period\_rebound\_separation\_exact}, \lean{equal\_period\_srss\_threshold\_exact}, \lean{equal\_period\_ec8\_07srss\_threshold\_exact}, \lean{equal\_period\_zeta5\_concrete\_bounds}, \lean{bilinear\_hardening\_rebound\_separation} & Prescribed release state: strict $|e_2|<u_y$ ($t>t_0$), exact release law, $\mu_{\SRSS}$, $\mu_{0.7}$, certified $\zeta=5\%$ bounds ($\gamma>0.854$, $\mu_{\SRSS}<4.22$, $\mu_{0.7}<2.15$), and fixed-state hardening mitigation under~\eqref{eq:norev}. \\
+    \addlinespace[3pt]
+    Theorem~\ref{thm:sc} & \lean{SelfCenteringParadox.lean} (14): \lean{flag\_lower\_le\_upper}, \lean{self\_centering\_zero\_residual}, \lean{ra\_srss\_collapses\_on\_self\_centering}, \lean{sc\_seg1\_ode\_and\_endpoints}, \lean{sc\_seg2\_pos\_ode\_and\_c1\_match}, \lean{sc\_period\_ratio\_pos\_exact}, \lean{sc\_period\_ratio\_pos\_gt\_two\_at\_mu6\_alpha005}, \lean{antiphase\_period\_doubling\_reaches\_abs\_sum} & Envelope ordering ($0\le\alpha\le 1$), unique static $x=0$, RA-SRSS collapse, quarter-cycle skeleton ODE \& $C^1$ match, certified $T_{\scidx}(6,0.05)/T_0 > 2$, and conditional anti-periodic $x_2(t+T_0)=-x_2(t)$ lemma. \\
+    \addlinespace[3pt]
+    Theorem~\ref{thm:iddc} & \lean{UnequalPeriodAndDDC.lean} (9): \lean{symmetric\_yielding\_zero\_separation}, \lean{residual\_plus\_dynamic\_decomposition}, \lean{residual\_plus\_dynamic\_attained\_nonpos}, \lean{kasai\_ddc\_rho\_pos}, \lean{kasai\_ddc\_rho\_le\_one}, \lean{kasai\_ddc\_strictly\_below\_srss}, \lean{kasai\_ddc\_fails\_in\_rebound\_regime}, \lean{linear\_safe\_zone\_destroyed\_by\_asymmetry} & Zero convolution for $q_1=q_2$, two-sign triangle attainment, sum-of-squares $0<\rho_{\DDC}\le 1$, unconditional $G_{\DDC}<\SRSS$, and prescribed-release achieved-peak SRSS exceedance at $\delta=0, \zeta=5\%$. \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Practical Screening Guidance and Limitations.}
+For seismic-joint assessment practice, our theorems and 149-record benchmarks motivate two concrete screening cautions (distinct from full code-compliance procedures): (1)~do not treat equal elastic periods as pounding-safe when yield strengths differ substantially, and do not rely on Eurocode 8's $0.7$-SRSS reduction, Kasai--Jagiasi--Jeng iDDC, or static signed RA-SRSS on zero-static-residual SC-PT pairs; (2)~whenever significant strength asymmetry or well-separated unequal heights occur and contact is unacceptable, verify joints with paired nonlinear response-history analysis using site-appropriate records or bound separation conservatively by the kinematic ceiling $G \le D_1 + D_2$. Conversely, among tested cases, closely matched symmetrically yielding EPP pairs (sampled ratios $\max(T_1,T_2)/\min(T_1,T_2) \in \{1.00, 1.05, 1.10\}$ at $\zeta=5\%$, $R_1=R_2$, noting that exact cancellation requires identical operators and internal states and that reported reductions are relative to each pair's own SRSS denominator rather than absolute gap in metres)---as well as weakly asymmetric equal-period EPP pairs $R=(1,1.5)$ and $(1,2)$---maintained $0/149$ SRSS exceedance (rising to $1$--$2/149$ at $(1.0,1.2)\,$s, $\zeta=10\%$ for symmetric EPP).
+
+Key limitations include uncoupled pre-impact two-sided demand $|x_2 - x_1|$ (without impact elements or one-sided joint sign), uniform support excitation (neglecting soil--structure interaction and spatial incoherence), record-normalized $R_i$ strength calibration (rather than fixed-strength fragility curves), and planar SDOF / 1D shear-chain MDOF idealizations without 3D torsional coupling, frame flexural action, or $P$--$\Delta$ collapse (note also that our Modified Clough SDOF implementation has no external material oracle, unlike our \texttt{Steel01} and \texttt{SelfCentering} OpenSeesPy cross-checks).
+
+\vspace{4pt}
+{\raggedright
+\noindent{\bfseries\color{eesdnavy}Data and Code Availability}\quad
+All Python/Numba benchmark scripts, the OpenSeesPy 3.8.0 driver (\path{verify_opensees_pounding.py}), verified JSON archives, figure generators, the 149-record waveform manifest, and the pinned Lean 4.34.1 / Mathlib formalization (\lean{NonlinearPounding/} and \path{scripts/check-axioms.sh}) are openly archived at \url{https://github.com/unbalancedparentheses/research-structural-engineering} (release \texttt{v8.0.0}, directory \path{papers/tier-a/19-nonlinear-seismic-pounding/}, with permanent Zenodo archival upon publication).\par}
+
+{\raggedright
+\bibliographystyle{unsrtnat}
+\bibliography{refs}
+}
+
+\end{document}

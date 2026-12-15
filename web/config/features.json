@@ -4,13 +4,17 @@
     "research": true,
     "tools": true,
     "globalAxes": false,
-    "diagramGame": false
+    "proPlatesUnified": true,
+    "proRcSheets": true,
+    "diagramGame": true
   },
   "development": {
     "accounts": true,
     "research": true,
     "tools": true,
     "globalAxes": true,
+    "proPlatesUnified": true,
+    "proRcSheets": true,
     "diagramGame": true
   },
   "test": {
@@ -18,6 +22,8 @@
     "research": true,
     "tools": true,
     "globalAxes": true,
+    "proPlatesUnified": true,
+    "proRcSheets": true,
     "diagramGame": true
   }
 }

@@ -1,0 +1,53 @@
+{
+  "id": "us-seismic-snow-2022",
+  "date": "2026-11-29",
+  "prs": [
+    2670
+  ],
+  "area": "loads",
+  "when": {
+    "all": [
+      "generatedSeismicLoads",
+      "usSnowMassBasis"
+    ]
+  },
+  "title": {
+    "en": "ASCE 7-22 snow in seismic weight",
+    "es": "Nieve en el peso sísmico según ASCE 7-22",
+    "pt": "Neve no peso sísmico segundo a ASCE 7-22",
+    "de": "Schnee im Erdbebengewicht nach ASCE 7-22",
+    "fr": "Neige dans le poids sismique selon l’ASCE 7-22",
+    "tr": "ASCE 7-22 deprem ağırlığında kar",
+    "hu": "Hóteher az ASCE 7-22 szerinti szeizmikus súlyban",
+    "zh": "ASCE 7-22 地震重量中的雪荷载",
+    "ar": "الثلوج ضمن الوزن الزلزالي وفق ASCE 7-22",
+    "hi": "ASCE 7-22 के अनुसार भूकंपीय भार में हिम भार",
+    "id": "Salju dalam berat seismik menurut ASCE 7-22",
+    "it": "Neve nel peso sismico secondo ASCE 7-22",
+    "ja": "ASCE 7-22 の地震重量に含める積雪荷重",
+    "ko": "ASCE 7-22 지진중량의 적설하중",
+    "ru": "Снег в сейсмическом весе по ASCE 7-22"
+  },
+  "explanation": {
+    "en": "Regenerate earthquake loads and recheck base shear. Snow participation and its threshold have changed.",
+    "es": "Regenerá las cargas sísmicas y revisá el corte basal. Cambiaron la fracción de nieve y su umbral.",
+    "pt": "Gere novamente as cargas sísmicas e verifique o corte basal. A fração de neve e seu limite mudaram.",
+    "de": "Erdbebenlasten neu erzeugen und Basisschub prüfen. Schneeanteil und Schwelle haben sich geändert.",
+    "fr": "Régénérez les charges sismiques et vérifiez le cisaillement à la base. La fraction de neige et son seuil ont changé.",
+    "tr": "Deprem yüklerini yeniden oluşturun ve taban kesmesini kontrol edin. Kar katılım oranı ve eşiği değişti.",
+    "hu": "Állítsa elő újra a földrengésterheket és ellenőrizze az alapnyírást. A hóteher részaránya és küszöbe megváltozott.",
+    "zh": "请重新生成地震荷载并核查基底剪力。雪荷载参与比例和阈值已更改。",
+    "ar": "أعد توليد الأحمال الزلزالية وتحقق من القص القاعدي. تغيرت نسبة مشاركة الثلوج وعتبتها.",
+    "hi": "भूकंपीय भार पुनः उत्पन्न करें और आधार कर्तन की जाँच करें। हिम भार का अनुपात और उसकी सीमा बदल गई है।",
+    "id": "Buat ulang beban gempa dan periksa geser dasar. Fraksi partisipasi salju dan ambangnya berubah.",
+    "it": "Rigenerare i carichi sismici e verificare il taglio alla base. Sono cambiati la quota di neve e la sua soglia.",
+    "ja": "地震荷重を再生成し、ベースシアを確認してください。積雪荷重の算入率としきい値が変わりました。",
+    "ko": "지진하중을 다시 생성하고 밑면전단력을 확인하세요. 적설하중 반영 비율과 기준값이 변경되었습니다.",
+    "ru": "Заново сформируйте сейсмические нагрузки и проверьте поперечную силу в основании. Изменены доля снеговой нагрузки и порог её учёта."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-us-seismic-snow-2022.md",
+    "heading": "ASCE 7-22 snow in seismic weight"
+  },
+  "requiresLoadRegeneration": true
+}

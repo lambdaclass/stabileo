@@ -1,0 +1,5 @@
+### Fixed
+
+#### Course, worksheet and publication guidance in every language
+
+The second-order refusal now compares the load factor with each member's own buckling multiplier, Pcr/|N|, and the buckling count is described as counts of modes and eigenvalues, with multiplicity. The statics, kinematics, influence, plastic and dynamics lessons state the stability condition for every degree of indeterminacy, define the axial block of the reduced stiffness, size an influence-line jump by the load component on an inclined member, limit the zero-shear hinge rule to smooth interior points, and keep assigned nodal rotary inertia in lumped mass. A worksheet comparison with no rows no longer reports agreement. The column example distinguishes the permitted maximum tie spacing from the spacing drawn. The tools overview lists truss outputs separately, the torsion article limits Bredt to one thin-walled cell, and the Dutch release notes and advisories state the Cb stopping condition and forbid entering a missing design demand as zero.

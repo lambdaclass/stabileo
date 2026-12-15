@@ -85,7 +85,7 @@ export function measure(): Measurement {
   for (const [prefix, map] of [['q', m.quads], ['p', m.plates]] as const) for (const q of map.values()) {
     if (isSteelMaterial(q.materialId)) continue;
     const zs = q.nodes.map((n) => zOf(n)), slab = Math.max(...zs) - Math.min(...zs) < TOL, A = area([...q.nodes]);
-    const net = physical.slab.get(`${prefix}${q.id}`);
+    const net = physical.slab.get(`${prefix}${q.id}`) ?? physical.wall.get(`${prefix}${q.id}`);
     items.push({ kind: slab ? 'slab' : 'wall', level: lv.name(Math.max(...zs)), concrete: net ? net.volume : A * q.thickness, formwork: net ? net.formwork ?? 0 : slab ? A : 2 * A, steel: 0, materialId: q.materialId, shellKey: `${prefix}${q.id}` });
   }
   for (const f of m.footings.values()) items.push({ kind: 'footing', level: lv.name(f.foundingElevation), concrete: f.B * f.L * f.thickness, formwork: 2 * (f.B + f.L) * f.thickness, steel: 0 });

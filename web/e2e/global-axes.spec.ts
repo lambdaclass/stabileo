@@ -1,8 +1,31 @@
 import { test, expect } from './fixtures';
+import { openAdvancedFunction } from './advanced-panel';
 import { BUILD_FEATURES } from './build-features';
 
 if (BUILD_FEATURES.globalAxes) test.describe('Global axes enabled', () => {
 
+
+  test('@smoke Explore shows the signed load and mapped restraint options in its tabs', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('stabileo-axes', JSON.stringify({ up: '-Y', right: '+X', hand: 'right' })));
+    await page.goto('/app/basic?e2e=1');
+    await page.waitForFunction(() => !!window.__stabileoActions && window.__stabileo.solverReady());
+    await page.evaluate(async () => {
+      await window.__stabileoActions.loadExample('cantilever');
+      const file = JSON.parse(window.__stabileo.serializeProject());
+      file.snapshot.loads = [{ type: 'pointOnElement', data: { id: 1, elementId: 1, a: 1, p: 7, isGlobal: true } }];
+      if (!window.__stabileoActions.loadProject(file)) throw Error('Cantilever reopen failed');
+    });
+    await openAdvancedFunction(page, 'whatif');
+    await page.getByTestId('whatif-tab-loads').click();
+    await expect(page.getByRole('tabpanel')).toContainText(/P=-7(?:[.,]0+)?\s*kN\b/);
+    await page.getByTestId('adv-close').click();
+    await page.evaluate(() => window.__stabileoActions.loadExample('3d-portal-frame'));
+    await openAdvancedFunction(page, 'whatif');
+    await page.getByTestId('whatif-tab-supports').click();
+    for (const [model, shown] of [['X', 'X'], ['Y', 'Z'], ['Z', 'Y']]) {
+      await expect(page.getByRole('tabpanel').locator('option[value="roller' + model + '"]').first()).toHaveText('Roller ' + shown);
+    }
+  });
 
   test('@smoke with Y chosen as up, a node written at Y = 3 is stored three metres up and the tables follow', async ({ pro: page }) => {
     const triad = (await page.getByTestId('axes-open-3d').boundingBox())!;
@@ -44,6 +67,36 @@ if (BUILD_FEATURES.globalAxes) test.describe('Global axes enabled', () => {
     await expect(page.getByTestId('axes-picker')).toHaveCount(0);
     const after = await page.evaluate(() => window.__stabileo.cameraState());
     expect(JSON.stringify(after)).not.toBe(JSON.stringify(before));
+  });
+
+  async function triadAffordance(p: import('@playwright/test').Page, testid: string) {
+    const cursorAt = (x: number, y: number) =>
+      p.evaluate(({ x, y }) => getComputedStyle(document.elementFromPoint(x, y)!).cursor, { x, y });
+    const triad = (await p.getByTestId(testid).boundingBox())!;
+    const mark = p.locator('.axes-affordance');
+    const cx = triad.x + triad.width / 2, cy = triad.y + triad.height / 2;
+    await expect(mark).toBeVisible();
+    await expect(mark.locator('.axes-affordance-caret')).toBeAttached();
+    await expect(mark).not.toHaveClass(/hover/);
+
+    await p.mouse.move(cx, cy);
+    await expect(mark).toHaveClass(/hover/);
+    await expect(mark.locator('.axes-affordance-label')).toHaveCSS('opacity', '1');
+    expect(await cursorAt(cx, cy)).toBe('pointer');
+
+    await p.mouse.move(cx + 300, cy - 300);
+    await expect(mark).not.toHaveClass(/hover/);
+    expect(await cursorAt(cx, cy)).not.toBe('pointer');
+  }
+
+  test('@smoke the triad shows it can be clicked: a caret at rest; a highlight, a hand and its name under the pointer', async ({ pro: page }) => {
+    await triadAffordance(page, 'axes-open-3d');
+  });
+
+  test('@smoke the plane triad shows it the same way', async ({ page }) => {
+    await page.goto('/app/basic?e2e=1');
+    await page.waitForFunction(() => !!window.__stabileo, null, { timeout: 45_000 });
+    await triadAffordance(page, 'axes-open-2d');
   });
 
   test('@smoke Settings links to the axes picker', async ({ pro: page }) => {
@@ -158,7 +211,7 @@ if (BUILD_FEATURES.globalAxes) test.describe('Global axes enabled', () => {
     await base.press('Tab');
     await page.getByTestId('grid-heights').fill('3; 4');
     await page.getByTestId('grid-generate-levels').click();
-    const height = (i: number) => page.getByTestId('grid-level-N' + i).locator('input').nth(1);
+    const height = (i: number) => page.getByTestId('storey-z-N' + i);
     await expect(height(0)).toHaveValue(/^2(?:[.,]0+)?$/);
     await expect(height(1)).toHaveValue(/^-1(?:[.,]0+)?$/);
     await expect(height(2)).toHaveValue(/^-5(?:[.,]0+)?$/);
@@ -179,9 +232,9 @@ if (BUILD_FEATURES.globalAxes) test.describe('Global axes enabled', () => {
     await page.getByTestId('pr-cmd-grid').click();
     await page.getByTestId('grid-heights').fill('3; 3');
     await page.getByTestId('grid-generate-levels').click();
-    await expect(page.getByTestId('grid-level-N0').locator('input').nth(1)).toHaveValue(/^0/);
-    await expect(page.getByTestId('grid-level-N1').locator('input').nth(1)).toHaveValue(/^-3/);
-    await expect(page.getByTestId('grid-level-N2').locator('input').nth(1)).toHaveValue(/^-6/);
+    await expect(page.getByTestId('storey-z-N0')).toHaveValue(/^0/);
+    await expect(page.getByTestId('storey-z-N1')).toHaveValue(/^-3/);
+    await expect(page.getByTestId('storey-z-N2')).toHaveValue(/^-6/);
   });
 });
 

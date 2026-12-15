@@ -95,6 +95,16 @@ export function masonryWallChecks(): MasonryWallCheck[] {
   return out;
 }
 
+/** A wall's masonry stated with the design form's defaults: zone 3, nothing above, restrained at three edges or more, 20×20 tie columns and beams with 4 Ø10 and Ø6 ties. */
+export function defaultMasonryChoice(kind: MasonryChoice['kind'], unit: MasonryChoice['unit'], mortar: NonNullable<MasonryChoice['mortar']>): MasonryChoice {
+  const tie = { b: 0.2, h: 0.2, bars: 4, barDia: 10, fy: 420, tieDia: 6, sNormal: 0.2, sCritical: 0.1 };
+  return {
+    kind, unit, mortar, zone: 3, storiesAbove: 0, edges: 'threeOrMore',
+    ...(kind !== 'reforzada' ? { column: { ...tie }, beam: { ...tie } } : {}),
+    ...(kind === 'armada' ? { joint: { bars: 2, barDia: 6, spacing: 0.4 } } : {}),
+  };
+}
+
 export function setMasonryChoice(key: string, c: MasonryChoice | null): void {
   const masonry = { ...(specialElements().masonry ?? {}) };
   if (c) masonry[key] = c; else delete masonry[key];

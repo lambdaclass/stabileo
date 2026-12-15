@@ -338,7 +338,7 @@ export function runFootingDesign(given: RunFootingDesignInput): RunFootingDesign
     const bal = strapped.balanced.find((x) => x.footingId === f.id);
     if (bal) a.push(msg(bal.h !== undefined ? 'footing.assumption.balancedProp' : 'footing.assumption.balanced', { footing: f.name, e: +bal.e.toFixed(2), m: +bal.m.toFixed(1), h: +(bal.h ?? 0).toFixed(1) }));
     const refused = strapped.refused.find((x) => x.footingId === f.id);
-    if (refused) u.push(msg(refused.reason === 'noPartner' ? 'footing.run.strapNoPartner' : 'footing.run.strapNotToward', { footing: f.name }));
+    if (refused) u.push(msg(refused.reason === 'coupledGeometry' ? 'footing.run.strapGeometry' : refused.reason === 'noPartner' ? 'footing.run.strapNoPartner' : 'footing.run.strapNotToward', { footing: f.name }));
     return { assumptions: a, unsupported: u };
   };
   const outcomes: FootingDesignOutcome[] = [];
@@ -490,6 +490,11 @@ export function runFootingDesign(given: RunFootingDesignInput): RunFootingDesign
       const list = unverifiedByLevel.get(level);
       if (list) list.push(record); else unverifiedByLevel.set(level, [record]);
     };
+
+    if (notes.unsupported.length) {
+      fail(null, 'footing.geometry');
+      continue;
+    }
 
     // ── Geometry ────────────────────────────────────────────────
     const geometryIssues = validateFooting(f).filter((i) => i.severity === 'blocking');
