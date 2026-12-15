@@ -93,7 +93,7 @@ export function shortDetail(message: string | undefined, apiKey = ''): string | 
 }
 
 export interface LlmProvider {
-  complete(apiKey: string, req: LlmRequest): Promise<LlmResponse>;
+  complete(apiKey: string, req: LlmRequest, serviceUrl?: string): Promise<LlmResponse>;
 }
 
 export function withoutKey(err: unknown, apiKey: string): unknown {

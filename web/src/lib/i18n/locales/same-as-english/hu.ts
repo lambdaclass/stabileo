@@ -13,6 +13,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "admin.metrics.v.mode.pro",
   "admin.mkt.google",
   "admin.mkt.meta",
+  "admin.settings.secAi",
   "admin.signIn.google",
   "adv.failed",
   "adv.name.modal",
@@ -22,6 +23,8 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "adv.ssiJ",
   "advanced.buckling",
   "ai.risk",
+  "ai.service.using",
+  "ai.source.stabileo",
   "ai.sum.bld.sep",
   "ai.title",
   "analysisRules.pdelta",
@@ -445,4 +448,5 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'bridge.plan.r',
   'bridge.rebar.xlsx',
   'admin.nav.autoresearch',
+  'admin.aiPage.title',
 ];

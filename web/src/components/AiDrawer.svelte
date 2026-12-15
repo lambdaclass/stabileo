@@ -3,6 +3,9 @@
   import { resultsStore, modelStore, uiStore, historyStore } from '../lib/store';
   import { t, tp, i18n } from '../lib/i18n';
   import { aiKeys } from '../lib/ai/keys.svelte';
+  import { aiService, formatBalance } from '../lib/ai/service.svelte';
+  import { modelName } from '../lib/ai/keys.svelte';
+  import { authStore } from '../lib/store/auth.svelte';
   import AiKeySettings from './AiKeySettings.svelte';
   import { aiBackendConfigured, reviewModel, buildArtifact, buildModel, buildModelContext, type ReviewModelResponse, type ReviewFinding, type BuildModelResponse, type ConversationMessage, type SolverDiagnosticMsg } from '../lib/ai/client';
   import { runGlobalSolve } from '../lib/engine/live-calc';
@@ -27,7 +30,11 @@
 
   const aiEnabled = $derived(aiKeys.active !== null || aiBackendConfigured);
   let showKeySettings = $state(false);
-  const PROVIDER_ACCOUNT = { anthropic: 'Anthropic', openai: 'OpenAI' } as const;
+  $effect(() => {
+    if (authStore.aiServiceEnabled && authStore.isAuthenticated) void aiService.refresh();
+    else aiService.account = null;
+  });
+  const PROVIDER_ACCOUNT = { anthropic: 'Anthropic', openai: 'OpenAI', openrouter: 'OpenRouter' } as const;
 
   type AiTab = 'review' | 'explain' | 'query' | 'build';
   let activeTab = $state<AiTab>('build');
@@ -889,7 +896,9 @@
   {#if aiKeys.active && !showKeySettings}
     <div class="ai-key-bar" data-testid="ai-key-bar">
       <span class="ai-key-mark" aria-hidden="true"></span>
-      <span class="ai-key-bar-text">{tp('ai.key.using', { provider: PROVIDER_ACCOUNT[aiKeys.active.provider] })}</span>
+      <span class="ai-key-bar-text" data-testid="ai-key-bar-text">{aiKeys.active.service
+        ? tp('ai.service.using', { provider: modelName(aiKeys.active.model ?? ''), amount: formatBalance(aiService.account?.balance_micros ?? 0, i18n.locale) })
+        : tp('ai.key.using', { provider: PROVIDER_ACCOUNT[aiKeys.active.provider] })}</span>
       <button class="ai-key-manage" data-testid="ai-key-manage" disabled={!!pendingDraft || buildLoading} onclick={() => (showKeySettings = true)}>{t('ai.key.manage')}</button>
     </div>
   {/if}
