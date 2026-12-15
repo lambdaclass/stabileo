@@ -27,7 +27,9 @@ defmodule StabileoRepo.FeaturesTest do
         {"cloud_projects_enabled", :cloud_projects_enabled?, :set_cloud_projects_enabled},
         {"save_requires_account", :save_requires_account?, :set_save_requires_account},
         {"assignments_enabled", :assignments_enabled?, :set_assignments_enabled},
-        {"editor_requires_account", :editor_requires_account?, :set_editor_requires_account}
+        {"editor_requires_account", :editor_requires_account?, :set_editor_requires_account},
+        {"ai_service_enabled", :ai_service_enabled?, :set_ai_service_enabled},
+        {"ai_purchases_enabled", :ai_purchases_enabled?, :set_ai_purchases_enabled}
       ] do
     test "#{flag} starts off and persists both ways" do
       refute Repo.get_by(SystemSetting, key: unquote(flag))
@@ -50,6 +52,31 @@ defmodule StabileoRepo.FeaturesTest do
     assert_raise FunctionClauseError, fn -> Features.set_cloud_projects_limit(0) end
     {:ok, _} = SystemSettings.set("cloud_projects_limit", %{"value" => 500})
     assert Features.cloud_projects_limit() == 1
+  end
+
+  test "the AI margin is 50 and the starting balance 0 until set, and they only take their ranges" do
+    assert Features.ai_margin_percent() == 50
+    assert Features.ai_signup_grant_micros() == 0
+
+    {:ok, _} = Features.set_ai_margin_percent(0)
+    assert Features.ai_margin_percent() == 0
+
+    {:ok, _} = Features.set_ai_margin_percent(25)
+    {:ok, _} = Features.set_ai_signup_grant_micros(1_000_000)
+    assert Features.ai_margin_percent() == 25
+    assert Features.ai_signup_grant_micros() == 1_000_000
+
+    assert_raise FunctionClauseError, fn -> Features.set_ai_margin_percent(501) end
+    assert_raise FunctionClauseError, fn -> Features.set_ai_signup_grant_micros(-1) end
+
+    {:ok, _} = SystemSettings.set("ai_margin_percent", %{"value" => 9_000})
+    assert Features.ai_margin_percent() == 50
+
+    {:ok, _} = SystemSettings.set("ai_margin_percent", %{"value" => "30"})
+    assert Features.ai_margin_percent() == 50
+
+    {:ok, _} = SystemSettings.set("ai_signup_grant_micros", %{"value" => -5})
+    assert Features.ai_signup_grant_micros() == 0
   end
 
   test "a malformed value reads as off" do
