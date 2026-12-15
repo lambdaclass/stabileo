@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { bootPro, loadModel, designAll, solveModel, PRO_URL } from './fixtures';
+import { bootPro, loadModel, designAll, solveModel, PRO_URL, addTab, switchToTab } from './fixtures';
 
 /**
  * The design switch as a behaviour, not a hidden stage (`uiStore.designInPro`, off by default).
@@ -71,13 +71,13 @@ test('@slow a restored tab cannot bring the verification colouring back while de
   await expect.poll(() => page.evaluate(() => window.__stabileo.diagramType())).toBe('verification');
 
   // A second tab keeps the first one's state, verification colouring included.
-  await page.locator('.tab-bar .tab-add').click();
-  await expect(page.locator('.tab-bar .tab')).toHaveCount(2);
+  await addTab(page);
+  await expect(page.getByTestId('tab-switcher')).toHaveAttribute('data-count', '2');
   await page.getByTestId('pro-settings').click();
   await page.getByTestId('cfg-design-in-pro').uncheck();
   await expect(page.getByTestId('pr-stage-design')).toHaveCount(0);
 
-  await page.locator('.tab-bar .tab').first().click();
+  await switchToTab(page, 0);
   await expect.poll(() => page.evaluate(() => window.__stabileo.diagramType())).toBe('none');
   await page.context().close();
 });

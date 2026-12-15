@@ -1,10 +1,12 @@
+import { RESULT_CHANGES } from '../../provenance/full-registry';
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { findPost } from '..';
 import hu from '../translations/hu/safety-advisories';
-import notice from '../../provenance/result-changes/concentrated-live-actions.json';
 import { buildPublicLocales } from '../../i18n/offered-research';
 import type { PublicLocale } from '../../i18n/store.svelte';
+
+const notice = RESULT_CHANGES.changes.find(change => change.id === 'concentrated-live-actions')!;
 
 const document = (path: string) => readFileSync(new URL(`../../../../../docs/${path}`, import.meta.url), 'utf8');
 const advisoryId = 'SA-2026-083';
@@ -17,7 +19,15 @@ const locales: [PublicLocale, string, string][] = [
   ['fr', 'Élevée', 'Corrigé dans 0.6.2'],
   ['tr', 'Yüksek', '0.6.2 sürümünde düzeltildi'],
   ['hu', 'Magas', 'Javítva a 0.6.2 verzióban'],
+  ['it', 'Alta', 'Risolto nella 0.6.2'],
   ['zh', '高', '已在 0.6.2 中修复'],
+  ['nl', 'Hoog', 'Verholpen in 0.6.2'],
+  ['ru', 'Высокая', 'Исправлено в 0.6.2'],
+  ['id', 'Tinggi', 'Diperbaiki di 0.6.2'],
+  ['ja', '高', '0.6.2 で修正済み'],
+  ['vi', 'Cao', 'Đã sửa trong 0.6.2'],
+  ['ko', '높음', '0.6.2에서 수정됨'],
+  ['pl', 'Wysoka', 'Poprawiono w 0.6.2'],
 ];
 
 it('#2207 covers every public advisory locale', () => {
@@ -32,7 +42,7 @@ it.each(locales)('#2207 %s lists the assigned advisory and manual review action'
   expect(rows).toHaveLength(1);
   expect(rows[0]!.slice(2)).toEqual([severity, status]);
   expect(rows[0]![1]).toBe(`${notice.explanation[locale]} (#2207).`);
-  expect(blocks.some(b => b.k === 'note' && b.t === `${advisoryId} — ${status}${locale === 'zh' ? '。' : '.'}`)).toBe(true);
+  expect(blocks.some(b => b.k === 'note' && b.t === `${advisoryId} — ${status}${(locale === 'zh' || locale === 'ja') ? '。' : '.'}`)).toBe(true);
   expect(blocks.some(b => b.k === 'ext' && b.label === advisoryId && b.href.endsWith(`/docs/advisories/${filename}`))).toBe(true);
   expect(notice.explanation[locale]).toContain(advisoryId);
   expect(notice.prs).toEqual([2236]);

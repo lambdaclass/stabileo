@@ -61,3 +61,19 @@ describe('loadsSignature', () => {
     }
   });
 });
+
+it.each(['member', 'shell'] as const)('known wrong result: #1927 distinct ordered %s positions invalidate load arrows', kind => {
+  const a = modelStore.addNode(0, 0, 1);
+  const b = modelStore.addNode(23, 0, 5);
+  if (kind === 'member') {
+    const e = modelStore.addElement(a, b, 'frame');
+    addLoads([{ type: 'distributed3d', data: { id: 0, elementId: e, qXI: 1, qXJ: 1, qYI: 0, qYJ: 0, qZI: 0, qZJ: 0, caseId: 1 } }]);
+  } else {
+    const q = modelStore.addQuad([a, b, modelStore.addNode(23, 2, 5), modelStore.addNode(0, 2, 1)], 1, 0.2);
+    addLoads([{ type: 'thermalQuad3d', data: { id: 0, quadId: q, dtUniform: 10, dtGradient: 0, caseId: 1 } }]);
+  }
+  const before = loadsSignature(false);
+  modelStore.updateNode(a, 0, 0, 12);
+  modelStore.updateNode(b, 3, 0, 5);
+  expect(loadsSignature(false)).not.toBe(before);
+});

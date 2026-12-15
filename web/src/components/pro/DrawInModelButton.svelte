@@ -79,9 +79,9 @@
   /* Armed reads as a state, not as a hover: the reader is IN this mode until
      they leave it, and the model is about to respond to their clicks. */
   .dim-btn.on {
-    background: var(--st-accent);
-    border-color: var(--st-accent);
-    color: #fff;
+    background: var(--st-accent-fill);
+    border-color: var(--st-accent-fill);
+    color: var(--st-text-on-accent);
   }
 
   .dim-btn:focus-visible { outline: 2px solid var(--st-focus); outline-offset: 2px; }

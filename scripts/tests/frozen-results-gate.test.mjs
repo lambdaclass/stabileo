@@ -53,7 +53,8 @@ test('an exact corpus cannot use a format bump to hide newly produced output', (
 test('removing frozen coverage requires an applicable declaration', () => {
   const snapshots = [{ file, base: { format: 1, values: { [path]: 1 } }, head: null }];
   assert.equal(run({}, {}, [], { snapshots }).ok, false);
-  assert.equal(run({}, {}, [entry], { snapshots }).ok, true);
+  assert.equal(run({}, {}, [entry], { snapshots }).ok, false);
+  assert.equal(run({}, {}, [{ ...entry, removedPaths: [path] }], { snapshots }).ok, true);
 });
 
 test('a new frozen case adds coverage without requiring a results entry', () => {

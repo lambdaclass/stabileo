@@ -1,0 +1,39 @@
+{
+  "id": "wall-base-cut",
+  "date": "2026-11-28",
+  "prs": [
+    2670
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "savedWallDesign"
+    ]
+  },
+  "title": {
+    "en": "Wall resultants at the base edge",
+    "es": "Esfuerzos de tabiques en el borde de base",
+    "pt": "Esforços de paredes na aresta da base",
+    "de": "Wandschnittgrößen an der Fußkante",
+    "fr": "Efforts des voiles au bord inférieur",
+    "tr": "Perde taban kenarındaki iç kuvvetler",
+    "hu": "Fal-igénybevételek az alsó élen",
+    "it": "Risultanti della parete sul bordo di base",
+    "zh": "墙底边缘的截面内力"
+  },
+  "explanation": {
+    "en": "Recheck tapered walls and triangular wall meshes. The former cut could use the width and lever arm of the top of a shell.",
+    "es": "Revise los tabiques de ancho variable y las mallas triangulares. El corte anterior podía usar el ancho y el brazo de la parte superior del elemento.",
+    "pt": "Verifique as paredes de largura variável e as malhas triangulares. O corte anterior podia usar a largura e o braço do topo do elemento.",
+    "de": "Prüfen Sie Wände mit veränderlicher Breite und Dreiecksnetzen erneut. Der Schnitt konnte Breite und Hebelarm am oberen Elementrand verwenden.",
+    "fr": "Vérifiez les voiles de largeur variable et les maillages triangulaires. La coupe pouvait utiliser la largeur et le bras de levier du haut de l’élément.",
+    "tr": "Değişken genişlikli ve üçgen ağlı perdeleri yeniden kontrol edin. Önceki kesit elemanın üst genişliğini ve moment kolunu kullanabiliyordu.",
+    "hu": "Ellenőrizze újra a változó szélességű és háromszöghálós falakat. A metszet korábban az elem tetejének szélességét és erőkarját használhatta.",
+    "it": "Ricontrollare le pareti rastremate e le mesh triangolari di parete. Il taglio precedente poteva usare la larghezza e il braccio della sommità di un guscio.",
+    "zh": "请复核变宽墙体及采用三角形网格的墙体。原截面可能使用单元顶部的宽度和力臂。"
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-wall-base-cut.md",
+    "heading": "Wall resultants at the base edge"
+  }
+}

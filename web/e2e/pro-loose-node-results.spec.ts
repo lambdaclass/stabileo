@@ -1,4 +1,4 @@
-import { test, expect, loadModel } from './fixtures';
+import { test, expect, loadModel, resultCmd } from './fixtures';
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -19,8 +19,7 @@ test('a stray node from the draw tool does not take the results away', async ({ 
 
   await page.getByTestId('pr-stage-analyse').click();
   await page.getByTestId('pr-cmd-solve').click();
-  const axial = page.getByTestId('pr-cmd-axial');
-  await expect(axial).toBeEnabled();
-  await axial.click();
+  await expect(page.getByTestId('pr-more-diagrams')).toBeEnabled();
+  await (await resultCmd(page, 'axial')).click();
   await expect.poll(() => page.evaluate(() => window.__stabileo.diagramMembers())).toBeGreaterThan(0);
 });

@@ -78,7 +78,6 @@ const LAND_U = 0.55;
 const sub = (a: P3, b: P3): P3 => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
 const len = (v: P3) => Math.hypot(v.x, v.y, v.z);
 const unit = (v: P3): P3 => { const l = len(v) || 1; return { x: v.x / l, y: v.y / l, z: v.z / l }; };
-const cross = (a: P3, b: P3): P3 => ({ x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x });
 
 function centroid(pts: readonly P3[]): P3 {
   const c = { x: 0, y: 0, z: 0 };
@@ -278,8 +277,36 @@ function stepFor(p: BuildPiece, start: number, end: number): BuildStep {
     return { key: p.key, start, end, origin: o, dir: unit(sub(e, o)), kind: 'member', top: Math.max(p.a.z, p.b.z) };
   }
   const c = centroid(p.pts);
-  const nrm = p.pts.length >= 3 ? unit(cross(sub(p.pts[1]!, p.pts[0]!), sub(p.pts[2]!, p.pts[0]!))) : { x: 0, y: 0, z: 1 };
+  const n = newell(p.pts);
+  const nrm = len(n) > 1e-12 ? unit(n) : { x: 0, y: 0, z: 1 };
   return { key: p.key, start, end, origin: c, dir: nrm, kind: 'shell', top: Math.max(...p.pts.map((q) => q.z)) };
+}
+
+function newell(pts: readonly P3[]): P3 {
+  const n = { x: 0, y: 0, z: 0 };
+  pts.forEach((a, i) => {
+    const b = pts[(i + 1) % pts.length]!;
+    n.x += (a.y - b.y) * (a.z + b.z);
+    n.y += (a.z - b.z) * (a.x + b.x);
+    n.z += (a.x - b.x) * (a.y + b.y);
+  });
+  return n;
+}
+
+/**
+ * The turn of something drawn over several pieces (a slab's outline, a flight's steps): it grows
+ * in the plane of `outline` from when the first of them starts until the last is in place. Null
+ * when none of them goes up.
+ */
+export function spanStep(key: string, parts: ReadonlyArray<BuildStep | undefined>, outline: readonly P3[]): BuildStep | null {
+  const turns = parts.filter((s): s is BuildStep => s !== undefined);
+  if (turns.length === 0 || outline.length === 0) return null;
+  const step = stepFor({ key, kind: 'shell', pts: [...outline], nodes: [] }, Math.min(...turns.map((s) => s.start)), Math.max(...turns.map((s) => s.end)));
+  if (turns.every((s) => s.outStart !== undefined && s.outEnd !== undefined)) {
+    step.outStart = Math.min(...turns.map((s) => s.outStart!));
+    step.outEnd = Math.max(...turns.map((s) => s.outEnd!));
+  }
+  return step;
 }
 
 /** How far a piece has grown at time `t`, 0 to 1, eased so it settles into place. */

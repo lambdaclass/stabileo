@@ -96,7 +96,7 @@
         {#each failing as m (m.id)}<tr><td>{t(`seisDes.kind.${m.kind}`)} {m.id}</td><td class="num">{m.shear ? `${m.shear.ve.toFixed(0)} / ${m.shear.phiVn.toFixed(0)}` : '—'}</td><td>{m.issues.map((k) => t(k)).join(' · ')}</td></tr>{/each}
       </tbody></table>{/if}
       {#if badJoints.length}<table class="se-t" data-testid="seismic-joints"><thead><tr><th>{t('seisDes.joint')}</th><th>ΣMc / 1,2ΣMb</th><th>Vj / φVn</th></tr></thead><tbody>
-        {#each badJoints as j (`${j.nodeId}-${j.direction}`)}<tr><td>N{j.nodeId} {j.direction}</td><td class="num" class:bad={!j.strongColumn.ok}>{j.strongColumn.roof ? t('seisDes.roof') : `${j.strongColumn.sumColumns.toFixed(0)} / ${j.strongColumn.required.toFixed(0)}`}</td><td class="num" class:bad={j.shear.utilization > 1}>{j.shear.vj.toFixed(0)} / {j.shear.phiVn.toFixed(0)} ({fmt(j.shear.utilization)})</td></tr>{/each}
+        {#each badJoints as j (`${j.nodeId}-${j.direction}`)}<tr><td>N{j.nodeId} {j.direction}</td>{#if j.missingColumns}<td colspan="2" class="bad">{t('seisDes.issue.jointUnassessed')} {j.missingColumns.map(id => '#' + id).join(', ')}</td>{:else}<td class="num" class:bad={!j.strongColumn.ok}>{j.strongColumn.roof ? t('seisDes.roof') : `${j.strongColumn.sumColumns.toFixed(0)} / ${j.strongColumn.required.toFixed(0)}`}</td><td class="num" class:bad={j.shear.utilization > 1}>{j.shear.vj.toFixed(0)} / {j.shear.phiVn.toFixed(0)} ({fmt(j.shear.utilization)})</td>{/if}</tr>{/each}
       </tbody></table><Hint text={t('seisDes.jointsHint')} />{/if}
     {/if}
   </section>

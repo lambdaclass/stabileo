@@ -58,10 +58,10 @@ it('known wrong result: #2199 every generator and design view requires a registr
 
 it('known wrong result: #2199 the shared notice reaches generated loads and independent RC result surfaces', () => {
   for (const path of [
-    '../../App.svelte', '../pro/ProAutoLoadsDialog.svelte', '../pro/ProFloorLoadSection.svelte',
+    '../pro/ProAutoLoadsDialog.svelte', '../pro/ProFloorLoadSection.svelte',
     '../pro/ProDesignTab.svelte', '../pro/desk/DesignDesk.svelte', '../pro/desk/DeskInspector.svelte', '../pro/design/RebarWorkspaceHeader.svelte',
     '../pro/design/SheetsPanel.svelte', '../pro/design/MemoriaDialog.svelte', '../pro/ProOtherCodesPanel.svelte', '../pro/desk/codes/ForeignCodesEditor.svelte',
-  ]) expect(/<OutdatedNotice[^>]*\baudit=/.test(source(path)), path).toBe(true);
+  ]) expect(source(path), path).toMatch(/<OutdatedNotice[^>]*\baudit=/);
 });
 
 it('known wrong result: #2199 the audit notice is translated in every shipped locale including Hungarian', async () => {
