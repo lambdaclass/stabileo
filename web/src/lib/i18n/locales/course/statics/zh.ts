@@ -1,7 +1,7 @@
 import type { Translations } from '../../../types';
 
 const words: Translations = {
-  "course.statics.gh.what": "超静定次数 GH 统计多出多少个力：未知反力与杆件内力数减去可用的平衡方程数。GH = 0 且结构几何不变时，静力学即足够；GH > 0 时需要 GH 个协调方程。仅凭计数并不能证明结构稳定。",
+  "course.statics.gh.what": "超静定次数 GH 统计多出多少个力：未知反力与杆件内力数减去可用的平衡方程数。若结构几何不变，GH = 0 时静力学即足够，GH > 0 时需要 GH 个协调方程。仅凭计数并不能证明结构稳定。",
   "course.statics.gh.legend.frame": "m = {m} 根杆件，r = {r} 个反力（一个弹簧计作一个反力），n = {n} 个结点，每个有三个方程 (ΣFx, ΣFz, ΣM)，c = {c} 个由中间铰释放的条件。",
   "course.statics.gh.legend.truss": "m = {mb} 根杆件，r = {r} 个反力，n = {nb} 个结点。在桁架中每个结点给出两个方程 (ΣFx, ΣFz)，因为所有力都通过该结点。",
   "course.statics.gh.legend.mixed": "m = {m} 根框架杆件，m_b = {mb} 根二力杆（二力杆只有一个未知量，即其轴力），r = {r} 个反力，n = {n} 个有三个方程的结点，n_b = {nb} 个仅有二力杆汇交、有两个方程的结点，c = {c} 个铰条件。",
@@ -15,7 +15,7 @@ const words: Translations = {
   "course.statics.gh.verdict.iso": "计数得 GH = 0：未知量与平衡方程一样多。若结构几何不变，则为静定，平衡即可求出所有反力和内力；三个平行的可动铰支座等支座给出 GH = 0，但仍是机构。",
   "course.statics.gh.verdict.hyper": "该结构为 {g} 次超静定：未知量比平衡方程多 {g} 个。",
   "course.statics.gh.verdict.hypo": "该结构不稳定 (GH = {g})：约束不足，是机构。",
-  "course.statics.gh.redundants": "对于力法，GH = {g} 就是多余未知力 X_i 的个数：恰好解除 {g} 个支座或内力，得到静定基本结构。",
+  "course.statics.gh.redundants": "对于力法，GH = {g} 就是多余未知力 X_i 的个数：恰好解除 {g} 个独立的支座反力或内力标量分量，得到静定基本结构。",
   "course.statics.gh.necessary": "该计数是必要条件而非充分条件：GH ≥ 0 的结构若约束布置不当（三个平行的可动铰支座、三个铰共线），仍可能是机构。几何组成分析可对此校核。",
   "course.statics.gh.dsm": "刚度法与超静定次数无关：其未知量是结点位移。",
   "course.statics.err.count": "您的释放共计 {chosen} 个未知量，而 GH = {gh}：基本结构恰好需要 {gh} 个。少了仍为超静定；多了则成为机构。",
@@ -70,8 +70,8 @@ const words: Translations = {
   "course.statics.fm.s5.axialAll": "仅在部分行中保留轴向项在此不够：混合矩阵将不是正定的，也就不是柔度矩阵。所有系数都保留轴向项。",
   "course.statics.fm.s9.axialOff": "不计轴向变形时，结构比包含该项的刚度法更刚。最大差异为 {d}，占最大内力的 {pct}：这就是您略去的轴向项的贡献。",
   "course.statics.fm.s9.axialUnverified": "与刚度法的最大差异为 {d}，占最大内力的 {pct}。它可能来自您略去的轴向项，但没有采用相同假定的参考解可以校核，因此结果未经验证。",
-  "course.statics.fm.s9.rigidOk": "它与采用轴向刚性杆件求解的刚度法一致，该假定与您的选择相同。",
-  "course.statics.fm.s9.rigidBad": "它与采用轴向刚性杆件求解的刚度法不一致，该假定与您的选择相同：该解未经验证。",
+  "course.statics.fm.s9.rigidOk": "它与采用轴向刚性框架杆件求解的刚度法一致，该假定与您的选择相同。",
+  "course.statics.fm.s9.rigidBad": "它与采用轴向刚性框架杆件求解的刚度法不一致，该假定与您的选择相同：该解未经验证。",
   "course.statics.vw.choose": "在文档上方的「计算内容」下，选择所求的量（位移、转角、相对位移或相对转角）、节点及方向。您也可以在打开分步演示之前先在模型中选中一个节点。",
   "course.statics.vw.targetParams": "所计算的内容就是您在文档上方「计算内容」下的选择。",
   "course.statics.vw.target.dispAngle": "节点 {n} 沿与水平方向成 {a}° 的方向的位移，按单位荷载的指向度量。",

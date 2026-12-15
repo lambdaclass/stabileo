@@ -86,6 +86,16 @@ test.describe('a stored locale the app no longer offers', () => {
     const body = await page.getByTestId('conn-experimental-banner').innerText();
     expect(body.trim().length).toBeGreaterThan(20);
 
+    await expect(page.getByTestId('conn-sec-bolts').locator('.title')).toHaveText('Bolts');
+    await expect(page.getByTestId('conn-sec-welds').locator('.title')).toHaveText('Welds');
+
+    const leak = await page.evaluate(() => {
+      const root = document.querySelector('.conn-tab') ?? document.body;
+      const text = root.textContent ?? '';
+      return ['検定', '支圧', '利用率']
+        .filter((w) => text.includes(w));
+    });
+    expect(leak, `Japanese strings leaked: ${leak.join(', ')}`).toEqual([]);
     const panel = page.locator('.conn-tab');
     await expect(panel).toBeVisible();
     for (const key of ['conn.verify', 'conn.bearing', 'conn.utilization', 'conn.boltCheck', 'conn.weldCheck']) {
@@ -121,8 +131,7 @@ test.describe('the offered locales each hold the namespace on their own', () => 
       await pickGenerator(page, 'truss');
       await page.locator('[data-testid^="gen-profile-trigger-"]').first().click();
       await page.getByTestId('profile-search').fill('UPN 200');
-      await page.getByTestId('profile-option-UPN 200').hover();
-      await expect(page.getByTestId('profile-card')).toBeVisible();
+      await expect(page.getByTestId('profile-option-UPN 200')).toBeVisible();
 
       /*
        * The card is where a fallback would be visible: its labels and its basis badges are all
@@ -133,7 +142,7 @@ test.describe('the offered locales each hold the namespace on their own', () => 
        * es and pt the label must differ from English, and for en it must match. That covers the
        * fallback without pinning a translation this spec has no business pinning.
        */
-      const label = (await page.getByTestId('profile-prop-wz').innerText()).split('\n')[0];
+      const label = (await page.locator('[data-testid="profile-table-browser"] th', { hasText: /^\s*Wz/ }).getAttribute('title')) ?? '';
       expect(label.trim().length).toBeGreaterThan(3);
       if (locale === 'en') {
         expect(label).toMatch(/modulus/i);

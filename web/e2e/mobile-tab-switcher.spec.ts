@@ -23,8 +23,8 @@ async function headerOverflow(page: Page) {
 }
 
 async function addTab(page: Page) {
-  await page.getByTestId('tab-switcher').tap();
-  await page.getByTestId('tab-switcher-new').tap();
+  await page.getByTestId('tab-switcher').click();
+  await page.getByTestId('tab-switcher-new').click();
   await expect(page.getByTestId('tab-switcher-panel')).toHaveCount(0);
 }
 
@@ -121,8 +121,8 @@ for (const width of [360, 390]) {
       expect(await page.evaluate(() => window.__stabileo.nodeCount())).toBe(0);
 
       await page.setViewportSize({ width: 1280, height: 800 });
-      await expect(page.locator('.tab-bar .tab')).toHaveCount(3);
-      await expect(trigger).toHaveCount(0);
+      await expect(trigger).toHaveAttribute('data-count', '3');
+      await expect(page.locator('.mts.desk')).toHaveCount(1);
     });
   });
 }
@@ -130,25 +130,24 @@ for (const width of [360, 390]) {
 test.describe('@smoke PRO tabs on a 360 px phone', () => {
   test.use({ viewport: { width: 360, height: 800 }, hasTouch: true, isMobile: true });
 
-  test('the save status moves into the dropdown and the header still fits', async ({ page }) => {
+  test('each tab says its mode, the header shows no save status, and still fits', async ({ page }) => {
     await page.goto('/app/pro?e2e=1');
     await page.waitForFunction(() => !!window.__stabileo, null, { timeout: 30_000 });
     await page.evaluate(async () => { await window.__stabileoActions.loadExample('3d-portal-frame'); });
     const trigger = page.getByTestId('tab-switcher');
-    await expect(trigger.locator('.mts-save')).toHaveAttribute('data-state', 'changed');
-    await expect(page.locator('.header-actions [data-testid=pro-save-status]')).toHaveCount(0);
+    await expect(trigger).toHaveAttribute('data-mode', 'PRO');
+    await expect(trigger.locator('.mts-badge')).toHaveText('PRO');
+    await expect(page.getByTestId('pro-save-status')).toHaveCount(0);
     const fit = await headerOverflow(page);
     expect(fit.leftmost).toBeGreaterThanOrEqual(0);
     expect(fit.header, 'header scrolls sideways').toBeLessThanOrEqual(0);
     expect(fit.rightmost, 'a header control ends past the edge').toBeLessThanOrEqual(fit.width);
 
+    await addTab(page);
+    await page.locator('.mode-select-mobile').selectOption('plane');
     await trigger.tap();
-    const status = page.getByTestId('tab-switcher-panel').getByTestId('pro-save-status');
-    await expect(status).toBeVisible();
-    await expect(status).toContainText(/\S/);
-    await status.tap();
-    await expect(page.getByTestId('tab-switcher-panel')).toHaveCount(0);
-    await expect(trigger.locator('.mts-save')).toHaveAttribute('data-state', /saved|degraded/, { timeout: 30_000 });
+    const modes = page.getByTestId('tab-switcher-row').getByTestId('tab-switcher-mode');
+    await expect(modes).toHaveText(['PRO', '2D']);
   });
 });
 
@@ -178,15 +177,39 @@ test.describe('@smoke tabs on a short desktop window', () => {
     for (const enabled of [true, false]) {
       await session.send('Emulation.setTouchEmulationEnabled', { enabled });
       await expect.poll(() => page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(enabled);
-      await expect(page.getByTestId('tab-switcher')).toHaveCount(enabled ? 1 : 0);
+      await expect(page.getByTestId('tab-switcher')).toHaveCount(1);
+      await expect(page.locator('.mts.desk')).toHaveCount(enabled ? 0 : 1);
       expect(page.viewportSize()).toEqual({ width: 844, height: 390 });
     }
   });
+});
 
-  test('keeps the strip for a mouse', async ({ page }) => {
+test.describe('@smoke tabs on a desktop', () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test('one dropdown in the title bar: the list opens under it with each tab\'s mode', async ({ page }) => {
     await page.goto('/app/basic?e2e=1');
     await page.waitForFunction(() => !!window.__stabileo, null, { timeout: 30_000 });
-    await expect(page.locator('.tab-bar')).toBeVisible();
-    await expect(page.getByTestId('tab-switcher')).toHaveCount(0);
+    const trigger = page.getByTestId('tab-switcher');
+    await expect(page.locator('.mts.desk')).toHaveCount(1);
+    await expect(trigger.locator('.mts-badge')).toHaveText('2D');
+    expect((await trigger.boundingBox())!.height).toBeLessThanOrEqual(34);
+
+    await addTab(page);
+    await page.getByTestId('ws-space').click();
+    await trigger.click();
+    const panel = page.getByTestId('tab-switcher-panel');
+    const t = (await trigger.boundingBox())!, p = (await panel.boundingBox())!;
+    expect(Math.abs(p.x - t.x), 'the list hangs from the trigger').toBeLessThanOrEqual(2);
+    expect(p.width).toBeLessThan(600);
+    await expect(panel.getByTestId('tab-switcher-mode')).toHaveText(['2D', '3D']);
+
+    await panel.getByTestId('tab-switcher-row').nth(1).getByTestId('tab-switcher-rename').click();
+    const input = panel.getByTestId('tab-switcher-input');
+    await expect(input).toBeFocused();
+    await input.fill('Space frame');
+    await input.press('Enter');
+    await page.keyboard.press('Escape');
+    await expect(trigger.locator('.mts-name')).toHaveText('Space frame');
   });
 });

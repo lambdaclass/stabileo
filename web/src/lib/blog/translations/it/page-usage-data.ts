@@ -30,7 +30,7 @@ const body: StandingPage['i18n']['en'] = {
       "items": [
         "Geometria, carichi, sezioni o qualsiasi valore dei tuoi modelli.",
         "I nomi dei tuoi progetti o file.",
-        "Il tuo nome, la tua e-mail o il tuo indirizzo IP insieme agli eventi."
+        "Nome, e-mail o indirizzo IP negli eventi anonimi di utilizzo degli strumenti. Per la comunicazione a Meta del primo salvataggio con consenso pubblicitario, consulta l’informativa sulla privacy."
       ]
     },
     {

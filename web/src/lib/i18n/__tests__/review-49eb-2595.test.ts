@@ -1,3 +1,4 @@
+import { articleStrings } from '../../../components/research/grossman2026/article';
 import { expect, it } from 'vitest';
 import { hubTranslations } from '../../../components/tools/hub-i18n';
 import { RESEARCH_DICTIONARIES, STRINGS } from '../../../components/research/i18n';
@@ -44,8 +45,8 @@ it.each([
 
 it.each([
   ['it', feher.it.halfShort, /prima metà della lunghezza d’arco/i],
-  ['it', feher.it.startLost, /solutore non è riuscito a verificare un arco iniziale stabile.*Θ = 1, Δ = 0.*percorso non viene mostrato.*q più basso/],
-  ['it', STRINGS.it.springsFoamComparison, /0,003.*margine.*0,002/],
+  ['it', feher.it.startLost, /solutore.*ramo iniziale.*possibile.*scatto/i],
+  ['it', articleStrings(STRINGS.it, 'it').springsFoamComparison, /margine di confronto di 0,003.*incertezza di digitalizzazione ±0,002/],
   ['it', STRINGS.it.formMethod, /forza assiale di trazione divisa per la lunghezza/],
   ['it', hubTranslations.it['tools.topic.beams.lead'], /travature reticolari.*sforzi assiali.*spostamenti nodali/],
 ] as const)('known wrong result: #2595 — %s describes the tool output %s', (_, text, condition) => {
@@ -53,12 +54,19 @@ it.each([
 });
 
 it.each(Object.entries(RESEARCH_DICTIONARIES))('known wrong result: #2595 — %s distinguishes the Fig. 5 comparison margin and reading uncertainty', (locale, copy) => {
+  const text = articleStrings(copy, locale).springsFoamComparison;
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 3 });
   const margin = number.format(0.003);
   const uncertainty = '±' + number.format(0.002);
-  expect(copy.springsFoamComparison).toContain(margin);
-  expect(copy.springsFoamComparison.slice(copy.springsFoamComparison.indexOf(margin) + margin.length)).toContain(uncertainty);
+  expect(text).toContain(margin);
+  expect(text.slice(text.indexOf(margin) + margin.length)).toContain(uncertainty);
   expect(copy.springsNoReference).toContain(uncertainty);
+});
+
+it.each(Object.entries(RESEARCH_DICTIONARIES))('known wrong result: #2613 — %s publishes the comparison allowance alongside the Fig. 5 reading uncertainty', (locale, copy) => {
+  const fmt = new Intl.NumberFormat(locale);
+  expect(copy.springsNoReference).toContain('±' + fmt.format(0.002));
+  expect(copy.springsNoReference).toContain('±' + fmt.format(0.003));
 });
 
 it.each(Object.entries(cqc))('known wrong result: #2595 — %s includes the native acceptance boundary', (_, strings) => {
@@ -82,14 +90,14 @@ it.each([
 });
 
 it('known wrong result: #2595 — certificate excerpt limits reconstruction to supported frames', () => {
-  expect(findPost('end-to-end-certificates')!.i18n.it!.excerpt).toContain('i modelli di telaio supportati');
+  expect(findPost('end-to-end-certificates')!.i18n.it!.excerpt).toContain('i modelli supportati di telai e reticoli');
 });
 
 it.each([
   ['cirsoc301-member-checks', 'aste compresse con elementi di sezione snelli'],
   ['plastic-collapse-corrected', 'la plastica 3D rifiuta vincoli interni'],
   ['provided-torsion-stirrups', 'providedDepth riporta l’altezza utile calcolata dalle posizioni'],
-  ['snow-companion-basis', 'neve è un’azione di accompagnamento'],
+  ['snow-companion-basis', 'quando la neve è l’azione di accompagnamento'],
   ['snow-combination-validation', 'neve è un’azione di accompagnamento'],
 ] as const)('known wrong result: #2595 — %s identifies the affected input', (id, expected) => {
   expect(notices[id].explanation).toContain(expected);

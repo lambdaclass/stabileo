@@ -34,7 +34,7 @@ export const hu: Strings = {
   rows: {
     'order-mu-a': 'µ_A hálókonvergencia-rendje, |p − 2|',
     'order-mu-star': 'µ* hálókonvergencia-rendje, |p − 2|',
-    'order-shallow-omega': 'A lapos ív sajátfrekvenciája, |p − 2|',
+    'order-shallow-omega': 'A sajátfrekvencia hálókonvergencia-rendjének hibája, |p − 2|',
     'asymmetric-first': 'Az instabilitások sorrendje, µ*/µ_A',
     'symmetric-protocol': 'Szimmetrikus felengedés kezdeti zavar nélkül, legnagyobb |θ| (rad)',
     'slow-amplifies': 'Lassú felengedés kezdeti zavarral, 1/min(A)',
@@ -158,7 +158,7 @@ export const hu: Strings = {
   seed: 'Csíra θ₀',
   alpha: 'Befogási szög α',
   protocol: 'Protokoll',
-  protocols: { both: 'Mindkét befogás, csírával', one: 'Egy befogás' },
+  protocols: { both: 'Mindkét befogás', one: 'Egy befogás' },
   backToPaper: 'Vissza a visszajátszás beállításához',
   run: 'Újraszámolás élőben', stop: 'Leállítás', restart: 'Újraindítás',
   computing: 'Számítás a Stabileóval… (statika, majd dinamika)',

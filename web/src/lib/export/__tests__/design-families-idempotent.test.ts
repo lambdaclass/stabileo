@@ -13,16 +13,17 @@ describe('the global command is the individual commands', () => {
     await ready('pro-edificio-7p');
     // Two runs of ~20 s each, with a turn between them: back to back they were one 43 s
     // synchronous stretch, past the worker's 60 s RPC budget on a CI runner.
-    await designFamiliesWithWorkerYields(['column', 'beam', 'slab', 'wall'], { maxRunMs: 180_000 });
+    const ids = () => (modelStore.model.detailing?.assemblies ?? []).flatMap((a) => a.bars.map((b) => b.id)).sort();
+    expect((await designFamiliesWithWorkerYields(['column', 'beam', 'slab', 'wall'], { maxRunMs: 180_000 })).ok).toBe(true);
     expect(verificationStore.runSummary).toMatchObject({ aborted: false, notReached: 0 });
-    const first = (modelStore.model.detailing?.assemblies ?? []).flatMap((a) => a.bars);
-    await designFamiliesWithWorkerYields(['column', 'beam', 'slab', 'wall'], { maxRunMs: 180_000 });
+    const first = ids();
+    expect((await designFamiliesWithWorkerYields(['column', 'beam', 'slab', 'wall'], { maxRunMs: 180_000 })).ok).toBe(true);
     expect(verificationStore.runSummary).toMatchObject({ aborted: false, notReached: 0 });
-    const second = (modelStore.model.detailing?.assemblies ?? []).flatMap((a) => a.bars);
+    const second = ids();
 
+    expect(first.length).toBeGreaterThan(0);
     expect(second.length).toBe(first.length);
     // Ids are stable, so a repeat cannot append a second copy under new names either.
-    expect(second.map((b) => b.id).sort()).toEqual(first.map((b) => b.id).sort());
+    expect(second).toEqual(first);
   }, 600_000);
 });
-

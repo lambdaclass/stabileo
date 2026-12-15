@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-const CSS = read('../../../components/landing/landing.css') + read('../../../styles/tokens.css');
+const CSS = read('../../../components/site/public-base.css') + read('../../../components/landing/landing.css') + read('../../../styles/tokens.css');
 
 function block(selector: string): Record<string, string> {
   const out: Record<string, string> = {};

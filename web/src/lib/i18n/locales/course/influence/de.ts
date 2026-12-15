@@ -140,7 +140,7 @@ const words: Translations = {
   'course.influence.doc.ord.title': 'Ordinaten der Linie',
   'course.influence.doc.ord.intro': 'Die Tabelle gibt die Ordinaten in den Knoten und beiderseits des Schnitts an (− mit der Last knapp davor, + knapp dahinter).',
   'course.influence.doc.ord.member': 'Stab',
-  'course.influence.doc.ord.jump': 'Im Schnitt springt die Linie: Sie beträgt {left} mit der Last knapp davor und {right} knapp dahinter. Der Sprung ist die Einheitslast, die von einer Seite des Schnitts auf die andere wechselt.',
+  'course.influence.doc.ord.jump': 'Im Schnitt springt die Linie: Sie beträgt {left} mit der Last knapp davor und {right} knapp dahinter. Der Sprung entsteht, wenn die Einheitslast von einer Seite des Schnitts auf die andere wechselt; seine Größe ist ihre Komponente längs der Stabachse für N bzw. senkrecht dazu für V.',
   'course.influence.doc.ord.check': 'Jede Ordinate ist die Wirkung von P = 1 an dieser Stelle. Kontrolle mit der direkten Berechnung an den extremen Ordinaten:',
   'course.influence.doc.read.title': 'Wie man sie liest',
   'course.influence.doc.read.sign': 'Eine positive Ordinate bedeutet, dass eine Last an dieser Stelle, im Sinn der Einheitslast, eine positive Wirkung erzeugt; eine negative eine negative Wirkung. Wo die Linie null ist, hat die Last keinen Einfluss auf die Wirkung.',

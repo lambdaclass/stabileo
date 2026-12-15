@@ -6,6 +6,7 @@
   import { REPO_URL, scrollToId, fetchGithubStars, switchPublicLocale, goPublic } from '../landing/landing-utils';
   import { publicHref } from '../../lib/i18n/public-routes';
   import { SITE_NAV, currentNav } from './site-nav';
+  import './public-base.css';
   import './site-header.css';
 
   let { path = '/', actions }: { path?: string; actions?: Snippet } = $props();
@@ -65,7 +66,8 @@
     <div class="nav-links" id="nav-links" class:open>
       {#each SITE_NAV as item (item.id)}
         {#if item.kind === 'section'}
-          <a class="nav-link" data-nav={item.id} href="{publicHref('/', publicI18n.locale)}#{item.id}" onclick={(e) => { if (plain(e)) go(item.id); }}>{t(item.key)}</a>
+          {@const here = path === '/' && item.id === 'basic'}
+          <a class="nav-link" class:current={here} aria-current={here ? 'page' : undefined} data-nav={item.id} href="{publicHref('/', publicI18n.locale)}#{item.id}" onclick={(e) => { if (plain(e)) go(item.id); }}>{t(item.key)}</a>
         {:else}
           <PublicLink to={item.to} class="nav-link{current === item.id ? ' current' : ''}" data-nav={item.id} aria-current={current === item.id ? 'page' : undefined}>{t(item.key)}</PublicLink>
         {/if}
@@ -94,6 +96,7 @@
         value={publicI18n.locale}
         options={PUBLIC_LOCALES}
         label={(c) => LOCALE_NAMES[c as (typeof PUBLIC_LOCALES)[number]]}
+        short={(c) => c}
         onChange={(c) => switchPublicLocale(c as (typeof PUBLIC_LOCALES)[number])}
         ariaLabel={t('landing.navLanguage')}
         testid="nav-lang"

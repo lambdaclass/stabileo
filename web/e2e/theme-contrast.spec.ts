@@ -1,5 +1,6 @@
+import { BUILD_FEATURES } from './build-features';
 import { test, expect, type Page } from '@playwright/test';
-import { loadModel } from './fixtures';
+import { addTab, loadModel } from './fixtures';
 
 type Finding = { ratio: number | 'dark box'; text: string; where: string };
 
@@ -182,10 +183,10 @@ for (const theme of ['dark', 'light'] as const) {
       await page.getByTestId('ws-space').click();
       found.modeHold = await scan(page, theme === 'light');
       await page.getByTestId('mode-lock-unlock').click();
-      await expect(page.locator('.tab-bar .tab').first()).toHaveAttribute('data-mode', '3D');
+      await expect(page.getByTestId('tab-switcher')).toHaveAttribute('data-mode', '3D');
       await page.getByTestId('ws-pro').click();
       await expect(page).toHaveURL(/\/app\/pro/);
-      await page.locator('.tab-add').click();
+      await addTab(page);
       await loadModel(page, 'mat-foundation');
       await page.getByTestId('tb-file').click();
       await page.getByTestId('tb-project-settings').click();
@@ -202,7 +203,7 @@ for (const theme of ['dark', 'light'] as const) {
     test('Professional: model panels, analysis and design', async ({ page }) => {
       const found: Record<string, Finding[]> = {};
       await open(page, '/app/pro', theme);
-      await loadModel(page, 'pro-edificio-7p');
+      await loadModel(page, BUILD_FEATURES.proPlatesUnified ? 'rc-qa-diagnostic-shells' : 'pro-edificio-7p');
       for (const panel of ['nodes', 'shells', 'specifications', 'loads']) {
         await page.getByTestId(`pr-cmd-${panel}`).click();
         found[panel] = await scan(page, theme === 'light');

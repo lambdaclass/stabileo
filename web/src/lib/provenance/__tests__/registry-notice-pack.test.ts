@@ -4,7 +4,7 @@ import { readRegistry } from '../../../../scripts/result-changes/registry.mjs';
 import { RESULT_CHANGES } from '../full-registry';
 import type { Localised, ResultChange } from '../registry';
 
-vi.mock('../../../../scripts/result-changes/registry.mjs', async (original) => ({ ...await original(), readRegistry: vi.fn() }));
+vi.mock(import('../../../../scripts/result-changes/registry.mjs'), async (original) => ({ ...await original(), readRegistry: vi.fn() }));
 
 const entry = RESULT_CHANGES.changes.find(change => change.id === 'plane-moving-concentrated-axial-forces')!;
 

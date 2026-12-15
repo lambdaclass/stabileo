@@ -93,10 +93,12 @@ defmodule StabileoRepo.Migrations.AccountActivityBackfillTest do
       })
     end
 
+    seen = at(300)
+
     Repo.insert!(%Session{
       account_id: behind_proxy.id,
       ip_address: "::1",
-      inserted_at: at(300),
+      inserted_at: seen,
       expires_at: at(-3600)
     })
 
@@ -117,7 +119,7 @@ defmodule StabileoRepo.Migrations.AccountActivityBackfillTest do
     proxied = Repo.get!(Account, behind_proxy.id)
     assert proxied.signup_ip == nil
     assert proxied.last_ip == nil
-    assert proxied.last_active_at == at(300)
+    assert proxied.last_active_at == seen
     assert Repo.get!(Account, mixed.id).signup_ip == "203.0.113.9"
   end
 end

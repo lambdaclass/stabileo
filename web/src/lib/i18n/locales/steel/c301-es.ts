@@ -1,4 +1,4 @@
-import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, shearForce, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
+import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, shearForce, torsionalLengthTrace, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 /**
  * El cálculo CIRSOC 301 que emite el motor (`engine/src/postprocess/cirsoc301_check.rs`), en
@@ -8,6 +8,9 @@ import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 const c301Es: Record<string, string> = {
   'c301.text': '{text}',
   'c301.demand': '  {what} = {value}; relación = {ratio}',
+  'c301.slenderness.compression': '  kL/r = {KLr} ≤ {limit} (E.2, compresión)',
+  'c301.slenderness.tension': '  kL/r = {KLr} ≤ {limit} (D.1, tracción)',
+  'c301.slenderness.noDynamic': '  Sin acciones dinámicas fuera del viento: límites 200 y 300. Con ellas se declaran en la barra y bajan a 150 y 250.',
   'c301.notEvaluated': '  NO EVALUADO — {reason}',
 
   // §D
@@ -38,7 +41,8 @@ const c301Es: Record<string, string> = {
   'c301.e.compactQ': '  Sección sin elementos esbeltos (Tabla B.4.1a): Q = 1',
   'c301.e.fcrInelastic': '  λc·√Q = {lam} ≤ 1,5 → Fcr = Q·0,658^(Q·λc²)·Fy = {Fcr} MPa  ({clause})',
   'c301.e.fcrElastic': '  λc·√Q = {lam} > 1,5 → Fcr = 0,877/λc²·Fy = {Fcr} MPa  ({clause})',
-  'c301.e.e4NotApplicable': '  §E.4: sin J/Cw; no se aplica a una sección doblemente simétrica con kz·Lz ≤ ky·L',
+  'c301.e.e4NotApplicable': "  §E.4: Perfil I/H doblemente simétrico sin J o Cw. La longitud efectiva de torsión kz·Lz ≤ ky·L, longitud efectiva de flexión respecto del eje débil.",
+  'c301.e.torsionalLength': `  Longitud torsional: ${torsionalLengthTrace}`,
   'c301.e.e4Torsional': '  §E.4 pandeo torsional: Fe = [π²·E·Cw/(kz·Lz)² + G·J]/(Ix + Iy) = {Fe} MPa  (E.4.4)',
   'c301.e.e4Geometry': '  §E.4: e0 = {e0} mm, ro² = {ro2} × 100 mm², H = {H}  (E.4.10, E.4.11)',
   'c301.e.e4Tee': '  §E.4(a): Fcry = {Fcry} MPa, Fcrz = G·J/(Ag·ro²) = {Fcrz} MPa → Fcr = {Fcr} MPa  (E.4.2, E.4.3)',
@@ -213,6 +217,7 @@ const c301Es: Record<string, string> = {
   'steel.results.check.flexureWeak': 'Flexión, eje débil (F.6)',
   'steel.results.check.shear': 'Corte (G)',
   'steel.results.check.interaction': 'Interacción (H.1)',
+  'steel.results.check.slenderness': 'Esbeltez (D.1, E.2)',
 };
 
 export default c301Es;

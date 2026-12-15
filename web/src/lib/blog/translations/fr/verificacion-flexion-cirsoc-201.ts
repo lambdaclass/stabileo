@@ -27,7 +27,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "L'article 9.6.1.2 exige une armature minimale de flexion égale à la plus grande des deux valeurs 0.25·√f'c/fy·bw·d et 1.4/fy·bw·d. On la traite d'ordinaire comme un plancher que l'on n'atteint presque jamais. Dans les poutres de logements, on l'atteint tout le temps."
+      "t": "L'article 9.6.1.2 exige une armature minimale de flexion égale à la plus grande des deux valeurs 0.25·√f'c/fy·bw·d et 1.4/fy·bw·d. On la traite d'ordinaire comme un plancher que l'on n'atteint presque jamais. Dans les poutres de logements, on l'atteint tout le temps. Exprimer les deux résistances en MPa. As,min a l’unité de surface de bw·d."
     },
     {
       "k": "table",
@@ -157,7 +157,7 @@ const body: PostBody = {
       "k": "embed",
       "mode": "pro",
       "query": "example=rc-beam-flexure&proTab=design",
-      "label": "La poutre dans Stabileo, dans le flux de dimensionnement de PRO. Si le dimensionnement est désactivé, cliquez sur « Activer le dimensionnement pour cette visite » dans l'avis. Trois boutons, dans cet ordre : « Calculer les sollicitations », « Calculer l'acier requis » et « Dimensionner… ». Seul le troisième choisit les barres, et tant qu'il n'y a pas de barres, il n'y a rien à vérifier : le tableau indique « sans armatures ». La portée de 5 m est modélisée en deux éléments ; les deux sont vérifiés à S/R = 0,91. La flexion positive en travée (My+) est déterminante. Modifiez la charge et relancez le calcul. Le dimensionnement réglementaire dans PRO est encore en développement ; le module béton est la partie implémentée et testée."
+      "label": "La poutre dans Stabileo, dans le flux de dimensionnement de PRO. Si le dimensionnement est désactivé, cliquez sur « Activer le dimensionnement pour cette visite » dans l'avis. Trois boutons, dans cet ordre : « Calculer les sollicitations », « Calculer l'acier requis » et « Dimensionner… ». Seul le troisième choisit les barres, et tant qu'il n'y a pas de barres, il n'y a rien à vérifier : le tableau indique « sans armatures ». La portée de 5 m est modélisée en deux éléments. Avec l'enrobage par défaut de 30 mm, le dimensionnement choisit 5 Ø16 en deux lits, et les deux sont vérifiés à S/R = 0,94. L'armature maximale en travée (Max steel (span)) est déterminante : la section doit rester contrôlée par la traction, avec εt ≥ 5,1 ‰. Modifiez la charge et relancez le calcul. Le dimensionnement réglementaire dans PRO est encore en développement ; le module béton est la partie implémentée et testée."
     },
     {
       "k": "h",

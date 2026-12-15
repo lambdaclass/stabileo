@@ -22,6 +22,8 @@ backend/
 | `/api/v1/auth` | `StabileoAuth.Router` | `stabileo_auth` |
 | `/api/v1/projects` | `StabileoProjects.Router` | `stabileo_projects` |
 | `/api/v1/insights` | `StabileoInsights.Router` | `stabileo_insights` |
+| `/api/v1/assignments` | `StabileoAssignments.Router` | `stabileo_assignments` |
+| `/api/v1/exams` | `StabileoAssignments.ExamRouter` | `stabileo_assignments` |
 | `/api/v1/ai` | `StabileoAi.Router` | `stabileo_ai` |
 | `/api/v1/admin/ai` | `StabileoAi.AdminRouter` | `stabileo_ai` |
 | `/api/v1/admin/projects` | `StabileoProjects.AdminRouter` | `stabileo_projects` |
@@ -63,6 +65,8 @@ Every new table answers in its PR: does any operation on it have a concurrency i
 | `ai_ledger_entries` | Append-only. One `signup_grant` per account, one `usage` per request, one entry of a kind per payment: partial unique indexes. Pinned by `ai_ledger_entry_test.exs` |
 | `ai_requests` | One in flight per account: starting one locks the account's balance row before looking. Pinned by `requests_concurrency_test.exs` |
 | `usage_events` | None: append-only, never tied to an account |
+| `assignments` | Unique `code`; at most 100 per account: `create` takes an advisory lock on the account before counting. Pinned by `attempts_concurrency_test.exs` |
+| `assignment_attempts` | One per student and assignment: unique index on `(assignment_id, account_id)`, start inserts with `ON CONFLICT DO NOTHING` and reads back. Autosave and submit lock the row. Pinned by `attempts_concurrency_test.exs` |
 | `feedback` | None: admins set the status, last write wins |
 | `admin_actions` | None: append-only |
 | `sessions` | One rotation per refresh token: `rotate_session/2` locks the row and refuses a revoked one. The two-connection race is not reachable under the Ecto sandbox; pinned sequentially by `sessions_test.exs` ("a second rotation of the same session fails without minting another") |

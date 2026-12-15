@@ -1,3 +1,9 @@
+// Side effect: ribbed and one-way slabs put their ribs in the model before every analysis.
+import '../model/building/slab-ribs';
+// Side effect: walls meet the nodes the slabs' meshes put on them before every analysis.
+import '../model/building/wall-on-plan';
+// Side effect: a stair joined to its slab meets the slab's mesh before every analysis.
+import '../model/building/stair-join';
 import { withSavedBeamEvidence } from './beam-line-store';
 import { collapseVariableResults, collapseVariableEnvelope, collapseVariablePDelta, collapseVariableModes, variableExpansionFor } from '../engine/variable-members';
 import { clearMaterialChecks } from './material-check.svelte';
@@ -6,10 +12,12 @@ import { uiStore } from './ui.svelte';
 import { resultsStore } from './results.svelte';
 import { certificateStore } from './certificate.svelte';
 import { discretizationStore } from './discretization.svelte';
+import { backgroundChecks } from './background-checks';
 import { historyStore } from './history.svelte';
 import { dsmStepsStore } from './dsmSteps.svelte';
 import { fmStepsStore } from './fmSteps.svelte';
 import { tabManager } from './tabs.svelte';
+import { bridgeUi } from './bridge.svelte';
 import { cloudLink } from './cloud-link.svelte';
 import { tourStore } from './tour.svelte';
 import { verificationStore } from './verification.svelte';
@@ -17,6 +25,7 @@ import { storedRefusal } from './design-refusals';
 import { detailingStore } from './detailing.svelte';
 import { designRunStore } from './design-run.svelte';
 import { deflectionChecks } from './serviceability';
+import { caseSumRefusalText, type CaseSumRefusal } from './case-sum';
 import { seismicState } from './seismic-design.svelte';
 import { seismicMemberCheckRows } from '../engine/design/check-rows-families';
 import { is3DWorkspace } from '../utils/workspace';
@@ -70,6 +79,8 @@ modelStore._setOnNewProject(() => {
   forgetDesignView(true);
   // The other materials' checks were the previous project's too.
   clearMaterialChecks();
+  // Bridge mode starts over; the opened project's own bridge is taken from its model, a tab's from the tab.
+  bridgeUi.restore(undefined);
   // A new project was made in this build: nothing of it is stale.
   recheckStore.reset();
   if (!tabManager.isTabSwitching) cloudLink.forgetTab(tabManager.activeTabId ?? 'default');
@@ -180,6 +191,8 @@ resultsStore._setTransverseSignProvider((elementId) => {
   return transverseSign(pb.x - pa.x, pb.y - pa.y);
 });
 
+uiStore._setReleaseLiveScreen(() => resultsStore.releaseScreen());
+
 resultsStore._setScreenModel(screenModel);
 
 // Members of variable section are published as one member each, from any analysis that solved
@@ -198,13 +211,13 @@ resultsStore._setNormalise3D(
 // (`recheck.svelte.ts`): a project solved here no longer reads as stale; and its discretization
 // error is estimated (`discretization.svelte.ts`: an estimate, not certified).
 resultsStore._setOnStaticPublish((r, dim) => {
-  certificateStore.track(r, dim);
-  discretizationStore.track(r, dim);
+  certificateStore.track(backgroundChecks.on ? r : null, dim);
+  discretizationStore.track(backgroundChecks.on ? r : null, dim);
   noteBaseSolve(r);
   if (r) recheckStore.noteSolved('linear', is3DWorkspace(dim) ? undefined : uiStore.drawPlane2D);
 });
 resultsStore._setOnComboPublish((pc, pco, dim) => {
-  certificateStore.trackCombinations(pc, pco, dim);
+  certificateStore.trackCombinations(backgroundChecks.on ? pc : new Map(), backgroundChecks.on ? pco : new Map(), dim);
   recheckStore.noteSolved('linear', is3DWorkspace(dim) ? undefined : uiStore.drawPlane2D);
 });
 resultsStore._setOnAnalysisPublish((kind) => recheckStore.noteSolved(kind, is3DWorkspace(uiStore.analysisMode) ? undefined : uiStore.drawPlane2D));
@@ -255,25 +268,26 @@ verificationStore._setSeismicSubstituteProvider((elementId) => {
   if (seismicIndex?.of !== rep) {
     const ids = new Set<number>();
     for (const m of rep.members) if (seismicMemberCheckRows(m).length) ids.add(m.id);
-    for (const j of rep.joints) if (!j.strongColumn.roof) for (const c of j.columns) ids.add(c);
+    for (const j of rep.joints) if (j.missingColumns || !j.strongColumn.roof) for (const c of j.columns) ids.add(c);
     seismicIndex = { of: rep, ids };
   }
   return seismicIndex.ids.has(elementId);
 });
 
-// The members whose deflection check fails, from the same check the memoria prints
-// (`serviceability.ts`), computed once per solve, deflection limits and reinforcement.
-let deflectionIndex: { key: unknown[]; fail: Set<number> } | null = null;
+let deflectionIndex: { key: unknown[]; held: Map<number, CaseSumRefusal | 'fail'> } | null = null;
 verificationStore._setServiceabilityProvider((elementId) => {
-  const key = [resultsStore.perCase3D, resultsStore.perCombo3D, resultsStore.results3D, modelStore.deflectionLimits, modelStore.elements];
+  const key = [resultsStore.perCase3D, resultsStore.perCombo3D, resultsStore.results3D, modelStore.deflectionLimits, modelStore.elements, modelStore.loads, modelStore.loadCases, modelStore.analysis, modelStore.resultScopes, modelStore.combinations, uiStore.analysisMode, uiStore.includeSelfWeight, uiStore.selfWeightCaseId];
   const reinf = [...modelStore.elements.values()].map((e) => e.reinforcement);
   if (!deflectionIndex || deflectionIndex.key.length !== key.length + reinf.length
     || ![...key, ...reinf].every((k, i) => k === deflectionIndex!.key[i])) {
-    const fail = new Set<number>();
-    for (const [id, r] of deflectionChecks().rows) if (r.check.status === 'fail') fail.add(id);
-    deflectionIndex = { key: [...key, ...reinf], fail };
+    const held = new Map<number, CaseSumRefusal | 'fail'>();
+    const run = deflectionChecks();
+    for (const [id, r] of run.rows) if (r.check.status === 'fail') held.set(id, 'fail');
+    for (const [id, r] of run.unverified) held.set(id, r);
+    deflectionIndex = { key: [...key, ...reinf], held };
   }
-  return deflectionIndex.fail.has(elementId);
+  const h = deflectionIndex.held.get(elementId);
+  return !h ? null : h === 'fail' ? { kind: 'fail' } : { kind: 'unverified', reason: caseSumRefusalText(h) };
 });
 
 // Let uiStore ask modelStore whether the current model is flat 2D, without

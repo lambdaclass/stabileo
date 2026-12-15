@@ -158,7 +158,7 @@ export const pt: Strings = {
   seed: 'Semente θ₀',
   alpha: 'Ângulo do engaste α',
   protocol: 'Protocolo',
-  protocols: { both: 'Os dois engastes, com semente', one: 'Um engaste' },
+  protocols: { both: 'Os dois engastes', one: 'Um engaste' },
   backToPaper: 'Voltar ao ajuste da reprodução',
   run: 'Recalcular ao vivo', stop: 'Parar', restart: 'Reiniciar',
   computing: 'Calculando com o Stabileo… (estática e depois dinâmica)',

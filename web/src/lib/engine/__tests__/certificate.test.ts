@@ -5,6 +5,9 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import { initSolver, hasCertifyExport, certifyLinear2D, certifyLinear3D, solveBuckling, certifyBuckling2D } from '../wasm-solver';
 import { roundDirected, formatBound, formatLambda, formatDirected, formatEnclosure, formatSeparated } from '../../utils/certificate-format';
+import { backgroundChecks } from '../../store/background-checks';
+
+backgroundChecks.set(true);
 
 beforeAll(async () => { await initSolver(); });
 
@@ -91,6 +94,28 @@ describe('the certificate store', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('certifies nothing while the background checks are off, as the unit tests leave them, and resumes with the next solve', async () => {
+    const { resultsStore } = await import('../../store');
+    const { certificateStore } = await import('../../store/certificate.svelte');
+    const { discretizationStore } = await import('../../store/discretization.svelte');
+    const { validateAndSolve2D } = await import('../solver-service');
+    const results = validateAndSolve2D({ ...(column(5, 100, 10) as any), analysis: undefined } as never);
+    backgroundChecks.set(false);
+    try {
+      resultsStore.setResults(results as never);
+      expect(certificateStore.state.status).toBe('idle');
+      expect(certificateStore.computing).toBe(false);
+      expect(discretizationStore.estimate.status).toBe('idle');
+      vi.resetModules();
+      expect((await import('../../store/background-checks')).backgroundChecks.on).toBe(false);
+    } finally {
+      backgroundChecks.set(true);
+    }
+    resultsStore.setResults(results as never);
+    expect(certificateStore.state.status).toBe('pending');
+    resultsStore.clear();
   });
 
   it('leaves a result it cannot certify alone', async () => {

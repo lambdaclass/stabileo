@@ -1,11 +1,11 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { MATERIAL_CATEGORIES, searchPresets, categoryFamily, bandSummary, type MaterialPreset } from '../lib/data/material-presets';
-  import {
-    codesForFamily, codesForMode, defaultCodeFor,
-  } from '../lib/data/structural-grades';
-  import { concreteCodes, timberCodes } from '../lib/data/non-metal-grades';
+  import { MATERIAL_CATEGORIES, searchPresets, bandSummary, type MaterialPreset } from '../lib/data/material-presets';
   import { codeLore } from '../lib/data/code-lore';
+  import {
+    inMaterialScope, materialCodes, materialRegions, presetsByCategory, scopeCategory, type MaterialScope,
+  } from '../lib/material/material-scope';
+  import CatalogueScopeSelect from './catalogue/CatalogueScopeSelect.svelte';
   import { uiStore } from '../lib/store';
   import { t } from '../lib/i18n';
   import { fmtQ, unitQ } from '../lib/store/display-units.svelte';
@@ -46,65 +46,35 @@
     return `(>${b[0].upToMm}mm: ${fmtQ(b[b.length - 1].fy, 'stress')})`;
   }
 
-  let activeCategory = $state<string>('acero');
+  let scope = $state<MaterialScope>('all');
+  let category = $state<string>('all');
   let searchQuery = $state('');
 
   const isPro = $derived(uiStore.analysisMode === 'pro');
-  const family = $derived(categoryFamily(activeCategory));
-
-  /**
-   * Codes offered for the active category.
-   *
-   * Metals resolve theirs from the design-code table by family. Concrete and
-   * timber carry their code on each entry instead, because for them the code
-   * is part of the material's identity rather than a lens over it — the same
-   * concrete has a different modulus under each one, so "C25/30 to ACI" is not
-   * a thing that exists.
-   */
-  const codes = $derived.by(() => {
-    if (family) return codesForMode(codesForFamily(family), isPro).map((c) => ({ id: c.id, name: c.name }));
-    if (activeCategory === 'hormigon') return concreteCodes().map((c) => ({ id: c, name: c }));
-    if (activeCategory === 'madera') return timberCodes().map((c) => ({ id: c, name: c }));
-    return [];
-  });
-
-  /**
-   * The selected design code.
-   *
-   * Held as an id that may be stale — switching category can leave it pointing
-   * at a code that category has no entry for. Resolving it against the current
-   * list on every read, and falling back to the category's default, means the
-   * picker can never end up filtering by something not on screen.
-   */
-  let codeId = $state<string | null>(null);
-  const activeCode = $derived.by(() => {
-    const chosen = codeId ? codes.find((c) => c.id === codeId) : undefined;
-    if (chosen) return chosen;
-    if (family) {
-      const d = defaultCodeFor(family);
-      return d ? { id: d.id, name: d.name } : null;
-    }
-    // Non-metals default to the Argentine code where there is one, for the same
-    // reason the metals do: this is an Argentine tool.
-    const local = codes.find((c) => c.name.startsWith('CIRSOC'));
-    return local ?? codes[0] ?? null;
-  });
-
-  let filtered = $derived(
-    searchPresets(searchQuery, activeCategory, {
-      codeId: activeCode?.id,
-      pro: isPro,
-    }),
+  const offered = $derived(searchPresets('', undefined, { pro: isPro }));
+  const regions = $derived(materialRegions(offered));
+  const catLabel = (id: string) => t(MATERIAL_CATEGORIES.find((c) => c.id === id)?.label ?? id);
+  const codes = $derived(materialCodes(isPro).map((c) => ({ id: c.id, label: `${c.name} · ${catLabel(c.category)}` })));
+  const activeCode = $derived(
+    scope.startsWith('code:') ? materialCodes(isPro).find((c) => `code:${c.id}` === scope) ?? null : null,
   );
 
-  function pickCategory(id: string) {
-    activeCategory = id;
-    searchQuery = '';
-    // Reset rather than carry the code across: CIRSOC 301 governs rolled
-    // sections and CIRSOC 303 cold-formed ones, so the right code for the new
-    // category is its own default, not whatever the last one was.
-    codeId = null;
-  }
+  const regionName = (r: string) => t(`cat.region.${r}`);
+  const fold = (v: string) => v.toLowerCase().replace(/\s+/g, '');
+  const matches = (p: MaterialPreset, q: string) =>
+    !q || [p.name, p.standard ?? '', p.region ? regionName(p.region) : ''].some((v) => fold(v).includes(fold(q)));
+
+  const scoped = $derived(offered.filter((p) => inMaterialScope(p, scope)));
+  const kinds = $derived(MATERIAL_CATEGORIES.filter((c) => scoped.some((p) => p.category === c.id)));
+  // A code governs one material, so choosing it moves the material control there.
+  $effect(() => {
+    const pinned = scopeCategory(scope, isPro);
+    if (pinned) category = pinned;
+    else if (category !== 'all' && !kinds.some((k) => k.id === category)) category = 'all';
+  });
+  const groups = $derived(presetsByCategory(
+    scoped.filter((p) => (category === 'all' || p.category === category) && matches(p, searchQuery)),
+  ));
 
   /** Where the selected code comes from — shown on demand, not by default. */
   const lore = $derived(codeLore(activeCode?.name));
@@ -129,13 +99,12 @@
       </div>
 
       <div class="preset-tabs">
-        {#each MATERIAL_CATEGORIES as cat}
-          <button
-            class="tab-btn"
-            class:active={!inventing && activeCategory === cat.id}
-            onclick={() => { inventing = false; pickCategory(cat.id); }}
-          >{t(cat.label)}</button>
-        {/each}
+        <button
+          class="tab-btn"
+          class:active={!inventing}
+          data-testid="mat-catalogue-tab"
+          onclick={() => { inventing = false; }}
+        >{t('matCat.catalogue')}</button>
         {#if oninvent}
           <button
             class="tab-btn invent"
@@ -157,35 +126,30 @@
         </div>
       {:else}
 
-      <!-- Design code. Present only for the graded metals: concrete and timber
-           have no code attached here, and an inert control would only suggest
-           it does something. -->
-      {#if codes.length > 0}
-        <div class="preset-code">
-          <label for="preset-code-sel">{t('matCode.label')}</label>
-          <!-- Driven by `activeCode`, not by `codeId`: the latter is null until
-               the user chooses, and binding to it would show a blank control
-               while the list is in fact filtered by the default. -->
-          <select
-            id="preset-code-sel"
-            value={activeCode?.id ?? ''}
-            onchange={(e) => codeId = (e.currentTarget as HTMLSelectElement).value}
-          >
-            {#each codes as c}
-              <option value={c.id}>{c.name}</option>
+      <div class="preset-filters">
+        <CatalogueScopeSelect value={scope} {codes} {regions} onchange={(v) => { scope = v as MaterialScope; searchQuery = ''; }}
+                              testid="mat-scope" />
+        <label class="preset-kind">
+          <span>{t('matCat.kind')}</span>
+          <select bind:value={category} data-testid="mat-kind">
+            <option value="all">{t('matCat.allKinds')}</option>
+            {#each kinds as k (k.id)}
+              <option value={k.id}>{t(k.label)}</option>
             {/each}
           </select>
-          {#if lore}
-            <button
-              class="preset-lore-btn"
-              class:open={showLore}
-              onclick={() => showLore = !showLore}
-              aria-expanded={showLore}
-              title={t('matCode.aboutCode')}
-            >?</button>
-          {/if}
-          <span class="preset-code-hint">{t('matCode.hint')}</span>
-          {#if showLore && lore}
+        </label>
+      </div>
+      {#if activeCode && lore}
+        <div class="preset-code">
+          <span class="preset-code-name">{activeCode.name}</span>
+          <button
+            class="preset-lore-btn"
+            class:open={showLore}
+            onclick={() => showLore = !showLore}
+            aria-expanded={showLore}
+            title={t('matCode.aboutCode')}
+          >?</button>
+          {#if showLore}
             <div class="preset-lore">
               <div class="preset-lore-row"><span>{t('matCode.body')}</span><span>{lore.body}</span></div>
               <div class="preset-lore-row"><span>{t('matCode.since')}</span><span>{lore.since}</span></div>
@@ -196,11 +160,13 @@
       {/if}
 
       <div class="preset-search">
-        <input type="text" placeholder={t('search.material')} bind:value={searchQuery} />
+        <input type="search" placeholder={t('search.material')} bind:value={searchQuery} data-testid="mat-search" />
       </div>
 
       <div class="preset-list">
-        {#each filtered as p}
+        {#each groups as g (g.category)}
+          <p class="preset-group">{t(g.labelKey)}</p>
+          {#each g.presets as p (p.category + p.name + (p.standard ?? ''))}
           {@const bands = bandSummary(p)}
           <button class="preset-item" onclick={() => onselect(p)}>
             <span class="preset-name">
@@ -215,6 +181,7 @@
               {#if p.verification === 'typical'}
                 <span class="preset-unver" title={t('grade.typicalHelp')}>~</span>
               {/if}
+              {#if p.region}<span class="preset-region">{regionName(p.region)}</span>{/if}
             </span>
             <span class="preset-props">
               E={fmtE(p.e)}
@@ -238,8 +205,9 @@
               ρ={fmtRho(p.rho)}
             </span>
           </button>
+          {/each}
         {/each}
-        {#if filtered.length === 0}
+        {#if groups.length === 0}
           <p class="no-results">{t('search.noResults')}</p>
         {/if}
       </div>
@@ -353,28 +321,6 @@
     padding: 10px 16px 0;
     flex-wrap: wrap;
   }
-  .preset-code label {
-    font-size: 0.76rem;
-    color: var(--st-text-2);
-    white-space: nowrap;
-  }
-  .preset-code select {
-    flex: 1;
-    min-width: 170px;
-    padding: 5px 8px;
-    border-radius: var(--st-radius);
-    border: 1px solid var(--st-border);
-    background: var(--st-surface-3);
-    color: var(--st-text);
-    font-family: var(--st-sans);
-    font-size: 0.8rem;
-  }
-  .preset-code-hint {
-    width: 100%;
-    font-size: 0.68rem;
-    color: var(--st-text-3);
-    line-height: 1.4;
-  }
 
   .preset-lore-btn {
     width: 18px; height: 18px; flex: none;
@@ -414,6 +360,31 @@
     color: var(--st-text-2);
   }
 
+  .preset-filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: 10px;
+    padding: 12px 16px 0;
+  }
+  .preset-kind { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .preset-kind span {
+    font-size: 0.62rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--st-text-3);
+  }
+  .preset-kind select {
+    height: 32px; padding: 0 8px; background: var(--st-bg); color: var(--st-text);
+    border: 1px solid var(--st-hair); border-radius: 4px; font-size: 0.78rem;
+  }
+  .preset-code-name { font-family: var(--st-mono, monospace); font-size: 0.74rem; color: var(--st-text-2); }
+  .preset-group {
+    position: sticky; top: 0; z-index: 1; margin: 0; padding: 6px 16px 3px;
+    background: var(--st-surface);
+    font-size: 0.62rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--st-text-3);
+  }
+  .preset-region {
+    margin-left: 6px; padding: 0 6px; border-radius: 999px; border: 1px solid var(--st-border);
+    font-size: 0.62rem; font-weight: 400; color: var(--st-text-3);
+  }
   .preset-search { padding: 10px 16px; }
   .preset-search input {
     width: 100%;

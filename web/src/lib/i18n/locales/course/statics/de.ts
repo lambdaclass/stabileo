@@ -1,7 +1,7 @@
 import type { Translations } from '../../../types';
 
 const words: Translations = {
-  'course.statics.gh.what': 'Der Grad der statischen Unbestimmtheit GH zählt, wie viele Kräfte überzählig sind: die unbekannten Auflager- und Stabkräfte abzüglich der verfügbaren Gleichgewichtsbedingungen. Bei GH = 0 und kinematisch stabilem Tragwerk genügt die Statik; bei GH > 0 sind GH Verträglichkeitsbedingungen nötig. Die Abzählung allein beweist keine Stabilität.',
+  'course.statics.gh.what': 'Der Grad der statischen Unbestimmtheit GH zählt, wie viele Kräfte überzählig sind: die unbekannten Auflager- und Stabkräfte abzüglich der verfügbaren Gleichgewichtsbedingungen. Ist das Tragwerk kinematisch stabil, genügt bei GH = 0 die Statik, und bei GH > 0 sind GH Verträglichkeitsbedingungen nötig. Die Abzählung allein beweist keine Stabilität.',
   'course.statics.gh.legend.frame': 'm = {m} Stäbe, r = {r} Auflagerreaktionen (eine Feder zählt als eine Reaktion), n = {n} Knoten mit je drei Gleichungen (ΣFx, ΣFz, ΣM) und c = {c} Bedingungen, die von den inneren Gelenken gelöst werden.',
   'course.statics.gh.legend.truss': 'm = {mb} Stäbe, r = {r} Auflagerreaktionen und n = {nb} Knoten. Im Fachwerk liefert jeder Knoten zwei Gleichungen (ΣFx, ΣFz), weil alle Kräfte durch ihn gehen.',
   'course.statics.gh.legend.mixed': 'm = {m} Rahmenstäbe und m_b = {mb} Pendelstäbe (ein Pendelstab hat nur eine Unbekannte, seine Normalkraft), r = {r} Auflagerreaktionen, n = {n} Knoten mit drei Gleichungen, n_b = {nb} Knoten, an die nur Pendelstäbe anschließen, mit zwei, und c = {c} Gelenkbedingungen.',
@@ -15,7 +15,7 @@ const words: Translations = {
   'course.statics.gh.verdict.iso': 'Die Abzählung ergibt GH = 0: so viele Unbekannte wie Gleichgewichtsbedingungen. Ist das Tragwerk kinematisch stabil, ist es statisch bestimmt, und das Gleichgewicht liefert alle Auflagerreaktionen und Schnittgrößen; Lager wie drei parallele Rollenlager ergeben GH = 0 und trotzdem einen Mechanismus.',
   'course.statics.gh.verdict.hyper': 'Das Tragwerk ist {g}-fach statisch unbestimmt: Es hat {g} Unbekannte mehr als Gleichgewichtsbedingungen.',
   'course.statics.gh.verdict.hypo': 'Das Tragwerk ist kinematisch verschieblich (GH = {g}): Ihm fehlen Bindungen, und es ist ein Mechanismus.',
-  'course.statics.gh.redundants': 'Für das Kraftgrößenverfahren ist GH = {g} die Anzahl der Überzähligen X_i: Es werden genau {g} Bindungen oder Schnittgrößen gelöst, um ein statisch bestimmtes Grundsystem zu erhalten.',
+  'course.statics.gh.redundants': "Für das Kraftgrößenverfahren ist GH = {g} die Anzahl der Überzähligen X_i: Es werden genau {g} unabhängige skalare Auflager- oder Schnittgrößenkomponenten gelöst, um ein statisch bestimmtes Grundsystem zu erhalten.",
   'course.statics.gh.necessary': 'Die Abzählung ist eine notwendige Bedingung, aber keine hinreichende: Ein Tragwerk mit GH ≥ 0 kann trotzdem ein Mechanismus sein, wenn seine Bindungen ungünstig angeordnet sind (drei parallele verschiebliche Auflager, drei Gelenke auf einer Geraden). Die kinematische Untersuchung prüft das.',
   'course.statics.gh.dsm': 'Das Weggrößenverfahren arbeitet bei jedem Grad gleich: Seine Unbekannten sind die Knotenverschiebungen.',
   'course.statics.err.count': 'Ihre Freigaben ergeben {chosen} Unbekannte, und GH = {gh}: Das Grundsystem braucht genau {gh}. Mit weniger bleibt es statisch unbestimmt, mit mehr wird es ein Mechanismus.',
@@ -69,8 +69,8 @@ const words: Translations = {
   'course.statics.fm.s5.axialAll': 'Den Normalkraftanteil nur in einigen Zeilen zu behalten reicht hier nicht: Die gemischte Matrix wäre nicht positiv definit, also keine Nachgiebigkeit. Alle Koeffizienten behalten den Normalkraftanteil.',
   'course.statics.fm.s9.axialOff': 'Ohne Normalkraftverformung ist das Tragwerk steifer als beim Weggrößenverfahren, das sie berücksichtigt. Der größte Unterschied beträgt {d}, {pct} der größten Kraft: So viel trägt der weggelassene Normalkraftanteil bei.',
   'course.statics.fm.s9.axialUnverified': 'Die größte Abweichung vom Weggrößenverfahren beträgt {d}, {pct} der größten Kraft. Sie kann vom weggelassenen Normalkraftterm stammen, aber keine Vergleichslösung mit derselben Annahme kann das prüfen, daher ist das Ergebnis nicht verifiziert.',
-  'course.statics.fm.s9.rigidOk': 'Es stimmt mit dem Weggrößenverfahren überein, gelöst mit dehnstarren Stäben, derselben Annahme, die Sie gewählt haben.',
-  'course.statics.fm.s9.rigidBad': 'Es stimmt nicht mit dem Weggrößenverfahren überein, gelöst mit dehnstarren Stäben, derselben Annahme, die Sie gewählt haben: die Lösung ist nicht verifiziert.',
+  'course.statics.fm.s9.rigidOk': "Es stimmt mit dem Weggrößenverfahren überein, gelöst mit dehnstarren Rahmenstäben, derselben Annahme, die Sie gewählt haben.",
+  'course.statics.fm.s9.rigidBad': "Es stimmt nicht mit dem Weggrößenverfahren überein, gelöst mit dehnstarren Rahmenstäben, derselben Annahme, die Sie gewählt haben: die Lösung ist nicht verifiziert.",
   'course.statics.vw.choose': 'Über dem Dokument wählen Sie unter Berechnungsziel die Größe (Verschiebung, Verdrehung, Relativverschiebung oder Relativverdrehung), den Knoten oder die Knoten und die Richtung. Sie können auch vor dem Öffnen des Schritt für Schritt einen Knoten im Modell auswählen.',
   'course.statics.vw.targetParams': 'Berechnet wird, was Sie über dem Dokument unter Berechnungsziel gewählt haben.',
   'course.statics.vw.target.dispAngle': 'Verschiebung des Knotens {n} in der Richtung unter {a}° zur Horizontalen, gemessen im Sinn der Einheitslast.',

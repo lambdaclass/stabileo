@@ -1,3 +1,4 @@
+import { setStoreyLoad } from '../../model/building/storey-loads';
 import { modelStore } from '../../store/model.svelte';
 import type { ModelSnapshot } from '../../store/history.svelte';
 import { rectSection } from '../../store/design-resize';
@@ -10,6 +11,8 @@ import { CONCRETE } from '../../data/non-metal-grades';
 import { t } from '../../i18n';
 import { GRAVITY_SELF_WEIGHT } from '../../engine/analysis-settings';
 import { axisLabelX, axisLabelY, runBays, type BuildingSpec, type Cell } from './spec';
+import type { PlanBuildingSpec } from './plan-spec';
+import { placePlanBuilding } from './plan-draft';
 
 export const DRAFT_CONCRETE_GRADE = 'cirsoc-h25';
 const SLAB_MESH_SIZE = 1;
@@ -44,7 +47,7 @@ function gridOf(s: BuildingSpec): StructuralGrid {
   };
 }
 
-function concreteId(): number {
+export function concreteId(): number {
   const have = [...modelStore.materials.values()].find((m) => familyOfMaterial(m) === 'concrete');
   if (have) return have.id;
   const g = CONCRETE.find((c) => c.id === DRAFT_CONCRETE_GRADE)!;
@@ -127,25 +130,35 @@ export function placeBuilding(s: BuildingSpec): BuildingPlaced {
 
   fixBase(s.levels[0]!.z);
   out.supports = modelStore.supports.size;
-  const dead = modelStore.model.loadCases.find((c) => c.type === 'D')?.id;
-  if (modelStore.analysis?.selfWeight === undefined && dead !== undefined) modelStore.adoptAnalysis({ selfWeight: [{ caseId: dead, ...GRAVITY_SELF_WEIGHT }] });
-  for (const [type, q] of [['D', s.deadLoad], ['L', s.liveLoad]] as const) {
-    const caseId = modelStore.model.loadCases.find((c) => c.type === type)?.id;
-    if (!q || caseId === undefined) continue;
-    s.levels.forEach((l) => {
-      if (l.slabs.length === 0) return;
-      addFloorLoadDef(`${t(type === 'D' ? 'ai.bld.deadName' : 'ai.bld.liveName')} · ${l.name}`, { caseId, q, target: { by: 'level', z: l.z }, distribution: 'slab' });
-      out.floorLoads++;
-    });
-  }
+  out.floorLoads = addSlabLoads(s.levels.filter((l) => l.slabs.length > 0), s.deadLoad, s.liveLoad);
   return out;
 }
 
-function bayOf(s: BuildingSpec, members: { quads?: number[]; plates?: number[] }): string | null {
-  const ids = [
+/** Self-weight in the dead case if the project has none, and the dead and live loads on the slabs of each level; how many loads were defined. */
+export function addSlabLoads(levels: ReadonlyArray<{ name: string; z: number }>, deadLoad: number, liveLoad: number): number {
+  let n = 0;
+  const dead = modelStore.model.loadCases.find((c) => c.type === 'D')?.id;
+  if (modelStore.analysis?.selfWeight === undefined && dead !== undefined) modelStore.adoptAnalysis({ selfWeight: [{ caseId: dead, ...GRAVITY_SELF_WEIGHT }] });
+  for (const [type, q] of [['D', deadLoad], ['L', liveLoad]] as const) {
+    const caseId = modelStore.model.loadCases.find((c) => c.type === type)?.id;
+    if (!q || caseId === undefined) continue;
+    for (const l of levels) {
+      // The storey's own load where the grid has the level, so the storeys' table shows it and an edit there replaces it.
+      const level = (modelStore.grid?.levels ?? []).find((x) => Math.abs(x.z - l.z) < 1e-6);
+      if (level) setStoreyLoad(level, type === 'D' ? 'dead' : 'live', q);
+      else addFloorLoadDef(`${t(type === 'D' ? 'ai.bld.deadName' : 'ai.bld.liveName')} · ${l.name}`, { caseId, q, target: { by: 'level', z: l.z }, distribution: 'slab' });
+      n++;
+    }
+  }
+  return n;
+}
+
+function bayOf(s: BuildingSpec, members: { quads?: number[]; plates?: number[]; nodes?: number[] }): string | null {
+  const shells = [
     ...(members.quads ?? []).flatMap((q) => modelStore.quads.get(q)?.nodes ?? []),
     ...(members.plates ?? []).flatMap((p) => modelStore.plates.get(p)?.nodes ?? []),
   ];
+  const ids = shells.length ? shells : members.nodes ?? [];
   const pts = ids.map((id) => modelStore.nodes.get(id)).filter((n): n is NonNullable<typeof n> => !!n);
   if (pts.length === 0) return null;
   const cx = pts.reduce((a, p) => a + p.x, 0) / pts.length, cy = pts.reduce((a, p) => a + p.y, 0) / pts.length;
@@ -154,7 +167,7 @@ function bayOf(s: BuildingSpec, members: { quads?: number[]; plates?: number[] }
   return i < 0 || j < 0 ? null : `${i},${j}`;
 }
 
-function fixBase(z0: number): void {
+export function fixBase(z0: number): void {
   const used = new Set<number>();
   for (const e of modelStore.elements.values()) { used.add(e.nodeI); used.add(e.nodeJ); }
   for (const q of modelStore.quads.values()) for (const n of q.nodes) used.add(n);
@@ -166,12 +179,12 @@ function fixBase(z0: number): void {
   }
 }
 
-/** The current project's structure replaced by the building, as one undo step. */
-export function draftBuilding(s: BuildingSpec): BuildingPlaced {
+/** The current project's structure replaced by the building, as one undo step; its templates stay. */
+export function draftBuilding(s: BuildingSpec | PlanBuildingSpec): BuildingPlaced {
   let placed: BuildingPlaced = { columns: 0, beams: 0, slabs: 0, walls: 0, supports: 0, floorLoads: 0 };
   modelStore.batch(() => {
     modelStore.restore(structureFreeSnapshot(modelStore.snapshot()));
-    placed = placeBuilding(s);
+    placed = 'kind' in s && s.kind === 'plan' ? placePlanBuilding(s) : placeBuilding(s as BuildingSpec);
   });
   return placed;
 }

@@ -6,7 +6,10 @@
 //   - DIAGRAM_3D_TYPES (constant)
 //   - syncDeformed(), syncDiagrams3D(), syncColorMap3D(), syncVerificationLabels(), syncReactions(), syncConstraintForces(), syncLabels3D()
 
+import { hiddenPlateMeshNodes } from './shell-members';
+import { BUILDING_DETAIL, dimBuildingDetail } from '../three/slab-detail';
 import * as THREE from 'three';
+import { batchSources } from '../three/shell-batch';
 import { canvasUnitSystem } from '../canvas/canvas-units';
 import { fixedQuantity, displacementText } from '../utils/unit-format';
 import { modelStore, uiStore, resultsStore } from '../store';
@@ -14,7 +17,7 @@ import { t, tp } from '../i18n';
 import type { ElementForces3D } from '../engine/types-3d';
 import { forEachElementVisual } from './scene-sync';
 export { forEachElementVisual };
-import { colourScaleSource } from '../store/result-view';
+import { colourScaleSource, stressMapWithheld } from '../store/result-view';
 import { createDeformedLines, createDeformedShells, type ElementEI } from '../three/deformed-shape-3d';
 import { eiOf } from '../engine/member-deflection';
 import { deformedView, nodesToLabel } from '../store/deformed-view.svelte';
@@ -23,17 +26,20 @@ import { viewCategories } from '../store/view-categories.svelte';
 import { createDiagramGroup3D, createEnvelopeDiagramGroup3D, tintOverlayDiagram } from '../three/diagram-render-3d';
 import { shapeColors } from '../three/result-colors';
 import { structureNodes } from '../three/node-scale';
+import { ink3 } from '../theme/ink';
 import { COLORS, setGroupColor, disposeObject, axialForceColor, verificationVisual, createTextSpriteCached, heatmapColor, LABEL_SCREEN } from '../three/selection-helpers';
 import { verificationStore } from '../store/verification.svelte';
 import { discretizationStore } from '../store/discretization.svelte';
 import { createReactionArrow, createConstraintForceArrow } from '../three/create-load-arrow';
-import { dofQuantity } from '../utils/units';
+import { dofQuantity, toDisplay, unitLabel } from '../utils/units';
 import { envelopeAxialRanges, signedAxialRange, axialPaintLabel } from '../viewport/axial-paint';
 import { hasUnsignedForces, computeDiagram3D, type Diagram3DKind } from '../engine/diagrams-3d';
 import type { Displacement3D } from '../engine/types-3d';
 import { timeHistoryView } from '../store/time-history-view.svelte';
-import { sampleElementValues, createHeatmapCylinder, orientHeatmapMesh, applyShellNodalColors, displaceShellFace, type HeatmapVariable } from '../three/stress-heatmap';
-import { currentShellContourField, shellNodesOf, shellStressInputs } from '../store/shell-contour';
+import { sampleElementValues, createHeatmapCylinder, orientHeatmapMesh, applyShellNodalColors, applyShellFlatColor, displaceShellFace, shellContourColor, type HeatmapVariable } from '../three/stress-heatmap';
+import { chainIsolines, isolineLabelMesh, isolineLayout, isolineLevels, isolineObject, isolineSegments, isolineValueText, shellVertexValues, type IsolineSegment } from '../three/shell-isolines';
+import type { ShellContourComponent } from '../engine/shell-stress';
+import { currentShellContourField, currentShellIsolineField, shellNodesOf, shellStressInputs } from '../store/shell-contour';
 import { buildShellOverlay, overlayUnit, replaceShellOverlay } from './shell-overlay';
 import { contourOptions } from '../store/contour-options.svelte';
 import { colourMapUnit } from '../three/colour-ramp';
@@ -140,9 +146,7 @@ function computeStructureBBox(): number {
 /** How far a mode shape's largest motion reaches, as a share of the structure's size. */
 const MODE_SPAN = 0.15;
 
-export function syncDeformed(ctx: ResultsSyncContext, scaleOverride?: number): void {
-  if (!ctx.initialized) return;
-
+function deformedState() {
   const dt = resultsStore.screen.diagram;
   const isDeformedLike = dt === 'deformed' || dt === 'modeShape' || dt === 'bucklingMode';
   /*
@@ -152,11 +156,23 @@ export function syncDeformed(ctx: ResultsSyncContext, scaleOverride?: number): v
    */
   const thFrame = dt === 'deformed' && timeHistoryView.shown && timeHistoryView.result
     && timeHistoryView.modelVersion === modelStore.modelVersion;
-
-  // Restore element opacity when not showing deformed shape
   // A mode shape needs its own analysis, not a static solve.
   const shapeShown = (dt === 'modeShape' && !!resultsStore.modalResult3D) || (dt === 'bucklingMode' && !!resultsStore.bucklingResult3D);
-  const showingDeformed = (resultsStore.screen.results3D && isDeformedLike) || shapeShown || thFrame;
+  const showing = !!((resultsStore.screen.results3D && isDeformedLike) || shapeShown || thFrame);
+  return { dt, isDeformedLike, thFrame, showing };
+}
+
+export function deformedOnScreen(): boolean {
+  return deformedState().showing;
+}
+
+export function syncDeformed(ctx: ResultsSyncContext, scaleOverride?: number): void {
+  if (!ctx.initialized) return;
+
+  const { dt, thFrame, showing: showingDeformed } = deformedState();
+  dimBuildingDetail(ctx.resultsParent.parent?.getObjectByName(BUILDING_DETAIL) ?? null, showingDeformed);
+
+  // Restore element opacity when not showing deformed shape
   for (const group of ctx.elementGroups.values()) {
     group.traverse((child) => {
       // Skip picking helpers, heatmap overlays and section edge outlines —
@@ -466,6 +482,36 @@ export function syncDiagrams3D(ctx: ResultsSyncContext): void {
 // ─── Color map (axialColor / colorMap) ──────────────────────
 
 
+type RenderedItem = { object: THREE.Object3D; material: THREE.Material; geometry: THREE.BufferGeometry | null };
+type RenderedLists = Record<'opaque' | 'transparent' | 'transmissive', readonly RenderedItem[]>;
+
+function hasDrawnVertices(geometry: THREE.BufferGeometry | null): boolean {
+  if (!geometry) return false;
+  const available = geometry.index?.count ?? geometry.getAttribute('position')?.count ?? 0;
+  const { start, count } = geometry.drawRange;
+  return Math.max(0, start) < Math.min(available, start + count);
+}
+
+export function renderedResultLayer(lists: RenderedLists, layer: THREE.Object3D | null): boolean {
+  if (!layer) return false;
+  const submitted = ({ object, material, geometry }: RenderedItem) => {
+    if (!material.visible || material.opacity <= 0 || !hasDrawnVertices(geometry)) return false;
+    for (let ancestor: THREE.Object3D | null = object; ancestor; ancestor = ancestor.parent) {
+      if (ancestor === layer) return true;
+    }
+    return false;
+  };
+  return lists.opaque.some(submitted) || lists.transparent.some(submitted) || lists.transmissive.some(submitted);
+}
+
+export function renderedShellContour(lists: RenderedLists): boolean {
+  const painted = (o: THREE.Object3D) => o instanceof THREE.Mesh && o.visible && o.userData.shellFace && !Array.isArray(o.material) &&
+    o.material.vertexColors && o.geometry.hasAttribute('color') && hasDrawnVertices(o.geometry);
+  const contour = ({ object, material, geometry }: RenderedItem) => object instanceof THREE.Mesh && material.visible && material.opacity > 0 &&
+    (object.userData.shellFace ? material.vertexColors && geometry?.hasAttribute('color') && hasDrawnVertices(geometry) : batchSources(object).some(painted));
+  return lists.opaque.some(contour) || lists.transparent.some(contour) || lists.transmissive.some(contour);
+}
+
 function axialRangeReader() {
   const envelope = resultsStore.screen.envelopeActive ? envelopeAxialRanges(resultsStore.screen.envelope3D?.axial) : null;
   return (member: ElementForces3D) => {
@@ -498,7 +544,7 @@ export function syncColorMap3D(ctx: ResultsSyncContext): void {
   }
 
   // Restore default state if not in color mode
-  if (!r3d || (dt !== 'axialColor' && dt !== 'colorMap' && dt !== 'verification')) {
+  if (!r3d || (dt !== 'axialColor' && dt !== 'colorMap' && dt !== 'verification') || stressMapWithheld()) {
     if (ctx.colorMapApplied) {
       clearHeatmapMeshes(ctx);
       forEachElementVisual(ctx, (id, group) => {
@@ -571,6 +617,7 @@ export function syncColorMap3D(ctx: ResultsSyncContext): void {
           eb.setBaseColor(id, 0x888888);
         });
         eb.flush();
+        resultsStore.setColourScale(null);
       }
       if (resultsStore.stressShowShells) applyShellContour(ctx, r3d);
       else resetShellColors(ctx);
@@ -739,11 +786,11 @@ function resetShellGroup(group: THREE.Group): void {
 
 /** Build section props for an element */
 export function getSectionProps(elemId: number) {
-  const elem = modelStore.elements.get(elemId);
+  const elem = (resultsStore.screen.model?.elements ?? modelStore.elements).get(elemId);
   if (!elem) return null;
-  const sec = modelStore.sections.get(elem.sectionId);
+  const sec = (resultsStore.screen.model?.sections ?? modelStore.sections).get(elem.sectionId);
   if (!sec) return null;
-  const mat = modelStore.materials.get(elem.materialId);
+  const mat = (resultsStore.screen.model?.materials ?? modelStore.materials).get(elem.materialId);
   return {
     A: sec.a,
     Iz: sec.iz,
@@ -920,6 +967,12 @@ function applyShellContour(
   const field = currentShellContourField(r3d);
   if (!field) { ctx.shellOverlayGroup = replaceShellOverlay(ctx.resultsParent, ctx.shellOverlayGroup, null); return; }
   const disp = contourOptions.onDeformed ? new Map(r3d.displacements.map((d) => [d.nodeId, d])) : null;
+  const style = contourOptions.style;
+  // Levels are rounded in the legend's unit (MPa), not in the field's kN/m².
+  const shown = isolineDisplay(resultsStore.shellContourComponent);
+  const lineField = style === 'fill' ? null : currentShellIsolineField(r3d);
+  const levels = lineField ? isolineLevels(field.range.min * shown.k, field.range.max * shown.k, contourOptions.bands).map((v) => v / shown.k) : [];
+  const segments: IsolineSegment[] = [];
   for (const [key, group] of ctx.shellGroups) {
     const values = field.corners.get(key);
     if (!values) { resetShellGroup(group); continue; }
@@ -930,8 +983,13 @@ function applyShellContour(
       : null;
     group.traverse((child) => {
       if (child instanceof THREE.Mesh && child.userData?.shellFace) {
-        applyShellNodalColors(child, values, field.range, isQuad, contourOptions.bands);
+        if (style === 'lines') applyShellFlatColor(child, ink3(0x353c44));
+        else applyShellNodalColors(child, values, field.range, isQuad, contourOptions.bands);
         displaceShellFace(child, corners, resultsStore.deformedScale, isQuad);
+        if (style !== 'fill' && levels.length && !viewCategories.isHidden('shells') && !viewVisibility.isShellHidden(key)) {
+          const along = lineField?.corners.get(key);
+          if (along) segments.push(...isolineSegments(child, shellVertexValues(child.geometry, along, isQuad), levels));
+        }
       }
     });
   }
@@ -953,7 +1011,33 @@ function applyShellContour(
     format: (v) => `${Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 1 ? v.toFixed(2) : v.toPrecision(3)} ${unit}`,
     shown: (key) => !viewCategories.isHidden('shells') && !viewVisibility.isShellHidden(key),
   }) : null;
-  ctx.shellOverlayGroup = replaceShellOverlay(ctx.resultsParent, ctx.shellOverlayGroup, overlay);
+  const combined = overlay ?? (segments.length ? new THREE.Group() : null);
+  if (combined && segments.length) {
+    const shade = new THREE.Color();
+    // Over the colours, each line a dark shade of its own band, so it reads on every colour of the ramp.
+    const lineColour = (level: number) => {
+      const c = shellContourColor(level, field.range.min, field.range.max);
+      return style === 'lines' ? c : shade.setHex(c).multiplyScalar(0.18).getHex();
+    };
+    const box = new THREE.Box3();
+    for (const sg of segments) { box.expandByPoint(sg.a); box.expandByPoint(sg.b); }
+    // Printed on the plate, in proportion to the drawing and to the labels' size in the settings.
+    const height = box.getSize(new THREE.Vector3()).length() * 0.022 * uiStore.labelScale;
+    const textOf = (level: number) => isolineValueText(level * shown.k, '');
+    const layout = isolineLayout(chainIsolines(segments), { width: (level) => height * (0.62 * textOf(level).length + 0.5), gap: height * 22 });
+    combined.add(isolineObject(layout.segments, lineColour));
+    for (const spot of layout.spots) {
+      const label = isolineLabelMesh(textOf(spot.level), spot, height);
+      if (label) combined.add(label);
+    }
+  }
+  ctx.shellOverlayGroup = replaceShellOverlay(ctx.resultsParent, ctx.shellOverlayGroup, combined);
+}
+
+function isolineDisplay(component: ShellContourComponent): { k: number; unit: string } {
+  const unit = overlayUnit(component);
+  if (unit === 'kN/m²') return { k: toDisplay(1 / 1000, 'stress', uiStore.unitSystem), unit: unitLabel('stress', uiStore.unitSystem) };
+  return { k: 1, unit };
 }
 
 /**
@@ -1163,7 +1247,8 @@ export function syncLabels3D(ctx: ResultsSyncContext): void {
     ctx.nodeLabelsGroup = new THREE.Group();
     ctx.nodeLabelsGroup.name = 'nodeLabels';
 
-    const nodes = visibleNodes();
+    const hidden = hiddenPlateMeshNodes();
+    const nodes = hidden?.size ? new Map([...visibleNodes()].filter(([id]) => !hidden.has(id))) : visibleNodes();
     const only = selectionOnly(nodes.size, 'nodes');
     for (const [id, node] of nodes) {
       if (only && !uiStore.selectedNodes.has(id)) continue;

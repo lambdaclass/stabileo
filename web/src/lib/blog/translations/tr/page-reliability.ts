@@ -26,7 +26,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Buna uygun sonuçlar için Stabileo, çözdüğü sistemin tam çözümünü içeren bir sınırı aralık aritmetiğiyle hesaplar; bunu yapamadığında sonuç, gerekçesiyle birlikte sertifikasız olarak işaretlenir. Temel matematik; doğrusal analiz, kombinasyonlar, modal analiz ve plastik göçme için Lean'de kanıtlanmıştır. Doğrusal çerçeve veya kafeste bağımsız montajın model denklemlerini doğruladığı, sonuçta “Uçtan uca kontrol edildi” yazdığında anlaşılır."
+      "t": "Buna uygun sonuçlar için Stabileo, belgelenen büyüklüğün tam değerini içeren bir sınırı aralık aritmetiğiyle hesaplar; bunu yapamadığında sonuç, gerekçesiyle birlikte sertifikasız olarak işaretlenir. Temel matematik; doğrusal analiz, kombinasyonlar, modal analiz ve plastik göçme için Lean'de kanıtlanmıştır. Doğrusal çerçeve veya kafeste bağımsız montajın model denklemlerini doğruladığı, sonuçta “Uçtan uca kontrol edildi” yazdığında anlaşılır."
     },
     {
       "k": "link",

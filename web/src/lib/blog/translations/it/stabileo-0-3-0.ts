@@ -9,6 +9,14 @@ const body: PostBody = {
       "t": "La versione 0.3.0 è uscita il 21 ottobre 2026. Dalla 0.2.0 abbiamo continuato a verificare il solutore in diversi modi indipendenti e abbiamo trovato altri sedici difetti che potevano dare un risultato sbagliato. Sono corretti, e per ognuno c’è un bollettino di sicurezza pubblicato che dice cosa non andava, chi è interessato e cosa ricontrollare."
     },
     {
+      "k": "img",
+      "base": "blog/covers/stabileo-0-3-0",
+      "w": 1600,
+      "h": 1000,
+      "alt": "Un arco incernierato nello spazio risolto in Stabileo, con il diagramma dello sforzo normale lungo l’arco.",
+      "caption": "Un arco fuori dal piano X–Z, uno dei casi corretti dalla 0.3.0."
+    },
+    {
       "k": "note",
       "t": "stabileo.com pubblica ogni modifica non appena viene integrata, quindi queste correzioni sono attive dal 19, 20 o 21 ottobre. L’app avvisa una volta che i risultati potrebbero essere cambiati, e i progetti salvati prima di una modifica che li riguarda chiedono un ricontrollo quando vengono aperti."
     },

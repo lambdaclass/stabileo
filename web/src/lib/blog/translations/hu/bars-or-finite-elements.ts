@@ -2,7 +2,7 @@ import type { PostBody } from '../../types';
 
 const body: PostBody = {
   "title": "Rúdelemek vagy végeselemek? Két modell, nem két módszer",
-  "excerpt": "Prizmatikus rúdra a merevségi módszer a végeselem-módszer pontos különleges esete. A bemutatott L/h = 3 és L/h = 2 gerendáknál a rúdmodell lehajlása rendre 19 és 34 %-kal kisebb a héjmodell eredményénél.",
+  "excerpt": "Lineárisan rugalmas, prizmatikus Euler–Bernoulli-gerendán konzisztens csomóponti terheléssel a csomóponti elmozdulások pontosak. A bemutatott L/h = 3 és L/h = 2 gerendáknál a rúdmodell lehajlása rendre 19 és 34 %-kal kisebb a héjmodell eredményénél.",
   "blocks": [
     {
       "k": "p",

@@ -153,6 +153,8 @@ export const DEAD_TABLE_2025: readonly DeadEntry[] = Object.freeze([
   d('vid_translucido', 'glazing', 0.072, null),
   d('vid_armado', 'glazing', 0.15, null),]);
 
+export const LEGACY_PARTITION_DEAD_ROW = 'tabiques_minimo_432';
+
 export function findDeadEntry(key: string): DeadEntry | undefined {
   return DEAD_TABLE_2025.find((e) => e.key === key);
 }

@@ -17,7 +17,7 @@ const section: Required<Omit<Section, 'built'>> = {
   id: 1, name: 'test section', a: 1, iz: 2, iy: 3, j: 4, b: 5, h: 6,
   shape: 'I', tw: 7, tf: 8, t: 9, tl: 10, rotation: 11,
   shearAreas: { basis: 'declared', asY: 1, asZ: 2 }, declared: false,
-  profileFamily: 'test-family', fabrication: 'rolled',
+  profileFamily: 'test-family', composite: { kind: 'encasedRect', profile: 'HEB 160' }, fabrication: 'rolled',
   composition: { profileName: 'test-profile', arrangement: 'single', gapMm: 1 },
   polygon: [[0, 0], [1, 0], [1, 1]], holes: [[[0.1, 0.1], [0.2, 0.1], [0.2, 0.2]]],
   drawn: { version: 1, refMaterialId: 1, parts: [{

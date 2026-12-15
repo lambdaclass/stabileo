@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { allDictFor } from '../locales/all';
 
-const locales = ['es', 'en', 'pt', 'it', 'fr', 'de', 'tr', 'hu', 'zh'];
+const locales = ['es', 'en', 'pt', 'it', 'fr', 'de', 'tr', 'hu', 'zh', 'nl'];
 const relations = [
   ['course.second-order.opts.help.axial', 'N = EA(δ/L − αΔT)'],
   ['steps.m.displacement.opt.axial.help', 'αΔTL'],

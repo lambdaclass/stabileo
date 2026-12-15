@@ -1,5 +1,6 @@
 <script lang="ts" module>
   import DespieceOptions from '../DespieceOptions.svelte';
+  import KnownIssuesFold from '../notices/KnownIssuesFold.svelte';
   import { tick, untrack } from 'svelte';
   import { trackUsage } from '../../lib/telemetry/usage';
   import { uiStore, modelStore, resultsStore, dsmStepsStore, fmStepsStore } from '../../lib/store';
@@ -64,13 +65,16 @@
   import { whatIf } from '../../lib/store/whatif.svelte';
   import { explainedSteps } from '../../lib/store/explained-steps.svelte';
   import { openExplainedCatalog } from '../../lib/actions/step-wizards';
-  import { loadCourse } from '../../lib/course/load-course';
+  import { courseLoaded, loadCourse } from '../../lib/course/load-course';
   import CirsocFlexPanel from '../CirsocFlexPanel.svelte';
   import { t } from '../../lib/i18n';
   import { localizeEngineText } from '../../lib/i18n/engine-text';
   import { DOF_LABEL_KEY } from '../../lib/engine/kinematic-2d';
   import { ratiosText, shownDof } from '../../lib/axes/user-names';
-  import { withBasicMass } from '../../lib/engine/dynamics/basic-mass';
+  import { basicModal2D, basicModal3D, basicBuckling3D } from '../../lib/engine/eigen-mesh';
+  import EigenDivisionsPicker from '../advanced/EigenDivisionsPicker.svelte';
+  import { eigenDivisionsOf, EIGEN_DIVISIONS_RECOMMENDED, type EigenDivisions } from '../../lib/engine/analysis-settings';
+  import { secondOrderSettings } from '../../lib/store/second-order.svelte';
   import { variableRefusal2D, imposedRefusal } from '../../lib/engine/solver-service';
   import { hasCurrentResults } from '../../lib/actions/solve';
   import { formatPDeltaFactor } from '../../lib/engine/pdelta-result';
@@ -84,13 +88,13 @@
   import PDeltaSummary from '../advanced/PDeltaSummary.svelte';
   import BucklingDetails from '../advanced/BucklingDetails.svelte';
   import { pdeltaBasic2D, bucklingBasic2D, withFirstModeB2, currentSecondOrder, rerunSecondOrder, runPlaneSecondOrder } from '../../lib/actions/second-order';
-  import { solveModal, solveModal3D as wasmModal3D, solveBuckling3D as wasmBuckling3D, initSolver, isWasmReady } from '../../lib/engine/wasm-solver';
+  import { initSolver, isWasmReady } from '../../lib/engine/wasm-solver';
   import { bucklingFailureToast } from '../../lib/engine/buckling-failure';
   import { solvePDelta3D as wasmPDelta3D } from '../../lib/engine/wasm-solver';
   import { amplification } from '../../lib/engine/pdelta-amplification';
   import { getPredefinedTrains, solveMovingLoadsAsync } from '../../lib/engine/moving-loads';
   import type { SectionMp } from '../../lib/engine/plastic-moments';
-  import { runPlasticCollapse, PlasticWithheld } from '../../lib/actions/plastic';
+  import { runPlasticCollapse, PlasticWithheld, plasticRelease } from '../../lib/actions/plastic';
   import PlasticResultPanel from '../advanced/PlasticResultPanel.svelte';
   import { collapseVerdict } from '../advanced/plastic/user-compare';
   import InfluencePanel from '../advanced/InfluencePanel.svelte';
@@ -378,14 +382,16 @@
     }
   }
 
+  /** PRO keeps the elements per member in the project; Basic, with its second-order options. */
+  const eigenPieces = () => (uiStore.analysisMode === 'pro' ? eigenDivisionsOf(modelStore.analysis) : secondOrderSettings.value.n);
+
   function handleModal() {
     if (blockedBySlidingJoints()) return;
     try {
       const input = modelStore.buildSolverInput(uiStore.includeSelfWeight);
       if (!input) { uiStore.toast(t('advanced.emptyModel'), 'error'); return; }
       const t0 = performance.now();
-      const physical = withBasicMass(input, modelStore.model, 'iy');
-      const result = solveModal(physical.input, physical.densities);
+      const result = basicModal2D(input, modelStore.model, eigenPieces());
       const dt = performance.now() - t0;
       if (typeof result === 'string') { uiStore.toast(eigenRefusalText(result, t), 'error'); return; }
       resultsStore.setModalResult(result);
@@ -430,6 +436,7 @@
   function handlePlastic() {
     if (blockedBySlidingJoints()) return;
     plasticWithheld = null;
+    if (resultsStore.plasticResult) resultsStore.clearPlastic();
     try {
       const t0 = performance.now();
       /* The step-by-step collapse analysis (lib/engine/plastic-collapse.ts). */
@@ -504,7 +511,8 @@
       let result: any;
       result = wasmPDelta3D(input);
       if (typeof result === 'string') { uiStore.toast(result, 'error'); return; }
-      result = withFirstModeB2(input, result);
+      const meshed = modelStore.buildMeshedSolverInput3D(eigenPieces(), uiStore.includeSelfWeight, uiStore.axisConvention3D === 'leftHand', { basic: uiStore.analysisMode !== 'pro', expandMemberOffsets: false, caseDisplacements: true });
+      result = withFirstModeB2(meshed?.input ?? input, result);
       const dt = performance.now() - t0;
       publishPDelta(result, true, dt);
     } catch (e: any) {
@@ -516,12 +524,10 @@
     if (blockedBySlidingJoints()) return;
     if (!await ensureWasmReady('handleModal3D')) return;
     try {
-      const input = modelStore.buildSolverInput3D(uiStore.includeSelfWeight, uiStore.axisConvention3D === 'leftHand', { basic: uiStore.analysisMode !== 'pro', expandMemberOffsets: false });
-      if (!input) { uiStore.toast(t('advanced.emptyModel'), 'error'); return; }
+      const meshed = modelStore.buildMeshedSolverInput3D(eigenPieces(), uiStore.includeSelfWeight, uiStore.axisConvention3D === 'leftHand', { basic: uiStore.analysisMode !== 'pro', expandMemberOffsets: false });
+      if (!meshed) { uiStore.toast(t('advanced.emptyModel'), 'error'); return; }
       const t0 = performance.now();
-      let result: any;
-      const physical = withBasicMass(input, modelStore.model, 'izz');
-      result = wasmModal3D(physical.input, physical.densities);
+      const result: any = basicModal3D(meshed, modelStore.model);
       const dt = performance.now() - t0;
       if (typeof result === 'string') { uiStore.toast(eigenRefusalText(result, t), 'error'); return; }
       resultsStore.setModalResult3D(result);
@@ -537,11 +543,10 @@
     if (blockedBySlidingJoints()) return;
     if (!await ensureWasmReady('handleBuckling3D')) return;
     try {
-      const input = modelStore.buildSolverInput3D(uiStore.includeSelfWeight, uiStore.axisConvention3D === 'leftHand', { basic: uiStore.analysisMode !== 'pro', expandMemberOffsets: false });
-      if (!input) { uiStore.toast(t('advanced.emptyModel'), 'error'); return; }
+      const meshed = modelStore.buildMeshedSolverInput3D(eigenPieces(), uiStore.includeSelfWeight, uiStore.axisConvention3D === 'leftHand', { basic: uiStore.analysisMode !== 'pro', expandMemberOffsets: false });
+      if (!meshed) { uiStore.toast(t('advanced.emptyModel'), 'error'); return; }
       const t0 = performance.now();
-      let result: any;
-      result = wasmBuckling3D(input);
+      const result: any = basicBuckling3D(meshed);
       const dt = performance.now() - t0;
       if (typeof result === 'string') { uiStore.toast(eigenRefusalText(result, t), 'error'); return; }
       resultsStore.setBucklingResult3D(result);
@@ -557,7 +562,7 @@
 
 
   let {}: { flat?: boolean } = $props();
-  let courseReady = $state(false);
+  let courseReady = $state(courseLoaded());
   $effect(() => {
     if (!courseReady) loadCourse().then(() => { courseReady = true; }, () => { courseReady = true; });
   });
@@ -566,6 +571,23 @@
   const pdR = $derived(is3D ? resultsStore.pdeltaResult3D : resultsStore.pdeltaResult);
   const moR = $derived(is3D ? resultsStore.modalResult3D : resultsStore.modalResult);
   const buR = $derived(is3D ? resultsStore.bucklingResult3D : resultsStore.bucklingResult);
+
+  /** A result on screen is never left calculated with another number of elements than the one shown. */
+  function changePieces(n: EigenDivisions) {
+    if (n === eigenPieces()) return;
+    const hadModal = !!moR;
+    const had3D = { buckling: !!resultsStore.bucklingResult3D, pdelta: !!resultsStore.pdeltaResult3D };
+    if (uiStore.analysisMode === 'pro') modelStore.setAnalysis({ eigenDivisions: n === EIGEN_DIVISIONS_RECOMMENDED ? undefined : n });
+    else secondOrderSettings.set({ n });
+    if (is3D) {
+      if (had3D.pdelta) void handlePDelta3D();
+      if (had3D.buckling) void handleBuckling3D();
+      if (hadModal) void handleModal3D();
+    } else {
+      if (planeSecondOrder) rerunSecondOrder(handlePDelta, handleBuckling, selectedSecondOrder);
+      if (hadModal) handleModal();
+    }
+  }
 
   $effect(() => {
     const id = advancedList.pending;
@@ -577,7 +599,7 @@
   function openFunction(id: string): void {
     const fn = advFunction(id);
     if (!fn) return;
-    const state = { is3D, members: modelStore.elements.size, solved: hasCurrentResults() };
+    const state = { is3D, members: modelStore.elements.size, solved: hasCurrentResults(), plastic: plasticRelease };
     const refused = refusal(fn, state);
     if (refused) {
       uiStore.toast(t(unavailableReasonKey[refused]), 'error');
@@ -631,8 +653,13 @@
       {#if (active.key === 'pdelta' || active.key === 'buckling') && !is3D}
         <SecondOrderOptions onchange={() => {
           selectedSecondOrder = planeSecondOrder;
+          const hadModal = !!resultsStore.modalResult;
           rerunSecondOrder(handlePDelta, handleBuckling, selectedSecondOrder);
+          if (hadModal) handleModal();
         }} />
+      {/if}
+      {#if active.key === 'modal' || (is3D && (active.key === 'pdelta' || active.key === 'buckling'))}
+        <div class="adv-divisions"><EigenDivisionsPicker value={eigenPieces()} onchange={changePieces} /></div>
       {/if}
       {#if active.key === 'influenceLine'}<InfluencePanel />{/if}
       {#if active.key === 'trainLoad' && !is3D}
@@ -670,7 +697,9 @@
       <AdvancedLauncher onOpen={openFunction} />
     {/if}
   {/if}
-  {#each (is3D ? resultsStore.knownIssues3D : resultsStore.knownIssues).messages as message}<p class="adv-known" role="alert">{message}</p>{/each}
+  {#if !__PUBLIC_FEATURES__.proPlatesUnified}
+    <KnownIssuesFold messages={(is3D ? resultsStore.knownIssues3D : resultsStore.knownIssues).messages} />
+  {/if}
   {#if pdR}
     <PDeltaSummary result={pdR} />
     <PDeltaCertificate result={pdR} />
@@ -680,14 +709,14 @@
     <FiniteSpectrumWarning result={moR} />
     <div class="adv-result-row">
       <button class="adv-result-btn" class:active={resultsStore.diagramType === 'modeShape'} onclick={() => resultsStore.diagramType = 'modeShape'}>{t('advanced.dynamic')}</button>
-      <button class="small-btn" onclick={() => { if (resultsStore.activeModeIndex > 0) resultsStore.activeModeIndex--; }} disabled={resultsStore.activeModeIndex === 0}>&#9664;</button>
-      <span class="adv-result-label">{resultsStore.activeModeIndex + 1}/{moR.modes.length}</span>
-      <button class="small-btn" onclick={() => { if (moR && resultsStore.activeModeIndex < moR.modes.length - 1) resultsStore.activeModeIndex++; }} disabled={!moR || resultsStore.activeModeIndex >= moR.modes.length - 1}>&#9654;</button>
+      <button class="small-btn" data-testid="modal-mode-prev" onclick={() => { if (resultsStore.activeModeIndex > 0) resultsStore.activeModeIndex--; }} disabled={resultsStore.activeModeIndex === 0}>&#9664;</button>
+      <span class="adv-result-label" data-testid="modal-mode-counter">{resultsStore.activeModeIndex + 1}/{moR.modes.length}</span>
+      <button class="small-btn" data-testid="modal-mode-next" onclick={() => { if (moR && resultsStore.activeModeIndex < moR.modes.length - 1) resultsStore.activeModeIndex++; }} disabled={!moR || resultsStore.activeModeIndex >= moR.modes.length - 1}>&#9654;</button>
     </div>
     <ModalCertificate result={moR} mode={resultsStore.activeModeIndex} checks={false} />
     {#if moR.modes[resultsStore.activeModeIndex]}
       {@const mode = moR.modes[resultsStore.activeModeIndex]}
-      <div class="adv-result-info">
+      <div class="adv-result-info" data-testid="modal-mode-frequency">
         f = {mode.frequency.toFixed(2)} Hz |
         T = {mode.period.toFixed(3)} s
       </div>
@@ -708,12 +737,12 @@
   {#if buR}
     <div class="adv-result-row">
       <button class="adv-result-btn" class:active={resultsStore.diagramType === 'bucklingMode'} onclick={() => resultsStore.diagramType = 'bucklingMode'}>{t('advanced.bucklingLabel')}</button>
-      <button class="small-btn" onclick={() => { if (resultsStore.activeBucklingMode > 0) resultsStore.activeBucklingMode--; }} disabled={resultsStore.activeBucklingMode === 0}>&#9664;</button>
-      <span class="adv-result-label">{resultsStore.activeBucklingMode + 1}/{buR.modes.length}</span>
-      <button class="small-btn" onclick={() => { if (buR && resultsStore.activeBucklingMode < buR.modes.length - 1) resultsStore.activeBucklingMode++; }} disabled={!buR || resultsStore.activeBucklingMode >= buR.modes.length - 1}>&#9654;</button>
+      <button class="small-btn" data-testid="buckling-mode-prev" onclick={() => { if (resultsStore.activeBucklingMode > 0) resultsStore.activeBucklingMode--; }} disabled={resultsStore.activeBucklingMode === 0}>&#9664;</button>
+      <span class="adv-result-label" data-testid="buckling-mode-counter">{resultsStore.activeBucklingMode + 1}/{buR.modes.length}</span>
+      <button class="small-btn" data-testid="buckling-mode-next" onclick={() => { if (buR && resultsStore.activeBucklingMode < buR.modes.length - 1) resultsStore.activeBucklingMode++; }} disabled={!buR || resultsStore.activeBucklingMode >= buR.modes.length - 1}>&#9654;</button>
     </div>
-    <div class="adv-result-info">
-      λ<sub>cr</sub> = {buR.modes[resultsStore.activeBucklingMode]?.loadFactor.toFixed(3) ?? '—'}
+    <div class="adv-result-info" data-testid="buckling-mode-lambda">
+      λ<sub>{resultsStore.activeBucklingMode === 0 ? 'cr' : resultsStore.activeBucklingMode + 1}</sub> = {buR.modes[resultsStore.activeBucklingMode]?.loadFactor.toFixed(3) ?? '—'}
     </div>
     <BucklingCertificate certificate={buR.certificate} />
     <BucklingDetails result={buR} />
@@ -755,10 +784,12 @@
 </div>
 
 <style>
+  .adv-divisions { grid-column: span 2; padding: 0.2rem 0.1rem; }
   .toolbar-section {
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
+    overflow-anchor: none;
   }
 
   .adv-withheld {
@@ -772,7 +803,6 @@
     overflow-wrap: anywhere;
   }
   .adv-withheld p { margin: 0 0 6px; }
-  .adv-known { margin: 0; padding: 6px 8px; border-left: 2px solid var(--st-amber, var(--st-accent)); font-size: 0.74rem; line-height: 1.4; color: var(--st-text-2); overflow-wrap: anywhere; }
   .adv-withheld p:last-of-type { margin: 0; }
   .adv-note-close {
     position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; background: none; border: none; border-radius: 4px;

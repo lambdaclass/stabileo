@@ -1,3 +1,4 @@
+import { evidence } from '../../../components/research/grossman2026/evidence';
 import { readFileSync } from 'node:fs';
 import { buildPublicLocales } from '../offered-research';
 import { runInNewContext } from 'node:vm';
@@ -29,7 +30,7 @@ it.each([
   ["course.plastic.kin.positionLead", "massimo |M|"],
   ["course.plastic.kin.positionWhy", "|M| = Mp"],
   ["course.kinematics.req.mechanism", "gli svincoli e la connessione"],
-  ["course.kinematics.req.noUnknowns", "possono anche essere nulle e si recuperano"],
+  ["course.kinematics.req.noUnknowns", "possono essere diverse da zero e si recuperano"],
   ["course.dynamics.ui.explain.freq", "modi poco smorzati"],
   ["course.second-order.doc.intro.so-buckling-phi", "numero, con molteplicità"],
   ["course.second-order.doc.bk.det.what", "contati con molteplicità"],
@@ -71,8 +72,8 @@ it.each([
   ["springsPrestressLabel", STRINGS.it["springsPrestressLabel"], "Pretensione"],
   ["formEditorLabel", STRINGS.it["formEditorLabel"], "stesso carico verticale, senza pretensione"],
   ["springsStripSeries", STRINGS.it["springsStripSeries"], "Stabileo, striscia"],
-  ["lost", feher.it["lost"], "non è riuscito a verificare l’equilibrio successivo"],
-  ["dilution-floppy", checkLabel({ id: 'dilution-floppy', name: 'dilution' }, 'it'), "G/k < 10⁻⁶"],
+  ["lost", feher.it["lost"], "possibile interpretazione fisica"],
+  ["dilution-floppy", checkLabel(evidence.flatMap(group => group.checks).find(check => check.id === 'dilution-floppy')!, 'it'), "max |G|/k ≤ 1e-6"],
   ["plate mesh release note", JSON.stringify(CHANGELOG.map(entry => itemsByArea(entry, 'it'))), "Il generatore della mesh"],
 ] as const)('known wrong result: #2595 — %s', (_label, actual, expected) => {
   expect(actual).toContain(expected);
@@ -108,7 +109,7 @@ it.each([
   ["torsion-bredt-saint-venant", "it", "compatibilità della rotazione torsionale"],
   ["torsion-bredt-saint-venant", "it", "parete chiusa sottile monocellulare"],
   ["torsion-bredt-saint-venant", "it", "una sola cella chiusa"],
-  ["torsion-bredt-saint-venant", "it", "τmax ≈ T·t / J"],
+  ["torsion-bredt-saint-venant", "it", "τmax ≈ |T|·t / J"],
   ["torsion-bredt-saint-venant", "it", "nulla sul piano medio"],
   ["torsion-bredt-saint-venant", "it", "τmax (aperto)"],
   ["torsion-bredt-saint-venant", "it", "tensioni normali longitudinali"],
@@ -177,7 +178,9 @@ it.each(['I', 'H', 'C', 'U'])('known wrong result: #2595 — substitute the repo
   const tf = 0.01;
   const report = f62Report({ shape, b: 0.2, tf });
   expect(report.slendernessFormula).toBe('bf/tf');
-  expect(report.flangeSlenderness).toBe(report.bfM! / tf);
+  const outstand = shape === 'I' || shape === 'H' ? 0.1 : 0.2;
+  expect(report.bfM).toBe(outstand);
+  expect(report.flangeSlenderness).toBe(outstand / tf);
 });
 
 it('uses Italian decimal commas for all three buckling coefficients and their comparisons', () => {
@@ -208,7 +211,7 @@ it.each(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh'] as const)(
       const message = result.messages?.find(m => m.key === 'c301.d.uShearLag');
       expect(message).toBeDefined();
       const trace = template.replace(/\{(\w+)\}/g, (_, key: string) => String(message!.params![key]));
-      expect(trace).toContain(`1 − ${offset}/${length} = ${raw}`);
+      expect(trace).toContain(`1 − ${offset}/${length} ≈ ${raw}`);
       checkCappedTrace(trace, Math.min(raw, 0.9));
     }
   },
@@ -230,6 +233,13 @@ it('known wrong result: #2595 — detects the uncapped substitution in the gover
   expect(() => checkCappedTrace('U = min(1 − x̄/L, 0.9) = 0.95  (D.3.2)', 0.9)).toThrow();
 });
 
+it('known wrong result: #2613 — Dutch tension traces show raw and capped values independently', () => {
+  for (const key of ['c301.d.uShearLag', 'steel.tc.calc.u']) {
+    const trace = allDictFor('nl')[key].replace('{raw}', '0,95').replace('{U}', '0,9').trim();
+    checkCappedTrace(trace, 0.9);
+  }
+});
+
 it.each([
   ['it', 'Fatto. Puoi chiudere questa finestra.'],
   ['en', 'Done. You can close this window.'],
@@ -239,8 +249,8 @@ it.each([
   const message = { textContent: '' };
   runInNewContext(html.split('<script>')[1].split('</script>')[0], {
     URLSearchParams, location: { search: '', pathname: '/' }, history: { replaceState() {} },
-    navigator: { language: 'fr-FR' }, localStorage: { getItem: (key: string) => key === 'stabileo-lang' ? saved : null },
-    document: { getElementById: () => message }, setTimeout() {},
+    navigator: { language: 'fr-FR' }, localStorage: { getItem: (key: string) => key === 'stabileo-lang-manual' ? '1' : key === 'stabileo-lang' ? saved : null },
+    document: { documentElement: {}, getElementById: () => message }, setTimeout() {},
   });
   expect(message.textContent).toBe(expected);
 });
@@ -262,6 +272,6 @@ function callbackHtml(research: boolean) {
 }
 
 it('the Italian Fehér limits do not take a missed nearby equilibrium as proof of a fold', () => {
-  expect(feher.it.limits).toContain('non dimostra che esista una piega');
+  expect(feher.it.limits).toContain('non dimostra una piega');
   expect(feher.it.limits).not.toContain('vicino alla piega');
 });

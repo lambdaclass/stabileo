@@ -36,6 +36,7 @@ export interface AuthConfig {
   usage_telemetry_enabled?: boolean;
   cloud_projects_enabled?: boolean;
   save_requires_account?: boolean;
+  assignments_enabled?: boolean;
   editor_requires_account?: boolean;
   ai_service_enabled?: boolean;
   google_login?: boolean;
@@ -55,7 +56,7 @@ export interface GoogleRegisterInput {
   model_research?: boolean;
   locale?: string;
   source?: Record<string, string>;
-  attribution?: { consent?: boolean; fbp?: string; fbc?: string };
+  attribution?: { consent?: boolean; fbp?: string; fbc?: string; ttp?: string; ttclid?: string; twclid?: string };
 }
 
 export type ProfileUpdate = Partial<{

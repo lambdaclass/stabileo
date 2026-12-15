@@ -1,7 +1,7 @@
 import type { Translations } from '../../../types';
 
 const words: Translations = {
-  'course.statics.gh.what': 'Hiperstatiklik derecesi GH, kaç kuvvetin fazla olduğunu sayar: mesnet ve çubuk bilinmeyenlerinin sayısından kurulabilecek denge denklemlerinin sayısı çıkarılır. GH = 0 ve yapı kinematik olarak stabil ise statik yeterlidir; GH > 0 ise GH adet süreklilik (uygunluk) denklemi gerekir. Sayım tek başına stabiliteyi kanıtlamaz.',
+  'course.statics.gh.what': 'Hiperstatiklik derecesi GH, kaç kuvvetin fazla olduğunu sayar: mesnet ve çubuk bilinmeyenlerinin sayısından kurulabilecek denge denklemlerinin sayısı çıkarılır. Yapı kinematik olarak stabil ise GH = 0 olduğunda statik yeterlidir, GH > 0 olduğunda GH adet süreklilik (uygunluk) denklemi gerekir. Sayım tek başına stabiliteyi kanıtlamaz.',
   'course.statics.gh.legend.frame': 'm = {m} çubuk, r = {r} mesnet tepkisi (bir yay bir tepki sayılır), her birinde üç denklem (ΣFx, ΣFz, ΣM) bulunan n = {n} düğüm ve iç mafsalların serbest bıraktığı c = {c} koşul.',
   'course.statics.gh.legend.truss': 'm = {mb} çubuk, r = {r} mesnet tepkisi ve n = {nb} düğüm. Kafes kirişte her düğüm iki denklem verir (ΣFx, ΣFz), çünkü bütün kuvvetler düğümden geçer.',
   'course.statics.gh.legend.mixed': 'm = {m} çerçeve çubuğu ve m_b = {mb} pandül çubuk (pandül çubuğun tek bilinmeyeni eksenel kuvvetidir), r = {r} mesnet tepkisi, üç denklemli n = {n} düğüm, yalnızca pandül çubukların ulaştığı iki denklemli n_b = {nb} düğüm ve c = {c} mafsal koşulu.',
@@ -15,7 +15,7 @@ const words: Translations = {
   'course.statics.gh.verdict.iso': 'Sayım GH = 0 verir: denge denklemi kadar bilinmeyen vardır. Yapı kinematik olarak stabil ise izostatiktir ve denge bütün tepkileri ve iç kuvvetleri verir; üç paralel kayıcı mesnet gibi mesnetler GH = 0 verir ama yine de bir mekanizmadır.',
   'course.statics.gh.verdict.hyper': 'Yapı {g}. dereceden hiperstatiktir: bilinmeyen sayısı denge denklemi sayısından {g} fazladır.',
   'course.statics.gh.verdict.hypo': 'Yapı labildir (GH = {g}): bağları eksik olduğu için bir mekanizmadır.',
-  'course.statics.gh.redundants': 'Kuvvet yönteminde GH = {g}, X_i hiperstatik bilinmeyenlerinin sayısıdır: izostatik bir esas sistem elde etmek için tam olarak {g} bağ veya iç kuvvet serbest bırakılır.',
+  'course.statics.gh.redundants': "Kuvvet yönteminde GH = {g}, X_i hiperstatik bilinmeyenlerinin sayısıdır: izostatik bir esas sistem elde etmek için tam olarak {g} bağımsız skaler tepki veya iç kuvvet bileşeni serbest bırakılır.",
   'course.statics.gh.necessary': 'Bu sayım gerekli bir koşuldur ama yeterli değildir: GH ≥ 0 olan bir yapı, bağları kötü yerleştirilmişse yine bir mekanizma olabilir (birbirine paralel üç kayıcı mesnet, aynı doğru üzerinde üç mafsal). Kinematik analiz bunu kontrol eder.',
   'course.statics.gh.dsm': 'Rijitlik yöntemi derece ne olursa olsun aynı şekilde çalışır: bilinmeyenleri düğüm yer değiştirmeleridir.',
   'course.statics.err.count': 'Serbest bıraktıklarınız {chosen} bilinmeyen ediyor ve GH = {gh}: esas sistem için tam olarak {gh} gerekir. Daha azıyla yapı hiperstatik kalır; daha fazlasıyla mekanizma olur.',
@@ -71,8 +71,8 @@ const words: Translations = {
   'course.statics.fm.s5.axialAll': 'Eksenel terimi yalnızca bazı satırlarda tutmak burada yetmez: karışık matris pozitif tanımlı olmaz, yani bir esneklik matrisi olmaz. Tüm katsayılar eksenel terimi korur.',
   'course.statics.fm.s9.axialOff': 'Eksenel şekil değiştirme olmadan yapı, bunu hesaba katan rijitlik yöntemindekinden daha rijittir. En büyük fark {d}, en büyük kuvvete oranı {pct}: dışarıda bıraktığınız eksenel terimin katkısı budur.',
   'course.statics.fm.s9.axialUnverified': 'Rijitlik yöntemiyle en büyük fark {d}, en büyük kuvvetin {pct}\'i. Dışarıda bıraktığınız eksenel terimden gelebilir, ancak aynı varsayımla bir referans çözüm bunu doğrulayamadığından sonuç doğrulanmamıştır.',
-  'course.statics.fm.s9.rigidOk': 'Eksenel olarak rijit çubuklarla çözülen rijitlik yöntemiyle, yani seçtiğiniz aynı varsayımla uyuşuyor.',
-  'course.statics.fm.s9.rigidBad': 'Eksenel olarak rijit çubuklarla çözülen rijitlik yöntemiyle, yani seçtiğiniz aynı varsayımla uyuşmuyor: çözüm doğrulanmadı.',
+  'course.statics.fm.s9.rigidOk': "Eksenel olarak rijit çerçeve çubuklarıyla çözülen rijitlik yöntemiyle, yani seçtiğiniz aynı varsayımla uyuşuyor.",
+  'course.statics.fm.s9.rigidBad': "Eksenel olarak rijit çerçeve çubuklarıyla çözülen rijitlik yöntemiyle, yani seçtiğiniz aynı varsayımla uyuşmuyor: çözüm doğrulanmadı.",
 
   // Virtüel iş
   'course.statics.vw.choose': 'Belgenin üstünde, Ne hesaplanacak bölümünde büyüklüğü (yer değiştirme, dönme, göreli yer değiştirme veya göreli dönme), düğümü veya düğümleri ve doğrultuyu seçersiniz. Adım adım çözümü açmadan önce modelde bir düğüm de seçebilirsiniz.',

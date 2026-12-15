@@ -275,7 +275,7 @@ function viewport(page: Page, three: boolean): Locator {
   return three ? page.locator('.viewport3d-wrapper').first() : page.locator('canvas:not(.axis-gizmo)').first();
 }
 
-/** The model view as an image, without the toasts that float over it. */
+/** The model view as an image, without the toasts and notices that float over it. */
 async function shot(page: Page): Promise<string> {
   const three = await is3D(page);
   /*
@@ -287,7 +287,7 @@ async function shot(page: Page): Promise<string> {
   if (box) await page.mouse.move(box.x + box.width - 24, box.y + box.height - 24);
   await page.waitForTimeout(three ? 500 : 250);
   const buf = await viewport(page, three).screenshot({
-    style: '.toast-container, .live-calc-error, [data-testid="tool-options-bar"] { visibility: hidden !important; }',
+    style: '.toast-container, .live-calc-error, [data-testid="tool-options-bar"], [data-testid="containment-notice"] { visibility: hidden !important; }',
     animations: 'disabled',
   });
   return buf.toString('base64');
@@ -775,6 +775,8 @@ async function dragANode(ctx: Ctx): Promise<boolean> {
   });
   const before = await page.evaluate((n) => window.__stabileo.nodePos(n), pick);
   await page.getByTestId('rb-cmd-move').click();
+  // Only the plane view drags nodes.
+  if (!(await page.getByTestId('move-nodes').isVisible())) return false;
   await page.getByTestId('move-nodes').click();
   const p = (await page.evaluate((n) => window.__stabileo.nodeScreenPos(n), pick))!;
   await page.mouse.move(p.x, p.y);
@@ -1048,7 +1050,7 @@ export function pinnedDefects(): void {
 
     test('D4 plastic collapse: withheld (#758), it says why and leaves the solved view as it was', async ({ page }) => {
       const ctx = await boot(page);
-      await loadNamed(ctx, 'portal-frame');
+      await loadNamed(ctx, 'three-hinge-arch');
       await solveFromRibbon(ctx);
       await openList(ctx);
       const before = await shot(page);
@@ -1061,6 +1063,27 @@ export function pinnedDefects(): void {
       const d = await diff(page, before, await shot(page));
       expect(d.changed).toBeLessThan(Math.max(400, d.total * 0.002));
       await page.getByTestId('adv-close').click();
+      await expect(page.getByTestId('adv-running')).toHaveCount(0);
+      await expect(page.getByTestId('plastic-withheld')).toHaveCount(0);
+    });
+
+    test('D4 plastic collapse: the hinge view closes and Back restores the solved view', async ({ page }) => {
+      const ctx = await boot(page);
+      await loadNamed(ctx, 'portal-frame');
+      await solveFromRibbon(ctx);
+      await openList(ctx);
+      const before = await shot(page);
+      const previous = await diagram(page);
+      await runFn(ctx, 'plastic');
+      await expect(page.getByTestId('plastic-hinges').locator('tbody tr')).toHaveCount(4);
+      expect(await diagram(page)).toBe('plasticHinges');
+      await expect(page.getByTestId('plastic-withheld')).toHaveCount(0);
+      await expect(page.getByTestId('adv-running')).toHaveAttribute('data-adv', 'plastic');
+      await pressBack(page);
+      await expect(page.getByTestId('plastic-hinges')).toHaveCount(0);
+      expect(await diagram(page)).toBe(previous);
+      const d = await diff(page, before, await shot(page));
+      expect(d.changed).toBeLessThan(Math.max(400, d.total * 0.002));
       await expect(page.getByTestId('adv-running')).toHaveCount(0);
       await expect(page.getByTestId('plastic-withheld')).toHaveCount(0);
     });

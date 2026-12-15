@@ -45,7 +45,7 @@ test.describe('@slow plan navigation', () => {
     await placeFrameFromGrid(page);
     await page.getByTestId('pr-cmd-grid').click();
     // Listed from the top level down.
-    const levels = page.locator('[data-testid^="grid-activate-"]');
+    const levels = page.locator('[data-testid^="storey-activate-"]');
     await expect(levels.first()).toBeVisible();
     await levels.nth(2).check(); // the first floor up
 

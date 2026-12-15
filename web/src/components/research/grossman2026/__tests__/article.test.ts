@@ -31,6 +31,27 @@ it('has a research dictionary for every offered locale', () => {
   for (const locale of OFFERED_LOCALES) expect(RESEARCH_DICTIONARIES).toHaveProperty(locale);
 });
 
+const comparisonLabels = {
+  en: ['comparison allowance of #', 'digitization uncertainty ±#'],
+  es: ['margen de comparación de #', 'incertidumbre de digitalización ±#'],
+  pt: ['margem de comparação de #', 'incerteza de digitalização ±#'],
+  it: ['margine di confronto di #', 'incertezza di digitalizzazione ±#'],
+  nl: ['vergelijkingsmarge van #', 'digitaliseringsonzekerheid ±#'],
+  de: ['Vergleichstoleranz von #', 'Digitalisierungsunsicherheit ±#'],
+  fr: ['marge de comparaison de #', 'incertitude de numérisation ±#'],
+  tr: ['# karşılaştırma payı', 'sayısallaştırma belirsizliği ±#'],
+  hu: ['# összehasonlítási ráhagyás', 'digitalizálási bizonytalanság ±#'],
+  zh: ['# 对比容差', '数字化不确定度为 ±#'],
+} satisfies Record<keyof typeof RESEARCH_DICTIONARIES, string[]>;
+
+it.each(Object.entries(comparisonLabels))('known wrong result: #2613 — %s assigns each uncertainty to its own quantity', (locale, labels) => {
+  const text = articleStrings(RESEARCH_DICTIONARIES[locale], locale).springsFoamComparison;
+  const format = new Intl.NumberFormat(locale);
+  expect(text).toContain(labels[0].replace('#', format.format(0.003)));
+  expect(text).toContain(labels[1].replace('#', format.format(0.002)));
+
+});
+
 it.each(OFFERED_LOCALES)('names every paper-against-Stabileo row in %s', (locale) => {
   const names = comparisonNames(comparisonRows as { id: string; eta?: number }[], locale);
   const english = comparisonNames(comparisonRows as { id: string; eta?: number }[], 'en');

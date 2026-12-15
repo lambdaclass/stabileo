@@ -8,6 +8,13 @@ import { tr } from './strings-tr';
 import { hu } from './strings-hu';
 import { it } from './strings-it';
 import { zh } from './strings-zh';
+import { nl } from './strings-nl';
+import { ru } from './strings-ru';
+import { id } from './strings-id';
+import { ja } from './strings-ja';
+import { vi } from './strings-vi';
+import { ko } from './strings-ko';
+import { pl } from './strings-pl';
 
-export const translations: Record<string, Strings> = { en, es, pt, de, fr, tr, hu, it, zh };
+export const translations: Record<string, Strings> = { en, es, pt, de, fr, tr, hu, it, zh, nl, ru, id, ja, vi, ko, pl };
 export const archStrings = (): Strings => translations[publicI18n.locale] ?? en;

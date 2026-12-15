@@ -14,7 +14,7 @@ const current = $derived.by((): ScreenModel => {
     id, type: e.type, nodeI: e.nodeI, nodeJ: e.nodeJ, materialId: e.materialId, sectionId: e.sectionId,
     releaseI: { ...e.releaseI }, releaseJ: { ...e.releaseJ },
   }]));
-  const loads = plainDeepCopy(modelStore.loads);
+  const loads = modelStore.loads.map((load) => plainDeepCopy(load));
   const sections = new Map([...modelStore.sections].map(([id, section]) => [id, plainDeepCopy(section)]));
   const materials = new Map([...modelStore.materials].map(([id, material]) => [id, plainDeepCopy(material)]));
   const space = uiStore.is3DWorkspace;

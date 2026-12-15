@@ -22,7 +22,7 @@ it.each([undefined, '0', '1'].flatMap(accounts => [undefined, '0', '1'].map(tool
     links: [...html.matchAll(/<(a|button)\b([^>]*)>([\s\S]*?)<\/\1>/g)].map(([, , attrs, label]) => [label.replace(/<[^>]*>/g, '').trim(), attrs.match(/href="([^"]+)"/)?.[1] ?? null]),
   }));
   expect(groups).toEqual([
-    { id: 'product', links: [['Open the editor', null], ...(tools === '1' ? [] : [['Examples', '/en/examples/']]), ['Tools', '/en/tools/'], ['Pricing', '/en/#pricing']] },
+    { id: 'product', links: [['Open the editor', null], ...(tools === '1' ? [] : [['Examples', '/en/examples/']]), ['Tools', '/en/tools/'], ['Languages and codes', '/en/coverage/'], ['Pricing', '/en/prices/']] },
     { id: 'verification', links: [['Reliability', '/en/reliability/'], ['Research', '/en/research/'], ['Paper', '/en/paper/'], ['CIRSOC', '/en/cirsoc/'], ['SAP2000 alternative', '/en/sap2000-alternative/'], ['ETABS alternative', '/en/etabs-alternative/'], ['STAAD.Pro alternative', '/en/staad-pro-alternative/']] },
     { id: 'project', links: [['Blog', '/en/blog/'], ['Changelog', '/en/changelog/'], ...(accounts === '1' ? [['Terms', '/en/terms/'], ['Privacy', '/en/privacy/']] : []), ['Documentation', 'https://github.com/lambdaclass/stabileo/blob/main/docs/README.md'], ['GitHub', 'https://github.com/lambdaclass/stabileo']] },
   ]);

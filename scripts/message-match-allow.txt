@@ -7,7 +7,7 @@
 engine/src/certify/reassembly/mod.rs: if e.starts_with("out of scope") || e.starts_with("unsupported") {
 engine/src/certify/reassembly/mod.rs: } else if e.starts_with("a load acts on") {
 engine/src/certify/reassembly/mod.rs: Err(reason) if reason.starts_with("a load acts on") => return EndToEnd::Failed { reason },
-web/src/lib/engine/plastic-collapse.ts: if (/mechanism|singular|instab/i.test(msg)) { if (closeUnloading()) continue; isMechanism = true; break; }
+web/src/lib/engine/plastic-collapse.ts: return /mechanism|singular|instab/i.test(error instanceof Error ? error.message : String(error));
 web/src/lib/listings/listing.ts: if (c.failingOnly && r[statusKey] !== undefined && !/fail|no verifica|não verifica/i.test(String(r[statusKey]))) return false;
 
 ## Classifies nightly or metamorphic findings by message text: a wording change files a refusal under another kind. The classifier is to key on codes.
@@ -87,7 +87,7 @@ web/src/components/tools/ModelTool.svelte: {#if outcome?.status === 'ok' && outc
 web/src/components/tools/ModelTool.svelte: {#if outcome.notes.includes('elasticShear')}<p class="fine" data-testid="elastic-shear-note">{te('note.elasticShear')}</p>{/if}
 web/src/lib/cad/diagnostics.ts: .filter((w) => w.message.startsWith('beamEndsFloating:'))
 web/src/lib/cad/parse.ts: if (doc.warnings.includes('parseError')) return 'parseError';
-web/src/lib/engine/codes/argentina/cirsoc301.ts: if (legacy && r.notEvaluatedMessage?.key.startsWith('c301.refuse.end')) {
+web/src/lib/engine/codes/argentina/cirsoc301.ts: if (legacy && /^(c301|a360)\.refuse\.end/.test(r.notEvaluatedMessage?.key ?? '')) {
 web/src/lib/engine/containment-error.ts: const data = JSON.parse(text.slice(text.indexOf('{')));
 web/src/lib/engine/design/candidate-search.ts: if (truncated && !limiting.includes('searchBudget')) limiting.push('searchBudget');
 web/src/lib/engine/design/candidate-search.ts: limiting: limiting.includes(bound) ? limiting : [bound, ...limiting.filter((l) => l !== 'searchBudget')],
@@ -134,8 +134,15 @@ web/scripts/translation-gate.ts: return /<meta\s+name="robots"\s+content="noinde
 engine/src/certify/finite.rs: .filter(|(p, x)| !(*x == f64::INFINITY && DOCUMENTED_INFINITE.iter().any(|f| p.ends_with(&format!(".{f}")))))
 engine/src/postprocess/cirsoc301_check.rs: let long = cond.ends_with("Long");
 engine/src/postprocess/cirsoc301_check.rs: let a_case = cond.starts_with("e5a");
+engine/src/postprocess/cirsoc301_check.rs: if let Some(rest) = k.strip_prefix("c301.") {
+engine/src/postprocess/cirsoc301_check.rs: if let Some(rest) = m.key.strip_prefix("c301.") {
 engine/src/postprocess/combinations.rs: first.strip_prefix("$.").unwrap_or(first)
 engine/src/result_sites/mod.rs: if DIAGNOSTIC_KEYS.contains(&key) { mode |= COLLECT }
+engine/src/bin/stabileo_ida.rs: if lower.ends_with(".lock") {
+engine/src/bin/stabileo_ida.rs: if fname.starts_with(".stabileo-idprobe-") || (fname.starts_with('.') && fname.contains(".tmp.")) {
+engine/src/bin/stabileo_ida.rs: if fname.starts_with(".stabileo-idprobe-") || (fname.starts_with('.') && fname.contains(".tmp.")) {
+engine/src/bin/stabileo_ida.rs: if !allow_v4_companion && lower.contains(".v4pair-") {
+engine/src/bin/stabileo_ida.rs: .strip_suffix("st")
 web/src/components/research/andreassen2011/TopoptPage.svelte: if (!/^[a-f0-9]{64}$/.test(manifest.build_id)) throw Error(s.failed);
 web/src/components/research/pastrana2026/FormPage.svelte: <p>{s.formPositionError}: <Sci value={Math.max(...validation.checks.filter(c => c.metric.startsWith('jax_fdm positions')).map(c => c.observed))} /> m;
 web/src/components/research/pastrana2026/FormPage.svelte: {s.formForceError}: <Sci value={Math.max(...validation.checks.filter(c => c.metric.startsWith('jax_fdm tension')).map(c => c.observed))} /> kN.</p>
@@ -185,6 +192,9 @@ web/src/lib/api/error-text.ts: if (message === 'is too large') return t('account
 
 ## The issue tag is declared test metadata shared by web skips and Rust ignores.
 scripts/check-agent-mistakes.mjs: return annotation?.match(issueTag)?.[1];
+web/src/lib/i18n/engine-text.ts: out = out.replace(CONFLICTING_CONSTRAINTS, (_whole, dof: string, node: string, n: string) => fill('svc.engine.conflictingConstraints', { dof, node, n }, translate));
+web/src/lib/sheets/layers.ts: const arm = /^ST-ARM-(.+)-Ø(\d+)$/.exec(name);
+web/src/lib/sheets/layers.ts: const arm = /^ST-ARM-(.+)-Ø(\d+)$/.exec(name);
 
 ## Decodes historical nightly artifact categories from libFuzzer filenames, which are the producer's structured tags.
 .github/scripts/nightly-defects.cjs: const artifact = fuzz ? FUZZ_ARTIFACT.exec(String(input).trim()) : null;

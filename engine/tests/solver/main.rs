@@ -14,6 +14,8 @@ mod fuzz_models;
 mod assembly_paths;
 #[path = "../chained_constraints.rs"]
 mod chained_constraints;
+#[path = "../connector_damping.rs"]
+mod connector_damping;
 #[path = "../constrained_residual.rs"]
 mod constrained_residual;
 #[path = "../constraints_inclined_supports.rs"]
@@ -57,6 +59,80 @@ mod tower_fixture_test;
 
 #[path = "../benchmarks/cqc_1981.rs"]
 mod cqc_1981;
+#[path = "../benchmarks/timoshenko_1921.rs"]
+mod timoshenko_1921;
+#[path = "../benchmarks/marshall_1982.rs"]
+mod marshall_1982;
+#[path = "../benchmarks/burland_2003.rs"]
+mod burland_2003;
+#[path = "../benchmarks/park_2019.rs"]
+mod park_2019;
+#[path = "../benchmarks/jakobsen_1994.rs"]
+mod jakobsen_1994;
+#[path = "../benchmarks/billah_1991.rs"]
+mod billah_1991;
+#[path = "../benchmarks/seed_1988.rs"]
+mod seed_1988;
+#[path = "../benchmarks/cross_1932.rs"]
+mod cross_1932;
+#[path = "../benchmarks/mander_1988.rs"]
+mod mander_1988;
+#[path = "../benchmarks/ormondroyd_1928.rs"]
+mod ormondroyd_1928;
+#[path = "../benchmarks/turner_1956.rs"]
+mod turner_1956;
+#[path = "../benchmarks/hrennikoff_1941.rs"]
+mod hrennikoff_1941;
+#[path = "../benchmarks/maxwell_1864.rs"]
+mod maxwell_1864;
+#[path = "../benchmarks/calladine_1978.rs"]
+mod calladine_1978;
+#[path = "../benchmarks/courant_1943.rs"]
+mod courant_1943;
+#[path = "../benchmarks/batoz_1980.rs"]
+mod batoz_1980;
+#[path = "../benchmarks/bathe_dvorkin_1985.rs"]
+mod bathe_dvorkin_1985;
+#[path = "../benchmarks/shell_surfaces.rs"]
+mod shell_surfaces;
+#[path = "../benchmarks/bucalem_1993.rs"]
+mod bucalem_1993;
+#[path = "../benchmarks/bathe_dvorkin_1986.rs"]
+mod bathe_dvorkin_1986;
+#[path = "../benchmarks/chapelle_1998.rs"]
+mod chapelle_1998;
+#[path = "../benchmarks/bathe_2000.rs"]
+mod bathe_2000;
+#[path = "../benchmarks/zienkiewicz_zhu_1987.rs"]
+mod zienkiewicz_zhu_1987;
+#[path = "../benchmarks/kane_2014.rs"]
+mod kane_2014;
+#[path = "../benchmarks/zheng_2014.rs"]
+mod zheng_2014;
+#[path = "../benchmarks/schek_1974.rs"]
+mod schek_1974;
+#[path = "../benchmarks/michell_1904.rs"]
+mod michell_1904;
+#[path = "../benchmarks/gilbert_2003.rs"]
+mod gilbert_2003;
+#[path = "../benchmarks/strogatz_2005.rs"]
+mod strogatz_2005;
+#[path = "../benchmarks/der_kiureghian_1981.rs"]
+mod der_kiureghian_1981;
+#[path = "../benchmarks/der_kiureghian_neuenhofer_1992.rs"]
+mod der_kiureghian_neuenhofer_1992;
+#[path = "../benchmarks/menun_der_kiureghian_1998.rs"]
+mod menun_der_kiureghian_1998;
+#[path = "../benchmarks/menun_der_kiureghian_2000b.rs"]
+mod menun_der_kiureghian_2000b;
+#[path = "../benchmarks/pozzi_der_kiureghian_2015.rs"]
+mod pozzi_der_kiureghian_2015;
+#[path = "../benchmarks/igusa_der_kiureghian_1985.rs"]
+mod igusa_der_kiureghian_1985;
+#[path = "../benchmarks/wang_der_kiureghian_2014.rs"]
+mod wang_der_kiureghian_2014;
+#[path = "../benchmarks/smeby_der_kiureghian_1985.rs"]
+mod smeby_der_kiureghian_1985;
 #[path = "../lee_frame.rs"]
 mod lee_frame;
 #[path = "../benchmarks/dadeppo_arch.rs"]

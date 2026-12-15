@@ -140,7 +140,7 @@ const words: Translations = {
   'course.influence.doc.ord.title': 'Ordonnées de la ligne',
   'course.influence.doc.ord.intro': 'Le tableau donne les ordonnées aux nœuds et de part et d’autre de la section (− avec la charge juste avant, + juste après).',
   'course.influence.doc.ord.member': 'Barre',
-  'course.influence.doc.ord.jump': 'Dans la section, la ligne fait un saut : elle vaut {left} avec la charge juste avant et {right} juste après. Le saut est la charge unité qui passe d’un côté à l’autre de la coupure.',
+  'course.influence.doc.ord.jump': 'Dans la section, la ligne fait un saut : elle vaut {left} avec la charge juste avant et {right} juste après. Le saut vient du passage de la charge unité d’un côté à l’autre de la coupure ; sa valeur est sa composante selon l’axe de la barre pour N, ou perpendiculaire à cet axe pour V.',
   'course.influence.doc.ord.check': 'Chaque ordonnée est l’effet de P = 1 en ce point. Vérification par le calcul direct aux ordonnées extrêmes :',
   'course.influence.doc.read.title': 'Comment la lire',
   'course.influence.doc.read.sign': 'Une ordonnée positive signifie qu’une charge en ce point, dans le sens de la charge unité, produit un effet positif ; une ordonnée négative, un effet négatif. Là où la ligne est nulle, la charge n’a pas d’influence sur l’effet.',

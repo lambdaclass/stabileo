@@ -78,7 +78,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Una volta risolto il modello, ogni pilastro porta una reazione verticale di 90 kN e è soddisfatto l’equilibrio delle forze verticali: ΣRz = 180 kN = q·L. Il momento governante nella trave è Mu = 80,8 kN·m a metà campata. La verifica a flessione CIRSOC 201 della trave 25×40 con 3Ø16 dà una capacità di φMn = 73,3 kN·m, quindi la trave non supera la verifica."
+      "t": "Una volta risolto il modello, ogni pilastro porta una reazione verticale di 90 kN e il bilancio delle forze verticali è esatto: ΣRz = 180 kN = q·L. Il momento governante nella trave è Mu = 80,8 kN·m a metà campata. La verifica a flessione CIRSOC 201 della trave 25×40 con 3Ø16 dà una capacità di φMn = 73,3 kN·m, quindi la trave non supera la verifica."
     },
     {
       "k": "img",
@@ -143,7 +143,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Una modifica architettonica elimina un pilastro interno del piano terra. L’azione di modifica lo cancella con una validazione di integrità strutturale, e il modello viene risolto di nuovo; l’equilibrio verticale vale prima e dopo (ΣRz = 1500 kN). Le travi che poggiavano su quel pilastro ora hanno una luce di 10 m e, insieme alle travi allineate sopra, raccolgono il vincolo perso. Sei travi superano D/C = 1."
+      "t": "Una modifica architettonica elimina un pilastro interno del piano terra. L’azione di modifica lo cancella con una validazione di integrità strutturale, e il modello viene risolto di nuovo; il bilancio delle forze verticali vale prima e dopo (ΣRz = 1500 kN). Le travi che poggiavano su quel pilastro ora hanno una luce di 10 m e, insieme alle travi allineate sopra, raccolgono il vincolo perso. Sei travi superano D/C = 1."
     },
     {
       "k": "table",

@@ -82,6 +82,8 @@ defmodule StabileoMarketing.Controllers.Admin.SpendController do
       day_to: s.day_to,
       amount: s.amount,
       currency: s.currency,
+      impressions: s.impressions,
+      clicks: s.clicks,
       inserted_at: s.inserted_at
     }
   end

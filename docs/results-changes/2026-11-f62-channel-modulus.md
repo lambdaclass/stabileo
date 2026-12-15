@@ -5,3 +5,5 @@ The TypeScript F.6 report on main at `668dcaeea` used the same extreme-fibre dis
 The workbench now passes the section-constants calculation’s channel modulus to the report. Without a verified modulus, the channel report returns null for Sy. Symmetric I/H sections still use half the width. The workbench displays the slenderness, conditional critical stress and classification. It did not display Sy or use this field to calculate capacity. The native and WASM section-constants calculation, member checks and solver outputs retain their existing values.
 
 The asymmetric channel and missing-modulus tests in `flange-local-buckling.test.ts` reproduced the midpoint result on the parent. The UPN test in `channel-constants.test.ts` also exercises the report with the modulus supplied by the production WASM calculation.
+
+The saved-model notice also identifies I/H-only projects for which the report can name missing weak-axis properties. Check the section identified in the report before using its modulus.

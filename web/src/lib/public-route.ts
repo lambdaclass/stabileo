@@ -17,7 +17,7 @@ import { isGameRoute } from './game-routes';
  */
 const SHARED_MODEL = /^#(data=|embed=|code=|ded=)/;
 
-export type RouteKind = 'app' | 'blog' | 'research' | 'paper' | 'tools' | 'examples' | 'game' | 'register' | 'map' | 'landing';
+export type RouteKind = 'app' | 'blog' | 'research' | 'paper' | 'tools' | 'examples' | 'game' | 'register' | 'map' | 'prices' | 'landing';
 
 /** `/app` and everything under it: the application's own addresses. */
 export function isAppPath(pathname: string): boolean {
@@ -46,6 +46,19 @@ export function isMapPath(path: string): boolean {
   return path === '/map' || path === '/map/';
 }
 
+export function isPricesPath(path: string): boolean {
+  return path === '/prices' || path === '/prices/';
+}
+
+/** The landing's old pricing anchor (`/es/#pricing`), now the page `/es/prices/`; the query string is kept. */
+export function restorePricingAnchor(loc: Pick<Location, 'pathname' | 'search' | 'hash'> = location): boolean {
+  if (loc.hash !== '#pricing') return false;
+  const { locale, path } = parsePublicPath(loc.pathname);
+  if ((path.replace(/\/+$/, '') || '/') !== '/') return false;
+  history.replaceState(history.state, '', publicHref('/prices', locale ?? 'en') + loc.search);
+  return true;
+}
+
 /** `/demo`: the application, on its demo model. */
 export function isDemoPath(pathname: string): boolean {
   return pathname === '/demo' || pathname === '/demo/';
@@ -68,6 +81,7 @@ export function routeKind(loc: Pick<Location, 'pathname' | 'search' | 'hash'> = 
   if (isPaperPath(path)) return { kind: 'paper', path };
   if (__PUBLIC_FEATURES__.accounts && isRegisterPath(path)) return { kind: 'register', path };
   if (__PUBLIC_FEATURES__.accounts && isMapPath(path)) return { kind: 'map', path };
+  if (isPricesPath(path)) return { kind: 'prices', path };
   return { kind: 'landing', path };
 }
 

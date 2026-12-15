@@ -18,7 +18,7 @@ defmodule StabileoAuth.MixProject do
 
   def application do
     [
-      extra_applications: [:logger, :inets, :ssl, :public_key],
+      extra_applications: [:logger, :crypto, :inets, :ssl, :public_key],
       mod: {StabileoAuth.Application, []}
     ]
   end

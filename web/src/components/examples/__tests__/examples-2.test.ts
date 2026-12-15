@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as engine from '../../../lib/engine/wasm-solver';
 import { defaults, type Outcome, type Values } from '../define';
-import { rcColumn, build as buildColumn, squashLoad, balancedPoint, beta1, tieSpacing, barsFit, barsTied, clearSpacing } from '../rc-column';
-import { outrigger, build as buildOutrigger, closedForm as outriggerClosedForm, coreInertia, CONCRETE_E } from '../outrigger';
+import { rcColumn, build as buildColumn, squashLoad, balancedPoint, beta1, tieSpacing, barsFit, barsTied, clearSpacing, HEIGHT } from '../rc-column';
+import { outrigger, build as buildOutrigger, closedForm as outriggerClosedForm, sweep as outriggerSweep, coreInertia, CONCRETE_E } from '../outrigger';
 import { tower, cantileverRoots, closedForm as towerClosedForm, tube, STEEL } from '../tower';
 
 beforeAll(async () => { await engine.initSolver(); });
@@ -89,6 +89,29 @@ describe('rc-column bar layout', () => {
 });
 
 describe('outrigger', () => {
+  it('known wrong result: #1927 — the drift sweep solves only the core spans between attachments', () => {
+    const values: Values = { ...defaults(outrigger.params), storeys: 15 };
+    let level = 0;
+    const points = outriggerSweep(values, { ...engine, solve(input) {
+      level++;
+      const full = buildOutrigger(values, level);
+      const spans = [...input.elements.values()].filter(member => member.sectionId === 1);
+      expect(spans).toHaveLength(level === values.storeys ? 1 : 2);
+      expect(input.loads).toHaveLength(spans.length);
+      const result = engine.solve(input);
+      const horizontalReaction = result.reactions.reduce((total, reaction) => total + reaction.rx, 0);
+      expect(horizontalReaction).toBeCloseTo(-values.wind * full.height, 6);
+      const atRoof = (r: typeof result) => r.displacements.find(d => d.nodeId === values.storeys + 1)!.ux;
+      const expected = atRoof(engine.solve(full));
+      expect(atRoof(result) / expected).toBeCloseTo(1, 9);
+      expect(atRoof(result) / outriggerClosedForm(values, level).drift).toBeCloseTo(1, 9);
+      return result;
+    } });
+    expect(level).toBe(values.storeys);
+    for (const [z, drift] of points) expect(drift / (1000 * outriggerClosedForm(values, Math.round(z / values.storeyHeight)).drift)).toBeCloseTo(1, 9);
+    expect(points.map(([z]) => z)).toEqual(Array.from({ length: values.storeys }, (_, k) => (k + 1) * values.storeyHeight));
+  });
+
   it('top drift without an outrigger is wH⁴/8EI', () => {
     const out = run(outrigger);
     expect(gap(out, 'bareDrift')).toBeLessThan(1e-6);
@@ -198,14 +221,35 @@ function expectElevationSpacing(out: Ok, spacing: number) {
   expect(3 - levels.at(-1)!).toBeLessThanOrEqual(spacing / 2 + 1e-12);
   expect(3 - levels.at(-1)!).toBeCloseTo(levels[0], 12);
   expect(readout(out, 'tieSpacing').value).toBeCloseTo(spacing * 100, 12);
+  return levels;
 }
 
 it('known wrong result: #2595 — tie diameter governs the square column drawing and readout', () => {
   expectElevationSpacing(run(rcColumn, { b: 0.5, h: 0.5, barDia: 32, perFace: 2 }), 0.48);
 });
 
+it('uses the smaller depth for column ties at every elevation', () => {
+  expectElevationSpacing(run(rcColumn, { b: 0.5, h: 0.31, barDia: 20, perFace: 2 }), 0.31);
+});
+
 it('known wrong result: #2595 — depth alone governs the rectangular column elevation and readout', () => {
   expectElevationSpacing(run(rcColumn, { b: 0.50, h: 0.30, barDia: 20, perFace: 2 }), 0.30);
+});
+
+it('known wrong result: #2613 — both column ends have a tie within half a nominal spacing', () => {
+  const ties = expectElevationSpacing(run(rcColumn, { b: 0.40, barDia: 20 }), 0.32);
+  expect(ties[0]).toBeLessThanOrEqual(0.32 / 2);
+  expect(HEIGHT - ties.at(-1)!).toBeLessThanOrEqual(0.32 / 2);
+});
+
+it('known wrong result: #2613 — a whole number of tie spacings gives a single top tie', () => {
+  const out = run(rcColumn, { b: 0.3, barDia: 20, perFace: 2 });
+  expect(expectElevationSpacing(out, 0.3)).toHaveLength(11);
+});
+
+it.each([0.332, 0.333, 1 / 3, 0.334])('known wrong result: #2613 — ties never crowd at either end at %s m maximum spacing', b => {
+  const ties = expectElevationSpacing(run(rcColumn, { b, barDia: 24, perFace: 2 }), b);
+  for (let i = 1; i < ties.length; i++) expect(ties[i] - ties[i - 1]).toBeGreaterThan(0.010);
 });
 
 it.each([0.30, 0.31, 0.32, 0.333, 0.34])('known wrong result: #2595 — ties cover both ends of the displayed column within half a spacing, width %s', b => {

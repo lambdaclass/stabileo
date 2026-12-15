@@ -56,8 +56,8 @@
     padding: 0;
     border: none;
     border-radius: 50%;
-    background: var(--st-accent-fill);
-    color: var(--st-text-on-accent);
+    background: var(--st-surface-3);
+    color: var(--st-text);
     font-size: 0.8rem;
     line-height: 1;
     cursor: pointer;

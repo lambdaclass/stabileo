@@ -1,4 +1,4 @@
-import { marketingAdminApi, type Acquisition, type MarketingSettings, type PeriodQuery } from '../lib/api/marketing-admin';
+import { marketingAdminApi, type Acquisition, type ActiveDefinitionParams, type Lifecycle, type MarketingSettings, type PeriodQuery } from '../lib/api/marketing-admin';
 import { adminAuth } from './admin-auth.svelte';
 
 function loader<T, A extends unknown[]>(fetch: (...args: A) => Promise<T>) {
@@ -56,4 +56,17 @@ export const acquisition = {
     return acquisitionLoader.load(acquisitionPeriod);
   },
   reset: () => acquisitionLoader.reset(),
+};
+
+const lifecycleLoader = loader((period: PeriodQuery, definition: ActiveDefinitionParams, institution: string | null) =>
+  marketingAdminApi.lifecycle(period, definition, institution),
+);
+
+export const lifecycle = {
+  get data(): Lifecycle | null { return lifecycleLoader.value; },
+  get loading() { return lifecycleLoader.loading; },
+  get error() { return lifecycleLoader.error; },
+  load: (period: PeriodQuery, definition: ActiveDefinitionParams, institution: string | null = null) =>
+    lifecycleLoader.load(period, definition, institution),
+  reset: () => lifecycleLoader.reset(),
 };

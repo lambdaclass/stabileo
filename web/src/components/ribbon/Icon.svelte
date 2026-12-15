@@ -166,6 +166,10 @@
     <line x1="5" y1="20" x2="5" y2="5" /><line x1="12" y1="20" x2="12" y2="5" /><line x1="19" y1="20" x2="19" y2="5" />
     <line x1="4" y1="12.5" x2="20" y2="12.5" stroke-width="2.2" /><line x1="4" y1="5" x2="20" y2="5" stroke-width="2.2" />
     <line x1="2" y1="21.5" x2="22" y2="21.5" stroke-dasharray="2 1.6" />
+  {:else if name === 'bridge'}
+    <!-- A deck over two spans on its piers. -->
+    <line x1="2" y1="8" x2="22" y2="8" stroke-width="2.2" /><path d="M5 8 Q 12 15 19 8" /><line x1="12" y1="8" x2="12" y2="20" />
+    <line x1="2" y1="8" x2="2" y2="20" /><line x1="22" y1="8" x2="22" y2="20" /><line x1="1" y1="21" x2="23" y2="21" stroke-dasharray="2 1.6" />
   {:else if name === 'physical'}
     <!-- A column and a beam drawn as solids over their thin axis: the element over its bars. -->
     <rect x="4" y="6" width="4" height="14" rx="0.6" />
@@ -325,6 +329,23 @@
   {:else if name === 'project'}
     <path d="M5 3.5h9l5 5v12H5z" />
     <path d="M14 3.5v5h5" />
+  {:else if name === 'export'}
+    <!-- What leaves the program: a tray with an arrow out of it. -->
+    <path d="M4.5 14.5v4h15v-4" />
+    <path d="M12 15V4.5M7.5 9l4.5-4.5L16.5 9" />
+  {:else if name === 'sheetSteel'}
+    <!-- A design sheet with what it designs on it: a steel I profile. Its concrete sibling carries a reinforced section. -->
+    <path d="M5 3.5h9l5 5v12H5z" />
+    <path d="M14 3.5v5h5" />
+    <path d="M8.5 11.5h7M8.5 17.5h7M12 11.5v6" />
+  {:else if name === 'sheetConcrete'}
+    <path d="M5 3.5h9l5 5v12H5z" />
+    <path d="M14 3.5v5h5" />
+    <rect x="8" y="11" width="8" height="7" rx="0.5" />
+    <circle cx="9.9" cy="12.9" r="0.75" fill="currentColor" stroke="none" />
+    <circle cx="14.1" cy="12.9" r="0.75" fill="currentColor" stroke="none" />
+    <circle cx="9.9" cy="16.1" r="0.75" fill="currentColor" stroke="none" />
+    <circle cx="14.1" cy="16.1" r="0.75" fill="currentColor" stroke="none" />
   {:else if name === 'trash'}
     <!-- The one bin, wherever something is deleted. -->
     <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" />
@@ -332,6 +353,38 @@
     <path d="M9 9h10v11H9zM15 9V4H5v11h4" />
   {:else if name === 'paste'}
     <path d="M9 5H6v15h12V5h-3M9 3h6v4H9zM9 12h6M9 16h4" />
+  {:else if name === 'modal'}
+    <path d="M6 20V4M18 20V4" stroke-dasharray="2 2" />
+    <path d="M6 20c0-6 2-10 6-12M18 20c0-6-2-10-6-12" />
+    <path d="M3 20h18" />
+  {:else if name === 'timeHistory'}
+    <path d="M3 12h18M3 4v16" />
+    <path d="M4 12c1.2-6 2.4-6 3.6 0s2.4 5 3.6 0 2.4-3.5 3.6 0 2.4 2 3.6 0" />
+  {:else if name === 'harmonic'}
+    <path d="M3 20h18M3 4v16" />
+    <path d="M4 18c4 0 6-1 7.5-11 .3-2 1.2-2 1.5 0C14.5 17 17 18 21 18" />
+  {:else if name === 'buckling'}
+    <path d="M12 3v2M10 3h4M8 21h8" />
+    <path d="M12 5c-4 4-4 10 0 14" />
+    <path d="M12 5v14" stroke-dasharray="2 2" />
+  {:else if name === 'secondOrder'}
+    <path d="M8 21h8M10 3l4 3" />
+    <path d="M12 21l2-15" />
+    <path d="M12 21V6" stroke-dasharray="2 2" />
+    <path d="M14 6h5M17 4l2 2-2 2" />
+  {:else if name === 'pushover'}
+    <path d="M3 20h18M3 4v16" />
+    <path d="M4 19c2-6 4-9 7-10s6-1 9-1" />
+    <circle cx="11" cy="9" r="1.2" />
+  {:else if name === 'influence'}
+    <path d="M3 9h18" />
+    <path d="M3 9l11 8 7-8" />
+    <path d="M3 9v3M21 9v3" />
+  {:else if name === 'moving'}
+    <path d="M3 13h18" />
+    <path d="M5 13V8h9v5M14 10h3l2 3" />
+    <circle cx="8" cy="16" r="1.6" />
+    <circle cx="16" cy="16" r="1.6" />
   {:else if name === 'diagnostics'}
     <path d="M12 4l9 16H3zM12 10v4.5M12 17.2v.3" />
   {:else if name === 'close'}

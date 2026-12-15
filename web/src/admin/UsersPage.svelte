@@ -3,16 +3,21 @@
   import { adminUsers } from './admin-users.svelte';
   import { adminErrorText } from './error-text';
   import { formatAgo, formatDateTime, placeLabel, placeShort } from './format';
-  import { CHANNELS, PAGE_SIZE, pageCount, parseQuery, toSearch, toggleSort, type ListQuery } from './list-query';
+  import { CATEGORIES, CHANNELS, PAGE_SIZE, pageCount, parseQuery, toSearch, toggleSort, type ListQuery } from './list-query';
   import ActivityFilter from './ActivityFilter.svelte';
+  import ActiveDefinitionEditor from './ActiveDefinitionEditor.svelte';
+  import { activeDefinition } from './active-definition.svelte';
   import { mapSearch } from './map-query';
   import { adminInstitutions } from './admin-institutions.svelte';
   import InstitutionPicker from './InstitutionPicker.svelte';
   import { PAGE_PATHS, adminRoute } from './admin-route.svelte';
   import { channelLabel } from './ads/ads-format';
   import type { SortBy, StatusFilter } from '../lib/api/admin';
-  import { t, tp } from '../lib/i18n';
+  import { i18n, t, tp } from '../lib/i18n';
   import UserDrawer from './UserDrawer.svelte';
+  import ChampionsPanel from './ChampionsPanel.svelte';
+  import { downloadCsv } from './csv';
+  import { opsCopy } from './admin-ops-copy';
 
   const SEARCH_DEBOUNCE_MS = 300;
 
@@ -21,17 +26,39 @@
   let searchInput = $state(initial.search);
   let debounce: ReturnType<typeof setTimeout> | undefined;
 
-  const listKey = $derived(JSON.stringify([query.search, query.status, query.channel, query.activeWithin, query.inactiveFor, query.institution, query.sortBy, query.sortDir, query.page]));
+  const listKey = $derived(JSON.stringify([query.search, query.status, query.channel, query.activeWithin, query.inactiveFor, query.institution, query.category, activeDefinition.value, query.sortBy, query.sortDir, query.page]));
   const mapHref = $derived(`${PAGE_PATHS.map}${mapSearch({ ...query, basis: 'last' })}`);
   const userId = $derived(query.user);
   const pages = $derived(pageCount(adminUsers.total));
   const from = $derived(adminUsers.total === 0 ? 0 : (query.page - 1) * PAGE_SIZE + 1);
   const to = $derived(Math.min(query.page * PAGE_SIZE, adminUsers.total));
+  const copy = $derived(opsCopy(i18n.locale));
+
+  function exportUsersCsv() {
+    const rows = adminUsers.rows.map((u) => [
+      u.name ?? '',
+      u.email,
+      u.is_active ? 'active' : 'disabled',
+      u.category ?? '',
+      u.institution?.name ?? '',
+      u.signup_place?.country ?? u.country ?? '',
+      u.project_count ?? 0,
+      u.signup_source?.channel ?? '',
+      u.inserted_at,
+      u.last_active_at ?? '',
+    ]);
+    downloadCsv(
+      `stabileo-users-p${query.page}.csv`,
+      ['name', 'email', 'status', 'category', 'institution', 'country', 'projects', 'channel', 'created_at', 'last_active_at'],
+      rows,
+    );
+  }
 
   const columns: { key: SortBy | null; label: string; numeric?: boolean }[] = [
     { key: 'name', label: 'admin.col.name' },
     { key: 'email', label: 'admin.col.email' },
     { key: null, label: 'admin.col.status' },
+    { key: null, label: 'admin.life.category' },
     { key: 'last_active_at', label: 'admin.col.lastActive' },
     { key: null, label: 'admin.col.place' },
     { key: null, label: 'admin.col.institution' },
@@ -166,12 +193,28 @@
         testid="admin-users-institution"
       />
     </div>
+    <label class="adm-channel">
+      <span>{t('admin.life.category')}</span>
+      <select value={query.category} onchange={(e) => setQuery({ ...query, category: e.currentTarget.value, page: 1 })} data-testid="admin-users-category">
+        {#each CATEGORIES as c (c)}<option value={c}>{c === 'all' ? t('admin.ads.channel.all') : t(`admin.life.cat.${c}`)}</option>{/each}
+      </select>
+    </label>
+    {#if query.category !== 'all'}<ActiveDefinitionEditor />{/if}
     <ActivityFilter
       value={{ activeWithin: query.activeWithin, inactiveFor: query.inactiveFor }}
       onchange={(a) => setQuery({ ...query, ...a, page: 1 })}
     />
     <a class="adm-btn adm-map-link" href={mapHref} onclick={openMap} data-testid="admin-users-map">{t('admin.users.seeMap')}</a>
+    <button
+      type="button"
+      class="adm-btn"
+      disabled={adminUsers.rows.length === 0}
+      onclick={exportUsersCsv}
+      data-testid="admin-users-export-csv"
+    >{copy.exportUsersCsv}</button>
   </div>
+
+  <ChampionsPanel onSelectUser={openUser} />
 
   {#if adminUsers.listError}
     <div class="adm-banner" role="alert" data-testid="admin-users-error">
@@ -231,6 +274,9 @@
               <span class="adm-badge" class:off={!user.is_active} data-testid="admin-user-status">
                 {user.is_active ? t('admin.status.active') : t('admin.status.disabled')}
               </span>
+            </td>
+            <td data-testid="admin-user-category">
+              {#if user.category}<span class={`adm-cat adm-cat-${user.category}`}>{t(`admin.life.cat.${user.category}`)}</span>{:else}<span class="adm-muted">—</span>{/if}
             </td>
             <td class="adm-date" title={formatDateTime(user.last_active_at ?? null)} data-testid="admin-user-last-active">{formatAgo(user.last_active_at)}</td>
             <td class="adm-place" title={placeLabel(user.last_place ?? user.signup_place)} data-testid="admin-user-place">{placeShort(user.last_place ?? user.signup_place)}</td>
@@ -438,6 +484,13 @@
 
   .adm-map-link { margin-left: auto; text-decoration: none; }
 
+  .adm-cat { display: inline-flex; align-items: center; gap: 5px; font-size: 0.72rem; white-space: nowrap; }
+  .adm-cat::before { content: ''; width: 7px; height: 7px; border-radius: 2px; background: color-mix(in srgb, var(--st-text-2) 35%, transparent); }
+  .adm-cat-new::before { background: #4c9be8; }
+  .adm-cat-active::before { background: #3fa66b; }
+  .adm-cat-occasional::before { background: #d9a441; }
+  .adm-cat-dormant::before { background: color-mix(in srgb, var(--st-text-2) 75%, transparent); }
+  .adm-cat-untracked::before { background: transparent; box-shadow: inset 0 0 0 1px var(--st-hair-strong); }
   .adm-channel { display: inline-flex; align-items: center; gap: 6px; font-size: 0.76rem; color: var(--st-text-2); }
 
   .adm-channel select {

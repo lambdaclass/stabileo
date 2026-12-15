@@ -286,24 +286,13 @@ function assemble(
     const Vi = Vsi + (Mi + Mj) / m.L, Vj = Vsj - (Mi + Mj) / m.L;
     partial.set(m.id, { Ni, Nj, Vi, Vj, Mi, Mj });
   }
-  const nodeForces = (ends: typeof partial) => {
-    const F = new Map<number, { x: number; z: number; m: number }>();
-    const add = (node: number, x: number, z: number, mm: number) => { const o = F.get(node) ?? { x: 0, z: 0, m: 0 }; o.x += x; o.z += z; o.m += mm; F.set(node, o); };
-    for (const m of members) {
-      const e = ends.get(m.id)!;
-      add(m.i, -e.Ni * m.c - e.Vi * m.s, -e.Ni * m.s + e.Vi * m.c, e.Mi);
-      add(m.j, e.Nj * m.c - e.Vj * m.s, e.Nj * m.s + e.Vj * m.c, e.Mj);
-    }
-    return F;
-  };
-
   // The rigid members' axial forces: at every free translation, Σ forces − load = 0, with
   // N entering through the same coefficients as the length constraint (Cᵀ N = −r).
   const axialRows: AxialRow[] = [];
   const ends = new Map(partial);
   if (rigid.size) {
     const rigidList = members.filter((m) => rigid.has(m.id));
-    const F = nodeForces(partial);
+    const F = nodeForces(members, partial);
     const r = all.map((d) => {
       if (d.kind === 'ry') return 0;
       const f = F.get(d.node) ?? { x: 0, z: 0, m: 0 };
@@ -328,25 +317,63 @@ function assemble(
     });
   }
 
-  const F = nodeForces(ends);
   const reactions = new Map<number, { rx: number; rz: number; my: number }>();
   let forceResidual = 0;
   let momentResidual = 0;
-  for (const id of pm.nodeOrder) {
-    const f = F.get(id) ?? { x: 0, z: 0, m: 0 };
-    const l = nodalLoadAt(pm, id);
-    const s = pm.supports.get(id);
-    const r = { rx: f.x - l.fx, rz: f.z - l.fz, my: f.m - l.my };
-    const hasRy = allIndex.has(`${id}:ry`) || !!s?.ry;
-    if (s) reactions.set(id, { rx: s.ux ? r.rx : 0, rz: s.uz ? r.rz : 0, my: s.ry ? r.my : 0 });
-    if (!s?.ux) forceResidual = Math.max(forceResidual, Math.abs(r.rx));
-    if (!s?.uz) forceResidual = Math.max(forceResidual, Math.abs(r.rz));
-    if (!s?.ry && hasRy) momentResidual = Math.max(momentResidual, Math.abs(r.my));
+  for (const joint of jointBalances(pm, members, ends, allIndex)) {
+    const s = pm.supports.get(joint.node);
+    if (s) reactions.set(joint.node, { rx: s.ux ? joint.x : 0, rz: s.uz ? joint.z : 0, my: s.ry ? joint.m : 0 });
+    if (joint.freeX) forceResidual = Math.max(forceResidual, Math.abs(joint.x));
+    if (joint.freeZ) forceResidual = Math.max(forceResidual, Math.abs(joint.z));
+    if (joint.freeM) momentResidual = Math.max(momentResidual, Math.abs(joint.m));
   }
   return {
     inext, all, allIndex, dofs, indep, T, deps, rigid, coords, byMember, kinds, kBlock, A, k, K,
     QjAll, QeAll, Qj, Qe, Q, q, u, p, P0, P, fe, axialRows, ends, reactions, forceResidual, momentResidual,
   };
+}
+
+export interface JointBalance {
+  node: number;
+  x: number; z: number; m: number;
+  scaleX: number; scaleZ: number; scaleM: number;
+  freeX: boolean; freeZ: boolean; freeM: boolean;
+}
+
+export function jointBalances(pm: PlaneModel, members: PMember[], ends: Compat['ends'], allIndex: Map<string, number>): JointBalance[] {
+  const sum = new Map<number, { x: number; z: number; m: number; ax: number; az: number; am: number }>();
+  const add = (node: number, x: number, z: number, mm: number) => {
+    const o = sum.get(node) ?? { x: 0, z: 0, m: 0, ax: 0, az: 0, am: 0 };
+    o.x += x; o.z += z; o.m += mm; o.ax += Math.abs(x); o.az += Math.abs(z); o.am += Math.abs(mm);
+    sum.set(node, o);
+  };
+  for (const m of members) {
+    const e = ends.get(m.id)!;
+    add(m.i, -e.Ni * m.c - e.Vi * m.s, -e.Ni * m.s + e.Vi * m.c, e.Mi);
+    add(m.j, e.Nj * m.c - e.Vj * m.s, e.Nj * m.s + e.Vj * m.c, e.Mj);
+  }
+  return pm.nodeOrder.map(node => {
+    const f = sum.get(node) ?? { x: 0, z: 0, m: 0, ax: 0, az: 0, am: 0 };
+    const l = nodalLoadAt(pm, node);
+    const s = pm.supports.get(node);
+    return {
+      node,
+      x: f.x - l.fx, z: f.z - l.fz, m: f.m - l.my,
+      scaleX: Math.max(1, f.ax, Math.abs(l.fx)), scaleZ: Math.max(1, f.az, Math.abs(l.fz)), scaleM: Math.max(1, f.am, Math.abs(l.my)),
+      freeX: !s?.ux, freeZ: !s?.uz, freeM: !s?.ry && (allIndex.has(`${node}:ry`) || !!s?.ry),
+    };
+  });
+}
+
+export function nodeForces(members: PMember[], ends: Compat['ends']) {
+  const F = new Map<number, { x: number; z: number; m: number }>();
+  const add = (node: number, x: number, z: number, mm: number) => { const o = F.get(node) ?? { x: 0, z: 0, m: 0 }; o.x += x; o.z += z; o.m += mm; F.set(node, o); };
+  for (const m of members) {
+    const e = ends.get(m.id)!;
+    add(m.i, -e.Ni * m.c - e.Vi * m.s, -e.Ni * m.s + e.Vi * m.c, e.Mi);
+    add(m.j, e.Nj * m.c - e.Vj * m.s, e.Nj * m.s + e.Vj * m.c, e.Mj);
+  }
+  return F;
 }
 
 /** A member's displaced shape: axial motion linear, transverse by the Hermite cubic from end displacements and rotations. */

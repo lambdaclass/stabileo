@@ -7,6 +7,7 @@ defmodule StabileoAuth.Admin do
   import Ecto.Query
 
   alias StabileoAuth.{Accounts, AdminAccess, Geo, Institutions, Sessions}
+  alias StabileoAuth.Geo.Cities
   alias StabileoRepo.{Listing, Repo}
   alias StabileoRepo.Schemas.{Account, Project}
 
@@ -70,14 +71,7 @@ defmodule StabileoAuth.Admin do
       located: length(located),
       geo: Geo.status(),
       countries: tally(located, & &1.country, &%{country: &1.country}),
-      cities:
-        located
-        |> Enum.filter(&(&1.lat && &1.lon))
-        |> tally(
-          &{&1.country, &1.city, &1.lat, &1.lon},
-          &Map.take(&1, [:country, :region, :city, :lat, :lon])
-        )
-        |> Enum.take(@max_cities)
+      cities: located |> Cities.tally() |> Enum.take(@max_cities)
     }
   end
 
@@ -182,7 +176,7 @@ defmodule StabileoAuth.Admin do
   end
 
   @doc "What the `:admin_accounts` module (config) adds to each account's row, keyed by account id."
-  def extend(account_ids), do: extension().extend(account_ids)
+  def extend(account_ids, params \\ %{}), do: extension().extend(account_ids, params)
 
   defp extension,
     do: Application.get_env(:stabileo_auth, :admin_accounts, StabileoAuth.AdminAccounts)

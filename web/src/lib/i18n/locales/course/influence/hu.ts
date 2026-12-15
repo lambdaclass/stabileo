@@ -136,7 +136,7 @@ const words: Translations = {
   "course.influence.doc.ord.title": "A vonal ordinátái",
   "course.influence.doc.ord.intro": "A táblázat a csomópontoknál és a keresztmetszet mindkét oldalán adja meg az ordinátákat (− a teherrel közvetlenül előtte, + közvetlenül utána).",
   "course.influence.doc.ord.member": "Rúd",
-  "course.influence.doc.ord.jump": "A keresztmetszetnél a vonal ugrik: {left} a teherrel közvetlenül előtte és {right} közvetlenül utána. Az ugrás az egységteher átlépése a vágás egyik oldaláról a másikra.",
+  "course.influence.doc.ord.jump": "A keresztmetszetnél a vonal ugrik: {left} a teherrel közvetlenül előtte és {right} közvetlenül utána. Az ugrást az egységteher átlépése okozza a vágás egyik oldaláról a másikra; nagysága a teher rúdtengely menti összetevője N-nél, illetve a tengelyre merőleges összetevője V-nél.",
   "course.influence.doc.ord.check": "Minden ordináta a P = 1 hatása az adott pontban. Ellenőrzés a közvetlen megoldással a szélső ordinátáknál:",
   "course.influence.doc.read.title": "Hogyan olvassuk",
   "course.influence.doc.read.sign": "A pozitív ordináta azt jelenti, hogy az adott pontban az egységteher értelmében működő teher pozitív hatást vált ki; a negatív ordináta negatív hatást. Ahol a vonal nulla, ott a teher nincs hatással az adott hatásra.",

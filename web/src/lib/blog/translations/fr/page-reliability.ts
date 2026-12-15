@@ -26,7 +26,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Pour les résultats qui le permettent, Stabileo calcule, en arithmétique d'intervalles, une borne qui contient la solution exacte du système qu'il a résolu ; lorsqu'il n'y parvient pas, le résultat est marqué comme non certifié, avec la raison. Les mathématiques de base sont prouvées en Lean pour l'analyse linéaire, les combinaisons, l'analyse modale et l'effondrement plastique. Pour un portique ou un treillis linéaire, l’assemblage indépendant vérifie les équations du modèle lorsque le résultat porte la mention « Vérifié de bout en bout »."
+      "t": "Pour les résultats qui le permettent, Stabileo calcule, en arithmétique d'intervalles, une borne qui contient la valeur exacte de la grandeur certifiée ; lorsqu'il n'y parvient pas, le résultat est marqué comme non certifié, avec la raison. Les mathématiques de base sont prouvées en Lean pour l'analyse linéaire, les combinaisons, l'analyse modale et l'effondrement plastique. Pour un portique ou un treillis linéaire, l’assemblage indépendant vérifie les équations du modèle lorsque le résultat porte la mention « Vérifié de bout en bout »."
     },
     {
       "k": "link",

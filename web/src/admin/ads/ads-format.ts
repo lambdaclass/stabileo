@@ -49,8 +49,10 @@ function known(key: string, fallback: string): string {
   return text === key ? fallback : text;
 }
 
+const BRANDS: Record<string, string> = { tiktok: 'TikTok', x: 'X' };
+
 export function channelLabel(channel: string): string {
-  return known(`admin.ads.channel.${channel}`, channel);
+  return known(`admin.ads.channel.${channel}`, BRANDS[channel] ?? channel);
 }
 
 export function triggerLabel(trigger: string): string {
@@ -58,4 +60,15 @@ export function triggerLabel(trigger: string): string {
   if (where === 'gate' && detail) return tp('admin.ads.trigger.gate', { action: metricLabel('gate_actions', detail) });
   if (where === 'register' && detail) return tp('admin.ads.trigger.register', { place: known(`admin.ads.place.${detail}`, detail) });
   return known(`admin.ads.trigger.${trigger}`, trigger);
+}
+
+/** Spend over a count, per currency; `—` where the count is unknown or nothing was spent. */
+export function costEach(spend: Money[] | undefined, n: number | null | undefined): string {
+  if (n === null || n === undefined) return '—';
+  return costPer(spend, n);
+}
+
+export function ratio(part: number | null | undefined, whole: number | null | undefined): number | null {
+  if (part === null || part === undefined || !whole) return null;
+  return part / whole;
 }

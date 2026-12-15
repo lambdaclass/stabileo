@@ -211,7 +211,7 @@ if (BUILD_FEATURES.globalAxes) test.describe('Global axes enabled', () => {
     await base.press('Tab');
     await page.getByTestId('grid-heights').fill('3; 4');
     await page.getByTestId('grid-generate-levels').click();
-    const height = (i: number) => page.getByTestId('grid-level-N' + i).locator('input').nth(1);
+    const height = (i: number) => page.getByTestId('storey-z-N' + i);
     await expect(height(0)).toHaveValue(/^2(?:[.,]0+)?$/);
     await expect(height(1)).toHaveValue(/^-1(?:[.,]0+)?$/);
     await expect(height(2)).toHaveValue(/^-5(?:[.,]0+)?$/);
@@ -232,9 +232,9 @@ if (BUILD_FEATURES.globalAxes) test.describe('Global axes enabled', () => {
     await page.getByTestId('pr-cmd-grid').click();
     await page.getByTestId('grid-heights').fill('3; 3');
     await page.getByTestId('grid-generate-levels').click();
-    await expect(page.getByTestId('grid-level-N0').locator('input').nth(1)).toHaveValue(/^0/);
-    await expect(page.getByTestId('grid-level-N1').locator('input').nth(1)).toHaveValue(/^-3/);
-    await expect(page.getByTestId('grid-level-N2').locator('input').nth(1)).toHaveValue(/^-6/);
+    await expect(page.getByTestId('storey-z-N0')).toHaveValue(/^0/);
+    await expect(page.getByTestId('storey-z-N1')).toHaveValue(/^-3/);
+    await expect(page.getByTestId('storey-z-N2')).toHaveValue(/^-6/);
   });
 });
 

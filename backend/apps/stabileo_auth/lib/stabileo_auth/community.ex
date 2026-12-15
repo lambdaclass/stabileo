@@ -1,9 +1,10 @@
 defmodule StabileoAuth.Community do
   @moduledoc """
   Registered accounts and where they signed up from, in aggregate, for the public landing and
-  /map. A city is listed only once `@min_city` accounts share a place, so no public dot stands for
-  one person. One process recomputes it, at most every `:community_ttl_ms` (15 s while the location
-  database is still loading); readers take the last answer from ETS.
+  /map. A city (`StabileoAuth.Geo.Cities`) is listed only once `@min_city` accounts are in it, so
+  no public dot stands for one person. One process recomputes it, at most every
+  `:community_ttl_ms` (15 s while the location database is still loading); readers take the last
+  answer from ETS.
   """
 
   use GenServer
@@ -11,6 +12,7 @@ defmodule StabileoAuth.Community do
   import Ecto.Query
 
   alias StabileoAuth.Geo
+  alias StabileoAuth.Geo.Cities
   alias StabileoRepo.Repo
   alias StabileoRepo.Schemas.Account
 
@@ -34,6 +36,7 @@ defmodule StabileoAuth.Community do
               count: pos_integer()
             }
           ],
+          growth: [%{date: String.t(), total: pos_integer()}],
           updated_at: DateTime.t()
         }
 
@@ -87,6 +90,14 @@ defmodule StabileoAuth.Community do
       |> select([a], coalesce(a.signup_ip, a.last_ip))
       |> Repo.all()
 
+    daily_counts =
+      Account
+      |> where([a], a.is_active and not is_nil(a.inserted_at))
+      |> select([a], {selected_as(fragment("CAST(? AS date)", a.inserted_at), :day), count(a.id)})
+      |> group_by(selected_as(:day))
+      |> Repo.all()
+      |> Map.new()
+
     places = Geo.lookup_many(ips)
     located = ips |> Enum.map(&Map.get(places, &1)) |> Enum.reject(&is_nil/1)
 
@@ -101,25 +112,73 @@ defmodule StabileoAuth.Community do
         |> Enum.sort_by(&{-&1.count, &1.country}),
       cities:
         located
-        |> Enum.filter(&(&1.lat && &1.lon))
-        |> Enum.group_by(&{&1.country, &1.lat, &1.lon})
-        |> Enum.filter(fn {_key, group} -> length(group) >= @min_city end)
-        |> Enum.map(fn {{country, lat, lon}, group} ->
-          %{country: country, city: city_name(group), lat: lat, lon: lon, count: length(group)}
-        end)
-        |> Enum.sort_by(&{-&1.count, &1.country, &1.city})
+        |> Cities.tally()
+        |> Enum.filter(&(&1.count >= @min_city))
+        |> Enum.map(&Map.delete(&1, :region))
         |> Enum.take(@max_cities),
+      growth: build_growth_from_counts(daily_counts, Date.utc_today()),
       updated_at: DateTime.utc_now() |> DateTime.truncate(:second)
     }
   end
 
-  defp city_name(group) do
-    group
-    |> Enum.map(& &1.city)
-    |> Enum.reject(&is_nil/1)
+  @max_daily_points 400
+  @exact_recent_days 35
+  @min_growth_date ~D[2020-01-01]
+
+  @doc false
+  def build_growth(dates, today) do
+    dates
     |> Enum.frequencies()
-    |> Enum.max_by(fn {name, n} -> {n, name} end, fn -> {nil, 0} end)
-    |> elem(0)
+    |> build_growth_from_counts(today)
+  end
+
+  @doc false
+  def build_growth_from_counts(counts, _today) when map_size(counts) == 0, do: []
+
+  def build_growth_from_counts(counts, today) do
+    floor_date =
+      if Date.compare(@min_growth_date, today) == :gt, do: today, else: @min_growth_date
+
+    clamped =
+      Enum.reduce(counts, %{}, fn {day, n}, acc ->
+        key =
+          cond do
+            Date.compare(day, today) == :gt -> today
+            Date.compare(day, floor_date) == :lt -> floor_date
+            true -> day
+          end
+
+        Map.update(acc, key, n, &(&1 + n))
+      end)
+
+    first = clamped |> Map.keys() |> Enum.min(Date)
+
+    {points, _total} =
+      Date.range(first, today)
+      |> Enum.map_reduce(0, fn day, acc ->
+        next = acc + Map.get(clamped, day, 0)
+        {%{date: Date.to_iso8601(day), total: next}, next}
+      end)
+
+    if length(points) > @max_daily_points do
+      downsample_preserving_recent(points)
+    else
+      points
+    end
+  end
+
+  defp downsample_preserving_recent(points) do
+    total_len = length(points)
+    recent_start = max(0, total_len - @exact_recent_days)
+    max_older = max(1, @max_daily_points - @exact_recent_days - 1)
+    stride = max(7, ceil(recent_start / max_older))
+
+    points
+    |> Enum.with_index()
+    |> Enum.filter(fn {_pt, idx} ->
+      idx == 0 or idx >= recent_start or rem(idx, stride) == 0
+    end)
+    |> Enum.map(&elem(&1, 0))
   end
 
   defp ttl, do: Application.get_env(:stabileo_auth, :community_ttl_ms, @default_ttl_ms)

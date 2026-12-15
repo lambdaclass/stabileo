@@ -1,9 +1,13 @@
 <script lang="ts">
+  import { axialColors } from '../../lib/theme/axial-colors.svelte';
+  import NoticeSettings from '../notices/NoticeSettings.svelte';
   import { axesStore } from '../../lib/axes/axes.svelte';
   import { upLabel } from '../../lib/axes/frame';
   import { uiStore, resultsStore } from '../../lib/store';
   import LocaleSelect from '../LocaleSelect.svelte';
+  import VariantSelect from '../VariantSelect.svelte';
   import { theme } from '../../lib/store/theme.svelte';
+  import ModelColoursConfig from './ModelColoursConfig.svelte';
 
   /**
    * The floor sizes worth offering, in metres.
@@ -16,7 +20,9 @@
   const GRID_EXTENTS = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000];
   import { authStore } from '../../lib/store/auth.svelte';
   import { usageConsent } from '../../lib/telemetry/consent.svelte';
-  import { legalHref, USAGE_DATA_PATH } from '../../lib/legal/legal';
+  import { adConsent } from '../../lib/tracking/ad-consent.svelte';
+  import '../../lib/tracking/ad-consent-i18n';
+  import { legalHref, PRIVACY_PATH, USAGE_DATA_PATH } from '../../lib/legal/legal';
   import { t } from '../../lib/i18n';
   import { setLocale, OFFERED_LOCALES, i18n } from '../../lib/i18n/store.svelte';
   import { LOCALE_NAMES } from '../../lib/i18n/offered';
@@ -60,17 +66,6 @@
   {#if uiStore.isMobile}
     <section class="cfg-sec">
       <h4 class="cfg-heading cfg-mobile-heading">{t('config.mobileSection')}</h4>
-      <div class="cfg-field cfg-lang">
-        <HelpTip text={t('config.tip.language')}><label for="cfg-lang">{t('app.language')}</label></HelpTip>
-        <LocaleSelect
-          value={i18n.locale}
-          options={OFFERED_LOCALES}
-          label={(c) => LOCALE_NAMES[c as keyof typeof LOCALE_NAMES]}
-          onChange={(c) => setLocale(c)}
-          ariaLabel={t('app.language')}
-          testid="cfg-lang"
-        />
-      </div>
       <div class="cfg-field cfg-density">
         <HelpTip text={t('config.tip.touchDensity')}><label for="cfg-density">{t('config.touchDensity')}</label></HelpTip>
         <select id="cfg-density" bind:value={uiStore.touchDensity} data-testid="cfg-density-select">
@@ -135,6 +130,7 @@
           <option value="curved">{t('config.momentArrowCurved')}</option>
         </select>
       </div>
+      {#if uiStore.analysisMode === 'pro'}<ModelColoursConfig />{/if}
     {:else}
       <div class="cfg-field">
         <HelpTip text={t('config.tip.color')}><label for="cfg-color">{t('config.color')}</label></HelpTip>
@@ -195,7 +191,7 @@
     {@render check(t('config.tip.nodeIds'), t('config.nodeIds'), is3D ? uiStore.showNodeLabels3D : uiStore.showNodeLabels,
       (v) => { if (is3D) uiStore.showNodeLabels3D = v; else uiStore.showNodeLabels = v; }, 'cfg-node-ids')}
     {@render check(t('config.tip.elementIds'), t('config.elementIds'), is3D ? uiStore.showElementLabels3D : uiStore.showElementLabels,
-      (v) => { if (is3D) uiStore.showElementLabels3D = v; else uiStore.showElementLabels = v; })}
+      (v) => { if (is3D) uiStore.showElementLabels3D = v; else uiStore.showElementLabels = v; }, 'cfg-element-ids')}
     {#if is3D}
       {@render check(t('config.tip.shellIds'), t('config.shellIds'), uiStore.showShellLabels3D, (v) => { uiStore.showShellLabels3D = v; }, 'cfg-shell-ids')}
     {/if}
@@ -235,16 +231,32 @@
     {@render check(t('config.tip.showReactions'), t('config.showReactions'), resultsStore.showReactions, (v) => { resultsStore.showReactions = v; })}
     {@render check(t('config.tip.showConstraintForces'), t('config.showConstraintForces'), resultsStore.showConstraintForces, (v) => { resultsStore.showConstraintForces = v; })}
     {@render check(t('config.tip.hideLoadsWithDiagram'), t('config.hideLoadsWithDiagram'), uiStore.hideLoadsWithDiagram, (v) => { uiStore.hideLoadsWithDiagram = v; })}
+    {@render check(t('config.tip.axialColorsSwapped'), t('config.axialColorsSwapped'), axialColors.swapped, (v) => { axialColors.swapped = v; }, 'cfg-axial-swapped')}
     {@render check(t('config.tip.drawPositiveTowardLocalAxes'), t('config.drawPositiveTowardLocalAxes'), resultsStore.drawPositiveTowardLocalAxes, (v) => { resultsStore.drawPositiveTowardLocalAxes = v; })}
     {@render check(t('config.tip.showPrimarySelector'), t('config.showPrimarySelector'), uiStore.showPrimarySelector, (v) => { uiStore.showPrimarySelector = v; })}
     <div class="cfg-dependent">
       {@render check(t('config.tip.showSecondarySelector'), t('config.showSecondarySelector'), uiStore.showSecondarySelector,
         (v) => { uiStore.showSecondarySelector = v; }, undefined, !uiStore.showPrimarySelector)}
     </div>
+    {#if __PUBLIC_FEATURES__.proPlatesUnified}<NoticeSettings />{/if}
   </section>
 
   <section class="cfg-sec" data-tour="cfg-general">
     <h4 class="cfg-heading">{t('config.general')}</h4>
+    <div class="cfg-field cfg-lang">
+      <HelpTip text={t('config.tip.language')}><label for="cfg-lang">{t('app.language')}</label></HelpTip>
+      <div class="cfg-lang-pair">
+        <LocaleSelect
+          value={i18n.locale}
+          options={OFFERED_LOCALES}
+          label={(c) => LOCALE_NAMES[c as keyof typeof LOCALE_NAMES]}
+          onChange={(c) => setLocale(c)}
+          ariaLabel={t('app.language')}
+          testid="cfg-lang"
+        />
+        <VariantSelect testid="cfg-variant" />
+      </div>
+    </div>
     <div class="cfg-field">
       <HelpTip text={t('config.tip.units')}><label for="cfg-units">{t('config.units')}</label></HelpTip>
       <select id="cfg-units" bind:value={uiStore.unitSystem} data-testid="cfg-units">
@@ -295,11 +307,17 @@
     {/if}
   </section>
 
-  {#if __PUBLIC_FEATURES__.accounts && authStore.usageTelemetryEnabled}
+  {#if __PUBLIC_FEATURES__.accounts && (authStore.usageTelemetryEnabled || adConsent.available)}
     <section class="cfg-sec" data-testid="cfg-privacy">
       <h4 class="cfg-heading">{t('usage.settingsHeading')}</h4>
-      {@render check(null, t('usage.share'), usageConsent.granted, setUsageSharing, 'cfg-usage-sharing')}
-      <p class="cfg-hint">{t('usage.settingsHint')} <a href={legalHref(USAGE_DATA_PATH, i18n.locale)} target="_blank" rel="noopener noreferrer">{t('usage.whatIsSent')}</a></p>
+      {#if authStore.usageTelemetryEnabled}
+        {@render check(null, t('usage.share'), usageConsent.granted, setUsageSharing, 'cfg-usage-sharing')}
+        <p class="cfg-hint">{t('usage.settingsHint')} <a href={legalHref(USAGE_DATA_PATH, i18n.locale)} target="_blank" rel="noopener noreferrer">{t('usage.whatIsSent')}</a></p>
+      {/if}
+      {#if adConsent.available}
+        {@render check(null, t('adConsent.label'), adConsent.granted, (v) => adConsent.decide(v ? 'granted' : 'denied', { reload: false }), 'cfg-ad-cookies')}
+        <p class="cfg-hint">{t('adConsent.settingHint')} <a href={legalHref(PRIVACY_PATH, i18n.locale)} target="_blank" rel="noopener noreferrer">{t('adConsent.privacy')}</a></p>
+      {/if}
     </section>
   {/if}
 </div>
@@ -362,6 +380,7 @@
     min-height: 26px;
   }
   .cfg-field label { color: var(--st-text-2); }
+  .cfg-lang-pair { display: flex; flex-wrap: wrap; gap: 0.35rem; min-width: 0; }
 
   .cfg-field select {
     width: 100%;

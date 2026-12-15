@@ -13,6 +13,11 @@
     country: (code: string) => string;
   }
   export interface MapCity { country: string; city: string | null; lat: number; lon: number; count: number }
+  export interface MapPaint {
+    fill: (code: string) => string | null;
+    tip: (code: string) => string[];
+    legend: { label: string; color: string }[];
+  }
 </script>
 
 <script lang="ts">
@@ -25,11 +30,12 @@
     text,
     testid,
     storageKey,
-  }: { countries: { country: string; count: number }[]; cities: MapCity[]; text: MapText; testid: string; storageKey: string } = $props();
+    paint,
+  }: { countries: { country: string; count: number }[]; cities: MapCity[]; text: MapText; testid: string; storageKey: string; paint?: MapPaint } = $props();
 
   let world = $state<World | null>(null);
   let failed = $state(false);
-  let hover = $state<{ label: string; count: number; x: number; y: number } | null>(null);
+  let hover = $state<{ label: string; lines: string[]; x: number; y: number } | null>(null);
   let box = $state<HTMLDivElement>();
   let svg = $state<SVGSVGElement>();
   let width = $state(0);
@@ -90,15 +96,29 @@
     return `color-mix(in oklab, var(--wm-accent) ${pct}%, var(--wm-low))`;
   }
 
+  const painted = (code: string) => (paint ? paint.fill(code) : null);
+
   const fill = (code: string) => {
+    if (paint) return painted(code) ?? 'var(--wm-empty)';
     const n = counts.get(code);
     return n ? shade(classOf(n, edges)) : 'var(--wm-empty)';
   };
 
-  function show(e: PointerEvent, label: string, count: number) {
+  function show(e: PointerEvent, label: string, lines: string[]) {
     if (pointers.size) return;
     const rect = box?.getBoundingClientRect();
-    if (rect) hover = { label, count, x: e.clientX - rect.left, y: e.clientY - rect.top };
+    if (rect) hover = { label, lines, x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+
+  function showCountry(e: PointerEvent, code: string) {
+    if (paint) {
+      if (painted(code)) show(e, text.country(code), paint.tip(code));
+      else hover = null;
+      return;
+    }
+    const n = counts.get(code) ?? 0;
+    if (n) show(e, text.country(code), [text.tip(n)]);
+    else hover = null;
   }
 
   function fractionAt(clientX: number, clientY: number): [number, number] {
@@ -194,14 +214,13 @@
         <rect class="wm-sea" x={VIEW.x} y={VIEW.y} width={VIEW.width} height={VIEW.height} />
         <g class="wm-land">
           {#each paths as p (p.code)}
-            {@const n = counts.get(p.code) ?? 0}
             <!-- svelte-ignore a11y_no_static_element_interactions -->
             <path
               d={p.d}
               fill={fill(p.code)}
-              class:has={n > 0}
+              class:has={paint ? painted(p.code) !== null : (counts.get(p.code) ?? 0) > 0}
               data-country={p.code}
-              onpointermove={(e) => (n ? show(e, text.country(p.code), n) : (hover = null))}
+              onpointermove={(e) => showCountry(e, p.code)}
               onpointerleave={() => (hover = null)}
             />
           {/each}
@@ -215,7 +234,7 @@
                 cy={d.y}
                 r={d.r}
                 data-city={d.c.city ?? ''}
-                onpointermove={(e) => show(e, [d.c.city, text.country(d.c.country)].filter(Boolean).join(', '), d.c.count)}
+                onpointermove={(e) => show(e, [d.c.city, text.country(d.c.country)].filter(Boolean).join(', '), [text.tip(d.c.count)])}
                 onpointerleave={() => (hover = null)}
               />
             {/each}
@@ -240,13 +259,19 @@
   {/if}
 
   {#if hover}
-    <div class="wm-tip" style={`left:${hover.x}px;top:${hover.y}px`} role="status">
+    <div class="wm-tip" class:wm-tip--wrap={!!paint} style={`left:${hover.x}px;top:${hover.y}px`} role="status">
       <strong>{hover.label}</strong>
-      <span>{text.tip(hover.count)}</span>
+      {#each hover.lines as line}<span>{line}</span>{/each}
     </div>
   {/if}
 
-  {#if countries.length}
+  {#if paint}
+    <div class="wm-legend">
+      {#each paint.legend as l (l.label)}
+        <span class="wm-key"><span class="wm-swatch" style={`background:${l.color}`}></span>{l.label}</span>
+      {/each}
+    </div>
+  {:else if countries.length}
     <div class="wm-legend">
       <span class="wm-legend-title">{text.legend}</span>
       {#each legend as l (l.i)}
@@ -346,6 +371,7 @@
     white-space: nowrap;
   }
   .wm-tip span { color: var(--wm-fg-2); font-variant-numeric: tabular-nums; }
+  .wm-tip--wrap { white-space: normal; width: max-content; max-width: min(18rem, 70vw); }
 
   .wm-legend {
     display: flex;

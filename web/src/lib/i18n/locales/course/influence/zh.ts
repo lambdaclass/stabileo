@@ -136,7 +136,7 @@ const words: Translations = {
   "course.influence.doc.ord.title": "影响线的纵标",
   "course.influence.doc.ord.intro": "表中给出节点处以及截面两侧的纵标（− 表示荷载刚好在截面之前，+ 表示刚好在其之后）。",
   "course.influence.doc.ord.member": "杆件",
-  "course.influence.doc.ord.jump": "在该截面处影响线发生跳跃：荷载刚好在其之前时为 {left}，刚好在其之后时为 {right}。该跳跃是单位荷载从截面一侧移到另一侧所致。",
+  "course.influence.doc.ord.jump": "在该截面处影响线发生跳跃：荷载刚好在其之前时为 {left}，刚好在其之后时为 {right}。该跳跃由单位荷载从截面一侧移到另一侧引起；其大小对 N 为荷载沿杆轴的分量，对 V 为垂直于杆轴的分量。",
   "course.influence.doc.ord.check": "每个纵标都是 P = 1 在该点的效应。在极值纵标处与直接求解对照校核：",
   "course.influence.doc.read.title": "如何读图",
   "course.influence.doc.read.sign": "正纵标表示该点沿单位荷载方向的荷载产生正效应；负纵标则产生负效应。影响线为零处，荷载对该效应没有影响。",

@@ -1,8 +1,10 @@
 // Color constants and helpers for 3D viewport selection/hover/highlight
+import { unifiedPlates } from '../features';
 import * as THREE from 'three';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { colourRampHex } from './colour-ramp';
 import { ink, ink3, inkIsLight } from '../theme/ink';
+import { canvasTheme } from '../canvas/theme';
 
 /** Canonical axis palette — shared by the world-origin axes (grid.ts) and the
  *  per-member local-axis triads so the same axis never renders two colors.
@@ -109,6 +111,26 @@ export function setMeshColor(mesh: THREE.Mesh, color: number): void {
     mat.color.setHex(color);
     mat.needsUpdate = true;
   }
+}
+
+/** A selected solid wins the depth test on the faces it shares with its neighbours: a beam's top is a slab's. */
+export function liftSelected(group: THREE.Object3D, on: boolean): void {
+  group.traverse((child) => {
+    if (!(child instanceof THREE.Mesh) || child.userData?.pickingHelper || child.userData?.ghost) return;
+    const was = child.userData.unlifted as { polygonOffset: boolean; factor: number; units: number } | undefined;
+    if (on === !!was) return;
+    if (on) privatiseMaterial(child);
+    const m = child.material;
+    if (!(m instanceof THREE.Material)) return;
+    if (on) {
+      child.userData.unlifted = { polygonOffset: m.polygonOffset, factor: m.polygonOffsetFactor, units: m.polygonOffsetUnits };
+      m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4;
+    } else {
+      m.polygonOffset = was!.polygonOffset; m.polygonOffsetFactor = was!.factor; m.polygonOffsetUnits = was!.units;
+      delete child.userData.unlifted;
+    }
+    m.needsUpdate = true;
+  });
 }
 
 /** Set color on all Mesh children of a Group */
@@ -282,7 +304,7 @@ function labelTexture(text: string, color: string, fontSize: number, strip = fal
     const gone = textTextureCache.get(oldest);
     if (gone) {
       // Its materials go with it: kept, they held the disposed texture and were never freed.
-      for (const sizing of ['s', 'w']) {
+      for (const sizing of ['s|', 'w|', 's|d', 'w|d']) {
         const k = `${gone.uuid}|${sizing}`;
         labelMaterials.get(k)?.dispose();
         labelMaterials.delete(k);
@@ -314,16 +336,18 @@ export function createTextSpriteCached(
    * what a label is for, and what every CAD does with one.
    */
   screenSized = false,
+  /** Hidden where the model stands in front of it, as the thing it labels is. */
+  occluded = false,
 ): THREE.Sprite {
   const texture = labelTexture(text, color, fontSize, screenSized);
   // One material per label texture, shared and kept: a view that rebuilds its labels on every
   // edit (the load arrows) would otherwise free the last label material, which makes WebGL drop
   // the label program and compile it again on the next frame.
-  const key = `${texture.uuid}|${screenSized ? 's' : 'w'}`;
+  const key = `${texture.uuid}|${screenSized ? 's' : 'w'}|${occluded ? 'd' : ''}`;
   let mat = labelMaterials.get(key);
   if (!mat) {
     mat = withLabelScale(new THREE.SpriteMaterial({
-      map: texture, depthTest: false, transparent: true, sizeAttenuation: !screenSized,
+      map: texture, depthTest: occluded, depthWrite: !unifiedPlates(), transparent: true, sizeAttenuation: !screenSized,
     }), screenSized ? [((texture.userData.aspect as number) || 1) * STRIP_OF_SIZE, STRIP_OF_SIZE] : ((texture.userData.shape as [number, number] | undefined) ?? [1, 1]));
     mat.userData.shared = true;
     labelMaterials.set(key, mat);
@@ -417,13 +441,11 @@ export function verificationStateColor(
   return state === 'stale' ? desaturateTowardGray(base) : base;
 }
 
-/**
- * Axial force color: tension (positive) → red, compression (negative) → blue, ~zero → gray
- */
 export function axialForceColor(nAvg: number): number {
-  if (nAvg > 1e-6) return 0xe5482a;   // tension, --st-tension = red
-  if (nAvg < -1e-6) return 0x2c6cb4;  // compression = blue, --st-compression
-  return 0x888888;                      // ~zero = gray
+  const { tension, compression } = canvasTheme();
+  if (nAvg > 1e-6) return new THREE.Color(tension).getHex();
+  if (nAvg < -1e-6) return new THREE.Color(compression).getHex();
+  return 0x888888;
 }
 
 /** Dispose of all geometries and materials in an Object3D tree */

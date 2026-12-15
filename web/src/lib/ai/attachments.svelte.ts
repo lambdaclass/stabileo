@@ -11,7 +11,11 @@ export interface AiImage extends LlmImage {
   name: string;
   width: number;
   height: number;
+  /** What the model is told with it, after the user's words: a DXF's frame and lines in metres. */
+  context?: string;
 }
+
+export const isDxfFile = (f: Pick<File, 'name'>): boolean => /\.dxf$/i.test(f.name);
 
 export type AttachRefusal = 'type' | 'tooMany' | 'tooLarge' | 'unreadable' | 'unavailable';
 
@@ -53,6 +57,7 @@ export const browserCodec: ImageCodec = {
     return { width: bmp.width, height: bmp.height, source: bmp, close: () => bmp.close() };
   },
   async encode(img, width, height, type, quality) {
+    // What the AI reads, the same in either theme: a plain context, never the theme's.
     const canvas = Object.assign(document.createElement('canvas'), { width, height });
     const ctx = plainContext(canvas);
     if (!ctx) throw new AttachError('unreadable');
@@ -99,19 +104,23 @@ export class AttachmentTray {
   refusal = $state<AttachRefusal | null>(null);
   pending = $state(0);
 
+  /** Reads a DXF into a picture and its context (PRO); null where drawings are not taken. */
+  dxfReader = $state<((file: File) => Promise<AiImage>) | null>(null);
+
   constructor(private readonly codec: ImageCodec = browserCodec) {}
 
   get full(): boolean { return this.items.length + this.pending >= MAX_IMAGES_PER_MESSAGE; }
 
-  /** Every file that is an image, in order, while there is room; the first refusal is kept to show. */
+  /** Every file that is an image, or a DXF where drawings are taken, in order, while there is room; the first refusal is kept to show. */
   async add(files: Iterable<File>): Promise<void> {
     this.refusal = null;
     const jobs: Array<Promise<AiImage | null>> = [];
     for (const file of files) {
-      if (!isAcceptedImage(file.type)) { this.refusal ??= 'type'; continue; }
+      const dxf = isDxfFile(file) && this.dxfReader;
+      if (!dxf && !isAcceptedImage(file.type)) { this.refusal ??= 'type'; continue; }
       if (this.full) { this.refusal ??= 'tooMany'; continue; }
       this.pending++;
-      jobs.push(prepareImage(file, this.codec).catch((err: unknown) => {
+      jobs.push((dxf ? dxf(file) : prepareImage(file, this.codec)).catch((err: unknown) => {
         this.refusal ??= err instanceof AttachError ? err.reason : 'unreadable';
         return null;
       }).finally(() => { this.pending--; }));

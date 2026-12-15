@@ -9,6 +9,14 @@ const body: PostBody = {
       "t": "Depuis la 0.4.0, nous avons continué à vérifier Stabileo de plusieurs façons à la fois : le solveur face à des solutions publiées et à d’autres logiciels, les vérifications de dimensionnement face à des exemples résolus, la même structure renumérotée, mise à l’échelle et déplacée, et les fichiers enregistrés par les versions précédentes. Nous avons ainsi trouvé vingt-trois autres défauts pouvant donner un résultat erroné ou non conservatif. Chacun fait l’objet d’un avis qui précise ce qui était faux, qui est concerné et ce qu’il faut revérifier. Vingt-deux sont corrigés ; le calcul de ruine plastique 2D (SA-2026-044) reste refusé tant que #758 n’est pas corrigé."
     },
     {
+      "k": "img",
+      "base": "blog/covers/stabileo-0-5-0",
+      "w": 1600,
+      "h": 1000,
+      "alt": "Un entrepôt en béton de la galerie PRO de Stabileo, aux murs modélisés en coques et à la toiture en fermes d’acier.",
+      "caption": "Un modèle aux murs en coques. Les projets avec coques calculés avant la 0.5.0 citent l’avis SA-2026-047 à l’ouverture."
+    },
+    {
       "k": "note",
       "t": "stabileo.com publie chaque modification dès son intégration : la plupart de ces corrections sont donc déjà en ligne, chacune depuis le jour de son intégration. Les projets enregistrés avant une modification qui les concerne demandent une revérification à l’ouverture, dans la langue du lecteur. Deux corrections ne peuvent pas le faire : un modèle 2D découpé dans un modèle 3D avant #1295 s’ouvre sans notification, car c’est le modèle qui était faux (SA-2026-035). Refaites la coupe depuis le modèle 3D, ou calculez-le en 3D. Il en va de même pour une section rectangulaire ou tubulaire importée depuis Excel ou IFC avant #1310 (SA-2026-039) : importez-la de nouveau."
     },
@@ -65,7 +73,7 @@ const body: PostBody = {
         [
           "SA-2026-042",
           "23",
-          "Le flambement 2D surestimait le facteur des barres dont la compression augmente le long de la barre : de +43 % à +68 % pour une barre",
+          "Avec une barre, le facteur de la console 2D était surestimé de 43 % pour une compression maximale en bout et sous-estimé de 37 % pour une compression maximale à l’appui. Une compression concentrée là où la pente transversale du mode de flambement |w′| est maximale peut rendre la valeur fondée sur l’effort moyen non sécuritaire.",
           "Élevée"
         ],
         [

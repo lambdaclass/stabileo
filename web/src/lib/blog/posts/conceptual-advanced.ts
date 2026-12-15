@@ -49,6 +49,7 @@ export const conceptualAdvanced: Post = {
   slug: 'conceptual-side-advanced-tools',
   date: '2026-08-21',
   order: 2,
+  cover: { shot: 'blog/covers/conceptual-side-advanced-tools' },
   authors: ['Bautista Chesta'],
   tagKeys: ['blog.tag.education', 'blog.tag.tools'],
   i18n: {

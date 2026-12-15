@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { exportRequest } from '../../lib/store/export-request.svelte';
   import LibraryButtons from '../library/LibraryButtons.svelte';
   import { askAboutOverlapsInModel } from '../../lib/model/edit/connection-questions';
   import { uiStore, modelStore } from '../../lib/store';
@@ -23,6 +24,15 @@
   let viewExport = $state<ViewFormat>('svg');
   let viewExportOpen = $state(false);
   let resultsOpen = $state(false);
+  /* An export started from the ribbon opens here, in the dialog it has in this panel. */
+  $effect(() => {
+    const r = exportRequest.request;
+    if (!r) return;
+    exportRequest.take();
+    if (r === 'report') showCalcReport = true;
+    else if (r === 'data') resultsOpen = true;
+    else if (r === 'drawings') viewExportOpen = true;
+  });
 
   /*
    * ── Which "?" is open ───────────────────────────────────────────

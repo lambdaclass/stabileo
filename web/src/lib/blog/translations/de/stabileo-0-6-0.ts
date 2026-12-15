@@ -219,11 +219,11 @@ const body: PostBody = {
     },
     {
       "k": "img",
-      "base": "blog/results-recheck",
+      "base": "blog/covers/stabileo-0-6-0",
       "w": 1600,
       "h": 1000,
-      "alt": "Ein Dialog zur erneuten Ergebnisprüfung in Stabileo Basic mit Änderungen, die ein früher gespeichertes Projekt betreffen.",
-      "caption": "Der im Artikel zu 0.5.0 gezeigte Dialog zur erneuten Ergebnisprüfung."
+      "alt": "Eine Schrägseilbrücke aus der Stabileo-PRO-Galerie, mit Fahrbahn, Pylonen und Seilen.",
+      "caption": "Eine Schrägseilbrücke. Unter anderem verhindert 0.6.0, dass erweiterte Analysen Seilen Druckfestigkeit geben (SA-2026-059), und korrigiert die Umhüllenden aus Wanderlasten (SA-2026-051 bis SA-2026-053)."
     },
     {
       "k": "h",

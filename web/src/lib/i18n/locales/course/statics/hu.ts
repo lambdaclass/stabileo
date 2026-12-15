@@ -1,7 +1,7 @@
 import type { Translations } from '../../../types';
 
 const words: Translations = {
-  "course.statics.gh.what": "A GH statikai határozatlansági fok azt számolja meg, hány erő marad megoldatlanul: az ismeretlen támaszerők és rúderők száma mínusz a rendelkezésre álló egyensúlyi egyenletek száma. GH = 0 és kinematikailag stabil szerkezet esetén a statika elegendő; GH > 0 esetén GH darab kompatibilitási egyenletre van szükség. Maga a szám még nem bizonyítja a stabilitást.",
+  "course.statics.gh.what": "A GH statikai határozatlansági fok azt számolja meg, hány erő marad megoldatlanul: az ismeretlen támaszerők és rúderők száma mínusz a rendelkezésre álló egyensúlyi egyenletek száma. Kinematikailag stabil szerkezetnél GH = 0 esetén a statika elegendő, GH > 0 esetén pedig GH darab kompatibilitási egyenletre van szükség. Maga a szám még nem bizonyítja a stabilitást.",
   "course.statics.gh.legend.frame": "m = {m} rúd, r = {r} támaszerő (a rugó egy támaszerőnek számít), n = {n} csomópont, mindegyikben három egyenlettel (ΣFx, ΣFz, ΣM), és c = {c} feltétel, amelyet a belső csuklók megszüntetnek.",
   "course.statics.gh.legend.truss": "m = {mb} rúd, r = {r} támaszerő és n = {nb} csomópont. Rácsos tartóban minden csomópont két egyenletet ad (ΣFx, ΣFz), mert minden erő átmegy rajta.",
   "course.statics.gh.legend.mixed": "m = {m} keretrúd és m_b = {mb} kéterős rúd (a kéterős rúdnak egyetlen ismeretlenje van, a normálereje), r = {r} támaszerő, n = {n} csomópont három egyenlettel, n_b = {nb} csomópont, amelybe csak kéterős rudak futnak be, kettővel, és c = {c} csuklófeltétel.",
@@ -15,7 +15,7 @@ const words: Translations = {
   "course.statics.gh.verdict.iso": "A számolás eredménye GH = 0: annyi ismeretlen van, ahány egyensúlyi egyenlet. Ha a szerkezet kinematikailag stabil, statikailag határozott, és az egyensúly minden támaszerőt és igénybevételt megad; az olyan támaszok, mint a három párhuzamos görgő, GH = 0-t adnak, mégis mechanizmust alkotnak.",
   "course.statics.gh.verdict.hyper": "A szerkezet {g}-szorosan statikailag határozatlan: {g} darabbal több az ismeretlen, mint az egyensúlyi egyenlet.",
   "course.statics.gh.verdict.hypo": "A szerkezet instabil (GH = {g}): hiányoznak a kényszerei, mechanizmus.",
-  "course.statics.gh.redundants": "Az erőmódszerben a GH = {g} az X_i határozatlan erők száma: pontosan {g} támaszt vagy belső erőt szüntet meg, hogy statikailag határozott alaprendszert kapjon.",
+  "course.statics.gh.redundants": "Az erőmódszerben a GH = {g} az X_i határozatlan erők száma: pontosan {g} független skaláris támaszerő- vagy belsőerő-komponenst szüntet meg, hogy statikailag határozott alaprendszert kapjon.",
   "course.statics.gh.necessary": "A szám szükséges, de nem elégséges feltétel: a GH ≥ 0 szerkezet is lehet mechanizmus, ha a kényszerei rosszul vannak elhelyezve (három párhuzamos görgő, egy egyenesbe eső három csukló). Ezt a kinematikai analízis ellenőrzi.",
   "course.statics.gh.dsm": "Az elmozdulásmódszer a határozatlansági foktól függetlenül ugyanúgy működik: az ismeretlenei a csomóponti elmozdulások.",
   "course.statics.err.count": "A megszüntetett kényszerek {chosen} ismeretlent adnak, és GH = {gh}: az alaprendszerhez pontosan {gh} kell. Kevesebbel határozatlan marad, többel mechanizmussá válik.",
@@ -69,8 +69,8 @@ const words: Translations = {
   "course.statics.fm.s5.axialAll": "A normálerős tag csak néhány sorban való megtartása itt nem elég: a vegyes mátrix nem lenne pozitív definit, így nem lenne rugalmassági mátrix. Minden együttható megtartja a normálerős tagot.",
   "course.statics.fm.s9.axialOff": "Normálerőből adódó alakváltozás nélkül a szerkezet merevebb, mint az elmozdulásmódszeré, amely tartalmazza azt. A legnagyobb eltérés {d}, a legnagyobb erő {pct}-a: ennyivel járul hozzá az Ön által elhagyott normálerős tag.",
   "course.statics.fm.s9.axialUnverified": "Az elmozdulásmódszertől való legnagyobb eltérés {d}, a legnagyobb erő {pct}-a. Származhat az Ön által elhagyott normálerős tagból, de nincs azonos feltevésű referenciamegoldás, amely ellenőrizhetné, ezért az eredmény nem igazolt.",
-  "course.statics.fm.s9.rigidOk": "Egyezik a normálirányban merev rudakkal megoldott elmozdulásmódszerrel, azaz az Ön által választott feltevéssel.",
-  "course.statics.fm.s9.rigidBad": "Nem egyezik a normálirányban merev rudakkal megoldott elmozdulásmódszerrel, azaz az Ön által választott feltevéssel: a megoldás nem igazolt.",
+  "course.statics.fm.s9.rigidOk": "Egyezik a normálirányban merev keretrudakkal megoldott elmozdulásmódszerrel, azaz az Ön által választott feltevéssel.",
+  "course.statics.fm.s9.rigidBad": "Nem egyezik a normálirányban merev keretrudakkal megoldott elmozdulásmódszerrel, azaz az Ön által választott feltevéssel: a megoldás nem igazolt.",
   "course.statics.vw.choose": "A dokumentum felett, a Mit számoljon alatt választja ki a mennyiséget (elmozdulás, elfordulás, relatív elmozdulás vagy relatív elfordulás), a csomópontot vagy csomópontokat és az irányt. A levezetés megnyitása előtt a modellben is kijelölhet egy csomópontot.",
   "course.statics.vw.targetParams": "Azt számítja ki, amit a dokumentum felett a Mit számoljon alatt kiválasztott.",
   "course.statics.vw.target.dispAngle": "A(z) {n} csomópont elmozdulása a vízszintessel {a}°-ot bezáró irányban, az egységteher értelmében mérve.",

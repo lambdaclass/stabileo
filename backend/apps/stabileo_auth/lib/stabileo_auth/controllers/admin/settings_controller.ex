@@ -11,6 +11,7 @@ defmodule StabileoAuth.Controllers.Admin.SettingsController do
     "usage_telemetry_enabled" => &Features.set_usage_telemetry_enabled/1,
     "cloud_projects_enabled" => &Features.set_cloud_projects_enabled/1,
     "save_requires_account" => &Features.set_save_requires_account/1,
+    "assignments_enabled" => &Features.set_assignments_enabled/1,
     "editor_requires_account" => &Features.set_editor_requires_account/1,
     "ai_service_enabled" => &Features.set_ai_service_enabled/1,
     "ai_purchases_enabled" => &Features.set_ai_purchases_enabled/1
@@ -83,6 +84,7 @@ defmodule StabileoAuth.Controllers.Admin.SettingsController do
       usage_telemetry_enabled: Features.usage_telemetry_enabled?(),
       cloud_projects_enabled: Features.cloud_projects_enabled?(),
       save_requires_account: Features.save_requires_account?(),
+      assignments_enabled: Features.assignments_enabled?(),
       editor_requires_account: Features.editor_requires_account?(),
       cloud_projects_limit: Features.cloud_projects_limit(),
       ai_service_enabled: Features.ai_service_enabled?(),

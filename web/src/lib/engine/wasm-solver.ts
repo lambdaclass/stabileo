@@ -57,6 +57,7 @@ let wasmSolveBuckling2d: ((json: string, numModes: number) => string) | null = n
 let wasmSolveModal2d: ((json: string, numModes: number) => string) | null = null;
 let wasmSolveSpectral2d: ((json: string) => string) | null = null;
 let wasmSolvePlastic2d: ((json: string) => string) | null = null;
+let wasmPlasticLimit2d: ((json: string) => string) | null = null;
 let wasmSolveMovingLoads2d: ((json: string) => string) | null = null;
 let wasmMovingFaceForce: ((interior: number, localForce: number, atEnd: boolean, axial: boolean) => number) | null = null;
 let wasmMovingAxleStation: ((start: number, end: number, length: number, reversed: boolean, position: number, startRoundoff: number, endRoundoff: number, arithmetic: number) => number | undefined) | null = null;
@@ -166,6 +167,7 @@ let wasmSolveWithImperfections3d: ((json: string) => string) | null = null;
 
 // 3D influence line
 let wasmComputeInfluenceLine3d: ((json: string) => string) | null = null;
+let wasmComputeInfluenceMatrix3d: ((json: string) => string) | null = null;
 
 // Section analysis
 let wasmAnalyzeSection: ((json: string) => string) | null = null;
@@ -186,6 +188,7 @@ let wasmCheckSteelMembers: ((json: string) => string) | null = null;
 let wasmCheckRcMembers: ((json: string) => string) | null = null;
 let wasmCheckTimberMembers: ((json: string) => string) | null = null;
 let wasmCheckEc3Members: ((json: string) => string) | null = null;
+let wasmOpenMemberBuckling: ((json: string) => string) | null = null;
 let wasmCheckEc2Members: ((json: string) => string) | null = null;
 let wasmCheckCirsoc201Members: ((json: string) => string) | null = null;
 let wasmCheckCfsMembers: ((json: string) => string) | null = null;
@@ -272,6 +275,7 @@ export async function initSolver(): Promise<void> {
     wasmSolveModal2d = wasm.solve_modal_2d;
     wasmSolveSpectral2d = wasm.solve_spectral_2d;
     wasmSolvePlastic2d = wasm.solve_plastic_2d;
+    wasmPlasticLimit2d = wasm.plastic_limit_2d;
     wasmSolveMovingLoads2d = wasm.solve_moving_loads_2d;
     wasmMovingFaceForce = wasm.moving_face_force;
     wasmMovingAxleStation = wasm.moving_axle_station;
@@ -380,6 +384,7 @@ export async function initSolver(): Promise<void> {
 
     // 3D influence line
     wasmComputeInfluenceLine3d = wasm.compute_influence_line_3d ?? null;
+    wasmComputeInfluenceMatrix3d = wasm.compute_influence_matrix_3d ?? null;
 
     // Section analysis
     wasmAnalyzeSection = wasm.analyze_section ?? null;
@@ -393,6 +398,7 @@ export async function initSolver(): Promise<void> {
     wasmCheckRcMembers = wasm.check_rc_members ?? null;
     wasmCheckTimberMembers = wasm.check_timber_members ?? null;
     wasmCheckEc3Members = wasm.check_ec3_members ?? null;
+    wasmOpenMemberBuckling = wasm.open_member_buckling ?? null;
     wasmCheckEc2Members = wasm.check_ec2_members ?? null;
     wasmCheckCirsoc201Members = wasm.check_cirsoc201_members ?? null;
     wasmCheckCfsMembers = wasm.check_cfs_members ?? null;
@@ -1308,6 +1314,42 @@ export function solvePlastic(config: {
   return JSON.parse(resultJson);
 }
 
+export interface PlasticLimitResult {
+  motion?: {
+    nodes: Record<number, [number, number, number]>;
+    paths: Record<number, Array<[number, number, number]>>;
+    hinges: Array<[number, number, number]>;
+  };
+  lambda: number;
+  lambdaUpper: number;
+  hinges: Array<{ elementId: number; position: number; kind: 'bending' | 'axial'; sign: number }>;
+  /** The exact certificate's verdict on `lambda`: the engine releases only `exact`. */
+  confirmation: { kind: 'exact' } | { kind: 'contradicted'; reason: string; lower: number } | { kind: 'bracketed'; reason: string; lower: number; upper: number } | { kind: 'outOfScope'; reason: string };
+}
+
+/**
+ * Collapse load factor by limit analysis (engine `plastic_limit_2d`): the largest λ with a field in
+ * equilibrium and |M| ≤ Mp, |N| ≤ Np at every section. The engine releases it only where the exact
+ * plastic certificate's static and kinematic bounds meet at it; anything else throws the
+ * PL-2D-INVARIANCE refusal (#758). `mp`/`np` per element id; every frame needs a finite Mp,
+ * Infinity or an omitted Np never yields axially, and a zero, negative or NaN capacity is refused.
+ */
+export class PlasticSolverUnavailable extends Error {
+  constructor() { super('WASM solver not available.'); }
+}
+
+export function plasticLimit2D(solver: SolverInput, mp: Map<number, number>, np: Map<number, number>): PlasticLimitResult {
+  if (!wasmReady || !wasmPlasticLimit2d) throw new PlasticSolverUnavailable();
+  const frame = [...solver.elements.values()].find((e) => e.type === 'frame' && !Number.isFinite(mp.get(e.id)));
+  if (frame) throw new Error(`element ${frame.id}: frame has no finite plastic moment`);
+  const finite = (m: Map<number, number>) => {
+    const bad = [...m].find(([, v]) => !(v > 0));
+    if (bad) throw new Error(`element ${bad[0]}: plastic capacity ${bad[1]} must be positive`);
+    return Object.fromEntries([...m].filter(([, v]) => v !== Infinity).map(([k, v]) => [String(k), v]));
+  };
+  return JSON.parse(wasmPlasticLimit2d(JSON.stringify({ solver: input2DToWireObject(solver), mp: finite(mp), np: finite(np) })));
+}
+
 export function movingFaceForce(interior: number, localForce: number, atEnd: boolean, axial: boolean): number {
   if (!wasmReady || !wasmMovingFaceForce) throw new EngineUnavailableError('moving axle face');
   return wasmMovingFaceForce(interior, localForce, atEnd, axial);
@@ -1874,6 +1916,11 @@ export function checkEc3Members(input: any): any {
   return runDesignCheck('Eurocode 3 steel member checks', wasmCheckEc3Members, input);
 }
 
+/** The elastic critical factor of a tee or an angle member (`postprocess::member_buckling`). Throws `EngineUnavailableError` without the engine, `EngineCheckError` with the engine's message when it fails. */
+export function openMemberBuckling(input: unknown): { factor: number | null; mirrorY: boolean; mirrorZ: boolean; theta: number; betaY: number; betaZ: number; elements: number; mode: Array<{ x: number; uy: number; uz: number; phi: number }> } {
+  return runDesignCheck('member buckling', wasmOpenMemberBuckling, input);
+}
+
 /** Eurocode 2 RC member checks via WASM. Throws `EngineUnavailableError` without the engine, `EngineCheckError` with the engine's message when it fails. */
 export function checkEc2Members(input: any): any {
   return runDesignCheck('Eurocode 2 RC member checks', wasmCheckEc2Members, input);
@@ -2232,6 +2279,30 @@ export function solveHarmonic3D(config: any): any {
   return tagCertifyJob(JSON.parse(wasmSolveHarmonic3d(json)), { name: 'certify_harmonic_3d', args: [json] });
 }
 
+export const HARMONIC_WORKER_UNAVAILABLE = 'Worker harmonic not available';
+
+export async function solveHarmonic3DAsync(config: any, run: (json: string) => Promise<any> = harmonic3DInWorkerLazy): Promise<any> {
+  if (!wasmReady || !wasmSolveHarmonic3d) throw new Error('WASM harmonic 3D solver not available.');
+  if (config.solver && config.solver.nodes instanceof Map) {
+    config = { ...config, solver: input3DToWireObject(config.solver) };
+  }
+  const json = finiteWireJson(config);
+  let result;
+  try {
+    result = await run(json);
+  } catch (e) {
+    const unavailable = e instanceof Error && (e.name === 'PoolUnavailableError' || e.message === HARMONIC_WORKER_UNAVAILABLE);
+    if (!unavailable) throw e;
+    result = JSON.parse(wasmSolveHarmonic3d(json));
+  }
+  return tagCertifyJob(result, { name: 'certify_harmonic_3d', args: [json] });
+}
+
+async function harmonic3DInWorkerLazy(json: string): Promise<any> {
+  const { harmonic3DInWorker } = await import('./solver-pool');
+  return harmonic3DInWorker(json);
+}
+
 // ─── Creep & Shrinkage Solvers ────────────────────────────────────
 
 /** Solve 2D creep & shrinkage analysis via WASM. */
@@ -2351,6 +2422,17 @@ export function computeInfluenceLine3D(config: any): any {
   return JSON.parse(wasmComputeInfluenceLine3d(finiteWireJson(config)));
 }
 
+export type InfluenceTarget3D =
+  | { kind: 'member'; elementId: number; end: 'start' | 'end'; quantity: 'N' | 'Vy' | 'Vz' | 'T' | 'My' | 'Mz' }
+  | { kind: 'reaction'; nodeId: number; quantity: 'Fx' | 'Fy' | 'Fz' | 'Mx' | 'My' | 'Mz' };
+
+/** Responses at `targets` to a unit downward force at each load node: `values[t * loadNodes.length + k]`. */
+export function computeInfluenceMatrix3D(solver: SolverInput3D, loadNodes: readonly number[], targets: readonly InfluenceTarget3D[]): Float64Array {
+  if (!wasmReady || !wasmComputeInfluenceMatrix3d) throw new Error('WASM influence matrix 3D not available.');
+  const out = JSON.parse(wasmComputeInfluenceMatrix3d(finiteWireJson({ solver: input3DToWireObject(solver), loadNodes, targets }))) as { values: number[] };
+  return Float64Array.from(out.values);
+}
+
 // ─── Section Analysis ─────────────────────────────────────────────
 
 /** Analyze cross-section properties via WASM. */
@@ -2461,11 +2543,12 @@ export type SectionGeometryRequest =
   | { kind: 'chs'; d: number; t: number; arcSegments?: number }
   | { kind: 'iSection'; h: number; b: number; tw: number; tf: number; rootRadius?: number; arcSegments?: number; profileId?: string; standard?: string }
   | { kind: 'ipn'; h: number; b: number; tw: number; tf: number; arcSegments?: number; profileId?: string; standard?: string }
+  | { kind: 'taperedI'; h: number; b: number; tw: number; tf: number; slope: number; rootRadius?: number; toeRadius?: number; taperRef: number; arcSegments?: number; profileId?: string; standard?: string }
   | { kind: 'upn'; h: number; b: number; tw: number; tf: number; arcSegments?: number; profileId?: string; standard?: string }
   | { kind: 'tee'; h: number; b: number; tw: number; tf: number; rootRadius?: number; toeRadius?: number; arcSegments?: number; profileId?: string; standard?: string }
   | { kind: 'angle'; h: number; b: number; t: number; rootRadius?: number; toeRadius?: number; arcSegments?: number; profileId?: string; standard?: string }
   | { kind: 'channel'; h: number; b: number; tw: number; tf: number; slope?: number; rootRadius?: number; toeRadius?: number; taperRef?: number; arcSegments?: number; profileId?: string; standard?: string }
-  | { kind: 'rhs'; b: number; h: number; t: number; cornerRadius?: number; arcSegments?: number; profileId?: string; standard?: string }
+  | { kind: 'rhs'; b: number; h: number; t: number; cornerRadius?: number; innerRadius?: number; arcSegments?: number; profileId?: string; standard?: string }
   | { kind: 'custom'; outer: Array<[number, number]>; holes?: Array<Array<[number, number]>> };
 
 /** Build canonical geometry and its derived properties. */
@@ -2651,10 +2734,21 @@ export interface PlasticResponse {
  * tee or a channel, and using the centroid understates the result. `Cw` is what
  * lateral-torsional buckling needs alongside `J`.
  */
+/** The plastic pass meshes the section, tens of ms each; strong and weak moduli and Cw of one profile ask for it with the same input. */
+const PLASTIC_MEMO_LIMIT = 1024;
+const plasticMemo = new Map<string, string>();
+
 export function analyzeSectionPlastic(input: {
   geometry: CanonicalGeometry;
   maxArea?: number;
 }): PlasticResponse {
   if (!wasmReady || !wasmAnalyzeSectionPlastic) throw new Error('WASM solver not initialized. Call initSolver() first.');
-  return JSON.parse(wasmAnalyzeSectionPlastic(JSON.stringify(input)));
+  const key = JSON.stringify(input);
+  let out = plasticMemo.get(key);
+  if (out === undefined) {
+    out = wasmAnalyzeSectionPlastic(key) as string;
+    if (plasticMemo.size >= PLASTIC_MEMO_LIMIT) plasticMemo.delete(plasticMemo.keys().next().value!);
+    plasticMemo.set(key, out);
+  }
+  return JSON.parse(out);
 }

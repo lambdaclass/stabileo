@@ -784,7 +784,8 @@ export function drawReactions(
   ctx: CanvasRenderingContext2D,
   reactions: ReactionData[],
   getNodeScreen: (nodeId: number) => ScreenPoint | null,
-): void {
+): boolean {
+  let painted = false;
   for (const r of reactions) {
     const s = getNodeScreen(r.nodeId);
     if (!s) continue;
@@ -808,6 +809,7 @@ export function drawReactions(
       ctx.moveTo(x, y1);
       ctx.lineTo(x, y2);
       ctx.stroke();
+      painted = true;
 
       // Arrowhead pointing toward the node
       ctx.fillStyle = '#00e676';
@@ -837,6 +839,7 @@ export function drawReactions(
       ctx.moveTo(x1, y);
       ctx.lineTo(x2, y);
       ctx.stroke();
+      painted = true;
 
       ctx.fillStyle = '#00e676';
       ctx.beginPath();
@@ -864,6 +867,7 @@ export function drawReactions(
       ctx.beginPath();
       ctx.arc(s.x, s.y, radius, startAngle, endAngle, ccw);
       ctx.stroke();
+      painted = true;
 
       // Small arrowhead at end of arc
       const tipAngle = ccw ? startAngle : endAngle;
@@ -881,6 +885,7 @@ export function drawReactions(
     }
   }
   ctx.textAlign = 'left'; // reset
+  return painted;
 }
 
 // ── Constraint Forces (2D) ────────────────────────────────────────────

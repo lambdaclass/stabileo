@@ -1,7 +1,7 @@
 <script lang="ts">
   import '../../styles/viewer-chrome.css';
   import { uiStore, resultsStore, modelStore } from '../../lib/store';
-  import { activeQuantity, activeRepresentation, representationsFor, showQuantityAs, activeMapMeasure, showStressMap, hasLiveColourScale, type MapMeasure } from '../../lib/store/result-view';
+  import { activeQuantity, activeRepresentation, representationsFor, showQuantityAs, activeMapMeasure, showStressMap, type MapMeasure } from '../../lib/store/result-view';
   import { showDiagram } from '../../lib/store/view-mode';
   import ResultsTable from '../tables/ResultsTable.svelte';
   import ResultChecks from '../ResultChecks.svelte';
@@ -352,17 +352,10 @@
               : t('results.repColourMapHelp')}
           </p>
         {/if}
-      <!--
-        The scale is only worth a switch when there is one on screen, so the
-        control appears with it rather than sitting greyed out the rest of the
-        time.
-      -->
-      {#if hasLiveColourScale()}
-        <label class="checkbox-item">
-          <input type="checkbox" bind:checked={uiStore.showColourScale} />
-          {t('results.showScale')}
-        </label>
-      {/if}
+      <label class="checkbox-item">
+        <input type="checkbox" bind:checked={uiStore.showResultLegend} data-testid="results-show-legend" />
+        {t('results.showScale')}
+      </label>
       <!--
         Shown whenever a RESULT is on screen, whatever way it is drawn.
         

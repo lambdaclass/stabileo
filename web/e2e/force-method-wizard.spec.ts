@@ -138,6 +138,6 @@ test.describe('@slow both walkthroughs: back, matrix view, isostatic, 3D', () =>
       .__stabileoActions.loadExample('mat-foundation'));
     await openMethod(page, 'dsm');
     await expect(page.locator('.wizard')).toHaveCount(0);
-    await expect(page.getByText(/shell|cáscara/i).first()).toBeVisible();
+    await expect(page.getByText(/shell|cáscara/i).filter({ visible: true }).first()).toBeVisible();
   });
 });

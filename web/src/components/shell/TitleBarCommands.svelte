@@ -1,11 +1,9 @@
 <script lang="ts">
   import { t } from '../../lib/i18n';
-  import { historyStore, tabManager, uiStore } from '../../lib/store';
-  import { saveProject, loadFile } from '../../lib/store/file';
-  import { accountGate } from '../../lib/store/account-gate.svelte';
+  import { historyStore } from '../../lib/store';
+  import { saveProject } from '../../lib/store/file';
   import Icon from '../ribbon/Icon.svelte';
-  import { examplesUi } from '../../lib/store/examples-ui.svelte';
-  import { projectSettings } from '../../lib/store/project-settings.svelte';
+  import FileMenuItems from './FileMenuItems.svelte';
 
   type Props = {
     mode: 'basico' | 'pro';
@@ -18,7 +16,6 @@
   const pro = $derived(mode === 'pro');
 
   let menu = $state<'file' | 'history' | null>(null);
-  let fileInput = $state<HTMLInputElement | undefined>(undefined);
 
   const total = $derived(historyStore.undoCount + historyStore.redoCount);
   const step = $derived(historyStore.undoCount);
@@ -26,19 +23,6 @@
   function goTo(target: number) {
     while (historyStore.undoCount > target && historyStore.canUndo) historyStore.undo();
     while (historyStore.undoCount < target && historyStore.canRedo) historyStore.redo();
-  }
-
-  async function openChosen(e: Event) {
-    const input = e.currentTarget as HTMLInputElement;
-    const file = input.files?.[0];
-    input.value = '';
-    if (!file) return;
-    try {
-      const r = await loadFile(file);
-      if (r.type === 'session') uiStore.toast(t('project.sessionRestored').replace('{n}', String(r.count)), 'success');
-    } catch (err) {
-      uiStore.toast((err as Error).message || t('project.loadError'), 'error');
-    }
   }
 
   function toggle(which: 'file' | 'history') {
@@ -71,34 +55,10 @@
     >{t('appShell.file')}</button>
     {#if menu === 'file'}
       <div class="tb-pop" role="menu" data-testid="tb-file-menu">
-        <button role="menuitem" class="tb-item" onclick={() => { menu = null; tabManager.createTab(); }}>
-          <Icon name="file" size={15} /><span>{t('appShell.newProject')}</span>
-        </button>
-        <button role="menuitem" class="tb-item" onclick={() => { menu = null; accountGate.guard('open', () => fileInput?.click()); }}>
-          <Icon name="project" size={15} /><span>{t('appShell.openFile')}</span>
-        </button>
-        <button role="menuitem" class="tb-item" onclick={() => { menu = null; examplesUi.open('examples'); }} data-testid="tb-open-example">
-          <Icon name="examples" size={15} /><span>{t('appShell.openExample')}</span>
-        </button>
-        <button role="menuitem" class="tb-item" onclick={() => { menu = null; examplesUi.open('tutorials'); }} data-testid="tb-tutorials">
-          <Icon name="solve" size={15} /><span>{t('appShell.tutorials')}</span>
-        </button>
-        <button role="menuitem" class="tb-item" onclick={() => { menu = null; saveProject(); }}>
-          <Icon name="save" size={15} /><span>{t('project.saveTab')}</span><kbd>{mod}+S</kbd>
-        </button>
-        <div class="tb-sep"></div>
-        <button role="menuitem" class="tb-item" onclick={() => { menu = null; onProject(); }}>
-          <Icon name="bars" size={15} /><span>{t('ribbon.project')}…</span>
-        </button>
-        {#if pro}
-          <button role="menuitem" class="tb-item" onclick={() => { menu = null; projectSettings.show('data'); }} data-testid="tb-project-settings">
-            <Icon name="settings" size={15} /><span>{t('appShell.projectSettings')}…</span>
-          </button>
-        {/if}
+        <FileMenuItems {pro} {onProject} onDone={() => (menu = null)} />
       </div>
     {/if}
   </div>
-  <input bind:this={fileInput} type="file" accept=".ded,.json" hidden onchange={openChosen} />
 
   <button
     class="tb-btn"
@@ -220,28 +180,6 @@
     border-radius: 8px;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
   }
-
-  .tb-item {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 7px 10px;
-    background: none;
-    border: none;
-    border-radius: 6px;
-    color: var(--st-text);
-    font: inherit;
-    font-size: 0.82rem;
-    text-align: left;
-    cursor: pointer;
-  }
-
-  .tb-item:hover { background: var(--st-surface-2); }
-  .tb-item span { flex: 1; }
-  .tb-item kbd { font-family: var(--st-mono); font-size: 0.68rem; color: var(--st-text-3); }
-
-  .tb-sep { height: 1px; margin: 4px 6px; background: var(--st-hair); }
 
   .tb-history { padding: 8px 10px 10px; min-width: 240px; }
 

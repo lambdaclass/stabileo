@@ -359,3 +359,121 @@ it('#2239 physical detailing reads a representable explicit cage without a legac
   const bars = result.assemblies.flatMap(a => a.bars).filter(b => b.role === 'longitudinal' && b.ownerElementIds.includes(10));
   expect(bars.map(b => b.diameterMm)).toEqual([20, 20, 20, 20]);
 });
+
+it('keeps both right-hand cutoff checks independent of remote shear demand', () => {
+  function rightCuts(multiplier: number) {
+    const model = scenario();
+    model.contexts.get(12)!.stations!.comboResults[0]!.stations[0]!.vz *= multiplier;
+    const notes = runDetailing(model).assemblies.flatMap(a => a.provenance.trace)
+      .filter(note => note.includes('9.7.3.5') && /superior J|Corte derecho/.test(note));
+    expect(notes).toHaveLength(2);
+    return notes;
+  }
+  expect(rightCuts(2)).toEqual(rightCuts(1));
+});
+
+it('checks the placed section at each right-hand cut and blocks a missing axial action', () => {
+  const model = scenario();
+  const checked = runDetailing(model).assemblies;
+  const notes = checked.flatMap(a => a.provenance.trace);
+  const cornerRadius = (32 + 8) / 2000;
+  const barContact = (8 + 20) / 2000;
+  const depth = 0.60 - 0.025 - 0.004 - (cornerRadius - (cornerRadius - barContact) / Math.sqrt(2));
+  const vc = 0.17 * Math.sqrt(25) * 0.30 * depth * 1000;
+  const vs = 2 * 0.503e-4 * 420_000 * depth / 0.15;
+  const threshold = (2 / 3) * 0.75 * (vc + vs);
+  const actions = model.contexts.get(12)!.stations!.comboResults[0]!.stations;
+  const bracket = actions.filter(s => s.x === 4.5 || s.x === 5.25);
+  expect(bracket).toHaveLength(2);
+  expect(bracket.every(s => s.my > 0 && s.n === 0 && s.mz === 0)).toBe(true);
+  expect(notes.find(note => note.includes('superior J') && note.includes('4.668'))).toContain('§9.7.3.5 · M = 0');
+  const lowShear = notes.find(note => note.includes('Corte derecho') && note.includes('§9.7.3.5(a)'))!;
+  expect(lowShear).toContain('vu = 140 kN');
+  expect(Number(/limit = ([\d.]+) kN/.exec(lowShear)?.[1])).toBeCloseTo(threshold, 1);
+  expect(checked.flatMap(a => a.unsupported).filter(u => u.key === 'detailing.cutoff.unverified')).toEqual([]);
+  model.contexts.get(12)!.stations!.comboResults[0]!.stations[7]!.n = NaN;
+  const refused = runDetailing(model).assemblies.flatMap(a => a.unsupported)
+    .filter(u => u.key === 'detailing.cutoff.unverified');
+  expect(refused.map(u => u.params?.x).sort()).toEqual(['4.668', '5.277']);
+});
+
+it('withholds a cutoff proof when a pinned stirrup replaces the checked reinforcement', () => {
+  const initial = runDetailing(scenario()).assemblies;
+  const ties = initial.flatMap(a => a.bars).filter(b => b.role === 'transverse' && b.ownerElementIds.includes(12));
+  const tie = ties.filter(b => b.segments[0]!.start.x <= 5.277)
+    .sort((a, b) => b.segments[0]!.start.x - a.segments[0]!.start.x)[0]!;
+  function withPinned(diameterMm: number) {
+    return runDetailing({ ...scenario(), lockedBars: [{ ...tie, diameterMm, locked: true }] }).assemblies;
+  }
+  const checked = withPinned(tie.diameterMm);
+  expect(checked.flatMap(a => a.unsupported).filter(u => u.key === 'detailing.cutoff.unverified')).toEqual([]);
+  const changed = withPinned(tie.diameterMm / 2);
+  expect(changed.flatMap(a => a.unsupported).filter(u => u.key === 'detailing.cutoff.unverified')
+    .map(u => u.params?.x)).toEqual(['5.277']);
+  expect(changed.flatMap(a => a.provenance.trace)
+    .some(note => note.includes('Corte derecho') && note.includes('9.7.3.5(a)'))).toBe(false);
+});
+
+it('known wrong result: #2670 blocks a locked new interior bar end when the beam had no cutoffs', () => {
+  const data = scenario();
+  const regions = data.outcomes.get(12)!.accepted!.regions!;
+  regions.bottomSpan!.count = 2;
+  for (const action of data.contexts.get(12)!.stations!.comboResults[0]!.stations) action.my = Math.max(action.my, 0);
+  const original = runDetailing(data).assemblies.flatMap(a => a.bars).find(b => b.id.includes('e12-bot-cont'))!;
+  expect(original).toBeDefined();
+  const body = original.segments.reduce((a, b) => a.length > b.length ? a : b);
+  expect(body.kind).toBe('straight');
+  expect(body.start.x).toBeLessThan(4.1);
+  expect(body.end.x).toBeGreaterThan(4.1);
+  const shortened = { ...body, end: { ...body.end, x: 4.1 }, length: 4.1 - body.start.x };
+  const retained = [...original.segments.slice(0, original.segments.indexOf(body)), shortened];
+  const locked = { ...original, segments: retained, cuttingLength: retained.reduce((n, s) => n + s.length, 0), endTreatment: { kind: 'straight' as const }, locked: true };
+  const before = runDetailing({ ...data, lockedBars: [{ ...original, locked: true }] }).assemblies;
+  expect(before.flatMap(a => a.unsupported).some(c => c.key === 'detailing.cutoff.unverified')).toBe(false);
+  const after = runDetailing({ ...data, lockedBars: [locked] }).assemblies;
+  expect(after.flatMap(a => a.bars).find(b => b.id === original.id)?.segments.at(-1)?.end.x).toBe(4.1);
+  expect(after.flatMap(a => a.unsupported)).toContainEqual(expect.objectContaining({ key: 'detailing.cutoff.unverified', params: { element: 12, x: '4.100' } }));
+});
+
+it('known wrong result: #2670 uses each solved shear with its own axial force for cutoff resistance', () => {
+  const data = scenario(), solved = data.contexts.get(12)!.stations!;
+  const gravity = solved.comboResults[0]!;
+  const low = { ...gravity, comboId: 2, comboName: 'L', stations: gravity.stations.map(s => ({ ...s, n: 100, vz: 10 })) };
+  for (const s of gravity.stations) { s.n = -750; s.vz = 163; }
+  const note = () => runDetailing(data).assemblies.flatMap(a => a.provenance.trace)
+    .find(n => n.includes('Corte derecho') && n.includes('9.7.3.5(a)'));
+  const alone = note();
+  expect(alone).toContain('vu = 163 kN');
+  solved.comboResults.push(low);
+  expect(note()).toBe(alone);
+});
+
+describe('a cutoff under torsion below φTth (§9.5.4.1, §22.7.1.1)', () => {
+  const phiTth = 0.75 * 0.083 * Math.sqrt(25) * 1000 * (0.3 * 0.6) ** 2 / (2 * (0.3 + 0.6));
+  function withTorsion(torsion: number) {
+    const model = scenario();
+    for (const s of model.contexts.get(12)!.stations!.comboResults[0]!.stations) s.torsion = torsion;
+    const assemblies = runDetailing(model).assemblies;
+    return {
+      refused: assemblies.flatMap(a => a.unsupported).filter(u => u.key === 'detailing.cutoff.unverified').map(u => u.params?.x).sort(),
+      cuts: assemblies.flatMap(a => a.provenance.trace).filter(note => /^(Corte|Armadura superior)/.test(note)),
+    };
+  }
+
+  it('reads a solver-noise torsion as none: the cuts keep the proof they have without it', () => {
+    const none = withTorsion(0);
+    expect(none.refused).toEqual([]);
+    expect(none.cuts.some(note => note.includes('Corte derecho') && note.includes('§9.7.3.5(a)'))).toBe(true);
+    expect(withTorsion(0.001)).toEqual(none);
+    expect(withTorsion(-0.001)).toEqual(none);
+    expect(withTorsion(0.99 * phiTth)).toEqual(none);
+  });
+
+  it('refuses the tension-zone cuts once torsion reaches φTth, in either sense', () => {
+    for (const torsion of [phiTth * 1.0001, -phiTth * 1.0001, 4 * phiTth]) {
+      const { refused, cuts } = withTorsion(torsion);
+      expect(refused).toEqual(expect.arrayContaining(['0.723', '5.277']));
+      expect(cuts.some(note => note.includes('§9.7.3.5(a)'))).toBe(false);
+    }
+  });
+});

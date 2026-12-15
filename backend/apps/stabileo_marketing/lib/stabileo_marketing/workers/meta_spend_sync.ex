@@ -1,7 +1,7 @@
 defmodule StabileoMarketing.Workers.MetaSpendSync do
   @moduledoc """
   Copies what each Meta ad spent per day over the last `days` (30 by default) into `ad_spend`,
-  replacing the days it already had: Meta revises recent days. The window is read month by
+  with how often it was shown and the clicks on its link, replacing the days it already had: Meta revises recent days. The window is read month by
   month and written only when every page of it arrived. Runs daily in production and on demand
   anywhere, one sync at a time; the outcome is kept in the `meta_ad_spend_sync` setting for the
   admin site.
@@ -18,7 +18,7 @@ defmodule StabileoMarketing.Workers.MetaSpendSync do
 
   @graph_api "https://graph.facebook.com/v24.0"
   @status_key "meta_ad_spend_sync"
-  @fields "campaign_id,campaign_name,adset_id,adset_name,ad_id,ad_name,spend,account_currency,date_start,date_stop"
+  @fields "campaign_id,campaign_name,adset_id,adset_name,ad_id,ad_name,spend,impressions,inline_link_clicks,account_currency,date_start,date_stop"
   @max_pages_per_month 1000
   @default_wait_minutes 60
 
@@ -146,7 +146,9 @@ defmodule StabileoMarketing.Workers.MetaSpendSync do
           day_from: day_from,
           day_to: day_to,
           amount: Decimal.round(amount, 2),
-          currency: row["account_currency"] || "USD"
+          currency: row["account_currency"] || "USD",
+          impressions: whole(row["impressions"]),
+          clicks: whole(row["inline_link_clicks"])
         }
       ]
     else
@@ -155,6 +157,16 @@ defmodule StabileoMarketing.Workers.MetaSpendSync do
   end
 
   defp line(_row), do: []
+
+  # Meta leaves a count out of a row when it is zero.
+  defp whole(nil), do: 0
+
+  defp whole(value) do
+    case Integer.parse(to_string(value)) do
+      {n, ""} when n >= 0 -> n
+      _ -> 0
+    end
+  end
 
   defp external_id(nil), do: ""
   defp external_id(id), do: to_string(id)

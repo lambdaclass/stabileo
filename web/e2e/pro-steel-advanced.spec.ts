@@ -89,23 +89,27 @@ test.describe('@smoke PRO optimiser criteria', () => {
     await expect.poll(() => page.evaluate(() => window.__stabileo.elementIds().length)).toBeGreaterThan(0);
     await page.evaluate(async () => { await window.__stabileoActions.solve(); });
     await designPlace(page, 'steel');
-    const opt = page.getByTestId('steel-optimise');
-    await opt.scrollIntoViewIfNeeded();
-    await page.getByTestId('opt-criteria').locator('summary').click();
-    await page.getByTestId('opt-family-HEB').check();
-    await page.getByTestId('opt-hmax').fill('400');
-    await page.getByTestId('opt-target').fill('80');
-    await page.getByTestId('opt-run').click();
-    const rows = page.getByTestId('opt-rows').locator('tbody tr');
-    await expect(rows.first()).toBeVisible();
-    const ratios = await rows.locator('td:nth-child(6)').allInnerTexts();
-    const numeric = ratios.filter((r) => r !== '—');
+    await page.getByTestId('steel-sheets-panel').getByTestId('steel-sheets-open').click();
+    await page.getByTestId('steel-dd-toggle').click();
+    const drawer = page.getByTestId('steel-dd-drawer');
+    await drawer.getByTestId('steel-criteria-target').fill('80');
+    await drawer.getByTestId('steel-criteria-target').blur();
+    await drawer.getByTestId('steel-criteria-depth').fill('400');
+    await drawer.getByTestId('steel-criteria-depth').blur();
+    await expect(page.getByTestId('steel-proposing')).toHaveCount(0, { timeout: 30_000 });
+    const ratios: number[] = [], depths: number[] = [];
+    for (const tab of ['column', 'beam', 'brace']) {
+      const t = page.getByTestId(`steel-tab-${tab}`);
+      if (await t.locator('small').textContent() === '0') continue;
+      await t.click();
+      for (const cell of await page.locator('[data-testid="steel-piece-proposal"][data-ratio]').all()) {
+        ratios.push(Number(await cell.getAttribute('data-ratio')));
+        depths.push(Number(await cell.getAttribute('data-depth')));
+      }
+    }
     // At least one proposal, or the test would pass on a table of dashes.
-    expect(numeric.length).toBeGreaterThan(0);
-    for (const r of numeric) expect(Number(r.replace(/[^\d.]/g, ''))).toBeLessThanOrEqual(80);
-    // And the depth limit held: every HEB proposed is at most 400 mm deep.
-    const proposed = (await rows.locator('td:nth-child(5)').allInnerTexts()).map((s) => s.match(/HEB\s*(\d+)/)?.[1]).filter(Boolean);
-    expect(proposed.length).toBeGreaterThan(0);
-    for (const h of proposed) expect(Number(h)).toBeLessThanOrEqual(400);
+    expect(ratios.length).toBeGreaterThan(0);
+    for (const r of ratios) expect(r).toBeLessThanOrEqual(0.8);
+    for (const h of depths) expect(h).toBeLessThanOrEqual(400);
   });
 });

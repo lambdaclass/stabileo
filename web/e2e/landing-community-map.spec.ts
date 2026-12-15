@@ -8,6 +8,12 @@ const community = {
     geo: 'ready',
     countries: [{ country: 'AR', count: 900 }, { country: 'BR', count: 250 }, { country: 'DE', count: 50 }],
     cities: [{ country: 'AR', city: 'La Plata', lat: -34.92, lon: -57.95, count: 40 }],
+    growth: [
+      { date: '2026-10-15', total: 120 },
+      { date: '2026-11-03', total: 430 },
+      { date: '2026-11-20', total: 820 },
+      { date: '2026-12-03', total: 1234 },
+    ],
     updated_at: '2026-12-03T22:32:36Z',
   },
 };
@@ -26,10 +32,14 @@ test.describe('@smoke landing community counter and map', () => {
     const counter = page.locator('#app [data-testid="landing-community"]');
     await expect(counter.getByTestId('landing-community-count')).toHaveText('1,234');
     await expect(counter).toContainText('registered users in 3 countries');
+    await expect(counter.getByTestId('landing-community-growth')).toBeVisible();
+    await expect(counter.getByTestId('landing-growth-delta')).toContainText('+804 in the last 30 days');
     await counter.getByRole('link').click();
     await expect(page).toHaveURL(/\/en\/map\/$/);
     await expect(page.locator('#app h1')).toHaveText('Stabileo users around the world');
     await expect(page.getByTestId('community-lead')).toHaveText('1,234 registered users in 3 countries.');
+    await expect(page.getByTestId('community-growth')).toBeVisible();
+    await expect(page.getByTestId('community-growth-delta')).toContainText('+804 in the last 30 days');
     await expect(page.locator('[data-testid="community-map"] path[data-country="AR"]')).toBeVisible();
     await expect(page.locator('[data-testid="community-map"] circle')).toHaveCount(1);
     await expect(page.getByTestId('community-countries').locator('li')).toHaveText([/Argentina\s*900/, /Brazil\s*250/, /Germany\s*50/]);

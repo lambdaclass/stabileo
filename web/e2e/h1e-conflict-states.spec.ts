@@ -29,7 +29,7 @@
  * faked, and no engine or solver change was made to manufacture one.
  */
 
-import { test, expect, designAll, loadModel, openDocumentsStage, designPlace } from './fixtures';
+import { test, expect, designAll, loadModel, openDocumentsStage, designPlace, setLateralBeams, stateSuiteCovers } from './fixtures';
 import type { Page } from '@playwright/test';
 
 type Hooks = {
@@ -40,12 +40,13 @@ type Hooks = {
   };
 };
 
-async function generate(page: Page, model: string, opts: { beamsNotLateral?: boolean } = {}) {
+async function generate(page: Page, model: string, opts: { beamsNotLateral?: boolean; suiteCovers?: boolean } = {}) {
   await loadModel(page, model);
+  if (opts.suiteCovers) await stateSuiteCovers(page);
   if (opts.beamsNotLateral) {
     // The beams declared not part of the lateral-force-resisting system, through the design data.
     await designPlace(page, 'designData');
-    await page.getByTestId('design-data-lateral-beams').selectOption('gravity');
+    await setLateralBeams(page, 'gravity');
   }
   await designAll(page);
   if (opts.beamsNotLateral) await designPlace(page, 'list');
@@ -80,7 +81,7 @@ test.describe('@slow conflicts, on a model that has them', () => {
   test.use({ viewport: { width: 1280, height: 720 } });
 
   test('the conflicts layer draws them and hides them', async ({ pro: page }) => {
-    await generate(page, 'rc-qa-diagnostic');
+    await generate(page, 'rc-qa-diagnostic', { suiteCovers: true });
     await openViewer(page);
 
     /*
@@ -102,7 +103,7 @@ test.describe('@slow conflicts, on a model that has them', () => {
 
   test('the document reports them and refuses to claim more than a draft',
     async ({ pro: page }) => {
-      await generate(page, 'rc-qa-diagnostic');
+      await generate(page, 'rc-qa-diagnostic', { suiteCovers: true });
       await openDocumentsStage(page);
       const download = page.waitForEvent('download', { timeout: 30_000 });
       await page.getByTestId('doc-xlsx').click();
@@ -121,7 +122,7 @@ test.describe('@slow conflicts, on a model that has them', () => {
     });
 
   test('a provisional member is marked as one in the rail', async ({ pro: page }) => {
-    await generate(page, 'rc-qa-diagnostic');
+    await generate(page, 'rc-qa-diagnostic', { suiteCovers: true });
     await openViewer(page);
     const provisional = page.locator('.st-provisional');
     expect(await provisional.count(), 'this model has provisional members').toBeGreaterThan(0);
@@ -205,7 +206,7 @@ test.describe('@slow what these fixtures now reach, and what they cannot', () =>
    */
   test('rc-qa-diagnostic now refuses members, and the rail, the block and the filter say so',
     async ({ pro: page }) => {
-      await generate(page, 'rc-qa-diagnostic');
+      await generate(page, 'rc-qa-diagnostic', { suiteCovers: true });
       const counts = await page.evaluate(() => window.__stabileo.runCounts());
       expect([counts?.searchExhausted, counts?.unsupported], 'the refusals the engine reached').toEqual([5, 1]);
       await openViewer(page);
@@ -224,7 +225,7 @@ test.describe('@slow what these fixtures now reach, and what they cannot', () =>
     });
 
   test('the inspector is closed until a marker is chosen', async ({ pro: page }) => {
-    await generate(page, 'rc-qa-diagnostic');
+    await generate(page, 'rc-qa-diagnostic', { suiteCovers: true });
     await openViewer(page);
     expect(await markers(page), 'the markers are there to be chosen').toBeGreaterThan(0);
     await expect(page.getByTestId('rebar-conflict-warning'),
@@ -253,7 +254,7 @@ test.describe('@slow the conflict inspector', () => {
   }
 
   test('the band, the ids and the two measurements', async ({ pro: page }) => {
-    await generate(page, 'rc-qa-diagnostic');
+    await generate(page, 'rc-qa-diagnostic', { suiteCovers: true });
     await openViewer(page);
     await selectFirstConflict(page);
 
@@ -279,7 +280,7 @@ test.describe('@slow the conflict inspector', () => {
   });
 
   test('severity is carried by the text, not only by the hue', async ({ pro: page }) => {
-    await generate(page, 'rc-qa-diagnostic');
+    await generate(page, 'rc-qa-diagnostic', { suiteCovers: true });
     await openViewer(page);
 
     /*
@@ -304,7 +305,7 @@ test.describe('@slow the conflict inspector', () => {
   });
 
   test('centre and isolate both act, and neither loses the keyboard', async ({ pro: page }) => {
-    await generate(page, 'rc-qa-diagnostic');
+    await generate(page, 'rc-qa-diagnostic', { suiteCovers: true });
     await openViewer(page);
     await selectFirstConflict(page);
 
@@ -335,7 +336,7 @@ test.describe('@slow the conflict inspector', () => {
   });
 
   test('Escape still leaves, with a conflict selected', async ({ pro: page }) => {
-    await generate(page, 'rc-qa-diagnostic');
+    await generate(page, 'rc-qa-diagnostic', { suiteCovers: true });
     await openViewer(page);
     await selectFirstConflict(page);
     await expect(page.getByTestId('rebar-conflict-warning')).toBeVisible();

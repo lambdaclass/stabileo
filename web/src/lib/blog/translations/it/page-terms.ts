@@ -61,7 +61,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "I modelli e i progetti che crei sono tuoi. Se li salvi nel cloud, li conserviamo perché tu possa aprirli dal tuo account, e puoi eliminarli in qualsiasi momento. Accettando questi Termini acconsenti a che usiamo i tuoi progetti salvati, in forma anonimizzata, per migliorare Stabileo. È attivo e, se preferisci di no, puoi disattivarlo in qualsiasi momento nel tuo profilo, in Privacy. Se un progetto è riservato o appartiene a un cliente, disattivarlo prima di salvarlo spetta a te. Non riguarda mai i moduli personalizzati delle aziende."
+      "t": "I modelli e i progetti che crei sono tuoi. Se li salvi nel cloud, li conserviamo perché tu possa aprirli dal tuo account, e puoi eliminarli in qualsiasi momento. Usiamo i tuoi progetti salvati, in forma anonimizzata, per migliorare Stabileo solo se lo attivi: è disattivato per impostazione predefinita, e lo attivi quando crei l’account o in qualsiasi momento nel tuo profilo, in Privacy, dove puoi anche disattivarlo di nuovo. Se un progetto è riservato o appartiene a un cliente, lasciarlo disattivato prima di salvarlo spetta a te. Non riguarda mai i moduli personalizzati delle aziende."
     },
     {
       "k": "h",
@@ -69,7 +69,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Stabileo invia dati d’uso anonimi: quali strumenti si usano, come terminano le analisi e la versione dell’app. Non invia mai il contenuto dei tuoi modelli. La stessa preferenza consente di associare la prima analisi, il primo salvataggio, la prima esportazione e i giorni di attività al tuo account. Accettando questi Termini acconsenti all’invio dei dati d’uso: è attivo e, se preferisci di no, puoi disattivarlo in qualsiasi momento nel tuo profilo, in Privacy. Senza un account, vengono inviati solo se scegli di condividerli. L’elenco completo è in “Quali dati d’uso anonimi invia Stabileo”, e come vengono trattati è nell’Informativa sulla privacy."
+      "t": "Questa impostazione comprende dati d’uso anonimi e, per gli utenti con account, eventi collegati all’account: prima analisi, primo salvataggio, prima esportazione e giorni di attività. I dati anonimi descrivono quali strumenti si usano, come terminano le analisi e la versione dell’app. Non invia mai il contenuto dei tuoi modelli. Accettando questi Termini acconsenti a che vengano inviati: è attivo e, se preferisci di no, puoi disattivarlo in qualsiasi momento nel tuo profilo, in Privacy. Senza un account, vengono inviati solo se scegli di condividerli. L’elenco completo è in “Quali dati di utilizzo invia Stabileo”, e come vengono trattati è nell’Informativa sulla privacy."
     },
     {
       "k": "h",

@@ -23,6 +23,7 @@
     "tr": "F.6 kanal kesitlerin zayıf eksendeki en küçük mukavemet momentini bildirir",
     "hu": "Az F.6 a csatornaszelvény gyenge tengelyéhez tartozó legkisebb keresztmetszeti tényezőt adja meg",
     "it": "F.6 riporta il modulo resistente minimo dei canali rispetto all’asse debole",
+    "nl": "F.6 vermeldt het kleinste weerstandsmoment om de zwakke as van kanaalprofielen",
     "zh": "F.6 报告槽形截面绕弱轴的最小弹性截面模量"
   },
   "explanation": {
@@ -34,7 +35,8 @@
     "tr": "Kanal kesitte Sy,min = Iy/cmax kullanılır; cmax, ağırlık merkezinden geçen zayıf eksenden en dış life ölçülen en büyük dik uzaklıktır. Önceden genişliğin yarısı kullanılıyordu. Doğrulanmış bir mukavemet momenti yoksa Sy artık verilmez. Bu alan eleman dayanımında kullanılmıyordu.",
     "hu": "U-szelvénynél Sy,min = Iy/cmax, ahol cmax a szélső szál legnagyobb merőleges távolsága a súlyponton átmenő gyenge tengelytől. A jelentés korábban a szélesség felét használta. Igazolt keresztmetszeti tényező hiányában az Sy most nem érhető el. Ez a mező nem szerepelt a rúd teherbírásának számításában.",
     "it": "Per un canale usa Sy,min = Iy/cmax, dove cmax è la massima distanza perpendicolare dall’asse debole baricentrico a una fibra estrema. Il rapporto usava metà della larghezza. Ora Sy richiede un modulo verificato e resta indisponibile se manca. Il campo non interveniva nella resistenza dell’asta.",
-    "zh": "槽形截面取 Sy,min = Iy/cmax，其中 cmax 为截面边缘纤维至形心弱轴的最大垂直距离。报告先前采用截面宽度的一半。现在仅在有经核实的截面模量时给出 Sy。该报告字段未用于构件承载力计算。"
+    "zh": "槽形截面取 Sy,min = Iy/cmax，其中 cmax 为截面边缘纤维至形心弱轴的最大垂直距离。报告先前采用截面宽度的一半。现在仅在有经核实的截面模量时给出 Sy。该报告字段未用于构件承载力计算。",
+    "nl": "Gebruik voor een kanaalprofiel Sy,min = Iy/cmax, met cmax de grootste loodrechte afstand van de zwakke zwaartepuntsas tot een uiterste vezel. Het rapport gebruikte de halve breedte. Het vereist nu een geverifieerd weerstandsmoment en laat Sy zonder dat leeg. Dit veld speelde geen rol in de berekende staafcapaciteit."
   },
   "changelog": {
     "file": "docs/results-changes/2026-11-f62-channel-modulus.md",

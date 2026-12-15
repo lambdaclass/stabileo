@@ -10,7 +10,7 @@
  * afternoon's modelling.
  */
 
-import { test, expect, loadModel } from './fixtures';
+import { test, expect, loadModel, openTabList, closeTabList, tabModes, switchToTab } from './fixtures';
 
 type Page = import('@playwright/test').Page;
 
@@ -78,13 +78,15 @@ test.describe('switching a 3D model to 2D', () => {
     await expect(page.getByTestId('view-banner-close'), 'a cut keeps its notice for as long as it is on screen').toHaveCount(0);
 
     // The frame is a view in the same tab, and the tab says what it is a view of.
-    const tabs = page.locator('.tab-bar .tab');
-    await expect(tabs).toHaveCount(1);
-    await expect(tabs.first()).toHaveAttribute('data-mode', '3D → 2D');
-    await expect(tabs.first(), 'a screen reader hears what the tab shows').toHaveAttribute('aria-label', /^3D → 2D · /);
+    const tab = page.getByTestId('tab-switcher');
+    await expect(tab).toHaveAttribute('data-count', '1');
+    await expect(tab).toHaveAttribute('data-mode', '3D → 2D');
+    await openTabList(page);
+    await expect(page.getByTestId('tab-switcher-tab').first(), 'a screen reader hears what the tab shows').toHaveAttribute('aria-label', /^3D → 2D · /);
+    await closeTabList(page);
     await page.getByTestId('ws-space').click();
     await expect.poll(() => count(page), { timeout: 30_000 }).toBe(before);
-    await expect(tabs.first()).toHaveAttribute('data-mode', '3D');
+    await expect(tab).toHaveAttribute('data-mode', '3D');
     await expect(page.locator('.simplified-banner')).toHaveCount(0);
   });
 
@@ -155,13 +157,11 @@ test.describe('switching a 3D model to 2D', () => {
     await page.getByTestId('s2d-cut-10').click();
     await page.getByTestId('s2d-new-tab').click();
     await expect.poll(() => count(page)).toBeLessThan(before);
-    const tabs = page.locator('.tab-bar .tab');
-    await expect(tabs).toHaveCount(2);
-    await expect(tabs.nth(1)).toHaveAttribute('data-mode', '2D');
+    await expect.poll(() => tabModes(page)).toEqual(['3D', '2D']);
     await expect(page.getByTestId('view-badge')).toHaveCount(0);
-    await tabs.nth(0).click();
+    await switchToTab(page, 0);
     await expect.poll(() => count(page), { timeout: 30_000 }).toBe(before);
-    await expect(tabs.nth(0)).toHaveAttribute('data-mode', '3D');
+    await expect(page.getByTestId('tab-switcher')).toHaveAttribute('data-mode', '3D');
   });
 
   test('an edited cut goes to a tab of its own on the way back up, and the building comes back whole', async ({ page }) => {
@@ -176,14 +176,13 @@ test.describe('switching a 3D model to 2D', () => {
 
     await page.getByTestId('ws-space').click();
     await expect.poll(() => count(page), { timeout: 30_000 }).toBe(before);
-    const tabs = page.locator('.tab-bar .tab');
-    await expect(tabs).toHaveCount(2);
-    await expect(tabs.nth(0)).toHaveAttribute('data-mode', '3D');
-    await expect(tabs.nth(1)).toHaveAttribute('data-mode', '2D');
-    await expect(tabs.nth(1).locator('input')).toHaveValue(/3D → 2D/);
+    await expect.poll(() => tabModes(page)).toEqual(['3D', '2D']);
+    await openTabList(page);
+    await expect(page.getByTestId('tab-switcher-row').nth(1).locator('.mts-row-name')).toHaveText(/3D → 2D/);
+    await closeTabList(page);
     await expect(page.getByTestId('toast-view-to-tab'), 'its button has no view left to move').toHaveCount(0);
 
-    await tabs.nth(1).click();
+    await switchToTab(page, 1);
     await expect.poll(() => count(page)).toBeLessThan(before);
     expect(await page.evaluate((n) => window.__stabileo.nodePosition(n), id), 'the kept tab holds the edit').toMatchObject({ x: 0.5, y: 0.5 });
   });

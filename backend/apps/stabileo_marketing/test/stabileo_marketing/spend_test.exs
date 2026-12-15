@@ -233,6 +233,30 @@ defmodule StabileoMarketing.SpendTest do
 
       assert %{accounts: 0, spend: [%{currency: "ARS"}]} = Enum.find(report.channels, &(&1.channel == "google"))
     end
+
+    test "each level adds up its ads' impressions and clicks, nil where no line has them" do
+      today = Days.today()
+      paid = Factory.insert(:account)
+      Factory.insert(:account)
+      Repo.insert!(%SignupSource{account_id: paid.id, channel: "meta", paid: true, utm_campaign: "Launch", utm_term: "Students", utm_content: "Video A"})
+
+      {:ok, 3} =
+        Spend.upsert_lines([
+          line(%{source: "meta_api", ad_set: "Students", ad: "Video A", ad_external_id: "a1", impressions: 1000, clicks: 40}),
+          line(%{source: "meta_api", ad_set: "Students", ad: "Video B", ad_external_id: "a2", impressions: 500, clicks: 0}),
+          line(%{channel: "google", campaign: "Typed"})
+        ])
+
+      report = Acquisition.report(Date.range(Date.add(today, -6), today), today)
+
+      assert %{accounts: 2, impressions: 1500, clicks: 40} = report.totals
+      assert %{accounts: 1, impressions: 1500, clicks: 40, spend: [_ | _]} = report.totals.ads
+      assert %{impressions: 1500, clicks: 40} = Enum.find(report.channels, &(&1.channel == "meta"))
+      assert %{impressions: nil, clicks: nil} = Enum.find(report.channels, &(&1.channel == "google"))
+
+      [%{ads: ads}] = Enum.find(report.campaigns, &(&1.campaign == "Launch")).ad_sets
+      assert Enum.sort(Enum.map(ads, &{&1.ad, &1.impressions, &1.clicks})) == [{"Video A", 1000, 40}, {"Video B", 500, 0}]
+    end
   end
 
   describe "the Meta sync" do
@@ -282,7 +306,22 @@ defmodule StabileoMarketing.SpendTest do
       assert [%{headers: [{"Authorization", "Bearer EAAB-token"}], url: url} | _] = HttpStub.requests()
       assert url =~ "level=ad"
       assert url =~ "campaign_id"
+      assert url =~ "inline_link_clicks"
       assert %{"ok" => true, "lines" => 2, "days" => 1} = SystemSettings.get(MetaSpendSync.status_key())
+    end
+
+    test "keeps how often each ad was shown and its link clicks; a count Meta leaves out is zero" do
+      meta_configured()
+
+      HttpStub.stub([
+        {"act_42/insights",
+         {:ok, %{"data" => [insight(%{"impressions" => "1200", "inline_link_clicks" => "37"}), insight(%{"ad_id" => "a2", "ad_name" => "Video B", "impressions" => "90"})]}}}
+      ])
+
+      assert :ok = perform_job(MetaSpendSync, %{"days" => 1})
+
+      assert Repo.all(AdSpend) |> Enum.map(&{&1.ad, &1.impressions, &1.clicks}) |> Enum.sort() ==
+               [{"Video A", 1200, 37}, {"Video B", 90, 0}]
     end
 
     test "a day Meta no longer reports is removed, and a second sync does not double the rest" do

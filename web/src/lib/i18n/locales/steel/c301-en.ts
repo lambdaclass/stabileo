@@ -1,9 +1,12 @@
-import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, shearForce, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
+import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, shearForce, torsionalLengthTrace, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 /** The CIRSOC 301 calculation the engine emits (`cirsoc301_check.rs`), in English. See c301-es.ts. */
 const c301En: Record<string, string> = {
   'c301.text': '{text}',
   'c301.demand': '  {what} = {value}; ratio = {ratio}',
+  'c301.slenderness.compression': '  kL/r = {KLr} ≤ {limit} (E.2, compression)',
+  'c301.slenderness.tension': '  kL/r = {KLr} ≤ {limit} (D.1, tension)',
+  'c301.slenderness.noDynamic': '  No dynamic actions other than wind: limits 200 and 300. Declare them on the member to drop the limits to 150 and 250.',
   'c301.notEvaluated': '  NOT EVALUATED — {reason}',
 
   'c301.d.yieldTitle': '§D.2(a) — Yield on the gross section:',
@@ -32,7 +35,8 @@ const c301En: Record<string, string> = {
   'c301.e.compactQ': '  No slender element (Table B.4.1a): Q = 1',
   'c301.e.fcrInelastic': '  λc·√Q = {lam} ≤ 1.5 → Fcr = Q·0.658^(Q·λc²)·Fy = {Fcr} MPa  ({clause})',
   'c301.e.fcrElastic': '  λc·√Q = {lam} > 1.5 → Fcr = 0.877/λc²·Fy = {Fcr} MPa  ({clause})',
-  'c301.e.e4NotApplicable': '  §E.4: no J/Cw; does not apply to a doubly symmetric section with kz·Lz ≤ ky·L',
+  'c301.e.e4NotApplicable': "  §E.4: Doubly symmetric I/H profile with J or Cw unavailable. The torsional effective length kz·Lz ≤ ky·L, the weak-axis flexural effective length.",
+  'c301.e.torsionalLength': `  Torsional length: ${torsionalLengthTrace}`,
   'c301.e.e4Torsional': '  §E.4 torsional buckling: Fe = [π²·E·Cw/(kz·Lz)² + G·J]/(Ix + Iy) = {Fe} MPa  (E.4.4)',
   'c301.e.e4Geometry': '  §E.4: e0 = {e0} mm, ro² = {ro2} × 100 mm², H = {H}  (E.4.10, E.4.11)',
   'c301.e.e4Tee': '  §E.4(a): Fcry = {Fcry} MPa, Fcrz = G·J/(Ag·ro²) = {Fcrz} MPa → Fcr = {Fcr} MPa  (E.4.2, E.4.3)',
@@ -144,7 +148,7 @@ const c301En: Record<string, string> = {
   'c301.refuse.chsTooSlender': 'D/t = {Dt} > 0.45·E/Fy = {lim}: E.7.2(c) does not cover this tube',
   'c301.refuse.e4NoJCw': '§E.4: kz·Lz > ky·L and J or Cw is missing for torsional buckling',
   'c301.refuse.e4NoJ': '§E.4: J is missing for flexural-torsional buckling',
-  'c301.refuse.e4ShearCentre': '§E.4: shear centre unknown',
+  'c301.refuse.e4ShearCentre': '§E.4: shear center unknown',
   'c301.refuse.e4Cubic': '§E.4(b.3): the cubic gave no positive root',
   'c301.refuse.ltbNoJ': 'J not available: lateral-torsional buckling (F.2.4c) cannot be evaluated',
   'c301.refuse.f4NoCw': 'Cw not available: the channel rt (F.4.11) cannot be evaluated',
@@ -202,6 +206,7 @@ const c301En: Record<string, string> = {
   'steel.results.check.flexureWeak': 'Flexure, weak axis (F.6)',
   'steel.results.check.shear': 'Shear (G)',
   'steel.results.check.interaction': 'Interaction (H.1)',
+  'steel.results.check.slenderness': 'Slenderness (D.1, E.2)',
 };
 
 export default c301En;

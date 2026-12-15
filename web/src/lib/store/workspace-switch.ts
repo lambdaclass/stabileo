@@ -38,7 +38,7 @@ export function basicSelfWeight(rule: SelfWeightLoad[] | undefined): { on: boole
   if (rule.length > 1) return null;
   const [r] = rule;
   const plain = r.direction === GRAVITY_SELF_WEIGHT.direction && r.factor === GRAVITY_SELF_WEIGHT.factor
-    && r.elements === undefined && r.groupId === undefined;
+    && r.elements === undefined && r.groupId === undefined && r.exceptGroupId === undefined;
   return plain ? { on: true, caseId: r.caseId } : null;
 }
 

@@ -60,7 +60,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Con quel blocco l’app può riprodurre un rapporto: risolve di nuovo il progetto e confronta ogni impronta. Il verdetto è “riprodotto” solo quando tutte coincidono (una build WebAssembly diversa è segnalata accanto, non contata come differenza); quando una non ha potuto essere ricalcolata dice “incompleto”, mai “riprodotto”. Esiste anche uno strumento a riga di comando che risolve due volte lo stesso input e verifica le impronte."
+      "t": "Con quel blocco l’app può riprodurre un rapporto: risolve di nuovo il progetto e confronta le impronte di modello, impostazioni e risultati registrati per l’ambito dichiarato. Il verdetto è “riprodotto” solo quando tutte coincidono (una build WebAssembly diversa è segnalata accanto, non contata come differenza); quando una non ha potuto essere ricalcolata dice “incompleto”, mai “riprodotto”. Esiste anche uno strumento a riga di comando che risolve due volte lo stesso input e verifica le impronte. Per gli inviluppi mobili il confronto di modello e impostazioni verifica solo gli input. Confronta separatamente i valori dell’inviluppo."
     },
     {
       "k": "img",
@@ -76,7 +76,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Ogni progetto salvato registra la versione dei risultati con cui è stato calcolato. Quando si apre un progetto calcolato prima di una modifica che riguarda le sue funzioni, l’app elenca quelle modifiche, spiegate nella tua lingua, e segna i risultati come non aggiornati finché non viene calcolato di nuovo. Per due errori memorizzati nel modello il progetto può riaprirsi senza avviso: per SA-2026-035 ricrea il taglio 2D dal modello 3D originale e per SA-2026-039 reimporta le sezioni interessate. Nel dubbio una modifica conta come applicabile: un avviso di troppo costa un minuto, uno di meno può nascondere un numero che si è spostato."
+      "t": "Ogni progetto salvato registra la versione dei risultati con cui è stato calcolato. Quando si apre un progetto calcolato prima di una modifica che riguarda le sue funzioni, l’app elenca quelle modifiche, spiegate nella tua lingua, e segna i risultati come non aggiornati finché non viene calcolato di nuovo. Per due errori memorizzati nel modello il progetto può riaprirsi senza avviso: per SA-2026-035 ricrea il ritaglio 2D dal modello 3D originale e per SA-2026-039 reimporta le sezioni interessate. Nel dubbio una modifica conta come applicabile: un avviso di troppo costa un minuto, uno di meno può nascondere un numero che si è spostato."
     },
     {
       "k": "h",

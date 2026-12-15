@@ -27,12 +27,6 @@
     return `${name} = ${factor}\\begin{bmatrix} ${body} \\end{bmatrix}`;
   }
 
-  /*
-   * The difference between a method and the matrix solve, as a share of the
-   * largest value of the same unit in the table: a joint that one method
-   * holds still and the other moves by a hundredth of a millimetre is a small
-   * difference, not a 100 % one.
-   */
   const diffOf = (a: number, b: number, scale: number, short: boolean) => {
     if (!Number.isFinite(a) || !Number.isFinite(b)) return '—';
     const d = a - b;
@@ -113,9 +107,9 @@
             {@const sc = scales.get(r.unit) ?? 0}
             {#if narrow}
               <!-- On a narrow panel the unit goes with the name, once, and the difference is its share. -->
-              <tr><th><MathEquation equation={r.label} /> <span class="sb-unit">{r.unit}</span></th><td>{numText(r.method, 4, 0)}</td><td>{numText(r.matrix, 4, 0)}</td><td>{diffOf(r.method, r.matrix, sc, true)}</td></tr>
+              <tr><th><MathEquation equation={r.label} /> <span class="sb-unit">{r.unit}</span></th><td>{numText(r.method)}</td><td>{numText(r.matrix)}</td><td>{diffOf(r.method, r.matrix, sc, true)}</td></tr>
             {:else}
-              <tr><th><MathEquation equation={r.label} /></th><td>{numText(r.method, 4, 0)} {r.unit}</td><td>{numText(r.matrix, 4, 0)} {r.unit}</td><td>{diffOf(r.method, r.matrix, sc, false)}</td></tr>
+              <tr><th><MathEquation equation={r.label} /></th><td>{numText(r.method)} {r.unit}</td><td>{numText(r.matrix)} {r.unit}</td><td>{diffOf(r.method, r.matrix, sc, false)}</td></tr>
             {/if}
           {/each}
         </tbody>

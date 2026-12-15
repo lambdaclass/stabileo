@@ -6,6 +6,7 @@
    * (DataTable) each pair is a row of wide buttons.
    */
   import ToolGlyph from './ToolGlyph.svelte';
+  import IdsToggle from '../IdsToggle.svelte';
   import { uiStore } from '../../lib/store';
   import { t } from '../../lib/i18n';
 
@@ -16,6 +17,7 @@
   );
 </script>
 
+<IdsToggle kind="members" look="bar" />
 <span class="ft-seg" role="group" aria-label={t('float.memberTypeGroup')}>
   <button class="ft-opt-btn ft-primary" class:active={uiStore.elementCreateType === 'frame'}
     aria-pressed={uiStore.elementCreateType === 'frame'}

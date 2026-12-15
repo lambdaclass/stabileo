@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 
 export const RESEARCH_ISOLATION_BYTES = 128;
+export const ITALIAN_SHIPPED = 'it-shipped';
 
 export function routeGrowth(baseline, measured) {
   if (JSON.stringify(Object.keys(baseline).sort()) !== JSON.stringify(Object.keys(measured).sort())) throw new Error('route baseline coverage differs');
@@ -18,10 +19,15 @@ export function routeAllowances(text, exists) {
       if (!Number.isInteger(a?.bytes) || a.bytes <= 0 || typeof a.reason !== 'string' || !a.reason.trim() || typeof a.module !== 'string' || !exists(a.module)) {
         throw new Error(`invalid route allowance for ${route}: bytes, reason and an existing module are required`);
       }
+      if (a.after !== undefined && (a.after !== ITALIAN_SHIPPED || a.locale !== 'it')) {
+        throw new Error(`invalid route allowance for ${route}: "after": "${ITALIAN_SHIPPED}" is only for Italian copy, with "locale": "it"`);
+      }
     }
     if (!list.length) throw new Error(`invalid route allowance for ${route}: bytes, reason and an existing module are required`);
-    const italianBytes = list.filter(a => a.locale === 'it').reduce((sum, a) => sum + a.bytes, 0);
-    return [route, { ...(italianBytes ? { italianBytes } : {}), bytes: list.reduce((n, a) => n + a.bytes, 0), reason: list.map((a) => a.reason).join(' + '), modules: list.map((a) => a.module) }];
+    const sum = entries => entries.reduce((n, a) => n + a.bytes, 0);
+    const italianBytes = sum(list.filter(a => a.locale === 'it' && a.after === undefined));
+    const italianCopyBytes = sum(list.filter(a => a.after === ITALIAN_SHIPPED));
+    return [route, { ...(italianBytes ? { italianBytes } : {}), ...(italianCopyBytes ? { italianCopyBytes } : {}), bytes: sum(list), reason: list.map((a) => a.reason).join(' + '), modules: list.map((a) => a.module) }];
   }));
 }
 
@@ -70,6 +76,10 @@ export function comparePartitions(base, candidate, isolation = process.env.RESEA
     if (!candidateLocales.has(locale)) throw new Error(`missing public locale measurement for ${locale}`);
   }
   const shipped = baseLocales.has('it');
+  if (!shipped) {
+    const early = Object.keys(allowances).find(route => allowances[route].italianCopyBytes);
+    if (early) throw new Error(`${early}: an Italian copy allowance "after": "${ITALIAN_SHIPPED}" needs a base that ships Italian`);
+  }
   const remaining = Object.fromEntries(Object.entries(allowances).map(([route, allowance]) =>
     [route, shipped ? { ...allowance, bytes: allowance.bytes - (allowance.italianBytes ?? 0), italianBytes: 0 } : allowance]));
   const copyGrowth = Object.fromEntries(routeGrowth(base.italian, candidate.italian).map(row => [row.route, row.growth]));
@@ -95,14 +105,15 @@ export function comparePartitions(base, candidate, isolation = process.env.RESEA
     for (const row of rows) {
       const restOtherGrowth = row.growth - copyGrowth[row.route] - (after.other - before.other);
       const italianLimit = allowances[row.route]?.italianBytes ?? 0;
+      const copyLimit = RESEARCH_ISOLATION_BYTES + (allowances[row.route]?.italianCopyBytes ?? 0);
       const restCopyGrowth = copyGrowth[row.route] - ((after.total - after.other) - (before.total - before.other));
-      if (shipped && (copyGrowth[row.route] > RESEARCH_ISOLATION_BYTES || restCopyGrowth + marginalCopy > RESEARCH_ISOLATION_BYTES)) {
-        throw new Error(`${row.route}: research isolation: ${locale} exceeds the accepted Italian footprint by more than ${RESEARCH_ISOLATION_BYTES} bytes`);
+      if (shipped && (copyGrowth[row.route] > copyLimit || restCopyGrowth + marginalCopy > copyLimit)) {
+        throw new Error(`${row.route}: research isolation: ${locale} exceeds the accepted Italian footprint by more than ${copyLimit} bytes`);
       }
       if (!shipped && italianLimit && restCopyGrowth + marginalCopy > italianLimit) {
         throw new Error(`${row.route}: research isolation: ${locale} Italian copy exceeds ${italianLimit} bytes`);
       }
-      const limit = RESEARCH_ISOLATION_BYTES + (allowances[row.route]?.bytes ?? 0) - (allowances[row.route]?.italianBytes ?? 0);
+      const limit = RESEARCH_ISOLATION_BYTES + (allowances[row.route]?.bytes ?? 0) - (allowances[row.route]?.italianBytes ?? 0) - (allowances[row.route]?.italianCopyBytes ?? 0);
       if (restOtherGrowth + publicOtherGrowth > limit) {
         throw new Error(`${row.route}: research isolation: ${locale} grew ${restOtherGrowth + publicOtherGrowth} bytes outside Italian copy, ${limit} allowed`);
       }

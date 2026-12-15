@@ -140,7 +140,7 @@ const words: Translations = {
   'course.influence.doc.ord.title': 'Çizginin ordinatları',
   'course.influence.doc.ord.intro': 'Tablo, düğümlerdeki ve kesitin iki yanındaki ordinatları verir (− yük hemen öncesindeyken, + hemen sonrasındayken).',
   'course.influence.doc.ord.member': 'Çubuk',
-  'course.influence.doc.ord.jump': 'Kesitte çizgi sıçrar: Yük hemen öncesindeyken {left}, hemen sonrasındayken {right} değerini alır. Sıçrama, birim yükün kesitin bir tarafından diğerine geçmesidir.',
+  'course.influence.doc.ord.jump': 'Kesitte çizgi sıçrar: Yük hemen öncesindeyken {left}, hemen sonrasındayken {right} değerini alır. Sıçramaya birim yükün kesitin bir tarafından diğerine geçmesi neden olur; büyüklüğü N için yükün çubuk ekseni boyunca, V için eksene dik bileşenidir.',
   'course.influence.doc.ord.check': 'Her ordinat, o noktadaki P = 1 yükünün etkisidir. Uç ordinatlarda doğrudan hesapla kontrol:',
   'course.influence.doc.read.title': 'Nasıl okunur',
   'course.influence.doc.read.sign': 'Pozitif bir ordinat, o noktada birim yük yönündeki bir yükün pozitif bir etki oluşturduğunu söyler; negatif bir ordinat ise negatif bir etki. Çizginin sıfır olduğu yerde yük etkiyi değiştirmez.',

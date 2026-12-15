@@ -5,6 +5,7 @@
   import Eyebrow from '../Eyebrow.svelte';
   import LandingFooter from '../LandingFooter.svelte';
   import OpenEditorButton from '../OpenEditorButton.svelte';
+  import CommunityGrowthChart from './CommunityGrowthChart.svelte';
   import CommunityMap from './CommunityMap.svelte';
   import '../landing.css';
 
@@ -49,6 +50,10 @@
             ? tp('landing.mapLead', { accounts: format(data.accounts), countries: format(data.countries.length) })
             : tp('landing.mapLeadUsers', { accounts: format(data.accounts) })}
         </p>
+
+        {#if data.growth.length >= 2}
+          <CommunityGrowthChart points={data.growth} variant="full" />
+        {/if}
 
         {#if data.countries.length}
           <div class="community-map">

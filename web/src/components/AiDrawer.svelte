@@ -12,7 +12,8 @@
   import type { ModelSnapshot } from '../lib/store/history.svelte';
   import { compactSnapshotForAi, isValidReleaseShape, normalizeSnapshotReleases } from '../lib/ai/build-model';
   import { aiTakesImages } from '../lib/ai/client';
-  import { AttachmentTray, dataUrl, type AiImage } from '../lib/ai/attachments.svelte';
+  import { AttachmentTray, dataUrl, isDxfFile, type AiImage } from '../lib/ai/attachments.svelte';
+  import { dxfAttachment } from '../lib/ai/dxf-attachment';
   import { draftBuilding } from '../lib/pro/ai-building/draft';
   import { extentOf, frameModel, quietDraftView, restoreDraftView } from '../lib/ai/draft-view';
   import AiAttachButton from './ai/AiAttachButton.svelte';
@@ -76,8 +77,10 @@
   let lastImages: AiImage[] = [];
   let dragging = $state(false);
 
+  $effect(() => { tray.dxfReader = inPro ? dxfAttachment : null; });
+
   function offerFiles(files: File[]) {
-    const images = files.filter((f) => f.type.startsWith('image/'));
+    const images = files.filter((f) => f.type.startsWith('image/') || (inPro && isDxfFile(f)));
     if (images.length === 0) return false;
     if (!aiEnabled || buildLoading || pendingDraft) return true;
     if (!takesImages) tray.refuse('unavailable');
@@ -268,7 +271,9 @@
       const mode = aiAnalysisMode;
       const ctx = hasModelOnCanvas ? buildModelContext(modelStore) : undefined;
       const currentSnap = hasModelOnCanvas ? compactSnapshotForAi($state.snapshot(modelStore.snapshot()) as Record<string, unknown>) : undefined;
-      const resp = await buildModel(text, i18n.locale, mode, ctx, currentSnap, conversationHistory.length > 0 ? conversationHistory : undefined, undefined, ac.signal, { images, pro: inPro });
+      const contexts = images.map((i) => i.context).filter((c): c is string => !!c);
+      const sent = contexts.length ? `${text}\n\n${contexts.join('\n\n')}` : text;
+      const resp = await buildModel(sent, i18n.locale, mode, ctx, currentSnap, conversationHistory.length > 0 ? conversationHistory : undefined, undefined, ac.signal, { images, pro: inPro });
 
       // Remove building indicator
       chatMessages = chatMessages.filter(m => !m.isBuilding);
@@ -276,7 +281,7 @@
       // Track conversation history
       conversationHistory = [
         ...conversationHistory,
-        { role: 'user', content: text, ...(images.length ? { images } : {}) },
+        { role: 'user', content: sent, ...(images.length ? { images } : {}) },
         { role: 'assistant', content: resp.message || resp.rawAiResponse || '' },
       ];
 
@@ -370,11 +375,16 @@
 
     // Model is already on canvas — just solve
     const extent = extentOf(modelStore.nodes.values());
-    await runGlobalSolve();
+    try {
+      await runGlobalSolve();
+    } catch (e: any) {
+      // The draft stays pending, so it can still be applied again or cancelled.
+      buildError = e?.message || t('ai.fixFailed');
+      return;
+    }
     restoreDraftView();
-    if (extentOf(modelStore.nodes.values()) !== extent) frameModel();
-
     pendingDraft = null;
+    if (extentOf(modelStore.nodes.values()) !== extent) frameModel();
     justApplied = true;
 
     // Capture solver diagnostics for potential "Fix issues"
@@ -452,6 +462,11 @@
         { role: 'assistant', content: resp.message || resp.rawAiResponse || '' },
       ];
 
+      if (resp.building) {
+        showBuildingDraft(resp);
+        return;
+      }
+
       const snap = resp.snapshot;
       const hasStructure = snap
         && typeof snap === 'object'
@@ -502,13 +517,14 @@
   }
 
   function showBuildingDraft(resp: BuildModelResponse) {
-    resultsStore.clear();
+    const before = historyStore.lastStep;
     try {
       draftBuilding(resp.building!);
     } catch (err) {
-      historyStore.undo();
+      if (historyStore.lastStep !== before) historyStore.undo();
       throw err;
     }
+    resultsStore.clear();
     quietDraftView();
     frameModel();
     const draft = $state.snapshot(modelStore.snapshot()) as unknown as Record<string, unknown>;

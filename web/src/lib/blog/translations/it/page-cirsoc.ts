@@ -96,7 +96,7 @@ const body: StandingPage['i18n']['en'] = {
     {
       "k": "ul",
       "items": [
-        "Le verifiche di progetto sono confrontate con i risultati pubblicati per gli articoli coperti dagli esempi svolti INTI-CIRSOC, e i carichi con i testi ufficiali; ogni differenza è documentata con la sua causa.",
+        "Per gli articoli coperti dagli esempi svolti INTI-CIRSOC, le verifiche di progetto sono confrontate con quegli esempi, e i carichi con i testi ufficiali; ogni differenza è documentata con la sua causa.",
         "L’analisi è confrontata con altri sette programmi agli elementi finiti.",
         "Non c’è ancora stata una revisione indipendente da parte di un ingegnere strutturista abilitato, e l’acciaio è ancora etichettato come sperimentale.",
         "Nessun programma verifica il modello: i carichi, i vincoli e l’idealizzazione sono decisioni dell’ingegnere."

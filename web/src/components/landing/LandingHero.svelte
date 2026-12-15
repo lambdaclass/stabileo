@@ -6,16 +6,19 @@
   import Eyebrow from './Eyebrow.svelte';
   import HeroFigures from './HeroFigures.svelte';
   import CommunityCount from './community/CommunityCount.svelte';
+  import { headingSentences } from './hero-heading';
 
   type Props = { prefersReducedMotion?: boolean };
   let { prefersReducedMotion = false }: Props = $props();
+
+  const sentences = $derived(headingSentences(t('landing.heroH')));
 </script>
 
 <section class="sec sec--ink hero" data-section="hero" id="top" aria-labelledby="hero-title">
   <div class="wrap hero-grid">
     <div class="hero-heading">
       <Eyebrow n="01" label={t('landing.ebHero')} />
-      <h1 id="hero-title">{t('landing.heroH')}</h1>
+      <h1 id="hero-title">{#each sentences as sentence}<span class="hero-sentence">{sentence}</span>{/each}</h1>
     </div>
 
     <div class="hero-figure">

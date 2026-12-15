@@ -72,24 +72,33 @@ describe('four-cable model handoff', () => {
         if (locale !== 'en') for (const key of ['formTitle', 'formLead', 'formScope', 'formMethod', 'formEvidence', 'formLimits', 'formExportNote', 'editInStabileo'] as const) expect(rs()[key]).not.toBe(STRINGS.en[key]);
         expect(rs().formScope).toContain('2.1');
         expect(rs().formReference).toContain('9a17fd379071fb3511ca914f46e8d1e8c286460e');
-        expect(rs().formExportNote.length).toBeGreaterThan(locale === 'zh' ? 25 : 60);
+        expect(rs().formExportNote.length).toBeGreaterThan(((locale === 'zh' || locale === 'ja') || locale === 'ko') ? 25 : 60);
       }
     } finally { setLocale(original); }
   });
 });
 
 it.each([
-  ['it', /inglese.*spagnolo.*portoghese.*italiano.*cinese/, 'ungherese', 'Per le altre lingue viene visualizzato il testo inglese.'],
-  ['de', /Englisch.*Spanisch.*Portugiesisch.*Italienisch.*Chinesisch/, 'Ungarisch', 'In anderen Sprachen wird die englische Fassung angezeigt.'],
-  ['fr', /anglais.*espagnol.*portugais.*italien.*chinois/, 'hongrois', 'Pour les autres langues, la version anglaise est affichée.'],
-  ['tr', /İngilizce.*İspanyolca.*Portekizce.*İtalyanca.*Çince/, 'Macarca', 'Diğer dillerde İngilizce sürüm gösterilir.'],
-] as const)('known wrong result: #2595 — %s reader sees the available Pastrana translations', (locale, languages, hungarian, fallback) => {
+  ['it', /inglese.*spagnolo.*portoghese.*italiano.*cinese/, 'ungherese', 'olandese', 'Per le altre lingue viene visualizzato il testo inglese.'],
+  ['de', /Englisch.*Spanisch.*Portugiesisch.*Italienisch.*Chinesisch/, 'Ungarisch', 'Niederländisch', 'In anderen Sprachen wird die englische Fassung angezeigt.'],
+  ['fr', /anglais.*espagnol.*portugais.*italien.*chinois/, 'hongrois', 'néerlandais', 'Pour les autres langues, la version anglaise est affichée.'],
+  ['tr', /İngilizce.*İspanyolca.*Portekizce.*İtalyanca.*Çince/, 'Macarca', 'Felemenkçe', 'Diğer dillerde İngilizce sürüm gösterilir.'],
+] as const)('known wrong result: #2595 — %s reader sees the available Pastrana translations', (locale, languages, hungarian, dutch, fallback) => {
   const original = publicI18n.locale;
   try {
     setLocale(locale);
     const notice = paperLanguageNotice('pastrana-2026');
     expect(notice).toMatch(languages);
     expect(notice.includes(hungarian)).toBe(PUBLIC_LOCALES.includes('hu'));
+    expect(notice).toContain(dutch);
     expect(notice).toContain(fallback);
+  } finally { setLocale(original); }
+});
+
+it('names Dutch in the Dutch Pastrana language notice', () => {
+  const original = publicI18n.locale;
+  try {
+    setLocale('nl');
+    expect(paperLanguageNotice('pastrana-2026')).toContain('Nederlands');
   } finally { setLocale(original); }
 });

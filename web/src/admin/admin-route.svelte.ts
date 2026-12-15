@@ -1,13 +1,15 @@
-export type AdminPage = 'users' | 'institutions' | 'map' | 'metrics' | 'ads' | 'projects' | 'feedback' | 'ai' | 'audit' | 'settings' | 'allowlist';
+export type AdminPage = 'overview' | 'users' | 'institutions' | 'map' | 'metrics' | 'ads' | 'projects' | 'feedback' | 'autoresearch' | 'ai' | 'audit' | 'settings' | 'allowlist';
 
 export const PAGE_PATHS: Record<AdminPage, string> = {
-  users: '/',
+  overview: '/',
+  users: '/users',
   institutions: '/institutions',
   map: '/map',
   metrics: '/metrics',
   ads: '/ads',
   projects: '/projects',
   feedback: '/feedback',
+  autoresearch: '/autoresearch',
   ai: '/ai',
   audit: '/audit-log',
   settings: '/settings',
@@ -23,7 +25,7 @@ function normalize(pathname: string): string {
 export function pageFromPath(pathname: string): AdminPage {
   const path = normalize(pathname);
   const found = (Object.keys(PAGE_PATHS) as AdminPage[]).find((p) => PAGE_PATHS[p] === path);
-  return found ?? 'users';
+  return found ?? 'overview';
 }
 
 export function isOAuthCallback(pathname: string): boolean {

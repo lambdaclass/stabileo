@@ -29,6 +29,7 @@
     "hi": "संयोजन बनाए बिना अलग-अलग भार स्थितियाँ देखें",
     "id": "Periksa setiap kasus beban tanpa mendefinisikan kombinasi",
     "it": "Esaminare i singoli casi di carico senza definire combinazioni",
+    "nl": "Bekijk afzonderlijke belastinggevallen zonder een combinatie te definiëren",
     "ja": "組み合わせを定義せずに個々の荷重ケースを確認",
     "ko": "조합 정의 없이 개별 하중 케이스 확인",
     "ru": "Проверка отдельных загружений без задания сочетаний"
@@ -46,6 +47,7 @@
     "hi": "दोबारा गणना करके भार स्थिति चुनें। पहले उस दृश्य में सभी भारों की संयुक्त आधार प्रतिक्रियाएँ दिखाई दे सकती थीं।",
     "id": "Hitung ulang dan pilih kembali kasus beban. Tampilan sebelumnya dapat menunjukkan reaksi tumpuan akibat semua beban sekaligus.",
     "it": "Ricalcolare e selezionare di nuovo il caso. In precedenza potevano apparire le reazioni dovute a tutti i carichi insieme.",
+    "nl": "Bereken opnieuw en selecteer het belastinggeval opnieuw. Een eerdere weergave van een belastinggeval kon de reacties van alle belastingen samen tonen.",
     "ja": "再計算して荷重ケースを選び直してください。以前は全荷重を同時に作用させた支点反力が表示される場合がありました。",
     "ko": "다시 계산한 뒤 하중 케이스를 선택하세요. 이전에는 모든 하중을 함께 가했을 때의 반력이 표시될 수 있었습니다.",
     "ru": "Повторите расчёт и выберите загружение. Ранее могли отображаться реакции опор от всех нагрузок вместе."

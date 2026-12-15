@@ -16,6 +16,7 @@ import { whatIf } from '../whatif.svelte';
 import { fmtQ, unitQ, displayUnits } from '../display-units.svelte';
 import { loadLabel } from '../../whatif/load-label';
 import type { AnalysisResults3D } from '../../engine/types-3d';
+import type { Load } from '../model.svelte';
 import { percentChange, response2D, response3D } from '../../whatif/response';
 
 const P = -12;
@@ -42,6 +43,21 @@ function rz(r: ReturnType<typeof solve>, node: number) {
   return reaction!.rz;
 }
 const settle = () => vi.advanceTimersByTime(40);
+function station(l: Load): { type: Load['type']; at: number } {
+  switch (l.type) {
+    case 'pointOnElement':
+    case 'pointOnElement3d':
+      return { type: l.type, at: l.data.a };
+    case 'nodal':
+    case 'nodal3d':
+      return { type: l.type, at: l.data.nodeId };
+    default:
+      throw new Error(`no station for a ${l.type} load`);
+  }
+}
+const point = (at: number) => ({ type: 'pointOnElement', at });
+const nodal = (at: number) => ({ type: 'nodal', at });
+const magnitude = (l: Load) => (l.data as { p?: number }).p ?? (l.data as { fz: number }).fz;
 
 beforeEach(() => {
   whatIf.abandon();
@@ -191,7 +207,7 @@ describe('leaving', () => {
 
   it('puts back every load, support and node as they were', async () => {
     modelStore.addPointLoadOnElement(m1, 1, P);
-    modelStore.addNodalLoad(n2, 0, P);
+    modelStore.addNodalLoad(n2, 0, 2 * P);
     whatIf.open();
     whatIf.setLoadAt(0, 2);
     whatIf.setLoadNode(1, n3);
@@ -202,6 +218,7 @@ describe('leaving', () => {
     await whatIf.close();
     expect((modelStore.model.loads[0].data as { a: number }).a).toBe(1);
     expect((modelStore.model.loads[1].data as { nodeId: number }).nodeId).toBe(n2);
+    expect(modelStore.model.loads.map(magnitude)).toEqual([P, 2 * P]);
     expect(modelStore.supports.get(s3)?.nodeId).toBe(n3);
     expect(modelStore.nodes.get(n2)).toMatchObject({ x: 4, y: 0 });
   });
@@ -305,10 +322,10 @@ for (const workspace of ['2d', '3d'] as const) {
     uiStore.analysisMode = workspace;
     if (workspace === '2d') {
       modelStore.addPointLoadOnElement(m1, 1, P);
-      modelStore.addNodalLoad(n2, 0, P);
+      modelStore.addNodalLoad(n2, 0, 2 * P);
     } else {
       modelStore.addPointLoadOnElement3D(m1, 1, 0, P);
-      modelStore.addNodalLoad3D(n2, 0, 0, P, 0, 0, 0);
+      modelStore.addNodalLoad3D(n2, 0, 0, 2 * P, 0, 0, 0);
     }
     whatIf.open();
     const baseline = { ...modelStore.elements.get(m1)!.releaseI };
@@ -620,16 +637,19 @@ it.each(['2d', '3d'] as const)('binds a nodal destination to its split station i
   whatIf.setSupportAlong(s1, m1, 0.5);
   settle();
   const split = modelStore.supports.get(s1)!.nodeId;
+  expect(modelStore.elements.get(m1)!.nodeJ).toBe(split);
+  expect(modelStore.nodes.get(split)).toMatchObject({ x: 2, y: 0 });
   whatIf.setLoadNode(0, split);
   settle();
-  expect(modelStore.loads[0]).toMatchObject({ type, data: { nodeId: modelStore.supports.get(s1)!.nodeId } });
+  expect(modelStore.loads[0]).toMatchObject({ type, data: { nodeId: split } });
   whatIf.setSupportNode(s3, split);
   settle();
   expect(whatIf.active).toBe(true);
   expect(modelStore.supports.get(s3)!.nodeId).toBe(n3);
   whatIf.setLoadNode(0, 99999);
   settle();
-  expect(modelStore.loads[0]).toMatchObject({ type, data: { nodeId: modelStore.supports.get(s1)!.nodeId } });
+  expect(modelStore.supports.get(s1)!.nodeId).toBe(split);
+  expect(modelStore.loads[0]).toMatchObject({ type, data: { nodeId: split } });
 });
 
 it('requires the plane and self weight of the original solve', () => {
@@ -960,6 +980,8 @@ it.each(['2d', '3d'] as const)('review #2491 preserves accepted supports at a cr
     whatIf.setSupportAlong(s3, cross, 0.5);
     settle();
     const accepted = modelStore.supports.get(s3)!.nodeId;
+    expect(accepted).not.toBe(n3);
+    expect(modelStore.nodes.get(accepted)).toMatchObject({ x: 2, y: 0 });
     whatIf.setSupportAlong(s1, m1, 0.5);
     settle();
     expect(modelStore.supports.get(s1)?.nodeId).toBe(n1);
@@ -970,31 +992,43 @@ it.each(['2d', '3d'] as const)('review #2491 preserves accepted supports at a cr
   } finally { reuse.mockRestore(); }
 });
 
-it.each(['2d', '3d'] as const)('review #2491 explicit destinations follow a reused baseline node in %s', mode => {
-  uiStore.analysisMode = mode;
-  const joint = modelStore.addNode(2, 0);
-  const type = mode === '3d' ? 'nodal3d' : 'nodal';
-  for (let i = 0; i < 2; i++) {
-    if (mode === '3d') modelStore.addNodalLoad3D(n2, 0, 0, P, 0, 0, 0);
-    else modelStore.addNodalLoad(n2, 0, P);
-  }
-  const original = modelStore.splitMember.bind(modelStore);
-  const reuse = vi.spyOn(modelStore, 'splitMember').mockImplementation((id, stations, options) =>
-    original(id, stations, { ...options, reuseNodeTol: 0.01 }));
-  try {
-    whatIf.open();
-    whatIf.setLoadAlong(0, m1, 0.5);
-    settle();
-    expect(modelStore.loads[0]).toMatchObject({ data: { nodeId: joint } });
-    whatIf.setSupportNode(s1, joint);
-    whatIf.setLoadNode(1, joint);
-    settle();
-    whatIf.setNodeShift(joint, 0, 1);
-    settle();
-    expect(modelStore.loads[0]).not.toMatchObject({ data: { nodeId: joint } });
-    expect.soft(modelStore.loads[1]).toMatchObject({ type, data: { nodeId: joint } });
-    expect(modelStore.supports.get(s1)?.nodeId).toBe(joint);
-  } finally { reuse.mockRestore(); }
+describe.each([['identical', [P, P]], ['distinct', [P, 2 * P]]] as const)('with %s loads at the node', (_, forces) => {
+  it.each(['2d', '3d'] as const)('review #2491 explicit destinations follow a reused baseline node in %s', mode => {
+    uiStore.analysisMode = mode;
+    const joint = modelStore.addNode(2, 0);
+    const type = mode === '3d' ? 'nodal3d' : 'nodal';
+    for (const force of forces) {
+      if (mode === '3d') modelStore.addNodalLoad3D(n2, 0, 0, force, 0, 0, 0);
+      else modelStore.addNodalLoad(n2, 0, force);
+    }
+    const ids = modelStore.loads.map(l => l.data.id);
+    expect(new Set(ids).size).toBe(2);
+    const original = modelStore.splitMember.bind(modelStore);
+    const reuse = vi.spyOn(modelStore, 'splitMember').mockImplementation((id, stations, options) =>
+      original(id, stations, { ...options, reuseNodeTol: 0.01 }));
+    try {
+      whatIf.open();
+      whatIf.setLoadAlong(0, m1, 0.5);
+      settle();
+      expect(modelStore.loads[0]).toMatchObject({ data: { nodeId: joint } });
+      const first = structuredClone(modelStore.loads[0]);
+      whatIf.setSupportNode(s1, joint);
+      whatIf.setLoadNode(1, joint);
+      settle();
+      expect(modelStore.loads[0]).toEqual(first);
+      expect(modelStore.loads[1]).toMatchObject({ type, data: { id: ids[1], nodeId: joint } });
+      whatIf.setNodeShift(joint, 0, 1);
+      settle();
+      const midpoint = modelStore.elements.get(m1)!.nodeJ;
+      expect(midpoint).not.toBe(joint);
+      expect(modelStore.nodes.get(midpoint)).toMatchObject({ x: 2, y: 0 });
+      expect(modelStore.loads[0]).toMatchObject({ type, data: { id: ids[0], nodeId: midpoint } });
+      expect.soft(modelStore.loads[1]).toMatchObject({ type, data: { id: ids[1], nodeId: joint } });
+      expect(modelStore.loads.map(l => l.data.id)).toEqual(ids);
+      expect(modelStore.loads.map(magnitude)).toEqual(forces);
+      expect(modelStore.supports.get(s1)?.nodeId).toBe(joint);
+    } finally { reuse.mockRestore(); }
+  });
 });
 
 it.each([[0], [0, 0.5], [0.5, 1], [0, 0.8, 0.4, 1]])('review #2491 Explore rejects incomplete spatial curves at %j', (...stations) => {
@@ -1120,4 +1154,103 @@ it.each(['2d', '3d'] as const)('known wrong result: #2491 a selection without re
   } finally {
     run.mockRestore();
   }
+});
+
+function recordLoadWrites(): { writes: (readonly Load[])[]; stop: () => void } {
+  const writes: (readonly Load[])[] = [];
+  const descriptor = Object.getOwnPropertyDescriptor(modelStore.model, 'loads')!;
+  Object.defineProperty(modelStore.model, 'loads', {
+    configurable: true,
+    enumerable: descriptor.enumerable,
+    get: descriptor.get,
+    set(value) { writes.push(value); descriptor.set!.call(this, value); },
+  });
+  return { writes, stop: () => Object.defineProperty(modelStore.model, 'loads', descriptor) };
+}
+
+describe('a what-if change that moves no load', () => {
+  it('keeps the load list the baseline restored, and installs a new one once a load moves', () => {
+    modelStore.addPointLoadOnElement(m1, 1, P);
+    modelStore.addNodalLoad(n2, 0, 2 * P);
+    modelStore.addPointLoadOnElement(m2, 2.5, 3 * P);
+    whatIf.open();
+    const { writes, stop } = recordLoadWrites();
+    try {
+      whatIf.setNodeShift(n2, 1, 0.5);
+      settle();
+      const before = structuredClone(modelStore.model.loads);
+      expect(writes).toHaveLength(1);
+      expect(modelStore.model.loads).toBe(writes[0]);
+      expect(writes[0]!.map(station)).toEqual([point(1), nodal(n2), point(2.5)]);
+      expect(writes[0]!.map(magnitude)).toEqual([P, 2 * P, 3 * P]);
+      whatIf.setLoadAt(0, 3);
+      settle();
+      expect(writes.length).toBe(3);
+      const restored = writes[1]!;
+      expect(modelStore.model.loads).not.toBe(restored);
+      expect(restored.map(station)).toEqual([point(1), nodal(n2), point(2.5)]);
+      expect(restored.map(magnitude)).toEqual([P, 2 * P, 3 * P]);
+      expect(modelStore.model.loads[1]).toBe(restored[1]);
+      expect(modelStore.model.loads[2]).toBe(restored[2]);
+      expect(restored).toEqual(before);
+      expect(modelStore.model.loads.slice(1)).toEqual(before.slice(1));
+      expect(modelStore.model.loads.map(station)).toEqual([point(3), nodal(n2), point(2.5)]);
+      expect(modelStore.model.loads.map(magnitude)).toEqual([P, 2 * P, 3 * P]);
+    } finally {
+      stop();
+    }
+  });
+});
+
+describe('a what-if change that scales no load', () => {
+  it('scales only the loads whose factor is not 1, and keeps the restored list once every factor is back to 1', () => {
+    modelStore.addPointLoadOnElement(m1, 1, P);
+    modelStore.addNodalLoad(n2, 0, 5 * P);
+    whatIf.open();
+    expect(modelStore.model.loads.map(magnitude)).toEqual([P, 5 * P]);
+    whatIf.setLoadFactor(0, 2);
+    whatIf.setLoadFactor(1, 3);
+    settle();
+    expect(modelStore.model.loads.map(magnitude)).toEqual([2 * P, 15 * P]);
+    const { writes, stop } = recordLoadWrites();
+    try {
+      whatIf.setLoadFactor(0, 1);
+      settle();
+      expect(modelStore.model.loads.map(magnitude)).toEqual([P, 15 * P]);
+      expect(modelStore.model.loads.map(station)).toEqual([point(1), nodal(n2)]);
+      writes.length = 0;
+      whatIf.setLoadFactor(1, 1);
+      settle();
+      expect(writes).toHaveLength(1);
+      expect(modelStore.model.loads).toBe(writes[0]);
+      expect(modelStore.model.loads.map(magnitude)).toEqual([P, 5 * P]);
+      expect(modelStore.model.loads.map(station)).toEqual([point(1), nodal(n2)]);
+    } finally {
+      stop();
+    }
+  });
+
+  it('restores both baseline loads in one write when both factors return to 1 in the same debounce window', () => {
+    modelStore.addPointLoadOnElement(m1, 1, P);
+    modelStore.addNodalLoad(n2, 0, 5 * P);
+    whatIf.open();
+    expect(modelStore.model.loads.map(magnitude)).toEqual([P, 5 * P]);
+    whatIf.setLoadFactor(0, 2);
+    whatIf.setLoadFactor(1, 3);
+    settle();
+    expect(modelStore.model.loads.map(magnitude)).toEqual([2 * P, 15 * P]);
+    const { writes, stop } = recordLoadWrites();
+    try {
+      whatIf.setLoadFactor(0, 1);
+      whatIf.setLoadFactor(1, 1);
+      expect(writes).toHaveLength(0);
+      settle();
+      expect(writes).toHaveLength(1);
+      expect(modelStore.model.loads).toBe(writes[0]);
+      expect(modelStore.model.loads.map(magnitude)).toEqual([P, 5 * P]);
+      expect(modelStore.model.loads.map(station)).toEqual([point(1), nodal(n2)]);
+    } finally {
+      stop();
+    }
+  });
 });

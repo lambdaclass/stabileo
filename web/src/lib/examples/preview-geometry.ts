@@ -72,7 +72,8 @@ function thin<T>(items: T[], max: number): T[] {
 
 const r1 = (v: number) => Math.round(v);
 
-export function buildPreview(src: PreviewSource, planar: boolean): ExamplePreview {
+/** `denseAbove`: how many members a model may have and still be drawn by role (a building's frame reads better coloured). */
+export function buildPreview(src: PreviewSource, planar: boolean, denseAbove = DENSE_SEGMENTS): ExamplePreview {
   const empty: ExamplePreview = { w: PREVIEW_W, h: PREVIEW_H, c: '', b: '', d: '', s: '', p: [], n: [] };
   const world = new Map<number, { x: number; y: number; z: number }>();
   for (const n of src.nodes) world.set(n.id, { x: n.x, y: n.y, z: n.z ?? 0 });
@@ -115,7 +116,7 @@ export function buildPreview(src: PreviewSource, planar: boolean): ExamplePrevie
     });
   }
   segs.sort((s, t) => s.depth - t.depth);
-  const dense = segs.length > DENSE_SEGMENTS;
+  const dense = segs.length > denseAbove;
   const kept = thin(dense ? segs.filter((s) => Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]) >= MIN_DENSE_SEGMENT) : segs, MAX_SEGMENTS);
   const draw = (list: Seg[]) => list.map((s) => `M${s.a[0]} ${s.a[1]}l${r1(s.b[0] - s.a[0])} ${r1(s.b[1] - s.a[1])}`).join('');
   const path = (role: PreviewRole) => (dense ? '' : draw(kept.filter((s) => s.role === role)));

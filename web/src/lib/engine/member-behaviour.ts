@@ -27,6 +27,7 @@ import type { Load } from '../store/model.svelte';
  */
 import { expandVariableMembers } from './variable-members';
 import type { ModelData } from './solver-service';
+import { sourceSectionId } from './types-3d';
 import type { AnalysisResults3D, SolverInput3D, ElementForces3D, NonlinearReport } from './types-3d';
 import { solve3D, solveSSI3D, solveCable3D, type SolverInputCable3D } from './wasm-solver';
 import { computeLocalAxes3D } from './local-axes-3d';
@@ -540,7 +541,7 @@ export function applyStiffnessModifiers(input: SolverInput3D, model: ModelData):
       const base = input.sections.get(el.sectionId);
       if (!base) continue;
       sid = next++;
-      const scaled: SolverSection = { ...base, id: sid, a: base.a * f.a, iy: base.iy * f.iy, iz: base.iz * f.iz, j: base.j * f.j };
+      const scaled: SolverSection = { ...base, id: sid, [sourceSectionId]: base[sourceSectionId] ?? base.id, a: base.a * f.a, iy: base.iy * f.iy, iz: base.iz * f.iz, j: base.j * f.j };
       input.sections.set(sid, scaled);
       made.set(key, sid);
     }

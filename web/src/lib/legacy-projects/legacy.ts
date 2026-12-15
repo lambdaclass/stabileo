@@ -33,6 +33,7 @@ import '../store';
 import { deserializeProject, loadFile } from '../store/file';
 import { tabManager } from '../store/tabs.svelte';
 import { solveNow } from '../actions/solve';
+import { meshBeforeAnalysis } from '../store/mesh-policy.svelte';
 import { setLocale } from '../i18n';
 import { ANALYSIS_KINDS, modelFeatures } from '../provenance/model-features';
 import { conditionHolds } from '../provenance/applicability';
@@ -41,7 +42,7 @@ import declaredQuantities from 'virtual:result-change-quantities';
 import { resultValues, type Values } from './capture-results';
 import { compareValues, formatCaseReport, parseSnapshot, storeNumber, type SnapshotDiff } from '../../../scripts/results-snapshot/compare.mjs';
 import { compareLegacy } from './vector-floor';
-import { conditionAllowsResult, scopeAllowsQuantity, thermalTransitionCovered } from '../../../scripts/results-snapshot/applicability.mjs';
+import { conditionAllowsResult, matchesDeclaredQuantity, scopeAllowsQuantity, thermalTransitionCovered } from '../../../scripts/results-snapshot/applicability.mjs';
 
 export type Workspace = '2d' | '3d' | 'pro';
 
@@ -153,9 +154,12 @@ export function reset(workspace: Workspace): void {
   uiStore.includeSelfWeight = workspace === 'pro';
 }
 
-/** Solve what is on screen through Calcular's entry point and record the results. */
+/** Solve what is on screen through Calcular's entry point and record the results, as the file was built (as the results corpus is): coarse plates are not meshed first. */
 export async function solveAndRecord(values: Values): Promise<void> {
-  const outcome = await solveNow();
+  const meshing = meshBeforeAnalysis.value;
+  meshBeforeAnalysis.value = false;
+  let outcome: Awaited<ReturnType<typeof solveNow>>;
+  try { outcome = await solveNow(); } finally { meshBeforeAnalysis.value = meshing; }
   values['solve.ok'] = outcome.ok;
   if (!outcome.ok) values['solve.refusal'] = outcome.error ?? '';
   else resultValues(resultsStore as never, uiStore.is3DWorkspace, values);
@@ -441,9 +445,7 @@ export function declaresMove(change: Pick<ResultChange, 'quantities' | 'when'> &
   const rest = set[1] ?? '';
   if (rest === 'errorCodes') return declared.includes('errorCodes');
   if (declared.includes('*')) return true;
-  const collection = /^[A-Za-z0-9]+/.exec(rest)?.[0];
-  const field = /\]\.([A-Za-z0-9]+)$/.exec(rest)?.[1];
-  return !!collection && (declared.includes(collection) || (!!field && declared.includes(`${collection}.${field}`)));
+  return matchesDeclaredQuantity(declared, rest);
 }
 
 export interface Verdict {

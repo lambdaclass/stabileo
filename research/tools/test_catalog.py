@@ -67,6 +67,59 @@ def main():
         catalog.check_links(entry, errors)
         assert len(errors) == expected, errors
     print("ok   a licence GitHub cannot classify is accepted only when the file holds every clause")
+
+    doi = "10.5281/zenodo.24876324"
+    crossref_url = "https://api.crossref.org/works/10.5281/zenodo.24876324"
+    datacite_url = "https://api.datacite.org/dois/10.5281/zenodo.24876324"
+    record = {"data": {"attributes": {
+        "titles": [{"title": "Shear envelopes", "titleType": "Subtitle"}, {"title": "Mitigating  upper-story collapse (v8.3.0)"}],
+        "creators": [
+            {"name": "Carrone, Federico", "nameType": "Personal", "givenName": "Federico", "familyName": "Carrone"},
+            {"name": "Stabileo Research", "nameType": "Organizational"},
+        ],
+        "publicationYear": "2026",
+        "publisher": "Zenodo",
+        "container": {},
+    }}}
+    datacite_block = {"title": "Mitigating upper-story collapse (v8.3.0)", "authors": ["Federico Carrone", "Stabileo Research"],
+                      "year": 2026, "venue": "Zenodo"}
+
+    def registry(responses):
+        urls = []
+        catalog.get_json = lambda url: urls.append(url) or copy.deepcopy(responses.get(url))
+        return urls
+
+    urls = registry({datacite_url: record})
+    assert catalog.registry_block(doi) == ("DataCite", datacite_block)
+    assert urls == [crossref_url, datacite_url], urls
+    crossref_hit = {"message": {"title": ["A Crossref title"], "author": [{"given": "Ana", "family": "Paz"}],
+                                "issued": {"date-parts": [[2025]]}, "container-title": ["A Journal"]}}
+    urls = registry({crossref_url: crossref_hit, datacite_url: record})
+    assert catalog.registry_block(doi) == ("Crossref", {"title": "A Crossref title", "authors": ["Ana Paz"], "year": 2025, "venue": "A Journal"})
+    assert urls == [crossref_url], urls
+    in_container = copy.deepcopy(record)
+    in_container["data"]["attributes"].update(publisher={"name": "Zenodo"}, container={"title": "A Proceedings"})
+    registry({datacite_url: in_container})
+    assert catalog.registry_block(doi)[1]["venue"] == "A Proceedings"
+    in_container["data"]["attributes"]["container"] = {}
+    registry({datacite_url: in_container})
+    assert catalog.registry_block(doi)[1]["venue"] == "Zenodo"
+    print("ok   a DOI Crossref does not have is read from DataCite, with the main title, given-family authors and the publisher as venue")
+
+    entry = {"id": "carrone-2026", "doi": doi, "crossref": dict(datacite_block)}
+    registry({datacite_url: record})
+    errors = []
+    catalog.check_crossref(entry, errors)
+    assert not errors, errors
+    for field, wrong in [("title", "Mitigating upper-story collapse"), ("authors", ["Federico Carrone"]), ("year", 2025), ("venue", "arXiv")]:
+        errors = []
+        catalog.check_crossref(dict(entry, crossref=dict(datacite_block, **{field: wrong})), errors)
+        assert len(errors) == 1 and f"crossref.{field}" in errors[0] and "DataCite says" in errors[0], (field, errors)
+    registry({})
+    errors = []
+    catalog.check_crossref(entry, errors)
+    assert errors == [f"carrone-2026: DOI {doi} not found in Crossref or DataCite"], errors
+    print("ok   DataCite metadata must match the entry field by field, and a DOI in neither registry is rejected")
     marked = copy.deepcopy(base)
     marked[0]["crossref"]["title"] = "A <i>phase-field</i> method"
     assert json.loads(catalog.export_text(marked))["papers"][0]["crossref"]["title"] == "A phase-field method"
@@ -167,6 +220,15 @@ def main():
         "final review without a numbered round": lambda p: p.update(final_review=True, reviews=[]),
     }
     if online:
+        zenodo = [p for p in papers if p["doi"].startswith("10.5281/zenodo.")][:1]
+        assert zenodo, "no DataCite-registered entry to check online"
+        code, out = run(zenodo)
+        assert code == 0, out
+        wrong = copy.deepcopy(zenodo)
+        wrong[0]["crossref"]["year"] = 1999
+        code, out = run(wrong)
+        assert code != 0 and "DataCite says" in out, out
+        print("ok   a Zenodo DOI is verified against DataCite online")
         cases["wrong year"] = lambda p: p["crossref"].update(year=1999)
         cases["wrong author"] = lambda p: p["crossref"].update(authors=["Someone Else"])
         cases["unknown DOI"] = lambda p: p.update(doi="10.9999/does-not-exist-stabileo")

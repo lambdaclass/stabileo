@@ -14,6 +14,15 @@ export function declare(name: string, members: Members, data: PhysicalData): num
   return modelStore.addGroup(name, PHYSICAL_GROUP_KIND, members, { origin: 'user', data: data as unknown as Record<string, unknown> });
 }
 
+/** Merge `patch` into a group's data; a key given as undefined is taken out. */
+export function patchGroupData(id: number, patch: Record<string, unknown>): void {
+  const g = modelStore.model.groups.get(id);
+  if (!g) return;
+  const next: Record<string, unknown> = { ...(g.data ?? {}), ...patch };
+  for (const [k, v] of Object.entries(patch)) if (v === undefined) delete next[k];
+  modelStore.setGroupData(id, next);
+}
+
 /** Names after the highest the model already has with that prefix. */
 export const nextName = (prefix: string) => {
   let n = 0;

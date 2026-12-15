@@ -47,7 +47,7 @@ describe('results versions from the order changes reach main', { timeout: 60_000
     expect(versions(r)).toEqual({ 'old-29': 29, 'old-1': 1 });
   });
 
-  it('publishes Italian notices for existing entries without editing their released sources', () => {
+  it('publishes Italian and Dutch notices for existing entries without editing their released sources', () => {
     const { root, git, write, commit, fragment } = repo();
     const english = { title: { en: 'Title' }, explanation: { en: 'Explanation' } };
     fragment('existing', english);
@@ -56,14 +56,30 @@ describe('results versions from the order changes reach main', { timeout: 60_000
     write('web/src/lib/provenance/result-change-translations/it.json', {
       existing: { title: 'Titolo', explanation: 'Spiegazione' },
     });
+    write('web/src/lib/provenance/result-change-translations/nl.json', {
+      existing: { title: 'Titel', explanation: 'Toelichting' },
+    });
     commit('translate the existing notice');
-    const localized = { title: { en: 'Title', it: 'Titolo' }, explanation: { en: 'Explanation', it: 'Spiegazione' } };
+    const localized = { title: { en: 'Title', it: 'Titolo', nl: 'Titel' }, explanation: { en: 'Explanation', it: 'Spiegazione', nl: 'Toelichting' } };
     const current = readRegistry(root).changes.find(change => change.id === 'existing');
     expect(current).toMatchObject(localized);
     expect(readRegistryAt('HEAD', root)!.changes).toContainEqual(current);
     expect(readRegistryAt('HEAD~1', root)!.changes.find(change => change.id === 'existing')!.title).toEqual(english.title);
     expectSourceBytes(root, source);
     expect(Buffer.from(git('show', `HEAD:${DIR}/existing.json`))).toEqual(source);
+  });
+
+  it.each(['title', 'explanation', 'unknown'])('refuses an overlay for an existing %s or an unknown ID', field => {
+    const { root, write, fragment, commit } = repo();
+    const base = { title: { en: 'Title' }, explanation: { en: 'Body' } };
+    fragment('existing', field === 'unknown' ? base : { ...base, [field]: { en: 'Published', nl: 'Eerder gepubliceerd' } });
+    write('web/src/lib/provenance/result-change-translations/nl.json', {
+      [field === 'unknown' ? 'missing' : 'existing']: { title: 'Titel', explanation: 'Toelichting' },
+    });
+    commit('attempt to overlay a published field');
+    for (const load of [() => readRegistry(root), () => readRegistryAt('HEAD', root)]) {
+      expect(load).toThrow(/unknown or already translated change/);
+    }
   });
 
   it('numbers two changes made in parallel by the order they merge, and they never conflict', () => {
@@ -236,4 +252,13 @@ describe('results versions from the order changes reach main', { timeout: 60_000
     expect(readRegistryAt('HEAD~1', root)).toMatchObject({ currentResultsVersion: 29 });
     expect(readRegistryAt('HEAD~2', root)).toBeNull();
   });
+});
+
+it.each([
+  ['it', 'Rigenera W e Wa', 'sollecitazioni delle aste, le reazioni e gli spostamenti'],
+  ['nl', 'Genereer W en Wa opnieuw', 'staafkrachten, oplegreacties en verplaatsingen'],
+] as const)('known wrong result: #2613 — %s explains what to regenerate before rechecking wind', (locale, action, affected) => {
+  const notice = readRegistry().changes.find(change => change.id === 'wind-two-part-moments');
+  expect(notice?.explanation[locale]).toContain(action);
+  expect(notice?.explanation[locale]).toContain(affected);
 });

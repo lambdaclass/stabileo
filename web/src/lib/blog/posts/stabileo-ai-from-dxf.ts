@@ -5,6 +5,7 @@ export const stabileoAiFromDxf: Post = {
   "slug": "stabileo-ai-from-dxf",
   "date": "2026-12-03",
   "order": 21,
+  "cover": { "shot": "blog/covers/stabileo-ai-from-dxf" },
   "authors": [
     "Bautista Chesta"
   ],

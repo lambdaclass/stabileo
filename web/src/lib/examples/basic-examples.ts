@@ -1,4 +1,5 @@
-import { uiStore, modelStore, resultsStore, tabManager } from '../store';
+import { uiStore, modelStore, resultsStore } from '../store';
+import { fitRequest } from '../store/fit-request.svelte';
 import { trackUsage } from '../telemetry/usage';
 
 export interface BasicExample { id: string; nameKey: string; descKey: string }
@@ -38,19 +39,36 @@ export const EXAMPLES_3D: readonly BasicExample[] = [
   { id: '3d-nave-industrial', nameKey: 'ex.3d-nave-industrial', descKey: 'ex.3d-nave-industrial.desc' },
 ];
 
+/** Out of the gallery while it is curated; each stays loadable by id. */
+const HIDDEN_2D = new Set(['cantilever-point', 'bridge-moving-load', 'frame-cirsoc-dl', 'two-story-frame']);
+
+/** What the gallery and the start card offer, in their order: the three-storey building closes the plane list. */
+export const SHOWN_EXAMPLES_2D: readonly BasicExample[] = (() => {
+  const shown = EXAMPLES_2D.filter((e) => !HIDDEN_2D.has(e.id) && e.id !== 'building-3story-dlw');
+  const last = EXAMPLES_2D.find((e) => e.id === 'building-3story-dlw');
+  return last ? [...shown, last] : shown;
+})();
+
+/** PRO's simple shed, offered in Basic 3D in place of the industrial building, which stays loadable. */
+const SHED: BasicExample = { id: 'pro-simple-shed', nameKey: 'ex.pro-simple-shed', descKey: 'ex.pro-simple-shed.desc' };
+export const SHOWN_EXAMPLES_3D: readonly BasicExample[] = EXAMPLES_3D.map((e) => (e.id === '3d-nave-industrial' ? SHED : e));
+
+async function loadShed(): Promise<boolean> {
+  const { PRO_EXAMPLES } = await import('../data/pro-examples');
+  const ex = PRO_EXAMPLES.find((e) => e.id === SHED.id);
+  return ex ? ex.load() : false;
+}
+
 export async function loadBasicExample(id: string, to3D: boolean): Promise<boolean> {
   const want = to3D ? '3d' : '2d';
   if (uiStore.analysisMode !== want) uiStore.analysisMode = want;
-  if (!(await modelStore.loadExample(id))) return false;
+  if (!(await (id === SHED.id ? loadShed() : modelStore.loadExample(id)))) return false;
   trackUsage('example.open', { example: id, dim3: to3D });
   uiStore.hideNodeIds();
   resultsStore.clear();
   resultsStore.forgetView();
   resultsStore.clear3D();
-  const tab = tabManager.activeTabId, epoch = modelStore.loadEpoch;
-  setTimeout(() => {
-    if (tabManager.activeTabId === tab && modelStore.loadEpoch === epoch) window.dispatchEvent(new Event('stabileo-zoom-to-fit'));
-  }, 50);
+  fitRequest.afterLoad();
   return true;
 }
 
