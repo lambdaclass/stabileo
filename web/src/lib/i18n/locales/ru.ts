@@ -19239,6 +19239,19 @@ const ru: Translations = {
   "admin.audit.s.autoresearchRunPriority": "Установил приоритет Autoresearch для {problem} на {priority}",
   "admin.audit.s.autoresearchRunRequeue": "Повторно поставил в очередь запуск Autoresearch {preset} для {problem}",
   "common.moreInfo": "Подробнее",
+  "quickLoad.kind": "Тип нагрузки",
+  "quickLoad.kind.uniform": "Равномерная на стержень",
+  "quickLoad.kind.point": "Сосредоточенная на стержень",
+  "quickLoad.kind.node": "В узле",
+  "quickLoad.kind.area": "Площадная на плиту",
+  "quickLoad.direction": "Направление",
+  "quickLoad.gravity": "Гравитация",
+  "quickLoad.value": "Значение",
+  "quickLoad.downPositive": "положительно вниз",
+  "quickLoad.at": "Расстояние от I",
+  "quickLoad.apply": "Применить",
+  "quickLoad.moreKinds": "Другие типы нагрузок",
+  "quickLoad.simple": "Простой вид",
 };
 
 export default ru;

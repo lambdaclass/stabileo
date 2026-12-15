@@ -2,13 +2,14 @@
  * PRO › Loads: a load written by kind and target, its table, the case totals, and the operations
  * on loads and cases.
  */
-import { test, expect, loadModel } from './fixtures';
+import { test, expect, loadModel, detailedLoadCard } from './fixtures';
 import type { Page } from '@playwright/test';
 
 async function openLoads(page: Page) {
   await page.getByTestId('pr-stage-model').click();
   await page.getByTestId('pr-cmd-loads').click();
   await page.getByTestId('write-load').click();
+  await detailedLoadCard(page);
   await expect(page.getByTestId('write-load-form')).toBeVisible();
 }
 const loads = (page: Page) => page.evaluate(() => window.__stabileo.allLoads());

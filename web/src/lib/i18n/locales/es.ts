@@ -19674,5 +19674,18 @@ const es: Record<string, string> = {
   "admin.audit.s.autoresearchRunPriority": "Cambió la prioridad de Autoresearch en {problem} a {priority}",
   "admin.audit.s.autoresearchRunRequeue": "Reencoló la corrida de Autoresearch {preset} en {problem}",
   "common.moreInfo": "Más información",
+  "quickLoad.kind": "Tipo de carga",
+  "quickLoad.kind.uniform": "Uniforme en barra",
+  "quickLoad.kind.point": "Puntual en barra",
+  "quickLoad.kind.node": "En nodo",
+  "quickLoad.kind.area": "Superficie en losa",
+  "quickLoad.direction": "Dirección",
+  "quickLoad.gravity": "Gravedad",
+  "quickLoad.value": "Valor",
+  "quickLoad.downPositive": "positivo hacia abajo",
+  "quickLoad.at": "Distancia desde I",
+  "quickLoad.apply": "Aplicar",
+  "quickLoad.moreKinds": "Más tipos de carga",
+  "quickLoad.simple": "Vista simple",
 };
 export default es;

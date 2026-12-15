@@ -19522,6 +19522,19 @@ const fr: Translations = {
   "admin.audit.s.autoresearchRunPriority": "Priorité Autoresearch sur {problem} définie à {priority}",
   "admin.audit.s.autoresearchRunRequeue": "Exécution Autoresearch {preset} sur {problem} remise en file",
   "common.moreInfo": "Plus d’informations",
+  "quickLoad.kind": "Type de charge",
+  "quickLoad.kind.uniform": "Uniforme sur barre",
+  "quickLoad.kind.point": "Ponctuelle sur barre",
+  "quickLoad.kind.node": "Sur nœud",
+  "quickLoad.kind.area": "Surfacique sur dalle",
+  "quickLoad.direction": "Direction",
+  "quickLoad.gravity": "Gravité",
+  "quickLoad.value": "Valeur",
+  "quickLoad.downPositive": "positif vers le bas",
+  "quickLoad.at": "Distance depuis I",
+  "quickLoad.apply": "Appliquer",
+  "quickLoad.moreKinds": "Autres types de charge",
+  "quickLoad.simple": "Vue simple",
 };
 
 export default fr;

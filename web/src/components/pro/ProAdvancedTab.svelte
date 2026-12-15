@@ -511,16 +511,18 @@
   }
 
   let soMethod = $state<'pdelta' | 'corotational'>('pdelta');
-  const viewHelp = $derived(({
-    modal: axisNamesIn(t('adv.help.modal')),
-    harmonic: t('adv.help.harmonic'),
-    buckling: t('adv.help.buckling'),
-    secondOrder: t(soMethod === 'pdelta' ? 'proAnalysis.pdeltaHelp' : 'proAnalysis.corotHelp'),
-    pushover: t('proAnalysis.pushoverHelp'),
-    influenceLines: t('adv.help.influence'),
-    staged: t('adv.help.staged'),
-    movingLoads: gravityNameIn(t('moving.hint')),
-  } as Partial<Record<string, string>>)[view] ?? ''));
+  function helpFor(a: string): string {
+    if (a === 'modal') return axisNamesIn(t('adv.help.modal'));
+    if (a === 'harmonic') return t('adv.help.harmonic');
+    if (a === 'buckling') return t('adv.help.buckling');
+    if (a === 'secondOrder') return t(soMethod === 'pdelta' ? 'proAnalysis.pdeltaHelp' : 'proAnalysis.corotHelp');
+    if (a === 'pushover') return t('proAnalysis.pushoverHelp');
+    if (a === 'influenceLines') return t('adv.help.influence');
+    if (a === 'staged') return t('adv.help.staged');
+    if (a === 'movingLoads') return gravityNameIn(t('moving.hint'));
+    return '';
+  }
+  const viewHelp = $derived(helpFor(view));
   let nlMaxIter = $state(50);
   let nlTol = $state(1e-6);
   let nlIncrements = $state(10);

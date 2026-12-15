@@ -19262,6 +19262,19 @@ const zh: Translations = {
   "admin.audit.s.autoresearchRunPriority": "已将 {problem} 的自动研究优先级设为 {priority}",
   "admin.audit.s.autoresearchRunRequeue": "已将自动研究任务 {preset}（{problem}）重新加入队列",
   "common.moreInfo": "更多信息",
+  "quickLoad.kind": "荷载类型",
+  "quickLoad.kind.uniform": "杆件均布",
+  "quickLoad.kind.point": "杆件集中",
+  "quickLoad.kind.node": "节点",
+  "quickLoad.kind.area": "板面荷载",
+  "quickLoad.direction": "方向",
+  "quickLoad.gravity": "重力",
+  "quickLoad.value": "数值",
+  "quickLoad.downPositive": "向下为正",
+  "quickLoad.at": "距 I 端距离",
+  "quickLoad.apply": "应用",
+  "quickLoad.moreKinds": "更多荷载类型",
+  "quickLoad.simple": "简洁视图",
 };
 
 export default zh;

@@ -19237,6 +19237,19 @@ const ja: Translations = {
   'rcSheets.line.showMarks': "符号",
   'rcSheets.designHint': "シートはすべての部材の配筋を一括で設計するため、大きな建物では時間がかかります。指示するまで何も設計されません。",
   "common.moreInfo": "詳細情報",
+  "quickLoad.kind": "荷重の種類",
+  "quickLoad.kind.uniform": "部材に等分布",
+  "quickLoad.kind.point": "部材に集中",
+  "quickLoad.kind.node": "節点に",
+  "quickLoad.kind.area": "スラブに面荷重",
+  "quickLoad.direction": "方向",
+  "quickLoad.gravity": "重力",
+  "quickLoad.value": "値",
+  "quickLoad.downPositive": "下向き正",
+  "quickLoad.at": "I端からの距離",
+  "quickLoad.apply": "適用",
+  "quickLoad.moreKinds": "その他の荷重",
+  "quickLoad.simple": "シンプル表示",
 };
 
 export default ja;

@@ -19523,6 +19523,19 @@ const tr: Translations = {
   "admin.audit.s.autoresearchRunPriority": "{problem} için Autoresearch önceliği {priority} olarak ayarlandı",
   "admin.audit.s.autoresearchRunRequeue": "{problem} için Autoresearch {preset} görevi yeniden kuyruğa alındı",
   "common.moreInfo": "Daha fazla bilgi",
+  "quickLoad.kind": "Yük tipi",
+  "quickLoad.kind.uniform": "Çubukta yayılı",
+  "quickLoad.kind.point": "Çubukta tekil",
+  "quickLoad.kind.node": "Düğümde",
+  "quickLoad.kind.area": "Döşemede alan",
+  "quickLoad.direction": "Doğrultu",
+  "quickLoad.gravity": "Yerçekimi",
+  "quickLoad.value": "Değer",
+  "quickLoad.downPositive": "aşağı pozitif",
+  "quickLoad.at": "I'dan uzaklık",
+  "quickLoad.apply": "Uygula",
+  "quickLoad.moreKinds": "Diğer yük tipleri",
+  "quickLoad.simple": "Basit görünüm",
 };
 
 export default tr;

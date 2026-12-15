@@ -19237,6 +19237,19 @@ const pl: Translations = {
   'rcSheets.line.showMarks': "Pozycje",
   'rcSheets.designHint': "Arkusze wymiarują zbrojenie wszystkich prętów jednocześnie, co w dużym budynku trwa chwilę. Nic nie jest wymiarowane, dopóki o to nie poprosisz.",
   "common.moreInfo": "Więcej informacji",
+  "quickLoad.kind": "Rodzaj obciążenia",
+  "quickLoad.kind.uniform": "Równomierne na pręcie",
+  "quickLoad.kind.point": "Skupione na pręcie",
+  "quickLoad.kind.node": "W węźle",
+  "quickLoad.kind.area": "Powierzchniowe na płycie",
+  "quickLoad.direction": "Kierunek",
+  "quickLoad.gravity": "Grawitacja",
+  "quickLoad.value": "Wartość",
+  "quickLoad.downPositive": "dodatnie w dół",
+  "quickLoad.at": "Odległość od I",
+  "quickLoad.apply": "Zastosuj",
+  "quickLoad.moreKinds": "Więcej rodzajów obciążeń",
+  "quickLoad.simple": "Widok prosty",
 };
 
 export default pl;

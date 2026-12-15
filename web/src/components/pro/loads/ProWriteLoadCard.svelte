@@ -29,6 +29,7 @@
   import LoadSketch, { type SketchInput } from './LoadSketch.svelte';
   import { fmtQ, unitQ } from '../../../lib/store/display-units.svelte';
   import ProShellLoadForm from './ProShellLoadForm.svelte';
+  import { loadCardMode } from '../../../lib/store/load-card-mode.svelte';
   import { axesStore } from '../../../lib/axes/axes.svelte';
   import { reframeDraft } from '../../../lib/axes/reframe-draft';
   import { along, axesKey, axisName, modelAxisOf, userVec } from '../../../lib/axes/display';
@@ -401,6 +402,7 @@
   <div class="wl-actions">
     <button type="button" class="wl-add" onclick={add} data-testid="wl-add">{capitalized(tp('pro.addWhat', { what: t('pro.oneLoad') }))}</button>
     <span class="wl-count" class:warn={summary.warn} data-testid="load-target-count">{summary.text}</span>
+    <button type="button" class="wl-simple" onclick={() => (loadCardMode.detailed = false)} data-testid="wl-simple">{t('quickLoad.simple')}</button>
   </div>
 </div>
 
@@ -415,6 +417,10 @@
   .wl-add { flex: none; padding: 0.3rem 0.8rem; border: 1px solid var(--st-accent-fill); border-radius: var(--st-radius); background: var(--st-accent-fill); color: var(--st-text-on-accent); font: inherit; font-size: 0.72rem; cursor: pointer; }
   .wl-count { font-size: 0.66rem; color: var(--st-text-2); }
   .wl-count.warn { color: var(--st-warn); }
+  .wl-simple {
+    margin-left: auto; padding: 0; border: 0; background: none; color: var(--st-interactive);
+    font: inherit; font-size: 0.68rem; cursor: pointer; text-decoration: underline; text-underline-offset: 2px;
+  }
   /* The sketch stays beside the fields and gives way first (down to 150 px) when the panel is narrow. */
   /*
    * The fields under the case and the kind, set in from them; the sketch always to their right,

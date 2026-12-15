@@ -19237,6 +19237,19 @@ const vi: Translations = {
   'rcSheets.line.showMarks': "Ký hiệu",
   'rcSheets.designHint': "Bảng tính thiết kế cốt thép cho mọi thanh cùng lúc, việc này mất một lúc với công trình lớn. Không có gì được thiết kế cho đến khi bạn yêu cầu.",
   "common.moreInfo": "Thêm thông tin",
+  "quickLoad.kind": "Loại tải trọng",
+  "quickLoad.kind.uniform": "Phân bố đều trên thanh",
+  "quickLoad.kind.point": "Tập trung trên thanh",
+  "quickLoad.kind.node": "Tại nút",
+  "quickLoad.kind.area": "Diện tích trên sàn",
+  "quickLoad.direction": "Hướng",
+  "quickLoad.gravity": "Trọng lực",
+  "quickLoad.value": "Giá trị",
+  "quickLoad.downPositive": "dương hướng xuống",
+  "quickLoad.at": "Khoảng cách từ I",
+  "quickLoad.apply": "Áp dụng",
+  "quickLoad.moreKinds": "Các loại tải khác",
+  "quickLoad.simple": "Chế độ đơn giản",
 };
 
 export default vi;

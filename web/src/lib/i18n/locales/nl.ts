@@ -19240,6 +19240,19 @@ const nl: Translations = {
   "admin.audit.s.autoresearchRunPriority": "Autoresearch-prioriteit voor {problem} ingesteld op {priority}",
   "admin.audit.s.autoresearchRunRequeue": "Autoresearch-taak {preset} voor {problem} opnieuw in wachtrij gezet",
   "common.moreInfo": "Meer informatie",
+  "quickLoad.kind": "Belastingtype",
+  "quickLoad.kind.uniform": "Gelijkmatig op staaf",
+  "quickLoad.kind.point": "Puntlast op staaf",
+  "quickLoad.kind.node": "Op knoop",
+  "quickLoad.kind.area": "Vlaklast op plaat",
+  "quickLoad.direction": "Richting",
+  "quickLoad.gravity": "Zwaartekracht",
+  "quickLoad.value": "Waarde",
+  "quickLoad.downPositive": "positief naar beneden",
+  "quickLoad.at": "Afstand vanaf I",
+  "quickLoad.apply": "Toepassen",
+  "quickLoad.moreKinds": "Meer belastingtypen",
+  "quickLoad.simple": "Eenvoudige weergave",
 };
 
 export default nl;

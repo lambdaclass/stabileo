@@ -19237,6 +19237,19 @@ const id: Translations = {
   'rcSheets.line.showMarks': "Tanda",
   'rcSheets.designHint': "Lembar mendesain tulangan semua batang sekaligus, yang memerlukan waktu pada bangunan besar. Tidak ada yang didesain sampai Anda memintanya.",
   "common.moreInfo": "Informasi lebih lanjut",
+  "quickLoad.kind": "Jenis beban",
+  "quickLoad.kind.uniform": "Merata pada batang",
+  "quickLoad.kind.point": "Terpusat pada batang",
+  "quickLoad.kind.node": "Pada titik",
+  "quickLoad.kind.area": "Luas pada pelat",
+  "quickLoad.direction": "Arah",
+  "quickLoad.gravity": "Gravitasi",
+  "quickLoad.value": "Nilai",
+  "quickLoad.downPositive": "positif ke bawah",
+  "quickLoad.at": "Jarak dari I",
+  "quickLoad.apply": "Terapkan",
+  "quickLoad.moreKinds": "Jenis beban lainnya",
+  "quickLoad.simple": "Tampilan sederhana",
 };
 
 export default id;

@@ -19327,5 +19327,18 @@ const pt: Translations = {
   "admin.audit.s.autoresearchRunPriority": "Definiu prioridade do Autoresearch em {problem} para {priority}",
   "admin.audit.s.autoresearchRunRequeue": "Reenfileirou execução do Autoresearch {preset} em {problem}",
   "common.moreInfo": "Mais informações",
+  "quickLoad.kind": "Tipo de carga",
+  "quickLoad.kind.uniform": "Uniforme na barra",
+  "quickLoad.kind.point": "Pontual na barra",
+  "quickLoad.kind.node": "No nó",
+  "quickLoad.kind.area": "Superfície na laje",
+  "quickLoad.direction": "Direção",
+  "quickLoad.gravity": "Gravidade",
+  "quickLoad.value": "Valor",
+  "quickLoad.downPositive": "positivo para baixo",
+  "quickLoad.at": "Distância desde I",
+  "quickLoad.apply": "Aplicar",
+  "quickLoad.moreKinds": "Mais tipos de carga",
+  "quickLoad.simple": "Vista simples",
 };
 export default pt;

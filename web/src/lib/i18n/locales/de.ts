@@ -19522,6 +19522,19 @@ const de: Translations = {
   "admin.audit.s.autoresearchRunPriority": "Autoresearch-Priorität für {problem} auf {priority} gesetzt",
   "admin.audit.s.autoresearchRunRequeue": "Autoresearch-Lauf {preset} für {problem} erneut eingereiht",
   "common.moreInfo": "Weitere Informationen",
+  "quickLoad.kind": "Lastart",
+  "quickLoad.kind.uniform": "Gleichlast auf Stab",
+  "quickLoad.kind.point": "Einzellast auf Stab",
+  "quickLoad.kind.node": "Am Knoten",
+  "quickLoad.kind.area": "Flächenlast auf Platte",
+  "quickLoad.direction": "Richtung",
+  "quickLoad.gravity": "Schwerkraft",
+  "quickLoad.value": "Wert",
+  "quickLoad.downPositive": "positiv nach unten",
+  "quickLoad.at": "Abstand von I",
+  "quickLoad.apply": "Anwenden",
+  "quickLoad.moreKinds": "Weitere Lastarten",
+  "quickLoad.simple": "Einfache Ansicht",
 };
 
 export default de;

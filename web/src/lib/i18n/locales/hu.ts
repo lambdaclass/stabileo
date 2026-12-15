@@ -19238,6 +19238,19 @@ const hu: Translations = {
   "admin.audit.s.autoresearchRunPriority": "Az Autoresearch prioritását {priority} értékre állította ({problem})",
   "admin.audit.s.autoresearchRunRequeue": "Újra sorba állította az Autoresearch {preset} futtatását ({problem})",
   "common.moreInfo": "További információ",
+  "quickLoad.kind": "Teher típusa",
+  "quickLoad.kind.uniform": "Megoszló a rúdon",
+  "quickLoad.kind.point": "Koncentrált a rúdon",
+  "quickLoad.kind.node": "Csomóponton",
+  "quickLoad.kind.area": "Felületi a lemezen",
+  "quickLoad.direction": "Irány",
+  "quickLoad.gravity": "Gravitáció",
+  "quickLoad.value": "Érték",
+  "quickLoad.downPositive": "lefelé pozitív",
+  "quickLoad.at": "Távolság I-től",
+  "quickLoad.apply": "Alkalmaz",
+  "quickLoad.moreKinds": "További tehertípusok",
+  "quickLoad.simple": "Egyszerű nézet",
 };
 
 export default hu;

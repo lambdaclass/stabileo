@@ -4043,6 +4043,19 @@ const ar: Translations = {
   "exam.mine.scoreValue": "{correct} من {total}",
   "exam.mine.detail": "التفاصيل",
   "common.moreInfo": "مزيد من المعلومات",
+  "quickLoad.kind": "نوع الحمل",
+  "quickLoad.kind.uniform": "منتظم على العضو",
+  "quickLoad.kind.point": "مركز على العضو",
+  "quickLoad.kind.node": "على العقدة",
+  "quickLoad.kind.area": "سطحي على البلاطة",
+  "quickLoad.direction": "الاتجاه",
+  "quickLoad.gravity": "الجاذبية",
+  "quickLoad.value": "القيمة",
+  "quickLoad.downPositive": "موجب للأسفل",
+  "quickLoad.at": "المسافة من I",
+  "quickLoad.apply": "تطبيق",
+  "quickLoad.moreKinds": "أنواع أحمال أخرى",
+  "quickLoad.simple": "عرض مبسط",
 } as const satisfies Record<string, string>;
 
 export default ar;

@@ -2,6 +2,8 @@
   import InfoTip from '../InfoTip.svelte';
   import { watchFloorLoadRequest } from '../../lib/store/selected-floor-load';
   import ProWriteLoadCard from './loads/ProWriteLoadCard.svelte';
+  import ProQuickLoadCard from './loads/ProQuickLoadCard.svelte';
+  import { loadCardMode } from '../../lib/store/load-card-mode.svelte';
   import ProLoadTables from './loads/ProLoadTables.svelte';
   import ProLoadCases from './ProLoadCases.svelte';
   import ProCombinationsList from './ProCombinationsList.svelte';
@@ -161,7 +163,7 @@
   {#if drawState.writing === 'load'}
   <div class="pro-addload-section">
   <WriteCard title={capitalized(tp('pro.addWhat', { what: t('pro.oneLoad') }))} testid="write-load-card">
-  <ProWriteLoadCard />
+  {#if loadCardMode.detailed}<ProWriteLoadCard />{:else}<ProQuickLoadCard />{/if}
   </WriteCard>
   </div>
   {/if}

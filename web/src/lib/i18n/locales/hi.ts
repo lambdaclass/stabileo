@@ -4057,5 +4057,18 @@ const hi: Translations = {
   "exam.mine.scoreValue": "{total} में से {correct}",
   "exam.mine.detail": "विवरण",
   "common.moreInfo": "अधिक जानकारी",
+  "quickLoad.kind": "भार का प्रकार",
+  "quickLoad.kind.uniform": "सदस्य पर समान",
+  "quickLoad.kind.point": "सदस्य पर बिंदु",
+  "quickLoad.kind.node": "नोड पर",
+  "quickLoad.kind.area": "स्लैब पर क्षेत्र",
+  "quickLoad.direction": "दिशा",
+  "quickLoad.gravity": "गुरुत्व",
+  "quickLoad.value": "मान",
+  "quickLoad.downPositive": "नीचे की ओर धनात्मक",
+  "quickLoad.at": "I से दूरी",
+  "quickLoad.apply": "लागू करें",
+  "quickLoad.moreKinds": "अन्य भार प्रकार",
+  "quickLoad.simple": "सरल दृश्य",
 };
 export default hi;

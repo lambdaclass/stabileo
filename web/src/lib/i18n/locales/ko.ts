@@ -19237,6 +19237,19 @@ const ko: Translations = {
   'rcSheets.line.showMarks': "마크",
   'rcSheets.designHint': "시트는 모든 부재의 배근을 한꺼번에 설계하므로 큰 건물에서는 시간이 걸립니다. 요청하기 전에는 아무것도 설계하지 않습니다.",
   "common.moreInfo": "자세한 정보",
+  "quickLoad.kind": "하중 종류",
+  "quickLoad.kind.uniform": "부재 등분포",
+  "quickLoad.kind.point": "부재 집중",
+  "quickLoad.kind.node": "절점",
+  "quickLoad.kind.area": "슬래브 면하중",
+  "quickLoad.direction": "방향",
+  "quickLoad.gravity": "중력",
+  "quickLoad.value": "값",
+  "quickLoad.downPositive": "아래 방향 양수",
+  "quickLoad.at": "I로부터 거리",
+  "quickLoad.apply": "적용",
+  "quickLoad.moreKinds": "다른 하중 종류",
+  "quickLoad.simple": "간단히 보기",
 };
 
 export default ko;

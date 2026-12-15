@@ -19685,5 +19685,18 @@ const en: Record<string, string> = {
   "admin.audit.s.autoresearchRunPriority": "Set Autoresearch priority on {problem} to {priority}",
   "admin.audit.s.autoresearchRunRequeue": "Requeued Autoresearch run {preset} on {problem}",
   "common.moreInfo": "More information",
+  "quickLoad.kind": "Load type",
+  "quickLoad.kind.uniform": "Uniform on member",
+  "quickLoad.kind.point": "Point on member",
+  "quickLoad.kind.node": "On node",
+  "quickLoad.kind.area": "Area on slab",
+  "quickLoad.direction": "Direction",
+  "quickLoad.gravity": "Gravity",
+  "quickLoad.value": "Value",
+  "quickLoad.downPositive": "positive downward",
+  "quickLoad.at": "Distance from I",
+  "quickLoad.apply": "Apply",
+  "quickLoad.moreKinds": "More load types",
+  "quickLoad.simple": "Simple view",
 };
 export default en;
