@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   /**
    * The steel sheets' place in the side panel, laid out as the RC sheets': the code, where the check
    * stands, each family with how many of its pieces fail, the order, the way into the sheets and the
@@ -43,8 +44,7 @@
 
 <div class="ssp" data-testid="steel-sheets-panel">
   <div data-testid="steel-testing-notice"><RcTestingNotice /></div>
-  <div class="ssp-code"><SteelCodePicker /></div>
-  <p class="ssp-intro">{t('steelSheet.lede')}</p>
+  <div class="ssp-code"><SteelCodePicker /><InfoTip text={t('steelSheet.lede')} /></div>
   {#if !open}<SteelSheetProgress />{/if}
   <SteelLeftOut />
   {#if steelSheets.error}<p class="ssp-err" role="alert" data-testid="steel-sheet-error">{t(steelSheets.error)}</p>{/if}

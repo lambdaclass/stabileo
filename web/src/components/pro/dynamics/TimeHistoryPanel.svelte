@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   import { userComponent, axisName } from '../../../lib/axes/display';
   import { modelAxisText } from '../../../lib/axes/typed-frame';
   import { knownIssueResultDisposition } from '../../../lib/engine/known-issues';
@@ -175,15 +176,13 @@
   <div class="adv-form">
     <label class="adv-label">dt (s): <input type="number" class="adv-num" bind:value={spec.dt} min={0.001} max={1} step={0.001} /></label>
     <label class="adv-label">{t('pro.th.steps')}: <input type="number" class="adv-num adv-num-wide" bind:value={spec.nSteps} min={1} max={20000} data-testid="th-steps" /></label>
-    <label class="adv-label">&#x03BE;: <input type="number" class="adv-num" bind:value={spec.damping} min={0} max={1} step={0.01} /></label>
+    <label class="adv-label"><span>&#x03BE;:<InfoTip text={`${t('pro.th.dampingNote')} ${t('pro.th.savedWithProject')}`} /></span><input type="number" class="adv-num" bind:value={spec.damping} min={0} max={1} step={0.01} /></label>
     <label class="adv-label">{t('pro.th.method')}: <select class="adv-sel" bind:value={spec.method}><option value="newmark">Newmark</option><option value="hht">HHT-&#x03B1;</option></select></label>
     {#if spec.method === 'hht'}
       <label class="adv-label">&#x03B1;: <input type="number" class="adv-num" bind:value={spec.alpha} min={HHT_ALPHA_RANGE.min} max={HHT_ALPHA_RANGE.max} step={0.01} data-testid="th-alpha" /></label>
     {/if}
     <button class="adv-link" onclick={fitStepsToRecords}>{t('pro.th.fitSteps')}</button>
   </div>
-  <div class="adv-hint">{t('pro.th.dampingNote')}</div>
-  <div class="adv-hint">{t('pro.th.savedWithProject')}</div>
 
   {#each ['x', 'y', 'z'] as const as d (d)}
     <GroundMotionRow dir={d} bind:g={spec.ground[d]} dt={spec.dt} nSteps={spec.nSteps} {spectrumSa} />

@@ -74,10 +74,8 @@
       </select></label>
   </div>
   <label class="pk-check"><input type="checkbox" checked={v.regular} onchange={(e) => set({ regular: e.currentTarget.checked })} data-testid="tr-regular" />{t('loads.tr.seismic.regular')}</label>
-  <p class="pk-hint" data-testid="tr-ecc">{t('loads.tr.seismic.eccentricity')}</p>
-  <p class="pk-hint" data-testid="tr-ortho">{t('loads.tr.seismic.orthogonal')}</p>
   <div class="pk-row">
-    <span class="pk-label">{t('loads.tr.directions')}</span>
+    <span class="pk-label">{t('loads.tr.directions')}<InfoTip text={`${t('loads.tr.seismic.eccentricity')}. ${t('loads.tr.seismic.orthogonal')}`} /></span>
     <label class="pk-check"><input type="checkbox" checked={dirs.x} onchange={(e) => set({ directions: { ...dirs, x: e.currentTarget.checked } })} data-testid="tr-seismic-x" />X</label>
     <label class="pk-check"><input type="checkbox" checked={dirs.y} onchange={(e) => set({ directions: { ...dirs, y: e.currentTarget.checked } })} data-testid="tr-seismic-y" />Y</label>
   </div>

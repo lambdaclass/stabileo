@@ -94,7 +94,6 @@
 </script>
 
 <div class="adv-panel" data-testid="staged-panel">
-  <p class="adv-hint" data-testid="staged-engine-note">{t('adv.stagedNote')}</p>
   <div class="adv-row">
     <button class="adv-btn-sm" onclick={addStage} data-testid="stage-add">{t('pro.addStage')}</button>
     {#if hasPhases}<button class="adv-btn-sm" onclick={fromPhases} data-testid="stages-from-phases">{t('site.ui.stagesFromPhases')}</button>{/if}

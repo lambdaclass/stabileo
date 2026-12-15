@@ -318,8 +318,7 @@
   </section>
 
   <section class="pk-card" data-testid="ep-taper">
-    <h4 class="pk-heading">{t('edit.taperTitle')}</h4>
-    <p class="ep-note">{t('edit.taperNote')}</p>
+    <h4 class="pk-heading">{t('edit.taperTitle')}<InfoTip text={t('edit.taperNote')} /></h4>
     <div class="pk-row ep-row">
       {#each ['hI', 'hJ', 'b', 'tf', 'tw'] as k (k)}
         <label>{k}<input type="number" min="1" step="1" value={taper[k as 'hI']} data-testid="ep-taper-{k}"

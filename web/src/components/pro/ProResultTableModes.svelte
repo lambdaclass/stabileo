@@ -6,6 +6,7 @@
 </script>
 
 <script lang="ts">
+  import InfoTip from '../InfoTip.svelte';
   import { axesStore } from '../../lib/axes/axes.svelte';
   import { resultCaseName } from '../../lib/engine/settlement-case';
   import { engineGuarded } from '../../lib/store/engine-action';
@@ -32,7 +33,7 @@
   } from '../../lib/engine/result-tables';
   import { fmtQ, unitQ, toQ } from '../../lib/store/display-units.svelte';
 
-  let { kind, mode = $bindable('current') }: { kind: TableKind; mode?: TableMode } = $props();
+  let { kind, mode = $bindable('current'), hint }: { kind: TableKind; mode?: TableMode; hint?: string } = $props();
 
   /** Rows drawn at most; the exports always carry every row. */
   const ROW_CAP = 2000;
@@ -164,6 +165,7 @@
       onclick={() => (mode = m)} data-testid="tm-{kind}-{m}">{t(`tables.mode.${m}`)}</button>
   {/each}
   </div>
+  {#if hint}<InfoTip text={hint} testid="tm-{kind}-hint" />{/if}
   {#if canExport}
     <button class="pk-btn tm-csv" onclick={csv} data-testid="tm-csv">CSV</button>
     <button class="pk-btn tm-csv" onclick={xlsx} data-testid="tm-xlsx">Excel</button>

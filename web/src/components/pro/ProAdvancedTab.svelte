@@ -518,7 +518,7 @@
     if (a === 'secondOrder') return t(soMethod === 'pdelta' ? 'proAnalysis.pdeltaHelp' : 'proAnalysis.corotHelp');
     if (a === 'pushover') return t('proAnalysis.pushoverHelp');
     if (a === 'influenceLines') return t('adv.help.influence');
-    if (a === 'staged') return t('adv.help.staged');
+    if (a === 'staged') return `${t('adv.help.staged')} ${t('adv.stagedNote')}`;
     if (a === 'movingLoads') return gravityNameIn(t('moving.hint'));
     return '';
   }

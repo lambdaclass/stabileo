@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   /** What to draw to scale, on which sheet and in which files; the drawings themselves are `rc-sheets/plans`. */
   import { t, tp, tpn } from '../../../lib/i18n';
   import { uiStore } from '../../../lib/store';
@@ -87,9 +88,9 @@
         <span class="rcp-k">{t('rcSheets.plans.formats')}</span>
         <label><input type="checkbox" bind:checked={dxf} data-testid="rc-plans-dxf" /> DXF</label>
         <label><input type="checkbox" bind:checked={pdf} data-testid="rc-plans-pdf" /> PDF</label>
+        <InfoTip text={t('rcSheets.plans.note')} />
       </div>
     </div>
-    <p class="rcp-note">{t('rcSheets.plans.note')}</p>
     {#if stale}<p class="rcp-note bad" role="alert" data-testid="rc-plans-stale">{t('rcSheets.plans.stale')}</p>{/if}
     <RcExportLog />
     {#if refused.length}<p class="rcp-note bad" role="alert" data-testid="rc-plans-refused">{tp('rcSheets.plans.refused', { names: refused.join(', ') })}</p>{/if}

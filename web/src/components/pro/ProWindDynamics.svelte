@@ -56,7 +56,7 @@
 </script>
 
 <div class="wd" data-testid="wind-dynamics">
-  <div class="wd-title">{t('autoLoad.windDyn.title')}</div>
+  <div class="wd-title">{t('autoLoad.windDyn.title')}<InfoTip text={t('autoLoad.windDyn.alongOnly')} testid="wind-along-only" /></div>
   {#if lowRise}
     <p class="wd-hint" data-testid="wind-low-rise">{t('autoLoad.windDyn.lowRise')}</p>
   {:else}
@@ -138,7 +138,6 @@
       {/each}
     </ul>
   {/if}
-  <p class="wd-hint" data-testid="wind-along-only">{t('autoLoad.windDyn.alongOnly')}</p>
 </div>
 
 <style>

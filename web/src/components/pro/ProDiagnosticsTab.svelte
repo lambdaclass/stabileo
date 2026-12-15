@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../InfoTip.svelte';
   import { frameSelection } from '../../lib/pro/design-navigation';
   import { modelStore, resultsStore, uiStore } from '../../lib/store';
   import { t, i18n } from '../../lib/i18n';
@@ -246,9 +247,8 @@
           ? diagnosticsWarning.dismiss()
           : diagnosticsWarning.restore())}
       />
-      <span>{t('pro.diagHideLabel')}</span>
+      <span>{t('pro.diagHideLabel')}<InfoTip text={t('pro.diagHideScope')} /></span>
     </label>
-    <p class="diag-notify-scope">{t('pro.diagHideScope')}</p>
     <!--
       What the diagnostics currently AMOUNT to, in words. The four categories the chip must
       never blur together: no model at all, a model missing inputs, blocking errors — and,
@@ -411,10 +411,6 @@
   }
   .diag-notify-toggle input:disabled + span { color: var(--st-text-3); cursor: not-allowed; }
   .diag-notify-toggle input:focus-visible { outline: 2px solid var(--st-focus); outline-offset: 2px; }
-  .diag-notify-scope {
-    margin: 0.35rem 0 0;
-    font-size: 0.7rem; line-height: 1.45; color: var(--st-text-2);
-  }
   .diag-notify-kind {
     margin: 0.4rem 0 0;
     font-size: 0.72rem; color: var(--st-text-2);

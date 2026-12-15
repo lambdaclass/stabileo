@@ -869,9 +869,7 @@
       {/if}
 
       {#if resSection === 'forces'}
-        <ProResultTableModes kind="forces" bind:mode={tableModes.forces} />
-        <!-- The same end can read +M here and −M on a diagram label: say why, rather than leave it. -->
-        <p class="pro-res-hint" data-testid="forces-sign-hint">{t('pro.forcesSignHint')}</p>
+        <ProResultTableModes kind="forces" bind:mode={tableModes.forces} hint={t('pro.forcesSignHint')} />
         {#if tableModes.forces === 'current'}
         <div class="pro-res-table-wrap">
           <table class="pro-res-table">
