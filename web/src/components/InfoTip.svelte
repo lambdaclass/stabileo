@@ -135,43 +135,46 @@
 {/if}
 
 <style>
-  .info-tip {
+  /* Doubled class: panels style their own `button`s, and a padding or a fill of theirs would
+     overflow or repaint the mark. */
+  .info-tip.info-tip {
     position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     flex: none;
-    width: 16px;
-    height: 16px;
-    margin: 0 0 0 3px;
+    box-sizing: border-box;
+    width: 18px;
+    height: 18px;
+    min-width: 0;
+    min-height: 0;
+    margin: 0 0 0 2px;
     padding: 0;
-    border: 0;
+    border: 1px solid transparent;
     border-radius: 50%;
     background: none;
+    box-shadow: none;
     color: var(--st-text-3);
     vertical-align: middle;
     cursor: help;
     line-height: 1;
     font: inherit;
     text-transform: none;
+    overflow: visible;
   }
-  .info-tip::before {
-    content: '';
-    position: absolute;
-    inset: -6px;
-  }
-  .info-tip:hover,
-  .info-tip.on,
-  .info-tip:focus-visible {
+  .info-tip.info-tip:hover,
+  .info-tip.info-tip.on,
+  .info-tip.info-tip:focus-visible {
     color: var(--st-text);
+    border-color: var(--st-hair-strong);
   }
-  .info-tip:focus-visible {
+  .info-tip.info-tip:focus-visible {
     outline: 2px solid var(--st-interactive, currentColor);
     outline-offset: 1px;
   }
   @media (pointer: coarse) {
-    .info-tip { position: static; width: 24px; height: 44px; margin: -14px -4px -14px -1px; }
-    .info-tip::before { content: none; }
+    .info-tip.info-tip { position: static; width: 24px; height: 44px; margin: -13px -3px -13px 0; }
+    .info-tip.info-tip.on { border-color: transparent; }
     .info-tip svg { width: 15px; height: 15px; }
   }
 
