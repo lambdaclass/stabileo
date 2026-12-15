@@ -1,0 +1,1 @@
+self.onmessage=async t=>{try{const a=await import(t.data.url);await a.default(),self.postMessage({layout:JSON.parse(a.recompute(t.data.unitWeight)),unitWeight:t.data.unitWeight})}catch{self.postMessage({error:!0})}};

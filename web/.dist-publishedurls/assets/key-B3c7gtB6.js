@@ -1,0 +1,1 @@
+import{ai as c,aj as i,an as t}from"./index-C_nlm9PP.js";const f=Symbol("NaN");function y(e,n,r){var o=new t(e),s=!c();i(()=>{var a=n();a!==a&&(a=f),s&&a!==null&&typeof a=="object"&&(a={}),o.ensure(a,r)})}export{y as k};

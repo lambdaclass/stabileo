@@ -1775,6 +1775,8 @@
       {:else if eduStore.isHandout}
         <span class="handout-title" data-testid="edu-handout-title">{eduStore.exercise?.title ?? (eduStore.pending && previewText(eduStore.pending.title, eduStore.pending.params))}</span>
       {:else if uiStore.isMobile}
+        <span class="msm">
+        <span class="msm-face" aria-hidden="true">{uiStore.appMode === 'educativo' ? t('app.modeEdu') : uiStore.appMode === 'pro' ? 'PRO' : uiStore.is3DWorkspace ? '3D' : '2D'}</span>
         <select
           class="mode-select-mobile"
           value={uiStore.appMode === 'educativo' ? 'educativo' : workspace}
@@ -1801,6 +1803,7 @@
             <option value="educativo">{t('app.modeEdu')} ({t('app.betaBadge')})</option>
           {/if}
         </select>
+        </span>
       {:else if uiStore.appMode === 'educativo'}
         <div class="mode-toggle" data-tour="mode-toggle">
           <button onclick={() => switchAppMode('basico')}>{t('app.modeBasic')}</button>
@@ -4073,6 +4076,21 @@
   */
 
   /* ─── Mobile mode selector ─── */
+  .msm { position: relative; display: inline-flex; flex: none; }
+  .msm > .mode-select-mobile { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+  .msm-face {
+    padding: 5px 24px 5px 8px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--st-text);
+    background: var(--st-surface-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%234ecdc4'/%3E%3C/svg%3E") no-repeat right 8px center;
+    border: 1px solid var(--st-hair-strong);
+    border-radius: 6px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.3), inset 0 1px 0 color-mix(in srgb, var(--st-text) 5%, transparent);
+    white-space: nowrap;
+  }
+  .msm:focus-within .msm-face { border-color: var(--st-interactive); box-shadow: 0 0 0 2px color-mix(in srgb, var(--st-value) 25%, transparent); }
   .mode-select-mobile {
     padding: 5px 24px 5px 8px;
     font-size: 0.75rem;
@@ -4527,7 +4545,7 @@
     .app-header { gap: 0.125rem; }
     .header-actions { gap: 0.125rem; }
     .logo { gap: 0; }
-    .mode-select-mobile { padding-left: 6px; padding-right: 19px; background-position: right 6px center; }
+    .mode-select-mobile, .msm-face { padding-left: 6px; padding-right: 19px; background-position: right 6px center; }
   }
 
   /*
