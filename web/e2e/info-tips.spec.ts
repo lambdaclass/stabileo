@@ -32,6 +32,7 @@ test.describe('@smoke explanations behind the info mark', () => {
 
   test('on a phone: a tap opens it inside the screen, one at a time, and a tap elsewhere closes it', async ({ pro: page }) => {
     await page.setViewportSize({ width: 360, height: 760 });
+    await page.evaluate(() => window.__stabileoActions.openProTab('nodes'));
     await loadModel(page, 'rc-qa-diagnostic');
     await page.getByTestId('pmt-stage-model').click();
     await page.evaluate(() => window.__stabileoActions.openProTab('loads'));
