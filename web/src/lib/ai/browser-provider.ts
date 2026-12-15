@@ -279,6 +279,12 @@ function toBuildResponse(outcome: ToolOutcome, raw: string, meta: ReviewMeta): B
   if (outcome.kind === 'compare') {
     return { snapshot: null, compare: outcome.compare, message: outcome.message, rawAiResponse: raw, meta };
   }
+  if (outcome.kind === 'system') {
+    return { snapshot: null, system: outcome.spec, message: outcome.message, changeSummary: outcome.changeSummary, rawAiResponse: raw, meta };
+  }
+  if (outcome.kind === 'brief') {
+    return { snapshot: null, brief: outcome.brief, message: outcome.message, rawAiResponse: raw, meta };
+  }
   if (outcome.kind === 'bridge') {
     return { snapshot: null, bridge: outcome.spec, message: outcome.message, changeSummary: outcome.changeSummary, rawAiResponse: raw, meta };
   }

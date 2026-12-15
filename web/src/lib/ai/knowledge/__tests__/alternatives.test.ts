@@ -1,0 +1,135 @@
+import { describe, expect, it } from 'vitest';
+import '../../../store/index';
+import { uiStore } from '../../../store';
+import { modelStore } from '../../../store/model.svelte';
+import { historyStore } from '../../../store/history.svelte';
+import { parseBrief } from '../brief';
+import { asCompareSpec, estimateSeconds, knowledgeFor, optimizeAlternatives, plainAlternative, rankResults, rankedDigest } from '../alternatives';
+import { runComparison, type OptionResult } from '../../../review/compare-run';
+import { placeGenerated } from '../../generated-place';
+import { runGlobalSolve } from '../../../engine/live-calc';
+import { verdictGroups } from '../../../review/group-jobs';
+import { catalogueProfileOf } from '../../../store/steel-optimise.svelte';
+
+const truss = parseBrief({ kind: 'truss', span_m: 12, spacing_m: 6, live_load: 0.5, dead_load: 0.35, interpretation: 'x' });
+
+describe('knowledge for a brief', () => {
+  it('reads a brief, with defaults for what it leaves out', () => {
+    expect(parseBrief({ kind: 'shed', span_m: 20, length_m: 40 })).toMatchObject({ kind: 'shed', spanM: 20, lengthM: 40, clearHeightM: 6, liveKnM2: 0.96, deadKnM2: 0.25, deflection: 300, objective: 'weight' });
+    expect(() => parseBrief({ kind: 'bridge', span_m: 20 })).toThrow(/kind/);
+    expect(() => parseBrief({ kind: 'truss', span_m: 500 })).toThrow(/span_m/);
+  });
+
+  it('inside the atlas, builds the lightest typologies the app has at their best depth, with the atlas profiles', () => {
+    const k = knowledgeFor(truss);
+    expect(k.atlas.inDomain).toBe(true);
+    expect(k.alternatives.length).toBeGreaterThanOrEqual(2);
+    expect(k.alternatives.length).toBeLessThanOrEqual(3);
+    for (const a of k.alternatives) {
+      expect(a.source).toBe('atlas');
+      expect(a.spec.generator).toBe('truss');
+      const p = a.spec.params as { kind: string; webPattern: string; depthM: number };
+      expect(p.kind).toBe('pratt');
+      expect(p.depthM).toBeCloseTo(12 / a.atlas!.spanOverDepth, 2);
+      expect(a.spec.profiles.chord).toBe(a.atlas!.profiles.topChord);
+      expect(a.spec.profilesGiven).toEqual([]);
+    }
+  });
+
+  it('outside it (a shed with wind and earthquake, or a span it does not cover), builds options from the rules and says why', () => {
+    const shed = parseBrief({ kind: 'shed', span_m: 20, length_m: 30, site: { place: 'Rosario, Santa Fe', wind_speed_m_s: 50, seismic_zone: 1 } });
+    const k = knowledgeFor(shed);
+    expect(k.atlas.inDomain).toBe(false);
+    expect(!k.atlas.inDomain && k.atlas.reasons.join(' ')).toMatch(/no roof suction/);
+    expect(k.alternatives.map((a) => a.label)).toEqual(['Pratt, trapezoidal', 'Pratt, flat L/12', 'Solid-web portal']);
+    expect(k.alternatives.every((a) => a.source === 'rules' && a.rules.length > 0)).toBe(true);
+    expect(k.alternatives[0]!.spec.site?.place).toBe('Rosario, Santa Fe');
+    expect((k.alternatives[0]!.spec.params as { bayM: number; frames: number }).bayM).toBe(5);
+    const long = knowledgeFor(parseBrief({ kind: 'truss', span_m: 60 }));
+    expect(long.atlas.inDomain).toBe(false);
+    expect(long.alternatives.map((a) => a.label)).toEqual(['Pratt, trapezoidal', 'Pratt, flat L/12']);
+  });
+
+  it('optimizing tries the first option across its 5 % band, or a shed at other frame spacings', () => {
+    const k = knowledgeFor(truss);
+    const band = k.alternatives[0]!.atlas!.band;
+    const opt = optimizeAlternatives(truss, k);
+    expect(opt.map((a) => (a.spec.params as { depthM: number }).depthM)).toEqual([...new Set([band[0], k.alternatives[0]!.atlas!.spanOverDepth, band[1]])].map((r) => Math.round((12 / r) * 100) / 100));
+    const shed = parseBrief({ kind: 'shed', span_m: 20, length_m: 30, site: { place: 'Rosario', wind_speed_m_s: 50, seismic_zone: 1 } });
+    const spacings = optimizeAlternatives(shed, knowledgeFor(shed)).map((a) => (a.spec.params as { bayM: number }).bayM);
+    expect(spacings.length).toBeGreaterThanOrEqual(2);
+    expect(new Set(spacings).size).toBe(spacings.length);
+    expect(opt[0]!.call.name).toBe('create_roof_truss');
+    expect(opt[0]!.call.input.profiles).toBeTruthy();
+  });
+
+  it('with a known suction, reads its own scenario; bracing only at supports and a transport limit are warned of', () => {
+    const k = knowledgeFor(parseBrief({ kind: 'truss', span_m: 24, spacing_m: 6, live_load: 1, dead_load: 0.35, wind_suction_kn_m2: 1.2, bottom_chord_bracing: 'supports', max_depth_m: 1.5 }));
+    expect(k.atlas.inDomain).toBe(true);
+    expect(k.warnings).toEqual(['steel.truss.bottom.bracing', 'steel.truss.suction.typology', 'steel.truss.transport.depth']);
+    for (const a of k.alternatives) expect((a.spec.params as { depthM: number }).depthM).toBeLessThanOrEqual(1.5);
+    const rules = knowledgeFor(parseBrief({ kind: 'truss', span_m: 24, wind_suction_kn_m2: 1.2, spacing_m: 7 }));
+    expect(rules.atlas.inDomain).toBe(false);
+    expect(rules.alternatives[0]!.label).toMatch(/^Warren/);
+  });
+
+  it('builds the generator\'s own defaults for "generate without studied configurations"', () => {
+    const p = plainAlternative(truss);
+    expect(p.source).toBe('plain');
+    expect(p.spec.profiles.chord).toBe('IPE 100');
+  });
+
+  it('ranks sized options by the objective, a failing option last whatever it weighs', () => {
+    const snap = (sections: string[], nodes: number) => ({ nodes: Array.from({ length: nodes }, (_, i) => [i + 1, { id: i + 1, x: i, y: 0 }]), sections: sections.map((n, i) => [i + 1, { id: i + 1, name: n, a: 1, iz: 1 }]), elements: sections.map((_, i) => [i + 1, { id: i + 1, nodeI: 1, nodeJ: 2, sectionId: i + 1 }]) }) as never;
+    const r = (kg: number, sections: string[], nodes: number, n: number, ok = true): OptionResult => ({ label: '', summary: '', kg, perM2: kg / 72, worst: 0.9, deflection: { n, limit: 300 }, converged: ok, unresolved: [], snapshot: snap(sections, nodes) });
+    const results = [r(400, ['A', 'B', 'C'], 20, 400), r(300, ['A', 'B', 'C', 'D'], 30, 320), r(200, ['A'], 10, 500, false)];
+    expect(rankResults(results, 'weight').map((x) => x.index)).toEqual([1, 0, 2]);
+    expect(rankResults(results, 'profiles').map((x) => x.index)).toEqual([0, 1, 2]);
+    expect(rankResults(results, 'joints').map((x) => x.index)).toEqual([0, 1, 2]);
+    expect(rankResults(results, 'deflection').map((x) => x.index)).toEqual([0, 1, 2]);
+    const k = knowledgeFor(truss);
+    const digest = rankedDigest(k.alternatives.concat(k.alternatives).slice(0, 3), results, rankResults(results, 'weight'), 'weight');
+    expect(digest.split('\n')[0]).toBe('Options built, sized by CIRSOC 301 and ranked by weight:');
+    expect(digest).toMatch(/3\. .*does not pass/);
+    expect(estimateSeconds(k.alternatives)).toBeGreaterThan(0);
+    const noArea = results.map((x) => ({ ...x, perM2: null }));
+    expect(rankedDigest(k.alternatives.slice(0, 1), noArea.slice(0, 1), rankResults(noArea.slice(0, 1), 'weight'), 'weight', 72)).toContain('5.6 kg/m²');
+    expect(rankedDigest(k.alternatives.slice(0, 1), noArea.slice(0, 1), rankResults(noArea.slice(0, 1), 'weight'), 'weight')).not.toContain('kg/m²');
+  });
+});
+
+describe('the options built and sized by the app, with no LLM', () => {
+  it('the Pratt of 12 m from the atlas row r1, with its post, S275 and the tube joints declared: every member passes at the atlas profiles', async () => {
+    uiStore.analysisMode = 'pro';
+    modelStore.clear(); historyStore.clear();
+    const pratt = knowledgeFor(truss).alternatives.find((a) => a.atlas?.typology === 'pratt')!;
+    expect(pratt.atlas).toMatchObject({ spanM: 12, liveKnM2: 0.5, spanOverDepth: 8, panels: 6, profiles: { topChord: 'CF SHS 60x60x3', web: 'CF SHS 30x30x2.5', post: 'CF SHS 40x40x2.5' } });
+    expect(pratt.spec).toMatchObject({ gradeId: 'en-s275', tubeJoints: 'perimeter', profiles: { chord: 'CF SHS 60x60x3', diagonal: 'CF SHS 30x30x2.5', post: 'CF SHS 40x40x2.5' } });
+    placeGenerated(pratt.spec, 'x');
+    expect([...modelStore.elements.values()].every((e) => (e as { tensionConnection?: { i?: { weld?: string } } }).tensionConnection?.i?.weld === 'perimeter')).toBe(true);
+    await runGlobalSolve();
+    const by = new Map<number, number[]>();
+    for (const e of modelStore.elements.values()) (by.get(e.sectionId) ?? by.set(e.sectionId, []).get(e.sectionId)!).push(e.id);
+    const groups = [...by].map(([sid, ids]) => ({ sectionId: sid, materialId: modelStore.elements.get(ids[0]!)!.materialId, profile: catalogueProfileOf(modelStore.sections.get(sid))!, elementIds: ids }));
+    const verdicts = await verdictGroups(groups, {}, { screen: false });
+    for (const v of verdicts) {
+      expect(v!.passes, v!.profile.name).toBe(true);
+      expect(v!.ratio).toBeLessThanOrEqual(1);
+    }
+  }, 240_000);
+
+  it('a 12 m truss: each option is placed, sized and weighed, the model on the canvas comes back, and the Pratt is recommended', async () => {
+    uiStore.analysisMode = 'pro';
+    modelStore.clear(); historyStore.clear();
+    const k = knowledgeFor(truss);
+    const results = await runComparison(asCompareSpec(k.alternatives), () => {});
+    expect(results).toHaveLength(k.alternatives.length);
+    const ranked = rankResults(results, 'weight');
+    expect(ranked[0]!.sound).toBe(true);
+    const pratt = k.alternatives.findIndex((a) => a.atlas?.typology === 'pratt');
+    expect(results[pratt]!.converged).toBe(true);
+    expect(results[pratt]!.unresolved).toEqual([]);
+    expect(rankedDigest(k.alternatives, results, ranked, 'weight')).toContain('Hypothesis: tube members welded all around the perimeter at their ends, U = 1');
+    expect(modelStore.elements.size).toBe(0);
+  }, 240_000);
+});

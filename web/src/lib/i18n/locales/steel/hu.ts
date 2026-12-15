@@ -1149,6 +1149,8 @@ const steelHu: Translations = {
   "steel.tc.weld.longitudinal": "Hosszirányú",
   "steel.tc.weld.transverse": "Csak keresztirányú",
   "steel.tc.weld.longitudinalAndTransverse": "Hosszirányú és keresztirányú",
+  "steel.tc.weld.perimeter": "A cső teljes kerületén",
+  "steel.tc.calc.tubePerimeter": "Teljes kerületén hegesztett cső: a teher a keresztmetszet minden elemére jut, U = 1 (AISC 360 D3.1 táblázat 1. eset); a részletben ellenőrizendő",
   "steel.tc.weldLength": "Hosszirányú varrat hossza L (mm, a legrövidebb)",
   "steel.tc.weldNoHoles": "A hegesztett véget furatok nélkül vesszük. Ha furatai is vannak, írja le csavarozottként.",
   "steel.tc.apply": "Alkalmazás {n} rúdra",

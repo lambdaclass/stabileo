@@ -1147,6 +1147,8 @@ const steelKo: Translations = {
   "steel.tc.weld.longitudinal": "길이 방향",
   "steel.tc.weld.transverse": "횡방향만",
   "steel.tc.weld.longitudinalAndTransverse": "길이 방향과 횡방향",
+  "steel.tc.weld.perimeter": "관 전체 둘레",
+  "steel.tc.calc.tubePerimeter": "전체 둘레 용접 관: 하중이 단면의 모든 요소에 전달됨, U = 1 (AISC 360 표 D3.1 경우 1); 상세에서 확인 필요",
   "steel.tc.weldLength": "길이 방향 용접 길이 L (mm, 가장 짧은 것)",
   "steel.tc.weldNoHoles": "용접 단부는 구멍이 없는 것으로 봅니다. 구멍도 있다면 볼트 접합으로 기술하십시오.",
   "steel.tc.apply": "부재 {n}개에 적용",

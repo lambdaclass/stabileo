@@ -91,6 +91,8 @@ export interface GeneratedSpec {
   gradeAsked?: string;
   /** Where a shed stands, for its wind and earthquake. */
   site?: Site;
+  /** Tube members' end joints declared welded all around (U = 1): a stated hypothesis of the knowledge path. */
+  tubeJoints?: 'perimeter';
 }
 
 const fail = (detail: string): never => { throw new AiActionError(tp('ai.bld.bad', { detail })); };
@@ -158,8 +160,11 @@ export function startingProfiles(generator: GeneratorId, p: { spanM?: number; ba
   };
 }
 
-function profilesFor(t: Topology, generator: GeneratorId, given: unknown, sizes: { spanM?: number; bayM?: number; heightM?: number }) {
-  const start = startingProfiles(generator, sizes);
+/** Starting profiles that replace the generator's own, by role: the predimensioning's, when a caller has them. */
+export interface ParseOptions { starting?: Partial<Record<MemberRole, string>> }
+
+function profilesFor(t: Topology, generator: GeneratorId, given: unknown, sizes: { spanM?: number; bayM?: number; heightM?: number }, starting: ParseOptions['starting'] = {}) {
+  const start = { ...startingProfiles(generator, sizes), ...starting };
   const asked = obj(given);
   const profiles: Partial<Record<MemberRole, string>> = {};
   const profilesGiven: MemberRole[] = [];
@@ -178,7 +183,7 @@ function gradeOf(o: Record<string, unknown>): { gradeId: string; gradeAsked?: st
   return id ? { gradeId: id } : { gradeId: DEFAULT_STEEL_GRADE, ...(typeof o.steel_grade === 'string' && o.steel_grade.trim() ? { gradeAsked: o.steel_grade } : {}) };
 }
 
-export function parseShed(input: unknown): { spec: GeneratedSpec; topology: Topology } {
+export function parseShed(input: unknown, opts: ParseOptions = {}): { spec: GeneratedSpec; topology: Topology } {
   const o = obj(input);
   const spanM = num(o.span_m, 'span_m');
   const columns = obj(o.columns);
@@ -210,7 +215,7 @@ export function parseShed(input: unknown): { spec: GeneratedSpec; topology: Topo
   problems(validateShedParams(params) as never);
   const topology = generateShed(params);
   const site = parseSite(o.site);
-  const sized = profilesFor(topology, 'shed', o.profiles, { spanM, bayM: params.bayM, heightM: params.clearHeightM });
+  const sized = profilesFor(topology, 'shed', o.profiles, { spanM, bayM: params.bayM, heightM: params.clearHeightM }, opts.starting);
   return {
     topology,
     spec: {
@@ -222,7 +227,7 @@ export function parseShed(input: unknown): { spec: GeneratedSpec; topology: Topo
   };
 }
 
-export function parseTruss(input: unknown): { spec: GeneratedSpec; topology: Topology } {
+export function parseTruss(input: unknown, opts: ParseOptions = {}): { spec: GeneratedSpec; topology: Topology } {
   const o = obj(input);
   const spanM = num(o.span_m, 'span_m');
   const params = { ...trussOf(o, spanM), kind: oneOf(o.kind, TRUSS_KINDS, 'kind', 'trapezoidal') };
@@ -232,7 +237,7 @@ export function parseTruss(input: unknown): { spec: GeneratedSpec; topology: Top
   return {
     topology,
     spec: {
-      kind: 'generated', generator: 'truss', params, ...profilesFor(topology, 'truss', o.profiles, { spanM, bayM: spacingM }), ...gradeOf(o),
+      kind: 'generated', generator: 'truss', params, ...profilesFor(topology, 'truss', o.profiles, { spanM, bayM: spacingM }, opts.starting), ...gradeOf(o),
       deadLoad: loadOf(o.dead_load, 'dead_load', ROOF_DEAD_DEFAULT),
       liveLoad: loadOf(o.live_load, 'live_load', ROOF_LIVE_DEFAULT),
       spacingM,

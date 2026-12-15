@@ -81,7 +81,11 @@ export type ConnectedElements =
   /** Angle (single or each of a pair): the leg of length b. */
   | 'legB';
 
-export type WeldLayout = 'longitudinal' | 'transverse' | 'longitudinalAndTransverse';
+/**
+ * `perimeter`: a tube welded all around its end, the load reaching every element of the section
+ * (AISC 360 Tabla D3.1 caso 1, U = 1). Declared as a hypothesis, never inferred; only for tubes.
+ */
+export type WeldLayout = 'longitudinal' | 'transverse' | 'longitudinalAndTransverse' | 'perimeter';
 
 export interface BoltedEnd {
   kind: 'bolted';
@@ -177,6 +181,7 @@ type EngineRefusal = { code: RefusalCode; variant?: string; n?: number; dh?: num
 
 type EngineEvent =
   | { step: 'weldNoHoles' }
+  | { step: 'tubePerimeter' }
   | { step: 'threaded'; Ag: number; Ae: number }
   | { step: 'plateTable'; L: number; w: number; U: number }
   | { step: 'aeAg'; Ag: number; U: number; Ae: number; clause: 'D.3.3' | 'D.3.5' }
@@ -272,6 +277,8 @@ function render(ev: EngineEvent): [string, EngineMessage] {
   switch (ev.step) {
     case 'weldNoHoles':
       return ['  Sin agujeros en la union soldada: An = Ag  (B.4.2.2)', msg('steel.tc.calc.weldNoHoles')];
+    case 'tubePerimeter':
+      return ['  Tubo soldado en todo su perimetro: la carga llega a todos los elementos de la seccion, U = 1 (AISC 360 Tabla D3.1 caso 1); a verificar en el detalle', msg('steel.tc.calc.tubePerimeter')];
     case 'threaded':
       return [`  Tensor roscado: rompe en la rosca, Fnt = 0,75·Fu (J.3.6): Ae = 0,75·Ag = ${mm2(ev.Ae)} mm²`, msg('steel.tc.calc.threaded', { Ag: r0(ev.Ag), Ae: r0(ev.Ae) })];
     case 'plateTable':
@@ -326,8 +333,24 @@ function endResult(r: EngineEnd, end: EndConnection): EndNetArea {
   return out;
 }
 
+const isPerimeter = (e: EndConnection | undefined) => e?.kind === 'welded' && e.weld === 'perimeter';
+
+/** A tube whose every end is declared welded all around: Ae = Ag, U = 1, worked here because the engine refers tubes to CIRSOC 302. */
+function perimeterRequest(s: TensionSectionInput, ends: ReadonlyArray<EndConnection | undefined>): EngineMember | null {
+  const at = ends.findIndex(isPerimeter);
+  if (at < 0) return null;
+  if (s.shape !== 'RHS' && s.shape !== 'CHS') return { refused: { code: 'shape' }, at };
+  const other = ends.findIndex((e) => !isPerimeter(e));
+  if (other >= 0) return { refused: { code: 'tube' }, at: other };
+  const Ag = s.a ?? 0;
+  if (!(Ag > 0)) return { refused: { code: 'area' }, at };
+  const end: EngineEnd = { Ag, An: Ag, U: 1, Ae: Ag, clause: 'D.3(1)', events: [{ step: 'weldNoHoles' }, { step: 'tubePerimeter' }, { step: 'all', Ae: Ag }] };
+  return { perEnd: ends.map(() => end), governing: 0 };
+}
+
 const netAreaRequest = (s: TensionSectionInput, ends: ReadonlyArray<EndConnection | undefined>) =>
-  cirsoc301InputsRequest<EngineMember>('netArea', 'effective net area', { section: sectionPayload(s), ends: ends.map((e) => (e ? endPayload(e) : null)) });
+  perimeterRequest(s, ends)
+  ?? cirsoc301InputsRequest<EngineMember>('netArea', 'effective net area', { section: sectionPayload(s), ends: ends.map((e) => (e ? endPayload(e) : null)) });
 
 /** The section's kind and the elements a connection can grip, from the engine, or why it has none. */
 export function tensionGeometry(s: TensionSectionInput): TensionGeometry | { refused: Refusal } {
@@ -343,7 +366,7 @@ const CONNECTED_ES: Record<ConnectedElements, string> = {
 /** One line describing an end connection, for the report. Spanish, like the steps. */
 export function describeEnd(e: EndConnection): string {
   if (e.kind === 'welded') {
-    const w = e.weld === 'longitudinal' ? 'cordones longitudinales' : e.weld === 'transverse' ? 'cordones transversales' : 'cordones longitudinales y transversales';
+    const w = e.weld === 'longitudinal' ? 'cordones longitudinales' : e.weld === 'transverse' ? 'cordones transversales' : e.weld === 'perimeter' ? 'en todo el perimetro del tubo' : 'cordones longitudinales y transversales';
     return `soldada, ${w}${e.lengthMm ? ` L = ${e.lengthMm} mm` : ''}, unida por ${CONNECTED_ES[e.connected]}`;
   }
   const n = e.boltsPerLine ?? '?', l = e.lines ?? '?';

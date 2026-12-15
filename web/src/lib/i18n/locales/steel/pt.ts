@@ -1224,6 +1224,8 @@ const steelPt: Record<string, string> = {
   'steel.tc.weld.longitudinal': 'Longitudinais',
   'steel.tc.weld.transverse': 'Só transversais',
   'steel.tc.weld.longitudinalAndTransverse': 'Longitudinais e transversais',
+  'steel.tc.weld.perimeter': "Em todo o perímetro do tubo",
+  'steel.tc.calc.tubePerimeter': "Tubo soldado em todo o perímetro: a carga chega a todos os elementos da seção, U = 1 (AISC 360 Tabela D3.1 caso 1); a verificar no detalhe",
   'steel.tc.weldLength': 'Comprimento das soldas longitudinais L (mm, o menor)',
   'steel.tc.weldNoHoles': 'Uma extremidade soldada é tomada sem furos. Se também tiver furos, descreva-a como parafusada.',
   'steel.tc.apply': 'Aplicar a {n} barra(s)',
