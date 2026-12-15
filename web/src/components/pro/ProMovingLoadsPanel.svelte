@@ -1,5 +1,6 @@
 <script lang="ts">
   import InfoTip from '../InfoTip.svelte';
+  import { gravityNameIn } from '../../lib/axes/typed-frame';
   import { knownIssueResultDisposition } from "../../lib/engine/known-issues";
   import { downloadResultText } from '../../lib/export/provenance-attach';
   import { captureAnalysisProvenance } from '../../lib/store/result-provenance';
@@ -267,7 +268,7 @@
     </div>
   </section>
 <section class="ml-card">
-    <h4 class="ml-card-title">{t('moving.cardPath')}</h4>
+    <h4 class="ml-card-title">{t('moving.cardPath')}<InfoTip text={gravityNameIn(t('moving.hint'))} /></h4>
     <div class="ml-row">
       <button class="pk-btn" disabled={pathIds.length === 0} onclick={() => (path2Ids = [...pathIds])} data-testid="moving-path2">{t('moving.useAsLine2')}</button>
       {#if path2Ids.length}<span class="ml-hint" data-testid="moving-path2-n">{tp('moving.line2', { n: path2Ids.length })}</span>

@@ -3,7 +3,7 @@
   import ModalResultsTable from './dynamics/ModalResultsTable.svelte';
   import { caseNameShown, combinationNameShown } from '../../lib/axes/case-names';
   import { axisName, signedModelName } from '../../lib/axes/display';
-  import { axisNamesIn, gravityNameIn, planNamesIn } from '../../lib/axes/typed-frame';
+  import { axisNamesIn, planNamesIn } from '../../lib/axes/typed-frame';
   import KnownIssueResult from "../KnownIssueResult.svelte";
   import { knownIssueResultDisposition } from '../../lib/engine/known-issues';
   import { centerlineInput, meshedCenterlineInput, meshedDynamicInput } from '../../lib/store/dynamic-input';
@@ -519,7 +519,6 @@
     if (a === 'pushover') return t('proAnalysis.pushoverHelp');
     if (a === 'influenceLines') return t('adv.help.influence');
     if (a === 'staged') return `${t('adv.help.staged')} ${t('adv.stagedNote')}`;
-    if (a === 'movingLoads') return gravityNameIn(t('moving.hint'));
     return '';
   }
   const viewHelp = $derived(helpFor(view));
