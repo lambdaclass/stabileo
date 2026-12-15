@@ -55,6 +55,7 @@
     "/research/benchmarks/dadeppo-arch-1975",
     "/research/benchmarks/der-kiureghian-1981",
     "/research/benchmarks/der-kiureghian-neuenhofer-1992",
+    "/research/benchmarks/fajfar-2000",
     "/research/benchmarks/gilbert-2003",
     "/research/benchmarks/hrennikoff-1941",
     "/research/benchmarks/igusa-der-kiureghian-1985",
@@ -82,6 +83,7 @@
     "/research/benchmarks/timoshenko-1921",
     "/research/benchmarks/turner-1956",
     "/research/benchmarks/wang-der-kiureghian-2014",
+    "/research/benchmarks/westergaard-1933",
     "/research/benchmarks/zheng-2014",
     "/research/benchmarks/zienkiewicz-zhu-1987",
     "/research/case-studies/billah-1991",
@@ -235,7 +237,9 @@
     "/research/benchmarks/cross-1932",
     "/research/benchmarks/mander-1988",
     "/research/benchmarks/ormondroyd-1928",
-    "/research/benchmarks/irvine-1974"
+    "/research/benchmarks/irvine-1974",
+    "/research/benchmarks/fajfar-2000",
+    "/research/benchmarks/westergaard-1933"
   ],
   "researchLocales": {
     "/research": [
@@ -826,6 +830,26 @@
       "zh"
     ],
     "/research/benchmarks/irvine-1974": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/fajfar-2000": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/westergaard-1933": [
       "en",
       "es",
       "pt",

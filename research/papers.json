@@ -2958,6 +2958,94 @@
    "contacts": []
   },
   {
+   "id": "fajfar-2000",
+   "doi": "10.1193/1.1586128",
+   "crossref": {
+    "title": "A Nonlinear Analysis Method for Performance‐Based Seismic Design",
+    "authors": [
+     "Peter Fajfar"
+    ],
+    "year": 2000,
+    "venue": "Earthquake Spectra"
+   },
+   "area": "seismic",
+   "keywords": [
+    "N2 method",
+    "pushover analysis",
+    "inelastic spectra",
+    "acceleration-displacement format",
+    "target displacement",
+    "performance-based seismic design"
+   ],
+   "summary": "",
+   "summary_source": null,
+   "code": [],
+   "data": [],
+   "methods": [
+    "event-to-event pushover with elastic-perfectly plastic hinges",
+    "equivalent single-degree-of-freedom system (Gamma, m*)",
+    "bilinear idealisation by equal areas up to the mechanism",
+    "inelastic demand spectra from the R-mu-T relation (Eqs. 4 and 5)"
+   ],
+   "dependencies": [],
+   "complexity": "medium",
+   "relevance": "The N2 method on the production engine. A four-storey, two-bay plane frame with the test building's geometry and storey masses, pushed by the engine's event-to-event plastic analysis under the paper's linear pattern, the first mode (engine modal analysis) or a uniform one; its collapse mechanism from a linear solve with the hinges released; the capacity curve turned into the equivalent system and laid over the elastic and inelastic spectra of the paper's Fig. 1 in the AD format; the target displacement and the storey drifts there. The paper's worked example reproduced step by step from its printed data. Read in full from the author's version posted by IKPIR, University of Ljubljana.",
+   "status": "numerically-validated",
+   "stage": "first-version",
+   "reproduced_published_results": true,
+   "benchmarks": [
+    "the paper's example (pp. 11-14) from its printed masses, shape and capacity, 19 printed values",
+    "pushover events, displacements, moments and mechanism of the frame against an independent Python model"
+   ],
+   "implementation": "benchmarks/fajfar-2000",
+   "page": "web/src/components/research/fajfar2000/FajfarPage.svelte",
+   "contacts": []
+  },
+  {
+   "id": "westergaard-1933",
+   "doi": "10.1061/taceat.0004496",
+   "crossref": {
+    "title": "Water Pressures on Dams during Earthquakes",
+    "authors": [
+     "H. M. Westergaard"
+    ],
+    "year": 1933,
+    "venue": "Transactions of the American Society of Civil Engineers"
+   },
+   "area": "seismic",
+   "keywords": [
+    "hydrodynamic pressure",
+    "added mass",
+    "gravity dam",
+    "compressible water",
+    "earthquake",
+    "Hoover Dam"
+   ],
+   "summary": "",
+   "summary_source": null,
+   "code": [],
+   "data": [],
+   "methods": [
+    "pressure series of a compressible reservoir behind a rigid vertical face (Eqs. 31 and 33)",
+    "parabolic approximation p = C alpha sqrt(h y) (Eq. 49)",
+    "the body of water moving with the dam (Eq. 53) as an added mass",
+    "plane-stress slice of the dam with the engine's three-node shells"
+   ],
+   "dependencies": [],
+   "complexity": "low",
+   "relevance": "Westergaard's pressures on a dam shaken horizontally, from his series with compressible water, his parabola and the body of water that moves with the dam. On the production engine, a plane-stress slice of the paper's triangular gravity dam carries its weight, the hydrostatic pressure, its own inertia and the earthquake pressure (static solves), and its modes with and without the added water (modal analysis). The paper's Table 2 (41 printed values) and the values of its text reproduced, the shear and moment at the base also from the engine's reactions. Read in full from the scan of Transactions ASCE 98 at the Internet Archive.",
+   "status": "numerically-validated",
+   "stage": "first-version",
+   "reproduced_published_results": false,
+   "benchmarks": [
+    "Table 2 (p. 428), Table 1 (p. 426) and the values of the text, 54 printed values",
+    "statics and modes of the dam against an independent Python finite element model"
+   ],
+   "implementation": "benchmarks/westergaard-1933",
+   "page": "web/src/components/research/westergaard1933/WestergaardPage.svelte",
+   "contacts": []
+  },
+  {
    "id": "zienkiewicz-zhu-1987",
    "doi": "10.1002/nme.1620240206",
    "crossref": {
