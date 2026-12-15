@@ -1,0 +1,39 @@
+{
+  "id": "ec2-column-net-section",
+  "date": "2026-11-28",
+  "prs": [
+    2670
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "ec2ColumnDesign"
+    ]
+  },
+  "title": {
+    "en": "EC2 column resistance with displaced concrete",
+    "es": "Resistencia de columnas EC2 con el área neta de hormigón",
+    "pt": "Resistência de pilares EC2 com área líquida de concreto",
+    "de": "EC2-Stützenwiderstand mit Nettobetonfläche",
+    "fr": "Résistance des poteaux EC2 avec aire nette de béton",
+    "tr": "Net beton alanıyla EC2 kolon dayanımı",
+    "hu": "EC2-oszlopok ellenállása nettó betonfelülettel",
+    "it": "Resistenza dei pilastri EC2 con calcestruzzo sostituito",
+    "zh": "按混凝土净面积计算的 EC2 柱承载力"
+  },
+  "explanation": {
+    "en": "Recheck EC2 columns. The former compression block counted concrete in areas occupied by reinforcement and could overstate resistance. Check both bending senses for asymmetric cages.",
+    "es": "Revisá las columnas EC2. El bloque contaba hormigón en el área ocupada por el acero y podía sobrestimar la resistencia. Verificá ambos sentidos de flexión con armaduras asimétricas.",
+    "pt": "Verifique novamente os pilares EC2. O bloco contava concreto na área ocupada pelo aço e podia superestimar a resistência. Verifique os dois sentidos da flexão em armaduras assimétricas.",
+    "de": "EC2-Stützen erneut nachweisen. Beton in der Bewehrungsfläche konnte den berechneten Widerstand erhöhen. Bei asymmetrischer Bewehrung beide Biegerichtungen prüfen.",
+    "fr": "Revérifiez les poteaux EC2. Le béton compté dans l’aire des armatures pouvait majorer la résistance. Vérifiez les deux sens de flexion des cages asymétriques.",
+    "tr": "EC2 kolonlarını yeniden kontrol edin. Donatı alanında da beton sayılması dayanımı artırabiliyordu. Asimetrik donatıda her iki eğilme yönünü kontrol edin.",
+    "hu": "Ellenőrizze újra az EC2-oszlopokat. A vasalás helyén is figyelembe vett beton túlbecsülhette az ellenállást. Aszimmetrik vasalásnál ellenőrizze mindkét hajlítási irányt.",
+    "it": "Ricontrollare i pilastri EC2. Il precedente blocco compresso conteggiava il calcestruzzo nelle aree occupate dall’armatura e poteva sovrastimare la resistenza. Verificare entrambi i versi di flessione per le gabbie asimmetriche.",
+    "zh": "请复核 EC2 柱。原计算在钢筋所占面积内重复计入混凝土，可能高估承载力。 对于非对称配筋，请复核两个弯曲方向。"
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-ec2-column-net-section.md",
+    "heading": "EC2 column resistance with displaced concrete"
+  }
+}

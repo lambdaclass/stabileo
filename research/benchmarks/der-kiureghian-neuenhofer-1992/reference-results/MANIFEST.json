@@ -1,0 +1,10 @@
+{
+  "what": "closed-form.json: independent stdlib evaluation (reference.py) of the response-spectrum-consistent PSD, the cross-correlation integrals of Eqs. (13)-(16) for the five coherency cases and the mean peaks of Eq. (25) with the cross term as Eqs. (15) and (21) give it. The structural reference (frequencies, Tables III and IV) is in the shared engine case. paper-tables.json: Tables II-IX and the omega_f of p. 730, transcribed by hand. published_comparison.json: written by web/src/components/research/derKiureghianNeuenhofer1992/__tests__/benchmark.test.ts from the replayed production run. No paper text, figures or external code copied.",
+  "source": "../reference.py, ../README.md",
+  "command": "python3 -I research/benchmarks/der-kiureghian-neuenhofer-1992/reference.py --write",
+  "files_sha256": {
+    "closed-form.json": "c528fcfb82e84554ab078bc3324f3d11e26da1c77f7a27138592ac8f67fc7919",
+    "paper-tables.json": "c2fd5a6990928480f7bf81b780dd09667f6476435dc4207e48e455235c4e6031",
+    "published_comparison.json": "e60a2d1c401cfd861a1fff839977c0d1d50acc8c41dd8be98cd86aa8cf1b51e5"
+  }
+}

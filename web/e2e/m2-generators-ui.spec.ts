@@ -181,8 +181,9 @@ test.describe('the material row', () => {
     await page.getByTestId('gen-grade-trigger').click();
     await expect(page.getByTestId('pro-material-modal')).toBeVisible();
     // Metals only here: a truss emitter cannot build anything out of C25/30.
-    await expect(page.getByTestId('material-cat-acero')).toBeVisible();
-    await expect(page.getByTestId('material-cat-hormigon')).toHaveCount(0);
+    const kinds = await page.getByTestId('material-kind').locator('option').evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value));
+    expect(kinds).toContain('acero');
+    expect(kinds).not.toContain('hormigon');
   });
 
   test('the deep grade panel is inside it, not replaced by it', async ({ page }) => {

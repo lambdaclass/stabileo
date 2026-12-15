@@ -30,6 +30,15 @@ const IPE200: TensionSectionInput = { shape: 'I', h: 0.2, b: 0.1, tw: 0.0056, tf
 describe('single angle bolted on one leg — D.3(2)(a), B.4.2.2', () => {
   // 1 line of 4 × M20, standard holes, pitch 70 mm, leg h connected.
   const end: EndConnection = { kind: 'bolted', connected: 'legH', diameterMm: 20, holeKind: 'standard', boltsPerLine: 4, lines: 1, pitchMm: 70 };
+  it('known wrong result: #2595 — the connection trace separates raw shear lag from its cap', () => {
+    const r = ok(endNetArea(L100, { ...end, pitchMm: 200 }));
+    const raw = 1 - r.xBar! / r.L!;
+    expect(raw).toBeGreaterThan(0.9);
+    expect(r.U).toBe(0.9);
+    const trace = r.steps.find(line => line.includes('(D.3.2)'));
+    expect(trace).toContain(`≈ ${raw.toFixed(3)}. U = min(1 − x̄/L; 0,9) = ${r.U.toFixed(3)}`);
+  });
+
   it('An with the +2 mm hole, x̄ of the angle, U = 1 − x̄/L', () => {
     const r = ok(endNetArea(L100, end));
     // hole 22 (Tabla J.3.3) + 2 = 24 mm; An = 1920 − 24·10 = 1680 mm²
@@ -291,4 +300,25 @@ describe('presets fill topology, never a dimension', () => {
     expect(presetConnection('gussetWeldedBothSides', 'I')).toMatchObject({ connected: 'flanges' });
     expect(presetConnection('singleAngle1Line')).toMatchObject({ diameterMm: 16, lines: 1, connected: 'legH' });
   });
+});
+
+it.each([62.5, 500])('known wrong result: #2613 — fractional connection length and shear-lag cap at %s mm', lengthMm => {
+  const end: EndConnection = { kind: 'welded', connected: 'legH', weld: 'longitudinal', lengthMm };
+  const angle = { ...L100, b: 0.06, h: 0.025, t: 0.01, a: 0.00075 };
+  const result = ok(endNetArea(angle, end));
+  const raw = 1 - 25 / lengthMm;
+  expect(result.messages.find(m => m.key === 'steel.tc.calc.u')?.params).toMatchObject({
+    xBar: 25, L: lengthMm, raw, U: Math.min(0.9, raw),
+  });
+  expect(result.steps.find(row => row.includes('(D.3.2)'))).toContain(`≈ ${raw.toFixed(3)}`);
+});
+
+it.each(['bolted', 'welded'] as const)('known wrong result: #2595 — %s trace retains fractional connection dimensions', kind => {
+  const end: EndConnection = kind === 'bolted'
+    ? { kind, connected: 'legH', diameterMm: 20, holeKind: 'standard', boltsPerLine: 2, lines: 1, pitchMm: 100.4 }
+    : { kind, connected: 'legH', weld: 'longitudinal', lengthMm: 100.4 };
+  const result = ok(endNetArea(L100, end));
+  const row = result.messages?.find(message => message.key === 'steel.tc.calc.u');
+  expect(row?.params?.L).toBe(100.4);
+  expect(result.steps.find(step => step.includes('(D.3.2)'))).toContain('/100.4');
 });

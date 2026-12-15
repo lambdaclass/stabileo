@@ -9,8 +9,16 @@ declare module 'virtual:public-i18n' {
   export const fr: Record<string, string>;
   export const tr: Record<string, string>;
   export const hu: Record<string, string>;
+  export const it: Record<string, string>;
   export const zh: Record<string, string>;
-  export const loaders: Partial<Record<'es' | 'pt' | 'de' | 'fr' | 'tr' | 'hu' | 'zh', () => Promise<{ default: Record<string, string> }>>>;
+  export const nl: Record<string, string>;
+  export const ru: Record<string, string>;
+  export const id: Record<string, string>;
+  export const ja: Record<string, string>;
+  export const vi: Record<string, string>;
+  export const ko: Record<string, string>;
+  export const pl: Record<string, string>;
+  export const loaders: Partial<Record<'es' | 'pt' | 'de' | 'fr' | 'tr' | 'hu' | 'it' | 'zh' | 'nl' | 'ru' | 'id' | 'ja' | 'vi' | 'ko' | 'pl', () => Promise<{ default: Record<string, string> }>>>;
 }
 
 declare module 'virtual:app-i18n' {
@@ -21,7 +29,15 @@ declare module 'virtual:app-i18n' {
   export const fr: Record<string, string>;
   export const tr: Record<string, string>;
   export const hu: Record<string, string>;
+  export const it: Record<string, string>;
   export const zh: Record<string, string>;
+  export const nl: Record<string, string>;
+  export const ru: Record<string, string>;
+  export const id: Record<string, string>;
+  export const ja: Record<string, string>;
+  export const vi: Record<string, string>;
+  export const ko: Record<string, string>;
+  export const pl: Record<string, string>;
 }
 
 declare module 'virtual:app-i18n/de' {
@@ -36,8 +52,32 @@ declare module 'virtual:app-i18n/tr' {
 declare module 'virtual:app-i18n/hu' {
   export const hu: Record<string, string>;
 }
+declare module 'virtual:app-i18n/it' {
+  export const it: Record<string, string>;
+}
 declare module 'virtual:app-i18n/zh' {
   export const zh: Record<string, string>;
+}
+declare module 'virtual:app-i18n/nl' {
+  export const nl: Record<string, string>;
+}
+declare module 'virtual:app-i18n/ru' {
+  export const ru: Record<string, string>;
+}
+declare module 'virtual:app-i18n/id' {
+  export const id: Record<string, string>;
+}
+declare module 'virtual:app-i18n/ja' {
+  export const ja: Record<string, string>;
+}
+declare module 'virtual:app-i18n/vi' {
+  export const vi: Record<string, string>;
+}
+declare module 'virtual:app-i18n/ko' {
+  export const ko: Record<string, string>;
+}
+declare module 'virtual:app-i18n/pl' {
+  export const pl: Record<string, string>;
 }
 
 declare module 'virtual:mesher-i18n' {
@@ -58,6 +98,11 @@ declare module 'virtual:result-change-metadata?*' {
 declare module 'virtual:result-change-quantities' {
   const quantities: Record<string, NonNullable<import('./lib/provenance/registry').ResultChange['quantities']>>;
   export default quantities;
+}
+
+declare module 'virtual:coverage-census' {
+  const census: import('./lib/coverage/types').Census;
+  export default census;
 }
 
 declare module 'virtual:result-change-packed' {

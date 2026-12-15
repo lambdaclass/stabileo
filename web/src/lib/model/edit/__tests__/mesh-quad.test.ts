@@ -13,6 +13,15 @@ import { meshQuad } from '../mesh-region';
 import { addLoads } from '../../../store/load-ops';
 import { serializeProject, deserializeProject } from '../../../store/file';
 
+/** A triangle given the id of a quad, as a project saved before shells shared their numbering can hold. */
+function numberPlateAs(plate: number, id: number): number {
+  const s = modelStore.snapshot();
+  s.plates = (s.plates ?? []).map(([k, p]) => (k === plate ? [id, { ...p, id }] : [k, p])) as typeof s.plates;
+  modelStore.restore(s);
+  return id;
+}
+
+
 beforeEach(() => { modelStore.clear(); historyStore.clear(); });
 
 function slab(): number {
@@ -80,11 +89,11 @@ describe('meshing a quad in its place', () => {
 });
 
 describe('a triangle numbered as the quad', () => {
-  // Quads and triangles number from 1 each: quad 1 and plate 1 are two shells.
+  // A project saved before shells shared their numbering can hold quad 1 and plate 1: two shells.
   it('keeps the triangle\'s loads on the triangle, and the project reopens', () => {
     const q = slab();
-    const t = modelStore.addPlate([modelStore.addNode(10, 0, 3), modelStore.addNode(12, 0, 3), modelStore.addNode(10, 2, 3)], 1, 0.2);
-    expect(t).toBe(q);
+    const t = numberPlateAs(modelStore.addPlate([modelStore.addNode(10, 0, 3), modelStore.addNode(12, 0, 3), modelStore.addNode(10, 2, 3)], 1, 0.2), q);
+    expect(modelStore.quads.has(t) && modelStore.plates.has(t)).toBe(true);
     modelStore.addSurfaceLoad3D(t, -3, 1, { on: 'plate' });
     addLoads([{ type: 'thermalQuad3d', data: { id: 0, quadId: t, on: 'plate', dtUniform: 15, dtGradient: 0, caseId: 1 } }]);
     modelStore.addSurfaceLoad3D(q, -5, 1);

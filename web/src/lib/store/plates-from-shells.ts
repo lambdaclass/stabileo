@@ -1,3 +1,4 @@
+import { unifiedPlates } from '../features';
 /**
  * Shells already in a model made physical plates: an example, an older project, an imported file,
  * elements drawn corner by corner, a slab the solve was to mesh. Each panel of shells (touching,
@@ -11,11 +12,13 @@ import { untrack } from 'svelte';
 import { modelStore } from './model.svelte';
 import { uiStore } from './ui.svelte';
 import { physicalDataOf, type PhysicalData } from '../model/physical';
+import { physicalGroups } from './physical';
 import { DEFAULT_PLATE_MESH, frameOfLoop, plateGeometry, plateKindOf, type PlateSurface } from '../model/physical/plate';
 import type { Vec3 } from '../model/edit/affine';
-import { adoptCurrentMesh, physicalPlates, plateLevels, plateLoadDef, plateNamer, plateOfShell, plateStatus, shellAreaLoads, uniformLoads } from './physical-plates';
+import { adoptCurrentMeshes, physicalPlates, plateLevels, plateLoadDef, plateNamer, plateOfShell, plateStatus, shellAreaLoads, uniformLoads } from './physical-plates';
 import { syncDefinedLoads } from './defined-loads';
 import { whatIf } from './whatif.svelte';
+import { meshProgress } from './mesh-progress.svelte';
 import { applyRecognition, planRecognition } from './physical-recognition';
 
 const TOL = 1e-6;
@@ -177,6 +180,7 @@ export function panelLoops(panel: readonly Shell[]): number[][] | null {
  * member's plate, with its kind, levels and typology; others become new plates. One undo step.
  */
 export function platesFromShells(keys: readonly string[], opts: { keepMesh?: boolean; size?: number; inferred?: boolean } = {}): number[] {
+  if (!unifiedPlates()) return [];
   const out: number[] = [];
   const current = physicalPlates().filter((p) => plateStatus(p.id) === 'current').map((p) => p.id);
   modelStore.batch(() => {
@@ -192,14 +196,13 @@ export function platesFromShells(keys: readonly string[], opts: { keepMesh?: boo
       for (const p of g.members.plates ?? []) hostOf.set(`p${p}`, g.id);
     }
     const nameOf = plateNamer();
+    const retained: number[] = [];
     const gone: number[] = [];
     const loadDefs: Array<{ plate: number; caseId: number; q: number }> = [];
     for (const panel of panels) {
       const loops = panelLoops(panel);
       if (!loops) continue;
       const [outer, ...holes] = loops as [number[], ...number[][]];
-      const inLoops = new Set(loops.flat());
-      const owned = opts.keepMesh === false ? [] : [...new Set(panel.flatMap((s) => s.nodes))].filter((n) => !inLoops.has(n));
       const edge = panel.flatMap((s) => s.nodes.map((a, k) => len(sub(pos(s.nodes[(k + 1) % s.nodes.length]!), pos(a)))));
       const mean = Math.max(0.05, Math.round((edge.reduce((a, b) => a + b, 0) / edge.length) / 0.05) * 0.05);
       // A panel of a few shells (one for a whole bay) is no mesh to keep the size of; a real mesh keeps its own.
@@ -210,14 +213,21 @@ export function platesFromShells(keys: readonly string[], opts: { keepMesh?: boo
       const hostSides = (() => { const h = hostOf.get(panel[0]!.key); const g = h !== undefined ? modelStore.model.groups.get(h) : undefined; return g ? (physicalDataOf(g) as { surface?: PlateSurface } | null)?.surface?.edgeSupports : undefined; })();
       const edgeSupports = hostSides ?? [];
       const surface: PlateSurface = { loops: loops.map((l) => l.length), materialId: panel[0]!.materialId, thickness: panel[0]!.thickness, mesh: { ...DEFAULT_PLATE_MESH, size }, edgeSupports, ...(curved ? { curved } : {}), ...(offset ? { offset } : {}) };
-      const members = { nodes: [...outer, ...holes.flat(), ...owned], quads: opts.keepMesh === false ? [] : panel.filter((s) => s.kind === 'quad').map((s) => s.id), plates: opts.keepMesh === false ? [] : panel.filter((s) => s.kind === 'plate').map((s) => s.id) };
-      const geo = plateGeometry({ nodes: modelStore.nodes, elements: modelStore.elements }, { id: 0, members, data: { surface } });
+      const boundary = [...outer, ...holes.flat()];
+      const geo = plateGeometry({ nodes: modelStore.nodes, elements: modelStore.elements }, { id: 0, members: { nodes: boundary }, data: { surface } });
       if (!geo) continue;
       const hostId = hostOf.get(panel[0]!.key);
       const host = hostId !== undefined && panel.every((s) => hostOf.get(s.key) === hostId) ? modelStore.model.groups.get(hostId) : undefined;
       const own = host ? physicalDataOf(host) : null;
       const { meshAtSolve: _m, ...kept } = (own ?? {}) as PhysicalData;
-      const physical = { ...(own ? kept : { kind: plateKindOf(geo), provenance: opts.inferred ? 'inferred' as const : 'declared' as const, ...plateLevels(members.nodes) }), surface };
+      const kind = own?.kind ?? plateKindOf(geo);
+      const keys = panel.map(shell => shell.key);
+      const transferable = opts.keepMesh === false && kind === 'slab' ? uniformLoads(keys, areaLoads) : { gone: [], cases: [] };
+      const keepMesh = opts.keepMesh !== false || shellLoadCount(keys) !== transferable.gone.length;
+      const inLoops = new Set(boundary);
+      const owned = keepMesh ? [...new Set(panel.flatMap(s => s.nodes))].filter(n => !inLoops.has(n)) : [];
+      const members = { nodes: [...boundary, ...owned], quads: keepMesh ? panel.filter(s => s.kind === 'quad').map(s => s.id) : [], plates: keepMesh ? panel.filter(s => s.kind === 'plate').map(s => s.id) : [] };
+      const physical = { ...(own ? kept : { kind, provenance: opts.inferred ? 'inferred' as const : 'declared' as const, ...plateLevels(members.nodes) }), surface };
       let id: number;
       if (host && own && (host.members.quads?.length ?? 0) + (host.members.plates?.length ?? 0) === panel.length) {
         id = host.id;
@@ -230,12 +240,12 @@ export function platesFromShells(keys: readonly string[], opts: { keepMesh?: boo
         }
         id = modelStore.addGroup(nameOf(physical.kind), 'physicalMember', members, { data: physical as unknown as Record<string, unknown> });
       }
-      if (physical.kind === 'slab' && opts.keepMesh === false) {
-        const u = uniformLoads(panel.map((x) => x.key), areaLoads);
-        gone.push(...u.gone);
-        for (const c of u.cases) loadDefs.push({ plate: id, caseId: c.caseId, q: c.q });
+      if (physical.kind === 'slab' && !keepMesh) {
+        gone.push(...transferable.gone);
+        for (const c of transferable.cases) loadDefs.push({ plate: id, caseId: c.caseId, q: c.q });
       }
-      if (opts.keepMesh === false) {
+      if (keepMesh) retained.push(id);
+      else {
         for (const s of panel) {
           for (const l of [...modelStore.loads]) if (l.type === 'surface3d' || l.type === 'thermalQuad3d') {
             const d = l.data as { quadId: number; on?: string; id: number };
@@ -252,8 +262,8 @@ export function platesFromShells(keys: readonly string[], opts: { keepMesh?: boo
       syncDefinedLoads();
     }
     // A plate's signature reads the nodes every plate's mesh owns, so each conversion can put the others out of date: settled once all are in.
-    if (opts.keepMesh !== false) for (const id of out) adoptCurrentMesh(id, { original: opts.size === undefined });
-    for (const id of current) if (plateStatus(id) === 'stale') adoptCurrentMesh(id);
+    adoptCurrentMeshes(retained, { original: opts.size === undefined });
+    adoptCurrentMeshes(current.filter((id) => plateStatus(id) === 'stale'));
   });
   return out;
 }
@@ -273,20 +283,23 @@ function shellLoadCount(keys: readonly string[]): number {
   }).length;
 }
 
+const slabsWaitingForSolveMesh = () => [...modelStore.model.groups.values()].some((g) => (physicalDataOf(g) as { meshAtSolve?: unknown } | null)?.meshAtSolve);
+
 /**
  * Slabs placed to be meshed by the solve, as projects before plates kept them (`meshAtSolve`): each
  * made the plate it is, waiting for its mesh or with the one the solve gave it. Returns how many.
  */
 export function platesFromMeshAtSolve(): number {
+  if (!unifiedPlates()) return 0;
   let n = 0;
-  if (![...modelStore.model.groups.values()].some((g) => (physicalDataOf(g) as { meshAtSolve?: unknown } | null)?.meshAtSolve)) return n;
+  if (!slabsWaitingForSolveMesh()) return n;
   modelStore.batch(() => {
     for (const g of [...modelStore.model.groups.values()]) {
       const d = physicalDataOf(g) as (PhysicalData & { meshAtSolve?: { size: number; meshed: boolean } }) | null;
       if (!d?.meshAtSolve) continue;
       const keys = [...(g.members.quads ?? []).map((q) => `q${q}`), ...(g.members.plates ?? []).map((p) => `p${p}`)];
       // A load the plate cannot take over (varying, partial, thermal) keeps the slab's own shells, so it is not lost.
-      const keepMesh = d.meshAtSolve.meshed || shellLoadCount(keys) > uniformLoads(keys, shellAreaLoads()).gone.length;
+      const keepMesh = d.meshAtSolve.meshed;
       if (platesFromShells(keys, { keepMesh, size: d.meshAtSolve.size }).length) n++;
       else { const { meshAtSolve: _m, ...rest } = d; modelStore.setGroupData(g.id, rest as unknown as Record<string, unknown>); }
     }
@@ -303,9 +316,9 @@ export function platesFromMeshAtSolve(): number {
 export function ensurePlates(): number {
   // Explore restores the model exactly as it was when it closes: nothing is read into it meanwhile.
   // Basic 3D has no plates: there a slab waiting for its mesh stays one, and the solve meshes it (`deferred-slabs.ts`).
-  if (whatIf.active || uiStore.analysisMode !== 'pro') return 0;
+  if (!unifiedPlates() || whatIf.active || uiStore.analysisMode !== 'pro') return 0;
   let n = 0;
-  modelStore.withoutUndo(() => { n = platesFromMeshAtSolve(); });
+  if (slabsWaitingForSolveMesh()) modelStore.withoutUndo(() => { n = platesFromMeshAtSolve(); });
   const loose = looseShells();
   if (loose.length) modelStore.withoutUndo(() => { n += platesFromShells(loose, { inferred: true }).length; });
   return n;
@@ -318,15 +331,30 @@ export function ensurePlates(): number {
  * element (`RecognitionConflict`) waits for that person in the Elements panel. Part of no undo step.
  */
 export function ensurePhysicalModel(): number {
+  if (!unifiedPlates()) return 0;
   const n = ensurePlates();
-  if (uiStore.analysisMode !== 'pro' || whatIf.active) return n;
+  readPhysicalMembers();
+  return n;
+}
+
+export function physicalModelNow(): void {
+  if (unifiedPlates()) ensurePhysicalModel();
+  else readPhysicalMembers();
+}
+
+function readPhysicalMembers(): void {
+  if (uiStore.analysisMode !== 'pro' || whatIf.active) return;
   const plan = planRecognition();
   if (plan.changes) modelStore.withoutUndo(() => { applyRecognition(plan); });
-  return n;
+}
+
+export function physicalModelReadable(): boolean {
+  return physicalGroups().length > 0 || (uiStore.analysisMode === 'pro' && !whatIf.active && planRecognition().proposals.length > 0);
 }
 
 export function ensurePhysicalModelEffect(): void {
   void modelStore.modelVersion;
   void modelStore.loadEpoch;
+  if (meshProgress.now) return;
   untrack(ensurePhysicalModel);
 }

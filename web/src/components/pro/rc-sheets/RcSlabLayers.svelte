@@ -8,27 +8,24 @@
   import { decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
   import { SLAB_FACES, type SlabRow } from '../../../lib/rc-sheets/slab-row';
   import { meshLabel } from '../../../lib/rc-sheets/bars';
+  import { layerPositions, slabBarRun } from '../../../lib/rc-sheets/view-helpers';
 
   let { row, cover }: { row: SlabRow; cover: number } = $props();
   const fmt = $derived(makeFmt(decimalFor(i18n.locale)));
   let on = $state<Record<string, boolean>>({ bottomX: true, bottomY: true, topX: true, topY: true });
 
-  const PW = 220, PH = 190, PAD = 24, MAXLINES = 24;
+  const PW = 220, PH = 190, PAD = 24, MIN_GAP_PX = 4;
   const k = $derived(Math.min((PW - 2 * PAD) / Math.max(row.lx, 0.1), (PH - 2 * PAD) / Math.max(row.ly, 0.1)));
   const w = $derived(row.lx * k), h = $derived(row.ly * k);
   const present = (f: (typeof SLAB_FACES)[number]) => row.adopted[f].dia > 0 && row.adopted[f].spacing > 0;
-  /** Positions of a layer's bars across the span they are spaced over, every `every`-th drawn when they are too many to see. */
-  const positions = (span: number, s: number) => {
-    const n = Math.max(1, Math.floor((span - 2 * 0.05) / s) + 1);
-    const every = Math.ceil(n / MAXLINES);
-    const used = (n - 1) * s, start = (span - used) / 2;
-    return { at: Array.from({ length: Math.ceil(n / every) }, (_, i) => start + i * every * s), n, every };
-  };
-  const layers = $derived(SLAB_FACES.filter(present).map((f) => {
+
+  const layers = $derived(SLAB_FACES.filter(present).flatMap((f) => {
     const m = row.adopted[f];
     const alongX = f.endsWith('X');
-    const p = positions(alongX ? row.ly : row.lx, m.spacing);
-    return { f, alongX, top: f.startsWith('top'), ...p, label: meshLabel(m) };
+    const run = slabBarRun(alongX ? row.lx : row.ly, cover);
+    if (!run) return [];
+    const p = layerPositions(alongX ? row.ly : row.lx, m.spacing, cover + m.dia / 2000, Infinity, MIN_GAP_PX / k);
+    return [{ f, alongX, run, top: f.startsWith('top'), ...p, label: meshLabel(m) }];
   }));
 
   const SW = 300;
@@ -67,9 +64,9 @@
             <g class="layer layer-{L.f}" data-testid="rc-slab-plan-{L.f}" data-bars={L.n}>
               {#each L.at as p, i (i)}
                 {#if L.alongX}
-                  <line x1={PAD + 3} y1={PAD + h - p * k} x2={PAD + w - 3} y2={PAD + h - p * k} />
+                  <line x1={PAD + L.run.start * k} y1={PAD + h - p * k} x2={PAD + L.run.end * k} y2={PAD + h - p * k} />
                 {:else}
-                  <line x1={PAD + p * k} y1={PAD + 3} x2={PAD + p * k} y2={PAD + h - 3} />
+                  <line x1={PAD + p * k} y1={PAD + L.run.start * k} x2={PAD + p * k} y2={PAD + L.run.end * k} />
                 {/if}
               {/each}
             </g>
@@ -88,7 +85,7 @@
         {@const y = sy(depthOf(L.f))}
         <g class="layer layer-{L.f}">
           {#if L.alongX}
-            <line x1={sx(0.03)} y1={y} x2={sx(row.lx - 0.03)} y2={y} />
+            <line x1={sx(L.run.start)} y1={y} x2={sx(L.run.end)} y2={y} />
           {:else}
             {#each L.at as p, i (i)}<circle cx={sx(p)} cy={y} r={Math.max(1.6, (row.adopted[L.f].dia / 2000) * kh)} />{/each}
           {/if}
@@ -111,10 +108,10 @@
   .conc { fill: var(--st-surface-3, rgba(128, 128, 128, 0.12)); stroke: var(--st-text-3); stroke-width: 1; }
   .layer line { stroke: var(--c); stroke-width: 1.1; opacity: 0.9; }
   .layer circle { fill: var(--c); }
-  .rsl-bottomX, .layer-bottomX { --c: #4ecdc4; }
-  .rsl-bottomY, .layer-bottomY { --c: #5b8def; }
-  .rsl-topX, .layer-topX { --c: #e0a03c; }
-  .rsl-topY, .layer-topY { --c: #d9607a; }
+  .rsl-bottomX, .layer-bottomX { --c: var(--st-rc-c1); }
+  .rsl-bottomY, .layer-bottomY { --c: var(--st-rc-c2); }
+  .rsl-topX, .layer-topX { --c: var(--st-rc-c3); }
+  .rsl-topY, .layer-topY { --c: var(--st-rc-c4); }
   .dim { font-size: 10px; fill: var(--st-text-3); text-anchor: middle; font-family: var(--st-mono); }
   .dim.start { text-anchor: start; }
   .axes line { stroke: var(--st-text-3); }

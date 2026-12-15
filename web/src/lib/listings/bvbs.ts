@@ -10,7 +10,9 @@
  *
  * Pure.
  */
-import type { BarPath } from '../codes/cirsoc201/bar-geometry';
+export { scheduleMandrelMm as mandrelOf } from '../engine/design/adapters/cirsoc201-fabrication';
+
+type Point3 = { x: number; y: number; z: number };
 
 export interface BvbsBar {
   mark: string; count: number; diameterMm: number; lengthMm: number; weightKg: number;
@@ -19,7 +21,7 @@ export interface BvbsBar {
   mandrelMm: number;
 }
 
-const clean = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\x20-\x7e]/g, '').replace(/@/g, '').slice(0, 30);
+export const bvbsText = (s: string): string => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\x20-\x7e]/g, '').replace(/@/g, '').slice(0, 30);
 
 /** The checksum of a record's text up to and with the «@» before the C block. */
 export function bvbsChecksum(text: string): number {
@@ -30,7 +32,7 @@ export function bvbsChecksum(text: string): number {
 
 /** One BF2D record, CR LF ended. */
 export function bvbsRecord(bar: BvbsBar, head: { project: string; plan: string; index: string; grade: string }): string {
-  const h = `BF2D@Hj${clean(head.project)}@r${clean(head.plan)}@i${clean(head.index)}@p${clean(bar.mark)}@l${Math.round(bar.lengthMm)}@n${bar.count}@e${bar.weightKg.toFixed(3)}@d${bar.diameterMm}@g${clean(head.grade)}@s${Math.round(bar.mandrelMm)}@v@a@`;
+  const h = `BF2D@Hj${bvbsText(head.project)}@r${bvbsText(head.plan)}@i${bvbsText(head.index)}@p${bvbsText(bar.mark)}@l${Math.round(bar.lengthMm)}@n${bar.count}@e${bar.weightKg.toFixed(3)}@d${bar.diameterMm}@g${bvbsText(head.grade)}@s${Math.round(bar.mandrelMm)}@v@a@`;
   const g = `G${bar.legs.map((x) => `l${Math.round(x.l)}@w${Math.round(x.w)}@`).join('')}`;
   const body = `${h}${g}C`;
   return `${body}${bvbsChecksum(body)}@\r\n`;
@@ -41,7 +43,7 @@ export function bvbsRecord(bar: BvbsBar, head: { project: string; plan: string; 
  * the signed angle to the next in the plane they bend in (BVBS 2D). Very short segments (the
  * points of a sampled bend) are merged into the turn.
  */
-export function legsOf(bar: Pick<BarPath, 'segments'>): Array<{ l: number; w: number }> {
+export function legsOf(bar: { segments: ReadonlyArray<{ start: Point3; end: Point3 }> }): Array<{ l: number; w: number }> {
   const segs = bar.segments.map((s) => ({ d: { x: s.end.x - s.start.x, y: s.end.y - s.start.y, z: s.end.z - s.start.z } }))
     .map((s) => ({ ...s, L: Math.hypot(s.d.x, s.d.y, s.d.z) })).filter((s) => s.L > 1e-6);
   if (!segs.length) return [];
@@ -68,9 +70,6 @@ export function legsOf(bar: Pick<BarPath, 'segments'>): Array<{ l: number; w: nu
   }
   return out;
 }
-
-/** The inside bend diameter a mark is bent on, mm: 4 db for stirrups and ties, 6 db up to Ø25, 8 db above (Tabla 25.3.1, 25.3.2). */
-export const mandrelOf = (diameterMm: number, transverse: boolean) => (transverse && diameterMm <= 16 ? 4 : diameterMm <= 25 ? 6 : 8) * diameterMm;
 
 /** A file of records, one per mark. */
 export function bvbsFile(bars: readonly BvbsBar[], head: { project: string; plan: string; index: string; grade: string }): string {

@@ -1,5 +1,7 @@
 import { msg, round, type EngineMessage } from '../message';
 import type { RiskCategory } from './inputs';
+import type { Sdc } from './seismic-systems';
+export { SYSTEMS, type SeismicSystem } from './seismic-systems';
 import { A7 } from './refs';
 
 export const REF_SEIS = {
@@ -22,28 +24,6 @@ export const REF_SEIS = {
 
 export const IMPORTANCE_SEISMIC: Readonly<Record<RiskCategory, number>> = { I: 1, II: 1, III: 1.25, IV: 1.5 };
 
-export interface SeismicSystem { r: number; omega0: number; cd: number }
-
-export const SYSTEMS: Readonly<Record<string, SeismicSystem>> = Object.freeze({
-  steelSMF: { r: 8, omega0: 3, cd: 5.5 },
-  steelIMF: { r: 4.5, omega0: 3, cd: 4 },
-  steelOMF: { r: 3.5, omega0: 3, cd: 3 },
-  concreteSMF: { r: 8, omega0: 3, cd: 5.5 },
-  concreteIMF: { r: 5, omega0: 3, cd: 4.5 },
-  concreteOMF: { r: 3, omega0: 3, cd: 2.5 },
-  steelEBF: { r: 8, omega0: 2, cd: 4 },
-  steelSCBF: { r: 6, omega0: 2, cd: 5 },
-  steelOCBF: { r: 3.25, omega0: 2, cd: 3.25 },
-  steelBRBF: { r: 8, omega0: 2.5, cd: 5 },
-  specialRCWallBearing: { r: 5, omega0: 2.5, cd: 5 },
-  ordinaryRCWallBearing: { r: 4, omega0: 2.5, cd: 4 },
-  specialRCWallFrame: { r: 6, omega0: 2.5, cd: 5 },
-  ordinaryRCWallFrame: { r: 5, omega0: 2.5, cd: 4.5 },
-  dualSMFSCBF: { r: 7, omega0: 2.5, cd: 5.5 },
-  dualSMFSpecialRCWall: { r: 7, omega0: 2.5, cd: 5.5 },
-  steelNotDetailed: { r: 3, omega0: 3, cd: 3 },
-});
-
 /** Table 12.8-2 in SI (hn in m). */
 export const PERIOD_PARAMETERS: Readonly<Record<string, { ct: number; x: number }>> = Object.freeze({
   steelMRF: { ct: 0.0724, x: 0.8 },
@@ -63,12 +43,11 @@ export function upperLimitCu(sd1: number): number {
   return 1.4;
 }
 
-type Sdc = 'A' | 'B' | 'C' | 'D' | 'E' | 'F';
 const rank = (s: Sdc) => 'ABCDEF'.indexOf(s);
 
-export function designCategory(sds: number, sd1: number, s1: number | undefined, rc: RiskCategory): Sdc {
+export function designCategory(sds: number, sd1: number, s1: number, rc: RiskCategory): Sdc {
   const iv = rc === 'IV';
-  if (s1 !== undefined && s1 >= 0.75) return iv ? 'F' : 'E';
+  if (s1 >= 0.75) return iv ? 'F' : 'E';
   const bySds: Sdc = sds < 0.167 ? 'A' : sds < 0.33 ? (iv ? 'C' : 'B') : sds < 0.5 ? (iv ? 'D' : 'C') : 'D';
   const bySd1: Sdc = sd1 < 0.067 ? 'A' : sd1 < 0.133 ? (iv ? 'C' : 'B') : sd1 < 0.2 ? (iv ? 'D' : 'C') : 'D';
   return rank(bySds) >= rank(bySd1) ? bySds : bySd1;

@@ -90,4 +90,25 @@ describe('admin marketing', () => {
     expect(acquisition.days).toBe(90);
     expect(acquisition.data?.totals.accounts).toBe(4);
   });
+
+  it('spend: lists, adds, imports, deletes and asks Meta to sync, with the admin bearer', async () => {
+    await signedIn();
+    const { marketingAdminApi } = await import('../../lib/api/marketing-admin');
+    const line = { id: 's1', source: 'manual', channel: 'google', campaign: 'Search', ad_set: null, ad: null, day_from: '2026-11-01', day_to: '2026-11-30', amount: '250.00', currency: 'USD', inserted_at: '2026-12-01T00:00:00Z' };
+    on('GET /marketing/spend?limit=50', () => json(200, { data: [line], meta: { total: 1, limit: 50, offset: 0 } }));
+    on('POST /marketing/spend', () => json(201, { data: line }));
+    on('POST /marketing/spend/import', () => json(200, { data: { lines: 3 } }));
+    on('DELETE /marketing/spend/s1', () => json(200, { data: line }));
+    on('POST /marketing/spend/sync', () => json(202, { data: { queued: true, days: 30 } }));
+
+    expect((await marketingAdminApi.listSpend({ limit: 50 })).data).toEqual([line]);
+    await marketingAdminApi.createSpend({ channel: 'google', campaign: 'Search', day_from: '2026-11-01', day_to: '2026-11-30', amount: '250.00', currency: 'USD' });
+    expect(await marketingAdminApi.importSpend('csv', 'meta')).toEqual({ lines: 3 });
+    await marketingAdminApi.deleteSpend('s1');
+    expect(await marketingAdminApi.syncSpend()).toEqual({ queued: true, days: 30 });
+
+    expect(seen.map((r) => r.route)).toEqual(['GET /marketing/spend?limit=50', 'POST /marketing/spend', 'POST /marketing/spend/import', 'DELETE /marketing/spend/s1', 'POST /marketing/spend/sync']);
+    expect(seen[2].body).toEqual({ csv: 'csv', channel: 'meta' });
+    expect(seen[4].body).toEqual({ days: 30 });
+  });
 });

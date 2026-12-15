@@ -40,7 +40,7 @@ export function setAuthHooks(next: AuthHooks | null): void {
 
 const NOT_A_SESSION_FAILURE = new Set(['invalid_credentials', 'refresh_failed']);
 
-export type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
+export type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 export interface RequestOptions {
   body?: unknown;

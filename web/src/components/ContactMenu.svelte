@@ -20,15 +20,13 @@
    */
   import { t } from '../lib/i18n';
   import { contactChannels } from '../lib/contact/channels';
-  import { authStore } from '../lib/store/auth.svelte';
-  import { accountGate } from '../lib/store/account-gate.svelte';
-  import { feedbackDialog } from '../lib/store/feedback-dialog.svelte';
+  import { canSendFeedback, openFeedback } from '../lib/actions/feedback';
 
-  const canSendFeedback = $derived(authStore.isAuthenticated || authStore.userLoginEnabled);
+  const feedback = $derived(canSendFeedback());
 
-  function openFeedback() {
+  function sendFeedback() {
     open = false;
-    accountGate.requireSignIn('feedback', () => (feedbackDialog.open = true));
+    openFeedback();
   }
 
   let open = $state(false);
@@ -95,8 +93,8 @@
 
   {#if open}
     <div class="contact-menu" id="contact-menu" role="group" aria-label={t('contact.linksLabel')} data-testid="contact-menu">
-      {#if __PUBLIC_FEATURES__.accounts && canSendFeedback}
-        <button type="button" class="contact-feedback" onclick={openFeedback} data-testid="contact-feedback">
+      {#if feedback}
+        <button type="button" class="contact-feedback" onclick={sendFeedback} data-testid="contact-feedback">
           {t('feedbackForm.open')}
         </button>
       {/if}

@@ -99,7 +99,7 @@
     width: 18px; height: 18px; flex: none; border-radius: 50%; padding: 0; cursor: pointer; font-size: 0.62rem; font-weight: 700;
     border: 1px solid var(--st-hair-strong); background: var(--st-surface-2); color: var(--st-text-2);
   }
-  .so-q.on { background: var(--st-accent); border-color: var(--st-accent); color: var(--st-text-on-accent); }
+  .so-q.on { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .so-select, .so-num {
     padding: 0.25rem 0.35rem; border: 1px solid var(--st-hair-strong); border-radius: 4px;
     background: var(--st-surface-2); color: var(--st-value); font-size: 0.7rem;
@@ -112,7 +112,7 @@
     padding: 0.25rem 0.2rem; border: 1px solid var(--st-hair-strong); border-radius: 4px; cursor: pointer;
     background: var(--st-surface-2); color: var(--st-text-2); font-size: 0.68rem; line-height: 1.2;
   }
-  .so-seg button.on { background: var(--st-accent); border-color: var(--st-accent); color: var(--st-text-on-accent); }
+  .so-seg button.on { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .so-help { margin: 0.1rem 0 0.2rem; font-size: 0.66rem; line-height: 1.4; color: var(--st-text-2); }
   .so-warn { margin: 0.1rem 0; font-size: 0.64rem; line-height: 1.35; color: var(--st-amber-text); }
   .so-engine { margin: 0.3rem 0 0; font-size: 0.62rem; color: var(--st-text-3); line-height: 1.35; }

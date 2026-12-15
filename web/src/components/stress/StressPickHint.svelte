@@ -44,7 +44,7 @@
     gap: 8px;
     padding: 7px 14px;
     border-radius: 20px;
-    background: rgba(12, 22, 32, 0.94);
+    background: color-mix(in srgb, var(--st-bg) 94%, transparent);
     border: 1px solid var(--st-value);
     box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
     color: var(--st-text-2);

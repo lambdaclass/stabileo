@@ -21,15 +21,17 @@
 //
 // Loads are not raycast: the batch records, per load, the world segments it
 // drew (`footprints`), and a click in loads mode is measured against those on
-// screen. Batched objects are overlay
-// visuals: depthTest/depthWrite off, renderOrder 3, frustumCulled off — the
-// same flags syncLoads used to stamp onto every child via traverse().
+// screen.
 //
 // Reactions/constraint forces keep using create-load-arrow.ts (few per model).
 
+import { unifiedPlates } from '../features';
 import { userComponent } from '../axes/display';
 import * as THREE from 'three';
-import { COLORS, createTextSpriteCached } from './selection-helpers';
+import { COLORS, LABEL_SCREEN, createTextSpriteCached } from './selection-helpers';
+
+/** Past this many load values on screen they cover the model: only the arrows are drawn, the values stay in the table. */
+const LOAD_LABELS_READABLE = 80;
 import {
   GLOBAL_X, GLOBAL_Y, GLOBAL_Z,
   GRAVITY_VECTOR_3D, UP_VECTOR,
@@ -416,7 +418,7 @@ export class LoadArrowsBatched {
     holes: Array<Array<{ x: number; y: number; z: number }>>,
     q: number, maxQ: number, dir: THREE.Vector3, caseColor?: number,
   ): void {
-    if (Math.abs(q) < 1e-10 || outer.length < 3) return;
+    if (!unifiedPlates() || Math.abs(q) < 1e-10 || outer.length < 3) return;
     const V = (p: { x: number; y: number; z: number }) => new THREE.Vector3(p.x, p.y, p.z);
     const o = V(outer[0]!);
     const n = new THREE.Vector3();
@@ -527,13 +529,16 @@ export class LoadArrowsBatched {
 
   // ── Build the renderable group ─────────────────────────────
 
-  build(): THREE.Group {
+  /** `occluded`: hidden behind the members and shells in front of them, as in a solid view; else drawn over everything. */
+  build(occluded = unifiedPlates()): THREE.Group {
     const group = new THREE.Group();
     group.name = 'loadsBatched';
 
     const overlay = <T extends THREE.Object3D>(o: T): T => {
       o.renderOrder = 3;
       o.frustumCulled = false; // spans the whole model; always drawn
+      const m = (o as unknown as { material?: THREE.Material }).material;
+      if (m) m.depthTest = occluded;
       return o;
     };
 
@@ -542,7 +547,7 @@ export class LoadArrowsBatched {
       geo.setAttribute('position', new THREE.Float32BufferAttribute(this.shaftPos, 3));
       geo.setAttribute('color', new THREE.Float32BufferAttribute(this.shaftCol, 3));
       group.add(overlay(new THREE.LineSegments(geo, shared('shaft', () => new THREE.LineBasicMaterial({
-        vertexColors: true, toneMapped: false, depthTest: false, depthWrite: false,
+        vertexColors: true, toneMapped: false, depthTest: occluded, depthWrite: false,
       })))));
     }
 
@@ -551,8 +556,7 @@ export class LoadArrowsBatched {
       geo.setAttribute('position', new THREE.Float32BufferAttribute(this.envPos, 3));
       geo.setAttribute('color', new THREE.Float32BufferAttribute(this.envCol, 3));
       group.add(overlay(new THREE.LineSegments(geo, shared('envelope', () => new THREE.LineBasicMaterial({
-        vertexColors: true, toneMapped: false, transparent: true, opacity: 0.5,
-        depthTest: false, depthWrite: false,
+        vertexColors: true, toneMapped: false, transparent: true, opacity: 0.5, depthTest: occluded, depthWrite: false,
       })))));
     }
 
@@ -561,7 +565,7 @@ export class LoadArrowsBatched {
       // translated so the tip sits at the local origin.
       const geo = new THREE.ConeGeometry(0.5, 1, 8, 1);
       geo.translate(0, -0.5, 0);
-      const mat = shared('cone', () => new THREE.MeshBasicMaterial({ toneMapped: false, depthTest: false, depthWrite: false }));
+      const mat = shared('cone', () => new THREE.MeshBasicMaterial({ toneMapped: false, depthTest: occluded, depthWrite: false }));
       const mesh = new THREE.InstancedMesh(geo, mat, this.cones.length);
       const m = new THREE.Matrix4();
       const pos = new THREE.Vector3();
@@ -584,7 +588,7 @@ export class LoadArrowsBatched {
 
     if (this.toruses.length > 0) {
       const geo = new THREE.TorusGeometry(0.2, 0.007, 8, 24, Math.PI * 1.5);
-      const mat = shared('torus', () => new THREE.MeshBasicMaterial({ toneMapped: false, depthTest: false, depthWrite: false }));
+      const mat = shared('torus', () => new THREE.MeshBasicMaterial({ toneMapped: false, depthTest: occluded, depthWrite: false }));
       const mesh = new THREE.InstancedMesh(geo, mat, this.toruses.length);
       const m = new THREE.Matrix4();
       const pos = new THREE.Vector3();
@@ -607,18 +611,38 @@ export class LoadArrowsBatched {
       geo.setAttribute('color', new THREE.Float32BufferAttribute(this.fillCol, 3));
       group.add(overlay(new THREE.Mesh(geo, shared('fill', () => new THREE.MeshBasicMaterial({
         vertexColors: true, toneMapped: false, transparent: true, opacity: 0.15,
-        side: THREE.DoubleSide, depthTest: false, depthWrite: false,
+        side: THREE.DoubleSide, depthTest: occluded, depthWrite: false, ...(occluded ? { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 } : {}),
       })))));
     }
 
-    for (const l of this.labels) {
-      const sprite = createTextSpriteCached(l.text, l.colorHex, l.fontSize);
+    for (const l of occluded ? thinLabels(this.labels, LOAD_LABEL_BUDGET) : this.labels.length <= LOAD_LABELS_READABLE ? this.labels : []) {
+      const sprite = createTextSpriteCached(l.text, l.colorHex, l.fontSize, true, occluded);
+      sprite.scale.set(LABEL_SCREEN, LABEL_SCREEN, 1);
       sprite.position.set(l.x, l.y, l.z);
-      sprite.renderOrder = 3;
-      group.add(sprite);
+      group.add(overlay(sprite));
     }
 
     return group;
+  }
+}
+
+/** Most load values drawn at once: each is a draw call, and past a few hundred they cover one another and the model. */
+export const LOAD_LABEL_BUDGET = 250;
+
+/**
+ * At most `budget` labels, spread over the model: one a cell of a grid made coarser until they fit,
+ * the first of each cell kept, so every part of the model still shows its values.
+ */
+export function thinLabels<L extends { x: number; y: number; z: number }>(labels: readonly L[], budget: number): L[] {
+  if (labels.length <= budget) return [...labels];
+  let lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  for (const l of labels) { lo = [Math.min(lo[0]!, l.x), Math.min(lo[1]!, l.y), Math.min(lo[2]!, l.z)]; hi = [Math.max(hi[0]!, l.x), Math.max(hi[1]!, l.y), Math.max(hi[2]!, l.z)]; }
+  let cell = Math.max(1e-3, Math.hypot(hi[0]! - lo[0]!, hi[1]! - lo[1]!, hi[2]! - lo[2]!) / Math.sqrt(budget) / 4);
+  for (;;) {
+    const kept = new Map<string, L>();
+    for (const l of labels) { const k = `${Math.floor((l.x - lo[0]!) / cell)},${Math.floor((l.y - lo[1]!) / cell)},${Math.floor((l.z - lo[2]!) / cell)}`; if (!kept.has(k)) kept.set(k, l); }
+    if (kept.size <= budget) return [...kept.values()];
+    cell *= 1.25;
   }
 }
 

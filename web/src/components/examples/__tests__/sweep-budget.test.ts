@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { EXAMPLES } from '../catalog';
 import type { Outcome, Values } from '../define';
 
-type Hook = { body: () => void; timeout?: number };
+type Hook = { body: () => void | Promise<void>; timeout?: number };
 type Registered = Hook & { name: string; hooks: Hook[] };
 const registered: Registered[] = [];
 const seen = new Map<string, Values[]>();
@@ -37,7 +37,7 @@ beforeEach(async () => {
   };
   vi.doMock('vitest', () => ({
     expect, afterAll: () => {},
-    beforeAll: (body: () => void, timeout?: number) => hooks.push({ body, timeout }),
+    beforeAll: (body: () => void | Promise<void>, timeout?: number) => hooks.push({ body, timeout }),
     describe: Object.assign(collect, {
       each: (rows: (readonly [string, unknown])[]) => (name: string, body: (id: string, example: unknown) => void) => {
         for (const row of rows) collect(name.replace('%s', row[0]), () => body(...row));
@@ -71,7 +71,7 @@ beforeEach(() => {
   outcome = clean;
 });
 
-function run(tests = registered) {
+async function run(tests = registered) {
   const counts: number[] = [];
   const failures: { name: string; error: unknown }[] = [];
   const completed = new Set<Hook>();
@@ -79,20 +79,20 @@ function run(tests = registered) {
     for (const hook of test.hooks) {
       if (completed.has(hook)) continue;
       const before = [...seen.values()].reduce((sum, samples) => sum + samples.length, 0);
-      hook.body();
+      await hook.body();
       completed.add(hook);
       counts.push([...seen.values()].reduce((sum, samples) => sum + samples.length, 0) - before);
     }
     const before = [...seen.values()].reduce((sum, samples) => sum + samples.length, 0);
-    try { test.body(); } catch (error) { failures.push({ name: test.name, error }); }
+    try { await test.body(); } catch (error) { failures.push({ name: test.name, error }); }
     counts.push([...seen.values()].reduce((sum, samples) => sum + samples.length, 0) - before);
   }
   return { counts, failures };
 }
 
 describe('seeded slider sweep execution', () => {
-  it('keeps each test to at most 25 complete example analyses (#1958)', () => {
-    const { counts, failures } = run();
+  it('keeps each test to at most 25 complete example analyses (#1958)', async () => {
+    const { counts, failures } = await run();
     expect(failures).toEqual([]);
     expect(counts.length).toBeGreaterThan(0);
     expect(Math.max(...counts)).toBeLessThanOrEqual(25);
@@ -102,8 +102,8 @@ describe('seeded slider sweep execution', () => {
     }
   });
 
-  it('visits the original 300 seeded inputs of every example exactly once and in order', () => {
-    expect(run().failures).toEqual([]);
+  it('visits the original 300 seeded inputs of every example exactly once and in order', async () => {
+    expect((await run()).failures).toEqual([]);
     const coverage = Object.fromEntries(EXAMPLES.map(({ id }) => {
       const samples = seen.get(id)!;
       expect(samples).toHaveLength(300);
@@ -119,21 +119,21 @@ describe('seeded slider sweep execution', () => {
     });
   });
 
-  it.each([59, 60])('keeps the strict aggregate refusal limit with %i refusals out of 300', refused => {
+  it.each([59, 60])('keeps the strict aggregate refusal limit with %i refusals out of 300', async refused => {
     outcome = index => index < refused ? { status: 'refused', code: 'noLoad' } : clean();
-    const { failures } = run();
+    const { failures } = await run();
     expect(failures).toHaveLength(refused === 59 ? 0 : EXAMPLES.length);
     for (const failure of failures) expect(failure.name).toContain('refuses less than 20%');
     for (const samples of seen.values()) expect(samples).toHaveLength(300);
   });
 
-  it.each([0, 24, 25, 299])('rejects a dirty sample at index %i in both chunk and aggregate checks', dirty => {
+  it.each([0, 24, 25, 299])('rejects a dirty sample at index %i in both chunk and aggregate checks', async dirty => {
     outcome = index => {
       const result = clean();
       if (index === dirty && result.status === 'ok') result.views.outrigger.values[0] = NaN;
       return result;
     };
-    const { failures } = run();
+    const { failures } = await run();
     expect(failures).toHaveLength(2 * EXAMPLES.length);
     for (const failure of failures) expect((failure.error as { actual: unknown }).actual).toEqual([expect.stringContaining('non-finite value')]);
     for (const samples of seen.values()) expect(samples).toHaveLength(300);
@@ -141,20 +141,20 @@ describe('seeded slider sweep execution', () => {
 });
 
 describe('seeded slider sweep execution order (#1960)', () => {
-  it.each(['alone', 'first', 'reversed'] as const)('checks complete refusal counts with the aggregate %s', order => {
+  it.each(['alone', 'first', 'reversed'] as const)('checks complete refusal counts with the aggregate %s', async order => {
     const aggregates = registered.filter(test => test.name.includes('refuses less than'));
     const chunks = registered.filter(test => !test.name.includes('refuses less than'));
     const tests = order === 'alone' ? aggregates : order === 'first' ? [...aggregates, ...chunks] : [...registered].reverse();
-    const { counts, failures } = run(tests);
+    const { counts, failures } = await run(tests);
     expect(failures).toEqual([]);
     expect(Math.max(...counts)).toBeLessThanOrEqual(25);
     expect([...seen.keys()].sort()).toEqual(EXAMPLES.map(example => example.id).sort());
     for (const samples of seen.values()) expect(samples).toHaveLength(300);
   });
 
-  it.each([59, 60])('enforces the refusal boundary alone with %i refusals', refused => {
+  it.each([59, 60])('enforces the refusal boundary alone with %i refusals', async refused => {
     outcome = index => index < refused ? { status: 'refused', code: 'noLoad' } : clean();
-    const { failures } = run(registered.filter(test => test.name.includes('refuses less than')));
+    const { failures } = await run(registered.filter(test => test.name.includes('refuses less than')));
     expect(failures).toHaveLength(refused === 59 ? 0 : EXAMPLES.length);
     for (const failure of failures) {
       expect(failure.name).toContain('refuses less than 20%');
@@ -165,13 +165,13 @@ describe('seeded slider sweep execution order (#1960)', () => {
 });
 
 describe('aggregate sample validation', () => {
-  it.each([0, 24, 25, 299])('rejects a dirty sample at index %i when run alone', dirty => {
+  it.each([0, 24, 25, 299])('rejects a dirty sample at index %i when run alone', async dirty => {
     outcome = index => {
       const result = clean();
       if (index === dirty && result.status === 'ok') result.views.outrigger.values[0] = NaN;
       return result;
     };
-    const { failures } = run(registered.filter(test => test.name.includes('refuses less than')));
+    const { failures } = await run(registered.filter(test => test.name.includes('refuses less than')));
     expect(failures).toHaveLength(EXAMPLES.length);
     for (const failure of failures) expect((failure.error as { actual: unknown }).actual).toEqual([expect.stringContaining('non-finite value')]);
     for (const samples of seen.values()) expect(samples).toHaveLength(300);

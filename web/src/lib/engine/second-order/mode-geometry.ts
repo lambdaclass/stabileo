@@ -14,7 +14,8 @@ interface DrawGeometry {
 const cache = new WeakMap<Geometry, DrawGeometry>();
 
 export function modeDrawGeometry(result: unknown, model: DrawGeometry): DrawGeometry {
-  const g = (result as { secondOrder?: { geometry?: Geometry | null } } | null)?.secondOrder?.geometry;
+  const r = result as { secondOrder?: { geometry?: Geometry | null }; meshGeometry?: Geometry } | null;
+  const g = r?.secondOrder?.geometry ?? r?.meshGeometry;
   if (!g) return model;
   let out = cache.get(g);
   if (!out) {

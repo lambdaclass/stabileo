@@ -25,6 +25,8 @@
   {:else if field === 'limit-analysis'}
     <path d="M8 40V28a16 16 0 0 1 32 0v12M14 40V28a10 10 0 0 1 20 0v12M4 40h40" /><path d="M14 30l-6-1M20 21l-4-5M28 21l4-5M34 30l6-1" />
     <path d="M10 26c4-10 24-10 28 0" class="hot" />
+  {:else if field === 'case-studies'}
+    <path d="M6 6h36M14 6v12M34 6v12M8 18h32M8 18v4h32v-4M14 22v12" /><path d="M14 34l6 6M34 22v6l-6 8M26 40l4 2" class="hot" />
   {:else}
     <path d="M6 30c6-16 30-16 36 0M6 30h36" />
   {/if}

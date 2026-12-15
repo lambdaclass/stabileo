@@ -1,0 +1,88 @@
+{
+  "checks": [
+    {
+      "id": "eq22",
+      "metric": "Closed form of the two-mass system against the paper's Eqs. 22 and 23 and case b, 3 200 points: largest relative difference (reference.py)",
+      "observed": 0.0,
+      "passed": true,
+      "tolerance": 1e-12
+    },
+    {
+      "id": "frf",
+      "metric": "Fig. 12 system with c = 0.32, without damping and with the absorber locked, 321 frequencies each, and the main mass alone: largest relative difference of the engine's amplitude from the closed form",
+      "observed": 4.11e-10,
+      "passed": true,
+      "tolerance": 1e-9
+    },
+    {
+      "id": "frames",
+      "metric": "Fig. 12 system with c = 0.32, 61 frequencies: complex amplitudes of both masses against the closed form, largest difference over the larger amplitude",
+      "observed": 1.9e-11,
+      "passed": true,
+      "tolerance": 1e-9
+    },
+    {
+      "id": "peaks",
+      "metric": "Resonance peaks of the main mass by the engine's frequency search: Fig. 12 (c = 0.32 and 1, every peak), Fig. 13 (largest, 50 values of c), Fig. 15 (both): largest relative difference of the amplitude from reference.py (where they occur is asserted within 1e-7 in w/w1, the precision a flat maximum allows)",
+      "observed": 5e-12,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "id": "optimum-is-p",
+      "metric": "Later result: the paper's optimum (tuned k/m = K/M) leaves exactly the height of the higher fixed point P; engine optimum at 13 mass ratios against that closed form",
+      "observed": 7e-12,
+      "passed": true,
+      "tolerance": 1e-9
+    },
+    {
+      "id": "optimum-damping",
+      "metric": "Optimum absorber damping by the engine (Fig. 14 at 13 mass ratios, the example of p. 13, Fig. 16 with and without main damping): largest relative difference of c from reference.py, rounded up to 1e-6 (a flat minimum places c only to about 1e-7)",
+      "observed": 1e-6,
+      "passed": true,
+      "tolerance": 0.00001
+    },
+    {
+      "id": "optimum-amplitude",
+      "metric": "The same optima: largest relative difference of the smallest largest amplitude from reference.py",
+      "observed": 7e-12,
+      "passed": true,
+      "tolerance": 1e-10
+    },
+    {
+      "id": "modes",
+      "metric": "Natural frequencies and mode shapes by the engine's modal analysis: Fig. 10, Eq. 17 on the 90 points of Fig. 7 and the model test: largest relative difference from Eq. 17",
+      "observed": 7.8e-11,
+      "passed": true,
+      "tolerance": 1e-9
+    },
+    {
+      "id": "fixed-points",
+      "metric": "Later result (Den Hartog's textbook): at the two fixed points every damping gives the same amplitude; engine at four dampings, Fig. 12 system and the optimally tuned absorber at 7 mass ratios: largest relative difference from the closed form",
+      "observed": 1.374e-9,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "id": "later-optimum",
+      "metric": "Later results: optimum tuning 1/(1 + mu) with Brock's damping, 7 mass ratios: largest relative difference of the engine's largest amplitude from reference.py",
+      "observed": 4.01e-10,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "id": "page",
+      "metric": "The page's default: damping sweep (41 values) and the optima at 25 mass ratios with and without later tuning: largest relative difference from reference.py",
+      "observed": 1.3e-11,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "id": "history",
+      "metric": "Start from rest at w = w1 (Fig. 12 system with c = 0.32, and the main mass alone), 1 500 Newmark steps: largest difference of the engine's x1/xst from the same rule in reference.py, over the largest amplitude",
+      "observed": 2e-12,
+      "passed": true,
+      "tolerance": 1e-9
+    }
+  ]
+}

@@ -11,7 +11,7 @@
  */
 
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
-import { initSolver, assertFiniteWire } from '../wasm-solver';
+import { initSolver, finiteObjectWire } from '../wasm-solver';
 import * as glue from '../../wasm/dedaliano_engine.js';
 import { setWorkerFactoryForTests, destroyPool, type WorkerLike } from '../solver-pool';
 import {
@@ -23,6 +23,7 @@ import {
   solveResultCacheSize,
   type ModelData,
 } from '../solver-service';
+import { planarLoadBasis } from '../planar-result-loads';
 import { runLiveCalc } from '../live-calc';
 import { modelStore, resultsStore } from '../../store';
 
@@ -48,12 +49,13 @@ class FakeWorker implements WorkerLike {
       }
       if (msg.type === 'solve' || msg.type === 'solve3d') {
         try {
-          assertFiniteWire(msg.input);
-          const result = msg.type === 'solve' ? glue.solve_2d(msg.input) : glue.solve_3d(msg.input);
-          fakeSolveCounts[msg.type === 'solve' ? 'solve2d' : 'solve3d']++;
+          const input = finiteObjectWire(msg.input);
+          const result = msg.type === 'solve' ? glue.solve_2d(input) : glue.solve_3d(input);
+          // A worker's warm-up is not a solve of the model.
+          if (!msg.warmUp) fakeSolveCounts[msg.type === 'solve' ? 'solve2d' : 'solve3d']++;
           reply({ type: 'result', id: msg.id, result: structuredClone(result) });
         } catch (err: any) {
-          reply({ type: 'result', id: msg.id, error: err.message });
+          reply({ type: 'result', id: msg.id, error: err?.message ?? String(err) });
         }
       }
     });
@@ -76,7 +78,7 @@ function beam2D(): ModelData {
     elements: new Map([
       [1, { id: 1, type: 'frame', nodeI: 1, nodeJ: 2, materialId: 1, sectionId: 1 } as any],
     ]),
-    materials: new Map([[1, { id: 1, e: 200_000_000, nu: 0.3 } as any]]),
+    materials: new Map([[1, { id: 1, e: 200_000_000, nu: 0.3, rho: 0 } as any]]),
     sections: new Map([[1, { id: 1, a: 0.01, iz: 1e-4 } as any]]),
     supports: new Map([[1, { id: 1, nodeId: 1, type: 'fixed' } as any]]),
     loads: [
@@ -92,7 +94,7 @@ function frame3D(): ModelData {
       [1, { id: 1, x: 0, y: 0, z: 0 } as any],
       [2, { id: 2, x: 5, y: 0, z: 0 } as any],
     ]),
-    materials: new Map([[1, { id: 1, e: 200_000_000, nu: 0.3 } as any]]),
+    materials: new Map([[1, { id: 1, e: 200_000_000, nu: 0.3, rho: 0 } as any]]),
     sections: new Map([[1, { id: 1, a: 0.01, iy: 1e-4, iz: 1e-4, j: 2e-4 } as any]]),
     elements: new Map([
       [1, { id: 1, type: 'frame', nodeI: 1, nodeJ: 2, materialId: 1, sectionId: 1 } as any],
@@ -167,6 +169,21 @@ describe('worker-pool solve parity', () => {
 // ─── Memoization ───────────────────────────────────────────────────────────
 
 describe('solve-result memoization', () => {
+  it.each(['sync', 'worker'] as const)('known wrong result: #1927 — the %s solve owns the assigned weight case and scope', async route => {
+    const model = beam2D();
+    const weight = { caseId: 1, direction: 'Z' as const, factor: -1, elements: [1] };
+    model.analysis = { selfWeight: [weight] };
+    const first = route === 'sync' ? validateAndSolve2D(model) : validateAndSolve2DAsync(model);
+    weight.caseId = 2;
+    const second = route === 'sync' ? validateAndSolve2D(model) : validateAndSolve2DAsync(model);
+    const [a, b] = await Promise.all([first, second]);
+    if (!a || typeof a === 'string' || !b || typeof b === 'string') throw new Error(String(a || b));
+    weight.elements.length = 0;
+    expect(planarLoadBasis(a)?.weights).toEqual([{ caseId: 1, direction: 'Z', factor: -1, elements: [1] }]);
+    expect(planarLoadBasis(b)?.weights).toEqual([{ caseId: 2, direction: 'Z', factor: -1, elements: [1] }]);
+    expect(b.reactions).toEqual(a.reactions);
+  });
+
   it('a second identical 2D solve hits the memo and skips the engine', async () => {
     const first = await validateAndSolve2DAsync(beam2D());
     expect(fakeSolveCounts.solve2d).toBe(1);

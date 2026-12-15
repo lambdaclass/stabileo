@@ -1,5 +1,5 @@
 import { combinationLabel, type CombinationInputs, type CombinationTerm, type LoadCombinationSpec, type LoadSymbol } from '../cirsoc101/combinations';
-import { msg, round, type EngineMessage } from '../message';
+import { EngineMessageError, msg, round, type EngineMessage } from '../message';
 import type { ClauseRef } from '../regulation';
 import { A7, PSF } from './refs';
 
@@ -20,7 +20,7 @@ interface Rule { id: string; basic: NonNullable<LoadCombinationSpec['basic']>; t
 
 export function liveCompanion(ci: CombinationInputs): { factor: number; note: EngineMessage } {
   const lo = ci.maxLoKNm2 ?? Infinity;
-  const ok = lo <= EXCEPTION1_LIMIT_KNM2 + 1e-9 && !ci.hasGarageOrPublicAssembly;
+  const ok = lo <= EXCEPTION1_LIMIT_KNM2 && !ci.hasGarageOrPublicAssembly;
   return {
     factor: ok ? 0.5 : 1,
     note: msg(ok ? 'loads.asce7.combo.exception1' : 'loads.asce7.combo.exception1Not', { lo: Number.isFinite(lo) ? round(lo, 2) : '—', limit: round(EXCEPTION1_LIMIT_KNM2, 2) }),
@@ -59,6 +59,9 @@ function rules(ci: CombinationInputs): Rule[] {
 }
 
 export function asce7Strength(ci: CombinationInputs): { combinations: LoadCombinationSpec[]; refs: ClauseRef[]; notes: EngineMessage[] } {
+  const p = ci.present;
+  const unsupported = (['F', 'H', 'T'] as const).filter(symbol => p[symbol]);
+  if (unsupported.length) throw new EngineMessageError(msg('loads.asce7.combo.notCombined', { symbols: unsupported.join(', ') }));
   const seen = new Set<string>();
   const combinations: LoadCombinationSpec[] = [];
   for (const r of rules(ci)) {
@@ -75,12 +78,8 @@ export function asce7Strength(ci: CombinationInputs): { combinations: LoadCombin
       });
     }
   }
-  const p = ci.present;
-  const notes: EngineMessage[] = [];
-  const skipped = (['F', 'H', 'T'] as const).filter((s) => p[s]);
-  if (skipped.length) notes.push(msg('loads.asce7.combo.notCombined', { symbols: skipped.join(', ') }));
   const refs = [REF_BASIC, ...(p.E ? [REF_SEISMIC] : [])];
-  return { combinations, refs, notes };
+  return { combinations, refs, notes: [] };
 }
 
 function subsetsOf<T>(items: readonly T[]): T[][] {
