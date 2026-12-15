@@ -3,8 +3,8 @@
   "source": "../reference.py, ../model.py and ../README.md",
   "command": "python3 -I research/case-studies/bazant-zhou-2002/model.py && python3 -I research/case-studies/bazant-zhou-2002/reference.py",
   "files_sha256": {
-    "paper-data.json": "dd553e9195974413c05c936867e5619c9117a77bc9c197f26a0dd2e01876eb6d",
-    "published_comparison.json": "e3a8c71892f3071c5f3b7264948907a9fcff4f4192d426a98aeb16b5ab38fd88",
+    "paper-data.json": "fbccd202c4e7446ac6f626e7a4ce8346f00408c46148f12667cd14f88c430921",
+    "published_comparison.json": "0328aec241dd21e13a3197338d1f4ef6b181b49d38f1fee54f8708a7cb589a71",
     "reference.json": "1c8181ad1a637cbb7b1e9c8495004510b43ebc0cae477c7645cd24c7a87ccc51"
   }
 }
