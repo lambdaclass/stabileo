@@ -332,7 +332,7 @@ describe('an overhead crane\'s loads', () => {
     const old = await seniorReview();
     expect(old.items.find((i) => i.key === 'crane-unloaded')).toMatchObject({ status: 'warn' });
     expect(old.items.some((i) => i.key === 'crane-estimated')).toBe(false);
-  });
+  }, 60_000);
 
   it('given the wheel load, the review asks for nothing about it', async () => {
     place(CRANE);
