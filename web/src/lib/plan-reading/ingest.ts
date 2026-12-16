@@ -2,7 +2,7 @@ import { prepareImage } from '../ai/attachments.svelte';
 import { readPlanImage } from '../ai/client';
 import { flagText } from './flags';
 import { initialLevels } from './levels';
-import { pageTextHint } from './read-tool';
+import { cadHint, pageTextHint } from './read-tool';
 import { aiOverDxf, applyVisionReading, readDxf, sheetFromRaster } from './sources';
 import { rasterLines, type PlanRaster } from './dxf-raster';
 import { alignReading } from './align';
@@ -49,8 +49,8 @@ export async function readPlanFiles(
         for (const part of read.parts) {
           const raster = opts.useAi && part.sheet.source.lines?.length ? rasterLines(part.sheet.source.lines) : null;
           if (!raster) { jobs.push({ sheet: part.sheet, hint: '' }); continue; }
-          const texts = part.texts.map((t) => { const [x, y] = raster.toPx(t.at); return { x, y, str: t.value }; });
-          jobs.push({ sheet: part.sheet, image: raster.image, hint: pageTextHint(texts, raster.width, raster.height), raster });
+          const texts = part.texts.flatMap((t) => { const [x, y] = raster.toPx(t.at); return x >= 0 && y >= 0 && x <= raster.width && y <= raster.height ? [{ x, y, str: t.value }] : []; });
+          jobs.push({ sheet: part.sheet, image: raster.image, hint: cadHint(pageTextHint(texts, raster.width, raster.height)), raster });
         }
       } else if (kind === 'image') {
         const img = await prepareImage(file);

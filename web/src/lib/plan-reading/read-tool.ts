@@ -39,10 +39,16 @@ export function readPlanSystemPrompt(locale: string, brief: string): string {
 
 - Coordinates are thousandths of the image from its top left corner: x right, y down, both 0 to 1000.
 - Draw only what is there. A wall is not a bearing wall unless the drawing says so; an elevator is not a concrete core; a room you cannot name is "unknown". Never invent a dimension: if none is legible, say so in uncertainties.
-- Walls as centrelines, long straight runs, closing each room; doors and windows go in openings and do not break the wall.
+- Walls as centrelines, long straight runs, closing each room; doors and windows go in openings and do not break the wall. An opening is a segment along its wall from one jamb to the other, never from a door's hinge to the tip of its leaf.
 - Read every dimension with its value in metres; they set the scale.
 - If the image is a photograph in perspective, a section or something that is not a floor plan, say so in sheet_role and uncertainties.
 - Names as written; uncertainties in the locale ${locale}.${brief ? `\n\nWhat the person said about the building: ${brief}` : ''}`;
+}
+
+/** What a picture drawn from a CAD file adds to the request: its scale is the file's, and its texts sit where the file puts them. */
+export function cadHint(texts: string): string {
+  const note = 'This picture is drawn from a CAD file to scale: its units and scale are known, so do not report missing dimensions or scale.';
+  return texts ? `${note}\n${texts}` : note;
 }
 
 export function pageTextHint(texts: ReadonlyArray<{ x: number; y: number; str: string }>, widthPx: number, heightPx: number): string {

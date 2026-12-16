@@ -3,7 +3,7 @@ import { CAD_UNIT_SCALE } from '../cad/types';
 import { suggestLayerMappings, extractArchPlan } from '../cad/classify';
 import { cadSegments } from '../model/underlay';
 import { drawingUnit } from '../pro/ai-building/dxf-template';
-import { area, bbox, centroid, dist, mergeCollinearWalls, pointInPolygon, scaleFromDimensions, straightenWalls } from './geometry';
+import { area, bbox, centroid, dist, distToSegment, mergeCollinearWalls, pointInPolygon, scaleFromDimensions, straightenWalls } from './geometry';
 import { roomsFromWalls } from './rooms';
 import { gapOpenings, wallsFromFaces, type FaceSeg } from './dxf-walls';
 import { floorBoxes, floorItems, floorLines, floorOf, floorTitles, lineFloorBoxes } from './dxf-floors';
@@ -91,6 +91,7 @@ export function readDxf(text: string, name: string): { parts: DxfPart[] } | { re
       items: own, flags: [], ...(hint ? { levelHint: hint } : {}),
     };
     sheet = withRooms(sheet, ownLabels, 1);
+    sheet = { ...sheet, items: stairsFromRooms(sheet.items) };
     if (!own.some((i) => i.kind === 'wall')) sheet.flags.push(flag('planRead.flag.noWallsDxf'));
     return sheet;
   };
@@ -176,7 +177,8 @@ export function aiOverDxf(sheet: PlanSheet, raw: Record<string, unknown>, raster
       const outline = it.outline.map(raster.toSheet);
       if (regionAt(it.kind, centroid(outline)) < 0) out.push({ ...it, outline, source: 'ai' });
     } else if (it.kind === 'door' || it.kind === 'window') {
-      out.push({ ...it, a: raster.toSheet(it.a), b: raster.toSheet(it.b) });
+      const placed = onWall({ ...it, a: raster.toSheet(it.a), b: raster.toSheet(it.b) }, out, sheet.scale.metresPerUnit ?? 1);
+      if (placed) out.push(placed);
     } else if (it.kind === 'column' && !sheet.items.some((i) => i.kind === 'column')) {
       out.push({ ...it, at: raster.toSheet(it.at) });
     }
@@ -196,10 +198,52 @@ export function aiOverDxf(sheet: PlanSheet, raw: Record<string, unknown>, raster
     out[k] = { ...host, ...(host.name || !name ? {} : { name }), ...(host.use && host.use !== 'unknown' ? {} : use !== 'unknown' ? { use } : {}) };
   }
   const flags = [...sheet.flags.filter((f) => !SCALE_FLAGS.test(f.text)), ...seen.flags.filter((f) => !SCALE_FLAGS.test(f.text) && !f.text.startsWith('planRead.flag.labelOutside'))];
-  const unnamed = out.filter((i): i is RegionItem => i.kind === 'room' && !i.name);
+  const items = stairsFromRooms(out);
+  const unnamed = items.filter((i): i is RegionItem => i.kind === 'room' && !i.name);
   if (unnamed.length) flags.push(flag(`planRead.flag.roomsUnnamed|${unnamed.length}`, unnamed.map((r) => r.id)));
   const role = sheet.source.part !== undefined && sheet.role === 'plan' && seen.role !== 'plan' ? seen.role : sheet.role;
-  return { ...sheet, role, items: out, flags, ...(sheet.levelHint || !seen.levelHint ? {} : { levelHint: seen.levelHint }) };
+  return { ...sheet, role, items, flags, ...(sheet.levelHint || !seen.levelHint ? {} : { levelHint: seen.levelHint }) };
+}
+
+/** An AI opening within this of a wall's line is laid along that wall; one this close to an opening the code read is the same. */
+const OPENING_ON_WALL_M = 0.6;
+const SAME_OPENING_M = 0.9;
+
+/**
+ * An opening the AI read over a drawing, put where the drawing has it: dropped when the code read
+ * the same one, laid along the nearest wall otherwise (a model often draws a door from its hinge to
+ * the tip of its leaf, across the wall), and left to check when no wall is near.
+ */
+function onWall<T extends OpeningItem>(o: T, items: readonly PlanItem[], metresPerUnit: number): T | null {
+  const mid: Pt = [(o.a[0] + o.b[0]) / 2, (o.a[1] + o.b[1]) / 2];
+  const len = dist(o.a, o.b);
+  const near = (m: number) => m / metresPerUnit;
+  for (const i of items) {
+    if ((i.kind === 'door' || i.kind === 'window') && i.source === 'code' && dist(mid, [(i.a[0] + i.b[0]) / 2, (i.a[1] + i.b[1]) / 2]) <= near(SAME_OPENING_M)) return null;
+  }
+  let best: WallItem | null = null, d = near(OPENING_ON_WALL_M);
+  for (const i of items) if (i.kind === 'wall') { const di = distToSegment(mid, i.a, i.b); if (di <= d) { d = di; best = i; } }
+  if (!best) return { ...o, certainty: 'uncertain' };
+  const wl = dist(best.a, best.b) || 1;
+  const u: Pt = [(best.b[0] - best.a[0]) / wl, (best.b[1] - best.a[1]) / wl];
+  const s = (mid[0] - best.a[0]) * u[0] + (mid[1] - best.a[1]) * u[1];
+  const c: Pt = [best.a[0] + u[0] * s, best.a[1] + u[1] * s];
+  const half = Math.min(len, wl) / 2;
+  return { ...o, a: [c[0] - u[0] * half, c[1] - u[1] * half], b: [c[0] + u[0] * half, c[1] + u[1] * half] };
+}
+
+/**
+ * A room read as a stair is a stair: where a stair outline is already read inside it the room
+ * gives way to it, otherwise the room becomes the stair, its outline and name kept.
+ */
+export function stairsFromRooms(items: readonly PlanItem[]): PlanItem[] {
+  const stairs = items.filter((i): i is RegionItem => i.kind === 'stair');
+  return items.flatMap((i): PlanItem[] => {
+    if (i.kind !== 'room' || i.use !== 'stair') return [i];
+    if (stairs.some((s) => pointInPolygon(centroid(s.outline), i.outline))) return [];
+    const { use: _, covered: __, ...rest } = i;
+    return [{ ...rest, kind: 'stair' }];
+  });
 }
 
 /** A face no other one pairs with, this long or more, is kept as a wall to check in a drawing of double-line walls. */
@@ -334,7 +378,8 @@ export function applyVisionReading(sheet: PlanSheet, raw: Record<string, unknown
     ...(num(lv.elevation_m) !== null ? { elevationM: num(lv.elevation_m)! } : {}),
     ...(num(lv.height_m) && num(lv.height_m)! > 1 ? { heightM: num(lv.height_m)! } : {}),
   } : undefined;
-  return withRooms({ ...sheet, name: named, role, items, flags, scale, ...(levelHint ? { levelHint } : {}) }, labels, scale.metresPerUnit);
+  const read = withRooms({ ...sheet, name: named, role, items, flags, scale, ...(levelHint ? { levelHint } : {}) }, labels, scale.metresPerUnit);
+  return { ...read, items: stairsFromRooms(read.items) };
 }
 
 export function roomMetrics(sheet: PlanSheet, room: RegionItem): { areaM2: number; widthM: number; depthM: number; centre: Pt } | null {
