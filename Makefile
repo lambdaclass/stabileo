@@ -362,9 +362,9 @@ test.engine.differential.quick:
 test.engine.differential.full:
 	$(NEXTEST) --cargo-profile release --test differential --run-ignored all
 
-# The AI on a real model, scored by the bench (web/src/lib/ai/bench/__tests__/live-eval.test.ts). Needs AI_EVAL_KEY; spends tokens.
+# The AI on a real model, scored by the bench (web/src/lib/ai/bench/__tests__/live-eval.eval.ts). Needs AI_EVAL_KEY; spends tokens. ONLY=<pattern> picks briefs by id.
 eval.web.ai:
-	$(NIX_RUN) bash -c "cd web && npx vitest run --maxWorkers=1 src/lib/ai/bench/__tests__/live-eval.test.ts"
+	$(NIX_RUN) bash -c "cd web && npx vitest run --project eval --maxWorkers=1 src/lib/ai/bench/__tests__/live-eval.eval.ts $(if $(ONLY),-t '$(ONLY)')"
 
 # Mutation testing of the AI's deterministic core (web/stryker.ai.config.json).
 mutants.web.ai:
