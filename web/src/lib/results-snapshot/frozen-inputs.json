@@ -91,7 +91,7 @@
             }
           }
         },
-        "targetIter": 15,
+        "targetIter": 5,
         "tolerance": 1e-08
       }
     ],
@@ -189,7 +189,7 @@
             }
           }
         },
-        "targetIter": 15,
+        "targetIter": 5,
         "tolerance": 1e-10
       }
     ],
