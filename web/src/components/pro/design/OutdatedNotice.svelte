@@ -49,7 +49,7 @@
   details[open] .chev { margin-top: 3px; transform: rotate(225deg); }
   details p { margin: 2px 0 0; padding: 0 4px 0 8px; max-width: 60ch; }
   details a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; margin-left: 8px; color: var(--st-interactive); text-decoration: underline; }
-  .close { flex: none; width: 26px; height: 26px; padding: 0; border: none; background: none; color: var(--st-text-3); font-size: 1rem; line-height: 1; cursor: pointer; }
+  .close { flex: none; width: 26px; height: 26px; padding: 0; border: 1px solid transparent; background: none; color: var(--st-text-3); font-size: 1rem; line-height: 1; cursor: pointer; }
   @media (pointer: coarse) {
     summary { min-height: 44px; padding-left: 12px; }
     .close { width: 44px; height: 44px; }
