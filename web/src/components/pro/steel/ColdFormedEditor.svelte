@@ -22,6 +22,9 @@
   let top = $state<Kind>('none');
   let bottom = $state<Kind>('none');
   let panel = $state(false);
+  let continuous = $state(false);
+  let spanRatio = $state<number | null>(null);
+  let insulation = $state<number | null>(null);
   let spacing = $state(300);
   let d321 = $state(false);
   let bearingN = $state<number | null>(null);
@@ -36,6 +39,9 @@
     bottom = d.bottomFlange?.kind ?? 'none';
     const tf = [d.topFlange, d.bottomFlange].find((f) => f?.kind === 'throughFastened');
     panel = tf?.kind === 'throughFastened' ? tf.panelConditions : false;
+    continuous = tf?.kind === 'throughFastened' ? tf.continuous ?? false : false;
+    spanRatio = tf?.kind === 'throughFastened' ? tf.spanRatio ?? null : null;
+    insulation = tf?.kind === 'throughFastened' ? tf.insulationMm ?? null : null;
     const sv = [d.topFlange, d.bottomFlange].find((f) => f?.kind === 'screwedInValleys');
     spacing = sv?.kind === 'screwedInValleys' ? sv.spacingMm : 300;
     d321 = sv?.kind === 'screwedInValleys' ? sv.bracingD321 : false;
@@ -45,7 +51,10 @@
     method = d.ltbMethod ?? 'general';
   });
 
-  const restraint = (k: Kind): FlangeRestraint => (k === 'throughFastened' ? { kind: k, panelConditions: panel }
+  const positive = (v: number | null) => (v !== null && Number.isFinite(v) && v > 0 ? v : undefined);
+  const valleysOk = $derived((top !== 'screwedInValleys' && bottom !== 'screwedInValleys') || positive(spacing) !== undefined);
+  const restraint = (k: Kind): FlangeRestraint => (k === 'throughFastened'
+    ? { kind: k, panelConditions: panel, continuous, ...(continuous && positive(spanRatio) ? { spanRatio: positive(spanRatio) } : {}), ...(!continuous && positive(insulation) ? { insulationMm: positive(insulation) } : {}) }
     : k === 'screwedInValleys' ? { kind: k, spacingMm: spacing, bracingD321: d321 } : { kind: k });
 
   function apply() {
@@ -83,6 +92,12 @@
     {/each}
     {#if top === 'throughFastened' || bottom === 'throughFastened'}
       <label class="chk"><input type="checkbox" bind:checked={panel} data-testid="cfe-panel" /> {t('c303.ui.panel')}</label>
+      <label class="chk"><input type="checkbox" bind:checked={continuous} data-testid="cfe-continuous" /> {t('c303.ui.continuous')}</label>
+      {#if continuous}
+        <label>{t('c303.ui.spanRatio')} <input type="number" min="1" step="0.05" bind:value={spanRatio} placeholder="—" data-testid="cfe-span-ratio" /></label>
+      {:else}
+        <label>{t('c303.ui.insulation')} <span><input type="number" min="0" step="5" bind:value={insulation} placeholder="0" data-testid="cfe-insulation" /> mm</span></label>
+      {/if}
     {/if}
     {#if top === 'screwedInValleys' || bottom === 'screwedInValleys'}
       <label>{t('c303.ui.spacing')} <input type="number" min="1" step="10" bind:value={spacing} data-testid="cfe-spacing" /> mm</label>
@@ -97,7 +112,7 @@
         <option value="simplified">{t('c303.ui.methodSimplified')}</option>
       </select>
     </label>
-    <button type="button" class="spd-btn" onclick={apply} disabled={steelSheets.busy} data-testid="cfe-apply">{t('c303.ui.apply')}</button>
+    <button type="button" class="spd-btn" onclick={apply} disabled={steelSheets.busy || !valleysOk} data-testid="cfe-apply">{t('c303.ui.apply')}</button>
   </div>
 {/if}
 

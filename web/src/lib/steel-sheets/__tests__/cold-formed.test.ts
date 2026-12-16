@@ -16,6 +16,7 @@ import '../../store/index';
 import { initSolver } from '../../engine/wasm-solver';
 import { PROFILE_FAMILIES, profileToSectionFull } from '../../data/steel-profiles';
 import { steelSheets } from '../../store/steel-sheets.svelte';
+import { checkerFor, drain } from '../checkers';
 import { steelOptimise } from '../../store/steel-optimise.svelte';
 import { verificationStore } from '../../store/verification.svelte';
 
@@ -91,6 +92,14 @@ describe('a cold-formed purlin on the steel sheet', () => {
     await steelSheets.setCode('aisc360-22');
     await steelSheets.verify();
     expect(memberOf(id).reasonKeys).toContain('steelSheet.reason.coldFormedCode');
+  });
+
+  it('offers no profile the sheet cannot check: under AISC 360 the search finds nothing', async () => {
+    const id = purlin();
+    expect(solve()).toBe(true);
+    await steelSheets.setCode('aisc360-22');
+    await steelSheets.verify();
+    expect(drain(checkerFor('aisc360-22').search([id], 'PKC'))).toBeNull();
   });
 
   it('is left out of the CIRSOC 301 profile search, and counted as such', () => {

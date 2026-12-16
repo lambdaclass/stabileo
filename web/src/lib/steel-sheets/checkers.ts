@@ -93,6 +93,7 @@ function memberTrial(profile: SteelProfile, members: readonly OptimiseMember[], 
     const cf = coldFormedGeometryOf(section);
     if (cf) {
       const read = coldFormedMember(m, cf, material, spec, amplified);
+      if (!read.rows.length) return null;
       worst = joinTrials(worst, { ratio: read.ratio ?? 0, verdict: read.verdict });
       const d = deflectionTrial(deflections.get(m.elementId), section);
       if (d) worst = joinTrials(worst, d);
