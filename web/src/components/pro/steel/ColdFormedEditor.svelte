@@ -73,7 +73,7 @@
       </select>
     </label>
     {#each [['top', 'c303.part.topFlange'], ['bottom', 'c303.part.bottomFlange']] as [which, label] (which)}
-      <label>{t(label)}
+      <label><span class="cap">{t(label)}</span>
         {#if which === 'top'}
           <select bind:value={top} data-testid="cfe-top">{#each KINDS as k (k)}<option value={k}>{t(`c303.ui.restraint.${k}`)}</option>{/each}</select>
         {:else}
@@ -106,5 +106,10 @@
   .cfe h5 { margin: 0; font-size: 0.8rem; font-weight: 600; }
   .cfe label { display: flex; gap: 0.4rem; align-items: center; justify-content: space-between; }
   .cfe label.chk { justify-content: flex-start; }
+  .spd-btn { font: inherit; font-size: 0.72rem; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; padding: 3px 9px; cursor: pointer; justify-self: start; }
+  .spd-btn:disabled { opacity: 0.5; cursor: default; }
+  .spd-btn:focus-visible { outline: 2px solid var(--st-interactive); outline-offset: 1px; }
+  .cap { display: inline-block; }
+  .cap::first-letter { text-transform: uppercase; }
   .cfe select, .cfe input[type='number'] { max-width: 12rem; }
 </style>
