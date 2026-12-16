@@ -192,3 +192,14 @@ fn a_failing_section_names_the_check_that_fails() {
         assert!(a.ratio.unwrap() > 1.0, "{}", a.name);
     }
 }
+
+#[test]
+fn a_failing_section_is_read_only_until_its_first_failing_member() {
+    let members = json!([purlin(1, 3.0, Value::Null), purlin(2, MU, Value::Null), purlin(3, 4.0, Value::Null)]);
+    let r = size_member(&input(members, json!({}), candidates()));
+    assert_eq!(r.chosen.as_deref(), Some("Pentaka C 180x80x30x2"));
+    assert!(r.alternatives.iter().filter(|a| a.status == CandidateStatus::Passes).all(|a| !a.ratio_is_lower_bound));
+    let bounded: Vec<_> = r.alternatives.iter().filter(|a| a.ratio_is_lower_bound).collect();
+    assert!(!bounded.is_empty());
+    assert!(bounded.iter().all(|a| a.status == CandidateStatus::Fails && a.ratio.unwrap() > 1.0 && a.governing_element == 2));
+}

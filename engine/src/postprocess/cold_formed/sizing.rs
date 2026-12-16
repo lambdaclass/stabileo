@@ -133,6 +133,10 @@ pub struct SizingAlternative {
     /// null when unbounded or unreadable.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ratio: Option<f64>,
+    /// The search stops at the first member a failing section fails on: its ratio is then the
+    /// largest over the members read so far, a lower bound.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub ratio_is_lower_bound: bool,
     pub governing_check: String,
     /// The member whose check governs (its `elementId`).
     pub governing_element: usize,
@@ -273,6 +277,7 @@ pub fn size_member(input: &Cirsoc303SizingInput) -> Cirsoc303SizingResult {
         }
     }
     let mut alternatives = Vec::with_capacity(input.candidates.len());
+    let mut lead = 0usize;
     let mut held_by: Vec<Msg> = Vec::new();
     for cand in &input.candidates {
         let g = cand.geometry;
@@ -286,6 +291,7 @@ pub fn size_member(input: &Cirsoc303SizingInput) -> Cirsoc303SizingResult {
             cost_per_m,
             status: CandidateStatus::Filtered,
             ratio: None,
+            ratio_is_lower_bound: false,
             governing_check: String::new(),
             governing_element: 0,
             deflection_ratio: None,
@@ -303,7 +309,9 @@ pub fn size_member(input: &Cirsoc303SizingInput) -> Cirsoc303SizingResult {
         let mut held: Vec<Msg> = Vec::new();
         let mut deflection: Option<f64> = None;
         let mut deflection_unread = false;
-        for (check, service) in checks.iter_mut() {
+        let order: Vec<usize> = std::iter::once(lead).chain((0..checks.len()).filter(|&i| i != lead)).collect();
+        for (read, &i) in order.iter().enumerate() {
+            let (check, service) = &mut checks[i];
             check.member.geometry = g;
             let element = check.member.element_id;
             let r = check_member(check);
@@ -337,6 +345,12 @@ pub fn size_member(input: &Cirsoc303SizingInput) -> Cirsoc303SizingResult {
                     Some(v) => deflection = Some(deflection.map_or(v, |w: f64| w.max(v))),
                     None => deflection_unread = true,
                 }
+            }
+            let over = |v: Option<f64>, limit: f64| v.is_some_and(|v| !(v <= limit));
+            if worst_fail.is_some() || over(ratio, target) || over(deflection, 1.0) || deflection_unread {
+                lead = i;
+                alt.ratio_is_lower_bound = read + 1 < order.len();
+                break;
             }
         }
         if let Some(why) = refusal {
