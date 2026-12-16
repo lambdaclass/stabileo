@@ -163,16 +163,30 @@ export function referenceSheet(r: PlanReading): PlanSheet | null {
 export function alignReading(r: PlanReading, opts: { all?: boolean; only?: string } = {}): PlanReading {
   const ref = referenceSheet(r);
   if (!ref) return r;
+  const was = ref.align;
+  const base: PlanSheet = { ...ref, align: undefined };
   const used = new Set(r.levels.map((l) => l.sheetId));
   const sheets = r.sheets.map((s) => {
-    if (s.id === ref.id) return s.align ? (({ align: _, ...rest }) => rest)(s) : s;
+    if (s.id === ref.id) return was ? (({ align: _, ...rest }) => rest)(s) : s;
     if (!used.has(s.id) || !s.scale.metresPerUnit) return s;
-    if (opts.only && s.id !== opts.only) return s;
-    if (s.align && !opts.all && !opts.only && (s.align.by === 'user' || s.align.checked)) return s;
-    const a = alignTo(ref, s);
-    return a ? { ...s, align: a } : s;
+    const mine = s.align && was ? { ...s, align: { ...s.align, ...rebased(s.align, was) } } : s;
+    if (opts.only && s.id !== opts.only) return mine;
+    if (mine.align && !opts.all && !opts.only && (mine.align.by === 'user' || mine.align.checked)) return mine;
+    const a = alignTo(base, s);
+    return a ? { ...s, align: a } : mine;
   });
   return { ...r, sheets };
+}
+
+/**
+ * A placement made over a reference that was itself placed (`was`), restated over that reference
+ * as it stands on its own: the frame the reference's placement moved and turned is undone.
+ */
+function rebased(a: SheetAlign, was: SheetAlign): Pick<SheetAlign, 'dx' | 'dy' | 'quarter'> {
+  const back = ((4 - was.quarter) % 4) as SheetAlign['quarter'];
+  const t = turn([a.dx - was.dx, a.dy - was.dy], back);
+  const r3 = (v: number) => Math.round(v * 1000) / 1000;
+  return { dx: r3(t[0]), dy: r3(t[1]), quarter: ((a.quarter + back) % 4) as SheetAlign['quarter'] };
 }
 
 const pointsOf = (s: PlanSheet, at: (p: Pt) => Pt): Pt[] => {
