@@ -8,7 +8,7 @@ import { uiStore } from '../../store/ui.svelte';
 import { toolDefinitions, type ToolDef } from '../capabilities/registry';
 import { outcomeFromToolCall, type ToolOutcome } from '../capabilities/build-model';
 import { AiActionError } from '../capabilities/limits';
-import { normalizeSnapshotReleases } from '../build-model';
+import { compactSnapshotForAi, normalizeSnapshotReleases } from '../build-model';
 import { placeGenerated } from '../generated-place';
 import { draftBuilding } from '../../pro/ai-building/draft';
 import { placeBridge } from '../bridge-place';
@@ -83,12 +83,19 @@ function sound(): string | null {
   return null;
 }
 
-function contract(tool: ToolDef, mode: '2d' | '3d' | 'pro', bend: boolean) {
+/** A truss on the canvas for the edit tools to work on, and the snapshot the AI is shown of it. */
+function base(mode: '2d' | '3d' | 'pro'): Record<string, unknown> {
+  reset(mode);
+  place(outcomeFromToolCall('create_roof_truss', { span_m: 12, interpretation: 'a truss' }, undefined, mode === 'pro')!);
+  return { ...compactSnapshotForAi(modelStore.snapshot() as unknown as Record<string, unknown>), analysisMode: mode === '2d' ? '2d' : '3d' };
+}
+
+function contract(tool: ToolDef, mode: '2d' | '3d' | 'pro', bend: boolean, onModel = false) {
   fc.assert(fc.property(arb(tool.input_schema as Schema, 0, bend), (input) => {
-    reset(mode);
+    const current = onModel ? base(mode) : (reset(mode), undefined);
     let outcome: ToolOutcome | null;
     try {
-      outcome = outcomeFromToolCall(tool.name, input, undefined, mode === 'pro');
+      outcome = outcomeFromToolCall(tool.name, input, current, mode === 'pro');
       if (outcome) place(outcome);
     } catch (e) {
       if (e instanceof AiActionError && e.message.trim()) return;
@@ -101,6 +108,19 @@ function contract(tool: ToolDef, mode: '2d' | '3d' | 'pro', bend: boolean) {
 
 const MODES = ['2d', '3d', 'pro'] as const;
 const toolsOf = (mode: (typeof MODES)[number]) => toolDefinitions(mode === 'pro' ? '3d' : mode, false, mode === 'pro').filter((t) => !['ask_user', 'compare_sheds', 'knowledge_brief'].includes(t.name));
+
+const editsOf = (mode: (typeof MODES)[number]) => {
+  const fresh = new Set(toolsOf(mode).map((t) => t.name));
+  return toolDefinitions(mode === 'pro' ? '3d' : mode, true, mode === 'pro').filter((t) => !fresh.has(t.name));
+};
+
+describe('every AI edit keeps its contract with the model it edits', () => {
+  for (const mode of MODES) {
+    for (const tool of editsOf(mode)) {
+      it(`${mode} · ${tool.name} on a truss: a bent edit leaves a sound model or is refused with a reason`, () => contract(tool, mode, true, true), 120_000);
+    }
+  }
+});
 
 describe('every AI tool keeps its contract with the app', () => {
   for (const mode of MODES) {
