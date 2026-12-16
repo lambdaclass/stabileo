@@ -1433,7 +1433,7 @@ jobs:
   site-e2e:
     name: E2E Site
     runs-on: ${{ vars.STABILEO_SELF_HOSTED == 'true' && ((github.event_name == 'merge_group' || (github.ref == 'refs/heads/main' && github.event_name != 'schedule')) && (vars.STABILEO_E2E_POOL == 'true' && fromJSON('["self-hosted","stabileo-e2e"]') || fromJSON('["self-hosted","stabileo"]')) || (vars.STABILEO_PR_POOL == 'true' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]') && fromJSON('["self-hosted","stabileo-pr"]')) || 'ubuntu-24.04' }}
-    timeout-minutes: 20
+    timeout-minutes: 35
     needs: [changes, wasm, research-wasm]
     if: needs.changes.outputs.web == 'true'
     outputs:
@@ -2241,6 +2241,7 @@ jobs:
         env:
           E2E_SPECS: ${{ needs.changes.outputs.e2e_specs }}
           CI_SCOPE: ${{ needs.changes.outputs.scope }}
+          E2E_SHARD: ${{ matrix.shard }}/${{ needs.changes.outputs.e2e_total }}
         run: |
           if [ "${{ runner.environment }}" = self-hosted ]; then
             nix develop .#e2e --command bash -c 'cd web && python3 ../.github/scripts/run-area-e2e.py'

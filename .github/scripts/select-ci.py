@@ -21,6 +21,7 @@ SPECS = {
 
 POST_MERGE_EVENTS = ('push', 'schedule', 'workflow_dispatch')
 E2E_SHARDS = 14
+RESEARCH_E2E_SHARDS = 6
 DOCKER_SOURCE_INPUTS = re.compile(
     r'Dockerfile|\.dockerignore|rust-toolchain(\.toml)?|\.nvmrc|(.*/)?Cargo\.(toml|lock)|engine/\.cargo/.*'
     r'|web/package(-lock)?\.json|web/scripts/check-research-springs\.mjs|web/vite\.research-viewer\.config\.ts'
@@ -204,12 +205,13 @@ def select(event, paths, root=None, force_full=False, tested=False):
     sharded = full or scope == 'site' or slow_e2e
     # Only duplicate runner setup for a queue entry running both full suites.
     split_suites = queue and (full or scope == 'site') and slow_e2e and set(slow) == ALL_SLOW_SET
+    e2e_total = E2E_SHARDS if sharded else (RESEARCH_E2E_SHARDS if scope == 'research' else 1)
     outputs.update(scope=scope, unit_area=scope if scope in ('research', 'tools') else '',
                    e2e_specs=json.dumps(SPECS.get(scope, [])),
                    slow_specs=json.dumps(slow),
                    e2e_suites=json.dumps(['smoke', 'slow'] if split_suites else ['combined']),
-                   e2e_shards=json.dumps(list(range(1, E2E_SHARDS + 1)) if sharded else [1]),
-                   e2e_total=str(E2E_SHARDS) if sharded else '1')
+                   e2e_shards=json.dumps(list(range(1, e2e_total + 1))),
+                   e2e_total=str(e2e_total))
     return outputs
 
 
