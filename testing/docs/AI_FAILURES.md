@@ -16,6 +16,7 @@ closed. New failures take the next number. This is the AI's counterpart of the e
 | AI-2026-008 | 2026-12-16, contract fuzzer | Placing an AI arch truss threw the engine's raw "Enter a finite number" | A span or rise vanishing against the other passed the validators and gave an infinite radius | The AI's generator parsers refuse a geometry with a point at infinity | `web/src/lib/ai/__tests__/tool-contract.invariants.test.ts` |
 | AI-2026-009 | 2026-12-15, review by Javier | An answer cut by the 15-minute timeout, a hang-up or a release was never charged | A stream cut before its usage chunk carries no cost | The generation id is kept as it arrives; its cost is read from OpenRouter later, once, with retries; `missing` when it never comes | `backend/apps/stabileo_ai/test/stabileo_ai/generation_cost_test.exs`, `ledger_invariants_test.exs` |
 | AI-2026-010 | 2026-12-15, merge of main into #2729 | Two lines of #2874 (Gemini) appeared in #2729's merge | git rerere replayed a resolution recorded on a branch that had them | Resolution redone by hand; every merged line checked against both parents | Process: after a merge, every added line must exist in one of its parents (the check in the merge notes) |
+| AI-2026-011 | 2026-12-16, example tests written against mutation survivors | French and Italian floor titles ("Premier étage", "Primo piano") named no floor, so those plans kept the reading order | JavaScript's `\b` takes an accented letter for a boundary, and "piano" was not a floor word | Titles matched as whole words with Unicode letters; "piano" and "piano terra" added | `web/src/lib/plan-reading/__tests__/dxf-floors.test.ts` |
 
 ## The invariant suites
 
@@ -29,5 +30,7 @@ closed. New failures take the next number. This is the AI's counterpart of the e
 
 The suites run with fixed seeds in the normal unit passes. `FC_SEED=<n> FC_RUNS=<n>` searches longer
 on demand; a counterexample found that way becomes a fixed case in its suite and, if it was a real
-fault, an entry above. `npm run test:mutation:ai` measures how many planted defects in the AI's
-deterministic core these suites catch.
+fault, an entry above. `make mutants.web.ai` measures how many planted defects in the AI's deterministic core these suites
+catch. First run, 2026-12-16: 45 % (predimension.ts 63 %, align.ts 57 %, dxf-floors.ts 34 %, provider
+error mapping 7 %); after example tests aimed at the survivors, dxf-floors.ts 73 % and the error
+mapping 92 %. The engine's critical TypeScript aims at 90 %.
