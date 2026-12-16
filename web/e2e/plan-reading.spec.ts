@@ -1,0 +1,253 @@
+import type { Page, Route } from '@playwright/test';
+import { test, expect } from './fixtures';
+import { BUILD_FEATURES } from './build-features';
+
+const KEY = 'sk-ant-e2e-plan-0000';
+const IMAGE = new URL('./fixtures/ai/house-plans.png', import.meta.url);
+const DXF = new URL('./fixtures/ai/two-bay-plan.dxf', import.meta.url);
+const PDF = new URL('./fixtures/plan-reading/two-rooms.pdf', import.meta.url);
+const FLOORS = new URL('./fixtures/plan-reading/two-floors.dxf', import.meta.url);
+
+function cors(route: Route): Record<string, string> {
+  return {
+    'access-control-allow-origin': '*',
+    'access-control-allow-methods': 'POST, OPTIONS',
+    'access-control-allow-headers': route.request().headers()['access-control-request-headers'] ?? '*',
+    'access-control-expose-headers': '*',
+  };
+}
+
+function toolUseStream(name: string, input: unknown): string {
+  const events = [
+    { type: 'message_start', message: { id: 'msg_plan', type: 'message', role: 'assistant', model: 'claude-opus-5-5', content: [], stop_reason: null, stop_sequence: null, stop_details: null, usage: { input_tokens: 3000, output_tokens: 1 } } },
+    { type: 'content_block_start', index: 0, content_block: { type: 'tool_use', id: 'toolu_plan', name, input: {} } },
+    { type: 'content_block_delta', index: 0, delta: { type: 'input_json_delta', partial_json: JSON.stringify(input) } },
+    { type: 'content_block_stop', index: 0 },
+    { type: 'message_delta', delta: { stop_reason: 'tool_use', stop_sequence: null, stop_details: null }, usage: { output_tokens: 700 } },
+    { type: 'message_stop' },
+  ];
+  return events.map((e) => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join('');
+}
+
+const READING = {
+  sheet_role: 'plan', sheet_name: 'Planta tipo', level: { name: 'Tipo', height_m: 3 },
+  walls: [
+    { a: [100, 100], b: [700, 100], exterior: true }, { a: [700, 100], b: [700, 600], exterior: true },
+    { a: [700, 600], b: [100, 600], exterior: true }, { a: [100, 600], b: [100, 100], exterior: true },
+    { a: [400, 100], b: [400, 300] }, { a: [400, 400], b: [400, 600] },
+  ],
+  openings: [{ kind: 'door', a: [400, 300], b: [400, 400] }],
+  rooms: [{ at: [250, 350], name: 'Dormitorio', use: 'bedroom' }, { at: [550, 350], name: 'Estar', use: 'living' }],
+  regions: [{ kind: 'stair', outline: [[600, 450], [690, 450], [690, 590], [600, 590]] }],
+  dimensions: [{ a: [100, 60], b: [700, 60], value_m: 12 }],
+  uncertainties: ['La cota vertical no se lee.'],
+};
+
+const BUILDING = {
+  levels: [{ name: 'Fundación', elevation: 0 }, { name: 'Piso 1', elevation: 3 }, { name: 'Techo', elevation: 6 }],
+  columns: [[0, 0], [12, 0], [12, 10], [0, 10]].map((at) => ({ at, b: 0.25, h: 0.25, from: 'Fundación', to: 'Techo' })),
+  beams: ['Piso 1', 'Techo'].flatMap((level) => [[[0, 0], [12, 0]], [[12, 0], [12, 10]], [[12, 10], [0, 10]], [[0, 10], [0, 0]]].map(([from, to]) => ({ level, from, to, b: 0.2, h: 0.5 }))),
+  slabs: ['Piso 1', 'Techo'].map((level) => ({ level, at: [6, 5], thickness: 0.15 })),
+  interpretation: 'Columnas en las esquinas, dos pisos tipo de 3 m.',
+};
+
+type Block = { type: string; text?: string };
+type Req = { tools?: Array<{ name: string }>; messages: Array<{ role: string; content: Block[] | string }> };
+type Saved = { planReading?: { stage: string; levels: Array<{ repeats: number; name: string; sheetId: string | null }>; sheets: Array<{ id: string; name: string; role: string; align?: { dx: number; dy: number; by: string; sure: boolean }; scale: { metresPerUnit: number | null; by: string | null }; items: Array<{ kind: string; name?: string; use?: string }> }> }; snapshot: { underlays?: Array<{ source?: string; z: number }> } };
+
+const saved = async (page: Page) => JSON.parse(await page.evaluate(() => window.__stabileo.serializeProject())) as Saved;
+
+if (BUILD_FEATURES.planReading) test.describe('Plan reading: drawings read, checked and corrected before any structure', () => {
+  test('an image read by one AI call, its typical floor repeated, confirmed: the structure is asked for in metres without the image', async ({ pro: page }) => {
+    const seen: Req[] = [];
+    await page.route('https://api.anthropic.com/**', async (route) => {
+      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors(route) });
+      const body = route.request().postDataJSON() as Req;
+      seen.push(body);
+      const tool = body.tools?.[0]?.name;
+      const said = JSON.stringify(body.messages);
+      const estar = /(\w+) room \\"Estar\\"/.exec(said)?.[1];
+      const reply = tool === 'read_plan' ? READING
+        : tool === 'edit_plan_reading' ? { rooms: [{ id: estar, name: 'Cocina', use: 'kitchen' }], answer: 'El ambiente de la derecha ahora es la cocina.' }
+        : BUILDING;
+      await route.fulfill({ status: 200, headers: { ...cors(route), 'content-type': 'text/event-stream' }, body: toolUseStream(tool === 'read_plan' || tool === 'edit_plan_reading' ? tool : 'create_building_on_plan', reply) });
+    });
+
+    await page.getByTestId('ai-open').click();
+    await page.getByTestId('ai-key-input').fill(KEY);
+    await page.getByTestId('ai-key-save').click();
+    await page.getByTestId('ai-plan-open').click();
+    await expect(page.getByTestId('plan-reading-workspace')).toBeVisible();
+
+    await page.getByTestId('plan-load-input').setInputFiles(IMAGE.pathname);
+    await page.getByTestId('plan-load-read').click();
+    await expect(page.getByTestId('plan-canvas')).toBeVisible({ timeout: 20_000 });
+    expect(seen).toHaveLength(1);
+    expect(seen[0]!.tools?.map((t) => t.name)).toEqual(['read_plan']);
+    expect((seen[0]!.messages[0]!.content as Block[]).some((b) => b.type === 'image')).toBe(true);
+
+    let r = (await saved(page)).planReading!;
+    expect(r.stage).toBe('review');
+    expect(r.sheets[0]!.scale.by).toBe('dimensions');
+    const rooms = r.sheets[0]!.items.filter((i) => i.kind === 'room');
+    expect(rooms.map((x) => `${x.name}:${x.use}`).sort()).toEqual(['Dormitorio:bedroom', 'Estar:living']);
+    expect(r.sheets[0]!.items.some((i) => i.kind === 'stair')).toBe(true);
+    await expect(page.getByTestId('plan-sidebar')).toContainText('La cota vertical no se lee.');
+
+    await page.getByTestId('plan-ask').locator('textarea').fill('El de la derecha es la cocina');
+    await page.getByTestId('plan-ask-send').click();
+    await expect(page.getByTestId('plan-ask')).toContainText('El ambiente de la derecha ahora es la cocina.');
+    r = (await saved(page)).planReading!;
+    expect(r.sheets[0]!.items.filter((i) => i.kind === 'room').map((x) => `${x.name}:${x.use}`).sort(), 'one call, no image, by the ids').toEqual(['Cocina:kitchen', 'Dormitorio:bedroom']);
+    expect(seen.at(-1)!.tools?.map((t) => t.name)).toEqual(['edit_plan_reading']);
+    expect(JSON.stringify(seen.at(-1)!.messages)).not.toContain('"image"');
+
+    await page.getByTestId('plan-tab-levels').click();
+    const repeats = page.getByTestId('plan-level-repeats');
+    await repeats.fill('2');
+    await repeats.press('Tab');
+    await expect.poll(async () => (await saved(page)).planReading!.levels[0]!.repeats).toBe(2);
+
+    await page.getByTestId('plan-undo').click();
+    await expect.poll(async () => (await saved(page)).planReading!.levels[0]!.repeats, 'the reading has its own undo').toBe(1);
+    await page.keyboard.press(process.platform === 'darwin' ? 'Meta+Shift+z' : 'Control+Shift+z');
+    await expect.poll(async () => (await saved(page)).planReading!.levels[0]!.repeats).toBe(2);
+
+    await page.getByTestId('plan-confirm').click();
+    await expect(page.getByTestId('plan-reading-workspace')).toBeHidden();
+    await expect(page.getByTestId('ai-apply')).toBeVisible({ timeout: 20_000 });
+
+    expect(seen).toHaveLength(3);
+    const ask = seen[2]!;
+    expect(ask.tools?.map((t) => t.name)).toContain('create_building_on_plan');
+    const user = ask.messages.filter((m) => m.role === 'user').at(-1)!.content;
+    const blocks = typeof user === 'string' ? [{ type: 'text', text: user }] : user;
+    expect(blocks.some((b) => b.type === 'image'), 'the drawing is not sent again').toBe(false);
+    const text = blocks.map((b) => b.text ?? '').join('\n');
+    expect(text).toContain('[Plan reading confirmed by the engineer');
+    expect(text).toContain('Tipo 2: 3.00, 3.00, plan A (same as Tipo 1)');
+    expect(text).toContain('Stair within');
+    expect(text).toContain('Doors (no column in them)');
+
+    const after = await saved(page);
+    expect(after.planReading!.stage).toBe('confirmed');
+    expect(after.snapshot.underlays?.filter((u) => u.source === 'plan-reading').map((u) => u.z)).toEqual([0]);
+    await page.getByTestId('ai-apply').click();
+    await expect.poll(async () => {
+      const snap = (await saved(page)).snapshot as { groups?: Array<[number, { data?: { kind?: string } }]>; underlays?: Array<{ source?: string }> };
+      return { columns: (snap.groups ?? []).filter(([, g]) => g.data?.kind === 'column').length, template: snap.underlays?.some((u) => u.source === 'plan-reading') };
+    }, { message: 'the building stands over the reading laid as a template' }).toEqual({ columns: 4, template: true });
+
+    const columns = async () => ((await saved(page)).snapshot as { groups?: Array<[number, { data?: { kind?: string } }]> }).groups?.filter(([, g]) => g.data?.kind === 'column').length;
+    await page.getByTestId('pr-stage-model').click();
+    await page.getByTestId('pr-more-moreTools').click();
+    await page.getByTestId('pr-cmd-planReading').click();
+    await expect(page.getByTestId('plan-reopen'), 'the confirmed reading opens as it was left').toBeVisible();
+    await page.getByTestId('plan-canvas').click({ position: { x: 5, y: 5 } });
+    await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z');
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('plan-reading-workspace')).toBeHidden();
+    expect(await columns(), 'the keys taken by the workspace never reach the model behind it').toBe(4);
+  });
+
+  test('a DXF with the AI on: the code keeps its exact walls and scale, the AI reads a picture of it and adds what lines do not say', async ({ pro: page }) => {
+    const seen: Req[] = [];
+    await page.route('https://api.anthropic.com/**', async (route) => {
+      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors(route) });
+      seen.push(route.request().postDataJSON() as Req);
+      const reply = { sheet_role: 'plan', walls: [], rooms: [], regions: [{ kind: 'elevator', outline: [[450, 450], [550, 450], [550, 550], [450, 550]] }], openings: [], uncertainties: ['Revisar el ascensor.'] };
+      await route.fulfill({ status: 200, headers: { ...cors(route), 'content-type': 'text/event-stream' }, body: toolUseStream('read_plan', reply) });
+    });
+    await page.getByTestId('ai-open').click();
+    await page.getByTestId('ai-key-input').fill(KEY);
+    await page.getByTestId('ai-key-save').click();
+    await page.getByTestId('ai-plan-open').click();
+    await page.getByTestId('plan-load-input').setInputFiles(DXF.pathname);
+    await page.getByTestId('plan-load-read').click();
+    await expect(page.getByTestId('plan-canvas')).toBeVisible({ timeout: 20_000 });
+
+    expect(seen).toHaveLength(1);
+    expect(seen[0]!.tools?.map((t) => t.name)).toEqual(['read_plan']);
+    expect((seen[0]!.messages[0]!.content as Block[]).some((b) => b.type === 'image'), 'the drawing goes as a picture').toBe(true);
+    const sheet = (await saved(page)).planReading!.sheets[0]!;
+    expect(sheet.scale).toMatchObject({ metresPerUnit: 1, by: 'dxf' });
+    expect(sheet.items.filter((i) => i.kind === 'room').length).toBeGreaterThanOrEqual(2);
+    expect(sheet.items.filter((i) => i.kind === 'elevator')).toHaveLength(1);
+    await expect(page.getByTestId('plan-sidebar')).toContainText('Revisar el ascensor.');
+  });
+
+  test('a DXF is read by code without the AI; a plan without a scale stops the confirmation until it is calibrated', async ({ pro: page }) => {
+    let calls = 0;
+    await page.route('https://api.anthropic.com/**', (route) => { calls++; return route.abort(); });
+
+    await page.getByTestId('pr-stage-model').click();
+    await page.getByTestId('pr-more-moreTools').click();
+    await page.getByTestId('pr-cmd-planReading').click();
+    await expect(page.getByTestId('plan-load')).toBeVisible();
+    await page.getByTestId('plan-load-input').setInputFiles([DXF.pathname, IMAGE.pathname, PDF.pathname]);
+    await page.getByTestId('plan-load-read').click();
+    await expect(page.getByTestId('plan-canvas')).toBeVisible({ timeout: 20_000 });
+    expect(calls, 'without a key nothing is sent').toBe(0);
+
+    const r = (await saved(page)).planReading!;
+    expect(r.sheets).toHaveLength(3);
+    const pdf = (r.sheets[2] as unknown as { source: { kind: string; page?: number; image?: string; widthPx?: number; heightPx?: number } }).source;
+    expect(pdf, 'a PDF page is rendered by pdf.js into an image the person can draw on').toMatchObject({ kind: 'pdf', page: 1 });
+    expect(pdf.image).toMatch(/^data:image\/jpeg;base64,/);
+    expect(Math.max(pdf.widthPx!, pdf.heightPx!)).toBe(2000);
+    expect(r.sheets[0]!.scale).toMatchObject({ metresPerUnit: 1, by: 'dxf' });
+    expect(r.sheets[0]!.items.filter((i) => i.kind === 'room')).toHaveLength(2);
+    expect(r.sheets[1]!.scale.metresPerUnit).toBeNull();
+
+    await page.getByTestId('plan-sheet').nth(2).click();
+    await page.getByTestId('plan-sheet-role').selectOption('other');
+    await expect.poll(async () => (await saved(page)).planReading!.sheets[2]!.role).toBe('other');
+    await page.getByTestId('plan-sheet').nth(1).click();
+    await page.getByTestId('plan-tab-levels').click();
+    await page.getByTestId('plan-level-add').click();
+    await page.getByTestId('plan-levels').locator('select').last().selectOption({ index: 2 });
+    await page.getByTestId('plan-confirm').click();
+    await expect(page.getByTestId('plan-blockers')).toBeVisible();
+    await expect(page.getByTestId('plan-reading-workspace')).toBeVisible();
+
+    await page.locator('.right .pk-tabs button').first().click();
+    await page.getByTestId('plan-cal-start').click();
+    const box = (await page.getByTestId('plan-canvas').boundingBox())!;
+    await page.mouse.click(box.x + box.width * 0.3, box.y + box.height * 0.5);
+    await page.mouse.click(box.x + box.width * 0.7, box.y + box.height * 0.5);
+    await page.getByTestId('plan-cal-distance').fill('10');
+    await page.getByTestId('plan-cal-apply').click();
+    await expect.poll(async () => (await saved(page)).planReading!.sheets[1]!.scale.by).toBe('twoPoints');
+    await expect(page.getByTestId('plan-blockers'), 'nothing left in the way').toBeHidden();
+    expect((await saved(page)).planReading!.sheets[1]!.scale.metresPerUnit).toBeGreaterThan(0);
+  });
+  test('a DXF with two floors drawn side by side: one sheet each, in the order of their titles, the upper placed over the lower and moved by hand', async ({ pro: page }) => {
+    await page.route('https://api.anthropic.com/**', (route) => route.abort());
+    await page.getByTestId('pr-stage-model').click();
+    await page.getByTestId('pr-more-moreTools').click();
+    await page.getByTestId('pr-cmd-planReading').click();
+    await page.getByTestId('plan-load-input').setInputFiles(FLOORS.pathname);
+    await page.getByTestId('plan-load-read').click();
+    await expect(page.getByTestId('plan-canvas')).toBeVisible({ timeout: 20_000 });
+
+    const r = (await saved(page)).planReading!;
+    expect(r.sheets.map((s) => s.name)).toEqual(['two-floors.dxf · PLANTA BAJA', 'two-floors.dxf · PLANTA ALTA']);
+    expect(r.levels.map((l) => l.name)).toEqual(['PLANTA BAJA', 'PLANTA ALTA']);
+    expect(r.sheets[1]!.align, 'the upper floor, drawn 31.5 m to the left and 4 m up, is laid over the lower').toMatchObject({ dx: 31.5, dy: -4, sure: true });
+
+    await page.getByTestId('plan-view-align').click();
+    await expect(page.getByTestId('plan-align-sheet')).toHaveCount(2);
+    await expect(page.getByTestId('plan-align-state')).toHaveText('Matches');
+    const svg = (await page.getByTestId('plan-align').locator('svg').boundingBox())!;
+    await page.mouse.move(svg.x + svg.width / 2, svg.y + svg.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(svg.x + svg.width / 2 + 40, svg.y + svg.height / 2, { steps: 4 });
+    await page.mouse.up();
+    await expect(page.getByTestId('plan-align-state')).toHaveText('Placed by hand');
+    const moved = (await saved(page)).planReading!.sheets[1]!.align!;
+    expect(moved.by).toBe('user');
+    expect(moved.dx).toBeGreaterThan(31.5);
+    await page.getByTestId('plan-align-again').click();
+    await expect.poll(async () => (await saved(page)).planReading!.sheets[1]!.align).toMatchObject({ dx: 31.5, dy: -4, sure: true });
+  });
+});

@@ -11,6 +11,7 @@ defmodule StabileoAi.UpstreamStub do
   def stub(answer) do
     Process.put(:ai_upstream_answer, answer)
     Process.put(:ai_upstream_requests, [])
+    Process.put(:ai_upstream_read, 0)
     :ok
   end
 
@@ -37,7 +38,21 @@ defmodule StabileoAi.UpstreamStub do
   end
 
   defp deliver(status, content_type, parts, acc, fun) do
-    acc = fun.({:status, status, content_type}, acc)
-    Enum.reduce(parts, acc, &fun.({:data, &1}, &2))
+    case fun.({:status, status, content_type}, acc) do
+      {:halt, acc} -> acc
+      acc -> Enum.reduce_while(parts, acc, &deliver_part(&1, &2, fun))
+    end
   end
+
+  defp deliver_part(part, acc, fun) do
+    Process.put(:ai_upstream_read, Process.get(:ai_upstream_read, 0) + 1)
+
+    case fun.({:data, part}, acc) do
+      {:halt, acc} -> {:halt, acc}
+      acc -> {:cont, acc}
+    end
+  end
+
+  @doc "How many parts of the body the caller read before it stopped."
+  def parts_read, do: Process.get(:ai_upstream_read, 0)
 end

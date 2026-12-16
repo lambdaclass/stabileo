@@ -175,7 +175,7 @@ export interface ShedCrane {
   bracketM?: number;
   /** Rated capacity, t. */
   capacityT?: number;
-  /** Largest static wheel load, kN, from the manufacturer: without it the crane carries no load. */
+  /** Largest static wheel load, kN, from the manufacturer: without it, estimated from the capacity and flagged to confirm. */
   wheelLoadKn?: number;
   /** Trolley and hoist, t. */
   trolleyT?: number;
@@ -509,7 +509,8 @@ export function generateShed(params: Partial<ShedParams> = {}): ShedTopology {
   }
   if (seat !== null) b.assumptions.add(p.columnKind === 'lattice' ? 'generator.assume.craneOnInnerChord' : 'generator.assume.craneOnBracket');
   if (spans > 1) b.assumptions.add('generator.assume.multiSpanSharedColumns');
-  if (p.crane && !(p.crane.wheelLoadKn && p.crane.capacityT)) b.assumptions.add('generator.assume.craneLoadsMissing');
+  if (p.crane && !p.crane.capacityT) b.assumptions.add('generator.assume.craneLoadsMissing');
+  else if (p.crane && !p.crane.wheelLoadKn) b.assumptions.add('generator.assume.craneWheelEstimated');
   // The column's head post and the truss's bottom chord between the same two nodes are one
   // member: the chord is kept.
   if (faceOnTruss) {

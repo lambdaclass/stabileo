@@ -9,6 +9,8 @@
     trial,
     onNew,
     newDisabled = false,
+    onHistory,
+    historyDisabled = false,
     onHandoff,
   }: {
     /** The model and balance, or whose key is in use; empty while no AI is set up. */
@@ -19,6 +21,8 @@
     trial?: () => void;
     onNew: () => void;
     newDisabled?: boolean;
+    onHistory: () => void;
+    historyDisabled?: boolean;
     /** Present while there is a model to hand over. */
     onHandoff?: () => void;
   } = $props();
@@ -59,6 +63,7 @@
     {#if open}
       <div class="ai-menu" role="menu" tabindex="-1" onkeydown={(e) => { if (e.key === 'Escape') open = false; }}>
         <button type="button" role="menuitem" disabled={newDisabled} onclick={() => pick(onNew)} data-testid="ai-new-chat">{t('ai.menu.new')}</button>
+        <button type="button" role="menuitem" disabled={historyDisabled} onclick={() => pick(onHistory)} data-testid="ai-chats">{t('ai.menu.history')}</button>
         {#if onHandoff}
           <button type="button" role="menuitem" onclick={() => pick(onHandoff)} data-testid="ai-handoff">{t('ai.handoff.copy')}</button>
         {/if}

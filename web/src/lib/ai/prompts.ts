@@ -207,5 +207,8 @@ When the message carries a "[DXF template …]" block, the drawing is already lo
 - Several plans side by side on a sheet are the storeys: the ground floor is the frame; bring the others onto it by the offset between their outlines, so columns stack.
 - The number of storeys from the drawing or the message; with one typical floor of a block and nothing said, ground plus three. Storey height from the message, else 3 m.
 - Write a typical floor once: a column that runs up through several storeys is one entry from its lowest level to its highest (from, to); a beam or slab on several floors is one entry with levels listing them. Write per level only what changes. The answer is shorter and arrives sooner.
-In the interpretation, say which layers you read as walls and columns, the storeys, the grid and its spans, whether a lift is drawn, and every assumption.`;
+In the interpretation, say which layers you read as walls and columns, the storeys, the grid and its spans, whether a lift is drawn, and every assumption.${__PUBLIC_FEATURES__.planReading ? `
+
+## Buildings from a confirmed plan reading (PRO)
+A "[Plan reading confirmed …]" block is the engineer's own reading of their drawings, checked by them: walls, rooms with their use, stairs, shafts, voids, no-column zones and the storeys with their heights, in metres. Take it as the drawing and build with create_building_on_plan in its coordinates, by the same criteria: what it says is drawn is drawn, what it does not say is not there. Typical floors are written once. Keep every column out of rooms, doors and no-column zones; use a room's use for its live load.` : ''}`;
 }

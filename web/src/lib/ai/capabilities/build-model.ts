@@ -6,7 +6,7 @@ import type { ConversationMessage, ModelContext, SolverDiagnosticMsg } from '../
 import { gravityLabel, signedLabel, userAxisAlong, planeSigns, type AxesFrame } from '../../axes/frame';
 import { type BuildAction, MAX_CREATE_MODEL_ENTRIES, isEdit, isPlainObject, parseAction, parseActionResponse, validateAction } from './actions';
 import { applyRepeat, parseRepeat } from './repeat';
-import { applyEdit } from './edit-executor';
+import { applyEdit, restateEnds } from './edit-executor';
 import { modelEditCounts } from './edit-model';
 import { generatedSummary, parseParametric, type GeneratedSpec } from './parametric';
 import { ASK_TOOL, parseAsk, type AskSpec } from './ask';
@@ -279,7 +279,8 @@ function assembleCreateModel(p: Extract<BuildAction, { action: 'create_model' }>
     MAX_CREATE_MODEL_ENTRIES,
   );
   const materials = toTuples(p.materials);
-  const sections = toTuples(p.sections);
+  // Before the check: a catalogue profile written with its values half remembered is the profile, not a refusal.
+  const sections = toTuples(p.sections).map(withCatalogueGeometry);
   const snapshot = {
     analysisMode: p.analysis_mode,
     nodes, elements, materials, sections, supports, loads,
@@ -293,7 +294,7 @@ function assembleCreateModel(p: Extract<BuildAction, { action: 'create_model' }>
     },
   };
   validateSnapshot(snapshot);
-  return { ...snapshot, sections: sections.map(withCatalogueGeometry) };
+  return snapshot;
 }
 
 /** A listed profile carries its catalogue geometry, so it is solved as the same profile picked in the app. */
@@ -302,6 +303,26 @@ function withCatalogueGeometry(entry: unknown): unknown {
   const listed = lookupSection(entry[1].name);
   if (!listed) return entry;
   return sectionToJson(entry[0] as number, listed);
+}
+
+function sectionsById(snap: Record<string, unknown>): Map<unknown, { name?: unknown; shape?: unknown; h?: unknown }> {
+  const out = new Map<unknown, { name?: unknown; shape?: unknown; h?: unknown }>();
+  for (const e of Array.isArray(snap.sections) ? snap.sections : []) if (Array.isArray(e) && isPlainObject(e[1])) out.set(e[0], e[1] as never);
+  return out;
+}
+
+/** Members whose section changed shape in the edit get their declared welded ends read for the new one. */
+function restateShapeChanges(edited: Record<string, unknown>, current: Record<string, unknown>): void {
+  const now = sectionsById(edited), was = sectionsById(current);
+  const before = new Map<unknown, unknown>();
+  for (const e of Array.isArray(current.elements) ? current.elements : []) if (Array.isArray(e) && isPlainObject(e[1])) before.set(e[0], (e[1] as { sectionId?: unknown }).sectionId);
+  for (const e of Array.isArray(edited.elements) ? edited.elements : []) {
+    if (!Array.isArray(e) || !isPlainObject(e[1])) continue;
+    const data = e[1] as Record<string, unknown>;
+    const sec = now.get(data.sectionId), old = was.get(before.get(e[0]));
+    if (!sec || !old || sec.shape === old.shape || typeof sec.shape !== 'string') continue;
+    restateEnds(data, { shape: sec.shape, h: typeof sec.h === 'number' ? sec.h : 0 });
+  }
 }
 
 /** Refuses a model the AI left with parts joined to nothing that is supported, naming their nodes, unless they were loose before it. */
@@ -319,8 +340,9 @@ function runAction(action: BuildAction, current?: Record<string, unknown>): Reco
     if (!current) throw new AiActionError('Edit actions require an existing model (send currentSnapshot)');
     const edited = applyEdit(action, current);
     if (action.action === 'edit_model' && Array.isArray(edited.sections)) {
-      const kept = new Set(Array.isArray(current.sections) ? current.sections.map((e) => (Array.isArray(e) ? e[0] : undefined)) : []);
-      edited.sections = edited.sections.map((e) => (Array.isArray(e) && kept.has(e[0]) ? e : withCatalogueGeometry(e)));
+      const was = sectionsById(current);
+      edited.sections = edited.sections.map((e) => (Array.isArray(e) && was.get(e[0])?.name === (e[1] as { name?: unknown } | undefined)?.name ? e : withCatalogueGeometry(e)));
+      restateShapeChanges(edited, current);
     }
     validateSnapshot(edited, { existingModel: true });
     return refuseNewlyLoose(edited, current);

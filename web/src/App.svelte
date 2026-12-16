@@ -385,6 +385,7 @@
   import { OPEN_PANEL_EVENT } from './lib/tool-keys';
   import Icon from './components/ribbon/Icon.svelte';
   import { proShell, loadProShell } from './lib/pro/pro-shell.svelte';
+  import { planReading } from './lib/plan-reading/store.svelte';
   import { bridgeUi } from './lib/store/bridge.svelte';
   import { bridgeData } from './lib/bridge/apply';
   import { deskUi, deskLayout } from './lib/store/design-desk-ui.svelte';
@@ -2583,6 +2584,9 @@
 -->
 {#if pro}<pro.RebarWorkspace />{/if}
 {#if !deskDocked && pro}<pro.DesignDesk />{/if}
+{#if __PUBLIC_FEATURES__.planReading && planReading.open}
+  {#await import('./components/plan-reading/PlanReadingWorkspace.svelte') then m}<m.default />{/await}
+{/if}
 
 {#snippet proPending()}
   <div class="pro-shell-pending">

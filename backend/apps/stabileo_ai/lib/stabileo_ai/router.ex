@@ -33,5 +33,6 @@ defmodule StabileoAi.Router do
     post("/purchases", PurchaseController, :create)
     post("/purchases/:id/refresh", PurchaseController, :refresh)
     post("/chat/completions", ProxyController, :chat)
+    delete("/requests/in-flight", AccountController, :release)
   end
 end

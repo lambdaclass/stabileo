@@ -154,6 +154,7 @@ const steelDe: Translations = {
   'generator.assume.craneOnInnerChord': "Jeder Kranbahnträger liegt auf dem Kranstiel der Gitterstütze, als Einfeldträger von Rahmen zu Rahmen.",
   'generator.assume.craneOnBracket': "Jeder Kranbahnträger liegt auf einer Stützenkonsole, als Einfeldträger von Rahmen zu Rahmen.",
   'generator.assume.craneLoadsMissing': "Die Radlast des Krans fehlt: Der Kran ist modelliert, trägt aber keine Last. Beim Hersteller erfragen.",
+  "generator.assume.craneWheelEstimated": "Ohne die Radlast des Herstellers wurde sie aus der Tragfähigkeit geschätzt (0,95-fache Hublast je Rad, wie im Beispiel des AISC Design Guide 7). Bitte mit dem Datenblatt des Herstellers bestätigen.",
   'generator.assume.multiSpanSharedColumns': "Benachbarte Schiffe teilen ihre Innenstützen; die Binder zweier Schiffe lagern in der Achse dieser Stützen.",
   'generator.assume.latticeColumnFaceOnTruss': "Jede Gitterstütze liegt mit ihrer Außenseite am Endknoten des Fachwerkträgers: Der Träger lagert nur auf dem äußeren Gurt, der innere Gurt endet ein Feld tiefer und ist bis zu diesem Knoten ausgefacht.",
   'generator.assume.eaveBeamsContinuous': 'Traufträger zwischen den Rahmen durchlaufend.',

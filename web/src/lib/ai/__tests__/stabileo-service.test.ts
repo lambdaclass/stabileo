@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openaiParams, openrouterProvider, OPENAI_MODEL } from '../providers/openai';
-import type { LlmRequest } from '../providers/types';
-import { interpretResults } from '../browser-provider';
-import { AiActionError } from '../capabilities';
+import { AiServiceError, type LlmRequest } from '../providers/types';
+import { SERVICE_BUSY_WAITS_MS, interpretResults } from '../browser-provider';
 import { formatBalance, serviceBaseUrl } from '../service.svelte';
 import { setAuthHooks } from '../../api/client';
 import { t } from '../../i18n';
@@ -140,16 +139,37 @@ describe('what the backend refuses', () => {
   const cases: Array<[number, string, string]> = [
     [402, 'insufficient_balance', 'ai.service.err.balance'],
     [403, 'ai_service_disabled', 'ai.service.err.off'],
-    [409, 'request_in_flight', 'ai.service.err.busy'],
     [429, 'rate_limited', 'ai.service.err.rate'],
   ];
 
   it.each(cases)('a %i says what happened in the reader\'s words', async (status, code, key) => {
     stubFetch(() => error(status, code));
     const err = await interpret().catch((e) => e);
-    expect(err).toBeInstanceOf(AiActionError);
+    expect(err).toBeInstanceOf(AiServiceError);
     expect(err.message).toBe(t(key));
     expect(err.message).not.toContain(TOKEN);
+  });
+
+  it('a 409 is asked again a few seconds later, while the service frees the request before it, and said only when it stays busy', async () => {
+    vi.useFakeTimers();
+    try {
+      let busy = 2;
+      const calls = stubFetch(() => (busy-- > 0 ? error(409, 'request_in_flight') : serviceAnswer(JSON.stringify({ answer: 'Yes', assessment: 'ok', codeReferences: [], warnings: [] }))));
+      const done = interpret();
+      await vi.runAllTimersAsync();
+      expect((await done).answer).toBe('Yes');
+      expect(calls).toHaveLength(3);
+
+      const always = stubFetch(() => error(409, 'request_in_flight'));
+      const refused = interpret().catch((e) => e);
+      await vi.runAllTimersAsync();
+      const err = await refused;
+      expect(always).toHaveLength(SERVICE_BUSY_WAITS_MS.length + 1);
+      expect(err).toBeInstanceOf(AiServiceError);
+      expect(err.message).toBe(t('ai.service.err.busy'));
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('an expired token is renewed once and the request sent again with the new one', async () => {
@@ -173,7 +193,7 @@ describe('what the backend refuses', () => {
     const err = await interpret().catch((e) => e);
 
     expect(calls).toHaveLength(1);
-    expect(err).toBeInstanceOf(AiActionError);
+    expect(err).toBeInstanceOf(AiServiceError);
     expect(err.message).toBe(t('ai.service.err.session'));
     expect(err.message).not.toContain(TOKEN);
   });
@@ -191,7 +211,7 @@ describe('the balance as the reader sees it', () => {
 describe('every Stabileo AI text is in every full dictionary', () => {
   it('has a non-empty text in es, en, pt, de, fr and tr', () => {
     const keys = Object.keys(en).filter((k) => k.startsWith('ai.service.') || k.startsWith('ai.source.'));
-    expect(keys.length).toBe(26);
+    expect(keys.length).toBe(29);
     for (const dict of [es, en, pt, de, fr, tr] as Array<Record<string, string>>) {
       for (const key of keys) expect(dict[key], key).toBeTruthy();
     }

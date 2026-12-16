@@ -728,4 +728,11 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "ai.service.model",
   "ai.service.using",
   'ai.as.wind',
+  'planRead.beta',
+  'planRead.load.elapsed',
+  'planRead.use.garage',
+  'planRead.use.patio',
+  'planRead.f.label',
+  'planRead.tab.item',
+  'planRead.lv.repeats',
 ];

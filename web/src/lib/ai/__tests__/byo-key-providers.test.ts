@@ -93,10 +93,24 @@ describe('key never reaches an error message', () => {
     stubFetch(() => jsonResponse(400, { type: 'error', error: { type: 'invalid_request_error', message: `${'x'.repeat(190)}_${KEY}` } }));
     const cut = await buildModel({ provider: 'anthropic', apiKey: KEY }, 'Build a beam', 'en', '2d').catch((e) => e);
     expect(cut.message).not.toMatch(/sk-ant|0123456789abcdef/);
-    const generic = withoutKey(new TypeError(`fetch failed for ${KEY}`), KEY) as AiProviderError;
-    expect(generic).toBeInstanceOf(AiProviderError);
+    const cutOff = withoutKey(new TypeError(`fetch failed for ${KEY}`), KEY) as AiProviderError;
+    expect(cutOff).toBeInstanceOf(AiProviderError);
+    expect(cutOff.kind).toBe('connection');
+    expect(cutOff.message).not.toContain(KEY);
+    const generic = withoutKey(new RangeError('Invalid array length'), KEY) as AiProviderError;
     expect(generic.kind).toBe('unknown');
-    expect(generic.message).not.toContain(KEY);
+    expect(generic.message).toContain('Invalid array length');
+  });
+
+  it('says what broke a stream the SDK did not type, instead of a bare failure', () => {
+    const odd = mapOpenAiError(new OpenAI.OpenAIError('Unexpected chunk: {"error":"upstream idle timeout"}')) as AiProviderError;
+    expect([odd.kind, odd.message.includes('upstream idle timeout')]).toEqual(['badResponse', true]);
+    const cut = mapAnthropicError(new TypeError('network error')) as AiProviderError;
+    expect(cut.kind).toBe('connection');
+    expect((mapOpenAiError(new OpenAI.OpenAIError('missing finish_reason')) as AiProviderError).kind).toBe('truncated');
+    const midStream = mapOpenAiError(new OpenAI.APIError(undefined, { message: 'Provider returned error: overloaded', code: 502 }, undefined, new Headers())) as AiProviderError;
+    expect(midStream.kind).toBe('unavailable');
+    expect(midStream.message).toContain('overloaded');
   });
 });
 
@@ -624,7 +638,7 @@ describe('OpenAI browser provider', () => {
     for (const message of ['missing finish_reason for choice 0', 'request ended without sending any chunks']) {
       expect((mapOpenAiError(new OpenAI.OpenAIError(message)) as AiProviderError).kind, message).toBe('truncated');
     }
-    expect(mapOpenAiError(new OpenAI.OpenAIError('something else'))).toBeInstanceOf(OpenAI.OpenAIError);
+    expect(mapOpenAiError(new OpenAI.OpenAIError('something else'))).toMatchObject({ kind: 'badResponse' });
   });
 });
 

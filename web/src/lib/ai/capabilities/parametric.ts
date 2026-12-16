@@ -566,7 +566,7 @@ export function parametricToolDefinitions(space: boolean, interpretation: Record
             rail_height_m: { type: 'number', description: 'Top of rail above the floor, m' },
             bracket_m: { type: 'number', description: 'Solid columns: column axis to runway axis, m. Default 0.5' },
             capacity_t: { type: 'number', description: 'Rated capacity, t' },
-            wheel_load_kn: { type: 'number', description: 'Largest static wheel load, kN, from the manufacturer\'s data sheet. Never estimate it: without it the crane is placed but carries no load, and the person is told so. Ask for it with the capacity' },
+            wheel_load_kn: { type: 'number', description: 'Largest static wheel load, kN, from the manufacturer\'s data sheet. Ask for it with the capacity; when the person does not have it, leave it out and do not make one up: the app estimates it from the capacity and asks to confirm it' },
             trolley_t: { type: 'number', description: 'Trolley and hoist, t, from the data sheet' },
             wheel_base_m: { type: 'number', description: 'End-truck wheel base, m. Default 3' },
             operation: { type: 'string', enum: ['cab', 'pendant'], description: 'Run from a cab or by radio (25 % impact) or from a pendant (10 %). Default cab' },

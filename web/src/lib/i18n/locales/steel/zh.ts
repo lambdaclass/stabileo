@@ -131,6 +131,7 @@ const steelZh: Translations = {
   "generator.assume.craneOnInnerChord": "每根吊车梁支承在格构柱的吊车肢上，逐跨简支。",
   "generator.assume.craneOnBracket": "每根吊车梁支承在柱的牛腿上，逐跨简支。",
   "generator.assume.craneLoadsMissing": "缺少吊车轮压：吊车已布置但无荷载。请向厂家索取。",
+  "generator.assume.craneWheelEstimated": "缺少制造商的轮压，已按起重量估算（每个车轮取起重量的 0.95 倍，同 AISC Design Guide 7 的算例）。请用制造商资料确认。",
   "generator.assume.multiSpanSharedColumns": "相邻跨共用中柱；两跨的桁架支承在这些柱的轴线上。",
   "generator.assume.latticeColumnFaceOnTruss": "每根格构柱的外侧位于桁架端节点处：桁架只支承在外肢上，内肢在下方一个节间处终止，并以斜杆连到该节点。",
   "generator.assume.eaveBeamsContinuous": "檐梁在各榀刚架之间连续。",

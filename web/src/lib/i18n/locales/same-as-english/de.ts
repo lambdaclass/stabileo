@@ -667,4 +667,11 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "ai.as.windSite",
   "ai.as.material",
   'ai.as.wind',
+  'planRead.beta',
+  'planRead.load.elapsed',
+  'planRead.use.garage',
+  'planRead.f.name',
+  'planRead.tab.item',
+  'planRead.lv.name',
+  'planRead.lv.repeats',
 ];

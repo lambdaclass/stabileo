@@ -129,6 +129,7 @@ const steelVi: Translations = {
   "generator.assume.craneOnInnerChord": "Mỗi dầm cầu trục tựa trên nhánh cầu trục của cột rỗng, gối đơn giản từ khung này sang khung kia.",
   "generator.assume.craneOnBracket": "Mỗi dầm cầu trục tựa trên vai cột, gối đơn giản từ khung này sang khung kia.",
   "generator.assume.craneLoadsMissing": "Thiếu tải bánh xe của cầu trục: cầu trục đã đặt nhưng không có tải. Hãy hỏi nhà sản xuất.",
+  "generator.assume.craneWheelEstimated": "Không có tải trọng bánh xe của nhà sản xuất nên đã ước tính từ sức nâng (0,95 lần tải nâng mỗi bánh, như ví dụ trong AISC Design Guide 7). Hãy xác nhận bằng tài liệu của nhà sản xuất.",
   "generator.assume.multiSpanSharedColumns": "Các nhịp liền kề dùng chung cột giữa; giàn của hai nhịp tựa lên trục của các cột đó.",
   "generator.assume.latticeColumnFaceOnTruss": "Mỗi cột rỗng có mặt ngoài tại nút đầu giàn: giàn chỉ tựa lên thanh cánh ngoài, thanh cánh trong kết thúc thấp hơn một khoang và được nối xiên lên nút đó.",
   "generator.assume.eaveBeamsContinuous": "Các dầm mái hiên liên tục giữa các khung.",

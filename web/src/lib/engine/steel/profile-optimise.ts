@@ -23,7 +23,7 @@
 import { DESIGN_CODES } from '../../data/section-catalog';
 import { FAMILY_LIST, PROFILE_FAMILIES, familyToShape, profileToSectionFull, type ProfileFamily, type SteelProfile } from '../../data/steel-profiles';
 import { checkSteelMember, steelGoverningRatio, type SteelMemberDemand, type SteelSegmentDiagram } from '../verification-service';
-import type { MemberEnd } from './tension-connection';
+import { weldedEndFor, type MemberEnd } from './tension-connection';
 import type { AngleCompressionInput } from './angle-section';
 import type { SteelSpec } from '../codes/argentina/cirsoc301';
 
@@ -137,6 +137,17 @@ export function familyByWeight(family: ProfileFamily): SteelProfile[] {
   return [...(PROFILE_FAMILIES[family] ?? [])].sort((a, b) => a.weight - b.weight || a.h - b.h);
 }
 
+/** A member's lengths with its welded ends, and an angle's E.5 loading, as declared for the candidate's shape. */
+export function lengthsFor(lengths: OptimiseMember['lengths'], section: { shape?: string; h?: number }): OptimiseMember['lengths'] {
+  const ends = lengths.tensionEnds;
+  if (!ends?.length) return lengths;
+  const restated = ends.map((e) => { const c = weldedEndFor(e.connection, section.shape, section.h); return c === e.connection ? e : { ...e, ...(c ? { connection: c } : {}) }; });
+  if (restated.every((e, k) => e === ends[k])) return lengths;
+  const angle = section.shape === 'L' ? (lengths.angle ?? { endCondition: 'e5aLong' }) : undefined;
+  const { angle: _, ...rest } = lengths;
+  return { ...rest, tensionEnds: restated, ...(angle ? { angle } : {}) };
+}
+
 /** How one profile does on a group. Null when the checker cannot run on it (missing inputs). */
 export function verdictFor(
   profile: SteelProfile,
@@ -153,7 +164,7 @@ export function verdictFor(
   let passes = true;
   let memberRefusal: string | undefined;
   for (const m of members) {
-    const v = checkSteelMember(m.elementId, m.demand, section, material, m.lengths, m.segment, { screen, ...(spec ? { spec } : {}) });
+    const v = checkSteelMember(m.elementId, m.demand, section, material, lengthsFor(m.lengths, section), m.segment, { screen, ...(spec ? { spec } : {}) });
     if (!v) return null;
     for (const c of [v.tension, v.compression, v.flexureZ, v.flexureY, v.shear, v.interaction]) {
       const k = c?.notEvaluatedMessage?.key;

@@ -129,6 +129,7 @@ const steelKo: Translations = {
   "generator.assume.craneOnInnerChord": "각 런웨이 보는 래티스 기둥의 크레인 다리 위에 놓이며, 골조마다 단순 지지됩니다.",
   "generator.assume.craneOnBracket": "각 런웨이 보는 기둥 브래킷 위에 놓이며, 골조마다 단순 지지됩니다.",
   "generator.assume.craneLoadsMissing": "크레인 윤하중이 없습니다: 크레인은 배치됐지만 하중이 없습니다. 제조사에 요청하세요.",
+  "generator.assume.craneWheelEstimated": "제조사의 윤하중이 없어 정격하중으로 추정했습니다(바퀴당 인양 하중의 0.95배, AISC Design Guide 7 예제와 같음). 제조사 자료로 확인하세요.",
   "generator.assume.multiSpanSharedColumns": "인접 경간은 내부 기둥을 공유하며, 두 경간의 트러스가 그 기둥 축선에 지지됩니다.",
   "generator.assume.latticeColumnFaceOnTruss": "각 래티스 기둥은 외측면이 트러스 단부 절점에 있습니다: 트러스는 외측 현재에만 지지되고, 내측 현재는 한 패널 아래에서 끝나며 그 절점까지 사재로 연결됩니다.",
   "generator.assume.eaveBeamsContinuous": "처마 보는 골조 사이에서 연속입니다.",

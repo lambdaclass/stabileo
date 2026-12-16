@@ -103,7 +103,7 @@ export async function searchGroups(groups: readonly SectionGroup[], settings: Op
       out[k] = { chosen: null, best, tried, pruned };
       return;
     }
-    const order = candidates({}, groups[k]!.profile.family as never).map((p) => p.name);
+    const order = candidates(settings.families?.length ? { families: settings.families } : {}, groups[k]!.profile.family as never).map((p) => p.name);
     const pick = all.map((r) => r.chosen!.profile).reduce((a, b) => (order.indexOf(b.name) > order.indexOf(a.name) ? b : a));
     pending.push({ k, pick });
     out[k] = { chosen: null, best: null, tried, pruned };

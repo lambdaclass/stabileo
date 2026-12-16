@@ -390,6 +390,18 @@ export interface SolverDiagnosticMsg {
   message: string;
 }
 
+export async function readPlanImage(image: LlmImage, hint: string, locale: string, brief: string, signal?: AbortSignal, onProgress?: (p: LlmProgress) => void) {
+  const creds = aiKeys.active;
+  if (!creds) throw new Error(t('planRead.err.noAi'));
+  return (await browserProvider()).readPlan(creds, image, hint, locale, brief, signal, onProgress);
+}
+
+export async function editPlanReadingText(digest: string, request: string, locale: string, signal?: AbortSignal) {
+  const creds = aiKeys.active;
+  if (!creds) throw new Error(t('planRead.err.noAi'));
+  return (await browserProvider()).editPlanReading(creds, digest, request, locale, signal);
+}
+
 export async function buildModel(
   description: string,
   locale?: string,

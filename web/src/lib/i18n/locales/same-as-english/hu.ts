@@ -451,4 +451,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'admin.nav.autoresearch',
   'admin.aiPage.title',
   "ai.as.storeysValue",
+  'planRead.beta',
+  'planRead.lv.repeats',
 ];

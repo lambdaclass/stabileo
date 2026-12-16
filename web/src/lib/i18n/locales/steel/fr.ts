@@ -154,6 +154,7 @@ const steelFr: Translations = {
   'generator.assume.craneOnInnerChord': "Chaque poutre de roulement repose sur la jambe du poteau en treillis, simplement appuyée d’un portique à l’autre.",
   'generator.assume.craneOnBracket': "Chaque poutre de roulement repose sur une console du poteau, simplement appuyée d’un portique à l’autre.",
   'generator.assume.craneLoadsMissing': "La charge par roue du pont roulant manque : il est en place mais sans charge. Demandez-la au fabricant.",
+  "generator.assume.craneWheelEstimated": "Sans la charge par roue du fabricant, elle a été estimée à partir de la capacité (0,95 fois la charge levée par roue, comme dans l’exemple du Design Guide 7 de l’AISC). Confirmez-la avec la fiche du fabricant.",
   'generator.assume.multiSpanSharedColumns': "Les travées voisines partagent leurs poteaux intérieurs ; les fermes de deux travées appuient sur l’axe de ces poteaux.",
   'generator.assume.latticeColumnFaceOnTruss': "Chaque poteau en treillis a sa face extérieure au nœud d’extrémité de la poutre en treillis : la poutre n’appuie que sur la membrure extérieure, et la membrure intérieure s’arrête un panneau plus bas, triangulée jusqu’à ce nœud.",
   'generator.assume.eaveBeamsContinuous': 'Sablières continues entre portiques.',

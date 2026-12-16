@@ -173,6 +173,7 @@ const steelPt: Record<string, string> = {
   'generator.assume.craneOnInnerChord': "Cada viga de rolamento apoia na perna do pilar treliçado, simplesmente apoiada de pórtico a pórtico.",
   'generator.assume.craneOnBracket': "Cada viga de rolamento apoia num consolo do pilar, simplesmente apoiada de pórtico a pórtico.",
   'generator.assume.craneLoadsMissing': "Falta a carga por roda da ponte rolante: ela foi montada sem cargas. Peça-a ao fabricante.",
+  "generator.assume.craneWheelEstimated": "Sem a carga por roda do fabricante, ela foi estimada pela capacidade (0,95 vez o peso içado por roda, como no exemplo do Guia de Projeto 7 do AISC). Confirme-a com a folha do fabricante.",
   'generator.assume.multiSpanSharedColumns': "Os vãos contíguos compartilham os pilares internos; as treliças de dois vãos apoiam no eixo desses pilares.",
   'generator.assume.latticeColumnFaceOnTruss': "Cada pilar treliçado tem a face externa no nó extremo da treliça: a treliça apoia só no banzo externo, e o banzo interno termina um painel abaixo, triangulado até esse nó.",
   'generator.assume.eaveBeamsContinuous': 'Vigas de borda contínuas entre pórticos.',

@@ -46,7 +46,7 @@ import {
 } from './prompts';
 import { failedCallTurn } from './conversation';
 import { MODE_NOTE } from './modes';
-import { AiProviderError, withoutKey, type LlmProvider, type LlmRequest, type LlmResponse } from './providers/types';
+import { AiProviderError, AiServiceError, abortError, withoutKey, type LlmImage, type LlmProgress, type LlmProvider, type LlmRequest, type LlmResponse } from './providers/types';
 
 async function providerFor(creds: AiCredentials): Promise<LlmProvider> {
   if (creds.provider === 'anthropic') return (await import('./providers/anthropic')).anthropicProvider;
@@ -76,9 +76,33 @@ const SERVICE_ERRORS: Record<number, string> = {
 function serviceError(err: unknown, token: string): unknown {
   const clean = withoutKey(err, token);
   if (clean instanceof AiProviderError && clean.status !== undefined && SERVICE_ERRORS[clean.status]) {
-    return new AiActionError(t(SERVICE_ERRORS[clean.status]));
+    return new AiServiceError(t(SERVICE_ERRORS[clean.status]), clean.status);
   }
   return clean;
+}
+
+/** Waits before asking again while the service still holds the account's previous request: one cut off on the way frees it within seconds. */
+export const SERVICE_BUSY_WAITS_MS = [3_000, 6_000, 12_000];
+
+function pause(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) { reject(abortError()); return; }
+    const timer = setTimeout(() => { signal?.removeEventListener('abort', stop); resolve(); }, ms);
+    const stop = () => { clearTimeout(timer); reject(abortError()); };
+    signal?.addEventListener('abort', stop, { once: true });
+  });
+}
+
+async function completeWhenFree(provider: LlmProvider, token: string, req: LlmRequest, url: string): Promise<LlmResponse> {
+  for (const wait of [...SERVICE_BUSY_WAITS_MS, null]) {
+    try {
+      return await provider.complete(token, req, url);
+    } catch (err) {
+      if (wait === null || !(err instanceof AiProviderError && err.status === 409)) throw err;
+      await pause(wait, req.signal);
+    }
+  }
+  throw new AiProviderError('unknown');
 }
 
 async function completeOnService(provider: LlmProvider, creds: AiCredentials, req: LlmRequest): Promise<LlmResponse> {
@@ -86,12 +110,12 @@ async function completeOnService(provider: LlmProvider, creds: AiCredentials, re
   let token = creds.apiKey;
   try {
     try {
-      return await provider.complete(token, req, url);
+      return await completeWhenFree(provider, token, req, url);
     } catch (err) {
       const expired = err instanceof AiProviderError && err.status === 401;
       if (!expired || (await renewSession()) !== 'ok') throw err;
       token = accessToken() ?? token;
-      return await provider.complete(token, req, url);
+      return await completeWhenFree(provider, token, req, url);
     }
   } catch (err) {
     throw serviceError(err, token);
@@ -303,6 +327,38 @@ function toBuildResponse(outcome: ToolOutcome, raw: string, meta: ReviewMeta): B
 }
 
 export const BUILD_MAX_TOKENS = 64000;
+
+export async function readPlan(creds: AiCredentials, image: LlmImage, hint: string, locale: string, brief: string, signal?: AbortSignal, onProgress?: (p: LlmProgress) => void): Promise<{ raw: Record<string, unknown>; meta: ReviewMeta }> {
+  const { READ_PLAN_TOOL, readPlanSystemPrompt, readPlanToolDefinition } = await import('../plan-reading/read-tool');
+  const resp = await completeWithinLimit(creds, {
+    system: readPlanSystemPrompt(sanitizeLocale(locale), brief),
+    messages: [{ role: 'user', content: hint || 'Read this drawing.', images: [image] }],
+    maxTokens: 24000,
+    tools: [readPlanToolDefinition()],
+    effort: 'medium',
+    ...(signal ? { signal } : {}),
+    ...(onProgress ? { onProgress } : {}),
+  });
+  const call = resp.toolCalls.find((c) => c.name === READ_PLAN_TOOL);
+  if (!call || !isPlainObjectValue(call.input)) throw new AiActionError(t('planRead.err.noReading'));
+  return { raw: call.input as Record<string, unknown>, meta: metaOf(resp) };
+}
+
+export async function editPlanReading(creds: AiCredentials, digest: string, request: string, locale: string, signal?: AbortSignal): Promise<{ raw: Record<string, unknown>; meta: ReviewMeta }> {
+  const { EDIT_PLAN_TOOL, editPlanSystemPrompt, editPlanToolDefinition } = await import('../plan-reading/edit-tool');
+  const resp = await completeWithinLimit(creds, {
+    system: editPlanSystemPrompt(sanitizeLocale(locale)),
+    messages: [{ role: 'user', content: `${digest}\n\nThe engineer asks: ${request}` }],
+    maxTokens: 4000,
+    tools: [editPlanToolDefinition()],
+    ...(signal ? { signal } : {}),
+  });
+  const call = resp.toolCalls.find((c) => c.name === EDIT_PLAN_TOOL);
+  if (!call || !isPlainObjectValue(call.input)) throw new AiActionError(resp.text?.trim() || t('planRead.err.noEdit'));
+  return { raw: call.input as Record<string, unknown>, meta: metaOf(resp) };
+}
+
+const isPlainObjectValue = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 /** A tool call the app could not use is sent back once with what was wrong, before the person sees an error. */
 export const TOOL_FIX_RETRY = 'Correct that call and send it again: fix exactly what the app reported and keep everything else as it was.';

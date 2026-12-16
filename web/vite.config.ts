@@ -570,6 +570,11 @@ const baseConfig = defineConfig({
           testTimeout: 15_000,
         },
       },
+      // The plan reading eval calls the real model, so it exists only with a key to spend.
+      ...(process.env.STABILEO_PLAN_EVAL_KEY ? [{
+        extends: true,
+        test: { name: 'eval', setupFiles: ['./vitest.setup.ts'], include: ['src/**/*.eval.ts'], testTimeout: 180_000 },
+      }] : []),
       {
         extends: true,
         test: {

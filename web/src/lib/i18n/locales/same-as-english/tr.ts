@@ -446,4 +446,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'admin.aiPage.title',
   'admin.aiPage.model',
   "ai.as.storeysValue",
+  'planRead.beta',
+  'planRead.lv.repeats',
+  'planRead.lv.plan',
 ];

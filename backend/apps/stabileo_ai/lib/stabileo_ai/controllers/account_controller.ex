@@ -29,6 +29,13 @@ defmodule StabileoAi.Controllers.AccountController do
     end
   end
 
+  def release(conn, _params) do
+    with :ok <- enabled(),
+         {:ok, released} <- StabileoAi.Requests.release(conn.assigns.current_account.id) do
+      json(conn, %{data: %{released: released}})
+    end
+  end
+
   defp balance_request(account_id) do
     case StabileoAi.open_balance_request(account_id) do
       nil -> nil

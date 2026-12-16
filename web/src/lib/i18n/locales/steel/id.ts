@@ -129,6 +129,7 @@ const steelId: Translations = {
   "generator.assume.craneOnInnerChord": "Setiap balok rel derek bertumpu pada kaki derek kolom rangka, tertumpu sederhana dari portal ke portal.",
   "generator.assume.craneOnBracket": "Setiap balok rel derek bertumpu pada konsol kolom, tertumpu sederhana dari portal ke portal.",
   "generator.assume.craneLoadsMissing": "Beban roda derek belum ada: derek terpasang tetapi tanpa beban. Mintalah ke pabrikan.",
+  "generator.assume.craneWheelEstimated": "Tanpa beban roda dari pabrikan, nilainya diperkirakan dari kapasitas (0,95 kali beban angkat per roda, seperti contoh AISC Design Guide 7). Konfirmasikan dengan lembar data pabrikan.",
   "generator.assume.multiSpanSharedColumns": "Bentang yang berdampingan berbagi kolom dalam; rangka dua bentang bertumpu pada as kolom tersebut.",
   "generator.assume.latticeColumnFaceOnTruss": "Setiap kolom rangka memiliki sisi luar di simpul ujung balok rangka: balok hanya bertumpu pada batang tepi luar, dan batang tepi dalam berakhir satu panel lebih rendah, dihubungkan diagonal ke simpul itu.",
   "generator.assume.eaveBeamsContinuous": "Balok tepi atap menerus antar portal.",

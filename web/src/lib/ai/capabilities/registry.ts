@@ -192,7 +192,7 @@ const modeOf = (mode: string): AnalysisMode => (isSpaceProtocol(mode) ? '3d' : '
 export function promptText(analysisMode: string): string {
   const mode = modeOf(analysisMode);
   let out = `Units: ${UNITS.length} (length), ${UNITS.force} (force), ${UNITS.distributed} (distributed), ${UNITS.moment} (moment), ${UNITS.stress} (stress)\n\n`;
-  out += `Available sections (a in m², iy and iz in m⁴: iy about the profile's horizontal axis, the strong axis of an I or H standing upright, iz about its vertical axis; copy these values with the name, and leave j out: the app takes a listed profile's torsional constant from its catalogue geometry): ${SECTIONS.map((s) => `${s.name} (a=${s.a.toPrecision(4)}, iy=${s.iy.toPrecision(4)}, iz=${s.iz.toPrecision(4)})`).join(', ')}\n`;
+  out += `Available sections (a in m², iy and iz in m⁴: iy about the profile's horizontal axis, the strong axis of an I or H standing upright, iz about its vertical axis; copy these values with the name, and leave j out: the app takes a listed profile's torsional constant from its catalogue geometry): ${SECTIONS.map((s) => `${s.name} (a=${s.a.toPrecision(4)}, iy=${s.iy.toPrecision(4)}, iz=${s.iz.toPrecision(4)})`).join(', ')}. Any other profile of the steel catalogue (IPE, HEA, HEB, HEM, UPN, L, RHS, SHS, CHS and the regional series) is taken by its exact name, its properties filled by the app.\n`;
   out += 'Material: Steel A36 (E=200000 MPa, fy=250 MPa). Always used.\n\n';
   out += 'Element types: ';
   out += ELEMENT_TYPES.filter((e) => e.modes.includes(analysisMode))

@@ -10,6 +10,7 @@ defmodule StabileoRepo.Schemas.AiRequest do
 
   @providers ~w(openrouter)
   @statuses ~w(started completed failed cancelled)
+  @cost_statuses ~w(reported pending fetched missing)
   @counts [
     :input_tokens,
     :cached_input_tokens,
@@ -30,6 +31,7 @@ defmodule StabileoRepo.Schemas.AiRequest do
     field(:provider_cost_micros, :integer, default: 0)
     field(:charged_micros, :integer, default: 0)
     field(:provider_request_id, :string)
+    field(:cost_status, :string)
     field(:duration_ms, :integer)
     field(:finished_at, :utc_datetime)
 
@@ -40,6 +42,7 @@ defmodule StabileoRepo.Schemas.AiRequest do
 
   def providers, do: @providers
   def statuses, do: @statuses
+  def cost_statuses, do: @cost_statuses
 
   def start_changeset(request, attrs) do
     request
@@ -52,10 +55,26 @@ defmodule StabileoRepo.Schemas.AiRequest do
 
   def finish_changeset(request, attrs) do
     request
-    |> cast(attrs, [:status, :provider_request_id, :duration_ms, :finished_at | @counts])
+    |> cast(attrs, [
+      :status,
+      :provider_request_id,
+      :cost_status,
+      :duration_ms,
+      :finished_at | @counts
+    ])
     |> validate_required([:status, :finished_at])
     |> validate_final_status()
+    |> validate_inclusion(:cost_status, @cost_statuses)
     |> validate_length(:provider_request_id, max: 200)
+    |> validate_counts()
+  end
+
+  @doc "The cost OpenRouter reports for a generation after the request was cut, with its token counts."
+  def cost_changeset(request, attrs) do
+    request
+    |> cast(attrs, [:cost_status | @counts])
+    |> validate_required([:cost_status])
+    |> validate_inclusion(:cost_status, @cost_statuses)
     |> validate_counts()
   end
 

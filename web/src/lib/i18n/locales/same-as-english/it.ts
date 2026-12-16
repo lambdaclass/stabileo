@@ -422,4 +422,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'admin.aiPage.account',
   "ai.as.storeysValue",
   "ai.as.base",
+  'planRead.beta',
+  'planRead.load.elapsed',
+  'planRead.lv.repeats',
 ];

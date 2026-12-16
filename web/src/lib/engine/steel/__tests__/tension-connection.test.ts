@@ -343,3 +343,22 @@ it.each(['bolted', 'welded'] as const)('known wrong result: #2595 — %s trace r
   expect(row?.params?.L).toBe(100.4);
   expect(result.steps.find(step => step.includes('(D.3.2)'))).toContain('/100.4');
 });
+
+describe('a declared welded end, read for another shape', () => {
+  it('turns an angle welded by a leg into a rolled section welded by all its elements, and back, leaving bolts and fitting welds alone', async () => {
+    const { weldedEndFor, weldedConnectionFor } = await import('../tension-connection');
+    const leg = { kind: 'welded', connected: 'legH', weld: 'longitudinal', lengthMm: 100 } as const;
+    const all = { kind: 'welded', connected: 'all', weld: 'longitudinalAndTransverse' } as const;
+    expect(weldedEndFor(leg, 'I')).toEqual(all);
+    expect(weldedEndFor(leg, 'U')).toEqual(all);
+    expect(weldedEndFor(leg, 'RHS')).toEqual({ kind: 'welded', connected: 'all', weld: 'perimeter' });
+    expect(weldedEndFor(leg, 'L')).toBe(leg);
+    expect(weldedEndFor(all, 'I')).toBe(all);
+    expect(weldedEndFor(all, 'L', 0.08)).toEqual({ kind: 'welded', connected: 'legH', weld: 'longitudinal', lengthMm: 160 });
+    const bolted = { kind: 'bolted', connected: 'legH', holeKind: 'standard', lines: 1 } as const;
+    expect(weldedEndFor(bolted, 'I')).toBe(bolted);
+    const c = { i: leg, j: leg };
+    expect(weldedConnectionFor(c, 'L')).toBe(c);
+    expect(weldedConnectionFor(c, 'H')).toEqual({ i: all, j: all });
+  });
+});

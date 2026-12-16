@@ -129,6 +129,7 @@ const steelJa: Translations = {
   "generator.assume.craneOnInnerChord": "各クレーンガーダーはラチス柱のクレーン脚に載り、ラーメンごとに単純支持です。",
   "generator.assume.craneOnBracket": "各クレーンガーダーは柱のブラケットに載り、ラーメンごとに単純支持です。",
   "generator.assume.craneLoadsMissing": "クレーンの輪荷重がありません：クレーンは配置されましたが荷重はかかっていません。メーカーに確認してください。",
+  "generator.assume.craneWheelEstimated": "メーカーの輪荷重がないため、定格荷重から推定しました（1輪あたり吊り荷重の0.95倍、AISC Design Guide 7 の例題と同じ）。メーカーの仕様書で確認してください。",
   "generator.assume.multiSpanSharedColumns": "隣接するスパンは中柱を共有し、2 スパンのトラスはその柱の軸線で支持されます。",
   "generator.assume.latticeColumnFaceOnTruss": "各ラチス柱は外面がトラス端部節点に位置します：トラスは外弦材のみに支持され、内弦材は 1 パネル下で終わり、その節点まで斜材でつながります。",
   "generator.assume.eaveBeamsContinuous": "軒桁はフレーム間で連続。",
