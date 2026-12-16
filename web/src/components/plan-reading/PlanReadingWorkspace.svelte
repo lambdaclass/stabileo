@@ -10,7 +10,8 @@
   import { readPlanFiles, type IngestProgress } from '../../lib/plan-reading/ingest';
   import { addItem, blockers, calibrate, confirm, deleteItems, keepPlacement, moveVertex, newId, placeAgain, placeSheet, reopen, resolveFlag, setHiddenLayers, setLevels, setSheet, setUnit, updateItem } from '../../lib/plan-reading/ops';
   import { withRooms } from '../../lib/plan-reading/sources';
-  import { structurePrompt, structureRequestShown } from '../../lib/plan-reading/to-structure';
+  import { expandLevels } from '../../lib/plan-reading/geometry';
+  import { readStairs, structurePrompt, structureRequestShown } from '../../lib/plan-reading/to-structure';
   import { layReadingTemplates } from '../../lib/plan-reading/templates';
   import type { PlanItem, Pt, RegionItem } from '../../lib/plan-reading/types';
   import PlanCanvas, { type CanvasLayer, type CanvasTool } from './PlanCanvas.svelte';
@@ -142,7 +143,7 @@
     const done = confirm(reading, new Date().toISOString());
     planReading.apply(done);
     layReadingTemplates(done);
-    planHandoff.send(structureRequestShown(done, tp), structurePrompt(done));
+    planHandoff.send(structureRequestShown(done, tp), structurePrompt(done), readStairs(done));
     uiStore.aiDrawerOpen = true;
     planReading.open = false;
   }
@@ -332,6 +333,7 @@
           {:else if sheet}
             <PlanInspector
               {sheet}
+              floors={expandLevels(reading.levels).filter((f) => f.sheetId === sheet.id)}
               selected={selectedItems}
               {calibrating}
               onChange={(id, ch) => apply((r) => updateItem(r, sheet.id, id, ch))}

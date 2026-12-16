@@ -8,6 +8,9 @@ import { parsePlanBuildingSpec, planBuildingSummary } from '../plan-spec';
 import { outcomeFromToolCall } from '../../../ai/capabilities/build-model';
 import { toolDefinitions } from '../../../ai/capabilities/registry';
 import { addUnderlays } from '../../../store/underlays';
+import { planHandoff } from '../../../plan-reading/handoff.svelte';
+import type { ReadStair } from '../../../plan-reading/to-structure';
+import type { StoredCirculation } from '../../../model/building/circulation-on-plan';
 
 const corners: Array<[number, number]> = [[0, 0], [6, 0], [6, 5], [0, 5]];
 const house = {
@@ -113,5 +116,47 @@ describe('a stair asked of Stabileo AI', () => {
     expect(parsePlanBuildingSpec(spec({})).stairs[0]).toMatchObject({ plates: true, landing: 'free' });
     expect(parsePlanBuildingSpec(spec({ plates: false, landing: 'wall' })).stairs[0]).toMatchObject({ plates: false, landing: 'wall' });
     expect(() => parsePlanBuildingSpec(spec({ landing: 'column' }))).toThrow(/landing/);
+  });
+
+  it('takes the risers of each side and how deep its landings are, 0 for a side crossed on a landing', () => {
+    expect(parsePlanBuildingSpec(spec({ risers: [9, 0, 9], landing_run: 1.3 })).stairs[0]).toMatchObject({ risers: [9, null, 9], landingRun: 1.3 });
+    expect(() => parsePlanBuildingSpec(spec({ risers: [9, 9] }))).toThrow(/risers/);
+    expect(() => parsePlanBuildingSpec(spec({ risers: [9, 0, 1.5] }))).toThrow(/risers/);
+    expect(() => parsePlanBuildingSpec(spec({ landing_run: 9 }))).toThrow();
+  });
+});
+
+describe('a stair Stabileo AI writes over a stair of the confirmed reading', () => {
+  beforeEach(() => { modelStore.clear(); historyStore.clear(); planHandoff.send('', '', []); });
+
+  const read: ReadStair = {
+    regionId: 'st', sheetId: 's', storey: 'PB', shape: 'U', by: 'drawing', width: 1.14, risers: [9, null, 9], landingRun: 1.32,
+    path: [[0.57, 1.36], [0.57, 4.18], [1.89, 4.18], [1.89, 1.36]], landings: [], well: { min: [0, 1.33], max: [2.46, 4.84] },
+    rise: { heightM: 3, risers: 18, riser: 3 / 18, tread: 0.27, blondel: 0.6, ok: true },
+  };
+  const building = (path: number[][]) => ({
+    levels: [{ name: 'PB', elevation: 0 }, { name: 'P1', elevation: 3 }],
+    columns: [[-0.12, -0.12], [2.58, -0.12], [2.58, 4.96], [-0.12, 4.96]].map((at) => ({ at, b: 0.24, h: 0.24, from: 'PB', to: 'P1' })),
+    beams: [[[-0.12, -0.12], [2.58, -0.12]], [[2.58, -0.12], [2.58, 4.96]], [[2.58, 4.96], [-0.12, 4.96]], [[-0.12, 4.96], [-0.12, -0.12]], [[-0.12, 1.33], [2.58, 1.33]]].map(([from, to]) => ({ level: 'P1', from, to, b: 0.2, h: 0.4 })),
+    stairs: [{ path, width: 1, bottom: 'PB', top: 'P1' }],
+  });
+  const stored = () => [...modelStore.model.groups.values()].map((g) => (g.data as { circulation?: StoredCirculation } | undefined)?.circulation).find(Boolean)!;
+
+  it('lays it on the read one: the landing against the wall beyond the flights, not halfway up them', () => {
+    planHandoff.send('', '', [read]);
+    draftBuilding(parsePlanBuildingSpec(building([[0.57, 1.4], [0.57, 2.5], [1.89, 2.5], [1.89, 1.4]])));
+    const c = stored();
+    expect(c.width).toBeCloseTo(1.14, 9);
+    expect(c.landingRun).toBeCloseTo(1.32, 9);
+    expect(c.risers).toEqual({ 0: 9, 2: 9 });
+    expect(c.path[1]!.y).toBeCloseTo(4.18, 9);
+  });
+
+  it('keeps a stair that stands elsewhere as written', () => {
+    planHandoff.send('', '', [read]);
+    draftBuilding(parsePlanBuildingSpec(building([[6, 0], [6, 3]])));
+    const c = stored();
+    expect(c.path[0]!.x).toBeCloseTo(6, 9);
+    expect(c.landingRun).toBeUndefined();
   });
 });

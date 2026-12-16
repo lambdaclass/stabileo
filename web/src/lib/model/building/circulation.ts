@@ -29,6 +29,8 @@ export interface CirculationSpec {
   lastRiser?: number;
   /** Steepest ramp before it is flagged: 0.08 for accessibility, up to 0.12; vehicular ramps 0.15–0.20. */
   maxSlope: number;
+  /** How deep each landing is along the flights that meet it head on, m; as deep as the stair is wide when absent. */
+  landingRun?: number;
 }
 
 export interface Flight {
@@ -70,12 +72,18 @@ export interface CirculationLayout { flights: Flight[]; landings: Landing[]; iss
 const dist = (a: P2, b: P2) => Math.hypot(b.x - a.x, b.y - a.y);
 const lerp = (a: P2, b: P2, t: number): P2 => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
 
-/** The square landing at a corner of the walking line, as wide as the flight, its sides along the line in. */
-function landingAt(at: P2, from: P2, w: number): P2[] {
+/** The landing at a corner of the walking line: `run` long along the line in, `w` across it. */
+function landingAt(at: P2, from: P2, run: number, w: number): P2[] {
   const L = dist(from, at) || 1;
   const u = { x: (at.x - from.x) / L, y: (at.y - from.y) / L }, v = { x: -u.y, y: u.x };
-  const h = w / 2;
-  return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => ({ x: at.x + u.x * i! * h + v.x * j! * h, y: at.y + u.y * i! * h + v.y * j! * h }));
+  const hu = run / 2, hv = w / 2;
+  return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => ({ x: at.x + u.x * i! * hu + v.x * j! * hv, y: at.y + u.y * i! * hu + v.y * j! * hv }));
+}
+
+/** Whether two sides of the walking line run the same way or opposite ways. */
+function parallel(p: P2, q: P2, r: P2, t: P2): boolean {
+  const a = dist(p, q), b = dist(r, t);
+  return a > 1e-9 && b > 1e-9 && Math.abs((q.x - p.x) * (t.x - r.x) + (q.y - p.y) * (t.y - r.y)) / (a * b) > 0.9;
 }
 
 export function layoutCirculation(s: CirculationSpec): CirculationLayout {
@@ -85,13 +93,21 @@ export function layoutCirculation(s: CirculationSpec): CirculationLayout {
   const rise = s.zTo - s.zFrom;
   if (Math.abs(rise) < 1e-6) issues.push({ kind: 'noRise' });
   const kinds = Array.from({ length: n }, (_, i) => s.kinds?.[i] ?? 'stairs');
-  // Each side loses half a landing at an inner corner: the flight runs between the landings.
-  const sides = Array.from({ length: n }, (_, i) => {
+  const run = s.landingRun !== undefined && s.landingRun > 0 ? s.landingRun : s.width;
+  // Each side loses half a landing at an inner corner, its depth along the side: the flight runs between
+  // the landings. A landing lies along the side that comes into it, or the one before when that side
+  // is crossed on the landing itself (`joined`).
+  const cutSides = (joined: ReadonlySet<number>) => Array.from({ length: n }, (_, i) => {
     const p = s.path[i]!, q = s.path[i + 1]!, L = dist(p, q);
-    const cut0 = i > 0 ? s.width / 2 : 0, cut1 = i < n - 1 ? s.width / 2 : 0;
+    const along = (corner: number) => {
+      const into = joined.has(corner - 1) && corner >= 2 ? corner - 2 : corner - 1;
+      return parallel(s.path[into]!, s.path[into + 1]!, p, q) ? run / 2 : s.width / 2;
+    };
+    const cut0 = i > 0 ? along(i) : 0, cut1 = i < n - 1 ? (joined.has(i) ? s.width / 2 : along(i + 1)) : 0;
     const a = L > 1e-9 ? lerp(p, q, Math.min(cut0 / L, 0.5)) : p, b = L > 1e-9 ? lerp(p, q, Math.max(1 - cut1 / L, 0.5)) : q;
     return { a, b, length: dist(a, b) };
   });
+  let sides = cutSides(new Set());
   const share = (joined: ReadonlySet<number>) => {
     const steps = (i: number) => kinds[i] === 'stairs' && !joined.has(i);
     const rampLen = sides.reduce((t, x, i) => t + (kinds[i] === 'ramp' ? x.length : 0), 0);
@@ -129,6 +145,7 @@ export function layoutCirculation(s: CirculationSpec): CirculationLayout {
   for (let i = 1; i < n - 1; i++) {
     if (kinds[i] === 'stairs' && s.risers?.[i] === undefined && !joined.has(i - 1) && first.per[i]! < MIN_RISERS && square(i) && square(i + 1)) joined.add(i);
   }
+  if (joined.size) sides = cutSides(joined);
   const { rampLen, rampRise, total, riser, per } = joined.size ? share(joined) : first;
 
   const sgn = Math.sign(rise) || 1;
@@ -139,9 +156,9 @@ export function layoutCirculation(s: CirculationSpec): CirculationLayout {
     const zA = z;
     if (joined.has(i)) {
       const land = landings[landings.length - 1]!, p = s.path[i]!, q = s.path[i + 1]!, L = dist(p, q);
-      const u = { x: (q.x - p.x) / L, y: (q.y - p.y) / L }, v = { x: -u.y * s.width / 2, y: u.x * s.width / 2 }, h = s.width / 2;
+      const u = { x: (q.x - p.x) / L, y: (q.y - p.y) / L }, v = { x: -u.y * run / 2, y: u.x * run / 2 }, h = s.width / 2;
       const strip = x.length > 1e-6 ? [[{ x: x.a.x - v.x, y: x.a.y - v.y }, { x: x.b.x - v.x, y: x.b.y - v.y }, { x: x.b.x + v.x, y: x.b.y + v.y }, { x: x.a.x + v.x, y: x.a.y + v.y }]] : [];
-      land.parts = [...land.parts, ...strip, landingAt(q, p, s.width)];
+      land.parts = [...land.parts, ...strip, landingAt(q, p, s.width, run)];
       land.corners = [
         { x: p.x - u.x * h - v.x, y: p.y - u.y * h - v.y }, { x: q.x + u.x * h - v.x, y: q.y + u.y * h - v.y },
         { x: q.x + u.x * h + v.x, y: q.y + u.y * h + v.y }, { x: p.x - u.x * h + v.x, y: p.y - u.y * h + v.y },
@@ -173,7 +190,7 @@ export function layoutCirculation(s: CirculationSpec): CirculationLayout {
       if (k > 1 && (bl < BLONDEL_MIN - 1e-9 || bl > BLONDEL_MAX + 1e-9)) issues.push({ kind: 'blondel', flight: i, value: bl });
       flights.push({ index: i, kind: 'stairs', a: x.a, b: x.b, zA, zB: z, length: x.length, risers: k, riser: r, tread });
     }
-    if (i < n - 1) { const c = landingAt(s.path[i + 1]!, s.path[i]!, s.width); landings.push({ at: s.path[i + 1]!, z, corners: c, parts: [c], run: s.width }); }
+    if (i < n - 1) { const c = landingAt(s.path[i + 1]!, s.path[i]!, run, s.width); landings.push({ at: s.path[i + 1]!, z, corners: c, parts: [c], run }); }
   });
   return { flights, landings, issues, risers: total };
 }

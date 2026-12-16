@@ -26,7 +26,9 @@
 <script lang="ts">
   import { t, tp, i18n } from '../../lib/i18n';
   import { area, bbox, centroid, dist } from '../../lib/plan-reading/geometry';
+  import { stairLayout } from '../../lib/plan-reading/stairs';
   import type { PlanItem, PlanSheet, Pt, RegionItem, RegionKind } from '../../lib/plan-reading/types';
+  import PlanStairMarks from './PlanStairMarks.svelte';
 
   export type CanvasTool = 'select' | 'wall' | 'column' | 'calibrate' | RegionKind;
   export type CanvasLayer = 'rooms' | 'walls' | 'openings' | 'regions' | 'columns' | 'dimensions' | 'grids';
@@ -120,7 +122,9 @@
   const m2 = (r: RegionItem) => (k ? `${(area(r.outline) * k * k).toLocaleString(i18n.locale, { maximumFractionDigits: 1 })} m²` : '');
   const metres = (a: Pt, b: Pt) => (k ? `${(dist(a, b) * k).toLocaleString(i18n.locale, { maximumFractionDigits: 2 })} m` : '');
 
-  const regions = $derived(sheet.items.filter((i): i is RegionItem => 'outline' in i));
+  // Zones over the rooms they lie in, so a stair or a shaft inside a room can be picked.
+  const regions = $derived(sheet.items.filter((i): i is RegionItem => 'outline' in i).sort((a, b) => Number(a.kind !== 'room') - Number(b.kind !== 'room')));
+  const stairs = $derived(new Map(regions.flatMap((r) => { const l = r.kind === 'stair' ? stairLayout(sheet, r) : null; return l ? [[r.id, l] as const] : []; })));
   /** The outline of what was read, in view coordinates: the overall dimensions are drawn on it. */
   const readExtent = $derived.by(() => {
     const pts = sheet.items.flatMap((i) => (i.kind === 'wall' ? [toView(i.a), toView(i.b)] : []));
@@ -312,6 +316,9 @@
         <text x={c[0]} y={c[1]} font-size={12 * px} text-anchor="middle" class="pr-label" stroke-width={HALO * px}>{r.name ?? t(`planRead.kind.${r.kind}`)}</text>
         {#if r.kind === 'room' && k}<text x={c[0]} y={c[1] + 14 * px} font-size={10 * px} text-anchor="middle" class="pr-sub" stroke-width={HALO * px}>{m2(r)}</text>{/if}
         {#if r.kind === 'step' && r.dropM !== undefined}<text x={c[0]} y={c[1] + 14 * px} font-size={10 * px} text-anchor="middle" class="pr-sub" stroke-width={HALO * px}>{r.dropM >= 0 ? '−' : '+'}{Math.abs(r.dropM).toLocaleString(i18n.locale, { maximumFractionDigits: 2 })} m</text>{/if}
+      {/if}
+      {#if r.kind === 'stair' && k && stairs.get(r.id) && view !== 'drawing'}
+        <PlanStairMarks layout={stairs.get(r.id)!} {k} {px} halo={HALO} {toView} />
       {/if}
       {#if r.kind === 'elevator'}
         {@const b = bbox(r.outline.map(toView))}

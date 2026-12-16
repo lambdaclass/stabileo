@@ -12,8 +12,11 @@ export type RegionKind = (typeof REGION_KINDS)[number];
 
 interface ItemBase { id: string; certainty: Certainty; source: ItemSource; note?: string }
 
+/** The engineer's corrections to how a stair is climbed: walked the other way, its landing at the flights' other end. */
+export interface StairEdit { reverse?: boolean; otherEnd?: boolean }
+
 /** `dropM`: for a step, how far its floor lies below the floor around it (negative above), when known. */
-export interface RegionItem extends ItemBase { kind: RegionKind; outline: Pt[]; name?: string; use?: RoomUse; covered?: boolean; dropM?: number }
+export interface RegionItem extends ItemBase { kind: RegionKind; outline: Pt[]; name?: string; use?: RoomUse; covered?: boolean; dropM?: number; stairEdit?: StairEdit }
 export interface WallItem extends ItemBase { kind: 'wall'; a: Pt; b: Pt; thicknessM?: number; bearing: 'unknown' | 'bearing' | 'nonBearing'; exterior?: boolean }
 export interface OpeningItem extends ItemBase { kind: 'door' | 'window'; a: Pt; b: Pt }
 export interface ColumnItem extends ItemBase { kind: 'column'; at: Pt; bM?: number; hM?: number; label?: string }

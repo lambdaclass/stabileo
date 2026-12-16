@@ -3,9 +3,11 @@
   import { area, dist } from '../../lib/plan-reading/geometry';
   import { ROOM_USES, REGION_KINDS, type PlanItem, type PlanSheet, type Pt, type RegionItem } from '../../lib/plan-reading/types';
   import { PLAN_UNITS, type PlanUnit } from '../../lib/plan-reading/units';
+  import PlanStairCard from './PlanStairCard.svelte';
 
   let {
     sheet,
+    floors = [],
     selected,
     calibrating,
     onChange,
@@ -17,6 +19,7 @@
     onUnit,
   }: {
     sheet: PlanSheet;
+    floors?: Array<{ name: string; heightM: number }>;
     selected: PlanItem[];
     calibrating: [Pt, Pt] | null;
     onChange: (id: string, change: Partial<PlanItem>) => void;
@@ -71,6 +74,9 @@
           <label class="field"><span class="pk-label">{t('planRead.f.name')}</span>
             <input value={one.name ?? ''} maxlength="60" onchange={(e) => onChange(one.id, { name: e.currentTarget.value.trim() || undefined })} data-testid="plan-insp-name" />
           </label>
+        {/if}
+        {#if one.kind === 'stair'}
+          <PlanStairCard {sheet} region={one} {floors} onEdit={(edit) => onChange(one.id, { stairEdit: edit })} />
         {/if}
         {#if one.kind === 'room'}
           <label class="field"><span class="pk-label">{t('planRead.f.use')}</span>
