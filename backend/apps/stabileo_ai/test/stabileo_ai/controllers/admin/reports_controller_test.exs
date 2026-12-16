@@ -4,7 +4,7 @@ defmodule StabileoAi.Controllers.Admin.ReportsControllerTest do
   import Ecto.Query
 
   alias StabileoAi.{Models, RequestBody}
-  alias StabileoRepo.Schemas.{AdminAction, AiBalance, AiPayment, AiRequest}
+  alias StabileoRepo.Schemas.{AdminAction, AiBalance, AiPayment, AiRequest, Feedback}
 
   @now ~U[2026-12-04 12:00:00Z]
 
@@ -72,7 +72,10 @@ defmodule StabileoAi.Controllers.Admin.ReportsControllerTest do
                  "requests" => 2,
                  "charged_micros" => 500_000,
                  "paid_cents" => 1_600,
-                 "last_request_at" => "2026-12-04T12:00:00Z"
+                 "last_request_at" => "2026-12-04T12:00:00Z",
+                 "request_id" => nil,
+                 "requested_at" => nil,
+                 "request_message" => nil
                },
                %{
                  "id" => bo.id,
@@ -82,9 +85,76 @@ defmodule StabileoAi.Controllers.Admin.ReportsControllerTest do
                  "requests" => 0,
                  "charged_micros" => 0,
                  "paid_cents" => 0,
-                 "last_request_at" => nil
+                 "last_request_at" => nil,
+                 "request_id" => nil,
+                 "requested_at" => nil,
+                 "request_message" => nil
                }
              ]
+    end
+
+    test "lists who asked for trial tokens without a balance, with the request, until it is done",
+         %{token: token, ada: ada, bo: bo} do
+      asker = Factory.insert(:account, %{email: "ai-reports-asker@example.com", name: "Asker"})
+
+      request =
+        Repo.insert!(%Feedback{
+          kind: "ai_tokens",
+          account_id: asker.id,
+          message: "Para un galpón",
+          inserted_at: ~U[2026-12-04 10:00:00Z]
+        })
+
+      Repo.insert!(%Feedback{
+        kind: "ai_tokens",
+        account_id: bo.id,
+        status: "done",
+        message: "old"
+      })
+
+      list = fn params -> :get |> admin_request("/accounts", params, token) |> json_body(200) end
+
+      assert list.(%{})["meta"]["total"] == 3
+      [row] = list.(%{"requested" => "true"})["data"]
+
+      assert row == %{
+               "id" => asker.id,
+               "email" => "ai-reports-asker@example.com",
+               "name" => "Asker",
+               "balance_micros" => 0,
+               "requests" => 0,
+               "charged_micros" => 0,
+               "paid_cents" => 0,
+               "last_request_at" => nil,
+               "request_id" => request.id,
+               "requested_at" => "2026-12-04T10:00:00Z",
+               "request_message" => "Para un galpón"
+             }
+
+      ids =
+        list.(%{"sort_by" => "requested_at", "sort_dir" => "desc"})["data"]
+        |> Enum.map(& &1["id"])
+
+      assert hd(ids) == asker.id
+      assert Enum.sort(tl(ids)) == Enum.sort([ada.id, bo.id])
+
+      Repo.update!(Ecto.Changeset.change(request, status: "done"))
+      assert list.(%{"requested" => "true"})["data"] == []
+      assert list.(%{})["meta"]["total"] == 2
+    end
+
+    test "a search reaches accounts that have no balance and asked nothing", %{token: token} do
+      none = Repo.get_by!(StabileoRepo.Schemas.Account, email: "ai-reports-none@example.com")
+
+      [row] =
+        :get
+        |> admin_request("/accounts", %{"search" => "reports-none"}, token)
+        |> json_body(200)
+        |> Map.fetch!("data")
+
+      assert row["id"] == none.id
+      assert row["balance_micros"] == 0
+      assert row["request_id"] == nil
     end
 
     test "searches, keeps those that paid, sorts and pages", %{token: token, ada: ada, bo: bo} do

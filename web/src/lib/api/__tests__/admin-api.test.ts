@@ -358,6 +358,20 @@ describe('adminApi AI balance', () => {
     ]);
   });
 
+  it('sets a balance by sending the target, not an amount', async () => {
+    const entry = { id: 'e-2', kind: 'admin_grant', amount_micros: -200, balance_after_micros: 100, ai_request_id: null, admin_id: 'adm-1', note: 'lower', inserted_at: '2026-12-02T12:00:00Z' };
+    fetchMock.mockResolvedValueOnce(json(201, { data: entry }));
+    await expect(adminApi.aiSetBalance('acc-1', 100, 'lower')).resolves.toEqual(entry);
+    expect(calls(fetchMock)).toEqual([
+      {
+        url: `${ROOT}/ai/accounts/acc-1/grants`,
+        method: 'POST',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json', Authorization: 'Bearer admin-access' },
+        body: { target_micros: 100, note: 'lower' },
+      },
+    ]);
+  });
+
   it('surfaces a refused grant with its field errors', async () => {
     fetchMock.mockResolvedValueOnce(json(422, { error: 'validation_error', message: 'Validation failed', details: { note: ["can't be blank"] } }));
     const err = await adminApi.aiGrant('acc-1', 300, '').catch((e) => e);

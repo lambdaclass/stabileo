@@ -203,6 +203,7 @@ export interface AdminAiAccount {
   account_id: string;
   email: string;
   balance_micros: number;
+  request: { id: string; message: string | null; inserted_at: string } | null;
   entries: AdminAiEntry[];
 }
 
@@ -215,6 +216,9 @@ export interface AdminAiUser {
   charged_micros: number;
   paid_cents: number;
   last_request_at: string | null;
+  request_id: string | null;
+  requested_at: string | null;
+  request_message: string | null;
 }
 
 export interface AdminAiPayment {
@@ -705,6 +709,11 @@ export const adminApi = {
 
   async aiGrant(id: string, amountMicros: number, note: string): Promise<AdminAiEntry> {
     const body = { amount_micros: amountMicros, note };
+    return (await request<{ data: AdminAiEntry }>('POST', `${ADMIN_BASE}/ai/accounts/${encodeURIComponent(id)}/grants`, { body, auth: true })).data;
+  },
+
+  async aiSetBalance(id: string, targetMicros: number, note: string): Promise<AdminAiEntry> {
+    const body = { target_micros: targetMicros, note };
     return (await request<{ data: AdminAiEntry }>('POST', `${ADMIN_BASE}/ai/accounts/${encodeURIComponent(id)}/grants`, { body, auth: true })).data;
   },
 

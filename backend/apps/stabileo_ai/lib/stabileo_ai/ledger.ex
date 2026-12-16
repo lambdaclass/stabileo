@@ -100,11 +100,24 @@ defmodule StabileoAi.Ledger do
     end
   end
 
-  defp grant(admin, account, amount, note) do
+  defp grant(admin, account, {:target, target}, note) do
+    balance = lock(account.id)
+
+    case target - balance.balance_micros do
+      0 -> {:error, {:validation, %{"target_micros" => ["is the balance already"]}}}
+      amount -> grant_on(admin, account, balance, amount, note, %{target_micros: target})
+    end
+  end
+
+  defp grant(admin, account, amount, note),
+    do: grant_on(admin, account, lock(account.id), amount, note, %{})
+
+  defp grant_on(admin, account, balance, amount, note, extra) do
     attrs = %{admin_id: admin.id, note: note}
 
-    with {:ok, entry, _balance} <- account.id |> lock() |> post("admin_grant", amount, attrs) do
-      {:ok, entry, {"account", account.id}, %{amount_micros: amount, note: note}}
+    with {:ok, entry, _balance} <- post(balance, "admin_grant", amount, attrs) do
+      {:ok, entry, {"account", account.id},
+       Map.merge(%{amount_micros: amount, note: note}, extra)}
     end
   end
 
@@ -115,6 +128,23 @@ defmodule StabileoAi.Ledger do
     else
       _ -> {:error, :not_found}
     end
+  end
+
+  defp grant_params(%{"target_micros" => target} = params) do
+    note = params["note"]
+
+    errors =
+      %{}
+      |> put_unless(
+        is_integer(target) and target >= 0,
+        "target_micros",
+        "must be a whole number, zero or more"
+      )
+      |> put_unless(is_binary(note) and String.trim(note) != "", "note", "can't be blank")
+
+    if errors == %{},
+      do: {:ok, {:target, target}, String.trim(note)},
+      else: {:error, {:validation, errors}}
   end
 
   defp grant_params(params) do

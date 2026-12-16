@@ -20,6 +20,7 @@ defmodule StabileoAi.Controllers.Admin.AccountController do
           account_id: account.id,
           email: account.email,
           balance_micros: Ledger.balance(account.id),
+          request: AdminReports.open_request(account.id),
           entries: Enum.map(rows, &LedgerJSON.admin_entry/1),
           payments: Enum.map(payments, &PaymentJSON.payment/1)
         },
