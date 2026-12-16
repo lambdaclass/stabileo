@@ -89,7 +89,8 @@ test.describe('@smoke joint detection is scoped to metallic participation', () =
   test('explains what a joint IS, because the detection is geometric and that matters',
     async ({ pro: page }) => {
       await openJoints(page);
-      const what = page.getByTestId('conn-joints-what');
+      await page.getByTestId('conn-joints-what').click();
+      const what = page.getByTestId('conn-joints-what-tip');
       await expect(what).toContainText(/two or more members/i);
       // The limitation of the detection, stated where the detection is described.
       await expect(what).toContainText(/does not read end releases/i);
@@ -122,7 +123,8 @@ test.describe('@smoke bolts and welds are gated, explained and never certified',
       await openJoints(page);
       await page.locator('.conn-joint-row').first().click();
       await openSection(page, 'conn-sec-bolts');
-      const grades = page.getByTestId('conn-bolt-grades');
+      await page.getByTestId('conn-bolt-grades').click();
+      const grades = page.getByTestId('conn-bolt-grades-tip');
       await expect(grades).toContainText('4.6');
       await expect(grades).toContainText('10.9');
       await expect(grades).toContainText(/J.3.2/);
@@ -134,7 +136,8 @@ test.describe('@smoke bolts and welds are gated, explained and never certified',
       await openJoints(page);
       await page.locator('.conn-joint-row').first().click();
       await openSection(page, 'conn-sec-welds');
-      const explain = page.getByTestId('conn-weld-explain');
+      await page.getByTestId('conn-weld-explain').click();
+      const explain = page.getByTestId('conn-weld-explain-tip');
       await expect(explain).toContainText(/0.707/);
       await expect(explain).toContainText(/Fexx/);
       // The honest limit: thickness bounds the weld size and nothing else.

@@ -4,7 +4,6 @@
    * the bar over the plan), when the slabs are meshed, and the slabs placed whole that wait for
    * their mesh or can go back to one shell. Loads are drawn on the slabs from here too.
    */
-  import Hint from '../Hint.svelte';
   import { t, tp } from '../../../lib/i18n';
   import TypologyPicker from './TypologyPicker.svelte';
   import BuildingSlabList from './BuildingSlabList.svelte';
@@ -22,7 +21,6 @@
 </script>
 
 <section class="pk-card" data-testid="building-slabs">
-  <p class="pk-hint bk-hint">{t('building.slab.drawHint')}</p>
   <TypologyPicker kind="slab" bind:value={sl.typology} exclude={['ramp', 'stair']} dims={{ t: sl.thickness, ribs: sl.ribs, deck: deckOf(sl.deck) }} testid="building-slab-typology" />
   <div class="bs-grid">
     {#if ribbed}
@@ -34,7 +32,6 @@
       <label>{t('planDraw.thickness')} (cm)<input type="number" min="5" step="1" value={Math.round(sl.thickness * 100)} onchange={(e) => { const v = Number(e.currentTarget.value); if (v > 0) sl.thickness = v / 100; }} data-testid="building-slab-thickness" /></label>
     {/if}
   </div>
-  <Hint text={t('building.slabs.meshAtSolveHint')} />
   {#if meshes.waiting.length}<p class="pk-hint" data-testid="building-slabs-waiting">{tp('building.slabs.waiting', { n: meshes.waiting.length })}</p>{/if}
   {#if meshes.meshed.length}
     <div class="bs-simplify">
