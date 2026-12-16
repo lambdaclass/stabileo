@@ -18,6 +18,7 @@ import { PROFILE_FAMILIES, profileToSectionFull } from '../../data/steel-profile
 import { steelSheets } from '../../store/steel-sheets.svelte';
 import { checkerFor, drain } from '../checkers';
 import { verificationStore } from '../../store/verification.svelte';
+import { proposalFor } from '../proposals';
 
 function solve(): boolean {
   const r = modelStore.solve3D(false, false, true);
@@ -26,11 +27,11 @@ function solve(): boolean {
   return true;
 }
 
-function purlin(profile = 'Pentaka C 180x100x30x3.2') {
+function purlin(profile = 'Pentaka C 180x100x30x3.2', q = 2) {
   modelStore.clear();
   for (const c of [...modelStore.combinations]) modelStore.removeCombination(c.id);
   historyStore.clear();
-  const p = PROFILE_FAMILIES.PKC.find((x) => x.name === profile)!;
+  const p = [...PROFILE_FAMILIES.PKC, ...PROFILE_FAMILIES.IRAMPC].find((x) => x.name === profile)!;
   const sec = modelStore.addSection({ name: p.name, profileFamily: p.family, ...profileToSectionFull(p) } as never);
   const mat = modelStore.addMaterial({ name: 'F24', e: 200000, nu: 0.3, rho: 0, fy: 240, fu: 370 } as never);
   const a = modelStore.addNode(0, 0, 0), b = modelStore.addNode(4, 0, 0);
@@ -39,7 +40,7 @@ function purlin(profile = 'Pentaka C 180x100x30x3.2') {
   modelStore.updateElementMaterial(id, mat);
   modelStore.addSupport(a, 'fixed3d'); modelStore.addSupport(b, 'pinned3d');
   modelStore.toggleHinge3D(id, 'start');
-  modelStore.addDistributedLoad3D(id, 0, 0, -2, -2);
+  modelStore.addDistributedLoad3D(id, 0, 0, -q, -q);
   return id;
 }
 
@@ -100,4 +101,20 @@ describe('a cold-formed purlin on the steel sheet', () => {
     await steelSheets.verify();
     expect(drain(checkerFor('aisc360-22').search([id], 'PKC'))).toBeNull();
   });
+
+  it('is proposed from another Argentine catalogue when its own runs out', async () => {
+    const id = purlin('PC 200x70x25x3.2', 5);
+    expect(solve()).toBe(true);
+    modelStore.setSteelCheckData('coldFormed', new Map([[id, { torsionRestrained: true }]]));
+    await steelSheets.setCode('cirsoc301-2018');
+    await steelSheets.verify();
+    expect(memberOf(id).verdict).toBe('fail');
+    const group = steelSheets.sheet!.groups.find((g) => g.elementIds.includes(id))!;
+    const proposal = proposalFor('cirsoc301-2018', group)!;
+    expect(proposal.kind).toBe('change');
+    if (proposal.kind !== 'change') return;
+    expect(proposal.profile.name).toBe('Pentaka C 240x80x30x2');
+    expect(proposal.verdict).toBe('ok');
+  });
+
 });

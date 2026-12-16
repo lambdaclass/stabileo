@@ -25,6 +25,7 @@ import { activePerCombo3D, stationDemandBasis } from '../store/active-results';
 import { STEEL_SHEET_CODES, type SteelSheetCode } from './codes';
 import { deflectionTrial, sheetDeflections, type MemberDeflection } from './deflection';
 import { coldFormedGeometryOf, cirsoc303Rows, runCirsoc303, type ColdFormedGeometry } from '../engine/codes/argentina/cirsoc303';
+import { COLD_FORMED_SIZING_FAMILIES } from '../engine/codes/argentina/cirsoc303-sizing';
 
 import { VERDICT_RANK, type MemberVerdict } from './verdict';
 export { VERDICT_RANK, type MemberVerdict };
@@ -303,21 +304,32 @@ function appChecker(code: SteelSheetCode, spec: SteelSpec): SheetChecker {
       const target = targetOf(criteria);
       const head = new Set((worst ?? []).slice(0, SCREEN));
       const few = members.filter((m) => head.has(m.elementId));
-      for (const p of searchOrder(family, criteria)) {
-        if (!fits(p, criteria) || (I_FAMILIES.includes(family) && !mayPassEach(p, members, material))) continue;
-        yield;
-        if (few.length && few.length < members.length) {
-          const quick = memberTrial(p, few, material, true, spec, amplified, deflections);
-          if (!quick || quick.ratio > target || quick.verdict === 'fail') continue;
+      function* lightestOf(f: ProfileFamily): Generator<void, { profile: SteelProfile; trial: Trial } | null> {
+        for (const p of searchOrder(f, criteria)) {
+          if (!fits(p, criteria) || (I_FAMILIES.includes(f) && !mayPassEach(p, members, material))) continue;
+          yield;
+          if (few.length && few.length < members.length) {
+            const quick = memberTrial(p, few, material, true, spec, amplified, deflections);
+            if (!quick || quick.ratio > target || quick.verdict === 'fail') continue;
+          }
+          if (!isColdFormedSection({ name: p.name, profileFamily: p.family })) {
+            const screen = yield* worstRatio(p, members, material, true, spec, amplified, deflections, target);
+            if (screen === null || screen.ratio > target || screen.verdict === 'fail') continue;
+          }
+          const v = yield* worstRatio(p, members, material, false, spec, amplified, deflections, target);
+          if (v !== null && v.ratio <= target && v.verdict !== 'fail') return { profile: p, trial: v };
         }
-        if (!isColdFormedSection({ name: p.name, profileFamily: p.family })) {
-          const screen = yield* worstRatio(p, members, material, true, spec, amplified, deflections, target);
-          if (screen === null || screen.ratio > target || screen.verdict === 'fail') continue;
-        }
-        const v = yield* worstRatio(p, members, material, false, spec, amplified, deflections, target);
-        if (v !== null && v.ratio <= target && v.verdict !== 'fail') return { profile: p, trial: v };
+        return null;
       }
-      return null;
+      const own = yield* lightestOf(family);
+      if (own || !COLD_FORMED_SIZING_FAMILIES.includes(family)) return own;
+      let best: { profile: SteelProfile; trial: Trial } | null = null;
+      for (const f of COLD_FORMED_SIZING_FAMILIES) {
+        if (f === family) continue;
+        const found = yield* lightestOf(f);
+        if (found && (!best || found.profile.weight < best.profile.weight)) best = found;
+      }
+      return best;
     },
   };
 }
