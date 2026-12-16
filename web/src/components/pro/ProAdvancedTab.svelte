@@ -1156,6 +1156,7 @@
     white-space: normal;
   }
   .adv-tab .adv-scroll :global(.adv-label > *) { justify-self: start; text-align: left; }
+  .adv-tab .adv-scroll :global(.adv-label > span:first-child:not(:last-child)) { justify-self: end; text-align: right; }
   .adv-tab .adv-scroll :global(.adv-check) { display: flex; align-items: center; gap: 6px; margin-left: calc(8.5rem + 10px); font-size: 0.75rem; color: var(--st-text-2); cursor: pointer; }
   .adv-tab .adv-scroll :global(:is(.adv-num, .adv-sel)) {
     min-height: 28px;

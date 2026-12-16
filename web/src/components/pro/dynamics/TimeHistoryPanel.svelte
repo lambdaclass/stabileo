@@ -189,8 +189,7 @@
   {/each}
 
   <div class="adv-form">
-    <span class="adv-label">{t('pro.th.forces')}</span>
-    <button class="adv-link" onclick={addForce} data-testid="th-add-force">+</button>
+    <div class="adv-label"><span>{t('pro.th.forces')}</span><button class="pk-btn" onclick={addForce} aria-label={t('pro.th.forces')} data-testid="th-add-force">+</button></div>
   </div>
   {#each spec.forces as f, i (i)}
     <div class="adv-form" data-testid="th-force-{i}">

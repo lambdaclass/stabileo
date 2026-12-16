@@ -1283,7 +1283,7 @@
   .rp-sel:focus-visible { outline: 2px solid var(--st-interactive); outline-offset: 0; }
   .rp-more summary { cursor: pointer; font-size: 0.75rem; color: var(--st-interactive); }
   .rp-more[open] summary { margin-bottom: 6px; }
-  .rp-tables-loads { margin: 8px 0; }
+  .rp-tables-loads { margin: 10px 10px 0; }
   .rp-tabs { display: flex; margin: 8px 10px 0; border: 1px solid var(--st-hair-strong); border-radius: 6px; overflow: hidden; }
   .rp-tabs button { flex: 1; padding: 7px 10px; border: none; background: none; color: var(--st-text-2); font: inherit; font-size: 0.8rem; cursor: pointer; }
   .rp-tabs button + button { border-left: 1px solid var(--st-hair); }
@@ -1293,7 +1293,8 @@
   .rp-pick { position: relative; min-width: 0; }
   .rp-pick-icon { display: flex; flex: none !important; color: var(--st-text-2); }
   .rp-pop { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-radius: 8px; box-shadow: 0 10px 28px -12px rgba(0, 0, 0, 0.6); }
-  .rp-tables-head { display: flex; align-items: center; gap: 10px; margin: 14px 10px 6px; }
+  .rp-tables-head { display: flex; align-items: center; gap: 10px; margin: 8px 10px 6px; }
+  .rp-tables-head .rp-title { flex: none; width: 5.5rem; margin: 0; }
   .rp-out { position: relative; flex: 1; min-width: 0; }
   .rp-out-btn {
     display: flex;

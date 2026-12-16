@@ -292,6 +292,7 @@
 <style>
   .tm-bar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 4px 0 6px; }
   .tm-tabs { flex: 0 1 auto; }
+  .tm-tabs button { white-space: nowrap; }
   .tm-tabs button:disabled { opacity: 0.35; cursor: not-allowed; }
   .tm-csv { min-height: 22px; padding: 0.1rem 0.5rem; font-size: 0.62rem; }
   .tm-opts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0 0 6px; font-size: 0.62rem; color: var(--st-text-2); }

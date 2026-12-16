@@ -52,6 +52,8 @@
       : (tool === 'beams' || tool === 'slabs') && !done.columns ? t('building.steps.needColumns')
         : tool === 'slabs' && !done.beams ? t('building.steps.needBeams') : null,
   );
+  /** The step that gives what `missing` asks for. */
+  const needed = $derived(DRAWN.has(tool) && !ready ? BUILDING_TOOLS[1]! : !done.columns ? 'columns' : 'beams');
   const next = $derived(BUILDING_TOOLS[BUILDING_TOOLS.indexOf(tool) + 1] ?? null);
   // While the building is modelled its loads are not drawn, unless «Review and loads» turns them on; leaving puts them back as they were.
   $effect(() => {
@@ -97,9 +99,7 @@
         <span class="bd-chev">{stepsOpen ? '▾' : '▸'}</span>
         <span class="bd-now">{BUILDING_TOOLS.indexOf(tool)} · {t(`building.tab.${tool}`)}</span>
       </button>
-      {#if stepHint}<InfoTip text={stepHint} testid="building-step-help" />{/if}
-      <span class="bd-grow"></span>
-      <InfoTip text={t('building.explain')} label={t('building.explain')} testid="building-help" />
+      <InfoTip text={stepHint || t('building.explain')} testid={stepHint ? 'building-step-help' : 'building-help'} />
     </div>
     {#if stepsOpen}
       <nav class="bd-steps" aria-label={t('building.title')}>
@@ -119,7 +119,12 @@
     {#if ready}<BuildingDrawButtons {tool} />{/if}
   </div>
 
-  {#if missing}<p class="pk-warn bd-need" role="status" data-testid={DRAWN.has(tool) && !ready ? 'building-need-levels' : 'building-need'}>{missing}</p>{/if}
+  {#if missing}
+    <div class="bd-need">
+      <p class="pk-warn" role="status" data-testid={DRAWN.has(tool) && !ready ? 'building-need-levels' : 'building-need'}>{missing}</p>
+      <button class="pk-btn" onclick={() => (buildingUi.tool = needed)} data-testid="building-go-needed">{t(`building.tab.${needed}`)} →</button>
+    </div>
+  {/if}
   <BuildingSelection />
 
   {#if tool === 'site'}
@@ -150,7 +155,6 @@
   .bd-head { position: sticky; top: 0; z-index: 3; margin: 0 0 6px; padding: 12px 0 6px; background: var(--st-surface); border-bottom: 1px solid var(--st-hair); }
   .bd-head.closed { padding-bottom: 4px; }
   .bd-bar { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
-  .bd-grow { flex: 1; }
   .bd-head.closed .bd-bar { margin-bottom: 0; }
   .bd-toggle { display: inline-flex; align-items: center; gap: 6px; border: none; background: none; padding: 2px 0; color: var(--st-text-2); font-size: 0.68rem; cursor: pointer; text-transform: uppercase; letter-spacing: 0.04em; }
   .bd-toggle:hover { color: var(--st-text); }
@@ -165,6 +169,8 @@
     border: 1px solid var(--st-hair-strong); color: var(--st-text-3); }
   .bd-step.on .bd-n { border-color: var(--st-accent); color: var(--st-accent); }
   .bd-step.done .bd-n { border-color: var(--st-ok); color: var(--st-ok); }
-  .bd-need { margin: 0 0 6px; font-size: 0.72rem; }
+  .bd-need { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; }
+  .bd-need p { flex: 1; font-size: 0.72rem; }
+  .bd-need .pk-btn { flex: none; }
   .bd-next { align-self: flex-start; font-size: 0.7rem; margin: 6px 0; }
 </style>
