@@ -43,9 +43,9 @@ describe('sizing a cold-formed purlin to CIRSOC 303', () => {
   beforeEach(() => { uiStore.analysisMode = 'pro'; steelSheets.clear(); coldFormedSizing.clear(); coldFormedSizing.setCriteria({ deflection: true, rankBy: 'weight', target: undefined }); });
   afterEach(() => { uiStore.analysisMode = '3d'; });
 
-  it('chooses nothing while the twist of the C is not stated, and says what to state', () => {
+  it('chooses nothing while the twist of the C is not stated, and says what to state', async () => {
     const id = purlin();
-    const r = coldFormedSizing.run('p', [id])!;
+    const r = (await coldFormedSizing.run('p', [id]))!;
     expect(r.chosen).toBeUndefined();
     expect(r.alternatives).toHaveLength(sizingCandidates(coldFormedSizing.criteria.families).length);
     expect(r.alternatives.some((a) => a.status === 'incomplete')).toBe(true);
@@ -56,7 +56,7 @@ describe('sizing a cold-formed purlin to CIRSOC 303', () => {
   it('with the twist restrained, picks the lightest profile that passes in strength and deflection, and the sheet verifies it once applied', async () => {
     const id = purlin();
     modelStore.setSteelCheckData('coldFormed', new Map([[id, { torsionRestrained: true }]]));
-    const r = coldFormedSizing.run('p', [id])!;
+    const r = (await coldFormedSizing.run('p', [id]))!;
     expect(coldFormedSizing.resultFor('p')).toBe(r);
     expect(coldFormedSizing.resultFor('other')).toBeNull();
     const chosen = r.alternatives[0]!;
@@ -82,23 +82,38 @@ describe('sizing a cold-formed purlin to CIRSOC 303', () => {
     await steelSheets.setCode('cirsoc301-2018');
     await steelSheets.verify();
     const key = steelSheets.sheet!.pieces[0]!.groupKey;
-    const held = coldFormedSizing.run(key, [id])!;
+    const held = (await coldFormedSizing.run(key, [id]))!;
     expect(held.chosen).toBeUndefined();
     expect(coldFormedSizing.resultFor(key)).toBe(held);
     await steelSheets.setColdFormed([id], { torsionRestrained: true });
     expect(coldFormedSizing.resultFor(key)).toBeNull();
-    const found = coldFormedSizing.run(key, [id])!;
+    const found = (await coldFormedSizing.run(key, [id]))!;
     expect(found.chosen).toBeDefined();
     coldFormedSizing.setCriteria({ maxDepthMm: 150 });
     expect(coldFormedSizing.resultFor(key)).toBeNull();
     coldFormedSizing.setCriteria({ maxDepthMm: undefined });
   });
 
-  it('keeps to the families and size limits asked for', () => {
+  it('keeps only the answer of the latest search', async () => {
+    const id = purlin();
+    modelStore.setSteelCheckData('coldFormed', new Map([[id, { torsionRestrained: true }]]));
+    const first = coldFormedSizing.run('p', [id]);
+    expect(coldFormedSizing.runningFor('p')).toBe(true);
+    coldFormedSizing.setCriteria({ families: ['IRAMPC'] });
+    const second = coldFormedSizing.run('p', [id]);
+    expect(await first).toBeNull();
+    const kept = (await second)!;
+    expect(coldFormedSizing.runningFor('p')).toBe(false);
+    expect(coldFormedSizing.resultFor('p')).toBe(kept);
+    expect(new Set(kept.alternatives.map((a) => a.family))).toEqual(new Set(['IRAMPC']));
+    coldFormedSizing.setCriteria({ families: ['PKC', 'IRAMPC', 'IRAMPU'] });
+  });
+
+  it('keeps to the families and size limits asked for', async () => {
     const id = purlin();
     modelStore.setSteelCheckData('coldFormed', new Map([[id, { torsionRestrained: true }]]));
     coldFormedSizing.setCriteria({ families: ['IRAMPC'], maxDepthMm: 140 });
-    const r = coldFormedSizing.run('p', [id])!;
+    const r = (await coldFormedSizing.run('p', [id]))!;
     expect(new Set(r.alternatives.map((a) => a.family))).toEqual(new Set(['IRAMPC']));
     for (const a of r.alternatives) if (a.geometry.h > 140) expect(a.status).toBe('filtered');
     coldFormedSizing.setCriteria({ families: ['PKC', 'IRAMPC', 'IRAMPU'], maxDepthMm: undefined });

@@ -8,6 +8,8 @@ import type { EngineMessage } from '../../../codes/message';
 import { PROFILE_FAMILIES, familyToShape, type ProfileFamily, type SteelProfile } from '../../../data/steel-profiles';
 import type { MemberDeflection } from '../../../steel-sheets/deflection';
 import { sizeCirsoc303Member } from '../../wasm-solver';
+import { EngineCheckError } from '../../engine-unavailable';
+import { certifyCallInWorker, PoolUnavailableError } from '../../solver-pool';
 import { cirsoc303Request, coldFormedGeometryOf, type ColdFormedGeometry, type ColdFormedMemberInput } from './cirsoc303';
 
 /** The cold-formed catalogue families the search can offer. */
@@ -42,6 +44,8 @@ export interface SizingAlternative {
   status: SizingStatus;
   /** Largest ratio of the evaluated checks: absent when none ran, null when unbounded. */
   ratio?: number | null;
+  /** A failing section is read only until its first failing member: `ratio` is then a lower bound. */
+  ratioIsLowerBound?: boolean;
   governingCheck: string;
   governingElement: number;
   deflectionRatio?: number;
@@ -127,6 +131,16 @@ export function sizingRequest(members: readonly SizingMemberInput[], criteria: C
 
 export function runSizing(req: SizingRequest): ColdFormedSizingResult {
   return sizeCirsoc303Member(req) as ColdFormedSizingResult;
+}
+
+/** The same search in a worker, so the page keeps drawing; on this thread where there are no workers. */
+export async function runSizingOffThread(req: SizingRequest): Promise<ColdFormedSizingResult> {
+  try {
+    return (await certifyCallInWorker('size_cirsoc303_member', [JSON.stringify(req)])) as ColdFormedSizingResult;
+  } catch (e) {
+    if (e instanceof PoolUnavailableError) return runSizing(req);
+    throw new EngineCheckError('CIRSOC 303 sizing', e instanceof Error ? e.message : String(e));
+  }
 }
 
 /** The catalogue profile of an alternative. */

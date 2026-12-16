@@ -21,7 +21,7 @@
   const rows = $derived(result ? (all ? result.alternatives : result.alternatives.slice(0, SHOWN)) : []);
 
   const checkTitle = (id: string) => (id ? t(`check.c303.${id.replace(/\d+$/, '')}`) : '—');
-  const ratioText = (a: SizingAlternative) => (a.ratio === undefined ? '—' : a.ratio === null ? '∞' : num(a.ratio, 2));
+  const ratioText = (a: SizingAlternative) => (a.ratio === undefined ? '—' : a.ratio === null ? '∞' : `${a.ratioIsLowerBound ? '≥ ' : ''}${num(a.ratio, 2)}`);
   const mm = (v: number | undefined) => (v === undefined || !Number.isFinite(v) ? undefined : v);
 
   function toggleFamily(f: ProfileFamily, on: boolean) {
@@ -39,7 +39,8 @@
     coldFormedSizing.setCriteria({ pricePerKg: { ...criteria.pricePerKg, [f]: v === '' || !(n > 0) ? undefined : n } });
   };
   let applyError = $state<string | null>(null);
-  const run = () => { all = false; applyError = null; coldFormedSizing.run(groupKey, ids); };
+  const running = $derived(coldFormedSizing.runningFor(groupKey));
+  const run = () => { all = false; applyError = null; void coldFormedSizing.run(groupKey, ids); };
   async function apply(a: SizingAlternative) {
     const p = profileOfAlternative(a);
     if (!p) return;
@@ -74,7 +75,7 @@
     <label>{t('c303.ui.sizing.maxFlange')} <span><input type="number" min="0" step="10" value={mm(criteria.maxFlangeMm) ?? ''} placeholder="—" onchange={(e) => setNumber('maxFlangeMm', e.currentTarget.value)} /> mm</span></label>
     <label>{t('c303.ui.sizing.minThickness')} <span><input type="number" min="0" step="0.1" value={mm(criteria.minThicknessMm) ?? ''} placeholder="—" onchange={(e) => setNumber('minThicknessMm', e.currentTarget.value)} /> mm</span></label>
     <label class="chk"><input type="checkbox" checked={criteria.deflection ?? false} onchange={(e) => coldFormedSizing.setCriteria({ deflection: e.currentTarget.checked })} data-testid="cfs-deflection" /> {t('c303.ui.sizing.deflection')}</label>
-    <button type="button" class="spd-btn" onclick={run} disabled={steelSheets.busy || steelSheets.outOfDate || criteria.families.length === 0} data-testid="cfs-run">{t('c303.ui.sizing.run')}</button>
+    <button type="button" class="spd-btn" onclick={run} disabled={running || steelSheets.busy || steelSheets.outOfDate || criteria.families.length === 0} data-testid="cfs-run">{running ? t('steelSheet.busy') : t('c303.ui.sizing.run')}</button>
 
     {#if failure}
       <p class="note warn" data-testid="cfs-error">{t(failure.message)}{#if failure.detail}<span class="dim"> · {failure.detail}</span>{/if}</p>

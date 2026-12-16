@@ -1115,6 +1115,8 @@ const CERTIFY_EXPORTS = [
   // Not certificates: the discretization-error estimate and convergence check
   // (testing/docs/DISCRETIZATION.md) ride the same worker path because they re-solve too.
   'estimate_discretization_3d', 'convergence_study_3d',
+  // Not a certificate: the CIRSOC 303 sizing search, seconds on a large group, off the main thread.
+  'size_cirsoc303_member',
 ] as const;
 export type CertifyExport = (typeof CERTIFY_EXPORTS)[number];
 

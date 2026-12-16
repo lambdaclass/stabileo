@@ -11,13 +11,15 @@ import { steelSheets } from './steel-sheets.svelte';
 import { amplifiedNow } from '../steel-sheets/checkers';
 import { sheetDeflections } from '../steel-sheets/deflection';
 import { coldFormedGeometryOf } from '../engine/codes/argentina/cirsoc303';
-import { COLD_FORMED_SIZING_FAMILIES, runSizing, sizingRequest, type ColdFormedSizingCriteria, type ColdFormedSizingResult, type SizingMemberInput } from '../engine/codes/argentina/cirsoc303-sizing';
+import { COLD_FORMED_SIZING_FAMILIES, runSizingOffThread, sizingRequest, type ColdFormedSizingCriteria, type ColdFormedSizingResult, type SizingMemberInput } from '../engine/codes/argentina/cirsoc303-sizing';
 import { isEngineError, isEngineUnavailable, engineFailureText } from '../engine/engine-unavailable';
 
 function createColdFormedSizing() {
   let criteria = $state<ColdFormedSizingCriteria>({ families: [...COLD_FORMED_SIZING_FAMILIES], rankBy: 'weight', deflection: true });
   let last = $state.raw<{ key: string; results: unknown; sheet: unknown; criteria: ColdFormedSizingCriteria; result: ColdFormedSizingResult } | null>(null);
   let error = $state<{ key: string; message: string; detail?: string } | null>(null);
+  let running = $state<string | null>(null);
+  let runs = 0;
 
   return {
     get criteria(): ColdFormedSizingCriteria { return criteria; },
@@ -30,9 +32,15 @@ function createColdFormedSizing() {
     errorFor(key: string): { message: string; detail?: string } | null {
       return error && error.key === key ? error : null;
     },
+    /** Whether the search for `key` is running. */
+    runningFor(key: string): boolean { return running === key; },
 
-    /** Rank the candidates of the chosen families for the members `ids`, which share one section. */
-    run(key: string, ids: readonly number[]): ColdFormedSizingResult | null {
+    /**
+     * Rank the candidates of the chosen families for the members `ids`, which share one section, in
+     * a worker. A later run supersedes this one; its answer then resolves null and is not kept.
+     */
+    async run(key: string, ids: readonly number[]): Promise<ColdFormedSizingResult | null> {
+      const run = ++runs;
       error = null;
       const live = ids.filter((id) => modelStore.elements.has(id));
       const own = modelStore.sections.get(modelStore.elements.get(live[0] ?? -1)?.sectionId ?? -1);
@@ -55,18 +63,23 @@ function createColdFormedSizing() {
       });
       const req = sizingRequest(inputs, criteria, geometry);
       if ('refusal' in req) { error = { key, message: `c303.ui.sizing.${req.refusal}` }; return null; }
+      const basis = { key, results: resultsStore.results3D, sheet: steelSheets.sheet, criteria };
+      running = key;
       try {
-        const result = runSizing(req);
-        last = { key, results: resultsStore.results3D, sheet: steelSheets.sheet, criteria, result };
+        const result = await runSizingOffThread(req);
+        if (run !== runs) return null;
+        last = { ...basis, result };
         return result;
       } catch (e) {
         if (!isEngineError(e)) throw e;
-        error = isEngineUnavailable(e) ? { key, message: 'engine.unavailable' } : { key, message: 'engine.failed', detail: engineFailureText(e) };
+        if (run === runs) error = isEngineUnavailable(e) ? { key, message: 'engine.unavailable' } : { key, message: 'engine.failed', detail: engineFailureText(e) };
         return null;
+      } finally {
+        if (run === runs) running = null;
       }
     },
 
-    clear(): void { last = null; error = null; },
+    clear(): void { runs++; running = null; last = null; error = null; },
   };
 }
 
