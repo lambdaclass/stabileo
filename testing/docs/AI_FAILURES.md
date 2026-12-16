@@ -33,5 +33,5 @@ The suites run with fixed seeds in the normal unit passes. `FC_SEED=<n> FC_RUNS=
 on demand; a counterexample found that way becomes a fixed case in its suite and, if it was a real
 fault, an entry above. `make mutants.web.ai` measures how many planted defects in the AI's deterministic core these suites
 catch. First run, 2026-12-16: 45 % (predimension.ts 63 %, align.ts 57 %, dxf-floors.ts 34 %, provider
-error mapping 7 %); after example tests aimed at the survivors, dxf-floors.ts 73 % and the error
-mapping 92 %. The engine's critical TypeScript aims at 90 %.
+error mapping 7 %). After example tests aimed at the survivors: predimension.ts 87 %, align.ts 71 %,
+dxf-floors.ts 73 %, the error mapping 92 %; 75 % in all. The engine's critical TypeScript aims at 90 %.
