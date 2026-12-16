@@ -21,7 +21,7 @@ import { verificationStore } from '../store/verification.svelte';
 import { steelVerificationSteps } from '../store/steel-check';
 import { candidateSection, membersFor, profileFields } from '../store/steel-optimise.svelte';
 import { isColdFormedSection } from '../profiles/cold-formed-catalogue';
-import { activePerCombo3D, stationDemandBasis } from '../store/active-results';
+import { stationDemandBasis } from '../store/active-results';
 import { STEEL_SHEET_CODES, type SteelSheetCode } from './codes';
 import { deflectionTrial, sheetDeflections, type MemberDeflection } from './deflection';
 import { coldFormedGeometryOf, cirsoc303Rows, runCirsoc303, type ColdFormedGeometry } from '../engine/codes/argentina/cirsoc303';
@@ -78,8 +78,11 @@ function sectionFor(profile: SteelProfile, own: import('../store/model.svelte').
   return s;
 }
 
-/** The model's analysis reads moments amplified by compression: every steel member is held on it, as the sheet holds it. */
-export const amplifiedNow = () => amplifiedByCompression([resultsStore.results3D ?? {}, ...activePerCombo3D().values()]);
+/** The results the sheet reads flag their moments as amplified by compression beyond a first-order reading: every steel member is held on them. */
+export const amplifiedNow = () => amplifiedByCompression(stationDemandBasis().perCombo.values());
+
+/** The demands carry the second-order effects: every combination solved by P-Delta, none flagged as first-order. */
+const secondOrder = (amplified: boolean) => !amplified && modelStore.analysis?.perCombination === 'pdelta';
 
 /**
  * How `profile` does on `members`, each read as the sheet reads it (`steelMember`: the rows and
@@ -226,7 +229,7 @@ export function withDeflection(m: SheetMember, d: MemberDeflection | undefined):
 export function coldFormedMember(m: OptimiseMember, geometry: ColdFormedGeometry, material: Material, spec: SteelSpec, amplified: boolean): SheetMember {
   if (spec !== 'cirsoc301-2018') return memberOf(m.elementId, [], ['steelSheet.reason.coldFormedCode']);
   const declarations = modelStore.elements.get(m.elementId)?.coldFormed;
-  const r = runCirsoc303({ elementId: m.elementId, geometry, material, lengths: m.lengths as never, demand: m.demand, declarations, secondOrder: amplified });
+  const r = runCirsoc303({ elementId: m.elementId, geometry, material, lengths: m.lengths as never, demand: m.demand, declarations, secondOrder: secondOrder(amplified) });
   if (!r) return memberOf(m.elementId, [], ['steelSheet.reason.noCheck']);
   if (r.refused) return memberOf(m.elementId, [], [r.refused.key], [r.refused]);
   const rows = cirsoc303Rows(r);
@@ -242,12 +245,12 @@ export function coldFormedSizingRequest(ids: readonly number[], criteria: ColdFo
   const { members, materialOf } = membersFor(live);
   if (members.length !== live.length || !members.every((m) => materialOf.has(m.elementId))) return { refusal: 'memberData' };
   const deflections = sheetDeflections(live);
-  const secondOrder = amplifiedNow();
+  const secondOrderDemands = secondOrder(amplifiedNow());
   const inputs: SizingMemberInput[] = members.map((m) => {
     const declarations = modelStore.elements.get(m.elementId)?.coldFormed;
     const deflection = deflections.get(m.elementId);
     return {
-      elementId: m.elementId, material: materialOf.get(m.elementId)!, lengths: m.lengths as SizingMemberInput['lengths'], demand: m.demand, secondOrder,
+      elementId: m.elementId, material: materialOf.get(m.elementId)!, lengths: m.lengths as SizingMemberInput['lengths'], demand: m.demand, secondOrder: secondOrderDemands,
       ...(declarations ? { declarations } : {}),
       ...(deflection ? { deflection } : {}),
     };
