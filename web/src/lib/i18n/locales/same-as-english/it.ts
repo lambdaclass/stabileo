@@ -1,4 +1,6 @@
 export const SAME_AS_ENGLISH: readonly string[] = [
+  'ai.tokens.one',
+  'ai.mode.auto',
   "admin.ads.acq.hours",
   "admin.ads.channel.google",
   "admin.ads.channel.meta",

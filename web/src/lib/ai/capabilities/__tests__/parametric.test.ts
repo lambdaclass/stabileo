@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { buildGenerated, generatedName, parseShed, parseStructure, parseTruss, startingProfiles, ROOF_DEAD_DEFAULT, ROOF_LIVE_DEFAULT } from '../parametric';
+import { buildGenerated, generatedName, generatedSummary, parseShed, parseStructure, parseTruss, startingProfiles, ROOF_DEAD_DEFAULT, ROOF_LIVE_DEFAULT } from '../parametric';
 import { outcomeFromToolCall } from '../build-model';
 import { toolDefinitions } from '../registry';
 import { resolveProfile } from '../../../engine/generators/profile-resolve';
@@ -83,6 +83,23 @@ describe('the app\'s generators as tools for the AI', () => {
       const list = toolDefinitions(mode, hasModel, pro).map((t) => t.name);
       expect(new Set(list).size, `${mode} ${hasModel} ${pro}: ${list.join(', ')}`).toBe(list.length);
     }
+  });
+});
+
+describe('a shed with an overhead crane, asked of the AI', () => {
+  it('places the runway on the crane legs, sizes it from the bay and says so', () => {
+    const { spec, topology } = parseShed({ ...SHED, clear_height_m: 9, crane: { rail_height_m: 7 } });
+    expect((spec.params as { crane: unknown }).crane).toEqual({ railHeightM: 7 });
+    expect(topology.members.filter((m) => m.role === 'craneBeam').length).toBeGreaterThan(0);
+    expect(spec.profiles.craneBeam).toMatch(/^IPE /);
+    expect(generatedSummary(spec, topology)).toMatch(/7 m/);
+  });
+
+  it('puts the runway on brackets of solid columns, and refuses a rail with no room under the roof', () => {
+    const { topology, spec } = parseShed({ ...SHED, clear_height_m: 8, columns: { kind: 'solid' }, crane: { rail_height_m: 6 } });
+    expect(topology.members.some((m) => m.role === 'bracket')).toBe(true);
+    expect(spec.profiles.bracket).toBeTruthy();
+    expect(() => parseShed({ ...SHED, clear_height_m: 6, crane: { rail_height_m: 6.2 } })).toThrow(/craneRailTooHigh/);
   });
 });
 

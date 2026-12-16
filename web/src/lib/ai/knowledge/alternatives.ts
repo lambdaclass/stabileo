@@ -94,6 +94,39 @@ function fromRules(b: KnowledgeBrief, spacing: number): Alternative[] {
   });
 }
 
+/** A flat truss at the depth the books use, sized by the rules, for the computed lightest to be weighed against. */
+function usualDepth(b: KnowledgeBrief, spacing: number, web: string): Alternative {
+  const c = { spanM: b.spanM, bayM: spacing, heightM: b.clearHeightM ?? 6, deadKnM2: b.deadKnM2, liveKnM2: b.liveKnM2 };
+  const flat = trussDepth(b.spanM, b.maxDepthM);
+  const label = `${TYP_LABEL[web] ?? 'Pratt'} L/${Math.round(b.spanM / flat.value.depthM)}, usual depth`;
+  const truss = { kind: 'pratt', web, depth_m: flat.value.depthM, panels_per_half: flat.value.panels / 2 };
+  const sized = roofProfiles(c, { truss: 'flat', depthM: flat.value.depthM });
+  const input = b.kind === 'shed' ? { ...baseInput(b, spacing), truss } : { ...baseInput(b, spacing), ...truss };
+  return { label, ...build(b, input, sized.value, label), source: 'rules', rules: [...new Set([...flat.rules, RULES.trussCostDepth.id, ...sized.rules])] };
+}
+
+function portal(b: KnowledgeBrief, spacing: number): Alternative {
+  const c = { spanM: b.spanM, bayM: spacing, heightM: b.clearHeightM ?? 6, deadKnM2: b.deadKnM2, liveKnM2: b.liveKnM2 };
+  const sized = roofProfiles(c, { truss: 'rolled' });
+  const label = 'Solid-web portal';
+  return { label, ...build(b, { ...baseInput(b, spacing), truss: { kind: 'rolledPortal' } }, sized.value, label), source: 'rules', rules: [...new Set([RULES.shedPortalOrTruss.id, ...sized.rules])] };
+}
+
+/**
+ * The table's lightest options beside what the books advise: a truss at their usual depth, which
+ * weighs more than the lightest and is often cheaper to make, and a solid-web portal for a shed
+ * short enough that the books prefer it to a truss.
+ */
+function withBooks(b: KnowledgeBrief, atlas: Alternative[], spacing: number): Alternative[] {
+  if (!atlas.length) return atlas;
+  const depthOf = (a: Alternative) => Number(((b.kind === 'shed' ? a.call.input.truss : a.call.input) as { depth_m: number }).depth_m);
+  const shallowest = Math.max(...atlas.map((a) => b.spanM / depthOf(a)));
+  const books: Alternative[] = [];
+  if (b.kind === 'shed' && b.spanM <= 16) books.push(portal(b, spacing));
+  if (shallowest < 11.5) books.push(usualDepth(b, spacing, APP_WEB[atlas[0]!.atlas!.typology] ?? 'pratt'));
+  return [...atlas.slice(0, Math.max(1, MAX_ALTERNATIVES - books.length)), ...books].slice(0, MAX_ALTERNATIVES);
+}
+
 /** What the app knows for a brief: the table's answer and two or three options to build, size and compare. */
 export function knowledgeFor(b: KnowledgeBrief): Knowledge {
   const spacing = b.spacingM ?? (b.kind === 'shed' ? frameSpacing(b.spanM).value : 6);
@@ -102,11 +135,12 @@ export function knowledgeFor(b: KnowledgeBrief): Knowledge {
     ...(b.suctionKnM2 !== undefined ? { suctionKnM2: b.suctionKnM2 } : {}), ...(b.bottomBracing ? { bottomBracing: b.bottomBracing } : {}),
     ...(b.maxDepthM !== undefined ? { maxDepthM: b.maxDepthM } : {}), lateral: !!b.site && b.suctionKnM2 === undefined,
   });
-  const alternatives = atlas.inDomain ? fromAtlas(b, atlas.rows, spacing) : fromRules(b, spacing);
+  const alternatives = atlas.inDomain ? withBooks(b, fromAtlas(b, atlas.rows, spacing), spacing) : fromRules(b, spacing);
   const warnings = [
     ...(b.bottomBracing === 'supports' ? [RULES.trussBottomBracing.id] : []),
     ...((b.suctionKnM2 ?? 0) >= 1.2 ? [RULES.trussSuctionTypology.id] : []),
     ...(b.maxDepthM !== undefined && b.spanM / 12 > b.maxDepthM ? [RULES.trussTransportDepth.id] : []),
+    ...(b.kind === 'shed' && (b.lengthM ?? 0) > 120 ? [RULES.shedJoints.id] : []),
   ];
   return { atlas, alternatives: alternatives.length ? alternatives : fromRules(b, spacing), warnings };
 }

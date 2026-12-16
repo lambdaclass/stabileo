@@ -2,7 +2,7 @@
 
 ## Description
 
-Stabileo AI as a service: a signed-in person uses the assistant without an API key of their own, and pays for what they use from a prepaid balance. The backend is a metered proxy to OpenRouter. The browser sends a chat completion request to the backend, the backend adds Stabileo's OpenRouter key, forwards it, relays the answer and charges the account what OpenRouter says the request cost, plus a margin. Lives in a new app, `stabileo_ai`; schemas in `stabileo_repo`.
+Stabileo AI as a service: a signed-in person uses the assistant without an API key of their own, and pays for what they use from a prepaid balance. The backend is a metered proxy to OpenRouter. The browser sends a chat completion request to the backend, the backend adds Stabileo's OpenRouter key, forwards it, relays the answer and charges the account for what OpenRouter says the request cost, in tokens of balance. Lives in a new app, `stabileo_ai`; schemas in `stabileo_repo`.
 
 The backend never reads a model's structure. Prompts, tools and the validation of what the assistant proposes stay in the browser (`web/src/lib/ai`), as they are today. Running the assistant on one's own key stays, free, and never touches the backend.
 
@@ -19,20 +19,20 @@ This spec covers the whole feature: the proxy, the ledger and the balance, buyin
 - Cost and usage are read from OpenRouter's answer: `usage` in the body, or when streamed in the last chunk before `[DONE]`. `usage.cost` is the request's cost in dollars; the token counts are kept for the admin totals. OpenRouter sends both on every answer, with nothing to ask for. An answer can carry an `error` on a 200, streamed or whole; such a request is closed as `failed`
 - The backend checks each request before forwarding it: a model on the list, an output-token limit at or under the cap, a body at or under the size cap, and no field outside an allowlist (so no routing options, plugins, server-side tools or other features priced differently)
 - Balance in micro-dollars (integer, 1 USD = 1,000,000), shown to the person in dollars. Every change is one row in an append-only ledger with a kind: `signup_grant`, `admin_grant`, `usage`, `refund`, and later `purchase` and `subscription_grant`. A subscription is one more source of grants, so it needs no new model
-- A request costs what OpenRouter charged for it plus a margin (`ai_margin_percent` in `system_settings`, 50 until staff set it, so 1.5 times OpenRouter's cost), rounded up to the micro-dollar. Stabileo keeps no price table
+- The balance is shown in tokens: one token is one cent paid (10,000 micro-dollars). A request takes what OpenRouter charged plus a markup (`ai_markup_percent` in `system_settings`, 0 to 500, written as 50 by its migration and by the seeds and read as 50 when unset), rounded up to the micro-dollar: at 50 % a request that cost one cent at OpenRouter takes 1.5 tokens. Admin settings show and edit it as a percentage. OpenRouter bills each request to the fraction of a cent, so a request can take a tenth of a token. Stabileo keeps no price table
 - A request is accepted while the balance is above zero and the account has no other request in flight. The charge is written when the answer ends, and may take the balance below zero by at most one request's cost; an account at or below zero is refused until it has balance again
 - A request OpenRouter refuses or fails without reporting a cost costs nothing
 - When the person cancels or the tab closes mid-answer, the backend does not cut the upstream: it reads the answer to its end and charges the cost reported, the same as a finished one. A stream cut short carries no final usage chunk, so cutting it would mean charging nothing for work OpenRouter billed
 - A free starting balance (`ai_signup_grant_micros` in `system_settings`, 0 allowed), granted once per account the first time it reads its balance or sends a request, so it shows before the first request and accounts that exist already get it too
 - Rate limit per account: 20 requests a minute and 500 a day
 - The person sees their balance and their own usage (date, model, tokens, cost), never anyone else's
-- Admins see any account's balance and ledger, grant or remove balance with a note (audit-logged), see totals per day and model, and change the flag, the margin and the starting balance from Settings
+- Admins see any account's balance and ledger, grant or remove balance with a note (audit-logged), see totals per day and model, and change the flag, the markup on OpenRouter's cost (in percent) and the starting balance in tokens from Settings
 - While buying is off, an account without balance asks for trial balance from the Stabileo AI panel. The request is feedback of kind `ai_tokens` (`specs/services/insights.md`); `GET /account` returns the open one as `balance_request` (`{id, status, inserted_at}` or null) so the panel says it is pending, and the admin inbox grants from the request
 - The admin site's AI page shows the last 30 days (requests, failed ones, what OpenRouter cost, what was charged, the difference), the model the service runs on with a way to change it (audit-logged), the accounts that have a balance (balance, requests, amount charged, amount paid, last use; searchable, sortable, optionally only those who paid) and every payment with its account and status
 - No prompt, answer, image or model data is stored or logged: only the request's metadata and token counts. That holds when a request crashes too: every process serving `/api/v1/ai` is flagged, and a log filter (`StabileoAi.ConfidentialLogs`) replaces any crash report it writes, which would name the failed function with its arguments, by the exception's name and where it was raised
 - Buying balance, behind its own runtime flag `ai_purchases_enabled` (off by default) and only where the deployment configures a payment source. With it off the service still runs on granted balance
 - The person picks one of the amounts offered (5, 10, 20 or 50 dollars). The payment source's own hosted page opens in a new tab, so the model on the canvas is not lost; the person pays there and is sent to a small page on this site (`/ai-payment.html`) that says the tab can be closed. Meanwhile the panel asks the backend about the payment every few seconds, and offers "Check now". Card details never reach Stabileo
-- The balance is added by one function that takes a checkout's id, asks the payment source for its state and adds the balance only if it is paid and was not added before. It runs when the payment source notifies the backend, and again when the browser returns from the checkout, so the person sees the balance at once and closing the tab after paying loses nothing. Nothing the browser sends is trusted: the amount and the state come from the payment source. One dollar paid is one dollar of balance; the margin is taken on usage
+- The balance is added by one function that takes a checkout's id, asks the payment source for its state and adds the balance only if it is paid and was not added before. It runs when the payment source notifies the backend, and again when the browser returns from the checkout, so the person sees the balance at once and closing the tab after paying loses nothing. Nothing the browser sends is trusted: the amount and the state come from the payment source. One dollar paid is one hundred tokens; the margin, if any, is taken on usage through the token's value
 - A third caller of that same function is a background job (`StabileoAi.Workers.PendingPayments`, on the Oban that `stabileo_marketing` already runs, with its scheduler turned on): every five minutes it takes each payment left `pending` between ten minutes and three days ago and asks the payment source for its state. It covers a notification that never arrived, a webhook that was down or misconfigured, and a person who paid and never came back
 - With Stripe: a Checkout Session in `payment` mode on Stripe's hosted page, cards only at first. Events handled: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `refund.created`, `charge.dispute.created`. Any other event is accepted and ignored
 - A payment source is a module behind `StabileoAi.Payments.Source` (start a checkout, verify and read a notification). `StabileoAi.Payments.Stripe` is the first; another (Mercado Pago, for one) is added beside it without touching the ledger. `AI_PAYMENT_SOURCE` names the one a deployment uses; unset means no buying
@@ -87,7 +87,7 @@ Admin: `/api/v1/admin/ai`, behind `StabileoAuth.Plugs.Authenticate, app: "admin"
 - Errors from the proxy are in the backend's usual shape, with a status the browser's `kindForStatus` already maps (402 to `billing`, 429 to `rateLimited`); OpenRouter's own error body is relayed with its status, without Stabileo's key or account details. A 401 or 402 from OpenRouter is about Stabileo's account, not the person's, so it is never relayed: the person would read it as their own session or balance
 - `GET /account` also reports whether buying is available and the amounts offered
 - The admin account view includes the account's payments; the summary includes the amount paid
-- `PUT /api/v1/admin/settings` gains `ai_purchases_enabled`, `ai_service_enabled`, `ai_margin_percent` (0 to 500) and `ai_signup_grant_micros` (0 or more)
+- `PUT /api/v1/admin/settings` gains `ai_purchases_enabled`, `ai_service_enabled`, `ai_markup_percent` (0 to 500) and `ai_signup_grant_micros` (0 or more)
 
 ## Permissions
 
@@ -122,7 +122,7 @@ No idempotency keys: a retried request is a new request to OpenRouter and is cha
 | Dependency | Purpose |
 |------------|---------|
 | `stabileo_auth` | Authentication plugs, admin audit log |
-| `StabileoRepo.Features` | `ai_service_enabled`, margin and starting balance |
+| `StabileoRepo.Features` | `ai_service_enabled`, the token's value at OpenRouter and starting balance |
 | An HTTP client that streams responses | Forwarding to OpenRouter |
 | OpenRouter (chat completions) | The models of the paid service, and the cost of each request |
 | Stripe (Checkout and webhooks) | The first payment source |
@@ -139,7 +139,7 @@ The seeds give each demo account a balance of 5 dollars. In development the back
 |----------|-----------------|
 | Request with balance, OpenRouter answers | Answer relayed unchanged; request `completed`; one `usage` entry for 1.5 times the cost reported; balance lowered by it |
 | Streamed answer | Chunks relayed in order, comment lines included; cost read from the last chunk; charged once |
-| Cost | OpenRouter's `usage.cost` in micro-dollars plus the margin, rounded up; the margin staff set is the one applied |
+| Cost | OpenRouter's `usage.cost` in micro-dollars times 10,000 over the token's value, rounded up; the value staff set is the one applied |
 | Balance at zero or below | 402 `insufficient_balance`; OpenRouter never called |
 | First use by an account | `signup_grant` written once, on reading the balance or on a request; a second concurrent first use does not grant twice |
 | Second request while one is in flight | 409 `request_in_flight` |

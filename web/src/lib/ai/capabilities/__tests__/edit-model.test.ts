@@ -35,17 +35,24 @@ describe('a change to part of a model written member by member', () => {
   it('adds members on new and existing nodes and leaves everything else as it was', () => {
     const before = model();
     const o = edit({
-      add_nodes: [{ id: 5, x: 0, y: 0, z: 4.5 }, { id: 6, x: 10, y: 0, z: 4.5 }],
+      add_nodes: [{ id: 5, x: 0, y: 6, z: 6 }, { id: 6, x: 10, y: 6, z: 6 }],
       add_sections: [{ id: 2, name: 'HEB 200', a: 0.00781, iy: 5.696e-5, iz: 2.003e-5 }],
-      add_elements: [{ id: 4, type: 'frame', nodeI: 5, nodeJ: 6, sectionId: 2, materialId: 1 }],
+      add_elements: [{ id: 4, type: 'frame', nodeI: 2, nodeJ: 5, sectionId: 2, materialId: 1 }, { id: 5, type: 'frame', nodeI: 5, nodeJ: 6, sectionId: 2, materialId: 1 }],
     }, before);
     const s = o.snapshot as Record<string, unknown[]>;
     expect(ids(s.nodes)).toEqual([1, 2, 3, 4, 5, 6]);
-    expect(ids(s.elements)).toEqual([1, 2, 3, 4]);
+    expect(ids(s.elements)).toEqual([1, 2, 3, 4, 5]);
     expect(s.elements.slice(0, 3)).toEqual((before as Record<string, unknown[]>).elements);
     expect(s.loads).toEqual((before as Record<string, unknown[]>).loads);
-    expect((s as unknown as { nextId: Record<string, number> }).nextId).toMatchObject({ node: 7, element: 5, section: 3 });
-    expect(o.changeSummary).toBe('Model changes: 4 added, 0 changed, 0 removed');
+    expect((s as unknown as { nextId: Record<string, number> }).nextId).toMatchObject({ node: 7, element: 6, section: 3 });
+    expect(o.changeSummary).toBe('Model changes: 5 added, 0 changed, 0 removed');
+  });
+
+  it('refuses members that land beside the columns on nodes of their own, joined to nothing', () => {
+    expect(() => edit({
+      add_nodes: [{ id: 5, x: 0, y: 0, z: 4.5 }, { id: 6, x: 10, y: 0, z: 4.5 }],
+      add_elements: [{ id: 4, type: 'frame', nodeI: 5, nodeJ: 6, sectionId: 1, materialId: 1 }],
+    })).toThrow(/nodes 5, 6 are joined to no support/);
   });
 
   it('keeps the sections the model has as they are, and takes a listed profile\'s geometry only for the ones it adds', () => {

@@ -30,6 +30,7 @@
     'steel.truss.bottom.bracing': 'knowledge.warn.bottomBracing',
     'steel.truss.suction.typology': 'knowledge.warn.suction',
     'steel.truss.transport.depth': 'knowledge.warn.transport',
+    'steel.shed.joints': 'knowledge.warn.joints',
   };
 
   function choose(c: KnowledgeChoice) {

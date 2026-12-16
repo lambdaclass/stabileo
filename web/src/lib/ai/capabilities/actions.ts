@@ -35,7 +35,7 @@ export interface ActionParams {
   edit_model: EditModelParams;
   create_model: {
     analysis_mode: string; nodes: unknown[]; elements: unknown[]; materials: unknown[];
-    sections: unknown[]; supports: unknown[]; loads?: unknown[];
+    sections: unknown[]; supports: unknown[]; loads?: unknown[]; repeat?: unknown[];
   };
   unsupported: Record<string, never>;
 }
@@ -73,11 +73,12 @@ const SPECS: Record<ActionName, Field[]> = {
     opt('add_materials', 'value[]'), opt('add_sections', 'value[]'), opt('add_nodes', 'value[]'), opt('add_elements', 'value[]'),
     opt('add_supports', 'value[]'), opt('add_loads', 'value[]'), opt('update_nodes', 'value[]'), opt('update_elements', 'value[]'),
     opt('remove_nodes', 'u32[]'), opt('remove_elements', 'u32[]'), opt('remove_supports', 'u32[]'), opt('remove_loads', 'u32[]'),
+    opt('members_where', 'value[]'), opt('add_members', 'value[]'),
   ],
   create_model: [
     [ 'analysis_mode', 'string', true, ['analysisMode'] ],
     req('nodes', 'value[]'), req('elements', 'value[]'), req('materials', 'value[]'),
-    req('sections', 'value[]'), req('supports', 'value[]'), opt('loads', 'value[]'),
+    req('sections', 'value[]'), req('supports', 'value[]'), opt('loads', 'value[]'), opt('repeat', 'value[]'),
   ],
   unsupported: [],
 };

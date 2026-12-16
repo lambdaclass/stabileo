@@ -5,7 +5,7 @@
   import { PAGE_SIZE } from './list-store.svelte';
   import { adminErrorText } from './error-text';
   import { formatDateTime } from './format';
-  import { formatBalance } from '../lib/ai/balance-format';
+  import { formatBalance, formatTokens } from '../lib/ai/balance-format';
   import { t, tp } from '../lib/i18n';
 
   const PAYMENT_STATUSES = ['pending', 'paid', 'failed', 'expired', 'refunded', 'disputed'];
@@ -137,9 +137,9 @@
         {#each adminAiUsers.rows as user (user.id)}
           <tr data-testid="admin-ai-user-row">
             <td>{user.email}{#if user.name}<span class="ins-muted ai-after">· {user.name}</span>{/if}</td>
-            <td class="num">{dollars(user.balance_micros)}</td>
+            <td class="num">{formatTokens(user.balance_micros, 'en')}</td>
             <td class="num">{count(user.requests)}</td>
-            <td class="num">{dollars(user.charged_micros)}</td>
+            <td class="num">{formatTokens(user.charged_micros, 'en', 'charge')}</td>
             <td class="num">{user.paid_cents > 0 ? cents(user.paid_cents) : '—'}</td>
             <td>{user.last_request_at ? formatDateTime(user.last_request_at) : '—'}</td>
           </tr>

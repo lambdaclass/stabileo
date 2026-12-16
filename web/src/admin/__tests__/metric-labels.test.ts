@@ -45,7 +45,7 @@ describe('audit sentences', () => {
 
   it('says how much an admin changed an AI balance by, and why', () => {
     expect(auditSentence(entry('ai.grant', { amount_micros: 5_000_000, note: 'prueba interna' })))
-      .toBe('Cambió el saldo de IA de una cuenta en $5.00 (prueba interna)');
+      .toBe('Cambió el saldo de IA de una cuenta en 500 tokens (prueba interna)');
     expect(auditSentence(entry('settings.update', { ai_service_enabled: true, ai_margin_percent: 10 })))
       .toBe('Prendió «Stabileo AI como servicio» · Cambió «Margen (%)» a 10');
   });

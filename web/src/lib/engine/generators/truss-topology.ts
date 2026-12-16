@@ -217,6 +217,8 @@ export interface GenMember {
    * Absent: a member of one section.
    */
   variableEnd?: 'a' | 'b';
+  /** Bending released at both ends (my, mz): a member simply supported where it lands, such as a runway beam. */
+  releaseEnds?: true;
 }
 
 export interface GenSupport {

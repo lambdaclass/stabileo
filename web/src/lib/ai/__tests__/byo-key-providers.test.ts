@@ -4,7 +4,7 @@ import OpenAI from 'openai';
 import { anthropicProvider, anthropicParams, mapAnthropicError, ANTHROPIC_MODEL } from '../providers/anthropic';
 import { openaiProvider, openaiParams, mapOpenAiError, OPENAI_MODEL } from '../providers/openai';
 import { AiProviderError, shortDetail, withoutKey, type LlmRequest } from '../providers/types';
-import { buildModel, interpretResults, parseReview } from '../browser-provider';
+import { BUILD_MAX_TOKENS, CUT_OFF_RETRY, TOOL_FIX_RETRY, buildModel, interpretResults, parseReview } from '../browser-provider';
 import { AiActionError, AiToolCallError } from '../capabilities';
 import { t } from '../../i18n';
 import es from '../../i18n/locales/es';
@@ -269,12 +269,12 @@ describe('a tool call that cannot be read', () => {
     expect(err.message).toContain('"create_bridge" call could not be read');
   });
 
-  it('keeps the call as made and what it cost, so the panel keeps the turn in the history', async () => {
+  it('keeps the call as made and what both attempts cost, so the panel keeps the turn in the history', async () => {
     answer([{ type: 'tool_use', name: 'create_beam', input: { span: '6', interpretation: 'a' } }]);
     const err = await buildModel({ provider: 'anthropic', apiKey: KEY }, 'Build a beam', 'en', '2d').catch((e) => e);
     expect(err).toBeInstanceOf(AiToolCallError);
     expect(err.rawAiResponse).toBe('tool_call: create_beam({"span":"6","interpretation":"a"})');
-    expect(err.meta).toMatchObject({ inputTokens: 11, outputTokens: 42 });
+    expect(err.meta).toMatchObject({ inputTokens: 22, outputTokens: 84 });
   });
 
   it('edit tools are offered only with a model to edit', async () => {
@@ -344,6 +344,78 @@ describe('an edit of the model on the canvas', () => {
     })));
     const single = { ...pro(), elements: [pro().elements as unknown[]][0].slice(0, 1) };
     await expect(buildModel({ provider: 'anthropic', apiKey: KEY }, 'remove it', 'en', '3d', undefined, single)).rejects.toThrow('elements must not be empty');
+  });
+});
+
+describe('an answer cut off at the output limit', () => {
+  const cut = () => sseResponse(anthropicStream({ content: [{ type: 'tool_use', name: 'create_model', input: { nodes: [] } }], stopReason: 'max_tokens' }));
+  const beam = () => sseResponse(anthropicStream({ content: [{ type: 'tool_use', name: 'create_model', input: {
+    analysisMode: '2d',
+    nodes: [{ id: 1, x: 0, y: 0 }, { id: 2, x: 6, y: 0 }],
+    elements: [{ id: 1, type: 'frame', nodeI: 1, nodeJ: 2, materialId: 1, sectionId: 1 }],
+    materials: [{ id: 1, name: 'Steel', e: 200000, nu: 0.3 }],
+    sections: [{ id: 1, name: 'IPE 300', a: 53.8e-4, iy: 8356e-8, iz: 604e-8 }],
+    supports: [{ id: 1, nodeId: 1, type: 'pinned' }, { id: 2, nodeId: 2, type: 'rollerX' }],
+    repeat: [{ copies: 4, translate: [6, 0] }],
+    interpretation: 'Five spans',
+  } }], stopReason: 'tool_use' }));
+
+  it('is asked once more, shorter, and the shorter answer is built', async () => {
+    let n = 0;
+    const calls = stubFetch(() => (n++ === 0 ? cut() : beam()));
+    const resp = await buildModel({ provider: 'anthropic', apiKey: KEY }, 'five spans of 6 m', 'en', '2d');
+    expect(calls).toHaveLength(2);
+    expect(calls[0].body.max_tokens).toBe(BUILD_MAX_TOKENS);
+    const last = (calls[1].body.messages as Array<{ content: unknown }>).at(-1);
+    expect(JSON.stringify(last?.content)).toContain(CUT_OFF_RETRY.slice(0, 60));
+    expect(JSON.stringify(calls[0].body.messages)).not.toContain(CUT_OFF_RETRY.slice(0, 60));
+    expect((resp.snapshot?.elements as unknown[]).length).toBe(5);
+    expect((resp.snapshot?.nodes as unknown[]).length).toBe(6);
+  });
+
+  it('is lost only when the shorter answer is cut off too', async () => {
+    const calls = stubFetch(cut);
+    const err = await buildModel({ provider: 'anthropic', apiKey: KEY }, 'a stadium', 'en', '2d').catch((e) => e);
+    expect(calls).toHaveLength(2);
+    expect(err).toBeInstanceOf(AiProviderError);
+    expect(err.kind).toBe('truncated');
+  });
+});
+
+describe('a tool call the app cannot use', () => {
+  const model = (extra: Record<string, unknown> = {}) => ({
+    analysisMode: '2d',
+    nodes: [{ id: 1, x: 0, y: 0 }, { id: 2, x: 6, y: 0 }],
+    elements: [{ id: 1, type: 'frame', nodeI: 1, nodeJ: 2, materialId: 1, sectionId: 1 }],
+    materials: [{ id: 1, name: 'Steel', e: 200000, nu: 0.3 }],
+    sections: [{ id: 1, name: 'IPE 300', a: 53.8e-4, iy: 8356e-8, iz: 604e-8 }],
+    supports: [{ id: 1, nodeId: 1, type: 'pinned' }, { id: 2, nodeId: 2, type: 'rollerX' }],
+    interpretation: 'A beam',
+    ...extra,
+  });
+  const loose = () => model({
+    nodes: [{ id: 1, x: 0, y: 0 }, { id: 2, x: 6, y: 0 }, { id: 3, x: 2, y: 3 }, { id: 4, x: 4, y: 3 }],
+    elements: [{ id: 1, type: 'frame', nodeI: 1, nodeJ: 2, materialId: 1, sectionId: 1 }, { id: 2, type: 'frame', nodeI: 3, nodeJ: 4, materialId: 1, sectionId: 1 }],
+  });
+  const answer = (input: Record<string, unknown>) => sseResponse(anthropicStream({ content: [{ type: 'tool_use', name: 'create_model', input }], stopReason: 'tool_use' }));
+
+  it('goes back to the model once with what was wrong, and the corrected call is built', async () => {
+    let n = 0;
+    const calls = stubFetch(() => (n++ === 0 ? answer(loose()) : answer(model())));
+    const resp = await buildModel({ provider: 'anthropic', apiKey: KEY }, 'a beam with a tie above', 'en', '2d');
+    expect(calls).toHaveLength(2);
+    const sent = JSON.stringify(calls[1].body.messages);
+    expect(sent).toContain('are joined to no support');
+    expect(sent).toContain(TOOL_FIX_RETRY.slice(0, 40));
+    expect((resp.snapshot?.elements as unknown[]).length).toBe(1);
+  });
+
+  it('reaches the person only when the correction fails too', async () => {
+    const calls = stubFetch(() => answer(loose()));
+    const err = await buildModel({ provider: 'anthropic', apiKey: KEY }, 'a beam with a tie above', 'en', '2d').catch((e) => e);
+    expect(calls).toHaveLength(2);
+    expect(err).toBeInstanceOf(AiToolCallError);
+    expect(err.message).toMatch(/nodes 3, 4/);
   });
 });
 

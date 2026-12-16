@@ -41,3 +41,5 @@ end
 unless Repo.get_by(AdminAllowedEmail, email: "admin@stabileo.com") do
   Repo.insert!(%AdminAllowedEmail{email: "admin@stabileo.com", is_active: true})
 end
+
+{:ok, _} = StabileoRepo.Features.set_ai_markup_percent(50)

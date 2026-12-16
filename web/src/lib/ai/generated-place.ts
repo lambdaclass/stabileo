@@ -1,3 +1,4 @@
+import type { CraneInput } from './crane-loads';
 import { modelStore } from '../store/model.svelte';
 import { applyGeneratedModel } from '../store/generator-apply';
 import { GRAVITY_SELF_WEIGHT } from '../engine/analysis-settings';
@@ -124,6 +125,12 @@ function recordSite(site: Site, roofSlopeDeg: number): void {
  * A shed's loads as the load generator writes them: roof dead and live loads on the purlins, and with
  * a site the wind and the earthquake, with the basis code's combinations (`shed-loads.ts`).
  */
+function craneLoadsOf(p: ShedParams): CraneInput | null {
+  const c = p.crane;
+  if (!c?.wheelLoadKn || !c.capacityT) return null;
+  return { capacityT: c.capacityT, wheelLoadKn: c.wheelLoadKn, ...(c.trolleyT ? { trolleyT: c.trolleyT } : {}), ...(c.wheelBaseM ? { wheelBaseM: c.wheelBaseM } : {}), ...(c.operation ? { operation: c.operation } : {}) };
+}
+
 function placeShedLoads(spec: GeneratedSpec, topology: Topology): void {
   const ids = [...modelStore.elements.keys()].sort((a, b) => a - b);
   // The braces `designedAsBuilt` adds come after the generator's members.
@@ -134,6 +141,7 @@ function placeShedLoads(spec: GeneratedSpec, topology: Topology): void {
   const plan = shedLoadPlan({
     model: model as never, roleOf, clearHeight,
     dead: spec.deadLoad ?? 0, live: spec.liveLoad ?? 0, ...(spec.site ? { site: spec.site } : {}), basis: basisCode(),
+    ...(craneLoadsOf(spec.params as ShedParams) ? { crane: craneLoadsOf(spec.params as ShedParams)! } : {}),
   });
   const refused = applyLoadPlan(plan, { clearExisting: true, bothSenses: true, nameOf: (k, p) => tp(k, p) });
   if (refused) throw new Error(`shed loads refused: ${refused.key}`);

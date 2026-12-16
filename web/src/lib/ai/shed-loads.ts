@@ -21,6 +21,7 @@ import { withOrigin } from '../codes/families';
 import type { CombinationCode } from '../codes/families/load-codes';
 import type { LoadPlan, PlannedCase, PlannedDistributed, PlannedNodal } from '../engine/loads/load-plan';
 import type { Site } from './site';
+import { cranePatterns, type CraneInput, type Runway } from './crane-loads';
 
 export interface ShedLoadModel {
   nodes: ReadonlyMap<number, { id: number; x: number; y: number; z?: number }>;
@@ -40,6 +41,8 @@ export interface ShedLoadInput {
   live: number;
   site?: Site;
   basis: CombinationCode;
+  /** The overhead crane, when the shed has one and its wheel load is known. */
+  crane?: CraneInput;
 }
 
 /** Tabla 5.1 rows a light steel shed stands on: frames across, concentric braces along. */
@@ -393,9 +396,37 @@ export function shedLoadPlan(input: ShedLoadInput): LoadPlan {
     assumptions.push(msg('ai.site.none'));
   }
 
+  if (input.crane) {
+    const runways: Runway[] = [];
+    for (const e of m.elements.values()) {
+      if (input.roleOf(e.id) !== 'craneBeam') continue;
+      const a = m.nodes.get(e.nodeI)!, b = m.nodes.get(e.nodeJ)!;
+      const [lo, hi] = a.y <= b.y ? [a, b] : [b, a];
+      runways.push({ elementId: e.id, y0: lo.y, y1: hi.y, x: a.x, nodeAtY0: lo.id, nodeAtY1: hi.id });
+    }
+    const ys = [...new Set(runways.map((r) => +r.y0.toFixed(3)))].sort((p, q) => p - q);
+    const station = ys[Math.floor((ys.length - 1) / 2)];
+    // A wheel load given with the beam's start: `a`/`b` run from node I, which is the low-y end here.
+    const fromI = (r: Runway) => m.elements.get(r.elementId)!.nodeI === r.nodeAtY0;
+    if (station !== undefined) {
+      for (const p of cranePatterns(input.crane, runways, station)) {
+        addCase({ type: 'L', nameKey: p.key === 'column' ? 'autoLoad.craneColumnCase' : 'autoLoad.craneRunwayCase', nameParams: { sense: p.sense > 0 ? '+X' : '−X' }, alternatives: 'crane' }, {
+          distributed: p.distributed.map((d) => {
+            const r = runways.find((x) => x.elementId === d.elementId)!;
+            if (fromI(r) || d.a === undefined || d.b === undefined) return d;
+            const L = r.y1 - r.y0;
+            return { ...d, a: L - d.b, b: L - d.a };
+          }),
+          nodal: p.nodal,
+        });
+      }
+      assumptions.push(msg('ai.crane.loads', { station: round(station, 2) }));
+    }
+  }
+
   const has = (type: string) => cases.some((c) => c.type === type);
   const ci: CombinationInputs = {
-    present: { L: false, Lr: has('Lr'), S: false, R: false, W: has('W'), E: has('E'), F: false, H: false },
+    present: { L: has('L'), Lr: has('Lr'), S: false, R: false, W: has('W'), E: has('E'), F: false, H: false },
     maxLoKNm2: 0, hasGarageOrPublicAssembly: false, earthPressurePermanent: true,
     ...(has('E') ? { seismicCompanions: { f1: SIMULTANEITY_F1.exceptional } } : {}),
   };

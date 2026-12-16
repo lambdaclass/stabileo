@@ -1,6 +1,8 @@
 import { isPlainObject } from './actions';
 import { AiActionError } from './limits';
 import { type Json, asU64, at } from './snapshot-json';
+import { is3DWorkspace } from '../../utils/workspace';
+import { applyAddMembers, applyMembersWhere, type AddMember, type MembersWhere } from './edit-select';
 
 export interface EditModelParams {
   add_materials?: unknown[];
@@ -15,6 +17,8 @@ export interface EditModelParams {
   remove_elements?: number[];
   remove_supports?: number[];
   remove_loads?: number[];
+  members_where?: MembersWhere[];
+  add_members?: AddMember[];
 }
 
 const KEYED = { add_materials: 'materials', add_sections: 'sections', add_nodes: 'nodes', add_elements: 'elements', add_supports: 'supports' } as const;
@@ -106,6 +110,8 @@ export function applyModelEdit(snapshot: Json, p: EditModelParams): Json {
   };
   patch('nodes', p.update_nodes, NODE_FIELDS, 'node');
   patch('elements', p.update_elements, ELEMENT_FIELDS, 'element');
+  if (p.members_where?.length) applyMembersWhere(snap, p.members_where);
+  if (p.add_members?.length) applyAddMembers(snap, p.add_members, is3DWorkspace(String(snap.analysisMode ?? '')));
 
   const next = isPlainObject(snap.nextId) ? { ...snap.nextId } : {};
   for (const [key, name] of Object.entries(NEXT)) {
@@ -121,8 +127,8 @@ export function applyModelEdit(snapshot: Json, p: EditModelParams): Json {
 export function modelEditCounts(p: EditModelParams): { added: number; changed: number; removed: number } {
   const n = (v?: unknown[]) => v?.length ?? 0;
   return {
-    added: n(p.add_nodes) + n(p.add_elements) + n(p.add_supports) + n(p.add_loads) + n(p.add_sections) + n(p.add_materials),
-    changed: n(p.update_nodes) + n(p.update_elements),
+    added: n(p.add_nodes) + n(p.add_elements) + n(p.add_supports) + n(p.add_loads) + n(p.add_sections) + n(p.add_materials) + n(p.add_members),
+    changed: n(p.update_nodes) + n(p.update_elements) + n(p.members_where),
     removed: n(p.remove_nodes) + n(p.remove_elements) + n(p.remove_supports) + n(p.remove_loads),
   };
 }
@@ -146,6 +152,45 @@ export function editModelSchema(createModel: Record<string, unknown>, interpreta
       remove_elements: { ...ids, description: 'Members to remove, with their loads' },
       remove_supports: ids,
       remove_loads: { ...ids, description: 'Load ids (data.id)' },
+      members_where: {
+        type: 'array',
+        description: 'Change or remove members chosen by what they are, without ids: the way to edit a model too large to list. Each entry picks the members its where matches (every criterion given must hold; a box criterion holds for both ends) and gives them a section, a type, or removes them',
+        items: {
+          type: 'object',
+          properties: {
+            where: {
+              type: 'object',
+              properties: {
+                ids: { type: 'array', items: { type: 'integer' } },
+                section: { type: 'string', description: 'A section name in the model, or its id' },
+                orientation: { type: 'string', enum: ['vertical', 'horizontal', 'inclined'] },
+                type: { type: 'string', enum: ['frame', 'truss'] },
+                x: { type: 'array', items: { type: 'number' }, minItems: 2, maxItems: 2, description: '[min, max], m' },
+                y: { type: 'array', items: { type: 'number' }, minItems: 2, maxItems: 2 },
+                z: { type: 'array', items: { type: 'number' }, minItems: 2, maxItems: 2 },
+              },
+            },
+            section: { type: 'string', description: 'New section: a catalogue name (added if the model lacks it), or the id of a section in the model' },
+            type: { type: 'string', enum: ['frame', 'truss'] },
+            remove: { type: 'boolean' },
+          },
+          required: ['where'],
+        },
+      },
+      add_members: {
+        type: 'array',
+        description: 'New members given by their end points, without ids. An end within 5 cm of a node is that node; an end on an existing member cuts it there, so the new member is joined to it; otherwise a node is added. Use it rather than add_nodes and add_elements whenever the ends are on the structure',
+        items: {
+          type: 'object',
+          properties: {
+            from: { type: 'array', items: { type: 'number' }, minItems: 2, maxItems: 3, description: '[x, y, z], m' },
+            to: { type: 'array', items: { type: 'number' }, minItems: 2, maxItems: 3 },
+            section: { type: 'string', description: 'A catalogue name, or the id of a section in the model' },
+            type: { type: 'string', enum: ['frame', 'truss'] },
+          },
+          required: ['from', 'to', 'section'],
+        },
+      },
       interpretation,
     },
     required: ['interpretation'],

@@ -1,22 +1,23 @@
 <script lang="ts">
   import { adminSettings } from './admin-settings.svelte';
   import { t, tp } from '../lib/i18n';
-  import { formatBalance } from '../lib/ai/balance-format';
+  import { TOKEN_MICROS, formatTokens } from '../lib/ai/balance-format';
 
-  let marginDraft = $state<number | null>(null);
+  let markupDraft = $state<number | null>(null);
   let grantDraft = $state<number | null>(null);
 
-  const margin = $derived(marginDraft ?? adminSettings.number('ai_margin_percent'));
-  const marginValid = $derived(Number.isInteger(margin) && margin >= 0 && margin <= 500);
-  const grantDollars = $derived(grantDraft ?? adminSettings.number('ai_signup_grant_micros') / 1_000_000);
-  const grantMicros = $derived(Math.round(grantDollars * 1_000_000));
-  const grantValid = $derived(Number.isFinite(grantDollars) && grantMicros >= 0 && grantMicros <= 100_000_000);
+  const savedMarkup = $derived(adminSettings.number('ai_markup_percent'));
+  const markup = $derived(markupDraft ?? savedMarkup);
+  const markupValid = $derived(Number.isInteger(markup) && markup >= 0 && markup <= 500);
+  const grantTokens = $derived(grantDraft ?? adminSettings.number('ai_signup_grant_micros') / TOKEN_MICROS);
+  const grantMicros = $derived(Math.round(grantTokens * TOKEN_MICROS));
+  const grantValid = $derived(Number.isFinite(grantTokens) && Number.isInteger(grantTokens) && grantMicros >= 0 && grantMicros <= 100_000_000);
   const on = $derived(adminSettings.flag('ai_service_enabled'));
   const purchasesOn = $derived(adminSettings.flag('ai_purchases_enabled'));
 
-  async function saveMargin() {
-    if (!marginValid || marginDraft === null) return;
-    if (await adminSettings.setNumber('ai_margin_percent', marginDraft)) marginDraft = null;
+  async function saveMarkup() {
+    if (!markupValid || markupDraft === null) return;
+    if (await adminSettings.setNumber('ai_markup_percent', markupDraft)) markupDraft = null;
   }
 
   async function saveGrant() {
@@ -56,24 +57,26 @@
   <p class="adm-help">{t('admin.settings.aiPurchasesHelp')}</p>
 
   <label class="adm-limit">
-    <span>{t('admin.settings.aiMargin')}</span>
-    <input
-      type="number" min="0" max="500" step="1" value={margin}
-      oninput={(e) => (marginDraft = Number(e.currentTarget.value))}
-      disabled={adminSettings.saving}
-      aria-invalid={!marginValid}
-      data-testid="admin-settings-ai-margin"
-    />
-    <button type="button" class="adm-btn" onclick={saveMargin} disabled={marginDraft === null || !marginValid || adminSettings.saving} data-testid="admin-settings-ai-margin-save">
+    <span>{t('admin.settings.aiMarkup')}</span>
+    <span class="adm-percent">
+      <input
+        type="number" min="0" max="500" step="1" value={markup}
+        oninput={(e) => (markupDraft = Number(e.currentTarget.value))}
+        disabled={adminSettings.saving}
+        aria-invalid={!markupValid}
+        data-testid="admin-settings-ai-markup"
+      />%
+    </span>
+    <button type="button" class="adm-btn" onclick={saveMarkup} disabled={markupDraft === null || !markupValid || adminSettings.saving} data-testid="admin-settings-ai-markup-save">
       {t('admin.settings.saveLimit')}
     </button>
   </label>
-  <p class="adm-help">{tp('admin.settings.aiMarginHelp', { n: adminSettings.number('ai_margin_percent') })}</p>
+  <p class="adm-help" data-testid="admin-settings-ai-markup-help">{tp('admin.settings.aiMarkupHelp', { n: savedMarkup, tokens: ((100 + savedMarkup) / 100).toLocaleString('en', { maximumFractionDigits: 2 }) })}</p>
 
   <label class="adm-limit">
     <span>{t('admin.settings.aiSignupGrant')}</span>
     <input
-      type="number" min="0" max="100" step="0.01" value={grantDollars}
+      type="number" min="0" max="10000" step="1" value={grantTokens}
       oninput={(e) => (grantDraft = Number(e.currentTarget.value))}
       disabled={adminSettings.saving}
       aria-invalid={!grantValid}
@@ -83,7 +86,7 @@
       {t('admin.settings.saveLimit')}
     </button>
   </label>
-  <p class="adm-help">{tp('admin.settings.aiSignupGrantHelp', { amount: formatBalance(adminSettings.number('ai_signup_grant_micros'), 'en') })}</p>
+  <p class="adm-help">{tp('admin.settings.aiSignupGrantHelp', { amount: formatTokens(adminSettings.number('ai_signup_grant_micros'), 'en') })}</p>
 </div>
 
 <style>
@@ -91,4 +94,5 @@
   .adm-limit { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--st-text); }
   .adm-limit input { width: 6em; padding: 4px 6px; background: var(--st-surface-2); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); color: var(--st-text); font: inherit; }
   .adm-limit input[aria-invalid='true'] { border-color: var(--st-danger); }
+  .adm-percent { display: inline-flex; align-items: center; gap: 4px; }
 </style>

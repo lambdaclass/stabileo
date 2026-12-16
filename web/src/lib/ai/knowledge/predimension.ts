@@ -88,7 +88,8 @@ export function rcBeam(s: RcSpan): Sized<{ b: number; h: number }> {
   const minimum = s.spanM / (s.continuous ? 21 : 16);
   const h = Math.max(0.3, round3(ceilTo(Math.max(economic, minimum), 0.05)));
   use(RULES.rcBeamWidth, { depthM: h }, out);
-  const b = Math.max(0.15, round3(ceilTo(Math.max(0.12, h / 3), 0.05)));
+  use(RULES.rcBeamMinimum, { spanM: s.spanM }, out);
+  const b = Math.max(0.2, round3(ceilTo(h / 3, 0.05)));
   return { value: { b, h }, ...out };
 }
 
@@ -101,11 +102,21 @@ export function rcSlab(shortM: number, longM: number, continuous = true): Sized<
   return { value: round3(ceilTo(t, 0.01)), ...out };
 }
 
-/** A square column's side from the floors and the area it carries. */
-export function rcColumn(tributaryM2: number, storeys: number, opts: { corner?: boolean; fcMPa?: number; fyMPa?: number } = {}): Sized<number> {
+export type ColumnPosition = 'interior' | 'edge' | 'corner';
+
+export interface ColumnOptions { corner?: boolean; fcMPa?: number; fyMPa?: number; clearHeightM?: number; position?: ColumnPosition; seismic?: boolean }
+
+/** A square column's side from the floors and the area it carries, and from its clear height when given, so its slenderness needs no check. */
+export function rcColumn(tributaryM2: number, storeys: number, opts: ColumnOptions = {}): Sized<number> {
   const out = { rules: [] as string[], outside: [] as string[] };
   use(RULES.rcColumnArea, { storeys }, out);
   const N = 10 * tributaryM2 * storeys * (opts.corner ? 1.3 : 1);
   const ag = (2.1 * (N / 1000)) / (0.01 * (opts.fyMPa ?? 420) + 0.85 * (opts.fcMPa ?? 25));
-  return { value: Math.max(0.2, round3(ceilTo(Math.sqrt(ag), 0.05))), ...out };
+  let side = Math.max(0.2, Math.sqrt(ag));
+  if (opts.clearHeightM !== undefined) {
+    use(RULES.rcColumnSimplified, { storeys }, out);
+    const pos = opts.position ?? (opts.corner ? 'corner' : 'interior');
+    side = Math.max(side, opts.seismic ? 0.3 : 0.25, opts.clearHeightM / (pos === 'corner' ? 8 : pos === 'edge' ? 9 : 10));
+  }
+  return { value: round3(ceilTo(side, 0.05)), ...out };
 }

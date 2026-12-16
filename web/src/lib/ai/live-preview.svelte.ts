@@ -1,5 +1,8 @@
 import type { Fragment } from '../model/edit/fragment';
 import { is3DWorkspace } from '../utils/workspace';
+import { applyRepeat, parseRepeat } from './capabilities/repeat';
+import { MAX_CREATE_MODEL_ENTRIES } from './capabilities/actions';
+import { profileByName } from '../data/steel-profiles';
 
 /** Lines and outlines to draw, enough for the ghost: node positions, members by their ends, shells by their corners. */
 export interface PreviewGeometry {
@@ -16,7 +19,7 @@ export interface PreviewGeometry {
  * thickness `t` under its outline, or a wall `t` thick standing on its line from `z0` to `z1`.
  */
 export type PreviewSolid =
-  | { kind: 'member'; a: P; b: P; w: number; h: number; angle?: number; hang?: boolean }
+  | { kind: 'member'; a: P; b: P; w: number; h: number; angle?: number; hang?: boolean; profile?: string }
   | { kind: 'slab'; outline: P[]; t: number }
   | { kind: 'wall'; a: [number, number]; b: [number, number]; z0: number; z1: number; t: number };
 
@@ -140,18 +143,57 @@ function planBuilding(input: Record<string, unknown>): PreviewGeometry {
   return b.g;
 }
 
+type Entry = [number, Record<string, unknown>];
+
+/** A member whose section is not in the catalogue still shows, as a thin bar, so the view with sections never drops it. */
+const UNKNOWN_SIDE_M = 0.06;
+
 function freeModel(input: Record<string, unknown>): PreviewGeometry {
-  const g: PreviewGeometry = { nodes: [], elements: [], shells: [], solids: [] };
-  const ids = new Set<number>();
+  const names = new Map<number, string>();
+  for (const raw of list(input.sections)) {
+    const s = obj(raw);
+    if (s && num(s.id) && typeof s.name === 'string') names.set(s.id, s.name);
+  }
+  let nodes: Entry[] = [];
   for (const raw of list(input.nodes)) {
     const n = obj(raw);
-    if (n && num(n.id) && num(n.x) && num(n.y)) { g.nodes.push({ id: n.id, x: n.x, y: n.y, z: num(n.z) ? n.z : 0 }); ids.add(n.id); }
+    if (n && num(n.id) && num(n.x) && num(n.y)) nodes.push([n.id, { x: n.x, y: n.y, z: num(n.z) ? n.z : 0 }]);
   }
+  const ids = new Set(nodes.map(([id]) => id));
+  let elements: Entry[] = [];
   for (const raw of list(input.elements)) {
     const e = obj(raw);
-    if (e && num(e.nodeI) && num(e.nodeJ) && ids.has(e.nodeI) && ids.has(e.nodeJ)) g.elements.push({ nodeI: e.nodeI, nodeJ: e.nodeJ });
+    if (e && num(e.nodeI) && num(e.nodeJ) && ids.has(e.nodeI) && ids.has(e.nodeJ)) {
+      elements.push([elements.length + 1, { nodeI: e.nodeI, nodeJ: e.nodeJ, sectionId: e.sectionId }]);
+    }
+  }
+  if (input.repeat !== undefined) {
+    try {
+      ({ nodes, elements } = applyRepeat({ nodes, elements, supports: [], loads: [] }, parseRepeat(input.repeat, true), true, MAX_CREATE_MODEL_ENTRIES));
+    } catch { /* a repeat still being written draws the sector alone */ }
+  }
+  const at = new Map(nodes.map(([id, d]) => [id, [Number(d.x), Number(d.y), Number(d.z ?? 0)] as P]));
+  const g: PreviewGeometry = {
+    nodes: nodes.map(([id, d]) => ({ id, x: Number(d.x), y: Number(d.y), z: Number(d.z ?? 0) })),
+    elements: [],
+    shells: [],
+    solids: [],
+  };
+  for (const [, e] of elements) {
+    const nodeI = Number(e.nodeI), nodeJ = Number(e.nodeJ);
+    g.elements.push({ nodeI, nodeJ });
+    const name = num(e.sectionId) ? names.get(e.sectionId) : undefined;
+    const size = name ? profileSize(name) : undefined;
+    const a = at.get(nodeI), b = at.get(nodeJ);
+    if (!a || !b) continue;
+    g.solids.push(size ? { kind: 'member', a, b, w: size.b, h: size.h, profile: size.name } : { kind: 'member', a, b, w: UNKNOWN_SIDE_M, h: UNKNOWN_SIDE_M });
   }
   return g;
+}
+
+function profileSize(name: string): { name: string; h: number; b: number } | undefined {
+  const p = profileByName(name.trim());
+  return p && p.h > 0 && p.b > 0 ? { name: p.name, h: p.h * 1e-3, b: p.b * 1e-3 } : undefined;
 }
 
 /** What a tool input written so far already places, or null for a tool with nothing to draw before it is complete. */

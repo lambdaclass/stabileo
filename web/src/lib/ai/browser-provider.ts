@@ -44,6 +44,8 @@ import {
   interpretSystemPrompt,
   reviewSystemPrompt,
 } from './prompts';
+import { failedCallTurn } from './conversation';
+import { MODE_NOTE } from './modes';
 import { AiProviderError, withoutKey, type LlmProvider, type LlmRequest, type LlmResponse } from './providers/types';
 
 async function providerFor(creds: AiCredentials): Promise<LlmProvider> {
@@ -300,6 +302,24 @@ function toBuildResponse(outcome: ToolOutcome, raw: string, meta: ReviewMeta): B
   return { snapshot: null, message: outcome.message, rawAiResponse: raw, meta };
 }
 
+export const BUILD_MAX_TOKENS = 64000;
+
+/** A tool call the app could not use is sent back once with what was wrong, before the person sees an error. */
+export const TOOL_FIX_RETRY = 'Correct that call and send it again: fix exactly what the app reported and keep everything else as it was.';
+
+export const CUT_OFF_RETRY = 'Your previous answer to this request reached the output limit before it was complete, so none of it was used. Answer again, much shorter: use a generator if one fits; with create_model, write one repeating sector or bay and copy it with repeat, use longer panels and only the members that carry load; keep the interpretation to two sentences.';
+
+/** A build cut off at the output limit is asked once more, shorter, rather than lost. */
+async function completeWithinLimit(creds: AiCredentials, req: LlmRequest): Promise<LlmResponse> {
+  try {
+    return await complete(creds, req);
+  } catch (err) {
+    if (!(err instanceof AiProviderError && err.kind === 'truncated') || req.signal?.aborted) throw err;
+  }
+  const messages = req.messages.map((m, i) => (i === req.messages.length - 1 ? { ...m, content: `${m.content}\n\n${CUT_OFF_RETRY}` } : m));
+  return complete(creds, { ...req, messages });
+}
+
 export async function buildModel(
   creds: AiCredentials,
   description: string,
@@ -331,25 +351,44 @@ export async function buildModel(
   const current = currentSnapshot ? { ...currentSnapshot, analysisMode: mode } : undefined;
   const pro = opts.pro === true;
   const { system, context } = buildPromptParts(sanitizeLocale(locale), mode, modelContext, current, axesStore.frame, pro);
-  const conversation = buildConversation(description, messages, solverDiagnostics, opts.images);
+  const said = buildConversation(description, messages, solverDiagnostics, opts.images);
+  const conversation = opts.intent
+    ? said.map((m, i) => (i === said.length - 1 ? { ...m, content: `${m.content}\n\n${MODE_NOTE[opts.intent!]}` } : m))
+    : said;
   checkPromptSize(system, context + conversation.map((m) => m.content).join(''));
-  const resp = await complete(creds, {
+  const request: LlmRequest = {
     system,
     ...(context ? { context: context.trim() } : {}),
     messages: conversation,
-    maxTokens: 32000,
-    tools: toolDefinitions(mode, current !== undefined, pro),
+    maxTokens: BUILD_MAX_TOKENS,
+    ...(opts.intent === 'ask' ? {} : { tools: toolDefinitions(mode, current !== undefined, pro) }),
     signal,
     effort: 'medium',
     onProgress: opts.onProgress,
-  });
+  };
+  const parse = (r: LlmResponse): BuildModelResponse => {
+    try {
+      return buildFromResponse(r, mode, current, pro);
+    } catch (err) {
+      if (err instanceof AiActionError && mentionsKey(err.message, creds.apiKey)) throw new AiActionError(t('ai.err.keyInAnswer'));
+      if (err instanceof AiActionError) throw new AiToolCallError(err.message, scrubKey(rawOf(r), creds.apiKey), metaOf(r));
+      throw err;
+    }
+  };
+  let resp = await completeWithinLimit(creds, request);
   let built: BuildModelResponse;
   try {
-    built = buildFromResponse(resp, mode, current, pro);
+    built = parse(resp);
   } catch (err) {
-    if (err instanceof AiActionError && mentionsKey(err.message, creds.apiKey)) throw new AiActionError(t('ai.err.keyInAnswer'));
-    if (err instanceof AiActionError) throw new AiToolCallError(err.message, scrubKey(rawOf(resp), creds.apiKey), metaOf(resp));
-    throw err;
+    if (!(err instanceof AiToolCallError) || signal?.aborted) throw err;
+    const first = resp;
+    const fixed = await completeWithinLimit(creds, {
+      ...request,
+      messages: [...conversation, { role: 'assistant', content: failedCallTurn(err.rawAiResponse, err.message) }, { role: 'user', content: TOOL_FIX_RETRY }],
+    });
+    // The turn costs both calls: what the session counts and the person pays.
+    resp = { ...fixed, inputTokens: first.inputTokens + fixed.inputTokens, outputTokens: first.outputTokens + fixed.outputTokens, latencyMs: first.latencyMs + fixed.latencyMs };
+    built = parse(resp);
   }
   if ((built.snapshot || built.building || built.generated) && mentionsKey(JSON.stringify(built.snapshot ?? built.building ?? built.generated), creds.apiKey)) throw new AiActionError(t('ai.err.keyInAnswer'));
   const clean = (v: string | undefined): string | undefined => (v === undefined ? v : scrubKey(v, creds.apiKey));

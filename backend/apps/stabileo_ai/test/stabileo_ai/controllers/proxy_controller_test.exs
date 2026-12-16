@@ -41,7 +41,7 @@ defmodule StabileoAi.Controllers.ProxyControllerTest do
     do:
       Repo.all(from(e in AiLedgerEntry, where: e.account_id == ^account.id and e.kind == "usage"))
 
-  test "relays OpenRouter's answer unchanged and charges 1.5 times its cost", %{
+  test "relays OpenRouter's answer unchanged and charges its cost plus the 50 % markup", %{
     account: account,
     token: token
   } do
@@ -73,13 +73,13 @@ defmodule StabileoAi.Controllers.ProxyControllerTest do
     assert Ledger.balance(account.id) == 979_000
   end
 
-  test "charges the margin staff set", %{account: account, token: token} do
-    {:ok, _} = Features.set_ai_margin_percent(100)
+  test "charges by the markup staff set", %{account: account, token: token} do
+    {:ok, _} = Features.set_ai_markup_percent(25)
     UpstreamStub.stub({:ok, 200, "application/json", [@answer]})
 
     request(:post, @path, @chat, token)
 
-    assert request_row(account).charged_micros == 28_000
+    assert request_row(account).charged_micros == 17_500
   end
 
   test "sends the request on the model staff chose", %{account: account, token: token} do

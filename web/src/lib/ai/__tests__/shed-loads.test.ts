@@ -293,3 +293,35 @@ describe('a shed drafted in Basic 3D', () => {
   });
 });
 
+
+describe('an overhead crane\'s loads', () => {
+  const CRANE = { ...SHED, clear_height_m: 8, frames: 4, crane: { rail_height_m: 6.5, capacity_t: 10, wheel_load_kn: 80, trolley_t: 2, operation: 'cab' } };
+
+  it('are four patterns taken one at a time: wheels with 25 % impact, 20 % lateral and 10 % longitudinal', () => {
+    place(CRANE);
+    const crane = casesOf('L');
+    expect(crane).toHaveLength(4);
+    expect(crane.every((c) => c.alternatives === 'crane')).toBe(true);
+    for (const c of crane) {
+      const r = resultant(c.id);
+      expect(r.z).toBeCloseTo(-2 * 2 * 80 * 1.25, 3);
+      expect(Math.abs(r.x)).toBeCloseTo(0.2 * (10 + 2) * 9.81, 3);
+      expect(r.y).toBeCloseTo(2 * 0.1 * 2 * 80, 3);
+    }
+    expect(crane.map((c) => Math.sign(resultant(c.id).x)).sort()).toEqual([-1, -1, 1, 1]);
+    expect(modelStore.model.combinations.some((k) => k.factors.some((f) => crane.some((c) => c.id === f.caseId)))).toBe(true);
+  });
+
+  it('are not invented without the manufacturer\'s wheel load: the crane stands unloaded and the draft says so', () => {
+    const { spec } = parseShed({ ...CRANE, crane: { rail_height_m: 6.5, capacity_t: 10 } });
+    const placed = placeGenerated(spec, '2026-12-08T10:00:00Z');
+    expect(casesOf('L')).toHaveLength(0);
+    expect(placed.assumptionKeys).toContain('generator.assume.craneLoadsMissing');
+  });
+
+  it('solves with the crane patterns in the combinations', async () => {
+    place(CRANE);
+    const outcome = await runGlobalSolve();
+    expect(outcome.ok, outcome.ok ? '' : outcome.error).toBe(true);
+  }, 60_000);
+});

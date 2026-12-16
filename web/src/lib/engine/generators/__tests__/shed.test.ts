@@ -8,7 +8,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { DEFAULT_SHED_PARAMS, MAX_SHED_FRAMES, generateShed, validateShedParams, type ShedParams } from '../shed';
+import { DEFAULT_SHED_PARAMS, MAX_SHED_FRAMES, craneSeatM, generateShed, validateShedParams, type ShedParams } from '../shed';
 import type { MemberRole } from '../member-roles';
 
 const P = (over: Partial<ShedParams> = {}): ShedParams => ({
@@ -142,21 +142,67 @@ describe('generateShed — the joint is a joint, not two nodes at one place', ()
   });
 
   it('stands a latticed column under the truss with its outer face on the truss end', () => {
-    // The truss bears on the outer chord head, and its bottom chord is joined at the inner
-    // chord head; the column no longer straddles the bearing with a cap on its axis.
+    // The truss bears on the outer chord head, at its own end node. The inner chord stops a panel
+    // lower, braced up to that node, and the truss's bottom chord crosses nothing between panel points.
     const shed = generateShed(P({ columnKind: 'lattice', roof: true, purlins: false, frames: 2 }));
-    const W = P({}).column.widthM;
+    const W = P({}).column.widthM, H = 6, dz = H / P({}).column.divisions;
     const at = (x: number, z: number) => shed.nodes.findIndex((n) => Math.abs(n.x - x) < 1e-9 && Math.abs(n.y) < 1e-9 && Math.abs(n.z - z) < 1e-9);
-    const outer = at(0, 6), inner = at(W, 6);
+    const outer = at(0, H), innerTop = at(W, H - dz);
     expect(outer).toBeGreaterThanOrEqual(0);
-    expect(inner).toBeGreaterThanOrEqual(0);
-    expect(at(-W / 2, 0)).toBe(-1);                        // nothing outside the building
-    const chordsAt = (i: number) => shed.members.filter((m) => (m.a === i || m.b === i) && m.role === 'chord');
-    expect(chordsAt(inner).length).toBeGreaterThanOrEqual(3); // column chord + two bottom-chord segments
+    expect(innerTop).toBeGreaterThanOrEqual(0);
+    expect(at(W, H)).toBe(-1);                              // no inner chord head on the bottom chord
+    expect(at(-W / 2, 0)).toBe(-1);                         // nothing outside the building
+    const joins = (i: number, j: number) => shed.members.some((m) => (m.a === i && m.b === j) || (m.a === j && m.b === i));
+    expect(joins(innerTop, outer)).toBe(true);              // braced up to the bearing
     const pairs = shed.members.map((m) => (m.a < m.b ? `${m.a}-${m.b}` : `${m.b}-${m.a}`));
     expect(new Set(pairs).size).toBe(pairs.length);
     expect(shed.assumptions).toContain('generator.assume.latticeColumnFaceOnTruss');
     expect(shed.assumptions).not.toContain('generator.assume.columnCapSharesReaction');
+  });
+
+  it('carries a crane on the latticed columns\' inner chords, stepped at the runway seat', () => {
+    const p = P({ columnKind: 'lattice', roof: true, frames: 4, clearHeightM: 9, crane: { railHeightM: 7 } });
+    const shed = generateShed(p);
+    const seat = craneSeatM({ bayM: p.bayM, crane: p.crane! });
+    expect(seat).toBeCloseTo(Math.round((7 - 0.1 - Math.max(0.3, p.bayM / 12)) * 20) / 20, 6);
+    const W = p.column.widthM;
+    const runway = shed.members.filter((m) => m.role === 'craneBeam');
+    expect(runway).toHaveLength(2 * (p.frames - 1));
+    for (const m of runway) {
+      const a = shed.nodes[m.a]!, b = shed.nodes[m.b]!;
+      expect(m.releaseEnds).toBe(true);
+      expect(a.z).toBeCloseTo(seat, 6);
+      expect(b.z).toBeCloseTo(seat, 6);
+      expect(Math.abs(a.y - b.y)).toBeCloseTo(p.bayM, 6);
+      expect([W, p.spanM - W].some((x) => Math.abs(a.x - x) < 1e-9)).toBe(true);
+    }
+    const innerAbove = shed.nodes.filter((n) => Math.abs(n.x - W) < 1e-9 && n.z > seat + 1e-6 && n.z < p.clearHeightM - 1e-6);
+    expect(innerAbove).toHaveLength(0);                     // the crane leg ends at the seat
+    expect(shed.members.some((m) => m.role === 'column')).toBe(true);
+    expect(shed.assumptions).toContain('generator.assume.craneLegStepped');
+    expect(shed.assumptions).toContain('generator.assume.craneOnInnerChord');
+  });
+
+  it('carries a crane on brackets of solid columns', () => {
+    const p = P({ columnKind: 'solid', roof: true, frames: 3, clearHeightM: 8, crane: { railHeightM: 6.5, bracketM: 0.6 } });
+    const shed = generateShed(p);
+    const seat = craneSeatM({ bayM: p.bayM, crane: p.crane! });
+    const brackets = shed.members.filter((m) => m.role === 'bracket');
+    expect(brackets).toHaveLength(2 * p.frames);
+    for (const m of brackets) {
+      const a = shed.nodes[m.a]!, b = shed.nodes[m.b]!;
+      expect(a.z).toBeCloseTo(seat, 6);
+      expect(Math.abs(b.x - a.x)).toBeCloseTo(0.6, 6);
+      expect(Math.min(b.x, a.x)).toBeGreaterThanOrEqual(-1e-9);
+      expect(Math.max(b.x, a.x)).toBeLessThanOrEqual(p.spanM + 1e-9);
+    }
+    expect(shed.members.filter((m) => m.role === 'craneBeam')).toHaveLength(2 * (p.frames - 1));
+    expect(shed.assumptions).toContain('generator.assume.craneOnBracket');
+  });
+
+  it('refuses a rail that leaves no room for the runway', () => {
+    expect(validateShedParams(P({ clearHeightM: 6, crane: { railHeightM: 6.2 } })).map((x) => x.key)).toContain('generator.problem.craneRailTooHigh');
+    expect(validateShedParams(P({ clearHeightM: 6, crane: { railHeightM: 1.2 } })).map((x) => x.key)).toContain('generator.problem.craneRailTooLow');
   });
 
   it('keeps the cap on the axis when there is no truss to bear on', () => {

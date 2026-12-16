@@ -8,7 +8,7 @@ export type RuleStatus = 'experimental' | 'checked';
 
 export interface Rule {
   id: string;
-  /** Register ids of the values (`datos-acero.csv`, `datos-hormigon.csv`) and their sources. */
+  /** Register ids of the values (`datos-*.csv`) or decision rules (`reglas-*.csv`) and their sources. */
   data: readonly string[];
   sources: readonly string[];
   /** What it gives, in a few words. */
@@ -93,6 +93,71 @@ export const RULES = {
     id: 'rc.column.area', data: ['HD-004', 'HD-010', 'HD-011', 'HD-012'], sources: ['HOR-034'],
     gives: 'column area from 10 kN/m² per floor over its tributary area, Ag = 2.1 N/(0.01 fy + 0.85 f\'c), corners 1.3 times, at least 20 cm',
     range: { storeys: [1, 10] }, status: 'experimental',
+  },
+  rcColumnSlenderness: {
+    id: 'rc.column.slenderness', data: ['RH-022'], sources: ['HOR-039'],
+    gives: 'a column with storey height over its side of 20 or more is slender: second order to be checked',
+    range: { storeys: [1, 30] }, status: 'experimental',
+  },
+  rcColumnSimplified: {
+    id: 'rc.column.simplified', data: ['RH-041', 'RH-030'], sources: ['HOR-052'],
+    gives: 'a column side of at least 0.25 m and of the clear height over 10 inside, 9 on an edge, 8 at a corner spares the slenderness check; 0.30 m with earthquake',
+    range: { storeys: [1, 5] }, status: 'experimental',
+  },
+  rcBeamMinimum: {
+    id: 'rc.beam.minimum', data: ['RH-038', 'RH-040'], sources: ['HOR-052'],
+    gives: 'beam depth at least span/14 with both ends continuous (span/11 simply supported) under partitions; width half the depth, at least 0.20 m',
+    range: { spanM: [2, 12] }, status: 'experimental',
+  },
+  rcGridSpacing: {
+    id: 'rc.grid.spacing', data: ['RH-057', 'RH-001', 'RH-023'], sources: ['HOR-041', 'HOR-039'],
+    gives: 'columns 6 to 10 m apart; past 10 m a beam-and-slab floor stops being economic: flat or post-tensioned slab, or band beams',
+    range: { spanM: [3, 16] }, status: 'experimental',
+  },
+  rcWallsBalanced: {
+    id: 'rc.walls.balanced', data: ['RH-033', 'RH-072', 'RH-079', 'RH-091'], sources: ['HOR-052', 'HOR-054', 'HOR-062'],
+    gives: 'walls in at least two planes per direction, near the perimeter and symmetric: walls on a single line twist the building',
+    range: { storeys: [1, 30] }, status: 'experimental',
+  },
+  rcWallsContinuous: {
+    id: 'rc.walls.continuous', data: ['RH-036', 'RH-075'], sources: ['HOR-052', 'HOR-054'],
+    gives: 'walls continuous down to the foundation: a wall that stops above an open storey makes it soft',
+    range: { storeys: [2, 30] }, status: 'experimental',
+  },
+  rcStoreyRegular: {
+    id: 'rc.storey.regular', data: ['RH-076'], sources: ['HOR-054'],
+    gives: 'storey stiffness constant or decreasing upwards: a ground storey much taller than the rest is soft',
+    range: { storeys: [2, 30] }, status: 'experimental',
+  },
+  buildingSlenderness: {
+    id: 'building.slenderness', data: ['RH-050'], sources: ['HOR-041'],
+    gives: 'height over the narrower plan width up to 6 is easy; from 8 the dynamics govern',
+    range: { storeys: [1, 60] }, status: 'experimental',
+  },
+  buildingPlanAspect: {
+    id: 'building.plan.aspect', data: ['RH-048'], sources: ['HOR-052'],
+    gives: 'a floor diaphragm no longer than 4 times its width',
+    range: { storeys: [1, 60] }, status: 'experimental',
+  },
+  buildingJoints: {
+    id: 'building.joints', data: ['RH-088', 'RA-047'], sources: ['HOR-061', 'AC-37'],
+    gives: 'a rectangular building longer than about 105 to 180 m, by temperature range, needs expansion joints',
+    range: { lengthM: [30, 400] }, status: 'experimental',
+  },
+  shedPortalOrTruss: {
+    id: 'steel.shed.portal.or.truss', data: ['RA-001', 'RA-049'], sources: ['AC-38', 'AC-37'],
+    gives: 'a solid-web portal up to about 16 m of span; from 16 to 20 m compare with trusses, which weigh 15 to 25 % less at 25 to 35 m',
+    range: { spanM: [6, 40] }, status: 'experimental',
+  },
+  shedJoints: {
+    id: 'steel.shed.joints', data: ['RA-047'], sources: ['AC-37'],
+    gives: 'a shed longer than about 120 m, up to 180 m by temperature range and heating, needs an expansion joint on a double line of frames',
+    range: { lengthM: [60, 400] }, status: 'experimental',
+  },
+  trussCostDepth: {
+    id: 'steel.truss.cost.depth', data: ['RA-050', 'DA-022', 'DA-075'], sources: ['AC-37', 'AC-01', 'AC-16'],
+    gives: 'the usual depth in the books, span/12 to span/15: shallower than the lightest, with shorter web members and a lower building for some more steel',
+    range: { spanM: [12, 60] }, status: 'experimental',
   },
 } as const satisfies Record<string, Rule>;
 

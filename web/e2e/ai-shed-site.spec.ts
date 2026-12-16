@@ -64,12 +64,10 @@ test.describe('@slow A shed the AI loads where it stands', () => {
     expect(roles?.seismic?.adapterId).toBe('inpres103-2018');
     expect(roles?.wind?.settings?.basicSpeed).toBe(48);
 
-    // The same review, without the AI, from the Review tab: for any solved model.
-    await page.getByRole('button', { name: 'Review', exact: true }).click();
-    await page.getByTestId('eng-review-run').click();
-    const eng = page.getByTestId('eng-review');
-    await expect(eng.getByTestId('senior-lateral')).toBeVisible({ timeout: 60_000 });
-    await expect(eng.getByTestId('senior-lateral')).toContainText('48 m/s');
-    await expect(eng.getByTestId('eng-review-run')).toHaveText('Review again');
+    // The same review on demand, from the action under the chat: for any solved model.
+    await page.getByTestId('ai-review-now').click();
+    const again = page.getByTestId('senior-lateral').last();
+    await expect(page.getByTestId('senior-lateral')).toHaveCount(2, { timeout: 60_000 });
+    await expect(again).toContainText('48 m/s');
   });
 });

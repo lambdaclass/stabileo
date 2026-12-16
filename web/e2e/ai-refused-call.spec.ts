@@ -40,7 +40,7 @@ function textOf(body: { system?: unknown; messages: Array<{ role: string; conten
 }
 
 test.describe('@slow A tool call the app refuses', () => {
-  test('stays in the history with why it was refused, so the next request corrects it, and the session counts both calls', async ({ pro: page }) => {
+  test('goes back to the model once with why it was refused, the corrected call is drafted, and the session counts both calls', async ({ pro: page }) => {
     const refused = { ...building(0.5), levels: [{ name: 'PB', elevation: 0 }, { name: 'P1', elevation: 3, columns: cells, beams: [], slabs: [[0, 0]] }] };
     const answers = [refused, building(0.5)];
     const bodies: Array<ReturnType<typeof textOf>> = [];
@@ -54,16 +54,10 @@ test.describe('@slow A tool call the app refuses', () => {
     await page.getByTestId('ai-key-save').click();
     await page.getByTestId('ai-live-toggle').uncheck();
 
-    const input = page.locator('.chat-input');
-    await input.fill('Two-storey concrete building, 2 bays of 5 m by one of 6 m.');
-    await page.getByTestId('ai-send').click();
-    await expect(page.getByTestId('ai-apply')).toHaveCount(0);
-    await expect.poll(() => bodies.length).toBe(1);
-    await expect(page.locator('.chat-input')).toBeEnabled({ timeout: 20_000 });
-
-    await input.fill('Fix it.');
+    await page.locator('.chat-input').fill('Two-storey concrete building, 2 bays of 5 m by one of 6 m.');
     await page.getByTestId('ai-send').click();
     await expect(page.getByTestId('ai-apply')).toBeVisible({ timeout: 20_000 });
+    expect(bodies).toHaveLength(2);
     const history = bodies[1]!.messages;
     expect(history[0]).toMatchObject({ role: 'user' });
     expect(history[0]!.text).toContain('Two-storey concrete building');
@@ -71,6 +65,6 @@ test.describe('@slow A tool call the app refuses', () => {
     expect(history[1]!.text).toContain('[You called create_building with');
     expect(history[1]!.text).toContain('could not use this and drew nothing');
     const telemetry = await page.evaluate(() => (window as unknown as { __stabileo: { aiTelemetry(): { calls: number; outcomes: Record<string, number>; inputTokens: number } } }).__stabileo.aiTelemetry());
-    expect(telemetry).toMatchObject({ calls: 2, outcomes: { error: 1, draft: 1 }, inputTokens: 1800 });
+    expect(telemetry).toMatchObject({ calls: 1, outcomes: { draft: 1 }, inputTokens: 1800 });
   });
 });
