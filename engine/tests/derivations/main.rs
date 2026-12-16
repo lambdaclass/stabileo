@@ -18,6 +18,8 @@ mod member_buckling;
 mod cirsoc301_check;
 #[path = "../cirsoc303_examples.rs"]
 mod cirsoc303_examples;
+#[path = "../cirsoc303_soundness.rs"]
+mod cirsoc303_soundness;
 #[path = "../cirsoc301_inputs.rs"]
 mod cirsoc301_inputs;
 #[path = "../tension_net_area.rs"]
