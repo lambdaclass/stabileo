@@ -55,5 +55,10 @@ test.describe('@smoke PRO simple load card', () => {
     await expect(page.getByTestId('ql-others').getByRole('button')).toHaveCount(10);
     await page.getByTestId('ql-open-thermal').click();
     await expect(page.getByTestId('wl-kind')).toHaveValue('thermal');
+
+    await page.getByTestId('write-load').click();
+    await expect(page.getByTestId('write-load-card')).toHaveCount(0);
+    await page.getByTestId('write-load').click();
+    await expect(page.getByTestId('quick-load-form'), 'it starts simple again').toBeVisible();
   });
 });

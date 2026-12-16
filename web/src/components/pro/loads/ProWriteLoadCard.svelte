@@ -273,7 +273,7 @@
 
 <div class="wl" data-testid="write-load-form">
   <!-- What the load is: its case and its kind, a list grouped by what it goes on. -->
-  <button type="button" class="wl-simple" onclick={() => (loadCardMode.detailed = false)} data-testid="wl-simple"><span aria-hidden="true">‹</span>{t('quickLoad.simple')}</button>
+  <button type="button" class="wl-simple" onclick={() => loadCardMode.simple()} data-testid="wl-simple"><span aria-hidden="true">‹</span>{t('quickLoad.simple')}</button>
   <div class="wl-head">
     <div class="fg-r"><span class="fg-l">{t('pro.writeLoadCase')}</span>
       <select class="fg-wide" bind:value={uiStore.activeLoadCaseId} data-testid="write-load-case">

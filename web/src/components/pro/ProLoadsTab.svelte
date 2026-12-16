@@ -147,6 +147,9 @@
   watchFloorLoadRequest?.(() => { loadSection = 'floor'; });
 
   let autoLoadsFocus = $state<AutoLoadFocus | null>(null);
+
+  // Closed, the card goes back to the simple one for the next time it opens.
+  $effect(() => { if (drawState.writing !== 'load') loadCardMode.simple(); });
 </script>
 
 <div class="pro-loads">
