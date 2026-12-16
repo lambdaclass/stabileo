@@ -3,6 +3,9 @@
 //!
 //! Stresses MPa, positive in compression; lengths mm.
 
+use std::cell::RefCell;
+use std::collections::HashMap;
+
 use super::section::{moments, CfGeometry, CfShape, Flat, Moments, Outline, Part, Seg};
 
 pub const MU: f64 = 0.30;
@@ -312,7 +315,53 @@ fn extremes(g: &CfGeometry, b: Bending) -> (f64, f64) {
     }
 }
 
+type GeometryKey = (u8, [u64; 5], u64);
+
+fn geometry_key(g: &CfGeometry, e: f64) -> GeometryKey {
+    let shape = match g.shape {
+        CfShape::C => 0,
+        CfShape::Z => 1,
+    };
+    (shape, [g.h, g.b, g.d, g.t, g.r].map(f64::to_bits), e.to_bits())
+}
+
+const MEMO_LIMIT: usize = 8192;
+
+thread_local! {
+    static BENDING: RefCell<HashMap<(GeometryKey, u8, u8, u64), Result<EffectiveSection, EffectiveError>>> = RefCell::new(HashMap::new());
+    static COMPRESSION: RefCell<HashMap<(GeometryKey, u64), Result<EffectiveArea, EffectiveError>>> = RefCell::new(HashMap::new());
+}
+
+fn remembered<K: std::hash::Hash + Eq, V: Clone>(memo: &RefCell<HashMap<K, V>>, key: K, compute: impl FnOnce() -> V) -> V {
+    if let Some(v) = memo.borrow().get(&key) {
+        return v.clone();
+    }
+    let v = compute();
+    let mut memo = memo.borrow_mut();
+    if memo.len() >= MEMO_LIMIT {
+        memo.clear();
+    }
+    memo.insert(key, v.clone());
+    v
+}
+
+/// The effective section of `g` (whose outline is `outline`) in `bending` at `level`: a pure
+/// function of its arguments, remembered, since a search reads the same sections member after member.
 pub fn effective_in_bending(g: &CfGeometry, outline: &Outline, bending: Bending, level: Level, e: f64) -> Result<EffectiveSection, EffectiveError> {
+    let (tag, value) = match level {
+        Level::FirstYield(f) => (0u8, f),
+        Level::Compression(f) => (1, f),
+        Level::Moment(m) => (2, m),
+    };
+    let side = match bending {
+        Bending::Strong => 0u8,
+        Bending::WeakWebCompressed => 1,
+        Bending::WeakTipsCompressed => 2,
+    };
+    BENDING.with(|memo| remembered(memo, (geometry_key(g, e), side, tag, value.to_bits()), || effective_in_bending_now(g, outline, bending, level, e)))
+}
+
+fn effective_in_bending_now(g: &CfGeometry, outline: &Outline, bending: Bending, level: Level, e: f64) -> Result<EffectiveSection, EffectiveError> {
     if g.shape == CfShape::Z && bending != Bending::Strong {
         return Err(EffectiveError::ZedWeakAxis);
     }
@@ -484,6 +533,10 @@ pub struct EffectiveArea {
 
 /// C.4: every element at the uniform stress f = Fn.
 pub fn effective_in_compression(g: &CfGeometry, outline: &Outline, f: f64, e: f64) -> Result<EffectiveArea, EffectiveError> {
+    COMPRESSION.with(|memo| remembered(memo, (geometry_key(g, e), f.to_bits()), || effective_in_compression_now(g, outline, f, e)))
+}
+
+fn effective_in_compression_now(g: &CfGeometry, outline: &Outline, f: f64, e: f64) -> Result<EffectiveArea, EffectiveError> {
     let t = g.t;
     let mut els: Vec<ElementResult> = Vec::new();
     for fl in &outline.flats {
