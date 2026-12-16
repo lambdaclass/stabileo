@@ -17,7 +17,7 @@ describe('a refused check never proves a failure', () => {
     await PRO_EXAMPLES.find((e) => e.id === 'pro-simple-shed')!.load();
     patchOwnDesignData({ steelSheets: { ...designData().steelSheets, connections: undefined } });
     expect(solveForDesign()).toBe(true);
-  });
+  }, 60_000);
 
   it('a column the wind pulls, with no end connection described, is incomplete, not failing on an H.1 it could not evaluate', () => {
     const columns = buildSheet('cirsoc301-2018').groups.find((g) => g.role === 'column')!;

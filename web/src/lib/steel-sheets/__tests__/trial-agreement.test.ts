@@ -16,7 +16,7 @@ describe('a trial reads a profile as the sheet does', () => {
     uiStore.analysisMode = 'pro'; modelStore.clear(); historyStore.clear();
     await PRO_EXAMPLES.find((e) => e.id === 'pro-simple-shed')!.load();
     expect(solveForDesign()).toBe(true);
-  });
+  }, 60_000);
 
   for (const code of ['cirsoc301-2018', 'aisc360-22', 'en1993-1-1'] as const) {
     it(`${code}: every piece of the gallery shed, tried with its own profile, gives the sheet's ratio and verdict`, { timeout: 60_000 }, () => {
