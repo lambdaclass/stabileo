@@ -1582,6 +1582,8 @@ jobs:
       - name: Unit + integration tests
         env:
           UNIT_AREA: ${{ needs.changes.outputs.unit_area }}
+          STABILEO_UNIT_BASE: ${{ github.event_name == 'pull_request' && needs.changes.outputs.base || '' }}
+          STABILEO_UNIT_HEAD: ${{ github.event.pull_request.head.sha }}
         run: make test.web.unit.production SHARD=${{ matrix.shard }}/8 BAIL=${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && '1' || '' }}
       - name: Stop the rest of this run
         if: failure() && github.event_name == 'pull_request'
