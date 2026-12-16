@@ -21,7 +21,7 @@ export interface Rule {
 export const RULES = {
   trussFlatDepth: {
     id: 'steel.truss.flat.depth', data: ['DA-022', 'DA-075', 'DA-091'], sources: ['AC-01', 'AC-16', 'AC-34'],
-    gives: 'depth of a parallel-chord truss: span/12, between span/10 and span/15',
+    gives: 'depth of a parallel-chord truss: span/15, the one depth inside every book\'s range (span/10 to span/20)',
     range: { spanM: [8, 60] }, status: 'experimental',
   },
   trussPitchedRise: {
@@ -140,13 +140,38 @@ export const RULES = {
     range: { storeys: [1, 60] }, status: 'experimental',
   },
   buildingJoints: {
-    id: 'building.joints', data: ['RH-088', 'RA-047'], sources: ['HOR-061', 'AC-37'],
-    gives: 'a rectangular building longer than about 105 to 180 m, by temperature range, needs expansion joints',
-    range: { lengthM: [30, 400] }, status: 'experimental',
+    id: 'building.joints', data: ['RC-050', 'RH-088', 'RA-047'], sources: ['PME-057', 'HOR-061', 'AC-37'],
+    gives: 'a cast-in-place concrete building gets expansion joints every 25 to 50 m; a precast one with the temperature figure, 105 to 180 m',
+    range: { lengthM: [25, 400] }, status: 'experimental',
+  },
+  rcColumnTransfer: {
+    id: 'rc.column.transfer', data: ['RH-014'], sources: ['HOR-039'],
+    gives: 'columns stacked from storey to storey: a column that stands on no column or wall below needs a transfer beam, costly and disruptive',
+    range: { storeys: [2, 60] }, status: 'experimental',
+  },
+  rcWallSlender: {
+    id: 'rc.wall.slender', data: ['RH-026'], sources: ['HOR-039'],
+    gives: 'a concrete wall with its clear height over its thickness past 20 is slender: avoid it',
+    range: { storeys: [1, 60] }, status: 'experimental',
+  },
+  rcSlabPartitions: {
+    id: 'rc.slab.partitions', data: ['RH-039'], sources: ['HOR-052'],
+    gives: 'a one-way solid slab under masonry partitions at least span/14 simply supported, span/19 continuous',
+    range: { spanM: [2, 7] }, status: 'experimental',
+  },
+  rcBeamSeismic: {
+    id: 'rc.beam.seismic', data: ['RH-083', 'RH-040'], sources: ['HOR-054', 'HOR-052'],
+    gives: 'a beam that takes earthquake: at least 0.25 m wide, its clear span over its width up to 25 and span times depth over width squared up to 100',
+    range: { spanM: [2, 12] }, status: 'experimental',
+  },
+  rcWallsSeismic: {
+    id: 'rc.walls.seismic', data: ['RH-031', 'RC-017'], sources: ['HOR-052', 'PME-053'],
+    gives: 'in a moderate or high seismic zone, concrete walls continuous from the foundation to the roof in both directions, the frames carrying the gravity; else frames designed as ductile',
+    range: { storeys: [1, 60] }, status: 'experimental',
   },
   shedPortalOrTruss: {
-    id: 'steel.shed.portal.or.truss', data: ['RA-001', 'RA-049'], sources: ['AC-38', 'AC-37'],
-    gives: 'a solid-web portal up to about 16 m of span; from 16 to 20 m compare with trusses, which weigh 15 to 25 % less at 25 to 35 m',
+    id: 'steel.shed.portal.or.truss', data: ['RA-001', 'RA-049', 'DA-001'], sources: ['AC-38', 'AC-37', 'AC-02'],
+    gives: 'a solid-web portal up to about 16 m of span; from 16 to 20 m compare with trusses, which weigh 15 to 25 % less at 25 to 35 m, where portals are still the usual frame',
     range: { spanM: [6, 40] }, status: 'experimental',
   },
   shedJoints: {
@@ -156,7 +181,7 @@ export const RULES = {
   },
   trussCostDepth: {
     id: 'steel.truss.cost.depth', data: ['RA-050', 'DA-022', 'DA-075'], sources: ['AC-37', 'AC-01', 'AC-16'],
-    gives: 'the usual depth in the books, span/12 to span/15: shallower than the lightest, with shorter web members and a lower building for some more steel',
+    gives: 'the usual depth in the books, span/15 to span/20 (span/10 to span/20 at the widest): shallower than the lightest, with shorter web members and a lower building for some more steel',
     range: { spanM: [12, 60] }, status: 'experimental',
   },
 } as const satisfies Record<string, Rule>;

@@ -339,6 +339,8 @@ export function buildingToolDefinition(): ToolDef {
 
 export const CREATE_BUILDING_ON_PLAN_TOOL = 'create_building_on_plan';
 
+const SEISMIC_ZONE_PROPERTY = { type: 'integer', minimum: 0, maximum: 4, description: 'INPRES-CIRSOC 103 seismic zone of the site (0 to 4) when the place is known; from 2 the sizing and the design review take the seismic minimums' };
+
 const pt = { type: 'array', items: { type: 'number' }, minItems: 2, maxItems: 2, description: '[x, y] in metres, in the template\'s coordinates' };
 const REPEAT_LEVELS = { type: 'array', items: { type: 'string' }, description: 'Every level it is on, instead of level: a typical floor written once' };
 
@@ -418,8 +420,12 @@ export function toolDefinitions(analysisMode: string, hasModel: boolean, pro = f
   }
   if (pro && isSpaceProtocol(analysisMode)) {
     const building = buildingToolDefinition();
-    if (__PUBLIC_FEATURES__.aiKnowledge) (building.input_schema.properties as Record<string, unknown>).predimension = { type: 'boolean', description: 'true to leave the sizes out and let the app size columns, beams and slabs from the spans and storeys by its predimensioning rules' };
-    tools.push(building, planBuildingToolDefinition(), bridgeToolDefinition(INTERPRETATION));
+    const onPlan = planBuildingToolDefinition();
+    if (__PUBLIC_FEATURES__.aiKnowledge) {
+      (building.input_schema.properties as Record<string, unknown>).predimension = { type: 'boolean', description: 'true to leave the sizes out and let the app size columns, beams and slabs from the spans and storeys by its predimensioning rules' };
+      for (const t of [building, onPlan]) (t.input_schema.properties as Record<string, unknown>).seismic_zone = SEISMIC_ZONE_PROPERTY;
+    }
+    tools.push(building, onPlan, bridgeToolDefinition(INTERPRETATION));
   }
   return tools;
 }

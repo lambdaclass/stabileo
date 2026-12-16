@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildingCounts, buildingSummary, parseBuildingSpec } from '../spec';
+import { parsePlanBuildingSpec } from '../plan-spec';
 import { toolDefinitions } from '../../../ai/capabilities/registry';
 import { buildConversation, buildSystemPrompt, outcomeFromToolCall } from '../../../ai/capabilities/build-model';
 
@@ -58,6 +59,18 @@ describe('create_building spec', () => {
     p.levels[1]!.columns = [[0, 0], [1, 0]];
     p.levels[2]!.columns = [[0, 0], [2, 1]];
     expect(() => parseBuildingSpec(p)).toThrow(/The column at 3-B \(x = 8 m, y = 5 m\) on level P2 stands on nothing: there is no column, beam or wall there on level P1\./);
+  });
+});
+
+describe('the seismic zone of a building', () => {
+  it('is read from seismic_zone, a whole number from 0 to 4, on the grid and on the plan', () => {
+    expect(parseBuildingSpec(base()).seismicZone).toBeUndefined();
+    expect(parseBuildingSpec({ ...base(), seismic_zone: 3 }).seismicZone).toBe(3);
+    for (const bad of [5, 2.5, -1, '3']) expect(() => parseBuildingSpec({ ...base(), seismic_zone: bad }), String(bad)).toThrow(/seismic_zone/);
+    const plan = { levels: [{ name: 'F', elevation: 0 }, { name: 'L1', elevation: 3 }], columns: [{ at: [0, 0], b: 0.3, h: 0.3, from: 'F', to: 'L1' }] };
+    expect(parsePlanBuildingSpec({ ...plan, seismic_zone: 4 }).seismicZone).toBe(4);
+    expect(parsePlanBuildingSpec(plan).seismicZone).toBeUndefined();
+    expect(() => parsePlanBuildingSpec({ ...plan, seismic_zone: 7 })).toThrow(/seismic_zone/);
   });
 });
 

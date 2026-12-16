@@ -41,8 +41,8 @@ describe('knowledge for a brief', () => {
     const k = knowledgeFor(truss);
     const usual = k.alternatives.at(-1)!;
     expect(usual.source).toBe('rules');
-    expect(usual.label).toMatch(/L\/12, usual depth$/);
-    expect((usual.spec.params as { depthM: number }).depthM).toBe(1);
+    expect(usual.label).toMatch(/L\/15, usual depth$/);
+    expect((usual.spec.params as { depthM: number }).depthM).toBe(0.8);
     expect(usual.rules).toEqual(expect.arrayContaining(['steel.truss.flat.depth', 'steel.truss.cost.depth']));
     expect(usual.spec.tubeJoints).toBe('perimeter');
     const shed = knowledgeFor(parseBrief({ kind: 'shed', span_m: 14, length_m: 36, spacing_m: 6, live_load: 0.5, dead_load: 0.35 }));
@@ -50,7 +50,8 @@ describe('knowledge for a brief', () => {
     expect(shed.alternatives[0]!.source).toBe('atlas');
     expect(shed.alternatives.find((a) => a.label === 'Solid-web portal')!.rules).toContain('steel.shed.portal.or.truss');
     const wide = knowledgeFor(parseBrief({ kind: 'shed', span_m: 24, length_m: 36, spacing_m: 6, live_load: 0.5, dead_load: 0.35 }));
-    expect(wide.alternatives.map((a) => a.label)).not.toContain('Solid-web portal');
+    expect(wide.alternatives.map((a) => a.label), 'from 16 m the books weigh the portal against trusses').toContain('Solid-web portal');
+    expect(knowledgeFor(parseBrief({ kind: 'shed', span_m: 36, length_m: 36, spacing_m: 6, live_load: 0.5, dead_load: 0.35 })).alternatives.map((a) => a.label)).not.toContain('Solid-web portal');
     expect(wide.warnings).not.toContain('steel.shed.joints');
     expect(knowledgeFor(parseBrief({ kind: 'shed', span_m: 24, length_m: 150, spacing_m: 6 })).warnings).toContain('steel.shed.joints');
   });
@@ -60,13 +61,13 @@ describe('knowledge for a brief', () => {
     const k = knowledgeFor(shed);
     expect(k.atlas.inDomain).toBe(false);
     expect(!k.atlas.inDomain && k.atlas.reasons.join(' ')).toMatch(/no roof suction/);
-    expect(k.alternatives.map((a) => a.label)).toEqual(['Pratt, trapezoidal', 'Pratt, flat L/12', 'Solid-web portal']);
+    expect(k.alternatives.map((a) => a.label)).toEqual(['Pratt, trapezoidal', 'Pratt, flat L/15', 'Solid-web portal']);
     expect(k.alternatives.every((a) => a.source === 'rules' && a.rules.length > 0)).toBe(true);
     expect(k.alternatives[0]!.spec.site?.place).toBe('Rosario, Santa Fe');
     expect((k.alternatives[0]!.spec.params as { bayM: number; frames: number }).bayM).toBe(5);
     const long = knowledgeFor(parseBrief({ kind: 'truss', span_m: 60 }));
     expect(long.atlas.inDomain).toBe(false);
-    expect(long.alternatives.map((a) => a.label)).toEqual(['Pratt, trapezoidal', 'Pratt, flat L/12']);
+    expect(long.alternatives.map((a) => a.label)).toEqual(['Pratt, trapezoidal', 'Pratt, flat L/15']);
   });
 
   it('optimizing tries the first option across its 5 % band, or a shed at other frame spacings', () => {

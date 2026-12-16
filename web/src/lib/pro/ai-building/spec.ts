@@ -25,6 +25,17 @@ export interface BuildingSpec {
   wallThickness: number;
   deadLoad: number;
   liveLoad: number;
+  /** INPRES-CIRSOC 103 seismic zone of the site, 0 to 4, when the AI knows it. */
+  seismicZone?: SeismicZoneNumber;
+}
+
+export type SeismicZoneNumber = 0 | 1 | 2 | 3 | 4;
+
+/** A seismic zone as the building tools take it: a whole number from 0 to 4, or nothing. */
+export function seismicZoneOf(v: unknown, name = 'seismic_zone'): SeismicZoneNumber | undefined {
+  if (v === undefined || v === null) return undefined;
+  if (typeof v !== 'number' || !Number.isInteger(v) || v < 0 || v > 4) bad(`${name} must be a whole number from 0 to 4`);
+  return v as SeismicZoneNumber;
 }
 
 export const BUILDING_LIMITS = {
@@ -99,7 +110,7 @@ function axes(v: unknown, dir: 'X' | 'Y'): number[] {
   return xs;
 }
 
-const KNOWN = new Set(['axes_x', 'axes_y', 'levels', 'column_section', 'beam_section', 'slab_thickness', 'wall_thickness', 'dead_load', 'live_load']);
+const KNOWN = new Set(['axes_x', 'axes_y', 'levels', 'column_section', 'beam_section', 'slab_thickness', 'wall_thickness', 'dead_load', 'live_load', 'seismic_zone']);
 const LEVEL_KNOWN = new Set(['name', 'elevation', 'columns', 'beams', 'slabs', 'walls', 'same_as']);
 
 export function parseBuildingSpec(input: unknown): BuildingSpec {
@@ -140,6 +151,8 @@ export function parseBuildingSpec(input: unknown): BuildingSpec {
     deadLoad: optNum(p.dead_load, 'dead_load', 0),
     liveLoad: optNum(p.live_load, 'live_load', 0),
   };
+  const zone = seismicZoneOf(p.seismic_zone);
+  if (zone !== undefined) spec.seismicZone = zone;
   inRange('column.b', spec.column.b); inRange('column.h', spec.column.h);
   inRange('beam.b', spec.beam.b); inRange('beam.h', spec.beam.h);
   inRange('slab_thickness', spec.slabThickness); inRange('wall_thickness', spec.wallThickness);

@@ -28,6 +28,8 @@ export interface Knowledge {
 }
 
 const MAX_ALTERNATIVES = 3;
+/** Longest span a solid-web portal is offered for: the books prefer it to about 16 m and compare it with trusses up to 25 to 35 m. */
+const PORTAL_MAX_SPAN_M = 30;
 
 function baseInput(b: KnowledgeBrief, spacing: number): Record<string, unknown> {
   const loads = { dead_load: b.deadKnM2, live_load: b.liveKnM2 };
@@ -85,7 +87,7 @@ function fromRules(b: KnowledgeBrief, spacing: number): Alternative[] {
   const shapes: Array<{ label: string; truss: Record<string, unknown>; kind: 'flat' | 'pitched' | 'rolled'; depthM?: number }> = [
     { label: `${name}, trapezoidal`, truss: { kind: 'trapezoidal', web }, kind: 'pitched', depthM: Math.max(0.4, b.spanM / 20) + b.spanM / 10 },
     { label: `${name}, flat L/${Math.round(b.spanM / flat.value.depthM)}`, truss: { kind: 'pratt', web, depth_m: flat.value.depthM, panels_per_half: flat.value.panels / 2 }, kind: 'flat', depthM: flat.value.depthM },
-    ...(b.kind === 'shed' && b.spanM <= 30 ? [{ label: 'Solid-web portal', truss: { kind: 'rolledPortal' }, kind: 'rolled' as const }] : []),
+    ...(b.kind === 'shed' && b.spanM <= PORTAL_MAX_SPAN_M ? [{ label: 'Solid-web portal', truss: { kind: 'rolledPortal' }, kind: 'rolled' as const }] : []),
   ];
   return shapes.slice(0, MAX_ALTERNATIVES).map((s) => {
     const sized = roofProfiles(c, { truss: s.kind, ...(s.depthM ? { depthM: s.depthM } : {}) });
@@ -115,15 +117,15 @@ function portal(b: KnowledgeBrief, spacing: number): Alternative {
 /**
  * The table's lightest options beside what the books advise: a truss at their usual depth, which
  * weighs more than the lightest and is often cheaper to make, and a solid-web portal for a shed
- * short enough that the books prefer it to a truss.
+ * short enough that the books prefer it to a truss or weigh one against the other.
  */
 function withBooks(b: KnowledgeBrief, atlas: Alternative[], spacing: number): Alternative[] {
   if (!atlas.length) return atlas;
   const depthOf = (a: Alternative) => Number(((b.kind === 'shed' ? a.call.input.truss : a.call.input) as { depth_m: number }).depth_m);
   const shallowest = Math.max(...atlas.map((a) => b.spanM / depthOf(a)));
   const books: Alternative[] = [];
-  if (b.kind === 'shed' && b.spanM <= 16) books.push(portal(b, spacing));
-  if (shallowest < 11.5) books.push(usualDepth(b, spacing, APP_WEB[atlas[0]!.atlas!.typology] ?? 'pratt'));
+  if (b.kind === 'shed' && b.spanM <= PORTAL_MAX_SPAN_M) books.push(portal(b, spacing));
+  if (shallowest < 13.5) books.push(usualDepth(b, spacing, APP_WEB[atlas[0]!.atlas!.typology] ?? 'pratt'));
   return [...atlas.slice(0, Math.max(1, MAX_ALTERNATIVES - books.length)), ...books].slice(0, MAX_ALTERNATIVES);
 }
 
@@ -159,7 +161,7 @@ export function optimizeAlternatives(b: KnowledgeBrief, k: Knowledge): Alternati
   const starting = (input.profiles ?? {}) as Starting;
   const { interpretation: _, profiles: __, ...base } = input;
   if (truss.kind === 'pratt' && typeof truss.depth_m === 'number') {
-    const ratios = first.atlas ? [first.atlas.band[0], first.atlas.spanOverDepth, first.atlas.band[1]] : [10, 12, 15];
+    const ratios = first.atlas ? [first.atlas.band[0], first.atlas.spanOverDepth, first.atlas.band[1]] : [10, 15, 20];
     return [...new Set(ratios)].map((r) => {
       const depth = Math.round((b.spanM / r) * 100) / 100;
       const shaped = { ...truss, depth_m: depth };

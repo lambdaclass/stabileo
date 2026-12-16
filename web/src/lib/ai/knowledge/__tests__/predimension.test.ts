@@ -16,9 +16,9 @@ describe('predimensioning rules', () => {
     expect(applies(RULES.rcBeamDepth, { spanM: 14 })).toBe(false);
   });
 
-  it('a flat truss is about span/12 deep with panels about as long as it is deep', () => {
+  it('a flat truss is span/15 deep, the one depth inside every book\'s range, with panels about as long as it is deep', () => {
     const t = trussDepth(24);
-    expect(t.value).toEqual({ depthM: 2, panels: 12 });
+    expect(t.value).toEqual({ depthM: 1.6, panels: 16 });
     expect(t.rules).toEqual(['steel.truss.flat.depth', 'steel.truss.panel']);
     expect(trussDepth(80).outside).toContain('steel.truss.flat.depth');
   });
@@ -76,7 +76,7 @@ describe('a building on a grid, sized from its geometry', () => {
 
 describe('findings of the extended sweep, as experimental rules', () => {
   it('caps a flat truss at the transportable depth', () => {
-    const t = trussDepth(42, 3);
+    const t = trussDepth(48, 3);
     expect(t.value.depthM).toBe(3);
     expect(t.rules).toContain('steel.truss.transport.depth');
   });

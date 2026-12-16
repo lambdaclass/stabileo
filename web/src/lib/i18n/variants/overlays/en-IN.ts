@@ -343,6 +343,7 @@ const overlay: Record<string, string> = {
   "planRead.align.turnHint": "Turns the plan a quarter round about its centre",
   "planRead.flag.unitSuggest": "From the size of its doors, the drawing may not be in metres: check its units on the sheet.",
   "planRead.load.briefHint": "A four-storey apartment building, stores on the ground floor, reinforced concrete…",
+  "planRead.stair.outlineRisers": "With no steps drawn, the risers come from the storey height, about 17.5 cm each.",
   "planRead.unit.cm": "Centimetres",
   "planRead.unit.m": "Metres",
   "planRead.unit.mm": "Millimetres",

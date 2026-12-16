@@ -19,7 +19,14 @@ export function lightestProfile(family: ProfileFamily, ok: (p: SteelProfile) => 
 }
 
 const FY_MPA = 250;
+const E_MPA = 200_000;
 const ULS = { dead: 1.2, live: 1.6 };
+
+/** A tube whose walls do not buckle locally before yielding in compression: flat width over thickness up to 1.40√(E/fy) (AISC 360 Table B4.1a, case 6). */
+export function nonSlenderWalls(p: SteelProfile, fyMPa = FY_MPA): boolean {
+  if (!p.t) return true;
+  return (Math.max(p.h, p.b) - 3 * p.t) / p.t <= 1.4 * Math.sqrt(E_MPA / fyMPa) + 1e-9;
+}
 
 export interface RoofCase {
   spanM: number;
@@ -35,7 +42,7 @@ export function trussDepth(spanM: number, maxDepthM?: number): Sized<{ depthM: n
   const out = { rules: [] as string[], outside: [] as string[] };
   use(RULES.trussFlatDepth, { spanM }, out);
   use(RULES.trussPanel, { spanM }, out);
-  let depthM = Math.max(0.5, round3(ceilTo(spanM / 12, 0.05)));
+  let depthM = Math.max(0.5, round3(ceilTo(spanM / 15, 0.05)));
   if (maxDepthM !== undefined && depthM > maxDepthM) { depthM = maxDepthM; use(RULES.trussTransportDepth, { spanM }, out); }
   const panels = Math.max(4, 2 * Math.round(spanM / depthM / 2));
   return { value: { depthM, panels }, ...out };
@@ -59,8 +66,8 @@ export function roofProfiles(c: RoofCase, opts: { truss: 'flat' | 'pitched' | 'r
     const depth = opts.depthM ?? (opts.truss === 'flat' ? trussDepth(c.spanM).value.depthM : c.spanM / 10);
     const N = M / Math.max(0.3, depth);
     const areaCm2 = (N / (0.9 * FY_MPA * 1000)) * 1e4;
-    profiles.chord = lightestProfile('CFSHS', (p) => p.a >= areaCm2 && p.h >= 60).name;
-    const web = lightestProfile('CFSHS', (p) => p.a >= areaCm2 * 0.35 && p.h >= 40).name;
+    profiles.chord = lightestProfile('CFSHS', (p) => p.a >= areaCm2 && p.h >= 60 && nonSlenderWalls(p)).name;
+    const web = lightestProfile('CFSHS', (p) => p.a >= areaCm2 * 0.35 && p.h >= 40 && nonSlenderWalls(p)).name;
     profiles.diagonal = web;
     profiles.post = web;
   }
@@ -78,7 +85,7 @@ export function frameSpacing(spanM: number): Sized<number> {
   return { value: Math.min(8, Math.max(5, Math.round(spanM / 4))), ...out };
 }
 
-export interface RcSpan { spanM: number; continuous: boolean }
+export interface RcSpan { spanM: number; continuous: boolean; seismic?: boolean }
 
 /** A reinforced-concrete beam's section from its longest span. */
 export function rcBeam(s: RcSpan): Sized<{ b: number; h: number }> {
@@ -89,16 +96,19 @@ export function rcBeam(s: RcSpan): Sized<{ b: number; h: number }> {
   const h = Math.max(0.3, round3(ceilTo(Math.max(economic, minimum), 0.05)));
   use(RULES.rcBeamWidth, { depthM: h }, out);
   use(RULES.rcBeamMinimum, { spanM: s.spanM }, out);
-  const b = Math.max(0.2, round3(ceilTo(h / 3, 0.05)));
+  if (s.seismic) use(RULES.rcBeamSeismic, { spanM: s.spanM }, out);
+  const b = Math.max(s.seismic ? 0.25 : 0.2, round3(ceilTo(h / 3, 0.05)));
   return { value: { b, h }, ...out };
 }
 
-/** A solid slab's thickness from its panel. */
-export function rcSlab(shortM: number, longM: number, continuous = true): Sized<number> {
+/** A solid slab's thickness from its panel; under masonry partitions a one-way slab is held to the stricter ratios. */
+export function rcSlab(shortM: number, longM: number, continuous = true, partitions = false): Sized<number> {
   const out = { rules: [] as string[], outside: [] as string[] };
   use(RULES.rcSlabThickness, { spanM: shortM }, out);
   const oneWay = longM / shortM > 2;
-  const t = oneWay ? Math.max(0.1, shortM / (continuous ? 28 : 20)) : Math.max(0.12, shortM / 40);
+  if (oneWay && partitions) use(RULES.rcSlabPartitions, { spanM: shortM }, out);
+  const ratio = partitions ? (continuous ? 19 : 14) : (continuous ? 28 : 20);
+  const t = oneWay ? Math.max(0.1, shortM / ratio) : Math.max(0.12, shortM / 40);
   return { value: round3(ceilTo(t, 0.01)), ...out };
 }
 
