@@ -13953,7 +13953,6 @@ const pt: Translations = {
   'loadTarget.by.all': 'Todo o modelo',
   'loadTarget.countAll': 'Vai para todo o modelo: {members} barras e {slabs} lajes.',
   'loadTarget.countGroup': 'Vai para o grupo: {members} barras e {slabs} lajes.',
-  'loadTarget.activateSelect': 'Ativar seleção com o mouse',
   'loadTarget.activateSelectHint': 'O ponteiro passa a selecionar {what} no modelo. Nada é adicionado até você clicar em Adicionar.',
   'writeLoad.group.general': 'Geral',
   'writeLoad.kind.selfWeight': 'Peso próprio',
@@ -19343,5 +19342,6 @@ const pt: Translations = {
   "quickLoad.kind.varying": "Variável ou parcial",
   "quickLoad.kind.moment": "Momento",
   "quickLoad.options": "Mais opções",
+  "common.continue": "Continuar",
 };
 export default pt;

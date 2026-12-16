@@ -4062,6 +4062,7 @@ const ar: Translations = {
   "quickLoad.kind.varying": "متغير أو جزئي",
   "quickLoad.kind.moment": "عزم",
   "quickLoad.options": "خيارات أخرى",
+  "common.continue": "متابعة",
 } as const satisfies Record<string, string>;
 
 export default ar;

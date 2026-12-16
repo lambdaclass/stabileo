@@ -13831,7 +13831,6 @@ const ru: Translations = {
   'loadTarget.by.all': "Всей модели",
   'loadTarget.countAll': "Будет приложена ко всей модели: стержней {members}, плит {slabs}.",
   'loadTarget.countGroup': "Будет приложена к группе: стержней {members}, плит {slabs}.",
-  'loadTarget.activateSelect': "Выбрать мышью",
   'loadTarget.activateSelectHint': "Указатель переключается на выбор объектов ({what}) в модели. Ничего не добавляется, пока вы не нажмёте «Добавить».",
   'writeLoad.group.general': "Общие",
   'writeLoad.kind.selfWeight': "Собственный вес",
@@ -19255,6 +19254,7 @@ const ru: Translations = {
   "quickLoad.kind.varying": "Переменная или частичная",
   "quickLoad.kind.moment": "Момент",
   "quickLoad.options": "Дополнительно",
+  "common.continue": "Продолжить",
 };
 
 export default ru;

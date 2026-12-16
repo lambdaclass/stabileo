@@ -13568,7 +13568,6 @@ const nl: Translations = {
   "loadTarget.by.all": "Het hele model",
   "loadTarget.countAll": "Komt op het hele model: {members} staven en {slabs} platen.",
   "loadTarget.countGroup": "Komt op de groep: {members} staven en {slabs} platen.",
-  "loadTarget.activateSelect": "Selecteren met de muis",
   "loadTarget.activateSelectHint": "De aanwijzer schakelt over naar het selecteren van {what} in het model. Er wordt niets toegevoegd tot je op Toevoegen drukt.",
   "writeLoad.group.general": "Algemeen",
   "writeLoad.kind.selfWeight": "Eigen gewicht",
@@ -19256,6 +19255,7 @@ const nl: Translations = {
   "quickLoad.kind.varying": "Variabel of gedeeltelijk",
   "quickLoad.kind.moment": "Moment",
   "quickLoad.options": "Meer opties",
+  "common.continue": "Doorgaan",
 };
 
 export default nl;

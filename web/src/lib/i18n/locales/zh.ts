@@ -13869,7 +13869,6 @@ const zh: Translations = {
   "loadTarget.by.all": "整个模型",
   "loadTarget.countAll": "将作用于整个模型：{members} 个杆件和 {slabs} 块楼板。",
   "loadTarget.countGroup": "将作用于该分组：{members} 个杆件和 {slabs} 块楼板。",
-  "loadTarget.activateSelect": "用鼠标选择",
   "loadTarget.activateSelectHint": "指针切换为在模型中选择{what}。点击添加之前不会添加任何内容。",
   "writeLoad.group.general": "通用",
   "writeLoad.kind.selfWeight": "自重",
@@ -19278,6 +19277,7 @@ const zh: Translations = {
   "quickLoad.kind.varying": "变化或局部",
   "quickLoad.kind.moment": "弯矩",
   "quickLoad.options": "更多选项",
+  "common.continue": "继续",
 };
 
 export default zh;

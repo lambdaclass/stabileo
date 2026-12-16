@@ -246,7 +246,7 @@
   .fx-head h4 { margin: 0; font-size: 0.82rem; }
   .fx-head button { font-size: 0.7rem; padding: 2px 9px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; cursor: pointer; }
   .fx-head button:disabled { opacity: 0.45; cursor: default; }
-  .fx-head .fx-primary { background: var(--st-accent); border-color: var(--st-accent); color: var(--st-on-accent, #fff); }
+  .fx-head .fx-primary { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .fx-worst { font-size: 0.68rem; padding: 2px 8px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; cursor: pointer; }
   .fx-badge { font-size: 0.66rem; padding: 1px 7px; border-radius: 9px; background: var(--st-surface-3); color: var(--st-text-2); }
   .fx-badge.bad, .bad { color: var(--st-danger); }

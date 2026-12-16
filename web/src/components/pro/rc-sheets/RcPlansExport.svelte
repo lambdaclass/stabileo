@@ -121,6 +121,6 @@
   .rcp-note.bad { color: var(--st-danger); }
   .rcp-actions { display: flex; justify-content: flex-end; gap: 8px; }
   .rcs-btn { font-size: 0.72rem; border: 1px solid var(--st-hair); background: var(--st-surface-2); color: var(--st-text); border-radius: 4px; padding: 3px 10px; cursor: pointer; }
-  .rcs-btn.primary { background: var(--st-accent, var(--st-surface-3)); color: var(--st-on-accent, var(--st-text)); }
+  .rcs-btn.primary { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .rcs-btn:disabled { opacity: 0.5; cursor: default; }
 </style>

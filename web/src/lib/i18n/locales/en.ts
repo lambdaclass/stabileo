@@ -14311,7 +14311,6 @@ const en: Record<string, string> = {
   'loadTarget.by.all': 'The whole model',
   'loadTarget.countAll': 'Goes on the whole model: {members} members and {slabs} slabs.',
   'loadTarget.countGroup': 'Goes on the group: {members} members and {slabs} slabs.',
-  'loadTarget.activateSelect': 'Select with the mouse',
   'loadTarget.activateSelectHint': 'The pointer switches to selecting {what} in the model. Nothing is added until you press Add.',
   'writeLoad.group.general': 'General',
   'writeLoad.kind.selfWeight': 'Self-weight',
@@ -19701,5 +19700,6 @@ const en: Record<string, string> = {
   "quickLoad.kind.varying": "Varying or partial",
   "quickLoad.kind.moment": "Moment",
   "quickLoad.options": "More options",
+  "common.continue": "Continue",
 };
 export default en;

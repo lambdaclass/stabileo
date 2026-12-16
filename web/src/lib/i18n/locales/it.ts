@@ -13549,7 +13549,6 @@ const it: Translations = {
   'loadTarget.by.all': "Tutto il modello",
   'loadTarget.countAll': "Va su tutto il modello: {members} aste e {slabs} solai.",
   'loadTarget.countGroup': "Va sul gruppo: {members} aste e {slabs} solai.",
-  'loadTarget.activateSelect': "Seleziona con il mouse",
   'loadTarget.activateSelectHint': "Il puntatore passa a selezionare {what} nel modello. Non si aggiunge nulla finché non premi Aggiungi.",
   'writeLoad.group.general': "Generale",
   'writeLoad.kind.selfWeight': "Peso proprio",
@@ -19254,6 +19253,7 @@ const it: Translations = {
   "quickLoad.kind.varying": "Variabile o parziale",
   "quickLoad.kind.moment": "Momento",
   "quickLoad.options": "Altre opzioni",
+  "common.continue": "Continua",
 };
 
 export default it;

@@ -13440,7 +13440,6 @@ const vi: Translations = {
   'loadTarget.by.all': "Toàn bộ mô hình",
   'loadTarget.countAll': "Áp dụng cho toàn bộ mô hình: {members} thanh và {slabs} sàn.",
   'loadTarget.countGroup': "Áp dụng cho nhóm: {members} thanh và {slabs} sàn.",
-  'loadTarget.activateSelect': "Chọn bằng chuột",
   'loadTarget.activateSelectHint': "Con trỏ chuyển sang chọn {what} trong mô hình. Chưa có gì được thêm cho đến khi bạn nhấn Thêm.",
   'writeLoad.group.general': "Chung",
   'writeLoad.kind.selfWeight': "Trọng lượng bản thân",
@@ -19253,6 +19252,7 @@ const vi: Translations = {
   "quickLoad.kind.varying": "Thay đổi hoặc một phần",
   "quickLoad.kind.moment": "Mô men",
   "quickLoad.options": "Tùy chọn khác",
+  "common.continue": "Tiếp tục",
 };
 
 export default vi;

@@ -13439,7 +13439,6 @@ const pl: Translations = {
   'loadTarget.by.all': "Cały model",
   'loadTarget.countAll': "Trafi na cały model: pręty: {members}, płyty: {slabs}.",
   'loadTarget.countGroup': "Trafi na grupę: pręty: {members}, płyty: {slabs}.",
-  'loadTarget.activateSelect': "Zaznacz myszą",
   'loadTarget.activateSelectHint': "Kursor przełącza się na zaznaczanie w modelu: {what}. Nic nie zostanie dodane, dopóki nie naciśniesz Dodaj.",
   'writeLoad.group.general': "Ogólne",
   'writeLoad.kind.selfWeight': "Ciężar własny",
@@ -19253,6 +19252,7 @@ const pl: Translations = {
   "quickLoad.kind.varying": "Zmienne lub częściowe",
   "quickLoad.kind.moment": "Moment",
   "quickLoad.options": "Więcej opcji",
+  "common.continue": "Kontynuuj",
 };
 
 export default pl;

@@ -815,7 +815,7 @@
           </div>
         {:else}
           <!-- The chosen section: its name, its regulation and what it comes to, then its fields. -->
-          <OutdatedNotice audit={[section in AUTO_LOAD_AUDIT_FEATURES ? AUTO_LOAD_AUDIT_FEATURES[section as AutoLoadFocus] : null]} />
+          <div class="al-audit"><OutdatedNotice audit={[section in AUTO_LOAD_AUDIT_FEATURES ? AUTO_LOAD_AUDIT_FEATURES[section as AutoLoadFocus] : null]} /></div>
           {#if section === 'regulations'}
             <div class="al-pane-head"><h3>{t('autoLoad.appliedRegulations')}<InfoTip text={t('autoLoad.regulationsHint')} /></h3></div>
             <div class="al-pane-scroll">
@@ -1295,6 +1295,8 @@
 
   /* ── The chosen section ── */
   .al-pane { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+  .al-audit { display: flex; padding: 8px 16px 0; }
+  .al-audit:not(:has(*)) { display: none; }
   .al-pane-head { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 8px 16px; border-bottom: 1px solid var(--st-hair); }
   .al-pane-head h3, .al-pane-title { margin: 0; font-size: 0.8rem; font-weight: 600; color: var(--st-text); display: inline-flex; align-items: baseline; gap: 8px; }
   .al-head-sym { font-family: var(--st-mono); font-size: 0.7rem; font-weight: 400; color: var(--st-text-3); }

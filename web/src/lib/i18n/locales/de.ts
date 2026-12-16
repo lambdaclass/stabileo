@@ -13480,7 +13480,6 @@ const de: Translations = {
   'loadTarget.by.all': 'Das gesamte Modell',
   'loadTarget.countAll': 'Wirkt auf das gesamte Modell: {members} Stäbe und {slabs} Platten.',
   'loadTarget.countGroup': 'Wirkt auf die Gruppe: {members} Stäbe und {slabs} Platten.',
-  'loadTarget.activateSelect': 'Mit der Maus auswählen',
   'loadTarget.activateSelectHint': 'Der Zeiger wechselt zur Auswahl von {what} im Modell. Nichts wird hinzugefügt, bis Sie auf Hinzufügen klicken.',
   'writeLoad.group.general': 'Allgemein',
   'writeLoad.kind.selfWeight': 'Eigengewicht',
@@ -19538,6 +19537,7 @@ const de: Translations = {
   "quickLoad.kind.varying": "Veränderlich oder teilweise",
   "quickLoad.kind.moment": "Moment",
   "quickLoad.options": "Weitere Optionen",
+  "common.continue": "Fortfahren",
 };
 
 export default de;

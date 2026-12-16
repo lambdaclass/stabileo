@@ -13542,7 +13542,6 @@ const ja: Translations = {
   'loadTarget.by.all': "モデル全体",
   'loadTarget.countAll': "モデル全体に適用されます: 部材 {members} 本とスラブ {slabs} 枚。",
   'loadTarget.countGroup': "グループに適用されます: 部材 {members} 本とスラブ {slabs} 枚。",
-  'loadTarget.activateSelect': "マウスで選択",
   'loadTarget.activateSelectHint': "ポインターがモデル内の{what}の選択に切り替わります。「追加」を押すまで何も追加されません。",
   'writeLoad.group.general': "一般",
   'writeLoad.kind.selfWeight': "自重",
@@ -19253,6 +19252,7 @@ const ja: Translations = {
   "quickLoad.kind.varying": "変化・部分",
   "quickLoad.kind.moment": "モーメント",
   "quickLoad.options": "その他のオプション",
+  "common.continue": "続ける",
 };
 
 export default ja;

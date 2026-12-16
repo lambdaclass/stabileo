@@ -12895,7 +12895,6 @@ const hu: Translations = {
   "loadTarget.by.all": "Az egész modell",
   "loadTarget.countAll": "Az egész modellre kerül: {members} rúd és {slabs} födém.",
   "loadTarget.countGroup": "A csoportra kerül: {members} rúd és {slabs} födém.",
-  "loadTarget.activateSelect": "Kijelölés egérrel",
   "loadTarget.activateSelectHint": "A mutató a(z) {what} kijelölésére vált a modellben. Addig nem kerül hozzáadásra semmi, amíg a Hozzáadás gombot meg nem nyomja.",
   "writeLoad.group.general": "Általános",
   "writeLoad.kind.selfWeight": "Önsúly",
@@ -19254,6 +19253,7 @@ const hu: Translations = {
   "quickLoad.kind.varying": "Változó vagy részleges",
   "quickLoad.kind.moment": "Nyomaték",
   "quickLoad.options": "További beállítások",
+  "common.continue": "Folytatás",
 };
 
 export default hu;

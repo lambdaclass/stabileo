@@ -43,7 +43,7 @@ import { reportManualSolveDiagnostics, reportModelDiagnostics } from './solve-di
 import { solveForEdu } from '../../components/edu/edu-solver';
 import { hasInvalid2DDisplacements, hasInvalid3DDisplacements } from '../geometry/coordinate-system';
 import { solveProgress, type SolvePhase } from '../store/solve-progress.svelte';
-import { reviewCount } from '../pro/diagnostics-list';
+import { basicFindings, reviewCount } from '../pro/diagnostics-list';
 import { onCaseSolved } from './solver-pool';
 import { captureSolveSteps, onSolveStep } from './solve-steps';
 import { trackLiveSolve } from './live-calc-state';
@@ -339,9 +339,7 @@ export async function runGlobalSolve(options: { directBase?: boolean } = {}): Pr
     if (showProgress && latest()) {
       onCaseSolved(null);
       onSolveStep(null);
-      const warnings = !outcome?.ok ? 0 : uiStore.analysisMode === 'pro' ? reviewCount(uiStore.is3DWorkspace).total : uiStore.is3DWorkspace
-        ? resultsStore.diagnostics3D.length + resultsStore.solverDiagnostics3D.length + resultsStore.structuredDiagnostics3D.length
-        : resultsStore.diagnostics.length + resultsStore.solverDiagnostics.length + resultsStore.structuredDiagnostics.length;
+      const warnings = outcome?.ok ? solveNoticeCount() : 0;
       const error = outcome && !outcome.ok ? outcome.error : '';
       solveProgress.finish(outcome?.ok ? { ok: true, warnings, summary: solvedSummary } : { ok: false, error, warnings });
       if (error) uiStore.dismissToastsSaying(error);
@@ -355,6 +353,12 @@ export async function runGlobalSolve(options: { directBase?: boolean } = {}): Pr
 }
 
 type ProgressStep = (phase: Exclude<SolvePhase, 'done' | 'failed'>, done?: number, total?: number) => void;
+
+/** What a finished solve left to read, where the mode shows it. */
+export function solveNoticeCount(): number {
+  if (uiStore.analysisMode === 'pro') return reviewCount(uiStore.is3DWorkspace).total;
+  return basicFindings(uiStore.is3DWorkspace).filter((g) => g.first.severity !== 'info').length;
+}
 
 let solvedSummary = '';
 

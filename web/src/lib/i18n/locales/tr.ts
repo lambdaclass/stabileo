@@ -13490,7 +13490,6 @@ const tr: Translations = {
   'loadTarget.by.all': 'Tüm model',
   'loadTarget.countAll': 'Tüm modele uygulanır: {members} çubuk ve {slabs} döşeme.',
   'loadTarget.countGroup': 'Gruba uygulanır: {members} çubuk ve {slabs} döşeme.',
-  'loadTarget.activateSelect': 'Fareyle seç',
   'loadTarget.activateSelectHint': 'İmleç, modelde {what} seçmeye geçer. Ekle\'ye basana kadar hiçbir şey eklenmez.',
   'writeLoad.group.general': 'Genel',
   'writeLoad.kind.selfWeight': 'Öz ağırlık',
@@ -19539,6 +19538,7 @@ const tr: Translations = {
   "quickLoad.kind.varying": "Değişken veya kısmi",
   "quickLoad.kind.moment": "Moment",
   "quickLoad.options": "Diğer seçenekler",
+  "common.continue": "Devam et",
 };
 
 export default tr;

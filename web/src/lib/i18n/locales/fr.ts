@@ -13480,7 +13480,6 @@ const fr: Translations = {
   'loadTarget.by.all': 'Tout le modèle',
   'loadTarget.countAll': 'S\'applique à tout le modèle : {members} barres et {slabs} dalles.',
   'loadTarget.countGroup': 'S\'applique au groupe : {members} barres et {slabs} dalles.',
-  'loadTarget.activateSelect': 'Sélectionner à la souris',
   'loadTarget.activateSelectHint': 'Le pointeur passe à la sélection de {what} dans le modèle. Rien n\'est ajouté tant que vous n\'appuyez pas sur Ajouter.',
   'writeLoad.group.general': 'Général',
   'writeLoad.kind.selfWeight': 'Poids propre',
@@ -19538,6 +19537,7 @@ const fr: Translations = {
   "quickLoad.kind.varying": "Variable ou partielle",
   "quickLoad.kind.moment": "Moment",
   "quickLoad.options": "Plus d'options",
+  "common.continue": "Continuer",
 };
 
 export default fr;

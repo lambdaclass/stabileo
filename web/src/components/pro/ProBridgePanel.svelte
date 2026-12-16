@@ -1,5 +1,4 @@
 <script lang="ts">
-  import InfoTip from '../InfoTip.svelte';
   /**
    * Bridge mode: a bridge described the way it is designed (its axis, the spans over their
    * supports, the deck section, the strands, the loads), generated into the model as ordinary
@@ -36,10 +35,6 @@
 </script>
 
 <div class="pk bp" data-testid="bridge-panel" data-keeps-keys>
-  <section class="pk-card">
-    <h4 class="pk-heading">{t('bridge.title')}<InfoTip text={t('bridge.explain')} /></h4>
-  </section>
-
   <div class="bp-tabs" role="tablist" aria-label={t('bridge.title')}>
     {#each steps as k, i (k)}
       <button role="tab" class="bp-tab" class:on={bridgeUi.step === k} aria-selected={bridgeUi.step === k}

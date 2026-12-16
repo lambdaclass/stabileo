@@ -31,7 +31,7 @@
 </script>
 
 <section class="pk-card" data-testid="bridge-axis">
-  <h5 class="pk-heading">{t('bridge.axis.start')}</h5>
+  <h5 class="pk-heading">{t('bridge.axis.start')}<InfoTip text={t('bridge.explain')} /></h5>
   <div class="ba-grid">
     <BridgeNum label={t('bridge.axis.chainage')} unit="m" value={a.chainage} onchange={(v) => edit((s) => (s.alignment.chainage = v))} testid="bridge-chainage" />
   </div>

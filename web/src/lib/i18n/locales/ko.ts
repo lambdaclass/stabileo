@@ -13541,7 +13541,6 @@ const ko: Translations = {
   'loadTarget.by.all': "모델 전체",
   'loadTarget.countAll': "모델 전체에 적용됩니다: 부재 {members}개와 슬래브 {slabs}개.",
   'loadTarget.countGroup': "그룹에 적용됩니다: 부재 {members}개와 슬래브 {slabs}개.",
-  'loadTarget.activateSelect': "마우스로 선택",
   'loadTarget.activateSelectHint': "포인터가 모델에서 {what}을(를) 선택하는 상태로 바뀝니다. 추가를 누르기 전에는 아무것도 추가되지 않습니다.",
   'writeLoad.group.general': "일반",
   'writeLoad.kind.selfWeight': "자중",
@@ -19253,6 +19252,7 @@ const ko: Translations = {
   "quickLoad.kind.varying": "변화 또는 부분",
   "quickLoad.kind.moment": "모멘트",
   "quickLoad.options": "추가 옵션",
+  "common.continue": "계속",
 };
 
 export default ko;

@@ -149,5 +149,5 @@
   .rcp-more[open] > .rcp-dd-btn { border-color: var(--st-accent); }
   .rcp-more[open] .rcp-dd-caret { transform: rotate(90deg); }
   .rcs-btn { font-size: 0.74rem; border: 1px solid var(--st-hair); background: var(--st-surface-2); color: var(--st-text); border-radius: 4px; padding: 4px 10px; cursor: pointer; }
-  .rcs-btn.primary { background: var(--st-accent, var(--st-surface-3)); color: var(--st-on-accent, var(--st-text)); }
+  .rcs-btn.primary { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
 </style>

@@ -4076,5 +4076,6 @@ const hi: Translations = {
   "quickLoad.kind.varying": "परिवर्ती या आंशिक",
   "quickLoad.kind.moment": "आघूर्ण",
   "quickLoad.options": "और विकल्प",
+  "common.continue": "जारी रखें",
 };
 export default hi;

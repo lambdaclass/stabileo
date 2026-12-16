@@ -364,6 +364,7 @@
   import AxesPicker from './components/axes/AxesPicker.svelte';
   import RecheckNotice from './components/RecheckNotice.svelte';
   import JointPrompt from './components/pro/joints/JointPrompt.svelte';
+  import AskDialog from './components/shell/AskDialog.svelte';
   import AppNotices from './components/notices/AppNotices.svelte';
   import { appNotices } from './lib/notices/app-notices.svelte';
   import { prepareExportProvenance, pngWithProvenance } from './lib/export/provenance-attach';
@@ -2621,6 +2622,7 @@
 {/if}
 <JointPrompt />
 <ReproduceDialog />
+<AskDialog />
 {#if __PUBLIC_FEATURES__.tools && mohrPanel.open}
   {#await import('./components/mohr/MohrDialog.svelte') then { default: MohrDialog }}<MohrDialog />{/await}
 {/if}

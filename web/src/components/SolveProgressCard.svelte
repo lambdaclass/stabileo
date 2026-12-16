@@ -4,6 +4,8 @@
   import { solveProgress, secondsLeft, noticesToReview } from '../lib/store/solve-progress.svelte';
   import { meshProgress } from '../lib/store/mesh-progress.svelte';
   import { uiStore } from '../lib/store';
+  import { resultsTableView } from '../lib/store/results-table-view.svelte';
+  import { OPEN_PANEL_EVENT } from '../lib/tool-keys';
   import { fullScreenWorkspace } from '../lib/store/fullscreen-workspace.svelte';
 
   const AUTO_CLOSE_MS = 6000;
@@ -27,12 +29,21 @@
   const elapsed = $derived(p ? (p.endedAt ?? tick) - p.startedAt : 0);
   const left = $derived(p ? secondsLeft(p, tick) : null);
   const ended = $derived(!!p && (p.phase === 'done' || p.phase === 'failed'));
-  const canDiagnose = $derived(uiStore.analysisMode === 'pro');
+  const inPro = $derived(uiStore.analysisMode === 'pro');
+  const canDiagnose = $derived(inPro || (uiStore.appMode === 'basico' && !!p && p.warnings > 0));
   const compact = $derived(fullScreenWorkspace.open);
   const compactLine = $derived(compact && !(p?.phase === 'failed' || (ended && p && p.warnings > 0)));
   const mesh = $derived(meshProgress.now);
   const meshShare = $derived(mesh && mesh.total > 0 ? (mesh.phase === 'planning' ? 0 : 0.5) + 0.5 * Math.min(1, mesh.done / mesh.total) : 0);
-  function diagnose() { fullScreenWorkspace.closeAll(); uiStore.proActiveTab = 'diagnostics'; solveProgress.dismiss(); }
+  function diagnose() {
+    fullScreenWorkspace.closeAll();
+    if (inPro) uiStore.proActiveTab = 'diagnostics';
+    else {
+      resultsTableView.tab = 'diagnostics';
+      window.dispatchEvent(new CustomEvent(OPEN_PANEL_EVENT, { detail: 'results' }));
+    }
+    solveProgress.dismiss();
+  }
 </script>
 
 {#if p}
@@ -64,7 +75,7 @@
     {:else}
       {#if p.phase === 'failed' && p.error}<p class="spc-error" data-testid="solve-progress-error">{p.error}</p>{/if}
       {#if p.phase === 'done' && p.summary}<p class="spc-sub" data-testid="solve-progress-summary">{p.summary}</p>{/if}
-      {#if p.warnings > 0}<p class="spc-sub" data-testid="solve-progress-warnings">{noticesToReview(p.warnings, canDiagnose)}</p>{/if}
+      {#if p.warnings > 0}<p class="spc-sub" data-testid="solve-progress-warnings">{noticesToReview(p.warnings, inPro)}</p>{/if}
       {#if canDiagnose && (p.warnings > 0 || p.phase === 'failed')}
         <div class="spc-actions"><button type="button" class="spc-btn" onclick={diagnose} data-testid="solve-progress-diagnostics">{t('solveProgress.diagnostics')}</button></div>
       {/if}
@@ -73,9 +84,9 @@
 {/if}
 
 <style>
-  /* A finished solve's card stays for its notices; over a desktop dialog it must not take the dialog's clicks. A phone's panels are modal sheets the card stands above. */
+  /* A finished solve's card must not cover a desktop dialog's buttons. A phone's panels are modal sheets the card stands above. */
   @media (min-width: 641px) {
-    :global(body:has([aria-modal="true"]) [data-testid="solve-progress"][data-phase="done"]) { pointer-events: none; }
+    :global(body:has([aria-modal="true"]) [data-testid="solve-progress"][data-phase="done"]) { display: none; }
   }
   .spc { pointer-events: auto; display: flex; flex-direction: column; gap: 5px; box-sizing: border-box; padding: 0.55rem 0.75rem; border-radius: var(--st-radius); background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-left: 3px solid var(--st-accent); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4); font-size: 0.8rem; color: var(--st-text); }
   .spc.ok { border-left-color: var(--st-ok); }

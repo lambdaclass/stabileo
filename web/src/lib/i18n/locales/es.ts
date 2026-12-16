@@ -14300,7 +14300,6 @@ const es: Record<string, string> = {
   'loadTarget.by.all': 'Todo el modelo',
   'loadTarget.countAll': 'Va a todo el modelo: {members} barras y {slabs} losas.',
   'loadTarget.countGroup': 'Va al grupo: {members} barras y {slabs} losas.',
-  'loadTarget.activateSelect': 'Activar selección con el mouse',
   'loadTarget.activateSelectHint': 'El puntero pasa a seleccionar {what} en el modelo. No se agrega nada hasta tocar Agregar.',
   'writeLoad.group.general': 'General',
   'writeLoad.kind.selfWeight': 'Peso propio',
@@ -19690,5 +19689,6 @@ const es: Record<string, string> = {
   "quickLoad.kind.varying": "Variable o parcial",
   "quickLoad.kind.moment": "Momento",
   "quickLoad.options": "Más opciones",
+  "common.continue": "Continuar",
 };
 export default es;

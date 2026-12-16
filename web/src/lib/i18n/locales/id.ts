@@ -13542,7 +13542,6 @@ const id: Translations = {
   'loadTarget.by.all': "Seluruh model",
   'loadTarget.countAll': "Diterapkan pada seluruh model: {members} batang dan {slabs} pelat lantai.",
   'loadTarget.countGroup': "Diterapkan pada grup: {members} batang dan {slabs} pelat lantai.",
-  'loadTarget.activateSelect': "Pilih dengan mouse",
   'loadTarget.activateSelectHint': "Penunjuk beralih untuk memilih {what} pada model. Tidak ada yang ditambahkan sampai Anda menekan Tambah.",
   'writeLoad.group.general': "Umum",
   'writeLoad.kind.selfWeight': "Berat sendiri",
@@ -19253,6 +19252,7 @@ const id: Translations = {
   "quickLoad.kind.varying": "Bervariasi atau sebagian",
   "quickLoad.kind.moment": "Momen",
   "quickLoad.options": "Opsi lainnya",
+  "common.continue": "Lanjutkan",
 };
 
 export default id;
