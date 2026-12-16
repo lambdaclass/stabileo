@@ -124,7 +124,10 @@
   .cfs label { display: flex; gap: 0.4rem; align-items: center; justify-content: space-between; }
   .cfs label.chk { justify-content: flex-start; }
   .cfs > label, .cfs > fieldset, .cfs > .note { max-width: 380px; }
-  .cfs > .spd-btn { justify-self: start; }
+  .spd-btn { font: inherit; font-size: 0.72rem; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; padding: 3px 9px; cursor: pointer; justify-self: start; }
+  .spd-btn:disabled { opacity: 0.5; cursor: default; }
+  .spd-btn:focus-visible { outline: 2px solid var(--st-interactive); outline-offset: 1px; }
+  .cfs-t .spd-btn { padding: 1px 6px; font-size: 0.68rem; }
   .cfs fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.25rem 0.8rem; }
   .cfs legend { font-size: 0.75rem; color: var(--st-text-3); }
   .cfs input[type='number'] { max-width: 6rem; }
