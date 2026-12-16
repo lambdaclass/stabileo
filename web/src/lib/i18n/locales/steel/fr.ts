@@ -392,10 +392,10 @@ const steelFr: Translations = {
   // ─── Cold-formed sections (M2) ───
   'steel.coldFormed.title': 'Sections formées à froid (C/Z)',
   'steel.coldFormed.scope.parametricGeometryAvailable': 'La géométrie paramétrique est disponible : une section est définie par sa hauteur, son aile, son bord tombé et son épaisseur, et ses caractéristiques et son contour en découlent.',
-  'steel.coldFormed.scope.tabulatedCatalogueAvailable': 'Des catalogues sourcés sont fournis : PC et PU de l’IRAM-IAS U 500-206 (Acindar Performa) et C de Pentaka ; pas encore de Z.',
+  'steel.coldFormed.scope.tabulatedCatalogueUnavailable': 'Aucun catalogue tabulé : l\'application ne fournit pas de liste de dimensions commerciales, car ce sont des données de fabricant, pas des données de norme.',
   'steel.coldFormed.scope.cirsoc301Excludes': 'Le CIRSOC 301 exclut ces sections nommément et renvoie au CIRSOC 303.',
-  'steel.coldFormed.scope.cirsoc303Verifies': 'Les feuilles acier les vérifient selon CIRSOC 303-2009, par la méthode des largeurs efficaces.',
-  'steel.coldFormed.scope.otherCodesNotIncorporated': 'AISI S100 et EN 1993-1-3 ne sont pas intégrés : selon ces codes, ces sections ne sont pas vérifiées.',
+  'steel.coldFormed.scope.cirsoc303NotIncorporated': 'Le CIRSOC 303 n\'est pas intégré à l\'application.',
+  'steel.coldFormed.scope.noNormativeVerification': 'Il n\'y a donc aucune vérification réglementaire : ni résistance, ni taux de travail, ni résultat de dimensionnement.',
   'steel.coldFormed.axesAngle': 'Axes principaux tournés de {angle}° par rapport aux axes géométriques.',
   'steel.coldFormed.designation': 'Désignation',
   'steel.coldFormed.designationHint': 'Forme, puis hauteur × aile × bord tombé × épaisseur en mm. Par exemple C 100x50x15x2.0',

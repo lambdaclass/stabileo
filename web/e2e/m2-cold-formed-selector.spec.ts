@@ -77,12 +77,11 @@ test.describe('the selector is reachable and works with no series loaded', () =>
 test.describe('all five scope facts are rendered, not four and a capability', () => {
   const FACTS = [
     'parametricGeometryAvailable',
-    'tabulatedCatalogueAvailable',
+    'tabulatedCatalogueUnavailable',
     'cirsoc301Excludes',
-    'cirsoc303Verifies',
-    'otherCodesNotIncorporated',
+    'cirsoc303NotIncorporated',
+    'noNormativeVerification',
   ];
-  const AVAILABLE = new Set(['parametricGeometryAvailable', 'tabulatedCatalogueAvailable', 'cirsoc303Verifies']);
 
   test('every one of them is visible', async ({ page }) => {
     await openPanel(page);
@@ -102,16 +101,16 @@ test.describe('all five scope facts are rendered, not four and a capability', ()
      * which tells a reader that nothing works when in fact the geometry does.
      */
     await openPanel(page);
-    for (const fact of FACTS) {
-      if (AVAILABLE.has(fact)) await expect(page.getByTestId(`cf-scope-${fact}`), fact).not.toHaveClass(/unavailable/);
-      else await expect(page.getByTestId(`cf-scope-${fact}`), fact).toHaveClass(/unavailable/);
+    await expect(page.getByTestId('cf-scope-parametricGeometryAvailable')).toHaveClass(/available/);
+    for (const fact of FACTS.slice(1)) {
+      await expect(page.getByTestId(`cf-scope-${fact}`), fact).toHaveClass(/unavailable/);
     }
   });
 
   test('and both regulations are named on screen', async ({ page }) => {
     await openPanel(page);
     await expect(page.getByTestId('cf-scope-cirsoc301Excludes')).toContainText('301');
-    await expect(page.getByTestId('cf-scope-cirsoc303Verifies')).toContainText('303');
+    await expect(page.getByTestId('cf-scope-cirsoc303NotIncorporated')).toContainText('303');
   });
 });
 

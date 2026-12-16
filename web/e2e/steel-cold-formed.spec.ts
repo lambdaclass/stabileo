@@ -3,7 +3,7 @@
  * under 2 kN/m. The sheet checks it to CIRSOC 303, holds it while the twist of the C is unstated,
  * and verifies it once the twist is declared restrained.
  */
-import { test, expect, designPlace, CURRENT_STAMP } from './fixtures';
+import { test, expect, CURRENT_STAMP } from './fixtures';
 import type { Page } from '@playwright/test';
 
 const piece = (page: Page) => page.getByTestId('steel-piece-row').first();
@@ -30,7 +30,8 @@ async function openPurlin(page: Page): Promise<void> {
   await page.getByTestId('pp-open-file').setInputFiles({ name: 'purlin.ded', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(purlin)) });
   await expect.poll(() => page.evaluate(() => { const c = window.__stabileo.modelCensus(); return `${c.nodes}/${c.elements}`; })).toBe('2/1');
   await page.evaluate(async () => { await window.__stabileoActions.solve(); });
-  await designPlace(page, 'steel');
+  await page.getByTestId('pr-stage-analyse').click();
+  await page.getByTestId('pr-cmd-steelSheets').click();
   const panel = page.getByTestId('steel-sheets-panel');
   await expect(panel.getByTestId('steel-open-beam')).toBeEnabled({ timeout: 30_000 });
   await panel.getByTestId('steel-open-beam').click();

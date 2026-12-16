@@ -555,8 +555,8 @@ export function runSteelVerification(
     const L = Math.sqrt(dx * dx + dy * dy + dz * dz);
     if (L <= 0) continue;
 
-    // A cold-formed section is CIRSOC 303's, checked in the steel sheets: never by 301 (`member-checkers.ts`).
-    if (steelCheckerFor(section as never).code !== 'cirsoc-301') continue;
+    // A cold-formed section is CIRSOC 303's, not implemented: not checked by 301 (`member-checkers.ts`).
+    if (!steelCheckerFor(section as never).implemented) continue;
     // Design follows the member's behaviour (`design/behaviour-demands.ts`).
     const behaviour = (elem as { behaviour?: string }).behaviour;
     if (!isDesignedMember(elem as never, model.sections as never)) {

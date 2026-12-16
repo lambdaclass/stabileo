@@ -187,7 +187,7 @@ function groups(scope: OptimiseScope, ids?: readonly number[]) {
     // The checker is CIRSOC 301's hot-rolled steel one: aluminium is out of its scope, and so is
     // a cold-formed section (CIRSOC 303), whatever a catalogue lookup of its name returns.
     if (materialFamilyOf(m as never, catalogueGradeFamily).family !== 'steel') { outOfScope.add(e.id); continue; }
-    if (steelCheckerFor(modelStore.sections.get(e.sectionId)).code !== 'cirsoc-301') { outOfScope.add(e.id); continue; }
+    if (!steelCheckerFor(modelStore.sections.get(e.sectionId)).implemented) { outOfScope.add(e.id); continue; }
     const p = catalogueProfileOf(modelStore.sections.get(e.sectionId));
     if (!p) continue;
     // A member of variable section is not designed (`isDesignedMember`), and is not resized with
@@ -218,7 +218,7 @@ export function profileFields(p: SteelProfile) {
     return { name: f.name!, profileFamily: p.family, a: f.a, iy: f.iy, iz: f.iz, j: f.j, b: f.b, h: f.h, shape: undefined, tw: undefined, tf: undefined, t: undefined, composition: f.composition };
   }
   const full = profileToSectionFull(p);
-  return { name: p.name, profileFamily: p.family, a: full.a, iy: full.iy, iz: full.iz, j: full.j, b: full.b, h: full.h, shape: full.shape, tw: full.tw, tf: full.tf, t: full.t, ...(full.tl !== undefined ? { tl: full.tl } : {}), composition: undefined };
+  return { name: p.name, profileFamily: p.family, a: full.a, iy: full.iy, iz: full.iz, j: full.j, b: full.b, h: full.h, shape: full.shape, tw: full.tw, tf: full.tf, t: full.t, composition: undefined };
 }
 
 const candidates = new Map<string, Section>();

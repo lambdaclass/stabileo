@@ -38,7 +38,7 @@ const steelEs: Record<string, string> = {
   'steel.reason.noMetallicAuthority': 'No hay un código de diseño metálico utilizable ligado al proyecto.',
   // CIRSOC 301 excluye por nombre los conformados en frío (Cap. A): los rige CIRSOC 303-2009,
   // cuyo texto no está disponible. Es una razón permanente, distinta de «falta el código».
-  'steel.reason.coldFormedOutOfScope': 'Sección conformada en frío: CIRSOC 301 la excluye; la planilla de acero la verifica con CIRSOC 303-2009.',
+  'steel.reason.coldFormedOutOfScope': 'Sección conformada en frío: CIRSOC 301 la excluye y remite a CIRSOC 303, que no está disponible.',
   'steel.reason.designNotRun': 'Hay un código metálico declarado, pero no se corrió ningún diseño.',
 
   // ─── Avisos ───
@@ -409,10 +409,10 @@ const steelEs: Record<string, string> = {
   // conclusión. Ver `profiles/cold-formed-scope.ts`.
   'steel.coldFormed.title': 'Perfiles conformados en frío (C/Z)',
   'steel.coldFormed.scope.parametricGeometryAvailable': 'La geometría paramétrica está disponible: una sección se especifica con canto, ala, labio y espesor, y de ahí salen sus propiedades y su contorno.',
-  'steel.coldFormed.scope.tabulatedCatalogueAvailable': 'Hay catálogos con fuente: PC y PU de IRAM-IAS U 500-206 (Acindar Performa) y C de Pentaka; los Z todavía no.',
+  'steel.coldFormed.scope.tabulatedCatalogueUnavailable': 'No hay catálogo tabulado: la app no trae la lista de medidas comerciales, porque es un dato de acería y no de norma.',
   'steel.coldFormed.scope.cirsoc301Excludes': 'CIRSOC 301 excluye estas secciones por nombre y remite a CIRSOC 303.',
-  'steel.coldFormed.scope.cirsoc303Verifies': 'Las planillas de acero los verifican con CIRSOC 303-2009, por el método de anchos efectivos.',
-  'steel.coldFormed.scope.otherCodesNotIncorporated': 'AISI S100 y EN 1993-1-3 no están incorporados: con esos reglamentos estas secciones no se verifican.',
+  'steel.coldFormed.scope.cirsoc303NotIncorporated': 'CIRSOC 303 no está incorporado a la app.',
+  'steel.coldFormed.scope.noNormativeVerification': 'Por lo tanto no hay verificación normativa: ni resistencia, ni aprovechamiento, ni resultado de cálculo.',
   'steel.coldFormed.axesAngle': 'Ejes principales rotados {angle}° respecto de los geométricos.',
   'steel.coldFormed.designation': 'Designación',
   'steel.coldFormed.designationHint': 'Forma, canto × ala × labio × espesor, en mm. Por ejemplo C 100x50x15x2.0',

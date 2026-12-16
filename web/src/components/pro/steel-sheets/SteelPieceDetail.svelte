@@ -17,7 +17,7 @@
   import ProSteelLbEditor from '../ProSteelLbEditor.svelte';
   import TensionConnectionEditor from '../steel/TensionConnectionEditor.svelte';
   import AngleCompressionEditor from '../steel/AngleCompressionEditor.svelte';
-  import ColdFormedEditor from '../steel/ColdFormedEditor.svelte';
+  import ColdFormedEditor from './ColdFormedEditor.svelte';
   import SteelProfilePicker from './SteelProfilePicker.svelte';
   import SteelBracingEditor from '../steel/SteelBracingEditor.svelte';
   import Tip from './Tip.svelte';

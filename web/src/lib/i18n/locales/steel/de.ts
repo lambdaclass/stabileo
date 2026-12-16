@@ -392,10 +392,10 @@ const steelDe: Translations = {
   // ─── Cold-formed sections (M2) ───
   'steel.coldFormed.title': 'Kaltgeformte Profile (C/Z)',
   'steel.coldFormed.scope.parametricGeometryAvailable': 'Parametrische Geometrie ist verfügbar: Ein Querschnitt wird durch Höhe, Flansch, Lippe und Dicke festgelegt, und seine Kennwerte und sein Umriss folgen daraus.',
-  'steel.coldFormed.scope.tabulatedCatalogueAvailable': 'Quellenbelegte Kataloge sind enthalten: PC und PU nach IRAM-IAS U 500-206 (Acindar Performa) und C von Pentaka; noch keine Z-Profile.',
+  'steel.coldFormed.scope.tabulatedCatalogueUnavailable': 'Kein tabellierter Katalog: Die App enthält keine Liste handelsüblicher Größen, weil das Herstellerdaten sind, keine Normdaten.',
   'steel.coldFormed.scope.cirsoc301Excludes': 'CIRSOC 301 schließt diese Querschnitte ausdrücklich aus und verweist auf CIRSOC 303.',
-  'steel.coldFormed.scope.cirsoc303Verifies': 'Die Stahlblätter weisen sie nach CIRSOC 303-2009 mit der Methode der mitwirkenden Breiten nach.',
-  'steel.coldFormed.scope.otherCodesNotIncorporated': 'AISI S100 und EN 1993-1-3 sind nicht eingebunden: nach diesen Normen werden diese Querschnitte nicht nachgewiesen.',
+  'steel.coldFormed.scope.cirsoc303NotIncorporated': 'CIRSOC 303 ist nicht in die App eingebunden.',
+  'steel.coldFormed.scope.noNormativeVerification': 'Daher gibt es keinen Normnachweis: keine Tragfähigkeit, keine Ausnutzung, kein Bemessungsergebnis.',
   'steel.coldFormed.axesAngle': 'Hauptachsen um {angle}° gegenüber den geometrischen gedreht.',
   'steel.coldFormed.designation': 'Bezeichnung',
   'steel.coldFormed.designationHint': 'Form, dann Höhe × Flansch × Lippe × Dicke in mm. Zum Beispiel C 100x50x15x2.0',

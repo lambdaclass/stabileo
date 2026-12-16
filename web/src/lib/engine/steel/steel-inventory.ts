@@ -32,7 +32,7 @@ import {
 import {
   assertSteelStateInvariants, type SteelMemberState, type SteelMemberStatus, type SteelReason,
 } from './steel-status';
-import { steelCheckerFor } from './member-checkers';
+import { isColdFormedSection } from '../../profiles/cold-formed-catalogue';
 
 /**
  * `classifyElement` is imported from the CIRSOC 201 module on purpose.
@@ -231,7 +231,7 @@ function stateFor(
   } else if (!opts.authorityBound) {
     status = 'NOT_DESIGNED';
     reasons.push({ key: 'steel.reason.noMetallicAuthority', params: { elementId } });
-  } else if (steelCheckerFor(section).code !== 'cirsoc-301') {
+  } else if (isColdFormedSection(section)) {
     /*
      * An authority is bound, and it still does not reach this member — because the section is
      * cold-formed and CIRSOC 301 excludes those BY NAME. Chapter A, in the text this app ships:

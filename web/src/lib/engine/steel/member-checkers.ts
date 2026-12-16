@@ -1,7 +1,8 @@
 /**
  * Which regulation checks a metallic member, by its section: CIRSOC 301-2018 the hot-rolled and
  * welded ones, CIRSOC 303-2009 the cold-formed ones (Chapter A of 301 sends them there by name).
- * 303 runs in the steel sheets (`steel-sheets/checkers.ts`); a cold-formed member is never checked by 301.
+ * 303 is registered and not implemented: the interface is ready for it, and until it is, a
+ * cold-formed member is reported not designed, with the reason, and never checked by 301.
  */
 import { isColdFormedSection } from '../../profiles/cold-formed-catalogue';
 
@@ -16,7 +17,7 @@ export interface SteelMemberChecker {
 }
 
 export const STEEL_MEMBER_CHECKERS: readonly SteelMemberChecker[] = [
-  { code: 'cirsoc-303', edition: '2009', covers: (s) => isColdFormedSection(s), implemented: true },
+  { code: 'cirsoc-303', edition: '2009', covers: (s) => isColdFormedSection(s), implemented: false, reasonKey: 'steel.checker.coldFormedNotImplemented' },
   { code: 'cirsoc-301', edition: '2018', covers: () => true, implemented: true },
 ];
 

@@ -25,10 +25,10 @@ import pt from '../../i18n/locales/steel/pt';
 /** The five, named here so a deletion fails rather than silently shrinking the list. */
 const EXPECTED: ColdFormedScopeFact[] = [
   'parametricGeometryAvailable',
-  'tabulatedCatalogueAvailable',
+  'tabulatedCatalogueUnavailable',
   'cirsoc301Excludes',
-  'cirsoc303Verifies',
-  'otherCodesNotIncorporated',
+  'cirsoc303NotIncorporated',
+  'noNormativeVerification',
 ];
 
 describe('all five facts, in reading order', () => {
@@ -42,12 +42,15 @@ describe('all five facts, in reading order', () => {
      * true. Reversing it would bury the fact that anything works at all.
      */
     expect(COLD_FORMED_SCOPE[0].kind).toBe('available');
-    expect(COLD_FORMED_SCOPE.map((e) => e.kind)).toEqual(['available', 'available', 'unavailable', 'available', 'unavailable']);
+    expect(COLD_FORMED_SCOPE.slice(1).every((e) => e.kind === 'unavailable')).toBe(true);
   });
 
-  it('has three capabilities and two limits', () => {
-    expect(COLD_FORMED_AVAILABLE.map((e) => e.fact)).toEqual(['parametricGeometryAvailable', 'tabulatedCatalogueAvailable', 'cirsoc303Verifies']);
-    expect(COLD_FORMED_LIMITS.map((e) => e.fact)).toEqual(['cirsoc301Excludes', 'otherCodesNotIncorporated']);
+  it('has exactly one capability and four limits', () => {
+    // Asserted as counts because this is what stops the capability being reclassified into the
+    // limits and the panel becoming a wall of four refusals.
+    expect(COLD_FORMED_AVAILABLE).toHaveLength(1);
+    expect(COLD_FORMED_LIMITS).toHaveLength(4);
+    expect(COLD_FORMED_AVAILABLE[0].fact).toBe('parametricGeometryAvailable');
   });
 
   it('cannot be reordered or filtered by a consumer', () => {
@@ -80,7 +83,7 @@ describe('clauses appear only where a normative claim is made', () => {
   it('cites a clause for the two that are about regulations', () => {
     const byFact = new Map(COLD_FORMED_SCOPE.map((e) => [e.fact, e]));
     expect(byFact.get('cirsoc301Excludes')!.clause).toContain('301');
-    expect(byFact.get('cirsoc303Verifies')!.clause).toContain('303');
+    expect(byFact.get('cirsoc303NotIncorporated')!.clause).toContain('303');
   });
 
   it('and cites none for the three that are about this app', () => {
@@ -89,7 +92,7 @@ describe('clauses appear only where a normative claim is made', () => {
      * as one would borrow authority it does not have — the same discipline the profile catalogue
      * keeps when it refuses to guess a root radius.
      */
-    for (const fact of ['parametricGeometryAvailable', 'tabulatedCatalogueAvailable', 'otherCodesNotIncorporated'] as const) {
+    for (const fact of ['parametricGeometryAvailable', 'tabulatedCatalogueUnavailable', 'noNormativeVerification'] as const) {
       const entry = COLD_FORMED_SCOPE.find((e) => e.fact === fact)!;
       expect(entry.clause, fact).toBeUndefined();
     }
@@ -121,7 +124,7 @@ describe('every key resolves in all three offered languages', () => {
     for (const [name, dict] of Object.entries(dicts)) {
       const byFact = new Map(COLD_FORMED_SCOPE.map((e) => [e.fact, e]));
       expect(dict[byFact.get('cirsoc301Excludes')!.key], name).toContain('301');
-      expect(dict[byFact.get('cirsoc303Verifies')!.key], name).toContain('303');
+      expect(dict[byFact.get('cirsoc303NotIncorporated')!.key], name).toContain('303');
     }
   });
 });
