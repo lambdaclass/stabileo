@@ -995,6 +995,23 @@ jobs:
           python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/westergaard-committed.json" $D/VALIDATION.json
           python3 -I research/tools/compare_evidence.py $D/reference-results/published_comparison.json "$RUNNER_TEMP/westergaard-published.json"
           python3 -I research/tools/compare_evidence.py $D/results/stabileo_results.json "$RUNNER_TEMP/westergaard-replay.json"
+      - name: Bazant and Zhou 2002 models and references regenerate from the paper data
+        if: ${{ !cancelled() }}
+        run: |
+          python3 -I research/case-studies/bazant-zhou-2002/model.py
+          python3 -I research/case-studies/bazant-zhou-2002/reference.py
+          git diff --exit-code -- engine/tests/benchmarks/bazant_zhou_2002.json research/case-studies/bazant-zhou-2002/reference-results
+      - name: Bazant and Zhou 2002 fall, tower and impact match the committed VALIDATION.json, comparison and replay
+        if: ${{ !cancelled() }}
+        run: |
+          D=research/case-studies/bazant-zhou-2002
+          cp $D/VALIDATION.json "$RUNNER_TEMP/bazant-committed.json"
+          jq '.checks = []' "$RUNNER_TEMP/bazant-committed.json" > $D/VALIDATION.json
+          BAZANT_ZHOU_2002_VALIDATION_OUT="$PWD/$D/VALIDATION.json" BAZANT_ZHOU_2002_PUBLISHED_OUT="$RUNNER_TEMP/bazant-published.json" BAZANT_ZHOU_2002_REPLAY_OUT="$RUNNER_TEMP/bazant-replay.json" nix develop -c cargo test --release --locked --manifest-path engine/Cargo.toml --test solver bazant_zhou_2002 -- --nocapture
+          python3 -I -c "import json, sys; c = json.load(open('$D/VALIDATION.json'))['checks']; sys.exit(len(c) != 7 or not all(x['passed'] for x in c))"
+          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/bazant-committed.json" $D/VALIDATION.json
+          python3 -I research/tools/compare_evidence.py $D/reference-results/published_comparison.json "$RUNNER_TEMP/bazant-published.json"
+          python3 -I research/tools/compare_evidence.py $D/results/stabileo_results.json "$RUNNER_TEMP/bazant-replay.json"
       - name: Upload the fresh evidence when it disagrees with the committed one
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

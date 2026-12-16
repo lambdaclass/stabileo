@@ -41,6 +41,7 @@ import { ormondroydCard } from './ormondroyd1928/card';
 import { irvineCard } from './irvine1974/card';
 import { fajfarCard } from './fajfar2000/card';
 import { westergaardCard } from './westergaard1933/card';
+import { bazantZhouCard } from './bazantZhou2002/card';
 import { ps } from './plastic-collapse/i18n';
 import { navierStrings } from './navier1823/strings';
 import { strings as leeStrings } from './lee1968/i18n';
@@ -96,6 +97,7 @@ export function cardTitle(e: Experiment): string {
     case 'irvine-1974': return (irvineCard[locale as keyof typeof irvineCard] ?? irvineCard.en).title;
     case 'fajfar-2000': return (fajfarCard[locale as keyof typeof fajfarCard] ?? fajfarCard.en).title;
     case 'westergaard-1933': return (westergaardCard[locale as keyof typeof westergaardCard] ?? westergaardCard.en).title;
+    case 'bazant-zhou-2002': return (bazantZhouCard[locale as keyof typeof bazantZhouCard] ?? bazantZhouCard.en).title;
     case 'newmark-1959': return newmarkStrings().title;
     case 'fairclough-2026': return fs().title;
     case 'zmyslony-2026': return archStrings().title;

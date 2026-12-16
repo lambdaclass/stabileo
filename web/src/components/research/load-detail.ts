@@ -49,6 +49,7 @@ export const researchDetails: Record<string, () => Promise<{ default: Component 
   '/research/benchmarks/irvine-1974': () => import('./irvine1974/IrvinePage.svelte'),
   '/research/benchmarks/fajfar-2000': () => import('./fajfar2000/FajfarPage.svelte'),
   '/research/benchmarks/westergaard-1933': () => import('./westergaard1933/WestergaardPage.svelte'),
+  '/research/case-studies/bazant-zhou-2002': () => import('./bazantZhou2002/BazantZhouPage.svelte'),
   '/research/benchmarks/der-kiureghian-1981': () => import('./derKiureghian1981/DkPage.svelte'),
   '/research/benchmarks/smeby-der-kiureghian-1985': () => import('./smebyDerKiureghian1985/SmebyPage.svelte'),
   '/research/benchmarks/wang-der-kiureghian-2014': () => import('./wangDerKiureghian2014/RitzPage.svelte'),
