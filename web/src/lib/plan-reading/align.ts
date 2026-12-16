@@ -3,7 +3,9 @@ import type { PlanReading, PlanSheet, Pt, SheetAlign } from './types';
 
 const PARALLEL = Math.sin((3 * Math.PI) / 180);
 const ON_LINE_M = 0.15;
-const CORE_M = 0.6;
+const CORE_M = 0.25;
+const OUTLINE_M = 0.6;
+const OUTLINE_WEIGHT = 3;
 const LONGEST = 10;
 const UNSURE = 0.35;
 const TURN_COST = 0.05;
@@ -27,7 +29,7 @@ export function placed(sheet: PlanSheet): ((p: Pt) => Pt) | null {
   return (p) => { const q = turn(m(p), a.quarter); return [q[0] + a.dx, q[1] + a.dy]; };
 }
 
-interface Seg { a: Pt; b: Pt; len: number }
+interface Seg { a: Pt; b: Pt; len: number; weight: number }
 interface Features { walls: Seg[]; cores: Array<{ c: Pt; w: number; h: number }>; grids: Array<{ label: string; a: Pt; b: Pt }>; box: { min: Pt; max: Pt } | null; total: number }
 
 function features(sheet: PlanSheet, at: (p: Pt) => Pt): Features {
@@ -35,12 +37,23 @@ function features(sheet: PlanSheet, at: (p: Pt) => Pt): Features {
   const cores: Features['cores'] = [];
   const grids: Features['grids'] = [];
   for (const i of sheet.items) {
-    if (i.kind === 'wall') { const a = at(i.a), b = at(i.b), len = Math.hypot(b[0] - a[0], b[1] - a[1]); if (len > 0.3) walls.push({ a, b, len }); }
+    if (i.kind === 'wall') { const a = at(i.a), b = at(i.b), len = Math.hypot(b[0] - a[0], b[1] - a[1]); if (len > 0.3) walls.push({ a, b, len, weight: i.exterior ? OUTLINE_WEIGHT : 1 }); }
     else if (i.kind === 'stair' || i.kind === 'elevator') { const o = i.outline.map(at), bb = bbox(o); cores.push({ c: centroid(o), w: bb.max[0] - bb.min[0], h: bb.max[1] - bb.min[1] }); }
     else if (i.kind === 'grid' && i.label) grids.push({ label: i.label.trim().toUpperCase(), a: at(i.a), b: at(i.b) });
   }
   const pts = walls.length ? walls.flatMap((w) => [w.a, w.b]) : sheet.items.flatMap((i) => ('outline' in i ? i.outline : i.kind === 'column' ? [i.at] : [i.a, i.b])).map(at);
-  return { walls, cores, grids, box: pts.length ? bbox(pts) : null, total: walls.reduce((s, w) => s + w.len, 0) };
+  const box = pts.length ? bbox(pts) : null;
+  if (box) for (const w of walls) if (onOutline(w, box)) w.weight = OUTLINE_WEIGHT;
+  return { walls, cores, grids, box, total: walls.reduce((s, w) => s + w.len * w.weight, 0) };
+}
+
+/** A wall along the edge of the plan's outline: the façade every floor shares, worth more than a partition. */
+function onOutline(w: Seg, box: { min: Pt; max: Pt }): boolean {
+  const near = (v: number, edge: number) => Math.abs(v - edge) <= OUTLINE_M;
+  const flat = Math.abs(w.b[1] - w.a[1]) < Math.abs(w.b[0] - w.a[0]);
+  return flat
+    ? (near(w.a[1], box.min[1]) && near(w.b[1], box.min[1])) || (near(w.a[1], box.max[1]) && near(w.b[1], box.max[1]))
+    : (near(w.a[0], box.min[0]) && near(w.b[0], box.min[0])) || (near(w.a[0], box.max[0]) && near(w.b[0], box.max[0]));
 }
 
 /** How much of the moved sheet's walls lie on the reference's, as a share of the shorter total, and the offsets that would close the rest. */
@@ -61,7 +74,7 @@ function overlap(ref: Features, mov: Features, t: Pt): { share: number; dx: numb
       if (common > best) { best = common; fix = [d * vy, -d * vx]; }
     }
     if (best <= 0) continue;
-    on += Math.min(best, w0.len);
+    on += Math.min(best, w0.len) * w0.weight;
     if (Math.abs(ux) > Math.abs(uy)) dy.push(fix[1]); else dx.push(fix[0]);
   }
   const share = on / Math.max(1e-9, Math.min(ref.total, mov.total));
