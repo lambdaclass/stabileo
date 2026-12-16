@@ -6,6 +6,7 @@
   import { noticePrefs } from '../lib/store/notice-prefs.svelte';
   import { knownIssueMessage } from '../lib/engine/known-issue-message';
   import { boardNotices, groupKnownIssues, topLevel, visibleNotices, type NoticeKind, type ResultNotice } from '../lib/store/result-notices';
+  import { solveProgress } from '../lib/store/solve-progress.svelte';
   import NoticeRow from './notices/NoticeRow.svelte';
   import { noticeTimer } from '../lib/store/notice-timer';
   import { belowFloatingBar } from '../lib/store/floating-bar.svelte';
@@ -43,6 +44,11 @@
   const lasting = $derived(notices.filter((n) => extra.some((x) => x.kind === n.kind)));
   // A notice removed under the pointer or the focus sends no leave: it must not hold the next one.
   $effect(() => { if (!visible) held = false; });
+  /** Read here, the notices no longer need the solve's card to point at them, and on a phone it would cover them. */
+  function toggle() {
+    open = !open;
+    if (open && solveProgress.now?.phase === 'done') solveProgress.dismiss();
+  }
   const timer = noticeTimer(() => containmentDismissal.dismiss(messages));
   $effect(() => {
     void messages;
@@ -59,7 +65,7 @@
     <div class="cn-line">
       <span class="cn-dot" aria-hidden="true"></span>
       <span class="cn-headline" data-testid="containment-headline">{headline}</span>
-      <button class="cn-toggle" aria-expanded={open} onclick={() => (open = !open)} data-testid="containment-toggle">{open ? t('containment.less') : notices.length > 1 ? `${t('containment.more')} (${notices.length})` : t('containment.more')}</button>
+      <button class="cn-toggle" aria-expanded={open} onclick={toggle} data-testid="containment-toggle">{open ? t('containment.less') : notices.length > 1 ? `${t('containment.more')} (${notices.length})` : t('containment.more')}</button>
       <button class="cn-close" aria-label={t('toast.dismiss')} title={t(uiStore.analysisMode === 'pro' ? 'containment.dismissHintPro' : 'containment.dismissHintBasic')} onclick={() => { containmentDismissal.dismiss(messages); held = false; }} data-testid="containment-dismiss">×</button>
     </div>
     {#if !open && rowActions && actionable.length}

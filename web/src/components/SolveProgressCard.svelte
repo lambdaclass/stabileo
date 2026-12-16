@@ -75,10 +75,12 @@
     {:else}
       {#if p.phase === 'failed' && p.error}<p class="spc-error" data-testid="solve-progress-error">{p.error}</p>{/if}
       {#if p.phase === 'done' && p.summary}<p class="spc-sub" data-testid="solve-progress-summary">{p.summary}</p>{/if}
-      {#if p.warnings > 0}<p class="spc-sub" data-testid="solve-progress-warnings">{noticesToReview(p.warnings, inPro)}</p>{/if}
-      {#if canDiagnose && (p.warnings > 0 || p.phase === 'failed')}
-        <div class="spc-actions"><button type="button" class="spc-btn" onclick={diagnose} data-testid="solve-progress-diagnostics">{t('solveProgress.diagnostics')}</button></div>
-      {/if}
+      <div class="spc-foot">
+        {#if p.warnings > 0}<p class="spc-sub" data-testid="solve-progress-warnings">{noticesToReview(p.warnings, inPro)}</p>{/if}
+        {#if canDiagnose && (p.warnings > 0 || p.phase === 'failed')}
+          <button type="button" class="spc-btn" onclick={diagnose} data-testid="solve-progress-diagnostics">{t('solveProgress.diagnostics')}</button>
+        {/if}
+      </div>
     {/if}
   </div>
 {/if}
@@ -101,7 +103,9 @@
   progress::-webkit-progress-bar { background: var(--st-surface-3); border-radius: 3px; }
   progress::-webkit-progress-value { background: var(--st-accent); border-radius: 3px; }
   progress::-moz-progress-bar { background: var(--st-accent); border-radius: 3px; }
-  .spc-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 2px; }
+  .spc-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .spc-foot:empty { display: none; }
+  .spc-foot .spc-btn { flex: none; margin-left: auto; }
   .spc-btn { font-size: 0.74rem; padding: 3px 10px; border-radius: 4px; border: 1px solid var(--st-hair-strong); background: var(--st-surface-2); color: var(--st-text); cursor: pointer; }
   .spc-btn:hover { background: var(--st-surface-3); }
   .spc-close { flex: none; width: 24px; height: 24px; margin: -4px -6px -4px 0; padding: 0; border: none; background: none; color: var(--st-text-3); font-size: 1.1rem; line-height: 1; cursor: pointer; }
