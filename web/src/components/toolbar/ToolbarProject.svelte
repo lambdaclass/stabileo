@@ -184,7 +184,7 @@
         uiStore.toast(t('project.sessionRestored').replace('{n}', String(result.count)), 'success');
       }
     } catch (err: any) {
-      alert(err.message || t('project.loadError'));
+      uiStore.toast(err.message || t('project.loadError'), 'error', undefined, true);
     }
     input.value = ''; // reset so same file can be loaded again
   }

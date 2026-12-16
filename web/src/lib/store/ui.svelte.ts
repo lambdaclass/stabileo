@@ -1317,7 +1317,7 @@ function createUIStore() {
       setTimeout(() => {
         const idx = toasts.findIndex(t => t.id === id);
         if (idx >= 0) toasts.splice(idx, 1);
-      }, actionId ? 8000 : 4000);
+      }, actionId || type === 'error' ? 8000 : 4000);
     },
     /** Takes back the toasts that say only this: what a card that stays says in their place. */
     dismissToastsSaying(message: string) {
