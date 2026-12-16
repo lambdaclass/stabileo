@@ -5,9 +5,8 @@
   import { editorNeedsAccount, framedByAnotherPage } from './lib/store/editor-gate';
   import { userComponent, axisName, twoD } from './lib/axes/display';
   import { provideEditorActivity } from './lib/utils/editor-activity';
-  // First: every dictionary entry, before anything here renders (the store starts with the public
-  // pages' entries only; Root.svelte loads this component on the first app route).
-  import './lib/i18n/full-dictionaries';
+  // First: the English entries, before anything here renders; Root.svelte awaits the reader's language before it loads this component.
+  import './lib/i18n/app-dictionaries';
   import { seedProStarterLibrary } from './lib/pro/pro-starter-library';
   import ProQuickEdit from './components/pro/ProQuickEdit.svelte';
   import ProgressToasts from './components/ProgressToasts.svelte';
