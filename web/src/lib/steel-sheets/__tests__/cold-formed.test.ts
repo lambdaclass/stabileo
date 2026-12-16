@@ -116,5 +116,4 @@ describe('a cold-formed purlin on the steel sheet', () => {
     expect(proposal.profile.name).toBe('Pentaka C 240x80x30x2');
     expect(proposal.verdict).toBe('ok');
   });
-
 });
