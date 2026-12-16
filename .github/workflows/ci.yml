@@ -333,7 +333,7 @@ jobs:
               sides=$(make --silent check.web.production-parity NIX_RUN= BASE="$base" CANDIDATE="$GITHUB_SHA" REQUIRE_PARITY=1 PARITY_RESEARCH_PLAN=1)
               snapshots=$(jq -c --arg base "$base" --argjson sides "$sides" '. + [{base: $base, research_sides: $sides}]' <<< "$snapshots")
             done
-            research=$(jq -c '[.[] | {base, side: .research_sides[]}]' <<< "$snapshots")
+            research=$(jq -c '[.[] | {base, side: .research_sides[], shard: (1, 2)}]' <<< "$snapshots")
             echo "snapshots=$snapshots" >> "$GITHUB_OUTPUT"
             echo "research_builds=$research" >> "$GITHUB_OUTPUT"
           fi
@@ -1770,7 +1770,7 @@ jobs:
         run: gh workflow run stop-failed-run.yml --ref main -f run_id="$RUN_ID"
 
   production-parity-research:
-    name: Production parity research WASM (${{ matrix.side }})
+    name: Production parity research WASM (${{ matrix.side }}, ${{ matrix.shard }}/2)
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     needs: [changes]
@@ -1812,10 +1812,10 @@ jobs:
       - name: Install dependencies
         run: .github/scripts/retry-infra.sh make web.deps
       - name: Build research assets for the snapshot
-        run: make check.web.production-parity PARITY_SCRATCH=.production-parity-ci PARITY_RESEARCH_OUT=parity-research
+        run: make check.web.production-parity PARITY_SCRATCH=.production-parity-ci PARITY_RESEARCH_OUT=parity-research PARITY_RESEARCH_SHARD=${{ matrix.shard }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: parity-research-${{ matrix.base }}-${{ matrix.side }}
+          name: parity-research-${{ matrix.base }}-${{ matrix.side }}-${{ matrix.shard }}
           path: parity-research
           include-hidden-files: true
           retention-days: 3
@@ -1837,6 +1837,7 @@ jobs:
       CANDIDATE: ${{ github.sha }}
       REQUIRE_PARITY: '1'
       PARITY_SIDE: ${{ matrix.side }}
+      RESEARCH_ARTIFACT: parity-research-${{ matrix.snapshot.base }}-${{ matrix.side == 'candidate' && contains(matrix.snapshot.research_sides, 'candidate') && 'candidate' || 'reference' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -1856,8 +1857,12 @@ jobs:
           save-if: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          name: parity-research-${{ matrix.snapshot.base }}-${{ matrix.side == 'candidate' && contains(matrix.snapshot.research_sides, 'candidate') && 'candidate' || 'reference' }}
-          path: parity-research
+          name: ${{ env.RESEARCH_ARTIFACT }}-1
+          path: parity-research/1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: ${{ env.RESEARCH_ARTIFACT }}-2
+          path: parity-research/2
       - name: Install dependencies
         run: .github/scripts/retry-infra.sh make web.deps
       - name: Install Chromium system dependencies
