@@ -5201,6 +5201,365 @@
           "independence_note": "The roots of tan x = x are classical; the engine solves the discrete cable."
         }
       ]
+    },
+    {
+      "id": "fajfar-2000",
+      "files": [
+        "engine/tests/benchmarks/fajfar_2000.json",
+        "engine/tests/benchmarks/fajfar_2000.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Load factor of every event of the event-to-event pushover (3D plastic analysis of a four-storey, two-bay plane frame with elastic-perfectly plastic member ends) under three lateral patterns, with the hinges each event forms",
+          "unit": "kN",
+          "references": [
+            {
+              "source": "The same frame assembled again (2D Euler-Bernoulli members, a hinge as a rotation degree of freedom of its own) and pushed event by event in standard-library Python (research/benchmarks/fajfar-2000/reference.py)",
+              "location": "research/benchmarks/fajfar-2000/reference-results/reference.json /patterns/paper/events/18/lambda",
+              "value": 426.7710714,
+              "unit": "kN"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-08,
+            "justification": "Both trace the same piecewise-linear history exactly; reference.json keeps ten significant digits, so differences of a few parts in 1e10 remain (observed 2.1e-10).",
+            "evidence": "research/benchmarks/fajfar-2000/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/fajfar_2000.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*lam_err,\\s*(1e\\-8)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py assembles its own stiffness with explicit hinge rotations and dense elimination; the engine runs its production 3D plastic solver.",
+          "exemption": {
+            "kind": "single-reference",
+            "issue": 1481,
+            "reviewed": "Added with the Fajfar (2000) research page",
+            "reason": "The paper's pushover belongs to its own DRAIN-2DX model of a reinforced concrete building, whose reinforcement it does not give; the page's frame is its own, so only an independent model of the same frame can check it."
+          }
+        },
+        {
+          "quantity": "Displacement of every node at every event of the same pushovers, over the roof displacement at the mechanism",
+          "unit": "-",
+          "references": [
+            {
+              "source": "reference.py's event-to-event analysis of the same frame",
+              "location": "research/benchmarks/fajfar-2000/reference-results/reference.json /patterns/paper/events/18/ux/12",
+              "value": 0.2434167946,
+              "unit": "m"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-08,
+            "justification": "Same discrete model on both sides; the residual is round-off and the ten digits of reference.json (observed 2.9e-10).",
+            "evidence": "research/benchmarks/fajfar-2000/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/fajfar_2000.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*u_err,\\s*(1e\\-8)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "Independent assembly and solution in reference.py.",
+          "exemption": {
+            "kind": "single-reference",
+            "issue": 1481,
+            "reviewed": "Added with the Fajfar (2000) research page",
+            "reason": "No published displacement of this frame exists; the paper's Fig. 7 belongs to another model."
+          }
+        },
+        {
+          "quantity": "First-mode period and shape of the frame with horizontal storey masses (3D modal analysis)",
+          "unit": "s",
+          "references": [
+            {
+              "source": "Static condensation onto the horizontal degrees of freedom and Jacobi rotations in reference.py",
+              "location": "research/benchmarks/fajfar-2000/reference-results/reference.json /firstMode/period",
+              "value": 0.7190714705,
+              "unit": "s"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-08,
+            "justification": "Exact condensation and a converged dense eigen solve on both sides (observed 4.3e-11).",
+            "evidence": "research/benchmarks/fajfar-2000/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/fajfar_2000.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*modal_err,\\s*(1e\\-8)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py condenses its own stiffness; the engine solves the full 3D eigenproblem with massless degrees of freedom.",
+          "exemption": {
+            "kind": "single-reference",
+            "issue": 1481,
+            "reviewed": "Added with the Fajfar (2000) research page",
+            "reason": "The paper uses a linear displacement shape for its example; the first-mode shape is the page's alternative pattern."
+          }
+        },
+        {
+          "quantity": "N2 on the engine's pushovers: bilinear idealisation, period T*, ductility demand, target top displacement and floor displacements there, at five levels of the paper's spectrum",
+          "unit": "m",
+          "references": [
+            {
+              "source": "The same steps (Eqs. 1-5 and 13-24 of the paper, equal-area idealisation up to the mechanism) on reference.py's pushover",
+              "location": "research/benchmarks/fajfar-2000/reference-results/reference.json /patterns/paper/n2/2/Dt",
+              "value": 0.2373279481,
+              "unit": "m"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-08,
+            "justification": "Closed-form steps on two pushovers that agree to 3e-10 (observed 3.5e-10).",
+            "evidence": "research/benchmarks/fajfar-2000/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/fajfar_2000.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*n2_err,\\s*(1e\\-8)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py computes the idealisation, the demand and the interpolation along its own pushover.",
+          "exemption": {
+            "kind": "single-reference",
+            "issue": 1481,
+            "reviewed": "Added with the Fajfar (2000) research page",
+            "reason": "The paper prints these quantities for its own building; they are compared in published_comparison.json from the paper's printed capacity."
+          }
+        },
+        {
+          "quantity": "The paper's worked example from its printed data: Gamma, m*, T*, Say and the demand at 0.6, 0.3 and 0.15 g",
+          "unit": "cm",
+          "references": [
+            {
+              "source": "P. Fajfar, \"A nonlinear analysis method for performance based seismic design\", Earthquake Spectra 16(3), 573-592 (2000), doi:10.1193/1.1586128, p. 14: Dt = 23.7 cm at 0.6 g",
+              "location": "research/benchmarks/fajfar-2000/reference-results/paper-data.json /example/printed/levels/0.6/DtCm",
+              "value": 23.7,
+              "unit": "cm"
+            },
+            {
+              "source": "The same chain in reference.py",
+              "location": "research/benchmarks/fajfar-2000/reference-results/reference.json /paper/rows/0.6:DtCm/value",
+              "value": 23.73279478,
+              "unit": "cm"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-08,
+            "justification": "Against reference.py the chain is the same arithmetic; reference.json keeps ten significant digits (observed 3.7e-10). Against the printed values each row of published_comparison.json allows half a unit of the printed digit plus the spread the rounding of the printed F*y and D*y gives.",
+            "evidence": "research/benchmarks/fajfar-2000/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/fajfar_2000.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*chain_err,\\s*(1e\\-8)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "The printed values are the paper's; reference.py repeats the chain without engine code."
+        }
+      ]
+    },
+    {
+      "id": "westergaard-1933",
+      "files": [
+        "engine/tests/benchmarks/westergaard_1933.json",
+        "engine/tests/benchmarks/westergaard_1933.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Displacements of the up-stream face and the crest and the base reactions of a triangular gravity dam (plane-stress slice of three-node shells) under its weight, the hydrostatic pressure, its own inertia and Westergaard's earthquake pressure",
+          "unit": "m",
+          "references": [
+            {
+              "source": "The same slice assembled again (constant-strain membrane with the drilling penalty) and solved by a banded Cholesky factor in standard-library Python (research/benchmarks/westergaard-1933/reference.py)",
+              "location": "research/benchmarks/westergaard-1933/reference-results/reference.json /dam/statics/water/crest/0",
+              "value": 0.1305159255,
+              "unit": "m"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-08,
+            "justification": "Same discrete model on both sides; the residual is round-off and the ten digits of reference.json (observed 2.6e-10).",
+            "evidence": "research/benchmarks/westergaard-1933/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/westergaard_1933.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*static_err,\\s*(1e\\-8)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py assembles and factors its own stiffness; the engine runs its production 3D linear solver.",
+          "exemption": {
+            "kind": "single-reference",
+            "issue": 1481,
+            "reviewed": "Added with the Westergaard (1933) research page",
+            "reason": "No published displacement of this dam exists; the paper computes pressures, not the dam's response."
+          }
+        },
+        {
+          "quantity": "Equilibrium of the dam: base reactions against the applied loads, as forces and as moments about the heel",
+          "unit": "kN",
+          "references": [
+            {
+              "source": "The sum of the applied nodal loads of each case, written by research/benchmarks/westergaard-1933/model.py",
+              "location": "research/benchmarks/westergaard-1933/reference-results/reference.json /dam/statics/gravity/reactions/0/1",
+              "value": 29142.81176,
+              "unit": "kN"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-09,
+            "justification": "Exact statics of a linear solve; round-off only (observed 3.6e-14).",
+            "evidence": "research/benchmarks/westergaard-1933/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/westergaard_1933.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*eq_err,\\s*(1e\\-9)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "The loads are summed from the input; the reactions come from the engine's solve.",
+          "exemption": {
+            "kind": "single-reference",
+            "issue": 1481,
+            "reviewed": "Added with the Westergaard (1933) research page",
+            "reason": "Equilibrium has one reference by nature: the loads themselves."
+          }
+        },
+        {
+          "quantity": "Periods and up-stream face shapes of the three lowest modes of the dam, alone and with Westergaard's body of water (Fig. 3, b = 7/8 sqrt(h y)) lumped on its face",
+          "unit": "s",
+          "references": [
+            {
+              "source": "Subspace iteration with a Rayleigh-Ritz step on reference.py's own stiffness and lumped masses",
+              "location": "research/benchmarks/westergaard-1933/reference-results/reference.json /dam/modes/full/periods/0",
+              "value": 0.7654124588,
+              "unit": "s"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-08,
+            "justification": "Converged eigenpairs of the same discrete model on both sides (observed 8.5e-11).",
+            "evidence": "research/benchmarks/westergaard-1933/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/westergaard_1933.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*modal_err,\\s*(1e\\-8)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py iterates on its own banded factor; the engine runs its production 3D modal solver.",
+          "exemption": {
+            "kind": "single-reference",
+            "issue": 1481,
+            "reviewed": "Added with the Westergaard (1933) research page",
+            "reason": "The paper gives the empty dam's period only by a beam formula, which a plane-stress slice of a squat wedge does not reproduce; the page shows both and compares neither as a check."
+          }
+        },
+        {
+          "quantity": "First period of a slender wedge (base 0.1 times the height) in plane stress, against the paper's beam formula T0 = H² / (2000 B)",
+          "unit": "s",
+          "references": [
+            {
+              "source": "H. M. Westergaard, Water pressures on dams during earthquakes, Trans. ASCE 98 (1933), p. 419: T0 = H² / (2000 B) seconds with H and B in feet, E = 2 000 000 lb/in²",
+              "location": "research/benchmarks/westergaard-1933/reference-results/paper-data.json /printed/beamPeriod",
+              "value": 3.0,
+              "unit": "s"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.02,
+            "justification": "The formula is a beam result with a rounded constant; a plane-stress slice ten times as tall as its base adds a little shear deformation, and six constant-strain triangles across the width stiffen it a little (observed 0.5 %).",
+            "evidence": "research/benchmarks/westergaard-1933/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/westergaard_1933.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*slender_err,\\s*(0\\.02)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "The paper's closed-form estimate against the engine's 3D modal analysis of a plane-stress slice.",
+          "exemption": {
+            "kind": "single-reference",
+            "issue": 1481,
+            "reviewed": "Added with the Westergaard (1933) research page",
+            "reason": "The paper gives this period only by its formula; the check shows that the engine's slice approaches it where a beam model holds, which is why the squat dam of the page differs from it."
+          }
+        },
+        {
+          "quantity": "Shear (ton/ft) and overturning moment (ton·ft/ft) that the base reactions carry under Westergaard's earthquake pressure (h = 600 ft, T = 4/3 s)",
+          "unit": "ton/ft",
+          "references": [
+            {
+              "source": "Eqs. 37 and 39 of the paper summed to 200 000 terms in reference.py",
+              "location": "research/benchmarks/westergaard-1933/reference-results/reference.json /paper/table2/600/4",
+              "value": 658.3023818,
+              "unit": "ton/ft"
+            },
+            {
+              "source": "H. M. Westergaard, Water pressures on dams during earthquakes, Trans. ASCE 98 (1933), Table 2, item 4 (p. 428)",
+              "location": "research/benchmarks/westergaard-1933/reference-results/paper-data.json /printed/table2/items/4/values/2",
+              "value": 658.3,
+              "unit": "ton/ft"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-08,
+            "justification": "The face loads integrate Eq. 31 exactly over each segment with 20 000 terms, whose tail is below 1e-9 of the sums; Eqs. 37 and 39 are summed to 200 000 terms (observed 3.6e-10).",
+            "evidence": "research/benchmarks/westergaard-1933/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/westergaard_1933.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*base_err,\\s*(1e\\-8)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "The engine's reactions against the paper's closed form; the printed value is compared in published_comparison.json at half a unit of its last digit."
+        },
+        {
+          "quantity": "The paper's closed forms (Tables 1 and 2, Eqs. 9, 12, 22, 24, 53 and 54, the pressure at half depth) evaluated in the engine test",
+          "unit": "ton/ft³",
+          "references": [
+            {
+              "source": "The same closed forms in reference.py",
+              "location": "research/benchmarks/westergaard-1933/reference-results/reference.json /paper/table2/600/5",
+              "value": 0.007294520166,
+              "unit": "ton/ft³"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-09,
+            "justification": "Same series in two languages, both summed backwards to 200 000 terms; reference.json keeps ten significant digits (observed 3.4e-10).",
+            "evidence": "research/benchmarks/westergaard-1933/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/westergaard_1933.rs",
+              "pattern": "check\\(\\\"\\\",\\s*\\\"\\\",\\s*closed_err,\\s*(1e\\-9)\\)"
+            }
+          ],
+          "independent_of_derivation": false,
+          "independence_note": "Both sides evaluate the paper's own formulas; the printed values are compared in published_comparison.json.",
+          "exemption": {
+            "kind": "single-reference",
+            "issue": 1481,
+            "reviewed": "Added with the Westergaard (1933) research page",
+            "reason": "A transcription check of the paper's formulas between the two languages; the paper's printed values are the comparison that matters."
+          }
+        }
+      ]
     }
   ]
 }
