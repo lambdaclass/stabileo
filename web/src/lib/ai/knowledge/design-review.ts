@@ -261,7 +261,7 @@ function review(f: Frame, opts: DesignOptions): DesignFinding[] {
   }
   if (opts.seismic) {
     const without = (['x', 'y'] as const).filter((dir) => !f.walls.some((w) => direction(w.a, w.b) === dir));
-    if (without.length) out.push({ kind: 'wallsSeismic', rule: RULES.rcWallsSeismic.id, params: { dir: without.map((d) => d.toUpperCase()).join(' & ') } });
+    if (without.length) out.push({ kind: 'wallsSeismic', rule: RULES.rcWallsSeismic.id, params: { dir: without.map((d) => d.toUpperCase()).join('/') } });
   }
   for (let k = 2; k <= storeys.length; k++) {
     const below = f.walls.filter((w) => w.storey === k - 1);

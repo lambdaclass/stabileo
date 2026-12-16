@@ -44,6 +44,14 @@ describe('design review of a grid building', () => {
     }
   });
 
+  it('the predimensioned building in a seismic zone passes its own review but for the walls it asks for', () => {
+    for (const axes of [[0, 4, 8], [0, 6, 12, 18], [0, 7, 14, 21], [0, 7.5, 15]]) {
+      const s = { ...building({ axesX: axes, axesY: [0, 6, 12], heights: [3, 3, 3] }), seismicZone: 3 as const };
+      const sized = predimensionBuilding(s);
+      expect(reviewBuilding({ ...s, column: sized.column, beam: sized.beam, slabThickness: sized.slabThickness }).map((f) => f.kind), axes.join(',')).toEqual(['wallsSeismic']);
+    }
+  });
+
   it('flags columns below the side that spares a slenderness check, and slender ones', () => {
     const f = reviewBuilding(building({ column: 0.2 }));
     expect(f.map((x) => x.kind)).toEqual(['columnSmall']);
@@ -149,7 +157,7 @@ describe('what the books add to the review', () => {
     const shaking = reviewBuilding({ ...quiet, seismicZone: 3 });
     expect(shaking.map((f) => f.kind)).toEqual(['beamSeismic', 'wallsSeismic']);
     expect(shaking[0]!.params).toMatchObject({ b: 0.25, h: 0.7, span: 7, ratio: 28, index: 78 });
-    expect(shaking[1]!.params).toEqual({ dir: 'X & Y' });
+    expect(shaking[1]!.params).toEqual({ dir: 'X/Y' });
     expect(kinds({ ...quiet, seismicZone: 1 })).toEqual([]);
     expect(reviewBuilding({ ...quiet, beam: { b: 0.2, h: 0.7 }, seismicZone: 2 }).find((f) => f.kind === 'beamNarrow')?.params).toEqual({ b: 0.2, need: 0.25 });
   });

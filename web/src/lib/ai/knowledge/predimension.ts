@@ -97,7 +97,9 @@ export function rcBeam(s: RcSpan): Sized<{ b: number; h: number }> {
   use(RULES.rcBeamWidth, { depthM: h }, out);
   use(RULES.rcBeamMinimum, { spanM: s.spanM }, out);
   if (s.seismic) use(RULES.rcBeamSeismic, { spanM: s.spanM }, out);
-  const b = Math.max(s.seismic ? 0.25 : 0.2, round3(ceilTo(h / 3, 0.05)));
+  // A beam that takes earthquake keeps its span within 25 widths and span × depth within 100 widths squared.
+  const seismicWidth = s.seismic ? Math.max(0.25, s.spanM / 25, Math.sqrt((s.spanM * h) / 100)) : 0.2;
+  const b = round3(ceilTo(Math.max(seismicWidth, h / 3), 0.05));
   return { value: { b, h }, ...out };
 }
 
