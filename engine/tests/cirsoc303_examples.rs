@@ -313,3 +313,30 @@ fn a_continuous_purlin_needs_its_span_ratio_for_the_r_factor() {
     assert_eq!(read(json!({ "kind": "throughFastened", "panelConditions": true, "continuous": true, "spanRatio": 1.1 })), (true, false));
     assert_eq!(read(json!({ "kind": "throughFastened", "panelConditions": true, "continuous": true, "spanRatio": 1.3 })), (false, false));
 }
+
+#[test]
+fn a_channel_is_slender_about_each_axis_with_its_own_length() {
+    let m = member(json!({ "kxLx": 6.0, "kyLy": 2.0, "lbTop": 2.0, "lbBottom": 2.0, "connectionsChecked": true }));
+    let g = m.geometry;
+    let p = g.outline().unwrap().gross(&g);
+    let expected = (6000.0 / p.rx).max(2000.0 / p.ry);
+    let r = run(m.clone(), json!([{ "n": 5.0 }]));
+    close(check(&r, "slendernessCompression").outcome.demand, expected, 1e-9, "kL/r in compression");
+    assert!(expected < 200.0 && check(&r, "slendernessCompression").outcome.pass);
+    let r = run(m, json!([{ "n": -5.0 }]));
+    close(check(&r, "slendernessTension").outcome.demand, expected, 1e-9, "kL/r in tension");
+}
+
+#[test]
+fn valley_screws_need_a_spacing_and_read_their_segment_at_cb_1() {
+    let valleys = |spacing: f64| json!({ "kind": "screwedInValleys", "spacingMm": spacing, "bracingD321": true });
+    let r = run(member(json!({ "topFlange": valleys(0.0), "lbTop": 4.5, "cbTop": 1.136 })), json!([{ "mx": 1.0 }]));
+    let c = check(&r, "flexureXTop");
+    assert_eq!(c.outcome.not_evaluated.as_ref().map(|m| m.key.as_str()), Some("c303.refuse.spacing"));
+    let r = run(member(json!({ "topFlange": valleys(300.0), "lbTop": 4.5, "cbTop": 1.136 })), json!([{ "mx": 1.0 }]));
+    let c = check(&r, "flexureXTop");
+    assert_eq!(c.outcome.clause, "C.3.1.4");
+    let ltb = c.outcome.steps.iter().find(|m| m.key == "c303.ltb.general").expect("the LTB step");
+    assert_eq!(ltb.params["Cb"].as_f64(), Some(1.0));
+    assert_eq!(ltb.params["Lb"].as_f64(), Some(0.6));
+}

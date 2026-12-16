@@ -624,17 +624,24 @@ fn strong_flexure(c: &Ctx, top: bool, st: &mut Steps) -> FlexCap {
 
     let (lb, cb) = if top { (c.m.lb_top, c.m.cb_top) } else { (c.m.lb_bottom, c.m.cb_bottom) };
     let mut lb = lb.unwrap_or_else(|| c.ky_ly());
+    let mut cb = cb.unwrap_or(1.0);
     let mut clause = "C.3.1.2.1";
     if let FlangeRestraint::ScrewedInValleys { spacing_mm, bracing_d321 } = own {
+        if !(*spacing_mm > 0.0) {
+            return FlexCap { design: 0.0, design_yield, clause: "C.3.1.4".into(), refused: Some(msg("refuse.spacing", &[])) };
+        }
         if *bracing_d321 {
-            lb = (2.0 * spacing_mm / 1000.0).min(lb);
+            let between = 2.0 * spacing_mm / 1000.0;
+            if between < lb {
+                lb = between;
+                cb = 1.0;
+            }
             clause = "C.3.1.4";
             st.push("c314.lb", &[("spacing", n(*spacing_mm, 0)), ("Lb", n(lb, 3))]);
         } else {
             st.push("c314.noBracing", &[]);
         }
     }
-    let cb = cb.unwrap_or(1.0);
     if lb <= TINY {
         return FlexCap { design: design_yield, design_yield, clause: "C.3.1.1".into(), refused: None };
     }
@@ -840,9 +847,9 @@ pub fn check_member(input: &Cirsoc303CheckInput) -> Cirsoc303CheckResult {
 
     let section = section_report(&g, m.fy, m.e).ok();
 
-    let r_min = match g.shape {
-        CfShape::C => c.gross.ry.min(c.gross.rx),
-        CfShape::Z => (c.gross.i_min / c.gross.a).sqrt(),
+    let klr = match g.shape {
+        CfShape::C => (c.kx_lx() / c.gross.rx).max(c.ky_ly() / c.gross.ry) * 1000.0,
+        CfShape::Z => c.kx_lx().max(c.ky_ly()) * 1000.0 / (c.gross.i_min / c.gross.a).sqrt(),
     };
 
     // ── C.2 tension ──
@@ -864,8 +871,7 @@ pub fn check_member(input: &Cirsoc303CheckInput) -> Cirsoc303CheckResult {
             outcome("C.2", nu_t, cap, st.0, &[])
         };
         push(&mut checks, "tension", o);
-        let r = c.kx_lx().max(c.ky_ly()) * 1000.0 / r_min;
-        push(&mut checks, "slendernessTension", outcome("C.2(d)", r, 300.0, vec![msg("c2.klr", &[("klr", n(r, 1))])], &[]));
+        push(&mut checks, "slendernessTension", outcome("C.2(d)", klr, 300.0, vec![msg("c2.klr", &[("klr", n(klr, 1))])], &[]));
     }
 
     // ── C.4 compression ──
@@ -879,7 +885,6 @@ pub fn check_member(input: &Cirsoc303CheckInput) -> Cirsoc303CheckResult {
             }
             Err(why) => push(&mut checks, "compression", not_evaluated("C.4", nu_c, why, st.0)),
         }
-        let klr = c.kx_lx().max(c.ky_ly()) * 1000.0 / r_min;
         push(&mut checks, "slendernessCompression", outcome("C.4(c)", klr, 200.0, vec![msg("c4.klr", &[("klr", n(klr, 1))])], &[]));
     }
 
