@@ -4,14 +4,10 @@
  * (`steelSheets.assignProfile`), which solves and checks again: an alternative is a proposal made
  * against one analysis, never shown as verified on another.
  */
-import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
-import { membersFor } from './steel-optimise.svelte';
 import { steelSheets } from './steel-sheets.svelte';
-import { amplifiedNow } from '../steel-sheets/checkers';
-import { sheetDeflections } from '../steel-sheets/deflection';
-import { coldFormedGeometryOf } from '../engine/codes/argentina/cirsoc303';
-import { COLD_FORMED_SIZING_FAMILIES, runSizingOffThread, sizingRequest, type ColdFormedSizingCriteria, type ColdFormedSizingResult, type SizingMemberInput } from '../engine/codes/argentina/cirsoc303-sizing';
+import { coldFormedSizingRequest } from '../steel-sheets/checkers';
+import { COLD_FORMED_SIZING_FAMILIES, runSizingOffThread, type ColdFormedSizingCriteria, type ColdFormedSizingResult } from '../engine/codes/argentina/cirsoc303-sizing';
 import { isEngineError, isEngineUnavailable, engineFailureText } from '../engine/engine-unavailable';
 
 function createColdFormedSizing() {
@@ -41,26 +37,7 @@ function createColdFormedSizing() {
      */
     async run(key: string, ids: readonly number[]): Promise<ColdFormedSizingResult | null> {
       error = null;
-      const live = ids.filter((id) => modelStore.elements.has(id));
-      const own = modelStore.sections.get(modelStore.elements.get(live[0] ?? -1)?.sectionId ?? -1);
-      const geometry = coldFormedGeometryOf(own);
-      if (!geometry || !resultsStore.results3D) { error = { key, message: 'c303.ui.sizing.notReadable' }; return null; }
-      const { members, materialOf } = membersFor(live);
-      if (members.length !== live.length || !members.every((m) => materialOf.has(m.elementId))) { error = { key, message: 'c303.ui.sizing.memberData' }; return null; }
-      const deflections = sheetDeflections(live);
-      const secondOrder = amplifiedNow();
-      const inputs: SizingMemberInput[] = members.map((m) => {
-        const sec = modelStore.sections.get(modelStore.elements.get(m.elementId)?.sectionId ?? -1);
-        const declarations = modelStore.elements.get(m.elementId)?.coldFormed;
-        const deflection = deflections.get(m.elementId);
-        return {
-          elementId: m.elementId, material: materialOf.get(m.elementId)!, lengths: m.lengths as SizingMemberInput['lengths'], demand: m.demand, secondOrder,
-          section: { iy: sec?.iy, iz: sec?.iz },
-          ...(declarations ? { declarations } : {}),
-          ...(deflection ? { deflection } : {}),
-        };
-      });
-      const req = sizingRequest(inputs, criteria, geometry);
+      const req = coldFormedSizingRequest(ids, criteria);
       if ('refusal' in req) { error = { key, message: `c303.ui.sizing.${req.refusal}` }; return null; }
       const basis = { key, results: resultsStore.results3D, sheet: steelSheets.sheet, criteria };
       const run = ++runs;

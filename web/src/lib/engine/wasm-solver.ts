@@ -1948,9 +1948,6 @@ export function checkCirsoc303Member(input: unknown): any {
   return runDesignCheck('CIRSOC 303 member check', wasmCheckCirsoc303Member, input);
 }
 
-export function coldFormedSection(input: unknown): any {
-}
-
 /** Ranked CIRSOC 303-2009 alternatives for a group of cold-formed members via WASM. Throws like `checkCfsMembers`. */
 export function sizeCirsoc303Member(input: unknown): any {
   return runDesignCheck('CIRSOC 303 sizing', wasmSizeCirsoc303Member, input);

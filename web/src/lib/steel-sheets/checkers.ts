@@ -25,7 +25,7 @@ import { activePerCombo3D, stationDemandBasis } from '../store/active-results';
 import { STEEL_SHEET_CODES, type SteelSheetCode } from './codes';
 import { deflectionTrial, sheetDeflections, type MemberDeflection } from './deflection';
 import { coldFormedGeometryOf, cirsoc303Rows, runCirsoc303, type ColdFormedGeometry } from '../engine/codes/argentina/cirsoc303';
-import { COLD_FORMED_SIZING_FAMILIES } from '../engine/codes/argentina/cirsoc303-sizing';
+import { COLD_FORMED_SIZING_FAMILIES, profileOfAlternative, runSizing, sizingRequest, type ColdFormedSizingCriteria, type SizingMemberInput, type SizingRequest } from '../engine/codes/argentina/cirsoc303-sizing';
 
 import { VERDICT_RANK, type MemberVerdict } from './verdict';
 export { VERDICT_RANK, type MemberVerdict };
@@ -234,6 +234,27 @@ export function coldFormedMember(m: OptimiseMember, geometry: ColdFormedGeometry
   return memberOf(m.elementId, rows, held.map((h) => h.key), held);
 }
 
+/** The engine's sizing request for the cold-formed members `ids`, which share one section, read as the sheet reads them. */
+export function coldFormedSizingRequest(ids: readonly number[], criteria: ColdFormedSizingCriteria): SizingRequest | { refusal: 'notReadable' | 'memberData' | 'deflectionUnverified' } {
+  const live = ids.filter((id) => modelStore.elements.has(id));
+  const geometry = coldFormedGeometryOf(modelStore.sections.get(modelStore.elements.get(live[0] ?? -1)?.sectionId ?? -1));
+  if (!geometry || !resultsStore.results3D) return { refusal: 'notReadable' };
+  const { members, materialOf } = membersFor(live);
+  if (members.length !== live.length || !members.every((m) => materialOf.has(m.elementId))) return { refusal: 'memberData' };
+  const deflections = sheetDeflections(live);
+  const secondOrder = amplifiedNow();
+  const inputs: SizingMemberInput[] = members.map((m) => {
+    const declarations = modelStore.elements.get(m.elementId)?.coldFormed;
+    const deflection = deflections.get(m.elementId);
+    return {
+      elementId: m.elementId, material: materialOf.get(m.elementId)!, lengths: m.lengths as SizingMemberInput['lengths'], demand: m.demand, secondOrder,
+      ...(declarations ? { declarations } : {}),
+      ...(deflection ? { deflection } : {}),
+    };
+  });
+  return sizingRequest(inputs, criteria, geometry);
+}
+
 /** A member from the app's own verification (CIRSOC 301-2018, or AISC 360-22 through the same checker). */
 export function steelMember(v: SteelVerification, spec?: SteelSpec): SheetMember {
   const rows = steelCheckRows(v, spec);
@@ -302,36 +323,32 @@ function appChecker(code: SteelSheetCode, spec: SteelSpec): SheetChecker {
       const amplified = amplifiedNow();
       const deflections = sheetDeflections(ids);
       const target = targetOf(criteria);
+      if (COLD_FORMED_SIZING_FAMILIES.includes(family)) {
+        if (spec !== 'cirsoc301-2018') return null;
+        const req = coldFormedSizingRequest(ids, { families: [family, ...COLD_FORMED_SIZING_FAMILIES.filter((f) => f !== family)], rankBy: 'weight', target, maxDepthMm: criteria?.maxDepth, deflection: true });
+        if ('refusal' in req) return null;
+        yield;
+        const passing = runSizing(req).alternatives.filter((a) => a.status === 'passes' && (a.mass ?? 0) >= (criteria?.minWeight ?? 0) - 1e-9);
+        const pick = passing.find((a) => a.family === family) ?? passing[0];
+        const profile = pick ? profileOfAlternative(pick) : undefined;
+        const trial = profile ? memberTrial(profile, members, material, false, spec, amplified, deflections) : null;
+        return profile && trial && trial.ratio <= target && trial.verdict !== 'fail' ? { profile, trial } : null;
+      }
       const head = new Set((worst ?? []).slice(0, SCREEN));
       const few = members.filter((m) => head.has(m.elementId));
-      function* lightestOf(f: ProfileFamily, under = Infinity): Generator<void, { profile: SteelProfile; trial: Trial } | null> {
-        for (const p of searchOrder(f, criteria)) {
-          if (p.weight >= under) return null;
-          if (!fits(p, criteria) || (I_FAMILIES.includes(f) && !mayPassEach(p, members, material))) continue;
-          yield;
-          if (few.length && few.length < members.length) {
-            const quick = memberTrial(p, few, material, true, spec, amplified, deflections);
-            if (!quick || quick.ratio > target || quick.verdict === 'fail') continue;
-          }
-          if (!isColdFormedSection({ name: p.name, profileFamily: p.family })) {
-            const screen = yield* worstRatio(p, members, material, true, spec, amplified, deflections, target);
-            if (screen === null || screen.ratio > target || screen.verdict === 'fail') continue;
-          }
-          const v = yield* worstRatio(p, members, material, false, spec, amplified, deflections, target);
-          if (v !== null && v.ratio <= target && v.verdict !== 'fail') return { profile: p, trial: v };
+      for (const p of searchOrder(family, criteria)) {
+        if (!fits(p, criteria) || (I_FAMILIES.includes(family) && !mayPassEach(p, members, material))) continue;
+        yield;
+        if (few.length && few.length < members.length) {
+          const quick = memberTrial(p, few, material, true, spec, amplified, deflections);
+          if (!quick || quick.ratio > target || quick.verdict === 'fail') continue;
         }
-        return null;
+        const screen = yield* worstRatio(p, members, material, true, spec, amplified, deflections, target);
+        if (screen === null || screen.ratio > target || screen.verdict === 'fail') continue;
+        const v = yield* worstRatio(p, members, material, false, spec, amplified, deflections, target);
+        if (v !== null && v.ratio <= target && v.verdict !== 'fail') return { profile: p, trial: v };
       }
-      const own = yield* lightestOf(family);
-      if (own || !COLD_FORMED_SIZING_FAMILIES.includes(family)) return own;
-      let best: { profile: SteelProfile; trial: Trial } | null = null;
-      let under = Infinity;
-      for (const f of COLD_FORMED_SIZING_FAMILIES) {
-        if (f === family) continue;
-        const found = yield* lightestOf(f, under);
-        if (found && found.profile.weight < under) { best = found; under = found.profile.weight; }
-      }
-      return best;
+      return null;
     },
   };
 }

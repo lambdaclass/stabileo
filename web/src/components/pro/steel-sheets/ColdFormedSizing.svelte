@@ -5,7 +5,7 @@
   import { modelStore } from '../../../lib/store';
   import { steelSheets } from '../../../lib/store/steel-sheets.svelte';
   import { coldFormedSizing } from '../../../lib/store/cold-formed-sizing.svelte';
-  import { coldFormedGeometryOf } from '../../../lib/engine/codes/argentina/cirsoc303';
+  import { checkFamily, coldFormedGeometryOf } from '../../../lib/engine/codes/argentina/cirsoc303';
   import { COLD_FORMED_SIZING_FAMILIES, profileOfAlternative, type SizingAlternative, type SizingRank } from '../../../lib/engine/codes/argentina/cirsoc303-sizing';
   import type { ProfileFamily } from '../../../lib/data/steel-profiles';
 
@@ -20,9 +20,8 @@
   const SHOWN = 10;
   const rows = $derived(result ? (all ? result.alternatives : result.alternatives.slice(0, SHOWN)) : []);
 
-  const checkTitle = (id: string) => (id ? t(`check.c303.${id.replace(/\d+$/, '')}`) : '—');
+  const checkTitle = (id: string) => (id ? t(`check.c303.${checkFamily(id)}`) : '—');
   const ratioText = (a: SizingAlternative) => (a.ratio === undefined ? '—' : a.ratio === null ? '∞' : `${a.ratioIsLowerBound ? '≥ ' : ''}${num(a.ratio, 2)}`);
-  const mm = (v: number | undefined) => (v === undefined || !Number.isFinite(v) ? undefined : v);
 
   function toggleFamily(f: ProfileFamily, on: boolean) {
     const now = new Set(criteria.families);
@@ -70,10 +69,10 @@
       {/each}
     {/if}
     <label>{t('c303.ui.sizing.target')} <input type="number" min="0.1" max="1" step="0.05" value={criteria.target ?? ''} placeholder="1" onchange={(e) => setNumber('target', e.currentTarget.value)} data-testid="cfs-target" /></label>
-    <label>{t('c303.ui.sizing.minDepth')} <span><input type="number" min="0" step="10" value={mm(criteria.minDepthMm) ?? ''} placeholder="—" onchange={(e) => setNumber('minDepthMm', e.currentTarget.value)} /> mm</span></label>
-    <label>{t('c303.ui.sizing.maxDepth')} <span><input type="number" min="0" step="10" value={mm(criteria.maxDepthMm) ?? ''} placeholder="—" onchange={(e) => setNumber('maxDepthMm', e.currentTarget.value)} data-testid="cfs-max-depth" /> mm</span></label>
-    <label>{t('c303.ui.sizing.maxFlange')} <span><input type="number" min="0" step="10" value={mm(criteria.maxFlangeMm) ?? ''} placeholder="—" onchange={(e) => setNumber('maxFlangeMm', e.currentTarget.value)} /> mm</span></label>
-    <label>{t('c303.ui.sizing.minThickness')} <span><input type="number" min="0" step="0.1" value={mm(criteria.minThicknessMm) ?? ''} placeholder="—" onchange={(e) => setNumber('minThicknessMm', e.currentTarget.value)} /> mm</span></label>
+    <label>{t('c303.ui.sizing.minDepth')} <span><input type="number" min="0" step="10" value={criteria.minDepthMm ?? ''} placeholder="—" onchange={(e) => setNumber('minDepthMm', e.currentTarget.value)} /> mm</span></label>
+    <label>{t('c303.ui.sizing.maxDepth')} <span><input type="number" min="0" step="10" value={criteria.maxDepthMm ?? ''} placeholder="—" onchange={(e) => setNumber('maxDepthMm', e.currentTarget.value)} data-testid="cfs-max-depth" /> mm</span></label>
+    <label>{t('c303.ui.sizing.maxFlange')} <span><input type="number" min="0" step="10" value={criteria.maxFlangeMm ?? ''} placeholder="—" onchange={(e) => setNumber('maxFlangeMm', e.currentTarget.value)} /> mm</span></label>
+    <label>{t('c303.ui.sizing.minThickness')} <span><input type="number" min="0" step="0.1" value={criteria.minThicknessMm ?? ''} placeholder="—" onchange={(e) => setNumber('minThicknessMm', e.currentTarget.value)} /> mm</span></label>
     <label class="chk"><input type="checkbox" checked={criteria.deflection ?? false} onchange={(e) => coldFormedSizing.setCriteria({ deflection: e.currentTarget.checked })} data-testid="cfs-deflection" /> {t('c303.ui.sizing.deflection')}</label>
     <button type="button" class="spd-btn" onclick={run} disabled={running || steelSheets.busy || steelSheets.outOfDate || criteria.families.length === 0} data-testid="cfs-run">{running ? t('steelSheet.busy') : t('c303.ui.sizing.run')}</button>
 

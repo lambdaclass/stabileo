@@ -6,7 +6,7 @@
  */
 import type { EngineMessage } from '../../../codes/message';
 import { PROFILE_FAMILIES, familyToShape, type ProfileFamily, type SteelProfile } from '../../../data/steel-profiles';
-import type { MemberDeflection } from '../../../steel-sheets/deflection';
+import { readDeflection, type MemberDeflection } from '../../../steel-sheets/deflection';
 import { sizeCirsoc303Member } from '../../wasm-solver';
 import { EngineCheckError } from '../../engine-unavailable';
 import { certifyCallInWorker, PoolUnavailableError } from '../../solver-pool';
@@ -61,8 +61,6 @@ export interface ColdFormedSizingResult {
 }
 
 export interface SizingMemberInput extends Omit<ColdFormedMemberInput, 'geometry'> {
-  /** The section the member has now: its second moments scale the deflection, m⁴. */
-  section: { iy?: number; iz?: number };
   deflection?: MemberDeflection;
 }
 
@@ -78,26 +76,24 @@ export function sizingCandidates(families: readonly ProfileFamily[]): Array<{ na
   return out;
 }
 
-const read = (v: number, w: number, d: 'localY' | 'localZ' | 'resultant') => (d === 'localY' ? Math.abs(v) : d === 'localZ' ? Math.abs(w) : Math.hypot(v, w));
-
 /**
  * The engine's service deflection of a member, from the sheet's deflection row: the local-z
  * component bends the section about its strong axis (it scales with `iy`, as `deflectionTrial`
  * reads it), the local-y one about the weak axis. Null when the member has no deflection rule or
  * deflects nothing; `unverified` when the row could not be computed.
  */
-export function serviceDeflectionOf(d: MemberDeflection | undefined, section: { iy?: number; iz?: number }): Record<string, unknown> | null | 'unverified' {
+export function serviceDeflectionOf(d: MemberDeflection | undefined): Record<string, unknown> | null | 'unverified' {
   if (!d) return null;
   const b = d.basis;
-  if (!b || !section.iy || !section.iz) return 'unverified';
-  const now = read(b.v, b.w, b.direction);
+  if (!b || !b.iy || !b.iz) return 'unverified';
+  const now = readDeflection(b.v, b.w, b.direction);
   if (!(now > 0) || !(b.ratio > 0)) return null;
   const limitMm = (now / b.ratio) * 1000;
   const strong = b.direction === 'localY' ? 0 : Math.abs(b.w) * 1000;
   const weak = b.direction === 'localZ' ? 0 : Math.abs(b.v) * 1000;
   return {
-    currentMm: strong, referenceIxMm4: section.iy * 1e12, limitMm,
-    weakMm: weak, referenceIyMm4: section.iz * 1e12, resultant: b.direction === 'resultant',
+    currentMm: strong, referenceIxMm4: b.iy * 1e12, limitMm,
+    weakMm: weak, referenceIyMm4: b.iz * 1e12, resultant: b.direction === 'resultant',
   };
 }
 
@@ -110,7 +106,7 @@ export function sizingRequest(members: readonly SizingMemberInput[], criteria: C
     const req = cirsoc303Request({ ...m, geometry: placeholder });
     if (!req) return { refusal: 'memberData' };
     const { geometry: _g, ...member } = req.member;
-    const deflection = criteria.deflection ? serviceDeflectionOf(m.deflection, m.section) : null;
+    const deflection = criteria.deflection ? serviceDeflectionOf(m.deflection) : null;
     if (deflection === 'unverified') return { refusal: 'deflectionUnverified' };
     out.push({ member, demands: req.demands, ...(deflection ? { deflection } : {}) });
   }

@@ -1474,20 +1474,6 @@
         }
       }
     ],
-    "SectionAnswer": [
-      {
-        "origin": "src/postprocess/cold_formed/cirsoc303.rs::SectionAnswer",
-        "shape": {
-          "fields": {
-            "refused": {
-              "ref": "Msg"
-            }
-          },
-          "flatten": [],
-          "kind": "struct"
-        }
-      }
-    ],
     "SizingAlternative": [
       {
         "origin": "src/postprocess/cold_formed/sizing.rs::SizingAlternative",
