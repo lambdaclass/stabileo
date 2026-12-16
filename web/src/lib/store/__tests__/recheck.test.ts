@@ -96,17 +96,12 @@ describe('recheckStore', () => {
       ];
       const sharedIds = [...common, ...lastPair, retained];
       const separateIds = [...common, retained, ...lastPair];
-      const sharedLanding = '10048eec5d40719fe8d256f5477bfe7f91ea734a';
-      const landing = process.env.RETAINED_SPAN_LANDING;
-      if (history === 'checkout') expect([sharedLanding, '108ae8a2d341b368bc41cba8fc5fa70172cfffb9']).toContain(landing);
-      const shared = history === 'shared landing' || (history === 'checkout' && landing === sharedLanding);
+      const versions = [retained, ...lastPair].map(id => registry.changes.find(c => c.id === id)!.resultsVersion);
+      const shared = history === 'shared landing' || (history === 'checkout' && versions[0] === versions[1]);
       const expectNotices = (afterHeadroom = false) => {
         const expected = (ids: string[]) => afterHeadroom ? ids.slice(1) : ids;
         const notices = store.assessment?.changes.map(c => c.id);
-        if (history === 'checkout') {
-          const versions = [retained, ...lastPair].map(id => registry.changes.find(c => c.id === id)!.resultsVersion);
-          expect(versions).toEqual(shared ? [114, 114, 114] : [130, 133, 133]);
-        }
+        if (history === 'checkout') expect(versions).toEqual(shared ? [114, 114, 114] : [130, 133, 133]);
         expect(notices).toEqual(expected(shared ? sharedIds : separateIds));
       };
       expectNotices();
