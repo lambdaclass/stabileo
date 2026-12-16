@@ -141,6 +141,13 @@ function problems(list: Array<{ key: string; params?: Record<string, unknown> }>
   if (list.length) fail(list.map((p) => `${p.key}${p.params ? ` ${JSON.stringify(p.params)}` : ''}`).join('; '));
 }
 
+/** A shape the validators let through can still have a point at infinity (a rise or depth vanishing against the span). */
+function finite<T extends { nodes: ReadonlyArray<{ x: number; y: number }> }>(topology: T): T {
+  const off = topology.nodes.find((n) => ![n.x, n.y, (n as { z?: number }).z ?? 0].every(Number.isFinite));
+  if (off) fail('the geometry these values give has a point at infinity: give a larger span, rise or depth');
+  return topology;
+}
+
 /** A first profile per role, by span and spacing, for the AI to start from and the design to change. */
 export function startingProfiles(generator: GeneratorId, p: { spanM?: number; bayM?: number; heightM?: number }): Record<MemberRole, string> {
   const span = p.spanM ?? 12, bay = p.bayM ?? 6, h = p.heightM ?? 6;
@@ -233,7 +240,7 @@ export function parseShed(input: unknown, opts: ParseOptions = {}): { spec: Gene
   };
   if (params.frames > MAX_SHED_FRAMES) fail(`frames must be at most ${MAX_SHED_FRAMES}`);
   problems(validateShedParams(params) as never);
-  const topology = generateShed(params);
+  const topology = finite(generateShed(params));
   const site = parseSite(o.site);
   const sized = profilesFor(topology, 'shed', o.profiles, { spanM, bayM: params.bayM, heightM: params.clearHeightM }, opts.starting);
   return {
@@ -252,7 +259,7 @@ export function parseTruss(input: unknown, opts: ParseOptions = {}): { spec: Gen
   const spanM = num(o.span_m, 'span_m');
   const params = { ...trussOf(o, spanM), kind: oneOf(o.kind, TRUSS_KINDS, 'kind', 'trapezoidal') };
   problems(validateTrussParams(params) as never);
-  const topology = generateTruss(params);
+  const topology = finite(generateTruss(params));
   const spacingM = num(o.spacing_m, 'spacing_m', 5);
   return {
     topology,
@@ -279,7 +286,7 @@ export function parseFootbridge(input: unknown): { spec: GeneratedSpec; topology
     deck: oneOf(o.deck, ['bottom', 'top'] as const, 'deck', depthM >= THROUGH_MIN_DEPTH_M ? 'bottom' : 'top'),
   };
   problems(validateFootbridge(params) as never);
-  const topology = generateFootbridge(params)!;
+  const topology = finite(generateFootbridge(params)!);
   return {
     topology,
     spec: {
@@ -304,8 +311,9 @@ export function parseStructure(input: unknown): { spec: GeneratedSpec; topology:
     else params[f.key] = num(v, `params.${f.key}`);
   }
   problems(validateStructureParams(kind, params) as never);
-  const topology = generateStructure(kind, params);
-  if (!topology) fail(`the ${kind} parameters make no structure`);
+  const generated = generateStructure(kind, params);
+  if (!generated) fail(`the ${kind} parameters make no structure`);
+  const topology = finite(generated!);
   return {
     topology: topology!,
     spec: { kind: 'generated', generator: kind, params, ...profilesFor(topology!, kind, o.profiles, {}), ...gradeOf(o), deadLoad: null, liveLoad: null },
