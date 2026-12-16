@@ -253,6 +253,12 @@ export const EXPERIMENTS: Experiment[] = [
     code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/westergaard-1933',
   },
   {
+    paperId: 'bazant-zhou-2002', path: '/research/case-studies/bazant-zhou-2002',
+    name: 'Bažant and Zhou (2002): why the World Trade Center towers collapsed, a simple analysis', hook: 'Once the columns of one floor gave way, the upper part of the tower fell one storey onto the rest. Its impact on an elastic lower part, the energy the buckling columns could absorb, the near free fall, and the aircraft’s blow on the tower: the paper’s estimates from its printed inputs, and the fall and the tower on the engine.',
+    thumbnail: 'research-thumbs/bazant-zhou-2002.svg', thumbnailAlt: 'The tower as a cantilever swaying after the aircraft’s impact, from our engine run', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/case-studies/bazant-zhou-2002',
+  },
+  {
     paperId: 'turner-1956', path: '/research/benchmarks/turner-1956',
     name: 'The first finite element', hook: 'Constant-strain triangles converge on a cantilever.',
     thumbnail: 'research-thumbs/turner-1956.svg', thumbnailAlt: 'Cantilever meshed with triangles and coloured by von Mises stress from our run', thumbnailQuery: '',

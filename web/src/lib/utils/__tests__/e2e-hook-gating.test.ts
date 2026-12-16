@@ -117,6 +117,6 @@ describe('E2E hook build-time gating', () => {
 
   it('Playwright builds its preview server with VITE_E2E=1', () => {
     const cfg = readFileSync(resolve(WEB_ROOT, 'playwright.config.ts'), 'utf8');
-    expect(cfg).toContain('VITE_E2E=1 npm run build');
+    expect(cfg).toContain('VITE_E2E=1 npm run build:preview');
   });
 });
