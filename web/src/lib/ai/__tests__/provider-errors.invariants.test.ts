@@ -35,6 +35,9 @@ function thrown(k: string): fc.Arbitrary<unknown> {
   );
 }
 
+/** A key, and something thrown that may quote it. */
+const failure = key.chain((k) => thrown(k).map((err) => [k, err] as const));
+
 function check(out: unknown, k: string) {
   if (out instanceof DOMException) { expect(out.name).toBe('AbortError'); return; }
   expect(out).toBeInstanceOf(AiProviderError);
@@ -48,10 +51,10 @@ function check(out: unknown, k: string) {
 
 describe('a provider failure reaches the person as a known kind, without the key', () => {
   it('through the Anthropic mapping', () => {
-    fc.assert(fc.property(key, fc.integer(), (k) => fc.assert(fc.property(thrown(k), (err) => check(withoutKey(mapAnthropicError(err, k), k), k)), { numRuns: 5, seed: opts.seed })), { numRuns: Math.ceil(opts.numRuns / 5), seed: opts.seed });
+    fc.assert(fc.property(failure, ([k, err]) => check(withoutKey(mapAnthropicError(err, k), k), k)), opts);
   });
 
   it('through the OpenAI and OpenRouter mapping', () => {
-    fc.assert(fc.property(key, fc.integer(), (k) => fc.assert(fc.property(thrown(k), (err) => check(withoutKey(mapOpenAiError(err, k), k), k)), { numRuns: 5, seed: opts.seed })), { numRuns: Math.ceil(opts.numRuns / 5), seed: opts.seed });
+    fc.assert(fc.property(failure, ([k, err]) => check(withoutKey(mapOpenAiError(err, k), k), k)), opts);
   });
 });

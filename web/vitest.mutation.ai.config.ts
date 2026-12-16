@@ -19,6 +19,9 @@ export default mergeConfig(rest, defineConfig({
       'src/lib/ai/knowledge/__tests__/predimension*.test.ts',
       'src/lib/ai/knowledge/__tests__/rules-no-regression.test.ts',
       'src/lib/ai/__tests__/provider-errors.invariants.test.ts',
+      'src/lib/ai/__tests__/provider-kinds.test.ts',
+      'src/lib/ai/__tests__/byo-key-providers.test.ts',
+      'src/lib/ai/__tests__/stream-cut.test.ts',
     ],
   },
 }));
