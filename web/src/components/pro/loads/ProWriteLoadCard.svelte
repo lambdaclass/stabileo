@@ -31,13 +31,14 @@
   import { fmtQ, unitQ } from '../../../lib/store/display-units.svelte';
   import ProShellLoadForm from './ProShellLoadForm.svelte';
   import { loadCardMode } from '../../../lib/store/load-card-mode.svelte';
+  import type { DetailedKind } from '../../../lib/model/loads/load-kinds';
   import { axesStore } from '../../../lib/axes/axes.svelte';
   import { reframeDraft } from '../../../lib/axes/reframe-draft';
   import { along, axesKey, axisName, modelAxisOf, userVec } from '../../../lib/axes/display';
   import { gravityFactorIn, typedFrame } from '../../../lib/axes/typed-frame';
   import type { ShellRef } from '../../../lib/model/loads/shell-load-tools';
 
-  type Kind = 'nodal' | 'displacement' | 'distributed' | 'point' | 'thermal' | 'strain' | 'prestress' | 'surface' | 'hydro' | 'shellPoint' | 'thermalQuad' | 'selfWeight';
+  type Kind = DetailedKind;
   type Group = 'node' | 'member' | 'slab' | 'general';
   const KINDS: Array<{ id: Kind; group: Group }> = [
     { id: 'nodal', group: 'node' }, { id: 'displacement', group: 'node' },
@@ -47,11 +48,12 @@
     // The self-weight is a rule of the case, kept on the model (`analysis.selfWeight`), not loads.
     { id: 'selfWeight', group: 'general' },
   ];
-  let kind = $state<Kind>('nodal');
+  let asked = loadCardMode.takeKind();
+  let kind = $state<Kind>(asked ?? 'nodal');
   const group = $derived(KINDS.find((k) => k.id === kind)!.group);
   // The self-weight goes on members (and, on the whole model or a group, on their shells too).
   const entity = $derived<TargetEntity>(group === 'node' ? 'nodes' : group === 'member' || group === 'general' ? 'members' : 'quads');
-  let target = $state<PickedSpec>({ by: 'selection' });
+  let target = $state<PickedSpec>({ by: untrack(() => kind) === 'selfWeight' ? 'all' : 'selection' });
   let summary = $state<{ text: string; warn: boolean }>({ text: '', warn: false });
   /** Another kind: the self-weight starts on the whole model, the rest on the selection. */
   function pick(k: Kind) {
@@ -62,6 +64,7 @@
   // Opened on a node from the model's context menu: a node's load, on the selection.
   $effect.pre(() => {
     if (drawState.writeSeq > 0) untrack(() => {
+      if (asked) { asked = null; return; }
       target = { by: 'selection' };
       if (entity !== 'nodes') kind = 'nodal';
     });
@@ -270,6 +273,7 @@
 
 <div class="wl" data-testid="write-load-form">
   <!-- What the load is: its case and its kind, a list grouped by what it goes on. -->
+  <button type="button" class="wl-simple" onclick={() => (loadCardMode.detailed = false)} data-testid="wl-simple"><span aria-hidden="true">‹</span>{t('quickLoad.simple')}</button>
   <div class="wl-head">
     <div class="fg-r"><span class="fg-l">{t('pro.writeLoadCase')}</span>
       <select class="fg-wide" bind:value={uiStore.activeLoadCaseId} data-testid="write-load-case">
@@ -406,7 +410,6 @@
   <div class="wl-actions">
     <button type="button" class="wl-add" onclick={add} data-testid="wl-add">{capitalized(tp('pro.addWhat', { what: t('pro.oneLoad') }))}</button>
     <span class="wl-count" class:warn={summary.warn} data-testid="load-target-count">{summary.text}</span>
-    <button type="button" class="wl-simple" onclick={() => (loadCardMode.detailed = false)} data-testid="wl-simple">{t('quickLoad.simple')}</button>
   </div>
 </div>
 
@@ -422,9 +425,12 @@
   .wl-count { font-size: 0.66rem; color: var(--st-text-2); }
   .wl-count.warn { color: var(--st-warn); }
   .wl-simple {
-    margin-left: auto; padding: 0; border: 0; background: none; color: var(--st-interactive);
-    font: inherit; font-size: 0.68rem; cursor: pointer; text-decoration: underline; text-underline-offset: 2px;
+    align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; min-height: 26px; padding: 0 9px 0 6px;
+    border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); background: var(--st-surface-2); color: var(--st-text-2);
+    font: inherit; font-size: 0.7rem; cursor: pointer;
   }
+  .wl-simple:hover { color: var(--st-text); border-color: var(--st-accent); }
+  @media (pointer: coarse) { .wl-simple { min-height: 44px; padding-right: 14px; } }
   /* The sketch stays beside the fields and gives way first (down to 150 px) when the panel is narrow. */
   /*
    * The fields under the case and the kind, set in from them; the sketch always to their right,

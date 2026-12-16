@@ -19684,5 +19684,11 @@ const es: Record<string, string> = {
   "quickLoad.apply": "Aplicar",
   "quickLoad.moreKinds": "Más tipos de carga",
   "quickLoad.simple": "Vista simple",
+  "whatsNew.short": "Volvé a calcular tus proyectos antes de usar resultados anteriores.",
+  "underAudit.title": "En auditoría",
+  "underAudit.close": "Ocultar este aviso hasta reabrir la app",
+  "quickLoad.kind.varying": "Variable o parcial",
+  "quickLoad.kind.moment": "Momento",
+  "quickLoad.options": "Más opciones",
 };
 export default es;

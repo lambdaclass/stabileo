@@ -19247,6 +19247,12 @@ const id: Translations = {
   "quickLoad.apply": "Terapkan",
   "quickLoad.moreKinds": "Jenis beban lainnya",
   "quickLoad.simple": "Tampilan sederhana",
+  "whatsNew.short": "Hitung ulang proyek Anda sebelum memakai hasil sebelumnya.",
+  "underAudit.title": "Sedang diaudit",
+  "underAudit.close": "Sembunyikan pemberitahuan ini sampai aplikasi dibuka lagi",
+  "quickLoad.kind.varying": "Bervariasi atau sebagian",
+  "quickLoad.kind.moment": "Momen",
+  "quickLoad.options": "Opsi lainnya",
 };
 
 export default id;

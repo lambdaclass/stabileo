@@ -19249,6 +19249,12 @@ const ru: Translations = {
   "quickLoad.apply": "Применить",
   "quickLoad.moreKinds": "Другие типы нагрузок",
   "quickLoad.simple": "Простой вид",
+  "whatsNew.short": "Пересчитайте свои проекты, прежде чем использовать прежние результаты.",
+  "underAudit.title": "На проверке",
+  "underAudit.close": "Скрыть это уведомление до следующего открытия приложения",
+  "quickLoad.kind.varying": "Переменная или частичная",
+  "quickLoad.kind.moment": "Момент",
+  "quickLoad.options": "Дополнительно",
 };
 
 export default ru;

@@ -4056,6 +4056,12 @@ const ar: Translations = {
   "quickLoad.apply": "تطبيق",
   "quickLoad.moreKinds": "أنواع أحمال أخرى",
   "quickLoad.simple": "عرض مبسط",
+  "whatsNew.short": "أعد حساب مشاريعك قبل الاعتماد على نتائج سابقة.",
+  "underAudit.title": "قيد التدقيق",
+  "underAudit.close": "إخفاء هذا التنبيه حتى إعادة فتح التطبيق",
+  "quickLoad.kind.varying": "متغير أو جزئي",
+  "quickLoad.kind.moment": "عزم",
+  "quickLoad.options": "خيارات أخرى",
 } as const satisfies Record<string, string>;
 
 export default ar;

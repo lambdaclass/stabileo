@@ -19532,6 +19532,12 @@ const de: Translations = {
   "quickLoad.apply": "Anwenden",
   "quickLoad.moreKinds": "Weitere Lastarten",
   "quickLoad.simple": "Einfache Ansicht",
+  "whatsNew.short": "Berechnen Sie Ihre Projekte neu, bevor Sie frühere Ergebnisse verwenden.",
+  "underAudit.title": "In Prüfung",
+  "underAudit.close": "Hinweis bis zum nächsten Öffnen der App ausblenden",
+  "quickLoad.kind.varying": "Veränderlich oder teilweise",
+  "quickLoad.kind.moment": "Moment",
+  "quickLoad.options": "Weitere Optionen",
 };
 
 export default de;

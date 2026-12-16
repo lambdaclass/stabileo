@@ -19533,6 +19533,12 @@ const tr: Translations = {
   "quickLoad.apply": "Uygula",
   "quickLoad.moreKinds": "Diğer yük tipleri",
   "quickLoad.simple": "Basit görünüm",
+  "whatsNew.short": "Önceki sonuçları kullanmadan önce projelerinizi yeniden çözün.",
+  "underAudit.title": "Denetimde",
+  "underAudit.close": "Uygulama yeniden açılana kadar bu bildirimi gizle",
+  "quickLoad.kind.varying": "Değişken veya kısmi",
+  "quickLoad.kind.moment": "Moment",
+  "quickLoad.options": "Diğer seçenekler",
 };
 
 export default tr;

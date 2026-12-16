@@ -45,8 +45,15 @@ test.describe('@smoke PRO simple load card', () => {
     expect(added).toMatchObject({ type: 'pointOnElement3d', data: { elementId: ids[0], a: 1, px: 4, frame: 'global' } });
 
     await page.getByTestId('ql-detailed').click();
-    await expect(page.getByTestId('wl-kind')).toBeVisible();
+    await expect(page.getByTestId('wl-kind'), 'More options keeps the kind that was picked').toHaveValue('point');
     await page.getByTestId('wl-simple').click();
     await expect(page.getByTestId('quick-load-form')).toBeVisible();
+
+    const more = page.getByTestId('ql-more-kinds');
+    await expect(more).toHaveAttribute('aria-expanded', 'false');
+    await more.click();
+    await expect(page.getByTestId('ql-others').getByRole('button')).toHaveCount(10);
+    await page.getByTestId('ql-open-thermal').click();
+    await expect(page.getByTestId('wl-kind')).toHaveValue('thermal');
   });
 });

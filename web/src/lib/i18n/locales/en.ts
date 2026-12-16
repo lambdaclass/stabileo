@@ -19695,5 +19695,11 @@ const en: Record<string, string> = {
   "quickLoad.apply": "Apply",
   "quickLoad.moreKinds": "More load types",
   "quickLoad.simple": "Simple view",
+  "whatsNew.short": "Re-run your projects before relying on earlier results.",
+  "underAudit.title": "Under audit",
+  "underAudit.close": "Hide this notice until the app is reopened",
+  "quickLoad.kind.varying": "Varying or partial",
+  "quickLoad.kind.moment": "Moment",
+  "quickLoad.options": "More options",
 };
 export default en;

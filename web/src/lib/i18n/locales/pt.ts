@@ -19337,5 +19337,11 @@ const pt: Translations = {
   "quickLoad.apply": "Aplicar",
   "quickLoad.moreKinds": "Mais tipos de carga",
   "quickLoad.simple": "Vista simples",
+  "whatsNew.short": "Recalcule seus projetos antes de usar resultados anteriores.",
+  "underAudit.title": "Em auditoria",
+  "underAudit.close": "Ocultar este aviso até reabrir o app",
+  "quickLoad.kind.varying": "Variável ou parcial",
+  "quickLoad.kind.moment": "Momento",
+  "quickLoad.options": "Mais opções",
 };
 export default pt;

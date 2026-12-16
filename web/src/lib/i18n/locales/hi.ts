@@ -4070,5 +4070,11 @@ const hi: Translations = {
   "quickLoad.apply": "लागू करें",
   "quickLoad.moreKinds": "अन्य भार प्रकार",
   "quickLoad.simple": "सरल दृश्य",
+  "whatsNew.short": "पिछले परिणामों का उपयोग करने से पहले अपने प्रोजेक्ट फिर से हल करें।",
+  "underAudit.title": "जाँच जारी",
+  "underAudit.close": "ऐप दोबारा खोलने तक यह सूचना छिपाएँ",
+  "quickLoad.kind.varying": "परिवर्ती या आंशिक",
+  "quickLoad.kind.moment": "आघूर्ण",
+  "quickLoad.options": "और विकल्प",
 };
 export default hi;

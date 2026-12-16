@@ -23,6 +23,9 @@
   import LoadTargetPicker, { type PickedSpec } from './LoadTargetPicker.svelte';
   import QuantityInput from './QuantityInput.svelte';
   import { loadCardMode } from '../../../lib/store/load-card-mode.svelte';
+  import { DETAILED_OF, MORE_LOAD_KINDS } from '../../../lib/model/loads/load-kinds';
+  import Icon from '../../ribbon/Icon.svelte';
+  import LoadKindGlyph from './LoadKindGlyph.svelte';
 
   const KINDS: QuickKind[] = ['uniform', 'point', 'node', 'area'];
   const DIRS: QuickDir[] = ['gravity', 'X', 'Y', 'Z'];
@@ -38,6 +41,7 @@
     if (!chosen && (uiStore.selectedNodes.size || uiStore.selectedElements.size || uiStore.selectedShells.size)) untrack(() => { if (kind !== next) kind = next; });
   });
 
+  let moreOpen = $state(false);
   let dir = $state<QuickDir>('gravity');
   let value = $state<number | null>(null);
   let at = $state<number | null>(null);
@@ -95,34 +99,26 @@
   });
 </script>
 
-{#snippet glyph(k: QuickKind)}
-  <svg viewBox="0 0 32 20" width="32" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
-    {#if k === 'uniform'}
-      <path d="M3 16h26" stroke-width="2" />
-      {#each [6, 12, 18, 24] as x (x)}<path d="M{x} 3v9m-2.2-2.6L{x} 12l2.2-2.6" />{/each}
-      <path d="M3 3h26" />
-    {:else if k === 'point'}
-      <path d="M3 16h26" stroke-width="2" />
-      <path d="M16 2v11m-2.6-3L16 13l2.6-3" />
-    {:else if k === 'node'}
-      <path d="M4 16h24" stroke-width="2" />
-      <circle cx="16" cy="16" r="2.4" fill="currentColor" stroke="none" />
-      <path d="M16 2v9m-2.6-3L16 11l2.6-3" />
-    {:else}
-      <path d="M2 17l6-6h22l-6 6z" />
-      {#each [9, 16, 23] as x (x)}<path d="M{x} 1v8m-2-2.4L{x} 9l2-2.4" />{/each}
-    {/if}
-  </svg>
-{/snippet}
-
 <div class="ql" data-testid="quick-load-form">
   <div class="ql-kinds" role="radiogroup" aria-label={t('quickLoad.kind')}>
     {#each KINDS as k (k)}
       <button type="button" class="ql-kind" class:on={kind === k} role="radio" aria-checked={kind === k} onclick={() => pick(k)} data-testid="ql-kind-{k}">
-        {@render glyph(k)}<span>{t(`quickLoad.kind.${k}`)}</span>
+        <LoadKindGlyph kind={k} /><span>{t(`quickLoad.kind.${k}`)}</span>
       </button>
     {/each}
   </div>
+  <button type="button" class="ql-more" class:open={moreOpen} aria-expanded={moreOpen} onclick={() => (moreOpen = !moreOpen)} data-testid="ql-more-kinds">
+    <span class="ql-more-label">{t('quickLoad.moreKinds')}</span>
+    {#if !moreOpen}<span class="ql-more-glyphs">{#each MORE_LOAD_KINDS.slice(0, 5) as k (k.glyph)}<LoadKindGlyph kind={k.glyph} width={24} />{/each}</span>{/if}
+    <span class="ql-chev" aria-hidden="true"></span>
+  </button>
+  {#if moreOpen}
+    <div class="ql-kinds ql-others" role="group" aria-label={t('quickLoad.moreKinds')} data-testid="ql-others">
+      {#each MORE_LOAD_KINDS as k (k.glyph)}
+        <button type="button" class="ql-kind" onclick={() => loadCardMode.open(k.opens)} data-testid="ql-open-{k.glyph}"><LoadKindGlyph kind={k.glyph} /><span>{t(k.label)}</span></button>
+      {/each}
+    </div>
+  {/if}
 
   <div class="ql-grid">
     <span class="ql-l">{t('pro.writeLoadCase')}</span>
@@ -162,7 +158,7 @@
   <div class="ql-actions">
     <button type="button" class="ql-add" onclick={add} data-testid="ql-add">{t('quickLoad.apply')}</button>
     <span class="ql-count" class:warn={summary.warn} data-testid="load-target-count">{summary.text}</span>
-    <button type="button" class="ql-more" onclick={() => (loadCardMode.detailed = true)} data-testid="ql-detailed">{t('quickLoad.moreKinds')}</button>
+    <button type="button" class="ql-options" onclick={() => loadCardMode.open(DETAILED_OF[kind])} data-testid="ql-detailed"><Icon name="advanced" size={14} />{t('quickLoad.options')}</button>
   </div>
 </div>
 
@@ -206,12 +202,27 @@
   }
   .ql-count { font-size: 0.68rem; color: var(--st-text-2); }
   .ql-count.warn { color: var(--st-warn); }
-  .ql-more {
-    margin-left: auto; padding: 0; border: 0; background: none; color: var(--st-interactive);
-    font: inherit; font-size: 0.68rem; cursor: pointer; text-decoration: underline; text-underline-offset: 2px;
+  .ql-options {
+    margin-left: auto; display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 0 9px;
+    border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); background: none; color: var(--st-text-2);
+    font: inherit; font-size: 0.7rem; cursor: pointer;
   }
+  .ql-options:hover, .ql-more:hover { color: var(--st-text); border-color: var(--st-accent); }
+  .ql-more {
+    display: flex; align-items: center; gap: 7px; width: 100%; min-height: 34px; margin-top: -4px; padding: 0 10px; box-sizing: border-box;
+    border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); background: var(--st-surface-2); color: var(--st-text-2);
+    font: inherit; font-size: 0.72rem; text-align: left; cursor: pointer;
+  }
+  .ql-more.open { color: var(--st-text); }
+  .ql-more-label { flex: 1; min-width: 0; }
+  .ql-more-glyphs { display: inline-flex; gap: 8px; color: var(--st-text-3); overflow: hidden; }
+  .ql-more:hover .ql-more-glyphs { color: var(--st-accent); }
+  .ql-chev { flex: none; width: 6px; height: 6px; margin: -3px 3px 0 4px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+  .ql-more.open .ql-chev { margin-top: 3px; transform: rotate(225deg); }
+  .ql-others { grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); margin-top: -4px; }
   @media (pointer: coarse) {
     .ql-kind { padding: 10px 4px 8px; }
+    .ql-more, .ql-options { min-height: 44px; }
     .ql-dirs button { padding: 7px 12px; }
     .ql-value :global(.ql-in) { padding: 6px 8px; font-size: 0.9rem; }
   }

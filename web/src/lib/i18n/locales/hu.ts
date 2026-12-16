@@ -19248,6 +19248,12 @@ const hu: Translations = {
   "quickLoad.apply": "Alkalmaz",
   "quickLoad.moreKinds": "További tehertípusok",
   "quickLoad.simple": "Egyszerű nézet",
+  "whatsNew.short": "Számítsa újra projektjeit, mielőtt korábbi eredményekre támaszkodna.",
+  "underAudit.title": "Ellenőrzés alatt",
+  "underAudit.close": "Értesítés elrejtése az alkalmazás újranyitásáig",
+  "quickLoad.kind.varying": "Változó vagy részleges",
+  "quickLoad.kind.moment": "Nyomaték",
+  "quickLoad.options": "További beállítások",
 };
 
 export default hu;

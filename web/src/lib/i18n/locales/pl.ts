@@ -19247,6 +19247,12 @@ const pl: Translations = {
   "quickLoad.apply": "Zastosuj",
   "quickLoad.moreKinds": "Więcej rodzajów obciążeń",
   "quickLoad.simple": "Widok prosty",
+  "whatsNew.short": "Przelicz ponownie swoje projekty, zanim użyjesz wcześniejszych wyników.",
+  "underAudit.title": "W trakcie audytu",
+  "underAudit.close": "Ukryj to powiadomienie do ponownego otwarcia aplikacji",
+  "quickLoad.kind.varying": "Zmienne lub częściowe",
+  "quickLoad.kind.moment": "Moment",
+  "quickLoad.options": "Więcej opcji",
 };
 
 export default pl;

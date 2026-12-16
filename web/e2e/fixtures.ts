@@ -990,6 +990,9 @@ export async function ribbonCmd(page: Page, id: string): Promise<void> {
 export async function detailedLoadCard(page: Page): Promise<void> {
   await expect(page.getByTestId('write-load-card')).toBeVisible();
   const more = page.getByTestId('ql-detailed');
-  if (await more.isVisible()) await more.click();
+  if (await more.isVisible()) {
+    await more.click();
+    await page.getByTestId('wl-kind').selectOption('nodal');
+  }
   await expect(page.getByTestId('wl-kind')).toBeVisible();
 }

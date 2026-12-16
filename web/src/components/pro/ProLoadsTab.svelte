@@ -220,11 +220,11 @@
   </div>
 
   {#if loadSection === 'floor'}
-    <div class="pro-section-content"><ProFloorLoadSection /></div>
+    <div class="pro-section-content inset"><ProFloorLoadSection /></div>
   {/if}
 
   {#if loadSection === 'dynamics'}
-    <div class="pro-section-content" data-testid="loads-dynamics">
+    <div class="pro-section-content inset" data-testid="loads-dynamics">
       <MassSourcePanel report={proAnalyses.massReport} />
       <ProUserSpectra />
     </div>
@@ -357,6 +357,7 @@
   /* Load Cases */
   .pro-cases-section { border-bottom: 1px solid var(--st-surface-3); padding: 6px 10px; }
   .pro-section-content { padding: 6px 0 2px; }
+  .pro-section-content.inset { padding: 6px 10px; }
 
   /* Combinations */
   .pro-combos-section { border-bottom: 1px solid var(--st-surface-3); padding: 6px 10px; }

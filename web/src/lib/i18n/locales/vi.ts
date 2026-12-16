@@ -19247,6 +19247,12 @@ const vi: Translations = {
   "quickLoad.apply": "Áp dụng",
   "quickLoad.moreKinds": "Các loại tải khác",
   "quickLoad.simple": "Chế độ đơn giản",
+  "whatsNew.short": "Hãy tính lại các dự án trước khi dùng kết quả cũ.",
+  "underAudit.title": "Đang rà soát",
+  "underAudit.close": "Ẩn thông báo này cho đến khi mở lại ứng dụng",
+  "quickLoad.kind.varying": "Thay đổi hoặc một phần",
+  "quickLoad.kind.moment": "Mô men",
+  "quickLoad.options": "Tùy chọn khác",
 };
 
 export default vi;

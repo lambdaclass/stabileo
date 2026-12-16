@@ -19250,6 +19250,12 @@ const nl: Translations = {
   "quickLoad.apply": "Toepassen",
   "quickLoad.moreKinds": "Meer belastingtypen",
   "quickLoad.simple": "Eenvoudige weergave",
+  "whatsNew.short": "Reken uw projecten opnieuw door voordat u eerdere resultaten gebruikt.",
+  "underAudit.title": "In controle",
+  "underAudit.close": "Deze melding verbergen tot de app opnieuw wordt geopend",
+  "quickLoad.kind.varying": "Variabel of gedeeltelijk",
+  "quickLoad.kind.moment": "Moment",
+  "quickLoad.options": "Meer opties",
 };
 
 export default nl;

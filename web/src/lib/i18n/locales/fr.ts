@@ -19532,6 +19532,12 @@ const fr: Translations = {
   "quickLoad.apply": "Appliquer",
   "quickLoad.moreKinds": "Autres types de charge",
   "quickLoad.simple": "Vue simple",
+  "whatsNew.short": "Relancez le calcul de vos projets avant d'utiliser des résultats antérieurs.",
+  "underAudit.title": "En cours d'audit",
+  "underAudit.close": "Masquer cet avis jusqu'à la réouverture de l'application",
+  "quickLoad.kind.varying": "Variable ou partielle",
+  "quickLoad.kind.moment": "Moment",
+  "quickLoad.options": "Plus d'options",
 };
 
 export default fr;

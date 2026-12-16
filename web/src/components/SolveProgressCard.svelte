@@ -7,7 +7,10 @@
   import { fullScreenWorkspace } from '../lib/store/fullscreen-workspace.svelte';
 
   const AUTO_CLOSE_MS = 6000;
+  const AUTO_CLOSE_WITH_NOTICES_MS = 12000;
   const p = $derived(solveProgress.now);
+  let held = $state(false);
+  $effect(() => { if (!p) held = false; });
   let tick = $state(performance.now());
   $effect.pre(() => { void p; tick = performance.now(); });
   $effect(() => {
@@ -16,8 +19,8 @@
     return () => clearInterval(id);
   });
   $effect(() => {
-    if (!p || p.phase !== 'done' || p.warnings > 0) return;
-    const id = setTimeout(() => solveProgress.dismiss(), AUTO_CLOSE_MS);
+    if (!p || p.phase !== 'done' || held) return;
+    const id = setTimeout(() => solveProgress.dismiss(), p.warnings > 0 ? AUTO_CLOSE_WITH_NOTICES_MS : AUTO_CLOSE_MS);
     return () => clearTimeout(id);
   });
   const secs = (ms: number) => (ms / 1000).toLocaleString(i18n.locale, { maximumFractionDigits: 1, minimumFractionDigits: 1 });
@@ -33,12 +36,14 @@
 </script>
 
 {#if p}
-  <div class="spc" class:ok={p.phase === 'done'} class:bad={p.phase === 'failed'} class:compact role="status" aria-live="polite" data-testid="solve-progress" data-phase={p.phase} data-compact={compact}>
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <div class="spc" class:ok={p.phase === 'done'} class:bad={p.phase === 'failed'} class:compact role="status" aria-live="polite" data-testid="solve-progress" data-phase={p.phase} data-compact={compact}
+    onpointerenter={() => (held = true)} onpointerleave={() => (held = false)} onfocusin={() => (held = true)} onfocusout={() => (held = false)}>
     <div class="spc-head">
       <strong>{t(`solveProgress.phase.${p.phase}`)}</strong>
       <span class="spc-time" aria-hidden="true" data-testid="solve-progress-elapsed">{secs(elapsed)} s</span>
-      {#if compactLine && ended}
-        <button type="button" class="spc-btn spc-primary" onclick={() => solveProgress.dismiss()} data-testid="solve-progress-done">{t('solveProgress.done')}</button>
+      {#if ended}
+        <button type="button" class="spc-close" onclick={() => solveProgress.dismiss()} aria-label={t('solveProgress.done')} title={t('solveProgress.done')} data-testid="solve-progress-done">×</button>
       {/if}
     </div>
     {#if compactLine}
@@ -58,13 +63,11 @@
       {/if}
     {:else}
       {#if p.phase === 'failed' && p.error}<p class="spc-error" data-testid="solve-progress-error">{p.error}</p>{/if}
+      {#if p.phase === 'done' && p.summary}<p class="spc-sub" data-testid="solve-progress-summary">{p.summary}</p>{/if}
       {#if p.warnings > 0}<p class="spc-sub" data-testid="solve-progress-warnings">{noticesToReview(p.warnings, canDiagnose)}</p>{/if}
-      <div class="spc-actions">
-        {#if canDiagnose && (p.warnings > 0 || p.phase === 'failed')}
-          <button type="button" class="spc-btn" onclick={diagnose} data-testid="solve-progress-diagnostics">{t('solveProgress.diagnostics')}</button>
-        {/if}
-        <button type="button" class="spc-btn spc-primary" onclick={() => solveProgress.dismiss()} data-testid="solve-progress-done">{t('solveProgress.done')}</button>
-      </div>
+      {#if canDiagnose && (p.warnings > 0 || p.phase === 'failed')}
+        <div class="spc-actions"><button type="button" class="spc-btn" onclick={diagnose} data-testid="solve-progress-diagnostics">{t('solveProgress.diagnostics')}</button></div>
+      {/if}
     {/if}
   </div>
 {/if}
@@ -74,13 +77,12 @@
   @media (min-width: 641px) {
     :global(body:has([aria-modal="true"]) [data-testid="solve-progress"][data-phase="done"]) { pointer-events: none; }
   }
-  .spc { pointer-events: auto; display: flex; flex-direction: column; gap: 5px; min-width: 260px; max-width: 360px; padding: 0.6rem 1rem; border-radius: 6px; background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-left: 3px solid var(--st-accent); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4); font-size: 0.8rem; color: var(--st-text); }
+  .spc { pointer-events: auto; display: flex; flex-direction: column; gap: 5px; box-sizing: border-box; padding: 0.55rem 0.75rem; border-radius: var(--st-radius); background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-left: 3px solid var(--st-accent); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4); font-size: 0.8rem; color: var(--st-text); }
   .spc.ok { border-left-color: var(--st-ok); }
   .spc.compact { min-width: 0; padding: 0.35rem 0.7rem; gap: 3px; }
-  .spc.compact .spc-head { align-items: center; }
   .spc.bad { border-left-color: var(--st-danger); }
-  .spc-head { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
-  .spc-head strong { font-weight: 600; }
+  .spc-head { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+  .spc-head strong { flex: 1; font-weight: 600; }
   .spc-time { font-family: var(--st-mono); font-size: 0.72rem; color: var(--st-text-3); }
   .spc-sub { font-size: 0.72rem; color: var(--st-text-2); margin: 0; }
   .spc-error { font-size: 0.74rem; color: var(--st-danger); margin: 0; line-height: 1.35; }
@@ -90,5 +92,11 @@
   progress::-moz-progress-bar { background: var(--st-accent); border-radius: 3px; }
   .spc-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 2px; }
   .spc-btn { font-size: 0.74rem; padding: 3px 10px; border-radius: 4px; border: 1px solid var(--st-hair-strong); background: var(--st-surface-2); color: var(--st-text); cursor: pointer; }
-  .spc-primary { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
+  .spc-btn:hover { background: var(--st-surface-3); }
+  .spc-close { flex: none; width: 24px; height: 24px; margin: -4px -6px -4px 0; padding: 0; border: none; background: none; color: var(--st-text-3); font-size: 1.1rem; line-height: 1; cursor: pointer; }
+  .spc-close:hover { color: var(--st-text); }
+  @media (pointer: coarse) {
+    .spc-btn { min-height: 44px; padding: 0 14px; }
+    .spc-close { width: 44px; height: 44px; margin: -10px -12px -10px 0; }
+  }
 </style>

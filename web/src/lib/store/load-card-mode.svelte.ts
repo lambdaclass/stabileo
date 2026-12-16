@@ -1,3 +1,5 @@
+import type { DetailedKind } from '../model/loads/load-kinds';
+
 const KEY = 'stabileo-load-card';
 
 function saved(): 'simple' | 'detailed' {
@@ -9,6 +11,7 @@ function saved(): 'simple' | 'detailed' {
 }
 
 let mode = $state<'simple' | 'detailed'>(saved());
+let asked: DetailedKind | null = null;
 
 /** Which "Add load" card opens: the simple one or every kind of load. Remembered on this device. */
 export const loadCardMode = {
@@ -17,4 +20,8 @@ export const loadCardMode = {
     mode = v ? 'detailed' : 'simple';
     try { globalThis.localStorage?.setItem(KEY, mode); } catch { /* private mode */ }
   },
+  /** Opens the detailed card on this kind of load. */
+  open(kind: DetailedKind): void { asked = kind; this.detailed = true; },
+  /** The kind `open` asked for, once. */
+  takeKind(): DetailedKind | null { const k = asked; asked = null; return k; },
 };

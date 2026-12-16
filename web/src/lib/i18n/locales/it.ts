@@ -19248,6 +19248,12 @@ const it: Translations = {
   "quickLoad.apply": "Applica",
   "quickLoad.moreKinds": "Altri tipi di carico",
   "quickLoad.simple": "Vista semplice",
+  "whatsNew.short": "Ricalcola i tuoi progetti prima di usare risultati precedenti.",
+  "underAudit.title": "In revisione",
+  "underAudit.close": "Nascondi questo avviso fino alla riapertura dell'app",
+  "quickLoad.kind.varying": "Variabile o parziale",
+  "quickLoad.kind.moment": "Momento",
+  "quickLoad.options": "Altre opzioni",
 };
 
 export default it;

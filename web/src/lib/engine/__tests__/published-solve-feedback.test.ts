@@ -38,7 +38,11 @@ it.each(['2d', 'pro'] as const)('known wrong result: #1928 the published %s solv
   modelStore.addSupport(a, 'fixed');
   const outcome = await runGlobalSolve();
   expect(outcome.ok).toBe(true);
-  expect(uiStore.toasts.some(toast => toast.type === 'success')).toBe(true);
+  const toasts = uiStore.toasts.filter(toast => toast.type === 'success');
+  if (unifiedPlates()) {
+    expect(solveProgress.now).toMatchObject({ phase: 'done', summary: expect.stringMatching(/\b1 \S+, 1 \S+/) });
+    expect(toasts, 'the card says it, once').toHaveLength(0);
+  } else expect(toasts).toHaveLength(1);
 });
 
 it.runIf(unifiedPlates()).each(['2d', 'pro'] as const)('with unified plates the %s solve refuses an empty model on the solve card, the error said once', async mode => {

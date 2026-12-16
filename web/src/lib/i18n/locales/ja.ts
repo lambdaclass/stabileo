@@ -19247,6 +19247,12 @@ const ja: Translations = {
   "quickLoad.apply": "適用",
   "quickLoad.moreKinds": "その他の荷重",
   "quickLoad.simple": "シンプル表示",
+  "whatsNew.short": "以前の結果を使う前に、プロジェクトを再計算してください。",
+  "underAudit.title": "監査中",
+  "underAudit.close": "アプリを再度開くまでこの通知を隠す",
+  "quickLoad.kind.varying": "変化・部分",
+  "quickLoad.kind.moment": "モーメント",
+  "quickLoad.options": "その他のオプション",
 };
 
 export default ja;

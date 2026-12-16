@@ -19247,6 +19247,12 @@ const ko: Translations = {
   "quickLoad.apply": "적용",
   "quickLoad.moreKinds": "다른 하중 종류",
   "quickLoad.simple": "간단히 보기",
+  "whatsNew.short": "이전 결과를 사용하기 전에 프로젝트를 다시 해석하세요.",
+  "underAudit.title": "검토 중",
+  "underAudit.close": "앱을 다시 열 때까지 이 알림 숨기기",
+  "quickLoad.kind.varying": "변화 또는 부분",
+  "quickLoad.kind.moment": "모멘트",
+  "quickLoad.options": "추가 옵션",
 };
 
 export default ko;

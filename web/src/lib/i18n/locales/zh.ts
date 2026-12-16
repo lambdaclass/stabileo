@@ -19272,6 +19272,12 @@ const zh: Translations = {
   "quickLoad.apply": "应用",
   "quickLoad.moreKinds": "更多荷载类型",
   "quickLoad.simple": "简洁视图",
+  "whatsNew.short": "使用以前的结果之前，请重新计算您的项目。",
+  "underAudit.title": "审查中",
+  "underAudit.close": "隐藏此提示，直到重新打开应用",
+  "quickLoad.kind.varying": "变化或局部",
+  "quickLoad.kind.moment": "弯矩",
+  "quickLoad.options": "更多选项",
 };
 
 export default zh;

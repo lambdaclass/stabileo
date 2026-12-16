@@ -17,6 +17,7 @@ export interface SolveProgress {
   doneAt?: number;
   endedAt?: number;
   error?: string;
+  summary?: string;
   warnings: number;
 }
 
@@ -36,10 +37,10 @@ export const solveProgress = {
     if (!now || now.phase === 'done' || now.phase === 'failed') return;
     progress.now = { ...now, phase, done, total, ...(phase === 'cases' && now.phase !== 'cases' ? { casesAt: at } : {}), ...(phase === 'cases' && done !== now.done ? { doneAt: at } : {}) };
   },
-  finish(outcome: { ok: true; warnings: number } | { ok: false; error: string; warnings: number }, at = performance.now()): void {
+  finish(outcome: { ok: true; warnings: number; summary?: string } | { ok: false; error: string; warnings: number }, at = performance.now()): void {
     const now = progress.now;
     if (!now) return;
-    progress.now = { ...now, phase: outcome.ok ? 'done' : 'failed', endedAt: at, warnings: outcome.warnings, ...(outcome.ok ? {} : { error: outcome.error }) };
+    progress.now = { ...now, phase: outcome.ok ? 'done' : 'failed', endedAt: at, warnings: outcome.warnings, ...(outcome.ok ? { summary: outcome.summary } : { error: outcome.error }) };
   },
   dismiss(): void { progress.now = null; },
 };
