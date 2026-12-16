@@ -1,3 +1,4 @@
+import { t, tp } from '../../i18n';
 import { generatedSummary, parseShed, parseTruss, type GeneratedSpec } from '../capabilities/parametric';
 import type { CompareSpec } from '../capabilities/compare';
 import type { OptionResult } from '../../review/compare-run';
@@ -85,9 +86,9 @@ function fromRules(b: KnowledgeBrief, spacing: number): Alternative[] {
   const web = (b.suctionKnM2 ?? 0) >= 1.2 ? 'warren' : 'pratt';
   const name = TYP_LABEL[web]!;
   const shapes: Array<{ label: string; truss: Record<string, unknown>; kind: 'flat' | 'pitched' | 'rolled'; depthM?: number }> = [
-    { label: `${name}, trapezoidal`, truss: { kind: 'trapezoidal', web }, kind: 'pitched', depthM: Math.max(0.4, b.spanM / 20) + b.spanM / 10 },
-    { label: `${name}, flat L/${Math.round(b.spanM / flat.value.depthM)}`, truss: { kind: 'pratt', web, depth_m: flat.value.depthM, panels_per_half: flat.value.panels / 2 }, kind: 'flat', depthM: flat.value.depthM },
-    ...(b.kind === 'shed' && b.spanM <= PORTAL_MAX_SPAN_M ? [{ label: 'Solid-web portal', truss: { kind: 'rolledPortal' }, kind: 'rolled' as const }] : []),
+    { label: tp('knowledge.alt.trapezoidal', { web: name }), truss: { kind: 'trapezoidal', web }, kind: 'pitched', depthM: Math.max(0.4, b.spanM / 20) + b.spanM / 10 },
+    { label: tp('knowledge.alt.flat', { web: name, ratio: Math.round(b.spanM / flat.value.depthM) }), truss: { kind: 'pratt', web, depth_m: flat.value.depthM, panels_per_half: flat.value.panels / 2 }, kind: 'flat', depthM: flat.value.depthM },
+    ...(b.kind === 'shed' && b.spanM <= PORTAL_MAX_SPAN_M ? [{ label: t('knowledge.alt.portal'), truss: { kind: 'rolledPortal' }, kind: 'rolled' as const }] : []),
   ];
   return shapes.slice(0, MAX_ALTERNATIVES).map((s) => {
     const sized = roofProfiles(c, { truss: s.kind, ...(s.depthM ? { depthM: s.depthM } : {}) });
@@ -100,7 +101,7 @@ function fromRules(b: KnowledgeBrief, spacing: number): Alternative[] {
 function usualDepth(b: KnowledgeBrief, spacing: number, web: string): Alternative {
   const c = { spanM: b.spanM, bayM: spacing, heightM: b.clearHeightM ?? 6, deadKnM2: b.deadKnM2, liveKnM2: b.liveKnM2 };
   const flat = trussDepth(b.spanM, b.maxDepthM);
-  const label = `${TYP_LABEL[web] ?? 'Pratt'} L/${Math.round(b.spanM / flat.value.depthM)}, usual depth`;
+  const label = tp('knowledge.alt.usual', { web: TYP_LABEL[web] ?? 'Pratt', ratio: Math.round(b.spanM / flat.value.depthM) });
   const truss = { kind: 'pratt', web, depth_m: flat.value.depthM, panels_per_half: flat.value.panels / 2 };
   const sized = roofProfiles(c, { truss: 'flat', depthM: flat.value.depthM });
   const input = b.kind === 'shed' ? { ...baseInput(b, spacing), truss } : { ...baseInput(b, spacing), ...truss };
@@ -110,7 +111,7 @@ function usualDepth(b: KnowledgeBrief, spacing: number, web: string): Alternativ
 function portal(b: KnowledgeBrief, spacing: number): Alternative {
   const c = { spanM: b.spanM, bayM: spacing, heightM: b.clearHeightM ?? 6, deadKnM2: b.deadKnM2, liveKnM2: b.liveKnM2 };
   const sized = roofProfiles(c, { truss: 'rolled' });
-  const label = 'Solid-web portal';
+  const label = t('knowledge.alt.portal');
   return { label, ...build(b, { ...baseInput(b, spacing), truss: { kind: 'rolledPortal' } }, sized.value, label), source: 'rules', rules: [...new Set([RULES.shedPortalOrTruss.id, ...sized.rules])] };
 }
 
@@ -150,7 +151,8 @@ export function knowledgeFor(b: KnowledgeBrief): Knowledge {
 /** The brief built with the generator's own defaults, no table and no rules: "generate without studied configurations". */
 export function plainAlternative(b: KnowledgeBrief): Alternative {
   const spacing = b.spacingM ?? (b.kind === 'shed' ? 6 : 5);
-  return { label: 'Generator defaults', ...build(b, baseInput(b, spacing), {}, 'Generator defaults', false), source: 'plain', rules: [] };
+  const label = t('knowledge.alt.plain');
+  return { label, ...build(b, baseInput(b, spacing), {}, label, false), source: 'plain', rules: [] };
 }
 
 /** "Optimize the proposal": the first option at the depths of its band, or a flatless shape at other frame spacings. */

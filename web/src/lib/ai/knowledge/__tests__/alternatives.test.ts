@@ -4,6 +4,7 @@ import { uiStore } from '../../../store';
 import { modelStore } from '../../../store/model.svelte';
 import { historyStore } from '../../../store/history.svelte';
 import { parseBrief } from '../brief';
+import { ensureLocale, setLocale } from '../../../i18n';
 import { asCompareSpec, estimateSeconds, knowledgeFor, optimizeAlternatives, plainAlternative, rankResults, rankedDigest } from '../alternatives';
 import { runComparison, type OptionResult } from '../../../review/compare-run';
 import { placeGenerated } from '../../generated-place';
@@ -54,6 +55,18 @@ describe('knowledge for a brief', () => {
     expect(knowledgeFor(parseBrief({ kind: 'shed', span_m: 36, length_m: 36, spacing_m: 6, live_load: 0.5, dead_load: 0.35 })).alternatives.map((a) => a.label)).not.toContain('Solid-web portal');
     expect(wide.warnings).not.toContain('steel.shed.joints');
     expect(knowledgeFor(parseBrief({ kind: 'shed', span_m: 24, length_m: 150, spacing_m: 6 })).warnings).toContain('steel.shed.joints');
+  });
+
+  it('names its options in the person\'s language', async () => {
+    await ensureLocale('es');
+    setLocale('es');
+    try {
+      const k = knowledgeFor(parseBrief({ kind: 'shed', span_m: 20, length_m: 30, site: { place: 'Rosario, Santa Fe', wind_speed_m_s: 50, seismic_zone: 1 } }));
+      expect(k.alternatives.map((a) => a.label)).toEqual(['Pratt, trapecial', 'Pratt, plana L/15', 'Pórtico de alma llena']);
+      expect(plainAlternative(parseBrief({ kind: 'truss', span_m: 12 })).label).toBe('Valores del generador');
+    } finally {
+      setLocale('en');
+    }
   });
 
   it('outside it (a shed with wind and earthquake, or a span it does not cover), builds options from the rules and says why', () => {
