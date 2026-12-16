@@ -8,7 +8,7 @@ vi.mock('../replay', async (original) => {
   return {
     nativeReplay: (c: Parameters<typeof actual.nativeReplay>[0]) => {
       const run = actual.nativeReplay(c);
-      return { ...run, frames: run.frames.slice(0, 40), converged: false };
+      return { ...run, frames: run.frames.slice(0, 4), converged: false };
     },
   };
 });
