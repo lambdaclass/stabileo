@@ -325,10 +325,11 @@ function appChecker(code: SteelSheetCode, spec: SteelSpec): SheetChecker {
       const own = yield* lightestOf(family);
       if (own || !COLD_FORMED_SIZING_FAMILIES.includes(family)) return own;
       let best: { profile: SteelProfile; trial: Trial } | null = null;
+      let under = Infinity;
       for (const f of COLD_FORMED_SIZING_FAMILIES) {
         if (f === family) continue;
-        const found = yield* lightestOf(f, best?.profile.weight);
-        if (found && (!best || found.profile.weight < best.profile.weight)) best = found;
+        const found = yield* lightestOf(f, under);
+        if (found && found.profile.weight < under) { best = found; under = found.profile.weight; }
       }
       return best;
     },
