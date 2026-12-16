@@ -13773,6 +13773,7 @@ const zh: Translations = {
   "ai.draft.update": "更新草稿",
   "ai.draft.editHint": "用这些数值重新生成草稿，不再询问 AI，也不收费。",
   "ai.draft.updated": "已用您的数值更新草稿。",
+  "ai.draft.refused": "{n} 个构件未按 AI 所写放置：{list}。应用前请检查。",
   "ai.src.message": "由您提供",
   "ai.src.assistant": "由 AI 选择",
   "ai.src.app": "Stabileo 规则",

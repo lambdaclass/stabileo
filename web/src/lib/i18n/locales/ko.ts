@@ -19601,6 +19601,7 @@ const ko: Translations = {
   'ai.draft.update': "초안 업데이트",
   'ai.draft.editHint': "AI에 다시 묻거나 비용을 청구하지 않고 이 값으로 초안을 다시 그립니다.",
   'ai.draft.updated': "입력한 값으로 초안을 업데이트했습니다.",
+  'ai.draft.refused': "{n}개 부재가 AI가 쓴 대로 배치되지 않았습니다: {list}. 적용하기 전에 확인하세요.",
   'ai.src.message': "사용자 지정",
   'ai.src.assistant': "AI가 선택",
   'ai.src.app': "Stabileo 규칙",

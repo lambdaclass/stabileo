@@ -19601,6 +19601,7 @@ const id: Translations = {
   'ai.draft.update': "Perbarui draf",
   'ai.draft.editHint': "Menggambar ulang draf dengan nilai-nilai ini, tanpa bertanya lagi ke AI dan tanpa biaya.",
   'ai.draft.updated': "Draf diperbarui dengan nilai Anda.",
+  'ai.draft.refused': "{n} elemen tidak terpasang seperti yang ditulis AI: {list}. Periksa sebelum menerapkan.",
   'ai.src.message': "dari Anda",
   'ai.src.assistant': "dipilih oleh AI",
   'ai.src.app': "aturan Stabileo",

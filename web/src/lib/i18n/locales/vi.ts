@@ -19601,6 +19601,7 @@ const vi: Translations = {
   'ai.draft.update': "Cập nhật bản nháp",
   'ai.draft.editHint': "Vẽ lại bản nháp với các giá trị này, không hỏi lại AI và không tính phí.",
   'ai.draft.updated': "Đã cập nhật bản nháp với giá trị của bạn.",
+  'ai.draft.refused': "{n} cấu kiện không được đặt như AI đã viết: {list}. Hãy kiểm tra trước khi áp dụng.",
   'ai.src.message': "từ bạn",
   'ai.src.assistant': "do AI chọn",
   'ai.src.app': "quy tắc của Stabileo",

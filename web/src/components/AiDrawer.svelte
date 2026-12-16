@@ -46,7 +46,7 @@
   import { autoSizeSteel, type SizingPass } from '../lib/review/auto-size';
   import { askAnswerPrompt, type AskSpec } from '../lib/ai/capabilities/ask';
   import { buildingAssumptions, snapshotAssumptions, withEdits, type AnyBuildingSpec, type Assumption, type EditableField } from '../lib/ai/assumptions';
-  import { draftFindings } from '../lib/ai/draft-check';
+  import { draftFindings, noteRefused } from '../lib/ai/draft-check';
   import { designDraftFindings } from '../lib/ai/knowledge/design-findings';
   import { aiProvenance } from '../lib/ai/ai-provenance';
   import { assistantBrief } from '../lib/ai/handoff';
@@ -180,7 +180,7 @@
   }
 
   function pushDraftMessage(m: ChatMessage, meta: BuildModelResponse['meta'] | undefined, balanceBefore: number | null) {
-    chat.messages.push({ ...m, findings: [...draftFindings(), ...designDraftFindings(m.building)], turn: chat.history.length - 1, call: toolCallOf(m.rawAiResponse) });
+    chat.messages.push({ ...m, findings: [...draftFindings(!!m.building), ...designDraftFindings(m.building)], turn: chat.history.length - 1, call: toolCallOf(m.rawAiResponse) });
     chat.pendingIndex = chat.messages.length - 1;
     if (meta) void noteTrust(chat.messages[chat.pendingIndex]!, meta, balanceBefore);
   }
@@ -250,13 +250,14 @@
   }
 
   function placeBuilding(spec: AnyBuildingSpec): Record<string, unknown> {
-    return placeDraft(() => { draftBuilding(spec); });
+    return placeDraft(() => { const placed = draftBuilding(spec); noteRefused('refused' in placed ? (placed.refused as string[]) : []); });
   }
 
   /** Puts a draft on the canvas as one undo step and shows it; undone again when placing throws. */
   function placeDraft(place: () => void): Record<string, unknown> {
     const before = historyStore.lastStep;
     chat.selfWeightBeforeDraft ??= { on: uiStore.includeSelfWeight, caseId: uiStore.selfWeightCaseId };
+    noteRefused([]);
     try {
       place();
     } catch (err) {
@@ -304,7 +305,7 @@
     }
     msg.assumptions = (generated ? generatedAssumptions(generated, msg.request ?? '', material, inPro) : buildingAssumptions(spec as AnyBuildingSpec, msg.request ?? '', concreteName()))
       .map((a) => (a.edit?.some((e) => changed.has(e.field)) ? { ...a, source: 'message' as const } : a));
-    msg.findings = [...draftFindings(), ...designDraftFindings(generated ? undefined : spec as AnyBuildingSpec)];
+    msg.findings = [...draftFindings(!generated), ...designDraftFindings(generated ? undefined : spec as AnyBuildingSpec)];
     const entry = msg.turn === undefined ? undefined : chat.history[msg.turn];
     if (entry && msg.call) chat.history[msg.turn!] = { ...entry, content: draftTurn(msg.text, withHandEdits($state.snapshot(msg.call) as ToolCall, spec as AnyBuildingSpec, msg.edited), msg.edited) };
     chat.messages.push({ role: 'system', tone: 'info', text: t('ai.draft.updated') });

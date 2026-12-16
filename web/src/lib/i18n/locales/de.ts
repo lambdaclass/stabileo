@@ -13377,6 +13377,7 @@ const de: Translations = {
   "ai.draft.update": "Entwurf aktualisieren",
   "ai.draft.editHint": "Erstellt den Entwurf mit diesen Werten neu, ohne die KI erneut zu fragen und ohne Kosten.",
   "ai.draft.updated": "Entwurf mit Ihren Werten aktualisiert.",
+  "ai.draft.refused": "{n} Teile wurden nicht so gesetzt, wie die KI sie geschrieben hat: {list}. Prüfen Sie sie vor dem Übernehmen.",
   "ai.src.message": "von Ihnen",
   "ai.src.assistant": "von der KI gewählt",
   "ai.src.app": "Regel von Stabileo",

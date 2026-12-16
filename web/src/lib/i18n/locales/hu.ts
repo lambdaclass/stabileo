@@ -12790,6 +12790,7 @@ const hu: Translations = {
   "ai.draft.update": "A vázlat frissítése",
   "ai.draft.editHint": "Újrarajzolja a vázlatot ezekkel az értékekkel, az MI újbóli megkérdezése és költség nélkül.",
   "ai.draft.updated": "A vázlat frissült az Ön értékeivel.",
+  "ai.draft.refused": "{n} elem nem úgy került a modellbe, ahogy az MI megírta: {list}. Alkalmazás előtt ellenőrizze őket.",
   "ai.src.message": "Öntől",
   "ai.src.assistant": "az MI választotta",
   "ai.src.app": "a Stabileo szabálya",

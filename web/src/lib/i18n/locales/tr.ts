@@ -13387,6 +13387,7 @@ const tr: Translations = {
   "ai.draft.update": "Taslağı güncelle",
   "ai.draft.editHint": "Taslağı bu değerlerle yeniden oluşturur; yapay zekâya yeniden sormaz ve ücret almaz.",
   "ai.draft.updated": "Taslak değerlerinizle güncellendi.",
+  "ai.draft.refused": "{n} parça yapay zekânın yazdığı gibi yerleşmedi: {list}. Uygulamadan önce kontrol edin.",
   "ai.src.message": "sizden",
   "ai.src.assistant": "yapay zekâ seçti",
   "ai.src.app": "Stabileo kuralı",

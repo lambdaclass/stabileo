@@ -19601,6 +19601,7 @@ const ja: Translations = {
   'ai.draft.update': "下書きを更新",
   'ai.draft.editHint': "AI に再度問い合わせたり料金をかけたりせずに、これらの値で下書きを描き直します。",
   'ai.draft.updated': "入力した値で下書きを更新しました。",
+  'ai.draft.refused': "{n} 個の部材が AI の記述どおりに配置されませんでした：{list}。適用する前に確認してください。",
   'ai.src.message': "あなたの指定",
   'ai.src.assistant': "AI が選択",
   'ai.src.app': "Stabileo の規則",

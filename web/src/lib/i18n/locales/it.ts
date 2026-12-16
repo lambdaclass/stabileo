@@ -13483,6 +13483,7 @@ const it: Translations = {
   "ai.draft.update": "Aggiorna la bozza",
   "ai.draft.editHint": "Rifà la bozza con questi valori, senza interpellare di nuovo l’IA e senza costi.",
   "ai.draft.updated": "Bozza aggiornata con i tuoi valori.",
+  "ai.draft.refused": "{n} elementi non sono rimasti come li ha scritti l’IA: {list}. Controllali prima di applicare.",
   "ai.src.message": "fornito da te",
   "ai.src.assistant": "scelto dall’IA",
   "ai.src.app": "regola di Stabileo",

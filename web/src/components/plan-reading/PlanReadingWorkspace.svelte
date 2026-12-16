@@ -313,7 +313,7 @@
                 {tool}
                 {layers}
                 {opacity}
-                {view}
+                view={view === 'align' ? 'overlay' : view}
                 onSelect={(ids) => { planReading.select(ids); if (ids.length) rightTab = 'item'; }}
                 onMoveVertex={(id, index, to) => apply((r) => moveVertex(r, sheet.id, id, index, to))}
                 onCreate={create}

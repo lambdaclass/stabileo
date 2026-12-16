@@ -19601,6 +19601,7 @@ const pl: Translations = {
   'ai.draft.update': "Aktualizuj szkic",
   'ai.draft.editHint': "Rysuje szkic na nowo z tymi wartościami, bez ponownego pytania AI i bez opłat.",
   'ai.draft.updated': "Szkic zaktualizowano Twoimi wartościami.",
+  'ai.draft.refused': "{n} elementów nie zostało umieszczonych tak, jak napisała je AI: {list}. Sprawdź je przed zastosowaniem.",
   'ai.src.message': "od Ciebie",
   'ai.src.assistant': "wybrane przez AI",
   'ai.src.app': "reguła Stabileo",
