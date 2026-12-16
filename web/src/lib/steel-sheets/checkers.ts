@@ -19,7 +19,8 @@ import type { ProfileFamily, SteelProfile } from '../data/steel-profiles';
 import { modelStore } from '../store/model.svelte';
 import { verificationStore } from '../store/verification.svelte';
 import { steelVerificationSteps } from '../store/steel-check';
-import { candidateSection, membersFor } from '../store/steel-optimise.svelte';
+import { candidateSection, membersFor, profileFields } from '../store/steel-optimise.svelte';
+import { isColdFormedSection } from '../profiles/cold-formed-catalogue';
 import { activePerCombo3D, stationDemandBasis } from '../store/active-results';
 import { STEEL_SHEET_CODES, type SteelSheetCode } from './codes';
 import { deflectionTrial, sheetDeflections, type MemberDeflection } from './deflection';
@@ -59,10 +60,21 @@ function mayPassEach(p: SteelProfile, members: readonly OptimiseMember[], materi
   return [...byGrade].every(([g, ms]) => mayPass(p, ms, g));
 }
 
-/** The section a member would have with `profile`: its own when it already has that profile, else the profile turned as its own is. */
+const coldFormedCandidates = new Map<string, import('../store/model.svelte').Section>();
+
+/**
+ * The section a member would have with `profile`: its own when it already has that profile, else
+ * the profile turned as its own is. A cold-formed one is read by CIRSOC 303 from its catalogue
+ * fields alone, so it skips the canonical section, a mesh and a torsion solve per profile.
+ */
 function sectionFor(profile: SteelProfile, own: import('../store/model.svelte').Section | undefined): import('../store/model.svelte').Section {
   if (own && own.name === profile.name && own.profileFamily === profile.family && !own.drawn && !own.built && !own.composition && !own.declared) return own;
-  return candidateSection(profile, own?.rotation ?? 0);
+  const rotation = own?.rotation ?? 0;
+  if (!isColdFormedSection({ name: profile.name, profileFamily: profile.family })) return candidateSection(profile, rotation);
+  const key = `${profile.family}|${profile.name}|${rotation}`;
+  let s = coldFormedCandidates.get(key);
+  if (!s) coldFormedCandidates.set(key, (s = { id: -1, ...profileFields(profile), rotation } as import('../store/model.svelte').Section));
+  return s;
 }
 
 /** The model's analysis reads moments amplified by compression: every steel member is held on it, as the sheet holds it. */
@@ -297,8 +309,10 @@ function appChecker(code: SteelSheetCode, spec: SteelSpec): SheetChecker {
           const quick = memberTrial(p, few, material, true, spec, amplified, deflections);
           if (!quick || quick.ratio > target || quick.verdict === 'fail') continue;
         }
-        const screen = yield* worstRatio(p, members, material, true, spec, amplified, deflections, target);
-        if (screen === null || screen.ratio > target || screen.verdict === 'fail') continue;
+        if (!isColdFormedSection({ name: p.name, profileFamily: p.family })) {
+          const screen = yield* worstRatio(p, members, material, true, spec, amplified, deflections, target);
+          if (screen === null || screen.ratio > target || screen.verdict === 'fail') continue;
+        }
         const v = yield* worstRatio(p, members, material, false, spec, amplified, deflections, target);
         if (v !== null && v.ratio <= target && v.verdict !== 'fail') return { profile: p, trial: v };
       }
