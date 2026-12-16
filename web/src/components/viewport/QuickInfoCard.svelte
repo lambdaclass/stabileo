@@ -43,7 +43,10 @@
       <div>x, y, z = {nodeShown3D(node).map((c) => fmtCoord(c)).join('; ')} {unitQ('length')}</div>
       {#if support}<div>{t('quick.support')}: {supportTypeShown(support.type, uiStore.is3DWorkspace)}</div>{/if}
       {#if disp}<div>u = {components.vec(disp.ux, disp.uy, disp.uz).map((c) => fmtQ(c, 'displacement')).join('; ')} {unitQ('displacement')}</div>{/if}
-      {#if reac}<div>R = {components.vec(reac.fx, reac.fy, reac.fz).map((c) => fmtQ(c, 'force')).join('; ')}{boundBeside(fmtQ(reac.fz, 'force'), reacBound === null ? null : toQ(reacBound, 'force'))} {unitQ('force')}</div>{/if}
+      {#if reac}
+        {@const shown = components.vec(reac.fx, reac.fy, reac.fz).map((c) => fmtQ(c, 'force'))}
+        <div>R = {shown.join('; ')}{boundBeside(shown[2]!, reacBound === null ? null : toQ(reacBound, 'force'))} {unitQ('force')}</div>
+      {/if}
     {:else if elem}
       <div class="qi-title">{t('quick.member')} {elem.id} · {elem.type}</div>
       <div>{elem.nodeI} → {elem.nodeJ} · L = {fmtCoord(length)} {unitQ('length')}</div>

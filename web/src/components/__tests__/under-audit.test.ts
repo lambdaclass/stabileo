@@ -1,9 +1,11 @@
 import { readFileSync } from 'node:fs';
-import { expect, it } from 'vitest';
+import { afterEach, expect, it } from 'vitest';
 import { render } from 'svelte/server';
 import { auditNotice } from '../../lib/provenance/audit-notice.svelte';
 import OutdatedNotice from '../pro/design/OutdatedNotice.svelte';
 import RebarWorkspaceHeader from '../pro/design/RebarWorkspaceHeader.svelte';
+
+afterEach(() => auditNotice.reopen());
 
 const registry = import.meta.glob('../../lib/provenance/under-audit.ts');
 async function audit() {
@@ -28,7 +30,6 @@ it('known wrong result: #2199 every audited result has the linked notice, folded
   expect(render(OutdatedNotice, { props: { audit: [] } as never }).body).not.toContain('under-audit-notice');
   auditNotice.close();
   expect(render(OutdatedNotice, { props: { audit: ['wind'] } as never }).body, 'closed here, closed in every panel').not.toContain('under-audit-notice');
-  auditNotice.reopen();
 });
 
 it('known wrong result: #2199 generated loads retain notice eligibility after applying and reopening', async () => {

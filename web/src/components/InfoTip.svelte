@@ -84,14 +84,15 @@
       if (target && (btn?.contains(target) || tipEl?.contains(target))) return;
       hide();
     };
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') hide(); };
+    // Capture: the first Escape closes the tip, not the dialog it stands over.
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); hide(); } };
     window.addEventListener('pointerdown', away, true);
-    window.addEventListener('keydown', esc);
+    window.addEventListener('keydown', esc, true);
     window.addEventListener('resize', reposition);
     window.addEventListener('scroll', reposition, true);
     return () => {
       window.removeEventListener('pointerdown', away, true);
-      window.removeEventListener('keydown', esc);
+      window.removeEventListener('keydown', esc, true);
       window.removeEventListener('resize', reposition);
       window.removeEventListener('scroll', reposition, true);
     };

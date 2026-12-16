@@ -52,7 +52,8 @@
 
   const entity = $derived<TargetEntity>(kind === 'node' ? 'nodes' : kind === 'area' ? 'quads' : 'members');
   const quantity = $derived<'distributedLoad' | 'areaLoad' | 'force'>(kind === 'uniform' ? 'distributedLoad' : kind === 'area' ? 'areaLoad' : 'force');
-  const caseId = $derived(uiStore.activeLoadCaseId);
+  /** The case picked, or the model's first when that one is gone. */
+  const caseId = $derived(modelStore.model.loadCases.some((c) => c.id === uiStore.activeLoadCaseId) ? uiStore.activeLoadCaseId : modelStore.model.loadCases[0]?.id ?? 1);
 
   function pick(k: QuickKind) {
     chosen = true;
@@ -75,7 +76,7 @@
     const res = kind === 'area'
       ? buildShellLoads('surface', quickShellFields(input, up.name), shellTargets(), caseId, (v) => v, typedFrame.vec)
       : buildWrittenLoads(quickWriteForm(input, { axis: up.name, sign: up.sign }), {
-          caseId: caseId ?? modelStore.model.loadCases[0]?.id ?? 1,
+          caseId,
           ids: target.by === 'chain' ? [...uiStore.selectedElements] : resolveTargets(entity, target, modelStore.model as never, sel()),
           chain: target.by === 'chain',
           node: (id) => modelStore.nodes.get(id),

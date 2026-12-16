@@ -30,6 +30,22 @@ test.describe('@smoke explanations behind the info mark', () => {
     await expect(page.getByRole('tooltip')).toHaveCount(0);
   });
 
+  test('over a dialog, the first Escape closes the tip and the second the dialog', async ({ pro: page }) => {
+    await openLoads(page);
+    await page.getByTestId('pro-auto-loads-btn').click();
+    const dialog = page.getByRole('dialog').filter({ has: page.getByTestId('al-preview-btn') });
+    await expect(dialog).toBeVisible();
+    await dialog.getByText('Regulations', { exact: true }).click();
+    await dialog.locator('[data-info-tip]').first().click();
+    await expect(page.getByRole('tooltip')).toBeVisible();
+    await dialog.locator('select').first().focus();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('tooltip')).toHaveCount(0);
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+  });
+
   test('on a phone: a tap opens it inside the screen, one at a time, and a tap elsewhere closes it', async ({ pro: page }) => {
     await page.setViewportSize({ width: 360, height: 760 });
     await page.evaluate(() => window.__stabileoActions.openProTab('nodes'));

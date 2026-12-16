@@ -46,12 +46,12 @@
   const is3D = $derived(uiStore.is3DWorkspace);
   const isPro = $derived(uiStore.appMode === 'pro');
   /** Options whose name says what they do: their tip is on hover, without a mark. */
-  const PLAIN = $derived(new Set(['showAxes', 'showGrid', 'snapGrid', 'nodeIds', 'elementIds', 'shellIds', 'lengths', 'showLoads', 'showSupports', 'showValues', 'showReactions', 'hideLoadsWithDiagram', 'panelScrollbars', 'memberDims'].map((k) => t(`config.${k}`))));
+  const PLAIN = $derived(new Set(['showAxes', 'showGrid', 'snapGrid', 'nodeIds', 'elementIds', 'shellIds', 'lengths', 'showLoads', 'showSupports', 'showValues', 'showReactions', 'hideLoadsWithDiagram', 'panelScrollbars', 'memberDims'].map((k) => t(`config.tip.${k}`))));
   const gridVisible = $derived(is3D ? uiStore.showGrid3D : uiStore.showGrid);
 </script>
 
 {#snippet check(tip: string | null, label: string, checked: boolean, set: (v: boolean) => void, testid?: string, disabled = false)}
-  {@const plain = tip !== null && PLAIN.has(label)}
+  {@const plain = tip !== null && PLAIN.has(tip)}
   <label class="cfg-check" class:cfg-disabled={disabled} title={plain ? tip : undefined}>
     <input type="checkbox" {checked} {disabled} data-testid={testid} onchange={(e) => set(e.currentTarget.checked)} />
     <span>{label}{#if tip && !plain}<InfoTip text={tip} />{/if}</span>

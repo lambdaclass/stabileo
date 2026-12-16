@@ -12,6 +12,7 @@
   const AUTO_CLOSE_WITH_NOTICES_MS = 12000;
   const p = $derived(solveProgress.now);
   let held = $state(false);
+  let card = $state<HTMLElement | null>(null);
   $effect(() => { if (!p) held = false; });
   let tick = $state(performance.now());
   $effect.pre(() => { void p; tick = performance.now(); });
@@ -22,7 +23,12 @@
   });
   $effect(() => {
     if (!p || p.phase !== 'done' || held) return;
-    const id = setTimeout(() => solveProgress.dismiss(), p.warnings > 0 ? AUTO_CLOSE_WITH_NOTICES_MS : AUTO_CLOSE_MS);
+    const ms = p.warnings > 0 ? AUTO_CLOSE_WITH_NOTICES_MS : AUTO_CLOSE_MS;
+    // Hidden behind a dialog it has not been read: its time starts again.
+    let id = setTimeout(function close() {
+      if (card && card.offsetParent === null) id = setTimeout(close, ms);
+      else solveProgress.dismiss();
+    }, ms);
     return () => clearTimeout(id);
   });
   const secs = (ms: number) => (ms / 1000).toLocaleString(i18n.locale, { maximumFractionDigits: 1, minimumFractionDigits: 1 });
@@ -48,7 +54,7 @@
 
 {#if p}
   <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div class="spc" class:ok={p.phase === 'done'} class:bad={p.phase === 'failed'} class:compact role="status" aria-live="polite" data-testid="solve-progress" data-phase={p.phase} data-compact={compact}
+  <div bind:this={card} class="spc" class:ok={p.phase === 'done'} class:bad={p.phase === 'failed'} class:compact role="status" aria-live="polite" data-testid="solve-progress" data-phase={p.phase} data-compact={compact}
     onpointerenter={() => (held = true)} onpointerleave={() => (held = false)} onfocusin={() => (held = true)} onfocusout={() => (held = false)}>
     <div class="spc-head">
       <strong>{t(`solveProgress.phase.${p.phase}`)}</strong>
