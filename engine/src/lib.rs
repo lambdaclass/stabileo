@@ -1817,15 +1817,6 @@ pub fn check_cirsoc303_member(json: &str) -> Result<String, JsValue> {
     to_json(&postprocess::cold_formed::cirsoc303::check_member(&input))
 }
 
-/// Gross and effective properties of a cold-formed C or Z. JSON `SectionRequest` in → JSON
-/// `SectionAnswer`.
-#[wasm_bindgen]
-pub fn cold_formed_section(json: &str) -> Result<String, JsValue> {
-    let req: postprocess::cold_formed::cirsoc303::SectionRequest = serde_json::from_str(json)
-        .map_err(|e| JsValue::from_str(&format!("Parse error: {}", e)))?;
-    to_json(&postprocess::cold_formed::cirsoc303::answer_section(&req))
-}
-
 /// CIRSOC 301 checker inputs read off the model. JSON `Cirsoc301InputsRequest` (tagged by `op`)
 /// in → JSON answer.
 #[wasm_bindgen]

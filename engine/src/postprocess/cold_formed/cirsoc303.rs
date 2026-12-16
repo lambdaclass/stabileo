@@ -241,36 +241,6 @@ pub struct NamedCheck {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct ElementRow {
-    pub part: String,
-    pub clause: String,
-    pub w: f64,
-    pub f: f64,
-    pub k: f64,
-    pub lambda: f64,
-    pub rho: f64,
-    pub be: f64,
-    pub effective: f64,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SectionReport {
-    pub gross: GrossProps,
-    pub flat_web: f64,
-    pub flat_flange: f64,
-    pub flat_lip: f64,
-    /// Strong axis at first yield: Se, mm³, Ieff mm⁴, and whether it is fully effective.
-    pub se_x: f64,
-    pub ie_x: f64,
-    pub fully_effective_x: bool,
-    pub elements_x: Vec<ElementRow>,
-    /// Effective area at Fy, mm².
-    pub ae_fy: f64,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
 pub struct Cirsoc303CheckResult {
     pub element_id: usize,
     pub checks: Vec<NamedCheck>,
@@ -279,8 +249,6 @@ pub struct Cirsoc303CheckResult {
     pub governing_check: String,
     pub pass: bool,
     pub unevaluated: Vec<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub section: Option<SectionReport>,
     /// Hypotheses and scope notes, as messages.
     pub notes: Vec<Msg>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -379,22 +347,6 @@ fn element_steps(st: &mut Steps, els: &[ElementResult], t: f64) {
             ),
         }
     }
-}
-
-fn element_rows(els: &[ElementResult]) -> Vec<ElementRow> {
-    els.iter()
-        .map(|el| ElementRow {
-            part: part_name(el.part).into(),
-            clause: el.rule.clause().into(),
-            w: el.w,
-            f: el.f,
-            k: el.k,
-            lambda: el.lambda,
-            rho: el.rho,
-            be: el.be,
-            effective: el.effective_width(),
-        })
-        .collect()
 }
 
 fn effective_error(e: EffectiveError) -> Msg {
@@ -812,7 +764,6 @@ pub fn check_member(input: &Cirsoc303CheckInput) -> Cirsoc303CheckResult {
         governing_check: "geometry".into(),
         pass: false,
         unevaluated: vec!["geometry".into()],
-        section: None,
         notes,
         refused: Some(why),
     };
@@ -823,14 +774,14 @@ pub fn check_member(input: &Cirsoc303CheckInput) -> Cirsoc303CheckResult {
     if !(m.fy > 0.0) || !(m.length > 0.0) {
         return refused_result(msg("refuse.material", &[]), notes);
     }
-    if input.demands.is_empty() {
+    if input.demands.is_empty() || input.demands.iter().any(|x| ![x.n, x.mx, x.my, x.vx, x.vy].iter().all(|v| v.is_finite())) {
         return refused_result(msg("refuse.noDemands", &[]), notes);
     }
     let gross = outline.gross(&g);
     let c = Ctx { m, g, outline, gross };
 
     let d = &input.demands;
-    let max_of = |f: &dyn Fn(&Cirsoc303Demand) -> f64| d.iter().map(f).fold(0.0f64, |a, b| if a.is_nan() || b.is_nan() { f64::NAN } else { a.max(b) });
+    let max_of = |f: &dyn Fn(&Cirsoc303Demand) -> f64| d.iter().map(f).fold(0.0f64, f64::max);
     let nu_c = max_of(&|x| crate::check::positive_part(x.n));
     let nu_t = max_of(&|x| crate::check::positive_part(-x.n));
     let mx_pos = max_of(&|x| crate::check::positive_part(x.mx));
@@ -845,7 +796,6 @@ pub fn check_member(input: &Cirsoc303CheckInput) -> Cirsoc303CheckResult {
 
     push(&mut checks, "elements", element_slenderness(&c));
 
-    let section = section_report(&g, m.fy, m.e).ok();
 
     let klr = match g.shape {
         CfShape::C => (c.kx_lx() / c.gross.rx).max(c.ky_ly() / c.gross.ry) * 1000.0,
@@ -1004,26 +954,24 @@ pub fn check_member(input: &Cirsoc303CheckInput) -> Cirsoc303CheckResult {
     }
 
     // ── C.5 combined axial force and bending ──
+    let part = |v: f64, cap: f64| crate::check::ratio_if_loaded(beyond_round_off(v), cap).value().unwrap_or(f64::NAN);
+    let bending = |x: &Cirsoc303Demand| part(x.mx, if x.mx >= 0.0 { mdx_pos } else { mdx_neg }) + part(x.my, if x.my >= 0.0 { mdy_pos } else { mdy_neg });
     let any_m = mx_pos.max(mx_neg).max(my_pos).max(my_neg) > TINY;
     if any_m && (nu_c > AXIAL_LOADED || nu_t > AXIAL_LOADED) {
         let mut worst = 0.0f64;
         let mut at = String::new();
         let mut held = false;
-        let cap_x = |mx: f64| if mx >= 0.0 { mdx_pos } else { mdx_neg };
-        let cap_y = |my: f64| if my >= 0.0 { mdy_pos } else { mdy_neg };
+        let tn = PHI_T_COMBINED * c.gross.a * m.fy / 1000.0;
+        let yield_moment = |s: f64| PHI_B_LTB * s * m.fy * 1e-6;
         for x in d {
-            let mxr = crate::check::ratio_if_loaded(beyond_round_off(x.mx), cap_x(x.mx)).value().unwrap_or(f64::NAN);
-            let myr = crate::check::ratio_if_loaded(beyond_round_off(x.my), cap_y(x.my)).value().unwrap_or(f64::NAN);
             let v = if x.n > AXIAL_LOADED {
-                x.n / pd + mxr + myr
+                x.n / pd + bending(x)
             } else if x.n < -AXIAL_LOADED {
-                let tn = PHI_T_COMBINED * c.gross.a * m.fy / 1000.0;
-                let sx_t = c.gross.sx;
                 let sy_t = if x.my >= 0.0 { c.gross.sy_tips } else { c.gross.sy_web };
-                let tension_side = x.mx.abs() / (PHI_B_LTB * sx_t * m.fy * 1e-6) + x.my.abs() / (PHI_B_LTB * sy_t * m.fy * 1e-6) + (-x.n) / tn;
-                tension_side.max(mxr + myr - (-x.n) / tn)
+                let tension_side = x.mx.abs() / yield_moment(c.gross.sx) + x.my.abs() / yield_moment(sy_t) + (-x.n) / tn;
+                tension_side.max(bending(x) - (-x.n) / tn)
             } else {
-                mxr + myr
+                bending(x)
             };
             if v.is_nan() {
                 held = true;
@@ -1047,9 +995,7 @@ pub fn check_member(input: &Cirsoc303CheckInput) -> Cirsoc303CheckResult {
         let mut worst = 0.0f64;
         let mut at = String::new();
         for x in d {
-            let cx = if x.mx >= 0.0 { mdx_pos } else { mdx_neg };
-            let cy = if x.my >= 0.0 { mdy_pos } else { mdy_neg };
-            let v = crate::check::ratio_if_loaded(beyond_round_off(x.mx), cx).value().unwrap_or(f64::NAN) + crate::check::ratio_if_loaded(beyond_round_off(x.my), cy).value().unwrap_or(f64::NAN);
+            let v = bending(x);
             if v > worst || v.is_nan() {
                 worst = v;
                 at = x.label.clone().unwrap_or_default();
@@ -1063,7 +1009,7 @@ pub fn check_member(input: &Cirsoc303CheckInput) -> Cirsoc303CheckResult {
     let unevaluated: Vec<String> = checks.iter().filter(|c| c.outcome.not_evaluated.is_some() && c.outcome.ratio.is_infinite()).map(|c| c.id.clone()).collect();
     let (unity_ratio, governing) = checks.iter().fold((0.0f64, String::new()), |(r, id), c| if c.outcome.ratio > r { (c.outcome.ratio, c.id.clone()) } else { (r, id) });
     let pass = unevaluated.is_empty() && checks.iter().all(|c| c.outcome.pass);
-    Cirsoc303CheckResult { element_id: m.element_id, checks, unity_ratio, governing_check: governing, pass, unevaluated, section, notes, refused: None }
+    Cirsoc303CheckResult { element_id: m.element_id, checks, unity_ratio, governing_check: governing, pass, unevaluated, notes, refused: None }
 }
 
 /// B.2.1(b) Procedure I: the strong-axis effective second moment at a service moment, mm⁴.
@@ -1073,56 +1019,4 @@ pub fn service_inertia(g: &CfGeometry, ms_knm: f64, e: f64) -> Option<f64> {
         return Some(outline.gross(g).ix);
     }
     effective_in_bending(g, &outline, Bending::Strong, Level::Moment(ms_knm.abs() * 1e6), e).ok().map(|s| s.i)
-}
-
-/// Gross and effective properties of a section at Fy: what a catalogue row shows.
-pub fn section_report(g: &CfGeometry, fy: f64, e: f64) -> Result<SectionReport, Msg> {
-    let outline = g.outline().map_err(|why| msg("refuse.geometry", &[("why", s(format!("{why:?}")))]))?;
-    let gross = outline.gross(g);
-    let ey = effective_in_bending(g, &outline, Bending::Strong, Level::FirstYield(fy), e).map_err(effective_error)?;
-    Ok(SectionReport {
-        gross,
-        flat_web: g.flat_web(),
-        flat_flange: g.flat_flange(),
-        flat_lip: g.flat_lip(),
-        se_x: ey.s,
-        ie_x: ey.i,
-        fully_effective_x: ey.fully_effective,
-        elements_x: element_rows(&ey.elements),
-        ae_fy: effective_in_compression(g, &outline, fy, e).map(|a| a.ae).unwrap_or(f64::NAN),
-    })
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SectionRequest {
-    pub geometry: CfGeometry,
-    #[serde(rename = "Fy")]
-    pub fy: f64,
-    #[serde(rename = "E", default = "e_default")]
-    pub e: f64,
-    /// Service moments, kN·m, for the effective second moment of B.2.1(b).
-    #[serde(default)]
-    pub service_moments: Vec<f64>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SectionAnswer {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub section: Option<SectionReport>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub refused: Option<Msg>,
-    pub service_inertias: Vec<f64>,
-}
-
-pub fn answer_section(req: &SectionRequest) -> SectionAnswer {
-    match section_report(&req.geometry, req.fy, req.e) {
-        Ok(section) => SectionAnswer {
-            section: Some(section),
-            refused: None,
-            service_inertias: req.service_moments.iter().map(|m| service_inertia(&req.geometry, *m, req.e).unwrap_or(f64::NAN)).collect(),
-        },
-        Err(why) => SectionAnswer { section: None, refused: Some(why), service_inertias: Vec::new() },
-    }
 }

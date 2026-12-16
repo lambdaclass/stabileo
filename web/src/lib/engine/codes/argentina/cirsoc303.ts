@@ -108,17 +108,11 @@ export function cirsoc303Request(m: ColdFormedMemberInput): { member: Record<str
   const lbTop = m.lengths.Lb;
   const lbBottom = m.lengths.LbNeg ?? m.lengths.Lb;
   const d = m.declarations ?? {};
-  const reactions = (at: 'start' | 'end') => {
-    const end = tuples.filter((x) => (at === 'start' ? x.t <= 1e-6 : x.t >= 1 - 1e-6));
-    return end.length ? Math.max(...end.map((x) => Math.abs(x.VStrong))) : 0;
-  };
-  const moments = (at: 'start' | 'end') => {
-    const end = tuples.filter((x) => (at === 'start' ? x.t <= 1e-6 : x.t >= 1 - 1e-6));
-    return end.length ? Math.max(...end.map((x) => Math.abs(x.MStrong))) : 0;
-  };
+  const largestAt = (at: 'start' | 'end', of: (x: (typeof tuples)[number]) => number) =>
+    Math.max(0, ...tuples.filter((x) => (at === 'start' ? x.t <= 1e-6 : x.t >= 1 - 1e-6)).map((x) => Math.abs(of(x))));
   const bearings = (d.bearings ?? []).map((b) => ({
     position: b.position, twoFlange: b.twoFlange ?? false, fastened: b.fastened ?? false, nMm: b.nMm,
-    pu: b.pu ?? reactions(b.at ?? 'start'), mu: b.pu !== undefined ? 0 : moments(b.at ?? 'start'),
+    pu: b.pu ?? largestAt(b.at ?? 'start', (x) => x.VStrong), mu: b.pu !== undefined ? 0 : largestAt(b.at ?? 'start', (x) => x.MStrong),
   }));
   return {
     member: {
@@ -170,7 +164,6 @@ export interface Cirsoc303Result {
   unevaluated: string[];
   notes: EngineMessage[];
   refused?: EngineMessage;
-  section?: Record<string, unknown>;
 }
 
 export function runCirsoc303(m: ColdFormedMemberInput): Cirsoc303Result | null {
@@ -190,7 +183,7 @@ const FORMULA: Record<string, string> = {
   biaxial: 'Mux/φMnx + Muy/φMny ≤ 1', webCrippling: 'Pu ≤ φw·Pn', flexureCrippling: '1,07·Pu/φwPn + Mu/φbMnxo ≤ 1,42',
 };
 
-const familyOf = (id: string) => id.replace(/\d+$/, '');
+export const checkFamily = (id: string) => id.replace(/\d+$/, '');
 
 /**
  * The checks as sheet rows: a refused check under load is `unsupported`, never a pass. A refused
@@ -198,7 +191,7 @@ const familyOf = (id: string) => id.replace(/\d+$/, '');
  */
 export function cirsoc303Rows(r: Cirsoc303Result): CheckRow[] {
   return r.checks.map((c): CheckRow => {
-    const fam = familyOf(c.id);
+    const fam = checkFamily(c.id);
     const held = !!c.notEvaluated && (c.ratio === null || !Number.isFinite(c.ratio));
     const ratio = held ? null : c.ratio;
     const status: CheckRow['status'] = held ? 'unsupported' : ratio !== null && ratio > 1 ? 'fail' : ratio !== null && ratio > 0.95 ? 'nearLimit' : 'ok';
