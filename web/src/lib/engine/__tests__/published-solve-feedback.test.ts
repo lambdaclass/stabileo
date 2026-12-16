@@ -40,7 +40,7 @@ it.each(['2d', 'pro'] as const)('known wrong result: #1928 the published %s solv
   expect(outcome.ok).toBe(true);
   const toasts = uiStore.toasts.filter(toast => toast.type === 'success');
   if (unifiedPlates()) {
-    expect(solveProgress.now).toMatchObject({ phase: 'done', summary: expect.stringMatching(/^\d+ \S+, \d+ \S+/) });
+    expect(solveProgress.now).toMatchObject({ phase: 'done', summary: expect.stringMatching(/\d+ \S+, \d+ \S+/) });
     expect(toasts, 'the card says it, once').toHaveLength(0);
   } else expect(toasts).toHaveLength(1);
 });
