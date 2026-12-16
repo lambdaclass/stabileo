@@ -65,6 +65,8 @@ env:
   RAYON_NUM_THREADS: 4
   VITEST_MAX_THREADS: 3
   VITEST_MAX_FORKS: 3
+  PRERENDER_CONCURRENCY: 3
+  PRECOMPRESS_CONCURRENCY: 3
   BINARYEN_CORES: 4
   GOMAXPROCS: 4
 
@@ -1311,7 +1313,7 @@ jobs:
         timeout-minutes: 75
         env:
           RESEARCH_SKIP_VIEWER: '1'
-          RESEARCH_BUILD_JOBS: ${{ runner.environment == 'github-hosted' && '2' || '' }}
+          RESEARCH_BUILD_JOBS: '2'
         run: .github/scripts/build-research-wasm.sh ${{ steps.host-cache.outputs.build }}
       - name: Save research compiled assets (this host's cache)
         if: always() && runner.environment == 'self-hosted'

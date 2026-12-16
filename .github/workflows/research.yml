@@ -41,6 +41,8 @@ env:
   RAYON_NUM_THREADS: 4
   VITEST_MAX_THREADS: 3
   VITEST_MAX_FORKS: 3
+  PRERENDER_CONCURRENCY: 3
+  PRECOMPRESS_CONCURRENCY: 3
   BINARYEN_CORES: 4
   GOMAXPROCS: 4
 
@@ -106,7 +108,7 @@ jobs:
     needs: [route-candidate]
     if: github.workflow != 'Research' || github.event_name == 'schedule'
     name: Landing and app route byte budgets
-    runs-on: ${{ vars.STABILEO_SELF_HOSTED == 'true' && (github.event_name == 'merge_group' && fromJSON('["self-hosted","stabileo"]') || (github.ref == 'refs/heads/main' && github.event_name != 'schedule') && (vars.STABILEO_PR_POOL == 'true' && fromJSON('["self-hosted","stabileo-pr"]') || fromJSON('["self-hosted","stabileo"]'))) || 'ubuntu-24.04' }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - name: Clear sparse checkout state from earlier jobs

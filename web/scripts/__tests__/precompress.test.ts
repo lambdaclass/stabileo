@@ -3,9 +3,18 @@ import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync, rmSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { brotliDecompressSync } from 'node:zlib';
-import { precompress } from '../precompress.mjs';
+import { precompress, precompressConcurrency } from '../precompress.mjs';
 
 describe('precompress', () => {
+  it('defaults to at most four workers and accepts only positive integer overrides', () => {
+    expect(precompressConcurrency(undefined, 2)).toBe(2);
+    expect(precompressConcurrency(undefined, 64)).toBe(4);
+    expect(precompressConcurrency('3', 64)).toBe(3);
+    for (const value of ['0', '-1', '1.5', 'NaN', '']) {
+      expect(() => precompressConcurrency(value)).toThrow('PRECOMPRESS_CONCURRENCY');
+    }
+  });
+
   it('writes a .br that inflates to the exact file, for compressible files only, and drops a stale one', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'precompress-'));
     try {
