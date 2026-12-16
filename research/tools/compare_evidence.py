@@ -32,6 +32,10 @@ def differences(committed, fresh, path='$', budget=None):
                 allowed = 1e-9 * abs(fresh[key])
             elif key == 'observed' and number(fresh.get('tolerance')):
                 allowed = observation_budget(fresh)
+            elif (key == 'maxEquilibriumPathErrorStep' or
+                  (key == 'step' and committed.get('metric') == 'max absolute load residual / reference upper limit load')):
+                # Round-off can move the argmax without changing the equilibrium residual being checked.
+                allowed = float('inf')
             elif isinstance(value, int):
                 allowed = 0
             if key == 'passed' and isinstance(value, bool) and value is fresh[key]:

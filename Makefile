@@ -249,6 +249,10 @@ research.newmark.replay:
 	NEWMARK_REPLAY_OUT=$(NEWMARK_DIR)/results/stabileo_results.json NEWMARK_VALIDATION_OUT=$(NEWMARK_DIR)/VALIDATION.json \
 		$(MAKE) test.engine.targeted TEST=integration FILTER=newmark_1959
 
+.PHONY: research.riks-crisfield
+research.riks-crisfield:
+	$(NIX_RUN) cargo run --release --locked --manifest-path research/numerical-methods/riks-crisfield/native/Cargo.toml -- $(or $(MODE),check)
+
 test.engine.benchmark-protocol:
 	$(NIX_RUN) cargo test -p dedaliano-engine --test validation $(or $(FILTER),benchmark_protocol) -- --nocapture --test-threads=2
 
@@ -1036,8 +1040,22 @@ evidence.research.heyman:
 	$(NIX_RUN) cargo run --locked --release --manifest-path $(HEYMAN_DIR)/Cargo.toml --bin validate -- --write
 	$(NIX_RUN) python3 -c 'import hashlib,json,pathlib; p=pathlib.Path("$(HEYMAN_DIR)/reference-results/MANIFEST.json"); d=json.loads(p.read_text()); d["files_sha256"]={n: hashlib.sha256(p.with_name(n).read_bytes()).hexdigest() for n in d["files_sha256"]}; p.write_text(json.dumps(d,indent=2)+"\n")'
 
+KOITER_DIR = research/stability/ferrari-sigmund-2025
+.PHONY: test.research.koiter evidence.research.koiter
+test.research.koiter:
+	$(NIX_RUN) cargo test --locked --release --manifest-path $(KOITER_DIR)/Cargo.toml $(FILTER) -- --nocapture
+
+evidence.research.koiter:
+	$(NIX_RUN) cargo run --locked --release --manifest-path $(KOITER_DIR)/Cargo.toml
+	UPDATE_FERRARI=1 $(NIX_RUN) cargo test --locked --release --manifest-path $(KOITER_DIR)/Cargo.toml --test validation validation_and_published_comparison -- --exact
+	$(MAKE) test.research.koiter NIX_RUN=$(NIX_RUN)
+	python3 -I -c "import json, sys; c = json.load(open('$(KOITER_DIR)/VALIDATION.json'))['checks']; sys.exit(len(c) != 12 or not all(x['passed'] for x in c))"
+
 VELLA_DIR = research/mechanics/vella-2024
-.PHONY: test.research.vella validate.research.vella evidence.research.vella
+.PHONY: test.research.vella test.research.vella.unit validate.research.vella evidence.research.vella
+test.research.vella.unit:
+	$(NIX_RUN) cargo test --locked --manifest-path $(VELLA_DIR)/Cargo.toml $(FILTER) -- --nocapture
+
 validate.research.vella:
 	python3 -B $(VELLA_DIR)/manifest.py
 	$(NIX_RUN) cargo run --locked --release --manifest-path $(VELLA_DIR)/Cargo.toml --bin validate

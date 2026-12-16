@@ -816,6 +816,74 @@ fn corotational_unconverged_reports_last_converged_increment() {
     close(fz, 400.0 * r.load_factor, 1e-6, "3D vertical equilibrium at the converged load");
 }
 
+fn material_cantilever_2d(load: f64, max_iter: usize, n_increments: usize) -> NonlinearMaterialInput {
+    let solver = make_input(
+        vec![(1, 0.0, 0.0), (2, 3.0, 0.0)],
+        vec![(1, 200_000.0, 0.3)],
+        vec![(1, 0.01, 1e-4)],
+        vec![(1, "frame", 1, 2, 1, 1, false, false)],
+        vec![(1, 1, "fixed")],
+        vec![SolverLoad::Nodal(SolverNodalLoad { node_id: 2, fx: 0.0, fz: -load, my: 0.0 })],
+    );
+    NonlinearMaterialInput {
+        solver,
+        material_models: [("1".into(), MaterialModel { model_type: "bilinear".into(), fy: 250.0, alpha: Some(0.01) })].into_iter().collect(),
+        section_capacities: [("1".into(), SectionCapacity { np: 1e12, mp: 20.0, zp: None })].into_iter().collect(),
+        max_iter,
+        tolerance: 1e-10,
+        n_increments,
+    }
+}
+
+fn material_cantilever_3d(load: f64, max_iter: usize, n_increments: usize) -> NonlinearMaterialInput3D {
+    let solver = make_3d_input(
+        vec![(1, 0.0, 0.0, 0.0), (2, 3.0, 0.0, 0.0)],
+        vec![(1, 200_000.0, 0.3)],
+        vec![(1, 0.01, 1e-4, 1e-4, 1e-4)],
+        vec![(1, "frame", 1, 2, 1, 1)],
+        vec![(1, vec![true; 6])],
+        vec![SolverLoad3D::Nodal(SolverNodalLoad3D { node_id: 2, fx: 0.0, fy: 0.0, fz: -load, mx: 0.0, my: 0.0, mz: 0.0, bw: None })],
+    );
+    NonlinearMaterialInput3D {
+        solver,
+        material_models: [("1".into(), MaterialModel { model_type: "bilinear".into(), fy: 250.0, alpha: Some(0.01) })].into_iter().collect(),
+        section_capacities: [("1".into(), SectionCapacity3D { np: 1e12, mpy: 20.0, mpz: 20.0, mpx: None })].into_iter().collect(),
+        max_iter,
+        tolerance: 1e-10,
+        n_increments,
+    }
+}
+
+#[test]
+fn material_unconverged_returns_only_the_last_committed_increment() {
+    let actual = material_nonlinear::solve_nonlinear_material_2d(&material_cantilever_2d(50.0, 2, 10)).unwrap();
+    let expected = material_nonlinear::solve_nonlinear_material_2d(&material_cantilever_2d(5.0, 20, 1)).unwrap();
+    assert!(expected.converged);
+    assert!(!actual.converged);
+    close(actual.load_factor, 0.1, 1e-12, "2D last committed load factor");
+    assert_eq!(actual.load_displacement.len(), 1);
+    close(actual.load_displacement[0][0], 0.1, 1e-12, "2D committed curve point");
+    close(node_disp(&actual.results, 2).uz, node_disp(&expected.results, 2).uz, 1e-10, "2D committed displacement");
+    close(actual.results.reactions.iter().map(|r| r.rz).sum::<f64>(), 5.0, 1e-10, "2D committed vertical equilibrium");
+    for (a, b) in actual.results.element_forces.iter().zip(&expected.results.element_forces) {
+        close(a.m_start, b.m_start, 1e-10, "2D committed end moment");
+    }
+
+    let actual = material_nonlinear::solve_nonlinear_material_3d(&material_cantilever_3d(50.0, 2, 10)).unwrap();
+    let expected = material_nonlinear::solve_nonlinear_material_3d(&material_cantilever_3d(5.0, 20, 1)).unwrap();
+    assert!(expected.converged);
+    assert!(!actual.converged);
+    close(actual.load_factor, 0.1, 1e-12, "3D last committed load factor");
+    assert_eq!(actual.load_displacement.len(), 1);
+    close(actual.load_displacement[0][0], 0.1, 1e-12, "3D committed curve point");
+    let uz = |r: &AnalysisResults3D| r.displacements.iter().find(|d| d.node_id == 2).unwrap().uz;
+    close(uz(&actual.results), uz(&expected.results), 1e-10, "3D committed displacement");
+    close(actual.results.reactions.iter().map(|r| r.fz).sum::<f64>(), 5.0, 1e-10, "3D committed vertical equilibrium");
+    for (a, b) in actual.results.element_forces.iter().zip(&expected.results.element_forces) {
+        close(a.mz_start, b.mz_start, 1e-10, "3D committed end moment");
+    }
+}
+
 /// Under a small load the co-rotational solve could not reach a tight
 /// tolerance: the elongation, a difference of two lengths, carried a rounding
 /// error of order ε·L, i.e. an axial-force residual of order ε·EA (2e-7 kN on

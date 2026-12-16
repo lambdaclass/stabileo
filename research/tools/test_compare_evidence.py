@@ -106,6 +106,16 @@ class CompareEvidenceTests(unittest.TestCase):
         fresh = changed(lambda v: v['study']['frames'].__setitem__(0, 1000.0 * (1 + 1.1e-9)))
         self.assertEqual(module.differences(EVIDENCE, fresh)[0].split(':')[0], '$.study.frames[0]')
 
+    def test_residual_argmax_locations_are_not_acceptance_measurements(self):
+        row = {'metric': 'max absolute load residual / reference upper limit load', 'observed': 4e-13,
+               'tolerance': 1e-5, 'passed': True, 'step': 8}
+        self.assertFalse(module.differences(row, {**row, 'step': 42}))
+        self.assertTrue(module.differences(row, {**row, 'observed': 1e-8}))
+        self.assertTrue(module.differences({**row, 'metric': 'relative difference'}, {**row, 'metric': 'relative difference', 'step': 42}))
+        summary = {'maxEquilibriumPathError': 4e-13, 'maxEquilibriumPathErrorStep': 8}
+        self.assertFalse(module.differences(summary, {**summary, 'maxEquilibriumPathErrorStep': 42}))
+        self.assertTrue(module.differences(summary, {**summary, 'maxEquilibriumPathError': 1e-3}))
+
     def test_verdicts_tolerances_names_metrics_and_structure_must_match(self):
         cases = {
             '$.checks[1].passed': lambda v: v['checks'][1].update(passed=True),

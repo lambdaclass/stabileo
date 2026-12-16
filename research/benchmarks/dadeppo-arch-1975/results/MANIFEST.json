@@ -2,16 +2,16 @@
   "solver": "dedaliano_engine::solver::arc_length::solve_arc_length",
   "command": "DADEPPO_EXPORT=<absolute replay path> make test.engine.targeted TEST=solver FILTER=\"dadeppo_arch --release\"",
   "date": "2026-11-28",
-  "case_sha256": "212675790754d1f7bd4835dc808883c5fd635cb761e1ff6a3e5206c5ccee84e8",
+  "case_sha256": "7bce12f4864b1ed525a089b7eae66ab2f9085fb8033038ec6a830dc209def989",
   "files_sha256": {
-    "stabileo_results.json": "1d74c8e8aeb4fa2845960dce2bcbbd91f1ef8cd8497c12e4b56a260227bf45b8"
+    "stabileo_results.json": "87eb0e37a6084f4d181ca917fdac7837e24abb6526b72b8d5f3af4fe2e48e647"
   },
   "peak": {
-    "controlDisplacement": 0.011943911657297523,
+    "controlDisplacement": 0.011942380191074183,
     "converged": true,
     "iterations": 4,
-    "loadFactor": 9.011291188817525,
-    "step": 267
+    "loadFactor": 9.011293047220358,
+    "step": 636
   },
   "reference": 8.97,
   "stage": "first-version",
@@ -36,13 +36,13 @@
   ],
   "limitPoint": {
     "crown": {
-      "rotation": 0.051345604456124745,
-      "uOverR": 0.611893026133223,
-      "vOverR": 1.1378066999020306
+      "rotation": 0.05135124819182922,
+      "uOverR": 0.6118909591346018,
+      "vOverR": 1.1378006731319859
     },
-    "loadFactor": 9.011295412411824,
-    "offset": -0.07357733330903328,
-    "peakStep": 267
+    "loadFactor": 9.011295674906133,
+    "offset": -0.1944407262159248,
+    "peakStep": 636
   },
   "note": "Steps, frames, limit point and mesh convergence come from the same native benchmark export."
 }

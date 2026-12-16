@@ -1,10 +1,10 @@
 use super::*;
 use crate::solver::corotational::{build_planar_results, start_displacements_2d, PlaneInputs};
-use crate::solver::planar_loads::PlanarLoadPath;
 use crate::solver::path_following::{
     solve_by_arc_length, solve_by_displacement_control, ArcLengthControl, ArcLengthProblem,
     DisplacementControl, PathProblem, PathResponseError,
 };
+use crate::solver::planar_loads::PlanarLoadPath;
 
 /// Solve using Crisfield spherical arc-length method.
 pub fn solve_arc_length(input: &ArcLengthInput) -> Result<ArcLengthResult, String> {
@@ -45,7 +45,6 @@ struct ArcLength2D<'a> {
     sparse: bool,
     ns: usize,
     moves_supports: bool,
-    load_weight: f64,
     f_ref: &'a [f64],
     loads: &'a PlanarLoadPath,
     f_start: &'a [f64],
@@ -213,7 +212,21 @@ impl PathProblem for ArcLength2D<'_> {
 
 impl ArcLengthProblem for ArcLength2D<'_> {
     fn load_weight(&self) -> f64 {
-        self.load_weight
+        1.0
+    }
+
+    fn displacement_weights(&self) -> Vec<f64> {
+        self.metric.displacement_weights().to_vec()
+    }
+
+    fn displacement_scale(&self, predictor: &[f64]) -> f64 {
+        let free = self.metric.displacement_norm(predictor);
+        if free > 0.0 {
+            free
+        } else {
+            self.metric
+                .displacement_norm_with_supports(predictor, self.du_support)
+        }
     }
 
     fn free_displacements(&self) -> &[f64] {
@@ -280,7 +293,12 @@ fn solve_arc_length_contained(
         None => vec![0.0; n],
     };
     if u_full.iter().all(|&u| u == 0.0) {
-        crate::solver::stability::refuse_axial_tips_2d(solver, &dof_num, cs.as_ref(), std::iter::empty())?;
+        crate::solver::stability::refuse_axial_tips_2d(
+            solver,
+            &dof_num,
+            cs.as_ref(),
+            std::iter::empty(),
+        )?;
     }
     let loads =
         PlanarLoadPath::continuation(solver, start.map(|start| start.input), &dof_num, &its);
@@ -319,11 +337,6 @@ fn solve_arc_length_contained(
     if f_ref_norm == 0.0 && !moves_supports {
         return Err("Zero reference load".into());
     }
-    let load_weight = if f_ref_norm > 0.0 {
-        vec_norm(f_ref)
-    } else {
-        vec_norm(&du_support)
-    };
     let mut problem = ArcLength2D {
         solver,
         dof_num: &dof_num,
@@ -334,7 +347,6 @@ fn solve_arc_length_contained(
         sparse,
         ns,
         moves_supports,
-        load_weight,
         f_ref,
         loads: &loads,
         f_start: &f_start,
@@ -374,6 +386,7 @@ fn solve_arc_length_contained(
         final_load_factor: lambda,
         converged: overall_converged,
         total_iterations: total_iters,
+        displacement_scale: outcome.displacement_scale,
         rejected_iterations: (rejected_iterations != 0).then_some(rejected_iterations),
     })
 }
@@ -725,7 +738,8 @@ mod shared_driver_equivalence {
         assert!(!result.steps.is_empty());
         let (mut previous_displacement, mut previous_load) = (0.0, 0.0);
         for step in &result.steps {
-            let radius = (step.control_displacement - previous_displacement)
+            let radius = ((step.control_displacement - previous_displacement)
+                / result.displacement_scale)
                 .hypot(step.load_factor - previous_load);
             assert!(
                 (radius / input.initial_ds - 1.0).abs() <= input.tolerance,
@@ -738,7 +752,8 @@ mod shared_driver_equivalence {
         let smaller = two_bar_arc(2.0, 0.01, 1.5, 2, 20);
         assert!(solve_arc_length(&smaller).unwrap().converged);
 
-        let mut fold = two_bar_arc(1.0, 0.01, 0.25, 9, 20);
+        let mut fold = two_bar_arc(1.0, 0.01, 3.0, 15, 20);
+        fold.min_ds = 0.1;
         let SolverLoad::Nodal(load) = &mut fold.solver.loads[0] else {
             unreachable!();
         };
@@ -779,9 +794,14 @@ mod shared_driver_equivalence {
 
     #[test]
     fn issue_2484_public_arc_returns_the_recorded_checkpoint() {
-        let input = two_bar_arc(0.5, 0.001, 0.25, 5, 3);
+        let mut input = two_bar_arc(1.0, 0.01, 3.0, 14, 20);
+        let SolverLoad::Nodal(load) = &mut input.solver.loads[0] else {
+            unreachable!();
+        };
+        load.fz = -0.1;
         let result = solve_arc_length(&input).unwrap();
         assert!(!result.converged);
+        assert!(!result.steps.is_empty());
         let last = result.steps.last().unwrap();
         assert_eq!(result.final_load_factor, last.load_factor);
         assert_eq!(
@@ -927,15 +947,25 @@ mod shared_driver_equivalence {
             }
             free
         };
-        let loads = assembly::assemble_2d(&input.solver, &dofs).f;
-        let weight = if loads[..nf].iter().any(|&load| load != 0.0) {
-            vec_norm(&loads[..nf])
-        } else {
-            vec_norm(&crate::solver::linear::prescribed_displacements_2d(
-                &input.solver,
-                &dofs,
-            ))
-        };
+        let origin = [
+            input.solver.nodes.values().map(|node| node.x).sum::<f64>()
+                / input.solver.nodes.len() as f64,
+            input.solver.nodes.values().map(|node| node.z).sum::<f64>()
+                / input.solver.nodes.len() as f64,
+        ];
+        let length = input
+            .solver
+            .nodes
+            .values()
+            .map(|node| (node.x - origin[0]).hypot(node.z - origin[1]))
+            .fold(0.0_f64, f64::max);
+        let mut weights = vec![1.0; nf];
+        for (&(_, local), &index) in &dofs.map {
+            if index < nf && local >= 2 {
+                weights[index] = length;
+            }
+        }
+        assert_eq!(result.displacement_scale.is_finite() && result.displacement_scale > 0.0, input.max_steps > 0);
         let mut before = start.map_or_else(|| vec![0.0; nf], |start| free_at(start.displacements));
         let mut load = 0.0;
         let mut requested = input.initial_ds;
@@ -946,9 +976,11 @@ mod shared_driver_equivalence {
             assert_eq!(step.step, index + 1);
             assert!((1..=input.max_iter).contains(&step.iterations));
             let free = free_at(&step.displacements);
-            let radius = free.iter().zip(&before).fold(
-                weight * (step.load_factor - load),
-                |length, (current, previous)| length.hypot(current - previous),
+            let radius = free.iter().zip(&before).zip(&weights).fold(
+                step.load_factor - load,
+                |length, ((current, previous), weight)| {
+                    length.hypot((current - previous) * weight / result.displacement_scale)
+                },
             );
             while radius < requested && (radius - requested).abs() / requested >= input.tolerance {
                 requested *= 0.5;

@@ -1,6 +1,6 @@
 {
-  "initialDs": 25.0,
-  "maxDs": 25.0,
+  "initialDs": 0.7071067811865476,
+  "maxDs": 0.7071067811865476,
   "maxIter": 30,
   "maxSteps": 121,
   "minDs": 1e-08,

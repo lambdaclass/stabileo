@@ -104,3 +104,15 @@ fn settling_refuses_a_nonfinite_midpoint_load() {
     state.clamps.load = f64::NAN;
     assert!(settle(&strip, &mut Assembler::new(&strip), &state).is_err());
 }
+
+#[test]
+fn inversion_is_available_on_refinement() {
+    let alpha = PI / 12.0;
+    for n in [24, 48, 96] {
+        let strip = Strip { n, alpha, slenderness: 2126.0 };
+        let natural = natural(&strip, 0.6 * alpha * alpha).unwrap();
+        let (_, inverted) = snap_symmetry_vella_2024::statics::invert_by_height(&strip, &natural, false).unwrap_or_else(|e| panic!("{n} elements: {e}"));
+        assert!(inverted.height(&strip) < 0.0, "{n} elements did not invert");
+        assert!(inverted.clamps.load.abs() < 1e-8, "{n} elements retained a midpoint load");
+    }
+}

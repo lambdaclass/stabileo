@@ -605,6 +605,17 @@ describe('which registered changes concern a model', () => {
     }
   });
 
+  it('scopes committed nonlinear states and arc units to member results', () => {
+    const entry = RESULT_CHANGES.changes.find(c => c.id === 'nonlinear-committed-states-arc-units')!;
+    for (const plane of ['plane2D', 'space3D']) {
+      expect(conditionHolds(entry.when ?? {}, new Set(['members', 'analysis:nonlinear', plane]))).toBe(true);
+      for (const structure of ['shells', 'curvedShells', 'connectors', 'springs']) {
+        expect(conditionHolds(entry.when ?? {}, new Set([structure, 'analysis:nonlinear', plane]))).toBe(false);
+      }
+      expect(conditionHolds(entry.when ?? {}, new Set(['members', 'analysis:linear', plane]))).toBe(false);
+    }
+  });
+
   it('scopes nonlinear physical convergence to structural nonlinear analyses', () => {
     const change = 'nonlinear-physical-convergence';
     const entry = RESULT_CHANGES.changes.find(c => c.id === change)!;

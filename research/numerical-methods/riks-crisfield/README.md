@@ -9,9 +9,9 @@ The derivations are in [BENCHMARK_REFERENCES.md](../../../engine/tests/BENCHMARK
 
 Both cases use pinned-base corotational **frame** elements with a rigid apex. The historical
 shallow-toggle input is not the current `test_arc_length_detects_limit_point` truss test.
-Its `reference.upperLimit` is explicitly an axial-truss normalization scale, not a frame limit.
-The von Mises case uses the geometry from `nonlinear_extended.rs`. Bending is small but nonzero;
-the engine test bounds its contribution and the page's axial-reference residual includes it.
+Each `reference.upperLimit` is explicitly an axial-truss normalization scale, not a frame limit.
+The von Mises case uses the geometry from `nonlinear_extended.rs`. Both path checks include the
+rigid-frame energy correction; the engine test bounds the bending contribution.
 Neither case is represented as a numerical model taken from the method papers.
 
 For half-span a, initial rise h, downward displacement v, y=h−v,
@@ -29,9 +29,10 @@ production engine numerical change is involved.
 
 ## Upper-limit sampling and accuracy budgets
 
-The von Mises replay uses Δs=12.5, maxSteps=1400. In the spherical constraint
-‖Δu‖²+Δλ²‖f_ref‖²=Δs², ‖f_ref‖=1000 kN, so |Δλ|≤0.0125 (12.5 kN per step).
-This bounds the load grid, not the displacement error at a stationary point. A limit requires
+The von Mises replay uses Δs=6.25, maxSteps=1400. In the normalized spherical constraint
+‖Δu‖²_W/s₀²+Δλ²=Δs², s₀ is the initial free-predictor norm (or the prescribed-support norm
+when that response is zero). The load-factor increment is bounded by Δs, not by 6.25 kN.
+This bounds the load-factor grid, not the displacement error at a stationary point. A limit requires
 adjacent converged frames with a positive load followed by a lower load. A quadratic through
 that frame and its two neighbors estimates the peak; its vertex must lie inside the bracket
 and the quadratic must be concave. Otherwise the measured reversal point is used. Truncated
@@ -51,10 +52,10 @@ Current native measurements (the machine-readable report is authoritative):
 
 | Case | Steps | Upper limit | Peak load (kN) | Peak displacement (m) | Maximum normalized residual |
 |---|---:|---|---:|---:|---:|
-| shallow-toggle | 100 | not applicable to this reference | — | — | 4.39562048e-6 |
-| von-mises-truss | 1400 | crossed | 15673.05172945 | 0.916750023010 | 2.28177564e-5 |
+| shallow-toggle | 100 | not applicable to this reference | — | — | 4.27446924e-13 |
+| von-mises-truss | 1400 | crossed | 15673.52845388 | 0.916852464346 | 5.14139374e-6 |
 
-The von Mises peak load error is 1.96986485e-5 and displacement error 1.02625482e-4.
+The von Mises peak load error is 5.01160703e-5 and displacement error 2.14380973e-4.
 The replay crosses only the upper limit; it does not demonstrate the lower limit or full inversion.
 The native and browser tests compare every displayed path coordinate, sign, load factor,
 iteration count, convergence flag, peak and residual against the committed evidence.
@@ -74,8 +75,11 @@ nix develop -c node research/numerical-methods/riks-crisfield/wasm/check.mjs web
 ```
 
 `generate` writes the evidence, VALIDATION.json and the SHA-256 manifest. `check` reruns the production solves and
-compares without rewriting. Across machines, numeric leaves satisfy
-`abs(a-b) <= 1e-12 * max(abs(a), abs(b), 1)`; all other fields match exactly.
+compares without rewriting. Native results use `abs(a-b) <= 1e-12 * max(abs(a), abs(b), 1)` across machines.
+VALIDATION.json is compared by `research/tools/compare_evidence.py`: published references and tolerances stay exact,
+while computed and observed values use that check's existing uncertainty budget, never a larger physical acceptance
+budget. The step reported as attaining a residual maximum is a diagnostic locator, not an acceptance measurement:
+round-off can select a different step while the residual and native path retain their usual comparisons.
 Within each run every step record in every independent maxSteps=k prefix must match exactly.
 The browser rejects missing/nonfinite displacements and mismatches anywhere in the prefix.
 The WASM parity rule remains `abs(wasm-native) <= 1e-10 + 1e-9*abs(native)`; integer counts

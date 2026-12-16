@@ -32,7 +32,7 @@ it('production WASM wrapper reproduces the native buckling and final arc-length 
   const model = modelFromWire(replay.model);
   model.loads = [{ type: 'nodal', data: { nodeId: 11, fx: 0, fz: -1, my: 0 } }];
   expect(solveBuckling(model, 1).modes[0].loadFactor).toBeCloseTo(replay.lambda, 8);
-  const frame = readFrame(solveArcLength({ solver: replay.model, maxSteps: 100, maxIter: 40, tolerance: 1e-9, initialDs: 0.04, minDs: 1e-7, maxDs: 0.04, targetIter: 5 }));
+  const frame = readFrame(solveArcLength({ solver: replay.model, maxSteps: 100, maxIter: 40, tolerance: 1e-9, initialDs: 0.8, minDs: 1e-7, maxDs: 0.8, targetIter: 5 }));
   const expected = replay.frames.at(-1)!;
   expect(frame.lambda).toBeCloseTo(expected.lambda, 8);
   expect(frame.theta).toBeCloseTo(expected.theta, 8);

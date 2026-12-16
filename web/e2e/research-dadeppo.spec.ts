@@ -44,7 +44,7 @@ test.describe('@smoke DaDeppo arch', () => {
       await expect(page.getByTestId('check-vOverR')).toContainText('1.13781');
       await expect(page.getByTestId('check-rotation')).toContainText('0.05135');
       await expect(page.getByTestId('arch-verdict')).toHaveText('All four within tolerance; descending branch reached');
-      await expect(page.getByTestId('study-loadFactor')).toContainText('8.97264');
+      await expect(page.getByTestId('study-loadFactor')).toContainText('8.97265');
       await expect(page.locator('.sfv canvas').first()).toBeVisible();
       if (width === 810) await page.locator('.sfv').screenshot({ path: testInfo.outputPath('arch-viewer.png') });
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
@@ -54,7 +54,7 @@ test.describe('@smoke DaDeppo arch', () => {
       await expect(page.locator('.arch-app')).toHaveAttribute('data-source', 'cached', { timeout: 15_000 });
       const peak = Math.max(...replay.steps.slice(0, 20).map(step => step.loadFactor));
       await expect(page.getByTestId('arch-peak')).toHaveText(fmt('en', peak));
-      await expect(page.getByTestId('arch-verdict')).toHaveText('Incomplete path: 20 of 400 steps');
+      await expect(page.getByTestId('arch-verdict')).toHaveText('Incomplete path: 20 of 800 steps');
       await expect(page.getByTestId('check-uOverR')).toContainText('—');
       await expect(page.locator('.arch-app')).toHaveAttribute('data-busy', 'false');
       await expect(page.getByRole('alert')).toHaveCount(0);
@@ -75,7 +75,7 @@ for (const [width, height] of SIZES) {
       await expect(page.locator('.sfv canvas').first()).toBeVisible();
       await expect(page.locator('.arch-app .sfv')).toBeInViewport({ ratio: 0.5 });
       if (locale === 'en' || locale === 'de') await page.screenshot({ path: testInfo.outputPath(`arch-${locale}-${width}x${height}.png`) });
-      await expect(page.getByTestId('arch-peak')).toHaveText(fmt(locale, 9.0112911888175));
+      await expect(page.getByTestId('arch-peak')).toHaveText(fmt(locale, 9.011293047220358));
       await expect(page.locator('.rs-shell')).not.toContainText(/scalarViewer\.|Questions for the authors|provisional|not checked|pending|not accessible/i);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       expect(await smallTextAndTargets(page)).toEqual([]);
@@ -87,7 +87,7 @@ for (const [width, height] of SIZES) {
       await slider.fill('12');
       await expect(slider).toHaveAttribute('aria-valuetext', new RegExp(`260\\D.*PR²/EI = ${fmt(locale, replay.frames[12].loadFactor).replace('.', '\\.')}`));
       await page.locator('.arch-app details summary').click();
-      await expect(page.getByTestId('arch-curve-data').locator('tbody tr')).toHaveCount(20);
+      await expect(page.getByTestId('arch-curve-data').locator('tbody tr')).toHaveCount(40);
       expect(await smallTextAndTargets(page)).toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     });
@@ -97,9 +97,9 @@ for (const [width, height] of SIZES) {
 test('@slow DaDeppo full live benchmark reaches the descending branch and the limit point', async ({ page }) => {
   test.setTimeout(240_000);
   await page.goto('/en/research/benchmarks/dadeppo-arch-1975/');
-  await page.getByRole('combobox', { name: 'Live path', exact: true }).selectOption('400');
+  await page.getByRole('combobox', { name: 'Live path', exact: true }).selectOption('800');
   await page.getByRole('button', { name: 'Recompute live', exact: true }).click();
-  await expect(page.locator('.arch-app')).toHaveAttribute('data-source', 'cached', { timeout: 200_000 }); // slow-ok: twenty production arc-length prefixes up to 400 steps plus the three limit-point runs in WASM.
+  await expect(page.locator('.arch-app')).toHaveAttribute('data-source', 'cached', { timeout: 200_000 }); // slow-ok: forty production arc-length prefixes up to 800 steps plus the three limit-point runs in WASM.
   await expect(page.getByTestId('arch-peak')).toHaveText('9.01129');
   await expect(page.getByTestId('check-rotation')).toContainText('0.05135');
   await expect(page.getByTestId('arch-verdict')).toHaveText('All four within tolerance; descending branch reached');

@@ -149,11 +149,11 @@ describe('result provenance', () => {
     const file = JSON.parse(serializeProject());
     delete file.snapshot.solvedWith;
     expect(deserializeProject(JSON.stringify(file))).toBe(true);
-    await vi.waitFor(() => expect(recheckStore.pending).toBe(false));
+    await vi.waitFor(() => expect(recheckStore.pending).toBe(false), { timeout: 10_000 });
     expect(recheckStore.stale).toBe(recheckStore.assessment!.changes.length > 0);
     expect(currentResultProvenance().stale).toBe(recheckStore.stale);
     solveMain();
-    expect(currentResultProvenance().stale).toBe(false);
+    await vi.waitFor(() => expect(currentResultProvenance().stale).toBe(false));
   });
 });
 

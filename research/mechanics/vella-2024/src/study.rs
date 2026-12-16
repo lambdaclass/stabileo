@@ -45,8 +45,10 @@ pub fn default_settings() -> Settings {
 pub fn prepare(strip: &Strip, start: f64) -> Result<(Equilibrium, Critical), String> {
     let a2 = strip.alpha * strip.alpha;
     let up = natural(strip, start * a2)?;
-    let (_, down) = invert(strip, &up, false)?;
-    let (c, _) = critical(strip, &down)?;
+    let (_, down) = crate::statics::invert_by_height(strip, &up, false)
+        .map_err(|e| format!("the load path did not reach the inverted state: {e}"))?;
+    let (c, _) = critical(strip, &down)
+        .map_err(|e| format!("the load path did not reach the inverted state: {e}"))?;
     Ok((down, c))
 }
 
@@ -101,7 +103,7 @@ pub fn convergence(alpha: f64, slenderness: f64, meshes: &[usize]) -> Result<Con
     let mut points = vec![];
     for &n in meshes {
         let strip = Strip { n, alpha, slenderness };
-        let (_, c) = prepare(&strip, START)?;
+        let (_, c) = prepare(&strip, START).map_err(|e| format!("inversion at {n} elements: {e}"))?;
         let quarter = natural(&strip, 0.25 * alpha * alpha)?;
         let s = spectrum(&strip, &mut Assembler::new(&strip), &quarter.q);
         let (omega_antisymmetric, omega_symmetric) = natural_frequencies(&s)?;

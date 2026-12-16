@@ -36,20 +36,8 @@ describe('Riks–Crisfield closed-form benchmark', () => {
   });
 
   it('does not claim a limit when a sampled path ends at the peak', () => {
-    const limit = toggle.reference.upperLimit;
-    const run: BenchmarkRun = {
-      caseId: toggle.id,
-      parameters: DEFAULT_PARAMETERS(toggle),
-      frames: [
-        { step: 1, loadFactor: limit.loadFactor / 2, displacement: limit.displacement / 2, load: limit.load / 2, iterations: 2, converged: true, displacements: [] },
-        { step: 2, loadFactor: limit.loadFactor, displacement: limit.displacement, load: limit.load, iterations: 3, converged: true, displacements: [] },
-      ],
-      converged: true,
-      totalIterations: 5,
-      finalLoadFactor: limit.loadFactor,
-    };
-    run.frames[0].load = 2 * axialRigidity(toggle) * (1 - Math.hypot(toggle.geometry.halfSpan, toggle.geometry.rise - run.frames[0].displacement) / toggle.geometry.initialLength) * ((toggle.geometry.rise - run.frames[0].displacement) / Math.hypot(toggle.geometry.halfSpan, toggle.geometry.rise - run.frames[0].displacement));
-    run.frames[0].loadFactor = run.frames[0].load / toggle.apex.referenceLoad;
+    const replay = nativeReplay(toggle);
+    const run: BenchmarkRun = { ...replay, frames: replay.frames.slice(0, 2) };
     const checks = compareRun(toggle, run);
     expect(checks[0].passed).toBe(false);
     expect(checks[1].passed).toBe(false);
@@ -108,6 +96,23 @@ it('requires a converged reversal for truncated and failed paths', () => {
   expect(compareRun(c, replay).every(c => c.passed)).toBe(true);
 });
 
+type ArcFrame = { loadFactor: number; displacements: { ux: number; uz: number; ry: number }[] };
+
+function displacementNorm(displacements: ArcFrame['displacements'], length: number): number {
+  return Math.sqrt(displacements.reduce((sum, d) => sum + d.ux ** 2 + d.uz ** 2 + (length * d.ry) ** 2, 0));
+}
+
+function modelLength(nodes: { x: number; z: number }[]): number {
+  const center = nodes.reduce((p, n) => ({ x: p.x + n.x / nodes.length, z: p.z + n.z / nodes.length }), { x: 0, z: 0 });
+  return Math.max(...nodes.map(n => Math.hypot(n.x - center.x, n.z - center.z)));
+}
+
+function arcRadius(frames: ArcFrame[], index: number, length: number, scale: number): number {
+  const previous = frames[index - 1], current = frames[index];
+  const delta = current.displacements.map((d, i) => ({ ux: d.ux - previous.displacements[i].ux, uz: d.uz - previous.displacements[i].uz, ry: d.ry - previous.displacements[i].ry }));
+  return Math.hypot(displacementNorm(delta, length) / scale, current.loadFactor - previous.loadFactor);
+}
+
 it('checks every displayed metric and replay number against native evidence', () => {
   for (const c of data.cases) {
     const run = nativeReplay(c);
@@ -117,6 +122,9 @@ it('checks every displayed metric and replay number against native evidence', ()
     expect(run.finalLoadFactor).toBe(source.finalLoadFactor);
     expect(run.converged).toBe(source.converged);
     expect(run.frames).toHaveLength(summary.steps);
+    const length = modelLength(Object.values(c.input.solver.nodes));
+    const displacementScale = displacementNorm(source.frames[0].displacements, length) / source.frames[0].loadFactor;
+    expect(displacementScale).toBeGreaterThan(0);
     for (const [i, f] of run.frames.entries()) {
       const expected = source.frames[i];
       expect(f.step).toBe(expected.step);
@@ -126,7 +134,11 @@ it('checks every displayed metric and replay number against native evidence', ()
       expect(f.load).toBe(expected.loadFactor * c.apex.referenceLoad);
       expect(f.displacement).toBe(-expected.displacements.find(d => d.nodeId === c.apex.nodeId)!.uz);
       expect(f.displacements).toEqual(expected.displacements.toSorted((a,b) => a.nodeId-b.nodeId).flatMap(d => [d.ux,d.uz]));
-      expect(Math.abs(f.loadFactor - (run.frames[i-1]?.loadFactor ?? 0))).toBeLessThanOrEqual(c.input.maxDs / c.apex.referenceLoad + 1e-10);
+      if (i > 0) {
+        const radius = arcRadius(source.frames, i, length, displacementScale);
+        if (c.input.minDs === c.input.maxDs) expect(radius).toBeCloseTo(c.input.initialDs, 8);
+        else expect(radius).toBeLessThanOrEqual(c.input.maxDs + 1e-10);
+      }
     }
     const checks = c.id === 'shallow-toggle' ? compareFrameRun(c, run) : compareRun(c, run);
     expect(checks.at(-1)!.error).toBeCloseTo(summary.maxEquilibriumPathError, 12);

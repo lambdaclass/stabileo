@@ -47,9 +47,9 @@ it('publishes the accepted frames when production WASM retries or reaches the ra
   vi.stubGlobal('self', worker);
   try {
     await import('../arc.worker');
-    for (const [minDs, converged, frames] of [[3, false, 1], [1.5, true, 2]] as const) {
+    for (const [initialDs, minDs, converged, frames] of [[4.5, 4.5, false, 2], [4.5, 2.25, false, 2], [6, 3, true, 3]] as const) {
       worker.postMessage.mockClear();
-      const input = { solver, maxSteps: 2, maxIter: 20, tolerance: 1e-8, initialDs: 3, minDs, maxDs: 3 };
+      const input = { solver, maxSteps: 3, maxIter: 20, tolerance: 1e-8, initialDs, minDs, maxDs: initialDs };
       await worker.onmessage!(new MessageEvent('message', {
         data: { runId: 1, input, apexNodeId: 2, direction: 'downward', referenceLoad: 1 },
       }));

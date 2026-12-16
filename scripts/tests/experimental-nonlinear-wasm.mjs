@@ -132,14 +132,14 @@ test('issue 2484 the two-bar arc stays on the sphere and follows the fold', () =
   let displacement = 0;
   let load = 0;
   for (const step of result.steps) {
-    const radius = Math.hypot(step.controlDisplacement - displacement, step.loadFactor - load);
+    const radius = Math.hypot((step.controlDisplacement - displacement) / result.displacementScale, step.loadFactor - load);
     assert.ok(Math.abs(radius / input.initialDs - 1) <= input.tolerance, `radius ${radius}`);
     displacement = step.controlDisplacement;
     load = step.loadFactor;
   }
   assert.equal(run(twoBarArc(2, 0.01, 1.5, 2, 20)).converged, true);
 
-  const fold = twoBarArc(1, 0.01, 0.25, 9, 20);
+  const fold = twoBarArc(1, 0.01, 0.25, 400, 20);
   fold.solver.loads[0].data.fz = -0.1;
   const path = run(fold);
   assert.equal(path.converged, true);
@@ -150,11 +150,13 @@ test('issue 2484 the two-bar arc stays on the sphere and follows the fold', () =
       `path reversed at step ${i + 1}`,
     );
   }
-  assert.ok(path.steps.at(-1).loadFactor < path.steps.at(-2).loadFactor);
+  const peak = path.steps.reduce((best, step, index) => step.loadFactor > path.steps[best].loadFactor ? index : best, 0);
+  assert.ok(peak > 0 && peak + 1 < path.steps.length, 'the path reaches a limit point');
+  assert.ok(path.steps[peak + 1].loadFactor < path.steps[peak].loadFactor);
 });
 
 test('issue 2484 the final arc state matches its last accepted point', () => {
-  const input = twoBarArc(0.5, 0.001, 0.25, 5, 3);
+  const input = twoBarArc(0.5, 0.01, 0.75, 2, 30);
   const result = JSON.parse(engine.solve_experimental_arc_length(JSON.stringify(input)));
   assert.equal(result.converged, false);
   const last = result.steps.at(-1);

@@ -1,7 +1,9 @@
+#[cfg(test)]
 pub(crate) fn vec_norm(v: &[f64]) -> f64 {
     v.iter().fold(0.0f64, |norm, v| norm.hypot(*v))
 }
 
+#[cfg(test)]
 pub(crate) fn dot_product(a: &[f64], b: &[f64]) -> f64 {
     a.iter().zip(b.iter()).map(|(x, y)| x * y).sum()
 }
@@ -33,6 +35,15 @@ pub(crate) trait PathProblem {
 
 pub(crate) trait ArcLengthProblem: PathProblem {
     fn load_weight(&self) -> f64;
+    fn displacement_weights(&self) -> Vec<f64> {
+        vec![1.0; self.unknowns()]
+    }
+    fn displacement_scale(&self, predictor: &[f64]) -> f64 {
+        predictor
+            .iter()
+            .zip(self.displacement_weights())
+            .fold(0.0, |norm, (value, weight)| norm.hypot(value * weight))
+    }
     fn free_displacements(&self) -> &[f64];
     fn restore(&mut self, free_displacements: &[f64], load_factor: f64);
     fn reference_response(&mut self) -> Result<Vec<f64>, String>;
@@ -54,6 +65,7 @@ pub(crate) struct PathOutcome {
     pub converged: bool,
     pub iterations: usize,
     pub steps: usize,
+    pub displacement_scale: f64,
 }
 
 struct ArcIncrement {
@@ -63,22 +75,42 @@ struct ArcIncrement {
 
 struct ArcMetric {
     load_weight: f64,
+    displacement_weights: Vec<f64>,
+    displacement_scale: f64,
 }
 
 impl ArcMetric {
     fn dot(&self, a: &ArcIncrement, b: &ArcIncrement) -> f64 {
-        dot_product(&a.displacement, &b.displacement)
+        a.displacement
+            .iter()
+            .zip(&b.displacement)
+            .zip(&self.displacement_weights)
+            .map(|((a, b), weight)| {
+                let weight = weight / self.displacement_scale;
+                (a * weight) * (b * weight)
+            })
+            .sum::<f64>()
             + (self.load_weight * a.load) * (self.load_weight * b.load)
     }
 
     fn norm(&self, increment: &ArcIncrement) -> f64 {
-        vec_norm(&increment.displacement).hypot(self.load_weight * increment.load)
+        increment
+            .displacement
+            .iter()
+            .zip(&self.displacement_weights)
+            .fold(0.0_f64, |norm, (value, weight)| {
+                norm.hypot(value * (weight / self.displacement_scale))
+            })
+            .hypot(self.load_weight * increment.load)
     }
 
     fn projection(&self, a: &ArcIncrement, b: &ArcIncrement) -> f64 {
         let a_norm = self.norm(a);
         let b_norm = self.norm(b);
-        let displacement = a.displacement.iter().zip(&b.displacement)
+        let displacement = a
+            .displacement
+            .iter()
+            .zip(&b.displacement)
             .map(|(x, y)| (x / a_norm) * (y / b_norm))
             .sum::<f64>();
         displacement
@@ -131,12 +163,23 @@ pub(crate) fn solve_by_arc_length<P: ArcLengthProblem + ?Sized>(
     if !control.tolerance.is_finite() || control.tolerance <= 0.0 {
         return Err("Convergence tolerance must be finite and positive".into());
     }
-    let metric = ArcMetric {
+    let mut metric = ArcMetric {
         load_weight: problem.load_weight(),
+        displacement_weights: problem.displacement_weights(),
+        displacement_scale: 1.0,
     };
     if !metric.load_weight.is_finite() || metric.load_weight <= 0.0 {
         return Err("Arc-length analysis requires a finite positive load weight".into());
     }
+    if metric.displacement_weights.len() != problem.unknowns()
+        || metric
+            .displacement_weights
+            .iter()
+            .any(|weight| !weight.is_finite() || *weight <= 0.0)
+    {
+        return Err("Arc-length analysis requires finite positive displacement weights".into());
+    }
+    let mut displacement_scale = None;
 
     let mut lambda = 0.0;
     let mut ds = control.initial_ds;
@@ -147,13 +190,22 @@ pub(crate) fn solve_by_arc_length<P: ArcLengthProblem + ?Sized>(
     while step < control.max_steps {
         let attempt = (|| {
             problem.linearize_at(lambda);
+            let reference = problem.reference_response()?;
+            if displacement_scale.is_none() {
+                let scale = problem.displacement_scale(&reference);
+                if !scale.is_finite() || scale <= 0.0 {
+                    return Err("Arc-length predictor has no finite displacement scale".into());
+                }
+                metric.displacement_scale = scale;
+                displacement_scale = Some(scale);
+            }
             let tangent = ArcIncrement {
-                displacement: problem.reference_response()?,
+                displacement: reference,
                 load: 1.0,
             };
-            let projection = direction.as_ref().map_or(1.0, |direction| {
-                metric.projection(direction, &tangent)
-            });
+            let projection = direction
+                .as_ref()
+                .map_or(1.0, |direction| metric.projection(direction, &tangent));
             let predictor = ds / metric.norm(&tangent);
             if !projection.is_finite() || !predictor.is_finite() || predictor <= 0.0 {
                 return Ok(None);
@@ -268,6 +320,7 @@ pub(crate) fn solve_by_arc_length<P: ArcLengthProblem + ?Sized>(
         converged: step == control.max_steps,
         iterations: total_iters,
         steps: step,
+        displacement_scale: displacement_scale.unwrap_or(0.0),
     })
 }
 
@@ -338,6 +391,7 @@ pub(crate) fn solve_by_displacement_control<P: PathProblem + ?Sized>(
         converged: overall_converged,
         iterations: total_iters,
         steps: taken,
+        displacement_scale: 0.0,
     })
 }
 
@@ -439,15 +493,33 @@ mod tests {
     }
 
     #[test]
+    fn the_initial_predictor_normalizes_the_arc_metric() {
+        let mut probe = Probe::new(|u| 4.0 * u, |_| 4.0);
+        let ds = 4.0 * std::f64::consts::SQRT_2;
+        let limits = ArcLengthControl {
+            initial_ds: ds,
+            min_ds: ds,
+            max_ds: ds,
+            ..control(1)
+        };
+        let outcome = solve_by_arc_length(&mut probe, &limits).unwrap();
+        assert!(outcome.converged);
+        assert_eq!(outcome.displacement_scale, 0.25);
+        assert_eq!(probe.accepted, [(1.0, 4.0)]);
+    }
+
+    #[test]
     fn review_round_two_arc_rejects_return_to_the_previous_point() {
-        let spring = || Probe::new(
-            |u| u + u * u * (u - 1.0).powi(2) * (2.5 * u - 6.0),
-            |u| {
-                let product = u * (u - 1.0);
-                1.0 + 2.0 * product * (2.0 * u - 1.0) * (2.5 * u - 6.0)
-                    + 2.5 * product * product
-            },
-        );
+        let spring = || {
+            Probe::new(
+                |u| u + u * u * (u - 1.0).powi(2) * (2.5 * u - 6.0),
+                |u| {
+                    let product = u * (u - 1.0);
+                    1.0 + 2.0 * product * (2.0 * u - 1.0) * (2.5 * u - 6.0)
+                        + 2.5 * product * product
+                },
+            )
+        };
         let mut fixed = spring();
         let mut limits = control(2);
         limits.initial_ds = std::f64::consts::SQRT_2;
@@ -460,7 +532,9 @@ mod tests {
         let mut retried = spring();
         limits.min_ds = limits.initial_ds / 8.0;
         assert!(
-            solve_by_arc_length(&mut retried, &limits).unwrap().converged,
+            solve_by_arc_length(&mut retried, &limits)
+                .unwrap()
+                .converged,
             "{:?}",
             retried.trials,
         );
@@ -658,6 +732,10 @@ mod tests {
             1.0
         }
 
+        fn displacement_scale(&self, _: &[f64]) -> f64 {
+            1.0
+        }
+
         fn free_displacements(&self) -> &[f64] {
             std::slice::from_ref(&self.u)
         }
@@ -807,7 +885,8 @@ mod tests {
                 load_factor: 0.0,
                 converged: false,
                 iterations: outcome.iterations,
-                steps: 0
+                steps: 0,
+                displacement_scale: 1.0,
             }
         );
         assert!(snap.path.is_empty());
@@ -854,7 +933,8 @@ mod tests {
                 load_factor: 0.0,
                 converged: true,
                 iterations: 0,
-                steps: 0
+                steps: 0,
+                displacement_scale: 0.0,
             }
         );
         assert_eq!(snap.solves, 0);
@@ -955,7 +1035,8 @@ mod tests {
                 load_factor: 0.0,
                 converged: false,
                 iterations: 4,
-                steps: 1
+                steps: 1,
+                displacement_scale: 0.0,
             }
         );
         assert_eq!(stuck.0.u, 0.0);

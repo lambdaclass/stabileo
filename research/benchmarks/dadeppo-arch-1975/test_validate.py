@@ -123,6 +123,19 @@ class EvidenceFreshness(unittest.TestCase):
                 self.assertTrue(arch.differences(row, {**row, key: row[key] + delta}))
         self.assertFalse(arch.differences(row, row))
 
+    def test_mesh_derived_freshness_does_not_change_acceptance(self):
+        rows = arch.load(arch.HERE / 'VALIDATION.json')['checks']
+        for metric in ('absolute difference from 2', 'tolerance / budget − 1'):
+            row = next(c for c in rows if c['metric'] == metric)
+            with self.subTest(metric=metric):
+                self.assertFalse(arch.differences(row, {**row, 'observed': row['observed'] + 1e-8}))
+                self.assertTrue(arch.differences(row, {**row, 'observed': row['observed'] + 1e-6}))
+        row = next(c for c in rows if c['name'].endswith(': extrapolated to zero element length'))
+        self.assertFalse(arch.differences(row, {**row, 'tolerance': row['tolerance'] + 1e-11}))
+        self.assertTrue(arch.differences(row, {**row, 'tolerance': row['tolerance'] + 1e-6}))
+        published = arch.load(arch.HERE / 'reference-results/published_comparison.json')['checks'][-1]
+        self.assertTrue(arch.differences(published, {**published, 'tolerance': published['tolerance'] + 1e-14}))
+
 
 if __name__ == '__main__':
     unittest.main()

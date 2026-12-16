@@ -167,7 +167,8 @@ export function compareRun(c: BenchmarkCase, run: BenchmarkRun): ComparisonCheck
   const pathError = run.frames.reduce((worst, frame) => {
     const y = rise - frame.displacement;
     const length = Math.hypot(c.geometry.halfSpan, y);
-    const reference = 2 * axialRigidity(c) * (1 - length / Math.hypot(c.geometry.halfSpan, rise)) * (y / length);
+    const axial = 2 * axialRigidity(c) * (1 - length / Math.hypot(c.geometry.halfSpan, rise)) * (y / length);
+    const reference = Object.values(c.input.solver.elements).every(e => e.type === 'truss') ? axial : frameReferenceLoadAt(c, frame.displacement, rise);
     return Math.max(worst, Math.abs(frame.load - reference) / Math.abs(limit.load));
   }, 0);
   const loadError = peak && reached ? Math.abs(peak.load - limit.load) / Math.abs(limit.load) : NaN;

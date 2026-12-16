@@ -36,10 +36,10 @@ def evidence(fresh):
     case = load(CASE)
     frames = fresh['frames']
     checks = []
-    steps = 90
-    if case['input']['maxSteps'] != steps:
-        raise ValueError('Expected the 90-step Lee benchmark')
-    checks.append({'name': 'The production solver converges at every one of the 90 arc-length steps', 'metric': 'steps short of the full path',
+    steps = case['input']['maxSteps']
+    if len(frames) != steps:
+        raise ValueError(f'Expected {steps} Lee steps, got {len(frames)}')
+    checks.append({'name': f'The production solver converges at every one of the {steps} arc-length steps', 'metric': 'steps short of the full path',
                    'observed': steps - len(frames), 'tolerance': 0, 'passed': len(frames) == steps})
     peak = first_peak(frames)
     regression = case['regression']

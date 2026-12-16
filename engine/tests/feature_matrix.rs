@@ -991,8 +991,8 @@ fn static_rows_2d() -> Vec<Ana2> {
             kind: Kind::Static,
             uses_loads: true,
             run: |m, c| {
-                // Δλ ≈ Δs/‖f‖: five steps of a tenth of the load.
-                let ds = 0.1 * load_scale_2d(m);
+                // The normalized predictor advances by Δs/√2 in the linear range.
+                let ds = 0.1 * std::f64::consts::SQRT_2;
                 let inp = arc_length::ArcLengthInput {
                     solver: m.s.clone(), max_steps: 5, max_iter: 50, tolerance: 1e-6, initial_ds: ds, min_ds: 1e-4 * ds, max_ds: ds, target_iter: 5,
                 };
@@ -1503,21 +1503,6 @@ fn scale_out(o: Out, f: f64) -> Result<Out, String> {
         Out::D3(v) => Out::D3(v.into_iter().map(|x| x.map(|y| y * f)).collect()),
         Out::S(v, i) => Out::S(v.into_iter().map(|x| x * f).collect(), i),
     })
-}
-
-/// A rough ‖f‖ of the model's loads (kN), to size arc-length steps.
-fn load_scale_2d(m: &M2) -> f64 {
-    let mut s2 = 0.0;
-    for l in &m.s.loads {
-        match l {
-            SolverLoad::Nodal(n) => s2 += n.fx * n.fx + n.fz * n.fz,
-            SolverLoad::Distributed(d) => s2 += (d.q_i.abs().max(d.q_j.abs()) * elem_len_2d(m, d.element_id)).powi(2),
-            SolverLoad::PointOnElement(p) => s2 += p.p * p.p + p.px.unwrap_or(0.0).powi(2),
-            SolverLoad::Thermal(_) => s2 += 1.0,
-            SolverLoad::AxialDistributed(d) => s2 += (d.q_i.abs().max(d.q_j.abs()) * elem_len_2d(m, d.element_id)).powi(2),
-        }
-    }
-    s2.sqrt().max(1.0)
 }
 
 fn nodal_loads_2d(m: &M2) -> Vec<SolverNodalLoad> {

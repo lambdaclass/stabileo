@@ -86,13 +86,13 @@ fn lee_frame_limit_load() {
     let tolerance = data["regression"]["absoluteTolerance"].as_f64().unwrap();
     assert!((peak.load_factor - expected).abs() < tolerance);
     assert_eq!(peak.step as u64, data["regression"]["firstPeakStep"].as_u64().unwrap());
+    println!("First sampled peak: {} kN at step {}; final load {}", peak.load_factor, peak.step, result.final_load_factor);
     assert!(result.final_load_factor < peak.load_factor * 0.5);
     for id in [1, 21] {
         let d = result.results.displacements.iter().find(|d| d.node_id == id).unwrap();
         assert_eq!(d.ux, 0.0);
         assert_eq!(d.uz, 0.0);
     }
-    println!("First sampled peak: {} kN at step {}", peak.load_factor, peak.step);
     if let Ok(path) = std::env::var("LEE_REPLAY_OUTPUT") {
         let count = input.max_steps;
         let mut frames = Vec::new();

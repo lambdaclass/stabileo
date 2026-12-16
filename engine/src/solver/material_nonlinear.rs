@@ -142,6 +142,8 @@ fn solve_nonlinear_material_2d_inner(
 
     for inc in 1..=n_increments {
         let load_factor = inc as f64 / n_increments as f64;
+        let committed_u = u_full.clone();
+        let committed_states = states.clone();
 
         // Target external load for this increment.
         let f_ext: Vec<f64> = f_total.iter().map(|&f| load_factor * f).collect();
@@ -278,15 +280,20 @@ fn solve_nonlinear_material_2d_inner(
         }
 
         if !converged_increment {
+            u_full = committed_u;
+            states = committed_states;
             converged_global = false;
-        } else {
-            last_converged_factor = load_factor;
+            break;
         }
+        last_converged_factor = load_factor;
 
         // Record load-displacement point.
         let max_disp = compute_max_displacement(&dof_num, &u_full);
         load_displacement.push([load_factor, max_disp]);
     }
+
+    let carried = super::applied_loads::scale_2d(solver, last_converged_factor);
+    let f_applied: Vec<f64> = f_total.iter().map(|&f| last_converged_factor * f).collect();
 
     // Compute reactions: R = K * u - F for restrained DOFs.
     // Use the tangent stiffness at final state for reaction computation.
@@ -295,7 +302,7 @@ fn solve_nonlinear_material_2d_inner(
     // F output of apply_inclined_transform_2d is discarded.
     let physical = super::reaction_recovery::PhysicalForces::material_2d(solver, &dof_num, &states, &u_full, &asm.inclined_transforms_2d);
     let recovered = super::reaction_recovery::RecoveredForces::from_physical(
-        &physical, &f_total, &dof_num, cs.as_ref(),
+        &physical, &f_applied, &dof_num, cs.as_ref(),
     );
 
     // Reverse inclined transforms to get TRUE global displacements for
@@ -312,7 +319,7 @@ fn solve_nonlinear_material_2d_inner(
     // Member forces from the stiffness the solve balanced: a yielded member at α·EI (NL-4).
     // They were recovered with the elastic EI, so after yield they were up to ~100× off and did
     // not balance the reactions.
-    let mut element_forces = secant_member_forces_2d(solver, &states, &dof_num, &u_geom);
+    let mut element_forces = secant_member_forces_2d(&carried, &states, &dof_num, &u_geom);
     element_forces.sort_by_key(|ef| ef.element_id);
 
     // Utilization from the same forces (NL-4): from K_el·u it read ~100× high after yield.
@@ -1159,6 +1166,8 @@ fn solve_nonlinear_material_3d_inner(
 
     for inc in 1..=n_increments {
         let load_factor = inc as f64 / n_increments as f64;
+        let committed_u = u_full.clone();
+        let committed_states = states.clone();
 
         let f_ext: Vec<f64> = f_total.iter().map(|&f| load_factor * f).collect();
 
@@ -1285,19 +1294,24 @@ fn solve_nonlinear_material_3d_inner(
         }
 
         if !converged_increment {
+            u_full = committed_u;
+            states = committed_states;
             converged_global = false;
-        } else {
-            last_converged_factor = load_factor;
+            break;
         }
+        last_converged_factor = load_factor;
 
         let max_disp = compute_max_displacement_3d_nl(&dof_num, &u_full);
         load_displacement.push([load_factor, max_disp]);
     }
 
+    let carried = super::applied_loads::scale_3d(solver, last_converged_factor);
+    let f_applied: Vec<f64> = f_total.iter().map(|&f| last_converged_factor * f).collect();
+
     // k_final has no u-dependence — rotate directly (dummy F discarded).
     let physical = super::reaction_recovery::PhysicalForces::material_3d(solver, &dof_num, &states, &u_full, &asm.inclined_transforms);
     let recovered = super::reaction_recovery::RecoveredForces::from_physical(
-        &physical, &f_total, &dof_num, cs.as_ref(),
+        &physical, &f_applied, &dof_num, cs.as_ref(),
     );
 
     // Reverse inclined transforms to get TRUE global displacements for
@@ -1319,7 +1333,7 @@ fn solve_nonlinear_material_3d_inner(
     let reactions = recovered.reactions_3d(&dof_num, &crate::solver::reaction_recovery::GlobalDisplacements::from_global(&u_geom), &asm.inclined_transforms)?;
 
     // Member forces from the stiffness the solve balanced, as in 2D (NL-4).
-    let mut element_forces = secant_member_forces_3d(solver, &states, &dof_num, &u_geom);
+    let mut element_forces = secant_member_forces_3d(&carried, &states, &dof_num, &u_geom);
     element_forces.sort_by_key(|ef| ef.element_id);
 
     let element_status = build_element_status_3d(solver, input, &dof_num, &u_geom, &element_forces, &states);

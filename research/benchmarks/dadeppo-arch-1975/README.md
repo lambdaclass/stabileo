@@ -16,16 +16,16 @@ The frequently reported **P = 897** uses **R = 100, EI = 10⁶**. It is a dimens
 
 ## Result
 
-400 converged steps. The largest step load is **9.0112911888175** (step 267), +0.0412911888175 (+0.4603254%) from 8.97. The limit point, placed by a parabola through steps 266–268, is at PR²/EI = 9.0112954. The crown state there is interpolated (same parabola) from runs stopped at those three steps:
+800 converged steps. The largest step load is **9.011293047220358** (step 636), +0.041293047220358 (+0.4603461%) from 8.97. The limit point, placed by a parabola through steps 635–637, is at PR²/EI = 9.0112957. The crown state there is interpolated (same parabola) from runs stopped at those three steps:
 
 | Quantity | Published | Stabileo, 40 elements | Difference | Tolerance |
 |---|---|---|---|---|
 | PR²/EI | 8.97 | 9.011295 | +0.460% | 0.6% |
-| u/R | 0.6116 | 0.611893 | +0.048% | 0.11% |
-| v/R | 1.1372 | 1.137807 | +0.053% | 0.07% |
-| rotation | 0.0498 | 0.051346 | +3.10% | 4% |
+| u/R | 0.6116 | 0.611891 | +0.048% | 0.11% |
+| v/R | 1.1372 | 1.137801 | +0.053% | 0.07% |
+| rotation | 0.0498 | 0.051351 | +3.11% | 4% |
 
-The final load factor is **4.824835941517055**: the trace passes the maximum and descends.
+The final load factor is **7.704169153462283**: the trace passes the maximum and descends.
 
 ## Mesh study and tolerance budget
 
@@ -33,20 +33,25 @@ The final load factor is **4.824835941517055**: the trace passes the maximum and
 
 | Quantity | 20 | 40 | 80 | Observed order | Extrapolated | vs published |
 |---|---|---|---|---|---|---|
-| PR²/EI | 9.122988 | 9.011295 | 8.982580 | 1.96 | 8.972642 | +0.029% |
-| u/R | 0.613392 | 0.611893 | 0.611538 | 2.08 | 0.611428 | −0.028% |
-| v/R | 1.138928 | 1.137807 | 1.137448 | 1.65 | 1.137280 | +0.007% |
-| rotation | 0.055734 | 0.051346 | 0.050241 | 1.99 | 0.049870 | +0.14% |
+| PR²/EI | 9.122992 | 9.011296 | 8.982582 | 1.96 | 8.972647 | +0.030% |
+| u/R | 0.613389 | 0.611891 | 0.611535 | 2.07 | 0.611424 | −0.029% |
+| v/R | 1.138920 | 1.137801 | 1.137439 | 1.63 | 1.137267 | +0.006% |
+| rotation | 0.055742 | 0.051351 | 0.050250 | 2.00 | 0.049882 | +0.16% |
 
 Extrapolated to zero element length (Richardson, observed order), every quantity agrees with the published value within half a unit of its last digit plus the 80-element grid-convergence index. The differences at 40 elements are discretization error.
 
-Each tolerance is the 40-element grid-convergence index (1.25 × |q₄₀ − q_extrapolated| / q_extrapolated) plus half a unit in the last published digit (8.97: 0.056%; 0.6116: 0.008%; 1.1372: 0.004%; 0.0498: 0.1%), rounded up: budgets 0.594%, 0.103%, 0.062%, 3.80% give tolerances 0.6%, 0.11%, 0.07%, 4%. The test fails if a tolerance is below its budget or more than 1.25 times it. The rotation tolerance is large because the crown rotation passes its maximum shortly before the limit point and is the most mesh-sensitive quantity. Other budget terms, each checked: halving the arc-length step changes the limit load by less than 10⁻⁶ relative; ten times the axial stiffness changes it by less than 10⁻⁴ (finite EA versus the inextensible model); the discrete peak differs from the interpolated limit point by 5 × 10⁻⁷ relative.
+Each tolerance is the 40-element grid-convergence index (1.25 × |q₄₀ − q_extrapolated| / q_extrapolated) plus half a unit in the last published digit (8.97: 0.056%; 0.6116: 0.008%; 1.1372: 0.004%; 0.0498: 0.1%), rounded up: budgets 0.594%, 0.104%, 0.063%, 3.783% give tolerances 0.6%, 0.11%, 0.07%, 4%. The test fails if a tolerance is below its budget or more than 1.25 times it. The rotation tolerance is large because the crown rotation passes its maximum shortly before the limit point and is the most mesh-sensitive quantity. Other budget terms, each checked: halving the arc-length step changes the limit load by less than 10⁻⁶ relative; ten times the axial stiffness changes it by less than 10⁻⁴ (finite EA versus the inextensible model); the discrete peak differs from the interpolated limit point by 3 × 10⁻⁷ relative.
 
-The previous version used an underived 1% tolerance on the limit load only; the derived 0.6% is tighter. Regression bounds (10⁻⁶ absolute) remain on the step peak, the load at step 300 (8.418779219590325) and the final load.
+The previous version used an underived 1% tolerance on the limit load only; the derived 0.6% is tighter. Regression bounds (10⁻⁶ absolute) remain on the step peak, the load at step 300 (5.5467745658314795) and the final load.
 
 ## Validation in CI
 
 `validate.py` reads a fresh native export (`DADEPPO_EXPORT`) of the engine test and writes `VALIDATION.json`, `reference-results/published_comparison.json` and `reference-results/MANIFEST.json`. Its 18 checks are the four published values at 40 elements, the descending branch, for each quantity the observed order of mesh convergence (within 0.5 of 2), the Richardson limit against the published value within the 80-element grid-convergence index plus the rounding, the tolerance within 1.25 times its budget, and the committed replay against the fresh run (maximum |stored − fresh| / max(1, |stored|, |fresh|) ≤ 10⁻⁹). Each extrapolation check must also meet the ceiling from the previously accepted mesh study. The research workflow runs the engine test, then `validate.py check`, which fails when the committed files differ from a fresh run. The four published rows are what the page shows as the paper against Stabileo. Schmidt gives the rotation as β without units or sign convention; the comparison interprets β as radians.
+
+Published references and tolerances stay exact on freshness checks. Derived extrapolation budgets and the
+convergence-order and tolerance-budget observations may move by at most 10⁻⁷ of their physical acceptance
+budgets, to account for platform round-off; those acceptance budgets are unchanged. Other computed values
+retain their existing per-field budgets.
 
 ```sh
 run=$(mktemp -d) &&
@@ -56,7 +61,7 @@ python3 -I research/benchmarks/dadeppo-arch-1975/validate.py generate "$run/nati
 
 ## Data and replay
 
-`engine/tests/benchmarks/dadeppo_arch.json` owns the full solver input, the published values and the tolerances; the native test and web worker read that same file. The native exporter samples the nodal displacement fields stored on steps 20, 40, …, 400 of a single continuation. The browser independently solves prefixes ending at those checkpoints and reads their endpoint fields. Each frame is a real equilibrium result, never an interpolated shape. The chart plots load factor against step number; it does not mislabel the solver's first-free-DOF scalar as crown displacement. A full live recomputation also reruns the three steps around the peak to place the limit point in the browser.
+`engine/tests/benchmarks/dadeppo_arch.json` owns the full solver input, the published values and the tolerances; the native test and web worker read that same file. The native exporter samples the nodal displacement fields stored on steps 20, 40, …, 800 of a single continuation. The browser independently solves prefixes ending at those checkpoints and reads their endpoint fields. Each frame is a real equilibrium result, never an interpolated shape. The chart plots load factor against step number; it does not mislabel the solver's first-free-DOF scalar as crown displacement. A full live recomputation also reruns the three steps around the peak to place the limit point in the browser.
 
 The live run and the native mesh study divide the same circular arch into equal angles.
 

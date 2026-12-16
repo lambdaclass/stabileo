@@ -6,9 +6,9 @@
       "source": "de Souza, Vanalli & de Luz (2020), doi:10.1155/2020/3613892, Figure 10, pinned path with Schweizerhof & Wriggers (1986): first peak measured in pixels, scale checked on the semirigid peak 2.1474 kN stated in Figure 11; reading uncertainty ±0.03 kN",
       "unit": "kN",
       "reference": 1.87,
-      "computed": 1.8657781212114988,
+      "computed": 1.8658667111097298,
       "metric": "absolute difference",
-      "observed": 0.004221878788501332,
+      "observed": 0.004133288890270315,
       "tolerance": 0.03,
       "passed": true
     },
@@ -18,9 +18,9 @@
       "source": "de Souza, Vanalli & de Luz (2020), doi:10.1155/2020/3613892, Figure 10, pinned path with Schweizerhof & Wriggers (1986): first peak measured in pixels, scale checked on the semirigid peak 2.1474 kN stated in Figure 11; reading uncertainty ±0.03 kN",
       "unit": "kN",
       "reference": 1.87,
-      "computed": 1.855716706023603,
+      "computed": 1.8556618017885547,
       "metric": "absolute difference",
-      "observed": 0.014283293976397049,
+      "observed": 0.014338198211445441,
       "tolerance": 0.03,
       "passed": true
     },
@@ -30,9 +30,9 @@
       "source": "Galvão (2000), point A, as tabulated by Neves (2025), Blucher Physics Proceedings XV ECFA, paper 2025030, Table 1; printed to 0.01 kN, tolerance half that unit",
       "unit": "kN",
       "reference": 1.86,
-      "computed": 1.855716706023603,
+      "computed": 1.8556618017885547,
       "metric": "absolute difference",
-      "observed": 0.00428329397639704,
+      "observed": 0.004338198211445432,
       "tolerance": 0.005,
       "passed": true
     }
