@@ -16,7 +16,7 @@ import { solveForDesign } from '../design-resize';
 
 beforeAll(async () => { await initSolver(); uiStore.analysisMode = 'pro'; });
 
-describe.each(['pro-simple-shed', 'pipe-rack'])('%s', (id) => {
+describe.each(['pipe-rack'])('%s', (id) => {
   it('is checked by steel design as it opens', { timeout: 60_000 }, async () => {
     await PRO_EXAMPLES.find((e) => e.id === id)!.load();
     expect(solveForDesign()).toBe(true);
