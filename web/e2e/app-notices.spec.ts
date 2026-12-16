@@ -2,7 +2,7 @@
  * The app's own notices: one place, one at a time, in order. They hide from automated browsers, so
  * these tests present as a person's.
  */
-import { ACCOUNTS_SKIP_REASON, BUILD_FEATURES } from './build-features';
+import { BUILD_FEATURES } from './build-features';
 import { test, expect, loadModel } from './fixtures';
 import type { Page } from '@playwright/test';
 
@@ -45,8 +45,7 @@ for (const [where, viewport] of [['desktop', { width: 1440, height: 900 }], ['ph
   test.describe(`the app notices on a ${where}`, () => {
     test.use({ viewport, ...(where === 'phone' ? { hasTouch: true, isMobile: true } : {}) });
 
-    test('@smoke a first visit is asked one thing, and a solve brings the note on using the results in its place', async ({ page }) => {
-      test.skip(!BUILD_FEATURES.accounts, ACCOUNTS_SKIP_REASON);
+    if (BUILD_FEATURES.accounts) test('@smoke a first visit is asked one thing, and a solve brings the note on using the results in its place', async ({ page }) => {
       await open(page);
       await expect(current(page)).toHaveAttribute('data-notice', 'usage');
       await expect(page.getByTestId('whats-new'), 'no earlier result could have changed').toHaveCount(0);
