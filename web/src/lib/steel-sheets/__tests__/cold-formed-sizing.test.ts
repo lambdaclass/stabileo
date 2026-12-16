@@ -109,6 +109,18 @@ describe('sizing a cold-formed purlin to CIRSOC 303', () => {
     coldFormedSizing.setCriteria({ families: ['PKC', 'IRAMPC', 'IRAMPU'] });
   });
 
+  it('is not held busy by a search that could not start while another ran', async () => {
+    const id = purlin();
+    modelStore.setSteelCheckData('coldFormed', new Map([[id, { torsionRestrained: true }]]));
+    const first = coldFormedSizing.run('p', [id]);
+    expect(await coldFormedSizing.run('q', [])).toBeNull();
+    expect(coldFormedSizing.errorFor('q')?.message).toBe('c303.ui.sizing.notReadable');
+    const kept = (await first)!;
+    expect(kept.chosen).toBeDefined();
+    expect(coldFormedSizing.runningFor('p')).toBe(false);
+    expect(coldFormedSizing.resultFor('p')).toBe(kept);
+  });
+
   it('keeps to the families and size limits asked for', async () => {
     const id = purlin();
     modelStore.setSteelCheckData('coldFormed', new Map([[id, { torsionRestrained: true }]]));

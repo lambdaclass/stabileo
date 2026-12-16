@@ -40,7 +40,6 @@ function createColdFormedSizing() {
      * a worker. A later run supersedes this one; its answer then resolves null and is not kept.
      */
     async run(key: string, ids: readonly number[]): Promise<ColdFormedSizingResult | null> {
-      const run = ++runs;
       error = null;
       const live = ids.filter((id) => modelStore.elements.has(id));
       const own = modelStore.sections.get(modelStore.elements.get(live[0] ?? -1)?.sectionId ?? -1);
@@ -64,6 +63,7 @@ function createColdFormedSizing() {
       const req = sizingRequest(inputs, criteria, geometry);
       if ('refusal' in req) { error = { key, message: `c303.ui.sizing.${req.refusal}` }; return null; }
       const basis = { key, results: resultsStore.results3D, sheet: steelSheets.sheet, criteria };
+      const run = ++runs;
       running = key;
       try {
         const result = await runSizingOffThread(req);

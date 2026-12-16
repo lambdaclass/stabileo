@@ -152,8 +152,8 @@ pub struct Cirsoc303SizingResult {
     /// The first passing alternative in the ranking, when any passes.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub chosen: Option<String>,
-    /// Passing first in rank order, then incomplete, failing (lowest ratio first), refused and
-    /// filtered.
+    /// Passing first in rank order, then incomplete, failing (lowest ratio first, a lower bound
+    /// where `ratio_is_lower_bound`), refused and filtered.
     pub alternatives: Vec<SizingAlternative>,
     /// Why the incomplete alternatives could not be completed, each reason once: member data
     /// still to state, or a section the method cannot read.
@@ -213,7 +213,7 @@ fn order(rank: RankBy) -> impl Fn(&SizingAlternative, &SizingAlternative) -> Ord
                 (None, None) => Ordering::Equal,
             },
             (CandidateStatus::Passes, RankBy::Depth) => by_number(a.geometry.h, b.geometry.h),
-            (CandidateStatus::Passes, RankBy::Ratio) => by_number(b.ratio.unwrap_or(f64::NAN), a.ratio.unwrap_or(f64::NAN)),
+            (CandidateStatus::Passes, RankBy::Ratio) => by_number(b.ratio.unwrap_or(f64::NEG_INFINITY), a.ratio.unwrap_or(f64::NEG_INFINITY)),
             (CandidateStatus::Fails, _) => by_number(a.ratio.unwrap_or(f64::INFINITY), b.ratio.unwrap_or(f64::INFINITY)),
             _ => Ordering::Equal,
         };

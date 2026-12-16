@@ -80,7 +80,7 @@ test.describe('a cold-formed purlin on the steel sheets', () => {
     await expect(chosen).toHaveClass(/\bpasses\b/);
     const name = (await chosen.locator('td').first().textContent())!.trim();
     expect(name).toMatch(/^(Pentaka C|IRAM)/);
-    expect(Number(await chosen.locator('td').nth(2).textContent())).toBeLessThanOrEqual(1);
+    expect(Number((await chosen.locator('td').nth(2).textContent())!.replace(',', '.'))).toBeLessThanOrEqual(1);
     if (await sizing.getByTestId('cfs-all').count()) await sizing.getByTestId('cfs-all').click();
     await expect(sizing.locator('[data-testid="cfs-row"].fails').first()).toBeVisible();
 

@@ -304,8 +304,9 @@ function appChecker(code: SteelSheetCode, spec: SteelSpec): SheetChecker {
       const target = targetOf(criteria);
       const head = new Set((worst ?? []).slice(0, SCREEN));
       const few = members.filter((m) => head.has(m.elementId));
-      function* lightestOf(f: ProfileFamily): Generator<void, { profile: SteelProfile; trial: Trial } | null> {
+      function* lightestOf(f: ProfileFamily, under = Infinity): Generator<void, { profile: SteelProfile; trial: Trial } | null> {
         for (const p of searchOrder(f, criteria)) {
+          if (p.weight >= under) return null;
           if (!fits(p, criteria) || (I_FAMILIES.includes(f) && !mayPassEach(p, members, material))) continue;
           yield;
           if (few.length && few.length < members.length) {
@@ -326,7 +327,7 @@ function appChecker(code: SteelSheetCode, spec: SteelSpec): SheetChecker {
       let best: { profile: SteelProfile; trial: Trial } | null = null;
       for (const f of COLD_FORMED_SIZING_FAMILIES) {
         if (f === family) continue;
-        const found = yield* lightestOf(f);
+        const found = yield* lightestOf(f, best?.profile.weight);
         if (found && (!best || found.profile.weight < best.profile.weight)) best = found;
       }
       return best;
