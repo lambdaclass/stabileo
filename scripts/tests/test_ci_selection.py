@@ -42,7 +42,9 @@ class Selection(unittest.TestCase):
                 self.assertEqual(result['scope'], scope)
                 self.assertEqual(result['retest'], 'true')
                 self.assertEqual({k for k, v in result.items() if v == 'true'} - {'retest'}, enabled)
-                self.assertEqual(json.loads(result['e2e_shards']), [1])
+                expected_shards = list(range(1, selection.RESEARCH_E2E_SHARDS + 1)) if scope == 'research' else [1]
+                self.assertEqual(json.loads(result['e2e_shards']), expected_shards)
+                self.assertEqual(result['e2e_total'], str(len(expected_shards)))
                 self.assertEqual(json.loads(result['e2e_specs']), selection.SPECS.get(scope, []))
 
     def test_a_pull_request_builds_docker_from_source_only_when_its_recipe_or_pins_change(self):
@@ -768,6 +770,31 @@ exit 0
                     args = log.read_text().splitlines()
                     self.assertEqual([a for a in args if a.startswith('e2e/')], expected)
                     self.assertIn('@timing', args[args.index('--grep-invert') + 1])
+
+    def test_area_runner_shards_matched_specs_disjointly_and_exhaustively(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / 'e2e').mkdir()
+            names = [f'research-{i:02d}.spec.ts' for i in range(10)]
+            for name in names:
+                (root / 'e2e' / name).write_text('')
+            bin_dir = root / 'bin'
+            bin_dir.mkdir()
+            log = root / 'calls'
+            (bin_dir / 'npx').write_text(f'#!/bin/sh\nprintf "%s\\n" "$@" >> {log}\n')
+            (bin_dir / 'npx').chmod(0o755)
+            base_env = {**os.environ, 'PATH': f'{bin_dir}{os.pathsep}{os.environ["PATH"]}',
+                        'E2E_SPECS': '["research*.spec.ts"]', 'CI_SCOPE': 'research'}
+            seen = []
+            for idx in range(1, 4):
+                log.unlink(missing_ok=True)
+                subprocess.run([sys.executable, '-I', str(ROOT / '.github/scripts/run-area-e2e.py')], cwd=root,
+                               env={**base_env, 'E2E_SHARD': f'{idx}/3'}, check=True)
+                shard_files = [a for a in log.read_text().splitlines() if a.startswith('e2e/')]
+                self.assertTrue(shard_files)
+                seen.extend(shard_files)
+            self.assertEqual(sorted(seen), [f'e2e/{n}' for n in names])
+            self.assertEqual(len(seen), len(set(seen)))
 
 
 if __name__ == '__main__':
