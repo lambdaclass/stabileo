@@ -11,6 +11,8 @@
     onSheet,
     onFlag,
     onResolve,
+    onCadLayers,
+    view,
   }: {
     reading: PlanReading;
     sheetId: string | null;
@@ -18,10 +20,28 @@
     onSheet: (id: string) => void;
     onFlag: (sheetId: string, itemIds: string[]) => void;
     onResolve: (sheetId: string, flagId: string) => void;
+    onCadLayers: (sheetId: string, hidden: string[]) => void;
+    view: 'overlay' | 'drawing' | 'reading' | 'align';
   } = $props();
 
   const LAYERS: CanvasLayer[] = ['rooms', 'walls', 'openings', 'regions', 'columns', 'dimensions', 'grids'];
   const open = $derived(reading.sheets.flatMap((s) => s.flags.filter((f) => !f.resolved).map((f) => ({ sheet: s, flag: f }))));
+  const current = $derived(reading.sheets.find((s) => s.id === sheetId) ?? null);
+  /** The drawing's own layers that have lines on this sheet, with how many each. */
+  const cadLayers = $derived.by(() => {
+    const src = current?.source;
+    if (!src?.lineLayers || !src.layerNames) return [];
+    const counts = new Map<number, number>();
+    for (const i of src.lineLayers) counts.set(i, (counts.get(i) ?? 0) + 1);
+    return [...counts].map(([i, n]) => ({ name: src.layerNames![i] ?? '?', n })).sort((a, b) => b.n - a.n);
+  });
+  const hidden = $derived(new Set(current?.source.hiddenLayers ?? []));
+  function toggleCad(name: string, on: boolean) {
+    if (!current) return;
+    const next = new Set(hidden);
+    if (on) next.delete(name); else next.add(name);
+    onCadLayers(current.id, [...next]);
+  }
   const levelsOf = (id: string) => reading.levels.filter((l) => l.sheetId === id).map((l) => (l.repeats > 1 ? `${l.name} ×${l.repeats}` : l.name));
 </script>
 
@@ -53,11 +73,22 @@
 
   <section>
     <h3 class="pk-heading">{t('planRead.layers')}</h3>
-    <div class="layers">
+    <div class="layers" class:off={view === 'drawing'}>
       {#each LAYERS as l (l)}
         <label class="pk-check"><input type="checkbox" bind:checked={layers[l]} />{t(`planRead.layer.${l}`)}</label>
       {/each}
     </div>
+    {#if view === 'drawing'}<p class="pk-hint">{t('planRead.layersInDrawing')}</p>{/if}
+    {#if cadLayers.length}
+      <details class="cad" data-testid="plan-cad-layers">
+        <summary class="pk-label">{tp('planRead.cadLayers', { n: cadLayers.length })}</summary>
+        <div class="cad-list">
+          {#each cadLayers as l (l.name)}
+            <label class="pk-check"><input type="checkbox" checked={!hidden.has(l.name)} onchange={(e) => toggleCad(l.name, e.currentTarget.checked)} /><span class="cad-name">{l.name}</span><span class="cad-n">{l.n}</span></label>
+          {/each}
+        </div>
+      </details>
+    {/if}
   </section>
 
   <section class="flags">
@@ -92,4 +123,11 @@
   .flags li { display: flex; gap: 0.3rem; align-items: flex-start; }
   .flag { flex: 1; text-align: left; font: inherit; font-size: 0.68rem; line-height: 1.35; color: var(--st-text-2); background: var(--st-warn-bg); border: 1px solid transparent; border-left: 2px solid var(--st-warn); border-radius: var(--st-radius); padding: 0.3rem 0.45rem; cursor: pointer; }
   .flag:hover { border-color: var(--st-warn); color: var(--st-text); }
+  .layers.off { opacity: 0.5; }
+  .cad { margin-top: 0.4rem; }
+  .cad summary { cursor: pointer; }
+  .cad-list { display: flex; flex-direction: column; gap: 0.1rem; max-height: 14rem; overflow: auto; margin-top: 0.3rem; font-size: 0.66rem; }
+  .cad-list .pk-check { display: flex; gap: 0.3rem; align-items: center; }
+  .cad-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cad-n { color: var(--st-text-3); font-family: var(--st-mono); }
 </style>

@@ -250,4 +250,33 @@ if (BUILD_FEATURES.planReading) test.describe('Plan reading: drawings read, chec
     await page.getByTestId('plan-align-again').click();
     await expect.poll(async () => (await saved(page)).planReading!.sheets[1]!.align).toMatchObject({ dx: 31.5, dy: -4, sure: true });
   });
+  test('the layer checkboxes hide and show what they name over the drawing', async ({ pro: page }) => {
+    await page.route('https://api.anthropic.com/**', (route) => route.abort());
+    await page.getByTestId('pr-stage-model').click();
+    await page.getByTestId('pr-more-moreTools').click();
+    await page.getByTestId('pr-cmd-planReading').click();
+    await page.getByTestId('plan-load-input').setInputFiles(FLOORS.pathname);
+    await page.getByTestId('plan-load-read').click();
+    const canvas = page.getByTestId('plan-canvas');
+    await expect(canvas).toBeVisible({ timeout: 20_000 });
+    const walls = canvas.locator('line[data-kind="wall"]');
+    const rooms = canvas.locator('polygon[data-kind="room"]');
+    const shown = await walls.count();
+    expect(shown).toBeGreaterThan(3);
+    await expect(rooms.first()).toBeVisible();
+    await page.getByLabel('Walls').uncheck();
+    await expect(walls).toHaveCount(0);
+    await page.getByLabel('Rooms').uncheck();
+    await expect(rooms).toHaveCount(0);
+    await page.getByLabel('Walls').check();
+    await expect(walls).toHaveCount(shown);
+
+    await expect(page.getByTestId('plan-model-dims')).toHaveCount(0);
+    await page.getByLabel('Dimensions').check();
+    await expect(page.getByTestId('plan-model-dims')).toContainText('11.85 m');
+
+    await page.getByTestId('plan-canvas').click({ position: { x: 5, y: 5 } });
+    await page.getByTestId('plan-sheet-unit').selectOption('cm');
+    await expect(page.getByTestId('plan-model-dims')).toContainText('0.12 m');
+  });
 });

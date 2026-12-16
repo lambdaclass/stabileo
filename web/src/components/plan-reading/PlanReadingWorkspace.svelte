@@ -8,7 +8,7 @@
   import { planReading } from '../../lib/plan-reading/store.svelte';
   import { planHandoff } from '../../lib/plan-reading/handoff.svelte';
   import { readPlanFiles, type IngestProgress } from '../../lib/plan-reading/ingest';
-  import { addItem, blockers, calibrate, confirm, deleteItems, keepPlacement, moveVertex, newId, placeAgain, placeSheet, reopen, resolveFlag, setLevels, setSheet, updateItem } from '../../lib/plan-reading/ops';
+  import { addItem, blockers, calibrate, confirm, deleteItems, keepPlacement, moveVertex, newId, placeAgain, placeSheet, reopen, resolveFlag, setHiddenLayers, setLevels, setSheet, setUnit, updateItem } from '../../lib/plan-reading/ops';
   import { withRooms } from '../../lib/plan-reading/sources';
   import { structurePrompt, structureRequestShown } from '../../lib/plan-reading/to-structure';
   import { layReadingTemplates } from '../../lib/plan-reading/templates';
@@ -85,7 +85,7 @@
   const TOOL_GROUPS: Array<{ key: string; tools: CanvasTool[] }> = [
     { key: 'fix', tools: ['select'] },
     { key: 'draw', tools: ['wall', 'room', 'column'] },
-    { key: 'zone', tools: ['stair', 'elevator', 'void', 'noColumn'] },
+    { key: 'zone', tools: ['stair', 'elevator', 'void', 'step', 'noColumn'] },
   ];
   const KEYS: Record<string, CanvasTool> = { v: 'select', w: 'wall', r: 'room', c: 'column' };
 
@@ -248,6 +248,8 @@
             onSheet={(id) => { planReading.sheetId = id; calibrating = null; }}
             onFlag={(sid, ids) => { planReading.sheetId = sid; planReading.select(ids); rightTab = 'item'; }}
             onResolve={(sid, fid) => apply((r) => resolveFlag(r, sid, fid))}
+            onCadLayers={(sid, hidden) => apply((r) => setHiddenLayers(r, sid, hidden))}
+            {view}
           />
           {#if !confirmed}
             <form class="ask" onsubmit={askAi} data-testid="plan-ask">
@@ -338,6 +340,7 @@
               onCancelCalibration={() => (calibrating = null)}
               onStartCalibration={() => { tool = 'calibrate'; canvas?.cancel(); }}
               onRole={(role) => apply((r) => setSheet(r, sheet.id, { role }))}
+              onUnit={(unit) => apply((r) => setUnit(r, sheet.id, unit))}
             />
           {/if}
           <p class="pk-hint foot">{openFlags ? tp('planRead.footFlags', { n: openFlags }) : t('planRead.footReady')}</p>

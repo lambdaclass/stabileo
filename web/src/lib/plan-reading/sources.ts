@@ -6,7 +6,8 @@ import { drawingUnit } from '../pro/ai-building/dxf-template';
 import { area, bbox, centroid, dist, distToSegment, mergeCollinearWalls, pointInPolygon, scaleFromDimensions, straightenWalls } from './geometry';
 import { roomsFromWalls } from './rooms';
 import { gapOpenings, wallsFromFaces, type FaceSeg } from './dxf-walls';
-import { floorBoxes, floorItems, floorLines, floorOf, floorTitles, lineFloorBoxes } from './dxf-floors';
+import { floorBoxes, floorItems, floorOf, floorTitles, lineFloorBoxes } from './dxf-floors';
+import { unitFromDoors } from './units';
 import type { CadDocument } from '../cad/types';
 import { newId } from './ops';
 import { ROOM_USES, type Certainty, type PlanFlag, type OpeningItem, type PlanItem, type PlanSheet, type Pt, type RegionItem, type RoomUse, type WallItem } from './types';
@@ -75,6 +76,7 @@ export function readDxf(text: string, name: string): { parts: DxfPart[] } | { re
   const items: PlanItem[] = [];
   const walls = dxfWalls(doc, new Set(mappings.filter((m) => m.role === 'wall').map((m) => m.layer)), k);
   const arcs = doc.entities.flatMap((e) => (e.kind === 'arc' ? [{ c: [e.center.x * k, e.center.y * k] as Pt, r: e.r * k, sweepDeg: ((((e.endAngle - e.startAngle) * 180) / Math.PI) % 360 + 360) % 360 }] : []));
+  const guessed = unitFromDoors(arcs.filter((c) => c.sweepDeg >= 60 && c.sweepDeg <= 120).map((c) => c.r / k));
   const openings = gapOpenings(walls, arcs).map((o): OpeningItem => ({ id: newId('o'), kind: o.kind, a: o.a, b: o.b, certainty: o.certainty, source: 'code' }));
   items.push(...walls, ...openings, ...dxfStairs(doc, k));
   for (const c of plan.columns) items.push({ id: newId('c'), kind: 'column', at: [c.at.x, c.at.y], ...(c.b ? { bM: c.b } : {}), ...(c.h ? { hM: c.h } : {}), ...(c.mark ? { label: c.mark } : {}), certainty: 'read', source: 'code' });
@@ -82,28 +84,41 @@ export function readDxf(text: string, name: string): { parts: DxfPart[] } | { re
   for (const o of plan.openings) items.push({ id: newId('v'), kind: 'void', outline: o.outline.map((p) => [p.x, p.y] as Pt), certainty: 'read', source: 'code' });
   const labels: RoomLabel[] = plan.roomLabels.map((l) => ({ at: [l.at.x, l.at.y], name: l.raw, use: useOfCategory(`${l.raw} ${l.category}`), certainty: 'read', source: 'code' }));
   const texts = doc.entities.flatMap((e) => (e.kind === 'text' && e.value.trim() ? [{ at: [e.at.x * k, e.at.y * k] as Pt, value: e.value.trim() }] : []));
-  const make = (sheetName: string, own: PlanItem[], lines: number[], ownLabels: RoomLabel[], part?: { n: number; title?: string; role: PlanSheet['role'] }): PlanSheet => {
+  const layerNames = doc.layers.map((l) => l.name);
+  const segs = (box: { minX: number; minY: number; maxX: number; maxY: number } | null): Lines => {
+    const r = cadSegments(doc, unit, undefined, { box, layerOrder: layerNames });
+    return { xy: r.segments, layer: r.segLayer ?? [] };
+  };
+  const make = (sheetName: string, own: PlanItem[], lines: Lines, ownLabels: RoomLabel[], part?: { n: number; title?: string; role: PlanSheet['role'] }): PlanSheet => {
     const hint = part?.title ? { name: part.title } : undefined;
     let sheet: PlanSheet = {
       id: newId('s'), name: sheetName, role: part?.role ?? 'plan',
-      source: { kind: 'dxf', fileName: name, lines, ...(part ? { part: part.n } : {}) },
-      scale: { metresPerUnit: 1, by: 'dxf' },
-      items: own, flags: [], ...(hint ? { levelHint: hint } : {}),
+      source: { kind: 'dxf', fileName: name, lines: lines.xy, lineLayers: lines.layer, layerNames, ...(part ? { part: part.n } : {}) },
+      scale: { metresPerUnit: 1, by: 'dxf', unit, ...(guessed && guessed !== unit ? { suggestedUnit: guessed } : {}) },
+      items: own, flags: guessed && guessed !== unit ? [flag('planRead.flag.unitSuggest')] : [], ...(hint ? { levelHint: hint } : {}),
     };
     sheet = withRooms(sheet, ownLabels, 1);
     sheet = { ...sheet, items: stairsFromRooms(sheet.items) };
     if (!own.some((i) => i.kind === 'wall')) sheet.flags.push(flag('planRead.flag.noWallsDxf'));
     return sheet;
   };
-  const core = coreBBox(doc);
-  const coreLines = () => cadSegments(doc, unit, undefined, { box: core ? { minX: core.minX * k, minY: core.minY * k, maxX: core.maxX * k, maxY: core.maxY * k } : null }).segments;
-  let boxes = floorBoxes(walls), segments: number[] | null = null;
-  if (!boxes.length && walls.length < 4) { segments = cadSegments(doc, unit, undefined, { box: null }).segments; boxes = lineFloorBoxes(segments); }
-  if (!boxes.length) return { parts: [{ sheet: make(name, items, coreLines(), labels), texts }] };
+  let boxes = floorBoxes(walls), segments: Lines | null = null;
+  if (!boxes.length && walls.length < 4) { segments = segs(null); boxes = lineFloorBoxes(segments.xy); }
+  if (!boxes.length) return { parts: [{ sheet: make(name, items, segs(drawingBox(doc, walls, k)), labels), texts }] };
   if (!segments) {
     const all = boxes.reduce((a, b) => ({ min: [Math.min(a.min[0], b.min[0]), Math.min(a.min[1], b.min[1])] as Pt, max: [Math.max(a.max[0], b.max[0]), Math.max(a.max[1], b.max[1])] as Pt }));
-    segments = cadSegments(doc, unit, undefined, { box: { minX: all.min[0] - 3, minY: all.min[1] - 3, maxX: all.max[0] + 3, maxY: all.max[1] + 3 } }).segments;
+    segments = segs({ minX: all.min[0] - 3, minY: all.min[1] - 3, maxX: all.max[0] + 3, maxY: all.max[1] + 3 });
   }
+  const onFloor = (f: number): Lines => {
+    const xy: number[] = [], layer: number[] = [];
+    const { xy: l, layer: ly } = segments!;
+    for (let i = 0; i + 3 < l.length; i += 4) {
+      if (floorOf(boxes, [(l[i]! + l[i + 2]!) / 2, (l[i + 1]! + l[i + 3]!) / 2]) !== f) continue;
+      xy.push(l[i]!, l[i + 1]!, l[i + 2]!, l[i + 3]!);
+      layer.push(ly[i / 4] ?? 0);
+    }
+    return { xy, layer };
+  };
   const floors = floorTitles(boxes, texts);
   const order = floors.map((_, n) => n);
   if (floors.every((f) => f.order !== undefined)) order.sort((a, b) => floors[a]!.order! - floors[b]!.order! || a - b);
@@ -114,12 +129,36 @@ export function readDxf(text: string, name: string): { parts: DxfPart[] } | { re
     const plan = floor.order !== undefined ? !taken.has(floor.order) : !titled;
     if (floor.order !== undefined) taken.add(floor.order);
     return {
-      sheet: make(`${name} · ${floor.title ?? n + 1}`, floorItems(boxes, items, f), floorLines(boxes, segments!, f), labels.filter((l) => floorOf(boxes, l.at) === f), { n: n + 1, ...(floor.title ? { title: floor.title } : {}), role: plan ? 'plan' : 'other' }),
+      sheet: make(`${name} · ${floor.title ?? n + 1}`, floorItems(boxes, items, f), onFloor(f), labels.filter((l) => floorOf(boxes, l.at) === f), { n: n + 1, ...(floor.title ? { title: floor.title } : {}), role: plan ? 'plan' : 'other' }),
       texts: texts.filter((t) => floorOf(boxes, t.at, 6) === f),
     };
   });
   parts[0]!.sheet.flags.push(flag(`planRead.flag.floorsSplit|${parts.length}`));
   return { parts };
+}
+
+/** A drawing's lines, x1,y1,x2,y2 flat, and the layer of each. */
+interface Lines { xy: number[]; layer: number[] }
+
+/** Around a building's walls, room for its dimensions, grid bubbles and titles. */
+const DRAWING_MARGIN_M = 6;
+const DRAWING_MARGIN_SHARE = 0.15;
+
+/**
+ * The part of a file the plan is drawn on, in metres: its walls' extent with a margin when walls
+ * were read, so no outer wall or façade is cut off by texts or blocks left far away in the file;
+ * otherwise the box most of its entities fall in, with the same margin.
+ */
+function drawingBox(doc: CadDocument, walls: readonly WallItem[], k: number): { minX: number; minY: number; maxX: number; maxY: number } | null {
+  let box: { min: Pt; max: Pt } | null = null;
+  if (walls.length) box = bbox(walls.flatMap((w) => [w.a, w.b]));
+  else {
+    const core = coreBBox(doc);
+    if (core) box = { min: [core.minX * k, core.minY * k], max: [core.maxX * k, core.maxY * k] };
+  }
+  if (!box) return null;
+  const m = DRAWING_MARGIN_M + DRAWING_MARGIN_SHARE * Math.max(box.max[0] - box.min[0], box.max[1] - box.min[1]);
+  return { minX: box.min[0] - m, minY: box.min[1] - m, maxX: box.max[0] + m, maxY: box.max[1] + m };
 }
 
 const STAIR_LAYER = /stair|escal|escada|treppe|scala/i;
@@ -173,7 +212,7 @@ export function aiOverDxf(sheet: PlanSheet, raw: Record<string, unknown>, raster
       if (k < 0) { out.push({ ...it, outline, source: 'ai', certainty: 'inferred' }); continue; }
       const host = out[k] as RegionItem;
       out[k] = { ...host, ...(host.name ? {} : it.name ? { name: it.name } : {}), ...(host.use && host.use !== 'unknown' ? {} : it.use ? { use: it.use } : {}) };
-    } else if (it.kind === 'stair' || it.kind === 'elevator' || it.kind === 'void') {
+    } else if (it.kind === 'stair' || it.kind === 'elevator' || it.kind === 'void' || it.kind === 'step') {
       const outline = it.outline.map(raster.toSheet);
       if (regionAt(it.kind, centroid(outline)) < 0) out.push({ ...it, outline, source: 'ai' });
     } else if (it.kind === 'door' || it.kind === 'window') {
@@ -339,8 +378,9 @@ export function applyVisionReading(sheet: PlanSheet, raw: Record<string, unknown
   }
   for (const r of list('regions')) {
     const outline = Array.isArray(r.outline) ? (r.outline as unknown[]).map(pt).filter((p): p is Pt => !!p) : [];
-    const kind = r.kind === 'stair' || r.kind === 'elevator' || r.kind === 'void' || r.kind === 'noColumn' ? r.kind : null;
-    if (kind && outline.length >= 3 && area(outline) > 0) items.push({ id: newId('x'), kind, outline, certainty: certainty(r.certainty), source: 'ai', ...(typeof r.name === 'string' ? { name: r.name } : {}) });
+    const kind = r.kind === 'stair' || r.kind === 'elevator' || r.kind === 'void' || r.kind === 'noColumn' || r.kind === 'step' ? r.kind : null;
+    const drop = kind === 'step' ? num(r.drop_m) : null;
+    if (kind && outline.length >= 3 && area(outline) > 0) items.push({ id: newId('x'), kind, outline, certainty: certainty(r.certainty), source: 'ai', ...(typeof r.name === 'string' ? { name: r.name } : {}), ...(drop !== null && Math.abs(drop) <= 10 ? { dropM: drop } : {}) });
   }
   for (const c of list('columns')) {
     const at = pt(c.at);

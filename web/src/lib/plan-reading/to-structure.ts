@@ -38,6 +38,7 @@ function sheetBlock(sheet: PlanSheet, label: string, levelNames: string[], at: (
     ...region('stair').map((r) => `  Stair within ${pts(r.outline.map(at))}.`),
     ...region('elevator').map((r) => `  Elevator shaft ${pts(r.outline.map(at))}.`),
     ...region('void').map((r) => `  Void or double height (no slab) ${pts(r.outline.map(at))}.`),
+    ...region('step').map((r) => `  Floor step within ${pts(r.outline.map(at))}: the slab there is ${r.dropM !== undefined ? `${f2(Math.abs(r.dropM))} m ${r.dropM >= 0 ? 'below' : 'above'} the floor around it` : 'at another level than the floor around it (height not given: ask)'}.`),
     ...region('noColumn').map((r) => `  No column inside ${pts(r.outline.map(at))}.`),
     ...region('slabEdge').map((r) => `  Slab edge ${pts(r.outline.map(at))}.`),
   ];

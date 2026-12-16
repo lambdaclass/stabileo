@@ -92,7 +92,18 @@
     return [it.a, it.b];
   }
 
-  const dxfPath = $derived(sheet.source.lines ? linesPath(sheet.source.lines) : '');
+  const dxfPath = $derived.by(() => {
+    const { lines, lineLayers, layerNames, hiddenLayers } = sheet.source;
+    if (!lines) return '';
+    if (!hiddenLayers?.length || !lineLayers || !layerNames) return linesPath(lines);
+    const off = new Set(hiddenLayers);
+    const parts: string[] = [];
+    for (let i = 0; i + 3 < lines.length; i += 4) {
+      if (off.has(layerNames[lineLayers[i / 4]!] ?? '')) continue;
+      parts.push(`M${lines[i]} ${-lines[i + 1]!}L${lines[i + 2]} ${-lines[i + 3]!}`);
+    }
+    return parts.join('');
+  });
 
   const USE_HUE: Record<string, number> = { living: 205, bedroom: 265, kitchen: 35, bathroom: 185, office: 225, circulation: 0, stair: 0, garage: 95, storage: 55, balcony: 150, terrace: 150, patio: 120, commercial: 320, technical: 15, other: 240, unknown: 0 };
   const fillOf = (r: RegionItem) => {
@@ -100,6 +111,7 @@
     if (r.kind === 'noColumn') return 'url(#pr-hatch-red)';
     if (r.kind === 'stair') return 'url(#pr-hatch)';
     if (r.kind === 'elevator') return 'hsl(0 0% 50% / 0.18)';
+    if (r.kind === 'step') return 'hsl(45 90% 55% / 0.2)';
     const h = USE_HUE[r.use ?? 'unknown'] ?? 0;
     return r.use === 'unknown' || r.use === 'circulation' ? 'hsl(210 10% 60% / 0.16)' : `hsl(${h} 70% 55% / 0.22)`;
   };
@@ -109,6 +121,11 @@
   const metres = (a: Pt, b: Pt) => (k ? `${(dist(a, b) * k).toLocaleString(i18n.locale, { maximumFractionDigits: 2 })} m` : '');
 
   const regions = $derived(sheet.items.filter((i): i is RegionItem => 'outline' in i));
+  /** The outline of what was read, in view coordinates: the overall dimensions are drawn on it. */
+  const readExtent = $derived.by(() => {
+    const pts = sheet.items.flatMap((i) => (i.kind === 'wall' ? [toView(i.a), toView(i.b)] : []));
+    return pts.length ? bbox(pts) : null;
+  });
   const selected = $derived(new Set(selection));
 
   let draft = $state<Pt[]>([]);
@@ -282,17 +299,19 @@
     {#if visible(r)}
       <polygon
         data-pick
+        data-kind={r.kind}
         points={poly(r.outline)}
         fill={fillOf(r)}
         stroke={r.certainty === 'uncertain' ? 'var(--st-warn)' : r.kind === 'noColumn' ? 'var(--st-danger)' : 'var(--st-interactive)'}
         stroke-width={(selected.has(r.id) ? 2.5 : 1) * px}
-        stroke-dasharray={r.kind === 'void' || r.certainty === 'uncertain' ? `${6 * px} ${4 * px}` : undefined}
+        stroke-dasharray={r.kind === 'void' || r.kind === 'step' || r.certainty === 'uncertain' ? `${6 * px} ${4 * px}` : undefined}
         class:sel={selected.has(r.id)}
       />
-      {#if r.kind === 'room' || r.kind === 'stair' || r.kind === 'elevator'}
+      {#if r.kind === 'room' || r.kind === 'stair' || r.kind === 'elevator' || r.kind === 'step'}
         {@const c = toView(centroid(r.outline))}
         <text x={c[0]} y={c[1]} font-size={12 * px} text-anchor="middle" class="pr-label" stroke-width={HALO * px}>{r.name ?? t(`planRead.kind.${r.kind}`)}</text>
         {#if r.kind === 'room' && k}<text x={c[0]} y={c[1] + 14 * px} font-size={10 * px} text-anchor="middle" class="pr-sub" stroke-width={HALO * px}>{m2(r)}</text>{/if}
+        {#if r.kind === 'step' && r.dropM !== undefined}<text x={c[0]} y={c[1] + 14 * px} font-size={10 * px} text-anchor="middle" class="pr-sub" stroke-width={HALO * px}>{r.dropM >= 0 ? '−' : '+'}{Math.abs(r.dropM).toLocaleString(i18n.locale, { maximumFractionDigits: 2 })} m</text>{/if}
       {/if}
       {#if r.kind === 'elevator'}
         {@const b = bbox(r.outline.map(toView))}
@@ -305,15 +324,26 @@
     {#if visible(it)}
       {#if it.kind === 'wall'}
         {@const a = toView(it.a)}{@const b = toView(it.b)}
-        <line data-pick x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]}
+        <line data-pick data-kind="wall" x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]}
           stroke={selected.has(it.id) ? 'var(--st-selected)' : it.bearing === 'bearing' ? 'var(--st-text)' : it.certainty === 'uncertain' ? 'var(--st-warn)' : 'var(--st-interactive)'}
           stroke-width={(it.bearing === 'bearing' ? 5 : 3) * px} stroke-linecap="round" stroke-opacity={view === 'overlay' && !selected.has(it.id) ? 0.7 : 1} />
       {:else if it.kind === 'door' || it.kind === 'window'}
         {@const a = toView(it.a)}{@const b = toView(it.b)}
-        <line data-pick x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]}
-          stroke={selected.has(it.id) ? 'var(--st-selected)' : it.certainty === 'uncertain' ? 'var(--st-warn)' : it.kind === 'door' ? 'var(--st-value)' : 'var(--st-interactive)'}
-          stroke-width={(it.kind === 'door' ? 3 : 2) * px}
-          stroke-dasharray={it.kind === 'window' || it.certainty === 'uncertain' ? `${4 * px} ${3 * px}` : undefined} />
+        {@const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1}
+        {@const u = [(b[0] - a[0]) / len, (b[1] - a[1]) / len]}
+        {@const n = [-u[1]!, u[0]!]}
+        {@const color = selected.has(it.id) ? 'var(--st-selected)' : it.certainty === 'uncertain' ? 'var(--st-warn)' : it.kind === 'door' ? 'var(--st-value)' : 'var(--st-interactive)'}
+        <line data-pick data-kind={it.kind} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={color} stroke-width={(selected.has(it.id) ? 3 : 1.5) * px}
+          stroke-dasharray={it.certainty === 'uncertain' ? `${4 * px} ${3 * px}` : undefined} />
+        {#if it.kind === 'door'}
+          {@const tip = [a[0] + n[0]! * len, a[1] + n[1]! * len]}
+          <path d="M{a[0]} {a[1]}L{tip[0]} {tip[1]}A{len} {len} 0 0 0 {b[0]} {b[1]}" fill="none" stroke={color} stroke-width={1.5 * px} stroke-opacity="0.85" />
+        {:else}
+          {@const w = k ? 0.07 / k : 3 * px}
+          {#each [-w, w] as off (off)}
+            <line x1={a[0] + n[0]! * off} y1={a[1] + n[1]! * off} x2={b[0] + n[0]! * off} y2={b[1] + n[1]! * off} stroke={color} stroke-width={1.5 * px} />
+          {/each}
+        {/if}
       {:else if it.kind === 'column'}
         {@const c = toView(it.at)}
         <rect data-pick x={c[0] - 5 * px} y={c[1] - 5 * px} width={10 * px} height={10 * px} fill={selected.has(it.id) ? 'var(--st-selected)' : 'var(--st-text)'} />
@@ -328,6 +358,26 @@
       {/if}
     {/if}
   {/each}
+
+  {#if layers.dimensions && view !== 'drawing' && k}
+    <g class="model-dims" data-testid="plan-model-dims">
+      {#each sheet.items as it (it.id)}
+        {#if it.kind === 'wall' && dist(it.a, it.b) * k >= 0.5}
+          {@const a = toView(it.a)}{@const b = toView(it.b)}
+          {@const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1}
+          {@const n = [-(b[1] - a[1]) / len, (b[0] - a[0]) / len]}
+          <text x={(a[0] + b[0]) / 2 + n[0]! * 9 * px} y={(a[1] + b[1]) / 2 + n[1]! * 9 * px + 3 * px} font-size={9 * px} text-anchor="middle" class="pr-dim" stroke-width={HALO * px}>{metres(it.a, it.b)}</text>
+        {/if}
+      {/each}
+      {#if readExtent}
+        {@const lo = readExtent.min}{@const hi = readExtent.max}
+        {@const yb = hi[1] + 22 * px}{@const xl = lo[0] - 22 * px}
+        <path d="M{lo[0]} {yb}H{hi[0]}M{lo[0]} {yb - 5 * px}V{yb + 5 * px}M{hi[0]} {yb - 5 * px}V{yb + 5 * px}M{xl} {lo[1]}V{hi[1]}M{xl - 5 * px} {lo[1]}H{xl + 5 * px}M{xl - 5 * px} {hi[1]}H{xl + 5 * px}" stroke="var(--st-text-2)" stroke-width={px} fill="none" />
+        <text x={(lo[0] + hi[0]) / 2} y={yb + 14 * px} font-size={11 * px} text-anchor="middle" class="pr-dim" stroke-width={HALO * px}>{((hi[0] - lo[0]) * k).toLocaleString(i18n.locale, { maximumFractionDigits: 2 })} m</text>
+        <text x={xl - 8 * px} y={(lo[1] + hi[1]) / 2} font-size={11 * px} text-anchor="middle" class="pr-dim" stroke-width={HALO * px} transform="rotate(-90 {xl - 8 * px} {(lo[1] + hi[1]) / 2})">{((hi[1] - lo[1]) * k).toLocaleString(i18n.locale, { maximumFractionDigits: 2 })} m</text>
+      {/if}
+    </g>
+  {/if}
 
   {#each handles as h (`${h.id}:${h.index}`)}
     {@const at = drag && drag.id === h.id && drag.index === h.index ? drag.at : h.p}
