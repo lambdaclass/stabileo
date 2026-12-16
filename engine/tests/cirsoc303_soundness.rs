@@ -1,8 +1,9 @@
 //! Properties every CIRSOC 303 answer keeps, over a grid of channels, zeds, lengths, restraints
-//! and demands: a pass is a pass of every check, more load never reads better, and an unreadable
-//! demand never passes.
+//! and demands: a pass is a pass of every check, more load never reads better, an unreadable
+//! demand never passes, and the sizing only chooses what the checker itself passes.
 
 use dedaliano_engine::postprocess::cold_formed::cirsoc303::*;
+use dedaliano_engine::postprocess::cold_formed::sizing::*;
 use serde_json::{json, Value};
 
 fn geometries() -> Vec<Value> {
@@ -87,5 +88,41 @@ fn an_unreadable_demand_never_passes() {
                 assert!(!run(&m, d, 1.0).pass, "{m}: {bad} at demand slot {slot}");
             }
         }
+    }
+}
+
+#[test]
+fn the_sizing_chooses_only_what_the_checker_passes_on_every_member() {
+    let candidates: Vec<Value> = geometries().into_iter().enumerate().map(|(i, g)| json!({ "name": format!("S{i}"), "family": "T", "geometry": g })).collect();
+    let group = |mu: f64| {
+        json!([1.0, 0.6, 0.8].iter().enumerate().map(|(i, f)| json!({
+            "member": { "elementId": i + 1, "Fy": 235.0, "length": 6.0, "lbTop": 2.0, "lbBottom": 6.0, "torsionRestrained": true, "connectionsChecked": true },
+            "demands": [{ "mx": mu * f, "vx": 0.4 * mu * f }, { "mx": -0.5 * mu * f, "vx": 0.2 * mu * f }],
+        })).collect::<Vec<_>>())
+    };
+    for mu in [1.0, 4.0, 9.0, 20.0] {
+        let input: Cirsoc303SizingInput = serde_json::from_value(json!({ "members": group(mu), "candidates": candidates, "criteria": {} })).unwrap();
+        let r = size_member(&input);
+        let checked = |name: &str| {
+            let g = &candidates.iter().find(|c| c["name"] == name).unwrap()["geometry"];
+            input.members.iter().all(|sm| {
+                let mut member = sm.member.clone();
+                member.insert("geometry".into(), g.clone());
+                check_member(&Cirsoc303CheckInput { member: serde_json::from_value(Value::Object(member)).unwrap(), demands: sm.demands.clone() }).pass
+            })
+        };
+        for a in &r.alternatives {
+            match a.status {
+                CandidateStatus::Passes => assert!(checked(&a.name) && !a.ratio_is_lower_bound, "Mu {mu}: {} listed as passing", a.name),
+                CandidateStatus::Fails | CandidateStatus::Incomplete | CandidateStatus::Refused => assert!(!checked(&a.name), "Mu {mu}: {} passes every member and is listed {:?}", a.name, a.status),
+                CandidateStatus::Filtered => {}
+            }
+            if a.ratio_is_lower_bound {
+                assert_eq!(a.status, CandidateStatus::Fails, "Mu {mu}: {}", a.name);
+            }
+        }
+        let passing: Vec<_> = r.alternatives.iter().filter(|a| a.status == CandidateStatus::Passes).collect();
+        assert_eq!(r.chosen.as_deref(), passing.first().map(|a| a.name.as_str()), "Mu {mu}");
+        assert!(passing.windows(2).all(|w| w[0].mass.unwrap() <= w[1].mass.unwrap() + 1e-12), "Mu {mu}: passing sections out of weight order");
     }
 }
