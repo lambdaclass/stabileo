@@ -65,7 +65,8 @@ defmodule StabileoMarketing.ActiveDefinition do
   end
 
   defp rhythm(nil, params) do
-    with {:ok, min_days} <- whole(params["min_days"], @default.min_days, 1..@max_min_days),
+    with true <- params["min_weeks"] in [nil, ""],
+         {:ok, min_days} <- whole(params["min_days"], @default.min_days, 1..@max_min_days),
          {:ok, window} <- whole(params["window"], @default.window, 1..@max_window),
          true <- min_days <= window do
       {:ok, %{min_days: min_days, window: window, weeks: nil, min_weeks: nil}}

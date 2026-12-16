@@ -22,6 +22,7 @@ export interface DefinitionCopy {
   ruleWeekDay: string;
   ruleWeekDays: string;
   toPanel: string;
+  retry: string;
   panelTitle: string;
   panelHelpLabel: string;
   panelHelp: string;
@@ -57,6 +58,7 @@ const EN: DefinitionCopy = {
   ruleWeekDay: 'at least 1 day a week in {min} of the last {weeks} weeks',
   ruleWeekDays: 'at least {days} days a week in {min} of the last {weeks} weeks',
   toPanel: 'Back to the panel’s definition',
+  retry: 'The definition could not be read. Try again',
   panelTitle: 'What an active user is',
   panelHelpLabel: 'About this definition',
   panelHelp:
@@ -93,6 +95,7 @@ const ES: DefinitionCopy = {
   ruleWeekDay: 'al menos 1 día por semana en {min} de las últimas {weeks} semanas',
   ruleWeekDays: 'al menos {days} días por semana en {min} de las últimas {weeks} semanas',
   toPanel: 'Volver al criterio del panel',
+  retry: 'No se pudo leer el criterio. Reintentar',
   panelTitle: 'Criterio de usuario activo',
   panelHelpLabel: 'Sobre este criterio',
   panelHelp:
@@ -129,6 +132,7 @@ const PT: DefinitionCopy = {
   ruleWeekDay: 'pelo menos 1 dia por semana em {min} das últimas {weeks} semanas',
   ruleWeekDays: 'pelo menos {days} dias por semana em {min} das últimas {weeks} semanas',
   toPanel: 'Voltar ao critério do painel',
+  retry: 'Não foi possível ler o critério. Tentar de novo',
   panelTitle: 'Critério de usuário ativo',
   panelHelpLabel: 'Sobre este critério',
   panelHelp:

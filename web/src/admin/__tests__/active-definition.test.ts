@@ -16,6 +16,7 @@ const json = (status: number, body: unknown) => new Response(JSON.stringify(body
 let storage: Map<string, string>;
 let server: SavedActiveDefinition;
 let refuse: boolean;
+let unreadable: boolean;
 let lifecycleQueries: string[];
 let puts: unknown[];
 let active: (query: URLSearchParams) => number;
@@ -24,6 +25,7 @@ beforeEach(() => {
   storage = new Map();
   server = PERIOD_RULE;
   refuse = false;
+  unreadable = false;
   lifecycleQueries = [];
   puts = [];
   active = () => 5;
@@ -36,6 +38,7 @@ beforeEach(() => {
     const { pathname, searchParams, search } = new URL(url);
     const route = `${init.method} ${pathname.replace('/api/v1/admin', '')}`;
     if (route === 'POST /auth/login') return json(200, SESSION);
+    if (route === 'GET /marketing/active-definition' && unreadable) return json(500, { error: 'internal', message: 'No' });
     if (route === 'GET /marketing/active-definition') return json(200, { data: server });
     if (route === 'PUT /marketing/active-definition') {
       const body = JSON.parse(String(init.body)) as Partial<SavedActiveDefinition>;
@@ -148,6 +151,20 @@ describe('the panel’s definition', () => {
     expect(panelDefinition.saved?.minDays).toBe(2);
   });
 
+  it('that could not be read can be asked for again from the controls', async () => {
+    const { panelDefinition, activeDefinition } = await signedIn();
+    const { render } = await import('svelte/server');
+    const { default: Editor } = await import('../ActiveDefinitionEditor.svelte');
+    unreadable = true;
+    await panelDefinition.load();
+    expect(activeDefinition.ready).toBe(false);
+    expect(render(Editor).body).toContain('active-retry');
+    unreadable = false;
+    await panelDefinition.load();
+    expect(activeDefinition.ready).toBe(true);
+    expect(render(Editor).body).not.toContain('active-retry');
+  });
+
   it('cannot be changed before it is known', async () => {
     const { panelDefinition, activeDefinition } = await signedIn();
     panelDefinition.edit({ minDays: 4 });
@@ -169,6 +186,15 @@ describe('a definition tried in this browser', () => {
     expect(again.activeDefinition.value.minDays).toBe(4);
     again.activeDefinition.reset();
     expect(again.activeDefinition.isPanel).toBe(true);
+    expect(storage.has('stabileo-admin-active-trial')).toBe(false);
+  });
+
+  it('does not outlive the session: signing out forgets it', async () => {
+    const { panelDefinition, activeDefinition } = await signedIn();
+    await panelDefinition.load();
+    activeDefinition.set({ minDays: 4 });
+    panelDefinition.reset();
+    expect(activeDefinition.isPanel).toBe(true);
     expect(storage.has('stabileo-admin-active-trial')).toBe(false);
   });
 

@@ -160,8 +160,10 @@ export const panelDefinition = {
     }
   },
 
+  /** On signing out: the next admin in this browser starts from the panel's, not from a trial left here. */
   reset(): void {
     seq++;
+    setTrial(null);
     loading = null;
     saved = null;
     draft = null;

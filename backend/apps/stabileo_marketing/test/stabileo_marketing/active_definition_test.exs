@@ -44,7 +44,7 @@ defmodule StabileoMarketing.ActiveDefinitionTest do
     for params <- [
           %{"weeks" => 1},
           %{"weeks" => 13},
-          %{"weeks" => 4, "min_weeks" => 0},
+          %{"min_weeks" => 3}, %{"weeks" => 4, "min_weeks" => 0},
           %{"weeks" => 4, "min_weeks" => 5},
           %{"weeks" => 4, "min_days" => 8}
         ] do

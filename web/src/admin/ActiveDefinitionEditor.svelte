@@ -28,10 +28,14 @@
   {#if !activeDefinition.isPanel}
     <button type="button" class="trial-reset" onclick={reset} title={copy.toPanel} aria-label={copy.toPanel} data-testid="active-reset">↺</button>
   {/if}
+  {#if !activeDefinition.ready && panelDefinition.error}
+    <button type="button" class="trial-reset trial-retry" onclick={() => void panelDefinition.load()} data-testid="active-retry">{copy.retry}</button>
+  {/if}
   {@render children?.()}
 </DefinitionFields>
 
 <style>
   .trial-reset { padding: 0 4px; background: none; border: none; color: var(--st-text-2); font: inherit; cursor: pointer; }
+  .trial-retry { text-decoration: underline; }
   .trial-reset:hover { color: var(--st-text); }
 </style>

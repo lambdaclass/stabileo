@@ -197,6 +197,7 @@ defmodule StabileoMarketing.Controllers.AdminTest do
       for params <- [
             %{},
             %{"min_days" => 8, "weeks" => 4},
+            %{"min_weeks" => 3},
             %{"weeks" => 4, "min_weeks" => 5},
             %{"weeks" => 1},
             %{"weeks" => [4]},
