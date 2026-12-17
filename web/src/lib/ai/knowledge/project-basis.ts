@@ -20,9 +20,21 @@ export type BasisFor<T> = { ok: true; value: T } | { ok: false; refusal: EngineM
 /** Which codes a role binds, as given to the knowledge rules (the steel role read as the steel sheet reads it). */
 export interface ProjectCodes { load: string | null; steel: string; concrete: string | null }
 
-export function projectCodes(): ProjectCodes {
+/**
+ * The project's codes as the app can use them: a load basis or a concrete code only when its role is
+ * usable (bound, supported, configured; `regulationsStore.usable`, `concreteDesignCode`), the steel
+ * as the steel sheet reads it. A role not usable reads as none, so it is refused, not replaced.
+ */
+export function projectCodes(): ProjectCodes & { concreteProblem?: EngineMessage } {
   const roles = regulationsStore.roles as Record<string, { adapterId?: string | null } | undefined>;
-  return { load: roles.basis?.adapterId ?? null, steel: steelSheetCode(), concrete: roles.concrete?.adapterId ?? null };
+  const concrete = regulationsStore.concreteDesignCode();
+  const problem = concrete ? null : regulationsStore.concreteDesignProblem();
+  return {
+    load: regulationsStore.usable('basis') ? roles.basis?.adapterId ?? null : null,
+    steel: steelSheetCode(),
+    concrete: concrete ?? null,
+    ...(problem ? { concreteProblem: problem } : {}),
+  };
 }
 
 /** The steel basis: load factors and resistance factors the rules have, fy from the grade the options are built in. */
@@ -38,7 +50,9 @@ export function steelBasis(codes: ProjectCodes = projectCodes(), gradeId = DEFAU
 }
 
 /** The concrete code the rules size and review a building by. */
-export function concreteCode(codes: ProjectCodes = projectCodes()): BasisFor<KnowledgeCode> {
+export function concreteCode(codes: ProjectCodes & { concreteProblem?: EngineMessage } = projectCodes()): BasisFor<KnowledgeCode> {
+  // The project's own reason first (unbound, unsupported, incomplete), else the rules not covering it.
+  if (!codes.concrete && codes.concreteProblem) return { ok: false, refusal: codes.concreteProblem };
   const code = codes.concrete ? CONCRETE[codes.concrete] : undefined;
   return code ? { ok: true, value: code } : { ok: false, refusal: { key: 'knowledge.basis.noConcreteCode', params: { code: codes.concrete ?? '—' } } };
 }

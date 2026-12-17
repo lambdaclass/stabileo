@@ -1,4 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { modelStore } from '../../../store/model.svelte';
+import { regulationsStore } from '../../../store/regulations.svelte';
+import { bindRole, defaultRegulations, REGULATIONS_SCHEMA_VERSION } from '../../../codes/roles';
+import '../../../store';
 import { RULES, RuleCodeError, param, paramText, ruleStatusUnder, type Rule } from '../rules';
 import { concreteCode, steelBasis } from '../project-basis';
 import { knowledgeFor } from '../alternatives';
@@ -64,5 +68,30 @@ describe('the project\'s codes reaching the knowledge', () => {
     const r = predimensionPlanBuilding(s, { code: 'aci-318-19' });
     expect(r.rules.length).toBeGreaterThan(0);
     expect(r.rules.some((id) => Object.values(RULES).find((x) => x.id === id) && ruleStatusUnder(Object.values(RULES).find((x) => x.id === id)!, 'aci-318-19')?.status === 'unverifiable')).toBe(true);
+  });
+});
+
+describe('the knowledge basis read from the project itself', () => {
+  const withConcrete = (adapterId: string) => {
+    const roles = defaultRegulations();
+    roles.concrete = { ...bindRole('concrete', adapterId), state: 'applied', appliedAtRevision: 0 } as never;
+    modelStore.model.regulations = { version: REGULATIONS_SCHEMA_VERSION, roles } as never;
+  };
+  beforeEach(() => { modelStore.clear(); });
+
+  it('a default project sizes steel by CIRSOC 101-2025 and 301-2018 and concrete by CIRSOC 201-2025', () => {
+    expect(steelBasis()).toMatchObject({ ok: true, value: { loadCode: 'cirsoc-101-2025', steelCode: 'cirsoc-301-2018' } });
+    expect(concreteCode()).toEqual({ ok: true, value: 'cirsoc-201-2025' });
+  });
+
+  it("a concrete code the app does not support is refused with the project's own reason, never sized as CIRSOC", () => {
+    // CIRSOC 201-2005 cannot even be bound: its source is not supplied.
+    expect(() => withConcrete('cirsoc-2005')).toThrow(/UNAVAILABLE_SOURCE/);
+    for (const adapter of ['eurocode', 'aci-aisc']) {
+      withConcrete(adapter);
+      const r = concreteCode();
+      expect(r.ok, adapter).toBe(false);
+      if (!r.ok) expect(r.refusal.key, adapter).toBe(regulationsStore.concreteDesignProblem()!.key);
+    }
   });
 });
