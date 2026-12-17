@@ -8,7 +8,7 @@ CIRSOC 301 check as a round tube.
 
 - **Flexure.** The round-tube clause (F.8) does not cover a bar with D/t = 2, and gave no
   capacity. A solid round bar now takes F.11: Mn = Mp = Fy·Z with Z = d³/6, capped at 1.5·Fy·S
-  by CIRSOC 301-2018 F.11.1 and at 1.6·Fy·S by AISC 360-22 F11-1, S = π·d³/32. A Ø20 bar of
+  by CIRSOC 301-2018 F.11.1 and at 1.6·Fy·S by AISC 360-22 (F11-2), S = π·d³/32. A Ø20 bar of
   Fy = 235 MPa: φMn = 0 before, 0.2492 kN·m under CIRSOC 301 and 0.2658 kN·m under AISC 360-22.
 - **Shear.** Chapter G has no clause for a solid round bar. The capacity is unchanged (half the
   area, Cv = 1, as G.5 reads a round tube), but the check now names it an approximation rather

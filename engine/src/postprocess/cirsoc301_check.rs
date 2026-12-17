@@ -2075,7 +2075,7 @@ fn round_tube_flexure<T: Real>(m: &Cirsoc301MemberData, st: &mut Steps) -> Resul
     Ok(FlexureCap { phi_mn: lit::<T>(PHI_B) * mn, mp, mn, lp: 0.0, lr: 0.0, clause })
 }
 
-/// §F.11 / AISC F11: a rectangular solid bar — yielding (Mp ≤ 1,5·My in both) and,
+/// §F.11 / AISC F11: a rectangular solid bar — yielding (Mp ≤ 1,5·My in both, AISC (F11-1)) and,
 /// bent about its strong axis, lateral-torsional buckling by Lb·d/t².
 fn solid_flexure<T: Real>(m: &Cirsoc301MemberData, strong: bool, st: &mut Steps) -> Result<FlexureCap<T>, (Refusal, &'static str)> {
     let (fy, e) = (m.fy, m.e);
@@ -2105,7 +2105,7 @@ fn solid_flexure<T: Real>(m: &Cirsoc301MemberData, strong: bool, st: &mut Steps)
 }
 
 /// A solid round bar: no lateral-torsional buckling, Mn = Mp = Fy·Z with Z = d³/6 and S = π·d³/32,
-/// capped at 1,5·Fy·S by CIRSOC 301-2018 F.11.1 and at 1,6·Fy·S by AISC 360-22 (F11-1).
+/// capped at 1,5·Fy·S by CIRSOC 301-2018 F.11.1 and at 1,6·Fy·S by AISC 360-22 (F11-2).
 fn round_bar_flexure<T: Real>(m: &Cirsoc301MemberData, st: &mut Steps) -> Result<FlexureCap<T>, (Refusal, &'static str)> {
     let clause = if aisc(m) { "F11" } else { "F.11" };
     let cap = if aisc(m) { 1.6 } else { 1.5 };

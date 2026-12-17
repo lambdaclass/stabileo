@@ -52,7 +52,7 @@ function shared(lang: Lang): Record<string, string> {
     'g.tee': `  ${w.stem}: d = {d} ${w.mm}, tw = {tw} ${w.mm}, Aw = {Aw} mm², h/tw = {htw}  (kv = 1.2)`,
     'g.chs': `  ${w.roundTube}: D = {D} ${w.mm}, t = {t} ${w.mm}, Lv = {Lv} ${w.mm}; Fcr = max({F1}, {F2}) ≤ 0.6·Fy → {Fcr} MPa; Vn = Fcr·Ag/2 = {Vn} kN; φv·Vn = 0.90·Vn = {phiVn} kN`,
     'g.roundBar': `  ${w.roundBar}: d = {d} ${w.mm}, Aw = Ag/2 = {Aw} mm²`,
-    'f.roundBar': `  ${w.roundBar}: d = {d} ${w.mm}, Z = d³/6 = {Z} mm³, S = π·d³/32 = {S} mm³ → Mn = Mp = min(Fy·Z, 1.5·Fy·S) = {Mp} kN·m`,
+    'f.roundBar': `  ${w.roundBar}: d = {d} ${w.mm}, Z = d³/6 = {Z} mm³, S = π·d³/32 = {S} mm³ → Mn = Mp = min(Fy·Z, {cap}·Fy·S) = {Mp} kN·m`,
   }).map(([k, v]) => [k, dec(lang, v)]));
 }
 
