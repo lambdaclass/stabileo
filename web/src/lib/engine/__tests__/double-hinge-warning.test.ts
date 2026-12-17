@@ -109,3 +109,26 @@ describe('a support holds a pinned member only across it', () => {
     expect(hinged()).toEqual([]);
   });
 });
+
+describe('a support holds a pinned member: across it, through a rigid path, and on inclined members', () => {
+  const free = { rx: false, ry: false, rz: false };
+  it('a beam pinned to the top of a frame member whose far support slides along that member is flagged', () => {
+    // Pinned member along Y ends at N; a continuous member along X runs from N to a support free in X.
+    const n = modelStore.addNode(0, 0, 3), a = modelStore.addNode(0, 5, 3), s = modelStore.addNode(4, 0, 3);
+    const pinned = modelStore.addElement(a, n, 'frame');
+    pin(pinned);
+    modelStore.addElement(n, s, 'frame');
+    modelStore.addSupport(a, 'pinned3d' as never);
+    modelStore.addSupport(s, 'custom3d' as never, undefined, { dofRestraints: { tx: false, ty: true, tz: true, ...free } });
+    expect(hinged()).toContain(pinned);
+  });
+
+  it('an inclined pinned rafter whose far end is held in Y and Z (the plane across it) is not flagged', () => {
+    const a = modelStore.addNode(0, 0, 3), b = modelStore.addNode(4, 0, 4);
+    const rafter = modelStore.addElement(a, b, 'frame');
+    pin(rafter);
+    modelStore.addSupport(a, 'pinned3d' as never);
+    modelStore.addSupport(b, 'custom3d' as never, undefined, { dofRestraints: { tx: false, ty: true, tz: true, ...free } });
+    expect(hinged()).toEqual([]);
+  });
+});

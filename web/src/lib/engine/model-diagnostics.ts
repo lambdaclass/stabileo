@@ -277,6 +277,7 @@ export function checkModel(m: ModelData): SolverDiagnostic[] {
   // A support holds a pinned member's end only across the member: it must restrain every global
   // translation that is not along the member's axis (a beam along X needs Y and Z held at its ends).
   const supportAt = new Map([...m.supports.values()].map((x) => [x.nodeId, x] as const));
+  const planar = [...m.nodes.values()].every((n) => (n as { z?: number }).z === undefined);
   const holdsAcross = (node: number, el: { nodeI: number; nodeJ: number }) => {
     const sup = supportAt.get(node);
     if (!sup) return false;
@@ -284,8 +285,14 @@ export function checkModel(m: ModelData): SolverDiagnostic[] {
     if (!a || !b) return false;
     const d = [b.x - a.x, b.y - a.y, ((b as { z?: number }).z ?? 0) - ((a as { z?: number }).z ?? 0)];
     const len = Math.hypot(d[0]!, d[1]!, d[2]!) || 1;
+    const u = d.map((x) => x / len);
     const held = translationsHeld(sup);
-    return (['tx', 'ty', 'tz'] as const).every((k, i) => Math.abs(d[i]! / len) > 0.999 || held[k]);
+    // Restraints in an element's or a rotated frame are not read here: any translation held counts, as before.
+    if (sup.dofFrame === 'local' || sup.dofLocalElementId !== undefined) return held.tx || held.ty || held.tz;
+    // The held directions must span the plane across the member; a plane model holds Z by its formulation.
+    const dirs = (['tx', 'ty', 'tz'] as const).flatMap((k, i) => (held[k] || (planar && k === 'tz') ? [[0, 1, 2].map((j) => (j === i ? 1 : 0) - u[i]! * u[j]!)] : []));
+    const cross = (p: number[], q: number[]) => Math.hypot(p[1]! * q[2]! - p[2]! * q[1]!, p[2]! * q[0]! - p[0]! * q[2]!, p[0]! * q[1]! - p[1]! * q[0]!);
+    return dirs.some((p, i) => dirs.slice(i + 1).some((q) => cross(p, q) > 1e-3));
   };
   const rigid = new Map<number, Array<{ id: number; far: number }>>();
   for (const [, e] of m.elements) {
@@ -297,9 +304,9 @@ export function checkModel(m: ModelData): SolverDiagnostic[] {
   }
   const heldEnd = (node: number, by: number, seen = new Set<number>()): boolean => {
     const el = m.elements.get(by);
-    if (el && holdsAcross(node, el)) return true;
+    if (!seen.size && el && holdsAcross(node, el)) return true;
     // Through a rigid path, the far end must be held by a support restraining every translation.
-    if (seen.size && supportAt.has(node) && Object.values(translationsHeld(supportAt.get(node)!)).every(Boolean)) return true;
+    if (seen.size && supportAt.has(node) && Object.entries(translationsHeld(supportAt.get(node)!)).every(([k, v]) => v || (planar && k === 'tz'))) return true;
     if (seen.has(node)) return false;
     seen.add(node);
     return (rigid.get(node) ?? []).some((r) => r.id !== by && heldEnd(r.far, r.id, seen));
