@@ -1,7 +1,7 @@
 <script lang="ts">
   import { t, tp } from '../../../../lib/i18n';
   import type { CodeInputProps } from '../registry';
-  import Hint from '../../Hint.svelte';
+  import InfoTip from '../../../InfoTip.svelte';
   import { EXPOSURES, WIND_DEFAULTS, WIND_REGIONS, type Exposure, type NsrWindInput, type WindRegion } from '../../../../lib/codes/colombia/inputs';
   import { REGION_SPEED, UNSTUDIED_SPEED, kz } from '../../../../lib/codes/colombia/nsr-wind';
 
@@ -21,7 +21,7 @@
 </script>
 
 <div class="al-sub" data-testid="nsr-wind-input">
-  <span class="al-sub-title">{t('loads.nsr.wind.title')}</span>
+  <span class="al-sub-title">{t('loads.nsr.wind.title')}<InfoTip text={t('loads.nsr.wind.hint')} /></span>
   <div class="al-grid">
     <label class="al-field al-field-wide"><span class="al-label">{t('loads.nsr.wind.region')}</span>
       <select value={v.region === undefined ? '' : String(v.region)} onchange={(e) => set({ region: e.currentTarget.value ? (Number(e.currentTarget.value) as WindRegion) : undefined })} data-testid="nsr-wind-region">
@@ -41,7 +41,6 @@
     <thead><tr><th>z [m]</th><th>K<sub>z</sub></th></tr></thead>
     <tbody>{#each heights as z (z)}<tr><td>{z}</td><td>{kz(exposure, z).toFixed(2)}</td></tr>{/each}</tbody>
   </table>
-  <Hint text={t('loads.nsr.wind.hint')} />
   <div class="pk-row">
     <span class="pk-label">{t('loads.tr.directions')}</span>
     <label class="pk-check"><input type="checkbox" checked={dirs.x} onchange={(e) => set({ directions: { ...dirs, x: e.currentTarget.checked } })} data-testid="nsr-wind-x" />±X</label>

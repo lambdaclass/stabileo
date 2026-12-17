@@ -1,7 +1,7 @@
 <script lang="ts">
   import { t, tp } from '../../../../lib/i18n';
   import type { CodeInputProps } from '../registry';
-  import Hint from '../../Hint.svelte';
+  import InfoTip from '../../../InfoTip.svelte';
   import type { NsrHailInput } from '../../../../lib/codes/colombia/inputs';
   import { HAIL_ALTITUDE_M, HAIL_KNM2, HAIL_SLOPE_DEG, HAIL_STEEP_KNM2 } from '../../../../lib/codes/colombia/nsr-hail';
 
@@ -18,7 +18,7 @@
 </script>
 
 <div class="al-sub" data-testid="nsr-hail-input">
-  <span class="al-sub-title">{t('loads.nsr.hail.title')}</span>
+  <span class="al-sub-title">{t('loads.nsr.hail.title')}<InfoTip text={t('loads.nsr.hail.hint')} /></span>
   <div class="al-grid">
     <label class="al-field"><span class="al-label">{t('loads.nsr.hail.altitude')}</span>
       <input type="number" min="0" step="10" value={v.altitudeM ?? ''} oninput={(e) => set({ altitudeM: num(e) })} data-testid="nsr-hail-altitude" /></label>
@@ -31,5 +31,4 @@
   {:else}
     <p class="pk-hint" data-testid="nsr-hail-none">{tp('loads.nsr.hail.notApplicable', { limit: HAIL_ALTITUDE_M })}</p>
   {/if}
-  <Hint text={t('loads.nsr.hail.hint')} />
 </div>

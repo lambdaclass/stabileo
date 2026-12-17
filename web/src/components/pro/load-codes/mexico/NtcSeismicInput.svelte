@@ -1,7 +1,7 @@
 <script lang="ts">
   import { t, tp } from '../../../../lib/i18n';
   import type { CodeInputProps } from '../registry';
-  import Hint from '../../Hint.svelte';
+  import InfoTip from '../../../InfoTip.svelte';
   import { SEISMIC_DEFAULTS, type Material, type NtcSeismicInput, type Redundancy, type SeismicZone } from '../../../../lib/codes/mexico/inputs';
   import { overstrength, qPrime } from '../../../../lib/codes/mexico/ntc-seismic';
 
@@ -32,7 +32,7 @@
 </script>
 
 <div class="al-sub" data-testid="ntc-seismic-input">
-  <span class="al-sub-title">{t('loads.ntc.seismic.siteTitle')}</span>
+  <span class="al-sub-title">{t('loads.ntc.seismic.siteTitle')}<InfoTip text={t('loads.ntc.seismic.sasid')} /></span>
   <div class="al-grid">
     <label class="al-field"><span class="al-label">{t('loads.ntc.seismic.zone')}</span>
       <select value={v.zone ?? ''} onchange={(e) => set({ zone: (e.currentTarget.value || undefined) as SeismicZone | undefined })} data-testid="ntc-zone">
@@ -44,12 +44,11 @@
         <input type="number" min="0" step="0.01" value={v[p.key] ?? ''} oninput={(e) => set({ [p.key]: num(e) })} data-testid={`ntc-${p.key}`} /></label>
     {/each}
   </div>
-  <Hint text={t('loads.ntc.seismic.sasid')} />
   {#if !ready}<p class="pk-warn" data-testid="ntc-seismic-missing">{t(!v.zone ? 'loads.ntc.seismic.blocked.zone' : 'loads.ntc.seismic.blocked.spectrum')}</p>{/if}
 </div>
 
 <div class="al-sub">
-  <span class="al-sub-title">{t('loads.ntc.seismic.systemTitle')}</span>
+  <span class="al-sub-title">{t('loads.ntc.seismic.systemTitle')}<InfoTip text={t('loads.ntc.seismic.hint')} /></span>
   <div class="al-grid">
     <label class="al-field"><span class="al-label">Q</span>
       <select value={String(q)} onchange={(e) => set({ q: Number(e.currentTarget.value) })} data-testid="ntc-q">
@@ -68,7 +67,6 @@
     <label class="pk-check"><input type="checkbox" checked={!!v.irregular} onchange={(e) => set({ irregular: e.currentTarget.checked })} data-testid="ntc-irregular" />{t('loads.ntc.seismic.irregular')}</label>
   </div>
   {#if preview}<p class="pk-hint" data-testid="ntc-seismic-preview">{tp('loads.ntc.seismic.preview', { qp: preview.qp.toFixed(3), r: preview.r.toFixed(3), coefficient: preview.coefficient.toFixed(4) })}</p>{/if}
-  <Hint text={t('loads.ntc.seismic.hint')} />
   <div class="pk-row">
     <span class="pk-label">{t('loads.tr.directions')}</span>
     <label class="pk-check"><input type="checkbox" checked={dirs.x} onchange={(e) => set({ directions: { ...dirs, x: e.currentTarget.checked } })} data-testid="ntc-seismic-x" />X</label>

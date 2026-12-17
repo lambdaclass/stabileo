@@ -1,7 +1,7 @@
 <script lang="ts">
   import { t, tp } from '../../../../lib/i18n';
   import type { CodeInputProps } from '../registry';
-  import Hint from '../../Hint.svelte';
+  import InfoTip from '../../../InfoTip.svelte';
   import type { NecHailInput } from '../../../../lib/codes/ecuador/inputs';
   import { HAIL_ALTITUDE_M, hailLoad } from '../../../../lib/codes/ecuador/nec-hail';
   import { ANDEAN_ALTITUDE_M } from '../../../../lib/codes/ecuador/nec-loads';
@@ -19,7 +19,7 @@
 </script>
 
 <div class="al-sub" data-testid="nec-hail-input">
-  <span class="al-sub-title">{t('loads.nec.hail.title')}</span>
+  <span class="al-sub-title">{t('loads.nec.hail.title')}<InfoTip text={tp('loads.nec.hail.hint', { andean: ANDEAN_ALTITUDE_M })} /></span>
   <div class="al-grid">
     <label class="al-field"><span class="al-label">{t('loads.nec.hail.altitude')}</span>
       <input type="number" min="0" step="10" value={v.altitudeM ?? ''} oninput={(e) => set({ altitudeM: num(e) })} data-testid="nec-hail-altitude" /></label>
@@ -33,5 +33,4 @@
   {:else}
     <p class="pk-hint" data-testid="nec-hail-none">{tp('loads.nec.hail.notApplicable', { limit: HAIL_ALTITUDE_M })}</p>
   {/if}
-  <Hint text={tp('loads.nec.hail.hint', { andean: ANDEAN_ALTITUDE_M })} />
 </div>

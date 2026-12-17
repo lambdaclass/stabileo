@@ -1,7 +1,7 @@
 <script lang="ts">
   import { t, tp } from '../../../../lib/i18n';
   import type { CodeInputProps } from '../registry';
-  import Hint from '../../Hint.svelte';
+  import InfoTip from '../../../InfoTip.svelte';
   import { SEISMIC_DEFAULTS, groupOf, type NsrSeismicInput, type PeriodStructure, type Soil } from '../../../../lib/codes/colombia/inputs';
   import { PERIOD, SYSTEMS, nsrSpectrum } from '../../../../lib/codes/colombia/nsr-spectrum';
   import { DEPARTMENTS, municipalitiesOf, municipality } from '../../../../lib/codes/colombia/nsr-municipios';
@@ -60,7 +60,7 @@
 </div>
 
 <div class="al-sub">
-  <span class="al-sub-title">{t('loads.nsr.seismic.systemTitle')}</span>
+  <span class="al-sub-title">{t('loads.nsr.seismic.systemTitle')}<InfoTip text={t('loads.nsr.seismic.periodHint')} /></span>
   <div class="al-grid">
     <label class="al-field al-field-wide"><span class="al-label">{t('loads.nsr.seismic.systemLabel')}</span>
       <select value={v.system ?? SEISMIC_DEFAULTS.system} onchange={(e) => set({ system: e.currentTarget.value })} data-testid="nsr-system">
@@ -84,7 +84,6 @@
     <label class="al-field"><span class="al-label">φ<sub>r</sub></span>
       <input type="number" min="0" max="1" step="0.05" value={v.phiR ?? ''} placeholder="1" oninput={(e) => set({ phiR: num(e) })} data-testid="nsr-phir" /></label>
   </div>
-  <Hint text={t('loads.nsr.seismic.periodHint')} />
   <p class="pk-hint" data-testid="nsr-ecc">{t('loads.nsr.seismic.eccentricity')}</p>
   <div class="pk-row">
     <span class="pk-label">{t('loads.tr.directions')}</span>
