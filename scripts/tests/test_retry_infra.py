@@ -21,6 +21,34 @@ def nix_jobs(workflow):
             yield name, body
 
 
+class RunnerCompilerCache(unittest.TestCase):
+    def test_server_can_use_its_temp_directory_after_the_nix_shell_exits(self):
+        flake = (ROOT / 'flake.nix').read_text().replace("''${", "${")
+        start = flake.index('if [ -n "${RUNNER_NAME:-}" ]')
+        hook = flake[start:flake.index("\n          '';", start)]
+        # The server inherits the first shell's environment and survives its cleanup.
+        with tempfile.TemporaryDirectory() as home:
+            with tempfile.TemporaryDirectory(dir=home) as shell:
+                env = dict(HOME=home, PATH=os.environ['PATH'], TMPDIR=shell,
+                           RUNNER_NAME='build-1', RUSTC_WRAPPER='sccache')
+                probe = """
+                    sccache() {
+                        if [ "$1" = --start-server ]; then
+                            echo "$TMPDIR" > "$HOME/server-dir"
+                        else
+                            test -s "$HOME/server-dir"
+                        fi
+                    }
+                    original=$TMPDIR
+                """
+                subprocess.run(['bash', '-ec', probe + hook +
+                                '\ntest "$TMPDIR" = "$original" && test "$RUSTC_WRAPPER" = sccache'],
+                               env=env, check=True)
+            server = Path((Path(home) / 'server-dir').read_text().strip())
+            self.assertTrue(server.is_relative_to(home))
+            self.assertTrue(server.is_dir(), server)
+
+
 class RetryInfra(unittest.TestCase):
     def test_every_job_fetching_a_nix_shell_retries_infrastructure_failures_first(self):
         for workflow in ['ci.yml', 'research.yml', 'verify.yml']:
