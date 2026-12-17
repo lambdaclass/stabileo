@@ -18220,6 +18220,8 @@ const pl: Translations = {
   'solveProgress.phase.single': "Obliczanie wszystkich obciążeń…",
   'solveProgress.phase.cases': "Obliczanie przypadków obciążenia…",
   'solveProgress.phase.combine': "Kombinowanie przypadków…",
+  'solveProgress.phase.combineEach': "Obliczanie każdej kombinacji…",
+  'solveProgress.whyEach': "Model ma pręty pracujące tylko na rozciąganie: każdą kombinację liczy się w całości, a nie jako sumę przypadków, dlatego trwa to dłużej.",
   'solveProgress.phase.shells': "Naprężenia w płytach dla każdego przypadku…",
   'solveProgress.phase.envelope': "Tworzenie obwiedni…",
   'solveProgress.phase.checks': "Sprawdzanie wyników…",

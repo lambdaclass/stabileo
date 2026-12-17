@@ -17579,6 +17579,8 @@ const pt: Translations = {
   "solveProgress.phase.single": "Calculando todas as cargas…",
   "solveProgress.phase.cases": "Calculando os casos de carga…",
   "solveProgress.phase.combine": "Combinando os casos…",
+  "solveProgress.phase.combineEach": "Calculando cada combinação…",
+  "solveProgress.whyEach": "O modelo tem barras que só trabalham à tração: cada combinação é calculada inteira, sem somar os casos, por isso demora.",
   "solveProgress.phase.shells": "Tensões das placas por caso…",
   "solveProgress.phase.envelope": "Montando a envoltória…",
   "solveProgress.phase.checks": "Verificando os resultados…",

@@ -17926,6 +17926,8 @@ const es: Record<string, string> = {
   "solveProgress.phase.single": "Calculando todas las cargas…",
   "solveProgress.phase.cases": "Calculando los casos de carga…",
   "solveProgress.phase.combine": "Combinando los casos…",
+  "solveProgress.phase.combineEach": "Calculando cada combinación…",
+  "solveProgress.whyEach": "El modelo tiene barras que sólo trabajan a tracción: cada combinación se calcula completa y no se suman los casos, por eso tarda.",
   "solveProgress.phase.shells": "Tensiones de las placas por caso…",
   "solveProgress.phase.envelope": "Armando la envolvente…",
   "solveProgress.phase.checks": "Verificando los resultados…",

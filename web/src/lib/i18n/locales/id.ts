@@ -18220,6 +18220,8 @@ const id: Translations = {
   'solveProgress.phase.single': "Menganalisis semua beban…",
   'solveProgress.phase.cases': "Menganalisis kasus beban…",
   'solveProgress.phase.combine': "Mengombinasikan kasus…",
+  'solveProgress.phase.combineEach': "Menghitung setiap kombinasi…",
+  'solveProgress.whyEach': "Model memiliki batang yang hanya menahan tarik: setiap kombinasi dihitung utuh, bukan dijumlahkan dari kasusnya, karena itu butuh waktu.",
   'solveProgress.phase.shells': "Tegangan pelat setiap kasus…",
   'solveProgress.phase.envelope': "Menyusun selubung…",
   'solveProgress.phase.checks': "Memeriksa hasil…",

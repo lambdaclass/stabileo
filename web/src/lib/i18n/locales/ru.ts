@@ -17754,6 +17754,8 @@ const ru: Translations = {
   'solveProgress.phase.single': "Расчёт всех нагрузок…",
   'solveProgress.phase.cases': "Расчёт загружений…",
   'solveProgress.phase.combine': "Сочетание загружений…",
+  'solveProgress.phase.combineEach': "Расчёт каждого сочетания…",
+  'solveProgress.whyEach': "В модели есть элементы, работающие только на растяжение: каждое сочетание рассчитывается целиком, а не суммой загружений, поэтому это долго.",
   'solveProgress.phase.shells': "Напряжения в пластинах для каждого загружения…",
   'solveProgress.phase.envelope': "Построение огибающей…",
   'solveProgress.phase.checks': "Проверка результатов…",

@@ -17937,6 +17937,8 @@ const en: Record<string, string> = {
   "solveProgress.phase.single": "Solving all loads…",
   "solveProgress.phase.cases": "Solving the load cases…",
   "solveProgress.phase.combine": "Combining the cases…",
+  "solveProgress.phase.combineEach": "Solving each combination…",
+  "solveProgress.whyEach": "The model has tension-only members: each combination is solved whole, not added up from its cases, which is why it takes time.",
   "solveProgress.phase.shells": "Plate stresses of each case…",
   "solveProgress.phase.envelope": "Building the envelope…",
   "solveProgress.phase.checks": "Checking the results…",

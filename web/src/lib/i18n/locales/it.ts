@@ -17284,6 +17284,8 @@ const it: Translations = {
   "solveProgress.phase.single": "Risoluzione di tutti i carichi…",
   "solveProgress.phase.cases": "Risoluzione dei casi di carico…",
   "solveProgress.phase.combine": "Combinazione dei casi…",
+  "solveProgress.phase.combineEach": "Calcolo di ogni combinazione…",
+  "solveProgress.whyEach": "Il modello ha aste che lavorano solo a trazione: ogni combinazione si calcola intera, senza sommare i casi, per questo richiede tempo.",
   "solveProgress.phase.shells": "Tensioni delle piastre per ogni caso…",
   "solveProgress.phase.envelope": "Costruzione dell’inviluppo…",
   "solveProgress.phase.checks": "Controllo dei risultati…",

@@ -17774,6 +17774,8 @@ const tr: Translations = {
   "solveProgress.phase.single": "Tüm yükler çözülüyor…",
   "solveProgress.phase.cases": "Yük durumları çözülüyor…",
   "solveProgress.phase.combine": "Durumlar birleştiriliyor…",
+  "solveProgress.phase.combineEach": "Her kombinasyon hesaplanıyor…",
+  "solveProgress.whyEach": "Modelde yalnızca çekme alan çubuklar var: her kombinasyon durumları toplanarak değil, bütün olarak hesaplanır; bu yüzden zaman alır.",
   "solveProgress.phase.shells": "Her durum için plaka gerilmeleri…",
   "solveProgress.phase.envelope": "Zarf oluşturuluyor…",
   "solveProgress.phase.checks": "Sonuçlar kontrol ediliyor…",

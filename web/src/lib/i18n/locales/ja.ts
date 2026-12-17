@@ -18220,6 +18220,8 @@ const ja: Translations = {
   'solveProgress.phase.single': "すべての荷重を解析中…",
   'solveProgress.phase.cases': "荷重ケースを解析中…",
   'solveProgress.phase.combine': "ケースを組み合わせ中…",
+  'solveProgress.phase.combineEach': "組合せを一つずつ計算中…",
+  'solveProgress.whyEach': "モデルに引張のみの部材があるため、各組合せはケースの重ね合わせではなく個別に解析します。そのため時間がかかります。",
   'solveProgress.phase.shells': "各ケースの板の応力…",
   'solveProgress.phase.envelope': "包絡線を作成中…",
   'solveProgress.phase.checks': "結果を確認中…",

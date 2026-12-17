@@ -17482,6 +17482,8 @@ const hu: Translations = {
   "solveProgress.phase.single": "Az összes teher számítása…",
   "solveProgress.phase.cases": "A teheresetek számítása…",
   "solveProgress.phase.combine": "Az esetek kombinálása…",
+  "solveProgress.phase.combineEach": "Minden kombináció számítása…",
+  "solveProgress.whyEach": "A modellben csak húzott rudak vannak: minden kombinációt egészében kell számolni, nem az esetek összegeként, ezért tart tovább.",
   "solveProgress.phase.shells": "A lemezek feszültségei esetenként…",
   "solveProgress.phase.envelope": "A burkoló összeállítása…",
   "solveProgress.phase.checks": "Az eredmények ellenőrzése…",

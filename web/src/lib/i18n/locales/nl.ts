@@ -17599,6 +17599,8 @@ const nl: Translations = {
   "solveProgress.phase.single": "Alle belastingen berekenen…",
   "solveProgress.phase.cases": "Belastinggevallen berekenen…",
   "solveProgress.phase.combine": "Belastinggevallen combineren…",
+  "solveProgress.phase.combineEach": "Elke combinatie wordt berekend…",
+  "solveProgress.whyEach": "Het model heeft staven die alleen trek opnemen: elke combinatie wordt in zijn geheel berekend, niet opgeteld uit de belastinggevallen, daarom duurt het.",
   "solveProgress.phase.shells": "Plaatspanningen per belastinggeval…",
   "solveProgress.phase.envelope": "Omhullende opbouwen…",
   "solveProgress.phase.checks": "Resultaten controleren…",

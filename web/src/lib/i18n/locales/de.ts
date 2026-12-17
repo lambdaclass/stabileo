@@ -17773,6 +17773,8 @@ const de: Translations = {
   "solveProgress.phase.single": "Alle Lasten werden berechnet…",
   "solveProgress.phase.cases": "Lastfälle werden berechnet…",
   "solveProgress.phase.combine": "Lastfälle werden kombiniert…",
+  "solveProgress.phase.combineEach": "Jede Kombination wird berechnet…",
+  "solveProgress.whyEach": "Das Modell hat reine Zugstäbe: jede Kombination wird vollständig berechnet statt aus ihren Lastfällen summiert, deshalb dauert es.",
   "solveProgress.phase.shells": "Plattenspannungen je Lastfall…",
   "solveProgress.phase.envelope": "Umhüllende wird gebildet…",
   "solveProgress.phase.checks": "Ergebnisse werden geprüft…",

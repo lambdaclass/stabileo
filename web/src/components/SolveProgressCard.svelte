@@ -72,9 +72,10 @@
       {:else if (p.phase === 'shells' || p.phase === 'combine') && p.total > 0}
         <progress max={p.total} value={p.done} aria-label={t(`solveProgress.phase.${p.phase}`)}></progress>
         <span class="spc-sub">{tp(p.phase === 'shells' ? 'solveProgress.cases' : 'solveProgress.combos', { done: p.done, total: p.total })}</span>
-      {:else if p.phase === 'cases' && p.total > 0}
-        <progress max={p.total} value={p.done} aria-label={t(`solveProgress.phase.${p.phase}`)} data-testid="solve-progress-cases"></progress>
-        <span class="spc-sub">{tp('solveProgress.cases', { done: p.done, total: p.total })}{#if left !== null}<span aria-hidden="true">{` · ${tp('solveProgress.left', { s: secs(left * 1000) })}`}</span>{/if}</span>
+      {:else if (p.phase === 'cases' || p.phase === 'combineEach') && p.total > 0}
+        <progress max={p.total} value={p.done} aria-label={t(`solveProgress.phase.${p.phase}`)} data-testid={p.phase === 'cases' ? 'solve-progress-cases' : 'solve-progress-combos'}></progress>
+        <span class="spc-sub">{tp(p.phase === 'cases' ? 'solveProgress.cases' : 'solveProgress.combos', { done: p.done, total: p.total })}{#if left !== null}<span aria-hidden="true">{` · ${tp('solveProgress.left', { s: secs(left * 1000) })}`}</span>{/if}</span>
+        {#if p.phase === 'combineEach'}<span class="spc-sub" data-testid="solve-progress-why">{t('solveProgress.whyEach')}</span>{/if}
       {:else}
         <progress class="spc-busy" aria-label={t(`solveProgress.phase.${p.phase}`)}></progress>
       {/if}

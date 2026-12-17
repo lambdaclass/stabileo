@@ -17773,6 +17773,8 @@ const fr: Translations = {
   "solveProgress.phase.single": "Calcul de toutes les charges…",
   "solveProgress.phase.cases": "Calcul des cas de charge…",
   "solveProgress.phase.combine": "Combinaison des cas…",
+  "solveProgress.phase.combineEach": "Calcul de chaque combinaison…",
+  "solveProgress.whyEach": "Le modèle a des barres qui ne travaillent qu’en traction : chaque combinaison est calculée entière, sans additionner ses cas, d’où la durée.",
   "solveProgress.phase.shells": "Contraintes des plaques par cas…",
   "solveProgress.phase.envelope": "Construction de l'enveloppe…",
   "solveProgress.phase.checks": "Vérification des résultats…",

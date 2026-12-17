@@ -18220,6 +18220,8 @@ const ko: Translations = {
   'solveProgress.phase.single': "모든 하중 해석 중…",
   'solveProgress.phase.cases': "하중 케이스 해석 중…",
   'solveProgress.phase.combine': "케이스 조합 중…",
+  'solveProgress.phase.combineEach': "조합을 하나씩 계산하는 중…",
+  'solveProgress.whyEach': "모델에 인장 전용 부재가 있어 각 조합을 하중 케이스의 합이 아니라 전체로 계산하므로 시간이 걸립니다.",
   'solveProgress.phase.shells': "케이스별 판 응력…",
   'solveProgress.phase.envelope': "포락선 작성 중…",
   'solveProgress.phase.checks': "결과 확인 중…",

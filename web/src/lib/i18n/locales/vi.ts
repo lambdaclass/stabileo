@@ -18220,6 +18220,8 @@ const vi: Translations = {
   'solveProgress.phase.single': "Đang giải tất cả tải trọng…",
   'solveProgress.phase.cases': "Đang giải các trường hợp tải…",
   'solveProgress.phase.combine': "Đang tổ hợp các trường hợp…",
+  'solveProgress.phase.combineEach': "Đang tính từng tổ hợp…",
+  'solveProgress.whyEach': "Mô hình có thanh chỉ chịu kéo: mỗi tổ hợp được tính trọn vẹn chứ không cộng từ các trường hợp tải, nên mất thời gian.",
   'solveProgress.phase.shells': "Ứng suất tấm của từng trường hợp…",
   'solveProgress.phase.envelope': "Đang lập biểu đồ bao…",
   'solveProgress.phase.checks': "Đang kiểm tra kết quả…",

@@ -17513,6 +17513,8 @@ const zh: Translations = {
   "solveProgress.phase.single": "正在求解所有荷载…",
   "solveProgress.phase.cases": "正在求解各荷载工况…",
   "solveProgress.phase.combine": "正在组合各工况…",
+  "solveProgress.phase.combineEach": "正在逐个计算组合…",
+  "solveProgress.whyEach": "模型中有只受拉的杆件：每个组合需整体计算，不能由各工况叠加，因此耗时较长。",
   "solveProgress.phase.shells": "正在计算各工况的板应力…",
   "solveProgress.phase.envelope": "正在生成包络…",
   "solveProgress.phase.checks": "正在校核结果…",
