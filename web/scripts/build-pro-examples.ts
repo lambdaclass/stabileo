@@ -136,7 +136,7 @@ function simpleShed(): Model {
   // at midspan of the bottom one.
   const xs = range(panels + 1).map((k) => (k * span) / panels);
   const purlins: number[] = [];
-  const declared = { coldFormed: { torsionRestrained: true, connectionsChecked: true, topFlange: { kind: 'throughFastened', panelConditions: true, continuous: true, spanRatio: 1 } } };
+  const declared = PURLIN_303;
   for (const x of xs) {
     const edge = x === 0 || x === span;
     const ridge = x === span / 2;
@@ -179,7 +179,7 @@ function simpleShed(): Model {
   // compression, bolted together where they cross, which halves their buckling length (K = 0.5).
   // Tension-only diagonals would make the analysis iterative and first-order, and hold every member
   // in compression on C.1; these let each combination be solved by P-Delta.
-  const tie = { kStrong: 0.5, kWeak: 0.5 };
+  const tie = CROSSED;
   for (const f of [0, bays - 1]) {
     const y0 = f * spacing, y1 = y0 + spacing;
     for (let k = 0; k < panels; k += 2) {
@@ -216,19 +216,28 @@ function simpleShed(): Model {
 
   // Roof purlins, wall girts and eave struts are read on L/200 (CIRSOC 301, Table A-L.4.1, under light sheeting).
   m.setting('deflectionLimits', { rules: [1, 2, 3].map((g) => ({ id: g, scope: { kind: 'group', groupId: g }, n: 200, direction: 'resultant' })) });
-  // The connections a tension member is checked through (D.3), the end condition of the truss angles
-  // in compression (E.5(a)), and moments amplified by the compression in each combination (C.1).
-  m.setting('designData', { steelSheets: {
-    connections: {
-      column: { kind: 'welded', connected: 'all', weld: 'longitudinalAndTransverse' },
-      beam: { kind: 'welded', connected: 'auto', weld: 'longitudinal', lengthMm: 120 },
-      brace: { kind: 'bolted', connected: 'auto', diameterMm: 16, holeKind: 'standard', boltsPerLine: 2, lines: 1, pitchMm: 50 },
-    },
-    angles: { endCondition: 'e5aLong' },
-  } });
+  m.setting('designData', STEEL_SHEET_DATA);
   m.setting('analysis', { selfWeight: [GRAVITY(D)], perCombination: 'pdelta' });
   return m;
 }
+
+/**
+ * The connections a tension member is checked through (D.3) and the end condition of angles in
+ * compression (E.5(a)), as the steel sheet reads them for every member of a role.
+ */
+const STEEL_SHEET_DATA = { steelSheets: {
+  connections: {
+    column: { kind: 'welded', connected: 'all', weld: 'longitudinalAndTransverse' },
+    beam: { kind: 'welded', connected: 'auto', weld: 'longitudinal', lengthMm: 120 },
+    brace: { kind: 'bolted', connected: 'auto', diameterMm: 16, holeKind: 'standard', boltsPerLine: 2, lines: 1, pitchMm: 50 },
+  },
+  angles: { endCondition: 'e5aLong' },
+} };
+
+/** Cold-formed purlins under through-fastened sheeting, twist held by it, connections checked apart. */
+const PURLIN_303 = { coldFormed: { torsionRestrained: true, connectionsChecked: true, topFlange: { kind: 'throughFastened', panelConditions: true, continuous: true, spanRatio: 1 } } };
+/** Crossed bracing bolted where the diagonals cross, which halves their buckling length. */
+const CROSSED = { kStrong: 0.5, kWeak: 0.5 };
 
 /** The shed's sections: what the steel sheet verifies for these loads. */
 const SHED = {
@@ -301,8 +310,8 @@ function craneHangar(): Model {
   ]);
   const span = 24, eave = 9, rail = 6.5, depth = 2, frames = 6, spacing = 7.5, panels = 12, bracket = 0.6;
   const steel = m.material('Acero F-24', STEEL);
-  const col = m.profile('HEB 400'), chord = m.profile('HEB 160'), web = m.profile('L 76x76x9.5');
-  const runway = m.profile('IPE 450'), purlin = m.profile('UPN 160'), brace = m.profile('L 76x76x9.5');
+  const col = m.profile('HEB 400'), chord = m.profile('HEB 160'), web = m.profile(HANGAR.web);
+  const runway = m.profile('IPE 450'), purlin = m.profile(HANGAR.purlin), strut = m.profile(HANGAR.strut), brace = m.profile(HANGAR.brace);
   const bracketSec = m.profile('HEB 300');
   const D = m.case('D', 'Cargas permanentes');
   const Lr = m.case('Lr', 'Sobrecarga de cubierta');
@@ -334,10 +343,15 @@ function craneHangar(): Model {
   }
   // Runway beams on the bracket tips, cut every quarter bay so the wheels sit on nodes.
   for (const x of [bracket, span - bracket]) m.line({ x, y: 0, z: rail }, { x, y: L, z: rail }, runway, steel, (frames - 1) * 4);
-  // Purlins, with the roof actions per metre: 0.25 dead, 0.3 roof live, 0.5 snow, 0.4 suction.
+  // Cold-formed purlins and, along the eaves, struts that also carry the bracing's thrust, with the
+  // roof actions per metre: 0.25 dead, 0.3 roof live, 0.5 snow, 0.4 suction.
+  const purlins: number[] = [], struts: number[] = [];
   for (const x of xs) for (let f = 0; f + 1 < frames; f++) {
-    const el = m.member(m.node(x, f * spacing, eave + depth), m.node(x, (f + 1) * spacing, eave + depth), purlin, steel);
-    const trib = (x === 0 || x === span ? 0.5 : 1) * (span / panels);
+    const edge = x === 0 || x === span;
+    const el = m.member(m.node(x, f * spacing, eave + depth), m.node(x, (f + 1) * spacing, eave + depth), edge ? strut : purlin, steel,
+      { bracing: { top: 'continuous', bottom: [spacing / 2], Ly: spacing / 2 }, ...PURLIN_303 });
+    (edge ? struts : purlins).push(el);
+    const trib = (edge ? 0.5 : 1) * (span / panels);
     m.global(el, D, { z: -0.25 * trib });
     m.global(el, Lr, { z: -0.3 * trib });
     m.global(el, S, { z: -0.5 * trib });
@@ -348,12 +362,12 @@ function craneHangar(): Model {
     const y0 = f * spacing, y1 = y0 + spacing;
     for (let k = 0; k < panels; k += 2) {
       const a = xs[k]!, b = xs[k + 2]!;
-      m.member(m.node(a, y0, eave + depth), m.node(b, y1, eave + depth), brace, steel, {}, 'truss');
-      m.member(m.node(b, y0, eave + depth), m.node(a, y1, eave + depth), brace, steel, {}, 'truss');
+      m.member(m.node(a, y0, eave + depth), m.node(b, y1, eave + depth), brace, steel, CROSSED, 'truss');
+      m.member(m.node(b, y0, eave + depth), m.node(a, y1, eave + depth), brace, steel, CROSSED, 'truss');
     }
     for (const x of [0, span]) {
-      m.member(m.node(x, y0, 0), m.node(x, y1, rail), brace, steel, {}, 'truss');
-      m.member(m.node(x, y1, 0), m.node(x, y0, rail), brace, steel, {}, 'truss');
+      m.member(m.node(x, y0, 0), m.node(x, y1, rail), brace, steel, CROSSED, 'truss');
+      m.member(m.node(x, y1, 0), m.node(x, y0, rail), brace, steel, CROSSED, 'truss');
     }
   }
   // The crane: two wheels a side, 3.75 m apart, centred on a frame; 110 kN a wheel on the
@@ -365,6 +379,10 @@ function craneHangar(): Model {
       m.nodal(m.node(span - bracket, y, rail), c, { fz: -45 });
     }
   });
+  m.group('selection', 'Correas', { elements: purlins }, undefined, 'user');
+  m.group('selection', 'Correas de alero', { elements: struts }, undefined, 'user');
+  m.setting('deflectionLimits', { rules: [1, 2].map((g) => ({ id: g, scope: { kind: 'group', groupId: g }, n: 200, direction: 'resultant' })) });
+  m.setting('designData', STEEL_SHEET_DATA);
   m.setting('analysis', { selfWeight: [GRAVITY(D)], perCombination: 'pdelta' });
   const lr = (terms: Array<[number, number]>) => terms;
   m.combination('1,4 D', lr([[D, 1.4]]));
@@ -376,6 +394,9 @@ function craneHangar(): Model {
   m.combination('0,9 D + 1,0 W', [[D, 0.9], [W, 1]]);
   return m;
 }
+
+/** The hangar's sections: what the steel sheet verifies for these loads. */
+const HANGAR = { web: 'L 127x127x9.5', purlin: 'Pentaka C 300x80x30x2', strut: 'Pentaka C 200x80x30x2', brace: 'L 152x152x9.5' };
 
 // ─── 7. A guyed lattice mast ─────────────────────────────────────────────────────────────────
 function guyedTower(): Model {
