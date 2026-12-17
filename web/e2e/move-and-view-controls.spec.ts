@@ -164,20 +164,57 @@ test.describe('@smoke the two controls over a 3D model', () => {
   async function go3D(page: Page) {
     await openBasic(page);
     await loadModel(page, 'two-story-frame');
-    await page.getByTestId('rb-cmd-dim').click();
+    await page.getByTestId('ws-space').click();
     await page.waitForTimeout(2500);
   }
 
-  test('there are two, not nine', async ({ page }) => {
+  test('the view dock holds three, not nine', async ({ page }) => {
     await go3D(page);
-    /*
-     * The stack had grown to nine permanently-visible buttons down the side
-     * of the only thing the reader came to look at. What stays is the pointer
-     * mode, which changes moment to moment; everything about HOW the model is
-     * shown went behind one cube.
-     */
-    const count = await page.locator('.camera-controls button').count();
-    expect(count, 'the pointer mode and the view menu').toBe(2);
+    const dock = page.locator('.camera-controls');
+    await expect(dock).toHaveClass(/view-dock/);
+    const count = await dock.locator('button').count();
+    expect(count, 'the pointer mode, fit (twice: the home view) and the view menu').toBe(3);
+    const fit = page.getByTestId('dock-fit');
+    await expect(fit, 'its name says what the second press does').toHaveAttribute('aria-label', (await fit.getAttribute('title'))!);
+    const box = (await dock.boundingBox())!;
+    const vp = (await page.locator('.viewport-container').boundingBox())!;
+    expect(Math.abs(box.x + box.width / 2 - (vp.x + vp.width / 2)), 'centred under the model').toBeLessThan(4);
+    const gap = vp.y + vp.height - (box.y + box.height);
+    expect(gap, 'at the foot of the viewport').toBeLessThan(40);
+    expect(gap, 'inside the viewport').toBeGreaterThanOrEqual(0);
+  });
+
+  test('fit frames the model as it is turned, and a second press goes back to the home view', async ({ page }) => {
+    await go3D(page);
+    const dir = async () => {
+      const c = (await page.evaluate(() => window.__stabileo.cameraState()))!;
+      const d = c.pos.map((v, k) => v - c.target[k]);
+      const n = Math.hypot(...d);
+      return d.map((v) => v / n);
+    };
+    const angle = (a: number[], b: number[]) => (Math.acos(Math.min(1, a.reduce((s, v, k) => s + v * b[k], 0))) * 180) / Math.PI;
+    await page.getByTestId('cam-menu').click();
+    await page.getByTestId('cam-view-top').click();
+    const top = await dir();
+    await page.getByTestId('dock-fit').click();
+    expect(angle(await dir(), top), 'the first press keeps the view from above').toBeLessThan(1);
+    await page.getByTestId('dock-fit').click();
+    const home = await dir();
+    expect(angle(home, top), 'the second press turns to the home view').toBeGreaterThan(20);
+    await page.getByTestId('cam-menu').click();
+    await page.getByTestId('cam-view-top').click();
+    await page.getByTestId('dock-fit').click();
+    const framed = (await page.evaluate(() => window.__stabileo.cameraState()))!;
+    await page.evaluate(() => window.__stabileoActions.moveNode(window.__stabileo.nodeIds()[0], 40, 40, 0));
+    await page.getByTestId('dock-fit').click();
+    expect(angle(await dir(), top), 'after an edit the press frames the new model again').toBeLessThan(1);
+    const reframed = (await page.evaluate(() => window.__stabileo.cameraState()))!;
+    expect(Math.hypot(...reframed.target.map((v, k) => v - framed.target[k])), 'the frame moves toward the node taken 40 m out').toBeGreaterThan(5);
+    await page.getByTestId('cam-menu').click();
+    await page.getByTestId('cam-view-front').click();
+    await page.getByTestId('cam-menu').click();
+    await page.getByTestId('cam-home').click();
+    expect(angle(await dir(), home), 'the view menu offers the same home view').toBeLessThan(1);
   });
 
   test('the cube opens the view options and a view closes it', async ({ page }) => {

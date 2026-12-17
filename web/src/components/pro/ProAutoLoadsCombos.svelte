@@ -1,8 +1,9 @@
 <script lang="ts">
-  import Hint from './Hint.svelte';
+  import InfoTip from '../InfoTip.svelte';
+  import { boundBasis } from './load-codes/bound-basis';
   /**
    * The regulation dialog's Combinations tab: whether applying makes combinations, and from
-   * what. Either CIRSOC 101-2025 (strength, service or both) or the project's own rules, which
+   * what. Either the bound basis code (strength, service or both) or the project's own rules, which
    * are edited here too (`ProCombinationRules`). Both are expanded over the cases the plan
    * makes, one wind or seismic case at a time (`combination-cases.ts`).
    */
@@ -31,15 +32,15 @@
       <div class="ac-source" role="radiogroup" aria-label={t('autoLoad.comboSource')}>
         <label class="al-check">
           <input type="radio" name="al-combo-source" value="regulation" bind:group={source} data-testid="al-combo-source-regulation" />
-          {t('autoLoad.comboSource.regulation')}
+          {(__PUBLIC_FEATURES__.proPlatesUnified && boundBasis?.()?.title) || t('autoLoad.comboSource.regulation')}
         </label>
         {#if source === 'regulation'}
           <div class="al-row ac-sub" role="radiogroup" aria-label={t('autoLoad.comboSet')} data-testid="al-combo-set">
             {#each ['ultimate', 'service', 'both'] as const as k (k)}
               <label class="al-check"><input type="radio" name="al-combo-set" value={k} bind:group={set} data-testid="al-combo-set-{k}" /> {t(`autoLoad.comboSet.${k}`)}</label>
             {/each}
+            {#if set !== 'ultimate'}<InfoTip text={t('autoLoad.comboSetServiceHint')} />{/if}
           </div>
-          {#if set !== 'ultimate'}<p class="al-hint ac-sub">{t('autoLoad.comboSetServiceHint')}</p>{/if}
         {/if}
         <label class="al-check">
           <input type="radio" name="al-combo-source" value="project" bind:group={source} disabled={rules.length === 0} data-testid="al-combo-source-project" />
@@ -50,16 +51,14 @@
     </div>
     <div class="al-sub">
       <span class="al-sub-title">{t('autoLoad.combos.howTitle')}</span>
-      <label class="al-check"><input type="checkbox" bind:checked={bothSenses} data-testid="al-both-senses" /> {t('autoLoad.seismicBothSenses')}</label>
-      <Hint text={t('autoLoad.seismicBothSensesHint')} />
-      <label class="al-check"><input type="checkbox" bind:checked={patternsInCompanions} data-testid="al-patterns-companions" /> {t('autoLoad.combos.patternsInCompanions')}</label>
-      <Hint text={t('autoLoad.combos.patternsInCompanionsHint')} />
+      <label class="al-check"><input type="checkbox" bind:checked={bothSenses} data-testid="al-both-senses" /> {t('autoLoad.seismicBothSenses')}<InfoTip text={t('autoLoad.seismicBothSensesHint')} /></label>
+      <label class="al-check"><input type="checkbox" bind:checked={patternsInCompanions} data-testid="al-patterns-companions" /> {t('autoLoad.combos.patternsInCompanions')}<InfoTip text={t('autoLoad.combos.patternsInCompanionsHint')} /></label>
     </div>
   {:else}
     <p class="al-hint">{t('autoLoad.combos.off')}</p>
   {/if}
   <div class="al-sub">
-    <span class="al-sub-title">{tp('combos.rules.title', { n: rules.length })}</span>
+    <span class="al-sub-title">{tp('combos.rules.title', { n: rules.length })}<InfoTip text={t('combos.rules.hint')} /></span>
     <ProCombinationRules />
   </div>
 </div>

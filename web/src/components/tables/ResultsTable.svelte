@@ -1,11 +1,17 @@
 <script lang="ts">
+  import { basicFindings } from '../../lib/pro/diagnostics-list';
+  import { resultsTableView } from '../../lib/store/results-table-view.svelte';
   import { resultComponents } from '../../lib/axes/result-components';
   import { axesStore } from '../../lib/axes/axes.svelte';
   const components = $derived(resultComponents(axesStore.frame, uiStore.is3DWorkspace ? resultsStore.results3D : resultsStore.results));
-    import { resultCaseName } from '../../lib/engine/settlement-case';
+  import { combinationNameShown } from '../../lib/axes/case-names';
+  import { resultCaseName } from '../../lib/engine/settlement-case';
   import { modelStore, uiStore, resultsStore } from '../../lib/store';
   import { t } from '../../lib/i18n';
-  import { knownIssueMessage } from '../../lib/engine/known-issue-message';
+  import { primaryViewChoice } from '../../lib/store/result-view-choice';
+  import { withoutIssueRef } from '../../lib/pro/diagnostic-text';
+  import NoticeRow from '../notices/NoticeRow.svelte';
+  import KnownIssuesFold from '../notices/KnownIssuesFold.svelte';
   import { shellRef } from '../../lib/engine/model-findings';
   import { toDisplay, unitLabel } from '../../lib/utils/units';
   import {
@@ -30,7 +36,6 @@
   const frc = (kN: number, digits = 4) => toDisplay(kN, 'force', uiStore.unitSystem).toFixed(digits);
   const mom = (kNm: number, digits = 4) => toDisplay(kNm, 'moment', uiStore.unitSystem).toFixed(digits);
 
-  let resultsSubTab = $state<'displacements' | 'reactions' | 'forces' | 'diagnostics'>('displacements');
 
   /** The first member, quad or plate a diagnostic names, labelled by its kind. */
   function entityLabel(d: { elementIds?: number[]; shellKeys?: string[] }): string {
@@ -42,34 +47,28 @@
     return '';
   }
 
-  // Merge assembly + solver diagnostics into a single list
-  const allDiagnostics = $derived((() => {
-    const items: Array<{ source: string; type: string; message: string; severity: string }> = [];
-    const is3D = uiStore.is3DWorkspace;
-    const asmDiags = is3D ? resultsStore.diagnostics3D : resultsStore.diagnostics;
-    // What the pre-solve gates found about the model. Shell findings carry
-    // `shellKeys`, not `elementIds`, so they are never labelled as a frame.
-    const modelDiags = is3D ? resultsStore.structuredDiagnostics3D : resultsStore.structuredDiagnostics;
-    for (const d of [...asmDiags, ...modelDiags]) {
-      items.push({ source: entityLabel(d) || d.source, type: d.code, message: 'phase' in d && typeof d.phase === 'string' ? knownIssueMessage({ ...d, phase: d.phase }) : d.message, severity: d.severity });
-    }
-    const solverDiags = is3D ? resultsStore.solverDiagnostics3D : resultsStore.solverDiagnostics;
-    for (const d of solverDiags) {
-      items.push({ source: d.source, type: d.code, message: d.message, severity: d.severity });
-    }
-    return items;
-  })());
+  const findings = $derived(basicFindings(uiStore.is3DWorkspace).map((g) => ({
+    key: g.key, severity: g.first.severity, text: withoutIssueRef(g.first.message), full: g.first.message,
+    where: [...new Set(g.items.map(entityLabel).filter(Boolean))],
+  })));
 
   const containment = $derived(uiStore.is3DWorkspace ? resultsStore.knownIssues3D : resultsStore.knownIssues);
 
   /** Individual load cases, in the order the solver produced them. */
-  const caseKeys = $derived([...resultsStore.perCase.keys()]);
+  const sets = $derived(uiStore.is3DWorkspace ? resultsStore.displaySets3D : resultsStore.displaySets2D);
+  const caseKeys = $derived([...sets.cases.keys()]);
+  const choice = $derived(primaryViewChoice(uiStore.is3DWorkspace));
 </script>
 
-{#each containment.messages as message}
-  <div role="alert" class="containment-banner">{message}</div>
-{/each}
-{#if !containment.refused}
+{#if __PUBLIC_FEATURES__.proPlatesUnified}
+  {#if containment.refused}
+    <div role="alert" class="withheld-banner" data-testid="results-withheld">
+      <NoticeRow kind="withheld" level="blocking" summary={t('notices.kind.withheld')} details={containment.messages} open />
+    </div>
+  {/if}
+{:else}
+  <KnownIssuesFold messages={containment.messages} />
+{/if}
 <!--
   Which load state the table describes.
   
@@ -83,7 +82,7 @@
   it is the same control the diagram selector uses for the same question.
 -->
 <!-- Basic with load cases off has no case, combination or envelope to choose. -->
-{#if (resultsStore.hasCombinations || caseKeys.length > 0) && uiStore.showLoadCasePicker}
+{#if resultsStore.hasDisplayChoices && uiStore.showLoadCasePicker}
   <div class="results-case-bar">
     <!--
       No visible label. Every option in the list names itself — "Simple loads",
@@ -94,10 +93,7 @@
     <select
       id="results-case"
       aria-label={t('results.primary')}
-      value={resultsStore.activeView === 'envelope' ? 'envelope'
-           : resultsStore.activeCaseId !== null ? `case_${resultsStore.activeCaseId}`
-           : resultsStore.activeView === 'combo' ? `combo_${resultsStore.activeComboId ?? ''}`
-           : 'single'}
+      value={choice.value}
       onchange={(e) => {
         const v = (e.currentTarget as HTMLSelectElement).value;
         if (v === 'single') { resultsStore.activeCaseId = null; resultsStore.activeView = 'single'; }
@@ -114,22 +110,23 @@
       {#each caseKeys as id}
         <option value={`case_${id}`}>{resultCaseName(id, modelStore.model.loadCases, t('svc.settlementCase'), `${t('results.caseFallback')} `)}</option>
       {/each}
-      {#each modelStore.combinations as combo}
-        <option value={`combo_${combo.id}`}>{combo.name}</option>
+      {#each modelStore.combinations.filter(c => sets.combos.has(c.id)) as combo}
+        <option value={`combo_${combo.id}`}>{combinationNameShown(combo)}</option>
       {/each}
-      {#if resultsStore.hasCombinations}
-        <option value="envelope">{t('resultsTable.envelope')}</option>
+      {#if choice.envelope}
+        <option value="envelope">{choice.envelope.name ?? t('resultsTable.envelope')}{#if !choice.envelope.available} · {t('pro.noResults')}{/if}</option>
       {/if}
     </select>
   </div>
 {/if}
+{#if !containment.refused || resultsStore.independentSelection}
 <div class="results-sub-tabs">
-  <button class:active={resultsSubTab === 'displacements'} onclick={() => resultsSubTab = 'displacements'}>{t('resultsTable.displacements')}</button>
-  <button class:active={resultsSubTab === 'reactions'} onclick={() => resultsSubTab = 'reactions'}>{t('resultsTable.reactions')}</button>
-  <button class:active={resultsSubTab === 'forces'} onclick={() => resultsSubTab = 'forces'}>{t('resultsTable.internalForces')}</button>
-  {#if allDiagnostics.length > 0}
-    <button class:active={resultsSubTab === 'diagnostics'} onclick={() => resultsSubTab = 'diagnostics'}>
-      {t('resultsTable.diagnostics')} ({allDiagnostics.length})
+  <button class:active={resultsTableView.tab === 'displacements'} onclick={() => resultsTableView.tab = 'displacements'}>{t('resultsTable.displacements')}</button>
+  <button class:active={resultsTableView.tab === 'reactions'} onclick={() => resultsTableView.tab = 'reactions'}>{t('resultsTable.reactions')}</button>
+  <button class:active={resultsTableView.tab === 'forces'} onclick={() => resultsTableView.tab = 'forces'}>{t('resultsTable.internalForces')}</button>
+  {#if findings.length > 0}
+    <button class:active={resultsTableView.tab === 'diagnostics'} onclick={() => resultsTableView.tab = 'diagnostics'}>
+      {t('resultsTable.diagnostics')} ({findings.length})
     </button>
   {/if}
 </div>
@@ -137,7 +134,7 @@
 <div class="results-content">
   {#if resultsStore.results3D && uiStore.is3DWorkspace}
     <!-- 3D Results -->
-    {#if resultsSubTab === 'displacements'}
+    {#if resultsTableView.tab === 'displacements'}
       <table>
         <thead>
           <tr><th>{t('table.nodeLabel')}</th><th>ux ({uDisp})</th><th>uy ({uDisp})</th><th>uz ({uDisp})</th><th>rx (mrad)</th><th>ry (mrad)</th><th>rz (mrad)</th></tr>
@@ -155,7 +152,7 @@
         </tbody>
       </table>
 
-    {:else if resultsSubTab === 'reactions'}
+    {:else if resultsTableView.tab === 'reactions'}
       <table>
         <thead>
           <tr><th>{t('table.nodeLabel')}</th><th>Rx ({uF})</th><th>Ry ({uF})</th><th>Rz ({uF})</th><th>Mx ({uM})</th><th>My ({uM})</th><th>Mz ({uM})</th></tr>
@@ -173,7 +170,7 @@
         </tbody>
       </table>
 
-    {:else if resultsSubTab === 'forces'}
+    {:else if resultsTableView.tab === 'forces'}
       <table>
         <thead>
           <tr><th>{t('table.elemLabel')}</th><th>Ni ({uF})</th><th>Nj ({uF})</th><th>Vyi ({uF})</th><th>Vyj ({uF})</th><th>Vzi ({uF})</th><th>Vzj ({uF})</th><th>Mxi ({uM})</th><th>Mxj ({uM})</th><th>Myi ({uM})</th><th>Myj ({uM})</th><th>Mzi ({uM})</th><th>Mzj ({uM})</th></tr>
@@ -202,7 +199,7 @@
 
   {:else if resultsStore.results}
     <!-- 2D Results -->
-    {#if resultsSubTab === 'displacements'}
+    {#if resultsTableView.tab === 'displacements'}
       <table>
         <thead>
           <tr><th>{t('table.nodeLabel')}</th><th>{TWO_D_DISPLACEMENT_LABELS.horizontal} ({uDisp})</th><th>{TWO_D_DISPLACEMENT_LABELS.vertical} ({uDisp})</th><th>{TWO_D_DISPLACEMENT_LABELS.rotation} (mrad)</th></tr>
@@ -219,7 +216,7 @@
         </tbody>
       </table>
 
-    {:else if resultsSubTab === 'reactions'}
+    {:else if resultsTableView.tab === 'reactions'}
       <table>
         <thead>
           <tr><th>{t('table.nodeLabel')}</th><th>{TWO_D_REACTION_LABELS.horizontal} ({uF})</th><th>{TWO_D_REACTION_LABELS.vertical} ({uF})</th><th>{TWO_D_REACTION_LABELS.moment} ({uM})</th></tr>
@@ -236,7 +233,7 @@
         </tbody>
       </table>
 
-    {:else if resultsSubTab === 'forces'}
+    {:else if resultsTableView.tab === 'forces'}
       <table>
         <thead>
           <tr><th>{t('table.elemLabel')}</th><th>Ni ({uF})</th><th>Nj ({uF})</th><th>Vi ({uF})</th><th>Vj ({uF})</th><th>Mi ({uM})</th><th>Mj ({uM})</th></tr>
@@ -258,18 +255,19 @@
     {/if}
   {/if}
 
-  {#if resultsSubTab === 'diagnostics' && allDiagnostics.length > 0}
-    <table>
+  {#if resultsTableView.tab === 'diagnostics' && findings.length > 0}
+    <table class="findings">
       <thead>
-        <tr><th>{t('results.diagSource')}</th><th>{t('results.diagType')}</th><th>{t('results.diagMessage')}</th><th>{t('results.diagSeverity')}</th></tr>
+        <tr><th></th><th>{t('results.diagMessage')}</th></tr>
       </thead>
       <tbody>
-        {#each allDiagnostics as d}
-          <tr>
-            <td class="id-cell">{d.source}</td>
-            <td>{d.type}</td>
-            <td>{d.message}</td>
-            <td class={d.severity === 'warning' ? 'severity-warn' : d.severity === 'error' ? 'severity-err' : ''}>{d.severity}</td>
+        {#each findings as d (d.key)}
+          <tr class="finding">
+            <td class="sev sev-{d.severity}" title={d.severity}><span class="dot" aria-hidden="true"></span><span class="sr">{d.severity}</span></td>
+            <td title={d.full !== d.text ? d.full : undefined} data-testid="results-diag-message">
+              {d.text}
+              {#if d.where.length}<span class="where" title={d.where.join(', ')}>{d.where.slice(0, 6).join(', ')}{d.where.length > 6 ? ` +${d.where.length - 6}` : ''}</span>{/if}
+            </td>
           </tr>
         {/each}
       </tbody>
@@ -280,7 +278,7 @@
 {/if}
 
 <style>
-  .containment-banner { padding: 12px; border: 2px solid currentColor; margin-bottom: 8px; }
+  .withheld-banner { margin-bottom: 8px; }
   .results-case-bar {
     display: flex;
     align-items: center;
@@ -333,12 +331,12 @@
   }
 
   .num {
-    font-family: 'Courier New', monospace;
+    font-family: var(--st-mono);
     text-align: right;
   }
 
   tr:hover {
-    background: rgba(127, 212, 204, 0.05);
+    background: color-mix(in srgb, var(--st-value) 5%, transparent);
   }
 
   .results-sub-tabs {
@@ -381,8 +379,15 @@
   .results-content {
     flex: 1;
     overflow: auto;
+    font-size: 0.76rem;
   }
 
-  .severity-warn { color: var(--st-warn); font-weight: 600; }
-  .severity-err { color: var(--st-accent); font-weight: 600; }
+  .findings { width: 100%; }
+  .finding td { padding: 0.4rem 0.35rem; white-space: normal; vertical-align: top; line-height: 1.45; }
+  .finding .sev { width: 14px; padding-right: 0; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--st-info); }
+  .sev-warning .dot { background: var(--st-warn); }
+  .sev-error .dot { background: var(--st-danger); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .where { display: block; margin-top: 2px; color: var(--st-text-3); font-size: 0.7rem; }
 </style>

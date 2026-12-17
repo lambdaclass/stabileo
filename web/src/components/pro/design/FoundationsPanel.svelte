@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   /**
    * Foundations — the property surface for footings and the project's ground.
    *
@@ -151,6 +152,10 @@
 
           <FootingMatPanel footingId={f.id} />
         {/if}
+        {#if __PUBLIC_FEATURES__.proRcSheets}
+          <p class="note" data-testid="footing-to-sheets">{t('footing.ui.inSheets')}</p>
+          <button data-testid="footing-open-sheets" onclick={() => { uiStore.proActiveTab = 'rcSheets'; uiStore.proPanelVisible = true; }}>{t('footing.ui.openSheets')}</button>
+        {/if}
 
         <button class="danger" data-testid="footing-delete"
                 onclick={() => { modelStore.removeFooting(f.id); selectedId = null; }}>
@@ -171,8 +176,7 @@
   -->
   {#if uiStore.designInPro}
   <section class="mat-prefs" data-testid="footing-mat-prefs">
-    <header><h4>{t('footing.ui.matTitle')}</h4></header>
-    <p class="note">{t('footing.ui.matNote')}</p>
+    <header><h4>{t('footing.ui.matTitle')}<InfoTip text={t('footing.ui.matNote')} /></h4></header>
     <div class="grid">
       <label>{t('footing.ui.matDiameterX')}
         <select data-testid="footing-mat-dia-x"

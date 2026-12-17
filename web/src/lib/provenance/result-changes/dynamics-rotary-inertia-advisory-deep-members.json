@@ -1,0 +1,66 @@
+{
+  "id": "dynamics-rotary-inertia-advisory-deep-members",
+  "date": "2026-11-10",
+  "prs": [
+    1927
+  ],
+  "area": "analysis",
+  "when": {
+    "allOf": [
+      [
+        "members",
+        "shells",
+        "massCarryingElements",
+        "connectors",
+        "springs",
+        "contactElements",
+        "malformedAuthoredStructure"
+      ],
+      [
+        "frameMembers",
+        "arcMembers",
+        "analysis:nonlinear"
+      ],
+      [
+        "analysis:modal",
+        "analysis:spectral",
+        "analysis:timeHistory",
+        "analysis:harmonic",
+        "analysis:nonlinear"
+      ]
+    ]
+  },
+  "quantities": [
+    "diagnosticCodes"
+  ],
+  "title": {
+    "en": "The rotary-inertia warning of beam dynamics names only deep members, and the unconverged-increment warning is on nonlinear analyses only",
+    "es": "La advertencia de inercia rotacional de la dinámica de barras nombra solo las barras de gran canto, y la de incrementos no convergidos queda en los análisis no lineales",
+    "pt": "O aviso de inércia rotacional da dinâmica de barras nomeia só as barras de grande altura, e o de incrementos não convergidos fica nas análises não lineares",
+    "de": "Die Warnung zur Drehträgheit der Stabdynamik nennt nur gedrungene Stäbe, und die Warnung zu nicht konvergierten Inkrementen gilt nur für nichtlineare Analysen",
+    "fr": "L’avertissement d’inertie de rotation de la dynamique des barres ne nomme que les barres de grande hauteur, et celui des incréments non convergés ne concerne que les analyses non linéaires",
+    "tr": "Çubuk dinamiğinin dönme ataleti uyarısı yalnızca yüksek kesitli çubukları adlandırıyor, yakınsamayan artım uyarısı ise yalnızca doğrusal olmayan analizlerde",
+    "hu": "A rúddinamika forgási tehetetlenségre vonatkozó figyelmeztetése csak a magas keresztmetszetű rudakat nevezi meg, a nem konvergált lépésre vonatkozó pedig csak a nemlineáris analíziseknél jelenik meg",
+    "zh": "杆件动力学的转动惯量警告只列出高截面杆件，未收敛增量步的警告只出现在非线性分析中",
+    "it": "L’avviso sull’inerzia rotazionale della dinamica delle travi indica solo le aste tozze, e l’avviso sull’incremento non convergente compare solo nelle analisi non lineari",
+    "nl": "De waarschuwing over roterende traagheid in de liggerdynamica noemt alleen gedrongen staven, en de waarschuwing over een niet-geconvergeerde stap staat alleen bij niet-lineaire analyses",
+    "ru": "Предупреждение об инерции вращения в динамике балок называет только массивные стержни, а предупреждение о несошедшемся приращении выдаётся только в нелинейных расчётах"
+  },
+  "explanation": {
+    "en": "NL-DYNAMIC-MODES: Omitting bending rotary inertia can overestimate bending frequencies. The error depends on the mode. Verify the dynamic response. NL-DYNAMIC-GAPS: These members exceed the geometric screening threshold r/L > 0.045. The first-mode Rayleigh estimate assumes a uniform, simply supported straight beam. NL-UNCONVERGED-INCREMENT: Material nonlinear analysis may continue after an unconverged increment. Independently verify convergence. In 3D modal results each deep arch is identified once by its input index. Straight rafters meeting at a knee use their individual lengths. Straight frames terminate at connections to an authored curved beam. Intermediate restraints from shells, plates, connectors and multipoint constraints also terminate the continuous span.",
+    "es": "NL-DYNAMIC-MODES: Omitir la inercia rotacional de flexión puede sobreestimar las frecuencias de flexión. El error depende del modo. Verifique la respuesta dinámica. NL-DYNAMIC-GAPS: Estas barras superan el umbral geométrico de cribado r/L > 0,045. La estimación de Rayleigh para el primer modo supone una viga recta uniforme simplemente apoyada. NL-UNCONVERGED-INCREMENT: El análisis no lineal de material puede continuar después de un incremento sin converger. Verificá la convergencia de forma independiente. En los resultados modales 3D, cada arco de gran canto se identifica una sola vez por su índice de entrada. Las barras rectas que forman un ángulo se comprueban con sus longitudes individuales. El tramo recto termina al conectar con una viga curva del modelo o al encontrar una restricción intermedia impuesta por una lámina, una placa, un conector o una restricción multipunto.",
+    "pt": "NL-DYNAMIC-MODES: Omitir a inércia de rotação na flexão pode superestimar as frequências de flexão. O erro depende do modo. Verifique a resposta dinâmica. NL-DYNAMIC-GAPS: Estas barras excedem o limiar geométrico de triagem r/L > 0,045. A estimativa de Rayleigh para o primeiro modo supõe uma viga reta uniforme simplesmente apoiada. NL-UNCONVERGED-INCREMENT: A análise não linear de material pode continuar após um incremento não convergido. Verifique a convergência de forma independente. Nos resultados modais 3D, cada arco de grande altura é identificado uma única vez pelo seu índice de entrada. As barras retas que formam um ângulo são verificadas com seus comprimentos individuais. O trecho reto termina na ligação com uma viga curva do modelo ou em um apoio intermediário imposto por casca, placa, conector ou restrição multiponto.",
+    "de": "NL-DYNAMIC-MODES: Ohne Drehträgheit bei Biegung können die Biegeeigenfrequenzen überschätzt werden. Der Fehler hängt von der Eigenform ab. Prüfen Sie die dynamische Antwort. NL-DYNAMIC-GAPS: Diese Stäbe überschreiten den geometrischen Prüfwert r/L > 0,045. Die Rayleigh-Abschätzung für die erste Eigenform setzt einen geraden, gleichförmigen, beidseitig gelenkig gelagerten Balken voraus. NL-UNCONVERGED-INCREMENT: Die materiell nichtlineare Analyse kann nach einem nicht konvergierten Inkrement fortgesetzt werden. Prüfen Sie die Konvergenz unabhängig. In den 3D-Modalergebnissen wird jeder gedrungene Bogen einmal mit seinem Eingabeindex aufgeführt. Gerade Stäbe an einem Knick werden mit ihrer jeweiligen Länge geprüft. Der gerade Stabzug endet am Anschluss an einen modellierten gekrümmten Träger oder an einer Zwischenabstützung durch eine Schale, eine Platte, ein Verbindungselement oder eine Mehrpunktbedingung.",
+    "fr": "NL-DYNAMIC-MODES: Négliger l’inertie de rotation en flexion peut surestimer les fréquences de flexion. L’erreur dépend du mode. Vérifiez la réponse dynamique. NL-DYNAMIC-GAPS: Ces barres dépassent le seuil géométrique de dépistage r/L > 0,045. L’estimation de Rayleigh du premier mode suppose une poutre droite uniforme simplement appuyée. NL-UNCONVERGED-INCREMENT: L’analyse matériellement non linéaire peut se poursuivre après un incrément non convergé. Vérifiez indépendamment la convergence. Dans les résultats modaux 3D, chaque arc de grande hauteur est identifié une seule fois par son indice dans le modèle saisi. Les barres droites formant un angle sont vérifiées avec leurs longueurs individuelles. La portée rectiligne s’arrête au raccord avec une poutre courbe du modèle ou à un maintien intermédiaire assuré par une coque, une plaque, un connecteur ou une contrainte multipoint.",
+    "tr": "NL-DYNAMIC-MODES: Eğilmede dönme ataletinin ihmal edilmesi eğilme frekanslarının yüksek hesaplanmasına yol açabilir. Hata moda bağlıdır. Dinamik tepkiyi doğrulayın. NL-DYNAMIC-GAPS: Bu çubuklar r/L > 0,045 geometrik tarama eşiğini aşar. Birinci mod için Rayleigh tahmini düzgün kesitli, basit mesnetli düz bir kiriş varsayar. NL-UNCONVERGED-INCREMENT: Malzeme bakımından doğrusal olmayan analiz, yakınsamamış bir artımdan sonra devam edebilir. Yakınsamayı bağımsız olarak doğrulayın. 3B modal sonuçlarda her yüksek kesitli kemer girdi dizininde bir kez belirtilir. Açı yapan düz çubuklar kendi uzunluklarıyla kontrol edilir. Düz açıklık, modellenmiş eğri kirişe bağlandığı yerde veya bir kabuğun, bir plağın, bir bağlantı elemanının ya da çok noktalı kısıtın sağladığı ara mesnette sonlanır.",
+    "hu": "NL-DYNAMIC-MODES: A hajlítási forgási tehetetlenség elhanyagolása túlbecsülheti a hajlítási sajátfrekvenciákat. A hiba a rezgésalaktól függ. Ellenőrizze a dinamikai választ. NL-DYNAMIC-GAPS: Ezek a rudak meghaladják az r/L > 0,045 geometriai szűrési küszöböt. Az első rezgésalak Rayleigh-becslése egyenes, egyenletes, kéttámaszú tartót feltételez. NL-UNCONVERGED-INCREMENT: A materiálisan nemlineáris analízis egy nem konvergált lépés után is folytatódhat. Ellenőrizze a konvergenciát független számítással. A 3D modális eredmények minden nagy szelvénymagasságú ívet egyszer, a bemeneti indexével azonosítanak. A szöget bezáró egyenes rudakat saját hosszuk alapján ellenőrizzük. Az egyenes szakasz a modellezett íves tartó csatlakozásánál, illetve a héj, lemez, kapcsolóelem vagy többpontos kényszer által biztosított közbenső megtámasztásnál ér véget.",
+    "zh": "NL-DYNAMIC-MODES: 忽略弯曲转动惯量可能高估弯曲频率。误差取决于振型。请核验动力响应。 NL-DYNAMIC-GAPS: 这些杆件超过几何筛查阈值 r/L > 0.045。 一阶振型的瑞利估算假设构件为均匀的简支直梁。 NL-UNCONVERGED-INCREMENT: 材料非线性分析可能在某个增量步未收敛后继续进行。请独立核查收敛性。 三维模态分析结果按输入索引列出每根深截面拱梁，每根仅列一次。 相交成角的直杆按各自的长度验算。直杆的连续跨度止于与模型中曲梁的连接处，也止于壳、板、连接单元或多点约束提供的中间支承处。",
+    "it": "NL-DYNAMIC-MODES: trascurare l’inerzia rotazionale flessionale può sovrastimare le frequenze flessionali. L’errore dipende dal modo. Verificare la risposta dinamica. NL-DYNAMIC-GAPS: queste aste superano la soglia geometrica r/L > 0,045. La stima di Rayleigh del primo modo presuppone una trave rettilinea uniforme semplicemente appoggiata. NL-UNCONVERGED-INCREMENT: l’analisi non lineare del materiale può proseguire dopo un incremento non convergente. Verificare la convergenza in modo indipendente. Nei risultati modali 3D ogni arco tozzo è indicato una sola volta con il suo indice di input. I puntoni rettilinei che si incontrano in un nodo di gronda usano le proprie lunghezze. I telai rettilinei terminano nei collegamenti con una trave curva definita dall’utente. Anche i vincoli intermedi dati da gusci, piastre, connettori e vincoli multipunto interrompono la campata continua.",
+    "nl": "NL-DYNAMIC-MODES: het weglaten van de roterende traagheid bij buiging kan buigfrequenties overschatten. De fout hangt af van de eigenvorm. Controleer de dynamische respons. NL-DYNAMIC-GAPS: deze staven overschrijden de geometrische drempel r/L > 0,045. De Rayleigh-schatting van de eerste eigenvorm gaat uit van een rechte, prismatische ligger op twee steunpunten. NL-UNCONVERGED-INCREMENT: materieel niet-lineaire analyse kan doorgaan na een niet-geconvergeerde stap. Controleer de convergentie onafhankelijk. In 3D-modale resultaten wordt elke gedrongen boog één keer genoemd met zijn invoerindex. Rechte spanten die in een knieknoop samenkomen, gebruiken hun eigen lengtes. Rechte raamwerken eindigen bij verbindingen met een door de gebruiker getekende gekromde ligger. Tussensteunen door schalen, platen, verbindingselementen en meerpuntsvoorwaarden beëindigen ook het doorgaande veld.",
+    "ru": "NL-DYNAMIC-MODES: пренебрежение инерцией вращения сечений при изгибе может завысить изгибные частоты. Погрешность зависит от формы колебаний. Проверьте динамический отклик. NL-DYNAMIC-GAPS: эти стержни превышают геометрический порог r/L > 0,045. Оценка Рэлея для первой формы предполагает прямую однородную шарнирно опёртую балку. NL-UNCONVERGED-INCREMENT: физически нелинейный расчёт может продолжаться после несошедшегося приращения. Проверьте сходимость независимо. В пространственных модальных результатах каждая массивная арка указывается один раз по её входному индексу. Прямые ригели, сходящиеся в карнизном узле, используют собственные длины. Прямые рамные стержни заканчиваются в соединениях с заданной пользователем криволинейной балкой. Промежуточные связи от оболочек, пластин, соединителей и многоточечных связей также прерывают неразрезной пролёт."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-basic-advisories-and-plastic.md",
+    "heading": "Beam dynamics and nonlinear convergence warnings"
+  }
+}

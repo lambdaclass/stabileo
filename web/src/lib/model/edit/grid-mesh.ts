@@ -31,6 +31,8 @@ export interface GridMeshInput {
   b: number;
   /** What the strip along the boundary is meshed with. */
   element: 'quad' | 'tri';
+  /** Exact divisions along u and v; when present, they override a and b using the outline's span. */
+  divisions?: { u: number; v: number };
   /** The outline's sides, as the shell mesher takes them (a neighbour's spacing on a side). */
   sides?: SideSpec[];
   fixedPoints?: Vec3[];
@@ -62,19 +64,27 @@ export function frameAlong(frame: GridFrame, dir: Vec3): GridFrame {
 }
 
 export function gridMesh(input: GridMeshInput): GridMeshOutput | null {
-  const { frame: f, a, b } = input;
-  if (!(a > EPS) || !(b > EPS) || input.outer.length < 3) return null;
+  const { frame: f, divisions } = input;
+  if (divisions && (!Number.isSafeInteger(divisions.u) || !Number.isSafeInteger(divisions.v) || divisions.u <= 0 || divisions.v <= 0 || divisions.u * divisions.v > MAX_MESH_CELLS)) return null;
   const to2 = (p: Vec3): P2 => { const d: Vec3 = [p[0] - f.o[0], p[1] - f.o[1], p[2] - f.o[2]]; return [dot(d, f.u), dot(d, f.v)]; };
   const to3 = (p: P2): Vec3 => [f.o[0] + f.u[0] * p[0] + f.v[0] * p[1], f.o[1] + f.u[1] * p[0] + f.v[1] * p[1], f.o[2] + f.u[2] * p[0] + f.v[2] * p[1]];
   const outer = input.outer.map(to2);
   const holes = input.holes.map((h) => h.map(to2));
   const fixedPts = (input.fixedPoints ?? []).map(to2);
   const fixedSegs = (input.fixedSegments ?? []).map(([p, q]) => [to2(p), to2(q)] as [P2, P2]);
+  let minU = Infinity, maxU = -Infinity, minV = Infinity, maxV = -Infinity;
+  for (const p of outer) {
+    minU = Math.min(minU, p[0]); maxU = Math.max(maxU, p[0]);
+    minV = Math.min(minV, p[1]); maxV = Math.max(maxV, p[1]);
+  }
+  const a = divisions ? (maxU - minU) / divisions.u : input.a;
+  const b = divisions ? (maxV - minV) / divisions.v : input.b;
+  if (!(a > EPS) || !(b > EPS) || input.outer.length < 3) return null;
 
   // A rectangle along the axes, with nothing in it: fitted divisions, one structured grid.
   const rect = alignedRectangle(outer);
   if (rect && holes.length === 0 && !fixedPts.some((p) => strictlyInside(p, rect)) && !fixedSegs.some((s) => segHitsBox(s, rect, -1e-6))) {
-    const nu = Math.max(1, Math.round((rect.u1 - rect.u0) / a)), nv = Math.max(1, Math.round((rect.v1 - rect.v0) / b));
+    const nu = divisions?.u ?? Math.max(1, Math.round((rect.u1 - rect.u0) / a)), nv = divisions?.v ?? Math.max(1, Math.round((rect.v1 - rect.v0) / b));
     if (nu * nv > MAX_MESH_CELLS) return null;
     // Opposite sides take the same divisions; a side a neighbour's mesh meets keeps its spacing.
     const sides = sideDivisions(outer, rect, nu, nv, input.sides);
@@ -261,8 +271,11 @@ function alignedRectangle(p: P2[]): Box | null {
 /** Each side's divisions: nu along u, nv along v, except a side whose spacing a neighbour fixes. */
 function sideDivisions(p: P2[], box: Box, nu: number, nv: number, given?: SideSpec[]): SideSpec[] {
   const along = p.map((q, k) => Math.abs(p[(k + 1) % 4]![1] - q[1]) < 1e-9 * Math.max(1, box.v1 - box.v0));
-  const out = along.map((isU) => ({ divisions: isU ? nu : nv }));
+  const out: SideSpec[] = along.map((isU) => ({ divisions: isU ? nu : nv }));
   if (given) for (let k = 0; k < 4; k++) {
+    const st = given[k]?.stations;
+    // A side met at uneven stations: the opposite side runs the other way and takes them mirrored, so the cells stay rectangles.
+    if (st?.length) { out[k] = { divisions: st.length + 1, stations: [...st] }; out[(k + 2) % 4] = { divisions: st.length + 1, stations: st.map((t) => 1 - t).reverse() }; continue; }
     const g = given[k]?.divisions;
     if (g && g !== out[k]!.divisions) { out[k] = { divisions: g }; out[(k + 2) % 4] = { divisions: g }; }
   }

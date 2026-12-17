@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../InfoTip.svelte';
   import JointTypologyPanel from './connections/JointTypologyPanel.svelte';
   import JointsOverview from './connections/JointsOverview.svelte';
   import VariableSectionNotice from './design/VariableSectionNotice.svelte';
@@ -508,10 +509,11 @@
       : t('conn.sec.joints.blocked')}
     badge={joints.length}
     testid="conn-sec-joints"
+    hint={t('conn.joints.what')}
+    hintTestid="conn-joints-what"
     badgeTestid="conn-joint-count"
     bind:open={openJoints}
   >
-    <p class="conn-explain" data-testid="conn-joints-what">{t('conn.joints.what')}</p>
     <JointsOverview onselect={(id) => { selectedJointId = id; }} />
     <!--
       The filter says so. A list shorter than the model's joint count, with no explanation, is
@@ -1305,10 +1307,11 @@
     blockedBy={t('conn.sec.bolts.blocked')}
     badge={boltResult ? `${(boltResult.governingRatio * 100).toFixed(0)}%` : undefined}
     testid="conn-sec-bolts"
+    hint={selectedJoint ? t('conn.bolts.grades') : undefined}
+    hintTestid="conn-bolt-grades"
     bind:open={openBolts}
   >
     {#if selectedJoint}
-      <p class="conn-explain" data-testid="conn-bolt-grades">{t('conn.bolts.grades')}</p>
 
         <div class="conn-form-grid">
           <label>∅ (mm) <input type="number" class="conn-inp" bind:value={boltDia} min={6} max={36} step={2} /></label>
@@ -1336,7 +1339,7 @@
             <div class="conn-result-row"><span>{t('conn.bearing')}</span><span>φRn={fmtQ(boltResult.phiRnBearing, 'force')} {unitQ('force')} — {(boltResult.ratioBearing * 100).toFixed(0)}%</span></div>
             <div class="conn-result-row"><span>{t('conn.interaction')}</span><span>{(boltResult.ratioInteraction * 100).toFixed(0)}%</span></div>
             <div class="conn-result-governing">
-              {t('conn.governing')}: {(boltResult.governingRatio * 100).toFixed(0)}%
+              {t('conn.governing')}: {(boltResult.governingRatio * 100).toFixed(0)}%<InfoTip text={t('conn.bolts.resultsExplain')} testid="conn-bolt-explain" />
               <span class="conn-aux-state {auxTone(boltResult.status)}" data-aux-state={boltResult.status}>
                 {t(auxStateKey(boltResult.status))}
               </span>
@@ -1345,7 +1348,6 @@
           </div>
         {/if}
 
-      <p class="conn-explain" data-testid="conn-bolt-explain">{t('conn.bolts.resultsExplain')}</p>
       <!--
         Beside the result, not only in the gap list.
 
@@ -1391,10 +1393,11 @@
     blockedBy={t('conn.sec.welds.blocked')}
     badge={weldResult ? `${(weldResult.ratio * 100).toFixed(0)}%` : undefined}
     testid="conn-sec-welds"
+    hint={selectedJoint ? t('conn.welds.explain') : undefined}
+    hintTestid="conn-weld-explain"
     bind:open={openWelds}
   >
     {#if selectedJoint}
-      <p class="conn-explain" data-testid="conn-weld-explain">{t('conn.welds.explain')}</p>
 
         <div class="conn-form-grid">
           <label>a (mm) <input type="number" class="conn-inp" bind:value={weldLeg} min={3} max={25} /></label>
@@ -1652,8 +1655,8 @@
     padding: 5px 10px; font-size: 0.72rem; color: var(--st-text-2); background: transparent;
     border: none; border-bottom: 1px solid var(--st-surface-2); cursor: pointer; text-align: left;
   }
-  .conn-joint-row:hover { background: rgba(127, 212, 204, 0.05); }
-  .conn-joint-row.active { background: rgba(127, 212, 204, 0.1); color: var(--st-text); }
+  .conn-joint-row:hover { background: color-mix(in srgb, var(--st-value) 5%, transparent); }
+  .conn-joint-row.active { background: color-mix(in srgb, var(--st-value) 10%, transparent); color: var(--st-text); }
   .conn-node-id { font-weight: 600; color: var(--st-value); min-width: 35px; }
   .conn-elem-count { color: var(--st-text-3); }
   .conn-support-badge { font-size: 0.6rem; padding: 1px 5px; background: rgba(217, 164, 65, 0.2); color: var(--st-warn); border-radius: 3px; }
@@ -1696,7 +1699,7 @@
     padding: 3px 8px; font-size: 0.65rem; color: var(--st-text-2); background: transparent;
     border: 1px solid var(--st-value); border-radius: 3px; cursor: pointer;
   }
-  .conn-btn-auto:hover { background: rgba(127, 212, 204, 0.1); }
+  .conn-btn-auto:hover { background: color-mix(in srgb, var(--st-value) 10%, transparent); }
   .conn-btn-verify {
     padding: 4px 12px; font-size: 0.72rem; font-weight: 600; color: var(--st-text);
     background: var(--st-surface-3); border:  1px solid var(--st-info); border-radius: 4px; cursor: pointer;
@@ -1705,7 +1708,7 @@
 
   .conn-result-card {
     padding: 6px 8px; border-radius: 4px; font-size: 0.7rem;
-    background: rgba(127, 212, 204, 0.05); border: 1px solid var(--st-surface-3);
+    background: color-mix(in srgb, var(--st-value) 5%, transparent); border: 1px solid var(--st-surface-3);
   }
   /*
    * No `.aux-within` rule, deliberately: an outcome this block is not entitled to call a pass

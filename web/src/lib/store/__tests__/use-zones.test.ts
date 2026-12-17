@@ -1,6 +1,6 @@
 /**
  * Use zones over two floors (z = 3 and 6), each with two plates side by side (A: 0–6 × 0–5 with a
- * 1 × 1 m hole at 1–2 × 1–2; B: 6–10 × 0–5) and a separate curved slab beyond B. On floor 1:
+ * 1 × 1 m hole at 1–2 × 1–2; B: 6–10 × 0–5) and a balcony with a curved edge off B. On floor 1:
  * a living room and a bedroom inside A, a corridor crossing from A into B, the balcony, a storage
  * room drawn without a slab under part of it, and one labelled room read from a template.
  *  - a suggestion stays pending (no load) until confirmed; a corridor's label offers several rows;
@@ -14,7 +14,7 @@
 import { describe, it, expect, beforeEach, beforeAll } from 'vitest';
 import * as wasmSolver from '../../engine/wasm-solver';
 import { historyStore, modelStore, uiStore } from '..';
-import { applyPlateMeshes, createPlate, physicalPlates, planPlateMesh, preparePlatesForAnalysis } from '../physical-plates';
+import { adoptCurrentMesh, applyPlateMeshes, createPlate, meshBeforeAnalysis, physicalPlates, planPlateMesh, preparePlatesForAnalysis } from '../physical-plates';
 import { applyZoneLoadPlan, confirmZoneUse, copyZonesToLevels, createUseZone, deleteUseZones, setZoneUse, suggestUse, useZones, zoneLoadPlan } from '../use-zones';
 import { syncDefinedLoadsForAnalysis } from '../defined-loads';
 import { serializeProject, deserializeProject } from '../file';
@@ -37,15 +37,11 @@ function floor(z: number) {
   return [b[1]!, b[2]!] as const;
 }
 
-function floorWithCurvedBalcony(z: number, attached = false) {
-  const edge = floor(z);
-  // The zone/load tests use a separate curved slab. The attached balcony below deliberately
-  // reproduces nonconforming stations and belongs only in the refusal regression.
-  const shift = attached ? 0 : 1;
-  const [near, far] = attached ? edge : [modelStore.addNode(11, 0, z), modelStore.addNode(11, 5, z)];
-  const start = modelStore.addNode(12 + shift, 0, z);
-  const mid = modelStore.addNode(12.5 + shift, 2.5, z);
-  const end = modelStore.addNode(12 + shift, 5, z);
+function floorWithCurvedBalcony(z: number) {
+  const [near, far] = floor(z);
+  const start = modelStore.addNode(12, 0, z);
+  const mid = modelStore.addNode(12.5, 2.5, z);
+  const end = modelStore.addNode(12, 5, z);
   const balcony = createPlate({
     outline: [near, start, mid, end, far], arcMids: [2],
     materialId: 1, thickness: 0.12, name: `Bal${z}`, followArcs: false,
@@ -89,11 +85,11 @@ describe('use zones over two floors', () => {
 
   it('suggests, assigns, loads the right surfaces, copies, changes, remeshes and opens again', () => {
     floorWithCurvedBalcony(3); floorWithCurvedBalcony(6);
-    expect(meshAll(0.5).refused).toEqual([]);
+    meshAll(0.5);
     const living = zone([[0, 2.5], [3, 2.5], [3, 5], [0, 5]], 3, 'Estar');
     const bedroom = zone([[3, 2.5], [6, 2.5], [6, 5], [3, 5]], 3, 'Dormitorio');
     const corridor = zone([[0, 0], [8, 0], [8, 2.5], [0, 2.5]], 3, 'Pasillo');
-    const balcony = zone([[11, 0], [13.5, 0], [13.5, 5], [11, 5]], 3, 'Balcón');
+    const balcony = zone([[10, 0], [12.5, 0], [12.5, 5], [10, 5]], 3, 'Balcón');
     const storage = zone([[8, 0], [10, 0], [10, -2], [8, -2]], 3, 'Depósito');
     for (const z of [living, bedroom, corridor, balcony, storage]) expect(z).toBeGreaterThan(0);
     expect(useZones()).toHaveLength(5);
@@ -162,7 +158,7 @@ describe('use zones over two floors', () => {
     // Exact on straight edges; on the balcony's arc the mesh's chords change with the element size,
     // and with them the area under the zone, by much less than the chord error allows (0.1 %).
     const before = zoneTotals();
-    expect(meshAll(0.4).refused).toEqual([]);
+    meshAll(0.4);
     const after = zoneTotals();
     for (const [z, v] of before) {
       if (z === balcony) expect(Math.abs(after.get(z)! - v), `zone ${z}`).toBeLessThanOrEqual(1e-3 * v);
@@ -188,7 +184,7 @@ describe('use zones over two floors', () => {
     const { addFinishPackage, setFinishPackage } = await import('../use-zones');
     modelStore.clear(); historyStore.clear(); uiStore.analysisMode = 'pro';
     floorWithCurvedBalcony(3);
-    expect(meshAll(0.5).refused).toEqual([]);
+    meshAll(0.5);
     const z1 = zone([[0, 2.5], [3, 2.5], [3, 5], [0, 5]], 3, 'Estar');
     setZoneUse([z1], { occupancy: 'vivienda', provenance: 'confirmed' });
     // 5 cm of screed at 20 kN/m³ and 2 cm of floor at 22: 1.44 kN/m².
@@ -218,7 +214,7 @@ describe('use zones over two floors', () => {
     const { addFinishPackage } = await import('../use-zones');
     modelStore.clear(); historyStore.clear(); uiStore.analysisMode = 'pro';
     floorWithCurvedBalcony(3);
-    expect(meshAll(0.5).refused).toEqual([]);
+    meshAll(0.5);
     for (const c of modelStore.model.loadCases.filter((c) => c.type === 'D')) modelStore.removeLoadCase(c.id);
     const z1 = zone([[0, 2.5], [3, 2.5], [3, 5], [0, 5]], 3, 'Estar');
     const pkg = addFinishPackage('Piso', { layers: [{ name: 'piso', q: 1 }] });
@@ -228,12 +224,47 @@ describe('use zones over two floors', () => {
     expect(plan.finishNoCase).toEqual([{ zoneId: z1, zone: 'Estar' }]);
   });
 
-  it('refuses preparation when the curved balcony leaves unmatched stations on the next slab', () => {
-    floorWithCurvedBalcony(3, true);
-    const before = modelStore.snapshot();
-    expect(preparePlatesForAnalysis()).toEqual({ ok: false, reason: 'refused', plates: ['B3'] });
-    expect(modelStore.snapshot()).toEqual(before);
-    expect(modelStore.solve3D(false, false, true)).toEqual(expect.stringContaining('B3'));
+  it('meshes the curved balcony and the slab beside it until they meet, and the floor solves', () => {
+    floorWithCurvedBalcony(3);
+    expect(preparePlatesForAnalysis().ok).toBe(true);
+    const cellsOf = (name: string) => {
+      const { members } = physicalPlates().find(p => p.name === name)!.group;
+      return [
+        ...(members.quads ?? []).map(id => ({ family: 'quad', id, nodes: modelStore.quads.get(id)!.nodes })),
+        ...(members.plates ?? []).map(id => ({ family: 'plate', id, nodes: modelStore.plates.get(id)!.nodes })),
+      ];
+    };
+    const onEdge = (node: number) => modelStore.nodes.get(node)!.x === 10;
+    const edge = (name: string) => new Set(cellsOf(name).flatMap(cell => cell.nodes.filter(onEdge)));
+    expect(edge('B3').size).toBeGreaterThan(2);
+    expect(edge('B3')).toEqual(edge('Bal3'));
+
+    const balcony = physicalPlates().find(p => p.name === 'Bal3')!;
+    const edgeIndex = (nodes: readonly number[]) => nodes.findIndex((id, i) => onEdge(id) && onEdge(nodes[(i + 1) % nodes.length]!));
+    const cell = cellsOf('Bal3').find(c => edgeIndex(c.nodes) >= 0)!;
+    const start = edgeIndex(cell.nodes);
+    const [a, b, ...rest] = [...cell.nodes.slice(start), ...cell.nodes.slice(0, start)];
+    const y = (modelStore.nodes.get(a!)!.y + modelStore.nodes.get(b!)!.y) / 2;
+    const mid = modelStore.addNode(10, y, 3);
+    const { materialId, thickness } = balcony.surface;
+    if (cell.family === 'quad') modelStore.removeQuad(cell.id);
+    else modelStore.removePlate(cell.id);
+    const triangles = [[a!, mid, rest.at(-1)!], [mid, b!, rest[0]!]];
+    if (rest.length === 2) triangles.push([mid, rest[0]!, rest[1]!]);
+    const ids = triangles.map(([i, j, k]) => modelStore.addPlate([i!, j!, k!], materialId, thickness));
+    const members = modelStore.model.groups.get(balcony.id)!.members;
+    modelStore.setGroupMembers(balcony.id, { ...members, nodes: [...members.nodes!, mid], plates: [...members.plates ?? [], ...ids] });
+    adoptCurrentMesh(balcony.id);
+    expect(edge('Bal3').has(mid)).toBe(true);
+    expect(edge('B3').has(mid)).toBe(false);
+    const previous = meshBeforeAnalysis.value;
+    try {
+      meshBeforeAnalysis.value = false;
+      expect(preparePlatesForAnalysis()).toEqual({ ok: false, reason: 'needsMesh', plates: ['B3'] });
+      expect(modelStore.solve3D(false, false, true)).toEqual(expect.stringContaining('B3'));
+    } finally {
+      meshBeforeAnalysis.value = previous;
+    }
   });
 
   it('puts a zone drawn before its plate is meshed onto the slab, not onto the members', () => {
@@ -252,7 +283,7 @@ describe('use zones over two floors', () => {
   it('solves with the zones loading the floor, and the reactions add up to their loads', () => {
     modelStore.clear(); historyStore.clear(); uiStore.analysisMode = 'pro';
     floor(3);
-    expect(meshAll(0.5).refused).toEqual([]);
+    meshAll(0.5);
     const z1 = zone([[0, 0], [6, 0], [6, 5], [0, 5]], 3, 'Oficina');
     setZoneUse([z1], { occupancy: 'oficina', provenance: 'confirmed' });
     applyZoneLoadPlan(zoneLoadPlan()!);

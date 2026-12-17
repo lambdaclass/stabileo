@@ -6,7 +6,7 @@
 import { buildFeatures } from '../../../config/public-features.mjs';
 import { tools, publicFeatureEnabled, PUBLIC_POLICY_AVAILABLE } from '../../lib/features';
 
-export type NavPage = 'examples' | 'tools' | 'game' | 'research' | 'blog';
+export type NavPage = 'examples' | 'tools' | 'game' | 'research' | 'autoresearch' | 'pricing' | 'blog';
 
 export type NavItem =
   | { kind: 'section'; id: string; key: string }
@@ -17,7 +17,8 @@ const NAV_ITEMS: NavItem[] = [
   { kind: 'page', id: 'examples', to: '/examples', key: 'landing.navExamples' },
   { kind: 'page', id: 'tools', to: '/tools', key: 'landing.navTools' },
   { kind: 'page', id: 'research', to: '/research', key: 'landing.navResearch' },
-  { kind: 'section', id: 'pricing', key: 'landing.navPricing' },
+  { kind: 'page', id: 'autoresearch', to: '/autoresearch', key: 'landing.navAutoresearch' },
+  { kind: 'page', id: 'pricing', to: '/prices', key: 'landing.navPricing' },
   { kind: 'page', id: 'blog', to: '/blog', key: 'landing.navBlog' },
 ];
 
@@ -28,13 +29,13 @@ export const SITE_NAV = PUBLIC_POLICY_AVAILABLE ? NAV_ITEMS.flatMap(item => {
 
 export type NavCurrent = NavPage | null;
 
-const UNDER: Array<[string, NavPage]> = [
+const UNDER = ([
   ...SITE_NAV.flatMap((item): Array<[string, NavPage]> => (item.kind === 'page' ? [[item.to, item.id]] : [])),
   ['/paper', 'research'],
   ['/changelog', 'blog'],
-];
+] as Array<[string, NavPage]>).sort(([a], [b]) => b.length - a.length);
 
-/** Active public section, including nested articles and tools; the paper sits under research and the changelog under the blog. */
+/** Active public section, including nested articles and tools; the paper sits under research and the changelog under the blog. The longest matching route wins. */
 export function currentNav(path: string): NavCurrent {
   for (const [to, id] of UNDER) {
     if (path === to || path.startsWith(to + '/')) return id;

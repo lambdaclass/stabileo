@@ -3,7 +3,6 @@ import { BUILD_PUBLIC_LOCALES } from './build-locales';
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { BATCH_IDS } from '../src/components/tools/batch';
 import { TOOL_IDS, formula, format, workedExamples } from '../src/components/tools/calculators';
-import { isComplete } from '../src/lib/i18n/offered';
 import { TOOLS, TOPICS } from '../src/components/tools/registry';
 
 test.skip(!BUILD_FEATURES.tools, TOOLS_SKIP_REASON);
@@ -118,9 +117,10 @@ const FIGURES: Record<string, string[]> = {
 for (const { id } of TOOLS.filter(tool => tool.kind !== 'page')) test(`@smoke tools ${id} draws every result diagram at once, each with its title, unit and largest value, and no tabs`, async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto(`/en/tools/${id}/?e2e=1`);
-  const board = page.getByTestId('figures');
+  await expect(page.locator('#prerender')).toHaveCount(0, { timeout: 30000 });
+  const board = page.locator('#app').getByTestId('figures');
   await expect(board.locator('figure')).toHaveCount(FIGURES[id].length, { timeout: 30000 });
-  expect(await board.locator('figure').evaluateAll(els => els.map(el => el.getAttribute('data-testid')))).toEqual(FIGURES[id].map(key => `figure-${key}`));
+  await expect.poll(() => board.locator('figure').evaluateAll(els => els.map(el => el.getAttribute('data-testid'))), { timeout: 30000 }).toEqual(FIGURES[id].map(key => `figure-${key}`));
   await expect(page.locator('main [role=tablist], main [role=tab], main [role=tabpanel]')).toHaveCount(0);
   for (const key of FIGURES[id]) {
     const figure = page.getByTestId(`figure-${key}`);
@@ -248,7 +248,8 @@ for (const locale of BUILD_PUBLIC_LOCALES) test(`@smoke tools localized index ${
   await expect(page.locator('nav [data-nav="examples"]')).toHaveCount(0);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `https://stabileo.com/${locale}/tools/`);
   for (const lang of BUILD_PUBLIC_LOCALES) await expect(page.locator(`link[hreflang="${lang}"]`)).toHaveAttribute('href', `https://stabileo.com/${lang}/tools/`);
-  for (const lang of ['de', 'fr', 'tr', 'zh'].filter((l) => !isComplete(l))) await expect(page.locator(`link[hreflang="${lang}"]`)).toHaveCount(0);
+  const alternates = await page.locator('link[hreflang]').evaluateAll(links => links.map(link => link.getAttribute('hreflang')));
+  expect(alternates.sort()).toEqual([...BUILD_PUBLIC_LOCALES, 'x-default'].sort());
 });
 
 

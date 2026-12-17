@@ -16,6 +16,8 @@ import { viewState, viewVisibility } from '../../store/view-state.svelte';
 import { resultsStore } from '../../store';
 import { applyShellNodalColors } from '../../three/stress-heatmap';
 import { COLORS } from '../../three/selection-helpers';
+import { ShellBatch } from '../../three/shell-batch';
+import { shellFaceColour } from '../model-colours.svelte';
 import { cellPlane } from '../explicit-shell-batches';
 import { NodesInstanced } from '../../three/nodes-instanced';
 import { ElementsBatched } from '../../three/elements-batched';
@@ -91,6 +93,35 @@ describe('a large floor while it is modelled', () => {
     viewState.shellMesh = 'auto';
     uiStore.renderMode3D = 'sections';
     expect(meshHidden()).toBe(false);
+  });
+
+  it('tracks colour mode changes and keeps the general pass from copying the mesh twice', () => {
+    viewState.shellMesh = 'show';
+    const ctx = makeCtx();
+    const pass = new ShellBatch(ctx.shellsParent);
+    modelStore.batch(() => {
+      const row = (y: number) => Array.from({ length: 65 }, (_, x) => modelStore.addNode(x, y, 3));
+      const a = row(0), b = row(1);
+      for (let i = 0; i < 64; i++) modelStore.addQuad([a[i]!, a[i + 1]!, b[i + 1]!, b[i]!], 1, 0.2);
+    });
+    const initial = uiStore.elementColorMode;
+    try {
+      for (const mode of ['uniform', 'byMaterial', 'uniform'] as const) {
+        uiStore.elementColorMode = mode;
+        syncShells(ctx);
+        pass.sync();
+        expect(pass.sources).toBe(0);
+        expect(ctx.explicitShells?.size).toBe(64);
+        const face = ctx.shellsParent.children[0]!.children[0] as THREE.Mesh;
+        const key = face.userData.faceKeys[0] as string;
+        const q = modelStore.quads.get(Number(key.slice(1)))!;
+        const colours = face.geometry.getAttribute('color');
+        const actual = new THREE.Color(colours.getX(0), colours.getY(0), colours.getZ(0)).getHex();
+        expect(actual).toBe(shellFaceColour(key, q.materialId, q.nodes, 0));
+      }
+    } finally {
+      uiStore.elementColorMode = initial;
+    }
   });
 
   it('picks, highlights and restores individual cells around an opening and across floors', () => {

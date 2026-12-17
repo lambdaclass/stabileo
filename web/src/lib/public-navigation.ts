@@ -1,5 +1,7 @@
 import type { Component } from 'svelte';
 import { routeKind } from './public-route';
+import { parsePublicPath } from './i18n/public-routes';
+import { publicI18n } from './i18n/store.svelte';
 
 type Page = Component<{ path: string }>;
 const pending = new Map<string, Promise<Page | null>>();
@@ -22,6 +24,10 @@ export function loadPublicPage(path: string): Promise<Page | null> {
           ? import('../components/blog/BlogPage.svelte').then(m => m.default)
         : route.kind === 'paper'
           ? import('../components/paper/PaperPage.svelte').then(m => m.default)
+        : route.kind === 'prices'
+          ? import('../components/landing/PricesPage.svelte').then(m => m.default as unknown as Page)
+        : __PUBLIC_FEATURES__.accounts && route.kind === 'map'
+          ? import('../components/landing/community/MapPage.svelte').then(m => m.default as unknown as Page)
         : __PUBLIC_FEATURES__.accounts && route.kind === 'register'
           ? import('../components/register/RegisterPage.svelte').then(m => m.default as unknown as Page)
         : route.kind === 'landing'
@@ -29,7 +35,15 @@ export function loadPublicPage(path: string): Promise<Page | null> {
           : Promise.resolve(null);
     pending.set(key, loading.catch(error => { pending.delete(key); throw error; }));
   }
-  return pending.get(key)!;
+  const page = pending.get(key)!;
+  if (route.kind !== 'blog') return page;
+  const locale = parsePublicPath(url.pathname).locale ?? publicI18n.locale;
+  return page.then(async (loaded) => {
+    await (await import('./blog/translations.svelte')).ensureBlogLocale(locale).catch((error) => {
+      console.warn(`blog: the ${locale} translations did not load; showing English until they do`, error);
+    });
+    return loaded;
+  });
 }
 
 export function saveData() {
@@ -66,10 +80,19 @@ export function idlePrefetchPublicPages() {
  * copy, which stays on screen (and #app hidden, index.html) until the route's page has rendered.
  */
 export function resetPublicScroll(hash = '') {
+  retirePrerender()(hash);
+}
+
+/** Removes the prerendered copy now; the returned function restores its scroll and focus once the page has rendered. */
+export function retirePrerender() {
   const prerender = document.getElementById('prerender');
   const readTop = prerender?.querySelector<HTMLElement>('.landing')?.scrollTop ?? 0;
   const focused = prerender?.contains(document.activeElement) ? document.activeElement?.id : '';
   prerender?.remove();
+  return (hash = '') => restorePublicScroll(hash, readTop, focused);
+}
+
+function restorePublicScroll(hash: string, readTop: number, focused: string | undefined) {
   const root = document.querySelector<HTMLElement>('.landing');
   root?.scrollTo({ top: hash ? 0 : readTop, left: 0, behavior: 'instant' });
   if (focused) document.getElementById(focused)?.focus({ preventScroll: true });

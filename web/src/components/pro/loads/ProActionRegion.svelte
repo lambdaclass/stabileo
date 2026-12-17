@@ -1,4 +1,6 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
+  import { isInternalZone } from '../../../lib/model/use-zones';
   /**
    * Where an action of the generator applies: the whole model, a load zone, a group or a box of
    * coordinates (`model/loads/region-nodes.ts`).
@@ -9,10 +11,10 @@
   import QuantityInput from './QuantityInput.svelte';
   import { regionNodes, type ActionRegion } from '../../../lib/model/loads/region-nodes';
 
-  interface Props { region: ActionRegion; testid: string; onchange?: (r: ActionRegion) => void }
-  let { region = $bindable(), testid, onchange }: Props = $props();
+  interface Props { region: ActionRegion; testid: string; onchange?: (r: ActionRegion) => void; hint?: string }
+  let { region = $bindable(), testid, onchange, hint }: Props = $props();
 
-  const zones = $derived([...modelStore.model.groups.values()].filter((g) => g.kind === 'loadZone'));
+  const zones = $derived([...modelStore.model.groups.values()].filter((g) => g.kind === 'loadZone' && !isInternalZone(g)));
   const groups = $derived([...modelStore.model.groups.values()].filter((g) => g.kind !== 'loadZone' && g.kind !== 'floorLoad'));
   /** SI; an empty field leaves its axis unbounded. */
   let box = $state<Record<'x0' | 'x1' | 'y0' | 'y1' | 'z0' | 'z1', number | null>>({ x0: null, x1: null, y0: null, y1: null, z0: null, z1: null });
@@ -42,6 +44,7 @@
       {#each groups as g (g.id)}<option value={`g:${g.id}`}>{g.name}</option>{/each}
       <option value="box">{t('floorLoad.range')}</option>
     </select>
+    {#if hint}<InfoTip text={hint} />{/if}
   </label>
   {#if region.kind === 'box'}
     <span class="ar-box">

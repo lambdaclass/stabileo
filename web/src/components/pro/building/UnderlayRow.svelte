@@ -1,8 +1,8 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   import { untrack } from 'svelte';
   import { reframeDraft } from '../../../lib/axes/reframe-draft';
   import { axesStore } from '../../../lib/axes/axes.svelte';
-  import Hint from '../Hint.svelte';
   /**
    * One template (`store/underlays.ts`): seen or not, its level, lock and strength, and, open,
    * what it is (file, unit, region, the point it was laid by), its placement, its alignment by two
@@ -10,7 +10,8 @@
    * way to convert part of it. Nothing here moves the structure modelled on it.
    */
   import { t, tp } from '../../../lib/i18n';
-  import { alignByPoints, editUnderlay, removeUnderlay, replaceUnderlayDrawing } from '../../../lib/store/underlays';
+  import { alignByPoints, copyUnderlayTo, editUnderlay, removeUnderlay, replaceUnderlayDrawing } from '../../../lib/store/underlays';
+  import { modelStore } from '../../../lib/store';
   import { parseCadDxf, cadImportProblem } from '../../../lib/cad/parse';
   import type { Underlay } from '../../../lib/model/underlay';
   import type { Level } from '../../../lib/model/grid';
@@ -61,6 +62,12 @@
     const layers = d.layers.filter((l) => !l.hidden && l.total > 0).map((l) => l.name);
     message = replaceUnderlayDrawing(u.id, d, { unit: u.unit ?? 'm', layers, source: f.name }) ? t('underlay.replaced') : t('underlay.lockedRefused');
   }
+  let useOn = $state<string[]>([]);
+  function copyTo() {
+    const n = copyUnderlayTo(u.id, levels.filter((l) => useOn.includes(l.id)));
+    message = tp('underlay.usedOn', { n });
+    useOn = [];
+  }
   const toggle = (list: string[] | undefined, name: string) => ((list ?? []).includes(name) ? (list ?? []).filter((x) => x !== name) : [...(list ?? []), name]);
   const f2 = (v: number) => v.toFixed(2);
 </script>
@@ -92,8 +99,7 @@
       <label class="ul-inline">° <input class="ul-num" type="number" step="1" value={turn * u.rotationDeg} disabled={u.locked} onchange={(e) => edit({ rotationDeg: turn * (Number(e.currentTarget.value) || 0) })} /></label>
     </div>
     <details class="ul-align">
-      <summary>{t('underlay.alignTitle')}</summary>
-      <Hint text={t('underlay.alignHint')} />
+      <summary>{t('underlay.alignTitle')}<InfoTip text={t('underlay.alignHint')} /></summary>
       {#each pairs as _p, k (k)}
         <div class="pk-row ul-pair">
           <span>{k + 1}.</span>
@@ -108,7 +114,7 @@
     </details>
     {#if u.layers?.length}
       <table class="ul-layer-table" data-testid="underlay-layers-{u.name}">
-        <thead><tr><th>{t('underlay.layer')}</th><th>{t('underlay.drawn')}</th><th>{t('underlay.snaps')}</th></tr></thead>
+        <thead><tr><th>{t('underlay.layer')}</th><th>{t('underlay.drawn')}</th><th>{t('underlay.snaps')}<InfoTip text={t('underlay.snapRule')} /></th></tr></thead>
         <tbody>
           {#each u.layers as l (l)}
             {@const shown = !(u.hiddenLayers ?? []).includes(l)}
@@ -120,7 +126,6 @@
           {/each}
         </tbody>
       </table>
-      <Hint text={t('underlay.snapRule')} />
     {/if}
     <div class="pk-row">
       <label class="pk-btn ul-file" class:disabled={u.locked}>
@@ -128,6 +133,13 @@
         <input type="file" accept=".dxf" disabled={u.locked} onchange={(e) => { const input = e.currentTarget as HTMLInputElement; const f = input.files?.[0]; if (f) void replace(f); input.value = ''; }} />
       </label>
       <button class="pk-btn" disabled={!u.shapes?.length} onclick={() => (convertOpen = true)} data-testid="underlay-convert-{u.name}">{t('underlay.convert')}…</button>
+    </div>
+    <div class="pk-row ul-use">
+      <span>{t('underlay.useOn')}</span>
+      {#each levels.filter((l) => l.id !== u.levelId && !modelStore.underlays.some((x) => x.levelId === l.id)) as l (l.id)}
+        <label class="ul-inline"><input type="checkbox" bind:group={useOn} value={l.id} /> {l.name}</label>
+      {/each}
+      <button class="pk-btn" disabled={useOn.length === 0} onclick={copyTo} data-testid="underlay-use-on-{u.name}">{t('underlay.useOnDo')}</button>
     </div>
     {#if message}<p class="pk-hint" role="status">{message}</p>{/if}
   </td></tr>
@@ -149,4 +161,5 @@
   .ul-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
   .ul-file.disabled { opacity: 0.5; }
   .pk-btn.on { border-color: var(--st-accent); }
+  .ul-use { flex-wrap: wrap; gap: 4px 8px; align-items: center; font-size: 0.66rem; margin-top: 4px; }
 </style>

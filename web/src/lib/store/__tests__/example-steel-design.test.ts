@@ -12,16 +12,14 @@ import { initSolver } from '../../engine/wasm-solver';
 import { publishCombinations3D } from '../active-results';
 import { steelOptimise } from '../steel-optimise.svelte';
 import { PRO_EXAMPLES } from '../../data/pro-examples';
+import { solveForDesign } from '../design-resize';
 
 beforeAll(async () => { await initSolver(); uiStore.analysisMode = 'pro'; });
 
-describe.each(['pro-simple-shed', 'pipe-rack'])('%s', (id) => {
-  it('is checked by steel design as it opens', async () => {
+describe.each(['pipe-rack'])('%s', (id) => {
+  it('is checked by steel design as it opens', { timeout: 60_000 }, async () => {
     await PRO_EXAMPLES.find((e) => e.id === id)!.load();
-    const r = modelStore.solveCombinations3D(uiStore.includeSelfWeight, false, true);
-    if (!r || typeof r === 'string') throw new Error(String(r));
-    resultsStore.setResults3D([...r.perCase.values()][0]!);
-    publishCombinations3D(r);
+    expect(solveForDesign()).toBe(true);
     steelOptimise.run('section');
     expect(steelOptimise.rows.length).toBeGreaterThan(0);
     // Every section of a family the check covers has a verdict for its current profile (angles

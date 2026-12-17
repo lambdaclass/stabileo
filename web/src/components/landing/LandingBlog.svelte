@@ -14,12 +14,17 @@
    */
   import { tPublic as t, tpPublic as tp, publicI18n } from '../../lib/i18n/store.svelte';
   import PublicLink from './PublicLink.svelte';
+  import PostCover from '../blog/PostCover.svelte';
+  import { postCover } from '../../lib/blog/cover';
+  import { ensureBlogLocale, blogLocaleSettled } from '../../lib/blog/translations.svelte';
 
   let blog = $state<typeof import('../../lib/blog') | null>(null);
   void import('../../lib/blog').then((m) => (blog = m));
 
+  $effect(() => { void ensureBlogLocale(publicI18n.locale).catch(() => {}); });
+
   const latest = $derived(blog?.POSTS_NEWEST_FIRST[0]);
-  const body = $derived(blog && latest ? blog.inLocale(latest.i18n, publicI18n.locale) : undefined);
+  const body = $derived(blog && latest && blogLocaleSettled(publicI18n.locale) ? blog.inLocale(latest.i18n, publicI18n.locale) : undefined);
 </script>
 
 <section class="sec sec--ink blog-cta" data-section="blog" id="blog" aria-labelledby="blog-cta-title">
@@ -34,17 +39,22 @@
 
       {#if blog && latest && body}
         <article class="blog-latest">
-          <p class="kicker">{t('landing.blogLatestKicker')}</p>
-          <h3>
-            <PublicLink to={`/blog/${latest.slug}`} class="blog-latest-title">{body.title}</PublicLink>
-          </h3>
-          <p class="blog-latest-meta">
-            {blog.formatPostDate(latest.date, publicI18n.locale)}
-            <span aria-hidden="true">·</span>
-            {tp('blog.readingTime', { n: blog.postReadingMinutes(latest, publicI18n.locale) })}
-          </p>
-          <p class="blog-latest-excerpt">{body.excerpt}</p>
-          <PublicLink to={`/blog/${latest.slug}`} class="link-arrow">{t('landing.blogReadLatest')}</PublicLink>
+          <PublicLink to={`/blog/${latest.slug}`} class="blog-latest-cover" aria-hidden="true" tabindex={-1}>
+            <PostCover cover={postCover(latest, publicI18n.locale)} sizes="(max-width: 52rem) 92vw, 420px" />
+          </PublicLink>
+          <div class="blog-latest-body">
+            <p class="kicker">{t('landing.blogLatestKicker')}</p>
+            <h3>
+              <PublicLink to={`/blog/${latest.slug}`} class="blog-latest-title">{body.title}</PublicLink>
+            </h3>
+            <p class="blog-latest-meta">
+              {blog.formatPostDate(latest.date, publicI18n.locale)}
+              <span aria-hidden="true">·</span>
+              {tp('blog.readingTime', { n: blog.postReadingMinutes(latest, publicI18n.locale) })}
+            </p>
+            <p class="blog-latest-excerpt">{body.excerpt}</p>
+            <PublicLink to={`/blog/${latest.slug}`} class="link-arrow">{t('landing.blogReadLatest')}</PublicLink>
+          </div>
         </article>
       {/if}
 

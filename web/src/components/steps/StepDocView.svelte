@@ -27,8 +27,8 @@
 </script>
 
 <div class="sd" data-testid="steps-doc">
-  <StepsHeader backLabel={explainedSteps.fromTool ? t('adv.back') : t('steps.view.back')} backTitle={explainedSteps.fromTool ? t('adv.backToList') : t('steps.view.backToCatalog')} onBack={() => explainedSteps.back()}
-    name={t('steps.catalog.title')} backTestid="steps-back" />
+  <StepsHeader name={doc ? say(doc.title) : method ? t(`steps.m.${method.id}.title`) : t('steps.catalog.title')} fromCatalog={!explainedSteps.fromTool}
+    backTitle={explainedSteps.fromTool ? t('adv.backToList') : t('steps.view.backToCatalog')} onBack={() => explainedSteps.back()} backTestid="steps-back" />
 
   {#if explainedSteps.error}
     <p class="sd-error" data-testid="steps-error"><Prose text={say(explainedSteps.error)} /></p>
@@ -82,7 +82,7 @@
     width: 20px; height: 20px; flex: none; border-radius: 50%; cursor: pointer; font-size: 0.68rem; font-weight: 700;
     border: 1px solid var(--st-hair-strong); background: var(--st-surface-2); color: var(--st-text-2);
   }
-  .sd-opt-help.on { background: var(--st-accent); border-color: var(--st-accent); color: #fff; }
+  .sd-opt-help.on { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .sd-opt-text { margin: 0.25rem 0 0.1rem; font-size: 0.74rem; line-height: 1.45; color: var(--st-text-2); }
   @media (pointer: coarse) { .sd-opt-help { width: 28px; height: 28px; } .sd-opt label { min-height: 32px; } }
   .sd-stale { display: flex; align-items: center; gap: 0.5rem; margin: 0.3rem 0.75rem; padding: 0.3rem 0.5rem; font-size: 0.74rem; border: 1px solid color-mix(in srgb, #f59e0b 60%, transparent); border-radius: var(--st-radius); flex: none; }

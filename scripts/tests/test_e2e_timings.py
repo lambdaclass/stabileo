@@ -66,14 +66,14 @@ class LiveTimings(unittest.TestCase):
         self.assertLess(e2e.index('Measured E2E timings'), e2e.index('E2E smoke suite (shard'))
         self.assertIn("if: needs.e2e.result == 'success' && %s && (github.event_name == 'merge_group' || github.event_name == 'push')" % FULL, timings)
         upload = e2e.split('Upload smoke timings', 1)[1].split('- name:', 1)[0]
-        self.assertIn("if: success() && %s && (github.event_name == 'merge_group' || github.event_name == 'push')" % FULL, upload)
+        self.assertIn("if: success() && matrix.suite != 'slow' && %s && (github.event_name == 'merge_group' || github.event_name == 'push')" % FULL, upload)
         self.assertIn('[ "${#reports[@]}" = "$TOTAL" ]', timings)
         self.assertIn('name: e2e-timings', timings)
 
     def test_only_an_artifact_from_this_repository_s_push_or_queue_run_is_used(self):
         changes = jobs((ROOT / '.github/workflows/ci.yml').read_text())['changes']
         step = changes.split('Latest measured E2E timings', 1)[1].split('        run: |\n', 1)[1]
-        script = '\n'.join(line[10:] for line in step.splitlines() if line.startswith('          '))
+        script = re.match(r'(?:          [^\n]*\n)+', step).group()
         def run(event='push', repo='o/r', head='o/r', path='.github/workflows/ci.yml'):
             return {'event': event, 'path': path, 'repository': {'full_name': repo}, 'head_repository': {'full_name': head}}
         artifact = lambda id, branch, expired=False: {'expired': expired, 'workflow_run': {'id': id, 'head_branch': branch}}

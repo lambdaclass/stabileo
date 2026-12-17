@@ -1,6 +1,8 @@
+import { reinforcementSheets, unifiedPlates } from '../features';
 // UI state store
 
 import { DEFAULT_OSNAP, OSNAP_MODES, type OsnapMode } from '../model/osnap-modes';
+import { shellLayout } from './shell-layout.svelte';
 import type { NodeStylePref } from '../three/nodes-instanced';
 import { DEFAULT_WORKING_PLANE, VERTICAL_AXIS, type ViewportPresentation3D } from '../geometry/coordinate-system';
 import { isUnitSystem, type UnitSystem } from '../utils/units';
@@ -67,9 +69,9 @@ export type { ElementColorMode } from '../viewport/element-colour';
 import type { ElementColorMode } from '../viewport/element-colour';
 
 /** The parts of PRO's Specifications, and what each one selects. */
-export type SpecSection = 'members' | 'supports' | 'links' | 'surfaces' | 'analysis' | 'list';
-const SPEC_SELECT = { members: 'elements', supports: 'supports', links: 'nodes', surfaces: 'shells', analysis: 'elements', list: 'elements' } as const;
-export type SupportType = 'fixed' | 'pinned' | 'rollerX' | 'rollerY' | 'rollerZ' | 'spring';
+export type SpecSection = 'physical' | 'members' | 'prestress' | 'supports' | 'links' | 'surfaces' | 'placement' | 'analysis' | 'list';
+const SPEC_SELECT = { physical: 'elements', members: 'elements', prestress: 'elements', supports: 'supports', links: 'nodes', surfaces: 'shells', placement: 'elements', analysis: 'elements', list: 'elements' } as const;
+export type SupportType = 'fixed' | 'pinned' | 'rollerX' | 'rollerY' | 'rollerZ' | 'guidedX' | 'guidedZ' | 'spring';
 
 // 3D-specific types
 export type NodalLoadDir3D = 'fx' | 'fy' | 'fz' | 'mx' | 'my' | 'mz';
@@ -150,10 +152,6 @@ function createUIStore() {
   let designInPro = $state(
     hasLocalStorage() ? localStorage.getItem('stabileo-design-in-pro') === '1' : false,
   );
-  /** The line under each PRO option saying what it does. On unless the reader turned it off. */
-  let inlineHelp = $state(
-    hasLocalStorage() ? localStorage.getItem('stabileo-inline-help') !== '0' : true,
-  );
   let supportType = $state<SupportTool>('pinned');
   let loadType = $state<LoadTool>('nodal');
   let nodalLoadDir = $state<NodalLoadDir>('fz'); // direction for nodal load placement
@@ -211,22 +209,17 @@ function createUIStore() {
   /**
    * Selecting more than one KIND of thing at a time.
    *
-   * Off by default, and that default is the point: with one kind active a click
-   * on a node that carries a support and a load has exactly one meaning, and
-   * the status bar can say what was selected without qualifying it. Turning
-   * this on trades that certainty for reach — useful when you want the nodes
-   * AND the supports of a storey in one drag, and confusing as a permanent
-   * setting.
+   * On by default with every kind: a first click takes whatever lies under it,
+   * and pressing one kind from there narrows to it (`toggleSelectKind`).
    *
-   * `selectMode` stays the primary kind, because two dozen callers read it and
-   * because the special modes — section stress, shells — are single by nature:
-   * a stress query is a question about one point, and shells share an id space
-   * with frame elements so mixing them would mis-resolve a Delete.
+   * `selectMode` stays the primary kind, because two dozen callers read it.
+   * Shells keep their own selection channel (`selectedShells`), so Delete never
+   * mistakes a shell for a frame with the same id (`delete-selection.ts`).
    */
-  let multiKindSelect = $state<boolean>(false);
+  let multiKindSelect = $state<boolean>(true);
 
   /** Kinds a click or a drag picks up. Never empty: one is always active. */
-  let selectKinds = $state<Set<SelectMode>>(new Set(['elements']));
+  let selectKinds = $state<Set<SelectMode>>(new Set(['elements', 'nodes', 'shells', 'supports', 'loads']));
 
   /**
    * Called when a build tool is armed, so the results view can stand down.
@@ -255,8 +248,8 @@ function createUIStore() {
   let selectedPlates = $state<Set<number>>(new Set());
   /** What a click on a plate's mesh picks: the plate whole, or the one element clicked. */
   let shellPickScope = $state<'plate' | 'element'>('plate');
-  /** Whether a meshed physical plate is drawn with its mesh's edges, or as the piece (its outline). Picking does not depend on it. */
-  let platesShowMesh = $state(true);
+  /** Whether a meshed physical plate is drawn with its mesh's edges or as the piece (its outline); null follows whether there are results. Picking does not depend on it. */
+  let platesShowMesh = $state<boolean | null>(null);
   let plateShells: ((id: number) => string[]) | null = null;
   /** What a click on a member picks in PRO: the whole piece (an arc, a member a mesh cut) or one segment. */
   let memberPickScope = $state<'piece' | 'segment'>('piece');
@@ -290,17 +283,13 @@ function createUIStore() {
   let editingSectionId = $state<number | null>(null);
 
   // Visualization toggles
-  let showNodeLabels = $state<boolean>(true);
+  let showNodeLabels = $state<boolean>(false);
   /**
-   * The colour-map scale, bottom-left of the viewport.
-   *
-   * On by default: a gradient with no scale says where the peaks are and not
-   * how big they are, which is half the information and the half people
-   * assume. It is a preference rather than a fixed part of the drawing because
-   * a reader comparing two models side by side already knows the scale and
-   * wants the pixels back.
+   * The keys to what the viewport draws (the colour scales, the diagram's name and colour), in the
+   * bottom-right corner. On by default: a gradient with no scale says where the peaks are and not
+   * how big they are. A preference, kept per browser, for a reader who wants the pixels back.
    */
-  let showColourScale = $state<boolean>(true);
+  let showResultLegend = $state<boolean>(hasLocalStorage() ? localStorage.getItem('stabileo-result-legend') !== '0' : true);
   let showElementLabels = $state<boolean>(false);
   let showLengths = $state<boolean>(false);
   let elementColorMode = $state<ElementColorMode>('uniform');
@@ -510,13 +499,14 @@ function createUIStore() {
 
   // Mobile responsive
   let windowWidth = $state(initialWindowWidth);
+  let windowHeight = $state(typeof window === 'undefined' ? 900 : window.innerHeight);
+  let coarsePointer = $state(typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches);
   let rightDrawerOpen = $state(false);
   let mobileResultsPanelOpen = $state(false);
 
   // Desktop sidebar toggles
   let rightSidebarOpen = $state(false);
   let proPanelVisible = $state(true);
-  let proPanelWidth = $state(540);
 
   // PRO panel active tab (shared so App.svelte can render the nav strip)
   let proActiveTab = $state('nodes');
@@ -537,6 +527,7 @@ function createUIStore() {
 
   // Live calculation
   let liveCalc = $state(hasLocalStorage() && localStorage.getItem('liveCalc') === 'true');
+  let releaseLiveScreen: (() => void) | undefined;
   let liveCalcError = $state<string | null>(null);
 
   // Analysis mode: 2D, 3D, PRO or EDU (educational)
@@ -648,7 +639,7 @@ function createUIStore() {
   let snapToGrid3D_basic = $state<boolean>(true);
   let gridSize3D_basic = $state<number>(1);
   let gridExtent3D_basic = $state<number>(100);
-  let showNodeLabels3D_basic = $state<boolean>(true);
+  let showNodeLabels3D_basic = $state<boolean>(false);
   let showElementLabels3D_basic = $state<boolean>(false);
   let showShellLabels3D_basic = $state<boolean>(false);
   let showLengths3D_basic = $state<boolean>(false);
@@ -668,7 +659,7 @@ function createUIStore() {
    * to ten; `updateGrid` draws a patch around the view, so the line count stays sane.
    */
   let gridExtent3D_pro = $state<number>(1000);
-  let showNodeLabels3D_pro = $state<boolean>(true);
+  let showNodeLabels3D_pro = $state<boolean>(false);
   let showElementLabels3D_pro = $state<boolean>(false);
   /* Plate ids. PRO is where shells are modelled, so this is where it matters —
      Basic keeps the state so the getter has one shape in both modes. */
@@ -768,12 +759,7 @@ function createUIStore() {
       try { localStorage.setItem('stabileo-edu-in-basic', v ? '1' : '0'); } catch { /* private mode */ }
     },
 
-    get inlineHelp() { return inlineHelp; },
-    set inlineHelp(v: boolean) {
-      inlineHelp = v;
-      try { localStorage.setItem('stabileo-inline-help', v ? '1' : '0'); } catch { /* private mode */ }
-    },
-
+    get buildingDesignInputsAvailable() { return reinforcementSheets() || designInPro; },
     get designInPro() { return designInPro; },
     set designInPro(v: boolean) {
       designInPro = v;
@@ -805,6 +791,8 @@ function createUIStore() {
      * import each other.
      */
     set currentTool(v: Tool) {
+      // Only the plane view drags nodes; asked for in space (a shortcut, a remembered Move), it pans.
+      if (v === 'moveNodes' && is3DWorkspace(analysisMode)) { v = 'pan'; moveMode = 'view'; }
       currentTool = v;
       /*
        * Drawing a plate in PRO is a corner pick, not a pointer tool, so picking any tool (from the
@@ -925,6 +913,9 @@ function createUIStore() {
      */
     toggleSelectKind(k: SelectMode): void {
       if (!multiKindSelect) { applySelectMode(k); dropUnarmed(); return; }
+      // From All, a kind pressed is the kind wanted: it narrows to that one, not to all but it.
+      const every: SelectMode[] = analysisMode === 'pro' ? ['elements', 'nodes', 'shells', 'supports', 'loads'] : ['elements', 'nodes', 'supports', 'loads'];
+      if (every.every((x) => selectKinds.has(x))) { multiKindSelect = false; applySelectMode(k); dropUnarmed(); return; }
       const next = new Set(selectKinds);
       if (next.has(k)) {
         if (next.size === 1) return;
@@ -935,6 +926,25 @@ function createUIStore() {
       }
       selectKinds = next;
       dropUnarmed();
+    },
+
+    /** Every kind on, the primary kept: "select everything" in one press. */
+    selectAllKinds(kinds: readonly SelectMode[]): void {
+      if (kinds.length === 0) return;
+      multiKindSelect = true;
+      selectKinds = new Set(kinds);
+      if (!selectKinds.has(selectMode)) selectMode = kinds[0];
+      dropUnarmed();
+    },
+
+    allKindsOn(kinds: readonly SelectMode[]): boolean {
+      return multiKindSelect && kinds.every((k) => selectKinds.has(k));
+    },
+
+    /** All on, or back to the primary kind alone when they already are. */
+    toggleAllKinds(kinds: readonly SelectMode[]): void {
+      if (this.allKindsOn(kinds)) this.multiKindSelect = false;
+      else this.selectAllKinds(kinds);
     },
 
     get selectedNodes() { return selectedNodes; },
@@ -971,8 +981,8 @@ function createUIStore() {
       selectedElements = new Set(ids);
       setShells(new Set());
     },
-    get platesShowMesh() { return platesShowMesh; },
-    set platesShowMesh(v: boolean) { platesShowMesh = v; },
+    get platesShowMesh() { return unifiedPlates() ? platesShowMesh : platesShowMesh ?? true; },
+    set platesShowMesh(v: boolean | null) { platesShowMesh = v; },
     set shellPickScope(v: 'plate' | 'element') { shellPickScope = v; },
     /** How the store finds a plate's shells; set once by `physical-plates.ts`. */
     setPlateShellResolver(fn: (id: number) => string[]) { plateShells = fn; },
@@ -1034,8 +1044,11 @@ function createUIStore() {
     get showNodeLabels() { return showNodeLabels; },
     set showNodeLabels(v: boolean) { showNodeLabels = v; },
 
-    get showColourScale() { return showColourScale; },
-    set showColourScale(v: boolean) { showColourScale = v; },
+    get showResultLegend() { return showResultLegend; },
+    set showResultLegend(v: boolean) {
+      showResultLegend = v;
+      try { localStorage.setItem('stabileo-result-legend', v ? '1' : '0'); } catch { /* private mode */ }
+    },
     get showElementLabels() { return showElementLabels; },
     set showElementLabels(v: boolean) { showElementLabels = v; },
     get showLengths() { return showLengths; },
@@ -1244,6 +1257,11 @@ function createUIStore() {
 
     // Mobile responsive
     get isMobile() { return windowWidth < 768; },
+    /** Phones in landscape are tablet-wide but too short for the tab strip. */
+    get compactTabs() { return windowWidth < 768 || (coarsePointer && windowHeight < 500); },
+    get windowHeight() { return windowHeight; },
+    set windowHeight(h: number) { windowHeight = h; },
+    set coarsePointer(v: boolean) { coarsePointer = v; },
     get windowWidth() { return windowWidth; },
     set windowWidth(w: number) { windowWidth = w; },
     get rightDrawerOpen() { return rightDrawerOpen; },
@@ -1254,13 +1272,16 @@ function createUIStore() {
     set rightSidebarOpen(v: boolean) { rightSidebarOpen = v; },
     get proPanelVisible() { return proPanelVisible; },
     set proPanelVisible(v: boolean) { proPanelVisible = v; },
-    get proPanelWidth() { return proPanelWidth; },
-    set proPanelWidth(v: number) { proPanelWidth = v; },
+    get proPanelWidth() { return Math.max(360, shellLayout.panelWidth); },
+    set proPanelWidth(v: number) { shellLayout.panelWidth = v; },
     get proActiveTab() { return proActiveTab; },
     set proActiveTab(v: string) {
+      if (v === 'rcSheets' && !__PUBLIC_FEATURES__.proRcSheets) return;
       // Constraints and connectors are edited in Specifications › Links; the old destination
       // still leads there.
       if (v === 'constraints') { specSection = 'links'; v = 'specifications'; }
+      // The physical elements are a part of Specifications, the first.
+      if (v === 'physical') { specSection = 'physical'; v = 'specifications'; }
       proActiveTab = v;
       if (v === 'specifications') { applySelectMode(SPEC_SELECT[specSection]); return; }
       // Auto-align selectMode when entering a geometry subsection so that
@@ -1273,6 +1294,7 @@ function createUIStore() {
     },
     get specSection() { return specSection; },
     set specSection(v: SpecSection) {
+      if (v === 'placement' && !reinforcementSheets()) return;
       specSection = v;
       if (proActiveTab === 'specifications') applySelectMode(SPEC_SELECT[v]);
     },
@@ -1285,22 +1307,32 @@ function createUIStore() {
     get toasts() { return toasts; },
     /** `sticky`: kept until it is acted on or dismissed, for a question the reader has to answer. */
     toast(message: string, type: 'success' | 'error' | 'info' = 'info', actionId?: string, sticky = false) {
+      const at = unifiedPlates() ? toasts.findIndex(t => t.message === message && t.type === type) : -1;
+      if (at >= 0) { actionId ??= toasts[at]!.actionId; toasts.splice(at, 1); }
       const id = ++toastCounter;
+      const same = toasts.findIndex(t => t.message === message && t.type === type && t.actionId === actionId);
+      if (same >= 0) toasts.splice(same, 1);
       toasts.push({ id, message, type, actionId });
       if (sticky) return;
       setTimeout(() => {
         const idx = toasts.findIndex(t => t.id === id);
         if (idx >= 0) toasts.splice(idx, 1);
-      }, actionId ? 8000 : 4000);
+      }, actionId || type === 'error' ? 8000 : 4000);
+    },
+    /** Takes back the toasts that say only this: what a card that stays says in their place. */
+    dismissToastsSaying(message: string) {
+      for (let i = toasts.length - 1; i >= 0; i--) if (toasts[i]!.message === message && !toasts[i]!.actionId) toasts.splice(i, 1);
     },
     dismissToast(id: number) {
       const idx = toasts.findIndex(t => t.id === id);
       if (idx >= 0) toasts.splice(idx, 1);
     },
 
+    _setReleaseLiveScreen(fn: () => void) { releaseLiveScreen = fn; },
     get liveCalc() { return liveCalc; },
     set liveCalc(v: boolean) {
       liveCalc = v;
+      if (!v) releaseLiveScreen?.();
       if (hasLocalStorage()) localStorage.setItem('liveCalc', String(v));
     },
     get liveCalcError() { return liveCalcError; },
@@ -1316,6 +1348,8 @@ function createUIStore() {
       // its modes: keep the current one instead.
       if (!isAnalysisMode(v)) return;
       analysisMode = v;
+      // Dragging nodes is the plane view's alone: a space workspace has no such pointer.
+      if (is3DWorkspace(v) && currentTool === 'moveNodes') { currentTool = 'pan'; moveMode = 'view'; }
       this.choosePresentation3D();
     },
     /**
@@ -1445,6 +1479,8 @@ function createUIStore() {
     set gridSize3D(v: number) { if (analysisMode === 'pro') gridSize3D_pro = v; else gridSize3D_basic = v; },
     get gridExtent3D() { return analysisMode === 'pro' ? gridExtent3D_pro : gridExtent3D_basic; },
     set gridExtent3D(v: number) { if (analysisMode === 'pro') gridExtent3D_pro = v; else gridExtent3D_basic = v; },
+    /** Node ids off in every mode: what a loaded example opens with. */
+    hideNodeIds(): void { showNodeLabels = false; showNodeLabels3D_basic = false; showNodeLabels3D_pro = false; },
     get showNodeLabels3D() { return analysisMode === 'pro' ? showNodeLabels3D_pro : showNodeLabels3D_basic; },
     set showNodeLabels3D(v: boolean) { if (analysisMode === 'pro') showNodeLabels3D_pro = v; else showNodeLabels3D_basic = v; },
     get showElementLabels3D() { return analysisMode === 'pro' ? showElementLabels3D_pro : showElementLabels3D_basic; },

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { makeShellFaceMaterial, SHELL_EDGE_COLOR, shellColorForMaterial } from '../three/create-shell-mesh';
+import { makeFaceMaterial, SHELL_EDGE_COLOR, shellColorForMaterial } from '../three/create-shell-mesh';
 import { COLORS, disposeObject } from '../three/selection-helpers';
 
 type Point = { x: number; y: number; z: number };
@@ -9,6 +9,7 @@ export interface DisplayCell {
   nodes: readonly number[];
   points: Point[];
   materialId: number;
+  faceColor?: number;
 }
 
 /** A uniform face needs only corner triangles on a convex, flat cell.
@@ -96,15 +97,17 @@ function buildBatch(cells: DisplayCell[], mode: Mode) {
     ranges.set(cell.key, { start, count: corners.length, edges });
   }
 
-  const base = shellColorForMaterial(cells[0]!.materialId);
+  const base = cells[0]!.faceColor ?? shellColorForMaterial(cells[0]!.materialId);
   const faces = coloredGeometry(facePositions, base);
   faces.geometry.computeVertexNormals();
-  const material = makeShellFaceMaterial(0xffffff, mode);
+  const material = makeFaceMaterial(0xffffff, mode);
   material.vertexColors = true;
   const face = new THREE.Mesh(faces.geometry, material);
-  face.userData = { type: 'shellMember', faceKeys };
+  face.userData = { type: 'shellMember', faceKeys, noBatch: true };
   const edges = coloredGeometry(linePositions, SHELL_EDGE_COLOR);
   const lines = new THREE.LineSegments(edges.geometry, new THREE.LineBasicMaterial({ vertexColors: true }));
+  // The general ShellBatch must not copy these buffers again after edits.
+  lines.userData.noBatch = true;
   lines.raycast = () => {};
   const group = new THREE.Group();
   group.add(face, lines);

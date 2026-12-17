@@ -1,0 +1,7 @@
+{
+  "what": "The least volume (1 + pi/2) P a / sigma of Michell's three-point problem of engine/tests/benchmarks/michell_1904.json (unit load midway between two pins 2a apart), the value its ground structures approach from above. Written by ../reference.py. No reference code adapted.",
+  "source": "../reference.py and ../README.md",
+  "files_sha256": {
+    "closed_form.json": "f8e870d47c6044c5191e116aff121bbdb2e13d8f58bd65a831f4f682677c37e0"
+  }
+}

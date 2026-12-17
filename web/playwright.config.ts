@@ -183,7 +183,7 @@ export default defineConfig({
      * reader turns it on. A spec that clears the storage restores it (`bootPro`, and the few that
      * boot on their own); `design-optional.spec.ts` starts from an empty storage for the default.
      */
-    storageState: { cookies: [], origins: [{ origin: BASE_URL, localStorage: [{ name: 'stabileo-design-in-pro', value: '1' }] }] },
+    storageState: { cookies: [], origins: [{ origin: BASE_URL, localStorage: [{ name: 'stabileo-design-in-pro', value: '1' }, { name: 'stabileo-start-card', value: 'off' }, { name: 'stabileo-panel-side', value: 'right' }, { name: 'stabileo-panel-open', value: 'closed' }] }] },
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
@@ -217,7 +217,7 @@ export default defineConfig({
     // `window.__stabileo` — proved by src/lib/utils/__tests__/e2e-hook-gating.test.ts.
     command: PREBUILT
       ? `npx vite preview --port ${PORT} --host ${HOST} --strictPort`
-      : `VITE_E2E=1 npm run build && npx vite preview --port ${PORT} --host ${HOST} --strictPort`,
+      : `VITE_E2E=1 npm run build:preview && npx vite preview --port ${PORT} --host ${HOST} --strictPort`,
     url: BASE_URL,
     /*
      * An explicit E2E_PORT means "give me my own server", so reuse is off for

@@ -18,6 +18,7 @@
  */
 
 import { describe, it, expect, beforeAll } from 'vitest';
+import { yieldToEventLoop } from '../../../__tests__/worker-yield';
 import { initSolver } from '../../engine/wasm-solver';
 import { ALL_PROFILES } from '../../data/steel-profiles';
 import { resolveSectionState } from '../state';
@@ -50,9 +51,11 @@ function sample() {
 }
 
 describe('every profile resolves and draws', () => {
-  it('produces a finite outline with a real area', () => {
+  it('produces a finite outline with a real area', async () => {
     const failures: string[] = [];
+    let count = 0;
     for (const p of ALL_PROFILES) {
+      if (++count % 50 === 0) await yieldToEventLoop();
       const s = asSection(p);
       if (s.canonical?.kind !== 'geometry-backed') continue; // MC, documented
       try {
@@ -68,17 +71,18 @@ describe('every profile resolves and draws', () => {
     expect(failures).toEqual([]);
   });
 
-  it('only MC lacks geometry, and the count is stated rather than drifting', () => {
+  it('only the properties-only families lack geometry, and the count is stated rather than drifting', () => {
     const without = ALL_PROFILES.filter((p) => asSection(p).canonical?.kind !== 'geometry-backed');
-    expect(new Set(without.map((p) => p.family))).toEqual(new Set(['MC']));
-    expect(without.length).toBe(33);
+    expect(new Set(without.map((p) => p.family))).toEqual(new Set(['MC', 'AISCM', 'AISCMT', 'AISCS', 'AISCST', 'AISCC', 'AISCMC', 'AISCL']));
+    expect(without.length).toBe(33 + 16 + 14 + 28 + 28 + 32 + 40 + 137);
   });
 });
 
 describe('a representative profile of every family carries a full stress state', () => {
-  it('meshes, solves shear and torsion, and returns finite stresses', () => {
+  it('meshes, solves shear and torsion, and returns finite stresses', async () => {
     const failures: string[] = [];
     for (const p of sample()) {
+      await yieldToEventLoop();
       const s = asSection(p, true);
       if (s.canonical?.kind !== 'geometry-backed') continue;
       const [, , , zMax] = drawingGeometry(s.canonical).bbox;

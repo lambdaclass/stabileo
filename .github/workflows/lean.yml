@@ -1,0 +1,86 @@
+name: Lean
+
+on:
+  pull_request:
+    paths:
+      - 'lean/**'
+      - 'flake.nix'
+      - 'flake.lock'
+      - '.github/workflows/lean.yml'
+      - '.github/scripts/retry-infra.sh'
+  merge_group:
+  push:
+    branches: [main]
+    paths:
+      - 'lean/**'
+      - 'flake.nix'
+      - 'flake.lock'
+      - '.github/workflows/lean.yml'
+      - '.github/scripts/retry-infra.sh'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    if: github.event_name == 'merge_group'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      lean: ${{ steps.filter.outputs.lean }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.merge_group.head_sha }}
+          fetch-depth: 1
+      - id: filter
+        env:
+          BASE: ${{ github.event.merge_group.base_sha }}
+          HEAD: ${{ github.event.merge_group.head_sha }}
+        run: |
+          git fetch -q --depth=1 --no-tags origin "$BASE"
+          files=$(git diff --name-only "$BASE" "$HEAD")
+          echo "$files"
+          if [ -z "$files" ] || grep -qE '^(lean/|flake\.(nix|lock)$|\.github/workflows/lean\.yml$|\.github/scripts/retry-infra\.sh$)' <<<"$files"; then
+            echo "lean=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "lean=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  lean-library:
+    needs: changes
+    if: ${{ !cancelled() && (github.event_name != 'merge_group' || needs.changes.result != 'success' || needs.changes.outputs.lean == 'true') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: lean
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@91f6a0f59e94dfb2cfed0f4000f36a68ead1d20c # v31.11.4
+      - id: lean-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .tools/elan
+            lean/.lake
+          key: lean-library-${{ runner.os }}-${{ hashFiles('lean/lean-toolchain', 'lean/lake-manifest.json') }}
+      - name: Prepare Nix shell (infrastructure retries)
+        working-directory: .
+        run: .github/scripts/retry-infra.sh nix develop .#verify --command true
+      - name: Fetch Mathlib build cache
+        if: steps.lean-cache.outputs.cache-hit != 'true'
+        run: nix develop ..#verify -c lake exe cache get
+      - name: Build libraries and verifiers
+        run: nix develop ..#verify -c lake build
+      - name: No sorry, no extra axioms
+        run: nix develop ..#verify -c ./scripts/check-axioms.sh

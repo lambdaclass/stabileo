@@ -50,7 +50,7 @@ test.describe('@smoke design is one workspace', () => {
     await designAll(page);
     const places: Array<[Parameters<typeof designPlace>[1], string]> = [
       ['prepare', 'desk-prepare'], ['designData', 'design-data-panel'], ['plan', 'desk-plan'],
-      ['list', 'pro-design-tab'], ['steel', 'pro-steel-workflow'], ['connections', 'conn-experimental-banner'],
+      ['list', 'pro-design-tab'], ['steel', 'steel-sheets-panel'], ['connections', 'conn-experimental-banner'],
       ['codes', 'desk-other-codes'], ['detailing', 'desk-detailing'], ['documents', 'desk-canvas'],
     ];
     for (const [place, testid] of places) {
@@ -178,7 +178,7 @@ test.describe('@smoke steel inside sizing, and one «Other code»', () => {
   test('profiles and connections are places of the Size step, with their tools', async ({ pro: page }) => {
     await steelPortal(page);
     await designPlace(page, 'steel');
-    await expect(page.getByTestId('pro-steel-workflow')).toBeVisible();
+    await expect(page.getByTestId('steel-sheets-panel')).toBeVisible();
     await expect(page.getByTestId('desk-step-actions')).toHaveAttribute('data-step', 'size');
     await designPlace(page, 'connections');
     await expect(page.locator('.conn-joint-row').first()).toBeVisible();
@@ -221,7 +221,7 @@ test.describe('@smoke stairs from a flight', () => {
 });
 
 test.describe('@smoke the model ribbon and the screen', () => {
-  test('the model ribbon keeps the building and design tools behind «More tools»', async ({ pro: page }) => {
+  test('the model ribbon keeps the modelers behind «Modelers»', async ({ pro: page }) => {
     await page.getByTestId('pr-stage-model').click();
     for (const id of MORE_TOOLS) await expect(page.getByTestId(`pr-cmd-${id}`)).toHaveCount(0);
     await page.getByTestId('pr-more-moreTools').click();
@@ -235,7 +235,7 @@ test.describe('@smoke the model ribbon and the screen', () => {
     await designAll(page);
     await openDeskStage(page);
     await solveModel(page);
-    const toast = page.locator('.toast').first();
+    const toast = page.locator('.toast, [data-testid="solve-progress"]').first();
     await expect(toast).toBeVisible();
     const legend = page.locator('.diagram-legend').first();
     if (await legend.count() && await legend.isVisible()) {

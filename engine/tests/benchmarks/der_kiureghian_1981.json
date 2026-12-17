@@ -1,0 +1,646 @@
+{
+ "id": "der-kiureghian-1981",
+ "description": "Five-storey torsionally coupled building of Der Kiureghian (1981), Figure 6: rigid floors, master node at each centre of mass, one X wall at eccentricity e and two Y walls at x = \u00b1a, storey heights of 3 m chosen so that 12EI/h^3 equals the published storey stiffnesses.",
+ "solver": {
+  "nodes": {
+   "100": {
+    "id": 100,
+    "x": 0.0,
+    "y": -0.3,
+    "z": 0.0
+   },
+   "101": {
+    "id": 101,
+    "x": -5.56,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "102": {
+    "id": 102,
+    "x": 5.56,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "10": {
+    "id": 10,
+    "x": 0.0,
+    "y": 0.0,
+    "z": 3.0
+   },
+   "11": {
+    "id": 11,
+    "x": 0.0,
+    "y": -0.3,
+    "z": 3.0
+   },
+   "12": {
+    "id": 12,
+    "x": -5.56,
+    "y": 0.0,
+    "z": 3.0
+   },
+   "13": {
+    "id": 13,
+    "x": 5.56,
+    "y": 0.0,
+    "z": 3.0
+   },
+   "20": {
+    "id": 20,
+    "x": 0.0,
+    "y": 0.0,
+    "z": 6.0
+   },
+   "21": {
+    "id": 21,
+    "x": 0.0,
+    "y": -0.3,
+    "z": 6.0
+   },
+   "22": {
+    "id": 22,
+    "x": -5.56,
+    "y": 0.0,
+    "z": 6.0
+   },
+   "23": {
+    "id": 23,
+    "x": 5.56,
+    "y": 0.0,
+    "z": 6.0
+   },
+   "30": {
+    "id": 30,
+    "x": 0.0,
+    "y": 0.0,
+    "z": 9.0
+   },
+   "31": {
+    "id": 31,
+    "x": 0.0,
+    "y": -0.3,
+    "z": 9.0
+   },
+   "32": {
+    "id": 32,
+    "x": -5.56,
+    "y": 0.0,
+    "z": 9.0
+   },
+   "33": {
+    "id": 33,
+    "x": 5.56,
+    "y": 0.0,
+    "z": 9.0
+   },
+   "40": {
+    "id": 40,
+    "x": 0.0,
+    "y": 0.0,
+    "z": 12.0
+   },
+   "41": {
+    "id": 41,
+    "x": 0.0,
+    "y": -0.3,
+    "z": 12.0
+   },
+   "42": {
+    "id": 42,
+    "x": -5.56,
+    "y": 0.0,
+    "z": 12.0
+   },
+   "43": {
+    "id": 43,
+    "x": 5.56,
+    "y": 0.0,
+    "z": 12.0
+   },
+   "50": {
+    "id": 50,
+    "x": 0.0,
+    "y": 0.0,
+    "z": 15.0
+   },
+   "51": {
+    "id": 51,
+    "x": 0.0,
+    "y": -0.3,
+    "z": 15.0
+   },
+   "52": {
+    "id": 52,
+    "x": -5.56,
+    "y": 0.0,
+    "z": 15.0
+   },
+   "53": {
+    "id": 53,
+    "x": 5.56,
+    "y": 0.0,
+    "z": 15.0
+   }
+  },
+  "materials": {
+   "1": {
+    "id": 1,
+    "e": 200000.0,
+    "nu": 0.3
+   }
+  },
+  "sections": {
+   "1": {
+    "id": 1,
+    "a": 1.0,
+    "iy": 0.002316375,
+    "iz": 1e-12,
+    "j": 1e-12
+   },
+   "2": {
+    "id": 2,
+    "a": 1.0,
+    "iy": 1e-12,
+    "iz": 0.0011581875,
+    "j": 1e-12
+   }
+  },
+  "elements": {
+   "1": {
+    "id": 1,
+    "type": "frame",
+    "nodeI": 100,
+    "nodeJ": 11,
+    "materialId": 1,
+    "sectionId": 1
+   },
+   "2": {
+    "id": 2,
+    "type": "frame",
+    "nodeI": 11,
+    "nodeJ": 21,
+    "materialId": 1,
+    "sectionId": 1
+   },
+   "3": {
+    "id": 3,
+    "type": "frame",
+    "nodeI": 21,
+    "nodeJ": 31,
+    "materialId": 1,
+    "sectionId": 1
+   },
+   "4": {
+    "id": 4,
+    "type": "frame",
+    "nodeI": 31,
+    "nodeJ": 41,
+    "materialId": 1,
+    "sectionId": 1
+   },
+   "5": {
+    "id": 5,
+    "type": "frame",
+    "nodeI": 41,
+    "nodeJ": 51,
+    "materialId": 1,
+    "sectionId": 1
+   },
+   "6": {
+    "id": 6,
+    "type": "frame",
+    "nodeI": 101,
+    "nodeJ": 12,
+    "materialId": 1,
+    "sectionId": 2
+   },
+   "7": {
+    "id": 7,
+    "type": "frame",
+    "nodeI": 12,
+    "nodeJ": 22,
+    "materialId": 1,
+    "sectionId": 2
+   },
+   "8": {
+    "id": 8,
+    "type": "frame",
+    "nodeI": 22,
+    "nodeJ": 32,
+    "materialId": 1,
+    "sectionId": 2
+   },
+   "9": {
+    "id": 9,
+    "type": "frame",
+    "nodeI": 32,
+    "nodeJ": 42,
+    "materialId": 1,
+    "sectionId": 2
+   },
+   "10": {
+    "id": 10,
+    "type": "frame",
+    "nodeI": 42,
+    "nodeJ": 52,
+    "materialId": 1,
+    "sectionId": 2
+   },
+   "11": {
+    "id": 11,
+    "type": "frame",
+    "nodeI": 102,
+    "nodeJ": 13,
+    "materialId": 1,
+    "sectionId": 2
+   },
+   "12": {
+    "id": 12,
+    "type": "frame",
+    "nodeI": 13,
+    "nodeJ": 23,
+    "materialId": 1,
+    "sectionId": 2
+   },
+   "13": {
+    "id": 13,
+    "type": "frame",
+    "nodeI": 23,
+    "nodeJ": 33,
+    "materialId": 1,
+    "sectionId": 2
+   },
+   "14": {
+    "id": 14,
+    "type": "frame",
+    "nodeI": 33,
+    "nodeJ": 43,
+    "materialId": 1,
+    "sectionId": 2
+   },
+   "15": {
+    "id": 15,
+    "type": "frame",
+    "nodeI": 43,
+    "nodeJ": 53,
+    "materialId": 1,
+    "sectionId": 2
+   }
+  },
+  "supports": {
+   "100": {
+    "nodeId": 100,
+    "rx": true,
+    "ry": true,
+    "rz": true,
+    "rrx": true,
+    "rry": true,
+    "rrz": true
+   },
+   "101": {
+    "nodeId": 101,
+    "rx": true,
+    "ry": true,
+    "rz": true,
+    "rrx": true,
+    "rry": true,
+    "rrz": true
+   },
+   "102": {
+    "nodeId": 102,
+    "rx": true,
+    "ry": true,
+    "rz": true,
+    "rrx": true,
+    "rry": true,
+    "rrz": true
+   },
+   "10": {
+    "nodeId": 10,
+    "rx": false,
+    "ry": true,
+    "rz": true,
+    "rrx": true,
+    "rry": true,
+    "rrz": false
+   },
+   "11": {
+    "nodeId": 11,
+    "rx": false,
+    "ry": false,
+    "rz": true,
+    "rrx": true,
+    "rry": true,
+    "rrz": false
+   },
+   "12": {
+    "nodeId": 12,
+    "rx": false,
+    "ry": false,
+    "rz": true,
+    "rrx": true,
+    "rry": true,
+    "rrz": false
+   },
+   "13": {
+    "nodeId": 13,
+    "rx": false,
+    "ry": false,
+    "rz": true,
+    "rrx": true,
+    "rry": true,
+    "rrz": false
+   },
+   "20": {
+    "nodeId": 20,
+    "rx": false,
+    "ry": true,
+    "rz": true,
+    "rrx": true,
+    "rry": true,
+    "rrz": false
+   },
+   "21": {
+    "nodeId": 21,
+    "rx": false,
+    "ry": false,
+    "rz": true,
+    "rrx": true,
+    "rry": true,
+    "rrz": false
+   },
+   "22": {
+    "nodeId": 22,
+    "rx": false,
+    "ry": false,
+    "rz": true,
+    "rrx": true,
+    "rry": true,
+    "rrz": false
+   },
+   "23": {
+    "nodeId": 23,
+    "rx": false,
+    "ry": false,
+    "rz": true,
+    "rrx": true,
+    "rry": true,
+    "rrz": false
+   },
+   "30": {
+    "nodeId": 30,
+    "rx": false,
+    "ry": true,
+    "rz": true,
+    "rrx": true,
+    "rry": true,
+    "rrz": false
+   },
+   "31": {
+    "nodeId": 31,
+    "rx": false,
+    "ry": false,
+    "rz": true,
+    "rrx": true,
+    "rry": true,
+    "rrz": false
+   },
+   "32": {
+    "nodeId": 32,
+    "rx": false,
+    "ry": false,
+    "rz": true,
+    "rrx": true,
+    "rry": true,
+    "rrz": false
+   },
+   "33": {
+    "nodeId": 33,
+    "rx": false,
+    "ry": false,
+    "rz": true,
+    "rrx": true,
+    "rry": true,
+    "rrz": false
+   },
+   "40": {
+    "nodeId": 40,
+    "rx": false,
+    "ry": true,
+    "rz": true,
+    "rrx": true,
+    "rry": true,
+    "rrz": false
+   },
+   "41": {
+    "nodeId": 41,
+    "rx": false,
+    "ry": false,
+    "rz": true,
+    "rrx": true,
+    "rry": true,
+    "rrz": false
+   },
+   "42": {
+    "nodeId": 42,
+    "rx": false,
+    "ry": false,
+    "rz": true,
+    "rrx": true,
+    "rry": true,
+    "rrz": false
+   },
+   "43": {
+    "nodeId": 43,
+    "rx": false,
+    "ry": false,
+    "rz": true,
+    "rrx": true,
+    "rry": true,
+    "rrz": false
+   },
+   "50": {
+    "nodeId": 50,
+    "rx": false,
+    "ry": true,
+    "rz": true,
+    "rrx": true,
+    "rry": true,
+    "rrz": false
+   },
+   "51": {
+    "nodeId": 51,
+    "rx": false,
+    "ry": false,
+    "rz": true,
+    "rrx": true,
+    "rry": true,
+    "rrz": false
+   },
+   "52": {
+    "nodeId": 52,
+    "rx": false,
+    "ry": false,
+    "rz": true,
+    "rrx": true,
+    "rry": true,
+    "rrz": false
+   },
+   "53": {
+    "nodeId": 53,
+    "rx": false,
+    "ry": false,
+    "rz": true,
+    "rrx": true,
+    "rry": true,
+    "rrz": false
+   }
+  },
+  "loads": [],
+  "constraints": [
+   {
+    "type": "diaphragm",
+    "masterNode": 10,
+    "slaveNodes": [
+     11,
+     12,
+     13
+    ],
+    "plane": "XY"
+   },
+   {
+    "type": "diaphragm",
+    "masterNode": 20,
+    "slaveNodes": [
+     21,
+     22,
+     23
+    ],
+    "plane": "XY"
+   },
+   {
+    "type": "diaphragm",
+    "masterNode": 30,
+    "slaveNodes": [
+     31,
+     32,
+     33
+    ],
+    "plane": "XY"
+   },
+   {
+    "type": "diaphragm",
+    "masterNode": 40,
+    "slaveNodes": [
+     41,
+     42,
+     43
+    ],
+    "plane": "XY"
+   },
+   {
+    "type": "diaphragm",
+    "masterNode": 50,
+    "slaveNodes": [
+     51,
+     52,
+     53
+    ],
+    "plane": "XY"
+   }
+  ],
+  "masses": {
+   "nodal": [
+    {
+     "nodeId": 10,
+     "mass": 0,
+     "massX": 100.0,
+     "massY": 100.0,
+     "izz": 3091.3599999999997
+    },
+    {
+     "nodeId": 20,
+     "mass": 0,
+     "massX": 100.0,
+     "massY": 100.0,
+     "izz": 3091.3599999999997
+    },
+    {
+     "nodeId": 30,
+     "mass": 0,
+     "massX": 100.0,
+     "massY": 100.0,
+     "izz": 3091.3599999999997
+    },
+    {
+     "nodeId": 40,
+     "mass": 0,
+     "massX": 100.0,
+     "massY": 100.0,
+     "izz": 3091.3599999999997
+    },
+    {
+     "nodeId": 50,
+     "mass": 0,
+     "massX": 100.0,
+     "massY": 100.0,
+     "izz": 3091.3599999999997
+    }
+   ]
+  }
+ },
+ "densities": {
+  "1": 0.0
+ },
+ "numModes": 10,
+ "paper": {
+  "storeys": 5,
+  "mass": 100.0,
+  "radiusOfGyration": 5.56,
+  "stiffness": 205900.0,
+  "eccentricity": 0.3,
+  "a": 5.56,
+  "xi": 0.05,
+  "tau": 11.0,
+  "omegaG": 15.707963267948966,
+  "zetaG": 0.6,
+  "cutoffHz": 25.0,
+  "meanPga": 0.5,
+  "gravity": 9.81
+ },
+ "responses": [
+  "displacement",
+  "rotation",
+  "pseudoAcceleration",
+  "angularPseudoAcceleration",
+  "storeyShear",
+  "storeyTorque"
+ ],
+ "reference": {
+  "frequencies": [
+   2.000844451559762,
+   2.111755534900981,
+   5.840436836694054,
+   6.164184730359011,
+   9.206871763734688,
+   9.71722833878152,
+   11.827420695852245,
+   12.483039897778054,
+   13.489782343571152,
+   14.237549803753442
+  ],
+  "gamma": [
+   15.027056418050758,
+   14.627117833812962,
+   4.730976416489887,
+   4.605063532593398,
+   2.493424393110606,
+   2.4270629851314585,
+   1.3885105156540765,
+   1.3515559109476833,
+   0.6343989873415916,
+   0.6175147336474212
+  ]
+ },
+ "relativeTolerance": 1e-08
+}
