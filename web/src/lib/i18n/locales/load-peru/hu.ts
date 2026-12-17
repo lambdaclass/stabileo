@@ -129,7 +129,7 @@ const messages: Translations = {
   "loads.pe.seismic.system.rcWalls": "Vasbeton: szerkezeti falak",
   "loads.pe.seismic.system.rcEmdl": "Vasbeton: korlátozott duktilitású falak (EMDL)",
   "loads.pe.seismic.system.masonry": "Vasalt vagy kerettel merevített falazat",
-  "loads.pe.seismic.blocked.zone": "Válassza ki a kerület földrengési zónáját (II. melléklet).",
+  "loads.pe.seismic.blocked.zone": "Válassza ki a kerületet vagy a földrengési zónát (II. melléklet).",
   "loads.pe.seismic.blocked.siteStudy": "A 4. zónában az S4 talaj helyszíni válaszelemzést kér (4. táblázat).",
   "loads.pe.seismic.blocked.vs30Positive": "V̄s30-nak nullánál nagyobbnak kell lennie.",
   "loads.pe.seismic.blocked.vs30Range": "V̄s30 = {vs30} m/s kívül esik a(z) {soil} intervallumán (3. táblázat).",
@@ -156,6 +156,11 @@ const messages: Translations = {
   "loads.pe.seismic.note.orthogonal": "A 33.3 az egyik irány 100 %-át a másik 30 %-ával kombinálja: ezeket a kombinációkat állítsa össze külön.",
   "loads.pe.seismic.note.modalIgnored": "A kért modális számítás nincs felhasználva: ez a terv a statikus számítást alkalmazza (33–37. cikk).",
   "loads.pe.seismic.note.notCovered": "A szabálytalanságok (11–13. táblázat), a függőleges erő (38. cikk), a szintelmozdulás ellenőrzése (51. cikk) és a redundancia (53. cikk) nem generálódik: ellenőrizze külön.",
+  "loads.pe.seismic.department": "Megye",
+  "loads.pe.seismic.province": "Tartomány",
+  "loads.pe.seismic.district": "Kerület (II. melléklet)",
+  "loads.pe.seismic.blocked.district": "{district} nem szerepel a II. mellékletben.",
+  "loads.pe.seismic.derivation.district": "{district}, {province}, {department} (II. melléklet): {zone}. zóna.",
 };
 
 export default messages;

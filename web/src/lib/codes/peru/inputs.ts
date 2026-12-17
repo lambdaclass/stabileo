@@ -38,6 +38,8 @@ export type Soil = 'S0' | 'S1' | 'S2' | 'S3' | 'S4';
 export const SOILS: readonly Soil[] = ['S0', 'S1', 'S2', 'S3', 'S4'];
 export type PeriodStructure = 'frames' | 'framesWithCores' | 'walls';
 export interface PeSeismicInput {
+  /** Department/province/district of Annex II. */
+  district?: string;
   zone?: Zone;
   soil?: Soil;
   /** V̄s30, m/s: S, TP and TL of S2 and S3 interpolate on it (Tables 4 and 5, note). */

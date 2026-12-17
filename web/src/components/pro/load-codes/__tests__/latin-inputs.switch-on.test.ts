@@ -179,5 +179,8 @@ describe('RNE panels', () => {
     expect(html).toContain('S = 1.05');
     expect(html).toContain('U = 1.3');
     expect(render(PeSeismicInput, { props: { value: { zone: 4, soil: 'S4' }, onchange } }).body).toContain('site response');
+    const cusco = render(PeSeismicInput, { props: { value: { district: 'CUSCO/CUSCO/CUSCO', soil: 'S1' }, onchange } }).body;
+    expect(cusco).toContain('Z = 0.25');
+    expect(cusco).toContain('WANCHAQ');
   });
 });

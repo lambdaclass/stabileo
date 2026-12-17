@@ -9,6 +9,7 @@ import { roofSnow } from '../e020-snow';
 import { distributionK, site, staticAllowed, staticC, findSystem, systemRefusal, storeyForces } from '../e030-spectrum';
 import { liveShare } from '../e030-seismic';
 import { peService, peStrength } from '../pe-combinations';
+import { DEPARTMENTS, district, districtCount, districtsOf, provincesOf } from '../e030-districts';
 
 const present = (...s: string[]) => Object.fromEntries(s.map((x) => [x, true])) as CombinationInputs['present'];
 const basis = (table?: string) => ({ codeInputs: table ? { 'e060-basis': { table } } : {} }) as unknown as LoadPlanInput;
@@ -116,6 +117,23 @@ describe('E.030-2026, the spectrum and the static method', () => {
   });
 });
 
+describe('E.030-2026 Annex II', () => {
+  it('lists the 1892 districts of the 196 provinces and 25 departments, Virú included', () => {
+    expect(districtCount()).toBe(1892);
+    expect(DEPARTMENTS).toHaveLength(25);
+    expect(DEPARTMENTS.reduce((n, d) => n + provincesOf(d).length, 0)).toBe(196);
+    expect(districtsOf('LA LIBERTAD', 'VIRÚ')).toEqual(['CHAO', 'GUADALUPITO', 'VIRÚ']);
+  });
+  it('gives each district its zone: the coast in 4, Cusco in 2, the Amazon in 1', () => {
+    const z = (k: string) => district(k)?.zone;
+    expect([z('LIMA/LIMA/MIRAFLORES'), z('CALLAO/CALLAO/CALLAO'), z('AREQUIPA/AREQUIPA/AREQUIPA'), z('CUSCO/CUSCO/CUSCO'), z('LORETO/MAYNAS/IQUITOS'), z('LA LIBERTAD/VIRÚ/CHAO')]).toEqual([4, 4, 3, 2, 1, 4]);
+    expect(z('LIMA/YAUYOS/OMAS')).toBe(4);
+    expect(z('LIMA/YAUYOS/ALIS')).toBe(3);
+    expect(district('LIMA/LIMA')).toBeUndefined();
+    expect(district('LIMA/LIMA/ATLANTIS')).toBeUndefined();
+  });
+});
+
 describe('E.060 9.2 and E.090 1.4.1, the combinations', () => {
   it('E.060: 1.4 CM + 1.7 CV, 1.25 (CM + CV ± CVi), 0.9 CM ± 1.25 CVi, 1.25 (CM + CV) ± CS, 0.9 CM ± CS', () => {
     expect(labels(undefined, { present: present('D', 'L', 'W', 'E'), notActing: false })).toEqual([
@@ -161,6 +179,13 @@ describe('the RNE family plans a frame', () => {
     expect(tall.factors.baseShear!.value / tall.factors.seismicWeight!.value).toBeCloseTo(0.45 * 0.11 * 1.1, 12);
     expect(tall.derivation.map((m) => m.key)).toContain('loads.pe.seismic.derivation.minimum');
     expect(tall.unsupportedKeys.map((m) => m.key)).toContain('loads.pe.seismic.note.dynamicRequired');
+  });
+  it('takes the zone from the district, and refuses a district not in Annex II', () => {
+    const cusco = buildLoadPlan(planInput('peru', { seismic: SEISMIC_ON(false), codeInputs: seismic({ zone: undefined, district: 'CUSCO/CUSCO/CUSCO' }) }));
+    expect(keys(cusco)).toEqual([]);
+    expect(cusco.factors.baseShear!.value / cusco.factors.seismicWeight!.value).toBeCloseTo((0.25 * 2.5 * 1.3) / 8, 12);
+    expect(cusco.derivation.map((m) => m.key)).toContain('loads.pe.seismic.derivation.district');
+    expect(keys(buildLoadPlan(planInput('peru', { seismic: SEISMIC_ON(false), codeInputs: seismic({ district: 'LIMA/LIMA/ATLANTIS' }) })))).toContain('loads.pe.seismic.blocked.district');
   });
   it('asks for the zone, refuses S4 in zone 4, a V̄s30 outside the soil and an A1 building in zone 4', () => {
     expect(keys(buildLoadPlan(planInput('peru', { seismic: SEISMIC_ON(false), codeInputs: {} })))).toContain('loads.pe.seismic.blocked.zone');

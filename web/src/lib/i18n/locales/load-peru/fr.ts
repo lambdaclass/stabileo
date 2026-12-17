@@ -129,7 +129,7 @@ const messages: Translations = {
   "loads.pe.seismic.system.rcWalls": "Béton armé : voiles structuraux",
   "loads.pe.seismic.system.rcEmdl": "Béton armé : voiles à ductilité limitée (EMDL)",
   "loads.pe.seismic.system.masonry": "Maçonnerie armée ou chaînée",
-  "loads.pe.seismic.blocked.zone": "Choisissez la zone sismique du district (annexe II).",
+  "loads.pe.seismic.blocked.zone": "Choisissez le district ou la zone sismique (annexe II).",
   "loads.pe.seismic.blocked.siteStudy": "Le sol S4 en zone 4 demande une analyse de réponse de site (tableau 4).",
   "loads.pe.seismic.blocked.vs30Positive": "V̄s30 doit être supérieure à zéro.",
   "loads.pe.seismic.blocked.vs30Range": "V̄s30 = {vs30} m/s est hors de l'intervalle de {soil} (tableau 3).",
@@ -156,6 +156,11 @@ const messages: Translations = {
   "loads.pe.seismic.note.orthogonal": "L'article 33.3 combine 100 % d'une direction avec 30 % de l'autre : construisez ces combinaisons à part.",
   "loads.pe.seismic.note.modalIgnored": "L'analyse modale demandée n'est pas utilisée : ce plan applique l'analyse statique (articles 33 à 37).",
   "loads.pe.seismic.note.notCovered": "Les irrégularités (tableaux 11 à 13), la force verticale (article 38), la vérification des déplacements entre étages (article 51) et la redondance (article 53) ne sont pas générées : vérifiez-les à part.",
+  "loads.pe.seismic.department": "Département",
+  "loads.pe.seismic.province": "Province",
+  "loads.pe.seismic.district": "District (annexe II)",
+  "loads.pe.seismic.blocked.district": "{district} ne figure pas à l'annexe II.",
+  "loads.pe.seismic.derivation.district": "{district}, {province}, {department} (annexe II) : zone {zone}.",
 };
 
 export default messages;

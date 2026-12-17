@@ -129,7 +129,7 @@ const messages: Translations = {
   "loads.pe.seismic.system.rcWalls": "Beton bertulang: dinding struktural",
   "loads.pe.seismic.system.rcEmdl": "Beton bertulang: dinding daktilitas terbatas (EMDL)",
   "loads.pe.seismic.system.masonry": "Pasangan bata bertulang atau terkekang",
-  "loads.pe.seismic.blocked.zone": "Pilih zona gempa distrik (lampiran II).",
+  "loads.pe.seismic.blocked.zone": "Pilih distrik atau zona gempa (lampiran II).",
   "loads.pe.seismic.blocked.siteStudy": "Tanah S4 di zona 4 memerlukan analisis respons situs (tabel 4).",
   "loads.pe.seismic.blocked.vs30Positive": "V̄s30 harus lebih dari nol.",
   "loads.pe.seismic.blocked.vs30Range": "V̄s30 = {vs30} m/s berada di luar interval {soil} (tabel 3).",
@@ -156,6 +156,11 @@ const messages: Translations = {
   "loads.pe.seismic.note.orthogonal": "Pasal 33.3 mengombinasikan 100 % satu arah dengan 30 % arah lain: susun kombinasi itu secara terpisah.",
   "loads.pe.seismic.note.modalIgnored": "Analisis ragam yang diminta tidak dipakai: rencana ini menerapkan analisis statik (pasal 33 sampai 37).",
   "loads.pe.seismic.note.notCovered": "Ketidakberaturan (tabel 11 sampai 13), gaya vertikal (pasal 38), pemeriksaan simpangan antarlantai (pasal 51), dan redundansi (pasal 53) tidak dibuat: periksa secara terpisah.",
+  "loads.pe.seismic.department": "Departemen",
+  "loads.pe.seismic.province": "Provinsi",
+  "loads.pe.seismic.district": "Distrik (lampiran II)",
+  "loads.pe.seismic.blocked.district": "{district} tidak ada di lampiran II.",
+  "loads.pe.seismic.derivation.district": "{district}, {province}, {department} (lampiran II): zona {zone}.",
 };
 
 export default messages;

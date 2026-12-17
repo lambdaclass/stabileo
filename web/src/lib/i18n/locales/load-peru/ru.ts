@@ -129,7 +129,7 @@ const messages: Translations = {
   "loads.pe.seismic.system.rcWalls": "Железобетон: несущие стены",
   "loads.pe.seismic.system.rcEmdl": "Железобетон: стены ограниченной пластичности (EMDL)",
   "loads.pe.seismic.system.masonry": "Армированная кладка или кладка в обрамлении",
-  "loads.pe.seismic.blocked.zone": "Выберите сейсмическую зону округа (приложение II).",
+  "loads.pe.seismic.blocked.zone": "Выберите округ или сейсмическую зону (приложение II).",
   "loads.pe.seismic.blocked.siteStudy": "Грунт S4 в зоне 4 требует анализа реакции площадки (таблица 4).",
   "loads.pe.seismic.blocked.vs30Positive": "V̄s30 должна быть больше нуля.",
   "loads.pe.seismic.blocked.vs30Range": "V̄s30 = {vs30} m/s вне интервала {soil} (таблица 3).",
@@ -156,6 +156,11 @@ const messages: Translations = {
   "loads.pe.seismic.note.orthogonal": "Статья 33.3 сочетает 100 % одного направления с 30 % другого: составьте эти сочетания отдельно.",
   "loads.pe.seismic.note.modalIgnored": "Запрошенный модальный анализ не используется: этот план применяет статический расчёт (статьи 33–37).",
   "loads.pe.seismic.note.notCovered": "Нерегулярности (таблицы 11–13), вертикальная сила (статья 38), проверка межэтажных перекосов (статья 51) и избыточность (статья 53) не формируются: проверьте их отдельно.",
+  "loads.pe.seismic.department": "Департамент",
+  "loads.pe.seismic.province": "Провинция",
+  "loads.pe.seismic.district": "Округ (приложение II)",
+  "loads.pe.seismic.blocked.district": "{district} нет в приложении II.",
+  "loads.pe.seismic.derivation.district": "{district}, {province}, {department} (приложение II): зона {zone}.",
 };
 
 export default messages;

@@ -129,7 +129,7 @@ const messages: Translations = {
   "loads.pe.seismic.system.rcWalls": "Concreto armado: muros estructurales",
   "loads.pe.seismic.system.rcEmdl": "Concreto armado: muros de ductilidad limitada (EMDL)",
   "loads.pe.seismic.system.masonry": "Albañilería armada o confinada",
-  "loads.pe.seismic.blocked.zone": "Elegí la zona sísmica del distrito (Anexo II).",
+  "loads.pe.seismic.blocked.zone": "Elegí el distrito o la zona sísmica (Anexo II).",
   "loads.pe.seismic.blocked.siteStudy": "El suelo S4 en la zona 4 requiere un análisis de respuesta de sitio (Tabla 4).",
   "loads.pe.seismic.blocked.vs30Positive": "V̄s30 tiene que ser mayor que cero.",
   "loads.pe.seismic.blocked.vs30Range": "V̄s30 = {vs30} m/s está fuera del intervalo de {soil} (Tabla 3).",
@@ -156,6 +156,11 @@ const messages: Translations = {
   "loads.pe.seismic.note.orthogonal": "El artículo 33.3 combina el 100 % de una dirección con el 30 % de la otra: armá esas combinaciones aparte.",
   "loads.pe.seismic.note.modalIgnored": "No se usa el análisis modal pedido: este plan aplica el análisis estático (artículos 33 a 37).",
   "loads.pe.seismic.note.notCovered": "No se generan las irregularidades (Tablas 11 a 13), la fuerza vertical (artículo 38), el control de derivas (artículo 51) ni la redundancia (artículo 53): verificalos aparte.",
+  "loads.pe.seismic.department": "Departamento",
+  "loads.pe.seismic.province": "Provincia",
+  "loads.pe.seismic.district": "Distrito (Anexo II)",
+  "loads.pe.seismic.blocked.district": "{district} no está en el Anexo II.",
+  "loads.pe.seismic.derivation.district": "{district}, {province}, {department} (Anexo II): zona {zone}.",
 };
 
 export default messages;

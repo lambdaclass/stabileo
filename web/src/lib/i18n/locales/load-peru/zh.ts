@@ -129,7 +129,7 @@ const messages: Translations = {
   "loads.pe.seismic.system.rcWalls": "钢筋混凝土：结构墙",
   "loads.pe.seismic.system.rcEmdl": "钢筋混凝土：有限延性墙（EMDL）",
   "loads.pe.seismic.system.masonry": "配筋或约束砌体",
-  "loads.pe.seismic.blocked.zone": "请选择该区的地震分区（附录 II）。",
+  "loads.pe.seismic.blocked.zone": "请选择区或地震分区（附录 II）。",
   "loads.pe.seismic.blocked.siteStudy": "4 区的 S4 土需要场地反应分析（表 4）。",
   "loads.pe.seismic.blocked.vs30Positive": "V̄s30 必须大于零。",
   "loads.pe.seismic.blocked.vs30Range": "V̄s30 = {vs30} m/s 超出 {soil} 的区间（表 3）。",
@@ -156,6 +156,11 @@ const messages: Translations = {
   "loads.pe.seismic.note.orthogonal": "第 33.3 条将一个方向的 100 % 与另一方向的 30 % 组合：请另行建立这些组合。",
   "loads.pe.seismic.note.modalIgnored": "未使用所请求的模态分析：本方案采用静力分析（第 33 至 37 条）。",
   "loads.pe.seismic.note.notCovered": "不生成不规则性（表 11 至表 13）、竖向地震力（第 38 条）、层间位移验算（第 51 条）和冗余度（第 53 条）：请另行验算。",
+  "loads.pe.seismic.department": "大区",
+  "loads.pe.seismic.province": "省",
+  "loads.pe.seismic.district": "区（附录 II）",
+  "loads.pe.seismic.blocked.district": "{district} 不在附录 II 中。",
+  "loads.pe.seismic.derivation.district": "{district}，{province}，{department}（附录 II）：{zone} 区。",
 };
 
 export default messages;

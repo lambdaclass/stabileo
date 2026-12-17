@@ -129,7 +129,7 @@ const messages: Translations = {
   "loads.pe.seismic.system.rcWalls": "鉄筋コンクリート：構造壁",
   "loads.pe.seismic.system.rcEmdl": "鉄筋コンクリート：靭性限定壁（EMDL）",
   "loads.pe.seismic.system.masonry": "補強組積造または枠組組積造",
-  "loads.pe.seismic.blocked.zone": "地区の地震区域を選んでください（附属書 II）。",
+  "loads.pe.seismic.blocked.zone": "地区または地震区域を選んでください（附属書 II）。",
   "loads.pe.seismic.blocked.siteStudy": "区域 4 の S4 地盤には敷地応答解析が必要です（表 4）。",
   "loads.pe.seismic.blocked.vs30Positive": "V̄s30 は 0 より大きくしてください。",
   "loads.pe.seismic.blocked.vs30Range": "V̄s30 = {vs30} m/s は {soil} の区間外です（表 3）。",
@@ -156,6 +156,11 @@ const messages: Translations = {
   "loads.pe.seismic.note.orthogonal": "第 33.3 条は一方向の 100 % と他方向の 30 % を組み合わせます。これらの組合せは別途作成してください。",
   "loads.pe.seismic.note.modalIgnored": "要求されたモーダル解析は使いません。このプランは静的解析を適用します（第 33〜37 条）。",
   "loads.pe.seismic.note.notCovered": "不整形性（表 11〜13）、鉛直力（第 38 条）、層間変形の確認（第 51 条）、冗長性（第 53 条）は生成されません。別途確認してください。",
+  "loads.pe.seismic.department": "県",
+  "loads.pe.seismic.province": "郡",
+  "loads.pe.seismic.district": "地区（附属書 II）",
+  "loads.pe.seismic.blocked.district": "{district} は附属書 II にありません。",
+  "loads.pe.seismic.derivation.district": "{district}、{province}、{department}（附属書 II）：区域 {zone}。",
 };
 
 export default messages;

@@ -129,7 +129,7 @@ const messages: Translations = {
   "loads.pe.seismic.system.rcWalls": "Calcestruzzo armato: pareti strutturali",
   "loads.pe.seismic.system.rcEmdl": "Calcestruzzo armato: pareti a duttilità limitata (EMDL)",
   "loads.pe.seismic.system.masonry": "Muratura armata o confinata",
-  "loads.pe.seismic.blocked.zone": "Scegli la zona sismica del distretto (Allegato II).",
+  "loads.pe.seismic.blocked.zone": "Scegli il distretto o la zona sismica (Allegato II).",
   "loads.pe.seismic.blocked.siteStudy": "Il terreno S4 in zona 4 richiede un'analisi di risposta sismica locale (Tabella 4).",
   "loads.pe.seismic.blocked.vs30Positive": "V̄s30 deve essere maggiore di zero.",
   "loads.pe.seismic.blocked.vs30Range": "V̄s30 = {vs30} m/s è fuori dall'intervallo di {soil} (Tabella 3).",
@@ -156,6 +156,11 @@ const messages: Translations = {
   "loads.pe.seismic.note.orthogonal": "L'articolo 33.3 combina il 100 % di una direzione con il 30 % dell'altra: costruisci queste combinazioni a parte.",
   "loads.pe.seismic.note.modalIgnored": "L'analisi modale richiesta non viene usata: questo piano applica l'analisi statica (articoli da 33 a 37).",
   "loads.pe.seismic.note.notCovered": "Non si generano le irregolarità (Tabelle da 11 a 13), la forza verticale (articolo 38), la verifica degli spostamenti di interpiano (articolo 51) né la ridondanza (articolo 53): verificali a parte.",
+  "loads.pe.seismic.department": "Dipartimento",
+  "loads.pe.seismic.province": "Provincia",
+  "loads.pe.seismic.district": "Distretto (Allegato II)",
+  "loads.pe.seismic.blocked.district": "{district} non è nell'Allegato II.",
+  "loads.pe.seismic.derivation.district": "{district}, {province}, {department} (Allegato II): zona {zone}.",
 };
 
 export default messages;

@@ -7,6 +7,7 @@ import { BASIC_SPEEDS } from '../../../lib/codes/india/inputs';
 import { cityOf } from '../../../lib/codes/india/is-wind';
 import { ZONE_FACTOR as IS_ZONE_FACTOR, townZone } from '../../../lib/codes/india/is-spectrum';
 import { ZONE_Z as PE_ZONE_Z } from '../../../lib/codes/peru/e030-spectrum';
+import { district as peDistrict } from '../../../lib/codes/peru/e030-districts';
 
 /**
  * The one value the load dialog's section list shows beside wind and seismic for a code with its
@@ -37,6 +38,7 @@ const SEISMIC: readonly Reading[] = [
   { symbol: 'Aa', field: 'municipality', kind: 'plain', read: (rec) => municipality(rec.municipality as string | undefined)?.aa },
   { symbol: 'Z', field: 'zone', kind: 'plain', read: (rec) => (typeof rec.region !== 'string' || !Object.hasOwn(ZONE_Z, String(rec.zone)) ? undefined : rec.zone === 'VI' && typeof rec.zVI === 'number' && rec.zVI > ZONE_Z.VI ? rec.zVI : ZONE_Z[rec.zone as keyof typeof ZONE_Z]) },
   { symbol: 'Z', field: 'town', kind: 'plain', read: (rec) => { const z = townZone(typeof rec.town === 'string' ? rec.town : undefined); return z && IS_ZONE_FACTOR[z]; } },
+  { symbol: 'Z', field: 'district', kind: 'plain', read: (rec) => { const d = peDistrict(rec.district as string | undefined); return d && PE_ZONE_Z[d.zone]; } },
   { symbol: 'Z', field: 'zone', kind: 'plain', read: (rec) => (rec.region === undefined && typeof rec.zone === 'number' && Object.hasOwn(PE_ZONE_Z, String(rec.zone)) ? PE_ZONE_Z[rec.zone as keyof typeof PE_ZONE_Z] : undefined) },
   { symbol: 'Z', field: 'seismicZone', kind: 'plain', read: (rec) => (Object.hasOwn(IS_ZONE_FACTOR, String(rec.seismicZone)) ? IS_ZONE_FACTOR[rec.seismicZone as keyof typeof IS_ZONE_FACTOR] : undefined) },
 ];

@@ -129,7 +129,7 @@ const messages: Translations = {
   "loads.pe.seismic.system.rcWalls": "Bê tông cốt thép: vách kết cấu",
   "loads.pe.seismic.system.rcEmdl": "Bê tông cốt thép: vách dẻo hạn chế (EMDL)",
   "loads.pe.seismic.system.masonry": "Khối xây có cốt thép hoặc có khung bao",
-  "loads.pe.seismic.blocked.zone": "Chọn vùng động đất của huyện (phụ lục II).",
+  "loads.pe.seismic.blocked.zone": "Chọn huyện hoặc vùng động đất (phụ lục II).",
   "loads.pe.seismic.blocked.siteStudy": "Đất S4 ở vùng 4 cần phân tích phản ứng địa điểm (bảng 4).",
   "loads.pe.seismic.blocked.vs30Positive": "V̄s30 phải lớn hơn không.",
   "loads.pe.seismic.blocked.vs30Range": "V̄s30 = {vs30} m/s nằm ngoài khoảng của {soil} (bảng 3).",
@@ -156,6 +156,11 @@ const messages: Translations = {
   "loads.pe.seismic.note.orthogonal": "Điều 33.3 tổ hợp 100 % một phương với 30 % phương kia: hãy lập các tổ hợp này riêng.",
   "loads.pe.seismic.note.modalIgnored": "Không dùng phân tích dao động đã yêu cầu: phương án này áp dụng phân tích tĩnh (điều 33 đến 37).",
   "loads.pe.seismic.note.notCovered": "Không tạo các bất thường (bảng 11 đến 13), lực thẳng đứng (điều 38), kiểm tra chuyển vị lệch tầng (điều 51) và tính dư (điều 53): kiểm tra riêng.",
+  "loads.pe.seismic.department": "Vùng",
+  "loads.pe.seismic.province": "Tỉnh",
+  "loads.pe.seismic.district": "Huyện (phụ lục II)",
+  "loads.pe.seismic.blocked.district": "{district} không có trong phụ lục II.",
+  "loads.pe.seismic.derivation.district": "{district}, {province}, {department} (phụ lục II): vùng {zone}.",
 };
 
 export default messages;

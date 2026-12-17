@@ -361,7 +361,10 @@ if (BUILD_FEATURES.proPlatesUnified) {
       await alSection(page, 'seismic');
       await page.getByTestId('al-enable-seismic').check();
       await expect(page.getByTestId('pe-seismic-missing')).toBeVisible();
-      await page.getByTestId('pe-zone').selectOption('4');
+      await page.getByTestId('pe-department').selectOption('LIMA');
+      await page.getByTestId('pe-province').selectOption('LIMA');
+      await page.getByTestId('pe-district').selectOption('LIMA/LIMA/MIRAFLORES');
+      await expect(page.getByTestId('pe-zone'), 'Annex II').toHaveValue('4');
       await page.getByTestId('pe-soil').selectOption('S2');
       await expect(page.getByTestId('pe-seismic-preview'), 'Table 4 without V̄s30: the larger S of S2').toContainText('S = 1.10');
       await expect(page.getByTestId('al-nav-seismic')).toContainText('Z 0.45');

@@ -6,6 +6,7 @@ import { invalidField } from '../families/code-input-guard';
 import { CATEGORIES, PE_ADAPTER, SEISMIC_DEFAULTS, SOILS, ZONES, categoryOf, codeInput, type Category, type PeBasisInput, type PeSeismicInput, type PeriodStructure } from './inputs';
 import { peStorage } from './e020-loads';
 import { E030 } from './refs';
+import { district } from './e030-districts';
 import {
   CT, MIN_C_OVER_R, USE_FACTOR, ZONE_Z, distributionK, findSystem, site, staticAllowed, staticC, storeyForces, systemRefusal, type SystemRow,
 } from './e030-spectrum';
@@ -45,8 +46,10 @@ export function planPeSeismic(input: LoadPlanInput, levels: LevelMass[], sink: P
   if (invalid) { sink.blockedKeys.push(invalid); return out; }
   const dirs = given.directions ?? input.seismic.directions;
   if (!dirs.x && !dirs.y) return block('loads.tr.noDirection');
-  if (given.zone === undefined) return block('loads.pe.seismic.blocked.zone');
-  const zone = given.zone;
+  const place = district(given.district);
+  if (given.district !== undefined && !place) return block('loads.pe.seismic.blocked.district', { district: String(given.district) });
+  const zone = place?.zone ?? given.zone;
+  if (zone === undefined) return block('loads.pe.seismic.blocked.zone');
   const soil = given.soil ?? SEISMIC_DEFAULTS.soil;
   if (soil === 'S4' && zone === 4) return block('loads.pe.seismic.blocked.siteStudy');
   if (given.vs30 !== undefined && !(given.vs30 > 0)) return block('loads.pe.seismic.blocked.vs30Positive');
@@ -66,6 +69,8 @@ export function planPeSeismic(input: LoadPlanInput, levels: LevelMass[], sink: P
     E030('Tabla Nº 1', 'factores de zona'), E030('Tabla Nº 4', 'factor de suelo'), E030('Tabla Nº 5', 'períodos TP y TL'),
     E030('Tabla Nº 7', 'categoría y factor de uso'), E030('Tabla Nº 10', 'coeficiente básico de reducción R0'), E030('Artículo 26', 'R = R0 Ia Ip'),
   );
+  if (place) sink.derivation.push(msg('loads.pe.seismic.derivation.district', { district: place.district, province: place.province, department: place.department, zone }));
+  sink.refs.push(E030('Anexo II', 'zonificación sísmica'));
   sink.derivation.push(msg('loads.pe.seismic.derivation.zone', { zone, z, category, u }));
   sink.derivation.push(msg(st.interpolated ? 'loads.pe.seismic.derivation.siteVs30' : 'loads.pe.seismic.derivation.site', {
     soil, vs30: round(given.vs30 ?? 0, 0), s: round(st.s, 3), tp: round(st.tp, 3), tl: round(st.tl, 3),

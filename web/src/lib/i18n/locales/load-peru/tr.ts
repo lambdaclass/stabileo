@@ -129,7 +129,7 @@ const messages: Translations = {
   "loads.pe.seismic.system.rcWalls": "Betonarme: perdeler",
   "loads.pe.seismic.system.rcEmdl": "Betonarme: sınırlı süneklikli perdeler (EMDL)",
   "loads.pe.seismic.system.masonry": "Donatılı veya kuşatılmış yığma",
-  "loads.pe.seismic.blocked.zone": "İlçenin deprem bölgesini seçin (Ek II).",
+  "loads.pe.seismic.blocked.zone": "İlçeyi veya deprem bölgesini seçin (Ek II).",
   "loads.pe.seismic.blocked.siteStudy": "4. bölgede S4 zemini sahaya özel davranış analizi gerektirir (Tablo 4).",
   "loads.pe.seismic.blocked.vs30Positive": "V̄s30 sıfırdan büyük olmalıdır.",
   "loads.pe.seismic.blocked.vs30Range": "V̄s30 = {vs30} m/s, {soil} aralığının dışında (Tablo 3).",
@@ -156,6 +156,11 @@ const messages: Translations = {
   "loads.pe.seismic.note.orthogonal": "Madde 33.3, bir doğrultunun %100'ünü diğerinin %30'uyla birleştirir: bu kombinasyonları ayrıca kurun.",
   "loads.pe.seismic.note.modalIgnored": "İstenen modal analiz kullanılmaz: bu plan statik analizi uygular (Madde 33–37).",
   "loads.pe.seismic.note.notCovered": "Düzensizlikler (Tablo 11–13), düşey kuvvet (Madde 38), kat ötelemesi kontrolü (Madde 51) ve hiperstatiklik (Madde 53) üretilmez: ayrıca kontrol edin.",
+  "loads.pe.seismic.department": "Departman",
+  "loads.pe.seismic.province": "Eyalet",
+  "loads.pe.seismic.district": "İlçe (Ek II)",
+  "loads.pe.seismic.blocked.district": "{district} Ek II'de yok.",
+  "loads.pe.seismic.derivation.district": "{district}, {province}, {department} (Ek II): bölge {zone}.",
 };
 
 export default messages;

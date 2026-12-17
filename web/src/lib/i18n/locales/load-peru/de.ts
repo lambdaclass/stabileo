@@ -129,7 +129,7 @@ const messages: Translations = {
   "loads.pe.seismic.system.rcWalls": "Stahlbeton: tragende Wände",
   "loads.pe.seismic.system.rcEmdl": "Stahlbeton: Wände begrenzter Duktilität (EMDL)",
   "loads.pe.seismic.system.masonry": "Bewehrtes oder eingefasstes Mauerwerk",
-  "loads.pe.seismic.blocked.zone": "Die Erdbebenzone des Bezirks wählen (Anhang II).",
+  "loads.pe.seismic.blocked.zone": "Den Bezirk oder die Erdbebenzone wählen (Anhang II).",
   "loads.pe.seismic.blocked.siteStudy": "Boden S4 in Zone 4 verlangt eine standortspezifische Antwortanalyse (Tabelle 4).",
   "loads.pe.seismic.blocked.vs30Positive": "V̄s30 muss größer als null sein.",
   "loads.pe.seismic.blocked.vs30Range": "V̄s30 = {vs30} m/s liegt außerhalb des Intervalls von {soil} (Tabelle 3).",
@@ -156,6 +156,11 @@ const messages: Translations = {
   "loads.pe.seismic.note.orthogonal": "Artikel 33.3 kombiniert 100 % einer Richtung mit 30 % der anderen: diese Kombinationen gesondert aufstellen.",
   "loads.pe.seismic.note.modalIgnored": "Die angeforderte Modalanalyse wird nicht verwendet: dieser Plan wendet die statische Berechnung an (Artikel 33 bis 37).",
   "loads.pe.seismic.note.notCovered": "Unregelmäßigkeiten (Tabellen 11 bis 13), die vertikale Kraft (Artikel 38), der Nachweis der Stockwerksverschiebung (Artikel 51) und die Redundanz (Artikel 53) werden nicht erzeugt: gesondert nachweisen.",
+  "loads.pe.seismic.department": "Departamento",
+  "loads.pe.seismic.province": "Provinz",
+  "loads.pe.seismic.district": "Bezirk (Anhang II)",
+  "loads.pe.seismic.blocked.district": "{district} steht nicht in Anhang II.",
+  "loads.pe.seismic.derivation.district": "{district}, {province}, {department} (Anhang II): Zone {zone}.",
 };
 
 export default messages;

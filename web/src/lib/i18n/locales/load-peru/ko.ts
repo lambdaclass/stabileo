@@ -129,7 +129,7 @@ const messages: Translations = {
   "loads.pe.seismic.system.rcWalls": "철근콘크리트: 구조벽",
   "loads.pe.seismic.system.rcEmdl": "철근콘크리트: 제한연성 벽체 (EMDL)",
   "loads.pe.seismic.system.masonry": "보강 또는 구속 조적",
-  "loads.pe.seismic.blocked.zone": "지구의 지진 구역을 선택하세요 (부속서 II).",
+  "loads.pe.seismic.blocked.zone": "지구 또는 지진 구역을 선택하세요 (부속서 II).",
   "loads.pe.seismic.blocked.siteStudy": "구역 4의 S4 지반은 부지응답해석이 필요합니다 (표 4).",
   "loads.pe.seismic.blocked.vs30Positive": "V̄s30은 0보다 커야 합니다.",
   "loads.pe.seismic.blocked.vs30Range": "V̄s30 = {vs30} m/s는 {soil}의 구간 밖입니다 (표 3).",
@@ -156,6 +156,11 @@ const messages: Translations = {
   "loads.pe.seismic.note.orthogonal": "제33.3조는 한 방향의 100 %와 다른 방향의 30 %를 조합합니다. 이 조합은 별도로 구성하세요.",
   "loads.pe.seismic.note.modalIgnored": "요청한 모드 해석은 사용하지 않습니다. 이 계획은 정적해석을 적용합니다 (제33~37조).",
   "loads.pe.seismic.note.notCovered": "비정형성 (표 11~13), 수직력 (제38조), 층간변위 검토 (제51조) 및 여용성 (제53조)은 생성되지 않습니다. 별도로 검토하세요.",
+  "loads.pe.seismic.department": "주",
+  "loads.pe.seismic.province": "도",
+  "loads.pe.seismic.district": "지구 (부속서 II)",
+  "loads.pe.seismic.blocked.district": "{district}은(는) 부속서 II에 없습니다.",
+  "loads.pe.seismic.derivation.district": "{district}, {province}, {department} (부속서 II): 구역 {zone}.",
 };
 
 export default messages;

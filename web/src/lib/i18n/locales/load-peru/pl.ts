@@ -129,7 +129,7 @@ const messages: Translations = {
   "loads.pe.seismic.system.rcWalls": "Żelbet: ściany konstrukcyjne",
   "loads.pe.seismic.system.rcEmdl": "Żelbet: ściany o ograniczonej ciągliwości (EMDL)",
   "loads.pe.seismic.system.masonry": "Mur zbrojony lub obramowany",
-  "loads.pe.seismic.blocked.zone": "Wybierz strefę sejsmiczną dystryktu (załącznik II).",
+  "loads.pe.seismic.blocked.zone": "Wybierz dystrykt albo strefę sejsmiczną (załącznik II).",
   "loads.pe.seismic.blocked.siteStudy": "Grunt S4 w strefie 4 wymaga analizy odpowiedzi terenu (tablica 4).",
   "loads.pe.seismic.blocked.vs30Positive": "V̄s30 musi być większe od zera.",
   "loads.pe.seismic.blocked.vs30Range": "V̄s30 = {vs30} m/s leży poza przedziałem {soil} (tablica 3).",
@@ -156,6 +156,11 @@ const messages: Translations = {
   "loads.pe.seismic.note.orthogonal": "Artykuł 33.3 łączy 100 % jednego kierunku z 30 % drugiego: zbuduj te kombinacje osobno.",
   "loads.pe.seismic.note.modalIgnored": "Żądana analiza modalna nie jest używana: ten plan stosuje analizę statyczną (artykuły 33–37).",
   "loads.pe.seismic.note.notCovered": "Nieregularności (tablice 11–13), siła pionowa (artykuł 38), kontrola przemieszczeń międzykondygnacyjnych (artykuł 51) i redundancja (artykuł 53) nie są generowane: sprawdź je osobno.",
+  "loads.pe.seismic.department": "Departament",
+  "loads.pe.seismic.province": "Prowincja",
+  "loads.pe.seismic.district": "Dystrykt (załącznik II)",
+  "loads.pe.seismic.blocked.district": "{district} nie występuje w załączniku II.",
+  "loads.pe.seismic.derivation.district": "{district}, {province}, {department} (załącznik II): strefa {zone}.",
 };
 
 export default messages;

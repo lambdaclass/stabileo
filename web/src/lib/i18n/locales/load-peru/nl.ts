@@ -129,7 +129,7 @@ const messages: Translations = {
   "loads.pe.seismic.system.rcWalls": "Gewapend beton: constructieve wanden",
   "loads.pe.seismic.system.rcEmdl": "Gewapend beton: wanden met beperkte taaiheid (EMDL)",
   "loads.pe.seismic.system.masonry": "Gewapend of omsloten metselwerk",
-  "loads.pe.seismic.blocked.zone": "Kies de aardbevingszone van het district (bijlage II).",
+  "loads.pe.seismic.blocked.zone": "Kies het district of de aardbevingszone (bijlage II).",
   "loads.pe.seismic.blocked.siteStudy": "Bodem S4 in zone 4 vraagt een locatiespecifieke responsanalyse (tabel 4).",
   "loads.pe.seismic.blocked.vs30Positive": "V̄s30 moet groter dan nul zijn.",
   "loads.pe.seismic.blocked.vs30Range": "V̄s30 = {vs30} m/s ligt buiten het interval van {soil} (tabel 3).",
@@ -156,6 +156,11 @@ const messages: Translations = {
   "loads.pe.seismic.note.orthogonal": "Artikel 33.3 combineert 100 % van de ene richting met 30 % van de andere: stel die combinaties apart op.",
   "loads.pe.seismic.note.modalIgnored": "De gevraagde modale analyse wordt niet gebruikt: dit plan past de statische berekening toe (artikelen 33 tot 37).",
   "loads.pe.seismic.note.notCovered": "Onregelmatigheden (tabellen 11 tot 13), de verticale kracht (artikel 38), de controle van de verdiepingsverplaatsing (artikel 51) en de redundantie (artikel 53) worden niet gegenereerd: toets ze apart.",
+  "loads.pe.seismic.department": "Departement",
+  "loads.pe.seismic.province": "Provincie",
+  "loads.pe.seismic.district": "District (bijlage II)",
+  "loads.pe.seismic.blocked.district": "{district} staat niet in bijlage II.",
+  "loads.pe.seismic.derivation.district": "{district}, {province}, {department} (bijlage II): zone {zone}.",
 };
 
 export default messages;

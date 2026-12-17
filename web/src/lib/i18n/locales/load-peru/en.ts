@@ -129,7 +129,7 @@ const messages: Translations = {
   "loads.pe.seismic.system.rcWalls": "Concrete structural walls",
   "loads.pe.seismic.system.rcEmdl": "Concrete walls of limited ductility (EMDL)",
   "loads.pe.seismic.system.masonry": "Confined or reinforced masonry",
-  "loads.pe.seismic.blocked.zone": "Choose the seismic zone of the district (Annex II).",
+  "loads.pe.seismic.blocked.zone": "Choose the district or the seismic zone (Annex II).",
   "loads.pe.seismic.blocked.siteStudy": "Soil S4 in zone 4 asks for a site response analysis (Table 4).",
   "loads.pe.seismic.blocked.vs30Positive": "V̄s30 must be greater than zero.",
   "loads.pe.seismic.blocked.vs30Range": "V̄s30 = {vs30} m/s is outside the interval of {soil} (Table 3).",
@@ -156,6 +156,11 @@ const messages: Translations = {
   "loads.pe.seismic.note.orthogonal": "Article 33.3 combines 100 % of one direction with 30 % of the other: build those combinations separately.",
   "loads.pe.seismic.note.modalIgnored": "The requested modal analysis is not used: this plan applies the static analysis (Articles 33 to 37).",
   "loads.pe.seismic.note.notCovered": "Irregularities (Tables 11 to 13), the vertical force (Article 38), the drift check (Article 51) and redundancy (Article 53) are not generated: check them separately.",
+  "loads.pe.seismic.department": "Department",
+  "loads.pe.seismic.province": "Province",
+  "loads.pe.seismic.district": "District (Annex II)",
+  "loads.pe.seismic.blocked.district": "{district} is not in Annex II.",
+  "loads.pe.seismic.derivation.district": "{district}, {province}, {department} (Annex II): zone {zone}.",
 };
 
 export default messages;
