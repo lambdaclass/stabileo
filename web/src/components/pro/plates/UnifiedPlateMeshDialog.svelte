@@ -1,7 +1,6 @@
 <script lang="ts">
   import PlateMeshSettings from './PlateMeshSettings.svelte';
   import { createPlateMeshPreview } from './plate-mesh-preview.svelte';
-  import Hint from '../Hint.svelte';
   import { uiStore } from '../../../lib/store';
   import { t, tp } from '../../../lib/i18n';
   import { plateRemeshMessage } from '../../../lib/engine/plate-analysis-refusal';
@@ -124,7 +123,7 @@
         </tbody>
       </table>
       <p class="pmd-hint">{tp('plates.planTotalOnly', { cells: preview.cells, size: totalSize })}</p>
-      {#if preview.accepted.some((p) => (p.quality?.poor ?? 0) > 0)}<Hint text={tp('plates.qualityHint', { angle: POOR_MIN_ANGLE })} />{/if}
+      {#if preview.accepted.some((p) => (p.quality?.poor ?? 0) > 0)}<p class="pmd-hint">{tp('plates.qualityHint', { angle: POOR_MIN_ANGLE })}</p>{/if}
       {#if drawing}
         <svg class="pmd-svg" viewBox="0 0 {W} {H}" width={W} height={H} role="img" aria-label={t('plates.drawingLabel')} data-testid="plate-mesh-drawing">
           {#each drawing.cells as pts, i (i)}<polygon points={pts} />{/each}

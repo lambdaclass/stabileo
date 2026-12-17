@@ -206,7 +206,7 @@
       if (typeof p.l0 === 'number') { params.l0 = p.l0; invalid.l0 = !inRange(p.l0, LIMITS.l0); }
       if (typeof p.e === 'number') { params.e = p.e; invalid.e = !inRange(p.e, LIMITS.e); }
       if (typeof p.gc === 'number') { params.gc = p.gc; invalid.gc = !inRange(p.gc, LIMITS.gc); }
-      if (typeof p.mesh === 'string' && p.mesh in MESHES) params.meshKey = p.mesh as Params['meshKey'];
+      if (typeof p.mesh === 'string' && Object.hasOwn(MESHES, p.mesh)) params.meshKey = p.mesh as Params['meshKey'];
       if (typeof p.history === 'boolean') params.history = p.history;
       if (p.reset) reset();
       if (p.run) start(false);

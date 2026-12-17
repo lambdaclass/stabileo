@@ -21,7 +21,7 @@ describe('the world section catalogues', () => {
     const count = (f: ProfileFamily) => PROFILE_FAMILIES[f].length;
     expect([count('IPEA'), count('IPEAA'), count('IPEO'), count('IPEV'), count('HEAA'), count('HEC'), count('HE')]).toEqual([18, 9, 13, 5, 24, 12, 16]);
     expect([count('HL'), count('HD'), count('HPE'), count('UBP'), count('UPE')]).toEqual([33, 42, 31, 17, 14]);
-    expect([EN.EN_IPE_DEEP.length, EN.EN_HEA_DEEP.length, EN.EN_HEB_DEEP.length, EN.EN_UPN_EXTRA.length]).toEqual([5, 5, 5, 6]);
+    expect([EN.EN_IPE_DEEP.length, EN.EN_HEA_DEEP.length, EN.EN_HEB_DEEP.length, EN.EN_UPN_EXTRA.length]).toEqual([5, 5, 5, 11]);
     expect([count('AUUB'), count('AUUC'), count('AUTFB'), count('AUPFC'), count('AUEA'), count('AUUA'), count('AUWB'), count('AUWC')]).toEqual([28, 13, 2, 10, 46, 19, 22, 18]);
     expect([count('AUCHS'), count('AUSHS'), count('AURHS')]).toEqual([73, 81, 85]);
     expect([count('HFCHS'), count('HFSHS'), count('HFRHS'), count('CFCHS'), count('CFSHS'), count('CFRHS')]).toEqual([97, 123, 161, 101, 96, 137]);

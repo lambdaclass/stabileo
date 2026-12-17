@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Hint from '../Hint.svelte';
+  import InfoTip from '../../InfoTip.svelte';
   /**
    * Specifications › Members › Variable section: a section at end J beside the member's own at end
    * I, and the transition between them as geometry (`section/variable.ts`). The solve cuts the
@@ -52,7 +52,7 @@
 </script>
 
 <label class="pk-row"><input type="checkbox" checked={!!on} indeterminate={on === undefined}
-  disabled={!frames} onchange={(e) => toggle(e.currentTarget.checked)} data-testid="spec-variable" /> {t('spec.variable.toggle')}</label>
+  disabled={!frames} onchange={(e) => toggle(e.currentTarget.checked)} data-testid="spec-variable" /> {t('spec.variable.toggle')}{#if on && frames}<InfoTip text={t('spec.variable.hint')} />{/if}</label>
 {#if !frames}
   <p class="pk-hint">{t('spec.variable.framesOnly')}</p>
 {:else if on}
@@ -80,9 +80,6 @@
       </tbody>
     </table>
   {/if}
-  <Hint text={t('spec.variable.hint')} />
-{:else}
-  <p class="pk-hint">{t('spec.variable.offHint')}</p>
 {/if}
 
 <style>

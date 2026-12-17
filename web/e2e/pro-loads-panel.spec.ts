@@ -1,4 +1,4 @@
-import { test, expect, loadModel } from './fixtures';
+import { test, expect, loadModel, detailedLoadCard } from './fixtures';
 
 /*
  * The Loads tab's cases and combinations: a new case is a type and an optional name, the eye
@@ -42,6 +42,7 @@ test.describe('@smoke PRO loads panel', () => {
     await expect(page.getByTestId('sw-row')).toHaveCount(1);
     await expect(page.getByTestId('sw-row')).toContainText('The whole model');
     await page.getByTestId('write-load').click();
+    await detailedLoadCard(page);
     await expect(page.getByTestId('wl-kind').locator('optgroup[label="General"] option[value="selfWeight"]')).toHaveCount(1);
   });
 

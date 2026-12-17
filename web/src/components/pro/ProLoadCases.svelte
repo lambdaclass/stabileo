@@ -1,6 +1,6 @@
 <script lang="ts">
+  import InfoTip from '../InfoTip.svelte';
   import { caseNameShown } from '../../lib/axes/case-names';
-  import Hint from './Hint.svelte';
   /**
    * The load cases: which ones show in the model, the self-weight, the table of cases, and the
    * form that makes a new one.
@@ -170,7 +170,7 @@
 </div>
 
 <table class="lc-table">
-  <thead><tr><th></th><th>{t('pro.lcType')}</th><th>{t('pro.lcName')}</th><th>{t('pro.lcLoads')}</th><th title={t('autoLoad.defineFromCode')}>§</th><th></th><th></th><th></th><th></th></tr></thead>
+  <thead><tr><th></th><th>{t('pro.lcType')}</th><th>{t('pro.lcName')}</th><th>{t('pro.lcLoads')}</th><th title={t('autoLoad.defineFromCode')}>§</th><th></th><th></th><th></th><th class="lc-th-info"><InfoTip text={t('pro.lcTableHint')} /></th></tr></thead>
   <tbody>
     {#each loadCases as lc (lc.id)}
       {@const count = loads.filter((l) => (l.data.caseId ?? 1) === lc.id).length}
@@ -225,11 +225,9 @@
     {/each}
   </tbody>
 </table>
-<Hint text={t('pro.lcTableHint')} />
 
 <details class="lc-notional" data-testid="lc-notional">
-  <summary>{t('caseDetails.notionalCases')}</summary>
-  <Hint text={t('caseDetails.notionalCasesHint')} />
+  <summary>{t('caseDetails.notionalCases')}<InfoTip text={t('caseDetails.notionalCasesHint')} /></summary>
   <div class="lc-not-row">
     {#each loadCases.filter((c) => !c.notional) as c (c.id)}
       <label><input type="checkbox" checked={notSources.includes(c.id)} onchange={(e) => (notSources = e.currentTarget.checked ? [...notSources, c.id] : notSources.filter((x) => x !== c.id))} data-testid="lc-not-src-{c.id}" /> {c.type ? `${c.type} · ` : ''}{caseNameShown(c)}</label>
