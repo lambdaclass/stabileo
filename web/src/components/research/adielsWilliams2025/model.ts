@@ -92,12 +92,18 @@ export function memberLengths(positions: ArrayLike<number>, pairs: ArrayLike<num
   return out;
 }
 
+// A class, not a literal: the viewer's props are $state, which wraps every plain object it is
+// given in a new proxy, so a literal range would recolour all members on every frame.
+class Range {
+  constructor(readonly min: number, readonly max: number) {}
+}
+
 export type ViewerField = {
-  cells: number[];
+  cells: Int32Array;
   cellSize: 2 | 4;
-  values: number[];
+  values: Float64Array;
   perCell: boolean;
-  range: { min: number; max: number };
+  range: Range;
   colourMap: 'shell' | 'sequential' | 'diverging';
   hideCell: ((c: number) => boolean) | null;
   geometryOnly?: boolean;
@@ -108,12 +114,22 @@ function quantile(values: ArrayLike<number>, q: number): number {
   return sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))] : 0;
 }
 
-const lineCells = new WeakMap<Topology, number[]>();
-function linesOf(topology: Topology): number[] {
+const lineCells = new WeakMap<Topology, Int32Array>();
+function linesOf(topology: Topology): Int32Array {
   let cells = lineCells.get(topology);
   if (!cells) {
-    cells = [...topology.springs, ...topology.cables];
+    cells = Int32Array.from([...topology.springs, ...topology.cables]);
     lineCells.set(topology, cells);
+  }
+  return cells;
+}
+
+const quadCells = new WeakMap<Topology, Int32Array>();
+function quadsOf(topology: Topology): Int32Array {
+  let cells = quadCells.get(topology);
+  if (!cells) {
+    cells = Int32Array.from(topology.cells);
+    quadCells.set(topology, cells);
   }
   return cells;
 }
@@ -123,10 +139,9 @@ function netField(topology: Topology): ViewerField {
   const cached = netValues.get(topology);
   if (cached) return cached;
   const springs = topology.springs.length / 2;
-  const values: number[] = [];
-  for (let k = 0; k < springs; k++) values.push(topology.gridLine[k] ? 0.55 : 0.12);
-  for (let k = 0; k < topology.cables.length / 2; k++) values.push(1);
-  const field: ViewerField = { cells: linesOf(topology), cellSize: 2, values, perCell: true, range: { min: 0, max: 1 }, colourMap: 'sequential', hideCell: null, geometryOnly: true };
+  const values = new Float64Array(springs + topology.cables.length / 2).fill(1);
+  for (let k = 0; k < springs; k++) values[k] = topology.gridLine[k] ? 0.55 : 0.12;
+  const field: ViewerField = { cells: linesOf(topology), cellSize: 2, values, perCell: true, range: new Range(0, 1), colourMap: 'sequential', hideCell: null, geometryOnly: true };
   netValues.set(topology, field);
   return field;
 }
@@ -135,9 +150,9 @@ function lineField(topology: Topology, springValues: ArrayLike<number>): ViewerF
   const cables = topology.cables;
   const max = quantile(springValues, 0.98);
   const min = quantile(springValues, 0.02);
-  const values = Array.from(springValues);
-  for (let k = 0; k < cables.length / 2; k++) values.push(max);
-  return { cells: linesOf(topology), cellSize: 2, values, perCell: true, range: { min, max: Math.max(max, min + 1e-9) }, colourMap: 'sequential', hideCell: null };
+  const values = new Float64Array(springValues.length + cables.length / 2).fill(max);
+  values.set(springValues);
+  return { cells: linesOf(topology), cellSize: 2, values, perCell: true, range: new Range(min, Math.max(max, min + 1e-9)), colourMap: 'sequential', hideCell: null };
 }
 
 export function viewerField(field: FieldId, topology: Topology, positions: ArrayLike<number>, fields: Fields | null): ViewerField {
@@ -145,11 +160,11 @@ export function viewerField(field: FieldId, topology: Topology, positions: Array
   if (field === 'tension' || field === 'net' || !fields) return lineField(topology, fields?.springForce ?? memberLengths(positions, topology.springs));
   if (field === 'emg' || field === 'fr' || field === 'stress') {
     const raw = field === 'emg' ? fields.eMinusG : field === 'fr' ? fields.fRatio : fields.minStress;
-    const values = raw.map((v) => (Number.isFinite(v) ? v : 0));
+    const values = Float64Array.from(raw, (v) => (Number.isFinite(v) ? v : 0));
     const interior = fields.interiorCell;
     const scale = field === 'stress' ? Math.max(...values.map(Math.abs), 1e-9) : 0.2;
-    const range = field === 'stress' ? { min: Math.min(0, ...values), max: scale } : { min: -scale, max: scale };
-    return { cells: topology.cells, cellSize: 4, values, perCell: true, range, colourMap: field === 'stress' ? 'sequential' : 'diverging', hideCell: field === 'stress' ? null : (c) => !interior[c] };
+    const range = field === 'stress' ? new Range(Math.min(0, ...values), scale) : new Range(-scale, scale);
+    return { cells: quadsOf(topology), cellSize: 4, values, perCell: true, range, colourMap: field === 'stress' ? 'sequential' : 'diverging', hideCell: field === 'stress' ? null : (c) => !interior[c] };
   }
   const nodal = field === 'h' ? fields.meanCurvature : field === 'twist' ? fields.twist : fields.nodeResidual;
   const values = nodal.map((v) => (v === null || !Number.isFinite(v) ? Number.NaN : v));
@@ -157,13 +172,13 @@ export function viewerField(field: FieldId, topology: Topology, positions: Array
     for (let k = 0; k < 4; k++) if (!Number.isFinite(values[topology.cells[4 * c + k]])) return true;
     return false;
   };
-  const clean = values.map((v) => (Number.isFinite(v) ? v : 0));
+  const clean = Float64Array.from(values, (v) => (Number.isFinite(v) ? v : 0));
   if (field === 'residual') {
     const max = Math.max(...clean, 1e-12);
-    return { cells: topology.cells, cellSize: 4, values: clean, perCell: false, range: { min: 0, max }, colourMap: 'sequential', hideCell: null };
+    return { cells: quadsOf(topology), cellSize: 4, values: clean, perCell: false, range: new Range(0, max), colourMap: 'sequential', hideCell: null };
   }
-  const range = field === 'twist' ? { min: 0, max: 1 } : { min: -0.2, max: 0.2 };
-  return { cells: topology.cells, cellSize: 4, values: clean, perCell: false, range, colourMap: field === 'twist' ? 'sequential' : 'diverging', hideCell: missing };
+  const range = field === 'twist' ? new Range(0, 1) : new Range(-0.2, 0.2);
+  return { cells: quadsOf(topology), cellSize: 4, values: clean, perCell: false, range, colourMap: field === 'twist' ? 'sequential' : 'diverging', hideCell: missing };
 }
 
 type EngineModel = {
