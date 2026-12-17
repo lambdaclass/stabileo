@@ -56,12 +56,26 @@ const flush = async () => { for (let i = 0; i < 10; i++) await Promise.resolve()
 const shownUx = (n: number) => resultsStore.results3D?.displacements.find((d) => d.nodeId === n)?.ux;
 
 describe('Enter and the exports solve through the guarded entry point', () => {
-  it('Enter: an older solve landing after a newer one is discarded', async () => {
+  it('Enter pressed twice on the same model joins the solve running: one solve, its answer shown', async () => {
+    const { n3 } = portal();
+    const only = tagged(n3, 111);
+    const d1 = deferred<AnalysisResults3D>();
+    const solve = vi.spyOn(modelStore, 'solve3DAsync').mockReturnValueOnce(d1.promise as never);
+    runSolve(); await flush();
+    runSolve(); await flush();
+    expect(solve).toHaveBeenCalledTimes(1);
+    d1.resolve(only); await flush();
+    expect(shownUx(n3)).toBe(111);
+  });
+
+  it('Enter: an older solve landing after a newer one on a changed model is discarded', async () => {
     const { n3 } = portal();
     const older = tagged(n3, 111), newer = tagged(n3, 222);
     const d1 = deferred<AnalysisResults3D>(), d2 = deferred<AnalysisResults3D>();
     const solve = vi.spyOn(modelStore, 'solve3DAsync').mockReturnValueOnce(d1.promise as never).mockReturnValueOnce(d2.promise as never);
     runSolve(); await flush();
+    const p = modelStore.nodes.get(n3)!;
+    modelStore.updateNode(n3, p.x, p.y, p.z + 0.001);
     runSolve(); await flush();
     expect(solve).toHaveBeenCalledTimes(2);
     d2.resolve(newer); await flush();
