@@ -28,4 +28,5 @@ export const VIEWER_URI = 'ui://stabileo/viewer.html';
 
 export const MODEL_ARG = { type: 'string', description: 'Model id (m1, m2…). Default: the current model' } as const;
 
-export const r3 = (v: number) => Math.round(v * 1000) / 1000;
+/** Six significant figures: what answers carry, small enough for a context and finer than any engineering use. verify_result compares at full precision. */
+export const sig = (v: number) => (Number.isFinite(v) ? Number(v.toPrecision(6)) : v);

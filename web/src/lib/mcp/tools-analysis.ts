@@ -1,10 +1,14 @@
 /** Analyses and their results: the static solve, member and node results, modal, buckling, P-Delta, the model check and the parametric sweep. */
 import { modelStore } from '../store/model.svelte';
 import { uiStore } from '../store/ui.svelte';
-import { centerlineInput, dynamicInput } from '../store/dynamic-input';
+import { centerlineInput, meshedCenterlineInput, meshedDynamicInput } from '../store/dynamic-input';
 import { solveModal3D, solveBuckling3D, solvePDelta3D } from '../engine/wasm-solver';
-import { caseSolverLoads3D, comboSolverLoads3D } from '../engine/solver-service';
-import { hasCaseDisplacements } from '../engine/case-displacements';
+import { withLoadSource, loadSourceRefusal, type LoadSource } from '../engine/advanced-load-source';
+import { onMembers } from '../engine/eigen-mesh';
+import { eigenDivisionsOf } from '../engine/analysis-settings';
+import { knownIssueResultDisposition } from '../engine/known-issues';
+import { eigenRefusalText } from '../engine/finite-spectrum-warning';
+import { t } from '../i18n';
 import { certifyJobOf } from '../engine/certify-tags';
 import { runCertifyJob } from '../engine/certify-jobs';
 import { amplification } from '../engine/pdelta-amplification';
@@ -17,10 +21,12 @@ import { ToolRefusal, type StoredModel, type Workspace } from './workspace';
 import { caseIdOf, scopeName, scopeOf, type Scope } from './scope';
 import { GENERATOR_KINDS, placeGenerated, type GeneratorKind } from './generators';
 import { dropUntouchedDefaults } from './answers';
-import { MODEL_ARG, r3, type McpTool, type ToolContext, type ToolOutput } from './tool';
+import { MODEL_ARG, sig, type McpTool, type ToolContext, type ToolOutput } from './tool';
 
 /** The engine answers a certify call as `{ certificate }`, beside what it certified. */
 const unwrap = (raw: any) => (raw && typeof raw === 'object' && 'certificate' in raw ? raw.certificate : raw);
+
+const SELF_WEIGHT_ARG = { type: 'boolean', description: 'Include self-weight in the first dead-load case. Default: as the model was last solved (true for a new model)' } as const;
 
 const SCOPE_ARGS = {
   case: { type: ['integer', 'string'], description: 'Load case by id, name or type' },
@@ -75,7 +81,7 @@ const memberResults: McpTool = {
     const missing = want.filter((id) => !found.some((f) => f.elementId === id));
     if (!found.length) throw new ToolRefusal('None of those members is in the model.', 'get_model with part "members" lists them.');
     return {
-      members: found.map((ef) => ({ member: ef.elementId, length_m: r3(ef.length), extremes: memberExtremes(ef), ends: { N_kN: [ef.nStart, ef.nEnd].map(r3), Vy_kN: [ef.vyStart, ef.vyEnd].map(r3), Vz_kN: [ef.vzStart, ef.vzEnd].map(r3), T_kNm: [ef.mxStart, ef.mxEnd].map(r3), My_kNm: [ef.myStart, ef.myEnd].map(r3), Mz_kNm: [ef.mzStart, ef.mzEnd].map(r3) } })),
+      members: found.map((ef) => ({ member: ef.elementId, length_m: sig(ef.length), extremes: memberExtremes(ef), ends: { N_kN: [ef.nStart, ef.nEnd].map(sig), Vy_kN: [ef.vyStart, ef.vyEnd].map(sig), Vz_kN: [ef.vzStart, ef.vzEnd].map(sig), T_kNm: [ef.mxStart, ef.mxEnd].map(sig), My_kNm: [ef.myStart, ef.myEnd].map(sig), Mz_kNm: [ef.mzStart, ef.mzEnd].map(sig) } })),
       ...(missing.length ? { not_in_model: missing } : {}),
     };
   }),
@@ -96,15 +102,15 @@ const nodeResults: McpTool = {
     if (!want.length) throw new ToolRefusal('Give nodes, or supported: true.');
     if (args.supported !== true && want.length > MAX_LIST) throw new ToolRefusal(`At most ${MAX_LIST} nodes a call; ${want.length} were asked for.`);
     const ids = new Set(want);
-    const k = (v: number) => Math.round(v * 1e6) / 1000;
+    const k = (v: number) => sig(v * 1000);
     return {
       displacements: r.displacements.filter((d) => ids.has(d.nodeId)).map((d) => ({ node: d.nodeId, ux_mm: k(d.ux), uy_mm: k(d.uy), uz_mm: k(d.uz), rx_mrad: k(d.rx), ry_mrad: k(d.ry), rz_mrad: k(d.rz) })),
-      reactions: r.reactions.filter((x) => ids.has(x.nodeId)).map((x) => ({ node: x.nodeId, fx_kN: r3(x.fx), fy_kN: r3(x.fy), fz_kN: r3(x.fz), mx_kNm: r3(x.mx), my_kNm: r3(x.my), mz_kNm: r3(x.mz) })),
+      reactions: r.reactions.filter((x) => ids.has(x.nodeId)).map((x) => ({ node: x.nodeId, fx_kN: sig(x.fx), fy_kN: sig(x.fy), fz_kN: sig(x.fz), mx_kNm: sig(x.mx), my_kNm: sig(x.my), mz_kNm: sig(x.mz) })),
     };
   }),
 };
 
-const hz = (omega2: number | null) => (omega2 === null || omega2 < 0 ? null : Math.round((Math.sqrt(omega2) / (2 * Math.PI)) * 1000) / 1000);
+const hz = (omega2: number | null) => (omega2 === null || omega2 < 0 ? null : sig(Math.sqrt(omega2) / (2 * Math.PI)));
 
 /** Where a mode moves its mass: a direction above 1 %, or local (a member or joint on its own). */
 function dominant(m: Record<string, number>): 'x' | 'y' | 'z' | 'local' {
@@ -125,13 +131,16 @@ export async function runModal(m: StoredModel, want: number, massFrom?: Record<s
   const kept = modelStore.model.massSource;
   modelStore.model.massSource = { kind: 'custom', factors };
   let run: ReturnType<typeof modalUntilMass<{ modes: Array<Record<string, any>>; totalMass?: number }>>;
+  let constrained = false;
   try {
-    const { input, densities } = dynamicInput();
-    run = modalUntilMass((n) => solveModal3D(input, densities, n) as { modes: Array<Record<string, any>>; totalMass?: number }, 12, 0.9, 120, ['x', 'y', 'z']);
+    const { input, densities, sub } = meshedDynamicInput();
+    constrained = (input.constraints?.length ?? 0) > 0;
+    run = modalUntilMass((n) => onMembers(solveModal3D(input, densities, n), sub) as { modes: Array<Record<string, any>>; totalMass?: number }, 12, 0.9, 120, ['x', 'y', 'z']);
   } finally {
     modelStore.model.massSource = kept;
   }
-  if (typeof run.result === 'string') throw new ToolRefusal(run.result);
+  if (typeof run.result === 'string') throw new ToolRefusal(eigenRefusalText(errorText(run.result, 'modal failed'), t));
+  refuseKnownIssues(run.result, 'modal');
   const res = run.result;
   const massSource = factors.map((f) => `${modelStore.model.loadCases.find((c) => c.id === f.caseId)?.name ?? f.caseId} × ${f.factor}`);
   const job = certifyJobOf(res);
@@ -143,7 +152,7 @@ export async function runModal(m: StoredModel, want: number, massFrom?: Record<s
       verification = cert.status === 'certified' ? { status: 'certified', complete_modes: cert.completeModes } : { status: 'not_certified', reason: cert.reason };
     } catch (e) { verification = { status: 'not_certified', reason: errorText(e, 'error') }; }
   }
-  const r4 = (v: number | undefined) => Math.round((v ?? 0) * 10000) / 10000;
+  const r4 = (v: number | undefined) => sig(v ?? 0);
   const all = res.modes.map((mode, i) => ({
     mode: i + 1, frequency_hz: r4(mode.frequency), period_s: r4(mode.period), dominant: dominant(mode),
     mass_ratio_x: r4(mode.massRatioX), mass_ratio_y: r4(mode.massRatioY), mass_ratio_z: r4(mode.massRatioZ),
@@ -163,7 +172,9 @@ export async function runModal(m: StoredModel, want: number, massFrom?: Record<s
       model: m.id, revision: m.revision, total_mass_t: r4(res.totalMass), mass_source: ['members by density', ...massSource], modes_computed: all.length,
       local_modes_left_out: all.length - global.length, mass_captured: { x: r4(run.x), y: r4(run.y), z: r4(run.z) }, target_mass_reached: run.reached,
       first_global_mode: first, global_modes: shown, verification,
-      limitation: 'Lumped and consistent masses of the members as the engine builds them; each member is one element unless divided.',
+      eigen_divisions_per_member: eigenDivisionsOf(modelStore.model.analysis),
+      ...(constrained ? { note: 'The model has constraints: mass participation ratios are not reliable with them.' } : {}),
+      limitation: 'Each member is cut into the project\'s eigen divisions, as the app\'s modal analysis does.',
     },
     view,
   };
@@ -189,38 +200,55 @@ const modal: McpTool = {
   },
 };
 
-/** The analysis input with only the loads of one case or combination, factored as the app factors a combination it cannot superpose. */
-export function loadedInput(m: StoredModel, scope: Scope, opts: { caseDisplacements?: boolean } = {}): SolverInput3D {
-  uiStore.includeSelfWeight = m.selfWeight;
-  const base = centerlineInput(opts);
-  const leftHand = uiStore.axisConvention3D === 'leftHand';
-  const model = { ...(modelStore.model as object), nodes: modelStore.nodes, elements: modelStore.elements, materials: modelStore.materials, sections: modelStore.sections, supports: modelStore.supports, loads: modelStore.loads } as never;
-  const caseLoads = caseSolverLoads3D(model, modelStore.model.loadCases, m.selfWeight, leftHand, base);
-  let loads;
-  if (scope.kind === 'case') loads = caseLoads.get(scope.id) ?? [];
-  else {
-    const combo = modelStore.combinations.find((c) => c.id === scope.id);
-    if (!combo) throw new ToolRefusal(`No combination ${scope.id}.`);
-    loads = comboSolverLoads3D(combo, caseLoads);
-  }
-  if (!loads.length) throw new ToolRefusal(`${scopeName(scope)} carries no load: there is nothing to analyse.`);
-  return { ...base, loads };
+const sourceOf = (scope: Scope): LoadSource => (scope.kind === 'case' ? `case:${scope.id}` : `combo:${scope.id}`);
+
+/** The input of the app's advanced analyses with the loads of one case or combination, as its Load source picks them; refused as the app refuses. */
+function sourced(m: StoredModel, scope: Scope, input: SolverInput3D): SolverInput3D {
+  const model = modelStore.model as never;
+  const refusal = loadSourceRefusal(model, sourceOf(scope));
+  if (refusal) throw new ToolRefusal(`${scopeName(scope)}: ${t(refusal)}`);
+  const out = withLoadSource(model, input, sourceOf(scope), m.selfWeight, uiStore.axisConvention3D === 'leftHand');
+  if (!out.loads.length) throw new ToolRefusal(`${scopeName(scope)} carries no load: there is nothing to analyse.`);
+  return out;
+}
+
+function withLoadSourceMeshed(m: StoredModel, scope: Scope, meshed: ReturnType<typeof meshedCenterlineInput>): SolverInput3D {
+  const model = { ...(modelStore.model as object), ...meshed.sub.model } as never;
+  const refusal = loadSourceRefusal(model, sourceOf(scope));
+  if (refusal) throw new ToolRefusal(`${scopeName(scope)}: ${t(refusal)}`);
+  const out = withLoadSource(model, meshed.input, sourceOf(scope), m.selfWeight, uiStore.axisConvention3D === 'leftHand');
+  if (!out.loads.length) throw new ToolRefusal(`${scopeName(scope)} carries no load: there is nothing to analyse.`);
+  return out;
+}
+
+/** A result the engine flagged as a known issue is refused, as the app refuses it. */
+function refuseKnownIssues(res: unknown, what: string): void {
+  const d = knownIssueResultDisposition(res);
+  if (d.refused) throw new ToolRefusal(`The engine refused this ${what} result: ${d.messages.join(' ')}`);
 }
 
 const STATE_REQUIRED = 'Buckling and second order depend on the loads that act together. Name the load case or the combination (the factored loads of the limit state you check); combinations are made with set_combinations.';
 
 export function runBuckling(m: StoredModel, scope: Scope, n: number): ToolOutput & { data: any } {
-  const res = solveBuckling3D(loadedInput(m, scope), n) as { modes: Array<{ loadFactor: number; displacements: Displacement3D[] }>; certificate?: any };
-  const view = modesView(modelView(m.id, m.name), 'buckling', res.modes.map((mode, i) => ({ n: i + 1, label: `λ = ${r3(mode.loadFactor)}`, value: mode.loadFactor, displacements: mode.displacements })));
+  uiStore.includeSelfWeight = m.selfWeight;
+  const meshed = meshedCenterlineInput();
+  const input = withLoadSourceMeshed(m, scope, meshed);
+  let raw: unknown;
+  try { raw = onMembers(solveBuckling3D(input, n), meshed.sub); } catch (e) { throw new ToolRefusal(eigenRefusalText(errorText(e, 'buckling failed'), t)); }
+  if (typeof raw === 'string') throw new ToolRefusal(eigenRefusalText(raw, t));
+  refuseKnownIssues(raw, 'buckling');
+  const res = raw as { modes: Array<{ loadFactor: number; displacements: Displacement3D[] }>; certificate?: any };
+  const view = modesView(modelView(m.id, m.name), 'buckling', res.modes.map((mode, i) => ({ n: i + 1, label: `λ = ${sig(mode.loadFactor)}`, value: mode.loadFactor, displacements: mode.displacements })));
   const c = res.certificate;
   const verification = !c ? { status: 'not_computed', reason: 'the engine gave no certificate for this buckling result' }
     : c.status === 'certified' ? { status: 'certified', first_factor_lower: c.lambdaLower, first_factor_upper: c.lambdaUpper }
       : { status: 'not_certified', reason: c.reason };
   return {
     data: {
-      model: m.id, revision: m.revision, loads_of: scopeName(scope), load_factors: res.modes.map((mode) => mode.loadFactor), verification,
+      model: m.id, revision: m.revision, loads_of: scopeName(scope), self_weight: m.selfWeight, load_factors: res.modes.map((mode) => mode.loadFactor), verification,
       reading: 'A factor λ means the structure buckles under λ times these loads; below 1 it buckles under them.',
-      limitation: 'Linear (eigenvalue) buckling on the undeformed geometry; each member is one element unless divided, so a member\'s own buckling between nodes is missed.',
+      eigen_divisions_per_member: eigenDivisionsOf(modelStore.model.analysis),
+      limitation: 'Linear (eigenvalue) buckling on the undeformed geometry, each member cut into the project\'s eigen divisions as the app does.',
     },
     view,
   };
@@ -230,20 +258,22 @@ const buckling: McpTool = {
   name: 'buckling',
   title: 'Linear buckling',
   description: `Linear buckling of the whole structure under the loads of one load case or combination, which must be named: the load factors at which it buckles (above 1, it buckles under more than those loads), with the engine's certificate of the first one. ${STATE_REQUIRED} Each member is one element: divide a lone column into 8 to 10 members for its own buckling, or the factor comes out high.`,
-  inputSchema: { type: 'object', properties: { model: MODEL_ARG, ...SCOPE_ARGS, modes: { type: 'integer', description: 'How many modes, 1 to 10. Default 4' } } },
+  inputSchema: { type: 'object', properties: { model: MODEL_ARG, ...SCOPE_ARGS, self_weight: SELF_WEIGHT_ARG, modes: { type: 'integer', description: 'How many modes, 1 to 10. Default 4' } } },
   ui: true,
   annotations: { readOnlyHint: true },
   run: async (args, ws) => {
     const m = ws.use(args.model);
+    if (typeof args.self_weight === 'boolean') m.selfWeight = args.self_weight;
     if (args.case === undefined && args.combination === undefined) throw new ToolRefusal('Which loads? Buckling needs a load case or a combination.', STATE_REQUIRED);
     return runBuckling(m, scopeOf(args, m.selfWeight), Math.min(10, Math.max(1, Math.round(Number(args.modes ?? 4)))));
   },
 };
 
 export async function runPDelta(m: StoredModel, scope: Scope) {
-  if (hasCaseDisplacements(modelStore.loads)) throw new ToolRefusal('This model has imposed support displacements; second order is not offered for it in this version.');
-  const res = solvePDelta3D(loadedInput(m, scope)) as unknown;
+  uiStore.includeSelfWeight = m.selfWeight;
+  const res = solvePDelta3D(sourced(m, scope, centerlineInput())) as unknown;
   if (typeof res === 'string') throw new ToolRefusal(res);
+  refuseKnownIssues(res, 'second-order');
   const r = res as { converged?: boolean; iterations?: number; results?: AnalysisResults3D; linearResults?: AnalysisResults3D; isStable?: boolean | null };
   const amp = r.results ? amplification(r as never) : { b2: Infinity, stable: false };
   const job = certifyJobOf(res);
@@ -257,12 +287,14 @@ export async function runPDelta(m: StoredModel, scope: Scope) {
   const disp = (d: Displacement3D) => Math.hypot(d.ux, d.uy, d.uz);
   const top = r.results?.displacements.length ? r.results.displacements.reduce((a, d) => (disp(d) > disp(a) ? d : a)) : null;
   const topLinear = top && r.linearResults ? r.linearResults.displacements.find((d) => d.nodeId === top.nodeId) : undefined;
+  const mm = (d: Displacement3D) => ({ ux_mm: sig(d.ux * 1000), uy_mm: sig(d.uy * 1000), uz_mm: sig(d.uz * 1000), total_mm: sig(disp(d) * 1000) });
+  const ok = !!r.converged && amp.stable && r.isStable !== false;
   return {
-    model: m.id, revision: m.revision, loads_of: scopeName(scope), converged: !!r.converged, iterations: r.iterations ?? 0,
-    stable: amp.stable && r.isStable !== false, b2: Number.isFinite(amp.b2) ? r3(amp.b2) : null,
-    largest_displacement: top ? { node: top.nodeId, second_order_mm: Math.round(disp(top) * 1e6) / 1000, linear_mm: topLinear ? Math.round(disp(topLinear) * 1e6) / 1000 : null } : null,
+    model: m.id, revision: m.revision, loads_of: scopeName(scope), self_weight: m.selfWeight, converged: !!r.converged, iterations: r.iterations ?? 0,
+    stable: amp.stable && r.isStable !== false, b2: ok && Number.isFinite(amp.b2) ? sig(amp.b2) : null,
+    largest_displacement: ok && top ? { node: top.nodeId, second_order: mm(top), linear: topLinear ? mm(topLinear) : null } : null,
     verification,
-    ...(!r.converged ? { warning: 'The iteration did not converge: these are the last iteration\'s numbers, not a second-order solution. The structure may be unstable under these loads.' } : {}),
+    ...(!amp.stable || r.isStable === false ? { warning: 'No second-order equilibrium under these loads: the structure is unstable at this load level. The displacements are not a second-order solution.' } : !r.converged ? { warning: `The iteration did not converge in ${r.iterations ?? 0} iterations: these are the last iteration\'s numbers, not a second-order solution.` } : {}),
     limitation: 'P-Delta (P-Δ) on the member chords; P-δ within a member is not included unless members are divided.',
   };
 }
@@ -271,10 +303,11 @@ const pdelta: McpTool = {
   name: 'pdelta',
   title: 'Second order (P-Delta)',
   description: `Second-order (P-Delta) analysis under the loads of one load case or combination, which must be named: whether it converges, the sway amplification B2 against the linear solve, the largest displacement first and second order, and the engine's certificate (a proven bound on the fixed point). ${STATE_REQUIRED}`,
-  inputSchema: { type: 'object', properties: { model: MODEL_ARG, ...SCOPE_ARGS } },
+  inputSchema: { type: 'object', properties: { model: MODEL_ARG, ...SCOPE_ARGS, self_weight: SELF_WEIGHT_ARG } },
   annotations: { readOnlyHint: true },
   run: async (args, ws) => {
     const m = ws.use(args.model);
+    if (typeof args.self_weight === 'boolean') m.selfWeight = args.self_weight;
     if (args.case === undefined && args.combination === undefined) throw new ToolRefusal('Which loads? Second order needs a load case or a combination.', STATE_REQUIRED);
     return { data: await runPDelta(m, scopeOf(args, m.selfWeight)) };
   },
