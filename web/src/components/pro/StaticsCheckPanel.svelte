@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../InfoTip.svelte';
   import { downloadResultText } from '../../lib/export/provenance-attach';
   import { plainNumber } from '../../lib/utils/units';
   /**
@@ -59,11 +60,10 @@
   {#if !rows}
     <div class="sc-hint">{t('pro.statics.solveFirst')}</div>
   {:else}
-    <div class="sc-hint">{t('pro.statics.explain')}</div>
     <table class="sc-table">
       <thead>
         <tr>
-          <th>{t('pro.statics.case')}</th>
+          <th>{t('pro.statics.case')}<InfoTip text={`${t('pro.statics.explain')} ${t('pro.statics.selfWeightNote')}`} /></th>
           <th>ΣF {t('pro.statics.applied')} (kN)</th>
           <th>ΣF {t('pro.statics.reactions')} (kN)</th>
           <th>{t('pro.statics.residual')}</th>
@@ -118,7 +118,6 @@
       <!-- Spectral cases and the combinations taking them: responses, not loads to balance (`statics-rows.ts`). -->
       <div class="sc-hint" data-testid="statics-spectral">{tp('pro.statics.spectral', { names: all.spectral.join(', ') })}</div>
     {/if}
-    <div class="sc-hint">{t('pro.statics.selfWeightNote')}</div>
   {/if}
 </div>
 

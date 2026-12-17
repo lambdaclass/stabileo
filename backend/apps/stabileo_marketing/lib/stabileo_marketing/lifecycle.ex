@@ -2,15 +2,12 @@ defmodule StabileoMarketing.Lifecycle do
   @moduledoc """
   Where each account stands on a day, from the days it used the app (`account_active_days`):
 
-    * `active`: it used the app on at least `min_days` of the last `window` days and, when the
-      definition asks for a milestone, had reached it by that day;
+    * `active`: it meets the definition (`StabileoMarketing.ActiveDefinition`);
     * `new`: it signed up less than 7 days before and is not active yet;
     * `never_returned`: it was never seen after the day it signed up;
     * `occasional`: it came back and used the app in the window, short of the definition;
     * `dormant`: it came back after the day it signed up, but not in the window;
     * `untracked`: it does not share usage data, so its days are not kept.
-
-  The definition of active is the caller's: the admin site sends it with each request.
   """
 
   import Ecto.Query
@@ -22,38 +19,8 @@ defmodule StabileoMarketing.Lifecycle do
 
   @categories ~w(new active occasional dormant never_returned untracked)
   @new_days 7
-  @max_min_days 31
-  @max_window 90
-  @default %{min_days: 2, window: 30, require: nil}
 
   def categories, do: @categories
-  def default, do: @default
-
-  @doc "The definition in `min_days`, `window` and `require`; what is absent takes the default."
-  def definition(params) do
-    with {:ok, min_days} <- whole(params["min_days"], @default.min_days, @max_min_days),
-         {:ok, window} <- whole(params["window"], @default.window, @max_window),
-         {:ok, require} <- milestone(params["require"]),
-         true <- min_days <= window do
-      {:ok, %{min_days: min_days, window: window, require: require}}
-    else
-      _ -> {:error, {:validation, %{definition: ["min_days 1 to 31, window 1 to 90 and no shorter, require a milestone or nothing"]}}}
-    end
-  end
-
-  defp whole(value, default, _max) when value in [nil, ""], do: {:ok, default}
-
-  defp whole(value, _default, max) when is_binary(value) or is_integer(value) do
-    case Integer.parse(to_string(value)) do
-      {n, ""} when n >= 1 and n <= max -> {:ok, n}
-      _ -> :error
-    end
-  end
-
-  defp whole(_value, _default, _max), do: :error
-
-  defp milestone(value) when value in [nil, "", "none"], do: {:ok, nil}
-  defp milestone(value), do: if(value in AccountMilestone.kinds(), do: {:ok, value}, else: :error)
 
   @doc """
   Per day of `range`, the accounts that signed up and the ones that were active on it; and how
@@ -63,7 +30,7 @@ defmodule StabileoMarketing.Lifecycle do
   def report(%Date.Range{} = range, definition, members \\ nil) do
     histories = histories(members, range.last)
     signups = histories |> Enum.map(& &1.signup) |> Enum.frequencies()
-    active = Enum.reduce(histories, %{}, &count_active_days(&1, range, definition, &2))
+    active = histories |> Enum.flat_map(&active_runs(&1, definition)) |> per_day(range)
 
     %{
       definition: definition,
@@ -71,7 +38,7 @@ defmodule StabileoMarketing.Lifecycle do
       accounts: length(histories),
       daily:
         Enum.map(range, fn day ->
-          %{date: day, signups: Map.get(signups, day, 0), active: Map.get(active, day, 0)}
+          %{date: day, signups: Map.get(signups, day, 0), active: Map.fetch!(active, day)}
         end),
       categories:
         Map.merge(
@@ -91,52 +58,117 @@ defmodule StabileoMarketing.Lifecycle do
   def category(%{tracked: false}, _definition, _day), do: "untracked"
 
   def category(history, definition, day) do
-    in_window = Enum.count(history.days, &(Date.diff(day, &1) in 0..(definition.window - 1)))
+    number = Date.to_gregorian_days(day)
 
     cond do
-      in_window >= definition.min_days and reached?(history, definition.require, day) -> "active"
-      Date.diff(day, history.signup) < @new_days -> "new"
-      not Enum.any?(history.days, &(Date.compare(&1, history.signup) == :gt)) -> "never_returned"
-      in_window > 0 -> "occasional"
-      true -> "dormant"
+      Enum.any?(active_runs(history, definition), fn {first, last} -> number in first..last//1 end) ->
+        "active"
+
+      Date.diff(day, history.signup) < @new_days ->
+        "new"
+
+      not Enum.any?(history.days, &(Date.compare(&1, history.signup) == :gt)) ->
+        "never_returned"
+
+      Enum.any?(history.days, &(Date.diff(day, &1) in 0..(definition.window - 1))) ->
+        "occasional"
+
+      true ->
+        "dormant"
     end
   end
 
-  defp reached?(_history, nil, _day), do: true
+  # The stretches of days on which the account was active, as {first, last} in gregorian days.
+  defp active_runs(%{tracked: false}, _definition), do: []
 
-  defp reached?(history, kind, day) do
-    case history.milestones[kind] do
-      nil -> false
-      reached -> Date.compare(reached, day) != :gt
-    end
+  defp active_runs(history, %{weeks: nil} = definition) do
+    history
+    |> day_numbers()
+    |> runs(definition.min_days, definition.window)
+    |> since(history, definition.require)
   end
 
-  # One pass over the days from `window` before the range: `count` is the active days inside
-  # the window that ends on the day being visited. A day leaves the count only if the pass
-  # added it, so nothing is taken off while the first window fills.
-  defp count_active_days(%{tracked: false}, _range, _definition, acc), do: acc
-  defp count_active_days(%{days: []}, _range, _definition, acc), do: acc
+  defp active_runs(history, definition) do
+    weeks_met = history |> day_numbers() |> runs(definition.min_days, 7)
 
-  defp count_active_days(history, range, definition, acc) do
-    days = MapSet.new(history.days)
-    start = Date.add(range.first, -(definition.window - 1))
+    edges =
+      for {first, last} <- weeks_met,
+          back <- 0..(definition.weeks - 1),
+          edge <- [{first + back * 7, 1}, {last + back * 7 + 1, -1}],
+          do: edge
 
-    {_count, acc} =
-      Enum.reduce(Date.range(start, range.last), {0, acc}, fn day, {count, acc} ->
-        leaving = Date.add(day, -definition.window)
-        left = if Date.compare(leaving, start) == :lt, do: 0, else: hit(days, leaving)
-        count = count + hit(days, day) - left
+    edges |> at_least(definition.min_weeks) |> since(history, definition.require)
+  end
 
-        if Date.compare(day, range.first) != :lt and count >= definition.min_days and
-             reached?(history, definition.require, day),
-           do: {count, Map.update(acc, day, 1, &(&1 + 1))},
-           else: {count, acc}
+  defp day_numbers(history),
+    do: history.days |> Enum.map(&Date.to_gregorian_days/1) |> Enum.sort()
+
+  # The days whose last `length` days hold at least `n` of `days`: from the n-th of them until the
+  # first one leaves. Overlapping stretches are joined, so a day is in one at most.
+  defp runs(days, n, length) do
+    days
+    |> Enum.zip(Enum.drop(days, n - 1))
+    |> Enum.filter(fn {first, nth} -> nth < first + length end)
+    |> Enum.map(fn {first, nth} -> {nth, first + length - 1} end)
+    |> Enum.reduce([], fn
+      {first, last}, [{start, stop} | rest] when first <= stop ->
+        [{start, max(stop, last)} | rest]
+
+      run, rest ->
+        [run | rest]
+    end)
+  end
+
+  # `edges` raise or lower a level on a day; the stretches where it is `n` or more.
+  defp at_least(edges, n) do
+    {_level, _since, runs} =
+      edges
+      |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+      |> Enum.sort()
+      |> Enum.reduce({0, nil, []}, fn {day, changes}, {level, since, runs} ->
+        level = level + Enum.sum(changes)
+
+        cond do
+          is_nil(since) and level >= n -> {level, day, runs}
+          since && level < n -> {level, nil, [{since, day - 1} | runs]}
+          true -> {level, since, runs}
+        end
       end)
 
-    acc
+    runs
   end
 
-  defp hit(days, day), do: if(MapSet.member?(days, day), do: 1, else: 0)
+  defp since(runs, _history, nil), do: runs
+
+  defp since(runs, history, kind) do
+    case history.milestones[kind] do
+      nil ->
+        []
+
+      reached ->
+        reached = Date.to_gregorian_days(reached)
+        for {first, last} <- runs, last >= reached, do: {max(first, reached), last}
+    end
+  end
+
+  defp per_day(runs, range) do
+    {from, to} = {Date.to_gregorian_days(range.first), Date.to_gregorian_days(range.last)}
+
+    changes =
+      for {first, last} <- runs,
+          first <= to and last >= from,
+          {day, by} <- [{max(first, from), 1}, {last + 1, -1}],
+          reduce: %{},
+          do: (acc -> Map.update(acc, day, by, &(&1 + by)))
+
+    range
+    |> Enum.map_reduce(0, fn day, count ->
+      count = count + Map.get(changes, Date.to_gregorian_days(day), 0)
+      {{day, count}, count}
+    end)
+    |> elem(0)
+    |> Map.new()
+  end
 
   defp histories(members, last) do
     {_from, before} = Days.utc_bounds(Date.range(last, last))

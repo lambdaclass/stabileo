@@ -146,7 +146,7 @@ function recordToasts(page: Page) {
     // Left here so the next person to have that idea can skip having it.
     const scan = () => {
       let dirty = false;
-      for (const el of Array.from(document.querySelectorAll('.toast'))) {
+      for (const el of Array.from(document.querySelectorAll('.toast, [data-testid="solve-progress-summary"]'))) {
         const text = (el.textContent ?? '').trim();
         if (!text || lastText.get(el) === text) continue;
         lastText.set(el, text);
@@ -275,7 +275,7 @@ async function calculate(page: Page) {
     .toBeGreaterThan(before);
   await expect
     .poll(async () => (await toastsSeen(page)).slice(mark).join(' | '), { timeout: 120_000 }) // slow-ok: Helper for the @timing restore/design/rebar journey; the smoke toast-recorder test does not call it.
-    .toContain('Análisis 3D exitoso');
+    .toMatch(/Análisis 3D exitoso|\d+ barras, \d+ reacciones/);
 }
 
 /** The counters a viewport open must not move by more than one. */

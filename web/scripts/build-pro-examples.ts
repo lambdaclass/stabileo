@@ -12,6 +12,7 @@
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { Model, STEEL, GRAVITY, concrete, range } from './pro-examples/model';
+import { computeWindPressures, flatRoofCp } from '../src/lib/codes/cirsoc102/wind';
 import { BUILDINGS } from './pro-examples/buildings';
 
 const OUT = fileURLToPath(new URL('../src/lib/templates/examples/', import.meta.url));
@@ -61,55 +62,124 @@ function planeFrameSeismic(): Model {
 // ─── 4. A light shed: portal frames with pitched roof trusses ────────────────────────────────
 function simpleShed(): Model {
   const m = new Model('Galpón simple', [
-    'Four portal frames at 6 m: steel columns carrying pitched roof trusses of angles,',
-    'channel purlins with sag rods, square-tube eave struts and tension-only crossed bracing in the end bays.',
-    'Wind acts on the walls and the roof.',
+    'Four portal frames at 6 m: steel columns carrying pitched roof trusses of angles, cold-formed C',
+    'purlins, girts and eave struts (Pentaka) with sag rods at midspan, crossed angle bracing in the',
+    'end bays and between the trusses, solved by P-Delta in every combination. Loads to CIRSOC 101',
+    'and 102-2025 (V = 45 m/s, exposure C, enclosed), combined by the gallery to CIRSOC 101-2025; the roof and',
+    'wall components in the sheeting plane and the cladding weight reach the frames through the',
+    'sheeting and the sag rods, at the purlin and girt ends.',
   ]);
   const span = 16, eave = 5, rise = 1.6, depth = 1.0, bays = 3, spacing = 6, panels = 8;
   const steel = m.material('Acero F-24', STEEL);
-  const col = m.profile('IPE 300'), chord = m.profile('L 76.2x76.2x9.5'), web = m.profile('L 50.8x50.8x7.9');
-  const purlin = m.profile('UPN 120'), strut = m.profile('HF SHS 100x100x5'), brace = m.profile('L 50.8x50.8x7.9');
+  const col = m.profile(SHED.column), chord = m.profile(SHED.chord), web = m.profile(SHED.web);
+  const purlin = m.profile(SHED.purlin), girt = m.profile(SHED.girt), strut = m.profile(SHED.strut), brace = m.profile(SHED.brace);
   const D = m.case('D', 'Cargas permanentes');
   const Lr = m.case('Lr', 'Sobrecarga de cubierta');
-  const W = m.case('W', 'Viento X');
+  const Wx = m.case('W', 'Viento X');
+  const WxS = m.case('W', 'Viento X (succión interior)');
+  const Wy = m.case('W', 'Viento Y');
   const alpha = Math.atan(rise / (span / 2));
   const top = (x: number) => eave + depth + (x <= span / 2 ? x : span - x) * (rise / (span / 2));
-  const bottom = eave;
+  const length = bays * spacing;
+
+  // CIRSOC 102-2025 through the app's own wind module: V = 45 m/s, exposure C, flat site, enclosed,
+  // rigid. Wind across the ridge with both internal pressures, and along it with the internal
+  // pressure (the roof read by distance from the windward gable, §2.4 Fig. 2.4-1).
+  const h = eave + depth + rise / 2;
+  const site = { basicSpeed: 45, exposure: 'C', siteAltitudeM: 0, kzt: 1, kztSurveyed: true, structureKind: 'building', enclosure: 'enclosed', meanRoofHeight: h, rigid: true } as const;
+  const across = computeWindPressures({ ...site, L: span, B: length, roofSlopeDeg: (alpha * 180) / Math.PI });
+  const along = computeWindPressures({ ...site, L: length, B: span, roofSlopeDeg: 0 });
+  const kPa = (r: typeof across, surface: string, sign: 1 | -1, z = h) => {
+    const rows = r.pressures.filter((x) => x.surface === surface && x.gcpiSign === sign);
+    const at = rows.find((x) => x.zM >= z - 1e-9) ?? rows[rows.length - 1]!;
+    return Math.min(...rows.filter((x) => x.zM === at.zM).map((x) => x.pNm2)) / 1000;
+  };
+  const wall = (z: number, x: number, sign: 1 | -1) => (x === 0 ? kPa(across, 'windwardWall', sign, z) : -kPa(across, 'leewardWall', sign));
+  const roofX = (x: number, sign: 1 | -1) => kPa(across, x < span / 2 ? 'windwardRoof' : 'leewardRoof', sign);
+  const gcpi = along.factors.gcpi.value * along.qhNm2 / 1000;
+  const roofY = (y: number) => (along.qhNm2 / 1000) * along.factors.G.value * flatRoofCp(h / length, y, h).cp[0] - gcpi;
+  const side = (x: number) => (x === 0 ? 1 : -1) * kPa(along, 'sideWall', 1);
+
+  const cladding = 0.1, roofLive = 0.96;
+  const girtHeights = [1.7, 3.4];
+  const wallStations = [...girtHeights, eave];
+  const wallTrib = wallStations.map((z, i) => (z - (i ? wallStations[i - 1]! : 0)) / 2 + ((wallStations[i + 1] ?? eave + depth) - z) / (i + 1 < wallStations.length ? 2 : 1));
+
   for (let f = 0; f <= bays; f++) {
     const y = f * spacing;
     for (const x of [0, span]) {
       m.support(m.node(x, y, 0), 'pinned3d');
-      const c = m.member(m.node(x, y, 0), m.node(x, y, eave), col, steel);
-      m.member(m.node(x, y, eave), m.node(x, y, eave + depth), col, steel);
-      // Wind on the walls: 0.7 kN/m² windward, 0.35 leeward suction, over the frame's width.
-      const width = f === 0 || f === bays ? spacing / 2 : spacing;
-      m.global(c, W, { x: (x === 0 ? 0.7 : 0.35) * width });
+      const levels = [0, ...wallStations, eave + depth];
+      for (let k = 0; k + 1 < levels.length; k++) m.member(m.node(x, y, levels[k]!), m.node(x, y, levels[k + 1]!), col, steel);
     }
     const xs = range(panels + 1).map((k) => (k * span) / panels);
     for (let k = 0; k < panels; k++) {
       const a = xs[k]!, b = xs[k + 1]!;
       m.member(m.node(a, y, top(a)), m.node(b, y, top(b)), chord, steel, { rollAngle: 90 });
-      m.member(m.node(a, y, bottom), m.node(b, y, bottom), chord, steel, { rollAngle: 90 });
-      if (k + 1 < panels) m.member(m.node(b, y, bottom), m.node(b, y, top(b)), web, steel, {}, 'truss');
+      m.member(m.node(a, y, eave), m.node(b, y, eave), chord, steel, { rollAngle: 90 });
+      if (k + 1 < panels) m.member(m.node(b, y, eave), m.node(b, y, top(b)), web, steel, {}, 'truss');
       const up = b <= span / 2;
-      m.member(up ? m.node(a, y, bottom) : m.node(b, y, bottom), up ? m.node(b, y, top(b)) : m.node(a, y, top(a)), web, steel, {}, 'truss');
+      m.member(up ? m.node(a, y, eave) : m.node(b, y, eave), up ? m.node(b, y, top(b)) : m.node(a, y, top(a)), web, steel, {}, 'truss');
+    }
+    // Wind along the ridge on the gables, carried half to the ground and half to the roof by the
+    // gable framing: at each top-chord node, over its width.
+    if (f === 0 || f === bays) {
+      const gable = f === 0 ? kPa(along, 'windwardWall', 1, eave) : -kPa(along, 'leewardWall', 1);
+      for (const x of xs) {
+        const width = x === 0 || x === span ? (span / panels) / 2 : span / panels;
+        m.nodal(m.node(x, y, top(x)), Wy, { fy: gable * width * top(x) / 2 });
+      }
     }
   }
-  // Purlins at every top-chord node, loaded per metre by the roof actions over their spacing, and
-  // held about their weak axis by a sag rod at midspan.
+
+  // Purlins, continuous over the four trusses, the top flange screwed to the sheeting and a sag rod
+  // at midspan of the bottom one.
   const xs = range(panels + 1).map((k) => (k * span) / panels);
-  for (const x of xs) for (let f = 0; f < bays; f++) {
-    const el = m.member(m.node(x, f * spacing, top(x)), m.node(x, (f + 1) * spacing, top(x)), purlin, steel, { bracing: { Ly: spacing / 2 } });
-    const trib = (x === 0 || x === span ? 0.5 : 1) * (span / panels) / Math.cos(alpha);
-    m.global(el, D, { z: -0.15 * trib });
-    m.global(el, Lr, { z: -0.3 * (span / panels) * (x === 0 || x === span ? 0.5 : 1) });
-    // Roof suction 0.5 kN/m² normal to each slope (up and outward).
-    const s = x < span / 2 ? -1 : x > span / 2 ? 1 : 0;
-    m.global(el, W, { x: s * 0.5 * trib * Math.sin(alpha), z: 0.5 * trib * Math.cos(alpha) });
+  const purlins: number[] = [];
+  const declared = { coldFormed: { torsionRestrained: true, connectionsChecked: true, topFlange: { kind: 'throughFastened', panelConditions: true, continuous: true, spanRatio: 1 } } };
+  for (const x of xs) {
+    const edge = x === 0 || x === span;
+    const ridge = x === span / 2;
+    const horizontal = (edge ? 0.5 : 1) * (span / panels);
+    const slope = horizontal / Math.cos(alpha);
+    for (let f = 0; f < bays; f++) {
+      const y0 = f * spacing, y1 = y0 + spacing;
+      const el = m.member(m.node(x, y0, top(x)), m.node(x, y1, top(x)), purlin, steel, { bracing: { top: 'continuous', bottom: [spacing / 2], Ly: spacing / 2 }, ...declared });
+      purlins.push(el);
+      m.global(el, D, { z: -cladding * slope });
+      m.global(el, Lr, { z: -roofLive * horizontal });
+      const ends = [m.node(x, y0, top(x)), m.node(x, y1, top(x))];
+      const yMid = y0 + spacing / 2;
+      for (const [caseId, n] of [[Wx, roofX(x, 1)], [WxS, roofX(x, -1)], [Wy, roofY(yMid)]] as const) {
+        // Suction normal to each slope: the part normal to the purlin on it, the part along the slope
+        // to the frames at its ends; at the ridge the two half slopes balance along it.
+        m.global(el, caseId, { z: -n * slope * Math.cos(alpha) });
+        if (!ridge) for (const node of ends) m.nodal(node, caseId, { fx: (x < span / 2 ? 1 : -1) * n * slope * Math.sin(alpha) * spacing / 2 });
+      }
+    }
   }
-  // Crossed bracing in both end bays, on the roof and on both walls: tension-only diagonals bolted
-  // together where they cross, which halves the length their slenderness is read on (K = 0.5).
-  const tie = { behaviour: 'tensionOnly', kStrong: 0.5, kWeak: 0.5 };
+  m.group('selection', 'Correas', { elements: purlins }, undefined, 'user');
+
+  // Girts on the long walls, web horizontal so the wind bends them about their strong axis; the wall
+  // cladding hangs from the sag rods at midspan into the columns.
+  const girts: number[] = [];
+  for (const [i, z] of girtHeights.entries()) for (const x of [0, span]) for (let f = 0; f < bays; f++) {
+    const y0 = f * spacing, y1 = y0 + spacing;
+    const el = m.member(m.node(x, y0, z), m.node(x, y1, z), girt, steel, { rollAngle: 90, bracing: { top: [spacing / 2], bottom: [spacing / 2], Ly: spacing / 2 }, coldFormed: { torsionRestrained: true, connectionsChecked: true } });
+    girts.push(el);
+    const trib = wallTrib[i]!;
+    m.global(el, Wx, { x: wall(z, x, 1) * trib });
+    m.global(el, WxS, { x: wall(z, x, -1) * trib });
+    m.global(el, Wy, { x: side(x) * trib });
+    for (const y of [y0, y1]) m.nodal(m.node(x, y, z), D, { fz: -cladding * trib * spacing / 2 });
+  }
+  m.group('selection', 'Largueros', { elements: girts }, undefined, 'user');
+
+  // Crossed bracing in both end bays, on the roof and on both walls: angles that take tension and
+  // compression, bolted together where they cross, which halves their buckling length (K = 0.5).
+  // Tension-only diagonals would make the analysis iterative and first-order, and hold every member
+  // in compression on C.1; these let each combination be solved by P-Delta.
+  const tie = { kStrong: 0.5, kWeak: 0.5 };
   for (const f of [0, bays - 1]) {
     const y0 = f * spacing, y1 = y0 + spacing;
     for (let k = 0; k < panels; k += 2) {
@@ -122,11 +192,49 @@ function simpleShed(): Model {
       m.member(m.node(x, y1, 0), m.node(x, y0, eave), brace, steel, tie, 'truss');
     }
   }
-  // Eave struts join the column heads along the building and carry the bracing's thrust: square tubes.
-  for (const x of [0, span]) for (let f = 0; f < bays; f++) m.member(m.node(x, f * spacing, eave), m.node(x, (f + 1) * spacing, eave), strut, steel);
-  m.setting('analysis', { selfWeight: [GRAVITY(D)] });
+  // Under wind suction the bottom chords compress: crossed bracing between the trusses, every 4 m,
+  // holds each bottom chord from the braced top chord of the truss beside it.
+  for (const x of [4, 8, 12]) for (let f = 0; f < bays; f++) {
+    const y0 = f * spacing, y1 = y0 + spacing;
+    m.member(m.node(x, y0, top(x)), m.node(x, y1, eave), brace, steel, tie, 'truss');
+    m.member(m.node(x, y1, top(x)), m.node(x, y0, eave), brace, steel, tie, 'truss');
+  }
+  // Eave struts join the column heads along the building, carry the bracing's thrust and the wall
+  // between the top girt and the roof: cold-formed C, web horizontal like the girts.
+  const struts: number[] = [];
+  for (const x of [0, span]) for (let f = 0; f < bays; f++) {
+    const y0 = f * spacing, y1 = y0 + spacing;
+    const el = m.member(m.node(x, y0, eave), m.node(x, y1, eave), strut, steel, { rollAngle: 90, bracing: { top: [spacing / 2], bottom: [spacing / 2], Ly: spacing / 2 }, coldFormed: { torsionRestrained: true, connectionsChecked: true } });
+    struts.push(el);
+    const trib = wallTrib[wallStations.length - 1]!;
+    m.global(el, Wx, { x: wall(eave, x, 1) * trib });
+    m.global(el, WxS, { x: wall(eave, x, -1) * trib });
+    m.global(el, Wy, { x: side(x) * trib });
+    for (const y of [y0, y1]) m.nodal(m.node(x, y, eave), D, { fz: -cladding * trib * spacing / 2 });
+  }
+  m.group('selection', 'Correas de alero', { elements: struts }, undefined, 'user');
+
+  // Roof purlins, wall girts and eave struts are read on L/200 (CIRSOC 301, Table A-L.4.1, under light sheeting).
+  m.setting('deflectionLimits', { rules: [1, 2, 3].map((g) => ({ id: g, scope: { kind: 'group', groupId: g }, n: 200, direction: 'resultant' })) });
+  // The connections a tension member is checked through (D.3), the end condition of the truss angles
+  // in compression (E.5(a)), and moments amplified by the compression in each combination (C.1).
+  m.setting('designData', { steelSheets: {
+    connections: {
+      column: { kind: 'welded', connected: 'all', weld: 'longitudinalAndTransverse' },
+      beam: { kind: 'welded', connected: 'auto', weld: 'longitudinal', lengthMm: 120 },
+      brace: { kind: 'bolted', connected: 'auto', diameterMm: 16, holeKind: 'standard', boltsPerLine: 2, lines: 1, pitchMm: 50 },
+    },
+    angles: { endCondition: 'e5aLong' },
+  } });
+  m.setting('analysis', { selfWeight: [GRAVITY(D)], perCombination: 'pdelta' });
   return m;
 }
+
+/** The shed's sections: what the steel sheet verifies for these loads. */
+const SHED = {
+  column: 'IPE 220', chord: 'L 102x102x9.5', web: 'L 102x102x9.5',
+  purlin: 'Pentaka C 300x90x30x2.5', girt: 'Pentaka C 180x70x25x1.6', strut: 'Pentaka C 200x80x30x2', brace: 'L 102x102x9.5',
+};
 
 // ─── 5. A storehouse on concrete bearing walls ───────────────────────────────────────────────
 function concreteWallStorehouse(): Model {
@@ -137,7 +245,7 @@ function concreteWallStorehouse(): Model {
   const L = 24, span = 14, H = 4.5, t = 0.2, dx = 1, rows = 6, bays = 4, panels = 7, depth = 1.8;
   const steel = m.material('Acero F-24', STEEL);
   const hc = m.material('Hormigón H-25', concrete(25));
-  const chord = m.profile('L 101.6x101.6x7.9'), web = m.profile('L 63.5x63.5x4.8'), channel = m.profile('UPN 160');
+  const chord = m.profile('L 102x102x7.9'), web = m.profile('L 64x64x4.8'), channel = m.profile('UPN 160');
   const D = m.case('D', 'Cargas permanentes');
   const Lr = m.case('Lr', 'Sobrecarga de cubierta');
   const W = m.case('W', 'Viento X');
@@ -193,8 +301,8 @@ function craneHangar(): Model {
   ]);
   const span = 24, eave = 9, rail = 6.5, depth = 2, frames = 6, spacing = 7.5, panels = 12, bracket = 0.6;
   const steel = m.material('Acero F-24', STEEL);
-  const col = m.profile('HEB 400'), chord = m.profile('HEB 160'), web = m.profile('L 76.2x76.2x9.5');
-  const runway = m.profile('IPE 450'), purlin = m.profile('UPN 160'), brace = m.profile('L 76.2x76.2x9.5');
+  const col = m.profile('HEB 400'), chord = m.profile('HEB 160'), web = m.profile('L 76x76x9.5');
+  const runway = m.profile('IPE 450'), purlin = m.profile('UPN 160'), brace = m.profile('L 76x76x9.5');
   const bracketSec = m.profile('HEB 300');
   const D = m.case('D', 'Cargas permanentes');
   const Lr = m.case('Lr', 'Sobrecarga de cubierta');
@@ -278,7 +386,7 @@ function guyedTower(): Model {
   const Ht = 42, face = 1.2, panel = 1.5, anchors = 24;
   const steel = m.material('Acero F-24', STEEL);
   const cable = m.material('Cable de acero', { e: 160000, nu: 0.3, rho: 78.5, alpha: 1.2e-5 });
-  const leg = m.profile('L 76.2x76.2x9.5'), diag = m.profile('L 38.1x38.1x3.2');
+  const leg = m.profile('L 76x76x9.5'), diag = m.profile('L 38x38x3.2');
   const guy = m.declared('Cable Ø16', { a: 1.6e-4, iy: 1e-9, iz: 1e-9, j: 2e-9 });
   const D = m.case('D', 'Peso propio');
   const W = m.case('W', 'Viento X');

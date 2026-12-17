@@ -89,7 +89,7 @@ if (BUILD_FEATURES.proRcSheets) {
     }
     await expect(page.getByTestId('rc-open-slab')).toBeEnabled();
     await expect(page.getByTestId('rc-panel-code').getByTestId('rc-code-select')).toHaveValue('cirsoc201-2025');
-    await expect(page.getByTestId('rc-code-desc')).toContainText('CIRSOC 201-2025');
+    await expect(page.getByTestId('rc-code-desc')).toHaveAttribute('data-tip', /CIRSOC 201-2025/);
 
     await page.getByTestId('rc-open-beam').click();
     const ws = page.getByTestId('rc-sheets-workspace');
