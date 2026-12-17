@@ -188,7 +188,8 @@ describe('a physical plate', () => {
     const { id, corners } = build();
     mesh(id, 0.5);
     expect(plateStatus(id)).toBe('current');
-    const n0 = modelStore.addNode(1, 0, 0), n1 = modelStore.addNode(1, 4, 0);
+    const at = (y: number) => [...modelStore.nodes.values()].find(n => n.x === 1 && n.y === y && !(n.z ?? 0))!.id;
+    const n0 = at(0), n1 = at(4);
     modelStore.addElement(n0, n1);
     expect(plateStatus(id)).toBe('stale');
     mesh(id, 0.5);
