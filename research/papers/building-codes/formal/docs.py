@@ -1,4 +1,4 @@
-"""Check that docs/ holds together, and that its lineage graph and the copy gen_lineage.py reads are the ones the app runs."""
+"""Check that docs/ holds together and that its lineage graph is the one the app runs."""
 
 import re
 import sys
