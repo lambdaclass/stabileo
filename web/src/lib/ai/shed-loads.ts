@@ -433,6 +433,7 @@ export function shedLoadPlan(input: ShedLoadInput): LoadPlan {
         input.crane.code === 'asce7' ? msg('ai.crane.loadsAsce', { impact: Math.round(100 * craneImpact(input.crane)), class: input.crane.operation === 'hand' ? '—' : input.crane.serviceClass ?? '—' }) : msg('ai.crane.loads'),
         msg(input.crane.leastWheelLoadKn !== undefined ? 'ai.crane.leastWheelGiven' : 'ai.crane.leastWheel', { least: round(least, 1) }),
         msg(input.crane.code === 'asce7' ? 'ai.crane.companionFullAsce' : 'ai.crane.companionFull'),
+        msg('ai.crane.selfWeightInL', { weight: round(crane.selfWeight.kn, 1) }),
         msg('ai.crane.scope'),
       );
       if (input.crane.trolleyT === undefined) assumptions.push(msg('ai.crane.trolleyMissing', { capacity: input.crane.capacityT }));
