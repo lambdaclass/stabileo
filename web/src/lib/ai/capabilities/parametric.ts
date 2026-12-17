@@ -172,7 +172,11 @@ export function startingProfiles(generator: GeneratorId, p: { spanM?: number; ba
 }
 
 /** Starting profiles that replace the generator's own, by role: the predimensioning's, when a caller has them. */
-export interface ParseOptions { starting?: Partial<Record<MemberRole, string>> }
+export interface ParseOptions {
+  starting?: Partial<Record<MemberRole, string>>;
+  /** Draw a shed whose crane combinations are past what a browser holds (a measurement in Node does). Absent: refused with the count. */
+  overBudget?: boolean;
+}
 
 function profilesFor(t: Topology, generator: GeneratorId, given: unknown, sizes: { spanM?: number; bayM?: number; heightM?: number }, starting: ParseOptions['starting'] = {}) {
   const start = { ...startingProfiles(generator, sizes), ...starting };
@@ -223,6 +227,29 @@ function craneCost(cranes: number, frames: number): void {
   const stations = craneStations(Array.from({ length: frames }, (_, k) => k)).length;
   const { column, runway } = craneCaseCount(cranes, stations);
   fail(`${cranes} cranes give ${column + runway} crane cases (every group of cranes in every state at ${stations} frames), each in every combination with wind: too many to solve here. Tell the person this count, and ask which spans have a crane that may stand at the same frame as another (crane.in_spans, at most ${MAX_ENUMERATED_CRANES}), or to design the crane frames apart`);
+}
+
+/**
+ * What one member's results take in a combination solved whole, bytes: the reference shed's 3342
+ * members over 566 nonlinear combinations held 2,2 GB on the browser's main thread (Chromium, 2026-12).
+ */
+export const BYTES_PER_MEMBER_COMBINATION = 1160;
+/** What a browser tab is asked to hold for the combinations' results: the heap Chromium gives a tab is about 4 GB. */
+export const COMBINATION_MEMORY_BUDGET = 2.5e9;
+
+/**
+ * Refuses, before anything is drawn, a crane shed whose combinations would hold more than the budget:
+ * with a site, each crane case enters every wind case with and without the roof's live load, and the
+ * gravity combinations besides (3 + 2 × 6 wind cases, the mirrored set), all solved whole.
+ */
+function solveBudget(cranes: number, frames: number, members: number, site: boolean): void {
+  const stations = craneStations(Array.from({ length: frames }, (_, k) => k)).length;
+  const { column, runway } = craneCaseCount(cranes, stations);
+  const cases = column + runway;
+  const combinations = cases * (3 + (site ? 2 * 6 : 0));
+  const bytes = combinations * members * BYTES_PER_MEMBER_COMBINATION;
+  if (bytes <= COMBINATION_MEMORY_BUDGET) return;
+  fail(`the crane positions give ${cases} crane cases and about ${combinations} combinations over ${members} members, each solved whole (the braces work in tension only): about ${(bytes / 1e9).toFixed(1)} GB of results, past the ${(COMBINATION_MEMORY_BUDGET / 1e9).toFixed(1)} GB a browser holds. Tell the person these numbers before anything is drawn, and offer: a crane in fewer spans (crane.in_spans), fewer frames, or the frames designed with the crane separately`);
 }
 
 function craneOf(raw: unknown, spans = 1): ShedParams['crane'] {
@@ -284,6 +311,7 @@ export function parseShed(input: unknown, opts: ParseOptions = {}): { spec: Gene
   problems(validateShedParams(params) as never);
   const topology = finite(generateShed(params));
   const site = parseSite(o.site);
+  if (params.crane && !opts.overBudget) solveBudget(params.crane.inSpans?.length ?? params.spans ?? 1, params.frames, topology.members.length, !!site);
   const sized = profilesFor(topology, 'shed', o.profiles, { spanM, bayM: params.bayM, heightM: params.clearHeightM }, opts.starting);
   return {
     topology,

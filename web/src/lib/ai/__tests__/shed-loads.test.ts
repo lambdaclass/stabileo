@@ -518,6 +518,14 @@ describe('an overhead crane\'s loads', () => {
     expect(() => parseShed({ ...CRANE, span_m: 12, spans: 3, crane: { ...CRANE.crane, in_spans: [1, 3] } })).not.toThrow();
   });
 
+  it('refuses, with its count and the memory it would take, a crane shed whose combinations a browser cannot hold, before anything is drawn', () => {
+    const reference = { span_m: 30, spans: 2, bay_m: 5, frames: 11, clear_height_m: 10, columns: { kind: 'lattice' }, truss: { kind: 'trapezoidal', web: 'pratt', rise_m: 2 }, interpretation: 'x', crane: { rail_height_m: 8, capacity_t: 15 }, site: { place: 'Buenos Aires', wind_speed_m_s: 45, exposure: 'C', seismic_zone: 0 } };
+    expect(() => parseShed(reference)).toThrow(/272 crane cases and about 4080 combinations over \d+ members.*GB of results/);
+    expect(() => parseShed(reference, { overBudget: true })).not.toThrow();
+    // One crane in one span of the same building: 40 crane cases, within what a browser holds.
+    expect(() => parseShed({ ...reference, spans: 1 })).not.toThrow();
+  });
+
   it('with a crane in span 2 of two loads only that span, numbered as the building numbers it, and blows the wind from both sides', () => {
     place({ ...CRANE, span_m: 12, spans: 2, frames: 3, site: { ...NEUQUEN, seismic_zone: 0 }, crane: { ...CRANE.crane, in_spans: [2] } });
     const ids = craneIds();
