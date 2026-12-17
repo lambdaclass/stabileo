@@ -1,7 +1,7 @@
 <script lang="ts">
   import { t, tp } from '../../../../lib/i18n';
   import type { CodeInputProps } from '../registry';
-  import Hint from '../../Hint.svelte';
+  import InfoTip from '../../../InfoTip.svelte';
   import { SEISMIC_DEFAULTS, type Importance, type NecSeismicInput, type PeriodStructure, type Region, type Soil, type Zone } from '../../../../lib/codes/ecuador/inputs';
   import { PERIOD, SYSTEMS, ZONES, ZONE_Z, necSpectrum } from '../../../../lib/codes/ecuador/nec-spectrum';
 
@@ -58,7 +58,7 @@
 </div>
 
 <div class="al-sub">
-  <span class="al-sub-title">{t('loads.nec.seismic.systemTitle')}</span>
+  <span class="al-sub-title">{t('loads.nec.seismic.systemTitle')}<InfoTip text={t('loads.nec.seismic.periodHint')} /></span>
   <div class="al-grid">
     <label class="al-field al-field-wide"><span class="al-label">{t('loads.nec.seismic.systemLabel')}</span>
       <select value={v.system ?? SEISMIC_DEFAULTS.system} onchange={(e) => set({ system: e.currentTarget.value })} data-testid="nec-system">
@@ -80,7 +80,6 @@
     <label class="al-field"><span class="al-label">φ<sub>E</sub></span>
       <input type="number" min="0" max="1" step="0.05" value={v.phiE ?? ''} placeholder="1" oninput={(e) => set({ phiE: num(e) })} data-testid="nec-phie" /></label>
   </div>
-  <Hint text={t('loads.nec.seismic.periodHint')} />
   <p class="pk-hint" data-testid="nec-ecc">{t('loads.nec.seismic.eccentricity')}</p>
   <div class="pk-row">
     <span class="pk-label">{t('loads.tr.directions')}</span>
