@@ -193,7 +193,7 @@ export const LINEAGE_OF_ADAPTER: Readonly<Record<string, string>> = {
   'ts500-2000-basis': 'TS500', 'ts498-1997-loads': 'TS498', 'ts498-1997-wind': 'TS498', 'ts498-1997-snow': 'TS498', 'tbdy2018': 'TBDY',
   'nec15-basis': 'NEC', 'nec15-loads': 'NEC', 'nec15-wind': 'NEC', 'nec15-hail': 'NEC', 'nec15-seismic': 'NEC',
   'ntc23-basis': 'NTC', 'ntc23-loads': 'NTC', 'ntc23-wind': 'NTC', 'ntc23-hail': 'NTC', 'ntc23-seismic': 'NTC',
-  'is456-basis': 'IS', 'is875-loads': 'IS',
+  'is456-basis': 'IS', 'is875-loads': 'IS', 'is875-3-wind': 'IS', 'is1893-seismic': 'IS',
   'nsr10-basis': 'NSR', 'nsr10-loads': 'NSR', 'nsr10-wind': 'NSR', 'nsr10-hail': 'NSR', 'nsr10-seismic': 'NSR',
   'nbr8681-basis': 'NBR', 'nbr6120-loads': 'NBR', 'nbr6123-wind': 'NBR', 'nbr15421-seismic': 'NBR',
   'cirsoc301-2018': 'C301', 'nsr10-f2': 'NSRF',

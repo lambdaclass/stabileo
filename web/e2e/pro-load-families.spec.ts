@@ -158,7 +158,7 @@ if (BUILD_FEATURES.proPlatesUnified) {
       }
     });
 
-    test('IS: IS 875 (Part 2) imposed loads combined by IS 456 Table 18 or IS 800 Table 4, and no wind or earthquake code to generate with', async ({ pro: page }) => {
+    test('IS: IS 875 Parts 2 and 3 and the IS 1893 static method, combined by IS 456 Table 18 or IS 800 Table 4', async ({ pro: page }) => {
       await openDialog(page, true);
       await page.getByTestId('al-family').selectOption('india');
       await expect(page.getByTestId('al-family-error')).toHaveCount(0);
@@ -166,14 +166,20 @@ if (BUILD_FEATURES.proPlatesUnified) {
       await alSection(page, 'live');
       await page.getByTestId('al-occupancy').selectOption('is_offices');
       await alSection(page, 'wind');
-      await expect(page.getByTestId('al-enable-wind')).toBeDisabled();
-      await expect(page.getByTestId('al-wind-unavailable')).toBeVisible();
-      await expect(page.getByTestId('al-bind-wind-none'), 'the family has no wind code to offer').toBeVisible();
-      await expect(page.getByTestId('al-bind-wind-select')).toHaveCount(0);
+      await page.getByTestId('al-enable-wind').check();
+      await expect(page.getByTestId('is-wind-missing')).toBeVisible();
+      await page.getByTestId('is-wind-city').selectOption('Delhi');
+      await expect(page.getByTestId('is-wind-zone')).toHaveValue('50');
+      await expect(page.getByTestId('is-wind-bands'), 'Table 2, terrain 2 at 10 m').toContainText('1.00');
+      await expect(page.getByTestId('al-nav-wind')).toContainText('Vb 50');
+
       await alSection(page, 'seismic');
-      await expect(page.getByTestId('al-enable-seismic')).toBeDisabled();
-      await expect(page.getByTestId('al-bind-seismic-none')).toBeVisible();
-      await expect(page.getByTestId('al-bind-seismic-select')).toHaveCount(0);
+      await page.getByTestId('al-enable-seismic').check();
+      await expect(page.getByTestId('is-seismic-missing')).toBeVisible();
+      await page.getByTestId('is-town').selectOption('Pune');
+      await page.getByTestId('is-soil').selectOption('II');
+      await expect(page.getByTestId('is-seismic-preview')).toContainText('Z = 0.16');
+      await expect(page.getByTestId('al-nav-seismic')).toContainText('Z 0.16');
 
       await alSection(page, 'combos');
       await expect(page.getByTestId('is-basis-table')).toHaveValue('is456');
@@ -184,8 +190,12 @@ if (BUILD_FEATURES.proPlatesUnified) {
       await page.getByTestId('al-apply').click();
       await expect(page.getByTestId('al-apply')).toHaveCount(0, { timeout: 45_000 });
 
+      const names = await page.evaluate(() => window.__stabileo.loadCaseNames());
+      expect(names).toContain('Wind +X (IS 875-3)');
+      expect(names.filter((n) => /^(Seismic|Earthquake)/.test(n))).toHaveLength(4);
       const combos = async () => page.evaluate(() => (JSON.parse(window.__stabileo.serializeProject()).snapshot.combinations as { name: string }[]).map((c) => c.name));
       expect(await combos(), 'IS 456 Table 18').toContain('1.5 D + 1.5 Lr');
+      expect((await combos()).some((n) => n.startsWith('0.9 D + 1.5 W')), 'the dead load helping stability').toBe(true);
 
       await page.getByTestId('pro-auto-loads-btn').click();
       await expect(page.getByTestId('al-family')).toHaveValue('india');

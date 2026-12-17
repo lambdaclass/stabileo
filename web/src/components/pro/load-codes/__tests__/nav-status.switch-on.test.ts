@@ -39,4 +39,13 @@ describe('NEC-15 by its zone', () => {
     expect(codeInputStatus('seismic', { zone: 'II' })).toBeNull();
     expect(codeInputStatus('seismic', { zone: 3, region: 'sierra' })).toBeNull();
   });
+
+  it('reads Vb and Z from an IS city and town, or from the zones given', () => {
+    expect(codeInputStatus('wind', { city: 'Delhi' })).toEqual({ symbol: 'Vb', value: 50, kind: 'speed' });
+    expect(codeInputStatus('wind', { zone: 44 })).toEqual({ symbol: 'Vb', value: 44, kind: 'speed' });
+    expect(codeInputStatus('wind', { zone: 45 })).toBeNull();
+    expect(codeInputStatus('seismic', { town: 'Bhuj' })).toEqual({ symbol: 'Z', value: 0.36, kind: 'plain' });
+    expect(codeInputStatus('seismic', { seismicZone: 'III' })).toEqual({ symbol: 'Z', value: 0.16, kind: 'plain' });
+    expect(codeInputStatus('seismic', { town: 'Atlantis' })).toBeNull();
+  });
 });

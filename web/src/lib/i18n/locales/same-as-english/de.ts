@@ -28,6 +28,8 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'loads.nec.seismic.derivation.mass',
   'loads.nec.seismic.derivation.shear',
   'loads.nsr.wind.case',
+  'loads.is.wind.case',
+  'loads.is.seismic.systemY',
   'loads.nsr.seismic.systemY',
   'loads.nsr.seismic.derivation.mass',
   'loads.nsr.seismic.derivation.period',

@@ -16,6 +16,8 @@ import NsrBasisInput from '../colombia/NsrBasisInput.svelte';
 import NsrWindInput from '../colombia/NsrWindInput.svelte';
 import NsrHailInput from '../colombia/NsrHailInput.svelte';
 import NsrSeismicInput from '../colombia/NsrSeismicInput.svelte';
+import IsWindInput from '../india/IsWindInput.svelte';
+import IsSeismicInput from '../india/IsSeismicInput.svelte';
 
 const onchange = () => {};
 const LOCALES = ['en', 'es', 'pt', 'de', 'fr', 'hu', 'id', 'it', 'ja', 'ko', 'nl', 'pl', 'ru', 'tr', 'vi', 'zh'] as const;
@@ -35,6 +37,8 @@ const PANELS: Array<[string, any, unknown]> = [
   ['NSR wind', NsrWindInput, { region: 4, exposure: 'C' }],
   ['NSR hail', NsrHailInput, { altitudeM: 2600 }],
   ['NSR seismic', NsrSeismicInput, { municipality: '11001', soil: 'D' }],
+  ['IS wind', IsWindInput, { city: 'Chennai', terrain: 3, cyclonic: 'industrial' }],
+  ['IS seismic', IsSeismicInput, { town: 'Guwahati', soil: 'III', importance: 'critical' }],
 ];
 
 describe.each(PANELS)('%s', (_name, component, value) => {
@@ -42,7 +46,7 @@ describe.each(PANELS)('%s', (_name, component, value) => {
     setLocale(locale);
     for (const v of [value, undefined]) {
       const html = render(component, { props: { value: v, onchange } }).body;
-      expect(html).not.toMatch(/\bloads\.(nec|nbr|ntc|nsr|tr)\.[a-zA-Z]|\{[a-z]+\}/);
+      expect(html).not.toMatch(/\bloads\.(nec|nbr|ntc|nsr|is|tr)\.[a-zA-Z]|\{[a-z]+\}/);
     }
   });
 });
@@ -128,5 +132,25 @@ describe('the value beside wind and seismic for the Latin American families', ()
   it('is null with nothing typed', () => {
     expect(codeInputStatus('seismic', { zone: 'B' })).toBeNull();
     expect(codeInputStatus('wind', { roughness: 'R3' })).toBeNull();
+  });
+});
+
+describe('IS panels', () => {
+  const onchange = () => {};
+  it('a city fixes Vb and the bands give Vz = Vb k1 k2 k3 k4', () => {
+    setLocale('en');
+    const html = render(IsWindInput, { props: { value: { city: 'Chennai', terrain: 2, cyclonic: 'postCyclone' }, onchange } }).body;
+    expect(html).toContain('Chennai · 50 m/s');
+    expect(html).toContain('65.0');
+    expect(render(IsWindInput, { props: { value: {}, onchange } }).body).toContain('is-wind-missing');
+  });
+  it('a town fixes the zone, the preview gives the plateau before R, and zones III to V hide the non-ductile systems', () => {
+    setLocale('en');
+    const html = render(IsSeismicInput, { props: { value: { town: 'Bhuj', importance: 'critical' }, onchange } }).body;
+    expect(html).toContain('Z = 0.36');
+    expect(html).toContain('0.675');
+    expect(html).not.toContain('RC ordinary moment frame');
+    expect(render(IsSeismicInput, { props: { value: { seismicZone: 'II' }, onchange } }).body).toContain('RC ordinary moment frame');
+    expect(render(IsSeismicInput, { props: { value: {}, onchange } }).body).toContain('is-seismic-missing');
   });
 });

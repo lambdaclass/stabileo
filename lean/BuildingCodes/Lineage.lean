@@ -341,6 +341,8 @@ def adapters : List (String × Code) := [
   ("ntc23-seismic", .NTC),
   ("is456-basis", .IS),
   ("is875-loads", .IS),
+  ("is875-3-wind", .IS),
+  ("is1893-seismic", .IS),
   ("nsr10-basis", .NSR),
   ("nsr10-loads", .NSR),
   ("nsr10-wind", .NSR),

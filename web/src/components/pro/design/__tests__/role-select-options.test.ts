@@ -25,7 +25,7 @@ describe('a load role\'s selector', () => {
   });
 
   it('offers only the codes with a module otherwise', () => {
-    const wind = unifiedPlates() ? ['cirsoc102-2025', 'en1991-1-4', 'en1991-1-4-uk', 'asce7-22-wind', 'ts498-1997-wind', 'nec15-wind', 'nbr6123-wind', 'ntc23-wind', 'nsr10-wind'] : ['cirsoc102-2025'];
+    const wind = unifiedPlates() ? ['cirsoc102-2025', 'en1991-1-4', 'en1991-1-4-uk', 'asce7-22-wind', 'ts498-1997-wind', 'nec15-wind', 'nbr6123-wind', 'ntc23-wind', 'is875-3-wind', 'nsr10-wind'] : ['cirsoc102-2025'];
     expect(ids('wind', 'cirsoc102-2025')).toEqual(wind);
     expect(ids('wind', null)).toEqual(wind);
   });

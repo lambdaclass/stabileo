@@ -46,8 +46,8 @@ describe('a new project starts from the codes of its country', () => {
     expect(ids('MX')).toMatchObject({ basis: 'ntc23-basis', loads: 'ntc23-loads', wind: 'ntc23-wind', snow: 'ntc23-hail', seismic: 'ntc23-seismic', thermal: null, concrete: 'aci-aisc', steel: 'aisc360-22' });
   });
 
-  it('India: IS 875 and IS 456 / IS 800 for the loads, no wind, snow or seismic code in its family yet', () => {
-    expect(ids('IN')).toMatchObject({ basis: 'is456-basis', loads: 'is875-loads', wind: null, snow: null, seismic: null, thermal: null, concrete: 'aci-aisc', steel: 'aisc360-22' });
+  it('India: IS 875 Parts 2 and 3, IS 1893 and IS 456 / IS 800 for the loads, no snow code in its family yet', () => {
+    expect(ids('IN')).toMatchObject({ basis: 'is456-basis', loads: 'is875-loads', wind: 'is875-3-wind', snow: null, seismic: 'is1893-seismic', thermal: null, concrete: 'aci-aisc', steel: 'aisc360-22' });
     const differs = validateStack(regulationsForCountry('IN')).problems.filter((p) => p.key === 'regulations.problem.materialFamilyDiffers').flatMap((p) => p.roles);
     expect(differs, 'IS load factors beside ACI 318 and AISC 360 resistance factors are flagged').toEqual(expect.arrayContaining(['concrete', 'steel']));
   });
