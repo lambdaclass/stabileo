@@ -202,6 +202,8 @@ if (BUILD_FEATURES.proPlatesUnified) {
       await expect(page.getByTestId('al-family')).toHaveValue('india');
       await alSection(page, 'combos');
       await page.getByTestId('is-basis-table').selectOption('is800');
+      await alSection(page, 'applying');
+      await page.getByTestId('al-clear').check();
       await page.getByTestId('al-preview-btn').click();
       await expect(page.getByTestId('al-apply')).toBeEnabled({ timeout: 45_000 });
       await page.getByTestId('al-apply').click();
@@ -370,7 +372,7 @@ if (BUILD_FEATURES.proPlatesUnified) {
 
       await page.getByTestId('al-preview-btn').click();
       await expect(page.getByTestId('al-apply')).toBeEnabled({ timeout: 45_000 });
-      await expect(page.getByTestId('al-preview')).toContainText('E.030');
+      await expect(page.getByTestId('al-preview')).toContainText('E.020');
       await expect(page.getByTestId('al-preview')).not.toContainText(/CIRSOC|INPRES/);
       await page.getByTestId('al-apply').click();
       await expect(page.getByTestId('al-apply')).toHaveCount(0, { timeout: 45_000 });
@@ -389,6 +391,8 @@ if (BUILD_FEATURES.proPlatesUnified) {
       await alSection(page, 'combos');
       await expect(page.getByTestId('pe-basis-category'), 'the category survives reopening').toHaveValue('B');
       await page.getByTestId('pe-basis-table').selectOption('e090');
+      await alSection(page, 'applying');
+      await page.getByTestId('al-clear').check();
       await page.getByTestId('al-preview-btn').click();
       await expect(page.getByTestId('al-apply')).toBeEnabled({ timeout: 45_000 });
       await page.getByTestId('al-apply').click();
