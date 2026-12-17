@@ -126,12 +126,13 @@ describe('a beam line in runs that are built as one beam', () => {
   });
 
   it('lowers only a run of spans that follow each other across one support, never across a gap', () => {
-    // 0–9 m heavy, then 9–13 and 13–17 light on one beam line; past a gap, 18–22 light again.
-    const s = predimensionPlanBuilding(spec([0, 9, 13, 17, 18, 22], [[0, 9], [9, 13], [13, 17], [18, 22]])).spec;
+    // 0–9 m heavy and 9–13 m light on one beam; past a gap, 14–18 m light on another. The two light
+    // spans make 8 m only if the gap is jumped: the 9–13 m span keeps the heavy depth.
+    const s = predimensionPlanBuilding(spec([0, 9, 13, 14, 18], [[0, 9], [9, 13], [14, 18]])).spec;
     const d = depths(s);
-    expect(d[1]).toBe(d[2]);
-    // The lone 18–22 beam is its own run: its depth is its own need, not the 9 m span's.
-    expect(d[3]).toBe(predimensionPlanBuilding(spec([18, 22], [[18, 22]])).spec.beams[0]!.h);
+    expect(d[1]).toBe(d[0]);
+    expect(d[2]).toBe(predimensionPlanBuilding(spec([14, 18], [[14, 18]])).spec.beams[0]!.h);
+    expect(d[2]).toBeLessThan(d[0]!);
   });
 
   it('sizes a beam running past its last column as a cantilever, never leaving it at the AI\'s size', () => {
