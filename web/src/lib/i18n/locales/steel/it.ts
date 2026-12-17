@@ -1208,7 +1208,7 @@ const steelIt: Translations = {
   "steel.tc.calc.plateTable": "Piastra saldata lungo entrambi i bordi: L = {L} mm, w = {w} mm → U = {U}  (D.3(2)(d))",
   "steel.tc.calc.aeAg": "Ae = Ag·U = {Ag}·{U} = {Ae} mm²  ({clause})",
   "steel.tc.calc.all": "Ogni elemento collegato: Ae = An = {Ae} mm²  (D.3(1))",
-  "steel.tc.calc.tubePerimeter": "Tubo saldato lungo tutto il perimetro: A = Ag, U = 1, Ae = {Ae} mm²  (CIRSOC 302, 2.1(1)(a))",
+  "steel.tc.calc.tubePerimeter": "Tubo saldato lungo tutto il perimetro: A = Ag, U = 1, Ae = {Ae} mm²  (CIRSOC 302, saldatura continua sul perimetro)",
   "steel.tc.calc.transverse": "Solo saldature trasversali: Ae = A collegata = {Ae} mm², U = 1  (D.3(2)(c), D.3.4)",
   "steel.tc.calc.xBarWeld": "x̄ = {xBar} mm (Figura D.3.1), L = {L} mm",
   "steel.tc.calc.hole": "Foro: {hole} mm (Tabella J.3.3) + 2 mm = {dh} mm  (B.4.2.2)",

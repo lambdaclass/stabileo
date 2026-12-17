@@ -245,7 +245,7 @@ export const unifiedBuildingExamples = (): readonly ProExample[] => !GENERATED_B
   entry({ id: 'pro-rc-four-storey', source: 'code', codeFile: GENERATED_BUILDING_FILES['pro-rc-four-storey'], group: 'rcBuildings', tags: ['pro.tagRC', 'pro.tagWind'], stats: { nodes: 60, members: 116, plates: 24 }, selfWeight: 'all', combinations: 'own', loads: 'generator' }),
   entry({ id: 'pro-rc-steel-columns', source: 'code', codeFile: GENERATED_BUILDING_FILES['pro-rc-steel-columns'], group: 'rcBuildings', tags: ['pro.tagRC', 'pro.tagSteel'], stats: { nodes: 48, members: 87, plates: 18 }, selfWeight: 'all', combinations: 'own', loads: 'generator' }),
   entry({ id: 'pro-rc-lift-core', source: 'code', codeFile: GENERATED_BUILDING_FILES['pro-rc-lift-core'], group: 'rcBuildings', tags: ['pro.tagRC', 'pro.tagCore'], stats: { nodes: 164, members: 234, plates: 107 }, selfWeight: 'all', combinations: 'own', loads: 'generator' }),
-  entry({ id: 'pro-rc-party-wall', source: 'code', codeFile: GENERATED_BUILDING_FILES['pro-rc-party-wall'], group: 'rcBuildings', tags: ['pro.tagRC', 'pro.tagStair'], stats: { nodes: 415, members: 406, plates: 287 }, selfWeight: 'all', combinations: 'own', loads: 'generator' }),
+  entry({ id: 'pro-rc-party-wall', source: 'code', codeFile: GENERATED_BUILDING_FILES['pro-rc-party-wall'], group: 'rcBuildings', tags: ['pro.tagRC', 'pro.tagStair'], stats: { nodes: 415, members: 406, plates: 280 }, selfWeight: 'all', combinations: 'own', loads: 'generator' }),
 
   // ── Steel buildings ──
   entry({ id: 'pro-plane-frame-seismic', source: 'code', group: 'steelBuildings', tags: ['pro.tagSteel', 'pro.tagSeismic'], stats: { nodes: 20, members: 28 }, selfWeight: 'all', combinations: 'regulation' }),
@@ -297,7 +297,7 @@ const CATALOGUE: readonly ProExample[] = [
   entry({ id: 'pro-simple-shed', source: 'code', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 96, members: 243 }, selfWeight: 'all', combinations: 'regulation' }),
   entry({ id: 'pro-crane-hangar', source: 'code', group: 'industrial', tags: ['pro.tagCrane', 'pro.tagPDelta'], stats: { nodes: 222, members: 467 }, selfWeight: 'all', combinations: 'own' }),
   entry({ id: '3d-nave-industrial', source: 'fixture', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagCrane'], stats: { nodes: 232, members: 729 }, selfWeight: 'all', combinations: 'regulation' }),
-  entry({ id: 'pro-concrete-wall-storehouse', source: 'code', group: 'industrial', tags: ['pro.tagRC', 'pro.tagShells'], stats: { nodes: 480, members: 317, shells: 288 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-concrete-wall-storehouse', source: 'code', group: 'industrial', tags: ['pro.tagRC', 'pro.tagShells'], stats: { nodes: 480, members: 417, shells: 288 }, selfWeight: 'all', combinations: 'regulation' }),
 
   // ── Towers ──
   entry({ id: 'pro-guyed-tower', source: 'code', group: 'towers', tags: ['pro.tagCables', 'pro.tagPDelta'], stats: { nodes: 90, members: 261 }, selfWeight: 'all', combinations: 'regulation' }),

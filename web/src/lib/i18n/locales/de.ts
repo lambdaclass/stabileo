@@ -12421,7 +12421,7 @@ const de: Translations = {
   'ex.pro-guyed-tower': 'Abgespannter Mast',
   'ex.pro-guyed-tower.desc': "Ein 42 m hoher dreieckiger Gittermast, in drei Ebenen von neun vorgespannten Abspannseilen gehalten, die in jeder Kombination gespannt bleiben; jede wird mit P-Delta berechnet.",
   'ex.pro-guyed-tower.purpose': "Vorgespannte Seile / P-Delta / Gittermast",
-  'ex.pro-guyed-tower.look': "Sieh dir die Zugkraft jedes Seils unter Wind an: keines wird schlaff.",
+  'ex.pro-guyed-tower.look': "Sehen Sie sich die Zugkraft jedes Seils unter Wind an: keines wird schlaff.",
   'ex.offshore-platform': 'Jacket-Plattform',
   'ex.offshore-platform.desc': 'Ein Jacket aus vier geneigten Beinen mit Kreuzverbänden, Conductor-Rohren, einem Topside und einem Fackelausleger.',
   'ex.offshore-platform.purpose': 'Offshore / Turm / Umwelteinwirkungen',
