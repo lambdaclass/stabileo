@@ -1,5 +1,6 @@
 import { PROFILE_FAMILIES, type ProfileFamily, type SteelProfile } from '../../data/steel-profiles';
 import type { MemberRole } from '../../engine/generators/member-roles';
+import { beamSpanDepth, beamWidth, slabPanelThickness } from './rc-sizing';
 import { RULES, applies, codeParam, param, paramText, type KnowledgeCode, type Rule } from './rules';
 
 /** A predimensioned value and the rules it came from; `outside` lists the rules whose range it is past. */
@@ -99,45 +100,38 @@ export function frameSpacing(spanM: number): Sized<number> {
 
 export interface RcSpan { spanM: number; continuous: boolean; seismic?: boolean }
 
-/** A reinforced-concrete beam's section from its longest span. */
+/** A reinforced-concrete beam's section from its longest span: both ends continuous, or neither. */
 export function rcBeam(s: RcSpan): Sized<{ b: number; h: number }> {
   const out = { rules: [] as string[], outside: [] as string[] };
   use(RULES.rcBeamDepth, { spanM: s.spanM }, out);
-  const d = RULES.rcBeamDepth, w = RULES.rcBeamWidth;
-  const economic = s.spanM / param(d, s.continuous ? 'continuousDivisor' : 'simpleDivisor');
-  const minimum = s.spanM / param(d, s.continuous ? 'continuousMinDivisor' : 'simpleMinDivisor');
-  const h = Math.max(param(d, 'minDepthM'), round3(ceilTo(Math.max(economic, minimum), param(d, 'stepM'))));
+  const h = beamSpanDepth(s.spanM, s.continuous ? 2 : 0);
   use(RULES.rcBeamWidth, { depthM: h }, out);
   use(RULES.rcBeamMinimum, { spanM: s.spanM }, out);
-  const sw = RULES.rcBeamSeismic;
-  if (s.seismic) use(sw, { spanM: s.spanM }, out);
-  const seismicWidth = s.seismic ? Math.max(param(sw, 'minWidthM'), s.spanM / param(sw, 'maxSpanOverWidth'), Math.sqrt((s.spanM * h) / param(sw, 'maxSpanDepthOverWidthSquared'))) : 0;
-  const b = Math.max(param(w, 'minWidthM'), round3(ceilTo(Math.max(seismicWidth, h / param(w, 'depthOverWidth')), param(w, 'stepM'))));
-  return { value: { b, h }, ...out };
+  if (s.seismic) use(RULES.rcBeamSeismic, { spanM: s.spanM }, out);
+  return { value: { b: beamWidth(h, s.spanM, { seismic: !!s.seismic }), h }, ...out };
 }
 
-/** A solid slab's thickness from its panel; under masonry partitions a one-way slab is held to the stricter ratios. */
+/** A solid slab's thickness from its panel resting on four sides, continuous on all or none; under masonry partitions a one-way slab is held to the stricter ratios. */
 export function rcSlab(shortM: number, longM: number, continuous = true, partitions = false): Sized<number> {
   const out = { rules: [] as string[], outside: [] as string[] };
   use(RULES.rcSlabThickness, { spanM: shortM }, out);
-  const r = RULES.rcSlabThickness, under = RULES.rcSlabPartitions;
-  const oneWay = longM / shortM > param(r, 'oneWayAspect');
-  if (oneWay && partitions) use(under, { spanM: shortM }, out);
-  const divisor = partitions ? param(under, continuous ? 'continuousDivisor' : 'simpleDivisor') : param(r, continuous ? 'oneWayContinuousDivisor' : 'oneWaySimpleDivisor');
-  const t = oneWay ? Math.max(param(r, 'oneWayMinM'), shortM / divisor) : Math.max(param(r, 'twoWayMinM'), shortM / param(r, 'twoWayDivisor'));
-  return { value: round3(ceilTo(t, param(r, 'stepM'))), ...out };
+  const ends = continuous ? 2 : 0;
+  const size = slabPanelThickness({ shortM, longM, supported: 4, continuousLong: ends, continuousShort: ends, partitions });
+  if (size.oneWay && partitions) use(RULES.rcSlabPartitions, { spanM: shortM }, out);
+  return { value: size.thicknessM, ...out };
 }
 
 export type ColumnPosition = 'interior' | 'edge' | 'corner';
 
-export interface ColumnOptions { corner?: boolean; fcMPa?: number; fyMPa?: number; clearHeightM?: number; position?: ColumnPosition; seismic?: boolean }
+/** `floorLoadKnM2`: the load per floor, housing or offices; `extraKn`: what the column weighs itself, added to what it carries. */
+export interface ColumnOptions { corner?: boolean; fcMPa?: number; fyMPa?: number; clearHeightM?: number; position?: ColumnPosition; seismic?: boolean; floorLoadKnM2?: number; extraKn?: number }
 
 /** A square column's side from the floors and the area it carries, and from its clear height when given, so its slenderness needs no check. */
 export function rcColumn(tributaryM2: number, storeys: number, opts: ColumnOptions = {}): Sized<number> {
   const out = { rules: [] as string[], outside: [] as string[] };
   use(RULES.rcColumnArea, { storeys }, out);
   const a = RULES.rcColumnArea, sim = RULES.rcColumnSimplified;
-  const N = param(a, 'floorLoadKnM2') * tributaryM2 * storeys * (opts.corner ? param(a, 'cornerFactor') : 1);
+  const N = ((opts.floorLoadKnM2 ?? param(a, 'floorLoadKnM2')) * tributaryM2 * storeys + (opts.extraKn ?? 0)) * (opts.corner ? param(a, 'cornerFactor') : 1);
   const ag = (param(a, 'loadFactor') * (N / 1000)) / (param(a, 'steelRatio') * (opts.fyMPa ?? param(a, 'fyMPa')) + param(a, 'concreteFactor') * (opts.fcMPa ?? param(a, 'fcMPa')));
   let side = Math.max(param(a, 'minSideM'), Math.sqrt(ag));
   if (opts.clearHeightM !== undefined) {

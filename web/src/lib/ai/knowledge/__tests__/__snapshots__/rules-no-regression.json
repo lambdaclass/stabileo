@@ -1217,14 +1217,14 @@
    "outside": []
   },
   {
-   "value": 0.13,
+   "value": 0.15,
    "rules": [
     "rc.slab.thickness"
    ],
    "outside": []
   },
   {
-   "value": 0.13,
+   "value": 0.15,
    "rules": [
     "rc.slab.thickness"
    ],
@@ -1653,7 +1653,7 @@
      "b": 0.25,
      "h": 0.75
     },
-    "slabThickness": 0.13,
+    "slabThickness": 0.19,
     "rules": [
      "rc.beam.depth",
      "rc.beam.width",
@@ -1672,6 +1672,16 @@
       "h": 0.7,
       "span": 8.66,
       "need": 0.8
+     }
+    },
+    {
+     "kind": "slabThin",
+     "rule": "rc.slab.thickness",
+     "params": {
+      "t": 0.13,
+      "a": 5,
+      "b": 8.66,
+      "need": 0.19
      }
     }
    ]
@@ -1755,7 +1765,7 @@
      "b": 0.25,
      "h": 0.75
     },
-    "slabThickness": 0.19,
+    "slabThickness": 0.22,
     "rules": [
      "rc.beam.depth",
      "rc.beam.width",
@@ -1793,7 +1803,7 @@
       "t": 0.12,
       "a": 7.5,
       "b": 9,
-      "need": 0.19
+      "need": 0.22
      }
     }
    ]

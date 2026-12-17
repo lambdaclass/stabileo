@@ -64,7 +64,7 @@ describe('design review of a grid building', () => {
   });
 
   it('flags beams too shallow or narrow for their spans, and slabs too thin for their panels', () => {
-    expect(kinds(building({ axesX: [0, 7, 14], beam: { b: 0.15, h: 0.4 } }))).toEqual(['beamShallow', 'beamNarrow']);
+    expect(kinds(building({ axesX: [0, 7, 14], beam: { b: 0.15, h: 0.4 } }))).toEqual(['beamShallow', 'beamNarrow', 'slabThin']);
     const thin = reviewBuilding(building({ axesX: [0, 6, 12], axesY: [0, 6, 12], slab: 0.1, beam: { b: 0.2, h: 0.5 } }));
     expect(thin.map((x) => x.kind)).toEqual(['slabThin']);
     expect(thin[0]!.params).toMatchObject({ t: 0.1, a: 6, b: 6, need: 0.15 });

@@ -64,6 +64,7 @@ export const RULE_KEYS = [
   'rcColumnArea', 'rcColumnSlenderness', 'rcColumnSimplified', 'rcBeamMinimum', 'rcGridSpacing', 'rcWallsBalanced', 'rcWallsContinuous',
   'rcStoreyRegular', 'buildingSlenderness', 'buildingPlanAspect', 'buildingJoints', 'shedPortalOrTruss', 'shedJoints', 'trussCostDepth',
   'rcColumnTransfer', 'rcWallSlender', 'rcSlabPartitions', 'rcBeamSeismic', 'rcWallsSeismic',
+  'rcSlabContinuity', 'rcBeamLine', 'rcSlabPanelSize',
 ] as const;
 export type RuleKey = (typeof RULE_KEYS)[number];
 

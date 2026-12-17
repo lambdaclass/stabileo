@@ -559,14 +559,16 @@
     "HD-005",
     "HD-015",
     "HD-016",
+    "HD-304",
     "HD-046"
    ],
    "sources": [
     "HOR-034",
     "HOR-015",
+    "HOR-052",
     "HOR-021"
    ],
-   "gives": "beam depth span/12 continuous, span/10 simply supported, never under span/16 or span/21, in 5 cm steps",
+   "gives": "beam depth span/12 with a continuous end, span/10 simply supported, never under span/16 simply supported, span/18.5 one end continuous, span/21 both, span/8 cantilever, in 5 cm steps",
    "range": {
     "spanM": [
      2,
@@ -579,7 +581,9 @@
     "continuousMinDivisor": 21,
     "simpleMinDivisor": 16,
     "minDepthM": 0.3,
-    "stepM": 0.05
+    "stepM": 0.05,
+    "oneEndMinDivisor": 18.5,
+    "cantileverMinDivisor": 8
    },
    "units": {
     "minDepthM": "m",
@@ -654,17 +658,20 @@
     "rc.slab"
    ],
    "data": [
+    "HD-007",
     "HD-008",
+    "HD-009",
     "HD-013",
     "HD-014",
-    "HD-045"
+    "HD-302",
+    "HD-147"
    ],
    "sources": [
     "HOR-034",
     "HOR-015",
-    "HOR-021"
+    "HOR-052"
    ],
-   "gives": "two-way slab about the short span/40, at least 12 cm; one-way span/28 continuous, span/20 simply supported",
+   "gives": "one-way when the long side passes twice the short or the slab rests on fewer than four sides: span/20 simply supported, span/24 one end continuous, span/28 both, span/10 cantilever, at least 8 cm; two-way, the code's formula with beams as stiff as the cátedra assumes (alpha 2): ln (0.8 + fy/1400) / (36 + 9 beta), at least 12 cm",
    "range": {
     "spanM": [
      2,
@@ -673,21 +680,27 @@
    },
    "params": {
     "oneWayAspect": 2,
-    "oneWayContinuousDivisor": 28,
     "oneWaySimpleDivisor": 20,
-    "oneWayMinM": 0.1,
-    "twoWayDivisor": 40,
+    "oneWayOneEndDivisor": 24,
+    "oneWayContinuousDivisor": 28,
+    "cantileverDivisor": 10,
+    "oneWayMinM": 0.08,
+    "twoWayBase": 36,
+    "twoWayBetaFactor": 9,
+    "fyMPa": 420,
     "twoWayMinM": 0.12,
     "stepM": 0.01
    },
    "units": {
     "oneWayMinM": "m",
     "twoWayMinM": "m",
-    "stepM": "m"
+    "stepM": "m",
+    "fyMPa": "MPa"
    },
    "byCode": {
     "cirsoc-201-2025": {
-     "status": "experimental"
+     "status": "experimental",
+     "reason": "ACI 318-19 raises the two-way minimum to 125 mm; whether the Argentine edition keeps 120 mm is to be confirmed (HOR-034, note), so 120 mm stays"
     },
     "cirsoc-201-2005": {
      "status": "experimental"
@@ -697,7 +710,8 @@
      "reason": "equivalence of CIRSOC 201-2025, no engine of its own"
     },
     "en-1992-1-1": {
-     "status": "experimental"
+     "status": "unverifiable",
+     "reason": "EN 1992 sets slenderness by its own span/depth table, not this one"
     }
    }
   },
@@ -717,7 +731,7 @@
    "sources": [
     "HOR-034"
    ],
-   "gives": "column area from 10 kN/m² per floor over its tributary area, Ag = 2.1 N/(0.01 fy + 0.85 f'c), corners 1.3 times, at least 20 cm",
+   "gives": "column area from 8 kN/m² per floor in housing, 10 in offices, over its tributary area, Ag = 2.1 N/(0.01 fy + 0.85 f'c) with the column's own weight, corners 1.3 times, at least 20 cm",
    "range": {
     "storeys": [
      1,
@@ -733,7 +747,10 @@
     "fyMPa": 420,
     "fcMPa": 25,
     "minSideM": 0.2,
-    "stepM": 0.05
+    "stepM": 0.05,
+    "housingFloorLoadKnM2": 8,
+    "officeLiveFromKnM2": 2.5,
+    "concreteUnitWeightKnM3": 25
    },
    "units": {
     "floorLoadKnM2": "kN/m²",
@@ -855,7 +872,8 @@
    ],
    "data": [
     "RH-038",
-    "RH-040"
+    "RH-040",
+    "HD-305"
    ],
    "sources": [
     "HOR-052"
@@ -872,7 +890,8 @@
     "oneEndDivisor": 12,
     "freeDivisor": 11,
     "minWidthM": 0.2,
-    "seismicMinWidthM": 0.25
+    "seismicMinWidthM": 0.25,
+    "cantileverDivisor": 5
    },
    "units": {
     "minWidthM": "m",
@@ -1329,12 +1348,13 @@
     "rc.slab"
    ],
    "data": [
-    "RH-039"
+    "RH-039",
+    "HD-303"
    ],
    "sources": [
     "HOR-052"
    ],
-   "gives": "a one-way solid slab under masonry partitions at least span/14 simply supported, span/19 continuous",
+   "gives": "a one-way solid slab under masonry partitions at least span/14 simply supported, span/16 one end continuous, span/19 both, span/7 cantilever",
    "range": {
     "spanM": [
      2,
@@ -1342,8 +1362,10 @@
     ]
    },
    "params": {
+    "simpleDivisor": 14,
+    "oneEndDivisor": 16,
     "continuousDivisor": 19,
-    "simpleDivisor": 14
+    "cantileverDivisor": 7
    },
    "units": {},
    "byCode": {
@@ -1435,6 +1457,125 @@
     "seismicZoneFrom": 2
    },
    "units": {},
+   "byCode": {
+    "any": {
+     "status": "experimental"
+    }
+   }
+  },
+  {
+   "key": "rcSlabContinuity",
+   "id": "rc.slab.continuity",
+   "kind": "predimension",
+   "structureTypes": [
+    "rc.slab"
+   ],
+   "data": [
+    "HD-146"
+   ],
+   "sources": [
+    "HOR-034"
+   ],
+   "gives": "a slab is continuous with the next only where their thicknesses differ by 2 cm at most and the next covers more than 75 % of its edge; slabs are sized panel by panel and the thinner raised to within 2 cm of a neighbour it is continuous with",
+   "range": {
+    "spanM": [
+     1,
+     12
+    ]
+   },
+   "params": {
+    "maxStepM": 0.02,
+    "minSharedEdge": 0.75
+   },
+   "units": {
+    "maxStepM": "m"
+   },
+   "byCode": {
+    "cirsoc-201-2025": {
+     "status": "experimental"
+    },
+    "cirsoc-201-2005": {
+     "status": "experimental"
+    },
+    "aci-318-19": {
+     "status": "unverifiable",
+     "reason": "equivalence of CIRSOC 201-2025, no engine of its own"
+    },
+    "en-1992-1-1": {
+     "status": "unverifiable",
+     "reason": "EN 1992 sets slenderness by its own span/depth table, not this one"
+    }
+   }
+  },
+  {
+   "key": "rcBeamLine",
+   "id": "rc.beam.line",
+   "kind": "predimension",
+   "structureTypes": [
+    "rc.beam"
+   ],
+   "data": [
+    "RH-099",
+    "RH-016",
+    "RA-024"
+   ],
+   "sources": [
+    "ING-001",
+    "HOR-039",
+    "AC-37"
+   ],
+   "gives": "the spans of a beam line keep one depth and one width, for the bars and the formwork; the depth drops only along a long run where the saving is worth it, and the line breaks no more than twice",
+   "range": {
+    "spanM": [
+     1,
+     15
+    ]
+   },
+   "params": {
+    "minSavingM": 0.1,
+    "minSavingShare": 0.15,
+    "minRunM": 8,
+    "maxLoweredRuns": 2
+   },
+   "units": {
+    "minSavingM": "m",
+    "minRunM": "m"
+   },
+   "byCode": {
+    "any": {
+     "status": "experimental"
+    }
+   }
+  },
+  {
+   "key": "rcSlabPanelSize",
+   "id": "rc.slab.panel.size",
+   "kind": "check",
+   "structureTypes": [
+    "rc.slab",
+    "building.layout"
+   ],
+   "data": [
+    "HD-003",
+    "RH-001"
+   ],
+   "sources": [
+    "HOR-034",
+    "HOR-039"
+   ],
+   "gives": "a solid slab panel ideally about 3 x 3 m and no more than 6 x 6 m; past about 5.6 m of short side, ribs or another beam",
+   "range": {
+    "spanM": [
+     1,
+     15
+    ]
+   },
+   "params": {
+    "maxShortM": 6
+   },
+   "units": {
+    "maxShortM": "m"
+   },
    "byCode": {
     "any": {
      "status": "experimental"

@@ -1,13 +1,14 @@
 import { axisLabelX, axisLabelY, type BuildingSpec } from '../../pro/ai-building/spec';
 import type { PlanBuildingSpec } from '../../pro/ai-building/plan-spec';
 import { isSeismic } from './building-sizes';
+import { planSlabPanels } from './plan-sizes';
 import { rcSlab } from './predimension';
 import { RULES, param } from './rules';
 
 export type DesignKind =
   | 'columnSlender' | 'columnSmall' | 'beamShallow' | 'beamNarrow' | 'slabThin' | 'spanLong'
   | 'wallsOneLine' | 'wallStopsAbove' | 'softStorey' | 'buildingSlender' | 'planElongated' | 'needsJoints'
-  | 'columnTransfer' | 'wallSlender' | 'beamSeismic' | 'wallsSeismic';
+  | 'columnTransfer' | 'wallSlender' | 'beamSeismic' | 'wallsSeismic' | 'beamBreaks' | 'slabStep' | 'slabPanelLarge';
 
 /** A design decision of a building that the sourced rules advise against, with the rule and the numbers it read. */
 export interface DesignFinding {
@@ -18,12 +19,12 @@ export interface DesignFinding {
 
 export interface DesignOptions { seismic?: boolean }
 
-type XY = readonly [number, number];
-interface Col { at: XY; b: number; h: number; storey: number }
-interface Beam { level: number; a: XY; b: XY; w: number; d: number; flat: boolean }
-interface Wall { storey: number; a: XY; b: XY; t: number }
-interface Slab { short: number; long: number; t: number; continuous: boolean }
-interface Frame {
+export type XY = readonly [number, number];
+export interface Col { at: XY; b: number; h: number; storey: number }
+export interface Beam { level: number; a: XY; b: XY; w: number; d: number; flat: boolean }
+export interface Wall { storey: number; a: XY; b: XY; t: number }
+export interface Slab { short: number; long: number; t: number; continuous: boolean }
+export interface Frame {
   levels: ReadonlyArray<{ name: string; z: number }>;
   cols: Col[];
   beams: Beam[];
@@ -65,7 +66,7 @@ function fromGrid(s: BuildingSpec): Frame {
   };
 }
 
-function fromPlan(s: PlanBuildingSpec): Frame {
+export function fromPlan(s: PlanBuildingSpec): Frame {
   const idx = new Map(s.levels.map((l, k) => [l.name, k]));
   const cols: Col[] = [], walls: Wall[] = [], slabs: Slab[] = [];
   for (const c of s.columns) {
@@ -95,10 +96,10 @@ const direction = (a: XY, b: XY): 'x' | 'y' | null => {
   return null;
 };
 
-interface Line { level: number; origin: XY; u: XY; parts: Array<{ t0: number; t1: number; d: number; w: number }> }
+export interface Line { level: number; origin: XY; u: XY; parts: Array<{ t0: number; t1: number; d: number; w: number }> }
 
 /** Beams of one level merged into straight lines, each part kept with its own depth. */
-function beamLines(beams: readonly Beam[]): Line[] {
+export function beamLines(beams: readonly Beam[]): Line[] {
   const lines: Line[] = [];
   for (const b of beams) {
     if (b.flat) continue;
@@ -113,10 +114,10 @@ function beamLines(beams: readonly Beam[]): Line[] {
   return lines;
 }
 
-interface Span { span: number; ends: number; d: number; w: number }
+export interface Span { span: number; ends: number; d: number; w: number; t0: number; t1: number }
 
 /** The spans of a beam line between the columns and walls that carry it, each with how many of its ends continue past the support. */
-function lineSpans(line: Line, cols: readonly Col[], walls: readonly Wall[]): Span[] {
+export function lineSpans(line: Line, cols: readonly Col[], walls: readonly Wall[]): Span[] {
   const covering = (t: number) => line.parts.filter((p) => t >= p.t0 - 1e-6 && t <= p.t1 + 1e-6);
   const covered = (t: number) => covering(t).length > 0;
   const normal: XY = [-line.u[1], line.u[0]];
@@ -146,7 +147,7 @@ function lineSpans(line: Line, cols: readonly Col[], walls: readonly Wall[]): Sp
     if (t1 - t0 < 0.5 || !covered(mid) || onWall.some(([a, b]) => mid >= a && mid <= b)) continue;
     const ends = Number(covered(t0 - 0.2)) + Number(covered(t1 + 0.2));
     const here = covering(mid);
-    out.push({ span: t1 - t0, ends, d: Math.min(...here.map((p) => p.d)), w: Math.min(...here.map((p) => p.w)) });
+    out.push({ span: t1 - t0, ends, d: Math.min(...here.map((p) => p.d)), w: Math.min(...here.map((p) => p.w)), t0, t1 });
   }
   return out;
 }
@@ -294,5 +295,43 @@ function review(f: Frame, opts: DesignOptions): DesignFinding[] {
  * before anything is solved; every rule is experimental.
  */
 export function reviewBuilding(s: BuildingSpec | PlanBuildingSpec, opts: DesignOptions = {}): DesignFinding[] {
-  return review('kind' in s ? fromPlan(s) : fromGrid(s), { ...opts, seismic: opts.seismic ?? isSeismic(s.seismicZone) });
+  const frame = 'kind' in s ? fromPlan(s) : fromGrid(s);
+  const out = review(frame, { ...opts, seismic: opts.seismic ?? isSeismic(s.seismicZone) });
+  return 'kind' in s ? [...out, ...asBuilt(s, frame)] : out;
+}
+
+/**
+ * What a plan building's sizes make hard to build: a beam line whose depth breaks too often or for
+ * too little, continuous slab panels too far apart in thickness to stay continuous, solid panels
+ * larger than a solid slab spans well.
+ */
+function asBuilt(s: PlanBuildingSpec, f: Frame): DesignFinding[] {
+  const out: DesignFinding[] = [];
+  const L = RULES.rcBeamLine;
+  let breaks: { n: number; small: number; level: string } | undefined;
+  for (const line of beamLines(f.beams)) {
+    const spans = lineSpans(line, f.cols, f.walls);
+    let n = 0, small = 0;
+    spans.forEach((sp, k) => { if (k === 0) return; const dd = Math.abs(sp.d - spans[k - 1]!.d); if (dd > 1e-6) { n++; if (dd < param(L, 'minSavingM') - 1e-9) small++; } });
+    if ((small > 0 || n > 2 * param(L, 'maxLoweredRuns')) && (!breaks || n > breaks.n)) breaks = { n, small, level: f.levels[line.level]?.name ?? '' };
+  }
+  if (breaks) out.push({ kind: 'beamBreaks', rule: L.id, params: { n: breaks.n, level: breaks.level, step: param(L, 'minSavingM') } });
+  const step = param(RULES.rcSlabContinuity, 'maxStepM'), wide = param(RULES.rcSlabPanelSize, 'maxShortM');
+  let stepped: { a: number; b: number; level: string } | undefined, large: { a: number; b: number } | undefined;
+  for (const level of new Set(s.slabs.map((x) => x.level))) {
+    const panels = planSlabPanels(s, level);
+    panels.forEach((p, a) => {
+      if (!p) return;
+      if (p.panel.shortM > wide + 1e-9 && (!large || p.panel.shortM > large.a)) large = { a: r2(p.panel.shortM), b: r2(p.panel.longM) };
+      for (const b of p.continuousWith) {
+        const q = panels[b];
+        if (!q || b < a) continue;
+        const ta = s.slabs[p.slab]!.thickness, tb = s.slabs[q.slab]!.thickness;
+        if (Math.abs(ta - tb) > step + 1e-9 && (!stepped || Math.abs(ta - tb) > Math.abs(stepped.a - stepped.b))) stepped = { a: ta, b: tb, level };
+      }
+    });
+  }
+  if (stepped) out.push({ kind: 'slabStep', rule: RULES.rcSlabContinuity.id, params: { a: r2(Math.min(stepped.a, stepped.b)), b: r2(Math.max(stepped.a, stepped.b)), level: stepped.level } });
+  if (large) out.push({ kind: 'slabPanelLarge', rule: RULES.rcSlabPanelSize.id, params: { a: large.a, b: large.b, max: wide } });
+  return out;
 }

@@ -63,12 +63,12 @@ describe('predimensioning keeps its order and its minimums', () => {
     }), opts);
   });
 
-  it('a slab of the same proportion is never thinner over a longer short span, never under 10 cm', () => {
+  it('a slab of the same proportion is never thinner over a longer short span, never under the 8 cm of the cátedra', () => {
     fc.assert(fc.property(fc.double({ min: 1, max: 12, noNaN: true }), fc.double({ min: 1, max: 12, noNaN: true }), fc.double({ min: 1, max: 4, noNaN: true }), fc.boolean(), (a, b, aspect, continuous) => {
       const [lo, hi] = a <= b ? [a, b] : [b, a];
       const t0 = rcSlab(lo, lo * aspect, continuous).value, t1 = rcSlab(hi, hi * aspect, continuous).value;
       expect(t1).toBeGreaterThanOrEqual(t0);
-      expect(t0).toBeGreaterThanOrEqual(0.1);
+      expect(t0).toBeGreaterThanOrEqual(0.08);
       expect(onStep(t1, 0.01)).toBe(true);
     }), opts);
   });

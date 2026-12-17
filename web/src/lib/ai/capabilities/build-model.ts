@@ -33,6 +33,7 @@ import { CREATE_SYSTEM_TOOL } from '../knowledge/system-tool';
 import { parseSystemSpec, type SystemSpec } from '../knowledge/system-spec';
 import { systemSpecSummary } from '../knowledge/system-summary';
 import { predimensionBuilding } from '../knowledge/building-sizes';
+import { predimensionPlanBuilding } from '../knowledge/plan-sizes';
 
 export type ToolOutcome =
   | { kind: 'snapshot'; snapshot: Record<string, unknown>; message: string; changeSummary?: string }
@@ -440,7 +441,9 @@ export function outcomeFromToolCall(name: string, input: unknown, currentSnapsho
   }
   if (name === CREATE_BUILDING_ON_PLAN_TOOL) {
     if (!pro) throw new AiActionError(t('ai.bld.onlyPro'));
-    const spec = parsePlanBuildingSpec(params);
+    const { predimension, ...asWritten } = isPlainObject(params) ? params : { predimension: undefined };
+    const parsed = parsePlanBuildingSpec(__PUBLIC_FEATURES__.aiKnowledge && isPlainObject(params) ? asWritten : params);
+    const spec = __PUBLIC_FEATURES__.aiKnowledge && predimension === true ? predimensionPlanBuilding(parsed).spec : parsed;
     const summary = planBuildingSummary(spec);
     return { kind: 'building', spec, message: interpretation || summary, changeSummary: summary };
   }

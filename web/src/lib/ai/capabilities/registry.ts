@@ -424,6 +424,7 @@ export function toolDefinitions(analysisMode: string, hasModel: boolean, pro = f
     if (__PUBLIC_FEATURES__.aiKnowledge) {
       (building.input_schema.properties as Record<string, unknown>).predimension = { type: 'boolean', description: 'true to leave the sizes out and let the app size columns, beams and slabs from the spans and storeys by its predimensioning rules' };
       for (const t of [building, onPlan]) (t.input_schema.properties as Record<string, unknown>).seismic_zone = SEISMIC_ZONE_PROPERTY;
+      (onPlan.input_schema.properties as Record<string, unknown>).predimension = { type: 'boolean', description: 'true to let the app size every column, beam and slab from the plan by its predimensioning rules: one depth and width along each beam line but where dropping it pays, each slab panel by its spans and continuity, each column by the floors and area it carries; write sizes anyway, they are replaced' };
     }
     tools.push(building, onPlan, bridgeToolDefinition(INTERPRETATION));
   }
