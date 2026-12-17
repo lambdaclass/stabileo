@@ -23,6 +23,7 @@
   import { authStore } from './lib/store/auth.svelte';
   import { accounts } from './lib/features';
   import { hasLoadCarrying3D } from './lib/engine/solver-service';
+  import { solveRunning } from './lib/store/solve-progress.svelte';
   import AdoptedReinforcementNotice from './components/AdoptedReinforcementNotice.svelte';
   import ModelNoticeBoard from './components/notices/ModelNoticeBoard.svelte';
   import ContainmentBanner from './components/ContainmentBanner.svelte';
@@ -1566,17 +1567,16 @@
   /**
    * What `ProPanel.canSolve()` answers, for when there is no panel to ask.
    *
-   * It is `hasModel && !solving` there, and `hasModel` is exactly this — see
-   * `ProPanel.svelte`. `solving` is that component's own state and cannot be
-   * read from here, but it does not have to be: this value is only consulted
-   * when no panel is mounted, and a solve cannot be running inside a component
-   * that does not exist.
+   * It is `hasModel && !solving && !elsewhere` there, and `hasModel` is exactly
+   * this — see `ProPanel.svelte`. `solving` is that component's own state, but
+   * a solve started elsewhere (the AI panel's) runs with no panel mounted: it is
+   * read from the solve progress, as the panel reads it.
    *
    * Kept next to `proPanelRef` on purpose. If `canSolve()` there ever grows a
    * condition, this is the other half that has to learn about it.
    */
   const proMobileCanSolve = $derived(
-    modelStore.nodes.size > 0 && hasLoadCarrying3D(modelStore.model),
+    modelStore.nodes.size > 0 && hasLoadCarrying3D(modelStore.model) && !solveRunning(),
   );
   let proExBtnEl = $state<HTMLButtonElement | undefined>(undefined);
   /*

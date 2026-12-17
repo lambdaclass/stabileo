@@ -44,6 +44,12 @@ export const solveProgress = {
   dismiss(): void { progress.now = null; },
 };
 
+/** A manual solve is running: begun and not ended. */
+export function solveRunning(): boolean {
+  const p = solveProgress.now;
+  return !!p && p.phase !== 'done' && p.phase !== 'failed';
+}
+
 /** Seconds left on the load cases at the pace of those done, counted down from the last to finish; null before there is a pace. */
 export function secondsLeft(p: SolveProgress, at = performance.now()): number | null {
   if (p.phase !== 'cases' || p.casesAt === undefined || p.doneAt === undefined || p.done < 1 || p.total <= p.done) return null;

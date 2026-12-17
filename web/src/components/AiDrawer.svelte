@@ -43,7 +43,6 @@
   import { correctSteelRun, verifySteelRun } from '../lib/ai/steel-run';
   import type { SteelSheet } from '../lib/steel-sheets/sheet';
   import { steelBasis } from '../lib/ai/knowledge/project-basis';
-  import { solveProgress } from '../lib/store/solve-progress.svelte';
   import CompareCard from './ai/CompareCard.svelte';
   import { selectionContext } from '../lib/ai/selection-context';
   import { runComparison, lightestSound, takeOption } from '../lib/review/compare-run';
@@ -700,12 +699,6 @@
     }
   }
 
-  /** Until a solve that took this one's place has ended too: its results are this model's. */
-  async function solvesSettled() {
-    const running = () => !!solveProgress.now && solveProgress.now.phase !== 'done' && solveProgress.now.phase !== 'failed';
-    while (running()) await new Promise((r) => setTimeout(r, 250));
-  }
-
   async function applyDraft() {
     finishReplay();
     const drafted = chat.messages[chat.pendingIndex];
@@ -729,7 +722,6 @@
     let solved: Awaited<ReturnType<typeof runGlobalSolve>> | undefined;
     try {
       solved = await runGlobalSolve();
-      await solvesSettled();
     } catch (e: any) {
       // The draft stays pending, so it can still be applied again or cancelled.
       chat.buildError = e?.message || t('ai.fixFailed');
@@ -744,7 +736,8 @@
 
     // Capture solver diagnostics for potential "Fix issues"
     const is3D = is3DMode;
-    const results = is3D ? resultsStore.results3D : resultsStore.results;
+    // Only this solve's results: one superseded by a changed model answers so, and the results on screen are not this draft's.
+    const results = solved?.ok ? (is3D ? resultsStore.results3D : resultsStore.results) : null;
     const solverDiags = (results as any)?.solverDiagnostics ?? [];
     chat.lastSolverDiagnostics = solverDiags
       .filter((d: any) => d.severity === 'error' || d.severity === 'warning')
