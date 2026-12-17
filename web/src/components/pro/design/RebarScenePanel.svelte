@@ -122,7 +122,6 @@
     >
       {t('detailing.scene.openWorkspace')}
     </button>
-    <p class="hint">{t('detailing.scene.panelHint')}</p>
 
     {#if summary}
       <p class="summary" data-testid="rebar-summary">

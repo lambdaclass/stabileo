@@ -580,7 +580,6 @@ test.describe('accounts, legal and anonymous usage', () => {
 
   test('with one free project already saved, the open model replaces it', async ({ page }) => {
     const backend = await boot(page, { signedIn: true, saved: [savedProject('p0', 'Viejo')], maxProjects: 1 });
-    page.on('dialog', (d) => d.accept());
     await page.evaluate(() => window.__stabileoActions.loadExample('portal-frame'));
     await page.getByTestId('hdr-project').click();
     await page.getByTestId('cloud-projects-open').first().click();
@@ -588,6 +587,7 @@ test.describe('accounts, legal and anonymous usage', () => {
     await expect(page.getByTestId('cloud-limit')).toBeVisible();
     await expect(page.getByTestId('cloud-save')).toHaveCount(0);
     await page.getByTestId('cloud-replace').click();
+    await page.getByTestId('ask-yes').click();
 
     await expect(page.getByTestId('cloud-save')).toHaveText(/Guardar cambios/);
     await expect(page.getByTestId('cloud-save-new')).toHaveCount(0);

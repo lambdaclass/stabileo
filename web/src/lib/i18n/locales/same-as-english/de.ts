@@ -679,4 +679,5 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'bridge.rebar.xlsx',
   'bridge.rebar.horizontal',
   'admin.nav.autoresearch',
+  'quickLoad.kind.moment',
 ];

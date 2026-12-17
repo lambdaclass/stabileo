@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { ask } from '../../lib/store/ask.svelte';
   import { t, tp, i18n } from '../../lib/i18n';
   import { cloudProjects, isProjectConflict } from '../../lib/store/cloud-projects.svelte';
   import { errorText } from '../../lib/api/error-text';
@@ -71,8 +72,8 @@
     });
   }
 
-  function replace(p: CloudProject) {
-    if (!confirm(tp('cloud.confirmReplace', { name: p.name }))) return;
+  async function replace(p: CloudProject) {
+    if (!(await ask(tp('cloud.confirmReplace', { name: p.name }), { danger: true }))) return;
     void act(p.id, async () => {
       await cloudProjects.replace(p);
       uiStore.toast(t('cloud.saved'), 'success');
@@ -81,8 +82,8 @@
 
   const mustReplace = $derived(!cloudProjects.linkedId && cloudProjects.atLimit);
 
-  function remove(p: CloudProject) {
-    if (!confirm(tp('cloud.confirmDelete', { name: p.name }))) return;
+  async function remove(p: CloudProject) {
+    if (!(await ask(tp('cloud.confirmDelete', { name: p.name }), { yes: t('cloud.delete'), danger: true }))) return;
     void act(p.id, () => cloudProjects.remove(p.id));
   }
 

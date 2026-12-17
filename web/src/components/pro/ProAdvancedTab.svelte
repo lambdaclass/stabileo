@@ -1,12 +1,16 @@
 <script lang="ts">
+  import InfoTip from '../InfoTip.svelte';
   import ModalResultsTable from './dynamics/ModalResultsTable.svelte';
   import { caseNameShown, combinationNameShown } from '../../lib/axes/case-names';
   import { axisName, signedModelName } from '../../lib/axes/display';
   import { axisNamesIn, planNamesIn } from '../../lib/axes/typed-frame';
   import KnownIssueResult from "../KnownIssueResult.svelte";
   import { knownIssueResultDisposition } from '../../lib/engine/known-issues';
-  import Hint from './Hint.svelte';
-  import { centerlineInput, dynamicInput } from '../../lib/store/dynamic-input';
+  import { centerlineInput, meshedCenterlineInput, meshedDynamicInput } from '../../lib/store/dynamic-input';
+  import { onMembers, onMemberNodes } from '../../lib/engine/eigen-mesh';
+  import EigenDivisionsPicker from '../advanced/EigenDivisionsPicker.svelte';
+  import { eigenDivisionsOf, EIGEN_DIVISIONS_RECOMMENDED, type EigenDivisions } from '../../lib/engine/analysis-settings';
+  import type { Subdivision } from '../../lib/model/edit/analysis-subdivision';
   import { previewCodeSpectrum, spectrumFromProject } from '../../lib/store/spectrum-preview';
   import { lateralPatternLoads } from '../../lib/engine/pushover-pattern';
   import { incrementalOutcome, convergedPercent } from '../../lib/engine/incremental-outcome';
@@ -167,6 +171,10 @@
       default: return '';
     }
   }
+  const eigenDivisions = $derived(eigenDivisionsOf(modelStore.analysis));
+  function setEigenDivisions(n: EigenDivisions) {
+    if (n !== eigenDivisions) modelStore.setAnalysis({ eigenDivisions: n === EIGEN_DIVISIONS_RECOMMENDED ? undefined : n });
+  }
   const runStamp = (a: ProAnalysis) => `${modelStamp()}|${settingsKey(a)}`;
   let stamps = $state<Partial<Record<ProAnalysis, string>>>({});
   let ranWith = $state<Partial<Record<Sourced, string>>>({});
@@ -235,10 +243,10 @@
    * One builder for modal, spectral, time history and harmonic, so the four cannot disagree
    * about how heavy the structure is.
    */
-  function buildDynamicInput(): { input: any; densities: Map<number, number> } {
-    const d = dynamicInput();
+  function buildDynamicInput(): { input: any; densities: Map<number, number>; sub: Subdivision } {
+    const d = meshedDynamicInput();
     proAnalyses.massReport = d.report;
-    return { input: d.input, densities: d.densities };
+    return { input: d.input, densities: d.densities, sub: d.sub };
   }
 
   /**
@@ -345,17 +353,17 @@
     solving = true;
     modalElapsed = null;
     try {
-      const { input, densities } = buildDynamicInput();
+      const { input, densities, sub } = buildDynamicInput();
       let res: any;
       const t0 = performance.now();
       modalConstrained = (input.constraints?.length ?? 0) > 0;
       modalAutoSummary = null;
       if (modalAuto && !modalConstrained) {
-        const r = modalUntilMass((n) => wasmModal3D(input, densities, n), numModes);
+        const r = modalUntilMass((n) => onMembers(wasmModal3D(input, densities, n), sub), numModes);
         res = r.result;
         if (typeof res !== 'string') modalAutoSummary = { kind: 'mass', reached: r.reached, modes: r.modes, x: r.x, y: r.y };
       } else {
-        res = wasmModal3D(input, densities, numModes);
+        res = onMembers(wasmModal3D(input, densities, numModes), sub);
         if (modalAuto) modalAutoSummary = { kind: 'constrained' };
       }
       const elapsed = performance.now() - t0;
@@ -424,10 +432,11 @@
     solving = true;
     bucklingElapsed = null;
     try {
-      const input = sourcedInput('buckling', { caseDisplacements: false });
+      const meshed = meshedCenterlineInput();
+      const input = withLoadSource({ ...modelStore.model, ...meshed.sub.model } as never, meshed.input, loadSources.buckling, uiStore.includeSelfWeight, uiStore.axisConvention3D === 'leftHand');
       let res: any;
       const t0 = performance.now();
-      res = wasmBuckling3D(input, numBucklingModes);
+      res = onMembers(wasmBuckling3D(input, numBucklingModes), meshed.sub);
       const elapsed = performance.now() - t0;
       if (typeof res === 'string') { forgetBuckling(); solveError = tp('adv.failed', { analysis: t('adv.name.buckling'), error: eigenRefusalText(errorText(res, t('pro.unknownError')), t) }); solving = false; return; }
       const containment = knownIssueResultDisposition(res);
@@ -477,14 +486,14 @@
       const responseNodeId = harmNodeId ?? defaultFreeNode();
       if (responseNodeId == null) throw new Error(t('advanced.emptyModel'));
       const t0 = performance.now();
-      const res = await solveHarmonic3DAsync({
+      const res = onMemberNodes(await solveHarmonic3DAsync({
         solver: input,
         densities,
         frequencies,
         dampingRatio: damping,
         responseNodeId,
         responseDof: direction.toLowerCase(),
-      });
+      }), dyn.sub);
       if (at !== runStamp('harmonic')) { harmError = t('proAnalysis.discardedStale'); harmRunning = false; return; }
       harmonicElapsed = performance.now() - t0;
       harmResult = res;
@@ -502,6 +511,17 @@
   }
 
   let soMethod = $state<'pdelta' | 'corotational'>('pdelta');
+  function helpFor(a: string): string {
+    if (a === 'modal') return axisNamesIn(t('adv.help.modal'));
+    if (a === 'harmonic') return t('adv.help.harmonic');
+    if (a === 'buckling') return t('adv.help.buckling');
+    if (a === 'secondOrder') return t(soMethod === 'pdelta' ? 'proAnalysis.pdeltaHelp' : 'proAnalysis.corotHelp');
+    if (a === 'pushover') return t('proAnalysis.pushoverHelp');
+    if (a === 'influenceLines') return t('adv.help.influence');
+    if (a === 'staged') return `${t('adv.help.staged')} ${t('adv.stagedNote')}`;
+    return '';
+  }
+  const viewHelp = $derived(helpFor(view));
   let nlMaxIter = $state(50);
   let nlTol = $state(1e-6);
   let nlIncrements = $state(10);
@@ -691,6 +711,10 @@
 
 </script>
 
+{#snippet divisions()}
+  <div class="adv-divisions"><EigenDivisionsPicker value={eigenDivisions} onchange={setEigenDivisions} usedBy /></div>
+{/snippet}
+
 {#snippet loadPicker(a: Sourced)}
   <label class="adv-label">{t('proAnalysis.loads')}:
     <select class="adv-sel" bind:value={loadSources[a]} data-testid="adv-load-source">
@@ -716,11 +740,14 @@
 {/snippet}
 
 <div class="adv-tab" data-testid="adv-panel" data-analysis={view}>
+  <div class="adv-picker-row">
   <div class="adv-picker" role="tablist" aria-label={t(group.labelKey)} tabindex="-1" onkeydown={tabKey}>
     {#each group.analyses as a (a)}
       <button class="adv-chip" class:on={view === a} role="tab" id="adv-tab-{a}" aria-selected={view === a} aria-controls="adv-tabpanel"
         tabindex={view === a ? 0 : -1} onclick={() => (proAnalyses.view = a)} data-testid="adv-tab-{a}">{t(`proAnalysis.${a}`)}</button>
     {/each}
+  </div>
+  {#if viewHelp}<InfoTip text={viewHelp} testid="pro-adv-help" />{/if}
   </div>
   {#if limits.length > 0}
     <ul class="adv-limits" data-testid="adv-limits">
@@ -747,10 +774,10 @@
           <label class="adv-check"><input type="checkbox" bind:checked={modalAuto} data-testid="modal-auto" /> {t('pro.modalAuto')}</label>
           <button class="adv-link" onclick={() => proAnalyses.openMassAndSpectra()} title={t('proAnalysis.massFromLoads')} data-testid="adv-open-mass">{t('proAnalysis.massAndSpectra')} →</button>
         </div>
+        {@render divisions()}
         <button class="adv-run-btn" onclick={handleModal} disabled={!hasModel || solving} data-testid="adv-run-modal">{t('pro.adv.modal')}</button>
       </div>
       {#if diaphragmCount > 0}<p class="adv-hint" data-testid="adv-diaphragms">{tp('pro.diaphragmsFromModel', { n: diaphragmCount })}</p>{/if}
-      <Hint text={axisNamesIn(t('adv.help.modal'))} />
       {#each knownIssueResultDisposition(modalResult).messages as message}<div class="adv-alert" role="alert">{message}</div>{/each}
       {#if modalResult && !knownIssueResultDisposition(modalResult).refused}
         <div class="adv-results">
@@ -794,6 +821,7 @@
           {#if fromProject}· {t('spectral.fromProject')}{/if}
         {/if}
       </div>
+      {@render divisions()}
       </div>
       <TimeHistoryPanel {buildDynamicInput} disabled={!hasModel || solving || !wasmAvailable} onError={(m) => (solveError = m)}
         spectrumSa={isBlocked(codeSpectrum) ? null : (T) => spectralOrdinate(T, codeSpectrum as never)} />
@@ -814,11 +842,11 @@
             </select>
           </label>
         </div>
+        {@render divisions()}
         <button class="adv-run-btn" onclick={handleHarmonic} disabled={!hasModel || harmRunning || !wasmAvailable} data-testid="adv-run-harmonic">{harmRunning ? t('pro.solving') : t('pro.runHarmonic')}</button>
         {#if harmRunning}<span class="adv-hint" data-testid="harmonic-running">{t('proAnalysis.runningInBackground')}</span>{/if}
       {#if harmError}<div class="adv-error" data-testid="harmonic-error">{localizeEngineText(harmError)}</div>{/if}
       </div>
-      <Hint text={t('adv.help.harmonic')} />
       {#each knownIssueResultDisposition(harmResult).messages as message}<div class="adv-alert" role="alert">{message}</div>{/each}
       {#if harmResult && !knownIssueResultDisposition(harmResult).refused}
         <div class="adv-inline" data-testid="harmonic-summary">
@@ -854,9 +882,9 @@
           </label>
           {@render loadPicker('buckling')}
         </div>
+        {@render divisions()}
         <button class="adv-run-btn" onclick={handleBuckling} disabled={!hasModel || solving || !!sourceIssue('buckling')} data-testid="adv-run-buckling">{t('pro.adv.buckling')}</button>
       </div>
-      <Hint text={t('adv.help.buckling')} />
       {#each knownIssueResultDisposition(bucklingResult).messages as message}<div class="adv-alert" role="alert">{message}</div>{/each}
       {#if bucklingResult && !knownIssueResultDisposition(bucklingResult).refused}
         {@render ranWithLine('buckling')}
@@ -907,7 +935,6 @@
         </div>
         <button class="adv-run-btn" onclick={handleSecondOrder} disabled={!hasModel || solving || !wasmAvailable || !!sourceIssue('secondOrder')} data-testid="adv-run-second-order">{t('pro.run')}</button>
       </div>
-      <Hint text={t(soMethod === 'pdelta' ? 'proAnalysis.pdeltaHelp' : 'proAnalysis.corotHelp')} />
       <p class="adv-hint" data-testid="so-solve-rule">
         {t('proAnalysis.secondOrderRule')}
         <button class="adv-link" onclick={() => proNav.showTab('specifications')} data-testid="so-open-rule">{t('proAnalysis.secondOrderRuleOpen')}</button>
@@ -940,7 +967,7 @@
       <div class="adv-panel">
         <div class="adv-form">
           <label class="adv-label">{t('pro.maxHinges')}: <input type="number" class="adv-num adv-num-wide" bind:value={nlMaxHinges} min={1} max={200} /></label>
-          <label class="adv-label">{t('pushover.pattern')}:
+          <label class="adv-label"><span>{t('pushover.pattern')}:{#if pushPattern !== 'loads'}<InfoTip text={t('pushover.patternHint')} />{/if}</span>
             <select class="adv-sel" bind:value={pushPattern} data-testid="push-pattern">
               <option value="loads">{t('proAnalysis.pushLoads')}</option>
               <option value="uniform">{t('pushover.pattern.uniform')}</option>
@@ -961,11 +988,9 @@
             </select>
           </label>
           {#if pushTargetKind !== 'none'}<QuantityInput cls="adv-num adv-num-wide" bind:value={pushTarget} quantity={pushTargetKind === 'shear' ? 'force' : 'displacement'} testid="push-target" />{/if}
-          {#if pushPattern !== 'loads'}<Hint text={t('pushover.patternHint')} />{/if}
         </div>
         <button class="adv-run-btn" onclick={handlePushover} disabled={!hasModel || solving || !wasmAvailable || (pushPattern === 'loads' && !!sourceIssue('pushover'))} data-testid="adv-run-pushover">{t('pro.run')}</button>
       </div>
-      <Hint text={t('proAnalysis.pushoverHelp')} />
       {#each knownIssueResultDisposition(nlResult).messages as message}<div class="adv-alert" role="alert">{message}</div>{/each}
       {#if nlResult && !knownIssueResultDisposition(nlResult).refused}
         {@render ranWithLine('pushover')}
@@ -1022,7 +1047,6 @@
           disabled={!hasModel || solving || !wasmAvailable || (ilResponse === 'reaction' ? ilNodeId == null : ilElementId == null)}
         >{solving ? t('pro.solving') : t('pro.computeIL')}</button>
       </div>
-      <Hint text={t('adv.help.influence')} />
       <KnownIssueResult result={ilResult}>
       {#if ilResult?.points?.length}
         <div class="adv-inline">
@@ -1055,6 +1079,7 @@
 </div>
 
 <style>
+  .adv-divisions { margin: 0.35rem 0; max-width: 22rem; }
   /*
    * One look for every analysis, and for the panels it embeds (time history, staged construction,
    * load trains): the analyses as one segmented control, what the analysis computes first, its
@@ -1066,11 +1091,11 @@
   .adv-scroll { flex: 1; overflow-y: auto; min-height: 0; }
   .adv-results { display: flex; flex-direction: column; gap: 8px; scroll-margin-top: 6px; }
 
+  .adv-picker-row { display: flex; align-items: center; gap: 6px; margin: 10px 12px 8px; }
   .adv-picker {
     display: flex;
     flex-wrap: wrap;
     align-self: flex-start;
-    margin: 10px 12px 8px;
     border: 1px solid var(--st-hair-strong);
     border-radius: 6px;
     overflow: hidden;
@@ -1108,8 +1133,6 @@
   .adv-error { margin: 0 12px 8px; padding: 6px 10px; border-left: 2px solid var(--st-danger); border-radius: 4px; background: color-mix(in srgb, var(--st-danger) 10%, transparent); color: var(--st-text); font-size: 0.75rem; flex-shrink: 0; }
 
   .adv-group { display: flex; flex-direction: column; gap: 10px; padding: 2px 12px 18px; }
-  /* What the analysis computes reads first, above its parameters. */
-  .adv-group > :global([data-hint]) { order: -1; margin: 0; font-size: 0.75rem; font-style: normal; line-height: 1.5; color: var(--st-text-3); }
 
   .adv-scroll :global(.adv-panel) {
     display: flex;
@@ -1133,6 +1156,7 @@
     white-space: normal;
   }
   .adv-tab .adv-scroll :global(.adv-label > *) { justify-self: start; text-align: left; }
+  .adv-tab .adv-scroll :global(.adv-label > span:first-child:not(:last-child)) { justify-self: end; text-align: right; }
   .adv-tab .adv-scroll :global(.adv-check) { display: flex; align-items: center; gap: 6px; margin-left: calc(8.5rem + 10px); font-size: 0.75rem; color: var(--st-text-2); cursor: pointer; }
   .adv-tab .adv-scroll :global(:is(.adv-num, .adv-sel)) {
     min-height: 28px;

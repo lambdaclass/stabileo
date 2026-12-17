@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   import { i18n, t, tp, tpn } from '../../../lib/i18n';
   import { decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
   import { meshArea, meshLabel } from '../../../lib/rc-sheets/bars';
@@ -52,7 +53,7 @@
 </script>
 
 <figure class="rsp" data-testid="rc-slab-plan-level" data-level={plan.level}>
-  <figcaption>{tp('rcSheets.planFig.title', { level: plan.level || '—' })}</figcaption>
+  <figcaption>{tp('rcSheets.planFig.title', { level: plan.level || '—' })}<InfoTip text={`${t('rcSheets.planFig.folded')} ${tp('rcSheets.planFig.rules', { interior: fmt(plan.rules.reach.interior, 2), end: fmt(plan.rules.reach.end, 2), clause: plan.rules.clause.topReach })}`} /></figcaption>
   <div class="rsp-toggles" role="group" aria-label={t('rcSheets.slabFig.layers')}>
     {#if plan.baseMesh}<label class="tg tg-base" class:off={!has('base')}><input type="checkbox" bind:checked={show.base} disabled={!has('base')} data-testid="rc-plan-show-base" /> {t('rcSheets.planFig.base')}</label>{/if}
     <label class="tg tg-bottom" class:off={!has('bottom')}><input type="checkbox" bind:checked={show.bottom} disabled={!has('bottom')} data-testid="rc-plan-show-bottom" /> {t(plan.baseMesh ? 'rcSheets.planFig.bottomExtra' : 'rcSheets.planFig.bottom')}</label>
@@ -91,8 +92,6 @@
   </svg>
   </div>
   {#if plan.baseMesh && !show.base}<p class="note" data-testid="rc-plan-base-note">{tp('rcSheets.planFig.baseNote', { mesh: meshLabel(plan.baseMesh) })}</p>{/if}
-  <p class="note">{t('rcSheets.planFig.folded')}</p>
-  <p class="note">{tp('rcSheets.planFig.rules', { interior: fmt(plan.rules.reach.interior, 2), end: fmt(plan.rules.reach.end, 2), clause: plan.rules.clause.topReach })}</p>
   {#each plan.cantilevers as c (c.panel + c.dir)}<p class="note" data-testid="rc-plan-cantilever">{tp('rcSheets.planFig.cantilever', { panel: c.panel, length: fmt(c.length, 2) })}</p>{/each}
   <p class="note" class:bad={short.length > 0} data-testid="rc-plan-checks" data-checks={plan.checks.map((c) => `${c.kind ?? "strip"}:${c.layer}${c.dir}:${c.where}`).join("|")}>{tpn('rcSheets.planFig.checks', plan.checks.length, { ok: plan.checks.length - short.length })}</p>
   {#if plan.bent}<p class="note" data-testid="rc-plan-bend">{tp('rcSheets.planFig.bendAt', { oneWay: fraction(plan.rules.bendAt.oneWay), twoWay: fraction(plan.rules.bendAt.twoWay), clause: localizeCriterion(plan.rules.clause.bendAt, t) })}</p>{/if}
