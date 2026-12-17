@@ -132,3 +132,66 @@ describe('a support holds a pinned member: across it, through a rigid path, and 
     expect(hinged()).toEqual([]);
   });
 });
+
+describe('a support in a local frame or inclined, read as the solve reads it', () => {
+  const free = { rx: false, ry: false, rz: false };
+  const beam = () => {
+    const a = modelStore.addNode(0, 0, 3), b = modelStore.addNode(5, 0, 3);
+    const e = modelStore.addElement(a, b, 'frame');
+    pin(e);
+    modelStore.addSupport(a, 'pinned3d' as never);
+    return { b, e };
+  };
+
+  it('a local frame holds what its restraints hold along the global axes, which is what the solve restrains: held along the beam and sideways only, the end can drop', async () => {
+    const { b, e } = beam();
+    modelStore.addSupport(b, 'custom3d' as never, undefined, { dofRestraints: { tx: true, ty: true, tz: false, ...free }, dofFrame: 'local', dofLocalElementId: e } as never);
+    expect(hinged()).toEqual([e]);
+    const { initSolver } = await import('../wasm-solver');
+    const { validateAndSolve3D } = await import('../solver-service');
+    await initSolver();
+    modelStore.addNodalLoad3D(b, 0, 0, -1, 0, 0, 0, 1);
+    // The solve finds the same mechanism: its restraints are the global ones.
+    let said: unknown;
+    try { said = validateAndSolve3D(modelStore.model); } catch (err) { said = String(err); }
+    expect(typeof said === 'string' ? said : JSON.stringify(said)).toMatch(/mechanism/);
+  });
+
+  it('a local frame that holds the end across the beam, vertically and sideways, is no mechanism', () => {
+    const { b, e } = beam();
+    modelStore.addSupport(b, 'custom3d' as never, undefined, { dofRestraints: { tx: false, ty: true, tz: true, ...free }, dofFrame: 'local', dofLocalElementId: e } as never);
+    expect(hinged()).toEqual([]);
+  });
+
+  it('an inclined support holds only along its normal: one direction across the beam is not the plane across it', () => {
+    const { b, e } = beam();
+    const id = modelStore.addSupport(b, 'custom3d' as never, undefined, { dofRestraints: { tx: true, ty: true, tz: true, ...free } });
+    modelStore.updateSupport(id, { isInclined: true, normalX: 0, normalY: 0, normalZ: 1 });
+    expect(hinged()).toEqual([e]);
+  });
+
+  it('a roller that holds only the vertical leaves a pinned beam free sideways; a planar model holds that by its formulation', () => {
+    const { b, e } = beam();
+    modelStore.addSupport(b, 'rollerXY' as never);
+    expect(hinged()).toEqual([e]);
+    modelStore.clear();
+    uiStore.analysisMode = '2d';
+    const p = modelStore.addNode(0, 0), q = modelStore.addNode(5, 0);
+    const planar = modelStore.addElement(p, q, 'frame');
+    modelStore.updateElement(planar, { hingeStart: true, hingeEnd: true } as never);
+    modelStore.addSupport(p, 'pinned');
+    modelStore.addSupport(q, 'rollerX');
+    expect(checkModel(modelStore.model as never).filter((d) => d.code === 'MODEL_DOUBLE_HINGE')).toEqual([]);
+  });
+
+  it('through a rigid path the far support must hold every translation: an inclined one never does', () => {
+    const n = modelStore.addNode(0, 0, 3), a = modelStore.addNode(0, 5, 3), s = modelStore.addNode(4, 0, 3);
+    const pinned = modelStore.addElement(a, n, 'frame');
+    pin(pinned);
+    modelStore.addElement(n, s, 'frame');
+    modelStore.addSupport(a, 'pinned3d' as never);
+    const id = modelStore.addSupport(s, 'custom3d' as never, undefined, { dofRestraints: { tx: true, ty: true, tz: true, rx: true, ry: true, rz: true } });
+    modelStore.updateSupport(id, { isInclined: true, normalX: 1, normalY: 0, normalZ: 0 });
+    expect(hinged()).toContain(pinned);
+  });
+});
