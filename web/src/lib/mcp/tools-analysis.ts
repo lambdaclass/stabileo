@@ -21,7 +21,7 @@ import { ToolRefusal, type StoredModel, type Workspace } from './workspace';
 import { caseIdOf, scopeLabel, scopeName, scopeOf, type Scope } from './scope';
 import { GENERATOR_KINDS, placeGenerated, type GeneratorKind } from './generators';
 import { dropUntouchedDefaults, selfWeightNote } from './answers';
-import { MODEL_ARG, sig, type McpTool, type ToolContext, type ToolOutput } from './tool';
+import { MODEL_ARG, sig, type McpTool, type ToolOutput } from './tool';
 
 /** The engine answers a certify call as `{ certificate }`, beside what it certified. */
 const unwrap = (raw: any) => (raw && typeof raw === 'object' && 'certificate' in raw ? raw.certificate : raw);

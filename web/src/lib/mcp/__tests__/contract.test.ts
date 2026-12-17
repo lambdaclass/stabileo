@@ -2,7 +2,9 @@
 import { describe, it, expect } from 'vitest';
 import { mcpTools, MCP_INSTRUCTIONS } from '../registry';
 import { knowledgePrompts, knowledgeResources } from '../knowledge';
-import { session, STEEL } from './helpers';
+import { readFileSync } from 'node:fs';
+import { toolCatalogue } from '../catalog';
+import { session } from './helpers';
 
 export const BETA_TOOLS = [
   'generate_structure', 'create_model', 'edit_model', 'set_combinations', 'get_model', 'list_models', 'select_model', 'copy_model', 'delete_model', 'undo', 'compare_models', 'find_sections',
@@ -12,6 +14,10 @@ export const BETA_TOOLS = [
 ];
 
 describe('the tools offered', () => {
+  it('are the ones the published catalogue lists, word for word', () => {
+    expect(readFileSync(new URL('../../../../mcp/docs/TOOLS.md', import.meta.url), 'utf8')).toBe(toolCatalogue());
+  });
+
   it('are the beta\'s, and none of the ones kept out of it', () => {
     const names = mcpTools().map((t) => t.name);
     expect([...names].sort()).toEqual([...BETA_TOOLS].sort());

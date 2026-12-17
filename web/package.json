@@ -77,5 +77,8 @@
     "three-mesh-bvh": "^0.9.17",
     "web-ifc": "^0.0.78",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+  },
+  "overrides": {
+    "ajv": "8.20.0"
   }
 }

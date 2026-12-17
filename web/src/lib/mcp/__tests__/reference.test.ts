@@ -35,7 +35,6 @@ function line(L: number, n: number, section = 'IPE 300'): Model {
 
 const udl = (members: number[], q: number, caseId = 1) => members.map((elementId) => ({ type: 'distributed3d', data: { elementId, qYI: 0, qYJ: 0, qZI: q, qZJ: q, frame: 'global', caseId } }));
 const nodal = (nodeId: number, f: Partial<Record<'fx' | 'fy' | 'fz' | 'mx' | 'my' | 'mz', number>>, caseId = 1) => ({ type: 'nodal3d', data: { nodeId, fx: 0, fy: 0, fz: 0, mx: 0, my: 0, mz: 0, ...f, caseId } });
-const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 
 describe('reference battery: closed forms and statics', () => {
   it('1. simply supported beam, uniform load: reactions qL/2, moment qL²/8, deflection 5qL⁴/384EI', async () => {

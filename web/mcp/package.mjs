@@ -31,6 +31,8 @@ copyFileSync(join(dist, 'wasm/dedaliano_engine_bg.wasm'), join(pkgDir, 'wasm/ded
 copyFileSync(join(dist, 'viewer.html'), join(pkgDir, 'viewer.html'));
 copyFileSync(join(repo, 'LICENSE'), join(pkgDir, 'LICENSE'));
 copyFileSync(join(web, 'mcp/README.md'), join(pkgDir, 'README.md'));
+mkdirSync(join(pkgDir, 'docs'));
+for (const d of ['INSTALL', 'TOOLS', 'LIMITATIONS', 'PRIVACY', 'SECURITY', 'ARCHITECTURE', 'COMPATIBILITY', 'CHANGELOG', 'DEPENDENCIES']) copyFileSync(join(web, `mcp/docs/${d}.md`), join(pkgDir, `docs/${d}.md`));
 
 // Third-party notices: the app's own (its runtime closure, already generated and checked), and the
 // licence text of every other package the bundle carries, read from that package.
@@ -59,7 +61,7 @@ writeFileSync(join(pkgDir, 'package.json'), `${JSON.stringify({
   description: DESCRIPTION,
   type: 'module',
   bin: { 'stabileo-mcp': 'server.js' },
-  files: ['server.js', 'assets', 'wasm', 'viewer.html', 'README.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md'],
+  files: ['server.js', 'assets', 'wasm', 'viewer.html', 'docs', 'README.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md'],
   engines: { node: '>=20' },
   license: 'AGPL-3.0-only',
   homepage: 'https://stabileo.com',

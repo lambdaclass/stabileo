@@ -39,6 +39,12 @@ if (flag('list-tools')) {
   process.exit(0);
 }
 
+if (flag('catalog')) {
+  const { toolCatalogue } = await import('../src/lib/mcp/catalog');
+  process.stdout.write(toolCatalogue());
+  process.exit(0);
+}
+
 if (flag('doctor')) {
   const { doctor } = await import('../src/lib/mcp/doctor');
   process.exit(await doctor());
