@@ -2,7 +2,7 @@
  * PRO › what is typed in the chosen units, names on nodes and members, a double click that frames,
  * and the clean-up that tells overlapping members from duplicates.
  */
-import { test, expect, loadModel, solveModel } from './fixtures';
+import { test, expect, loadModel, solveModel, detailedLoadCard } from './fixtures';
 import { openProAnalysis } from './pro-analysis';
 import type { Page } from '@playwright/test';
 
@@ -18,6 +18,7 @@ async function openLoadCard(page: Page) {
   await page.getByTestId('pr-stage-model').click();
   await page.getByTestId('pr-cmd-loads').click();
   if (!(await page.getByTestId('write-load-card').isVisible())) await page.getByTestId('write-load').click();
+  await detailedLoadCard(page);
 }
 async function addLoad(page: Page): Promise<Load[]> {
   const before = (await loads(page)).length;

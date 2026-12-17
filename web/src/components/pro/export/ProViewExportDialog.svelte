@@ -1,7 +1,6 @@
 <script lang="ts">
   import { caseNameShown } from '../../../lib/axes/case-names';
   import { relabelAxes } from '../../../lib/axes/user-names';
-  import Hint from '../Hint.svelte';
   /**
    * PRO's "Exportar imagen": Basic's figures (`lib/export/view-figure.ts`), with what a PRO model
    * adds: its shells, as faces and as a result in colour; a fixed view (plan, the two elevations,
@@ -166,14 +165,13 @@
   </ExportSection>
 
   {#if needsSolve && choices.length > 1}
-    <ExportSection title={t('proExport.sectionResults')} summary={resultsSummary} testid="pro-view-export-results">
+    <ExportSection title={t('proExport.sectionResults')} summary={resultsSummary} hint={t('proExport.resultsNote')} testid="pro-view-export-results">
       <label class="xs-field">
         <span>{t('proExport.resultsOf')}</span>
         <select bind:value={setKey} data-testid="pro-view-export-set">
           {#each choices as c (c.key)}<option value={c.key}>{c.label}</option>{/each}
         </select>
       </label>
-      <Hint class="xs-note" text={t('proExport.resultsNote')} />
     </ExportSection>
   {/if}
 

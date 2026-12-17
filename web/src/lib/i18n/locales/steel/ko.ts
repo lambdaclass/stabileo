@@ -1,4 +1,5 @@
 import { withA360 } from './a360';
+import c303Ko from './c303-ko';
 import type { Translations } from '../../types';
 
 const steelKo: Translations = {
@@ -1779,6 +1780,7 @@ const steelKo: Translations = {
   "c301.slenderness.tension": "  kL/r = {KLr} ≤ {limit} (D.1, 인장)",
   "c301.slenderness.noDynamic": "  풍하중 외의 동적 작용 없음: 한계 200과 300. 부재에 지정하면 한계가 150과 250으로 내려갑니다.",
   "steel.results.check.slenderness": "세장비 (D.1, E.2)",
+  ...c303Ko,
 };
 
 export default withA360(steelKo, 'ko');

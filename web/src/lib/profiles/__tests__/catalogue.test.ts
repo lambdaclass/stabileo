@@ -109,7 +109,8 @@ describe('filters', () => {
     for (const e of cen) expect(FAMILY_CLASSIFICATION[e.family].standardsBody).toBe('CEN');
     const iram = queryProfiles({ standardsBodies: ['IRAM-IAS'] });
     expect(iram.some((e) => e.family === 'W')).toBe(true);
-    expect(iram.some((e) => e.family === 'IPE')).toBe(false);
+    expect(iram.some((e) => e.family === 'HEB')).toBe(false);
+    expect(iram.find((e) => e.id === 'IPE 300')?.editions).toEqual([{ standard: 'IRAM-IAS U 500-215-5', standardsBody: 'IRAM-IAS' }]);
   });
 
   it('carries the published standard by name, not a translated word', () => {
@@ -185,7 +186,7 @@ describe('provenance, where a family holds rows from two standards', () => {
     expect(european.standardsBody).toBe('CEN');
     expect(european.standardDiffersFromFamily).toBe(false);
 
-    const argentine = steelProfileSource.byId('L 63.5x63.5x9.5')!;
+    const argentine = steelProfileSource.byId('L 64x64x9.5')!;
     expect(argentine.standard).toBe('IRAM-IAS U 500-558');
     expect(argentine.standardsBody).toBe('IRAM-IAS');
     expect(argentine.standardDiffersFromFamily).toBe(true);
@@ -201,14 +202,17 @@ describe('provenance, where a family holds rows from two standards', () => {
     expect(marked.size).toBe(IRAM_L.length);
   });
 
-  it('reports the angles as carrying two standards and every other family as carrying one', () => {
+  it('reports the angles and the series IRAM adopts as carrying two standards, and every other family as carrying one', () => {
     expect(familyHasMixedStandards('L')).toBe(true);
     // First-appearance order in `ALL_PROFILES`, which lists the Argentine angles before the
     // European ones. Order is asserted rather than sorted away so the group header is stable.
     expect(standardsInFamily('L')).toEqual(['IRAM-IAS U 500-558', 'EN 10056-1']);
+    expect(standardsInFamily('IPN')).toEqual(['DIN 1025-1', 'IRAM-IAS U 500-511']);
+    expect(standardsInFamily('IPE')).toEqual(['EN 10365', 'IRAM-IAS U 500-215-5']);
+    expect(standardsInFamily('UPN')).toEqual(['DIN 1026-1', 'IRAM-IAS U 500-509-2']);
 
     for (const f of populatedFamilies()) {
-      if (f === 'L') continue;
+      if (f === 'L' || f === 'IPN' || f === 'IPE' || f === 'UPN') continue;
       expect(standardsInFamily(f), f).toEqual([FAMILY_CLASSIFICATION[f].standard]);
       expect(familyHasMixedStandards(f), f).toBe(false);
     }

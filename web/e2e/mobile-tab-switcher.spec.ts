@@ -97,11 +97,9 @@ for (const width of [360, 390]) {
 
       const close = rows.first().getByTestId('tab-switcher-close');
       for (const accept of [false, true]) {
-        const handled = page.waitForEvent('dialog').then(async dialog => {
-          expect(dialog.type()).toBe('confirm');
-          if (accept) await dialog.accept(); else await dialog.dismiss();
-        });
-        await Promise.all([handled, close.tap()]);
+        await close.tap();
+        await page.getByTestId(accept ? 'ask-yes' : 'ask-no').tap();
+        await expect(page.getByTestId('ask-dialog')).toHaveCount(0);
         if (!accept) {
           await expect(rows).toHaveCount(4);
           expect(await page.evaluate(() => window.__stabileo.nodeCount())).toBe(nodes);
