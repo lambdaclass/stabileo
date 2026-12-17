@@ -242,7 +242,7 @@
     {/if}
 
     {#if kind === 'threaded'}
-      <Hint text={t('steel.tc.threadedHint')} />
+      <InfoTip text={t('steel.tc.threadedHint')} />
     {:else if kind === 'bolted'}
       <div class="tc-grid">
         <label class="tc-field">{t('steel.tc.diameter')}
