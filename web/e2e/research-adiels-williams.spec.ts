@@ -4,7 +4,7 @@ import { inflateRawSync } from 'node:zlib';
 
 const PATH = 'research/form-finding/adiels-williams-2025';
 const source = (page: Page) => page.getByTestId('source');
-const settled = (page: Page) => expect(source(page)).not.toContainText('…', { timeout: 60_000 });
+const settled = (page: Page) => expect(source(page)).not.toContainText('…', { timeout: 60_000 }); // slow-ok: only the @slow tests below wait on live runs in the worker.
 
 for (const locale of BUILD_PUBLIC_LOCALES) for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
   test(`@smoke zero-length springs at ${locale} ${viewport.width}x${viewport.height}`, async ({ page }) => {
@@ -27,7 +27,7 @@ for (const locale of BUILD_PUBLIC_LOCALES) for (const viewport of [{ width: 390,
   });
 }
 
-test('every case forms live, replays, and opens in Stabileo with its surface load', async ({ page }) => {
+test('@slow every case forms live, replays, and opens in Stabileo with its surface load', async ({ page }) => {
   test.setTimeout(300_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -69,7 +69,7 @@ test('every case forms live, replays, and opens in Stabileo with its surface loa
   await expect(source(page)).toContainText('Precomputed replay (same solver)');
 });
 
-test('a hanging shell too heavy for tension says so and keeps the last shape', async ({ page }) => {
+test('@slow a hanging shell too heavy for tension says so and keeps the last shape', async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto(`/en/${PATH}?e2e=1`);
   await page.locator('.cases button', { hasText: 'Hanging shell' }).click();
