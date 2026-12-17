@@ -5851,7 +5851,7 @@
         "diagonal": "CF SHS 40x40x2",
         "beam": "IPE 200",
         "purlin": "UPN 120",
-        "bracing": "RD 16"
+        "bracing": "L 50x50x5"
        },
        "profilesGiven": [],
        "replaced": [],
@@ -5976,7 +5976,7 @@
         "rafter": "IPE 270",
         "beam": "IPE 200",
         "purlin": "UPN 100",
-        "bracing": "RD 16"
+        "bracing": "L 50x50x5"
        },
        "profilesGiven": [],
        "replaced": [],
@@ -6064,7 +6064,7 @@
         "diagonal": "CF SHS 40x40x2",
         "beam": "IPE 200",
         "purlin": "UPN 100",
-        "bracing": "RD 16"
+        "bracing": "L 50x50x5"
        },
        "profilesGiven": [],
        "replaced": [],
@@ -6166,7 +6166,7 @@
        "diagonal": "CF SHS 40x40x2",
        "beam": "IPE 200",
        "purlin": "UPN 120",
-       "bracing": "RD 16"
+       "bracing": "L 50x50x5"
       },
       "profilesGiven": [],
       "replaced": [],
@@ -6290,7 +6290,7 @@
        "diagonal": "CF SHS 40x40x2",
        "beam": "IPE 200",
        "purlin": "UPN 120",
-       "bracing": "RD 16"
+       "bracing": "L 50x50x5"
       },
       "profilesGiven": [],
       "replaced": [],
@@ -6414,7 +6414,7 @@
        "diagonal": "CF SHS 40x40x2",
        "beam": "IPE 200",
        "purlin": "UPN 120",
-       "bracing": "RD 16"
+       "bracing": "L 50x50x5"
       },
       "profilesGiven": [],
       "replaced": [],
@@ -6739,7 +6739,7 @@
         "diagonal": "CF SHS 70x70x3",
         "beam": "IPE 200",
         "purlin": "UPN 120",
-        "bracing": "RD 16"
+        "bracing": "L 50x50x5"
        },
        "profilesGiven": [],
        "replaced": [],
@@ -6864,7 +6864,7 @@
         "rafter": "IPE 450",
         "beam": "IPE 200",
         "purlin": "UPN 120",
-        "bracing": "RD 16"
+        "bracing": "L 50x50x5"
        },
        "profilesGiven": [],
        "replaced": [],
@@ -6952,7 +6952,7 @@
         "diagonal": "CF SHS 70x70x3",
         "beam": "IPE 200",
         "purlin": "UPN 120",
-        "bracing": "RD 16"
+        "bracing": "L 50x50x5"
        },
        "profilesGiven": [],
        "replaced": [],
@@ -7056,7 +7056,7 @@
        "diagonal": "CF SHS 70x70x3",
        "beam": "IPE 200",
        "purlin": "UPN 120",
-       "bracing": "RD 16"
+       "bracing": "L 50x50x5"
       },
       "profilesGiven": [],
       "replaced": [],
@@ -7180,7 +7180,7 @@
        "diagonal": "CF SHS 70x70x3",
        "beam": "IPE 200",
        "purlin": "UPN 120",
-       "bracing": "RD 16"
+       "bracing": "L 50x50x5"
       },
       "profilesGiven": [],
       "replaced": [],
@@ -7304,7 +7304,7 @@
        "diagonal": "CF SHS 70x70x3",
        "beam": "IPE 200",
        "purlin": "UPN 120",
-       "bracing": "RD 16"
+       "bracing": "L 50x50x5"
       },
       "profilesGiven": [],
       "replaced": [],
@@ -7446,7 +7446,7 @@
         "diagonal": "CF SHS 60x60x3",
         "beam": "IPE 200",
         "purlin": "UPN 160",
-        "bracing": "RD 16"
+        "bracing": "L 50x50x5"
        },
        "profilesGiven": [],
        "replaced": [],
@@ -7534,7 +7534,7 @@
         "diagonal": "CF SHS 90x90x4",
         "beam": "IPE 200",
         "purlin": "UPN 160",
-        "bracing": "RD 16"
+        "bracing": "L 50x50x5"
        },
        "profilesGiven": [],
        "replaced": [],
@@ -7627,7 +7627,7 @@
         "rafter": "IPE 550",
         "beam": "IPE 200",
         "purlin": "UPN 160",
-        "bracing": "RD 16"
+        "bracing": "L 50x50x5"
        },
        "profilesGiven": [],
        "replaced": [],
@@ -7723,7 +7723,7 @@
        "diagonal": "CF SHS 60x60x3",
        "beam": "IPE 200",
        "purlin": "UPN 160",
-       "bracing": "RD 16"
+       "bracing": "L 50x50x5"
       },
       "profilesGiven": [],
       "replaced": [],
@@ -7811,7 +7811,7 @@
        "diagonal": "CF SHS 60x60x3",
        "beam": "IPE 200",
        "purlin": "UPN 160",
-       "bracing": "RD 16"
+       "bracing": "L 50x50x5"
       },
       "profilesGiven": [],
       "replaced": [],
@@ -7899,7 +7899,7 @@
        "diagonal": "CF SHS 60x60x3",
        "beam": "IPE 200",
        "purlin": "UPN 160",
-       "bracing": "RD 16"
+       "bracing": "L 50x50x5"
       },
       "profilesGiven": [],
       "replaced": [],
@@ -8005,7 +8005,7 @@
         "diagonal": "CF SHS 70x70x3.5",
         "beam": "IPE 200",
         "purlin": "UPN 160",
-        "bracing": "RD 16"
+        "bracing": "L 50x50x5"
        },
        "profilesGiven": [],
        "replaced": [],
@@ -8093,7 +8093,7 @@
         "diagonal": "CF SHS 140x140x4",
         "beam": "IPE 200",
         "purlin": "UPN 160",
-        "bracing": "RD 16"
+        "bracing": "L 50x50x5"
        },
        "profilesGiven": [],
        "replaced": [],
@@ -8194,7 +8194,7 @@
        "diagonal": "CF SHS 70x70x3.5",
        "beam": "IPE 200",
        "purlin": "UPN 160",
-       "bracing": "RD 16"
+       "bracing": "L 50x50x5"
       },
       "profilesGiven": [],
       "replaced": [],
@@ -8282,7 +8282,7 @@
        "diagonal": "CF SHS 70x70x3.5",
        "beam": "IPE 200",
        "purlin": "UPN 160",
-       "bracing": "RD 16"
+       "bracing": "L 50x50x5"
       },
       "profilesGiven": [],
       "replaced": [],
