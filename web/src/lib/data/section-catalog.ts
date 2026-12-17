@@ -114,6 +114,9 @@ export const FAMILY_CLASSIFICATION: Record<ProfileFamily, FamilyClassification> 
   W:   { family: 'W',   standard: 'IRAM-IAS U 500-215-6', standardsBody: 'IRAM-IAS', country: 'AR', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'nominalDimensions' },
   HP:  { family: 'HP',  standard: 'IRAM-IAS U 500-215-7', standardsBody: 'IRAM-IAS', country: 'AR', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'nominalDimensions' },
   M:   { family: 'M',   standard: 'IRAM-IAS U 500-215-8', standardsBody: 'IRAM-IAS', country: 'AR', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'nominalDimensions' },
+  IPB:  { family: 'IPB',  standard: 'IRAM-IAS U 500-215-2', standardsBody: 'IRAM-IAS', country: 'AR', label: 'IPB', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
+  IPBL: { family: 'IPBL', standard: 'IRAM-IAS U 500-215-3', standardsBody: 'IRAM-IAS', country: 'AR', label: 'IPBl', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
+  IPBV: { family: 'IPBV', standard: 'IRAM-IAS U 500-215-4', standardsBody: 'IRAM-IAS', country: 'AR', label: 'IPBv', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
   IPN: { family: 'IPN', standard: 'DIN 1025-1', standardsBody: 'DIN', country: 'DE', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
   UKPFC: { family: 'UKPFC', standard: 'BS EN 10365', standardsBody: 'BSI', country: 'GB', material: 'hot-rolled-steel', series: 'channel', fidelity: 'exact' },
   UPN: { family: 'UPN', standard: 'DIN 1026-1', standardsBody: 'DIN', country: 'DE', material: 'hot-rolled-steel', series: 'channel', fidelity: 'exact' },
@@ -192,21 +195,17 @@ export interface DesignCode {
 }
 
 /**
- * CIRSOC 301 is the Argentine steel design code. It is a *verification* code —
- * it adopts AISC's method — and takes its profiles from whatever is
- * commercially normalised locally. The IPN and UPN series below are the DIN
- * 1025 "normal" sections that Argentine tables carry, so those two families are
- * genuinely usable under it. The wide-flange (W), American channel (C),
- * unequal-leg angle and cold-formed C/Z series that local practice also uses
- * are not shipped, and are listed as missing rather than approximated by a
- * European family of similar shape.
+ * CIRSOC 301 is the Argentine steel design code. It adopts AISC's method and takes its profiles
+ * from the IRAM-IAS series its own tables carry: IPN, IPB, IPBl, IPBv, IPE, W, HP, M, UPN, C, MC,
+ * equal-leg angles, T and tubes, plus the cold-formed IRAM and Pentaka channels. Unequal-leg angles
+ * and cold-formed Z are listed as missing rather than approximated by a family of similar shape.
  */
 export const DESIGN_CODES: DesignCode[] = [
   {
     id: 'cirsoc-301',
     label: 'CIRSOC 301',
     region: 'AR',
-    families: ['IPN', 'UPN', 'W', 'HP', 'M', 'C', 'MC', 'L', 'T', 'CHS', 'RHS', 'SHS', 'IRAMPC', 'IRAMPU', 'PKC'],
+    families: ['IPN', 'IPB', 'IPBL', 'IPBV', 'IPE', 'W', 'HP', 'M', 'UPN', 'C', 'MC', 'L', 'T', 'CHS', 'RHS', 'SHS', 'IRAMPC', 'IRAMPU', 'PKC'],
     missingFamilies: ['cat.missingFamily.unequalAngles', 'cat.missingFamily.coldFormedZ'],
     note: 'cat.note.cirsoc',
   },

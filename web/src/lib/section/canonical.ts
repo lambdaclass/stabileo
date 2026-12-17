@@ -303,12 +303,12 @@ export function resolveCanonicalSection(sec: Section): ResolvedSection {
         profile.name,
       );
     }
-    // Rolled tees — both fillet radii are published per profile.
     if (profile.family === 'T') {
       const missing: string[] = [];
       if (profile.tw == null) missing.push('tw');
       if (profile.tf == null) missing.push('tf');
       if (profile.r == null) missing.push('r');
+      if (profile.r2 == null) missing.push('r2');
       if (missing.length > 0) {
         return propertiesOnly(sec, { kind: 'missingDimensions', missing }, profile.name);
       }
@@ -318,7 +318,7 @@ export function resolveCanonicalSection(sec: Section): ResolvedSection {
           h: mm(profile.h), b: mm(profile.b),
           tw: mm(profile.tw!), tf: mm(profile.tf!),
           rootRadius: mm(profile.r!),
-          toeRadius: mm(Math.min(profile.r!, profile.tf!) / 1.5),
+          toeRadius: mm(profile.r2!),
           profileId: profile.name,
           standard: 'IRAM-IAS U 500-561',
         }),

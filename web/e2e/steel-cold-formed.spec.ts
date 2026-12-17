@@ -1,7 +1,8 @@
 /**
  * A cold-formed purlin on the steel sheets: the FIUBA purlin, Pentaka C 180x100x30x3.2 over 4 m
  * under 2 kN/m. The sheet checks it to CIRSOC 303, holds it while the twist of the C is unstated,
- * and verifies it once the twist is declared restrained.
+ * and verifies it once the twist is declared restrained. Sized over the Argentine catalogues, it
+ * takes the lightest section that passes, and the sheet verifies that one too.
  */
 import { test, expect, CURRENT_STAMP } from './fixtures';
 import type { Page } from '@playwright/test';
@@ -57,6 +58,36 @@ test.describe('a cold-formed purlin on the steel sheets', () => {
     const ratio = Number(await detail.getByTestId('steel-piece-detail-ratio').textContent());
     expect(ratio).toBeGreaterThan(0);
     expect(ratio).toBeLessThanOrEqual(1);
+    expect(await page.evaluate(() => window.__stabileo.undoCount())).toBe(undoBefore + 1);
+  });
+
+  test('@smoke sizes the purlin over the Argentine catalogues and applies the lightest that passes', async ({ pro: page }) => {
+    await openPurlin(page);
+    const detail = page.getByTestId('steel-piece-detail');
+    await detail.getByTestId('cfe-torsion').selectOption('yes');
+    await detail.getByTestId('cfe-apply').click();
+    await expect(piece(page)).toHaveAttribute('data-verdict', 'ok', { timeout: 30_000 });
+
+    const sizing = detail.getByTestId('cold-formed-sizing');
+    await sizing.locator('summary').click();
+    await sizing.getByTestId('cfs-family-IRAMPU').uncheck();
+    await sizing.getByTestId('cfs-run').click();
+    const rows = sizing.getByTestId('cfs-row');
+    await expect(rows.first()).toBeVisible({ timeout: 30_000 });
+    await expect(sizing.getByTestId('cfs-held')).toHaveCount(0);
+    const chosen = sizing.locator('[data-testid="cfs-row"].chosen');
+    await expect(chosen).toHaveCount(1);
+    await expect(chosen).toHaveClass(/\bpasses\b/);
+    const name = (await chosen.locator('td').first().textContent())!.trim();
+    expect(name).toMatch(/^(Pentaka C|IRAM)/);
+    expect(Number((await chosen.locator('td').nth(2).textContent())!.replace(',', '.'))).toBeLessThanOrEqual(1);
+    if (await sizing.getByTestId('cfs-all').count()) await sizing.getByTestId('cfs-all').click();
+    await expect(sizing.locator('[data-testid="cfs-row"].fails').first()).toBeVisible();
+
+    const undoBefore = await page.evaluate(() => window.__stabileo.undoCount());
+    await chosen.getByTestId('cfs-apply').click();
+    await expect(detail.getByTestId('steel-piece-section')).toContainText(name, { timeout: 30_000 });
+    await expect(piece(page)).toHaveAttribute('data-verdict', 'ok', { timeout: 30_000 });
     expect(await page.evaluate(() => window.__stabileo.undoCount())).toBe(undoBefore + 1);
   });
 });

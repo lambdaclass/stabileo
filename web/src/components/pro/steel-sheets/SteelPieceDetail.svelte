@@ -18,6 +18,7 @@
   import TensionConnectionEditor from '../steel/TensionConnectionEditor.svelte';
   import AngleCompressionEditor from '../steel/AngleCompressionEditor.svelte';
   import ColdFormedEditor from './ColdFormedEditor.svelte';
+  import ColdFormedSizing from './ColdFormedSizing.svelte';
   import SteelProfilePicker from './SteelProfilePicker.svelte';
   import SteelBracingEditor from '../steel/SteelBracingEditor.svelte';
   import Tip from './Tip.svelte';
@@ -101,6 +102,7 @@
       {/if}
     </section>
   </div>
+  {#if group?.profile && !steelSheets.outOfDate}<ColdFormedSizing groupKey={group.key} ids={group.elementIds} />{/if}
 </div>
 
 <style>

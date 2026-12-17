@@ -21,10 +21,11 @@ import { verificationStore } from '../store/verification.svelte';
 import { steelVerificationSteps } from '../store/steel-check';
 import { candidateSection, membersFor, profileFields } from '../store/steel-optimise.svelte';
 import { isColdFormedSection } from '../profiles/cold-formed-catalogue';
-import { activePerCombo3D, stationDemandBasis } from '../store/active-results';
+import { stationDemandBasis } from '../store/active-results';
 import { STEEL_SHEET_CODES, type SteelSheetCode } from './codes';
 import { deflectionTrial, sheetDeflections, type MemberDeflection } from './deflection';
 import { coldFormedGeometryOf, cirsoc303Rows, runCirsoc303, type ColdFormedGeometry } from '../engine/codes/argentina/cirsoc303';
+import { COLD_FORMED_SIZING_FAMILIES, profileOfAlternative, runSizing, sizingRequest, type ColdFormedSizingCriteria, type SizingMemberInput, type SizingRequest } from '../engine/codes/argentina/cirsoc303-sizing';
 
 import { VERDICT_RANK, type MemberVerdict } from './verdict';
 export { VERDICT_RANK, type MemberVerdict };
@@ -77,8 +78,11 @@ function sectionFor(profile: SteelProfile, own: import('../store/model.svelte').
   return s;
 }
 
-/** The model's analysis reads moments amplified by compression: every steel member is held on it, as the sheet holds it. */
-const amplifiedNow = () => amplifiedByCompression([resultsStore.results3D ?? {}, ...activePerCombo3D().values()]);
+/** The results the sheet reads flag their moments as amplified by compression beyond a first-order reading: every steel member is held on them. */
+export const amplifiedNow = () => amplifiedByCompression(stationDemandBasis().perCombo.values());
+
+/** The demands carry the second-order effects: every combination solved by P-Delta, none flagged as first-order. */
+const secondOrder = (amplified: boolean) => !amplified && modelStore.analysis?.perCombination === 'pdelta';
 
 /**
  * How `profile` does on `members`, each read as the sheet reads it (`steelMember`: the rows and
@@ -225,12 +229,33 @@ export function withDeflection(m: SheetMember, d: MemberDeflection | undefined):
 export function coldFormedMember(m: OptimiseMember, geometry: ColdFormedGeometry, material: Material, spec: SteelSpec, amplified: boolean): SheetMember {
   if (spec !== 'cirsoc301-2018') return memberOf(m.elementId, [], ['steelSheet.reason.coldFormedCode']);
   const declarations = modelStore.elements.get(m.elementId)?.coldFormed;
-  const r = runCirsoc303({ elementId: m.elementId, geometry, material, lengths: m.lengths as never, demand: m.demand, declarations, secondOrder: amplified });
+  const r = runCirsoc303({ elementId: m.elementId, geometry, material, lengths: m.lengths as never, demand: m.demand, declarations, secondOrder: secondOrder(amplified) });
   if (!r) return memberOf(m.elementId, [], ['steelSheet.reason.noCheck']);
   if (r.refused) return memberOf(m.elementId, [], [r.refused.key], [r.refused]);
   const rows = cirsoc303Rows(r);
   const held = r.checks.filter((c) => c.notEvaluated && (c.ratio === null || !Number.isFinite(c.ratio))).map((c) => c.notEvaluated!);
   return memberOf(m.elementId, rows, held.map((h) => h.key), held);
+}
+
+/** The engine's sizing request for the cold-formed members `ids`, which share one section, read as the sheet reads them. */
+export function coldFormedSizingRequest(ids: readonly number[], criteria: ColdFormedSizingCriteria): SizingRequest | { refusal: 'notReadable' | 'memberData' | 'deflectionUnverified' } {
+  const live = ids.filter((id) => modelStore.elements.has(id));
+  const geometry = coldFormedGeometryOf(modelStore.sections.get(modelStore.elements.get(live[0] ?? -1)?.sectionId ?? -1));
+  if (!geometry || !resultsStore.results3D) return { refusal: 'notReadable' };
+  const { members, materialOf } = membersFor(live);
+  if (members.length !== live.length || !members.every((m) => materialOf.has(m.elementId))) return { refusal: 'memberData' };
+  const deflections = sheetDeflections(live);
+  const secondOrderDemands = secondOrder(amplifiedNow());
+  const inputs: SizingMemberInput[] = members.map((m) => {
+    const declarations = modelStore.elements.get(m.elementId)?.coldFormed;
+    const deflection = deflections.get(m.elementId);
+    return {
+      elementId: m.elementId, material: materialOf.get(m.elementId)!, lengths: m.lengths as SizingMemberInput['lengths'], demand: m.demand, secondOrder: secondOrderDemands,
+      ...(declarations ? { declarations } : {}),
+      ...(deflection ? { deflection } : {}),
+    };
+  });
+  return sizingRequest(inputs, criteria, geometry);
 }
 
 /** A member from the app's own verification (CIRSOC 301-2018, or AISC 360-22 through the same checker). */
@@ -301,6 +326,17 @@ function appChecker(code: SteelSheetCode, spec: SteelSpec): SheetChecker {
       const amplified = amplifiedNow();
       const deflections = sheetDeflections(ids);
       const target = targetOf(criteria);
+      if (COLD_FORMED_SIZING_FAMILIES.includes(family)) {
+        if (spec !== 'cirsoc301-2018') return null;
+        const req = coldFormedSizingRequest(ids, { families: [family, ...COLD_FORMED_SIZING_FAMILIES.filter((f) => f !== family)], rankBy: 'weight', target, maxDepthMm: criteria?.maxDepth, deflection: true });
+        if ('refusal' in req) return null;
+        yield;
+        const passing = runSizing(req).alternatives.filter((a) => a.status === 'passes' && (a.mass ?? 0) >= (criteria?.minWeight ?? 0) - 1e-9);
+        const pick = passing.find((a) => a.family === family) ?? passing[0];
+        const profile = pick ? profileOfAlternative(pick) : undefined;
+        const trial = profile ? memberTrial(profile, members, material, false, spec, amplified, deflections) : null;
+        return profile && trial && trial.ratio <= target && trial.verdict !== 'fail' ? { profile, trial } : null;
+      }
       const head = new Set((worst ?? []).slice(0, SCREEN));
       const few = members.filter((m) => head.has(m.elementId));
       for (const p of searchOrder(family, criteria)) {
@@ -310,10 +346,8 @@ function appChecker(code: SteelSheetCode, spec: SteelSpec): SheetChecker {
           const quick = memberTrial(p, few, material, true, spec, amplified, deflections);
           if (!quick || quick.ratio > target || quick.verdict === 'fail') continue;
         }
-        if (!isColdFormedSection({ name: p.name, profileFamily: p.family })) {
-          const screen = yield* worstRatio(p, members, material, true, spec, amplified, deflections, target);
-          if (screen === null || screen.ratio > target || screen.verdict === 'fail') continue;
-        }
+        const screen = yield* worstRatio(p, members, material, true, spec, amplified, deflections, target);
+        if (screen === null || screen.ratio > target || screen.verdict === 'fail') continue;
         const v = yield* worstRatio(p, members, material, false, spec, amplified, deflections, target);
         if (v !== null && v.ratio <= target && v.verdict !== 'fail') return { profile: p, trial: v };
       }

@@ -9,6 +9,8 @@ type SteelLang = 'de' | 'fr' | 'hu' | 'it' | 'nl' | 'tr';
 
 const STEEL_SAME: Record<SteelLang, readonly string[]> = {
   de: [
+    'c303.ui.sizing.family.PKC',
+    'c303.ui.sizing.col.status',
     'c303.b.uniform',
     'c303.c311.se',
     'c303.c313.fy',
@@ -34,6 +36,7 @@ const STEEL_SAME: Record<SteelLang, readonly string[]> = {
     'steelSheet.dd.weldL',
   ],
   fr: [
+    'c303.ui.sizing.family.PKC',
     'c303.c313.fy',
     'c303.c4.klr',
     'c303.c2.klr',
@@ -57,6 +60,7 @@ const STEEL_SAME: Record<SteelLang, readonly string[]> = {
     'steelSheet.order.net',
   ],
   hu: [
+    'c303.ui.sizing.family.PKC',
     'c303.b.uniform',
     'c303.c311.se',
     'c303.c313.fy',
@@ -77,6 +81,7 @@ const STEEL_SAME: Record<SteelLang, readonly string[]> = {
     'steelSheet.dd.weldL',
   ],
   it: [
+    'c303.ui.sizing.family.PKC',
     'c303.b.uniform',
     'c303.c311.se',
     'c303.c313.fy',
@@ -99,6 +104,8 @@ const STEEL_SAME: Record<SteelLang, readonly string[]> = {
     'steelSheet.dd.weldL',
   ],
   nl: [
+    'c303.ui.sizing.family.PKC',
+    'c303.ui.sizing.col.status',
     'c303.b.uniform',
     'c303.b1.lip',
     'c303.c311.se',
@@ -126,6 +133,7 @@ const STEEL_SAME: Record<SteelLang, readonly string[]> = {
     'steelSheet.unify.criteria',
   ],
   tr: [
+    'c303.ui.sizing.family.PKC',
     'c303.b.uniform',
     'c303.c311.se',
     'c303.c313.fy',
