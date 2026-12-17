@@ -53,10 +53,16 @@ the grid cells for the other cases). `tests/export.rs` checks that every case ca
 `reference/` holds our harness: `PStub.java` (Processing's `random(low, high)` and `randomSeed`,
 drawing calls as no-ops), `preprocess.py` (Processing's literal rule, `color` → `int`) and
 `Driver.java` (seed, `setup()`, `draw()` until the largest nodal movement over 50 frames is below
-10⁻¹¹, then RIGHT so the sketch writes its DXF). The sketch's numerical code is compiled unchanged.
-The `.pde` files are not in this repository; `reference-results/MANIFEST.json` records their hashes.
+10⁻¹¹, then RIGHT so the sketch writes its DXF; a run that hits the draw limit first writes
+nothing and fails). The sketch's numerical code is compiled unchanged. The `.pde` files are not in
+this repository; `reference-results/MANIFEST.json` records their hashes.
 
     bash reference/run_reference.sh <folder with the .pde files> reference-results
+
+Rerun on 17 December 2026 with the same JDK, both outputs matched the committed ones in every field
+but `seconds`, the wall time, so a rerun always changes their SHA-256. The script prints the new
+hashes and the JDK, and each run's draws and time; `MANIFEST.json` is updated by hand from them
+(`files_sha256`, `runs`, `java`, `platform`, `date`), and CI checks the committed outputs against it.
 
 ## Results (VALIDATION.json, written by `tests/validation.rs`)
 
@@ -109,6 +115,6 @@ it from a folder outside the repository. Our Rust code is written from the paper
 method, not translated line by line.
 
 Processing: `reference/PStub.java` reproduces `random(float)`, `random(float, float)` and
-`randomSeed(long)` of Processing's `PApplet` (processing/processing4, `core`, LGPL 2.1, © The
-Processing Foundation, Ben Fry and Casey Reas, MIT) so that a seeded run draws the same start as the
+`randomSeed(long)` of Processing's `PApplet` (processing/processing4, `core`, LGPL 2.1; © The
+Processing Foundation, Ben Fry and Casey Reas, Massachusetts Institute of Technology) so that a seeded run draws the same start as the
 Processing runtime.

@@ -14,3 +14,5 @@ for seed in 1 2; do
   java -cp "$work/classes" Driver "$seed" "$work/seed$seed" 400000
   python3 -I "$here/round_nodes.py" "$work/seed$seed/processing_nodes.json" "$out/processing_seed$seed.json"
 done
+java -version 2>&1 | head -1
+shasum -a 256 "$out"/processing_seed*.json

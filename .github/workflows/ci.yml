@@ -1193,13 +1193,6 @@ jobs:
         with:
           path: web/public/research-wasm/pastrana-2026
           key: research-assets-v3-pastrana-2026-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.nix', 'flake.lock', 'rust-toolchain.toml', 'Cargo.toml', 'Cargo.lock', '.cargo/**', 'research/tools/**', 'engine/src/**', 'engine/Cargo.toml', 'engine/build.rs', 'engine/.cargo/**', 'research/form-finding/pastrana-2026/**') }}
-      - name: Research compiled assets (adiels-williams-2025)
-        id: research-adiels-williams-2025
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        continue-on-error: true
-        with:
-          path: web/public/research-wasm/adiels-williams-2025
-          key: research-assets-v3-adiels-williams-2025-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.nix', 'flake.lock', 'rust-toolchain.toml', 'Cargo.toml', 'Cargo.lock', '.cargo/**', 'research/tools/**', 'engine/src/**', 'engine/Cargo.toml', 'engine/build.rs', 'engine/.cargo/**', 'research/form-finding/adiels-williams-2025/**') }}
       - name: Research compiled assets (pastrana-2026, second try)
         id: retry-pastrana-2026
         if: steps.research-pastrana-2026.outputs.cache-hit != 'true'
@@ -1208,6 +1201,13 @@ jobs:
         with:
           path: web/public/research-wasm/pastrana-2026
           key: research-assets-v3-pastrana-2026-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.nix', 'flake.lock', 'rust-toolchain.toml', 'Cargo.toml', 'Cargo.lock', '.cargo/**', 'research/tools/**', 'engine/src/**', 'engine/Cargo.toml', 'engine/build.rs', 'engine/.cargo/**', 'research/form-finding/pastrana-2026/**') }}
+      - name: Research compiled assets (adiels-williams-2025)
+        id: research-adiels-williams-2025
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        continue-on-error: true
+        with:
+          path: web/public/research-wasm/adiels-williams-2025
+          key: research-assets-v3-adiels-williams-2025-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.nix', 'flake.lock', 'rust-toolchain.toml', 'Cargo.toml', 'Cargo.lock', '.cargo/**', 'research/tools/**', 'engine/src/**', 'engine/Cargo.toml', 'engine/build.rs', 'engine/.cargo/**', 'research/form-finding/adiels-williams-2025/**') }}
       - name: Research compiled assets (adiels-williams-2025, second try)
         id: retry-adiels-williams-2025
         if: steps.research-adiels-williams-2025.outputs.cache-hit != 'true'

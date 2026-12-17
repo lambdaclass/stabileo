@@ -25,6 +25,10 @@ public class Driver {
       }
     }
     double seconds = (System.nanoTime() - t0) * 1e-9;
+    if (!(change < 1e-11)) {
+      System.err.printf(Locale.ROOT, "not converged after %d draws (max change over 50 draws %.3e); no output written%n", draws, change);
+      System.exit(1);
+    }
     s.keyPressed = true; s.keyCode = PStub.RIGHT;
     s.draw();
     try (PrintWriter w = new PrintWriter(new FileWriter(new File(out, "processing_nodes.json")))) {

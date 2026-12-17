@@ -1,5 +1,5 @@
 // random(float), random(float, float) and randomSeed(long) follow Processing's PApplet
-// (processing/processing4, core, LGPL 2.1, (c) The Processing Foundation, Ben Fry and Casey Reas, MIT)
+// (processing/processing4, core, LGPL 2.1; (c) The Processing Foundation, Ben Fry and Casey Reas, Massachusetts Institute of Technology)
 // so a seeded run draws the sketch's start exactly as the Processing runtime does.
 import java.io.*;
 import java.util.Random;
