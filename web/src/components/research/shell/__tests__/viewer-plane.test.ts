@@ -21,6 +21,7 @@ const usages = svelteFiles(research)
   })));
 
 const expected: Record<string, string[]> = {
+  'adielsWilliams2025/AdielsWilliamsPage.svelte': ['plan'],
   'menunDerKiureghian2000b/EnvelopeAppPage.svelte': ['elevation'],
   'strogatz2005/StrogatzPage.svelte': ['plan'],
   'gilbert2003/GilbertPage.svelte': ['elevation'],
@@ -41,6 +42,10 @@ const expected: Record<string, string[]> = {
   'cross1932/CrossPage.svelte': ['elevation'],
   'mander1988/ManderPage.svelte': ['plan'],
   'ormondroyd1928/OrmondroydPage.svelte': ['elevation'],
+  'irvine1974/IrvinePage.svelte': ['elevation'],
+  'fajfar2000/FajfarPage.svelte': ['elevation'],
+  'westergaard1933/WestergaardPage.svelte': ['elevation'],
+  'bazantZhou2002/BazantZhouPage.svelte': ['elevation'],
   'batheDvorkin1985/BatheDvorkinPage.svelte': ['plan'],
   'batoz1980/BatozPage.svelte': ['plan'],
   'courant1943/CourantPage.svelte': ['plan'],

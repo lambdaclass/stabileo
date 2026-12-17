@@ -14,7 +14,7 @@ import { steelSheets, proposalCriteria } from '../../store/steel-sheets.svelte';
 
 describe('pairs of angles back to back', () => {
   it('doubles an angle across the gusset: twice the area and the weight, the weak axis stiffened by the gap', () => {
-    const single = PROFILE_FAMILIES.L.find((p) => p.name === 'L 50.8x50.8x7.9') ?? PROFILE_FAMILIES.L[0]!;
+    const single = PROFILE_FAMILIES.L.find((p) => p.name === 'L 51x51x7.9') ?? PROFILE_FAMILIES.L[0]!;
     const pair = pairOf(single.name, 10)!;
     expect(isPair(pair)).toBe(true);
     expect(pair.weight).toBeCloseTo(single.weight * 2, 9);

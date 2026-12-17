@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Hint from '../Hint.svelte';
+  import InfoTip from '../../InfoTip.svelte';
   /**
    * Point masses for the dynamic analyses (`MassSource.points`): t at a node, horizontal only
    * when asked, and Izz about the vertical axis. A floor's mass goes on its diaphragm's master.
@@ -34,7 +34,7 @@
 </script>
 
 <div class="pm" data-testid="point-masses">
-  <div class="pm-title">{t('pointMasses.title')}</div>
+  <div class="pm-title">{t('pointMasses.title')}<InfoTip text={t('pointMasses.hint')} /></div>
   {#if points.length}
     <table class="pm-table">
       <thead>
@@ -66,7 +66,6 @@
     {/if}
   </div>
   {#if error}<div class="pm-error" role="alert">{error}</div>{/if}
-  <Hint text={t('pointMasses.hint')} />
 </div>
 
 <style>

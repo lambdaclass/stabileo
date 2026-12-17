@@ -496,21 +496,26 @@ test.describe('@smoke reaching us from the title bar', () => {
   });
 });
 
-async function hintUnderItsBox(page: Page, testid: string) {
-  return page.getByTestId(testid).evaluate((box) => {
-    const row = box.closest('label')!, hint = row.nextElementSibling as HTMLElement, panel = row.closest('.cfg')!;
-    const r = row.getBoundingClientRect(), h = hint.getBoundingClientRect(), p = panel.getBoundingClientRect();
-    return { below: h.top >= r.bottom - 1, wide: h.width > p.width * 0.7, short: h.height < 40 };
-  });
+/** The explanation sits behind an info mark on the box's own row, and opens on a press. */
+async function tipBesideItsBox(page: Page, testid: string) {
+  const row = page.getByTestId(testid).locator('xpath=ancestor::label[1]');
+  const mark = row.locator('[data-info-tip]');
+  await mark.click();
+  const tip = page.getByRole('tooltip');
+  const shown = (await tip.innerText()).trim().length > 0;
+  const checked = await page.getByTestId(testid).isChecked();
+  await page.keyboard.press('Escape');
+  return { marks: await mark.count(), shown, checked };
 }
 
 test.describe('@smoke settings in every mode', () => {
-  test('sections in order, and each explanation under its box at full width', async ({ page }) => {
+  test('sections in order, and each explanation behind a mark beside its box', async ({ page }) => {
     await openBasic(page);
     await page.getByTestId('rb-settings').click();
     const headings = () => page.locator('.cfg .cfg-heading').allInnerTexts();
     expect((await headings()).map((h) => h.toLowerCase())).toEqual(['view', 'grid', 'model', 'results', 'general']);
-    expect(await hintUnderItsBox(page, 'cfg-edu-in-basic')).toEqual({ below: true, wide: true, short: true });
+    const eduWas = await page.getByTestId('cfg-edu-in-basic').isChecked();
+    expect(await tipBesideItsBox(page, 'cfg-edu-in-basic')).toEqual({ marks: 1, shown: true, checked: eduWas });
 
     await page.getByTestId('ws-space').click();
     await expect(page.getByTestId('cfg-grid-extent')).toBeVisible();
@@ -519,9 +524,8 @@ test.describe('@smoke settings in every mode', () => {
     await page.getByTestId('ws-pro').click();
     await expect(page.getByTestId('pro-settings'), 'Settings stays open on the way to PRO').toHaveAttribute('aria-pressed', 'true');
     expect((await headings()).map((h) => h.toLowerCase())).toEqual(['view', 'grid', 'model', 'results', 'general']);
-    for (const id of ['cfg-inline-help', 'cfg-design-in-pro']) {
-      expect(await hintUnderItsBox(page, id), id).toEqual({ below: true, wide: true, short: true });
-    }
+    const designWas = await page.getByTestId('cfg-design-in-pro').isChecked();
+    expect(await tipBesideItsBox(page, 'cfg-design-in-pro')).toEqual({ marks: 1, shown: true, checked: designWas });
     await page.getByTestId('cfg-live-calc').check();
     await expect.poll(() => page.evaluate(() => localStorage.getItem('liveCalc'))).toBe('true');
   });

@@ -7,8 +7,8 @@
 </script>
 
 <script lang="ts">
+  import InfoTip from '../InfoTip.svelte';
   import { displayLengthPoint, originPoint, readLengthPoint, type LengthPoint } from '../../lib/model/edit/length-point';
-  import Hint from './Hint.svelte';
   /**
    * The shell mesher (`model/edit/mesher.ts`): an outline through nodes or a circle, holes as
    * node polygons or circles, divisions and bias per side, quadrilaterals or triangles, and the
@@ -113,8 +113,8 @@
 </script>
 
 <div class="ms" data-testid="mesher">
-  <Hint text={t('mesher.hint')} />
   <div class="ms-row">
+    <InfoTip text={t('mesher.hint')} />
     <label><input type="radio" bind:group={outerKind} value="polygon" /> {t('mesher.polygon')}</label>
     <label><input type="radio" bind:group={outerKind} value="circle" data-testid="ms-circle" /> {t('mesher.circle')}</label>
   </div>

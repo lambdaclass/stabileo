@@ -878,18 +878,29 @@ async function auditModel(meta: GenMeta) {
   // The solver's own forces, in its own convention: tells a JS-side sign from the engine.
   ran('engine-member-equilibrium');
   engineMemberEquilibrium(label, input, res);
+  await yieldToEventLoop();
   checkSection(label, input, r);
 
+  await yieldToEventLoop();
   const bk = checkBuckling(label, input, res);
+  await yieldToEventLoop();
   checkPDelta(label, input, bk, modelStore.model.loads.length > 0);
+  await yieldToEventLoop();
   checkBasicB2(label, input, checkBasicBuckling(label, res, input));
   const sample = meta.seed % SAMPLE_EVERY === 0;
+  await yieldToEventLoop();
   checkModal(label, input, sample, meta);
+  await yieldToEventLoop();
   if (modelStore.model.loads.length > 0) checkPlastic(label, meta, input, res, degree);
   else checkNoLoadsPlastic(label);
+  await yieldToEventLoop();
   checkInfluence(label, meta, r);
+  await yieldToEventLoop();
   checkMoving(label, input, r);
-  if (sample) await checkWhatIf(label, meta, res);
+  if (sample) {
+    await yieldToEventLoop();
+    await checkWhatIf(label, meta, res);
+  }
 }
 
 // ── Known defects, by the findings they produce ─────────────────────

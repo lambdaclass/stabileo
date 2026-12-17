@@ -968,15 +968,16 @@ export function drawTooltip(
   if (y + h > canvasHeight) y = canvasHeight - h;
   if (y < 0) y = 0;
 
-  ctx.fillStyle = 'rgba(22, 33, 62, 0.92)';
-  ctx.strokeStyle = '#0f3460';
+  const theme = canvasTheme();
+  ctx.fillStyle = theme.surface;
+  ctx.strokeStyle = theme.axis;
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, 4);
   ctx.fill();
   ctx.stroke();
 
-  ctx.fillStyle = '#eee';
+  ctx.fillStyle = theme.text;
   for (let i = 0; i < lines.length; i++) {
     ctx.fillText(lines[i], x + padding, y + padding + (i + 1) * lineH - 3);
   }

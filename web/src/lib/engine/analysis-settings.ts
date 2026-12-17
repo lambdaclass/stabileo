@@ -48,6 +48,20 @@ export interface AnalysisSettings {
    * beam and the slab are both designed for the redistributed forces. Absent: J as the section has it.
    */
   beamTorsion?: number;
+  /**
+   * Elements each straight member is cut into for the analyses that look for modes: modal,
+   * buckling, spectral, time history and harmonic. Absent: `EIGEN_DIVISIONS_RECOMMENDED`.
+   */
+  eigenDivisions?: EigenDivisions;
+}
+
+export const EIGEN_DIVISION_CHOICES = [1, 2, 4, 8] as const;
+export type EigenDivisions = (typeof EIGEN_DIVISION_CHOICES)[number];
+export const EIGEN_DIVISIONS_RECOMMENDED: EigenDivisions = 4;
+
+export function eigenDivisionsOf(a: AnalysisSettings | undefined): EigenDivisions {
+  const n = a?.eigenDivisions;
+  return n !== undefined && (EIGEN_DIVISION_CHOICES as readonly number[]).includes(n) ? n : EIGEN_DIVISIONS_RECOMMENDED;
 }
 
 /** The self-weight rule a gravity case gets when none is written: the whole model, downward. */
@@ -74,7 +88,7 @@ export function editSelfWeightRule(rules: readonly SelfWeightLoad[], i: number, 
 
 /** Whether settings say anything; an empty object is stored as absent. */
 export function isEmptyAnalysis(a: AnalysisSettings | undefined): boolean {
-  return !a || ((a.selfWeight === undefined) && a.standaloneSelfWeight === undefined && a.combinationMethod === undefined && a.perCombination === undefined && a.shearDeformation === undefined && a.beamTorsion === undefined);
+  return !a || ((a.selfWeight === undefined) && a.standaloneSelfWeight === undefined && a.combinationMethod === undefined && a.perCombination === undefined && a.shearDeformation === undefined && a.beamTorsion === undefined && a.eigenDivisions === undefined);
 }
 
 export interface SelfWeightPlan {

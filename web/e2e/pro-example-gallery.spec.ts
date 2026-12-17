@@ -20,7 +20,8 @@ if (!BUILD_FEATURES.proPlatesUnified) test.describe('@slow PRO example gallery',
       'Sheds and industrial buildings', 'Towers', 'Foundations', 'Scale showcase',
     ]);
     const tower = gallery.locator('[data-example="pro-guyed-tower"]');
-    await expect(tower).toContainText('What to look at');
+    await expect(tower).not.toContainText('What to look at');
+    await expect(tower.getByTestId('pg-info-pro-guyed-tower')).toHaveAttribute('data-tip', /What to look at: \S/);
     await expect(gallery.locator('[data-example="la-bombonera"]')).toContainText('heavy model');
 
     // Nothing open: the card loads at once.
