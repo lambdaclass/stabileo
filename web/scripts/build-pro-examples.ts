@@ -232,8 +232,8 @@ function simpleShed(): Model {
 
 /** The shed's sections: what the steel sheet verifies for these loads. */
 const SHED = {
-  column: 'IPE 220', chord: 'L 101.6x101.6x9.5', web: 'L 101.6x101.6x9.5',
-  purlin: 'Pentaka C 300x90x30x2.5', girt: 'Pentaka C 180x70x25x1.6', strut: 'Pentaka C 200x80x30x2', brace: 'L 101.6x101.6x9.5',
+  column: 'IPE 220', chord: 'L 102x102x9.5', web: 'L 102x102x9.5',
+  purlin: 'Pentaka C 300x90x30x2.5', girt: 'Pentaka C 180x70x25x1.6', strut: 'Pentaka C 200x80x30x2', brace: 'L 102x102x9.5',
 };
 
 // ─── 5. A storehouse on concrete bearing walls ───────────────────────────────────────────────
@@ -245,7 +245,7 @@ function concreteWallStorehouse(): Model {
   const L = 24, span = 14, H = 4.5, t = 0.2, dx = 1, rows = 6, bays = 4, panels = 7, depth = 1.8;
   const steel = m.material('Acero F-24', STEEL);
   const hc = m.material('Hormigón H-25', concrete(25));
-  const chord = m.profile('L 101.6x101.6x7.9'), web = m.profile('L 63.5x63.5x4.8'), channel = m.profile('UPN 160');
+  const chord = m.profile('L 102x102x7.9'), web = m.profile('L 64x64x4.8'), channel = m.profile('UPN 160');
   const D = m.case('D', 'Cargas permanentes');
   const Lr = m.case('Lr', 'Sobrecarga de cubierta');
   const W = m.case('W', 'Viento X');
@@ -301,8 +301,8 @@ function craneHangar(): Model {
   ]);
   const span = 24, eave = 9, rail = 6.5, depth = 2, frames = 6, spacing = 7.5, panels = 12, bracket = 0.6;
   const steel = m.material('Acero F-24', STEEL);
-  const col = m.profile('HEB 400'), chord = m.profile('HEB 160'), web = m.profile('L 76.2x76.2x9.5');
-  const runway = m.profile('IPE 450'), purlin = m.profile('UPN 160'), brace = m.profile('L 76.2x76.2x9.5');
+  const col = m.profile('HEB 400'), chord = m.profile('HEB 160'), web = m.profile('L 76x76x9.5');
+  const runway = m.profile('IPE 450'), purlin = m.profile('UPN 160'), brace = m.profile('L 76x76x9.5');
   const bracketSec = m.profile('HEB 300');
   const D = m.case('D', 'Cargas permanentes');
   const Lr = m.case('Lr', 'Sobrecarga de cubierta');
@@ -386,7 +386,7 @@ function guyedTower(): Model {
   const Ht = 42, face = 1.2, panel = 1.5, anchors = 24;
   const steel = m.material('Acero F-24', STEEL);
   const cable = m.material('Cable de acero', { e: 160000, nu: 0.3, rho: 78.5, alpha: 1.2e-5 });
-  const leg = m.profile('L 76.2x76.2x9.5'), diag = m.profile('L 38.1x38.1x3.2');
+  const leg = m.profile('L 76x76x9.5'), diag = m.profile('L 38x38x3.2');
   const guy = m.declared('Cable Ø16', { a: 1.6e-4, iy: 1e-9, iz: 1e-9, j: 2e-9 });
   const D = m.case('D', 'Peso propio');
   const W = m.case('W', 'Viento X');

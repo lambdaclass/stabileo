@@ -108,7 +108,7 @@ node 96 14 18 5
 
 material 1 name="Acero F-24" e=200000 nu=0.3 rho=77 alpha=0.000012 fy=240 fu=370 gradeId="iram-f24"
 section 1 name="IPE 220" profileFamily="IPE" shape="I" a=0.00334 iy=0.00002772 iz=0.00000205 b=0.11 h=0.22 tw=0.0059 tf=0.0092
-section 2 name="L 101.6x101.6x9.5" profileFamily="L" shape="L" a=0.001863 iy=0.00000178136 iz=0.00000178136 b=0.1016 h=0.1016 t=0.0095
+section 2 name="L 102x102x9.5" profileFamily="L" shape="L" a=0.001863 iy=0.00000177565 iz=0.00000177565 b=0.1016 h=0.1016 t=0.0095
 section 3 name="Pentaka C 300x90x30x2.5" profileFamily="PKC" shape="C" a=0.001309 iy=0.0000174126 iz=0.0000014202 j=2.73e-9 b=0.09 h=0.3 tw=0.0025 tf=0.0025 t=0.03
 section 4 name="Pentaka C 180x70x25x1.6" profileFamily="PKC" shape="C" a=0.000575 iy=0.0000029098 iz=4.14e-7 j=4.9e-10 b=0.07 h=0.18 tw=0.0016 tf=0.0016 t=0.025
 section 5 name="Pentaka C 200x80x30x2" profileFamily="PKC" shape="C" a=0.000814 iy=0.0000050862 iz=7.745e-7 j=1.08e-9 b=0.08 h=0.2 tw=0.002 tf=0.002 t=0.03
