@@ -13,6 +13,7 @@
  * Book, AISC Shapes Database v16.0) are recorded in testing/docs/SECTIONS_CONNECTIONS.md.
  */
 import { describe, it, expect, beforeAll } from 'vitest';
+import { yieldToEventLoop } from '../../../__tests__/worker-yield';
 import { initSolver, analyzeSectionTorsion } from '../../engine/wasm-solver';
 import { ALL_PROFILES } from '../../data/steel-profiles';
 import { resolveCanonicalSection, isGeometryBacked } from '../canonical';
@@ -73,11 +74,12 @@ const BOUND: Record<string, [number, number]> = {
 };
 
 describe('tabulated A, Iy, Iz against the outline built from the dimensions', () => {
-  it('every geometry-backed profile lands inside its family bound', () => {
+  it('every geometry-backed profile lands inside its family bound', async () => {
     const fails: string[] = [];
     const worst = new Map<string, [number, number, string]>();
     let n = 0;
     for (const p of ALL_PROFILES) {
+      if (n > 0 && n % 50 === 0) await yieldToEventLoop();
       const r = resolveCanonicalSection(sec(p));
       if (!isGeometryBacked(r)) continue;
       n++;
@@ -108,11 +110,12 @@ describe('tabulated J against Saint-Venant on the same outline', () => {
    * agree to a few percent, not to rounding.
    */
   const withJ = [...new Set(ALL_PROFILES.filter((p) => p.j != null).map((p) => p.family))];
-  it.each(withJ)('%s agrees within the formula spread', (family) => {
+  it.each(withJ)('%s agrees within the formula spread', async (family) => {
     const fails: string[] = [];
     let worst: [number, string] = [0, ''];
     for (const p of ALL_PROFILES) {
       if (p.family !== family || p.j == null) continue;
+      await yieldToEventLoop();
       const r = resolveCanonicalSection(sec(p));
       if (!isGeometryBacked(r)) continue;
       let j: number;
