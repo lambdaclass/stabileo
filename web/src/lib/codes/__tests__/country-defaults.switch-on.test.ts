@@ -48,6 +48,8 @@ describe('a new project starts from the codes of its country', () => {
 
   it('India: IS 875 and IS 456 / IS 800 for the loads, no wind, snow or seismic code in its family yet', () => {
     expect(ids('IN')).toMatchObject({ basis: 'is456-basis', loads: 'is875-loads', wind: null, snow: null, seismic: null, thermal: null, concrete: 'aci-aisc', steel: 'aisc360-22' });
+    const differs = validateStack(regulationsForCountry('IN')).problems.filter((p) => p.key === 'regulations.problem.materialFamilyDiffers').flatMap((p) => p.roles);
+    expect(differs, 'IS load factors beside ACI 318 and AISC 360 resistance factors are flagged').toEqual(expect.arrayContaining(['concrete', 'steel']));
   });
 
   it('a country whose codes Stabileo has not adapted yet takes the American ones', () => {

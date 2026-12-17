@@ -58,7 +58,7 @@ describe('the coverage census', () => {
     expect(listed.every((e) => (e.state === 'review') === !unifiedPlates())).toBe(true);
     const abroad = [...census.loads, ...census.wind, ...census.seismic].filter((e) => e.country !== 'AR');
     expect(abroad.every((e) => (e.state === 'review') === !unifiedPlates())).toBe(true);
-    expect(ROLE_CATALOG.some((o) => foreign.has(String(o.edition)))).toBe(unifiedPlates());
+    expect(ROLE_CATALOG.some((o) => FOREIGN_LOAD_OPTIONS.some((f) => f.adapterId === o.adapterId))).toBe(unifiedPlates());
   });
 
   it('names a code whose edition is only a year by the code, so codes of one year do not merge', () => {
