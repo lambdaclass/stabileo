@@ -401,13 +401,13 @@ const HANGAR = { web: 'L 127x127x9.5', purlin: 'Pentaka C 300x80x30x2', strut: '
 // ─── 7. A guyed lattice mast ─────────────────────────────────────────────────────────────────
 function guyedTower(): Model {
   const m = new Model('Torre arriostrada con tensores', [
-    'A 42 m triangular lattice mast, 1.2 m a face, held at three levels by nine guys that work in',
-    'tension only. The wind blows along X; a guy that goes slack leaves the analysis for that case.',
+    'A 42 m triangular lattice mast, 1.2 m a face, held at three levels by nine guys pretensioned to',
+    '25 kN, which keeps every one taut in every combination. The wind blows along X; P-Delta throughout.',
   ]);
   const Ht = 42, face = 1.2, panel = 1.5, anchors = 24;
   const steel = m.material('Acero F-24', STEEL);
   const cable = m.material('Cable de acero', { e: 160000, nu: 0.3, rho: 78.5, alpha: 1.2e-5 });
-  const leg = m.profile('L 76x76x9.5'), diag = m.profile('L 38x38x3.2');
+  const leg = m.profile(GUYED.leg), diag = m.profile(GUYED.diagonal);
   const guy = m.declared('Cable Ø16', { a: 1.6e-4, iy: 1e-9, iz: 1e-9, j: 2e-9 });
   const D = m.case('D', 'Peso propio');
   const W = m.case('W', 'Viento X');
@@ -428,20 +428,31 @@ function guyedTower(): Model {
       tower.push(m.member(m.node(d[0]!.x, d[0]!.y, d[0]!.z), m.node(d[1]!.x, d[1]!.y, d[1]!.z), diag, steel, {}, 'truss'));
     }
   }
-  // Guys at three levels to three anchors at 120°, each anchored on the ground at 24 m.
+  // Guys at three levels to three anchors at 120°, each anchored on the ground at 24 m and
+  // pretensioned by a lack of fit: a guy that stays taut is a linear member, and the mast can be
+  // solved by P-Delta. The sheet's tension check of each guy says none goes slack.
   const guys: number[] = [];
   for (const z of [15, 30, 42]) for (let k = 0; k < 3; k++) {
     const top = corner(k, z), th = (2 * Math.PI * k) / 3;
     const anchor = m.node(anchors * Math.cos(th), anchors * Math.sin(th), 0);
-    guys.push(m.member(m.node(top.x, top.y, top.z), anchor, guy, cable, { behaviour: 'tensionOnly' }));
+    const g = m.member(m.node(top.x, top.y, top.z), anchor, guy, cable, {}, 'truss');
+    m.strain(g, D, -PRETENSION / (160e6 * 1.6e-4));
+    guys.push(g);
   }
   for (let k = 0; k < 3; k++) { const th = (2 * Math.PI * k) / 3; m.support(m.node(anchors * Math.cos(th), anchors * Math.sin(th), 0), 'pinned3d'); }
   // Wind along X: 0.12 kN per metre of every tower member and 0.03 per metre of guy.
   for (const el of tower) m.global(el, W, { x: 0.12 });
   for (const el of guys) m.global(el, W, { x: 0.03 });
-  m.setting('analysis', { selfWeight: [GRAVITY(D)] });
+  m.group('selection', 'Tensores', { elements: guys }, undefined, 'user');
+  m.setting('designData', STEEL_SHEET_DATA);
+  m.setting('analysis', { selfWeight: [GRAVITY(D)], perCombination: 'pdelta' });
   return m;
 }
+
+/** The guys' pretension, kN: about a tenth of a 16 mm strand's breaking load. */
+const PRETENSION = 25;
+/** The mast's sections: what the steel sheet verifies for these loads. */
+const GUYED = { leg: 'L 89x89x9.5', diagonal: 'L 51x51x3.2' };
 
 const MODELS: Record<string, () => Model> = {
   'pro-plane-frame-seismic': planeFrameSeismic,
