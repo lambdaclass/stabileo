@@ -217,6 +217,7 @@ const overlay: Record<string, string> = {
   "edu.review.seedMismatch": "Os dados do ficheiro não coincidem com esta matrícula; corrigido com os dados da matrícula.",
   "ex.3d-building.desc": "Edifício de betão de cinco pavimentos feito só de barras, com carga permanente, sobrecarga, vento e sismo.",
   "ex.cad-arch-structure-dxf.desc": "Rascunho de betão de dez pavimentos gerado a partir de um DXF com a planta estrutural anotada, com as suas hipóteses registradas.",
+  "ex.la-bombonera.desc": "Estádio de betão armado em forma de D com três níveis de arquibancadas e camarotes.",
   "ex.pro-concrete-wall-storehouse": "Depósito com paredes de betão",
   "ex.pro-concrete-wall-storehouse.desc": "Duas paredes de betão discretizadas como cascas, engastadas na base, sustentam cinco treliças de aço com terças formadas a frio e contraventamento em X; vento segundo o CIRSOC 102.",
   "ex.pro-rc-four-storey": "Edifício de betão armado de 4 pavimentos",

@@ -91,6 +91,7 @@ const overlay: Record<string, string> = {
   "edu.author.gradeAdn420": "Acero de armadura para concreto. Es el valor más habitual en cursos.",
   "ex.3d-building.desc": "Edificio de concreto de cinco pisos armado sólo con barras, con carga muerta, sobrecarga, viento y sismo.",
   "ex.cad-arch-structure-dxf.desc": "Borrador de concreto de diez pisos generado desde un DXF con la planta estructural anotada, con sus supuestos registrados.",
+  "ex.la-bombonera.desc": "Estadio de concreto reforzado en forma de D, con tres bandejas de tribunas y los palcos.",
   "ex.mat-foundation": "Losa de cimentación de fundación",
   "ex.mat-foundation.desc": "Losa de cimentación nervurada sobre resortes de suelo con las cargas de los pedestales. El peso propio cuenta sólo la losa, porque los nervios están dentro de ella.",
   "ex.pro-concrete-wall-storehouse": "Depósito con muros de concreto",
