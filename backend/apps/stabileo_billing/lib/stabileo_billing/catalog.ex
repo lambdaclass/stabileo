@@ -7,10 +7,11 @@ defmodule StabileoBilling.Catalog do
 
   import Ecto.Query
 
-  alias StabileoAuth.AdminAudit
+  alias StabileoBilling.Audit
   alias StabileoRepo.Repo
   alias StabileoRepo.Schemas.{Account, BillingPrice, BillingProduct, BillingProviderPrice}
 
+  @price_fields ~w(currency unit_amount interval interval_count credits credit_expiry region note)
   @sandbox_catalog [
     %{
       key: "free",
@@ -183,12 +184,13 @@ defmodule StabileoBilling.Catalog do
   @doc "Staff add a product. Audit-logged with the reason."
   def create_product(%Account{} = admin, params) do
     with {:ok, reason} <- reason(params) do
-      AdminAudit.run(admin, "billing.product_create", fn ->
-        with {:ok, product} <-
-               %BillingProduct{} |> BillingProduct.changeset(params) |> Repo.insert() do
-          {:ok, product, {"billing_product", product.id}, %{key: product.key, reason: reason}}
-        end
-      end)
+      Audit.run(
+        admin,
+        "billing.product_create",
+        fn -> %BillingProduct{} |> BillingProduct.changeset(params) |> Repo.insert() end,
+        &{"billing_product", &1.id},
+        &%{key: &1.key, reason: reason}
+      )
     end
   end
 
@@ -199,41 +201,46 @@ defmodule StabileoBilling.Catalog do
     with {:ok, reason} <- reason(params),
          {:ok, uuid} <- cast_id(product_id),
          %BillingProduct{} = product <- Repo.get(BillingProduct, uuid) || {:error, :not_found} do
-      AdminAudit.run(admin, "billing.price_create", fn ->
-        version =
-          (Repo.one(
-             from(p in BillingPrice, where: p.product_id == ^product.id, select: max(p.version))
-           ) || 0) + 1
-
-        attrs =
-          params
-          |> Map.take(
-            ~w(currency unit_amount interval interval_count credits credit_expiry region note)
-          )
-          |> Map.merge(%{"product_id" => product.id, "version" => version})
-
-        with {:ok, price} <- %BillingPrice{} |> BillingPrice.changeset(attrs) |> Repo.insert() do
-          {:ok, price, {"billing_price", price.id},
-           %{
-             product: product.key,
-             version: version,
-             reason: reason,
-             price: Map.drop(attrs, ["product_id"])
-           }}
-        end
-      end)
+      Audit.run(
+        admin,
+        "billing.price_create",
+        fn -> insert_version(product, params) end,
+        &{"billing_price", &1.id},
+        &%{
+          product: product.key,
+          version: &1.version,
+          reason: reason,
+          price: Map.take(params, @price_fields)
+        }
+      )
     end
+  end
+
+  defp insert_version(product, params) do
+    version =
+      (Repo.one(
+         from(p in BillingPrice, where: p.product_id == ^product.id, select: max(p.version))
+       ) || 0) + 1
+
+    attrs =
+      params
+      |> Map.take(@price_fields)
+      |> Map.merge(%{"product_id" => product.id, "version" => version})
+
+    %BillingPrice{} |> BillingPrice.changeset(attrs) |> Repo.insert()
   end
 
   @doc "Staff offer or withdraw a version. Withdrawing stops new sales only."
   def set_price_active(%Account{} = admin, price_id, active, params) when is_boolean(active) do
     with {:ok, reason} <- reason(params),
          {:ok, price} <- get_price(price_id) do
-      AdminAudit.run(admin, "billing.price_#{if active, do: "activate", else: "withdraw"}", fn ->
-        with {:ok, price} <- price |> BillingPrice.activation_changeset(active) |> Repo.update() do
-          {:ok, price, {"billing_price", price.id}, %{active: active, reason: reason}}
-        end
-      end)
+      Audit.run(
+        admin,
+        "billing.price_#{if active, do: "activate", else: "withdraw"}",
+        fn -> price |> BillingPrice.activation_changeset(active) |> Repo.update() end,
+        {"billing_price", price.id},
+        %{active: active, reason: reason}
+      )
     end
   end
 
@@ -241,21 +248,15 @@ defmodule StabileoBilling.Catalog do
   def link_price(%Account{} = admin, price_id, params) do
     with {:ok, reason} <- reason(params),
          {:ok, price} <- get_price(price_id) do
-      AdminAudit.run(admin, "billing.price_link", fn ->
-        attrs = %{
-          price_id: price.id,
-          provider: params["provider"],
-          mode: params["mode"],
-          external_product_id: params["external_product_id"],
-          external_price_id: params["external_price_id"]
-        }
+      attrs = %{
+        price_id: price.id,
+        provider: params["provider"],
+        mode: params["mode"],
+        external_product_id: params["external_product_id"],
+        external_price_id: params["external_price_id"]
+      }
 
-        with {:ok, row} <-
-               %BillingProviderPrice{} |> BillingProviderPrice.changeset(attrs) |> Repo.insert() do
-          {:ok, row, {"billing_price", price.id},
-           Map.put(Map.delete(attrs, :price_id), :reason, reason)}
-        end
-      end)
+      record_provider_price(admin, "billing.price_link", attrs, reason)
     end
   end
 
@@ -263,44 +264,50 @@ defmodule StabileoBilling.Catalog do
   def push_price(%Account{} = admin, price_id, provider, params) do
     with {:ok, reason} <- reason(params),
          {:ok, price} <- get_price(price_id),
-         nil <-
-           Repo.get_by(BillingProviderPrice,
-             price_id: price.id,
-             provider: provider.name(),
-             mode: provider.mode()
-           ) || nil,
+         :ok <- not_pushed(price, provider),
          {:ok, product_id} <- external_product(price.product, provider),
-         {:ok, external} <-
-           provider.create_price(%{
-             product_id: product_id,
-             description: "#{price.product.name} v#{price.version}",
-             currency: price.currency,
-             unit_amount: price.unit_amount,
-             interval: price.interval,
-             interval_count: price.interval_count
-           }) do
-      AdminAudit.run(admin, "billing.price_push", fn ->
-        attrs = %{
-          price_id: price.id,
-          provider: provider.name(),
-          mode: provider.mode(),
-          external_product_id: product_id,
-          external_price_id: external
-        }
+         {:ok, external} <- provider.create_price(price_spec(price, product_id)) do
+      attrs = %{
+        price_id: price.id,
+        provider: provider.name(),
+        mode: provider.mode(),
+        external_product_id: product_id,
+        external_price_id: external
+      }
 
-        with {:ok, row} <-
-               %BillingProviderPrice{} |> BillingProviderPrice.changeset(attrs) |> Repo.insert() do
-          {:ok, row, {"billing_price", price.id},
-           Map.put(Map.delete(attrs, :price_id), :reason, reason)}
-        end
-      end)
-    else
-      %BillingProviderPrice{} ->
-        {:error, {:validation, %{"price" => ["is already on the provider"]}}}
-
-      error ->
-        error
+      record_provider_price(admin, "billing.price_push", attrs, reason)
     end
+  end
+
+  defp not_pushed(price, provider) do
+    if Repo.get_by(BillingProviderPrice,
+         price_id: price.id,
+         provider: provider.name(),
+         mode: provider.mode()
+       ),
+       do: {:error, {:validation, %{"price" => ["is already on the provider"]}}},
+       else: :ok
+  end
+
+  defp price_spec(price, product_id) do
+    %{
+      product_id: product_id,
+      description: "#{price.product.name} v#{price.version}",
+      currency: price.currency,
+      unit_amount: price.unit_amount,
+      interval: price.interval,
+      interval_count: price.interval_count
+    }
+  end
+
+  defp record_provider_price(admin, action, attrs, reason) do
+    Audit.run(
+      admin,
+      action,
+      fn -> %BillingProviderPrice{} |> BillingProviderPrice.changeset(attrs) |> Repo.insert() end,
+      {"billing_price", attrs.price_id},
+      attrs |> Map.delete(:price_id) |> Map.put(:reason, reason)
+    )
   end
 
   defp external_product(product, provider) do

@@ -68,28 +68,28 @@ defmodule StabileoBilling.Reconcile do
         )
       )
 
-    if known in [nil, 0] do
-      case Repo.transaction(fn -> apply_or_rollback(provider, txn) end) do
-        {:ok, row} ->
-          row.credits_granted_micros > 0
+    known in [nil, 0] and recovered?(provider, txn)
+  end
 
-        {:error, reason} ->
-          Issues.open(
-            provider.name(),
-            provider.mode(),
-            "missing_local",
-            "transaction",
-            txn.external_id,
-            nil,
-            %{
-              error: inspect(reason)
-            }
-          )
+  defp recovered?(provider, txn) do
+    case Repo.transaction(fn -> apply_or_rollback(provider, txn) end) do
+      {:ok, row} ->
+        row.credits_granted_micros > 0
 
-          false
-      end
-    else
-      false
+      {:error, reason} ->
+        Issues.open(
+          provider.name(),
+          provider.mode(),
+          "missing_local",
+          "transaction",
+          txn.external_id,
+          nil,
+          %{
+            error: inspect(reason)
+          }
+        )
+
+        false
     end
   end
 
@@ -110,35 +110,40 @@ defmodule StabileoBilling.Reconcile do
         )
       )
 
-    Enum.each(local, fn sub ->
-      with {:ok, raw} <- provider.get_subscription(sub.external_id),
-           {:ok, remote} <- Payload.subscription(raw),
-           {:ok, {:ok, saved}} <-
-             Repo.transaction(fn ->
-               Fulfillment.apply_subscription(provider.name(), provider.mode(), remote)
-             end) do
-        if saved.status != remote.status,
-          do:
-            Issues.open(
-              provider.name(),
-              provider.mode(),
-              "state_mismatch",
-              "subscription",
-              sub.external_id,
-              sub.account_id,
-              %{
-                local: saved.status,
-                provider: remote.status
-              }
-            )
-      else
-        error ->
-          Logger.warning(
-            "billing reconciliation: subscription #{sub.external_id}: #{inspect(error)}"
-          )
-      end
-    end)
-
+    Enum.each(local, &check_subscription(provider, &1))
     length(local)
+  end
+
+  defp check_subscription(provider, sub) do
+    with {:ok, raw} <- provider.get_subscription(sub.external_id),
+         {:ok, remote} <- Payload.subscription(raw),
+         {:ok, {:ok, saved}} <-
+           Repo.transaction(fn ->
+             Fulfillment.apply_subscription(provider.name(), provider.mode(), remote)
+           end) do
+      drift(provider, sub, saved, remote)
+    else
+      error ->
+        Logger.warning(
+          "billing reconciliation: subscription #{sub.external_id}: #{inspect(error)}"
+        )
+    end
+  end
+
+  defp drift(_provider, _sub, %{status: status}, %{status: status}), do: :ok
+
+  defp drift(provider, sub, saved, remote) do
+    Issues.open(
+      provider.name(),
+      provider.mode(),
+      "state_mismatch",
+      "subscription",
+      sub.external_id,
+      sub.account_id,
+      %{
+        local: saved.status,
+        provider: remote.status
+      }
+    )
   end
 end

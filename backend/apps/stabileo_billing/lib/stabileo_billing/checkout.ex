@@ -27,20 +27,25 @@ defmodule StabileoBilling.Checkout do
          {:ok, price} <- Catalog.get_price(params["price_id"]),
          :ok <- on_sale(price),
          {:ok, external_price} <- Catalog.external_price(price, provider) do
-      Repo.transaction(fn ->
-        lock_account(account.id)
+      open(account, provider, price, external_price)
+    end
+  end
 
-        with :ok <- allowed(account, provider, price),
-             {:ok, order} <- reuse_or_open(account, provider, price, external_price) do
-          order
-        else
-          {:error, reason} -> Repo.rollback(reason)
-        end
-      end)
-      |> case do
-        {:ok, order} -> {:ok, order, provider.client_config()}
-        error -> error
-      end
+  defp open(account, provider, price, external_price) do
+    case Repo.transaction(fn -> open_locked(account, provider, price, external_price) end) do
+      {:ok, order} -> {:ok, order, provider.client_config()}
+      error -> error
+    end
+  end
+
+  defp open_locked(account, provider, price, external_price) do
+    lock_account(account.id)
+
+    with :ok <- allowed(account, provider, price),
+         {:ok, order} <- reuse_or_open(account, provider, price, external_price) do
+      order
+    else
+      {:error, reason} -> Repo.rollback(reason)
     end
   end
 

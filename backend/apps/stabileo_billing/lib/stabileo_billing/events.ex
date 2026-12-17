@@ -63,20 +63,7 @@ defmodule StabileoBilling.Events do
 
   @doc "Applies a stored event once; any number of calls, at once or again, apply it at most once."
   def process(id) do
-    result =
-      Repo.transaction(fn ->
-        row = Repo.one!(from(e in BillingEvent, where: e.id == ^id, lock: "FOR UPDATE"))
-
-        if row.status in ["processed", "ignored"] do
-          row.status
-        else
-          case dispatch(row) do
-            {:ok, :ignored} -> mark!(row, "ignored")
-            {:ok, _} -> mark!(row, "processed")
-            {:error, reason} -> Repo.rollback(reason)
-          end
-        end
-      end)
+    result = Repo.transaction(fn -> apply_locked(id) end)
 
     case result do
       {:ok, "ignored"} ->
@@ -93,6 +80,19 @@ defmodule StabileoBilling.Events do
     exception ->
       failed(id, Exception.message(exception))
       {:error, :exception}
+  end
+
+  defp apply_locked(id) do
+    row = Repo.one!(from(e in BillingEvent, where: e.id == ^id, lock: "FOR UPDATE"))
+    if row.status in ["processed", "ignored"], do: row.status, else: apply_row(row)
+  end
+
+  defp apply_row(row) do
+    case dispatch(row) do
+      {:ok, :ignored} -> mark!(row, "ignored")
+      {:ok, _} -> mark!(row, "processed")
+      {:error, reason} -> Repo.rollback(reason)
+    end
   end
 
   defp mark!(row, status) do

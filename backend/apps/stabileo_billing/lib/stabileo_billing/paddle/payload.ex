@@ -5,11 +5,8 @@ defmodule StabileoBilling.Paddle.Payload do
   """
 
   def transaction(%{"id" => id} = t) when is_binary(id) do
-    details = t["details"] || %{}
-    totals = details["totals"] || %{}
-    payout = details["payout_totals"] || %{}
-    items = t["items"] || []
-    period = t["billing_period"] || %{}
+    details = Map.get(t, "details") || %{}
+    period = Map.get(t, "billing_period") || %{}
 
     {:ok,
      %{
@@ -18,28 +15,40 @@ defmodule StabileoBilling.Paddle.Payload do
        origin: t["origin"],
        customer_id: t["customer_id"],
        subscription_id: t["subscription_id"],
-       currency: upcase(t["currency_code"] || totals["currency_code"]),
-       items: Enum.map(items, &item/1),
-       subtotal: amount(totals["subtotal"]),
-       discount: amount(totals["discount"]),
-       tax: amount(totals["tax"]),
-       total: amount(totals["grand_total"] || totals["total"]),
-       fee: amount(totals["fee"]),
-       earnings: amount(totals["earnings"]),
-       payout_currency: upcase(payout["currency_code"]),
-       payout_total: amount(payout["grand_total"] || payout["total"]),
-       payout_fee: amount(payout["fee"]),
-       payout_earnings: amount(payout["earnings"]),
+       items: Enum.map(Map.get(t, "items") || [], &item/1),
        period_start: datetime(period["starts_at"]),
        period_end: datetime(period["ends_at"]),
        billed_at: datetime(t["billed_at"]),
        updated_at: datetime(t["updated_at"]),
        invoice_number: t["invoice_number"],
        country: country(t),
-       custom_data: t["custom_data"] || %{},
+       custom_data: Map.get(t, "custom_data") || %{},
        discount_id: t["discount_id"],
        payment_failed?: payment_failed?(t["payments"])
-     }}
+     }
+     |> Map.merge(totals(Map.get(details, "totals") || %{}, t["currency_code"]))
+     |> Map.merge(payout(Map.get(details, "payout_totals") || %{}))}
+  end
+
+  defp totals(totals, currency) do
+    %{
+      currency: upcase(currency || totals["currency_code"]),
+      subtotal: amount(totals["subtotal"]),
+      discount: amount(totals["discount"]),
+      tax: amount(totals["tax"]),
+      total: amount(totals["grand_total"] || totals["total"]),
+      fee: amount(totals["fee"]),
+      earnings: amount(totals["earnings"])
+    }
+  end
+
+  defp payout(payout) do
+    %{
+      payout_currency: upcase(payout["currency_code"]),
+      payout_total: amount(payout["grand_total"] || payout["total"]),
+      payout_fee: amount(payout["fee"]),
+      payout_earnings: amount(payout["earnings"])
+    }
   end
 
   def transaction(_t), do: {:error, :invalid_payload}

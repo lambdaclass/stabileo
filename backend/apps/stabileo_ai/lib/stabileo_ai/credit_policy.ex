@@ -79,24 +79,19 @@ defmodule StabileoAi.CreditPolicy do
   def spending_order(lots) do
     policy = current()
     rank = policy["origin_priority"] |> Enum.with_index() |> Map.new()
-
-    key =
-      case policy["spending_order"] do
-        "oldest_first" ->
-          fn lot ->
-            {DateTime.to_unix(lot.inserted_at, :microsecond), Map.get(rank, lot.origin, 99)}
-          end
-
-        _expiring_first ->
-          fn lot ->
-            {if(lot.expires_at, do: 0, else: 1),
-             if(lot.expires_at, do: DateTime.to_unix(lot.expires_at, :microsecond), else: 0),
-             Map.get(rank, lot.origin, 99), DateTime.to_unix(lot.inserted_at, :microsecond)}
-          end
-      end
-
-    Enum.sort_by(lots, key)
+    Enum.sort_by(lots, &sort_key(policy["spending_order"], &1, rank))
   end
+
+  defp sort_key("oldest_first", lot, rank),
+    do: {micros(lot.inserted_at), Map.get(rank, lot.origin, 99)}
+
+  defp sort_key(_expiring_first, %{expires_at: nil} = lot, rank),
+    do: {1, 0, Map.get(rank, lot.origin, 99), micros(lot.inserted_at)}
+
+  defp sort_key(_expiring_first, lot, rank),
+    do: {0, micros(lot.expires_at), Map.get(rank, lot.origin, 99), micros(lot.inserted_at)}
+
+  defp micros(at), do: DateTime.to_unix(at, :microsecond)
 
   @doc "When credits of an origin granted now expire, when the policy sets it; nil for never."
   def expiry_for("welcome") do

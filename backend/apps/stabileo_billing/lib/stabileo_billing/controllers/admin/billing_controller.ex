@@ -1,0 +1,244 @@
+defmodule StabileoBilling.Controllers.Admin.BillingController do
+  use StabileoUtils.Controller
+
+  action_fallback(StabileoUtils.FallbackController)
+
+  alias StabileoBilling.{
+    Access,
+    Admin,
+    Catalog,
+    Events,
+    Export,
+    Issues,
+    JSON,
+    Metrics,
+    Reconcile,
+    Simulator
+  }
+
+  @max_days 400
+
+  def overview(conn, _params) do
+    json(conn, %{
+      data: Map.put(Admin.overview(), :role, Access.role(conn.assigns.current_account))
+    })
+  end
+
+  def products(conn, _params) do
+    json(conn, %{
+      data:
+        Enum.map(Catalog.products(), fn p ->
+          p |> JSON.product() |> Map.put(:prices, Enum.map(p.prices, &JSON.admin_price/1))
+        end)
+    })
+  end
+
+  def create_product(conn, params) do
+    with {:ok, product} <- Catalog.create_product(admin(conn), params) do
+      conn |> put_status(:created) |> json(%{data: JSON.product(product)})
+    end
+  end
+
+  def create_price(conn, %{"id" => id} = params) do
+    with {:ok, price} <- Catalog.create_price(admin(conn), id, params) do
+      conn |> put_status(:created) |> json(%{data: JSON.price(price)})
+    end
+  end
+
+  def activate_price(conn, %{"id" => id} = params),
+    do: price_reply(conn, Catalog.set_price_active(admin(conn), id, true, params))
+
+  def withdraw_price(conn, %{"id" => id} = params),
+    do: price_reply(conn, Catalog.set_price_active(admin(conn), id, false, params))
+
+  def link_price(conn, %{"id" => id} = params) do
+    with {:ok, _row} <- Catalog.link_price(admin(conn), id, params),
+         do: json(conn, %{data: %{linked: true}})
+  end
+
+  def push_price(conn, %{"id" => id} = params) do
+    with {:ok, provider} <- StabileoBilling.fetch_provider(),
+         {:ok, row} <- Catalog.push_price(admin(conn), id, provider, params) do
+      json(conn, %{
+        data: %{
+          external_price_id: row.external_price_id,
+          external_product_id: row.external_product_id
+        }
+      })
+    end
+  end
+
+  def subscriptions(conn, params),
+    do: listed(conn, Admin.subscriptions(params), &JSON.subscription/1)
+
+  def transactions(conn, params),
+    do: listed(conn, Admin.transactions(params), &JSON.transaction/1)
+
+  def adjustments(conn, params), do: listed(conn, Admin.adjustments(params), &JSON.adjustment/1)
+  def orders(conn, params), do: listed(conn, Admin.orders(params), &JSON.order/1)
+  def issues(conn, params), do: listed(conn, Issues.list(params), &JSON.issue/1)
+
+  def events(conn, params) do
+    listed(
+      conn,
+      Events.list(params),
+      &Map.take(&1, [
+        :id,
+        :provider,
+        :mode,
+        :external_id,
+        :event_type,
+        :occurred_at,
+        :status,
+        :attempts,
+        :last_error,
+        :deliveries,
+        :processed_at,
+        :inserted_at
+      ])
+    )
+  end
+
+  def audit(conn, params) do
+    listed(conn, Admin.audit(params), fn a ->
+      %{
+        id: a.id,
+        action: a.action,
+        admin: a.admin && a.admin.email,
+        target_type: a.target_type,
+        target_id: a.target_id,
+        details: a.details,
+        inserted_at: a.inserted_at
+      }
+    end)
+  end
+
+  def resolve_issue(conn, %{"id" => id} = params) do
+    with {:ok, issue} <- Issues.resolve(admin(conn), id, params) do
+      json(conn, %{data: JSON.issue(StabileoRepo.Repo.preload(issue, [:account, :resolved_by]))})
+    end
+  end
+
+  def refund(conn, %{"id" => id} = params) do
+    with {:ok, adjustment} <- Admin.refund(admin(conn), id, params) do
+      conn
+      |> put_status(:accepted)
+      |> json(%{data: %{adjustment_id: adjustment["id"], status: adjustment["status"]}})
+    end
+  end
+
+  def cancel_subscription(conn, %{"id" => id} = params) do
+    with {:ok, sub} <- Admin.cancel_subscription(admin(conn), id, params) do
+      json(conn, %{data: JSON.subscription(sub)})
+    end
+  end
+
+  def grant(conn, params) do
+    with {:ok, entry} <- Admin.grant(admin(conn), params) do
+      conn |> put_status(:created) |> json(%{data: StabileoAi.LedgerJSON.admin_entry(entry)})
+    end
+  end
+
+  def set_policy(conn, params) do
+    with {:ok, policy} <- Admin.set_policy(admin(conn), params), do: json(conn, %{data: policy})
+  end
+
+  def set_enabled(conn, params) do
+    with {:ok, enabled} <- Admin.set_enabled(admin(conn), params),
+         do: json(conn, %{data: %{enabled: enabled}})
+  end
+
+  def access(conn, _params), do: json(conn, %{data: Access.list()})
+
+  def set_access(conn, %{"email" => email} = params) do
+    with {:ok, row} <- Access.set_role(admin(conn), email, params["role"], params) do
+      json(conn, %{data: %{email: row.email, billing_role: row.billing_role}})
+    end
+  end
+
+  def metrics(conn, params) do
+    with {:ok, from, to} <- period(params) do
+      json(conn, %{data: Metrics.compute(mode(params), from, to)})
+    end
+  end
+
+  def ai_costs(conn, params) do
+    with {:ok, from, to} <- period(params) do
+      json(conn, %{data: StabileoAi.CostReport.compute(from, to)})
+    end
+  end
+
+  def export(conn, params) do
+    with {:ok, from, to} <- period(params) do
+      mode = mode(params)
+
+      name =
+        "stabileo-#{mode}-#{Date.to_iso8601(DateTime.to_date(from))}-#{Date.to_iso8601(DateTime.to_date(to))}.csv"
+
+      conn
+      |> put_resp_content_type("text/csv")
+      |> put_resp_header("content-disposition", ~s(attachment; filename="#{name}"))
+      |> put_resp_header("cache-control", "no-store")
+      |> send_resp(200, Export.csv(mode, from, to))
+    end
+  end
+
+  def reconcile(conn, _params) do
+    {:ok, report} = Reconcile.run()
+    json(conn, %{data: report})
+  end
+
+  def simulate(conn, %{"action" => action, "id" => id} = params) do
+    result =
+      case action do
+        "renew" -> Simulator.renew(id, params)
+        "recover" -> Simulator.recover(id, params)
+        "refund" -> Simulator.refund(id, params)
+        "chargeback" -> Simulator.chargeback(id, params)
+        _ -> {:error, :not_found}
+      end
+
+    with {:ok, _entity} <- result, do: json(conn, %{data: %{done: action}})
+  end
+
+  def flush(conn, _params) do
+    with {:ok, n} <- Simulator.flush(), do: json(conn, %{data: %{delivered: n}})
+  end
+
+  defp price_reply(conn, {:ok, price}), do: json(conn, %{data: JSON.price(price)})
+  defp price_reply(_conn, error), do: error
+
+  defp listed(conn, {rows, meta}, fun), do: json(conn, %{data: Enum.map(rows, fun), meta: meta})
+
+  defp admin(conn), do: conn.assigns.current_account
+
+  defp mode(params),
+    do: if(params["mode"] in ["live", "test"], do: params["mode"], else: StabileoBilling.mode())
+
+  defp period(params) do
+    to =
+      date(params["to"]) || DateTime.utc_now() |> DateTime.add(60) |> DateTime.truncate(:second)
+
+    from = date(params["from"]) || DateTime.add(to, -30 * 86_400)
+
+    cond do
+      DateTime.compare(from, to) != :lt ->
+        {:error, {:validation, %{"from" => ["must be before to"]}}}
+
+      DateTime.diff(to, from) > @max_days * 86_400 ->
+        {:error, {:validation, %{"from" => ["period is longer than #{@max_days} days"]}}}
+
+      true ->
+        {:ok, from, to}
+    end
+  end
+
+  defp date(value) when is_binary(value) do
+    case Date.from_iso8601(value) do
+      {:ok, date} -> DateTime.new!(date, ~T[00:00:00], "Etc/UTC")
+      _ -> nil
+    end
+  end
+
+  defp date(_value), do: nil
+end

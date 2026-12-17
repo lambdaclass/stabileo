@@ -3,7 +3,6 @@ defmodule StabileoBilling.Issues do
 
   import Ecto.Query
 
-  alias StabileoAuth.AdminAudit
   alias StabileoRepo.{Listing, Repo}
   alias StabileoRepo.Schemas.{Account, BillingIssue}
 
@@ -42,24 +41,28 @@ defmodule StabileoBilling.Issues do
     with {:ok, uuid} <- cast(id),
          %BillingIssue{status: "open"} = issue <-
            Repo.get(BillingIssue, uuid) || {:error, :not_found} do
-      AdminAudit.run(admin, "billing.issue_resolve", fn ->
-        with {:ok, issue} <-
-               issue
-               |> BillingIssue.resolve_changeset(%{
-                 status: params["status"] || "resolved",
-                 resolution_note: params["note"],
-                 resolved_by_id: admin.id,
-                 resolved_at: DateTime.utc_now() |> DateTime.truncate(:second)
-               })
-               |> Repo.update() do
-          {:ok, issue, {"billing_issue", issue.id},
-           %{kind: issue.kind, status: issue.status, note: issue.resolution_note}}
-        end
-      end)
+      StabileoBilling.Audit.run(
+        admin,
+        "billing.issue_resolve",
+        fn ->
+          issue |> BillingIssue.resolve_changeset(resolution(admin, params)) |> Repo.update()
+        end,
+        {"billing_issue", issue.id},
+        &%{kind: &1.kind, status: &1.status, note: &1.resolution_note}
+      )
     else
       %BillingIssue{} -> {:error, {:validation, %{"status" => ["is already closed"]}}}
       error -> error
     end
+  end
+
+  defp resolution(admin, params) do
+    %{
+      status: params["status"] || "resolved",
+      resolution_note: params["note"],
+      resolved_by_id: admin.id,
+      resolved_at: DateTime.utc_now() |> DateTime.truncate(:second)
+    }
   end
 
   defp cast(id) do

@@ -40,62 +40,68 @@ defmodule StabileoBilling.Fulfillment do
       price = matched_price(provider, mode, txn)
       kind = kind(txn, price)
       problem = owner.problem || problem(provider, mode, txn, kind, price)
-
-      attrs = %{
-        account_id: owner.account_id,
-        order_id: owner.order && owner.order.id,
-        subscription_id: local_subscription_id(provider, mode, txn.subscription_id),
-        price_id: price && price.id,
-        kind: kind,
-        status: status(txn),
-        origin: txn.origin,
-        currency: txn.currency,
-        subtotal: txn.subtotal || 0,
-        discount: txn.discount || 0,
-        tax: txn.tax || 0,
-        total: txn.total || 0,
-        fee: txn.fee,
-        earnings: txn.earnings,
-        payout_currency: txn.payout_currency,
-        payout_total: txn.payout_total,
-        payout_fee: txn.payout_fee,
-        payout_earnings: txn.payout_earnings,
-        country: txn.country || row.country,
-        invoice_number: txn.invoice_number,
-        period_start: truncate(txn.period_start),
-        period_end: truncate(txn.period_end),
-        billed_at: truncate(txn.billed_at),
-        provider_updated_at: txn.updated_at
-      }
-
+      attrs = transaction_attrs(provider, mode, txn, owner, price, kind, row)
       row = if newer?(txn.updated_at, row.provider_updated_at), do: save!(row, attrs), else: row
-
-      cond do
-        problem ->
-          Issues.open(
-            provider,
-            mode,
-            problem,
-            "transaction",
-            txn.external_id,
-            owner.account_id,
-            %{
-              price_id: Enum.map(txn.items, & &1.price_id),
-              currency: txn.currency,
-              total: txn.total
-            }
-          )
-
-          {:ok, row}
-
-        row.status == "completed" and row.credits_granted_micros == 0 ->
-          grant(provider, mode, row, price, txn, owner)
-
-        true ->
-          close_order(owner.order, row)
-          {:ok, row}
-      end
+      settle(provider, mode, row, price, txn, owner, problem)
     end
+  end
+
+  defp settle(provider, mode, row, _price, txn, owner, problem) when is_binary(problem) do
+    Issues.open(provider, mode, problem, "transaction", txn.external_id, owner.account_id, %{
+      price_id: Enum.map(txn.items, & &1.price_id),
+      currency: txn.currency,
+      total: txn.total
+    })
+
+    {:ok, row}
+  end
+
+  defp settle(
+         provider,
+         mode,
+         %{status: "completed", credits_granted_micros: 0} = row,
+         price,
+         txn,
+         owner,
+         nil
+       ),
+       do: grant(provider, mode, row, price, txn, owner)
+
+  defp settle(_provider, _mode, row, _price, _txn, owner, nil) do
+    close_order(owner.order, row)
+    {:ok, row}
+  end
+
+  defp transaction_attrs(provider, mode, txn, owner, price, kind, row) do
+    txn
+    |> Map.take([
+      :origin,
+      :currency,
+      :fee,
+      :earnings,
+      :payout_currency,
+      :payout_total,
+      :payout_fee,
+      :payout_earnings,
+      :invoice_number
+    ])
+    |> Map.merge(%{
+      account_id: owner.account_id,
+      order_id: owner.order && owner.order.id,
+      subscription_id: local_subscription_id(provider, mode, txn.subscription_id),
+      price_id: price && price.id,
+      kind: kind,
+      status: status(txn),
+      subtotal: txn.subtotal || 0,
+      discount: txn.discount || 0,
+      tax: txn.tax || 0,
+      total: txn.total || 0,
+      country: txn.country || row.country,
+      period_start: truncate(txn.period_start),
+      period_end: truncate(txn.period_end),
+      billed_at: truncate(txn.billed_at),
+      provider_updated_at: txn.updated_at
+    })
   end
 
   defp status(%{status: status, payment_failed?: true}) when status in ["ready", "billed"],
@@ -107,22 +113,25 @@ defmodule StabileoBilling.Fulfillment do
     order = order(provider, mode, txn.custom_data["order_id"])
     by_customer = customer_account(provider, mode, txn.customer_id)
     by_subscription = subscription_account(provider, mode, txn.subscription_id)
-    claimed = txn.custom_data["account_id"]
-
-    account_id =
-      (order && order.account_id) || by_subscription || by_customer
-
-    problem =
-      cond do
-        is_nil(account_id) -> nil
-        by_customer && by_customer != account_id -> "owner_mismatch"
-        is_binary(claimed) and claimed != account_id -> "owner_mismatch"
-        true -> nil
-      end
+    account_id = (order && order.account_id) || by_subscription || by_customer
 
     if account_id,
-      do: {:ok, %{account_id: account_id, order: order, problem: problem}},
+      do:
+        {:ok,
+         %{
+           account_id: account_id,
+           order: order,
+           problem: owner_problem(account_id, by_customer, txn)
+         }},
       else: {:error, :not_ready}
+  end
+
+  defp owner_problem(account_id, by_customer, txn) do
+    claimed = txn.custom_data["account_id"]
+
+    if (by_customer && by_customer != account_id) or
+         (is_binary(claimed) and claimed != account_id),
+       do: "owner_mismatch"
   end
 
   defp order(provider, mode, id) when is_binary(id) do
@@ -240,29 +249,23 @@ defmodule StabileoBilling.Fulfillment do
       {micros, lot} ->
         balance = Ledger.lock(owner.account_id, mode)
 
-        if Ledger.lot_for(mode, lot.source_type, lot.source_id) do
-          close_order(owner.order, row)
-          {:ok, row}
-        else
-          end_previous_periods(balance, provider, row, lot)
+        if Ledger.lot_for(mode, lot.source_type, lot.source_id),
+          do: {:ok, tap(row, &close_order(owner.order, &1))},
+          else: post_grant(balance, provider, row, price, owner, micros, lot)
+    end
+  end
 
-          entry_attrs = %{
-            source: "billing:" <> provider,
-            external_id: row.external_id,
-            lot: lot
-          }
+  defp post_grant(balance, provider, row, price, owner, micros, lot) do
+    end_previous_periods(balance, provider, row, lot)
+    kind = if price.product.kind == "credit_pack", do: "purchase", else: "subscription_grant"
+    attrs = %{source: "billing:" <> provider, external_id: row.external_id, lot: lot}
 
-          kind =
-            if price.product.kind == "credit_pack", do: "purchase", else: "subscription_grant"
-
-          with {:ok, entry, balance} <- Ledger.post(balance, kind, micros, entry_attrs),
-               {:ok, _balance} <- Ledger.expire_due(balance) do
-            granted = Repo.get_by!(AiCreditLot, ledger_entry_id: entry.id)
-            row = save!(row, %{credits_granted_micros: micros, lot_id: granted.id})
-            close_order(owner.order, row)
-            {:ok, row}
-          end
-        end
+    with {:ok, entry, balance} <- Ledger.post(balance, kind, micros, attrs),
+         {:ok, _balance} <- Ledger.expire_due(balance) do
+      granted = Repo.get_by!(AiCreditLot, ledger_entry_id: entry.id)
+      row = save!(row, %{credits_granted_micros: micros, lot_id: granted.id})
+      close_order(owner.order, row)
+      {:ok, row}
     end
   end
 
@@ -408,60 +411,66 @@ defmodule StabileoBilling.Fulfillment do
         )
       )
 
-    account_id =
-      (existing && existing.account_id) || customer_account(provider, mode, sub.customer_id) ||
-        order_account(provider, mode, sub.custom_data["order_id"])
+    account_id = subscription_owner(provider, mode, sub, existing)
 
     cond do
-      is_nil(account_id) ->
-        {:error, :not_ready}
-
-      existing && not newer?(sub.updated_at, existing.provider_updated_at) ->
-        {:ok, existing}
-
-      true ->
-        price = Catalog.by_external(provider, mode, sub.price_id)
-
-        attrs = %{
-          account_id: account_id,
-          provider: provider,
-          mode: mode,
-          external_id: sub.external_id,
-          price_id: price && price.id,
-          external_price_id: sub.price_id,
-          status: sub.status,
-          current_period_start: truncate(sub.period_start),
-          current_period_end: truncate(sub.period_end),
-          cancel_at_period_end: sub.cancel_at_period_end,
-          scheduled_change: sub.scheduled_change,
-          started_at: truncate(sub.started_at),
-          canceled_at: truncate(sub.canceled_at),
-          provider_updated_at: sub.updated_at
-        }
-
-        {:ok, saved} =
-          (existing || %BillingSubscription{})
-          |> BillingSubscription.changeset(attrs)
-          |> Repo.insert_or_update()
-
-        if is_nil(price),
-          do:
-            Issues.open(
-              provider,
-              mode,
-              "unknown_price",
-              "subscription",
-              sub.external_id,
-              account_id,
-              %{price_id: sub.price_id}
-            )
-
-        duplicate_check(saved)
-        link_order(provider, mode, sub.custom_data["order_id"], saved)
-        ended(existing, saved)
-        moved_on(saved)
-        {:ok, saved}
+      is_nil(account_id) -> {:error, :not_ready}
+      stale?(sub, existing) -> {:ok, existing}
+      true -> save_subscription(provider, mode, sub, existing, account_id)
     end
+  end
+
+  defp subscription_owner(_provider, _mode, _sub, %BillingSubscription{account_id: id}), do: id
+
+  defp subscription_owner(provider, mode, sub, nil) do
+    customer_account(provider, mode, sub.customer_id) ||
+      order_account(provider, mode, sub.custom_data["order_id"])
+  end
+
+  defp stale?(_sub, nil), do: false
+  defp stale?(sub, existing), do: not newer?(sub.updated_at, existing.provider_updated_at)
+
+  defp save_subscription(provider, mode, sub, existing, account_id) do
+    price = Catalog.by_external(provider, mode, sub.price_id)
+
+    attrs =
+      sub
+      |> Map.take([:external_id, :status, :cancel_at_period_end, :scheduled_change])
+      |> Map.merge(%{
+        account_id: account_id,
+        provider: provider,
+        mode: mode,
+        price_id: price && price.id,
+        external_price_id: sub.price_id,
+        current_period_start: truncate(sub.period_start),
+        current_period_end: truncate(sub.period_end),
+        started_at: truncate(sub.started_at),
+        canceled_at: truncate(sub.canceled_at),
+        provider_updated_at: sub.updated_at
+      })
+
+    {:ok, saved} =
+      (existing || %BillingSubscription{})
+      |> BillingSubscription.changeset(attrs)
+      |> Repo.insert_or_update()
+
+    if is_nil(price),
+      do:
+        Issues.open(
+          provider,
+          mode,
+          "unknown_price",
+          "subscription",
+          sub.external_id,
+          account_id,
+          %{price_id: sub.price_id}
+        )
+
+    duplicate_check(saved)
+    link_order(provider, mode, sub.custom_data["order_id"], saved)
+    ended(existing, saved)
+    moved_on(saved)
+    {:ok, saved}
   end
 
   defp order_account(provider, mode, id) do

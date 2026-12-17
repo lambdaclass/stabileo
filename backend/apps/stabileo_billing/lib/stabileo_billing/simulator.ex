@@ -58,21 +58,20 @@ defmodule StabileoBilling.Simulator do
 
   @doc "Takes test credits as a finished AI request would, through the same lots and order."
   def consume(%Account{id: account_id}, credits) when is_integer(credits) and credits > 0 do
-    with :ok <- available() do
-      Repo.transaction(fn ->
-        balance = Ledger.lock(account_id, "test")
+    with :ok <- available(), do: Repo.transaction(fn -> spend(account_id, credits) end)
+  end
 
-        with {:ok, balance} <- Ledger.expire_due(balance),
-             true <- balance.balance_micros > 0 || {:error, :ai_insufficient_balance},
-             {:ok, _entry, balance} <-
-               Ledger.post(balance, "usage", -credits * StabileoBilling.credit_micros(), %{
-                 note: "simulated AI use"
-               }) do
-          balance.balance_micros
-        else
-          {:error, reason} -> Repo.rollback(reason)
-        end
-      end)
+  defp spend(account_id, credits) do
+    balance = Ledger.lock(account_id, "test")
+    micros = credits * StabileoBilling.credit_micros()
+
+    with {:ok, balance} <- Ledger.expire_due(balance),
+         true <- balance.balance_micros > 0 || {:error, :ai_insufficient_balance},
+         {:ok, _entry, balance} <-
+           Ledger.post(balance, "usage", -micros, %{note: "simulated AI use"}) do
+      balance.balance_micros
+    else
+      {:error, reason} -> Repo.rollback(reason)
     end
   end
 
