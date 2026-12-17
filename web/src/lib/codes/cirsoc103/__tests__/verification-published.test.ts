@@ -148,8 +148,8 @@ describe('UNCuyo exercise: four-level residential building, zone 4, site SD, gro
   });
 
   it('[6.11]: the storey forces of both tables, from the published Vo', () => {
-    for (const [vo, f] of [[1314.17, [138.971, 277.942, 416.914, 480.343]], [1975.85, [208.943, 417.885, 626.828, 722.194]]] as const) {
-      const d = distributeInHeight(levels, vo, 0.41, s.t2);
+    for (const [vo, t, f] of [[1314.17, 0.41, [138.971, 277.942, 416.914, 480.343]], [1975.85, 0.22, [208.943, 417.885, 626.828, 722.194]]] as const) {
+      const d = distributeInHeight(levels, vo, t, s.t2);
       expect(d.topHeavy).toBe(false);
       d.forces.forEach((x, k) => expect(Math.abs(x.f - f[k]!), `level ${k + 1}`).toBeLessThanOrEqual(0.01));
     }

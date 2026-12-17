@@ -26,7 +26,10 @@ describe('§4.7.2, L = L0 (0.25 + 15/√(KLL AT))', () => {
 
 describe('§2.3.1 as printed by the ICC (Lo above 100 psf, so L keeps 1.0 in eqs. 3 to 6)', () => {
   const basis = loadCodeFor('asce7-22-basis') as CombinationCode;
-  const labels = (lo: number) => basis.strength({ present: { L: true, Lr: true, S: true, R: false, W: true, E: true, F: false, H: false }, maxLoKNm2: lo } as CombinationInputs).combinations.map((c) => c.label);
+  const labels = (lo: number) => {
+    const ci: CombinationInputs = { present: { L: true, Lr: true, S: true, R: false, W: true, E: true, F: false, H: false }, maxLoKNm2: lo };
+    return basis.strength(ci).combinations.map((c) => c.label);
+  };
 
   it('eqs. 1a to 7, every alternative of each', () => {
     expect(labels(6)).toEqual(expect.arrayContaining([
@@ -41,7 +44,7 @@ describe('§2.3.1 as printed by the ICC (Lo above 100 psf, so L keeps 1.0 in eqs
   });
 
   it('exception 1: L at 0.5 in eqs. 3, 4 and 6 where L0 is 100 psf or less', () => {
-    expect(labels(2.4)).toEqual(expect.arrayContaining(['1.2 D + 1.6 Lr + 0.5 L', '1.2 D + 1.0 W + 0.5 L + 0.5 Lr', '1.2 D + 1.0 E + 0.5 L + 0.15 S']));
+    expect(labels(2.4)).toEqual(expect.arrayContaining(['1.2 D + 1.6 Lr + 0.5 L', '1.2 D + 1.0 S + 0.5 L', '1.2 D + 1.0 W + 0.5 L + 0.5 Lr', '1.2 D + 1.0 E + 0.5 L + 0.15 S']));
     expect(labels(2.4)).not.toContain('1.2 D + 1.0 W + 1.0 L + 0.5 Lr');
   });
 });
