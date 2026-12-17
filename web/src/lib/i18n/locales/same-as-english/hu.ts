@@ -1,4 +1,5 @@
 export const SAME_AS_ENGLISH: readonly string[] = [
+  'loads.ntc.hail.derivation.hs',
   'regulations.name.ntcCriterios',
   'regulations.name.ntcViento',
   'regulations.name.ntcSismo',

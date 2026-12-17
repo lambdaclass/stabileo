@@ -27,8 +27,8 @@
     const qp = qPrime(q, v.k!), { r } = overstrength(material, q, v.k1 ?? SEISMIC_DEFAULTS.k1);
     return { qp, r, coefficient: v.c! / (qp * r) };
   });
-  const field = (key: 'a0' | 'c' | 'ta' | 'tb' | 'k', label: string) => ({ key, label });
-  const PARAMS = [field('a0', 'a₀'), field('c', 'c'), field('ta', 'Ta [s]'), field('tb', 'Tb [s]'), field('k', 'k')];
+  const field = (key: 'c' | 'k', label: string) => ({ key, label });
+  const PARAMS = [field('c', 'c'), field('k', 'k')];
 </script>
 
 <div class="al-sub" data-testid="ntc-seismic-input">
