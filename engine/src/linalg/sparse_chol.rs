@@ -415,7 +415,7 @@ pub(crate) fn numeric_cholesky_with_workspace(sym: &Rc<SymbolicCholesky>, a: &Cs
     if sym.l_nnz >= PARALLEL_FROM {
         return super::sparse_chol_parallel::numeric_cholesky_parallel(sym, a);
     }
-    numeric_cholesky_in_order(sym, a)
+    numeric_cholesky_in_order(sym, a, workspace)
 }
 
 /// The factor entries from which a factorization is spread over threads when the `parallel`
@@ -424,7 +424,7 @@ pub(crate) fn numeric_cholesky_with_workspace(sym: &Rc<SymbolicCholesky>, a: &Cs
 pub(super) const PARALLEL_FROM: usize = 200_000;
 
 /// The factorization one supernode after another. The caller has checked the pattern of `a`.
-pub(super) fn numeric_cholesky_in_order(sym: &Rc<SymbolicCholesky>, a: &CscMatrix) -> Option<NumericCholesky> {
+pub(super) fn numeric_cholesky_in_order(sym: &Rc<SymbolicCholesky>, a: &CscMatrix, workspace: &mut NumericCholeskyWorkspace) -> Option<NumericCholesky> {
     let n = sym.n;
     let pa_col_ptr = &sym.pa_col_ptr;
     let pa_row_idx = &sym.pa_row_idx;

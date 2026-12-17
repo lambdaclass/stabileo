@@ -431,7 +431,7 @@ pub(super) fn numeric_cholesky_parallel(sym: &Rc<SymbolicCholesky>, a: &CscMatri
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::linalg::sparse_chol::{numeric_cholesky, numeric_cholesky_in_order, symbolic_cholesky, PARALLEL_FROM};
+    use crate::linalg::sparse_chol::{numeric_cholesky, numeric_cholesky_in_order, symbolic_cholesky, NumericCholeskyWorkspace, PARALLEL_FROM};
 
     thread_local! {
         pub(super) static FINEST: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
@@ -506,7 +506,7 @@ mod tests {
             let mut children = vec![0usize; matrix.n];
             for &p in &symbolic.parent { if p >= 0 { children[p as usize] += 1; } }
             branching += usize::from(roots > 1 || children.iter().any(|c| *c > 1));
-            let expected = bits(&numeric_cholesky_in_order(&Rc::new(symbolic.clone()), &matrix));
+            let expected = bits(&numeric_cholesky_in_order(&Rc::new(symbolic.clone()), &matrix, &mut NumericCholeskyWorkspace::default()));
             assert!(expected.is_some());
             for (threads, finest) in [(1, false), (1, true), (3, false), (3, true)] {
                 assert_eq!(in_pool(threads, finest, &symbolic, &matrix), expected, "case {case}, {threads} threads, finest {finest}");
@@ -520,7 +520,7 @@ mod tests {
             let at = (broken.col_ptr[column]..broken.col_ptr[column + 1]).find(|&q| broken.row_idx[q] == column).unwrap();
             for value in [-1.0, 0.0, f64::NAN] {
                 broken.values[at] = value;
-                assert!(numeric_cholesky_in_order(&Rc::new(symbolic.clone()), &broken).is_none());
+                assert!(numeric_cholesky_in_order(&Rc::new(symbolic.clone()), &broken, &mut NumericCholeskyWorkspace::default()).is_none());
                 for (threads, finest) in [(1, true), (3, false), (3, true)] {
                     assert_eq!(in_pool(threads, finest, &symbolic, &broken), None, "case {case} with {value:?}, {threads} threads, finest {finest}");
                 }
@@ -553,7 +553,7 @@ mod tests {
         let matrix = CscMatrix::from_triplets(n, &rows, &cols, &vals);
         let symbolic = Rc::new(symbolic_cholesky(&matrix));
         assert!(symbolic.l_nnz >= PARALLEL_FROM, "{} entries", symbolic.l_nnz);
-        let expected = bits(&numeric_cholesky_in_order(&symbolic, &matrix));
+        let expected = bits(&numeric_cholesky_in_order(&symbolic, &matrix, &mut NumericCholeskyWorkspace::default()));
         assert!(expected.is_some());
         assert_eq!(bits(&numeric_cholesky(&symbolic, &matrix)), expected);
         for threads in [1, 2, 5] {
@@ -585,7 +585,7 @@ mod tests {
                     let mut changed = matrix.clone();
                     changed.values[at] = value;
                     for input in [&changed, &matrix] {
-                        let expected = bits(&numeric_cholesky_in_order(&Rc::new(symbolic.clone()), input));
+                        let expected = bits(&numeric_cholesky_in_order(&Rc::new(symbolic.clone()), input, &mut NumericCholeskyWorkspace::default()));
                         accepted += usize::from(expected.is_some());
                         for wide in EVERY_SUPERNODE_WIDE {
                             assert_eq!(in_pool_as(3, false, wide, &symbolic, input), expected, "order {n}, {value:?} at {at}");
