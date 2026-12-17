@@ -302,7 +302,7 @@
    */
   const aiPanelOpen = $derived(
     uiStore.appMode === 'pro'
-      ? uiStore.rightDrawerOpen && uiStore.proActiveTab === 'ai'
+      ? uiStore.rightDrawerOpen && uiStore.proActiveTab === 'ai' && !(uiStore.isMobile && proPhoneStage.gridOpen)
       : basicPanel === 'ai',
   );
 
@@ -310,6 +310,8 @@
     if (uiStore.appMode === 'pro') {
       if (aiPanelOpen) { uiStore.rightDrawerOpen = false; return; }
       uiStore.proActiveTab = 'ai';
+      // A phone's sheet shows the stage's commands first: folded, it shows the AI, as Settings does.
+      if (uiStore.isMobile) proPhoneStage.settle();
       uiStore.rightDrawerOpen = true;
       uiStore.proPanelVisible = true;
     } else {
@@ -1006,6 +1008,17 @@
     const header = appHeader;
     if (!header || phoneHeader) { if (header) header.dataset.fit = '0'; return; }
     return watchHeaderFit(header);
+  });
+  /* A phone's sheets that cover the window (the design desk) start under the header, which keeps the AI and the settings within reach. */
+  $effect(() => {
+    const header = appHeader;
+    if (!header || !phoneHeader || typeof ResizeObserver === 'undefined') return;
+    const root = document.documentElement;
+    const set = () => root.style.setProperty('--st-app-header-h', `${header.getBoundingClientRect().height}px`);
+    set();
+    const watch = new ResizeObserver(set);
+    watch.observe(header);
+    return () => { watch.disconnect(); root.style.removeProperty('--st-app-header-h'); };
   });
   /* A browser's page translator swaps out the text nodes Svelte keeps writing to, so every live value in the editor would freeze. */
   $effect(() => {
@@ -4040,6 +4053,8 @@
       flex-direction: column;
       --st-sheet-bottom: 0px;
     }
+    /* Opened over the design desk's sheet (z-index 900), the panel's sheet goes above it. */
+    :global(body:has(.dd[aria-modal="true"])) .drawer-right.drawer-shared { z-index: 901; }
     .drawer-shared .drawer-sheet-top { height: 14px; }
     .drawer-shared .drawer-sheet-top :global(.grab) { height: 14px; }
     .drawer-shared .drawer-sheet-close { top: 14px; transform: none; z-index: 1; }
