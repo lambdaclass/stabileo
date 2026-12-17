@@ -470,10 +470,11 @@ describe('an overhead crane\'s loads', () => {
   });
 
   it('without the manufacturer\'s wheel load or trolley, take the wheel load estimated from the capacity, and say both in the draft and the review', async () => {
-    const { spec } = parseShed({ ...CRANE, crane: { rail_height_m: 6.5, capacity_t: 10 } });
+    const { spec } = parseShed({ ...CRANE, frames: 2, crane: { rail_height_m: 6.5, capacity_t: 10 } });
     const placed = placeGenerated(spec, '2026-12-08T10:00:00Z');
     const crane = casesOf('L');
-    expect(crane).toHaveLength(64);
+    // One bay: a wheel position inwards at each end, and the runway beam's position and its mirror, eight states each.
+    expect(crane).toHaveLength(4 * 8);
     expect(resultant(crane[0]!.id).z).toBeCloseTo(-2 * 93 * 1.25 - 2 * (93 - (10 * 9.81) / 2), 3);
     expect(Math.abs(resultant(crane[0]!.id).x)).toBeCloseTo(0.2 * 10 * 9.81, 3);
     expect(said().map((a) => a.key)).toContain('ai.crane.trolleyMissing');
@@ -488,7 +489,7 @@ describe('an overhead crane\'s loads', () => {
   }, 120_000);
 
   it('a crane drawn without its loads, as in a model made before they were generated, is warned about in the review, not as estimated', async () => {
-    const { spec } = parseShed({ ...CRANE, frames: 3, crane: { rail_height_m: 6.5, capacity_t: 10 } });
+    const { spec } = parseShed({ ...CRANE, frames: 2, crane: { rail_height_m: 6.5, capacity_t: 10 } });
     placeGenerated(spec, '2026-12-08T10:00:00Z');
     modelStore.model.provenance = aiProvenance({ assistant: 'Stabileo AI', request: 'a shed with a crane', assumptions: [], params: spec as unknown as Record<string, unknown>, atIso: '2026-12-08T10:00:00Z' });
     modelStore.batch(() => { for (const c of casesOf('L')) modelStore.removeLoadCase(c.id); });
@@ -499,7 +500,7 @@ describe('an overhead crane\'s loads', () => {
   }, 60_000);
 
   it('given the wheel load, the review asks for nothing about it', async () => {
-    place(CRANE);
+    place({ ...CRANE, frames: 3 });
     expect(await runGlobalSolve()).toMatchObject({ ok: true });
     const items = (await seniorReview()).items;
     expect(items.some((i) => i.key === 'crane-estimated' || i.key === 'crane-unloaded')).toBe(false);
@@ -550,7 +551,7 @@ describe('an overhead crane\'s loads', () => {
   });
 
   it('solves with the crane patterns in the combinations, each case in equilibrium of forces and moments with what is drawn', async () => {
-    place(CRANE);
+    place({ ...CRANE, frames: 3 });
     const outcome = await runGlobalSolve();
     expect(outcome.ok, outcome.ok ? '' : outcome.error).toBe(true);
     for (const c of casesOf('L').filter((_, k) => k % 7 === 0)) {
