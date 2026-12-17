@@ -24,10 +24,10 @@ const UNITS: Record<Dim, Record<string, number>> = {
 };
 
 const KEY_DIM: Array<[RegExp, Dim]> = [
-  [/_m$|^(x|y|z|a_m|width|depth|span|height|spacing)$/, 'length'],
+  [/_m$|[a-z]M$|^(x|y|z|a_m|width|depth|span|height|spacing|rise|radius|baseRadius|toothSpan|dx|dy|dz)$/, 'length'],
   [/^(fx|fy|fz|p)$/, 'force'],
   [/^(mx|my|mz)$/, 'moment'],
-  [/^q[xyz]?[ij]?$|^q(x|y|z)(i|j)$/i, 'line'],
+  [/^q[xyz]?[ij]?$|^q(x|y|z)(i|j)$|^q[xyz]_end$/i, 'line'],
   [/_load$/, 'area_load'],
   [/^(e|fy|fu|g)$/, 'stress'],
   [/^rho$/, 'density'],

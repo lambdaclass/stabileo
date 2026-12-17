@@ -1,5 +1,6 @@
 /** Models in and out: the link that opens a model in the app, Stabileo project files and model code, and the server's folder. */
 import { modelStore } from '../store/model.svelte';
+import { uiStore } from '../store/ui.svelte';
 import { codeShareUrl } from '../model/code/share';
 import { modelToCode } from '../model/code/format';
 import { applyCode } from '../model/code/apply';
@@ -97,13 +98,18 @@ const importModel: McpTool = {
     const name = typeof args.name === 'string' && args.name ? args.name : fallback;
     const origin = { tool: 'import_model', args: { file: read?.shown ?? null, format: isDed ? 'ded' : 'stabileo_code' } };
     const m = ws.create(name, origin, () => {
+      const refusePlane = () => {
+        if (!uiStore.is3DWorkspace) throw new ToolRefusal('That is a plane (2D) project: this server works with 3D models.', 'Open it in the Stabileo app, or rebuild it in 3D with create_model.');
+      };
       if (isDed) {
         let ok = false;
         try { ok = !!deserializeProjectOrThrow(content); } catch (e) { throw new ToolRefusal(`The file does not open as a Stabileo project: ${e instanceof Error ? e.message : String(e)}`); }
         if (!ok) throw new ToolRefusal('The file does not open as a Stabileo project.');
+        refusePlane();
       } else {
         const r = applyCode(content);
         if (!r.applied) throw new ToolRefusal(`The model code could not be read: ${r.errors.slice(0, 8).map((e) => `line ${e.line}: ${e.message}`).join('; ')}`);
+        refusePlane();
       }
     });
     const shells = (modelStore.model.plates?.size ?? 0) + (modelStore.model.quads?.size ?? 0);

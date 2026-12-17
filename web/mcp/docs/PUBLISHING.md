@@ -15,7 +15,7 @@ npm run mcp:package    # mcp/dist/package/, stabileo-mcp-<v>.mcpb, notices, chec
 ## 2. Check them
 
 ```bash
-npx vitest run --maxWorkers=4 src/lib/mcp/__tests__/      # 58 tests, about a minute
+npx vitest run --maxWorkers=4 src/lib/mcp/__tests__/      # 59 tests, about a minute
 node mcp/dist/package/server.js --doctor
 node mcp/smoke.mjs node mcp/dist/package/server.js
 npx @anthropic-ai/mcpb@2.1.2 validate <unzipped .mcpb folder>

@@ -84,6 +84,20 @@ describe('files', () => {
     expect(out.files.map((f: any) => f.name)).toEqual([join('sub', 'a.ded')]);
   });
 
+  it('a plane (2D) project is refused on import instead of being read as 3D', async () => {
+    const { refusal, ws } = session();
+    const { modelStore } = await import('../../store/model.svelte');
+    const { uiStore } = await import('../../store/ui.svelte');
+    const { serializeProject } = await import('../../store/file');
+    uiStore.analysisMode = '2d';
+    modelStore.clear();
+    const a = modelStore.addNode(0, 0), b = modelStore.addNode(4, 0);
+    modelStore.addElement(a, b, 'frame');
+    writeFileSync(join(root, 'plane.ded'), serializeProject());
+    expect(await refusal('import_model', { file: 'plane.ded' })).toMatch(/plane \(2D\) project/);
+    expect(ws.models.size).toBe(0);
+  });
+
   it('model code round trips through a file: the imported model is the exported one', async () => {
     const { call } = session();
     await call('create_model', BEAM);
