@@ -99,6 +99,7 @@ function direction(m: DemandInput, e: El): [number, number, number] {
   return [v[0] / l, v[1] / l, v[2] / l];
 }
 const FRAMED_SQUARE = 1e-3;
+const FRAMED_SKEW = Math.sin((10 * Math.PI) / 180);
 const isVertical = (m: DemandInput, e: El) => Math.abs(direction(m, e)[2]) > VERTICAL;
 export const lengthOf = (m: DemandInput, e: El) => {
   const a = m.nodes.get(e.nodeI), b = m.nodes.get(e.nodeJ);
@@ -1117,9 +1118,16 @@ type PunchingShell = { kind: 'quad' | 'plate'; id: number };
 type SheetPunchingDemand = PunchingDemand & { slab: readonly PunchingShell[] };
 
 /** Level frame beams reach the joint along two perpendicular directions: they, not the slab around the column, take its load. */
-function framedBothWays(m: DemandInput, at: readonly El[]): boolean {
-  const plan = at.filter((o) => o.type !== 'truss').map((o) => direction(m, o)).filter((v) => Math.abs(v[2]) <= FRAMED_SQUARE && Math.hypot(v[0], v[1]) > 0);
-  return plan.some((u, i) => plan.slice(i + 1).some((v) => Math.abs(u[0] * v[0] + u[1] * v[1]) <= FRAMED_SQUARE * Math.hypot(u[0], u[1]) * Math.hypot(v[0], v[1])));
+/**
+ * Whether two members square to each other within 10° lie in the slab's plane at the joint, `normal`
+ * the slab's: an inclined tier is framed by its rakers and ring beams as a floor by its beams, and
+ * a stand's radial frames by ring beams a few degrees off square.
+ */
+function framedBothWays(m: DemandInput, at: readonly El[], normal: readonly number[]): boolean {
+  const len = (v: readonly number[]) => Math.hypot(v[0]!, v[1]!, v[2]!);
+  const dot = (u: readonly number[], v: readonly number[]) => u[0]! * v[0]! + u[1]! * v[1]! + u[2]! * v[2]!;
+  const inPlane = at.filter((o) => o.type !== 'truss').map((o) => direction(m, o)).filter((v) => len(v) > 0 && Math.abs(dot(v, normal)) <= FRAMED_SQUARE * len(v) * len(normal));
+  return inPlane.some((u, i) => inPlane.slice(i + 1).some((v) => Math.abs(dot(u, v)) <= FRAMED_SKEW * len(u) * len(v)));
 }
 
 /** The column standing on the joint, whatever group it was drawn in. */
@@ -1145,7 +1153,7 @@ function slabTransfer(m: DemandInput, below: { e: El; forward: boolean }, above:
 
 export function punchingDemands(m: DemandInput): SheetPunchingDemand[] {
   const inc = incidence(m);
-  type Shell = PunchingShell & { nodes: readonly number[]; thickness: number };
+  type Shell = PunchingShell & { nodes: readonly number[]; thickness: number; normal: readonly number[] };
   const shellsAt = new Map<number, Shell[]>();
   for (const [kind, map] of [['quad', m.shells.quads], ['plate', m.shells.plates]] as const) {
     for (const sh of map?.values() ?? []) {
@@ -1153,7 +1161,7 @@ export function punchingDemands(m: DemandInput): SheetPunchingDemand[] {
       if (pts.length < 3) continue;
       const ax = shellLocalAxes(kind, pts);
       if (!ax || Math.abs(ax.ez[2]) < VERTICAL) continue;
-      const shell = { ...sh, kind };
+      const shell = { ...sh, kind, normal: ax.ez };
       for (const n of sh.nodes) {
         const local = shellsAt.get(n) ?? [];
         if (!shellsAt.has(n)) shellsAt.set(n, local);
@@ -1185,7 +1193,7 @@ export function punchingDemands(m: DemandInput): SheetPunchingDemand[] {
       const node = r.forward ? r.e.nodeJ : r.e.nodeI;
       const shells = shellsAt.get(node);
       if (!shells?.length) return;
-      if (framedBothWays(m, inc.get(node) ?? [])) return;
+      if (shells.some((sh) => framedBothWays(m, inc.get(node) ?? [], sh.normal))) return;
       const above = run[i + 1] ?? columnAbove(m, inc.get(node) ?? [], node, r.e);
       const sec = m.sections.get(r.e.sectionId);
       const p = m.nodes.get(node)!;
