@@ -166,7 +166,11 @@ fn solve_harmonic_2d_contained(input: &HarmonicInput) -> Result<(HarmonicResult,
     let cs = FreeConstraintSystem::build_2d(&input.solver, &dof_num)?;
     let ns = cs.as_ref().map_or(nf, |c| c.n_free_indep);
 
-    if nf >= super::linear::SPARSE_THRESHOLD {
+    let damped = crate::element::connector::any_damped(&input.solver.connectors);
+    if damped {
+        refuse_damped_past_dense_ceiling(ns)?;
+    }
+    if nf >= super::linear::SPARSE_THRESHOLD && !damped {
         let sasm = super::sparse_assembly::assemble_stiffness_sparse_2d(&input.solver, &dof_num);
         let assembled_conditioning = crate::known_issues::sparse_conditioning(&sasm.k_ff);
         let its = &sasm.inclined_transforms_2d;
@@ -226,16 +230,21 @@ fn solve_harmonic_2d_contained(input: &HarmonicInput) -> Result<(HarmonicResult,
     // Try modal superposition first (much faster for many frequency steps)
     let target_s = reduce_target(&target, cs.as_ref())?;
 
-    if let Some(mut sweep) =
-        solve_harmonic_modal(&k_s, &m_s, &f_s, ns, &input.frequencies, input.damping_ratio, &target_s)
+    if let Some(mut sweep) = (!damped)
+        .then(|| solve_harmonic_modal(&k_s, &m_s, &f_s, ns, &input.frequencies, input.damping_ratio, &target_s))
+        .flatten()
     {
         crate::known_issues::attach(&mut sweep.result.structured_diagnostics, assembled_conditioning.into_iter().collect());
         return resolve_unbounded_frequencies(sweep, || (k_s.clone(), m_s.clone()), &f_s, ns, &target_s, None);
     }
 
     // Fallback: direct 2n×2n block LU per frequency
-    let (a0, a1) = compute_rayleigh_from_stiffness_mass(&k_s, &m_s, ns, input.damping_ratio);
-    let c_s = rayleigh_damping_matrix(&m_s, &k_s, ns, a0, a1);
+    let (a0, a1) = compute_rayleigh_from_stiffness_mass(&k_s, &m_s, ns, input.damping_ratio)?;
+    let mut c_s = rayleigh_damping_matrix(&m_s, &k_s, ns, a0, a1);
+    if damped {
+        let entries = crate::element::connector::connector_damping_entries_2d(&input.solver, &dof_num);
+        add_connector_damping(&mut c_s, entries, its, nf, cs.as_ref());
+    }
 
     let mut response_points = Vec::new();
     let mut peak_freq: f64 = 0.0;
@@ -383,8 +392,13 @@ fn solve_harmonic_3d_contained(input: &HarmonicInput3D) -> Result<(HarmonicResul
         (&sasm.k_ff, &m_csc, f_ff.clone())
     };
     let target_s = reduce_target(&target, cs.as_ref())?;
-    if let Some(mut sweep) =
-        solve_harmonic_modal_sparse(k_sp, m_sp, &f_sp, &input.frequencies, input.damping_ratio, &target_s)
+    let damped = crate::element::connector::any_damped(&input.solver.connectors);
+    if damped {
+        refuse_damped_past_dense_ceiling(ns)?;
+    }
+    if let Some(mut sweep) = (!damped)
+        .then(|| solve_harmonic_modal_sparse(k_sp, m_sp, &f_sp, &input.frequencies, input.damping_ratio, &target_s))
+        .flatten()
     {
         crate::known_issues::attach(&mut sweep.result.structured_diagnostics, assembled_conditioning.into_iter().collect());
         return resolve_unbounded_frequencies(sweep, || (k_sp.to_dense_symmetric(), m_sp.to_dense_symmetric()), &f_sp, ns, &target_s, Some((k_sp, m_sp)));
@@ -414,16 +428,21 @@ fn solve_harmonic_3d_contained(input: &HarmonicInput3D) -> Result<(HarmonicResul
     let target_s = reduce_target(&target, cs.as_ref())?;
 
     // Try dense modal superposition
-    if let Some(mut sweep) =
-        solve_harmonic_modal(&k_s, &m_s, &f_s, ns, &input.frequencies, input.damping_ratio, &target_s)
+    if let Some(mut sweep) = (!damped)
+        .then(|| solve_harmonic_modal(&k_s, &m_s, &f_s, ns, &input.frequencies, input.damping_ratio, &target_s))
+        .flatten()
     {
         crate::known_issues::attach(&mut sweep.result.structured_diagnostics, assembled_conditioning.into_iter().collect());
         return resolve_unbounded_frequencies(sweep, || (k_s.clone(), m_s.clone()), &f_s, ns, &target_s, None);
     }
 
     // Fallback: direct 2n×2n block LU per frequency
-    let (a0, a1) = compute_rayleigh_from_stiffness_mass(&k_s, &m_s, ns, input.damping_ratio);
-    let c_s = rayleigh_damping_matrix(&m_s, &k_s, ns, a0, a1);
+    let (a0, a1) = compute_rayleigh_from_stiffness_mass(&k_s, &m_s, ns, input.damping_ratio)?;
+    let mut c_s = rayleigh_damping_matrix(&m_s, &k_s, ns, a0, a1);
+    if damped {
+        let entries = crate::element::connector::connector_damping_entries_3d(&input.solver, &dof_num);
+        add_connector_damping(&mut c_s, entries, its, nf, cs.as_ref());
+    }
 
     let mut response_points = Vec::new();
     let mut peak_freq: f64 = 0.0;
@@ -474,6 +493,36 @@ fn solve_harmonic_3d_contained(input: &HarmonicInput3D) -> Result<(HarmonicResul
     }, (a0, a1)))
 }
 
+/// Connector dashpots make the damping non-proportional, so the response is
+/// the direct complex solve, which is dense: refused past the dense ceiling.
+fn refuse_damped_past_dense_ceiling(ns: usize) -> Result<(), String> {
+    if 2 * ns > MAX_DENSE_FALLBACK_DOFS {
+        return Err(format!(
+            "Harmonic analysis with connector damping solves the full complex system directly, which is limited to \
+             {} DOFs; this model has {ns}",
+            MAX_DENSE_FALLBACK_DOFS / 2
+        ));
+    }
+    Ok(())
+}
+
+/// Add the connector dashpots, given as global (row, column, value) entries,
+/// to the reduced damping matrix `c_s`: assembled sparse over the free DOFs in
+/// the inclined-support frames and reduced through the constraints, as time
+/// integration does, so only the reduced `ns × ns` block is ever dense.
+fn add_connector_damping<T: InclinedFrame>(
+    c_s: &mut [f64],
+    entries: Vec<(usize, usize, f64)>,
+    its: &[T],
+    nf: usize,
+    cs: Option<&FreeConstraintSystem>,
+) {
+    let c_red = super::time_integration::connector_damping_sparse(entries, its, nf, cs).to_dense_symmetric();
+    for (a, b) in c_s.iter_mut().zip(c_red) {
+        *a += b;
+    }
+}
+
 // ==================== Modal Frequency Response ====================
 
 /// The sweep's result (with method and truncation diagnostics), the
@@ -487,6 +536,7 @@ struct ModalSweep {
     residuals: Vec<f64>,
     uncorrected: Vec<f64>,
     truncation: Vec<f64>,
+    basis_diagnostics: Vec<StructuredDiagnostic>,
 }
 
 /// Above this relative residual a modal response is refused, never reported.
@@ -522,6 +572,7 @@ const UNCORRECTED_WARNING: &str = "static correction not applied at";
 #[allow(clippy::too_many_arguments)]
 fn harmonic_modal_from_eigen(
     eigen: &EigenResult,
+    pencil: &super::self_checks::Pencil,
     m_times: &dyn Fn(&[f64]) -> Vec<f64>,
     k_times: &dyn Fn(&[f64]) -> Vec<f64>,
     k_solve: &dyn Fn(&[f64]) -> Option<Vec<f64>>,
@@ -572,6 +623,7 @@ fn harmonic_modal_from_eigen(
     if mode_indices.is_empty() {
         return None;
     }
+    let basis_diagnostics = super::self_checks::check_basis(pencil, eigen, &mode_indices).ok()?;
 
     let p = mode_indices.len();
 
@@ -733,7 +785,7 @@ fn harmonic_modal_from_eigen(
         direct_frequencies: Vec::new(),
         warnings,
     };
-    Some(ModalSweep { result, damping: (a0, a1), residuals, uncorrected, truncation })
+    Some(ModalSweep { result, damping: (a0, a1), residuals, uncorrected, truncation, basis_diagnostics })
 }
 
 /// Refuses, never re-solves, a kept modal frequency whose residual exceeds
@@ -746,7 +798,7 @@ fn resolve_unbounded_frequencies(
     target: &[(usize, f64)],
     sparse: Option<(&CscMatrix, &CscMatrix)>,
 ) -> Result<(HarmonicResult, (f64, f64)), String> {
-    let ModalSweep { mut result, damping: (a0, a1), residuals, uncorrected, truncation } = sweep;
+    let ModalSweep { mut result, damping: (a0, a1), residuals, uncorrected, truncation, basis_diagnostics } = sweep;
     let affordable = 2 * n <= MAX_DENSE_FALLBACK_DOFS;
     let direct: Vec<usize> = if n < DIRECT_HARMONIC_DOFS {
         (0..truncation.len()).collect()
@@ -764,6 +816,7 @@ fn resolve_unbounded_frequencies(
         ));
     }
     if direct.is_empty() {
+        crate::known_issues::attach(&mut result.structured_diagnostics, basis_diagnostics);
         return Ok((result, (a0, a1)));
     }
     let dense = affordable.then(|| {
@@ -809,6 +862,7 @@ fn resolve_unbounded_frequencies(
             ..result
         }, (a0, a1)));
     }
+    crate::known_issues::attach(&mut result.structured_diagnostics, basis_diagnostics);
     result.warnings.push(format!(
         "{} frequenc{} where the modes do not bound the truncation error (q over {MODAL_TRUNCATION_Q}) {} solved directly",
         direct.len(),
@@ -838,7 +892,7 @@ fn solve_harmonic_modal(
     let k_solve = |b: &[f64]| -> Option<Vec<f64>> {
         k_spd.then(|| back_solve(&l, &forward_solve(&l, b, n), n))
     };
-    let mut sweep = harmonic_modal_from_eigen(&eigen, &m_times, &k_times, &k_solve, f, n, frequencies, damping_ratio, target)?;
+    let mut sweep = harmonic_modal_from_eigen(&eigen, &super::self_checks::Pencil::Dense(k, m, n), &m_times, &k_times, &k_solve, f, n, frequencies, damping_ratio, target)?;
     crate::known_issues::attach(&mut sweep.result.structured_diagnostics, crate::known_issues::dense_factor_conditioning(k, n, k_spd.then_some(l.as_slice())).into_iter().collect());
     Some(sweep)
 }
@@ -861,7 +915,7 @@ fn solve_harmonic_modal_sparse(
     let k_solve = |b: &[f64]| -> Option<Vec<f64>> {
         factor.as_ref().map(|fac| sparse_cholesky_solve(fac, b))
     };
-    let mut sweep = harmonic_modal_from_eigen(&eigen, &m_times, &k_times, &k_solve, f, n, frequencies, damping_ratio, target)?;
+    let mut sweep = harmonic_modal_from_eigen(&eigen, &super::self_checks::Pencil::Sparse(k_csc, m), &m_times, &k_times, &k_solve, f, n, frequencies, damping_ratio, target)?;
     crate::known_issues::attach(&mut sweep.result.structured_diagnostics, crate::known_issues::sparse_factor_conditioning(k_csc, factor.as_ref()).into_iter().collect());
     Some(sweep)
 }
@@ -990,7 +1044,7 @@ fn solve_complex_scaled(
 /// accuracy is how the seismic path ended up anchoring its damping 892× high.
 fn compute_rayleigh_from_stiffness_mass(
     k: &[f64], m: &[f64], n: usize, xi: f64,
-) -> (f64, f64) {
+) -> Result<(f64, f64), String> {
     rayleigh_from_modes(k, m, n, xi)
 }
 
@@ -1101,6 +1155,23 @@ fn get_target_dof_3d(dof_num: &DofNumbering, node_id: usize, dof: &str) -> Resul
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn exact_eigenvectors_that_are_not_mass_orthogonal_are_not_superposed() {
+        let n = 3;
+        let (k, m) = (vec![100.0, 0.0, 0.0, 0.0, 100.0, 0.0, 0.0, 0.0, 100.0], vec![1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]);
+        let times = |a: &[f64], x: &[f64]| -> Vec<f64> { (0..n).map(|i| dot(&a[i * n..(i + 1) * n], x)).collect() };
+        let h = 0.5f64.sqrt();
+        let sweep = |vectors: Vec<f64>| harmonic_modal_from_eigen(
+            &EigenResult { values: vec![100.0; 3], vectors }, &crate::solver::self_checks::Pencil::Dense(&k, &m, n),
+            &|x| times(&m, x), &|x| times(&k, x), &|b| Some(b.iter().map(|v| v / 100.0).collect()),
+            &[1.0, 2.0, 3.0], n, &[0.5], 0.05, &[(0, 1.0)],
+        );
+        let orthogonal = sweep(vec![1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]).expect("an orthogonal basis is superposed");
+        assert_eq!(orthogonal.result.modes_used, 3);
+        assert_eq!(orthogonal.basis_diagnostics.len(), 6);
+        assert!(sweep(vec![1.0, h, 0.0, 0.0, h, 0.0, 0.0, 0.0, 1.0]).is_none(), "the second column is an eigenvector along the first and the second axes");
+    }
 
     #[test]
     fn damping_anchors_precede_harmonic_mode_filtering() {

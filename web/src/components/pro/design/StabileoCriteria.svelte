@@ -1,10 +1,10 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   /**
    * The Stabileo criteria in the design data: the numbers the sheets take where the code leaves
    * room, by family, each with its unit and what it does; closed, the section says how many differ
    * from their defaults.
    */
-  import Hint from '../Hint.svelte';
   import { t, tp } from '../../../lib/i18n';
   import { modelStore } from '../../../lib/store';
   import { designData } from '../../../lib/store/design-data';
@@ -27,8 +27,7 @@
 </script>
 
 <details class="pk-card cr" data-testid="design-options-criteria">
-  <summary><span class="cr-h">{t('designData.criteria')}</span> <span class="cr-sum" data-testid="design-options-criteria-summary">{changed ? tp('designData.criteria.changed', { n: changed }) : t('designData.criteria.defaults')}</span></summary>
-  <Hint text={t('designData.criteria.hint')} />
+  <summary><span class="cr-h">{t('designData.criteria')}<InfoTip text={t('designData.criteria.hint')} /></span> <span class="cr-sum" data-testid="design-options-criteria-summary">{changed ? tp('designData.criteria.changed', { n: changed }) : t('designData.criteria.defaults')}</span></summary>
   {#each CRITERION_FAMILIES as f (f)}
     <fieldset class="cr-fam" data-testid="criteria-{f}">
       <legend>{t(`rcSheets.family.${f}`)}</legend>
@@ -36,14 +35,13 @@
         {@const s = criterionSpec(id)}
         <div class="cr-opt" class:changed={stated[id] !== undefined}>
           <label class="cr-row">
-            <span class="cr-name">{t(`designData.crit.${id}`)}</span>
+            <span class="cr-name">{t(`designData.crit.${id}`)}<InfoTip text={t(`designData.crit.${id}.hint`)} /></span>
             <span class="cr-val">
               {#if s.prefix}<span class="cr-unit">{s.prefix}</span>{/if}
               <input type="number" min={s.min} max={s.max} step={s.step} value={shown(id)} onchange={(e) => commit(id, e.currentTarget)} data-testid="criterion-{id}" />
               {#if s.unit}<span class="cr-unit">{s.unit}</span>{/if}
             </span>
           </label>
-          <Hint text={t(`designData.crit.${id}.hint`)} />
         </div>
       {/each}
     </fieldset>

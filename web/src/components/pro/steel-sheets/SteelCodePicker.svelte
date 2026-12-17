@@ -6,7 +6,7 @@
   import { EC3 } from '../../../lib/engine/design/other-codes/steel-codes';
   import Tip from './Tip.svelte';
 
-  let { compact = false }: { compact?: boolean } = $props();
+  let { compact = false, about = '' }: { compact?: boolean; about?: string } = $props();
   const AISC_ASSUMPTIONS = ['steelSheet.aisc.basis', 'steelSheet.aisc.loadHeight', 'steelSheet.aisc.slenderness', 'steelSheet.aisc.lv'];
   const NSR_ASSUMPTIONS = ['steelSheet.nsr.scope', 'steelSheet.aisc.loadHeight', 'steelSheet.nsr.slenderness', 'steelSheet.aisc.lv'];
   const assumes = $derived(
@@ -23,12 +23,12 @@
     <select value={steelSheets.code} onchange={(e) => steelSheets.setCode(e.currentTarget.value as SteelSheetCode)} disabled={steelSheets.busy} data-testid="steel-sheet-code">
       {#each STEEL_SHEET_CODE_LIST as c (c)}<option value={c}>{STEEL_SHEET_CODES[c].name}{compact ? '' : ` · ${t(`steelSheet.country.${STEEL_SHEET_CODES[c].country}`)}`}</option>{/each}
     </select>
-    {#if !compact}<Tip text={assumes} testid="steel-sheet-assumptions" />{/if}
+    {#if !compact}<Tip text={[about, assumes].filter(Boolean).join(' ')} testid="steel-sheet-assumptions" />{/if}
   </span>
 </label>
 
 <style>
-  .scp { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; font-size: 0.72rem; color: var(--st-text-3); }
+  .scp { display: flex; align-items: center; gap: 8px; width: 100%; font-size: 0.72rem; color: var(--st-text-3); }
   .scp.compact { width: auto; }
   .scp-r { display: inline-flex; align-items: center; gap: 6px; }
   .scp select { font: inherit; font-size: 0.76rem; font-weight: 600; height: 28px; padding: 0 6px; background: var(--st-bg); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 4px; }

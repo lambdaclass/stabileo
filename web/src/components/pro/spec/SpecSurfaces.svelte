@@ -1,6 +1,6 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   import { modelVec, userVec } from '../../../lib/axes/display';
-  import Hint from '../Hint.svelte';
   /**
    * Specifications › Surfaces: the system of the selected plates (a slab's, a wall's, a stair's or a
    * ramp's, however the plate was drawn), whether the selected quads are curved shells,
@@ -142,8 +142,7 @@
   <p class="sf-title">{tp('spec.surfaces.title', { n: selectedShellKeys.length })}</p>
 
   <section class="pk-card" data-testid="spec-plate-system">
-    <h4 class="pk-heading">{t('spec.plateSystem')}</h4>
-    <Hint text={t('spec.plateSystemHint')} />
+    <h4 class="pk-heading">{t('spec.plateSystem')}<InfoTip text={t('spec.plateSystemHint')} /></h4>
     {#each selectedPlates.slice(0, 8) as el (el.family === 'loose' ? `loose-${el.tilt}` : el.id)}
       <PlateSystemCard {el} />
     {/each}
@@ -151,8 +150,7 @@
   </section>
 
   <section class="pk-card">
-    <h4 class="pk-heading">{t('pro.shellCurvature')}</h4>
-    <Hint text={t('pro.shellCurvatureHint')} />
+    <h4 class="pk-heading">{t('pro.shellCurvature')}<InfoTip text={t('pro.shellCurvatureHint')} /></h4>
     {#if selectedQuads.length === 0}
       <p class="pk-hint">{t('pro.shellCurvatureSelect')}</p>
     {:else}
@@ -165,8 +163,7 @@
   </section>
 
   <section class="pk-card">
-    <h4 class="pk-heading">{t('pro.shellOffset')}</h4>
-    <Hint text={t('pro.shellOffsetHint')} />
+    <h4 class="pk-heading">{t('pro.shellOffset')}<InfoTip text={t('pro.shellOffsetHint')} /></h4>
     {#if current.mixed}<p class="pk-hint" data-testid="shell-offset-mixed">{t('behaviour.mixed')}</p>{/if}
     <label class="pk-row">{t('pro.offsetFrame')}
       <select bind:value={offFrame}>

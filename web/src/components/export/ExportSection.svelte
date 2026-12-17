@@ -1,13 +1,15 @@
 <script lang="ts">
+  import InfoTip from '../InfoTip.svelte';
   /**
    * A folded section of an export dialog: closed by default, its title saying in one line what
    * is set inside, so the whole dialog reads at a glance.
    */
   import type { Snippet } from 'svelte';
 
-  let { title, summary, open = false, testid, children }: {
+  let { title, summary, open = false, testid, hint, children }: {
     title: string;
     summary: string;
+    hint?: string;
     open?: boolean;
     testid?: string;
     children: Snippet;
@@ -20,7 +22,7 @@
 </script>
 
 <details class="xs" bind:open={expanded} data-testid={testid}>
-  <summary><span class="xs-h">{title}</span><span class="xs-s">{summary}</span></summary>
+  <summary><span class="xs-h">{title}{#if hint}<InfoTip text={hint} />{/if}</span><span class="xs-s">{summary}</span></summary>
   <div class="xs-body">{@render children()}</div>
 </details>
 
