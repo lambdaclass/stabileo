@@ -22,31 +22,39 @@ def nix_jobs(workflow):
 
 
 class RunnerCompilerCache(unittest.TestCase):
-    def test_server_can_use_its_temp_directory_after_the_nix_shell_exits(self):
+    def test_server_and_compiler_restarts_outlive_the_nix_shell(self):
         flake = (ROOT / 'flake.nix').read_text().replace("''${", "${")
+        wrapper = flake.split('pkgs.writeShellScriptBin "sccache"', 1)[1].split("''")[1]
         start = flake.index('if [ -n "${RUNNER_NAME:-}" ]')
-        hook = flake[start:flake.index("\n          '';", start)]
-        # The server inherits the first shell's environment and survives its cleanup.
+        hook = flake[start:flake.index("'';", start)]
         with tempfile.TemporaryDirectory() as home:
+            root = Path(home)
+            (root / 'bin').mkdir()
+            real = root / 'bin' / 'sccache'
+            real.write_text("""#!/bin/sh
+                case "$1" in
+                    --zero-stats) test -e "$HOME/started" ;;
+                    --start-server) echo "$TMPDIR" > "$HOME/started" ;;
+                    rustc) echo "$TMPDIR" > "$HOME/restarted" ;;
+                    *) exit 1 ;;
+                esac
+            """)
+            real.chmod(0o700)
+            client = root / 'wrapper' / 'bin' / 'sccache'
+            client.parent.mkdir(parents=True)
+            client.write_text('#!/bin/sh\n' + wrapper.replace('${pkgs.sccache}', home))
+            client.chmod(0o700)
+            hook = hook.replace('${runnerSccache}', str(root / 'wrapper'))
             with tempfile.TemporaryDirectory(dir=home) as shell:
-                env = dict(HOME=home, PATH=os.environ['PATH'], TMPDIR=shell,
+                env = dict(HOME=home, PATH=os.environ['PATH'], TMPDIR=shell, RUNNER_TEMP=home,
                            RUNNER_NAME='build-1', RUSTC_WRAPPER='sccache')
-                probe = """
-                    sccache() {
-                        if [ "$1" = --start-server ]; then
-                            echo "$TMPDIR" > "$HOME/server-dir"
-                        else
-                            test -s "$HOME/server-dir"
-                        fi
-                    }
-                    original=$TMPDIR
-                """
-                subprocess.run(['bash', '-ec', probe + hook +
-                                '\ntest "$TMPDIR" = "$original" && test "$RUSTC_WRAPPER" = sccache'],
-                               env=env, check=True)
-            server = Path((Path(home) / 'server-dir').read_text().strip())
-            self.assertTrue(server.is_relative_to(home))
-            self.assertTrue(server.is_dir(), server)
+                subprocess.run(['bash', '-ec', hook + """
+                    test "$TMPDIR" = "$EXPECTED_TMPDIR"
+                    test "$SCCACHE_SERVER_UDS" != "$SCCACHE_DIR/server.sock"
+                    "$RUSTC_WRAPPER" rustc
+                """], env={**env, 'EXPECTED_TMPDIR': shell}, check=True)
+            for launch in ('started', 'restarted'):
+                self.assertEqual((root / launch).read_text().strip(), home)
 
 
 class RetryInfra(unittest.TestCase):
