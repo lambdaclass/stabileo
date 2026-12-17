@@ -78,7 +78,14 @@ defmodule StabileoMarketing.Controllers.AdminTest do
         |> json_body(200)
         |> Map.fetch!("data")
 
-      assert data["definition"] == %{"min_days" => 1, "window" => 7, "require" => nil}
+      assert data["definition"] == %{
+               "min_days" => 1,
+               "window" => 7,
+               "weeks" => nil,
+               "min_weeks" => nil,
+               "require" => nil
+             }
+
       assert length(data["daily"]) == 7
       assert %{"signups" => 2, "active" => 1} = List.last(data["daily"])
       assert data["categories"]["active"] == 1
@@ -101,6 +108,123 @@ defmodule StabileoMarketing.Controllers.AdminTest do
 
       for params <- [%{"min_days" => %{"n" => "2"}}, %{"window" => ["7"]}, %{"require" => ["first_save"]}] do
         assert %{"details" => %{"definition" => [_]}} = admin_request(:get, "/lifecycle", params, token) |> json_body(422)
+      end
+    end
+
+    test "without a definition of its own it uses the panel's; with one, only for that request",
+         %{token: token} do
+      account = Factory.insert(:account)
+      {:ok, _} = StabileoAuth.Consents.record(account, "usage_analytics", true)
+      today = StabileoMarketing.Days.today()
+
+      for ago <- [0, 7, 14],
+          do:
+            Repo.insert!(%StabileoRepo.Schemas.AccountActiveDay{
+              account_id: account.id,
+              day: Date.add(today, -ago)
+            })
+
+      admin_request(
+        :put,
+        "/active-definition",
+        %{"min_days" => 1, "weeks" => 4, "min_weeks" => 4},
+        token
+      )
+      |> json_body(200)
+
+      active = fn params ->
+        (admin_request(:get, "/lifecycle", params, token)
+         |> json_body(200))["data"]["categories"]["active"]
+      end
+
+      assert active.(%{}) == 0
+      assert active.(%{"min_days" => "1", "weeks" => "4", "min_weeks" => "3"}) == 1
+      assert active.(%{}) == 0
+    end
+  end
+
+  describe "active definition" do
+    test "starts as the default; PUT saves it for every admin and is in the audit log", %{
+      token: token,
+      admin: admin
+    } do
+      assert admin_request(:get, "/active-definition", %{}, token)
+             |> json_body(200)
+             |> Map.fetch!("data") ==
+               %{
+                 "min_days" => 2,
+                 "window" => 30,
+                 "weeks" => nil,
+                 "min_weeks" => nil,
+                 "require" => nil
+               }
+
+      wanted = %{
+        "min_days" => 1,
+        "window" => 28,
+        "weeks" => 4,
+        "min_weeks" => 3,
+        "require" => "first_analysis"
+      }
+
+      sent = Map.delete(wanted, "window")
+
+      assert (admin_request(:put, "/active-definition", sent, token) |> json_body(200))["data"] ==
+               wanted
+
+      other = Factory.insert(:admin, email: "second-admin@example.com")
+
+      assert (admin_request(:get, "/active-definition", %{}, admin_log_in(other))
+              |> json_body(200))["data"] == wanted
+
+      assert [entry] =
+               Repo.all(
+                 from(a in StabileoRepo.Schemas.AdminAction,
+                   where: a.action == "active_definition.update"
+                 )
+               )
+
+      assert entry.admin_id == admin.id
+      assert entry.details == wanted
+    end
+
+    test "422 for one that cannot hold or for nothing at all, and the saved one stays", %{
+      token: token
+    } do
+      admin_request(:put, "/active-definition", %{"min_days" => 3, "window" => 14}, token)
+      |> json_body(200)
+
+      for params <- [
+            %{},
+            %{"min_days" => 8, "weeks" => 4},
+            %{"min_weeks" => 3},
+            %{"weeks" => 4, "min_weeks" => 5},
+            %{"weeks" => 1},
+            %{"weeks" => [4]},
+            %{"min_days" => 9, "window" => 7}
+          ] do
+        body = admin_request(:put, "/active-definition", params, token) |> json_body(422)
+        assert %{"error" => "validation_error", "details" => %{"definition" => [_]}} = body
+      end
+
+      assert %{"min_days" => 3, "window" => 14} =
+               (admin_request(:get, "/active-definition", %{}, token) |> json_body(200))["data"]
+
+      assert Repo.aggregate(
+               from(a in StabileoRepo.Schemas.AdminAction,
+                 where: a.action == "active_definition.update"
+               ),
+               :count
+             ) == 1
+    end
+
+    test "401 without a session and 401 for a product session" do
+      user = log_in(Factory.insert(:account))
+
+      for {method, params} <- [{:get, %{}}, {:put, %{"min_days" => 1}}], token <- [nil, user] do
+        assert admin_request(method, "/active-definition", params, token)
+               |> json_body(401)
+               |> Map.has_key?("error")
       end
     end
   end

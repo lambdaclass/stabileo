@@ -10,7 +10,7 @@ const s: OrderSettings = { stock: 12, kerf: 0.003, waste: 0.05, round: 0 };
 describe('the steel order', () => {
   const pieces = [
     piece('V1', 'IPE 300', 5.95), piece('V2', 'IPE 300', 5.95), piece('V3', 'IPE 300', 2.3), piece('V4', 'IPE 300', 13),
-    piece('D1', 'L 76.2x76.2x9.5', 3.1, { role: 'brace', level: 'N+4' }), piece('D2', 'L 76.2x76.2x9.5', 3.1, { role: 'brace', level: 'N+8' }),
+    piece('D1', 'L 76x76x9.5', 3.1, { role: 'brace', level: 'N+4' }), piece('D2', 'L 76x76x9.5', 3.1, { role: 'brace', level: 'N+8' }),
   ];
 
   it('gives each profile its pieces by cut length, the bars they are nested into and the weight to buy', () => {
@@ -41,11 +41,11 @@ describe('the steel order', () => {
   });
 
   it('narrows to a role or a level, sorts by weight, name or count, and sums by family', () => {
-    expect(orderLines(pieces, s, { role: 'brace' }).map((l) => l.profile)).toEqual(['L 76.2x76.2x9.5']);
+    expect(orderLines(pieces, s, { role: 'brace' }).map((l) => l.profile)).toEqual(['L 76x76x9.5']);
     expect(orderLines(pieces, s, { level: 'N+4' })[0]!.count).toBe(1);
     const lines = orderLines(pieces, s);
     expect(sortLines(lines, 'weight')[0]!.profile).toBe('IPE 300');
-    expect(sortLines(lines, 'profile').map((l) => l.profile)).toEqual(['IPE 300', 'L 76.2x76.2x9.5']);
+    expect(sortLines(lines, 'profile').map((l) => l.profile)).toEqual(['IPE 300', 'L 76x76x9.5']);
     expect(sortLines(lines, 'count')[0]!.count).toBe(4);
     const fams = byFamily(lines);
     expect(fams.map((f) => f.family)).toEqual(['IPE', 'L']);

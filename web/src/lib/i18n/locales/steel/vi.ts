@@ -1,4 +1,5 @@
 import { withA360 } from './a360';
+import c303Vi from './c303-vi';
 import type { Translations } from '../../types';
 
 const steelVi: Translations = {
@@ -1779,6 +1780,7 @@ const steelVi: Translations = {
   "c301.slenderness.tension": "  kL/r = {KLr} ≤ {limit} (D.1, kéo)",
   "c301.slenderness.noDynamic": "  Không có tác động động lực khác gió: giới hạn 200 và 300. Khai báo trên thanh để hạ giới hạn xuống 150 và 250.",
   "steel.results.check.slenderness": "Độ mảnh (D.1, E.2)",
+  ...c303Vi,
 };
 
 export default withA360(steelVi, 'vi');

@@ -21,6 +21,12 @@ declare module 'virtual:public-i18n' {
   export const loaders: Partial<Record<'es' | 'pt' | 'de' | 'fr' | 'tr' | 'hu' | 'it' | 'zh' | 'nl' | 'ru' | 'id' | 'ja' | 'vi' | 'ko' | 'pl', () => Promise<{ default: Record<string, string> }>>>;
 }
 
+declare module 'virtual:blog-translations' {
+  export const names: Record<string, string[]>;
+  export const bodies: Record<string, Record<string, unknown>>;
+  export const loaders: Record<string, () => Promise<{ default: Record<string, unknown> }>>;
+}
+
 declare module 'virtual:app-i18n' {
   export const en: Record<string, string>;
   export const es: Record<string, string>;

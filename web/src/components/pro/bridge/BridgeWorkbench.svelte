@@ -14,7 +14,6 @@
   import BridgeChart, { type Series, type Limit } from './BridgeChart.svelte';
   import BridgeGirderPicker from './BridgeGirderPicker.svelte';
   import { ratioStatus } from '../../../lib/bridge/checks';
-  import Hint from '../Hint.svelte';
   import { prestressedChecks } from '../../../lib/store/prestressed.svelte';
   import { STATION_HEAD, stationRows } from '../../../lib/prestressed/outputs';
 
@@ -127,7 +126,7 @@
         <BridgeChart title={t(ecKey('bridge.wb.lineShear', code))} unit={line.l.kind === 'strip' ? 'kN/m' : 'kN'} xs={line.xs} series={line.v} marks={supports} testid="bridge-chart-line-v" />
       </div>
     {:else}
-      <Hint text={t(beam?.problem === 'chain' ? 'prestressed.chain' : 'bridge.results.none')} />
+      <p class="pk-hint">{t(beam?.problem === 'chain' ? 'prestressed.chain' : 'bridge.results.none')}</p>
     {/if}
   </div>
 </section>

@@ -480,4 +480,5 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "whatif.thermalTerm",
   "writeLoad.sameAsI",
   "xls.col.supportType",
+  'quickLoad.kind.moment',
 ];

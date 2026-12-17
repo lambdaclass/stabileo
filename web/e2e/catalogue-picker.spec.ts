@@ -38,7 +38,14 @@ test.describe('the Basic section catalogue', () => {
 
     // Every family is offered by default, each named with its standard.
     await expect(page.getByTestId('catalogue-scope')).toHaveValue('all');
-    await expect(page.getByTestId('catalogue-family')).toContainText('IPN (DIN 1025-1)');
+    await expect(page.getByTestId('catalogue-family')).toContainText('IPN (DIN 1025-1 / IRAM-IAS U 500-511)');
+
+    await page.getByTestId('catalogue-scope').selectOption('region:AR');
+    await page.getByTestId('catalogue-family').click();
+    await expect(page.getByTestId('catalogue-family-option-UPN')).toBeVisible();
+    await expect(page.getByTestId('catalogue-family-option-IPBL')).toBeVisible();
+    await expect(page.getByTestId('catalogue-family-option-HEA')).toHaveCount(0);
+    await page.keyboard.press('Escape');
 
     await page.getByTestId('catalogue-scope').selectOption('region:IN');
     await page.getByTestId('catalogue-family').click();

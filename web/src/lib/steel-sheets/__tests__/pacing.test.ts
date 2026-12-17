@@ -45,11 +45,11 @@ describe('a long run on the steel sheet lets the page draw and shows how far it 
 
   it('checking a few members at a time gives the same verifications as checking them at once', async () => {
     await shed();
-    const md = { elements: modelStore.elements, nodes: modelStore.nodes, sections: modelStore.sections, materials: modelStore.materials, supports: modelStore.supports };
+    const md = { elements: modelStore.elements, nodes: modelStore.nodes, sections: modelStore.sections, materials: modelStore.materials, supports: modelStore.supports, designData: modelStore.designData };
     const perCombo = activePerCombo3D();
     const { demands, stations } = computeStationDemands(perCombo, activeCombinations(), md as never);
     const lengths = new Map([...steelLengths(modelStore.model as never)].map(([id, l]) => [id, { L: l.L, Lb: l.Lb, chain: l.chain, freeEnd: l.freeEnd, flanges: l.flanges }]));
-    const whole = runSteelVerification(resultsStore.results3D!, md as never, demands, stations, lengths, amplifiedByCompression([resultsStore.results3D!, ...perCombo.values()]));
+    const whole = runSteelVerification(resultsStore.results3D!, md as never, demands, stations, lengths, amplifiedByCompression(perCombo.values()));
     const it = steelVerificationSteps();
     const done: number[] = [];
     let r = it.next();

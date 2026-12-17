@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Hint from '../../Hint.svelte';
+  import InfoTip from '../../../InfoTip.svelte';
   /**
    * The seismic design of the concrete frame: the members' roles in plan, the inertia factors by
    * category written onto the members, capacity design's overstrength and strong-column ratio, the
@@ -39,8 +39,7 @@
   {#if !seismic}<p class="se-warn" data-testid="seismic-none">{t('seisDes.none')}</p>{/if}
 
   <section class="se-card">
-    <h5>{t('seisDes.roles')}</h5>
-    <Hint text={t('lateral.rolesHint')} />
+    <h5>{t('seisDes.roles')}<InfoTip text={t('lateral.rolesHint')} /></h5>
     <SeismicRolesPlan />
   </section>
 
@@ -51,7 +50,7 @@
         onchange={(e) => { const v = +e.currentTarget.value; if (v > 0 && v <= 1) patchSeismic({ inertia: { ...s.inertia, [c]: v } }); }} /></td></tr>{/each}</tbody>
     </table>
     <div class="se-row"><button onclick={() => { note = tp('seisDes.inertiaApplied', { n: applyInertiaFactors() }); }} data-testid="seismic-apply-inertia">{t('seisDes.applyInertia')}</button>
-      <span class="se-hint">{t('seisDes.inertiaHint')}</span></div>
+      <InfoTip text={t('seisDes.inertiaHint')} /></div>
   </section>
 
   <section class="se-card">
@@ -64,7 +63,7 @@
   </section>
 
   <section class="se-card">
-    <h5>{t('seisDes.softStoreys')}</h5>
+    <h5>{t('seisDes.softStoreys')}<InfoTip text={t('seisDes.softHint')} /></h5>
     {#if storeys.length === 0}<p class="se-hint">{t('seisDes.noStoreys')}</p>{:else}
       <table class="se-t" data-testid="seismic-storeys">
         <thead><tr><th>{t('seisDes.storey')}</th><th>kX</th><th>kY</th><th>{t('seisDes.ratio')}</th><th>{t('seisDes.amplify')}</th></tr></thead>
@@ -79,7 +78,6 @@
       <thead><tr><th></th>{#each KINDS as k}<th>{t(`seisDes.kind.${k}`)}</th>{/each}</tr></thead>
       <tbody>{#each (['shear', 'moment'] as const) as w}<tr><td>{t(`seisDes.factor.${w}`)}</td>{#each KINDS as k}<td><input type="number" min="1" max="5" step="0.1" value={s.softStoreys[w][k]} onchange={(e) => setSoft(w, k, +e.currentTarget.value)} aria-label={`${t(`seisDes.factor.${w}`)} ${t(`seisDes.kind.${k}`)}`} /></td>{/each}</tr>{/each}</tbody>
     </table>
-    <Hint text={t('seisDes.softHint')} />
   </section>
 
   <section class="se-card">
@@ -97,7 +95,7 @@
       </tbody></table>{/if}
       {#if badJoints.length}<table class="se-t" data-testid="seismic-joints"><thead><tr><th>{t('seisDes.joint')}</th><th>ΣMc / 1,2ΣMb</th><th>Vj / φVn</th></tr></thead><tbody>
         {#each badJoints as j (`${j.nodeId}-${j.direction}`)}<tr><td>N{j.nodeId} {j.direction}</td>{#if j.missingColumns}<td colspan="2" class="bad">{t('seisDes.issue.jointUnassessed')} {j.missingColumns.map(id => '#' + id).join(', ')}</td>{:else}<td class="num" class:bad={!j.strongColumn.ok}>{j.strongColumn.roof ? t('seisDes.roof') : `${j.strongColumn.sumColumns.toFixed(0)} / ${j.strongColumn.required.toFixed(0)}`}</td><td class="num" class:bad={j.shear.utilization > 1}>{j.shear.vj.toFixed(0)} / {j.shear.phiVn.toFixed(0)} ({fmt(j.shear.utilization)})</td>{/if}</tr>{/each}
-      </tbody></table><Hint text={t('seisDes.jointsHint')} />{/if}
+      </tbody></table><p class="se-hint">{t('seisDes.jointsHint')}</p>{/if}
     {/if}
   </section>
 </div>

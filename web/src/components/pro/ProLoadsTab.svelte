@@ -1,7 +1,9 @@
 <script lang="ts">
+  import InfoTip from '../InfoTip.svelte';
   import { watchFloorLoadRequest } from '../../lib/store/selected-floor-load';
-  import Hint from './Hint.svelte';
   import ProWriteLoadCard from './loads/ProWriteLoadCard.svelte';
+  import ProQuickLoadCard from './loads/ProQuickLoadCard.svelte';
+  import { loadCardMode } from '../../lib/store/load-card-mode.svelte';
   import ProLoadTables from './loads/ProLoadTables.svelte';
   import ProLoadCases from './ProLoadCases.svelte';
   import ProCombinationsList from './ProCombinationsList.svelte';
@@ -145,6 +147,9 @@
   watchFloorLoadRequest?.(() => { loadSection = 'floor'; });
 
   let autoLoadsFocus = $state<AutoLoadFocus | null>(null);
+
+  // Closed, the card goes back to the simple one for the next time it opens.
+  $effect(() => { if (drawState.writing !== 'load') loadCardMode.simple(); });
 </script>
 
 <div class="pro-loads">
@@ -154,14 +159,14 @@
     <WriteInPanelButton kind="load" verb="add" label={t('pro.oneLoad')} testid="write-load" />
     <button class="pro-btn-autogen" data-testid="pro-auto-loads-btn"
       onclick={() => showAutoLoadsDialog = true}>{t('autoLoad.autoGenBtn')}</button>
+    <InfoTip text={t('pro.loadsHint')} />
   </div>
-  <Hint text={t('pro.loadsHint')} />
 
   <!-- Add a load: the card the "Add load" button opens. -->
   {#if drawState.writing === 'load'}
   <div class="pro-addload-section">
   <WriteCard title={capitalized(tp('pro.addWhat', { what: t('pro.oneLoad') }))} testid="write-load-card">
-  <ProWriteLoadCard />
+  {#if loadCardMode.detailed}<ProWriteLoadCard />{:else}<ProQuickLoadCard />{/if}
   </WriteCard>
   </div>
   {/if}
@@ -218,11 +223,11 @@
   </div>
 
   {#if loadSection === 'floor'}
-    <div class="pro-section-content"><ProFloorLoadSection /></div>
+    <div class="pro-section-content inset"><ProFloorLoadSection /></div>
   {/if}
 
   {#if loadSection === 'dynamics'}
-    <div class="pro-section-content" data-testid="loads-dynamics">
+    <div class="pro-section-content inset" data-testid="loads-dynamics">
       <MassSourcePanel report={proAnalyses.massReport} />
       <ProUserSpectra />
     </div>
@@ -252,9 +257,8 @@
       {#if hasWindCases}
         <label class="combo-wind-basis" data-testid="combo-wind-by-sign">
           <input type="checkbox" bind:checked={windBySign} onchange={() => { candidateCombos = runEngineAction(() => buildCandidates(activeTemplate)) ?? candidateCombos; }} />
-          <span>{t('combos.windBySign')}</span>
+          <span>{t('combos.windBySign')}<InfoTip text={t('combos.windBySignHint')} /></span>
         </label>
-        <p class="combo-senses-hint">{t('combos.windBySignHint')}</p>
       {/if}
       {#if hasNotionalCases}
         <label class="combo-wind-basis" data-testid="combo-add-notionals">
@@ -356,6 +360,7 @@
   /* Load Cases */
   .pro-cases-section { border-bottom: 1px solid var(--st-surface-3); padding: 6px 10px; }
   .pro-section-content { padding: 6px 0 2px; }
+  .pro-section-content.inset { padding: 6px 10px; }
 
   /* Combinations */
   .pro-combos-section { border-bottom: 1px solid var(--st-surface-3); padding: 6px 10px; }
