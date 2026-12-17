@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Hint from './Hint.svelte';
+  import InfoTip from '../InfoTip.svelte';
   /**
    * The components and cladding pressures of CIRSOC 102 Cap. 5 for a building
    * (`codes/cirsoc102/cladding.ts`), as a table for the elements' own design: Parte 1 up to 20 m,
@@ -47,7 +47,7 @@
 
 {#if cladding}
   <div class="al-sub" data-testid="al-cladding">
-    <span class="al-sub-title">{t('wind.cladding.title')}</span>
+    <span class="al-sub-title">{t('wind.cladding.title')}<InfoTip text={t('wind.cladding.note')} /></span>
     <div class="al-grid">
       <label class="al-field"><span class="al-label">{t('wind.cladding.area')}</span>
         <QuantityInput bind:value={area} quantity="planArea" min={0.1} testid="al-cladding-area" wrap="al-unit-field" />
@@ -83,7 +83,6 @@
           {/each}
         </tbody>
       </table>
-      <Hint text={t('wind.cladding.note')} />
     {/if}
   </div>
 {/if}

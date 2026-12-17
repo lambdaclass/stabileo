@@ -223,6 +223,42 @@ export const EXPERIMENTS: Experiment[] = [
     code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/cross-1932',
   },
   {
+    paperId: 'mander-1988', path: '/research/benchmarks/mander-1988',
+    name: 'Mander, Priestley and Park: confined concrete', hook: 'Hoops turn into a confining pressure, the pressure into strength and strain on a five-parameter surface, and an energy balance finds when the first hoop breaks: the 1988 model as a new engine material, in columns the engine follows to that point.',
+    thumbnail: 'research-thumbs/mander-1988.svg', thumbnailAlt: 'A circular column section divided into fibres, coloured by stress over strength at first hoop fracture, from our run', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/mander-1988',
+  },
+  {
+    paperId: 'ormondroyd-1928', path: '/research/benchmarks/ormondroyd-1928',
+    name: 'Ormondroyd and Den Hartog: the dynamic vibration absorber', hook: 'A small mass on a spring stops a large one at the frequency it is tuned to and splits its resonance in two; a dashpot in the small spring tames both peaks. The 1928 theory of tuned mass dampers on the engine, which gained connector dashpots for it.',
+    thumbnail: 'research-thumbs/ormondroyd-1928.svg', thumbnailAlt: 'The response of the main mass against the forcing frequency with and without damping in the absorber, from our run', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/ormondroyd-1928',
+  },
+  {
+    paperId: 'irvine-1974', path: '/research/benchmarks/irvine-1974',
+    name: 'Irvine (Caltech, 1974): the free vibrations of a suspended cable', hook: 'One parameter, λ², joins a cable\'s sag and its elasticity and takes the symmetric modes from a taut string to an inextensible chain; at λ² = 4π² the first symmetric mode overtakes the first antisymmetric one. A sagged cable on the engine, its modes by subspace iteration over P-Delta.',
+    thumbnail: 'research-thumbs/irvine-1974.svg', thumbnailAlt: 'The first symmetric in-plane mode of a sagged cable at three sags, taut, at the cross-over and slack, from our run', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/irvine-1974',
+  },
+  {
+    paperId: 'fajfar-2000', path: '/research/benchmarks/fajfar-2000',
+    name: 'Fajfar (2000): the N2 method, a pushover against inelastic spectra', hook: 'Push a frame until it forms a mechanism, turn the curve into one degree of freedom and lay it over the inelastic spectra: where they cross is the demand. A four-storey frame pushed on the engine, hinge by hinge, to the target displacement of the paper’s spectrum.',
+    thumbnail: 'research-thumbs/fajfar-2000.svg', thumbnailAlt: 'The capacity diagram of a four-storey frame crossing the elastic and inelastic demand spectra in the acceleration-displacement format, from our run', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/fajfar-2000',
+  },
+  {
+    paperId: 'westergaard-1933', path: '/research/benchmarks/westergaard-1933',
+    name: 'Westergaard (1933): water pressures on a dam during an earthquake', hook: 'When the ground shakes a dam, the reservoir pushes back, and a body of water as wide as 7/8 √(h y) moves with the face. Westergaard’s series for compressible water and his parabola, recomputed against his Table 2, and a gravity dam on the engine with that water: its stresses and its periods.',
+    thumbnail: 'research-thumbs/westergaard-1933.svg', thumbnailAlt: 'A triangular gravity dam coloured by its vertical stress under its weight, the reservoir and Westergaard’s earthquake pressure, from our run', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/westergaard-1933',
+  },
+  {
+    paperId: 'bazant-zhou-2002', path: '/research/case-studies/bazant-zhou-2002',
+    name: 'Bažant and Zhou (2002): why the World Trade Center towers collapsed, a simple analysis', hook: 'Once the columns of one floor gave way, the upper part of the tower fell one storey onto the rest. Its impact on an elastic lower part, the energy the buckling columns could absorb, the near free fall, and the aircraft’s blow on the tower: the paper’s estimates from its printed inputs, and the fall and the tower on the engine.',
+    thumbnail: 'research-thumbs/bazant-zhou-2002.svg', thumbnailAlt: 'The tower as a cantilever swaying after the aircraft’s impact, from our engine run', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/case-studies/bazant-zhou-2002',
+  },
+  {
     paperId: 'turner-1956', path: '/research/benchmarks/turner-1956',
     name: 'The first finite element', hook: 'Constant-strain triangles converge on a cantilever.',
     thumbnail: 'research-thumbs/turner-1956.svg', thumbnailAlt: 'Cantilever meshed with triangles and coloured by von Mises stress from our run', thumbnailQuery: '',

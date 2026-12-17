@@ -31,13 +31,13 @@ let engine: { engineVersion: string; engineCommit: string; wasmHash: string } = 
   engineVersion: 'not-loaded', engineCommit: 'not-loaded', wasmHash: 'not-loaded',
 };
 
-/** Record the engine that was just initialised. `info`: the parsed `engine_build_info()`. */
-export function noteEngineBuild(wasmBytes: ArrayBuffer | Uint8Array | null, info: { engineVersion?: string; engineCommit?: string } | null): void {
+/** Record the engine that was just initialised. `info`: the parsed `engine_build_info()`; `wasmHash`: the SHA-256 of `wasmBytes` when the caller already has it. */
+export function noteEngineBuild(wasmBytes: ArrayBuffer | Uint8Array | null, info: { engineVersion?: string; engineCommit?: string } | null, wasmHash?: string): void {
   const bytes = wasmBytes ? (wasmBytes instanceof Uint8Array ? wasmBytes : new Uint8Array(wasmBytes)) : null;
   engine = {
     engineVersion: info?.engineVersion || 'unknown',
     engineCommit: info?.engineCommit || 'unknown',
-    wasmHash: bytes ? sha256Hex(bytes) : 'unknown',
+    wasmHash: wasmHash ?? (bytes ? sha256Hex(bytes) : 'unknown'),
   };
 }
 

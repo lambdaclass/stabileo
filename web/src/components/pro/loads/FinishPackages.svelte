@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Hint from '../Hint.svelte';
+  import InfoTip from '../../InfoTip.svelte';
   /**
    * Packages of finishes (`model/use-zones.ts FinishPackage`): each one's layers with thickness and
    * unit weight, or a load stated directly, and its total. Given to zones in the zones table, they
@@ -22,8 +22,7 @@
 </script>
 
 <details class="fp" data-testid="finish-packages">
-  <summary>{tp('finishes.title', { n: packages.length })}</summary>
-  <Hint text={t('finishes.hint')} />
+  <summary>{tp('finishes.title', { n: packages.length })}<InfoTip text={t('finishes.hint')} /></summary>
   {#each packages as g (g.id)}
     {@const pkg = (g.data as unknown as FinishPackage) ?? { layers: [] }}
     <div class="fp-pkg" data-testid="finish-package-{g.name}">

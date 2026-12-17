@@ -1615,7 +1615,11 @@ pub(crate) fn assert_finite_3d(u: &[f64]) -> Result<(), String> {
 /// Solve a 3D linear static analysis.
 /// Linear static 3D solve, with the known-issue warnings that apply to the model attached.
 pub fn solve_3d(input: &SolverInput3D) -> Result<AnalysisResults3D, String> {
-    let mut r = solve_3d_inner(input)?;
+    solve_3d_sharing(input, &super::constraints::SharedStructure3D::default())
+}
+
+pub(crate) fn solve_3d_sharing(input: &SolverInput3D, shared: &super::constraints::SharedStructure3D) -> Result<AnalysisResults3D, String> {
+    let mut r = solve_3d_inner(input, shared)?;
     crate::known_issues::attach(&mut r.structured_diagnostics, crate::known_issues::for_3d(input, crate::known_issues::Analysis::Linear));
     Ok(r)
 }
@@ -1634,7 +1638,7 @@ pub(crate) fn buckling_preload_3d(input: &SolverInput3D) -> Result<AnalysisResul
     Ok(result)
 }
 
-fn solve_3d_inner(input: &SolverInput3D) -> Result<AnalysisResults3D, String> {
+fn solve_3d_inner(input: &SolverInput3D, shared: &super::constraints::SharedStructure3D) -> Result<AnalysisResults3D, String> {
     if input.constraints.is_empty() {
         let prepared = prepare_static_3d(input)?;
         return prepared.solve_loads(&prepared.input.loads);
@@ -1645,7 +1649,7 @@ fn solve_3d_inner(input: &SolverInput3D) -> Result<AnalysisResults3D, String> {
         constraints: input.constraints.clone(),
         solver: input,
     };
-    super::constraints::solve_constrained_3d(&ci)
+    super::constraints::solve_constrained_3d_sharing(&ci, shared)
 }
 
 /// 3D static analysis prepared for multiple right-hand sides: curved-beam
@@ -3593,6 +3597,12 @@ pub(crate) fn validate_input_2d_for_analysis(input: &SolverInput, analysis: crat
         |id| node_xz.get(&id).map(|n| [n.x, n.z, 0.0]),
         DofNumbering::dofs_per_node_2d(input) >= 3,
     )?;
+    crate::element::connector::validate_connector_dampers(
+        &input.connectors,
+        |id| node_xz.get(&id).map(|n| [n.x, n.z, 0.0]),
+        DofNumbering::dofs_per_node_2d(input) >= 3,
+        true,
+    )?;
     super::assembly::refuse_connector_arm_mechanism_2d(input)?;
 
     Ok(())
@@ -4102,6 +4112,12 @@ pub(crate) fn validate_input_3d_for_analysis(input: &SolverInput3D, analysis: cr
         &input.connectors,
         |id| node_xyz.get(&id).map(|n| [n.x, n.y, n.z]),
         DofNumbering::dofs_per_node_3d(input) >= 6,
+    )?;
+    crate::element::connector::validate_connector_dampers(
+        &input.connectors,
+        |id| node_xyz.get(&id).map(|n| [n.x, n.y, n.z]),
+        DofNumbering::dofs_per_node_3d(input) >= 6,
+        false,
     )?;
 
     super::pre_solve_gates::refuse_broken_elements(&super::pre_solve_gates::check_shell_distortion_3d(input))?;

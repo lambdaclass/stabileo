@@ -1,7 +1,7 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   import { planNamesIn } from '../../../lib/axes/typed-frame';
   import { t } from '../../../lib/i18n';
-  import Hint from '../Hint.svelte';
   import QuantityInput from '../loads/QuantityInput.svelte';
   import type { PlateMeshPreview } from './plate-mesh-preview.svelte';
 
@@ -28,6 +28,7 @@
       <button class:on={settings.pattern === 'square'} aria-pressed={settings.pattern === 'square'} onclick={() => (settings.pattern = 'square')} data-testid="plate-mesh-square">{t('plates.patternSquare')}</button>
     </div>
     {#if gridOn}
+      <InfoTip text={t('plates.patternHint')} />
       <label>{t('plates.orient')}
         <select bind:value={settings.orient} data-testid="plate-mesh-orient">
           <option value="plate">{t('plates.orientPlate')}</option>
@@ -36,12 +37,10 @@
       </label>
     {/if}
   </div>
-  {#if gridOn}<Hint text={t('plates.patternHint')} />{/if}
 {/if}
-<label class="pmd-check" title={t('plates.followMembersHint')}>
-  <input type="checkbox" bind:checked={settings.followMembers} data-testid="plate-mesh-follow" /> {t('plates.followMembers')}
+<label class="pmd-check">
+  <input type="checkbox" bind:checked={settings.followMembers} data-testid="plate-mesh-follow" /> {t('plates.followMembers')}<InfoTip text={t('plates.followMembersHint')} />
 </label>
-<Hint text={t('plates.followMembersHint')} />
 
 <style>
   .pmd-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }

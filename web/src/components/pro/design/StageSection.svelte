@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   /**
    * One stage of the concrete workflow, in the shape every stage uses.
    *
@@ -51,11 +52,14 @@
     attention?: string;
     open?: boolean;
     testid: string;
+    /** More on what the stage does, after its purpose, behind the info mark. */
+    hint?: string;
+    hintTestid?: string;
     children: Snippet;
   }
   let {
     step, title, purpose, state, blockedBy, badge, attention,
-    badgeTestid, attentionTestid,
+    badgeTestid, attentionTestid, hint, hintTestid,
     open = $bindable(false), testid, children,
   }: Props = $props();
 
@@ -76,6 +80,7 @@
     <span class="head">
       <span class="title-row">
         <span class="title">{title}</span>
+        <InfoTip text={hint ? `${purpose} ${hint}` : purpose} testid={hintTestid} />
         <!-- Glyph + word: the state is legible with the colour removed. -->
         <span class="state" data-testid={`${testid}-state`}>
           <span aria-hidden="true">{STATE_TEXT[state].glyph}</span>
@@ -88,10 +93,9 @@
           <span class="attention" data-testid={attentionTestid ?? `${testid}-attention`}>⚠ {attention}</span>
         {/if}
       </span>
-      <!-- Purpose, or the requirement that replaces it while the stage cannot run. -->
-      <span class="purpose" data-testid={`${testid}-purpose`}>
-        {state === 'blocked' && blockedBy ? blockedBy : purpose}
-      </span>
+      {#if state === 'blocked' && blockedBy}
+        <span class="purpose" data-testid={`${testid}-purpose`}>{blockedBy}</span>
+      {/if}
     </span>
   </summary>
   <div class="body">{@render children()}</div>

@@ -27,7 +27,7 @@
 {/if}
 
 <style>
-  .epc { pointer-events: auto; display: flex; flex-direction: column; gap: 5px; min-width: 260px; max-width: 360px; padding: 0.6rem 1rem; border-radius: 6px; background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-left: 3px solid var(--st-accent); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4); font-size: 0.8rem; color: var(--st-text); }
+  .epc { pointer-events: auto; display: flex; flex-direction: column; gap: 5px; box-sizing: border-box; padding: 0.55rem 0.75rem; border-radius: var(--st-radius); background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-left: 3px solid var(--st-accent); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4); font-size: 0.8rem; color: var(--st-text); }
   .epc-head { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
   .epc-head strong { font-weight: 600; }
   .epc-time { font-family: var(--st-mono); font-size: 0.72rem; color: var(--st-text-3); }
