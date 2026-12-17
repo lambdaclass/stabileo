@@ -61,6 +61,7 @@
   import { pairing, structuralGradeSource } from '../../../lib/grades/catalogue';
   import { resolveProfile } from '../../../lib/engine/generators/profile-resolve';
   import type { MemberRole } from '../../../lib/engine/generators/member-roles';
+  import { DEFAULT_ROLE_PROFILES } from '../../../lib/engine/generators/default-profiles';
   import ProfilePicker from './ProfilePicker.svelte';
   import TopologyPreview from './TopologyPreview.svelte';
   import GeneratorOutput from './GeneratorOutput.svelte';
@@ -140,16 +141,9 @@
    * A user who set the chord profile for a truss and then switches to a shed means the same
    * thing by "chord". Resetting it per kind would make them say it three times.
    */
-  let profiles = $state<Record<MemberRole, ProfileSpec>>({
-    chord: defaultProfileSpec('IPE 100'),
-    post: defaultProfileSpec('L 50x50x5'),
-    diagonal: defaultProfileSpec('L 50x50x5'),
-    rafter: defaultProfileSpec('IPE 200'),
-    column: defaultProfileSpec('HEB 160'),
-    beam: defaultProfileSpec('IPE 200'),
-    purlin: defaultProfileSpec('UPN 100'),
-    bracing: defaultProfileSpec('L 50x50x5'),
-  });
+  let profiles = $state<Record<MemberRole, ProfileSpec>>(
+    Object.fromEntries(Object.entries(DEFAULT_ROLE_PROFILES).map(([role, name]) => [role, defaultProfileSpec(name)])) as Record<MemberRole, ProfileSpec>,
+  );
 
   /**
    * The two ends of a role's members of variable section: at the supports and at mid-span for a
