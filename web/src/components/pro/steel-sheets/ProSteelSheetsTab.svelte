@@ -43,8 +43,7 @@
 
 <div class="ssp" data-testid="steel-sheets-panel">
   <div data-testid="steel-testing-notice"><RcTestingNotice /></div>
-  <div class="ssp-code"><SteelCodePicker /></div>
-  <p class="ssp-intro">{t('steelSheet.lede')}</p>
+  <SteelCodePicker about={t('steelSheet.lede')} />
   {#if !open}<SteelSheetProgress />{/if}
   <SteelLeftOut />
   {#if steelSheets.error}<p class="ssp-err" role="alert" data-testid="steel-sheet-error">{t(steelSheets.error)}</p>{/if}

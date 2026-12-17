@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync, existsSync } from 'fs';
 import { resolve } from 'path';
-import { RESULTS_CHANGED_IN, WHATS_NEW_STORAGE_KEY, shouldShowWhatsNew, dismissWhatsNew, releaseNotesUrl } from '../whats-new';
+import { RESULTS_CHANGED_IN, WHATS_NEW_STORAGE_KEY, shouldShowWhatsNew, dismissWhatsNew, isFirstVisit, releaseNotesUrl } from '../whats-new';
 import { buildPublicLocales } from '../../i18n/offered-research';
 import { APP_VERSION } from '../../build-info';
 
@@ -30,6 +30,16 @@ describe("what's-new notice", () => {
     const throwing = { getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); } };
     expect(shouldShowWhatsNew(throwing)).toBe(false);
     expect(() => dismissWhatsNew(throwing)).not.toThrow();
+  });
+
+  it('is for someone who was here before: the public site alone leaves no result that could have changed', () => {
+    const keys = (...names: string[]) => ({ length: names.length, key: (i: number) => names[i] ?? null });
+    expect(isFirstVisit(keys())).toBe(true);
+    expect(isFirstVisit(keys('stabileo-lang', 'stabileo-lang-manual', 'stabileo-theme', 'unrelated'))).toBe(true);
+    for (const used of ['stabileo-workspace', 'stabileo-autosave', 'dedaliano-autosave', 'stabileo-results-disclaimer', WHATS_NEW_STORAGE_KEY, 'liveCalc']) {
+      expect(isFirstVisit(keys('stabileo-lang', used)), used).toBe(false);
+    }
+    expect(isFirstVisit(null)).toBe(false);
   });
 
   it('links notes that exist in the repository, in each offered language', () => {

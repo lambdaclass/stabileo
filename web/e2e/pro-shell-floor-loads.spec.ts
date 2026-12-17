@@ -3,13 +3,14 @@
  * fluid to a level, and a floor load kept as its definition, limited to a zone, rewritten when the
  * model moves under it.
  */
-import { test, expect, loadModel, placeFrameFromGrid } from './fixtures';
+import { test, expect, loadModel, placeFrameFromGrid, detailedLoadCard } from './fixtures';
 import type { Page } from '@playwright/test';
 
 async function openWrite(page: Page) {
   await page.getByTestId('pr-stage-model').click();
   await page.getByTestId('pr-cmd-loads').click();
   await page.getByTestId('write-load').click();
+  await detailedLoadCard(page);
   await expect(page.getByTestId('write-load-form')).toBeVisible();
 }
 const loads = (page: Page) => page.evaluate(() => window.__stabileo.allLoads());

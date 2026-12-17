@@ -1,6 +1,7 @@
 import { withA360 } from './a360';
 import { elasticBucklingMoment, inelasticBucklingMoment, compressionForce, ruptureForce, shearForce, yieldForce, torsionalLengthTrace } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
+import c303Nl from './c303-nl';
 import type { Translations } from '../../types';
 
 const steelNl: Translations = {
@@ -1781,6 +1782,7 @@ const steelNl: Translations = {
   "steelSheet.missing.firstOrderShort": "{n} staven te bevestigen met tweede-orde momenten",
   "steelSheet.proposal.noneSlender": "Geen profiel van de familie voldoet aan de slankheid: KL/r = {klr} tegen een grens van {limit} ({clause}). Een kortere kniklengte verandert dat (een tussenpunt steunen, kruisverbanden verbinden waar ze kruisen), net als een staaf die alleen op trek werkt, een familie met grotere traagheidsstraal (buizen) of paren hoekprofielen met vastgelegde vulplaten.",
   "steelSheet.proposal.noneStrength": "Geen profiel van de familie voldoet aan wat maatgevend is ({clause}). Probeer een andere familie, paren hoekprofielen met vastgelegde vulplaten of een andere geometrie: meer opleggingen, een kortere overspanning of de staaf gesteund.",
+  ...c303Nl,
 };
 
 export default withA360(steelNl, 'nl');

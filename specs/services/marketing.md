@@ -93,7 +93,9 @@ the spend it needs to put a cost on them.
 | `POST` | `/api/v1/marketing/activity` | account | `{milestones?: [kind] (≤3), attribution?, page?}` → `{recorded: [kind]}`; 422 for anything but a short list of names; 429 past 30 a minute from one address |
 | `GET` | `/api/v1/admin/marketing/settings` | admin | `{meta_pixel_id, gtm_container_id, meta_capi_access_token: bool, meta_capi_test_event_code, tiktok_pixel_id, tiktok_events_access_token: bool, tiktok_test_event_code, x_pixel_id, x_conversions_access_token: bool, x_sign_up_event_id, x_first_save_event_id}` |
 | `GET` | `/api/v1/admin/marketing/acquisition` | admin | `days` (1 to 366, 30) or `from`/`to`; `campaigns[].ad_sets[].ads[]`; every level and the totals carry `spend: [{currency, amount}]`, `impressions` and `clicks` (nil where no line has them); `totals.ads` counts only the accounts an ad brought |
-| `GET` | `/api/v1/admin/marketing/lifecycle` | admin | same period, optional `institution`; the definition of active in `min_days` (1 to 31, 2), `window` (1 to 90, 30) and `require` (a milestone, or none) → `daily[{date, signups, active}]`, `categories` (`new`, `active`, `occasional`, `dormant`, `never_returned`, `untracked`) on the last day, `definition`; 422 with `details.definition` |
+| `GET` | `/api/v1/admin/marketing/lifecycle` | admin | same period, optional `institution`, and optionally a definition of active (below; without one, the panel's) → `daily[{date, signups, active}]`, `categories` (`new`, `active`, `occasional`, `dormant`, `never_returned`, `untracked`) on the last day, `definition`; 422 with `details.definition` |
+| `GET` | `/api/v1/admin/marketing/active-definition` | admin | the panel's definition of active: `{min_days, window, weeks, min_weeks, require}` |
+| `PUT` | `/api/v1/admin/marketing/active-definition` | admin | a definition → the saved one, for every admin; 422 with `details.definition`; audited as `active_definition.update` |
 | `GET` | `/api/v1/admin/marketing/spend` | admin | `{data, meta}`; `source`, `channel`, `search` |
 | `POST` | `/api/v1/admin/marketing/spend` | admin | a manual line → 201; 422 for a bad one; audited as `ad_spend.create` |
 | `DELETE` | `/api/v1/admin/marketing/spend/:id` | admin | 200, 404; audited as `ad_spend.delete` |
@@ -105,16 +107,32 @@ admin's `/users` rows carry `signup_source` and `milestones`, and `/users?channe
 channel (`unknown` for accounts without a source). Auth does not read marketing tables: both go
 through `config :stabileo_auth, :admin_accounts, StabileoMarketing.AdminAccounts`.
 
+### Who is active
+
+A definition is one of two, read by `StabileoMarketing.ActiveDefinition`:
+
+- days in a period: `min_days` (1 to 31, 2) of the last `window` days (1 to 90, 30);
+- a weekly habit, when `weeks` is given (2 to 12): `min_days` days a week (1 to 7, 1) in `min_weeks`
+  of the last `weeks` weeks (all of them by default). Weeks are blocks of 7 days counted back from
+  the day looked at, so the figure does not depend on the day of the week. `window` is answered as
+  `weeks * 7`.
+
+Either may add `require`: a milestone reached by that day, however long ago, since only the first of
+each kind is kept. The panel's definition lives in the `active_definition` setting and is what
+`/lifecycle` and `/users` use when the request brings none; a request's own applies to it alone.
+
 ## Permissions
 
 Tracking ids are public. Activity is the signed-in account's own. Everything under
-`/admin/marketing` is read-only and for every admin.
+`/admin/marketing` is for every admin.
 
 ## Concurrency Invariants and Idempotency
 
 - `signup_sources.account_id`, `account_milestones (account_id, kind)` and
   `account_active_days (account_id, day)` are unique indexes; milestones and days are written with
   `ON CONFLICT DO NOTHING`, so `FirstSave` is queued only by the request that inserted the row.
+- `active_definition` is one row of `system_settings`, replaced whole: of two admins saving at once
+  the last wins, and both are in the audit log.
 
 ## Non-functional Requirements
 

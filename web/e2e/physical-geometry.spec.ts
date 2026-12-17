@@ -29,7 +29,7 @@ test('@smoke the cube draws the frame with its sections, and the View panel back
   const style = page.getByTestId('view-style');
   await expect(style).toBeInViewport();
   await expect(style.locator('option')).toHaveCount(3);
-  await expect(page.getByTestId('view-style-hint')).not.toBeEmpty();
+  await expect(page.getByTestId('view-style-hint')).toHaveAttribute('data-tip', /\S/);
   await style.selectOption('wireframe');
   await expect.poll(() => page.evaluate(() => window.__stabileo.renderMode3D())).toBe('wireframe');
 });

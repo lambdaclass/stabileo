@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Hint from '../../Hint.svelte';
+  import InfoTip from '../../../InfoTip.svelte';
   import { t } from '../../../../lib/i18n';
   import type { CodeInputProps } from '../registry';
   import { SNOW_DEFAULTS, type EcSnowInput, type SnowExposure, type UkSnowInput } from '../../../../lib/codes/eurocode/inputs';
@@ -27,7 +27,7 @@
       <label class="ec-field"><span class="pk-label">s<sub>k</sub> (kN/m²)</span>
         <input type="number" step="0.05" min="0" value={v.sk ?? ''} oninput={(e) => set('sk', num(e))} data-testid="ec-snow-sk" /></label>
     {/if}
-    <label class="ec-field"><span class="pk-label">{t('loads.ec.ui.altitude')}</span>
+    <label class="ec-field"><span class="pk-label">{t('loads.ec.ui.altitude')}<InfoTip text={t('loads.ec.ui.snowHint')} /></span>
       <input type="number" step="1" value={v.altitude ?? ''} oninput={(e) => set('altitude', num(e))} data-testid="ec-snow-altitude" /></label>
     <label class="ec-field"><span class="pk-label">C<sub>t</sub></span>
       <input type="number" step="0.05" min="0" disabled={uk} value={coefficients(v.exposure ?? SNOW_DEFAULTS.exposure).ct} oninput={(e) => set('ct', num(e))} /></label>
@@ -49,7 +49,6 @@
   {:else if !(v.sk! >= 0)}
     <p class="pk-warn">{t('loads.ec.blocked.sk')}</p>
   {/if}
-  <Hint text={t('loads.ec.ui.snowHint')} />
 </div>
 
 <style>
