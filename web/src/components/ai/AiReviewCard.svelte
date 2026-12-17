@@ -2,15 +2,21 @@
   import { t, tp } from '../../lib/i18n';
   import { modelStore, uiStore } from '../../lib/store';
   import type { ReviewFinding, ReviewModelResponse } from '../../lib/ai/client';
+  import type { SeniorItem } from '../../lib/review/senior-review';
+  import { underChecks } from '../../lib/ai/review-risk';
 
-  let { review, error = '', onRerun, busy = false }: {
+  let { review: raw, checks = [], error = '', onRerun, busy = false }: {
     review: ReviewModelResponse | 'running' | null;
+    /** The deterministic review's items on hand: the risk shown is never below theirs. */
+    checks?: readonly SeniorItem[];
     error?: string;
     onRerun: () => void;
     busy?: boolean;
   } = $props();
 
   let expanded = $state<number | null>(null);
+  // Read again whenever the checks change: a steel sheet read after the AI answered raises it.
+  const review = $derived(raw && raw !== 'running' ? underChecks(raw, checks) : raw);
 
   const TONE: Record<string, string> = { error: 'danger', critical: 'danger', high: 'danger', warning: 'warn', medium: 'warn', info: 'info', low: 'ok' };
   const tone = (s: string) => TONE[s] ?? 'info';

@@ -41,7 +41,7 @@
   import { reviewFindings, seniorReview, withSteelSheet, type SeniorReview } from '../lib/review/senior-review';
   import { steelSheets } from '../lib/store/steel-sheets.svelte';
   import { correctSteelRun, verifySteelRun } from '../lib/ai/steel-run';
-  import { checksContext, underChecks } from '../lib/ai/review-risk';
+  import { checksContext } from '../lib/ai/review-risk';
   import type { SteelSheet } from '../lib/steel-sheets/sheet';
   import { steelBasis } from '../lib/ai/knowledge/project-basis';
   import CompareCard from './ai/CompareCard.svelte';
@@ -1240,8 +1240,9 @@
       const senior = (await reviewsPending.get(msg)) ?? (msg.review && msg.review !== 'running' ? msg.review : undefined);
       const items = senior?.items ?? [];
       const context = checksContext(items);
-      const r = await reviewModel(buildArtifact(results as never, modelStore.nodes.size, modelStore.elements.size), i18n.locale, context || undefined);
-      msg.aiReview = underChecks(r, items);
+      // The model's own conclusion is kept as it came; the card raises it to the checks on hand
+      // whenever they change (a steel sheet read later, a correction), never at this moment only.
+      msg.aiReview = await reviewModel(buildArtifact(results as never, modelStore.nodes.size, modelStore.elements.size), i18n.locale, context || undefined);
     } catch (e) {
       msg.aiReview = null;
       msg.aiReviewError = (e as Error)?.message || t('ai.unknownError');
@@ -1417,7 +1418,7 @@
               <SeniorReviewCard review={msg.review} sizing={modelBusy} blocked={!!chat.pendingDraft} progress={chat.sizingIndex === i ? chat.sizingNow : ''} running={chat.sizingIndex === i} pro={uiStore.analysisMode === 'pro'} onVerify={() => verifySteel(i)} onSize={() => sizeSteel(i)} onCancel={() => steelSheets.cancel()} onAskFix={() => askFixReview(i)} />
             {/if}
             {#if msg.aiReview !== undefined}
-              <AiReviewCard review={msg.aiReview} error={msg.aiReviewError} busy={chat.reviewing || chat.buildLoading} onRerun={() => void aiReviewInto(i)} />
+              <AiReviewCard review={msg.aiReview} checks={msg.review && msg.review !== 'running' ? msg.review.items : []} error={msg.aiReviewError} busy={chat.reviewing || chat.buildLoading} onRerun={() => void aiReviewInto(i)} />
             {/if}
             {#if __PUBLIC_FEATURES__.aiKnowledge && msg.knowledge}
               <KnowledgeCard brief={msg.knowledge.brief} knowledge={msg.knowledge.knowledge} chosen={msg.knowledge.chosen} busy={modelBusy || chat.buildLoading || !!chat.pendingDraft} estimate={(c) => knowledgeCost(i, c)} onChoose={(c) => chooseKnowledge(i, c)} />
