@@ -64,7 +64,19 @@ describe('a new project starts from the codes of its country', () => {
   });
 
   it('every role bound starts applied, the stack valid, and a seismic code waiting only for its site data', () => {
-    for (const c of ['AR', 'US', 'DE', 'GB', 'TR', 'JP', 'EC', 'BR', 'MX', 'IN', 'CO']) {
+    for (const c of [
+      'AR',
+      'US',
+      'DE',
+      'GB',
+      'TR',
+      'JP',
+      'EC',
+      'BR',
+      'MX',
+      'IN',
+      'CO',
+    ]) {
       const reg = regulationsForCountry(c);
       expect(validateStack(reg).ok, c).toBe(true);
       for (const r of REGULATION_ROLES) if (reg[r].adapterId) expect(reg[r].state, `${c} ${r}`).toBe('applied');
