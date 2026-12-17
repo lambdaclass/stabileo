@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ask } from '../../lib/store/ask.svelte';
+  import { ask as askInApp } from '../../lib/store/ask.svelte';
   import { t, tp, i18n } from '../../lib/i18n';
   import { uiStore } from '../../lib/store/ui.svelte';
   import { aiTakesImages, editPlanReadingText } from '../../lib/ai/client';
@@ -265,7 +265,7 @@
               {#if answer}<p class={answer.tone === 'ok' ? 'pk-ok' : 'pk-warn'} role="status">{answer.text}</p>{/if}
             </form>
           {/if}
-          <button type="button" class="pk-btn add-files" onclick={async () => { if (await ask(t('planRead.restartAsk'), { danger: true })) planReading.clear(); planReading.open = true; }}>{t('planRead.restart')}</button>
+          <button type="button" class="pk-btn add-files" onclick={async () => { if (await askInApp(t('planRead.restartAsk'), { danger: true })) planReading.clear(); planReading.open = true; }}>{t('planRead.restart')}</button>
         </aside>
 
         <main class="stage">
