@@ -1,0 +1,51 @@
+{
+  "id": "column-sway-moment-review",
+  "date": "2026-11-29",
+  "prs": [
+    2670
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "concreteMembers"
+    ]
+  },
+  "title": {
+    "en": "Column sway moment verification",
+    "es": "Verificación de momentos en columnas desplazables",
+    "pt": "Verificação dos momentos em pilares deslocáveis",
+    "de": "Momentennachweis verschieblicher Stützen",
+    "fr": "Vérification des moments des poteaux déplaçables",
+    "tr": "Ötelenmeli kolon momentlerinin kontrolü",
+    "zh": "有侧移柱弯矩验算",
+    "hu": "Kilendülő oszlopok nyomatékának ellenőrzése",
+    "ar": "التحقق من عزوم الأعمدة ذات الانزياح",
+    "hi": "पार्श्व विस्थापन वाले स्तंभों के आघूर्ण की जाँच",
+    "id": "Pemeriksaan momen kolom bergoyang",
+    "it": "Verifica dei momenti nei pilastri traslabili",
+    "ja": "横移動する柱のモーメント照査",
+    "ko": "횡변위 기둥의 모멘트 검토",
+    "ru": "Проверка моментов колонн при перекосе"
+  },
+  "explanation": {
+    "en": "Compare the first- and second-order design moments at the same end and about the same axis. Recheck the governing amplification.",
+    "es": "Compará los momentos de primer y segundo orden en el mismo extremo y eje. Revisá la amplificación gobernante.",
+    "pt": "Compare os momentos de primeira e segunda ordem na mesma extremidade e no mesmo eixo. Reveja a amplificação determinante.",
+    "de": "Momente erster und zweiter Ordnung am selben Ende und um dieselbe Achse vergleichen. Maßgebende Vergrößerung prüfen.",
+    "fr": "Comparez les moments des premier et second ordres à la même extrémité et autour du même axe. Revérifiez la majoration déterminante.",
+    "tr": "Birinci ve ikinci mertebe momentlerini aynı uçta ve aynı eksende karşılaştırıp belirleyici büyütmeyi kontrol edin.",
+    "zh": "按相同柱端及轴向比较一阶和二阶弯矩，复核控制放大系数。",
+    "hu": "Azonos végponton és tengely körül hasonlítsa össze az első- és másodrendű nyomatékokat, majd ellenőrizze a mértékadó nagyítást.",
+    "ar": "قارن عزوم الرتبة الأولى والثانية عند الطرف نفسه وحول المحور نفسه ثم راجع معامل التكبير الحاكم.",
+    "hi": "एक ही सिरे और अक्ष पर प्रथम और द्वितीय क्रम के आघूर्णों की तुलना करें और निर्णायक आवर्धन फिर जाँचें।",
+    "id": "Bandingkan momen orde pertama dan kedua pada ujung dan sumbu yang sama. Periksa faktor pembesaran penentu.",
+    "it": "Confrontare i momenti del primo e del secondo ordine alla stessa estremità e sullo stesso asse. Ricontrollare l’amplificazione determinante.",
+    "ja": "同じ柱端・同じ軸で一次と二次の曲げモーメントを比較し、支配する増幅率を再確認してください。",
+    "ko": "같은 단부와 축에서 1차 및 2차 모멘트를 비교하고 지배 증폭률을 다시 확인하세요.",
+    "ru": "Сопоставьте моменты первого и второго порядка на одном конце относительно одной оси и перепроверьте определяющее увеличение."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-column-sway-moment-review.md",
+    "heading": "Column sway moment verification"
+  }
+}

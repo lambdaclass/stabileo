@@ -1,8 +1,8 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { historyStore, modelStore, uiStore } from '..';
-import { createPlate, planPlateMesh, applyPlateMeshes, addPlateLoad } from '../physical-plates';
+import { createPlate, planPlateMesh, applyPlateMeshes, applyPlateMeshesAsync, addPlateLoad } from '../physical-plates';
 import { syncDefinedLoadsForAnalysis } from '../defined-loads';
-import { generateMesh } from '../../model/edit/mesher';
+import * as mesher from '../../model/edit/mesher';
 import { auditMeshCompatibility } from '../../model/edit/mesh-compatibility';
 import type { AnalysisResults3D } from '../../engine/types-3d';
 
@@ -69,16 +69,22 @@ it('does not accept a mesh fallback that drops a requested trace', () => {
   modelStore.addElement(node(0, 1), node(6, 1));
   modelStore.addElement(node(4.5, 3, -3), node(4.5, 3, 3));
   const before = modelStore.snapshot();
-  const p = planPlateMesh(id, { size: 0.4 })!;
-  const raw = generateMesh(p.input!)!;
-  expect(raw).not.toBeNull();
-  expect(auditMeshCompatibility(p.input!, raw)).toMatchObject({ ok: false, reason: 'missingEdges' });
-  expect(p.refused).toBe('beamCompatibility');
-  expect(applyPlateMeshes([p]).plates).toBe(0);
-  expect(modelStore.snapshot()).toEqual(before);
+  const valid = planPlateMesh(id, { size: 0.4 })!;
+  expect(valid.mesh).not.toBeNull();
+  // Emulate the mesher returning an unconstrained fallback, even when
+  // the current mesher can honor this particular trace.
+  const raw = mesher.generateMesh({ ...valid.input!, fixedSegments: [], fixedPoints: [], sides: undefined })!;
+  expect(auditMeshCompatibility(valid.input!, raw)).toMatchObject({ ok: false, reason: 'missingEdges' });
+  const fallback = vi.spyOn(mesher, 'generateMesh').mockReturnValue({ ...raw, structured: true });
+  try {
+    const p = planPlateMesh(id, { size: 0.4 })!;
+    expect(p.refused).toBe('beamCompatibility');
+    expect(applyPlateMeshes([p]).plates).toBe(0);
+    expect(modelStore.snapshot()).toEqual(before);
+  } finally { fallback.mockRestore(); }
 });
 
-it('rolls back the entire batch when a beam cannot be cut safely', () => {
+it.each([false, true])('rolls back the entire batch when a beam cannot be cut safely (async=%s)', async (sliced) => {
   const first = plate([node(0, 0), node(4, 0), node(4, 4), node(0, 4)]);
   const second = plate([node(8, 0), node(12, 0), node(12, 4), node(8, 4)]);
   const beam = modelStore.addElement(node(8, 2), node(12, 2));
@@ -89,7 +95,7 @@ it('rolls back the entire batch when a beam cannot be cut safely', () => {
   const split = modelStore.splitMember;
   const guard = vi.spyOn(modelStore, 'splitMember').mockImplementation((id, ts, opts) => id === beam ? null : split(id, ts, opts));
   try {
-    const r = applyPlateMeshes(plans);
+    const r = sliced ? await applyPlateMeshesAsync(plans, undefined, 0) : applyPlateMeshes(plans);
     expect(r).toMatchObject({ plates: 0, cells: 0, refused: [{ id: second, reason: 'beamCompatibility' }] });
     expect(modelStore.snapshot()).toEqual(before);
   } finally { guard.mockRestore(); }
@@ -119,15 +125,23 @@ it('meshes a vertical wall with an opening and retains equilibrium', () => {
   expect(r.reactions.reduce((s, r) => s + r.fz, 0)).toBeCloseTo(20, 6);
 });
 
-it('retains the shared-edge guard when adjacent unstructured meshes cannot be made conforming', () => {
+it('conforms adjacent unstructured meshes at every station, including the beam crossing', () => {
   const a = node(0, 0), b = node(4, 0), c = node(8, 0), d = node(0, 4), e = node(4, 4), f = node(8, 4);
   const hole = [node(1, 3), node(2, 3), node(2, 3.5), node(1, 3.5)];
   const ids = [plate([a, b, e, d], [hole]), plate([b, c, f, e])];
   modelStore.addElement(node(0, 1), node(8, 3));
   const plans = ids.map(id => planPlateMesh(id, { size: 0.5 })!);
   for (const p of plans) expect(p.mesh, p.refused).not.toBeNull();
-  const before = modelStore.snapshot();
-  const r = applyPlateMeshes(plans);
-  expect(r).toMatchObject({ plates: 0, cells: 0, refused: [{ id: ids[0], reason: 'cannotMesh' }] });
-  expect(modelStore.snapshot()).toEqual(before);
+  expect(applyPlateMeshes(plans)).toMatchObject({ plates: 2, refused: [] });
+  const shared = (id: number) => {
+    const g = modelStore.model.groups.get(id)!.members;
+    const nodes = [...(g.quads ?? []).flatMap(q => modelStore.quads.get(q)!.nodes),
+      ...(g.plates ?? []).flatMap(p => modelStore.plates.get(p)!.nodes)];
+    return new Set(nodes.filter(n => Math.abs(modelStore.nodes.get(n)!.x - 4) < 1e-8));
+  };
+  const edge = shared(ids[0]!);
+  expect(edge).toEqual(shared(ids[1]!));
+  const crossing = [...edge].find(n => Math.abs(modelStore.nodes.get(n)!.y - 2) < 1e-8);
+  expect(crossing).toBeDefined();
+  expect([...modelStore.elements.values()].filter(e => e.nodeI === crossing || e.nodeJ === crossing)).toHaveLength(2);
 });

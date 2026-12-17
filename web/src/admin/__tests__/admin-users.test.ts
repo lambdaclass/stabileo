@@ -89,6 +89,19 @@ describe('the admin users store', () => {
     expect(adminUsers.listError).toBeNull();
   });
 
+  it('asks with the definition of active being tried in this browser, when there is one', async () => {
+    const { adminUsers } = await signedIn();
+    const { activeDefinition } = await import('../active-definition.svelte');
+    activeDefinition.set({ minDays: 1, weeks: 4, minWeeks: 3 });
+    on('GET /users?status=all&category=active&min_days=1&weeks=4&min_weeks=3&sort_by=inserted_at&sort_dir=desc&limit=50&offset=0',
+      () => json(200, { data: [account(1)], meta: { total: 1, limit: 50, offset: 0 } }));
+
+    await adminUsers.load({ ...DEFAULT_QUERY, category: 'active' });
+
+    expect(adminUsers.listError).toBeNull();
+    expect(adminUsers.total).toBe(1);
+  });
+
   it('keeps only the latest of two overlapping loads', async () => {
     const { adminUsers } = await signedIn();
     let releaseFirst!: () => void;

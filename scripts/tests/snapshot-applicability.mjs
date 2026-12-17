@@ -31,7 +31,8 @@ for (const field of ['case[1].displacements[n1].ux', 'combo[2].displacements[n1]
 assert.equal(run([{ ...entry, quantities: ['*'] }], { snapshots: [{ file, base: { values: { 'solve.ok': true } }, head: { values: { 'solve.ok': false } } }] }).ok, false, 'a wildcard cannot acknowledge refusal');
 assert.equal(run([{ ...entry, quantities: ['solve.ok'] }], { snapshots: [{ file, base: { values: { 'solve.ok': true } }, head: { values: { 'solve.ok': false } } }] }).ok, true, 'explicit refusal coverage');
 assert.equal(run([entry], { snapshots: [{ file, base: { values: {} }, head: { values: { [path]: 1 } } }] }).ok, true, 'declared additions');
-assert.equal(run([entry], { snapshots: [{ file, base: { values: { [path]: 1 } }, head: { values: {} } }] }).ok, true, 'declared removals');
+assert.equal(run([{ ...entry, removedPaths: [path] }], { snapshots: [{ file, base: { values: { [path]: 1 } }, head: { values: {} } }] }).ok, true, 'declared removals');
+assert.equal(run([entry], { snapshots: [{ file, base: { values: { [path]: 1 } }, head: { values: {} } }] }).ok, false, 'a value change alone cannot excuse a removal');
 
 const otherFile = 'web/results-snapshots/other.json';
 const example = { id: 'example-inputs', scope: 'examples', examples: ['seed-example'] };

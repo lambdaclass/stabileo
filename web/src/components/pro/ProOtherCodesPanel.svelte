@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../InfoTip.svelte';
   import OutdatedNotice from './design/OutdatedNotice.svelte';
   /**
    * Member checks under a code other than CIRSOC, through the engine's own checkers.
@@ -228,7 +229,7 @@
         <p class="pk-hint" data-testid="other-codes-none">{t('otherCodes.none')}</p>
       {:else}
         <p class="oc-summary" data-testid="other-codes-summary">
-          {tp('otherCodes.summary', counts)}
+          {tp('otherCodes.summary', counts)}<InfoTip text={t('verdict.otherCodes.scope')} testid="other-codes-scope" />
         </p>
         {#if certPending}
           <p class="oc-cert pending" data-testid="other-codes-certificate">{t('certificate.pending')}</p>
@@ -237,8 +238,6 @@
             {t('otherCodes.cert.summary').replace('{ok}', String(certCounts.ok)).replace('{fail}', String(certCounts.fail)).replace('{open}', String(certCounts.open))}
           </p>
         {/if}
-        <!-- A comparison under another code: its ✓ is that code's local checks, never the member's verdict. -->
-        <p class="pk-hint" data-testid="other-codes-scope">{t('verdict.otherCodes.scope')}</p>
         <table class="oc-table">
           <thead>
             <tr>

@@ -6,6 +6,7 @@
 </script>
 
 <script lang="ts">
+  import InfoTip from '../InfoTip.svelte';
   import { axesStore } from '../../lib/axes/axes.svelte';
   import { resultCaseName } from '../../lib/engine/settlement-case';
   import { engineGuarded } from '../../lib/store/engine-action';
@@ -21,17 +22,18 @@
    */
   import { modelStore, resultsStore, uiStore } from '../../lib/store';
   import { t, tp } from '../../lib/i18n';
-  import { activePerCombo3D, activeCombinations } from '../../lib/store/active-results';
+  import NoticeRow from '../notices/NoticeRow.svelte';
+  import KnownIssuesFold from '../notices/KnownIssuesFold.svelte';
+  import { activePerCombo3D, stationDemandBasis } from '../../lib/store/active-results';
     import { exportToExcel } from '../../lib/export/excel';
   import { computeStationDemands } from '../../lib/engine/verification-service';
   import {
     columnsOf, allRows, summaryRows, envelopeRows, maxByType, toCsv, whereOf, MAX_TYPES,
     type TableKind, type Source, type TableOptions,
   } from '../../lib/engine/result-tables';
-  import type { AnalysisResults3D } from '../../lib/engine/types-3d';
   import { fmtQ, unitQ, toQ } from '../../lib/store/display-units.svelte';
 
-  let { kind, mode = $bindable('current') }: { kind: TableKind; mode?: TableMode } = $props();
+  let { kind, mode = $bindable('current'), hint }: { kind: TableKind; mode?: TableMode; hint?: string } = $props();
 
   /** Rows drawn at most; the exports always carry every row. */
   const ROW_CAP = 2000;
@@ -84,20 +86,15 @@
   const all = $derived(mode === 'all' ? allRows(kind, sources, opts, byEntity ? 'entity' : 'source') : []);
   const summary = $derived(mode === 'summary' ? summaryRows(kind, sources, opts) : []);
   const envelope = $derived(mode === 'envelope' ? envelopeRows(kind, sources, opts) : []);
+  const demandBasis = $derived(mode === 'maxType' ? stationDemandBasis(t('tables.shown')) : null);
   // Station demands are the engine's: its absence or refusal is shown in place of the rows.
   const guardedByType = $derived(engineGuarded(() => {
-    if (mode !== 'maxType' || resultsStore.knownIssues3D.refused) return [];
+    if (!demandBasis || demandBasis.withheld || resultsStore.knownIssues3D.refused) return [];
     const md = { elements: modelStore.elements, nodes: modelStore.nodes, sections: modelStore.sections, materials: modelStore.materials, supports: modelStore.supports };
-    let perCombo: Map<number, AnalysisResults3D> = activePerCombo3D();
-    let combos = activeCombinations();
-    if (perCombo.size === 0 && combos.length === 0 && resultsStore.results3D) {
-      // Nothing combined: the result set on screen, named as what it is.
-      perCombo = new Map([[0, resultsStore.results3D]]);
-      combos = [{ id: 0, name: t('tables.shown'), factors: [] }] as never;
-    }
-    return maxByType(computeStationDemands(perCombo, combos, md as never).demands, entities);
+    return maxByType(computeStationDemands(demandBasis.perCombo, demandBasis.combinations, md as never).demands, entities);
   }));
   const byType = $derived(guardedByType.value ?? []);
+  const canExport = $derived(mode !== 'current' && !resultsStore.knownIssues3D.refused && !demandBasis?.withheld && !guardedByType.error);
 
   function fmt(n: number): string {
     if (!Number.isFinite(n)) return '—';
@@ -143,16 +140,24 @@
   }
   const stem = () => `${kind}-${mode}`;
   function csv() {
+    if (!canExport) return;
     const { header, rows } = table();
     void downloadResultText(toCsv(header, rows), `${stem()}.csv`, 'text/csv;charset=utf-8');
   }
   function xlsx() {
+    if (!canExport) return;
     const { header, rows } = table();
     exportToExcel({ filename: `${stem()}.xlsx`, onlyExtras: true, extraSheets: [{ name: t(`tables.mode.${mode}`).slice(0, 31), rows: [header, ...rows] }] });
   }
 </script>
 
-{#each resultsStore.knownIssues3D.messages as message}<p role="alert">{message}</p>{/each}
+{#if __PUBLIC_FEATURES__.proPlatesUnified}
+  {#if resultsStore.knownIssues3D.refused}
+    <div role="alert" data-testid="results-withheld"><NoticeRow kind="withheld" level="blocking" summary={t('notices.kind.withheld')} details={resultsStore.knownIssues3D.messages} open /></div>
+  {/if}
+{:else}
+  <KnownIssuesFold messages={resultsStore.knownIssues3D.messages} />
+{/if}
 <div class="tm-bar" role="tablist" data-testid="table-modes-{kind}"><div class="pk-tabs tm-tabs">
   {#each modes as m (m)}
     <button class:on={mode === m} role="tab" aria-selected={mode === m}
@@ -160,7 +165,8 @@
       onclick={() => (mode = m)} data-testid="tm-{kind}-{m}">{t(`tables.mode.${m}`)}</button>
   {/each}
   </div>
-  {#if mode !== 'current'}
+  {#if hint}<InfoTip text={hint} testid="tm-{kind}-hint" />{/if}
+  {#if canExport}
     <button class="pk-btn tm-csv" onclick={csv} data-testid="tm-csv">CSV</button>
     <button class="pk-btn tm-csv" onclick={xlsx} data-testid="tm-xlsx">Excel</button>
   {/if}
@@ -256,6 +262,8 @@
     </table>
     <p class="tm-cap">{withStations ? t('tables.envelopeHintStations') : t('tables.envelopeHint')}</p>
   </div>
+{:else if mode === 'maxType' && demandBasis?.withheld}
+  <p class="tm-cap" role="alert" data-testid="tm-maxtype-unsolved">{t(demandBasis.withheld)}</p>
 {:else if mode === 'maxType' && guardedByType.error}
   <p class="tm-cap" role="alert" data-testid="tm-maxtype-engine">{guardedByType.error}</p>
 {:else if mode === 'maxType'}
@@ -284,6 +292,7 @@
 <style>
   .tm-bar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 4px 0 6px; }
   .tm-tabs { flex: 0 1 auto; }
+  .tm-tabs button { white-space: nowrap; }
   .tm-tabs button:disabled { opacity: 0.35; cursor: not-allowed; }
   .tm-csv { min-height: 22px; padding: 0.1rem 0.5rem; font-size: 0.62rem; }
   .tm-opts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0 0 6px; font-size: 0.62rem; color: var(--st-text-2); }

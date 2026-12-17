@@ -234,8 +234,8 @@
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
-    background: #16213e;
-    border: 1px solid #0f3460;
+    background: var(--st-surface);
+    border: 1px solid var(--st-hair-strong);
     border-radius: 6px;
     padding: 1rem;
     display: flex;
@@ -248,7 +248,7 @@
   .title {
     font-size: 0.9rem;
     font-weight: 600;
-    color: #4ecdc4;
+    color: var(--st-value);
     margin-bottom: 0.25rem;
   }
 
@@ -257,7 +257,7 @@
     align-items: center;
     gap: 0.5rem;
     font-size: 0.8rem;
-    color: #ccc;
+    color: var(--st-text-2);
   }
 
   .field span {
@@ -267,19 +267,19 @@
   .field input {
     flex: 1;
     padding: 0.3rem 0.4rem;
-    background: #0f3460;
-    border: 1px solid #1a4a7a;
+    background: var(--st-surface-3);
+    border: 1px solid var(--st-hair-strong);
     border-radius: 4px;
-    color: #eee;
+    color: var(--st-text);
     font-size: 0.8rem;
   }
 
   .separator {
     font-size: 0.7rem;
-    color: #4ecdc4;
+    color: var(--st-value);
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    border-top: 1px solid #0f3460;
+    border-top: 1px solid var(--st-hair-strong);
     padding-top: 0.4rem;
     margin-top: 0.1rem;
   }
@@ -300,24 +300,24 @@
   }
 
   .btn-ok {
-    background: #e94560;
-    color: white;
+    background: var(--st-accent-fill);
+    color: var(--st-text-on-accent);
   }
-  .btn-ok:hover { background: #ff6b6b; }
+  .btn-ok:hover { background: var(--st-accent-fill-hover); }
 
   .btn-cancel {
-    background: #2a2a4e;
-    color: #aaa;
+    background: var(--st-surface-3);
+    color: var(--st-text-2);
   }
-  .btn-cancel:hover { background: #3a3a5e; }
+  .btn-cancel:hover { background: color-mix(in srgb, var(--st-text) 10%, var(--st-surface-3)); }
 
   .btn-profile {
     width: 100%;
     padding: 0.35rem;
-    background: #0f3460;
-    border: 1px dashed #1a4a7a;
+    background: var(--st-surface-3);
+    border: 1px dashed var(--st-hair-strong);
     border-radius: 4px;
-    color: #4ecdc4;
+    color: var(--st-value);
     font-size: 0.8rem;
     cursor: pointer;
     transition: all 0.15s;

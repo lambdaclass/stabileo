@@ -27,11 +27,11 @@
   ];
 </script>
 
-<section class="sec sec--ink pricing" data-section="pricing" id="pricing" aria-labelledby="pricing-title">
+<main class="sec sec--ink pricing" data-section="pricing" id="pricing" aria-labelledby="pricing-title">
   <div class="wrap">
-    <Eyebrow n="07" label={t('landing.ebPricing')} />
+    <Eyebrow n="" label={t('landing.ebPricing')} />
 
-    <h2 id="pricing-title" class="display">{t('landing.pricingH')}</h2>
+    <h1 id="pricing-title" class="display">{t('landing.pricingH')}</h1>
     <p class="lead">{t('landing.pricingP')}</p>
 
     <div class="model-table-wrap">
@@ -67,4 +67,4 @@
     <p class="mode-note"><span class="fn">{mark(2)}</span> {t('landing.pricingAiNote')}</p>
     <p class="mode-note">{t('landing.pricingCommunity')}</p>
   </div>
-</section>
+</main>

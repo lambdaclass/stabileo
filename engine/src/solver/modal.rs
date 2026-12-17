@@ -698,7 +698,7 @@ fn with_replacements(
     Ok(found)
 }
 
-fn abs_mat_vec_sparse(a: &crate::linalg::CscMatrix, x: &[f64]) -> Vec<f64> {
+pub(super) fn abs_mat_vec_sparse(a: &crate::linalg::CscMatrix, x: &[f64]) -> Vec<f64> {
     let mut y = vec![0.0; a.n];
     for j in 0..a.n {
         for p in a.col_ptr[j]..a.col_ptr[j + 1] {
@@ -712,7 +712,7 @@ fn abs_mat_vec_sparse(a: &crate::linalg::CscMatrix, x: &[f64]) -> Vec<f64> {
     y
 }
 
-fn abs_mat_vec_dense(a: &[f64], x: &[f64], n: usize) -> Vec<f64> {
+pub(super) fn abs_mat_vec_dense(a: &[f64], x: &[f64], n: usize) -> Vec<f64> {
     (0..n).map(|i| a[i * n..(i + 1) * n].iter().zip(x).map(|(v, x)| v.abs() * x).sum()).collect()
 }
 
@@ -764,14 +764,28 @@ pub struct ModeShape3D {
     pub mass_ratio_z: f64,
 }
 
+/// The modal solves run inside `f` condense the massless coordinates of a sparse model before
+/// the eigen solve, as they did before solving the uncondensed pencil: what that is compared
+/// with.
+#[doc(hidden)]
+pub fn with_condensed_mass_range<T>(f: impl FnOnce() -> T) -> T {
+    super::modal_mass::with_condensed_mass_range(f)
+}
+
+/// How many modal solves of this thread took the uncondensed pencil.
+#[doc(hidden)]
+pub fn uncondensed_solves() -> usize {
+    super::modal_mass::uncondensed_solves()
+}
+
 /// Solve 3D modal analysis.
 pub fn solve_modal_3d(
     input: &SolverInput3D,
     densities: &HashMap<String, f64>,
     num_modes: usize,
 ) -> Result<ModalResult3D, String> {
-    let known_model = crate::known_issues::for_3d(input, crate::known_issues::Analysis::Modal);
-    crate::known_issues::refuse(&known_model)?;
+    let mut structured_diagnostics = crate::known_issues::for_3d(input, crate::known_issues::Analysis::Modal);
+    crate::known_issues::refuse(&structured_diagnostics)?;
     let input = &super::linear::expand_curved_beams_3d(input);
     super::linear::validate_input_3d_for_analysis(input, crate::known_issues::Analysis::Modal)?;
     super::dynamic_validation::validate_mass_3d(input, densities)?;
@@ -824,8 +838,6 @@ pub fn solve_modal_3d(
         &mass_range, &dof_num, cs.as_ref(), its, &[0, 1, 2], &rank,
         || rank.check_rounding(&sasm.k_ff, cs.as_ref().map(|_| k_solve), sasm.support_magnitude.as_ref()),
     )?;
-    let mut structured_diagnostics = known_model;
-    crate::known_issues::attach(&mut structured_diagnostics, crate::known_issues::for_3d(input, crate::known_issues::Analysis::Modal));
     crate::known_issues::attach(&mut structured_diagnostics, crate::known_issues::sparse_conditioning(&sasm.k_ff).into_iter().collect());
     let (result, conditioning) = crate::known_issues::with_sparse_factor_conditioning(k_solve, |observe| {
         mass_range.solve_sparse(k_solve, m_solve, num_modes, observe)

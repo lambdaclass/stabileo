@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   import { caseNameShown } from '../../../lib/axes/case-names';
   /**
    * Write a load: its kind, its values, and what it goes on (`LoadTargetPicker`), added in one undo
@@ -29,13 +30,15 @@
   import LoadSketch, { type SketchInput } from './LoadSketch.svelte';
   import { fmtQ, unitQ } from '../../../lib/store/display-units.svelte';
   import ProShellLoadForm from './ProShellLoadForm.svelte';
+  import { loadCardMode } from '../../../lib/store/load-card-mode.svelte';
+  import type { DetailedKind } from '../../../lib/model/loads/load-kinds';
   import { axesStore } from '../../../lib/axes/axes.svelte';
   import { reframeDraft } from '../../../lib/axes/reframe-draft';
   import { along, axesKey, axisName, modelAxisOf, userVec } from '../../../lib/axes/display';
   import { gravityFactorIn, typedFrame } from '../../../lib/axes/typed-frame';
   import type { ShellRef } from '../../../lib/model/loads/shell-load-tools';
 
-  type Kind = 'nodal' | 'displacement' | 'distributed' | 'point' | 'thermal' | 'strain' | 'prestress' | 'surface' | 'hydro' | 'shellPoint' | 'thermalQuad' | 'selfWeight';
+  type Kind = DetailedKind;
   type Group = 'node' | 'member' | 'slab' | 'general';
   const KINDS: Array<{ id: Kind; group: Group }> = [
     { id: 'nodal', group: 'node' }, { id: 'displacement', group: 'node' },
@@ -45,11 +48,12 @@
     // The self-weight is a rule of the case, kept on the model (`analysis.selfWeight`), not loads.
     { id: 'selfWeight', group: 'general' },
   ];
-  let kind = $state<Kind>('nodal');
+  let asked = loadCardMode.takeKind();
+  let kind = $state<Kind>(asked ?? 'nodal');
   const group = $derived(KINDS.find((k) => k.id === kind)!.group);
   // The self-weight goes on members (and, on the whole model or a group, on their shells too).
   const entity = $derived<TargetEntity>(group === 'node' ? 'nodes' : group === 'member' || group === 'general' ? 'members' : 'quads');
-  let target = $state<PickedSpec>({ by: 'selection' });
+  let target = $state<PickedSpec>({ by: untrack(() => kind) === 'selfWeight' ? 'all' : 'selection' });
   let summary = $state<{ text: string; warn: boolean }>({ text: '', warn: false });
   /** Another kind: the self-weight starts on the whole model, the rest on the selection. */
   function pick(k: Kind) {
@@ -60,6 +64,7 @@
   // Opened on a node from the model's context menu: a node's load, on the selection.
   $effect.pre(() => {
     if (drawState.writeSeq > 0) untrack(() => {
+      if (asked) { asked = null; return; }
       target = { by: 'selection' };
       if (entity !== 'nodes') kind = 'nodal';
     });
@@ -244,6 +249,18 @@
       + (res.skipped ? ` ${tp(res.skipped.key, { list: res.skipped.ids.join(', ') })}` : '');
   }
 
+  const kindHint = $derived.by(() => {
+    if (kind === 'displacement') return t('writeLoad.displacementHint');
+    if (kind === 'distributed' && shape === 'hydrostatic') return t('writeLoad.hydrostaticHint');
+    if (kind === 'point') return t('writeLoad.pointHint');
+    if (kind === 'thermal') return t('writeLoad.thermalHint');
+    if (kind === 'strain') return t('writeLoad.strainHint');
+    if (kind === 'prestress') return t('writeLoad.prestressHint');
+    if (kind === 'selfWeight') return gravityFactorIn(t('writeLoad.swHint'));
+    if (kind === 'thermalQuad') return t('writeLoad.thermalQuadHint');
+    return '';
+  });
+
   const incPreview = $derived.by(() => {
     if (!inclined || kind !== 'nodal') return null;
     const first = [...uiStore.selectedNodes][0];
@@ -256,12 +273,13 @@
 
 <div class="wl" data-testid="write-load-form">
   <!-- What the load is: its case and its kind, a list grouped by what it goes on. -->
+  <button type="button" class="wl-simple" onclick={() => loadCardMode.simple()} data-testid="wl-simple"><span aria-hidden="true">‹</span>{t('quickLoad.simple')}</button>
   <div class="wl-head">
     <div class="fg-r"><span class="fg-l">{t('pro.writeLoadCase')}</span>
       <select class="fg-wide" bind:value={uiStore.activeLoadCaseId} data-testid="write-load-case">
         {#each modelStore.model.loadCases as c (c.id)}<option value={c.id}>{caseNameShown(c)}</option>{/each}
       </select></div>
-    <div class="fg-r"><span class="fg-l">{t('writeLoad.kindShort')}</span>
+    <div class="fg-r"><span class="fg-l">{t('writeLoad.kindShort')}{#if kindHint}<InfoTip text={kindHint} testid="wl-kind-help" />{/if}</span>
       <select class="fg-wide" value={kind} onchange={(e) => pick(e.currentTarget.value as Kind)} aria-label={t('writeLoad.kind')} data-testid="wl-kind">
         {#each ['node', 'member', 'slab', 'general'] as g (g)}
           <optgroup label={t(`writeLoad.group.${g}`)}>
@@ -300,7 +318,6 @@
         {#each ['mx', 'my', 'mz'] as const as k (k)}<QuantityInput nullable showUnit={false} cls="fg-in" bind:value={f[k]} quantity="moment" testid="wl-{k}" ariaLabel={k.toUpperCase()} />{/each}<span class="fg-u">{unitQ('moment')}</span></div>
     {/if}
   {:else if kind === 'displacement'}
-    <p class="wl-hint fg-full">{t('writeLoad.displacementHint')}</p>
     <div class="fg-r fg-head"><span></span><span>X</span><span>Y</span><span>Z</span></div>
     <div class="fg-r"><span class="fg-l">d</span>
       {#each ['dx', 'dy', 'dz'] as const as k (k)}<QuantityInput nullable showUnit={false} cls="fg-in" bind:value={u[k]} quantity="displacement" testid="wl-{k}" ariaLabel={k} />{/each}<span class="fg-u">{unitQ('displacement')}</span></div>
@@ -327,9 +344,8 @@
           <QuantityInput nullable showUnit={false} cls="fg-in" bind:value={q[j]} quantity="distributedLoad" placeholder={t('writeLoad.sameAsI')} testid="wl-q{c}j" />
           <span class="fg-u fg-u2">{unitQ('distributedLoad')}</span></div>
       {/each}
-      <div class="fg-r"><span class="fg-l">a</span><QuantityInput nullable showUnit={false} cls="fg-in" bind:value={qa} quantity="length" placeholder="0" testid="wl-a" /><span class="fg-u">{unitQ('length')}</span></div>
+      <div class="fg-r"><span class="fg-l">a<InfoTip text={t('writeLoad.abHint')} /></span><QuantityInput nullable showUnit={false} cls="fg-in" bind:value={qa} quantity="length" placeholder="0" testid="wl-a" /><span class="fg-u">{unitQ('length')}</span></div>
       <div class="fg-r"><span class="fg-l">b</span><QuantityInput nullable showUnit={false} cls="fg-in" bind:value={qb} quantity="length" placeholder="L" testid="wl-b" /><span class="fg-u">{unitQ('length')}</span></div>
-      <p class="wl-hint fg-full">{t('writeLoad.abHint')}</p>
     {:else if shape === 'triangle'}
       <div class="fg-r"><span class="fg-l">{t('writeLoad.peak')}</span><QuantityInput nullable showUnit={false} cls="fg-in" bind:value={peak} quantity="distributedLoad" testid="wl-peak" /><span class="fg-u">{unitQ('distributedLoad')}</span></div>
       <div class="fg-r"><span class="fg-l">{t('writeLoad.along')}</span><select class="fg-in" bind:value={peakComp} data-testid="wl-peak-comp">{#each ['x', 'y', 'z'] as c (c)}<option value={c}>{frame === 'local' ? c : c.toUpperCase()}</option>{/each}</select></div>
@@ -339,7 +355,6 @@
       <div class="fg-r"><span class="fg-l">w₂</span><QuantityInput nullable showUnit={false} cls="fg-in" bind:value={w2} quantity="distributedLoad" testid="wl-w2" /><span class="fg-u">{unitQ('distributedLoad')}</span></div>
       <div class="fg-r"><span class="fg-l">{t('writeLoad.alongAxis')}</span><select class="fg-in" bind:value={hydroAxis} data-testid="wl-hydro-axis"><option value="X">X</option><option value="Y">Y</option><option value="Z">Z</option></select></div>
       <div class="fg-r"><span class="fg-l">{t('writeLoad.acting')}</span><select class="fg-in" bind:value={hydroComp} data-testid="wl-hydro-comp">{#each ['x', 'y', 'z'] as c (c)}<option value={c}>{frame === 'local' ? c : c.toUpperCase()}</option>{/each}</select></div>
-      <p class="wl-hint fg-full">{t('writeLoad.hydrostaticHint')}</p>
     {/if}
   {:else if kind === 'point'}
     <div class="fg-r"><span class="fg-l">{t('loads.frame')}</span>
@@ -353,12 +368,10 @@
       {#each ['px', 'py', 'pz'] as const as k (k)}<QuantityInput nullable showUnit={false} cls="fg-in" bind:value={p[k]} quantity="force" testid="wl-{k}" ariaLabel={k} />{/each}<span class="fg-u">{unitQ('force')}</span></div>
     <div class="fg-r"><span class="fg-l">M</span>
       {#each ['mx', 'my', 'mz'] as const as k (k)}<QuantityInput nullable showUnit={false} cls="fg-in" bind:value={p[k]} quantity="moment" testid="wl-p{k}" ariaLabel={k} />{/each}<span class="fg-u">{unitQ('moment')}</span></div>
-    <p class="wl-hint fg-full">{t('writeLoad.pointHint')}</p>
   {:else if kind === 'thermal'}
     <div class="fg-r"><span class="fg-l">ΔT</span><QuantityInput nullable showUnit={false} cls="fg-in" bind:value={th.dt} quantity="temperatureDelta" testid="wl-dt" /><span class="fg-u">{unitQ('temperatureDelta')}</span></div>
     <div class="fg-r"><span class="fg-l">ΔTgz</span><QuantityInput nullable showUnit={false} cls="fg-in" bind:value={th.gz} quantity="temperatureDelta" testid="wl-gz" /><span class="fg-u">{unitQ('temperatureDelta')}</span></div>
     <div class="fg-r"><span class="fg-l">ΔTgy</span><QuantityInput nullable showUnit={false} cls="fg-in" bind:value={th.gy} quantity="temperatureDelta" testid="wl-gy" /><span class="fg-u">{unitQ('temperatureDelta')}</span></div>
-    <p class="wl-hint fg-full">{t('writeLoad.thermalHint')}</p>
   {:else if kind === 'strain'}
     <div class="fg-r"><span class="fg-l">{t('writeLoad.as')}</span>
       <span class="fg-wide">
@@ -368,7 +381,6 @@
     <div class="fg-r"><span class="fg-l">{strainBy === 'unit' ? 'ε₀' : 'ΔL'}</span>
       {#if strainBy === 'unit'}<input type="text" inputmode="decimal" bind:value={strainPerMil} class="fg-in" data-testid="wl-strain" /><span class="fg-u">‰</span>
       {:else}<QuantityInput nullable showUnit={false} cls="fg-in" bind:value={strainDL} quantity="displacement" testid="wl-strain-dl" /><span class="fg-u">{unitQ('displacement')}</span>{/if}</div>
-    <p class="wl-hint fg-full">{t('writeLoad.strainHint')}</p>
   {:else if kind === 'prestress'}
     <div class="fg-r"><span class="fg-l">P</span><QuantityInput nullable showUnit={false} cls="fg-in" bind:value={ps.force} quantity="force" testid="wl-ps-force" /><span class="fg-u">{unitQ('force')}</span></div>
     <div class="fg-r fg-head"><span></span><span>I</span><span>{t('writeLoad.middle')}</span><span>J</span></div>
@@ -377,17 +389,14 @@
       <QuantityInput nullable showUnit={false} cls="fg-in" bind:value={ps.eM} quantity="length" placeholder={t('writeLoad.eMidDefault')} testid="wl-ps-em" ariaLabel={`e ${t('writeLoad.middle')}`} />
       <QuantityInput nullable showUnit={false} cls="fg-in" bind:value={ps.eJ} quantity="length" placeholder="0" testid="wl-ps-ej" ariaLabel="e J" />
       <span class="fg-u">{unitQ('length')}</span></div>
-    <p class="wl-hint fg-full">{t('writeLoad.prestressHint')}</p>
   {:else if kind === 'selfWeight'}
     <div class="fg-r"><span class="fg-l">{t('selfWeight.direction')}</span><select class="fg-in" bind:value={swDir} data-testid="wl-sw-dir"><option value="X">X</option><option value="Y">Y</option><option value="Z">Z</option></select></div>
     <div class="fg-r"><span class="fg-l">{t('selfWeight.factor')}</span><input type="text" inputmode="decimal" bind:value={swFactor} class="fg-in" data-testid="wl-sw-factor" /></div>
-    <p class="wl-hint fg-full">{gravityFactorIn(t('writeLoad.swHint'))}</p>
   {:else if kind === 'surface' || kind === 'hydro' || kind === 'shellPoint'}
     {#key kind}<ProShellLoadForm {kind} bind:this={shellForm} bind:sketch={shellSketch} />{/key}
   {:else}
     <div class="fg-r"><span class="fg-l">ΔT</span><QuantityInput nullable showUnit={false} cls="fg-in" bind:value={tq.dt} quantity="temperatureDelta" testid="wl-tq-dt" /><span class="fg-u">{unitQ('temperatureDelta')}</span></div>
     <div class="fg-r"><span class="fg-l">ΔTg</span><QuantityInput nullable showUnit={false} cls="fg-in" bind:value={tq.g} quantity="temperatureDelta" testid="wl-tq-g" /><span class="fg-u">{unitQ('temperatureDelta')}</span></div>
-    <p class="wl-hint fg-full">{t('writeLoad.thermalQuadHint')}</p>
   {/if}
   </div>
   <LoadSketch v={sketch} />
@@ -412,9 +421,16 @@
   .wl-done { margin: 0; font-size: 0.66rem; color: var(--st-ok); }
   /* The same button and count as the Add support card. */
   .wl-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-  .wl-add { flex: none; padding: 0.3rem 0.8rem; border: 1px solid var(--st-accent); border-radius: var(--st-radius); background: var(--st-accent); color: #fff; font: inherit; font-size: 0.72rem; cursor: pointer; }
+  .wl-add { flex: none; padding: 0.3rem 0.8rem; border: 1px solid var(--st-accent-fill); border-radius: var(--st-radius); background: var(--st-accent-fill); color: var(--st-text-on-accent); font: inherit; font-size: 0.72rem; cursor: pointer; }
   .wl-count { font-size: 0.66rem; color: var(--st-text-2); }
   .wl-count.warn { color: var(--st-warn); }
+  .wl-simple {
+    align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; min-height: 26px; padding: 0 9px 0 6px;
+    border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); background: var(--st-surface-2); color: var(--st-text-2);
+    font: inherit; font-size: 0.7rem; cursor: pointer;
+  }
+  .wl-simple:hover { color: var(--st-text); border-color: var(--st-accent); }
+  @media (pointer: coarse) { .wl-simple { min-height: 44px; padding-right: 14px; } }
   /* The sketch stays beside the fields and gives way first (down to 150 px) when the panel is narrow. */
   /*
    * The fields under the case and the kind, set in from them; the sketch always to their right,

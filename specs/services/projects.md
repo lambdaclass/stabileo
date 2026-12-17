@@ -2,7 +2,7 @@
 
 ## Description
 
-Cloud copies of the projects users already save to disk: the same `.ded` document, stored gzipped per account, so a project opens from any computer with the account. The app (`lib/store/cloud-projects.svelte.ts`) gzips and base64-encodes the document; the backend checks it and stores the gzip. The backend never reads a project's structure, and the admin site sees metadata only.
+Cloud copies of the projects users already save to disk: the same `.ded` document, stored gzipped per account, so a project opens from any computer with the account. The app (`lib/store/cloud-projects.svelte.ts`) gzips and base64-encodes the document; the backend checks it and stores the gzip. The backend never reads a project's structure, and the admin site sees metadata only, except a project whose owner allows research, which an admin can download.
 
 ## Features
 
@@ -35,7 +35,8 @@ Admin: `/api/v1/admin/projects`, behind `StabileoAuth.Plugs.Authenticate, app: "
 
 | Method | Path | Permission | Success | Errors |
 |--------|------|------------|---------|--------|
-| `GET` | `/` | admin | `200 {data, meta}`: metadata, `owner`, `research_consent`; never `content` | 401 |
+| `GET` | `/` | admin | `200 {data, meta}`: metadata, `owner`, `research_consent`; never `content`. `research=true` keeps the projects whose owner's latest research decision is a yes | 401 |
+| `GET` | `/:id/content` | admin | `200 {data}` with `content`, only while the owner's latest research decision is a yes; recorded as `project.research_download` | 401, 403 `research_not_allowed`, 404 |
 
 - List params: `limit`/`offset`, `sort_by` (`updated_at` default desc, `inserted_at`, `name`, `content_bytes`), `search` (name; for admins also owner email), admin filters `account_id` and `app_mode`
 - Another account's project is a 404, never a 403, so ids do not leak
@@ -43,7 +44,7 @@ Admin: `/api/v1/admin/projects`, behind `StabileoAuth.Plugs.Authenticate, app: "
 
 ## Permissions
 
-None beyond ownership: a project belongs to the account that saved it. Admins list metadata through the admin router.
+None beyond ownership: a project belongs to the account that saved it. Admins list metadata through the admin router, and read a project's content only when its owner allows research with it.
 
 ## Concurrency Invariants and Idempotency
 

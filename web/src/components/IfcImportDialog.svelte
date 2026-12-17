@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { ask } from '../lib/store/ask.svelte';
   import { modelStore, uiStore, resultsStore } from '../lib/store';
   import type { IfcFootingRead, IfcStairRead, IfcMember, IfcMappingResult, IfcStorey, IfcSurface } from '../lib/ifc/ifc-mapper';
   import { t, tp } from '../lib/i18n';
@@ -114,10 +115,10 @@
   const hasModel = $derived(modelStore.nodes.size > 0 || modelStore.elements.size > 0);
 
   /** Replace the open model with the file, as one undo step. */
-  function handleImport() {
+  async function handleImport() {
     if (!building) return;
     // The import replaces the open model: it is asked, not done.
-    if (hasModel && !confirm(t('ifc.replaceConfirm'))) return;
+    if (hasModel && !(await ask(t('ifc.replaceConfirm')))) return;
     const b = replaceWithIfcBuilding({ members, surfaces, storeys, footings: ifcFootings, stairs: ifcStairs }, options(), fileName.replace(/\.ifc$/i, '') || undefined);
     if (!b) return;
     building = b;
@@ -527,7 +528,7 @@
 
   .ifc-btn-import {
     padding: 6px 16px;
-    background: var(--st-accent);
+    background: var(--st-accent-fill);
     border: none;
     border-radius: var(--st-radius);
     color: var(--st-text-on-accent);
@@ -536,6 +537,6 @@
     font-weight: 600;
   }
 
-  .ifc-btn-import:hover { background: var(--st-accent-hover); }
+  .ifc-btn-import:hover { background: var(--st-accent-fill-hover); }
   .ifc-btn-import:disabled { opacity: 0.4; cursor: not-allowed; }
 </style>

@@ -1,6 +1,6 @@
 <script lang="ts">
+  import { portal } from '../../../lib/utils/portal';
   import { userComponent, axisName } from '../../../lib/axes/display';
-  import Hint from '../Hint.svelte';
   /**
    * Converting part of a template into members (`model/underlay-convert.ts`): the layers that hold
    * members and columns, the sections they take, the tolerance; then the plan, what it adds, what
@@ -44,7 +44,7 @@
 
 <svelte:window onkeydown={(e) => { if (e.key === 'Escape') onclose(); }} />
 
-<div class="cv-overlay" onclick={onclose} role="presentation">
+<div class="cv-overlay" use:portal onclick={onclose} role="presentation">
   <div class="cv" onclick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" tabindex="-1" aria-label={t('convert.title')} data-testid="underlay-convert-dialog">
     <h3>{tp('convert.titleOf', { name: u.name })}</h3>
     <p class="cv-hint">{tp('convert.where', { level: levels.find((l) => l.id === u.levelId)?.name ?? `${axisName(2).toLowerCase()} = ${userComponent(2, u.z, 'vector')}`, below: below?.name ?? t('convert.noLevelBelow') })}</p>
@@ -81,7 +81,7 @@
     {#if Object.keys(plan.skipped).length || u.leftOut}
       <p class="cv-hint">{tp('convert.notConverted', { list: Object.entries({ ...(u.leftOut ?? {}), ...plan.skipped }).map(([k, n]) => `${k} ${n}`).join(', ') })}</p>
     {/if}
-    <Hint text={t('convert.labelsNote')} />
+    <p class="cv-hint">{t('convert.labelsNote')}</p>
     {#if result}<p class="cv-msg" data-testid="convert-result">{result}</p>{/if}
     <div class="cv-actions">
       <button class="cv-btn" onclick={onclose}>{t('plates.close')}</button>
@@ -106,6 +106,6 @@
   .cv-msg { margin: 0; color: var(--st-text); }
   .cv-actions { display: flex; justify-content: flex-end; gap: 8px; }
   .cv-btn { padding: 4px 12px; background: var(--st-surface-3); color: var(--st-text-2); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); font: inherit; cursor: pointer; }
-  .cv-btn.primary { background: var(--st-accent); border-color: var(--st-accent); color: #fff; }
+  .cv-btn.primary { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .cv-btn:disabled { opacity: 0.5; cursor: default; }
 </style>

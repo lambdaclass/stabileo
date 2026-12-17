@@ -1,8 +1,10 @@
 <script lang="ts">
-  import Hint from '../Hint.svelte';
+  import InfoTip from '../../InfoTip.svelte';
   import { t, tp } from '../../../lib/i18n';
   import { applyPendingUpdate, federation, linkIfc, prepareUpdate, relinkReference, referenceAvailable, removeLink, setLinkVisible, type Discipline, type LinkedModel } from '../../../lib/store/federation.svelte';
 
+  /** Inside the storeys' templates, as one more way to lay a template, it drops its own card. */
+  let { embedded = false }: { embedded?: boolean } = $props();
   const DISCIPLINES: Discipline[] = ['architecture', 'structure', 'services', 'other'];
   const links = $derived(federation().links);
   let discipline = $state<Discipline>('architecture');
@@ -58,9 +60,8 @@
   }
 </script>
 
-<section class="pk-card" data-testid="linked-models-card">
-  <h4 class="pk-heading">{t('linked.title')}</h4>
-  <Hint text={t('linked.hint')} />
+<section class:pk-card={!embedded} class:lm-sub={embedded} data-testid="linked-models-card">
+  {#if embedded}<h5 class="lm-h">{t('linked.title')}<InfoTip text={t('linked.hint')} /></h5>{:else}<h4 class="pk-heading">{t('linked.title')}<InfoTip text={t('linked.hint')} /></h4>{/if}
   <div class="pk-row">
     <select bind:value={discipline} aria-label={t('fed.ui.discipline')} data-testid="linked-discipline">
       {#each DISCIPLINES as d (d)}<option value={d}>{t(`fed.disc.${d}`)}</option>{/each}
@@ -93,6 +94,8 @@
 </section>
 
 <style>
+  .lm-sub { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--st-hair); }
+  .lm-h, :global(.ul-h) { margin: 0 0 4px; font-size: 0.66rem; font-weight: 600; color: var(--st-text-2); text-transform: uppercase; letter-spacing: 0.04em; }
   .lm-file { position: relative; overflow: hidden; }
   .lm-file input, .lm-relink input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
   .lm-relink { position: relative; text-decoration: underline; cursor: pointer; margin-left: 4px; }

@@ -153,3 +153,25 @@ it('#2292 the named single quad distinguishes exact cancellation from a unit res
 it('#2297 the reported seven factors preserve the unit case response', async () => {
   await checkNamedQuadCancellation(issue2297Factors, [...issue2297Factors, -1]);
 });
+
+it('known wrong result: #2670 every dispatched case needs a result even when no combination references it', async () => {
+  const [first] = singleQuad();
+  const standalone = { ...first!, id: 999, name: 'Listed standalone' };
+  const cases = [first!, standalone];
+  modelStore.addNodalLoad3D([...modelStore.model.nodes.keys()][0]!, 0, 0, -1, 0, 0, 0, standalone.id);
+  const combinations = [{ id: 1, name: 'First', factors: [{ caseId: first!.id, factor: 1 }] }];
+  const run = () => solveCombinations3DParallel(modelStore.model, cases, combinations);
+  const complete = await run();
+  if (!complete || typeof complete === 'string') throw new Error(String(complete));
+  expect([...complete.perCase.keys()]).toEqual(cases.map(c => c.id));
+  const worker = vi.mocked(pool.solveParallel);
+  const solveAll = worker.getMockImplementation()!;
+  worker.mockImplementationOnce(async inputs => {
+    const results = await solveAll(inputs);
+    expect(results.delete(standalone.id)).toBe(true);
+    return results;
+  });
+  const incomplete = await run();
+  expect(typeof incomplete).toBe('string');
+  expect(incomplete).toContain(standalone.name);
+});

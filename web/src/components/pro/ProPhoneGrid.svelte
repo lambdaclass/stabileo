@@ -10,36 +10,20 @@
    * decide what this shows, which is why the state is in neither component.
    */
   import { t } from '../../lib/i18n';
-  import { uiStore } from '../../lib/store';
+  import { resultsStore, uiStore } from '../../lib/store';
   import Icon from '../ribbon/Icon.svelte';
   import type { PhoneShell } from '../../lib/pro/phone-shell.svelte';
+  import { proPhoneStage } from '../../lib/pro/phone-stage.svelte';
 
   const { shell }: { shell: PhoneShell } = $props();
+  /** Model leads to Analyse, where Solve and its settings are, and Analyse back to Model: the step a phone takes most. */
+  const next = $derived(shell.stage?.id === 'model' ? 'analyse' : shell.stage?.id === 'analyse' ? 'model' : null);
+  const nextLabel = $derived(next ? t(shell.stages.find((s) => s.id === next)?.labelKey ?? '') : '');
 </script>
 
     {#if uiStore.isMobile}
         {#if shell.gridOpen}
         <div class="pm-groups" data-stage={shell.stage?.id} data-testid="pm-grid">
-          <!--
-          Project first, on its own, above the stage's groups. Reached from the
-          same pill as everything else the panel can show, because from the
-          reader's side it is one question — what am I looking at.
-        -->
-        <section class="pm-group">
-          <h4 class="pm-group-title">{t('proProject.documentSection')}</h4>
-          <div class="pm-grid">
-            <button
-              class="pm-cell"
-              class:active={shell.onProject}
-              data-testid="pm-cmd-project"
-              onclick={() => shell.openProject()}
-              title={t('ribbon.project')}
-            >
-              <span class="pm-cell-icon"><Icon name="project" size={20} /></span>
-              <span class="pm-cell-label">{t('ribbon.project')}</span>
-            </button>
-          </div>
-        </section>
         {#each shell.groups as g (g.id)}
             <section class="pm-group">
                 <h4 class="pm-group-title">{t(g.labelKey)}</h4>
@@ -48,7 +32,7 @@
                     {@const on = !c.enabled || c.enabled()}
                     <button
                         class="pm-cell"
-                        class:active={shell.isActive(c)}
+                        class:active={!!c.diagram && shell.isActive(c)}
                         disabled={!on}
                         data-testid="pm-cmd-{c.id}"
                         onclick={() => shell.run(c)}
@@ -66,17 +50,58 @@
                         <span class="pm-cell-icon">
                           <Icon name={c.icon ?? 'data'} size={20} rotate={c.rotate ?? 0} />
                         </span>
-                        <span class="pm-cell-label" class:symbol={!!c.label}>{c.label ?? t(c.labelKey)}</span>
+                        <span class="pm-cell-label" class:symbol={!!c.label}>{c.label ?? t(c.shortKey ?? c.labelKey)}</span>
                     </button>
                   {/each}
+                  {#if g.id === 'diagrams'}
+                    <button
+                      class="pm-cell"
+                      class:active={uiStore.mobileResultsPanelOpen}
+                      disabled={!resultsStore.results && !resultsStore.results3D}
+                      aria-pressed={uiStore.mobileResultsPanelOpen}
+                      data-testid="pmt-results"
+                      onclick={() => (uiStore.mobileResultsPanelOpen = !uiStore.mobileResultsPanelOpen)}
+                      title={t('mobile.results')}
+                    >
+                      <span class="pm-cell-icon"><Icon name="deformed" size={20} /></span>
+                      <span class="pm-cell-label">{t('mobile.results')}</span>
+                    </button>
+                  {/if}
                 </div>
             </section>
           {/each}
+          {#if next}
+            <button class="pm-next" class:forward={next === 'analyse'} onclick={() => proPhoneStage.show(next)} data-testid="pm-next-stage" data-next={next}>
+              {#if next === 'model'}<span aria-hidden="true">←</span>{/if}
+              <span>{nextLabel}</span>
+              {#if next === 'analyse'}<span aria-hidden="true">→</span>{/if}
+            </button>
+          {/if}
         </div>
         {/if}
     {/if}
 
 <style>
+  .pm-next {
+    position: sticky;
+    bottom: 8px;
+    align-self: flex-end;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1px solid var(--st-hair-strong);
+    border-radius: 22px;
+    background: var(--st-surface-3);
+    color: var(--st-text);
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.6);
+    cursor: pointer;
+  }
+  .pm-next.forward { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .pm-groups {
     display: flex;
     flex-direction: column;

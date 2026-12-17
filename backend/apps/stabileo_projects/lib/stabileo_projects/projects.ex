@@ -114,6 +114,19 @@ defmodule StabileoProjects.Projects do
 
   def decoded_content(%Project{content: gzip}), do: Content.encode(gzip)
 
+  @doc "A project's content for research: only while its owner's latest research decision is a yes."
+  def research_content(id) do
+    with {:ok, uuid} <- Ecto.UUID.cast(id),
+         %Project{is_active: true} = project <- Repo.get(Project, uuid),
+         true <-
+           MapSet.member?(Consents.research_granted([project.account_id]), project.account_id) do
+      {:ok, project}
+    else
+      false -> {:error, :research_not_allowed}
+      _ -> {:error, :not_found}
+    end
+  end
+
   def admin_list(params) do
     query =
       from(p in Project,
@@ -124,6 +137,7 @@ defmodule StabileoProjects.Projects do
       |> admin_filter(:account_id, params["account_id"])
       |> admin_filter(:app_mode, params["app_mode"])
       |> admin_filter(:search, params["search"])
+      |> admin_filter(:research, params["research"])
 
     {rows, meta} = Listing.paginate(query, params, @sortable, :updated_at, default_dir: :desc)
 
@@ -209,6 +223,11 @@ defmodule StabileoProjects.Projects do
   end
 
   defp admin_filter(query, :app_mode, value), do: where(query, [p], p.app_mode == ^value)
+
+  defp admin_filter(query, :research, "true"),
+    do: where(query, [p], p.account_id in subquery(Consents.research_granted_query()))
+
+  defp admin_filter(query, :research, _value), do: query
 
   defp admin_filter(query, :search, value) do
     pattern = like(value)

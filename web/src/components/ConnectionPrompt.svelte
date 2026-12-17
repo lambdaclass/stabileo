@@ -97,9 +97,9 @@
   }
   .cp-btn:hover { color: var(--st-text); background: var(--st-surface-3); }
   .cp-accept {
-    background: var(--st-accent);
-    border-color: var(--st-accent);
-    color: white;
+    background: var(--st-accent-fill);
+    border-color: var(--st-accent-fill);
+    color: var(--st-text-on-accent);
   }
-  .cp-accept:hover { background: var(--st-accent); color: white; filter: brightness(1.08); }
+  .cp-accept:hover { background: var(--st-accent-fill-hover); color: var(--st-text-on-accent); }
 </style>

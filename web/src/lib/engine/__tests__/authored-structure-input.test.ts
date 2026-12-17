@@ -272,7 +272,7 @@ it('preserves explicit self-weight and a one-DOF rigid link', async () => {
 
 it('solves a separated eccentric connection in plane', async () => {
   const model = modelStore.model;
-  model.loads[0] = { type: 'nodal', data: { id: 1, nodeId: tip, fx: 0, fz: -1, my: 0, caseId: 1 } };
+  model.loads = [{ type: 'nodal', data: { id: 1, nodeId: tip, fx: 0, fz: -1, my: 0, caseId: 1 } }, ...model.loads.slice(1)];
   model.constraints = [{ type: 'equalDOF', masterNode: root, slaveNode: tip, dofs: [4] }];
   const control = validateAndSolve2D(model);
   const advancedControl = solvePDelta(buildSolverInput2D(model)!);
@@ -364,7 +364,7 @@ it('refuses a misspelled member hinge before applying release defaults', async (
 
 it('preserves a named member and a supported legacy hinge through restore and fixture replay', () => {
   const model = modelStore.model;
-  model.loads[0] = { type: 'nodal', data: { id: 1, nodeId: tip, fx: 0, fz: -1, my: 0, caseId: 1 } };
+  model.loads = [{ type: 'nodal', data: { id: 1, nodeId: tip, fx: 0, fz: -1, my: 0, caseId: 1 } }, ...model.loads.slice(1)];
   const element = model.elements.get(member)!;
   element.name = 'Cantilever';
   element.releaseJ = { ...element.releaseJ, mz: true };
@@ -488,7 +488,7 @@ it('projects the reduced MPC equation in every plane analysis path', async () =>
 it('reduces MPC terms after rotating a YZ plane', async () => {
   const model = modelStore.model;
   Object.assign(model.nodes.get(tip)!, { x: 0, y: 2 });
-  model.loads[0] = { type: 'nodal3d', data: { id: 1, nodeId: tip, fx: 0, fy: 1, fz: 0, mx: 0, my: 0, mz: 0, caseId: 1 } };
+  model.loads = [{ type: 'nodal3d', data: { id: 1, nodeId: tip, fx: 0, fy: 1, fz: 0, mx: 0, my: 0, mz: 0, caseId: 1 } }, ...model.loads.slice(1)];
   const axial = { nodeId: tip, dof: 1, coefficient: 1 };
   const normal = { nodeId: tip, dof: 0, coefficient: 1 };
   model.constraints = [{ type: 'linearMPC', terms: [axial] }];
@@ -504,7 +504,7 @@ it('refuses an unknown combination method key before combining opposing cases', 
   const model = modelStore.model;
   const cases = [loadCase, { ...loadCase, id: 2, name: 'Opposing case' }];
   model.loadCases = cases;
-  model.loads.push({ type: 'nodal', data: { id: 2, nodeId: tip, fx: -1, fz: 0, my: 0, caseId: 2 } });
+  model.loads = model.loads.concat({ type: 'nodal', data: { id: 2, nodeId: tip, fx: -1, fz: 0, my: 0, caseId: 2 } });
   const factors = [{ caseId: 1, factor: 1 }, { caseId: 2, factor: 1 }];
   const correct = { ...combo, method: 'srss' as const, factors };
   const linear = solveCombinations3D(model, cases, [{ ...combo, factors }]);
@@ -643,7 +643,7 @@ it.each(['xz', 'yz'] as const)('solves an unscalable singleton MPC in %s', async
   const model = modelStore.model;
   if (plane === 'yz') {
     Object.assign(model.nodes.get(tip)!, { x: 0, y: 2 });
-    model.loads[0] = { type: 'nodal3d', data: { id: 1, nodeId: tip, fx: 0, fy: 1, fz: 0, mx: 0, my: 0, mz: 0, caseId: 1 } };
+    model.loads = [{ type: 'nodal3d', data: { id: 1, nodeId: tip, fx: 0, fy: 1, fz: 0, mx: 0, my: 0, mz: 0, caseId: 1 } }, ...model.loads.slice(1)];
   }
   const axial = { nodeId: tip, dof: plane === 'yz' ? 1 : 0, coefficient: 1 };
   model.constraints = [{ type: 'linearMPC', terms: [axial] }];

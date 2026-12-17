@@ -17,19 +17,18 @@ export const WHATS_NEW_STORAGE_KEY = 'stabileo-whats-new-seen';
 
 const NOTES_BASE = 'https://github.com/lambdaclass/stabileo/blob/main/docs/releases';
 
-const NOTES_LOCALES = ['es', 'pt', 'de', 'fr', 'tr'];
-NOTES_LOCALES.push('hu');
-NOTES_LOCALES.push('zh');
-
 /** The release notes in the reader's language (English for any locale without a translation). */
 export function releaseNotesUrl(locale: string, version: string = RESULTS_CHANGED_IN): string {
-  const [major, minor] = version.split('.').map(Number);
-  const locales = major > 0 || minor >= 6 ? NOTES_LOCALES : ['es', 'pt'];
-  const suffix = locales.includes(locale) ? `.${locale}` : '';
-  return `${NOTES_BASE}/v${version}${suffix}.md`;
+  const file = `v${version}.${locale}.md`;
+  const published = Object.keys(import.meta.glob('../../../../docs/releases/v*.md'));
+  const translated = published.includes('../../../../docs/releases/' + file);
+  return `${NOTES_BASE}/${translated ? file : 'v' + version + '.md'}`;
 }
 
 type Storage = Pick<globalThis.Storage, 'getItem' | 'setItem'>;
+
+/** What the public site writes: none of it says that a model was ever solved here. */
+const SITE_KEYS = /^stabileo-(lang|lang-manual|lang-variant|theme|install-id|install-id-at|oauth-result)$/;
 
 function storage(): Storage | null {
   try {
@@ -54,5 +53,19 @@ export function dismissWhatsNew(store: Storage | null = storage()): void {
     store?.setItem(WHATS_NEW_STORAGE_KEY, RESULTS_CHANGED_IN);
   } catch {
     /* private mode: nothing to remember it in */
+  }
+}
+
+/** Nothing of the editor is stored yet, so there is no earlier result that could have changed. */
+export function isFirstVisit(store: Pick<globalThis.Storage, 'length' | 'key'> | null = storage() as globalThis.Storage | null): boolean {
+  if (!store) return false;
+  try {
+    for (let i = 0; i < store.length; i++) {
+      const key = store.key(i)!;
+      if (/^(stabileo|dedaliano|liveCalc)/.test(key) && !SITE_KEYS.test(key)) return false;
+    }
+    return true;
+  } catch {
+    return false;
   }
 }

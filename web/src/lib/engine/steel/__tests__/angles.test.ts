@@ -47,11 +47,11 @@ describe('single angles', () => {
     expect(v.tension!.phiPn).toBeCloseTo(Math.min(0.9 * 235 * 12.3e-4 * 1000, 0.75 * 370 * 10e-4 * 0.8 * 1000), 6);
   });
 
-  it('in flexure: refused by name (F.10 is not implemented)', () => {
+  it('in flexure: an equal-leg angle about a geometric axis by F.10.2(3.a)', () => {
     const v = checkDeclaredSteelMember(1, manualSteelDemand({ ...push(0), MuStrong: 1 }), L80(), mat, { L: 2, Lb: 2 })!;
-    expect(v.flexureZ.notEvaluatedMessage!.key).toBe('c301.refuse.f10');
-    // held, not failed: a refused check is never a pass and proves no failure (`cirsoc301-verdict.ts`).
-    expect(v.overallStatus).toBe('held');
+    expect(v.flexureZ.notEvaluatedMessage).toBeUndefined();
+    expect(v.flexureZ.clause).toBe('F.10');
+    expect(v.flexureZ.phiMn).toBeGreaterThan(1);
   });
 });
 

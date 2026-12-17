@@ -9,6 +9,7 @@
   import { profileToSectionFull } from '../../lib/data/steel-profiles';
   import type { SectionProperties } from '../../lib/data/section-shapes';
   import { solverProperties } from '../../lib/section/state';
+  import { AMORPHOUS_FIELDS } from '../../lib/section/section-choice';
   import { toQ, unitQ } from '../../lib/store/display-units.svelte';
   import UnitInput from '../UnitInput.svelte';
 
@@ -74,7 +75,7 @@
 
   function deleteSection(id: number) {
     const ok = modelStore.removeSection(id);
-    if (!ok) alert(t('table.cannotDeleteSection'));
+    if (!ok) uiStore.toast(t('table.cannotDeleteSection'), 'error');
   }
 
   // Apply a standard profile to an EXISTING section (update in place) -- via SectionChanger
@@ -178,15 +179,7 @@
       iy: data.iy,
       iz: data.iz,
       j: data.j,
-      shape: undefined,
-      b: undefined,
-      h: undefined,
-      tw: undefined,
-      tf: undefined,
-      t: undefined,
-      // No longer a catalogue profile either: leaving the family behind would
-      // keep the pairing note warning about a section this one is not.
-      profileFamily: undefined,
+      ...AMORPHOUS_FIELDS,
     });
     resultsStore.clear();
     showSectionChanger = false;
@@ -424,7 +417,7 @@
 
   .row-action-btn:hover {
     background: var(--st-surface-3);
-    color: white;
+    color: var(--st-text);
   }
 
   .del {
@@ -440,7 +433,7 @@
   }
 
   tr:hover {
-    background: rgba(127, 212, 204, 0.05);
+    background: color-mix(in srgb, var(--st-value) 5%, transparent);
   }
 
   .table-footer {
@@ -462,7 +455,7 @@
 
   .add-btn:hover {
     background: var(--st-surface-3);
-    color: white;
+    color: var(--st-text);
   }
 
   .ro-val {

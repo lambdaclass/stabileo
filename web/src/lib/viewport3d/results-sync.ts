@@ -6,39 +6,45 @@
 //   - DIAGRAM_3D_TYPES (constant)
 //   - syncDeformed(), syncDiagrams3D(), syncColorMap3D(), syncVerificationLabels(), syncReactions(), syncConstraintForces(), syncLabels3D()
 
+import { hiddenPlateMeshNodes } from './shell-members';
+import { BUILDING_DETAIL, dimBuildingDetail } from '../three/slab-detail';
 import * as THREE from 'three';
+import { batchSources } from '../three/shell-batch';
 import { canvasUnitSystem } from '../canvas/canvas-units';
 import { fixedQuantity, displacementText } from '../utils/unit-format';
 import { modelStore, uiStore, resultsStore } from '../store';
-import { tp } from '../i18n';
+import { t, tp } from '../i18n';
+import type { ElementForces3D } from '../engine/types-3d';
 import { forEachElementVisual } from './scene-sync';
 export { forEachElementVisual };
-import { colourScaleSource } from '../store/result-view';
+import { colourScaleSource, stressMapWithheld } from '../store/result-view';
 import { createDeformedLines, createDeformedShells, type ElementEI } from '../three/deformed-shape-3d';
 import { eiOf } from '../engine/member-deflection';
 import { deformedView, nodesToLabel } from '../store/deformed-view.svelte';
 import { viewState, memberLabelText, nodeLabelText, viewVisibility, visibleElements, visiblePlates, visibleQuads, visibleNodes } from '../store/view-state.svelte';
 import { viewCategories } from '../store/view-categories.svelte';
-import { createDiagramGroup3D, createEnvelopeDiagramGroup3D } from '../three/diagram-render-3d';
+import { createDiagramGroup3D, createEnvelopeDiagramGroup3D, tintOverlayDiagram } from '../three/diagram-render-3d';
+import { shapeColors } from '../three/result-colors';
 import { structureNodes } from '../three/node-scale';
-import { COLORS, setGroupColor, disposeObject, axialForceColor, verificationVisual, createTextSpriteCached, heatmapColor } from '../three/selection-helpers';
+import { ink3 } from '../theme/ink';
+import { COLORS, setGroupColor, disposeObject, axialForceColor, verificationVisual, createTextSpriteCached, heatmapColor, LABEL_SCREEN } from '../three/selection-helpers';
 import { verificationStore } from '../store/verification.svelte';
 import { discretizationStore } from '../store/discretization.svelte';
 import { createReactionArrow, createConstraintForceArrow } from '../three/create-load-arrow';
-import { dofQuantity } from '../utils/units';
-import type { Diagram3DKind } from '../engine/diagrams-3d';
+import { dofQuantity, toDisplay, unitLabel } from '../utils/units';
+import { envelopeAxialRanges, signedAxialRange, axialPaintLabel } from '../viewport/axial-paint';
+import { hasUnsignedForces, computeDiagram3D, type Diagram3DKind } from '../engine/diagrams-3d';
 import type { Displacement3D } from '../engine/types-3d';
 import { timeHistoryView } from '../store/time-history-view.svelte';
-import { sampleElementValues, createHeatmapCylinder, orientHeatmapMesh, applyShellNodalColors, displaceShellFace, type HeatmapVariable } from '../three/stress-heatmap';
-import { currentShellContourField, shellNodesOf, shellStressInputs } from '../store/shell-contour';
+import { sampleElementValues, createHeatmapCylinder, orientHeatmapMesh, applyShellNodalColors, applyShellFlatColor, displaceShellFace, shellContourColor, type HeatmapVariable } from '../three/stress-heatmap';
+import { chainIsolines, isolineLabelMesh, isolineLayout, isolineLevels, isolineObject, isolineSegments, isolineValueText, shellVertexValues, type IsolineSegment } from '../three/shell-isolines';
+import type { ShellContourComponent } from '../engine/shell-stress';
+import { currentShellContourField, currentShellIsolineField, shellNodesOf, shellStressInputs } from '../store/shell-contour';
 import { buildShellOverlay, overlayUnit, replaceShellOverlay } from './shell-overlay';
 import { contourOptions } from '../store/contour-options.svelte';
 import { colourMapUnit } from '../three/colour-ramp';
 import { restoreShellColor } from '../three/create-shell-mesh';
 import { getCachedProjectModelToXZ, projectNodeToScene, shouldProjectModelToXZ } from '../geometry/coordinate-system';
-
-/** A screen-sized label's height, as a fraction of the viewport's (see the node labels). */
-const LABEL_SCREEN = 0.038;
 
 /** Cached shouldProjectModelToXZ, keyed on modelVersion + analysisMode + presentation. */
 function projectFlag(): boolean {
@@ -140,10 +146,8 @@ function computeStructureBBox(): number {
 /** How far a mode shape's largest motion reaches, as a share of the structure's size. */
 const MODE_SPAN = 0.15;
 
-export function syncDeformed(ctx: ResultsSyncContext, scaleOverride?: number): void {
-  if (!ctx.initialized) return;
-
-  const dt = resultsStore.diagramType;
+function deformedState() {
+  const dt = resultsStore.screen.diagram;
   const isDeformedLike = dt === 'deformed' || dt === 'modeShape' || dt === 'bucklingMode';
   /*
    * A time-history instant takes the deformed view when the user asked to see it, and only for
@@ -152,11 +156,23 @@ export function syncDeformed(ctx: ResultsSyncContext, scaleOverride?: number): v
    */
   const thFrame = dt === 'deformed' && timeHistoryView.shown && timeHistoryView.result
     && timeHistoryView.modelVersion === modelStore.modelVersion;
-
-  // Restore element opacity when not showing deformed shape
   // A mode shape needs its own analysis, not a static solve.
   const shapeShown = (dt === 'modeShape' && !!resultsStore.modalResult3D) || (dt === 'bucklingMode' && !!resultsStore.bucklingResult3D);
-  const showingDeformed = (resultsStore.results3D && isDeformedLike) || shapeShown || thFrame;
+  const showing = !!((resultsStore.screen.results3D && isDeformedLike) || shapeShown || thFrame);
+  return { dt, isDeformedLike, thFrame, showing };
+}
+
+export function deformedOnScreen(): boolean {
+  return deformedState().showing;
+}
+
+export function syncDeformed(ctx: ResultsSyncContext, scaleOverride?: number): void {
+  if (!ctx.initialized) return;
+
+  const { dt, thFrame, showing: showingDeformed } = deformedState();
+  dimBuildingDetail(ctx.resultsParent.parent?.getObjectByName(BUILDING_DETAIL) ?? null, showingDeformed);
+
+  // Restore element opacity when not showing deformed shape
   for (const group of ctx.elementGroups.values()) {
     group.traverse((child) => {
       // Skip picking helpers, heatmap overlays and section edge outlines —
@@ -208,9 +224,9 @@ export function syncDeformed(ctx: ResultsSyncContext, scaleOverride?: number): v
     displacements = timeHistoryView.frame();
     const peak = timeHistoryView.peak;
     scale = peak > 0 ? computeStructureBBox() * 0.15 * scale / peak : 0;
-    modeColor = 0x7fd4cc; // --st-value, as mode shapes
+    modeColor = shapeColors().mode;
   } else if (dt === 'deformed') {
-    const r3d = resultsStore.results3D;
+    const r3d = resultsStore.screen.results3D;
     if (!r3d) { dropDeformed(); return; }
     displacements = r3d.displacements;
     // Scale x1 = true physical deformation (1:1). No auto-amplification.
@@ -232,7 +248,7 @@ export function syncDeformed(ctx: ResultsSyncContext, scaleOverride?: number): v
     const modeScale = structureSize * MODE_SPAN;
     scale = modeScale * Math.sin(performance.now() / 500);
     displacements = mode.displacements;
-    modeColor = 0x7fd4cc; // --st-value
+    modeColor = shapeColors().mode;
   } else if (dt === 'bucklingMode') {
     const buckling = resultsStore.bucklingResult3D;
     if (!buckling || !buckling.modes.length) { dropDeformed(); return; }
@@ -243,7 +259,7 @@ export function syncDeformed(ctx: ResultsSyncContext, scaleOverride?: number): v
     const modeScale = structureSize * MODE_SPAN;
     scale = modeScale * Math.sin(performance.now() / 500);
     displacements = mode.displacements;
-    modeColor = 0xd9a441; // --st-warn
+    modeColor = shapeColors().buckling;
   } else {
     // Any other diagram — including 'none' after a model swap.
     dropDeformed();
@@ -256,7 +272,7 @@ export function syncDeformed(ctx: ResultsSyncContext, scaleOverride?: number): v
   // carries preallocated base/displacement buffers and a setScale() that
   // rewrites positions without rebuilding any geometry (previously every
   // animation frame disposed and recreated the whole group per element).
-  const r3d = resultsStore.results3D;
+  const r3d = resultsStore.screen.results3D;
   const sigDisp = displacements;
   // A time-history frame is a shape, like a mode: the static solve's forces do not belong to it.
   const staticDeformed = dt === 'deformed' && !thFrame;
@@ -316,7 +332,7 @@ export function syncDeformed(ctx: ResultsSyncContext, scaleOverride?: number): v
   if (modelStore.plates.size > 0 || modelStore.quads.size > 0) {
     ctx.deformedGroup.add(createDeformedShells(
       visiblePlates(), visibleQuads(), getProjectedNodes(), displacements, scale,
-      modeColor ?? 0x22d3a5,
+      modeColor ?? shapeColors().shell,
     ));
   }
 
@@ -393,9 +409,10 @@ export function syncDiagrams3D(ctx: ResultsSyncContext): void {
     ctx.overlayDiagramGroup = null;
   }
 
-  const r3d = resultsStore.results3D;
-  const dt = resultsStore.diagramType;
+  const r3d = resultsStore.screen.results3D;
+  const dt = resultsStore.screen.diagram;
   publishDiagramState(0);
+  if (import.meta.env.VITE_E2E === '1') Reflect.deleteProperty(window, '__overlayMomentPeak');
   if (!r3d || !DIAGRAM_3D_TYPES.has(dt)) return;
 
   const leftHand = uiStore.axisConvention3D === 'leftHand';
@@ -403,9 +420,9 @@ export function syncDiagrams3D(ctx: ResultsSyncContext): void {
   const projectedNodes = getProjectedNodes();
 
   // Check if envelope dual curves should be rendered
-  const isEnvelope = resultsStore.isEnvelopeActive && resultsStore.fullEnvelope3D;
+  const isEnvelope = resultsStore.screen.envelopeActive && resultsStore.screen.envelope3D;
   if (isEnvelope) {
-    const envData = resultsStore.fullEnvelope3D!;
+    const envData = resultsStore.screen.envelope3D!;
     const envDiagram = envData[kind as keyof typeof envData] as import('../engine/types-3d').EnvelopeDiagramData3D | undefined;
     if (envDiagram && 'elements' in envDiagram) {
       ctx.diagramGroup = createEnvelopeDiagramGroup3D(
@@ -453,18 +470,11 @@ export function syncDiagrams3D(ctx: ResultsSyncContext): void {
         modelStore.sections,
         resultsStore.drawPositiveTowardLocalAxes,
       );
-      // Tint overlay with orange color
-      ctx.overlayDiagramGroup.traverse((child) => {
-        if ((child as THREE.Mesh).isMesh && (child as THREE.Mesh).material) {
-          const mat = (child as THREE.Mesh).material as THREE.MeshBasicMaterial;
-          mat.color.setHex(0xFF8C00);
-          mat.opacity = 0.2;
-        } else if ((child as THREE.Line).isLine && (child as THREE.Line).material) {
-          const mat = (child as THREE.Line).material as THREE.LineBasicMaterial;
-          mat.color.setHex(0xFFA500);
-        }
-      });
+      tintOverlayDiagram(ctx.overlayDiagramGroup);
       ctx.resultsParent.add(ctx.overlayDiagramGroup);
+      if (import.meta.env.VITE_E2E === '1' && kind === 'momentY' && ctx.overlayDiagramGroup.children.length) {
+        Reflect.set(window, '__overlayMomentPeak', ctx.overlayDiagramGroup.userData.peak);
+      }
     }
   }
 }
@@ -472,11 +482,49 @@ export function syncDiagrams3D(ctx: ResultsSyncContext): void {
 // ─── Color map (axialColor / colorMap) ──────────────────────
 
 
+type RenderedItem = { object: THREE.Object3D; material: THREE.Material; geometry: THREE.BufferGeometry | null };
+type RenderedLists = Record<'opaque' | 'transparent' | 'transmissive', readonly RenderedItem[]>;
+
+function hasDrawnVertices(geometry: THREE.BufferGeometry | null): boolean {
+  if (!geometry) return false;
+  const available = geometry.index?.count ?? geometry.getAttribute('position')?.count ?? 0;
+  const { start, count } = geometry.drawRange;
+  return Math.max(0, start) < Math.min(available, start + count);
+}
+
+export function renderedResultLayer(lists: RenderedLists, layer: THREE.Object3D | null): boolean {
+  if (!layer) return false;
+  const submitted = ({ object, material, geometry }: RenderedItem) => {
+    if (!material.visible || material.opacity <= 0 || !hasDrawnVertices(geometry)) return false;
+    for (let ancestor: THREE.Object3D | null = object; ancestor; ancestor = ancestor.parent) {
+      if (ancestor === layer) return true;
+    }
+    return false;
+  };
+  return lists.opaque.some(submitted) || lists.transparent.some(submitted) || lists.transmissive.some(submitted);
+}
+
+export function renderedShellContour(lists: RenderedLists): boolean {
+  const painted = (o: THREE.Object3D) => o instanceof THREE.Mesh && o.visible && o.userData.shellFace && !Array.isArray(o.material) &&
+    o.material.vertexColors && o.geometry.hasAttribute('color') && hasDrawnVertices(o.geometry);
+  const contour = ({ object, material, geometry }: RenderedItem) => object instanceof THREE.Mesh && material.visible && material.opacity > 0 &&
+    (object.userData.shellFace ? material.vertexColors && geometry?.hasAttribute('color') && hasDrawnVertices(geometry) : batchSources(object).some(painted));
+  return lists.opaque.some(contour) || lists.transparent.some(contour) || lists.transmissive.some(contour);
+}
+
+function axialRangeReader() {
+  const envelope = resultsStore.screen.envelopeActive ? envelopeAxialRanges(resultsStore.screen.envelope3D?.axial) : null;
+  return (member: ElementForces3D) => {
+    if (resultsStore.screen.results3D?.magnitude || hasUnsignedForces(member)) return null;
+    return envelope ? envelope.get(member.elementId) : signedAxialRange(() => computeDiagram3D(member, 'axial'));
+  };
+}
+
 export function syncColorMap3D(ctx: ResultsSyncContext): void {
   if (!ctx.initialized) return;
 
-  const r3d = resultsStore.results3D;
-  const dt = resultsStore.diagramType;
+  const r3d = resultsStore.screen.results3D;
+  const dt = resultsStore.screen.diagram;
   const wireframe = uiStore.renderMode3D === 'wireframe';
   const eb = ctx.elementsBatched;
 
@@ -496,7 +544,7 @@ export function syncColorMap3D(ctx: ResultsSyncContext): void {
   }
 
   // Restore default state if not in color mode
-  if (!r3d || (dt !== 'axialColor' && dt !== 'colorMap' && dt !== 'verification')) {
+  if (!r3d || (dt !== 'axialColor' && dt !== 'colorMap' && dt !== 'verification') || stressMapWithheld()) {
     if (ctx.colorMapApplied) {
       clearHeatmapMeshes(ctx);
       forEachElementVisual(ctx, (id, group) => {
@@ -527,13 +575,14 @@ export function syncColorMap3D(ctx: ResultsSyncContext): void {
   }
 
   if (dt === 'axialColor') {
+    const axialRange3D = axialRangeReader();
     clearHeatmapMeshes(ctx);
     forEachElementVisual(ctx, (id, group) => {
       if (group) showOriginalMeshes(group, true);
       const ef = forcesMap.get(id);
-      if (!ef) return;
-      const nAvg = (ef.nStart + ef.nEnd) / 2;
-      const c = axialForceColor(nAvg);
+      const range = ef && axialRange3D(ef);
+      const c = !range ? (modelStore.elements.get(id)?.type === 'truss' ? COLORS.truss : wireframe ? COLORS.frameWire : COLORS.frame)
+        : range.mixed ? 0x895a70 : axialForceColor(Math.sign(range.tension || range.compression || 0));
       if (group) setGroupColor(group, c);
       // The batched wireframe primary is where a plain member's colour lives:
       // without this, axial colours are silently invisible in wireframe.
@@ -568,6 +617,7 @@ export function syncColorMap3D(ctx: ResultsSyncContext): void {
           eb.setBaseColor(id, 0x888888);
         });
         eb.flush();
+        resultsStore.setColourScale(null);
       }
       if (resultsStore.stressShowShells) applyShellContour(ctx, r3d);
       else resetShellColors(ctx);
@@ -629,8 +679,16 @@ export function syncVerificationLabels(ctx: ResultsSyncContext): void {
     ctx.verificationLabelsGroup = null;
   }
 
-  if (resultsStore.diagramType !== 'verification') return;
-  if (!verificationStore.hasResults && !verificationStore.hasDemandData) return;
+  const axial = resultsStore.screen.diagram === 'axialColor' && resultsStore.screen.results3D;
+  if (!axial && (resultsStore.screen.diagram !== 'verification' || (!verificationStore.hasResults && !verificationStore.hasDemandData))) return;
+  const forces = new Map(axial ? axial.elementForces.map(ef => [ef.elementId, ef] as const) : []);
+  const axialRange3D = axialRangeReader();
+  const axialLabel = (id: number) => {
+    const ef = forces.get(id);
+    const range = ef && axialRange3D(ef);
+    if (range && !range.mixed) return null;
+    return { text: range ? axialPaintLabel(range, uiStore.unitSystem) : t('whatif.paint.axialUnavailable'), color: '#e8eef4' };
+  };
 
   const project2D = projectFlag();
 
@@ -640,8 +698,8 @@ export function syncVerificationLabels(ctx: ResultsSyncContext): void {
   // Same partial-registry trap as the colour maps: in wireframe the labels
   // would appear only on the handful of members that happen to have a group.
   forEachElementVisual(ctx, (id) => {
-    const v = verificationStore.memberVerdict(id);
-    const label = verificationVisual({ status: v.status, local: v.local, ratio: verificationStore.getDisplayRatio(id) }).label;
+    const v = axial ? null : verificationStore.memberVerdict(id);
+    const label = v ? verificationVisual({ status: v.status, local: v.local, ratio: verificationStore.getDisplayRatio(id) }).label : axialLabel(id);
     if (!label) return;
 
     const elem = modelStore.elements.get(id);
@@ -728,11 +786,11 @@ function resetShellGroup(group: THREE.Group): void {
 
 /** Build section props for an element */
 export function getSectionProps(elemId: number) {
-  const elem = modelStore.elements.get(elemId);
+  const elem = (resultsStore.screen.model?.elements ?? modelStore.elements).get(elemId);
   if (!elem) return null;
-  const sec = modelStore.sections.get(elem.sectionId);
+  const sec = (resultsStore.screen.model?.sections ?? modelStore.sections).get(elem.sectionId);
   if (!sec) return null;
-  const mat = modelStore.materials.get(elem.materialId);
+  const mat = (resultsStore.screen.model?.materials ?? modelStore.materials).get(elem.materialId);
   return {
     A: sec.a,
     Iz: sec.iz,
@@ -904,11 +962,17 @@ function applyFrameHeatmap(
  */
 function applyShellContour(
   ctx: ResultsSyncContext,
-  r3d: NonNullable<typeof resultsStore.results3D>,
+  r3d: NonNullable<typeof resultsStore.screen.results3D>,
 ): void {
   const field = currentShellContourField(r3d);
   if (!field) { ctx.shellOverlayGroup = replaceShellOverlay(ctx.resultsParent, ctx.shellOverlayGroup, null); return; }
   const disp = contourOptions.onDeformed ? new Map(r3d.displacements.map((d) => [d.nodeId, d])) : null;
+  const style = contourOptions.style;
+  // Levels are rounded in the legend's unit (MPa), not in the field's kN/m².
+  const shown = isolineDisplay(resultsStore.shellContourComponent);
+  const lineField = style === 'fill' ? null : currentShellIsolineField(r3d);
+  const levels = lineField ? isolineLevels(field.range.min * shown.k, field.range.max * shown.k, contourOptions.bands).map((v) => v / shown.k) : [];
+  const segments: IsolineSegment[] = [];
   for (const [key, group] of ctx.shellGroups) {
     const values = field.corners.get(key);
     if (!values) { resetShellGroup(group); continue; }
@@ -919,8 +983,13 @@ function applyShellContour(
       : null;
     group.traverse((child) => {
       if (child instanceof THREE.Mesh && child.userData?.shellFace) {
-        applyShellNodalColors(child, values, field.range, isQuad, contourOptions.bands);
+        if (style === 'lines') applyShellFlatColor(child, ink3(0x353c44));
+        else applyShellNodalColors(child, values, field.range, isQuad, contourOptions.bands);
         displaceShellFace(child, corners, resultsStore.deformedScale, isQuad);
+        if (style !== 'fill' && levels.length && !viewCategories.isHidden('shells') && !viewVisibility.isShellHidden(key)) {
+          const along = lineField?.corners.get(key);
+          if (along) segments.push(...isolineSegments(child, shellVertexValues(child.geometry, along, isQuad), levels));
+        }
       }
     });
   }
@@ -942,7 +1011,33 @@ function applyShellContour(
     format: (v) => `${Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 1 ? v.toFixed(2) : v.toPrecision(3)} ${unit}`,
     shown: (key) => !viewCategories.isHidden('shells') && !viewVisibility.isShellHidden(key),
   }) : null;
-  ctx.shellOverlayGroup = replaceShellOverlay(ctx.resultsParent, ctx.shellOverlayGroup, overlay);
+  const combined = overlay ?? (segments.length ? new THREE.Group() : null);
+  if (combined && segments.length) {
+    const shade = new THREE.Color();
+    // Over the colours, each line a dark shade of its own band, so it reads on every colour of the ramp.
+    const lineColour = (level: number) => {
+      const c = shellContourColor(level, field.range.min, field.range.max);
+      return style === 'lines' ? c : shade.setHex(c).multiplyScalar(0.18).getHex();
+    };
+    const box = new THREE.Box3();
+    for (const sg of segments) { box.expandByPoint(sg.a); box.expandByPoint(sg.b); }
+    // Printed on the plate, in proportion to the drawing and to the labels' size in the settings.
+    const height = box.getSize(new THREE.Vector3()).length() * 0.022 * uiStore.labelScale;
+    const textOf = (level: number) => isolineValueText(level * shown.k, '');
+    const layout = isolineLayout(chainIsolines(segments), { width: (level) => height * (0.62 * textOf(level).length + 0.5), gap: height * 22 });
+    combined.add(isolineObject(layout.segments, lineColour));
+    for (const spot of layout.spots) {
+      const label = isolineLabelMesh(textOf(spot.level), spot, height);
+      if (label) combined.add(label);
+    }
+  }
+  ctx.shellOverlayGroup = replaceShellOverlay(ctx.resultsParent, ctx.shellOverlayGroup, combined);
+}
+
+function isolineDisplay(component: ShellContourComponent): { k: number; unit: string } {
+  const unit = overlayUnit(component);
+  if (unit === 'kN/m²') return { k: toDisplay(1 / 1000, 'stress', uiStore.unitSystem), unit: unitLabel('stress', uiStore.unitSystem) };
+  return { k: 1, unit };
 }
 
 /**
@@ -978,9 +1073,9 @@ export function syncReactions(ctx: ResultsSyncContext): void {
     ctx.reactionGroup = null;
   }
 
-  const r3d = resultsStore.results3D;
+  const r3d = resultsStore.screen.results3D;
   // In despiece the free-body overlay draws each reaction ONCE — don't double them.
-  if (!r3d || !resultsStore.showReactions || resultsStore.diagramType === 'despiece') return;
+  if (!r3d || !resultsStore.screen.showReactions || resultsStore.screen.diagram === 'despiece') return;
 
   const project2D = projectFlag();
 
@@ -1152,7 +1247,8 @@ export function syncLabels3D(ctx: ResultsSyncContext): void {
     ctx.nodeLabelsGroup = new THREE.Group();
     ctx.nodeLabelsGroup.name = 'nodeLabels';
 
-    const nodes = visibleNodes();
+    const hidden = hiddenPlateMeshNodes();
+    const nodes = hidden?.size ? new Map([...visibleNodes()].filter(([id]) => !hidden.has(id))) : visibleNodes();
     const only = selectionOnly(nodes.size, 'nodes');
     for (const [id, node] of nodes) {
       if (only && !uiStore.selectedNodes.has(id)) continue;

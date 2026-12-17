@@ -8,8 +8,20 @@
 #[path = "../common/mod.rs"]
 mod common;
 
+#[path = "../aisc360_examples.rs"]
+mod aisc360_examples;
+#[path = "../ec3_jrc_examples.rs"]
+mod ec3_jrc_examples;
+#[path = "../member_buckling.rs"]
+mod member_buckling;
 #[path = "../cirsoc301_check.rs"]
 mod cirsoc301_check;
+#[path = "../cirsoc303_examples.rs"]
+mod cirsoc303_examples;
+#[path = "../cirsoc303_soundness.rs"]
+mod cirsoc303_soundness;
+#[path = "../cirsoc303_sizing.rs"]
+mod cirsoc303_sizing;
 #[path = "../cirsoc301_inputs.rs"]
 mod cirsoc301_inputs;
 #[path = "../tension_net_area.rs"]

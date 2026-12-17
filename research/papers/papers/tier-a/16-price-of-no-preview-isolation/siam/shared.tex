@@ -1,0 +1,144 @@
+% SIAM Article / Supplement Shared Header
+% Compiled and tested with siamart220329.cls under TeX Live 2025.
+% When switching to a newer SIAM class (e.g., siamart251216.cls on SIAM
+% Manuscript Central), the siamart220329-specific cleveref shim below is
+% skipped automatically via \@ifclassloaded{siamart220329}; recompile and
+% inspect both outputs under the target class.
+
+\usepackage{amssymb,amsfonts,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{microtype}
+
+% TeX Live 2025 compatibility shim scoped strictly to siamart220329.cls:
+% siamart220329 loads cleveref + ntheorem, and cleveref's \refstepcounter@optarg
+% fails on ntheorem environments (such as proof) under the LaTeX 2025 kernel.
+% Because all cross-references in main.tex and supplement.tex use explicit
+% \ref/\eqref (no \cref/\Cref), forwarding \refstepcounter@optarg to
+% \cref@old@refstepcounter (ignoring cleveref's optional alias argument) is safe
+% under siamart220329 and is bypassed automatically on other class versions.
+\makeatletter
+\@ifclassloaded{siamart220329}{%
+  \@ifpackageloaded{cleveref}{%
+    \AtBeginDocument{%
+      \@ifundefined{refstepcounter@optarg}{}{%
+        \def\refstepcounter@optarg[#1]#2{\cref@old@refstepcounter{#2}}%
+      }%
+    }%
+  }{}%
+}{}
+\makeatother
+
+% Keep list indentation compact and SIAM-consistent
+\setlist[enumerate]{leftmargin=*,topsep=2.5pt,itemsep=1.5pt,parsep=0pt}
+\setlist[itemize]{leftmargin=*,topsep=2.5pt,itemsep=1.5pt,parsep=0pt}
+\emergencystretch=1.2em
+
+% Remarks have their own per-section counter (Remark 2.1, Remark 4.1, Remark 4.2)
+% so theorem/lemma/proposition/corollary numbering aligns identically with the
+% manuscript's numbered results (Lemmas 2.1--2.2, Theorems 2.3--2.5,
+% Corollary 2.6, Lemma 3.1, Theorems 3.2--3.3, Proposition 4.1, Theorems 4.2--4.3).
+\theoremstyle{plain}
+\theoremheaderfont{\normalfont\itshape}
+\theorembodyfont{\normalfont}
+\theoremseparator{.}
+\theoremsymbol{}
+\newtheorem{remark}{Remark}[section]
+
+% Mathematical macros
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\cA}{\mathcal{A}}
+\newcommand{\cD}{\mathcal{D}}
+\newcommand{\cF}{\mathcal{F}}
+\newcommand{\cG}{\mathcal{G}}
+\newcommand{\cK}{\mathcal{K}}
+\newcommand{\cL}{\mathcal{L}}
+\newcommand{\cM}{\mathcal{M}}
+\newcommand{\cS}{\mathcal{S}}
+\newcommand{\cU}{\mathcal{U}}
+\newcommand{\cW}{\mathcal{W}}
+\newcommand{\cX}{\mathcal{X}}
+\newcommand{\cZ}{\mathcal{Z}}
+\newcommand{\norm}[1]{\lVert #1 \rVert}
+\newcommand{\Norm}[1]{\left\lVert #1 \right\rVert}
+\newcommand{\abs}[1]{\lvert #1 \rvert}
+\newcommand{\Abs}[1]{\left\lvert #1 \right\rvert}
+\newcommand{\ip}[2]{\langle #1, #2 \rangle}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\esssup}{\operatorname*{ess\,sup}}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\interior}{\operatorname{int}}
+\newcommand{\TV}{\mathrm{TV}}
+\newcommand{\PGV}{\mathrm{PGV}}
+\newcommand{\LB}{\mathrm{LB}}
+\newcommand{\UB}{\mathrm{UB}}
+\newcommand{\orac}{\mathrm{or}}
+\newcommand{\bnd}{\mathrm{bnd}}
+\newcommand{\ret}{\mathrm{ret}}
+\newcommand{\wit}{\mathrm{wit}}
+\newcommand{\free}{\mathrm{free}}
+\newcommand{\feas}{\mathrm{feas}}
+\newcommand{\blind}{\mathrm{blind}}
+\newcommand{\cont}{\mathrm{cont}}
+\newcommand{\hold}{\mathrm{hold}}
+\newcommand{\brake}{\mathrm{brake}}
+\newcommand{\id}{\mathrm{id}}
+\newcommand{\stopidx}{\mathrm{stop}}
+\newcommand{\iso}{\mathrm{iso}}
+\newcommand{\usr}{\mathrm{usr}}
+\newcommand{\caus}{\mathrm{caus}}
+\newcommand{\ZOH}{\mathrm{ZOH}}
+\newcommand{\LP}{\mathrm{LP}}
+\newcommand{\osc}{\mathrm{osc}}
+\newcommand{\pre}{\mathrm{pre}}
+\newcommand{\tube}{\mathrm{tube}}
+\newcommand{\hard}{\mathrm{hard}}
+\newcommand{\tail}{\mathrm{tail}}
+\newcommand{\tot}{\mathrm{tot}}
+\newcommand{\sig}{\mathrm{sig}}
+\newcommand{\act}{\mathrm{act}}
+\newcommand{\ctrl}{\mathrm{ctrl}}
+\newcommand{\pass}{\mathrm{pass}}
+\newcommand{\sa}{\mathrm{sa}}
+\newcommand{\raw}{\mathrm{raw}}
+\newcommand{\capidx}{\mathrm{cap}}
+\newcommand{\tr}{\mathrm{tr}}
+\newcommand{\sky}{\mathrm{sky}}
+\newcommand{\inidx}{\mathrm{in}}
+\newcommand{\baridx}{\mathrm{bar}}
+\newcommand{\supidx}{\mathrm{sup}}
+\newcommand{\floor}{\mathrm{floor}}
+\newcommand{\fin}{\mathrm{fin}}
+\newcommand{\bal}{\mathrm{bal}}
+\newcommand{\pos}{\mathrm{pos}}
+\newcommand{\eh}{\mathrm{eh}}
+\newcommand{\step}{\mathrm{step}}
+\newcommand{\ub}{\mathrm{ub}}
+
+% Line-breakable upright monospace code/identifier macro (uses url package loaded by hyperref)
+\urlstyle{tt}
+\makeatletter
+\AtBeginDocument{%
+  \g@addto@macro\UrlBreaks{\do\/\do\_\do\.\do\-\do\[\do\]\do\"}%
+  \g@addto@macro\UrlBigBreaks{\do\/\do\_}%
+}
+\makeatother
+\newcommand{\code}[1]{{\normalfont\nolinkurl{#1}}}
+
+% Running headers (SIAM convention; sized to fit cleanly with "SUPPLEMENTARY MATERIALS: " prefix)
+\headers{Price of No Preview in Isolation}{F. Carrone, B. Chesta, and D. Kingston}
+
+% Title and authors
+\title{The Price of Having No Preview in Stroke-Limited Seismic Isolation}
+
+\author{Federico Carrone\thanks{Facultad de Ingenier\'ia, Universidad de Buenos Aires, Buenos Aires, Argentina, and Stabileo (corresponding author, \email{mail@fcarrone.com}).}
+\and Bautista Chesta\thanks{Facultad de Ingenier\'ia, Universidad de Buenos Aires, Buenos Aires, Argentina, and Stabileo.}
+\and Diego Kingston\footnotemark[2]}
+
+\ifpdf
+\hypersetup{
+  pdftitle={The Price of Having No Preview in Stroke-Limited Seismic Isolation},
+  pdfauthor={Federico Carrone, Bautista Chesta, and Diego Kingston}
+}
+\fi

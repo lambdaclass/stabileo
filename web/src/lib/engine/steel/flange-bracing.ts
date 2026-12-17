@@ -1,0 +1,210 @@
+/**
+ * The lateral-torsional unbraced length of each flange of a steel member, along its run: the
+ * straight line of elements it is made of, which goes on past a node where only lighter members
+ * arrive (purlins on a rafter, webs on a chord). A flange no element of the run states a hold for
+ * is deduced as `memberLengths` does, held wherever something arrives.
+ */
+import { COLLINEAR_COS, constraintNodes, memberLengths, type LengthModel, type MemberLengths } from './unbraced-length';
+
+export type Flange = 'top' | 'bottom';
+export const FLANGES: readonly Flange[] = ['top', 'bottom'];
+
+/** Where a flange is held along one element: points from its start node, m, or along its whole length. */
+export type FlangeHold = number[] | 'continuous';
+
+/** Bracing stated on a steel member: each flange's holds; lengths for flexural buckling per axis, m. */
+export interface SteelBracing { top?: FlangeHold; bottom?: FlangeHold; Lx?: number; Ly?: number }
+
+/** One stretch of an element between two holds of a flange, in the element's own t (0 at its start node). */
+export interface FlangeSegment {
+  from: number;
+  to: number;
+  /** The whole distance between the two holds, which may run past the element, m. */
+  Lb: number;
+  /** The stretch as a window of the element's moment diagram, when both holds fall on the element. */
+  window?: { tStart: number; tEnd: number };
+}
+
+export interface FlangeLength {
+  /** The longest unbraced stretch the element lies in, m. */
+  Lb: number;
+  source: 'deduced' | 'declared' | 'continuous';
+  /** Stated flanges only: the stretches along the element. */
+  segments?: FlangeSegment[];
+}
+
+export interface MemberFlanges { top: FlangeLength; bottom: FlangeLength }
+
+export interface RunModel extends LengthModel {
+  elements: ReadonlyMap<number, { id: number; nodeI: number; nodeJ: number; type: string; unbracedLength?: number; sectionId: number; materialId: number; bracing?: SteelBracing }>;
+  sections: ReadonlyMap<number, { a?: number }>;
+}
+
+export interface SteelRun {
+  ids: number[];
+  /** The nodes along the run, one more than its elements. */
+  nodes: number[];
+  /** Each element entered through its end node rather than its start node. */
+  reversed: boolean[];
+  offsets: number[];
+  lengths: number[];
+  total: number;
+}
+
+type P = { x: number; y: number; z?: number };
+
+/**
+ * The runs of the given elements. `piece`: as fabricated, so only a member that is not upright goes
+ * on past a node where others arrive, and only into one of its own section and grade. `line`: the
+ * straight line of one section and grade, whatever arrives at its nodes.
+ */
+export function steelRuns(model: RunModel, opts: { piece?: boolean; line?: boolean; ids?: Iterable<number> } = {}): Map<number, SteelRun> {
+  const want = opts.ids ? new Set(opts.ids) : null;
+  const incident = new Map<number, number[]>();
+  for (const e of model.elements.values()) {
+    for (const n of [e.nodeI, e.nodeJ]) incident.set(n, [...(incident.get(n) ?? []), e.id]);
+  }
+  const held = constraintNodes(model.constraints);
+  for (const s of model.supports.values()) held.add(s.nodeId);
+  for (const q of model.quads?.values() ?? []) q.nodes.forEach((n) => held.add(n));
+  for (const p of model.plates?.values() ?? []) p.nodes.forEach((n) => held.add(n));
+  for (const c of model.connectors?.values() ?? []) { held.add(c.nodeI); held.add(c.nodeJ); }
+
+  const geo = new Map<number, { L: number; u: [number, number, number] }>();
+  for (const e of model.elements.values()) {
+    const a = model.nodes.get(e.nodeI) as P | undefined, b = model.nodes.get(e.nodeJ) as P | undefined;
+    if (!a || !b) continue;
+    const dx = b.x - a.x, dy = b.y - a.y, dz = (b.z ?? 0) - (a.z ?? 0), L = Math.hypot(dx, dy, dz);
+    if (L > 0) geo.set(e.id, { L, u: [dx / L, dy / L, dz / L] });
+  }
+  const area = (id: number) => model.sections.get(model.elements.get(id)!.sectionId)?.a;
+  const collinear = (a: number, b: number) => {
+    const p = geo.get(a)?.u, q = geo.get(b)?.u;
+    return !!p && !!q && Math.abs(p[0] * q[0] + p[1] * q[1] + p[2] * q[2]) >= COLLINEAR_COS;
+  };
+  const across = (node: number, from: number): number | null => {
+    if (held.has(node)) return null;
+    const list = incident.get(node) ?? [];
+    const e = model.elements.get(from)!;
+    const on = list.filter((o) => o !== from && collinear(o, from));
+    if (on.length !== 1) return null;
+    const other = on[0]!;
+    const o = model.elements.get(other)!;
+    if ((opts.piece || opts.line) && (o.sectionId !== e.sectionId || o.materialId !== e.materialId)) return null;
+    if (opts.line) return want && !want.has(other) ? null : other;
+    const rest = list.filter((r) => r !== from && r !== other);
+    if (rest.length === 0) return want && !want.has(other) ? null : other;
+    const u = geo.get(from)!.u;
+    if (opts.piece && Math.abs(u[2]) > Math.hypot(u[0], u[1])) return null;
+    const own = area(from);
+    if (!(own! > 0) || !rest.every((r) => (area(r) ?? Infinity) < own!)) return null;
+    return want && !want.has(other) ? null : other;
+  };
+
+  const out = new Map<number, SteelRun>();
+  for (const e of model.elements.values()) {
+    if (out.has(e.id) || !geo.has(e.id) || (want && !want.has(e.id))) continue;
+    const walk = (startNode: number): Array<{ id: number; far: number }> => {
+      const got: Array<{ id: number; far: number }> = [];
+      let node = startNode, cur = e.id;
+      for (let guard = 0; guard < model.elements.size; guard++) {
+        const next = across(node, cur);
+        if (next === null || next === e.id || got.some((g) => g.id === next) || out.has(next)) break;
+        const ne = model.elements.get(next)!;
+        const far = ne.nodeI === node ? ne.nodeJ : ne.nodeI;
+        got.push({ id: next, far });
+        node = far;
+        cur = next;
+      }
+      return got;
+    };
+    const back = walk(e.nodeI), ahead = walk(e.nodeJ);
+    const nodes = [...back.map((g) => g.far).reverse(), e.nodeI, e.nodeJ, ...ahead.map((g) => g.far)];
+    const ids = [...back.map((g) => g.id).reverse(), e.id, ...ahead.map((g) => g.id)];
+    const reversed = ids.map((id, i) => model.elements.get(id)!.nodeJ === nodes[i]);
+    const lengths = ids.map((id) => geo.get(id)?.L ?? 0);
+    const offsets = lengths.map((_, i) => lengths.slice(0, i).reduce((s, x) => s + x, 0));
+    const run: SteelRun = { ids, nodes, reversed, offsets, lengths, total: lengths.reduce((s, x) => s + x, 0) };
+    for (const id of ids) out.set(id, run);
+  }
+  return out;
+}
+
+const EPS = 1e-6;
+
+/** Each flange's unbraced length on every element, from the holds stated along its run, else as deduced. */
+export function memberFlanges(model: RunModel, lengths: ReadonlyMap<number, MemberLengths>): Map<number, MemberFlanges> {
+  const runs = steelRuns(model);
+  const incident = new Map<number, number>();
+  for (const e of model.elements.values()) for (const n of [e.nodeI, e.nodeJ]) incident.set(n, (incident.get(n) ?? 0) + 1);
+  const held = new Set<number>([...constraintNodes(model.constraints), ...[...model.supports.values()].map((s) => s.nodeId)]);
+  const framing = (n: number) => (incident.get(n) ?? 0) > 2 || held.has(n);
+  const out = new Map<number, MemberFlanges>();
+  for (const run of new Set(runs.values())) {
+    const per = FLANGES.map((f) => flangeAlong(run, run.ids.map((id) => model.elements.get(id)!.bracing?.[f]), framing,
+      (id) => lengths.get(id)?.Lb));
+    run.ids.forEach((id, i) => out.set(id, { top: per[0]![i]!, bottom: per[1]![i]! }));
+  }
+  return out;
+}
+
+/** One flange along a run: each element's length from the holds, or from `deduced` when no element states any. */
+export function flangeAlong(run: SteelRun, holds: ReadonlyArray<FlangeHold | undefined>, framing: (node: number) => boolean, deduced: (id: number) => number | undefined): FlangeLength[] {
+  if (holds.every((h) => h === undefined)) return run.ids.map((id, i) => ({ Lb: deduced(id) ?? run.lengths[i]!, source: 'deduced' }));
+  const points = [0, run.total];
+  const zones: Array<[number, number]> = [];
+  holds.forEach((h, i) => {
+    const s0 = run.offsets[i]!, L = run.lengths[i]!, s1 = s0 + L;
+    if (h === 'continuous') zones.push([s0, s1]);
+    else if (h) for (const x of h) { if (x >= -EPS && x <= L + EPS) points.push(run.reversed[i] ? s1 - x : s0 + x); }
+    else {
+      if (i > 0 && framing(run.nodes[i]!)) points.push(s0);
+      if (i < run.ids.length - 1 && framing(run.nodes[i + 1]!)) points.push(s1);
+    }
+  });
+  const cuts = [...points, ...zones.flat()].sort((a, b) => a - b).filter((x, k, xs) => k === 0 || x - xs[k - 1]! > EPS);
+  const stretches = cuts.slice(1).map((b, k) => {
+    const a = cuts[k]!, mid = (a + b) / 2;
+    return { a, b, held: zones.some(([z0, z1]) => mid > z0 && mid < z1) };
+  });
+  return run.ids.map((_, i) => {
+    const s0 = run.offsets[i]!, L = run.lengths[i]!, s1 = s0 + L;
+    const local = (s: number) => Math.min(1, Math.max(0, run.reversed[i] ? (s1 - s) / L : (s - s0) / L));
+    const segments: FlangeSegment[] = stretches.filter((st) => Math.min(st.b, s1) - Math.max(st.a, s0) > EPS).map((st) => {
+      const p = local(Math.max(st.a, s0)), q = local(Math.min(st.b, s1));
+      const from = Math.min(p, q), to = Math.max(p, q);
+      const Lb = st.held ? 0 : st.b - st.a;
+      return { from, to, Lb, ...(!st.held && st.a >= s0 - EPS && st.b <= s1 + EPS ? { window: { tStart: from, tEnd: to } } : {}) };
+    });
+    const Lb = Math.max(0, ...segments.map((s) => s.Lb));
+    return { Lb, source: segments.every((s) => s.Lb === 0) ? 'continuous' : 'declared', segments };
+  });
+}
+
+/** One element on its own: its run is itself. */
+export function elementFlanges(L: number, Lb: number, bracing: SteelBracing | undefined): MemberFlanges {
+  const run: SteelRun = { ids: [0], nodes: [0, 1], reversed: [false], offsets: [0], lengths: [L], total: L };
+  const [top, bottom] = FLANGES.map((f) => flangeAlong(run, [bracing?.[f]], () => false, () => Lb)[0]!);
+  return { top: top!, bottom: bottom! };
+}
+
+/** The stretches of a stated flange `t` lies in (its own t): two at a hold, which reads both. */
+export function flangeSegmentsAt(f: FlangeLength, t: number): FlangeSegment[] {
+  return f.segments?.filter((s) => t >= s.from - 1e-12 && t <= s.to + 1e-12) ?? [];
+}
+
+/** The unbraced length a flange has at `t` along the element (its own t), m: at a hold, the longer stretch. */
+export function flangeLbAt(f: FlangeLength, t: number): number {
+  const at = Number.isFinite(t) ? flangeSegmentsAt(f, t) : [];
+  return at.length ? Math.max(...at.map((s) => s.Lb)) : f.Lb;
+}
+
+/** Either flange is stated: the member reads a length per flange instead of one. */
+export const flangesStated = (m: MemberFlanges | undefined): m is MemberFlanges => !!m && (m.top.source !== 'deduced' || m.bottom.source !== 'deduced');
+
+/** `memberLengths` with each element's flanges. */
+export function steelLengths(model: RunModel): Map<number, MemberLengths & { flanges: MemberFlanges }> {
+  const lengths = memberLengths(model);
+  const flanges = memberFlanges(model, lengths);
+  return new Map([...lengths].map(([id, l]) => [id, { ...l, flanges: flanges.get(id)! }]));
+}

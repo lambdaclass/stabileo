@@ -1,6 +1,8 @@
 <script lang="ts">
+  import Icon from '../ribbon/Icon.svelte';
   import { plainNumber } from '../../lib/utils/units';
-  import { thermalAlphaOf } from '../../lib/engine/thermal-alpha';
+  import { readAlpha, alphaField } from '../../lib/material/custom-material';
+  import { thermalAlphaForDisplay } from '../../lib/engine/thermal-alpha';
   /**
    * The PRO materials tab: the list of materials, and one way to add to it.
    *
@@ -186,15 +188,14 @@
   }
 
   /** α in 10⁻⁶/°C. Blank goes back to the family's value. */
-  function setAlpha(id: number, raw: string) {
-    const trimmed = raw.trim();
-    if (trimmed === '') { modelStore.updateMaterial(id, { alpha: undefined }); return; }
-    const v = Number(trimmed.replace(',', '.'));
-    if (!Number.isFinite(v) || v <= 0 || v > 100) {
+  function setAlpha(id: number, input: HTMLInputElement) {
+    const alpha = readAlpha(input.value, modelStore.materials.get(id)?.alpha);
+    if (alpha === null) {
+      input.value = alphaField(modelStore.materials.get(id)?.alpha);
       uiStore.toast(t('materials.alphaInvalid'), 'error');
       return;
     }
-    modelStore.updateMaterial(id, { alpha: v * 1e-6 });
+    modelStore.updateMaterial(id, { alpha });
   }
 
   function removeMat(id: number) {
@@ -213,17 +214,15 @@
     sections tab did.
   -->
   <div class="add-panel" data-testid="pro-add-material-panel">
+    <span class="mat-count">{t('pro.nMaterials').replace('{n}', String(materials.length))}</span>
     <button
       type="button" class="open-modal" data-testid="pro-open-material-modal"
       onclick={() => (modalOpen = true)}
-    >{t('pro.addMaterialPanel')}</button>
+    ><Icon name="material" size={13} />{t('pro.addMaterialPanel')}</button>
   </div>
 
   <!-- Materials table -->
   <div class="mat-list">
-    <div class="mat-list-header">
-      <span class="mat-count">{t('pro.nMaterials').replace('{n}', String(materials.length))}</span>
-    </div>
     <div class="mat-table-wrap">
       <table class="mat-table">
         <thead>
@@ -262,12 +261,12 @@
                 <!-- Blank: the family's value, shown as the placeholder so the number used is
                      always on screen (`engine/thermal-alpha.ts`). -->
                 <input
-                  class="agg-input" type="text" inputmode="decimal"
+                  class="agg-input" type="text" inputmode="text"
                   data-testid={`mat-alpha-${m.id}`}
                   aria-label={t('materials.alpha')}
-                  value={m.alpha !== undefined ? +(m.alpha * 1e6).toFixed(3) : ''}
-                  placeholder={String(+(thermalAlphaOf(m) * 1e6).toFixed(2))}
-                  onchange={(e) => setAlpha(m.id, e.currentTarget.value)}
+                  value={alphaField(m.alpha)}
+                  placeholder={String(+(thermalAlphaForDisplay(m) * 1e6).toFixed(2))}
+                  onchange={(e) => setAlpha(m.id, e.currentTarget)}
                 />
               </td>
               <td class="col-num">
@@ -395,7 +394,7 @@
 
   .agg-input:hover { border-color: var(--st-hair-strong); }
   .agg-input:focus { outline: none; border-color: var(--st-accent); }
-  .agg-input::placeholder { color: var(--st-text-3); }
+  .agg-input::placeholder { color: var(--st-text-3); font-family: var(--st-sans); font-size: 0.62rem; }
 
   /* A material with no concrete in it has no aggregate to state. */
   .na { color: var(--st-text-3); }
@@ -436,7 +435,7 @@
 
   .prop > span:first-child { color: var(--st-text-3); }
   .prop > span:last-child { color: var(--st-text); font-variant-numeric: tabular-nums; }
-  .agg-error { margin: 0.35rem 0 0; padding: 0.3rem 0.5rem; border-radius: 4px; background: var(--st-accent); color: var(--st-text); font-size: 0.8rem; }
+  .agg-error { margin: 0.35rem 0 0; padding: 0.3rem 0.5rem; border-radius: 4px; background: var(--st-accent-fill); color: var(--st-text-on-accent); font-size: 0.8rem; }
   .pro-mat {
     display: flex;
     flex-direction: column;
@@ -446,16 +445,16 @@
 
   /* ─── Add panel ─── */
   .add-panel {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
     flex-shrink: 0;
     padding: 8px 10px;
-    border-bottom: 2px solid var(--st-surface-3);
   }
   /* The trigger. Same shape as the sections tab's, because it is the same decision. */
   .open-modal {
-    padding: 5px 12px; font-size: 0.74rem; cursor: pointer;
-    background: var(--st-interactive); color: var(--st-bg);
-    border: 1px solid var(--st-interactive); border-radius: 4px;
+    display: inline-flex; align-items: center; gap: 5px; padding: 0.24rem 0.5rem; font-size: 0.7rem; white-space: nowrap; cursor: pointer;
+    background: var(--st-surface-2); color: var(--st-text-2); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius);
   }
+  .open-modal:hover { color: var(--st-text); border-color: var(--st-accent); }
   .open-modal:focus-visible { outline: 2px solid var(--st-value); outline-offset: 1px; }
 
   /* ─── Add panel ─── */
@@ -474,10 +473,6 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
-  }
-  .mat-list-header {
-    padding: 5px 10px;
-    flex-shrink: 0;
   }
   .mat-count {
     font-size: 0.78rem;

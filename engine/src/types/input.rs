@@ -134,17 +134,19 @@ pub fn equivalent_rectangle_depth(a: f64, i: f64) -> f64 {
     if a > 1e-15 { (12.0 * i / a).sqrt() } else { 0.1 }
 }
 
-/// Rejects a stated α or depth no member can have: α must be finite, ≥ 0 and below 10⁻³ /°C
-/// (every structural material is below 3·10⁻⁴; a larger value is a unit slip, such as 12 for
-/// 12·10⁻⁶), and a depth finite and positive.
-pub fn check_frame_thermal_inputs(element_id: usize, alpha: Option<f64>, depths: &[(&str, Option<f64>)]) -> Result<(), String> {
+pub(crate) fn check_thermal_coefficient(element_id: usize, alpha: Option<f64>) -> Result<(), String> {
     if let Some(a) = alpha {
-        if !(a.is_finite() && (0.0..1e-3).contains(&a)) {
+        if !a.is_finite() || a.abs() >= 1e-3 {
             return Err(format!(
-                "Thermal load on element {element_id}: alpha = {a} is not a coefficient of thermal expansion in 1/°C (expected 0 <= alpha < 1e-3, e.g. 1.2e-5 for steel)"
+                "Thermal load on element {element_id}: alpha = {a} is not a coefficient of thermal expansion in 1/°C (expected |alpha| < 1e-3, e.g. 1.2e-5 for steel)"
             ));
         }
     }
+    Ok(())
+}
+
+pub fn check_frame_thermal_inputs(element_id: usize, alpha: Option<f64>, depths: &[(&str, Option<f64>)]) -> Result<(), String> {
+    check_thermal_coefficient(element_id, alpha)?;
     for (name, d) in depths {
         if let Some(h) = d {
             if !(h.is_finite() && *h > 0.0) {
@@ -1181,6 +1183,35 @@ pub struct CableInput<S> {
     pub pretension: HashMap<String, f64>,
 }
 
+pub(crate) enum PlasticStrength<O> {
+    Prescribed(O),
+    YieldStress(f64),
+}
+
+fn member_capacity_data<'a, S, O: Copy>(
+    sections: &'a HashMap<String, S>, materials: &HashMap<String, PlasticMaterialData>, overrides: Option<&HashMap<String, O>>,
+    section_id: usize, material_id: usize,
+) -> Option<(&'a S, PlasticStrength<O>)> {
+    let section = section_id.to_string();
+    let strength = match overrides.and_then(|table| table.get(&section)) {
+        Some(value) => PlasticStrength::Prescribed(*value),
+        None => PlasticStrength::YieldStress(materials.get(&material_id.to_string())?.fy.unwrap_or(250.0)),
+    };
+    Some((sections.get(&section)?, strength))
+}
+
+impl PlasticInput {
+    pub(crate) fn capacity_data(&self, member: &SolverElement) -> Option<(&PlasticSectionData, PlasticStrength<f64>)> {
+        member_capacity_data(&self.sections, &self.materials, self.mp_overrides.as_ref(), member.section_id, member.material_id)
+    }
+}
+
+impl PlasticInput3D {
+    pub(crate) fn capacity_data(&self, member: &SolverElement3D) -> Option<(&PlasticSectionData3D, PlasticStrength<[f64; 2]>)> {
+        member_capacity_data(&self.sections, &self.materials, self.mp_overrides.as_ref(), member.section_id, member.material_id)
+    }
+}
+
 /// Plastic analysis input.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -1879,9 +1910,13 @@ pub struct EqualDOFConstraint {
 
 /// Connector element: spring/dashpot between two nodes.
 ///
-/// Provides point-to-point stiffness (and damping) in specified directions.
-/// Useful for bearings, isolators, soil springs, joints, etc.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+/// Provides point-to-point stiffness and viscous damping in specified
+/// directions. Useful for bearings, isolators, soil springs, joints, tuned
+/// mass dampers, etc. Each dashpot acts on the same deformation as the spring
+/// of the same direction; dashpots enter only the harmonic and time-history
+/// analyses (a dashpot carries no force at rest, so static, buckling and
+/// undamped modal results do not depend on it).
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ConnectorElement {
     pub id: usize,
@@ -1905,6 +1940,40 @@ pub struct ConnectorElement {
     /// 3D only: bending stiffness about local Z
     #[serde(default)]
     pub k_bend_z: f64,
+    /// Viscous damping along the connector axis (force·time/length)
+    #[serde(default, skip_serializing_if = "is_zero_damping")]
+    pub c_axial: f64,
+    /// Viscous damping beside `k_shear` (force·time/length)
+    #[serde(default, skip_serializing_if = "is_zero_damping")]
+    pub c_shear: f64,
+    /// Viscous damping beside `k_moment` (moment·time/rad)
+    #[serde(default, skip_serializing_if = "is_zero_damping")]
+    pub c_moment: f64,
+    /// 3D only: viscous damping beside `k_shear_z`
+    #[serde(default, skip_serializing_if = "is_zero_damping")]
+    pub c_shear_z: f64,
+    /// 3D only: viscous damping beside `k_bend_y`
+    #[serde(default, skip_serializing_if = "is_zero_damping")]
+    pub c_bend_y: f64,
+    /// 3D only: viscous damping beside `k_bend_z`
+    #[serde(default, skip_serializing_if = "is_zero_damping")]
+    pub c_bend_z: f64,
+}
+
+impl ConnectorElement {
+    /// The six dashpot coefficients, in the order of the stiffnesses
+    /// (axial, shear, moment, shear z, bend y, bend z).
+    pub fn dampers(&self) -> [f64; 6] {
+        [self.c_axial, self.c_shear, self.c_moment, self.c_shear_z, self.c_bend_y, self.c_bend_z]
+    }
+
+    pub fn is_damped(&self) -> bool {
+        self.dampers().iter().any(|&c| c != 0.0)
+    }
+}
+
+fn is_zero_damping(c: &f64) -> bool {
+    *c == 0.0
 }
 
 /// Eccentric connection: rigid link with explicit offset vector and optional releases.

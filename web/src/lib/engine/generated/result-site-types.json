@@ -529,6 +529,9 @@
             "shear": {
               "ref": "CheckOutcome"
             },
+            "slenderness": {
+              "ref": "CheckOutcome"
+            },
             "tension": {
               "ref": "CheckOutcome"
             }
@@ -545,6 +548,70 @@
           "fields": {
             "tensionConnection": {
               "ref": "TensionConnection"
+            }
+          },
+          "flatten": [],
+          "kind": "struct"
+        }
+      }
+    ],
+    "Cirsoc303CheckResult": [
+      {
+        "origin": "src/postprocess/cold_formed/cirsoc303.rs::Cirsoc303CheckResult",
+        "shape": {
+          "fields": {
+            "checks": {
+              "seq": {
+                "ref": "NamedCheck"
+              }
+            },
+            "notes": {
+              "seq": {
+                "ref": "Msg"
+              }
+            },
+            "refused": {
+              "ref": "Msg"
+            }
+          },
+          "flatten": [],
+          "kind": "struct"
+        }
+      }
+    ],
+    "Cirsoc303SizingInput": [
+      {
+        "origin": "src/postprocess/cold_formed/sizing.rs::Cirsoc303SizingInput",
+        "shape": {
+          "fields": {
+            "members": {
+              "seq": {
+                "ref": "SizingMember"
+              }
+            }
+          },
+          "flatten": [],
+          "kind": "struct"
+        }
+      }
+    ],
+    "Cirsoc303SizingResult": [
+      {
+        "origin": "src/postprocess/cold_formed/sizing.rs::Cirsoc303SizingResult",
+        "shape": {
+          "fields": {
+            "alternatives": {
+              "seq": {
+                "ref": "SizingAlternative"
+              }
+            },
+            "heldBy": {
+              "seq": {
+                "ref": "Msg"
+              }
+            },
+            "refused": {
+              "ref": "Msg"
             }
           },
           "flatten": [],
@@ -768,6 +835,52 @@
         }
       }
     ],
+    "Ec3CheckResult": [
+      {
+        "origin": "src/postprocess/ec3_check.rs::Ec3CheckResult",
+        "shape": {
+          "fields": {
+            "checks": {
+              "ref": "Ec3Checks"
+            }
+          },
+          "flatten": [],
+          "kind": "struct"
+        }
+      }
+    ],
+    "Ec3Checks": [
+      {
+        "origin": "src/postprocess/ec3_trace.rs::Ec3Checks",
+        "shape": {
+          "fields": {
+            "compression": {
+              "ref": "CheckOutcome"
+            },
+            "flexureY": {
+              "ref": "CheckOutcome"
+            },
+            "flexureZ": {
+              "ref": "CheckOutcome"
+            },
+            "interaction": {
+              "ref": "CheckOutcome"
+            },
+            "section": {
+              "ref": "CheckOutcome"
+            },
+            "shear": {
+              "ref": "CheckOutcome"
+            },
+            "tension": {
+              "ref": "CheckOutcome"
+            }
+          },
+          "flatten": [],
+          "kind": "struct"
+        }
+      }
+    ],
     "EnvelopeInput": [
       {
         "origin": "src/postprocess/combinations.rs::EnvelopeInput",
@@ -821,6 +934,34 @@
           "fields": {
             "results": {
               "ref": "AnalysisResults3D"
+            }
+          },
+          "flatten": [],
+          "kind": "struct"
+        }
+      }
+    ],
+    "FlagshipCSuiteOutput": [
+      {
+        "origin": "src/bin/stabileo_ida.rs::FlagshipCSuiteOutput",
+        "shape": {
+          "fields": {
+            "meta": {
+              "map": "opaque"
+            }
+          },
+          "flatten": [],
+          "kind": "struct"
+        }
+      }
+    ],
+    "FlagshipCV3Output": [
+      {
+        "origin": "src/bin/stabileo_ida.rs::FlagshipCV3Output",
+        "shape": {
+          "fields": {
+            "meta": {
+              "map": "opaque"
             }
           },
           "flatten": [],
@@ -915,6 +1056,20 @@
     "InfluenceLineResult3D": [
       {
         "origin": "src/postprocess/influence.rs::InfluenceLineResult3D",
+        "shape": {
+          "fields": {
+            "structuredDiagnostics": {
+              "seq": "diagnostic"
+            }
+          },
+          "flatten": [],
+          "kind": "struct"
+        }
+      }
+    ],
+    "InfluenceMatrixResult3D": [
+      {
+        "origin": "src/postprocess/influence.rs::InfluenceMatrixResult3D",
         "shape": {
           "fields": {
             "structuredDiagnostics": {
@@ -1086,6 +1241,20 @@
         }
       }
     ],
+    "NamedCheck": [
+      {
+        "origin": "src/postprocess/cold_formed/cirsoc303.rs::NamedCheck",
+        "shape": {
+          "fields": {},
+          "flatten": [
+            {
+              "ref": "CheckOutcome"
+            }
+          ],
+          "kind": "struct"
+        }
+      }
+    ],
     "NonlinearMaterialResult": [
       {
         "origin": "src/types/output.rs::NonlinearMaterialResult",
@@ -1121,6 +1290,20 @@
           "fields": {
             "params": {
               "map": "opaque"
+            }
+          },
+          "flatten": [],
+          "kind": "struct"
+        }
+      }
+    ],
+    "PDeltaBundle": [
+      {
+        "origin": "src/certify/pdelta_bundle.rs::PDeltaBundle",
+        "shape": {
+          "fields": {
+            "structuredDiagnostics": {
+              "seq": "diagnostic"
             }
           },
           "flatten": [],
@@ -1291,6 +1474,36 @@
         }
       }
     ],
+    "SizingAlternative": [
+      {
+        "origin": "src/postprocess/cold_formed/sizing.rs::SizingAlternative",
+        "shape": {
+          "fields": {
+            "reasons": {
+              "seq": {
+                "ref": "Msg"
+              }
+            }
+          },
+          "flatten": [],
+          "kind": "struct"
+        }
+      }
+    ],
+    "SizingMember": [
+      {
+        "origin": "src/postprocess/cold_formed/sizing.rs::SizingMember",
+        "shape": {
+          "fields": {
+            "member": {
+              "map": "opaque"
+            }
+          },
+          "flatten": [],
+          "kind": "struct"
+        }
+      }
+    ],
     "SolverRunArtifact": [
       {
         "origin": "src/types/output.rs::SolverRunArtifact",
@@ -1418,6 +1631,14 @@
     ],
     "TimeHistoryResult": [
       {
+        "origin": "src/solver/nonlinear_dynamic.rs::TimeHistoryResult",
+        "shape": {
+          "fields": {},
+          "flatten": [],
+          "kind": "struct"
+        }
+      },
+      {
         "origin": "src/types/output.rs::TimeHistoryResult",
         "shape": {
           "fields": {
@@ -1438,6 +1659,18 @@
             "structuredDiagnostics": {
               "seq": "diagnostic"
             }
+          },
+          "flatten": [],
+          "kind": "struct"
+        }
+      }
+    ],
+    "V4SupplementOutput": [
+      {
+        "origin": "src/bin/stabileo_ida.rs::V4SupplementOutput",
+        "shape": {
+          "fields": {
+            "worst_eres_20st_baseline_audit": "opaque"
           },
           "flatten": [],
           "kind": "struct"

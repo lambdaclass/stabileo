@@ -1,8 +1,8 @@
 <script lang="ts">
+  import InfoTip from '../InfoTip.svelte';
   import { reframeDraft } from '../../lib/axes/reframe-draft';
   import { userComponent, axesKey } from '../../lib/axes/display';
   import { untrack } from 'svelte';
-  import Hint from './Hint.svelte';
   /**
    * Repeat, polar repeat, mirror, rotate and move — one panel over one edit layer.
    *
@@ -24,6 +24,7 @@
   import QuantityInput from './loads/QuantityInput.svelte';
   import { axisName, modelRot, modelVec, userVec } from '../../lib/axes/display';
   import { axesStore } from '../../lib/axes/axes.svelte';
+  import CopyToStoreys from './transform/CopyToStoreys.svelte';
 
   type Mode = 'repeat' | 'polar' | 'mirror' | 'rotate' | 'move';
   const MODES: Mode[] = ['repeat', 'polar', 'mirror', 'rotate', 'move'];
@@ -327,7 +328,7 @@
   </section>
 
   <section class="pk-card">
-  <h4 class="pk-heading">{t('kit.options')}</h4>
+  <h4 class="pk-heading">{t('kit.options')}<InfoTip text={t('transform.weldNote')} /></h4>
   {#if canCopy}
     <label class="tp-check"><input type="checkbox" bind:checked={withLoads} /> {t('transform.withLoads')}</label>
     <label class="tp-check"><input type="checkbox" bind:checked={withSupports} /> {t('transform.withSupports')}</label>
@@ -350,8 +351,8 @@
     <button class="pk-btn pk-btn-primary" disabled={!canRun} onclick={run} data-testid="tp-run">{t(`transform.run.${mode}`)}</button>
   </div>
   {#if message}<p class="pk-ok" data-testid="tp-done">{message}</p>{/if}
-  <Hint text={t('transform.weldNote')} />
   </section>
+  <CopyToStoreys />
 </div>
 
 <style>

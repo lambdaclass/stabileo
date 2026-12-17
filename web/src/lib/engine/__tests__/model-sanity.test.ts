@@ -7,6 +7,7 @@
  */
 import { describe, it, expect, beforeAll, beforeEach, afterAll } from 'vitest';
 import { readdirSync } from 'node:fs';
+import { yieldToEventLoop } from '../../../__tests__/worker-yield';
 import { modelStore } from '../../store/model.svelte';
 import { resultsStore } from '../../store/results.svelte';
 import { historyStore } from '../../store/history.svelte';
@@ -14,7 +15,8 @@ import { uiStore } from '../../store/ui.svelte';
 import '../../store';
 import { initSolver } from '../wasm-solver';
 import { publishCombinations3D } from '../../store/active-results';
-import { PRO_EXAMPLES } from '../../data/pro-examples';
+import { galleryExample } from '../../data/__tests__/gallery-examples';
+import { runGlobalSolve } from '../live-calc';
 import { CODE_EXAMPLES } from '../../templates/examples';
 import { INTENTIONALLY_UNSOLVABLE } from '../../templates/fixture-index';
 import { reviewModelSanity, sanityDiagnostics, type SanityReport } from '../model-sanity';
@@ -79,14 +81,21 @@ function expectOnly(id: string, r: SanityReport | null): void {
 
 describe('repository examples: no errors but the known-broken, every warning justified', () => {
   it.each(Object.keys(CODE_EXAMPLES))('PRO example %s', async (id) => {
-    await PRO_EXAMPLES.find((e) => e.id === id)!.load();
-    solve();
+    await yieldToEventLoop();
+    await galleryExample(id).load();
+    await yieldToEventLoop();
+    const outcome = await runGlobalSolve();
+    await yieldToEventLoop();
+    expect(outcome, outcome.ok ? undefined : outcome.error).toMatchObject({ ok: true, combinationsLeftOut: null });
     expectOnly(id, review());
   }, 600_000);
 
   it.each(fixtures)('fixture %s', async (id) => {
+    await yieldToEventLoop();
     await modelStore.loadExample(id);
+    await yieldToEventLoop();
     solve();
+    await yieldToEventLoop();
     expectOnly(id, review());
   }, 600_000);
 });
