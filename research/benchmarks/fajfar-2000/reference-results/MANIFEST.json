@@ -1,0 +1,10 @@
+{
+  "what": "paper-data.json: the paper's spectrum, equations and worked example (masses, displacement shape, printed capacity and demand at 0.6, 0.3 and 0.15 g), transcribed by hand from the author's version of P. Fajfar (2000), Earthquake Spectra 16(3), posted by IKPIR, University of Ljubljana. reference.json: the paper's chain from its printed data with the spread of its rounded inputs, and the page's frame assembled again, pushed event by event under three patterns, its first mode and N2 on each pushover, by ../reference.py (stdlib Python, no engine code), from engine/tests/benchmarks/fajfar_2000.json written by ../model.py. published_comparison.json: the paper's printed values against the same chain, written by engine/tests/benchmarks/fajfar_2000.rs. No text, figures or external code copied.",
+  "source": "../reference.py, ../model.py and ../README.md",
+  "command": "python3 -I research/benchmarks/fajfar-2000/model.py && python3 -I research/benchmarks/fajfar-2000/reference.py",
+  "files_sha256": {
+    "paper-data.json": "305c314e1e3126ea3edfc07488d78fb856599038fe3caac55d0a530a850ce454",
+    "published_comparison.json": "5c6825f5966a1f44886c91fbcf9d880950fb8443b78f4b40845e5317c1f23d8e",
+    "reference.json": "bdbde08566ba00a68ac3704a0092e4224613fe26e63c9795ab8e358263fbe24f"
+  }
+}

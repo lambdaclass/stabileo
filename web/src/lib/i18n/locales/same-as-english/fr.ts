@@ -1,5 +1,6 @@
 // Keys whose right translation is the English text itself: names of standards, symbols, units.
 export const SAME_AS_ENGLISH: readonly string[] = [
+  'quickLoad.direction',
   'admin.ads.acq.hours',
   'admin.ads.channel.direct',
   'admin.ads.channel.google',
@@ -906,4 +907,5 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'bridge.rebar.type',
   'bridge.rebar.horizontal',
   'admin.nav.autoresearch',
+  'quickLoad.kind.moment',
 ];

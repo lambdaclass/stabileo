@@ -1,4 +1,5 @@
 import { withA360 } from './a360';
+import c303Id from './c303-id';
 import type { Translations } from '../../types';
 
 const steelId: Translations = {
@@ -1779,6 +1780,7 @@ const steelId: Translations = {
   "c301.slenderness.tension": "  kL/r = {KLr} ≤ {limit} (D.1, tarik)",
   "c301.slenderness.noDynamic": "  Tanpa aksi dinamis selain angin: batas 200 dan 300. Nyatakan pada batang untuk menurunkan batas menjadi 150 dan 250.",
   "steel.results.check.slenderness": "Kelangsingan (D.1, E.2)",
+  ...c303Id,
 };
 
 export default withA360(steelId, 'id');

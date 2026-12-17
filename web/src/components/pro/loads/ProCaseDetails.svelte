@@ -1,9 +1,9 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   import OccupancySelect from '../OccupancySelect.svelte';
   import { caseNameShown } from '../../../lib/axes/case-names';
   import { signedAxisText } from '../../../lib/axes/typed-frame';
   import { modelAxisOf } from '../../../lib/axes/display';
-  import Hint from '../Hint.svelte';
   /**
    * One case's composition and how it is solved (`engine/case-effects.ts`,
    * `engine/combination-methods.ts`): the cases it takes in with their factors, whether it is a
@@ -128,7 +128,7 @@
     <label><input type="checkbox" checked={lc.solve !== false && !lc.reference} disabled={!!lc.reference} onchange={(e) => update({ solve: e.currentTarget.checked })} data-testid="cd-solve" /> {t('caseDetails.solve')}</label>
   </div>
 
-  <div class="cd-title">{t('caseDetails.includes')}</div>
+  <div class="cd-title">{t('caseDetails.includes')}<InfoTip text={t('caseDetails.includesHint')} /></div>
   {#each includes as inc, i (i)}
     <div class="cd-row">
       <!-- A refused change is put back: the field showed a value the case never took. -->
@@ -141,21 +141,19 @@
     </div>
   {/each}
   <button class="pk-btn" onclick={addInclude} disabled={!takeable.length} data-testid="cd-inc-add">+ {t('caseDetails.addInclude')}</button>
-  <Hint text={t('caseDetails.includesHint')} />
   {#if typedComposite}
     <p class="cd-warn" data-testid="cd-composite-typed">{tp('caseDetails.compositeTyped', { type: lc.type })}
       <button class="pk-btn" onclick={() => modelStore.updateLoadCaseType(lc.id, '')} data-testid="cd-composite-untype">{t('caseDetails.compositeUntype')}</button></p>
   {/if}
 
-  <div class="cd-title">{t('caseDetails.alternatives')}</div>
+  <div class="cd-title">{t('caseDetails.alternatives')}<InfoTip text={t('caseDetails.alternativesHint')} /></div>
   <div class="cd-row">
     <label>{t('caseDetails.group')} <input type="text" class="cd-wide" value={lc.alternatives ?? ''} onchange={(e) => update({ alternatives: e.currentTarget.value.trim() || undefined })} data-testid="cd-alt" /></label>
     <label><input type="checkbox" checked={!!lc.pattern} onchange={(e) => update({ pattern: e.currentTarget.checked })} data-testid="cd-pattern" /> {t('caseDetails.pattern')}</label>
   </div>
-  <Hint text={t('caseDetails.alternativesHint')} />
 
   {#if (lc.type ?? '').toUpperCase() === 'N' || notional}
-    <div class="cd-title">{t('caseDetails.notional')}</div>
+    <div class="cd-title">{t('caseDetails.notional')}<InfoTip text={t('caseDetails.notionalHint')} /></div>
     <div class="cd-row">
       <label>{t('caseDetails.source')}
         <select value={notional?.sourceCaseId ?? ''} onchange={(e) => { if (!setNotional({ sourceCaseId: Number(e.currentTarget.value) })) e.currentTarget.value = String(notional?.sourceCaseId ?? ''); }} data-testid="cd-not-source">
@@ -168,11 +166,10 @@
         {#each ['+X', '-X', '+Y', '-Y'] as d (d)}<option value={d}>{signedAxisText(d)}</option>{/each}
       </select>
     </div>
-    <Hint text={t('caseDetails.notionalHint')} />
   {/if}
 
   {#if (lc.type ?? '').toUpperCase() === 'E'}
-    <div class="cd-title">{t('spectralCase.title')}</div>
+    <div class="cd-title">{t('spectralCase.title')}{#if lc.spectral}<InfoTip text={t('spectralCase.hint')} />{/if}</div>
     <label><input type="checkbox" checked={!!lc.spectral} onchange={(e) => setSpectral(e.currentTarget.checked ? {} : null)} data-testid="cd-spec-on" /> {t('spectralCase.on')}</label>
     {#if lc.spectral}
       {@const sp = lc.spectral}
@@ -205,7 +202,6 @@
         <p class="cd-warn" data-testid="cd-spec-scale-stale">{tp('spectralCase.scaleStale', { name: caseNameShown(lc), scale: sp.scale, code: staleScale })}
           <button class="pk-btn" onclick={() => setSpectral({ scale: staleScale! })} data-testid="cd-spec-scale-use">{tp('spectralCase.scaleUse', { code: staleScale })}</button></p>
       {/if}
-      <Hint text={t('spectralCase.hint')} />
     {/if}
   {/if}
 
