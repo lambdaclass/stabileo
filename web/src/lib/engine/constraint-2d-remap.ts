@@ -236,7 +236,7 @@ function mapDofs(dofs: readonly number[] | undefined): number[] | undefined {
  * the 2D connectivity preflight and serializeInput2D must consume, so the
  * preflight only credits constraints that actually reach the solver.
  */
-export function constraintsTo2D(constraints: Constraint3D[] | undefined): Constraint3D[] {
+export function constraintsTo2D(constraints: readonly Constraint3D[] | undefined): Constraint3D[] {
   if (!constraints || constraints.length === 0) return [];
   const out: Constraint3D[] = [];
   for (const [index, c] of constraints.entries()) {

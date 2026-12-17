@@ -9,7 +9,8 @@
   import { t } from '../../lib/i18n';
   import { viewState } from '../../lib/store/view-state.svelte';
   import { fmtQ, fmtCoord, unitQ, toQ } from '../../lib/store/display-units.svelte';
-  import { certificateStore, formatBound } from '../../lib/store/certificate.svelte';
+  import { certificateStore } from '../../lib/store/certificate.svelte';
+  import { boundBeside } from '../../lib/utils/certificate-format';
   import { forceReactionBound } from '../../lib/engine/certificate-read';
   import { axesStore } from '../../lib/axes/axes.svelte';
   import { resultComponents } from '../../lib/axes/result-components';
@@ -42,7 +43,10 @@
       <div>x, y, z = {nodeShown3D(node).map((c) => fmtCoord(c)).join('; ')} {unitQ('length')}</div>
       {#if support}<div>{t('quick.support')}: {supportTypeShown(support.type, uiStore.is3DWorkspace)}</div>{/if}
       {#if disp}<div>u = {components.vec(disp.ux, disp.uy, disp.uz).map((c) => fmtQ(c, 'displacement')).join('; ')} {unitQ('displacement')}</div>{/if}
-      {#if reac}<div>R = {components.vec(reac.fx, reac.fy, reac.fz).map((c) => fmtQ(c, 'force')).join('; ')}{reacBound !== null ? ` ± ${formatBound(toQ(reacBound, 'force'))}` : ''} {unitQ('force')}</div>{/if}
+      {#if reac}
+        {@const shown = components.vec(reac.fx, reac.fy, reac.fz).map((c) => fmtQ(c, 'force'))}
+        <div>R = {shown.join('; ')}{boundBeside(shown[2]!, reacBound === null ? null : toQ(reacBound, 'force'))} {unitQ('force')}</div>
+      {/if}
     {:else if elem}
       <div class="qi-title">{t('quick.member')} {elem.id} · {elem.type}</div>
       <div>{elem.nodeI} → {elem.nodeJ} · L = {fmtCoord(length)} {unitQ('length')}</div>
@@ -58,7 +62,7 @@
 
 <style>
   .qi { position: absolute; left: 12px; top: 12px; z-index: 20; max-width: 300px; padding: 8px 10px; border-radius: 6px;
-    background: rgba(20, 24, 38, 0.88); border: 1px solid rgba(255, 255, 255, 0.14); color: #e6e9f0; font-size: 11px; line-height: 1.45; pointer-events: none; }
+    background: color-mix(in srgb, var(--st-surface) 92%, transparent); border: 1px solid color-mix(in srgb, var(--st-text) 14%, transparent); color: var(--st-text); font-size: 11px; line-height: 1.45; pointer-events: none; }
   .qi-title { font-weight: 600; margin-bottom: 2px; }
   .qi-hint { opacity: 0.6; font-size: 10px; }
 </style>

@@ -878,18 +878,29 @@ async function auditModel(meta: GenMeta) {
   // The solver's own forces, in its own convention: tells a JS-side sign from the engine.
   ran('engine-member-equilibrium');
   engineMemberEquilibrium(label, input, res);
+  await yieldToEventLoop();
   checkSection(label, input, r);
 
+  await yieldToEventLoop();
   const bk = checkBuckling(label, input, res);
+  await yieldToEventLoop();
   checkPDelta(label, input, bk, modelStore.model.loads.length > 0);
+  await yieldToEventLoop();
   checkBasicB2(label, input, checkBasicBuckling(label, res, input));
   const sample = meta.seed % SAMPLE_EVERY === 0;
+  await yieldToEventLoop();
   checkModal(label, input, sample, meta);
+  await yieldToEventLoop();
   if (modelStore.model.loads.length > 0) checkPlastic(label, meta, input, res, degree);
   else checkNoLoadsPlastic(label);
+  await yieldToEventLoop();
   checkInfluence(label, meta, r);
+  await yieldToEventLoop();
   checkMoving(label, input, r);
-  if (sample) await checkWhatIf(label, meta, res);
+  if (sample) {
+    await yieldToEventLoop();
+    await checkWhatIf(label, meta, res);
+  }
 }
 
 // ── Known defects, by the findings they produce ─────────────────────
@@ -925,9 +936,7 @@ const KNOWN: Array<{ check: string; defect: string; match: (m: string) => boolea
   //       factors found" instead of a (large) factor. Still open in the engine (beam#28,
   //       beam#36); the Basic panel cuts members where a force along them acts, and
   //       'buckling-basic' checks that path whole.
-  { check: 'plastic', defect: 'a second hinge forms a fraction of a millimetre beside a point couple inside a member, and the link between the two leaves no work-doing mechanism the unloading check can verify (unresolved)', match: (m) => /^(beam#18|frame#25|frame#36): .*unresolved/.test(m) },
   { check: 'plastic', defect: 'a frame member that yields axially is removed whole, and the modes left do no load work (unresolved)', match: (m) => /^arch#30: .*unresolved/.test(m) },
-  { check: 'plastic', defect: 'with a settlement, a hinge drifts station by station past the event budget and ends with no kinematic mode (unresolved)', match: (m) => /^beam#5: .*unresolved/.test(m) },
   { check: 'buckling', defect: 'ENGINE D12 (buckling.rs:91-93): one mean N per member misses partial or small compression (Basic cuts the member: see buckling-basic)', match: (m) => /no compressed elements" but|No positive buckling/.test(m) },
 ];
 

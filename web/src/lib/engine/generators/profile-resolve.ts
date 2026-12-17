@@ -29,7 +29,7 @@
  * Pure of stores and runes. Reads the catalogue and, through it, the WASM geometry engine.
  */
 
-import { ALL_PROFILES, type ProfileFamily, type SteelProfile } from '../../data/steel-profiles';
+import { profileNamed, type ProfileFamily, type SteelProfile } from '../../data/steel-profiles';
 import { FAMILY_CLASSIFICATION } from '../../data/section-catalog';
 import { resolveCanonicalSection } from '../../section/canonical';
 import type { Section } from '../../store/model.svelte';
@@ -99,7 +99,7 @@ export interface ResolvedProfile {
 /** Look a catalogue profile up by its exact name. */
 export function findProfile(name: string): SteelProfile | undefined {
   const target = name.trim().toUpperCase();
-  return ALL_PROFILES.find((p) => p.name.trim().toUpperCase() === target);
+  return profileNamed(target);
 }
 
 /**

@@ -3,6 +3,7 @@ import {
   AiActionError, buildConversation, buildSystemPrompt, outcomeFromText, outcomeFromToolCall, validateBuildRequest,
 } from '../index';
 import { validateSnapshot } from '../validate-snapshot';
+import { MAX_CONVERSATION_IMAGES } from '../build-model';
 import { generatePortalFrame, generatePortalFrame3d } from '../generators';
 import type { ModelContext } from '../../client';
 import { ensureLocale, setLocale } from '../../../i18n';
@@ -16,7 +17,7 @@ const VALID_BUILD_JSON = `{
     "analysisMode": "2d",
     "nodes": [[1, {"id":1,"x":0,"y":0}], [2, {"id":2,"x":6,"y":0}]],
     "materials": [[1, {"id":1,"name":"Steel A36","e":200000,"nu":0.3,"rho":78.5,"fy":250}]],
-    "sections": [[1, {"id":1,"name":"IPE 300","a":0.00538,"iz":8.356e-5}]],
+    "sections": [[1, {"id":1,"name":"IPE 300","a":0.00538,"iy":8.356e-5,"iz":6.04e-6}]],
     "elements": [[1, {"id":1,"type":"frame","nodeI":1,"nodeJ":2,"materialId":1,"sectionId":1,"hingeStart":false,"hingeEnd":false}]],
     "supports": [[1, {"id":1,"nodeId":1,"type":"pinned"}], [2, {"id":2,"nodeId":2,"type":"rollerX"}]],
     "loads": [{"type":"distributed","data":{"id":1,"elementId":1,"qI":-10,"qJ":-10}}],
@@ -36,7 +37,7 @@ describe('validate snapshot', () => {
     nodes: [[1, { id: 1, x: 0, y: 0 }], [2, { id: 2, x: 6, y: 0 }]],
     elements: [[1, { id: 1, type: 'frame', nodeI: 1, nodeJ: 2, sectionId: 1, materialId: 1 }]],
     materials: [[1, { id: 1, name: 'Steel A36', e: 200000, nu: 0.3 }]],
-    sections: [[1, { id: 1, name: 'IPE 300', a: 0.005381, iz: 0.00008356 }]],
+    sections: [[1, { id: 1, name: 'IPE 300', a: 0.005381, iy: 0.00008356, iz: 0.00000604 }]],
     supports: [[1, { id: 1, nodeId: 1, type: 'pinned' }]],
     loads: [],
   });
@@ -97,7 +98,7 @@ describe('validate snapshot', () => {
     expect(() => validateSnapshot(minimal())).not.toThrow();
     const wrong = { ...minimal(), sections: [[1, { id: 1, name: 'IPE 300', a: 0.005381, iz: 0.0002 }]] };
     expect(() => validateSnapshot(wrong)).toThrow('section 1: iz is not that of IPE 300');
-    const near = { ...minimal(), sections: [[1, { id: 1, name: 'IPE 300', a: 53.8e-4 * 1.005, iz: 8356e-8 }]] };
+    const near = { ...minimal(), sections: [[1, { id: 1, name: 'IPE 300', a: 53.8e-4 * 1.005, iy: 8356e-8, iz: 604e-8 }]] };
     expect(() => validateSnapshot(near)).toThrow('section 1: a is not that of IPE 300');
     expect(() => validateSnapshot(wrong, { existingModel: true })).not.toThrow();
 
@@ -153,7 +154,7 @@ describe('validate snapshot', () => {
   it('fails on a 3D node without z and on non-positive 3D section properties', () => {
     const space = (): Record<string, unknown> => ({
       ...minimal(), analysisMode: '3d', nodes: [[1, { id: 1, x: 0, y: 0, z: 0 }], [2, { id: 2, x: 6, y: 0, z: 0 }]],
-      sections: [[1, { id: 1, name: 'IPE 300', a: 0.005381, iz: 0.00008356, iy: 0.00000604 }]],
+      sections: [[1, { id: 1, name: 'IPE 300', a: 0.005381, iy: 0.00008356, iz: 0.00000604 }]],
       supports: [[1, { id: 1, nodeId: 1, type: 'fixed3d' }]],
     });
     expect(() => validateSnapshot(space())).not.toThrow();
@@ -333,7 +334,7 @@ describe('outcomeFromToolCall', () => {
       nodes: [{ id: 1, x: 0, y: 0 }, { id: 2, x: 4, y: 0 }],
       elements: [{ id: 1, type: 'frame', nodeI: 1, nodeJ: 2, sectionId: 1, materialId: 1 }],
       materials: [{ id: 1, name: 'Steel', e: 200000 }],
-      sections: [{ id: 1, name: 'IPE 300', a: 0.00538, iz: 8.356e-5 }],
+      sections: [{ id: 1, name: 'IPE 300', a: 0.00538, iy: 8.356e-5, iz: 6.04e-6 }],
       supports: [{ id: 1, nodeId: 1, type: 'fixed' }],
       loads: [{ type: 'nodal', data: { id: 1, nodeId: 2, fx: 0, fz: -10, my: 0 } }],
       interpretation: 'Cantilever',
@@ -440,5 +441,16 @@ describe('the user axes in the system prompt', async () => {
     expect(text).toContain("Model +X is the user's +X, model +Y is the user's +Z, model +Z (up) is the user's +Y; gravity is the user's −Y");
     expect(text).toContain('left-handed: moments and rotations convert like the axis they turn about, times −1');
     expect(text).toContain('Tools, JSON and the current model below stay in MODEL axes');
+  });
+});
+
+describe('the images sent again with a conversation', () => {
+  const img = (n: number) => ({ mediaType: 'image/png' as const, data: `img${n}` });
+
+  it('sends no image of an older turn once the newer ones fill the cap', () => {
+    const history = [{ role: 'user' as const, content: 'old', images: [img(0), img(1)] }];
+    const turns = buildConversation('new', history as never, undefined, Array.from({ length: MAX_CONVERSATION_IMAGES }, (_, i) => img(10 + i)));
+    expect(turns[0]!.images).toBeUndefined();
+    expect(turns[0]!.content).toMatch(/2 image\(s\)/);
   });
 });

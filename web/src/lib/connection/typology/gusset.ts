@@ -17,7 +17,7 @@ export function designGusset(ctx: TypologyContext, brace: JointMember, p: Typolo
   const tw = brace.section?.tf ?? brace.section?.tw ?? t;
   const checks: TypologyCheck[] = [
     row('J.3.6', 'joint.typ.check.boltShear', P / n, b.shear, 'kN'),
-    row('J.3.10', 'joint.typ.check.bearing', P / n, Math.min(bearing(d, t, 370), bearing(d, tw, brace.section?.Fu ?? 370)), 'kN'),
+    row('J.3.10', 'joint.typ.check.bearing', P / n, Math.min(bearing({ d, t, Fu: 370, n, lines: 1, le, pitch }), bearing({ d, t: tw, Fu: brace.section?.Fu ?? 370, n, lines: 1, le, pitch })), 'kN'),
   ];
   const tens = tensionStrength({ Ag: lw * t / 100, An: (lw - dh) * t / 100, Fy: 240, Fu: 370, boltedPlate: true });
   checks.push(row(tens.governs, 'joint.typ.check.whitmore', P, tens.phiRn, 'kN'));

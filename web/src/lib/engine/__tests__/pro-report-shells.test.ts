@@ -90,7 +90,7 @@ it.each(['E', 'D', 'L', 'W'].flatMap(type => (['warning', 'error'] as const).map
   const affected = { ...clean, structuredDiagnostics: [{ code: 'known_issue', severity, phase: 'MD-ORTHOGONALITY', value: 759, message: 'ENGINE' }] };
   resultsStore.setResults3D(clean);
   resultsStore.setCombinationResults3D(new Map([[seismic, affected]]), new Map([[combo, clean]]), null as never);
-  const data = buildProReportData({ config: { sections: {} } as NonNullable<ReportData['config']>, t: k => k })!;
+  const data = buildProReportData({ config: { sections: {} } as NonNullable<ReportData['config']>, t: Object.assign((k: string) => k, { locale: 'es' as const }) })!;
   expect(data.results.structuredDiagnostics).toBeUndefined();
   expect(data.resultSets?.every(source => !source.results.structuredDiagnostics?.length)).toBe(true);
   expect(data.containment?.messages.join(' ')).toContain('#759');

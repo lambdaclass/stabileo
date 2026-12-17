@@ -146,7 +146,7 @@ function recordToasts(page: Page) {
     // Left here so the next person to have that idea can skip having it.
     const scan = () => {
       let dirty = false;
-      for (const el of Array.from(document.querySelectorAll('.toast'))) {
+      for (const el of Array.from(document.querySelectorAll('.toast, [data-testid="solve-progress-summary"]'))) {
         const text = (el.textContent ?? '').trim();
         if (!text || lastText.get(el) === text) continue;
         lastText.set(el, text);
@@ -228,9 +228,11 @@ async function assertClean(page: Page, w: Watch, step: string) {
 async function boot(page: Page) {
   await page.addInitScript(() => {
     try {
-      localStorage.clear();
+      localStorage.clear(); localStorage.setItem('stabileo-start-card', 'off'); localStorage.setItem('stabileo-panel-side', 'right'); localStorage.setItem('stabileo-panel-open', 'closed');
       // Cleared with the rest: the normative design is turned back on, as the specs use it.
       localStorage.setItem('stabileo-design-in-pro', '1');
+      // The building as it comes, one shell per bay: the restore is what is checked, not a mesh.
+      localStorage.setItem('stabileo-mesh-before-analysis', '0');
       localStorage.setItem('stabileo-lang', 'es');
       localStorage.setItem('stabileo-lang-manual', '1');
     } catch { /* private mode */ }
@@ -273,7 +275,7 @@ async function calculate(page: Page) {
     .toBeGreaterThan(before);
   await expect
     .poll(async () => (await toastsSeen(page)).slice(mark).join(' | '), { timeout: 120_000 }) // slow-ok: Helper for the @timing restore/design/rebar journey; the smoke toast-recorder test does not call it.
-    .toContain('Análisis 3D exitoso');
+    .toMatch(/Análisis 3D exitoso|\d+ barras, \d+ reacciones/);
 }
 
 /** The counters a viewport open must not move by more than one. */

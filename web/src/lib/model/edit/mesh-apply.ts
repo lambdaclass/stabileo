@@ -3,10 +3,11 @@
  * cells as quadrilateral or triangular shells, and the members along its boundary cut at the
  * mesh's boundary nodes so slab and beam share them. One undo step.
  */
+import { facesDown, turned } from '../shell-facing';
 import { modelStore } from '../../store/model.svelte';
 import { findCoincidentNode } from '../../engine/mesh-weld';
 import { weldTolerance } from '../weld-tolerance';
-import { splitAtNodes } from './cut-members';
+import { CUT_TOL, splitAtNodes } from './cut-members';
 import { generateMesh, type MeshInput, type MeshOutput } from './mesher';
 import type { Vec3 } from './affine';
 import type { ShellOffset } from '../element-3d-metadata';
@@ -31,7 +32,7 @@ export interface MeshApplyResult {
  * outline, outside every hole, and on the region's plane. `exceptQuad` is a quad about to be
  * replaced by the mesh, which does not count.
  */
-export function regionOccupied(input: MeshInput, plane: MeshOutput['plane'], exceptQuad?: number, except?: { quads?: number[]; plates?: number[] }): boolean {
+export function regionOccupied(input: MeshInput, plane: MeshOutput['plane'], exceptQuad?: number, exceptShells?: ReadonlySet<string>): boolean {
   const n: Vec3 = [
     plane.u[1] * plane.v[2] - plane.u[2] * plane.v[1],
     plane.u[2] * plane.v[0] - plane.u[0] * plane.v[2],
@@ -51,14 +52,9 @@ export function regionOccupied(input: MeshInput, plane: MeshOutput['plane'], exc
     return inside;
   };
   const tol = 1e-3;
-  const quads = new Set(except?.quads);
-  const plates = new Set(except?.plates);
-  if (exceptQuad !== undefined) quads.add(exceptQuad);
-  const shells = [
-    ...[...modelStore.quads.values()].filter(q => !quads.has(q.id)),
-    ...[...modelStore.plates.values()].filter(p => !plates.has(p.id)),
-  ];
-  for (const shell of shells) {
+  for (const shell of [...modelStore.quads.values(), ...modelStore.plates.values()]) {
+    const quad = shell.nodes.length === 4;
+    if ((quad && shell.id === exceptQuad) || exceptShells?.has(`${quad ? 'q' : 'p'}${shell.id}`)) continue;
     const ps = shell.nodes.map((id) => modelStore.nodes.get(id));
     if (ps.some((p) => !p)) continue;
     const pts = ps.map((p): Vec3 => [p!.x, p!.y, p!.z ?? 0]);
@@ -79,6 +75,8 @@ export const modelSegments = (): Array<[Vec3, Vec3]> => [...modelStore.elements.
 });
 
 interface PlacedCell {
+  materialId?: number;
+  thickness?: number;
   nodes: number[];
   offset?: ShellOffset;
   curved?: boolean;
@@ -134,6 +132,27 @@ export function placeMesh(mesh: MeshOutput): MeshPlacement {
   return { newNodes, nodeIds, cells };
 }
 
+function membersNear(ids: readonly number[]): number[] {
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  for (const id of ids) {
+    const n = modelStore.nodes.get(id);
+    if (!n) continue;
+    const p = [n.x, n.y, n.z ?? 0];
+    for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k]!, p[k]!); hi[k] = Math.max(hi[k]!, p[k]!); }
+  }
+  if (!(lo[0]! <= hi[0]!)) return [];
+  const out: number[] = [];
+  for (const e of modelStore.elements.values()) {
+    const a = modelStore.nodes.get(e.nodeI), b = modelStore.nodes.get(e.nodeJ);
+    if (!a || !b) continue;
+    const pa = [a.x, a.y, a.z ?? 0], pb = [b.x, b.y, b.z ?? 0];
+    let meets = true;
+    for (let k = 0; k < 3 && meets; k++) meets = Math.min(pa[k]!, pb[k]!) <= hi[k]! + CUT_TOL && Math.max(pa[k]!, pb[k]!) >= lo[k]! - CUT_TOL;
+    if (meets) out.push(e.id);
+  }
+  return out;
+}
+
 export function applyPlacedMesh(mesh: MeshOutput, o: MeshApplyOptions, placement: MeshPlacement): MeshApplyResult {
   const out: MeshApplyResult = { newNodes: placement.newNodes.size, quads: [], plates: [], splitCount: 0, structured: mesh.structured, nodeIds: [] };
   modelStore.batch(() => {
@@ -141,18 +160,23 @@ export function applyPlacedMesh(mesh: MeshOutput, o: MeshApplyOptions, placement
       const created = new Map<number, number>();
       for (const [id, [x, y, z]] of placement.newNodes) created.set(id, modelStore.addNode(x, y, z || undefined));
       out.nodeIds = placement.nodeIds.map(id => created.get(id) ?? id);
+      const at = (id: number) => modelStore.nodes.get(id)!;
       for (const cell of placement.cells) {
-        const nodes = cell.nodes.map(id => created.get(id) ?? id);
+        const mapped = cell.nodes.map(id => created.get(id) ?? id);
+        // A slab's shell faces up however its outline ran (`shell-facing.ts`); an upright one is left as it is.
+        const nodes = facesDown(mapped.map(at)) ? turned(mapped) : mapped;
+        const materialId = cell.materialId ?? o.materialId;
+        const thickness = cell.thickness ?? o.thickness;
         if (nodes.length === 4) {
-          out.quads.push(modelStore.addQuad(nodes as [number, number, number, number], o.materialId, o.thickness, cell));
+          out.quads.push(modelStore.addQuad(nodes as [number, number, number, number], materialId, thickness, cell));
         } else {
-          out.plates.push(modelStore.addPlate(nodes as [number, number, number], o.materialId, o.thickness, cell));
+          out.plates.push(modelStore.addPlate(nodes as [number, number, number], materialId, thickness, cell));
         }
       }
     });
     if (o.splitBeams) {
       const at = out.nodeIds.filter((_, i) => !o.splitAt || o.splitAt(mesh.points[i]!));
-      const cut = splitAtNodes([...modelStore.elements.keys()], at);
+      const cut = splitAtNodes(membersNear(at), at);
       out.splitCount = cut.cut.reduce((sum, x) => sum + x.segments.length - 1, 0);
     }
   });

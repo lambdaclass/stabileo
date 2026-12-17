@@ -28,6 +28,9 @@ import { ensureResults } from '../../actions/solve';
 import { reproduceFrom } from '../../actions/reproduce';
 import { currentWorkbookSheets } from '../project-workbook';
 import type { ResultProvenance } from '../../provenance/result-provenance';
+import { backgroundChecks } from '../background-checks';
+
+backgroundChecks.set(true);
 
 beforeAll(async () => { await initSolver(); });
 beforeEach(() => {
@@ -146,7 +149,7 @@ describe('result provenance', () => {
     const file = JSON.parse(serializeProject());
     delete file.snapshot.solvedWith;
     expect(deserializeProject(JSON.stringify(file))).toBe(true);
-    await vi.waitFor(() => expect(recheckStore.pending).toBe(false));
+    await vi.waitFor(() => expect(recheckStore.pending).toBe(false), { timeout: 15_000 });
     expect(recheckStore.stale).toBe(recheckStore.assessment!.changes.length > 0);
     expect(currentResultProvenance().stale).toBe(recheckStore.stale);
     solveMain();

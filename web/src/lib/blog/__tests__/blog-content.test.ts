@@ -14,6 +14,7 @@
  *    "tidying" 105.6 to 105 fails here rather than being published as
  *    engineering.
  */
+import safetyAdvisoriesDe from '../translations/de/safety-advisories';
 import { describe, it, expect } from 'vitest';
 import { POSTS, findPost } from '..';
 import huAdvisories from '../translations/hu/safety-advisories';
@@ -115,6 +116,7 @@ describe('blog posts', () => {
           expect(body, `${locale} body missing`).toBeTruthy();
           expect(body.title.trim()).not.toBe('');
           expect(body.excerpt.trim()).not.toBe('');
+          expect(body.excerpt.length + (body.excerpt.match(/[\p{Script=Han}\u3000-\u303f\uff00-\uffef]/gu)?.length ?? 0), `${locale} excerpt is wider than a result page shows`).toBeLessThanOrEqual(300);
           expect(body.blocks.length).toBeGreaterThan(5);
 
           for (const b of body.blocks) {
@@ -134,9 +136,11 @@ describe('blog posts', () => {
               expect(b.head.length).toBeGreaterThan(1);
               expect(b.rows.length).toBeGreaterThan(0);
               for (const row of b.rows) expect(row).toHaveLength(b.head.length);
-            } else if (b.k === 'photo') {
+            } else if (b.k === 'photo' || b.k === 'video') {
               expect(b.alt.trim().length).toBeGreaterThan(20);
               expect(b.caption.trim()).not.toBe('');
+            } else if (b.k === 'coverage') {
+              expect(Object.values(b.labels.areas).every((t) => t.trim() !== '')).toBe(true);
             } else {
               expect(b.t.trim()).not.toBe('');
             }
@@ -159,8 +163,10 @@ describe('blog posts', () => {
                 ? `table:${b.head.length}x${b.rows.length}`
                 : b.k === 'embed'
                   ? `embed:${b.mode ?? 'basic'}:${b.query}`
-                  : b.k === 'photo'
-                    ? `photo:${b.src}:${b.w}x${b.h}`
+                  : b.k === 'app'
+                    ? `app:${b.mode ?? 'basic'}:${b.query}`
+                  : b.k === 'photo' || b.k === 'video'
+                    ? `${b.k}:${b.src}:${b.w}x${b.h}`
                   : b.k === 'link'
                     ? `link:${b.slug}`
                     : b.k === 'ext'
@@ -210,7 +216,7 @@ describe('blog posts', () => {
 
       it('shows at least one screenshot or photo, and every screenshot it shows is committed at the size it declares', () => {
         const images = post.i18n.en.blocks.filter((b): b is Extract<Block, { k: 'img' }> => b.k === 'img');
-        expect(images.length + post.i18n.en.blocks.filter((b) => b.k === 'photo').length).toBeGreaterThan(0);
+        expect(images.length + post.i18n.en.blocks.filter((b) => b.k === 'photo' || b.k === 'video').length).toBeGreaterThan(0);
         for (const img of images) {
           for (const w of [800, 1600]) {
             for (const ext of ['avif', 'webp']) {
@@ -234,6 +240,23 @@ describe('blog posts', () => {
           for (const file of [`${b.src}-800.avif`, `${b.src}-800.webp`, `${b.src}-1600.avif`, `${b.src}-1600.webp`]) {
             expect(existsSync(join(__dirname, '../../../../public/photos', file)), file).toBe(true);
           }
+        }
+      });
+
+      it('shows only clips that are committed with their poster, silent and at the size they declare', () => {
+        for (const b of post.i18n.en.blocks) {
+          if (b.k !== 'video') continue;
+          const dir = fileURLToPath(new URL('../../../../public/videos/', import.meta.url));
+          expect(existsSync(`${dir}${b.src}-poster.webp`), `${b.src}-poster.webp`).toBe(true);
+          expect(webpSize(`${dir}${b.src}-poster.webp`), b.src).toEqual([b.w, b.h]);
+          const mp4 = readFileSync(`${dir}${b.src}.mp4`);
+          // A clip that loops like a GIF carries no sound: an audio track would
+          // be a second thing to translate and a reason for the browser to refuse autoplay.
+          const handlers: string[] = [];
+          for (let i = mp4.indexOf('hdlr'); i >= 0; i = mp4.indexOf('hdlr', i + 4)) handlers.push(mp4.toString('ascii', i + 12, i + 16));
+          expect(handlers, `${b.src}.mp4 tracks`).toContain('vide');
+          expect(handlers, `${b.src}.mp4 has an audio track`).not.toContain('soun');
+          expect(mp4.length, `${b.src}.mp4 size`).toBeLessThan(4_000_000);
         }
       });
 
@@ -344,6 +367,10 @@ describe('the bars-or-finite-elements post keeps the engine’s numbers', () => 
 });
 
 describe('reading time', () => {
+  it('counts Vietnamese by its syllables, one and a half to a word', () => {
+    const body = { title: 'Phân tích kết cấu', excerpt: 'Cầu dầm thép', blocks: [] } as unknown as PostBody;
+    expect(wordCount(body)).toBe(5);
+  });
   it('counts the linked post\u2019s title a link block renders', () => {
     const body = { title: 'One', excerpt: 'Two', blocks: [{ k: 'link', slug: 'other', t: 'Read next:' }] } as unknown as PostBody;
     expect(wordCount(body)).toBe(4);
@@ -377,7 +404,7 @@ describe('the safety-advisories post quotes the advisories', () => {
       expect(rows[i]?.[0], `${locale}: ${id} summary row`).toBe(id);
       expect(existsSync(new URL(filename!, advisoryDirectory)), id).toBe(true);
       return [
-        { k: 'note', t: id + ' — ' + nextRelease + (locale === 'zh' ? '。' : '.') },
+        { k: 'note', t: id + ' — ' + nextRelease + ((locale === 'zh' || locale === 'ja') ? '。' : '.') },
         { k: 'ext', label: id, href: 'https://github.com/lambdaclass/stabileo/blob/main/docs/advisories/' + filename },
       ];
     });
@@ -416,7 +443,15 @@ describe('the safety-advisories post quotes the advisories', () => {
     fr: 'Supprimez du modèle les cas de charge vides dont vous avez confirmé qu’ils sont obsolètes, y compris ceux qui étaient déjà vides dans la version 0.6.4. Régénérez les combinaisons et vérifiez qu’elles excluent les identifiants de ces cas avant de relancer les analyses concernées.',
     hu: 'Távolítsa el a modellből a bizonyítottan elavult üres tehereseteket, azokat is, amelyek már a 0.6.4-es verzióban üresek voltak. Hozza létre újra a kombinációkat, és az érintett számítások megismétlése előtt ellenőrizze, hogy a kombinációk nem tartalmazzák ezeket a tehereset-azonosítókat.',
     tr: 'Artık geçerli olmadığını doğruladığınız boş yük durumlarını, 0.6.4 sürümünde zaten boş olanlar dahil, modelden kaldırın. Birleşimleri yeniden oluşturun ve etkilenen analizleri tekrarlamadan önce bu yük durumu kimliklerinin birleşimlerde yer almadığını doğrulayın.',
+    it: 'Rimuovi dal modello i casi di carico vuoti che hai verificato essere obsoleti, compresi quelli già vuoti nella versione 0.6.4. Rigenera le combinazioni e verifica che escludano gli identificativi di questi casi prima di ripetere le analisi interessate.',
     zh: '从模型中删除经确认已失效的空荷载工况，包括在 0.6.4 版中已经为空的工况。重新生成组合，并在重新进行受影响的分析前，核实新组合不含这些工况的编号。',
+    nl: "Verwijder bevestigde verouderde lege belastinggevallen uit het model, inclusief gevallen die in 0.6.4 al leeg waren. Genereer de combinaties opnieuw en verifieer dat ze die gevals-ID's uitsluiten voordat je getroffen analyses opnieuw uitvoert.",
+    ru: "Удалите из модели подтверждённые устаревшие пустые загружения, включая загружения, которые уже были пустыми в 0.6.4. Заново сгенерируйте сочетания и убедитесь, что они не содержат идентификаторы этих загружений, прежде чем пересчитывать затронутые расчёты.",
+    id: "Hapus dari model kasus beban kosong usang yang telah dikonfirmasi, termasuk kasus yang sudah kosong di 0.6.4. Bangkitkan ulang kombinasi dan verifikasi bahwa kombinasi itu tidak memuat ID kasus tersebut sebelum menjalankan ulang analisis yang terdampak.",
+    ja: "生成された組合せが、必要な択一ケースや手動の屋根積載荷重を省いたり、誤った積雪の基準を使ったり、廃止された風のケースを含めたりすることがあった。荷重、規則の係数、包絡線の構成を確認してください。0.6.4 ですでに空になっているケースを含め、廃止が確認された空の荷重ケースをモデルから削除してください。組合せを再生成し、それらのケース ID が除かれていることを確認してから、影響を受ける解析を再実行してください。",
+    vi: "Hãy xóa khỏi mô hình các trường hợp tải rỗng đã lỗi thời được xác nhận, kể cả những trường hợp đã rỗng từ 0.6.4. Hãy tạo lại các tổ hợp và kiểm tra rằng chúng loại trừ các mã trường hợp tải đó trước khi chạy lại các phân tích bị ảnh hưởng.",
+    ko: "이미 0.6.4에서 비어 있는 케이스를 포함하여, 확인된 폐기된 빈 하중 케이스를 모델에서 제거하십시오. 조합을 다시 생성하고 그 케이스 ID가 제외되었는지 확인한 다음 영향받은 해석을 다시 실행하십시오.",
+    pl: "Usuń z modelu potwierdzone nieaktualne puste przypadki obciążenia, w tym przypadki puste już w 0.6.4. Wygeneruj ponownie kombinacje i sprawdź, czy wykluczają te identyfikatory przypadków, zanim uruchomisz ponownie analizy, których to dotyczy.",
   };
 
   it.each(advisoryLocales)('known wrong result: #2589 — %s summarizes how to exclude obsolete empty cases from regenerated combinations', (locale) => {
@@ -456,12 +491,16 @@ describe('the safety-advisories post quotes the advisories', () => {
     ['fr', 'sur toute la longueur de la jonction prévue'],
     ['hu', 'a tervezett csatlakozás teljes hosszában'],
     ['tr', 'amaçlanan birleşimin tamamı boyunca'],
+    ['it', 'lungo tutta la giunzione prevista'],
+    ['nl', 'langs de hele bedoelde aansluiting'],
     ['zh', '沿整个预期连接线'],
   ])('SA-2026-127 %s requires full-length shared mesh connectivity', (locale, wording) => {
     expectAdvisoryWording(locale, 'SA-2026-127', wording);
   });
 
   it.each<[PublicLocale, string]>([
+    ['it', 'aste dei modelli piani (2D), indipendentemente dalla sezione'],
+    ['nl', 'staven van vlakke (2D-)modellen, ongeacht hun doorsnede'],
     ['es', 'barras de modelos planos (2D), independientemente de su sección'],
     ['pt', 'barras de modelos planos (2D), independentemente da seção transversal'],
   ])('SA-2026-128 %s identifies 2D models regardless of section', (locale, wording) => {
@@ -476,7 +515,15 @@ describe('the safety-advisories post quotes the advisories', () => {
     fr: 'Lorsque l’essieu et la charge ponctuelle permanente coïncident exactement, ils produisent un seul saut d’effort tranchant dû aux deux charges. L’effort tranchant entre les charges a des limites unilatérales lorsque l’essieu s’approche de la charge permanente ou la dépasse. Vérifiez les deux limites avec l’essieu juste avant et juste après la charge permanente.',
     hu: 'Az egy helyre eső tengelyterhelés és állandó pontteher egyetlen, együttes nyíróerőugrást okoz. A két teher közötti nyíróerőnek egyoldali határértékei vannak, amikor a tengely megközelíti vagy éppen elhagyja a pontterhet. Ellenőrizze mindkét határértéket a pontteher előtt és után közvetlenül elhelyezkedő tengellyel.',
     tr: 'Aks ve kalıcı tekil yük tam olarak aynı konumdayken iki yük birlikte tek bir kesme kuvveti sıçraması oluşturur. Aks tekil yüke yaklaşırken veya onu geçerken iki yük arasındaki kesme kuvvetinin tek taraflı limitleri vardır. Aks tekil yükün hemen önündeyken ve hemen arkasındayken her iki limiti de kontrol edin.',
+    it: 'Quando l’asse e il carico puntuale permanente coincidono esattamente, producono un unico salto di taglio combinato. Il taglio tra i due carichi ha limiti unilaterali quando l’asse si avvicina al carico o lo oltrepassa. Verifica entrambi i limiti con l’asse appena prima e appena dopo il carico.',
     zh: '车轴与永久点荷载的位置完全重合时，两项荷载共同产生一次剪力跳变。车轴接近或刚越过该荷载时，两者之间的剪力分别趋于相应的单侧极限。请检查车轴紧邻该荷载前后两个位置所对应的单侧极限。',
+    nl: 'Bij exact samenvallen geven de as en de permanente puntlast samen één sprong in de dwarskracht. De dwarskracht ertussen heeft eenzijdige limieten wanneer de as de last nadert of passeert. Controleer beide limieten met de as net vóór en net na de last.',
+    ru: "При точном совпадении ось и постоянная сосредоточенная нагрузка дают единый суммарный скачок поперечной силы. Поперечная сила между ними имеет односторонние пределы при приближении оси к нагрузке или её проезде. Проверьте оба предела с осью непосредственно до и непосредственно после нагрузки.",
+    id: "Pada saat bertepatan tepat, gandar dan beban terpusat permanen menghasilkan satu lompatan geser gabungan. Gaya geser di antara keduanya memiliki limit satu sisi ketika gandar mendekati atau melewati beban itu. Periksa kedua limit dengan gandar tepat sebelum dan tepat sesudah beban.",
+    ja: "軸重と永続的な集中荷重がちょうど一致する位置では、せん断力の跳びは一つにまとまります。両者の間のせん断力は、軸重が荷重に近づくとき、あるいは通過するときに片側極限を持ちます。軸重が荷重の直前と直後にある二つの場合で、両方の極限を確認してください。",
+    vi: "Khi trùng khớp chính xác, trục xe và tải trọng tập trung cố định tạo ra một bước nhảy lực cắt gộp duy nhất. Lực cắt giữa hai tải có các giới hạn một phía khi trục xe tiến đến hoặc đi qua tải trọng. Hãy kiểm tra cả hai giới hạn khi trục xe ở ngay trước và ngay sau tải trọng.",
+    ko: "정확히 일치하는 위치에서는 차축과 영구 집중하중이 하나로 합쳐진 전단력 도약을 만듭니다. 그 사이의 전단력은 차축이 하중에 다가가거나 지나갈 때 단측 극한을 가집니다. 차축이 하중 바로 앞과 바로 뒤에 있는 두 경우의 극한을 모두 확인하십시오.",
+    pl: "Przy dokładnym pokryciu oś i stała siła skupiona dają jeden łączny skok siły poprzecznej. Siła poprzeczna między nimi ma granice jednostronne, gdy oś zbliża się do obciążenia lub je mija. Sprawdź obie granice z osią tuż przed obciążeniem i tuż za nim.",
   };
 
   it.each(advisoryLocales)('SA-2026-129 coincidence and both approach limits appear in %s', (locale) => {
@@ -593,7 +640,15 @@ describe('the safety-advisories post quotes the advisories', () => {
       fr: 'Corrigé dans 0.6.2',
       tr: '0.6.2 sürümünde düzeltildi',
       hu: 'Javítva a 0.6.2 verzióban',
+      it: 'Risolto nella 0.6.2',
       zh: '已在 0.6.2 中修复',
+      nl: 'Verholpen in 0.6.2',
+      ru: 'Исправлено в 0.6.2',
+      id: 'Diperbaiki di 0.6.2',
+      ja: '0.6.2 で修正済み',
+      vi: 'Đã sửa trong 0.6.2',
+      ko: '0.6.2에서 수정됨',
+      pl: 'Poprawiono w 0.6.2',
     };
     const fixedIds = fixed.map(({ id }) => id).sort();
     const november20 = readdirSync(directory).filter(file => /^SA-2026-09[1-5]-/.test(file));
@@ -615,7 +670,7 @@ describe('the safety-advisories post quotes the advisories', () => {
         const status = summary.rows.find((r) => r[0] === id)?.[3];
         expect(status, `${locale}: ${id} status`).toBeTruthy();
         expect(blocks.filter((b) => b.k === 'note' && b.t.startsWith(`${id} — `)), `${locale}: ${id} note`)
-          .toEqual([{ k: 'note', t: `${id} — ${status}${locale === 'zh' ? '。' : '.'}` }]);
+          .toEqual([{ k: 'note', t: `${id} — ${status}${(locale === 'zh' || locale === 'ja') ? '。' : '.'}` }]);
         expect(blocks.filter((b) => b.k === 'ext' && b.label === id), `${locale}: ${id} evidence`)
           .toEqual([expect.objectContaining({ href: `https://github.com/lambdaclass/stabileo/blob/main/docs/advisories/${file}` })]);
       }
@@ -623,7 +678,7 @@ describe('the safety-advisories post quotes the advisories', () => {
         const status = fixedStatuses[locale];
         expect(summary.rows.find((r) => r[0] === id)?.[3], `${locale}: ${id} status`).toBe(status);
         expect(blocks.filter((b) => b.k === 'note' && b.t.startsWith(`${id} — `)), `${locale}: ${id} note`)
-          .toEqual([{ k: 'note', t: `${id} — ${status}${locale === 'zh' ? '。' : '.'}` }]);
+          .toEqual([{ k: 'note', t: `${id} — ${status}${(locale === 'zh' || locale === 'ja') ? '。' : '.'}` }]);
         expect(blocks.filter((b) => b.k === 'ext' && b.label === id), `${locale}: ${id} evidence`)
           .toEqual([expect.objectContaining({ href: `https://github.com/lambdaclass/stabileo/blob/main/docs/${evidence}` })]);
       }
@@ -716,13 +771,159 @@ describe('translations added as files', () => {
   const item = () => ({ slug: 'a-post', i18n: { en: { title: 'en' }, es: { title: 'es' }, pt: { title: 'pt' } } as Localized<{ title: string }> });
 
   it('attach to the item their file names', () => {
-    const post = item();
-    addTranslations([post], (p) => p.slug, { './translations/de/a-post.ts': { title: 'de' } });
-    expect(inLocale(post.i18n, 'de').title).toBe('de');
-    expect(inLocale(post.i18n, 'fr').title).toBe('en');
+    const post = findPost('safety-advisories')!;
+    expect(inLocale(post.i18n, 'de')).toBe(safetyAdvisoriesDe);
+    expect(inLocale(post.i18n, 'de')).not.toBe(post.i18n.en);
+    const unnamed = item();
+    addTranslations([unnamed], (p) => p.slug);
+    expect(inLocale(unnamed.i18n, 'de').title).toBe('en');
   });
 
-  it('refuse a file that names nothing', () => {
-    expect(() => addTranslations([item()], (p) => p.slug, { './translations/de/no-such-post.ts': { title: 'de' } })).toThrow();
+  it('refuse a translation written inline instead of as a file', () => {
+    const post = item();
+    (post.i18n as Record<string, { title: string }>).de = { title: 'de' };
+    expect(() => addTranslations([post], (p) => p.slug)).toThrow('inline blog translation must be a file: de/a-post');
   });
+});
+
+it.each([
+  ['en', 'Mechanism modes detected', 'Unconstrained degrees of freedom'],
+  ['it', 'Modi di meccanismo rilevati', 'Gradi di libertà non vincolati'],
+] as const)('%s counts the unrestrained frame coordinates separately from the mechanism', (locale, modes, coordinates) => {
+  const post = findPost('conceptual-side-advanced-tools')!;
+  const rows = post.i18n[locale]!.blocks.flatMap(block => block.k === 'table' ? block.rows : []);
+  const result = (label: string) => rows.find(row => row[1] === label)?.[2];
+  expect(result(modes)).toBe('1');
+  expect(result(coordinates)).toBe(String(3 * 3 - 3));
+});
+
+it.each([
+  ['en', '.', 'the minimum', 'strength'],
+  ['it', ',', 'il minimo', 'la resistenza'],
+] as const)('%s sizes the four bending examples at the depth shown for the illustrated bars', (locale, decimal, minimum, strength) => {
+  const post = findPost('verificacion-flexion-cirsoc-201')!;
+  const table = post.i18n[locale]!.blocks.find(block => block.k === 'table' && block.head.includes('As,min [cm²]'));
+  if (table?.k !== 'table') throw new Error('Missing minimum-steel table');
+  expect(table.rows).toEqual([
+    ['15', '1.13', '2.38', minimum], ['30', '2.30', '2.38', minimum],
+    ['60', '4.76', '2.38', strength], ['90', '7.43', '2.38', strength],
+  ].map(row => row.map(cell => cell.replace('.', decimal))));
+});
+
+const reinforcementRequired: Record<PublicLocale, string> = {
+  en: 'at least 4/3 of the reinforcement required there by analysis',
+  es: 'al menos 4/3 de la armadura requerida allí por el análisis',
+  pt: 'pelo menos 4/3 da armadura exigida pela análise',
+  de: 'mindestens das 4/3-Fache der dort rechnerisch erforderlichen Bewehrung',
+  fr: 'au moins 4/3 de l’armature requise à cet endroit par le calcul',
+  hu: 'az ott számítás szerint szükséges vasalás legalább 4/3-a',
+  it: 'almeno 4/3 dell’armatura richiesta dall’analisi',
+  tr: 'analizle gereken donatının en az 4/3’ü',
+  zh: '不少于各自分析所需面积的 4/3',
+  nl: 'ten minste 4/3 van de volgens de analyse vereiste wapening',
+  ru: 'не менее 4/3 армирования, требуемого по расчёту',
+  id: 'sekurang-kurangnya 4/3 tulangan yang diperlukan menurut analisis',
+  ja: '解析で必要な鉄筋の 4/3 以上',
+  vi: 'ít nhất 4/3 lượng cốt thép mà phân tích yêu cầu',
+  ko: '해석으로 필요한 철근량의 4/3 이상',
+  pl: 'co najmniej 4/3 zbrojenia wymaganego z obliczeń',
+};
+
+function checkCrossover(note: Block, locale: PublicLocale = 'en') {
+  checkCrossoverTokens(note.k === 'p' ? note.t : '');
+  expect(note.k === 'p' && note.t).toContain(reinforcementRequired[locale]);
+}
+
+function checkCrossoverTokens(text: string) {
+  expect(text).toMatch(/Mu = 31[.,]1 kN·m(?![\p{L}\p{N}·/^²³])/u);
+  expect(text).toMatch(/§9\.6\.1\.2(?!\d|\.\d).*§9\.6\.1\.3(?!\d|\.\d).*(?<!\d)4\/3(?![\d/]|[.,]\d)/);
+}
+
+it('known wrong result: #2595 — detects the obsolete reinforcement crossover', () => {
+  const note = { k: 'p', t: 'Mu = 31.1 kN·m. §9.6.1.2, §9.6.1.3: at least 4/3 of the reinforcement required there by analysis' } as const;
+  checkCrossover(note);
+  expect(() => checkCrossover({ ...note, t: note.t.replace('31.1', '31.5') })).toThrow();
+  expect(() => checkCrossover(note, 'nl')).toThrow();
+});
+
+it.each(['en', 'es', 'pt', 'de', 'fr', 'hu', 'it', 'tr', 'zh', 'nl', 'ru', 'id', 'ja', 'vi', 'ko', 'pl'] as const)(
+  'known wrong result: #2595 — %s states the minimum reinforcement assumption at the crossover',
+  locale => {
+    const blocks = findPost('verificacion-flexion-cirsoc-201')!.i18n[locale]!.blocks;
+    const table = blocks.findIndex(block => block.k === 'table' && block.head.some(cell => /^As,m[ií]n \[cm²\]$/.test(cell)));
+    expect(table).toBeGreaterThanOrEqual(0);
+    const note = blocks[table + 1];
+    checkCrossover(note, locale);
+  },
+);
+
+it('The thick-wall case has a numeric ratio and a qualified description', () => {
+  const table = findPost('torsion-bredt-saint-venant')!.i18n.nl!.blocks.find(b => b.k === 'table')!;
+  expect(table.rows.at(-1)?.slice(0, 2)).toEqual(['0,50', 'wand van 25,0 mm (dikwandig)']);
+});
+
+it('The Dutch three-roller example distinguishes free coordinates from mechanism modes', () => {
+  const blocks = findPost('conceptual-side-advanced-tools')!.i18n.nl!.blocks;
+  const rows = blocks.flatMap(block => block.k === 'table' ? block.rows : []);
+  expect(rows).toContainEqual(['3 · Stijfheidsmatrix', 'Gedetecteerde mechanismevormen', '1']);
+  expect(rows).toContainEqual(['3 · Stijfheidsmatrix', 'Onverhinderde vrijheidsgraden', String(3 * 3 - 3)]);
+});
+
+it('known wrong result: #2613 — rejects an upper bound on reinforcement in the minimum-area exception', () => {
+  const good = findPost('verificacion-flexion-cirsoc-201')!.i18n.en!.blocks.find(b => b.k === 'p' && b.t.includes('§9.6.1.3'));
+  if (good?.k !== 'p') throw new Error('Missing reinforcement exception');
+  checkCrossover(good);
+  expect(() => checkCrossover({ ...good, t: good.t.replace('at least', 'at most') })).toThrow();
+});
+
+it('known wrong result: #2613 — the crossover exception uses the reinforcement required by analysis', () => {
+  const good = 'Mu = 31.1 kN·m. §9.6.1.2. §9.6.1.3: at least 4/3 of the reinforcement required there by analysis.';
+  checkCrossover({ k: 'p', t: good });
+  for (const wrong of [good.replace('31.1', '31.5'), good.replace('reinforcement required there by analysis', 'minimum reinforcement')]) {
+    expect(() => checkCrossover({ k: 'p', t: wrong })).toThrow();
+  }
+});
+
+it.each([['kN·m', 'kN·mm'], ['4/3', '4/30']])(
+  'known wrong result: #2595 — rejects a malformed crossover token %s', (token, invalid) => {
+    const good = 'Mu = 31.1 kN·m. §9.6.1.2. §9.6.1.3: at least 4/3 of the reinforcement required there by analysis.';
+    checkCrossover({ k: 'p', t: good });
+    expect(() => checkCrossoverTokens(good.replace(token, invalid))).toThrow();
+  });
+
+const minimumSteelException = {
+  it: /solo se tutte le sezioni contengono almeno 4\/3 dell’armatura richiesta dall’analisi in quella sezione/,
+  en: /only if every section provides at least 4\/3 of the reinforcement required there by analysis/,
+  es: /solo se aplica si en todas las secciones se dispone al menos 4\/3 de la armadura requerida allí por el análisis/,
+  pt: /só se aplica se todas as seções tiverem pelo menos 4\/3 da armadura exigida pela análise naquela seção/,
+  de: /gilt nur, wenn in jedem Querschnitt mindestens das 4\/3-Fache der dort rechnerisch erforderlichen Bewehrung vorhanden ist/,
+  fr: /ne s’applique que si chaque section contient au moins 4\/3 de l’armature requise à cet endroit par le calcul/,
+  hu: /csak akkor alkalmazható, ha minden keresztmetszetben rendelkezésre áll az ott számítás szerint szükséges vasalás legalább 4\/3-a/,
+  tr: /ancak her kesitte o kesit için analizle gereken donatının en az 4\/3’ü sağlanırsa/,
+  zh: /仅在所有截面提供的钢筋面积均不少于各自分析所需面积的 4\/3 时适用/,
+  nl: /alleen als in elke doorsnede ten minste 4\/3/,
+  ru: /применимо, только если каждое сечение имеет не менее 4\/3 армирования, требуемого по расчёту там/,
+  id: /hanya berlaku jika setiap penampang menyediakan sekurang-kurangnya 4\/3 tulangan yang diperlukan menurut analisis/,
+  ja: /すべての断面に、その位置で解析で必要な鉄筋の 4\/3 以上が配置されている場合だけです/,
+  vi: /chỉ áp dụng nếu mọi tiết diện bố trí ít nhất 4\/3 lượng cốt thép mà phân tích yêu cầu ở đó/,
+  ko: /모든 단면이 그곳에서 해석으로 필요한 철근량의 4\/3 이상을 제공할 때만 적용됩니다/,
+  pl: /ma zastosowanie tylko wtedy, gdy każdy przekrój ma co najmniej 4\/3 zbrojenia wymaganego z obliczeń/,
+};
+it.each(Object.keys(minimumSteelException) as PublicLocale[])('known wrong result: #2613 — minimum steel exception applies to the whole beam in %s', locale => {
+  const blocks = findPost('verificacion-flexion-cirsoc-201')!.i18n[locale]!.blocks;
+  const paragraph = blocks.find(b => b.k === 'p' && b.t.includes('§9.6.1.3'));
+  expect(paragraph?.k === 'p' && paragraph.t).toMatch(minimumSteelException[locale]);
+});
+
+it('known wrong result: #2595 — the exception depends on reinforcement required by analysis', () => {
+  expect('only if every section provides at least 4/3 of the minimum reinforcement').not.toMatch(minimumSteelException.en);
+});
+
+it.each(['2', '3'])('known wrong result: #2613 — an extra digit changes minimum-steel clause %s', clause => {
+  const correct = 'Mu = 31.1 kN·m. §9.6.1.2. §9.6.1.3: at least 4/3 of the reinforcement required there by analysis.';
+  expect(() => checkCrossoverTokens(correct.replace('§9.6.1.' + clause, '§9.6.1.' + clause + '0'))).toThrow();
+});
+
+it('known wrong result: #2595 — reject length squared in the crossover moment unit', () => {
+  expect(() => checkCrossoverTokens('Mu = 31.1 kN·m^2. §9.6.1.2. §9.6.1.3: at least 4/3 of the reinforcement required there by analysis.')).toThrow();
 });

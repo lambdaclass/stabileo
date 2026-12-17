@@ -55,6 +55,16 @@ export function editUnderlay(id: string, patch: Partial<Underlay>): boolean {
   return true;
 }
 
+/** The same template laid on other storeys too, each a copy at its level with the same placement and layers. */
+export function copyUnderlayTo(id: string, levels: ReadonlyArray<{ id: string; name: string; z: number }>): number {
+  const u = modelStore.underlays.find((x) => x.id === id);
+  if (!u || levels.length === 0) return 0;
+  const stamp = Date.now().toString(36);
+  const copies = levels.map((l, i) => ({ ...JSON.parse(JSON.stringify(u)) as Underlay, id: `${u.id}-${stamp}${i}`, name: `${u.name} · ${l.name}`, levelId: l.id, z: l.z, locked: false }));
+  modelStore.setUnderlays([...modelStore.underlays, ...copies]);
+  return copies.length;
+}
+
 export function removeUnderlay(id: string): void {
   modelStore.setUnderlays(modelStore.underlays.filter((x) => x.id !== id));
 }

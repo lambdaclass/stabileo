@@ -41,7 +41,7 @@ fn phi_vn_weak() -> f64 {
 
 fn ipe300(id: usize) -> SteelMemberData {
     serde_json::from_value(serde_json::json!({
-        "elementId": id, "fy": FY, "ag": A, "aw": AW,
+        "elementId": id, "fy": FY, "fu": 450_000.0, "ag": A, "an": A, "aw": AW,
         "lby": L, "lbz": L, "iy": IY, "iz": IZ,
         "ry": (IY / A).sqrt(), "rz": (IZ / A).sqrt(),
         "zy": ZY, "zz": ZZ, "sy": 557e-6, "sz": 80.5e-6,

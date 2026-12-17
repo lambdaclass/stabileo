@@ -1,6 +1,6 @@
 /**
- * The background drawings in the 3D view, each at its level: the one on the active level drawn
- * plainly, the others faint. Nothing here is pickable; a drawing is a reference to capture points
+ * The background drawings in the 3D view, each at its level: the one on the active level only, or,
+ * with `all`, every one with the others faint. Nothing here is pickable; a drawing is a reference to capture points
  * from (`model/osnap.ts`), not an object to select.
  */
 import * as THREE from 'three';
@@ -9,8 +9,8 @@ import { disposeObject } from './selection-helpers';
 
 const COLOR = 0x9a8f7a;
 
-export function buildUnderlays(list: readonly Underlay[], activeZ: number | null): THREE.Group | null {
-  const shown = list.filter((u) => u.visible && u.segments.length >= 4);
+export function buildUnderlays(list: readonly Underlay[], activeZ: number | null, all = true): THREE.Group | null {
+  const shown = list.filter((u) => u.visible && u.segments.length >= 4 && (all || activeZ === null || Math.abs(activeZ - u.z) < 1e-6));
   if (shown.length === 0) return null;
   const group = new THREE.Group();
   group.name = 'underlays';
@@ -40,9 +40,9 @@ export function buildUnderlays(list: readonly Underlay[], activeZ: number | null
 }
 
 /** Replace `prev` in `scene` with the drawings as they stand now. */
-export function syncUnderlays(scene: THREE.Scene, prev: THREE.Group | null, list: readonly Underlay[], activeZ: number | null): THREE.Group | null {
+export function syncUnderlays(scene: THREE.Scene, prev: THREE.Group | null, list: readonly Underlay[], activeZ: number | null, all = true): THREE.Group | null {
   if (prev) { scene.remove(prev); disposeObject(prev); }
-  const next = buildUnderlays(list, activeZ);
+  const next = buildUnderlays(list, activeZ, all);
   if (next) scene.add(next);
   return next;
 }

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Hint from '../Hint.svelte';
+  import InfoTip from '../../InfoTip.svelte';
   /**
    * Design's «Prepare»: what the model still lacks before it can be designed, and the tools that
    * supply it, opened in context.
@@ -7,9 +7,8 @@
    * With nothing to design yet (`empty`), it is design's way in, with two routes, each listing
    * what is missing for it:
    *
-   *  - prepare an existing model: the physical pieces recognised from the analytical model
-   *    (`ProPhysicalPanel`'s recognition, reviewed before it is applied), its levels from the
-   *    model, its solve;
+   *  - prepare an existing model: its levels from the model and its solve (the physical pieces
+   *    are read off it on their own, `ensurePhysicalModel`);
    *  - start from scratch, oriented to design: the building constructor on the grid and levels.
    *
    * Both open the existing tools of the model stage. Nothing here builds or changes the model.
@@ -17,10 +16,11 @@
   import { t, tp } from '../../../lib/i18n';
   import { modelStore, resultsStore } from '../../../lib/store';
   import { axesOf, sortedLevels } from '../../../lib/model/grid';
-  import { physicalGroups } from '../../../lib/store/physical';
   import { materialFamilyOf } from '../../../lib/engine/steel/material-family';
   import { catalogueGradeFamily } from '../../../lib/engine/steel/grade-family';
   import { openDeskAt, openModelTool } from '../../../lib/pro/design-navigation';
+  import { unifiedPlates } from '../../../lib/features';
+  import { physicalGroups } from '../../../lib/store/physical';
   import DesignOverview from '../design/DesignOverview.svelte';
 
   let { empty }: { empty: boolean } = $props();
@@ -45,7 +45,7 @@
     ...(members === 0 ? ['desk.prep.miss.members'] : []),
     ...(members > 0 && designable === 0 ? ['desk.prep.miss.material'] : []),
     ...(levels === 0 ? ['desk.prep.miss.levels'] : []),
-    ...(pieces === 0 ? ['desk.prep.miss.pieces'] : []),
+    ...(!unifiedPlates() && pieces === 0 ? ['desk.prep.miss.pieces'] : []),
     ...(!solved ? ['desk.prep.miss.solve'] : []),
   ]);
   /** What a model started for design still lacks. */
@@ -61,20 +61,23 @@
     <p class="pp-lead">{t('desk.prep.emptyLead')}</p>
     <div class="pp-routes">
       <section class="pp-route" data-testid="desk-route-existing">
-        <h4>{t('desk.prep.existing')}</h4>
-        <Hint text={t('desk.prep.existingHint')} />
+        <h4>{t('desk.prep.existing')}<InfoTip text={t(unifiedPlates() ? 'desk.prep.automaticExistingHint' : 'desk.prep.existingHint')} /></h4>
         <h5>{t('desk.prep.missing')}</h5>
         {#if existingMissing.length}
           <ul data-testid="desk-route-existing-missing">{#each existingMissing as k (k)}<li>{t(k)}</li>{/each}</ul>
         {:else}<p class="pp-hint" data-testid="desk-route-existing-ready">{t('desk.prep.readyToDesign')}</p>{/if}
         <div class="pp-actions">
-          <button class="pp-primary" disabled={members === 0} onclick={() => openModelTool('physical')} data-testid="desk-route-recognize">{t('desk.prep.recognize')}</button>
-          <button disabled={members === 0} onclick={() => openModelTool('grid')} data-testid="desk-route-levels">{t('desk.prep.levelsFromModel')}</button>
+          {#if __PUBLIC_FEATURES__.proPlatesUnified}
+            <button class="pp-primary" disabled={members === 0} onclick={() => openModelTool('grid')} data-testid="desk-route-levels">{t('desk.prep.levelsFromModel')}</button>
+            <button disabled={members === 0} onclick={() => openModelTool('physical')} data-testid="desk-route-pieces">{t('physical.title')} ↗</button>
+          {:else}
+            <button class="pp-primary" disabled={members === 0} onclick={() => openModelTool('physical')} data-testid="desk-route-recognize">{t('desk.prep.recognize')}</button>
+            <button disabled={members === 0} onclick={() => openModelTool('grid')} data-testid="desk-route-levels">{t('desk.prep.levelsFromModel')}</button>
+          {/if}
         </div>
       </section>
       <section class="pp-route" data-testid="desk-route-scratch">
-        <h4>{t('desk.prep.scratch')}</h4>
-        <Hint text={t('desk.prep.scratchHint')} />
+        <h4>{t('desk.prep.scratch')}<InfoTip text={t('desk.prep.scratchHint')} /></h4>
         <h5>{t('desk.prep.missing')}</h5>
         <ul data-testid="desk-route-scratch-missing">{#each scratchMissing as k (k)}<li>{t(k)}</li>{/each}</ul>
         <div class="pp-actions">
@@ -99,7 +102,7 @@
 
   <!-- The model's tools for design, on demand: they are out of the model ribbon's way until asked for. -->
   <section class="pp-tools" data-testid="desk-prepare-tools">
-    <h5>{t('desk.prep.tools')}</h5>
+    <h5>{t('desk.prep.tools')}<InfoTip text={t('desk.prep.toolsHint')} /></h5>
     <div class="pp-actions">
       <button onclick={() => openModelTool('physical')} data-testid="desk-prep-physical">{t('physical.title')} ↗</button>
       <button onclick={() => openModelTool('grid')} data-testid="desk-prep-grid">{t('grid.title')} ↗</button>
@@ -110,7 +113,6 @@
       <button onclick={() => openDeskAt('geometry')} data-testid="desk-prep-geometry">{t('desk.tab.geometry')}</button>
       <button onclick={() => openDeskAt('designData')} data-testid="desk-prep-design-data">{t('designData.title')}</button>
     </div>
-    <Hint text={t('desk.prep.toolsHint')} />
   </section>
 </div>
 

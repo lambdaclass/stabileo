@@ -36,11 +36,11 @@ test.describe('@slow modelling on a phone', () => {
     await expect(opts).toBeVisible();
 
     await page.evaluate(() => window.__stabileoActions.solve());
-    const toast = page.locator('.toast').first();
+    const toast = page.locator('.toast, [data-testid="solve-progress"]').first();
     await expect(toast).toBeVisible();
     const overlap = () => page.evaluate(() => {
       const sheet = document.querySelector('[data-testid=basic-panel]')!.getBoundingClientRect();
-      const t = document.querySelector('.toast')!.getBoundingClientRect();
+      const t = document.querySelector('.toast, [data-testid="solve-progress"]')!.getBoundingClientRect();
       return Math.round(t.bottom - sheet.top);
     });
     await expect.poll(overlap).toBeLessThanOrEqual(1);
@@ -58,7 +58,7 @@ test.describe('@slow the phone results menu', () => {
     await page.waitForFunction(() => !!window.__stabileoActions, null, { timeout: 60_000 });
     await page.evaluate(() => window.__stabileoActions.loadExample('portal-frame'));
     for (const dim of ['2d', '3d']) {
-      if (dim === '3d') await page.getByTestId('rb-cmd-dim').tap();
+      if (dim === '3d') await page.locator('.mode-select-mobile').selectOption('space');
       await page.evaluate(() => window.__stabileoActions.solve());
       await page.getByTestId('rb-cluster-results').tap();
       await expect(page.getByTestId('rb-pop-results')).toBeVisible();

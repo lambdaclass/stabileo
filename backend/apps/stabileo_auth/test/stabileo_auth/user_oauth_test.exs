@@ -152,6 +152,73 @@ defmodule StabileoAuth.UserOAuthTest do
     end
   end
 
+  describe "what Google says about the person" do
+    test "the sign-up keeps the given and family name, the picture and the address it came from" do
+      token =
+        signup_token(
+          google(%{
+            "given_name" => "Ana",
+            "family_name" => "Pérez",
+            "picture" => "https://lh3.googleusercontent.com/a/ana=s96-c"
+          })
+        )
+
+      assert {:ok, _payload} =
+               UserOAuth.register(token, %{"accept_terms" => true}, %{ip_address: "203.0.113.7"})
+
+      account = Repo.get_by!(Account, email: "person@gmail.com")
+      assert account.given_name == "Ana"
+      assert account.family_name == "Pérez"
+      assert account.picture_url == "https://lh3.googleusercontent.com/a/ana=s96-c"
+      assert account.signup_ip == "203.0.113.7"
+      assert account.last_ip == "203.0.113.7"
+      assert %DateTime{} = account.last_active_at
+    end
+
+    test "signing up from an own domain gives it its automatic institution; a public mailbox does not" do
+      token =
+        signup_token(
+          google(%{"email" => "ana@estudio-acme.com.ar", "hd" => "estudio-acme.com.ar"})
+        )
+
+      assert {:ok, _payload} = UserOAuth.register(token, %{"accept_terms" => true})
+
+      account = Repo.get_by!(Account, email: "ana@estudio-acme.com.ar")
+
+      assert %{name: "estudio-acme.com.ar", source: "domain"} =
+               StabileoAuth.Institutions.for_accounts([account.id])[account.id]
+
+      token = signup_token(google(%{"email" => "other@gmail.com", "sub" => "g-other"}))
+      assert {:ok, _payload} = UserOAuth.register(token, %{"accept_terms" => true})
+      assert Repo.aggregate(StabileoRepo.Schemas.Institution, :count) == 1
+    end
+
+    test "a blank name or a picture that is not https is left out and never costs the sign-up" do
+      token =
+        signup_token(google(%{"given_name" => "  ", "picture" => "javascript:alert(1)"}))
+
+      assert {:ok, _payload} = UserOAuth.register(token, %{"accept_terms" => true})
+
+      account = Repo.get_by!(Account, email: "person@gmail.com")
+      assert account.given_name == nil
+      assert account.picture_url == nil
+      assert account.signup_ip == nil
+    end
+
+    test "a known person's names and picture follow Google at each sign-in, and a missing one stays" do
+      account =
+        Factory.insert(:account, email: "person@gmail.com")
+        |> Ecto.Changeset.change(google_subject: "g-person", family_name: "Pérez")
+        |> Repo.update!()
+
+      assert {:ok, _code} = UserOAuth.sign_in(google(%{"given_name" => "Ana"}), @attempt)
+
+      saved = Repo.get!(Account, account.id)
+      assert saved.given_name == "Ana"
+      assert saved.family_name == "Pérez"
+    end
+  end
+
   describe "a known person" do
     test "a code exchanged after sign-in was switched off opens nothing and links nothing" do
       account = Factory.insert(:account, email: "person@gmail.com")
@@ -168,7 +235,7 @@ defmodule StabileoAuth.UserOAuthTest do
       account = Factory.insert(:account, email: "person@gmail.com")
       assert {:ok, _code} = UserOAuth.sign_in(google(), @attempt)
 
-      assert Sessions.last_active([account.id]) == %{}
+      assert Repo.get!(Account, account.id).last_active_at == nil
     end
 
     test "is found by Google's subject, even after the email changed at Google" do

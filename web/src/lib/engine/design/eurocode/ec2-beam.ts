@@ -2,9 +2,7 @@
  * A rectangular reinforced-concrete beam designed to EN 1992-1-1:2004: the steel for its sagging
  * and hogging moments, and the links for its shear. m, kN, MPa; areas in m².
  *
- * Flexure (6.1, 3.1.7(3)): the rectangular block η·fcd over λ·x. The neutral axis is kept within
- * the ductility limit without redistribution of 5.5(4) with δ = 1, xu/d ≤ 0,45 for fck ≤ 50 and
- * 0,35 above (the common limits of the code's recommended k1 to k4), which is K' = M'/(b·d²·fck).
+ * Flexure (6.1, 3.1.7(3)): the rectangular block η·fcd over λ·x.
  * A moment above it takes compression steel at d2 for the rest. The lever arm is capped at
  * 0,95·d, the usual practice for very small moments. Minimum and maximum tension steel of
  * 9.2.1.1(1) and (3).
@@ -20,7 +18,7 @@
  * Every Nationally Determined Parameter comes from the set passed (`ec2-params.ts`).
  */
 import { statusOfRatio, type CheckInput, type CheckRow } from '../../../design-contract';
-import { ec2Material, type Ec2Params } from './ec2-params';
+import { ec2Material, ec2NeutralAxisLimit, type Ec2Params } from './ec2-params';
 
 export interface Ec2BeamInput {
   /** Width and depth, cover to the links, m; link and main bar diameters, mm. */
@@ -53,7 +51,7 @@ const inp = (symbol: string, value: number, unit?: string): CheckInput => ({ sym
 export function ec2FlexuralSteel(M: number, b: number, d: number, d2: number, fck: number, fyk: number, p: Ec2Params) {
   const m = ec2Material(fck, fyk, p);
   const fcd = m.fcd * 1000, fyd = m.fyd * 1000; // kPa
-  const xLim = (fck <= 50 ? p.xuLimitLow : p.xuLimitHigh) * d;
+  const xLim = ec2NeutralAxisLimit(fck, p) * d;
   const blockForce = (x: number) => m.eta * fcd * b * m.lambda * x;
   const mLim = blockForce(xLim) * (d - (m.lambda * xLim) / 2);
   const K = M / (b * d * d * fck * 1000), Kp = mLim / (b * d * d * fck * 1000);

@@ -106,7 +106,7 @@ const body: PostBody = {
       "items": [
         "Schalen, Volumenelemente, Verbindungselemente, gekrümmte Balken und Wölbkrafttorsion werden noch nicht neu aufgebaut: Sie werden als außerhalb des Geltungsbereichs gemeldet, nie als geprüft.",
         "Die Formeln des Prüfers bilden die Mechanik des Modells ab. Sie sind getrennt vom Rechenkern geschrieben und werden mit ihm verglichen, aber sie sind nicht bewiesen.",
-        "Wie bei jedem Zertifikat ist nicht bewiesen, dass die Rust-Implementierung dem Lean-Algorithmus entspricht.",
+        "Die Äquivalenz dieses durchgängigen Rust-Prüfers mit dem in Lean bewiesenen Algorithmus ist nicht bewiesen.",
         "Ein Zertifikat sagt, dass das Ergebnis zum Modell gehört. Es sagt nicht, dass das Modell das Tragwerk gut abbildet: Das bleibt Aufgabe des Ingenieurs."
       ]
     },

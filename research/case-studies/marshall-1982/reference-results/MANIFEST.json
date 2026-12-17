@@ -1,0 +1,10 @@
+{
+  "what": "report-data.json: geometry, span weights, loads, Table 9.6 and connection capacities transcribed by hand from NBS BSS 143. hand-statics.json: the twelve connection forces of both hanger details under every load case, by ../reference.py (stdlib Python, no engine code). published_comparison.json: the report against Stabileo, written by engine/tests/benchmarks/marshall_1982.rs. No report text, figures or external code copied.",
+  "source": "../reference.py, ../model.py and ../README.md",
+  "command": "python3 -I research/case-studies/marshall-1982/reference.py",
+  "files_sha256": {
+    "hand-statics.json": "53e26af9a67a3b76396facde89e6a503a27efc9c9cad72f4bec4e3427605c1db",
+    "published_comparison.json": "1d75111b719957faba263c9b10cde774fc832ddd479403d349a9024bc87ee3b6",
+    "report-data.json": "27b19e14676935678032b62bdaeca5c123e4783bacf4d04c90e95a1dc24d5fa2"
+  }
+}

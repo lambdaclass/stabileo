@@ -1,0 +1,306 @@
+{
+  "checks": [
+    {
+      "id": "beam-effectivity",
+      "metric": "cantilever, every mesh from 10 x 2 to 80 x 16: largest |effectivity - 1|",
+      "observed": 0.017331925310211993,
+      "passed": true,
+      "tolerance": 0.025
+    },
+    {
+      "id": "beam-asymptotic",
+      "metric": "cantilever, 80 x 16: |effectivity - 1|",
+      "observed": 0.0002699412961206793,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "id": "beam-order",
+      "metric": "cantilever: |order - 1| of the true error in h from 40 x 8 to 80 x 16",
+      "observed": 0.0004452452894211367,
+      "passed": true,
+      "tolerance": 0.02
+    },
+    {
+      "id": "l-worst-element",
+      "metric": "L-shape, uniform 16 per side: elements with a larger true error than the one the estimate ranks worst",
+      "observed": 0.0,
+      "passed": true,
+      "tolerance": 0.0
+    },
+    {
+      "id": "l-effectivity",
+      "metric": "L-shape, uniform meshes: largest |effectivity - 1| (the singular corner; the estimate errs high)",
+      "observed": 0.13162621759137094,
+      "passed": true,
+      "tolerance": 0.15
+    },
+    {
+      "id": "l-uniform-rate",
+      "metric": "L-shape, uniform: |rate - lambda/2| of the true error in the number of elements, 768 to 3072 (lambda = 0.5445)",
+      "observed": 0.0074632163869188806,
+      "passed": true,
+      "tolerance": 0.02
+    },
+    {
+      "id": "redesign",
+      "metric": "L-shape, 16 per side: true error of the grading the estimate picks, over the smallest true error among the gradings, minus 1",
+      "observed": 0.0,
+      "passed": true,
+      "tolerance": 0.05
+    },
+    {
+      "id": "redesign-rate",
+      "metric": "L-shape, the grading the estimate picks: |rate - 1/2| of the true error, 768 to 3072 (1/2 is the rate of a smooth problem)",
+      "observed": 0.0519687410776935,
+      "passed": true,
+      "tolerance": 0.1
+    },
+    {
+      "id": "redesign-gain",
+      "metric": "L-shape, 16 per side: uniform true error over that of the chosen grading, inverted (below 1 means grading pays)",
+      "observed": 0.4922011146083452,
+      "passed": true,
+      "tolerance": 0.6
+    }
+  ],
+  "observations": {
+    "beam": {
+      "meshes": [
+        2,
+        4,
+        8,
+        16
+      ],
+      "rows": [
+        {
+          "effectivity": 0.982668074689788,
+          "elements": 20,
+          "estimated": 0.3449918787214371,
+          "stressNorm": 0.0016053621086845173,
+          "true": 0.3510767141085206
+        },
+        {
+          "effectivity": 0.9957602766898501,
+          "elements": 80,
+          "estimated": 0.1756144718999046,
+          "stressNorm": 0.0016055993331930605,
+          "true": 0.17636219882529347
+        },
+        {
+          "effectivity": 0.998933810588562,
+          "elements": 320,
+          "estimated": 0.08819358421844929,
+          "stressNorm": 0.0016056141585610994,
+          "true": 0.08828771564603113
+        },
+        {
+          "effectivity": 0.9997300587038793,
+          "elements": 1280,
+          "estimated": 0.044145538221501204,
+          "stressNorm": 0.001605615085142062,
+          "true": 0.04415745814298572
+        }
+      ]
+    },
+    "chosenGrade": 2.0,
+    "lShape": [
+      {
+        "grade": 1.0,
+        "meshes": [
+          4,
+          8,
+          16,
+          32
+        ],
+        "rows": [
+          {
+            "effectivity": 1.1169762321299934,
+            "elements": 48,
+            "estimated": 0.19942687942675982,
+            "stressNorm": 0.00040623274249457854,
+            "true": 0.1785417394660825
+          },
+          {
+            "effectivity": 1.12666366178983,
+            "elements": 192,
+            "estimated": 0.1436812680678915,
+            "stressNorm": 0.0004066226938751612,
+            "true": 0.1275280928468376
+          },
+          {
+            "effectivity": 1.1303138087911602,
+            "elements": 768,
+            "estimated": 0.10089937547399387,
+            "stressNorm": 0.0004068061120871613,
+            "true": 0.08926669274429462
+          },
+          {
+            "effectivity": 1.131626217591371,
+            "elements": 3072,
+            "estimated": 0.0699809465798644,
+            "stressNorm": 0.00040689232253545283,
+            "true": 0.06184104388180094
+          }
+        ]
+      },
+      {
+        "grade": 1.5,
+        "meshes": [
+          4,
+          8,
+          16,
+          32
+        ],
+        "rows": [
+          {
+            "effectivity": 1.221039157047944,
+            "elements": 48,
+            "estimated": 0.17920907870140573,
+            "stressNorm": 0.0004065705541771727,
+            "true": 0.1467676754402145
+          },
+          {
+            "effectivity": 1.2043715210847017,
+            "elements": 192,
+            "estimated": 0.1097664755004353,
+            "stressNorm": 0.0004068396812625118,
+            "true": 0.09114004572407652
+          },
+          {
+            "effectivity": 1.1891263551895133,
+            "elements": 768,
+            "estimated": 0.06518915021213056,
+            "stressNorm": 0.00040692713006975587,
+            "true": 0.05482104565897141
+          },
+          {
+            "effectivity": 1.1775693076726939,
+            "elements": 3072,
+            "estimated": 0.0381198269244624,
+            "stressNorm": 0.0004069553595202853,
+            "true": 0.03237162065628313
+          }
+        ]
+      },
+      {
+        "grade": 2.0,
+        "meshes": [
+          4,
+          8,
+          16,
+          32
+        ],
+        "rows": [
+          {
+            "effectivity": 1.2885048709680056,
+            "elements": 48,
+            "estimated": 0.17825247272277642,
+            "stressNorm": 0.0004066717114458107,
+            "true": 0.13834055015163582
+          },
+          {
+            "effectivity": 1.2240864776105889,
+            "elements": 192,
+            "estimated": 0.09757326809606623,
+            "stressNorm": 0.0004069006128494234,
+            "true": 0.07971109058122168
+          },
+          {
+            "effectivity": 1.1738547413931355,
+            "elements": 768,
+            "estimated": 0.05157585024057705,
+            "stressNorm": 0.00040695356275855925,
+            "true": 0.043937165666142496
+          },
+          {
+            "effectivity": 1.1370652847865634,
+            "elements": 3072,
+            "estimated": 0.026845762411252708,
+            "stressNorm": 0.0004069654146947164,
+            "true": 0.023609693102442996
+          }
+        ]
+      },
+      {
+        "grade": 2.5,
+        "meshes": [
+          4,
+          8,
+          16,
+          32
+        ],
+        "rows": [
+          {
+            "effectivity": 1.3028989827927446,
+            "elements": 48,
+            "estimated": 0.19364780956077923,
+            "stressNorm": 0.0004066583662259568,
+            "true": 0.14862841411211944
+          },
+          {
+            "effectivity": 1.1866181385871502,
+            "elements": 192,
+            "estimated": 0.10141600547592372,
+            "stressNorm": 0.00040691558836015117,
+            "true": 0.08546642106505715
+          },
+          {
+            "effectivity": 1.105996225203628,
+            "elements": 768,
+            "estimated": 0.05270305249038794,
+            "stressNorm": 0.0004069603363271885,
+            "true": 0.047652108831279814
+          },
+          {
+            "effectivity": 1.059682664452569,
+            "elements": 3072,
+            "estimated": 0.027107608293415585,
+            "stressNorm": 0.00040696748430923437,
+            "true": 0.025580873598059044
+          }
+        ]
+      },
+      {
+        "grade": 3.0,
+        "meshes": [
+          4,
+          8,
+          16,
+          32
+        ],
+        "rows": [
+          {
+            "effectivity": 1.297747036995422,
+            "elements": 48,
+            "estimated": 0.22377785217177346,
+            "stressNorm": 0.00040659411320082456,
+            "true": 0.17243564869920242
+          },
+          {
+            "effectivity": 1.1465213887103451,
+            "elements": 192,
+            "estimated": 0.12150556533992773,
+            "stressNorm": 0.00040691746117334725,
+            "true": 0.1059775827440971
+          },
+          {
+            "effectivity": 1.0664628586045153,
+            "elements": 768,
+            "estimated": 0.06663181436282925,
+            "stressNorm": 0.00040696266577995024,
+            "true": 0.062479263881742776
+          },
+          {
+            "effectivity": 1.035607693628813,
+            "elements": 3072,
+            "estimated": 0.029154684062991015,
+            "stressNorm": 0.00040696810385726687,
+            "true": 0.02815224746045655
+          }
+        ]
+      }
+    ],
+    "lambda": 0.544483736782464
+  }
+}

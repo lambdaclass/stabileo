@@ -35,17 +35,15 @@ describe('every shipped family is classified, and by a real standard', () => {
     const approximate = Object.values(FAMILY_CLASSIFICATION)
       .filter((c) => c.fidelity === 'propertiesOnly')
       .map((c) => c.family);
-    // MC is the one family without an outline, and for a reason no data
-    // gathering fixes: its published slope contradicts its published
-    // properties, and fitting the slope against those properties would be
-    // circular. See iram-mc.ts.
-    expect(approximate).toEqual(['MC']);
+    // IRAM's MC publishes a slope its properties contradict (iram-mc.ts); AISC's tapered shapes
+    // publish no toe radius, MC no slope at all, and M and L a detailing k (aisc-sections.ts).
+    expect(new Set(approximate)).toEqual(new Set(['MC', 'AISCM', 'AISCMT', 'AISCS', 'AISCST', 'AISCC', 'AISCMC', 'AISCL']));
     // The American series — W, HP, M and C — all descend from tables that mark
     // their dimensions nominal and derive area from nominal mass.
     const nominal = Object.values(FAMILY_CLASSIFICATION)
       .filter((c) => c.fidelity === 'nominalDimensions')
       .map((c) => c.family);
-    expect(new Set(nominal)).toEqual(new Set(['W', 'HP', 'M', 'C']));
+    expect(new Set(nominal)).toEqual(new Set(['W', 'HP', 'M', 'C', 'AISCW', 'AISCWT', 'AISCHP', 'AISCPIPE']));
   });
 });
 
@@ -61,14 +59,12 @@ describe('design codes are an index over families, not a relabelling', () => {
 
   it('CIRSOC 301 claims only the families whose shipped dimensions it really uses', () => {
     const cirsoc = designCode('cirsoc-301')!;
-    // IPN and UPN are the DIN 1025 "normal" series Argentine tables carry, so
-    // they are honestly usable. IPE/HEA/HEB are European sections and must NOT
-    // be presented as Argentine.
-    expect(cirsoc.families).toContain('IPN');
-    expect(cirsoc.families).toContain('UPN');
-    // The tubes are IRAM-IAS tables, so they belong to it outright.
-    for (const tube of ['CHS', 'RHS', 'SHS']) expect(cirsoc.families).toContain(tube);
-    for (const european of ['IPE', 'HEA', 'HEB']) {
+    // Every series of the CIRSOC 301-EL profile tables, under its IRAM-IAS designation.
+    for (const f of ['IPN', 'IPB', 'IPBL', 'IPBV', 'IPE', 'W', 'HP', 'M', 'UPN', 'C', 'MC', 'L', 'T', 'CHS', 'RHS', 'SHS']) {
+      expect(cirsoc.families, f).toContain(f);
+    }
+    // The same wide-flange rows under their European names are not presented as Argentine.
+    for (const european of ['HEA', 'HEB', 'HEM', 'UPE']) {
       expect(cirsoc.families, european).not.toContain(european);
     }
   });
@@ -79,7 +75,7 @@ describe('design codes are an index over families, not a relabelling', () => {
     // What remains unshipped is the T series and the cold-formed families.
     expect(cirsoc.missingFamilies!.join(' ')).toMatch(/coldFormed|conformados/);
     // These are shipped now, so they must NOT still be advertised as missing.
-    for (const f of ['W', 'HP', 'M', 'C', 'MC']) expect(cirsoc.families).toContain(f);
+    for (const f of ['W', 'HP', 'M', 'C', 'MC', 'IRAMPC', 'PKC']) expect(cirsoc.families).toContain(f);
   });
 
   it('a family carries its own standard regardless of which code lists it', () => {

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Hint from '../Hint.svelte';
+  import InfoTip from '../../InfoTip.svelte';
   /**
    * Zones from a template's closed outlines: the template, the layers holding room outlines,
    * then each outline with the label inside it and the use it suggests (pending until confirmed).
@@ -8,7 +8,7 @@
   import { modelStore } from '../../../lib/store';
   import { t, tp } from '../../../lib/i18n';
   import { createUseZone, suggestUse, templateOutlines } from '../../../lib/store/use-zones';
-  import { findOccupancy } from '../../../lib/codes/cirsoc101/live-loads';
+  import { findAnyOccupancy as findOccupancy } from '../../../lib/codes/families/occupancy-tables';
 
   let { onclose }: { onclose: () => void } = $props();
   const templates = $derived(modelStore.underlays.filter((u) => u.shapes?.some((s) => s.k === 'p' && s.closed)));
@@ -40,7 +40,7 @@
 
 <div class="zt-overlay" onclick={onclose} role="presentation">
   <div class="zt" onclick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" tabindex="-1" aria-label={t('useZones.fromTemplate')} data-testid="zones-from-template-dialog">
-    <h3>{t('useZones.fromTemplate')}</h3>
+    <h3>{t('useZones.fromTemplate')}<InfoTip text={t('useZones.fromTemplateHint')} /></h3>
     <label>{t('underlay.title')} <select bind:value={uid}>{#each templates as x (x.id)}<option value={x.id}>{x.name}</option>{/each}</select></label>
     {#if u}
       <div class="zt-layers">{#each u.layers ?? [] as l (l)}<label><input type="checkbox" checked={layers.includes(l)} onchange={() => (layers = layers.includes(l) ? layers.filter((x) => x !== l) : [...layers, l])} /> {l}</label>{/each}</div>
@@ -58,7 +58,6 @@
           {/each}
         </tbody>
       </table>
-      <Hint text={t('useZones.fromTemplateHint')} />
     {/if}
     {#if result}<p data-testid="zones-from-template-result">{result}</p>{/if}
     <div class="zt-actions">
@@ -78,6 +77,6 @@
   td, th { padding: 2px 4px; border-bottom: 1px solid var(--st-hair); }
   .zt-actions { display: flex; justify-content: flex-end; gap: 8px; }
   .zt-btn { padding: 4px 12px; background: var(--st-surface-3); color: var(--st-text-2); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); font: inherit; cursor: pointer; }
-  .zt-btn.primary { background: var(--st-accent); border-color: var(--st-accent); color: #fff; }
+  .zt-btn.primary { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .zt-btn:disabled { opacity: 0.5; cursor: default; }
 </style>

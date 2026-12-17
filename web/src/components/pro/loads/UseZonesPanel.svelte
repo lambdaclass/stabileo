@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Hint from '../Hint.svelte';
+  import InfoTip from '../../InfoTip.svelte';
   import { editorActivity } from '../../../lib/utils/editor-activity';
   const editorActive = editorActivity();
   /**
@@ -11,7 +11,8 @@
    */
   import { modelStore } from '../../../lib/store';
   import { t, tp } from '../../../lib/i18n';
-  import { OCCUPANCY_TABLE_2025, findOccupancy } from '../../../lib/codes/cirsoc101/live-loads';
+  import { findAnyOccupancy as findOccupancy, occupancyTableFor } from '../../../lib/codes/families/occupancy-tables';
+  import { regulationsStore } from '../../../lib/store/regulations.svelte';
   import { confirmZoneUse, copyZonesToLevels, deleteUseZones, finishPackages, liveCaseId, setZoneUse, useZones } from '../../../lib/store/use-zones';
   import FinishPackages from './FinishPackages.svelte';
   import { zoneLiveLoad, zoneStatus, zoneUnsupported, zoneOverlap, zoneUseOf, type ZoneStatus } from '../../../lib/model/use-zones';
@@ -69,6 +70,8 @@
     const r = copyZonesToLevels([...selected], copyTo);
     message = tp('useZones.copied', { n: r.copied, skipped: r.skipped });
   }
+  /** The table of the project's loads code: a zone's use is one of its rows, never another family's. */
+  const table = $derived(occupancyTableFor(regulationsStore.binding('loads')?.adapterId));
   const label = (key: string) => { const row = findOccupancy(key); return row ? `${t(row.labelKey)}${row.uniformKNm2 !== null ? ` · ${row.uniformKNm2}` : ` · ${t('useZones.seeArticle')}`}` : key; };
   const statusLabel = (s: ZoneStatus) => t(`useZones.status.${s}`);
   const fmt = (v: number | null, d = 2) => (v === null ? '—' : v.toFixed(d));
@@ -85,7 +88,7 @@
 
 <section class="uz" data-testid="use-zones">
   <div class="uz-head">
-    <span class="uz-title">{t('useZones.title')}</span>
+    <span class="uz-title">{t('useZones.title')}<InfoTip text={t('useZones.hint')} /></span>
     <label class="uz-map">{t('useZones.map')}
       <select bind:value={useZoneMap.mode} data-testid="use-zone-map">
         <option value="off">{t('useZones.mapOff')}</option>
@@ -95,7 +98,6 @@
       </select>
     </label>
   </div>
-  <Hint text={t('useZones.hint')} />
 
   <div class="uz-row">
     {#if zoneDraw.active}
@@ -116,7 +118,7 @@
         <span>{tp('useZones.selectedN', { n: selected.size })}</span>
         <select bind:value={bulkUse} data-testid="use-zones-bulk-use">
           <option value="">{t('useZones.chooseUse')}</option>
-          {#each OCCUPANCY_TABLE_2025 as o (o.key)}<option value={o.key}>{label(o.key)}</option>{/each}
+          {#each table as o (o.key)}<option value={o.key}>{label(o.key)}</option>{/each}
           <option value="__none">{t('useZones.none')}</option>
         </select>
         <button class="pk-btn" disabled={!bulkUse} onclick={() => assign([...selected], bulkUse)} data-testid="use-zones-bulk-assign">{t('useZones.assign')}</button>
@@ -139,7 +141,7 @@
     {/if}
 
     <table class="uz-table" data-testid="lz-list">
-      <thead><tr><th></th><th>{t('useZones.zone')}</th><th>{t('useZones.use')}</th><th>{t('useZones.state')}</th><th>m²</th><th>kN/m²</th><th>kN</th><th>{t('finishes.column')}</th></tr></thead>
+      <thead><tr><th></th><th>{t('useZones.zone')}</th><th>{t('useZones.use')}<InfoTip text={t('useZones.ref')} /></th><th>{t('useZones.state')}</th><th>m²</th><th>kN/m²</th><th>kN</th><th>{t('finishes.column')}</th></tr></thead>
       {#each byLevel as [z, list] (z)}
         <tbody>
           <tr class="uz-level"><td colspan="8">{levelName(z)} · {tp('useZones.levelTotal', { area: list.reduce((s, r) => s + r.area, 0).toFixed(2), kN: list.reduce((s, r) => s + (r.kN ?? 0), 0).toFixed(1), pending: list.filter((r) => r.status !== 'assigned' && r.status !== 'none').length })}</td></tr>
@@ -150,10 +152,10 @@
               <td>
                 <select value={r.use?.none ? '__none' : Number.isFinite(r.use?.manualQ) ? '__manual' : (r.use?.occupancy ?? '')} onchange={(e) => assign([r.id], e.currentTarget.value)} data-testid="use-zone-use-{r.name}">
                   <option value="">—</option>
-                  {#if r.use?.candidates?.length}
-                    <optgroup label={t('useZones.suggested')}>{#each r.use.candidates as k (k)}<option value={k}>{label(k)}</option>{/each}</optgroup>
+                  {#if r.use?.candidates?.some((k) => table.some((o) => o.key === k))}
+                    <optgroup label={t('useZones.suggested')}>{#each r.use.candidates.filter((k) => table.some((o) => o.key === k)) as k (k)}<option value={k}>{label(k)}</option>{/each}</optgroup>
                   {/if}
-                  <optgroup label={t('useZones.table')}>{#each OCCUPANCY_TABLE_2025 as o (o.key)}<option value={o.key}>{label(o.key)}</option>{/each}</optgroup>
+                  <optgroup label={t('useZones.table')}>{#each table as o (o.key)}<option value={o.key}>{label(o.key)}</option>{/each}</optgroup>
                   <option value="__manual">{t('useZones.manual')}…</option>
                   <option value="__none">{t('useZones.none')}</option>
                 </select>
@@ -174,7 +176,6 @@
       {/each}
     </table>
     {#if overlaps.length}<p class="uz-warn" data-testid="use-zones-overlaps">{tp('useZones.overlaps', { list: overlaps.map(([a, b]) => `${modelStore.model.groups.get(a)?.name} / ${modelStore.model.groups.get(b)?.name}`).join(', ') })}</p>{/if}
-    <Hint text={t('useZones.ref')} />
     <div class="uz-row">
       <button class="pk-btn pk-btn-primary" disabled={liveCaseId() === null} onclick={() => (planOpen = true)} data-testid="use-zones-plan">{t('useZones.generate')}…</button>
       {#if liveCaseId() === null}<span class="uz-warn">{t('useZones.noLiveCase')}</span>{/if}

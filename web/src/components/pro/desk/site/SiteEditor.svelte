@@ -4,6 +4,7 @@
   animation; the auxiliary means and collective protections by level; the budget phase by phase.
 -->
 <script lang="ts">
+  import { ask } from '../../../../lib/store/ask.svelte';
   import { onDestroy } from 'svelte';
   import { t, tp, i18n } from '../../../../lib/i18n';
   import { generatePhases, assignSelection, phaseScopes, removePhase, savePhase, showUpTo, siteData, siteSafetyItems, siteView } from '../../../../lib/store/site.svelte';
@@ -22,8 +23,8 @@
   const f2 = (v: number) => new Intl.NumberFormat(i18n.locale, { maximumFractionDigits: 2 }).format(v);
   const money = (v: number) => new Intl.NumberFormat(i18n.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v);
 
-  function generate() {
-    if (site.phases.length && !confirm(t('site.ui.replaceConfirm'))) return;
+  async function generate() {
+    if (site.phases.length && !(await ask(t('site.ui.replaceConfirm')))) return;
     note = tp('site.ui.generated', { n: generatePhases(start, num(days) ?? 10, tp as never).length });
   }
   let timer: ReturnType<typeof setInterval> | null = null;

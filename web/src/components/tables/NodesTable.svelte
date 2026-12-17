@@ -158,7 +158,7 @@
   }
 
   tr:hover {
-    background: rgba(127, 212, 204, 0.05);
+    background: color-mix(in srgb, var(--st-value) 5%, transparent);
   }
 
   .table-footer {
@@ -208,6 +208,6 @@
 
   .add-btn:hover {
     background: var(--st-surface-3);
-    color: white;
+    color: var(--st-text);
   }
 </style>

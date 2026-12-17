@@ -1,5 +1,6 @@
 <script lang="ts">
-  import Hint from '../Hint.svelte';
+  import InfoTip from '../../InfoTip.svelte';
+  import { isInternalZone } from '../../../lib/model/use-zones';
   /**
    * Load zones: a named outline of nodes, picked in order around it; the members picked with it are
    * left out of it; other zones can be its openings. A floor load can target a zone
@@ -15,7 +16,7 @@
   import PickKind from '../PickKind.svelte';
   import UseZonesPanel from './UseZonesPanel.svelte';
 
-  const zones = $derived([...modelStore.model.groups.values()].filter((g) => g.kind === 'loadZone'));
+  const zones = $derived([...modelStore.model.groups.values()].filter((g) => g.kind === 'loadZone' && !isInternalZone(g)));
   let name = $state('');
   let openings = $state<number[]>([]);
   let note = $state<string | null>(null);
@@ -35,8 +36,7 @@
 </script>
 
 <div class="lz" data-testid="load-zones">
-  <div class="lz-title">{t('loadZone.title')}</div>
-  <Hint text={t('loadZone.hint')} />
+  <div class="lz-title">{t('loadZone.title')}<InfoTip text={t('loadZone.hint')} /></div>
   <div class="lz-row">
     <PickKind kind="nodes" />
     <span data-testid="lz-count">{tp('loadZone.picked', { n: outline.length, m: uiStore.selectedElements.size })}</span>

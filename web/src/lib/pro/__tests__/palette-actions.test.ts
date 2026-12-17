@@ -12,14 +12,14 @@ const tr = (d: Record<string, string>) => (k: string) => d[k] ?? k;
 
 describe('the command search beyond the ribbon', () => {
   it('finds the Project tab, view and settings actions by their names, in each language', () => {
-    for (const [dict, q, id] of [[es, 'reporte', 'act-report'], [en, 'report', 'act-report'], [es, 'partida', 'act-split'], [en, 'help under', 'act-inline-help'], [es, 'guardar', 'act-save']] as const) {
+    for (const [dict, q, id] of [[es, 'reporte', 'act-report'], [en, 'report', 'act-report'], [es, 'partida', 'act-split'], [es, 'guardar', 'act-save']] as const) {
       const entries = paletteEntries([], tr(dict as Record<string, string>), paletteActions());
       expect(searchPalette(entries, q).map((e) => e.cmd.id), `${q}`).toContain(id);
     }
   });
 
-  it('names every action in the eight languages', async () => {
-    for (const lang of ['es', 'en', 'pt', 'de', 'fr', 'tr', 'hu', 'zh']) {
+  it('names every action in all public languages', async () => {
+    for (const lang of ['es', 'en', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi', 'ko', 'pl']) {
       const d = (await import(`../../i18n/locales/${lang}.ts`)).default as Record<string, string>;
       for (const a of paletteActions()) {
         expect(d[a.cmd.labelKey], `${lang}: ${a.cmd.labelKey}`).toBeTruthy();

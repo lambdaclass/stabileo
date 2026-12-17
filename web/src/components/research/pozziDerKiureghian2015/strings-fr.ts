@@ -1,0 +1,37 @@
+import type { Strings } from './strings-en';
+import { card } from './card';
+
+export const fr: Strings = {
+  ...card.fr,
+  citation: ' », la méthode et l’exemple de',
+  referenceLabel: 'Face à la console continue et à une implémentation indépendante',
+  noPublished: 'L’article ne présente son application numérique qu’en figures ; aucun nombre n’en est lu ici.',
+  ideaHeading: 'Ce que montre l’article',
+  idea: 'L’accélération totale d’un plancher est la somme des accélérations totales de tous les modes, et les modes que l’on écarte ne restent pas immobiles : les modes élevés suivent rigidement le sol. Pozzi et Der Kiureghian réintroduisent cette partie rigide par le résidu r = 1 − Σφᵢ Γᵢ des modes conservés, éq. (9), corrélé avec chaque réponse modale, éq. (18). Sans elle, une combinaison modale prédit une accélération nulle là où la structure touche le sol ; avec elle, la base bouge exactement avec le sol.',
+  modelHeading: 'La console',
+  model: 'Une console uniforme de 50 m avec 1 t/m et EI choisie pour que T₁ = 1 s, comme dans l’article ; 200 éléments à masses horizontales concentrées dans le solveur 2D de production, cinquante modes. Ses vingt premières fréquences concordent avec la poutre continue (annexe A) à 0,05 % près.',
+  inputHeading: 'La sollicitation',
+  input: 'Notre spectre de calcul : accélération maximale du sol de 4 m/s², montant à 10 m/s² entre 0,04 et 0,15 s, constante jusqu’à 0,4 s puis décroissant en 1/T, amortissement 5 %. Sa densité spectrale compatible provient de dix itérations de l’ajustement au spectre ; le spectre d’accélération totale ajoute la correction de Sadek et al. citée dans l’article.',
+  resultHeading: 'Ce que nous obtenons',
+  result: 'Près de la base (à 2,5 m), la CQC avec contribution rigide donne {r3} m/s² avec trois modes et {r50} avec cinquante ; sans elle, {c3} et {c50}. La SRSS avec contribution rigide se dégrade à mesure qu’on ajoute des modes, car les nombreux modes élevés qu’elle traite comme indépendants sont en réalité tous corrélés avec le sol.',
+  tryHeading: 'Essayez',
+  try: 'Changez le nombre de modes et la règle, et observez le profil près de la base.',
+  tryOne: 'Un mode',
+  tryNoRigid: 'CQC sans la partie rigide',
+  tryStiff: 'Console plus raide (T₁ = 0,5 s)',
+  checksHeading: 'Vérifications',
+  checks: 'Fréquences de production face à la console continue et masse effective de cinquante modes ({n} vérifications, plus grand écart {max}). La densité spectrale compatible, les corrélations de l’éq. (16) et l’éq. (18) à quatre hauteurs pour 1 à 50 modes concordent à 10⁻⁹ avec une implémentation Python indépendante sans dépendances. À la base, la règle redonne exactement l’accélération du sol, quel que soit le nombre de modes.',
+  scopeHeading: 'Portée',
+  limitations: [
+    'Le spectre et les résultats de l’article ne sont donnés qu’en figures ; notre spectre a la même forme, pas les mêmes valeurs.',
+    'La règle simple de l’éq. (18) ; la version avec facteurs de pointe, éq. (15), et la comparaison avec des histoires temporelles ne sont pas reproduites.',
+    'Cinquante modes d’un modèle à 200 éléments au lieu des modes fermés de la poutre continue.',
+  ],
+  run: 'Recalculer en direct', stop: 'Arrêter', restart: 'Recommencer', running: 'Calcul en cours…',
+  replay: 'Relecture précalculée (même solveur)', live: 'Résultat en direct (WASM de production)', error: 'Le calcul en direct a échoué',
+  modes: 'Modes', rule: 'Règle', period: 'Première période', mode: 'Mode affiché',
+  rules: { cqcRigid: 'CQC + rigide', cqc: 'CQC', srssRigid: 'SRSS + rigide', srss: 'SRSS' },
+  viewer: 'Accélération maximale de plancher sur le modèle de production', viewNote: 'La console avec la déformée modale croissante avec le curseur ; la couleur est l’accélération maximale de plancher de la règle choisie, en m/s².',
+  step: 'Amplitude',
+  pfaAxis: 'Accélération maximale · m/s²', heightAxis: 'Hauteur · m', frequencies: 'Fréquences des premiers modes · Hz',
+};

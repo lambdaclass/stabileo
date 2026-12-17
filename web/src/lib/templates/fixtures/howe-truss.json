@@ -228,8 +228,8 @@
     {
       "id": 14,
       "type": "truss",
-      "nodeI": 6,
-      "nodeJ": 2,
+      "nodeI": 1,
+      "nodeJ": 7,
       "materialId": 1,
       "sectionId": 2,
       "hingeStart": false,
@@ -238,8 +238,8 @@
     {
       "id": 15,
       "type": "truss",
-      "nodeI": 7,
-      "nodeJ": 3,
+      "nodeI": 2,
+      "nodeJ": 8,
       "materialId": 1,
       "sectionId": 2,
       "hingeStart": false,
@@ -248,8 +248,8 @@
     {
       "id": 16,
       "type": "truss",
-      "nodeI": 10,
-      "nodeJ": 4,
+      "nodeI": 5,
+      "nodeJ": 9,
       "materialId": 1,
       "sectionId": 2,
       "hingeStart": false,
@@ -258,8 +258,8 @@
     {
       "id": 17,
       "type": "truss",
-      "nodeI": 9,
-      "nodeJ": 3,
+      "nodeI": 4,
+      "nodeJ": 8,
       "materialId": 1,
       "sectionId": 2,
       "hingeStart": false,

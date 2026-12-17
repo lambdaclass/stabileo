@@ -65,6 +65,8 @@ env:
   RAYON_NUM_THREADS: 4
   VITEST_MAX_THREADS: 3
   VITEST_MAX_FORKS: 3
+  PRERENDER_CONCURRENCY: 3
+  PRECOMPRESS_CONCURRENCY: 3
   BINARYEN_CORES: 4
   GOMAXPROCS: 4
 
@@ -101,6 +103,7 @@ jobs:
       pull-requests: read
       actions: read
     outputs:
+      base: ${{ steps.base.outputs.sha }}
       retest: ${{ steps.select.outputs.retest }}
       engine: ${{ steps.select.outputs.engine }}
       web: ${{ steps.select.outputs.web }}
@@ -116,11 +119,13 @@ jobs:
       unit_area: ${{ steps.select.outputs.unit_area }}
       e2e_specs: ${{ steps.select.outputs.e2e_specs }}
       slow_specs: ${{ steps.select.outputs.slow_specs }}
+      e2e_suites: ${{ steps.select.outputs.e2e_suites }}
       e2e_shards: ${{ steps.select.outputs.e2e_shards }}
       e2e_total: ${{ steps.select.outputs.e2e_total }}
       web_build: ${{ steps.select.outputs.web_build }}
       production_parity: ${{ steps.parity.outputs.required }}
-      parity_research_sides: ${{ steps.parity.outputs.research_sides }}
+      parity_snapshots: ${{ steps.parity.outputs.snapshots }}
+      parity_research_builds: ${{ steps.parity.outputs.research_builds }}
       flaky: ${{ steps.select.outputs.flaky }}
       determinism: ${{ steps.select.outputs.determinism }}
       results: ${{ steps.select.outputs.results }}
@@ -132,11 +137,23 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: Resolve comparison base
+        id: base
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+        env:
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          QUEUE_BASE: ${{ github.event.merge_group.base_sha }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            base=$(git merge-base "$PR_HEAD" "refs/remotes/origin/$GITHUB_BASE_REF")
+          else
+            base=${QUEUE_BASE:?missing merge group base}
+          fi
+          echo "sha=$base" >> "$GITHUB_OUTPUT"
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         id: filter
         if: github.event_name == 'pull_request'
         with:
-          list-files: json
           filters: |
             all:
               - '**'
@@ -266,24 +283,10 @@ jobs:
         id: select
         env:
           TESTED: ${{ steps.tested.outputs.tested }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          BASE_SHA: ${{ steps.base.outputs.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
-          CHANGED_FILES: ${{ steps.filter.outputs.all_files }}
           FORCE_FULL: ${{ steps.labels.outputs.run_e2e == 'true' }}
         run: python3 .github/scripts/select-ci.py
-      - name: Determine whether switch-off production parity is required
-        id: parity
-        if: steps.select.outputs.web_build == 'true' && (github.event_name == 'pull_request' || github.event_name == 'merge_group')
-        env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
-        run: |
-          required=$(make --silent check.web.production-parity NIX_RUN= PARITY_PLAN=1)
-          case "$required" in true|false) ;; *) exit 1 ;; esac
-          echo "required=$required" >> "$GITHUB_OUTPUT"
-          if [[ "$required" == true ]]; then
-            sides=$(make --silent check.web.production-parity NIX_RUN= PARITY_RESEARCH_PLAN=1)
-            echo "research_sides=$sides" >> "$GITHUB_OUTPUT"
-          fi
       # Every E2E shard balances from this one table, so a run that cannot read it uses the committed one everywhere.
       - name: Latest measured E2E timings (main or merge queue)
         id: timings
@@ -301,6 +304,39 @@ jobs:
           done
           echo "run=$run" >> "$GITHUB_OUTPUT"
           echo "E2E timings from run: ${run:-none (the committed table)}"
+      - name: Determine whether switch-off production parity is required
+        id: parity
+        if: steps.select.outputs.web_build == 'true' && (github.event_name == 'pull_request' || github.event_name == 'merge_group')
+        env:
+          BASE: ${{ steps.base.outputs.sha }}
+          CANDIDATE: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          first_parent=$(git rev-parse --verify "$GITHUB_SHA^1")
+          required=false
+          plan() {
+            local decision
+            decision=$(make --silent check.web.production-parity NIX_RUN= BASE="$1" CANDIDATE="$2" PARITY_PLAN=1)
+            case "$decision" in true) required=true ;; false) ;; *) exit 1 ;; esac
+          }
+          plan "$BASE" "$CANDIDATE"
+          if [[ "$BASE" != "$first_parent" || "$CANDIDATE" != "$GITHUB_SHA" ]]; then
+            plan "$first_parent" "$GITHUB_SHA"
+          fi
+          echo "required=$required" >> "$GITHUB_OUTPUT"
+          if [[ "$required" == true ]]; then
+            bases=("$first_parent")
+            if [[ "$GITHUB_EVENT_NAME" == merge_group && "$BASE" != "$first_parent" ]]; then
+              bases+=("$BASE")
+            fi
+            snapshots='[]'
+            for base in "${bases[@]}"; do
+              sides=$(make --silent check.web.production-parity NIX_RUN= BASE="$base" CANDIDATE="$GITHUB_SHA" REQUIRE_PARITY=1 PARITY_RESEARCH_PLAN=1)
+              snapshots=$(jq -c --arg base "$base" --argjson sides "$sides" '. + [{base: $base, research_sides: $sides}]' <<< "$snapshots")
+            done
+            research=$(jq -c '[.[] | {base, side: .research_sides[], shard: (1, 2)}]' <<< "$snapshots")
+            echo "snapshots=$snapshots" >> "$GITHUB_OUTPUT"
+            echo "research_builds=$research" >> "$GITHUB_OUTPUT"
+          fi
 
   docker-smoke:
     name: Docker build smoke
@@ -355,6 +391,9 @@ jobs:
     runs-on: ${{ vars.STABILEO_SELF_HOSTED == 'true' && (github.event_name == 'merge_group' || (github.ref == 'refs/heads/main' && github.event_name != 'schedule')) && fromJSON('["self-hosted","stabileo"]') || 'ubuntu-24.04' }}
     timeout-minutes: 15
     steps:
+      - name: Clear sparse checkout state from earlier jobs
+        working-directory: ${{ github.workspace }}
+        run: rm -f .git/index.lock .git/config.lock .git/info/sparse-checkout .git/config.worktree && if [ -f .git/config ]; then git config --file .git/config --unset-all core.sparseCheckout || [ $? -eq 5 ]; fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           clean: true
@@ -383,6 +422,9 @@ jobs:
     runs-on: ${{ vars.STABILEO_SELF_HOSTED == 'true' && (github.event_name == 'merge_group' || (github.ref == 'refs/heads/main' && github.event_name != 'schedule')) && fromJSON('["self-hosted","stabileo"]') || 'ubuntu-24.04' }}
     timeout-minutes: 20
     steps:
+      - name: Clear sparse checkout state from earlier jobs
+        working-directory: ${{ github.workspace }}
+        run: rm -f .git/index.lock .git/config.lock .git/info/sparse-checkout .git/config.worktree && if [ -f .git/config ]; then git config --file .git/config --unset-all core.sparseCheckout || [ $? -eq 5 ]; fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           clean: true
@@ -408,8 +450,8 @@ jobs:
       # in no binary would never run, one in two would run twice.
       - name: Every engine test file is in exactly one test binary
         run: nix develop --command make check.test-targets NIX_RUN=
-      - name: Testing map paths and runners exist
-        run: nix develop --command make check.testing-map check.docs-links NIX_RUN=
+      - name: Testing map paths and runners exist, README numbers current
+        run: nix develop --command make check.testing-map check.docs-links check.readme-facts NIX_RUN=
       - name: Install web lint dependencies
         run: nix develop --command .github/scripts/retry-infra.sh make web.deps NIX_RUN=
       - name: Check switch defaults and test skips
@@ -476,6 +518,9 @@ jobs:
     needs: [changes]
     if: needs.changes.outputs.engine == 'true'
     steps:
+      - name: Clear sparse checkout state from earlier jobs
+        working-directory: ${{ github.workspace }}
+        run: rm -f .git/index.lock .git/config.lock .git/info/sparse-checkout .git/config.worktree && if [ -f .git/config ]; then git config --file .git/config --unset-all core.sparseCheckout || [ $? -eq 5 ]; fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           clean: true
@@ -524,6 +569,9 @@ jobs:
     needs: [changes]
     if: needs.changes.outputs.engine == 'true'
     steps:
+      - name: Clear sparse checkout state from earlier jobs
+        working-directory: ${{ github.workspace }}
+        run: rm -f .git/index.lock .git/config.lock .git/info/sparse-checkout .git/config.worktree && if [ -f .git/config ]; then git config --file .git/config --unset-all core.sparseCheckout || [ $? -eq 5 ]; fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -578,6 +626,9 @@ jobs:
       matrix:
         shard: [1, 2, 3, 4]
     steps:
+      - name: Clear sparse checkout state from earlier jobs
+        working-directory: ${{ github.workspace }}
+        run: rm -f .git/index.lock .git/config.lock .git/info/sparse-checkout .git/config.worktree && if [ -f .git/config ]; then git config --file .git/config --unset-all core.sparseCheckout || [ $? -eq 5 ]; fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           clean: true
@@ -615,6 +666,9 @@ jobs:
     needs: [changes]
     if: needs.changes.outputs.engine == 'true'
     steps:
+      - name: Clear sparse checkout state from earlier jobs
+        working-directory: ${{ github.workspace }}
+        run: rm -f .git/index.lock .git/config.lock .git/info/sparse-checkout .git/config.worktree && if [ -f .git/config ]; then git config --file .git/config --unset-all core.sparseCheckout || [ $? -eq 5 ]; fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           clean: true
@@ -654,6 +708,9 @@ jobs:
     needs: [changes]
     if: needs.changes.outputs.engine == 'true'
     steps:
+      - name: Clear sparse checkout state from earlier jobs
+        working-directory: ${{ github.workspace }}
+        run: rm -f .git/index.lock .git/config.lock .git/info/sparse-checkout .git/config.worktree && if [ -f .git/config ]; then git config --file .git/config --unset-all core.sparseCheckout || [ $? -eq 5 ]; fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           clean: true
@@ -698,6 +755,9 @@ jobs:
     needs: [changes]
     if: needs.changes.outputs.ai_backend == 'true'
     steps:
+      - name: Clear sparse checkout state from earlier jobs
+        working-directory: ${{ github.workspace }}
+        run: rm -f .git/index.lock .git/config.lock .git/info/sparse-checkout .git/config.worktree && if [ -f .git/config ]; then git config --file .git/config --unset-all core.sparseCheckout || [ $? -eq 5 ]; fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -780,6 +840,9 @@ jobs:
     needs: [changes]
     if: needs.changes.outputs.backend == 'true'
     steps:
+      - name: Clear sparse checkout state from earlier jobs
+        working-directory: ${{ github.workspace }}
+        run: rm -f .git/index.lock .git/config.lock .git/info/sparse-checkout .git/config.worktree && if [ -f .git/config ]; then git config --file .git/config --unset-all core.sparseCheckout || [ $? -eq 5 ]; fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -952,6 +1015,9 @@ jobs:
       - name: Pull request pool in use
         if: vars.STABILEO_PR_POOL == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' && runner.environment != 'self-hosted'
         run: echo "::warning title=Pull request pool not used::STABILEO_PR_POOL is true, but this same-repository pull request ran on a GitHub-hosted runner. Check STABILEO_SELF_HOSTED and the stabileo-pr runners (Runner pools workflow)."
+      - name: Clear sparse checkout state from earlier jobs
+        working-directory: ${{ github.workspace }}
+        run: rm -f .git/index.lock .git/config.lock .git/info/sparse-checkout .git/config.worktree && if [ -f .git/config ]; then git config --file .git/config --unset-all core.sparseCheckout || [ $? -eq 5 ]; fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           clean: true
@@ -979,30 +1045,43 @@ jobs:
       - name: Build WASM engine
         run: make wasm
       - name: Staged and shared stability regressions through public WASM
+        if: needs.changes.outputs.engine == 'true' || github.event_name == 'push' || github.event_name == 'schedule'
         run: make test.engine.staged-orphan-wasm
       - name: Physical P-Delta and time-history containment through WASM
+        if: needs.changes.outputs.engine == 'true' || github.event_name == 'push' || github.event_name == 'schedule'
         run: make test.engine.containment-r18-wasm
       - name: Compensated physical recovery and SSI balance through WASM
+        if: needs.changes.outputs.engine == 'true' || github.event_name == 'push' || github.event_name == 'schedule'
         run: make test.engine.containment-r19-wasm
       - name: Buckling original-pencil WASM regressions
+        if: needs.changes.outputs.engine == 'true' || github.event_name == 'push' || github.event_name == 'schedule'
         run: make test.engine.buckling-818-wasm
       - name: Modal physical mass range WASM regressions
+        if: needs.changes.outputs.engine == 'true' || github.event_name == 'push' || github.event_name == 'schedule'
         run: make test.engine.modal-mass-range-wasm
       - name: Modal stiffness null direction WASM regressions
+        if: needs.changes.outputs.engine == 'true' || github.event_name == 'push' || github.event_name == 'schedule'
         run: make test.engine.modal-null-wasm
       - name: Modal released end axes WASM regressions
+        if: needs.changes.outputs.engine == 'true' || github.event_name == 'push' || github.event_name == 'schedule'
         run: make test.engine.modal-released-axis-wasm
       - name: Unrestrained frame tip mechanism WASM regressions
+        if: needs.changes.outputs.engine == 'true' || github.event_name == 'push' || github.event_name == 'schedule'
         run: make test.engine.released-tip-mechanisms-wasm
       - name: Released rotations in material tangent WASM regressions
+        if: needs.changes.outputs.engine == 'true' || github.event_name == 'push' || github.event_name == 'schedule'
         run: make test.engine.material-release-wasm
       - name: Harmonic zero-frequency scaling WASM regressions
+        if: needs.changes.outputs.engine == 'true' || github.event_name == 'push' || github.event_name == 'schedule'
         run: make test.engine.harmonic-dc-wasm
       - name: Conditional elastic response recovery WASM regressions
+        if: needs.changes.outputs.engine == 'true' || github.event_name == 'push' || github.event_name == 'schedule'
         run: make test.engine.conditional-elastic-wasm
       - name: Unrestrained axial tip mechanism WASM regressions
+        if: needs.changes.outputs.engine == 'true' || github.event_name == 'push' || github.event_name == 'schedule'
         run: make test.engine.axial-tip-wasm
       - name: SSI elastic refinement WASM regressions
+        if: needs.changes.outputs.engine == 'true' || github.event_name == 'push' || github.event_name == 'schedule'
         run: make test.engine.ssi-elastic-2011-wasm
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -1023,6 +1102,9 @@ jobs:
     needs: [changes]
     if: needs.changes.outputs.web == 'true'
     steps:
+      - name: Clear sparse checkout state from earlier jobs
+        working-directory: ${{ github.workspace }}
+        run: rm -f .git/index.lock .git/config.lock .git/info/sparse-checkout .git/config.worktree && if [ -f .git/config ]; then git config --file .git/config --unset-all core.sparseCheckout || [ $? -eq 5 ]; fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           clean: true
@@ -1119,6 +1201,21 @@ jobs:
         with:
           path: web/public/research-wasm/pastrana-2026
           key: research-assets-v3-pastrana-2026-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.nix', 'flake.lock', 'rust-toolchain.toml', 'Cargo.toml', 'Cargo.lock', '.cargo/**', 'research/tools/**', 'engine/src/**', 'engine/Cargo.toml', 'engine/build.rs', 'engine/.cargo/**', 'research/form-finding/pastrana-2026/**') }}
+      - name: Research compiled assets (adiels-williams-2025)
+        id: research-adiels-williams-2025
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        continue-on-error: true
+        with:
+          path: web/public/research-wasm/adiels-williams-2025
+          key: research-assets-v3-adiels-williams-2025-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.nix', 'flake.lock', 'rust-toolchain.toml', 'Cargo.toml', 'Cargo.lock', '.cargo/**', 'research/tools/**', 'engine/src/**', 'engine/Cargo.toml', 'engine/build.rs', 'engine/.cargo/**', 'research/form-finding/adiels-williams-2025/**') }}
+      - name: Research compiled assets (adiels-williams-2025, second try)
+        id: retry-adiels-williams-2025
+        if: steps.research-adiels-williams-2025.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        continue-on-error: true
+        with:
+          path: web/public/research-wasm/adiels-williams-2025
+          key: research-assets-v3-adiels-williams-2025-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.nix', 'flake.lock', 'rust-toolchain.toml', 'Cargo.toml', 'Cargo.lock', '.cargo/**', 'research/tools/**', 'engine/src/**', 'engine/Cargo.toml', 'engine/build.rs', 'engine/.cargo/**', 'research/form-finding/adiels-williams-2025/**') }}
       - name: Research compiled assets (fairclough-2026)
         id: research-fairclough-2026
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -1179,6 +1276,21 @@ jobs:
         with:
           path: web/public/research-wasm/heyman-1966
           key: research-assets-v3-heyman-1966-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.nix', 'flake.lock', 'rust-toolchain.toml', 'Cargo.toml', 'Cargo.lock', '.cargo/**', 'research/tools/**', 'engine/src/**', 'engine/Cargo.toml', 'engine/build.rs', 'engine/.cargo/**', 'research/mechanics/heyman-1966/**') }}
+      - name: Research compiled assets (vella-2024)
+        id: research-vella-2024
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        continue-on-error: true
+        with:
+          path: web/public/research-wasm/vella-2024
+          key: research-assets-v3-vella-2024-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.nix', 'flake.lock', 'rust-toolchain.toml', 'Cargo.toml', 'Cargo.lock', '.cargo/**', 'research/tools/**', 'engine/src/**', 'engine/Cargo.toml', 'engine/build.rs', 'engine/.cargo/**', 'research/mechanics/vella-2024/**') }}
+      - name: Research compiled assets (vella-2024, second try)
+        id: retry-vella-2024
+        if: steps.research-vella-2024.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        continue-on-error: true
+        with:
+          path: web/public/research-wasm/vella-2024
+          key: research-assets-v3-vella-2024-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.nix', 'flake.lock', 'rust-toolchain.toml', 'Cargo.toml', 'Cargo.lock', '.cargo/**', 'research/tools/**', 'engine/src/**', 'engine/Cargo.toml', 'engine/build.rs', 'engine/.cargo/**', 'research/mechanics/vella-2024/**') }}
       - if: runner.environment == 'github-hosted'
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         continue-on-error: true
@@ -1187,10 +1299,12 @@ jobs:
             research/fracture/shauer-2025/wasm
             research/metamaterials/grossman-2026/wasm
             research/form-finding/pastrana-2026/wasm
+            research/form-finding/adiels-williams-2025/wasm
             research/optimisation/fairclough-2026
             research/mechanics/gay-neto-2014
             research/stability/feher-sipos-varkonyi-2026
             research/mechanics/heyman-1966
+            research/mechanics/vella-2024
           shared-key: research-wasm
       - name: Install viewer dependencies
         run: .github/scripts/retry-infra.sh make web.deps
@@ -1204,16 +1318,19 @@ jobs:
             biggins-2026=${{ (steps.research-biggins-2026.outputs.cache-hit == 'true' || steps.retry-biggins-2026.outputs.cache-hit == 'true') && 'hit' || steps.research-biggins-2026.outputs.cache-primary-key || steps.retry-biggins-2026.outputs.cache-primary-key || 'none' }}
             grossman-2026=${{ (steps.research-grossman-2026.outputs.cache-hit == 'true' || steps.retry-grossman-2026.outputs.cache-hit == 'true') && 'hit' || steps.research-grossman-2026.outputs.cache-primary-key || steps.retry-grossman-2026.outputs.cache-primary-key || 'none' }}
             pastrana-2026=${{ (steps.research-pastrana-2026.outputs.cache-hit == 'true' || steps.retry-pastrana-2026.outputs.cache-hit == 'true') && 'hit' || steps.research-pastrana-2026.outputs.cache-primary-key || steps.retry-pastrana-2026.outputs.cache-primary-key || 'none' }}
+            adiels-williams-2025=${{ (steps.research-adiels-williams-2025.outputs.cache-hit == 'true' || steps.retry-adiels-williams-2025.outputs.cache-hit == 'true') && 'hit' || steps.research-adiels-williams-2025.outputs.cache-primary-key || steps.retry-adiels-williams-2025.outputs.cache-primary-key || 'none' }}
             fairclough-2026=${{ (steps.research-fairclough-2026.outputs.cache-hit == 'true' || steps.retry-fairclough-2026.outputs.cache-hit == 'true') && 'hit' || steps.research-fairclough-2026.outputs.cache-primary-key || steps.retry-fairclough-2026.outputs.cache-primary-key || 'none' }}
             gay-neto-2014=${{ (steps.research-gay-neto-2014.outputs.cache-hit == 'true' || steps.retry-gay-neto-2014.outputs.cache-hit == 'true') && 'hit' || steps.research-gay-neto-2014.outputs.cache-primary-key || steps.retry-gay-neto-2014.outputs.cache-primary-key || 'none' }}
             feher-sipos-varkonyi-2026=${{ (steps.research-feher-sipos-varkonyi-2026.outputs.cache-hit == 'true' || steps.retry-feher-sipos-varkonyi-2026.outputs.cache-hit == 'true') && 'hit' || steps.research-feher-sipos-varkonyi-2026.outputs.cache-primary-key || steps.retry-feher-sipos-varkonyi-2026.outputs.cache-primary-key || 'none' }}
             heyman-1966=${{ (steps.research-heyman-1966.outputs.cache-hit == 'true' || steps.retry-heyman-1966.outputs.cache-hit == 'true') && 'hit' || steps.research-heyman-1966.outputs.cache-primary-key || steps.retry-heyman-1966.outputs.cache-primary-key || 'none' }}
+            vella-2024=${{ (steps.research-vella-2024.outputs.cache-hit == 'true' || steps.retry-vella-2024.outputs.cache-hit == 'true') && 'hit' || steps.research-vella-2024.outputs.cache-primary-key || steps.retry-vella-2024.outputs.cache-primary-key || 'none' }}
         run: .github/scripts/research-host-cache.sh restore
       - name: Build research WASM (cache misses, in parallel)
         id: build-research
         timeout-minutes: 75
         env:
           RESEARCH_SKIP_VIEWER: '1'
+          RESEARCH_BUILD_JOBS: '2'
         run: .github/scripts/build-research-wasm.sh ${{ steps.host-cache.outputs.build }}
       - name: Save research compiled assets (this host's cache)
         if: always() && runner.environment == 'self-hosted'
@@ -1225,10 +1342,12 @@ jobs:
             biggins-2026=${{ steps.build-research.outputs.biggins-2026 == 'ok' && (steps.research-biggins-2026.outputs.cache-primary-key || steps.retry-biggins-2026.outputs.cache-primary-key) || '' }}
             grossman-2026=${{ steps.build-research.outputs.grossman-2026 == 'ok' && (steps.research-grossman-2026.outputs.cache-primary-key || steps.retry-grossman-2026.outputs.cache-primary-key) || '' }}
             pastrana-2026=${{ steps.build-research.outputs.pastrana-2026 == 'ok' && (steps.research-pastrana-2026.outputs.cache-primary-key || steps.retry-pastrana-2026.outputs.cache-primary-key) || '' }}
+            adiels-williams-2025=${{ steps.build-research.outputs.adiels-williams-2025 == 'ok' && (steps.research-adiels-williams-2025.outputs.cache-primary-key || steps.retry-adiels-williams-2025.outputs.cache-primary-key) || '' }}
             fairclough-2026=${{ steps.build-research.outputs.fairclough-2026 == 'ok' && (steps.research-fairclough-2026.outputs.cache-primary-key || steps.retry-fairclough-2026.outputs.cache-primary-key) || '' }}
             gay-neto-2014=${{ steps.build-research.outputs.gay-neto-2014 == 'ok' && (steps.research-gay-neto-2014.outputs.cache-primary-key || steps.retry-gay-neto-2014.outputs.cache-primary-key) || '' }}
             feher-sipos-varkonyi-2026=${{ steps.build-research.outputs.feher-sipos-varkonyi-2026 == 'ok' && (steps.research-feher-sipos-varkonyi-2026.outputs.cache-primary-key || steps.retry-feher-sipos-varkonyi-2026.outputs.cache-primary-key) || '' }}
             heyman-1966=${{ steps.build-research.outputs.heyman-1966 == 'ok' && (steps.research-heyman-1966.outputs.cache-primary-key || steps.retry-heyman-1966.outputs.cache-primary-key) || '' }}
+            vella-2024=${{ steps.build-research.outputs.vella-2024 == 'ok' && (steps.research-vella-2024.outputs.cache-primary-key || steps.retry-vella-2024.outputs.cache-primary-key) || '' }}
         run: .github/scripts/research-host-cache.sh save
       - name: Save research compiled assets (shauer-2025)
         if: always() && steps.build-research.outputs.shauer-2025 == 'ok'
@@ -1265,6 +1384,13 @@ jobs:
         with:
           path: web/public/research-wasm/pastrana-2026
           key: ${{ steps.research-pastrana-2026.outputs.cache-primary-key || steps.retry-pastrana-2026.outputs.cache-primary-key }}
+      - name: Save research compiled assets (adiels-williams-2025)
+        if: always() && steps.build-research.outputs.adiels-williams-2025 == 'ok'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        continue-on-error: true
+        with:
+          path: web/public/research-wasm/adiels-williams-2025
+          key: ${{ steps.research-adiels-williams-2025.outputs.cache-primary-key || steps.retry-adiels-williams-2025.outputs.cache-primary-key }}
       - name: Save research compiled assets (fairclough-2026)
         if: always() && steps.build-research.outputs.fairclough-2026 == 'ok'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -1293,6 +1419,13 @@ jobs:
         with:
           path: web/public/research-wasm/heyman-1966
           key: ${{ steps.research-heyman-1966.outputs.cache-primary-key || steps.retry-heyman-1966.outputs.cache-primary-key }}
+      - name: Save research compiled assets (vella-2024)
+        if: always() && steps.build-research.outputs.vella-2024 == 'ok'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        continue-on-error: true
+        with:
+          path: web/public/research-wasm/vella-2024
+          key: ${{ steps.research-vella-2024.outputs.cache-primary-key || steps.retry-vella-2024.outputs.cache-primary-key }}
       - name: Build viewer and publish matching asset identity (also on cache hits)
         run: |
           nix develop --command bash -c 'cd web && npx --no-install vite build -c vite.research-viewer.config.ts --outDir public/research-wasm/viewer --logLevel warn'
@@ -1300,11 +1433,18 @@ jobs:
       - name: The browser bundle reproduces the reference (Node)
         run: nix develop --command node research/fracture/shauer-2025/wasm/check.mjs web/public/research-wasm/shauer-2025 research/fracture/shauer-2025/reference-results/ex2_steps.csv
       - name: The five-node gridshell bundle reproduces Table 1 (Node)
-        run: nix develop --command node research/optimisation/fairclough-2026/wasm/check.mjs
+        run: |
+          nix develop --command node research/optimisation/fairclough-2026/wasm/check.mjs
+          nix develop --command node --test research/optimisation/fairclough-2026/wasm/test-layout.mjs
+          nix develop --command python3 -B research/tools/test_benchmark_outputs.py CleanCheckout.test_checker_scratch_without_a_native_build BenchmarkOutputs.test_fairclough_needs_every_weight
+      - name: Shape-control bundle distinguishes continuous loading, snapping and nonconvergence
+        run: nix develop --command node --test research/stability/feher-sipos-varkonyi-2026/test_path.mjs
       - name: The spring-network bundle gives the exact lattice answers (Node)
         run: nix develop --command node research/metamaterials/grossman-2026/wasm/check.mjs web/public/research-wasm/grossman-2026
       - name: Four-cable browser solver
         run: nix develop --command node research/form-finding/pastrana-2026/wasm/check.mjs web/public/research-wasm/pastrana-2026
+      - name: Zero-length spring nets converge in the browser bundle and open in Stabileo loaded
+        run: nix develop --command node research/form-finding/adiels-williams-2025/wasm/check.mjs web/public/research-wasm/adiels-williams-2025
       - name: Research bundles return the recorded bits (research/tools/wasm-output-hashes.json)
         run: |
           nix develop --command node --test research/tools/test-check-wasm-outputs.mjs
@@ -1322,10 +1462,15 @@ jobs:
   site-e2e:
     name: E2E Site
     runs-on: ${{ vars.STABILEO_SELF_HOSTED == 'true' && ((github.event_name == 'merge_group' || (github.ref == 'refs/heads/main' && github.event_name != 'schedule')) && (vars.STABILEO_E2E_POOL == 'true' && fromJSON('["self-hosted","stabileo-e2e"]') || fromJSON('["self-hosted","stabileo"]')) || (vars.STABILEO_PR_POOL == 'true' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]') && fromJSON('["self-hosted","stabileo-pr"]')) || 'ubuntu-24.04' }}
-    timeout-minutes: 20
+    timeout-minutes: 35
     needs: [changes, wasm, research-wasm]
     if: needs.changes.outputs.web == 'true'
+    outputs:
+      hooks_sha: ${{ steps.hooks.outputs.sha }}
     steps:
+      - name: Clear sparse checkout state from earlier jobs
+        working-directory: ${{ github.workspace }}
+        run: rm -f .git/index.lock .git/config.lock .git/info/sparse-checkout .git/config.worktree && if [ -f .git/config ]; then git config --file .git/config --unset-all core.sparseCheckout || [ $? -eq 5 ]; fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           clean: true
@@ -1395,6 +1540,12 @@ jobs:
           else
             make e2e.web.build.production
           fi
+      - name: Check hooks in the Playwright bundle
+        id: hooks
+        run: |
+          test "$(cat web/dist/e2e-build.txt)" = "VITE_E2E=1 build of $GITHUB_SHA"
+          nix develop --command node --experimental-strip-types web/scripts/check-e2e-hooks.ts web/dist
+          echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: site-e2e
@@ -1414,7 +1565,7 @@ jobs:
       contents: read
       actions: write
     runs-on: ${{ (vars.STABILEO_SELF_HOSTED == 'true' && vars.STABILEO_TIMING_POOL == 'true' && (github.event_name == 'merge_group' || (github.ref == 'refs/heads/main' && github.event_name != 'schedule'))) && fromJSON('["self-hosted","stabileo-timing"]') || 'ubuntu-24.04' }}
-    timeout-minutes: 30
+    timeout-minutes: 45
     needs: [changes, wasm]
     if: needs.changes.outputs.web == 'true' && needs.changes.outputs.retest == 'true'
     strategy:
@@ -1422,6 +1573,9 @@ jobs:
       matrix:
         shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
+      - name: Clear sparse checkout state from earlier jobs
+        working-directory: ${{ github.workspace }}
+        run: rm -f .git/index.lock .git/config.lock .git/info/sparse-checkout .git/config.worktree && if [ -f .git/config ]; then git config --file .git/config --unset-all core.sparseCheckout || [ $? -eq 5 ]; fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -1457,6 +1611,8 @@ jobs:
       - name: Unit + integration tests
         env:
           UNIT_AREA: ${{ needs.changes.outputs.unit_area }}
+          STABILEO_UNIT_BASE: ${{ github.event_name == 'pull_request' && needs.changes.outputs.base || '' }}
+          STABILEO_UNIT_HEAD: ${{ github.event.pull_request.head.sha }}
         run: make test.web.unit.production SHARD=${{ matrix.shard }}/8 BAIL=${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && '1' || '' }}
       - name: Stop the rest of this run
         if: failure() && github.event_name == 'pull_request'
@@ -1494,7 +1650,7 @@ jobs:
           if-no-files-found: error
 
   web-unit-switch-on:
-    name: Web Unit (switches on)
+    name: Web Unit (switches on, ${{ matrix.shard }}/4)
     needs: [changes, wasm, wasm-switch-on]
     if: ${{ !cancelled() && needs.changes.result == 'success' && (github.event_name == 'pull_request' || (github.event_name != 'merge_group' && needs.changes.outputs.web == 'true')) && (needs.wasm.result == 'success' || needs.wasm-switch-on.result == 'success') }}
     runs-on: ubuntu-24.04
@@ -1502,6 +1658,10 @@ jobs:
     continue-on-error: true
     env:
       VITEST_WORKERS: '2'
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -1522,7 +1682,7 @@ jobs:
           name: ${{ needs.wasm.result == 'success' && 'wasm' || 'wasm-switch-on' }}
           path: web/src/lib/wasm
       - run: .github/scripts/retry-infra.sh make web.deps
-      - run: make test.web.unit.switch-on
+      - run: make test.web.unit.switch-on SHARD=${{ matrix.shard }}/4
       - if: failure()
         run: echo "::warning title=Switch-on unit checks::The test-profile unit checks failed. See this job's logs."
 
@@ -1637,7 +1797,7 @@ jobs:
         run: gh workflow run stop-failed-run.yml --ref main -f run_id="$RUN_ID"
 
   production-parity-research:
-    name: Production parity research WASM (${{ matrix.side }})
+    name: Production parity research WASM (${{ matrix.side }}, ${{ matrix.shard }}/2)
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     needs: [changes]
@@ -1645,9 +1805,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        side: ${{ fromJSON(needs.changes.outputs.parity_research_sides) }}
+        include: ${{ fromJSON(needs.changes.outputs.parity_research_builds) }}
     env:
-      BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+      BASE: ${{ matrix.base }}
+      CANDIDATE: ${{ github.sha }}
+      REQUIRE_PARITY: '1'
       PARITY_SIDE: ${{ matrix.side }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -1668,6 +1830,7 @@ jobs:
             research/fracture/shauer-2025/wasm
             research/metamaterials/grossman-2026/wasm
             research/form-finding/pastrana-2026/wasm
+            research/form-finding/adiels-williams-2025/wasm
             research/optimisation/fairclough-2026
             research/mechanics/gay-neto-2014
             research/stability/feher-sipos-varkonyi-2026
@@ -1677,10 +1840,10 @@ jobs:
       - name: Install dependencies
         run: .github/scripts/retry-infra.sh make web.deps
       - name: Build research assets for the snapshot
-        run: make check.web.production-parity PARITY_SCRATCH=.production-parity-ci PARITY_RESEARCH_OUT=parity-research
+        run: make check.web.production-parity PARITY_SCRATCH=.production-parity-ci PARITY_RESEARCH_OUT=parity-research PARITY_RESEARCH_SHARD=${{ matrix.shard }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: parity-research-${{ matrix.side }}
+          name: parity-research-${{ matrix.base }}-${{ matrix.side }}-${{ matrix.shard }}
           path: parity-research
           include-hidden-files: true
           retention-days: 3
@@ -1696,9 +1859,13 @@ jobs:
       fail-fast: false
       matrix:
         side: [reference, candidate]
+        snapshot: ${{ fromJSON(needs.changes.outputs.parity_snapshots) }}
     env:
-      BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+      BASE: ${{ matrix.snapshot.base }}
+      CANDIDATE: ${{ github.sha }}
+      REQUIRE_PARITY: '1'
       PARITY_SIDE: ${{ matrix.side }}
+      RESEARCH_ARTIFACT: parity-research-${{ matrix.snapshot.base }}-${{ matrix.side == 'candidate' && contains(matrix.snapshot.research_sides, 'candidate') && 'candidate' || 'reference' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -1718,8 +1885,12 @@ jobs:
           save-if: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          name: parity-research-${{ matrix.side == 'candidate' && contains(fromJSON(needs.changes.outputs.parity_research_sides), 'candidate') && 'candidate' || 'reference' }}
-          path: parity-research
+          name: ${{ env.RESEARCH_ARTIFACT }}-1
+          path: parity-research/1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: ${{ env.RESEARCH_ARTIFACT }}-2
+          path: parity-research/2
       - name: Install dependencies
         run: .github/scripts/retry-infra.sh make web.deps
       - name: Install Chromium system dependencies
@@ -1732,7 +1903,7 @@ jobs:
         run: make check.web.production-parity PARITY_SCRATCH=.production-parity-ci PARITY_OUT="$PARITY_SIDE.json" PARITY_RESEARCH_IN=parity-research
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: production-parity-${{ matrix.side }}
+          name: production-parity-${{ matrix.snapshot.base }}-${{ matrix.side }}
           path: ${{ matrix.side }}.json
           retention-days: 3
           if-no-files-found: error
@@ -1741,9 +1912,16 @@ jobs:
     name: Switch-off production parity
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    needs: [production-parity-build]
+    needs: [changes, production-parity-build]
+    if: needs.changes.outputs.production_parity == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        snapshot: ${{ fromJSON(needs.changes.outputs.parity_snapshots) }}
     env:
-      BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+      BASE: ${{ matrix.snapshot.base }}
+      CANDIDATE: ${{ github.sha }}
+      REQUIRE_PARITY: '1'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -1752,7 +1930,7 @@ jobs:
           filter: blob:none
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: production-parity-*
+          pattern: production-parity-${{ matrix.snapshot.base }}-*
           merge-multiple: true
           path: production-parity
       - name: Compare both production inventories
@@ -1765,6 +1943,9 @@ jobs:
     needs: [changes, wasm, research-wasm]
     if: needs.changes.outputs.web_build == 'true'
     steps:
+      - name: Clear sparse checkout state from earlier jobs
+        working-directory: ${{ github.workspace }}
+        run: rm -f .git/index.lock .git/config.lock .git/info/sparse-checkout .git/config.worktree && if [ -f .git/config ]; then git config --file .git/config --unset-all core.sparseCheckout || [ $? -eq 5 ]; fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           clean: true
@@ -1835,6 +2016,8 @@ jobs:
         run: .github/scripts/retry-infra.sh make e2e.web.setup
       - name: Build and production-build tests
         env:
+          # CI OK requires the positive check on this commit. Keep the production exclusion check here.
+          STABILEO_E2E_HOOKS_JOB: ${{ needs.changes.outputs.web == 'true' && 'site-e2e' || '' }}
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
           NO_WALL_CLOCK: ${{ runner.environment == 'self-hosted' && '1' || '' }}
         run: |
@@ -2000,7 +2183,7 @@ jobs:
   # determinism the config explains, so the parallelism is across runners. The slowest shard is
   # the queue's critical path: refresh the table from a queue run's reports when shards drift apart.
   e2e:
-    name: E2E (${{ matrix.shard }}/${{ needs.changes.outputs.e2e_total }})
+    name: E2E${{ matrix.suite == 'slow' && ' slow' || '' }} (${{ matrix.shard }}/${{ needs.changes.outputs.e2e_total }})
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     needs: [changes, wasm, site-e2e]
@@ -2011,6 +2194,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        suite: ${{ fromJSON(needs.changes.outputs.e2e_suites) }}
         shard: ${{ fromJSON(needs.changes.outputs.e2e_shards) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -2080,7 +2264,7 @@ jobs:
       # `browser.newContext`; run `npx playwright test --grep @landing` locally.
       # `@flaky` tests are quarantined (web/e2e/README.md): left out here, run by `e2e-flaky`.
       - name: Measured E2E timings (from a recent main or merge-queue run)
-        if: needs.changes.outputs.e2e_timings_run != ''
+        if: matrix.suite != 'slow' && needs.changes.outputs.e2e_timings_run != ''
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -2090,10 +2274,11 @@ jobs:
           test -s web/e2e/.timings/shard-timings.json
           echo "E2E_SHARD_TIMINGS=e2e/.timings/shard-timings.json" >> "$GITHUB_ENV"
       - name: Area E2E smoke suite
-        if: needs.changes.outputs.scope != 'full' && needs.changes.outputs.scope != 'site'
+        if: matrix.suite != 'slow' && needs.changes.outputs.scope != 'full' && needs.changes.outputs.scope != 'site'
         env:
           E2E_SPECS: ${{ needs.changes.outputs.e2e_specs }}
           CI_SCOPE: ${{ needs.changes.outputs.scope }}
+          E2E_SHARD: ${{ matrix.shard }}/${{ needs.changes.outputs.e2e_total }}
         run: |
           if [ "${{ runner.environment }}" = self-hosted ]; then
             nix develop .#e2e --command bash -c 'cd web && python3 ../.github/scripts/run-area-e2e.py'
@@ -2101,7 +2286,7 @@ jobs:
             nix develop --command bash -c 'cd web && python3 ../.github/scripts/run-area-e2e.py'
           fi
       - name: E2E smoke suite (shard ${{ matrix.shard }}/${{ needs.changes.outputs.e2e_total }})
-        if: needs.changes.outputs.scope == 'full' || needs.changes.outputs.scope == 'site'
+        if: matrix.suite != 'slow' && (needs.changes.outputs.scope == 'full' || needs.changes.outputs.scope == 'site')
         run: |
           if [ "${{ runner.environment }}" = self-hosted ]; then
             nix develop .#e2e -c make e2e.web.smoke.production SHARD=${{ matrix.shard }}/${{ needs.changes.outputs.e2e_total }} NIX_RUN=
@@ -2110,7 +2295,7 @@ jobs:
           fi
       - name: E2E slow suite (shard ${{ matrix.shard }}/${{ needs.changes.outputs.e2e_total }})
         id: slow
-        if: needs.changes.outputs.slow_e2e == 'true' || needs.changes.outputs.run_e2e == 'true'
+        if: matrix.suite != 'smoke' && (needs.changes.outputs.slow_e2e == 'true' || needs.changes.outputs.run_e2e == 'true')
         env:
           E2E_SLOW_SPECS: ${{ needs.changes.outputs.slow_specs }}
         run: |
@@ -2123,7 +2308,7 @@ jobs:
       # prove stable. Never pass --update-snapshots by default: it would overwrite
       # the baselines and leave the gate inert. UPDATE_SNAPSHOTS=1 refreshes them once.
       - name: E2E visual baselines (non-blocking comparison)
-        if: matrix.shard == 1 && (needs.changes.outputs.slow_e2e == 'true' || needs.changes.outputs.run_e2e == 'true')
+        if: matrix.suite != 'smoke' && matrix.shard == 1 && (needs.changes.outputs.slow_e2e == 'true' || needs.changes.outputs.run_e2e == 'true')
         continue-on-error: true
         run: |
           if [ "${{ runner.environment }}" = self-hosted ]; then
@@ -2132,7 +2317,7 @@ jobs:
             make e2e.web.visual UPDATE_SNAPSHOTS=${{ vars.UPDATE_SNAPSHOTS == '1' && '1' || '' }}
           fi
       - name: Upload Linux screenshot baselines / diffs
-        if: always() && matrix.shard == 1
+        if: always() && matrix.suite != 'smoke' && matrix.shard == 1
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: linux-screenshot-baselines
@@ -2156,7 +2341,7 @@ jobs:
           retention-days: 3
           if-no-files-found: warn
       - name: Upload smoke timings
-        if: success() && (needs.changes.outputs.scope == 'full' || needs.changes.outputs.scope == 'site') && (github.event_name == 'merge_group' || github.event_name == 'push')
+        if: success() && matrix.suite != 'slow' && (needs.changes.outputs.scope == 'full' || needs.changes.outputs.scope == 'site') && (github.event_name == 'merge_group' || github.event_name == 'push')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: e2e-results-${{ matrix.shard }}
@@ -2169,7 +2354,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-artifacts-${{ matrix.shard }}
+          name: playwright-artifacts-${{ matrix.suite == 'slow' && 'slow-' || '' }}${{ matrix.shard }}
           path: |
             web/e2e/.report
             web/e2e/.artifacts
@@ -2329,6 +2514,9 @@ jobs:
       STABILEO_E2E_PROFILE: production
       VITEST_WORKERS: '2'
     steps:
+      - name: Clear sparse checkout state from earlier jobs
+        working-directory: ${{ github.workspace }}
+        run: rm -f .git/index.lock .git/config.lock .git/info/sparse-checkout .git/config.worktree && if [ -f .git/config ]; then git config --file .git/config --unset-all core.sparseCheckout || [ $? -eq 5 ]; fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           clean: true
@@ -2537,6 +2725,11 @@ jobs:
           for r in $RESULTS; do
             case "$r" in success|skipped) ;; *) exit 1 ;; esac
           done
+      - name: Require the E2E hook check for this build
+        if: needs.changes.outputs.web == 'true'
+        env:
+          HOOKS_SHA: ${{ needs.site-e2e.outputs.hooks_sha }}
+        run: test "$HOOKS_SHA" = "$GITHUB_SHA"
       - if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && (needs.changes.outputs.slow_e2e == 'true' || needs.changes.outputs.run_e2e == 'true')
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

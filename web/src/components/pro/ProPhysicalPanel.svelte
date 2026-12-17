@@ -1,26 +1,31 @@
 <script lang="ts">
-  import Hint from './Hint.svelte';
+  import InfoTip from '../InfoTip.svelte';
+  import PhysicalRecognitionPending from './PhysicalRecognitionPending.svelte';
   /**
    * The model's physical elements: what each set of bars and shells IS to the engineer.
    *
-   * Recognise reads them off the model (the generator's role first, the geometry last, said as
-   * inferred); a person corrects the kind or the typology, and the element becomes declared, so a
-   * later recognition leaves it alone. Design reads the kind from here: a bar declared a column
-   * is designed as a column. A click on a row selects its bars and shells in the model.
+   * They are read off the model as it changes (`ensurePhysicalModel`: the generator's role first,
+   * the geometry last, said as inferred); a person corrects the kind or the typology, and the
+   * element becomes declared, so the reading leaves it alone. A reading that would move a design
+   * decision waits here for review. Design reads the kind from here: a bar declared a column is
+   * designed as a column. A click on a row selects its bars and shells in the model.
    */
   import { modelStore, uiStore } from '../../lib/store';
   import { t, tp } from '../../lib/i18n';
   import { TYPOLOGIES, type PhysicalKind } from '../../lib/model/physical';
+  // A stair or ramp is typed in Specifications, which puts the loads of its steps; here it is only shown.
+  import { isSlopeType } from '../../lib/model/building/plate-types';
   import {
     physicalGroups, declarePhysicalKind, declarePhysicalTypology,
     physicalSection, physicalThickness, setPhysicalSection, setPhysicalThickness,
   } from '../../lib/store/physical';
-  import { planRecognition, type RecognitionOutcome, type RecognitionPlan } from '../../lib/store/physical-recognition';
+  import { pendingPhysicalRecognition, planRecognition, type RecognitionOutcome, type RecognitionPlan } from '../../lib/store/physical-recognition';
   import PhysicalRecognitionReview from './PhysicalRecognitionReview.svelte';
 
   /** The proposal under review, and what the last application did. */
   let review = $state<RecognitionPlan | null>(null);
   let outcome = $state<RecognitionOutcome | null>(null);
+  function pendingCount() { void modelStore.modelVersion; void modelStore.model.groups; return pendingPhysicalRecognition(); }
   function recognise() { outcome = null; review = planRecognition(); }
   function done(o: RecognitionOutcome | null) { review = null; outcome = o; }
 
@@ -57,12 +62,21 @@
 
 <div class="pk ph" data-testid="physical-panel">
   <section class="pk-card">
-    <h4 class="pk-heading">{t('physical.title')}</h4>
-    <Hint text={t('physical.explain')} />
-    <div class="pk-row">
-      <button class="pk-btn pk-btn-primary" onclick={recognise} disabled={review !== null} data-testid="physical-recognize">{t('physical.recognize')}</button>
-      {#if list.length > 0}<span class="pk-hint">{tp('physical.summary', { n: list.length, inferred })}</span>{/if}
-    </div>
+    <h4 class="pk-heading">{t('physical.title')}<InfoTip text={t(__PUBLIC_FEATURES__.proPlatesUnified ? 'physical.automaticExplain' : 'physical.explain')} /></h4>
+    {#if __PUBLIC_FEATURES__.proPlatesUnified}
+      {#if list.length > 0}<p class="pk-hint">{tp('physical.summary', { n: list.length, inferred })}</p>{/if}
+      {#if !review}
+        {@const pending = pendingCount()}
+        {#if pending > 0}
+          <PhysicalRecognitionPending {pending} onreview={recognise} />
+        {/if}
+      {/if}
+    {:else}
+      <div class="pk-row">
+        <button class="pk-btn pk-btn-primary" onclick={recognise} disabled={review !== null} data-testid="physical-recognize">{t('physical.recognize')}</button>
+        {#if list.length > 0}<span class="pk-hint">{tp('physical.summary', { n: list.length, inferred })}</span>{/if}
+      </div>
+    {/if}
     {#if outcome && outcome.channel !== 'none'}
       <p class="pk-hint" data-testid="recognition-outcome">{tp('physical.review.done', { applied: outcome.applied, created: outcome.created, removed: outcome.removed, remapped: outcome.remapped })}
         {#if outcome.frozen}{tp('physical.review.doneFrozen', { n: outcome.frozen })}{/if}
@@ -104,10 +118,10 @@
               <td>
                 <select value={g.physical.typology ?? ''} onchange={(e) => declarePhysicalTypology(g.id, (e.currentTarget as HTMLSelectElement).value || null)} aria-label={t('physical.typology')}>
                   <option value="">—</option>
-                  {#each TYPOLOGIES[g.physical.kind] ?? [] as ty}<option value={ty}>{t(`physical.typ.${ty}`)}</option>{/each}
+                  {#each (TYPOLOGIES[g.physical.kind] ?? []).filter((ty) => !isSlopeType(ty) || ty === g.physical.typology) as ty}<option value={ty}>{t(`physical.typ.${ty}`)}</option>{/each}
                 </select>
               </td>
-              <td class="mono">{levelName(g.physical.levelFrom)}{g.physical.levelTo && g.physical.levelTo !== g.physical.levelFrom ? ` → ${levelName(g.physical.levelTo)}` : ''}</td>
+              <td class="mono ph-levels">{levelName(g.physical.levelFrom)}{g.physical.levelTo && g.physical.levelTo !== g.physical.levelFrom ? ` → ${levelName(g.physical.levelTo)}` : ''}</td>
               <td>
                 {#if isBar(g)}
                   <select value={physicalSection(g) ?? ''} onchange={(e) => setPhysicalSection(g.id, Number(e.currentTarget.value))} aria-label={t('physical.sectionCol')} data-testid="physical-section-{g.id}">
@@ -135,7 +149,8 @@
   .ph-table { width: 100%; border-collapse: collapse; font-size: 0.72rem; }
   .ph-table th { text-align: left; font-weight: 500; color: var(--st-text-2); padding: 3px 4px; border-bottom: 1px solid var(--st-hair); }
   .ph-table td { padding: 2px 4px; border-bottom: 1px solid var(--st-hair); }
-  .ph-table select { font-size: 0.7rem; max-width: 9rem; }
+  .ph-table select { font-size: 0.7rem; max-width: 6.2rem; text-overflow: ellipsis; }
+  .ph-levels { white-space: nowrap; font-size: 0.66rem; }
   .ph-name { background: none; border: none; color: var(--st-accent); cursor: pointer; padding: 0; font: inherit; }
   .ph-th { width: 4rem; font-size: 0.7rem; }
   .num { text-align: right; font-variant-numeric: tabular-nums; }

@@ -108,6 +108,31 @@ describe('remeshing adjacent plates with boundary members', () => {
     expect(modelStore.elements.size).toBe(12);
   });
 
+  it('coarsens both plates after their specs were already changed', () => {
+    const { ids } = build(2, 1);
+    mesh(ids);
+    setPlateMeshSpec(ids, { size: 1 });
+    const report = applyPlateMeshes(ids.map(id => planPlateMesh(id)!));
+    expect(report).toMatchObject({ plates: 2, cells: 48, refused: [] });
+    expect(ids.map(plateStatus)).toEqual(['current', 'current']);
+  });
+
+  it('keeps a loaded shared-edge station in both meshes when coarsening', () => {
+    const { ids } = build(2, 1);
+    mesh(ids);
+    const shared = [...shellNodes(ids[0]!)].find(id => {
+      const n = modelStore.nodes.get(id)!;
+      return n.x === 6 && n.y === 0.5;
+    })!;
+    expect(shared).toBeDefined();
+    modelStore.addNodalLoad3D(shared, 0, 0, -7, 0, 0, 0);
+    const before = modelStore.snapshot().loads;
+    mesh(ids, 1);
+    expect(ids.every(id => shellNodes(id).has(shared))).toBe(true);
+    expect(modelStore.snapshot().loads).toEqual(before);
+    expect(ids.map(plateStatus)).toEqual(['current', 'current']);
+  });
+
   it('coarsens the whole batch, preserving shared edges and one undo step', () => {
     const { ids } = build();
     mesh(ids);
@@ -356,7 +381,7 @@ describe('remeshing adjacent plates with boundary members', () => {
     }
   });
 
-  it.each([false, true])('refuses a one-cell replacement that disconnects its neighbor, stale=%s', (stale) => {
+  it.each([false, true])('refines a one-cell neighbor to preserve the shared edge, stale=%s', (stale) => {
     const nodes = [[0, 0], [2, 0], [4, 0], [0, 2], [2, 2], [4, 2]].map(([x, y]) => modelStore.addNode(x!, y!, 0));
     const ids = [[0, 1, 4, 3], [1, 2, 5, 4]].map(indices => {
       const p = createPlate({ outline: indices.map(i => nodes[i]!), materialId: 1, thickness: 0.15,
@@ -369,14 +394,12 @@ describe('remeshing adjacent plates with boundary members', () => {
       setPlateMeshSpec([ids[1]!], { size: 3 });
       expect(plateStatus(ids[1]!)).toBe('stale');
     }
-    const before = modelStore.snapshot();
     const result = applyPlateMeshes([planPlateMesh(ids[0]!, { size: 1 })!]);
-    expect(result).toMatchObject({ plates: 0, refused: [{ id: ids[1], reason: 'cannotMesh' }] });
-    expect(modelStore.snapshot()).toEqual(before);
+    expect(result).toMatchObject({ plates: 2, refused: [] });
     const edge = (id: number) => [...shellNodes(id)].filter(n => modelStore.nodes.get(n)!.x === 2).sort((a, b) => a - b);
     expect(edge(ids[0]!)).toEqual(edge(ids[1]!));
-    expect(edge(ids[0]!)).toHaveLength(2);
-    expect(ids.map(plateStatus)).toEqual(['current', stale ? 'stale' : 'current']);
+    expect(edge(ids[0]!)).toHaveLength(3);
+    expect(ids.map(plateStatus)).toEqual(['current', 'current']);
   });
 
   it('allows an isolated plate to coarsen without retaining its old boundary spacing', () => {

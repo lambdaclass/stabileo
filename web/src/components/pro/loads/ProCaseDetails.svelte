@@ -1,8 +1,9 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
+  import OccupancySelect from '../OccupancySelect.svelte';
   import { caseNameShown } from '../../../lib/axes/case-names';
   import { signedAxisText } from '../../../lib/axes/typed-frame';
   import { modelAxisOf } from '../../../lib/axes/display';
-  import Hint from '../Hint.svelte';
   /**
    * One case's composition and how it is solved (`engine/case-effects.ts`,
    * `engine/combination-methods.ts`): the cases it takes in with their factors, whether it is a
@@ -24,7 +25,8 @@
   import { addsLoop, caseOrder } from '../../../lib/engine/case-effects';
   import { symbolOfType } from '../../../lib/engine/loads/combination-cases';
   import { caseReduction, caseReductionRefusal, holdsGeneratorReducedLoads } from '../../../lib/engine/loads/case-reduction';
-  import { OCCUPANCY_TABLE_2025, type ElementKind } from '../../../lib/codes/cirsoc101/live-loads';
+  import type { ElementKind } from '../../../lib/codes/cirsoc101/live-loads';
+  import { occupancyTableFor } from '../../../lib/codes/families/occupancy-tables';
   import { loadCodeFor } from '../../../lib/codes/families';
   import { regulationsStore } from '../../../lib/store/regulations.svelte';
   import type { LoadCase } from '../../../lib/store/model.svelte';
@@ -81,17 +83,23 @@
   const loadsBinding = $derived(regulationsStore.binding('loads'));
   /** m² (SI), typed in the project's units; empty is no area yet. */
   let area = $state<number | null>(lc.reduction?.tributaryAreaM2 ?? null);
+  let slabKind = $state(lc.reduction?.slab?.kind ?? '');
+  let slabSpan = $state<number | null>(lc.reduction?.slab?.kind === 'oneWay' ? lc.reduction.slab.spanM ?? null : null);
   let kind = $state(lc.reduction?.elementKind ?? 'interiorBeam');
   let floors = $state(String(lc.reduction?.floorsSupported ?? 1));
   // Lo and the row's exclusions: the occupancy stated, else the project's (the generator's).
-  let occupancyKey = $state(lc.reduction?.occupancyKey ?? String((regulationsStore.binding('loads')?.settings as Record<string, unknown> | undefined)?.occupancyKey ?? 'vivienda'));
-  const occupancies = OCCUPANCY_TABLE_2025.filter((o) => o.uniformKNm2 !== null);
   const imposedCode = $derived(loadCodeFor(loadsBinding?.adapterId));
+  let occupancyKey = $state(lc.reduction?.occupancyKey ?? String(loadsBinding?.settings?.occupancyKey
+    ?? (imposedCode?.role === 'loads' ? imposedCode.defaultOccupancy : undefined) ?? 'vivienda'));
+  const occupancies = $derived(occupancyTableFor(loadsBinding?.adapterId).filter(row => row.uniformKNm2 !== null));
   const reductionRefused = $derived(caseReductionRefusal(lc.type, holdsGeneratorReducedLoads(modelStore.loads, lc.id, loadsBinding?.settings as Record<string, unknown> | undefined)));
+  const slab = $derived(kind !== 'other' || loadsBinding?.adapterId !== 'asce7-22-loads' ? undefined
+    : slabKind === 'other' ? { kind: 'other' as const }
+    : slabKind === 'oneWay' ? { kind: 'oneWay' as const, spanM: slabSpan ?? undefined } : undefined);
   const reductionPreview = $derived.by(() => {
     const a = area, f = parseDecimal(floors);
     if (!imposedCode || imposedCode.role !== 'loads' || a === null || f === null) return null;
-    const r = caseReduction(imposedCode, { occupancy: imposedCode.occupancy(occupancyKey), tributaryAreaM2: a, elementKind: kind as ElementKind, floorsSupported: f });
+    const r = caseReduction(imposedCode, { slab, occupancy: imposedCode.occupancy(occupancyKey), tributaryAreaM2: a, elementKind: kind as ElementKind, floorsSupported: f });
     return r && { ...r, area: a, floors: Math.max(1, Math.round(f)) };
   });
   const KINDS = ['interiorColumn', 'exteriorColumnNoCantilever', 'edgeColumnWithCantilever', 'cornerColumnWithCantilever', 'edgeBeamNoCantilever', 'interiorBeam', 'other'];
@@ -120,7 +128,7 @@
     <label><input type="checkbox" checked={lc.solve !== false && !lc.reference} disabled={!!lc.reference} onchange={(e) => update({ solve: e.currentTarget.checked })} data-testid="cd-solve" /> {t('caseDetails.solve')}</label>
   </div>
 
-  <div class="cd-title">{t('caseDetails.includes')}</div>
+  <div class="cd-title">{t('caseDetails.includes')}<InfoTip text={t('caseDetails.includesHint')} /></div>
   {#each includes as inc, i (i)}
     <div class="cd-row">
       <!-- A refused change is put back: the field showed a value the case never took. -->
@@ -133,21 +141,19 @@
     </div>
   {/each}
   <button class="pk-btn" onclick={addInclude} disabled={!takeable.length} data-testid="cd-inc-add">+ {t('caseDetails.addInclude')}</button>
-  <Hint text={t('caseDetails.includesHint')} />
   {#if typedComposite}
     <p class="cd-warn" data-testid="cd-composite-typed">{tp('caseDetails.compositeTyped', { type: lc.type })}
       <button class="pk-btn" onclick={() => modelStore.updateLoadCaseType(lc.id, '')} data-testid="cd-composite-untype">{t('caseDetails.compositeUntype')}</button></p>
   {/if}
 
-  <div class="cd-title">{t('caseDetails.alternatives')}</div>
+  <div class="cd-title">{t('caseDetails.alternatives')}<InfoTip text={t('caseDetails.alternativesHint')} /></div>
   <div class="cd-row">
     <label>{t('caseDetails.group')} <input type="text" class="cd-wide" value={lc.alternatives ?? ''} onchange={(e) => update({ alternatives: e.currentTarget.value.trim() || undefined })} data-testid="cd-alt" /></label>
     <label><input type="checkbox" checked={!!lc.pattern} onchange={(e) => update({ pattern: e.currentTarget.checked })} data-testid="cd-pattern" /> {t('caseDetails.pattern')}</label>
   </div>
-  <Hint text={t('caseDetails.alternativesHint')} />
 
   {#if (lc.type ?? '').toUpperCase() === 'N' || notional}
-    <div class="cd-title">{t('caseDetails.notional')}</div>
+    <div class="cd-title">{t('caseDetails.notional')}<InfoTip text={t('caseDetails.notionalHint')} /></div>
     <div class="cd-row">
       <label>{t('caseDetails.source')}
         <select value={notional?.sourceCaseId ?? ''} onchange={(e) => { if (!setNotional({ sourceCaseId: Number(e.currentTarget.value) })) e.currentTarget.value = String(notional?.sourceCaseId ?? ''); }} data-testid="cd-not-source">
@@ -160,11 +166,10 @@
         {#each ['+X', '-X', '+Y', '-Y'] as d (d)}<option value={d}>{signedAxisText(d)}</option>{/each}
       </select>
     </div>
-    <Hint text={t('caseDetails.notionalHint')} />
   {/if}
 
   {#if (lc.type ?? '').toUpperCase() === 'E'}
-    <div class="cd-title">{t('spectralCase.title')}</div>
+    <div class="cd-title">{t('spectralCase.title')}{#if lc.spectral}<InfoTip text={t('spectralCase.hint')} />{/if}</div>
     <label><input type="checkbox" checked={!!lc.spectral} onchange={(e) => setSpectral(e.currentTarget.checked ? {} : null)} data-testid="cd-spec-on" /> {t('spectralCase.on')}</label>
     {#if lc.spectral}
       {@const sp = lc.spectral}
@@ -197,7 +202,6 @@
         <p class="cd-warn" data-testid="cd-spec-scale-stale">{tp('spectralCase.scaleStale', { name: caseNameShown(lc), scale: sp.scale, code: staleScale })}
           <button class="pk-btn" onclick={() => setSpectral({ scale: staleScale! })} data-testid="cd-spec-scale-use">{tp('spectralCase.scaleUse', { code: staleScale })}</button></p>
       {/if}
-      <Hint text={t('spectralCase.hint')} />
     {/if}
   {/if}
 
@@ -213,21 +217,29 @@
     {/if}
     <div class="cd-row">
       <label>{t('caseDetails.reductionOccupancy')}
-        <select bind:value={occupancyKey} class="cd-wide" data-testid="cd-red-occupancy">
-          {#each occupancies as o (o.key)}<option value={o.key}>{t(o.labelKey)} · {o.uniformKNm2} kN/m²</option>{/each}
-        </select>
+        <OccupancySelect id="cd-red-occupancy" value={occupancyKey} rows={occupancies}
+          formatPressure={value => `${value} kN/m²`} choose={key => { occupancyKey = key; }} />
       </label>
       <select bind:value={kind} data-testid="cd-red-kind">
         {#each KINDS as k (k)}<option value={k}>{t(`autoLoad.elementKind.${k}`)}</option>{/each}
       </select>
+      {#if __PUBLIC_FEATURES__.proPlatesUnified && kind === 'other' && loadsBinding?.adapterId === 'asce7-22-loads'}
+        <select bind:value={slabKind} aria-label={t('loads.asce7.ui.slabType')} data-testid="cd-red-slab">
+          <option value="">—</option><option value="oneWay">{t('floorLoad.oneWay')}</option><option value="other">{t('loads.asce7.ui.nonOneWay')}</option>
+        </select>
+        {#if slabKind === 'oneWay'}<label>{t('loads.asce7.ui.slabSpan')} <QuantityInput bind:value={slabSpan} nullable quantity="length" testid="cd-red-span" /></label>{/if}
+      {/if}
       <label>A<sub>T</sub> <QuantityInput bind:value={area} nullable quantity="planArea" cls="cd-num" testid="cd-red-area" /></label>
       <label>{t('autoLoad.floorsSupported')} <input type="text" class="cd-num" bind:value={floors} data-testid="cd-red-floors" /></label>
     </div>
+    {#if !occupancies.some(row => row.key === occupancyKey)}
+      <p class="cd-warn">{tp('loadPlan.blocked.unknownOccupancy', { key: occupancyKey })}</p>
+    {/if}
     {#if reductionPreview}
       <p class="cd-hint" data-testid="cd-red-preview">{tp('caseDetails.reductionRatio', { r: reductionPreview.ratio.toFixed(3) })} {tp('caseDetails.reductionLo', { lo: reductionPreview.lo })} {te(reductionPreview.reason)}</p>
     {/if}
     <div class="cd-row">
-      <button class="pk-btn" disabled={!reductionPreview || reductionRefused !== null} onclick={() => reductionPreview && update({ reduction: { ratio: reductionPreview.ratio, tributaryAreaM2: reductionPreview.area, elementKind: kind, floorsSupported: reductionPreview.floors, occupancyKey } })} data-testid="cd-red-apply">{t('caseDetails.reductionApply')}</button>
+      <button class="pk-btn" disabled={!reductionPreview || reductionRefused !== null} onclick={() => reductionPreview && update({ reduction: { ...(slab ? { slab } : {}), ratio: reductionPreview.ratio, tributaryAreaM2: reductionPreview.area, elementKind: kind, floorsSupported: reductionPreview.floors, occupancyKey, occupancyReviewed: true } })} data-testid="cd-red-apply">{t('caseDetails.reductionApply')}</button>
       {#if lc.reduction}<button class="pk-btn" onclick={() => update({ reduction: undefined })} data-testid="cd-red-clear">{t('caseDetails.reductionClear')}</button>
         <span class="cd-hint">{tp('caseDetails.reductionOn', { r: lc.reduction.ratio.toFixed(3) })}</span>{/if}
     </div>
@@ -240,7 +252,7 @@
   .cd-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
   .cd-row label { display: inline-flex; align-items: center; gap: 4px; }
   .cd :global(.cd-num) { width: 56px; font-family: var(--st-mono); }
-  .cd-wide { width: 110px; }
+  .cd-wide, .cd :global([data-testid="cd-red-occupancy"]) { width: 110px; }
   .cd-hint { margin: 0; font-size: 0.6rem; color: var(--st-text-3); line-height: 1.35; }
   .cd-warn { margin: 0; font-size: 0.62rem; color: var(--st-warn); line-height: 1.35; }
   .cd-x { background: none; border: none; color: var(--st-text-3); cursor: pointer; }
