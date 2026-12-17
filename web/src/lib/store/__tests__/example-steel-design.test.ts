@@ -33,6 +33,7 @@ describe.each(['pipe-rack'])('%s', (id) => {
 describe('proposals belong to the project they were made on', () => {
   it('are dropped when another project opens, and Apply writes nothing then', async () => {
     await PRO_EXAMPLES.find((e) => e.id === 'pipe-rack')!.load();
+    modelStore.setAnalysis({ perCombination: 'linear' });
     const r = modelStore.solveCombinations3D(uiStore.includeSelfWeight, false, true);
     if (!r || typeof r === 'string') throw new Error(String(r));
     resultsStore.setResults3D([...r.perCase.values()][0]!);
@@ -52,6 +53,7 @@ describe('proposals belong to the project they were made on', () => {
 describe('what the optimiser checks', () => {
   it('leaves aluminium members out, and says how many', async () => {
     await PRO_EXAMPLES.find((e) => e.id === 'pipe-rack')!.load();
+    modelStore.setAnalysis({ perCombination: 'linear' });
     const [first] = [...modelStore.materials.values()];
     modelStore.updateMaterial(first!.id, { gradeId: 'alu-5083-h116', fy: 215 } as never);
     const r = modelStore.solveCombinations3D(uiStore.includeSelfWeight, false, true);
