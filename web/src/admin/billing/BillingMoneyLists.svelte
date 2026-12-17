@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { t, tp } from '../../lib/i18n';
   import { adminBillingApi } from './api';
   import { PAGE_SIZE } from '../list-store.svelte';
@@ -19,7 +20,10 @@
   let reason = $state('');
   let partial = $state<Record<string, string>>({});
 
-  $effect(() => void list.load({ offset: 0, status: status || undefined, search: search || undefined }));
+  $effect(() => {
+    const filters = { offset: 0, status: status || undefined, search: search || undefined };
+    untrack(() => void list.load(filters));
+  });
 
   const offset = $derived(Number(list.params.offset ?? 0));
   const sim = $derived(adminBilling.overview?.simulator === true && adminBilling.mode === 'test');

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { t } from '../../lib/i18n';
   import InfoTip from '../../components/InfoTip.svelte';
   import { adminBillingApi, type AdminProduct } from './api';
@@ -15,7 +16,7 @@
     if (!productId && products[0]) productId = products[0].id;
   }
 
-  $effect(() => void load());
+  $effect(() => untrack(() => void load()));
 
   async function create() {
     const body = { ...form, interval: form.interval || null };

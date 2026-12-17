@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { t } from '../../lib/i18n';
   import { adminBillingApi } from './api';
   import { adminBilling } from './admin-billing.svelte';
@@ -7,7 +8,8 @@
   let report = $state<Record<string, any> | null>(null);
 
   $effect(() => {
-    void adminBilling.run(() => adminBillingApi.aiCosts({ from: adminBilling.from, to: adminBilling.to })).then((r) => (report = r));
+    const period = { from: adminBilling.from, to: adminBilling.to };
+    untrack(() => void adminBilling.run(() => adminBillingApi.aiCosts(period)).then((r) => (report = r)));
   });
 
   const rows = $derived(report ? Object.entries(report.by_operation as Record<string, any>).sort((a, b) => b[1].cost_reported_micros - a[1].cost_reported_micros) : []);

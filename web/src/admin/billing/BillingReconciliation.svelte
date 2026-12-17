@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { t } from '../../lib/i18n';
   import { adminBillingApi } from './api';
   import { adminBilling, billingLists } from './admin-billing.svelte';
@@ -10,8 +11,10 @@
   let report = $state<Record<string, number> | null>(null);
 
   $effect(() => {
-    void issues.load({ offset: 0, status: 'open' });
-    void events.load({ offset: 0, status: 'failed' });
+    untrack(() => {
+      void issues.load({ offset: 0, status: 'open' });
+      void events.load({ offset: 0, status: 'failed' });
+    });
   });
 
   async function resolve(id: string, status: 'resolved' | 'ignored') {

@@ -209,6 +209,13 @@ defmodule StabileoBilling.Controllers.Admin.BillingControllerTest do
                ),
                422
              )["details"]["from"]
+
+      today = Date.utc_today() |> Date.to_iso8601()
+      day = %{"mode" => "test", "from" => today, "to" => today}
+
+      assert json_body(admin_request(:get, "/metrics", day, token), 200)["data"]["money"][
+               "billed"
+             ] == %{"USD" => 3_630}
     end
 
     test "a refund is asked of the provider with a reason, and the credits move when it confirms" do

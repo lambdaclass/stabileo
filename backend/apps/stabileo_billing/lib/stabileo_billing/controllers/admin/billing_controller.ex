@@ -172,8 +172,8 @@ defmodule StabileoBilling.Controllers.Admin.BillingController do
     with {:ok, from, to} <- period(params) do
       mode = mode(params)
 
-      name =
-        "stabileo-#{mode}-#{Date.to_iso8601(DateTime.to_date(from))}-#{Date.to_iso8601(DateTime.to_date(to))}.csv"
+      last = to |> DateTime.add(-1) |> DateTime.to_date() |> Date.to_iso8601()
+      name = "stabileo-#{mode}-#{Date.to_iso8601(DateTime.to_date(from))}-#{last}.csv"
 
       conn
       |> put_resp_content_type("text/csv")
@@ -217,7 +217,10 @@ defmodule StabileoBilling.Controllers.Admin.BillingController do
 
   defp period(params) do
     to =
-      date(params["to"]) || DateTime.utc_now() |> DateTime.add(60) |> DateTime.truncate(:second)
+      case date(params["to"]) do
+        nil -> DateTime.utc_now() |> DateTime.add(60) |> DateTime.truncate(:second)
+        day -> DateTime.add(day, 86_400)
+      end
 
     from = date(params["from"]) || DateTime.add(to, -30 * 86_400)
 

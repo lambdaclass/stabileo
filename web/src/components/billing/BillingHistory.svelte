@@ -6,7 +6,11 @@
 
   const c = (micros: number) => formatCredits(Math.abs(micros), i18n.locale);
   const d = (iso: string | null) => formatDate(iso, i18n.locale);
-  const productName = (key: string | null) => billingStore.products.find((p) => p.key === key)?.name ?? key ?? '';
+  function productName(key: string | null): string {
+    const product = billingStore.products.find((p) => p.key === key);
+    if (product?.kind === 'credit_pack' && product.price) return tp('billing.creditsPack', { n: product.price.credits.toLocaleString(i18n.locale) });
+    return product?.name ?? key ?? '';
+  }
 </script>
 
 <section data-testid="billing-history">

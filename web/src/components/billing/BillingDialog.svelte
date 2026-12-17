@@ -99,7 +99,7 @@
   .bl-overlay {
     position: fixed;
     inset: 0;
-    z-index: 215;
+    z-index: 450;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -116,12 +116,13 @@
     box-shadow: 0 8px 32px rgb(0 0 0 / 0.35);
     color: var(--st-text);
     outline: none;
+    position: relative;
   }
   .bl-head {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 14px 18px 10px;
+    padding: 14px 52px 10px 18px;
     border-bottom: 1px solid var(--st-hair);
     flex-wrap: wrap;
   }
@@ -138,7 +139,9 @@
     font-size: 0.68rem;
   }
   .bl-x {
-    margin-left: auto;
+    position: absolute;
+    top: 10px;
+    right: 12px;
     width: 30px;
     height: 30px;
     background: transparent;

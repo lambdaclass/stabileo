@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { t } from '../../lib/i18n';
   import InfoTip from '../../components/InfoTip.svelte';
   import { adminBillingApi } from './api';
@@ -8,7 +9,8 @@
   let m = $state<Record<string, any> | null>(null);
 
   $effect(() => {
-    void adminBilling.run(() => adminBillingApi.metrics(adminBilling.period)).then((data) => (m = data));
+    const period = adminBilling.period;
+    untrack(() => void adminBilling.run(() => adminBillingApi.metrics(period)).then((data) => (m = data)));
   });
 
   const n = (value: number | null | undefined) => (value ?? 0).toLocaleString('en');

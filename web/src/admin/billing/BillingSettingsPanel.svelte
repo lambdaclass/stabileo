@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { t } from '../../lib/i18n';
   import InfoTip from '../../components/InfoTip.svelte';
   import { adminBillingApi } from './api';
@@ -9,7 +10,7 @@
   let access = $state<{ email: string; billing_role: string | null }[]>([]);
 
   $effect(() => {
-    void adminBilling.run(() => adminBillingApi.access()).then((rows) => (access = rows ?? []));
+    untrack(() => void adminBilling.run(() => adminBillingApi.access()).then((rows) => (access = rows ?? [])));
   });
 
   const choices: Record<string, string[]> = {

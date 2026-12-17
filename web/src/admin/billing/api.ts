@@ -87,7 +87,7 @@ export const adminBillingApi = {
     });
     if (!resp.ok) throw new ApiError(resp.status, `http_${resp.status}`, resp.statusText);
     const disposition = resp.headers.get('content-disposition') ?? '';
-    const name = /filename="([^"]+)"/.exec(disposition)?.[1] ?? 'stabileo-billing.csv';
+    const name = /filename="([^"]+)"/.exec(disposition)?.[1] ?? `stabileo-${params.mode ?? 'test'}-${params.from ?? ''}-${params.to ?? ''}.csv`;
     return { blob: await resp.blob(), name };
   },
 };
