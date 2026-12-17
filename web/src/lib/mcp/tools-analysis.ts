@@ -18,7 +18,7 @@ import type { AnalysisResults3D, Displacement3D, SolverInput3D } from '../engine
 import { findings, memberExtremes, memberWeightKg, resultsFor, resultsSummary, verificationOf } from './results';
 import { modelView, modesView, VIEW_FORMAT, type ModelView } from './view';
 import { ToolRefusal, type StoredModel, type Workspace } from './workspace';
-import { caseIdOf, scopeName, scopeOf, type Scope } from './scope';
+import { caseIdOf, scopeLabel, scopeName, scopeOf, type Scope } from './scope';
 import { GENERATOR_KINDS, placeGenerated, type GeneratorKind } from './generators';
 import { dropUntouchedDefaults, selfWeightNote } from './answers';
 import { MODEL_ARG, sig, type McpTool, type ToolContext, type ToolOutput } from './tool';
@@ -171,7 +171,7 @@ export async function runModal(m: StoredModel, want: number, massFrom?: Record<s
   const shown = global.slice(0, want);
   const view = modesView(modelView(m.id, m.name), 'modal', shown.map((g) => ({
     n: g.mode, label: `${g.frequency_hz} Hz`, value: g.frequency_hz, dir: g.dominant, displacements: res.modes[g.mode - 1]!.displacements as Displacement3D[],
-  })));
+  })), { verified: verification.status === 'certified' ? true : verification.status === 'not_certified' ? false : null });
   return {
     data: {
       model: m.id, revision: m.revision, total_mass_t: r4(res.totalMass), mass_source: ['members by density', ...massSource], modes_computed: all.length,
@@ -245,11 +245,11 @@ export function runBuckling(m: StoredModel, scope: Scope, n: number): ToolOutput
   if (typeof raw === 'string') throw new ToolRefusal(eigenRefusalText(raw, t));
   refuseKnownIssues(raw, 'buckling');
   const res = raw as { modes: Array<{ loadFactor: number; displacements: Displacement3D[] }>; certificate?: any };
-  const view = modesView(modelView(m.id, m.name), 'buckling', res.modes.map((mode, i) => ({ n: i + 1, label: `λ = ${sig(mode.loadFactor)}`, value: mode.loadFactor, displacements: mode.displacements })));
   const c = res.certificate;
   const verification = !c ? { status: 'not_computed', reason: 'the engine gave no certificate for this buckling result' }
     : c.status === 'certified' ? { status: 'certified', first_factor_lower: c.lambdaLower, first_factor_upper: c.lambdaUpper }
       : { status: 'not_certified', reason: c.reason };
+  const view = modesView(modelView(m.id, m.name), 'buckling', res.modes.map((mode, i) => ({ n: i + 1, label: `λ = ${sig(mode.loadFactor)}`, value: mode.loadFactor, displacements: mode.displacements })), { loads: scopeLabel(scope), verified: verification.status === 'certified' ? true : verification.status === 'not_certified' ? false : null });
   return {
     data: {
       model: m.id, revision: m.revision, loads_of: scopeName(scope), ...selfWeightNote(m.selfWeight), load_factors: res.modes.map((mode) => mode.loadFactor), verification,

@@ -57,3 +57,8 @@ export function scopeName(s: Scope): string {
   if (s.kind === 'combo') return `combination ${s.id} "${modelStore.combinations.find((c) => c.id === s.id)?.name ?? ''}"`;
   return `case ${s.id} "${modelStore.model.loadCases.find((c) => c.id === s.id)?.name ?? ''}"`;
 }
+
+/** The case's or combination's own name, for a label. */
+export function scopeLabel(s: Scope): string {
+  return (s.kind === 'combo' ? modelStore.combinations.find((c) => c.id === s.id)?.name : modelStore.model.loadCases.find((c) => c.id === s.id)?.name) ?? String(s.id);
+}

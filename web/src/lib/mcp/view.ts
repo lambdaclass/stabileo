@@ -5,7 +5,7 @@
  */
 import { modelStore } from '../store/model.svelte';
 import { resultsStore } from '../store/results.svelte';
-import { certificateStore } from '../store/certificate.svelte';
+import { verificationOf } from './results';
 import { computeDiagram3D } from '../engine/diagrams-3d';
 import type { AnalysisResults3D, Displacement3D } from '../engine/types-3d';
 
@@ -41,7 +41,7 @@ export interface ModelView {
   loads: { nodal: number[][]; line: number[][] };
   scopes?: ViewScope[];
   active?: string;
-  modes?: { kind: 'modal' | 'buckling'; items: ViewMode[] };
+  modes?: { kind: 'modal' | 'buckling'; items: ViewMode[]; loads?: string; verified?: boolean | null };
   link?: string;
   note?: string;
   /** A parametric study's table, drawn as a chart. */
@@ -91,8 +91,8 @@ function scopeOf(key: string, name: string, kind: ViewScope['kind'], res: Analys
 }
 
 const certifiedOf = (scope: { kind: 'case' | 'combo'; id: number } | { kind: 'single' }) => {
-  const c = certificateStore.forScope(true, scope);
-  return c.status === 'done' ? c.certificate.status === 'certified' : null;
+  const v = verificationOf(scope);
+  return v.status === 'certified' ? true : v.status === 'not_certified' ? false : null;
 };
 
 /** The model, with the static results of every case and combination when it has been solved. */
@@ -120,7 +120,7 @@ export function modelView(id: string, name: string, opts: { results?: boolean; p
 }
 
 /** Mode shapes (modal or buckling) on the model, each normalised to its largest translation. */
-export function modesView(base: ModelView, kind: 'modal' | 'buckling', modes: Array<{ n: number; label: string; value: number; dir?: string; displacements: Displacement3D[] }>): ModelView {
+export function modesView(base: ModelView, kind: 'modal' | 'buckling', modes: Array<{ n: number; label: string; value: number; dir?: string; displacements: Displacement3D[] }>, about: { loads?: string; verified?: boolean | null } = {}): ModelView {
   const order = base.nodes.map((n) => n[0]!);
   const items = modes.slice(0, 12).map((mode) => {
     const by = new Map(mode.displacements.map((d) => [d.nodeId, d]));
@@ -128,5 +128,5 @@ export function modesView(base: ModelView, kind: 'modal' | 'buckling', modes: Ar
     const shape = order.map((id) => { const d = by.get(id); return d ? [r(d.ux / peak), r(d.uy / peak), r(d.uz / peak)] : [0, 0, 0]; });
     return { n: mode.n, label: mode.label, value: mode.value, ...(mode.dir ? { dir: mode.dir } : {}), shape };
   });
-  return { ...base, modes: { kind, items } };
+  return { ...base, modes: { kind, items, ...about } };
 }
