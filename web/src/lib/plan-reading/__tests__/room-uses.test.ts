@@ -90,7 +90,7 @@ describe('a room\'s use from every clue', () => {
 
 describe('the drawing\'s labels against the AI and the area', () => {
   const at = (o: Pt[]): Pt => [(o[0]![0] + o[2]![0]) / 2, (o[0]![1] + o[2]![1]) / 2];
-  const big = box(0, 0, 6, 5), small = box(6, 0, 8, 2);
+  const big = box(0, 0, 6, 5);
 
   it('the AI saying the same use of a room many times counts once: it never outweighs a label', () => {
     // A 12 m² room labelled a bedroom; the AI says kitchen six times, an area a kitchen can have.
@@ -121,7 +121,7 @@ describe('the drawing\'s labels against the AI and the area', () => {
     // The AI is split on a room: bedroom and office, once each. Read again, the use it kept must not count twice.
     const o = box(0, 0, 4, 3);
     const s = sheet([room('a', o)]);
-    const split = [{ use: 'bedroom' as const, at: at(o) }, { use: 'offices' as const, at: at(o) }];
+    const split = [{ use: 'bedroom' as const, at: at(o) }, { use: 'office' as const, at: at(o) }];
     let r = resolveRoomUses(s, [], split);
     const first = [useOf(r, 'a').use, useOf(r, 'a').certainty];
     expect(first[1]).toBe('uncertain');

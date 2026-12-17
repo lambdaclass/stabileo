@@ -77,7 +77,7 @@ describe('Enter and the exports solve through the guarded entry point', () => {
     const solve = vi.spyOn(modelStore, 'solve3DAsync').mockReturnValueOnce(d1.promise as never).mockReturnValueOnce(d2.promise as never);
     runSolve(); await flush();
     const p = modelStore.nodes.get(n3)!;
-    modelStore.updateNode(n3, p.x, p.y, p.z + 0.001);
+    modelStore.updateNode(n3, p.x, p.y, (p.z ?? 0) + 0.001);
     runSolve(); await flush();
     expect(solve).toHaveBeenCalledTimes(2);
     d2.resolve(newer); await flush();
