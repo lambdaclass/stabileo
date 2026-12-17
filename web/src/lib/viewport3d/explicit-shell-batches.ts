@@ -100,7 +100,9 @@ function buildBatch(cells: DisplayCell[], mode: Mode) {
   const base = cells[0]!.faceColor ?? shellColorForMaterial(cells[0]!.materialId);
   const faces = coloredGeometry(facePositions, base);
   faces.geometry.computeVertexNormals();
-  const material = makeFaceMaterial(0xffffff, mode);
+  // The theme is already in each vertex. Keep the material multiplier neutral.
+  const material = makeFaceMaterial(base, mode);
+  material.color.setRGB(1, 1, 1);
   material.vertexColors = true;
   const face = new THREE.Mesh(faces.geometry, material);
   face.userData = { type: 'shellMember', faceKeys, noBatch: true };
