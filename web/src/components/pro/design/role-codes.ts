@@ -34,7 +34,7 @@ export function roleCodes(options: readonly RoleSelectOption[], later: readonly 
     const edition = e?.edition ?? String(o.edition);
     const twin = list.findIndex((x) => x.edition === edition);
     const entry: EditionChoice = { adapterId: o.adapterId, edition, status: e?.status === 'superseded' ? 'superseded' : 'current', disabled, noModule };
-    if (twin >= 0) { if (list[twin]!.disabled && !disabled) list[twin] = entry; }
+    if (twin >= 0) { if (o.adapterId === bound || (list[twin]!.adapterId !== bound && list[twin]!.disabled && !disabled)) list[twin] = entry; }
     else list.push(entry);
     groups.set(codeOf(o), list);
   };

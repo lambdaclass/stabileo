@@ -59,7 +59,7 @@ export function planNecSeismic(input: LoadPlanInput, levels: LevelMass[], sink: 
   const base = Math.min(...levels.map((l) => l.elevation));
   const share = necStorage().has(input.occupancyKey) ? STORAGE_SHARE : 0;
   const roofKey = input.roof?.use === 'occupancy' ? input.roof.occupancyKey : undefined;
-  const roofShare = roofKey ? (necStorage().has(roofKey) ? STORAGE_SHARE : 0) : share;
+  const roofShare = roofKey && necStorage().has(roofKey) ? STORAGE_SHARE : 0;
   const weigh = familySeismicMass(input, levels, sink, -1);
   levels.forEach((l, k) => { if (l.elevation > base + 1e-6) weigh(k, share, roofShare, 0, 0); });
   const elevated = levels.map((l) => ({ l, w: l.weightKN })).filter((x) => x.l.elevation > base + 1e-6 && x.w > 0);
@@ -70,7 +70,8 @@ export function planNecSeismic(input: LoadPlanInput, levels: LevelMass[], sink: 
   for (const x of elevated) sink.derivation.push(msg('loads.nec.seismic.derivation.level', { level: round(x.l.elevation, 2), w: round(x.w, 1) }));
 
   const hn = Math.max(...elevated.map((x) => x.l.elevation)) - base;
-  for (const s of new Set([sysX, sysY])) {
+  const axes = (['x', 'y'] as const).filter((a) => dirs[a]);
+  for (const s of new Set(axes.map((a) => (a === 'x' ? sysX : sysY)))) {
     const why = systemRefusal(s, elevated.length, importance);
     if (why) return block(`loads.nec.seismic.blocked.limited.${why}`, { system: msg(`loads.nec.seismic.system.${s.key}`), storeys: elevated.length, max: s.maxStoreys ?? '' });
   }
@@ -86,7 +87,7 @@ export function planNecSeismic(input: LoadPlanInput, levels: LevelMass[], sink: 
   const saT = sa(spec, t), k = distributionK(t);
   const levelsHW = elevated.map((x) => ({ h: x.l.elevation - base, w: x.w }));
   const byAxis: NecDetail['byAxis'] = {};
-  for (const axis of ['x', 'y'] as const) {
+  for (const axis of axes) {
     const s: SystemRow = axis === 'x' ? sysX : sysY;
     const v = (importance * saT * W) / (s.r * phiP * phiE);
     const forces = storeyForces(levelsHW, v, k);
