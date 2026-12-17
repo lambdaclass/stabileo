@@ -982,10 +982,17 @@ function batchTartan(ids: readonly number[], spec?: Partial<PlateMeshSpec>): Map
 
 export async function planPlateMeshes(ids: readonly number[], spec?: Partial<PlateMeshSpec>, opts: { signal?: AbortSignal; onProgress?: (done: number, total: number) => void } = {}): Promise<PlateMeshPlan[] | null> {
   const out: PlateMeshPlan[] = [];
-  const meshedAgain = new Set(ids.flatMap(plateShellKeys)), lines = batchTartan(ids, spec);
+  // Planning yields to the editor. The shell set, shared grid and load
+  // index must all describe the same revision, including after an undo.
+  const context = () => ({
+    revision: meshRevision(), meshedAgain: new Set(ids.flatMap(plateShellKeys)),
+    lines: batchTartan(ids, spec), index: planIndex(),
+  });
+  let batch: ReturnType<typeof context> | undefined;
   for (let i = 0; i < ids.length; i++) {
     if (opts.signal?.aborted) return null;
-    const plan = planPlateMesh(ids[i]!, spec, { meshedAgain, lines });
+    if (!batch || meshRevision().some((v, k) => v !== batch!.revision[k])) batch = context();
+    const plan = planPlateMesh(ids[i]!, spec, batch);
     if (plan) out.push(plan);
     opts.onProgress?.(i + 1, ids.length);
     if (ids.length > 1) await nextFrame();

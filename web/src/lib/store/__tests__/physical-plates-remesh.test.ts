@@ -4,7 +4,7 @@ import type { AnalysisResults3D } from '../../engine/types-3d';
 import { historyStore, modelStore, uiStore } from '..';
 import { plateLoops } from '../../model/physical/plate';
 import {
-  addPlateLoad, applyPlateMeshes, clearPlateMesh, createPlate, meshBeforeAnalysis, planPlateMesh, plateStatus, setPlateMeshSpec,
+  addPlateLoad, applyPlateMeshes, clearPlateMesh, createPlate, meshBeforeAnalysis, planPlateMeshes, planPlateMesh, plateStatus, setPlateMeshSpec,
   preparePlatesForAnalysis,
 } from '../physical-plates';
 import { syncDefinedLoadsForAnalysis } from '../defined-loads';
@@ -89,6 +89,24 @@ describe('remeshing adjacent plates with boundary members', () => {
   });
   beforeEach(() => {
     modelStore.clear(); historyStore.clear(); uiStore.analysisMode = 'pro'; meshBeforeAnalysis.value = true;
+  });
+
+  it('rebuilds the preview index after an edit between plates', async () => {
+    const { ids } = build(2, 1);
+    mesh(ids);
+    const [before, previous] = (await planPlateMeshes(ids))!;
+    const loaded = owned(ids[1]!).find(id => {
+      const p = modelStore.nodes.get(id)!;
+      return p.x > 6 && p.x < 12 && p.y > 0 && p.y < 4;
+    })!;
+    const batch = await planPlateMeshes(ids, undefined, { onProgress(done) {
+      if (done === 1) {
+        modelStore.addNodalLoad3D(loaded, 0, 0, -7, 0, 0, 0);
+      }
+    } });
+    const [, after] = (await planPlateMeshes(ids))!;
+    expect(after!.keptNodes).toBe(previous!.keptNodes + 1);
+    expect(batch).toEqual([before, after]);
   });
 
   it('preserves generated-node provenance through explicit clear, save and remesh', () => {
