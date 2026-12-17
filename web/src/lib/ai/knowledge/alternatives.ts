@@ -86,7 +86,7 @@ function fromRules(b: KnowledgeBrief, spacing: number): Alternative[] {
   const shapes: Array<{ label: string; truss: Record<string, unknown>; kind: 'flat' | 'pitched' | 'rolled'; depthM?: number }> = [
     { label: tp('knowledge.alt.trapezoidal', { web: name }), truss: { kind: 'trapezoidal', web }, kind: 'pitched', depthM: Math.max(param(RULES.trussPitchedRise, 'endDepthMinM'), b.spanM / param(RULES.trussPitchedRise, 'endDepthDivisor')) + b.spanM / param(RULES.trussPitchedRise, 'riseDivisor') },
     { label: tp('knowledge.alt.flat', { web: name, ratio: Math.round(b.spanM / flat.value.depthM) }), truss: { kind: 'pratt', web, depth_m: flat.value.depthM, panels_per_half: flat.value.panels / 2 }, kind: 'flat', depthM: flat.value.depthM },
-    ...(b.kind === 'shed' && b.spanM <= param(RULES.shedPortalOrTruss, 'portalOfferedMaxSpanM') ? [{ label: t('knowledge.alt.portal'), truss: { kind: 'rolledPortal' }, kind: 'rolled' as const }] : []),
+    ...(b.kind === 'shed' && b.spanM <= param(RULES.shedPortalOrTruss, 'portalCompareMaxSpanM') ? [{ label: t('knowledge.alt.portal'), truss: { kind: 'rolledPortal' }, kind: 'rolled' as const }] : []),
   ];
   return shapes.slice(0, MAX_ALTERNATIVES).map((s) => {
     const sized = roofProfiles(c, { truss: s.kind, ...(s.depthM ? { depthM: s.depthM } : {}) });
@@ -123,7 +123,7 @@ function withBooks(b: KnowledgeBrief, atlas: Alternative[], spacing: number): Al
   const depthOf = (a: Alternative) => Number(((b.kind === 'shed' ? a.call.input.truss : a.call.input) as { depth_m: number }).depth_m);
   const shallowest = Math.max(...atlas.map((a) => b.spanM / depthOf(a)));
   const books: Alternative[] = [];
-  if (b.kind === 'shed' && b.spanM <= param(RULES.shedPortalOrTruss, 'portalOfferedMaxSpanM')) books.push(portal(b, spacing));
+  if (b.kind === 'shed' && b.spanM <= param(RULES.shedPortalOrTruss, 'portalCompareMaxSpanM')) books.push(portal(b, spacing));
   if (shallowest < param(RULES.trussCostDepth, 'shallowerThanDivisor')) books.push(usualDepth(b, spacing, APP_WEB[atlas[0]!.atlas!.typology] ?? 'pratt'));
   return [...atlas.slice(0, Math.max(1, MAX_ALTERNATIVES - books.length)), ...books].slice(0, MAX_ALTERNATIVES);
 }

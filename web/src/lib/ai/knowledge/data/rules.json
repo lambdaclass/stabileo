@@ -1158,12 +1158,10 @@
         ]
       },
       "params": {
-        "portalBooksMaxSpanM": 16,
-        "portalOfferedMaxSpanM": 30
+        "portalCompareMaxSpanM": 30
       },
       "units": {
-        "portalBooksMaxSpanM": "m",
-        "portalOfferedMaxSpanM": "m"
+        "portalCompareMaxSpanM": "m"
       },
       "byCode": {
         "cirsoc-301-2018": {
