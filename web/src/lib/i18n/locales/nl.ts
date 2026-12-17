@@ -16160,7 +16160,7 @@ const nl: Translations = {
   "ex.pro-rc-steel-columns.purpose": "Gemengd / stalen kolommen / vloeren",
   "ex.pro-rc-steel-columns.look": "Ontwerp de constructie: de kolommen worden als staal gecontroleerd, en de liggers en vloeren als gewapend beton.",
   "ex.pro-rc-lift-core": "Gebouw van gewapend beton met liftschacht",
-  "ex.pro-rc-lift-core.desc": "Zes woonlagen van drie bij twee traveeën van 5.5 m, met een liftschacht van wanden van 15 cm tegen de achtergevel, als schalen in een net, en een latei boven de deur. Belastingen en wind uit de belastinggenerator volgens de norm.",
+  "ex.pro-rc-lift-core.desc": "Zes woonlagen van drie bij twee traveeën van 5.5 m, met een liftschacht van wanden van 20 cm tegen de achtergevel, als schalen in een net, en een latei boven de deur. Belastingen en wind uit de belastinggenerator volgens de norm.",
   "ex.pro-rc-lift-core.purpose": "Gewapend beton / kern / wanden",
   "ex.pro-rc-lift-core.look": "Vergelijk onder wind de dwarskracht die de liftschacht opneemt met die van de raamwerken.",
   "ex.pro-rc-party-wall": "Gebouw tussen bouwmuren met lift en trap",

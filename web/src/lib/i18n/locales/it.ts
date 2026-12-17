@@ -15769,7 +15769,7 @@ const it: Translations = {
   "ex.pro-rc-steel-columns.purpose": "Misto / pilastri in acciaio / solai",
   "ex.pro-rc-steel-columns.look": "Progetta la struttura: i pilastri sono verificati come acciaio, e le travi e i solai come calcestruzzo armato.",
   "ex.pro-rc-lift-core": "Edificio in c.a. con vano ascensore",
-  "ex.pro-rc-lift-core.desc": "Sei piani residenziali di tre per due campate da 5,5 m, con un vano ascensore di pareti da 15 cm contro la facciata posteriore, discretizzato come gusci, e un architrave sopra la sua porta. Carichi e vento dal generatore di carichi normativo.",
+  "ex.pro-rc-lift-core.desc": "Sei piani residenziali di tre per due campate da 5,5 m, con un vano ascensore di pareti da 20 cm contro la facciata posteriore, discretizzato come gusci, e un architrave sopra la sua porta. Carichi e vento dal generatore di carichi normativo.",
   "ex.pro-rc-lift-core.purpose": "c.a. / nucleo / pareti",
   "ex.pro-rc-lift-core.look": "Sotto vento, confronta il taglio assorbito dal vano ascensore con quello assorbito dai telai.",
   "ex.pro-rc-party-wall": "Edificio tra muri di confine con ascensore e scala",

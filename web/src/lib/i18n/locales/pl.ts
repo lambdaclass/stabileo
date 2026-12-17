@@ -17226,7 +17226,7 @@ const pl: Translations = {
   'ex.pro-rc-steel-columns.purpose': "Zespolone / słupy stalowe / płyty",
   'ex.pro-rc-steel-columns.look': "Zwymiaruj konstrukcję: słupy są sprawdzane jako stalowe, a belki i płyty jako żelbetowe.",
   'ex.pro-rc-lift-core': "Budynek żelbetowy z szybem windowym",
-  'ex.pro-rc-lift-core.desc': "Sześć kondygnacji mieszkalnych trzy na dwa przęsła po 5.5 m, z szybem windowym ze ścian 15 cm przy tylnej elewacji, z siatką powłokową, i nadprożem nad drzwiami. Obciążenia i wiatr z normowego generatora obciążeń.",
+  'ex.pro-rc-lift-core.desc': "Sześć kondygnacji mieszkalnych trzy na dwa przęsła po 5.5 m, z szybem windowym ze ścian 20 cm przy tylnej elewacji, z siatką powłokową, i nadprożem nad drzwiami. Obciążenia i wiatr z normowego generatora obciążeń.",
   'ex.pro-rc-lift-core.purpose': "Żelbet / trzon / ściany",
   'ex.pro-rc-lift-core.look': "Pod wiatrem porównaj ścinanie przejmowane przez szyb windowy ze ścinaniem przejmowanym przez ramy.",
   'ex.pro-rc-party-wall': "Budynek między ścianami granicznymi z windą i schodami",

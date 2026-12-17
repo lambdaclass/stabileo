@@ -12388,7 +12388,7 @@ const de: Translations = {
   "ex.pro-rc-steel-columns.purpose": "Verbund / Stahlstützen / Decken",
   "ex.pro-rc-steel-columns.look": "Bemessen Sie das Tragwerk: Die Stützen werden als Stahl nachgewiesen, Balken und Decken als Stahlbeton.",
   "ex.pro-rc-lift-core": "Stahlbetongebäude mit Aufzugsschacht",
-  "ex.pro-rc-lift-core.desc": "Sechs Wohngeschosse mit drei mal zwei Feldern von 5,5 m und einem Aufzugsschacht aus 15 cm dicken Wänden an der Rückfassade, als Schalen vernetzt, mit einem Sturz über der Tür. Lasten und Wind aus dem normgemäßen Lastgenerator.",
+  "ex.pro-rc-lift-core.desc": "Sechs Wohngeschosse mit drei mal zwei Feldern von 5,5 m und einem Aufzugsschacht aus 20 cm dicken Wänden an der Rückfassade, als Schalen vernetzt, mit einem Sturz über der Tür. Lasten und Wind aus dem normgemäßen Lastgenerator.",
   "ex.pro-rc-lift-core.purpose": "Stahlbeton / Kern / Wände",
   "ex.pro-rc-lift-core.look": "Vergleichen Sie unter Wind die Querkraft, die der Aufzugsschacht aufnimmt, mit der der Rahmen.",
   "ex.pro-rc-party-wall": "Gebäude zwischen Brandwänden mit Aufzug und Treppe",

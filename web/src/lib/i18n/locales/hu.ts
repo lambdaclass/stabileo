@@ -12023,7 +12023,7 @@ const hu: Translations = {
   "ex.pro-rc-steel-columns.purpose": "Öszvér / acéloszlopok / födémek",
   "ex.pro-rc-steel-columns.look": "Méretezze a szerkezetet: az oszlopokat acélként, a gerendákat és a födémeket vasbetonként ellenőrzi a program.",
   "ex.pro-rc-lift-core": "Vasbeton épület liftaknával",
-  "ex.pro-rc-lift-core.desc": "Hat lakószint három-szor-két 5,5 m-es mezőben, a hátsó homlokzat mellett 15 cm-es falakból álló, héjként modellezett liftaknával és az ajtaja feletti áthidalóval. Terhek és szél a szabványos teherkészítőből.",
+  "ex.pro-rc-lift-core.desc": "Hat lakószint három-szor-két 5,5 m-es mezőben, a hátsó homlokzat mellett 20 cm-es falakból álló, héjként modellezett liftaknával és az ajtaja feletti áthidalóval. Terhek és szél a szabványos teherkészítőből.",
   "ex.pro-rc-lift-core.purpose": "Vasbeton / mag / falak",
   "ex.pro-rc-lift-core.look": "Szélteher alatt hasonlítsa össze a liftakna által felvett nyíróerőt a keretek által felvettel.",
   "ex.pro-rc-party-wall": "Tűzfalak közötti épület lifttel és lépcsővel",

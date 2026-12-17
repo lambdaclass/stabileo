@@ -13220,7 +13220,7 @@ const en: Record<string, string> = {
   "ex.pro-rc-steel-columns.purpose": "Composite / steel columns / slabs",
   "ex.pro-rc-steel-columns.look": "Design the structure: the columns are checked as steel, and the beams and slabs as reinforced concrete.",
   "ex.pro-rc-lift-core": "RC building with a lift shaft",
-  "ex.pro-rc-lift-core.desc": "Six residential stories of three by two 5.5 m bays, with a lift shaft of 15 cm walls against the back façade, meshed as shells, and a lintel over its door. Loads and wind from the code load generator.",
+  "ex.pro-rc-lift-core.desc": "Six residential stories of three by two 5.5 m bays, with a lift shaft of 20 cm walls against the back façade, meshed as shells, and a lintel over its door. Loads and wind from the code load generator.",
   "ex.pro-rc-lift-core.purpose": "RC / core / walls",
   "ex.pro-rc-lift-core.look": "Under wind, compare the shear the lift shaft takes with the shear the frames take.",
   "ex.pro-rc-party-wall": "Building between party walls with lift and stair",

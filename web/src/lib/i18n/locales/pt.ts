@@ -12603,7 +12603,7 @@ const pt: Translations = {
   "ex.pro-rc-steel-columns.purpose": "Misto / pilares de aço / lajes",
   "ex.pro-rc-steel-columns.look": "Dimensione a estrutura: os pilares são verificados como aço, e as vigas e lajes como concreto armado.",
   "ex.pro-rc-lift-core": "Edifício de concreto armado com caixa de elevador",
-  "ex.pro-rc-lift-core.desc": "Seis pavimentos residenciais em três por dois vãos de 5,5 m, com uma caixa de elevador de paredes de 15 cm junto à fachada dos fundos, discretizada como cascas, e uma verga na porta. Cargas e vento do gerador por norma.",
+  "ex.pro-rc-lift-core.desc": "Seis pavimentos residenciais em três por dois vãos de 5,5 m, com uma caixa de elevador de paredes de 20 cm junto à fachada dos fundos, discretizada como cascas, e uma verga na porta. Cargas e vento do gerador por norma.",
   "ex.pro-rc-lift-core.purpose": "Concreto armado / núcleo / paredes",
   "ex.pro-rc-lift-core.look": "Com vento, compare o cortante que a caixa do elevador absorve com o que os pórticos absorvem.",
   "ex.pro-rc-party-wall": "Edifício entre divisas com elevador e escada",

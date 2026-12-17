@@ -12997,7 +12997,7 @@ const zh: Translations = {
   "ex.pro-rc-steel-columns.purpose": "组合结构 / 钢柱 / 楼板",
   "ex.pro-rc-steel-columns.look": "进行结构设计：柱按钢结构验算，梁和楼板按钢筋混凝土验算。",
   "ex.pro-rc-lift-core": "带电梯井的钢筋混凝土建筑",
-  "ex.pro-rc-lift-core.desc": "六层住宅，三跨乘两跨、跨度 5.5 m，靠后立面设有 15 cm 墙体围成的电梯井，按壳单元建模，门洞上设过梁。荷载和风荷载来自规范荷载生成器。",
+  "ex.pro-rc-lift-core.desc": "六层住宅，三跨乘两跨、跨度 5.5 m，靠后立面设有 20 cm 墙体围成的电梯井，按壳单元建模，门洞上设过梁。荷载和风荷载来自规范荷载生成器。",
   "ex.pro-rc-lift-core.purpose": "钢筋混凝土 / 核心筒 / 墙体",
   "ex.pro-rc-lift-core.look": "在风荷载下，比较电梯井承担的剪力与框架承担的剪力。",
   "ex.pro-rc-party-wall": "两侧共用墙之间的带电梯和楼梯的建筑",

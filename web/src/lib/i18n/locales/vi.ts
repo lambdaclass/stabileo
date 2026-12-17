@@ -17226,7 +17226,7 @@ const vi: Translations = {
   'ex.pro-rc-steel-columns.purpose': "Liên hợp / cột thép / sàn",
   'ex.pro-rc-steel-columns.look': "Thiết kế kết cấu: cột được kiểm tra như thép, còn dầm và sàn như bê tông cốt thép.",
   'ex.pro-rc-lift-core': "Công trình BTCT có giếng thang máy",
-  'ex.pro-rc-lift-core.desc': "Sáu tầng nhà ở ba nhân hai nhịp 5.5 m, giếng thang máy bằng tường 15 cm sát mặt tiền sau, chia lưới thành vỏ, và lanh tô trên cửa. Tải trọng và gió từ bộ tạo tải theo tiêu chuẩn.",
+  'ex.pro-rc-lift-core.desc': "Sáu tầng nhà ở ba nhân hai nhịp 5.5 m, giếng thang máy bằng tường 20 cm sát mặt tiền sau, chia lưới thành vỏ, và lanh tô trên cửa. Tải trọng và gió từ bộ tạo tải theo tiêu chuẩn.",
   'ex.pro-rc-lift-core.purpose': "BTCT / lõi / tường",
   'ex.pro-rc-lift-core.look': "Dưới tác dụng của gió, so sánh lực cắt mà giếng thang máy chịu với lực cắt mà các khung chịu.",
   'ex.pro-rc-party-wall': "Công trình giữa hai tường chung có thang máy và cầu thang",

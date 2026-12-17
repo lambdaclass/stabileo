@@ -17226,7 +17226,7 @@ const ko: Translations = {
   'ex.pro-rc-steel-columns.purpose': "합성 / 강재 기둥 / 슬래브",
   'ex.pro-rc-steel-columns.look': "구조물을 설계하세요. 기둥은 강재로, 보와 슬래브는 철근콘크리트로 검토됩니다.",
   'ex.pro-rc-lift-core': "엘리베이터 샤프트가 있는 철근콘크리트 건물",
-  'ex.pro-rc-lift-core.desc': "5.5 m 경간이 3 × 2인 6층 주거 건물로, 후면 파사드에 붙은 두께 15 cm 벽의 엘리베이터 샤프트를 쉘로 메쉬 분할하고 출입구 위에 인방을 두었습니다. 하중과 풍하중은 기준 하중 생성기에서 생성합니다.",
+  'ex.pro-rc-lift-core.desc': "5.5 m 경간이 3 × 2인 6층 주거 건물로, 후면 파사드에 붙은 두께 20 cm 벽의 엘리베이터 샤프트를 쉘로 메쉬 분할하고 출입구 위에 인방을 두었습니다. 하중과 풍하중은 기준 하중 생성기에서 생성합니다.",
   'ex.pro-rc-lift-core.purpose': "철근콘크리트 / 코어 / 벽",
   'ex.pro-rc-lift-core.look': "풍하중에서 엘리베이터 샤프트가 부담하는 전단력과 골조가 부담하는 전단력을 비교하세요.",
   'ex.pro-rc-party-wall': "엘리베이터와 계단이 있는 인접 대지 경계벽 사이의 건물",

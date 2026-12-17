@@ -12388,7 +12388,7 @@ const fr: Translations = {
   "ex.pro-rc-steel-columns.purpose": "Mixte / poteaux en acier / dalles",
   "ex.pro-rc-steel-columns.look": "Dimensionnez la structure : les poteaux sont vérifiés en acier, les poutres et les dalles en béton armé.",
   "ex.pro-rc-lift-core": "Bâtiment en béton armé avec gaine d'ascenseur",
-  "ex.pro-rc-lift-core.desc": "Six niveaux d'habitation sur trois sur deux travées de 5,5 m, avec une gaine d'ascenseur en voiles de 15 cm contre la façade arrière, maillée en coques, et un linteau au-dessus de sa porte. Charges et vent du générateur réglementaire.",
+  "ex.pro-rc-lift-core.desc": "Six niveaux d'habitation sur trois sur deux travées de 5,5 m, avec une gaine d'ascenseur en voiles de 20 cm contre la façade arrière, maillée en coques, et un linteau au-dessus de sa porte. Charges et vent du générateur réglementaire.",
   "ex.pro-rc-lift-core.purpose": "Béton armé / noyau / voiles",
   "ex.pro-rc-lift-core.look": "Sous le vent, comparez l'effort tranchant repris par la gaine d'ascenseur avec celui des portiques.",
   "ex.pro-rc-party-wall": "Immeuble entre mitoyens avec ascenseur et escalier",

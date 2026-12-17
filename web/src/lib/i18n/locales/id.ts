@@ -17226,7 +17226,7 @@ const id: Translations = {
   'ex.pro-rc-steel-columns.purpose': "Komposit / kolom baja / pelat",
   'ex.pro-rc-steel-columns.look': "Desain struktur: kolom diperiksa sebagai baja, sedangkan balok dan pelat sebagai beton bertulang.",
   'ex.pro-rc-lift-core': "Gedung beton bertulang dengan ruang lift",
-  'ex.pro-rc-lift-core.desc': "Enam lantai hunian dengan tiga kali dua bentang 5.5 m, ruang lift dari dinding 15 cm di fasad belakang yang dibuatkan mesh sebagai cangkang, dan lintel di atas pintunya. Beban dan angin dari generator beban peraturan.",
+  'ex.pro-rc-lift-core.desc': "Enam lantai hunian dengan tiga kali dua bentang 5.5 m, ruang lift dari dinding 20 cm di fasad belakang yang dibuatkan mesh sebagai cangkang, dan lintel di atas pintunya. Beban dan angin dari generator beban peraturan.",
   'ex.pro-rc-lift-core.purpose': "Beton bertulang / inti / dinding",
   'ex.pro-rc-lift-core.look': "Di bawah angin, bandingkan geser yang dipikul ruang lift dengan geser yang dipikul rangka.",
   'ex.pro-rc-party-wall': "Gedung di antara dinding batas dengan lift dan tangga",

@@ -12398,7 +12398,7 @@ const tr: Translations = {
   "ex.pro-rc-steel-columns.purpose": "Kompozit / çelik kolonlar / döşemeler",
   "ex.pro-rc-steel-columns.look": "Yapıyı boyutlandırın: kolonlar çelik olarak, kiriş ve döşemeler betonarme olarak kontrol edilir.",
   "ex.pro-rc-lift-core": "Asansör kuyulu betonarme bina",
-  "ex.pro-rc-lift-core.desc": "Üçe iki açıklıklı, 5,5 m açıklıklı altı katlı konut; arka cepheye bitişik, kabuk olarak modellenmiş 15 cm perdelerden bir asansör kuyusu ve kapısının üstünde bir lento. Yükler ve rüzgâr yönetmeliğe göre yük üretecinden.",
+  "ex.pro-rc-lift-core.desc": "Üçe iki açıklıklı, 5,5 m açıklıklı altı katlı konut; arka cepheye bitişik, kabuk olarak modellenmiş 20 cm perdelerden bir asansör kuyusu ve kapısının üstünde bir lento. Yükler ve rüzgâr yönetmeliğe göre yük üretecinden.",
   "ex.pro-rc-lift-core.purpose": "Betonarme / çekirdek / perdeler",
   "ex.pro-rc-lift-core.look": "Rüzgâr altında asansör kuyusunun aldığı kesme kuvvetini çerçevelerin aldığıyla karşılaştırın.",
   "ex.pro-rc-party-wall": "Komşu duvarlar arasında asansörlü ve merdivenli bina",

@@ -13209,7 +13209,7 @@ const es: Record<string, string> = {
   "ex.pro-rc-steel-columns.purpose": "Mixto / columnas de acero / losas",
   "ex.pro-rc-steel-columns.look": "Diseñá la estructura: las columnas se verifican como acero, y las vigas y las losas como hormigón armado.",
   "ex.pro-rc-lift-core": "Edificio de H.A. con caja de ascensor",
-  "ex.pro-rc-lift-core.desc": "Seis plantas de vivienda en tres por dos vanos de 5,5 m, con una caja de ascensor de tabiques de 15 cm contra el contrafrente, mallada como láminas, y un dintel en su puerta. Cargas y viento del generador por norma.",
+  "ex.pro-rc-lift-core.desc": "Seis plantas de vivienda en tres por dos vanos de 5,5 m, con una caja de ascensor de tabiques de 20 cm contra el contrafrente, mallada como láminas, y un dintel en su puerta. Cargas y viento del generador por norma.",
   "ex.pro-rc-lift-core.purpose": "H.A. / núcleo / tabiques",
   "ex.pro-rc-lift-core.look": "Con viento, compará el corte que toma la caja del ascensor con el que toman los pórticos.",
   "ex.pro-rc-party-wall": "Edificio entre medianeras con ascensor y escalera",
