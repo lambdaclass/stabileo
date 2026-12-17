@@ -23,7 +23,8 @@ import { serializeProject, deserializeProject } from '../file';
 import { loadCodeFile } from '../../templates/examples';
 import { GENERATED_BUILDING_FILES } from '../../templates/examples/unified-building-files';
 import { planPlateMeshes } from '../physical-plates';
-import { plateLoops } from '../../model/physical/plate';
+import { plateLoops, PLANE_TOL, plateSignature } from '../../model/physical/plate';
+import { plateMeshFeatures } from '../../model/physical/plate-analysis';
 import { copyTransformed } from '../../model/edit/transformed-copy';
 import { compose, rotation, translation } from '../../model/edit/affine';
 import { plateLoadDefs } from '../physical-plates';
@@ -71,6 +72,28 @@ beforeAll(async () => {
 
 describe('a physical plate', () => {
   beforeEach(() => { modelStore.clear(); historyStore.clear(); meshBeforeAnalysis.value = true; });
+
+  it.each([true, false])('matches the full shell scan after moving a neighbour between floors (followMembers=%s)', (followMembers) => {
+    const { id } = build();
+    const node = (x: number, y: number, z: number) => modelStore.addNode(x, y, z);
+    const moved = node(1, 0, 3);
+    modelStore.addQuad([moved, node(1, -1, 0), node(5, -1, 0), node(5, 0, 0)], 1, 0.15);
+    const read = () => {
+      const plan = planPlateMesh(id, { size: 1, followMembers })!;
+      const full = plateMeshFeatures(modelStore.model, modelStore.model.groups.get(id)!, plan.spec);
+      if (full.refused) throw new Error(full.refused);
+      expect(plan.signature).toBe(plateSignature(full.geo, plan.spec, full.features, full.shellNeighbours));
+      if (followMembers) expect(plan.input?.fixedPoints).toEqual(full.features.points);
+      return plan.signature;
+    };
+    const initial = read();
+    modelStore.updateNode(moved, 1, 0, PLANE_TOL);
+    expect(read()).not.toBe(initial);
+    modelStore.updateNode(moved, 1, 0, 0);
+    expect(read()).not.toBe(initial);
+    modelStore.updateNode(moved, 1, 0, -2 * PLANE_TOL);
+    expect(read()).toBe(initial);
+  });
 
   it('known wrong result: #2365 rectangular neighbors plan the same stations before a batch is applied', async () => {
     const node = (x: number, y: number) => modelStore.addNode(x, y, 0);
