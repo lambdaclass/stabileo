@@ -228,6 +228,10 @@ export function checkModel(m: ModelData): SolverDiagnostic[] {
 
   // ─── Element checks ───────────────────────────
   const edgeSet = new Set<string>();
+  const framing = new Map<number, number>();
+  for (const [, e] of m.elements) for (const n of [e.nodeI, e.nodeJ]) framing.set(n, (framing.get(n) ?? 0) + 1);
+  const supported = new Set([...m.supports.values()].map((x) => x.nodeId));
+  const heldEnd = (node: number) => supported.has(node) || (framing.get(node) ?? 0) > 1;
   for (const [, el] of m.elements) {
     const nI = m.nodes.get(el.nodeI);
     const nJ = m.nodes.get(el.nodeJ);
@@ -305,8 +309,8 @@ export function checkModel(m: ModelData): SolverDiagnostic[] {
       }
     }
 
-    // Double-hinged frame (mechanism unless laterally supported)
-    if (el.type === 'frame' && el.releaseI?.mz === true && el.releaseJ?.mz === true) {
+    // A member hinged at both ends is a mechanism only where an end hangs on nothing else.
+    if (el.type === 'frame' && el.releaseI?.mz === true && el.releaseJ?.mz === true && !(heldEnd(el.nodeI) && heldEnd(el.nodeJ))) {
       out.push(diag('warning', 'MODEL_DOUBLE_HINGE', 'diag.model.doubleHinge', {
         elementIds: [el.id],
       }));

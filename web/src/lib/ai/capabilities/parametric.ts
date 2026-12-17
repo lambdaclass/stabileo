@@ -477,7 +477,7 @@ export function generatedName(spec: GeneratedSpec): string {
   if (spec.generator === 'footbridge') return tp('ai.gen.footbridgeName', { span: (spec.params as FootbridgeParams).spanM });
   if (spec.generator === 'shed') {
     const p = spec.params as ShedParams;
-    return `${t('generator.ui.kindShed')} ${p.spanM} × ${+(p.bayM * (p.frames - 1)).toFixed(2)} m`;
+    return `${t('generator.ui.kindShed')} ${+((p.spans ?? 1) * p.spanM).toFixed(2)} × ${+(p.bayM * (p.frames - 1)).toFixed(2)} m`;
   }
   if (spec.generator === 'truss') return `${t('generator.ui.kindTruss')} ${(spec.params as TrussParams).spanM} m`;
   return t(`generator.structure.${spec.generator}`);
