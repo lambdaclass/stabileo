@@ -350,9 +350,8 @@
   }
 
   function scrollChatToBottom() {
-    if (chatContainer) {
-      setTimeout(() => chatContainer.scrollTop = chatContainer.scrollHeight, 50);
-    }
+    // Read again when the timer fires: the panel may have closed in between.
+    setTimeout(() => { if (chatContainer) chatContainer.scrollTop = chatContainer.scrollHeight; }, 50);
   }
 
   // ─── Validation ───
