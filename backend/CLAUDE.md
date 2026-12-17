@@ -15,7 +15,8 @@ backend/apps/
 ├── stabileo_insights  # Anonymous usage, feedback, admin metrics
 ├── stabileo_marketing # Sign-up sources, account activity, Conversions API (Oban)
 ├── stabileo_assignments # Homework and timed exams for Educational mode
-├── stabileo_ai        # Stabileo AI: metered proxy to OpenRouter, balance and ledger
+├── stabileo_ai        # Stabileo AI: metered proxy to OpenRouter, balance, ledger and credit lots
+├── stabileo_billing   # Plans, subscriptions, credit packs: catalog, providers, fulfilment, metrics
 └── stabileo_web       # Endpoint and main router that forwards to domain routers
 ```
 
@@ -47,6 +48,7 @@ Schemas are centralized in `stabileo_repo`. Domain apps contain context modules 
 | Marketing | `stabileo_marketing` | Tracking ids, sign-up sources, activity, Conversions API, acquisition (`specs/services/marketing.md`) | `/api/v1/marketing`, `/api/v1/admin/marketing` |
 | Assignments | `stabileo_assignments` | Homework and timed exams: owner side and student side | `/api/v1/assignments`, `/api/v1/exams` |
 | AI | `stabileo_ai` | Proxy to OpenRouter, balance, ledger; admin grants and totals (`specs/services/ai.md`) | `/api/v1/ai`, `/api/v1/admin/ai` |
+| Billing | `stabileo_billing` | Catalog, Paddle Sandbox and simulator, subscriptions, fulfilment, reconciliation, metrics, export (`specs/services/billing.md`) | `/api/v1/billing`, `/api/v1/admin/billing` |
 | Web | `stabileo_web` | Endpoint, health, public community figures | `/api/v1/health`, `/api/v1/community` |
 | Utilities | `stabileo_utils` | Shared plugs and helpers | — |
 

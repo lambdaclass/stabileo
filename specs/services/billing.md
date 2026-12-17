@@ -1,0 +1,159 @@
+# Billing
+
+## Description
+
+Plans, subscriptions, credit packs and the money behind them, run in sandbox only until live billing is approved. A new umbrella app, `stabileo_billing`, owns the catalog, the provider integrations, the notification store, fulfilment, reconciliation, metrics and the accountant's export. The credits themselves stay in `stabileo_ai`'s ledger (`specs/services/ai.md`): billing grants and takes back credits only through `StabileoAi.Ledger`, so there is one balance and one append-only history.
+
+Every rule about what the person paid for lives in Stabileo. The provider is the source of truth for money and subscription state; Stabileo decides what a payment is worth in credits, when credits expire and what a refund does to them.
+
+## Features
+
+- **Providers.** A deployment runs one provider, named by `BILLING_PROVIDER`: `simulated` (moves no money) or `paddle` (Paddle Billing, sandbox only). Each provider implements `StabileoBilling.Provider` and speaks Paddle Billing's entity shape; another provider (Mercado Pago, for one) translates at its edge. Stripe keeps its own path in `stabileo_ai` (`StabileoAi.Payments`) unchanged
+- **Modes.** Every billing row and every credit carries a mode: `test` for the simulator and Paddle Sandbox, `live` for real money. Test and live are never added together, in balances, lists, metrics or exports. The AI proxy reads only `live` credits, so a sandbox payment can never pay for a real AI request. `StabileoBilling.live_allowed?/0` is a compile-time `false`: no configuration can make this build charge a card
+- **Catalog.** Products (`plan`, `credit_pack`) with entitlements, and versioned prices: currency, amount in the minor unit, interval, credits per period or purchase, and how those credits expire (`period_end`, `never`, `days:N`). A new price is a new version; a version is never edited. Withdrawing a version stops new sales; subscriptions stay on the version they were sold on until moved explicitly. Each version maps to the provider's price id per mode
+- **Sandbox catalog** (illustrative, not a commercial decision): Free; Stabileo Pro USD 20 a month with 1,000 credits per period; 500 credits for USD 10; 1,500 credits for USD 25
+- **Credits.** One credit is one token of the AI balance (10,000 credit micros; `StabileoAi.Pricing`). Lots record where each credit came from (subscription, purchase, welcome, promo, admin, compensation, legacy), when it expires and what is left; allocations record which entry moved which lot. Spending takes the lots that expire first, then by origin. The policy is a setting (`ai_credit_policy`), with these provisional sandbox defaults: monthly credits expire at the end of their period and do not roll over; purchased credits do not expire and survive renewals; a refund takes credits back in proportion to the money returned, a chargeback all of them; an upgrade mid-period grants the prorated difference; there is no automatic top-up, no transfer between accounts and no conversion of credits into money
+- **Checkout.** The browser asks for a price; the backend writes an order under a lock on the account, makes the provider's customer once, and opens a provider transaction with the order and account in `custom_data`. Paddle's overlay (Paddle.js) or the simulator's card form takes the payment. Two tabs or a double click get the same open order. The browser's return only asks the backend, which asks the provider
+- **Fulfilment** (`StabileoBilling.Fulfillment`) is the only code that grants or takes back credits for money. A transaction grants only when `completed`, with a price of ours in its mode, a unit amount and currency equal to the version's, quantity one, and an owner that matches the order, the customer and any `account_id` in `custom_data`. Otherwise it is recorded and raised as an issue. Credits come from the price version, never from an amount: tax, discounts and the currency paid never change them. A renewal ends the previous period's credits when the new period starts
+- **Notifications.** `POST /api/v1/billing/webhooks/:provider` verifies `Paddle-Signature` (`ts=…;h1=…`, HMAC-SHA256 of `ts:raw_body`, five seconds of tolerance, several `h1` during rotation), stores the event once by its id, answers 200 once stored, and applies it in its own transaction. One that cannot be applied yet (an adjustment before its transaction, a transaction before its customer) is retried by `StabileoBilling.Workers.ProcessEvent` with a growing wait, and past twelve attempts becomes an issue. A subscription snapshot older than the one kept is skipped
+- **Reconciliation** (`StabileoBilling.Workers.Reconcile`, hourly, and from the admin): applies stuck events, asks about open orders, lists the provider's transactions of the last three days and applies any Stabileo never heard of, and re-reads live subscriptions; differences become issues
+- **Expiry** (`StabileoBilling.Workers.ExpireCredits`, every 15 minutes, and on every request and grant): empties due lots with one `expiry` entry each. A lot that ran out while a request started before then is streaming is left for that request
+- **The person** sees, behind the build switch `billing` (off in production), a dialog with the plans, their plan and status, the next renewal or end, credits by origin and next expirations, the history of credits and purchases with receipts, and can cancel at the period's end, take a cancellation back, change plan, update the payment method, open the provider's portal and buy packs. In test mode a banner says no real money moves, and the live AI balance is shown apart. Running out of credits only stops AI requests: the project, results and free features stay
+- **Staff** with a billing role see the Monetización section of the admin: overview metrics, catalog, subscriptions, payments, refunds and chargebacks, credit grants, reconciliation, AI cost by operation, policy and access, the billing history, and, with the simulator, renewals, declines, recoveries and chargebacks. Every change carries a reason and an inline confirmation and is audit-logged
+- **AI cost by operation.** `ai_requests` records the operation the browser names (`X-Stabileo-AI-Operation`, from an allowlist), the working session (`X-Stabileo-AI-Session`) and the retry number (`X-Stabileo-AI-Attempt`), never content. The report keeps reported, missing and estimated costs apart. Requests on a person's own key never reach Stabileo
+
+## Data Model
+
+| Table | Columns that matter | Ownership |
+|-------|---------------------|-----------|
+| `billing_products` | `key` (unique), `kind` (`plan`, `credit_pack`), `entitlements`, `is_active` | Global |
+| `billing_prices` | `product_id`, `version` (unique per product), `currency`, `unit_amount` (minor unit), `interval`, `interval_count`, `credits`, `credit_expiry`, `region`, `is_active` | Global; immutable but for `is_active` |
+| `billing_provider_prices` | `price_id`, `provider`, `mode`, `external_product_id`, `external_price_id` (unique per provider and mode) | Global |
+| `billing_customers` | `account_id`, `provider`, `mode`, `external_id` | One per account, provider and mode |
+| `billing_subscriptions` | `account_id`, `provider`, `mode`, `external_id`, `price_id`, `status` (`trialing`, `active`, `past_due`, `paused`, `canceled`), period, `cancel_at_period_end`, `scheduled_change`, `canceled_at`, `provider_updated_at` | `account_id` from the customer or the order, never from the notification alone |
+| `billing_orders` | `account_id`, `kind`, `price_id`, `status` (`open`, `completed`, `failed`, `expired`, `canceled`), `external_id` | Written from the session before the checkout |
+| `billing_transactions` | `external_id`, `kind`, `status`, `currency`, `subtotal`, `discount`, `tax`, `total`, `fee`, `earnings`, `payout_*`, `refunded_amount`, `country`, `invoice_number`, period, `credits_granted_micros`, `credits_reversed_micros`, `lot_id` | Resolved by order, subscription or customer |
+| `billing_adjustments` | `transaction_id`, `external_id`, `action`, `type`, `status`, `amount`, `tax`, `credits_reversed_micros`, `applied_at` | Its transaction's account |
+| `billing_events` | `provider`, `mode`, `external_id` (the event id), `event_type`, `occurred_at`, `payload`, `status`, `attempts`, `deliveries` | — |
+| `billing_issues` | `kind`, `entity_type`, `external_id`, `details`, `status`, `resolution_note`, `resolved_by_id` | At most one open per kind and id |
+| `billing_simulated_entities`, `billing_simulated_deliveries` | The simulator's own records and held notifications | Simulator only |
+| `ai_balances` | gains `mode`; unique on `(account_id, mode)` | |
+| `ai_ledger_entries` | gains `mode` and kinds `promo_grant`, `compensation`, `expiry`, `chargeback` | |
+| `ai_credit_lots` | `account_id`, `mode`, `origin`, `granted_micros`, `remaining_micros`, `expires_at`, `source_type`/`source_id` (unique per mode), `ledger_entry_id` | Changed only under the balance lock |
+| `ai_credit_allocations` | `ledger_entry_id`, `lot_id`, `amount_micros` | Append-only |
+| `ai_requests` | gains `operation`, `work_session_id`, `attempt` | |
+| `admin_allowed_emails` | gains `billing_role` (`viewer`, `manager`) | |
+
+## Endpoints
+
+Product: `/api/v1/billing`. `config` and `catalog` need no session; the rest are behind `StabileoAuth.Plugs.Authenticate`.
+
+| Method | Path | Permission | Success | Errors |
+|--------|------|------------|---------|--------|
+| `GET` | `/config` | none | `200 {data}`: `enabled`, `mode`, `sandbox`, `client` (provider, environment, client token) | — |
+| `GET` | `/catalog` | none | `200 {data: {mode, products}}`, each with its current price | 403 `billing_disabled` |
+| `GET` | `/account` | owner | `200 {data}`: plan, subscription, credits by origin and expirations, live credits in test mode, entitlements | 401, 403 |
+| `GET` | `/account/credits`, `/account/transactions`, `/account/orders` | owner | `200 {data, meta}` in the deployment's mode | 401, 403 |
+| `POST` | `/checkout` | owner | `201 {data: {order, client}}`; body `price_id` | 401, 403, 404, 409 `billing_already_subscribed` / `billing_plan_required`, 422, 429, 502, 503 |
+| `POST` | `/orders/:id/refresh` | owner | `200 {data}`: the order after asking the provider | 401, 403, 404 |
+| `POST` | `/subscription/cancel`, `/subscription/reactivate`, `/subscription/change` | owner | `200 {data}`: the subscription as the provider answered | 401, 403, 404 `billing_no_subscription`, 422 |
+| `POST` | `/subscription/payment-method` | owner | `200 {data}`: transaction for Paddle.js | 401, 403, 404 |
+| `GET` | `/portal`, `/transactions/:id/receipt` | owner | `200 {data: {url}}` | 401, 403, 404 |
+| `POST` | `/simulator/orders/:id/pay`, `/simulator/consume` | owner, simulator only | `200 {data}` | 401, 402, 404 `billing_simulator_unavailable`, 422 |
+| `POST` | `/webhooks/:provider` | provider signature over the raw body | `200 {received, status}` once stored | 400 bad signature or payload, 404, 503 not configured |
+
+Admin: `/api/v1/admin/billing`, behind `StabileoAuth.Plugs.Authenticate, app: "admin"` and `StabileoBilling.Plugs.Finance`.
+
+| Method | Path | Permission | Success |
+|--------|------|------------|---------|
+| `GET` | `/overview`, `/products`, `/subscriptions`, `/transactions`, `/adjustments`, `/orders`, `/events`, `/issues`, `/metrics`, `/ai-costs`, `/export`, `/audit`, `/access` | `viewer` | `200 {data}` or `{data, meta}`; `/export` is `text/csv` |
+| `PUT` | `/enabled`, `/policy`, `/access/:email` | `manager` | `200 {data}` |
+| `POST` | `/products`, `/products/:id/prices`, `/prices/:id/activate`, `/prices/:id/withdraw`, `/prices/:id/link`, `/prices/:id/push`, `/subscriptions/:id/cancel`, `/transactions/:id/refunds`, `/issues/:id/resolve`, `/grants`, `/reconcile`, `/simulator/:action/:id`, `/simulator/flush` | `manager` | `200`, `201` or `202 {data}` |
+
+- Every admin change needs `reason` (three characters or more), kept in `admin_actions`
+- Lists take `mode` (default: the deployment's), `status`, `search` (email), `limit`, `offset`; `/metrics`, `/ai-costs` and `/export` take `from` and `to` as dates, `to` inclusive, at most 400 days
+- 403 `finance_forbidden` for an admin without the role needed; 401 for a product token or none
+
+## Permissions
+
+| Permission | Scope | Grants |
+|------------|-------|--------|
+| `billing_role = viewer` | all | Reading money: lists, metrics, AI costs, export, audit |
+| `billing_role = manager` | all | Also prices, refunds, cancellations, grants, policy, the billing switch and who has a role |
+
+The role sits on the admin's allowlist row and is read on every request. A manager cannot change their own role. The first manager is given with `bin/stabileo eval 'StabileoBilling.Release.grant_role("you@lambdaclass.com", "manager")'`; the dev seeds give `admin@stabileo.com` the role.
+
+## Concurrency Invariants and Idempotency
+
+- `billing_events`: one row per provider, mode and event id (unique index); a repeated delivery increments `deliveries` and applies nothing. Applying locks the event row. Test: six processes applying one event grant once
+- `billing_transactions`: one per provider, mode and id (unique); applying inserts with `ON CONFLICT DO NOTHING` and locks the row
+- `ai_credit_lots`: one per mode, `source_type` and `source_id` (partial unique index): a pack's transaction or a subscription's period grants once, whichever notification or caller comes first. All lot changes happen under the account's `ai_balances` row lock
+- `ai_ledger_entries`: one entry per source, external id and kind (existing index), so one refund per adjustment and one expiry per lot
+- `billing_orders`: opened under a transaction-scoped advisory lock on the account; an open order for the same price younger than 30 minutes is reused. Test: four concurrent checkouts open one order
+- `billing_subscriptions`: a snapshot is applied only if `updated_at` is not older than the one kept; two live subscriptions for one account are allowed (the provider is the truth) and raised as `duplicate_subscription`
+- `billing_issues`: at most one open per kind and id (partial unique index); `Issues.open/7` inserts with `ON CONFLICT DO NOTHING`
+- `billing_customers`, `billing_provider_prices`, `billing_products`, `billing_prices`: unique indexes as listed; no other invariant
+
+## Non-functional Requirements
+
+- Secrets are read only in `config/runtime.exs` and reach the server through the deploy (`infra/ansible/vars.yml`, `.github/workflows/deploy.yml`, `docs/DEPLOY.md`): `BILLING_PROVIDER`, `BILLING_SIMULATOR_SECRET`, `PADDLE_ENVIRONMENT`, `PADDLE_API_KEY`, `PADDLE_CLIENT_TOKEN`, `PADDLE_WEBHOOK_SECRET`. A sandbox key must start with `pdl_sdbx_apikey_`, the client token with `test_`; anything else leaves Paddle unconfigured
+- Nothing the browser sends decides a payment or an amount of credits
+- Amounts are integers in the minor unit; credits are integers in credit micros. No float touches money
+- No prompt, answer, model or drawing is stored for the AI cost report
+- The billing UI is pruned from production builds while the `billing` switch is off there
+
+## Dependencies
+
+| Dependency | Purpose |
+|------------|---------|
+| `stabileo_ai` | The ledger, credit lots and policy |
+| `stabileo_auth` | Authentication, admin audit, the allowlist row that carries the billing role |
+| Oban (in `stabileo_marketing`) | `ProcessEvent`, `Reconcile`, `ExpireCredits` on queue `billing` |
+| Paddle Billing API v1 and Paddle.js v2 | The sandbox provider |
+
+## Metrics
+
+All per mode and period `[from, to)`, money by currency in the minor unit, never converted.
+
+| Metric | Definition |
+|--------|------------|
+| MRR | Sum over subscriptions `active` or `past_due` started by `to` of their version's amount per month (a yearly price divided by 12) |
+| ARR | MRR × 12 |
+| Active paying users | Distinct accounts with such a subscription |
+| New subscribers | Subscriptions whose `started_at` falls in the period |
+| Cancellations | Subscriptions whose `canceled_at` falls in the period |
+| Churn | Cancellations ÷ subscriptions live at `from` |
+| Free → paid conversion | Accounts created in the period with a completed transaction before `to` ÷ accounts created in the period |
+| ARPU | Subscription sales without tax ÷ active paying users |
+| Billed | Sum of `total` of completed transactions billed in the period (with tax) |
+| Sales | Billed minus tax |
+| Taxes | Sum of `tax`, as the provider reported it |
+| Fees | Sum of `fee`, as the provider reported it |
+| Net of fees | Sum of `earnings`, as the provider reported it |
+| Top-up revenue | Sales of `credit_pack` transactions |
+| Refunds, chargebacks | Approved adjustments of that action in the period, count and amount |
+| Failed payments | `transaction.payment_failed` notifications received in the period |
+| Settled | Not computed: needs Paddle's payouts report |
+| Real AI cost | Sum of `provider_cost_micros` of all AI requests in the period (always real money) |
+| Estimated cost of credits used | Credits used in the mode × 100 ÷ (100 + markup) |
+| Estimated contribution margin | Net of fees (USD) minus the estimated cost of credits used, same mode |
+| Credits granted, used, expired | Ledger sums by kind in the mode |
+| Use per account | Credits used per account in the period: average, p50, p90, p99 (nearest rank) |
+
+## Test Scenarios
+
+`apps/stabileo_billing/test/stabileo_billing/simulated_flows_test.exs`, `paddle_contract_test.exs`, the controller tests, and `apps/stabileo_ai/test/stabileo_ai/credit_lots_invariants_test.exs` (model-based) cover: a free account; buying Pro; the period's grant; spending in order; a pack; running out; renewal without rollover; a declined card; a declined renewal and its recovery; cancel and take back; partial and full refunds; a refund after spending; a chargeback on a pack half spent and its reversal; duplicate and reversed notifications; a held notification and the browser's return; a payment never notified found by reconciliation; a crash between the payment and the credit; one event applied by six processes; four checkouts at once; a plan change mid-period; sandbox credits never reaching the AI proxy; bad and old signatures; Paddle's request shapes; price, amount, currency and owner checks; stale snapshots; adjustments before their transaction.
+
+## Phases
+
+1. Credits in lots with modes; billing core with the simulator and Paddle Sandbox; product and admin UI behind `billing`. Built
+2. Paddle Sandbox with real sandbox credentials, the webhook simulator and the test cards. Configuration ready (`docs/billing/paddle-sandbox.md`); not run against Paddle yet
+3. Live: approve the commercial terms, legal pages and taxes; flip `live_allowed`; production provider configuration
+4. Mercado Pago, annual plans, teams, discounts, regional prices: the data model admits them; not built
+
+## Open Questions
+
+- Commercial: prices, credits per plan, what a credit buys (markup and credit value), expiry of purchased credits, welcome credits, packs without a plan
+- Whether the AI panel should say "créditos" instead of "tokens" (the panel belongs to the AI chain)
+- Refund and chargeback policy for subscriptions; a chargeback reversed restores nothing automatically
+- Taxes and invoices in Argentina (ARCA) are outside this service
