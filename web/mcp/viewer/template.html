@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stabileo</title>
+<style>
+:root{--accent:#c4471c;--member:#5b6270;--bg:var(--color-background-primary,#fff);--fg:var(--color-text-primary,#1d1f23);--muted:var(--color-text-secondary,#6b7078);--line:var(--color-border-secondary,#e3e4e7);--panel:var(--color-background-secondary,#f6f6f7);font-family:var(--font-sans,system-ui,-apple-system,Segoe UI,Roboto,sans-serif)}
+[data-theme=dark]{--member:#aab0bb;--bg:var(--color-background-primary,#17181b);--fg:var(--color-text-primary,#ecedef);--muted:var(--color-text-secondary,#9aa0a8);--line:var(--color-border-secondary,#2b2d32);--panel:var(--color-background-secondary,#1f2024)}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-size:13px}
+#app{display:flex;flex-direction:column;height:460px;min-height:320px}
+[data-mode=fullscreen] #app{height:100vh}
+header{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:6px;font-weight:600}
+.brand svg{width:16px;height:16px}
+#title{font-weight:600;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#status{color:var(--muted);font-size:12px;flex:1;min-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+button,select{font:inherit;font-size:12px;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:6px;padding:4px 8px;cursor:pointer}
+button.on{border-color:var(--accent);color:var(--accent);background:transparent}
+button#open{background:var(--accent);border-color:var(--accent);color:#fff}
+#controls{display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+#controls label{display:flex;align-items:center;gap:4px;color:var(--muted);font-size:12px}
+#controls input[type=range]{width:90px}
+main{position:relative;flex:1;min-height:0}
+#scene{position:absolute;inset:0}
+#scene canvas{display:block;touch-action:none}
+#chart{padding:10px;overflow:auto}
+#chart svg text{fill:var(--muted);font-size:11px}
+#chart .axis line{stroke:var(--line)}
+#chart .series{fill:none;stroke:var(--accent);stroke-width:2}
+#chart .dot{fill:var(--accent)}
+#legend{position:absolute;left:10px;bottom:8px;font-size:12px;color:var(--muted);background:color-mix(in srgb,var(--bg) 85%,transparent);padding:3px 6px;border-radius:6px}
+.swatch{display:inline-block;width:70px;height:8px;border-radius:4px;vertical-align:middle;margin-right:4px}
+#info{position:absolute;right:10px;top:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.5;max-width:240px}
+#info button{margin-top:6px}
+.ok{color:#2f7d32}.warn{color:#b26a00}
+[hidden]{display:none!important}
+</style></head>
+<body><div id="app">
+<header>
+  <span class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 22 20H2Z" fill="none" stroke="#c4471c" stroke-width="2.4" stroke-linejoin="round"/></svg>Stabileo</span>
+  <span id="title"></span><span id="status"></span>
+  <button id="open" hidden></button><button id="full" aria-label="Full screen">⤢</button>
+</header>
+<div id="controls">
+  <select id="scope" hidden></select>
+  <button data-show="model" class="on"></button><button data-show="deformed"></button><button data-show="axial"></button><button data-show="moment"></button><button data-show="loads"></button>
+  <select id="modeSel" hidden></select>
+  <label id="anim" hidden><input type="checkbox" id="animate"><span id="animLabel"></span></label>
+  <label><span id="scaleLabel"></span><input type="range" id="scale" min="0.2" max="5" step="0.1" value="1"></label>
+</div>
+<main><div id="scene"></div><div id="chart" hidden></div><div id="legend"></div><div id="info" hidden></div></main>
+</div>
+<script>/*VIEWER*/</script>
+</body></html>

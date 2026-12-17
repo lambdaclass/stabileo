@@ -1,0 +1,289 @@
+/**
+ * Why the numbers can be believed: checking numbers anyone reported against the model, and the
+ * reproducibility bundle, which runs again anywhere and says whether every bit matches.
+ */
+import { modelStore } from '../store/model.svelte';
+import { resultsStore } from '../store/results.svelte';
+import { uiStore } from '../store/ui.svelte';
+import type { ModelSnapshot } from '../store/history.svelte';
+import { buildIdentity } from '../provenance/build-identity';
+import { sha256Hex } from '../provenance/sha256';
+import { computeDiagram3D, type Diagram3DKind } from '../engine/diagrams-3d';
+import type { AnalysisResults3D } from '../engine/types-3d';
+import { resultsFor, resultsSummary, verificationOf, type Verification } from './results';
+import { ToolRefusal, type StoredModel } from './workspace';
+import { built } from './answers';
+import { scopeName, scopeOf, type Scope } from './scope';
+import { runBuckling, runModal } from './tools-analysis';
+import { readInRoot, writeInRoot } from './files';
+import { MODEL_ARG, SERVER_VERSION, type McpTool } from './tool';
+
+type Claim = {
+  quantity: 'reaction' | 'reactions_sum' | 'displacement' | 'member_force' | 'frequency' | 'buckling_factor';
+  node?: number; member?: number; component?: string; at?: 'absmax' | 'max' | 'min' | 'start' | 'end';
+  case?: number | string; combination?: number | string; mode?: number; direction?: 'x' | 'y' | 'z';
+  value: number; tolerance_pct?: number;
+};
+
+const FORCE_KIND: Record<string, Diagram3DKind> = { N: 'axial', Vy: 'shearY', Vz: 'shearZ', T: 'torsion', My: 'momentY', Mz: 'momentZ' };
+const END: Record<string, [string, string]> = { N: ['nStart', 'nEnd'], Vy: ['vyStart', 'vyEnd'], Vz: ['vzStart', 'vzEnd'], T: ['mxStart', 'mxEnd'], My: ['myStart', 'myEnd'], Mz: ['mzStart', 'mzEnd'] };
+const REACTION = ['fx', 'fy', 'fz', 'mx', 'my', 'mz'];
+const DISPLACEMENT = ['ux', 'uy', 'uz', 'rx', 'ry', 'rz', 'total'];
+
+interface Value {
+  value: number;
+  unit: string;
+  where: string;
+  /** The size of this kind of quantity in the same result: the floor of the tolerance, so a value near zero is judged against the result, not against itself. */
+  scale: number;
+  scope?: Scope;
+  verification: Verification | Record<string, unknown>;
+}
+
+function staticResult(c: Claim, m: StoredModel): { r: AnalysisResults3D; scope: Scope } {
+  const scope = scopeOf(c as Record<string, unknown>, m.selfWeight);
+  const r = resultsFor(scope);
+  if (!r) throw new ToolRefusal(`${scopeName(scope)} has no result: it carries no load.`);
+  return { r, scope };
+}
+
+const maxAbs = (xs: number[]) => xs.reduce((a, v) => Math.max(a, Math.abs(v)), 0);
+
+async function stabileoValue(c: Claim, m: StoredModel): Promise<Value> {
+  switch (c.quantity) {
+    case 'reaction': {
+      const { r, scope } = staticResult(c, m);
+      const k = (c.component ?? '').toLowerCase();
+      if (!REACTION.includes(k)) throw new ToolRefusal(`Give the reaction's component: one of ${REACTION.join(', ')}.`);
+      const x = r.reactions.find((y) => y.nodeId === c.node);
+      if (!x) throw new ToolRefusal(`Node ${c.node} has no reaction (is it supported?).`);
+      const v = (x as unknown as Record<string, number>)[k]!;
+      return { value: v, unit: k.startsWith('m') ? 'kN·m' : 'kN', where: `reaction ${k} at node ${c.node}`, scale: maxAbs(r.reactions.map((y) => (y as unknown as Record<string, number>)[k]!)), scope, verification: verificationOf(scope) };
+    }
+    case 'reactions_sum': {
+      const { r, scope } = staticResult(c, m);
+      const k = (c.component ?? '').toLowerCase();
+      if (!REACTION.includes(k)) throw new ToolRefusal(`Give the component summed: one of ${REACTION.join(', ')}.`);
+      const vals = r.reactions.map((x) => (x as unknown as Record<string, number>)[k]!);
+      return { value: vals.reduce((s, v) => s + v, 0), unit: k.startsWith('m') ? 'kN·m' : 'kN', where: `sum of reactions ${k}`, scale: vals.reduce((s, v) => s + Math.abs(v), 0), scope, verification: verificationOf(scope) };
+    }
+    case 'displacement': {
+      const { r, scope } = staticResult(c, m);
+      const k = (c.component ?? '').toLowerCase();
+      if (!DISPLACEMENT.includes(k)) throw new ToolRefusal(`Give the displacement's component: one of ${DISPLACEMENT.join(', ')}.`);
+      const d = r.displacements.find((y) => y.nodeId === c.node);
+      if (!d) throw new ToolRefusal(`Node ${c.node} is not in the model.`);
+      const of = (y: typeof d) => (k === 'total' ? Math.hypot(y.ux, y.uy, y.uz) : (y as unknown as Record<string, number>)[k]!);
+      return { value: of(d) * 1000, unit: k.startsWith('r') ? 'mrad' : 'mm', where: `${k} of node ${c.node}`, scale: maxAbs(r.displacements.map(of)) * 1000, scope, verification: verificationOf(scope) };
+    }
+    case 'member_force': {
+      const { r, scope } = staticResult(c, m);
+      const f = r.elementForces.find((y) => y.elementId === c.member);
+      if (!f) throw new ToolRefusal(`Member ${c.member} is not in the model.`);
+      const comp = c.component ?? '';
+      if (!FORCE_KIND[comp]) throw new ToolRefusal(`Give the component: one of N, Vy, Vz, T, My, Mz (case as written).`);
+      const at = c.at ?? 'absmax';
+      const unit = ['T', 'My', 'Mz'].includes(comp) ? 'kN·m' : 'kN';
+      const scale = maxAbs(r.elementForces.flatMap((y) => { const g = computeDiagram3D(y, FORCE_KIND[comp]!); return [g.maxValue, g.minValue]; }));
+      if (at === 'start' || at === 'end') return { value: (f as unknown as Record<string, number>)[END[comp]![at === 'start' ? 0 : 1]]!, unit, where: `${comp} at the ${at} of member ${c.member}`, scale, scope, verification: verificationOf(scope) };
+      const g = computeDiagram3D(f, FORCE_KIND[comp]!);
+      const v = at === 'max' ? g.maxValue : at === 'min' ? g.minValue : Math.abs(g.maxValue) >= Math.abs(g.minValue) ? g.maxValue : g.minValue;
+      return { value: v, unit, where: `${comp} of member ${c.member}, ${at} along it`, scale, scope, verification: verificationOf(scope) };
+    }
+    case 'frequency': {
+      const out = await runModal(m, 30);
+      const verification = out.data.verification;
+      if (c.mode) {
+        const g = (out.data.global_modes as Array<{ mode: number; frequency_hz: number }>).find((x) => x.mode === c.mode);
+        if (!g) throw new ToolRefusal(`Mode ${c.mode} is not among the first 30 global modes.`);
+        return { value: g.frequency_hz, unit: 'Hz', where: `mode ${c.mode} (dead loads as mass)`, scale: g.frequency_hz, verification };
+      }
+      if (!c.direction) throw new ToolRefusal('Give the mode number, or the direction of the first global mode (x, y or z).');
+      const first = out.data.first_global_mode[c.direction];
+      if (!first) throw new ToolRefusal(`No global mode in ${c.direction} among the modes computed.`);
+      return { value: first.frequency_hz, unit: 'Hz', where: `first global mode in ${c.direction} (mode ${first.mode}, dead loads as mass)`, scale: first.frequency_hz, verification };
+    }
+    case 'buckling_factor': {
+      if (c.case === undefined && c.combination === undefined) throw new ToolRefusal('A buckling factor belongs to a load case or combination: name it.');
+      const scope = scopeOf(c as Record<string, unknown>, m.selfWeight);
+      const n = Math.max(1, c.mode ?? 1);
+      const out = runBuckling(m, scope, n);
+      const v = out.data.load_factors[n - 1];
+      if (v === undefined) throw new ToolRefusal(`The engine found fewer than ${n} buckling modes.`);
+      return { value: v, unit: '', where: `buckling factor of mode ${n}`, scale: Math.abs(v), scope, verification: n === 1 ? out.data.verification : { status: 'not_computed', reason: 'the engine certifies the first buckling factor only' } };
+    }
+  }
+  throw new ToolRefusal(`Unknown quantity "${String(c.quantity)}".`);
+}
+
+const verify: McpTool = {
+  name: 'verify_result',
+  title: 'Check reported numbers',
+  description: 'Check numbers reported by anyone (another program, another AI, a hand calculation) against a model. Each claim names its load case or combination (asked for when the model has several). For each: Stabileo\'s value at full precision, the difference, whether it agrees within the tolerance (default 2 % of the value, never tighter than 2 % of the largest value of that kind in the same result), and that result\'s own verification status. "agrees" compares numbers; it does not certify them: a check is backed by the engine only when its verification is "certified". Quantities: reaction (node, component fx…mz), reactions_sum (component), displacement (node, component ux…rz or total, mm and mrad), member_force (member, component N, Vy, Vz, T, My, Mz, at absmax, max, min, start or end), frequency (Hz: mode n, or first global mode in a direction), buckling_factor (case or combination, mode). A value that matches with the opposite sign is told apart: programs differ in sign conventions.',
+  inputSchema: {
+    type: 'object',
+    properties: {
+      model: MODEL_ARG,
+      claims: {
+        type: 'array', minItems: 1, maxItems: 50,
+        items: {
+          type: 'object',
+          properties: {
+            quantity: { type: 'string', enum: ['reaction', 'reactions_sum', 'displacement', 'member_force', 'frequency', 'buckling_factor'] },
+            node: { type: 'integer' }, member: { type: 'integer' }, component: { type: 'string' }, at: { type: 'string', enum: ['absmax', 'max', 'min', 'start', 'end'] },
+            case: { type: ['integer', 'string'] }, combination: { type: ['integer', 'string'] }, mode: { type: 'integer' }, direction: { type: 'string', enum: ['x', 'y', 'z'] },
+            value: { type: 'number' }, tolerance_pct: { type: 'number', description: 'Default 2' },
+          },
+          required: ['quantity', 'value'],
+        },
+      },
+    },
+    required: ['claims'],
+  },
+  annotations: { readOnlyHint: true },
+  run: async (args, ws) => {
+    const m = ws.use(args.model);
+    const claims = (args.claims as Claim[] | undefined) ?? [];
+    if (!claims.length) throw new ToolRefusal('Give at least one claim to check.');
+    if (claims.length > 50) throw new ToolRefusal('At most 50 claims a call.');
+    if (claims.some((c) => ['reaction', 'reactions_sum', 'displacement', 'member_force'].includes(c.quantity))) await ws.solved(m);
+    const checks = [];
+    for (const c of claims) {
+      try {
+        if (typeof c.value !== 'number' || !Number.isFinite(c.value)) throw new ToolRefusal('The value claimed must be a number.');
+        const tol = c.tolerance_pct ?? 2;
+        if (!(tol >= 0 && tol <= 100)) throw new ToolRefusal('tolerance_pct is between 0 and 100.');
+        ws.use(m.id);
+        const s = await stabileoValue(c, m);
+        const allowed = Math.max(Math.abs(s.value), s.scale) * (tol / 100);
+        const diff = c.value - s.value;
+        const agrees = Math.abs(diff) <= allowed;
+        const flipped = !agrees && Math.abs(c.value + s.value) <= allowed && Math.abs(s.value) > allowed;
+        checks.push({
+          claim: c, stabileo: s.value, unit: s.unit, quantity: s.where, ...(s.scope ? { result_of: scopeName(s.scope) } : {}),
+          difference: diff, difference_pct: s.value !== 0 ? (diff / Math.abs(s.value)) * 100 : null, allowed_difference: allowed, agrees,
+          ...(flipped ? { agrees_with_opposite_sign: true } : {}), verification: s.verification,
+        });
+      } catch (e) {
+        checks.push({ claim: c, error: e instanceof Error ? e.message : String(e) });
+      }
+    }
+    const done = checks.filter((x): x is Extract<typeof x, { agrees: boolean }> => 'agrees' in x);
+    return {
+      data: {
+        model: m.id, revision: m.revision, agree: done.filter((x) => x.agrees).length, disagree: done.filter((x) => !x.agrees).length, failed: checks.length - done.length,
+        checks,
+        every_checked_result_certified: done.length === 0 ? null : done.every((x) => (x.verification as { status?: string }).status === 'certified'),
+        reading: 'agrees says two numbers match within the tolerance. Whether Stabileo\'s number is backed by a proven error bound is each check\'s verification.',
+      },
+    };
+  },
+};
+
+/** The static results, every number exactly, in a fixed order: what the digest is taken of. */
+function canonicalResults(): string {
+  const pack = (r: AnalysisResults3D) => ({
+    d: [...r.displacements].sort((a, b) => a.nodeId - b.nodeId).map((x) => [x.nodeId, x.ux, x.uy, x.uz, x.rx, x.ry, x.rz]),
+    r: [...r.reactions].sort((a, b) => a.nodeId - b.nodeId).map((x) => [x.nodeId, x.fx, x.fy, x.fz, x.mx, x.my, x.mz]),
+    f: [...r.elementForces].sort((a, b) => a.elementId - b.elementId).map((x) => [x.elementId, x.nStart, x.nEnd, x.vyStart, x.vyEnd, x.vzStart, x.vzEnd, x.mxStart, x.mxEnd, x.myStart, x.myEnd, x.mzStart, x.mzEnd]),
+  });
+  const cases = [...resultsStore.perCase3D].sort((a, b) => a[0] - b[0]).map(([id, r]) => [id, pack(r as AnalysisResults3D)]);
+  const combos = [...resultsStore.perCombo3D].sort((a, b) => a[0] - b[0]).map(([id, r]) => [id, pack(r as AnalysisResults3D)]);
+  return JSON.stringify({ cases, combos });
+}
+
+const digest = (s: string) => sha256Hex(new TextEncoder().encode(s));
+
+export const BUNDLE_FORMAT = 'stabileo-bundle/2';
+
+interface Bundle {
+  format: typeof BUNDLE_FORMAT;
+  created: string;
+  stabileo_mcp: string;
+  engine: ReturnType<typeof buildIdentity>;
+  units: Record<string, string>;
+  model: { name: string; revision: number; snapshot: ModelSnapshot; sha256: string };
+  analysis: { kind: string; self_weight: boolean; axis_convention: string; load_cases: unknown[]; combinations: unknown[] };
+  results: { sha256: string; summary: ReturnType<typeof resultsSummary> };
+  bundle_sha256: string;
+}
+
+const UNITS = { length: 'm', force: 'kN', moment: 'kN·m', stress: 'MPa', density: 'kN/m³', displacement_in_summary: 'mm' };
+
+/** The digest of everything in the bundle but the digest itself: a byte changed anywhere shows. */
+const bundleDigest = (b: Omit<Bundle, 'bundle_sha256'> & { bundle_sha256?: string }) => {
+  const { bundle_sha256: _, ...rest } = b;
+  return digest(JSON.stringify(rest));
+};
+
+const exportBundle: McpTool = {
+  name: 'export_bundle',
+  title: 'Reproducibility bundle',
+  description: 'A reproducibility bundle of a model, written as a .json file in the server\'s folder: the model exactly (with its SHA-256), the analysis settings, load cases and combinations, units, the engine build and server version that solved it, a summary of the static results with each one\'s verification, the SHA-256 of every static result, and a digest of the whole bundle. replay_bundle runs it again and says whether every bit matches. An existing file is not replaced unless overwrite is true.',
+  inputSchema: { type: 'object', properties: { model: MODEL_ARG, file: { type: 'string', description: 'File name ending in .json, in the server\'s folder' }, overwrite: { type: 'boolean' } }, required: ['file'] },
+  run: async (args, ws) => {
+    const m = ws.use(args.model);
+    await ws.solved(m);
+    const snapshot = JSON.parse(JSON.stringify(m.snapshot)) as ModelSnapshot;
+    const body: Omit<Bundle, 'bundle_sha256'> = {
+      format: BUNDLE_FORMAT, created: new Date().toISOString(), stabileo_mcp: SERVER_VERSION, engine: buildIdentity(), units: UNITS,
+      model: { name: m.name, revision: m.revision, snapshot, sha256: digest(JSON.stringify(snapshot)) },
+      analysis: { kind: 'linear static, every case and combination (the app\'s Solve, Basic 3D)', self_weight: m.selfWeight, axis_convention: uiStore.axisConvention3D, load_cases: modelStore.model.loadCases.map((c) => ({ id: c.id, name: c.name, type: c.type })), combinations: modelStore.combinations.map((c) => ({ id: c.id, name: c.name, factors: c.factors })) },
+      results: { sha256: digest(canonicalResults()), summary: resultsSummary() },
+    };
+    const bundle: Bundle = { ...body, bundle_sha256: bundleDigest(body) };
+    const saved = await writeInRoot(args.file, ['.json'], JSON.stringify(bundle), args.overwrite);
+    return { data: { model: m.id, revision: m.revision, saved: saved.saved, bytes: saved.bytes, results_sha256: bundle.results.sha256, model_sha256: bundle.model.sha256, bundle_sha256: bundle.bundle_sha256 } };
+  },
+};
+
+/** The bundle read and checked whole before anything of it is used. */
+function checkedBundle(text: string): Bundle {
+  let b: Bundle;
+  try { b = JSON.parse(text) as Bundle; } catch { throw new ToolRefusal('The file is not valid JSON: it is not a Stabileo bundle, or it is damaged.'); }
+  if (!b || typeof b !== 'object' || b.format !== BUNDLE_FORMAT) throw new ToolRefusal(`That is not a Stabileo bundle (format ${BUNDLE_FORMAT}).`);
+  if (!b.model || typeof b.model.snapshot !== 'object' || typeof b.model.sha256 !== 'string' || !b.results || typeof b.results.sha256 !== 'string' || typeof b.bundle_sha256 !== 'string' || !b.analysis) {
+    throw new ToolRefusal('The bundle is incomplete: a part it must carry is missing.');
+  }
+  if (bundleDigest(b) !== b.bundle_sha256) throw new ToolRefusal('The bundle was changed after it was made: its digest does not match its content. Nothing was restored.');
+  if (digest(JSON.stringify(b.model.snapshot)) !== b.model.sha256) throw new ToolRefusal('The model in the bundle does not match its SHA-256. Nothing was restored.');
+  return b;
+}
+
+const replayBundle: McpTool = {
+  name: 'replay_bundle',
+  title: 'Replay a bundle',
+  description: 'Run a reproducibility bundle again (from export_bundle, here or on another machine), from a .json file in the server\'s folder. The bundle\'s digest and the model\'s SHA-256 are checked before anything is restored, and a bundle changed after it was made is refused. Then the model is rebuilt exactly as a new model of the session, solved with the same settings, and the answer says whether the results are bit for bit the same, whether the engine build is the same, and if they differ, how far apart each case and combination is.',
+  inputSchema: { type: 'object', properties: { file: { type: 'string', description: 'File name ending in .json, in the server\'s folder' } }, required: ['file'] },
+  ui: true,
+  run: async (args, ws) => {
+    const { bytes, shown } = await readInRoot(args.file, ['.json']);
+    const b = checkedBundle(new TextDecoder().decode(bytes));
+    const m = ws.create(`${b.model.name} (replay)`, { tool: 'replay_bundle', args: { file: shown } }, () => modelStore.restore(JSON.parse(JSON.stringify(b.model.snapshot))));
+    m.selfWeight = b.analysis.self_weight === true;
+    await ws.solved(m);
+    const now = digest(canonicalResults());
+    const engine = buildIdentity();
+    const summary = resultsSummary();
+    const differences: Array<Record<string, unknown>> = [];
+    if (now !== b.results.sha256) {
+      for (const kind of ['cases', 'combinations'] as const) {
+        for (const c of summary[kind]) {
+          const was = b.results.summary[kind].find((x) => x.id === c.id);
+          if (!was) { differences.push({ [kind === 'cases' ? 'case' : 'combination']: c.name, note: 'not in the bundle' }); continue; }
+          differences.push({ [kind === 'cases' ? 'case' : 'combination']: c.name, largest_displacement_mm: [was.largest_displacement?.total_mm ?? null, c.largest_displacement?.total_mm ?? null], reactions_fz_kN: [was.reactions_sum_kN.fz, c.reactions_sum_kN.fz] });
+        }
+      }
+    }
+    return built(m, {
+      from: shown, integrity: 'bundle digest and model SHA-256 checked',
+      identical: now === b.results.sha256, results_sha256: { bundle: b.results.sha256, now },
+      same_engine_build: engine.wasmHash === b.engine?.wasmHash, engine: { bundle: b.engine?.engineVersion ?? null, now: engine.engineVersion }, server: { bundle: b.stabileo_mcp, now: SERVER_VERSION },
+      ...(differences.length ? { differences } : {}),
+    });
+  },
+};
+
+export function trustToolset(): McpTool[] {
+  return [verify, exportBundle, replayBundle];
+}

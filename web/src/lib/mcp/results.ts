@@ -1,0 +1,163 @@
+/**
+ * What the MCP tools answer with: the model and its results read from the stores as plain JSON,
+ * small enough for an assistant's context. Units SI: m, kN, kN·m, mm for displacements.
+ */
+import { modelStore } from '../store/model.svelte';
+import { resultsStore } from '../store/results.svelte';
+import { certificateStore } from '../store/certificate.svelte';
+import { computeDiagram3D, type Diagram3DKind } from '../engine/diagrams-3d';
+import { collectDiagnostics } from '../pro/diagnostics-list';
+import type { AnalysisResults3D } from '../engine/types-3d';
+import type { Scope } from './scope';
+
+const r3 = (v: number) => Math.round(v * 1000) / 1000;
+
+/** Steel and every other material the members are made of, by weight (kg) from their density. */
+export function memberWeightKg(): number {
+  let kg = 0;
+  for (const e of modelStore.elements.values()) {
+    const a = modelStore.nodes.get(e.nodeI), b = modelStore.nodes.get(e.nodeJ);
+    const sec = modelStore.sections.get(e.sectionId), mat = modelStore.materials.get(e.materialId);
+    if (!a || !b || !sec || !mat) continue;
+    kg += Math.hypot(b.x - a.x, b.y - a.y, (b.z ?? 0) - (a.z ?? 0)) * sec.a * ((mat.rho ?? 0) / 9.80665) * 1000;
+  }
+  return kg;
+}
+
+export function modelSummary() {
+  const elements = [...modelStore.elements.values()];
+  const used = { materials: new Set(elements.map((e) => e.materialId)), sections: new Set(elements.map((e) => e.sectionId)) };
+  const byType = new Map<string, number>();
+  for (const l of modelStore.loads) byType.set(l.type, (byType.get(l.type) ?? 0) + 1);
+  const xs = [...modelStore.nodes.values()];
+  const box = xs.length
+    ? (['x', 'y', 'z'] as const).map((k) => { let lo = Infinity, hi = -Infinity; for (const n of xs) { const v = n[k] ?? 0; if (v < lo) lo = v; if (v > hi) hi = v; } return [r3(lo), r3(hi)]; })
+    : null;
+  const perSection = new Map<number, number>();
+  for (const e of elements) perSection.set(e.sectionId, (perSection.get(e.sectionId) ?? 0) + 1);
+  return {
+    name: modelStore.model.name,
+    nodes: modelStore.nodes.size,
+    members: modelStore.elements.size,
+    supports: modelStore.supports.size,
+    extent_m: box ? { x: box[0], y: box[1], z: box[2] } : null,
+    materials: [...modelStore.materials.values()].filter((m) => used.materials.has(m.id)).map((m) => ({ id: m.id, name: m.name, E_MPa: m.e, density_kN_m3: m.rho, fy_MPa: m.fy })),
+    sections: [...modelStore.sections.values()].filter((s) => used.sections.has(s.id)).map((s) => ({ id: s.id, name: s.name, members: perSection.get(s.id) ?? 0 })),
+    load_cases: modelStore.model.loadCases.map((c) => ({
+      id: c.id, name: c.name, type: c.type,
+      loads: modelStore.loads.filter((l) => ((l.data as { caseId?: number }).caseId ?? 1) === c.id).length,
+    })),
+    combinations: modelStore.combinations.map((c) => ({ id: c.id, name: c.name, factors: c.factors.map((f) => ({ case: f.caseId, factor: f.factor })) })),
+    loads_by_type: Object.fromEntries(byType),
+    weight_kg: Math.round(memberWeightKg()),
+  };
+}
+
+type AnyScope = Scope | { kind: 'single' };
+
+function maxBy<T>(items: readonly T[], value: (t: T) => number): { item: T; value: number } | null {
+  let best: { item: T; value: number } | null = null;
+  for (const item of items) {
+    const v = value(item);
+    if (Number.isFinite(v) && (!best || Math.abs(v) > Math.abs(best.value))) best = { item, value: v };
+  }
+  return best;
+}
+
+export const KINDS: Array<[Diagram3DKind, string]> = [['axial', 'N_kN'], ['shearY', 'Vy_kN'], ['shearZ', 'Vz_kN'], ['torsion', 'T_kNm'], ['momentY', 'My_kNm'], ['momentZ', 'Mz_kNm']];
+
+/** A member's extreme internal forces along its length, not only at its ends. */
+export function memberExtremes(ef: AnalysisResults3D['elementForces'][number]) {
+  const out: Record<string, { max: number; min: number }> = {};
+  for (const [kind, key] of KINDS) {
+    const d = computeDiagram3D(ef, kind);
+    out[key] = { max: r3(d.maxValue), min: r3(d.minValue) };
+  }
+  return out;
+}
+
+/**
+ * The engine's certificate of one result, as it stands. "certified" only with a bound the engine
+ * proved for that very result; anything else says it is not, and why when the engine said.
+ */
+export interface Verification {
+  status: 'certified' | 'not_certified' | 'pending' | 'not_computed';
+  displacement_bound_m?: number;
+  relative_bound?: number | null;
+  reason?: string;
+}
+
+export function verificationOf(scope: AnyScope): Verification {
+  const sameAsSingle = scope.kind === 'case' && !!resultsStore.results3D && resultsStore.perCase3D.get(scope.id) === resultsStore.results3D;
+  const c = certificateStore.forScope(true, sameAsSingle ? { kind: 'single' } : scope);
+  if (c.status === 'done') {
+    return c.certificate.status === 'certified'
+      ? { status: 'certified', displacement_bound_m: c.certificate.absBound, relative_bound: c.certificate.relBound }
+      : { status: 'not_certified', reason: c.certificate.reason };
+  }
+  if (c.status === 'pending') return { status: 'pending', reason: 'the engine was still computing the certificate when the answer was given' };
+  return { status: 'not_computed', reason: scope.kind === 'case' && modelStore.combinations.length === 0
+    ? 'with more than one loaded case and no combinations the engine certifies nothing; add combinations (set_combinations) and solve again to have them certified'
+    : 'the engine computed no certificate for this result' };
+}
+
+function summaryOf(r: AnalysisResults3D, scope: AnyScope) {
+  const disp = maxBy(r.displacements, (d) => Math.hypot(d.ux, d.uy, d.uz));
+  const uz = maxBy(r.displacements, (d) => d.uz);
+  const reactions = r.reactions.reduce((s, x) => ({ fx: s.fx + x.fx, fy: s.fy + x.fy, fz: s.fz + x.fz }), { fx: 0, fy: 0, fz: 0 });
+  const governing: Record<string, { member: number; value: number }> = {};
+  for (const [kind, key] of KINDS) {
+    let best: { member: number; value: number } | null = null;
+    for (const ef of r.elementForces) {
+      const d = computeDiagram3D(ef, kind);
+      for (const v of [d.maxValue, d.minValue]) if (!best || Math.abs(v) > Math.abs(best.value)) best = { member: ef.elementId, value: r3(v) };
+    }
+    if (best && best.value !== 0) governing[key] = best;
+  }
+  const nl = r.nonlinear;
+  return {
+    largest_displacement: disp ? { node: disp.item.nodeId, total_mm: r3(disp.value * 1000), ux_mm: r3(disp.item.ux * 1000), uy_mm: r3(disp.item.uy * 1000), uz_mm: r3(disp.item.uz * 1000) } : null,
+    largest_vertical_mm: uz ? { node: uz.item.nodeId, uz_mm: r3(uz.value * 1000) } : null,
+    reactions_sum_kN: { fx: r3(reactions.fx), fy: r3(reactions.fy), fz: r3(reactions.fz) },
+    governing_forces: governing,
+    ...(nl ? { nonlinear: { converged: nl.converged, iterations: nl.iterations, ...(nl.slack?.length ? { slack_members: nl.slack.slice(0, 40) } : {}), ...(nl.lifted?.length ? { lifted_supports: nl.lifted.slice(0, 40) } : {}) } } : {}),
+    verification: verificationOf(scope),
+  };
+}
+
+/** What a finished solve found wrong or worth knowing, as the app's Diagnostics lists it: errors and warnings first. */
+export function findings(limit = 15) {
+  const all = collectDiagnostics(true);
+  const rank = { error: 0, warning: 1, info: 2 } as Record<string, number>;
+  const sorted = [...all].sort((a, b) => (rank[a.severity] ?? 3) - (rank[b.severity] ?? 3));
+  return {
+    errors: all.filter((d) => d.severity === 'error').length,
+    warnings: all.filter((d) => d.severity === 'warning').length,
+    shown: sorted.slice(0, limit).map((d) => ({
+      severity: d.severity, code: d.code, message: d.message,
+      ...(d.elementIds?.length ? { members: d.elementIds.slice(0, 20) } : {}), ...(d.nodeIds?.length ? { nodes: d.nodeIds.slice(0, 20) } : {}),
+    })),
+    total: all.length,
+  };
+}
+
+/** Every case and combination solved, each summarised with its certificate. */
+export function resultsSummary() {
+  const name = (id: number) => modelStore.model.loadCases.find((c) => c.id === id)?.name ?? `case ${id}`;
+  const combo = (id: number) => modelStore.combinations.find((c) => c.id === id)?.name ?? `combination ${id}`;
+  return {
+    cases: [...resultsStore.perCase3D].map(([id, r]) => ({ id, name: name(id), ...summaryOf(r as AnalysisResults3D, { kind: 'case', id }) })),
+    combinations: [...resultsStore.perCombo3D].map(([id, r]) => ({ id, name: combo(id), ...summaryOf(r as AnalysisResults3D, { kind: 'combo', id }) })),
+  };
+}
+
+export function resultsFor(scope: Scope): AnalysisResults3D | null {
+  return ((scope.kind === 'case' ? resultsStore.perCase3D : resultsStore.perCombo3D).get(scope.id) as AnalysisResults3D | undefined) ?? null;
+}
+
+/** Waits until the certificates of the published results are computed, or the time is up. */
+export async function settledCertificates(timeoutMs = 60_000): Promise<void> {
+  const until = Date.now() + timeoutMs;
+  await new Promise((r) => setTimeout(r, 300));
+  while (certificateStore.computing && Date.now() < until) await new Promise((r) => setTimeout(r, 100));
+}
