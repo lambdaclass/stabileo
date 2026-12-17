@@ -70,7 +70,7 @@ export function sheetDeflections(ids: Iterable<number>): Map<number, MemberDefle
   return out;
 }
 
-const read = (v: number, w: number, d: DeflectionDirection) => (d === 'localY' ? Math.abs(v) : d === 'localZ' ? Math.abs(w) : Math.hypot(v, w));
+export const readDeflection = (v: number, w: number, d: DeflectionDirection) => (d === 'localY' ? Math.abs(v) : d === 'localZ' ? Math.abs(w) : Math.hypot(v, w));
 
 /**
  * How a member would do in deflection with `section`: its ratio scaled by the inertias, not
@@ -80,7 +80,7 @@ export function deflectionTrial(d: MemberDeflection | undefined, section: Pick<S
   if (!d) return null;
   if (!d.basis) return { ratio: 0, verdict: 'incomplete' };
   const b = d.basis;
-  const now = read(b.v, b.w, b.direction);
-  const ratio = now > 0 && section.iy && section.iz ? b.ratio * read(b.v * (b.iz / section.iz), b.w * (b.iy / section.iy), b.direction) / now : b.ratio;
+  const now = readDeflection(b.v, b.w, b.direction);
+  const ratio = now > 0 && section.iy && section.iz ? b.ratio * readDeflection(b.v * (b.iz / section.iz), b.w * (b.iy / section.iy), b.direction) / now : b.ratio;
   return { ratio, verdict: ratio > 1 ? 'fail' : 'ok' };
 }

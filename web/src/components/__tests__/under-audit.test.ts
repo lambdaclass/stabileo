@@ -1,8 +1,11 @@
 import { readFileSync } from 'node:fs';
-import { expect, it } from 'vitest';
+import { afterEach, expect, it } from 'vitest';
 import { render } from 'svelte/server';
+import { auditNotice } from '../../lib/provenance/audit-notice.svelte';
 import OutdatedNotice from '../pro/design/OutdatedNotice.svelte';
 import RebarWorkspaceHeader from '../pro/design/RebarWorkspaceHeader.svelte';
+
+afterEach(() => auditNotice.reopen());
 
 const registry = import.meta.glob('../../lib/provenance/under-audit.ts');
 async function audit() {
@@ -12,7 +15,7 @@ async function audit() {
 }
 const source = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
-it('known wrong result: #2199 every audited result has the permanent linked notice', async () => {
+it('known wrong result: #2199 every audited result has the linked notice, folded until it is opened', async () => {
   const { AUDIT_FEATURES, UNDER_AUDIT_URL } = await audit();
   for (const [feature, covered] of Object.entries(AUDIT_FEATURES)) {
     const html = render(OutdatedNotice, { props: { audit: [feature] } as never }).body;
@@ -20,10 +23,13 @@ it('known wrong result: #2199 every audited result has the permanent linked noti
     if (covered) {
       expect(html).toContain('Under audit: an internal review found errors in automatic load generation and concrete design, and fixes are still in progress. Check these results independently before using them in a design.');
       expect(html).toContain(`href="${UNDER_AUDIT_URL}"`);
-      expect(html).not.toMatch(/<button|<details|dismiss|aria-expanded/);
+      expect(html).toMatch(/<details[^>]*><summary/);
+      expect(html).not.toMatch(/<details[^>]*\bopen\b/);
     }
   }
   expect(render(OutdatedNotice, { props: { audit: [] } as never }).body).not.toContain('under-audit-notice');
+  auditNotice.close();
+  expect(render(OutdatedNotice, { props: { audit: ['wind'] } as never }).body, 'closed here, closed in every panel').not.toContain('under-audit-notice');
 });
 
 it('known wrong result: #2199 generated loads retain notice eligibility after applying and reopening', async () => {

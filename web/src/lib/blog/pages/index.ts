@@ -18,7 +18,7 @@ export type { StandingPage };
 
 export const STANDING_PAGES: StandingPage[] = [cirsocPage, reliabilityPage, sap2000AlternativePage, etabsAlternativePage, staadProAlternativePage, coveragePage, changelogPage, termsPage, privacyPage, usageDataPage];
 
-addTranslations(STANDING_PAGES, (p) => `page-${p.path.slice(1)}`, import.meta.glob('../translations/*/page-*.ts', { eager: true, import: 'default' }));
+addTranslations(STANDING_PAGES, (p) => `page-${p.path.slice(1)}`);
 
 export function findStandingPage(path: string): StandingPage | undefined {
   const p = path.replace(/\/$/, '');

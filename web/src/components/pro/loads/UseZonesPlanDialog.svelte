@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Hint from '../Hint.svelte';
+  import InfoTip from '../../InfoTip.svelte';
   /**
    * The zones' live loads as a plan (`model/use-zones.ts planZoneLoads`): what is added, changed
    * and removed, and the zones left unresolved, before anything is written. Manual loads are not
@@ -26,9 +26,8 @@
 
 <div class="zp-overlay" onclick={onclose} role="presentation">
   <div class="zp" onclick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" tabindex="-1" aria-label={t('useZones.planTitle')} data-testid="use-zones-plan-dialog">
-    <h3>{t('useZones.planTitle')}</h3>
+    <h3>{t('useZones.planTitle')}<InfoTip text={t('useZones.planHint')} /></h3>
     {#if plan}
-      <Hint text={t('useZones.planHint')} />
       {#if plan.add.length}<h4>{tp('useZones.planAdd', { n: plan.add.length })}</h4><ul>{#each plan.add as a (`${a.zoneId}|${a.role}`)}<li>{a.zone} · {t(`useZones.role.${a.role}`)}: {fmtQ(a.q, 'areaLoad')} {unitQ('areaLoad')} · {caseName(a.caseId)} · {dist(a.distribution)}</li>{/each}</ul>{/if}
       {#if plan.change.length}<h4>{tp('useZones.planChange', { n: plan.change.length })}</h4><ul>{#each plan.change as c (`${c.zoneId}|${c.role}`)}<li>{c.zone} · {t(`useZones.role.${c.role}`)}: {fmtQ(c.from.q, 'areaLoad')} → {fmtQ(c.q, 'areaLoad')} {unitQ('areaLoad')}{c.from.distribution !== c.distribution ? ` · ${dist(c.distribution)}` : ''}</li>{/each}</ul>{/if}
       {#if plan.remove.length}<h4>{tp('useZones.planRemove', { n: plan.remove.length })}</h4><ul>{#each plan.remove as r (r.defId)}<li>{r.zone}</li>{/each}</ul>{/if}

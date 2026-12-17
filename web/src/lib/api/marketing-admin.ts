@@ -19,6 +19,13 @@ export interface MarketingSettings {
   meta_capi_test_event_code: string | null;
   meta_ads_account_id?: string | null;
   meta_ads_access_token?: boolean;
+  tiktok_pixel_id?: string | null;
+  tiktok_events_access_token?: boolean;
+  tiktok_test_event_code?: string | null;
+  x_pixel_id?: string | null;
+  x_conversions_access_token?: boolean;
+  x_sign_up_event_id?: string | null;
+  x_first_save_event_id?: string | null;
   meta_ad_spend_sync?: SpendSync | null;
 }
 
@@ -87,15 +94,28 @@ export type LifecycleCategory = 'new' | 'active' | 'occasional' | 'dormant' | 'n
 export const LIFECYCLE_CATEGORIES: LifecycleCategory[] = ['new', 'active', 'occasional', 'dormant', 'never_returned', 'untracked'];
 export type ActiveRequirement = 'first_analysis' | 'first_save' | 'first_export';
 
-/** Who counts as active: on at least `min_days` of the last `window` days, having reached `require`. */
+/**
+ * Who counts as active: on at least `min_days` of the last `window` days; or, with `weeks`, on
+ * `min_days` days a week in `min_weeks` of the last `weeks` weeks. Either, having reached `require`.
+ */
 export interface ActiveDefinitionParams {
   min_days: number;
-  window: number;
+  window?: number;
+  weeks?: number;
+  min_weeks?: number;
   require?: ActiveRequirement;
 }
 
+export interface SavedActiveDefinition {
+  min_days: number;
+  window: number;
+  weeks: number | null;
+  min_weeks: number | null;
+  require: ActiveRequirement | null;
+}
+
 export interface Lifecycle {
-  definition: { min_days: number; window: number; require: ActiveRequirement | null };
+  definition: SavedActiveDefinition;
   period: { from: string; to: string };
   accounts: number;
   daily: { date: string; signups: number; active: number }[];
@@ -115,7 +135,14 @@ export const marketingAdminApi = {
   async acquisition(period: PeriodQuery): Promise<Acquisition> {
     return (await request<{ data: Acquisition }>('GET', `${BASE}/acquisition${query(period)}`, { auth: true })).data;
   },
-  async lifecycle(period: PeriodQuery, definition: ActiveDefinitionParams, institution?: string | null): Promise<Lifecycle> {
+  async activeDefinition(): Promise<SavedActiveDefinition> {
+    return (await request<{ data: SavedActiveDefinition }>('GET', `${BASE}/active-definition`, { auth: true })).data;
+  },
+  async saveActiveDefinition(definition: ActiveDefinitionParams): Promise<SavedActiveDefinition> {
+    return (await request<{ data: SavedActiveDefinition }>('PUT', `${BASE}/active-definition`, { body: definition, auth: true })).data;
+  },
+  /** With no definition the server uses the panel's. */
+  async lifecycle(period: PeriodQuery, definition: Partial<ActiveDefinitionParams> = {}, institution?: string | null): Promise<Lifecycle> {
     const params = { ...period, ...definition, ...(institution ? { institution } : {}) };
     return (await request<{ data: Lifecycle }>('GET', `${BASE}/lifecycle${query(params)}`, { auth: true })).data;
   },

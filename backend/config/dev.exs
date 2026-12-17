@@ -79,4 +79,11 @@ config :stabileo_marketing,
   meta_pixel_id: System.get_env("META_PIXEL_ID"),
   meta_capi_access_token: System.get_env("META_CAPI_ACCESS_TOKEN"),
   meta_capi_test_event_code: System.get_env("META_CAPI_TEST_EVENT_CODE"),
-  gtm_container_id: System.get_env("GTM_CONTAINER_ID")
+  gtm_container_id: System.get_env("GTM_CONTAINER_ID"),
+  tiktok_pixel_id: System.get_env("TIKTOK_PIXEL_ID"),
+  tiktok_events_access_token: System.get_env("TIKTOK_EVENTS_ACCESS_TOKEN"),
+  tiktok_test_event_code: System.get_env("TIKTOK_TEST_EVENT_CODE"),
+  x_pixel_id: System.get_env("X_PIXEL_ID"),
+  x_conversions_access_token: System.get_env("X_CONVERSIONS_ACCESS_TOKEN"),
+  x_sign_up_event_id: System.get_env("X_SIGN_UP_EVENT_ID"),
+  x_first_save_event_id: System.get_env("X_FIRST_SAVE_EVENT_ID")

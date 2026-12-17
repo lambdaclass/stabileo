@@ -1,4 +1,5 @@
 import { withA360 } from './a360';
+import c303Pl from './c303-pl';
 import type { Translations } from '../../types';
 
 const steelPl: Translations = {
@@ -1779,6 +1780,7 @@ const steelPl: Translations = {
   "c301.slenderness.tension": "  kL/r = {KLr} ≤ {limit} (D.1, rozciąganie)",
   "c301.slenderness.noDynamic": "  Brak oddziaływań dynamicznych innych niż wiatr: granice 200 i 300. Podaj je na pręcie, aby obniżyć granice do 150 i 250.",
   "steel.results.check.slenderness": "Smukłość (D.1, E.2)",
+  ...c303Pl,
 };
 
 export default withA360(steelPl, 'pl');

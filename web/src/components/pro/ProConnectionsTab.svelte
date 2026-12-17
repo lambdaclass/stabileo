@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../InfoTip.svelte';
   import JointTypologyPanel from './connections/JointTypologyPanel.svelte';
   import JointsOverview from './connections/JointsOverview.svelte';
   import VariableSectionNotice from './design/VariableSectionNotice.svelte';
@@ -508,10 +509,11 @@
       : t('conn.sec.joints.blocked')}
     badge={joints.length}
     testid="conn-sec-joints"
+    hint={t('conn.joints.what')}
+    hintTestid="conn-joints-what"
     badgeTestid="conn-joint-count"
     bind:open={openJoints}
   >
-    <p class="conn-explain" data-testid="conn-joints-what">{t('conn.joints.what')}</p>
     <JointsOverview onselect={(id) => { selectedJointId = id; }} />
     <!--
       The filter says so. A list shorter than the model's joint count, with no explanation, is
@@ -1305,10 +1307,11 @@
     blockedBy={t('conn.sec.bolts.blocked')}
     badge={boltResult ? `${(boltResult.governingRatio * 100).toFixed(0)}%` : undefined}
     testid="conn-sec-bolts"
+    hint={selectedJoint ? t('conn.bolts.grades') : undefined}
+    hintTestid="conn-bolt-grades"
     bind:open={openBolts}
   >
     {#if selectedJoint}
-      <p class="conn-explain" data-testid="conn-bolt-grades">{t('conn.bolts.grades')}</p>
 
         <div class="conn-form-grid">
           <label>∅ (mm) <input type="number" class="conn-inp" bind:value={boltDia} min={6} max={36} step={2} /></label>
@@ -1336,7 +1339,7 @@
             <div class="conn-result-row"><span>{t('conn.bearing')}</span><span>φRn={fmtQ(boltResult.phiRnBearing, 'force')} {unitQ('force')} — {(boltResult.ratioBearing * 100).toFixed(0)}%</span></div>
             <div class="conn-result-row"><span>{t('conn.interaction')}</span><span>{(boltResult.ratioInteraction * 100).toFixed(0)}%</span></div>
             <div class="conn-result-governing">
-              {t('conn.governing')}: {(boltResult.governingRatio * 100).toFixed(0)}%
+              {t('conn.governing')}: {(boltResult.governingRatio * 100).toFixed(0)}%<InfoTip text={t('conn.bolts.resultsExplain')} testid="conn-bolt-explain" />
               <span class="conn-aux-state {auxTone(boltResult.status)}" data-aux-state={boltResult.status}>
                 {t(auxStateKey(boltResult.status))}
               </span>
@@ -1345,7 +1348,6 @@
           </div>
         {/if}
 
-      <p class="conn-explain" data-testid="conn-bolt-explain">{t('conn.bolts.resultsExplain')}</p>
       <!--
         Beside the result, not only in the gap list.
 
@@ -1391,10 +1393,11 @@
     blockedBy={t('conn.sec.welds.blocked')}
     badge={weldResult ? `${(weldResult.ratio * 100).toFixed(0)}%` : undefined}
     testid="conn-sec-welds"
+    hint={selectedJoint ? t('conn.welds.explain') : undefined}
+    hintTestid="conn-weld-explain"
     bind:open={openWelds}
   >
     {#if selectedJoint}
-      <p class="conn-explain" data-testid="conn-weld-explain">{t('conn.welds.explain')}</p>
 
         <div class="conn-form-grid">
           <label>a (mm) <input type="number" class="conn-inp" bind:value={weldLeg} min={3} max={25} /></label>

@@ -117,9 +117,10 @@ const FIGURES: Record<string, string[]> = {
 for (const { id } of TOOLS.filter(tool => tool.kind !== 'page')) test(`@smoke tools ${id} draws every result diagram at once, each with its title, unit and largest value, and no tabs`, async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto(`/en/tools/${id}/?e2e=1`);
-  const board = page.getByTestId('figures');
+  await expect(page.locator('#prerender')).toHaveCount(0, { timeout: 30000 });
+  const board = page.locator('#app').getByTestId('figures');
   await expect(board.locator('figure')).toHaveCount(FIGURES[id].length, { timeout: 30000 });
-  expect(await board.locator('figure').evaluateAll(els => els.map(el => el.getAttribute('data-testid')))).toEqual(FIGURES[id].map(key => `figure-${key}`));
+  await expect.poll(() => board.locator('figure').evaluateAll(els => els.map(el => el.getAttribute('data-testid'))), { timeout: 30000 }).toEqual(FIGURES[id].map(key => `figure-${key}`));
   await expect(page.locator('main [role=tablist], main [role=tab], main [role=tabpanel]')).toHaveCount(0);
   for (const key of FIGURES[id]) {
     const figure = page.getByTestId(`figure-${key}`);
