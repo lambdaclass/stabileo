@@ -576,6 +576,7 @@ it('known wrong result: #1927 — each course example leaves its matrix comparis
     "virtualWork": ["steps.common.compareExact", ["\\delta_{B}"]],
     "castigliano": ["steps.common.compareExact", ["X_{3} = R_{x,A}", "M_{CD}"]],
     "cuts": ["steps.common.compare", ["N_{\\mathrm{AB}}(0)", "M_{\\mathrm{DC}}(4)"]],
+    "galerkin": ["steps.common.compareExact", ["u_{x,B}", "R_{x,C}"]],
     "influenceLine": ["steps.common.compareExact", ["M_{max}", "M_{min}"]],
     "so-pdelta-phi": ["course.second-order.doc.compare.caption.phi", ["u_{B}", "M_{CD}"]],
     "so-pdelta-kg": ["course.second-order.doc.compare.caption.same", ["u_{B}", "M_{CD}"]],

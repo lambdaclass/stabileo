@@ -49,7 +49,7 @@ const body: PostBody = {
       caption: 'Die Verfahren in „Schritt für Schritt erklärt“, nach Gruppen, in der Reihenfolge des Katalogs.',
       head: ['Gruppe', 'Anzahl', 'Verfahren'],
       rows: [
-        ['Weggrößenverfahren', courseMethodCounts.stiffness, 'Matrixform, als Assistent'],
+        ['Weggrößenverfahren', courseMethodCounts.stiffness, 'Matrixform, als Assistent; Galerkin'],
         ['Kraftgrößenverfahren', courseMethodCounts.flexibility, 'Kraftgrößenverfahren, als Assistent'],
         ['Durchlaufträger', courseMethodCounts.continuous, 'Dreimomentengleichung (Clapeyron); Momentenausgleich (Cross)'],
         ['Rahmen', courseMethodCounts.frames, 'Kinematische Unbekannte; Momentenausgleich unverschieblich und verschieblich; Drehwinkelverfahren'],

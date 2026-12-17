@@ -131,7 +131,7 @@ const body: PostBody = {
         [
           "Metodo della rigidezza",
           courseMethodCounts.stiffness,
-          "Metodo matriciale, come procedura guidata"
+          "Metodo matriciale, come procedura guidata; Galerkin"
         ],
         [
           "Metodo delle forze",

@@ -131,7 +131,7 @@ const body: PostBody = {
         [
           "Phương pháp độ cứng",
           courseMethodCounts.stiffness,
-          "Phương pháp ma trận, dạng trình hướng dẫn"
+          "Phương pháp ma trận, dạng trình hướng dẫn; Galerkin"
         ],
         [
           "Phương pháp lực (độ mềm)",

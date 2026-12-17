@@ -49,7 +49,7 @@ const body: PostBody = {
       caption: '“Açıklamalı adım adım” yöntemleri, gruplara göre, katalog sırasıyla.',
       head: ['Grup', 'Sayı', 'Yöntemler'],
       rows: [
-        ['Rijitlik yöntemi', courseMethodCounts.stiffness, 'Matris yöntemi, sihirbaz olarak'],
+        ['Rijitlik yöntemi', courseMethodCounts.stiffness, 'Matris yöntemi, sihirbaz olarak; Galerkin'],
         ['Esneklik yöntemi', courseMethodCounts.flexibility, 'Kuvvet yöntemi, sihirbaz olarak'],
         ['Sürekli kirişler', courseMethodCounts.continuous, 'Üç moment (Clapeyron); Cross'],
         ['Çerçeveler', courseMethodCounts.frames, 'Kinematik bilinmeyenler; yanal ötelemesiz ve ötelemeli moment dağıtma; açı yöntemi'],
