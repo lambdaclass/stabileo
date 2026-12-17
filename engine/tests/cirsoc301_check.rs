@@ -782,7 +782,8 @@ fn tension_slenderness_limit_is_300_and_250_and_the_waivers_hold() {
     assert!(s.pass, "kL/r = 284,6");
     let dynamic = check_member(&tube(9.0, json!({"dynamicActions": true})), &axial(-1.0));
     assert!(!dynamic.slenderness.as_ref().unwrap().pass);
-    assert!(check_member(&tube(20.0, json!({"pretensioned": true})), &axial(-1.0)).slenderness.is_none());
+    // D.1 waives the limit only for cables and solid round bars: a tube declared pretensioned keeps it.
+    assert!(check_member(&tube(20.0, json!({"pretensioned": true})), &axial(-1.0)).slenderness.is_some());
     assert!(check_member(&tube(20.0, json!({"sizedByTension": true})), &axial(1.0)).slenderness.is_none());
     assert!(check_member(&tube(20.0, json!({"sizedByTension": true})), &axial(-1.0)).slenderness.is_some());
     assert!(check_member(&tube(20.0, json!({})), &Cirsoc301DesignForces { element_id: 0, nu: 0.0, mu_strong: 1.0, mu_weak: 0.0, vu: 0.0 })
@@ -1013,11 +1014,32 @@ fn rod(d_mm: f64, l: f64) -> Cirsoc301MemberData {
 }
 
 #[test]
-fn a_tie_has_no_tension_slenderness_limit_and_keeps_the_compression_one() {
-    // Ø16 over 9 m: L/r = 9000/4 = 2250, far past 300, and D.1 leaves a tie out.
+fn a_round_bar_in_tension_keeps_the_limit_of_d1_unless_it_is_declared_pretensioned() {
+    // CIRSOC 301-2018 D.1: kL/r ≤ 300 (250 under dynamic actions other than wind); the limit is waived
+    // for cables and solid round bars that carry a pretension keeping them in tension under service loads.
+    // Ø16 over 9 m: L/r = 9000/4 = 2250. Working in tension only is no pretension.
     let m = rod(16.0, 9.0);
-    assert_eq!(slenderness_limit(&m, false), None);
+    assert_eq!(slenderness_limit(&m, false), Some((300.0, "D.1")));
     assert_eq!(slenderness_limit(&m, true).map(|(l, _)| l), Some(200.0));
+    let t = check_member(&m, &axial(-1.0));
+    let s = t.slenderness.as_ref().expect("D.1 runs on a round bar with no pretension");
+    published(s.demand, 2250.0, 1e-9);
+    assert!(!s.pass);
+    let rod_with = |extra: serde_json::Value| {
+        let d: f64 = 0.016;
+        let (a, i) = (std::f64::consts::PI * d * d / 4.0, std::f64::consts::PI * d.powi(4) / 64.0);
+        let mut v = json!({ "shape": "rod", "A": a, "Iz": i, "Iy": i, "h": d, "b": d, "tw": d / 2.0, "tf": d / 2.0, "L": 9.0, "Lb": 9.0 });
+        for (k, x) in extra.as_object().unwrap() { v[k] = x.clone(); }
+        member(v)
+    };
+    let dynamic = rod_with(json!({ "dynamicActions": true }));
+    assert_eq!(slenderness_limit(&dynamic, false), Some((250.0, "D.1")));
+    let pre = rod_with(json!({ "pretensioned": true }));
+    assert_eq!(slenderness_limit(&pre, false), None);
+    assert!(check_member(&pre, &axial(-1.0)).slenderness.is_none());
+    // A pretension does not waive the compression limit: E.2 still reads it.
+    assert_eq!(slenderness_limit(&pre, true).map(|(l, _)| l), Some(200.0));
+    assert!(check_member(&pre, &axial(1.0)).slenderness.is_some());
 }
 
 #[test]
@@ -1030,8 +1052,23 @@ fn a_round_bar_yields_in_bending_on_its_plastic_modulus_up_to_one_and_a_half_tim
 }
 
 #[test]
-fn a_round_bar_takes_shear_on_half_its_area() {
+fn a_round_bar_under_aisc_360_22_yields_in_bending_up_to_one_point_six_times_the_elastic() {
+    // AISC 360-22 F11-1: Mn = Mp = Fy·Z ≤ 1,6·Fy·Sx for rounds. Ø20: 1,6·S = 1256,6 < Z = 1333,3, so
+    // Mn = 1,6·235·785,4 = 295 310 N·mm; φMn = 0,90·Mn = 0,2658 kN·m.
+    let d = 0.02;
+    let a = std::f64::consts::PI * d * d / 4.0;
+    let i = std::f64::consts::PI * d.powi(4) / 64.0;
+    let m = member(json!({ "shape": "rod", "A": a, "Iz": i, "Iy": i, "h": d, "b": d, "tw": d / 2.0, "tf": d / 2.0, "L": 2.0, "Lb": 2.0, "spec": "aisc360-22" }));
+    let o = check_flexure(&m, 0.1, true);
+    published(o.capacity, 0.9 * 1.6 * 235.0 * std::f64::consts::PI * 8000.0 / 32.0 / 1e6, 1e-9);
+    assert_eq!(o.clause, "F11");
+}
+
+#[test]
+fn a_round_bar_takes_shear_on_half_its_area_as_an_approximation_named_so() {
     // Ø20: Ag = 314,16 mm²; Vn = 0,6·235·157,08 = 22 148 N; φVn = 0,90·Vn = 19,93 kN.
     let o = check_shear(&rod(20.0, 2.0), 1.0);
     published(o.capacity, 0.9 * 0.6 * 235.0 * std::f64::consts::PI * 400.0 / 4.0 / 2.0 / 1000.0, 1e-9);
+    // Chapter G has no clause for a solid round bar: the check says it is an approximation, not G.5's.
+    assert_eq!(o.clause, "G (approx.)");
 }

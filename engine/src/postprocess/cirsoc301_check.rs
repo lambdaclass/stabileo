@@ -1460,9 +1460,10 @@ pub fn slenderness_limit(m: &Cirsoc301MemberData, compression: bool) -> Option<(
     if compression {
         (m.sized_by_tension != Some(true)).then_some((if dynamic { 150.0 } else { 200.0 }, "E.2"))
     } else {
-        // D.1 does not limit a tie («tensor»): a solid round bar in tension, or a pretensioned cable.
+        // D.1 waives the limit only for cables and solid round bars that are pretensioned so they
+        // stay in tension under the service loads; a round bar merely working in tension is limited.
         let rod = shape_of(m.shape.as_deref()) == Some(Shape::Rod);
-        (m.pretensioned != Some(true) && !rod).then_some((if dynamic { 250.0 } else { 300.0 }, "D.1"))
+        (!(rod && m.pretensioned == Some(true))).then_some((if dynamic { 250.0 } else { 300.0 }, "D.1"))
     }
 }
 
@@ -1477,6 +1478,10 @@ fn check_slenderness_t(m: &Cirsoc301MemberData, compression: bool, trace: bool) 
     st.push(if compression { "slenderness.compression" } else { "slenderness.tension" }, &[("KLr", n(klr, 1)), ("limit", n(limit, 0))]);
     if m.dynamic_actions.is_none() {
         st.push("slenderness.noDynamic", &[]);
+    }
+    if !compression && shape_of(m.shape.as_deref()) == Some(Shape::Rod) {
+        // Only a declared pretension waives D.1 for a round bar: say so, rather than assume it.
+        st.push("slenderness.rodPretension", &[]);
     }
     let ratio = klr / limit;
     finish_steps(&mut st, "KLr", klr, ratio);
@@ -2099,10 +2104,11 @@ fn solid_flexure<T: Real>(m: &Cirsoc301MemberData, strong: bool, st: &mut Steps)
     Ok(FlexureCap { phi_mn: lit::<T>(PHI_B) * mn, mp, mn, lp: 0.0, lr: 0.0, clause })
 }
 
-/// §F.11 for a solid round bar: no lateral-torsional buckling, Mn = Mp = Fy·Z ≤ 1,5·Fy·S, as the
-/// rectangular bar of `solid_flexure`, with Z = d³/6 and S = π·d³/32.
+/// A solid round bar: no lateral-torsional buckling, Mn = Mp = Fy·Z with Z = d³/6 and S = π·d³/32,
+/// capped at 1,5·Fy·S by CIRSOC 301-2018 F.11.1 and at 1,6·Fy·S by AISC 360-22 (F11-1).
 fn round_bar_flexure<T: Real>(m: &Cirsoc301MemberData, st: &mut Steps) -> Result<FlexureCap<T>, (Refusal, &'static str)> {
     let clause = if aisc(m) { "F11" } else { "F.11" };
+    let cap = if aisc(m) { 1.6 } else { 1.5 };
     let d = m.h * 1000.0;
     if !(d > 0.0) {
         return Err((refuse("boxGeometry", &[]), clause));
@@ -2110,8 +2116,8 @@ fn round_bar_flexure<T: Real>(m: &Cirsoc301MemberData, st: &mut Steps) -> Result
     let z = d * d * d / 6.0;
     let sx = std::f64::consts::PI * d * d * d / 32.0;
     let fyt: T = ex(m.fy);
-    let mp = (fyt * ex::<T>(z).dv(lit(1e6))).min(lit::<T>(1.5) * fyt * ex::<T>(sx).dv(lit(1e6)));
-    st.push("f.roundBar", &[("d", n(d, 1)), ("Z", n(z, 0)), ("S", n(sx, 0)), ("Mp", n(mp.mid(), 2))]);
+    let mp = (fyt * ex::<T>(z).dv(lit(1e6))).min(lit::<T>(cap) * fyt * ex::<T>(sx).dv(lit(1e6)));
+    st.push("f.roundBar", &[("d", n(d, 1)), ("Z", n(z, 0)), ("S", n(sx, 0)), ("cap", n(cap, 1)), ("Mp", n(mp.mid(), 2))]);
     Ok(FlexureCap { phi_mn: lit::<T>(PHI_B) * mp, mp, mn: mp, lp: 0.0, lr: 0.0, clause })
 }
 
@@ -2561,10 +2567,11 @@ pub fn shear_capacity<T: Real>(m: &Cirsoc301MemberData, st: &mut Steps) -> Shear
         return web_shear(fy, aw, cv, PHI_V, if us { "G3" } else { "G.4" }, st);
     }
     if shape == Some(Shape::Rod) {
-        // No clause of Chapter G is written for a solid round bar: half its area, as G.5 takes a tube's.
+        // Chapter G has no clause for a solid round bar: an approximation, not a code check, on half
+        // its area with no buckling (Cv = 1), as G.5 reads a round tube; the step says so.
         let aw = m.a * 1e6 / 2.0;
-        st.push("g.roundBar", &[("d", n(m.h * 1000.0, 1)), ("Aw", P::Operand(aw))]);
-        return web_shear(fy, aw, lit::<T>(1.0), PHI_V, if us { "G5" } else { "G.5" }, st);
+        st.push("g.roundBarApprox", &[("d", n(m.h * 1000.0, 1)), ("Aw", P::Operand(aw))]);
+        return web_shear(fy, aw, lit::<T>(1.0), PHI_V, "G (approx.)", st);
     }
     if shape == Some(Shape::Chs) {
         let d = m.h * 1000.0;

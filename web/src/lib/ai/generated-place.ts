@@ -1,4 +1,5 @@
 import { estimatedWheelLoadKn, type CraneInput } from './crane-loads';
+import { isSolidCircle } from '../section/solid-circle';
 import { modelStore } from '../store/model.svelte';
 import { applyGeneratedModel } from '../store/generator-apply';
 import { GRAVITY_SELF_WEIGHT } from '../engine/analysis-settings';
@@ -26,10 +27,19 @@ import { uiStore } from '../store/ui.svelte';
  * longitudinal welds twice the leg long (D.3(2)(b)), and loaded through that leg as a web member of
  * a planar truss (E.5(a)). Stated on the draft as assumptions, and each member's to change.
  */
-export function declareWeldedConnections(tubeJoints?: 'perimeter'): void {
+export function declareWeldedConnections(tubeJoints?: 'perimeter'): { threadedRods: number } {
+  let threadedRods = 0;
   modelStore.bulkMutate(() => {
     for (const e of [...modelStore.elements.values()]) {
       const sec = modelStore.sections.get(e.sectionId);
+      // A tie («tensor») is a round bar threaded at its ends and held by a nut or a turnbuckle. Its
+      // pretension is not declared: whether erection gives it one is the engineer's to say (D.1).
+      if (sec && isSolidCircle(sec as never)) {
+        const end: EndConnection = { kind: 'threaded' };
+        modelStore.updateElement(e.id, { tensionConnection: { i: end, j: end } });
+        threadedRods++;
+        continue;
+      }
       if (tubeJoints && (sec?.shape === 'RHS' || sec?.shape === 'CHS')) {
         const end: EndConnection = { kind: 'welded', connected: 'all', weld: 'perimeter' };
         modelStore.updateElement(e.id, { tensionConnection: { i: end, j: end } });
@@ -46,6 +56,7 @@ export function declareWeldedConnections(tubeJoints?: 'perimeter'): void {
       }
     }
   });
+  return { threadedRods };
 }
 
 /**
@@ -170,9 +181,10 @@ export function placeGenerated(spec: GeneratedSpec, atIso: string): { material: 
   const shedLoads = pro && spec.generator === 'shed' && spec.deadLoad !== null && topology.members.some((m) => m.role === 'purlin');
   const footbridgeLoads = pro && spec.generator === 'footbridge' && spec.deadLoad !== null;
   const g = shedLoads || footbridgeLoads ? { ...built, json: { ...built.json, loads: [] } } : built;
+  let rods = 0;
   modelStore.batch(() => {
     applyGeneratedModel(g, { source: SOURCE[spec.generator] ?? 'generator-structure', atIso, params: { generator: spec.generator, ...spec.params } });
-    declareWeldedConnections(spec.tubeJoints);
+    rods = declareWeldedConnections(spec.tubeJoints).threadedRods;
     holdCrossedBraces();
     purlinDeflectionRule(topology.members.map((m) => m.role));
     if (shedLoads) placeShedLoads(spec, topology);
@@ -186,5 +198,5 @@ export function placeGenerated(spec: GeneratedSpec, atIso: string): { material: 
       uiStore.selfWeightCaseId = null;
     }
   });
-  return { material: g.json.materials[0]?.name as string ?? '', assumptionKeys: [...g.assumptions, ...(spec.tubeJoints ? ['knowledge.tubeJoints'] : [])] };
+  return { material: g.json.materials[0]?.name as string ?? '', assumptionKeys: [...g.assumptions, ...(rods ? ['generator.assume.tieRodsThreaded'] : []), ...(spec.tubeJoints ? ['knowledge.tubeJoints'] : [])] };
 }

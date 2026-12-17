@@ -322,16 +322,22 @@ fn a_stagger_not_shorter_than_the_pitch_is_refused() {
 }
 
 #[test]
-fn a_tie_breaks_at_its_thread_whatever_holds_its_ends() {
+fn a_round_bar_breaks_at_its_thread_only_where_its_end_is_threaded() {
     // Ø16: Ag = π·16²/4 = 201,06 mm²; J.3.6: Fnt = 0,75·Fu on it, at φ = 0,75, is D.2(b) on Ae = 0,75·Ag.
     let d = 0.016;
     let ag = std::f64::consts::PI * d * d / 4.0;
     let rod = NetAreaSection { shape: Some("rod".into()), a: Some(ag), h: Some(d), b: Some(d), ..Default::default() };
-    for end in [welded(Connected::All, WeldLayout::Longitudinal, None), bolted(Connected::All, 18.0, 1.0, 1.0, None)] {
-        let r = ok(&rod, &end);
-        close(r.ae * 1e6, 0.75 * 201.06, 0.01);
-        assert_eq!(r.clause, "J.3.6");
-    }
+    let r = ok(&rod, &EndConnection::Threaded);
+    close(r.ae * 1e6, 0.75 * 201.06, 0.01);
+    assert_eq!(r.clause, "J.3.6");
+    // Welded by all of it, a round bar is any welded end: D.3(1), Ae = Ag, no thread taken.
+    let w = ok(&rod, &welded(Connected::All, WeldLayout::LongitudinalAndTransverse, None));
+    close(w.ae * 1e6, 201.06, 0.01);
+    assert_eq!(w.clause, "D.3(1)");
+    // A round bar is not bolted through, and only a round bar is threaded.
+    assert_eq!(code(&rod, &bolted(Connected::All, 18.0, 1.0, 1.0, None)), "rodBolted");
+    let plate = NetAreaSection { shape: Some("rect".into()), a: Some(0.01 * 0.1), h: Some(0.1), b: Some(0.01), ..Default::default() };
+    assert_eq!(code(&plate, &EndConnection::Threaded), "threadedNotRod");
     let bare = NetAreaSection { shape: Some("rod".into()), a: Some(ag), ..Default::default() };
-    assert_eq!(code(&bare, &welded(Connected::All, WeldLayout::Longitudinal, None)), "dimensions");
+    assert_eq!(code(&bare, &EndConnection::Threaded), "dimensions");
 }

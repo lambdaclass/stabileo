@@ -87,6 +87,8 @@ pub enum EndConnection {
         #[serde(default)]
         length_mm: Option<f64>,
     },
+    /// A solid round bar threaded at its end and held by a nut or a turnbuckle (J.3.6).
+    Threaded,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -503,7 +505,14 @@ pub fn end_net_area(section: &NetAreaSection, end: &EndConnection) -> Result<End
     };
     let connected = match end {
         EndConnection::Bolted { connected, .. } | EndConnection::Welded { connected, .. } => *connected,
+        EndConnection::Threaded => Connected::All,
     };
+    // A thread is cut only on a round bar; a round bar is threaded or welded, not bolted through.
+    match (g.kind == GeometryKind::Rod, end) {
+        (false, EndConnection::Threaded) => return Err(refuse("threadedNotRod")),
+        (true, EndConnection::Bolted { .. }) => return Err(refuse("rodBolted")),
+        _ => {}
+    }
     let Some(parts) = connected_parts(&g, connected) else {
         return Err(refuse("connectedForShape"));
     };
@@ -513,9 +522,9 @@ pub fn end_net_area(section: &NetAreaSection, end: &EndConnection) -> Result<End
     let plate = g.kind == GeometryKind::Plate;
     let mut events = Vec::new();
 
-    if g.kind == GeometryKind::Rod {
-        // A tie breaks at its thread, whatever holds its ends: J.3.6 takes Fnt = 0,75·Fu on the nominal
-        // area at φ = 0,75, which is D.2(b) on Ae = 0,75·Ag.
+    if matches!(end, EndConnection::Threaded) {
+        // A threaded end breaks at its thread: J.3.6 takes Fnt = 0,75·Fu on the nominal area at
+        // φ = 0,75, which is D.2(b) on Ae = 0,75·Ag. A welded round bar is read as any welded end.
         let ae = 0.75 * ag;
         events.push(Event::Threaded { ag, ae });
         return Ok(EndNetArea { ag, an: ae, u: 1.0, ae, clause: "J.3.6", x_bar: None, l: None, events });
@@ -668,6 +677,8 @@ pub fn end_net_area(section: &NetAreaSection, end: &EndConnection) -> Result<End
             events.push(Event::AeAn { an, u, ae: an * u });
             Ok(EndNetArea { ag, an, u, ae: an * u, clause: "D.3.1", x_bar: Some(x_bar), l: Some(l), events })
         }
+        // Read above, before any other end.
+        EndConnection::Threaded => unreachable!("a threaded end is read before the bolted and welded ones"),
     }
 }
 
@@ -686,6 +697,7 @@ fn end_non_finite(end: &EndConnection) -> Option<(&'static str, f64)> {
             ("sMm", stagger.as_ref().and_then(|s| s.s_mm)), ("gMm", stagger.as_ref().and_then(|s| s.g_mm)),
         ],
         EndConnection::Welded { length_mm, .. } => vec![("lengthMm", *length_mm)],
+        EndConnection::Threaded => vec![],
     };
     fields.into_iter().find_map(|(k, v)| v.filter(|x| !x.is_finite()).map(|x| (k, x)))
 }

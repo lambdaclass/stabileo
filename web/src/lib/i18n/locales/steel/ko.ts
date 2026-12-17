@@ -128,6 +128,7 @@ const steelKo: Translations = {
   "generator.assume.craneLegStepped": "크레인 다리는 기둥의 내측 현재입니다: 런웨이 보 받침에서 끝나고, 그 위로는 외측 현재만 기둥 몸체로 이어집니다.",
   "generator.assume.craneOnInnerChord": "각 런웨이 보는 래티스 기둥의 크레인 다리 위에 놓이며, 골조마다 단순 지지됩니다.",
   "generator.assume.craneOnBracket": "각 런웨이 보는 기둥 브래킷 위에 놓이며, 골조마다 단순 지지됩니다.",
+  "generator.assume.tieRodsThreaded": "가새 교차재는 끝에 나사를 낸 Ø16 원형강입니다(나사부에서 파단, J.3.6). 프리텐션은 선언되지 않았습니다: 프리텐션을 줄 각 부재에 선언할 때까지 D.1이 세장비를 300으로 제한합니다.",
   "generator.assume.craneLoadsMissing": "크레인 윤하중이 없습니다: 크레인은 배치됐지만 하중이 없습니다. 제조사에 요청하세요.",
   "generator.assume.craneWheelEstimated": "제조사의 윤하중이 없어 정격하중으로 추정했습니다(바퀴당 인양 하중의 0.95배, AISC Design Guide 7 예제와 같음). 제조사 자료로 확인하세요.",
   "generator.assume.multiSpanSharedColumns": "인접 경간은 내부 기둥을 공유하며, 두 경간의 트러스가 그 기둥 축선에 지지됩니다.",
@@ -1139,6 +1140,9 @@ const steelKo: Translations = {
   "steel.tc.presetHint": "프리셋은 배치를 채워 줍니다. 볼트 개수, 피치, 용접 길이는 직접 입력해야 하며 임의로 가정하지 않습니다.",
   "steel.tc.kind.bolted": "볼트 접합",
   "steel.tc.kind.welded": "용접 접합",
+  "steel.tc.kind.threaded": "나사",
+  "steel.tc.threadedHint": "끝에 나사를 내고 너트나 턴버클로 고정한 중실 원형강: 나사부에서 파단됩니다(J.3.6, Ae = 0.75·Ag).",
+  "steel.tc.calc.threadedEnd": "너트 또는 턴버클이 있는 나사 끝",
   "steel.tc.connected": "접합 요소",
   "steel.tc.connected.all": "모든 요소",
   "steel.tc.connected.flanges": "양쪽 플랜지",
@@ -1795,6 +1799,9 @@ const steelKo: Translations = {
   "c301.slenderness.compression": "  kL/r = {KLr} ≤ {limit} (E.2, 압축)",
   "c301.slenderness.tension": "  kL/r = {KLr} ≤ {limit} (D.1, 인장)",
   "c301.slenderness.noDynamic": "  풍하중 외의 동적 작용 없음: 한계 200과 300. 부재에 지정하면 한계가 150과 250으로 내려갑니다.",
+  "c301.slenderness.rodPretension": "  중실 원형강은 사용하중에서 인장을 유지하도록 하는 프리텐션이 있을 때만 이 한계에서 제외됩니다(D.1). 인장 전용으로 거동하는 것은 그것이 아닙니다: 프리텐션을 줄 부재라면 부재에 선언하세요.",
+  "c301.f.roundBar": "  원형강(F.11): d = {d} mm, Z = d³/6 = {Z} mm³, S = πd³/32 = {S} mm³, Mn = Mp = Fy·Z ≤ {cap}·Fy·S → Mp = {Mp} kN·m",
+  "c301.g.roundBarApprox": "  원형강: G장의 어떤 조항도 적용되지 않습니다; 기준 검토가 아닌 근사입니다: 면적의 절반, Aw = {Aw} mm² (d = {d} mm), 좌굴 없음(Cv = 1)",
   "steel.results.check.slenderness": "세장비 (D.1, E.2)",
 };
 

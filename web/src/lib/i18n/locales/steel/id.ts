@@ -128,6 +128,7 @@ const steelId: Translations = {
   "generator.assume.craneLegStepped": "Kaki derek adalah batang tepi dalam kolom: berakhir di tumpuan balok rel derek, dan di atasnya hanya batang tepi luar yang berlanjut sebagai badan kolom.",
   "generator.assume.craneOnInnerChord": "Setiap balok rel derek bertumpu pada kaki derek kolom rangka, tertumpu sederhana dari portal ke portal.",
   "generator.assume.craneOnBracket": "Setiap balok rel derek bertumpu pada konsol kolom, tertumpu sederhana dari portal ke portal.",
+  "generator.assume.tieRodsThreaded": "Silang bresing adalah batang bulat Ø16 dengan ujung berulir (putus di ulir, J.3.6). Tidak ada pratarik yang dideklarasikan: D.1 membatasi kelangsingannya 300 sampai dideklarasikan pada tiap batang yang akan diberi.",
   "generator.assume.craneLoadsMissing": "Beban roda derek belum ada: derek terpasang tetapi tanpa beban. Mintalah ke pabrikan.",
   "generator.assume.craneWheelEstimated": "Tanpa beban roda dari pabrikan, nilainya diperkirakan dari kapasitas (0,95 kali beban angkat per roda, seperti contoh AISC Design Guide 7). Konfirmasikan dengan lembar data pabrikan.",
   "generator.assume.multiSpanSharedColumns": "Bentang yang berdampingan berbagi kolom dalam; rangka dua bentang bertumpu pada as kolom tersebut.",
@@ -1139,6 +1140,9 @@ const steelId: Translations = {
   "steel.tc.presetHint": "Prasetel mengisi tata letak. Jumlah baut, jarak baut, dan panjang las tetap Anda isi sendiri: tidak pernah ditebak.",
   "steel.tc.kind.bolted": "Dibaut",
   "steel.tc.kind.welded": "Dilas",
+  "steel.tc.kind.threaded": "Berulir",
+  "steel.tc.threadedHint": "Batang bulat pejal berulir di ujungnya, ditahan mur atau turnbuckle: putus di ulir (J.3.6, Ae = 0,75·Ag).",
+  "steel.tc.calc.threadedEnd": "ujung berulir dengan mur atau turnbuckle",
   "steel.tc.connected": "Elemen yang disambung",
   "steel.tc.connected.all": "Semua elemen",
   "steel.tc.connected.flanges": "Kedua sayap",
@@ -1795,6 +1799,9 @@ const steelId: Translations = {
   "c301.slenderness.compression": "  kL/r = {KLr} ≤ {limit} (E.2, tekan)",
   "c301.slenderness.tension": "  kL/r = {KLr} ≤ {limit} (D.1, tarik)",
   "c301.slenderness.noDynamic": "  Tanpa aksi dinamis selain angin: batas 200 dan 300. Nyatakan pada batang untuk menurunkan batas menjadi 150 dan 250.",
+  "c301.slenderness.rodPretension": "  Batang bulat pejal hanya lepas dari batas ini dengan pratarik yang menjaganya tetap tarik di bawah beban layan (D.1). Bekerja hanya tarik bukanlah itu: deklarasikan pratarik pada batang jika akan diberi.",
+  "c301.f.roundBar": "  Batang bulat (F.11): d = {d} mm, Z = d³/6 = {Z} mm³, S = πd³/32 = {S} mm³, Mn = Mp = Fy·Z ≤ {cap}·Fy·S → Mp = {Mp} kN·m",
+  "c301.g.roundBarApprox": "  Batang bulat: tidak ada pasal Bab G yang mencakupnya; ini pendekatan, bukan pemeriksaan standar: setengah luas, Aw = {Aw} mm² (d = {d} mm), tanpa tekuk (Cv = 1)",
   "steel.results.check.slenderness": "Kelangsingan (D.1, E.2)",
 };
 

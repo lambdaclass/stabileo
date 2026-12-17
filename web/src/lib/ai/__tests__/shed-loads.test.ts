@@ -237,13 +237,16 @@ describe('a shed as it is built', () => {
     });
   }, 120_000);
 
-  it('braces with ties: round bars checked in tension at their thread, with no slenderness limit', async () => {
+  it('braces with angles by default; ties asked for are threaded round bars that keep D.1\'s limit until a pretension is declared', async () => {
     place({ ...SHED, site: NEUQUEN });
+    expect([...modelStore.sections.values()].some((x) => x.name === 'RD 16')).toBe(false);
+    place({ ...SHED, site: NEUQUEN, profiles: { bracing: 'RD 16' } });
     expect(await runGlobalSolve()).toMatchObject({ ok: true });
     const rod = [...modelStore.sections.values()].find((x) => x.name === 'RD 16')!;
     const ids = [...modelStore.elements.values()].filter((e) => e.sectionId === rod.id).map((e) => e.id);
     expect(ids.length).toBeGreaterThan(0);
     expect(ids.every((id) => modelStore.elements.get(id)!.behaviour === 'tensionOnly')).toBe(true);
+    expect(ids.every((id) => modelStore.elements.get(id)!.tensionConnection?.i?.kind === 'threaded')).toBe(true);
     const { members } = membersFor(ids);
     const material = modelStore.materials.get(modelStore.elements.get(ids[0]!)!.materialId)!;
     const profile = catalogueProfileOf(rod)!;
@@ -253,7 +256,14 @@ describe('a shed as it is built', () => {
     const c = checkSteelMember(worst.elementId, worst.demand, candidateSection(profile) as never, material as never, worst.lengths, worst.segment)!;
     expect(c.tension?.status).not.toBe('held');
     expect(JSON.stringify(c.tension?.messages)).toContain('steel.tc.calc.threaded');
-    expect((c as { slenderness?: unknown }).slenderness).toBeFalsy();
+    // Working in tension only is no pretension: D.1 limits the bar, and says how it would be waived.
+    const sl = (c as { slenderness?: { status: string; messages?: unknown } }).slenderness;
+    expect(sl).toBeTruthy();
+    expect(sl!.status).toBe('fail');
+    expect(JSON.stringify(sl!.messages)).toContain('c301.slenderness.rodPretension');
+    // Declared pretensioned on the member, the limit is waived as D.1 writes.
+    const pre = checkSteelMember(worst.elementId, worst.demand, candidateSection(profile) as never, material as never, { ...worst.lengths, slenderness: { pretensioned: true } } as never, worst.segment)!;
+    expect((pre as { slenderness?: unknown }).slenderness).toBeFalsy();
   }, 120_000);
 
   it('gives a tube its wall as web and flange, which the steel checks read', () => {

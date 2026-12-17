@@ -128,6 +128,7 @@ const steelJa: Translations = {
   "generator.assume.craneLegStepped": "クレーン脚は柱の内弦材です：クレーンガーダーの受け位置で終わり、その上は外弦材だけが柱身として続きます。",
   "generator.assume.craneOnInnerChord": "各クレーンガーダーはラチス柱のクレーン脚に載り、ラーメンごとに単純支持です。",
   "generator.assume.craneOnBracket": "各クレーンガーダーは柱のブラケットに載り、ラーメンごとに単純支持です。",
+  "generator.assume.tieRodsThreaded": "ブレースの交差材は端部ねじ付きの Ø16 丸鋼です（ねじ部で破断、J.3.6）。プレテンションは宣言されていません：与える各部材に宣言するまで、D.1 が細長比を 300 に制限します。",
   "generator.assume.craneLoadsMissing": "クレーンの輪荷重がありません：クレーンは配置されましたが荷重はかかっていません。メーカーに確認してください。",
   "generator.assume.craneWheelEstimated": "メーカーの輪荷重がないため、定格荷重から推定しました（1輪あたり吊り荷重の0.95倍、AISC Design Guide 7 の例題と同じ）。メーカーの仕様書で確認してください。",
   "generator.assume.multiSpanSharedColumns": "隣接するスパンは中柱を共有し、2 スパンのトラスはその柱の軸線で支持されます。",
@@ -1139,6 +1140,9 @@ const steelJa: Translations = {
   "steel.tc.presetHint": "プリセットは配置を入力します。ボルトの本数、ピッチ、溶接長は入力が必要です。推測することはありません。",
   "steel.tc.kind.bolted": "ボルト接合",
   "steel.tc.kind.welded": "溶接接合",
+  "steel.tc.kind.threaded": "ねじ",
+  "steel.tc.threadedHint": "端部にねじを切り、ナットまたはターンバックルで留めた中実丸鋼：ねじ部で破断します（J.3.6、Ae = 0.75·Ag）。",
+  "steel.tc.calc.threadedEnd": "ナットまたはターンバックル付きねじ端",
   "steel.tc.connected": "接合される要素",
   "steel.tc.connected.all": "すべての要素",
   "steel.tc.connected.flanges": "両方のフランジ",
@@ -1795,6 +1799,9 @@ const steelJa: Translations = {
   "c301.slenderness.compression": "  kL/r = {KLr} ≤ {limit} (E.2、圧縮)",
   "c301.slenderness.tension": "  kL/r = {KLr} ≤ {limit} (D.1、引張)",
   "c301.slenderness.noDynamic": "  風以外の動的作用なし：制限は 200 と 300。部材に指定すると、制限は 150 と 250 に下がります。",
+  "c301.slenderness.rodPretension": "  中実丸鋼は、使用荷重下で引張を保つプレテンションがある場合に限りこの制限から外れます（D.1）。引張のみで働くことはそれではありません：プレテンションを与える部材なら部材に宣言してください。",
+  "c301.f.roundBar": "  丸鋼（F.11）：d = {d} mm、Z = d³/6 = {Z} mm³、S = πd³/32 = {S} mm³、Mn = Mp = Fy·Z ≤ {cap}·Fy·S → Mp = {Mp} kN·m",
+  "c301.g.roundBarApprox": "  丸鋼：G章の条文は適用されません。基準の照査ではなく近似です：断面積の半分、Aw = {Aw} mm²（d = {d} mm）、座屈なし（Cv = 1）",
   "steel.results.check.slenderness": "細長比 (D.1, E.2)",
 };
 

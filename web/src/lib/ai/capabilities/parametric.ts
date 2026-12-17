@@ -163,7 +163,8 @@ export function startingProfiles(generator: GeneratorId, p: { spanM?: number; ba
       : pick(span, [[5, 'IPE 220'], [7, 'IPE 300'], [Infinity, 'IPE 360']]),
     purlin: pick(bay, [[5, 'UPN 100'], [6, 'UPN 120'], [7.5, 'UPN 140'], [Infinity, 'UPN 160']]),
     // A shed's braces are crosses in tension only (`designedAsBuilt`): ties, round bars.
-    bracing: generator === 'shed' ? 'RD 16' : 'L 50x50x5',
+    // Angles, not round bars: a tie escapes D.1's slenderness limit only with a declared pretension.
+    bracing: 'L 50x50x5',
     // A rolled runway beam about span/12 deep (L/10 to L/15), a bracket as heavy as a column head.
     craneBeam: pick(bay, [[5, 'IPE 400'], [6, 'IPE 450'], [7.5, 'IPE 550'], [Infinity, 'IPE 600']]),
     bracket: pick(bay, [[6, 'HEB 200'], [Infinity, 'HEB 260']]),
@@ -541,7 +542,7 @@ const LOADS = {
 };
 const profilesSchema = (roles: readonly MemberRole[]) => ({
   type: 'object',
-  description: 'Catalogue profile per member role, e.g. "IPE 160", "HEB 200", "UPN 120", "L 50x50x5", "CF SHS 80x80x3", "RD 16" (round bar, for ties). Leave a role out for the app\'s starting profile by span; members are sized later by the design checks',
+  description: 'Catalogue profile per member role, e.g. "IPE 160", "HEB 200", "UPN 120", "L 50x50x5", "CF SHS 80x80x3", "RD 16" (round bar, for ties: CIRSOC 301 D.1 waives their slenderness limit only where a pretension is declared, which the person does on each member). Leave a role out for the app\'s starting profile by span; members are sized later by the design checks',
   properties: Object.fromEntries(roles.map((r) => [r, { type: 'string' }])),
 });
 const STEEL_GRADE = { type: 'string', description: 'Steel grade by designation: F-24 (default), F-26, F-36, A36, A572 Gr 50, S235, S275, S355…' };
