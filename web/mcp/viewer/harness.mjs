@@ -11,7 +11,7 @@ const web = fileURLToPath(new URL('../..', import.meta.url));
 const out = process.argv[2] ?? `${web}/mcp/dist/screens`;
 mkdirSync(out, { recursive: true });
 const client = new Client({ name: 'harness', version: '0' }, { capabilities: { extensions: { 'io.modelcontextprotocol/ui': { mimeTypes: ['text/html;profile=mcp-app'] } } } });
-await client.connect(new StdioClientTransport({ command: 'node', args: ['mcp/dist/server.js'], cwd: web, stderr: 'ignore' }));
+await client.connect(new StdioClientTransport({ command: 'node', args: ['mcp/dist/package/server.js'], cwd: web, stderr: 'ignore', env: { ...process.env, STABILEO_MCP_DIR: `${out}/files` } }));
 const { tools } = await client.listTools();
 const withUi = tools.filter((t) => t._meta?.ui?.resourceUri);
 const resource = await client.readResource({ uri: withUi[0]._meta.ui.resourceUri });
@@ -20,12 +20,17 @@ if (resource.contents[0].mimeType !== 'text/html;profile=mcp-app') throw new Err
 const call = async (name, args) => { const r = await client.callTool({ name, arguments: args }); if (r.isError) throw new Error(`${name}: ${r.content[0].text}`); return r; };
 
 const results = {};
-results.shed = await call('create_shed', { span_m: 20, bay_m: 6, frames: 5, clear_height_m: 7 });
-await call('set_combinations', { combinations: [{ name: '1.2D + 1.6L', factors: { D: 1.2, L: 1.6 } }] });
+const shed = await call('generate_structure', { kind: 'shed', params: { spanM: 20, bayM: 6, frames: 5, clearHeightM: 7, columnKind: 'solid' }, profiles: { chord: 'IPE 200', column: 'HEB 240', diagonal: 'L 70x70x7', post: 'L 70x70x7', purlin: 'UPN 140' } });
+results.shed = shed;
+const roles = JSON.parse(shed.content[0].text).roles;
+await call('edit_model', { add_load_cases: [{ name: 'Live', type: 'L' }], add_member_loads: [{ section: roles.purlin.section, qz: -0.9, case: 'D' }, { section: roles.purlin.section, qz: -1.5, case: 'Live' }] });
+await call('set_combinations', { combinations: [{ name: '1.2D + 1.6L', factors: { D: 1.2, Live: 1.6 } }] });
 results.solve = await call('solve', {});
-await call('create_footbridge', { span_m: 24, width_m: 3 });
+results.buckling = await call('buckling', { combination: '1.2D + 1.6L', modes: 3 });
+await call('generate_structure', { kind: 'truss', params: { kind: 'parallelChord', spanM: 24, depthM: 2.4, riseM: 0, panelsPerHalf: 6 } });
 results.modal = await call('modal', { modes: 4 });
-results.sweep = await call('parametric_sweep', { generator: 'create_footbridge', base: { width_m: 2.5 }, vary: { param: 'span_m', values: [12, 16, 20, 24, 28] }, analyses: ['static', 'modal'] });
+results.sweep = await call('parametric_sweep', { kind: 'truss', params: { kind: 'parallelChord', spanM: 24, riseM: 0, panelsPerHalf: 6 }, vary: { param: 'depthM', values: [1.2, 1.6, 2.0, 2.4, 2.8] }, loads: { add_member_loads: [{ section: 2, qz: -4, case: 'D' }] }, combinations: [{ name: '1.4D', factors: { D: 1.4 } }], analyses: ['static', 'modal'] });
+results.link = await call('open_in_stabileo', {});
 await client.close();
 
 const browser = await chromium.launch();
@@ -56,8 +61,10 @@ const show = async (name, result, setup) => {
 };
 await show('shed-axial', results.solve, async (f) => { await f.locator('[data-show=axial]').click(); });
 await show('shed-deformed', results.solve, async (f) => { await f.locator('[data-show=deformed]').click(); await f.locator('#scale').fill('2'); });
-await show('footbridge-mode', results.modal, async (f) => { await f.locator('#animate').uncheck(); });
-await show('sweep', results.sweep, async (f) => { await f.locator('#metric').selectOption('freq_z'); });
+await show('shed-buckling', results.buckling, async (f) => { await f.locator('#animate').uncheck(); });
+await show('truss-mode', results.modal, async (f) => { await f.locator('#animate').uncheck(); });
+await show('sweep', results.sweep, async () => {});
+await show('open-link', results.link, async () => {});
 await show('shed-member', results.solve, async (f) => {
   await f.locator('[data-show=axial]').click();
   const box = await f.locator('#scene canvas').boundingBox();

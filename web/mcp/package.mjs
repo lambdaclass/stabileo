@@ -1,95 +1,121 @@
-// Turns the build in mcp/dist into what is published: the npm package @stabileo/mcp (npx
-// @stabileo/mcp), the Claude Desktop extension (stabileo.mcpb) and the MCP Registry entry
-// (server.json). Run after `npm run mcp:build`.
-import { readFileSync, writeFileSync, copyFileSync, chmodSync, readdirSync, statSync, mkdirSync, rmSync } from 'node:fs';
+// Turns the build in mcp/dist into the two candidates for distribution, without publishing either:
+// the npm package (mcp/dist/package, packed to a .tgz by `npm pack`) and the Claude Desktop
+// extension (mcp/dist/stabileo-mcp-<version>.mcpb). Run after `npm run mcp:build`.
+import { readFileSync, writeFileSync, copyFileSync, chmodSync, readdirSync, statSync, mkdirSync, rmSync, existsSync, cpSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
 import { zipSync } from 'fflate';
 
 const web = fileURLToPath(new URL('..', import.meta.url));
+const repo = join(web, '..');
 const dist = join(web, 'mcp/dist');
-const sdk = JSON.parse(readFileSync(join(web, 'node_modules/@modelcontextprotocol/sdk/package.json'), 'utf8')).version;
-const VERSION = '0.2.0';
+const pkgDir = join(dist, 'package');
+const source = readFileSync(join(web, 'src/lib/mcp/tool.ts'), 'utf8');
+const VERSION = source.match(/SERVER_VERSION = '([^']+)'/)[1];
 const NAME = '@stabileo/mcp';
-const REGISTRY_NAME = 'io.github.lambdaclass/stabileo';
-const DESCRIPTION = 'Structural analysis for AI assistants: build, solve and review frames, trusses, sheds and footbridges with Stabileo\'s open-source engine. Every result carries a certificate.';
+const DESCRIPTION = 'Stabileo MCP Local (beta): structural analysis of 3D frames and trusses for AI assistants, with Stabileo\'s open-source engine running on your machine.';
 
-const server = join(dist, 'server.js');
-const code = readFileSync(server, 'utf8');
-if (!code.startsWith('#!')) writeFileSync(server, `#!/usr/bin/env node\n${code}`);
-chmodSync(server, 0o755);
+for (const f of ['server.js', 'assets', 'wasm/dedaliano_engine_bg.wasm', 'viewer.html', 'bundled-packages.json']) {
+  if (!existsSync(join(dist, f))) throw new Error(`mcp/dist/${f} is missing: run npm run mcp:build first`);
+}
 
-writeFileSync(join(dist, 'package.json'), `${JSON.stringify({
+rmSync(pkgDir, { recursive: true, force: true });
+mkdirSync(pkgDir, { recursive: true });
+const server = readFileSync(join(dist, 'server.js'), 'utf8');
+writeFileSync(join(pkgDir, 'server.js'), server.startsWith('#!') ? server : `#!/usr/bin/env node\n${server}`);
+chmodSync(join(pkgDir, 'server.js'), 0o755);
+cpSync(join(dist, 'assets'), join(pkgDir, 'assets'), { recursive: true });
+mkdirSync(join(pkgDir, 'wasm'));
+copyFileSync(join(dist, 'wasm/dedaliano_engine_bg.wasm'), join(pkgDir, 'wasm/dedaliano_engine_bg.wasm'));
+copyFileSync(join(dist, 'viewer.html'), join(pkgDir, 'viewer.html'));
+copyFileSync(join(repo, 'LICENSE'), join(pkgDir, 'LICENSE'));
+copyFileSync(join(web, 'mcp/README.md'), join(pkgDir, 'README.md'));
+
+// Third-party notices: the app's own (its runtime closure, already generated and checked), and the
+// licence text of every other package the bundle carries, read from that package.
+const bundled = JSON.parse(readFileSync(join(dist, 'bundled-packages.json'), 'utf8'));
+const appNotices = readFileSync(join(repo, 'THIRD_PARTY_NOTICES.md'), 'utf8');
+const covered = (name) => appNotices.includes(`| ${name} |`) || appNotices.includes(`## ${name} `) || appNotices.includes(`## ${name}\n`);
+const extra = [];
+const licences = {};
+for (const [name, version] of Object.entries(bundled)) {
+  const dir = join(web, 'node_modules', name);
+  const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
+  const licence = typeof pkg.license === 'string' ? pkg.license : pkg.license?.type ?? 'UNKNOWN';
+  licences[name] = licence;
+  if (covered(name)) continue;
+  const file = readdirSync(dir).find((f) => /^(licen[cs]e|copying)(\.|$)/i.test(f));
+  extra.push(`## ${name} ${version} (${licence})\n\n${file ? readFileSync(join(dir, file), 'utf8').trim() : `No licence file in the package; package.json declares ${licence}.`}\n`);
+}
+const ALLOWED = /^(MIT|ISC|BSD-2-Clause|BSD-3-Clause|Apache-2\.0|MPL-2\.0|0BSD|Unlicense|CC0-1\.0|BlueOak-1\.0\.0|\(MIT OR Apache-2\.0\)|MIT OR Apache-2\.0|Apache-2\.0 OR MIT|\(MIT OR CC0-1\.0\))$/;
+const refused = Object.entries(licences).filter(([, l]) => !ALLOWED.test(l));
+if (refused.length) throw new Error(`Licences not cleared for redistribution in the bundle: ${refused.map(([n, l]) => `${n} (${l})`).join(', ')}`);
+writeFileSync(join(pkgDir, 'THIRD_PARTY_NOTICES.md'), `# Third-party notices of Stabileo MCP Local ${VERSION}\n\nStabileo is licensed under the GNU Affero General Public License v3.0 (LICENSE). The server bundle carries the packages below, each under its own licence.\n\nBundled packages: ${Object.entries(bundled).map(([n, v]) => `${n} ${v} (${licences[n]})`).join(', ')}.\n\n# Packages of the Stabileo app\n\n${appNotices}\n\n# Packages of the MCP server\n\n${extra.join('\n')}`);
+
+writeFileSync(join(pkgDir, 'package.json'), `${JSON.stringify({
   name: NAME,
   version: VERSION,
   description: DESCRIPTION,
-  mcpName: REGISTRY_NAME,
   type: 'module',
   bin: { 'stabileo-mcp': 'server.js' },
-  files: ['server.js', 'assets', 'wasm', 'viewer.html', 'README.md', 'LICENSE'],
-  dependencies: { '@modelcontextprotocol/sdk': sdk },
+  files: ['server.js', 'assets', 'wasm', 'viewer.html', 'README.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md'],
   engines: { node: '>=20' },
   license: 'AGPL-3.0-only',
   homepage: 'https://stabileo.com',
   repository: { type: 'git', url: 'git+https://github.com/lambdaclass/stabileo.git', directory: 'web/mcp' },
   bugs: { url: 'https://github.com/lambdaclass/stabileo/issues' },
-  keywords: ['mcp', 'model-context-protocol', 'structural-analysis', 'structural-engineering', 'finite-element', 'fem', 'civil-engineering', 'steel', 'opensees', 'staad', 'saf', 'claude', 'chatgpt'],
-}, null, 2)}\n`);
-copyFileSync(join(web, '../LICENSE'), join(dist, 'LICENSE'));
-copyFileSync(join(web, 'mcp/README.md'), join(dist, 'README.md'));
-
-writeFileSync(join(web, 'mcp/server.json'), `${JSON.stringify({
-  $schema: 'https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json',
-  name: REGISTRY_NAME,
-  title: 'Stabileo',
-  description: DESCRIPTION,
-  websiteUrl: 'https://stabileo.com',
-  repository: { url: 'https://github.com/lambdaclass/stabileo', source: 'github', subfolder: 'web/mcp' },
-  version: VERSION,
-  packages: [{ registryType: 'npm', registryBaseUrl: 'https://registry.npmjs.org', identifier: NAME, version: VERSION, transport: { type: 'stdio' } }],
-  remotes: [{ type: 'streamable-http', url: 'https://mcp.stabileo.com/mcp' }],
+  keywords: ['mcp', 'model-context-protocol', 'structural-analysis', 'structural-engineering', 'finite-element', 'civil-engineering'],
 }, null, 2)}\n`);
 
-// Claude Desktop extension: the package and its dependencies in one zip with a manifest.
+// Claude Desktop extension: the same files under server/, with the manifest the MCPB CLI validates.
 const files = {};
 const add = (from, to) => {
   if (statSync(from).isDirectory()) { for (const f of readdirSync(from)) add(join(from, f), `${to}/${f}`); return; }
   files[to] = new Uint8Array(readFileSync(from));
 };
-for (const f of ['server.js', 'viewer.html', 'README.md', 'LICENSE', 'package.json']) add(join(dist, f), `server/${f}`);
-add(join(dist, 'assets'), 'server/assets');
-add(join(dist, 'wasm'), 'server/wasm');
-const deps = new Set();
-const walk = (name) => {
-  if (deps.has(name)) return;
-  deps.add(name);
-  const pkg = JSON.parse(readFileSync(join(web, 'node_modules', name, 'package.json'), 'utf8'));
-  for (const d of Object.keys(pkg.dependencies ?? {})) walk(d);
-};
-walk('@modelcontextprotocol/sdk');
-for (const d of deps) add(join(web, 'node_modules', d), `server/node_modules/${d}`);
-files['manifest.json'] = new TextEncoder().encode(JSON.stringify({
+for (const f of readdirSync(pkgDir)) add(join(pkgDir, f), `server/${f}`);
+const toolList = JSON.parse(readFileSync(join(dist, 'tools.json'), 'utf8'));
+const manifest = {
   manifest_version: '0.3',
-  name: 'stabileo',
-  display_name: 'Stabileo structural analysis',
+  name: 'stabileo-mcp',
+  display_name: 'Stabileo MCP Local (beta)',
   version: VERSION,
   description: DESCRIPTION,
-  long_description: 'Build structural models (sheds, trusses, footbridges, frames, or member by member), combine their loads, and analyse them with Stabileo\'s engine: linear static, modal, buckling and P-Delta, each result with the engine\'s certificate. Draws the model and its results in the chat, compares alternatives, runs parametric studies, writes a PDF calculation report, imports STAAD, SAF and DXF and exports OpenSees. Runs on your machine; nothing is sent anywhere.',
+  long_description: 'Build 3D frame and truss models (with Stabileo\'s generators or member by member), load and combine them, and analyse them with Stabileo\'s engine on your machine: linear static, modal, linear buckling and P-Delta under a named load case or combination. Each result says whether the engine proved a bound on its error. Writes reproducibility bundles and PDF reports to one folder, and opens the model in the Stabileo web app. No account, no credits, no telemetry. Design code checks are not included.',
   author: { name: 'Stabileo', url: 'https://stabileo.com' },
   homepage: 'https://stabileo.com',
   repository: { type: 'git', url: 'https://github.com/lambdaclass/stabileo.git' },
   support: 'https://github.com/lambdaclass/stabileo/issues',
-  icon: 'icon.png',
-  server: { type: 'node', entry_point: 'server/server.js', mcp_config: { command: 'node', args: ['${__dirname}/server/server.js'], env: { STABILEO_LOCALE: '${user_config.language}' } } },
-  tools_generated: true,
-  prompts_generated: true,
-  keywords: ['structural analysis', 'engineering', 'fem', 'steel', 'bridges'],
   license: 'AGPL-3.0-only',
+  icon: 'icon.png',
+  server: {
+    type: 'node',
+    entry_point: 'server/server.js',
+    mcp_config: {
+      command: 'node',
+      args: ['${__dirname}/server/server.js'],
+      env: { STABILEO_MCP_DIR: '${user_config.folder}', STABILEO_LOCALE: '${user_config.language}' },
+    },
+  },
+  tools: toolList.map((t) => ({ name: t.name, description: t.title })),
+  tools_generated: false,
+  prompts_generated: true,
+  keywords: ['structural analysis', 'engineering', 'fem', 'frames', 'trusses'],
   compatibility: { platforms: ['darwin', 'win32', 'linux'], runtimes: { node: '>=20.0.0' } },
-  user_config: { language: { type: 'string', title: 'Language of the review and reports', description: 'en, es or pt', default: 'es', required: false } },
-}, null, 2));
-const icon = join(web, '../Logo.png');
-try { files['icon.png'] = new Uint8Array(readFileSync(icon)); } catch { /* no icon in this checkout */ }
+  user_config: {
+    folder: { type: 'directory', title: 'Folder for models, bundles and reports', description: 'The only folder the server reads and writes', default: '${DOCUMENTS}/Stabileo MCP', required: true },
+    language: { type: 'string', title: 'Language of messages from the app', description: 'en, es or pt', default: 'en', required: false },
+  },
+};
+files['manifest.json'] = new TextEncoder().encode(JSON.stringify(manifest, null, 2));
+files['icon.png'] = new Uint8Array(readFileSync(join(repo, 'Logo.png')));
 const zip = zipSync(files, { level: 9 });
-writeFileSync(join(web, 'mcp/dist/stabileo.mcpb'), zip);
-console.log(JSON.stringify({ package: `${NAME}@${VERSION}`, mcpb_mb: +(zip.length / 1e6).toFixed(1), dependencies: [...deps].length }, null, 1));
+const mcpb = join(dist, `stabileo-mcp-${VERSION}.mcpb`);
+writeFileSync(mcpb, zip);
+writeFileSync(join(dist, 'manifest.json'), JSON.stringify(manifest, null, 2));
+
+const sha = (p) => createHash('sha256').update(readFileSync(p)).digest('hex');
+const sums = { version: VERSION, mcpb: { file: mcpb.split('/').at(-1), bytes: zip.length, sha256: sha(mcpb) }, wasm_sha256: sha(join(pkgDir, 'wasm/dedaliano_engine_bg.wasm')), server_js_sha256: sha(join(pkgDir, 'server.js')), bundled_packages: Object.keys(bundled).length };
+writeFileSync(join(dist, 'checksums.json'), `${JSON.stringify(sums, null, 1)}\n`);
+console.log(JSON.stringify(sums, null, 1));

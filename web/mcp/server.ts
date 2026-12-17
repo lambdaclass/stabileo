@@ -33,6 +33,12 @@ if (flag('version')) {
   process.exit(0);
 }
 
+if (flag('list-tools')) {
+  const { mcpTools } = await import('../src/lib/mcp/registry');
+  process.stdout.write(`${JSON.stringify(mcpTools().map((t) => ({ name: t.name, title: t.title })), null, 1)}\n`);
+  process.exit(0);
+}
+
 if (flag('doctor')) {
   const { doctor } = await import('../src/lib/mcp/doctor');
   process.exit(await doctor());
