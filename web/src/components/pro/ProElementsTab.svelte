@@ -566,6 +566,7 @@
     border-collapse: collapse;
     font-size: 0.78rem;
     table-layout: fixed;
+    min-width: 500px;
   }
 
   .pro-elems-table thead {
@@ -630,7 +631,7 @@
   }
 
   .col-node { width: 50px; }
-  .col-name { width: 18%; }
+  .col-name { width: 13%; }
   .col-node input, .col-name input {
     width: 100%;
     padding: 4px 5px;
@@ -651,7 +652,8 @@
   .col-mat, .col-sec { width: auto; }
   .col-mat :global(select), .col-sec :global(select) {
     width: 100%;
-    padding: 3px 3px;
+    padding: 3px 2px 3px 4px;
+    text-overflow: ellipsis;
     background: var(--st-surface-3);
     border: 1px solid transparent;
     border-radius: 3px;
@@ -664,7 +666,8 @@
     outline: none;
   }
 
-  .col-spec { max-width: 9rem; }
+  .col-spec { width: 88px; max-width: 9rem; }
+  th.col-spec { overflow: hidden; text-overflow: ellipsis; letter-spacing: 0; }
   .spec-btn {
     max-width: 100%; padding: 2px 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     background: none; border: 1px solid transparent; border-radius: var(--st-radius);

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   import { storeyLabel } from '../../../lib/rc-sheets/storeys';
   import { t, i18n } from '../../../lib/i18n';
   import { centimetres, decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
@@ -95,7 +96,7 @@
           <tr class="detail">
             <td colspan={COLS}><div class="rcw-detail">
               <button type="button" class="rcs-btn rcw-3d" onclick={() => { showRebarOf({ key: p.key, name: p.name, keys: [...p.walls, ...p.columns].map((r) => r.key) }); onleave(); }} data-testid="rc-view-3d">{t('rcSheets.r3d.show')}</button>
-              <p class="hint">{t('rcSheets.pier.hint')}</p>
+              <InfoTip text={t('rcSheets.pier.hint')} />
               <div class="rcw-secs"><RcPierSection name={p.name} walls={p.walls} {code} /></div>
               <RcChecks lines={pierLines(p)} />
               <details open><summary>{t('rcSheets.steps')}</summary><RcSteps groups={pierSteps(p)} /></details>

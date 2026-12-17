@@ -9,6 +9,7 @@
  *    mesh's nodes gone, the load kept; and the next analysis meshes it again.
  */
 import { describe, it, expect, beforeEach, beforeAll } from 'vitest';
+import { unifiedPlates } from '../../../features';
 import * as wasmSolver from '../../../engine/wasm-solver';
 import { historyStore, modelStore, uiStore } from '../../../store';
 import { placeFrame, placeSlabs } from '../build-on-grid';
@@ -53,7 +54,7 @@ beforeAll(async () => {
   expect(wasmSolver.isSolverReady(), 'real WASM solver required').toBe(true);
 });
 
-describe('a slab meshed at the analysis', () => {
+describe.runIf(!unifiedPlates())('a slab meshed at the analysis', () => {
   beforeEach(() => { modelStore.clear(); historyStore.clear(); });
 
   it('waits as one shell, meshes with its columns\' sections in it, and solves as the slab meshed at placement', () => {
@@ -113,7 +114,7 @@ describe('a slab meshed at the analysis', () => {
   });
 });
 
-describe('a waffle slab waiting for its mesh', () => {
+describe.runIf(!unifiedPlates())('a waffle slab waiting for its mesh', () => {
   it('is meshed at its rib spacing where that is finer than its own size', async () => {
     const { meshSizeOf } = await import('../deferred-slabs');
     const { patchOwnDesignData } = await import('../../../store/design-data');

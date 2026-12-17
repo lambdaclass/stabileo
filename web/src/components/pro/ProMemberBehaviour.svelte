@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Hint from './Hint.svelte';
+  import InfoTip from '../InfoTip.svelte';
   /**
    * The selected members' stiffness factors for the analysis (CIRSOC 201-2025 Tabla
    * 6.6.3.1.1(a) presets, or typed), their global end joints and their semi-rigid ends. Part of
@@ -87,7 +87,7 @@
 
 {#if ids.length > 0 && part === 'stiffness'}
   <div class="mb" data-testid="member-behaviour">
-    <label class="mb-row">{t('behaviour.stiffness')}
+    <label class="mb-row">{t('behaviour.stiffness')}{#if presetNow !== 'none' && presetNow !== 'mixed'}<InfoTip text={t('behaviour.stiffnessHint')} />{/if}
       <select value={presetNow} onchange={(e) => setPreset(e.currentTarget.value)} data-testid="mb-stiffness">
         {#if presetNow === 'mixed'}<option value="mixed" disabled>{t('behaviour.mixed')}</option>{/if}
         <option value="none">{t('behaviour.stiffness.none')}</option>
@@ -103,12 +103,11 @@
         {/each}
       </div>
     {/if}
-    {#if presetNow !== 'none' && presetNow !== 'mixed'}<Hint text={t('behaviour.stiffnessHint')} />{/if}
   </div>
 {:else if ids.length > 0 && part === 'ends'}
   <div class="mb" data-testid="member-ends">
     <div class="mb-joints">
-      <span class="pk-label">{t('behaviour.releases')}</span>
+      <span class="pk-label">{t('behaviour.releases')}<InfoTip text={t('behaviour.releasesHint')} /></span>
       {#each ['i', 'j'] as const as end (end)}
         {@const mask = jointOf(end)}
         <div class="mb-row" data-testid="mb-joint-{end}">
@@ -119,10 +118,9 @@
           {/each}
         </div>
       {/each}
-      <Hint text={t('behaviour.releasesHint')} />
     </div>
     <div class="mb-joints">
-      <span class="pk-label">{t('behaviour.semiRigid')}</span>
+      <span class="pk-label">{t('behaviour.semiRigid')}<InfoTip text={t('behaviour.semiRigidHint')} /></span>
       {#each ['i', 'j'] as const as end (end)}
         {@const sr = semiOf(end)}
         <div class="mb-row" data-testid="mb-semi-{end}">
@@ -134,7 +132,6 @@
           {/if}
         </div>
       {/each}
-      <Hint text={t('behaviour.semiRigidHint')} />
     </div>
   </div>
 {/if}

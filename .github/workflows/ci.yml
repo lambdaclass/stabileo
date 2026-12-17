@@ -65,6 +65,8 @@ env:
   RAYON_NUM_THREADS: 4
   VITEST_MAX_THREADS: 3
   VITEST_MAX_FORKS: 3
+  PRERENDER_CONCURRENCY: 3
+  PRECOMPRESS_CONCURRENCY: 3
   BINARYEN_CORES: 4
   GOMAXPROCS: 4
 
@@ -117,6 +119,7 @@ jobs:
       unit_area: ${{ steps.select.outputs.unit_area }}
       e2e_specs: ${{ steps.select.outputs.e2e_specs }}
       slow_specs: ${{ steps.select.outputs.slow_specs }}
+      e2e_suites: ${{ steps.select.outputs.e2e_suites }}
       e2e_shards: ${{ steps.select.outputs.e2e_shards }}
       e2e_total: ${{ steps.select.outputs.e2e_total }}
       web_build: ${{ steps.select.outputs.web_build }}
@@ -330,7 +333,7 @@ jobs:
               sides=$(make --silent check.web.production-parity NIX_RUN= BASE="$base" CANDIDATE="$GITHUB_SHA" REQUIRE_PARITY=1 PARITY_RESEARCH_PLAN=1)
               snapshots=$(jq -c --arg base "$base" --argjson sides "$sides" '. + [{base: $base, research_sides: $sides}]' <<< "$snapshots")
             done
-            research=$(jq -c '[.[] | {base, side: .research_sides[]}]' <<< "$snapshots")
+            research=$(jq -c '[.[] | {base, side: .research_sides[], shard: (1, 2)}]' <<< "$snapshots")
             echo "snapshots=$snapshots" >> "$GITHUB_OUTPUT"
             echo "research_builds=$research" >> "$GITHUB_OUTPUT"
           fi
@@ -1327,7 +1330,7 @@ jobs:
         timeout-minutes: 75
         env:
           RESEARCH_SKIP_VIEWER: '1'
-          RESEARCH_BUILD_JOBS: ${{ runner.environment == 'github-hosted' && '2' || '' }}
+          RESEARCH_BUILD_JOBS: '2'
         run: .github/scripts/build-research-wasm.sh ${{ steps.host-cache.outputs.build }}
       - name: Save research compiled assets (this host's cache)
         if: always() && runner.environment == 'self-hosted'
@@ -1459,9 +1462,11 @@ jobs:
   site-e2e:
     name: E2E Site
     runs-on: ${{ vars.STABILEO_SELF_HOSTED == 'true' && ((github.event_name == 'merge_group' || (github.ref == 'refs/heads/main' && github.event_name != 'schedule')) && (vars.STABILEO_E2E_POOL == 'true' && fromJSON('["self-hosted","stabileo-e2e"]') || fromJSON('["self-hosted","stabileo"]')) || (vars.STABILEO_PR_POOL == 'true' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]') && fromJSON('["self-hosted","stabileo-pr"]')) || 'ubuntu-24.04' }}
-    timeout-minutes: 20
+    timeout-minutes: 35
     needs: [changes, wasm, research-wasm]
     if: needs.changes.outputs.web == 'true'
+    outputs:
+      hooks_sha: ${{ steps.hooks.outputs.sha }}
     steps:
       - name: Clear sparse checkout state from earlier jobs
         working-directory: ${{ github.workspace }}
@@ -1535,6 +1540,12 @@ jobs:
           else
             make e2e.web.build.production
           fi
+      - name: Check hooks in the Playwright bundle
+        id: hooks
+        run: |
+          test "$(cat web/dist/e2e-build.txt)" = "VITE_E2E=1 build of $GITHUB_SHA"
+          nix develop --command node --experimental-strip-types web/scripts/check-e2e-hooks.ts web/dist
+          echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: site-e2e
@@ -1600,6 +1611,8 @@ jobs:
       - name: Unit + integration tests
         env:
           UNIT_AREA: ${{ needs.changes.outputs.unit_area }}
+          STABILEO_UNIT_BASE: ${{ github.event_name == 'pull_request' && needs.changes.outputs.base || '' }}
+          STABILEO_UNIT_HEAD: ${{ github.event.pull_request.head.sha }}
         run: make test.web.unit.production SHARD=${{ matrix.shard }}/8 BAIL=${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && '1' || '' }}
       - name: Stop the rest of this run
         if: failure() && github.event_name == 'pull_request'
@@ -1784,7 +1797,7 @@ jobs:
         run: gh workflow run stop-failed-run.yml --ref main -f run_id="$RUN_ID"
 
   production-parity-research:
-    name: Production parity research WASM (${{ matrix.side }})
+    name: Production parity research WASM (${{ matrix.side }}, ${{ matrix.shard }}/2)
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     needs: [changes]
@@ -1827,10 +1840,10 @@ jobs:
       - name: Install dependencies
         run: .github/scripts/retry-infra.sh make web.deps
       - name: Build research assets for the snapshot
-        run: make check.web.production-parity PARITY_SCRATCH=.production-parity-ci PARITY_RESEARCH_OUT=parity-research
+        run: make check.web.production-parity PARITY_SCRATCH=.production-parity-ci PARITY_RESEARCH_OUT=parity-research PARITY_RESEARCH_SHARD=${{ matrix.shard }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: parity-research-${{ matrix.base }}-${{ matrix.side }}
+          name: parity-research-${{ matrix.base }}-${{ matrix.side }}-${{ matrix.shard }}
           path: parity-research
           include-hidden-files: true
           retention-days: 3
@@ -1852,6 +1865,7 @@ jobs:
       CANDIDATE: ${{ github.sha }}
       REQUIRE_PARITY: '1'
       PARITY_SIDE: ${{ matrix.side }}
+      RESEARCH_ARTIFACT: parity-research-${{ matrix.snapshot.base }}-${{ matrix.side == 'candidate' && contains(matrix.snapshot.research_sides, 'candidate') && 'candidate' || 'reference' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -1871,8 +1885,12 @@ jobs:
           save-if: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          name: parity-research-${{ matrix.snapshot.base }}-${{ matrix.side == 'candidate' && contains(matrix.snapshot.research_sides, 'candidate') && 'candidate' || 'reference' }}
-          path: parity-research
+          name: ${{ env.RESEARCH_ARTIFACT }}-1
+          path: parity-research/1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: ${{ env.RESEARCH_ARTIFACT }}-2
+          path: parity-research/2
       - name: Install dependencies
         run: .github/scripts/retry-infra.sh make web.deps
       - name: Install Chromium system dependencies
@@ -1998,6 +2016,8 @@ jobs:
         run: .github/scripts/retry-infra.sh make e2e.web.setup
       - name: Build and production-build tests
         env:
+          # CI OK requires the positive check on this commit. Keep the production exclusion check here.
+          STABILEO_E2E_HOOKS_JOB: ${{ needs.changes.outputs.web == 'true' && 'site-e2e' || '' }}
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
           NO_WALL_CLOCK: ${{ runner.environment == 'self-hosted' && '1' || '' }}
         run: |
@@ -2163,7 +2183,7 @@ jobs:
   # determinism the config explains, so the parallelism is across runners. The slowest shard is
   # the queue's critical path: refresh the table from a queue run's reports when shards drift apart.
   e2e:
-    name: E2E (${{ matrix.shard }}/${{ needs.changes.outputs.e2e_total }})
+    name: E2E${{ matrix.suite == 'slow' && ' slow' || '' }} (${{ matrix.shard }}/${{ needs.changes.outputs.e2e_total }})
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     needs: [changes, wasm, site-e2e]
@@ -2174,6 +2194,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        suite: ${{ fromJSON(needs.changes.outputs.e2e_suites) }}
         shard: ${{ fromJSON(needs.changes.outputs.e2e_shards) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -2243,7 +2264,7 @@ jobs:
       # `browser.newContext`; run `npx playwright test --grep @landing` locally.
       # `@flaky` tests are quarantined (web/e2e/README.md): left out here, run by `e2e-flaky`.
       - name: Measured E2E timings (from a recent main or merge-queue run)
-        if: needs.changes.outputs.e2e_timings_run != ''
+        if: matrix.suite != 'slow' && needs.changes.outputs.e2e_timings_run != ''
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -2253,10 +2274,11 @@ jobs:
           test -s web/e2e/.timings/shard-timings.json
           echo "E2E_SHARD_TIMINGS=e2e/.timings/shard-timings.json" >> "$GITHUB_ENV"
       - name: Area E2E smoke suite
-        if: needs.changes.outputs.scope != 'full' && needs.changes.outputs.scope != 'site'
+        if: matrix.suite != 'slow' && needs.changes.outputs.scope != 'full' && needs.changes.outputs.scope != 'site'
         env:
           E2E_SPECS: ${{ needs.changes.outputs.e2e_specs }}
           CI_SCOPE: ${{ needs.changes.outputs.scope }}
+          E2E_SHARD: ${{ matrix.shard }}/${{ needs.changes.outputs.e2e_total }}
         run: |
           if [ "${{ runner.environment }}" = self-hosted ]; then
             nix develop .#e2e --command bash -c 'cd web && python3 ../.github/scripts/run-area-e2e.py'
@@ -2264,7 +2286,7 @@ jobs:
             nix develop --command bash -c 'cd web && python3 ../.github/scripts/run-area-e2e.py'
           fi
       - name: E2E smoke suite (shard ${{ matrix.shard }}/${{ needs.changes.outputs.e2e_total }})
-        if: needs.changes.outputs.scope == 'full' || needs.changes.outputs.scope == 'site'
+        if: matrix.suite != 'slow' && (needs.changes.outputs.scope == 'full' || needs.changes.outputs.scope == 'site')
         run: |
           if [ "${{ runner.environment }}" = self-hosted ]; then
             nix develop .#e2e -c make e2e.web.smoke.production SHARD=${{ matrix.shard }}/${{ needs.changes.outputs.e2e_total }} NIX_RUN=
@@ -2273,7 +2295,7 @@ jobs:
           fi
       - name: E2E slow suite (shard ${{ matrix.shard }}/${{ needs.changes.outputs.e2e_total }})
         id: slow
-        if: needs.changes.outputs.slow_e2e == 'true' || needs.changes.outputs.run_e2e == 'true'
+        if: matrix.suite != 'smoke' && (needs.changes.outputs.slow_e2e == 'true' || needs.changes.outputs.run_e2e == 'true')
         env:
           E2E_SLOW_SPECS: ${{ needs.changes.outputs.slow_specs }}
         run: |
@@ -2286,7 +2308,7 @@ jobs:
       # prove stable. Never pass --update-snapshots by default: it would overwrite
       # the baselines and leave the gate inert. UPDATE_SNAPSHOTS=1 refreshes them once.
       - name: E2E visual baselines (non-blocking comparison)
-        if: matrix.shard == 1 && (needs.changes.outputs.slow_e2e == 'true' || needs.changes.outputs.run_e2e == 'true')
+        if: matrix.suite != 'smoke' && matrix.shard == 1 && (needs.changes.outputs.slow_e2e == 'true' || needs.changes.outputs.run_e2e == 'true')
         continue-on-error: true
         run: |
           if [ "${{ runner.environment }}" = self-hosted ]; then
@@ -2295,7 +2317,7 @@ jobs:
             make e2e.web.visual UPDATE_SNAPSHOTS=${{ vars.UPDATE_SNAPSHOTS == '1' && '1' || '' }}
           fi
       - name: Upload Linux screenshot baselines / diffs
-        if: always() && matrix.shard == 1
+        if: always() && matrix.suite != 'smoke' && matrix.shard == 1
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: linux-screenshot-baselines
@@ -2319,7 +2341,7 @@ jobs:
           retention-days: 3
           if-no-files-found: warn
       - name: Upload smoke timings
-        if: success() && (needs.changes.outputs.scope == 'full' || needs.changes.outputs.scope == 'site') && (github.event_name == 'merge_group' || github.event_name == 'push')
+        if: success() && matrix.suite != 'slow' && (needs.changes.outputs.scope == 'full' || needs.changes.outputs.scope == 'site') && (github.event_name == 'merge_group' || github.event_name == 'push')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: e2e-results-${{ matrix.shard }}
@@ -2332,7 +2354,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-artifacts-${{ matrix.shard }}
+          name: playwright-artifacts-${{ matrix.suite == 'slow' && 'slow-' || '' }}${{ matrix.shard }}
           path: |
             web/e2e/.report
             web/e2e/.artifacts
@@ -2703,6 +2725,11 @@ jobs:
           for r in $RESULTS; do
             case "$r" in success|skipped) ;; *) exit 1 ;; esac
           done
+      - name: Require the E2E hook check for this build
+        if: needs.changes.outputs.web == 'true'
+        env:
+          HOOKS_SHA: ${{ needs.site-e2e.outputs.hooks_sha }}
+        run: test "$HOOKS_SHA" = "$GITHUB_SHA"
       - if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && (needs.changes.outputs.slow_e2e == 'true' || needs.changes.outputs.run_e2e == 'true')
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

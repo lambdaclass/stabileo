@@ -1,6 +1,6 @@
 <script lang="ts">
+  import InfoTip from '../InfoTip.svelte';
   import { caseNameShown, combinationNameShown } from '../../lib/axes/case-names';
-  import Hint from './Hint.svelte';
   /**
    * The model's combinations, one row each, and the ways to make more.
    *
@@ -92,7 +92,7 @@
             <input type="text" value={combinationNameShown(combo)} onchange={(e) => modelStore.updateCombination(combo.id, { name: e.currentTarget.value })} data-testid="combo-name" />
           </label>
           <!-- How the factored cases add: linear, or as magnitudes (`combination-methods.ts`). -->
-          <label class="cb-name"><span class="pk-label">{t('combos.method')}</span>
+          <label class="cb-name"><span class="pk-label">{t('combos.method')}{#if combo.method === 'srss' || combo.method === 'abs'}<InfoTip text={t('combos.method.hint')} />{/if}</span>
             <select value={combo.method ?? 'linear'} onchange={(e) => modelStore.updateCombination(combo.id, { method: e.currentTarget.value as 'linear' | 'srss' | 'abs' })} data-testid="combo-method">
               <option value="linear">{t('combos.method.linear')}</option>
               <option value="srss">{t('combos.method.srss')}</option>
@@ -100,7 +100,6 @@
             </select>
           </label>
           {#if combo.method === 'srss' || combo.method === 'abs'}
-            <Hint text={t('combos.method.hint')} />
             <!-- Under P-Delta per combination its result says `magnitude.firstOrder` (`combination-methods.ts`). -->
             {#if modelStore.analysis?.perCombination === 'pdelta'}<p class="cb-hint" data-testid="combo-method-first-order">{t('combos.method.firstOrder')}</p>{/if}
           {/if}
@@ -137,8 +136,7 @@
   </div>
 
   <section class="pk-card cb-gen" data-testid="combo-generate">
-    <h4 class="pk-heading">{t('combos.generateTitle')}</h4>
-    <Hint text={t('combos.generateHint')} />
+    <h4 class="pk-heading">{t('combos.generateTitle')}<InfoTip text={t('combos.generateHint')} /></h4>
     <div class="pk-row">
       <button class="pk-btn pk-btn-primary" onclick={() => ongenerate('lrfd')} title={t('pro.generateLRFDHint')} data-testid="combo-gen-strength">{t('combos.genStrength')}</button>
       <button class="pk-btn" onclick={() => ongenerate('service')} title={t('pro.generateServiceHint')} data-testid="combo-gen-service">{t('combos.genService')}</button>

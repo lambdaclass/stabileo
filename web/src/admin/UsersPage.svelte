@@ -26,7 +26,7 @@
   let searchInput = $state(initial.search);
   let debounce: ReturnType<typeof setTimeout> | undefined;
 
-  const listKey = $derived(JSON.stringify([query.search, query.status, query.channel, query.activeWithin, query.inactiveFor, query.institution, query.category, activeDefinition.value, query.sortBy, query.sortDir, query.page]));
+  const listKey = $derived(JSON.stringify([query.search, query.status, query.channel, query.activeWithin, query.inactiveFor, query.institution, query.category, activeDefinition.params, query.sortBy, query.sortDir, query.page]));
   const mapHref = $derived(`${PAGE_PATHS.map}${mapSearch({ ...query, basis: 'last' })}`);
   const userId = $derived(query.user);
   const pages = $derived(pageCount(adminUsers.total));

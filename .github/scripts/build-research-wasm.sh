@@ -32,6 +32,8 @@ if [[ ${1:-} == --list ]]; then
 fi
 jobs=${RESEARCH_BUILD_JOBS:-}
 [[ -z $jobs || $jobs =~ ^[1-9][0-9]*$ ]] || { echo "RESEARCH_BUILD_JOBS must be a positive integer or empty: $jobs" >&2; exit 2; }
+[[ -z ${CARGO_BUILD_JOBS:-} || ${CARGO_BUILD_JOBS} =~ ^[1-9][0-9]*$ ]] || { echo "CARGO_BUILD_JOBS must be a positive integer or empty: ${CARGO_BUILD_JOBS}" >&2; exit 2; }
+[[ -z ${BINARYEN_CORES:-} || ${BINARYEN_CORES} =~ ^[1-9][0-9]*$ ]] || { echo "BINARYEN_CORES must be a positive integer or empty: ${BINARYEN_CORES}" >&2; exit 2; }
 declare -A seen
 unique=()
 for name in "$@"; do
@@ -47,12 +49,16 @@ for name in "$@"; do
 done
 queue=("$@")
 cargo_jobs=
+binaryen_cores=
 if [[ -n $jobs ]]; then
   slow_first=(shauer-2025 grossman-2026 andreassen-2011)
   queue=()
   for name in "${slow_first[@]}"; do [[ " $* " == *" $name "* ]] && queue+=("$name"); done
   for name in "$@"; do [[ " ${slow_first[*]} " == *" $name "* ]] || queue+=("$name"); done
-  cargo_jobs=${CARGO_BUILD_JOBS:-$(( $(nproc) / jobs > 0 ? $(nproc) / jobs : 1 ))}
+  total_cargo=${CARGO_BUILD_JOBS:-$(nproc)}
+  cargo_jobs=$(( total_cargo / jobs > 0 ? total_cargo / jobs : 1 ))
+  total_binaryen=${BINARYEN_CORES:-$(nproc)}
+  binaryen_cores=$(( total_binaryen / jobs > 0 ? total_binaryen / jobs : 1 ))
 fi
 logs=$(mktemp -d)
 trap 'rm -rf "$logs"' EXIT
@@ -91,7 +97,7 @@ for name in "${queue[@]}"; do
   [[ -z $jobs ]] || while (( ${#running[@]} >= jobs )); do reap; done
   target=${CARGO_TARGET_DIR:+$CARGO_TARGET_DIR/research-$name}
   (
-    ${BUILD_PREFIX:-nix develop --command} env RUSTC_WRAPPER= SCCACHE_DISABLE=1 ${target:+CARGO_TARGET_DIR=$target} ${cargo_jobs:+CARGO_BUILD_JOBS=$cargo_jobs} "${script[$name]}" > "$logs/$name.log" 2>&1
+    ${BUILD_PREFIX:-nix develop --command} env RUSTC_WRAPPER= SCCACHE_DISABLE=1 ${target:+CARGO_TARGET_DIR=$target} ${cargo_jobs:+CARGO_BUILD_JOBS=$cargo_jobs} ${binaryen_cores:+BINARYEN_CORES=$binaryen_cores} "${script[$name]}" > "$logs/$name.log" 2>&1
     code=$?
     echo "$code" > "$logs/$name.status.tmp" && mv "$logs/$name.status.tmp" "$logs/$name.status"
     exit "$code"

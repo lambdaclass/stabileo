@@ -731,6 +731,34 @@
         "bytes": 300,
         "reason": "#1927 the exam address /app/exam/<code> in the app-mode router that every page loads",
         "module": "src/lib/app-mode.ts"
+      },
+      {
+        "bytes": 400,
+        "locale": "it",
+        "after": "it-shipped",
+        "reason": "#2900 Cross (1932) research page: its Italian gallery card",
+        "module": "src/components/research/cross1932/card.ts"
+      },
+      {
+        "bytes": 400,
+        "locale": "it",
+        "after": "it-shipped",
+        "reason": "#2904 Mander, Priestley and Park (1988) research page: its Italian gallery card",
+        "module": "src/components/research/mander1988/card.ts"
+      },
+      {
+        "bytes": 400,
+        "locale": "it",
+        "after": "it-shipped",
+        "reason": "#2909 Ormondroyd and Den Hartog (1928) research page: its Italian gallery card",
+        "module": "src/components/research/ormondroyd1928/card.ts"
+      },
+      {
+        "bytes": 400,
+        "locale": "it",
+        "after": "it-shipped",
+        "reason": "#2911 Irvine (1974) research page: its Italian gallery card",
+        "module": "src/components/research/irvine1974/card.ts"
       }
     ],
     "/en/tools/": [

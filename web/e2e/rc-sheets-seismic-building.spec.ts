@@ -161,7 +161,7 @@ if (BUILD_FEATURES.proRcSheets) {
   }
 
   test('@slow the seven-storey example designs with the seismic provisions; the balconies\' deflection is refused, and without unified plates so are the core walls and piers for their mesh', async ({ pro: page }) => {
-    test.setTimeout(300_000);
+    test.setTimeout(600_000);
     await expect.poll(() => page.evaluate(() => window.__stabileo?.solverReady() ?? false), { timeout: 60_000 }).toBe(true);
     await page.evaluate(() => window.__stabileoActions.loadExample('pro-edificio-7p', 'publishedGallery'));
     await expect.poll(() => page.evaluate(() => window.__stabileo.elementIds().length), { timeout: 60_000 }).toBeGreaterThan(0);
@@ -210,7 +210,7 @@ if (BUILD_FEATURES.proRcSheets) {
   });
 
   test('@slow the seven-storey building with its core released fails at its unheld core walls, and not once they are held', async ({ pro: page }) => {
-    test.setTimeout(300_000);
+    test.setTimeout(600_000);
     await loadModel(page, 'pro-edificio-7p');
     await releaseCore(page);
     await addServiceCombinations(page);

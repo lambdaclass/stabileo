@@ -20,7 +20,7 @@
 
   let current = $state(routeKind());
   // A page served by the fallback carries the landing's head, whose structured data would describe the landing until this page's chunk states its own.
-  if (!document.querySelector(`link[hreflang][href*="${location.pathname}"]`)) document.querySelector('[type$=json]')?.remove();
+  if (!document.querySelector(`link[hreflang][href*="${location.pathname}"]`)) document.querySelector('script[type="application/ld+json"]')?.remove();
   /** Once loaded, the application owns the page. */
   let app = $state<typeof import('./App.svelte').default | null>(null);
   $effect(() => { if (!app) applyTheme(theme.current, /^\/app(\/|$)/.test(location.pathname) ? 'editor' : 'public'); });
@@ -138,7 +138,7 @@
   <EditorPending {failed} />
 {:else if current.kind === 'research' || current.kind === 'tools' || current.kind === 'examples' || (__PUBLIC_FEATURES__.diagramGame && current.kind === 'game') || current.kind === 'paper' || current.kind === 'blog' || current.kind === 'prices' || (__PUBLIC_FEATURES__.accounts && (current.kind === 'register' || current.kind === 'map'))}
   {@const Page = pages[current.kind]}
-  {#if Page}<Page path={current.path} />{:else}<PublicPending kind={current.kind} {failed} />{/if}
+  {#if Page}<Page path={current.path} />{:else if failed || !prerendered}<PublicPending kind={current.kind} {failed} />{/if}
 {:else if current.kind === 'landing' && pages.landing}
   {@const Landing = pages.landing}
   <Landing path={current.path} />

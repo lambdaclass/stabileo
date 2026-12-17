@@ -5,6 +5,7 @@
   import { resultComponents } from '../lib/axes/result-components';
   import { displayUnits, fmtQ, fmtCoord, unitQ, toQ } from '../lib/store/display-units.svelte';
   import { certificateStore, formatBound } from '../lib/store/certificate.svelte';
+  import { boundBeside } from '../lib/utils/certificate-format';
   import { diagramBound2D, forceReactionBound } from '../lib/engine/certificate-read';
   import type { StationBound2D, ReactionBound2D } from '../lib/engine/wasm-solver';
   import { setCanvasUnitSystem, setCanvasLoadScale } from '../lib/canvas/canvas-units';
@@ -1217,8 +1218,10 @@
         const mdc = {
           ctx,
           worldToScreen: (wx: number, wy: number) => uiStore.worldToScreen(wx, wy),
-          nodes: modelStore.nodes as Map<number, { x: number; y: number }>,
-          elements: modelStore.elements as Map<number, { nodeI: number; nodeJ: number }>,
+          ...modeDrawGeometry(resultsStore.modalResult, {
+            nodes: modelStore.nodes as Map<number, { x: number; y: number }>,
+            elements: modelStore.elements as Map<number, { nodeI: number; nodeJ: number }>,
+          }),
         };
         drawModeShape(mode.displacements, mdc, uiStore.zoom, animScale, '#4ecdc4');
         if (probe) canvas.dataset.paintedResults = 'true';
@@ -1695,8 +1698,8 @@
           const r = resultsStore.getReaction(hoverNode.id);
           if (r) {
             const rb = forceReactionBound(certificateStore.reactionBound<ReactionBound2D>(false, hoverNode.id));
-            const pm = rb === null ? '' : ` ± ${formatBound(toQ(rb, 'force'))}`;
-            lines.push(`R: ${fmtQ(resultComponents(axesStore.frame, resultsStore.results).plane(r.rx, 'x'), 'force')}; ${fmtQ(resultComponents(axesStore.frame, resultsStore.results).plane(r.rz, 'z'), 'force')}${pm} ${unitQ('force')}`);
+            const shown = (['x', 'z'] as const).map((c) => fmtQ(resultComponents(axesStore.frame, resultsStore.results).plane(c === 'x' ? r.rx : r.rz, c), 'force'));
+            lines.push(`R: ${shown.join('; ')}${boundBeside(shown[1]!, rb === null ? null : toQ(rb, 'force'))} ${unitQ('force')}`);
           }
         }
         drawTooltip(uiStore.mouseX + 15, uiStore.mouseY - 10, lines);

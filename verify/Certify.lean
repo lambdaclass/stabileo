@@ -21,3 +21,7 @@ import Certify.PDeltaSound
 import Certify.Dynamics
 import Certify.Harmonic
 import Certify.Spectral
+import Certify.Constrained
+import Certify.Inclined
+import Certify.Diagrams
+import Certify.Design
