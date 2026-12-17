@@ -8,7 +8,7 @@
   import CloudProjectsDialog from './CloudProjectsDialog.svelte';
   import { usageConsent } from '../../lib/telemetry/consent.svelte';
   import { feedbackDialog } from '../../lib/store/feedback-dialog.svelte';
-  import { billingStore } from '../../lib/billing/store.svelte';
+  import BillingProfileButton from '../billing/BillingProfileButton.svelte';
   import { legalHref, TERMS_PATH, PRIVACY_PATH, USAGE_DATA_PATH } from '../../lib/legal/legal';
 
   let { open = $bindable(false) }: { open?: boolean } = $props();
@@ -133,9 +133,7 @@
         {#if __PUBLIC_FEATURES__.accounts && authStore.isAuthenticated && authStore.cloudProjectsEnabled}
       <button class="acc-btn" onclick={() => (cloudOpen = true)} data-testid="cloud-projects-open">{t('account.myProjects')}</button>
     {/if}
-        {#if __PUBLIC_FEATURES__.billing && billingStore.available}
-          <button class="acc-btn" onclick={() => { open = false; billingStore.show('account'); }} data-testid="billing-open">{t('billing.open')}</button>
-        {/if}
+        {#if __PUBLIC_FEATURES__.billing}<BillingProfileButton onOpen={() => (open = false)} />{/if}
       </div>
 
       <form class="acc-section" onsubmit={saveProfile} novalidate>
