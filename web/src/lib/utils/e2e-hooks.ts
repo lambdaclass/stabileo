@@ -28,6 +28,7 @@
  * query flag is present, so production pages never expose it.
  */
 
+import { setNonlinearSideBySide } from '../engine/solver-service';
 import { aiTelemetry } from '../ai/telemetry';
 import { openDeskAt } from '../pro/design-navigation';
 import { viewportCanvas } from './viewport-canvas';
@@ -1099,6 +1100,7 @@ export function installE2EHooks(): void {
     /** Reset the selection between gestures — the position, not the subject. */
     clearSelection: () => { uiStore.clearSelection(); },
     solve: () => runGlobalSolve(),
+    setNonlinearSideBySide: (n: number) => setNonlinearSideBySide(n),
     solveOnMainThread: () => {
       const isPro = uiStore.analysisMode === 'pro';
       if (uiStore.is3DWorkspace) {
