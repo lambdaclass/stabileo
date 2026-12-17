@@ -272,6 +272,8 @@ function craneEstimate(out: SeniorItem[]): void {
     ...(crane.wheelBaseM === undefined ? [t('senior.craneData.wheelBase')] : []),
   ];
   if (missing.length) out.push({ key: 'crane-data', status: 'pending', title: tp('senior.craneData', { list: missing.join(', ') }), why: t('senior.craneDataWhy') });
+  // Its combination is experimental (its own weight inside L): said on every review, saved or not, until it is taken apart.
+  out.push({ key: 'crane-combination', status: 'pending', title: t('senior.craneCombination'), why: t('senior.craneCombinationWhy') });
   // Effects of a crane the loads do not model: the code's check is not complete without them, whatever the steel says.
   out.push({ key: 'crane-scope', status: 'pending', title: t('senior.craneScope'), why: t('senior.craneScopeWhy') });
 }

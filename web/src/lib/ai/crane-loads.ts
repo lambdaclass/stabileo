@@ -86,6 +86,8 @@ export interface CranePattern {
 
 export interface CraneCoverage {
   cranes: number[];
+  /** States each crane takes: trolley side times the senses of the horizontal forces it has. */
+  states: number;
   stations: number[];
   column: number;
   runway: number;
@@ -154,8 +156,25 @@ export function craneSelfWeightKn(input: CraneInput): { kn: number; estimated: b
 }
 
 /** How many cases the enumeration gives for n cranes over the wheel positions at frames given, before any is built. */
-export function craneCaseCount(cranes: number, positions: number, runwayPlacements = 2): { column: number; runway: number } {
-  return { column: positions * (9 ** cranes - 1), runway: runwayPlacements * 8 * cranes };
+export function craneCaseCount(cranes: number, positions: number, runwayPlacements = 2, states = 8): { column: number; runway: number } {
+  return { column: positions * ((states + 1) ** cranes - 1), runway: runwayPlacements * states * cranes };
+}
+
+/**
+ * Which horizontal forces a crane has. CIRSOC 101-2025 §4.9.3 and §4.9.4 give them for electrically
+ * driven cranes (cab, remote or electric pendant). ASCE 7-22 gives the lateral force for an electrically
+ * powered trolley (§4.9.4) and the longitudinal force except for hand-geared bridges (§4.9.5): a crane
+ * run by hand, bridge, trolley and hoist alike, has neither.
+ */
+export function horizontalForces(input: Pick<CraneInput, 'operation' | 'code'>): { lateral: boolean; braking: boolean } {
+  const byHand = input.code === 'asce7' && input.operation === 'hand';
+  return { lateral: !byHand, braking: !byHand };
+}
+
+/** A crane's states: trolley side, and the senses of the horizontal forces it has (a force it has not gives one state, not two alike). */
+export function craneStates(input: Pick<CraneInput, 'operation' | 'code'>): number {
+  const h = horizontalForces(input);
+  return 2 * (h.lateral ? 2 : 1) * (h.braking ? 2 : 1);
 }
 
 /** The wheel positions over the station frames: one at each end of the runway (inwards), two at each frame inside it (either side). */
@@ -173,17 +192,17 @@ export function craneStations(frames: readonly number[]): number[] {
   return [...picks].sort((a, b) => a - b).map((k) => frames[k]!);
 }
 
-function statesOf(span: number): CraneState[] {
-  return SIDES.flatMap((heavy) => SENSES.flatMap((lateral) => SENSES.map((along) => ({ span, heavy, lateral, along }))));
+function statesOf(span: number, h: { lateral: boolean; braking: boolean } = { lateral: true, braking: true }): CraneState[] {
+  return SIDES.flatMap((heavy) => (h.lateral ? SENSES : [1 as const]).flatMap((lateral) => (h.braking ? SENSES : [1 as const]).map((along) => ({ span, heavy, lateral, along }))));
 }
 
 /** Every non-empty group of the cranes, each in each of its states. */
-function groups(spans: readonly number[]): CraneState[][] {
+function groups(spans: readonly number[], h: { lateral: boolean; braking: boolean }): CraneState[][] {
   const out: CraneState[][] = [];
   for (let mask = 1; mask < 1 << spans.length; mask++) {
     let sets: CraneState[][] = [[]];
     spans.forEach((span, k) => {
-      if (mask & (1 << k)) sets = sets.flatMap((set) => statesOf(span).map((s) => [...set, s]));
+      if (mask & (1 << k)) sets = sets.flatMap((set) => statesOf(span, h).map((s) => [...set, s]));
     });
     out.push(...sets);
   }
@@ -240,8 +259,9 @@ export function cranePatterns(input: CraneInput, runways: readonly Runway[], sta
 
   const heavyWheel = input.wheelLoadKn * (1 + craneImpact(input));
   const lightWheel = leastWheelLoadKn(input);
-  const lateralPerWheel = (0.2 * (input.capacityT + (input.trolleyT ?? 0)) * G) / 4;
-  const brakingPerWheel = 0.1 * input.wheelLoadKn;
+  const h = horizontalForces(input);
+  const lateralPerWheel = h.lateral ? (0.2 * (input.capacityT + (input.trolleyT ?? 0)) * G) / 4 : 0;
+  const brakingPerWheel = h.braking ? 0.1 * input.wheelLoadKn : 0;
 
   const wheel = (p: CranePattern, line: readonly Runway[], at: number, fz: number, fx: number, fy: number) => {
     // Within half a patch of the runway's end, the wheel is the end seat's: no part of it falls off the beam.
@@ -281,7 +301,7 @@ export function cranePatterns(input: CraneInput, runways: readonly Runway[], sta
 
   const out: CranePattern[] = [];
   const atFrames = [...new Set(stations.map((y) => Math.min(Math.max(y, lo), hi)))];
-  const sets = groups(cranes);
+  const sets = groups(cranes, h);
   // Over a frame inside the runway the other wheel stands on either side of it; at an end, inwards.
   const sides = (y: number): Array<[number, number]> => [
     ...(y + base <= hi + EPS ? [[y, y + base] as [number, number]] : []),
@@ -297,11 +317,11 @@ export function cranePatterns(input: CraneInput, runways: readonly Runway[], sta
   const placements: Array<[number, number]> = [[b0, pos.a]];
   const mirrored = lo + hi - pos.a - base;
   if (Math.abs(mirrored - pos.a) > EPS) placements.push([lo + hi - b1, mirrored]);
-  for (const [bay, a] of placements) for (const span of cranes) for (const s of statesOf(span)) out.push(layout('runway', bay, [a, a + base], [s]));
-  const count = craneCaseCount(cranes.length, positions.length, placements.length);
+  for (const [bay, a] of placements) for (const span of cranes) for (const s of statesOf(span, h)) out.push(layout('runway', bay, [a, a + base], [s]));
+  const count = craneCaseCount(cranes.length, positions.length, placements.length, craneStates(input));
   return {
     patterns: out,
-    coverage: { cranes, stations: atFrames, column: count.column, runway: count.runway },
+    coverage: { cranes, states: craneStates(input), stations: atFrames, column: count.column, runway: count.runway },
     ...(pos.reached < pos.ideal * (1 - 1e-9) ? { runwayReach: { reached: pos.reached, ideal: pos.ideal } } : {}),
   };
 }

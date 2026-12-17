@@ -66,7 +66,7 @@ describe('an overhead crane\'s positions', () => {
     const plan = cranePatterns(CRANE, rs, craneStations([0, 5, 10, 15, 20]));
     expect(plan.refusal).toBeUndefined();
     // Four wheel positions: inwards at each end, and either side of the middle frame.
-    expect(plan.coverage).toEqual({ cranes: [1, 2], stations: [0, 10, 20], column: 4 * 80, runway: 2 * 16 });
+    expect(plan.coverage).toEqual({ cranes: [1, 2], states: 8, stations: [0, 10, 20], column: 4 * 80, runway: 2 * 16 });
     expect(plan.patterns).toHaveLength(4 * 80 + 2 * 16);
     expect(craneCaseCount(2, stationPositions(5))).toEqual({ column: 320, runway: 32 });
     const column = plan.patterns.filter((p) => p.key === 'column' && p.at === 10 && p.wheelsY[0] === 10);

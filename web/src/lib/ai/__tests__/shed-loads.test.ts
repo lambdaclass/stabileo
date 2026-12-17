@@ -460,7 +460,7 @@ describe('an overhead crane\'s loads', () => {
     placeGenerated(spec, '2026-12-08T10:00:00Z');
     expect(casesOf('L')).toHaveLength(0);
     modelStore.model.provenance = aiProvenance({ assistant: 'Stabileo AI', request: 'a shed with a crane', assumptions: [], params: spec as unknown as Record<string, unknown>, atIso: '2026-12-08T10:00:00Z' });
-    expect(await runGlobalSolve()).toMatchObject({ ok: true });
+    expect(await runGlobalSolve({ acceptExperimental: true })).toMatchObject({ ok: true });
     expect((await seniorReview()).items.some((i) => i.key === 'crane-unloaded' || i.key === 'crane-estimated')).toBe(false);
   }, 60_000);
 
@@ -482,7 +482,7 @@ describe('an overhead crane\'s loads', () => {
     expect(placed.assumptionKeys).toContain('generator.assume.craneWheelEstimated');
     expect(placed.assumptionKeys).not.toContain('generator.assume.craneLoadsMissing');
     modelStore.model.provenance = aiProvenance({ assistant: 'Stabileo AI', request: 'a shed with a crane', assumptions: [], params: spec as unknown as Record<string, unknown>, atIso: '2026-12-08T10:00:00Z' });
-    expect(await runGlobalSolve()).toMatchObject({ ok: true });
+    expect(await runGlobalSolve({ acceptExperimental: true })).toMatchObject({ ok: true });
     const r = await seniorReview({ steel: true });
     expect(r.items.find((i) => i.key === 'crane-estimated')).toMatchObject({ status: 'warn' });
     expect(r.items.find((i) => i.title.includes('93 kN'))).toBeTruthy();
@@ -494,7 +494,7 @@ describe('an overhead crane\'s loads', () => {
     placeGenerated(spec, '2026-12-08T10:00:00Z');
     modelStore.model.provenance = aiProvenance({ assistant: 'Stabileo AI', request: 'a shed with a crane', assumptions: [], params: spec as unknown as Record<string, unknown>, atIso: '2026-12-08T10:00:00Z' });
     modelStore.batch(() => { for (const c of casesOf('L')) modelStore.removeLoadCase(c.id); });
-    expect(await runGlobalSolve()).toMatchObject({ ok: true });
+    expect(await runGlobalSolve({ acceptExperimental: true })).toMatchObject({ ok: true });
     const old = await seniorReview({ steel: true });
     expect(old.items.find((i) => i.key === 'crane-unloaded')).toMatchObject({ status: 'warn' });
     expect(old.items.some((i) => i.key === 'crane-estimated')).toBe(false);
@@ -502,7 +502,7 @@ describe('an overhead crane\'s loads', () => {
 
   it('given the wheel load, the review asks for nothing about it', async () => {
     place({ ...CRANE, frames: 3 });
-    expect(await runGlobalSolve()).toMatchObject({ ok: true });
+    expect(await runGlobalSolve({ acceptExperimental: true })).toMatchObject({ ok: true });
     const items = (await seniorReview()).items;
     expect(items.some((i) => i.key === 'crane-estimated' || i.key === 'crane-unloaded')).toBe(false);
     // The maker's figures not given are pending, and so is what the crane loads leave out: the review is not complete.
@@ -566,9 +566,25 @@ describe('an overhead crane\'s loads', () => {
     expect(across.some((n) => n.includes('−X'))).toBe(true);
   });
 
+  it('solves a crane model only once the person accepts its combination as experimental, for that model as it is', async () => {
+    place({ ...CRANE, frames: 2, bay_m: 5 });
+    const refused = await runGlobalSolve();
+    expect(refused.ok).toBe(false);
+    expect(refused.ok ? undefined : refused.experimental).toBe(true);
+    expect(resultsStore.results3D).toBeNull();
+    expect(await runGlobalSolve({ acceptExperimental: true })).toMatchObject({ ok: true });
+    // The review says the combination is experimental, solved or not.
+    expect((await seniorReview()).items.find((i) => i.key === 'crane-combination')).toMatchObject({ status: 'pending' });
+    // Accepted for this model: solving it again needs no new answer; an edit asks again.
+    expect(await runGlobalSolve()).toMatchObject({ ok: true });
+    const n = [...modelStore.nodes.values()][0]!;
+    modelStore.updateNode(n.id, n.x, n.y, (n.z ?? 0) + 0.001);
+    expect((await runGlobalSolve()).ok).toBe(false);
+  }, 120_000);
+
   it('solves with the crane patterns in the combinations, each case in equilibrium of forces and moments with what is drawn', async () => {
     place({ ...CRANE, frames: 3 });
-    const outcome = await runGlobalSolve();
+    const outcome = await runGlobalSolve({ acceptExperimental: true });
     expect(outcome.ok, outcome.ok ? '' : outcome.error).toBe(true);
     for (const c of casesOf('L').filter((_, k) => k % 7 === 0)) {
       const f = resultant(c.id), m = moment(c.id);

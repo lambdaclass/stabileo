@@ -21,7 +21,7 @@ import { withOrigin } from '../codes/families';
 import type { CombinationCode } from '../codes/families/load-codes';
 import type { LoadPlan, PlannedCase, PlannedDistributed, PlannedNodal } from '../engine/loads/load-plan';
 import type { Site } from './site';
-import { craneImpact, cranePatterns, craneSelfWeightKn, craneStations, leastWheelLoadKn, DEFAULT_WHEEL_BASE_M, type CraneInput, type CranePlan, type Runway } from './crane-loads';
+import { craneImpact, horizontalForces, cranePatterns, craneSelfWeightKn, craneStations, leastWheelLoadKn, DEFAULT_WHEEL_BASE_M, type CraneInput, type CranePlan, type Runway } from './crane-loads';
 
 export interface ShedLoadModel {
   nodes: ReadonlyMap<number, { id: number; x: number; y: number; z?: number }>;
@@ -410,7 +410,8 @@ export function shedLoadPlan(input: ShedLoadInput): LoadPlan {
     const plan = crane.plan;
     const fromI = (r: Runway) => m.elements.get(r.elementId)!.nodeI === r.nodeAtY0;
     for (const p of plan.patterns) {
-      const config = p.cranes.map((c) => `${c.span}: ${c.heavy === 'low' ? 'x−' : 'x+'} ${c.lateral > 0 ? '+X' : '−X'} ${c.along > 0 ? '+Y' : '−Y'}`).join(' · ');
+      const h = horizontalForces(input.crane);
+      const config = p.cranes.map((c) => `${c.span}: ${c.heavy === 'low' ? 'x−' : 'x+'} ${h.lateral ? (c.lateral > 0 ? '+X' : '−X') : '0'} ${h.braking ? (c.along > 0 ? '+Y' : '−Y') : '0'}`).join(' · ');
       const nameParams: Record<string, string | number> = p.key === 'column'
         ? { y: round(p.at, 2), wheels: p.wheelsY.map((y) => round(y, 2)).join(', '), config }
         : { y0: round(p.at, 2), y1: round(p.at + crane.bay(p.at), 2), wheels: p.wheelsY.map((y) => round(y, 2)).join(', '), config };
@@ -429,8 +430,8 @@ export function shedLoadPlan(input: ShedLoadInput): LoadPlan {
       const least = leastWheelLoadKn(input.crane);
       const cov = plan.coverage;
       assumptions.push(
-        msg('ai.crane.coverage', { cranes: cov.cranes.join(', '), stations: cov.stations.map((y) => round(y, 2)).join(', '), column: cov.column, runway: cov.runway, total: cov.column + cov.runway }),
-        input.crane.code === 'asce7' ? msg('ai.crane.loadsAsce', { impact: Math.round(100 * craneImpact(input.crane)), class: input.crane.operation === 'hand' ? '—' : input.crane.serviceClass ?? '—' }) : msg('ai.crane.loads'),
+        msg('ai.crane.coverage', { cranes: cov.cranes.join(', '), states: cov.states, stations: cov.stations.map((y) => round(y, 2)).join(', '), column: cov.column, runway: cov.runway, total: cov.column + cov.runway }),
+        input.crane.code === 'asce7' && input.crane.operation === 'hand' ? msg('ai.crane.loadsAsceHand') : input.crane.code === 'asce7' ? msg('ai.crane.loadsAsce', { impact: Math.round(100 * craneImpact(input.crane)), class: input.crane.operation === 'hand' ? '—' : input.crane.serviceClass ?? '—' }) : msg('ai.crane.loads'),
         msg(input.crane.leastWheelLoadKn !== undefined ? 'ai.crane.leastWheelGiven' : 'ai.crane.leastWheel', { least: round(least, 1) }),
         msg(input.crane.code === 'asce7' ? 'ai.crane.companionFullAsce' : 'ai.crane.companionFull'),
         msg('ai.crane.selfWeightInL', { weight: round(crane.selfWeight.kn, 1) }),

@@ -32,15 +32,42 @@ describe('a drafted shed under another family of codes', () => {
     // Wheel loads with impact: 10 % for class C (§4.9.3.1), 25 % for class D, none for a hand-geared crane.
     const heaviest = () => Math.max(...modelStore.loads.filter((l) => l.type === 'nodal3d' && ids().has((l.data as unknown as { caseId: number }).caseId)).map((l) => -(l.data as unknown as { fz: number }).fz));
     const ids = () => new Set(modelStore.model.loadCases.filter((c) => (c as { alternatives?: string }).alternatives === 'crane').map((c) => c.id));
-    for (const [service_class, operation, impact] of [['C', 'cab', 0.1], ['D', 'pendant', 0.25], [undefined, 'hand', 0]] as const) {
+    // Every load of the crane's cases, summed: forces and the couples of the rail's height.
+    const sums = () => {
+      const cases = ids(), out = { fx: 0, fy: 0, fz: 0, mx: 0, my: 0, n: cases.size, horizontal: 0 };
+      for (const l of modelStore.loads) {
+        const d = l.data as unknown as { caseId: number; fx?: number; fy?: number; fz?: number; mx?: number; my?: number; qXI?: number; qYI?: number };
+        if (!cases.has(d.caseId)) continue;
+        if (l.type === 'nodal3d') { out.horizontal += Math.abs(d.fx ?? 0) + Math.abs(d.fy ?? 0) + Math.abs(d.mx ?? 0) + Math.abs(d.my ?? 0); continue; }
+        out.horizontal += Math.abs(d.qXI ?? 0) + Math.abs(d.qYI ?? 0);
+      }
+      return out;
+    };
+    const runs: Array<[string | undefined, string, number, boolean]> = [
+      ['A', 'cab', 0.1, true], ['B', 'pendant', 0.1, true], ['C', 'cab', 0.1, true],
+      ['D', 'pendant', 0.25, true], ['E', 'cab', 0.25, true], ['F', 'cab', 0.25, true],
+      [undefined, 'hand', 0, false],
+    ];
+    const counts: number[] = [];
+    for (const [service_class, operation, impact, powered] of runs) {
       modelStore.clear();
       placeGenerated(parseShed({ ...SHED, crane: { ...CRANE, operation, ...(service_class ? { service_class } : {}) } }).spec, '2026-12-17T10:00:00Z');
       expect(heaviest()).toBeCloseTo(80 * (1 + impact), 6);
+      const t = sums();
+      counts.push(t.n);
+      // A hand-geared crane (§4.9.3–4.9.5) has no lateral or braking force and so no couples; a powered one has both.
+      if (powered) expect(t.horizontal).toBeGreaterThan(0);
+      else expect(t.horizontal).toBe(0);
       const said = ((modelStore.model.designData?.loadBasis as { assumptions?: Array<{ key: string }> } | undefined)?.assumptions ?? []).map((a) => a.key);
-      expect(said).toContain('ai.crane.loadsAsce');
+      expect(said).toContain(powered ? 'ai.crane.loadsAsce' : 'ai.crane.loadsAsceHand');
       expect(said).toContain('ai.crane.companionFullAsce');
       expect(said).not.toContain('ai.crane.companionFull');
+      expect(said).not.toContain('ai.crane.loads');
     }
+    // No force, no sense to enumerate: the hand crane has a quarter of the powered crane's states, no case alike twice.
+    expect(counts.at(-1)! * 4).toBe(counts[0]);
+    const names = modelStore.model.loadCases.filter((c) => (c as { alternatives?: string }).alternatives === 'crane').map((c) => c.name);
+    expect(new Set(names).size).toBe(names.length);
     modelStore.clear();
     placeGenerated(parseShed({ ...SHED, crane: { ...CRANE, service_class: 'C' } }).spec, '2026-12-17T10:00:00Z');
     expect(modelStore.model.loadCases.filter((c) => (c as { alternatives?: string }).alternatives === 'crane').length).toBeGreaterThan(0);
