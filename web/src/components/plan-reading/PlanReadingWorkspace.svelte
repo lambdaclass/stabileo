@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { ask } from '../../lib/store/ask.svelte';
   import { t, tp, i18n } from '../../lib/i18n';
   import { uiStore } from '../../lib/store/ui.svelte';
   import { aiTakesImages, editPlanReadingText } from '../../lib/ai/client';
@@ -8,7 +9,7 @@
   import { planReading } from '../../lib/plan-reading/store.svelte';
   import { planHandoff } from '../../lib/plan-reading/handoff.svelte';
   import { readPlanFiles, type IngestProgress } from '../../lib/plan-reading/ingest';
-  import { addItem, blockers, calibrate, confirm, deleteItems, keepPlacement, moveVertex, newId, placeAgain, placeSheet, reopen, resolveFlag, setHiddenLayers, setLevels, setSheet, setUnit, updateItem } from '../../lib/plan-reading/ops';
+  import { addItem, blockers, calibrate, confirm as confirmReading, deleteItems, keepPlacement, moveVertex, newId, placeAgain, placeSheet, reopen, resolveFlag, setHiddenLayers, setLevels, setSheet, setUnit, updateItem } from '../../lib/plan-reading/ops';
   import { withRooms } from '../../lib/plan-reading/sources';
   import { cluesOf, resolveRoomUses } from '../../lib/plan-reading/room-uses';
   import { expandLevels } from '../../lib/plan-reading/geometry';
@@ -135,14 +136,13 @@
     const next = resolveRoomUses(withRooms(cleared, labels, sheet.scale.metresPerUnit), clues.texts, clues.ai);
     apply((r) => ({ ...r, sheets: r.sheets.map((s) => (s.id === sheet.id ? next : s)) }));
   }
-  const confirm_ = (q: string) => window.confirm(q);
   const centre = (o: Pt[]): Pt => [o.reduce((s, p) => s + p[0], 0) / o.length, o.reduce((s, p) => s + p[1], 0) / o.length];
 
   function finish() {
     if (!reading) return;
     if (blocked.length) { showBlockers = true; return; }
     if (uiStore.analysisMode !== 'pro') { notice = t('planRead.onlyPro'); return; }
-    const done = confirm(reading, new Date().toISOString());
+    const done = confirmReading(reading, new Date().toISOString());
     planReading.apply(done);
     layReadingTemplates(done);
     planHandoff.send(structureRequestShown(done, tp), structurePrompt(done), readStairs(done));
@@ -265,7 +265,7 @@
               {#if answer}<p class={answer.tone === 'ok' ? 'pk-ok' : 'pk-warn'} role="status">{answer.text}</p>{/if}
             </form>
           {/if}
-          <button type="button" class="pk-btn add-files" onclick={() => { if (confirm_(t('planRead.restartAsk'))) planReading.clear(); planReading.open = true; }}>{t('planRead.restart')}</button>
+          <button type="button" class="pk-btn add-files" onclick={async () => { if (await ask(t('planRead.restartAsk'), { danger: true })) planReading.clear(); planReading.open = true; }}>{t('planRead.restart')}</button>
         </aside>
 
         <main class="stage">
