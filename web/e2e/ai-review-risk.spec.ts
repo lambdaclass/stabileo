@@ -115,6 +115,12 @@ test.describe('@slow The AI\'s review under the steel checks', () => {
     const last = page.getByTestId('ai-senior-review').last();
     await expect(last.locator('[data-testid^="senior-steel-"].s-fail')).toHaveCount(0, { timeout: 60_000 });
     await expect(last.getByTestId('senior-size')).toHaveCount(0);
+    // What the corrected profiles still need is said by its reason: second-order moments to confirm, not
+    // missing data; and the chat never says everything verifies while members are held.
+    await expect(last.getByTestId('senior-steel-second-order')).toBeVisible();
+    await expect(last.getByTestId('senior-steel-held')).toHaveCount(0);
+    await expect(page.getByText(/not everything is verified/).last()).toBeVisible();
+    await expect(page.getByText(/every profile passes/i)).toHaveCount(0);
     await expect(risk).toHaveText('High risk');
     expect(reviews).toBe(1);
   });
