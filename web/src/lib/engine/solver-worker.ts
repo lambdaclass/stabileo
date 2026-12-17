@@ -22,6 +22,7 @@
 import { finiteObjectWire, certificateOnly, isCertifyExport, readCertifyAnswer, solvePDelta3DWire, HARMONIC_WORKER_UNAVAILABLE } from './wasm-solver';
 import { nonlinearWorkerReply, nonlinearWorkerSession } from './nonlinear-worker-session';
 import { finishSolve3D } from './solve-finish';
+import { caseSessions, type CaseEngine } from './case-sessions';
 import { runBridgeJobInWorker, type BridgeEngine } from '../bridge/jobs';
 
 let solve_2d: ((input: any) => any) | null = null;
@@ -34,6 +35,7 @@ const nonlinearSessions = new Map<number, ReturnType<typeof nonlinearWorkerSessi
 /** The module's exports, for the named `certify` jobs. */
 let wasmExports: Record<string, unknown> = {};
 let bridgeEngine: BridgeEngine = {};
+const cases = caseSessions(() => ({ LoadSession3D: (wasmExports as CaseEngine).LoadSession3D, solve_3d }));
 
 function handleSolve(msg: any, solveFn: ((input: any) => any) | null): void {
   if (!ready || !solveFn) {
@@ -110,6 +112,26 @@ self.onmessage = async (e: MessageEvent) => {
 
   if (msg.type === 'solve3d') {
     handleSolve(msg, solve_3d);
+    return;
+  }
+
+  if (msg.type === 'session3d-open') {
+    cases.open(msg.key, msg.input);
+    return;
+  }
+
+  if (msg.type === 'session3d-close') {
+    cases.close(msg.key);
+    return;
+  }
+
+  if (msg.type === 'solve3d-case') {
+    try {
+      if (!ready) throw new Error('Worker not initialized');
+      self.postMessage({ type: 'result', id: msg.id, result: cases.solve(msg.key, msg.input) });
+    } catch (err: any) {
+      self.postMessage({ type: 'result', id: msg.id, error: err?.message ?? String(err) });
+    }
     return;
   }
 
