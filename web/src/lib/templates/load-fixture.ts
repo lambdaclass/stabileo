@@ -104,7 +104,7 @@ export interface FixtureLoader {
   addDistributedLoad3D?(elemId: number, qYI: number, qYJ: number, qZI: number, qZJ: number, a?: number, b?: number, caseId?: number,
     opts?: { frame?: import('../engine/member-loads').MemberFrame; qXI?: number; qXJ?: number }): number;
   addNodalLoad3D?(nodeId: number, fx: number, fy: number, fz: number, mx: number, my: number, mz: number, caseId?: number): number;
-  addSurfaceLoad3D?(quadId: number, q: number, caseId?: number): number;
+  addSurfaceLoad3D?(quadId: number, q: number, caseId?: number, extra?: Record<string, unknown>): number;
   // Shell elements
   addPlate?(nodes: number[], materialId: number, thickness: number): number;
   addQuad?(nodes: number[], materialId: number, thickness: number): number;
@@ -291,6 +291,21 @@ function replayFixture(json: JSONModel, api: FixtureLoader, opts: FixtureLoadOpt
     Object.assign(created, structuredClone(rest), { type });
   }
 
+  const plateMap = new Map<number, number>();
+  for (const p of json.plates) {
+    const mappedNodes = p.nodes.map(n => nodeMap.get(n)!);
+    const matId = matMap.get(p.materialId) ?? p.materialId;
+    const newId = api.addPlate?.(mappedNodes, matId, p.thickness);
+    if (newId != null) plateMap.set(p.id, newId);
+  }
+
+  for (const q of json.quads) {
+    const mappedNodes = q.nodes.map(n => nodeMap.get(n)!);
+    const matId = matMap.get(q.materialId) ?? q.materialId;
+    const newId = api.addQuad?.(mappedNodes, matId, q.thickness);
+    if (newId != null) quadMap.set(q.id, newId);
+  }
+
   // Loads
   for (const load of json.loads) {
     const d = load.data;
@@ -341,26 +356,12 @@ function replayFixture(json: JSONModel, api: FixtureLoader, opts: FixtureLoadOpt
         break;
       }
       case 'surface3d': {
-        const qId = quadMap.get(d.quadId as number) ?? d.quadId as number;
-        api.addSurfaceLoad3D?.(qId, d.q as number, d.caseId as number | undefined);
+        const { id: _id, quadId, q, caseId, ...extra } = d;
+        const shells = extra.on === 'plate' ? plateMap : quadMap;
+        api.addSurfaceLoad3D?.(shells.get(quadId as number) ?? quadId as number, q as number, caseId as number | undefined, extra);
         break;
       }
     }
-  }
-
-  // Plates
-  for (const p of json.plates) {
-    const mappedNodes = p.nodes.map(n => nodeMap.get(n)!);
-    const matId = matMap.get(p.materialId) ?? p.materialId;
-    api.addPlate?.(mappedNodes, matId, p.thickness);
-  }
-
-  // Quads
-  for (const q of json.quads) {
-    const mappedNodes = q.nodes.map(n => nodeMap.get(n)!);
-    const matId = matMap.get(q.materialId) ?? q.materialId;
-    const newId = api.addQuad?.(mappedNodes, matId, q.thickness);
-    if (newId != null) quadMap.set(q.id, newId);
   }
 
   // Constraints
