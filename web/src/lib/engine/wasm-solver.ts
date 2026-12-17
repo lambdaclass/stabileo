@@ -193,6 +193,8 @@ let wasmOpenMemberBuckling: ((json: string) => string) | null = null;
 let wasmCheckEc2Members: ((json: string) => string) | null = null;
 let wasmCheckCirsoc201Members: ((json: string) => string) | null = null;
 let wasmCheckCfsMembers: ((json: string) => string) | null = null;
+let wasmCheckCirsoc303Member: ((json: string) => string) | null = null;
+let wasmSizeCirsoc303Member: ((json: string) => string) | null = null;
 let wasmCheckMasonryMembers: ((json: string) => string) | null = null;
 let wasmCheckServiceability: ((json: string) => string) | null = null;
 let wasmCheckBoltGroups: ((json: string) => string) | null = null;
@@ -416,6 +418,8 @@ export function bindWasm(wasm: typeof import('../wasm/dedaliano_engine.js')): vo
   wasmCheckEc2Members = wasm.check_ec2_members ?? null;
   wasmCheckCirsoc201Members = wasm.check_cirsoc201_members ?? null;
   wasmCheckCfsMembers = wasm.check_cfs_members ?? null;
+  wasmCheckCirsoc303Member = wasm.check_cirsoc303_member ?? null;
+  wasmSizeCirsoc303Member = wasm.size_cirsoc303_member ?? null;
   wasmCheckMasonryMembers = wasm.check_masonry_members ?? null;
   wasmCheckServiceability = wasm.check_serviceability ?? null;
   wasmCheckBoltGroups = wasm.check_bolt_groups ?? null;
@@ -1119,6 +1123,8 @@ const CERTIFY_EXPORTS = [
   // Not certificates: the discretization-error estimate and convergence check
   // (testing/docs/DISCRETIZATION.md) ride the same worker path because they re-solve too.
   'estimate_discretization_3d', 'convergence_study_3d',
+  // Not a certificate: the CIRSOC 303 sizing search, seconds on a large group, off the main thread.
+  'size_cirsoc303_member',
 ] as const;
 export type CertifyExport = (typeof CERTIFY_EXPORTS)[number];
 
@@ -1943,6 +1949,16 @@ export function checkCirsoc201Members(input: any): any {
 /** Cold-formed steel member checks via WASM. Throws `EngineUnavailableError` without the engine, `EngineCheckError` with the engine's message when it fails. */
 export function checkCfsMembers(input: any): any {
   return runDesignCheck('cold-formed steel member checks', wasmCheckCfsMembers, input);
+}
+
+/** CIRSOC 303-2009 check of one cold-formed member via WASM. Throws like `checkCfsMembers`. */
+export function checkCirsoc303Member(input: unknown): any {
+  return runDesignCheck('CIRSOC 303 member check', wasmCheckCirsoc303Member, input);
+}
+
+/** Ranked CIRSOC 303-2009 alternatives for a group of cold-formed members via WASM. Throws like `checkCfsMembers`. */
+export function sizeCirsoc303Member(input: unknown): any {
+  return runDesignCheck('CIRSOC 303 sizing', wasmSizeCirsoc303Member, input);
 }
 
 /** Masonry member checks via WASM. Throws `EngineUnavailableError` without the engine, `EngineCheckError` with the engine's message when it fails. */

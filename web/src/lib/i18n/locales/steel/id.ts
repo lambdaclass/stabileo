@@ -1,4 +1,5 @@
 import { withA360 } from './a360';
+import c303Id from './c303-id';
 import type { Translations } from '../../types';
 
 const steelId: Translations = {
@@ -1803,6 +1804,7 @@ const steelId: Translations = {
   "c301.f.roundBar": "  Batang bulat (F.11): d = {d} mm, Z = d³/6 = {Z} mm³, S = πd³/32 = {S} mm³, Mn = Mp = Fy·Z ≤ {cap}·Fy·S → Mp = {Mp} kN·m",
   "c301.g.roundBarApprox": "  Batang bulat: tidak ada pasal Bab G yang mencakupnya; ini pendekatan, bukan pemeriksaan standar: setengah luas, Aw = {Aw} mm² (d = {d} mm), tanpa tekuk (Cv = 1)",
   "steel.results.check.slenderness": "Kelangsingan (D.1, E.2)",
+  ...c303Id,
 };
 
 export default withA360(steelId, 'id');

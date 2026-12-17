@@ -1201,6 +1201,21 @@ jobs:
         with:
           path: web/public/research-wasm/pastrana-2026
           key: research-assets-v3-pastrana-2026-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.nix', 'flake.lock', 'rust-toolchain.toml', 'Cargo.toml', 'Cargo.lock', '.cargo/**', 'research/tools/**', 'engine/src/**', 'engine/Cargo.toml', 'engine/build.rs', 'engine/.cargo/**', 'research/form-finding/pastrana-2026/**') }}
+      - name: Research compiled assets (adiels-williams-2025)
+        id: research-adiels-williams-2025
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        continue-on-error: true
+        with:
+          path: web/public/research-wasm/adiels-williams-2025
+          key: research-assets-v3-adiels-williams-2025-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.nix', 'flake.lock', 'rust-toolchain.toml', 'Cargo.toml', 'Cargo.lock', '.cargo/**', 'research/tools/**', 'engine/src/**', 'engine/Cargo.toml', 'engine/build.rs', 'engine/.cargo/**', 'research/form-finding/adiels-williams-2025/**') }}
+      - name: Research compiled assets (adiels-williams-2025, second try)
+        id: retry-adiels-williams-2025
+        if: steps.research-adiels-williams-2025.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        continue-on-error: true
+        with:
+          path: web/public/research-wasm/adiels-williams-2025
+          key: research-assets-v3-adiels-williams-2025-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.nix', 'flake.lock', 'rust-toolchain.toml', 'Cargo.toml', 'Cargo.lock', '.cargo/**', 'research/tools/**', 'engine/src/**', 'engine/Cargo.toml', 'engine/build.rs', 'engine/.cargo/**', 'research/form-finding/adiels-williams-2025/**') }}
       - name: Research compiled assets (fairclough-2026)
         id: research-fairclough-2026
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -1284,6 +1299,7 @@ jobs:
             research/fracture/shauer-2025/wasm
             research/metamaterials/grossman-2026/wasm
             research/form-finding/pastrana-2026/wasm
+            research/form-finding/adiels-williams-2025/wasm
             research/optimisation/fairclough-2026
             research/mechanics/gay-neto-2014
             research/stability/feher-sipos-varkonyi-2026
@@ -1302,6 +1318,7 @@ jobs:
             biggins-2026=${{ (steps.research-biggins-2026.outputs.cache-hit == 'true' || steps.retry-biggins-2026.outputs.cache-hit == 'true') && 'hit' || steps.research-biggins-2026.outputs.cache-primary-key || steps.retry-biggins-2026.outputs.cache-primary-key || 'none' }}
             grossman-2026=${{ (steps.research-grossman-2026.outputs.cache-hit == 'true' || steps.retry-grossman-2026.outputs.cache-hit == 'true') && 'hit' || steps.research-grossman-2026.outputs.cache-primary-key || steps.retry-grossman-2026.outputs.cache-primary-key || 'none' }}
             pastrana-2026=${{ (steps.research-pastrana-2026.outputs.cache-hit == 'true' || steps.retry-pastrana-2026.outputs.cache-hit == 'true') && 'hit' || steps.research-pastrana-2026.outputs.cache-primary-key || steps.retry-pastrana-2026.outputs.cache-primary-key || 'none' }}
+            adiels-williams-2025=${{ (steps.research-adiels-williams-2025.outputs.cache-hit == 'true' || steps.retry-adiels-williams-2025.outputs.cache-hit == 'true') && 'hit' || steps.research-adiels-williams-2025.outputs.cache-primary-key || steps.retry-adiels-williams-2025.outputs.cache-primary-key || 'none' }}
             fairclough-2026=${{ (steps.research-fairclough-2026.outputs.cache-hit == 'true' || steps.retry-fairclough-2026.outputs.cache-hit == 'true') && 'hit' || steps.research-fairclough-2026.outputs.cache-primary-key || steps.retry-fairclough-2026.outputs.cache-primary-key || 'none' }}
             gay-neto-2014=${{ (steps.research-gay-neto-2014.outputs.cache-hit == 'true' || steps.retry-gay-neto-2014.outputs.cache-hit == 'true') && 'hit' || steps.research-gay-neto-2014.outputs.cache-primary-key || steps.retry-gay-neto-2014.outputs.cache-primary-key || 'none' }}
             feher-sipos-varkonyi-2026=${{ (steps.research-feher-sipos-varkonyi-2026.outputs.cache-hit == 'true' || steps.retry-feher-sipos-varkonyi-2026.outputs.cache-hit == 'true') && 'hit' || steps.research-feher-sipos-varkonyi-2026.outputs.cache-primary-key || steps.retry-feher-sipos-varkonyi-2026.outputs.cache-primary-key || 'none' }}
@@ -1325,6 +1342,7 @@ jobs:
             biggins-2026=${{ steps.build-research.outputs.biggins-2026 == 'ok' && (steps.research-biggins-2026.outputs.cache-primary-key || steps.retry-biggins-2026.outputs.cache-primary-key) || '' }}
             grossman-2026=${{ steps.build-research.outputs.grossman-2026 == 'ok' && (steps.research-grossman-2026.outputs.cache-primary-key || steps.retry-grossman-2026.outputs.cache-primary-key) || '' }}
             pastrana-2026=${{ steps.build-research.outputs.pastrana-2026 == 'ok' && (steps.research-pastrana-2026.outputs.cache-primary-key || steps.retry-pastrana-2026.outputs.cache-primary-key) || '' }}
+            adiels-williams-2025=${{ steps.build-research.outputs.adiels-williams-2025 == 'ok' && (steps.research-adiels-williams-2025.outputs.cache-primary-key || steps.retry-adiels-williams-2025.outputs.cache-primary-key) || '' }}
             fairclough-2026=${{ steps.build-research.outputs.fairclough-2026 == 'ok' && (steps.research-fairclough-2026.outputs.cache-primary-key || steps.retry-fairclough-2026.outputs.cache-primary-key) || '' }}
             gay-neto-2014=${{ steps.build-research.outputs.gay-neto-2014 == 'ok' && (steps.research-gay-neto-2014.outputs.cache-primary-key || steps.retry-gay-neto-2014.outputs.cache-primary-key) || '' }}
             feher-sipos-varkonyi-2026=${{ steps.build-research.outputs.feher-sipos-varkonyi-2026 == 'ok' && (steps.research-feher-sipos-varkonyi-2026.outputs.cache-primary-key || steps.retry-feher-sipos-varkonyi-2026.outputs.cache-primary-key) || '' }}
@@ -1366,6 +1384,13 @@ jobs:
         with:
           path: web/public/research-wasm/pastrana-2026
           key: ${{ steps.research-pastrana-2026.outputs.cache-primary-key || steps.retry-pastrana-2026.outputs.cache-primary-key }}
+      - name: Save research compiled assets (adiels-williams-2025)
+        if: always() && steps.build-research.outputs.adiels-williams-2025 == 'ok'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        continue-on-error: true
+        with:
+          path: web/public/research-wasm/adiels-williams-2025
+          key: ${{ steps.research-adiels-williams-2025.outputs.cache-primary-key || steps.retry-adiels-williams-2025.outputs.cache-primary-key }}
       - name: Save research compiled assets (fairclough-2026)
         if: always() && steps.build-research.outputs.fairclough-2026 == 'ok'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -1418,6 +1443,8 @@ jobs:
         run: nix develop --command node research/metamaterials/grossman-2026/wasm/check.mjs web/public/research-wasm/grossman-2026
       - name: Four-cable browser solver
         run: nix develop --command node research/form-finding/pastrana-2026/wasm/check.mjs web/public/research-wasm/pastrana-2026
+      - name: Zero-length spring nets converge in the browser bundle and open in Stabileo loaded
+        run: nix develop --command node research/form-finding/adiels-williams-2025/wasm/check.mjs web/public/research-wasm/adiels-williams-2025
       - name: Research bundles return the recorded bits (research/tools/wasm-output-hashes.json)
         run: |
           nix develop --command node --test research/tools/test-check-wasm-outputs.mjs
@@ -1803,6 +1830,7 @@ jobs:
             research/fracture/shauer-2025/wasm
             research/metamaterials/grossman-2026/wasm
             research/form-finding/pastrana-2026/wasm
+            research/form-finding/adiels-williams-2025/wasm
             research/optimisation/fairclough-2026
             research/mechanics/gay-neto-2014
             research/stability/feher-sipos-varkonyi-2026

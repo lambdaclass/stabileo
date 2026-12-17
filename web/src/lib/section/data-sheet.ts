@@ -43,7 +43,7 @@ export interface SectionIdentity {
   family: string;
   /** Dimensional standard — `EN 10365`, `DIN 1025-1`. NOT a design code. */
   standard: string;
-  standardsBody: FamilyClassification['standardsBody'] | null;
+  standardsBody: string | null;
   country: string | null;
   /** Hot-rolled or cold-formed, as the catalogue declares it. */
   material: FamilyClassification['material'] | null;
@@ -172,8 +172,8 @@ export function sectionDataSheet(input: DataSheetInput): SectionDataSheet {
     identity: {
       designation: entry.name,
       family: entry.family,
-      standard: entry.standard,
-      standardsBody: entry.standardsBody ?? null,
+      standard: [entry.standard, ...(entry.editions ?? []).map((x) => x.standard)].join(' / '),
+      standardsBody: [entry.standardsBody, ...(entry.editions ?? []).map((x) => x.standardsBody)].filter(Boolean).join(' / ') || null,
       country: cls?.country ?? null,
       material: cls?.material ?? null,
       series: entry.series ?? null,

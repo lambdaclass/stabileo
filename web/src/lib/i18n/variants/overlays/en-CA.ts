@@ -67,6 +67,8 @@ const overlay: Record<string, string> = {
   "building.wall.drawHint": "Draw each wall as a rectangle: its short side is the thickness; it runs from the storey's level to its ceiling, reaches the columns it touches and shares its mesh with them and with the beams in its plane.",
   "building.wall.openings": "Openings on this storey",
   "c301.refuse.e4ShearCentre": "§E.4: shear centre unknown",
+  "c303.ui.sizing.families": "Catalogues",
+  "c303.ui.sizing.note": "Checks every section of the chosen catalogues to CIRSOC 303 against the current analysis. Only a section with all its checks evaluated and passing is chosen. Applying it solves the structure and checks it again.",
   "cad.assume.cantilevers": "{n} cantilever slab(s) / balcón–voladizo (supported along ONE edge by a beam/adjacent slab, no exterior columns) modelled as shell cantilevers; their supported edge shares nodes with the adjacent beam (beam split at the shell edge nodes).",
   "cad.assume.noMesh": "Slabs modelled as single shell elements (no mesh).",
   "cad.assume.offsets": "Beam eccentricity detection ON (tolerance {tol} m): {n} beam element(s) carry analytical member offsets (nodes on the column-centre line, physical centreline recorded as element.offset); {ambiguous} candidate(s) were AMBIGUOUS (skewed/one-sided) and left without offset — review manually.",

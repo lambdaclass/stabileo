@@ -1,6 +1,7 @@
 import { withA360 } from './a360';
 import { elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, torsionalLengthTrace, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
+import c303Zh from './c303-zh';
 import type { Translations } from '../../types';
 
 const steelZh: Translations = {
@@ -1805,6 +1806,7 @@ const steelZh: Translations = {
   "steelSheet.missing.firstOrderShort": "需用二阶弯矩确认的杆件：{n}",
   "steelSheet.proposal.noneSlender": "该系列中没有型材满足长细比：KL/r = {klr}，限值为 {limit}（{clause}）。缩短计算长度可以改变这一点（在中间点设支撑、在交叉处连接交叉支撑），也可以让杆件只受拉、选用回转半径更大的系列（钢管）或设定填板的双角钢。",
   "steelSheet.proposal.noneStrength": "该系列中没有型材满足控制验算（{clause}）。请尝试其他系列、设定填板的双角钢或不同的几何形状：增加支座、减小跨度或对杆件设支撑。",
+  ...c303Zh,
 };
 
 export default withA360(steelZh, 'zh');

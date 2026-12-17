@@ -1,4 +1,5 @@
 import { withA360 } from './a360';
+import c303Vi from './c303-vi';
 import type { Translations } from '../../types';
 
 const steelVi: Translations = {
@@ -1803,6 +1804,7 @@ const steelVi: Translations = {
   "c301.f.roundBar": "  Thanh tròn (F.11): d = {d} mm, Z = d³/6 = {Z} mm³, S = πd³/32 = {S} mm³, Mn = Mp = Fy·Z ≤ {cap}·Fy·S → Mp = {Mp} kN·m",
   "c301.g.roundBarApprox": "  Thanh tròn: không điều nào của Chương G áp dụng; đây là gần đúng, không phải kiểm tra theo tiêu chuẩn: một nửa diện tích, Aw = {Aw} mm² (d = {d} mm), không mất ổn định (Cv = 1)",
   "steel.results.check.slenderness": "Độ mảnh (D.1, E.2)",
+  ...c303Vi,
 };
 
 export default withA360(steelVi, 'vi');

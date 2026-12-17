@@ -1,4 +1,5 @@
 import { withA360 } from './a360';
+import c303Pl from './c303-pl';
 import type { Translations } from '../../types';
 
 const steelPl: Translations = {
@@ -1803,6 +1804,7 @@ const steelPl: Translations = {
   "c301.f.roundBar": "  Pręt okrągły (F.11): d = {d} mm, Z = d³/6 = {Z} mm³, S = πd³/32 = {S} mm³, Mn = Mp = Fy·Z ≤ {cap}·Fy·S → Mp = {Mp} kN·m",
   "c301.g.roundBarApprox": "  Pręt okrągły: żaden punkt rozdziału G go nie obejmuje; to przybliżenie, nie sprawdzenie normowe: połowa pola, Aw = {Aw} mm² (d = {d} mm), bez utraty stateczności (Cv = 1)",
   "steel.results.check.slenderness": "Smukłość (D.1, E.2)",
+  ...c303Pl,
 };
 
 export default withA360(steelPl, 'pl');

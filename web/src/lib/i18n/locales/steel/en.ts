@@ -2,6 +2,7 @@ import { withA360 } from './a360';
 import { ruptureForce, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import c301En from './c301-en';
+import c303En from './c303-en';
 /**
  * English counterpart of `steel/es.ts`. Same keys, same order — a test asserts it.
  *
@@ -1317,6 +1318,7 @@ const steelEn: Record<string, string> = {
   'steel.tc.calc.governs': 'Governs: {which}, φPn = {phiPn} kN; Pu = {Pu} kN; ratio = {ratio}',
   // The CIRSOC 301 calculation the engine emits (c301-en.ts).
   ...c301En,
+  ...c303En,
   'steel.b41.c1': 'Flanges of rolled I-shapes, channels and tees; legs of pairs of angles in continuous contact; angles and plates projecting from rolled shapes',
   'steel.b41.c2': 'Flanges of welded I-shapes; angles and plates projecting from welded built-up sections',
   'steel.b41.c3': 'Legs of single angles, of double angles with separators, and other unstiffened elements',

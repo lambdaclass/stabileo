@@ -1,4 +1,5 @@
 import { withA360 } from './a360';
+import c303Ja from './c303-ja';
 import type { Translations } from '../../types';
 
 const steelJa: Translations = {
@@ -1803,6 +1804,7 @@ const steelJa: Translations = {
   "c301.f.roundBar": "  丸鋼（F.11）：d = {d} mm、Z = d³/6 = {Z} mm³、S = πd³/32 = {S} mm³、Mn = Mp = Fy·Z ≤ {cap}·Fy·S → Mp = {Mp} kN·m",
   "c301.g.roundBarApprox": "  丸鋼：G章の条文は適用されません。基準の照査ではなく近似です：断面積の半分、Aw = {Aw} mm²（d = {d} mm）、座屈なし（Cv = 1）",
   "steel.results.check.slenderness": "細長比 (D.1, E.2)",
+  ...c303Ja,
 };
 
 export default withA360(steelJa, 'ja');

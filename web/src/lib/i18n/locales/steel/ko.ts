@@ -1,4 +1,5 @@
 import { withA360 } from './a360';
+import c303Ko from './c303-ko';
 import type { Translations } from '../../types';
 
 const steelKo: Translations = {
@@ -1803,6 +1804,7 @@ const steelKo: Translations = {
   "c301.f.roundBar": "  원형강(F.11): d = {d} mm, Z = d³/6 = {Z} mm³, S = πd³/32 = {S} mm³, Mn = Mp = Fy·Z ≤ {cap}·Fy·S → Mp = {Mp} kN·m",
   "c301.g.roundBarApprox": "  원형강: G장의 어떤 조항도 적용되지 않습니다; 기준 검토가 아닌 근사입니다: 면적의 절반, Aw = {Aw} mm² (d = {d} mm), 좌굴 없음(Cv = 1)",
   "steel.results.check.slenderness": "세장비 (D.1, E.2)",
+  ...c303Ko,
 };
 
 export default withA360(steelKo, 'ko');
