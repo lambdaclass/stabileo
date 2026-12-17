@@ -62,6 +62,16 @@ test.describe('@smoke project codes by country', () => {
     });
   });
 
+  test.describe('Peru', () => {
+    test.use({ appCountry: 'PE' });
+    test('the RNE for the loads and the earthquake, E.060 to combine, ACI 318 and AISC 360 for design', async ({ pro: page }) => {
+      await openRegulations(page);
+      for (const [role, id] of Object.entries({ basis: 'e060-basis', loads: 'e020-loads', wind: 'e020-wind', snow: 'e020-snow', seismic: 'e030-seismic', concrete: 'aci-aisc', steel: 'aisc360-22' })) {
+        await expect(picked(page, role), role).toHaveValue(id);
+      }
+    });
+  });
+
   test.describe('a CEN member', () => {
     test.use({ appCountry: 'DE' });
     test('the Eurocodes', async ({ pro: page }) => {
