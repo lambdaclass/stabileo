@@ -39,13 +39,13 @@ export function planNbrSeismic(input: LoadPlanInput, levels: LevelMass[], sink: 
   const ag = given.ag;
   if (ag === undefined || !(ag > 0) || ag > 0.15 + 1e-9) return block('loads.nbr.seismic.blocked.ag');
   const site: SiteClass = given.site ?? SEISMIC_DEFAULTS.site;
-  if (site === 'F') return block('loads.nbr.seismic.blocked.siteF');
   const zone = zoneOf(ag);
   sink.refs.push(NBR_15421('Tabela 1', 'zonas sísmicas'));
   if (zone === 0) {
     sink.unsupportedKeys.push(msg('loads.nbr.seismic.note.zoneZero', { ag }));
     return out;
   }
+  if (site === 'F') return block('loads.nbr.seismic.blocked.siteF');
   const use = given.use ?? SEISMIC_DEFAULTS.use;
   const importance = IMPORTANCE[use];
   const sysX = findSystem(given.system ?? SEISMIC_DEFAULTS.system), sysY = findSystem(given.systemY ?? given.system ?? SEISMIC_DEFAULTS.system);
@@ -56,7 +56,7 @@ export function planNbrSeismic(input: LoadPlanInput, levels: LevelMass[], sink: 
   const base = Math.min(...levels.map((l) => l.elevation));
   const share = nbrStorage().has(input.occupancyKey) ? STORAGE_SHARE : 0;
   const roofKey = input.roof?.use === 'occupancy' ? input.roof.occupancyKey : undefined;
-  const roofShare = roofKey ? (nbrStorage().has(roofKey) ? STORAGE_SHARE : 0) : share;
+  const roofShare = roofKey && nbrStorage().has(roofKey) ? STORAGE_SHARE : 0;
   const weigh = familySeismicMass(input, levels, sink, -1);
   levels.forEach((l, k) => { if (l.elevation > base + 1e-6) weigh(k, share, roofShare, 0, 0); });
   const elevated = levels.map((l) => ({ l, w: l.weightKN })).filter((x) => x.l.elevation > base + 1e-6 && x.w > 0);

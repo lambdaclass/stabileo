@@ -107,15 +107,17 @@ export function planNbrWind(input: LoadPlanInput, levels: LevelMass[], sink: Pla
   const dirs: WindDirection[] = wi.directions
     ? [...(wi.directions.x ? (['+x', '-x'] as const) : []), ...(wi.directions.y ? (['+y', '-y'] as const) : [])]
     : windDirectionsOf(input.wind);
-  let qTop = dynamicPressure(vs * s2(category, classOf(Math.max(h, bx, by)), h));
+  if (!dirs.length) { sink.blockedKeys.push(msg('loads.tr.noDirection')); return { windQh: undefined }; }
+  let qTop = 0;
   for (const axis of ['x', 'y'] as const) {
     const senses = dirs.filter((d) => d.endsWith(axis));
     if (!senses.length) continue;
-    const across = axis === 'x' ? by : bx, along = axis === 'x' ? bx : by;
+    const span = axis === 'x' ? by : bx, along = axis === 'x' ? bx : by;
+    const across = span > 1e-9 ? span : input.tributaryWidth;
     const cls = classOf(Math.max(h, across));
     const ce = wallCoefficients(h, across, along);
     const cf = ce.windward - ce.leeward;
-    qTop = dynamicPressure(vs * s2(category, cls, h));
+    qTop = Math.max(qTop, dynamicPressure(vs * s2(category, cls, h)));
     sink.derivation.push(msg('loads.nbr.wind.derivation.axis', {
       dir: axis.toUpperCase(), lt: round(Math.max(h, across), 1), cls, h: round(h, 2), across: round(across, 2), along: round(along, 2),
       windward: ce.windward, leeward: round(ce.leeward, 3), cf: round(cf, 3),
