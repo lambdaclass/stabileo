@@ -126,8 +126,39 @@ function faces(segs: Seg[], snap: number): Pt[][] {
   return polys;
 }
 
+/**
+ * Short pieces that tie each loose end to the wall it nearly touches, closing the slits a drawing
+ * leaves at its T junctions (a wall stopping a few centimetres short of another, or on a stub of
+ * its own): a room would leak through them into the next one.
+ */
+function tieLooseEnds(segs: Seg[], snap: number): Seg[] {
+  const key = (p: Pt) => `${Math.round(p[0] / (snap / 2))},${Math.round(p[1] / (snap / 2))}`;
+  const degree = new Map<string, number>();
+  for (const [a, b] of segs) for (const p of [a, b]) degree.set(key(p), (degree.get(key(p)) ?? 0) + 1);
+  const ties: Seg[] = [];
+  segs.forEach((s, i) => {
+    const own = new Set(s.map(key));
+    for (const p of s) {
+      if (degree.get(key(p)) !== 1) continue;
+      let best: Pt | null = null, bestD = snap;
+      segs.forEach(([c, d], j) => {
+        if (j === i || own.has(key(c)) || own.has(key(d))) return;
+        const e = sub(d, c), L2 = dot(e, e);
+        if (L2 < 1e-12) return;
+        const t = Math.min(1, Math.max(0, dot(sub(p, c), e) / L2));
+        const q: Pt = [c[0] + t * e[0], c[1] + t * e[1]];
+        const dd = dist(p, q);
+        if (dd > 1e-9 && dd <= bestD) { best = q; bestD = dd; }
+      });
+      if (best) ties.push([p, best]);
+    }
+  });
+  return ties;
+}
+
 export function roomsFromWalls(walls: ReadonlyArray<{ a: Pt; b: Pt }>, tol: RoomTolerances): Pt[][] {
-  const segs = splitAtCrossings(meetEnds(bridgeGaps(walls.map((w) => [w.a, w.b] as Seg), tol.gap, tol.snap), tol.snap));
+  const met = splitAtCrossings(meetEnds(bridgeGaps(walls.map((w) => [w.a, w.b] as Seg), tol.gap, tol.snap), tol.snap));
+  const segs = splitAtCrossings([...met, ...tieLooseEnds(met, tol.snap)]);
   const all = faces(segs, tol.snap);
   const sized = all.map((p) => ({ p, s: signedArea(p) }));
   const outsideSign = Math.sign(sized.reduce((m, f) => (Math.abs(f.s) > Math.abs(m.s) ? f : m), { p: [] as Pt[], s: 0 }).s);
