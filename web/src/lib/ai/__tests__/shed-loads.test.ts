@@ -566,7 +566,7 @@ describe('an overhead crane\'s loads', () => {
     expect(across.some((n) => n.includes('−X'))).toBe(true);
   });
 
-  it('solves a crane model only once the person accepts its combination as experimental, for that model as it is', async () => {
+  it('solves a crane model only once the person accepts its combination as experimental, for that model', async () => {
     place({ ...CRANE, frames: 2, bay_m: 5 });
     const refused = await runGlobalSolve();
     expect(refused.ok).toBe(false);
@@ -575,10 +575,11 @@ describe('an overhead crane\'s loads', () => {
     expect(await runGlobalSolve({ acceptExperimental: true })).toMatchObject({ ok: true });
     // The review says the combination is experimental, solved or not.
     expect((await seniorReview()).items.find((i) => i.key === 'crane-combination')).toMatchObject({ status: 'pending' });
-    // Accepted for this model: solving it again needs no new answer; an edit asks again.
-    expect(await runGlobalSolve()).toMatchObject({ ok: true });
+    // Accepted for this model, its own edits included (a correction writes profiles); another model asks again.
     const n = [...modelStore.nodes.values()][0]!;
     modelStore.updateNode(n.id, n.x, n.y, (n.z ?? 0) + 0.001);
+    expect(await runGlobalSolve()).toMatchObject({ ok: true });
+    place({ ...CRANE, frames: 2, bay_m: 5 });
     expect((await runGlobalSolve()).ok).toBe(false);
   }, 120_000);
 

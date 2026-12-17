@@ -28,7 +28,7 @@
   import AiPanelHeader from './ai/AiPanelHeader.svelte';
   import AiReviewCard from './ai/AiReviewCard.svelte';
   import { slashMode } from '../lib/ai/modes';
-  import { solveNow } from '../lib/actions/solve';
+  import { solveAsking, solveNow } from '../lib/actions/solve';
   import AiAttachmentStrip from './ai/AiAttachmentStrip.svelte';
   import AiBuildStatus from './ai/AiBuildStatus.svelte';
   import { buildReplay, finishReplay, playReplay } from '../lib/ai/build-replay.svelte';
@@ -722,7 +722,8 @@
     const extent = extentOf(modelStore.nodes.values());
     let solved: Awaited<ReturnType<typeof runGlobalSolve>> | undefined;
     try {
-      solved = await runGlobalSolve();
+      // Asked here, where the draft was applied: an experimental crane or a solve past the budget.
+      solved = await solveAsking();
     } catch (e: any) {
       // The draft stays pending, so it can still be applied again or cancelled.
       chat.buildError = e?.message || t('ai.fixFailed');

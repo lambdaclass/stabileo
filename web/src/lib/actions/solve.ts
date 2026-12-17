@@ -103,27 +103,38 @@ export async function solveNow(): Promise<SolveOutcome> {
     return outcome;
   }
   try {
-    let options: { directBase: true; force?: boolean; acceptExperimental?: boolean } = { directBase: true };
-    // At most once each: past the budget (when it may be asked at all), then an experimental crane combination.
-    for (let asked = 0; asked < 2; asked++) {
-      const outcome = await runGlobalSolve(options);
-      if (outcome.ok || (!outcome.overBudget && !outcome.experimental)) return outcome;
-      const c = outcome.overBudget;
-      if (c && refusedOutright(c)) { uiStore.toast(outcome.error, 'error'); return outcome; }
-      // The answer is for the model the question was about: an edit while it was open asks again.
-      const version = modelStore.modelVersion;
-      const go = c
-        ? await ask(tp('solve.overBudgetAsk', { combinations: c.combinations, members: c.members, gb: (c.bytes / 1e9).toFixed(1), budget: (c.budget / 1e9).toFixed(1) }), { yes: t('solve.overBudgetYes') })
-        : await ask(t('solve.craneExperimentalAsk'), { yes: t('solve.craneExperimentalYes') });
-      if (!go || modelStore.modelVersion !== version) { uiStore.toast(outcome.error, 'info'); return outcome; }
-      options = c ? { ...options, force: true } : { ...options, acceptExperimental: true };
-    }
-    return await runGlobalSolve(options);
+    return await solveAsking({ directBase: true });
   } catch (e) {
     const error = errorText(e, t('toast.solverInitFailed'));
     uiStore.toast(error, 'error');
     return { ok: false, error };
   }
+}
+
+/**
+ * The manual solve, asking where it may: past the memory budget (unless it is refused outright) and
+ * an experimental crane combination, each at most once and for the model as it was when asked. Every
+ * button that solves goes through here, so none can drop the question or its answer.
+ */
+export async function solveAsking(base: { directBase?: boolean } = {}): Promise<Awaited<ReturnType<typeof runGlobalSolve>>> {
+  let options: { directBase?: boolean; force?: boolean; acceptExperimental?: boolean } = { ...base };
+  // The progress card already says why a solve did not start; without it, a toast does.
+  const tell = (error: string, tone: 'error' | 'info') => { if (!__PUBLIC_FEATURES__.proPlatesUnified) uiStore.toast(error, tone); };
+  // At most once each: past the budget (when it may be asked at all), then an experimental crane combination.
+  for (let asked = 0; asked < 2; asked++) {
+    const outcome = await runGlobalSolve(options);
+    if (outcome.ok || (!outcome.overBudget && !outcome.experimental)) return outcome;
+    const c = outcome.overBudget;
+    if (c && refusedOutright(c)) { tell(outcome.error, 'error'); return outcome; }
+    // The answer is for the model the question was about: an edit while it was open asks again.
+    const version = modelStore.modelVersion;
+    const go = c
+      ? await ask(tp('solve.overBudgetAsk', { combinations: c.combinations, members: c.members, gb: (c.bytes / 1e9).toFixed(1), budget: (c.budget / 1e9).toFixed(1) }), { yes: t('solve.overBudgetYes') })
+      : await ask(t('solve.craneExperimentalAsk'), { yes: t('solve.craneExperimentalYes') });
+    if (!go || modelStore.modelVersion !== version) { tell(outcome.error, 'info'); return outcome; }
+    options = c ? { ...options, force: true } : { ...options, acceptExperimental: true };
+  }
+  return await runGlobalSolve(options);
 }
 
 /** What the planar solve just published, for its card. */
