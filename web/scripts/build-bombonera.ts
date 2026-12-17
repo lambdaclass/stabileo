@@ -183,9 +183,14 @@ function stands(): void {
       chain(ds.map((d) => node(at(f, d, z))), SEC.tie);
     }
   });
+  /** A tier's ring beam already runs between the two frames at (d, z): a second member would pass over its nodes. */
+  const ringed = (a: number, b: number, d: number, z: number) => STAND.tiers.some((t) =>
+    stations.get(t)!.includes(d) && Math.abs(zOn(t, d) - z) < 1e-9 && [a, b].every((k) => framesOf(t).includes(k)));
   for (let k = 1; k < frames.length; k++) {
     for (const [z, from] of STAND.ties) {
-      for (const [d, t] of STAND.columns) if (d >= from && zOn(t, d) >= z - 1e-9) member(node(at(frames[k - 1]!, d, z)), node(at(frames[k]!, d, z)), SEC.ring);
+      for (const [d, t] of STAND.columns) {
+        if (d >= from && zOn(t, d) >= z - 1e-9 && !ringed(k - 1, k, d, z)) member(node(at(frames[k - 1]!, d, z)), node(at(frames[k]!, d, z)), SEC.ring);
+      }
     }
   }
 }

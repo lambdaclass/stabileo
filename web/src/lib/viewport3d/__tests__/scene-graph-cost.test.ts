@@ -1,11 +1,11 @@
 /**
- * Scene-graph cost on a real model (la-bombonera: 7790 nodes, 6976 elements).
+ * Scene-graph cost on a real model (la-bombonera: 7790 nodes, 6872 elements).
  *
  * Three.js walks the whole graph every frame for `updateMatrixWorld` and
  * frustum culling, whether or not an object draws anything. In wireframe mode
  * the elements are drawn by the shared batched LineSegments2, so a per-element
  * Group is only needed when it actually carries something — a hinge marker or
- * an internal-joint glyph. La Bombonera has neither on any of its 6976
+ * an internal-joint glyph. La Bombonera has neither on any of its 6872
  * elements, so every one of those groups is pure traversal cost.
  *
  * These are budgets, not exact counts: they exist to catch a regression that
@@ -75,7 +75,7 @@ describe('la-bombonera scene-graph cost', () => {
   it('loads the fixture at the expected scale', () => {
     const { nodeCount, elementCount } = loadBombonera();
     expect(nodeCount).toBe(7790);
-    expect(elementCount).toBe(6976);
+    expect(elementCount).toBe(6872);
   });
 
   it('wireframe keeps no per-element group for plain members', () => {
@@ -85,10 +85,10 @@ describe('la-bombonera scene-graph cost', () => {
     syncElements(ctx);
 
     // Every element still reaches the batched wireframe and the picking mesh.
-    expect(ctx.elementsBatched.count).toBe(6976);
-    expect(ctx.elementsPicking.count).toBe(6976);
+    expect(ctx.elementsBatched.count).toBe(6872);
+    expect(ctx.elementsPicking.count).toBe(6872);
 
-    // None of the 6976 carries a hinge or an internal joint, so none needs a
+    // None of the 6872 carries a hinge or an internal joint, so none needs a
     // group.
     expect(ctx.elementGroups.size).toBe(0);
   });
@@ -136,7 +136,7 @@ describe('la-bombonera scene-graph cost', () => {
     syncElements(ctx);
 
     // Solid draws real geometry per member, so the groups are load-bearing.
-    expect(ctx.elementGroups.size).toBe(6976);
+    expect(ctx.elementGroups.size).toBe(6872);
 
     uiStore.renderMode3D = 'wireframe';
   });
@@ -147,7 +147,7 @@ describe('la-bombonera scene-graph cost', () => {
 
     uiStore.renderMode3D = 'solid';
     syncElements(ctx);
-    expect(ctx.elementGroups.size).toBe(6976);
+    expect(ctx.elementGroups.size).toBe(6872);
 
     uiStore.renderMode3D = 'wireframe';
     syncElements(ctx);

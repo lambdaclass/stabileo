@@ -332,7 +332,7 @@ const CATALOGUE: readonly ProExample[] = [
   entry({ id: 'mat-foundation', source: 'fixture', group: 'foundations', tags: ['pro.tagFoundation', 'pro.tagSoil'], stats: { nodes: 72, members: 127, shells: 56 }, selfWeight: 'shells', combinations: 'regulation' }),
 
   // ── Showcase ──
-  entry({ id: 'la-bombonera', source: 'fixture', group: 'showcase', tags: ['pro.tagBowl', 'pro.tagScale'], stats: { nodes: 7790, members: 6976, shells: 5840 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'la-bombonera', source: 'fixture', group: 'showcase', tags: ['pro.tagBowl', 'pro.tagScale'], stats: { nodes: 7790, members: 6872, shells: 5840 }, selfWeight: 'all', combinations: 'regulation' }),
 ];
 
 export const PRO_EXAMPLES: readonly ProExample[] = CATALOGUE.map((e) => (HIDDEN_EXAMPLES.has(e.id) ? { ...e, hidden: true } : e));
