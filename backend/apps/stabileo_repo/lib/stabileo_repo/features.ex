@@ -22,6 +22,8 @@ defmodule StabileoRepo.Features do
   @ai_signup_grant_micros_range 0..100_000_000
   @ai_model "ai_model"
   @ai_markup_percent_default 50
+  @ai_credit_policy "ai_credit_policy"
+  @billing_enabled "billing_enabled"
 
   @doc "Off when the row is unset or unreadable."
   def user_login_enabled? do
@@ -199,6 +201,39 @@ defmodule StabileoRepo.Features do
 
   def set_ai_model(model) when is_binary(model) do
     SystemSettings.set(@ai_model, %{"value" => model}, "The model Stabileo AI runs on")
+  end
+
+  @doc "The staff's changes to the credit policy, `%{}` when none or unreadable (`StabileoAi.CreditPolicy`)."
+  def ai_credit_policy do
+    case SystemSettings.get(@ai_credit_policy) do
+      %{} = policy -> Map.drop(policy, ["value"])
+      _ -> %{}
+    end
+  rescue
+    _ -> %{}
+  end
+
+  def set_ai_credit_policy(%{} = policy) do
+    SystemSettings.set(
+      @ai_credit_policy,
+      policy,
+      "How AI credits are spent and expire, and what refunds, chargebacks and plan changes do to them"
+    )
+  end
+
+  @doc "Off when unset or unreadable: plans, checkouts and the pricing page stay hidden."
+  def billing_enabled? do
+    SystemSettings.get_flag(@billing_enabled, false) == true
+  rescue
+    _ -> false
+  end
+
+  def set_billing_enabled(enabled) when is_boolean(enabled) do
+    SystemSettings.set_flag(
+      @billing_enabled,
+      enabled,
+      "Signed-in users may see plans and buy subscriptions and credit packs (sandbox until live is built)"
+    )
   end
 
   defp number(key, range, default \\ 0) do

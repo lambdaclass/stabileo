@@ -8,7 +8,7 @@ defmodule StabileoRepo.Schemas.AiLedgerEntry do
 
   @type t :: %__MODULE__{}
 
-  @kinds ~w(signup_grant admin_grant usage refund purchase subscription_grant)
+  @kinds ~w(signup_grant admin_grant usage refund purchase subscription_grant promo_grant compensation expiry chargeback)
   @timestamps_opts [type: :utc_datetime_usec]
 
   schema "ai_ledger_entries" do
@@ -18,6 +18,7 @@ defmodule StabileoRepo.Schemas.AiLedgerEntry do
     field(:note, :string)
     field(:source, :string)
     field(:external_id, :string)
+    field(:mode, :string, default: "live")
 
     belongs_to(:account, Account)
     belongs_to(:ai_request, AiRequest)
@@ -39,10 +40,12 @@ defmodule StabileoRepo.Schemas.AiLedgerEntry do
       :admin_id,
       :note,
       :source,
-      :external_id
+      :external_id,
+      :mode
     ])
-    |> validate_required([:account_id, :kind, :amount_micros, :balance_after_micros])
+    |> validate_required([:account_id, :kind, :amount_micros, :balance_after_micros, :mode])
     |> validate_inclusion(:kind, @kinds)
+    |> validate_inclusion(:mode, ~w(live test))
     |> validate_number(:amount_micros, not_equal_to: 0)
     |> validate_length(:note, max: 500)
     |> assoc_constraint(:account)
