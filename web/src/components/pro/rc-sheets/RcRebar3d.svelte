@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   import { onDestroy, untrack } from 'svelte';
   import { t, tp, tpn } from '../../../lib/i18n';
   import type { SheetRows } from '../../../lib/store/rc-sheets.svelte';
@@ -72,8 +73,8 @@
       <input type="checkbox" bind:checked={rebarView.ghost} data-testid="rc-rebar-3d-ghost" />
       <span>{t('rcSheets.r3d.ghost')}</span>
     </label>
+    <InfoTip text={t('rcSheets.r3d.hint')} />
     {#if unverified.length}<p class="r3d-unverified" data-testid="rc-rebar-3d-unverified">{tp('rcSheets.r3d.unverified', { names: unverified.join(', ') })}</p>{/if}
-    <p class="r3d-hint">{t('rcSheets.r3d.hint')}</p>
   {/if}
 </div>
 

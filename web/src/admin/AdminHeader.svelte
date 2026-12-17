@@ -5,6 +5,8 @@
   import { adminAllowlist } from './admin-allowlist.svelte';
   import { adminMetrics, adminProjects, adminFeedback, adminAudit } from './admin-insights.svelte';
   import { acquisition, lifecycle, marketingSettings } from './admin-marketing.svelte';
+  import { panelDefinition } from './active-definition.svelte';
+  import { activeHistory, activeNow } from './overview-active.svelte';
   import { adminMap } from './admin-map.svelte';
   import { adminInstitutions } from './admin-institutions.svelte';
   import { adminAutoresearch } from './admin-autoresearch.svelte';
@@ -41,6 +43,9 @@
       adminAudit.reset();
       acquisition.reset();
       lifecycle.reset();
+      panelDefinition.reset();
+      activeNow.reset();
+      activeHistory.reset();
       marketingSettings.reset();
       adminMap.reset();
       adminInstitutions.resetAll();

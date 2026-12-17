@@ -1,4 +1,4 @@
-import { test, expect, loadModel } from './fixtures';
+import { test, expect, loadModel, detailedLoadCard } from './fixtures';
 
 type Page = import('@playwright/test').Page;
 
@@ -202,6 +202,7 @@ test.describe('@smoke loads on plates, picked and found', () => {
     await page.getByTestId('pr-stage-model').click();
     await page.getByTestId('pr-cmd-loads').click();
     await page.getByTestId('write-load').click();
+    await detailedLoadCard(page);
     const cases = await page.evaluate(() => window.__stabileo.loadCases() as Array<{ id: number }>);
     expect(cases.length).toBeGreaterThan(1);
     await page.getByTestId('write-load-case').selectOption(String(cases[1]!.id));

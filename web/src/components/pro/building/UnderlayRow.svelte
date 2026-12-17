@@ -1,8 +1,8 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   import { untrack } from 'svelte';
   import { reframeDraft } from '../../../lib/axes/reframe-draft';
   import { axesStore } from '../../../lib/axes/axes.svelte';
-  import Hint from '../Hint.svelte';
   /**
    * One template (`store/underlays.ts`): seen or not, its level, lock and strength, and, open,
    * what it is (file, unit, region, the point it was laid by), its placement, its alignment by two
@@ -99,8 +99,7 @@
       <label class="ul-inline">° <input class="ul-num" type="number" step="1" value={turn * u.rotationDeg} disabled={u.locked} onchange={(e) => edit({ rotationDeg: turn * (Number(e.currentTarget.value) || 0) })} /></label>
     </div>
     <details class="ul-align">
-      <summary>{t('underlay.alignTitle')}</summary>
-      <Hint text={t('underlay.alignHint')} />
+      <summary>{t('underlay.alignTitle')}<InfoTip text={t('underlay.alignHint')} /></summary>
       {#each pairs as _p, k (k)}
         <div class="pk-row ul-pair">
           <span>{k + 1}.</span>
@@ -115,7 +114,7 @@
     </details>
     {#if u.layers?.length}
       <table class="ul-layer-table" data-testid="underlay-layers-{u.name}">
-        <thead><tr><th>{t('underlay.layer')}</th><th>{t('underlay.drawn')}</th><th>{t('underlay.snaps')}</th></tr></thead>
+        <thead><tr><th>{t('underlay.layer')}</th><th>{t('underlay.drawn')}</th><th>{t('underlay.snaps')}<InfoTip text={t('underlay.snapRule')} /></th></tr></thead>
         <tbody>
           {#each u.layers as l (l)}
             {@const shown = !(u.hiddenLayers ?? []).includes(l)}
@@ -127,7 +126,6 @@
           {/each}
         </tbody>
       </table>
-      <Hint text={t('underlay.snapRule')} />
     {/if}
     <div class="pk-row">
       <label class="pk-btn ul-file" class:disabled={u.locked}>

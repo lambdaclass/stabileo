@@ -356,9 +356,11 @@ describe('against real corpus files', () => {
           ...plateWithdrawals, 'dynamics-rotary-inertia-advisory-deep-members',
           'reduced-stiffness-rank',
           'incomplete-all-loads-batch',
+          'rayleigh-anchor-unresolved-refused',
           ...(includeSSI ? ['ssi-support-reactions'] : []),
         ]));
         function checkHistoricalMergeOrder(opened: { changes: ResultChange[] }) {
+        opened = { changes: opened.changes.filter(c => c.id !== 'rayleigh-anchor-unresolved-refused') };
         if (includeSSI) {
         if (mainFirst) expect(opened.changes.slice(-17).map(c => c.id)).toEqual(orderedIds(['dynamics-rotary-inertia-advisory-deep-members', 'compensated-applied-force-totals', 'independent-applied-force-checks', 'time-history-reaction-availability', 'time-history-withheld-reaction-estimates', 'harmonic-omitted-modes', 'ssi-support-reactions', 'nonlinear-equilibrium-arithmetic', 'nonlinear-physical-convergence', 'nonlinear-supported-and-soil-equilibrium', 'nonlinear-continuation-and-curve-reactions', 'nonlinear-reference-and-initial-shaft-stiffness', 'linear-stability-refusals', 'linear-pin-coupling', 'reduced-stiffness-rank', ...plateWithdrawals]));
         } else {
