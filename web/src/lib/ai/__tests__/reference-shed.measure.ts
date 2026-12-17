@@ -24,6 +24,7 @@ import '../../store/index';
 import { initSolver } from '../../engine/wasm-solver';
 import { solveCombinations3DParallel } from '../../engine/solver-service';
 import { staticsCheck } from '../../engine/statics-check';
+import { criticalDiagramStations3D, evaluateDiagramAt, type Diagram3DKind } from '../../engine/diagrams-3d';
 import type { AnalysisResults3D } from '../../engine/types-3d';
 
 export const REFERENCE_SHED = {
@@ -48,11 +49,17 @@ function finite(r: AnalysisResults3D): boolean {
 }
 
 describe('the reference shed', () => {
-  for (const clear of [10, 11]) {
-    it(`at a clear height of ${clear} m solves every case and combination, balances and says where it lifts`, async () => {
+  // A small shed first (one span, three frames): the same checks in minutes, to try the measure itself.
+  const runs = [
+    { label: 'small shed', input: { ...REFERENCE_SHED, span_m: 12, spans: 1, frames: 3, clear_height_m: 8 }, cranes: 1, frames: 3 },
+    ...[10, 11].map((clear) => ({ label: `${clear} m`, input: { ...REFERENCE_SHED, clear_height_m: clear }, cranes: 2, frames: 11 })),
+  ];
+  for (const run of runs) {
+    const clear = run.label;
+    it(`the reference shed at ${run.label} solves every case and combination, balances and says where it lifts`, async () => {
       await initSolver();
       uiStore.analysisMode = 'pro';
-      const input = { ...REFERENCE_SHED, clear_height_m: clear };
+      const input = run.input;
       const { spec } = parseShed(input);
       modelStore.clear();
       const t0 = performance.now();
@@ -64,8 +71,8 @@ describe('the reference shed', () => {
       const typeOf = new Map(cases.map((c) => [c.id, c.type]));
       const byType: Record<string, number> = {};
       for (const c of cases) byType[c.type] = (byType[c.type] ?? 0) + 1;
-      // The crane's count from the enumeration's own formula: two cranes over the wheel positions at 11 frames.
-      const crane = craneCaseCount(2, stationPositions(11));
+      // The crane's count from the enumeration's own formula over the wheel positions at its frames.
+      const crane = craneCaseCount(run.cranes, stationPositions(run.frames));
       expect(byType.L).toBe(crane.column + crane.runway);
 
       // Every factor names a case of the model, finite and not zero; the crane enters at 1,0 or 1,6.
@@ -90,7 +97,7 @@ describe('the reference shed', () => {
       const appliedOf = new Map<number, R6>();
       const box = [...m.nodes.values()];
       const size = Math.hypot(Math.max(...box.map((n) => n.x)) - Math.min(...box.map((n) => n.x)), Math.max(...box.map((n) => n.y)) - Math.min(...box.map((n) => n.y)), Math.max(...box.map(Z)) - Math.min(...box.map(Z)));
-      const worst = { case: { force: 0, moment: 0 }, combination: { force: 0, moment: 0, id: -1 } };
+      const worst = { case: { force: 0, moment: 0 }, combination: { force: 0, moment: 0, forceId: -1, momentId: -1 } };
       const balance = (applied: R6, reactions: R6, scale: number) => ({
         force: Math.max(...KEYS.slice(0, 3).map((k) => Math.abs(applied[k] + reactions[k]))) / scale,
         moment: Math.max(...KEYS.slice(3).map((k) => Math.abs(applied[k] + reactions[k]))) / (scale * size),
@@ -107,6 +114,8 @@ describe('the reference shed', () => {
       const forces = new Map<string, { n: number; my: number; mz: number; nAt: number; myAt: number; mzAt: number }>();
       const sectionOf = (el: number) => m.sections.get(m.elements.get(el)!.sectionId)?.name ?? '?';
       let deadFz = 0, peakRss = 0, solveMs = 0;
+      const runwayIds = new Set([...m.elements.values()].filter((e) => m.sections.get(e.sectionId)?.name === spec.profiles.craneBeam).map((e) => e.id));
+      let runwayPeak: { m: number; elementId: number; t: number; combo: number; with: Record<string, number> } | null = null;
       for (let k = 0; k < order.length; k += CHUNK) {
         const chunk = order.slice(k, k + CHUNK);
         const named = new Set(chunk.flatMap((c) => c.factors.map((f) => f.caseId)));
@@ -134,7 +143,8 @@ describe('the reference shed', () => {
             return add(s, a, f.factor);
           }, zero());
           const b = balance(applied, reactionSum(res!), scaleOf(applied));
-          if (b.force > worst.combination.force || b.moment > worst.combination.moment) worst.combination = { force: Math.max(worst.combination.force, b.force), moment: Math.max(worst.combination.moment, b.moment), id: c.id };
+          if (b.force > worst.combination.force) { worst.combination.force = b.force; worst.combination.forceId = c.id; }
+          if (b.moment > worst.combination.moment) { worst.combination.moment = b.moment; worst.combination.momentId = c.id; }
           const tension = res!.reactions.filter((x) => x.fz < -0.5);
           for (const x of tension) lifted.add(x.nodeId);
           for (const x of res!.reactions) {
@@ -144,6 +154,15 @@ describe('the reference shed', () => {
           for (const d of res!.displacements) {
             const h = Math.hypot(d.ux, d.uy);
             if (!sway || h > sway.m) sway = { m: h, nodeId: d.nodeId, combo: c.id };
+          }
+          // The runway beams' largest moment and shear inside the span, where the wheels stand, with what acts with them there.
+          for (const f of res!.elementForces) {
+            if (!runwayIds.has(f.elementId)) continue;
+            for (const st of criticalDiagramStations3D(f)) {
+              const at = (k: Diagram3DKind) => evaluateDiagramAt(f, k, st.t, st.right);
+              const m = Math.hypot(at('momentY'), at('momentZ'));
+              if (!runwayPeak || m > runwayPeak.m) runwayPeak = { m, elementId: f.elementId, t: st.t, combo: c.id, with: { n: at('axial'), my: at('momentY'), mz: at('momentZ'), vy: at('shearY'), vz: at('shearZ') } };
+            }
           }
           for (const f of res!.elementForces) {
             const key = sectionOf(f.elementId);
@@ -156,6 +175,8 @@ describe('the reference shed', () => {
           }
         }
         peakRss = Math.max(peakRss, process.memoryUsage().rss);
+        const done = Math.min(k + CHUNK, order.length), spent = performance.now() - t0;
+        console.log(`[reference ${clear}] ${done}/${order.length} combinations, ${Math.round(spent / 1000)} s, ${Math.round(process.memoryUsage().rss / 2 ** 20)} MB, about ${Math.round((spent / done) * (order.length - done) / 1000)} s left`);
       }
       const t1 = performance.now();
       expect([...solvedCases].sort((a, b) => a - b)).toEqual([...caseIds].sort((a, b) => a - b));
@@ -186,10 +207,11 @@ describe('the reference shed', () => {
         model: { nodes: m.nodes.size, members: m.elements.size, supports: m.supports.size, cases: byType, combinations: combos.length, families: Object.fromEntries([...family].sort((a, b) => b[1] - a[1])) },
         time: { placeMs: Math.round(placed - t0), solveMs: Math.round(solveMs), totalMs: Math.round(t1 - t0), chunk: CHUNK, peakRssMb: Math.round(peakRss / 2 ** 20) },
         selfWeight,
-        equilibrium: { worstCase: worst.case, worstCombination: { ...worst.combination, name: name(worst.combination.id) }, size },
+        equilibrium: { worstCase: worst.case, worstCombination: { force: worst.combination.force, forceIn: name(worst.combination.forceId), moment: worst.combination.moment, momentIn: name(worst.combination.momentId) }, size },
         uplift: { kn: u.kn, node: u.nodeId, at: where(u.nodeId), support: m.supports.size && [...m.supports.values()].some((s) => s.nodeId === u.nodeId), combination: name(u.combo), supportsInTensionThere: u.inThat, supportsInTensionInSome: lifted.size },
         bearing: { kn: be.kn, node: be.nodeId, at: where(be.nodeId), combination: name(be.combo) },
         sway: { mm: sw.m * 1000, node: sw.nodeId, at: where(sw.nodeId), combination: name(sw.combo) },
+        runwayBeam: runwayPeak && { ...(runwayPeak as NonNullable<typeof runwayPeak>), combination: name((runwayPeak as NonNullable<typeof runwayPeak>).combo), members: runwayIds.size },
         memberForces: Object.fromEntries([...forces].map(([k, g]) => [k, { n: g.n, my: g.my, mz: g.mz, nAt: name(g.nAt), myAt: name(g.myAt), mzAt: name(g.mzAt) }])),
       }));
       expect([...m.supports.values()].some((s) => s.nodeId === u.nodeId)).toBe(true);
