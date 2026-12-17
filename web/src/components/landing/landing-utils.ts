@@ -1,7 +1,7 @@
 import { ensurePublicLocale, setPublicLocale, type PublicLocale } from '../../lib/i18n/store.svelte';
 import { parsePublicPath } from '../../lib/i18n/public-routes';
 import { saveData } from '../../lib/public-navigation';
-
+import { routeKind } from '../../lib/public-route';
 export const REPO_URL = 'https://github.com/lambdaclass/stabileo';
 export const DOCS_HUB_URL = `${REPO_URL}/blob/main/docs/README.md`;
 export const QUICK_START_URL = `${REPO_URL}/blob/main/docs/QUICKSTART.md`;
@@ -42,7 +42,8 @@ let localeSwitch = 0;
 export async function switchPublicLocale(locale: PublicLocale) {
   const request = ++localeSwitch;
   try {
-    await ensurePublicLocale(locale);
+    const readsBlog = ['blog', 'landing'].includes(routeKind(window.location).kind);
+    await Promise.all([ensurePublicLocale(locale), readsBlog ? import('../../lib/blog/translations.svelte').then(m => m.ensureBlogLocale(locale)).catch(() => {}) : undefined]);
   } catch (err) {
     console.warn(`i18n: the ${locale} public entries did not load; staying in the current language`, err);
     return;

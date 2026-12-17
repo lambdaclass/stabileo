@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   import { modelStore, uiStore } from '../../../lib/store';
   import { t, tp } from '../../../lib/i18n';
   import { frameSelection } from '../../../lib/pro/design-navigation';
@@ -41,7 +42,7 @@
 
 <section class="jr" data-testid="joint-review">
   <div class="jr-head">
-    <h4>{t('joints.title')}</h4>
+    <h4>{t('joints.title')}<InfoTip text={t('joints.intro')} /></h4>
     <span class="jr-actions">
       {#if jointReview.ran}
         <label class="jr-marks"><input type="checkbox" bind:checked={jointReview.marks} data-testid="joint-marks" /> {t('joints.marks')}</label>
@@ -57,11 +58,9 @@
       <span>{t('joints.sweeping')}</span>
       <span class="jr-bar"><span style:width="{Math.round(jointReview.sweep * 100)}%"></span></span>
     </div>
-  {:else if !jointReview.ran}
-    <p class="jr-intro">{t('joints.intro')}</p>
-  {:else if !pending.length && !dismissed.length}
+  {:else if jointReview.ran && !pending.length && !dismissed.length}
     <p class="jr-clean" data-testid="joint-clean">{t('joints.none')}</p>
-  {:else}
+  {:else if jointReview.ran}
     <p class="jr-summary" data-testid="joint-summary">{tp('joints.summary', { n: pending.length, r: recommended.length })}</p>
     <div class="jr-bulk">
       <label><input type="checkbox" checked={allTicked} onchange={tickAll} data-testid="joint-tick-all" /> {t('joints.tickAll')}</label>

@@ -5,7 +5,7 @@ import { isAnalysisMode, is3DWorkspace } from '../utils/workspace';
 import type { Element, Load, LoadCombination, Material, Support } from '../store/model.svelte';
 import { isPlaneSupportType, isSupportType, planeSupportUsesAngle } from '../model/support-types';
 import { rigidLinkDofs, type Constraint3D, type LinearMpcConstraint } from './types-3d';
-import type { AnalysisSettings, SelfWeightLoad } from './analysis-settings';
+import { EIGEN_DIVISION_CHOICES, type AnalysisSettings, type SelfWeightLoad } from './analysis-settings';
 import type { StiffnessModifiers } from './member-behaviour';
 import type { ModelData } from './solver-service';
 
@@ -343,7 +343,7 @@ const elementFields = {
   localYx: true, localYy: true, localYz: true, rollAngle: true, offset: true, variableSection: true,
   behaviour: true, cablePretension: true, stiffness: true, semiRigid: true, arc: true, keptOver: true,
   reinforcement: true, unbracedLength: true, kStrong: true, kWeak: true, tensionConnection: true,
-  angleCompression: true, bracing: true, steelLoadHeight: true, steelSlenderness: true, composite: true, slabRib: true,
+  angleCompression: true, bracing: true, steelLoadHeight: true, steelSlenderness: true, coldFormed: true, composite: true, slabRib: true,
 } satisfies Record<keyof Element | 'hingeStart' | 'hingeEnd', true>;
 
 export function requireAuthoredMemberKeys(path: string, value: unknown): Record<string, unknown> {
@@ -522,7 +522,7 @@ export function requireCombinationInput(combinations: unknown): void {
 
 const analysisFields = {
   selfWeight: true, standaloneSelfWeight: true, combinationMethod: true, perCombination: true,
-  shearDeformation: true, beamTorsion: true,
+  shearDeformation: true, beamTorsion: true, eigenDivisions: true,
 } satisfies Record<keyof AnalysisSettings, true>;
 
 const selfWeightFields = {
@@ -537,7 +537,8 @@ function requireAnalysisInput(value: unknown): void {
   optionalValue('analysis.perCombination', analysis.perCombination, ['linear', 'pdelta']);
   optionalValue('analysis.shearDeformation', analysis.shearDeformation, ['none']);
   optionalValue('analysis.standaloneSelfWeight', analysis.standaloneSelfWeight, ['gravity']);
-  recordNumbers('analysis', analysis, { required: [], optional: ['beamTorsion'] });
+  recordNumbers('analysis', analysis, { required: [], optional: ['beamTorsion', 'eigenDivisions'] });
+  optionalValue('analysis.eigenDivisions', analysis.eigenDivisions, [...EIGEN_DIVISION_CHOICES]);
   if (analysis.selfWeight === undefined) return;
   arrayOf('analysis.selfWeight', analysis.selfWeight, (path, value) => {
     const weight = recordAt(path, value);

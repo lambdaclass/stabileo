@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Hint from '../Hint.svelte';
+  import InfoTip from '../../InfoTip.svelte';
   /**
    * Design's «Prepare»: what the model still lacks before it can be designed, and the tools that
    * supply it, opened in context.
@@ -61,8 +61,7 @@
     <p class="pp-lead">{t('desk.prep.emptyLead')}</p>
     <div class="pp-routes">
       <section class="pp-route" data-testid="desk-route-existing">
-        <h4>{t('desk.prep.existing')}</h4>
-        <Hint text={t(unifiedPlates() ? 'desk.prep.automaticExistingHint' : 'desk.prep.existingHint')} />
+        <h4>{t('desk.prep.existing')}<InfoTip text={t(unifiedPlates() ? 'desk.prep.automaticExistingHint' : 'desk.prep.existingHint')} /></h4>
         <h5>{t('desk.prep.missing')}</h5>
         {#if existingMissing.length}
           <ul data-testid="desk-route-existing-missing">{#each existingMissing as k (k)}<li>{t(k)}</li>{/each}</ul>
@@ -78,8 +77,7 @@
         </div>
       </section>
       <section class="pp-route" data-testid="desk-route-scratch">
-        <h4>{t('desk.prep.scratch')}</h4>
-        <Hint text={t('desk.prep.scratchHint')} />
+        <h4>{t('desk.prep.scratch')}<InfoTip text={t('desk.prep.scratchHint')} /></h4>
         <h5>{t('desk.prep.missing')}</h5>
         <ul data-testid="desk-route-scratch-missing">{#each scratchMissing as k (k)}<li>{t(k)}</li>{/each}</ul>
         <div class="pp-actions">
@@ -104,7 +102,7 @@
 
   <!-- The model's tools for design, on demand: they are out of the model ribbon's way until asked for. -->
   <section class="pp-tools" data-testid="desk-prepare-tools">
-    <h5>{t('desk.prep.tools')}</h5>
+    <h5>{t('desk.prep.tools')}<InfoTip text={t('desk.prep.toolsHint')} /></h5>
     <div class="pp-actions">
       <button onclick={() => openModelTool('physical')} data-testid="desk-prep-physical">{t('physical.title')} ↗</button>
       <button onclick={() => openModelTool('grid')} data-testid="desk-prep-grid">{t('grid.title')} ↗</button>
@@ -115,7 +113,6 @@
       <button onclick={() => openDeskAt('geometry')} data-testid="desk-prep-geometry">{t('desk.tab.geometry')}</button>
       <button onclick={() => openDeskAt('designData')} data-testid="desk-prep-design-data">{t('designData.title')}</button>
     </div>
-    <Hint text={t('desk.prep.toolsHint')} />
   </section>
 </div>
 

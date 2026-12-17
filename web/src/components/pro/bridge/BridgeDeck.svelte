@@ -1,7 +1,7 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   /** Step 3, the deck: its type and widths, the girders or the box, the cross-beams and the concretes. */
   import { t, tp } from '../../../lib/i18n';
-  import Hint from '../Hint.svelte';
   import BridgeNum from './BridgeNum.svelte';
   import BridgeCrossSection from './BridgeCrossSection.svelte';
   import BridgeDimsToggle from './BridgeDimsToggle.svelte';
@@ -35,13 +35,12 @@
 </script>
 
 <section class="pk-card" data-testid="bridge-deck">
-  <div class="bd-head"><h5 class="pk-heading">{t('bridge.deck.type')}</h5><BridgeDimsToggle /></div>
+  <div class="bd-head"><h5 class="pk-heading">{t('bridge.deck.type')}<InfoTip text={t(`bridge.deck.kind.${d.type}.hint`)} /></h5><BridgeDimsToggle /></div>
   <div class="pk-tabs" role="radiogroup" aria-label={t('bridge.deck.type')}>
     {#each TYPES as k (k)}
       <button class:on={d.type === k} role="radio" aria-checked={d.type === k} onclick={() => setType(k)} data-testid="bridge-deck-type-{k}">{t(`bridge.deck.kind.${k}`)}</button>
     {/each}
   </div>
-  <Hint text={t(`bridge.deck.kind.${d.type}.hint`)} />
   <BridgeCrossSection deck={d} />
 </section>
 
@@ -110,15 +109,12 @@
 {/if}
 
 <section class="pk-card" data-testid="bridge-lanes">
-  <h5 class="pk-heading">{t('bridge.lanes.title')}</h5>
+  <h5 class="pk-heading">{t('bridge.lanes.title')}<InfoTip text={fixedLanes ? t('bridge.lanes.fixedHint') : tp('bridge.lanes.codeHint', { n: designLanes(road.width), w: road.width.toFixed(2) })} /></h5>
   <div class="pk-tabs" role="radiogroup" aria-label={t('bridge.lanes.title')}>
     <button class:on={!fixedLanes} role="radio" aria-checked={!fixedLanes} onclick={() => deck((x) => { delete x.lanes; })} data-testid="bridge-lanes-code">{t('bridge.lanes.code')}</button>
     <button class:on={fixedLanes} role="radio" aria-checked={fixedLanes} onclick={() => deck((x) => { if (!x.lanes?.length) x.lanes = evenLanes(x); })} data-testid="bridge-lanes-fixed">{t('bridge.lanes.fixed')}</button>
   </div>
-  {#if !fixedLanes}
-    <Hint text={tp('bridge.lanes.codeHint', { n: designLanes(road.width), w: road.width.toFixed(2) })} />
-  {:else}
-    <Hint text={t('bridge.lanes.fixedHint')} />
+  {#if fixedLanes}
     <table class="bd-t" data-testid="bridge-lane-table">
       <thead><tr><th>{t('bridge.lanes.lane')}</th><th>{t('bridge.lanes.center')} (m)</th><th>{t('bridge.lanes.width')} (m)</th><th></th></tr></thead>
       <tbody>
