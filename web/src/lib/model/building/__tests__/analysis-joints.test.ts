@@ -2,8 +2,9 @@
  * Buildings drafted the way Stabileo AI drafts them over a real plan, where the drawing's lines do
  * not quite meet: each must reach an analysis without the user remeshing anything.
  */
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import '../../../store/index';
+import { unifiedPlates } from '../../../features';
 import { historyStore, modelStore, uiStore } from '../../../store';
 import { draftBuilding } from '../../../pro/ai-building/draft';
 import { parsePlanBuildingSpec } from '../../../pro/ai-building/plan-spec';
@@ -29,7 +30,7 @@ function solves(): void {
 describe('a building whose drawing does not quite meet', () => {
   beforeEach(() => { modelStore.clear(); historyStore.clear(); uiStore.analysisMode = 'pro'; });
 
-  it('two slabs drawn over the same thin strip: the second is cut back to the first and both are meshed', () => {
+  function overlappingSlabs() {
     const placed = draftBuilding(parsePlanBuildingSpec({
       levels, walls: [], stairs: [], dead_load: 2, live_load: 2,
       columns: columnsAt([[0, 0], [4, 0], [8, 0], [8, 1.5], [4, 1.5], [0, 1.5]]),
@@ -37,6 +38,28 @@ describe('a building whose drawing does not quite meet', () => {
       slabs: [{ level: 'L1', outline: ring(0, 0, 4.02, 1.5), thickness: 0.15 }, { level: 'L1', outline: ring(4, 0, 8, 1.5), thickness: 0.15 }],
     }));
     expect((placed as { refused?: string[] }).refused).toEqual([]);
+  }
+
+  it.runIf(unifiedPlates())('refuses a slab edge inside the column when its rigid link is only translational', () => {
+    overlappingSlabs();
+    const add = modelStore.addConstraint.bind(modelStore);
+    let changed = 0;
+    const partial = vi.spyOn(modelStore, 'addConstraint').mockImplementation(link => {
+      if (link.type === 'rigidLink' && modelStore.nodes.get(link.slaveNode)?.x === 4.02) {
+        changed++;
+        add({ ...link, dofs: [0, 1, 2] });
+      } else add(link);
+    });
+    try {
+      const prepared = prepareAnalysisModel();
+      expect(changed).toBeGreaterThan(0);
+      expect(prepared.plates).toMatchObject({ ok: false, reason: 'remeshBlocked' });
+      expect(modelStore.quads.size).toBe(0);
+    } finally { partial.mockRestore(); }
+  });
+
+  it('two slabs drawn over the same thin strip: the second is cut back to the first and both are meshed', () => {
+    overlappingSlabs();
     const [a, b] = slabOutlines();
     const xs = (o: typeof a) => o!.pts.map((p) => p.x);
     expect(Math.max(...xs(a)) <= Math.min(...xs(b)) + 1e-9 || Math.max(...xs(b)) <= Math.min(...xs(a)) + 1e-9, 'the two slabs no longer overlap').toBe(true);

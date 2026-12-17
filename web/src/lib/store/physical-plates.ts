@@ -1355,6 +1355,8 @@ function beamAuditIndex() {
   const masters = new Map<number, Map<number, number>>();
   for (const link of modelStore.constraints) {
     if (link.type !== 'rigidLink') continue;
+    const dofs = link.dofs;
+    if (dofs?.length !== 6 || ![0, 1, 2, 3, 4, 5].every(d => dofs.includes(d))) continue;
     for (const owner of footprintOwners(link)) {
       const map = masters.get(owner) ?? new Map<number, number>();
       map.set(link.slaveNode, link.masterNode);
@@ -1374,11 +1376,20 @@ function sharedBeamEdges(plan: ReadyPlateMesh, index: ReturnType<typeof beamAudi
   const master = plan.footprints ? index.masters.get(plan.id) : undefined;
   const edges = new Set<string>();
   const key = (a: number, b: number) => a < b ? `${a},${b}` : `${b},${a}`;
+  // A joist can start on a slave inside a column. Both the joist and
+  // the shell must use the same rigid-body representative at each end.
+  const rigidEdges = new Map<number, Set<number>>();
+  const edgeKey = master ? (a: number, b: number) => key(master.get(a) ?? a, master.get(b) ?? b) : key;
   const cells = [...quads.map(id => modelStore.quads.get(id)!.nodes), ...plates.map(id => modelStore.plates.get(id)!.nodes)];
   for (const cell of cells) for (let i = 0; i < cell.length; i++) {
     const a = cell[i]!, b = cell[(i + 1) % cell.length]!;
-    edges.add(key(a, b));
-    if (master) edges.add(key(master.get(a) ?? a, master.get(b) ?? b));
+    edges.add(edgeKey(a, b));
+    if (master && (master.get(b) === a || master.get(a) === b)) {
+      const [centre, slave] = master.get(b) === a ? [a, b] : [b, a];
+      const ends = rigidEdges.get(centre) ?? new Set<number>();
+      ends.add(slave);
+      rigidEdges.set(centre, ends);
+    }
   }
   let work = 0;
   const loopWork = segmentIntervalWork(input);
@@ -1386,11 +1397,24 @@ function sharedBeamEdges(plan: ReadyPlateMesh, index: ReturnType<typeof beamAudi
   const normal = cross(u, v);
   const offPlane = (p: Vec3) => Math.abs(dot([p[0] - o[0], p[1] - o[1], p[2] - o[2]], normal)) > PLANE_TOL;
   for (const { nodeI, nodeJ, a, b } of index.beams) {
-    if (!overlaps(a, b) || offPlane(a) || offPlane(b) || edges.has(key(nodeI, nodeJ))) continue;
+    if (!overlaps(a, b) || offPlane(a) || offPlane(b) || edges.has(edgeKey(nodeI, nodeJ))) continue;
     work += loopWork;
     if (work > MAX_COMPATIBILITY_WORK) return false;
     const intervals = segmentIntervals(input, mesh.plane, [a, b]);
-    if (!intervals || intervals.length) return false;
+    if (!intervals) return false;
+    // A boundary can fall inside a column. The beam is deliberately not cut
+    // there. Require a real edge from its end to the tied boundary node.
+    for (const [lo, hi] of intervals) {
+      if ((lo === 0) === (hi === 1)) return false;
+      const ends = rigidEdges.get(lo === 0 ? nodeI : nodeJ);
+      if (!ends || (work += ends.size) > MAX_COMPATIBILITY_WORK) return false;
+      const t = lo === 0 ? hi : lo;
+      const cut = a.map((v, i) => v + t * (b[i]! - v)) as Vec3;
+      if (![...ends].some(n => {
+        const p = v3(n);
+        return p && sameMeshNode(p, cut, 1e-6);
+      })) return false;
+    }
   }
   return true;
 }
