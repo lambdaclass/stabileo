@@ -15,16 +15,18 @@ import { uiStore } from '../../store/ui.svelte';
 import { resultsStore } from '../../store/results.svelte';
 import '../../store';
 import { initSolver } from '../wasm-solver';
-import { runGlobalSolve } from '../live-calc';
+import { lastSolveFailure, runGlobalSolve } from '../live-calc';
 import { runSolve, ensureResults } from '../../actions/solve';
 import { ensureProResults } from '../../pro/export-results';
 import type { AnalysisResults3D } from '../types-3d';
 
 beforeAll(async () => { await initSolver(); });
 beforeEach(() => {
+  // PRO first: entering it seeds the default cases and combinations the first time, and a test run
+  // alone would otherwise keep them and solve by combinations instead of the single solve it means.
+  uiStore.analysisMode = 'pro';
   modelStore.clear(); historyStore.clear(); modelStore.setResultScopes(null); resultsStore.clear();
   for (const c of [...modelStore.combinations]) modelStore.removeCombination(c.id);
-  uiStore.analysisMode = 'pro';
   uiStore.includeSelfWeight = false;
 });
 afterEach(() => { vi.restoreAllMocks(); uiStore.analysisMode = '3d'; uiStore.includeSelfWeight = false; });
@@ -86,13 +88,24 @@ describe('Enter and the exports solve through the guarded entry point', () => {
 
   it('a view export after PRO\'s solve failed does not solve again', async () => {
     portal();
-    const solve = vi.spyOn(modelStore, 'solve3DAsync').mockResolvedValue('mechanism' as never);
+    expect(modelStore.combinations.length).toBe(0);
+    // A mechanism fails every path PRO solves by: the base, the cases on their own, the cases by combination.
+    const single = vi.spyOn(modelStore, 'solve3DAsync').mockResolvedValue('mechanism' as never);
+    const casesOnly = vi.spyOn(modelStore, 'solveCasesOnly3D').mockResolvedValue('mechanism' as never);
+    const byCombo = vi.spyOn(modelStore, 'solveCombinations3DParallel').mockResolvedValue('mechanism' as never);
+    const byCase = { mock: { get calls() { return [...casesOnly.mock.calls, ...byCombo.mock.calls]; } } };
     const toast = vi.spyOn(uiStore, 'toast');
-    await ensureProResults();               // ProViewExportDialog, before drawing
-    const o = await ensureResults();        // view-export.ts `drawable`
+    expect(await ensureProResults()).toBe(false);   // ProViewExportDialog, before drawing
+    expect(resultsStore.results3D).toBeNull();
+    const solvesBefore = single.mock.calls.length + byCase.mock.calls.length;
+    expect(solvesBefore).toBeGreaterThan(0);
+    expect(lastSolveFailure()).not.toBeNull();
+    const o = await ensureResults();        // view-export.ts `drawable`: the failure said again, not solved again
     expect(o.ok).toBe(false);
-    expect(solve).toHaveBeenCalledTimes(1);
-    expect(toast.mock.calls.filter((c) => c[1] === 'error')).toHaveLength(1);
+    expect(resultsStore.results3D).toBeNull();
+    expect(single.mock.calls.length + byCase.mock.calls.length).toBe(solvesBefore);
+    // The failure is said once, by the solve that failed; the export says it again only as its own outcome.
+    expect(toast.mock.calls.filter((c) => c[1] === 'error' && String(c[0]).includes('mechanism'))).toHaveLength(1);
   });
 
   it('Enter\'s "All loads" is Calcular\'s', async () => {
