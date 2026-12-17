@@ -8,6 +8,26 @@ import type { MeshInput, MeshOutput } from './mesher';
 type P2 = [number, number];
 type Interval = [number, number];
 const TOL = 1e-6;
+const safe = (v: number) => Number.isFinite(v) && Math.abs(v) <= 1e70;
+export const safePoint = (p: Vec3) => safe(p[0]) && safe(p[1]) && safe(p[2]);
+
+/** Conservative broad phase. Both the outline and the member can be up to
+ * the plane tolerance off the projected position. Clip every close call. */
+export function overlapsOutline(points: readonly Vec3[], planeTolerance: number) {
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  for (const p of points) for (let k = 0; k < 3; k++) {
+    lo[k] = Math.min(lo[k]!, p[k]!);
+    hi[k] = Math.max(hi[k]!, p[k]!);
+  }
+  const pad = 2 * planeTolerance + TOL;
+  return (a: Vec3, b: Vec3) => {
+    for (let k = 0; k < 3; k++) {
+      if (Math.max(a[k]!, b[k]!) < lo[k]! - pad || Math.min(a[k]!, b[k]!) > hi[k]! + pad) return false;
+    }
+    return true;
+  };
+}
+
 export const MAX_COMPATIBILITY_WORK = 5_000_000;
 /** Upper bound for intersections plus midpoint classification against all loops. */
 export function segmentIntervalWork(input: Pick<MeshInput, 'outer' | 'holes'>): number {
@@ -32,7 +52,6 @@ function onEdge(p: P2, a: P2, b: P2): boolean {
 export function segmentIntervals(input: Pick<MeshInput, 'outer' | 'holes'>, frame: MeshOutput['plane'], segment: [Vec3, Vec3]): Interval[] | null {
   // Bound coordinate products as well as rejecting NaN/Infinity. No structural
   // geometry near this limit is meaningful; refusal keeps arithmetic fail-closed.
-  const safe = (v: number) => Number.isFinite(v) && Math.abs(v) <= 1e70;
   if (segmentIntervalWork(input) > MAX_COMPATIBILITY_WORK) return null;
   if (![...segment.flat(), ...frame.o, ...frame.u, ...frame.v].every(safe)) return null;
   if (Math.abs(Math.hypot(...frame.u) - 1) > TOL || Math.abs(Math.hypot(...frame.v) - 1) > TOL
