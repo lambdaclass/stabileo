@@ -923,7 +923,7 @@ export function levelGeometry(m: DemandInput, level: string, z: number): LevelGe
     const w: PlanBeam = { x1: sorted[0]!.x, y1: sorted[0]!.y, x2: sorted[sorted.length - 1]!.x, y2: sorted[sorted.length - 1]!.y, b: shells[0]!.thickness, kind: 'wall' };
     if (!beams.some((o) => o.kind === 'wall' && Math.hypot(o.x1 - w.x1, o.y1 - w.y1) + Math.hypot(o.x2 - w.x2, o.y2 - w.y2) < 0.05)) beams.push(w);
   }
-  return { level, beams, columns };
+  return { level, beams, columns, z };
 }
 
 export function wallDemands(m: DemandInput): WallDemand[] {
