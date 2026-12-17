@@ -13242,6 +13242,7 @@ const zh: Translations = {
   "kin.diagInvalidData": "模型数据无效，无法分析。",
   "kin.diagUnavailable2d": "稳定性检查不可用：WASM 引擎尚未初始化，因此只能计算计数自由度。请在求解器加载完成后重试。",
   "kin.diagUnavailable3d": "WASM 未初始化：仅给出自由度估计。",
+  "kin.diagTooLarge3d": "模型过大，无法逐个自由度搜索机构：仅为阶数估计。",
   "detailed.distLoadDesc": "分布荷载 单元 {id}",
   "detailed.pointLoadDesc": "集中荷载 单元 {id}",
   "detailed.atNodeEnd": "{desc}，节点 {end} {dof}",

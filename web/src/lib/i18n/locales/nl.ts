@@ -12987,6 +12987,7 @@ const nl: Translations = {
   "kin.diagInvalidData": "Het model kan niet worden berekend omdat het ongeldige gegevens bevat.",
   "kin.diagUnavailable2d": "Stabiliteitscontrole niet beschikbaar: de WASM-engine is nog niet geïnitialiseerd, dus alleen de telgraad kon worden berekend. Probeer het opnieuw zodra de solver is geladen.",
   "kin.diagUnavailable3d": "WASM niet geïnitialiseerd: alleen een schatting van de graad.",
+  "kin.diagTooLarge3d": "Het model is te groot om het mechanisme per vrijheidsgraad te zoeken: alleen een schatting van de graad.",
   "detailed.distLoadDesc": "Verdeelde belasting staaf {id}",
   "detailed.pointLoadDesc": "Puntlast staaf {id}",
   "detailed.atNodeEnd": "{desc}, knoop {end} {dof}",

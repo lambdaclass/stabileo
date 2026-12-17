@@ -13108,6 +13108,7 @@ const pt: Translations = {
   'kin.diagInvalidData': 'O modelo não pode ser analisado porque tem dados inválidos.',
   'kin.diagUnavailable2d': 'A verificação de estabilidade não está disponível: o motor WASM ainda não foi inicializado, então só foi possível calcular o grau por contagem. Tente novamente quando o motor tiver carregado.',
   'kin.diagUnavailable3d': 'O motor WASM não está inicializado: o grau é apenas uma estimativa.',
+  'kin.diagTooLarge3d': "O modelo é grande demais para procurar o mecanismo grau de liberdade por grau de liberdade: o grau é apenas uma estimativa.",
   'detailed.distLoadDesc': 'Carga distrib. elem {id}',
   'detailed.pointLoadDesc': 'Carga concentrada elem {id}',
   'detailed.atNodeEnd': '{desc}, nó {end} {dof}',

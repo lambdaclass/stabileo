@@ -13466,6 +13466,7 @@ const en: Record<string, string> = {
   'kin.diagInvalidData': 'The model cannot be analyzed because it has invalid data.',
   'kin.diagUnavailable2d': 'Stability check unavailable: the WASM engine is not initialized yet, so only the counting degree could be computed. Retry once the solver has loaded.',
   'kin.diagUnavailable3d': 'WASM not initialized: degree estimate only.',
+  'kin.diagTooLarge3d': "The model is too large to look for the mechanism degree of freedom by degree of freedom: the degree is only an estimate.",
   'detailed.distLoadDesc': 'Distributed load elem {id}',
   'detailed.pointLoadDesc': 'Point load elem {id}',
   'detailed.atNodeEnd': '{desc}, node {end} {dof}',

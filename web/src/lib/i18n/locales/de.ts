@@ -12635,6 +12635,7 @@ const de: Translations = {
   'kin.diagInvalidData': 'Das Modell kann nicht berechnet werden, da es ungültige Daten enthält.',
   'kin.diagUnavailable2d': 'Stabilitätsprüfung nicht verfügbar: Der WASM-Rechenkern ist noch nicht initialisiert, daher konnte nur der Grad nach dem Abzählkriterium berechnet werden. Versuchen Sie es erneut, sobald der Gleichungslöser geladen ist.',
   'kin.diagUnavailable3d': 'WASM nicht initialisiert: nur Schätzung des Grades.',
+  'kin.diagTooLarge3d': "Das Modell ist zu groß, um den Mechanismus Freiheitsgrad für Freiheitsgrad zu suchen: nur Schätzung des Grades.",
   'detailed.distLoadDesc': 'Streckenlast Elem. {id}',
   'detailed.pointLoadDesc': 'Einzellast Elem. {id}',
   'detailed.atNodeEnd': '{desc}, Knoten {end} {dof}',

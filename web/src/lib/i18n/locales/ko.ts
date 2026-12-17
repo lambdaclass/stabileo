@@ -12696,6 +12696,7 @@ const ko: Translations = {
   'kin.diagInvalidData': "데이터가 유효하지 않아 모델을 해석할 수 없습니다.",
   'kin.diagUnavailable2d': "안정성 검토를 사용할 수 없습니다. WASM 엔진이 아직 초기화되지 않아 개수 기준 차수만 계산할 수 있었습니다. 해석기가 로드된 후 다시 시도하십시오.",
   'kin.diagUnavailable3d': "WASM이 초기화되지 않음: 차수 추정만 가능.",
+  'kin.diagTooLarge3d': "모델이 너무 커서 자유도별로 기구를 찾을 수 없음: 차수 추정만 가능.",
   'detailed.distLoadDesc': "분포하중, 요소 {id}",
   'detailed.pointLoadDesc': "집중하중, 요소 {id}",
   'detailed.atNodeEnd': "{desc}, 절점 {end} {dof}",

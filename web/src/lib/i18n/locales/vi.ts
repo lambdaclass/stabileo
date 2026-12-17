@@ -12595,6 +12595,7 @@ const vi: Translations = {
   'kin.diagInvalidData': "Không thể phân tích mô hình vì có dữ liệu không hợp lệ.",
   'kin.diagUnavailable2d': "Không có kiểm tra ổn định: lõi WASM chưa được khởi tạo nên chỉ tính được bậc đếm. Hãy thử lại khi bộ giải đã tải xong.",
   'kin.diagUnavailable3d': "WASM chưa được khởi tạo: chỉ ước lượng bậc.",
+  'kin.diagTooLarge3d': "Mô hình quá lớn để tìm cơ cấu theo từng bậc tự do: chỉ ước lượng bậc.",
   'detailed.distLoadDesc': "Tải trọng phân bố phần tử {id}",
   'detailed.pointLoadDesc': "Tải trọng tập trung phần tử {id}",
   'detailed.atNodeEnd': "{desc}, nút {end} {dof}",

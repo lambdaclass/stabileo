@@ -12635,6 +12635,7 @@ const fr: Translations = {
   'kin.diagInvalidData': 'Le modèle ne peut pas être analysé car il contient des données invalides.',
   'kin.diagUnavailable2d': 'Vérification de stabilité indisponible : le moteur WASM n\'est pas encore initialisé, seul le degré par comptage a pu être calculé. Réessayez une fois le solveur chargé.',
   'kin.diagUnavailable3d': 'WASM non initialisé : estimation du degré seulement.',
+  'kin.diagTooLarge3d': "Le modèle est trop grand pour chercher le mécanisme degré de liberté par degré de liberté : estimation du degré seulement.",
   'detailed.distLoadDesc': 'Charge répartie élém. {id}',
   'detailed.pointLoadDesc': 'Charge ponctuelle élém. {id}',
   'detailed.atNodeEnd': '{desc}, nœud {end} {dof}',

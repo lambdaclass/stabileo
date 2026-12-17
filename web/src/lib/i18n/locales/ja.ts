@@ -12697,6 +12697,7 @@ const ja: Translations = {
   'kin.diagInvalidData': "データが無効なため、モデルを解析できません。",
   'kin.diagUnavailable2d': "安定性の検討は利用できません。WASM エンジンがまだ初期化されていないため、数え上げによる次数しか計算できませんでした。ソルバーが読み込まれてから、もう一度お試しください。",
   'kin.diagUnavailable3d': "WASM が初期化されていません: 次数の推定のみ。",
+  'kin.diagTooLarge3d': "モデルが大きすぎて自由度ごとに機構を探せません: 次数の推定のみ。",
   'detailed.distLoadDesc': "分布荷重 要素 {id}",
   'detailed.pointLoadDesc': "集中荷重 要素 {id}",
   'detailed.atNodeEnd': "{desc}、節点 {end} {dof}",

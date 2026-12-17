@@ -12645,6 +12645,7 @@ const tr: Translations = {
   'kin.diagInvalidData': 'Model geçersiz veriler içerdiği için analiz edilemiyor.',
   'kin.diagUnavailable2d': 'Stabilite kontrolü kullanılamıyor: WASM motoru henüz başlatılmadı, bu nedenle yalnızca sayım derecesi hesaplanabildi. Çözücü yüklendiğinde yeniden deneyin.',
   'kin.diagUnavailable3d': 'WASM başlatılmadı: yalnızca derece tahmini.',
+  'kin.diagTooLarge3d': "Model, mekanizmayı serbestlik derecesi bazında aramak için çok büyük: yalnızca derece tahmini.",
   'detailed.distLoadDesc': 'Yayılı yük, eleman {id}',
   'detailed.pointLoadDesc': 'Tekil yük, eleman {id}',
   'detailed.atNodeEnd': '{desc}, düğüm {end} {dof}',

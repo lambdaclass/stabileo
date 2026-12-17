@@ -12697,6 +12697,7 @@ const id: Translations = {
   'kin.diagInvalidData': "Model tidak dapat dianalisis karena memiliki data yang tidak valid.",
   'kin.diagUnavailable2d': "Pemeriksaan stabilitas tidak tersedia: mesin WASM belum diinisialisasi, sehingga hanya derajat hitungan yang dapat dihitung. Coba lagi setelah solver dimuat.",
   'kin.diagUnavailable3d': "WASM belum diinisialisasi: hanya perkiraan derajat.",
+  'kin.diagTooLarge3d': "Model terlalu besar untuk mencari mekanisme per derajat kebebasan: hanya perkiraan derajat.",
   'detailed.distLoadDesc': "Beban merata elemen {id}",
   'detailed.pointLoadDesc': "Beban terpusat elemen {id}",
   'detailed.atNodeEnd': "{desc}, titik simpul {end} {dof}",

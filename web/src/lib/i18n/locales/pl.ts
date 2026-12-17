@@ -12594,6 +12594,7 @@ const pl: Translations = {
   'kin.diagInvalidData': "Modelu nie można przeanalizować, ponieważ zawiera nieprawidłowe dane.",
   'kin.diagUnavailable2d': "Sprawdzenie stateczności niedostępne: silnik WASM nie jest jeszcze zainicjalizowany, więc można było obliczyć tylko stopień z bilansu. Spróbuj ponownie po wczytaniu solwera.",
   'kin.diagUnavailable3d': "WASM niezainicjalizowany: tylko oszacowanie stopnia.",
+  'kin.diagTooLarge3d': "Model jest zbyt duży, by szukać mechanizmu stopień swobody po stopniu: tylko oszacowanie stopnia.",
   'detailed.distLoadDesc': "Obciążenie rozłożone, element {id}",
   'detailed.pointLoadDesc': "Siła skupiona, element {id}",
   'detailed.atNodeEnd': "{desc}, węzeł {end} {dof}",
