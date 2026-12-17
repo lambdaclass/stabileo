@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   /**
    * Prestressed girders: any line of members made a pretensioned girder composite with its slab,
    * its section, slab, concretes, strands and design data, what each load case is to it, and its
@@ -7,7 +8,6 @@
    */
   import { t, tp } from '../../../lib/i18n';
   import { modelStore, uiStore } from '../../../lib/store';
-  import Hint from '../Hint.svelte';
   import BridgeNum from '../bridge/BridgeNum.svelte';
   import StrandsEditor from '../bridge/StrandsEditor.svelte';
   import { bridgeUi } from '../../../lib/store/bridge.svelte';
@@ -48,8 +48,7 @@
 
 <div class="pk" data-testid="spec-prestressed">
   <section class="pk-card">
-    <h5 class="pk-heading">{t('prestressed.title')}</h5>
-    <Hint text={t('prestressed.hint')} />
+    <h5 class="pk-heading">{t('prestressed.title')}<InfoTip text={t('prestressed.hint')} /></h5>
     <div class="pk-row">
       <button class="pk-btn pk-btn-primary" onclick={create} disabled={uiStore.selectedElements.size === 0} data-testid="prestressed-new">{t('prestressed.fromSelection')}</button>
     </div>
@@ -81,9 +80,9 @@
       <h5 class="pk-heading">{open.name}</h5>
       {#if open.problem === 'chain'}<p class="pk-warn">{t('prestressed.chain')}</p>
       {:else if open.problem === 'bridge'}<p class="pk-warn" data-testid="prestressed-bridge-stale">{t('prestressed.bridgeStale')}</p>
-      {:else if open.problem === 'unsolved'}<Hint text={t('prestressed.unsolved')} />
-      {:else}<Hint text={t(open.source === 'bridge' ? 'prestressed.sourceBridge' : 'prestressed.sourceModel')} />{/if}
-      {#if fromBridge}<Hint text={t('prestressed.bridgeOwned')} />{/if}
+      {:else if open.problem === 'unsolved'}<p class="pk-hint">{t('prestressed.unsolved')}</p>
+      {:else}<p class="pk-hint">{t(open.source === 'bridge' ? 'prestressed.sourceBridge' : 'prestressed.sourceModel')}</p>{/if}
+      {#if fromBridge}<p class="pk-hint">{t('prestressed.bridgeOwned')}</p>{/if}
       <fieldset class="sp-grid" disabled={fromBridge}>
         <label class="sp-l">{t('bridge.loads.code')}
           <select value={b.code} onchange={(e) => edit((x) => (x.code = e.currentTarget.value as PrestressedBeam['code']))} data-testid="prestressed-code">
@@ -122,8 +121,7 @@
         <BridgeNum label={t('bridge.loads.endSteel')} unit="cm²" value={b.design.endSteel ?? 8} onchange={(v) => edit((x) => (x.design.endSteel = v))} />
       </fieldset>
       {#if !fromBridge}
-        <h6 class="sp-sub">{t('prestressed.roles')}</h6>
-        <Hint text={t('prestressed.rolesHint')} />
+        <h6 class="sp-sub">{t('prestressed.roles')}<InfoTip text={t('prestressed.rolesHint')} /></h6>
         <table class="sp-t" data-testid="prestressed-roles">
           <tbody>
             {#each modelStore.model.loadCases as c (c.id)}
@@ -141,7 +139,7 @@
       {/if}
     </section>
     {#if fromBridge && b.bridge?.ownStrands}
-      <div class="pk-row"><Hint text={t('prestressed.ownStrands')} /><button class="pk-btn" onclick={bridgeStrands} data-testid="prestressed-bridge-strands">{t('prestressed.useBridgeStrands')}</button></div>
+      <div class="pk-row"><span class="pk-hint">{t('prestressed.ownStrands')}</span><button class="pk-btn" onclick={bridgeStrands} data-testid="prestressed-bridge-strands">{t('prestressed.useBridgeStrands')}</button></div>
     {/if}
     <StrandsEditor dims={beamDims(b)} prestress={b.prestress} span={length} edit={(fn) => edit((x) => fn(x.prestress))} />
   {/if}

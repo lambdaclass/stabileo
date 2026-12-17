@@ -37,7 +37,7 @@
  *   PRERENDER_CONCURRENCY=4 npx tsx scripts/prerender.ts
  * Defaults to min(6, CPU count); set 1 for serial diagnostics.
  */
-import { chromium, type Browser, type Page } from 'playwright';
+import { chromium, type Browser, type Page, type Request } from 'playwright';
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -56,6 +56,7 @@ import { findTool } from '../src/components/tools/registry';
 import type { Locale } from '../src/lib/i18n/offered';
 import { buildPublicLocales } from '../src/lib/i18n/offered-research';
 import { isResearchRoute } from '../src/lib/i18n/research-routes';
+import { isStandingPagePath } from '../src/lib/blog/pages/paths';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 /**
@@ -257,11 +258,73 @@ const liveBenchmarkReady = new Map<string, { selector: string; hasText?: RegExp 
   }],
 ]);
 
+// Blog articles and standing pages render with the route chunk. Wait for
+// tracked script/fetch/xhr requests to drain and the resulting paint to flush,
+// without waiting on embedded media.
+async function openArticle(page: Page, url: string) {
+  const pending = new Set<Request>();
+  let wake: (() => void) | undefined;
+  function start(request: Request) {
+    if (['script', 'fetch', 'xhr'].includes(request.resourceType())) pending.add(request);
+  }
+  function finish(request: Request) {
+    if (!pending.delete(request)) return;
+    if (pending.size === 0 && wake) {
+      const resolve = wake;
+      wake = undefined;
+      resolve();
+    }
+  }
+  function waitForTrackedDrain(deadline: number): Promise<void> {
+    if (pending.size === 0) return Promise.resolve();
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) {
+      return Promise.reject(new Error(`Timed out waiting for ${pending.size} article requests on ${url}`));
+    }
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        wake = undefined;
+        reject(new Error(`Timed out waiting for ${pending.size} article requests on ${url}`));
+      }, remaining);
+      wake = () => {
+        clearTimeout(timer);
+        resolve();
+      };
+    });
+  }
+  page.on('request', start);
+  page.on('requestfinished', finish);
+  page.on('requestfailed', finish);
+  try {
+    const deadline = Date.now() + PRERENDER_NAVIGATION_TIMEOUT_MS;
+    await page.goto(url, { waitUntil: 'domcontentloaded' });
+    await waitForRenderedApp(page);
+    while (true) {
+      await waitForTrackedDrain(deadline);
+      await page.evaluate(() => new Promise<void>(resolve => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+      }));
+      if (pending.size === 0) break;
+      if (Date.now() >= deadline) {
+        throw new Error(`Timed out waiting for ${pending.size} article requests on ${url}`);
+      }
+    }
+  } finally {
+    page.off('request', start);
+    page.off('requestfinished', finish);
+    page.off('requestfailed', finish);
+  }
+}
+
 async function capture(page: Page, base: string, locale: Locale, path: string) {
   // Visited in the same slashed form the site publishes, so the capture
   // happens on the address a reader actually lands on.
   const href = path === '/' ? `/${locale}/` : `/${locale}${path}/`;
-  await page.goto(base + href, { waitUntil: 'networkidle' });
+  if (path === '/blog' || path.startsWith('/blog/') || (isStandingPagePath(path) && path !== '/changelog')) {
+    await openArticle(page, base + href);
+  } else {
+    await page.goto(base + href, { waitUntil: 'networkidle' });
+  }
   const benchmark = liveBenchmarkReady.get(path);
   if (benchmark) {
     await page.locator(`#app ${benchmark.selector}`).filter({ hasText: benchmark.hasText })

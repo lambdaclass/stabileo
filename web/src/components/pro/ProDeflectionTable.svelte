@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../InfoTip.svelte';
   import { downloadResultText } from '../../lib/export/provenance-attach';
   /**
    * Member deflections relative to the chord: under service loads, or for the result set on
@@ -63,7 +64,7 @@
 </div>
 <div class="pro-res-table-wrap">
   <table class="pro-res-table" data-testid="defl-table">
-    <thead><tr><th>{t('pro.elemLabel')}</th><th>L (m)</th><th>δ (mm)</th><th>x (m)</th><th>L/δ</th><th>δy (mm)</th><th>δz (mm)</th>{#if source === 'service'}<th>{t('tables.source')}</th><th title={t('defl.checkHintTable')}>{t('defl.limits.rule')}</th><th>%</th>{/if}</tr></thead>
+    <thead><tr><th>{t('pro.elemLabel')}<InfoTip text={t('defl.note')} /></th><th>L (m)</th><th>δ (mm)</th><th>x (m)</th><th>L/δ</th><th>δy (mm)</th><th>δz (mm)</th>{#if source === 'service'}<th>{t('tables.source')}</th><th title={t('defl.checkHintTable')}>{t('defl.limits.rule')}</th><th>%</th>{/if}</tr></thead>
     <tbody>
       {#each rows.slice(0, ROW_CAP) as r (r.id)}
         <tr onclick={() => pick(r.span)} style="cursor:pointer">
@@ -96,7 +97,6 @@
       {/each}
     </tbody>
   </table>
-  <p class="dt-note">{t('defl.note')}</p>
 </div>
 
 <style>

@@ -1,0 +1,10 @@
+{
+  "what": "paper-data.json: the paper's constants and printed results (Tables 1 and 2, the values in the text of pp. 419-433), transcribed by hand from the scan of H. M. Westergaard (1933), Transactions ASCE 98, at the Internet Archive. reference.json: the paper's closed forms summed to 200 000 terms, and the page's dam solved by a plane-stress finite element program of its own (the engine's three-node shell in its plane, banded Cholesky, subspace iteration), by ../reference.py (stdlib Python, no engine code), from engine/tests/benchmarks/westergaard_1933.json written by ../model.py. published_comparison.json: the paper's printed values against the closed forms and the engine's base reactions, written by engine/tests/benchmarks/westergaard_1933.rs. No text, figures or external code copied.",
+  "source": "../reference.py, ../model.py and ../README.md",
+  "command": "python3 -I research/benchmarks/westergaard-1933/model.py && python3 -I research/benchmarks/westergaard-1933/reference.py",
+  "files_sha256": {
+    "paper-data.json": "b7947e3e42b2a469b27a94f5104583a59d6319fc340f132ab0931ab2f742ae3b",
+    "published_comparison.json": "382f1dee3ff9a13945e4fdf4684cc3b522dedd80a78c1f01a953c4672dd195ac",
+    "reference.json": "af1950a1a58760901e318022cb9fa02fb72337536a716d4bf65b191586ffa3db"
+  }
+}

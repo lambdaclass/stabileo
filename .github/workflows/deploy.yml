@@ -154,7 +154,7 @@ jobs:
         id: build-research
         env:
           RESEARCH_SKIP_VIEWER: '1'
-          RESEARCH_BUILD_JOBS: '4'
+          RESEARCH_BUILD_JOBS: '2'
           HITS: >-
             shauer-2025=${{ steps.research-shauer-2025.outputs.cache-hit }}
             andreassen-2011=${{ steps.research-andreassen-2011.outputs.cache-hit }}

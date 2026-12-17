@@ -40,6 +40,10 @@ import { translations as seed } from '../seed1988/strings';
 import { translations as cross } from '../cross1932/strings';
 import { translations as mander } from '../mander1988/strings';
 import { translations as ormondroyd } from '../ormondroyd1928/strings';
+import { translations as irvine } from '../irvine1974/strings';
+import { translations as fajfar } from '../fajfar2000/strings';
+import { translations as westergaard } from '../westergaard1933/strings';
+import { translations as bazantZhou } from '../bazantZhou2002/strings';
 import { translations as dk1981 } from '../derKiureghian1981/strings';
 import { translations as smebyDerKiureghian1985Strings } from '../smebyDerKiureghian1985/strings';
 import { translations as wangDerKiureghian2014Strings } from '../wangDerKiureghian2014/strings';
@@ -146,6 +150,10 @@ const DICTIONARIES: Record<string, object[]> = {
   '/research/benchmarks/cross-1932': [cross],
   '/research/benchmarks/mander-1988': [mander],
   '/research/benchmarks/ormondroyd-1928': [ormondroyd],
+  '/research/benchmarks/irvine-1974': [irvine],
+  '/research/benchmarks/fajfar-2000': [fajfar],
+  '/research/benchmarks/westergaard-1933': [westergaard],
+  '/research/case-studies/bazant-zhou-2002': [bazantZhou],
   '/research/benchmarks/der-kiureghian-1981': [dk1981],
   '/research/benchmarks/smeby-der-kiureghian-1985': [smebyDerKiureghian1985Strings],
   '/research/benchmarks/wang-der-kiureghian-2014': [wangDerKiureghian2014Strings],

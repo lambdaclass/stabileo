@@ -43,7 +43,7 @@ import { reportManualSolveDiagnostics, reportModelDiagnostics } from './solve-di
 import { solveForEdu } from '../../components/edu/edu-solver';
 import { hasInvalid2DDisplacements, hasInvalid3DDisplacements } from '../geometry/coordinate-system';
 import { solveProgress, type SolvePhase } from '../store/solve-progress.svelte';
-import { reviewCount } from '../pro/diagnostics-list';
+import { basicFindings, reviewCount } from '../pro/diagnostics-list';
 import { onCaseSolved } from './solver-pool';
 import { captureSolveSteps, onSolveStep } from './solve-steps';
 import { trackLiveSolve } from './live-calc-state';
@@ -338,6 +338,7 @@ async function runGlobalSolveNow(options: { directBase?: boolean }): Promise<Glo
     if (showProgress && latest()) solveProgress.step(phase, done, total);
   };
   solvedInput = null;
+  solvedSummary = '';
   if (showProgress) {
     solveProgress.begin();
     onCaseSolved((done, total) => step('cases', done, total));
@@ -356,11 +357,9 @@ async function runGlobalSolveNow(options: { directBase?: boolean }): Promise<Glo
     if (showProgress && latest()) {
       onCaseSolved(null);
       onSolveStep(null);
-      const warnings = !outcome?.ok ? 0 : uiStore.analysisMode === 'pro' ? reviewCount(uiStore.is3DWorkspace).total : uiStore.is3DWorkspace
-        ? resultsStore.diagnostics3D.length + resultsStore.solverDiagnostics3D.length + resultsStore.structuredDiagnostics3D.length
-        : resultsStore.diagnostics.length + resultsStore.solverDiagnostics.length + resultsStore.structuredDiagnostics.length;
+      const warnings = outcome?.ok ? solveNoticeCount() : 0;
       const error = outcome && !outcome.ok ? outcome.error : '';
-      solveProgress.finish(outcome?.ok ? { ok: true, warnings } : { ok: false, error, warnings });
+      solveProgress.finish(outcome?.ok ? { ok: true, warnings, summary: solvedSummary } : { ok: false, error, warnings });
       if (error) uiStore.dismissToastsSaying(error);
     }
     const held = deferredLive;
@@ -372,6 +371,20 @@ async function runGlobalSolveNow(options: { directBase?: boolean }): Promise<Glo
 }
 
 type ProgressStep = (phase: Exclude<SolvePhase, 'done' | 'failed'>, done?: number, total?: number) => void;
+
+/** What a finished solve left to read, where the mode shows it. */
+export function solveNoticeCount(): number {
+  if (uiStore.analysisMode === 'pro') return reviewCount(uiStore.is3DWorkspace).total;
+  return basicFindings(uiStore.is3DWorkspace).filter((g) => g.first.severity !== 'info').length;
+}
+
+let solvedSummary = '';
+
+/** A solve that went well: said by its card where there is one, and by a toast where there is not. */
+function announceSolved(headline: string, detail: string, timing: string, classification = ''): void {
+  solvedSummary = classification ? `${classification} · ${detail}` : detail;
+  if (!__PUBLIC_FEATURES__.proPlatesUnified) uiStore.toast(`${headline}${classification && ` — ${classification}`}${timing} — ${detail}`, 'success');
+}
 
 function refuseSpatialMesh(error: string): GlobalSolveOutcome {
   nextSolveGuard();
@@ -498,7 +511,7 @@ async function globalSolve3D(isStale: () => boolean, directBase: boolean, step: 
   const stale: GlobalSolveOutcome = { ok: false, error: t('results.editedDuringSolve') };
   const failed = (error: string): GlobalSolveOutcome => ({ ok: false, error });
 
-  let successMessage: string | undefined;
+  let announceSingle: (() => void) | undefined;
   const runSingleSolve = async (): Promise<GlobalSolveOutcome> => {
     step('single');
     const r = await modelStore.solve3DAsync(uiStore.includeSelfWeight, leftHand, isPro, { isCancelled: isStale });
@@ -520,7 +533,7 @@ async function globalSolve3D(isStale: () => boolean, directBase: boolean, step: 
     }
     resultsStore.setResults3D(r);
     const timeStr = formatSolveTiming(r.timings);
-    successMessage = `${t('results.analysis3dSuccess')}${timeStr} — ${r.elementForces.length} ${t('results.bars')}, ${r.reactions.length} ${t('results.reactions')}`;
+    announceSingle = () => announceSolved(t('results.analysis3dSuccess'), `${r.elementForces.length} ${t('results.bars')}, ${r.reactions.length} ${t('results.reactions')}`, timeStr);
     reportManualSolveDiagnostics(r.solverDiagnostics);
     return { ok: true, combinationsLeftOut: null };
   };
@@ -602,10 +615,7 @@ async function globalSolve3D(isStale: () => boolean, directBase: boolean, step: 
     const timeStr = elapsed >= 1000 ? (elapsed / 1000).toFixed(2) + ' s' : elapsed.toFixed(0) + ' ms';
     const nBars = firstCaseResult?.elementForces.length ?? 0;
     const nReac = firstCaseResult?.reactions.length ?? 0;
-    uiStore.toast(
-      `${t('results.analysis3dSuccess')} (${timeStr}) — ${nBars} ${t('results.bars')}, ${nReac} ${t('results.reactions')} + ${comboResult.perCombo.size} ${t('results.combinations')}`,
-      'success',
-    );
+    announceSolved(t('results.analysis3dSuccess'), `${nBars} ${t('results.bars')}, ${nReac} ${t('results.reactions')} + ${comboResult.perCombo.size} ${t('results.combinations')}`, ` (${timeStr})`);
     reportManualSolveDiagnostics(firstCaseResult.solverDiagnostics);
     return { ok: true, combinationsLeftOut: null };
   };
@@ -641,7 +651,7 @@ async function globalSolve3D(isStale: () => boolean, directBase: boolean, step: 
       return failed(single.ok ? error : single.error + '\n' + error);
     }
   }
-  if (successMessage) uiStore.toast(successMessage, 'success');
+  announceSingle?.();
   return single;
 }
 
@@ -667,8 +677,8 @@ async function globalSolve2D(isStale: () => boolean): Promise<GlobalSolveOutcome
   const kin = modelStore.kinematicResult;
   let classText = '';
   if (kin) {
-    if (kin.classification === 'isostatic') classText = ` — ${t('results.isostatic')}`;
-    else if (kin.classification === 'hyperstatic') classText = ` — ${t('results.hyperstatic')} (${t('results.degree')} ${kin.degree})`;
+    if (kin.classification === 'isostatic') classText = t('results.isostatic');
+    else if (kin.classification === 'hyperstatic') classText = `${t('results.hyperstatic')} (${t('results.degree')} ${kin.degree})`;
   }
 
   // Auto-solve combinations if defined
@@ -692,10 +702,7 @@ async function globalSolve2D(isStale: () => boolean): Promise<GlobalSolveOutcome
     uiStore.toast(combinationsLeftOut, 'error');
     return { ok: false, error: combinationsLeftOut };
   }
-  uiStore.toast(
-    `${t('results.calcSuccess')}${classText}${timeStr} — ${r.elementForces.length} ${t('results.bars')}, ${r.reactions.length} ${t('results.reactions')}${comboText}`,
-    'success',
-  );
+  announceSolved(t('results.calcSuccess'), `${r.elementForces.length} ${t('results.bars')}, ${r.reactions.length} ${t('results.reactions')}${comboText}`, timeStr, classText);
 
   // Show solver warnings/errors as separate toasts
   reportManualSolveDiagnostics(r.solverDiagnostics);

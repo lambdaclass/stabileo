@@ -1,5 +1,6 @@
 // Tab management store — swap-and-save pattern for singleton stores
 
+import { ask } from './ask.svelte';
 import { skipNextAnalysis } from '../tracking/activity.svelte';
 import { adoptLoadCases } from './load-cases-mode';
 import { modelStore } from './model.svelte';
@@ -583,9 +584,9 @@ function createTabManager() {
     },
 
     /** Close a tab */
-    closeTab(id: string): void {
+    async closeTab(id: string): Promise<void> {
       if (tabs.length <= 1) return; // can't close last tab
-      if (!confirm(t('tabs.closeConfirm'))) return;
+      if (!(await ask(t('tabs.closeConfirm'), { danger: true }))) return;
       this.discardTab(id);
     },
 

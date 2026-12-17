@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Hint from './Hint.svelte';
+  import InfoTip from '../InfoTip.svelte';
   import { modelStore, resultsStore, uiStore } from '../../lib/store';
   import { t, tp } from '../../lib/i18n';
   import { physicalGroups } from '../../lib/store/physical';
@@ -140,8 +140,7 @@
 <div class="pk fd" data-testid="foundation-model-panel">
   {#if fromSheets}
     <section class="pk-card" data-testid="foundation-sheet">
-      <h4 class="pk-heading">{t('fdn.sheet.title')}</h4>
-      <Hint text={t('fdn.sheet.hint')} />
+      <h4 class="pk-heading">{t('fdn.sheet.title')}<InfoTip text={t('fdn.sheet.hint')} /></h4>
       <RcFootingLayouts layouts={rows?.footingLayouts ?? []} {adopted} bind:preview={footingPreview.system}>
         {#snippet sizingField()}
           <select id="rfl-sizing" value={sizing} onchange={(e) => setFootingSizing((e.currentTarget as HTMLSelectElement).value as typeof sizing)} data-testid="foundation-sheet-sizing">
@@ -189,8 +188,7 @@
   <details class="pk-card fd-manual" open={!fromSheets} data-testid="foundation-manual">
     <summary>{t('fdn.manual.title')}</summary>
   <section class="pk-card">
-    <h4 class="pk-heading">{t('fdn.manual.place')}</h4>
-    <Hint text={t('fdn.explain')} />
+    <h4 class="pk-heading">{t('fdn.manual.place')}<InfoTip text={t('fdn.explain')} /></h4>
     <FootingKindPicker bind:value={kind} />
     <div class="fd-row">
       <label class="fd-inline">{t('building.thickness')} <input type="number" min="0.2" step="0.05" bind:value={thickness} data-testid="foundation-thickness" /></label>
@@ -228,8 +226,7 @@
 
   {#if footingCount > 0}
     <section class="pk-card" data-testid="foundation-presize">
-      <h5 class="fd-h">{t('fdn.presizeTitle')}</h5>
-      <Hint text={t('fdn.presizeHint')} />
+      <h5 class="fd-h">{t('fdn.presizeTitle')}<InfoTip text={t('fdn.presizeHint')} /></h5>
       <button class="pk-btn" onclick={presize} data-testid="foundation-presize-run">{t('fdn.presize')}</button>
       {#if presized.length > 0}
         <ul class="fd-list">
@@ -246,8 +243,7 @@
     </section>
 
     <section class="pk-card" data-testid="foundation-beams">
-      <h5 class="fd-h">{t('fdn.beamsTitle')}</h5>
-      <Hint text={t('fdn.beamsHint')} />
+      <h5 class="fd-h">{t('fdn.beamsTitle')}<InfoTip text={t('fdn.beamsHint')} /></h5>
       <div class="fd-row">
         <label><input type="checkbox" bind:checked={withTies} /> {t('physical.typ.tie')}</label>
         <label><input type="checkbox" bind:checked={withStraps} /> {t('physical.typ.strap')}</label>

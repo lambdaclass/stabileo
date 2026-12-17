@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   /**
    * The catalogue of construction details: by family, each with its code, a preview drawn with the
    * project's values, its technical note, whether the set carries it and on which sheet. The
@@ -40,8 +41,7 @@
 </script>
 
 <details class="dc" data-testid="sheets-details-catalog">
-  <summary>{t('sheet.ui.det.title')} <span class="muted">· {tp('sheet.ui.det.summary', { n: chosen.size, m: DETAILS.length })}</span></summary>
-  <p class="lead">{t('sheet.ui.det.lead')}</p>
+  <summary>{t('sheet.ui.det.title')}<InfoTip text={t('sheet.ui.det.lead')} /> <span class="muted">· {tp('sheet.ui.det.summary', { n: chosen.size, m: DETAILS.length })}</span></summary>
   {#if values.typical.length}
     <p class="note" data-testid="det-typical">{tp('sheet.ui.det.typical', { list: values.typical.map((k) => t(`plan.det.kind.${k}`)).join(', ') })}</p>
   {/if}

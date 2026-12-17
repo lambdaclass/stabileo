@@ -1,5 +1,8 @@
 import { i18n, t, tp } from '../lib/i18n';
 import type { AuditEntry } from '../lib/api/admin';
+import { fromApi } from './active-definition.svelte';
+import { definitionCopy, definitionRule } from './definition-copy';
+import { fmtOverview } from './overview-copy';
 import { autoresearchCopy, fillCopy } from './autoresearch-copy';
 import { formatTokens } from '../lib/ai/balance-format';
 
@@ -77,6 +80,7 @@ export function auditSentence(entry: AuditEntry): string {
         preset: text(d.preset),
         problem: text(d.problem),
       });
+    case 'active_definition.update': return fmtOverview(definitionCopy().audit, { rule: definitionRule(fromApi(d)) });
     case 'settings.update':
       return Object.entries(d).map(([k, v]) => settingChange(k, v)).join(' · ');
     default:

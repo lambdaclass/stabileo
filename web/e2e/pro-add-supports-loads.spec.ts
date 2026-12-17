@@ -5,7 +5,7 @@
  * The portal example: nodes 1-4 at the base, 5-8 on top; members 1-5, 2-6, 3-7, 4-8 (columns) and
  * 5-6, 7-8, 5-7, 6-8 (beams). The mat foundation for the slab loads.
  */
-import { test, expect, loadModel } from './fixtures';
+import { test, expect, loadModel, detailedLoadCard } from './fixtures';
 import type { Page } from '@playwright/test';
 
 type Load = { type: string; data: Record<string, unknown> };
@@ -21,6 +21,7 @@ async function openCard(page: Page, what: 'support' | 'load') {
   await page.getByTestId(`pr-cmd-${what}s`).click();
   if (!(await page.getByTestId(`write-${what}-card`).isVisible())) await page.getByTestId(`write-${what}`).click();
   await expect(page.getByTestId(`write-${what}-card`)).toBeVisible();
+  if (what === 'load') await detailedLoadCard(page);
 }
 async function target(page: Page, by: 'selection' | 'ids' | 'range' | 'kind', value?: string) {
   await page.getByTestId('load-target-by').selectOption(by);
