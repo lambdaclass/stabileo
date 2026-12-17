@@ -324,6 +324,11 @@
     <path d="M14.5 9v6" opacity="0.8" />
     <path d="M17.5 9v6" />
 
+  {:else if name === 'robot'}
+    <path d="M12 2v3M9 5h6M5 8h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2Z" />
+    <path d="M3 11v4M21 11v4M9 16h6M10 19v2h4v-2" />
+    <circle cx="8.5" cy="12" r="0.8" fill="currentColor" stroke="none" />
+    <circle cx="15.5" cy="12" r="0.8" fill="currentColor" stroke="none" />
   {:else if name === 'examples'}
     <path d="M4 6.5h16M4 12h16M4 17.5h10" />
   {:else if name === 'project'}
