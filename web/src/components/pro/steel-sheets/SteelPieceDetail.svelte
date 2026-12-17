@@ -17,6 +17,8 @@
   import ProSteelLbEditor from '../ProSteelLbEditor.svelte';
   import TensionConnectionEditor from '../steel/TensionConnectionEditor.svelte';
   import AngleCompressionEditor from '../steel/AngleCompressionEditor.svelte';
+  import ColdFormedEditor from './ColdFormedEditor.svelte';
+  import ColdFormedSizing from './ColdFormedSizing.svelte';
   import SteelProfilePicker from './SteelProfilePicker.svelte';
   import SteelBracingEditor from '../steel/SteelBracingEditor.svelte';
   import Tip from './Tip.svelte';
@@ -76,6 +78,7 @@
       {/if}
       <h4>{t('steelSheet.bracing.title')}<Tip text={t('steelSheet.bracing.hint')} />{#if piece.role === 'beam' && piece.flanges.bottom.source === 'deduced' && framedBetween}<Tip warn text={t('steelSheet.bracing.bottomNote')} testid="steel-piece-bottom-note" />{/if}</h4>
       <SteelBracingEditor ids={piece.elementIds} lb={piece.flanges} />
+      <ColdFormedEditor ids={piece.elementIds} />
       <details class="spd-more">
         <summary>{t('steelSheet.tab.assumptions')} <Tip text={t('steelSheet.assumptionsNote')} /></summary>
         <ProSteelLbEditor steelIds={ids} bare bracing={false} />
@@ -99,6 +102,7 @@
       {/if}
     </section>
   </div>
+  {#if group?.profile && !steelSheets.outOfDate}<ColdFormedSizing groupKey={group.key} ids={group.elementIds} />{/if}
 </div>
 
 <style>

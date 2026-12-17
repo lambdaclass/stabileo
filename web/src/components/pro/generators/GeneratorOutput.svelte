@@ -1,7 +1,7 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   import { userComponent, modelVec, userVec } from '../../../lib/axes/display';
     import { signedAxisText, userPlane } from '../../../lib/axes/typed-frame';
-  import Hint from '../Hint.svelte';
   /**
    * Where a generated structure goes, as a paste does: with the mouse (its ghost follows the
    * pointer and snaps to nodes; R turns it, F mirrors it, Tab changes the anchor, Shift+click
@@ -274,8 +274,10 @@
 {:else}
 <div class="go-out" data-testid="gen-actions">
   {#if editingGroupId !== null}
-    <Hint text={t('generator.out.regenerateHint')} />
-    <button class="go" type="button" disabled={!canGenerate} onclick={regen} data-testid="gen-regenerate">{t('generator.out.regenerate')}</button>
+    <div class="go-row">
+      <button class="go" type="button" disabled={!canGenerate} onclick={regen} data-testid="gen-regenerate">{t('generator.out.regenerate')}</button>
+      <InfoTip text={t('generator.out.regenerateHint')} />
+    </div>
   {:else if st.mode === 'atPoint'}
     {#if previewing}
       <div class="go-row">

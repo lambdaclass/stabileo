@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Hint from './Hint.svelte';
+  import InfoTip from '../InfoTip.svelte';
   /**
    * Named groups: create from the selection, select, rename, grow, shrink, delete.
    *
@@ -83,8 +83,7 @@
 
 <div class="pk gp" data-testid="groups-panel">
   <section class="pk-card">
-  <h4 class="pk-heading">{t('groups.newTitle')}</h4>
-  <Hint text={t('groups.explain')} />
+  <h4 class="pk-heading">{t('groups.newTitle')}<InfoTip text={t('groups.explain')} /></h4>
   <div class="pk-row">
     <input class="gp-name" placeholder={t('groups.namePlaceholder')} bind:value={name} data-testid="gp-name" />
     <select bind:value={kind} data-testid="gp-kind">

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Hint from './Hint.svelte';
+  import InfoTip from '../InfoTip.svelte';
   /**
    * The view: named cameras, a second window on one of them, what the labels say, and the
    * magnifier.
@@ -132,8 +132,7 @@
   </section>
 
   <section class="pk-card">
-    <h4 class="pk-heading">{t('view.visibility')}</h4>
-    <Hint text={t('view.visibilityHint')} />
+    <h4 class="pk-heading">{t('view.visibility')}<InfoTip text={t('view.visibilityHint')} /></h4>
     <div class="pk-row">
       <button class="pk-btn" disabled={selectionCount === 0} onclick={() => viewVisibility.isolate(selection())} data-testid="view-isolate">{t('view.isolate')}</button>
       <button class="pk-btn" disabled={selectionCount === 0} onclick={() => viewVisibility.hide(selection())} data-testid="view-hide">{t('view.hide')}</button>
@@ -143,8 +142,7 @@
   </section>
 
   <section class="pk-card" data-testid="view-categories">
-    <h4 class="pk-heading">{t('view.categories')}</h4>
-    <Hint text={t('view.categoriesHint')} />
+    <h4 class="pk-heading">{t('view.categories')}<InfoTip text={t('view.categoriesHint')} /></h4>
     <div class="vp-cats">
       {#each VIEW_CATEGORIES as c (c)}
         <span class="vp-cat-name">{t(`view.cat.${c}`)}</span>
@@ -185,7 +183,7 @@
   </section>
 
   <section class="pk-card" data-testid="view-units">
-    <h4 class="pk-heading">{t('view.units')}</h4>
+    <h4 class="pk-heading">{t('view.units')}<InfoTip text={t('view.unitsHint')} /></h4>
     <div class="pk-row">
       <select bind:value={uiStore.unitSystem} data-testid="view-unit-system">
         {#each UNIT_SYSTEMS as u (u)}<option value={u}>{t(`config.unit${u}`)}</option>{/each}
@@ -199,11 +197,10 @@
         </label>
       {/each}
     </div>
-    <Hint text={t('view.unitsHint')} />
   </section>
 
   <section class="pk-card">
-    <h4 class="pk-heading">{t('view.colourBy')}</h4>
+    <h4 class="pk-heading">{t('view.colourBy')}{#if uiStore.elementColorMode === 'uniform'}<InfoTip text={t('modelColours.where')} />{/if}</h4>
     <div class="pk-row">
       <select bind:value={uiStore.elementColorMode} data-testid="view-colour-by">
         <option value="uniform">{t('config.byElement')}</option>
@@ -216,7 +213,6 @@
       <ul class="vp-legend" data-testid="view-colour-legend">
         {#each elementLegend as k (k)}<li><span class="vp-swatch" style="background:{modelColours.css(k)}"></span>{colourLabel(k)}</li>{/each}
       </ul>
-      <Hint text={t('modelColours.where')} />
     {:else if colourLegend.length}
       <ul class="vp-legend" data-testid="view-colour-legend">
         {#each colourLegend as c (c.id)}<li><span class="vp-swatch" style="background:{categoryCss(c.id)}"></span>{c.name}</li>{/each}
@@ -244,15 +240,13 @@
   <section class="pk-card">
     <h4 class="pk-heading">{t('view.draw')}</h4>
     <div class="pk-row">
-      <span class="pk-label">{t('viewport.render.title')}</span>
+      <span class="pk-label">{t('viewport.render.title')}<InfoTip text={t(`viewport.render.${uiStore.renderMode3D}Hint`)} testid="view-style-hint" /></span>
       <select bind:value={uiStore.renderMode3D} title={t(`viewport.render.${uiStore.renderMode3D}Hint`)} data-testid="view-style">
         {#each STYLES as m (m)}<option value={m} title={t(`viewport.render.${m}Hint`)}>{t(`config.${m}`)}</option>{/each}
       </select>
     </div>
-    <p class="vp-style-hint" data-testid="view-style-hint">{t(`viewport.render.${uiStore.renderMode3D}Hint`)}</p>
     {#if !uiStore.isMobile}
-      <label class="pk-check"><input type="checkbox" bind:checked={viewState.split} data-testid="view-split" /> {t('viewport.split')}</label>
-      <Hint text={t('viewport.splitHint')} />
+      <label class="pk-check"><input type="checkbox" bind:checked={viewState.split} data-testid="view-split" /> {t('viewport.split')}<InfoTip text={t('viewport.splitHint')} /></label>
     {/if}
     <label class="pk-check"><input type="checkbox" bind:checked={viewState.showConstraints} data-testid="view-draw-constraints" /> {t('view.drawConstraints')}</label>
     <label class="pk-check"><input type="checkbox" bind:checked={viewState.showMemberEnds} data-testid="view-draw-ends" /> {t('view.drawEnds')}</label>
@@ -288,7 +282,7 @@
   </section>
 
   <section class="pk-card">
-    <h4 class="pk-heading">{t('view.magnifier')}</h4>
+    <h4 class="pk-heading">{t('view.magnifier')}<InfoTip text={t('view.magnifierHint')} /></h4>
     <div class="pk-row">
       <button class="pk-btn" onclick={() => window.dispatchEvent(new CustomEvent('stabileo-zoom-to-selection'))} disabled={!hasSelection} data-testid="view-zoom-selection">{t('view.zoomSelection')}</button>
       <kbd>Alt+Z</kbd>
@@ -296,8 +290,7 @@
       <kbd>F</kbd>
       <button class="pk-btn" class:on={viewState.zoomWindowArmed} onclick={() => (viewState.zoomWindowArmed = !viewState.zoomWindowArmed)} data-testid="view-zoom-window">{t('view.zoomWindow')}</button>
     </div>
-    {#if viewState.zoomWindowArmed}<Hint testid="view-zoom-window-hint" text={t('view.zoomWindowHint')} />{/if}
-    <Hint text={t('view.magnifierHint')} />
+    {#if viewState.zoomWindowArmed}<p class="pk-hint" data-testid="view-zoom-window-hint">{t('view.zoomWindowHint')}</p>{/if}
   </section>
 </div>
 
@@ -321,5 +314,4 @@
   .vp-legend li { display: inline-flex; gap: 4px; align-items: center; }
   .vp-swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
   kbd { font-size: 0.58rem; color: var(--st-text-3); border: 1px solid var(--st-hair); border-radius: 2px; padding: 0 3px; font-family: var(--st-mono); }
-  .vp-style-hint { margin: 0 0 0.4rem; font-size: 0.68rem; color: var(--st-text-3); line-height: 1.3; }
 </style>

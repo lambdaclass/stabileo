@@ -713,4 +713,5 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'admin.nav.autoresearch',
   'exam.mine.score',
   'exam.mine.detail',
+  'quickLoad.kind.moment',
 ];

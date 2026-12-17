@@ -1,18 +1,18 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { yieldToEventLoop } from '../../../__tests__/worker-yield';
 import { findPost } from '../../blog';
 import huBody from '../../blog/translations/hu/safety-advisories';
 import { readRegistry, readRegistryAt } from '../../../../scripts/result-changes/registry.mjs';
 
+type Registry = NonNullable<ReturnType<typeof readRegistryAt>>;
+
 const root = process.env.RELEASE_062_REPO_ROOT ?? resolve(__dirname, '../../../../..');
 const read = (file: string) => readFileSync(resolve(root, file), 'utf8');
-const baseline = readRegistryAt('v0.6.1');
-if (!baseline) throw new Error('Missing v0.6.1 registry');
-const current = readRegistryAt('c4c7761200759068b73a2226cb2fea7c8c7dd31c');
-if (!current) throw new Error('Missing 0.6.2 source registry');
-const previousIds = new Set(baseline.changes.map(change => change.id));
-const changes = current.changes.filter(change => !previousIds.has(change.id));
+let baseline!: Registry;
+let current!: Registry;
+let changes!: Registry['changes'];
 const locales = ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu'] as const;
 const advisoryFiles = [
   'SA-2026-069-torsion-secondary-shear.md',
@@ -41,6 +41,20 @@ const fixedIssues = [2171, 2199, 2200, 2201, 2203, 2204, 2205, 2206, 2207, 2210,
 const openIssues = [2202, 2208, 2209, 2212, 2213, 2214, 2215, 2216, 2217, 2218, 2225, 2226, 2227, 2125];
 
 describe('release 0.6.2 disclosures', () => {
+  beforeAll(async () => {
+    await yieldToEventLoop();
+    const base = readRegistryAt('v0.6.1');
+    if (!base) throw new Error('Missing v0.6.1 registry');
+    baseline = base;
+    await yieldToEventLoop();
+    const curr = readRegistryAt('c4c7761200759068b73a2226cb2fea7c8c7dd31c');
+    if (!curr) throw new Error('Missing 0.6.2 source registry');
+    current = curr;
+    const previousIds = new Set(baseline.changes.map(change => change.id));
+    changes = current.changes.filter(change => !previousIds.has(change.id));
+    await yieldToEventLoop();
+  }, 120_000);
+
   it('preserves the source results versions in the release build', () => {
     const built = readRegistry();
     const builtVersions = new Map(built.changes.map(change => [change.id, change.resultsVersion]));

@@ -1,6 +1,6 @@
 <script lang="ts">
+  import InfoTip from '../InfoTip.svelte';
   import { signedNamesIn } from '../../lib/axes/typed-frame';
-  import Hint from './Hint.svelte';
   /**
    * The surface generator (`model/edit/surfaces.ts`): a cylinder, cone, spherical cap or zone,
    * hyperboloid or hyperbolic paraboloid as curved quadrilateral shells, placed with the ghost
@@ -51,8 +51,7 @@
 </script>
 
 <div class="sf" data-testid="surfaces">
-  <Hint text={signedNamesIn(t('surface.hint'))} />
-  <label class="sf-row">{t('surface.kind')}
+  <label class="sf-row">{t('surface.kind')}<InfoTip text={signedNamesIn(t('surface.hint'))} />
     <select bind:value={kind} data-testid="sf-kind">{#each SURFACE_KINDS as k (k)}<option value={k}>{t(`surface.${k}`)}</option>{/each}</select>
   </label>
   <div class="sf-grid">

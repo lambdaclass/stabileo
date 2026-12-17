@@ -18,6 +18,15 @@ describe('a toast that repeats', () => {
     expect(uiStore.toasts).toHaveLength(0);
   });
 
+  it('leaves an error up for twice as long as the rest', () => {
+    uiStore.toast('The file could not be read', 'error');
+    uiStore.toast('Saved', 'success');
+    vi.advanceTimersByTime(4100);
+    expect(uiStore.toasts.map((x) => x.message)).toEqual(['The file could not be read']);
+    vi.advanceTimersByTime(4000);
+    expect(uiStore.toasts).toHaveLength(0);
+  });
+
   it('keeps apart the same words of another kind, and of another action unless unified plates fold them into the one with the action', () => {
     uiStore.toast('Done', 'success');
     uiStore.toast('Done', 'error');
