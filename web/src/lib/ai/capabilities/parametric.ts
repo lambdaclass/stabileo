@@ -174,8 +174,6 @@ export function startingProfiles(generator: GeneratorId, p: { spanM?: number; ba
 /** Starting profiles that replace the generator's own, by role: the predimensioning's, when a caller has them. */
 export interface ParseOptions {
   starting?: Partial<Record<MemberRole, string>>;
-  /** Draw a shed whose crane combinations are past what a browser holds (a measurement in Node does). Absent: refused with the count. */
-  overBudget?: boolean;
 }
 
 function profilesFor(t: Topology, generator: GeneratorId, given: unknown, sizes: { spanM?: number; bayM?: number; heightM?: number }, starting: ParseOptions['starting'] = {}) {
@@ -229,38 +227,28 @@ function craneCost(cranes: number, frames: number): void {
   fail(`${cranes} cranes give ${column + runway} crane cases (every group of cranes in every state at ${positions} wheel positions over the frames), each in every combination with wind: too many to solve here. Tell the person this count, and ask which spans have a crane that may stand at the same frame as another (crane.in_spans, at most ${MAX_ENUMERATED_CRANES}), or to design the crane frames apart`);
 }
 
-/**
- * What one member's results take in a combination solved whole, bytes: the reference shed's 3342
- * members over 566 nonlinear combinations held 2,2 GB on the browser's main thread (Chromium, 2026-12).
- */
-export const BYTES_PER_MEMBER_COMBINATION = 1160;
-/** What a browser tab is asked to hold for the combinations' results: the heap Chromium gives a tab is about 4 GB. */
-export const COMBINATION_MEMORY_BUDGET = 2.5e9;
-
-/**
- * Refuses, before anything is drawn, a crane shed whose combinations would hold more than the budget.
- * Each crane case enters the gravity combinations (3), every wind case with and without the roof's
- * live load, and every earthquake case; the wind is mirrored across only when the cranes' spans are,
- * and along always (the positions are their own mirror image).
- */
-function solveBudget(cranes: number[], spans: number, frames: number, members: number, site: Site | null): void {
-  const { column, runway } = craneCaseCount(cranes.length, stationPositions(frames));
-  const cases = column + runway;
-  // Each wind direction: both internal pressures and, where it governs, the §2.1.5 minimum: three cases at most.
-  const directions = (cranes.every((s) => cranes.includes(spans + 1 - s)) ? 1 : 2) + 1;
-  const wind = site ? 3 * directions : 0;
-  const quake = site && site.seismicZone > 0 ? 2 : 0;
-  const combinations = cases * (3 + 2 * wind + quake);
-  const bytes = combinations * members * BYTES_PER_MEMBER_COMBINATION;
-  if (bytes <= COMBINATION_MEMORY_BUDGET) return;
-  fail(`the crane positions give ${cases} crane cases and about ${combinations} combinations${quake ? ' (earthquake included)' : ''} over ${members} members, each solved whole (the model has tension-only braces): about ${(bytes / 1e9).toFixed(1)} GB of results, past the ${(COMBINATION_MEMORY_BUDGET / 1e9).toFixed(1)} GB a browser holds. Tell the person these numbers before anything is drawn, and offer: a crane in fewer spans (crane.in_spans), fewer frames, or the frames designed with the crane separately`);
-}
-
 /** Refuses a wheel base the runway cannot carry, before the runway is drawn (no loads would follow). */
 function craneFits(c: NonNullable<ShedParams['crane']>, runwayM: number): void {
   const base = c.wheelBaseM ?? DEFAULT_WHEEL_BASE_M;
   if (!(base > WHEEL_PATCH)) fail(`crane.wheel_base_m must be more than ${WHEEL_PATCH} m`);
   if (base > runwayM + 1e-9) fail(`crane.wheel_base_m of ${base} m does not fit on the ${runwayM} m runway (frames − 1 bays of bay_m): ask for the end-truck wheel base, or more frames`);
+}
+
+/**
+ * Refuses a crane's figures that no crane can have together: the four static wheel loads with the
+ * trolley at one rail carry the bridge, the trolley and the lifted load (§4.9.1), so the bridge they
+ * leave must weigh something, and the wheels' difference across the bridge cannot exceed half the
+ * moving load (the trolley at a rail).
+ */
+function craneConsistent(c: NonNullable<ShedParams['crane']>): void {
+  const G = 9.81, cap = c.capacityT!, trolley = c.trolleyT ?? 0;
+  const largest = c.wheelLoadKn ?? estimatedWheelLoadKn(cap);
+  const moving = ((cap + trolley) * G) / 2;
+  const least = c.leastWheelLoadKn ?? largest - moving;
+  if (!(least > 0)) fail(`crane: a largest wheel load of ${largest} kN cannot carry ${cap} t lifted${c.trolleyT !== undefined ? ` and a ${trolley} t trolley` : ''} on two wheels (it leaves the far rail's wheels ${least.toFixed(1)} kN): check the data sheet's wheel load and capacity`);
+  if (largest - least > moving + 1e-6) fail(`crane: the wheel loads differ by ${(largest - least).toFixed(1)} kN, more than half the lifted load and trolley (${moving.toFixed(1)} kN) can make them differ: check the data sheet's least wheel load${c.trolleyT === undefined ? ' and give the trolley weight' : ''}`);
+  const bridge = (2 * (largest + least)) / G - cap - trolley;
+  if (!(bridge > 0)) fail(`crane: the wheel loads (${largest} and ${least} kN) carry less than the ${cap} t lifted and the ${trolley} t trolley, leaving no bridge weight: check the data sheet`);
 }
 
 function craneOf(raw: unknown, spans = 1): ShedParams['crane'] {
@@ -323,10 +311,10 @@ export function parseShed(input: unknown, opts: ParseOptions = {}): { spec: Gene
   const cranes = params.crane ? params.crane.inSpans ?? Array.from({ length: params.spans ?? 1 }, (_, k) => k + 1) : [];
   if (loaded) craneCost(cranes.length, params.frames);
   if (loaded) craneFits(params.crane!, params.bayM * (params.frames - 1));
+  if (loaded) craneConsistent(params.crane!);
   problems(validateShedParams(params) as never);
   const topology = finite(generateShed(params));
   const site = parseSite(o.site);
-  if (loaded && !opts.overBudget) solveBudget(cranes, params.spans ?? 1, params.frames, topology.members.length, site ?? null);
   const sized = profilesFor(topology, 'shed', o.profiles, { spanM, bayM: params.bayM, heightM: params.clearHeightM }, opts.starting);
   return {
     topology,

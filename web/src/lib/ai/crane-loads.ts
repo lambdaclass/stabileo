@@ -117,7 +117,8 @@ export function craneImpact(op: CraneInput['operation']): number {
  */
 export function leastWheelLoadKn(input: CraneInput): number {
   if (input.leastWheelLoadKn !== undefined) return input.leastWheelLoadKn;
-  return Math.max(input.wheelLoadKn - ((input.capacityT + (input.trolleyT ?? 0)) * G) / 2, 0);
+  // Figures that leave nothing on the far rail are refused before the crane is drawn (`craneConsistent`).
+  return input.wheelLoadKn - ((input.capacityT + (input.trolleyT ?? 0)) * G) / 2;
 }
 
 /**
@@ -126,7 +127,7 @@ export function leastWheelLoadKn(input: CraneInput): number {
  * gave both wheel loads.
  */
 export function craneSelfWeightKn(input: CraneInput): { kn: number; estimated: boolean } {
-  const kn = Math.max(2 * (input.wheelLoadKn + leastWheelLoadKn(input)) - input.capacityT * G, 0);
+  const kn = 2 * (input.wheelLoadKn + leastWheelLoadKn(input)) - input.capacityT * G;
   return { kn, estimated: input.leastWheelLoadKn === undefined || !!input.wheelLoadEstimated };
 }
 

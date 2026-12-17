@@ -42,6 +42,7 @@ import { singleSolveFactors } from './case-effects';
 import { reportManualSolveDiagnostics, reportModelDiagnostics } from './solve-diagnostics';
 import { solveForEdu } from '../../components/edu/edu-solver';
 import { hasInvalid2DDisplacements, hasInvalid3DDisplacements } from '../geometry/coordinate-system';
+import { analysisCost, type AnalysisCost } from './analysis-cost';
 import { solveProgress, type SolvePhase } from '../store/solve-progress.svelte';
 import { basicFindings, reviewCount } from '../pro/diagnostics-list';
 import { onCaseSolved } from './solver-pool';
@@ -95,7 +96,8 @@ function nextSolveGuard(): () => boolean {
 export type GlobalSolveOutcome =
   /** `combinationsLeftOut`: the model's combinations were to be solved and were not, and why. */
   | { ok: true; combinationsLeftOut: string | null }
-  | { ok: false; error: string };
+  /** `overBudget`: not started, its results would not fit the browser's memory (`analysis-cost.ts`); `force` solves anyway. */
+  | { ok: false; error: string; overBudget?: AnalysisCost };
 
 /** The last manual solve's failure, and what it was a failure of. */
 let lastFailure: { input: string; error: string } | null = null;
@@ -320,7 +322,11 @@ let inFlight: { key: string; outcome: Promise<GlobalSolveOutcome> } | null = nul
  * superseding it, so neither is thrown away; asked on a changed input, it supersedes it, and the
  * superseded one answers that it was superseded, never with the newer model's results.
  */
-export async function runGlobalSolve(options: { directBase?: boolean } = {}): Promise<GlobalSolveOutcome> {
+export async function runGlobalSolve(options: { directBase?: boolean; force?: boolean } = {}): Promise<GlobalSolveOutcome> {
+  const cost = analysisCost(modelStore.model);
+  if (!options.force && cost.bytes > cost.budget) {
+    return { ok: false, error: tp('solve.overBudget', { combinations: cost.combinations, members: cost.members, gb: (cost.bytes / 1e9).toFixed(1), budget: (cost.budget / 1e9).toFixed(1) }), overBudget: cost };
+  }
   const key = `${modelStore.loadEpoch}|${solveInputKey()}|${options.directBase ? 1 : 0}`;
   if (inFlight && inFlight.key === key) return inFlight.outcome;
   const outcome = runGlobalSolveNow(options);

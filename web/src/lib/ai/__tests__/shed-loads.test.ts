@@ -15,6 +15,7 @@ import '../../store/index';
 import { regulationsStore } from '../../store/regulations.svelte';
 import { initSolver } from '../../engine/wasm-solver';
 import { runGlobalSolve } from '../../engine/live-calc';
+import { analysisCost } from '../../engine/analysis-cost';
 import { deflectionChecks } from '../../store/serviceability';
 import { seniorReview, upliftTrace } from '../../review/senior-review';
 import { resultsStore } from '../../store/results.svelte';
@@ -504,6 +505,10 @@ describe('an overhead crane\'s loads', () => {
     expect(await runGlobalSolve()).toMatchObject({ ok: true });
     const items = (await seniorReview()).items;
     expect(items.some((i) => i.key === 'crane-estimated' || i.key === 'crane-unloaded')).toBe(false);
+    // The maker's figures not given are pending, and so is what the crane loads leave out: the review is not complete.
+    expect(items.find((i) => i.key === 'crane-data')).toMatchObject({ status: 'pending' });
+    expect(items.find((i) => i.key === 'crane-data')!.title).toMatch(/least wheel load.*wheel base/);
+    expect(items.find((i) => i.key === 'crane-scope')).toMatchObject({ status: 'pending' });
     // A crane's lateral and braking forces are its own, not a live load filed sideways.
     expect(items.filter((i) => i.key.includes('gravity_case_horizontal')).map((i) => i.title)).toEqual([]);
   }, 120_000);
@@ -516,21 +521,32 @@ describe('an overhead crane\'s loads', () => {
     expect(bad({ trolley_t: -1 })).toThrow(/trolley_t/);
     expect(bad({ least_wheel_load_kn: -2 })).toThrow(/least_wheel_load_kn/);
     expect(() => parseShed({ ...CRANE, crane: { rail_height_m: 6.5, capacity_t: 10, least_wheel_load_kn: 120 } })).toThrow(/estimated/);
+    // Figures no crane can have together: a wheel load too light for the capacity, wheels further apart than the moving load allows.
+    expect(() => parseShed({ ...CRANE, crane: { ...CRANE.crane, wheel_load_kn: 40 } })).toThrow(/cannot carry 10 t lifted/);
+    expect(() => parseShed({ ...CRANE, crane: { ...CRANE.crane, least_wheel_load_kn: 5 } })).toThrow(/differ by 75.0 kN/);
     expect(() => parseShed({ ...CRANE, crane: { ...CRANE.crane, in_spans: [2] } })).toThrow(/in_spans/);
     // Three cranes are 6 × 728 + 48 cases over six wheel positions: refused with the count, before anything is drawn.
     expect(() => parseShed({ ...CRANE, span_m: 12, spans: 3 })).toThrow(/3 cranes give 4416 crane cases/);
     expect(() => parseShed({ ...CRANE, span_m: 12, spans: 3, crane: { ...CRANE.crane, in_spans: [1, 3] } })).not.toThrow();
   });
 
-  it('refuses, with its count and the memory it would take, a crane shed whose combinations a browser cannot hold, before anything is drawn', () => {
+  it('draws the reference shed however big its analysis, and the solve says it is past the browser\'s memory instead of starting, the model kept', async () => {
     const reference = { span_m: 30, spans: 2, bay_m: 5, frames: 11, clear_height_m: 10, columns: { kind: 'lattice' }, truss: { kind: 'trapezoidal', web: 'pratt', rise_m: 2 }, interpretation: 'x', crane: { rail_height_m: 8, capacity_t: 15 }, site: { place: 'Buenos Aires', wind_speed_m_s: 45, exposure: 'C', seismic_zone: 0 } };
-    expect(() => parseShed(reference)).toThrow(/352 crane cases and about 5280 combinations over \d+ members.*GB of results/);
-    // A crane given no capacity gets no cases: nothing to count, nothing refused.
-    expect(() => parseShed({ ...reference, crane: { rail_height_m: 8 } })).not.toThrow();
-    expect(() => parseShed(reference, { overBudget: true })).not.toThrow();
-    // One crane in one span of the same building: 48 crane cases, within what a browser holds.
-    expect(() => parseShed({ ...reference, spans: 1 })).not.toThrow();
-  });
+    place(reference);
+    expect(casesOf('L')).toHaveLength(352);
+    const cost = analysisCost(modelStore.model);
+    expect(cost.combinations).toBe(5306);
+    expect(cost.bytes).toBeGreaterThan(cost.budget);
+    const nodes = modelStore.nodes.size, loads = modelStore.loads.length;
+    const r = await runGlobalSolve();
+    expect(r.ok).toBe(false);
+    expect(r.ok ? null : r.overBudget?.combinations).toBe(5306);
+    expect(r.ok ? '' : r.error).toMatch(/5306/);
+    expect(resultsStore.results3D).toBeNull();
+    // Nothing was taken away to make it fit: the same structure and loads.
+    expect(modelStore.nodes.size).toBe(nodes);
+    expect(modelStore.loads.length).toBe(loads);
+  }, 120_000);
 
   it('with a crane in span 2 of two loads only that span, numbered as the building numbers it, and blows the wind from both sides', () => {
     place({ ...CRANE, span_m: 12, spans: 2, frames: 3, site: { ...NEUQUEN, seismic_zone: 0 }, crane: { ...CRANE.crane, in_spans: [2] } });

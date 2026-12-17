@@ -53,7 +53,7 @@ describe('the reference shed', () => {
       await initSolver();
       uiStore.analysisMode = 'pro';
       const input = { ...REFERENCE_SHED, clear_height_m: clear };
-      const { spec } = parseShed(input, { overBudget: true });
+      const { spec } = parseShed(input);
       modelStore.clear();
       const t0 = performance.now();
       placeGenerated(spec, '2026-12-17T00:00:00Z');

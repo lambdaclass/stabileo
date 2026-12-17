@@ -15,7 +15,8 @@
  */
 
 import { uiStore, resultsStore, modelStore } from '../store';
-import { t } from '../i18n';
+import { t, tp } from '../i18n';
+import { ask } from '../store/ask.svelte';
 import { hasInvalid2DDisplacements } from '../geometry/coordinate-system';
 import { reportModelDiagnostics, toolbarSolveNotice } from '../engine/solve-diagnostics';
 import { runGlobalSolve, lastSolveFailure, solveNoticeCount } from '../engine/live-calc';
@@ -101,7 +102,13 @@ export async function solveNow(): Promise<SolveOutcome> {
     return outcome;
   }
   try {
-    return await runGlobalSolve({ directBase: true });
+    const first = await runGlobalSolve({ directBase: true });
+    if (first.ok || !first.overBudget) return first;
+    // Too big for this browser by the estimate: the model stays as it is, and solving anyway is the person's call.
+    const c = first.overBudget;
+    const go = await ask(tp('solve.overBudgetAsk', { combinations: c.combinations, members: c.members, gb: (c.bytes / 1e9).toFixed(1), budget: (c.budget / 1e9).toFixed(1) }), { yes: t('solve.overBudgetYes') });
+    if (!go) { uiStore.toast(first.error, 'info'); return first; }
+    return await runGlobalSolve({ directBase: true, force: true });
   } catch (e) {
     const error = errorText(e, t('toast.solverInitFailed'));
     uiStore.toast(error, 'error');

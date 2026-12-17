@@ -242,7 +242,7 @@ function weight(out: SeniorItem[]): { kg: number | null; area: number | null } {
  * span over 360, and its first vertical frequency, estimated from the sag under the permanent load
  * (f ≈ 17.75 / √δ[mm], a simply supported span of even mass), against the 3 Hz footfall can excite.
  */
-type Given = { generator?: string; spanM?: number; params?: { spanM?: number; crane?: { capacityT?: number; wheelLoadKn?: number } | null }; answer?: Given };
+type Given = { generator?: string; spanM?: number; params?: { spanM?: number; crane?: { capacityT?: number; wheelLoadKn?: number; leastWheelLoadKn?: number; trolleyT?: number; wheelBaseM?: number } | null }; answer?: Given };
 
 /** The generator's spec, from the generator itself or from an applied AI draft, which keeps it as its answer. */
 function generatedSpec(): Given | undefined {
@@ -256,14 +256,23 @@ const NOT_BUILDINGS = new Set(['shed', 'truss', 'footbridge']);
 /** A crane whose wheel load the app estimated from its capacity: the design rests on it until the maker's figure is in. */
 function craneEstimate(out: SeniorItem[]): void {
   const spec = generatedSpec();
-  const crane = spec?.generator === 'shed' ? spec.params?.crane : null;
+  // An AI draft keeps the spec (params inside); the generator alone keeps its params flat.
+  const crane = spec?.generator === 'shed' ? spec.params?.crane ?? (spec as { crane?: NonNullable<Given['params']>['crane'] }).crane : null;
   if (!crane?.capacityT) return;
   if (!modelStore.model.loadCases.some((c) => (c as { alternatives?: string }).alternatives === 'crane')) {
     out.push({ key: 'crane-unloaded', status: 'warn', title: tp('senior.craneUnloaded', { t: fmt(crane.capacityT, 1) }), why: t('senior.craneUnloadedWhy') });
     return;
   }
-  if (crane.wheelLoadKn) return;
-  out.push({ key: 'crane-estimated', status: 'warn', title: tp('senior.craneEstimated', { kn: estimatedWheelLoadKn(crane.capacityT), t: fmt(crane.capacityT, 1) }), why: t('senior.craneEstimatedWhy') });
+  if (!crane.wheelLoadKn) out.push({ key: 'crane-estimated', status: 'warn', title: tp('senior.craneEstimated', { kn: estimatedWheelLoadKn(crane.capacityT), t: fmt(crane.capacityT, 1) }), why: t('senior.craneEstimatedWhy') });
+  // The maker's figures still missing, given wheel load or not: what rests on them is not checked yet.
+  const missing = [
+    ...(crane.trolleyT === undefined ? [t('senior.craneData.trolley')] : []),
+    ...(crane.leastWheelLoadKn === undefined ? [t('senior.craneData.least')] : []),
+    ...(crane.wheelBaseM === undefined ? [t('senior.craneData.wheelBase')] : []),
+  ];
+  if (missing.length) out.push({ key: 'crane-data', status: 'pending', title: tp('senior.craneData', { list: missing.join(', ') }), why: t('senior.craneDataWhy') });
+  // Effects of a crane the loads do not model: the code's check is not complete without them, whatever the steel says.
+  out.push({ key: 'crane-scope', status: 'pending', title: t('senior.craneScope'), why: t('senior.craneScopeWhy') });
 }
 
 function footbridge(out: SeniorItem[]): void {
