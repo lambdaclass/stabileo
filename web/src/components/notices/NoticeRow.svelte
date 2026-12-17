@@ -33,7 +33,7 @@
   .notice { min-width: 0; border: 1px solid var(--st-hair); border-left: 3px solid var(--st-info); border-radius: 4px; background: var(--st-surface); color: var(--st-text); font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
   .notice.lvl-warning { border-left-color: var(--st-warn); }
   .notice.lvl-blocking { border-left-color: var(--st-danger); }
-  summary { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 8px; cursor: pointer; list-style: none; }
+  summary { display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 4px 8px; cursor: pointer; list-style: none; }
   summary::-webkit-details-marker { display: none; }
   summary::after { content: '▸'; margin-left: auto; color: var(--st-text-3); }
   details[open] > summary::after { content: '▾'; }
@@ -44,5 +44,6 @@
   .notice-details { max-height: 160px; overflow: auto; padding: 0 8px 6px 24px; color: var(--st-text-2); }
   p { margin: 4px 0; }
   .hide { margin-top: 4px; min-height: 32px; padding: 0 8px; border: 1px solid var(--st-hair); border-radius: 4px; background: transparent; color: var(--st-text-2); font: inherit; cursor: pointer; }
+  @media (pointer: coarse) { summary { min-height: 44px; } }
   .hide:hover { color: var(--st-text); border-color: var(--st-hair-strong); }
 </style>

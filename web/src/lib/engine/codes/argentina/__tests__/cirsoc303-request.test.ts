@@ -1,0 +1,36 @@
+import { describe, it, expect } from 'vitest';
+import { cirsoc303Request, cirsoc303Rows, type ColdFormedMemberInput, type Cirsoc303Result } from '../cirsoc303';
+
+const tuple = (MWeak: number) => ({ N: 0, MStrong: 2, MWeak, VStrong: 1, VWeak: 0, comboId: 1, comboName: '1.2D+1.6L', t: 0.5 });
+
+function input(MWeak: number, declarations?: ColdFormedMemberInput['declarations']): ColdFormedMemberInput {
+  return {
+    elementId: 7,
+    geometry: { shape: 'C', h: 160, b: 60, d: 20, t: 2.5, r: 2.5 },
+    material: { fy: 235, e: 200000 },
+    lengths: { L: 4, Lb: 4 },
+    demand: { Nc: 0, Nt: 0, MuStrong: 2, MuWeak: Math.abs(MWeak), Vu: 1, diagram: [], tuples: [tuple(MWeak)] },
+    ...(declarations ? { declarations } : {}),
+  };
+}
+
+describe('the CIRSOC 303 request read from the model', () => {
+  it('reads a weak-axis moment both ways, since the model does not say which way the C opens', () => {
+    expect(cirsoc303Request(input(0.8))!.demands.map((d) => d.my)).toEqual([-0.8, 0.8]);
+    expect(cirsoc303Request(input(0))!.demands.map((d) => d.my)).toEqual([0]);
+  });
+
+  it('passes the connections declared checked apart, and only then', () => {
+    expect(cirsoc303Request(input(0))!.member.connectionsChecked).toBeUndefined();
+    expect(cirsoc303Request(input(0, { connectionsChecked: true }))!.member.connectionsChecked).toBe(true);
+  });
+
+  it('shows web crippling in kN with its capacity', () => {
+    const result: Cirsoc303Result = {
+      elementId: 7, unityRatio: 0.5, governingCheck: 'webCrippling1', pass: true, unevaluated: [], notes: [],
+      checks: [{ id: 'webCrippling1', demand: 3, capacity: 6, ratio: 0.5, pass: true, clause: 'C.3.4.1', steps: [] }],
+    };
+    const [row] = cirsoc303Rows(result);
+    expect([row!.demand, row!.capacity, row!.unit]).toEqual([3, 6, 'kN']);
+  });
+});

@@ -3593,7 +3593,7 @@ async function solveCombinations3DParallelCore(
     const caseResults = await solveParallel(caseInputs.map(c => ({
       id: c.caseId,
       input: { ...workerBase, loads: finiteObjectWire(c.input.loads, 'loads') },
-    })));
+    })), model.nodes.size);
     const tSolve = performance.now() - t0;
 
     // Collect results (already plain objects — no JSON.parse) and build per-case map

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../InfoTip.svelte';
   import { axialColors } from '../../lib/theme/axial-colors.svelte';
   import NoticeSettings from '../notices/NoticeSettings.svelte';
   import { axesStore } from '../../lib/axes/axes.svelte';
@@ -26,7 +27,6 @@
   import { t } from '../../lib/i18n';
   import { setLocale, OFFERED_LOCALES, i18n } from '../../lib/i18n/store.svelte';
   import { LOCALE_NAMES } from '../../lib/i18n/offered';
-  import HelpTip from '../HelpTip.svelte';
   import UnitInput from '../UnitInput.svelte';
   import { toQ, unitQ } from '../../lib/store/display-units.svelte';
   import { announceDesignOn, DESIGN_LIMITS } from '../../lib/store/design-presence';
@@ -45,20 +45,16 @@
     .replace('{local}', t(uiStore.axisConvention3D === 'leftHand' ? 'axes.left' : 'axes.right')));
   const is3D = $derived(uiStore.is3DWorkspace);
   const isPro = $derived(uiStore.appMode === 'pro');
+  /** Options whose name says what they do: their tip is on hover, without a mark. */
+  const PLAIN = $derived(new Set(['showAxes', 'showGrid', 'snapGrid', 'nodeIds', 'elementIds', 'shellIds', 'lengths', 'showLoads', 'showSupports', 'showValues', 'showReactions', 'hideLoadsWithDiagram', 'panelScrollbars', 'memberDims'].map((k) => t(`config.tip.${k}`))));
   const gridVisible = $derived(is3D ? uiStore.showGrid3D : uiStore.showGrid);
 </script>
 
 {#snippet check(tip: string | null, label: string, checked: boolean, set: (v: boolean) => void, testid?: string, disabled = false)}
-  <label class="cfg-check" class:cfg-disabled={disabled}>
-    {#if tip}
-      <HelpTip text={tip}>
-        <input type="checkbox" {checked} {disabled} data-testid={testid} onchange={(e) => set(e.currentTarget.checked)} />
-        <span>{label}</span>
-      </HelpTip>
-    {:else}
-      <input type="checkbox" {checked} {disabled} data-testid={testid} onchange={(e) => set(e.currentTarget.checked)} />
-      <span>{label}</span>
-    {/if}
+  {@const plain = tip !== null && PLAIN.has(tip)}
+  <label class="cfg-check" class:cfg-disabled={disabled} title={plain ? tip : undefined}>
+    <input type="checkbox" {checked} {disabled} data-testid={testid} onchange={(e) => set(e.currentTarget.checked)} />
+    <span>{label}{#if tip && !plain}<InfoTip text={tip} />{/if}</span>
   </label>
 {/snippet}
 
@@ -67,7 +63,7 @@
     <section class="cfg-sec">
       <h4 class="cfg-heading cfg-mobile-heading">{t('config.mobileSection')}</h4>
       <div class="cfg-field cfg-density">
-        <HelpTip text={t('config.tip.touchDensity')}><label for="cfg-density">{t('config.touchDensity')}</label></HelpTip>
+        <label for="cfg-density">{t('config.touchDensity')}<InfoTip text={t('config.tip.touchDensity')} /></label>
         <select id="cfg-density" bind:value={uiStore.touchDensity} data-testid="cfg-density-select">
           <option value="compact">{t('config.densityCompact')}</option>
           <option value="comfortable">{t('config.densityComfortable')}</option>
@@ -79,7 +75,7 @@
   <section class="cfg-sec" data-tour="cfg-view">
     <h4 class="cfg-heading">{t('config.view')}</h4>
     <div class="cfg-field">
-      <HelpTip text={t('config.tip.theme')}><label for="cfg-theme">{t('config.theme')}</label></HelpTip>
+      <label for="cfg-theme" title={t('config.tip.theme')}>{t('config.theme')}</label>
       <select id="cfg-theme" bind:value={theme.pref} data-testid="cfg-theme">
         <option value="dark">{t('config.themeDark')}</option>
         <option value="light">{t('config.themeLight')}</option>
@@ -89,7 +85,7 @@
     {@render check(t('config.tip.showAxes'), t('config.showAxes'), is3D ? uiStore.showAxes3D : uiStore.showAxes,
       (v) => { if (is3D) uiStore.showAxes3D = v; else uiStore.showAxes = v; })}
     <div class="cfg-field">
-      <HelpTip text={t('config.tip.localAxes')}><label for="cfg-local-axes">{isPro ? t('config.localAxesMembers') : t('config.localAxes')}</label></HelpTip>
+      <label for="cfg-local-axes">{isPro ? t('config.localAxesMembers') : t('config.localAxes')}<InfoTip text={t('config.tip.localAxes')} /></label>
       <select id="cfg-local-axes" bind:value={uiStore.localAxesMode3D}>
         <option value="selected">{t('config.localAxesSelected')}</option>
         <option value="always">{t('config.localAxesAlways')}</option>
@@ -98,7 +94,7 @@
     </div>
     {#if isPro}
       <div class="cfg-field">
-        <HelpTip text={t('config.tip.localAxesShells')}><label for="cfg-shell-axes">{t('config.localAxesShells')}</label></HelpTip>
+        <label for="cfg-shell-axes">{t('config.localAxesShells')}<InfoTip text={t('config.tip.localAxesShells')} /></label>
         <select id="cfg-shell-axes" bind:value={uiStore.shellAxesMode3D}>
           <option value="selected">{t('config.localAxesSelected')}</option>
           <option value="always">{t('config.localAxesAlways')}</option>
@@ -108,7 +104,7 @@
     {/if}
     {#if is3D}
       <div class="cfg-field">
-        <HelpTip text={t('config.tip.renderMode')}><label for="cfg-render">{t('config.renderMode')}</label></HelpTip>
+        <label for="cfg-render" title={t('config.tip.renderMode')}>{t('config.renderMode')}</label>
         <select id="cfg-render" bind:value={uiStore.renderMode3D}>
           <option value="wireframe">{t('config.wireframe')}</option>
           <option value="solid">{t('config.solid')}</option>
@@ -116,7 +112,7 @@
         </select>
       </div>
       <div class="cfg-field">
-        <HelpTip text={t('config.tip.nodeStyle')}><label for="cfg-node-style">{t('config.nodeStyle')}</label></HelpTip>
+        <label for="cfg-node-style">{t('config.nodeStyle')}<InfoTip text={t('config.tip.nodeStyle')} /></label>
         <select id="cfg-node-style" bind:value={uiStore.nodeStyle3D} data-testid="cfg-node-style">
           <option value="auto">{t('config.nodeStyleAuto')}</option>
           <option value="points">{t('config.nodeStylePoints')}</option>
@@ -124,7 +120,7 @@
         </select>
       </div>
       <div class="cfg-field">
-        <HelpTip text={t('config.tip.momentStyle')}><label for="cfg-moments">{t('config.momentStyle')}</label></HelpTip>
+        <label for="cfg-moments" title={t('config.tip.momentStyle')}>{t('config.momentStyle')}</label>
         <select id="cfg-moments" bind:value={uiStore.momentStyle3D}>
           <option value="double-arrow">{t('config.momentArrowDouble')}</option>
           <option value="curved">{t('config.momentArrowCurved')}</option>
@@ -133,7 +129,7 @@
       {#if uiStore.analysisMode === 'pro'}<ModelColoursConfig />{/if}
     {:else}
       <div class="cfg-field">
-        <HelpTip text={t('config.tip.color')}><label for="cfg-color">{t('config.color')}</label></HelpTip>
+        <label for="cfg-color">{t('config.color')}<InfoTip text={t('config.tip.color')} /></label>
         <select id="cfg-color" bind:value={uiStore.elementColorMode}>
           <option value="uniform">{t('config.uniform')}</option>
           <option value="byMaterial">{t('config.byMaterial')}</option>
@@ -155,7 +151,7 @@
       {@render check(t('config.tip.snapGrid'), t('config.snapGrid'), is3D ? uiStore.snapToGrid3D : uiStore.snapToGrid,
         (v) => { if (is3D) uiStore.snapToGrid3D = v; else uiStore.snapToGrid = v; })}
       <div class="cfg-field">
-        <HelpTip text={t('config.tip.gridSize')}><label>{gridSizeLabel()}</label></HelpTip>
+        <label title={t('config.tip.gridSize')}>{gridSizeLabel()}</label>
         <div class="cfg-num">
           <UnitInput
             value={is3D ? uiStore.gridSize3D : uiStore.gridSize}
@@ -169,7 +165,7 @@
       </div>
       {#if is3D}
         <div class="cfg-slider">
-          <HelpTip text={t('config.tip.gridExtent')}><label for="cfg-grid-extent">{t('config.gridExtent')}</label></HelpTip>
+          <label for="cfg-grid-extent" title={t('config.tip.gridExtent')}>{t('config.gridExtent')}</label>
           <input
             id="cfg-grid-extent"
             type="range"
@@ -201,7 +197,7 @@
       (v) => { if (is3D) uiStore.showLoads3D = v; else uiStore.showLoads = v; })}
     {@render check(t('config.tip.showSupports'), t('config.showSupports'), uiStore.showSupports, (v) => { uiStore.showSupports = v; }, 'cfg-show-supports')}
     <div class="cfg-slider">
-      <HelpTip text={t('config.tip.labelSize')}><label for="cfg-label-size">{t('config.labelSize')}</label></HelpTip>
+      <label for="cfg-label-size" title={t('config.tip.labelSize')}>{t('config.labelSize')}</label>
       <input id="cfg-label-size" type="range" data-testid="cfg-label-size"
         min={uiStore.labelScaleRange[0]} max={uiStore.labelScaleRange[1]} step="0.1"
         value={uiStore.labelScale}
@@ -211,7 +207,7 @@
     <!-- PRO sets the same factor from its load cases panel. -->
     {#if !isPro}
       <div class="cfg-slider">
-        <HelpTip text={t('config.tip.loadSize')}><label for="cfg-load-size">{t('config.loadSize')}</label></HelpTip>
+        <label for="cfg-load-size" title={t('config.tip.loadSize')}>{t('config.loadSize')}</label>
         <input id="cfg-load-size" type="range" data-testid="cfg-load-size"
           min={uiStore.loadArrowScaleRange[0]} max={uiStore.loadArrowScaleRange[1]} step="0.1"
           value={uiStore.loadArrowScale}
@@ -244,7 +240,7 @@
   <section class="cfg-sec" data-tour="cfg-general">
     <h4 class="cfg-heading">{t('config.general')}</h4>
     <div class="cfg-field cfg-lang">
-      <HelpTip text={t('config.tip.language')}><label for="cfg-lang">{t('app.language')}</label></HelpTip>
+      <label for="cfg-lang" title={t('config.tip.language')}>{t('app.language')}</label>
       <div class="cfg-lang-pair">
         <LocaleSelect
           value={i18n.locale}
@@ -258,7 +254,7 @@
       </div>
     </div>
     <div class="cfg-field">
-      <HelpTip text={t('config.tip.units')}><label for="cfg-units">{t('config.units')}</label></HelpTip>
+      <label for="cfg-units">{t('config.units')}<InfoTip text={t('config.tip.units')} /></label>
       <select id="cfg-units" bind:value={uiStore.unitSystem} data-testid="cfg-units">
         <option value="SI">{t('config.unitSI')}</option>
         <option value="SImm">{t('config.unitSImm')}</option>
@@ -268,7 +264,7 @@
     </div>
     {#if __PUBLIC_FEATURES__.globalAxes}
       <div class="cfg-field">
-        <HelpTip text={t('axes.configTip')}><label for="cfg-axes-open">{t('axes.configLabel')}</label></HelpTip>
+        <label for="cfg-axes-open">{t('axes.configLabel')}<InfoTip text={t('axes.configTip')} /></label>
         <div class="cfg-axes">
           <span class="cfg-axes-summary" data-testid="cfg-axes-summary">{axesSummary}</span>
           <button type="button" id="cfg-axes-open" class="cfg-btn" data-testid="cfg-axes-open" onclick={() => { axesStore.pickerOpen = true; }}>{t('axes.configOpen')}</button>
@@ -276,7 +272,7 @@
       </div>
     {:else}
       <div class="cfg-field">
-        <HelpTip text={t('config.tip.axisConvention')}><label for="cfg-axis-conv">{t('config.localAxes')}</label></HelpTip>
+        <label for="cfg-axis-conv">{t('config.localAxes')}<InfoTip text={t('config.tip.axisConvention')} /></label>
         <select id="cfg-axis-conv" bind:value={uiStore.axisConvention3D} title={t('config.axisConventionHelp')}>
           <option value="rightHand">{t('config.rightHand')}</option>
           <option value="leftHand">{t('config.leftHand')}</option>
@@ -288,15 +284,11 @@
       {@render check(t('config.tip.panelScrollbars'), t('config.panelScrollbars'), uiStore.panelScrollbars, (v) => { uiStore.panelScrollbars = v; }, 'cfg-panel-scrollbars')}
     {/if}
     {#if uiStore.appMode === 'basico'}
-      {@render check(null, t('config.eduInBasic'), uiStore.eduInBasic, (v) => { uiStore.eduInBasic = v; }, 'cfg-edu-in-basic')}
-      <p class="cfg-hint">{t('config.eduInBasicHint')}</p>
+      {@render check(t('config.eduInBasicHint'), t('config.eduInBasic'), uiStore.eduInBasic, (v) => { uiStore.eduInBasic = v; }, 'cfg-edu-in-basic')}
     {/if}
     {#if isPro}
-      {@render check(null, t('config.inlineHelp'), uiStore.inlineHelp, (v) => { uiStore.inlineHelp = v; }, 'cfg-inline-help')}
-      <p class="cfg-hint">{t('config.inlineHelpSummary')}</p>
-      {@render check(null, t('config.designInPro'), uiStore.designInPro,
+      {@render check(t('config.designInProSummary'), t('config.designInPro'), uiStore.designInPro,
         (v) => { uiStore.designInPro = v; if (v) announceDesignOn(); }, 'cfg-design-in-pro')}
-      <p class="cfg-hint">{t('config.designInProSummary')}</p>
       <details class="cfg-limits" data-testid="cfg-design-limits">
         <summary>{t('config.designLimits.title')}</summary>
         <p>{t('config.designLimits.rule')}</p>

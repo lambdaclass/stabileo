@@ -1,8 +1,8 @@
 <script lang="ts">
+  import InfoTip from '../../../InfoTip.svelte';
   import { t, tp } from '../../../../lib/i18n';
   import type { CodeInputProps } from '../registry';
   import Field from './Asce7Field.svelte';
-  import Hint from '../../Hint.svelte';
   import { RISK_CATEGORIES, SEISMIC_DEFAULTS, SITE_CLASSES, type Asce7SeismicInput } from '../../../../lib/codes/asce7/inputs';
   import { IMPORTANCE_SEISMIC, PERIOD_PARAMETERS, SYSTEMS, designCategory } from '../../../../lib/codes/asce7/seismic';
 
@@ -24,7 +24,7 @@
 </script>
 
 <div class="pk-card" data-testid="asce7-seismic">
-  <span class="pk-heading">{t('loads.asce7.ui.spectrum')}</span>
+  <span class="pk-heading">{t('loads.asce7.ui.spectrum')}<InfoTip text={t('loads.asce7.ui.spectrumHint')} /></span>
   <div class="a7-grid">
     <label class="a7-col"><span class="pk-label">{t('loads.asce7.ui.spectrumMode')}</span>
       <select value={v.spectrum ?? SEISMIC_DEFAULTS.spectrum} onchange={(e) => set({ spectrum: e.currentTarget.value as 'design' | 'mce' })}>
@@ -46,7 +46,6 @@
     <Field label="S1" unit="g" value={v.s1} testid="asce7-s1" hint={t('loads.asce7.ui.s1Hint')} onchange={(n) => set({ s1: n })} />
     <Field label="TL" unit="s" value={v.tl} testid="asce7-tl" onchange={(n) => set({ tl: n })} />
   </div>
-  <Hint text={t('loads.asce7.ui.spectrumHint')} />
 </div>
 
 <div class="pk-card">

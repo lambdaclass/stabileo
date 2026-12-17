@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Hint from './Hint.svelte';
+  import InfoTip from '../InfoTip.svelte';
   /**
    * The snow block of the regulation load generator: p_g from Tablas 1.1 a 1.15 (or a site
    * value), the roof's exposure, thermal condition and category, the roof's shape, and what it
@@ -111,13 +111,11 @@
 
   <div class="al-sub">
     <span class="al-sub-title">{t('autoLoad.snow.patternsTitle')}</span>
-    <label class="al-check"><input type="checkbox" bind:checked={config.partial} data-testid="al-snow-partial" /> {t('autoLoad.snow.partial')}</label>
-    <Hint text={t('autoLoad.snow.partialHint')} />
+    <label class="al-check"><input type="checkbox" bind:checked={config.partial} data-testid="al-snow-partial" /> {t('autoLoad.snow.partial')}<InfoTip text={t('autoLoad.snow.partialHint')} /></label>
   </div>
 
   <div class="al-sub">
-    <span class="al-sub-title">{t('autoLoad.snow.driftsTitle')}</span>
-    <Hint text={t('autoLoad.snow.driftsHint')} />
+    <span class="al-sub-title">{t('autoLoad.snow.driftsTitle')}<InfoTip text={t('autoLoad.snow.driftsHint')} /></span>
     <label class="al-field al-field-narrow"><span class="al-label">{t('autoLoad.snow.parapet')}</span>
       <QuantityInput bind:value={config.parapet} quantity="length" min={0} testid="al-snow-parapet" wrap="al-unit-field" />
     </label>

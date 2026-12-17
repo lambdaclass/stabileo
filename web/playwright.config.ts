@@ -217,7 +217,7 @@ export default defineConfig({
     // `window.__stabileo` — proved by src/lib/utils/__tests__/e2e-hook-gating.test.ts.
     command: PREBUILT
       ? `npx vite preview --port ${PORT} --host ${HOST} --strictPort`
-      : `VITE_E2E=1 npm run build && npx vite preview --port ${PORT} --host ${HOST} --strictPort`,
+      : `VITE_E2E=1 npm run build:preview && npx vite preview --port ${PORT} --host ${HOST} --strictPort`,
     url: BASE_URL,
     /*
      * An explicit E2E_PORT means "give me my own server", so reuse is off for

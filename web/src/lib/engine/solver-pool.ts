@@ -390,6 +390,7 @@ export function onCaseSolved(listener: ((done: number, total: number) => void) |
 
 export async function solveParallel(
   cases: Array<{ id: number; input: any }>,
+  nodeCount = 0,
 ): Promise<Map<number, any>> {
   await ensurePool();
 
@@ -398,7 +399,9 @@ export async function solveParallel(
   const settle = (id: number, result: any) => { results.set(id, result); told?.(results.size, cases.length); };
   const queue = [...cases];
 
-  const structure = oneConstrainedStructure(cases);
+  // Serializing the first two cases costs more than it saves on small models.
+  // The browser crossover for the seven-storey example was between 2k and 8k nodes.
+  const structure = nodeCount >= 4096 && cases.length >= 4 ? oneConstrainedStructure(cases) : null;
   if (structure) {
     await solveOnSessions(structure, queue, settle);
     return results;
@@ -423,7 +426,7 @@ function oneConstrainedStructure(cases: Array<{ id: number; input: any }>): Reco
   const fields = Object.keys(first).filter((field) => field !== 'loads');
   const same = cases.every(({ input }) => input && typeof input === 'object' && Array.isArray(input.loads)
     && Object.keys(input).filter((field) => field !== 'loads').length === fields.length
-    && fields.every((field) => Object.is(input[field], first[field])));
+    && fields.every((field) => Object.hasOwn(input, field) && Object.is(input[field], first[field])));
   return same ? { ...first, loads: [] } : null;
 }
 
@@ -446,6 +449,8 @@ async function solveOnSessions(
   const opened: PoolWorker[] = [];
   const open = async (pw: PoolWorker) => {
     await warm(pw);
+    // Another worker may have drained or cancelled the queue during warm-up.
+    if (!queue.length) return;
     if (!pool.includes(pw)) throw new Error('Worker retired before its cases');
     pw.worker.postMessage({ type: 'session3d-open', key, input: structure });
     opened.push(pw);

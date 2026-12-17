@@ -1,6 +1,6 @@
 <script lang="ts">
+  import InfoTip from '../InfoTip.svelte';
   import { caseNameShown, combinationNameShown } from '../../lib/axes/case-names';
-  import Hint from './Hint.svelte';
   import { uiStore } from '../../lib/store';
   /**
    * Which combinations design reads, and named envelopes over them.
@@ -127,6 +127,7 @@
     </summary>
 
     <div class="rs-mode">
+      <InfoTip text={t(uiStore.designInPro ? 'scopes.hint' : 'scopes.hintNoDesign')} />
       <div class="rs-seg" role="radiogroup" aria-label={t(uiStore.designInPro ? 'scopes.title' : 'scopes.titleNoDesign')}>
         <button role="radio" aria-checked={!active} class:on={!active} onclick={() => setAll(true)} data-testid="rs-all">{t('scopes.all')}</button>
         <button role="radio" aria-checked={!!active} class:on={!!active} onclick={() => setAll(false)} data-testid="rs-chosen">{t('scopes.chosen')}</button>
@@ -159,9 +160,8 @@
       </div>
       {#if nActive === 0}<p class="pk-warn" role="alert">{t('scopes.noneActive')}</p>{/if}
     {/if}
-    <Hint text={t(uiStore.designInPro ? 'scopes.hint' : 'scopes.hintNoDesign')} />
 
-    <h4 class="pk-heading rs-sub">{t('scopes.envelopes')}</h4>
+    <h4 class="pk-heading rs-sub">{t('scopes.envelopes')}<InfoTip text={`${t('scopes.serviceHint')} ${t('scopes.casesToo')}`} /></h4>
     {#if resultsStore.viewedEnvelopeName}
       <p class="rs-onscreen" data-testid="rs-onscreen">
         {#if resultsStore.activeView === 'envelope' && resultsStore.screen.envelopeActive && resultsStore.results3D}
@@ -193,7 +193,6 @@
             <li><label><input type="checkbox" checked={env.comboIds.includes(c.id)} onchange={() => toggleEnvelopeCombo(env, c.id)} /> {combinationNameShown(c)}</label></li>
           {/each}
         </ul>
-        <Hint text={t('scopes.casesToo')} />
         <ul class="rs-list" data-testid="rs-env-cases">
           {#each cases as c (c.id)}
             <li><label><input type="checkbox" checked={env.caseIds?.includes(c.id) ?? false} onchange={() => toggleEnvelopeCase(env, c.id)} /> {caseNameShown(c)}</label></li>
@@ -202,7 +201,6 @@
       {/if}
     {/each}
     <button class="pk-btn" onclick={addEnvelope} data-testid="rs-add-envelope">+ {t('scopes.addEnvelope')}</button>
-    <Hint text={t('scopes.serviceHint')} />
   </details>
 {/if}
 

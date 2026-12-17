@@ -136,10 +136,18 @@ describe('the pool on the cases of one tied structure', () => {
   });
   afterEach(() => { destroyPool(); setWorkerFactoryForTests(null); });
 
+  it.each([[183, 5], [4095, 5], [8192, 3]])('dispatches %i nodes and %i cases independently', async (nodes, count) => {
+    const { base, cases } = dispatch(true);
+    const results = await solveParallel(cases.slice(0, count), nodes);
+    for (const [id, loads] of LOADS.slice(0, count).entries()) expect(JSON.stringify(results.get(id))).toBe(alone(base, loads));
+    expect(new Set(log.map(entry => entry.type))).toEqual(new Set(['solve3d']));
+    expect(sessionsBuilt).toBe(0);
+  });
+
   it('one worker solves them all when the structure costs more than the cases left', async () => {
     firstCaseMs = 120; laterCaseMs = 2;
     const { base, cases } = dispatch(true);
-    const results = await solveParallel(cases);
+    const results = await solveParallel(cases, 8192);
     for (const [id, loads] of LOADS.entries()) expect(JSON.stringify(results.get(id))).toBe(alone(base, loads));
     const key = log[0]!.key;
     expect(log.map((entry) => entry.type)).toEqual(['session3d-open', ...LOADS.map(() => 'solve3d-case'), 'session3d-close']);
@@ -151,7 +159,7 @@ describe('the pool on the cases of one tied structure', () => {
   it('the other workers join when the cases left cost more than the structure', async () => {
     firstCaseMs = 30; laterCaseMs = 30;
     const { base, cases } = dispatch(true);
-    const results = await solveParallel(cases);
+    const results = await solveParallel(cases, 8192);
     for (const [id, loads] of LOADS.entries()) expect(JSON.stringify(results.get(id))).toBe(alone(base, loads));
     const solved = log.filter((entry) => entry.type === 'solve3d-case');
     expect(solved).toHaveLength(LOADS.length);
@@ -164,7 +172,7 @@ describe('the pool on the cases of one tied structure', () => {
 
   it('a failed case rejects the dispatch and closes what it opened', async () => {
     firstCaseMs = 1; laterCaseMs = 1; failOn = 1;
-    await expect(solveParallel(dispatch(true).cases)).rejects.toThrow('case failed');
+    await expect(solveParallel(dispatch(true).cases, 8192)).rejects.toThrow('case failed');
     expect(log.filter((entry) => entry.type === 'solve3d-case')).toHaveLength(2);
     expect(log.at(-1)!.type).toBe('session3d-close');
     expect(sessionsFreed).toBe(sessionsBuilt);
@@ -172,14 +180,14 @@ describe('the pool on the cases of one tied structure', () => {
 
   it('cases without constraints are dispatched as before', async () => {
     const { base, cases } = dispatch(false);
-    const results = await solveParallel(cases);
+    const results = await solveParallel(cases, 8192);
     for (const [id, loads] of LOADS.entries()) expect(JSON.stringify(results.get(id))).toBe(alone(base, loads));
     expect(new Set(log.map((entry) => entry.type))).toEqual(new Set(['solve3d']));
   });
 
   it('cases that do not share every field of the structure are dispatched as before', async () => {
     const cases = LOADS.map((loads, id) => ({ id, input: { ...columns(true), loads } }));
-    await solveParallel(cases);
+    await solveParallel(cases, 8192);
     expect(new Set(log.map((entry) => entry.type))).toEqual(new Set(['solve3d']));
   });
 });

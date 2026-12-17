@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Hint from '../Hint.svelte';
+  import InfoTip from '../../InfoTip.svelte';
   /**
    * A plate's shape on its drawing (`store/plate-shape.ts`): cells of its mesh picked and taken
    * out, as a hole inside it or a notch along its outline; holes closed again; a side picked and
@@ -139,7 +139,7 @@
       <button class:on={mode === 'holes'} aria-pressed={mode === 'holes'} onclick={() => { mode = 'holes'; side = null; message = null; }} data-testid="plate-shape-holes">{t('plates.holes')}</button>
       <button class:on={mode === 'sides'} aria-pressed={mode === 'sides'} onclick={() => { mode = 'sides'; chosen = new Set(); message = null; }} data-testid="plate-shape-sides">{t('plates.sides')}</button>
     </div>
-    <Hint text={t(mode === 'holes' ? 'plates.shape.holesHint' : 'plates.shape.sidesHint')} />
+    <p class="pk-hint">{t(mode === 'holes' ? 'plates.shape.holesHint' : 'plates.shape.sidesHint')}</p>
     {#if figure?.source === 'plan' && entry}<p class="psd-note" data-testid="plate-shape-planned">{tp('plates.shape.planned', { size: meshSizeText(entry.surface.mesh.size) })}</p>{/if}
 
     {#if view}
@@ -183,14 +183,13 @@
         {#if picked.followsMember}
           <span>{t('plates.shape.followsMember')}</span>
         {:else}
-          <label>{t('plates.shape.sagitta')}
+          <label>{t('plates.shape.sagitta')}<InfoTip text={tp('plates.shape.sagittaHint', { max: fmtQ(picked.length / 2, 'length'), unit: unitQ('length') })} />
             <QuantityInput value={sagitta} quantity="length" cls="psd-num" testid="plate-shape-sagitta" onchange={(v) => (sagitta = v)} />
           </label>
           <button class="psd-btn primary" disabled={Math.abs(sagitta) < 1e-9 || !!meshProgress.now} onclick={() => curve(sagitta)} data-testid="plate-shape-curve">{t('plates.sideCurve')}</button>
           <button class="psd-btn" disabled={picked.mid === null || !!meshProgress.now} onclick={() => curve(0)} data-testid="plate-shape-straight">{t('plates.sideStraighten')}</button>
         {/if}
       </div>
-      {#if !picked.followsMember}<Hint text={tp('plates.shape.sagittaHint', { max: fmtQ(picked.length / 2, 'length'), unit: unitQ('length') })} />{/if}
     {/if}
 
     {#if message}<p class="psd-msg" data-testid="plate-shape-message">{message}</p>{/if}

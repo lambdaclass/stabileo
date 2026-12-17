@@ -377,7 +377,7 @@
   .rcw-tabs { flex: none; display: flex; flex-wrap: nowrap; gap: 2px; }
   .rcw-tabs button { flex: none; white-space: nowrap; }
   .rcw-tabs button { border: 1px solid var(--st-hair); background: var(--st-surface-2); color: var(--st-text-2); border-radius: 4px; padding: 3px 10px; font-size: 0.76rem; cursor: pointer; }
-  .rcw-tabs button.on { background: var(--st-accent, var(--st-surface-3)); color: var(--st-on-accent, var(--st-text)); }
+  .rcw-tabs button.on { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .rcw-tabs small { opacity: 0.75; }
   .rcw-ctl { display: flex; align-items: center; gap: 4px; font-size: 0.72rem; color: var(--st-text-2); }
   .rcw-ctl select { font-size: 0.72rem; background: var(--st-surface); color: var(--st-text); border: 1px solid var(--st-hair); border-radius: 4px; }
@@ -410,7 +410,7 @@
   tr.detail :global(.rce) { margin-bottom: 8px; }
   .rcw-views { display: flex; gap: 2px; margin-bottom: 6px; }
   .rcw-views button { border: 1px solid var(--st-hair); background: var(--st-surface-2); color: var(--st-text-2); border-radius: 4px; padding: 3px 10px; font-size: 0.74rem; cursor: pointer; }
-  .rcw-views button.on { background: var(--st-accent, var(--st-surface-3)); color: var(--st-on-accent, var(--st-text)); }
+  .rcw-views button.on { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .rcw-views button:disabled { opacity: 0.5; cursor: default; }
   .rcw-mat { margin: 6px 0; font-size: 0.75rem; color: var(--st-warn); max-width: 90ch; }
 </style>
