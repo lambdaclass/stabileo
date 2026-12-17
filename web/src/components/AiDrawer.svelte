@@ -38,12 +38,13 @@
   import AiDraftCard from './ai/AiDraftCard.svelte';
   import AiAskCard from './ai/AiAskCard.svelte';
   import SeniorReviewCard from './ai/SeniorReviewCard.svelte';
-  import { reviewFindings, seniorReview, type SeniorReview } from '../lib/review/senior-review';
+  import { reviewFindings, seniorReview, withSteelSheet, type SeniorReview } from '../lib/review/senior-review';
+  import { steelSheets } from '../lib/store/steel-sheets.svelte';
+  import { solveProgress } from '../lib/store/solve-progress.svelte';
   import CompareCard from './ai/CompareCard.svelte';
   import { selectionContext } from '../lib/ai/selection-context';
   import { runComparison, lightestSound, takeOption } from '../lib/review/compare-run';
   import type { CompareSpec } from '../lib/ai/capabilities/compare';
-  import { autoSizeSteel, type SizingPass } from '../lib/review/auto-size';
   import { askAnswerPrompt, type AskSpec } from '../lib/ai/capabilities/ask';
   import { buildingAssumptions, snapshotAssumptions, withEdits, type AnyBuildingSpec, type Assumption, type EditableField } from '../lib/ai/assumptions';
   import { draftFindings, noteRefused } from '../lib/ai/draft-check';
@@ -689,6 +690,12 @@
     }
   }
 
+  /** Until a solve that took this one's place has ended too: its results are this model's. */
+  async function solvesSettled() {
+    const running = () => !!solveProgress.now && solveProgress.now.phase !== 'done' && solveProgress.now.phase !== 'failed';
+    while (running()) await new Promise((r) => setTimeout(r, 250));
+  }
+
   async function applyDraft() {
     finishReplay();
     const drafted = chat.messages[chat.pendingIndex];
@@ -709,8 +716,10 @@
 
     // Model is already on canvas — just solve
     const extent = extentOf(modelStore.nodes.values());
+    let solved: Awaited<ReturnType<typeof runGlobalSolve>> | undefined;
     try {
-      await runGlobalSolve();
+      solved = await runGlobalSolve();
+      await solvesSettled();
     } catch (e: any) {
       // The draft stays pending, so it can still be applied again or cancelled.
       chat.buildError = e?.message || t('ai.fixFailed');
@@ -737,7 +746,8 @@
       text: !results ? t('ai.appliedNotSolved')
         : chat.lastSolverDiagnostics.length > 0 ? tp('ai.appliedWithIssues', { n: chat.lastSolverDiagnostics.length })
         : t('ai.applied'),
-      ...(drafted?.draft ? { detail: t('ai.prov.appliedNote') } : {}),
+      ...(!results && (solved && !solved.ok ? solved.error : uiStore.liveCalcError) ? { detail: solved && !solved.ok ? solved.error : uiStore.liveCalcError! }
+        : drafted?.draft ? { detail: t('ai.prov.appliedNote') } : {}),
     });
     if (results) reviewInto(chat.messages.length - 1, true);
     scrollChatToBottom();
@@ -757,48 +767,78 @@
   }
 
 
-  const passLine = (p: SizingPass) => {
-    const kg = (p.kg / 1000).toLocaleString(i18n.locale, { maximumFractionDigits: 1 });
-    if (!p.changed.length && !p.split.length) return tp('sizing.passNone', { pass: p.pass, kg });
-    const changes = [
-      ...p.changed.map((c) => `${c.from} → ${c.to} (${tpn('senior.members', c.members)})`),
-      ...p.split.map((x) => tp(x.why === 'lighter' ? 'sizing.splitLighter' : 'sizing.split', { name: x.name, moved: tpn('senior.members', x.moved), of: x.of })),
-    ].join('; ');
-    return tp('sizing.pass', { pass: p.pass, changes, kg });
-  };
 
-  /** Sizes the steel by CIRSOC 301 pass by pass, each pass told in the chat, and reviews the result. */
-  async function sizeSteel(index: number) {
-    if (modelBusy || chat.buildLoading || chat.pendingDraft) return;
+  let steelTimer: ReturnType<typeof setInterval> | null = null;
+
+  /** What the steel sheet's run is doing, with its elapsed time, for the review card while it runs. */
+  function watchSteel(index: number) {
+    const started = Date.now();
     chat.sizingIndex = index;
-    chat.messages.push({ role: 'system', tone: 'info', text: t('sizing.start') });
-    scrollChatToBottom();
-    let last: SizingPass | null = null;
+    const tick = () => {
+      const p = steelSheets.progress, s = Math.round((Date.now() - started) / 1000);
+      const stage = !p ? t('ai.steel.stage.starting') : tp(`ai.steel.stage.${p.stage}`, { done: p.done, total: p.total });
+      chat.sizingNow = `${stage}${p?.round ? ` · ${tp('ai.steel.round', { round: p.round })}` : ''} · ${s} s`;
+    };
+    tick();
+    steelTimer = setInterval(tick, 500);
+  }
+
+  function unwatchSteel() {
+    if (steelTimer) clearInterval(steelTimer);
+    steelTimer = null;
+    chat.sizingIndex = -1;
+    chat.sizingNow = '';
+  }
+
+  /** The review's steel items read from the steel sheet, as the sheet itself checks them. */
+  function steelInto(index: number) {
+    const msg = chat.messages[index];
+    const sheet = steelSheets.sheet;
+    if (!msg || !msg.review || msg.review === 'running' || !sheet || steelSheets.outOfDate) return false;
+    msg.review = withSteelSheet(msg.review, sheet);
+    return true;
+  }
+
+  /** Checks every steel member with the steel sheet, on request, and puts what it says in the review. */
+  async function verifySteel(index: number) {
+    if (modelBusy || chat.buildLoading || chat.pendingDraft) return;
+    watchSteel(index);
     try {
-      const run = await autoSizeSteel((p) => {
-        last = p;
-        chat.messages.push({ role: 'system', tone: 'info', text: passLine(p) });
-        scrollChatToBottom();
-      }, undefined, (g) => {
-        chat.sizingNow = tp(g.certifying ? 'sizing.certifying' : 'sizing.progress', { pass: g.pass, done: g.done, total: g.total, name: g.name });
-      });
-      const kg = ((last as SizingPass | null)?.kg ?? 0) / 1000;
-      const unresolved = (last as SizingPass | null)?.unresolved ?? [];
-      chat.messages.push({
-        role: 'system',
-        tone: run.failed ? 'error' : run.converged && !unresolved.length ? 'success' : 'warning',
-        text: run.failed ?? (run.converged ? tp(unresolved.length ? 'sizing.doneOpen' : 'sizing.done', { passes: run.passes.length, kg: kg.toLocaleString(i18n.locale, { maximumFractionDigits: 1 }) }) : tp('sizing.notConverged', { passes: run.passes.length })),
-        ...(unresolved.length ? { detail: tp('sizing.stuck', { list: unresolved.map((u) => `${u.name} (${tpn('senior.members', u.members)}${u.ratio !== null ? `, ${u.ratio.toFixed(2)}` : ''})`).join('; ') }) } : {}),
-      });
-      if (!run.failed) reviewInto(chat.messages.length - 1);
+      await steelSheets.verify();
+      if (!steelInto(index)) chat.messages.push({ role: 'system', tone: steelSheets.declined ? 'info' : 'warning', text: steelSheets.declined ? t('ai.steel.cancelled') : t(steelSheets.error ?? 'ai.steel.notRead') });
     } finally {
-      chat.sizingIndex = -1;
-      chat.sizingNow = '';
+      unwatchSteel();
       scrollChatToBottom();
     }
   }
 
-  // Sizing and chat.comparing rewrite the model pass by pass: while either runs, nothing else may touch it.
+  /** Corrects the failing profiles as the steel sheet does, round after round, and reviews the result. */
+  async function sizeSteel(index: number) {
+    if (modelBusy || chat.buildLoading || chat.pendingDraft) return;
+    watchSteel(index);
+    try {
+      await steelSheets.correctFailing();
+      const run = steelSheets.fix;
+      if (steelSheets.declined || !run) {
+        chat.messages.push({ role: 'system', tone: 'info', text: steelSheets.declined ? t('ai.steel.cancelled') : t(steelSheets.error ?? 'ai.steel.notRead') });
+        return;
+      }
+      const changes = run.changes.map((c) => `${c.from} → ${c.to} (${tpn('senior.members', c.elementIds.length)})`).join('; ');
+      chat.messages.push({
+        role: 'system',
+        tone: run.stopped === 'verified' ? 'success' : 'warning',
+        text: tp(`ai.steel.fix.${run.stopped}`, { rounds: run.rounds, n: run.changes.length }),
+        ...(changes || run.stuck.length ? { detail: [changes, run.stuck.length ? tp('ai.steel.stuck', { list: run.stuck.join(', ') }) : ''].filter(Boolean).join(' · ') } : {}),
+      });
+      const at = chat.messages.length - 1;
+      reviewInto(at);
+      const wait = setInterval(() => { const m = chat.messages[at]; if (m?.review && m.review !== 'running') { clearInterval(wait); steelInto(at); } }, 100);
+    } finally {
+      unwatchSteel();
+      scrollChatToBottom();
+    }
+  }
+
   const modelBusy = $derived(chat.comparing || chat.sizingIndex >= 0 || chat.reviewing || chat.applying);
 
   async function compareInto(index: number, spec: CompareSpec) {
@@ -1341,7 +1381,7 @@
               <CompareCard rows={msg.comparison} progress={msg.comparisonNow ?? ''} done={!chat.comparing || msg.recommended !== undefined} recommended={msg.recommended ?? -1} taken={msg.taken ?? -1} hypotheses={msg.hypotheses ?? []} busy={chat.comparing || chat.sizingIndex >= 0 || !!chat.pendingDraft} onTake={(k) => takeCompared(i, k)} />
             {/if}
             {#if msg.review}
-              <SeniorReviewCard review={msg.review} sizing={modelBusy} blocked={!!chat.pendingDraft} progress={chat.sizingIndex === i ? chat.sizingNow : ''} onSize={() => sizeSteel(i)} onAskFix={() => askFixReview(i)} />
+              <SeniorReviewCard review={msg.review} sizing={modelBusy} blocked={!!chat.pendingDraft} progress={chat.sizingIndex === i ? chat.sizingNow : ''} running={chat.sizingIndex === i} pro={uiStore.analysisMode === 'pro'} onVerify={() => verifySteel(i)} onSize={() => sizeSteel(i)} onCancel={() => steelSheets.cancel()} onAskFix={() => askFixReview(i)} />
             {/if}
             {#if msg.aiReview !== undefined}
               <AiReviewCard review={msg.aiReview} error={msg.aiReviewError} busy={chat.reviewing || chat.buildLoading} onRerun={() => void aiReviewInto(i)} />

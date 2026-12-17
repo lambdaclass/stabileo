@@ -6,7 +6,9 @@ import { modelStore } from '../../store/model.svelte';
 import { historyStore } from '../../store/history.svelte';
 import { uiStore } from '../../store';
 import '../../store/index';
-import { reviewFindings, seniorReview } from '../senior-review';
+import { reviewFindings, seniorReview, withSteelSheet } from '../senior-review';
+import { buildSheetSteps } from '../../steel-sheets/sheet';
+import { drain } from '../../steel-sheets/checkers';
 import { modelDigest } from '../../ai/model-digest';
 import { TIE_PROFILE } from '../../ai/capabilities/chord-ties';
 import { autoSizeSteel, steelWeightKg, takesProfile, type SizingPass } from '../auto-size';
@@ -53,7 +55,7 @@ describe('what a senior engineer would check', () => {
   beforeAll(async () => { await placed(); }, 120_000);
 
   it('lists what failed first, says why it matters, points at the members, and weighs the steel', async () => {
-    const r = await seniorReview();
+    const r = await seniorReview({ steel: true });
     const order = { fail: 0, warn: 1, pending: 2, info: 3, ok: 4 } as const;
     expect(r.items.map((i) => order[i.status])).toEqual([...r.items.map((i) => order[i.status])].sort((a, b) => a - b));
     expect(r.items.find((i) => i.key === 'lateral')).toMatchObject({ status: 'warn' });
@@ -63,15 +65,19 @@ describe('what a senior engineer would check', () => {
     for (const i of steel.filter((x) => x.status === 'fail')) { expect(i.elementIds!.length).toBeGreaterThan(0); expect(i.why).toBeTruthy(); }
     expect(r.steelKg).toBeGreaterThan(1000);
     expect(r.planAreaM2).toBeCloseTo(12 * 10, 0);
-    expect(reviewFindings(r).length).toBe(r.items.filter((i) => i.status === 'fail' || i.status === 'warn').length);
+    // The steel goes to the steel sheet, not to the AI: it would resize by eye.
+    expect(reviewFindings(r).length).toBe(r.items.filter((i) => (i.status === 'fail' || i.status === 'warn') && !i.key.startsWith('steel-')).length);
   });
 
   it('hands the AI the failing members by id, the worst ratio and deflection, and the model in numbers', async () => {
-    const r = await seniorReview();
-    const failing = r.items.filter((i) => (i.status === 'fail' || i.status === 'warn') && i.elementIds?.length);
-    expect(failing.length).toBeGreaterThan(0);
+    const r = await seniorReview({ steel: true });
+    const failing = r.items.filter((i) => (i.status === 'fail' || i.status === 'warn') && i.elementIds?.length && !i.key.startsWith('steel-'));
     const lines = reviewFindings(r);
     for (const i of failing) expect(lines.some((l) => l.includes(`[members ${[...new Set(i.elementIds!)].sort((a, b) => a - b)[0]}`))).toBe(true);
+    // The failing profiles are the steel sheet's to correct: the AI is not handed them to resize by eye.
+    const steelFails = r.items.filter((i) => i.key.startsWith('steel-') && i.status === 'fail');
+    expect(steelFails.length).toBeGreaterThan(0);
+    for (const i of steelFails) expect(lines.some((l) => l.includes(i.title))).toBe(false);
     expect(r.utilization!.ratio).toBeGreaterThan(0);
     expect(r.utilization!.elementIds.length).toBeGreaterThan(0);
     const digest = modelDigest(r);
@@ -82,15 +88,37 @@ describe('what a senior engineer would check', () => {
   });
 
   it('on the draft\'s starting profiles, gathers the sections that do not pass into one notice to size them', async () => {
-    const plain = await seniorReview();
+    const plain = await seniorReview({ steel: true });
     const fails = plain.items.filter((i) => i.key.startsWith('steel-') && i.status === 'fail');
     expect(fails.length).toBeGreaterThan(0);
-    const r = await seniorReview({ startingProfiles: true });
+    const r = await seniorReview({ startingProfiles: true, steel: true });
     expect(r.items.filter((i) => i.key.startsWith('steel-') && i.status === 'fail')).toEqual([]);
     const notice = r.items.find((i) => i.key === 'steel-unsized')!;
     expect(notice.status).toBe('warn');
     expect(notice.detail!.split(' · ')).toHaveLength(fails.length);
     expect(new Set(notice.elementIds)).toEqual(new Set(fails.flatMap((f) => f.elementIds!)));
+  });
+
+  it('leaves the profiles unchecked unless asked, and reads them from the steel sheet when asked', async () => {
+    const plain = await seniorReview();
+    expect(plain.items.filter((i) => i.key.startsWith('steel-'))).toEqual([]);
+    expect(plain.steelChecked).toBeFalsy();
+    expect(plain.items.find((i) => i.key === 'lateral')).toBeTruthy();
+    const sheet = drain(buildSheetSteps('cirsoc301-2018'));
+    const r = withSteelSheet(plain, sheet);
+    expect(r.steelChecked).toBe(true);
+    const failing = sheet.groups.filter((g) => g.verdict === 'fail' || (g.ratio ?? 0) > 1);
+    expect(failing.length).toBeGreaterThan(0);
+    const fails = r.items.filter((i) => i.key.startsWith('steel-') && i.status === 'fail');
+    expect(new Set(fails.flatMap((i) => i.elementIds!))).toEqual(new Set(failing.flatMap((g) => g.elementIds)));
+    expect(r.utilization!.ratio).toBe(Math.max(...sheet.groups.map((g) => g.ratio ?? 0)));
+    expect(r.items.filter((i) => !i.key.startsWith('steel-'))).toEqual(plain.items.filter((i) => !i.key.startsWith('steel-')));
+    const order = { fail: 0, warn: 1, pending: 2, info: 3, ok: 4 } as const;
+    expect(r.items.map((i) => order[i.status])).toEqual([...r.items.map((i) => order[i.status])].sort((a, b) => a - b));
+    expect(reviewFindings(r)).toEqual(reviewFindings(plain));
+    const starting = withSteelSheet(plain, sheet, true);
+    expect(starting.items.filter((i) => i.key.startsWith('steel-') && i.status === 'fail')).toEqual([]);
+    expect(starting.items.find((i) => i.key === 'steel-unsized')?.detail!.split(' · ')).toHaveLength(failing.length);
   });
 
   it('searches a large group on its most demanded members and finds what the exhaustive search finds', () => {
@@ -120,7 +148,7 @@ describe('sizing the steel by the code checks', () => {
     expect(passes.at(-1)!.changed).toEqual([]);
     expect(passes.at(-1)!.unresolved).toEqual([]);
     expect(before).toBeGreaterThan(0);
-    const r = await seniorReview();
+    const r = await seniorReview({ steel: true });
     expect(r.items.filter((i) => i.key.startsWith('steel-') && i.status === 'fail')).toEqual([]);
     expect(r.items.find((i) => i.key === 'steel-ok')).toBeTruthy();
     expect(r.items.find((i) => i.key === 'deflection')?.status).toBe('ok');

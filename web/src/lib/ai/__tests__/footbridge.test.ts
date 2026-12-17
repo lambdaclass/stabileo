@@ -56,7 +56,7 @@ describe('a footbridge', () => {
     expect(await runGlobalSolve()).toMatchObject({ ok: true });
     expect(reactionsZ('L')).toBeCloseTo(4.3 * 20 * 2.5, 0);
     expect(reactionsZ('D')).toBeGreaterThan(1 * 20 * 2.5);
-    const r = await seniorReview({ startingProfiles: true });
+    const r = await seniorReview({ startingProfiles: true, steel: true });
     expect(r.items.some((i) => i.key.startsWith('sanity-equilibrium'))).toBe(false);
     const sag = r.items.find((i) => i.key === 'footbridge-sag')!;
     const hz = r.items.find((i) => i.key === 'footbridge-frequency')!;
@@ -65,7 +65,7 @@ describe('a footbridge', () => {
     expect(r.planAreaM2).toBeCloseTo(50, 0);
     // Applied from the AI's draft, the provenance keeps the generator's spec as its answer.
     modelStore.model.provenance = aiProvenance({ assistant: 'Stabileo AI', request: 'a footbridge', assumptions: [], params: spec as unknown as Record<string, unknown>, atIso: '2026-12-08T10:00:00Z' });
-    const again = await seniorReview();
+    const again = await seniorReview({ steel: true });
     expect(again.items.find((i) => i.key === 'footbridge-sag')?.title).toBe(sag.title);
   });
 
@@ -76,7 +76,7 @@ describe('a footbridge', () => {
     const run = await autoSizeSteel(() => {});
     expect(run.converged).toBe(true);
     expect(run.worst!).toBeLessThanOrEqual(1);
-    const r = await seniorReview();
+    const r = await seniorReview({ steel: true });
     expect(r.items.filter((i) => i.key.startsWith('steel-') && i.status === 'fail')).toEqual([]);
   });
 

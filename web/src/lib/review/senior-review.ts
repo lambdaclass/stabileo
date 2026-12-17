@@ -7,6 +7,7 @@
  * It reads the model and the results on hand and computes nothing new but the per-section steel
  * check, which is the verification's own (`verdictFor`); it never changes the model.
  */
+import type { SteelSheet } from '../steel-sheets/sheet';
 import { modelStore } from '../store/model.svelte';
 import { uiStore } from '../store/ui.svelte';
 import { resultsStore } from '../store/results.svelte';
@@ -44,6 +45,10 @@ export interface SeniorReview {
   utilization?: { ratio: number; name: string; elementIds: number[] } | null;
   /** The worst service deflection, as L/n against its limit. */
   deflection?: { n: number | null; limit: number; elementId: number; failing: number } | null;
+  /** Whether the profiles have been checked to the code (on request, through the steel sheet). */
+  steelChecked?: boolean;
+  /** Read on a draft's starting profiles: the failing ones are one notice to size them. */
+  startingProfiles?: boolean;
 }
 
 const ORDER: Record<SeniorStatus, number> = { fail: 0, warn: 1, pending: 2, info: 3, ok: 4 };
@@ -55,7 +60,8 @@ function engineReview(out: SeniorItem[]): void {
   const reviewed = modelSanityReview();
   if (!reviewed) return;
   const { report } = reviewed;
-  const notBuilding = NOT_BUILDINGS.has(generatedSpec()?.generator ?? '');
+  // A model with no floor plates is no building, whatever its provenance kept after an edit: a shed's crane rail is no floor.
+  const notBuilding = NOT_BUILDINGS.has(generatedSpec()?.generator ?? '') || modelStore.quads.size === 0;
   const findings = report.findings.filter((f) => !(notBuilding && f.code.startsWith('weight_per_area')));
   const found = new Set(findings.map((f) => f.check));
   for (const f of findings) {
@@ -268,25 +274,61 @@ function footbridge(out: SeniorItem[]): void {
 }
 
 /** The review of the model on the canvas and its results; empty when nothing is solved. `startingProfiles`: the draft's profiles as the generator chose them, before any sizing. */
-export async function seniorReview(opts: { startingProfiles?: boolean } = {}): Promise<SeniorReview> {
+/**
+ * The review of the solved model. The steel's code checks run only when asked (`steel`): they read
+ * every member against every combination and take minutes on a large model, so the panel runs them
+ * on request through the steel sheet (`steelSheetItems`).
+ */
+export async function seniorReview(opts: { startingProfiles?: boolean; steel?: boolean } = {}): Promise<SeniorReview> {
   if (!resultsStore.results3D && resultsStore.perCase3D.size === 0) return { items: [], steelKg: null, planAreaM2: null };
   const out: SeniorItem[] = [];
   engineReview(out);
   lateralLoads(out);
   // Steel design is PRO's: Basic has no CIRSOC 301 to check against.
-  const utilization = uiStore.analysisMode === 'pro' ? await steelChecks(out, opts.startingProfiles ?? false) : null;
+  const utilization = uiStore.analysisMode === 'pro' && opts.steel ? await steelChecks(out, opts.startingProfiles ?? false) : null;
   const deflection = deflections(out);
   footbridge(out);
   craneEstimate(out);
   uplift(out);
   const w = weight(out);
   out.sort((a, b) => ORDER[a.status] - ORDER[b.status]);
-  return { items: out, steelKg: w.kg, planAreaM2: w.area, utilization, deflection };
+  return { items: out, steelKg: w.kg, planAreaM2: w.area, utilization, deflection, ...(opts.startingProfiles ? { startingProfiles: true } : {}), ...(uiStore.analysisMode === 'pro' && opts.steel ? { steelChecked: true } : {}) };
 }
 
 export const callsForChange = (i: SeniorItem): boolean => i.status === 'fail' || i.status === 'warn';
 
+/** A steel item: its profiles are checked and corrected by the steel sheet, not by the AI. */
+export const isSteelItem = (i: SeniorItem): boolean => i.key.startsWith('steel-');
+
+/** What a steel sheet read says of the profiles, as review items: each failing group, the held ones, the ones far under their capacity. */
+export function steelSheetItems(sheet: SteelSheet, startingProfiles = false): { items: SeniorItem[]; utilization: SeniorReview['utilization'] } {
+  const out: SeniorItem[] = [], unsized: string[] = [], over: number[] = [], held: string[] = [], heldIds: number[] = [], light: string[] = [], lightIds: number[] = [];
+  let worst: SeniorReview['utilization'] = null, checked = 0;
+  for (const g of sheet.groups) {
+    const name = `${g.sectionName} (${tpn('senior.members', g.elementIds.length)})`;
+    if (g.ratio === null || g.verdict === 'skipped' || g.verdict === 'incomplete') { held.push(name); heldIds.push(...g.elementIds); continue; }
+    checked++;
+    if (!worst || g.ratio > worst.ratio) worst = { ratio: g.ratio, name: g.sectionName, elementIds: g.elementIds };
+    if (g.verdict === 'fail' || g.ratio > 1) {
+      unsized.push(`${name}: ${fmt(g.ratio)}`); over.push(...g.elementIds);
+      if (!startingProfiles) out.push({ key: `steel-${g.key}`, status: 'fail', title: tp('senior.steelFails', { name, ratio: fmt(g.ratio) }), why: t('senior.steelFailsWhy'), elementIds: g.elementIds });
+    } else if (g.ratio < UNDERUSED) { light.push(`${name}: ${fmt(g.ratio)}`); lightIds.push(...g.elementIds); }
+  }
+  if (startingProfiles && unsized.length) out.push({ key: 'steel-unsized', status: 'warn', title: tpn('senior.steelUnsized', unsized.length, { ratio: fmt(worst?.ratio ?? 0) }), detail: unsized.join(' · '), why: t('senior.steelUnsizedWhy'), elementIds: over });
+  if (checked && !unsized.length) out.push({ key: 'steel-ok', status: 'ok', title: tp('senior.steelOk', { ratio: fmt(worst?.ratio ?? 0) }) });
+  if (held.length) out.push({ key: 'steel-held', status: 'pending', title: t('senior.steelHeld'), detail: held.join(' · '), why: t('senior.steelHeldWhy'), elementIds: heldIds });
+  if (light.length) out.push({ key: 'steel-light', status: 'info', title: t('senior.steelLight'), detail: light.join(' · '), why: t('senior.steelLightWhy'), elementIds: lightIds });
+  return { items: out, utilization: worst };
+}
+
+/** The review with its steel items replaced by a steel sheet's read. */
+export function withSteelSheet(r: SeniorReview, sheet: SteelSheet, startingProfiles = r.startingProfiles ?? false): SeniorReview {
+  const steel = steelSheetItems(sheet, startingProfiles);
+  const items = [...r.items.filter((i) => !isSteelItem(i)), ...steel.items].sort((a, b) => ORDER[a.status] - ORDER[b.status]);
+  return { ...r, items, utilization: steel.utilization, steelChecked: true };
+}
+
 /** The items that call for a change, as lines for the AI to fix, each with the members and nodes it is about. */
 export function reviewFindings(r: SeniorReview): string[] {
-  return r.items.filter(callsForChange).map((i) => findingLine({ text: i.detail ? `${i.title} (${i.detail})` : i.title, elementIds: i.elementIds, nodeIds: i.nodeIds }));
+  return r.items.filter((i) => callsForChange(i) && !isSteelItem(i)).map((i) => findingLine({ text: i.detail ? `${i.title} (${i.detail})` : i.title, elementIds: i.elementIds, nodeIds: i.nodeIds }));
 }

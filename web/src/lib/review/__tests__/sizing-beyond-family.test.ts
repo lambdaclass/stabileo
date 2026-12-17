@@ -49,7 +49,7 @@ describe('sizing a section a few of its members outgrow', () => {
     expect(modelStore.elements.get(loaded[0]!)!.sectionId).not.toBe(modelStore.elements.get(all.at(-1)!)!.sectionId);
     for (const id of loaded) expect(modelStore.elements.get(id)!.tensionConnection?.i).toMatchObject({ kind: 'welded', connected: 'all' });
 
-    const r = await seniorReview();
+    const r = await seniorReview({ steel: true });
     expect(r.items.filter((i) => i.key.startsWith('steel-') && (i.status === 'fail' || i.key === 'steel-held'))).toEqual([]);
   });
 });

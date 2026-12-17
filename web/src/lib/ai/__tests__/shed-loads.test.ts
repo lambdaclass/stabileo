@@ -152,7 +152,7 @@ describe('a shed loaded where it stands', () => {
   it('solves under all of it, and the review says which wind and earthquake, with the wind\'s uplift as the anchors\' to take', { timeout: 120_000 }, async () => {
     place({ ...SHED, site: NEUQUEN });
     expect(await runGlobalSolve()).toMatchObject({ ok: true });
-    const r = await seniorReview();
+    const r = await seniorReview({ steel: true });
     const lateral = r.items.find((i) => i.key === 'lateral')!;
     expect(lateral.status).toBe('ok');
     expect(lateral.detail).toMatch(/48/);
@@ -163,6 +163,12 @@ describe('a shed loaded where it stands', () => {
 });
 
 describe('a shed as it is built', () => {
+  it('is named by its whole width: two spans of 30 m make a 60 m shed', () => {
+    const { spec } = parseShed({ ...SHED, span_m: 30, spans: 2, bay_m: 5, frames: 11 });
+    expect(generatedName(spec)).toMatch(/60 × 50 m$/);
+    expect(generatedName(parseShed({ ...SHED, span_m: 30, bay_m: 5, frames: 11 }).spec)).toMatch(/30 × 50 m$/);
+  });
+
   it('holds the bottom chords along the building at most every few metres, and ends the eave braces at the column heads', () => {
     const { spec, topology } = parseShed({ ...SHED, span_m: 20, truss: { kind: 'trapezoidal', web: 'pratt', rise_m: 1.5 } });
     const g = buildGenerated(spec, topology, generatedName(spec));
@@ -280,7 +286,7 @@ describe('a shed drafted in Basic 3D', () => {
       expect(modelStore.analysis?.selfWeight ?? []).toEqual([]);
       expect(uiStore.includeSelfWeight).toBe(true);
       expect(await runGlobalSolve()).toMatchObject({ ok: true });
-      const r = await seniorReview();
+      const r = await seniorReview({ steel: true });
       expect(r.items.some((i) => i.key.startsWith('sanity-equilibrium'))).toBe(false);
       expect(r.items.some((i) => i.key.startsWith('steel-'))).toBe(false);
       expect(r.items.find((i) => i.key === 'lateral')?.status).toBe('info');
@@ -298,18 +304,29 @@ describe('a shed drafted in Basic 3D', () => {
 describe('an overhead crane\'s loads', () => {
   const CRANE = { ...SHED, clear_height_m: 8, frames: 4, crane: { rail_height_m: 6.5, capacity_t: 10, wheel_load_kn: 80, trolley_t: 2, operation: 'cab' } };
 
-  it('are four patterns taken one at a time: wheels with 25 % impact, 20 % lateral and 10 % longitudinal', () => {
+  it('are six patterns taken one at a time: the largest wheels with 25 % impact on either rail or both, the least on the other, 20 % lateral at the wheels and 10 % longitudinal', () => {
     place(CRANE);
     const crane = casesOf('L');
-    expect(crane).toHaveLength(4);
+    expect(crane).toHaveLength(6);
     expect(crane.every((c) => c.alternatives === 'crane')).toBe(true);
+    const heavy = 80 * 1.25, light = 80 - ((10 + 2) * 9.81) / 2;
+    const z = crane.map((c) => resultant(c.id).z);
+    // Over a column: largest on one rail, least on the other; at mid-bay: largest on both.
+    expect(z.filter((v) => Math.abs(v + 2 * heavy + 2 * light) < 1e-3)).toHaveLength(4);
+    expect(z.filter((v) => Math.abs(v + 4 * heavy) < 1e-3)).toHaveLength(2);
     for (const c of crane) {
       const r = resultant(c.id);
-      expect(r.z).toBeCloseTo(-2 * 2 * 80 * 1.25, 3);
       expect(Math.abs(r.x)).toBeCloseTo(0.2 * (10 + 2) * 9.81, 3);
       expect(r.y).toBeCloseTo(2 * 0.1 * 2 * 80, 3);
     }
-    expect(crane.map((c) => Math.sign(resultant(c.id).x)).sort()).toEqual([-1, -1, 1, 1]);
+    expect(crane.map((c) => Math.sign(resultant(c.id).x)).sort()).toEqual([-1, -1, -1, 1, 1, 1]);
+    // The lateral force is on the runway beams, at the wheels: it bends them about their weak axis.
+    const lateral = modelStore.loads.filter((l) => l.type !== 'nodal3d' && crane.some((c) => (l.data as unknown as { caseId?: number }).caseId === c.id) && Math.abs((l.data as unknown as { qXI?: number }).qXI ?? 0) > 0);
+    expect(lateral.length).toBeGreaterThan(0);
+    expect(modelStore.loads.filter((l) => l.type === 'nodal3d' && crane.some((c) => (l.data as unknown as { caseId?: number }).caseId === c.id)).every((l) => ((l.data as unknown as { fx?: number }).fx ?? 0) === 0)).toBe(true);
+    const names = crane.map((c) => c.name);
+    expect(new Set(names).size).toBe(6);
+    expect(names.every((n) => n.includes('10 %'))).toBe(true);
     expect(modelStore.model.combinations.some((k) => k.factors.some((f) => crane.some((c) => c.id === f.caseId)))).toBe(true);
   });
 
@@ -317,19 +334,19 @@ describe('an overhead crane\'s loads', () => {
     const { spec } = parseShed({ ...CRANE, crane: { rail_height_m: 6.5, capacity_t: 10 } });
     const placed = placeGenerated(spec, '2026-12-08T10:00:00Z');
     const crane = casesOf('L');
-    expect(crane).toHaveLength(4);
-    expect(resultant(crane[0]!.id).z).toBeCloseTo(-2 * 2 * 93 * 1.25, 3);
+    expect(crane).toHaveLength(6);
+    expect(Math.min(...crane.map((c) => resultant(c.id).z))).toBeCloseTo(-2 * 2 * 93 * 1.25, 3);
     expect(placed.assumptionKeys).toContain('generator.assume.craneWheelEstimated');
     expect(placed.assumptionKeys).not.toContain('generator.assume.craneLoadsMissing');
     modelStore.model.provenance = aiProvenance({ assistant: 'Stabileo AI', request: 'a shed with a crane', assumptions: [], params: spec as unknown as Record<string, unknown>, atIso: '2026-12-08T10:00:00Z' });
     expect(await runGlobalSolve()).toMatchObject({ ok: true });
-    const r = await seniorReview();
+    const r = await seniorReview({ steel: true });
     expect(r.items.find((i) => i.key === 'crane-estimated')).toMatchObject({ status: 'warn' });
     expect(r.items.find((i) => i.title.includes('93 kN'))).toBeTruthy();
     expect(r.items.some((i) => i.key.startsWith('sanity-weight_per_area'))).toBe(false);
     for (const c of crane) modelStore.removeLoadCase(c.id);
     expect(await runGlobalSolve()).toMatchObject({ ok: true });
-    const old = await seniorReview();
+    const old = await seniorReview({ steel: true });
     expect(old.items.find((i) => i.key === 'crane-unloaded')).toMatchObject({ status: 'warn' });
     expect(old.items.some((i) => i.key === 'crane-estimated')).toBe(false);
   }, 60_000);
@@ -337,7 +354,7 @@ describe('an overhead crane\'s loads', () => {
   it('given the wheel load, the review asks for nothing about it', async () => {
     place(CRANE);
     expect(await runGlobalSolve()).toMatchObject({ ok: true });
-    expect((await seniorReview()).items.some((i) => i.key === 'crane-estimated')).toBe(false);
+    expect((await seniorReview({ steel: true })).items.some((i) => i.key === 'crane-estimated')).toBe(false);
   });
 
   it('solves with the crane patterns in the combinations', async () => {

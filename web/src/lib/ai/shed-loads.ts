@@ -21,7 +21,7 @@ import { withOrigin } from '../codes/families';
 import type { CombinationCode } from '../codes/families/load-codes';
 import type { LoadPlan, PlannedCase, PlannedDistributed, PlannedNodal } from '../engine/loads/load-plan';
 import type { Site } from './site';
-import { cranePatterns, type CraneInput, type Runway } from './crane-loads';
+import { cranePatterns, leastWheelLoadKn, type CraneInput, type Runway } from './crane-loads';
 
 export interface ShedLoadModel {
   nodes: ReadonlyMap<number, { id: number; x: number; y: number; z?: number }>;
@@ -410,7 +410,7 @@ export function shedLoadPlan(input: ShedLoadInput): LoadPlan {
     const fromI = (r: Runway) => m.elements.get(r.elementId)!.nodeI === r.nodeAtY0;
     if (station !== undefined) {
       for (const p of cranePatterns(input.crane, runways, station)) {
-        addCase({ type: 'L', nameKey: p.key === 'column' ? 'autoLoad.craneColumnCase' : 'autoLoad.craneRunwayCase', nameParams: { sense: p.sense > 0 ? '+X' : '−X' }, alternatives: 'crane' }, {
+        addCase({ type: 'L', nameKey: p.key === 'runway' ? 'autoLoad.craneRunwayCase' : p.heavy === 'high' ? 'autoLoad.craneColumnHighCase' : 'autoLoad.craneColumnCase', nameParams: { sense: p.sense > 0 ? '+X' : '−X' }, alternatives: 'crane' }, {
           distributed: p.distributed.map((d) => {
             const r = runways.find((x) => x.elementId === d.elementId)!;
             if (fromI(r) || d.a === undefined || d.b === undefined) return d;
@@ -420,7 +420,7 @@ export function shedLoadPlan(input: ShedLoadInput): LoadPlan {
           nodal: p.nodal,
         });
       }
-      assumptions.push(msg('ai.crane.loads', { station: round(station, 2) }));
+      assumptions.push(msg('ai.crane.loads', { station: round(station, 2) }), msg('ai.crane.leastWheel', { least: round(leastWheelLoadKn(input.crane), 1) }));
     }
   }
 
