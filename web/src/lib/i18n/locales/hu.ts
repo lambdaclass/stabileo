@@ -12808,6 +12808,7 @@ const hu: Translations = {
   "ai.steel.correct": "A nem megfelelők javítása a lappal",
   "ai.steel.cancel": "Mégse",
   "ai.steel.cancelled": "Megszakítva: ami már változott, megmarad, egyetlen visszavonható lépésként.",
+  "ai.steel.busy": "Az acéllap egy másik futással foglalt: várja meg, amíg véget ér, vagy szakítsa meg a lapon.",
   "ai.steel.notRead": "Az acéllap nem tudta beolvasni az eredményeket: számítsa ki a modellt, és próbálja újra.",
   "ai.steel.round": "{round}. kör",
   "ai.steel.stage.starting": "Az acéllap előkészítése",

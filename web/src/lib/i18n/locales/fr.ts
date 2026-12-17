@@ -13397,6 +13397,7 @@ const fr: Translations = {
   "ai.steel.correct": "Corriger ceux qui échouent avec la feuille",
   "ai.steel.cancel": "Annuler",
   "ai.steel.cancelled": "Annulé : ce qui a déjà changé reste, en une seule annulation.",
+  "ai.steel.busy": "La feuille acier est occupée par un autre calcul : attendez qu’il se termine ou annulez-le depuis la feuille.",
   "ai.steel.notRead": "La feuille acier n’a pas pu lire les résultats : calculez le modèle et réessayez.",
   "ai.steel.round": "tour {round}",
   "ai.steel.stage.starting": "Préparation de la feuille acier",

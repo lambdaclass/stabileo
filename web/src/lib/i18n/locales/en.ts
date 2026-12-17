@@ -14235,6 +14235,7 @@ const en: Record<string, string> = {
   "ai.steel.correct": "Correct the failing ones with the sheet",
   "ai.steel.cancel": "Cancel",
   "ai.steel.cancelled": "Cancelled: what already changed stays, as one undo step.",
+  "ai.steel.busy": "The steel sheet is busy with another run: wait for it to end, or cancel it from the sheet.",
   "ai.steel.notRead": "The steel sheet could not read the results: solve the model and try again.",
   "ai.steel.round": "round {round}",
   "ai.steel.stage.starting": "Preparing the steel sheet",

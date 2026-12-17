@@ -19621,6 +19621,7 @@ const pl: Translations = {
   'ai.steel.correct': "Popraw niespełniające arkuszem",
   'ai.steel.cancel': "Anuluj",
   'ai.steel.cancelled': "Anulowano: to, co już zmieniono, zostaje jako jeden krok cofania.",
+  'ai.steel.busy': "Arkusz stali jest zajęty innym przebiegiem: poczekaj, aż się skończy, albo anuluj go w arkuszu.",
   'ai.steel.notRead': "Arkusz stali nie mógł odczytać wyników: oblicz model i spróbuj ponownie.",
   'ai.steel.round': "runda {round}",
   'ai.steel.stage.starting': "Przygotowanie arkusza stali",

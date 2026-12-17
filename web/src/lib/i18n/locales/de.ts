@@ -13397,6 +13397,7 @@ const de: Translations = {
   "ai.steel.correct": "Versagende mit dem Blatt korrigieren",
   "ai.steel.cancel": "Abbrechen",
   "ai.steel.cancelled": "Abgebrochen: Was sich schon geändert hat, bleibt, als ein Rückgängig-Schritt.",
+  "ai.steel.busy": "Das Stahlblatt ist mit einem anderen Lauf beschäftigt: Warten Sie, bis er endet, oder brechen Sie ihn im Blatt ab.",
   "ai.steel.notRead": "Das Stahlblatt konnte die Ergebnisse nicht lesen: Berechnen Sie das Modell und versuchen Sie es erneut.",
   "ai.steel.round": "Runde {round}",
   "ai.steel.stage.starting": "Stahlblatt wird vorbereitet",

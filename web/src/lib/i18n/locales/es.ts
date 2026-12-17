@@ -14224,6 +14224,7 @@ const es: Record<string, string> = {
   "ai.steel.correct": "Corregir los que fallan con la planilla",
   "ai.steel.cancel": "Cancelar",
   "ai.steel.cancelled": "Se canceló: lo que ya cambió queda, como un solo paso para deshacer.",
+  "ai.steel.busy": "La planilla de acero está ocupada con otra corrida: esperá a que termine o cancelala desde la planilla.",
   "ai.steel.notRead": "La planilla de acero no pudo leer los resultados: calculá el modelo y volvé a intentar.",
   "ai.steel.round": "ronda {round}",
   "ai.steel.stage.starting": "Preparando la planilla de acero",

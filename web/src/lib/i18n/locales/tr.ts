@@ -13407,6 +13407,7 @@ const tr: Translations = {
   "ai.steel.correct": "Başarısız olanları çizelgeyle düzelt",
   "ai.steel.cancel": "İptal",
   "ai.steel.cancelled": "İptal edildi: değişen kısım tek bir geri alma adımı olarak kalır.",
+  "ai.steel.busy": "Çelik çizelgesi başka bir çalıştırmayla meşgul: bitmesini bekleyin ya da çizelgeden iptal edin.",
   "ai.steel.notRead": "Çelik çizelgesi sonuçları okuyamadı: modeli çözüp yeniden deneyin.",
   "ai.steel.round": "tur {round}",
   "ai.steel.stage.starting": "Çelik çizelgesi hazırlanıyor",

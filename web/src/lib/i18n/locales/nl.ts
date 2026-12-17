@@ -13351,6 +13351,7 @@ const nl: Translations = {
   "ai.steel.correct": "De falende corrigeren met het blad",
   "ai.steel.cancel": "Annuleren",
   "ai.steel.cancelled": "Geannuleerd: wat al veranderd is, blijft, als één ongedaanmaakstap.",
+  "ai.steel.busy": "Het staalblad is bezig met een andere run: wacht tot die klaar is, of annuleer hem in het blad.",
   "ai.steel.notRead": "Het staalblad kon de resultaten niet lezen: bereken het model en probeer opnieuw.",
   "ai.steel.round": "ronde {round}",
   "ai.steel.stage.starting": "Staalblad wordt voorbereid",

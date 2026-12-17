@@ -19621,6 +19621,7 @@ const ko: Translations = {
   'ai.steel.correct': "강재 시트로 불합격 부재 수정",
   'ai.steel.cancel': "취소",
   'ai.steel.cancelled': "취소됨: 이미 바뀐 것은 한 번에 되돌릴 수 있게 남습니다.",
+  'ai.steel.busy': "강재 시트가 다른 실행 중입니다: 끝날 때까지 기다리거나 시트에서 취소하세요.",
   'ai.steel.notRead': "강재 시트가 결과를 읽지 못했습니다: 모델을 해석한 뒤 다시 시도하세요.",
   'ai.steel.round': "{round}회차",
   'ai.steel.stage.starting': "강재 시트 준비 중",

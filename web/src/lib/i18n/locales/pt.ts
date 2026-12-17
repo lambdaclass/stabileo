@@ -13877,6 +13877,7 @@ const pt: Translations = {
   "ai.steel.correct": "Corrigir os que falham com a planilha",
   "ai.steel.cancel": "Cancelar",
   "ai.steel.cancelled": "Cancelado: o que já mudou fica, como um só passo para desfazer.",
+  "ai.steel.busy": "A planilha de aço está ocupada com outra execução: espere terminar ou cancele-a na planilha.",
   "ai.steel.notRead": "A planilha de aço não conseguiu ler os resultados: calcule o modelo e tente de novo.",
   "ai.steel.round": "rodada {round}",
   "ai.steel.stage.starting": "Preparando a planilha de aço",

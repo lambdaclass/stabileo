@@ -19621,6 +19621,7 @@ const vi: Translations = {
   'ai.steel.correct': "Sửa các thanh không đạt bằng bảng",
   'ai.steel.cancel': "Hủy",
   'ai.steel.cancelled': "Đã hủy: những gì đã thay đổi vẫn giữ, như một bước hoàn tác.",
+  'ai.steel.busy': "Bảng thép đang bận với lượt chạy khác: hãy đợi xong hoặc hủy nó trong bảng.",
   'ai.steel.notRead': "Bảng thép không đọc được kết quả: hãy tính mô hình rồi thử lại.",
   'ai.steel.round': "vòng {round}",
   'ai.steel.stage.starting': "Đang chuẩn bị bảng thép",

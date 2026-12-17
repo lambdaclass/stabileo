@@ -19621,6 +19621,7 @@ const ja: Translations = {
   'ai.steel.correct': "鋼材シートでNG部材を修正",
   'ai.steel.cancel': "キャンセル",
   'ai.steel.cancelled': "キャンセルしました：すでに変わった分は一つの取り消し手順として残ります。",
+  'ai.steel.busy': "鋼材シートは別の処理を実行中です：終わるまで待つか、シートから取り消してください。",
   'ai.steel.notRead': "鋼材シートが結果を読めませんでした：モデルを解析してやり直してください。",
   'ai.steel.round': "{round} 回目",
   'ai.steel.stage.starting': "鋼材シートを準備中",

@@ -13503,6 +13503,7 @@ const it: Translations = {
   "ai.steel.correct": "Correggi quelli che non verificano con il foglio",
   "ai.steel.cancel": "Annulla",
   "ai.steel.cancelled": "Annullato: ciò che è già cambiato resta, come un solo passo da annullare.",
+  "ai.steel.busy": "Il foglio acciaio è occupato da un’altra esecuzione: attendi che finisca o annullala dal foglio.",
   "ai.steel.notRead": "Il foglio acciaio non ha potuto leggere i risultati: calcola il modello e riprova.",
   "ai.steel.round": "giro {round}",
   "ai.steel.stage.starting": "Preparazione del foglio acciaio",

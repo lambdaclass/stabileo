@@ -13793,6 +13793,7 @@ const zh: Translations = {
   "ai.steel.correct": "用钢结构表修正不满足的构件",
   "ai.steel.cancel": "取消",
   "ai.steel.cancelled": "已取消：已做的更改保留，可一步撤销。",
+  "ai.steel.busy": "钢结构表正在执行另一项任务：请等待其结束，或在钢结构表中取消。",
   "ai.steel.notRead": "钢结构表无法读取结果：请计算模型后重试。",
   "ai.steel.round": "第 {round} 轮",
   "ai.steel.stage.starting": "正在准备钢结构表",

@@ -19621,6 +19621,7 @@ const id: Translations = {
   'ai.steel.correct': "Perbaiki yang gagal dengan lembar",
   'ai.steel.cancel': "Batal",
   'ai.steel.cancelled': "Dibatalkan: yang sudah berubah tetap, sebagai satu langkah urungkan.",
+  'ai.steel.busy': "Lembar baja sedang menjalankan proses lain: tunggu sampai selesai, atau batalkan dari lembar.",
   'ai.steel.notRead': "Lembar baja tidak dapat membaca hasil: hitung model lalu coba lagi.",
   'ai.steel.round': "putaran {round}",
   'ai.steel.stage.starting': "Menyiapkan lembar baja",

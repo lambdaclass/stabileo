@@ -40,6 +40,8 @@
   import SeniorReviewCard from './ai/SeniorReviewCard.svelte';
   import { reviewFindings, seniorReview, withSteelSheet, type SeniorReview } from '../lib/review/senior-review';
   import { steelSheets } from '../lib/store/steel-sheets.svelte';
+  import { correctSteelRun, verifySteelRun } from '../lib/ai/steel-run';
+  import type { SteelSheet } from '../lib/steel-sheets/sheet';
   import { steelBasis } from '../lib/ai/knowledge/project-basis';
   import { solveProgress } from '../lib/store/solve-progress.svelte';
   import CompareCard from './ai/CompareCard.svelte';
@@ -761,18 +763,24 @@
     scrollChatToBottom();
   }
 
-  /** Runs the senior review on the model on hand into a chat message, after the page has drawn the result. */
-  function reviewInto(index: number, startingProfiles = false) {
+  /**
+   * Runs the senior review on the model on hand into a chat message, after the page has drawn the
+   * result. Resolves with the review once the message holds it, or with nothing when it failed or the
+   * message is gone.
+   */
+  function reviewInto(index: number, startingProfiles = false): Promise<SeniorReview | undefined> {
     const msg = chat.messages[index];
-    if (!msg) return;
+    if (!msg) return Promise.resolve(undefined);
     msg.review = 'running';
-    setTimeout(async () => {
+    return new Promise((done) => setTimeout(async () => {
       let review: SeniorReview | undefined;
       try { review = await seniorReview({ startingProfiles }); } catch { review = undefined; }
       msg.review = review;
       scrollChatToBottom();
-    }, 30);
+      done(review);
+    }, 30));
   }
+
 
 
 
@@ -798,39 +806,47 @@
     chat.sizingNow = '';
   }
 
-  /** The review's steel items read from the steel sheet, as the sheet itself checks them. */
-  function steelInto(index: number) {
-    const msg = chat.messages[index];
-    const sheet = steelSheets.sheet;
-    if (!msg || !msg.review || msg.review === 'running' || !sheet || steelSheets.outOfDate) return false;
-    msg.review = withSteelSheet(msg.review, sheet);
-    return true;
+  const outcomeText = (r: { kind: 'cancelled' | 'busy' } | { kind: 'failed'; error: string }) => (r.kind === 'failed' ? r.error : r.kind === 'busy' ? 'ai.steel.busy' : 'ai.steel.cancelled');
+
+  /** Whether the message a run was started for is still in the chat, on the model it was started on. */
+  function stillFor(msg: ChatMessage) {
+    const epoch = modelStore.loadEpoch;
+    return () => chat.messages.includes(msg) && modelStore.loadEpoch === epoch;
   }
 
-  /** Checks every steel member with the steel sheet, on request, and puts what it says in the review. */
+  /** Checks every steel member with the steel sheet, on request, and puts what this run read in the review it was asked from. */
   async function verifySteel(index: number) {
     if (modelBusy || chat.buildLoading || chat.pendingDraft) return;
+    const msg = chat.messages[index];
+    if (!msg || !msg.review || msg.review === 'running') return;
     watchSteel(index);
     try {
-      await steelSheets.verify();
-      if (!steelInto(index)) chat.messages.push({ role: 'system', tone: steelSheets.declined ? 'info' : 'warning', text: steelSheets.declined ? t('ai.steel.cancelled') : t(steelSheets.error ?? 'ai.steel.notRead') });
+      const r = await verifySteelRun(steelSheets, stillFor(msg));
+      if (r.kind === 'stale') return;
+      if (r.kind !== 'done') { chat.messages.push({ role: 'system', tone: r.kind === 'failed' ? 'warning' : 'info', text: t(outcomeText(r)) }); return; }
+      const held = msg.review as SeniorReview | 'running' | undefined;
+      if (held && held !== 'running') msg.review = withSteelSheet(held, r.value);
     } finally {
       unwatchSteel();
       scrollChatToBottom();
     }
   }
 
-  /** Corrects the failing profiles as the steel sheet does, round after round, and reviews the result. */
+  /** Corrects the failing profiles as the steel sheet does, round after round, and reviews the result of this run. */
   async function sizeSteel(index: number) {
     if (modelBusy || chat.buildLoading || chat.pendingDraft) return;
+    const msg = chat.messages[index];
+    if (!msg) return;
     watchSteel(index);
+    let review: SeniorReview | undefined, reviewed: ChatMessage | null = null, sheet: SteelSheet | null = null;
     try {
-      await steelSheets.correctFailing();
-      const run = steelSheets.fix;
-      if (steelSheets.declined || !run) {
-        chat.messages.push({ role: 'system', tone: 'info', text: steelSheets.declined ? t('ai.steel.cancelled') : t(steelSheets.error ?? 'ai.steel.notRead') });
+      const r = await correctSteelRun(steelSheets, stillFor(msg));
+      if (r.kind === 'stale') return;
+      if (r.kind !== 'done') {
+        chat.messages.push({ role: 'system', tone: r.kind === 'failed' ? 'warning' : 'info', text: t(outcomeText(r)) });
         return;
       }
+      const run = r.value;
       const changes = run.changes.map((c) => `${c.from} → ${c.to} (${tpn('senior.members', c.elementIds.length)})`).join('; ');
       chat.messages.push({
         role: 'system',
@@ -838,13 +854,18 @@
         text: tp(`ai.steel.fix.${run.stopped}`, { rounds: run.rounds, n: run.changes.length }),
         ...(changes || run.stuck.length ? { detail: [changes, run.stuck.length ? tp('ai.steel.stuck', { list: run.stuck.join(', ') }) : ''].filter(Boolean).join(' · ') } : {}),
       });
-      const at = chat.messages.length - 1;
-      reviewInto(at);
-      const wait = setInterval(() => { const m = chat.messages[at]; if (m?.review && m.review !== 'running') { clearInterval(wait); steelInto(at); } }, 100);
+      reviewed = chat.messages[chat.messages.length - 1]!;
+      sheet = run.sheet;
     } finally {
       unwatchSteel();
       scrollChatToBottom();
     }
+    // The corrected profiles are no starting profiles: what still fails is a failure, read from the run's own sheet.
+    const at = chat.messages.indexOf(reviewed);
+    if (at < 0) return;
+    review = await reviewInto(at);
+    const held = reviewed.review;
+    if (review && sheet && chat.messages.includes(reviewed) && held && held !== 'running') reviewed.review = withSteelSheet(held, sheet, false);
   }
 
   const modelBusy = $derived(chat.comparing || chat.sizingIndex >= 0 || chat.reviewing || chat.applying);
