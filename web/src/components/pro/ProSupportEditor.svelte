@@ -1,6 +1,6 @@
 <script lang="ts">
+  import InfoTip from '../InfoTip.svelte';
   import { supportIsLocal } from '../../lib/model/support-3d';
-  import Hint from './Hint.svelte';
   import { parseDecimal } from '../../lib/utils/numeric-input';
   /**
    * One editor for everything a support holds: which degrees of freedom are fixed, a spring on
@@ -101,7 +101,7 @@
 
 <div class="se" data-testid="sup-editor-{support.id}">
   <table class="se-grid">
-    <thead><tr><th></th><th>{t('support.fixed')}</th><th>{t('support.spring')}</th><th>{t('support.curve')}</th></tr></thead>
+    <thead><tr><th></th><th>{t('support.fixed')}</th><th>{t('support.spring')}</th><th>{t('support.curve')}<InfoTip text={t('support.curveHint')} /></th></tr></thead>
     <tbody>
       {#each rows as d (d.key)}
         <tr>
@@ -123,7 +123,6 @@
       {/each}
     </tbody>
   </table>
-  <Hint text={t('support.curveHint')} />
 
   <div class="se-row">
     <span>{t('support.inclined')}:</span>

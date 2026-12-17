@@ -202,7 +202,7 @@
   .se-grid label, .se-row label { display: flex; align-items: center; gap: 4px; color: var(--st-text-2); }
   .se-row { display: flex; gap: 6px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
   .se-btn { font-size: 0.68rem; padding: 2px 8px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; cursor: pointer; }
-  .se-primary { background: var(--st-accent); border-color: var(--st-accent); color: var(--st-on-accent, #fff); }
+  .se-primary { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .se-danger { border-color: var(--st-danger); color: var(--st-danger); margin-top: 4px; }
   .se-checks { border-collapse: collapse; width: 100%; }
   .se-checks th { text-align: left; font-weight: 500; color: var(--st-text-3); }

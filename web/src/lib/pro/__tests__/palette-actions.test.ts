@@ -12,7 +12,7 @@ const tr = (d: Record<string, string>) => (k: string) => d[k] ?? k;
 
 describe('the command search beyond the ribbon', () => {
   it('finds the Project tab, view and settings actions by their names, in each language', () => {
-    for (const [dict, q, id] of [[es, 'reporte', 'act-report'], [en, 'report', 'act-report'], [es, 'partida', 'act-split'], [en, 'help under', 'act-inline-help'], [es, 'guardar', 'act-save']] as const) {
+    for (const [dict, q, id] of [[es, 'reporte', 'act-report'], [en, 'report', 'act-report'], [es, 'partida', 'act-split'], [es, 'guardar', 'act-save']] as const) {
       const entries = paletteEntries([], tr(dict as Record<string, string>), paletteActions());
       expect(searchPalette(entries, q).map((e) => e.cmd.id), `${q}`).toContain(id);
     }

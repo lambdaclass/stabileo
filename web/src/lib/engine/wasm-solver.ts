@@ -8,6 +8,7 @@ import { CodedRefusal, asCodedRefusal, isContainmentRefusal, refusedWithCode } f
 import { element3DToWire, results3DFromWasm, resultsFromWasm, type AnalysisResultsWire, type AnalysisResults3DWire, load3DToWire, loadToWire, materialToWire, node3DToWire, nodeToWire, section3DToWire, sectionToWire, support3DToWire, supportToWire, type Element3DWire, type ElasticMaterialWire, type ElasticSection3DWire, type ElasticSectionWire, type Load3DWire, type LoadWire, type Node3DWire, type NodeWire, type Support3DWire, type SupportWire } from './unit-types';
 import { registerColumnCapacityKernel } from './column-capacity-kernel';
 import { noteEngineBuild } from '../provenance/build-identity';
+import { sha256HexAsync } from '../provenance/sha256';
 import { registerCirsoc201BeamKernel } from './codes/argentina/cirsoc201-beam-kernel';
 import { registerCirsoc301Kernel } from './codes/argentina/cirsoc301-kernel';
 import { registerCirsoc301InputsKernel } from './steel/cirsoc301-inputs';
@@ -250,9 +251,9 @@ export async function initSolver(): Promise<void> {
       noteEngineBuild(new Uint8Array(wasmBytes), engineInfoOf(wasm));
     } else {
       const bytes = await getWasmBytes();
-      await wasm.default(bytes);
+      const [, wasmHash] = await Promise.all([wasm.default(bytes), sha256HexAsync(bytes)]);
       // The worker pool compiles these same bytes, so one hash names the binary everywhere.
-      noteEngineBuild(bytes, engineInfoOf(wasm));
+      noteEngineBuild(bytes, engineInfoOf(wasm), wasmHash);
     }
     registerCollisionKernel(wasm.CollisionGeometry ?? null);
     registerMemberIntervalKernel(wasm.canonical_member_load_interval ?? null);

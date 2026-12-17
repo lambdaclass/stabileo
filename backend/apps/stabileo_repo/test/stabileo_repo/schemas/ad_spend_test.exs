@@ -34,7 +34,11 @@ defmodule StabileoRepo.Schemas.AdSpendTest do
              errors_on(AdSpend.changeset(%AdSpend{}, %{@valid | source: "tiktok"}))
 
     assert %{channel: ["is invalid"]} =
-             errors_on(AdSpend.changeset(%AdSpend{}, %{@valid | channel: "tiktok"}))
+             errors_on(AdSpend.changeset(%AdSpend{}, %{@valid | channel: "billboard"}))
+
+    for channel <- ["tiktok", "x"] do
+      assert AdSpend.changeset(%AdSpend{}, %{@valid | channel: channel}).valid?
+    end
 
     assert %{currency: [_]} =
              errors_on(AdSpend.changeset(%AdSpend{}, %{@valid | currency: "dollars"}))

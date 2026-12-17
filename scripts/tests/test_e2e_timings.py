@@ -66,7 +66,7 @@ class LiveTimings(unittest.TestCase):
         self.assertLess(e2e.index('Measured E2E timings'), e2e.index('E2E smoke suite (shard'))
         self.assertIn("if: needs.e2e.result == 'success' && %s && (github.event_name == 'merge_group' || github.event_name == 'push')" % FULL, timings)
         upload = e2e.split('Upload smoke timings', 1)[1].split('- name:', 1)[0]
-        self.assertIn("if: success() && %s && (github.event_name == 'merge_group' || github.event_name == 'push')" % FULL, upload)
+        self.assertIn("if: success() && matrix.suite != 'slow' && %s && (github.event_name == 'merge_group' || github.event_name == 'push')" % FULL, upload)
         self.assertIn('[ "${#reports[@]}" = "$TOTAL" ]', timings)
         self.assertIn('name: e2e-timings', timings)
 

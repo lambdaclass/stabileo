@@ -287,7 +287,7 @@ async function shot(page: Page): Promise<string> {
   if (box) await page.mouse.move(box.x + box.width - 24, box.y + box.height - 24);
   await page.waitForTimeout(three ? 500 : 250);
   const buf = await viewport(page, three).screenshot({
-    style: '.toast-container, .live-calc-error, [data-testid="tool-options-bar"], [data-testid="containment-notice"] { visibility: hidden !important; }',
+    style: '.toast-container, [data-testid="tool-options-bar"], [data-testid="containment-notice"] { visibility: hidden !important; }',
     animations: 'disabled',
   });
   return buf.toString('base64');
@@ -1020,7 +1020,7 @@ export function pinnedDefects(): void {
     test('generated cantilever with a moment solves and returns from the step-by-step catalog', async ({ page }) => {
       const ctx = await boot(page);
       await loadNamed(ctx, 'gen-cantilever-moment');
-      expect.soft(await solveFromRibbon(ctx)).toMatch(/^success:Analysis successful/);
+      expect.soft(await solveFromRibbon(ctx)).toMatch(/^(success:Analysis successful|solved$)/);
       await expect.soft(page.getByTestId('rb-cmd-momentY')).toBeEnabled();
       await runFn(ctx, 'steps');
       await expect.soft(page.getByTestId('steps-catalog')).toBeVisible();

@@ -1,5 +1,4 @@
 <script lang="ts" module>
-  import Hint from '../Hint.svelte';
   export type DrawingFormat = 'dxf' | 'svg' | 'png' | 'jpg';
 </script>
 
@@ -10,13 +9,12 @@
   const FORMATS: DrawingFormat[] = ['dxf', 'svg', 'png', 'jpg'];
 </script>
 
-<ExportSection title={t('proExport.format')} summary={current.toUpperCase()} open testid="drawing-format">
+<ExportSection title={t('proExport.format')} summary={current.toUpperCase()} hint={t(`proExport.drawingFormatNote.${current}`)} open testid="drawing-format">
   <div class="xs-seg">
     {#each FORMATS as f (f)}
       <button type="button" class:on={current === f} aria-pressed={current === f} onclick={() => onpick(f)} data-testid={`drawing-format-${f}`}>{f.toUpperCase()}</button>
     {/each}
   </div>
-  <Hint class="xs-note" text={t(`proExport.drawingFormatNote.${current}`)} />
 </ExportSection>
 
 <style>
