@@ -1,0 +1,30 @@
+{
+  "code": "QuadrilateralMinimalSurface.pde + writeDXF.pde (Processing sketch sent by C. J. K. Williams to Stabileo on 2026-11-16; not redistributed here)",
+  "permission": "Written permission to implement the paper and convert the sketch to Rust (C. J. K. Williams, e-mail of 2026-11-16, copied to E. Adiels); no licence file in the archive. The sketch itself is kept outside the repository.",
+  "source_sha256": {
+    "QuadrilateralMinimalSurface.pde": "4e6922911c89b470f86d6481b7bfad733045157ed50d08c6430d48c2277f6ddf",
+    "writeDXF.pde": "47eb212f745298426f028bd35350eabdac15ea741ecb53146495a31a11c73bc0"
+  },
+  "source_modified": false,
+  "runtime": "The sketch's two .pde files compiled as one Java class after Processing's literal rule (unsuffixed decimals become float) and 'color' -> int; reference/PStub.java supplies Processing's random(low, high) and randomSeed and turns drawing calls into no-ops; reference/Driver.java seeds the generator, calls setup() and draw() until the largest nodal movement over 50 frames is below 1e-11, then presses RIGHT once so the sketch writes its DXF.",
+  "command": "bash reference/run_reference.sh <folder with the .pde files> reference-results",
+  "java": "openjdk version \"27.0.1.1\" 2026-11-17",
+  "platform": "macOS-26.7.3-arm64-arm-64bit",
+  "date": "2026-12-08",
+  "runs": {
+    "seed 1": {
+      "frames": 4150,
+      "iterations": 83000,
+      "seconds": 15.003
+    },
+    "seed 2": {
+      "frames": 4000,
+      "iterations": 80000,
+      "seconds": 23.189
+    }
+  },
+  "files_sha256": {
+    "processing_seed1.json": "889b846f191d474b26dcc23e598cffcc4cd10423a1a59564cd5e18f07248106a",
+    "processing_seed2.json": "8dd42a0a875f0a529b86af870f5e53d6dd3657dfdb33f60c9311e2d82acd2a3f"
+  }
+}

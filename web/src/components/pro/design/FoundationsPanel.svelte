@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   /**
    * Foundations — the property surface for footings and the project's ground.
    *
@@ -175,8 +176,7 @@
   -->
   {#if uiStore.designInPro}
   <section class="mat-prefs" data-testid="footing-mat-prefs">
-    <header><h4>{t('footing.ui.matTitle')}</h4></header>
-    <p class="note">{t('footing.ui.matNote')}</p>
+    <header><h4>{t('footing.ui.matTitle')}<InfoTip text={t('footing.ui.matNote')} /></h4></header>
     <div class="grid">
       <label>{t('footing.ui.matDiameterX')}
         <select data-testid="footing-mat-dia-x"

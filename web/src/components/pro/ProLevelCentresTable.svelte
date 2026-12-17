@@ -3,8 +3,8 @@
 </script>
 
 <script lang="ts">
+  import InfoTip from '../InfoTip.svelte';
   /** Each level's weight, centre of mass, centre of rigidity and the eccentricity between them (`store/level-centres.ts`). */
-  import Hint from './Hint.svelte';
   import { t } from '../../lib/i18n';
   import { modelStore } from '../../lib/store';
   import { modelLevelCentres } from '../../lib/store/level-centres';
@@ -14,12 +14,11 @@
 </script>
 
 <div class="lc" data-testid="level-centres">
-  <Hint text={t('centres.hint')} />
   {#if centres.length === 0}
     <p class="lc-note" data-testid="level-centres-none">{t('centres.none')}</p>
   {:else}
     <table>
-      <thead><tr><th>{t('centres.level')}</th><th>{t('centres.weight')}</th><th>CM x · y</th><th>CR x · y</th><th>ex · ey</th></tr></thead>
+      <thead><tr><th>{t('centres.level')}<InfoTip text={t('centres.hint')} /></th><th>{t('centres.weight')}</th><th>CM x · y</th><th>CR x · y</th><th>ex · ey</th></tr></thead>
       <tbody>
         {#each centres as c (c.levelId)}
           <tr data-testid="level-centres-row-{c.name}">

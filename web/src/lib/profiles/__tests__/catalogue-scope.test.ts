@@ -29,10 +29,20 @@ describe('narrowing the catalogue by code or by country', () => {
     const ar = scopeFamilies(source, 'region:AR');
     expect(ar).toContain('L');
     expect(ar).toContain('W');
-    expect(ar).not.toContain('IPE');
+    expect(ar).not.toContain('HEB');
     const rows = source.list({ families: ['L'], ...scopeQuery('region:AR') });
     expect(rows.length).toBeGreaterThan(0);
     expect(rows.every((e) => e.standardsBody === 'IRAM-IAS')).toBe(true);
+  });
+
+  it('lists in Argentina every series of the CIRSOC 301 tables, the IPE IRAM adopts and not the deeper ones it does not', () => {
+    const ar = scopeFamilies(source, 'region:AR');
+    for (const f of ['IPN', 'IPB', 'IPBL', 'IPBV', 'IPE', 'W', 'HP', 'M', 'UPN', 'C', 'MC', 'L', 'T', 'CHS', 'SHS', 'RHS']) expect(ar, f).toContain(f);
+    const ipe = source.list({ families: ['IPE'], ...scopeQuery('region:AR') }).map((e) => e.name);
+    expect(ipe[0]).toBe('IPE 80');
+    expect(ipe.at(-1)).toBe('IPE 600');
+    expect(ipe.some((n) => n.startsWith('IPE 750'))).toBe(false);
+    expect(source.list({ families: ['UPN'], ...scopeQuery('region:AR') }).map((e) => e.name)).toContain('UPN 30x15');
   });
 
   it('covers every publishing body with exactly one country', () => {
@@ -66,7 +76,9 @@ describe('finding a family', () => {
     expect(familyName(source, 'IPE')).toBe('IPE');
     expect(familyStandard(source, 'L')).toBe('IRAM-IAS U 500-558 / EN 10056-1');
     expect(familyRegions(source, 'L')).toEqual(['AR', 'EU']);
-    expect(codesOffering(source, 'IPE').map((c) => c.id)).toEqual(['eurocode-3']);
+    expect(codesOffering(source, 'IPE').map((c) => c.id)).toEqual(['cirsoc-301', 'eurocode-3']);
+    expect(familyStandard(source, 'IPE')).toBe('EN 10365 / IRAM-IAS U 500-215-5');
+    expect(familyRegions(source, 'IPN')).toEqual(['AR', 'EU']);
   });
 
   it('groups families by the shape of section, I-beams first', () => {
