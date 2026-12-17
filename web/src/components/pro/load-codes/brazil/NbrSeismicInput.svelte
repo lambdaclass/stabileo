@@ -1,7 +1,7 @@
 <script lang="ts">
   import { t, tp } from '../../../../lib/i18n';
   import type { CodeInputProps } from '../registry';
-  import Hint from '../../Hint.svelte';
+  import InfoTip from '../../../InfoTip.svelte';
   import { SEISMIC_DEFAULTS, type NbrSeismicInput, type PeriodStructure, type SiteClass, type UseCategory } from '../../../../lib/codes/brazil/inputs';
   import { IMPORTANCE, PERIOD, SYSTEMS, nbrSpectrum, zoneOf } from '../../../../lib/codes/brazil/nbr-spectrum';
 
@@ -49,7 +49,7 @@
 
 {#if zone === null || zone >= 2}
 <div class="al-sub">
-  <span class="al-sub-title">{t('loads.nbr.seismic.systemTitle')}</span>
+  <span class="al-sub-title">{t('loads.nbr.seismic.systemTitle')}<InfoTip text={t('loads.nbr.seismic.hint')} /></span>
   <div class="al-grid">
     <label class="al-field al-field-wide"><span class="al-label">{t('loads.nbr.seismic.systemLabel')}</span>
       <select value={v.system ?? SEISMIC_DEFAULTS.system} onchange={(e) => set({ system: e.currentTarget.value })} data-testid="nbr-system">
@@ -67,7 +67,6 @@
     <label class="al-field"><span class="al-label">{t('loads.nbr.seismic.tp')}</span>
       <input type="number" min="0" step="0.01" value={v.tp ?? ''} oninput={(e) => set({ tp: num(e) })} data-testid="nbr-tp" /></label>
   </div>
-  <Hint text={t('loads.nbr.seismic.hint')} />
 </div>
 {/if}
 <div class="al-sub">
