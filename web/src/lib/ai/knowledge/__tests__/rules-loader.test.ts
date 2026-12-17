@@ -27,16 +27,16 @@ describe('the rules file', () => {
   });
 
   it("reads a coefficient, a code's override of it, and a code's own factors with where they are written", () => {
-    expect(param(RULES.trussFlatDepth, 'depthDivisor')).toBe(15);
-    expect(paramText(RULES.trussChordArea, 'chordFamily')).toBe('CFSHS');
-    expect(paramList(RULES.frameSpacing, 'altBayOffsetsM')).toEqual([-1, 0, 1.5]);
+    expect(param(RULES.trussFlatDepth, 'depthDivisor', 'cirsoc-301-2018')).toBe(15);
+    expect(paramText(RULES.trussChordArea, 'chordFamily', 'cirsoc-301-2018')).toBe('CFSHS');
+    expect(paramList(RULES.frameSpacing, 'altBayOffsetsM', 'cirsoc-301-2018')).toEqual([-1, 0, 1.5]);
     expect(codeParam('cirsoc-101-2025', 'ulsDead')).toBe(1.2);
     expect(codeParam('cirsoc-101-2025', 'ulsLive')).toBe(1.6);
     expect(RULE_CODES['cirsoc-301-2018']!.ref).toMatch(/D\.2/);
     const r = { ...RULES.trussFlatDepth, byCode: { ...RULES.trussFlatDepth.byCode, 'en-1993-1-1': { status: 'experimental' as const, params: { depthDivisor: 11 } } } };
     expect(param(r, 'depthDivisor', 'en-1993-1-1')).toBe(11);
     expect(param(r, 'depthDivisor', 'cirsoc-301-2018')).toBe(15);
-    expect(() => param(RULES.trussFlatDepth, 'nope')).toThrow(/no number nope/);
+    expect(() => param(RULES.trussFlatDepth, 'nope', 'cirsoc-301-2018')).toThrow(/no number nope/);
   });
 
   it('refuses a file that does not keep to the schema, whole', () => {

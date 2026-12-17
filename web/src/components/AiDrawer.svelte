@@ -40,6 +40,7 @@
   import SeniorReviewCard from './ai/SeniorReviewCard.svelte';
   import { reviewFindings, seniorReview, withSteelSheet, type SeniorReview } from '../lib/review/senior-review';
   import { steelSheets } from '../lib/store/steel-sheets.svelte';
+  import { steelBasis } from '../lib/ai/knowledge/project-basis';
   import { solveProgress } from '../lib/store/solve-progress.svelte';
   import CompareCard from './ai/CompareCard.svelte';
   import { selectionContext } from '../lib/ai/selection-context';
@@ -536,9 +537,16 @@
       if (__PUBLIC_FEATURES__.aiKnowledge && resp.brief) {
         if (correcting) replacePending(correcting);
         const brief = $state.snapshot(resp.brief) as KnowledgeBrief;
+        // The options are sized under the project's codes and steel; under codes the rules do not cover, none are offered and the panel says why.
+        const basis = steelBasis();
+        if (!basis.ok) {
+          chat.messages.push({ role: 'system', tone: 'warning', text: tp(basis.refusal.key, basis.refusal.params as never) });
+          scrollChatToBottom();
+          return;
+        }
         chat.messages.push({
           role: 'ai', text: resp.message || t('knowledge.intro'), request, turn: chat.history.length - 1,
-          knowledge: { brief, knowledge: knowledgeFor(brief), chosen: null },
+          knowledge: { brief, knowledge: knowledgeFor(brief, basis.value), chosen: null },
           rawAiResponse: resp.rawAiResponse,
           meta: { modelUsed: resp.meta.modelUsed, latencyMs: resp.meta.latencyMs, tokens: resp.meta.inputTokens + resp.meta.outputTokens },
         });

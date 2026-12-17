@@ -2405,7 +2405,12 @@
       ]
      }
     ],
-    "warnings": []
+    "warnings": [],
+    "basis": {
+     "loadCode": "cirsoc-101-2025",
+     "steelCode": "cirsoc-301-2018",
+     "concreteCode": "cirsoc-201-2025"
+    }
    },
    "optimized": [
     {
@@ -3160,7 +3165,12 @@
       ]
      }
     ],
-    "warnings": []
+    "warnings": [],
+    "basis": {
+     "loadCode": "cirsoc-101-2025",
+     "steelCode": "cirsoc-301-2018",
+     "concreteCode": "cirsoc-201-2025"
+    }
    },
    "optimized": [
     {
@@ -3718,7 +3728,12 @@
       ]
      }
     ],
-    "warnings": []
+    "warnings": [],
+    "basis": {
+     "loadCode": "cirsoc-101-2025",
+     "steelCode": "cirsoc-301-2018",
+     "concreteCode": "cirsoc-201-2025"
+    }
    },
    "optimized": [
     {
@@ -4511,7 +4526,12 @@
       }
      }
     ],
-    "warnings": []
+    "warnings": [],
+    "basis": {
+     "loadCode": "cirsoc-101-2025",
+     "steelCode": "cirsoc-301-2018",
+     "concreteCode": "cirsoc-201-2025"
+    }
    },
    "optimized": [
     {
@@ -5273,7 +5293,12 @@
       ]
      }
     ],
-    "warnings": []
+    "warnings": [],
+    "basis": {
+     "loadCode": "cirsoc-101-2025",
+     "steelCode": "cirsoc-301-2018",
+     "concreteCode": "cirsoc-201-2025"
+    }
    },
    "optimized": [
     {
@@ -6084,7 +6109,12 @@
       ]
      }
     ],
-    "warnings": []
+    "warnings": [],
+    "basis": {
+     "loadCode": "cirsoc-101-2025",
+     "steelCode": "cirsoc-301-2018",
+     "concreteCode": "cirsoc-201-2025"
+    }
    },
    "optimized": [
     {
@@ -6969,7 +6999,12 @@
     ],
     "warnings": [
      "steel.shed.joints"
-    ]
+    ],
+    "basis": {
+     "loadCode": "cirsoc-101-2025",
+     "steelCode": "cirsoc-301-2018",
+     "concreteCode": "cirsoc-201-2025"
+    }
    },
    "optimized": [
     {
@@ -7631,7 +7666,12 @@
       ]
      }
     ],
-    "warnings": []
+    "warnings": [],
+    "basis": {
+     "loadCode": "cirsoc-101-2025",
+     "steelCode": "cirsoc-301-2018",
+     "concreteCode": "cirsoc-201-2025"
+    }
    },
    "optimized": [
     {
@@ -8097,7 +8137,12 @@
       ]
      }
     ],
-    "warnings": []
+    "warnings": [],
+    "basis": {
+     "loadCode": "cirsoc-101-2025",
+     "steelCode": "cirsoc-301-2018",
+     "concreteCode": "cirsoc-201-2025"
+    }
    },
    "optimized": [
     {

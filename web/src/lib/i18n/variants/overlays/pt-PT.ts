@@ -308,6 +308,7 @@ const overlay: Record<string, string> = {
   "joint.typ.check.base.breakout": "Arrancamento do betão",
   "joint.typ.check.bearing": "Pressão de contacto no furo",
   "joist.blockKind.concrete": "de betão",
+  "knowledge.basis.noConcreteCode": "As regras de betão da biblioteca não cobrem a norma de betão deste projeto ({code}): o edifício mantém as dimensões dadas e não é revisado com outra norma no lugar.",
   "knowledge.review.needsJoints": "Edifício de {length} m de comprimento: em betão moldado in loco as juntas de dilatação vão a cada 25 a {limit} m (experimental).",
   "knowledge.review.spanLong": "Vão de {span} m entre eixos: passa dos 6 a 10 m usuais entre pilares de betão; considere laje lisa ou protendida, ou vigas faixa (experimental).",
   "knowledge.review.wallsSeismic": "Zona sísmica sem paredes de betão na direção {dir}: os livros pedem paredes contínuas da fundação à cobertura nas duas direções; senão, pórticos projetados como dúcteis (experimental).",

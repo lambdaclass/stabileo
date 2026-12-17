@@ -2,7 +2,7 @@ import { axisLabelX, axisLabelY, type BuildingSpec } from '../../pro/ai-building
 import type { PlanBuildingSpec } from '../../pro/ai-building/plan-spec';
 import { isSeismic } from './building-sizes';
 import { panelsFromBoxes, planSlabPanels } from './plan-sizes';
-import { slabPanelThickness, type SlabPanel } from './rc-sizing';
+import { DEFAULT_CODE, slabPanelThickness, type SlabPanel } from './rc-sizing';
 import type { KnowledgeCode } from './rules';
 import { RULES, param } from './rules';
 
@@ -45,7 +45,7 @@ const sub = (p: XY, q: XY): XY => [p[0] - q[0], p[1] - q[1]];
 const dot = (p: XY, q: XY) => p[0] * q[0] + p[1] * q[1];
 const len = (p: XY) => Math.hypot(p[0], p[1]);
 
-function fromGrid(s: BuildingSpec): Frame {
+function fromGrid(s: BuildingSpec, code: KnowledgeCode = DEFAULT_CODE): Frame {
   const P = (c: readonly [number, number]): XY => [s.axesX[c[0]]!, s.axesY[c[1]]!];
   const cols: Col[] = [], beams: Beam[] = [], walls: Wall[] = [], slabs: Slab[] = [];
   s.levels.forEach((l, k) => {
@@ -58,7 +58,7 @@ function fromGrid(s: BuildingSpec): Frame {
       return [x0, x1, y0, y1].every(Number.isFinite) ? { x0, x1, y0, y1 } : null;
     });
     const supports = [...l.beams, ...l.walls].map((r) => [P(r.from), P(r.to)] as const);
-    for (const p of panelsFromBoxes(boxes, supports)) if (p) slabs.push({ panel: p.panel, t: s.slabThickness });
+    for (const p of panelsFromBoxes(boxes, supports, false, code)) if (p) slabs.push({ panel: p.panel, t: s.slabThickness });
   });
   const name = (axes: readonly number[], label: (i: number) => string, at: number) => {
     const i = axes.findIndex((v) => Math.abs(v - at) < 1e-6);
@@ -70,7 +70,7 @@ function fromGrid(s: BuildingSpec): Frame {
   };
 }
 
-export function fromPlan(s: PlanBuildingSpec): Frame {
+export function fromPlan(s: PlanBuildingSpec, code: KnowledgeCode = DEFAULT_CODE): Frame {
   const idx = new Map(s.levels.map((l, k) => [l.name, k]));
   const cols: Col[] = [], walls: Wall[] = [], slabs: Slab[] = [];
   for (const c of s.columns) {
@@ -86,7 +86,7 @@ export function fromPlan(s: PlanBuildingSpec): Frame {
   const partitions = s.walls.some((w) => w.type !== 'concrete');
   // The same panels the predimensioning reads: how each rests and what it is continuous with.
   for (const level of new Set(s.slabs.map((x) => x.level))) {
-    for (const p of planSlabPanels(s, level)) if (p) slabs.push({ panel: p.panel, t: s.slabs[p.slab]!.thickness });
+    for (const p of planSlabPanels(s, level, code)) if (p) slabs.push({ panel: p.panel, t: s.slabs[p.slab]!.thickness });
   }
   return { levels: s.levels, cols, beams, walls, slabs, partitions, lineName: (dir, at) => `${dir === 'x' ? 'y' : 'x'} = ${r2(at)} m` };
 }
@@ -226,6 +226,7 @@ function overlapping(a: Wall, b: Wall): boolean {
 }
 
 function review(f: Frame, opts: DesignOptions): DesignFinding[] {
+  const code = opts.code ?? DEFAULT_CODE;
   const out: DesignFinding[] = [];
   const storeys = f.levels.slice(1).map((l, k) => ({ name: l.name, h: l.z - f.levels[k]!.z }));
   const deepest = new Map<number, number>();
@@ -234,16 +235,16 @@ function review(f: Frame, opts: DesignOptions): DesignFinding[] {
   let slender: { level: string; ratio: number; side: number } | undefined;
   const small = { at: new Set<string>(), side: Infinity, need: 0 };
   const sim = RULES.rcColumnSimplified;
-  const floor = param(sim, opts.seismic ? 'seismicMinSideM' : 'minSideM');
+  const floor = param(sim, opts.seismic ? 'seismicMinSideM' : 'minSideM', code);
   storeys.forEach((st, k) => {
     const same = f.cols.filter((c) => c.storey === k + 1);
     const clear = Math.max(0, st.h - (deepest.get(k + 1) ?? 0));
     for (const c of same) {
       const side = Math.min(c.b, c.h);
       const ratio = st.h / side;
-      if (ratio >= param(RULES.rcColumnSlenderness, 'maxRatio') && (!slender || ratio > slender.ratio)) slender = { level: st.name, ratio, side };
+      if (ratio >= param(RULES.rcColumnSlenderness, 'maxRatio', code) && (!slender || ratio > slender.ratio)) slender = { level: st.name, ratio, side };
       const pos = position(c, same);
-      const need = Math.max(floor, clear / param(sim, `${pos}Divisor`));
+      const need = Math.max(floor, clear / param(sim, `${pos}Divisor`, code));
       if (side < need - 1e-9) { small.at.add(`${r2(c.at[0])},${r2(c.at[1])}`); small.side = Math.min(small.side, side); small.need = Math.max(small.need, need); }
     }
   });
@@ -263,7 +264,7 @@ function review(f: Frame, opts: DesignOptions): DesignFinding[] {
     for (const w of f.walls) {
       if (w.storey !== k + 1 || w.t <= 0) continue;
       const ratio = clear / w.t;
-      if (ratio > param(RULES.rcWallSlender, 'maxClearOverThickness') + 1e-9 && (!slenderWall || ratio > slenderWall.ratio)) slenderWall = { ratio, t: w.t, level: st.name };
+      if (ratio > param(RULES.rcWallSlender, 'maxClearOverThickness', code) + 1e-9 && (!slenderWall || ratio > slenderWall.ratio)) slenderWall = { ratio, t: w.t, level: st.name };
     }
   });
   if (slenderWall) out.push({ kind: 'wallSlender', rule: RULES.rcWallSlender.id, params: { t: r2(slenderWall.t), ratio: Math.round(slenderWall.ratio), level: slenderWall.level } });
@@ -273,23 +274,23 @@ function review(f: Frame, opts: DesignOptions): DesignFinding[] {
   let longest = 0;
   for (const line of beamLines(f.beams)) for (const s of lineSpans(line, f.cols, f.walls)) {
     longest = Math.max(longest, s.span);
-    const need = s.span / param(RULES.rcBeamMinimum, s.ends === 'cantilever' ? 'cantileverDivisor' : s.ends === 2 ? 'bothEndsDivisor' : s.ends === 1 ? 'oneEndDivisor' : 'freeDivisor');
+    const need = s.span / param(RULES.rcBeamMinimum, s.ends === 'cantilever' ? 'cantileverDivisor' : s.ends === 2 ? 'bothEndsDivisor' : s.ends === 1 ? 'oneEndDivisor' : 'freeDivisor', code);
     if (s.d < need - 1e-9 && (!shallow || need / s.d > shallow.need / shallow.h)) shallow = { h: s.d, span: s.span, need };
     if (opts.seismic && s.w > 0) {
       const ratio = s.span / s.w, index = (s.span * s.d) / (s.w * s.w);
-      if ((ratio > param(RULES.rcBeamSeismic, 'maxSpanOverWidth') + 1e-9 || index > param(RULES.rcBeamSeismic, 'maxSpanDepthOverWidthSquared') + 1e-9) && (!lanky || index > lanky.index)) lanky = { span: s.span, b: s.w, h: s.d, ratio, index };
+      if ((ratio > param(RULES.rcBeamSeismic, 'maxSpanOverWidth', code) + 1e-9 || index > param(RULES.rcBeamSeismic, 'maxSpanDepthOverWidthSquared', code) + 1e-9) && (!lanky || index > lanky.index)) lanky = { span: s.span, b: s.w, h: s.d, ratio, index };
     }
   }
   if (lanky) out.push({ kind: 'beamSeismic', rule: RULES.rcBeamSeismic.id, params: { b: r2(lanky.b), h: r2(lanky.h), span: r2(lanky.span), ratio: Math.round(lanky.ratio), index: Math.round(lanky.index) } });
   if (shallow) out.push({ kind: 'beamShallow', rule: RULES.rcBeamMinimum.id, params: { h: r2(shallow.h), span: r2(shallow.span), need: ceil5(shallow.need) } });
-  const minB = param(RULES.rcBeamMinimum, opts.seismic ? 'seismicMinWidthM' : 'minWidthM');
+  const minB = param(RULES.rcBeamMinimum, opts.seismic ? 'seismicMinWidthM' : 'minWidthM', code);
   const narrow = Math.min(Infinity, ...f.beams.filter((b) => !b.flat).map((b) => b.w));
   if (narrow < minB - 1e-9) out.push({ kind: 'beamNarrow', rule: RULES.rcBeamMinimum.id, params: { b: r2(narrow), need: minB } });
 
   let thin: { t: number; a: number; b: number; need: number; partitions: boolean } | undefined;
   let unresolved = 0;
   for (const s of f.slabs) {
-    const size = slabPanelThickness({ ...s.panel, partitions: f.partitions }, { ...(opts.code ? { code: opts.code } : {}) });
+    const size = slabPanelThickness({ ...s.panel, partitions: f.partitions }, { code });
     if (size.thicknessM === null) { unresolved++; continue; }
     const need = size.thicknessM;
     if (s.t < need - 1e-9 && (!thin || need - s.t > thin.need - thin.t)) thin = { t: s.t, a: r2(Math.min(s.panel.xM, s.panel.yM)), b: r2(Math.max(s.panel.xM, s.panel.yM)), need, partitions: f.partitions && size.oneWay };
@@ -297,7 +298,7 @@ function review(f: Frame, opts: DesignOptions): DesignFinding[] {
   if (thin) out.push({ kind: 'slabThin', rule: thin.partitions ? RULES.rcSlabPartitions.id : RULES.rcSlabThickness.id, params: { t: r2(thin.t), a: thin.a, b: thin.b, need: r2(thin.need) } });
   if (unresolved) out.push({ kind: 'slabSupport', rule: RULES.rcSlabThickness.id, params: { n: unresolved } });
 
-  if (longest > param(RULES.rcGridSpacing, 'maxSpanM') + 1e-9) out.push({ kind: 'spanLong', rule: RULES.rcGridSpacing.id, params: { span: r2(longest) } });
+  if (longest > param(RULES.rcGridSpacing, 'maxSpanM', code) + 1e-9) out.push({ kind: 'spanLong', rule: RULES.rcGridSpacing.id, params: { span: r2(longest) } });
 
   for (const dir of ['x', 'y'] as const) {
     const at = f.walls.filter((w) => direction(w.a, w.b) === dir).map((w) => (dir === 'x' ? w.a[1] : w.a[0]));
@@ -340,9 +341,10 @@ function review(f: Frame, opts: DesignOptions): DesignFinding[] {
  * before anything is solved; every rule is experimental.
  */
 export function reviewBuilding(s: BuildingSpec | PlanBuildingSpec, opts: DesignOptions = {}): DesignFinding[] {
-  const frame = 'kind' in s ? fromPlan(s) : fromGrid(s);
-  const out = review(frame, { ...opts, seismic: opts.seismic ?? isSeismic(s.seismicZone) });
-  return 'kind' in s ? [...out, ...asBuilt(s, frame)] : out;
+  const code = opts.code ?? DEFAULT_CODE;
+  const frame = 'kind' in s ? fromPlan(s, code) : fromGrid(s, code);
+  const out = review(frame, { ...opts, code, seismic: opts.seismic ?? isSeismic(s.seismicZone, code) });
+  return 'kind' in s ? [...out, ...asBuilt(s, frame, code)] : out;
 }
 
 /**
@@ -350,7 +352,7 @@ export function reviewBuilding(s: BuildingSpec | PlanBuildingSpec, opts: DesignO
  * too little, continuous slab panels too far apart in thickness to stay continuous, solid panels
  * larger than a solid slab spans well.
  */
-function asBuilt(s: PlanBuildingSpec, f: Frame): DesignFinding[] {
+function asBuilt(s: PlanBuildingSpec, f: Frame, code: KnowledgeCode): DesignFinding[] {
   const out: DesignFinding[] = [];
   const L = RULES.rcBeamLine;
   let breaks: { n: number; small: number; level: string } | undefined;
@@ -360,10 +362,10 @@ function asBuilt(s: PlanBuildingSpec, f: Frame): DesignFinding[] {
     if ((small > 0 || n > 2 * param(L, 'maxLoweredRuns')) && (!breaks || n > breaks.n)) breaks = { n, small, level: f.levels[line.level]?.name ?? '' };
   }
   if (breaks) out.push({ kind: 'beamBreaks', rule: L.id, params: { n: breaks.n, level: breaks.level, step: param(L, 'minSavingM') } });
-  const step = param(RULES.rcSlabContinuity, 'maxStepM'), wide = param(RULES.rcSlabPanelSize, 'maxShortM');
+  const step = param(RULES.rcSlabContinuity, 'maxStepM', code), wide = param(RULES.rcSlabPanelSize, 'maxShortM');
   let stepped: { a: number; b: number; level: string } | undefined, large: { a: number; b: number } | undefined;
   for (const level of new Set(s.slabs.map((x) => x.level))) {
-    const panels = planSlabPanels(s, level);
+    const panels = planSlabPanels(s, level, code);
     panels.forEach((p, a) => {
       if (!p) return;
       const short = Math.min(p.panel.xM, p.panel.yM), long = Math.max(p.panel.xM, p.panel.yM);

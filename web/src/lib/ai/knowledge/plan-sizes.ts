@@ -11,7 +11,7 @@ import type { Pt } from '../../plan-reading/types';
 import { isSeismic } from './building-sizes';
 import { beamLines, fromPlan, lineSpans, spanRuns, type Beam } from './design-review';
 import { rcColumn } from './predimension';
-import { beamLineSizes, harmonizeSlabs, PANEL_SIDES, slabPanelThickness, type PanelSide, type RcOptions, type SlabPanel } from './rc-sizing';
+import { beamLineSizes, DEFAULT_CODE, harmonizeSlabs, PANEL_SIDES, slabPanelThickness, type PanelSide, type RcOptions, type SlabPanel } from './rc-sizing';
 import { param, RULES, type KnowledgeCode } from './rules';
 
 /** `unsized`: the solid slabs whose supports do not say how they carry, left at their thickness. */
@@ -58,8 +58,8 @@ export interface PlanPanel { slab: number; box: Box; panel: SlabPanel; continuou
  * other when they lie against each other over a supported stretch of at least that share of the
  * shorter of their two sides: the same answer whichever is read first.
  */
-export function panelsFromBoxes(boxes: ReadonlyArray<Box | null>, supports: readonly Segment[], partitions = false): Array<{ panel: SlabPanel; continuousWith: number[] } | null> {
-  const share = param(RULES.rcSlabContinuity, 'minSharedEdge');
+export function panelsFromBoxes(boxes: ReadonlyArray<Box | null>, supports: readonly Segment[], partitions = false, code: KnowledgeCode = DEFAULT_CODE): Array<{ panel: SlabPanel; continuousWith: number[] } | null> {
+  const share = param(RULES.rcSlabContinuity, 'minSharedEdge', code);
   return boxes.map((box, a) => {
     if (!box) return null;
     const rests = (side: PanelSide) => { const l = sideLine(box, side); return coveredStretch(l.vertical, l.at, l.lo, l.hi, supports) >= 0.5 - 1e-9; };
@@ -88,7 +88,7 @@ export function panelsFromBoxes(boxes: ReadonlyArray<Box | null>, supports: read
  * (or its outline), how it rests on them and the neighbours it is continuous with. Null for a slab
  * no face holds.
  */
-export function planSlabPanels(s: PlanBuildingSpec, level: string): Array<PlanPanel | null> {
+export function planSlabPanels(s: PlanBuildingSpec, level: string, code: KnowledgeCode = DEFAULT_CODE): Array<PlanPanel | null> {
   const idx = new Map(s.levels.map((l, k) => [l.name, k]));
   const k = idx.get(level) ?? 0;
   const ids = s.slabs.flatMap((sl, i) => (sl.level === level && sl.type === 'solid' ? [i] : []));
@@ -104,15 +104,16 @@ export function planSlabPanels(s: PlanBuildingSpec, level: string): Array<PlanPa
   });
   const boxes = outlines.map((ol) => (ol && polyArea(ol) >= 0.5 ? boxOf(ol) : null));
   const partitions = s.walls.some((w) => w.type !== 'concrete');
-  return panelsFromBoxes(boxes, supports, partitions).map((p, a) => (p ? { slab: ids[a]!, box: boxes[a]!, ...p } : null));
+  return panelsFromBoxes(boxes, supports, partitions, code).map((p, a) => (p ? { slab: ids[a]!, box: boxes[a]!, ...p } : null));
 }
 
 /** The predimensioned building: the same members, every size from the rules. */
 export function predimensionPlanBuilding(s: PlanBuildingSpec, o: { code?: KnowledgeCode } = {}): PlanSizing {
-  const seismic = isSeismic(s.seismicZone);
+  const code = o.code ?? DEFAULT_CODE;
+  const seismic = isSeismic(s.seismicZone, code);
   const partitions = s.walls.some((w) => w.type !== 'concrete');
-  const rc: RcOptions = { seismic, partitions, ...(o.code ? { code: o.code } : {}) };
-  const frame = fromPlan(s);
+  const rc: RcOptions = { seismic, partitions, code };
+  const frame = fromPlan(s, code);
   const idx = new Map(s.levels.map((l, k) => [l.name, k]));
   const used = new Set<string>();
 
@@ -140,19 +141,19 @@ export function predimensionPlanBuilding(s: PlanBuildingSpec, o: { code?: Knowle
   const slabs = s.slabs.map((sl) => ({ ...sl }));
   const unsized: PlanSizing['unsized'] = [];
   for (const level of new Set(slabs.map((x) => x.level))) {
-    const panels = planSlabPanels({ ...s, beams, slabs }, level);
+    const panels = planSlabPanels({ ...s, beams, slabs }, level, code);
     const sizes = panels.map((p) => (p ? slabPanelThickness(p.panel, rc) : null));
     sizes.forEach((z, a) => { if (z && z.thicknessM === null) unsized.push({ slab: panels[a]!.slab, reason: z.bearing.kind }); });
     // A panel left unsized keeps its thickness, and neither takes part in nor moves the continuity.
     const sized = (a: number) => sizes[a]?.thicknessM != null;
     const known = sizes.map((z, a) => (z?.thicknessM ?? (panels[a] ? s.slabs[panels[a]!.slab]!.thickness : 0)));
-    const even = harmonizeSlabs(known, panels.flatMap((p, a) => (p && sized(a) ? p.continuousWith.filter((b) => b > a && sized(b)).map((b) => [a, b] as [number, number]) : [])));
+    const even = harmonizeSlabs(known, panels.flatMap((p, a) => (p && sized(a) ? p.continuousWith.filter((b) => b > a && sized(b)).map((b) => [a, b] as [number, number]) : [])), code);
     panels.forEach((p, a) => { if (p && sized(a)) slabs[p.slab]!.thickness = even[a]!; });
     if (sizes.some((z) => z?.thicknessM != null)) used.add(RULES.rcSlabThickness.id).add(RULES.rcSlabContinuity.id);
     if (partitions && sizes.some((z) => z?.oneWay)) used.add(RULES.rcSlabPartitions.id);
   }
 
-  const floorLoad = s.liveLoad >= param(RULES.rcColumnArea, 'officeLiveFromKnM2') ? param(RULES.rcColumnArea, 'floorLoadKnM2') : param(RULES.rcColumnArea, 'housingFloorLoadKnM2');
+  const floorLoad = s.liveLoad >= param(RULES.rcColumnArea, 'officeLiveFromKnM2', code) ? param(RULES.rcColumnArea, 'floorLoadKnM2', code) : param(RULES.rcColumnArea, 'housingFloorLoadKnM2', code);
   const storeyH = (k: number) => (s.levels[k]?.z ?? 0) - (s.levels[k - 1]?.z ?? 0);
   const columns = s.columns.map((c): PlanColumn => {
     const lo = (idx.get(c.from) ?? 0) + 1;
@@ -166,9 +167,9 @@ export function predimensionPlanBuilding(s: PlanBuildingSpec, o: { code?: Knowle
     const position = missX && missY ? 'corner' : missX || missY ? 'edge' : 'interior';
     const storeys = Math.max(1, s.levels.length - lo);
     const clear = Math.max(0, storeyH(lo) - Math.max(0, ...beams.filter((b) => idx.get(b.level) === lo).map((b) => b.h)));
-    const ownWeight = (side: number) => side * side * param(RULES.rcColumnArea, 'concreteUnitWeightKnM3') * Math.max(...s.levels.slice(1).map((_, k) => storeyH(k + 1)));
-    let side = rcColumn(Math.max(wx * wy, 1), storeys, { corner: position === 'corner', position, clearHeightM: clear, seismic, floorLoadKnM2: floorLoad }).value;
-    for (let pass = 0; pass < 2; pass++) side = rcColumn(Math.max(wx * wy, 1), storeys, { corner: position === 'corner', position, clearHeightM: clear, seismic, floorLoadKnM2: floorLoad, extraKn: ownWeight(side) * storeys }).value;
+    const ownWeight = (side: number) => side * side * param(RULES.rcColumnArea, 'concreteUnitWeightKnM3', code) * Math.max(...s.levels.slice(1).map((_, k) => storeyH(k + 1)));
+    let side = rcColumn(Math.max(wx * wy, 1), storeys, { corner: position === 'corner', position, clearHeightM: clear, seismic, floorLoadKnM2: floorLoad, code }).value;
+    for (let pass = 0; pass < 2; pass++) side = rcColumn(Math.max(wx * wy, 1), storeys, { corner: position === 'corner', position, clearHeightM: clear, seismic, floorLoadKnM2: floorLoad, extraKn: ownWeight(side) * storeys, code }).value;
     return { ...c, b: side, h: side, angle: c.angle };
   });
   used.add(RULES.rcColumnArea.id).add(RULES.rcColumnSimplified.id);

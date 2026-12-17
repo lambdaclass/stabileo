@@ -154,26 +154,53 @@ const loaded = loadRules(rulesData);
 
 export const RULES: Readonly<Record<RuleKey, Rule>> = loaded.rules;
 export const RULE_CODES: Readonly<Record<string, CodeEntry>> = loaded.codes;
+export const RULES_BY_ID: Readonly<Record<string, Rule>> = Object.fromEntries(Object.values(loaded.rules).map((r) => [r.id, r]));
 
 /** Whether every value given lies in the rule's range. */
 export function applies(rule: Rule, at: Readonly<Record<string, number>>): boolean {
   return Object.entries(rule.range).every(([k, [lo, hi]]) => at[k] === undefined || (at[k]! >= lo && at[k]! <= hi));
 }
 
-/** A rule's coefficient, as the code `code` sets it where it sets it, else the rule's own. */
+/** A rule asked for under a code it does not cover, or under which it failed, or with no code when it is a code's. */
+export class RuleCodeError extends Error {
+  constructor(readonly rule: Rule, readonly code: KnowledgeCode | undefined) {
+    super(code ? `knowledge rules: ${rule.id} does not apply under ${code}` : `knowledge rules: ${rule.id} is a code's rule and needs the code`);
+    this.name = 'RuleCodeError';
+  }
+}
+
+/** A rule's status under a code: its own entry for it, else its entry for any code, else none (it does not apply). */
+export function ruleStatusUnder(rule: Rule, code: KnowledgeCode | undefined): CodeStatus | null {
+  return (code && rule.byCode[code]) || rule.byCode.any || null;
+}
+
+/** Whether the rule may be applied under `code`: it covers it, or any code, and has not failed there. */
+export function ruleAppliesUnder(rule: Rule, code: KnowledgeCode | undefined): boolean {
+  const st = ruleStatusUnder(rule, code);
+  return !!st && st.status !== 'failed' && st.status !== 'notApplicable';
+}
+
+/**
+ * A rule's coefficient, as the code `code` sets it where it sets it, else the rule's own. A rule
+ * that is a code's (no entry for any code) refuses a code it does not cover, one under which it
+ * failed, or no code at all: it is never applied under another code in silence.
+ */
 export function param(rule: Rule, name: string, code?: KnowledgeCode): number {
+  if (!ruleAppliesUnder(rule, code)) throw new RuleCodeError(rule, code);
   const v = (code && rule.byCode[code]?.params?.[name]) ?? rule.params[name];
   if (typeof v !== 'number') throw new Error(`knowledge rules: ${rule.id} has no number ${name}`);
   return v;
 }
 
-export function paramText(rule: Rule, name: string): string {
+export function paramText(rule: Rule, name: string, code?: KnowledgeCode): string {
+  if (!ruleAppliesUnder(rule, code)) throw new RuleCodeError(rule, code);
   const v = rule.params[name];
   if (typeof v !== 'string') throw new Error(`knowledge rules: ${rule.id} has no text ${name}`);
   return v;
 }
 
-export function paramList(rule: Rule, name: string): readonly number[] {
+export function paramList(rule: Rule, name: string, code?: KnowledgeCode): readonly number[] {
+  if (!ruleAppliesUnder(rule, code)) throw new RuleCodeError(rule, code);
   const v = rule.params[name];
   if (!Array.isArray(v)) throw new Error(`knowledge rules: ${rule.id} has no list ${name}`);
   return v;

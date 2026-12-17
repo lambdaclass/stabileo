@@ -34,6 +34,8 @@ import { parseSystemSpec, type SystemSpec } from '../knowledge/system-spec';
 import { systemSpecSummary } from '../knowledge/system-summary';
 import { predimensionBuilding } from '../knowledge/building-sizes';
 import { predimensionPlanBuilding } from '../knowledge/plan-sizes';
+import { concreteCode } from '../knowledge/project-basis';
+import { RULES_BY_ID, ruleStatusUnder, type KnowledgeCode } from '../knowledge/rules';
 
 export type ToolOutcome =
   | { kind: 'snapshot'; snapshot: Record<string, unknown>; message: string; changeSummary?: string }
@@ -443,26 +445,42 @@ export function outcomeFromToolCall(name: string, input: unknown, currentSnapsho
     if (!pro) throw new AiActionError(t('ai.bld.onlyPro'));
     const { predimension, ...asWritten } = isPlainObject(params) ? params : { predimension: undefined };
     const parsed = parsePlanBuildingSpec(__PUBLIC_FEATURES__.aiKnowledge && isPlainObject(params) ? asWritten : params);
-    const sizing = __PUBLIC_FEATURES__.aiKnowledge && predimension === true ? predimensionPlanBuilding(parsed) : null;
+    const asked = __PUBLIC_FEATURES__.aiKnowledge && predimension === true;
+    const code = asked ? concreteCode() : null;
+    const sizing = code?.ok ? predimensionPlanBuilding(parsed, { code: code.value }) : null;
     const spec = sizing?.spec ?? parsed;
     // A slab whose supports do not say how it carries keeps the thickness it was given, and the summary says so.
-    const summary = planBuildingSummary(spec) + (sizing?.unsized.length ? ` ${tp('ai.bld.slabsUnsized', { n: sizing.unsized.length })}` : '');
+    const summary = planBuildingSummary(spec)
+      + (code && !code.ok ? ` ${tp(code.refusal.key, code.refusal.params as never)}` : '')
+      + (sizing?.unsized.length ? ` ${tp('ai.bld.slabsUnsized', { n: sizing.unsized.length })}` : '')
+      + (sizing && code?.ok ? unverifiedNote(sizing.rules, code.value) : '');
     return { kind: 'building', spec, message: interpretation || summary, changeSummary: summary };
   }
   if (name === CREATE_BUILDING_TOOL) {
     if (!pro) throw new AiActionError(t('ai.bld.onlyPro'));
     const { predimension, ...sizedByRules } = isPlainObject(params) ? params : { predimension: undefined };
     const spec = parseBuildingSpec(__PUBLIC_FEATURES__.aiKnowledge && isPlainObject(params) ? sizedByRules : params);
+    let note = '';
     if (__PUBLIC_FEATURES__.aiKnowledge && predimension === true) {
-      const sized = predimensionBuilding(spec);
-      Object.assign(spec, { column: sized.column, beam: sized.beam, slabThickness: sized.slabThickness });
+      const code = concreteCode();
+      if (code.ok) {
+        const sized = predimensionBuilding(spec, code.value);
+        Object.assign(spec, { column: sized.column, beam: sized.beam, slabThickness: sized.slabThickness });
+        note = unverifiedNote(sized.rules, code.value);
+      } else note = ` ${tp(code.refusal.key, code.refusal.params as never)}`;
     }
-    const summary = buildingSummary(spec);
+    const summary = buildingSummary(spec) + note;
     return { kind: 'building', spec, message: interpretation || summary, changeSummary: summary };
   }
   const action = parseAction(name, params);
   if (!action) return null;
   return outcomeFromAction(action, interpretation, currentSnapshot, true);
+}
+
+/** What the summary says when rules were used under a code they cannot be checked against. */
+function unverifiedNote(ruleIds: readonly string[], code: KnowledgeCode): string {
+  const n = ruleIds.filter((id) => { const r = RULES_BY_ID[id]; return r && ruleStatusUnder(r, code)?.status === 'unverifiable'; }).length;
+  return n ? ` ${tp('knowledge.basis.unverifiable', { n, code })}` : '';
 }
 
 function stripFences(content: string): string {

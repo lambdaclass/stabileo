@@ -20,17 +20,18 @@ export function lightestProfile(family: ProfileFamily, ok: (p: SteelProfile) => 
 }
 
 /** The codes and material a predimension is made for: load factors from the load code, fy from the steel the project uses. */
-export interface DesignBasis { loadCode: KnowledgeCode; steelCode: KnowledgeCode; steelFyMPa?: number }
+/** The codes and material a predimension is made for: load factors from the load code, steel rules and resistance factors from the steel code, concrete rules from the concrete code, fy from the steel the project uses. */
+export interface DesignBasis { loadCode: KnowledgeCode; steelCode: KnowledgeCode; concreteCode?: KnowledgeCode; steelFyMPa?: number }
 
-export const DEFAULT_BASIS: DesignBasis = { loadCode: 'cirsoc-101-2025', steelCode: 'cirsoc-301-2018' };
+export const DEFAULT_BASIS: DesignBasis & { concreteCode: KnowledgeCode } = { loadCode: 'cirsoc-101-2025', steelCode: 'cirsoc-301-2018', concreteCode: 'cirsoc-201-2025' };
 
 const uls = (b: DesignBasis) => ({ dead: codeParam(b.loadCode, 'ulsDead'), live: codeParam(b.loadCode, 'ulsLive') });
 
 /** A tube whose walls do not buckle locally before yielding in compression: flat width over thickness up to 1.40√(E/fy) (AISC 360 Table B4.1a, case 6). */
-export function nonSlenderWalls(p: SteelProfile, fyMPa: number): boolean {
+export function nonSlenderWalls(p: SteelProfile, fyMPa: number, code: KnowledgeCode = DEFAULT_BASIS.steelCode): boolean {
   if (!p.t) return true;
   const ch = RULES.trussChordArea;
-  return (Math.max(p.h, p.b) - 3 * p.t) / p.t <= param(ch, 'wallSlendernessFactor') * Math.sqrt(param(ch, 'eMPa') / fyMPa) + 1e-9;
+  return (Math.max(p.h, p.b) - 3 * p.t) / p.t <= param(ch, 'wallSlendernessFactor', code) * Math.sqrt(param(ch, 'eMPa', code) / fyMPa) + 1e-9;
 }
 
 export interface RoofCase {
@@ -43,14 +44,14 @@ export interface RoofCase {
 }
 
 /** Depth of a parallel-chord truss and its panel count, by span. */
-export function trussDepth(spanM: number, maxDepthM?: number): Sized<{ depthM: number; panels: number }> {
+export function trussDepth(spanM: number, maxDepthM?: number, code: KnowledgeCode = DEFAULT_BASIS.steelCode): Sized<{ depthM: number; panels: number }> {
   const out = { rules: [] as string[], outside: [] as string[] };
   use(RULES.trussFlatDepth, { spanM }, out);
   use(RULES.trussPanel, { spanM }, out);
   const r = RULES.trussFlatDepth;
-  let depthM = Math.max(param(r, 'minDepthM'), round3(ceilTo(spanM / param(r, 'depthDivisor'), param(r, 'depthStepM'))));
+  let depthM = Math.max(param(r, 'minDepthM', code), round3(ceilTo(spanM / param(r, 'depthDivisor', code), param(r, 'depthStepM', code))));
   if (maxDepthM !== undefined && depthM > maxDepthM) { depthM = maxDepthM; use(RULES.trussTransportDepth, { spanM }, out); }
-  const panels = Math.max(param(RULES.trussPanel, 'minPanels'), 2 * Math.round(spanM / depthM / 2));
+  const panels = Math.max(param(RULES.trussPanel, 'minPanels', code), 2 * Math.round(spanM / depthM / 2));
   return { value: { depthM, panels }, ...out };
 }
 
@@ -59,67 +60,69 @@ export function roofProfiles(c: RoofCase, opts: { truss: 'flat' | 'pitched' | 'r
   const out = { rules: [] as string[], outside: [] as string[] };
   const basis = opts.basis ?? DEFAULT_BASIS;
   const ULS = uls(basis);
+  const code = basis.steelCode;
   const w = (ULS.dead * c.deadKnM2 + ULS.live * c.liveKnM2) * c.bayM;
   const M = (w * c.spanM * c.spanM) / 8;
   const profiles: Partial<Record<MemberRole, string>> = {};
   if (opts.truss === 'rolled') {
     use(RULES.portalRafterDepth, { spanM: c.spanM }, out);
     use(RULES.portalColumnInertia, { spanM: c.spanM }, out);
-    const hMin = (c.spanM / param(RULES.portalRafterDepth, 'depthDivisor')) * 1000;
-    const rafter = lightestProfile(paramText(RULES.portalRafterDepth, 'family') as ProfileFamily, (p) => p.h >= hMin);
+    const hMin = (c.spanM / param(RULES.portalRafterDepth, 'depthDivisor', code)) * 1000;
+    const rafter = lightestProfile(paramText(RULES.portalRafterDepth, 'family', code) as ProfileFamily, (p) => p.h >= hMin);
     profiles.rafter = rafter.name;
-    profiles.column = lightestProfile(paramText(RULES.portalColumnInertia, 'family') as ProfileFamily, (p) => p.iy >= param(RULES.portalColumnInertia, 'inertiaRatio') * rafter.iy).name;
+    profiles.column = lightestProfile(paramText(RULES.portalColumnInertia, 'family', code) as ProfileFamily, (p) => p.iy >= param(RULES.portalColumnInertia, 'inertiaRatio', code) * rafter.iy).name;
   } else {
     use(RULES.trussChordArea, { spanM: c.spanM }, out);
     const ch = RULES.trussChordArea;
-    const depth = opts.depthM ?? (opts.truss === 'flat' ? trussDepth(c.spanM).value.depthM : c.spanM / param(RULES.trussPitchedRise, 'riseDivisor'));
-    const N = M / Math.max(param(ch, 'minLeverM'), depth);
-    const fy = basis.steelFyMPa ?? param(ch, 'fyMPa');
+    const depth = opts.depthM ?? (opts.truss === 'flat' ? trussDepth(c.spanM, undefined, code).value.depthM : c.spanM / param(RULES.trussPitchedRise, 'riseDivisor', code));
+    const N = M / Math.max(param(ch, 'minLeverM', code), depth);
+    const fy = basis.steelFyMPa ?? param(ch, 'fyMPa', code);
     const areaCm2 = (N / (codeParam(basis.steelCode, 'phiTension') * fy * 1000)) * 1e4;
-    const family = paramText(ch, 'chordFamily') as ProfileFamily;
-    profiles.chord = lightestProfile(family, (p) => p.a >= areaCm2 && p.h >= param(ch, 'chordMinHmm') && nonSlenderWalls(p, fy)).name;
-    const web = lightestProfile(family, (p) => p.a >= areaCm2 * param(ch, 'webAreaRatio') && p.h >= param(ch, 'webMinHmm') && nonSlenderWalls(p, fy)).name;
+    const family = paramText(ch, 'chordFamily', code) as ProfileFamily;
+    profiles.chord = lightestProfile(family, (p) => p.a >= areaCm2 && p.h >= param(ch, 'chordMinHmm', code) && nonSlenderWalls(p, fy, code)).name;
+    const web = lightestProfile(family, (p) => p.a >= areaCm2 * param(ch, 'webAreaRatio', code) && p.h >= param(ch, 'webMinHmm', code) && nonSlenderWalls(p, fy, code)).name;
     profiles.diagonal = web;
     profiles.post = web;
   }
   use(RULES.purlinSpan, { bayM: c.bayM }, out);
   const pu = RULES.purlinSpan;
-  const purlinM = (((ULS.dead * c.deadKnM2 + ULS.live * c.liveKnM2) * param(pu, 'tributaryM')) * c.bayM * c.bayM) / 8;
-  const wxCm3 = (purlinM / (codeParam(basis.steelCode, 'phiFlexure') * (basis.steelFyMPa ?? param(pu, 'fyMPa')) * 1000)) * 1e6;
-  profiles.purlin = lightestProfile(paramText(pu, 'family') as ProfileFamily, (p) => (p.iy / (p.h / 20)) >= wxCm3).name;
+  const purlinM = (((ULS.dead * c.deadKnM2 + ULS.live * c.liveKnM2) * param(pu, 'tributaryM', code)) * c.bayM * c.bayM) / 8;
+  const wxCm3 = (purlinM / (codeParam(basis.steelCode, 'phiFlexure') * (basis.steelFyMPa ?? param(pu, 'fyMPa', code)) * 1000)) * 1e6;
+  profiles.purlin = lightestProfile(paramText(pu, 'family', code) as ProfileFamily, (p) => (p.iy / (p.h / 20)) >= wxCm3).name;
   return { value: profiles, ...out };
 }
 
 /** Frame spacing for a shed when none is given: about span/4, between 5 and 8 m. */
-export function frameSpacing(spanM: number): Sized<number> {
+export function frameSpacing(spanM: number, code: KnowledgeCode = DEFAULT_BASIS.steelCode): Sized<number> {
   const out = { rules: [] as string[], outside: [] as string[] };
   use(RULES.frameSpacing, { spanM }, out);
   const r = RULES.frameSpacing;
-  return { value: Math.min(param(r, 'maxM'), Math.max(param(r, 'minM'), Math.round(spanM / param(r, 'spanDivisor')))), ...out };
+  return { value: Math.min(param(r, 'maxM', code), Math.max(param(r, 'minM', code), Math.round(spanM / param(r, 'spanDivisor', code)))), ...out };
 }
 
-export interface RcSpan { spanM: number; continuous: boolean; seismic?: boolean }
+export interface RcSpan { spanM: number; continuous: boolean; seismic?: boolean; code?: KnowledgeCode }
 
 /** A reinforced-concrete beam's section from its longest span: both ends continuous, or neither. */
 export function rcBeam(s: RcSpan): Sized<{ b: number; h: number }> {
   const out = { rules: [] as string[], outside: [] as string[] };
   use(RULES.rcBeamDepth, { spanM: s.spanM }, out);
-  const h = beamSpanDepth(s.spanM, s.continuous ? 2 : 0);
+  const code = s.code ?? DEFAULT_BASIS.concreteCode;
+  const h = beamSpanDepth(s.spanM, s.continuous ? 2 : 0, { code });
   use(RULES.rcBeamWidth, { depthM: h }, out);
   use(RULES.rcBeamMinimum, { spanM: s.spanM }, out);
   if (s.seismic) use(RULES.rcBeamSeismic, { spanM: s.spanM }, out);
-  return { value: { b: beamWidth(h, s.spanM, { seismic: !!s.seismic }), h }, ...out };
+  return { value: { b: beamWidth(h, s.spanM, { seismic: !!s.seismic, code }), h }, ...out };
 }
 
 /** A solid slab's thickness from its panel resting on four sides, continuous on all or none; under masonry partitions a one-way slab is held to the stricter ratios. */
-export function rcSlab(shortM: number, longM: number, continuous = true, partitions = false): Sized<number> {
-  return rcSlabPanel(framedPanel(shortM, longM, continuous, partitions));
+export function rcSlab(shortM: number, longM: number, continuous = true, partitions = false, code: KnowledgeCode = DEFAULT_BASIS.concreteCode): Sized<number> {
+  return rcSlabPanel(framedPanel(shortM, longM, continuous, partitions), code);
 }
 
 /** A solid slab panel's thickness by how it rests (`rc-sizing.ts`); a panel resting on four sides always has one. */
-export function rcSlabPanel(panel: SlabPanel): Sized<number> {
+export function rcSlabPanel(panel: SlabPanel, code: KnowledgeCode = DEFAULT_BASIS.concreteCode): Sized<number> {
   const out = { rules: [] as string[], outside: [] as string[] };
-  const size = slabPanelThickness(panel);
+  const size = slabPanelThickness(panel, { code });
   if (size.thicknessM === null) throw new Error(`rcSlabPanel: a panel that ${size.bearing.kind === 'unsupported' ? 'rests on no side' : 'rests ambiguously'} has no thickness`);
   use(RULES.rcSlabThickness, { spanM: size.bearing.kind === 'twoWay' ? size.bearing.shortM : size.bearing.spanM }, out);
   if (size.oneWay && panel.partitions) use(RULES.rcSlabPartitions, { spanM: size.bearing.kind === 'twoWay' ? size.bearing.shortM : size.bearing.spanM }, out);
@@ -129,20 +132,20 @@ export function rcSlabPanel(panel: SlabPanel): Sized<number> {
 export type ColumnPosition = 'interior' | 'edge' | 'corner';
 
 /** `floorLoadKnM2`: the load per floor, housing or offices; `extraKn`: what the column weighs itself, added to what it carries. */
-export interface ColumnOptions { corner?: boolean; fcMPa?: number; fyMPa?: number; clearHeightM?: number; position?: ColumnPosition; seismic?: boolean; floorLoadKnM2?: number; extraKn?: number }
+export interface ColumnOptions { code?: KnowledgeCode; corner?: boolean; fcMPa?: number; fyMPa?: number; clearHeightM?: number; position?: ColumnPosition; seismic?: boolean; floorLoadKnM2?: number; extraKn?: number }
 
 /** A square column's side from the floors and the area it carries, and from its clear height when given, so its slenderness needs no check. */
 export function rcColumn(tributaryM2: number, storeys: number, opts: ColumnOptions = {}): Sized<number> {
   const out = { rules: [] as string[], outside: [] as string[] };
   use(RULES.rcColumnArea, { storeys }, out);
-  const a = RULES.rcColumnArea, sim = RULES.rcColumnSimplified;
-  const N = ((opts.floorLoadKnM2 ?? param(a, 'floorLoadKnM2')) * tributaryM2 * storeys + (opts.extraKn ?? 0)) * (opts.corner ? param(a, 'cornerFactor') : 1);
-  const ag = (param(a, 'loadFactor') * (N / 1000)) / (param(a, 'steelRatio') * (opts.fyMPa ?? param(a, 'fyMPa')) + param(a, 'concreteFactor') * (opts.fcMPa ?? param(a, 'fcMPa')));
-  let side = Math.max(param(a, 'minSideM'), Math.sqrt(ag));
+  const a = RULES.rcColumnArea, sim = RULES.rcColumnSimplified, code = opts.code ?? DEFAULT_BASIS.concreteCode;
+  const N = ((opts.floorLoadKnM2 ?? param(a, 'floorLoadKnM2', code)) * tributaryM2 * storeys + (opts.extraKn ?? 0)) * (opts.corner ? param(a, 'cornerFactor', code) : 1);
+  const ag = (param(a, 'loadFactor', code) * (N / 1000)) / (param(a, 'steelRatio', code) * (opts.fyMPa ?? param(a, 'fyMPa', code)) + param(a, 'concreteFactor', code) * (opts.fcMPa ?? param(a, 'fcMPa', code)));
+  let side = Math.max(param(a, 'minSideM', code), Math.sqrt(ag));
   if (opts.clearHeightM !== undefined) {
     use(sim, { storeys }, out);
     const pos = opts.position ?? (opts.corner ? 'corner' : 'interior');
-    side = Math.max(side, param(sim, opts.seismic ? 'seismicMinSideM' : 'minSideM'), opts.clearHeightM / param(sim, `${pos}Divisor`));
+    side = Math.max(side, param(sim, opts.seismic ? 'seismicMinSideM' : 'minSideM', code), opts.clearHeightM / param(sim, `${pos}Divisor`, code));
   }
-  return { value: round3(ceilTo(side, param(a, 'stepM'))), ...out };
+  return { value: round3(ceilTo(side, param(a, 'stepM', code))), ...out };
 }

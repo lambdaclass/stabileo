@@ -16,7 +16,8 @@ export type Ends = 0 | 1 | 2 | 'cantilever';
 
 export interface RcOptions { partitions?: boolean; seismic?: boolean; code?: KnowledgeCode }
 
-const DEFAULT_CODE: KnowledgeCode = 'cirsoc-201-2025';
+/** The concrete code the pure helpers read when none is passed; the app's entry points pass the project's. */
+export const DEFAULT_CODE: KnowledgeCode = 'cirsoc-201-2025';
 
 /** A beam span's least depth, by the economic ratio and the deflection ratio of its ends. */
 export function beamSpanDepth(spanM: number, ends: Ends, o: RcOptions = {}): number {
@@ -30,9 +31,9 @@ export function beamSpanDepth(spanM: number, ends: Ends, o: RcOptions = {}): num
 
 /** A beam's width for its depth and its span, the seismic minimums included where they apply. */
 export function beamWidth(depthM: number, spanM: number, o: RcOptions = {}): number {
-  const w = RULES.rcBeamWidth, sw = RULES.rcBeamSeismic;
-  const seismic = o.seismic ? Math.max(param(sw, 'minWidthM'), spanM / param(sw, 'maxSpanOverWidth'), Math.sqrt((spanM * depthM) / param(sw, 'maxSpanDepthOverWidthSquared'))) : 0;
-  return Math.max(param(w, 'minWidthM'), round3(ceilTo(Math.max(seismic, depthM / param(w, 'depthOverWidth')), param(w, 'stepM'))));
+  const w = RULES.rcBeamWidth, sw = RULES.rcBeamSeismic, code = o.code ?? DEFAULT_CODE;
+  const seismic = o.seismic ? Math.max(param(sw, 'minWidthM', code), spanM / param(sw, 'maxSpanOverWidth', code), Math.sqrt((spanM * depthM) / param(sw, 'maxSpanDepthOverWidthSquared', code))) : 0;
+  return Math.max(param(w, 'minWidthM', code), round3(ceilTo(Math.max(seismic, depthM / param(w, 'depthOverWidth', code)), param(w, 'stepM', code))));
 }
 
 export interface LineSpan { spanM: number; ends: Ends }
@@ -159,8 +160,8 @@ export function framedPanel(xM: number, yM: number, continuous: boolean, partiti
  * Panels' thicknesses after the thinner of every pair continuous over a shared edge is raised to
  * within the step the continuity allows; repeated until no pair is farther apart.
  */
-export function harmonizeSlabs(thickness: readonly number[], continuous: ReadonlyArray<readonly [number, number]>): number[] {
-  const step = param(RULES.rcSlabContinuity, 'maxStepM');
+export function harmonizeSlabs(thickness: readonly number[], continuous: ReadonlyArray<readonly [number, number]>, code: KnowledgeCode = DEFAULT_CODE): number[] {
+  const step = param(RULES.rcSlabContinuity, 'maxStepM', code);
   const t = [...thickness];
   for (let pass = 0; pass < t.length + 1; pass++) {
     let changed = false;

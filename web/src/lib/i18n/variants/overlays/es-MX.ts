@@ -137,6 +137,7 @@ const overlay: Record<string, string> = {
   "joint.typ.check.base.bearing": "Aplastamiento sobre el concreto",
   "joint.typ.check.base.breakout": "Arrancamiento del concreto",
   "joist.blockKind.concrete": "de concreto",
+  "knowledge.basis.noConcreteCode": "Las reglas de concreto de la biblioteca no cubren el reglamento de concreto de este proyecto ({code}): el edificio conserva las dimensiones dadas y no se revisa con otro reglamento en su lugar.",
   "knowledge.review.needsJoints": "Edificio de {length} m de largo: en concreto in situ las juntas de dilatación van cada 25 a {limit} m (experimental).",
   "knowledge.review.spanLong": "Luz de {span} m entre ejes: pasa los 6 a 10 m usuales entre columnas de concreto; considerá una losa sin vigas o postesada, o vigas banda (experimental).",
   "knowledge.review.wallsSeismic": "Zona sísmica sin tabiques de concreto en dirección {dir}: los libros piden tabiques continuos de la fundación al techo en ambas direcciones; si no, pórticos diseñados como dúctiles (experimental).",

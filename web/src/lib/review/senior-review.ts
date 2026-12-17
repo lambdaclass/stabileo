@@ -7,7 +7,8 @@
  * It reads the model and the results on hand and computes nothing new but the per-section steel
  * check, which is the verification's own (`verdictFor`); it never changes the model.
  */
-import type { SteelSheet } from '../steel-sheets/sheet';
+import { steelLeftOut, type SteelSheet } from '../steel-sheets/sheet';
+import { STEEL_SHEET_CODES } from '../steel-sheets/codes';
 import { modelStore } from '../store/model.svelte';
 import { uiStore } from '../store/ui.svelte';
 import { resultsStore } from '../store/results.svelte';
@@ -138,7 +139,7 @@ async function steelChecks(out: SeniorItem[], startingProfiles: boolean): Promis
     worst = Math.max(worst, v.ratio);
     if (v.ratio > 1) {
       unsized.push(`${name}: ${fmt(v.ratio)}`);
-      fails.push({ key: `steel-${sid}`, status: 'fail', title: tp('senior.steelFails', { name, ratio: fmt(v.ratio) }), why: t('senior.steelFailsWhy'), elementIds: ids });
+      fails.push({ key: `steel-${sid}`, status: 'fail', title: tp('senior.steelFails', { name, ratio: fmt(v.ratio), code: STEEL_SHEET_CODES['cirsoc301-2018'].name }), why: t('senior.steelFailsWhy'), elementIds: ids });
     } else if (!v.passes) {
       held.push(name); heldIds.push(...ids);
     } else if (v.ratio < UNDERUSED) {
@@ -148,9 +149,9 @@ async function steelChecks(out: SeniorItem[], startingProfiles: boolean): Promis
   if (!checked && !held.length) return worstGroup;
   if (startingProfiles && fails.length) {
     const over = fails.map((f) => f.elementIds ?? []).flat();
-    out.push({ key: 'steel-unsized', status: 'warn', title: tpn('senior.steelUnsized', fails.length, { ratio: fmt(worst) }), detail: unsized.join(' · '), why: t('senior.steelUnsizedWhy'), elementIds: over });
+    out.push({ key: 'steel-unsized', status: 'warn', title: tpn('senior.steelUnsized', fails.length, { ratio: fmt(worst) }), detail: unsized.join(' · '), why: tp('senior.steelUnsizedWhy', { code: STEEL_SHEET_CODES['cirsoc301-2018'].name }), elementIds: over });
   } else out.push(...fails);
-  if (checked && !fails.length) out.push({ key: 'steel-ok', status: 'ok', title: tp('senior.steelOk', { ratio: fmt(worst) }) });
+  if (checked && !fails.length) out.push({ key: 'steel-ok', status: 'ok', title: tp('senior.steelOk', { ratio: fmt(worst), code: STEEL_SHEET_CODES['cirsoc301-2018'].name }) });
   if (held.length) out.push({ key: 'steel-held', status: 'pending', title: t('senior.steelHeld'), detail: held.join(' · '), why: t('senior.steelHeldWhy'), elementIds: heldIds });
   if (light.length) out.push({ key: 'steel-light', status: 'info', title: t('senior.steelLight'), detail: light.join(' · '), why: t('senior.steelLightWhy'), elementIds: lightIds });
   return worstGroup;
@@ -301,23 +302,37 @@ export const callsForChange = (i: SeniorItem): boolean => i.status === 'fail' ||
 /** A steel item: its profiles are checked and corrected by the steel sheet, not by the AI. */
 export const isSteelItem = (i: SeniorItem): boolean => i.key.startsWith('steel-');
 
-/** What a steel sheet read says of the profiles, as review items: each failing group, the held ones, the ones far under their capacity. */
-export function steelSheetItems(sheet: SteelSheet, startingProfiles = false): { items: SeniorItem[]; utilization: SeniorReview['utilization'] } {
+/**
+ * What a steel sheet read says of the profiles, as review items, in the sheet's own code: each
+ * failing group, the held ones, the ones far under their capacity, the steel members the sheet left
+ * out, and how many of the steel members it checked, so a partial check never reads as the model's.
+ */
+export function steelSheetItems(sheet: SteelSheet, startingProfiles = false, leftOut: ReadonlyArray<{ elementId: number; reason: string }> = steelLeftOut()): { items: SeniorItem[]; utilization: SeniorReview['utilization'] } {
+  const code = STEEL_SHEET_CODES[sheet.code]?.name ?? sheet.code;
   const out: SeniorItem[] = [], unsized: string[] = [], over: number[] = [], held: string[] = [], heldIds: number[] = [], light: string[] = [], lightIds: number[] = [];
-  let worst: SeniorReview['utilization'] = null, checked = 0;
+  let worst: SeniorReview['utilization'] = null, checkedGroups = 0;
   for (const g of sheet.groups) {
     const name = `${g.sectionName} (${tpn('senior.members', g.elementIds.length)})`;
     if (g.ratio === null || g.verdict === 'skipped' || g.verdict === 'incomplete') { held.push(name); heldIds.push(...g.elementIds); continue; }
-    checked++;
+    checkedGroups++;
     if (!worst || g.ratio > worst.ratio) worst = { ratio: g.ratio, name: g.sectionName, elementIds: g.elementIds };
     if (g.verdict === 'fail' || g.ratio > 1) {
       unsized.push(`${name}: ${fmt(g.ratio)}`); over.push(...g.elementIds);
-      if (!startingProfiles) out.push({ key: `steel-${g.key}`, status: 'fail', title: tp('senior.steelFails', { name, ratio: fmt(g.ratio) }), why: t('senior.steelFailsWhy'), elementIds: g.elementIds });
+      if (!startingProfiles) out.push({ key: `steel-${g.key}`, status: 'fail', title: tp('senior.steelFails', { name, ratio: fmt(g.ratio), code }), why: t('senior.steelFailsWhy'), elementIds: g.elementIds });
     } else if (g.ratio < UNDERUSED) { light.push(`${name}: ${fmt(g.ratio)}`); lightIds.push(...g.elementIds); }
   }
-  if (startingProfiles && unsized.length) out.push({ key: 'steel-unsized', status: 'warn', title: tpn('senior.steelUnsized', unsized.length, { ratio: fmt(worst?.ratio ?? 0) }), detail: unsized.join(' · '), why: t('senior.steelUnsizedWhy'), elementIds: over });
-  if (checked && !unsized.length) out.push({ key: 'steel-ok', status: 'ok', title: tp('senior.steelOk', { ratio: fmt(worst?.ratio ?? 0) }) });
+  const checked = sheet.counts.ok + sheet.counts.fail;
+  const total = checked + sheet.counts.incomplete + sheet.counts.skipped + leftOut.length;
+  const coverage = tp('senior.steelCoverage', { checked, total });
+  if (startingProfiles && unsized.length) out.push({ key: 'steel-unsized', status: 'warn', title: tpn('senior.steelUnsized', unsized.length, { ratio: fmt(worst?.ratio ?? 0) }), detail: unsized.join(' · '), why: tp('senior.steelUnsizedWhy', { code }), elementIds: over });
+  if (checkedGroups && !unsized.length) out.push({ key: 'steel-ok', status: 'ok', title: tp('senior.steelOk', { ratio: fmt(worst?.ratio ?? 0), code }), detail: coverage });
+  else if (checkedGroups) out.push({ key: 'steel-coverage', status: 'info', title: coverage });
   if (held.length) out.push({ key: 'steel-held', status: 'pending', title: t('senior.steelHeld'), detail: held.join(' · '), why: t('senior.steelHeldWhy'), elementIds: heldIds });
+  if (leftOut.length) {
+    const byReason = new Map<string, number[]>();
+    for (const m of leftOut) byReason.set(m.reason, [...(byReason.get(m.reason) ?? []), m.elementId]);
+    out.push({ key: 'steel-left-out', status: 'pending', title: tpn('senior.steelLeftOut', leftOut.length), detail: [...byReason].map(([r, ids]) => tp(`steelSheet.leftOut.${r}`, { ids: ids.map((id) => `#${id}`).join(', ') })).join(' · '), why: t('steelSheet.leftOut.note'), elementIds: leftOut.map((m) => m.elementId) });
+  }
   if (light.length) out.push({ key: 'steel-light', status: 'info', title: t('senior.steelLight'), detail: light.join(' · '), why: t('senior.steelLightWhy'), elementIds: lightIds });
   return { items: out, utilization: worst };
 }
