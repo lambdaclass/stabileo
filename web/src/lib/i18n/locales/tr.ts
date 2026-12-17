@@ -13466,7 +13466,7 @@ const tr: Translations = {
   "ai.as.windValue": "dahil değil: yönetmelik yükleriyle oluşturun",
   "ai.as.noLoads": "yok: yapı yüksüz oluşturulur",
   "ai.as.asBuilt": "Yapıldığı gibi",
-  "ai.as.asBuiltValue": "kolon başlarında saçak kirişleri; alt başlıkları en fazla {spacing} m'de bir tutan {tie} dikmeler; yalnızca çekmede çalışan dişli yuvarlak gergi çaprazları; açıklık ortasında gergili aşıklar",
+  "ai.as.asBuiltValue": "kolon başlarında saçak kirişleri; alt başlıkları en fazla {spacing} m'de bir tutan {tie} dikmeler; yalnızca çekmede çalışan {brace} çaprazlar; açıklık ortasında gergili aşıklar",
   "ai.as.site": "Konum",
   "ai.as.windSite": "Rüzgâr (CIRSOC 102-2025)",
   "ai.as.windSiteValue": "V = {v} m/s · maruziyet {exposure} · {enclosure}",

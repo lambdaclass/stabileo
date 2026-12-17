@@ -486,3 +486,13 @@ describe('an overhead crane\'s loads', () => {
     expect(outcome.ok, outcome.ok ? '' : outcome.error).toBe(true);
   }, 60_000);
 });
+
+describe('the draft says how the shed is braced', () => {
+  it('names the bracing profile drawn, angles by default, not round-bar ties', () => {
+    const { spec } = parseShed({ span_m: 20, bay_m: 6, frames: 5, clear_height_m: 7, interpretation: 'shed' });
+    const asBuilt = generatedAssumptions(spec, 'a shed', 'F-24').find((a) => a.key === 'asBuilt')!.value;
+    expect(spec.profiles.bracing).toBe('L 50x50x5');
+    expect(asBuilt).toContain('L 50x50x5');
+    expect(asBuilt).not.toMatch(/round-bar/);
+  });
+});

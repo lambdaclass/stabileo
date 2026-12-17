@@ -19679,7 +19679,7 @@ const vi: Translations = {
   'ai.as.windValue': "chưa bao gồm: hãy tạo bằng tải trọng theo tiêu chuẩn",
   'ai.as.noLoads': "không có: kết cấu được tạo không kèm tải trọng",
   'ai.as.asBuilt': "Cấu tạo thực tế",
-  'ai.as.asBuiltValue': "dầm mái hiên ở đầu cột; thanh chống {tie} giữ thanh cánh dưới với khoảng cách tối đa {spacing} m; giằng chéo bằng thép tròn có ren, chỉ chịu kéo; xà gồ có thanh giằng ở giữa nhịp",
+  'ai.as.asBuiltValue': "dầm mái hiên ở đầu cột; thanh chống {tie} giữ thanh cánh dưới với khoảng cách tối đa {spacing} m; giằng chéo bằng {brace}, chỉ chịu kéo; xà gồ có thanh giằng ở giữa nhịp",
   'ai.as.site': "Địa điểm",
   'ai.as.windSite': "Gió (CIRSOC 102-2025)",
   'ai.as.windSiteValue': "V = {v} m/s · dạng địa hình {exposure} · {enclosure}",

@@ -13456,7 +13456,7 @@ const fr: Translations = {
   "ai.as.windValue": "non inclus : générez-le avec les charges réglementaires",
   "ai.as.noLoads": "aucune : la structure est générée sans charges",
   "ai.as.asBuilt": "Tel que construit",
-  "ai.as.asBuiltValue": "poutres de rive en tête de poteaux ; butons {tie} maintenant les membrures inférieures au plus tous les {spacing} m ; croix en tirants ronds filetés, travaillant en traction seule ; pannes avec lierne à mi-portée",
+  "ai.as.asBuiltValue": "poutres de rive en tête de poteaux ; butons {tie} maintenant les membrures inférieures au plus tous les {spacing} m ; croix en {brace}, travaillant en traction seule ; pannes avec lierne à mi-portée",
   "ai.as.site": "Emplacement",
   "ai.as.windSite": "Vent (CIRSOC 102-2025)",
   "ai.as.windSiteValue": "V = {v} m/s · exposition {exposure} · {enclosure}",

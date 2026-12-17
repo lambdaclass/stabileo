@@ -13410,7 +13410,7 @@ const nl: Translations = {
   "ai.as.windValue": "niet inbegrepen: genereer het met de belastingen volgens de norm",
   "ai.as.noLoads": "geen: de constructie wordt zonder belastingen gemaakt",
   "ai.as.asBuilt": "Zoals gebouwd",
-  "ai.as.asBuiltValue": "randliggers op de kolomkoppen; stempels {tie} die de onderranden hoogstens elke {spacing} m vasthouden; kruisverbanden van ronde draadstangen, alleen op trek; gordingen met trekstang in het midden",
+  "ai.as.asBuiltValue": "randliggers op de kolomkoppen; stempels {tie} die de onderranden hoogstens elke {spacing} m vasthouden; kruisverbanden van {brace}, alleen op trek; gordingen met trekstang in het midden",
   "ai.as.site": "Locatie",
   "ai.as.windSite": "Wind (CIRSOC 102-2025)",
   "ai.as.windSiteValue": "V = {v} m/s · blootstelling {exposure} · {enclosure}",

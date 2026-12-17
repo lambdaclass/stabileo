@@ -163,8 +163,7 @@ export function startingProfiles(generator: GeneratorId, p: { spanM?: number; ba
       : generator === 'footbridge' ? pick(bay, [[2, 'IPE 140'], [3, 'IPE 180'], [4, 'IPE 220'], [Infinity, 'IPE 270']])
       : pick(span, [[5, 'IPE 220'], [7, 'IPE 300'], [Infinity, 'IPE 360']]),
     purlin: pick(bay, [[5, 'UPN 100'], [6, 'UPN 120'], [7.5, 'UPN 140'], [Infinity, 'UPN 160']]),
-    // A shed's braces are crosses in tension only (`designedAsBuilt`): ties, round bars.
-    // Angles, not round bars: a tie escapes D.1's slenderness limit only with a declared pretension.
+    // Crosses in tension only (`designedAsBuilt`), of angles: a round-bar tie escapes D.1's slenderness limit only with a declared pretension.
     bracing: 'L 50x50x5',
     // A rolled runway beam about span/12 deep (L/10 to L/15), a bracket as heavy as a column head.
     craneBeam: pick(bay, [[5, 'IPE 400'], [6, 'IPE 450'], [7.5, 'IPE 550'], [Infinity, 'IPE 600']]),

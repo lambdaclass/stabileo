@@ -13936,7 +13936,7 @@ const pt: Translations = {
   "ai.as.windValue": "não incluído: gere-o com as cargas por norma",
   "ai.as.noLoads": "nenhuma: a estrutura é gerada sem cargas",
   "ai.as.asBuilt": "Como se constrói",
-  "ai.as.asBuiltValue": "vigas de beiral nas cabeças dos pilares; escoras {tie} que travam os banzos inferiores a cada {spacing} m no máximo; contraventamentos em X de tirantes redondos rosqueados, só à tração; terças com tirante no meio do vão",
+  "ai.as.asBuiltValue": "vigas de beiral nas cabeças dos pilares; escoras {tie} que travam os banzos inferiores a cada {spacing} m no máximo; contraventamentos em X de {brace}, só à tração; terças com tirante no meio do vão",
   "ai.as.site": "Localização",
   "ai.as.windSite": "Vento (CIRSOC 102-2025)",
   "ai.as.windSiteValue": "V = {v} m/s · exposição {exposure} · {enclosure}",

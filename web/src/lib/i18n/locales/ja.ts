@@ -19679,7 +19679,7 @@ const ja: Translations = {
   'ai.as.windValue': "含まれていません: 規準荷重で生成してください",
   'ai.as.noLoads': "なし: 荷重なしで構造を生成します",
   'ai.as.asBuilt': "施工時の構成",
-  'ai.as.asBuiltValue': "柱頭に軒桁、下弦材を最大 {spacing} m ごとに支える {tie} のつなぎ材、引張のみに効くねじ付き丸鋼の X ブレース、スパン中央にサグロッド付きの母屋",
+  'ai.as.asBuiltValue': "柱頭に軒桁、下弦材を最大 {spacing} m ごとに支える {tie} のつなぎ材、引張のみに効く {brace} の X ブレース、スパン中央にサグロッド付きの母屋",
   'ai.as.site': "所在地",
   'ai.as.windSite': "風（CIRSOC 102-2025）",
   'ai.as.windSiteValue': "V = {v} m/s · 暴露区分 {exposure} · {enclosure}",

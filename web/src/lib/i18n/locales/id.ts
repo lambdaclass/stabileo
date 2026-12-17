@@ -19679,7 +19679,7 @@ const id: Translations = {
   'ai.as.windValue': "tidak disertakan: buat dengan beban menurut peraturan",
   'ai.as.noLoads': "tidak ada: struktur dibuat tanpa beban",
   'ai.as.asBuilt': "Sesuai pelaksanaan",
-  'ai.as.asBuiltValue': "balok tepi atap di kepala kolom; batang penopang {tie} yang menahan batang tepi bawah paling jauh setiap {spacing} m; bresing silang dari baja bulat berulir, hanya bekerja menahan tarik; gording dengan trekstang di tengah bentang",
+  'ai.as.asBuiltValue': "balok tepi atap di kepala kolom; batang penopang {tie} yang menahan batang tepi bawah paling jauh setiap {spacing} m; bresing silang dari {brace}, hanya bekerja menahan tarik; gording dengan trekstang di tengah bentang",
   'ai.as.site': "Lokasi",
   'ai.as.windSite': "Angin (CIRSOC 102-2025)",
   'ai.as.windSiteValue': "V = {v} m/s · eksposur {exposure} · {enclosure}",

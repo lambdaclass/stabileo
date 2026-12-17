@@ -12868,7 +12868,7 @@ const hu: Translations = {
   "ai.as.windValue": "nincs benne: a szabványos terhekkel hozza létre",
   "ai.as.noLoads": "nincs: a szerkezet terhek nélkül jön létre",
   "ai.as.asBuilt": "Kivitelezés szerint",
-  "ai.as.asBuiltValue": "ereszgerendák az oszlopfejeken; {tie} merevítők, amelyek legfeljebb {spacing} m-enként megfogják az alsó öveket; menetes köracél húzott keresztek, csak húzásra; szelemenek fesztávközépi függesztővel",
+  "ai.as.asBuiltValue": "ereszgerendák az oszlopfejeken; {tie} merevítők, amelyek legfeljebb {spacing} m-enként megfogják az alsó öveket; {brace} keresztek, csak húzásra; szelemenek fesztávközépi függesztővel",
   "ai.as.site": "Helyszín",
   "ai.as.windSite": "Szél (CIRSOC 102-2025)",
   "ai.as.windSiteValue": "V = {v} m/s · {exposure} beépítettség · {enclosure}",

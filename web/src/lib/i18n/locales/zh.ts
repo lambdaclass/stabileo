@@ -13852,7 +13852,7 @@ const zh: Translations = {
   "ai.as.windValue": "未包含：请用规范荷载生成",
   "ai.as.noLoads": "无：生成的结构不含荷载",
   "ai.as.asBuilt": "按实际构造",
-  "ai.as.asBuiltValue": "柱顶设檐口梁；{tie} 系杆每隔不超过 {spacing} m 拉住下弦；交叉支撑为带螺纹的圆钢拉杆，仅受拉；檩条跨中设拉条",
+  "ai.as.asBuiltValue": "柱顶设檐口梁；{tie} 系杆每隔不超过 {spacing} m 拉住下弦；交叉支撑为 {brace}，仅受拉；檩条跨中设拉条",
   "ai.as.site": "位置",
   "ai.as.windSite": "风荷载（CIRSOC 102-2025）",
   "ai.as.windSiteValue": "V = {v} m/s · 地面粗糙度 {exposure} · {enclosure}",

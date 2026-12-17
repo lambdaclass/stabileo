@@ -19679,7 +19679,7 @@ const ko: Translations = {
   'ai.as.windValue': "포함되지 않음: 기준 하중으로 생성하세요",
   'ai.as.noLoads': "없음: 하중 없이 구조를 생성합니다",
   'ai.as.asBuilt': "시공 구성",
-  'ai.as.asBuiltValue': "기둥 상단에 처마 보, 하현재를 최대 {spacing} m마다 잡아 주는 {tie} 버팀재, 인장만 받는 나사 가공 환봉 X형 가새, 경간 중앙에 새그로드를 둔 퍼린",
+  'ai.as.asBuiltValue': "기둥 상단에 처마 보, 하현재를 최대 {spacing} m마다 잡아 주는 {tie} 버팀재, 인장만 받는 {brace} X형 가새, 경간 중앙에 새그로드를 둔 퍼린",
   'ai.as.site': "위치",
   'ai.as.windSite': "풍하중 (CIRSOC 102-2025)",
   'ai.as.windSiteValue': "V = {v} m/s · 노출 구분 {exposure} · {enclosure}",

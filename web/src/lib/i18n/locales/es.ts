@@ -14283,7 +14283,7 @@ const es: Record<string, string> = {
   "ai.as.windValue": "no incluido: generalo con las cargas por reglamento",
   "ai.as.noLoads": "ninguna: la estructura se genera sin cargas",
   "ai.as.asBuilt": "Como se construye",
-  "ai.as.asBuiltValue": "vigas de borde en las cabezas de columna; puntales {tie} que sostienen los cordones inferiores cada {spacing} m como mucho; cruces de tensores redondos roscados, que sólo trabajan a tracción; correas con tensor a media luz",
+  "ai.as.asBuiltValue": "vigas de borde en las cabezas de columna; puntales {tie} que sostienen los cordones inferiores cada {spacing} m como mucho; cruces de {brace}, que sólo trabajan a tracción; correas con tensor a media luz",
   "ai.as.site": "Ubicación",
   "ai.as.windSite": "Viento (CIRSOC 102-2025)",
   "ai.as.windSiteValue": "V = {v} m/s · exposición {exposure} · {enclosure}",

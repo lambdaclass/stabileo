@@ -13562,7 +13562,7 @@ const it: Translations = {
   "ai.as.windValue": "non incluso: generalo con i carichi da normativa",
   "ai.as.noLoads": "nessuno: la struttura è generata senza carichi",
   "ai.as.asBuilt": "Come si costruisce",
-  "ai.as.asBuiltValue": "travi di gronda in testa alle colonne; puntoni {tie} che tengono i correnti inferiori al massimo ogni {spacing} m; croci di tiranti tondi filettati, solo a trazione; arcarecci con tirante a metà campata",
+  "ai.as.asBuiltValue": "travi di gronda in testa alle colonne; puntoni {tie} che tengono i correnti inferiori al massimo ogni {spacing} m; croci in {brace}, solo a trazione; arcarecci con tirante a metà campata",
   "ai.as.site": "Ubicazione",
   "ai.as.windSite": "Vento (CIRSOC 102-2025)",
   "ai.as.windSiteValue": "V = {v} m/s · esposizione {exposure} · {enclosure}",

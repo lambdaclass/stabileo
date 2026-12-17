@@ -14294,7 +14294,7 @@ const en: Record<string, string> = {
   "ai.as.windValue": "not included: generate it with the code loads",
   "ai.as.noLoads": "none: the structure is generated without loads",
   "ai.as.asBuilt": "As built",
-  "ai.as.asBuiltValue": "eave beams at the column heads; {tie} struts holding the bottom chords at most every {spacing} m; crosses of threaded round-bar ties, working in tension only; purlins with a sag rod at midspan",
+  "ai.as.asBuiltValue": "eave beams at the column heads; {tie} struts holding the bottom chords at most every {spacing} m; crosses of {brace}, working in tension only; purlins with a sag rod at midspan",
   "ai.as.site": "Location",
   "ai.as.windSite": "Wind (CIRSOC 102-2025)",
   "ai.as.windSiteValue": "V = {v} m/s · exposure {exposure} · {enclosure}",

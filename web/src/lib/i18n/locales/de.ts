@@ -13456,7 +13456,7 @@ const de: Translations = {
   "ai.as.windValue": "nicht enthalten: mit den Normlasten erzeugen",
   "ai.as.noLoads": "keine: das Tragwerk wird ohne Lasten erzeugt",
   "ai.as.asBuilt": "Wie gebaut",
-  "ai.as.asBuiltValue": "Traufriegel an den Stützenköpfen; Streben {tie}, die die Untergurte höchstens alle {spacing} m halten; Kreuzverbände aus Rundstahl-Zugstangen mit Gewinde, nur auf Zug; Pfetten mit Zugstange in Feldmitte",
+  "ai.as.asBuiltValue": "Traufriegel an den Stützenköpfen; Streben {tie}, die die Untergurte höchstens alle {spacing} m halten; Kreuzverbände aus {brace}, nur auf Zug; Pfetten mit Zugstange in Feldmitte",
   "ai.as.site": "Standort",
   "ai.as.windSite": "Wind (CIRSOC 102-2025)",
   "ai.as.windSiteValue": "V = {v} m/s · Exposition {exposure} · {enclosure}",

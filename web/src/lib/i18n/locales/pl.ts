@@ -19679,7 +19679,7 @@ const pl: Translations = {
   'ai.as.windValue': "nieuwzględniony: wygeneruj go z obciążeń normowych",
   'ai.as.noLoads': "brak: konstrukcja jest generowana bez obciążeń",
   'ai.as.asBuilt': "Wykonanie",
-  'ai.as.asBuiltValue': "belki okapowe w głowicach słupów; rozpórki {tie} przytrzymujące pasy dolne co najwyżej co {spacing} m; stężenia krzyżowe z gwintowanych prętów okrągłych, pracujące tylko na rozciąganie; płatwie ze ściągiem w środku rozpiętości",
+  'ai.as.asBuiltValue': "belki okapowe w głowicach słupów; rozpórki {tie} przytrzymujące pasy dolne co najwyżej co {spacing} m; stężenia krzyżowe z {brace}, pracujące tylko na rozciąganie; płatwie ze ściągiem w środku rozpiętości",
   'ai.as.site': "Lokalizacja",
   'ai.as.windSite': "Wiatr (CIRSOC 102-2025)",
   'ai.as.windSiteValue': "V = {v} m/s · ekspozycja {exposure} · {enclosure}",
