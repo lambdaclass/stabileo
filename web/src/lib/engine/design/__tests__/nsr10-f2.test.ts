@@ -13,8 +13,9 @@ describe('NSR-10 F.2 numbering of AISC 360 clauses', () => {
       'F.2.4.2', 'F.2.5.3', 'F.2.5.4', 'F.2.6.2', 'F.2.6.6', 'F.2.6.7', 'F.2.6.8', 'F.2.8.1-1a', 'F.2.8.1-1b', 'F.2.8.2', 'F.2.7.2.1(a)', 'F.2.6.2-6',
     ]);
   });
-  it('shear as 360-10 numbers it: 360-22 G3 to G6 are F.2.7.4 to F.2.7.7', () => {
-    expect(['G3', 'G4', 'G5', 'G6'].map(nsrClause)).toEqual(['F.2.7.4', 'F.2.7.5', 'F.2.7.6', 'F.2.7.7']);
+  it('shear as 360-10 numbers it: 360-22 G2.2 and G3 to G7 are F.2.7.3 and F.2.7.4 to F.2.7.8', () => {
+    expect(['G3', 'G4', 'G5', 'G6', 'G7'].map(nsrClause)).toEqual(['F.2.7.4', 'F.2.7.5', 'F.2.7.6', 'F.2.7.7', 'F.2.7.8']);
+    expect(['G2.2', 'G2.2(a)', 'G2.1(b)'].map(nsrClause)).toEqual(['F.2.7.3', 'F.2.7.3(a)', 'F.2.7.2.1(b)']);
   });
 });
 

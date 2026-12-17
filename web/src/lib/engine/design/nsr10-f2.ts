@@ -8,8 +8,8 @@ import type { CheckRow } from '../../design-contract';
 import { msg, type EngineMessage } from '../../codes/message';
 
 const CHAPTER: Readonly<Record<string, number>> = { B: 2, C: 3, D: 4, E: 5, F: 6, G: 7, H: 8, I: 9, J: 10, K: 11 };
-/** AISC 360-16 moved shear: 360-22 G3, G4, G5, G6 are 360-10 G4, G5, G6, G7 (NSR-10 F.2.7.4 to F.2.7.7). */
-const SHEAR_SECTION: Readonly<Record<string, string>> = { 3: '4', 4: '5', 5: '6', 6: '7' };
+/** AISC 360-16 moved shear: 360-22 G2.2, G3 … G7 are 360-10 G3, G4 … G8 (NSR-10 F.2.7.3 to F.2.7.8). */
+const SHEAR_SECTION: Readonly<Record<string, string>> = { 3: '4', 4: '5', 5: '6', 6: '7', 7: '8' };
 
 export const NSR_CODE = 'nsr-10-f';
 export const NSR_EDITION = '2010';
@@ -22,6 +22,7 @@ export function nsrClause(aisc: string | undefined): string {
   const m = /^([B-K])(\d+)(.*)$/.exec(aisc);
   if (!m) return aisc;
   const [, letter, sec, rest] = m as unknown as [string, string, string, string];
+  if (letter === 'G' && sec === '2' && /^\.2(?!\d)/.test(rest)) return `F.2.7.3${rest.slice(2)}`;
   const section = letter === 'G' ? (SHEAR_SECTION[sec] ?? sec) : sec;
   return `F.2.${CHAPTER[letter]}.${section}${rest}`;
 }

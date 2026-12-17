@@ -43,6 +43,8 @@ describe('the steel sheets under NSR-10 F.2', () => {
     expect(strength(co.rows).map((r) => [r.clause, r.ratio])).toEqual(strength(us.rows).map((r) => [nsrClause(r.clause), r.ratio]));
     expect(co.rows.filter((r) => r.titleKey !== 'steelSheet.check.deflection').every((r) => r.code === 'nsr-10-f' && r.edition === '2010')).toBe(true);
     expect(co.rows.some((r) => r.clause === 'F.2.6.2')).toBe(true);
+    const deflection = (rows: typeof co.rows) => rows.filter((r) => r.titleKey === 'steelSheet.check.deflection').map((r) => [r.ratio, r.status]);
+    expect(deflection(co.rows)).toEqual(deflection(us.rows));
   });
 
   it('an angle bent about its legs is held under F.2.6.10, not checked with 360-22', () => {

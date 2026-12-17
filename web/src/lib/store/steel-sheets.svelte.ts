@@ -35,7 +35,7 @@ export function steelSheetCode(): SteelSheetCode {
   const d = designData();
   const own = d.steelSheets?.code;
   if (own && STEEL_SHEET_CODES[own]) return own;
-  const bound = (regulationsStore.roles as { steel?: { adapterId?: string | null } }).steel?.adapterId;
+  const bound = (regulationsStore.roles as { steel?: { adapterId?: string | null } } | undefined)?.steel?.adapterId;
   const fromRole = STEEL_SHEET_CODE_LIST.find((c) => STEEL_SHEET_CODES[c].adapterId === bound);
   return FROM_FOREIGN[d.foreignCodes?.steel ?? ''] ?? fromRole ?? FROM_FAMILY[loadFamilyOf(regulationsStore.roles as never) ?? ''] ?? 'cirsoc301-2018';
 }
