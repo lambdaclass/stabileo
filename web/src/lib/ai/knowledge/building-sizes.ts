@@ -1,5 +1,6 @@
 import type { BuildingSpec } from '../../pro/ai-building/spec';
-import { rcBeam, rcColumn, rcSlab } from './predimension';
+import { rcBeam, rcColumn, rcSlab, rcSlabPanel } from './predimension';
+import { framedPanel } from './rc-sizing';
 import { param, RULES } from './rules';
 
 /** Moderate seismicity and up (INPRES-CIRSOC 103 zones 2 to 4): where the books' seismic minimums apply. */
@@ -27,11 +28,13 @@ export function predimensionBuilding(s: Pick<BuildingSpec, 'axesX' | 'axesY' | '
   const continuous = gx.length > 1 || gy.length > 1;
   const seismic = isSeismic(s.seismicZone);
   const beam = rcBeam({ spanM: longest, continuous, seismic });
+  // Every bay rests on its four beams (the grid spec refuses a slab edge without one); each side is continuous where a bay lies past it.
   let slab = rcSlab(1, 1);
-  for (const x of gx) for (const y of gy) {
-    const t = rcSlab(Math.min(x, y), Math.max(x, y), continuous);
+  gx.forEach((x, i) => gy.forEach((y, j) => {
+    const continuous = { x0: i > 0, x1: i < gx.length - 1, y0: j > 0, y1: j < gy.length - 1 };
+    const t = rcSlabPanel({ ...framedPanel(x, y, false), continuous });
     if (t.value > slab.value) slab = t;
-  }
+  }));
   const trib = (g: number[], i: number) => ((g[i - 1] ?? 0) + (g[i] ?? 0)) / 2;
   let area = 0;
   for (let i = 0; i < s.axesX.length; i++) for (let j = 0; j < s.axesY.length; j++) area = Math.max(area, trib(gx, i) * trib(gy, j));

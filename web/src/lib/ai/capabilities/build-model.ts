@@ -443,8 +443,10 @@ export function outcomeFromToolCall(name: string, input: unknown, currentSnapsho
     if (!pro) throw new AiActionError(t('ai.bld.onlyPro'));
     const { predimension, ...asWritten } = isPlainObject(params) ? params : { predimension: undefined };
     const parsed = parsePlanBuildingSpec(__PUBLIC_FEATURES__.aiKnowledge && isPlainObject(params) ? asWritten : params);
-    const spec = __PUBLIC_FEATURES__.aiKnowledge && predimension === true ? predimensionPlanBuilding(parsed).spec : parsed;
-    const summary = planBuildingSummary(spec);
+    const sizing = __PUBLIC_FEATURES__.aiKnowledge && predimension === true ? predimensionPlanBuilding(parsed) : null;
+    const spec = sizing?.spec ?? parsed;
+    // A slab whose supports do not say how it carries keeps the thickness it was given, and the summary says so.
+    const summary = planBuildingSummary(spec) + (sizing?.unsized.length ? ` ${tp('ai.bld.slabsUnsized', { n: sizing.unsized.length })}` : '');
     return { kind: 'building', spec, message: interpretation || summary, changeSummary: summary };
   }
   if (name === CREATE_BUILDING_TOOL) {

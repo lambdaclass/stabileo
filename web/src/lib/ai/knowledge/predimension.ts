@@ -1,6 +1,6 @@
 import { PROFILE_FAMILIES, type ProfileFamily, type SteelProfile } from '../../data/steel-profiles';
 import type { MemberRole } from '../../engine/generators/member-roles';
-import { beamSpanDepth, beamWidth, slabPanelThickness } from './rc-sizing';
+import { beamSpanDepth, beamWidth, framedPanel, slabPanelThickness, type SlabPanel } from './rc-sizing';
 import { RULES, applies, codeParam, param, paramText, type KnowledgeCode, type Rule } from './rules';
 
 /** A predimensioned value and the rules it came from; `outside` lists the rules whose range it is past. */
@@ -113,11 +113,16 @@ export function rcBeam(s: RcSpan): Sized<{ b: number; h: number }> {
 
 /** A solid slab's thickness from its panel resting on four sides, continuous on all or none; under masonry partitions a one-way slab is held to the stricter ratios. */
 export function rcSlab(shortM: number, longM: number, continuous = true, partitions = false): Sized<number> {
+  return rcSlabPanel(framedPanel(shortM, longM, continuous, partitions));
+}
+
+/** A solid slab panel's thickness by how it rests (`rc-sizing.ts`); a panel resting on four sides always has one. */
+export function rcSlabPanel(panel: SlabPanel): Sized<number> {
   const out = { rules: [] as string[], outside: [] as string[] };
-  use(RULES.rcSlabThickness, { spanM: shortM }, out);
-  const ends = continuous ? 2 : 0;
-  const size = slabPanelThickness({ shortM, longM, supported: 4, continuousLong: ends, continuousShort: ends, partitions });
-  if (size.oneWay && partitions) use(RULES.rcSlabPartitions, { spanM: shortM }, out);
+  const size = slabPanelThickness(panel);
+  if (size.thicknessM === null) throw new Error(`rcSlabPanel: a panel that ${size.bearing.kind === 'unsupported' ? 'rests on no side' : 'rests ambiguously'} has no thickness`);
+  use(RULES.rcSlabThickness, { spanM: size.bearing.kind === 'twoWay' ? size.bearing.shortM : size.bearing.spanM }, out);
+  if (size.oneWay && panel.partitions) use(RULES.rcSlabPartitions, { spanM: size.bearing.kind === 'twoWay' ? size.bearing.shortM : size.bearing.spanM }, out);
   return { value: size.thicknessM, ...out };
 }
 

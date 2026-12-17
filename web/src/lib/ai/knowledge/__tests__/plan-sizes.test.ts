@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parsePlanBuildingSpec } from '../../../pro/ai-building/plan-spec';
-import { predimensionPlanBuilding } from '../plan-sizes';
+import { panelsFromBoxes, predimensionPlanBuilding } from '../plan-sizes';
 import { reviewBuilding } from '../design-review';
 
 function plan(xs: number[], ys: number[], extra: Record<string, unknown> = {}) {
@@ -59,5 +59,85 @@ describe('what the review says of sizes hard to build', () => {
     expect(kinds).toEqual(expect.arrayContaining(['beamBreaks', 'slabStep', 'slabPanelLarge']));
     const sized = predimensionPlanBuilding(plan([0, 5, 10, 15], [0, 5])).spec;
     expect(reviewBuilding(sized).map((f) => f.kind).filter((k) => ['beamBreaks', 'slabStep', 'slabPanelLarge'].includes(k)), 'the predimensioned plan raises none').toEqual([]);
+  });
+});
+
+describe('slab panels against each other', () => {
+  const box = (x0: number, y0: number, x1: number, y1: number) => ({ x0, y0, x1, y1 });
+  const seg = (a: [number, number], b: [number, number]) => [a, b] as const;
+  // Two panels: A 0–4 × 0–4 and B 4–7 × 1–4, sharing 3 m of A's 4 m side x = 4 (75 %) and all of B's.
+  const A = box(0, 0, 4, 4), B = box(4, 1, 7, 4);
+  const framing = [seg([0, 0], [4, 0]), seg([0, 4], [7, 4]), seg([0, 0], [0, 4]), seg([4, 0], [4, 4]), seg([4, 1], [7, 1]), seg([7, 1], [7, 4])];
+
+  it('are continuous at exactly the rule\'s share of the edge, and both see it whichever is read first', () => {
+    const ab = panelsFromBoxes([A, B], framing), ba = panelsFromBoxes([B, A], framing);
+    expect(ab[0]!.continuousWith).toEqual([1]);
+    expect(ab[1]!.continuousWith).toEqual([0]);
+    expect(ba[0]!.continuousWith).toEqual([1]);
+    expect(ba[1]!.continuousWith).toEqual([0]);
+    expect(ab[0]!.panel.continuous.x1).toBe(true);
+    expect(ab[1]!.panel.continuous.x0).toBe(true);
+    expect(ba[1]!.panel).toEqual(ab[0]!.panel);
+  });
+
+  it('under the share are not continuous, and neither is a side no beam or wall holds', () => {
+    const short = box(4, 1.5, 7, 4);
+    expect(panelsFromBoxes([A, short], framing)[0]!.panel.continuous.x1, '2.5 of 4 m').toBe(false);
+    const open = framing.filter(([p, q]) => !(p[0] === 4 && q[0] === 4));
+    const [a, b] = panelsFromBoxes([A, B], open);
+    expect(a!.panel.supported.x1).toBe(false);
+    expect(a!.panel.continuous.x1).toBe(false);
+    expect(a!.continuousWith).toEqual([]);
+    expect(b!.continuousWith).toEqual([]);
+  });
+
+  it('count every neighbour along a side together', () => {
+    const lo = box(4, 0, 7, 2), hi = box(4, 2, 7, 4);
+    const all = [...framing, seg([4, 2], [7, 2]), seg([4, 0], [7, 0])];
+    expect(panelsFromBoxes([A, lo, hi], all)[0]!.panel.continuous.x1).toBe(true);
+  });
+
+  it('leave a slab that rests on no beam at its thickness and say so, never as a cantilever', () => {
+    const s = parsePlanBuildingSpec({
+      levels: [{ name: 'PB', elevation: 0 }, { name: 'P1', elevation: 3 }],
+      columns: [[0, 0], [4, 0], [0, 4], [4, 4]].map((at) => ({ at, b: 0.25, h: 0.25, from: 'PB', to: 'P1' })),
+      beams: [], slabs: [{ level: 'P1', outline: [[0, 0], [4, 0], [4, 4], [0, 4]], thickness: 0.2 }], dead_load: 2, live_load: 2,
+    });
+    const r = predimensionPlanBuilding(s);
+    expect(r.unsized).toEqual([{ slab: 0, reason: 'unsupported' }]);
+    expect(r.spec.slabs[0]!.thickness).toBe(0.2);
+    expect(reviewBuilding(r.spec).map((f) => f.kind)).toContain('slabSupport');
+  });
+});
+
+describe('a beam line in runs that are built as one beam', () => {
+  const lv = [{ name: 'PB', elevation: 0 }, { name: 'P1', elevation: 3 }];
+  const col = (x: number) => ({ at: [x, 0], b: 0.25, h: 0.25, from: 'PB', to: 'P1' });
+  const beam = (x0: number, x1: number) => ({ level: 'P1', from: [x0, 0], to: [x1, 0], b: 0.2, h: 0.3 });
+  const spec = (cols: number[], beams: Array<[number, number]>) => parsePlanBuildingSpec({ levels: lv, columns: cols.map(col), beams: beams.map(([a, b]) => beam(a, b)), slabs: [], dead_load: 2, live_load: 2 });
+  const depths = (s: ReturnType<typeof spec>) => s.beams.slice().sort((a, b) => a.from[0] - b.from[0]).map((b) => b.h);
+
+  it('sizes two beams on one axis that do not meet apart: a short one does not take the long one\'s depth', () => {
+    // 0–8 m one beam on two columns, a gap, 10–13 m another: independent, collinear.
+    const s = predimensionPlanBuilding(spec([0, 8, 10, 13], [[0, 8], [10, 13]])).spec;
+    const [long, short] = depths(s);
+    expect(long).toBeGreaterThan(short!);
+    expect(short).toBe(predimensionPlanBuilding(spec([10, 13], [[10, 13]])).spec.beams[0]!.h);
+  });
+
+  it('lowers only a run of spans that follow each other across one support, never across a gap', () => {
+    // 0–9 m heavy, then 9–13 and 13–17 light on one beam line; past a gap, 18–22 light again.
+    const s = predimensionPlanBuilding(spec([0, 9, 13, 17, 18, 22], [[0, 9], [9, 13], [13, 17], [18, 22]])).spec;
+    const d = depths(s);
+    expect(d[1]).toBe(d[2]);
+    // The lone 18–22 beam is its own run: its depth is its own need, not the 9 m span's.
+    expect(d[3]).toBe(predimensionPlanBuilding(spec([18, 22], [[18, 22]])).spec.beams[0]!.h);
+  });
+
+  it('sizes a beam running past its last column as a cantilever, never leaving it at the AI\'s size', () => {
+    const s = predimensionPlanBuilding(spec([0, 5], [[0, 5], [5, 7.5]])).spec;
+    const over = s.beams.find((b) => b.from[0] === 5)!;
+    expect(over.h).not.toBe(0.3);
+    expect(over.h).toBeGreaterThanOrEqual(2.5 / 8 - 1e-9);
   });
 });

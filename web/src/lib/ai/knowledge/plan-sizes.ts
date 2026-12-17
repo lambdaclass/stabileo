@@ -4,32 +4,30 @@
  * the sides it rests on and is continuous over, kept within 2 cm of the panels it is continuous
  * with, and each column from the floors and the area it carries. The AI's sizes are replaced.
  */
-import type { PlanBuildingSpec, PlanColumn, XY as PlanXY } from '../../pro/ai-building/plan-spec';
+import type { PlanBuildingSpec, PlanColumn } from '../../pro/ai-building/plan-spec';
 import { roomsFromWalls } from '../../plan-reading/rooms';
 import { area as polyArea, pointInPolygon } from '../../plan-reading/geometry';
 import type { Pt } from '../../plan-reading/types';
 import { isSeismic } from './building-sizes';
-import { beamLines, fromPlan, lineSpans, type Beam } from './design-review';
+import { beamLines, fromPlan, lineSpans, spanRuns, type Beam } from './design-review';
 import { rcColumn } from './predimension';
-import { beamLineSizes, harmonizeSlabs, slabPanelThickness, type Ends, type RcOptions, type SlabPanel } from './rc-sizing';
+import { beamLineSizes, harmonizeSlabs, PANEL_SIDES, slabPanelThickness, type PanelSide, type RcOptions, type SlabPanel } from './rc-sizing';
 import { param, RULES, type KnowledgeCode } from './rules';
 
-export interface PlanSizing { spec: PlanBuildingSpec; rules: string[] }
+/** `unsized`: the solid slabs whose supports do not say how they carry, left at their thickness. */
+export interface PlanSizing { spec: PlanBuildingSpec; rules: string[]; unsized: Array<{ slab: number; reason: 'unsupported' | 'ambiguous' }> }
 
 const TOL = 0.3;
 const SUPPORT_TOL = 0.2;
 
-interface Box { x0: number; y0: number; x1: number; y1: number }
+export interface Box { x0: number; y0: number; x1: number; y1: number }
 const boxOf = (pts: readonly (readonly [number, number])[]): Box => ({ x0: Math.min(...pts.map((p) => p[0])), y0: Math.min(...pts.map((p) => p[1])), x1: Math.max(...pts.map((p) => p[0])), y1: Math.max(...pts.map((p) => p[1])) });
 const overlap = (a0: number, a1: number, b0: number, b1: number) => Math.max(0, Math.min(a1, b1) - Math.max(a0, b0));
 
-type Side = 'x0' | 'x1' | 'y0' | 'y1';
-const SIDES: readonly Side[] = ['x0', 'x1', 'y0', 'y1'];
+export type Segment = readonly [readonly [number, number], readonly [number, number]];
 
-/** How much of a box's side lies along the given segments, as a share of the side. */
-function covered(b: Box, side: Side, segs: ReadonlyArray<readonly [PlanXY, PlanXY]>): number {
-  const vertical = side === 'x0' || side === 'x1';
-  const at = b[side], lo = vertical ? b.y0 : b.x0, hi = vertical ? b.y1 : b.x1;
+/** How much of the stretch [lo, hi] of the line `at` (vertical: x = at) lies along the segments, as a share of it. */
+function coveredStretch(vertical: boolean, at: number, lo: number, hi: number, segs: readonly Segment[]): number {
   let sum = 0;
   for (const [p, q] of segs) {
     if (vertical && Math.abs(p[0] - at) <= SUPPORT_TOL && Math.abs(q[0] - at) <= SUPPORT_TOL) sum += overlap(Math.min(p[1], q[1]), Math.max(p[1], q[1]), lo, hi);
@@ -38,29 +36,63 @@ function covered(b: Box, side: Side, segs: ReadonlyArray<readonly [PlanXY, PlanX
   return Math.min(1, sum / Math.max(1e-6, hi - lo));
 }
 
-/** Whether `b` lies against `a`'s side and covers enough of it to be continuous with it. */
-function continuousOver(a: Box, side: Side, b: Box, share: number): boolean {
+const FACING: Record<PanelSide, PanelSide> = { x0: 'x1', x1: 'x0', y0: 'y1', y1: 'y0' };
+const sideLine = (b: Box, side: PanelSide) => {
   const vertical = side === 'x0' || side === 'x1';
-  const facing: Side = side === 'x0' ? 'x1' : side === 'x1' ? 'x0' : side === 'y0' ? 'y1' : 'y0';
-  if (Math.abs(a[side] - b[facing]) > TOL) return false;
-  const lenA = vertical ? a.y1 - a.y0 : a.x1 - a.x0;
-  const shared = vertical ? overlap(a.y0, a.y1, b.y0, b.y1) : overlap(a.x0, a.x1, b.x0, b.x1);
-  return shared / lenA > share;
+  return { vertical, at: b[side], lo: vertical ? b.y0 : b.x0, hi: vertical ? b.y1 : b.x1 };
+};
+
+/** Of `a`'s side, the stretch `b` lies against across it, or 0. */
+function sharedStretch(a: Box, side: PanelSide, b: Box): number {
+  const la = sideLine(a, side), lb = sideLine(b, FACING[side]);
+  return Math.abs(la.at - lb.at) > TOL ? 0 : overlap(la.lo, la.hi, lb.lo, lb.hi);
 }
 
-/** A solid slab of a level as a panel: its box, what it rests on, and the slabs it is continuous with (indices into the level's list). */
+/** A slab of a level as a panel: its box, how it rests, and the slabs it is continuous with (indices into the level's list). */
 export interface PlanPanel { slab: number; box: Box; panel: SlabPanel; continuousWith: number[] }
 
 /**
+ * Rectangular panels from their boxes and the beams and bearing walls under them. A side rests
+ * when supports run along at least half of it. A side is continuous when it rests and the panels
+ * against it cover at least the rule's share of it, together. Two panels are continuous with each
+ * other when they lie against each other over a supported stretch of at least that share of the
+ * shorter of their two sides: the same answer whichever is read first.
+ */
+export function panelsFromBoxes(boxes: ReadonlyArray<Box | null>, supports: readonly Segment[], partitions = false): Array<{ panel: SlabPanel; continuousWith: number[] } | null> {
+  const share = param(RULES.rcSlabContinuity, 'minSharedEdge');
+  return boxes.map((box, a) => {
+    if (!box) return null;
+    const rests = (side: PanelSide) => { const l = sideLine(box, side); return coveredStretch(l.vertical, l.at, l.lo, l.hi, supports) >= 0.5 - 1e-9; };
+    const supported = Object.fromEntries(PANEL_SIDES.map((k) => [k, rests(k)])) as Record<PanelSide, boolean>;
+    const continuous = Object.fromEntries(PANEL_SIDES.map((k) => {
+      const l = sideLine(box, k);
+      const against = boxes.reduce((t, other, b) => t + (b !== a && other ? sharedStretch(box, k, other) : 0), 0);
+      return [k, supported[k] && against >= share * (l.hi - l.lo) - 1e-9];
+    })) as Record<PanelSide, boolean>;
+    const continuousWith = boxes.flatMap((other, b) => {
+      if (b === a || !other) return [];
+      return PANEL_SIDES.some((k) => {
+        const shared = sharedStretch(box, k, other);
+        if (shared <= 1e-9) return false;
+        const la = sideLine(box, k), lb = sideLine(other, FACING[k]);
+        const lo = Math.max(la.lo, lb.lo), hi = Math.min(la.hi, lb.hi);
+        return shared >= share * Math.min(la.hi - la.lo, lb.hi - lb.lo) - 1e-9 && coveredStretch(la.vertical, la.at, lo, hi, supports) >= 0.5 - 1e-9;
+      }) ? [b] : [];
+    });
+    return { panel: { xM: box.x1 - box.x0, yM: box.y1 - box.y0, supported, continuous, partitions }, continuousWith };
+  });
+}
+
+/**
  * The solid slabs of a level as panels: each the face of the beams and bearing walls it lies in
- * (or its outline), the sides that rest on them, and the neighbours that cover enough of a side to
- * be continuous with it. Null for a slab no face holds.
+ * (or its outline), how it rests on them and the neighbours it is continuous with. Null for a slab
+ * no face holds.
  */
 export function planSlabPanels(s: PlanBuildingSpec, level: string): Array<PlanPanel | null> {
   const idx = new Map(s.levels.map((l, k) => [l.name, k]));
   const k = idx.get(level) ?? 0;
   const ids = s.slabs.flatMap((sl, i) => (sl.level === level && sl.type === 'solid' ? [i] : []));
-  const supports: Array<readonly [PlanXY, PlanXY]> = [
+  const supports: Segment[] = [
     ...s.beams.filter((b) => b.level === level).map((b) => [b.from, b.to] as const),
     ...s.walls.filter((w) => w.type !== 'partition' && (idx.get(w.bottom) ?? 0) < k && (idx.get(w.top) ?? 0) >= k).map((w) => [w.from, w.to] as const),
   ];
@@ -71,19 +103,8 @@ export function planSlabPanels(s: PlanBuildingSpec, level: string): Array<PlanPa
     return faces.find((f) => pointInPolygon([sl.at![0], sl.at![1]], f)) ?? null;
   });
   const boxes = outlines.map((ol) => (ol && polyArea(ol) >= 0.5 ? boxOf(ol) : null));
-  const share = param(RULES.rcSlabContinuity, 'minSharedEdge');
-  return ids.map((slab, a) => {
-    const box = boxes[a];
-    if (!box) return null;
-    const sx = box.x1 - box.x0, sy = box.y1 - box.y0;
-    const supported = SIDES.filter((side) => covered(box, side, supports) >= 0.5).length;
-    const cont = SIDES.map((side) => boxes.some((other, b) => b !== a && !!other && continuousOver(box, side, other, share)));
-    const continuousWith = boxes.flatMap((other, b) => (b !== a && other && SIDES.some((side) => continuousOver(box, side, other, share)) ? [b] : []));
-    const shortIsX = sx <= sy;
-    const count = (v: boolean[]) => v.filter(Boolean).length as 0 | 1 | 2;
-    const panel: SlabPanel = { shortM: Math.min(sx, sy), longM: Math.max(sx, sy), supported, continuousLong: count(shortIsX ? [cont[0]!, cont[1]!] : [cont[2]!, cont[3]!]), continuousShort: count(shortIsX ? [cont[2]!, cont[3]!] : [cont[0]!, cont[1]!]) };
-    return { slab, box, panel, continuousWith };
-  });
+  const partitions = s.walls.some((w) => w.type !== 'concrete');
+  return panelsFromBoxes(boxes, supports, partitions).map((p, a) => (p ? { slab: ids[a]!, box: boxes[a]!, ...p } : null));
 }
 
 /** The predimensioned building: the same members, every size from the rules. */
@@ -97,10 +118,8 @@ export function predimensionPlanBuilding(s: PlanBuildingSpec, o: { code?: Knowle
 
   const beams = s.beams.map((b) => ({ ...b }));
   const frameBeams: Beam[] = beams.map((b) => ({ level: idx.get(b.level) ?? 0, a: b.from, b: b.to, w: b.b, d: b.h, flat: b.flat }));
-  for (const line of beamLines(frameBeams)) {
-    const spans = lineSpans(line, frame.cols, frame.walls);
-    if (!spans.length) continue;
-    const sized = beamLineSizes(spans.map((sp) => ({ spanM: sp.span, ends: sp.ends as Ends })), rc);
+  for (const line of beamLines(frameBeams)) for (const spans of spanRuns(lineSpans(line, frame.cols, frame.walls))) {
+    const sized = beamLineSizes(spans.map((sp) => ({ spanM: sp.span, ends: sp.ends })), rc);
     used.add(RULES.rcBeamDepth.id).add(RULES.rcBeamLine.id).add(RULES.rcBeamWidth.id);
     if (seismic) used.add(RULES.rcBeamSeismic.id);
     beams.forEach((b, i) => {
@@ -119,13 +138,18 @@ export function predimensionPlanBuilding(s: PlanBuildingSpec, o: { code?: Knowle
   }
 
   const slabs = s.slabs.map((sl) => ({ ...sl }));
+  const unsized: PlanSizing['unsized'] = [];
   for (const level of new Set(slabs.map((x) => x.level))) {
     const panels = planSlabPanels({ ...s, beams, slabs }, level);
-    const known = panels.map((p) => (p ? slabPanelThickness({ ...p.panel, partitions }, rc).thicknessM : 0));
-    const even = harmonizeSlabs(known, panels.flatMap((p, a) => (p ? p.continuousWith.filter((b) => b > a && panels[b]).map((b) => [a, b] as [number, number]) : [])));
-    panels.forEach((p, a) => { if (p) slabs[p.slab]!.thickness = even[a]!; });
-    if (panels.some(Boolean)) used.add(RULES.rcSlabThickness.id).add(RULES.rcSlabContinuity.id);
-    if (partitions && panels.some(Boolean)) used.add(RULES.rcSlabPartitions.id);
+    const sizes = panels.map((p) => (p ? slabPanelThickness(p.panel, rc) : null));
+    sizes.forEach((z, a) => { if (z && z.thicknessM === null) unsized.push({ slab: panels[a]!.slab, reason: z.bearing.kind }); });
+    // A panel left unsized keeps its thickness, and neither takes part in nor moves the continuity.
+    const sized = (a: number) => sizes[a]?.thicknessM != null;
+    const known = sizes.map((z, a) => (z?.thicknessM ?? (panels[a] ? s.slabs[panels[a]!.slab]!.thickness : 0)));
+    const even = harmonizeSlabs(known, panels.flatMap((p, a) => (p && sized(a) ? p.continuousWith.filter((b) => b > a && sized(b)).map((b) => [a, b] as [number, number]) : [])));
+    panels.forEach((p, a) => { if (p && sized(a)) slabs[p.slab]!.thickness = even[a]!; });
+    if (sizes.some((z) => z?.thicknessM != null)) used.add(RULES.rcSlabThickness.id).add(RULES.rcSlabContinuity.id);
+    if (partitions && sizes.some((z) => z?.oneWay)) used.add(RULES.rcSlabPartitions.id);
   }
 
   const floorLoad = s.liveLoad >= param(RULES.rcColumnArea, 'officeLiveFromKnM2') ? param(RULES.rcColumnArea, 'floorLoadKnM2') : param(RULES.rcColumnArea, 'housingFloorLoadKnM2');
@@ -148,5 +172,5 @@ export function predimensionPlanBuilding(s: PlanBuildingSpec, o: { code?: Knowle
     return { ...c, b: side, h: side, angle: c.angle };
   });
   used.add(RULES.rcColumnArea.id).add(RULES.rcColumnSimplified.id);
-  return { spec: { ...s, beams, slabs, columns }, rules: [...used] };
+  return { spec: { ...s, beams, slabs, columns }, rules: [...used], unsized };
 }

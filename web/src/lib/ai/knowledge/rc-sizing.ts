@@ -65,39 +65,94 @@ export function beamLineSizes(spans: readonly LineSpan[], o: RcOptions = {}): Li
   return { depths, width, needs };
 }
 
-/** A slab panel: its two spans, how many sides rest on beams or walls, and which sides are continuous with the next panel. */
+export type PanelSide = 'x0' | 'x1' | 'y0' | 'y1';
+export const PANEL_SIDES: readonly PanelSide[] = ['x0', 'x1', 'y0', 'y1'];
+type Sides = Readonly<Record<PanelSide, boolean>>;
+
+/**
+ * A slab panel: its spans along x and y, which of its sides rest on a beam or a wall, and over
+ * which supported sides it is continuous with the next panel.
+ */
 export interface SlabPanel {
-  shortM: number;
-  longM: number;
-  /** Sides that rest on a beam or a wall, 0 to 4; 1 is a cantilever. */
-  supported: number;
-  /** Of the two long sides (across which a one-way slab spans) and the two short ones, how many are continuous. */
-  continuousLong: 0 | 1 | 2;
-  continuousShort: 0 | 1 | 2;
+  xM: number;
+  yM: number;
+  supported: Sides;
+  continuous: Sides;
   partitions?: boolean;
 }
 
-export interface SlabSize { thicknessM: number; oneWay: boolean }
+/**
+ * How a panel carries its load, read from the sides it rests on: two-way on four sides up to the
+ * aspect the rule allows; one-way between a pair of opposite supported sides (on four sides past
+ * that aspect, across the short span); a cantilever from its one supported side only where it is
+ * continuous over it, a back span holding it. A panel on no side, on two adjacent sides, or on one
+ * side with nothing behind it is not sized: it is said so.
+ */
+export type Bearing =
+  | { kind: 'twoWay'; shortM: number; longM: number }
+  | { kind: 'oneWay'; along: 'x' | 'y'; spanM: number; ends: 0 | 1 | 2 }
+  | { kind: 'cantilever'; along: 'x' | 'y'; spanM: number }
+  | { kind: 'unsupported' }
+  | { kind: 'ambiguous' };
 
-/** One panel's least thickness: one-way by the ratio of its continuous ends, two-way by the code's formula with stiff beams. */
+export function slabBearing(p: SlabPanel, o: RcOptions = {}): Bearing {
+  const s = p.supported, n = PANEL_SIDES.filter((k) => s[k]).length;
+  const pairX = s.x0 && s.x1, pairY = s.y0 && s.y1;
+  const ends = (a: PanelSide, b: PanelSide) => (Number(p.continuous[a]) + Number(p.continuous[b])) as 0 | 1 | 2;
+  const oneWay = (along: 'x' | 'y'): Bearing => (along === 'x' ? { kind: 'oneWay', along, spanM: p.xM, ends: ends('x0', 'x1') } : { kind: 'oneWay', along, spanM: p.yM, ends: ends('y0', 'y1') });
+  if (n === 0) return { kind: 'unsupported' };
+  if (n === 4) {
+    const shortM = Math.min(p.xM, p.yM), longM = Math.max(p.xM, p.yM);
+    if (longM / shortM <= param(RULES.rcSlabThickness, 'oneWayAspect', o.code ?? DEFAULT_CODE) + 1e-9) return { kind: 'twoWay', shortM, longM };
+    return oneWay(p.xM <= p.yM ? 'x' : 'y');
+  }
+  if (pairX && !pairY) return oneWay('x');
+  if (pairY && !pairX) return oneWay('y');
+  if (n === 1) {
+    const side = PANEL_SIDES.find((k) => s[k])!;
+    if (!p.continuous[side]) return { kind: 'ambiguous' };
+    const along = side === 'x0' || side === 'x1' ? 'x' : 'y';
+    return { kind: 'cantilever', along, spanM: along === 'x' ? p.xM : p.yM };
+  }
+  return { kind: 'ambiguous' };
+}
+
+export type SlabSize =
+  | { thicknessM: number; oneWay: boolean; bearing: Exclude<Bearing, { kind: 'unsupported' | 'ambiguous' }> }
+  | { thicknessM: null; oneWay: null; bearing: Extract<Bearing, { kind: 'unsupported' | 'ambiguous' }> };
+
+/**
+ * One panel's least thickness for the way it carries its load: one-way and cantilevers by the ratio
+ * of their span, two-way by the code's formula under the rule's hypotheses (αfm = 2, the axis span
+ * for the clear span, edge beams stiff enough that a discontinuous edge adds nothing). Null with the
+ * reason for a panel whose supports do not say how it carries.
+ */
 export function slabPanelThickness(p: SlabPanel, o: RcOptions = {}): SlabSize {
   const r = RULES.rcSlabThickness, under = RULES.rcSlabPartitions, code = o.code ?? DEFAULT_CODE;
-  const step = param(r, 'stepM', code);
-  if (p.supported <= 1) {
-    const t = Math.max(param(r, 'oneWayMinM', code), p.shortM / (p.partitions ? param(under, 'cantileverDivisor', code) : param(r, 'cantileverDivisor', code)));
-    return { thicknessM: round3(ceilTo(t, step)), oneWay: true };
+  const step = param(r, 'stepM', code), oneWayMin = param(r, 'oneWayMinM', code);
+  const bearing = slabBearing(p, o);
+  if (bearing.kind === 'unsupported' || bearing.kind === 'ambiguous') return { thicknessM: null, oneWay: null, bearing };
+  if (bearing.kind === 'cantilever') {
+    const t = Math.max(oneWayMin, bearing.spanM / (p.partitions ? param(under, 'cantileverDivisor', code) : param(r, 'cantileverDivisor', code)));
+    return { thicknessM: round3(ceilTo(t, step)), oneWay: true, bearing };
   }
-  const oneWay = p.longM / p.shortM > param(r, 'oneWayAspect', code) || p.supported < 4;
-  if (oneWay) {
-    const ends = p.continuousLong;
+  if (bearing.kind === 'oneWay') {
+    const ends = bearing.ends;
     const divisor = p.partitions
       ? param(under, ends === 2 ? 'continuousDivisor' : ends === 1 ? 'oneEndDivisor' : 'simpleDivisor', code)
       : param(r, ends === 2 ? 'oneWayContinuousDivisor' : ends === 1 ? 'oneWayOneEndDivisor' : 'oneWaySimpleDivisor', code);
-    return { thicknessM: round3(ceilTo(Math.max(param(r, 'oneWayMinM', code), p.shortM / divisor), step)), oneWay };
+    return { thicknessM: round3(ceilTo(Math.max(oneWayMin, bearing.spanM / divisor), step)), oneWay: true, bearing };
   }
-  const beta = p.longM / p.shortM;
-  const t = (p.longM * (0.8 + param(r, 'fyMPa', code) / 1400)) / (param(r, 'twoWayBase', code) + param(r, 'twoWayBetaFactor', code) * beta);
-  return { thicknessM: round3(ceilTo(Math.max(param(r, 'twoWayMinM', code), t), step)), oneWay };
+  const beta = bearing.longM / bearing.shortM;
+  const t = (bearing.longM * (0.8 + param(r, 'fyMPa', code) / 1400)) / (param(r, 'twoWayBase', code) + param(r, 'twoWayBetaFactor', code) * beta);
+  return { thicknessM: round3(ceilTo(Math.max(param(r, 'twoWayMinM', code), t), step)), oneWay: false, bearing };
+}
+
+/** A panel resting on its four sides, continuous over all of them or over none: a bay of a framed grid. */
+export function framedPanel(xM: number, yM: number, continuous: boolean, partitions = false): SlabPanel {
+  const all = { x0: true, x1: true, y0: true, y1: true };
+  const cont = { x0: continuous, x1: continuous, y0: continuous, y1: continuous };
+  return { xM, yM, supported: all, continuous: cont, partitions };
 }
 
 /**

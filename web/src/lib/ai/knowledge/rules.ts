@@ -47,6 +47,8 @@ export interface Rule {
   sources: readonly string[];
   /** What it gives, in a few words. */
   gives: string;
+  /** What the rule takes as given rather than computes, said with what it gives. */
+  hypotheses?: readonly string[];
   /** Where it applies; outside it the rule is not used. */
   range: Readonly<Record<string, readonly [number, number]>>;
   /** Every coefficient the rule uses, by name; `units` gives each one's unit where it has one. */
@@ -138,7 +140,7 @@ export function loadRules(doc: unknown): { rules: Record<RuleKey, Rule>; codes: 
     rules[key] = {
       id: r.id as string, kind: oneOf(r.kind, RULE_KINDS, `${where}.kind`), structureTypes: types,
       data: strings(r.data, `${where}.data`), sources: strings(r.sources, `${where}.sources`),
-      gives: r.gives as string, range: r.range as Rule['range'], params, units, byCode,
+      gives: r.gives as string, ...(r.hypotheses !== undefined ? { hypotheses: strings(r.hypotheses, `${where}.hypotheses`) } : {}), range: r.range as Rule['range'], params, units, byCode,
       ...(r.review !== undefined ? { review: r.review as Review } : {}),
       status: Object.values(byCode)[0]!.status,
     };

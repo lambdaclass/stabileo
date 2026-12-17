@@ -162,20 +162,29 @@ describe('what the books add to the review', () => {
     expect(reviewBuilding({ ...quiet, beam: { b: 0.2, h: 0.7 }, seismicZone: 2 }).find((f) => f.kind === 'beamNarrow')?.params).toEqual({ b: 0.2, need: 0.25 });
   });
 
-  it('holds a one-way slab under masonry partitions to span/19 continuous', () => {
+  it('holds a one-way slab under masonry partitions to span/19 where it is continuous on both sides, span/14 where it stands alone', () => {
     const lv = [{ name: 'PB', z: 0 }, { name: 'P1', z: 3 }];
     const col = (x: number, y: number) => ({ at: [x, y] as [number, number], b: 0.3, h: 0.3, angle: 0, from: 'PB', to: 'P1' });
-    const plan = (walls: PlanBuildingSpec['walls']): PlanBuildingSpec => ({
-      kind: 'plan', levels: lv, columns: [col(0, 0), col(3, 0), col(0, 7), col(3, 7)], walls,
-      beams: [[[0, 0], [3, 0]], [[0, 7], [3, 7]], [[0, 0], [0, 7]], [[3, 0], [3, 7]]].map(([from, to]) => ({ level: 'P1', from: from as [number, number], to: to as [number, number], b: 0.25, h: 0.7, flat: false })),
-      slabs: [{ level: 'P1', outline: [[0, 0], [3, 0], [3, 7], [0, 7]], thickness: 0.13, type: 'solid' }],
+    const beam = (from: [number, number], to: [number, number]) => ({ level: 'P1', from, to, b: 0.25, h: 0.7, flat: false });
+    const slab = (x0: number, t: number) => ({ level: 'P1', outline: [[x0, 0], [x0 + 3, 0], [x0 + 3, 7], [x0, 7]] as Array<[number, number]>, thickness: t, type: 'solid' as const });
+    const partition = (x: number) => ({ from: [x, 0] as [number, number], to: [x, 7] as [number, number], thickness: 0.12, bottom: 'P1', top: 'P1', type: 'partition' as const });
+    const xs = [0, 3, 6, 9];
+    const row = (t: [number, number, number], walls: PlanBuildingSpec['walls']): PlanBuildingSpec => ({
+      kind: 'plan', levels: lv, columns: xs.flatMap((x) => [col(x, 0), col(x, 7)]), walls,
+      beams: [beam([0, 0], [9, 0]), beam([0, 7], [9, 7]), ...xs.map((x) => beam([x, 0], [x, 7]))],
+      slabs: [slab(0, t[0]), slab(3, t[1]), slab(6, t[2])],
       stairs: [], deadLoad: 2, liveLoad: 2,
     });
-    expect(reviewBuilding(plan([])).map((f) => f.kind)).toEqual([]);
-    const f = reviewBuilding(plan([{ from: [1.5, 0], to: [1.5, 7], thickness: 0.12, bottom: 'P1', top: 'P1', type: 'partition' }]));
-    expect(f.map((x) => x.kind)).toEqual(['slabThin']);
-    expect(f[0]!.rule).toBe(RULES.rcSlabPartitions.id);
-    expect(f[0]!.params).toMatchObject({ t: 0.13, a: 3, b: 7, need: 0.16 });
+    // Ends continuous on one side need 3/16 under partitions (0.19); the middle, continuous on both, 3/19 (0.16).
+    expect(reviewBuilding(row([0.19, 0.17, 0.19], [partition(4.5)])).map((f) => f.kind)).toEqual([]);
+    const f = reviewBuilding(row([0.19, 0.15, 0.19], [partition(4.5)])).find((x) => x.kind === 'slabThin')!;
+    expect(f.rule).toBe(RULES.rcSlabPartitions.id);
+    expect(f.params).toMatchObject({ t: 0.15, a: 3, b: 7, need: 0.16 });
+    // Alone, the same 3 × 7 panel is simply supported: span/20 without partitions (0.15), span/14 under them (0.22).
+    const alone = (t: number, walls: PlanBuildingSpec['walls']): PlanBuildingSpec => ({ ...row([t, t, t], walls), columns: [col(0, 0), col(3, 0), col(0, 7), col(3, 7)], beams: [beam([0, 0], [3, 0]), beam([0, 7], [3, 7]), beam([0, 0], [0, 7]), beam([3, 0], [3, 7])], slabs: [slab(0, t)] });
+    expect(reviewBuilding(alone(0.15, [])).map((x) => x.kind)).toEqual([]);
+    expect(reviewBuilding(alone(0.13, [])).find((x) => x.kind === 'slabThin')?.params).toMatchObject({ need: 0.15 });
+    expect(reviewBuilding(alone(0.15, [partition(1.5)])).find((x) => x.kind === 'slabThin')?.params).toMatchObject({ need: 0.22 });
   });
 
   it('asks for expansion joints past 50 m of cast-in-place concrete', () => {

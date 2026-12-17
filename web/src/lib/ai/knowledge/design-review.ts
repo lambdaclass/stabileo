@@ -1,14 +1,15 @@
 import { axisLabelX, axisLabelY, type BuildingSpec } from '../../pro/ai-building/spec';
 import type { PlanBuildingSpec } from '../../pro/ai-building/plan-spec';
 import { isSeismic } from './building-sizes';
-import { planSlabPanels } from './plan-sizes';
-import { rcSlab } from './predimension';
+import { panelsFromBoxes, planSlabPanels } from './plan-sizes';
+import { slabPanelThickness, type SlabPanel } from './rc-sizing';
+import type { KnowledgeCode } from './rules';
 import { RULES, param } from './rules';
 
 export type DesignKind =
   | 'columnSlender' | 'columnSmall' | 'beamShallow' | 'beamNarrow' | 'slabThin' | 'spanLong'
   | 'wallsOneLine' | 'wallStopsAbove' | 'softStorey' | 'buildingSlender' | 'planElongated' | 'needsJoints'
-  | 'columnTransfer' | 'wallSlender' | 'beamSeismic' | 'wallsSeismic' | 'beamBreaks' | 'slabStep' | 'slabPanelLarge';
+  | 'columnTransfer' | 'wallSlender' | 'beamSeismic' | 'wallsSeismic' | 'beamBreaks' | 'slabStep' | 'slabPanelLarge' | 'slabSupport';
 
 /** A design decision of a building that the sourced rules advise against, with the rule and the numbers it read. */
 export interface DesignFinding {
@@ -17,13 +18,15 @@ export interface DesignFinding {
   params: Record<string, string | number>;
 }
 
-export interface DesignOptions { seismic?: boolean }
+/** `code`: the concrete code the project designs to; its rules' parameters are read for it. */
+export interface DesignOptions { seismic?: boolean; code?: KnowledgeCode }
 
 export type XY = readonly [number, number];
 export interface Col { at: XY; b: number; h: number; storey: number }
 export interface Beam { level: number; a: XY; b: XY; w: number; d: number; flat: boolean }
 export interface Wall { storey: number; a: XY; b: XY; t: number }
-export interface Slab { short: number; long: number; t: number; continuous: boolean }
+/** A solid slab panel as it rests (`rc-sizing.ts`), and its thickness. */
+export interface Slab { panel: SlabPanel; t: number }
 export interface Frame {
   levels: ReadonlyArray<{ name: string; z: number }>;
   cols: Col[];
@@ -45,16 +48,17 @@ const len = (p: XY) => Math.hypot(p[0], p[1]);
 function fromGrid(s: BuildingSpec): Frame {
   const P = (c: readonly [number, number]): XY => [s.axesX[c[0]]!, s.axesY[c[1]]!];
   const cols: Col[] = [], beams: Beam[] = [], walls: Wall[] = [], slabs: Slab[] = [];
-  const continuous = s.axesX.length > 2 || s.axesY.length > 2;
   s.levels.forEach((l, k) => {
     if (k === 0) return;
     for (const c of l.columns) cols.push({ at: P(c), b: s.column.b, h: s.column.h, storey: k });
     for (const w of l.walls) walls.push({ storey: k, a: P(w.from), b: P(w.to), t: s.wallThickness });
     for (const r of l.beams) beams.push({ level: k, a: P(r.from), b: P(r.to), w: s.beam.b, d: s.beam.h, flat: false });
-    for (const [i, j] of l.slabs) {
-      const a = s.axesX[i + 1]! - s.axesX[i]!, b = s.axesY[j + 1]! - s.axesY[j]!;
-      if (Number.isFinite(a) && Number.isFinite(b)) slabs.push({ short: Math.min(a, b), long: Math.max(a, b), t: s.slabThickness, continuous });
-    }
+    const boxes = l.slabs.map(([i, j]) => {
+      const x0 = s.axesX[i]!, x1 = s.axesX[i + 1]!, y0 = s.axesY[j]!, y1 = s.axesY[j + 1]!;
+      return [x0, x1, y0, y1].every(Number.isFinite) ? { x0, x1, y0, y1 } : null;
+    });
+    const supports = [...l.beams, ...l.walls].map((r) => [P(r.from), P(r.to)] as const);
+    for (const p of panelsFromBoxes(boxes, supports)) if (p) slabs.push({ panel: p.panel, t: s.slabThickness });
   });
   const name = (axes: readonly number[], label: (i: number) => string, at: number) => {
     const i = axes.findIndex((v) => Math.abs(v - at) < 1e-6);
@@ -80,11 +84,9 @@ export function fromPlan(s: PlanBuildingSpec): Frame {
   }
   const beams: Beam[] = s.beams.map((b) => ({ level: idx.get(b.level) ?? 0, a: b.from, b: b.to, w: b.b, d: b.h, flat: b.flat }));
   const partitions = s.walls.some((w) => w.type !== 'concrete');
-  for (const sl of s.slabs) {
-    if (!sl.outline?.length || sl.type !== 'solid') continue;
-    const xs = sl.outline.map((p) => p[0]), ys = sl.outline.map((p) => p[1]);
-    const a = Math.max(...xs) - Math.min(...xs), b = Math.max(...ys) - Math.min(...ys);
-    slabs.push({ short: Math.min(a, b), long: Math.max(a, b), t: sl.thickness, continuous: true });
+  // The same panels the predimensioning reads: how each rests and what it is continuous with.
+  for (const level of new Set(s.slabs.map((x) => x.level))) {
+    for (const p of planSlabPanels(s, level)) if (p) slabs.push({ panel: p.panel, t: s.slabs[p.slab]!.thickness });
   }
   return { levels: s.levels, cols, beams, walls, slabs, partitions, lineName: (dir, at) => `${dir === 'x' ? 'y' : 'x'} = ${r2(at)} m` };
 }
@@ -114,7 +116,8 @@ export function beamLines(beams: readonly Beam[]): Line[] {
   return lines;
 }
 
-export interface Span { span: number; ends: number; d: number; w: number; t0: number; t1: number }
+/** A span between two supports, `ends` of them continuing past it; or a cantilever past the last support of a run. */
+export interface Span { span: number; ends: 0 | 1 | 2 | 'cantilever'; d: number; w: number; t0: number; t1: number }
 
 /** The spans of a beam line between the columns and walls that carry it, each with how many of its ends continue past the support. */
 export function lineSpans(line: Line, cols: readonly Col[], walls: readonly Wall[]): Span[] {
@@ -142,14 +145,52 @@ export function lineSpans(line: Line, cols: readonly Col[], walls: readonly Wall
   }
   const sup = [...new Set(ts.filter(covered).map((t) => Math.round(t * 1000) / 1000))].sort((a, b) => a - b);
   const out: Span[] = [];
+  const of = (t0: number, t1: number) => { const here = covering((t0 + t1) / 2); return { d: Math.min(...here.map((p) => p.d)), w: Math.min(...here.map((p) => p.w)) }; };
   for (let k = 0; k + 1 < sup.length; k++) {
     const t0 = sup[k]!, t1 = sup[k + 1]!, mid = (t0 + t1) / 2;
     if (t1 - t0 < 0.5 || !covered(mid) || onWall.some(([a, b]) => mid >= a && mid <= b)) continue;
-    const ends = Number(covered(t0 - 0.2)) + Number(covered(t1 + 0.2));
-    const here = covering(mid);
-    out.push({ span: t1 - t0, ends, d: Math.min(...here.map((p) => p.d)), w: Math.min(...here.map((p) => p.w)), t0, t1 });
+    // A span continues past a support only where the beam goes on into another span or a cantilever.
+    const ends = (Number(covered(t0 - 0.2)) + Number(covered(t1 + 0.2))) as 0 | 1 | 2;
+    out.push({ span: t1 - t0, ends, ...of(t0, t1), t0, t1 });
+  }
+  // A beam that runs on past the first or last support of its run is a cantilever there.
+  for (const run of coveredRuns(line.parts)) {
+    const inside = sup.filter((t) => t >= run[0] - 1e-6 && t <= run[1] + 1e-6);
+    if (!inside.length) continue;
+    const first = inside[0]!, last = inside[inside.length - 1]!;
+    if (first - run[0] >= CANTILEVER_MIN_M) out.push({ span: first - run[0], ends: 'cantilever', ...of(run[0], first), t0: run[0], t1: first });
+    if (run[1] - last >= CANTILEVER_MIN_M) out.push({ span: run[1] - last, ends: 'cantilever', ...of(last, run[1]), t0: last, t1: run[1] });
+  }
+  return out.sort((a, b) => a.t0 - b.t0);
+}
+
+/** Shorter than this past its last support, a beam's end is a seat, not a cantilever, m. */
+const CANTILEVER_MIN_M = 0.3;
+
+/** The stretches of a line its beams cover without a gap. */
+function coveredRuns(parts: Line['parts']): Array<[number, number]> {
+  const out: Array<[number, number]> = [];
+  for (const p of [...parts].sort((a, b) => a.t0 - b.t0)) {
+    const last = out[out.length - 1];
+    if (last && p.t0 <= last[1] + 1e-3) last[1] = Math.max(last[1], p.t1);
+    else out.push([p.t0, p.t1]);
   }
   return out;
+}
+
+/**
+ * A line's spans in runs that are built as one beam: consecutive spans sharing their support,
+ * cantilevers with the span they leave. A gap or a wall between spans starts another run, so two
+ * beams on one axis that do not meet are sized and read apart.
+ */
+export function spanRuns(spans: readonly Span[]): Span[][] {
+  const runs: Span[][] = [];
+  for (const s of [...spans].sort((a, b) => a.t0 - b.t0)) {
+    const run = runs[runs.length - 1], last = run?.[run.length - 1];
+    if (last && Math.abs(last.t1 - s.t0) < 1e-3) run!.push(s);
+    else runs.push([s]);
+  }
+  return runs;
 }
 
 function position(c: Col, same: readonly Col[]): 'interior' | 'edge' | 'corner' {
@@ -232,7 +273,7 @@ function review(f: Frame, opts: DesignOptions): DesignFinding[] {
   let longest = 0;
   for (const line of beamLines(f.beams)) for (const s of lineSpans(line, f.cols, f.walls)) {
     longest = Math.max(longest, s.span);
-    const need = s.span / param(RULES.rcBeamMinimum, s.ends === 2 ? 'bothEndsDivisor' : s.ends === 1 ? 'oneEndDivisor' : 'freeDivisor');
+    const need = s.span / param(RULES.rcBeamMinimum, s.ends === 'cantilever' ? 'cantileverDivisor' : s.ends === 2 ? 'bothEndsDivisor' : s.ends === 1 ? 'oneEndDivisor' : 'freeDivisor');
     if (s.d < need - 1e-9 && (!shallow || need / s.d > shallow.need / shallow.h)) shallow = { h: s.d, span: s.span, need };
     if (opts.seismic && s.w > 0) {
       const ratio = s.span / s.w, index = (s.span * s.d) / (s.w * s.w);
@@ -246,11 +287,15 @@ function review(f: Frame, opts: DesignOptions): DesignFinding[] {
   if (narrow < minB - 1e-9) out.push({ kind: 'beamNarrow', rule: RULES.rcBeamMinimum.id, params: { b: r2(narrow), need: minB } });
 
   let thin: { t: number; a: number; b: number; need: number; partitions: boolean } | undefined;
+  let unresolved = 0;
   for (const s of f.slabs) {
-    const need = rcSlab(s.short, s.long, s.continuous, f.partitions).value;
-    if (s.t < need - 1e-9 && (!thin || need - s.t > thin.need - thin.t)) thin = { t: s.t, a: r2(s.short), b: r2(s.long), need, partitions: f.partitions && s.long / s.short > 2 };
+    const size = slabPanelThickness({ ...s.panel, partitions: f.partitions }, { ...(opts.code ? { code: opts.code } : {}) });
+    if (size.thicknessM === null) { unresolved++; continue; }
+    const need = size.thicknessM;
+    if (s.t < need - 1e-9 && (!thin || need - s.t > thin.need - thin.t)) thin = { t: s.t, a: r2(Math.min(s.panel.xM, s.panel.yM)), b: r2(Math.max(s.panel.xM, s.panel.yM)), need, partitions: f.partitions && size.oneWay };
   }
   if (thin) out.push({ kind: 'slabThin', rule: thin.partitions ? RULES.rcSlabPartitions.id : RULES.rcSlabThickness.id, params: { t: r2(thin.t), a: thin.a, b: thin.b, need: r2(thin.need) } });
+  if (unresolved) out.push({ kind: 'slabSupport', rule: RULES.rcSlabThickness.id, params: { n: unresolved } });
 
   if (longest > param(RULES.rcGridSpacing, 'maxSpanM') + 1e-9) out.push({ kind: 'spanLong', rule: RULES.rcGridSpacing.id, params: { span: r2(longest) } });
 
@@ -309,8 +354,7 @@ function asBuilt(s: PlanBuildingSpec, f: Frame): DesignFinding[] {
   const out: DesignFinding[] = [];
   const L = RULES.rcBeamLine;
   let breaks: { n: number; small: number; level: string } | undefined;
-  for (const line of beamLines(f.beams)) {
-    const spans = lineSpans(line, f.cols, f.walls);
+  for (const line of beamLines(f.beams)) for (const spans of spanRuns(lineSpans(line, f.cols, f.walls))) {
     let n = 0, small = 0;
     spans.forEach((sp, k) => { if (k === 0) return; const dd = Math.abs(sp.d - spans[k - 1]!.d); if (dd > 1e-6) { n++; if (dd < param(L, 'minSavingM') - 1e-9) small++; } });
     if ((small > 0 || n > 2 * param(L, 'maxLoweredRuns')) && (!breaks || n > breaks.n)) breaks = { n, small, level: f.levels[line.level]?.name ?? '' };
@@ -322,7 +366,8 @@ function asBuilt(s: PlanBuildingSpec, f: Frame): DesignFinding[] {
     const panels = planSlabPanels(s, level);
     panels.forEach((p, a) => {
       if (!p) return;
-      if (p.panel.shortM > wide + 1e-9 && (!large || p.panel.shortM > large.a)) large = { a: r2(p.panel.shortM), b: r2(p.panel.longM) };
+      const short = Math.min(p.panel.xM, p.panel.yM), long = Math.max(p.panel.xM, p.panel.yM);
+      if (short > wide + 1e-9 && (!large || short > large.a)) large = { a: r2(short), b: r2(long) };
       for (const b of p.continuousWith) {
         const q = panels[b];
         if (!q || b < a) continue;

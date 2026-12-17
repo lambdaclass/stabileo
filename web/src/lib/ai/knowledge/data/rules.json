@@ -671,7 +671,7 @@
     "HOR-015",
     "HOR-052"
    ],
-   "gives": "one-way when the long side passes twice the short or the slab rests on fewer than four sides: span/20 simply supported, span/24 one end continuous, span/28 both, span/10 cantilever, at least 8 cm; two-way, the code's formula with beams as stiff as the cátedra assumes (alpha 2): ln (0.8 + fy/1400) / (36 + 9 beta), at least 12 cm",
+   "gives": "how the panel rests decides: two-way on four sides up to a long side twice the short; one-way between two opposite supported sides (on four sides past that aspect, across the short span): span/20 simply supported, span/24 one end continuous, span/28 both; a cantilever from its one supported side, where a back span holds it: span/10; at least 8 cm. Two-way, CIRSOC 201-25 8.3.1.2 under stated hypotheses: ln (0.8 + fy/1400) / (36 + 9 beta), at least 12 cm. A panel on no side, on two adjacent sides or on one side with nothing behind it is not sized",
    "range": {
     "spanM": [
      2,
@@ -700,7 +700,7 @@
    "byCode": {
     "cirsoc-201-2025": {
      "status": "experimental",
-     "reason": "ACI 318-19 raises the two-way minimum to 125 mm; whether the Argentine edition keeps 120 mm is to be confirmed (HOR-034, note), so 120 mm stays"
+     "reason": "CIRSOC 201-25 Table 8.3.1.2 gives 120 mm at alpha_fm = 2 (checked in the Codex audit, 17-Dec-2026); alpha_fm, the clear span and the edge-beam stiffness are hypotheses, not computed"
     },
     "cirsoc-201-2005": {
      "status": "experimental"
@@ -713,7 +713,13 @@
      "status": "unverifiable",
      "reason": "EN 1992 sets slenderness by its own span/depth table, not this one"
     }
-   }
+   },
+   "hypotheses": [
+    "alpha_fm = 2: the beams are taken as stiff as the cátedra assumes, not computed from their sections; for alpha_fm = 2 the formula with 5 beta (alpha_fm - 0.2) is the one with 9 beta, and Table 8.3.1.2 gives 120 mm",
+    "ln is the axis span, an upper bound of the clear span: the thickness errs thick by the beam widths",
+    "edge beams stiff enough (alpha_f >= 0.8) that a discontinuous edge takes no 10 % increase (8.3.1.2.1)",
+    "a one-way panel on three sides spans between its opposite pair; the third side's support is not counted"
+   ]
   },
   {
    "key": "rcColumnArea",
