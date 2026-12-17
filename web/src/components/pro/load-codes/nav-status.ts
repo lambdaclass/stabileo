@@ -6,6 +6,7 @@ import { municipality } from '../../../lib/codes/colombia/nsr-municipios';
 import { BASIC_SPEEDS } from '../../../lib/codes/india/inputs';
 import { cityOf } from '../../../lib/codes/india/is-wind';
 import { ZONE_FACTOR as IS_ZONE_FACTOR, townZone } from '../../../lib/codes/india/is-spectrum';
+import { ZONE_Z as PE_ZONE_Z } from '../../../lib/codes/peru/e030-spectrum';
 
 /**
  * The one value the load dialog's section list shows beside wind and seismic for a code with its
@@ -24,6 +25,7 @@ const WIND: readonly Reading[] = [
   { symbol: 'VR', field: 'vr', kind: 'speed' },
   { symbol: 'Vb', field: 'city', kind: 'speed', read: (rec) => cityOf(typeof rec.city === 'string' ? rec.city : undefined) },
   { symbol: 'Vb', field: 'zone', kind: 'speed', read: (rec) => (BASIC_SPEEDS.includes(rec.zone as never) ? rec.zone : undefined) },
+  { symbol: 'V', field: 'speedKmh', kind: 'speed', read: (rec) => (typeof rec.speedKmh === 'number' ? rec.speedKmh / 3.6 : undefined) },
 ];
 const SEISMIC: readonly Reading[] = [
   { symbol: 'agR', field: 'agR', kind: 'plain' },
@@ -35,6 +37,7 @@ const SEISMIC: readonly Reading[] = [
   { symbol: 'Aa', field: 'municipality', kind: 'plain', read: (rec) => municipality(rec.municipality as string | undefined)?.aa },
   { symbol: 'Z', field: 'zone', kind: 'plain', read: (rec) => (typeof rec.region !== 'string' || !Object.hasOwn(ZONE_Z, String(rec.zone)) ? undefined : rec.zone === 'VI' && typeof rec.zVI === 'number' && rec.zVI > ZONE_Z.VI ? rec.zVI : ZONE_Z[rec.zone as keyof typeof ZONE_Z]) },
   { symbol: 'Z', field: 'town', kind: 'plain', read: (rec) => { const z = townZone(typeof rec.town === 'string' ? rec.town : undefined); return z && IS_ZONE_FACTOR[z]; } },
+  { symbol: 'Z', field: 'zone', kind: 'plain', read: (rec) => (rec.region === undefined && typeof rec.zone === 'number' && Object.hasOwn(PE_ZONE_Z, String(rec.zone)) ? PE_ZONE_Z[rec.zone as keyof typeof PE_ZONE_Z] : undefined) },
   { symbol: 'Z', field: 'seismicZone', kind: 'plain', read: (rec) => (Object.hasOwn(IS_ZONE_FACTOR, String(rec.seismicZone)) ? IS_ZONE_FACTOR[rec.seismicZone as keyof typeof IS_ZONE_FACTOR] : undefined) },
 ];
 

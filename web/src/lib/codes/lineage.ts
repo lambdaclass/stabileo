@@ -54,6 +54,7 @@ export const LINEAGE_NODES: readonly LineageNode[] = [
   node('SNI2847', 'SNI 2847:2019, Indonesia'),
   node('NSRC', 'NSR-10 Título C, Colombia'),
   node('E060', 'E.060, Peru'),
+  node('E030', 'E.020 and E.030, Peru', true),
   node('BCPC', 'BCP 2021 concrete, Pakistan'),
   node('AISC', 'AISC 360, steel'),
   node('C301', 'CIRSOC 301-2018, Argentina', true),
@@ -195,9 +196,10 @@ export const LINEAGE_OF_ADAPTER: Readonly<Record<string, string>> = {
   'ntc23-basis': 'NTC', 'ntc23-loads': 'NTC', 'ntc23-wind': 'NTC', 'ntc23-hail': 'NTC', 'ntc23-seismic': 'NTC',
   'is456-basis': 'IS', 'is875-loads': 'IS', 'is875-3-wind': 'IS', 'is1893-seismic': 'IS',
   'nsr10-basis': 'NSR', 'nsr10-loads': 'NSR', 'nsr10-wind': 'NSR', 'nsr10-hail': 'NSR', 'nsr10-seismic': 'NSR',
+  'e060-basis': 'E030', 'e020-loads': 'E030', 'e020-wind': 'E030', 'e020-snow': 'E030', 'e030-seismic': 'E030',
   'nbr8681-basis': 'NBR', 'nbr6120-loads': 'NBR', 'nbr6123-wind': 'NBR', 'nbr15421-seismic': 'NBR',
   'cirsoc301-2018': 'C301', 'nsr10-f2': 'NSRF',
-  'asce7-22': 'ASCE7', 'cirsoc-101-2025': 'C101', 'en-1990-1991': 'EN', 'en-1990-1991-uk': 'UKNA', 'ts498-1997': 'TS498', 'nec-15': 'NEC', 'nbr-6120': 'NBR', 'ntc-2023': 'NTC', 'is-875-2': 'IS', 'nsr-10': 'NSR',
+  'asce7-22': 'ASCE7', 'cirsoc-101-2025': 'C101', 'en-1990-1991': 'EN', 'en-1990-1991-uk': 'UKNA', 'ts498-1997': 'TS498', 'nec-15': 'NEC', 'nbr-6120': 'NBR', 'ntc-2023': 'NTC', 'is-875-2': 'IS', 'nsr-10': 'NSR', 'e-020': 'E030',
   'en-1992-1-1': 'EC2', 'bs-en-1992-1-1': 'BSEC2',
 };
 

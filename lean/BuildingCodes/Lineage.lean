@@ -25,6 +25,7 @@ inductive Code where
   | SNI2847
   | NSRC
   | E060
+  | E030
   | BCPC
   | AISC
   | C301
@@ -80,7 +81,7 @@ inductive Rel where
   | derives | draws | resembles
   deriving DecidableEq, Repr
 
-def allCodes : List Code := [.NEHRP, .ASCE7, .C101, .C102, .C104, .IC103, .SNI1726, .SNI1727, .BCP, .SBC, .NSR, .NCH432, .TBDY, .UBC, .NSCP, .BNBC, .ACI, .C201, .SNI2847, .NSRC, .E060, .BCPC, .AISC, .C301, .NSRF, .EN, .UKNA, .NAS, .TCVN9386, .EC2, .BSEC2, .NBR, .TS500, .TS498, .SP, .TCVN5574, .IR2800, .ECP201, .KZ, .TCVN2737, .NEC, .NSE, .REP, .CSCR, .NTC, .RNC, .PRBC, .CHOC, .CDCRD, .SI413, .RPA, .KSEN, .ESEN, .SANS, .RPS, .DBC, .OSC, .ISC, .SGNA, .THMR, .TWRC, .MNBC, .NBC105, .IS, .NBC103, .NTCIT, .CTE, .CE, .SIA, .NPR9998]
+def allCodes : List Code := [.NEHRP, .ASCE7, .C101, .C102, .C104, .IC103, .SNI1726, .SNI1727, .BCP, .SBC, .NSR, .NCH432, .TBDY, .UBC, .NSCP, .BNBC, .ACI, .C201, .SNI2847, .NSRC, .E060, .E030, .BCPC, .AISC, .C301, .NSRF, .EN, .UKNA, .NAS, .TCVN9386, .EC2, .BSEC2, .NBR, .TS500, .TS498, .SP, .TCVN5574, .IR2800, .ECP201, .KZ, .TCVN2737, .NEC, .NSE, .REP, .CSCR, .NTC, .RNC, .PRBC, .CHOC, .CDCRD, .SI413, .RPA, .KSEN, .ESEN, .SANS, .RPS, .DBC, .OSC, .ISC, .SGNA, .THMR, .TWRC, .MNBC, .NBC105, .IS, .NBC103, .NTCIT, .CTE, .CE, .SIA, .NPR9998]
 
 def implemented : Code → Bool
   | .NEHRP => false
@@ -104,6 +105,7 @@ def implemented : Code → Bool
   | .SNI2847 => false
   | .NSRC => false
   | .E060 => false
+  | .E030 => true
   | .BCPC => false
   | .AISC => false
   | .C301 => true
@@ -252,6 +254,7 @@ def rank : Code → Nat
   | .SNI2847 => 1
   | .NSRC => 1
   | .E060 => 1
+  | .E030 => 0
   | .BCPC => 1
   | .AISC => 0
   | .C301 => 1
@@ -348,6 +351,11 @@ def adapters : List (String × Code) := [
   ("nsr10-wind", .NSR),
   ("nsr10-hail", .NSR),
   ("nsr10-seismic", .NSR),
+  ("e060-basis", .E030),
+  ("e020-loads", .E030),
+  ("e020-wind", .E030),
+  ("e020-snow", .E030),
+  ("e030-seismic", .E030),
   ("nbr8681-basis", .NBR),
   ("nbr6120-loads", .NBR),
   ("nbr6123-wind", .NBR),
@@ -364,6 +372,7 @@ def adapters : List (String × Code) := [
   ("ntc-2023", .NTC),
   ("is-875-2", .IS),
   ("nsr-10", .NSR),
+  ("e-020", .E030),
   ("en-1992-1-1", .EC2),
   ("bs-en-1992-1-1", .BSEC2)
 ]

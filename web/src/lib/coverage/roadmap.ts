@@ -27,7 +27,7 @@ export const ROADMAP: readonly RoadmapEntry[] = [
   ...['US', 'GB', 'AU', 'IN', 'JP', 'CN', 'BR'].map((country): RoadmapEntry => ({ area: 'sections', key: country, country, state: 'review', pr: 2719 })),
   ...['AU', 'IN', 'JP', 'CN'].map((country): RoadmapEntry => ({ area: 'materials', key: country, country, state: 'review', pr: 2719 })),
   ...planned('loads', [
-    ['E.020', 'PE'], ['NCh 1537', 'CL'], ['NBC 2020', 'CA'],
+    ['NCh 1537', 'CL'], ['NBC 2020', 'CA'],
     ['AS/NZS 1170', 'AU', ['NZ']], ['SNI 1727', 'ID'], ['BCP 2021', 'PK'], ['BNBC 2020', 'BD'], ['NSCP 2015', 'PH'],
     ['SBC 301', 'SA'], ['GB 50009', 'CN'], ['KDS 41', 'KR'], ['SP 20.13330', 'RU'], ['TCVN 2737', 'VN'],
   ]),
@@ -37,7 +37,7 @@ export const ROADMAP: readonly RoadmapEntry[] = [
     ['KDS 41 12 00', 'KR'], ['Building Standard Law', 'JP'], ['SP 20.13330', 'RU'], ['TCVN 2737', 'VN'],
   ]),
   ...planned('seismic', [
-    ['CFE MDOC 2015', 'MX'], ['E.030', 'PE'], ['NCh 433', 'CL'], ['NSE 2024', 'GT'],
+    ['CFE MDOC 2015', 'MX'], ['NCh 433', 'CL'], ['NSE 2024', 'GT'],
     ['REP-2021', 'PA'], ['CSCR-2010', 'CR'], ['RNC-07', 'NI'], ['NBC 2020', 'CA'], ['NZS 1170.5', 'NZ'],
     ['SNI 1726', 'ID'], ['BCP 2021', 'PK'], ['BNBC 2020', 'BD'], ['NSCP 2015', 'PH'], ['SBC 301', 'SA'], ['Standard 2800', 'IR'], ['ECP 201', 'EG'],
     ['RPA 2024', 'DZ'], ['RPS 2011', 'MA'], ['SANS 10160-4', 'ZA'], ['GB 50011', 'CN'], ['Building Standard Law', 'JP'], ['KDS 41 17 00', 'KR'],

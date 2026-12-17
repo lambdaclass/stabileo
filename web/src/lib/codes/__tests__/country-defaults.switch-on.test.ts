@@ -56,6 +56,10 @@ describe('a new project starts from the codes of its country', () => {
     expect(ids('CO')).toMatchObject({ basis: 'nsr10-basis', loads: 'nsr10-loads', wind: 'nsr10-wind', snow: 'nsr10-hail', seismic: 'nsr10-seismic', thermal: null, concrete: 'aci-aisc', steel: 'nsr10-f2' });
   });
 
+  it('Peru: the RNE, E.020 and E.030 for the loads and the earthquake, E.060 or E.090 to combine, ACI 318 and AISC 360 for design', () => {
+    expect(ids('PE')).toMatchObject({ basis: 'e060-basis', loads: 'e020-loads', wind: 'e020-wind', snow: 'e020-snow', seismic: 'e030-seismic', thermal: null, concrete: 'aci-aisc', steel: 'aisc360-22' });
+  });
+
   it('a country whose codes Stabileo has not adapted yet takes the American ones', () => {
     for (const c of ['JP', 'CN', 'ZA', 'NG']) {
       expect(jurisdictionOfCountry(c).id).toBe('US');
@@ -76,6 +80,7 @@ describe('a new project starts from the codes of its country', () => {
       'MX',
       'IN',
       'CO',
+      'PE',
     ]) {
       const reg = regulationsForCountry(c);
       expect(validateStack(reg).ok, c).toBe(true);
