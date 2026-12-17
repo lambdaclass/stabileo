@@ -989,3 +989,14 @@ export async function ribbonCmd(page: Page, id: string): Promise<void> {
   }
   await cmd.click();
 }
+
+/** The Add load card's every-kind form: it opens on the simple one until it is asked for. */
+export async function detailedLoadCard(page: Page): Promise<void> {
+  await expect(page.getByTestId('write-load-card')).toBeVisible();
+  const more = page.getByTestId('ql-detailed');
+  if (await more.isVisible()) {
+    await more.click();
+    await page.getByTestId('wl-kind').selectOption('nodal');
+  }
+  await expect(page.getByTestId('wl-kind')).toBeVisible();
+}

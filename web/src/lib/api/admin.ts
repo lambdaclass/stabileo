@@ -125,6 +125,8 @@ export interface ListUsersParams {
   category?: string;
   min_days?: number;
   window?: number;
+  weeks?: number;
+  min_weeks?: number;
   require?: string;
 }
 
@@ -555,7 +557,7 @@ export interface ForceLogoutResult {
 
 export const ADMIN_BASE = '/api/v1/admin';
 
-const PARAM_ORDER: (keyof ListUsersParams | 'basis')[] = ['search', 'status', 'channel', 'institution', 'active_within', 'inactive_for', 'category', 'min_days', 'window', 'require', 'basis', 'sort_by', 'sort_dir', 'limit', 'offset'];
+const PARAM_ORDER: (keyof ListUsersParams | 'basis')[] = ['search', 'status', 'channel', 'institution', 'active_within', 'inactive_for', 'category', 'min_days', 'window', 'weeks', 'min_weeks', 'require', 'basis', 'sort_by', 'sort_dir', 'limit', 'offset'];
 
 export function usersQueryString(params: ListUsersParams | ListAllowedEmailsParams | UserMapParams = {}): string {
   const qs = new URLSearchParams();
@@ -578,8 +580,8 @@ export function googleSignInUrl(): string {
   return `${API_URL}${ADMIN_BASE}/auth/google`;
 }
 
-/** The definition of active the row's category is worked out with; without it the server uses its default. */
-export type CategoryBasis = Pick<ListUsersParams, 'min_days' | 'window' | 'require'>;
+/** The definition of active the row's category is worked out with; without it the server uses the panel's. */
+export type CategoryBasis = Pick<ListUsersParams, 'min_days' | 'window' | 'weeks' | 'min_weeks' | 'require'>;
 
 function userPath(id: string, action?: string, basis?: CategoryBasis): string {
   return `${ADMIN_BASE}/users/${encodeURIComponent(id)}${action ? `/${action}` : ''}${basis ? usersQueryString(basis) : ''}`;

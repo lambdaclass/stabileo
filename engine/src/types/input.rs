@@ -1910,9 +1910,13 @@ pub struct EqualDOFConstraint {
 
 /// Connector element: spring/dashpot between two nodes.
 ///
-/// Provides point-to-point stiffness (and damping) in specified directions.
-/// Useful for bearings, isolators, soil springs, joints, etc.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+/// Provides point-to-point stiffness and viscous damping in specified
+/// directions. Useful for bearings, isolators, soil springs, joints, tuned
+/// mass dampers, etc. Each dashpot acts on the same deformation as the spring
+/// of the same direction; dashpots enter only the harmonic and time-history
+/// analyses (a dashpot carries no force at rest, so static, buckling and
+/// undamped modal results do not depend on it).
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ConnectorElement {
     pub id: usize,
@@ -1936,6 +1940,40 @@ pub struct ConnectorElement {
     /// 3D only: bending stiffness about local Z
     #[serde(default)]
     pub k_bend_z: f64,
+    /// Viscous damping along the connector axis (force·time/length)
+    #[serde(default, skip_serializing_if = "is_zero_damping")]
+    pub c_axial: f64,
+    /// Viscous damping beside `k_shear` (force·time/length)
+    #[serde(default, skip_serializing_if = "is_zero_damping")]
+    pub c_shear: f64,
+    /// Viscous damping beside `k_moment` (moment·time/rad)
+    #[serde(default, skip_serializing_if = "is_zero_damping")]
+    pub c_moment: f64,
+    /// 3D only: viscous damping beside `k_shear_z`
+    #[serde(default, skip_serializing_if = "is_zero_damping")]
+    pub c_shear_z: f64,
+    /// 3D only: viscous damping beside `k_bend_y`
+    #[serde(default, skip_serializing_if = "is_zero_damping")]
+    pub c_bend_y: f64,
+    /// 3D only: viscous damping beside `k_bend_z`
+    #[serde(default, skip_serializing_if = "is_zero_damping")]
+    pub c_bend_z: f64,
+}
+
+impl ConnectorElement {
+    /// The six dashpot coefficients, in the order of the stiffnesses
+    /// (axial, shear, moment, shear z, bend y, bend z).
+    pub fn dampers(&self) -> [f64; 6] {
+        [self.c_axial, self.c_shear, self.c_moment, self.c_shear_z, self.c_bend_y, self.c_bend_z]
+    }
+
+    pub fn is_damped(&self) -> bool {
+        self.dampers().iter().any(|&c| c != 0.0)
+    }
+}
+
+fn is_zero_damping(c: &f64) -> bool {
+    *c == 0.0
 }
 
 /// Eccentric connection: rigid link with explicit offset vector and optional releases.

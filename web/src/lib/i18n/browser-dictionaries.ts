@@ -2,6 +2,8 @@ import type { Translations } from './types';
 import { OFFERED_LOCALES } from './offered';
 
 const LAZY_LOCALES: Record<string, () => Promise<{ default: Translations }>> = {
+  es: () => import('./locales/browser/es'),
+  pt: () => import('./locales/browser/pt'),
   de: () => import('./locales/browser/de'),
   fr: () => import('./locales/browser/fr'),
   tr: () => import('./locales/browser/tr'),

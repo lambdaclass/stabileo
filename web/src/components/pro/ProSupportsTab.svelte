@@ -85,8 +85,8 @@
 
 <div class="pro-sup">
   <div class="pro-sup-header">
-    <WriteInPanelButton kind="support" verb="add" label={t('pro.oneSupport')} testid="write-support" />
     <span class="pro-sup-count">{t('pro.nSupports').replace('{n}', String(supports.length))}</span>
+    <WriteInPanelButton kind="support" verb="add" label={t('pro.oneSupport')} testid="write-support" />
   </div>
 
   {#if drawState.writing === 'support'}
@@ -139,6 +139,7 @@
   .pro-sup { display: flex; flex-direction: column; height: 100%; }
 
   .pro-sup-header {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
     padding: 8px 10px;
     border-bottom: 1px solid var(--st-surface-3);
   }

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { collectDiagnostics, groupDiagnostics, reviewCount, withoutIssueRef } from '../diagnostics-list';
+import { basicFindings, collectDiagnostics, groupDiagnostics, reviewCount, withoutIssueRef } from '../diagnostics-list';
 import { modelStore, resultsStore, uiStore } from '../../store/index';
 import type { SolverDiagnostic } from '../../engine/types';
 
@@ -45,6 +45,16 @@ describe('the diagnostics list', () => {
     expect(count.model).toBe(before);
     expect(count.total).toBe(count.model + count.results);
     expect(groupDiagnostics(collectDiagnostics(true)).some((g) => g.first.code === 'known_issue'), 'a result notice is not also a model finding').toBe(false);
+  });
+
+  it('gives Basic one finding for each thing said, the gravest first, with every member it was said of', () => {
+    const screened = (id: number): SolverDiagnostic => ({ source: 'assembly', severity: 'warning', code: 'unscreened', message: 'Second order not screened', elementIds: [id] });
+    const info: SolverDiagnostic = { source: 'solver', severity: 'info', code: 'SPARSE', message: 'Sparse solver' };
+    const failed: SolverDiagnostic = { source: 'solver', severity: 'error', code: 'EQ', message: 'Not in equilibrium' };
+    resultsStore.setResults3D({ displacements: [], reactions: [], elementForces: [], solverDiagnostics: [info], structuredDiagnostics: [screened(1), screened(2), screened(3), failed] } as never);
+    const found = basicFindings(true);
+    expect(found.map((g) => g.first.severity)).toEqual(['error', 'warning', 'info']);
+    expect(found[1]!.items.flatMap((d) => d.elementIds)).toEqual([1, 2, 3]);
   });
 });
 
