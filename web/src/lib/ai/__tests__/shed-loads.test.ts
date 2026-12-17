@@ -449,6 +449,8 @@ describe('an overhead crane\'s loads', () => {
     expect(await runGlobalSolve()).toMatchObject({ ok: true });
     const items = (await seniorReview()).items;
     expect(items.some((i) => i.key === 'crane-estimated' || i.key === 'crane-unloaded')).toBe(false);
+    // A crane's lateral and braking forces are its own, not a live load filed sideways.
+    expect(items.filter((i) => i.key.includes('gravity_case_horizontal')).map((i) => i.title)).toEqual([]);
   }, 60_000);
 
   it('refuses crane figures that cannot be: zero or negative, a least wheel above the largest given or estimated, spans the shed has not', () => {

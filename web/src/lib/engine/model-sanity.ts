@@ -83,6 +83,8 @@ const KIND_OF_CATEGORY: Record<string, string> = {
   permanent: 'dead', imposed: 'live', roofImposed: 'roof_live', snow: 'snow', wind: 'wind', serviceWind: 'wind',
   seismic: 'seismic', thermal: 'temperature',
 };
+/** A crane's cases carry its lateral and braking forces by design, and are not the building's weight per floor. */
+const isCrane = (c: { alternatives?: string; category?: string }) => c.alternatives === 'crane' || c.category === 'crane';
 
 /** The nodes a constraint ties together, whatever its kind: every node id it names. */
 function constraintNodes(c: unknown): number[] {
@@ -160,7 +162,7 @@ export function buildSanityInput(ctx: SanityContext): { input: unknown; shellKey
   } else {
     for (const c of model.loadCases) {
       const r = ctx.perCase.get(c.id);
-      const kind = (c.category && KIND_OF_CATEGORY[c.category]) ?? KIND[c.type] ?? 'other';
+      const kind = isCrane(c) ? 'other' : (c.category && KIND_OF_CATEGORY[c.category]) ?? KIND[c.type] ?? 'other';
       const s = summed(effects, c.id, !!r && !c.spectral && !r.magnitude && ['dead', 'live', 'roof_live'].includes(kind));
       const notCheckable = c.spectral ? 'spectral' : r?.magnitude ? 'magnitude' : undefined;
       cases.push({
