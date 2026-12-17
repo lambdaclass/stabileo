@@ -200,6 +200,38 @@ describe('generateShed — the joint is a joint, not two nodes at one place', ()
     expect(shed.assumptions).toContain('generator.assume.craneOnBracket');
   });
 
+  it('draws runways, brackets and crane legs only beside the spans with a crane, and nothing for the others', () => {
+    const solid = (spans: number, inSpans?: number[]) => generateShed(P({ columnKind: 'solid', roof: true, spans, spanM: 12, frames: 3, clearHeightM: 8, crane: { railHeightM: 6.5, bracketM: 0.6, ...(inSpans ? { inSpans } : {}) } }));
+    const sides = (t: ReturnType<typeof generateShed>) => {
+      const out = new Set<string>();
+      for (const m of t.members.filter((x) => x.role === 'bracket')) {
+        const a = t.nodes[m.a]!, b = t.nodes[m.b]!;
+        const line = Math.round(Math.min(a.x, b.x) / 12 + 0.25), side = b.x + a.x > 2 * line * 12 ? 'right' : 'left';
+        out.add(`${line}${side}`);
+      }
+      return out;
+    };
+    const runwayXs = (t: ReturnType<typeof generateShed>) => new Set(t.members.filter((m) => m.role === 'craneBeam').map((m) => +t.nodes[m.a]!.x.toFixed(3)));
+    // Two spans, a crane in span 2: brackets on the central column's right and the far wall's left, runways in span 2 alone.
+    const two = solid(2, [2]);
+    expect(sides(two)).toEqual(new Set(['1right', '2left']));
+    expect(runwayXs(two)).toEqual(new Set([12.6, 23.4]));
+    expect(two.members.filter((m) => m.role === 'craneBeam')).toHaveLength(2 * 2);
+    expect(two.members.filter((m) => m.role === 'bracket')).toHaveLength(2 * 3);
+    // The wall column with no crane beside it is one member from the foot to the head.
+    expect(two.members.filter((m) => m.role === 'column' && Math.abs(two.nodes[m.a]!.x) < 1e-9 && Math.abs(two.nodes[m.b]!.x) < 1e-9)).toHaveLength(3);
+    expect(sides(solid(3, [2]))).toEqual(new Set(['1right', '2left']));
+    expect(sides(solid(3, [1, 3]))).toEqual(new Set(['0right', '1left', '2right', '3left']));
+    expect(sides(solid(2))).toEqual(new Set(['0right', '1left', '1right', '2left']));
+    const lattice = generateShed(P({ columnKind: 'lattice', roof: true, spans: 2, spanM: 12, frames: 3, clearHeightM: 9, crane: { railHeightM: 7, inSpans: [2] } }));
+    const W = DEFAULT_SHED_PARAMS.column.widthM;
+    expect(runwayXs(lattice)).toEqual(new Set([+(12 + W / 2).toFixed(3), +(24 - W).toFixed(3)]));
+    const seat = craneSeatM({ bayM: DEFAULT_SHED_PARAMS.bayM, crane: { railHeightM: 7 } });
+    // The wall column away from the crane keeps its inner chord up to the head: no crane leg ends at the seat there.
+    expect(lattice.nodes.some((n) => Math.abs(n.x - W) < 1e-9 && n.z > seat + 1e-6 && n.z < 9 - 1e-6)).toBe(true);
+    expect(lattice.nodes.some((n) => Math.abs(n.x - (24 - W)) < 1e-9 && n.z > seat + 1e-6 && n.z < 9 - 1e-6)).toBe(false);
+  });
+
   it('refuses a rail that leaves no room for the runway', () => {
     expect(validateShedParams(P({ clearHeightM: 6, crane: { railHeightM: 6.2 } })).map((x) => x.key)).toContain('generator.problem.craneRailTooHigh');
     expect(validateShedParams(P({ clearHeightM: 6, crane: { railHeightM: 1.2 } })).map((x) => x.key)).toContain('generator.problem.craneRailTooLow');

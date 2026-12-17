@@ -1,153 +1,177 @@
 import { describe, expect, it } from 'vitest';
-import { cranePatterns, leastWheelLoadKn, WHEEL_PATCH, type CraneInput, type CranePattern, type Runway } from '../crane-loads';
+import {
+  bayMoment, craneCaseCount, craneSelfWeightKn, cranePatterns, craneStations, leastWheelLoadKn, WHEEL_PATCH,
+  type CraneInput, type CranePattern, type Runway,
+} from '../crane-loads';
 
+const G = 9.81;
 const CRANE: CraneInput = { capacityT: 10, wheelLoadKn: 80, trolleyT: 2, wheelBaseM: 3, operation: 'cab' };
 const HEAVY = 80 * 1.25;
-const LIGHT = 80 - ((10 + 2) * 9.81) / 2;
+const LIGHT = 80 - ((10 + 2) * G) / 2;
+const LATERAL = 0.2 * (10 + 2) * G;
+const E = 0.6;
 
-/** Runway lines at the x given, each beam one bay of `bay` m over `frames` frames. */
-function runways(xs: number[], bay: number, frames: number): Runway[] {
-  let id = 1, node = 1;
+/** Runway lines, one per (span, side, x), each beam one bay of `bay` m over `frames` frames, nodes numbered per line and frame. */
+function runways(lines: Array<{ span: number; side: 'low' | 'high'; x: number }>, bay: number, frames: number, railAboveM = E): Runway[] {
+  let id = 1;
   const out: Runway[] = [];
-  for (const x of xs) for (let f = 0; f + 1 < frames; f++) out.push({ elementId: id++, y0: f * bay, y1: (f + 1) * bay, x, nodeAtY0: node++, nodeAtY1: node++ });
+  lines.forEach((l, k) => {
+    for (let f = 0; f + 1 < frames; f++) out.push({ elementId: id++, y0: f * bay, y1: (f + 1) * bay, x: l.x, nodeAtY0: 1000 * (k + 1) + f, nodeAtY1: 1000 * (k + 1) + f + 1, span: l.span, side: l.side, railAboveM });
+  });
   return out;
 }
+const oneSpan = (bay: number, frames: number) => runways([{ span: 1, side: 'low', x: 0.5 }, { span: 1, side: 'high', x: 11.5 }], bay, frames);
+const twoSpans = (bay: number, frames: number) => runways([{ span: 1, side: 'low', x: 0.5 }, { span: 1, side: 'high', x: 11.5 }, { span: 2, side: 'low', x: 12.5 }, { span: 2, side: 'high', x: 23.5 }], bay, frames);
+const nodeY = (rs: Runway[], node: number) => rs.flatMap((r) => [[r.nodeAtY0, r.y0], [r.nodeAtY1, r.y1]] as const).find(([n]) => n === node)![1];
+const nodeX = (rs: Runway[], node: number) => rs.find((r) => r.nodeAtY0 === node || r.nodeAtY1 === node)!.x;
 
-/** Each wheel of a pattern: its beam, its position along Y and its loads. */
-function wheels(p: CranePattern, rs: Runway[]) {
-  return p.distributed.map((d) => {
+/** A pattern's forces and its moment about the origin, as the loads apply them (forces at the beam's axis, z = 0). */
+function statics(p: CranePattern, rs: Runway[]) {
+  const f = { x: 0, y: 0, z: 0 }, m = { x: 0, y: 0, z: 0 };
+  const add = (x: number, y: number, fx: number, fy: number, fz: number) => {
+    f.x += fx; f.y += fy; f.z += fz;
+    m.x += y * fz; m.y += -x * fz; m.z += x * fy - y * fx;
+  };
+  for (const d of p.distributed) {
     const r = rs.find((x) => x.elementId === d.elementId)!;
     const len = d.b! - d.a!;
-    return { r, y: r.y0 + (d.a! + d.b!) / 2, fz: d.q * len, fx: (d.qX ?? 0) * len, fy: (d.qY ?? 0) * len };
-  });
+    add(r.x, r.y0 + (d.a! + d.b!) / 2, (d.qX ?? 0) * len, (d.qY ?? 0) * len, d.q * len);
+  }
+  for (const n of p.nodal) {
+    add(nodeX(rs, n.nodeId), nodeY(rs, n.nodeId), n.fx, n.fy, n.fz);
+    m.x += n.mx ?? 0; m.y += n.my ?? 0;
+  }
+  return { f, m };
 }
 
-const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+/** The same pattern by hand: each wheel a point where it stands, its horizontal forces at the rail's top, E above the axis. */
+function byHand(p: CranePattern, rs: Runway[]) {
+  const f = { x: 0, y: 0, z: 0 }, m = { x: 0, y: 0, z: 0 };
+  for (const c of p.cranes) {
+    for (const side of ['low', 'high'] as const) {
+      const x = rs.find((r) => r.span === c.span && r.side === side)!.x;
+      const fz = -(side === c.heavy ? HEAVY : LIGHT), fx = (c.lateral * LATERAL) / 4, fy = c.along * 8;
+      for (const y of p.wheelsY) {
+        f.x += fx; f.y += fy; f.z += fz;
+        m.x += y * fz - E * fy; m.y += E * fx - x * fz; m.z += x * fy - y * fx;
+      }
+    }
+  }
+  return { f, m };
+}
 
-describe('an overhead crane\'s wheels', () => {
-  it('on a 4 m bay with a 3 m wheel base load the whole crane: the wheel the bay does not hold goes on the next beam', () => {
-    const rs = runways([0, 12], 4, 5);
-    const plan = cranePatterns(CRANE, rs, 4);
+describe('an overhead crane\'s positions', () => {
+  it('are every state of each crane, trolley side, lateral sense and braking sense independent, and every group of cranes at each station', () => {
+    const rs = twoSpans(5, 5);
+    const plan = cranePatterns(CRANE, rs, craneStations([0, 5, 10, 15, 20]));
+    expect(plan.refusal).toBeUndefined();
+    expect(plan.coverage).toEqual({ cranes: [1, 2], stations: [0, 10, 20], column: 3 * 80, runway: 2 * 16 });
+    expect(plan.patterns).toHaveLength(3 * 80 + 2 * 16);
+    expect(craneCaseCount(2, 3)).toEqual({ column: 240, runway: 32 });
+    const column = plan.patterns.filter((p) => p.key === 'column' && p.at === 10);
+    const key = (p: CranePattern) => p.cranes.map((c) => `${c.span}${c.heavy}${c.lateral}${c.along}`).join('|');
+    expect(new Set(column.map(key)).size).toBe(80);
+    expect(column.filter((p) => p.cranes.length === 1)).toHaveLength(16);
+    // Two cranes pushing towards each other, and braking in opposite senses, are positions of their own.
+    expect(column.some((p) => p.cranes.length === 2 && p.cranes[0]!.lateral === 1 && p.cranes[1]!.lateral === -1)).toBe(true);
+    expect(column.some((p) => p.cranes.length === 2 && p.cranes[0]!.along === 1 && p.cranes[1]!.along === -1)).toBe(true);
+    // For the runway beam each crane alone, its lateral and braking senses not tied to each other.
+    const runway = plan.patterns.filter((p) => p.key === 'runway');
+    expect(runway.every((p) => p.cranes.length === 1)).toBe(true);
+    expect(new Set(runway.map((p) => `${p.at}${key(p)}`)).size).toBe(32);
+    expect(new Set(runway.filter((p) => p.cranes[0]!.lateral === 1).map((p) => p.cranes[0]!.along))).toEqual(new Set([1, -1]));
+  });
+
+  it('keep the forces, their moments and where each wheel stands, the horizontal forces at the rail\'s top', () => {
+    const rs = twoSpans(5, 5);
+    for (const p of cranePatterns(CRANE, rs, craneStations([0, 5, 10, 15, 20])).patterns) {
+      const got = statics(p, rs), want = byHand(p, rs);
+      for (const k of ['x', 'y', 'z'] as const) {
+        expect(got.f[k]).toBeCloseTo(want.f[k], 6);
+        expect(got.m[k]).toBeCloseTo(want.m[k], 6);
+      }
+    }
+  });
+
+  it('stand over the runway\'s two ends and its middle frame, a set that is its own mirror image', () => {
+    expect(craneStations([0, 5, 10, 15, 20])).toEqual([0, 10, 20]);
+    expect(craneStations([0, 5, 10, 15])).toEqual([0, 5, 10, 15]);
+    expect(craneStations([0, 6])).toEqual([0, 6]);
+    const rs = oneSpan(5, 5);
+    const plan = cranePatterns(CRANE, rs, [0, 10, 20]);
+    expect(plan.patterns.find((p) => p.key === 'column' && p.at === 0)!.wheelsY).toEqual([0, 3]);
+    expect(plan.patterns.find((p) => p.key === 'column' && p.at === 20)!.wheelsY).toEqual([17, 20]);
+    // A wheel over a frame, the runway's end included, is a load at its seat node, not a patch moved inwards.
+    const end = plan.patterns.find((p) => p.key === 'column' && p.at === 0)!;
+    expect(end.nodal.some((n) => n.fz !== 0 && nodeY(rs, n.nodeId) === 0)).toBe(true);
+    // 3 m is more than 0.586 of the 5 m bay: one wheel at the middle bay's middle, and the same position mirrored about the runway's middle.
+    const runway = plan.patterns.filter((p) => p.key === 'runway');
+    expect(new Set(runway.map((p) => p.wheelsY.join(',')))).toEqual(new Set(['12.5,15.5', '4.5,7.5']));
+  });
+
+  it('on a single 5 m bay with a 3 m wheel base reach the largest moment the rail allows, and say it is short of the ideal', () => {
+    const rs = oneSpan(5, 2);
+    const plan = cranePatterns(CRANE, rs, craneStations([0, 5]));
     expect(plan.refusal).toBeUndefined();
     const runway = plan.patterns.filter((p) => p.key === 'runway');
-    expect(runway).toHaveLength(4);
+    expect(runway.length).toBeGreaterThan(0);
+    // A load at the middle would give PL/4 = 1,25 P, with the other wheel past a rail that ends there.
+    expect(plan.runwayReach!.ideal).toBeCloseTo(1.25, 9);
+    expect(plan.runwayReach!.reached).toBeCloseTo(1.225, 3);
     for (const p of runway) {
-      const w = wheels(p, rs);
-      expect(w).toHaveLength(4);
-      expect(sum(w.map((x) => x.fz))).toBeCloseTo(-2 * HEAVY - 2 * LIGHT, 6);
-      // 3 m is more than 0.586 of 4 m: one wheel at the bay's middle, the other 3 m on, on the next beam.
-      expect(p.wheelsY).toEqual([6, 9]);
-      expect(new Set(w.map((x) => x.r.y0))).toEqual(new Set([4, 8]));
+      expect(p.wheelsY[0]).toBeGreaterThanOrEqual(0);
+      expect(p.wheelsY[1]).toBeLessThanOrEqual(5);
+      expect(p.wheelsY[1]! - p.wheelsY[0]!).toBeCloseTo(3, 9);
+      expect(statics(p, rs).f.z).toBeCloseTo(-2 * HEAVY - 2 * LIGHT, 6);
+    }
+    expect(bayMoment(1.75, 3, 0, 5)).toBeCloseTo(1.225, 9);
+    // A crane whose wheel base is longer than the whole runway does not fit: refused, not placed.
+    expect(cranePatterns({ ...CRANE, wheelBaseM: 6 }, rs, [0, 5]).refusal?.key).toBe('ai.crane.refused.runway');
+  });
+
+  it('reach the ideal position where the rail lets them, astride the middle or with one wheel at it', () => {
+    const rs = oneSpan(6, 4);
+    expect(cranePatterns({ ...CRANE, wheelBaseM: 2 }, rs, [0, 6, 12, 18]).runwayReach).toBeUndefined();
+    expect(cranePatterns({ ...CRANE, wheelBaseM: 2 }, rs, [0, 6, 12, 18]).patterns.find((p) => p.key === 'runway')!.wheelsY).toEqual([8.5, 10.5]);
+    expect(cranePatterns({ ...CRANE, wheelBaseM: 4.5 }, rs, [0, 6, 12, 18]).patterns.find((p) => p.key === 'runway')!.wheelsY[0]).toBeCloseTo(9, 9);
+  });
+
+  it('carry the trolley at one rail: that rail\'s wheels the largest loads with impact, the other\'s the least', () => {
+    const rs = oneSpan(5, 4);
+    for (const p of cranePatterns(CRANE, rs, [0, 5, 10, 15]).patterns) {
+      const onLine = (x: number) => statics({ ...p, distributed: p.distributed.filter((d) => rs.find((r) => r.elementId === d.elementId)!.x === x), nodal: p.nodal.filter((n) => nodeX(rs, n.nodeId) === x) }, rs).f.z;
+      const heavy = p.cranes[0]!.heavy;
+      expect(onLine(heavy === 'low' ? 0.5 : 11.5)).toBeCloseTo(-2 * HEAVY, 6);
+      expect(onLine(heavy === 'low' ? 11.5 : 0.5)).toBeCloseTo(-2 * LIGHT, 6);
     }
   });
 
-  it('astride the middle when the wheel base is short against the bay, one at the middle otherwise', () => {
-    const rs = runways([0, 12], 6, 4);
-    expect(cranePatterns({ ...CRANE, wheelBaseM: 2 }, rs, 6).patterns.find((p) => p.key === 'runway')!.wheelsY).toEqual([6 + 3 - 0.5, 6 + 3 + 1.5]);
-    expect(cranePatterns({ ...CRANE, wheelBaseM: 4.5 }, rs, 6).patterns.find((p) => p.key === 'runway')!.wheelsY).toEqual([9, 13.5]);
+  it('keep each span\'s number when a span between has no crane: cranes in spans 1 and 3 of three', () => {
+    const rs = runways([{ span: 1, side: 'low', x: 0.5 }, { span: 1, side: 'high', x: 11.5 }, { span: 3, side: 'low', x: 24.5 }, { span: 3, side: 'high', x: 35.5 }], 5, 3);
+    const plan = cranePatterns(CRANE, rs, [0, 5, 10]);
+    expect(plan.coverage?.cranes).toEqual([1, 3]);
+    const alone3 = plan.patterns.find((p) => p.key === 'column' && p.cranes.length === 1 && p.cranes[0]!.span === 3)!;
+    const xs = new Set([...alone3.distributed.map((d) => rs.find((r) => r.elementId === d.elementId)!.x), ...alone3.nodal.map((n) => nodeX(rs, n.nodeId))]);
+    expect(xs).toEqual(new Set([24.5, 35.5]));
+    expect(cranePatterns(CRANE, rs, [0, 5, 10], [3]).coverage?.cranes).toEqual([3]);
+    expect(cranePatterns(CRANE, rs, [0, 5, 10], [2]).refusal).toMatchObject({ key: 'ai.crane.refused.spans', params: { spans: '2', served: '1, 3' } });
   });
 
-  it('over a column puts one wheel on the frame and the other a wheel base away, back towards the runway when the end is near', () => {
-    const rs = runways([0, 12], 5, 4);
-    expect(cranePatterns(CRANE, rs, 5).patterns.find((p) => p.key === 'column')!.wheelsY).toEqual([5, 8]);
-    expect(cranePatterns(CRANE, rs, 15).patterns.find((p) => p.key === 'column')!.wheelsY).toEqual([12, 15]);
-    // A wheel over a frame is shared by the two beams that meet there, half on each; at the runway's end it stays on the last one.
-    const mid = wheels(cranePatterns(CRANE, rs, 5).patterns.find((p) => p.key === 'column')!, rs).filter((x) => x.r.x === 0 && Math.abs(x.y - 5) <= WHEEL_PATCH);
-    expect(mid.map((x) => x.r.y0).sort()).toEqual([0, 5]);
-    expect(mid[0]!.fz).toBeCloseTo(mid[1]!.fz, 9);
-    const end = wheels(cranePatterns(CRANE, rs, 15).patterns.find((p) => p.key === 'column')!, rs);
-    expect(end.every((x) => x.y >= x.r.y0 && x.y <= x.r.y1)).toBe(true);
+  it('refuse a span with one runway line, and a wheel base no longer than a wheel\'s patch', () => {
+    const rs = runways([{ span: 1, side: 'low', x: 0.5 }, { span: 1, side: 'high', x: 11.5 }, { span: 2, side: 'low', x: 12.5 }], 5, 3);
+    expect(cranePatterns(CRANE, rs, [0, 5, 10]).refusal).toMatchObject({ key: 'ai.crane.refused.lines', params: { spans: '2' } });
+    expect(cranePatterns({ ...CRANE, wheelBaseM: WHEEL_PATCH }, oneSpan(5, 3), [0, 5, 10]).refusal?.key).toBe('ai.crane.refused.wheelBase');
   });
 
-  it('carry the trolley at one rail: that rail\'s wheels the largest loads with impact, the other\'s the least, in either order', () => {
-    const rs = runways([0, 12], 5, 4);
-    const ps = cranePatterns(CRANE, rs, 5).patterns;
-    // One span: over a column, trolley at either rail × four combinations of senses; for the runway, each rail heavy × two senses.
-    expect(ps.filter((p) => p.key === 'column')).toHaveLength(8);
-    expect(ps.filter((p) => p.key === 'runway')).toHaveLength(4);
-    for (const p of ps) {
-      const w = wheels(p, rs);
-      const heavy = p.trolleys[0]!.heavy;
-      const low = sum(w.filter((x) => x.r.x === 0).map((x) => x.fz)), high = sum(w.filter((x) => x.r.x === 12).map((x) => x.fz));
-      expect(heavy === 'low' ? low : high).toBeCloseTo(-2 * HEAVY, 6);
-      expect(heavy === 'low' ? high : low).toBeCloseTo(-2 * LIGHT, 6);
-    }
-  });
-
-  it('push sideways 20 % of the lifted load and trolley and brake along the runway 10 % of the largest wheels, in independent senses', () => {
-    const rs = runways([0, 12], 5, 4);
-    const ps = cranePatterns(CRANE, rs, 5).patterns;
-    for (const heavy of ['low', 'high'] as const) {
-      const signs = ps.filter((p) => p.key === 'column' && p.trolleys[0]!.heavy === heavy).map((p) => `${p.sense}${p.along}`).sort();
-      expect(signs).toEqual(['-1-1', '-11', '1-1', '11']);
-    }
-    for (const p of ps) {
-      const w = wheels(p, rs);
-      expect(sum(w.map((x) => x.fx))).toBeCloseTo(p.sense * 0.2 * 12 * 9.81, 6);
-      expect(sum(w.map((x) => x.fy))).toBeCloseTo(p.along * 4 * 0.1 * 80, 6);
-      for (const wy of p.wheelsY) for (const x of [0, 12]) {
-        const at = w.filter((e) => e.r.x === x && Math.abs(e.y - wy) <= WHEEL_PATCH);
-        expect(sum(at.map((e) => e.fx))).toBeCloseTo((p.sense * 0.2 * 12 * 9.81) / 4, 6);
-        expect(sum(at.map((e) => e.fy))).toBeCloseTo(p.along * 0.1 * 80, 6);
-      }
-      // The vertical loads' centroid is the wheels'; the moment about the vertical axis is the forces' where the wheels are.
-      const zy = sum(w.map((x) => x.fz * x.y)) / sum(w.map((x) => x.fz));
-      expect(zy).toBeCloseTo((p.wheelsY[0] + p.wheelsY[1]) / 2, 9);
-      const mz = sum(w.map((x) => x.r.x * x.fy - x.y * x.fx));
-      const expected = 12 * p.along * 2 * 0.1 * 80 - ((p.wheelsY[0] + p.wheelsY[1]) / 2) * p.sense * 0.2 * 12 * 9.81;
-      expect(mz).toBeCloseTo(expected, 6);
-      const mxz = sum(w.map((x) => x.r.x * x.fz));
-      const heavyX = p.trolleys[0]!.heavy === 'low' ? 0 : 12, lightX = 12 - heavyX;
-      expect(mxz).toBeCloseTo(-(heavyX * 2 * HEAVY + lightX * 2 * LIGHT), 6);
-    }
-  });
-
-  it('on two spans gives each span its own crane, with every combination of trolley sides and each crane alone', () => {
-    const rs = runways([0.5, 29.5, 30.5, 59.5], 5, 4);
-    const ps = cranePatterns(CRANE, rs, 5).patterns;
-    const column = ps.filter((p) => p.key === 'column');
-    // Four sets of both cranes and two sides of each crane alone, each in four combinations of senses.
-    expect(column).toHaveLength((4 + 4) * 4);
-    const rails = (p: CranePattern) => { const w = wheels(p, rs); return (xs: number[]) => sum(w.filter((x) => xs.includes(x.r.x)).map((x) => -x.fz)); };
-    const set = (p: CranePattern) => p.trolleys.map((t) => `${t.span}${t.heavy}`).join(' ');
-    const center = column.find((p) => set(p) === '1high 2low')!;
-    const ends = column.find((p) => set(p) === '1low 2high')!;
-    // Both trolleys towards the central column: its two rails take the largest wheels of both cranes.
-    expect(rails(center)([29.5, 30.5])).toBeCloseTo(4 * HEAVY, 6);
-    expect(rails(center)([0.5, 59.5])).toBeCloseTo(4 * LIGHT, 6);
-    expect(rails(ends)([29.5, 30.5])).toBeCloseTo(4 * LIGHT, 6);
-    const alone = column.filter((p) => p.trolleys.length === 1);
-    expect(alone).toHaveLength(16);
-    for (const p of alone) expect(rails(p)(p.trolleys[0]!.span === 1 ? [30.5, 59.5] : [0.5, 29.5])).toBe(0);
-    for (const p of column.filter((x) => x.trolleys.length === 2)) expect(sum(wheels(p, rs).map((x) => x.fz))).toBeCloseTo(-2 * (2 * HEAVY + 2 * LIGHT), 6);
-    const runway = ps.filter((p) => p.key === 'runway');
-    expect(runway).toHaveLength(4);
-    expect(new Set(runway.map(set))).toEqual(new Set(['1low 2low', '1high 2high']));
-  });
-
-  it('loads only the spans said to have a crane, and refuses spans the shed does not have or lines that do not pair', () => {
-    const rs = runways([0.5, 29.5, 30.5, 59.5], 5, 4);
-    const ps = cranePatterns(CRANE, rs, 5, [2]).patterns;
-    expect(ps.length).toBe(8 + 4);
-    expect(ps.every((p) => p.trolleys.every((t) => t.span === 2))).toBe(true);
-    expect(cranePatterns(CRANE, rs, 5, [3]).refusal?.key).toBe('ai.crane.refused.spans');
-    expect(cranePatterns(CRANE, runways([0, 12, 24], 5, 4), 5).refusal?.key).toBe('ai.crane.refused.lines');
-  });
-
-  it('take the manufacturer\'s least wheel load when given, and estimate it otherwise', () => {
+  it('take the maker\'s least wheel load when given and estimate it otherwise, and the crane\'s own weight from the wheel loads', () => {
+    expect(leastWheelLoadKn({ ...CRANE, leastWheelLoadKn: 25 })).toBe(25);
     expect(leastWheelLoadKn(CRANE)).toBeCloseTo(LIGHT, 9);
-    expect(leastWheelLoadKn({ ...CRANE, leastWheelLoadKn: 30 })).toBe(30);
-    const rs = runways([0, 12], 5, 4);
-    const p = cranePatterns({ ...CRANE, leastWheelLoadKn: 30 }, rs, 5).patterns[0]!;
-    expect(sum(wheels(p, rs).map((x) => x.fz))).toBeCloseTo(-2 * HEAVY - 2 * 30, 6);
-  });
-
-  it('refuse, saying why, a wheel base the runway cannot carry or one no longer than a wheel\'s patch', () => {
-    const short = cranePatterns({ ...CRANE, wheelBaseM: 12 }, runways([0, 12], 5, 2), 0);
-    expect(short.patterns).toEqual([]);
-    expect(short.refusal).toEqual({ key: 'ai.crane.refused.runway', params: { base: 12, length: 5 } });
-    const tiny = cranePatterns({ ...CRANE, wheelBaseM: WHEEL_PATCH / 2 }, runways([0, 12], 5, 4), 5);
-    expect(tiny.patterns).toEqual([]);
-    expect(tiny.refusal?.key).toBe('ai.crane.refused.wheelBase');
+    expect(craneSelfWeightKn({ ...CRANE, leastWheelLoadKn: 25 })).toEqual({ kn: 2 * (80 + 25) - 10 * G, estimated: false });
+    expect(craneSelfWeightKn(CRANE).estimated).toBe(true);
+    // An unknown trolley is not a weightless one for the draft: the plan says its 20 % is missing from the lateral force.
+    const rs = oneSpan(5, 3);
+    const lateral = (c: CraneInput) => Math.abs(statics(cranePatterns(c, rs, [0, 5, 10]).patterns[0]!, rs).f.x);
+    expect(lateral({ ...CRANE, trolleyT: undefined })).toBeCloseTo(0.2 * 10 * G, 6);
+    expect(lateral(CRANE)).toBeCloseTo(LATERAL, 6);
   });
 });

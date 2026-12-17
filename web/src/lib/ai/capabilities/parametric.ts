@@ -12,7 +12,7 @@
  * Pure: no store. The tool's answer is parsed into a `GeneratedSpec`, and `buildGenerated` makes
  * the model the store then takes in one step.
  */
-import { estimatedWheelLoadKn } from '../crane-loads';
+import { craneCaseCount, craneStations, estimatedWheelLoadKn } from '../crane-loads';
 import { AiActionError } from './limits';
 import { parseSite, SITE_SCHEMA, type Site } from '../site';
 import { footbridgeSections } from './footbridge-sections';
@@ -214,6 +214,17 @@ function positive(c: Record<string, unknown>, key: string): number | undefined {
   return v;
 }
 
+/** Most cranes the loads enumerate in every combination of their states: with three, the cases run into the thousands. */
+export const MAX_ENUMERATED_CRANES = 2;
+
+/** Refuses, with its count, an enumeration of crane positions past what the browser solves, before anything is drawn. */
+function craneCost(cranes: number, frames: number): void {
+  if (cranes <= MAX_ENUMERATED_CRANES) return;
+  const stations = craneStations(Array.from({ length: frames }, (_, k) => k)).length;
+  const { column, runway } = craneCaseCount(cranes, stations);
+  fail(`${cranes} cranes give ${column + runway} crane cases (every group of cranes in every state at ${stations} frames), each in every combination with wind: too many to solve here. Tell the person this count, and ask which spans have a crane that may stand at the same frame as another (crane.in_spans, at most ${MAX_ENUMERATED_CRANES}), or to design the crane frames apart`);
+}
+
 function craneOf(raw: unknown, spans = 1): ShedParams['crane'] {
   if (raw === undefined || raw === null || raw === false) return null;
   const c = obj(raw);
@@ -269,6 +280,7 @@ export function parseShed(input: unknown, opts: ParseOptions = {}): { spec: Gene
     crane: craneOf(o.crane, int(o.spans, 'spans', 1)),
   };
   if (params.frames > MAX_SHED_FRAMES) fail(`frames must be at most ${MAX_SHED_FRAMES}`);
+  if (params.crane) craneCost(params.crane.inSpans?.length ?? params.spans ?? 1, params.frames);
   problems(validateShedParams(params) as never);
   const topology = finite(generateShed(params));
   const site = parseSite(o.site);
@@ -605,10 +617,10 @@ export function parametricToolDefinitions(space: boolean, interpretation: Record
             bracket_m: { type: 'number', description: 'Solid columns: column axis to runway axis, m. Default 0.5' },
             capacity_t: { type: 'number', description: 'Rated capacity, t' },
             wheel_load_kn: { type: 'number', description: 'Largest static wheel load, kN, from the manufacturer\'s data sheet. Ask for it with the capacity; when the person does not have it, leave it out and do not make one up: the app estimates it from the capacity and asks to confirm it' },
-            in_spans: { type: 'array', items: { type: 'integer' }, description: 'Which spans (1-based, from the lower x) have a crane each, when not every span has one. Default: one crane in every span, each moving on its own' },
+            in_spans: { type: 'array', items: { type: 'integer' }, description: 'Which spans (1-based, from the lower x) have a crane each, when not every span has one: only those spans get runway beams. Default: one crane in every span, each moving on its own. At most 2 cranes: their positions are enumerated in every combination of trolley side, lateral and braking senses' },
             least_wheel_load_kn: { type: 'number', description: 'Least static wheel load, kN, on the rail away from the trolley, from the manufacturer\'s data sheet. Leave it out when not given: the app estimates it and says so' },
-            trolley_t: { type: 'number', description: 'Trolley and hoist, t, from the data sheet' },
-            wheel_base_m: { type: 'number', description: 'End-truck wheel base, m. Default 3' },
+            trolley_t: { type: 'number', description: 'Trolley and hoist, t, from the data sheet. Ask for it: without it the lateral force misses 20 % of it, and the draft says so' },
+            wheel_base_m: { type: 'number', description: 'End-truck wheel base, m. Without it 3 m is assumed, and the draft says so' },
             operation: { type: 'string', enum: ['cab', 'pendant'], description: 'Run from a cab or by radio (25 % impact) or from a pendant (10 %). Default cab' },
           },
           required: ['rail_height_m'],

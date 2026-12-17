@@ -328,52 +328,93 @@ describe('a shed drafted in Basic 3D', () => {
 
 describe('an overhead crane\'s loads', () => {
   const CRANE = { ...SHED, clear_height_m: 8, frames: 4, crane: { rail_height_m: 6.5, capacity_t: 10, wheel_load_kn: 80, trolley_t: 2, operation: 'cab' } };
+  const said = () => (modelStore.model.designData?.loadBasis as { assumptions?: Array<{ key: string; params?: Record<string, unknown> }> } | undefined)?.assumptions ?? [];
+  const craneIds = () => new Set(casesOf('L').map((c) => c.id));
 
-  it('are twelve positions of one crane taken one at a time: over a column with the trolley at either rail and the four combinations of senses, and for the runway with each rail heavy', () => {
+  /** A case's moment about the origin, kN·m: forces where they act (a patch at its middle, on the member's axis) and nodal moments. */
+  function moment(caseId: number): { x: number; y: number; z: number } {
+    const m = { x: 0, y: 0, z: 0 };
+    const add = (x: number, y: number, z: number, fx: number, fy: number, fz: number) => { m.x += y * fz - z * fy; m.y += z * fx - x * fz; m.z += x * fy - y * fx; };
+    for (const l of modelStore.loads) {
+      const d = l.data as unknown as Record<string, number | undefined>;
+      if (d.caseId !== caseId) continue;
+      if (l.type === 'nodal3d') {
+        const n = modelStore.nodes.get(d.nodeId!)!;
+        add(n.x, n.y, Z(n), d.fx ?? 0, d.fy ?? 0, d.fz ?? 0);
+        m.x += d.mx ?? 0; m.y += d.my ?? 0; m.z += d.mz ?? 0;
+        continue;
+      }
+      const e = modelStore.elements.get(d.elementId!)!;
+      const a = modelStore.nodes.get(e.nodeI)!, b = modelStore.nodes.get(e.nodeJ)!;
+      const L = Math.hypot(b.x - a.x, b.y - a.y, Z(b) - Z(a));
+      const len = (d.b ?? L) - (d.a ?? 0), t = ((d.a ?? 0) + len / 2) / L;
+      add(a.x + t * (b.x - a.x), a.y + t * (b.y - a.y), Z(a) + t * (Z(b) - Z(a)), (d.qXI ?? 0) * len, (d.qYI ?? 0) * len, (d.qZI ?? 0) * len);
+    }
+    return m;
+  }
+
+  it('enumerate the crane\'s states over the runway\'s ends and middle, one position at a time, at full factor in every combination: a crane has no Lo for Exception 1', () => {
     place(CRANE);
     const crane = casesOf('L');
-    expect(crane).toHaveLength(12);
+    // Frames at 0, 5, 10 and 15 m: four stations × eight states, and the middle runway beam's position and its mirror image × eight.
+    expect(crane).toHaveLength(4 * 8 + 2 * 8);
     expect(crane.every((c) => c.alternatives === 'crane')).toBe(true);
     const heavy = 80 * 1.25, light = 80 - ((10 + 2) * 9.81) / 2;
     for (const c of crane) {
       const r = resultant(c.id);
-      // One bridge: the rail the trolley stands at takes the largest wheels, the other the least.
       expect(r.z).toBeCloseTo(-2 * heavy - 2 * light, 3);
       expect(Math.abs(r.x)).toBeCloseTo(0.2 * (10 + 2) * 9.81, 3);
       expect(Math.abs(r.y)).toBeCloseTo(4 * 0.1 * 80, 3);
     }
-    // Lateral and longitudinal in independent senses: all four combinations appear.
     expect(new Set(crane.map((c) => { const r = resultant(c.id); return `${Math.sign(r.x)}${Math.sign(r.y)}`; }))).toEqual(new Set(['11', '1-1', '-11', '-1-1']));
-    // Every force is at the wheels, on the runway beams: none left at a node.
-    expect(modelStore.loads.some((l) => l.type === 'nodal3d' && crane.some((c) => (l.data as unknown as { caseId?: number }).caseId === c.id))).toBe(false);
-    const names = crane.map((c) => c.name);
-    expect(new Set(names).size).toBe(12);
-    // Never two crane positions in one combination: they are one bridge.
-    const ids = new Set(crane.map((c) => c.id));
+    expect(new Set(crane.map((c) => c.name)).size).toBe(crane.length);
+    const ids = craneIds();
     const withCrane = modelStore.model.combinations.filter((k) => k.factors.some((f) => ids.has(f.caseId)));
     expect(withCrane.length).toBeGreaterThan(0);
-    for (const k of withCrane) expect(k.factors.filter((f) => ids.has(f.caseId))).toHaveLength(1);
-    const said = (modelStore.model.designData?.loadBasis as { assumptions?: Array<{ key: string }> } | undefined)?.assumptions?.map((a) => a.key) ?? [];
-    expect(said).toEqual(expect.arrayContaining(['ai.crane.loads', 'ai.crane.cranes', 'ai.crane.leastWheel', 'ai.crane.scope']));
+    for (const k of withCrane) {
+      // One bridge: never two of its positions in one combination.
+      const terms = k.factors.filter((f) => ids.has(f.caseId));
+      expect(terms).toHaveLength(1);
+      // §2.3.2 Exception 1 is for occupancies of Tabla 4.1 with Lo ≤ 5 kN/m²: the crane keeps 1,0 or more.
+      expect(Math.abs(terms[0]!.factor)).toBeGreaterThanOrEqual(1);
+    }
+    const keys = said().map((a) => a.key);
+    expect(keys).toEqual(expect.arrayContaining(['ai.crane.coverage', 'ai.crane.loads', 'ai.crane.leastWheel', 'ai.crane.companionFull', 'ai.crane.scope', 'ai.crane.wheelBaseAssumed']));
+    expect(keys).not.toContain('ai.crane.trolleyMissing');
+    expect(said().find((a) => a.key === 'ai.crane.coverage')?.params).toMatchObject({ cranes: '1', column: 32, runway: 16, total: 48 });
   });
 
-  it('put each wheel where it stands along the runway, also on a beam drawn from its far end', () => {
+  it('with wind and earthquake keep the crane at 1,0 beside them, and add its own weight to the seismic mass, not the lifted load', () => {
+    place({ ...CRANE, site: NEUQUEN });
+    const ids = craneIds();
+    const wind = new Set(casesOf('W').map((c) => c.id)), quake = new Set(casesOf('E').map((c) => c.id));
+    const beside = (set: Set<number>) => modelStore.model.combinations.filter((k) => k.factors.some((f) => ids.has(f.caseId)) && k.factors.some((f) => set.has(f.caseId)));
+    expect(beside(wind).length).toBeGreaterThan(0);
+    expect(beside(quake).length).toBeGreaterThan(0);
+    for (const k of [...beside(wind), ...beside(quake)]) expect(Math.abs(k.factors.find((f) => ids.has(f.caseId))!.factor)).toBe(1);
+    const runwayIds = new Set([...modelStore.elements.values()].filter((e) => modelStore.sections.get(e.sectionId)?.name?.startsWith('IPE 400')).map((e) => e.id));
+    const model = { nodes: modelStore.nodes, elements: modelStore.elements, sections: modelStore.sections, materials: modelStore.materials };
+    const base = { model: model as never, roleOf: (id: number) => (runwayIds.has(id) ? 'craneBeam' : undefined), clearHeight: 8, dead: 0, live: 0, site: parseSite(NEUQUEN), basis: loadCodeFor('cirsoc101-2025-basis') as never };
+    const crane = { capacityT: 10, wheelLoadKn: 80, trolleyT: 2, leastWheelLoadKn: 25 };
+    const without = shedLoadPlan(base).factors.seismicWeight!.value;
+    const withCrane = shedLoadPlan({ ...base, crane, craneLayout: { spanM: 12, railHeightM: 6.5 } });
+    expect(withCrane.factors.seismicWeight!.value - without).toBeCloseTo(2 * (80 + 25) - 10 * 9.81, 6);
+    expect(withCrane.assumptions.map((a) => a.key)).toContain('ai.crane.seismicMass');
+  });
+
+  it('put each wheel where it stands along the runway, a wheel over a frame at its seat node', () => {
     place(CRANE);
-    const crane = casesOf('L');
-    const runways = [...modelStore.elements.values()].filter((e) => modelStore.loads.some((l) => l.type !== 'nodal3d' && (l.data as unknown as { elementId: number; caseId?: number }).elementId === e.id && crane.some((c) => c.id === (l.data as unknown as { caseId?: number }).caseId)));
-    expect(runways.length).toBeGreaterThan(0);
-    for (const c of crane) {
+    for (const c of casesOf('L')) {
       const at: number[] = [];
       for (const l of modelStore.loads) {
-        const d = l.data as unknown as { caseId?: number; elementId: number; a?: number; b: number; qZI: number };
-        if (l.type === 'nodal3d' || d.caseId !== c.id) continue;
+        const d = l.data as unknown as { caseId?: number; elementId: number; nodeId: number; fz?: number; a?: number; b: number };
+        if (d.caseId !== c.id) continue;
+        if (l.type === 'nodal3d') { if (d.fz) at.push(modelStore.nodes.get(d.nodeId)!.y); continue; }
         const e = modelStore.elements.get(d.elementId)!;
         const ni = modelStore.nodes.get(e.nodeI)!, nj = modelStore.nodes.get(e.nodeJ)!;
-        const dir = Math.sign(nj.y - ni.y);
-        at.push(ni.y + dir * ((d.a ?? 0) + d.b) / 2);
+        at.push(ni.y + Math.sign(nj.y - ni.y) * ((d.a ?? 0) + d.b) / 2);
       }
       const ys = [...new Set(at.map((y) => Math.round(y * 20) / 20))].sort((p, q) => p - q);
-      // Two wheels a wheel base (3 m by default) apart, a frame wheel being shared by the beams on either side.
       const wheels = ys.filter((y, k) => k === 0 || y - ys[k - 1]! > 0.11);
       expect(wheels).toHaveLength(2);
       expect(wheels[1]! - wheels[0]!).toBeCloseTo(3, 1);
@@ -382,16 +423,19 @@ describe('an overhead crane\'s loads', () => {
 
   it('put the wheels at the same place on a runway beam drawn from its far end', () => {
     place(CRANE);
-    const ids = new Set(casesOf('L').map((c) => c.id));
+    const ids = craneIds();
     const runwayIds = new Set(modelStore.loads.filter((l) => l.type !== 'nodal3d' && ids.has((l.data as unknown as { caseId?: number }).caseId ?? -1)).map((l) => (l.data as unknown as { elementId: number }).elementId));
     const plan = (flip: boolean) => {
       const elements = new Map([...modelStore.elements].map(([id, e]) => [id, flip && runwayIds.has(id) ? { ...e, nodeI: e.nodeJ, nodeJ: e.nodeI } : e]));
       const model = { nodes: modelStore.nodes, elements, sections: modelStore.sections, materials: modelStore.materials };
-      const p = shedLoadPlan({ model: model as never, roleOf: (id) => (runwayIds.has(id) ? 'craneBeam' : undefined), clearHeight: 8, dead: 0, live: 0, basis: loadCodeFor('cirsoc101-2025-basis') as never, crane: { capacityT: 10, wheelLoadKn: 80, trolleyT: 2 } });
-      return p.distributed.filter((d) => runwayIds.has(d.elementId)).map((d) => {
-        const e = elements.get(d.elementId)!, ni = modelStore.nodes.get(e.nodeI)!, nj = modelStore.nodes.get(e.nodeJ)!;
-        return `${d.caseIndex ?? ''}|${ni.x.toFixed(2)}|${(ni.y + Math.sign(nj.y - ni.y) * ((d.a ?? 0) + (d.b ?? 0)) / 2).toFixed(3)}|${d.q.toFixed(3)}|${(d.qX ?? 0).toFixed(3)}|${(d.qY ?? 0).toFixed(3)}`;
-      }).sort();
+      const p = shedLoadPlan({ model: model as never, roleOf: (id) => (runwayIds.has(id) ? 'craneBeam' : undefined), clearHeight: 8, dead: 0, live: 0, basis: loadCodeFor('cirsoc101-2025-basis') as never, crane: { capacityT: 10, wheelLoadKn: 80, trolleyT: 2 }, craneLayout: { spanM: 12, railHeightM: 6.5 } });
+      return [
+        ...p.distributed.filter((d) => runwayIds.has(d.elementId)).map((d) => {
+          const e = elements.get(d.elementId)!, ni = modelStore.nodes.get(e.nodeI)!, nj = modelStore.nodes.get(e.nodeJ)!;
+          return `${d.caseIndex ?? ''}|${ni.x.toFixed(2)}|${(ni.y + Math.sign(nj.y - ni.y) * ((d.a ?? 0) + (d.b ?? 0)) / 2).toFixed(3)}|${d.q.toFixed(3)}|${(d.qX ?? 0).toFixed(3)}|${(d.qY ?? 0).toFixed(3)}`;
+        }),
+        ...p.nodal.map((n) => `${n.caseIndex ?? ''}|${n.nodeId}|${n.fz.toFixed(3)}|${(n.mx ?? 0).toFixed(3)}|${(n.my ?? 0).toFixed(3)}`),
+      ].sort();
     };
     const straight = plan(false);
     expect(straight.length).toBeGreaterThan(0);
@@ -401,28 +445,35 @@ describe('an overhead crane\'s loads', () => {
   it('take the manufacturer\'s least wheel load when it is given, and say it is the manufacturer\'s', () => {
     place({ ...CRANE, crane: { ...CRANE.crane, least_wheel_load_kn: 25 } });
     for (const c of casesOf('L')) expect(resultant(c.id).z).toBeCloseTo(-2 * 80 * 1.25 - 2 * 25, 3);
-    const said = (modelStore.model.designData?.loadBasis as { assumptions?: Array<{ key: string }> } | undefined)?.assumptions?.map((a) => a.key) ?? [];
-    expect(said).toContain('ai.crane.leastWheelGiven');
-    expect(said).not.toContain('ai.crane.leastWheel');
+    const keys = said().map((a) => a.key);
+    expect(keys).toContain('ai.crane.leastWheelGiven');
+    expect(keys).not.toContain('ai.crane.leastWheel');
     expect(() => parseShed({ ...CRANE, crane: { ...CRANE.crane, least_wheel_load_kn: 90 } })).toThrow(/least_wheel_load_kn/);
   });
 
   it('load no crane where its wheel base does not fit on the runway, and the draft and the review say so', async () => {
     place({ ...CRANE, frames: 2, bay_m: 2, crane: { ...CRANE.crane, wheel_base_m: 4 } });
     expect(casesOf('L')).toHaveLength(0);
-    const said = (modelStore.model.designData?.loadBasis as { assumptions?: Array<{ key: string }> } | undefined)?.assumptions?.map((a) => a.key) ?? [];
-    expect(said).toContain('ai.crane.refused.runway');
+    expect(said().map((a) => a.key)).toContain('ai.crane.refused.runway');
     modelStore.model.provenance = aiProvenance({ assistant: 'Stabileo AI', request: 'a shed with a crane', assumptions: [], params: parseShed({ ...CRANE, frames: 2, bay_m: 2, crane: { ...CRANE.crane, wheel_base_m: 4 } }).spec as unknown as Record<string, unknown>, atIso: '2026-12-08T10:00:00Z' });
     expect(await runGlobalSolve()).toMatchObject({ ok: true });
     expect((await seniorReview()).items.find((i) => i.key === 'crane-unloaded')?.status).toBe('warn');
   }, 60_000);
 
-  it('without the manufacturer\'s wheel load, take one estimated from the capacity, say so in the draft and warn in the review until it is given', async () => {
+  it('on one 5 m bay with a 3 m wheel base load the crane where the rail lets it, and say the runway beam is short of its ideal position', () => {
+    place({ ...CRANE, frames: 2, bay_m: 5 });
+    expect(casesOf('L').length).toBeGreaterThan(0);
+    expect(said().find((a) => a.key === 'ai.crane.runwayReach')?.params).toMatchObject({ percent: 98 });
+  });
+
+  it('without the manufacturer\'s wheel load or trolley, take the wheel load estimated from the capacity, and say both in the draft and the review', async () => {
     const { spec } = parseShed({ ...CRANE, crane: { rail_height_m: 6.5, capacity_t: 10 } });
     const placed = placeGenerated(spec, '2026-12-08T10:00:00Z');
     const crane = casesOf('L');
-    expect(crane).toHaveLength(12);
+    expect(crane).toHaveLength(48);
     expect(resultant(crane[0]!.id).z).toBeCloseTo(-2 * 93 * 1.25 - 2 * (93 - (10 * 9.81) / 2), 3);
+    expect(Math.abs(resultant(crane[0]!.id).x)).toBeCloseTo(0.2 * 10 * 9.81, 3);
+    expect(said().map((a) => a.key)).toContain('ai.crane.trolleyMissing');
     expect(placed.assumptionKeys).toContain('generator.assume.craneWheelEstimated');
     expect(placed.assumptionKeys).not.toContain('generator.assume.craneLoadsMissing');
     modelStore.model.provenance = aiProvenance({ assistant: 'Stabileo AI', request: 'a shed with a crane', assumptions: [], params: spec as unknown as Record<string, unknown>, atIso: '2026-12-08T10:00:00Z' });
@@ -431,7 +482,7 @@ describe('an overhead crane\'s loads', () => {
     expect(r.items.find((i) => i.key === 'crane-estimated')).toMatchObject({ status: 'warn' });
     expect(r.items.find((i) => i.title.includes('93 kN'))).toBeTruthy();
     expect(r.items.some((i) => i.key.startsWith('sanity-weight_per_area'))).toBe(false);
-  }, 60_000);
+  }, 120_000);
 
   it('a crane drawn without its loads, as in a model made before they were generated, is warned about in the review, not as estimated', async () => {
     const { spec } = parseShed({ ...CRANE, crane: { rail_height_m: 6.5, capacity_t: 10 } });
@@ -451,42 +502,57 @@ describe('an overhead crane\'s loads', () => {
     expect(items.some((i) => i.key === 'crane-estimated' || i.key === 'crane-unloaded')).toBe(false);
     // A crane's lateral and braking forces are its own, not a live load filed sideways.
     expect(items.filter((i) => i.key.includes('gravity_case_horizontal')).map((i) => i.title)).toEqual([]);
-  }, 60_000);
+  }, 120_000);
 
-  it('refuses crane figures that cannot be: zero or negative, a least wheel above the largest given or estimated, spans the shed has not', () => {
+  it('refuses crane figures that cannot be: zero or negative, a least wheel above the largest given or estimated, spans the shed has not, more cranes than are enumerated', () => {
     const bad = (crane: Record<string, unknown>) => () => parseShed({ ...CRANE, crane: { ...CRANE.crane, ...crane } });
     expect(bad({ wheel_base_m: 0 })).toThrow(/wheel_base_m/);
     expect(bad({ capacity_t: -5 })).toThrow(/capacity_t/);
     expect(bad({ wheel_load_kn: 0 })).toThrow(/wheel_load_kn/);
     expect(bad({ trolley_t: -1 })).toThrow(/trolley_t/);
     expect(bad({ least_wheel_load_kn: -2 })).toThrow(/least_wheel_load_kn/);
-    // With no largest wheel load, the app estimates 0.95 kN per kN lifted (93 kN for 10 t): a least of 120 is refused.
     expect(() => parseShed({ ...CRANE, crane: { rail_height_m: 6.5, capacity_t: 10, least_wheel_load_kn: 120 } })).toThrow(/estimated/);
     expect(() => parseShed({ ...CRANE, crane: { ...CRANE.crane, in_spans: [2] } })).toThrow(/in_spans/);
+    // Three cranes are 4 × 728 + 48 cases over four frames: refused with the count, before anything is drawn.
+    expect(() => parseShed({ ...CRANE, span_m: 12, spans: 3 })).toThrow(/3 cranes give 2960 crane cases/);
+    expect(() => parseShed({ ...CRANE, span_m: 12, spans: 3, crane: { ...CRANE.crane, in_spans: [1, 3] } })).not.toThrow();
   });
 
-  it('on two spans loads a crane in each, with both trolleys towards the central column among the positions, and the solver takes exactly what is drawn', { timeout: 180_000 }, async () => {
-    place({ ...CRANE, span_m: 12, spans: 2, frames: 3, crane: { ...CRANE.crane } });
-    const crane = casesOf('L');
-    expect(crane).toHaveLength((4 + 4) * 4 + 4);
-    expect(crane.some((c) => c.name.includes('1 → x+, 2 → x−'))).toBe(true);
-    const said = (modelStore.model.designData?.loadBasis as { assumptions?: Array<{ key: string; params?: Record<string, unknown> }> } | undefined)?.assumptions ?? [];
-    expect(said.find((a) => a.key === 'ai.crane.cranes')?.params).toMatchObject({ spans: '1, 2' });
-    expect(await runGlobalSolve()).toMatchObject({ ok: true });
-    for (const c of crane.slice(0, 6)) {
-      const r = resultant(c.id);
-      const reactions = resultsStore.perCase3D.get(c.id)!.reactions;
-      expect(reactions.reduce((t, x) => t + x.fz, 0)).toBeCloseTo(-r.z, 3);
-      expect(reactions.reduce((t, x) => t + x.fx, 0)).toBeCloseTo(-r.x, 3);
-      expect(reactions.reduce((t, x) => t + x.fy, 0)).toBeCloseTo(-r.y, 3);
+  it('with a crane in span 2 of two loads only that span, numbered as the building numbers it, and blows the wind from both sides', () => {
+    place({ ...CRANE, span_m: 12, spans: 2, frames: 3, site: { ...NEUQUEN, seismic_zone: 0 }, crane: { ...CRANE.crane, in_spans: [2] } });
+    const ids = craneIds();
+    const loadedXs = new Set<number>();
+    for (const l of modelStore.loads) {
+      const d = l.data as unknown as { caseId?: number; elementId: number; nodeId: number };
+      if (!ids.has(d.caseId ?? -1)) continue;
+      loadedXs.add(+(l.type === 'nodal3d' ? modelStore.nodes.get(d.nodeId)! : modelStore.nodes.get(modelStore.elements.get(d.elementId)!.nodeI)!).x.toFixed(2));
     }
+    expect([...loadedXs].every((x) => x > 12)).toBe(true);
+    expect(said().find((a) => a.key === 'ai.crane.coverage')?.params).toMatchObject({ cranes: '2' });
+    expect(casesOf('L').every((c) => c.name.includes('2: '))).toBe(true);
+    // The crane in one span breaks the mirror across: the wind from −X is a case of its own.
+    const across = casesOf('W').map((c) => c.name).filter((n) => /[+−]X/.test(n));
+    expect(across.some((n) => n.includes('+X'))).toBe(true);
+    expect(across.some((n) => n.includes('−X'))).toBe(true);
   });
 
-  it('solves with the crane patterns in the combinations', async () => {
+  it('solves with the crane patterns in the combinations, each case in equilibrium of forces and moments with what is drawn', async () => {
     place(CRANE);
     const outcome = await runGlobalSolve();
     expect(outcome.ok, outcome.ok ? '' : outcome.error).toBe(true);
-  }, 60_000);
+    for (const c of casesOf('L').filter((_, k) => k % 7 === 0)) {
+      const f = resultant(c.id), m = moment(c.id);
+      const reactions = resultsStore.perCase3D.get(c.id)!.reactions;
+      const sum = { fx: 0, fy: 0, fz: 0, mx: 0, my: 0, mz: 0 };
+      for (const r of reactions) {
+        const n = modelStore.nodes.get(r.nodeId)!;
+        sum.fx += r.fx; sum.fy += r.fy; sum.fz += r.fz;
+        sum.mx += r.mx + n.y * r.fz - Z(n) * r.fy; sum.my += r.my + Z(n) * r.fx - n.x * r.fz; sum.mz += r.mz + n.x * r.fy - n.y * r.fx;
+      }
+      expect(sum.fx).toBeCloseTo(-f.x, 3); expect(sum.fy).toBeCloseTo(-f.y, 3); expect(sum.fz).toBeCloseTo(-f.z, 3);
+      expect(sum.mx).toBeCloseTo(-m.x, 2); expect(sum.my).toBeCloseTo(-m.y, 2); expect(sum.mz).toBeCloseTo(-m.z, 2);
+    }
+  }, 120_000);
 });
 
 describe('the draft says how the shed is braced', () => {

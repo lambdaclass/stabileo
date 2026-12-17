@@ -1,23 +1,26 @@
 /**
- * Overhead cranes' loads on a generated shed's runway beams (ASCE 7-16 §4.9, as the AISC Design
- * Guide 7 applies them). One crane rides each span that has one (all by default), on its two
- * runway lines, and each moves on its own. A crane stands at one frame with its trolley at either
- * rail, so that rail's wheels take the largest loads with impact and the other rail's the least.
- * Lateral force: 20 % of the lifted load and trolley, half on each rail, half of that at each wheel.
- * Longitudinal force: 10 % of the largest static wheel load at each wheel.
+ * Overhead cranes' loads on a generated shed's runway beams (CIRSOC 101-2025 §4.9, the same as
+ * ASCE 7-16 §4.9 that the AISC Design Guide 7 applies).
  *
- * The positions taken, each a pattern on its own:
- *  - over a column (one wheel on the frame): every combination of the cranes' trolley sides (with two
- *    spans: both towards the central column, both towards the ends, and the two mixed), and, where
- *    there are several cranes, each crane alone at the frame with the others away; lateral and
- *    longitudinal forces in all four combinations of their senses, the same for every crane (forces
- *    of one sense add in the frame and the bracing, which those patterns govern);
- *  - for the runway's largest moment: every rail with the largest wheels once (all trolleys at the
- *    lower x, all at the higher x), lateral and longitudinal in either sense (a simply supported
- *    runway reads the magnitude).
+ * Each crane rides its own span, on that span's two runway lines, and moves on its own: which rail
+ * its trolley stands at (that rail's wheels take the largest loads with impact, §4.9.1–4.9.2, the
+ * other's the least), the sense of its lateral force (§4.9.3) and the sense of its braking (§4.9.4)
+ * are three independent choices, eight states per crane. The cases enumerate them exactly:
+ *  - over a frame (one wheel on it, the other a wheel base away): at each station frame given, every
+ *    non-empty group of the cranes, each crane of the group in each of its eight states, the others
+ *    away from that frame: (9ⁿ − 1) cases per station for n cranes;
+ *  - for a runway beam's largest moment: each crane alone in each of its eight states, its wheels
+ *    where the middle beam's moment is largest within the reach of the rail, and that position
+ *    mirrored about the runway's middle (one, when it is its own mirror image).
+ * Nothing is dropped as dominated: the count is what the choices give, and the planner reports it.
  *
- * Not modelled: the torsion of the rail's eccentricity on the runway, the lateral force shared by
- * the runways' stiffness, the cranes at other frames, the end-stop impact, fatigue. Pure: no store.
+ * A wheel is a load where it stands: on a frame, at the runway seat node; between frames, over a
+ * short patch of the beam. The lateral and braking forces act at the top of the rail: the beam takes
+ * them at its axis, and the couple of that offset goes to the beam's two seats by the lever rule.
+ * Lateral force: 20 % of the lifted load and trolley, half on each rail (the rails' lateral stiffness
+ * is not read), half of that at each wheel. Braking: 10 % of the largest static wheel load at each
+ * wheel. Not modelled: the rail's eccentricity on the beam's web, the end-stop impact, fatigue.
+ * Pure: no store.
  */
 import type { PlannedDistributed, PlannedNodal } from '../engine/loads/load-plan';
 import type { EngineMessage } from '../codes/message';
@@ -27,41 +30,75 @@ export interface CraneInput {
   capacityT: number;
   /** Largest static wheel load, kN. */
   wheelLoadKn: number;
+  /** The largest wheel load was estimated from the capacity (`estimatedWheelLoadKn`), not given. */
+  wheelLoadEstimated?: boolean;
   /** Least static wheel load, kN, from the manufacturer; estimated when absent (`leastWheelLoadKn`). */
   leastWheelLoadKn?: number;
-  /** Trolley and hoist, t. Default 0. */
+  /** Trolley and hoist, t. Absent: not known, and the lateral force is short of 20 % of it. */
   trolleyT?: number;
-  /** End-truck wheel base, m. Default 3. */
+  /** End-truck wheel base, m. Absent: 3 m is assumed and said. */
   wheelBaseM?: number;
   /** A crane run from a cab or by radio takes 25 % impact; one from a pendant, 10 %. Default cab. */
   operation?: 'cab' | 'pendant';
 }
 
-export interface Runway { elementId: number; y0: number; y1: number; x: number; nodeAtY0: number; nodeAtY1: number }
+export interface Runway {
+  elementId: number;
+  y0: number;
+  y1: number;
+  x: number;
+  nodeAtY0: number;
+  nodeAtY1: number;
+  /** The span the runway serves, 1-based from the lower x, as the building numbers it. */
+  span: number;
+  side: 'low' | 'high';
+  /** Top of rail above the beam's axis, m: where the lateral and braking forces act. */
+  railAboveM: number;
+}
+
+export interface CraneState {
+  span: number;
+  /** The rail the trolley stands at. */
+  heavy: 'low' | 'high';
+  /** The sense of the lateral force along X. */
+  lateral: 1 | -1;
+  /** The sense of the braking force along Y. */
+  along: 1 | -1;
+}
 
 export interface CranePattern {
-  /** Where the cranes stand: a wheel over the frame, or placed for the runway's largest moment. */
+  /** A wheel over the frame at `at`, or the wheels placed for the largest moment of the beam that starts at `at`. */
   key: 'column' | 'runway';
-  /** The sense of the lateral force along X. */
-  sense: 1 | -1;
-  /** The sense of the longitudinal force along Y. */
-  along: 1 | -1;
-  /** Each crane at the frame (by span, 1-based) and the rail its trolley stands at; a crane not listed is away. */
-  trolleys: Array<{ span: number; heavy: 'low' | 'high' }>;
-  /** The wheels' positions along Y. */
+  at: number;
+  /** The cranes on this pattern; a crane not listed is away. */
+  cranes: CraneState[];
   wheelsY: [number, number];
   distributed: Array<Omit<PlannedDistributed, 'caseType' | 'caseIndex'>>;
   nodal: Array<Omit<PlannedNodal, 'caseType' | 'caseIndex'>>;
 }
 
-export interface CranePlan { patterns: CranePattern[]; refusal?: EngineMessage }
+export interface CraneCoverage {
+  cranes: number[];
+  stations: number[];
+  column: number;
+  runway: number;
+}
+
+export interface CranePlan {
+  patterns: CranePattern[];
+  coverage?: CraneCoverage;
+  /** The beam's largest moment the rail lets two unit wheels reach, against the one they would with room beyond it, when short of it. */
+  runwayReach?: { reached: number; ideal: number };
+  refusal?: EngineMessage;
+}
 
 const G = 9.81;
 /** A wheel as a load over this length of beam, m: short enough to read as a point. */
 export const WHEEL_PATCH = 0.1;
+export const DEFAULT_WHEEL_BASE_M = 3;
 const EPS = 1e-6;
-/** Two equal loads give a simply supported beam its largest moment astride the middle below this ratio of their spacing to the span; above it, one load at the middle (2 − √2). */
-const PAIR_RATIO = 2 - Math.SQRT2;
+const SIDES = ['low', 'high'] as const;
+const SENSES = [1, -1] as const;
 
 /** Largest static wheel load estimated from the capacity alone: 0.95 kN per kN lifted, as in the AISC Design Guide 7 example (20 t, 21 m, cab). */
 export function estimatedWheelLoadKn(capacityT: number): number {
@@ -82,75 +119,155 @@ export function leastWheelLoadKn(input: CraneInput): number {
   return Math.max(input.wheelLoadKn - ((input.capacityT + (input.trolleyT ?? 0)) * G) / 2, 0);
 }
 
-/** The wheels' positions along Y for each placement at the frame `y`, or why the runway cannot carry them. */
-function placements(base: number, line: readonly Runway[], y: number): { column: [number, number]; runway: [number, number] } | EngineMessage {
-  const lo = line[0]!.y0, hi = line[line.length - 1]!.y1;
-  const pair = (a: number): [number, number] | null => (a + base <= hi + EPS ? [a, a + base] : a - base >= lo - EPS ? [a - base, a] : null);
-  const bay = line.find((r) => Math.abs(r.y0 - y) < 1e-3) ?? line[0]!;
-  const L = bay.y1 - bay.y0;
-  const column = pair(y);
-  const runway = base < PAIR_RATIO * L ? [bay.y0 + L / 2 - base / 4, bay.y0 + L / 2 + (3 * base) / 4] as [number, number] : pair(bay.y0 + L / 2);
-  if (!column || !runway) return { key: 'ai.crane.refused.runway', params: { base, length: +(hi - lo).toFixed(2) } };
-  return { column, runway };
+/**
+ * The crane's own weight, bridge and trolley, kN: its four static wheel loads with the trolley at one
+ * rail less the lifted load, which is what the wheel loads hold (§4.9.1). Estimated unless the maker
+ * gave both wheel loads.
+ */
+export function craneSelfWeightKn(input: CraneInput): { kn: number; estimated: boolean } {
+  const kn = Math.max(2 * (input.wheelLoadKn + leastWheelLoadKn(input)) - input.capacityT * G, 0);
+  return { kn, estimated: input.leastWheelLoadKn === undefined || !!input.wheelLoadEstimated };
 }
 
-/** Every combination of trolley sides for the cranes listed. */
-function sideSets(spans: readonly number[]): Array<Array<{ span: number; heavy: 'low' | 'high' }>> {
-  let out: Array<Array<{ span: number; heavy: 'low' | 'high' }>> = [[]];
-  for (const span of spans) out = out.flatMap((set) => (['low', 'high'] as const).map((heavy) => [...set, { span, heavy }]));
+/** How many cases the enumeration gives for n cranes over the stations given, before any is built. */
+export function craneCaseCount(cranes: number, stations: number, runwayPlacements = 2): { column: number; runway: number } {
+  return { column: stations * (9 ** cranes - 1), runway: runwayPlacements * 8 * cranes };
+}
+
+/** The frames a crane stands over: the runway's two ends and the middle one (both middle ones for an even count), a set mirrored about the middle. */
+export function craneStations(frames: readonly number[]): number[] {
+  if (!frames.length) return [];
+  const n = frames.length;
+  const picks = new Set([0, Math.floor((n - 1) / 2), Math.ceil((n - 1) / 2), n - 1]);
+  return [...picks].sort((a, b) => a - b).map((k) => frames[k]!);
+}
+
+function statesOf(span: number): CraneState[] {
+  return SIDES.flatMap((heavy) => SENSES.flatMap((lateral) => SENSES.map((along) => ({ span, heavy, lateral, along }))));
+}
+
+/** Every non-empty group of the cranes, each in each of its states. */
+function groups(spans: readonly number[]): CraneState[][] {
+  const out: CraneState[][] = [];
+  for (let mask = 1; mask < 1 << spans.length; mask++) {
+    let sets: CraneState[][] = [[]];
+    spans.forEach((span, k) => {
+      if (mask & (1 << k)) sets = sets.flatMap((set) => statesOf(span).map((s) => [...set, s]));
+    });
+    out.push(...sets);
+  }
   return out;
 }
 
+/** The largest moment in the bay [b0, b1] of a simply supported beam under two unit loads at a and a + base. */
+export function bayMoment(a: number, base: number, b0: number, b1: number): number {
+  const L = b1 - b0;
+  const on = [a, a + base].filter((y) => y > b0 + EPS && y < b1 - EPS).map((y) => y - b0);
+  if (!on.length) return 0;
+  const left = on.reduce((r, y) => r + (L - y) / L, 0);
+  return Math.max(...on.map((x) => left * x - on.filter((y) => y < x).reduce((m, y) => m + (x - y), 0)));
+}
+
+/** Where the wheels go for the bay's largest moment within the rail [lo, hi], and the largest with room beyond it. */
+function runwayPosition(base: number, b0: number, b1: number, lo: number, hi: number): { a: number; reached: number; ideal: number } {
+  const L = b1 - b0;
+  const analytic = [b0 + L / 2 - base / 4, b0 + L / 2, b0 + L / 2 - base, b0 + L / 2 - (3 * base) / 4];
+  const ideal = Math.max(...analytic.map((a) => bayMoment(a, base, b0, b1)));
+  const first = lo, last = hi - base;
+  // A wheel stands on a frame, or with its patch clear of the runway's ends.
+  const fits = (a: number) => [a, a + base].every((y) => Math.abs(y - lo) < EPS || Math.abs(y - hi) < EPS || (y >= lo + WHEEL_PATCH / 2 - EPS && y <= hi - WHEEL_PATCH / 2 + EPS));
+  const grid = Array.from({ length: 401 }, (_, k) => first + ((last - first) * k) / 400);
+  const candidates = [...analytic.map((a) => Math.min(Math.max(a, first), last)), ...grid].filter(fits);
+  let best = { a: candidates[0] ?? first, reached: -1 };
+  for (const a of candidates) {
+    const m = bayMoment(a, base, b0, b1);
+    if (m > best.reached + 1e-12) best = { a, reached: m };
+  }
+  return { a: best.a, reached: best.reached, ideal };
+}
+
 /**
- * The patterns with the cranes at the frame station `y`, over the runway lines given (paired by x
- * into spans, one crane per span listed in `spans`, 1-based; all spans when absent). A wheel base no
- * runway can carry, or one no longer than a wheel's patch, is refused with the reason and no pattern.
+ * The patterns of the cranes in `spans` (1-based; every span with runways when absent) over the
+ * runways given, standing over each station frame and placed for the runway beams' largest moment.
+ * A wheel base no runway can carry, or one no longer than a wheel's patch, is refused with the reason
+ * and no pattern.
  */
-export function cranePatterns(input: CraneInput, runways: readonly Runway[], y: number, spans?: readonly number[]): CranePlan {
-  const base = input.wheelBaseM ?? 3;
+export function cranePatterns(input: CraneInput, runways: readonly Runway[], stations: readonly number[], spans?: readonly number[]): CranePlan {
+  const base = input.wheelBaseM ?? DEFAULT_WHEEL_BASE_M;
   if (!(base > WHEEL_PATCH)) return { patterns: [], refusal: { key: 'ai.crane.refused.wheelBase', params: { base, min: WHEEL_PATCH } } };
-  const xs = [...new Set(runways.map((r) => r.x.toFixed(3)))].sort((a, b) => +a - +b);
-  if (!xs.length) return { patterns: [] };
-  if (xs.length % 2 === 1) return { patterns: [], refusal: { key: 'ai.crane.refused.lines', params: { n: xs.length } } };
-  const lines = xs.map((x, k) => ({ span: Math.floor(k / 2) + 1, side: k % 2 === 0 ? 'low' as const : 'high' as const, beams: runways.filter((r) => r.x.toFixed(3) === x).sort((p, q) => p.y0 - q.y0) }));
-  const all = [...new Set(lines.map((l) => l.span))];
-  const cranes = (spans?.length ? spans : all).filter((n) => all.includes(n));
-  if (!cranes.length) return { patterns: [], refusal: { key: 'ai.crane.refused.spans', params: { spans: (spans ?? []).join(', '), n: all.length } } };
-  const at = placements(base, lines[0]!.beams, y);
-  if ('key' in at) return { patterns: [], refusal: at };
+  if (!runways.length) return { patterns: [] };
+  const served = [...new Set(runways.map((r) => r.span))].sort((a, b) => a - b);
+  const lineOf = (span: number, side: 'low' | 'high') => runways.filter((r) => r.span === span && r.side === side).sort((p, q) => p.y0 - q.y0);
+  const incomplete = served.filter((s) => !lineOf(s, 'low').length || !lineOf(s, 'high').length);
+  if (incomplete.length) return { patterns: [], refusal: { key: 'ai.crane.refused.lines', params: { spans: incomplete.join(', ') } } };
+  const cranes = spans?.length ? [...spans] : served;
+  const missing = cranes.filter((s) => !served.includes(s));
+  if (missing.length) return { patterns: [], refusal: { key: 'ai.crane.refused.spans', params: { spans: missing.join(', '), served: served.join(', ') } } };
+  const reference = lineOf(cranes[0]!, 'low');
+  const lo = reference[0]!.y0, hi = reference.at(-1)!.y1;
+  if (base > hi - lo + EPS) return { patterns: [], refusal: { key: 'ai.crane.refused.runway', params: { base, length: +(hi - lo).toFixed(2) } } };
+
   const heavyWheel = input.wheelLoadKn * (1 + craneImpact(input.operation));
   const lightWheel = leastWheelLoadKn(input);
-  const lateralPerWheel = (0.2 * (input.capacityT + (input.trolleyT ?? 0)) * G) / 2 / 2;
-  const longitudinalPerWheel = 0.1 * input.wheelLoadKn;
-  const q = (v: number) => v / WHEEL_PATCH;
-  const layout = (key: CranePattern['key'], trolleys: CranePattern['trolleys'], sense: 1 | -1, along: 1 | -1): CranePattern => {
-    const p: CranePattern = { key, sense, along, trolleys, wheelsY: at[key], distributed: [], nodal: [] };
-    for (const line of lines) {
-      const crane = trolleys.find((tr) => tr.span === line.span);
-      if (!crane) continue;
-      const wheel = line.side === crane.heavy ? heavyWheel : lightWheel;
-      for (const yy of at[key]) {
-        // The wheel's patch, kept on the runway, is shared by the beams it covers: over a frame, half on each.
-        const lo = line.beams[0]!.y0, hi = line.beams[line.beams.length - 1]!.y1;
-        const from = Math.min(Math.max(yy - WHEEL_PATCH / 2, lo), hi - WHEEL_PATCH), to = from + WHEEL_PATCH;
-        for (const beam of line.beams) {
-          const a = Math.max(from, beam.y0) - beam.y0, b = Math.min(to, beam.y1) - beam.y0;
-          if (b - a <= EPS) continue;
-          p.distributed.push({
-            elementId: beam.elementId, frame: 'global', a, b,
-            q: q(-wheel), qJ: q(-wheel),
-            qX: q(sense * lateralPerWheel), qXJ: q(sense * lateralPerWheel),
-            qY: q(along * longitudinalPerWheel), qYJ: q(along * longitudinalPerWheel),
-          });
-        }
+  const lateralPerWheel = (0.2 * (input.capacityT + (input.trolleyT ?? 0)) * G) / 4;
+  const brakingPerWheel = 0.1 * input.wheelLoadKn;
+
+  const wheel = (p: CranePattern, line: readonly Runway[], at: number, fz: number, fx: number, fy: number) => {
+    // Within half a patch of the runway's end, the wheel is the end seat's: no part of it falls off the beam.
+    const start = line[0]!.y0, end = line.at(-1)!.y1;
+    const y = at < start + WHEEL_PATCH / 2 ? start : at > end - WHEEL_PATCH / 2 ? end : at;
+    const atFrame = line.flatMap((r) => [[r.y0, r.nodeAtY0], [r.y1, r.nodeAtY1]] as const).find(([yy]) => Math.abs(yy - y) < EPS);
+    if (atFrame) {
+      const e = line[0]!.railAboveM;
+      p.nodal.push({ nodeId: atFrame[1], fx, fy, fz, ...(e ? { mx: -e * fy, my: e * fx } : {}) });
+      return;
+    }
+    const from = y - WHEEL_PATCH / 2, to = y + WHEEL_PATCH / 2;
+    for (const r of line) {
+      const a = Math.max(from, r.y0) - r.y0, b = Math.min(to, r.y1) - r.y0;
+      if (b - a <= EPS) continue;
+      const share = (b - a) / WHEEL_PATCH, q = (v: number) => (v * share) / (b - a);
+      p.distributed.push({ elementId: r.elementId, frame: 'global', a, b, q: q(fz), qJ: q(fz), qX: q(fx), qXJ: q(fx), qY: q(fy), qYJ: q(fy) });
+      const L = r.y1 - r.y0, mid = r.y0 + (a + b) / 2, e = r.railAboveM;
+      if (!e) continue;
+      for (const [node, lever] of [[r.nodeAtY0, (r.y1 - mid) / L], [r.nodeAtY1, (mid - r.y0) / L]] as const) {
+        p.nodal.push({ nodeId: node, fx: 0, fy: 0, fz: 0, mx: -e * fy * share * lever, my: e * fx * share * lever });
+      }
+    }
+  };
+
+  const layout = (key: CranePattern['key'], at: number, wheelsY: [number, number], states: CraneState[]): CranePattern => {
+    const p: CranePattern = { key, at, cranes: states, wheelsY, distributed: [], nodal: [] };
+    for (const s of states) {
+      for (const side of SIDES) {
+        const line = lineOf(s.span, side);
+        const fz = -(side === s.heavy ? heavyWheel : lightWheel);
+        for (const y of wheelsY) wheel(p, line, y, fz, s.lateral * lateralPerWheel, s.along * brakingPerWheel);
       }
     }
     return p;
   };
-  const signs: Array<[1 | -1, 1 | -1]> = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
+
   const out: CranePattern[] = [];
-  const columnSets = [...sideSets(cranes), ...(cranes.length > 1 ? cranes.flatMap((n) => sideSets([n])) : [])];
-  for (const set of columnSets) for (const [sense, along] of signs) out.push(layout('column', set, sense, along));
-  for (const heavy of ['low', 'high'] as const) for (const [sense, along] of [[1, 1], [-1, -1]] as Array<[1 | -1, 1 | -1]>) out.push(layout('runway', cranes.map((span) => ({ span, heavy })), sense, along));
-  return { patterns: out };
+  const atFrames = [...new Set(stations.map((y) => Math.min(Math.max(y, lo), hi)))];
+  const sets = groups(cranes);
+  for (const y of atFrames) {
+    const wheelsY: [number, number] = y + base <= hi + EPS ? [y, y + base] : [y - base, y];
+    for (const set of sets) out.push(layout('column', y, wheelsY, set));
+  }
+  const bays = reference.map((r) => [r.y0, r.y1] as const);
+  const middle = (lo + hi) / 2;
+  const [b0, b1] = bays.find(([p, q]) => middle >= p - EPS && middle < q - EPS) ?? bays.at(-1)!;
+  const pos = runwayPosition(base, b0, b1, lo, hi);
+  // The position mirrored about the runway's middle as well, so the set is its own mirror image.
+  const placements: Array<[number, number]> = [[b0, pos.a]];
+  const mirrored = lo + hi - pos.a - base;
+  if (Math.abs(mirrored - pos.a) > EPS) placements.push([lo + hi - b1, mirrored]);
+  for (const [bay, a] of placements) for (const span of cranes) for (const s of statesOf(span)) out.push(layout('runway', bay, [a, a + base], [s]));
+  const count = craneCaseCount(cranes.length, atFrames.length, placements.length);
+  return {
+    patterns: out,
+    coverage: { cranes, stations: atFrames, column: count.column, runway: count.runway },
+    ...(pos.reached < pos.ideal * (1 - 1e-9) ? { runwayReach: { reached: pos.reached, ideal: pos.ideal } } : {}),
+  };
 }
