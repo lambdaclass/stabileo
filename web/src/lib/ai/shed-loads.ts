@@ -412,7 +412,7 @@ export function shedLoadPlan(input: ShedLoadInput): LoadPlan {
     for (const p of plan.patterns) {
       const config = p.cranes.map((c) => `${c.span}: ${c.heavy === 'low' ? 'x−' : 'x+'} ${c.lateral > 0 ? '+X' : '−X'} ${c.along > 0 ? '+Y' : '−Y'}`).join(' · ');
       const nameParams: Record<string, string | number> = p.key === 'column'
-        ? { y: round(p.at, 2), config }
+        ? { y: round(p.at, 2), wheels: p.wheelsY.map((y) => round(y, 2)).join(', '), config }
         : { y0: round(p.at, 2), y1: round(p.at + crane.bay(p.at), 2), wheels: p.wheelsY.map((y) => round(y, 2)).join(', '), config };
       addCase({ type: 'L', nameKey: p.key === 'column' ? 'autoLoad.craneAtFrame' : 'autoLoad.craneForRunway', nameParams, alternatives: 'crane' }, {
         distributed: p.distributed.map((d) => {
@@ -449,8 +449,11 @@ export function shedLoadPlan(input: ShedLoadInput): LoadPlan {
     ...(has('E') ? { seismicCompanions: { f1: SIMULTANEITY_F1.exceptional } } : {}),
   };
   const strength = input.basis.strength(ci);
-  const combinations = strength.combinations.map((c) => withOrigin(c, input.basis));
-  derivation.push(...strength.notes, msg('loadPlan.derivation.combinationCount', { count: combinations.length }));
+  // With the crane as the only L, the engine's «Lo unknown» reads as if an Lo could lower it: the crane's own reason instead.
+  const craneOnly = cases.some((c) => c.alternatives === 'crane');
+  const reason = (n: EngineMessage) => (craneOnly && n.key === 'loads.cirsoc101.exception1.unknownLo' ? msg('ai.crane.companionFull') : n);
+  const combinations = strength.combinations.map((c) => withOrigin({ ...c, notes: c.notes.map(reason) }, input.basis));
+  derivation.push(...strength.notes.map(reason), msg('loadPlan.derivation.combinationCount', { count: combinations.length }));
 
   return {
     outcome: 'READY',

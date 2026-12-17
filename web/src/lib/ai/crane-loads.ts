@@ -6,9 +6,10 @@
  * its trolley stands at (that rail's wheels take the largest loads with impact, §4.9.1–4.9.2, the
  * other's the least), the sense of its lateral force (§4.9.3) and the sense of its braking (§4.9.4)
  * are three independent choices, eight states per crane. The cases enumerate them exactly:
- *  - over a frame (one wheel on it, the other a wheel base away): at each station frame given, every
- *    non-empty group of the cranes, each crane of the group in each of its eight states, the others
- *    away from that frame: (9ⁿ − 1) cases per station for n cranes;
+ *  - over a frame (one wheel on it, the other a wheel base away, on either side of a frame inside the
+ *    runway and inwards at its ends): at each station frame given, every non-empty group of the
+ *    cranes, each crane of the group in each of its eight states, the others away from that frame:
+ *    (9ⁿ − 1) cases per wheel position for n cranes;
  *  - for a runway beam's largest moment: each crane alone in each of its eight states, its wheels
  *    where the middle beam's moment is largest within the reach of the rail, and that position
  *    mirrored about the runway's middle (one, when it is its own mirror image).
@@ -129,9 +130,16 @@ export function craneSelfWeightKn(input: CraneInput): { kn: number; estimated: b
   return { kn, estimated: input.leastWheelLoadKn === undefined || !!input.wheelLoadEstimated };
 }
 
-/** How many cases the enumeration gives for n cranes over the stations given, before any is built. */
-export function craneCaseCount(cranes: number, stations: number, runwayPlacements = 2): { column: number; runway: number } {
-  return { column: stations * (9 ** cranes - 1), runway: runwayPlacements * 8 * cranes };
+/** How many cases the enumeration gives for n cranes over the wheel positions at frames given, before any is built. */
+export function craneCaseCount(cranes: number, positions: number, runwayPlacements = 2): { column: number; runway: number } {
+  return { column: positions * (9 ** cranes - 1), runway: runwayPlacements * 8 * cranes };
+}
+
+/** The wheel positions over the station frames: one at each end of the runway (inwards), two at each frame inside it (either side). */
+export function stationPositions(frames: number): number {
+  const stations = craneStations(Array.from({ length: frames }, (_, k) => k)).length;
+  const ends = Math.min(stations, 2);
+  return ends + 2 * (stations - ends);
 }
 
 /** The frames a crane stands over: the runway's two ends and the middle one (both middle ones for an even count), a set mirrored about the middle. */
@@ -251,10 +259,13 @@ export function cranePatterns(input: CraneInput, runways: readonly Runway[], sta
   const out: CranePattern[] = [];
   const atFrames = [...new Set(stations.map((y) => Math.min(Math.max(y, lo), hi)))];
   const sets = groups(cranes);
-  for (const y of atFrames) {
-    const wheelsY: [number, number] = y + base <= hi + EPS ? [y, y + base] : [y - base, y];
-    for (const set of sets) out.push(layout('column', y, wheelsY, set));
-  }
+  // Over a frame inside the runway the other wheel stands on either side of it; at an end, inwards.
+  const sides = (y: number): Array<[number, number]> => [
+    ...(y + base <= hi + EPS ? [[y, y + base] as [number, number]] : []),
+    ...(y - base >= lo - EPS ? [[y - base, y] as [number, number]] : []),
+  ].slice(0, Math.abs(y - lo) < EPS || Math.abs(y - hi) < EPS ? 1 : 2);
+  const positions = atFrames.flatMap((y) => sides(y).map((w) => [y, w] as const));
+  for (const [y, wheelsY] of positions) for (const set of sets) out.push(layout('column', y, wheelsY, set));
   const bays = reference.map((r) => [r.y0, r.y1] as const);
   const middle = (lo + hi) / 2;
   const [b0, b1] = bays.find(([p, q]) => middle >= p - EPS && middle < q - EPS) ?? bays.at(-1)!;
@@ -264,7 +275,7 @@ export function cranePatterns(input: CraneInput, runways: readonly Runway[], sta
   const mirrored = lo + hi - pos.a - base;
   if (Math.abs(mirrored - pos.a) > EPS) placements.push([lo + hi - b1, mirrored]);
   for (const [bay, a] of placements) for (const span of cranes) for (const s of statesOf(span)) out.push(layout('runway', bay, [a, a + base], [s]));
-  const count = craneCaseCount(cranes.length, atFrames.length, placements.length);
+  const count = craneCaseCount(cranes.length, positions.length, placements.length);
   return {
     patterns: out,
     coverage: { cranes, stations: atFrames, column: count.column, runway: count.runway },

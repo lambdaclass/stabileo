@@ -41,8 +41,9 @@ const zero = (): R6 => ({ fx: 0, fy: 0, fz: 0, mx: 0, my: 0, mz: 0 });
 const add = (a: R6, b: R6, k = 1): R6 => ({ fx: a.fx + k * b.fx, fy: a.fy + k * b.fy, fz: a.fz + k * b.fz, mx: a.mx + k * b.mx, my: a.my + k * b.my, mz: a.mz + k * b.mz });
 const Z = (n: { z?: number }) => n.z ?? 0;
 
+/** Every number finite, nested arrays and objects included; a null where a number goes is what NaN or ±Inf crossed JSON as. */
 function finite(r: AnalysisResults3D): boolean {
-  const ok = (o: object) => Object.values(o).every((v) => typeof v !== 'number' || Number.isFinite(v));
+  const ok = (v: unknown): boolean => v === null ? false : typeof v === 'number' ? Number.isFinite(v) : Array.isArray(v) ? v.every(ok) : typeof v === 'object' ? Object.values(v as object).every(ok) : true;
   return r.reactions.every(ok) && r.displacements.every(ok) && r.elementForces.every(ok);
 }
 

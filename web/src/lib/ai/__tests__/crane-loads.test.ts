@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  bayMoment, craneCaseCount, craneSelfWeightKn, cranePatterns, craneStations, leastWheelLoadKn, WHEEL_PATCH,
+  bayMoment, craneCaseCount, craneSelfWeightKn, cranePatterns, craneStations, leastWheelLoadKn, stationPositions, WHEEL_PATCH,
   type CraneInput, type CranePattern, type Runway,
 } from '../crane-loads';
 
@@ -65,10 +65,11 @@ describe('an overhead crane\'s positions', () => {
     const rs = twoSpans(5, 5);
     const plan = cranePatterns(CRANE, rs, craneStations([0, 5, 10, 15, 20]));
     expect(plan.refusal).toBeUndefined();
-    expect(plan.coverage).toEqual({ cranes: [1, 2], stations: [0, 10, 20], column: 3 * 80, runway: 2 * 16 });
-    expect(plan.patterns).toHaveLength(3 * 80 + 2 * 16);
-    expect(craneCaseCount(2, 3)).toEqual({ column: 240, runway: 32 });
-    const column = plan.patterns.filter((p) => p.key === 'column' && p.at === 10);
+    // Four wheel positions: inwards at each end, and either side of the middle frame.
+    expect(plan.coverage).toEqual({ cranes: [1, 2], stations: [0, 10, 20], column: 4 * 80, runway: 2 * 16 });
+    expect(plan.patterns).toHaveLength(4 * 80 + 2 * 16);
+    expect(craneCaseCount(2, stationPositions(5))).toEqual({ column: 320, runway: 32 });
+    const column = plan.patterns.filter((p) => p.key === 'column' && p.at === 10 && p.wheelsY[0] === 10);
     const key = (p: CranePattern) => p.cranes.map((c) => `${c.span}${c.heavy}${c.lateral}${c.along}`).join('|');
     expect(new Set(column.map(key)).size).toBe(80);
     expect(column.filter((p) => p.cranes.length === 1)).toHaveLength(16);
@@ -107,6 +108,13 @@ describe('an overhead crane\'s positions', () => {
     // 3 m is more than 0.586 of the 5 m bay: one wheel at the middle bay's middle, and the same position mirrored about the runway's middle.
     const runway = plan.patterns.filter((p) => p.key === 'runway');
     expect(new Set(runway.map((p) => p.wheelsY.join(',')))).toEqual(new Set(['12.5,15.5', '4.5,7.5']));
+    // The positions over frames are their own mirror image about the runway's middle: wind from −Y may stand for +Y.
+    const over = new Set(plan.patterns.filter((p) => p.key === 'column').map((p) => p.wheelsY.join(',')));
+    expect(over).toEqual(new Set(['0,3', '10,13', '7,10', '17,20']));
+    for (const w of over) { const [a, b] = w.split(',').map(Number); expect(over.has(`${20 - b!},${20 - a!}`)).toBe(true); }
+    expect(stationPositions(5)).toBe(4);
+    expect(stationPositions(4)).toBe(6);
+    expect(stationPositions(2)).toBe(2);
   });
 
   it('on a single 5 m bay with a 3 m wheel base reach the largest moment the rail allows, and say it is short of the ideal', () => {

@@ -356,8 +356,8 @@ describe('an overhead crane\'s loads', () => {
   it('enumerate the crane\'s states over the runway\'s ends and middle, one position at a time, at full factor in every combination: a crane has no Lo for Exception 1', () => {
     place(CRANE);
     const crane = casesOf('L');
-    // Frames at 0, 5, 10 and 15 m: four stations × eight states, and the middle runway beam's position and its mirror image × eight.
-    expect(crane).toHaveLength(4 * 8 + 2 * 8);
+    // Frames at 0, 5, 10 and 15 m: six wheel positions (inwards at the ends, either side of the two middle frames) × eight states, and the middle runway beam's position and its mirror image × eight.
+    expect(crane).toHaveLength(6 * 8 + 2 * 8);
     expect(crane.every((c) => c.alternatives === 'crane')).toBe(true);
     const heavy = 80 * 1.25, light = 80 - ((10 + 2) * 9.81) / 2;
     for (const c of crane) {
@@ -381,7 +381,7 @@ describe('an overhead crane\'s loads', () => {
     const keys = said().map((a) => a.key);
     expect(keys).toEqual(expect.arrayContaining(['ai.crane.coverage', 'ai.crane.loads', 'ai.crane.leastWheel', 'ai.crane.companionFull', 'ai.crane.scope', 'ai.crane.wheelBaseAssumed']));
     expect(keys).not.toContain('ai.crane.trolleyMissing');
-    expect(said().find((a) => a.key === 'ai.crane.coverage')?.params).toMatchObject({ cranes: '1', column: 32, runway: 16, total: 48 });
+    expect(said().find((a) => a.key === 'ai.crane.coverage')?.params).toMatchObject({ cranes: '1', column: 48, runway: 16, total: 64 });
   });
 
   it('with wind and earthquake keep the crane at 1,0 beside them, and add its own weight to the seismic mass, not the lifted load', () => {
@@ -451,13 +451,16 @@ describe('an overhead crane\'s loads', () => {
     expect(() => parseShed({ ...CRANE, crane: { ...CRANE.crane, least_wheel_load_kn: 90 } })).toThrow(/least_wheel_load_kn/);
   });
 
-  it('load no crane where its wheel base does not fit on the runway, and the draft and the review say so', async () => {
-    place({ ...CRANE, frames: 2, bay_m: 2, crane: { ...CRANE.crane, wheel_base_m: 4 } });
+  it('refuses before drawing a crane whose wheel base does not fit on the runway, and the review warns of a crane drawn without loads', async () => {
+    expect(() => parseShed({ ...CRANE, frames: 2, bay_m: 2, crane: { ...CRANE.crane, wheel_base_m: 4 } })).toThrow(/does not fit on the 2 m runway/);
+    expect(() => parseShed({ ...CRANE, crane: { ...CRANE.crane, wheel_base_m: 0.05 } })).toThrow(/wheel_base_m must be more than/);
+    // Drawn anyway (a crane without its capacity, as the draft asks for it), the review says it has no loads.
+    const { spec } = parseShed({ ...CRANE, crane: { rail_height_m: 6.5 } });
+    placeGenerated(spec, '2026-12-08T10:00:00Z');
     expect(casesOf('L')).toHaveLength(0);
-    expect(said().map((a) => a.key)).toContain('ai.crane.refused.runway');
-    modelStore.model.provenance = aiProvenance({ assistant: 'Stabileo AI', request: 'a shed with a crane', assumptions: [], params: parseShed({ ...CRANE, frames: 2, bay_m: 2, crane: { ...CRANE.crane, wheel_base_m: 4 } }).spec as unknown as Record<string, unknown>, atIso: '2026-12-08T10:00:00Z' });
+    modelStore.model.provenance = aiProvenance({ assistant: 'Stabileo AI', request: 'a shed with a crane', assumptions: [], params: spec as unknown as Record<string, unknown>, atIso: '2026-12-08T10:00:00Z' });
     expect(await runGlobalSolve()).toMatchObject({ ok: true });
-    expect((await seniorReview()).items.find((i) => i.key === 'crane-unloaded')?.status).toBe('warn');
+    expect((await seniorReview()).items.some((i) => i.key === 'crane-unloaded' || i.key === 'crane-estimated')).toBe(false);
   }, 60_000);
 
   it('on one 5 m bay with a 3 m wheel base load the crane where the rail lets it, and say the runway beam is short of its ideal position', () => {
@@ -470,7 +473,7 @@ describe('an overhead crane\'s loads', () => {
     const { spec } = parseShed({ ...CRANE, crane: { rail_height_m: 6.5, capacity_t: 10 } });
     const placed = placeGenerated(spec, '2026-12-08T10:00:00Z');
     const crane = casesOf('L');
-    expect(crane).toHaveLength(48);
+    expect(crane).toHaveLength(64);
     expect(resultant(crane[0]!.id).z).toBeCloseTo(-2 * 93 * 1.25 - 2 * (93 - (10 * 9.81) / 2), 3);
     expect(Math.abs(resultant(crane[0]!.id).x)).toBeCloseTo(0.2 * 10 * 9.81, 3);
     expect(said().map((a) => a.key)).toContain('ai.crane.trolleyMissing');
@@ -485,10 +488,10 @@ describe('an overhead crane\'s loads', () => {
   }, 120_000);
 
   it('a crane drawn without its loads, as in a model made before they were generated, is warned about in the review, not as estimated', async () => {
-    const { spec } = parseShed({ ...CRANE, crane: { rail_height_m: 6.5, capacity_t: 10 } });
+    const { spec } = parseShed({ ...CRANE, frames: 3, crane: { rail_height_m: 6.5, capacity_t: 10 } });
     placeGenerated(spec, '2026-12-08T10:00:00Z');
     modelStore.model.provenance = aiProvenance({ assistant: 'Stabileo AI', request: 'a shed with a crane', assumptions: [], params: spec as unknown as Record<string, unknown>, atIso: '2026-12-08T10:00:00Z' });
-    for (const c of casesOf('L')) modelStore.removeLoadCase(c.id);
+    modelStore.batch(() => { for (const c of casesOf('L')) modelStore.removeLoadCase(c.id); });
     expect(await runGlobalSolve()).toMatchObject({ ok: true });
     const old = await seniorReview({ steel: true });
     expect(old.items.find((i) => i.key === 'crane-unloaded')).toMatchObject({ status: 'warn' });
@@ -513,16 +516,18 @@ describe('an overhead crane\'s loads', () => {
     expect(bad({ least_wheel_load_kn: -2 })).toThrow(/least_wheel_load_kn/);
     expect(() => parseShed({ ...CRANE, crane: { rail_height_m: 6.5, capacity_t: 10, least_wheel_load_kn: 120 } })).toThrow(/estimated/);
     expect(() => parseShed({ ...CRANE, crane: { ...CRANE.crane, in_spans: [2] } })).toThrow(/in_spans/);
-    // Three cranes are 4 × 728 + 48 cases over four frames: refused with the count, before anything is drawn.
-    expect(() => parseShed({ ...CRANE, span_m: 12, spans: 3 })).toThrow(/3 cranes give 2960 crane cases/);
+    // Three cranes are 6 × 728 + 48 cases over six wheel positions: refused with the count, before anything is drawn.
+    expect(() => parseShed({ ...CRANE, span_m: 12, spans: 3 })).toThrow(/3 cranes give 4416 crane cases/);
     expect(() => parseShed({ ...CRANE, span_m: 12, spans: 3, crane: { ...CRANE.crane, in_spans: [1, 3] } })).not.toThrow();
   });
 
   it('refuses, with its count and the memory it would take, a crane shed whose combinations a browser cannot hold, before anything is drawn', () => {
     const reference = { span_m: 30, spans: 2, bay_m: 5, frames: 11, clear_height_m: 10, columns: { kind: 'lattice' }, truss: { kind: 'trapezoidal', web: 'pratt', rise_m: 2 }, interpretation: 'x', crane: { rail_height_m: 8, capacity_t: 15 }, site: { place: 'Buenos Aires', wind_speed_m_s: 45, exposure: 'C', seismic_zone: 0 } };
-    expect(() => parseShed(reference)).toThrow(/272 crane cases and about 4080 combinations over \d+ members.*GB of results/);
+    expect(() => parseShed(reference)).toThrow(/352 crane cases and about 5280 combinations over \d+ members.*GB of results/);
+    // A crane given no capacity gets no cases: nothing to count, nothing refused.
+    expect(() => parseShed({ ...reference, crane: { rail_height_m: 8 } })).not.toThrow();
     expect(() => parseShed(reference, { overBudget: true })).not.toThrow();
-    // One crane in one span of the same building: 40 crane cases, within what a browser holds.
+    // One crane in one span of the same building: 48 crane cases, within what a browser holds.
     expect(() => parseShed({ ...reference, spans: 1 })).not.toThrow();
   });
 

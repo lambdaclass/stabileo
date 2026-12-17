@@ -12,7 +12,7 @@
  * Pure: no store. The tool's answer is parsed into a `GeneratedSpec`, and `buildGenerated` makes
  * the model the store then takes in one step.
  */
-import { craneCaseCount, craneStations, estimatedWheelLoadKn } from '../crane-loads';
+import { craneCaseCount, estimatedWheelLoadKn, stationPositions, DEFAULT_WHEEL_BASE_M, WHEEL_PATCH } from '../crane-loads';
 import { AiActionError } from './limits';
 import { parseSite, SITE_SCHEMA, type Site } from '../site';
 import { footbridgeSections } from './footbridge-sections';
@@ -224,9 +224,9 @@ export const MAX_ENUMERATED_CRANES = 2;
 /** Refuses, with its count, an enumeration of crane positions past what the browser solves, before anything is drawn. */
 function craneCost(cranes: number, frames: number): void {
   if (cranes <= MAX_ENUMERATED_CRANES) return;
-  const stations = craneStations(Array.from({ length: frames }, (_, k) => k)).length;
-  const { column, runway } = craneCaseCount(cranes, stations);
-  fail(`${cranes} cranes give ${column + runway} crane cases (every group of cranes in every state at ${stations} frames), each in every combination with wind: too many to solve here. Tell the person this count, and ask which spans have a crane that may stand at the same frame as another (crane.in_spans, at most ${MAX_ENUMERATED_CRANES}), or to design the crane frames apart`);
+  const positions = stationPositions(frames);
+  const { column, runway } = craneCaseCount(cranes, positions);
+  fail(`${cranes} cranes give ${column + runway} crane cases (every group of cranes in every state at ${positions} wheel positions over the frames), each in every combination with wind: too many to solve here. Tell the person this count, and ask which spans have a crane that may stand at the same frame as another (crane.in_spans, at most ${MAX_ENUMERATED_CRANES}), or to design the crane frames apart`);
 }
 
 /**
@@ -238,18 +238,29 @@ export const BYTES_PER_MEMBER_COMBINATION = 1160;
 export const COMBINATION_MEMORY_BUDGET = 2.5e9;
 
 /**
- * Refuses, before anything is drawn, a crane shed whose combinations would hold more than the budget:
- * with a site, each crane case enters every wind case with and without the roof's live load, and the
- * gravity combinations besides (3 + 2 × 6 wind cases, the mirrored set), all solved whole.
+ * Refuses, before anything is drawn, a crane shed whose combinations would hold more than the budget.
+ * Each crane case enters the gravity combinations (3), every wind case with and without the roof's
+ * live load, and every earthquake case; the wind is mirrored across only when the cranes' spans are,
+ * and along always (the positions are their own mirror image).
  */
-function solveBudget(cranes: number, frames: number, members: number, site: boolean): void {
-  const stations = craneStations(Array.from({ length: frames }, (_, k) => k)).length;
-  const { column, runway } = craneCaseCount(cranes, stations);
+function solveBudget(cranes: number[], spans: number, frames: number, members: number, site: Site | null): void {
+  const { column, runway } = craneCaseCount(cranes.length, stationPositions(frames));
   const cases = column + runway;
-  const combinations = cases * (3 + (site ? 2 * 6 : 0));
+  // Each wind direction: both internal pressures and, where it governs, the §2.1.5 minimum: three cases at most.
+  const directions = (cranes.every((s) => cranes.includes(spans + 1 - s)) ? 1 : 2) + 1;
+  const wind = site ? 3 * directions : 0;
+  const quake = site && site.seismicZone > 0 ? 2 : 0;
+  const combinations = cases * (3 + 2 * wind + quake);
   const bytes = combinations * members * BYTES_PER_MEMBER_COMBINATION;
   if (bytes <= COMBINATION_MEMORY_BUDGET) return;
-  fail(`the crane positions give ${cases} crane cases and about ${combinations} combinations over ${members} members, each solved whole (the braces work in tension only): about ${(bytes / 1e9).toFixed(1)} GB of results, past the ${(COMBINATION_MEMORY_BUDGET / 1e9).toFixed(1)} GB a browser holds. Tell the person these numbers before anything is drawn, and offer: a crane in fewer spans (crane.in_spans), fewer frames, or the frames designed with the crane separately`);
+  fail(`the crane positions give ${cases} crane cases and about ${combinations} combinations${quake ? ' (earthquake included)' : ''} over ${members} members, each solved whole (the model has tension-only braces): about ${(bytes / 1e9).toFixed(1)} GB of results, past the ${(COMBINATION_MEMORY_BUDGET / 1e9).toFixed(1)} GB a browser holds. Tell the person these numbers before anything is drawn, and offer: a crane in fewer spans (crane.in_spans), fewer frames, or the frames designed with the crane separately`);
+}
+
+/** Refuses a wheel base the runway cannot carry, before the runway is drawn (no loads would follow). */
+function craneFits(c: NonNullable<ShedParams['crane']>, runwayM: number): void {
+  const base = c.wheelBaseM ?? DEFAULT_WHEEL_BASE_M;
+  if (!(base > WHEEL_PATCH)) fail(`crane.wheel_base_m must be more than ${WHEEL_PATCH} m`);
+  if (base > runwayM + 1e-9) fail(`crane.wheel_base_m of ${base} m does not fit on the ${runwayM} m runway (frames − 1 bays of bay_m): ask for the end-truck wheel base, or more frames`);
 }
 
 function craneOf(raw: unknown, spans = 1): ShedParams['crane'] {
@@ -307,11 +318,15 @@ export function parseShed(input: unknown, opts: ParseOptions = {}): { spec: Gene
     crane: craneOf(o.crane, int(o.spans, 'spans', 1)),
   };
   if (params.frames > MAX_SHED_FRAMES) fail(`frames must be at most ${MAX_SHED_FRAMES}`);
-  if (params.crane) craneCost(params.crane.inSpans?.length ?? params.spans ?? 1, params.frames);
+  // Without a capacity no crane case is made (the draft asks for it), so there is nothing to count.
+  const loaded = !!params.crane?.capacityT && o.dead_load !== null;
+  const cranes = params.crane ? params.crane.inSpans ?? Array.from({ length: params.spans ?? 1 }, (_, k) => k + 1) : [];
+  if (loaded) craneCost(cranes.length, params.frames);
+  if (loaded) craneFits(params.crane!, params.bayM * (params.frames - 1));
   problems(validateShedParams(params) as never);
   const topology = finite(generateShed(params));
   const site = parseSite(o.site);
-  if (params.crane && !opts.overBudget) solveBudget(params.crane.inSpans?.length ?? params.spans ?? 1, params.frames, topology.members.length, !!site);
+  if (loaded && !opts.overBudget) solveBudget(cranes, params.spans ?? 1, params.frames, topology.members.length, site ?? null);
   const sized = profilesFor(topology, 'shed', o.profiles, { spanM, bayM: params.bayM, heightM: params.clearHeightM }, opts.starting);
   return {
     topology,
