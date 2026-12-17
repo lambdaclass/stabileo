@@ -93,11 +93,13 @@ describe('the drawing\'s labels against the AI and the area', () => {
   const big = box(0, 0, 6, 5), small = box(6, 0, 8, 2);
 
   it('the AI saying the same use of a room many times counts once: it never outweighs a label', () => {
-    const s = sheet([room('a', big), door('d1', [0, 2], [0, 3]), door('d2', [6, 1], [6, 2])]);
-    const ai = Array.from({ length: 6 }, () => ({ use: 'bathroom' as const, at: at(big) }));
-    const r = resolveRoomUses(s, [{ at: at(big), value: 'Living' }], ai);
-    expect(useOf(r, 'a').use).toBe('living');
-    expect(useOf(r, 'a').name).toBe('Living');
+    // A 12 m² room labelled a bedroom; the AI says kitchen six times, an area a kitchen can have.
+    const o = box(0, 0, 4, 3);
+    const s = sheet([room('a', o), door('d1', [0, 1], [0, 2])]);
+    const ai = Array.from({ length: 6 }, () => ({ use: 'kitchen' as const, at: at(o) }));
+    const r = resolveRoomUses(s, [{ at: at(o), value: 'Dormitorio' }], ai);
+    expect(useOf(r, 'a').use).toBe('bedroom');
+    expect(useOf(r, 'a').name).toBe('Dormitorio');
   });
 
   it('a label the area rules out is kept, uncertain, and the conflict is shown for review', () => {
@@ -115,14 +117,19 @@ describe('the drawing\'s labels against the AI and the area', () => {
     expect(r.flags.some((f) => f.text.startsWith('planRead.flag.useVetoed|use:bathroom'))).toBe(true);
   });
 
-  it('read again from its own clues, as when the rooms are found anew, a sheet gives the same uses and no evidence piles up', () => {
-    const s = sheet([room('a', big), room('b', small), door('d1', [0, 2], [0, 3])]);
-    let r = resolveRoomUses(s, [{ at: at(big), value: 'Living' }], [{ use: 'living', at: at(big) }, { use: 'bathroom', at: at(small) }]);
-    const first = r.items.map((i) => [i.id, (i as RegionItem).use, (i as RegionItem).certainty]);
+  it('read again from its own clues, as when the rooms are found anew, a sheet gives the same uses and certainties: no evidence piles up', () => {
+    // The AI is split on a room: bedroom and office, once each. Read again, the use it kept must not count twice.
+    const o = box(0, 0, 4, 3);
+    const s = sheet([room('a', o)]);
+    const split = [{ use: 'bedroom' as const, at: at(o) }, { use: 'offices' as const, at: at(o) }];
+    let r = resolveRoomUses(s, [], split);
+    const first = [useOf(r, 'a').use, useOf(r, 'a').certainty];
+    expect(first[1]).toBe('uncertain');
     for (let k = 0; k < 3; k++) {
       const clues = cluesOf(r);
-      r = resolveRoomUses({ ...r, items: r.items.map((i) => (i.kind === 'room' ? { ...i, use: 'unknown', certainty: 'uncertain' } : i)) as PlanItem[] }, clues.texts, [...clues.ai, ...clues.ai]);
-      expect(r.items.map((i) => [i.id, (i as RegionItem).use, (i as RegionItem).certainty])).toEqual(first);
+      r = resolveRoomUses({ ...r, items: r.items.map((i) => (i.kind === 'room' ? { ...i, use: 'unknown', certainty: 'uncertain' } : i)) as PlanItem[] }, clues.texts, [...clues.ai, ...split]);
+      expect([useOf(r, 'a').use, useOf(r, 'a').certainty]).toEqual(first);
     }
   });
+
 });
