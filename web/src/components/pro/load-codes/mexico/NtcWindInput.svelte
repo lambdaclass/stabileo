@@ -1,7 +1,7 @@
 <script lang="ts">
   import { t, tp } from '../../../../lib/i18n';
   import type { CodeInputProps } from '../registry';
-  import Hint from '../../Hint.svelte';
+  import InfoTip from '../../../InfoTip.svelte';
   import { WIND_DEFAULTS, groupOf, type NtcWindInput, type Roughness, type Topography } from '../../../../lib/codes/mexico/inputs';
   import { TOPOGRAPHY, basePressure, frz } from '../../../../lib/codes/mexico/ntc-wind';
   import { ALCALDIAS, RETURN_PERIOD, coloniaSpeeds, coloniasOf } from '../../../../lib/codes/mexico/ntc-colonias';
@@ -30,7 +30,7 @@
 </script>
 
 <div class="al-sub" data-testid="ntc-wind-input">
-  <span class="al-sub-title">{t('loads.ntc.wind.title')}</span>
+  <span class="al-sub-title">{t('loads.ntc.wind.title')}<InfoTip text={t('loads.ntc.wind.hint')} /></span>
   <div class="al-grid">
     <label class="al-field al-field-wide"><span class="al-label">{t('loads.ntc.wind.alcaldia')}</span>
       <select value={alcaldia} onchange={(e) => pickAlcaldia(e.currentTarget.value)} data-testid="ntc-wind-alcaldia">
@@ -63,7 +63,6 @@
     </table>
   {/if}
   <p class="pk-hint">{tp('loads.ntc.wind.cp', { windward: 0.8, leeward: 0.4 })}</p>
-  <Hint text={t('loads.ntc.wind.hint')} />
   <div class="pk-row">
     <span class="pk-label">{t('loads.tr.directions')}</span>
     <label class="pk-check"><input type="checkbox" checked={dirs.x} onchange={(e) => set({ directions: { ...dirs, x: e.currentTarget.checked } })} data-testid="ntc-wind-x" />±X</label>
