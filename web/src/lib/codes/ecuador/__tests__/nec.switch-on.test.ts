@@ -100,6 +100,12 @@ describe('NEC-SE-CG §3.2.5, hail', () => {
     expect(hailLoad(20, 0.1)).toBeCloseTo(0.981, 9);
     expect(hailLoad(0, 0.05)).toBe(1);
   });
+  it('below sea level is still below the hail altitude, and an altitude not given is asked for', () => {
+    const snow = { enabled: true, pg: 0, source: 'site', terrain: 'C', exposure: 'partial', thermal: 'normal', category: 'II', roofKind: 'gable', slippery: false } as const;
+    const keys = (altitudeM?: number) => buildLoadPlan(planInput('ecuador', { snow, codeInputs: { 'nec15-hail': altitudeM === undefined ? {} : { altitudeM } } })).blockedKeys.map((m) => m.key);
+    expect(keys(-20)).not.toContain('loads.nec.hail.blocked.altitude');
+    expect(keys()).toContain('loads.nec.hail.blocked.altitude');
+  });
 });
 
 describe('NEC-SE-CG §3.2.4, wind', () => {
@@ -111,6 +117,22 @@ describe('NEC-SE-CG §3.2.4, wind', () => {
   });
   it('P = ½ ρ (V σ)² ce, in kN/m²', () => {
     expect(pressureKNm2(21, 'B', 10, 1.25, 1)).toBeCloseTo((0.5 * 1.25 * (21 * 0.9) ** 2) / 1000, 12);
+  });
+});
+
+describe('NEC-SE-CG §3.2.4, wind on a planar frame', () => {
+  it('takes the tributary width across the wind when the model has none', () => {
+    const plane = planInput('ecuador').model;
+    for (const id of [...plane.nodes.keys()]) if (plane.nodes.get(id)!.y !== 0) plane.nodes.delete(id);
+    for (const [id, e] of [...plane.elements]) if (!plane.nodes.has(e.nodeI) || !plane.nodes.has(e.nodeJ)) plane.elements.delete(id);
+    const wind = { enabled: true, basicSpeed: 25, exposure: 'B', enclosure: 'enclosed', siteAltitudeM: 0, kzt: 1, kztSurveyed: false, roofSlopeDeg: 0, rigid: true, directions: { x: true, y: false } } as const;
+    const total = (w: number) => {
+      const p = buildLoadPlan(planInput('ecuador', { model: plane, tributaryWidth: w, wind, codeInputs: { 'nec15-wind': { speed: 25 } } }));
+      const i = p.cases.findIndex((c) => c.type === 'W');
+      return p.nodal.filter((n) => n.caseIndex === i).reduce((s, n) => s + n.fx, 0);
+    };
+    expect(total(3)).toBeGreaterThan(0);
+    expect(total(6)).toBeCloseTo(2 * total(3), 9);
   });
 });
 
@@ -160,6 +182,15 @@ describe('the NEC-15 family plans a frame', () => {
   it('asks for the zone and the region before it plans', () => {
     const p = buildLoadPlan(planInput('ecuador', { seismic: SEISMIC_ON(false), codeInputs: { 'nec15-seismic': { region: 'sierra' } } }));
     expect(p.blockedKeys.map((m) => m.key)).toContain('loads.nec.seismic.blocked.zone');
+  });
+
+  it('judges only the system of a direction it loads', () => {
+    const codeInputs = { 'nec15-seismic': { ...seismic['nec15-seismic'], importance: 1.5, systemY: 'masonryConfined' } };
+    const xOnly = buildLoadPlan(planInput('ecuador', { seismic: { ...SEISMIC_ON(false), directions: { x: true, y: false } }, codeInputs }));
+    expect(xOnly.blockedKeys).toEqual([]);
+    expect(xOnly.cases.filter((c) => c.type === 'E')).toHaveLength(2);
+    const both = buildLoadPlan(planInput('ecuador', { seismic: SEISMIC_ON(false), codeInputs }));
+    expect(both.blockedKeys.map((m) => m.key)).toContain('loads.nec.seismic.blocked.limited.importance');
   });
 
   it('refuses limited ductility in an essential building', () => {

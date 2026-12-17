@@ -218,4 +218,37 @@ describe('the NSR-10 family plans a frame', () => {
     const strong = buildLoadPlan(planInput('colombia', { wind, codeInputs: { 'nsr10-wind': { region: 5, exposure: 'C' } } }));
     expect(strong.nodal.filter((n) => n.caseType === 'W').reduce((s, n) => s + n.fx, 0)).toBeGreaterThan(total);
   });
+
+  const windOn = { enabled: true, basicSpeed: 30, exposure: 'B', enclosure: 'enclosed', siteAltitudeM: 0, kzt: 1, kztSurveyed: false, roofSlopeDeg: 0, rigid: true, directions: { x: true, y: false }, bothSenses: false } as never;
+  const windTotal = (p: ReturnType<typeof buildLoadPlan>) => p.nodal.filter((n) => n.caseType === 'W' && n.caseIndex === p.cases.findIndex((c) => c.type === 'W')).reduce((s, n) => s + n.fx, 0);
+
+  it('a wind region without its foot still loads the strip from the ground to the first half storey', () => {
+    const all = buildLoadPlan(planInput('colombia', { wind: windOn, codeInputs: { 'nsr10-wind': { region: 1 } } }));
+    const model = planInput('colombia').model;
+    const upper = [...model.nodes.values()].filter((n) => (n.z ?? 0) > 0).map((n) => n.id);
+    const above = buildLoadPlan(planInput('colombia', { wind: { ...(windOn as object), region: upper } as never, codeInputs: { 'nsr10-wind': { region: 1 } } }));
+    expect(windTotal(above)).toBeCloseTo(windTotal(all), 9);
+  });
+
+  it('refuses wind with no direction, and says so on a model with no level above its base', () => {
+    const none = buildLoadPlan(planInput('colombia', { wind: windOn, codeInputs: { 'nsr10-wind': { region: 1, directions: { x: false, y: false } } } }));
+    expect(none.blockedKeys.map((m) => m.key)).toContain('loads.tr.noDirection');
+    const flat = planInput('colombia').model;
+    for (const [id, n] of [...flat.nodes]) if ((n.z ?? 0) > 0) flat.nodes.delete(id);
+    for (const [id, e] of [...flat.elements]) if (!flat.nodes.has(e.nodeI) || !flat.nodes.has(e.nodeJ)) flat.elements.delete(id);
+    const p = buildLoadPlan(planInput('colombia', { model: flat, wind: windOn, codeInputs: { 'nsr10-wind': { region: 1 } } }));
+    expect(p.cases.some((c) => c.type === 'W')).toBe(false);
+    expect(p.unsupportedKeys.map((m) => m.key)).toContain('loads.nsr.wind.note.noStorey');
+  });
+
+  it('takes the tributary width on a planar frame, and refuses Aa below the 0.05 its message names', () => {
+    const plane = planInput('colombia').model;
+    for (const [id, n] of [...plane.nodes]) if (n.y !== 0) plane.nodes.delete(id);
+    for (const [id, e] of [...plane.elements]) if (!plane.nodes.has(e.nodeI) || !plane.nodes.has(e.nodeJ)) plane.elements.delete(id);
+    const total = (w: number) => windTotal(buildLoadPlan(planInput('colombia', { model: plane, tributaryWidth: w, wind: windOn, codeInputs: { 'nsr10-wind': { region: 1 } } })));
+    expect(total(3)).toBeGreaterThan(0);
+    expect(total(6)).toBeCloseTo(2 * total(3), 9);
+    const low = buildLoadPlan(planInput('colombia', { seismic: SEISMIC_ON(false), codeInputs: { 'nsr10-seismic': { ...seismic['nsr10-seismic'], aa: 0.01, av: 0.1 } } }));
+    expect(low.blockedKeys.map((m) => m.key)).toContain('loads.nsr.seismic.blocked.hazardRange');
+  });
 });

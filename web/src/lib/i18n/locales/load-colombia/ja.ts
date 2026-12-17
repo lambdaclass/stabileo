@@ -89,6 +89,7 @@ const messages: Translations = {
   "loads.nsr.wind.case": "風 {dir}（NSR-10）",
   "loads.nsr.wind.note.notBuilding": "ここでは NSR-10 の風を建物に適用します：その他の構造物には固有の係数が必要です。",
   "loads.nsr.wind.note.roofAndCladding": "屋根への圧力と部材・外装材への圧力は生成しません：別途確認してください。",
+  "loads.nsr.wind.note.noStorey": "モデルに基部より上のレベルがないため、風荷重は生成されません。",
   "loads.nsr.hail.title": "雹（B.4.8.3）",
   "loads.nsr.hail.altitude": "海抜標高 [m]",
   "loads.nsr.hail.required": "市町村当局が雹を求めている",

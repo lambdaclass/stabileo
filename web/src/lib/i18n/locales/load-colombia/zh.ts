@@ -89,6 +89,7 @@ const messages: Translations = {
   "loads.nsr.wind.case": "风 {dir}（NSR-10）",
   "loads.nsr.wind.note.notBuilding": "此处 NSR-10 风荷载用于建筑：其他结构需要各自的系数。",
   "loads.nsr.wind.note.roofAndCladding": "不生成屋面风压以及构件和围护结构上的风压：请另行验算。",
+  "loads.nsr.wind.note.noStorey": "模型在基底以上没有楼层：不生成风荷载。",
   "loads.nsr.hail.title": "冰雹（B.4.8.3）",
   "loads.nsr.hail.altitude": "海拔 [m]",
   "loads.nsr.hail.required": "市政当局要求考虑冰雹",

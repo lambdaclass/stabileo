@@ -29,7 +29,7 @@ export function planNtcHail(input: LoadPlanInput, sink: PlanSink, layout?: Gravi
   if (!roof.length) { sink.unsupportedKeys.push(msg(chosen ? 'snow.note.emptyRegion' : 'snow.note.noRoof')); return false; }
   const ids = new Set(roof.map((r) => r.id));
   sink.refs.push(NTC_CRITERIOS('7.3.2', 'carga uniforme debido a granizo'), NTC_CRITERIOS('Tabla 7.3.2.2', 'Hs'), NTC_CRITERIOS('Tabla 7.3.2.3', 'Cs'));
-  sink.derivation.push(msg('loads.ntc.hail.derivation.hs', { group, hs: HAIL_HEIGHT[group] }));
+  sink.derivation.push(msg('loads.ntc.hail.derivation.hs', { group: msg(`loads.ntc.basis.group.${group}`), hs: HAIL_HEIGHT[group] }));
   const slopes = snowSlopes(input.model, layout);
   const seen = new Map<number, number>();
   const pressure = (id: number, panel?: number) => {

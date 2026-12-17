@@ -89,6 +89,7 @@ const messages: Translations = {
   "loads.nsr.wind.case": "Ветер {dir} (NSR-10)",
   "loads.nsr.wind.note.notBuilding": "Ветер по NSR-10 здесь прикладывается к зданиям: другим сооружениям нужны свои коэффициенты.",
   "loads.nsr.wind.note.roofAndCladding": "Давления на кровлю, на элементы и ограждающие конструкции не формируются: проверьте их отдельно.",
+  "loads.nsr.wind.note.noStorey": "У модели нет уровней выше основания: ветер не генерируется.",
   "loads.nsr.hail.title": "Град (B.4.8.3)",
   "loads.nsr.hail.altitude": "Высота над уровнем моря [m]",
   "loads.nsr.hail.required": "Муниципальные власти требуют учитывать град",

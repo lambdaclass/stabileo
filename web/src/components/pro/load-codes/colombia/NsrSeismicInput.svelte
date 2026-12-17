@@ -26,14 +26,15 @@
   const aa = $derived(v.aa ?? place?.aa);
   const av = $derived(v.av ?? place?.av);
   const group = $derived(groupOf({ codeInputs }));
-  const preview = $derived(aa !== undefined && av !== undefined && aa > 0 && av > 0 && soil !== 'F' ? nsrSpectrum(aa, av, soil, group) : null);
+  const inRange = (x: number | undefined) => x !== undefined && x >= 0.05 && x <= 0.5;
+  const preview = $derived(inRange(aa) && inRange(av) && soil !== 'F' ? nsrSpectrum(aa!, av!, soil, group) : null);
 </script>
 
 <div class="al-sub" data-testid="nsr-seismic-input">
   <span class="al-sub-title">{t('loads.nsr.seismic.siteTitle')}</span>
   <div class="al-grid">
     <label class="al-field al-field-wide"><span class="al-label">{t('loads.nsr.seismic.department')}</span>
-      <select value={department} onchange={(e) => { chosen = e.currentTarget.value; set({ municipality: undefined }); }} data-testid="nsr-department">
+      <select value={department} onchange={(e) => { chosen = e.currentTarget.value; set({ municipality: undefined, aa: undefined, av: undefined }); }} data-testid="nsr-department">
         <option value="">—</option>
         {#each DEPARTMENTS as d (d)}<option value={d}>{d}</option>{/each}
       </select></label>

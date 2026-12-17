@@ -146,8 +146,8 @@ describe('the live load reduction through the plan', () => {
     expect(derivationKeys('brazil', { occupancyKey: 'nbr_storage', reductionElementKind: 'interiorColumn', floorsSupported: 5 })).toContain('loads.nbr.reduction.notPermitted');
   });
 
-  it('NTC Tabla 6.1.2.2 note [1]: dwellings above 36 m² of tributary area; classrooms never', () => {
-    expect(derivationKeys('mexico', { occupancyKey: 'ntc_dwelling', tributaryWidth: 8 })).toContain('loads.ntc.reduction.dwelling');
+  it('NTC Tabla 6.1.2.2 note [1]: dwellings above 36 m² of tributary area, reported and not applied; classrooms never', () => {
+    expect(derivationKeys('mexico', { occupancyKey: 'ntc_dwelling', tributaryWidth: 8 })).toContain('loads.ntc.reduction.kept');
     expect(derivationKeys('mexico', { occupancyKey: 'ntc_classroom', tributaryWidth: 8 })).toContain('loads.ntc.reduction.none');
   });
 

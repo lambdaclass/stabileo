@@ -89,6 +89,7 @@ const messages: Translations = {
   "loads.nsr.wind.case": "Szél {dir} (NSR-10)",
   "loads.nsr.wind.note.notBuilding": "Az NSR-10 szerinti szelet itt épületekre alkalmazzuk: más szerkezetekhez saját tényezők kellenek.",
   "loads.nsr.wind.note.roofAndCladding": "A tetőre, valamint a szerkezeti elemekre és burkolatokra ható nyomások nem generálódnak: ellenőrizze külön.",
+  "loads.nsr.wind.note.noStorey": "A modellnek nincs szintje az alap felett: szél nem keletkezik.",
   "loads.nsr.hail.title": "Jégeső (B.4.8.3)",
   "loads.nsr.hail.altitude": "Tengerszint feletti magasság [m]",
   "loads.nsr.hail.required": "Az önkormányzati hatóság előírja a jégesőt",

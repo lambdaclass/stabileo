@@ -15,7 +15,7 @@ const WIND: readonly Reading[] = [
   { symbol: 'vb,map', field: 'vbMap', kind: 'speed' },
   { symbol: 'V', field: 'V', kind: 'speed' },
   { symbol: 'V', field: 'speed', kind: 'speed' },
-  { symbol: 'V', field: 'region', kind: 'speed', read: (rec) => REGION_SPEED[rec.region as keyof typeof REGION_SPEED] },
+  { symbol: 'V', field: 'region', kind: 'speed', read: (rec) => (Object.hasOwn(REGION_SPEED, String(rec.region)) ? REGION_SPEED[rec.region as keyof typeof REGION_SPEED] : undefined) },
   { symbol: 'V0', field: 'v0', kind: 'speed' },
   { symbol: 'VR', field: 'colonia', kind: 'speed', read: (rec, all) => coloniaVr(rec.colonia as Colonia | undefined, groupOf({ codeInputs: all })) },
   { symbol: 'VR', field: 'vr', kind: 'speed' },
@@ -28,7 +28,7 @@ const SEISMIC: readonly Reading[] = [
   { symbol: 'c', field: 'c', kind: 'plain' },
   { symbol: 'Aa', field: 'aa', kind: 'plain' },
   { symbol: 'Aa', field: 'municipality', kind: 'plain', read: (rec) => municipality(rec.municipality as string | undefined)?.aa },
-  { symbol: 'Z', field: 'zone', kind: 'plain', read: (rec) => (rec.zone === 'VI' && typeof rec.zVI === 'number' && rec.zVI > ZONE_Z.VI ? rec.zVI : ZONE_Z[rec.zone as keyof typeof ZONE_Z]) },
+  { symbol: 'Z', field: 'zone', kind: 'plain', read: (rec) => (typeof rec.region !== 'string' || !Object.hasOwn(ZONE_Z, String(rec.zone)) ? undefined : rec.zone === 'VI' && typeof rec.zVI === 'number' && rec.zVI > ZONE_Z.VI ? rec.zVI : ZONE_Z[rec.zone as keyof typeof ZONE_Z]) },
 ];
 
 export interface NavStatus { symbol: string; value: number; kind: Reading['kind'] }

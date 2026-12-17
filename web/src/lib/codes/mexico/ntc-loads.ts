@@ -37,7 +37,7 @@ export function ratiosOf(key: string | undefined): { wa: number; w: number } | u
 const T6 = NTC_CRITERIOS('Tabla 6.1.2.2', 'cargas vivas unitarias');
 export const REDUCTION_AREA_M2 = 36;
 
-/** Tabla 6.1.2.2 notes [1] and [2]: above 36 m², Wm = 0.6 + 7.8/√A for dwellings and 1.1 + 8.5/√A for offices. */
+/** Tabla 6.1.2.2 notes [1] and [2]: above 36 m², Wm = 0.6 + 7.8/√A for dwellings and 1.1 + 8.5/√A for offices. Reported, never applied: the one live case also carries Wa and W, which are not reduced. */
 export function reducedWm(kind: Reduction, areaM2: number): number {
   return kind === 'dwelling' ? 0.6 + 7.8 / Math.sqrt(areaM2) : 1.1 + 8.5 / Math.sqrt(areaM2);
 }
@@ -48,7 +48,7 @@ export function reduceNtc(o: { loKNm2: number; tributaryAreaM2: number; noReduct
   const a = o.tributaryAreaM2;
   if (!(a > REDUCTION_AREA_M2)) return { lKNm2: o.loKNm2, refs: [T6], reason: msg('loads.ntc.reduction.below', { a: round(a, 1), limit: REDUCTION_AREA_M2 }) };
   const l = Math.min(o.loKNm2, reducedWm(kind, a));
-  return { lKNm2: l, refs: [T6], reason: msg(kind === 'dwelling' ? 'loads.ntc.reduction.dwelling' : 'loads.ntc.reduction.office', { a: round(a, 1), l: round(l, 3) }) };
+  return { lKNm2: o.loKNm2, refs: [T6], reason: msg('loads.ntc.reduction.kept', { a: round(a, 1), l: round(l, 3), note: kind === 'dwelling' ? '[1]' : '[2]' }) };
 }
 
 /** Row h by slope: Wm 1.0 up to 5 %, 0.6 up to 10 %, 0.4 up to 20 %, 0.3 beyond; Wa 0.7, 0.3, 0.2, 0.2. */

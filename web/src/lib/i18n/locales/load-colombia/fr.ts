@@ -89,6 +89,7 @@ const messages: Translations = {
   "loads.nsr.wind.case": "Vent {dir} (NSR-10)",
   "loads.nsr.wind.note.notBuilding": "Le vent de la NSR-10 s'applique ici aux bâtiments : les autres structures ont besoin de leurs propres coefficients.",
   "loads.nsr.wind.note.roofAndCladding": "Les pressions sur la toiture et sur les composants et bardages ne sont pas générées : vérifiez-les à part.",
+  "loads.nsr.wind.note.noStorey": "Le modèle n'a aucun niveau au-dessus de sa base : aucun vent n'est généré.",
   "loads.nsr.hail.title": "Grêle (B.4.8.3)",
   "loads.nsr.hail.altitude": "Altitude au-dessus du niveau de la mer [m]",
   "loads.nsr.hail.required": "L'autorité municipale exige la grêle",

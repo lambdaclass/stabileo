@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { defaultRegulations, REGULATIONS_SCHEMA_VERSION } from '../../codes/roles';
 import { modelStore } from '../model.svelte';
 import { regulationsStore } from '../regulations.svelte';
-import { bindConcreteOfSheet, bindSteelOfSheet, concreteSheetOf, steelSheetOf } from '../design-code-choice';
+import { bindConcreteOfSheet, bindSteelOfSheet, concreteSheetOf, sheetsFollowing, steelSheetOf } from '../design-code-choice';
 import { SHEET_CODES, SHEET_CODE_LIST } from '../../rc-sheets/types';
 import { STEEL_SHEET_CODES, STEEL_SHEET_CODE_LIST } from '../../steel-sheets/codes';
 import { te } from '../../i18n/engine-text';
@@ -21,6 +21,13 @@ describe('one concrete and one steel code for the project and its sheets', () =>
     for (const code of SHEET_CODE_LIST) expect(concreteSheetOf(SHEET_CODES[code].option)).toBe(code);
     for (const code of STEEL_SHEET_CODE_LIST) expect(steelSheetOf(STEEL_SHEET_CODES[code].adapterId)).toBe(code);
     expect(concreteSheetOf(null)).toBeUndefined();
+  });
+
+  it('moves the reinforcement sheets with the concrete role only where they are built, and the steel sheets always', () => {
+    expect(sheetsFollowing('concrete', SHEET_CODES['aci318-19'].option, true)).toEqual({ concrete: 'aci318-19' });
+    expect(sheetsFollowing('concrete', SHEET_CODES['aci318-19'].option, false)).toEqual({});
+    expect(sheetsFollowing('steel', STEEL_SHEET_CODES['aisc360-22'].adapterId, false)).toEqual({ steel: 'aisc360-22' });
+    expect(sheetsFollowing('wind', 'asce7-22-wind', true)).toEqual({});
   });
 
   it('binds the project role the sheet code stands for, and leaves a role already in place untouched', () => {

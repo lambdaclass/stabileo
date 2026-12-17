@@ -89,6 +89,7 @@ const messages: Translations = {
   "loads.nsr.wind.case": "Wiatr {dir} (NSR-10)",
   "loads.nsr.wind.note.notBuilding": "Wiatr według NSR-10 stosuje się tu do budynków: inne konstrukcje potrzebują własnych współczynników.",
   "loads.nsr.wind.note.roofAndCladding": "Ciśnienia na dach oraz na elementy i obudowę nie są generowane: sprawdź je osobno.",
+  "loads.nsr.wind.note.noStorey": "Model nie ma poziomu powyżej podstawy: wiatr nie jest generowany.",
   "loads.nsr.hail.title": "Grad (B.4.8.3)",
   "loads.nsr.hail.altitude": "Wysokość nad poziomem morza [m]",
   "loads.nsr.hail.required": "Władze gminy wymagają gradu",

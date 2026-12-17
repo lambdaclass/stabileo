@@ -89,6 +89,7 @@ const messages: Translations = {
   "loads.nsr.wind.case": "Vento {dir} (NSR-10)",
   "loads.nsr.wind.note.notBuilding": "Il vento della NSR-10 si applica qui agli edifici: le altre strutture hanno bisogno di coefficienti propri.",
   "loads.nsr.wind.note.roofAndCladding": "Non si generano le pressioni sulla copertura né quelle su componenti e tamponamenti: verificale a parte.",
+  "loads.nsr.wind.note.noStorey": "Il modello non ha livelli sopra la base: non si genera vento.",
   "loads.nsr.hail.title": "Grandine (B.4.8.3)",
   "loads.nsr.hail.altitude": "Quota sul livello del mare [m]",
   "loads.nsr.hail.required": "L'autorità comunale richiede la grandine",

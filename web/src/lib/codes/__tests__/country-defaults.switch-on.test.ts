@@ -39,7 +39,7 @@ describe('a new project starts from the codes of its country', () => {
   });
 
   it('Brazil: ABNT NBR for the loads, no snow code in its family, ACI 318 and AISC 360 for design', () => {
-    expect(ids('BR')).toMatchObject({ basis: 'nbr8681-basis', loads: 'nbr6120-loads', wind: 'nbr6123-wind', snow: null, seismic: 'nbr15421-seismic', thermal: null });
+    expect(ids('BR')).toMatchObject({ basis: 'nbr8681-basis', loads: 'nbr6120-loads', wind: 'nbr6123-wind', snow: null, seismic: 'nbr15421-seismic', thermal: null, concrete: 'aci-aisc', steel: 'aisc360-22' });
   });
 
   it('Mexico: the NTC of Mexico City for the loads, ACI 318 and AISC 360 for design', () => {
@@ -48,6 +48,8 @@ describe('a new project starts from the codes of its country', () => {
 
   it('India: IS 875 and IS 456 / IS 800 for the loads, no wind, snow or seismic code in its family yet', () => {
     expect(ids('IN')).toMatchObject({ basis: 'is456-basis', loads: 'is875-loads', wind: null, snow: null, seismic: null, thermal: null, concrete: 'aci-aisc', steel: 'aisc360-22' });
+    const differs = validateStack(regulationsForCountry('IN')).problems.filter((p) => p.key === 'regulations.problem.materialFamilyDiffers').flatMap((p) => p.roles);
+    expect(differs, 'IS load factors beside ACI 318 and AISC 360 resistance factors are flagged').toEqual(expect.arrayContaining(['concrete', 'steel']));
   });
 
   it('Colombia: the NSR-10 for the loads, the earthquake and steel (Título F.2), ACI 318 for concrete', () => {
