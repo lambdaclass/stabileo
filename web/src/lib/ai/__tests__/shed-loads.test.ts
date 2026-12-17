@@ -431,7 +431,13 @@ describe('an overhead crane\'s loads', () => {
     expect(r.items.find((i) => i.key === 'crane-estimated')).toMatchObject({ status: 'warn' });
     expect(r.items.find((i) => i.title.includes('93 kN'))).toBeTruthy();
     expect(r.items.some((i) => i.key.startsWith('sanity-weight_per_area'))).toBe(false);
-    for (const c of crane) modelStore.removeLoadCase(c.id);
+  }, 60_000);
+
+  it('a crane drawn without its loads, as in a model made before they were generated, is warned about in the review, not as estimated', async () => {
+    const { spec } = parseShed({ ...CRANE, crane: { rail_height_m: 6.5, capacity_t: 10 } });
+    placeGenerated(spec, '2026-12-08T10:00:00Z');
+    modelStore.model.provenance = aiProvenance({ assistant: 'Stabileo AI', request: 'a shed with a crane', assumptions: [], params: spec as unknown as Record<string, unknown>, atIso: '2026-12-08T10:00:00Z' });
+    for (const c of casesOf('L')) modelStore.removeLoadCase(c.id);
     expect(await runGlobalSolve()).toMatchObject({ ok: true });
     const old = await seniorReview({ steel: true });
     expect(old.items.find((i) => i.key === 'crane-unloaded')).toMatchObject({ status: 'warn' });
