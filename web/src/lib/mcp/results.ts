@@ -3,6 +3,7 @@
  * small enough for an assistant's context. Units SI: m, kN, kN·m, mm for displacements.
  */
 import { modelStore } from '../store/model.svelte';
+import { uiStore } from '../store/ui.svelte';
 import { resultsStore } from '../store/results.svelte';
 import { certificateStore } from '../store/certificate.svelte';
 import { computeDiagram3D, type Diagram3DKind } from '../engine/diagrams-3d';
@@ -10,9 +11,24 @@ import { collectDiagnostics } from '../pro/diagnostics-list';
 import type { AnalysisResults3D } from '../engine/types-3d';
 import type { Scope } from './scope';
 
-const r3 = (v: number) => Math.round(v * 1000) / 1000;
+import { sig } from './tool';
 
-/** Steel and every other material the members are made of, by weight (kg) from their density. */
+/**
+ * The section properties the engine solves with. A catalogue section is solved with the
+ * properties of its drawn shape, which differ from the table's rounded values in the fourth
+ * figure; these are the model's, and what results are checked against.
+ */
+export function solvedSections(): Map<number, { a: number; iy: number; iz: number; j?: number }> {
+  const out = new Map<number, { a: number; iy: number; iz: number; j?: number }>();
+  const input = modelStore.elements.size ? modelStore.buildSolverInput3D(false, uiStore.axisConvention3D === 'leftHand', { expandMemberOffsets: false }) : null;
+  for (const s of modelStore.sections.values()) {
+    const solved = input?.sections.get(s.id) as { a: number; iy?: number; iz: number; j?: number } | undefined;
+    out.set(s.id, solved ? { a: solved.a, iy: solved.iy ?? s.iy ?? 0, iz: solved.iz, ...(solved.j !== undefined ? { j: solved.j } : {}) } : { a: s.a, iy: s.iy ?? 0, iz: s.iz, ...(s.j !== undefined ? { j: s.j } : {}) });
+  }
+  return out;
+}
+
+/** The weight of the members (kg) from the sections' table area and the materials' unit weight: the area the app's self-weight is computed with. */
 export function memberWeightKg(): number {
   let kg = 0;
   for (const e of modelStore.elements.values()) {
@@ -31,7 +47,7 @@ export function modelSummary() {
   for (const l of modelStore.loads) byType.set(l.type, (byType.get(l.type) ?? 0) + 1);
   const xs = [...modelStore.nodes.values()];
   const box = xs.length
-    ? (['x', 'y', 'z'] as const).map((k) => { let lo = Infinity, hi = -Infinity; for (const n of xs) { const v = n[k] ?? 0; if (v < lo) lo = v; if (v > hi) hi = v; } return [r3(lo), r3(hi)]; })
+    ? (['x', 'y', 'z'] as const).map((k) => { let lo = Infinity, hi = -Infinity; for (const n of xs) { const v = n[k] ?? 0; if (v < lo) lo = v; if (v > hi) hi = v; } return [sig(lo), sig(hi)]; })
     : null;
   const perSection = new Map<number, number>();
   for (const e of elements) perSection.set(e.sectionId, (perSection.get(e.sectionId) ?? 0) + 1);
@@ -71,7 +87,7 @@ export function memberExtremes(ef: AnalysisResults3D['elementForces'][number]) {
   const out: Record<string, { max: number; min: number }> = {};
   for (const [kind, key] of KINDS) {
     const d = computeDiagram3D(ef, kind);
-    out[key] = { max: r3(d.maxValue), min: r3(d.minValue) };
+    out[key] = { max: sig(d.maxValue), min: sig(d.minValue) };
   }
   return out;
 }
@@ -110,15 +126,15 @@ function summaryOf(r: AnalysisResults3D, scope: AnyScope) {
     let best: { member: number; value: number } | null = null;
     for (const ef of r.elementForces) {
       const d = computeDiagram3D(ef, kind);
-      for (const v of [d.maxValue, d.minValue]) if (!best || Math.abs(v) > Math.abs(best.value)) best = { member: ef.elementId, value: r3(v) };
+      for (const v of [d.maxValue, d.minValue]) if (!best || Math.abs(v) > Math.abs(best.value)) best = { member: ef.elementId, value: sig(v) };
     }
     if (best && best.value !== 0) governing[key] = best;
   }
   const nl = r.nonlinear;
   return {
-    largest_displacement: disp ? { node: disp.item.nodeId, total_mm: r3(disp.value * 1000), ux_mm: r3(disp.item.ux * 1000), uy_mm: r3(disp.item.uy * 1000), uz_mm: r3(disp.item.uz * 1000) } : null,
-    largest_vertical_mm: uz ? { node: uz.item.nodeId, uz_mm: r3(uz.value * 1000) } : null,
-    reactions_sum_kN: { fx: r3(reactions.fx), fy: r3(reactions.fy), fz: r3(reactions.fz) },
+    largest_displacement: disp ? { node: disp.item.nodeId, total_mm: sig(disp.value * 1000), ux_mm: sig(disp.item.ux * 1000), uy_mm: sig(disp.item.uy * 1000), uz_mm: sig(disp.item.uz * 1000) } : null,
+    largest_vertical_mm: uz ? { node: uz.item.nodeId, uz_mm: sig(uz.value * 1000) } : null,
+    reactions_sum_kN: { fx: sig(reactions.fx), fy: sig(reactions.fy), fz: sig(reactions.fz) },
     governing_forces: governing,
     ...(nl ? { nonlinear: { converged: nl.converged, iterations: nl.iterations, ...(nl.slack?.length ? { slack_members: nl.slack.slice(0, 40) } : {}), ...(nl.lifted?.length ? { lifted_supports: nl.lifted.slice(0, 40) } : {}) } } : {}),
     verification: verificationOf(scope),

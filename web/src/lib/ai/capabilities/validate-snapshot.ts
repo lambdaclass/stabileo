@@ -104,12 +104,6 @@ export function validateSnapshot(snapshot: unknown, { existingModel = false } = 
     if (!existingModel && (typeof data.type !== 'string' || !supportTypesFor(space).includes(data.type))) {
       throw new AiActionError(`support ${id}: unknown ${space ? '3D' : '2D'} support type ${JSON.stringify(data.type)}`);
     }
-    if (data.type === 'custom3d') {
-      const r = data.dofRestraints as Record<string, unknown> | undefined;
-      if (!r || !['tx', 'ty', 'tz', 'rx', 'ry', 'rz'].every((k) => typeof r[k] === 'boolean')) {
-        throw new AiActionError(`support ${id}: a custom3d support needs dofRestraints with tx, ty, tz, rx, ry and rz, each true (held) or false (free)`);
-      }
-    }
   }
 
   const coords = new Map<number, [number, number, number]>();

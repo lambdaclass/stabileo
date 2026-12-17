@@ -1,73 +1,31 @@
 /** Building, changing and keeping models: the app's generators, models written member by member, edits through the app's own store, and the session's models. */
 import { modelStore } from '../store/model.svelte';
-import type { ModelSnapshot } from '../store/history.svelte';
-import { isSpaceProtocol, toolDefinitions } from '../ai/capabilities/registry';
-import { outcomeFromToolCall } from '../ai/capabilities/build-model';
 import { compactSnapshotForAi } from '../ai/build-model';
+import { CREATE_MODEL_SCHEMA, snapshotFromSpec } from './create-model';
 import { ALL_PROFILES, profileToSectionFull } from '../data/steel-profiles';
 import { findProfile } from '../engine/generators/profile-resolve';
-import { modelSummary, memberWeightKg, resultsSummary } from './results';
+import { modelSummary, memberWeightKg, resultsSummary, solvedSections } from './results';
 import { built, dropUntouchedDefaults } from './answers';
 import { ToolRefusal, type StoredModel, type Workspace } from './workspace';
 import { caseIdOf } from './scope';
 import { generatorToolset } from './generators';
-import { MODEL_ARG, r3, type McpTool } from './tool';
-
-const CREATE_MODEL_RULES = ' Rules: ids sequential from 1 per entity; every node with x, y and z (z up), m. Materials: E in MPa, rho in kN/m³ (steel 78.5), fy in MPa. Sections: give a catalogue name (find_sections) and Stabileo fills its properties; give a, iy, iz (m², m⁴) only for a section the catalogue does not have. Supports: type "fixed3d", "pinned3d", or "custom3d" with dofRestraints {tx, ty, tz, rx, ry, rz} (true holds that direction). Restrain every rigid-body motion. Loads: {"type": "nodal3d", "data": {"nodeId", "fx", "fy", "fz", "mx", "my", "mz", "caseId"}} in kN and kN·m, or {"type": "distributed3d", "data": {"elementId", "qZI", "qZJ", "qYI", "qYJ", "frame": "global", "caseId"}} in kN/m; gravity is negative z. Cases: caseId 1 is dead load (D), 2 live load (L), 3 wind (W), 4 earthquake (E). Quantities may be written with units ("6 m", "12 kN/m").';
-
-/** Catalogue sections take the catalogue's properties: an assistant's own numbers for a named profile are not trusted. */
-export function withCatalogueSections(args: Record<string, unknown>): Record<string, unknown> {
-  if (!Array.isArray(args.sections)) return args;
-  return { ...args, sections: (args.sections as Array<Record<string, unknown>>).map((sec) => {
-    const p = typeof sec.name === 'string' ? findProfile(sec.name) : undefined;
-    if (p) return { ...sec, name: p.name, ...profileToSectionFull(p) };
-    if (typeof sec.a !== 'number' || typeof sec.iz !== 'number' || typeof sec.iy !== 'number') {
-      throw new ToolRefusal(`Section "${String(sec.name)}" is not in the catalogue.`, 'Give its a, iy and iz, or use find_sections for one that is.');
-    }
-    return sec;
-  }) };
-}
-
-/** Loads given without an id get the next free ones, as the app numbers loads. */
-function withLoadIds(args: Record<string, unknown>): Record<string, unknown> {
-  if (!Array.isArray(args.loads)) return args;
-  const loads = args.loads as Array<{ data?: Record<string, unknown> }>;
-  let next = loads.reduce((mx, l) => Math.max(mx, Number.isInteger(l?.data?.id) ? Number(l.data!.id) : 0), 0) + 1;
-  return { ...args, loads: loads.map((l) => (l && typeof l === 'object' && l.data && typeof l.data === 'object' && l.data.id === undefined ? { ...l, data: { ...l.data, id: next++ } } : l)) };
-}
-
-function snapshotFromCreate(args: Record<string, unknown>): { snapshot: ModelSnapshot; summary: string } {
-  const outcome = outcomeFromToolCall('create_model', { ...withLoadIds(withCatalogueSections(args)), analysisMode: '3d' }, undefined, false);
-  if (!outcome || outcome.kind !== 'snapshot') throw new ToolRefusal(outcome?.message || 'create_model gave no model');
-  if (!isSpaceProtocol(outcome.snapshot.analysisMode)) throw new ToolRefusal('The model must be 3D.', 'Give every node x, y and z.');
-  return { snapshot: outcome.snapshot as unknown as ModelSnapshot, summary: outcome.changeSummary ?? outcome.message };
-}
+import { MODEL_ARG, sig, type McpTool } from './tool';
 
 function createModelTool(): McpTool {
-  const def = toolDefinitions('3d', false, false).find((d) => d.name === 'create_model')!;
-  const schema = structuredClone(def.input_schema) as { properties: Record<string, any>; required?: string[] };
-  delete schema.properties.interpretation;
-  delete schema.properties.analysisMode;
-  schema.required = (schema.required ?? []).filter((r) => r !== 'interpretation' && r !== 'analysisMode');
-  const items = schema.properties.sections?.items;
-  if (items) schema.properties.sections = { ...schema.properties.sections, items: { ...items, required: ['id', 'name'] } };
-  schema.properties.nodes.items.required = ['id', 'x', 'y', 'z'];
-  schema.properties.name = { type: 'string', description: 'A name for the model' };
   return {
     name: 'create_model',
     title: 'Write a model member by member',
-    description: `A 3D model written out whole: nodes, members, materials, sections, supports and loads. Makes a new model in the session and makes it the current one; for structures generate_structure has, use it instead.${CREATE_MODEL_RULES}`,
-    inputSchema: schema as Record<string, unknown>,
+    description: 'A 3D model written out whole: nodes (m, z up), members, materials (E in MPa, unit weight rho in kN/m³), sections (a catalogue name takes the catalogue\'s properties: find_sections; any other needs a, iy, iz in m², m⁴ and j for frame members), supports (fixed3d, pinned3d, rollers, or custom3d with dofRestraints) and loads by case. Every reference is checked before anything is placed. Restrain every rigid-body motion. Makes a new model in the session and makes it the current one; for the structures generate_structure has, use it instead. Quantities may be written with units ("6 m", "12 kN/m").',
+    inputSchema: CREATE_MODEL_SCHEMA as unknown as Record<string, unknown>,
     ui: true,
     run: async (args, ws) => {
-      const { name, ...rest } = args as Record<string, unknown> & { name?: string };
-      const { snapshot, summary } = snapshotFromCreate(rest);
-      const m = ws.create(typeof name === 'string' && name ? name : 'Model', { tool: 'create_model', args: rest }, () => {
-        modelStore.restore(snapshot);
-        if (typeof name === 'string' && name) modelStore.model.name = name;
+      const name = typeof args.name === 'string' && args.name ? args.name : 'Model';
+      const m = ws.create(name, { tool: 'create_model', args }, () => {
+        modelStore.restore(snapshotFromSpec({ ...args, name }));
+        modelStore.refreshCanonicalSections();
         dropUntouchedDefaults();
       });
-      return built(m, { changed: summary });
+      return built(m);
     },
   };
 }
@@ -290,7 +248,7 @@ const PAGE = 200;
 const getModel: McpTool = {
   name: 'get_model',
   title: 'Read a model',
-  description: `A model of the session: counts, extent, materials, sections, load cases, combinations and weight. To read the model itself, ask for one part (nodes, members, supports, loads, materials, sections) a page of ${PAGE} at a time with offset; ids, coordinates, connectivity and sections as edit_model takes them.`,
+  description: `A model of the session: counts, extent, materials, sections, load cases, combinations and weight. To read the model itself, ask for one part (nodes, members, supports, loads, materials, sections) a page of ${PAGE} at a time with offset; ids, coordinates, connectivity and sections as edit_model takes them. Sections give both the catalogue's table values and the properties the engine solves with (from the drawn shape; they differ from the table in the fourth figure).`,
   inputSchema: { type: 'object', properties: { model: MODEL_ARG, part: { type: 'string', enum: [...PARTS] }, offset: { type: 'integer', description: 'First entry of the page. Default 0' }, limit: { type: 'integer', description: `Entries, at most ${PAGE}` } } },
   ui: true,
   annotations: { readOnlyHint: true },
@@ -300,7 +258,11 @@ const getModel: McpTool = {
     if (!(PARTS as readonly string[]).includes(String(args.part))) throw new ToolRefusal(`part is one of ${PARTS.join(', ')}.`);
     const snap = compactSnapshotForAi(modelStore.snapshot() as unknown as Record<string, unknown>) as Record<string, unknown>;
     const key = args.part === 'members' ? 'elements' : String(args.part);
-    const all = (snap[key] as unknown[] | undefined) ?? [];
+    let all = (snap[key] as unknown[] | undefined) ?? [];
+    if (key === 'sections') {
+      const solved = solvedSections();
+      all = [...modelStore.sections.values()].map((s) => ({ id: s.id, name: s.name, table: { a: s.a, iy: s.iy, iz: s.iz, ...(s.j !== undefined ? { j: s.j } : {}) }, as_solved: solved.get(s.id) }));
+    }
     const offset = Math.max(0, Math.floor(Number(args.offset ?? 0)));
     const limit = Math.min(PAGE, Math.max(1, Math.floor(Number(args.limit ?? PAGE))));
     const page = all.slice(offset, offset + limit);
@@ -381,7 +343,7 @@ function compareResults(a: Summary, b: Summary) {
       if (!rb) continue;
       const da = ra.largest_displacement?.total_mm ?? 0, db = rb.largest_displacement?.total_mm ?? 0;
       rows.push({
-        [kind === 'cases' ? 'case' : 'combination']: ra.name, largest_displacement_mm: [da, db], change_pct: da ? r3(((db - da) / da) * 100) : null,
+        [kind === 'cases' ? 'case' : 'combination']: ra.name, largest_displacement_mm: [da, db], change_pct: da ? sig(((db - da) / da) * 100) : null,
         vertical_reaction_kN: [ra.reactions_sum_kN.fz, rb.reactions_sum_kN.fz], verification: [ra.verification.status, rb.verification.status],
       });
     }
@@ -407,7 +369,7 @@ const compareModels: McpTool = {
       data: {
         a: { model: A.m.id, name: A.m.name, revision: A.m.revision, members: A.summary.members, weight_kg: Math.round(A.kg) },
         b: { model: B.m.id, name: B.m.name, revision: B.m.revision, members: B.summary.members, weight_kg: Math.round(B.kg) },
-        weight_change_pct: A.kg ? r3(((B.kg - A.kg) / A.kg) * 100) : null,
+        weight_change_pct: A.kg ? sig(((B.kg - A.kg) / A.kg) * 100) : null,
         sections_only_in_a: [...na].filter((x) => !nb.has(x)),
         sections_only_in_b: [...nb].filter((x) => !na.has(x)),
         results: rows,
