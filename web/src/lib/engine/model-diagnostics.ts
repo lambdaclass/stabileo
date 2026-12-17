@@ -233,7 +233,19 @@ export function checkModel(m: ModelData): SolverDiagnostic[] {
   // frame member moment-continuous at both its ends whose far end is held in turn (a column through a
   // runway seat down to its fixed base). Members hinged there, bars, cables, one-way members and a
   // member dangling from the node hold nothing, so a chain of pinned bars stays a mechanism.
-  const supportHolds = new Set([...m.supports.values()].filter((x) => translationHeld(x)).map((x) => x.nodeId));
+  // A support holds a pinned member's end only across the member: it must restrain every global
+  // translation that is not along the member's axis (a beam along X needs Y and Z held at its ends).
+  const supportAt = new Map([...m.supports.values()].map((x) => [x.nodeId, x] as const));
+  const holdsAcross = (node: number, el: { nodeI: number; nodeJ: number }) => {
+    const sup = supportAt.get(node);
+    if (!sup) return false;
+    const a = m.nodes.get(el.nodeI), b = m.nodes.get(el.nodeJ);
+    if (!a || !b) return false;
+    const d = [b.x - a.x, b.y - a.y, ((b as { z?: number }).z ?? 0) - ((a as { z?: number }).z ?? 0)];
+    const len = Math.hypot(d[0]!, d[1]!, d[2]!) || 1;
+    const held = translationsHeld(sup);
+    return (['tx', 'ty', 'tz'] as const).every((k, i) => Math.abs(d[i]! / len) > 0.999 || held[k]);
+  };
   const rigid = new Map<number, Array<{ id: number; far: number }>>();
   for (const [, e] of m.elements) {
     if (e.type !== 'frame' || e.behaviour) continue;
@@ -243,7 +255,10 @@ export function checkModel(m: ModelData): SolverDiagnostic[] {
     rigid.set(e.nodeJ, [...(rigid.get(e.nodeJ) ?? []), { id: e.id, far: e.nodeI }]);
   }
   const heldEnd = (node: number, by: number, seen = new Set<number>()): boolean => {
-    if (supportHolds.has(node)) return true;
+    const el = m.elements.get(by);
+    if (el && holdsAcross(node, el)) return true;
+    // Through a rigid path, the far end must be held by a support restraining every translation.
+    if (seen.size && supportAt.has(node) && Object.values(translationsHeld(supportAt.get(node)!)).every(Boolean)) return true;
     if (seen.has(node)) return false;
     seen.add(node);
     return (rigid.get(node) ?? []).some((r) => r.id !== by && heldEnd(r.far, r.id, seen));
@@ -705,8 +720,8 @@ export function flangeTwiceWarnings(m: Pick<ModelData, 'elements' | 'sections' |
   return twice.length ? [diag('info', 'MODEL_FLANGE_TWICE', 'diag.model.flangeTwice', { elementIds: twice, details: { members: twice.length } })] : [];
 }
 
-/** Whether a support restrains at least one translation: by its own restraints, or its type's. */
-function translationHeld(sup: { type: string; dofRestraints?: { tx: boolean; ty: boolean; tz: boolean } }): boolean {
-  if (sup.dofRestraints) return sup.dofRestraints.tx || sup.dofRestraints.ty || sup.dofRestraints.tz;
-  try { const d = dofRestraintsOfType3D(sup.type as never); return d.tx || d.ty || d.tz; } catch { return true; }
+/** Which global translations a support restrains: by its own restraints, or its type's. */
+function translationsHeld(sup: { type: string; dofRestraints?: { tx: boolean; ty: boolean; tz: boolean } }): { tx: boolean; ty: boolean; tz: boolean } {
+  if (sup.dofRestraints) return { tx: sup.dofRestraints.tx, ty: sup.dofRestraints.ty, tz: sup.dofRestraints.tz };
+  try { const d = dofRestraintsOfType3D(sup.type as never); return { tx: d.tx, ty: d.ty, tz: d.tz }; } catch { return { tx: true, ty: true, tz: true }; }
 }

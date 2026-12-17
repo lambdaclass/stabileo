@@ -199,7 +199,9 @@ function uplift(out: SeniorItem[]): void {
   const up = [...least].filter(([, fz]) => fz < -0.5);
   if (!up.length || !worst) return;
   const trace = upliftTrace(worst, byCombo, lateral(worst.key));
-  const detail = tp('senior.upliftWorst', { node: trace.nodeId, kn: fmt(trace.kn, 1), where: trace.name, factors: trace.factors.map((f) => `${fmt(f.factor, 2)}·${f.name}`).join(' + ') });
+  // The envelope's count (supports in tension in some combination) and the governing combination's own.
+  const inWorst = (sets.get(worst.key)?.reactions ?? []).filter((re) => re.fz < -0.5).length;
+  const detail = tp('senior.upliftWorst', { node: trace.nodeId, kn: fmt(trace.kn, 1), where: trace.name, factors: trace.factors.map((f) => `${fmt(f.factor, 2)}·${f.name}`).join(' + '), k: inWorst });
   out.push(byGravity
     ? { key: 'uplift', status: 'warn', title: tpn('senior.uplift', up.length, { max: fmt(trace.kn, 1) }), detail, why: t('senior.upliftWhy'), nodeIds: up.map(([n]) => n) }
     : { key: 'uplift', status: 'info', title: tpn('senior.upliftAnchors', up.length, { max: fmt(trace.kn, 1) }), detail, why: t('senior.upliftWhy'), nodeIds: up.map(([n]) => n) });

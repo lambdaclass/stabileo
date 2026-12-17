@@ -90,3 +90,22 @@ describe('the runway beams of a generated shed', () => {
     }
   });
 });
+
+describe('a support holds a pinned member only across it', () => {
+  it('a horizontal pinned beam whose ends are held only horizontally along it is flagged; held vertically and sideways too, it is not', () => {
+    const a = modelStore.addNode(0, 0, 3), b = modelStore.addNode(5, 0, 3);
+    const beam = modelStore.addElement(a, b, 'frame');
+    pin(beam);
+    const only = { tx: true, ty: false, tz: false, rx: false, ry: false, rz: false };
+    modelStore.addSupport(a, 'custom3d' as never, undefined, { dofRestraints: only });
+    modelStore.addSupport(b, 'custom3d' as never, undefined, { dofRestraints: only });
+    expect(hinged()).toEqual([beam]);
+    modelStore.clear();
+    const c = modelStore.addNode(0, 0, 3), d = modelStore.addNode(5, 0, 3);
+    const held = modelStore.addElement(c, d, 'frame');
+    pin(held);
+    modelStore.addSupport(c, 'pinned3d' as never);
+    modelStore.addSupport(d, 'custom3d' as never, undefined, { dofRestraints: { tx: false, ty: true, tz: true, rx: false, ry: false, rz: false } });
+    expect(hinged()).toEqual([]);
+  });
+});
