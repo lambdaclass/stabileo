@@ -232,12 +232,11 @@ defmodule StabileoBilling.Providers.Simulated do
 
   @impl true
   def portal_url(customer_id, _subscription_ids),
-    do: {:ok, StabileoBilling.app_url() <> "/billing-checkout.html?sim_portal=" <> customer_id}
+    do: {:ok, StabileoBilling.app_url() <> "/app?billing=account&customer=" <> customer_id}
 
   @impl true
   def invoice_url(transaction_id),
-    do:
-      {:ok, StabileoBilling.app_url() <> "/billing-checkout.html?sim_receipt=" <> transaction_id}
+    do: {:ok, StabileoBilling.app_url() <> "/app?billing=history&receipt=" <> transaction_id}
 
   @impl true
   def create_product(%{key: key}), do: {:ok, "pro_sim_" <> key}
@@ -745,7 +744,7 @@ defmodule StabileoBilling.Providers.Simulated do
 
   defp add_interval(from, %{interval_count: n}), do: DateTime.add(from, 30 * n * 86_400)
 
-  defp checkout_url(id), do: StabileoBilling.app_url() <> "/billing-checkout.html?sim=" <> id
+  defp checkout_url(id), do: StabileoBilling.app_url() <> "/app?billing=checkout&txn=" <> id
 
   defp normalize_card(card) when is_binary(card), do: String.replace(card, ~r/\D/, "")
   defp normalize_card(_card), do: ""

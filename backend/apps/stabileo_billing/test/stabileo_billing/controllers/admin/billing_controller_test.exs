@@ -381,10 +381,27 @@ defmodule StabileoBilling.Controllers.Admin.BillingControllerTest do
   test "billing is switched off and on with a reason; false is a value, not a missing one" do
     {_admin, token} = admin_token("manager")
 
-    assert json_body(admin_request(:put, "/enabled", %{"enabled" => false, "reason" => "pause the sandbox"}, token), 200)["data"] == %{"enabled" => false}
+    assert json_body(
+             admin_request(
+               :put,
+               "/enabled",
+               %{"enabled" => false, "reason" => "pause the sandbox"},
+               token
+             ),
+             200
+           )["data"] == %{"enabled" => false}
+
     refute StabileoRepo.Features.billing_enabled?()
-    assert json_body(admin_request(:put, "/enabled", %{"enabled" => "no", "reason" => "x y z"}, token), 422)["details"]["enabled"]
-    assert json_body(admin_request(:put, "/enabled", %{"enabled" => true, "reason" => "back on"}, token), 200)["data"] == %{"enabled" => true}
+
+    assert json_body(
+             admin_request(:put, "/enabled", %{"enabled" => "no", "reason" => "x y z"}, token),
+             422
+           )["details"]["enabled"]
+
+    assert json_body(
+             admin_request(:put, "/enabled", %{"enabled" => true, "reason" => "back on"}, token),
+             200
+           )["data"] == %{"enabled" => true}
   end
 
   test "the overview says the provider, the mode, and that live is not allowed" do

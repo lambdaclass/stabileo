@@ -61,7 +61,7 @@ defmodule StabileoBilling.Controllers.BillingControllerTest do
       assert txn["total"] == 2_000
 
       receipt = json_body(request(:get, "/transactions/#{txn["id"]}/receipt", %{}, token), 200)
-      assert receipt["data"]["url"] =~ "sim_receipt="
+      assert receipt["data"]["url"] =~ "billing=history&receipt="
     end
 
     test "is 401 signed out" do
@@ -78,7 +78,7 @@ defmodule StabileoBilling.Controllers.BillingControllerTest do
         )
 
       assert body["data"]["order"]["status"] == "open"
-      assert body["data"]["order"]["checkout_url"] =~ "/billing-checkout.html?sim=txn_sim_"
+      assert body["data"]["order"]["checkout_url"] =~ "/app?billing=checkout&txn=txn_sim_"
       assert body["data"]["client"]["provider"] == "simulated"
     end
 
@@ -171,11 +171,12 @@ defmodule StabileoBilling.Controllers.BillingControllerTest do
                "cancel_at_period_end"
              ]
 
-      assert json_body(request(:get, "/portal", %{}, token), 200)["data"]["url"] =~ "sim_portal="
+      assert json_body(request(:get, "/portal", %{}, token), 200)["data"]["url"] =~
+               "billing=account"
 
       assert json_body(request(:post, "/subscription/payment-method", %{}, token), 200)["data"][
                "url"
-             ] =~ "sim="
+             ] =~ "billing=checkout"
     end
   end
 
