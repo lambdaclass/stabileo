@@ -555,6 +555,30 @@
         }
       }
     ],
+    "Cirsoc303CheckResult": [
+      {
+        "origin": "src/postprocess/cold_formed/cirsoc303.rs::Cirsoc303CheckResult",
+        "shape": {
+          "fields": {
+            "checks": {
+              "seq": {
+                "ref": "NamedCheck"
+              }
+            },
+            "notes": {
+              "seq": {
+                "ref": "Msg"
+              }
+            },
+            "refused": {
+              "ref": "Msg"
+            }
+          },
+          "flatten": [],
+          "kind": "struct"
+        }
+      }
+    ],
     "Combination": [
       {
         "origin": "src/loads/cirsoc101_combinations.rs::Combination",
@@ -1173,6 +1197,20 @@
             }
           },
           "flatten": [],
+          "kind": "struct"
+        }
+      }
+    ],
+    "NamedCheck": [
+      {
+        "origin": "src/postprocess/cold_formed/cirsoc303.rs::NamedCheck",
+        "shape": {
+          "fields": {},
+          "flatten": [
+            {
+              "ref": "CheckOutcome"
+            }
+          ],
           "kind": "struct"
         }
       }

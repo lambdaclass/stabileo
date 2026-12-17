@@ -46,6 +46,8 @@ const sec = (p: P) => ({ id: 1, name: p.name, a: p.a * 1e-4, iy: p.iy * 1e-8, iz
  *     so dimensions and properties disagree by design (declared per profile in iram-wf.ts).
  *   L/T (IRAM): small sections, A printed to 3 figures; iy/iz are integrated, not transcribed.
  *   RHS/SHS/CHS: R = 2t exact; CHS small diameters carry two-decimal areas.
+ *   PC, PU, Pentaka C: the mills' linear-method values (bends as arcs, r = t), printed to three or
+ *     four figures; the thinnest Pentaka C (0,9 mm) prints A to two decimals.
  */
 const BOUND: Record<string, [number, number]> = {
   IPE: [0.006, 0.006], HEA: [0.006, 0.006], HEB: [0.006, 0.006], HEM: [0.006, 0.006],
@@ -71,6 +73,7 @@ const BOUND: Record<string, [number, number]> = {
   W: [0.04, 0.06], HP: [0.015, 0.015], M: [0.025, 0.025], C: [0.07, 0.07],
   L: [0.03, 0.03], T: [0.02, 0.02],
   RHS: [0.006, 0.01], SHS: [0.006, 0.006], CHS: [0.012, 0.03],
+  IRAMPC: [0.006, 0.006], IRAMPU: [0.006, 0.006], PKC: [0.006, 0.006],
 };
 
 describe('tabulated A, Iy, Iz against the outline built from the dimensions', () => {

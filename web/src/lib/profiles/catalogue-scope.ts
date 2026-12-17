@@ -19,7 +19,7 @@ export type CatalogueRegion = 'AR' | 'EU' | 'GB' | 'US' | 'BR' | 'AU' | 'IN' | '
  * here arrives in.
  */
 export const CATALOGUE_REGIONS: readonly { id: CatalogueRegion; bodies: readonly StandardsBody[]; gradeRegion: string }[] = [
-  { id: 'AR', bodies: ['IRAM-IAS'], gradeRegion: 'AR' },
+  { id: 'AR', bodies: ['IRAM-IAS', 'Pentaka'], gradeRegion: 'AR' },
   { id: 'EU', bodies: ['CEN', 'DIN'], gradeRegion: 'EU' },
   { id: 'GB', bodies: ['BSI'], gradeRegion: 'EU' },
   { id: 'US', bodies: ['ASTM/AISC'], gradeRegion: 'US' },

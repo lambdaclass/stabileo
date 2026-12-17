@@ -12701,6 +12701,7 @@ const ja: Translations = {
   'detailed.atNodeEnd': "{desc}、節点 {end} {dof}",
   'cat.missingFamily.unequalAngles': "不等辺山形鋼",
   'cat.missingFamily.coldFormedCZ': "冷間成形 C 形/Z 形 (CIRSOC 303)",
+  'cat.missingFamily.coldFormedZ': '冷間成形Z形鋼（CIRSOC 303）',
   'toast.solverNotReady': "WASM ソルバーが初期化されていません",
   'calcReport.basisEnvelope': "すべての荷重組合せの包絡線",
   'calcReport.basisEnvelopeNote': "すべての組合せにわたる絶対値のピークです。必ずしも同時に生じるとは限りません。支配的な組合せを確認せずに、包絡線の値をそのまま部材の設計に使わないでください。",

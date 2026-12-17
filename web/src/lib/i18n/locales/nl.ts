@@ -12991,6 +12991,7 @@ const nl: Translations = {
   "detailed.atNodeEnd": "{desc}, knoop {end} {dof}",
   "cat.missingFamily.unequalAngles": "Ongelijkzijdige hoekprofielen",
   "cat.missingFamily.coldFormedCZ": "Koudgevormd C/Z (CIRSOC 303)",
+  "cat.missingFamily.coldFormedZ": "Koudgevormde Z-profielen (CIRSOC 303)",
   "toast.solverNotReady": "WASM-solver niet geïnitialiseerd",
   "calcReport.basisEnvelope": "Omhullende van alle belastingcombinaties",
   "calcReport.basisEnvelopeNote": "Maximale absolute waarden over alle combinaties. Ze treden niet noodzakelijk gelijktijdig op. Gebruik omhullende waarden niet rechtstreeks voor het dimensioneren van staven zonder de maatgevende combinatie te controleren.",

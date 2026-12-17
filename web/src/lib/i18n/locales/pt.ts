@@ -13112,6 +13112,7 @@ const pt: Translations = {
   'detailed.atNodeEnd': '{desc}, nó {end} {dof}',
   'cat.missingFamily.unequalAngles': 'Cantoneiras de abas desiguais',
   'cat.missingFamily.coldFormedCZ': 'C/Z formados a frio (CIRSOC 303)',
+  'cat.missingFamily.coldFormedZ': 'Z formados a frio (CIRSOC 303)',
   'toast.solverNotReady': 'O motor de cálculo (WASM) ainda não foi inicializado.',
   'calcReport.basisEnvelope': 'Envoltória de todas as combinações de carga',
   'calcReport.basisEnvelopeNote': 'Valores absolutos máximos entre todas as combinações. Não ocorrem necessariamente ao mesmo tempo. Não use os valores da envoltória diretamente no dimensionamento das barras sem verificar a combinação determinante.',

@@ -12599,6 +12599,7 @@ const vi: Translations = {
   'detailed.atNodeEnd': "{desc}, nút {end} {dof}",
   'cat.missingFamily.unequalAngles': "Thép góc cạnh không đều",
   'cat.missingFamily.coldFormedCZ': "Thép C/Z tạo hình nguội (CIRSOC 303)",
+  'cat.missingFamily.coldFormedZ': 'Thép Z tạo hình nguội (CIRSOC 303)',
   'toast.solverNotReady': "Bộ giải WASM chưa được khởi tạo",
   'calcReport.basisEnvelope': "Biểu đồ bao của mọi tổ hợp tải trọng",
   'calcReport.basisEnvelopeNote': "Các giá trị tuyệt đối lớn nhất trên mọi tổ hợp. Chúng không nhất thiết xảy ra đồng thời. Không dùng trực tiếp các giá trị bao để thiết kế thanh mà không kiểm tra tổ hợp chi phối.",

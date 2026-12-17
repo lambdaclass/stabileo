@@ -12639,6 +12639,7 @@ const fr: Translations = {
   'detailed.atNodeEnd': '{desc}, nœud {end} {dof}',
   'cat.missingFamily.unequalAngles': 'Cornières à ailes inégales',
   'cat.missingFamily.coldFormedCZ': 'C/Z formés à froid (CIRSOC 303)',
+  'cat.missingFamily.coldFormedZ': 'Z formés à froid (CIRSOC 303)',
   'toast.solverNotReady': 'Solveur WASM non initialisé',
   'calcReport.basisEnvelope': 'Enveloppe de toutes les combinaisons de charges',
   'calcReport.basisEnvelopeNote': 'Valeurs absolues maximales sur toutes les combinaisons. Elles ne se produisent pas nécessairement simultanément. N\'utilisez pas directement les valeurs d\'enveloppe pour le dimensionnement des barres sans vérifier la combinaison déterminante.',

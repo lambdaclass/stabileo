@@ -38,6 +38,7 @@ import {
 } from '../engine/wasm-solver';
 import { analyzeDrawn } from './drawn-properties';
 import { isSolidCircle } from './solid-circle';
+import { coldFormedChannelOutline } from './cold-formed-outline';
 
 /**
  * Families whose canonical geometry is fully determined by data we hold.
@@ -320,6 +321,17 @@ export function resolveCanonicalSection(sec: Section): ResolvedSection {
           toeRadius: mm(Math.min(profile.r!, profile.tf!) / 1.5),
           profileId: profile.name,
           standard: 'IRAM-IAS U 500-561',
+        }),
+        profile.name,
+      );
+    }
+    // Cold-formed: one sheet thickness, the bends as arcs of the tabulated inside radius.
+    if (profile.lip !== undefined && profile.t != null) {
+      return backed(
+        buildSectionGeometry({
+          kind: 'custom',
+          outer: coldFormedChannelOutline(mm(profile.h), mm(profile.b), mm(profile.lip), mm(profile.t), mm(profile.r ?? 0)),
+          holes: [],
         }),
         profile.name,
       );

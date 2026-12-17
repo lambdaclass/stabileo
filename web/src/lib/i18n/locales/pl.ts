@@ -12598,6 +12598,7 @@ const pl: Translations = {
   'detailed.atNodeEnd': "{desc}, węzeł {end} {dof}",
   'cat.missingFamily.unequalAngles': "Kątowniki nierównoramienne",
   'cat.missingFamily.coldFormedCZ': "C/Z formowane na zimno (CIRSOC 303)",
+  'cat.missingFamily.coldFormedZ': 'Kształtowniki Z gięte na zimno (CIRSOC 303)',
   'toast.solverNotReady': "Solwer WASM nie jest zainicjalizowany",
   'calcReport.basisEnvelope': "Obwiednia wszystkich kombinacji obciążeń",
   'calcReport.basisEnvelopeNote': "Szczytowe wartości bezwzględne ze wszystkich kombinacji. Nie muszą występować jednocześnie. Nie używaj wartości z obwiedni bezpośrednio do wymiarowania prętów bez sprawdzenia miarodajnej kombinacji.",

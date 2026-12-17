@@ -13459,6 +13459,7 @@ const es: Record<string, string> = {
   'detailed.atNodeEnd': '{desc}, nodo {end} {dof}',
   'cat.missingFamily.unequalAngles': 'L de alas desiguales',
   'cat.missingFamily.coldFormedCZ': 'C/Z conformados en frío (CIRSOC 303)',
+  'cat.missingFamily.coldFormedZ': 'Z conformados en frío (CIRSOC 303)',
   'toast.solverNotReady': 'El motor de cálculo (WASM) todavía no se inicializó.',
   'calcReport.basisEnvelope': 'Envolvente de todas las combinaciones de carga',
   'calcReport.basisEnvelopeNote': 'Valores absolutos máximos entre todas las combinaciones. No ocurren necesariamente en simultáneo. No uses los valores de la envolvente directamente para dimensionar barras sin verificar la combinación determinante.',

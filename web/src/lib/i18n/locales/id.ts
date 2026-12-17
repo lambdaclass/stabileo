@@ -12701,6 +12701,7 @@ const id: Translations = {
   'detailed.atNodeEnd': "{desc}, titik simpul {end} {dof}",
   'cat.missingFamily.unequalAngles': "Siku kaki tak sama",
   'cat.missingFamily.coldFormedCZ': "C/Z canai dingin (CIRSOC 303)",
+  'cat.missingFamily.coldFormedZ': 'Z canai dingin (CIRSOC 303)',
   'toast.solverNotReady': "Solver WASM belum diinisialisasi",
   'calcReport.basisEnvelope': "Selubung semua kombinasi beban",
   'calcReport.basisEnvelopeNote': "Nilai absolut puncak dari semua kombinasi. Nilai-nilai ini tidak selalu terjadi bersamaan. Jangan gunakan nilai selubung langsung untuk desain batang tanpa memeriksa kombinasi yang menentukan.",
