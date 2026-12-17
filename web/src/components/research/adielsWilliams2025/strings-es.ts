@@ -37,7 +37,7 @@ export const es: Strings = {
   limitsTitle: 'Límites',
   limitsText: 'La coincidencia con el código de los autores no es validación experimental. La Figura 14, la red de cables y la cáscara colgada son armados propios a partir del paper, controlados solo en equilibrio y tracción. No reproducimos el puente de la Figura 16 ni los coeficientes de tensión que varían con la posición de las Figuras 1 y 2. La vista 3D es una proyección de la red en el viewer de Stabileo.',
   creditsTitle: 'Créditos',
-  creditsText: 'Método y código: Emil Adiels y Chris J. K. Williams. Chris Williams nos mandó el sketch QuadrilateralMinimalSurface en noviembre de 2026 con permiso para usarlo; no se redistribuye acá. El paper es de acceso abierto con licencia CC BY 4.0.',
+  creditsText: 'Método: Emil Adiels y Chris J. K. Williams. Chris Williams nos mandó el sketch QuadrilateralMinimalSurface en noviembre de 2026 con permiso para usarlo; no se redistribuye acá. El paper es de acceso abierto con licencia CC BY 4.0.',
   caseLabel: 'Caso',
   cases: { principal: 'Sketch · Fig. 15', asymptotic: 'Fig. 13', rhombi: 'Fig. 14', 'cable-net': 'Red de cables', 'hanging-shell': 'Cáscara colgada' },
   caseHint: {

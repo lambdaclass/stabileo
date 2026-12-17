@@ -37,7 +37,7 @@ export const id: Strings = {
   limitsTitle: 'Batasan',
   limitsText: 'Kecocokan dengan kode para penulis bukan validasi eksperimental. Gambar 14, jaring kabel, dan cangkang gantung adalah susunan kami sendiri berdasarkan makalah, hanya diperiksa kesetimbangan dan tariknya. Jembatan pada Gambar 16 dan koefisien tarikan yang bergantung pada posisi di Gambar 1 dan 2 tidak direproduksi. Tampilan 3D adalah proyeksi jaring di penampil Stabileo.',
   creditsTitle: 'Kredit',
-  creditsText: 'Metode dan kode: Emil Adiels dan Chris J. K. Williams. Chris Williams mengirimkan sketch QuadrilateralMinimalSurface kepada kami pada November 2026 dengan izin penggunaan; sketch itu tidak didistribusikan ulang di sini. Makalah ini akses terbuka dengan lisensi CC BY 4.0.',
+  creditsText: 'Metode: Emil Adiels dan Chris J. K. Williams. Chris Williams mengirimkan sketch QuadrilateralMinimalSurface kepada kami pada November 2026 dengan izin penggunaan; sketch itu tidak didistribusikan ulang di sini. Makalah ini akses terbuka dengan lisensi CC BY 4.0.',
   caseLabel: 'Kasus',
   cases: { principal: 'Sketch · Gbr. 15', asymptotic: 'Gbr. 13', rhombi: 'Gbr. 14', 'cable-net': 'Jaring kabel', 'hanging-shell': 'Cangkang gantung' },
   caseHint: {

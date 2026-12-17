@@ -1,6 +1,6 @@
 {
   "code": "QuadrilateralMinimalSurface.pde + writeDXF.pde (Processing sketch sent by C. J. K. Williams to Stabileo on 2026-11-16; not redistributed here)",
-  "permission": "Written permission from the authors to use the code (C. J. K. Williams, e-mail of 2026-11-16); no licence file in the archive. The sketch itself is kept outside the repository.",
+  "permission": "Written permission to implement the paper and convert the sketch to Rust (C. J. K. Williams, e-mail of 2026-11-16, copied to E. Adiels); no licence file in the archive. The sketch itself is kept outside the repository.",
   "source_sha256": {
     "QuadrilateralMinimalSurface.pde": "4e6922911c89b470f86d6481b7bfad733045157ed50d08c6430d48c2277f6ddf",
     "writeDXF.pde": "47eb212f745298426f028bd35350eabdac15ea741ecb53146495a31a11c73bc0"

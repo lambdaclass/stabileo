@@ -37,7 +37,7 @@ export const ko: Strings = {
   limitsTitle: '한계',
   limitsText: '저자 코드와의 일치는 실험적 검증이 아닙니다. 그림 14, 케이블 네트, 매단 쉘은 논문을 바탕으로 우리가 구성한 것으로, 평형과 인장만 확인했습니다. 그림 16의 다리와 그림 1, 2의 위치에 따라 변하는 장력 계수는 재현하지 않았습니다. 3D 화면은 Stabileo 뷰어에 네트를 투영한 것입니다.',
   creditsTitle: '출처',
-  creditsText: '방법과 코드: Emil Adiels, Chris J. K. Williams. Chris Williams가 2026년 11월 사용 허락과 함께 QuadrilateralMinimalSurface 스케치를 보내 주었으며, 여기서는 재배포하지 않습니다. 논문은 CC BY 4.0으로 공개되어 있습니다.',
+  creditsText: '방법: Emil Adiels, Chris J. K. Williams. Chris Williams가 2026년 11월 사용 허락과 함께 QuadrilateralMinimalSurface 스케치를 보내 주었으며, 여기서는 재배포하지 않습니다. 논문은 CC BY 4.0으로 공개되어 있습니다.',
   caseLabel: '사례',
   cases: { principal: '스케치 · 그림 15', asymptotic: '그림 13', rhombi: '그림 14', 'cable-net': '케이블 네트', 'hanging-shell': '매단 쉘' },
   caseHint: {

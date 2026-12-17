@@ -37,7 +37,7 @@ export const de: Strings = {
   limitsTitle: 'Grenzen',
   limitsText: 'Die Übereinstimmung mit dem Code der Autoren ist keine experimentelle Validierung. Abbildung 14, das Seilnetz und die hängende Schale sind unsere eigenen Aufbauten nach dem Artikel, nur auf Gleichgewicht und Zug geprüft. Die Brücke aus Abbildung 16 und die ortsabhängigen Spannungskoeffizienten der Abbildungen 1 und 2 werden nicht reproduziert. Die 3D-Ansicht ist eine Projektion des Netzes im Viewer von Stabileo.',
   creditsTitle: 'Danksagung',
-  creditsText: 'Methode und Code: Emil Adiels und Chris J. K. Williams. Chris Williams hat uns den Sketch QuadrilateralMinimalSurface im November 2026 mit der Erlaubnis zur Nutzung geschickt; er wird hier nicht weiterverbreitet. Der Artikel ist frei zugänglich unter CC BY 4.0.',
+  creditsText: 'Methode: Emil Adiels und Chris J. K. Williams. Chris Williams hat uns den Sketch QuadrilateralMinimalSurface im November 2026 mit der Erlaubnis zur Nutzung geschickt; er wird hier nicht weiterverbreitet. Der Artikel ist frei zugänglich unter CC BY 4.0.',
   caseLabel: 'Fall',
   cases: { principal: 'Sketch · Abb. 15', asymptotic: 'Abb. 13', rhombi: 'Abb. 14', 'cable-net': 'Seilnetz', 'hanging-shell': 'Hängende Schale' },
   caseHint: {

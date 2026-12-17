@@ -37,7 +37,7 @@ export const it: Strings = {
   limitsTitle: 'Limiti',
   limitsText: 'L’accordo con il codice degli autori non è una validazione sperimentale. La figura 14, la rete di funi e il guscio appeso sono nostre configurazioni ispirate all’articolo, controllate solo per equilibrio e trazione. Il ponte della figura 16 e i coefficienti di tensione variabili con la posizione delle figure 1 e 2 non sono riprodotti. La vista 3D è una proiezione della rete nel visualizzatore di Stabileo.',
   creditsTitle: 'Crediti',
-  creditsText: 'Metodo e codice: Emil Adiels e Chris J. K. Williams. Chris Williams ci ha inviato lo sketch QuadrilateralMinimalSurface a novembre 2026 con il permesso di usarlo; qui non viene ridistribuito. L’articolo è ad accesso aperto con licenza CC BY 4.0.',
+  creditsText: 'Metodo: Emil Adiels e Chris J. K. Williams. Chris Williams ci ha inviato lo sketch QuadrilateralMinimalSurface a novembre 2026 con il permesso di usarlo; qui non viene ridistribuito. L’articolo è ad accesso aperto con licenza CC BY 4.0.',
   caseLabel: 'Caso',
   cases: { principal: 'Sketch · fig. 15', asymptotic: 'Fig. 13', rhombi: 'Fig. 14', 'cable-net': 'Rete di funi', 'hanging-shell': 'Guscio appeso' },
   caseHint: {

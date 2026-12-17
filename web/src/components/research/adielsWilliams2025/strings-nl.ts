@@ -37,7 +37,7 @@ export const nl: Strings = {
   limitsTitle: 'Beperkingen',
   limitsText: 'Overeenstemming met de code van de auteurs is geen experimentele validatie. Figuur 14, het kabelnet en de hangende schaal zijn onze eigen opzetten naar het artikel, alleen gecontroleerd op evenwicht en trek. De brug uit figuur 16 en de plaatsafhankelijke spanningscoëfficiënten uit figuren 1 en 2 zijn niet gereproduceerd. Het 3D-beeld is een projectie van het net in de viewer van Stabileo.',
   creditsTitle: 'Dankwoord',
-  creditsText: 'Methode en code: Emil Adiels en Chris J. K. Williams. Chris Williams stuurde ons de sketch QuadrilateralMinimalSurface in november 2026 met toestemming om die te gebruiken; hij wordt hier niet verspreid. Het artikel is open access onder CC BY 4.0.',
+  creditsText: 'Methode: Emil Adiels en Chris J. K. Williams. Chris Williams stuurde ons de sketch QuadrilateralMinimalSurface in november 2026 met toestemming om die te gebruiken; hij wordt hier niet verspreid. Het artikel is open access onder CC BY 4.0.',
   caseLabel: 'Geval',
   cases: { principal: 'Sketch · fig. 15', asymptotic: 'Fig. 13', rhombi: 'Fig. 14', 'cable-net': 'Kabelnet', 'hanging-shell': 'Hangende schaal' },
   caseHint: {

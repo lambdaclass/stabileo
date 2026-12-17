@@ -94,11 +94,21 @@ shell has no equilibrium with tensile principal stresses.
     cargo run --release --bin reproduce -- results/stabileo_results.json
     bash wasm/build.sh && node wasm/check.mjs ../../../web/public/research-wasm/adiels-williams-2025
 
-The page is `/research/form-finding/adiels-williams-2025` (en, es, pt).
+The page is `/research/form-finding/adiels-williams-2025`, in every language of Research.
 
 ## Credits and permission
 
-Method and code: Emil Adiels and Chris J. K. Williams. Chris Williams sent the sketch to Stabileo on
-16 November 2026 and gave permission to use it; the archive has no licence file, so the sketch is
-not redistributed here. Our Rust code is written from the paper and the sketch's method, not
-translated line by line.
+Method: Emil Adiels and Chris J. K. Williams (2025), cited above; the paper is open access under
+CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). We quote no text and reuse no figure from
+it: every figure on the page comes from our own runs.
+
+Sketch: Chris Williams sent `QuadrilateralMinimalSurface` to Stabileo by e-mail on 16 November 2026,
+copied to Emil Adiels, inviting us to implement the paper and convert the sketch to Rust. The
+archive has no licence file, so the sketch is not redistributed here; the reference harness reads
+it from a folder outside the repository. Our Rust code is written from the paper and the sketch's
+method, not translated line by line.
+
+Processing: `reference/PStub.java` reproduces `random(float)`, `random(float, float)` and
+`randomSeed(long)` of Processing's `PApplet` (processing/processing4, `core`, LGPL 2.1, © The
+Processing Foundation, Ben Fry and Casey Reas, MIT) so that a seeded run draws the same start as the
+Processing runtime.

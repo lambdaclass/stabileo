@@ -37,7 +37,7 @@ export const tr: Strings = {
   limitsTitle: 'Sınırlar',
   limitsText: 'Yazarların koduyla uyum deneysel bir doğrulama değildir. Şekil 14, kablo ağı ve asılı kabuk makaleden esinlenen kendi kurgularımızdır; yalnızca denge ve çekme açısından kontrol edilmiştir. Şekil 16’daki köprü ve Şekil 1 ile 2’deki konuma bağlı gerilme katsayıları yeniden üretilmemiştir. 3B görünüm, ağın Stabileo görüntüleyicisindeki bir izdüşümüdür.',
   creditsTitle: 'Teşekkür',
-  creditsText: 'Yöntem ve kod: Emil Adiels ve Chris J. K. Williams. Chris Williams, QuadrilateralMinimalSurface sketch’ini Kasım 2026’da kullanma izniyle bize gönderdi; burada yeniden dağıtılmıyor. Makale CC BY 4.0 lisansıyla açık erişimlidir.',
+  creditsText: 'Yöntem: Emil Adiels ve Chris J. K. Williams. Chris Williams, QuadrilateralMinimalSurface sketch’ini Kasım 2026’da kullanma izniyle bize gönderdi; burada yeniden dağıtılmıyor. Makale CC BY 4.0 lisansıyla açık erişimlidir.',
   caseLabel: 'Durum',
   cases: { principal: 'Sketch · Şekil 15', asymptotic: 'Şekil 13', rhombi: 'Şekil 14', 'cable-net': 'Kablo ağı', 'hanging-shell': 'Asılı kabuk' },
   caseHint: {

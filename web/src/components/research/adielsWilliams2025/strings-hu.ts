@@ -37,7 +37,7 @@ export const hu: Strings = {
   limitsTitle: 'Korlátok',
   limitsText: 'A szerzők kódjával való egyezés nem kísérleti validáció. A 14. ábra, a kötélháló és a függő héj a cikk alapján készült saját összeállításaink, csak egyensúlyra és húzásra ellenőrizve. A 16. ábra hídját és az 1. és 2. ábra helyfüggő feszültségi együtthatóit nem reprodukáltuk. A 3D nézet a háló vetülete a Stabileo nézőjében.',
   creditsTitle: 'Köszönet',
-  creditsText: 'Módszer és kód: Emil Adiels és Chris J. K. Williams. Chris Williams 2026 novemberében küldte el nekünk a QuadrilateralMinimalSurface sketchet a használat engedélyével; itt nem terjesztjük tovább. A cikk CC BY 4.0 licenc alatt szabadon hozzáférhető.',
+  creditsText: 'Módszer: Emil Adiels és Chris J. K. Williams. Chris Williams 2026 novemberében küldte el nekünk a QuadrilateralMinimalSurface sketchet a használat engedélyével; itt nem terjesztjük tovább. A cikk CC BY 4.0 licenc alatt szabadon hozzáférhető.',
   caseLabel: 'Eset',
   cases: { principal: 'Sketch · 15. ábra', asymptotic: '13. ábra', rhombi: '14. ábra', 'cable-net': 'Kötélháló', 'hanging-shell': 'Függő héj' },
   caseHint: {

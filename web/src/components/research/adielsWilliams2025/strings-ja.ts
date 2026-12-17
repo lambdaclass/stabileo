@@ -37,7 +37,7 @@ export const ja: Strings = {
   limitsTitle: '限界',
   limitsText: '著者のコードとの一致は実験的な検証ではありません。図 14、ケーブルネット、吊り下げシェルは論文をもとにした独自の設定で、釣り合いと引張のみを確認しています。図 16 の橋、図 1 と図 2 の位置によって変わる張力係数は再現していません。3D 表示は Stabileo のビューアへのネットの投影です。',
   creditsTitle: 'クレジット',
-  creditsText: '手法とコード：Emil Adiels、Chris J. K. Williams。Chris Williams は 2026 年 11 月に QuadrilateralMinimalSurface スケッチを使用許可とともに送ってくれました。ここでは再配布していません。論文は CC BY 4.0 のオープンアクセスです。',
+  creditsText: '手法：Emil Adiels、Chris J. K. Williams。Chris Williams は 2026 年 11 月に QuadrilateralMinimalSurface スケッチを使用許可とともに送ってくれました。ここでは再配布していません。論文は CC BY 4.0 のオープンアクセスです。',
   caseLabel: 'ケース',
   cases: { principal: 'スケッチ · 図 15', asymptotic: '図 13', rhombi: '図 14', 'cable-net': 'ケーブルネット', 'hanging-shell': '吊り下げシェル' },
   caseHint: {

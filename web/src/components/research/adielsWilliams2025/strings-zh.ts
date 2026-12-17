@@ -37,7 +37,7 @@ export const zh: Strings = {
   limitsTitle: '局限',
   limitsText: '与作者代码一致并不等于实验验证。图 14、索网和悬挂壳是我们依据论文自行搭建的算例，只检验了平衡和受拉状态。图 16 的桥以及图 1、图 2 中随位置变化的张力系数没有复现。三维视图是网在 Stabileo 查看器中的投影。',
   creditsTitle: '致谢',
-  creditsText: '方法与代码：Emil Adiels 和 Chris J. K. Williams。Chris Williams 于 2026 年 11 月将 QuadrilateralMinimalSurface 草图寄给我们并允许使用；此处不再分发。论文以 CC BY 4.0 许可开放获取。',
+  creditsText: '方法：Emil Adiels 和 Chris J. K. Williams。Chris Williams 于 2026 年 11 月将 QuadrilateralMinimalSurface 草图寄给我们并允许使用；此处不再分发。论文以 CC BY 4.0 许可开放获取。',
   caseLabel: '算例',
   cases: { principal: '草图 · 图 15', asymptotic: '图 13', rhombi: '图 14', 'cable-net': '索网', 'hanging-shell': '悬挂壳' },
   caseHint: {

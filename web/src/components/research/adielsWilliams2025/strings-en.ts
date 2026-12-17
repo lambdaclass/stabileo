@@ -36,7 +36,7 @@ export const en = {
   limitsTitle: 'Limits',
   limitsText: 'Agreement with the authors’ code is not experimental validation. Figure 14, the cable net and the hanging shell are our setups after the paper, checked for equilibrium and tension only. The bridge of Figure 16 and the tension coefficients that vary with position in Figures 1 and 2 are not reproduced. The 3D view is a projection of the net into Stabileo’s viewer.',
   creditsTitle: 'Credits',
-  creditsText: 'Method and code: Emil Adiels and Chris J. K. Williams. Chris Williams sent us the QuadrilateralMinimalSurface sketch in November 2026 with permission to use it; it is not redistributed here. The paper is open access under CC BY 4.0.',
+  creditsText: 'Method: Emil Adiels and Chris J. K. Williams. Chris Williams sent us the QuadrilateralMinimalSurface sketch in November 2026 with permission to use it; it is not redistributed here. The paper is open access under CC BY 4.0.',
   caseLabel: 'Case',
   cases: { principal: 'Sketch · Fig. 15', asymptotic: 'Fig. 13', rhombi: 'Fig. 14', 'cable-net': 'Cable net', 'hanging-shell': 'Hanging shell' },
   caseHint: {

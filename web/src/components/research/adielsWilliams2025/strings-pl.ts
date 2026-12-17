@@ -37,7 +37,7 @@ export const pl: Strings = {
   limitsTitle: 'Ograniczenia',
   limitsText: 'Zgodność z kodem autorów nie jest walidacją doświadczalną. Rysunek 14, siatka cięgnowa i wisząca powłoka to nasze własne układy na podstawie artykułu, sprawdzone tylko pod kątem równowagi i rozciągania. Most z rysunku 16 i zależne od położenia współczynniki naciągu z rysunków 1 i 2 nie zostały odtworzone. Widok 3D to rzut siatki w przeglądarce Stabileo.',
   creditsTitle: 'Podziękowania',
-  creditsText: 'Metoda i kod: Emil Adiels i Chris J. K. Williams. Chris Williams przesłał nam szkic QuadrilateralMinimalSurface w listopadzie 2026 r. wraz ze zgodą na jego użycie; nie jest on tu rozpowszechniany. Artykuł jest w otwartym dostępie na licencji CC BY 4.0.',
+  creditsText: 'Metoda: Emil Adiels i Chris J. K. Williams. Chris Williams przesłał nam szkic QuadrilateralMinimalSurface w listopadzie 2026 r. wraz ze zgodą na jego użycie; nie jest on tu rozpowszechniany. Artykuł jest w otwartym dostępie na licencji CC BY 4.0.',
   caseLabel: 'Przypadek',
   cases: { principal: 'Szkic · rys. 15', asymptotic: 'Rys. 13', rhombi: 'Rys. 14', 'cable-net': 'Siatka cięgnowa', 'hanging-shell': 'Wisząca powłoka' },
   caseHint: {

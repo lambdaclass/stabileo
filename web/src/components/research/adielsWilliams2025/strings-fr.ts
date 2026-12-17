@@ -37,7 +37,7 @@ export const fr: Strings = {
   limitsTitle: 'Limites',
   limitsText: 'L’accord avec le code des auteurs n’est pas une validation expérimentale. La figure 14, le réseau de câbles et la coque suspendue sont nos propres montages d’après l’article, contrôlés uniquement en équilibre et en traction. Le pont de la figure 16 et les coefficients de tension variant avec la position des figures 1 et 2 ne sont pas reproduits. La vue 3D est une projection du réseau dans le viewer de Stabileo.',
   creditsTitle: 'Crédits',
-  creditsText: 'Méthode et code : Emil Adiels et Chris J. K. Williams. Chris Williams nous a envoyé le sketch QuadrilateralMinimalSurface en novembre 2026 avec l’autorisation de l’utiliser ; il n’est pas redistribué ici. L’article est en libre accès sous licence CC BY 4.0.',
+  creditsText: 'Méthode : Emil Adiels et Chris J. K. Williams. Chris Williams nous a envoyé le sketch QuadrilateralMinimalSurface en novembre 2026 avec l’autorisation de l’utiliser ; il n’est pas redistribué ici. L’article est en libre accès sous licence CC BY 4.0.',
   caseLabel: 'Cas',
   cases: { principal: 'Sketch · fig. 15', asymptotic: 'Fig. 13', rhombi: 'Fig. 14', 'cable-net': 'Réseau de câbles', 'hanging-shell': 'Coque suspendue' },
   caseHint: {

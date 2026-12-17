@@ -37,7 +37,7 @@ export const vi: Strings = {
   limitsTitle: 'Giới hạn',
   limitsText: 'Sự trùng khớp với mã của tác giả không phải là kiểm chứng thực nghiệm. Hình 14, lưới cáp và vỏ treo là các thiết lập của riêng chúng tôi dựa trên bài báo, chỉ kiểm tra cân bằng và trạng thái kéo. Cây cầu ở Hình 16 và các hệ số căng thay đổi theo vị trí ở Hình 1 và 2 chưa được tái hiện. Hình 3D là phép chiếu của lưới trong trình xem của Stabileo.',
   creditsTitle: 'Ghi công',
-  creditsText: 'Phương pháp và mã: Emil Adiels và Chris J. K. Williams. Chris Williams đã gửi cho chúng tôi sketch QuadrilateralMinimalSurface vào tháng 11 năm 2026 kèm sự cho phép sử dụng; sketch không được phân phối lại ở đây. Bài báo truy cập mở theo giấy phép CC BY 4.0.',
+  creditsText: 'Phương pháp: Emil Adiels và Chris J. K. Williams. Chris Williams đã gửi cho chúng tôi sketch QuadrilateralMinimalSurface vào tháng 11 năm 2026 kèm sự cho phép sử dụng; sketch không được phân phối lại ở đây. Bài báo truy cập mở theo giấy phép CC BY 4.0.',
   caseLabel: 'Trường hợp',
   cases: { principal: 'Sketch · Hình 15', asymptotic: 'Hình 13', rhombi: 'Hình 14', 'cable-net': 'Lưới cáp', 'hanging-shell': 'Vỏ treo' },
   caseHint: {
