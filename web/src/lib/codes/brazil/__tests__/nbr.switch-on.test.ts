@@ -187,6 +187,9 @@ describe('the NBR family plans a frame', () => {
   it('asks for ag before it plans, and refuses class F', () => {
     expect(seismic({}).blockedKeys.map((m) => m.key)).toContain('loads.nbr.seismic.blocked.ag');
     expect(seismic({ ag: 0.1, site: 'F' }).blockedKeys.map((m) => m.key)).toContain('loads.nbr.seismic.blocked.siteF');
+    const zero = seismic({ ag: 0.02, site: 'F' });
+    expect(zero.blockedKeys).toEqual([]);
+    expect(zero.unsupportedKeys.map((m) => m.key)).toContain('loads.nbr.seismic.note.zoneZero');
   });
 
   it('wind: one case a sense, and the force of each storey is (Ce windward − Ce leeward) q(z) b Δz', () => {
@@ -196,5 +199,24 @@ describe('the NBR family plans a frame', () => {
     expect(p.cases.filter((c) => c.type === 'W')).toHaveLength(2);
     expect(p.derivation.some((m) => m.key === 'loads.nbr.wind.derivation.axis')).toBe(true);
     expect(p.factors.windQh?.value).toBeGreaterThan(0);
+  });
+
+  const windOn = { enabled: true, basicSpeed: 40, exposure: 'B', enclosure: 'enclosed', siteAltitudeM: 0, kzt: 1, kztSurveyed: false, roofSlopeDeg: 0, rigid: true, directions: { x: true, y: true } } as LoadPlanInput['wind'];
+  it('wind with no direction ticked is refused, not planned empty', () => {
+    const p = buildLoadPlan(planInput('brazil', { wind: windOn, codeInputs: { 'nbr6123-wind': { v0: 40, directions: { x: false, y: false } } } }));
+    expect(p.blockedKeys.map((m) => m.key)).toContain('loads.tr.noDirection');
+  });
+
+  it('reports the larger q at the top of the two axes, and takes the tributary width on a planar frame', () => {
+    const both = buildLoadPlan(planInput('brazil', { wind: windOn, codeInputs: { 'nbr6123-wind': { v0: 40, category: 'IV' } } }));
+    const x = buildLoadPlan(planInput('brazil', { wind: windOn, codeInputs: { 'nbr6123-wind': { v0: 40, category: 'IV', directions: { x: true, y: false } } } }));
+    const y = buildLoadPlan(planInput('brazil', { wind: windOn, codeInputs: { 'nbr6123-wind': { v0: 40, category: 'IV', directions: { x: false, y: true } } } }));
+    expect(both.factors.windQh!.value).toBeCloseTo(Math.max(x.factors.windQh!.value, y.factors.windQh!.value), 9);
+    const plane = planInput('brazil').model;
+    for (const id of [...plane.nodes.keys()]) if (plane.nodes.get(id)!.y !== 0) plane.nodes.delete(id);
+    for (const [id, e] of [...plane.elements]) if (!plane.nodes.has(e.nodeI) || !plane.nodes.has(e.nodeJ)) plane.elements.delete(id);
+    const p = buildLoadPlan(planInput('brazil', { model: plane, wind: windOn, codeInputs: { 'nbr6123-wind': { v0: 40, directions: { x: true, y: false } } } }));
+    const i = p.cases.findIndex((c) => c.type === 'W');
+    expect(p.nodal.filter((n) => n.caseIndex === i).reduce((s, n) => s + n.fx, 0)).toBeGreaterThan(0);
   });
 });

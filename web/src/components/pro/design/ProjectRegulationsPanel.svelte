@@ -30,7 +30,7 @@
   import { sheetCode } from '../../../lib/store/rc-sheets.svelte';
   import { changeSheetCode } from '../../../lib/store/rc-sheets-view.svelte';
   import { steelSheetCode, steelSheets } from '../../../lib/store/steel-sheets.svelte';
-  import { concreteSheetOf, steelSheetOf } from '../../../lib/store/design-code-choice';
+  import { concreteSheetOf, sheetsFollowing, steelSheetOf } from '../../../lib/store/design-code-choice';
 
   /** The codes of a topic listed but not offered: no official text supplied, or not implemented in this build. */
   const notYet = (role: RegulationRole): RoleOption[] => {
@@ -79,9 +79,8 @@
       return;
     }
     pendingRole = null;
-    const concrete = role === 'concrete' ? concreteSheetOf(adapterId) : undefined;
+    const { concrete, steel } = sheetsFollowing(role, adapterId, reinforcementSheets());
     if (concrete && concrete !== sheetCode()) void changeSheetCode(concrete);
-    const steel = role === 'steel' ? steelSheetOf(adapterId) : undefined;
     if (steel && steel !== steelSheetCode()) void steelSheets.setCode(steel);
   }
 

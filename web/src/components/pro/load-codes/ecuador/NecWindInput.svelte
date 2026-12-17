@@ -17,6 +17,7 @@
   const dirs = $derived(v.directions ?? { x: true, y: true });
   const exposure = $derived(v.exposure ?? WIND_DEFAULTS.exposure);
   const speed = $derived(Math.max(v.speed ?? WIND_DEFAULTS.speed, MIN_SPEED));
+  const refused = $derived(v.speed !== undefined && !(v.speed > 0));
   const EXPOSURES: WindExposure[] = ['A', 'B', 'C'];
   const heights = [5, 10, 20, 40, 80, 150] as const;
   const cf = $derived(WIND_DEFAULTS.windward + (v.leeward ?? WIND_DEFAULTS.leeward));
@@ -38,11 +39,12 @@
     <label class="al-field"><span class="al-label">{t('loads.nec.wind.leeward')}</span>
       <input type="number" min="0" step="0.05" value={v.leeward ?? ''} placeholder={String(WIND_DEFAULTS.leeward)} oninput={(e) => set({ leeward: num(e) })} data-testid="nec-wind-leeward" /></label>
   </div>
-  {#if v.speed !== undefined && v.speed < MIN_SPEED}<p class="pk-warn" data-testid="nec-wind-min">{tp('loads.nec.wind.minSpeed', { min: MIN_SPEED })}</p>{/if}
-  <table class="nec-bands" data-testid="nec-wind-bands">
+  {#if refused}<p class="pk-warn" data-testid="nec-wind-refused">{t('loads.nec.wind.blocked.speed')}</p>
+  {:else if v.speed !== undefined && v.speed < MIN_SPEED}<p class="pk-warn" data-testid="nec-wind-min">{tp('loads.nec.wind.minSpeed', { min: MIN_SPEED })}</p>{/if}
+  {#if !refused}<table class="nec-bands" data-testid="nec-wind-bands">
     <thead><tr><th>z [m]</th><th>σ</th><th>q [kN/m²]</th></tr></thead>
     <tbody>{#each heights as z (z)}<tr><td>{z}</td><td>{sigma(exposure, z).toFixed(2)}</td><td>{pressureKNm2(speed, exposure, z, v.density ?? WIND_DEFAULTS.density, v.ce ?? WIND_DEFAULTS.ce).toFixed(3)}</td></tr>{/each}</tbody>
-  </table>
+  </table>{/if}
   <p class="pk-hint" data-testid="nec-wind-cf">{tp('loads.nec.wind.cfSummary', { windward: WIND_DEFAULTS.windward, cf: cf.toFixed(2) })}</p>
   <div class="pk-row">
     <span class="pk-label">{t('loads.tr.directions')}</span>

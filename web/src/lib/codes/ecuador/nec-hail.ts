@@ -23,7 +23,7 @@ export function hailLoad(slopePercent: number, depthM: number): number {
 export function planNecHail(input: LoadPlanInput, sink: PlanSink, layout?: GravityLayout): boolean {
   if (!input.snow?.enabled) return false;
   const hi = codeInput<NecHailInput>(input, EC_ADAPTER.snow);
-  if (!(hi.altitudeM! >= 0)) { sink.blockedKeys.push(msg('loads.nec.hail.blocked.altitude')); return false; }
+  if (!Number.isFinite(hi.altitudeM)) { sink.blockedKeys.push(msg('loads.nec.hail.blocked.altitude')); return false; }
   const refs = [NEC_CG('3.2.5', 'cargas de granizo')];
   if (hi.altitudeM! <= HAIL_ALTITUDE_M) {
     sink.refs.push(...refs);
@@ -38,12 +38,13 @@ export function planNecHail(input: LoadPlanInput, sink: PlanSink, layout?: Gravi
   sink.refs.push(...refs);
   sink.derivation.push(msg('loads.nec.hail.derivation.site', { altitude: round(hi.altitudeM!, 0), limit: HAIL_ALTITUDE_M, depth: round(depth, 3), gamma: HAIL_WEIGHT_KNM3 }));
   const slopes = snowSlopes(input.model, layout);
-  const seen = new Map<number, number>();
+  const seen = new Map<string, { percent: number; min: number; s: number }>();
   const pressure = (id: number, panel?: number) => {
     const deg = slopes.of(id, panel);
     const percent = Math.tan((deg * Math.PI) / 180) * 100;
     const s = hailLoad(percent, depth);
-    seen.set(round(percent, 1), s);
+    const min = hailMinimum(percent);
+    seen.set(`${round(percent, 1)}|${min}|${s}`, { percent: round(percent, 1), min, s });
     return s;
   };
   const index = sink.cases.length;
@@ -74,9 +75,9 @@ export function planNecHail(input: LoadPlanInput, sink: PlanSink, layout?: Gravi
       if (p > 0) sink.distributed.push({ elementId: id, caseType: 'S', caseIndex: index, q: -p * input.tributaryWidth, frame: 'projected' });
     }
   }
-  for (const [percent, s] of [...seen].sort((a, b) => a[0] - b[0])) sink.derivation.push(msg('loads.nec.hail.derivation.slope', { percent, min: hailMinimum(percent), s: round(s, 3) }));
+  for (const { percent, min, s } of [...seen.values()].sort((a, b) => a.percent - b.percent || b.min - a.min)) sink.derivation.push(msg('loads.nec.hail.derivation.slope', { percent, min, s: round(s, 3) }));
   if (sink.distributed.length + sink.nodal.length === before) { sink.derivation.push(msg('loads.nec.hail.derivation.none')); return false; }
-  const values = new Set(seen.values());
+  const values = new Set([...seen.values()].map((v) => v.s));
   const uniform = values.size === 1 ? values.values().next().value : undefined;
   sink.cases.push({ existingId: null, type: 'S', nameKey: uniform === undefined ? 'loads.nec.hail.caseVariable' : 'loads.nec.hail.case',
     ...(uniform === undefined ? {} : { nameParams: { s: round(uniform, 3) } }) });
