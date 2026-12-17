@@ -3,7 +3,7 @@
  * per span on rails at 8 m, Buenos Aires, V = 45 m/s, exposure C, enclosed, zone 0, roof dead load
  * 0.25 kN/m² and live load 0.96 kN/m²), at clear heights of 10 and 11 m. It reconstructs, from what
  * a screen recording shows, a shed the AI built; the recording's own model was not kept, so its
- * numbers are not chased. Run on demand: npx vitest run --project eval bench-video-shed.
+ * numbers are not chased. Run on demand: npx vitest run --config vitest.measure.config.ts.
  *
  * It reports the model's size, the solve's time, the equilibrium of every case and combination
  * (loads applied, self-weight included, against the reactions, forces and moments about the
