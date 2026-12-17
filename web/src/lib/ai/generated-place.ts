@@ -18,6 +18,7 @@ import { loadCodeFor } from '../codes/families';
 import type { CombinationCode } from '../codes/families/load-codes';
 import { DEFAULT_WIND_DYNAMICS } from '../engine/loads/wind-dynamics';
 import { tp } from '../i18n';
+import { AiActionError } from './capabilities/limits';
 import { showGravityCases } from '../store/gravity-cases-view';
 import { uiStore } from '../store/ui.svelte';
 
@@ -136,10 +137,16 @@ function recordSite(site: Site, roofSlopeDeg: number): void {
  * A shed's loads as the load generator writes them: roof dead and live loads on the purlins, and with
  * a site the wind and the earthquake, with the basis code's combinations (`shed-loads.ts`).
  */
-function craneLoadsOf(p: ShedParams): CraneInput | null {
+/**
+ * The crane's loads with the estimated values filled in, checked once filled: the least wheel load
+ * the manufacturer gives cannot exceed the largest, given or estimated.
+ */
+export function craneLoadsOf(p: ShedParams): CraneInput | null {
   const c = p.crane;
   if (!c?.capacityT) return null;
-  return { capacityT: c.capacityT, wheelLoadKn: c.wheelLoadKn || estimatedWheelLoadKn(c.capacityT), ...(c.leastWheelLoadKn !== undefined ? { leastWheelLoadKn: c.leastWheelLoadKn } : {}), ...(c.trolleyT ? { trolleyT: c.trolleyT } : {}), ...(c.wheelBaseM ? { wheelBaseM: c.wheelBaseM } : {}), ...(c.operation ? { operation: c.operation } : {}) };
+  const wheelLoadKn = c.wheelLoadKn || estimatedWheelLoadKn(c.capacityT);
+  if (c.leastWheelLoadKn !== undefined && c.leastWheelLoadKn > wheelLoadKn) throw new AiActionError(tp('ai.crane.leastAboveLargest', { least: c.leastWheelLoadKn, largest: wheelLoadKn }));
+  return { capacityT: c.capacityT, wheelLoadKn, ...(c.leastWheelLoadKn !== undefined ? { leastWheelLoadKn: c.leastWheelLoadKn } : {}), ...(c.trolleyT ? { trolleyT: c.trolleyT } : {}), ...(c.wheelBaseM ? { wheelBaseM: c.wheelBaseM } : {}), ...(c.operation ? { operation: c.operation } : {}) };
 }
 
 function placeShedLoads(spec: GeneratedSpec, topology: Topology): void {
@@ -152,7 +159,7 @@ function placeShedLoads(spec: GeneratedSpec, topology: Topology): void {
   const plan = shedLoadPlan({
     model: model as never, roleOf, clearHeight,
     dead: spec.deadLoad ?? 0, live: spec.liveLoad ?? 0, ...(spec.site ? { site: spec.site } : {}), basis: basisCode(),
-    ...(craneLoadsOf(spec.params as ShedParams) ? { crane: craneLoadsOf(spec.params as ShedParams)! } : {}),
+    ...(craneLoadsOf(spec.params as ShedParams) ? { crane: craneLoadsOf(spec.params as ShedParams)!, ...((spec.params as ShedParams).crane?.inSpans ? { craneSpans: (spec.params as ShedParams).crane!.inSpans } : {}) } : {}),
   });
   const refused = applyLoadPlan(plan, { clearExisting: true, bothSenses: true, nameOf: (k, p) => tp(k, p) });
   if (refused) throw new Error(`shed loads refused: ${refused.key}`);

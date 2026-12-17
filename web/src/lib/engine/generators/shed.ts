@@ -184,6 +184,8 @@ export interface ShedCrane {
   /** End-truck wheel base, m. */
   wheelBaseM?: number;
   operation?: 'cab' | 'pendant';
+  /** The spans (1-based) that have a crane each; every span when absent. */
+  inSpans?: number[];
 }
 
 /** Rail and its seating over the runway beam's top flange, m. */

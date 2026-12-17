@@ -43,6 +43,8 @@ export interface ShedLoadInput {
   basis: CombinationCode;
   /** The overhead crane, when the shed has one and its wheel load is known. */
   crane?: CraneInput;
+  /** The spans (1-based) with a crane each; all spans when absent. */
+  craneSpans?: readonly number[];
 }
 
 /** Tabla 5.1 rows a light steel shed stands on: frames across, concentric braces along. */
@@ -409,10 +411,13 @@ export function shedLoadPlan(input: ShedLoadInput): LoadPlan {
     // A wheel load given with the beam's start: `a`/`b` run from node I, which is the low-y end here.
     const fromI = (r: Runway) => m.elements.get(r.elementId)!.nodeI === r.nodeAtY0;
     if (station !== undefined) {
-      const plan = cranePatterns(input.crane, runways, station);
+      const plan = cranePatterns(input.crane, runways, station, input.craneSpans);
+      const cranes = new Set(plan.patterns.flatMap((p) => p.trolleys.map((t) => t.span))).size;
       for (const p of plan.patterns) {
-        const nameKey = p.key === 'runway' ? (p.heavy === 'high' ? 'autoLoad.craneRunwayHighCase' : 'autoLoad.craneRunwayCase') : p.heavy === 'high' ? 'autoLoad.craneColumnHighCase' : 'autoLoad.craneColumnCase';
-        addCase({ type: 'L', nameKey, nameParams: { sense: p.sense > 0 ? '+X' : '−X', along: p.sense > 0 ? '+Y' : '−Y' }, alternatives: 'crane' }, {
+        const config = p.trolleys.map((t) => `${t.span} → ${t.heavy === 'low' ? 'x−' : 'x+'}`).join(', ');
+        const alone = cranes > 1 && p.trolleys.length === 1;
+        const nameKey = p.key === 'runway' ? 'autoLoad.craneRunwaySet' : alone ? 'autoLoad.craneColumnAlone' : 'autoLoad.craneColumnSet';
+        addCase({ type: 'L', nameKey, nameParams: { config, sense: p.sense > 0 ? '+X' : '−X', along: p.along > 0 ? '+Y' : '−Y' }, alternatives: 'crane' }, {
           distributed: p.distributed.map((d) => {
             const r = runways.find((x) => x.elementId === d.elementId)!;
             if (fromI(r) || d.a === undefined || d.b === undefined) return d;
@@ -427,6 +432,7 @@ export function shedLoadPlan(input: ShedLoadInput): LoadPlan {
         const least = leastWheelLoadKn(input.crane);
         assumptions.push(
           msg('ai.crane.loads', { station: round(station, 2) }),
+          msg('ai.crane.cranes', { spans: [...new Set(plan.patterns.flatMap((p) => p.trolleys.map((t) => t.span)))].sort((a, b) => a - b).join(', ') }),
           msg(input.crane.leastWheelLoadKn !== undefined ? 'ai.crane.leastWheelGiven' : 'ai.crane.leastWheel', { least: round(least, 1) }),
           msg('ai.crane.scope'),
         );

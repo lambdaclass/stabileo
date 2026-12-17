@@ -12,6 +12,7 @@
  * Pure: no store. The tool's answer is parsed into a `GeneratedSpec`, and `buildGenerated` makes
  * the model the store then takes in one step.
  */
+import { estimatedWheelLoadKn } from '../crane-loads';
 import { AiActionError } from './limits';
 import { parseSite, SITE_SCHEMA, type Site } from '../site';
 import { footbridgeSections } from './footbridge-sections';
@@ -199,14 +200,34 @@ function leastOf(c: Record<string, unknown>): number {
   const least = num(c.least_wheel_load_kn, 'crane.least_wheel_load_kn');
   if (least < 0) fail('crane.least_wheel_load_kn must not be negative');
   if (c.wheel_load_kn !== undefined && least > num(c.wheel_load_kn, 'crane.wheel_load_kn')) fail('crane.least_wheel_load_kn must not exceed crane.wheel_load_kn');
+  // With no largest wheel load given, the app estimates it from the capacity: the least cannot exceed that either.
+  if (c.wheel_load_kn === undefined && c.capacity_t !== undefined && least > estimatedWheelLoadKn(num(c.capacity_t, 'crane.capacity_t'))) {
+    fail(`crane.least_wheel_load_kn must not exceed the largest wheel load estimated from the capacity, ${estimatedWheelLoadKn(num(c.capacity_t, 'crane.capacity_t'))} kN; give wheel_load_kn`);
+  }
   return least;
 }
 
-function craneOf(raw: unknown): ShedParams['crane'] {
+/** A crane figure that must be a positive number when given (zero or negative is refused, not ignored). */
+function positive(c: Record<string, unknown>, key: string): number | undefined {
+  if (c[key] === undefined || c[key] === null) return undefined;
+  const v = num(c[key], `crane.${key}`);
+  if (!(v > 0)) fail(`crane.${key} must be greater than zero`);
+  return v;
+}
+
+function craneOf(raw: unknown, spans = 1): ShedParams['crane'] {
   if (raw === undefined || raw === null || raw === false) return null;
   const c = obj(raw);
   const operation = c.operation === undefined ? undefined : oneOf(c.operation, ['cab', 'pendant'] as const, 'crane.operation', 'cab');
+  for (const key of ['capacity_t', 'wheel_load_kn', 'wheel_base_m', 'bracket_m'] as const) positive(c, key);
+  if (c.trolley_t !== undefined && c.trolley_t !== null && !(num(c.trolley_t, 'crane.trolley_t') >= 0)) fail('crane.trolley_t must not be negative');
+  let inSpans: number[] | undefined;
+  if (c.in_spans !== undefined && c.in_spans !== null) {
+    if (!Array.isArray(c.in_spans) || !c.in_spans.length || !c.in_spans.every((n) => Number.isInteger(n) && n >= 1 && n <= spans)) fail(`crane.in_spans must list spans from 1 to ${spans}`);
+    inSpans = [...new Set(c.in_spans as number[])].sort((a, b) => a - b);
+  }
   return {
+    ...(inSpans ? { inSpans } : {}),
     railHeightM: num(c.rail_height_m, 'crane.rail_height_m'),
     ...(c.bracket_m !== undefined ? { bracketM: num(c.bracket_m, 'crane.bracket_m') } : {}),
     ...(c.capacity_t !== undefined ? { capacityT: num(c.capacity_t, 'crane.capacity_t') } : {}),
@@ -246,7 +267,7 @@ export function parseShed(input: unknown, opts: ParseOptions = {}): { spec: Gene
     trussBracing: bool(bracing.between_trusses, true),
     bracingBays: oneOf(bracing.bays, ['end', 'all'] as const, 'bracing.bays', 'end'),
     fixedBase: bool(o.fixed_base, true),
-    crane: craneOf(o.crane),
+    crane: craneOf(o.crane, int(o.spans, 'spans', 1)),
   };
   if (params.frames > MAX_SHED_FRAMES) fail(`frames must be at most ${MAX_SHED_FRAMES}`);
   problems(validateShedParams(params) as never);
@@ -585,6 +606,7 @@ export function parametricToolDefinitions(space: boolean, interpretation: Record
             bracket_m: { type: 'number', description: 'Solid columns: column axis to runway axis, m. Default 0.5' },
             capacity_t: { type: 'number', description: 'Rated capacity, t' },
             wheel_load_kn: { type: 'number', description: 'Largest static wheel load, kN, from the manufacturer\'s data sheet. Ask for it with the capacity; when the person does not have it, leave it out and do not make one up: the app estimates it from the capacity and asks to confirm it' },
+            in_spans: { type: 'array', items: { type: 'integer' }, description: 'Which spans (1-based, from the lower x) have a crane each, when not every span has one. Default: one crane in every span, each moving on its own' },
             least_wheel_load_kn: { type: 'number', description: 'Least static wheel load, kN, on the rail away from the trolley, from the manufacturer\'s data sheet. Leave it out when not given: the app estimates it and says so' },
             trolley_t: { type: 'number', description: 'Trolley and hoist, t, from the data sheet' },
             wheel_base_m: { type: 'number', description: 'End-truck wheel base, m. Default 3' },

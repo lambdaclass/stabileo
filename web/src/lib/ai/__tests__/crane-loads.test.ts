@@ -62,42 +62,76 @@ describe('an overhead crane\'s wheels', () => {
   it('carry the trolley at one rail: that rail\'s wheels the largest loads with impact, the other\'s the least, in either order', () => {
     const rs = runways([0, 12], 5, 4);
     const ps = cranePatterns(CRANE, rs, 5).patterns;
-    expect(ps).toHaveLength(8);
+    // One span: over a column, trolley at either rail × four combinations of senses; for the runway, each rail heavy × two senses.
+    expect(ps.filter((p) => p.key === 'column')).toHaveLength(8);
+    expect(ps.filter((p) => p.key === 'runway')).toHaveLength(4);
     for (const p of ps) {
       const w = wheels(p, rs);
+      const heavy = p.trolleys[0]!.heavy;
       const low = sum(w.filter((x) => x.r.x === 0).map((x) => x.fz)), high = sum(w.filter((x) => x.r.x === 12).map((x) => x.fz));
-      expect(p.heavy === 'low' ? low : high).toBeCloseTo(-2 * HEAVY, 6);
-      expect(p.heavy === 'low' ? high : low).toBeCloseTo(-2 * LIGHT, 6);
+      expect(heavy === 'low' ? low : high).toBeCloseTo(-2 * HEAVY, 6);
+      expect(heavy === 'low' ? high : low).toBeCloseTo(-2 * LIGHT, 6);
     }
-    expect(new Set(ps.map((p) => `${p.key} ${p.heavy} ${p.sense}`)).size).toBe(8);
   });
 
-  it('push sideways 20 % of the lifted load and trolley and along the runway 10 % of the largest wheel loads, both in either sense', () => {
+  it('push sideways 20 % of the lifted load and trolley and brake along the runway 10 % of the largest wheels, in independent senses', () => {
     const rs = runways([0, 12], 5, 4);
-    for (const p of cranePatterns(CRANE, rs, 5).patterns) {
+    const ps = cranePatterns(CRANE, rs, 5).patterns;
+    for (const heavy of ['low', 'high'] as const) {
+      const signs = ps.filter((p) => p.key === 'column' && p.trolleys[0]!.heavy === heavy).map((p) => `${p.sense}${p.along}`).sort();
+      expect(signs).toEqual(['-1-1', '-11', '1-1', '11']);
+    }
+    for (const p of ps) {
       const w = wheels(p, rs);
       expect(sum(w.map((x) => x.fx))).toBeCloseTo(p.sense * 0.2 * 12 * 9.81, 6);
-      expect(sum(w.map((x) => x.fy))).toBeCloseTo(p.sense * 4 * 0.1 * 80, 6);
+      expect(sum(w.map((x) => x.fy))).toBeCloseTo(p.along * 4 * 0.1 * 80, 6);
       for (const wy of p.wheelsY) for (const x of [0, 12]) {
         const at = w.filter((e) => e.r.x === x && Math.abs(e.y - wy) <= WHEEL_PATCH);
         expect(sum(at.map((e) => e.fx))).toBeCloseTo((p.sense * 0.2 * 12 * 9.81) / 4, 6);
-        expect(sum(at.map((e) => e.fy))).toBeCloseTo(p.sense * 0.1 * 80, 6);
+        expect(sum(at.map((e) => e.fy))).toBeCloseTo(p.along * 0.1 * 80, 6);
       }
-      // The vertical loads' centroid is the wheels': the moment about the frame is the crane's.
+      // The vertical loads' centroid is the wheels'; the moment about the vertical axis is the forces' where the wheels are.
       const zy = sum(w.map((x) => x.fz * x.y)) / sum(w.map((x) => x.fz));
       expect(zy).toBeCloseTo((p.wheelsY[0] + p.wheelsY[1]) / 2, 9);
+      const mz = sum(w.map((x) => x.r.x * x.fy - x.y * x.fx));
+      const expected = 12 * p.along * 2 * 0.1 * 80 - ((p.wheelsY[0] + p.wheelsY[1]) / 2) * p.sense * 0.2 * 12 * 9.81;
+      expect(mz).toBeCloseTo(expected, 6);
+      const mxz = sum(w.map((x) => x.r.x * x.fz));
+      const heavyX = p.trolleys[0]!.heavy === 'low' ? 0 : 12, lightX = 12 - heavyX;
+      expect(mxz).toBeCloseTo(-(heavyX * 2 * HEAVY + lightX * 2 * LIGHT), 6);
     }
   });
 
-  it('on two spans gives each span its own crane, the trolley at the same side of each', () => {
+  it('on two spans gives each span its own crane, with every combination of trolley sides and each crane alone', () => {
     const rs = runways([0.5, 29.5, 30.5, 59.5], 5, 4);
     const ps = cranePatterns(CRANE, rs, 5).patterns;
-    for (const p of ps) {
-      const w = wheels(p, rs);
-      expect(sum(w.map((x) => x.fz))).toBeCloseTo(-2 * (2 * HEAVY + 2 * LIGHT), 6);
-      const heavyLines = new Set(w.filter((x) => Math.abs(x.fz + HEAVY) < 1e-6).map((x) => x.r.x));
-      expect([...heavyLines].sort((a, b) => a - b)).toEqual(p.heavy === 'low' ? [0.5, 30.5] : [29.5, 59.5]);
-    }
+    const column = ps.filter((p) => p.key === 'column');
+    // Four sets of both cranes and two sides of each crane alone, each in four combinations of senses.
+    expect(column).toHaveLength((4 + 4) * 4);
+    const rails = (p: CranePattern) => { const w = wheels(p, rs); return (xs: number[]) => sum(w.filter((x) => xs.includes(x.r.x)).map((x) => -x.fz)); };
+    const set = (p: CranePattern) => p.trolleys.map((t) => `${t.span}${t.heavy}`).join(' ');
+    const center = column.find((p) => set(p) === '1high 2low')!;
+    const ends = column.find((p) => set(p) === '1low 2high')!;
+    // Both trolleys towards the central column: its two rails take the largest wheels of both cranes.
+    expect(rails(center)([29.5, 30.5])).toBeCloseTo(4 * HEAVY, 6);
+    expect(rails(center)([0.5, 59.5])).toBeCloseTo(4 * LIGHT, 6);
+    expect(rails(ends)([29.5, 30.5])).toBeCloseTo(4 * LIGHT, 6);
+    const alone = column.filter((p) => p.trolleys.length === 1);
+    expect(alone).toHaveLength(16);
+    for (const p of alone) expect(rails(p)(p.trolleys[0]!.span === 1 ? [30.5, 59.5] : [0.5, 29.5])).toBe(0);
+    for (const p of column.filter((x) => x.trolleys.length === 2)) expect(sum(wheels(p, rs).map((x) => x.fz))).toBeCloseTo(-2 * (2 * HEAVY + 2 * LIGHT), 6);
+    const runway = ps.filter((p) => p.key === 'runway');
+    expect(runway).toHaveLength(4);
+    expect(new Set(runway.map(set))).toEqual(new Set(['1low 2low', '1high 2high']));
+  });
+
+  it('loads only the spans said to have a crane, and refuses spans the shed does not have or lines that do not pair', () => {
+    const rs = runways([0.5, 29.5, 30.5, 59.5], 5, 4);
+    const ps = cranePatterns(CRANE, rs, 5, [2]).patterns;
+    expect(ps.length).toBe(8 + 4);
+    expect(ps.every((p) => p.trolleys.every((t) => t.span === 2))).toBe(true);
+    expect(cranePatterns(CRANE, rs, 5, [3]).refusal?.key).toBe('ai.crane.refused.spans');
+    expect(cranePatterns(CRANE, runways([0, 12, 24], 5, 4), 5).refusal?.key).toBe('ai.crane.refused.lines');
   });
 
   it('take the manufacturer\'s least wheel load when given, and estimate it otherwise', () => {

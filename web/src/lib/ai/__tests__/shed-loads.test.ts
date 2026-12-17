@@ -329,10 +329,10 @@ describe('a shed drafted in Basic 3D', () => {
 describe('an overhead crane\'s loads', () => {
   const CRANE = { ...SHED, clear_height_m: 8, frames: 4, crane: { rail_height_m: 6.5, capacity_t: 10, wheel_load_kn: 80, trolley_t: 2, operation: 'cab' } };
 
-  it('are eight physical positions taken one at a time: the trolley at either rail, over a column or for the runway, lateral and longitudinal in either sense', () => {
+  it('are twelve positions of one crane taken one at a time: over a column with the trolley at either rail and the four combinations of senses, and for the runway with each rail heavy', () => {
     place(CRANE);
     const crane = casesOf('L');
-    expect(crane).toHaveLength(8);
+    expect(crane).toHaveLength(12);
     expect(crane.every((c) => c.alternatives === 'crane')).toBe(true);
     const heavy = 80 * 1.25, light = 80 - ((10 + 2) * 9.81) / 2;
     for (const c of crane) {
@@ -341,20 +341,20 @@ describe('an overhead crane\'s loads', () => {
       expect(r.z).toBeCloseTo(-2 * heavy - 2 * light, 3);
       expect(Math.abs(r.x)).toBeCloseTo(0.2 * (10 + 2) * 9.81, 3);
       expect(Math.abs(r.y)).toBeCloseTo(4 * 0.1 * 80, 3);
-      expect(Math.sign(r.x)).toBe(Math.sign(r.y));
     }
-    expect(crane.map((c) => Math.sign(resultant(c.id).y)).sort()).toEqual([-1, -1, -1, -1, 1, 1, 1, 1]);
+    // Lateral and longitudinal in independent senses: all four combinations appear.
+    expect(new Set(crane.map((c) => { const r = resultant(c.id); return `${Math.sign(r.x)}${Math.sign(r.y)}`; }))).toEqual(new Set(['11', '1-1', '-11', '-1-1']));
     // Every force is at the wheels, on the runway beams: none left at a node.
     expect(modelStore.loads.some((l) => l.type === 'nodal3d' && crane.some((c) => (l.data as unknown as { caseId?: number }).caseId === c.id))).toBe(false);
     const names = crane.map((c) => c.name);
-    expect(new Set(names).size).toBe(8);
+    expect(new Set(names).size).toBe(12);
     // Never two crane positions in one combination: they are one bridge.
     const ids = new Set(crane.map((c) => c.id));
     const withCrane = modelStore.model.combinations.filter((k) => k.factors.some((f) => ids.has(f.caseId)));
     expect(withCrane.length).toBeGreaterThan(0);
     for (const k of withCrane) expect(k.factors.filter((f) => ids.has(f.caseId))).toHaveLength(1);
     const said = (modelStore.model.designData?.loadBasis as { assumptions?: Array<{ key: string }> } | undefined)?.assumptions?.map((a) => a.key) ?? [];
-    expect(said).toEqual(expect.arrayContaining(['ai.crane.loads', 'ai.crane.leastWheel', 'ai.crane.scope']));
+    expect(said).toEqual(expect.arrayContaining(['ai.crane.loads', 'ai.crane.cranes', 'ai.crane.leastWheel', 'ai.crane.scope']));
   });
 
   it('put each wheel where it stands along the runway, also on a beam drawn from its far end', () => {
@@ -421,7 +421,7 @@ describe('an overhead crane\'s loads', () => {
     const { spec } = parseShed({ ...CRANE, crane: { rail_height_m: 6.5, capacity_t: 10 } });
     const placed = placeGenerated(spec, '2026-12-08T10:00:00Z');
     const crane = casesOf('L');
-    expect(crane).toHaveLength(8);
+    expect(crane).toHaveLength(12);
     expect(resultant(crane[0]!.id).z).toBeCloseTo(-2 * 93 * 1.25 - 2 * (93 - (10 * 9.81) / 2), 3);
     expect(placed.assumptionKeys).toContain('generator.assume.craneWheelEstimated');
     expect(placed.assumptionKeys).not.toContain('generator.assume.craneLoadsMissing');
@@ -444,6 +444,35 @@ describe('an overhead crane\'s loads', () => {
     const items = (await seniorReview()).items;
     expect(items.some((i) => i.key === 'crane-estimated' || i.key === 'crane-unloaded')).toBe(false);
   }, 60_000);
+
+  it('refuses crane figures that cannot be: zero or negative, a least wheel above the largest given or estimated, spans the shed has not', () => {
+    const bad = (crane: Record<string, unknown>) => () => parseShed({ ...CRANE, crane: { ...CRANE.crane, ...crane } });
+    expect(bad({ wheel_base_m: 0 })).toThrow(/wheel_base_m/);
+    expect(bad({ capacity_t: -5 })).toThrow(/capacity_t/);
+    expect(bad({ wheel_load_kn: 0 })).toThrow(/wheel_load_kn/);
+    expect(bad({ trolley_t: -1 })).toThrow(/trolley_t/);
+    expect(bad({ least_wheel_load_kn: -2 })).toThrow(/least_wheel_load_kn/);
+    // With no largest wheel load, the app estimates 0.95 kN per kN lifted (93 kN for 10 t): a least of 120 is refused.
+    expect(() => parseShed({ ...CRANE, crane: { rail_height_m: 6.5, capacity_t: 10, least_wheel_load_kn: 120 } })).toThrow(/estimated/);
+    expect(() => parseShed({ ...CRANE, crane: { ...CRANE.crane, in_spans: [2] } })).toThrow(/in_spans/);
+  });
+
+  it('on two spans loads a crane in each, with both trolleys towards the central column among the positions, and the solver takes exactly what is drawn', { timeout: 180_000 }, async () => {
+    place({ ...CRANE, span_m: 12, spans: 2, frames: 3, crane: { ...CRANE.crane } });
+    const crane = casesOf('L');
+    expect(crane).toHaveLength((4 + 4) * 4 + 4);
+    expect(crane.some((c) => c.name.includes('1 → x+, 2 → x−'))).toBe(true);
+    const said = (modelStore.model.designData?.loadBasis as { assumptions?: Array<{ key: string; params?: Record<string, unknown> }> } | undefined)?.assumptions ?? [];
+    expect(said.find((a) => a.key === 'ai.crane.cranes')?.params).toMatchObject({ spans: '1, 2' });
+    expect(await runGlobalSolve()).toMatchObject({ ok: true });
+    for (const c of crane.slice(0, 6)) {
+      const r = resultant(c.id);
+      const reactions = resultsStore.perCase3D.get(c.id)!.reactions;
+      expect(reactions.reduce((t, x) => t + x.fz, 0)).toBeCloseTo(-r.z, 3);
+      expect(reactions.reduce((t, x) => t + x.fx, 0)).toBeCloseTo(-r.x, 3);
+      expect(reactions.reduce((t, x) => t + x.fy, 0)).toBeCloseTo(-r.y, 3);
+    }
+  });
 
   it('solves with the crane patterns in the combinations', async () => {
     place(CRANE);
