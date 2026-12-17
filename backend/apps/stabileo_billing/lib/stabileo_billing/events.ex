@@ -1,0 +1,181 @@
+defmodule StabileoBilling.Events do
+  @moduledoc """
+  Provider notifications. Each is verified over the raw body, stored once by its event id, and
+  applied in its own transaction. Storing comes first: once a notification is kept the provider is
+  answered 200 whether or not it could be applied yet, and Stabileo retries it itself
+  (`StabileoBilling.Workers.ProcessEvent`) until the entity it needs is known. Delivery order is not
+  trusted: an older snapshot never overwrites a newer one, and an adjustment before its transaction
+  waits for it.
+  """
+
+  import Ecto.Query
+
+  require Logger
+
+  alias StabileoBilling.{Fulfillment, Issues}
+  alias StabileoBilling.Paddle.Payload
+  alias StabileoBilling.Workers.ProcessEvent
+  alias StabileoRepo.{Listing, Repo}
+  alias StabileoRepo.Schemas.BillingEvent
+
+  @max_attempts 12
+
+  def max_attempts, do: @max_attempts
+
+  @doc "`{:ok, :processed | :ignored | :duplicate | :queued}`, or `{:error, :invalid_signature | :invalid_payload}`."
+  def receive_notification(provider_name, raw_body, headers) do
+    with {:ok, module} <- StabileoBilling.module_for(provider_name),
+         true <- module.configured?() || {:error, :not_configured},
+         {:ok, event} <- module.parse_event(raw_body, headers) do
+      event |> store(module) |> handle()
+    end
+  end
+
+  defp store(event, module) do
+    {:ok, row} =
+      %BillingEvent{}
+      |> BillingEvent.changeset(%{
+        provider: module.name(),
+        mode: module.mode(),
+        external_id: event.id,
+        event_type: event.type,
+        occurred_at: event.occurred_at,
+        payload: event.data
+      })
+      |> Repo.insert(
+        on_conflict: [inc: [deliveries: 1]],
+        conflict_target: [:provider, :mode, :external_id],
+        returning: true
+      )
+
+    row
+  end
+
+  defp handle(%BillingEvent{status: status}) when status in ["processed", "ignored"],
+    do: {:ok, :duplicate}
+
+  defp handle(%BillingEvent{} = row) do
+    case process(row.id) do
+      {:ok, status} -> {:ok, status}
+      {:error, _reason} -> {:ok, :queued}
+    end
+  end
+
+  @doc "Applies a stored event once; any number of calls, at once or again, apply it at most once."
+  def process(id) do
+    result =
+      Repo.transaction(fn ->
+        row = Repo.one!(from(e in BillingEvent, where: e.id == ^id, lock: "FOR UPDATE"))
+
+        if row.status in ["processed", "ignored"] do
+          row.status
+        else
+          case dispatch(row) do
+            {:ok, :ignored} -> mark!(row, "ignored")
+            {:ok, _} -> mark!(row, "processed")
+            {:error, reason} -> Repo.rollback(reason)
+          end
+        end
+      end)
+
+    case result do
+      {:ok, "ignored"} ->
+        {:ok, :ignored}
+
+      {:ok, _processed} ->
+        {:ok, :processed}
+
+      {:error, reason} ->
+        failed(id, reason)
+        {:error, reason}
+    end
+  rescue
+    exception ->
+      failed(id, Exception.message(exception))
+      {:error, :exception}
+  end
+
+  defp mark!(row, status) do
+    row
+    |> Ecto.Changeset.change(
+      status: status,
+      processed_at: DateTime.utc_now(),
+      attempts: row.attempts + 1
+    )
+    |> Repo.update!()
+
+    status
+  end
+
+  defp failed(id, reason) do
+    {1, [row]} =
+      Repo.update_all(
+        from(e in BillingEvent, where: e.id == ^id, select: e),
+        inc: [attempts: 1],
+        set: [
+          status: "failed",
+          last_error: String.slice(inspect(reason), 0, 500),
+          updated_at: DateTime.utc_now()
+        ]
+      )
+
+    if row.attempts >= @max_attempts do
+      Issues.open(row.provider, row.mode, "event_failed", "event", row.external_id, nil, %{
+        event_type: row.event_type,
+        error: row.last_error
+      })
+    else
+      {:ok, _job} = ProcessEvent.enqueue(row.id, row.attempts)
+    end
+
+    :ok
+  end
+
+  defp dispatch(%BillingEvent{event_type: "transaction." <> _} = row) do
+    with {:ok, txn} <- Payload.transaction(row.payload),
+         do: Fulfillment.apply_transaction(row.provider, row.mode, txn)
+  end
+
+  defp dispatch(%BillingEvent{event_type: "subscription." <> _} = row) do
+    with {:ok, sub} <- Payload.subscription(row.payload),
+         do: Fulfillment.apply_subscription(row.provider, row.mode, sub)
+  end
+
+  defp dispatch(%BillingEvent{event_type: "adjustment." <> _} = row) do
+    with {:ok, adj} <- Payload.adjustment(row.payload),
+         do: Fulfillment.apply_adjustment(row.provider, row.mode, adj)
+  end
+
+  defp dispatch(_row), do: {:ok, :ignored}
+
+  def list(params) do
+    from(e in BillingEvent, select: %{e | payload: nil})
+    |> where([e], e.mode == ^(params["mode"] || StabileoBilling.mode()))
+    |> filter(:status, params["status"])
+    |> filter(:event_type, params["event_type"])
+    |> Listing.paginate(params, [:inserted_at, :occurred_at], :inserted_at, default_dir: :desc)
+  end
+
+  defp filter(query, _field, value) when value in [nil, ""], do: query
+  defp filter(query, :status, value), do: where(query, [e], e.status == ^value)
+  defp filter(query, :event_type, value), do: where(query, [e], e.event_type == ^value)
+
+  @doc "Events received but not applied, older than a minute: what reconciliation retries."
+  def stuck(limit \\ 200) do
+    cutoff = DateTime.add(DateTime.utc_now(), -60)
+
+    Repo.all(
+      from(e in BillingEvent,
+        where:
+          e.status in ["received", "failed"] and e.attempts < @max_attempts and
+            e.inserted_at < ^cutoff,
+        order_by: e.inserted_at,
+        limit: ^limit,
+        select: e.id
+      )
+    )
+  end
+
+  def log_rejected(provider, reason),
+    do: Logger.warning("#{provider} notification rejected: #{reason}")
+end
