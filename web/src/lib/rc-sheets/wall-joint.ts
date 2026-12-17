@@ -42,8 +42,9 @@ function norm(v: Pt): Pt {
 }
 
 /**
- * How a wall's verticals meet the storey above: each upper bar laps the nearest lower bar still free,
- * which is cranked to lie beside it, or else a dowel beside it; every other lower bar stops straight. The clearance between every
+ * How a wall's verticals meet the storey above: each upper bar laps the nearest lower bar still free
+ * that a crank within the 1:6 limit brings beside it, or else a dowel beside it, as a column's bars
+ * past the limit do; every other lower bar stops straight. The clearance between every
  * two bars in the lap zone that are not a lapping pair is checked against the code's minimum clear
  * spacing between parallel bars in a layer (CIRSOC 201-2025 / ACI 318-19 §25.2.1, EN 1992-1-1 8.2(2)).
  */
@@ -57,11 +58,13 @@ export function wallJoint(r: WallRow, up: WallRow, code: SheetCode): WallJoint {
   const taken = new Set<number>();
   for (const { i, j } of pairs) {
     if (bars[i]!.mate !== null || taken.has(j)) continue;
-    taken.add(j);
     const v = lo[i]!, h = hi[j]!, c = lapOffset(v.dia, h.dia), d: Pt = [h.at[0] - v.x, h.at[1] - v.y], dl = Math.hypot(d[0], d[1]);
     const n = wallInward(v, r);
     const offset: Pt = dl >= c ? [d[0] - (c * d[0]) / dl, d[1] - (c * d[1]) / dl] : [d[0] + c * n[0], d[1] + c * n[1]];
-    bars[i] = { mate: j, offset, crank: Math.hypot(offset[0], offset[1]), mateDia: h.dia };
+    const crank = Math.hypot(offset[0], offset[1]);
+    if (crank > CRANK_LIMIT + 1e-9) continue;
+    taken.add(j);
+    bars[i] = { mate: j, offset, crank, mateDia: h.dia };
   }
   const dowels: WallJointDowel[] = hi.flatMap((h, j) => {
     if (taken.has(j)) return [];
