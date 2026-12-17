@@ -30,6 +30,7 @@ import { batchTranslations } from '../../../components/tools/batch-i18n';
 import { hubTranslations } from '../../../components/tools/hub-i18n';
 import { aiTranslations } from '../../../components/landing/ai-translations';
 import { registerTranslations } from '../../../components/register/translations';
+import { billingTranslations } from '../../billing/i18n';
 import { adConsentTranslations } from '../../tracking/ad-consent-i18n';
 
 /*
@@ -39,9 +40,9 @@ import { adConsentTranslations } from '../../tracking/ad-consent-i18n';
  */
 // This source scan also visits public tools, the sign-up page and the advertising banner; their companion dictionaries load only with them.
 const merged = {
-  en: { ...en, ...steelEn, ...stepsEn, ...viewerTranslations.en, ...batchTranslations.en, ...toolTranslations.en, ...hubTranslations.en, ...aiTranslations.en, ...registerTranslations.en, ...adConsentTranslations.en },
-  es: { ...es, ...steelEs, ...stepsEs, ...viewerTranslations.es, ...batchTranslations.es, ...toolTranslations.es, ...hubTranslations.es, ...aiTranslations.es, ...registerTranslations.es, ...adConsentTranslations.es },
-  pt: { ...pt, ...steelPt, ...stepsPt, ...viewerTranslations.pt, ...batchTranslations.pt, ...toolTranslations.pt, ...hubTranslations.pt, ...aiTranslations.pt, ...registerTranslations.pt, ...adConsentTranslations.pt },
+  en: { ...en, ...steelEn, ...stepsEn, ...viewerTranslations.en, ...batchTranslations.en, ...toolTranslations.en, ...hubTranslations.en, ...aiTranslations.en, ...registerTranslations.en, ...adConsentTranslations.en, ...billingTranslations.en },
+  es: { ...es, ...steelEs, ...stepsEs, ...viewerTranslations.es, ...batchTranslations.es, ...toolTranslations.es, ...hubTranslations.es, ...aiTranslations.es, ...registerTranslations.es, ...adConsentTranslations.es, ...billingTranslations.es },
+  pt: { ...pt, ...steelPt, ...stepsPt, ...viewerTranslations.pt, ...batchTranslations.pt, ...toolTranslations.pt, ...hubTranslations.pt, ...aiTranslations.pt, ...registerTranslations.pt, ...adConsentTranslations.pt, ...billingTranslations.pt },
 };
 
 const SRC = join(import.meta.dirname, '../../..');

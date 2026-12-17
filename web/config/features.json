@@ -8,7 +8,8 @@
     "proRcSheets": true,
     "diagramGame": true,
     "aiKnowledge": false,
-    "planReading": false
+    "planReading": false,
+    "billing": false
   },
   "development": {
     "accounts": true,
@@ -19,7 +20,8 @@
     "proRcSheets": true,
     "diagramGame": true,
     "aiKnowledge": true,
-    "planReading": true
+    "planReading": true,
+    "billing": true
   },
   "test": {
     "accounts": true,
@@ -30,6 +32,7 @@
     "proRcSheets": true,
     "diagramGame": true,
     "aiKnowledge": true,
-    "planReading": true
+    "planReading": true,
+    "billing": true
   }
 }

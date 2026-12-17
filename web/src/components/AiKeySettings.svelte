@@ -6,6 +6,7 @@
   import { authStore } from '../lib/store/auth.svelte';
   import { feedbackDialog } from '../lib/store/feedback-dialog.svelte';
   import AuthDialog from './account/AuthDialog.svelte';
+  import BillingCreditsLine from './billing/BillingCreditsLine.svelte';
 
   let { onDone }: { onDone?: () => void } = $props();
 
@@ -109,6 +110,7 @@
       <p class="ai-key-saved-text" data-testid="ai-service-balance">
         {tp('ai.service.balance', { amount: formatTokens(aiService.account.balance_micros, i18n.locale) })}
       </p>
+      {#if __PUBLIC_FEATURES__.billing}<BillingCreditsLine />{/if}
       {#if !aiService.funded && !aiService.purchasable}
         {#if aiService.account.balance_request}
           <p class="ai-key-lead" role="status" data-testid="ai-trial-pending">
