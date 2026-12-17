@@ -15,16 +15,14 @@ for (const locale of BUILD_PUBLIC_LOCALES) for (const viewport of [{ width: 390,
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await expect(page.locator('.player input[type=range]')).toBeVisible();
     if (viewport.width >= 1120) {
-      const pane = await page.locator('.rs-shell-app').boundingBox();
-      const panel = page.locator('.panel');
-      await expect(panel).toHaveCSS('overflow-y', 'auto');
-      await page.locator('.research').evaluate((el) => el.scrollTo(0, 2000));
-      await panel.evaluate((el) => el.scrollTo(0, el.scrollHeight));
-      const last = await page.locator('.panel section').last().boundingBox();
-      const after = await page.locator('.rs-shell-app').boundingBox();
-      expect(after!.y + after!.height).toBeLessThanOrEqual(viewport.height + 1);
-      expect(last!.y).toBeLessThan(viewport.height);
-      expect(pane!.height).toBeGreaterThan(400);
+      await expect(page.locator('.panel')).toHaveCSS('overflow-y', 'visible');
+      await page.locator('.research').evaluate((el) => el.scrollTo(0, el.scrollHeight));
+      await expect.poll(async () => {
+        const last = (await page.locator('.panel section').last().boundingBox())!;
+        return last.y + last.height;
+      }).toBeLessThanOrEqual(viewport.height);
+      await page.locator('.research').evaluate((el) => el.scrollTo(0, 0));
+      await expect.poll(async () => (await page.locator('.rs-viewer-host canvas').first().boundingBox())!.y).toBeGreaterThanOrEqual(0);
     }
   });
 }

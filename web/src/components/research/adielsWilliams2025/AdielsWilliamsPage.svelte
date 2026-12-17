@@ -445,7 +445,7 @@
   .viewer { position: relative; }
   .viewer.rotating :global(canvas) { cursor: grab; }
   .viewer.rotating :global(canvas:active) { cursor: grabbing; }
-  .gesture { position: absolute; left: 12px; top: 18px; margin: 0; font-size: 12px; color: var(--fg-2); pointer-events: none; }
+  .gesture { position: absolute; left: 12px; top: 34px; max-width: calc(100% - 10rem); margin: 0; font-size: 12px; color: var(--fg-2); pointer-events: none; }
   .player { display: flex; align-items: center; gap: 0.4rem; margin: 0.35rem 0 0.25rem; }
   .player input { flex: 1; min-width: 6rem; min-height: 44px; margin: 0; accent-color: var(--st-accent, currentColor); }
   .icon { width: 44px; height: 44px; flex: none; display: grid; place-items: center; padding: 0; color: var(--fg); background: var(--bg-2); border: 1px solid var(--hair); border-radius: 0.4rem; cursor: pointer; }
@@ -462,25 +462,6 @@
   .checks td:not(:first-child), .checks th:not(:first-child) { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .experiment :global(.sfv-mark), .experiment :global(.shell-legend), .experiment :global(.status-value) { font-size: 12px; }
   .aw :global(.rs-shell-grid) { min-width: 0; }
-  @media (min-width: 70rem) {
-    .aw :global(.rs-shell-app) { top: 0.75rem; }
-    .experiment { --aw-viewer-h: clamp(12rem, calc(100dvh - 40rem), 30rem); height: 100%; }
-    .stage { flex: none; }
-    .panel {
-      flex: 1 1 auto;
-      min-height: 0;
-      overflow-y: auto;
-      scrollbar-gutter: stable;
-      padding-right: 0.25rem;
-      border-top: 1px solid var(--hair);
-      background:
-        linear-gradient(var(--bg), transparent) top / 100% 1.25rem no-repeat local,
-        linear-gradient(transparent, var(--bg)) bottom / 100% 1.25rem no-repeat local,
-        linear-gradient(rgba(0, 0, 0, 0.18), transparent) top / 100% 0.5rem no-repeat scroll,
-        linear-gradient(transparent, rgba(0, 0, 0, 0.18)) bottom / 100% 0.5rem no-repeat scroll;
-    }
-    .actions { position: sticky; top: 0; z-index: 1; margin: 0; padding: 0.5rem 0; background: var(--bg); }
-  }
   @media (max-width: 69.99rem) {
     .aw :global(.rs-shell-grid) { display: grid; grid-template-columns: minmax(0, 1fr); }
   }
