@@ -34,7 +34,7 @@ describe('a nonlinear solve says how far it is', () => {
     bay();
     const cases: Array<[number, number]> = [], combos: Array<[number, number]> = [];
     onCaseSolved((d, t) => cases.push([d, t]));
-    onSolveStep((step, d, t) => { if (step === 'combine') combos.push([d, t]); });
+    onSolveStep((step, d, t) => { if (step === 'combineEach') combos.push([d, t]); });
     const r = await modelStore.solveCombinations3DParallel(false, false, true);
     expect(typeof r === 'object' && r !== null).toBe(true);
     // Two cases carry loads; the empty one is not solved.
