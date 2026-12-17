@@ -1,7 +1,7 @@
 <script lang="ts">
+  import InfoTip from '../../../InfoTip.svelte';
   import { t, tp } from '../../../../lib/i18n';
   import type { CodeInputProps } from '../registry';
-  import Hint from '../../Hint.svelte';
   import type { SnowZone, Ts498SnowInput } from '../../../../lib/codes/turkey/inputs';
   import { groundSnow, slopeFactor } from '../../../../lib/codes/turkey/ts498-snow';
 
@@ -24,7 +24,7 @@
   <label class="pk-check"><input type="checkbox" checked={!!v.noSnow} onchange={(e) => set({ noSnow: e.currentTarget.checked })} data-testid="tr-snow-none" />{t('loads.tr.snow.noSnow')}</label>
   {#if !v.noSnow}
     <div class="al-grid">
-      <label class="al-field"><span class="al-label">{t('loads.tr.snow.zone')}</span>
+      <label class="al-field"><span class="al-label">{t('loads.tr.snow.zone')}<InfoTip text={t('loads.tr.snow.zoneHint')} /></span>
         <select value={v.zone ?? ''} onchange={(e) => set({ zone: (e.currentTarget.value || undefined) as SnowZone | undefined })} data-testid="tr-snow-zone">
           <option value="" disabled>—</option>
           {#each ZONES as z (z)}<option value={z}>{z}</option>{/each}
@@ -35,7 +35,6 @@
         <input type="number" min="0" max="90" step="1" value={v.roofSlopeDeg ?? ''} placeholder={t('loads.tr.snow.slopeFromModel')} oninput={(e) => set({ roofSlopeDeg: num(e) })} data-testid="tr-snow-slope" /></label>
     </div>
     <label class="pk-check"><input type="checkbox" checked={!!v.slidingPrevented} onchange={(e) => set({ slidingPrevented: e.currentTarget.checked })} data-testid="tr-snow-sliding" />{t('loads.tr.snow.slidingPrevented')}</label>
-    <Hint text={t('loads.tr.snow.zoneHint')} />
     {#if !v.zone}<p class="pk-warn" data-testid="tr-snow-missing">{t('loads.tr.snow.blocked.zone')}</p>
     {:else if v.altitudeM === undefined}<p class="pk-warn">{t('loads.tr.snow.blocked.altitude')}</p>{/if}
     {#if pk0 !== null}

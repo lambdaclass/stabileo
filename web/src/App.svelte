@@ -5,9 +5,8 @@
   import { editorNeedsAccount, framedByAnotherPage } from './lib/store/editor-gate';
   import { userComponent, axisName, twoD } from './lib/axes/display';
   import { provideEditorActivity } from './lib/utils/editor-activity';
-  // First: every dictionary entry, before anything here renders (the store starts with the public
-  // pages' entries only; Root.svelte loads this component on the first app route).
-  import './lib/i18n/full-dictionaries';
+  // First: the English entries, before anything here renders; Root.svelte awaits the reader's language before it loads this component.
+  import './lib/i18n/app-dictionaries';
   import { seedProStarterLibrary } from './lib/pro/pro-starter-library';
   import ProQuickEdit from './components/pro/ProQuickEdit.svelte';
   import ProgressToasts from './components/ProgressToasts.svelte';
@@ -33,9 +32,6 @@
   import { fragmentFromCode } from './lib/model/edit/fragment-code';
   import { placementStore } from './lib/store/placement.svelte';
   import StatusBar from './components/StatusBar.svelte';
-  import WhatsNewNotice from './components/WhatsNewNotice.svelte';
-  import ResultsDisclaimer from './components/legal/ResultsDisclaimer.svelte';
-  import UsageNotice from './components/legal/UsageNotice.svelte';
   import TermsUpdateDialog from './components/legal/TermsUpdateDialog.svelte';
   import AccountGateDialog from './components/account/AccountGateDialog.svelte';
   import FeedbackDialog from './components/account/FeedbackDialog.svelte';
@@ -64,7 +60,6 @@
   import PhonePointerButton from './components/shell/PhonePointerButton.svelte';
   import PhoneViewButton from './components/shell/PhoneViewButton.svelte';
   import { proPhoneStage } from './lib/pro/phone-stage.svelte';
-  import ProVideosOffer from './components/pro/ProVideosOffer.svelte';
   import ProViewer from './components/pro/ProViewer.svelte';
   import StoreyScopeBar from './components/pro/StoreyScopeBar.svelte';
   import ProLinkedLayer from './components/pro/ProLinkedLayer.svelte';
@@ -343,10 +338,7 @@
      * still framed for the full viewport: 45 vh of canvas gone and the
      * structure sitting wherever it had been, usually half behind the sheet.
      */
-    const open =
-      uiStore.isMobile &&
-      ((uiStore.appMode === 'basico' && !!basicPanel) ||
-        (uiStore.appMode === 'pro' && uiStore.rightDrawerOpen));
+    const open = phonePanelOpen;
     if (open === sheetWasOpen) return;
     sheetWasOpen = open;
     if (modelStore.nodes.size === 0) return;
@@ -371,10 +363,9 @@
   import AxesPicker from './components/axes/AxesPicker.svelte';
   import RecheckNotice from './components/RecheckNotice.svelte';
   import JointPrompt from './components/pro/joints/JointPrompt.svelte';
-  import JointPromptCard from './components/pro/joints/JointPromptCard.svelte';
-  import { jointReview } from './lib/store/joint-review.svelte';
-  const jointPromptOpen = $derived(jointReview.prompt !== 'closed' && uiStore.analysisMode === 'pro');
-  import WorkspaceSaveNotice from './components/WorkspaceSaveNotice.svelte';
+  import AskDialog from './components/shell/AskDialog.svelte';
+  import AppNotices from './components/notices/AppNotices.svelte';
+  import { appNotices } from './lib/notices/app-notices.svelte';
   import { prepareExportProvenance, pngWithProvenance } from './lib/export/provenance-attach';
   import ReproduceDialog from './components/ReproduceDialog.svelte';
   import { mohrPanel, openMohr } from './lib/mohr/panel.svelte';
@@ -384,10 +375,7 @@
   import KeyboardShortcuts from './components/KeyboardShortcuts.svelte';
   import { OPEN_PANEL_EVENT } from './lib/tool-keys';
   import Icon from './components/ribbon/Icon.svelte';
-  import ProPanel from './components/pro/ProPanel.svelte';
-  import RebarWorkspace from './components/pro/design/RebarWorkspace.svelte';
-  import DesignDesk from './components/pro/desk/DesignDesk.svelte';
-  import BridgeWorkbench from './components/pro/bridge/BridgeWorkbench.svelte';
+  import { proShell, loadProShell } from './lib/pro/pro-shell.svelte';
   import { bridgeUi } from './lib/store/bridge.svelte';
   import { bridgeData } from './lib/bridge/apply';
   import { deskUi, deskLayout } from './lib/store/design-desk-ui.svelte';
@@ -397,6 +385,14 @@
   import { rebarWorkspace } from './lib/store/rebar-workspace.svelte';
   /** Design docks beside the viewer on a desktop PRO screen; elsewhere it is a full-screen sheet. */
   const deskDocked = $derived(uiStore.appMode === 'pro' && !uiStore.isMobile);
+  const pro = $derived(proShell.parts);
+  $effect(() => {
+    if (pro || !(uiStore.appMode === 'pro' || deskUi.open || rebarWorkspace.open)) return;
+    const load = () => void loadProShell().catch(() => {});
+    load();
+    window.addEventListener('online', load);
+    return () => window.removeEventListener('online', load);
+  });
   /*
    * The Design stage IS the desk: a design view opens it, any other view closes it, and opening or
    * closing it directly moves the view (`design-navigation.ts`). Outside PRO there is no desk.
@@ -453,7 +449,7 @@
   import { liveCalcFollowsEdits } from './lib/engine/live-calc-state';
   import SiteHeader from './components/site/SiteHeader.svelte';
   import PublicPending from './components/site/PublicPending.svelte';
-  import { loadPublicPage, idlePrefetchPublicPages, resetPublicScroll, manualPublicScrollRestoration } from './lib/public-navigation';
+  import { loadPublicPage, idlePrefetchPublicPages, resetPublicScroll, manualPublicScrollRestoration, saveData } from './lib/public-navigation';
   import LandingPage from './components/LandingPage.svelte';
   import { parsePublicPath, publicHref } from './lib/i18n/public-routes';
   import { skipNextAnalysis } from './lib/tracking/activity.svelte';
@@ -924,6 +920,12 @@
     return true;
   });
 
+  const phonePanelOpen = $derived(uiStore.isMobile
+    && ((uiStore.appMode === 'basico' && !!basicPanel) || (uiStore.appMode === 'pro' && uiStore.rightDrawerOpen)));
+  const appNotice = $derived(appNotices.next({
+    restore: showAutosaveBanner, exam: !!examLock.room, quiet: uiStore.embedMode || publicActive, crowded: phonePanelOpen || tourStore.isActive,
+  }));
+
   function restoreAutosave() {
     if (autosaveData) {
       // As a .ded open adopts it (`adoptStoredProject`): its hand edits and exports with it.
@@ -1236,6 +1238,7 @@
     // that needs it says "engine not available", and the reader is told once here.
     import('./lib/engine/wasm-solver').then(m => m.initSolver()).then(() => {
       markEngineReady();
+      if (!saveData()) (window.requestIdleCallback ?? ((run: () => void) => window.setTimeout(run, 1500)))(() => void loadProShell().catch(() => {}));
       // Canonical section geometry needs the engine. Sections created or
       // loaded before it was ready could only resolve as properties-only, and
       // nothing else revisits that, so resolve them now that it is up.
@@ -1629,13 +1632,13 @@
    */
   let mainAreaEl = $state<HTMLDivElement | null>(null);
   /** The viewers' legends, which the toasts keep clear of. */
-  const LEGEND_SELECTOR = '.diagram-legend, .shell-legend, .cs-legend, [data-testid="under-audit-notice"]';
+  const LEGEND_SELECTOR = '.diagram-legend, .shell-legend, .cs-legend, .simplified-banner';
   $effect(() => {
     const root = document.documentElement;
     const el = mainAreaEl;
     const docked = deskDocked && deskUi.open;
     // The 3-D reinforcement view covers the viewer: the toasts go back to the window's corner.
-    if (uiStore.appMode !== 'pro' || !el || rebarWorkspace.open) {
+    if ((uiStore.appMode !== 'pro' && (uiStore.appMode !== 'basico' || uiStore.isMobile)) || !el || rebarWorkspace.open) {
       root.style.removeProperty('--st-toast-right');
       root.style.removeProperty('--st-toast-bottom');
       return;
@@ -1722,24 +1725,6 @@
   {:else}<PublicPending kind={routeKind().kind} />{/if}
 {/if}
 
-{#snippet autosavePrompt()}
-      <div class="autosave-inline" class:autosave-older={autosaveStamp.older} data-testid="autosave-prompt">
-        <span class="autosave-text">
-          {t('app.autosaveFound')} <strong>{autosaveData?.name}</strong>
-          {#if autosaveStamp.timestamp}
-            <span class="autosave-stamp">({new Date(autosaveStamp.timestamp).toLocaleString(i18n.locale)})</span>
-          {/if}
-        </span>
-        {#if autosaveStamp.older}
-          <!-- Said here, not only in a toast: a user who dismissed the toast must still be
-               able to see that what they are about to restore is not their newest save. -->
-          <span class="autosave-warning">{t('file.autosaveOlderRestored')}</span>
-        {/if}
-        <button class="banner-btn restore" onclick={restoreAutosave}>{t('app.restore')}</button>
-        <button class="banner-btn discard" onclick={discardAutosave}>{t('app.discard')}</button>
-      </div>
-{/snippet}
-
 <!--
   Public pages own document metadata and restore it on teardown. Scope the
   editor's language to its UI, including dialogs outside .app-container, so a
@@ -1748,7 +1733,7 @@
 <div class="app-language" lang={t('file.htmlLang')} style="display: contents">
 {#if uiStore.viewerMode}<ProViewer />{/if}
 <div class="app-container" class:embed-mode={uiStore.embedMode || uiStore.viewerMode} class:viewer-mode={uiStore.viewerMode} class:hidden-behind-landing={publicActive}>
-  <header class="app-header" class:has-autosave={showAutosaveBanner} bind:this={appHeader}>
+  <header class="app-header" bind:this={appHeader}>
     <div class="logo">
       <button class="logo-home" disabled={examLock.locked} onclick={() => { history.pushState(null, '', '/'); syncRouteState(); }} title={t('app.backHome')} aria-label={t('app.backHome')} data-testid="tb-home">
         <span class="logo-mark" aria-hidden="true"><span class="logo-icon">△</span><span class="logo-house"><Icon name="home" size={17} /></span></span>
@@ -1769,6 +1754,8 @@
       {:else if eduStore.isHandout}
         <span class="handout-title" data-testid="edu-handout-title">{eduStore.exercise?.title ?? (eduStore.pending && previewText(eduStore.pending.title, eduStore.pending.params))}</span>
       {:else if uiStore.isMobile}
+        <span class="msm">
+        <span class="msm-face" aria-hidden="true">{uiStore.appMode === 'educativo' ? t('app.modeEdu') : uiStore.appMode === 'pro' ? 'PRO' : uiStore.is3DWorkspace ? '3D' : '2D'}</span>
         <select
           class="mode-select-mobile"
           value={uiStore.appMode === 'educativo' ? 'educativo' : workspace}
@@ -1795,6 +1782,7 @@
             <option value="educativo">{t('app.modeEdu')} ({t('app.betaBadge')})</option>
           {/if}
         </select>
+        </span>
       {:else if uiStore.appMode === 'educativo'}
         <div class="mode-toggle" data-tour="mode-toggle">
           <button onclick={() => switchAppMode('basico')}>{t('app.modeBasic')}</button>
@@ -1830,9 +1818,6 @@
       every test that asks whether it exists, and unreadable. It is drawn over
       the top of the model instead; see the viewport below.
     -->
-    {#if showAutosaveBanner && !uiStore.isMobile}
-      {@render autosavePrompt()}
-    {/if}
 
     <div class="header-actions">
       {#if !examLock.locked}
@@ -1926,7 +1911,6 @@
         assistant specifically because the two answer the same impulse, "I am
         stuck", one automatically and one with a person on the other end.
       -->
-      {#if uiStore.appMode === 'pro'}<ProVideosOffer />{/if}
       {#if !examLock.locked}<ContactMenu />{/if}
 
       <!--
@@ -2060,9 +2044,7 @@
     class:app-body-pro={uiStore.appMode === 'pro'}
     class:panels-left={shellLayout.panelSide === 'left' && !uiStore.isMobile}
     class:app-body-bottom-bar={uiStore.isMobile && uiStore.appMode === 'educativo'}
-    class:app-body-sheet={uiStore.isMobile
-      && ((uiStore.appMode === 'basico' && !!basicPanel)
-        || (uiStore.appMode === 'pro' && uiStore.rightDrawerOpen))}
+    class:app-body-sheet={phonePanelOpen}
   >
 
     {#if uiStore.appMode === 'pro' && !uiStore.isMobile && !uiStore.viewerMode}
@@ -2189,7 +2171,7 @@
       unmounted (the ribbon is bound to it). On a phone the desk is still the full-screen sheet
       mounted at the root below.
     -->
-    {#if deskDocked}<DesignDesk docked />{/if}
+    {#if deskDocked && pro}<pro.DesignDesk docked />{/if}
 
     <div class="main-area" bind:this={mainAreaEl}>
       <main class="viewport-container">
@@ -2218,20 +2200,6 @@
         {#if uiStore.appMode === 'pro'}{#if !uiStore.viewerMode}<StoreyScopeBar />{/if}<ProLinkedLayer />{/if}
         <!-- Instruction for the armed-but-unanswered stress mode. Inside the
              viewport container because it points at the canvas it belongs to. -->
-        <!--
-          The restore offer, over the top of the model.
-          ────────────────────────────────────────────
-          Phone only, and inside the viewport so it lands under whatever shell
-          that mode happens to have — Basic's ribbon and options bar are 87 px
-          taller than PRO's single row, and an offset measured against the
-          window would be wrong for one of them. Clear of the canvas's own
-          controls on the right, the same 56 px the toasts leave.
-        -->
-        {#if showAutosaveBanner && uiStore.isMobile}
-          <div class="autosave-over-model" data-testid="autosave-over-model">
-            {@render autosavePrompt()}
-          </div>
-        {/if}
         <StressPickHint />
         <ResultLegendDock />
         {#if (uiStore.simplified2DMode || viewBase.current || cutStats) && !(viewNoticeClosable() && viewBannerHidden === viewBannerKey)}
@@ -2333,7 +2301,7 @@
           <KeyboardShortcuts enabled={editorActive} />
         {/if}
       </main>
-      {#if uiStore.appMode === 'pro' && bridgeUi.dock && (bridgeUi.beam !== null || (bridgeUi.results && bridgeData())) && !uiStore.viewerMode && !(deskDocked && deskUi.open)}<BridgeWorkbench />{/if}
+      {#if uiStore.appMode === 'pro' && bridgeUi.dock && (bridgeUi.beam !== null || (bridgeUi.results && bridgeData())) && !uiStore.viewerMode && !(deskDocked && deskUi.open) && pro}<pro.BridgeWorkbench />{/if}
     </div>
 
     <!--
@@ -2388,7 +2356,7 @@
             aria-label={t('ribbon.close')}
             data-testid="pro-panel-close"
           >×</button>
-          <ProPanel bind:this={proPanelRef} />
+          {#if pro}<pro.ProPanel bind:this={proPanelRef} />{:else}{@render proPending()}{/if}
         </aside>
         {#if !uiStore.proPanelVisible && !uiStore.viewerMode}
           <!-- A closed panel has to be reopenable from where it closed. -->
@@ -2435,10 +2403,7 @@
   {/if}
 
   {#if !uiStore.embedMode && !publicActive}
-    {#if !examLock.room}<WhatsNewNotice />{/if}
     {#if __PUBLIC_FEATURES__.accounts}
-      {#if !examLock.room}<ResultsDisclaimer />{/if}
-      <UsageNotice />
       <TermsUpdateDialog />
     {/if}
   {/if}
@@ -2519,7 +2484,7 @@
           so the bar's Calcular and the ANALYSE grid's now call the same method
           on the same component.
         -->
-        <ProPanel bind:this={proPanelRef} />
+        {#if pro}<pro.ProPanel bind:this={proPanelRef} />{:else}{@render proPending()}{/if}
       {:else if uiStore.appMode === 'educativo'}
         {#if examCode}{#key examCode}<ExamPanel code={examCode} />{/key}{:else}<EducativePanel />{/if}
       {/if}
@@ -2575,8 +2540,19 @@
   It renders nothing at all until opened, and its state lives in `rebarWorkspace`, so opening
   and closing costs the model nothing.
 -->
-<RebarWorkspace />
-{#if !deskDocked}<DesignDesk />{/if}
+{#if pro}<pro.RebarWorkspace />{/if}
+{#if !deskDocked && pro}<pro.DesignDesk />{/if}
+
+{#snippet proPending()}
+  <div class="pro-shell-pending">
+    {#if proShell.failed}
+      <p role="alert">{t('landing.loadFailed')}</p>
+      <button type="button" onclick={() => location.reload()}>{t('landing.reload')}</button>
+    {:else}
+      <p role="status">{t('exam.loading')}</p>
+    {/if}
+  </div>
+{/snippet}
 
 {#snippet toastContainer(progress?: Snippet)}
   <div class="toast-container" class:toast-over-sheet={uiStore.isMobile && uiStore.appMode === 'basico' && basicPanel !== null}>
@@ -2613,24 +2589,13 @@
         <button class="toast-dismiss" onclick={() => uiStore.dismissToast(toast.id)} title={t('toast.dismiss')}>&times;</button>
       </div>
     {/each}
-    <JointPromptCard />
+    <AppNotices current={appNotice} saved={{ name: autosaveData?.name ?? '', ...autosaveStamp }} onrestore={restoreAutosave} ondiscard={discardAutosave} />
   </div>
 {/snippet}
 {#if __PUBLIC_FEATURES__.proPlatesUnified || __PUBLIC_FEATURES__.proRcSheets}
-  <ProgressToasts hasToasts={uiStore.toasts.length > 0 || jointPromptOpen} container={toastContainer} />
+  <ProgressToasts hasToasts={uiStore.toasts.length > 0 || appNotice !== null} container={toastContainer} />
 {:else}
-  {#if uiStore.toasts.length > 0 || jointPromptOpen}{@render toastContainer()}{/if}
-{/if}
-
-{#if uiStore.liveCalcError}
-  <div class="live-calc-error">
-    <span class="live-calc-error-msg">{uiStore.liveCalcError}</span>
-    <span class="live-calc-error-actions">
-      <button onclick={() => { uiStore.liveCalc = false; uiStore.liveCalcError = null; uiStore.toast(t('app.liveCalcDisabledMsg'), 'info'); }}>{t('app.disableLiveCalc')}</button>
-      <span class="live-calc-error-sep">·</span>
-      <button onclick={() => { historyStore.undo(); }}>{t('app.undoLastAction')}</button>
-    </span>
-  </div>
+  {#if uiStore.toasts.length > 0 || appNotice !== null}{@render toastContainer()}{/if}
 {/if}
 
 <ContextMenu />
@@ -2655,8 +2620,8 @@
   <RecheckNotice />
 {/if}
 <JointPrompt />
-<WorkspaceSaveNotice />
 <ReproduceDialog />
+<AskDialog />
 {#if __PUBLIC_FEATURES__.tools && mohrPanel.open}
   {#await import('./components/mohr/MohrDialog.svelte') then { default: MohrDialog }}<MohrDialog />{/await}
 {/if}
@@ -2910,6 +2875,8 @@
   }
 
   .pro-panel-close:hover { background: var(--st-surface-3); color: var(--st-text); }
+  .pro-shell-pending { padding: 16px; font-size: 0.8rem; color: var(--st-text-2); }
+  .pro-shell-pending button { margin-top: 8px; }
 
   .pro-panel-reopen {
     align-self: stretch;
@@ -3224,55 +3191,6 @@
     border-color: var(--st-accent);
     color: var(--st-text);
     background: var(--st-surface-2);
-  }
-
-  /* An older-than-newest save is not the normal case and must not look like it.
-     Tinted in place rather than as a full-width band: the standalone banner this
-     replaced pushed the whole application down by its own height on load, which is
-     why it was removed upstream. */
-  .autosave-older {
-    background: var(--st-warn-bg);
-    border: 1px solid color-mix(in srgb, var(--st-warn) 45%, transparent);
-    border-radius: 4px;
-    padding: 0.15rem 0.5rem;
-  }
-
-  .autosave-stamp {
-    color: var(--st-text-2);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .autosave-warning {
-    color: var(--st-warn);
-    max-width: 46rem;
-  }
-
-  .banner-btn {
-    padding: 0.3rem 0.8rem;
-    border: none;
-    border-radius: 4px;
-    font-size: 0.8rem;
-    cursor: pointer;
-    transition: all 0.2s;
-  }
-
-  .banner-btn.restore {
-    background: var(--st-accent-fill);
-    color: var(--st-text-on-accent);
-  }
-
-  .banner-btn.restore:hover {
-    background: var(--st-accent-fill-hover);
-  }
-
-  .banner-btn.discard {
-    background: var(--st-surface-3);
-    color: var(--st-text-2);
-  }
-
-  .banner-btn.discard:hover {
-    background: var(--st-hair-strong);
-    color: var(--st-text);
   }
 
   /*
@@ -3620,39 +3538,6 @@
      proyecto guardado — <nombre> (fecha)" plus two buttons is more than one
      375 px line, and a prompt that clips is the bug this is fixing.
   */
-  .autosave-over-model {
-    position: absolute;
-    top: 8px;
-    left: 8px;
-    /* Clear of the canvas's own controls, the same lane the toasts leave. */
-    right: 56px;
-    z-index: 40;
-  }
-
-  .autosave-over-model :global(.autosave-inline) {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    width: 100%;
-    max-width: none;
-    padding: 8px 10px;
-    border-radius: var(--st-radius);
-    background: var(--st-surface);
-    border: 1px solid var(--st-accent);
-    box-shadow: 0 8px 22px -6px rgba(0, 0, 0, 0.6);
-  }
-
-  /* The name and date take the first line; the two answers take the second. */
-  .autosave-over-model :global(.autosave-text) { flex: 1 1 100%; min-width: 0; }
-  .autosave-over-model :global(.autosave-warning) { flex: 1 1 100%; }
-
-  .autosave-over-model :global(.banner-btn) {
-    flex: 1 1 0;
-    min-height: 44px;
-    min-width: 0;
-  }
-
   .toast-container {
     position: fixed;
     /*
@@ -3669,6 +3554,7 @@
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
+    width: min(360px, calc(100vw - 32px));
     /*
        The BOX must not take the tap; only the toasts inside it may.
        ────────────────────────────────────────────────────────────
@@ -3691,15 +3577,19 @@
 
   .toast {
     position: relative;
-    padding: 0.5rem 2rem 0.5rem 0.85rem;
+    padding: 0.5rem 2rem 0.5rem 0.75rem;
+    box-sizing: border-box;
+    background: var(--st-surface);
+    color: var(--st-text);
+    border: 1px solid var(--st-hair-strong);
+    border-left: 3px solid var(--st-info);
     /* The toast itself is interactive again — it has a ✕ and sometimes an action. */
     pointer-events: auto;
-    border-radius: 6px;
+    border-radius: var(--st-radius);
     font-size: 0.78rem;
     line-height: 1.4;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
     animation: toast-in 0.3s ease;
-    max-width: min(460px, calc(100vw - 32px));
     display: flex;
     flex-direction: column;
     gap: 0.4rem;
@@ -3727,8 +3617,7 @@
      was neither visible enough to notice nor big enough to hit with a thumb,
      which on a touch screen means it may as well not be there.
 
-     Full opacity, a 44 px target, and a ring so it reads as a control rather
-     than as part of the message.
+     Full opacity and a 44 px target.
   */
   @media (max-width: 767px) {
     .toast {
@@ -3745,17 +3634,15 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 1.5rem;
-      border-radius: 50%;
-      background: rgba(0, 0, 0, 0.22);
+      font-size: 1.25rem;
     }
   }
 
   .toast-action {
     align-self: flex-end;
     background: none;
-    border: 1px solid var(--st-interactive);
-    color: var(--st-value);
+    border: 1px solid var(--st-hair-strong);
+    color: var(--st-text);
     padding: 0.25rem 0.6rem;
     border-radius: 4px;
     font-size: 0.75rem;
@@ -3763,28 +3650,10 @@
     cursor: pointer;
     transition: all 0.15s;
   }
-  .toast-action:hover {
-    background: var(--st-accent-fill);
-    color: var(--st-text-on-accent);
-  }
+  .toast-action:hover { background: var(--st-surface-3); }
 
-  .toast-success {
-    background: rgba(42, 168, 105, 0.16);
-    border: 1px solid var(--st-ok);
-    color: var(--st-ok);
-  }
-
-  .toast-error {
-    background: rgba(232, 112, 95, 0.16);
-    border: 1px solid var(--st-accent);
-    color: var(--st-danger);
-  }
-
-  .toast-info {
-    background: var(--st-surface-2);
-    border: 1px solid var(--st-interactive);
-    color: var(--st-value);
-  }
+  .toast-success { border-left-color: var(--st-ok); }
+  .toast-error { border-left-color: var(--st-danger); }
 
   @keyframes toast-in {
     from { opacity: 0; transform: translateY(-10px); }
@@ -4054,6 +3923,21 @@
   */
 
   /* ─── Mobile mode selector ─── */
+  .msm { position: relative; display: inline-flex; flex: none; }
+  .msm > .mode-select-mobile { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+  .msm-face {
+    padding: 5px 24px 5px 8px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--st-text);
+    background: var(--st-surface-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%234ecdc4'/%3E%3C/svg%3E") no-repeat right 8px center;
+    border: 1px solid var(--st-hair-strong);
+    border-radius: 6px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.3), inset 0 1px 0 color-mix(in srgb, var(--st-text) 5%, transparent);
+    white-space: nowrap;
+  }
+  .msm:focus-within .msm-face { border-color: var(--st-interactive); box-shadow: 0 0 0 2px color-mix(in srgb, var(--st-value) 25%, transparent); }
   .mode-select-mobile {
     padding: 5px 24px 5px 8px;
     font-size: 0.75rem;
@@ -4305,6 +4189,7 @@
     .toast-container {
       right: 10px;
       left: 10px;
+      width: auto;
       /*
          At the foot of the screen, and above the sheet when one is open.
          Under the ribbon it covered the tools and, more often than not, the
@@ -4319,58 +4204,11 @@
       bottom: calc(var(--st-sheet-h) + 8px);
     }
 
-    .toast {
-      max-width: 100%;
-    }
-
     .help-content {
       padding: 1rem;
       max-width: 95%;
     }
   }
-
-  .live-calc-error {
-    position: fixed;
-    bottom: 12px;
-    left: 50%;
-    transform: translateX(-50%);
-    background: var(--st-danger-fill);
-    color: var(--st-text-on-accent);
-    padding: 6px 14px;
-    border-radius: 6px;
-    font-size: 0.75rem;
-    z-index: 9000;
-    max-width: 90vw;
-    text-align: center;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    align-items: center;
-  }
-  .live-calc-error-actions {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-  .live-calc-error-actions button {
-    background: var(--st-danger-fill);
-    border: none;
-    color: var(--st-text-on-accent);
-    cursor: pointer;
-    font-size: 0.7rem;
-    text-decoration: underline;
-    padding: 0;
-  }
-  .live-calc-error-actions button:hover {
-    color: white;
-  }
-  .live-calc-error-sep {
-    color: var(--st-text-on-accent);
-    font-size: 0.7rem;
-  }
-
 
   /* Document-level commands: examples and project, beside the document name. */
   .btn-doc {
@@ -4394,48 +4232,6 @@
 
   @media (max-width: 1100px) {
     .btn-doc-label { display: none; }
-  }
-
-  /* ── Autosave prompt, inline with the tabs ──────────────────────────── */
-
-  .autosave-inline :global(.banner-btn),
-  .autosave-inline .banner-btn {
-    padding: 0.18rem 0.5rem;
-    font-size: 0.72rem;
-    border-radius: var(--st-radius);
-  }
-
-  /* The name is the only part that may give way when the tabs get long. */
-  .autosave-text {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    min-width: 0;
-  }
-
-  /*
-     `.tab-bar` is `flex: 1`, so it eats the header's spare width and pushes
-     anything after it to the far right — the prompt landed beside the help
-     button rather than beside the tabs it is about. While the prompt is up the
-     tabs take their natural width and the prompt absorbs the slack instead, so
-     it sits directly against them and the right-hand controls stay put. The
-     tabs get their growth back the moment the prompt is answered.
-  */
-  .app-header.has-autosave :global(.tab-bar) { flex: 0 1 auto; }
-  .autosave-inline { margin-right: auto; }
-  .autosave-inline {
-    display: flex;
-    align-items: center;
-    gap: 0.45rem;
-    margin-left: 0.6rem;
-    padding: 0.25rem 0.5rem;
-    border: 1px solid var(--st-hair);
-    border-left: 2px solid var(--st-warn);
-    border-radius: var(--st-radius);
-    background: var(--st-surface-2);
-    font-size: 0.78rem;
-    color: var(--st-text-2);
-    white-space: nowrap;
-    min-width: 0;
   }
 
   .ai-text { overflow: hidden; text-overflow: ellipsis; max-width: 30ch; }
@@ -4508,7 +4304,7 @@
     .app-header { gap: 0.125rem; }
     .header-actions { gap: 0.125rem; }
     .logo { gap: 0; }
-    .mode-select-mobile { padding-left: 6px; padding-right: 19px; background-position: right 6px center; }
+    .mode-select-mobile, .msm-face { padding-left: 6px; padding-right: 19px; background-position: right 6px center; }
   }
 
   /*

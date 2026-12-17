@@ -5,11 +5,11 @@ defmodule StabileoMarketing.AdminAccounts do
 
   import Ecto.Query
 
-  alias StabileoMarketing.{Days, Lifecycle}
+  alias StabileoMarketing.{ActiveDefinition, Days, Lifecycle}
   alias StabileoRepo.Repo
   alias StabileoRepo.Schemas.{AccountMilestone, SignupSource}
 
-  @channels ~w(google meta search social referral email direct other)
+  @channels SignupSource.channels()
   @source_fields ~w(channel paid placement utm_source utm_medium utm_campaign utm_content utm_term referrer landing_path trigger first_seen_at inserted_at)a
 
   @impl true
@@ -28,7 +28,7 @@ defmodule StabileoMarketing.AdminAccounts do
 
   defp by_channel(query, _params), do: query
 
-  # An unreadable definition falls back to the default: the list still answers.
+  # An unreadable definition falls back to the panel's: the list still answers.
   defp by_category(query, %{"category" => category} = params) when is_binary(category) do
     if category in Lifecycle.categories() do
       ids = for {id, ^category} <- Lifecycle.categories_on(Days.today(), definition(params)), do: id
@@ -41,9 +41,9 @@ defmodule StabileoMarketing.AdminAccounts do
   defp by_category(query, _params), do: query
 
   defp definition(params) do
-    case Lifecycle.definition(params) do
+    case ActiveDefinition.from_request(params) do
       {:ok, definition} -> definition
-      {:error, _} -> Lifecycle.default()
+      {:error, _} -> ActiveDefinition.current()
     end
   end
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   /**
    * Step 8, the reinforcement as the site builds it: every element of the bridge by family (girders,
    * deck, diaphragms, piers, bearings), each with the checks its bars answer and their article, its
@@ -7,7 +8,6 @@
    * BVBS. Covers and bar sizes are set here and never send the bridge back to its analysis.
    */
   import { t, tp, i18n } from '../../../lib/i18n';
-  import Hint from '../Hint.svelte';
   import BridgeNum from './BridgeNum.svelte';
   import BridgeRebarDrawing from './BridgeRebarDrawing.svelte';
   import RcBarSketch from '../rc-sheets/RcBarSketch.svelte';
@@ -44,14 +44,13 @@
 {#if !now}
   <section class="pk-card" data-testid="bridge-rebar">
     <h5 class="pk-heading">{t('bridge.rebar.title')}</h5>
-    <Hint text={t('bridge.rebar.none')} />
+    <p class="pk-hint">{t('bridge.rebar.none')}</p>
   </section>
 {:else}
   {@const rb = now.rb}
   {@const s = now.schedule}
   <section class="pk-card" data-testid="bridge-rebar">
-    <h5 class="pk-heading">{t('bridge.rebar.title')}</h5>
-    <Hint text={t('bridge.rebar.hint')} />
+    <h5 class="pk-heading">{t('bridge.rebar.title')}<InfoTip text={t('bridge.rebar.hint')} /></h5>
     <p class="br-total" data-testid="bridge-rebar-total">{tp('bridge.rebar.total', { kg: n0.format(s.total.kg), waste: n0.format(s.total.withWaste), pct: Math.round(s.waste * 100) })}</p>
     <p class="pk-hint">{s.byDiameter.map((d) => `Ø${d.dia}: ${n0.format(d.kg)} kg`).join(' · ')}</p>
     <div class="pk-row br-exp">
@@ -126,7 +125,7 @@
           </tbody>
         </table>
         {#if f.key === 'bearings'}
-          <h6 class="br-sub">{t('bridge.rebar.bearingSchedule')}</h6>
+          <h6 class="br-sub">{t('bridge.rebar.bearingSchedule')}<InfoTip text={t('bridge.rebar.bearingHint')} /></h6>
           <table class="br-t" data-testid="bridge-rebar-bearings">
             <thead><tr><th>{t('bridge.results.support')}</th><th>{t('bridge.rebar.type')}</th><th>{t(ecKey('bridge.rebar.vertical', spec?.code))}</th><th>{t('bridge.rebar.horizontal')}</th><th>Δ (mm)</th><th>{t('bridge.rebar.pad')}</th><th>η</th></tr></thead>
             <tbody>
@@ -141,7 +140,6 @@
               {/each}
             </tbody>
           </table>
-          <Hint text={t('bridge.rebar.bearingHint')} />
           {#if rb.seats.length}
           <h6 class="br-sub">{t('bridge.rebar.seats')}</h6>
           <table class="br-t" data-testid="bridge-rebar-seats">

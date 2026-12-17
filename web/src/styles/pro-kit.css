@@ -56,6 +56,9 @@
 }
 .pk-tabs button.on { background: var(--st-surface-2); border-color: var(--st-accent); color: var(--st-text); }
 
+/* Browsers give form controls the system's typeface instead of the page's. */
+:where(button, input, select, textarea) { font-family: inherit; }
+
 /* ── Controls a panel leaves unstyled ─────────────────────────────────────
    `color-scheme` makes the browser draw the native parts — a select's open list, the checkbox,
    the number spinner — for a dark surface; without it they came out white. The field styles

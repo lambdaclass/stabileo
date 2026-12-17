@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../InfoTip.svelte';
   import { caseNameShown } from '../../lib/axes/case-names';
   import { userComponent, axisName } from '../../lib/axes/display';
   /**
@@ -69,7 +70,7 @@
       <div class="pro-res-table-wrap">
         <table class="pro-res-table" data-testid="drift-table-{tb.caseId}">
           <thead><tr>
-            <th>{t('drift.level')}</th><th>h (m)</th><th>θ{axisName(0).toLowerCase()} (%)</th><th>θ{axisName(1).toLowerCase()} (%)</th><th>{t('drift.limit')}</th>
+            <th>{t('drift.level')}<InfoTip text={t('drift.note')} /></th><th>h (m)</th><th>θ{axisName(0).toLowerCase()} (%)</th><th>θ{axisName(1).toLowerCase()} (%)</th><th>{t('drift.limit')}</th>
           </tr></thead>
           <tbody>
             {#each tb.stories as s (s.level)}
@@ -86,7 +87,6 @@
         </table>
       </div>
     {/each}
-    <p class="sd-note">{t('drift.note')}</p>
   {/if}
 </div>
 

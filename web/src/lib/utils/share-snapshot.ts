@@ -51,7 +51,7 @@ const LOAD_REQUIRED: Record<Load['type'], (string | string[])[]> = {
   thermalQuad3d: ['dtUniform', 'dtGradient'],
 };
 
-const CONNECTOR_NUMBERS = ['kAxial', 'kShear', 'kMoment', 'kShearZ', 'kBendY', 'kBendZ'];
+const CONNECTOR_NUMBERS = ['kAxial', 'kShear', 'kMoment', 'kShearZ', 'kBendY', 'kBendZ', 'cAxial', 'cShear', 'cMoment', 'cShearZ', 'cBendY', 'cBendZ'];
 
 function loadNumbersValid(type: Load['type'], d: RecordValue): boolean {
   return LOAD_REQUIRED[type].every(f => (Array.isArray(f) ? f : [f]).some(g => d[g] !== undefined))

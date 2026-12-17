@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   import { footingPreview } from '../../../lib/store/rc-sheets-footing-preview.svelte';
   import { t, tp, tpn } from '../../../lib/i18n';
   import { modelStore, resultsStore } from '../../../lib/store';
@@ -59,8 +60,7 @@
 
 <div class="rcp" data-testid="rc-sheets-panel">
   <RcTestingNotice />
-  <div class="rcp-code" data-testid="rc-panel-code"><RcCodePicker /></div>
-  <p class="rcp-intro" data-testid="rc-code-desc">{tp('rcSheets.desc', { code: SHEET_CODES[code].name })}</p>
+  <div class="rcp-code" data-testid="rc-panel-code"><RcCodePicker /><InfoTip text={tp('rcSheets.desc', { code: SHEET_CODES[code].name })} testid="rc-code-desc" /></div>
   {#if bridge}
     <div class="rcp-bridge" data-testid="rc-bridge-notice">
       <p class="rcp-basis">{tp('rcSheets.bridgeElsewhere', { code: designCodeName(bridge.code) })}</p>
@@ -129,9 +129,8 @@
 
 <style>
   .rcp { display: flex; flex-direction: column; gap: 8px; padding: 8px 10px; }
-  .rcp-intro { margin: 0; font-size: 0.76rem; line-height: 1.45; color: var(--st-text-2); }
   .rcp-note { margin: 0; font-size: 0.7rem; line-height: 1.45; color: var(--st-text-3); }
-  .rcp-code { margin: 0; display: flex; justify-content: space-between; font-size: 0.76rem; color: var(--st-text-2); }
+  .rcp-code { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 0.76rem; color: var(--st-text-2); }
   .rcp-code strong { color: var(--st-text); }
   .rcp-basis { margin: 0; font-size: 0.72rem; color: var(--st-text-2); }
   .rcp-basis.warn { color: var(--st-warn); }
@@ -150,5 +149,5 @@
   .rcp-more[open] > .rcp-dd-btn { border-color: var(--st-accent); }
   .rcp-more[open] .rcp-dd-caret { transform: rotate(90deg); }
   .rcs-btn { font-size: 0.74rem; border: 1px solid var(--st-hair); background: var(--st-surface-2); color: var(--st-text); border-radius: 4px; padding: 4px 10px; cursor: pointer; }
-  .rcs-btn.primary { background: var(--st-accent, var(--st-surface-3)); color: var(--st-on-accent, var(--st-text)); }
+  .rcs-btn.primary { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
 </style>

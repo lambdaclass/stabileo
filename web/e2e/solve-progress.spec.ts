@@ -50,7 +50,9 @@ if (BUILD_FEATURES.proPlatesUnified) {
       await expect(card).toHaveAttribute('data-phase', 'done');
       const count = card.getByTestId('solve-progress-warnings');
       await expect(count).toHaveText(/^(1 notice|(?!1 )\d+ notices) to review in the results table$/);
-      await expect(card.getByTestId('solve-progress-diagnostics')).toHaveCount(0);
+      await card.getByTestId('solve-progress-diagnostics').click();
+      await expect(card).toHaveCount(0);
+      await expect(page.getByTestId('basic-panel').getByTestId('results-diag-message').first()).toBeVisible();
     });
 
     test('a solve that cannot finish says why on the card', async ({ page }) => {
