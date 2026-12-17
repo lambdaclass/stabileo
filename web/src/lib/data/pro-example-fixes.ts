@@ -11,6 +11,7 @@ import { wallFoundation } from '../model/foundation/wall-foundation';
 import { looseShells, platesFromShells } from '../store/plates-from-shells';
 import { physicalPlates, plateLoadDef } from '../store/physical-plates';
 import { syncDefinedLoads } from '../store/defined-loads';
+import { designData, patchOwnDesignData } from '../store/design-data';
 
 type Fix = () => void;
 
@@ -82,6 +83,14 @@ function stadiumWind(): void {
   }
 }
 
+type Joint = Record<string, unknown>;
+const WELDED_ALL: Joint = { kind: 'welded', connected: 'all', weld: 'transverse' };
+
+/** The joints a steel example's members are taken to end in: what the steel sheet reads for net areas (D.3) and end conditions. */
+function typicalJoints(connections: Record<'column' | 'beam' | 'brace', Joint>): void {
+  patchOwnDesignData({ steelSheets: { ...designData().steelSheets, connections } as never });
+}
+
 export const PRO_EXAMPLE_FIXES: Readonly<Record<string, Fix>> = {
   ...(wallFoundation ? { 'pro-edificio-7p': wallFoundation.holdExampleCore } : {}),
 
@@ -128,6 +137,17 @@ export const PRO_EXAMPLE_FIXES: Readonly<Record<string, Fix>> = {
     syncDefinedLoads();
     stadiumWind();
   },
+
+  /* Columns welded all round, beams by their flanges, braces bolted to gussets: the joints its D.3 net areas read. */
+  'pipe-rack': () => typicalJoints({
+    column: { kind: 'welded', connected: 'all', weld: 'longitudinalAndTransverse' },
+    beam: { kind: 'welded', connected: 'auto', weld: 'longitudinal', lengthMm: 120 },
+    brace: { kind: 'bolted', connected: 'auto', diameterMm: 16, holeKind: 'standard', boltsPerLine: 2, lines: 1, pitchMm: 50 },
+  }),
+
+  /* Tubular structures: every member welded all round its end (CIRSOC 302, 2.1(1)(a)). */
+  'offshore-platform': () => typicalJoints({ column: WELDED_ALL, beam: WELDED_ALL, brace: WELDED_ALL }),
+  'xl-diagrid-tower': () => typicalJoints({ column: WELDED_ALL, beam: WELDED_ALL, brace: WELDED_ALL }),
 
   /* The stays, drawn as trusses, work in tension only. */
   'cable-stayed-bridge': () => tensionOnly(membersWhere((s) => /stay/i.test(s))),

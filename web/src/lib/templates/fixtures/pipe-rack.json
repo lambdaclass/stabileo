@@ -3109,32 +3109,6 @@
     }
   ],
   "combinations": [],
-  "designData": {
-    "steelSheets": {
-      "connections": {
-        "column": {
-          "kind": "welded",
-          "connected": "all",
-          "weld": "longitudinalAndTransverse"
-        },
-        "beam": {
-          "kind": "welded",
-          "connected": "auto",
-          "weld": "longitudinal",
-          "lengthMm": 120
-        },
-        "brace": {
-          "kind": "bolted",
-          "connected": "auto",
-          "diameterMm": 16,
-          "holeKind": "standard",
-          "boltsPerLine": 2,
-          "lines": 1,
-          "pitchMm": 50
-        }
-      }
-    }
-  },
   "analysis": {
     "perCombination": "pdelta"
   }

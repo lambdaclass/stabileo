@@ -11297,27 +11297,6 @@
       ]
     }
   ],
-  "designData": {
-    "steelSheets": {
-      "connections": {
-        "column": {
-          "kind": "welded",
-          "connected": "all",
-          "weld": "transverse"
-        },
-        "beam": {
-          "kind": "welded",
-          "connected": "all",
-          "weld": "transverse"
-        },
-        "brace": {
-          "kind": "welded",
-          "connected": "all",
-          "weld": "transverse"
-        }
-      }
-    }
-  },
   "analysis": {
     "perCombination": "pdelta"
   }

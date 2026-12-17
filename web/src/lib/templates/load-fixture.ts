@@ -18,7 +18,6 @@ import { fixtureRows, migrateModelConstraints, requireCombinationInput, requireS
 import { LOAD_TARGET, STEEL_CHECK_FIELDS, type Load } from '../store/model.svelte';
 import { remapSupportElement } from '../model/support-types';
 import { selfWeightScope } from '../engine/self-weight';
-import { migrateStoredDesignData } from '../model/stored-design-data';
 
 export interface JSONModel {
   name: string;
@@ -69,8 +68,6 @@ export interface JSONModel {
   /** Optional model provenance (CAD-derived draft examples carry their source
    *  DXF, assumptions, and review status). Passed through to the model. */
   provenance?: Record<string, unknown>;
-  /** The project's design data, as a saved file stores it. Element ids inside it are not re-pointed. */
-  designData?: unknown;
   /** Point masses at nodes (t), for the dynamic analyses (`MassSource.points`). */
   pointMasses?: Array<{ nodeId: number; m: number; horizontalOnly?: boolean; izz?: number }>;
   /** How the mass comes from the load cases, and the weights that are mass; the points come from `pointMasses`. */
@@ -397,7 +394,6 @@ function replayFixture(json: JSONModel, api: FixtureLoader, opts: FixtureLoadOpt
     (api.model as { massSource?: unknown }).massSource = { ...stated, ...(points.length ? { points } : {}) };
   }
 
-  if (json.designData) (api.model as { designData?: unknown }).designData = migrateStoredDesignData(JSON.parse(JSON.stringify(json.designData)));
 
   // Provenance passthrough (CAD-derived draft examples).
   if (json.provenance) {
