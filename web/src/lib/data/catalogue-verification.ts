@@ -32,6 +32,7 @@ export const NOMINAL_CEILING: Partial<Record<SteelProfile['family'], number>> = 
 
 export function printedPrecision(v: number): number {
   const text = String(v);
+  if (v === 0 || !Number.isFinite(v) || /e/i.test(text)) return 0;
   if (text.includes('.')) return (0.5 * 10 ** -text.split('.')[1]!.length) / Math.abs(v);
   let n = Math.round(Math.abs(v)), zeros = 0;
   while (n > 0 && n % 10 === 0) { n /= 10; zeros++; }

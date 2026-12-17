@@ -36,6 +36,15 @@ describe('the code and edition pickers of a role', () => {
     expect(choiceOf(codes, null)).toBeUndefined();
   });
 
+  it('keep the bound one of two options that name the same edition', () => {
+    const ids = ['cirsoc101-2025-basis', 'cirsoc101-2025-loads'];
+    const twins = ids.map((id) => findOption(id)!);
+    for (const bound of ids) {
+      const codes = roleCodes(twins.map((option) => ({ option, noModule: false })), [], bound);
+      expect(choiceOf(codes, bound)?.pick, bound).toBe(bound);
+    }
+  });
+
   it('keep a bound code that is no longer offered, so the selector never reads unbound over a bound role', () => {
     const bound = findOption('masonry')!;
     const codes = roleCodes([{ option: bound, noModule: true }], [], 'masonry');

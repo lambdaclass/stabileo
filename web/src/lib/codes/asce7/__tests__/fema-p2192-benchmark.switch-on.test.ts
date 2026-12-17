@@ -33,7 +33,7 @@ describe('ASCE/SEI 7-22 equivalent lateral force procedure against FEMA P-2192-V
   it('Table 7-6: k = 1, Cvx and Fx at each level', () => {
     const k = distributionExponent(ta);
     expect(k).toBe(1);
-    const v = 0.2 * w;
+    const v = responseCoefficient({ sds: 1.2, sd1: 0.7, r: 6, ie: 1, t: ta, tl: 8 }).cs * w;
     const f = verticalDistribution(LEVELS, v, k);
     f.forEach((fx, i) => {
       expect(Math.abs(fx - FX[i]!), `level ${i + 2}: ${fx.toFixed(1)} kips`).toBeLessThanOrEqual(0.5);

@@ -50,7 +50,7 @@ const R_EXEMPT = IS_875_2('3.2.1.1', 'no reduction for plant, storage and garage
 const R_BEAMS = IS_875_2('3.2.2', 'reduction for beams in each floor level');
 
 export function beamPercent(areaM2: number): number {
-  return Math.min(BEAM_MAX_PERCENT, 5 * Math.floor(areaM2 / BEAM_AREA_STEP_M2 + 1e-9));
+  return areaM2 > 0 ? Math.min(BEAM_MAX_PERCENT, 5 * Math.floor(areaM2 / BEAM_AREA_STEP_M2 + 1e-9)) : 0;
 }
 
 export function reduceIs(o: { loKNm2: number; tributaryAreaM2: number; elementKind: ElementKind; floorsSupported: number; noReduction: boolean }): { lKNm2: number; refs: ClauseRef[]; reason: EngineMessage } {
@@ -61,7 +61,7 @@ export function reduceIs(o: { loKNm2: number; tributaryAreaM2: number; elementKi
     const floor = o.loKNm2 >= HEAVY_FLOOR_KNM2 - 1e-9 ? HEAVY_FLOOR_KNM2 : 0;
     const l = Math.max(reduced, floor);
     return {
-      lKNm2: l, refs: floor > 0 ? [R_COLUMNS, R_EXEMPT] : [R_COLUMNS],
+      lKNm2: l, refs: l > reduced + 1e-9 ? [R_COLUMNS, R_EXEMPT] : [R_COLUMNS],
       reason: msg(l > reduced + 1e-9 ? 'loads.is.reduction.heavyFloor' : 'loads.is.reduction.column', { n: Math.max(1, Math.round(o.floorsSupported)), r: round((1 - share) * 100, 1), l: round(l, 3), min: HEAVY_FLOOR_KNM2 }),
     };
   }

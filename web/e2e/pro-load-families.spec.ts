@@ -142,7 +142,7 @@ if (BUILD_FEATURES.proPlatesUnified) {
         const options = await page.getByTestId('al-occupancy').locator('option').allTextContents();
         expect(options.length, family).toBeGreaterThan(1);
         expect(options.some((o) => own[family]!.test(o)), `${family}: ${options[0]}`).toBe(true);
-        const prefix = { turkey: 'tr_', ecuador: 'nec_', brazil: 'nbr_', mexico: 'ntc_', india: 'is_', colombia: 'nsr_' }[family as string];
+        const prefix = ({ turkey: 'tr_', ecuador: 'nec_', brazil: 'nbr_', mexico: 'ntc_', india: 'is_', colombia: 'nsr_' } as Record<string, string | undefined>)[family];
         if (prefix) expect(await page.getByTestId('al-occupancy').locator('option').evaluateAll((xs, p) => xs.map((x) => (x as HTMLOptionElement).value).filter((v) => !v.startsWith(p)), prefix)).toEqual([]);
         // CIRSOC 101 Tabla 4.1's dwellings row is not among them.
         expect(options.some((o) => o.startsWith('Dwellings — rooms generally'))).toBe(false);
@@ -226,7 +226,7 @@ if (BUILD_FEATURES.proPlatesUnified) {
       await page.getByTestId('al-enable-seismic').check();
       await expect(page.getByTestId('ntc-seismic-missing')).toBeVisible();
       await page.getByTestId('ntc-zone').selectOption('B');
-      for (const [k, v] of [['a0', '0.15'], ['c', '0.45'], ['ta', '0.5'], ['tb', '1.5'], ['k', '1']]) await page.getByTestId(`ntc-${k}`).fill(v);
+      for (const [k, v] of [['c', '0.45'], ['k', '1']]) await page.getByTestId(`ntc-${k}`).fill(v);
       await page.getByTestId('ntc-q').selectOption('3');
       await expect(page.getByTestId('ntc-seismic-preview')).toContainText('0.0750');
       await expect(page.getByTestId('al-nav-seismic')).toContainText('c 0.45');

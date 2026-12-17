@@ -59,6 +59,6 @@ describe('EN 1990 Table A1.2(B): section 1 and Table 6.1', () => {
   it('STR 6.10a takes γG,sup = 1.35 and γG,inf = 1.00; 6.10b ξ γG,sup = 0.85 × 1.35 = 1.15; every variable action 1.5', () => {
     const g = gammaFactors('eurocode');
     expect([g.gSup, g.gInf, g.q]).toEqual([1.35, 1, 1.5]);
-    expect(Math.round(xiFactor('eurocode') * g.gSup * 100) / 100).toBe(1.15);
+    expect(xiFactor('eurocode') * g.gSup).toBeCloseTo(1.1475, 10);
   });
 });

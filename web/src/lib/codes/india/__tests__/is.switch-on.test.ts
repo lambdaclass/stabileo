@@ -57,12 +57,15 @@ describe('IS 875 (Part 2) 3.2, the reduction', () => {
     const heavy = at('is_wholesale', 'interiorColumn', 6);
     expect(heavy.lKNm2).toBe(5);
     expect(heavy.reason.key).toBe('loads.is.reduction.heavyFloor');
+    expect(heavy.refs.map((r) => r.clause)).toContain('3.2.1.1');
+    expect(at('is_wholesale', 'interiorColumn', 1).refs.map((r) => r.clause)).not.toContain('3.2.1.1');
     expect(at('is_warehouse', 'interiorColumn', 8)).toMatchObject({ lKNm2: 7.5, reason: { key: 'loads.is.reduction.notPermitted' } });
     expect(at('is_garageCars', 'interiorBeam', 1, 200).lKNm2).toBe(2.5);
   });
 
   it('3.2.2: beams carrying 50 m² or more, 5 % for each 50 m², at most 25 %; none for roofs', () => {
     expect([49.9, 50, 120, 250, 400].map(beamPercent)).toEqual([0, 5, 10, 25, 25]);
+    expect([-50, Number.NaN].map(beamPercent)).toEqual([0, 0]);
     expect(at('is_offices', 'interiorBeam', 1, 120).lKNm2).toBeCloseTo(2.25, 12);
     expect(at('is_offices', 'edgeBeamNoCantilever', 1, 40)).toMatchObject({ lKNm2: 2.5, reason: { key: 'loads.is.reduction.beamBelow' } });
     expect(at('is_roofAccess', 'interiorBeam', 1, 200).lKNm2).toBe(1.5);

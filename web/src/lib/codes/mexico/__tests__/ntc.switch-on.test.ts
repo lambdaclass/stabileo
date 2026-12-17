@@ -29,12 +29,13 @@ describe('NTC-Criterios Tabla 6.1.2.2, live loads', () => {
     expect([3, 8, 15, 30].map((i) => ntcRoofLive({ weight: 'light', atM2: 10, slopePercent: i }).lr)).toEqual([1, 0.6, 0.4, 0.3]);
   });
 
-  it('notes [1] and [2]: above 36 m², 0.6 + 7.8/√A for dwellings and 1.1 + 8.5/√A for offices', () => {
-    const at = (occupancyKey: string, a: number) => reduceNtc({ loKNm2: findNtcOccupancy(occupancyKey)!.uniformKNm2!, tributaryAreaM2: a, noReduction: false, occupancyKey }).lKNm2;
-    expect(at('ntc_dwelling', 100)).toBeCloseTo(1.38, 12);
-    expect(at('ntc_office', 100)).toBeCloseTo(1.95, 12);
-    expect(at('ntc_office', 30)).toBe(2.5);
-    expect(at('ntc_classroom', 100)).toBe(2.5);
+  it('notes [1] and [2] are reported, 0.6 + 7.8/√A for dwellings and 1.1 + 8.5/√A for offices, and Wm is kept: Wa and W, taken from the same case, are not reduced', () => {
+    const at = (occupancyKey: string, a: number) => reduceNtc({ loKNm2: findNtcOccupancy(occupancyKey)!.uniformKNm2!, tributaryAreaM2: a, noReduction: false, occupancyKey });
+    expect(at('ntc_dwelling', 100).lKNm2).toBe(1.9);
+    expect(at('ntc_dwelling', 100).reason).toMatchObject({ key: 'loads.ntc.reduction.kept', params: { a: 100, l: 1.38, note: '[1]' } });
+    expect(at('ntc_office', 100).reason.params?.l).toBeCloseTo(1.95, 12);
+    expect(at('ntc_office', 30).reason.key).toBe('loads.ntc.reduction.below');
+    expect(at('ntc_classroom', 100).reason.key).toBe('loads.ntc.reduction.none');
   });
 });
 
@@ -84,6 +85,13 @@ describe('NTC-Criterios §7.3, hail', () => {
     expect(hailLoad('A', 2)).toBeCloseTo(1.485, 12);
     expect(slopeFactor(37.5)).toBeCloseTo(0.5, 12);
     expect(hailLoad('B', 80)).toBe(0.25);
+  });
+
+  it('names the group in the reader\'s words, a temporary building included', () => {
+    const snow = { enabled: true, pg: 0, source: 'site', terrain: 'C', exposure: 'partial', thermal: 'normal', category: 'II', roofKind: 'gable', slippery: false } as const;
+    const p = buildLoadPlan(planInput('mexico', { snow, codeInputs: { 'ntc23-basis': { group: 'temporary' } } }));
+    const hs = p.derivation.find((m) => m.key === 'loads.ntc.hail.derivation.hs');
+    expect(hs?.params?.group).toMatchObject({ key: 'loads.ntc.basis.group.temporary' });
   });
 });
 

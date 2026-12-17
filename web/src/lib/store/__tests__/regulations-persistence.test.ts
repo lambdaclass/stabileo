@@ -208,6 +208,15 @@ describe('a new project starts from the codes of the country the person works in
     expect(modelStore.model.regulations?.roles.concrete.adapterId, 'reopened elsewhere, the project keeps its codes').toBe('aci-aisc');
   });
 
+  it('a seismic code named before its zone is given already asks for seismic detailing', async () => {
+    const { regulationsStore } = await import('../regulations.svelte');
+    const { bentUpPolicy } = await import('../detailing-project-inputs');
+    setWorkingCountry('AR');
+    modelStore.clear();
+    expect(regulationsStore.usable('seismic')).toBe(false);
+    expect(bentUpPolicy().seismicDesign).toBe('required');
+  });
+
   it('a code the person picks stays in the project through save and reopen', async () => {
     const { regulationsStore } = await import('../regulations.svelte');
     setWorkingCountry('US');
