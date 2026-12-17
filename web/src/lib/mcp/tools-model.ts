@@ -6,7 +6,7 @@ import { ALL_PROFILES, profileToSectionFull } from '../data/steel-profiles';
 import { findProfile } from '../engine/generators/profile-resolve';
 import { modelSummary, memberWeightKg, resultsSummary, solvedSections } from './results';
 import { built, dropUntouchedDefaults } from './answers';
-import { ToolRefusal, type StoredModel, type Workspace } from './workspace';
+import { ToolRefusal, type Workspace } from './workspace';
 import { caseIdOf } from './scope';
 import { generatorToolset } from './generators';
 import { MODEL_ARG, sig, type McpTool } from './tool';

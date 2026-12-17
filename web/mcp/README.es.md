@@ -1,0 +1,45 @@
+# Stabileo MCP Local (beta)
+
+Análisis estructural para asistentes de IA, en tu computadora. Stabileo MCP Local le da a un asistente compatible con Model Context Protocol (Claude Desktop, Claude Code, Codex, Cursor y otros) las herramientas para armar modelos 3D de pórticos y reticulados y calcularlos con el motor de código abierto de [Stabileo](https://stabileo.com), que corre localmente como WebAssembly.
+
+- Gratis, también para uso comercial (AGPL-3.0).
+- Sin cuenta de Stabileo, sin créditos y sin claves de ningún proveedor de IA.
+- Sin telemetría: el servidor no abre ninguna conexión de red.
+- Cada resultado indica si el motor demostró una cota de su error ("certificado") o no.
+- El modelo se abre en la app web de Stabileo para seguir editándolo.
+
+Estado: beta. Antes de usar un resultado, leé [lo que no hace](docs/LIMITATIONS.md).
+
+## Qué hace
+
+| | |
+|---|---|
+| Armar | 13 generadores de Stabileo PRO (reticulados, galpones, pórticos planos y espaciales, emparrillados, bóvedas, cúpulas), modelos escritos barra por barra o un archivo de Stabileo |
+| Cambiar | Nudos, barras, secciones, articulaciones, barras que trabajan solo a tracción, apoyos, cargas nodales y en barras, asentamientos, casos de carga y combinaciones; deshacer |
+| Calcular | Estático lineal (todos los casos y combinaciones), modal, pandeo lineal y P-Delta con un caso o una combinación nombrados |
+| Revisar | Los Diagnósticos de la app sobre el modelo; números de otro programa o de un cálculo a mano contrastados con el modelo |
+| Guardar | Paquetes reproducibles que se repiten bit a bit, memorias de cálculo en PDF, archivos .ded y un link que abre el modelo en Stabileo |
+
+No verifica barras, uniones ni fundaciones por reglamento y no genera cargas de viento ni sismo. No ofrece cáscaras, materiales no lineales, construcción por etapas ni cargas móviles.
+
+## Instalación
+
+Necesita Node.js 20 o posterior ([nodejs.org](https://nodejs.org)). Los pasos para cada asistente, la actualización y la desinstalación están en [docs/INSTALL.md](docs/INSTALL.md) (en inglés).
+
+Para comprobar una instalación:
+
+```bash
+npx -y @stabileo/mcp --doctor
+```
+
+## Archivos
+
+El servidor lee y escribe en una sola carpeta: `Stabileo MCP` en Documentos, o la que indique `STABILEO_MCP_DIR`. Nunca lee ni escribe fuera de ella y no reemplaza un archivo salvo que se le pida.
+
+## Documentación
+
+[Instalación](docs/INSTALL.md) · [Herramientas](docs/TOOLS.md) · [Limitaciones de ingeniería](docs/LIMITATIONS.md) · [Privacidad](docs/PRIVACY.md) · [Seguridad](docs/SECURITY.md) · [Arquitectura](docs/ARCHITECTURE.md) · [Compatibilidad](docs/COMPATIBILITY.md) · [Cambios](docs/CHANGELOG.md)
+
+## Licencia
+
+GNU Affero General Public License v3.0. Los paquetes de terceros incluidos y sus licencias están en `THIRD_PARTY_NOTICES.md` dentro del paquete.

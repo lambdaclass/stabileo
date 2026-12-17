@@ -14,7 +14,7 @@ import { runGlobalSolve } from '../../engine/live-calc';
 import { loadFromURLHash } from '../../utils/url-sharing';
 import { deserializeProjectOrThrow } from '../../store/file';
 import type { AnalysisResults3D } from '../../engine/types-3d';
-import { session, STEEL, ROLLER_X } from './helpers';
+import { session, STEEL } from './helpers';
 
 let dir: string;
 beforeAll(() => { dir = mkdtempSync(join(tmpdir(), 'stabileo-mcp-eq-')); process.env.STABILEO_MCP_DIR = dir; });
@@ -42,7 +42,7 @@ function essence() {
     materials: [...modelStore.materials.values()].map((m) => [m.id, m.e, m.nu, m.rho ?? 0]),
     sections: [...modelStore.sections.values()].map((s) => [s.id, s.name, s.a, s.iy, s.iz]),
     supports: [...modelStore.supports.values()].map((s) => [s.nodeId, s.type, JSON.stringify(s.dofRestraints ?? null)]).sort(),
-    loads: modelStore.loads.map((l) => JSON.stringify([l.type, strip(l.data as Record<string, unknown>)])).sort(),
+    loads: modelStore.loads.map((l) => JSON.stringify([l.type, strip(l.data as unknown as Record<string, unknown>)])).sort(),
     cases: modelStore.model.loadCases.map((c) => [c.id, c.name, c.type]),
     combinations: modelStore.combinations.map((c) => [c.name, c.factors.map((f) => [f.caseId, f.factor])]),
   };

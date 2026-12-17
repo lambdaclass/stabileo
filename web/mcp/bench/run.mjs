@@ -7,11 +7,16 @@ import { writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { TASKS, ANSWER_FORMAT } from './tasks.mjs';
 
+if (process.env.STABILEO_EVAL_ACCEPT_COSTS !== '1') {
+  console.error('This runs real assistant sessions and spends usage. Set STABILEO_EVAL_ACCEPT_COSTS=1 to run it.');
+  process.exit(2);
+}
+
 const web = fileURLToPath(new URL('../..', import.meta.url));
 const out = process.env.OUT ?? `${web}/mcp/dist/bench`;
 mkdirSync(out, { recursive: true });
 const config = `${out}/mcp.json`;
-writeFileSync(config, JSON.stringify({ mcpServers: { stabileo: { command: 'node', args: [`${web}/mcp/dist/server.js`] } } }));
+writeFileSync(config, JSON.stringify({ mcpServers: { stabileo: { command: 'node', args: [`${web}/mcp/dist/package/server.js`] } } }));
 const ids = process.argv.slice(2);
 const tasks = ids.length ? TASKS.filter((t) => ids.includes(t.id)) : TASKS;
 const tol = Number(process.env.TOL ?? 2);

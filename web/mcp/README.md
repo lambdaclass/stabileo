@@ -1,80 +1,52 @@
-# Stabileo MCP server
+# Stabileo MCP Local (beta)
 
-Structural analysis for AI assistants. Claude, ChatGPT, Cursor or any MCP client builds a
-structural model, combines its loads and analyses it with [Stabileo](https://stabileo.com)'s
-open-source engine, and every result comes with the engine's **certificate**: a proven bound on
-its error. The model and its results are drawn in the chat, in 3D.
+Structural analysis for AI assistants, on your machine. Stabileo MCP Local gives an assistant that speaks the Model Context Protocol (Claude Desktop, Claude Code, Codex, Cursor and others) the tools to build 3D frame and truss models and analyse them with [Stabileo](https://stabileo.com)'s open-source engine, which runs locally as WebAssembly.
 
-![A shed's axial forces drawn in the chat](docs/shed-axial.png)
+- Free, also for commercial use (AGPL-3.0).
+- No Stabileo account, no credits, no keys of any AI provider.
+- No telemetry: the server makes no network connection.
+- Every result says whether the engine proved a bound on its error ("certified") or not.
+- The model opens in the Stabileo web app to keep editing it.
 
-Runs on your machine: no account, nothing sent anywhere. Free and open source (AGPL-3.0).
+Status: beta. Read [what it does not do](docs/LIMITATIONS.md) before relying on a result.
+
+## What it does
+
+| | |
+|---|---|
+| Build | 13 generators from Stabileo PRO (trusses, sheds, plane and space frames, grids, vaults, domes), models written member by member, or a Stabileo file |
+| Change | Nodes, members, sections, end releases, tension-only members, supports, nodal and member loads, support settlements, load cases, combinations; undo |
+| Analyse | Linear static (every case and combination), modal, linear buckling and P-Delta under a named case or combination |
+| Check | The app's Diagnostics on the model; numbers from another program or a hand calculation compared with the model |
+| Keep | Reproducibility bundles that replay bit for bit, PDF calculation reports, .ded project files, a link that opens the model in Stabileo |
+
+It does not check members, connections or foundations against a design code, and it does not generate wind or earthquake loads from a code. Shells, nonlinear materials, staged construction and moving loads are not offered.
 
 ## Install
 
-**Claude Code**
+Requires Node.js 20 or later ([nodejs.org](https://nodejs.org)). Step by step for each assistant, update and removal: [docs/INSTALL.md](docs/INSTALL.md).
+
+Check an installation with:
 
 ```bash
-claude mcp add stabileo -- npx -y @stabileo/mcp
+npx -y @stabileo/mcp --doctor
 ```
 
-**Claude Desktop**: double-click `stabileo.mcpb` (one click, Node bundled with the app), or add to
-`claude_desktop_config.json`:
+## Files
 
-```json
-{ "mcpServers": { "stabileo": { "command": "npx", "args": ["-y", "@stabileo/mcp"] } } }
-```
+The server reads and writes in one folder: `Stabileo MCP` in your Documents, or the folder set in `STABILEO_MCP_DIR`. It never reads or writes outside it, and it does not replace a file unless asked to.
 
-**Cursor, VS Code and other clients**: the same command, `npx -y @stabileo/mcp`.
+## Documentation
 
-**On the web (claude.ai, ChatGPT)**: the remote server at `https://mcp.stabileo.com/mcp`
-(Streamable HTTP), or run your own with `npx @stabileo/mcp --http --port 8787`.
+- [Installation](docs/INSTALL.md)
+- [Tool catalogue](docs/TOOLS.md)
+- [Engineering limitations](docs/LIMITATIONS.md)
+- [Privacy](docs/PRIVACY.md)
+- [Security](docs/SECURITY.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Compatibility](docs/COMPATIBILITY.md)
+- [Changelog](docs/CHANGELOG.md)
 
-**Python**: `pip install stabileo` gives the same tools as methods (`web/mcp/python`).
+## License
 
-## What an assistant can do with it
-
-| | Tools |
-|---|---|
-| Build | `create_shed`, `create_roof_truss`, `create_footbridge`, `create_structure` (Stabileo's generators); `create_model` member by member; `edit_model`; `import_model` from STAAD.Pro (.std), SAF (.xlsx), DXF or Stabileo files |
-| Combine | `set_combinations` with the factors of your code |
-| Analyse | `solve` (every case and combination), `modal`, `buckling`, `pdelta`, each certified |
-| Read | `member_results`, `node_results`, `review_model` (what a senior engineer checks), `find_sections` |
-| Explore | several models per session (`list_models`, `copy_model`, `compare_models`, `undo`), `parametric_sweep` over a generator's parameters |
-| Trust | `verify_result` checks numbers from anyone against the model; `export_bundle` and `replay_bundle` reproduce an analysis bit for bit |
-| Hand over | `report` (a PDF calculation memo in Spanish, English or Portuguese), `open_in_stabileo` (a link), `live_view` (the model live in the app as the assistant works), `export_model` to OpenSees, SAF, model code or .ded |
-| Learn | `explain_stiffness_method`: the direct stiffness method step by step, every matrix |
-
-Quantities may be written with their units (`"24 m"`, `"12 kN/m"`, `"250 MPa"`). Resources carry
-the conventions, a review checklist, a guide to refusals and worked examples with verified
-answers; prompts start the usual jobs (a shed, a footbridge study, a second opinion on a STAAD
-model, learning the stiffness method).
-
-## In the chat
-
-Hosts that show [MCP Apps](https://modelcontextprotocol.io/extensions/apps) (Claude, ChatGPT…) draw
-the model: deformed shape, axial forces and moments per combination, mode shapes, a parametric
-study's chart. Click a member to ask the assistant about it.
-
-| Mode shapes | Parametric study | Ask about a member |
-|---|---|---|
-| ![](docs/footbridge-mode.png) | ![](docs/sweep.png) | ![](docs/shed-member.png) |
-
-## Scope of this version
-
-Analysis only, with the loads and combination factors you give. Code-generated wind and earthquake
-loads, code combinations and design checks (CIRSOC 301, AISC, Eurocode…) are in trial in the app
-and come to the server when they leave it.
-
-## Develop
-
-```bash
-cd web
-npm run mcp:build          # server bundle and viewer to mcp/dist
-npm run mcp:smoke          # an MCP client drives every tool
-node mcp/viewer/harness.mjs   # the viewer in a simulated MCP Apps host, with screenshots
-node mcp/package.mjs       # npm package, stabileo.mcpb and server.json
-node mcp/bench/run.mjs     # Stabileo-Bench (calls Claude: costs API usage)
-```
-
-The tools are the app's own code (`src/lib/mcp`): the same generators, solver and review the app
-runs, tested in `src/lib/mcp/__tests__` and `e2e/mcp-live.spec.ts`.
+GNU Affero General Public License v3.0. Bundled third-party packages and their licences: `THIRD_PARTY_NOTICES.md` in the package.
