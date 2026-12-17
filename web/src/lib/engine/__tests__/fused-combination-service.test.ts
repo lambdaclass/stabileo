@@ -24,6 +24,8 @@ afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 it('uses the fused operation and then honors active result scopes', async () => {
   await modelStore.loadExample('pipe-rack');
+  // The example asks for P-Delta per combination; the fused operation is the linear path's.
+  modelStore.setAnalysis({ perCombination: 'linear' });
   const active = modelStore.combinations[0].id;
   modelStore.model.resultScopes = { active: [active] };
   const fused = vi.spyOn(solver, 'combineResultsEnvelope3D');
