@@ -40,7 +40,7 @@ export interface ServerParts {
 
 export function makeServer(parts: ServerParts, ws = new Workspace()): Server {
   const server = new Server(
-    { name: 'stabileo', title: 'Stabileo structural analysis', version: SERVER_VERSION, websiteUrl: 'https://stabileo.com' } as never,
+    { name: 'stabileo', title: 'Stabileo MCP Local (beta)', version: SERVER_VERSION, websiteUrl: 'https://stabileo.com' } as never,
     { capabilities: { tools: {}, resources: {}, prompts: {} }, instructions: MCP_INSTRUCTIONS },
   );
   server.setRequestHandler(ListToolsRequestSchema, async () => ({
@@ -53,7 +53,7 @@ export function makeServer(parts: ServerParts, ws = new Workspace()): Server {
       ...(t.ui ? { _meta: { ui: { resourceUri: VIEWER_URI }, 'ui/resourceUri': VIEWER_URI } } : {}),
     })),
   }));
-  server.setRequestHandler(CallToolRequestSchema, async (req) => callTool(ws, req.params.name, req.params.arguments) as never);
+  server.setRequestHandler(CallToolRequestSchema, async (req, extra) => callTool(ws, req.params.name, req.params.arguments, { signal: extra.signal }) as never);
   server.setRequestHandler(ListResourcesRequestSchema, async () => ({
     resources: parts.resources().filter((r) => !r.hidden).map((r) => ({ uri: r.uri, name: r.name, ...(r.title ? { title: r.title } : {}), description: r.description, mimeType: r.mimeType })),
   }));

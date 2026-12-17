@@ -16,6 +16,7 @@ import { built } from './answers';
 import { scopeName, scopeOf, type Scope } from './scope';
 import { runBuckling, runModal } from './tools-analysis';
 import { readInRoot, writeInRoot } from './files';
+import { modelFingerprint } from './fingerprint';
 import { MODEL_ARG, SERVER_VERSION, type McpTool } from './tool';
 
 type Claim = {
@@ -34,7 +35,7 @@ interface Value {
   value: number;
   unit: string;
   where: string;
-  /** The size of this kind of quantity in the same result: the floor of the tolerance, so a value near zero is judged against the result, not against itself. */
+  /** The largest quantity of the same kind (forces, moments, translations or rotations) in the same result: the floor of the tolerance, so a value near zero is judged against the result, not against itself. */
   scale: number;
   scope?: Scope;
   verification: Verification | Record<string, unknown>;
@@ -58,7 +59,8 @@ async function stabileoValue(c: Claim, m: StoredModel): Promise<Value> {
       const x = r.reactions.find((y) => y.nodeId === c.node);
       if (!x) throw new ToolRefusal(`Node ${c.node} has no reaction (is it supported?).`);
       const v = (x as unknown as Record<string, number>)[k]!;
-      return { value: v, unit: k.startsWith('m') ? 'kN·m' : 'kN', where: `reaction ${k} at node ${c.node}`, scale: maxAbs(r.reactions.map((y) => (y as unknown as Record<string, number>)[k]!)), scope, verification: verificationOf(scope) };
+      const kin = k.startsWith('m') ? ['mx', 'my', 'mz'] : ['fx', 'fy', 'fz'];
+      return { value: v, unit: k.startsWith('m') ? 'kN·m' : 'kN', where: `reaction ${k} at node ${c.node}`, scale: maxAbs(r.reactions.flatMap((y) => kin.map((q) => (y as unknown as Record<string, number>)[q]!))), scope, verification: verificationOf(scope) };
     }
     case 'reactions_sum': {
       const { r, scope } = staticResult(c, m);
@@ -74,7 +76,8 @@ async function stabileoValue(c: Claim, m: StoredModel): Promise<Value> {
       const d = r.displacements.find((y) => y.nodeId === c.node);
       if (!d) throw new ToolRefusal(`Node ${c.node} is not in the model.`);
       const of = (y: typeof d) => (k === 'total' ? Math.hypot(y.ux, y.uy, y.uz) : (y as unknown as Record<string, number>)[k]!);
-      return { value: of(d) * 1000, unit: k.startsWith('r') ? 'mrad' : 'mm', where: `${k} of node ${c.node}`, scale: maxAbs(r.displacements.map(of)) * 1000, scope, verification: verificationOf(scope) };
+      const kin = k.startsWith('r') ? ['rx', 'ry', 'rz'] : ['ux', 'uy', 'uz'];
+      return { value: of(d) * 1000, unit: k.startsWith('r') ? 'mrad' : 'mm', where: `${k} of node ${c.node}`, scale: maxAbs(r.displacements.flatMap((y) => kin.map((q) => (y as unknown as Record<string, number>)[q]!))) * 1000, scope, verification: verificationOf(scope) };
     }
     case 'member_force': {
       const { r, scope } = staticResult(c, m);
@@ -84,7 +87,8 @@ async function stabileoValue(c: Claim, m: StoredModel): Promise<Value> {
       if (!FORCE_KIND[comp]) throw new ToolRefusal(`Give the component: one of N, Vy, Vz, T, My, Mz (case as written).`);
       const at = c.at ?? 'absmax';
       const unit = ['T', 'My', 'Mz'].includes(comp) ? 'kN·m' : 'kN';
-      const scale = maxAbs(r.elementForces.flatMap((y) => { const g = computeDiagram3D(y, FORCE_KIND[comp]!); return [g.maxValue, g.minValue]; }));
+      const kin = ['T', 'My', 'Mz'].includes(comp) ? ['T', 'My', 'Mz'] : ['N', 'Vy', 'Vz'];
+      const scale = maxAbs(r.elementForces.flatMap((y) => kin.flatMap((q) => { const g = computeDiagram3D(y, FORCE_KIND[q]!); return [g.maxValue, g.minValue]; })));
       if (at === 'start' || at === 'end') return { value: (f as unknown as Record<string, number>)[END[comp]![at === 'start' ? 0 : 1]]!, unit, where: `${comp} at the ${at} of member ${c.member}`, scale, scope, verification: verificationOf(scope) };
       const g = computeDiagram3D(f, FORCE_KIND[comp]!);
       const v = at === 'max' ? g.maxValue : at === 'min' ? g.minValue : Math.abs(g.maxValue) >= Math.abs(g.minValue) ? g.maxValue : g.minValue;
@@ -119,7 +123,7 @@ async function stabileoValue(c: Claim, m: StoredModel): Promise<Value> {
 const verify: McpTool = {
   name: 'verify_result',
   title: 'Check reported numbers',
-  description: 'Check numbers reported by anyone (another program, another AI, a hand calculation) against a model. Each claim names its load case or combination (asked for when the model has several). For each: Stabileo\'s value at full precision, the difference, whether it agrees within the tolerance (default 2 % of the value, never tighter than 2 % of the largest value of that kind in the same result), and that result\'s own verification status. "agrees" compares numbers; it does not certify them: a check is backed by the engine only when its verification is "certified". Quantities: reaction (node, component fx…mz), reactions_sum (component), displacement (node, component ux…rz or total, mm and mrad), member_force (member, component N, Vy, Vz, T, My, Mz, at absmax, max, min, start or end), frequency (Hz: mode n, or first global mode in a direction), buckling_factor (case or combination, mode). A value that matches with the opposite sign is told apart: programs differ in sign conventions.',
+  description: 'Check numbers reported by anyone (another program, another AI, a hand calculation) against a model. Each claim names its load case or combination (asked for when the model has several). For each: Stabileo\'s value at full precision, the difference, whether it agrees within the tolerance (default 2 % of the value, never tighter than 2 % of the largest quantity of the same kind, forces, moments, translations or rotations, in the same result), and that result\'s own verification status. "agrees" compares numbers; it does not certify them: a check is backed by the engine only when its verification is "certified". Quantities: reaction (node, component fx…mz), reactions_sum (component), displacement (node, component ux…rz or total, mm and mrad), member_force (member, component N, Vy, Vz, T, My, Mz, at absmax, max, min, start or end), frequency (Hz: mode n, or first global mode in a direction), buckling_factor (case or combination, mode). A value that matches with the opposite sign is told apart: programs differ in sign conventions.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -227,7 +231,7 @@ const exportBundle: McpTool = {
     const snapshot = JSON.parse(JSON.stringify(m.snapshot)) as ModelSnapshot;
     const body: Omit<Bundle, 'bundle_sha256'> = {
       format: BUNDLE_FORMAT, created: new Date().toISOString(), stabileo_mcp: SERVER_VERSION, engine: buildIdentity(), units: UNITS,
-      model: { name: m.name, revision: m.revision, snapshot, sha256: digest(JSON.stringify(snapshot)) },
+      model: { name: m.name, revision: m.revision, snapshot, sha256: modelFingerprint(snapshot) },
       analysis: { kind: 'linear static, every case and combination (the app\'s Solve, Basic 3D)', self_weight: m.selfWeight, axis_convention: uiStore.axisConvention3D, load_cases: modelStore.model.loadCases.map((c) => ({ id: c.id, name: c.name, type: c.type })), combinations: modelStore.combinations.map((c) => ({ id: c.id, name: c.name, factors: c.factors })) },
       results: { sha256: digest(canonicalResults()), summary: resultsSummary() },
     };
@@ -246,7 +250,7 @@ function checkedBundle(text: string): Bundle {
     throw new ToolRefusal('The bundle is incomplete: a part it must carry is missing.');
   }
   if (bundleDigest(b) !== b.bundle_sha256) throw new ToolRefusal('The bundle was changed after it was made: its digest does not match its content. Nothing was restored.');
-  if (digest(JSON.stringify(b.model.snapshot)) !== b.model.sha256) throw new ToolRefusal('The model in the bundle does not match its SHA-256. Nothing was restored.');
+  if (modelFingerprint(b.model.snapshot) !== b.model.sha256) throw new ToolRefusal('The model in the bundle does not match its SHA-256. Nothing was restored.');
   return b;
 }
 

@@ -2,7 +2,7 @@
 import { modelStore } from '../store/model.svelte';
 import { resultsStore } from '../store/results.svelte';
 import { buildIdentity } from '../provenance/build-identity';
-import { sha256Hex } from '../provenance/sha256';
+import { modelFingerprint } from './fingerprint';
 import type { AnalysisResults3D } from '../engine/types-3d';
 import { findings, memberWeightKg, resultsSummary } from './results';
 import { scopeOf } from './scope';
@@ -222,7 +222,7 @@ const report: McpTool = {
     pdf.paragraph(t.trustText.replace('{n}', String(all.filter((x) => x.verification.status === 'certified').length)).replace('{total}', String(all.length)), 9.5);
     const id = buildIdentity();
     pdf.table(['', ''], [
-      [t.engine, `${id.engineVersion} (${id.engineCommit.slice(0, 12)})`], [t.wasm, id.wasmHash], [t.modelHash, sha256Hex(new TextEncoder().encode(JSON.stringify(m.snapshot)))],
+      [t.engine, `${id.engineVersion} (${id.engineCommit.slice(0, 12)})`], [t.wasm, id.wasmHash], [t.modelHash, modelFingerprint(m.snapshot)],
     ], [1.2, 4], 8);
     if (args.include_link === true) {
       ws.use(m.id);
