@@ -1,3 +1,4 @@
+import { serviceHeaders } from '../operation';
 import OpenAI from 'openai';
 import type {
   ChatCompletion,
@@ -160,7 +161,7 @@ export function openAiCompatibleProvider(target: OpenAiCompatible): LlmProvider 
   async complete(apiKey, req, serviceUrl) {
     if (req.signal?.aborted) throw abortError();
     const client = serviceUrl
-      ? new OpenAI({ apiKey, baseURL: serviceUrl, dangerouslyAllowBrowser: true, maxRetries: 0 })
+      ? new OpenAI({ apiKey, baseURL: serviceUrl, dangerouslyAllowBrowser: true, maxRetries: 0, defaultHeaders: serviceHeaders(req) })
       : new OpenAI({ apiKey, baseURL: target.baseURL, dangerouslyAllowBrowser: true, maxRetries: 2 });
     const startedAt = performance.now();
     let completion: ChatCompletion;

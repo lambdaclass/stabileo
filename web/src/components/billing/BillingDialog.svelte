@@ -19,8 +19,15 @@
     if (billingStore.open && billingStore.tab === 'history' && billingStore.account) void billingStore.loadHistory().catch(() => {});
   });
 
+  $effect(() => {
+    void billingStore.flow.step;
+    void billingStore.tab;
+    if (billingStore.open && !panel?.contains(document.activeElement)) queueMicrotask(() => panel?.focus());
+  });
+
   function onKey(e: KeyboardEvent) {
-    if (e.key === 'Escape') billingStore.close();
+    if (e.key !== 'Escape' || !billingStore.open || document.querySelector('dialog[open]')) return;
+    billingStore.close();
   }
 
   function onTabKey(e: KeyboardEvent, index: number) {
@@ -32,6 +39,8 @@
   }
 </script>
 
+<svelte:window onkeydown={onKey} />
+
 {#if billingStore.open}
   <div class="bl-overlay" role="presentation" onclick={(e) => { if (e.target === e.currentTarget) billingStore.close(); }}>
     <div
@@ -41,7 +50,6 @@
       aria-labelledby="billing-title"
       tabindex="-1"
       bind:this={panel}
-      onkeydown={onKey}
       data-testid="billing-dialog"
     >
       <header class="bl-head">

@@ -32,6 +32,8 @@ export interface LlmRequest {
   effort?: 'medium' | 'high';
   /** Called by the providers that stream: Anthropic, and the OpenAI-compatible ones through the Stabileo service. */
   onProgress?: (p: LlmProgress) => void;
+  /** What the request is for, reported to the Stabileo service's cost report; inferred when not given. */
+  operation?: import('../operation').AiOperation;
 }
 
 export interface LlmProgress {
