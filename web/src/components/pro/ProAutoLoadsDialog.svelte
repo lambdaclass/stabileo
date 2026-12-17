@@ -1,8 +1,8 @@
 <script lang="ts">
+  import InfoTip from '../InfoTip.svelte';
   import OutdatedNotice from './design/OutdatedNotice.svelte';
   import { AUTO_LOAD_AUDIT_FEATURES, LOAD_AUDIT_FEATURES } from '../../lib/provenance/under-audit';
   import { axisName } from '../../lib/axes/display';
-  import Hint from './Hint.svelte';
   import { roleSelectOptions } from './design/role-select-options';
   import { untrack } from 'svelte';
   import { previewCodeSpectrum } from '../../lib/store/spectrum-preview';
@@ -815,9 +815,9 @@
           </div>
         {:else}
           <!-- The chosen section: its name, its regulation and what it comes to, then its fields. -->
-          <OutdatedNotice audit={[section in AUTO_LOAD_AUDIT_FEATURES ? AUTO_LOAD_AUDIT_FEATURES[section as AutoLoadFocus] : null]} />
+          <div class="al-audit"><OutdatedNotice audit={[section in AUTO_LOAD_AUDIT_FEATURES ? AUTO_LOAD_AUDIT_FEATURES[section as AutoLoadFocus] : null]} /></div>
           {#if section === 'regulations'}
-            <div class="al-pane-head"><h3>{t('autoLoad.appliedRegulations')}</h3></div>
+            <div class="al-pane-head"><h3>{t('autoLoad.appliedRegulations')}<InfoTip text={t('autoLoad.regulationsHint')} /></h3></div>
             <div class="al-pane-scroll">
               <div class="al-pane-body" data-testid="al-regulations">
                 <ul class="al-regs">
@@ -832,8 +832,7 @@
                 {#if regulationsStore.pendingNeedsLoadRegeneration}
                   <p class="al-warn" data-testid="al-pending-banner">{t('autoLoad.pendingRegulation')}</p>
                 {/if}
-                <p class="al-hint">{t('autoLoad.regulationsHint')}
-                  <button class="al-link" onclick={() => { proNav.openRegulations(); onclose(); }}>{t('autoLoad.openRegulations')}</button></p>
+                <p class="al-hint"><button class="al-link" onclick={() => { proNav.openRegulations(); onclose(); }}>{t('autoLoad.openRegulations')}</button></p>
               </div>
             </div>
 
@@ -909,7 +908,7 @@
                   {/if}
                 </div>
                 <div class="al-sub">
-                  <span class="al-sub-title">{!usesForeignLoads?.() ? t('autoLoad.patterns') : loadsRef('patterns') ? tp('autoLoad.patternsCode', { ref: loadsRef('patterns') }) : t('autoLoad.patternsNoRef')}</span>
+                  <span class="al-sub-title">{!usesForeignLoads?.() ? t('autoLoad.patterns') : loadsRef('patterns') ? tp('autoLoad.patternsCode', { ref: loadsRef('patterns') }) : t('autoLoad.patternsNoRef')}<InfoTip text={!usesForeignLoads?.() ? t('autoLoad.patternsHint') : t('autoLoad.patternsHintCode')} /></span>
                   <label class="al-field"><span class="al-label">{t('autoLoad.patternsMode')}</span>
                     <select bind:value={livePatterns} data-testid="al-live-patterns">
                       <option value="all">{t('autoLoad.patterns.all')}</option>
@@ -917,7 +916,6 @@
                       <option value="none">{t('autoLoad.patterns.none')}</option>
                     </select>
                   </label>
-                  <Hint text={!usesForeignLoads?.() ? t('autoLoad.patternsHint') : t('autoLoad.patternsHintCode')} />
                 </div>
               </div>
             </div>
@@ -926,6 +924,7 @@
             <div class="al-pane-head">
               <label class="al-check al-head-toggle"><input type="checkbox" bind:checked={roofCfg.enabled} data-testid="al-roof" />
                 <span class="al-pane-title"><span class="al-head-sym">Lr</span>{t('autoLoad.roof.title')}</span></label>
+              <InfoTip text={t('autoLoad.roof.hint')} />
               <span class="al-sec-code">{codeHead('loads', 'roof')}</span>
               {#if lrNow}<span class="al-sec-value" data-testid="al-roof-lr">Lr {Math.abs(lrNow.hi - lrNow.lo) > 1e-9 ? `${toQ(lrNow.lo, 'areaLoad').toFixed(2)}–` : ''}{aq(lrNow.hi)}</span>{/if}
             </div>
@@ -958,7 +957,7 @@
                     <span class="al-sub-title">{t('autoLoad.wind.siteTitle')}</span>
                     <!-- Both editions are named; one without its text is shown and cannot be chosen. -->
                     <label class="al-field" data-testid="al-wind-edition">
-                      <span class="al-label">{t('autoLoad.windEdition')}</span>
+                      <span class="al-label">{t('autoLoad.windEdition')}{#if windEditions.some((o) => !optionIsAvailable(o))}<InfoTip text={t('autoLoad.windEditionHint')} />{/if}</span>
                       <select value={regulationsStore.binding('wind').adapterId ?? ''}
                         onchange={(e) => regulationsStore.requestChange('wind', e.currentTarget.value)}>
                         {#each windEditions as o (o.adapterId)}
@@ -968,7 +967,6 @@
                         {/each}
                       </select>
                     </label>
-                    {#if windEditions.some((o) => !optionIsAvailable(o))}<Hint text={t('autoLoad.windEditionHint')} />{/if}
                     <div class="al-grid">
                       <label class="al-field"><span class="al-label">{t('autoLoad.windSpeed')}</span>
                         <QuantityInput bind:value={windV} quantity="speed" min={10} max={120} testid="al-wind-speed" wrap="al-unit-field" />
@@ -1007,11 +1005,10 @@
                     {/key}
                     <!-- Where it acts, and a profile of the user's in place of the code's pressures. -->
                     <ProActionRegion bind:region={windRegion} testid="al-wind-region" />
-                    <label class="al-check"><input type="checkbox" bind:checked={windProfileOn} data-testid="al-wind-profile-on" /> {t('windProfile.use')}</label>
+                    <label class="al-check"><input type="checkbox" bind:checked={windProfileOn} data-testid="al-wind-profile-on" /> {t('windProfile.use')}<InfoTip text={t('windProfile.hint')} /></label>
                     {#if windProfileOn}
                       <textarea class="al-profile" rows="5" bind:value={windProfileText} placeholder="z (m); p (kPa)" data-testid="al-wind-profile-text"></textarea>
                       {#if windProfile}<ProfileChart points={windProfile} />{:else}<p class="al-hint">{t('windProfile.bad')}</p>{/if}
-                      <Hint text={t('windProfile.hint')} />
                       <!-- A structure other than a building takes the code's coefficients: the profile is not used. -->
                       {#if windStructure.kind !== 'building'}<p class="al-warn" data-testid="al-wind-profile-other">{t('loadPlan.note.windProfileOther')}</p>{/if}
                     {/if}
@@ -1051,8 +1048,7 @@
                 <div class="al-pane-body" data-testid="al-snow-section">{@render codeInput('snow')}</div>
               {:else}
                 <ProSnowSection bind:config={snowCfg} roof={snowRoof} />
-                <ProActionRegion bind:region={snowRegion} testid="al-snow-roof" />
-                <Hint text={t('snowRoof.hint')} />
+                <ProActionRegion bind:region={snowRegion} testid="al-snow-roof" hint={t('snowRoof.hint')} />
               {/if}
             </div>
 
@@ -1299,6 +1295,8 @@
 
   /* ── The chosen section ── */
   .al-pane { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+  .al-audit { display: flex; padding: 8px 16px 0; }
+  .al-audit:not(:has(*)) { display: none; }
   .al-pane-head { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 8px 16px; border-bottom: 1px solid var(--st-hair); }
   .al-pane-head h3, .al-pane-title { margin: 0; font-size: 0.8rem; font-weight: 600; color: var(--st-text); display: inline-flex; align-items: baseline; gap: 8px; }
   .al-head-sym { font-family: var(--st-mono); font-size: 0.7rem; font-weight: 400; color: var(--st-text-3); }

@@ -3,7 +3,6 @@
    * Beams, drawn over the storey's template: what the next one is (its typology, chosen here or in
    * the bar over the plan, which share it) and the beams drawn, with what each frames into.
    */
-  import { t } from '../../../lib/i18n';
   import TypologyPicker from './TypologyPicker.svelte';
   import BuildingBeamList from './BuildingBeamList.svelte';
   import { planDraw } from '../../../lib/store/plan-draw.svelte';
@@ -21,7 +20,6 @@
 </script>
 
 <section class="pk-card" data-testid="building-beams">
-  <p class="pk-hint bk-hint">{t('building.beam.drawHint')}</p>
   <TypologyPicker kind="beam" bind:value={b.typology} dims={{ b: beamWidth, h: beamDepth, t: slabDepth }} testid="building-beam-typology" />
 </section>
 

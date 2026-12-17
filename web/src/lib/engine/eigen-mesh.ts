@@ -48,15 +48,28 @@ function expansionOf(sub: Subdivision): VariableExpansion {
 
 export type Meshed3D = { input: SolverInput3D; sub: Subdivision };
 
-export function basicModal3D(meshed: Meshed3D, model: MassModel) {
-  const physical = withBasicMass(meshed.input, { ...meshed.sub.model, massSource: model.massSource }, 'izz');
-  const result = solveModal3D(physical.input, physical.densities);
-  if (typeof result === 'string') return result;
-  return carryCertifyJob(result, collapseVariableModes(result as never, expansionOf(meshed.sub)) as typeof result);
+/** An eigen result solved on the pieces, read on the members: their end nodes only, the certificate kept. */
+export function onMembers<T>(result: T, sub: Subdivision): T {
+  if (typeof result === 'string' || !result) return result;
+  return carryCertifyJob(result as object, collapseVariableModes(result as never, expansionOf(sub)) as object) as T;
 }
 
-export function basicBuckling3D(meshed: Meshed3D) {
-  const result = solveBuckling3D(meshed.input);
-  if (typeof result === 'string') return result;
-  return collapseVariableModes(result as never, expansionOf(meshed.sub)) as typeof result;
+export function basicModal3D(meshed: Meshed3D, model: MassModel) {
+  const physical = withBasicMass(meshed.input, { ...meshed.sub.model, massSource: model.massSource }, 'izz');
+  return onMembers(solveModal3D(physical.input, physical.densities), meshed.sub);
+}
+
+export function basicBuckling3D(meshed: Meshed3D, numModes?: number) {
+  return onMembers(solveBuckling3D(meshed.input, numModes), meshed.sub);
+}
+
+/** A dynamic result solved on the pieces with the nodes along the members left out: only the model's own nodes are drawn and listed. */
+export function onMemberNodes<R extends object>(result: R, sub: Subdivision): R {
+  const inner = new Set([...sub.inner.values()].flat());
+  if (!inner.size) return result;
+  const out = { ...result } as Record<string, unknown>;
+  for (const [k, v] of Object.entries(out)) {
+    if (Array.isArray(v) && v.length && typeof v[0] === 'object' && v[0] && 'nodeId' in v[0]) out[k] = v.filter((x: { nodeId: number }) => !inner.has(x.nodeId));
+  }
+  return carryCertifyJob(result, out as R);
 }
