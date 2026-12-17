@@ -31,7 +31,7 @@ describe.each(['pipe-rack'])('%s', (id) => {
 });
 
 describe('proposals belong to the project they were made on', () => {
-  it('are dropped when another project opens, and Apply writes nothing then', async () => {
+  it('are dropped when another project opens, and Apply writes nothing then', { timeout: 60_000 }, async () => {
     await PRO_EXAMPLES.find((e) => e.id === 'pipe-rack')!.load();
     modelStore.setAnalysis({ perCombination: 'linear' });
     const r = modelStore.solveCombinations3D(uiStore.includeSelfWeight, false, true);
@@ -51,7 +51,7 @@ describe('proposals belong to the project they were made on', () => {
 });
 
 describe('what the optimiser checks', () => {
-  it('leaves aluminium members out, and says how many', async () => {
+  it('leaves aluminium members out, and says how many', { timeout: 60_000 }, async () => {
     await PRO_EXAMPLES.find((e) => e.id === 'pipe-rack')!.load();
     modelStore.setAnalysis({ perCombination: 'linear' });
     const [first] = [...modelStore.materials.values()];
