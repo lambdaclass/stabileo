@@ -201,6 +201,8 @@ if (BUILD_FEATURES.proPlatesUnified) {
       await expect(page.getByTestId('al-family')).toHaveValue('india');
       await alSection(page, 'combos');
       await page.getByTestId('is-basis-table').selectOption('is800');
+      await alSection(page, 'applying');
+      await page.getByTestId('al-clear').check();
       await page.getByTestId('al-preview-btn').click();
       await expect(page.getByTestId('al-apply')).toBeEnabled({ timeout: 45_000 });
       await page.getByTestId('al-apply').click();
