@@ -142,7 +142,7 @@ if (BUILD_FEATURES.proPlatesUnified) {
         const options = await page.getByTestId('al-occupancy').locator('option').allTextContents();
         expect(options.length, family).toBeGreaterThan(1);
         expect(options.some((o) => own[family]!.test(o)), `${family}: ${options[0]}`).toBe(true);
-        const prefix = { turkey: 'tr_', ecuador: 'nec_', brazil: 'nbr_', mexico: 'ntc_' }[family as string];
+        const prefix = ({ turkey: 'tr_', ecuador: 'nec_', brazil: 'nbr_', mexico: 'ntc_' } as Record<string, string | undefined>)[family];
         if (prefix) expect(await page.getByTestId('al-occupancy').locator('option').evaluateAll((xs, p) => xs.map((x) => (x as HTMLOptionElement).value).filter((v) => !v.startsWith(p)), prefix)).toEqual([]);
         // CIRSOC 101 Tabla 4.1's dwellings row is not among them.
         expect(options.some((o) => o.startsWith('Dwellings — rooms generally'))).toBe(false);

@@ -256,3 +256,15 @@ it('identifies stored Turkish seismic combinations lacking their matching revers
     }
   }
 });
+
+describe('a planar frame, with no width across the wind', () => {
+  it('takes the tributary width, as the ASCE 7 plan does, rather than load nothing', () => {
+    const plane = frame();
+    for (const id of [...plane.nodes.keys()]) if (plane.nodes.get(id)!.y !== 0) plane.nodes.delete(id);
+    for (const [id, e] of [...plane.elements]) if (!plane.nodes.has(e.nodeI) || !plane.nodes.has(e.nodeJ)) plane.elements.delete(id);
+    const p = buildLoadPlan({ ...input(), model: plane, tributaryWidth: 4, wind: { ...input().wind!, directions: { x: true, y: false } } });
+    const w = p.cases.findIndex((c) => c.type === 'W');
+    const levels = [0, 3, 6, 9, 12].map((z) => ({ elevation: z, nodeIds: [] }));
+    expect(sum(p.nodal.filter((n) => n.caseIndex === w).map((n) => n.fx))).toBeCloseTo(sum(storeyWind(levels, 0, C_GENERAL, 4).map((s) => s.force)), 9);
+  });
+});

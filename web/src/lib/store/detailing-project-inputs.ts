@@ -410,13 +410,13 @@ export function maxPersistedRevision(): number {
 /**
  * The project's bent-up bar policy.
  *
- * `unstated` until the seismic role is bound and configured, and no bent-up bar is generated under
+ * `unstated` until the seismic role is bound, and no bent-up bar is generated under
  * `unstated`. PR19 supplies the seismic verdict; until then the conservative reading holds.
  */
 export function bentUpPolicy(): BentUpPolicy {
   const optOut = modelStore.model.detailingBentUpOptOut === true;
   return {
-    seismicDesign: regulationsStore.usable('seismic') ? 'required' : 'unstated',
+    seismicDesign: regulationsStore.bound('seismic') ? 'required' : 'unstated',
     optOut,
   };
 }

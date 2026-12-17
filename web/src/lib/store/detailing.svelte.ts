@@ -498,7 +498,7 @@ function createDetailingStore() {
           verifierId: opts.verifierId ?? resolveVerifierId(),
           demandRevision: verificationStore.demandRevision,
           previousRevision: maxPersistedRevision(),
-          seismicRequired: regulationsStore.usable('seismic'),
+          seismicRequired: regulationsStore.bound('seismic'),
           footingsByLevel: footingRun.entriesByLevel,
           // Footings that could not be checked reach their level's assembly too, so the
           // reason appears in the document rather than only in the panel.

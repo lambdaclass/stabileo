@@ -23,7 +23,7 @@ const SEISMIC: readonly Reading[] = [
   { symbol: 'SS', field: 'ss', kind: 'plain' },
   { symbol: 'ag', field: 'ag', kind: 'plain' },
   { symbol: 'c', field: 'c', kind: 'plain' },
-  { symbol: 'Z', field: 'zone', kind: 'plain', read: (rec) => (rec.zone === 'VI' && typeof rec.zVI === 'number' && rec.zVI > ZONE_Z.VI ? rec.zVI : ZONE_Z[rec.zone as keyof typeof ZONE_Z]) },
+  { symbol: 'Z', field: 'zone', kind: 'plain', read: (rec) => (typeof rec.region !== 'string' || !Object.hasOwn(ZONE_Z, String(rec.zone)) ? undefined : rec.zone === 'VI' && typeof rec.zVI === 'number' && rec.zVI > ZONE_Z.VI ? rec.zVI : ZONE_Z[rec.zone as keyof typeof ZONE_Z]) },
 ];
 
 export interface NavStatus { symbol: string; value: number; kind: Reading['kind'] }

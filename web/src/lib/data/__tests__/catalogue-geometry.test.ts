@@ -71,5 +71,7 @@ describe('the catalogue against its own geometry', () => {
     expect(printedPrecision(0.4)).toBeCloseTo(0.125, 12);
     expect(printedPrecision(3370)).toBeCloseTo(5 / 3370, 12);
     expect(printedPrecision(1148.4)).toBeCloseTo(0.05 / 1148.4, 12);
+    expect(printedPrecision(0)).toBe(0);
+    expect(printedPrecision(1e-7)).toBe(0);
   });
 });
