@@ -493,6 +493,8 @@ export interface StabileoTestHooks {
  * explicitly documented fixture mutators also exercise hard-to-reproduce states.
  */
 export interface StabileoTestActions {
+  /** For measurements: how many nonlinear combinations are solved side by side. */
+  setNonlinearSideBySide(n: number): void;
   /** Test-only fault injection: append a runtime warning to already solved results. */
   seedKnownIssueWarning(): void;
   seedSelfCheckWarning(count?: number, cases?: number): void;
