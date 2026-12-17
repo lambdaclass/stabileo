@@ -32,3 +32,11 @@ describe('ASCE 7 by its spectrum mode', () => {
     expect(codeInputStatus('seismic', { spectrum: 'design', sds: 0.8, sms: 1.8 })?.value).toBe(0.8);
   });
 });
+
+describe('NEC-15 by its zone', () => {
+  it('reads Z from an NEC zone and region, and nothing from a zone field of another code', () => {
+    expect(codeInputStatus('seismic', { zone: 'V', region: 'sierra' })).toEqual({ symbol: 'Z', value: 0.4, kind: 'plain' });
+    expect(codeInputStatus('seismic', { zone: 'II' })).toBeNull();
+    expect(codeInputStatus('seismic', { zone: 3, region: 'sierra' })).toBeNull();
+  });
+});

@@ -87,7 +87,8 @@ export function planNecWind(input: LoadPlanInput, levels: LevelMass[], sink: Pla
   for (const axis of ['x', 'y'] as const) {
     const senses = dirs.filter((d) => d.endsWith(axis));
     if (!senses.length) continue;
-    const across = axis === 'x' ? by : bx;
+    const span = axis === 'x' ? by : bx;
+    const across = span > 1e-9 ? span : input.tributaryWidth;
     const storeys = storeyWind(lv, base, cf, across, speed, exposure, density, ce);
     for (const s of storeys) {
       sink.derivation.push(msg('loads.nec.wind.derivation.level', {
