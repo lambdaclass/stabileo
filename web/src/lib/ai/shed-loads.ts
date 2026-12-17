@@ -409,8 +409,10 @@ export function shedLoadPlan(input: ShedLoadInput): LoadPlan {
     // A wheel load given with the beam's start: `a`/`b` run from node I, which is the low-y end here.
     const fromI = (r: Runway) => m.elements.get(r.elementId)!.nodeI === r.nodeAtY0;
     if (station !== undefined) {
-      for (const p of cranePatterns(input.crane, runways, station)) {
-        addCase({ type: 'L', nameKey: p.key === 'runway' ? 'autoLoad.craneRunwayCase' : p.heavy === 'high' ? 'autoLoad.craneColumnHighCase' : 'autoLoad.craneColumnCase', nameParams: { sense: p.sense > 0 ? '+X' : '−X' }, alternatives: 'crane' }, {
+      const plan = cranePatterns(input.crane, runways, station);
+      for (const p of plan.patterns) {
+        const nameKey = p.key === 'runway' ? (p.heavy === 'high' ? 'autoLoad.craneRunwayHighCase' : 'autoLoad.craneRunwayCase') : p.heavy === 'high' ? 'autoLoad.craneColumnHighCase' : 'autoLoad.craneColumnCase';
+        addCase({ type: 'L', nameKey, nameParams: { sense: p.sense > 0 ? '+X' : '−X', along: p.sense > 0 ? '+Y' : '−Y' }, alternatives: 'crane' }, {
           distributed: p.distributed.map((d) => {
             const r = runways.find((x) => x.elementId === d.elementId)!;
             if (fromI(r) || d.a === undefined || d.b === undefined) return d;
@@ -420,7 +422,15 @@ export function shedLoadPlan(input: ShedLoadInput): LoadPlan {
           nodal: p.nodal,
         });
       }
-      assumptions.push(msg('ai.crane.loads', { station: round(station, 2) }), msg('ai.crane.leastWheel', { least: round(leastWheelLoadKn(input.crane), 1) }));
+      if (plan.refusal) assumptions.push(msg(plan.refusal.key, plan.refusal.params as never));
+      else {
+        const least = leastWheelLoadKn(input.crane);
+        assumptions.push(
+          msg('ai.crane.loads', { station: round(station, 2) }),
+          msg(input.crane.leastWheelLoadKn !== undefined ? 'ai.crane.leastWheelGiven' : 'ai.crane.leastWheel', { least: round(least, 1) }),
+          msg('ai.crane.scope'),
+        );
+      }
     }
   }
 

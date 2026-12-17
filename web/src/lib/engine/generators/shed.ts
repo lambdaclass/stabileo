@@ -177,6 +177,8 @@ export interface ShedCrane {
   capacityT?: number;
   /** Largest static wheel load, kN, from the manufacturer: without it, estimated from the capacity and flagged to confirm. */
   wheelLoadKn?: number;
+  /** Least static wheel load, kN, from the manufacturer: without it, estimated and said so. */
+  leastWheelLoadKn?: number;
   /** Trolley and hoist, t. */
   trolleyT?: number;
   /** End-truck wheel base, m. */

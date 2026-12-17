@@ -128,7 +128,7 @@ function recordSite(site: Site, roofSlopeDeg: number): void {
 function craneLoadsOf(p: ShedParams): CraneInput | null {
   const c = p.crane;
   if (!c?.capacityT) return null;
-  return { capacityT: c.capacityT, wheelLoadKn: c.wheelLoadKn || estimatedWheelLoadKn(c.capacityT), ...(c.trolleyT ? { trolleyT: c.trolleyT } : {}), ...(c.wheelBaseM ? { wheelBaseM: c.wheelBaseM } : {}), ...(c.operation ? { operation: c.operation } : {}) };
+  return { capacityT: c.capacityT, wheelLoadKn: c.wheelLoadKn || estimatedWheelLoadKn(c.capacityT), ...(c.leastWheelLoadKn !== undefined ? { leastWheelLoadKn: c.leastWheelLoadKn } : {}), ...(c.trolleyT ? { trolleyT: c.trolleyT } : {}), ...(c.wheelBaseM ? { wheelBaseM: c.wheelBaseM } : {}), ...(c.operation ? { operation: c.operation } : {}) };
 }
 
 function placeShedLoads(spec: GeneratedSpec, topology: Topology): void {

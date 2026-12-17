@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
 import { parseShed, buildGenerated, generatedName } from '../capabilities/parametric';
 import { placeGenerated } from '../generated-place';
-import { symmetric } from '../shed-loads';
+import { shedLoadPlan, symmetric } from '../shed-loads';
+import { loadCodeFor } from '../../codes/families';
 import { parseSite } from '../site';
 import { generatedAssumptions, generatedWithEdits } from '../assumptions';
 import { setLocale } from '../../i18n';
@@ -304,38 +305,100 @@ describe('a shed drafted in Basic 3D', () => {
 describe('an overhead crane\'s loads', () => {
   const CRANE = { ...SHED, clear_height_m: 8, frames: 4, crane: { rail_height_m: 6.5, capacity_t: 10, wheel_load_kn: 80, trolley_t: 2, operation: 'cab' } };
 
-  it('are six patterns taken one at a time: the largest wheels with 25 % impact on either rail or both, the least on the other, 20 % lateral at the wheels and 10 % longitudinal', () => {
+  it('are eight physical positions taken one at a time: the trolley at either rail, over a column or for the runway, lateral and longitudinal in either sense', () => {
     place(CRANE);
     const crane = casesOf('L');
-    expect(crane).toHaveLength(6);
+    expect(crane).toHaveLength(8);
     expect(crane.every((c) => c.alternatives === 'crane')).toBe(true);
     const heavy = 80 * 1.25, light = 80 - ((10 + 2) * 9.81) / 2;
-    const z = crane.map((c) => resultant(c.id).z);
-    // Over a column: largest on one rail, least on the other; at mid-bay: largest on both.
-    expect(z.filter((v) => Math.abs(v + 2 * heavy + 2 * light) < 1e-3)).toHaveLength(4);
-    expect(z.filter((v) => Math.abs(v + 4 * heavy) < 1e-3)).toHaveLength(2);
     for (const c of crane) {
       const r = resultant(c.id);
+      // One bridge: the rail the trolley stands at takes the largest wheels, the other the least.
+      expect(r.z).toBeCloseTo(-2 * heavy - 2 * light, 3);
       expect(Math.abs(r.x)).toBeCloseTo(0.2 * (10 + 2) * 9.81, 3);
-      expect(r.y).toBeCloseTo(2 * 0.1 * 2 * 80, 3);
+      expect(Math.abs(r.y)).toBeCloseTo(4 * 0.1 * 80, 3);
+      expect(Math.sign(r.x)).toBe(Math.sign(r.y));
     }
-    expect(crane.map((c) => Math.sign(resultant(c.id).x)).sort()).toEqual([-1, -1, -1, 1, 1, 1]);
-    // The lateral force is on the runway beams, at the wheels: it bends them about their weak axis.
-    const lateral = modelStore.loads.filter((l) => l.type !== 'nodal3d' && crane.some((c) => (l.data as unknown as { caseId?: number }).caseId === c.id) && Math.abs((l.data as unknown as { qXI?: number }).qXI ?? 0) > 0);
-    expect(lateral.length).toBeGreaterThan(0);
-    expect(modelStore.loads.filter((l) => l.type === 'nodal3d' && crane.some((c) => (l.data as unknown as { caseId?: number }).caseId === c.id)).every((l) => ((l.data as unknown as { fx?: number }).fx ?? 0) === 0)).toBe(true);
+    expect(crane.map((c) => Math.sign(resultant(c.id).y)).sort()).toEqual([-1, -1, -1, -1, 1, 1, 1, 1]);
+    // Every force is at the wheels, on the runway beams: none left at a node.
+    expect(modelStore.loads.some((l) => l.type === 'nodal3d' && crane.some((c) => (l.data as unknown as { caseId?: number }).caseId === c.id))).toBe(false);
     const names = crane.map((c) => c.name);
-    expect(new Set(names).size).toBe(6);
-    expect(names.every((n) => n.includes('10 %'))).toBe(true);
-    expect(modelStore.model.combinations.some((k) => k.factors.some((f) => crane.some((c) => c.id === f.caseId)))).toBe(true);
+    expect(new Set(names).size).toBe(8);
+    // Never two crane positions in one combination: they are one bridge.
+    const ids = new Set(crane.map((c) => c.id));
+    const withCrane = modelStore.model.combinations.filter((k) => k.factors.some((f) => ids.has(f.caseId)));
+    expect(withCrane.length).toBeGreaterThan(0);
+    for (const k of withCrane) expect(k.factors.filter((f) => ids.has(f.caseId))).toHaveLength(1);
+    const said = (modelStore.model.designData?.loadBasis as { assumptions?: Array<{ key: string }> } | undefined)?.assumptions?.map((a) => a.key) ?? [];
+    expect(said).toEqual(expect.arrayContaining(['ai.crane.loads', 'ai.crane.leastWheel', 'ai.crane.scope']));
   });
+
+  it('put each wheel where it stands along the runway, also on a beam drawn from its far end', () => {
+    place(CRANE);
+    const crane = casesOf('L');
+    const runways = [...modelStore.elements.values()].filter((e) => modelStore.loads.some((l) => l.type !== 'nodal3d' && (l.data as unknown as { elementId: number; caseId?: number }).elementId === e.id && crane.some((c) => c.id === (l.data as unknown as { caseId?: number }).caseId)));
+    expect(runways.length).toBeGreaterThan(0);
+    for (const c of crane) {
+      const at: number[] = [];
+      for (const l of modelStore.loads) {
+        const d = l.data as unknown as { caseId?: number; elementId: number; a?: number; b: number; qZI: number };
+        if (l.type === 'nodal3d' || d.caseId !== c.id) continue;
+        const e = modelStore.elements.get(d.elementId)!;
+        const ni = modelStore.nodes.get(e.nodeI)!, nj = modelStore.nodes.get(e.nodeJ)!;
+        const dir = Math.sign(nj.y - ni.y);
+        at.push(ni.y + dir * ((d.a ?? 0) + d.b) / 2);
+      }
+      const ys = [...new Set(at.map((y) => Math.round(y * 20) / 20))].sort((p, q) => p - q);
+      // Two wheels a wheel base (3 m by default) apart, a frame wheel being shared by the beams on either side.
+      const wheels = ys.filter((y, k) => k === 0 || y - ys[k - 1]! > 0.11);
+      expect(wheels).toHaveLength(2);
+      expect(wheels[1]! - wheels[0]!).toBeCloseTo(3, 1);
+    }
+  });
+
+  it('put the wheels at the same place on a runway beam drawn from its far end', () => {
+    place(CRANE);
+    const ids = new Set(casesOf('L').map((c) => c.id));
+    const runwayIds = new Set(modelStore.loads.filter((l) => l.type !== 'nodal3d' && ids.has((l.data as unknown as { caseId?: number }).caseId ?? -1)).map((l) => (l.data as unknown as { elementId: number }).elementId));
+    const plan = (flip: boolean) => {
+      const elements = new Map([...modelStore.elements].map(([id, e]) => [id, flip && runwayIds.has(id) ? { ...e, nodeI: e.nodeJ, nodeJ: e.nodeI } : e]));
+      const model = { nodes: modelStore.nodes, elements, sections: modelStore.sections, materials: modelStore.materials };
+      const p = shedLoadPlan({ model: model as never, roleOf: (id) => (runwayIds.has(id) ? 'craneBeam' : undefined), clearHeight: 8, dead: 0, live: 0, basis: loadCodeFor('cirsoc101-2025-basis') as never, crane: { capacityT: 10, wheelLoadKn: 80, trolleyT: 2 } });
+      return p.distributed.filter((d) => runwayIds.has(d.elementId)).map((d) => {
+        const e = elements.get(d.elementId)!, ni = modelStore.nodes.get(e.nodeI)!, nj = modelStore.nodes.get(e.nodeJ)!;
+        return `${d.caseIndex ?? ''}|${ni.x.toFixed(2)}|${(ni.y + Math.sign(nj.y - ni.y) * ((d.a ?? 0) + (d.b ?? 0)) / 2).toFixed(3)}|${d.q.toFixed(3)}|${(d.qX ?? 0).toFixed(3)}|${(d.qY ?? 0).toFixed(3)}`;
+      }).sort();
+    };
+    const straight = plan(false);
+    expect(straight.length).toBeGreaterThan(0);
+    expect(plan(true)).toEqual(straight);
+  });
+
+  it('take the manufacturer\'s least wheel load when it is given, and say it is the manufacturer\'s', () => {
+    place({ ...CRANE, crane: { ...CRANE.crane, least_wheel_load_kn: 25 } });
+    for (const c of casesOf('L')) expect(resultant(c.id).z).toBeCloseTo(-2 * 80 * 1.25 - 2 * 25, 3);
+    const said = (modelStore.model.designData?.loadBasis as { assumptions?: Array<{ key: string }> } | undefined)?.assumptions?.map((a) => a.key) ?? [];
+    expect(said).toContain('ai.crane.leastWheelGiven');
+    expect(said).not.toContain('ai.crane.leastWheel');
+    expect(() => parseShed({ ...CRANE, crane: { ...CRANE.crane, least_wheel_load_kn: 90 } })).toThrow(/least_wheel_load_kn/);
+  });
+
+  it('load no crane where its wheel base does not fit on the runway, and the draft and the review say so', async () => {
+    place({ ...CRANE, frames: 2, bay_m: 2, crane: { ...CRANE.crane, wheel_base_m: 4 } });
+    expect(casesOf('L')).toHaveLength(0);
+    const said = (modelStore.model.designData?.loadBasis as { assumptions?: Array<{ key: string }> } | undefined)?.assumptions?.map((a) => a.key) ?? [];
+    expect(said).toContain('ai.crane.refused.runway');
+    modelStore.model.provenance = aiProvenance({ assistant: 'Stabileo AI', request: 'a shed with a crane', assumptions: [], params: parseShed({ ...CRANE, frames: 2, bay_m: 2, crane: { ...CRANE.crane, wheel_base_m: 4 } }).spec as unknown as Record<string, unknown>, atIso: '2026-12-08T10:00:00Z' });
+    expect(await runGlobalSolve()).toMatchObject({ ok: true });
+    expect((await seniorReview()).items.find((i) => i.key === 'crane-unloaded')?.status).toBe('warn');
+  }, 60_000);
 
   it('without the manufacturer\'s wheel load, take one estimated from the capacity, say so in the draft and warn in the review until it is given', async () => {
     const { spec } = parseShed({ ...CRANE, crane: { rail_height_m: 6.5, capacity_t: 10 } });
     const placed = placeGenerated(spec, '2026-12-08T10:00:00Z');
     const crane = casesOf('L');
-    expect(crane).toHaveLength(6);
-    expect(Math.min(...crane.map((c) => resultant(c.id).z))).toBeCloseTo(-2 * 2 * 93 * 1.25, 3);
+    expect(crane).toHaveLength(8);
+    expect(resultant(crane[0]!.id).z).toBeCloseTo(-2 * 93 * 1.25 - 2 * (93 - (10 * 9.81) / 2), 3);
     expect(placed.assumptionKeys).toContain('generator.assume.craneWheelEstimated');
     expect(placed.assumptionKeys).not.toContain('generator.assume.craneLoadsMissing');
     modelStore.model.provenance = aiProvenance({ assistant: 'Stabileo AI', request: 'a shed with a crane', assumptions: [], params: spec as unknown as Record<string, unknown>, atIso: '2026-12-08T10:00:00Z' });
@@ -354,8 +417,9 @@ describe('an overhead crane\'s loads', () => {
   it('given the wheel load, the review asks for nothing about it', async () => {
     place(CRANE);
     expect(await runGlobalSolve()).toMatchObject({ ok: true });
-    expect((await seniorReview({ steel: true })).items.some((i) => i.key === 'crane-estimated')).toBe(false);
-  });
+    const items = (await seniorReview()).items;
+    expect(items.some((i) => i.key === 'crane-estimated' || i.key === 'crane-unloaded')).toBe(false);
+  }, 60_000);
 
   it('solves with the crane patterns in the combinations', async () => {
     place(CRANE);

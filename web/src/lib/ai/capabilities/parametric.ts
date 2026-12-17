@@ -193,6 +193,14 @@ function gradeOf(o: Record<string, unknown>): { gradeId: string; gradeAsked?: st
   return id ? { gradeId: id } : { gradeId: DEFAULT_STEEL_GRADE, ...(typeof o.steel_grade === 'string' && o.steel_grade.trim() ? { gradeAsked: o.steel_grade } : {}) };
 }
 
+/** The manufacturer's least wheel load, which cannot exceed the largest one given with it. */
+function leastOf(c: Record<string, unknown>): number {
+  const least = num(c.least_wheel_load_kn, 'crane.least_wheel_load_kn');
+  if (least < 0) fail('crane.least_wheel_load_kn must not be negative');
+  if (c.wheel_load_kn !== undefined && least > num(c.wheel_load_kn, 'crane.wheel_load_kn')) fail('crane.least_wheel_load_kn must not exceed crane.wheel_load_kn');
+  return least;
+}
+
 function craneOf(raw: unknown): ShedParams['crane'] {
   if (raw === undefined || raw === null || raw === false) return null;
   const c = obj(raw);
@@ -202,6 +210,7 @@ function craneOf(raw: unknown): ShedParams['crane'] {
     ...(c.bracket_m !== undefined ? { bracketM: num(c.bracket_m, 'crane.bracket_m') } : {}),
     ...(c.capacity_t !== undefined ? { capacityT: num(c.capacity_t, 'crane.capacity_t') } : {}),
     ...(c.wheel_load_kn !== undefined ? { wheelLoadKn: num(c.wheel_load_kn, 'crane.wheel_load_kn') } : {}),
+    ...(c.least_wheel_load_kn !== undefined ? { leastWheelLoadKn: leastOf(c) } : {}),
     ...(c.trolley_t !== undefined ? { trolleyT: num(c.trolley_t, 'crane.trolley_t') } : {}),
     ...(c.wheel_base_m !== undefined ? { wheelBaseM: num(c.wheel_base_m, 'crane.wheel_base_m') } : {}),
     ...(operation ? { operation } : {}),
@@ -575,6 +584,7 @@ export function parametricToolDefinitions(space: boolean, interpretation: Record
             bracket_m: { type: 'number', description: 'Solid columns: column axis to runway axis, m. Default 0.5' },
             capacity_t: { type: 'number', description: 'Rated capacity, t' },
             wheel_load_kn: { type: 'number', description: 'Largest static wheel load, kN, from the manufacturer\'s data sheet. Ask for it with the capacity; when the person does not have it, leave it out and do not make one up: the app estimates it from the capacity and asks to confirm it' },
+            least_wheel_load_kn: { type: 'number', description: 'Least static wheel load, kN, on the rail away from the trolley, from the manufacturer\'s data sheet. Leave it out when not given: the app estimates it and says so' },
             trolley_t: { type: 'number', description: 'Trolley and hoist, t, from the data sheet' },
             wheel_base_m: { type: 'number', description: 'End-truck wheel base, m. Default 3' },
             operation: { type: 'string', enum: ['cab', 'pendant'], description: 'Run from a cab or by radio (25 % impact) or from a pendant (10 %). Default cab' },
