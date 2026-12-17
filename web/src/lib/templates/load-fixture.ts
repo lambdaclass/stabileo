@@ -15,7 +15,7 @@ import { expandCombinations, modelCombinationCases, presentSymbols, type Combina
 import { tp } from '../i18n';
 import { ModelInputError, requireLoadCollection, requireLoadInput } from '../engine/model-input-numbers';
 import { fixtureRows, migrateModelConstraints, requireCombinationInput, requireStructureInput } from '../engine/model-input-numbers';
-import { LOAD_TARGET, type Load } from '../store/model.svelte';
+import { LOAD_TARGET, STEEL_CHECK_FIELDS, type Load } from '../store/model.svelte';
 import { remapSupportElement } from '../model/support-types';
 import { selfWeightScope } from '../engine/self-weight';
 import { migrateStoredDesignData } from '../model/stored-design-data';
@@ -242,8 +242,9 @@ function replayFixture(json: JSONModel, api: FixtureLoader, opts: FixtureLoadOpt
 
     // Analytical member offset (PR [7]) and profile roll — both set directly on the
     // created element, because `FixtureLoader` exposes no setter for either.
-    if (e.offset || e.rollAngle !== undefined || e.variableSection || e.name || e.behaviour) {
-      type Carried = { offset?: unknown; rollAngle?: number; variableSection?: { sectionJ: number; segments?: number }; name?: string; behaviour?: string };
+    const steelCheck = STEEL_CHECK_FIELDS.filter((k) => (e as Record<string, unknown>)[k] !== undefined);
+    if (e.offset || e.rollAngle !== undefined || e.variableSection || e.name || e.behaviour || steelCheck.length) {
+      type Carried = { offset?: unknown; rollAngle?: number; variableSection?: { sectionJ: number; segments?: number }; name?: string; behaviour?: string } & Record<string, unknown>;
       const created = (api.model as unknown as { elements?: Map<number, Carried> }).elements?.get?.(newId)
         ?? (api as unknown as { elements?: Map<number, Carried> }).elements?.get?.(newId);
       if (created) {
@@ -252,6 +253,7 @@ function replayFixture(json: JSONModel, api: FixtureLoader, opts: FixtureLoadOpt
         if (e.variableSection) created.variableSection = { ...e.variableSection, sectionJ: secMap.get(e.variableSection.sectionJ) ?? e.variableSection.sectionJ };
         if (e.name) created.name = e.name;
         if (e.behaviour) created.behaviour = e.behaviour;
+        for (const k of steelCheck) created[k] = JSON.parse(JSON.stringify((e as Record<string, unknown>)[k]));
       }
     }
 
