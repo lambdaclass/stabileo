@@ -49,7 +49,7 @@
     padding: 6px 13px;
     border-radius: 18px;
     border: 1px solid var(--st-amber-text);
-    background: color-mix(in srgb, var(--st-blue) 85%, transparent);
+    background: var(--st-blue);
     color: var(--st-text-on-accent);
     font-size: 0.76rem;
     font-weight: 600;
@@ -57,7 +57,7 @@
     box-shadow: 0 4px 18px color-mix(in srgb, var(--st-text) 30%, transparent);
     animation: bbc-in 0.3s ease-out;
   }
-  .bbc:hover:not(:disabled) { background: var(--st-blue); }
+  .bbc:hover:not(:disabled) { border-color: var(--st-text-on-accent); }
   .bbc:disabled { cursor: progress; opacity: 0.8; }
   .bbc:disabled .bbc-ball { animation: bbc-spin 0.8s linear infinite; }
   .bbc-ball { line-height: 1; }
