@@ -313,7 +313,7 @@
       />
       {#if r.kind === 'room' || r.kind === 'stair' || r.kind === 'elevator' || r.kind === 'step'}
         {@const c = toView(centroid(r.outline))}
-        <text x={c[0]} y={c[1]} font-size={12 * px} text-anchor="middle" class="pr-label" stroke-width={HALO * px}>{r.name ?? t(`planRead.kind.${r.kind}`)}</text>
+        <text x={c[0]} y={c[1]} font-size={12 * px} text-anchor="middle" class="pr-label" stroke-width={HALO * px}>{r.name ?? (r.kind === 'room' && r.use && r.use !== 'unknown' ? t(`planRead.use.${r.use}`) : t(`planRead.kind.${r.kind}`))}</text>
         {#if r.kind === 'room' && k}<text x={c[0]} y={c[1] + 14 * px} font-size={10 * px} text-anchor="middle" class="pr-sub" stroke-width={HALO * px}>{m2(r)}</text>{/if}
         {#if r.kind === 'step' && r.dropM !== undefined}<text x={c[0]} y={c[1] + 14 * px} font-size={10 * px} text-anchor="middle" class="pr-sub" stroke-width={HALO * px}>{r.dropM >= 0 ? '−' : '+'}{Math.abs(r.dropM).toLocaleString(i18n.locale, { maximumFractionDigits: 2 })} m</text>{/if}
       {/if}

@@ -85,6 +85,9 @@
             </select>
           </label>
         {/if}
+        {#if one.kind === 'room' && one.useBy?.length && one.source !== 'user'}
+          <p class="pk-hint" data-testid="plan-insp-use-by">{t('planRead.useBy')}: {one.useBy.map((r) => t(`planRead.rule.${r}`)).join(' · ')}</p>
+        {/if}
         {#if one.kind === 'step'}
           <label class="field"><span class="pk-label">{t('planRead.f.drop')}</span>
             <input class="num" inputmode="decimal" value={one.dropM !== undefined ? fmt(one.dropM) : ''} placeholder="0,45" onchange={(e) => { const v = Number(e.currentTarget.value.replace(',', '.')); onChange(one.id, { dropM: e.currentTarget.value.trim() && Number.isFinite(v) && Math.abs(v) <= 10 ? v : undefined }); }} data-testid="plan-insp-drop" />

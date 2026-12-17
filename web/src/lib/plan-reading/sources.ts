@@ -5,6 +5,7 @@ import { cadSegments } from '../model/underlay';
 import { drawingUnit } from '../pro/ai-building/dxf-template';
 import { area, bbox, centroid, dist, distToSegment, mergeCollinearWalls, pointInPolygon, scaleFromDimensions, straightenWalls } from './geometry';
 import { roomsFromWalls } from './rooms';
+import { cluesOf, resolveRoomUses, type AiRoomClaim } from './room-uses';
 import { gapOpenings, wallsFromFaces, type FaceSeg } from './dxf-walls';
 import { floorBoxes, floorItems, floorOf, floorTitles, lineFloorBoxes } from './dxf-floors';
 import { unitFromDoors } from './units';
@@ -48,7 +49,7 @@ export function withRooms(sheet: PlanSheet, labels: readonly RoomLabel[], metres
   const loose = labels.filter((l) => !outlines.some((o) => pointInPolygon(l.at, o)));
   const flags = [...sheet.flags];
   if (loose.length) flags.push(flag(`planRead.flag.labelOutside|${loose.map((l) => l.name ?? '?').join(', ')}`));
-  const unnamed = rooms.filter((r) => !r.name);
+  const unnamed = rooms.filter((r) => !r.name && (!r.use || r.use === 'unknown'));
   if (unnamed.length) flags.push(flag(`planRead.flag.roomsUnnamed|${unnamed.length}`, unnamed.map((r) => r.id)));
   return { ...sheet, items: [...kept, ...rooms], flags };
 }
@@ -104,7 +105,8 @@ export function readDxf(text: string, name: string): { parts: DxfPart[] } | { re
   };
   let boxes = floorBoxes(walls), segments: Lines | null = null;
   if (!boxes.length && walls.length < 4) { segments = segs(null); boxes = lineFloorBoxes(segments.xy); }
-  if (!boxes.length) return { parts: [{ sheet: make(name, items, segs(drawingBox(doc, walls, k)), labels), texts }] };
+  const told = (p: DxfPart): DxfPart => ({ ...p, sheet: resolveRoomUses(p.sheet, p.texts) });
+  if (!boxes.length) return { parts: [told({ sheet: make(name, items, segs(drawingBox(doc, walls, k)), labels), texts })] };
   if (!segments) {
     const all = boxes.reduce((a, b) => ({ min: [Math.min(a.min[0], b.min[0]), Math.min(a.min[1], b.min[1])] as Pt, max: [Math.max(a.max[0], b.max[0]), Math.max(a.max[1], b.max[1])] as Pt }));
     segments = segs({ minX: all.min[0] - 3, minY: all.min[1] - 3, maxX: all.max[0] + 3, maxY: all.max[1] + 3 });
@@ -134,7 +136,7 @@ export function readDxf(text: string, name: string): { parts: DxfPart[] } | { re
     };
   });
   parts[0]!.sheet.flags.push(flag(`planRead.flag.floorsSplit|${parts.length}`));
-  return { parts };
+  return { parts: parts.map(told) };
 }
 
 /** A drawing's lines, x1,y1,x2,y2 flat, and the layer of each. */
@@ -204,14 +206,15 @@ const SCALE_FLAGS = /^planRead\.flag\.(noScale|scaleSpread|roomsUnnamed)/;
 export function aiOverDxf(sheet: PlanSheet, raw: Record<string, unknown>, raster: { width: number; height: number; toSheet: (p: Pt) => Pt }): PlanSheet {
   const seen = applyVisionReading(sheetFromRaster('', raster.width, raster.height, sheet.name, 'image'), raw);
   const out: PlanItem[] = [...sheet.items];
+  const claims: AiRoomClaim[] = [];
   const regionAt = (kind: RegionItem['kind'], p: Pt) => out.findIndex((i) => i.kind === kind && pointInPolygon(p, (i as RegionItem).outline));
+  const codeRooms = sheet.items.filter((i): i is RegionItem => i.kind === 'room');
   for (const it of seen.items) {
     if (it.kind === 'room') {
       const outline = it.outline.map(raster.toSheet);
-      const k = regionAt('room', centroid(outline));
-      if (k < 0) { out.push({ ...it, outline, source: 'ai', certainty: 'inferred' }); continue; }
-      const host = out[k] as RegionItem;
-      out[k] = { ...host, ...(host.name ? {} : it.name ? { name: it.name } : {}), ...(host.use && host.use !== 'unknown' ? {} : it.use ? { use: it.use } : {}) };
+      const overlapping = codeRooms.some((r) => pointInPolygon(centroid(outline), r.outline) || outline.some((p) => pointInPolygon(p, r.outline)));
+      if (!overlapping) { out.push({ ...it, outline, source: 'ai', certainty: 'inferred' }); continue; }
+      if (it.use && it.use !== 'unknown') claims.push({ use: it.use, ...(it.name ? { name: it.name } : {}), outline });
     } else if (it.kind === 'stair' || it.kind === 'elevator' || it.kind === 'void' || it.kind === 'step') {
       const outline = it.outline.map(raster.toSheet);
       if (regionAt(it.kind, centroid(outline)) < 0) out.push({ ...it, outline, source: 'ai' });
@@ -229,17 +232,19 @@ export function aiOverDxf(sheet: PlanSheet, raw: Record<string, unknown>, raster
     const x = num(at?.[0]), y = num(at?.[1]);
     if (x === null || y === null) continue;
     const p = raster.toSheet([(x / 1000) * raster.width, (y / 1000) * raster.height]);
-    const k = regionAt('room', p);
-    if (k < 0) continue;
-    const host = out[k] as RegionItem;
     const name = typeof o!.name === 'string' && o!.name.trim() ? o!.name.trim().slice(0, 60) : undefined;
     const use = roomUse(o!.use);
-    out[k] = { ...host, ...(host.name || !name ? {} : { name }), ...(host.use && host.use !== 'unknown' ? {} : use !== 'unknown' ? { use } : {}) };
+    if (use !== 'unknown') claims.push({ use, ...(name ? { name } : {}), at: p });
   }
-  const flags = [...sheet.flags.filter((f) => !SCALE_FLAGS.test(f.text)), ...seen.flags.filter((f) => !SCALE_FLAGS.test(f.text) && !f.text.startsWith('planRead.flag.labelOutside'))];
-  const items = stairsFromRooms(out);
-  const unnamed = items.filter((i): i is RegionItem => i.kind === 'room' && !i.name);
+  const flags = [...sheet.flags.filter((f) => !SCALE_FLAGS.test(f.text) && !/^planRead\.flag\.(roomsMerged|useVetoed|roomsUnnamed)/.test(f.text)), ...seen.flags.filter((f) => !SCALE_FLAGS.test(f.text) && !f.text.startsWith('planRead.flag.labelOutside'))];
+  const before = cluesOf(sheet);
+  const pointed = claims.filter((c) => c.at);
+  const outlined = claims.filter((c) => !c.at && !pointed.some((q) => c.outline!.length >= 3 && pointInPolygon(q.at!, c.outline!)));
+  const told = resolveRoomUses({ ...sheet, items: out }, before.texts, [...pointed, ...outlined]);
+  const items = stairsFromRooms(told.items);
+  const unnamed = items.filter((i): i is RegionItem => i.kind === 'room' && !i.name && (!i.use || i.use === 'unknown'));
   if (unnamed.length) flags.push(flag(`planRead.flag.roomsUnnamed|${unnamed.length}`, unnamed.map((r) => r.id)));
+  flags.push(...told.flags.filter((f) => /^planRead\.flag\.(roomsMerged|useVetoed)/.test(f.text)));
   const role = sheet.source.part !== undefined && sheet.role === 'plan' && seen.role !== 'plan' ? seen.role : sheet.role;
   return { ...sheet, role, items, flags, ...(sheet.levelHint || !seen.levelHint ? {} : { levelHint: seen.levelHint }) };
 }
@@ -418,7 +423,7 @@ export function applyVisionReading(sheet: PlanSheet, raw: Record<string, unknown
     ...(num(lv.elevation_m) !== null ? { elevationM: num(lv.elevation_m)! } : {}),
     ...(num(lv.height_m) && num(lv.height_m)! > 1 ? { heightM: num(lv.height_m)! } : {}),
   } : undefined;
-  const read = withRooms({ ...sheet, name: named, role, items, flags, scale, ...(levelHint ? { levelHint } : {}) }, labels, scale.metresPerUnit);
+  const read = resolveRoomUses(withRooms({ ...sheet, name: named, role, items, flags, scale, ...(levelHint ? { levelHint } : {}) }, labels, scale.metresPerUnit), [], labels.filter((l) => l.use && l.use !== 'unknown').map((l) => ({ use: l.use!, ...(l.name ? { name: l.name } : {}), at: l.at })));
   return { ...read, items: stairsFromRooms(read.items) };
 }
 

@@ -1,0 +1,770 @@
+{
+ "schema": "stabileo.plan.rooms/1",
+ "sheetKinds": [
+  "dxf",
+  "pdf",
+  "image"
+ ],
+ "rules": [
+  {
+   "id": "room.label.words",
+   "kind": "label",
+   "gives": "a room label read inside a room names its use, in any of the app's languages; the label prevails over every other clue",
+   "sources": [
+    "drawing"
+   ],
+   "params": {
+    "weight": 10,
+    "maxLength": 40
+   },
+   "words": {
+    "living": [
+     "estar",
+     "living",
+     "comedor",
+     "dining",
+     "sala",
+     "salon",
+     "salón",
+     "lounge",
+     "sala de estar",
+     "family room",
+     "sala de jantar",
+     "séjour",
+     "sejour",
+     "wohnzimmer",
+     "esszimmer",
+     "soggiorno",
+     "pranzo",
+     "salotto",
+     "oturma odası",
+     "salon odası",
+     "nappali",
+     "étkező",
+     "woonkamer",
+     "eetkamer",
+     "гостиная",
+     "столовая",
+     "거실",
+     "식당",
+     "リビング",
+     "居間",
+     "ダイニング",
+     "phòng khách",
+     "phòng ăn",
+     "salon",
+     "jadalnia",
+     "ruang tamu",
+     "ruang makan",
+     "客厅",
+     "起居室",
+     "餐厅",
+     "饭厅",
+     "客廳",
+     "餐廳"
+    ],
+    "bedroom": [
+     "dormitorio",
+     "dorm",
+     "bedroom",
+     "habitación",
+     "habitacion",
+     "cuarto",
+     "suite",
+     "master bedroom",
+     "quarto",
+     "suíte",
+     "chambre",
+     "schlafzimmer",
+     "camera",
+     "camera da letto",
+     "yatak odası",
+     "hálószoba",
+     "slaapkamer",
+     "спальня",
+     "침실",
+     "寝室",
+     "phòng ngủ",
+     "sypialnia",
+     "kamar tidur",
+     "卧室",
+     "主卧",
+     "主卧室",
+     "次卧",
+     "工人房",
+     "臥室"
+    ],
+    "kitchen": [
+     "cocina",
+     "kitchen",
+     "kitchenette",
+     "cozinha",
+     "cuisine",
+     "küche",
+     "kuche",
+     "cucina",
+     "mutfak",
+     "konyha",
+     "keuken",
+     "кухня",
+     "주방",
+     "부엌",
+     "キッチン",
+     "台所",
+     "phòng bếp",
+     "bếp",
+     "kuchnia",
+     "dapur",
+     "厨房",
+     "廚房"
+    ],
+    "bathroom": [
+     "baño",
+     "bano",
+     "toilette",
+     "toilet",
+     "wc",
+     "w.c.",
+     "bath",
+     "bathroom",
+     "aseo",
+     "sanitario",
+     "s.s.h.",
+     "s.s.m.",
+     "ssh",
+     "ssm",
+     "banheiro",
+     "lavabo",
+     "salle de bain",
+     "salle d'eau",
+     "bad",
+     "badezimmer",
+     "bagno",
+     "banyo",
+     "fürdő",
+     "fürdőszoba",
+     "badkamer",
+     "ванная",
+     "санузел",
+     "욕실",
+     "화장실",
+     "浴室",
+     "トイレ",
+     "phòng tắm",
+     "nhà vệ sinh",
+     "łazienka",
+     "kamar mandi",
+     "卫生间",
+     "卫",
+     "洗手间",
+     "厕所",
+     "衛生間"
+    ],
+    "office": [
+     "oficina",
+     "office",
+     "offices",
+     "estudio",
+     "study",
+     "study room",
+     "escritorio",
+     "despacho",
+     "escritório",
+     "bureau",
+     "büro",
+     "ufficio",
+     "ofis",
+     "iroda",
+     "kantoor",
+     "кабинет",
+     "офис",
+     "사무실",
+     "書斎",
+     "オフィス",
+     "văn phòng",
+     "biuro",
+     "kantor",
+     "书房",
+     "办公室"
+    ],
+    "circulation": [
+     "pasillo",
+     "hall",
+     "corridor",
+     "hallway",
+     "palier",
+     "recibidor",
+     "entrada",
+     "entrance",
+     "main entrance",
+     "foyer",
+     "lobby",
+     "corredor",
+     "circulación",
+     "circulacion",
+     "couloir",
+     "entrée",
+     "flur",
+     "diele",
+     "corridoio",
+     "ingresso",
+     "koridor",
+     "antre",
+     "folyosó",
+     "gang",
+     "hal",
+     "коридор",
+     "прихожая",
+     "복도",
+     "현관",
+     "廊下",
+     "玄関",
+     "hành lang",
+     "korytarz",
+     "lorong",
+     "走廊",
+     "过道",
+     "玄关",
+     "门厅"
+    ],
+    "stair": [
+     "escalera",
+     "escaleras",
+     "stair",
+     "stairs",
+     "staircase",
+     "escada",
+     "escalier",
+     "treppe",
+     "treppenhaus",
+     "scala",
+     "merdiven",
+     "lépcső",
+     "trap",
+     "лестница",
+     "계단",
+     "階段",
+     "cầu thang",
+     "schody",
+     "tangga",
+     "楼梯",
+     "楼梯间",
+     "樓梯"
+    ],
+    "garage": [
+     "cochera",
+     "cocheras",
+     "garage",
+     "garaje",
+     "parking",
+     "estacionamiento",
+     "garagem",
+     "tiefgarage",
+     "autorimessa",
+     "otopark",
+     "garázs",
+     "гараж",
+     "차고",
+     "ガレージ",
+     "nhà xe",
+     "garaż",
+     "garasi",
+     "车库"
+    ],
+    "storage": [
+     "depósito",
+     "deposito",
+     "storage",
+     "store",
+     "baulera",
+     "closet",
+     "walk-in closet",
+     "walking closet",
+     "vestidor",
+     "despensa",
+     "pantry",
+     "linen",
+     "archivo",
+     "archive",
+     "warehouse",
+     "bodega",
+     "armazém",
+     "rangement",
+     "abstellraum",
+     "ripostiglio",
+     "depo",
+     "kamra",
+     "berging",
+     "кладовая",
+     "창고",
+     "収納",
+     "kho",
+     "schowek",
+     "gudang",
+     "衣帽间",
+     "储藏室",
+     "储物间"
+    ],
+    "balcony": [
+     "balcón",
+     "balcon",
+     "balcony",
+     "voladizo",
+     "varanda",
+     "balkon",
+     "balcone",
+     "erkély",
+     "балкон",
+     "발코니",
+     "バルコニー",
+     "ban công",
+     "balkon",
+     "阳台",
+     "陽台"
+    ],
+    "terrace": [
+     "terraza",
+     "azotea",
+     "terrace",
+     "roof terrace",
+     "covered terrace",
+     "roofed terrace",
+     "terraço",
+     "terrasse",
+     "terrazza",
+     "teras",
+     "terasz",
+     "terras",
+     "терраса",
+     "테라스",
+     "テラス",
+     "sân thượng",
+     "taras",
+     "露台"
+    ],
+    "technical": [
+     "lavadero",
+     "laundry",
+     "sala de máquinas",
+     "sala de maquinas",
+     "engine room",
+     "machine room",
+     "cuarto de máquinas",
+     "lavanderia",
+     "buanderie",
+     "waschküche",
+     "lavanderia",
+     "çamaşırhane",
+     "mosókonyha",
+     "wasruimte",
+     "прачечная",
+     "세탁실",
+     "ランドリー",
+     "phòng giặt",
+     "pralnia",
+     "ruang cuci",
+     "洗衣房",
+     "设备间"
+    ],
+    "commercial": [
+     "local",
+     "locales",
+     "comercio",
+     "comercial",
+     "shop",
+     "retail",
+     "tienda",
+     "loja",
+     "boutique",
+     "laden",
+     "negozio",
+     "dükkan",
+     "üzlet",
+     "winkel",
+     "магазин",
+     "상점",
+     "店舗",
+     "cửa hàng",
+     "sklep",
+     "toko",
+     "商铺",
+     "商店"
+    ]
+   },
+   "byKind": {
+    "dxf": {
+     "status": "checked",
+     "basis": "bench"
+    },
+    "pdf": {
+     "status": "experimental",
+     "reason": "the PDF's text layer is read the same way; few labelled PDFs in the bench yet"
+    },
+    "image": {
+     "status": "notApplicable",
+     "reason": "a picture has no text layer: its labels reach the reading through the AI"
+    }
+   }
+  },
+  {
+   "id": "room.ai.vision",
+   "kind": "ai",
+   "gives": "the use the AI reads on the picture of the sheet, for the code's room that holds its point or takes most of its outline",
+   "sources": [
+    "ai"
+   ],
+   "params": {
+    "weight": 3
+   },
+   "byKind": {
+    "dxf": {
+     "status": "experimental",
+     "reason": "the AI's points can fall in the next room; never above a label, and an area no such room has vetoes it"
+    },
+    "pdf": {
+     "status": "experimental"
+    },
+    "image": {
+     "status": "experimental"
+    }
+   }
+  },
+  {
+   "id": "room.area.range",
+   "kind": "area",
+   "gives": "a room far outside any area its use has is not of that use: a 38 m² bathroom is a living room misread; only the absurd is ruled out",
+   "sources": [
+    "bench:rooms-v1"
+   ],
+   "params": {
+    "vetoWeight": -8,
+    "likelyWeight": 0.5
+   },
+   "units": {
+    "likely": "m²",
+    "possible": "m²"
+   },
+   "ranges": {
+    "living": {
+     "likely": [
+      12,
+      70
+     ],
+     "possible": [
+      7,
+      250
+     ]
+    },
+    "bedroom": {
+     "likely": [
+      7,
+      22
+     ],
+     "possible": [
+      4,
+      60
+     ]
+    },
+    "kitchen": {
+     "likely": [
+      4.5,
+      16
+     ],
+     "possible": [
+      2.5,
+      50
+     ]
+    },
+    "bathroom": {
+     "likely": [
+      2,
+      8
+     ],
+     "possible": [
+      1,
+      20
+     ]
+    },
+    "office": {
+     "likely": [
+      6,
+      40
+     ],
+     "possible": [
+      3,
+      500
+     ]
+    },
+    "circulation": {
+     "likely": [
+      1,
+      15
+     ],
+     "possible": [
+      0.5,
+      80
+     ]
+    },
+    "stair": {
+     "likely": [
+      4,
+      25
+     ],
+     "possible": [
+      2,
+      60
+     ]
+    },
+    "garage": {
+     "likely": [
+      12,
+      60
+     ],
+     "possible": [
+      10,
+      2000
+     ]
+    },
+    "storage": {
+     "likely": [
+      1,
+      10
+     ],
+     "possible": [
+      0.5,
+      500
+     ]
+    },
+    "balcony": {
+     "likely": [
+      2,
+      15
+     ],
+     "possible": [
+      0.8,
+      40
+     ]
+    },
+    "terrace": {
+     "likely": [
+      4,
+      60
+     ],
+     "possible": [
+      2,
+      500
+     ]
+    },
+    "technical": {
+     "likely": [
+      2,
+      12
+     ],
+     "possible": [
+      1,
+      200
+     ]
+    },
+    "commercial": {
+     "likely": [
+      15,
+      300
+     ],
+     "possible": [
+      8,
+      5000
+     ]
+    }
+   },
+   "byKind": {
+    "dxf": {
+     "status": "checked",
+     "basis": "bench"
+    },
+    "pdf": {
+     "status": "experimental",
+     "reason": "needs the sheet's scale"
+    },
+    "image": {
+     "status": "experimental",
+     "reason": "needs the sheet's scale"
+    }
+   }
+  },
+  {
+   "id": "room.shape.hall",
+   "kind": "geometry",
+   "gives": "a small room with doors on several sides and nothing drawn in it is a hall; a long narrow one, a corridor",
+   "sources": [
+    "bench:rooms-v1"
+   ],
+   "params": {
+    "weight": 3,
+    "hubMaxAreaM2": 6,
+    "hubMinDoors": 3,
+    "smallMaxAreaM2": 3,
+    "smallMinDoors": 2,
+    "emptyMaxLinesPerM2": 10,
+    "corridorMaxWidthM": 1.5,
+    "corridorMinAspect": 2.5
+   },
+   "units": {
+    "hubMaxAreaM2": "m²",
+    "smallMaxAreaM2": "m²",
+    "emptyMaxLinesPerM2": "1/m²",
+    "corridorMaxWidthM": "m"
+   },
+   "byKind": {
+    "dxf": {
+     "status": "experimental",
+     "basis": "bench"
+    },
+    "pdf": {
+     "status": "experimental"
+    },
+    "image": {
+     "status": "experimental"
+    }
+   }
+  },
+  {
+   "id": "room.furniture.wet",
+   "kind": "furniture",
+   "gives": "a small room densely drawn on a furniture or fixtures layer (tiles, fixtures, counters) is a bathroom or a kitchen",
+   "sources": [
+    "bench:rooms-v1"
+   ],
+   "params": {
+    "weight": 2,
+    "minLinesPerM2": 90,
+    "maxAreaM2": 9,
+    "kitchenFromAreaM2": 5.5
+   },
+   "units": {
+    "minLinesPerM2": "1/m²",
+    "maxAreaM2": "m²",
+    "kitchenFromAreaM2": "m²"
+   },
+   "layers": [
+    "furn",
+    "mueb",
+    "mobil",
+    "fixt",
+    "sanit",
+    "wc",
+    "toilet",
+    "applian",
+    "equip",
+    "lvtry",
+    "kitchen",
+    "cocina"
+   ],
+   "byKind": {
+    "dxf": {
+     "status": "experimental",
+     "basis": "bench"
+    },
+    "pdf": {
+     "status": "notApplicable",
+     "reason": "a PDF's drawing has no layers the reading keeps"
+    },
+    "image": {
+     "status": "notApplicable",
+     "reason": "a picture has no layers"
+    }
+   }
+  },
+  {
+   "id": "room.size.living",
+   "kind": "geometry",
+   "gives": "the largest room of a dwelling, reached by three doors or more, is its living room",
+   "sources": [
+    "bench:rooms-v1"
+   ],
+   "params": {
+    "weight": 2,
+    "minAreaM2": 25,
+    "minDoors": 3
+   },
+   "units": {
+    "minAreaM2": "m²"
+   },
+   "byKind": {
+    "dxf": {
+     "status": "experimental",
+     "basis": "bench"
+    },
+    "pdf": {
+     "status": "experimental"
+    },
+    "image": {
+     "status": "experimental"
+    }
+   }
+  },
+  {
+   "id": "room.furniture.bed",
+   "kind": "furniture",
+   "gives": "a middling room with one or two doors and furniture drawn at a bedroom's density is probably a bedroom; the weakest clue, any other prevails",
+   "sources": [
+    "bench:rooms-v1"
+   ],
+   "params": {
+    "weight": 1.5,
+    "minLinesPerM2": 30,
+    "maxLinesPerM2": 130,
+    "minAreaM2": 8,
+    "maxAreaM2": 25,
+    "maxDoors": 2
+   },
+   "units": {
+    "minLinesPerM2": "1/m²",
+    "maxLinesPerM2": "1/m²",
+    "minAreaM2": "m²",
+    "maxAreaM2": "m²"
+   },
+   "layers": [],
+   "byKind": {
+    "dxf": {
+     "status": "experimental",
+     "basis": "bench"
+    },
+    "pdf": {
+     "status": "notApplicable",
+     "reason": "a PDF's drawing has no layers the reading keeps"
+    },
+    "image": {
+     "status": "notApplicable",
+     "reason": "a picture has no layers"
+    }
+   }
+  },
+  {
+   "id": "room.labels.merged",
+   "kind": "label",
+   "gives": "two room labels of their own inside one room mean two rooms the walls read did not part: it is flagged to check",
+   "sources": [
+    "drawing"
+   ],
+   "params": {},
+   "byKind": {
+    "dxf": {
+     "status": "checked",
+     "basis": "bench"
+    },
+    "pdf": {
+     "status": "experimental"
+    },
+    "image": {
+     "status": "notApplicable",
+     "reason": "a picture has no text layer"
+    }
+   }
+  }
+ ],
+ "resolution": {
+  "readMargin": 4,
+  "inferredScore": 2.5,
+  "inferredMargin": 1.5
+ }
+}

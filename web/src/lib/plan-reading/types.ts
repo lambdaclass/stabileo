@@ -16,7 +16,8 @@ interface ItemBase { id: string; certainty: Certainty; source: ItemSource; note?
 export interface StairEdit { reverse?: boolean; otherEnd?: boolean }
 
 /** `dropM`: for a step, how far its floor lies below the floor around it (negative above), when known. */
-export interface RegionItem extends ItemBase { kind: RegionKind; outline: Pt[]; name?: string; use?: RoomUse; covered?: boolean; dropM?: number; stairEdit?: StairEdit }
+/** `useBy`: the room rules (`data/room-rules.json`) its use was told by. */
+export interface RegionItem extends ItemBase { kind: RegionKind; outline: Pt[]; name?: string; use?: RoomUse; covered?: boolean; dropM?: number; stairEdit?: StairEdit; useBy?: string[] }
 export interface WallItem extends ItemBase { kind: 'wall'; a: Pt; b: Pt; thicknessM?: number; bearing: 'unknown' | 'bearing' | 'nonBearing'; exterior?: boolean }
 export interface OpeningItem extends ItemBase { kind: 'door' | 'window'; a: Pt; b: Pt }
 export interface ColumnItem extends ItemBase { kind: 'column'; at: Pt; bM?: number; hM?: number; label?: string }

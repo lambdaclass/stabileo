@@ -1,0 +1,89 @@
+import { describe, expect, it } from 'vitest';
+import { cleanLabel, cluesOf, labelUse, resolveRoomUses } from '../room-uses';
+import { loadRoomRules, ROOM_RULES } from '../room-rules';
+import type { PlanItem, PlanSheet, Pt, RegionItem } from '../types';
+
+const box = (x0: number, y0: number, x1: number, y1: number): Pt[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+const room = (id: string, outline: Pt[], extra: Partial<RegionItem> = {}): RegionItem => ({ id, kind: 'room', outline, use: 'unknown', certainty: 'uncertain', source: 'code', ...extra });
+const door = (id: string, a: Pt, b: Pt): PlanItem => ({ id, kind: 'door', a, b, certainty: 'read', source: 'code' });
+const sheet = (items: PlanItem[]): PlanSheet => ({ id: 's', name: 'P', role: 'plan', source: { kind: 'dxf', fileName: 'p.dxf', lines: [], lineLayers: [], layerNames: [] }, scale: { metresPerUnit: 1, by: 'dxf' }, items, flags: [] });
+const useOf = (s: PlanSheet, id: string) => s.items.find((i): i is RegionItem => i.id === id)!;
+
+describe('a room label in any of the app\'s languages', () => {
+  it('names its use, whatever the case, accents or MTEXT codes around it', () => {
+    expect(labelUse('DORMITORIO 2')).toBe('bedroom');
+    expect(labelUse('Baño')).toBe('bathroom');
+    expect(labelUse('BANO')).toBe('bathroom');
+    expect(labelUse('WC')).toBe('bathroom');
+    expect(labelUse('S.S.H.')).toBe('bathroom');
+    expect(labelUse('{\\Fbold|c0;\\C2;Kitchen}')).toBe('kitchen');
+    expect(cleanLabel('{\\fArial|b0|i0|c0|p34;offices}')).toBe('offices');
+    expect(labelUse('卧室')).toBe('bedroom');
+    expect(labelUse('卫生间')).toBe('bathroom');
+    expect(labelUse('Salle de bain')).toBe('bathroom');
+    expect(labelUse('Schlafzimmer')).toBe('bedroom');
+    expect(labelUse('Master bedroom')).toBe('bedroom');
+  });
+
+  it('takes whole words only, and leaves notes and long texts alone', () => {
+    expect(labelUse('Hallway')).toBe('circulation');
+    expect(labelUse('Marshall')).toBeNull();
+    expect(labelUse('H = 2.40 m')).toBeNull();
+    expect(labelUse('Esta planta se refiere al nivel de acceso del edificio de viviendas')).toBeNull();
+  });
+});
+
+describe('the rules file', () => {
+  it('reads every rule with a status on every kind of sheet, and refuses one that does not keep to it', () => {
+    expect(Object.keys(ROOM_RULES.rules).length).toBeGreaterThanOrEqual(7);
+    for (const r of Object.values(ROOM_RULES.rules)) for (const k of ['dxf', 'pdf', 'image'] as const) expect(r.byKind[k].status).toBeTruthy();
+    const base = { schema: 'stabileo.plan.rooms/1', resolution: {}, rules: [{ id: 'x', kind: 'area', gives: 'g', sources: ['s'], params: {}, byKind: { dxf: { status: 'checked' }, pdf: { status: 'checked' }, image: { status: 'notApplicable' } } }] };
+    expect(() => loadRoomRules(base)).toThrow(/not applicable says why/);
+    expect(() => loadRoomRules({ ...base, schema: 'x' })).toThrow(/schema/);
+    expect(() => loadRoomRules({ ...base, rules: [{ ...base.rules[0], byKind: { ...base.rules[0]!.byKind, image: { status: 'checked' } }, ranges: { bathroom: { likely: [2, 30], possible: [1, 20] } } }] })).toThrow(/within possible/);
+  });
+});
+
+describe('a room\'s use from every clue', () => {
+  const living = room('living', box(0, 0, 4.2, 9));
+  const bath = room('bath', box(4.2, 0, 6, 1.8));
+  const doors = [door('d1', [0, 2], [0, 2.9]), door('d2', [4.2, 3], [4.2, 3.9]), door('d3', [1, 9], [1.9, 9]), door('d4', [2, 0], [2.9, 0])];
+
+  it('drops an AI use the room\'s area rules out, and flags it: a 38 m² room is no bathroom', () => {
+    const s = resolveRoomUses(sheet([living, bath, ...doors]), [], [{ use: 'bathroom', name: 'Baño', at: [2, 4] }, { use: 'bathroom', name: 'Baño', at: [5, 1] }]);
+    expect(useOf(s, 'living').use).toBe('living');
+    expect(useOf(s, 'living').name).toBeUndefined();
+    expect(useOf(s, 'bath')).toMatchObject({ use: 'bathroom', name: 'Baño', useBy: ['room.ai.vision', 'room.area.range'] });
+    expect(s.flags.map((f) => f.text)).toContain('planRead.flag.useVetoed|use:bathroom|37.8');
+  });
+
+  it('lets the drawing\'s label prevail over the AI, as a read use', () => {
+    const s = resolveRoomUses(sheet([room('k', box(0, 0, 3, 2.5))]), [{ at: [1, 1], value: 'COCINA' }], [{ use: 'bedroom', at: [1.5, 1.5] }]);
+    expect(useOf(s, 'k')).toMatchObject({ use: 'kitchen', name: 'COCINA', certainty: 'read' });
+  });
+
+  it('never touches a room the engineer set', () => {
+    const mine = room('m', box(0, 0, 4, 4), { use: 'office', name: 'Estudio', source: 'user' });
+    const s = resolveRoomUses(sheet([mine]), [{ at: [1, 1], value: 'Dormitorio' }], [{ use: 'kitchen', at: [2, 2] }]);
+    expect(useOf(s, 'm')).toEqual(mine);
+  });
+
+  it('flags a room holding the labels of two rooms of their own, and not an open living and dining room', () => {
+    const s = resolveRoomUses(sheet([room('two', box(0, 0, 6, 4)), room('open', box(6, 0, 14, 6))]), [{ at: [1, 1], value: 'Dormitorio' }, { at: [4, 2], value: 'Baño' }, { at: [7, 1], value: 'Estar' }, { at: [10, 2], value: 'Comedor' }]);
+    expect(s.flags.find((f) => f.text.startsWith('planRead.flag.roomsMerged'))).toMatchObject({ text: 'planRead.flag.roomsMerged|1', itemIds: ['two'] });
+  });
+
+  it('gives an AI room with no point to the room its outline overlaps most', () => {
+    const s = resolveRoomUses(sheet([room('a', box(0, 0, 3, 3)), room('b', box(3, 0, 6, 3))]), [], [{ use: 'kitchen', outline: box(3.2, 0.2, 5.9, 2.9) }]);
+    expect(useOf(s, 'b').use).toBe('kitchen');
+    expect(useOf(s, 'a').use).toBe('unknown');
+  });
+
+  it('weighs again what the rooms were told by when they are found anew', () => {
+    const s = resolveRoomUses(sheet([room('k', box(0, 0, 3, 2.5))]), [{ at: [1, 1], value: 'COCINA' }]);
+    const clues = cluesOf(s);
+    expect(clues.texts).toEqual([{ at: [1.5, 1.25], value: 'COCINA' }]);
+    const again = resolveRoomUses({ ...s, items: [room('k2', box(0, 0, 3, 2.5))] }, clues.texts, clues.ai);
+    expect(useOf(again, 'k2')).toMatchObject({ use: 'kitchen', certainty: 'read' });
+  });
+});

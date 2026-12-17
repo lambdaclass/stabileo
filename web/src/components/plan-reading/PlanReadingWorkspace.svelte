@@ -10,6 +10,7 @@
   import { readPlanFiles, type IngestProgress } from '../../lib/plan-reading/ingest';
   import { addItem, blockers, calibrate, confirm, deleteItems, keepPlacement, moveVertex, newId, placeAgain, placeSheet, reopen, resolveFlag, setHiddenLayers, setLevels, setSheet, setUnit, updateItem } from '../../lib/plan-reading/ops';
   import { withRooms } from '../../lib/plan-reading/sources';
+  import { cluesOf, resolveRoomUses } from '../../lib/plan-reading/room-uses';
   import { expandLevels } from '../../lib/plan-reading/geometry';
   import { readStairs, structurePrompt, structureRequestShown } from '../../lib/plan-reading/to-structure';
   import { layReadingTemplates } from '../../lib/plan-reading/templates';
@@ -130,7 +131,8 @@
     if (!sheet) return;
     const labels = sheet.items.filter((i): i is RegionItem => i.kind === 'room' && i.source !== 'user').map((r) => ({ at: centre(r.outline), ...(r.name ? { name: r.name } : {}), use: r.use ?? 'unknown', certainty: r.certainty, source: 'code' as const }));
     const cleared = { ...sheet, items: sheet.items.filter((i) => !(i.kind === 'room' && i.source !== 'user')), flags: sheet.flags.filter((f) => !/^planRead\.flag\.(labelOutside|roomsUnnamed)/.test(f.text)) };
-    const next = withRooms(cleared, labels, sheet.scale.metresPerUnit);
+    const clues = cluesOf(sheet);
+    const next = resolveRoomUses(withRooms(cleared, labels, sheet.scale.metresPerUnit), clues.texts, clues.ai);
     apply((r) => ({ ...r, sheets: r.sheets.map((s) => (s.id === sheet.id ? next : s)) }));
   }
   const confirm_ = (q: string) => window.confirm(q);
