@@ -7,7 +7,9 @@
       "e": 200000,
       "nu": 0.3,
       "rho": 78.5,
-      "fy": 250
+      "fy": 250,
+      "userDefined": false,
+      "fu": 400
     }
   ],
   "sections": [

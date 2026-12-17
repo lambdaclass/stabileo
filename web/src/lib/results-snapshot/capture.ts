@@ -100,7 +100,7 @@ function reset(c: SnapshotCase): void {
 async function open(c: SnapshotCase, fixture?: unknown): Promise<ModelAliasConflict | undefined> {
   try {
     if ('example' in c.source) {
-      await modelStore.loadExample(c.source.example, fixture === undefined ? undefined : async () => structuredClone(fixture));
+      await modelStore.loadExample(c.source.example, undefined, fixture === undefined ? {} : { fetched: structuredClone(fixture) });
     } else if ('ded' in c.source) {
       const text = fixture === undefined ? readFileSync(new URL(`../../../${c.source.ded}`, import.meta.url), 'utf8') : JSON.stringify(fixture);
       if (!deserializeProjectOrThrow(text)) throw new Error(`${c.source.ded} does not open`);
