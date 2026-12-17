@@ -21,7 +21,7 @@ import { withOrigin } from '../codes/families';
 import type { CombinationCode } from '../codes/families/load-codes';
 import type { LoadPlan, PlannedCase, PlannedDistributed, PlannedNodal } from '../engine/loads/load-plan';
 import type { Site } from './site';
-import { cranePatterns, craneSelfWeightKn, craneStations, leastWheelLoadKn, DEFAULT_WHEEL_BASE_M, type CraneInput, type CranePlan, type Runway } from './crane-loads';
+import { craneImpact, cranePatterns, craneSelfWeightKn, craneStations, leastWheelLoadKn, DEFAULT_WHEEL_BASE_M, type CraneInput, type CranePlan, type Runway } from './crane-loads';
 
 export interface ShedLoadModel {
   nodes: ReadonlyMap<number, { id: number; x: number; y: number; z?: number }>;
@@ -430,9 +430,9 @@ export function shedLoadPlan(input: ShedLoadInput): LoadPlan {
       const cov = plan.coverage;
       assumptions.push(
         msg('ai.crane.coverage', { cranes: cov.cranes.join(', '), stations: cov.stations.map((y) => round(y, 2)).join(', '), column: cov.column, runway: cov.runway, total: cov.column + cov.runway }),
-        msg('ai.crane.loads'),
+        input.crane.code === 'asce7' ? msg('ai.crane.loadsAsce', { impact: Math.round(100 * craneImpact(input.crane)), class: input.crane.operation === 'hand' ? '—' : input.crane.serviceClass ?? '—' }) : msg('ai.crane.loads'),
         msg(input.crane.leastWheelLoadKn !== undefined ? 'ai.crane.leastWheelGiven' : 'ai.crane.leastWheel', { least: round(least, 1) }),
-        msg('ai.crane.companionFull'),
+        msg(input.crane.code === 'asce7' ? 'ai.crane.companionFullAsce' : 'ai.crane.companionFull'),
         msg('ai.crane.scope'),
       );
       if (input.crane.trolleyT === undefined) assumptions.push(msg('ai.crane.trolleyMissing', { capacity: input.crane.capacityT }));

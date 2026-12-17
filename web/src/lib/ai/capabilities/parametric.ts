@@ -254,7 +254,8 @@ function craneConsistent(c: NonNullable<ShedParams['crane']>): void {
 function craneOf(raw: unknown, spans = 1): ShedParams['crane'] {
   if (raw === undefined || raw === null || raw === false) return null;
   const c = obj(raw);
-  const operation = c.operation === undefined ? undefined : oneOf(c.operation, ['cab', 'pendant'] as const, 'crane.operation', 'cab');
+  const operation = c.operation === undefined ? undefined : oneOf(c.operation, ['cab', 'pendant', 'hand'] as const, 'crane.operation', 'cab');
+  const serviceClass = c.service_class === undefined || c.service_class === null ? undefined : oneOf(c.service_class, ['A', 'B', 'C', 'D', 'E', 'F'] as const, 'crane.service_class', 'C');
   for (const key of ['capacity_t', 'wheel_load_kn', 'wheel_base_m', 'bracket_m'] as const) positive(c, key);
   if (c.trolley_t !== undefined && c.trolley_t !== null && !(num(c.trolley_t, 'crane.trolley_t') >= 0)) fail('crane.trolley_t must not be negative');
   let inSpans: number[] | undefined;
@@ -272,6 +273,7 @@ function craneOf(raw: unknown, spans = 1): ShedParams['crane'] {
     ...(c.trolley_t !== undefined ? { trolleyT: num(c.trolley_t, 'crane.trolley_t') } : {}),
     ...(c.wheel_base_m !== undefined ? { wheelBaseM: num(c.wheel_base_m, 'crane.wheel_base_m') } : {}),
     ...(operation ? { operation } : {}),
+    ...(serviceClass ? { serviceClass } : {}),
   };
 }
 
@@ -652,7 +654,8 @@ export function parametricToolDefinitions(space: boolean, interpretation: Record
             least_wheel_load_kn: { type: 'number', description: 'Least static wheel load, kN, on the rail away from the trolley, from the manufacturer\'s data sheet. Leave it out when not given: the app estimates it and says so' },
             trolley_t: { type: 'number', description: 'Trolley and hoist, t, from the data sheet. Ask for it: without it the lateral force misses 20 % of it, and the draft says so' },
             wheel_base_m: { type: 'number', description: 'End-truck wheel base, m. Without it 3 m is assumed, and the draft says so' },
-            operation: { type: 'string', enum: ['cab', 'pendant'], description: 'Run from a cab or by radio (25 % impact) or from a pendant (10 %). Default cab' },
+            operation: { type: 'string', enum: ['cab', 'pendant', 'hand'], description: 'Run from a cab or by radio, from a pendant, or by hand (hand-geared). Under CIRSOC 101-2025 the impact comes from this: 25 % cab or radio, 10 % pendant; hand is not in CIRSOC. Default cab' },
+            service_class: { type: 'string', enum: ['A', 'B', 'C', 'D', 'E', 'F'], description: 'CMAA service class from the data sheet. Under ASCE 7-22 the impact comes from it (10 % for A–C, 25 % for D–F) and it is required: ask for it, never infer it from how the crane is run' },
           },
           required: ['rail_height_m'],
         },

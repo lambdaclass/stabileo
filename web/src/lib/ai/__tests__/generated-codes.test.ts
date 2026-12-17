@@ -12,7 +12,7 @@ import { AiActionError } from '../capabilities/limits';
 
 const SHED = { span_m: 12, bay_m: 5, frames: 3, clear_height_m: 6, columns: { kind: 'solid' }, truss: { kind: 'trapezoidal', web: 'pratt', rise_m: 1.2 }, interpretation: 'x' };
 
-beforeEach(() => { uiStore.analysisMode = 'pro'; modelStore.clear(); historyStore.clear(); });
+beforeEach(() => { uiStore.analysisMode = 'pro'; modelStore.clear(); historyStore.clear(); modelStore.model.regulations = undefined; });
 
 describe('a drafted structure and the project\'s codes', () => {
   it('replacing the model keeps the steel sheet\'s code and settings, the foreign codes and the editions the project chose, in one undo step', () => {
@@ -39,5 +39,20 @@ describe('a drafted structure and the project\'s codes', () => {
     expect(() => placeGenerated(parseShed(SHED).spec, '2026-12-17T10:00:00Z')).toThrow(AiActionError);
     expect(modelStore.nodes.size).toBe(1);
     expect(modelStore.elements.size).toBe(0);
+  });
+
+  it('under CIRSOC 101 reads the impact from how the crane is run: 25 % from a cab, 10 % from a pendant, and refuses a hand-run crane it does not list', () => {
+    const SHED_C = { ...SHED, clear_height_m: 8, crane: { rail_height_m: 6.5, capacity_t: 10, wheel_load_kn: 80, trolley_t: 2 } };
+    const heaviest = () => {
+      const ids = new Set(modelStore.model.loadCases.filter((c) => (c as { alternatives?: string }).alternatives === 'crane').map((c) => c.id));
+      return Math.max(...modelStore.loads.filter((l) => l.type === 'nodal3d' && ids.has((l.data as unknown as { caseId: number }).caseId)).map((l) => -(l.data as unknown as { fz: number }).fz));
+    };
+    for (const [operation, impact] of [['cab', 0.25], ['pendant', 0.1]] as const) {
+      modelStore.clear();
+      placeGenerated(parseShed({ ...SHED_C, crane: { ...SHED_C.crane, operation } }).spec, '2026-12-17T10:00:00Z');
+      expect(heaviest()).toBeCloseTo(80 * (1 + impact), 6);
+    }
+    modelStore.clear();
+    expect(() => placeGenerated(parseShed({ ...SHED_C, crane: { ...SHED_C.crane, operation: 'hand' } }).spec, '2026-12-17T10:00:00Z')).toThrow(/manual|hand-operated/);
   });
 });

@@ -183,7 +183,9 @@ export interface ShedCrane {
   trolleyT?: number;
   /** End-truck wheel base, m. */
   wheelBaseM?: number;
-  operation?: 'cab' | 'pendant';
+  operation?: 'cab' | 'pendant' | 'hand';
+  /** CMAA service class, for codes that read the impact from it (ASCE 7-22). */
+  serviceClass?: 'A' | 'B' | 'C' | 'D' | 'E' | 'F';
   /** The spans (1-based) that have a crane each; every span when absent. */
   inSpans?: number[];
 }

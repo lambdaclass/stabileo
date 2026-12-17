@@ -20,13 +20,29 @@ function family(f: keyof typeof FAMILY_STACKS) {
 }
 
 describe('a drafted shed under another family of codes', () => {
-  it('under ASCE 7 combines by ASCE 7 and takes its crane (§4.9 is the same), but refuses wind and earthquake it would compute by CIRSOC', () => {
+  it('under ASCE 7 asks for the service class, reads the impact from it, and refuses wind and earthquake it would compute by CIRSOC', () => {
     family('us');
-    expect(generatedLoadCodes(parseShed({ ...SHED, crane: CRANE }).spec)?.adapterId).toBe('asce7-22-basis');
+    // No class, no impact: refused before the model is replaced, the class never read from how the crane is run.
     modelStore.addNode(0, 0, 0);
+    expect(() => placeGenerated(parseShed({ ...SHED, crane: CRANE }).spec, '2026-12-17T10:00:00Z')).toThrow(/service class/);
+    expect(modelStore.elements.size).toBe(0);
+    expect(generatedLoadCodes(parseShed({ ...SHED, crane: { ...CRANE, service_class: 'C' } }).spec)?.adapterId).toBe('asce7-22-basis');
     expect(() => placeGenerated(parseShed({ ...SHED, site: SITE }).spec, '2026-12-17T10:00:00Z')).toThrow(/CIRSOC 102-2025/);
     expect(modelStore.elements.size).toBe(0);
-    placeGenerated(parseShed({ ...SHED, crane: CRANE }).spec, '2026-12-17T10:00:00Z');
+    // Wheel loads with impact: 10 % for class C (§4.9.3.1), 25 % for class D, none for a hand-geared crane.
+    const heaviest = () => Math.max(...modelStore.loads.filter((l) => l.type === 'nodal3d' && ids().has((l.data as unknown as { caseId: number }).caseId)).map((l) => -(l.data as unknown as { fz: number }).fz));
+    const ids = () => new Set(modelStore.model.loadCases.filter((c) => (c as { alternatives?: string }).alternatives === 'crane').map((c) => c.id));
+    for (const [service_class, operation, impact] of [['C', 'cab', 0.1], ['D', 'pendant', 0.25], [undefined, 'hand', 0]] as const) {
+      modelStore.clear();
+      placeGenerated(parseShed({ ...SHED, crane: { ...CRANE, operation, ...(service_class ? { service_class } : {}) } }).spec, '2026-12-17T10:00:00Z');
+      expect(heaviest()).toBeCloseTo(80 * (1 + impact), 6);
+      const said = ((modelStore.model.designData?.loadBasis as { assumptions?: Array<{ key: string }> } | undefined)?.assumptions ?? []).map((a) => a.key);
+      expect(said).toContain('ai.crane.loadsAsce');
+      expect(said).toContain('ai.crane.companionFullAsce');
+      expect(said).not.toContain('ai.crane.companionFull');
+    }
+    modelStore.clear();
+    placeGenerated(parseShed({ ...SHED, crane: { ...CRANE, service_class: 'C' } }).spec, '2026-12-17T10:00:00Z');
     expect(modelStore.model.loadCases.filter((c) => (c as { alternatives?: string }).alternatives === 'crane').length).toBeGreaterThan(0);
     expect(regulationsStore.binding('basis').adapterId).toBe('asce7-22-basis');
     expect(regulationsStore.binding('seismic').adapterId).toBe('asce7-22-seismic');

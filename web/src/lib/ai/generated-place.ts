@@ -1,4 +1,4 @@
-import { estimatedWheelLoadKn, type CraneInput } from './crane-loads';
+import { estimatedWheelLoadKn, impactProblem, type CraneInput } from './crane-loads';
 import { isSolidCircle } from '../section/solid-circle';
 import { modelStore } from '../store/model.svelte';
 import { applyGeneratedModel } from '../store/generator-apply';
@@ -18,7 +18,7 @@ import { patchOwnDesignData } from '../store/design-data';
 import { loadCodeFor } from '../codes/families';
 import type { CombinationCode } from '../codes/families/load-codes';
 import { DEFAULT_WIND_DYNAMICS } from '../engine/loads/wind-dynamics';
-import { tp } from '../i18n';
+import { t, tp } from '../i18n';
 import { AiActionError } from './capabilities/limits';
 import { showGravityCases } from '../store/gravity-cases-view';
 import { uiStore } from '../store/ui.svelte';
@@ -125,8 +125,12 @@ export function generatedLoadCodes(spec: Pick<GeneratedSpec, 'generator' | 'site
       throw new AiActionError(tp('ai.codes.siteCodes', { wind: wind ?? '—', seismic: seismic ?? '—' }));
     }
   }
-  if (spec.generator === 'shed' && (spec.params as ShedParams).crane?.capacityT && !CRANE_BASES.has(basis.family)) {
-    throw new AiActionError(tp('ai.codes.craneBasis', { adapter: basis.adapterId }));
+  const crane = spec.generator === 'shed' ? (spec.params as ShedParams).crane : null;
+  if (crane?.capacityT && !CRANE_BASES.has(basis.family)) throw new AiActionError(tp('ai.codes.craneBasis', { adapter: basis.adapterId }));
+  if (crane?.capacityT) {
+    const problem = impactProblem({ ...crane, code: craneCode(basis) });
+    if (problem === 'serviceClass') throw new AiActionError(t('ai.codes.craneServiceClass'));
+    if (problem === 'handCirsoc') throw new AiActionError(t('ai.codes.craneHandCirsoc'));
   }
   return basis;
 }
@@ -182,13 +186,17 @@ export function craneLoadsOf(p: ShedParams): CraneInput | null {
   return {
     capacityT: c.capacityT, wheelLoadKn, ...(c.wheelLoadKn ? {} : { wheelLoadEstimated: true }),
     ...(c.leastWheelLoadKn !== undefined ? { leastWheelLoadKn: c.leastWheelLoadKn } : {}), ...(c.trolleyT !== undefined ? { trolleyT: c.trolleyT } : {}),
-    ...(c.wheelBaseM ? { wheelBaseM: c.wheelBaseM } : {}), ...(c.operation ? { operation: c.operation } : {}),
+    ...(c.wheelBaseM ? { wheelBaseM: c.wheelBaseM } : {}), ...(c.operation ? { operation: c.operation } : {}), ...(c.serviceClass ? { serviceClass: c.serviceClass } : {}),
   };
 }
 
-function craneOf(p: ShedParams): Pick<Parameters<typeof shedLoadPlan>[0], 'crane' | 'craneSpans' | 'craneLayout'> {
-  const crane = craneLoadsOf(p);
-  if (!crane || !p.crane) return {};
+/** Which code's crane provisions the basis writes the loads by: ASCE 7 for its family, CIRSOC 101 otherwise. */
+const craneCode = (basis: CombinationCode): 'cirsoc' | 'asce7' => (basis.family === 'aci-aisc' ? 'asce7' : 'cirsoc');
+
+function craneOf(p: ShedParams, basis: CombinationCode): Pick<Parameters<typeof shedLoadPlan>[0], 'crane' | 'craneSpans' | 'craneLayout'> {
+  const loads = craneLoadsOf(p);
+  if (!loads || !p.crane) return {};
+  const crane = { ...loads, code: craneCode(basis) };
   return { crane, ...(p.crane.inSpans ? { craneSpans: p.crane.inSpans } : {}), craneLayout: { spanM: p.spanM, railHeightM: p.crane.railHeightM } };
 }
 
@@ -202,7 +210,7 @@ function placeShedLoads(spec: GeneratedSpec, topology: Topology, basis: Combinat
   const plan = shedLoadPlan({
     model: model as never, roleOf, clearHeight,
     dead: spec.deadLoad ?? 0, live: spec.liveLoad ?? 0, ...(spec.site ? { site: spec.site } : {}), basis,
-    ...craneOf(spec.params as ShedParams),
+    ...craneOf(spec.params as ShedParams, basis),
   });
   const refused = applyLoadPlan(plan, { clearExisting: true, bothSenses: true, nameOf: (k, p) => tp(k, p) });
   if (refused) throw new Error(`shed loads refused: ${refused.key}`);

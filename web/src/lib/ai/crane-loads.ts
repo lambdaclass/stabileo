@@ -13,7 +13,9 @@
  *  - for a runway beam's largest moment: each crane alone in each of its eight states, its wheels
  *    where the middle beam's moment is largest within the reach of the rail, and that position
  *    mirrored about the runway's middle (one, when it is its own mirror image).
- * Nothing is dropped as dominated: the count is what the choices give, and the planner reports it.
+ * That is not every physical state: cranes over different frames at once, one over a column and
+ * another between columns, other inner frames and several runway beams at their largest moment at
+ * once are not taken. Nothing taken is dropped as dominated; the draft says what was and was not.
  *
  * A wheel is a load where it stands: on a frame, at the runway seat node; between frames, over a
  * short patch of the beam. The lateral and braking forces act at the top of the rail: the beam takes
@@ -39,8 +41,12 @@ export interface CraneInput {
   trolleyT?: number;
   /** End-truck wheel base, m. Absent: 3 m is assumed and said. */
   wheelBaseM?: number;
-  /** A crane run from a cab or by radio takes 25 % impact; one from a pendant, 10 %. Default cab. */
-  operation?: 'cab' | 'pendant';
+  /** How it is run: from a cab or by radio, from a pendant, or by hand (hand-geared bridge, trolley and hoist). Default cab. */
+  operation?: 'cab' | 'pendant' | 'hand';
+  /** The code the loads are written by: CIRSOC 101-2025 reads the impact from the operation, ASCE 7-22 from the service class. Default CIRSOC. */
+  code?: 'cirsoc' | 'asce7';
+  /** CMAA service class, A to F: ASCE 7-22 §4.9.3.1 reads the vertical impact from it. */
+  serviceClass?: 'A' | 'B' | 'C' | 'D' | 'E' | 'F';
 }
 
 export interface Runway {
@@ -106,8 +112,24 @@ export function estimatedWheelLoadKn(capacityT: number): number {
   return Math.round(0.95 * capacityT * G);
 }
 
-export function craneImpact(op: CraneInput['operation']): number {
-  return op === 'pendant' ? 0.1 : 0.25;
+/**
+ * The vertical impact on the largest wheel loads. CIRSOC 101-2025 §4.9.2: 25 % run from a cab or by
+ * remote control, 10 % by an electric pendant. ASCE 7-22 §4.9.3: none for a hand-geared crane, else by
+ * service class (§4.9.3.1), 10 % for A, B and C, 25 % for D, E and F. The class is not read from the
+ * operation: without it an ASCE 7 crane has no impact to take (`impactProblem`).
+ */
+export function craneImpact(input: Pick<CraneInput, 'operation' | 'code' | 'serviceClass'>): number {
+  if (input.code === 'asce7') {
+    if (input.operation === 'hand') return 0;
+    return input.serviceClass && 'DEF'.includes(input.serviceClass) ? 0.25 : 0.1;
+  }
+  return input.operation === 'pendant' ? 0.1 : 0.25;
+}
+
+/** What keeps a crane's impact from being read under its code: the service class ASCE 7-22 needs, or a hand-run crane CIRSOC 101-2025 does not list. */
+export function impactProblem(input: Pick<CraneInput, 'operation' | 'code' | 'serviceClass'>): 'serviceClass' | 'handCirsoc' | null {
+  if (input.code === 'asce7') return input.operation !== 'hand' && !input.serviceClass ? 'serviceClass' : null;
+  return input.operation === 'hand' ? 'handCirsoc' : null;
 }
 
 /**
@@ -216,7 +238,7 @@ export function cranePatterns(input: CraneInput, runways: readonly Runway[], sta
   const lo = reference[0]!.y0, hi = reference.at(-1)!.y1;
   if (base > hi - lo + EPS) return { patterns: [], refusal: { key: 'ai.crane.refused.runway', params: { base, length: +(hi - lo).toFixed(2) } } };
 
-  const heavyWheel = input.wheelLoadKn * (1 + craneImpact(input.operation));
+  const heavyWheel = input.wheelLoadKn * (1 + craneImpact(input));
   const lightWheel = leastWheelLoadKn(input);
   const lateralPerWheel = (0.2 * (input.capacityT + (input.trolleyT ?? 0)) * G) / 4;
   const brakingPerWheel = 0.1 * input.wheelLoadKn;

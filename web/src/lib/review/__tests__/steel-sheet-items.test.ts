@@ -40,4 +40,23 @@ describe('the steel items read from a steel sheet', () => {
     expect(starting.some((i) => i.key === 'steel-IPE 100')).toBe(false);
     expect(starting.find((i) => i.key === 'steel-unsized')?.status).toBe('warn');
   });
+
+  it('tell members held for second-order moments apart from those held for data and those outside the checks\' scope', () => {
+    setLocale('en');
+    const member = (id: number, key: string) => ({ elementId: id, rows: [], ratio: null, verdict: 'incomplete', reasonKeys: [key], reasons: [{ key }] });
+    const held = (name: string, ids: number[], key: string) => ({ ...group(name, ids, null, 'incomplete'), members: ids.map((id) => member(id, key)) } as unknown as SheetGroup);
+    const s = sheet('cirsoc301-2018', [
+      group('IPE 200', [1], 0.7, 'ok'),
+      held('IPE 270', [2, 3], 'c301.refuse.firstOrderMoments'),
+      held('L 50x50x5', [4], 'c301.refuse.e5Condition'),
+      held('CHS 60', [5], 'c301.refuse.tube'),
+    ], { ok: 1, fail: 0, incomplete: 4, skipped: 0 });
+    const { items } = steelSheetItems(s, false, []);
+    expect(items.find((i) => i.key === 'steel-second-order')).toMatchObject({ status: 'pending', elementIds: [2, 3] });
+    expect(items.find((i) => i.key === 'steel-second-order')!.why).toMatch(/P-Δ/);
+    expect(items.find((i) => i.key === 'steel-held')).toMatchObject({ status: 'pending', elementIds: [4] });
+    expect(items.find((i) => i.key === 'steel-scope')).toMatchObject({ status: 'pending', elementIds: [5] });
+    // What passes is said as what was checked, never as the whole model.
+    expect(items.find((i) => i.key === 'steel-ok')!.detail).toBe('1 of 5 steel members checked.');
+  });
 });

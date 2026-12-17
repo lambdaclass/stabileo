@@ -8,6 +8,7 @@
  * check, which is the verification's own (`verdictFor`); it never changes the model.
  */
 import { steelLeftOut, type SteelSheet } from '../steel-sheets/sheet';
+import { pendingKind } from '../steel-sheets/missing';
 import { STEEL_SHEET_CODES } from '../steel-sheets/codes';
 import { modelStore } from '../store/model.svelte';
 import { uiStore } from '../store/ui.svelte';
@@ -337,11 +338,18 @@ export const isSteelItem = (i: SeniorItem): boolean => i.key.startsWith('steel-'
  */
 export function steelSheetItems(sheet: SteelSheet, startingProfiles = false, leftOut: ReadonlyArray<{ elementId: number; reason: string }> = steelLeftOut()): { items: SeniorItem[]; utilization: SeniorReview['utilization'] } {
   const code = STEEL_SHEET_CODES[sheet.code]?.name ?? sheet.code;
-  const out: SeniorItem[] = [], unsized: string[] = [], over: number[] = [], held: string[] = [], heldIds: number[] = [], light: string[] = [], lightIds: number[] = [];
+  const out: SeniorItem[] = [], unsized: string[] = [], over: number[] = [], light: string[] = [], lightIds: number[] = [];
+  const pending = { secondOrder: { names: [] as string[], ids: [] as number[] }, data: { names: [] as string[], ids: [] as number[] }, scope: { names: [] as string[], ids: [] as number[] } };
   let worst: SeniorReview['utilization'] = null, checkedGroups = 0;
   for (const g of sheet.groups) {
     const name = `${g.sectionName} (${tpn('senior.members', g.elementIds.length)})`;
-    if (g.ratio === null || g.verdict === 'skipped' || g.verdict === 'incomplete') { held.push(name); heldIds.push(...g.elementIds); continue; }
+    if (g.ratio === null || g.verdict === 'skipped' || g.verdict === 'incomplete') {
+      // The group's reason, by the most demanding of its members': data to declare or a member out of scope outranks second order.
+      const kinds = new Set(g.members.filter((m) => m.verdict === 'skipped' || m.verdict === 'incomplete' || m.ratio === null).map((m) => pendingKind(m)));
+      const kind = kinds.has('scope') ? 'scope' : kinds.has('data') || kinds.has('other') || !kinds.size ? 'data' : 'secondOrder';
+      pending[kind].names.push(name); pending[kind].ids.push(...g.elementIds);
+      continue;
+    }
     checkedGroups++;
     if (!worst || g.ratio > worst.ratio) worst = { ratio: g.ratio, name: g.sectionName, elementIds: g.elementIds };
     if (g.verdict === 'fail' || g.ratio > 1) {
@@ -355,7 +363,9 @@ export function steelSheetItems(sheet: SteelSheet, startingProfiles = false, lef
   if (startingProfiles && unsized.length) out.push({ key: 'steel-unsized', status: 'warn', title: tpn('senior.steelUnsized', unsized.length, { ratio: fmt(worst?.ratio ?? 0) }), detail: unsized.join(' · '), why: tp('senior.steelUnsizedWhy', { code }), elementIds: over });
   if (checkedGroups && !unsized.length) out.push({ key: 'steel-ok', status: 'ok', title: tp('senior.steelOk', { ratio: fmt(worst?.ratio ?? 0), code }), detail: coverage });
   else if (checkedGroups) out.push({ key: 'steel-coverage', status: 'info', title: coverage });
-  if (held.length) out.push({ key: 'steel-held', status: 'pending', title: t('senior.steelHeld'), detail: held.join(' · '), why: t('senior.steelHeldWhy'), elementIds: heldIds });
+  if (pending.secondOrder.names.length) out.push({ key: 'steel-second-order', status: 'pending', title: t('senior.steelSecondOrder'), detail: pending.secondOrder.names.join(' · '), why: t('senior.steelSecondOrderWhy'), elementIds: pending.secondOrder.ids });
+  if (pending.data.names.length) out.push({ key: 'steel-held', status: 'pending', title: t('senior.steelHeld'), detail: pending.data.names.join(' · '), why: t('senior.steelHeldWhy'), elementIds: pending.data.ids });
+  if (pending.scope.names.length) out.push({ key: 'steel-scope', status: 'pending', title: t('senior.steelScope'), detail: pending.scope.names.join(' · '), why: t('senior.steelScopeWhy'), elementIds: pending.scope.ids });
   if (leftOut.length) {
     const byReason = new Map<string, number[]>();
     for (const m of leftOut) byReason.set(m.reason, [...(byReason.get(m.reason) ?? []), m.elementId]);

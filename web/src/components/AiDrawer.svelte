@@ -846,10 +846,13 @@
       }
       const run = r.value;
       const changes = run.changes.map((c) => `${c.from} → ${c.to} (${tpn('senior.members', c.elementIds.length)})`).join('; ');
+      // «Every profile verifies» only when nothing was held back: members still to confirm (second order, data) are said.
+      const held = run.sheet ? run.sheet.counts.incomplete + run.sheet.counts.skipped : 0;
+      const verifiedButHeld = run.stopped === 'verified' && held > 0;
       chat.messages.push({
         role: 'system',
-        tone: run.stopped === 'verified' ? 'success' : 'warning',
-        text: tp(`ai.steel.fix.${run.stopped}`, { rounds: run.rounds, n: run.changes.length }),
+        tone: run.stopped === 'verified' && !verifiedButHeld ? 'success' : 'warning',
+        text: verifiedButHeld ? tp('ai.steel.fix.verifiedPending', { rounds: run.rounds, n: run.changes.length, held }) : tp(`ai.steel.fix.${run.stopped}`, { rounds: run.rounds, n: run.changes.length }),
         ...(changes || run.stuck.length ? { detail: [changes, run.stuck.length ? tp('ai.steel.stuck', { list: run.stuck.join(', ') }) : ''].filter(Boolean).join(' · ') } : {}),
       });
       reviewed = chat.messages[chat.messages.length - 1]!;
