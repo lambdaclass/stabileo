@@ -4,7 +4,7 @@ Two kinds, kept apart.
 
 ## Deterministic (runs in CI, no assistant)
 
-`web/src/lib/mcp/__tests__/`, 58 tests:
+`web/src/lib/mcp/__tests__/`, 59 tests:
 
 | File | What |
 |---|---|

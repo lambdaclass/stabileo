@@ -20,8 +20,8 @@ const vec = (v: number[]) => v.map(sig);
 
 function caseInput(caseId: number, selfWeight: boolean): SolverInput3D {
   const loads = modelStore.loads.filter((l) => ((l.data as { caseId?: number }).caseId ?? 1) === caseId);
-  const firstDead = modelStore.model.loadCases.find((c) => c.type === 'D')?.id;
-  const input = buildSolverInput3D({ ...(modelStore.model as object), loads } as never, selfWeight && caseId === firstDead, false, { expandMemberOffsets: false });
+  const dead = modelStore.model.loadCases.find((c) => c.id === caseId)?.type === 'D';
+  const input = buildSolverInput3D({ ...(modelStore.model as object), loads } as never, selfWeight && dead, false, { expandMemberOffsets: false });
   if (!input) throw new ToolRefusal('The model has nothing to solve.');
   return input;
 }

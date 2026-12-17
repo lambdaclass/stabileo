@@ -137,6 +137,7 @@ function summaryOf(r: AnalysisResults3D, scope: AnyScope) {
     reactions_sum_kN: { fx: sig(reactions.fx), fy: sig(reactions.fy), fz: sig(reactions.fz) },
     governing_forces: governing,
     ...(nl ? { nonlinear: { converged: nl.converged, iterations: nl.iterations, ...(nl.slack?.length ? { slack_members: nl.slack.slice(0, 40) } : {}), ...(nl.lifted?.length ? { lifted_supports: nl.lifted.slice(0, 40) } : {}) } } : {}),
+    ...(nl && !nl.converged ? { warning: 'The tension-only or compression-only iteration did not converge: these are its last iteration\'s numbers, not an equilibrium of the model.' } : {}),
     verification: verificationOf(scope),
   };
 }

@@ -19,6 +19,8 @@ describe('quantities written with their unit', () => {
     expect(withUnits({ add_nodal_loads: [{ fz: '-2 tf', fy: '500 N' }] }).add_nodal_loads[0]).toEqual({ fz: expect.closeTo(-19.6133, 4), fy: 0.5 });
     expect(withUnits({ add_member_loads: [{ qz: '-12 kN/m' }] }).add_member_loads[0].qz).toBe(-12);
     expect(withUnits({ name: '6 m beam' })).toEqual({ name: '6 m beam' });
+    expect(withUnits({ params: { spanM: '2000 cm', baysX: '6; 6', baseRadius: '12 m', panels: 8 } }).params).toEqual({ spanM: 20, baysX: '6; 6', baseRadius: 12, panels: 8 });
+    expect(withUnits({ add_settlements: [{ dz: '-10 mm' }], add_member_loads: [{ qz_end: '-3 kN/m' }] })).toEqual({ add_settlements: [{ dz: -0.01 }], add_member_loads: [{ qz_end: -3 }] });
     expect(() => withUnits({ nodes: [{ x: '24 kN' }] })).toThrow(/not a unit of length/);
   });
 
