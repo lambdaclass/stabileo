@@ -204,6 +204,7 @@ check.web.production-parity:
 	$(NIX_RUN) python3 -B scripts/check-production-parity.py $(if $(BASE),"$(BASE)") $(if $(CANDIDATE),--candidate "$(CANDIDATE)") $(if $(REQUIRE_PARITY),--required) \
 		$(if $(PARITY_PLAN),--plan) $(if $(PARITY_RESEARCH_PLAN),--plan-research) $(if $(PARITY_SIDE),--side "$(PARITY_SIDE)") \
 		$(if $(PARITY_OUT),--inventory "$(PARITY_OUT)") $(if $(PARITY_RESEARCH_OUT),--research-out "$(PARITY_RESEARCH_OUT)") \
+		$(if $(PARITY_RESEARCH_SHARD),--research-shard "$(PARITY_RESEARCH_SHARD)") \
 		$(if $(PARITY_RESEARCH_IN),--research-in "$(PARITY_RESEARCH_IN)") \
 		$(if $(PARITY_SCRATCH),--scratch "$(PARITY_SCRATCH)") $(if $(PARITY_COMPARE),--compare "$(PARITY_COMPARE)")
 
@@ -388,6 +389,13 @@ bench.engine:
 	cd engine && $(NIX_RUN) cargo bench --no-run
 	cd engine && $(NIX_RUN) cargo bench --bench solver_bench --bench assembly_bench --bench workflow_bench -- --sample-size 10 --warm-up-time 1 --measurement-time 3
 
+.PHONY: build.engine.nonlinear-bench bench.engine.nonlinear
+build.engine.nonlinear-bench:
+	$(NIX_RUN) cargo build -p dedaliano-engine --release --example nonlinear_preparation_bench
+
+bench.engine.nonlinear: build.engine.nonlinear-bench
+	./target/release/examples/nonlinear_preparation_bench $(ARGS)
+
 ENGINE_BENCHES = solver_bench assembly_bench workflow_bench pcg_bench eigen_bench
 
 ## Run every benchmark of every engine bench once, untimed (Criterion's --test): a benchmark whose model the engine has come to refuse fails here
@@ -424,7 +432,7 @@ endif
 
 .PHONY: test.web.unit.run
 test.web.unit.run test.web.unit.production test.web.unit.switch-on:
-	$(NIX_RUN) env STABILEO_UNIT_PROFILE=$(UNIT_PROFILE) bash -c "cd web && npx vitest run --project unit $${UNIT_AREA:+src/components/$$UNIT_AREA src/lib/$$UNIT_AREA} $(FILE) $(if $(FILTER),-t '$(FILTER)') $(if $(SHARD),--shard=$(SHARD)) $(if $(BAIL),--bail=$(BAIL)) $(if $(VITEST_WORKERS),--maxWorkers=$(VITEST_WORKERS))"
+	$(NIX_RUN) env STABILEO_UNIT_PROFILE=$(UNIT_PROFILE) bash -c "cd web && npx vitest run --project unit $(if $(STABILEO_UNIT_BASE),--config vitest.pr.config.ts) $${UNIT_AREA:+src/components/$$UNIT_AREA src/lib/$$UNIT_AREA} $(FILE) $(if $(FILTER),-t '$(FILTER)') $(if $(SHARD),--shard=$(SHARD)) $(if $(BAIL),--bail=$(BAIL)) $(if $(VITEST_WORKERS),--maxWorkers=$(VITEST_WORKERS))"
 
 test.web.build: web.build.tested
 	$(MAKE) test.web.build.shared
@@ -462,7 +470,7 @@ check.web.translations:
 # The landing and /app footprints against their absolute ceilings (web/scripts/route-size-ceilings.json);
 # the weekly Route size workflow runs the same check on main. Needs make web.deps.
 check.web.route-size:
-	$(NIX_RUN) bash -c "cd web && node scripts/check-research-route-size.mjs --ceiling scripts/route-size-ceilings.json"
+	$(NIX_RUN) bash -c "cd web && NODE_OPTIONS=--max-old-space-size=8192 node scripts/check-research-route-size.mjs --ceiling scripts/route-size-ceilings.json"
 
 # The results snapshot gate (#716, testing/docs/PROVENANCE.md): the reference corpus solved
 # through the app's path and compared with web/results-snapshots/. Needs make wasm and web.deps.
@@ -496,6 +504,7 @@ e2e.web.setup:
 
 # The site the e2e suites test with E2E_PREBUILT=1: VITE_E2E=1 compiles the read-only test hooks in,
 # and web/playwright.config.ts refuses a prebuilt dist without the marker. Needs make e2e.web.setup.
+# Vite preview serves the prerendered site without the .br files used by Caddy in production.
 .PHONY: e2e.web.build.production e2e.web.build.switch-on e2e.web.smoke.production e2e.web.smoke.switch-on
 e2e.web.build.production e2e.web.smoke.production: E2E_PROFILE = production
 e2e.web.build.switch-on e2e.web.smoke.switch-on: E2E_PROFILE = test
@@ -503,7 +512,7 @@ e2e.web.build.switch-on e2e.web.smoke.switch-on: E2E_PROFILE = test
 e2e.web.build e2e.web.build.production: | test.web.e2e-features
 
 e2e.web.build e2e.web.build.production e2e.web.build.switch-on:
-	$(NIX_RUN) env STABILEO_E2E_PROFILE=$(or $(E2E_PROFILE),$(STABILEO_E2E_PROFILE)) bash -c 'cd web && VITE_E2E=1 npm run build && echo "VITE_E2E=1 build of $${GITHUB_SHA:-$$(git rev-parse HEAD)}" > dist/e2e-build.txt'
+	$(NIX_RUN) env STABILEO_E2E_PROFILE=$(or $(E2E_PROFILE),$(STABILEO_E2E_PROFILE)) bash -c 'cd web && VITE_E2E=1 npm run build:preview && echo "VITE_E2E=1 build of $${GITHUB_SHA:-$$(git rev-parse HEAD)}" > dist/e2e-build.txt'
 
 # SHARD=i/n picks whole spec files balanced by measured duration (web/scripts/e2e-shard.mjs).
 # `@flaky` tests are quarantined (web/e2e/README.md): left out here, run by e2e.web.flaky.
@@ -661,6 +670,7 @@ test.ci-scripts: test.web.route-budget test.switch-on-e2e test.testing-move test
 	python3 -B -I scripts/tests/test_main_tested.py
 	python3 -B -I scripts/tests/test_cancel_superseded.py
 	python3 -B -I scripts/tests/test_ci_runners.py
+	python3 -B -I scripts/tests/test_ci_memory_budget.py
 	python3 -B -I scripts/tests/test_heavy_pool.py
 	python3 -B -I scripts/tests/test_ci_events.py
 	python3 -B -I scripts/tests/test_post_merge_revert.py

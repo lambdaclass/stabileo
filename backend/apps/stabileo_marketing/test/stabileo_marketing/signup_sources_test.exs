@@ -17,6 +17,23 @@ defmodule StabileoMarketing.SignupSourcesTest do
       assert classify(%{"fbclid" => "IwAR", "referrer" => "l.instagram.com"}) == %{channel: "meta", paid: nil, placement: "instagram"}
     end
 
+    test "TikTok and X ads by their tags or their click id alone, and their organic links" do
+      assert classify(%{"utm_source" => "tiktok", "utm_medium" => "paid", "utm_campaign" => "c1"}) == %{channel: "tiktok", paid: true, placement: nil}
+      assert classify(%{"ttclid" => "E.C.P.abc"}) == %{channel: "tiktok", paid: true, placement: nil}
+      assert classify(%{"utm_source" => "TikTok", "ttclid" => "E.C.P.abc"}) == %{channel: "tiktok", paid: true, placement: nil}
+      assert classify(%{"utm_source" => "tiktok"}) == %{channel: "tiktok", paid: nil, placement: nil}
+      assert classify(%{"referrer" => "www.tiktok.com"}) == %{channel: "tiktok", paid: false, placement: nil}
+
+      assert classify(%{"utm_source" => "x", "utm_medium" => "paid"}) == %{channel: "x", paid: true, placement: nil}
+      assert classify(%{"utm_source" => "twitter", "utm_medium" => "social"}) == %{channel: "x", paid: false, placement: nil}
+      assert classify(%{"twclid" => "26l6412g5p4iyj65a2oic2ayg2", "referrer" => "t.co"}) == %{channel: "x", paid: true, placement: nil}
+      assert classify(%{"referrer" => "t.co"}) == %{channel: "x", paid: false, placement: nil}
+    end
+
+    test "a Google click id still wins, and a Google network named x is not the X channel" do
+      assert classify(%{"gclid" => "abc", "network" => "x", "twclid" => "t"}) == %{channel: "google", paid: true, placement: "pmax"}
+    end
+
     test "organic search, social, email, referral and direct" do
       assert classify(%{"referrer" => "www.google.com"}) == %{channel: "search", paid: false, placement: "google"}
       assert classify(%{"referrer" => "linkedin.com"}) == %{channel: "social", paid: false, placement: "linkedin"}
@@ -40,7 +57,9 @@ defmodule StabileoMarketing.SignupSourcesTest do
                  "landing" => "/es/register/",
                  "trigger" => "register.hero",
                  "first_seen" => "2026-11-01T12:30:00Z",
-                 "fbclid" => "IwAR" <> <<0>> <> String.duplicate("x", 400)
+                 "fbclid" => "IwAR" <> <<0>> <> String.duplicate("x", 400),
+                 "ttclid" => " E.C.P.abc ",
+                 "twclid" => "26l6412g5p4iyj65a2oic2ayg2"
                })
 
       saved = Repo.get!(SignupSource, source.id)
@@ -54,6 +73,8 @@ defmodule StabileoMarketing.SignupSourcesTest do
       assert saved.first_seen_at == ~U[2026-11-01 12:30:00Z]
       assert String.length(saved.fbclid) == 255
       refute String.contains?(saved.fbclid, <<0>>)
+      assert saved.ttclid == "E.C.P.abc"
+      assert saved.twclid == "26l6412g5p4iyj65a2oic2ayg2"
     end
 
     test "anything but a map is a direct visit" do

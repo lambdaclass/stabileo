@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Hint from '../Hint.svelte';
+  import InfoTip from '../../InfoTip.svelte';
   /**
    * The project's own response spectra (`engine/spectral-case.ts` `UserSpectrum`): a table of Sa or
    * Sd against period, pasted or typed one row per line, read linearly or on log axes. Kept with the
@@ -80,13 +80,13 @@
           <select value={s.interpolation} onchange={(e) => update(s.id, { interpolation: e.currentTarget.value as 'linear' })} data-testid="us-interp">
             <option value="linear">{t('userSpectrum.linear')}</option><option value="log">{t('userSpectrum.log')}</option>
           </select>
+          <InfoTip text={t('userSpectrum.hint')} />
         </div>
         <textarea rows="6" bind:value={text} placeholder={t('spectra.userTablePlaceholder')} data-testid="us-table"></textarea>
         <div class="us-row">
           <button class="pk-btn" onclick={() => apply(s.id)} data-testid="us-apply">{t('userSpectrum.apply')}</button>
           {#if error}<span class="us-err" role="alert">{error}</span>{/if}
         </div>
-        <Hint text={t('userSpectrum.hint')} />
         <svg viewBox="0 0 {W} {H}" class="us-plot" role="img" aria-label={s.name}><path d={path(s)} class="us-line" /></svg>
       </div>
     {/if}

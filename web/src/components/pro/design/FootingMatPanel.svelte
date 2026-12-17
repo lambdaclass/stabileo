@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   import { planNamesIn } from '../../../lib/axes/typed-frame';
   /**
    * The designed bottom mat of ONE footing.
@@ -142,10 +143,9 @@
     </div>
 
     <div class="row punching">
-      <dt>{t('footing.ui.matPunchingDepth')}</dt>
+      <dt>{t('footing.ui.matPunchingDepth')}<InfoTip text={t('footing.ui.matPunchingDepthNote')} /></dt>
       <dd data-testid="footing-mat-punching-d">{m.punchingD.toFixed(4)}</dd>
     </div>
-    <p class="note">{t('footing.ui.matPunchingDepthNote')}</p>
 
     <!--
       What DESIGNED does not mean, stated once and then answered by the panel below rather than

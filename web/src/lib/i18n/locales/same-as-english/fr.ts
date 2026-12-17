@@ -5,6 +5,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'regulations.name.en1992_1_1Uk',
   'regulations.name.ts500',
   'regulations.name.aisc360',
+  'quickLoad.direction',
   'admin.ads.acq.hours',
   'admin.ads.channel.direct',
   'admin.ads.channel.google',
@@ -911,4 +912,5 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'bridge.rebar.type',
   'bridge.rebar.horizontal',
   'admin.nav.autoresearch',
+  'quickLoad.kind.moment',
 ];

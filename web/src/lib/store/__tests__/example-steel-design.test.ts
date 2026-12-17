@@ -16,7 +16,9 @@ import { PRO_EXAMPLES } from '../../data/pro-examples';
 beforeAll(async () => { await initSolver(); uiStore.analysisMode = 'pro'; });
 
 describe.each(['pro-simple-shed', 'pipe-rack'])('%s', (id) => {
-  it('is checked by steel design as it opens', async () => {
+  // The shed solve and section search took 13.9–15.2 s on the same revision in CI run 49277669680.
+  const options = id === 'pro-simple-shed' ? { timeout: 30_000 } : {};
+  it('is checked by steel design as it opens', options, async () => {
     await PRO_EXAMPLES.find((e) => e.id === id)!.load();
     const r = modelStore.solveCombinations3D(uiStore.includeSelfWeight, false, true);
     if (!r || typeof r === 'string') throw new Error(String(r));
