@@ -175,29 +175,46 @@ function deflections(out: SeniorItem[]): SeniorReview['deflection'] {
   return { n: ratio, limit: worst.check.limitDivisor, elementId: worst.elementId, failing: over.length };
 }
 
+/** Where the worst uplift is and what lifts it: the support, the combination or case, and its factors. */
+export interface UpliftTrace { nodeId: number; kn: number; key: number; byCombo: boolean; name: string; factors: Array<{ caseId: number; name: string; type: string; factor: number }>; lateral: boolean }
+
 function uplift(out: SeniorItem[]): void {
   const byCombo = resultsStore.perCombo3D.size > 0;
   const sets = byCombo ? resultsStore.perCombo3D : resultsStore.perCase3D;
-  const typeOf = new Map(modelStore.model.loadCases.map((c) => [c.id, String(c.type).toUpperCase()]));
-  const lateralCase = (id: number) => ['W', 'E'].includes(typeOf.get(id) ?? '');
-  // Whether a result is one with wind or earthquake in it: a support they lift is what anchors are for.
-  const lateral = (key: number) => (byCombo
-    ? (modelStore.combinations.find((c) => c.id === key)?.factors ?? []).some((f) => f.factor !== 0 && lateralCase(f.caseId))
-    : lateralCase(key));
+  const cases = new Map(modelStore.model.loadCases.map((c) => [c.id, c]));
+  // Wind, earthquake and an overhead crane's patterns (which carry its lateral and longitudinal forces) push sideways: a support they lift is what anchors are for.
+  const lateralCase = (id: number) => { const c = cases.get(id) as { type?: string; alternatives?: string } | undefined; return ['W', 'E'].includes(String(c?.type ?? '').toUpperCase()) || c?.alternatives === 'crane'; };
+  const factorsOf = (key: number) => (byCombo ? (modelStore.combinations.find((c) => c.id === key)?.factors ?? []) : [{ caseId: key, factor: 1 }]).filter((f) => f.factor !== 0);
+  const lateral = (key: number) => factorsOf(key).some((f) => lateralCase(f.caseId));
   const least = new Map<number, number>();
+  let worst: { nodeId: number; fz: number; key: number } | null = null;
   let byGravity = false;
   for (const [key, r] of sets) {
     for (const re of r.reactions) {
       least.set(re.nodeId, Math.min(least.get(re.nodeId) ?? Infinity, re.fz));
+      if (!worst || re.fz < worst.fz) worst = { nodeId: re.nodeId, fz: re.fz, key };
       if (re.fz < -0.5 && !lateral(key)) byGravity = true;
     }
   }
   const up = [...least].filter(([, fz]) => fz < -0.5);
-  if (!up.length) return;
-  const max = Math.max(...up.map(([, fz]) => -fz));
+  if (!up.length || !worst) return;
+  const trace = upliftTrace(worst, byCombo, lateral(worst.key));
+  const detail = tp('senior.upliftWorst', { node: trace.nodeId, kn: fmt(trace.kn, 1), where: trace.name, factors: trace.factors.map((f) => `${fmt(f.factor, 2)}·${f.name}`).join(' + ') });
   out.push(byGravity
-    ? { key: 'uplift', status: 'warn', title: tpn('senior.uplift', up.length, { max: fmt(max, 1) }), why: t('senior.upliftWhy'), nodeIds: up.map(([n]) => n) }
-    : { key: 'uplift', status: 'info', title: tpn('senior.upliftAnchors', up.length, { max: fmt(max, 1) }), why: t('senior.upliftWhy'), nodeIds: up.map(([n]) => n) });
+    ? { key: 'uplift', status: 'warn', title: tpn('senior.uplift', up.length, { max: fmt(trace.kn, 1) }), detail, why: t('senior.upliftWhy'), nodeIds: up.map(([n]) => n) }
+    : { key: 'uplift', status: 'info', title: tpn('senior.upliftAnchors', up.length, { max: fmt(trace.kn, 1) }), detail, why: t('senior.upliftWhy'), nodeIds: up.map(([n]) => n) });
+}
+
+/** The worst uplift traced to its support and its combination or case, with the factors of what lifts it. */
+export function upliftTrace(worst: { nodeId: number; fz: number; key: number }, byCombo: boolean, lateral: boolean): UpliftTrace {
+  const cases = new Map(modelStore.model.loadCases.map((c) => [c.id, c]));
+  const combo = byCombo ? modelStore.combinations.find((c) => c.id === worst.key) : undefined;
+  const raw = combo ? combo.factors : [{ caseId: worst.key, factor: 1 }];
+  return {
+    nodeId: worst.nodeId, kn: -worst.fz, key: worst.key, byCombo, lateral,
+    name: combo?.name ?? cases.get(worst.key)?.name ?? String(worst.key),
+    factors: raw.filter((f) => f.factor !== 0).map((f) => ({ caseId: f.caseId, factor: f.factor, name: cases.get(f.caseId)?.name ?? String(f.caseId), type: String(cases.get(f.caseId)?.type ?? '') })),
+  };
 }
 
 function weight(out: SeniorItem[]): { kg: number | null; area: number | null } {

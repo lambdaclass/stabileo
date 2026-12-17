@@ -41,6 +41,7 @@
   import { reviewFindings, seniorReview, withSteelSheet, type SeniorReview } from '../lib/review/senior-review';
   import { steelSheets } from '../lib/store/steel-sheets.svelte';
   import { correctSteelRun, verifySteelRun } from '../lib/ai/steel-run';
+  import { checksContext, underChecks } from '../lib/ai/review-risk';
   import type { SteelSheet } from '../lib/steel-sheets/sheet';
   import { steelBasis } from '../lib/ai/knowledge/project-basis';
   import CompareCard from './ai/CompareCard.svelte';
@@ -765,14 +766,19 @@
     const msg = chat.messages[index];
     if (!msg) return Promise.resolve(undefined);
     msg.review = 'running';
-    return new Promise((done) => setTimeout(async () => {
+    const pending = new Promise<SeniorReview | undefined>((done) => setTimeout(async () => {
       let review: SeniorReview | undefined;
       try { review = await seniorReview({ startingProfiles }); } catch { review = undefined; }
       msg.review = review;
       scrollChatToBottom();
       done(review);
     }, 30));
+    reviewsPending.set(msg, pending);
+    return pending;
   }
+
+  /** The senior review being written into a message, for the AI review to conclude under. */
+  const reviewsPending = new WeakMap<object, Promise<SeniorReview | undefined>>();
 
 
 
@@ -1230,7 +1236,12 @@
     try {
       const results = is3DMode ? resultsStore.results3D : resultsStore.results;
       if (!results) throw new Error(t('ai.noResults'));
-      msg.aiReview = await reviewModel(buildArtifact(results as never, modelStore.nodes.size, modelStore.elements.size), i18n.locale);
+      // The model concludes under the app's checks: told what they found, and never below their risk.
+      const senior = (await reviewsPending.get(msg)) ?? (msg.review && msg.review !== 'running' ? msg.review : undefined);
+      const items = senior?.items ?? [];
+      const context = checksContext(items);
+      const r = await reviewModel(buildArtifact(results as never, modelStore.nodes.size, modelStore.elements.size), i18n.locale, context || undefined);
+      msg.aiReview = underChecks(r, items);
     } catch (e) {
       msg.aiReview = null;
       msg.aiReviewError = (e as Error)?.message || t('ai.unknownError');

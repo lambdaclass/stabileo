@@ -25,3 +25,68 @@ describe('a member hinged at both ends', () => {
     expect(hinged()).toEqual([loose]);
   });
 });
+
+describe('what holds a pinned member\'s end', () => {
+  const column = (x: number) => { const a = modelStore.addNode(x, 0, 0), b = modelStore.addNode(x, 0, 6); modelStore.addElement(a, b, 'frame'); modelStore.addSupport(a, 'fixed3d'); return b; };
+
+  it('a chain of pinned bars is still a mechanism: another bar pinned at the node holds nothing', () => {
+    const b = column(0), d = column(10);
+    const mid = modelStore.addNode(5, 0, 6);
+    const left = modelStore.addElement(b, mid, 'frame'), right = modelStore.addElement(mid, d, 'frame');
+    pin(left); pin(right);
+    expect(hinged().sort()).toEqual([left, right].sort());
+  });
+
+  it('a collinear member holds the node only where it is continuous there and goes on to something held, never dangling', () => {
+    const b = column(0), d = column(10);
+    const mid = modelStore.addNode(5, 0, 6);
+    const beam = modelStore.addElement(b, mid, 'frame');
+    pin(beam);
+    const over = modelStore.addElement(mid, d, 'frame');
+    // Pinned at mid: holds nothing there.
+    modelStore.updateElement(over, { releaseI: { my: true, mz: true, t: false } } as never);
+    expect(hinged()).toEqual([beam]);
+    // Continuous at both ends and framing into the column at 10 m: holds mid.
+    modelStore.updateElement(over, { releaseI: { my: false, mz: false, t: false } } as never);
+    expect(hinged()).toEqual([]);
+    // A collinear piece dangling from mid with a free tip holds nothing.
+    modelStore.removeElement(over);
+    const tip = modelStore.addNode(8, 0, 6);
+    modelStore.addElement(mid, tip, 'frame');
+    expect(hinged()).toEqual([beam]);
+  });
+
+  it('a support restraining only rotations holds nothing; a bar, a cable or an inactive member holds nothing; an inactive pinned member is not flagged', () => {
+    const b = column(0);
+    const c = modelStore.addNode(5, 0, 6);
+    const beam = modelStore.addElement(b, c, 'frame');
+    pin(beam);
+    modelStore.addSupport(c, 'custom3d' as never, undefined, { dofRestraints: { tx: false, ty: false, tz: false, rx: true, ry: true, rz: true } });
+    expect(hinged()).toEqual([beam]);
+    const e = modelStore.addNode(5, 0, 0);
+    const tie = modelStore.addElement(e, c, 'frame');
+    modelStore.addSupport(e, 'fixed3d');
+    for (const behaviour of ['tensionOnly', 'cable', 'inactive'] as const) {
+      modelStore.updateElement(tie, { behaviour } as never);
+      expect(hinged(), behaviour).toEqual([beam]);
+    }
+    modelStore.updateElement(tie, { behaviour: undefined } as never);
+    expect(hinged()).toEqual([]);
+    modelStore.updateElement(beam, { behaviour: 'inactive' } as never);
+    modelStore.updateElement(tie, { behaviour: 'inactive' } as never);
+    expect(hinged()).toEqual([]);
+  });
+});
+
+describe('the runway beams of a generated shed', () => {
+  it('are never flagged, on solid columns with brackets or on latticed columns with a crane leg', async () => {
+    const { parseShed } = await import('../../ai/capabilities/parametric');
+    const { placeGenerated } = await import('../../ai/generated-place');
+    for (const kind of ['solid', 'lattice']) {
+      const { spec } = parseShed({ span_m: 20, bay_m: 6, frames: 6, clear_height_m: 9, columns: { kind }, truss: { kind: 'trapezoidal', web: 'pratt', rise_m: 1.5 }, interpretation: 'x', crane: { rail_height_m: 7, capacity_t: 10, wheel_load_kn: 80 } });
+      modelStore.clear();
+      placeGenerated(spec, 'x');
+      expect(hinged(), kind).toEqual([]);
+    }
+  });
+});

@@ -2,6 +2,7 @@
  * Pre-solve model diagnostics — analyzes model data for quality issues
  * without running the solver. Returns SolverDiagnostic[] with source 'model'.
  */
+import { dofRestraintsOfType3D } from '../model/support-3d';
 import { imposedUnsupported } from './case-displacements';
 import type { SolverDiagnostic } from './types';
 import type { Node, Element, Section, Material, Support, Plate, Quad } from '../store/model.svelte';
@@ -228,10 +229,25 @@ export function checkModel(m: ModelData): SolverDiagnostic[] {
 
   // ─── Element checks ───────────────────────────
   const edgeSet = new Set<string>();
-  const framing = new Map<number, number>();
-  for (const [, e] of m.elements) for (const n of [e.nodeI, e.nodeJ]) framing.set(n, (framing.get(n) ?? 0) + 1);
-  const supported = new Set([...m.supports.values()].map((x) => x.nodeId));
-  const heldEnd = (node: number) => supported.has(node) || (framing.get(node) ?? 0) > 1;
+  // An end is held in place by a support that restrains some translation, or through another active
+  // frame member moment-continuous at both its ends whose far end is held in turn (a column through a
+  // runway seat down to its fixed base). Members hinged there, bars, cables, one-way members and a
+  // member dangling from the node hold nothing, so a chain of pinned bars stays a mechanism.
+  const supportHolds = new Set([...m.supports.values()].filter((x) => translationHeld(x)).map((x) => x.nodeId));
+  const rigid = new Map<number, Array<{ id: number; far: number }>>();
+  for (const [, e] of m.elements) {
+    if (e.type !== 'frame' || e.behaviour) continue;
+    const atI = !e.releaseI?.my && !e.releaseI?.mz, atJ = !e.releaseJ?.my && !e.releaseJ?.mz;
+    if (!atI || !atJ) continue;
+    rigid.set(e.nodeI, [...(rigid.get(e.nodeI) ?? []), { id: e.id, far: e.nodeJ }]);
+    rigid.set(e.nodeJ, [...(rigid.get(e.nodeJ) ?? []), { id: e.id, far: e.nodeI }]);
+  }
+  const heldEnd = (node: number, by: number, seen = new Set<number>()): boolean => {
+    if (supportHolds.has(node)) return true;
+    if (seen.has(node)) return false;
+    seen.add(node);
+    return (rigid.get(node) ?? []).some((r) => r.id !== by && heldEnd(r.far, r.id, seen));
+  };
   for (const [, el] of m.elements) {
     const nI = m.nodes.get(el.nodeI);
     const nJ = m.nodes.get(el.nodeJ);
@@ -310,7 +326,7 @@ export function checkModel(m: ModelData): SolverDiagnostic[] {
     }
 
     // A member hinged at both ends is a mechanism only where an end hangs on nothing else.
-    if (el.type === 'frame' && el.releaseI?.mz === true && el.releaseJ?.mz === true && !(heldEnd(el.nodeI) && heldEnd(el.nodeJ))) {
+    if (el.type === 'frame' && el.behaviour !== 'inactive' && el.releaseI?.mz === true && el.releaseJ?.mz === true && !(heldEnd(el.nodeI, el.id) && heldEnd(el.nodeJ, el.id))) {
       out.push(diag('warning', 'MODEL_DOUBLE_HINGE', 'diag.model.doubleHinge', {
         elementIds: [el.id],
       }));
@@ -689,3 +705,8 @@ export function flangeTwiceWarnings(m: Pick<ModelData, 'elements' | 'sections' |
   return twice.length ? [diag('info', 'MODEL_FLANGE_TWICE', 'diag.model.flangeTwice', { elementIds: twice, details: { members: twice.length } })] : [];
 }
 
+/** Whether a support restrains at least one translation: by its own restraints, or its type's. */
+function translationHeld(sup: { type: string; dofRestraints?: { tx: boolean; ty: boolean; tz: boolean } }): boolean {
+  if (sup.dofRestraints) return sup.dofRestraints.tx || sup.dofRestraints.ty || sup.dofRestraints.tz;
+  try { const d = dofRestraintsOfType3D(sup.type as never); return d.tx || d.ty || d.tz; } catch { return true; }
+}

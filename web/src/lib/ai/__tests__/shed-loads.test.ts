@@ -16,7 +16,8 @@ import { regulationsStore } from '../../store/regulations.svelte';
 import { initSolver } from '../../engine/wasm-solver';
 import { runGlobalSolve } from '../../engine/live-calc';
 import { deflectionChecks } from '../../store/serviceability';
-import { seniorReview } from '../../review/senior-review';
+import { seniorReview, upliftTrace } from '../../review/senior-review';
+import { resultsStore } from '../../store/results.svelte';
 import { aiProvenance } from '../ai-provenance';
 import { toolDefinitions } from '../capabilities/registry';
 import { buildPromptParts } from '../capabilities/build-model';
@@ -160,6 +161,19 @@ describe('a shed loaded where it stands', () => {
     expect(lateral.detail).toMatch(/V0/);
     const up = r.items.find((i) => i.key === 'uplift');
     if (up) expect(up.status).toBe('info');
+    // The worst uplift traced: its support, the combination that lifts it and the factors in it.
+    if (up) {
+      let worst: { nodeId: number; fz: number; key: number } | null = null;
+      for (const [key, res] of resultsStore.perCombo3D) for (const re of res.reactions) if (!worst || re.fz < worst.fz) worst = { nodeId: re.nodeId, fz: re.fz, key };
+      const combo = modelStore.combinations.find((c) => c.id === worst!.key)!;
+      expect(up.detail).toContain(`${worst!.nodeId}`);
+      expect(up.detail).toContain(combo.name);
+      const t = upliftTrace(worst!, true, true);
+      expect(t.factors.map((f) => f.factor)).toEqual(combo.factors.filter((f) => f.factor !== 0).map((f) => f.factor));
+      const summed = t.factors.reduce((acc, f) => acc + f.factor * (resultsStore.perCase3D.get(f.caseId)?.reactions.find((x) => x.nodeId === t.nodeId)?.fz ?? 0), 0);
+      // Tension-only braces make it nonlinear: the factored cases add up to the combination solved whole within a few per cent.
+      expect(Math.abs(summed + t.kn)).toBeLessThan(0.05 * t.kn + 1);
+    }
   });
 });
 

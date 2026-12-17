@@ -42,6 +42,9 @@
   {:else if error}
     <p class="error">{error}</p>
   {:else if review}
+    {#if (review as { raisedFrom?: string }).raisedFrom}
+      <p class="raised" data-testid="ai-review-raised">{tp('ai.risk.raisedByChecks', { from: t(`ai.risk.${(review as { raisedFrom?: string }).raisedFrom}`) })}</p>
+    {/if}
     <p class="summary">{review.summary}</p>
     {#if review.findings.length > 0}
       <span class="label">{tp('ai.findings', { n: review.findings.length })}</span>
@@ -159,4 +162,5 @@
     animation: spin 0.8s linear infinite;
   }
   @keyframes spin { to { transform: rotate(360deg); } }
+  .raised { margin: 0; font-size: 0.64rem; color: var(--st-warn); }
 </style>
