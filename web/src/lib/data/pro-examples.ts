@@ -49,6 +49,8 @@ import { localiseExampleNames } from './example-names';
 import { sheetPlacement } from '../store/sheet-placement';
 import { designData } from '../store/design-data';
 import { generateExampleLoads, withExampleProgress } from '../store/example-load-progress';
+import { openedExample } from '../store/opened-example.svelte';
+import { mirrorBombonera, type BomboneraFixture } from './bombonera';
 
 export type ExampleGroup =
   | 'firstSteps' | 'buildings' | 'rcBuildings' | 'steelBuildings' | 'cad' | 'industrial' | 'towers' | 'longspan' | 'foundations' | 'showcase';
@@ -160,7 +162,7 @@ function regulationCombinations(bothSenses: boolean): void {
   addGeneratedCombinations(expanded, () => `U${++n}: `);
 }
 
-async function loadExampleModel(ex: ProExample, beforeLoads?: () => Promise<void>): Promise<void> {
+async function loadExampleModel(ex: ProExample, beforeLoads?: () => Promise<void>, stage = stageExample, opened = ex.id): Promise<void> {
   const superseded = () => new EngineMessageError(msg('pro.examples.loadSuperseded', { example: msg(ex.nameKey) }));
   modelStore.settlePending('read');
   const found = modelStamp();
@@ -168,7 +170,7 @@ async function loadExampleModel(ex: ProExample, beforeLoads?: () => Promise<void
   // loading waits for it rather than fail.
   try { await initSolver(); } catch { throw new EngineUnavailableError("the example's combinations"); }
   if (modelStamp() !== found) throw superseded();
-  const install = await stageExample(ex);
+  const install = await stage(ex);
   if (modelStamp() !== found) throw superseded();
   const previous = modelStore.snapshot();
   const rollback = (err: unknown): never => { modelStore.batch(() => modelStore.restore(previous)); throw err; };
@@ -188,6 +190,7 @@ async function loadExampleModel(ex: ProExample, beforeLoads?: () => Promise<void
     if (modelStamp() !== installed) throw superseded();
   }
   try { finishExample(ex, generate); } catch (err) { rollback(err); }
+  openedExample.set(opened);
 }
 
 const modelStamp = () => `${modelStore.loadEpoch}:${modelStore.modelVersion}`;
@@ -215,6 +218,20 @@ function finishExample(ex: ProExample, generate: typeof generateExampleLoads | u
     if (ex.combinations !== 'own') regulationCombinations(ex.combinations === 'regulation');
     if (generate) showGravityCases();
   });
+}
+
+/** The id the gallery's Bombonera has once its fourth stand is built (`completeBombonera`). */
+export const BOMBONERA_COMPLETE = 'la-bombonera:complete';
+
+/** La Bombonera opened again with the stand the boxes stand in for (`bombonera.ts`). */
+export async function completeBombonera(): Promise<void> {
+  const ex = PRO_EXAMPLES.find((e) => e.id === 'la-bombonera')!;
+  const stage = async () => {
+    const mod = await getFixture(ex.id)!() as { default?: BomboneraFixture } & BomboneraFixture;
+    const fetched = mirrorBombonera(structuredClone(mod.default ?? mod));
+    return async () => { await modelStore.loadExample(ex.id, undefined, { fetched }); };
+  };
+  await withExampleProgress(ex.nameKey, (beforeLoads) => loadExampleModel(ex, beforeLoads, stage, BOMBONERA_COMPLETE));
 }
 
 async function loadExample(ex: ProExample): Promise<boolean> {
@@ -315,7 +332,7 @@ const CATALOGUE: readonly ProExample[] = [
   entry({ id: 'mat-foundation', source: 'fixture', group: 'foundations', tags: ['pro.tagFoundation', 'pro.tagSoil'], stats: { nodes: 72, members: 127, shells: 56 }, selfWeight: 'shells', combinations: 'regulation' }),
 
   // ── Showcase ──
-  entry({ id: 'la-bombonera', source: 'fixture', group: 'showcase', tags: ['pro.tagBowl', 'pro.tagScale'], stats: { nodes: 1005, members: 2476, shells: 120 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'la-bombonera', source: 'fixture', group: 'showcase', tags: ['pro.tagBowl', 'pro.tagScale'], stats: { nodes: 7790, members: 6976, shells: 5840 }, selfWeight: 'all', combinations: 'regulation' }),
 ];
 
 export const PRO_EXAMPLES: readonly ProExample[] = CATALOGUE.map((e) => (HIDDEN_EXAMPLES.has(e.id) ? { ...e, hidden: true } : e));

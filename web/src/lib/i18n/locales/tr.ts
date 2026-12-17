@@ -12461,9 +12461,13 @@ const tr: Translations = {
   'ex.mat-foundation.purpose': 'Temel / zemin / tepkiler',
   'ex.mat-foundation.look': 'Yay tepkilerine ve kaidelerin altında döşemenin eğilmesine bakın.',
   'ex.la-bombonera': 'La Bombonera stadyumu',
-  'ex.la-bombonera.desc': 'Üç kat tribünü ve locaları olan asimetrik, D biçimli bir stadyum.',
+  'ex.la-bombonera.desc': "Üç kat tribünü ve locaları olan, D biçimli betonarme bir stadyum.",
   'ex.la-bombonera.purpose': 'Stadyum / asimetrik / ölçek',
-  'ex.la-bombonera.look': 'Modelin etrafında dolaşın: bin düğümü görüntüleyiciyi ve çözücüyü sınar.',
+  'ex.la-bombonera.look': "Modelin etrafında dolaşın: sekiz bine yakın düğümü görüntüleyiciyi, çözücüyü ve donatı tablolarını sınar.",
+  'ex.la-bombonera.complete': "Tamamla!",
+  'ex.la-bombonera.completing': "Tribün kuruluyor…",
+  'ex.la-bombonera.completeHint': "Örneği dördüncü tribünüyle yeniden açar: karşıdaki tribün, locaların yerine aynalanmış olarak.",
+  'ex.la-bombonera.completed': "La Bombonera tamamlandı! Yeni tribün birkaç saniye vurgulu kalır.",
 
   // ─── Specifications ───
   'spec.title': 'Özellikler',

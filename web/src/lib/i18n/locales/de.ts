@@ -12451,9 +12451,13 @@ const de: Translations = {
   'ex.mat-foundation.purpose': 'Gründung / Boden / Auflagerreaktionen',
   'ex.mat-foundation.look': 'Betrachten Sie die Federreaktionen und die Biegung der Platte unter den Sockeln.',
   'ex.la-bombonera': 'Stadion La Bombonera',
-  'ex.la-bombonera.desc': 'Ein asymmetrisches, D-förmiges Stadion mit drei Tribünenrängen und Logen.',
+  'ex.la-bombonera.desc': "Ein D-förmiges Stahlbetonstadion mit drei Tribünenrängen und Logen.",
   'ex.la-bombonera.purpose': 'Stadion / asymmetrisch / Größe',
-  'ex.la-bombonera.look': 'Bewegen Sie sich um das Modell: Seine tausend Knoten testen die Darstellung und den Gleichungslöser.',
+  'ex.la-bombonera.look': "Bewegen Sie sich um das Modell: Seine fast achttausend Knoten testen die Darstellung, den Gleichungslöser und die Bewehrungstabellen.",
+  'ex.la-bombonera.complete': "Vervollständigen!",
+  'ex.la-bombonera.completing': "Tribüne wird gebaut…",
+  'ex.la-bombonera.completeHint': "Öffnet das Beispiel erneut mit der vierten Tribüne: der gegenüberliegenden, gespiegelt anstelle der Logen.",
+  'ex.la-bombonera.completed': "La Bombonera ist komplett! Die neue Tribüne bleibt einige Sekunden hervorgehoben.",
 
   // ─── Specifications ───
   'spec.title': 'Spezifikationen',

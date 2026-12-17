@@ -32,7 +32,7 @@
  * computes `hideDecor = on && heavy`, so with `heavy === false` it hides NOTHING and
  * the row is just "orbit via OrbitControls, full detail". Whether a model is heavy is
  * `isHeavyModel`: `elements + shells + supports*8 > 3000` (>1200 in `sections` mode).
- * Of the models below only la-bombonera qualifies (2476 + 120 + 205*8 = 4236);
+ * Of the models below only la-bombonera qualifies (6976 + 5840 + 506*8 = 16864);
  * 3d-building scores 177 and 3d-tower 56, and their measured ratios are 1.01x and
  * 1.00x — nothing collapsed. Read the printed ratio, do not assume.
  *
@@ -237,7 +237,7 @@ interface ModelCase {
 }
 
 const MODELS: ModelCase[] = [
-  // 2476 elements collapse into ONE batched draw call; measured 7 total. CAUTION: that
+  // 6976 elements collapse into ONE batched draw call; measured 7 total. CAUTION: that
   // is at the camera the app boots with, (12, 8, 12) looking at the origin, which on a
   // stadium this size sees almost nothing, because this spec never frames the model.
   // Framed (zoom-to-fit), full detail is ~3300 calls: 205 support gizmos of 7 objects,

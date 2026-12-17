@@ -12451,9 +12451,13 @@ const fr: Translations = {
   'ex.mat-foundation.purpose': 'Fondation / sol / réactions',
   'ex.mat-foundation.look': 'Observez les réactions des ressorts et la flexion de la dalle sous les plots.',
   'ex.la-bombonera': 'Stade La Bombonera',
-  'ex.la-bombonera.desc': 'Un stade asymétrique en forme de D avec trois niveaux de gradins et de loges.',
+  'ex.la-bombonera.desc': "Un stade en béton armé en forme de D avec trois niveaux de gradins et de loges.",
   'ex.la-bombonera.purpose': 'Stade / asymétrique / échelle',
-  'ex.la-bombonera.look': 'Faites le tour du modèle : ses mille nœuds mettent à l\'épreuve la visionneuse et le solveur.',
+  'ex.la-bombonera.look': "Faites le tour du modèle : ses près de huit mille nœuds mettent à l’épreuve la visionneuse, le solveur et les feuilles de ferraillage.",
+  'ex.la-bombonera.complete': "Complète-la !",
+  'ex.la-bombonera.completing': "Construction de la tribune…",
+  'ex.la-bombonera.completeHint': "Rouvre l’exemple avec sa quatrième tribune : celle d’en face, en miroir à la place des loges.",
+  'ex.la-bombonera.completed': "La Bombonera est complète ! La nouvelle tribune reste en surbrillance quelques secondes.",
 
   // ─── Specifications ───
   'spec.title': 'Spécifications',
