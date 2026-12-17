@@ -12393,7 +12393,7 @@ const pl: Translations = {
   'ex.pipe-rack.look': "Zobacz, jak stężenia przenoszą wiatr podłużny do podpór.",
   'ex.3d-nave-industrial.look': "Oblicz przypadek suwnicy i sprawdź zginanie belki podsuwnicowej oraz słupów, które ją podtrzymują.",
   'ex.pro-concrete-wall-storehouse': "Magazyn na ścianach betonowych",
-  'ex.pro-concrete-wall-storehouse.desc': "Dwie ściany betonowe zamodelowane siatką powłok, utwierdzone u podstawy, podtrzymują pięć kratownic stalowych i łączące je ceowniki.",
+  'ex.pro-concrete-wall-storehouse.desc': "Dwie ściany żelbetowe modelowane jako powłoki, utwierdzone u podstawy, niosą pięć stalowych kratownic dachowych z płatwiami giętymi na zimno i stężeniami krzyżowymi; wiatr wg CIRSOC 102.",
   'ex.pro-concrete-wall-storehouse.purpose': "Pręty i powłoki / ściany / dach",
   'ex.pro-concrete-wall-storehouse.look': "Sprawdź reakcje wzdłuż podstawy ścian i zginanie z ich płaszczyzny przy ich koronie.",
   'ex.pro-crane-hangar': "Hangar z suwnicą pomostową",

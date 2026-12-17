@@ -12496,7 +12496,7 @@ const ja: Translations = {
   'ex.pipe-rack.look': "ブレースが、長手方向の風を支点まで伝えるようすを見てください。",
   'ex.3d-nave-industrial.look': "クレーンのケースを解析し、走行路とそれを支える柱の曲げを見てください。",
   'ex.pro-concrete-wall-storehouse': "コンクリート壁の倉庫",
-  'ex.pro-concrete-wall-storehouse.desc': "シェルでメッシュ分割し、底部を固定した 2 枚のコンクリート壁が、5 つの鋼トラスとそれをつなぐ溝形鋼を支えています。",
+  'ex.pro-concrete-wall-storehouse.desc': "シェル要素で分割し脚部を固定した2枚のコンクリート壁が、冷間成形母屋と交差ブレースを備えた5基の鋼製屋根トラスを支えます。風荷重はCIRSOC 102によります。",
   'ex.pro-concrete-wall-storehouse.purpose': "部材とシェル / 壁 / 屋根",
   'ex.pro-concrete-wall-storehouse.look': "壁の底部に沿った反力と、壁頂部の面外曲げを見てください。",
   'ex.pro-crane-hangar': "天井クレーン付きの格納庫",

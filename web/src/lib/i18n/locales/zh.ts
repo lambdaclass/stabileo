@@ -13020,7 +13020,7 @@ const zh: Translations = {
   "ex.pipe-rack.look": "查看支撑如何将纵向风荷载传递到支座。",
   "ex.3d-nave-industrial.look": "求解吊车工况，查看吊车梁及其支承柱的弯曲。",
   "ex.pro-concrete-wall-storehouse": "混凝土墙上的库房",
-  "ex.pro-concrete-wall-storehouse.desc": "两片划分为壳单元网格的混凝土墙，底部固定，承托五榀钢桁架及连接它们的槽钢。",
+  "ex.pro-concrete-wall-storehouse.desc": "两道按壳单元划分网格、底部固结的混凝土墙支承五榀钢屋架，配冷弯檩条和交叉支撑；风荷载按 CIRSOC 102。",
   "ex.pro-concrete-wall-storehouse.purpose": "杆件与壳 / 墙 / 屋面",
   "ex.pro-concrete-wall-storehouse.look": "查看沿墙底的反力以及墙顶的平面外弯曲。",
   "ex.pro-crane-hangar": "带桥式吊车的机库",

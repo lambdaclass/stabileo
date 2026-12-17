@@ -12411,7 +12411,7 @@ const de: Translations = {
   'ex.pipe-rack.look': 'Sehen Sie, wie die Verbände den Längswind bis zu den Auflagern abtragen.',
   'ex.3d-nave-industrial.look': 'Berechnen Sie den Kranlastfall und betrachten Sie die Biegung der Kranbahn und der Stützen, die sie tragen.',
   'ex.pro-concrete-wall-storehouse': 'Lagerhalle auf Betonwänden',
-  'ex.pro-concrete-wall-storehouse.desc': 'Zwei als Schalen vernetzte, am Fuß eingespannte Betonwände tragen fünf Stahlfachwerkbinder und die U-Profile, die sie verbinden.',
+  'ex.pro-concrete-wall-storehouse.desc': "Zwei als Schalen vernetzte Betonwände, am Fuß eingespannt, tragen fünf Stahlfachwerkbinder mit kaltgeformten Pfetten und Kreuzverbänden; Wind nach CIRSOC 102.",
   'ex.pro-concrete-wall-storehouse.purpose': 'Stäbe und Schalen / Wände / Dach',
   'ex.pro-concrete-wall-storehouse.look': 'Betrachten Sie die Auflagerreaktionen entlang des Wandfußes und die Biegung aus der Ebene am Wandkopf.',
   'ex.pro-crane-hangar': 'Hangar mit Brückenkran',

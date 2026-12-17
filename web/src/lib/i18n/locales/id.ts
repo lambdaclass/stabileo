@@ -12496,7 +12496,7 @@ const id: Translations = {
   'ex.pipe-rack.look': "Lihat bagaimana bresing menyalurkan angin memanjang ke tumpuan.",
   'ex.3d-nave-industrial.look': "Hitung kasus kran dan lihat lentur balok rel serta kolom yang menopangnya.",
   'ex.pro-concrete-wall-storehouse': "Gudang pada dinding beton",
-  'ex.pro-concrete-wall-storehouse.desc': "Dua dinding beton yang di-mesh sebagai cangkang, dijepit pada dasarnya, memikul lima rangka batang baja dan kanal yang mengikatnya.",
+  'ex.pro-concrete-wall-storehouse.desc': "Dua dinding beton yang dimodelkan sebagai cangkang, terjepit di dasarnya, memikul lima rangka atap baja dengan gording canai dingin dan bresing silang; angin menurut CIRSOC 102.",
   'ex.pro-concrete-wall-storehouse.purpose': "Batang dan cangkang / dinding / atap",
   'ex.pro-concrete-wall-storehouse.look': "Lihat reaksi di sepanjang dasar dinding dan lentur keluar bidang pada bagian atasnya.",
   'ex.pro-crane-hangar': "Hanggar dengan kran atas",

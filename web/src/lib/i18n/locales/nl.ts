@@ -12788,7 +12788,7 @@ const nl: Translations = {
   "ex.pipe-rack.look": "Kijk hoe het windverband de langswind naar de opleggingen afvoert.",
   "ex.3d-nave-industrial.look": "Bereken het kraangeval en kijk naar de buiging van de kraanbaan en van de kolommen die haar dragen.",
   "ex.pro-concrete-wall-storehouse": "Opslagloods op betonwanden",
-  "ex.pro-concrete-wall-storehouse.desc": "Twee betonwanden, verdeeld als schalen en aan hun voet ingeklemd, dragen vijf stalen vakwerken en de kanaalprofielen die ze verbinden.",
+  "ex.pro-concrete-wall-storehouse.desc": "Twee betonwanden, als schalen gemodelleerd en aan de voet ingeklemd, dragen vijf stalen dakspanten met koudgevormde gordingen en kruisverbanden; wind volgens CIRSOC 102.",
   "ex.pro-concrete-wall-storehouse.purpose": "Staven en schalen / wanden / dak",
   "ex.pro-concrete-wall-storehouse.look": "Kijk naar de reacties langs de voet van de wanden en naar de buiging buiten het vlak aan hun top.",
   "ex.pro-crane-hangar": "Hal met een bovenloopkraan",

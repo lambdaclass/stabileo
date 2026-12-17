@@ -12411,7 +12411,7 @@ const fr: Translations = {
   'ex.pipe-rack.look': 'Voyez comment le contreventement descend le vent longitudinal jusqu\'aux appuis.',
   'ex.3d-nave-industrial.look': 'Calculez le cas du pont roulant et observez la flexion du chemin de roulement et des poteaux qui le portent.',
   'ex.pro-concrete-wall-storehouse': 'Entrepôt sur voiles en béton',
-  'ex.pro-concrete-wall-storehouse.desc': 'Deux voiles en béton maillés en coques, encastrés à leur base, portent cinq fermes en acier et les profilés en U qui les relient.',
+  'ex.pro-concrete-wall-storehouse.desc': "Deux murs en béton maillés en coques, encastrés à leur base, portent cinq fermes en acier avec des pannes formées à froid et des contreventements en croix ; vent selon le CIRSOC 102.",
   'ex.pro-concrete-wall-storehouse.purpose': 'Barres et coques / voiles / toiture',
   'ex.pro-concrete-wall-storehouse.look': 'Observez les réactions le long de la base des voiles et la flexion hors plan à leur sommet.',
   'ex.pro-crane-hangar': 'Hangar avec pont roulant',

@@ -13232,7 +13232,7 @@ const es: Record<string, string> = {
   'ex.pipe-rack.look': "Mirá cómo el arriostramiento lleva el viento longitudinal hasta los apoyos.",
   'ex.3d-nave-industrial.look': "Resolvé el caso de la grúa y mirá la flexión de la carrilera y de las columnas que la sostienen.",
   'ex.pro-concrete-wall-storehouse': "Depósito con muros de hormigón",
-  'ex.pro-concrete-wall-storehouse.desc': "Dos muros de hormigón mallados como láminas, empotrados en su base, sostienen cinco cerchas de acero y los canales que las atan.",
+  'ex.pro-concrete-wall-storehouse.desc': "Dos muros de hormigón mallados como láminas, empotrados en su base, sostienen cinco cerchas de acero con correas conformadas en frío y arriostramiento en cruz; viento según CIRSOC 102.",
   'ex.pro-concrete-wall-storehouse.purpose': "Barra y lámina / muros / cubierta",
   'ex.pro-concrete-wall-storehouse.look': "Mirá las reacciones a lo largo de la base de los muros y la flexión fuera de su plano en el coronamiento.",
   'ex.pro-crane-hangar': "Hangar con puente grúa",

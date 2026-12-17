@@ -13243,7 +13243,7 @@ const en: Record<string, string> = {
   'ex.pipe-rack.look': "See how the bracing carries the longitudinal wind down to the supports.",
   'ex.3d-nave-industrial.look': "Solve the crane case and look at the bending of the runway and of the columns that hold it.",
   'ex.pro-concrete-wall-storehouse': "Storehouse on concrete walls",
-  'ex.pro-concrete-wall-storehouse.desc': "Two concrete walls meshed as shells, fixed at their base, carry five steel trusses and the channels that tie them.",
+  'ex.pro-concrete-wall-storehouse.desc': "Two concrete walls meshed as shells, fixed along their base, carry five steel roof trusses with cold-formed purlins and crossed bracing; wind to CIRSOC 102.",
   'ex.pro-concrete-wall-storehouse.purpose': "Members and shells / walls / roof",
   'ex.pro-concrete-wall-storehouse.look': "Look at the reactions along the base of the walls and the out-of-plane bending at their top.",
   'ex.pro-crane-hangar': "Hangar with an overhead crane",

@@ -12495,7 +12495,7 @@ const ko: Translations = {
   'ex.pipe-rack.look': "가새가 종방향 풍하중을 지점까지 어떻게 전달하는지 확인하십시오.",
   'ex.3d-nave-industrial.look': "크레인 케이스를 해석하고 주행보와 이를 받치는 기둥의 휨을 확인하십시오.",
   'ex.pro-concrete-wall-storehouse': "콘크리트 벽 위의 창고",
-  'ex.pro-concrete-wall-storehouse.desc': "쉘로 메쉬를 만든 두 콘크리트 벽이 하단에 고정되어 강구조 트러스 5개와 이를 연결하는 채널을 지지합니다.",
+  'ex.pro-concrete-wall-storehouse.desc': "셸로 분할하고 하단을 고정한 두 개의 콘크리트 벽이 냉간성형 중도리와 X형 가새를 갖춘 다섯 개의 강재 지붕 트러스를 지지합니다. 풍하중은 CIRSOC 102를 따릅니다.",
   'ex.pro-concrete-wall-storehouse.purpose': "부재와 쉘 / 벽 / 지붕",
   'ex.pro-concrete-wall-storehouse.look': "벽 하단을 따라 나타나는 반력과 벽 상단의 면외 휨을 확인하십시오.",
   'ex.pro-crane-hangar': "천장 크레인이 있는 격납고",

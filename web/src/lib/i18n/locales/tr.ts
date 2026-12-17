@@ -12421,7 +12421,7 @@ const tr: Translations = {
   'ex.pipe-rack.look': 'Çaprazların boyuna rüzgarı mesnetlere nasıl indirdiğini görün.',
   'ex.3d-nave-industrial.look': 'Vinç durumunu çözün ve vinç yolu kirişinin ve onu taşıyan kolonların eğilmesine bakın.',
   'ex.pro-concrete-wall-storehouse': 'Betonarme perdeli depo',
-  'ex.pro-concrete-wall-storehouse.desc': 'Kabuk olarak ağı oluşturulmuş, tabanları ankastre iki betonarme perde, beş çelik kafes kirişi ve bunları bağlayan U profilleri taşır.',
+  'ex.pro-concrete-wall-storehouse.desc': "Kabuk olarak ağ örülmüş, tabanda ankastre iki betonarme duvar, soğuk şekillendirilmiş aşıklar ve çapraz bağlantılarla beş çelik çatı makasını taşır; rüzgâr CIRSOC 102'ye göre.",
   'ex.pro-concrete-wall-storehouse.purpose': 'Çubuklar ve kabuklar / perdeler / çatı',
   'ex.pro-concrete-wall-storehouse.look': 'Perdelerin tabanı boyunca tepkilere ve üst uçlarındaki düzlem dışı eğilmeye bakın.',
   'ex.pro-crane-hangar': 'Gezer köprü vinçli hangar',

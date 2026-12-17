@@ -12633,7 +12633,7 @@ const pt: Translations = {
   'ex.3d-nave-industrial.purpose': "Aço / ponte rolante / ligações",
   'ex.3d-nave-industrial.look': "Resolva o caso da ponte rolante e observe a flexão da viga de rolamento e das colunas que a sustentam.",
   'ex.pro-concrete-wall-storehouse': "Depósito com paredes de concreto",
-  'ex.pro-concrete-wall-storehouse.desc': "Duas paredes de concreto discretizadas como cascas, engastadas na base, sustentam cinco treliças de aço e os perfis U que as ligam.",
+  'ex.pro-concrete-wall-storehouse.desc': "Duas paredes de concreto discretizadas como cascas, engastadas na base, sustentam cinco treliças de aço com terças formadas a frio e contraventamento em X; vento segundo o CIRSOC 102.",
   'ex.pro-concrete-wall-storehouse.purpose': "Barra e casca / paredes / cobertura",
   'ex.pro-concrete-wall-storehouse.look': "Observe as reações ao longo da base das paredes e a flexão fora do plano no topo.",
   'ex.pro-crane-hangar': "Hangar com ponte rolante",

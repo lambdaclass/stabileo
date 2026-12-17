@@ -248,30 +248,64 @@ const SHED = {
 // ─── 5. A storehouse on concrete bearing walls ───────────────────────────────────────────────
 function concreteWallStorehouse(): Model {
   const m = new Model('Depósito con muros de hormigón', [
-    'Two 20 cm concrete bearing walls, 24 m long, meshed as shells and fixed along their whole',
-    'base, carry five steel roof trusses and the channels that tie them along the building.',
+    'Two 20 cm concrete bearing walls, 24 m long, meshed as shells and fixed along their whole base,',
+    'carry five steel roof trusses, cold-formed purlins and crossed bracing. Wind to CIRSOC 102-2025',
+    'on the walls and the roof, across and along; every combination is solved by P-Delta.',
   ]);
   const L = 24, span = 14, H = 4.5, t = 0.2, dx = 1, rows = 6, bays = 4, panels = 7, depth = 1.8;
+  const spacing = L / bays;
   const steel = m.material('Acero F-24', STEEL);
   const hc = m.material('Hormigón H-25', concrete(25));
-  const chord = m.profile('L 102x102x7.9'), web = m.profile('L 64x64x4.8'), channel = m.profile('UPN 160');
+  const chord = m.profile(STOREHOUSE.chord), web = m.profile(STOREHOUSE.web), channel = m.profile('UPN 160');
+  const purlin = m.profile(STOREHOUSE.purlin), brace = m.profile(STOREHOUSE.brace);
   const D = m.case('D', 'Cargas permanentes');
   const Lr = m.case('Lr', 'Sobrecarga de cubierta');
-  const W = m.case('W', 'Viento X');
+  const Wx = m.case('W', 'Viento X');
+  const WxS = m.case('W', 'Viento X (succión interior)');
+  const Wy = m.case('W', 'Viento Y');
+  const alpha = Math.atan(depth / (span / 2));
+  const topZ = (x: number) => H + depth * (1 - Math.abs(x - span / 2) / (span / 2));
+  const xs = range(panels * 2 + 1).map((k) => (k * span) / (panels * 2));
+
+  // CIRSOC 102-2025 as the shed reads it: V = 45 m/s, exposure C, enclosed, rigid.
+  const h = H + depth / 2;
+  const site = { basicSpeed: 45, exposure: 'C', siteAltitudeM: 0, kzt: 1, kztSurveyed: true, structureKind: 'building', enclosure: 'enclosed', meanRoofHeight: h, rigid: true } as const;
+  const across = computeWindPressures({ ...site, L: span, B: L, roofSlopeDeg: (alpha * 180) / Math.PI });
+  const along = computeWindPressures({ ...site, L, B: span, roofSlopeDeg: 0 });
+  const kPa = (r: typeof across, surface: string, sign: 1 | -1, z = h) => {
+    const rows = r.pressures.filter((x) => x.surface === surface && x.gcpiSign === sign);
+    const at = rows.find((x) => x.zM >= z - 1e-9) ?? rows[rows.length - 1]!;
+    return Math.min(...rows.filter((x) => x.zM === at.zM).map((x) => x.pNm2)) / 1000;
+  };
+  const wall = (z: number, x: number, sign: 1 | -1) => (x === 0 ? kPa(across, 'windwardWall', sign, z) : -kPa(across, 'leewardWall', sign));
+  const roofX = (x: number, sign: 1 | -1) => kPa(across, x < span / 2 ? 'windwardRoof' : 'leewardRoof', sign);
+  const gcpi = along.factors.gcpi.value * along.qhNm2 / 1000;
+  const roofY = (y: number) => (along.qhNm2 / 1000) * along.factors.G.value * flatRoofCp(h / L, y, h).cp[0] - gcpi;
+  const side = (x: number) => (x === 0 ? 1 : -1) * kPa(along, 'sideWall', 1);
+  const cladding = 0.3, roofLive = 0.96;
+
   for (const x of [0, span]) {
     for (let i = 0; i < L / dx; i++) for (let k = 0; k < rows; k++) {
       const y = i * dx, z0 = (k * H) / rows, z1 = ((k + 1) * H) / rows;
-      m.quad([m.node(x, y, z0), m.node(x, y + dx, z0), m.node(x, y + dx, z1), m.node(x, y, z1)], hc, t);
+      const q = m.quad([m.node(x, y, z0), m.node(x, y + dx, z0), m.node(x, y + dx, z1), m.node(x, y, z1)], hc, t);
+      const zc = (z0 + z1) / 2;
+      m.surface(q, Wx, wall(zc, x, 1), [1, 0, 0]);
+      m.surface(q, WxS, wall(zc, x, -1), [1, 0, 0]);
+      m.surface(q, Wy, side(x), [1, 0, 0]);
     }
     // On a continuous footing, held along the whole base.
     for (let i = 0; i <= L / dx; i++) m.support(m.node(x, i * dx, 0), 'fixed3d');
-    // The channel along the wall top ties the truss seats.
-    m.line({ x, y: 0, z: H }, { x, y: L, z: H }, channel, steel, L / dx);
+    // The channel along the wall top ties the truss seats and takes the eave strip of the roof.
+    const ties = m.line({ x, y: 0, z: H }, { x, y: L, z: H }, channel, steel, L / dx);
+    const strip = (span / (panels * 2)) / 2;
+    for (const el of ties) {
+      m.global(el, D, { z: -cladding * strip / Math.cos(alpha) });
+      m.global(el, Lr, { z: -roofLive * strip });
+      for (const [caseId, n] of [[Wx, roofX(x, 1)], [WxS, roofX(x, -1)], [Wy, roofY(L / 2)]] as const) m.global(el, caseId, { z: -n * strip });
+    }
   }
-  const xs = range(panels * 2 + 1).map((k) => (k * span) / (panels * 2));
-  const topZ = (x: number) => H + depth * (1 - Math.abs(x - span / 2) / (span / 2));
   for (let f = 0; f <= bays; f++) {
-    const y = (f * L) / bays;
+    const y = f * spacing;
     for (let k = 0; k + 1 < xs.length; k++) {
       const a = xs[k]!, b = xs[k + 1]!;
       // Top chord pinned where it sits on the wall; bottom chord ties the two seats.
@@ -282,25 +316,59 @@ function concreteWallStorehouse(): Model {
       const toward = b <= span / 2 ? [a, b] : [b, a];
       if (k > 0 && k < xs.length - 2) m.member(m.node(toward[0]!, y, H), m.node(toward[1]!, y, topZ(toward[1]!)), web, steel, {}, 'truss');
     }
-    // Roof loads at the top-chord nodes: 0.3 kN/m² dead, 0.3 live, over the truss's width.
-    const width = f === 0 || f === bays ? L / bays / 2 : L / bays;
-    for (const x of xs) {
-      const trib = (x === 0 || x === span ? 0.5 : 1) * (span / (panels * 2)) * width;
-      m.nodal(m.node(x, y, topZ(x)), D, { fz: -0.3 * trib });
-      m.nodal(m.node(x, y, topZ(x)), Lr, { fz: -0.3 * trib });
+    // Wind along the ridge on the gables, carried half to the ground and half to the roof.
+    if (f === 0 || f === bays) {
+      const gable = f === 0 ? kPa(along, 'windwardWall', 1, H) : -kPa(along, 'leewardWall', 1);
+      for (const x of xs) {
+        const width = x === 0 || x === span ? (span / (panels * 2)) / 2 : span / (panels * 2);
+        m.nodal(m.node(x, y, topZ(x)), Wy, { fy: gable * width * topZ(x) / 2 });
+      }
     }
   }
-  // The ridge channel, and the wind on the walls taken at the wall-top nodes: 0.7 kN/m²
-  // windward and 0.35 suction leeward over half the wall height.
-  m.line({ x: span / 2, y: 0, z: topZ(span / 2) }, { x: span / 2, y: L, z: topZ(span / 2) }, channel, steel, bays);
-  for (let i = 0; i <= L / dx; i++) {
-    const trib = (i === 0 || i === L / dx ? 0.5 : 1) * dx * (H / 2);
-    m.nodal(m.node(0, i * dx, H), W, { fx: 0.7 * trib });
-    m.nodal(m.node(span, i * dx, H), W, { fx: 0.35 * trib });
+  // Purlins between the trusses at every top-chord node, the ridge one included, screwed to the
+  // sheeting with a sag rod at midspan; the walls' channels take the eaves.
+  const purlins: number[] = [];
+  for (const x of xs.slice(1, -1)) {
+    const ridge = Math.abs(x - span / 2) < 1e-9;
+    const horizontal = span / (panels * 2);
+    const slope = horizontal / Math.cos(alpha);
+    for (let f = 0; f < bays; f++) {
+      const y0 = f * spacing, y1 = y0 + spacing;
+      const el = m.member(m.node(x, y0, topZ(x)), m.node(x, y1, topZ(x)), purlin, steel, { bracing: { top: 'continuous', bottom: [spacing / 2], Ly: spacing / 2 }, ...PURLIN_303 });
+      purlins.push(el);
+      m.global(el, D, { z: -cladding * slope });
+      m.global(el, Lr, { z: -roofLive * horizontal });
+      const ends = [m.node(x, y0, topZ(x)), m.node(x, y1, topZ(x))];
+      for (const [caseId, n] of [[Wx, roofX(x, 1)], [WxS, roofX(x, -1)], [Wy, roofY(y0 + spacing / 2)]] as const) {
+        m.global(el, caseId, { z: -n * slope * Math.cos(alpha) });
+        if (!ridge) for (const node of ends) m.nodal(node, caseId, { fx: (x < span / 2 ? 1 : -1) * n * slope * Math.sin(alpha) * spacing / 2 });
+      }
+    }
   }
-  m.setting('analysis', { selfWeight: [GRAVITY(D)] });
+  m.group('selection', 'Correas', { elements: purlins }, undefined, 'user');
+  // Crossed bracing in the roof's end bays, and between the trusses every 3 m to hold the bottom
+  // chords under suction from the braced top chords.
+  for (const f of [0, bays - 1]) {
+    const y0 = f * spacing, y1 = y0 + spacing;
+    for (let k = 0; k + 2 < xs.length; k += 2) {
+      const a = xs[k]!, b = xs[k + 2]!;
+      m.member(m.node(a, y0, topZ(a)), m.node(b, y1, topZ(b)), brace, steel, CROSSED, 'truss');
+      m.member(m.node(b, y0, topZ(b)), m.node(a, y1, topZ(a)), brace, steel, CROSSED, 'truss');
+    }
+  }
+  for (const x of [4, 7, 10]) for (let f = 0; f < bays; f++) {
+    const y0 = f * spacing, y1 = y0 + spacing;
+    m.member(m.node(x, y0, topZ(x)), m.node(x, y1, H), brace, steel, CROSSED, 'truss');
+    m.member(m.node(x, y1, topZ(x)), m.node(x, y0, H), brace, steel, CROSSED, 'truss');
+  }
+  m.setting('deflectionLimits', { rules: [{ id: 1, scope: { kind: 'group', groupId: 1 }, n: 200, direction: 'resultant' }] });
+  m.setting('designData', STEEL_SHEET_DATA);
+  m.setting('analysis', { selfWeight: [GRAVITY(D)], perCombination: 'pdelta' });
   return m;
 }
+
+/** The storehouse roof's sections: what the steel sheet verifies for these loads. */
+const STOREHOUSE = { chord: 'IPE 180', web: 'L 64x64x4.8', purlin: 'Pentaka C 200x100x30x2', brace: 'L 89x89x6.4' };
 
 // ─── 6. A hangar with an overhead crane, to second order ─────────────────────────────────────
 function craneHangar(): Model {

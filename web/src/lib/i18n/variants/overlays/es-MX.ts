@@ -94,7 +94,7 @@ const overlay: Record<string, string> = {
   "ex.mat-foundation": "Losa de cimentación de fundación",
   "ex.mat-foundation.desc": "Losa de cimentación nervurada sobre resortes de suelo con las cargas de los pedestales. El peso propio cuenta sólo la losa, porque los nervios están dentro de ella.",
   "ex.pro-concrete-wall-storehouse": "Depósito con muros de concreto",
-  "ex.pro-concrete-wall-storehouse.desc": "Dos muros de concreto mallados como láminas, empotrados en su base, sostienen cinco cerchas de acero y los canales que las atan.",
+  "ex.pro-concrete-wall-storehouse.desc": "Dos muros de concreto mallados como láminas, empotrados en su base, sostienen cinco cerchas de acero con correas conformadas en frío y arriostramiento en cruz; viento según CIRSOC 102.",
   "ex.pro-rc-four-storey.desc": "Pórticos de concreto de tres por dos vanos de 6 m, con columnas de 40×40 abajo y de 35×35 arriba, vigas de 25×55 y losas cruzadas de 15 cm como láminas. Cargas de vivienda y viento del generador por norma.",
   "ex.pro-rc-frame-area-loads.desc": "Pórtico de concreto de cuatro niveles con la esquina superior recortada. Las cargas de piso llegan a las vigas por área tributaria y cada piso es un diafragma rígido.",
   "ex.pro-rc-house.desc": "Casa de concreto reforzado con planta baja, planta alta y azotea: columnas de 20×20, vigas de 20×40 y losas macizas de 12 cm como láminas. Las cargas de vivienda, el viento y las combinaciones salen del generador por norma; la azotea se carga como un piso accesible.",

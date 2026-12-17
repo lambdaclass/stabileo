@@ -147,8 +147,9 @@ export class Model {
     this.loads.push(`load thermal ${++this.n.load} ${fmt({ elementId: el, dtUniform: 0, dtGradient: 0, strain, caseId })}`);
   }
 
-  surface(quad: number, caseId: number, q: number): void {
-    this.loads.push(`load surface3d ${++this.n.load} ${fmt({ quadId: quad, q, caseId })}`);
+  /** An area load on a shell, kN/m²: downward, or along `dir` per true area. */
+  surface(quad: number, caseId: number, q: number, dir?: [number, number, number]): void {
+    this.loads.push(`load surface3d ${++this.n.load} ${fmt({ quadId: quad, q, ...(dir ? { frame: 'global', dir } : {}), caseId })}`);
   }
 
   group(kind: string, name: string, members: Record<string, number[]>, data?: Record<string, unknown>, origin?: 'user' | 'derived'): number {

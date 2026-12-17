@@ -12046,7 +12046,7 @@ const hu: Translations = {
   "ex.pipe-rack.look": "Nézze meg, hogyan vezeti a merevítés a hosszirányú szélterhet a támaszokba.",
   "ex.3d-nave-industrial.look": "Oldja meg a darus esetet, és nézze meg a futósín és az azt tartó oszlopok hajlítását.",
   "ex.pro-concrete-wall-storehouse": "Raktár betonfalakon",
-  "ex.pro-concrete-wall-storehouse.desc": "Két, héjakként hálózott betonfal, az alapjuknál befogva, öt acél rácsos tartót és az őket összekötő U-szelvényeket hordozza.",
+  "ex.pro-concrete-wall-storehouse.desc": "Két héjként hálózott, talpán befogott betonfal öt acél tetőrácsot hordoz hidegen alakított szelemenekkel és kereszt merevítéssel; szél a CIRSOC 102 szerint.",
   "ex.pro-concrete-wall-storehouse.purpose": "Rudak és héjak / falak / tető",
   "ex.pro-concrete-wall-storehouse.look": "Nézze meg a reakciókat a falak alja mentén és a síkra merőleges hajlítást a tetejükön.",
   "ex.pro-crane-hangar": "Hangár futódaruval",

@@ -218,7 +218,7 @@ const overlay: Record<string, string> = {
   "ex.3d-building.desc": "Edifício de betão de cinco pavimentos feito só de barras, com carga permanente, sobrecarga, vento e sismo.",
   "ex.cad-arch-structure-dxf.desc": "Rascunho de betão de dez pavimentos gerado a partir de um DXF com a planta estrutural anotada, com as suas hipóteses registradas.",
   "ex.pro-concrete-wall-storehouse": "Depósito com paredes de betão",
-  "ex.pro-concrete-wall-storehouse.desc": "Duas paredes de betão discretizadas como cascas, engastadas na base, sustentam cinco treliças de aço e os perfis U que as ligam.",
+  "ex.pro-concrete-wall-storehouse.desc": "Duas paredes de betão discretizadas como cascas, engastadas na base, sustentam cinco treliças de aço com terças formadas a frio e contraventamento em X; vento segundo o CIRSOC 102.",
   "ex.pro-rc-four-storey": "Edifício de betão armado de 4 pavimentos",
   "ex.pro-rc-four-storey.desc": "Pórticos de betão de três por dois vãos de 6 m, com pilares de 40×40 embaixo e de 35×35 em cima, vigas de 25×55 e lajes armadas em cruz de 15 cm como cascas. Cargas residenciais e vento do gerador por norma.",
   "ex.pro-rc-four-storey.purpose": "Betão armado / pórticos / lajes em cruz",

@@ -12769,7 +12769,7 @@ const it: Translations = {
   'ex.pipe-rack.look': "Guarda come i controventi portano a terra il vento longitudinale.",
   'ex.3d-nave-industrial.look': "Calcola il caso del carroponte e guarda la flessione della via di corsa e dei pilastri che la sostengono.",
   'ex.pro-concrete-wall-storehouse': "Magazzino su pareti in calcestruzzo",
-  'ex.pro-concrete-wall-storehouse.desc': "Due pareti in calcestruzzo modellate a gusci, incastrate alla base, portano cinque reticolari in acciaio e i profili a canale che le collegano.",
+  'ex.pro-concrete-wall-storehouse.desc': "Due pareti in calcestruzzo modellate come gusci, incastrate alla base, sostengono cinque capriate in acciaio con arcarecci formati a freddo e controventi a croce; vento secondo il CIRSOC 102.",
   'ex.pro-concrete-wall-storehouse.purpose': "Aste e gusci / pareti / copertura",
   'ex.pro-concrete-wall-storehouse.look': "Guarda le reazioni lungo la base delle pareti e la flessione fuori piano alla loro sommità.",
   'ex.pro-crane-hangar': "Hangar con carroponte",

@@ -12394,7 +12394,7 @@ const vi: Translations = {
   'ex.pipe-rack.look': "Hãy xem hệ giằng truyền gió dọc xuống các gối tựa như thế nào.",
   'ex.3d-nave-industrial.look': "Hãy tính trường hợp cầu trục và xem mô men uốn của dầm chạy và của các cột đỡ nó.",
   'ex.pro-concrete-wall-storehouse': "Nhà kho trên tường bê tông",
-  'ex.pro-concrete-wall-storehouse.desc': "Hai tường bê tông được chia lưới thành vỏ, ngàm ở chân, đỡ năm giàn thép và các xà gồ chữ C liên kết chúng.",
+  'ex.pro-concrete-wall-storehouse.desc': "Hai tường bê tông chia lưới dạng vỏ, ngàm tại chân, đỡ năm giàn mái thép với xà gồ thép tạo hình nguội và giằng chéo; tải gió theo CIRSOC 102.",
   'ex.pro-concrete-wall-storehouse.purpose': "Thanh và vỏ / tường / mái",
   'ex.pro-concrete-wall-storehouse.look': "Hãy xem các phản lực dọc theo chân tường và mô men uốn ngoài mặt phẳng ở đỉnh tường.",
   'ex.pro-crane-hangar': "Nhà xưởng có cầu trục",
