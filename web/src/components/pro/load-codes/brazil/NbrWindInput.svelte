@@ -1,7 +1,7 @@
 <script lang="ts">
   import { t, tp } from '../../../../lib/i18n';
   import type { CodeInputProps } from '../registry';
-  import Hint from '../../Hint.svelte';
+  import InfoTip from '../../../InfoTip.svelte';
   import { WIND_DEFAULTS, type NbrWindInput, type StatisticalGroup, type Terrain } from '../../../../lib/codes/brazil/inputs';
   import { S3, dynamicPressure, s2 } from '../../../../lib/codes/brazil/nbr-wind';
 
@@ -24,7 +24,7 @@
 </script>
 
 <div class="al-sub" data-testid="nbr-wind-input">
-  <span class="al-sub-title">{t('loads.nbr.wind.title')}</span>
+  <span class="al-sub-title">{t('loads.nbr.wind.title')}<InfoTip text={t('loads.nbr.wind.hint')} /></span>
   <div class="al-grid">
     <label class="al-field"><span class="al-label">V<sub>0</sub> [m/s]</span>
       <input type="number" min="0" step="1" value={v.v0 ?? ''} placeholder={String(WIND_DEFAULTS.v0)} oninput={(e) => set({ v0: num(e) })} data-testid="nbr-wind-v0" /></label>
@@ -44,7 +44,6 @@
     <tbody>{#each heights as z (z)}<tr><td>{z}</td><td>{s2(category, 'A', z).toFixed(3)}</td><td>{dynamicPressure(vs * s2(category, 'A', z)).toFixed(3)}</td></tr>{/each}</tbody>
   </table>
   <p class="pk-hint" data-testid="nbr-wind-summary">{tp('loads.nbr.wind.summary', { vs: vs.toFixed(1) })}</p>
-  <Hint text={t('loads.nbr.wind.hint')} />
   <div class="pk-row">
     <span class="pk-label">{t('loads.tr.directions')}</span>
     <label class="pk-check"><input type="checkbox" checked={dirs.x} onchange={(e) => set({ directions: { ...dirs, x: e.currentTarget.checked } })} data-testid="nbr-wind-x" />±X</label>
