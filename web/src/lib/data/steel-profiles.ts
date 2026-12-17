@@ -66,7 +66,7 @@
 // (I = 11.6 cm^4), which agrees with the exact formula, not with 12.3.
 
 export type ProfileFamily =
-  | 'IPE' | 'IPEA' | 'IPEAA' | 'IPEO' | 'IPEV' | 'IPN' | 'HEB' | 'HEA'
+  | 'IPE' | 'IPEA' | 'IPEAA' | 'IPEO' | 'IPEV' | 'IPN' | 'HEB' | 'HEA' | 'IPB' | 'IPBL' | 'IPBV'
   | 'HEAA' | 'HEC' | 'HEM' | 'HE' | 'HL' | 'HD' | 'HPE' | 'UKB'
   | 'UKC' | 'UBP' | 'W' | 'HP' | 'M' | 'C' | 'MC' | 'T'
   | 'UPN' | 'UPE' | 'UKPFC' | 'L' | 'RHS' | 'SHS' | 'CHS' | 'HFCHS'
@@ -87,7 +87,7 @@ import { IRAM_W } from './iram-wf';
 import { IRAM_HP, IRAM_M } from './iram-hp-m';
 import { IRAM_C } from './iram-c';
 import { IRAM_MC } from './iram-mc';
-import { IRAM_L } from './iram-angles';
+import { IRAM_L, IRAM_L_FORMER_NAMES } from './iram-angles';
 import { IRAM_T } from './iram-tees';
 import { EN_HEM } from './en-hem';
 import { EN_L_UNEQUAL } from './en-unequal-angles';
@@ -111,6 +111,7 @@ import {
 } from './aisc-sections';
 import { GB_H, GB_HK, GB_I, GB_C, GB_PC, GB_L, GB_SHS, GB_RHS, GB_CHS } from './gb-sections';
 import { IRAM_PC, IRAM_PU, PENTAKA_C } from './ar-cold-formed';
+import { iramWideFlange, IPBV_320_305 } from './iram-i';
 
 export interface SteelProfile {
   family: ProfileFamily;
@@ -207,7 +208,9 @@ const IPN: SteelProfile[] = [
   { family: 'IPN', name: 'IPN 360', h: 360, b: 143, a: 97.0,  iy: 19610,   iz: 818,    weight: 76.1,  tw: 13.0, tf: 19.5 },
   { family: 'IPN', name: 'IPN 380', h: 380, b: 149, a: 107,   iy: 24010,   iz: 975,    weight: 84.0,  tw: 13.7, tf: 20.5 },
   { family: 'IPN', name: 'IPN 400', h: 400, b: 155, a: 118,   iy: 29210,   iz: 1160,   weight: 92.4,  tw: 14.4, tf: 21.6 },
+  { family: 'IPN', name: 'IPN 425', h: 425, b: 163, a: 132,   iy: 36970,   iz: 1440,   weight: 104,   tw: 15.3, tf: 23.0 },
   { family: 'IPN', name: 'IPN 450', h: 450, b: 170, a: 147,   iy: 45850,   iz: 1730,   weight: 115,   tw: 16.2, tf: 24.3 },
+  { family: 'IPN', name: 'IPN 475', h: 475, b: 178, a: 163,   iy: 56480,   iz: 2090,   weight: 128,   tw: 17.1, tf: 25.6 },
   { family: 'IPN', name: 'IPN 500', h: 500, b: 185, a: 179,   iy: 68740,   iz: 2480,   weight: 141,   tw: 18.0, tf: 27.0 },
   { family: 'IPN', name: 'IPN 550', h: 550, b: 200, a: 212,   iy: 99180,   iz: 3490,   weight: 166,   tw: 19.0, tf: 30.0 },
   { family: 'IPN', name: 'IPN 600', h: 600, b: 215, a: 254,   iy: 139000,  iz: 4670,   weight: 199,   tw: 21.6, tf: 32.4 },
@@ -311,11 +314,14 @@ export const PROFILE_FAMILIES: Record<ProfileFamily, SteelProfile[]> = {
   AISCW: AISC_W, AISCWT: AISC_WT, AISCHP: AISC_HP, AISCM: AISC_M, AISCMT: AISC_MT, AISCS: AISC_S, AISCST: AISC_ST, AISCC: AISC_C, AISCMC: AISC_MC, AISCL: AISC_L, AISCHSS: AISC_HSS, AISCHSSR: AISC_HSS_ROUND, AISCPIPE: AISC_PIPE,
   GBH: GB_H, GBHK: GB_HK, GBI: GB_I, GBC: GB_C, GBPC: GB_PC, GBL: GB_L, GBSHS: GB_SHS, GBRHS: GB_RHS, GBCHS: GB_CHS,
   IRAMPC: IRAM_PC, IRAMPU: IRAM_PU, PKC: PENTAKA_C,
+  IPB: iramWideFlange([...HEB, ...EN_HEB_DEEP], 'IPB', 'IPB'),
+  IPBL: iramWideFlange([...HEA, ...EN_HEA_DEEP], 'IPBL', 'IPBl'),
+  IPBV: [...iramWideFlange(EN_HEM.slice(0, 11), 'IPBV', 'IPBv'), IPBV_320_305, ...iramWideFlange(EN_HEM.slice(11), 'IPBV', 'IPBv')],
 };
 
 /** All families available */
 export const FAMILY_LIST: ProfileFamily[] = [
-  'IPN', 'IPE', 'IPEA', 'IPEAA', 'IPEO', 'IPEV', 'HEB', 'HEA', 'HEAA', 'HEC', 'HEM', 'HE', 'HL', 'HD', 'HPE', 'UKB', 'UKC', 'UBP',
+  'IPN', 'IPE', 'IPEA', 'IPEAA', 'IPEO', 'IPEV', 'HEB', 'HEA', 'HEAA', 'HEC', 'HEM', 'IPB', 'IPBL', 'IPBV', 'HE', 'HL', 'HD', 'HPE', 'UKB', 'UKC', 'UBP',
   'AUUB', 'AUUC', 'AUTFB', 'AUWB', 'AUWC', 'ISMB', 'ISJB', 'ISLB', 'ISWB', 'ISSC', 'ISHB', 'NPB', 'WPB', 'PBP',
   'JISH', 'JISI', 'GBH', 'GBHK', 'GBI', 'W', 'HP', 'M', 'BRW', 'BRHP', 'AISCW', 'AISCHP', 'AISCM', 'AISCS',
   'UPN', 'UPE', 'UKPFC', 'AUPFC', 'ISMC', 'ISJC', 'ISLC', 'ISMCP', 'JISC', 'GBC', 'GBPC', 'C', 'MC', 'AISCC', 'AISCMC',
@@ -336,8 +342,18 @@ export const ALL_PROFILES: SteelProfile[] = [
     'JISH', 'JISI', 'JISC', 'BRW', 'BRHP', 'STKR', 'STK', 'ISSHS', 'ISRHS', 'ISCHS',
     'AISCW', 'AISCWT', 'AISCHP', 'AISCM', 'AISCMT', 'AISCS', 'AISCST', 'AISCC', 'AISCMC', 'AISCL', 'AISCHSS', 'AISCHSSR', 'AISCPIPE',
     'GBH', 'GBHK', 'GBI', 'GBC', 'GBPC', 'GBL', 'GBSHS', 'GBRHS', 'GBCHS',
-    'IRAMPC', 'IRAMPU', 'PKC'] as const).flatMap((f) => PROFILE_FAMILIES[f]),
+    'IRAMPC', 'IRAMPU', 'PKC', 'IPB', 'IPBL', 'IPBV'] as const).flatMap((f) => PROFILE_FAMILIES[f]),
 ];
+
+/**
+ * Rows an IRAM-IAS standard adopts unchanged and under the same name, with the standard that does:
+ * the IPN, IPE and UPN of the CIRSOC 301-EL tables. The IPE above 600 are European only.
+ */
+export const IRAM_EDITIONS: ReadonlyMap<string, string> = new Map([
+  ...IPN.map((p) => [p.name, 'IRAM-IAS U 500-511'] as const),
+  ...IPE.map((p) => [p.name, 'IRAM-IAS U 500-215-5'] as const),
+  ...[...UPN, ...EN_UPN_EXTRA].map((p) => [p.name, 'IRAM-IAS U 500-509-2'] as const),
+]);
 
 /** Map from ProfileFamily to SectionShape */
 export function familyToShape(family: ProfileFamily): SectionShape {
@@ -347,6 +363,8 @@ export function familyToShape(family: ProfileFamily): SectionShape {
     case 'HEB': return 'H';
     case 'HEM': return 'H';
     case 'HEA': return 'I';
+    case 'IPB': case 'IPBV': return 'H';
+    case 'IPBL': return 'I';
     case 'IPEA': case 'IPEAA': case 'IPEO': case 'IPEV': case 'HEAA': case 'HE': case 'HL': case 'UKB':
     case 'AUUB': case 'AUTFB': case 'AUWB': case 'ISMB': case 'ISJB': case 'ISLB': case 'ISWB': case 'ISSC':
     case 'NPB': case 'JISI': case 'BRW': case 'AISCW': case 'AISCM': case 'AISCS': case 'GBH': case 'GBI':
@@ -406,7 +424,8 @@ const UK_SERIES_KEY: Record<string, string> = { ub: 'b', ukb: 'b', uc: 'c', ukc:
 
 /** A profile name reduced to what tells two profiles apart: no spaces, no case, `x` for `×`. */
 function profileKey(name: string, partial = false): string {
-  const k = name.normalize('NFKC').replace(/\s+/g, '').replace(/[×*]/g, 'x').replace(/,/g, '.').toLowerCase();
+  const k = name.normalize('NFKC').replace(/\s+/g, '').replace(/[×*]/g, 'x').replace(/,/g, '.').toLowerCase()
+    .replace(/^ipbi(?=\d)/, 'ipbl');
   // The European notation writes the series after the size: HE 200 B is the HEB 200.
   const he = k.match(/^he(\d+)(aa|[abmc])$/);
   if (he) return `he${he[2]}${he[1]}`;
@@ -436,7 +455,12 @@ export function profileNamed(name: string): SteelProfile | undefined {
       if (!BY_NAME.has(k)) BY_NAME.set(k, p);
     }
   }
-  return BY_NAME.get(name.trim().toUpperCase());
+  return BY_NAME.get(name.trim().toUpperCase()) ?? BY_NAME.get(currentProfileName(name).trim().toUpperCase());
+}
+
+/** The name a profile is catalogued under now, for one it was catalogued under before. */
+export function currentProfileName(name: string): string {
+  return IRAM_L_FORMER_NAMES.get(name.trim()) ?? name;
 }
 
 let BY_KEY: Map<string, SteelProfile> | null = null;
@@ -447,7 +471,7 @@ export function profileByName(name: string): SteelProfile | null {
     BY_KEY = new Map();
     for (const p of ALL_PROFILES) if (!BY_KEY.has(keyOf(p))) BY_KEY.set(keyOf(p), p);
   }
-  return BY_KEY.get(want) ?? null;
+  return BY_KEY.get(want) ?? BY_KEY.get(profileKey(currentProfileName(name))) ?? null;
 }
 
 /**

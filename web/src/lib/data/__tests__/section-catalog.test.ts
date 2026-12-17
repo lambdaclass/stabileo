@@ -59,14 +59,12 @@ describe('design codes are an index over families, not a relabelling', () => {
 
   it('CIRSOC 301 claims only the families whose shipped dimensions it really uses', () => {
     const cirsoc = designCode('cirsoc-301')!;
-    // IPN and UPN are the DIN 1025 "normal" series Argentine tables carry, so
-    // they are honestly usable. IPE/HEA/HEB are European sections and must NOT
-    // be presented as Argentine.
-    expect(cirsoc.families).toContain('IPN');
-    expect(cirsoc.families).toContain('UPN');
-    // The tubes are IRAM-IAS tables, so they belong to it outright.
-    for (const tube of ['CHS', 'RHS', 'SHS']) expect(cirsoc.families).toContain(tube);
-    for (const european of ['IPE', 'HEA', 'HEB']) {
+    // Every series of the CIRSOC 301-EL profile tables, under its IRAM-IAS designation.
+    for (const f of ['IPN', 'IPB', 'IPBL', 'IPBV', 'IPE', 'W', 'HP', 'M', 'UPN', 'C', 'MC', 'L', 'T', 'CHS', 'RHS', 'SHS']) {
+      expect(cirsoc.families, f).toContain(f);
+    }
+    // The same wide-flange rows under their European names are not presented as Argentine.
+    for (const european of ['HEA', 'HEB', 'HEM', 'UPE']) {
       expect(cirsoc.families, european).not.toContain(european);
     }
   });
