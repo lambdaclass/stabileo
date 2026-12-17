@@ -1,4 +1,4 @@
-export type AdminPage = 'overview' | 'users' | 'institutions' | 'map' | 'metrics' | 'ads' | 'projects' | 'feedback' | 'autoresearch' | 'ai' | 'audit' | 'settings' | 'allowlist';
+export type AdminPage = 'overview' | 'users' | 'institutions' | 'map' | 'metrics' | 'ads' | 'projects' | 'feedback' | 'autoresearch' | 'ai' | 'billing' | 'audit' | 'settings' | 'allowlist';
 
 export const PAGE_PATHS: Record<AdminPage, string> = {
   overview: '/',
@@ -11,6 +11,7 @@ export const PAGE_PATHS: Record<AdminPage, string> = {
   feedback: '/feedback',
   autoresearch: '/autoresearch',
   ai: '/ai',
+  billing: '/billing',
   audit: '/audit-log',
   settings: '/settings',
   allowlist: '/allowlist',

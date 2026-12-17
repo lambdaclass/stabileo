@@ -24,6 +24,7 @@
   import AutoresearchPage from './AutoresearchPage.svelte';
   import AuditLogPage from './AuditLogPage.svelte';
   import AiPage from './AiPage.svelte';
+  import BillingPage from './billing/BillingPage.svelte';
   import './admin-pages.css';
   import OAuthCallback from './OAuthCallback.svelte';
   import { adminRoute } from './admin-route.svelte';
@@ -140,6 +141,8 @@
           <AutoresearchPage />
         {:else if adminRoute.page === 'ai'}
           <AiPage />
+        {:else if adminRoute.page === 'billing'}
+          <BillingPage />
         {:else if adminRoute.page === 'audit'}
           <AuditLogPage />
         {:else if adminRoute.page === 'allowlist'}
