@@ -83,6 +83,7 @@ const messages: Translations = {
   "loads.nsr.wind.case": "Wind {dir} (NSR-10)",
   "loads.nsr.wind.note.notBuilding": "De wind volgens de NSR-10 wordt hier op gebouwen toegepast: andere constructies hebben eigen coëfficiënten nodig.",
   "loads.nsr.wind.note.roofAndCladding": "Drukken op het dak en op onderdelen en gevelbekleding worden niet gegenereerd: toets ze apart.",
+  "loads.nsr.wind.note.noStorey": "Het model heeft geen niveau boven de voet: er wordt geen wind gegenereerd.",
   "loads.nsr.hail.title": "Hagel (B.4.8.3)",
   "loads.nsr.hail.altitude": "Hoogte boven zeeniveau [m]",
   "loads.nsr.hail.required": "De gemeentelijke overheid eist hagel",

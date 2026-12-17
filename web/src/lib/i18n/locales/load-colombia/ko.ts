@@ -83,6 +83,7 @@ const messages: Translations = {
   "loads.nsr.wind.case": "풍하중 {dir} (NSR-10)",
   "loads.nsr.wind.note.notBuilding": "여기서는 NSR-10 풍하중을 건물에 적용합니다: 다른 구조물에는 고유한 계수가 필요합니다.",
   "loads.nsr.wind.note.roofAndCladding": "지붕 압력과 부재·외장재 압력은 생성하지 않습니다: 별도로 검토하세요.",
+  "loads.nsr.wind.note.noStorey": "모델에 기초보다 위의 층이 없으므로 풍하중을 생성하지 않습니다.",
   "loads.nsr.hail.title": "우박 (B.4.8.3)",
   "loads.nsr.hail.altitude": "해발 표고 [m]",
   "loads.nsr.hail.required": "시 당국이 우박을 요구함",

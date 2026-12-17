@@ -43,7 +43,7 @@ export function planNsrSeismic(input: LoadPlanInput, levels: LevelMass[], sink: 
   const aa = given.aa ?? place?.aa, av = given.av ?? place?.av;
   if (place?.appendix && given.aa === undefined && given.av === undefined) sink.assumptions.push(msg('loads.nsr.seismic.assumption.discrepancy', { place: place.name, aa: place.aa, av: place.av, aa4: place.appendix.aa, av4: place.appendix.av }));
   if (aa === undefined || av === undefined) return block('loads.nsr.seismic.blocked.hazard');
-  if (!(aa > 0 && aa <= 0.5) || !(av > 0 && av <= 0.5)) return block('loads.nsr.seismic.blocked.hazardRange');
+  if (!(aa >= 0.05 && aa <= 0.5) || !(av >= 0.05 && av <= 0.5)) return block('loads.nsr.seismic.blocked.hazardRange');
   const soil: Soil = given.soil ?? SEISMIC_DEFAULTS.soil;
   if (soil === 'F') return block('loads.nsr.seismic.blocked.soilF');
   const phiA = given.phiA ?? SEISMIC_DEFAULTS.phiA, phiP = given.phiP ?? SEISMIC_DEFAULTS.phiP, phiR = given.phiR ?? SEISMIC_DEFAULTS.phiR;

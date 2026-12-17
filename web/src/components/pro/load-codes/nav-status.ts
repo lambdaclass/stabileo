@@ -15,7 +15,7 @@ const WIND: readonly Reading[] = [
   { symbol: 'vb,map', field: 'vbMap', kind: 'speed' },
   { symbol: 'V', field: 'V', kind: 'speed' },
   { symbol: 'V', field: 'speed', kind: 'speed' },
-  { symbol: 'V', field: 'region', kind: 'speed', read: (rec) => REGION_SPEED[rec.region as keyof typeof REGION_SPEED] },
+  { symbol: 'V', field: 'region', kind: 'speed', read: (rec) => (Object.hasOwn(REGION_SPEED, String(rec.region)) ? REGION_SPEED[rec.region as keyof typeof REGION_SPEED] : undefined) },
   { symbol: 'V0', field: 'v0', kind: 'speed' },
   { symbol: 'VR', field: 'colonia', kind: 'speed', read: (rec, all) => coloniaVr(rec.colonia as Colonia | undefined, groupOf({ codeInputs: all })) },
   { symbol: 'VR', field: 'vr', kind: 'speed' },

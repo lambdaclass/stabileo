@@ -83,6 +83,7 @@ const messages: Translations = {
   "loads.nsr.wind.case": "Angin {dir} (NSR-10)",
   "loads.nsr.wind.note.notBuilding": "Angin NSR-10 di sini diterapkan pada bangunan gedung: struktur lain memerlukan koefisiennya sendiri.",
   "loads.nsr.wind.note.roofAndCladding": "Tekanan pada atap serta pada komponen dan selubung tidak dihasilkan: periksa secara terpisah.",
+  "loads.nsr.wind.note.noStorey": "Model tidak memiliki level di atas dasarnya: angin tidak dibangkitkan.",
   "loads.nsr.hail.title": "Hujan es (B.4.8.3)",
   "loads.nsr.hail.altitude": "Ketinggian di atas permukaan laut [m]",
   "loads.nsr.hail.required": "Otoritas kota mewajibkan hujan es",

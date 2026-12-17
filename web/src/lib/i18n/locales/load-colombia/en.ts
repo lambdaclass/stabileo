@@ -83,6 +83,7 @@ const messages: Translations = {
   "loads.nsr.wind.case": "Wind {dir} (NSR-10)",
   "loads.nsr.wind.note.notBuilding": "NSR-10 wind is applied here to buildings: other structures need coefficients of their own.",
   "loads.nsr.wind.note.roofAndCladding": "Roof pressures and those on components and cladding are not generated: check them separately.",
+  "loads.nsr.wind.note.noStorey": "The model has no level above its base: no wind is generated.",
   "loads.nsr.hail.title": "Hail (B.4.8.3)",
   "loads.nsr.hail.altitude": "Altitude above sea level [m]",
   "loads.nsr.hail.required": "The municipal authority requires hail",

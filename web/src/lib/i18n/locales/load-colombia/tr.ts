@@ -83,6 +83,7 @@ const messages: Translations = {
   "loads.nsr.wind.case": "Rüzgâr {dir} (NSR-10)",
   "loads.nsr.wind.note.notBuilding": "NSR-10 rüzgârı burada binalara uygulanır: diğer yapıların kendi katsayıları gerekir.",
   "loads.nsr.wind.note.roofAndCladding": "Çatıya, bileşenlere ve cephe kaplamasına etkiyen basınçlar üretilmez: ayrıca kontrol edin.",
+  "loads.nsr.wind.note.noStorey": "Modelin tabanın üstünde katı yok: rüzgâr üretilmez.",
   "loads.nsr.hail.title": "Dolu (B.4.8.3)",
   "loads.nsr.hail.altitude": "Deniz seviyesinden yükseklik [m]",
   "loads.nsr.hail.required": "Belediye yönetimi dolu yükü istiyor",

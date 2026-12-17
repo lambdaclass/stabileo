@@ -58,7 +58,7 @@ export function storeyWind(
   return loaded.map((lv, i) => {
     const below = i === 0 ? base : loaded[i - 1]!.elevation;
     const above = i === loaded.length - 1 ? lv.elevation : loaded[i + 1]!.elevation;
-    const z0 = lv === foot ? 0 : (below + lv.elevation) / 2 - base, z1 = (lv.elevation + above) / 2 - base;
+    const z0 = i === 0 ? 0 : (below + lv.elevation) / 2 - base, z1 = (lv.elevation + above) / 2 - base;
     const n = 24;
     let windward = 0;
     for (let k = 0; k < n; k++) windward += CP_WINDWARD * GUST * velocityPressure(speed, exposure, z0 + ((k + 0.5) * (z1 - z0)) / n, kzt, importance);
@@ -102,12 +102,15 @@ export function planNsrWind(input: LoadPlanInput, levels: LevelMass[], sink: Pla
   const dirs: WindDirection[] = wi.directions
     ? [...(wi.directions.x ? (['+x', '-x'] as const) : []), ...(wi.directions.y ? (['+y', '-y'] as const) : [])]
     : windDirectionsOf(input.wind);
+  if (!dirs.length) { sink.blockedKeys.push(msg('loads.tr.noDirection')); return { windQh: undefined }; }
+  if (!lv.some((l) => l.elevation > base + 1e-6)) { sink.unsupportedKeys.push(msg('loads.nsr.wind.note.noStorey')); return { windQh: undefined }; }
   for (const axis of ['x', 'y'] as const) {
     const senses = dirs.filter((d) => d.endsWith(axis));
     if (!senses.length) continue;
-    const across = axis === 'x' ? by : bx, along = axis === 'x' ? bx : by;
-    const cpLee = leewardCp(across > 0 ? along / across : 1);
-    sink.derivation.push(msg('loads.nsr.wind.derivation.cp', { dir: axis.toUpperCase(), ratio: round(across > 0 ? along / across : 1, 2), windward: CP_WINDWARD, leeward: round(cpLee, 3) }));
+    const span = axis === 'x' ? by : bx, along = axis === 'x' ? bx : by;
+    const across = span > 1e-9 ? span : input.tributaryWidth;
+    const cpLee = leewardCp(span > 0 ? along / span : 1);
+    sink.derivation.push(msg('loads.nsr.wind.derivation.cp', { dir: axis.toUpperCase(), ratio: round(span > 0 ? along / span : 1, 2), windward: CP_WINDWARD, leeward: round(cpLee, 3) }));
     const storeys = storeyWind(lv, base, across, h, cpLee, speed, exposure, kzt, importance);
     for (const s of storeys) {
       sink.derivation.push(msg(s.raised ? 'loads.nsr.wind.derivation.levelMin' : 'loads.nsr.wind.derivation.level', {

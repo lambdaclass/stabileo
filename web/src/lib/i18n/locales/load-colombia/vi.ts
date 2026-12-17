@@ -83,6 +83,7 @@ const messages: Translations = {
   "loads.nsr.wind.case": "Gió {dir} (NSR-10)",
   "loads.nsr.wind.note.notBuilding": "Gió theo NSR-10 ở đây áp dụng cho nhà: kết cấu khác cần hệ số riêng.",
   "loads.nsr.wind.note.roofAndCladding": "Áp lực lên mái và lên cấu kiện, lớp bao che không được tạo: hãy kiểm tra riêng.",
+  "loads.nsr.wind.note.noStorey": "Mô hình không có cao trình nào trên chân công trình: không tạo tải gió.",
   "loads.nsr.hail.title": "Mưa đá (B.4.8.3)",
   "loads.nsr.hail.altitude": "Cao độ so với mực nước biển [m]",
   "loads.nsr.hail.required": "Chính quyền đô thị yêu cầu mưa đá",
