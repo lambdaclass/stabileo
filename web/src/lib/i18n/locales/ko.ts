@@ -19504,6 +19504,7 @@ const ko: Translations = {
   'knowledge.review.beamBreaks': "보 선 하나({level})에 춤 변화가 {n}곳 있고 일부는 {step} m 미만입니다: 선마다 춤 하나, 절감이 클 때만 꺾으면 배근이 단순해집니다(실험적).",
   'knowledge.review.slabStep': "인접 슬래브 {a} m와 {b} m({level}): 2 cm 넘게 차이 나면 서로 고정되지 않습니다; 두께를 맞추세요(실험적).",
   'knowledge.review.slabSupport': "슬래브 패널 {n}개가 보나 벽에 지지되지 않거나, 인접한 두 변에만, 또는 뒤에 아무것도 없는 한 변에만 지지됩니다. 하중 전달 방식이 분명하지 않아 치수를 정하지 않습니다(실험적).",
+  'knowledge.review.slabUnread': "솔리드 슬래브 {n}개를 패널로 읽지 못했습니다({irregular}개는 외곽선이 직사각형이 아니고, 나머지는 외곽선을 찾지 못함): 치수도 정하지 않고 검토도 하지 않습니다(실험적).",
   'knowledge.basis.noLoadCode': "라이브러리 대안은 하중계수를 CIRSOC 101-2025에서 가져오는데, 이 프로젝트는 {code}로 조합합니다: 다른 기준으로 대신 제안하지 않습니다. 기준에서 CIRSOC 101-2025를 선택하거나 구조를 직접 만드세요.",
   'knowledge.basis.noSteelCode': "라이브러리의 강재 규칙은 CIRSOC 301-2018용이며, 이 프로젝트의 강재는 {code}를 따릅니다: 다른 기준으로 대신 대안 치수를 정하지 않습니다. 강재에 CIRSOC 301-2018을 선택하거나 구조를 직접 만드세요.",
   'knowledge.basis.noConcreteCode': "라이브러리의 콘크리트 규칙은 이 프로젝트의 콘크리트 기준({code})을 다루지 않습니다: 건물은 주어진 치수를 유지하며 다른 기준으로 대신 검토하지 않습니다.",

@@ -1,7 +1,7 @@
 import { axisLabelX, axisLabelY, type BuildingSpec } from '../../pro/ai-building/spec';
 import type { PlanBuildingSpec } from '../../pro/ai-building/plan-spec';
 import { isSeismic } from './building-sizes';
-import { panelsFromBoxes, planSlabPanels } from './plan-sizes';
+import { panelsFromBoxes, planSlabPanels, unreadSlabs } from './plan-sizes';
 import { DEFAULT_CODE, slabPanelThickness, type SlabPanel } from './rc-sizing';
 import type { KnowledgeCode } from './rules';
 import { RULES, param } from './rules';
@@ -9,7 +9,7 @@ import { RULES, param } from './rules';
 export type DesignKind =
   | 'columnSlender' | 'columnSmall' | 'beamShallow' | 'beamNarrow' | 'slabThin' | 'spanLong'
   | 'wallsOneLine' | 'wallStopsAbove' | 'softStorey' | 'buildingSlender' | 'planElongated' | 'needsJoints'
-  | 'columnTransfer' | 'wallSlender' | 'beamSeismic' | 'wallsSeismic' | 'beamBreaks' | 'slabStep' | 'slabPanelLarge' | 'slabSupport';
+  | 'columnTransfer' | 'wallSlender' | 'beamSeismic' | 'wallsSeismic' | 'beamBreaks' | 'slabStep' | 'slabPanelLarge' | 'slabSupport' | 'slabUnread';
 
 /** A design decision of a building that the sourced rules advise against, with the rule and the numbers it read. */
 export interface DesignFinding {
@@ -148,7 +148,8 @@ export function lineSpans(line: Line, cols: readonly Col[], walls: readonly Wall
   const of = (t0: number, t1: number) => { const here = covering((t0 + t1) / 2); return { d: Math.min(...here.map((p) => p.d)), w: Math.min(...here.map((p) => p.w)) }; };
   for (let k = 0; k + 1 < sup.length; k++) {
     const t0 = sup[k]!, t1 = sup[k + 1]!, mid = (t0 + t1) / 2;
-    if (t1 - t0 < 0.5 || !covered(mid) || onWall.some(([a, b]) => mid >= a && mid <= b)) continue;
+    // A span is a beam only if beams cover all of it: a gap anywhere along it, not only at its middle, breaks it.
+    if (t1 - t0 < 0.5 || !coveredRuns(line.parts).some(([a, b]) => a <= t0 + 1e-3 && b >= t1 - 1e-3) || onWall.some(([a, b]) => mid >= a && mid <= b)) continue;
     // A span continues past a support only where the beam goes on into another span or a cantilever.
     const ends = (Number(covered(t0 - 0.2)) + Number(covered(t1 + 0.2))) as 0 | 1 | 2;
     out.push({ span: t1 - t0, ends, ...of(t0, t1), t0, t1 });
@@ -380,5 +381,8 @@ function asBuilt(s: PlanBuildingSpec, f: Frame, code: KnowledgeCode): DesignFind
   }
   if (stepped) out.push({ kind: 'slabStep', rule: RULES.rcSlabContinuity.id, params: { a: r2(Math.min(stepped.a, stepped.b)), b: r2(Math.max(stepped.a, stepped.b)), level: stepped.level } });
   if (large) out.push({ kind: 'slabPanelLarge', rule: RULES.rcSlabPanelSize.id, params: { a: large.a, b: large.b, max: wide } });
+  // A slab not read as a panel (no outline found, or not a rectangle) is not reviewed: said so.
+  const unread = [...new Set(s.slabs.map((x) => x.level))].flatMap((level) => unreadSlabs(s, level));
+  if (unread.length) out.push({ kind: 'slabUnread', rule: RULES.rcSlabThickness.id, params: { n: unread.length, irregular: unread.filter((u) => u.reason === 'irregular').length } });
   return out;
 }

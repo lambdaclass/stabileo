@@ -13676,6 +13676,7 @@ const zh: Translations = {
   "knowledge.review.beamBreaks": "一条梁线上（{level}）有 {n} 处梁高变化，其中有小于 {step} m 的：每条梁线一个梁高、只在节省明显处变截面，配筋更简单（实验性）。",
   "knowledge.review.slabStep": "相邻楼板 {a} 与 {b} m（{level}）：相差超过 2 cm 就不再相互嵌固；请使厚度接近（实验性）。",
   "knowledge.review.slabSupport": "{n} 块楼板不支承于任何梁或墙，仅支承于两条相邻边，或支承于一边而其后无任何构件：受力方式不明确，因此不做尺寸估算（实验性）。",
+  "knowledge.review.slabUnread": "{n} 块实心板未能识别为板块（{irregular} 块轮廓不是矩形，其余未找到轮廓）：既不估算尺寸也不审查（实验性）。",
   "knowledge.basis.noLoadCode": "资料库方案的荷载分项系数取自 CIRSOC 101-2025，而本项目按 {code} 组合：不会以其他规范代替提供方案。请在“规范”中选择 CIRSOC 101-2025，或直接建立结构。",
   "knowledge.basis.noSteelCode": "资料库的钢结构规则适用于 CIRSOC 301-2018，而本项目钢结构按 {code}：不会以其他规范代替进行方案尺寸估算。请为钢结构选择 CIRSOC 301-2018，或直接建立结构。",
   "knowledge.basis.noConcreteCode": "资料库的混凝土规则不涵盖本项目的混凝土规范（{code}）：建筑保留给定尺寸，也不会以其他规范代替进行审查。",

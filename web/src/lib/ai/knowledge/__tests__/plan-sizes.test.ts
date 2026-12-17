@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parsePlanBuildingSpec } from '../../../pro/ai-building/plan-spec';
 import { panelsFromBoxes, predimensionPlanBuilding } from '../plan-sizes';
-import { reviewBuilding } from '../design-review';
+import { beamLines, fromPlan, lineSpans, reviewBuilding } from '../design-review';
 
 function plan(xs: number[], ys: number[], extra: Record<string, unknown> = {}) {
   const levels = [{ name: 'PB', elevation: 0 }, { name: 'P1', elevation: 3 }, { name: 'P2', elevation: 6 }];
@@ -140,5 +140,43 @@ describe('a beam line in runs that are built as one beam', () => {
     const over = s.beams.find((b) => b.from[0] === 5)!;
     expect(over.h).not.toBe(0.3);
     expect(over.h).toBeGreaterThanOrEqual(2.5 / 8 - 1e-9);
+  });
+});
+
+describe('what the predimensioning cannot read', () => {
+  const lv = [{ name: 'PB', elevation: 0 }, { name: 'P1', elevation: 3 }];
+  const corners = [[0, 0], [6, 0], [6, 6], [0, 6]];
+  const base = (slabs: unknown[], walls: unknown[] = []) => parsePlanBuildingSpec({
+    levels: lv, columns: corners.map((at) => ({ at, b: 0.25, h: 0.25, from: 'PB', to: 'P1' })),
+    beams: [[[0, 0], [6, 0]], [[0, 6], [6, 6]], [[0, 0], [0, 6]], [[6, 0], [6, 6]]].map(([from, to]) => ({ level: 'P1', from, to, b: 0.2, h: 0.5 })),
+    walls, slabs, dead_load: 2, live_load: 2,
+  });
+
+  it('counts a beam and a wall along the same line once: a side half covered by both is not covered twice', () => {
+    // Along x = 0 a beam over 0–2 and a wall over 0–2 too: 2 of 6 m, a third, not two thirds.
+    const boxes = [{ x0: 0, y0: 0, x1: 4, y1: 6 }];
+    const twice = [[[0, 0], [0, 2]], [[0, 0], [0, 2]], [[4, 0], [4, 6]], [[0, 0], [4, 0]], [[0, 6], [4, 6]]] as const;
+    expect(panelsFromBoxes(boxes, twice as never)[0]!.panel.supported.x0).toBe(false);
+  });
+
+  it('leaves an L-shaped slab and one with no outline unsized, and says why; the review says so too', () => {
+    const L = [[0, 0], [6, 0], [6, 3], [3, 3], [3, 6], [0, 6]];
+    const s = base([{ level: 'P1', outline: L, thickness: 0.2 }, { level: 'P1', at: [20, 20], thickness: 0.15 }]);
+    const r = predimensionPlanBuilding(s);
+    expect(r.unsized).toEqual(expect.arrayContaining([{ slab: 0, reason: 'irregular' }, { slab: 1, reason: 'geometry' }]));
+    expect(r.spec.slabs[0]!.thickness).toBe(0.2);
+    expect(reviewBuilding(r.spec).find((f) => f.kind === 'slabUnread')?.params).toMatchObject({ n: 2, irregular: 1 });
+  });
+
+  it('breaks a beam line at a gap wherever it falls between two columns, not only at the middle', () => {
+    // Columns at 0 and 9 m; beams over 0–3 and 4–9: the middle (4.5 m) is covered, the gap at 3–4 m is not.
+    const spec = parsePlanBuildingSpec({
+      levels: lv, columns: [[0, 0], [9, 0]].map((at) => ({ at, b: 0.25, h: 0.25, from: 'PB', to: 'P1' })),
+      beams: [[[0, 0], [3, 0]], [[4, 0], [9, 0]]].map(([from, to]) => ({ level: 'P1', from, to, b: 0.2, h: 0.5 })),
+      slabs: [], dead_load: 2, live_load: 2,
+    });
+    const frame = fromPlan(spec);
+    const spans = beamLines(frame.beams).flatMap((l) => lineSpans(l, frame.cols, frame.walls));
+    expect(spans.filter((x) => x.ends !== 'cantilever' && Math.abs(x.span - 9) < 1e-6)).toEqual([]);
   });
 });

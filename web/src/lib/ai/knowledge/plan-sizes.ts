@@ -14,8 +14,8 @@ import { rcColumn } from './predimension';
 import { beamLineSizes, DEFAULT_CODE, harmonizeSlabs, PANEL_SIDES, slabPanelThickness, type PanelSide, type RcOptions, type SlabPanel } from './rc-sizing';
 import { param, RULES, type KnowledgeCode } from './rules';
 
-/** `unsized`: the solid slabs whose supports do not say how they carry, left at their thickness. */
-export interface PlanSizing { spec: PlanBuildingSpec; rules: string[]; unsized: Array<{ slab: number; reason: 'unsupported' | 'ambiguous' }> }
+/** `unsized`: the solid slabs left at their thickness: supports that do not say how they carry, an outline not found, or one that is not a rectangle. */
+export interface PlanSizing { spec: PlanBuildingSpec; rules: string[]; unsized: Array<{ slab: number; reason: 'unsupported' | 'ambiguous' | 'geometry' | 'irregular' }> }
 
 const TOL = 0.3;
 const SUPPORT_TOL = 0.2;
@@ -26,13 +26,18 @@ const overlap = (a0: number, a1: number, b0: number, b1: number) => Math.max(0, 
 
 export type Segment = readonly [readonly [number, number], readonly [number, number]];
 
-/** How much of the stretch [lo, hi] of the line `at` (vertical: x = at) lies along the segments, as a share of it. */
+/** How much of the stretch [lo, hi] of the line `at` (vertical: x = at) lies along the segments, as a share of it; overlapping segments count once. */
 function coveredStretch(vertical: boolean, at: number, lo: number, hi: number, segs: readonly Segment[]): number {
-  let sum = 0;
+  const parts: Array<[number, number]> = [];
   for (const [p, q] of segs) {
-    if (vertical && Math.abs(p[0] - at) <= SUPPORT_TOL && Math.abs(q[0] - at) <= SUPPORT_TOL) sum += overlap(Math.min(p[1], q[1]), Math.max(p[1], q[1]), lo, hi);
-    if (!vertical && Math.abs(p[1] - at) <= SUPPORT_TOL && Math.abs(q[1] - at) <= SUPPORT_TOL) sum += overlap(Math.min(p[0], q[0]), Math.max(p[0], q[0]), lo, hi);
+    const on = vertical ? Math.abs(p[0] - at) <= SUPPORT_TOL && Math.abs(q[0] - at) <= SUPPORT_TOL : Math.abs(p[1] - at) <= SUPPORT_TOL && Math.abs(q[1] - at) <= SUPPORT_TOL;
+    if (!on) continue;
+    const a = Math.max(lo, Math.min(vertical ? p[1] : p[0], vertical ? q[1] : q[0])), b = Math.min(hi, Math.max(vertical ? p[1] : p[0], vertical ? q[1] : q[0]));
+    if (b > a) parts.push([a, b]);
   }
+  parts.sort((x, y) => x[0] - y[0]);
+  let sum = 0, end = -Infinity;
+  for (const [a, b] of parts) { if (b <= end) continue; sum += b - Math.max(a, end); end = b; }
   return Math.min(1, sum / Math.max(1e-6, hi - lo));
 }
 
@@ -46,6 +51,23 @@ const sideLine = (b: Box, side: PanelSide) => {
 function sharedStretch(a: Box, side: PanelSide, b: Box): number {
   const la = sideLine(a, side), lb = sideLine(b, FACING[side]);
   return Math.abs(la.at - lb.at) > TOL ? 0 : overlap(la.lo, la.hi, lb.lo, lb.hi);
+}
+
+/** An outline that fills its bounding box: a rectangle along the axes. */
+function rectangular(ol: readonly Pt[]): boolean {
+  const b = boxOf(ol);
+  return Math.abs(polyArea(ol) - (b.x1 - b.x0) * (b.y1 - b.y0)) <= 0.01 * (b.x1 - b.x0) * (b.y1 - b.y0);
+}
+
+/** Why a solid slab of a level is not read as a panel: its outline is not found, or it is not a rectangle. */
+export function unreadSlabs(s: PlanBuildingSpec, level: string): Array<{ slab: number; reason: 'geometry' | 'irregular' }> {
+  const panels = planSlabPanels(s, level);
+  const ids = s.slabs.flatMap((sl, i) => (sl.level === level && sl.type === 'solid' ? [i] : []));
+  return ids.flatMap((slab, a) => {
+    if (panels[a]) return [];
+    const sl = s.slabs[slab]!;
+    return [{ slab, reason: sl.outline && polyArea(sl.outline.map((p) => [p[0], p[1]] as Pt)) >= 0.5 ? 'irregular' as const : 'geometry' as const }];
+  });
 }
 
 /** A slab of a level as a panel: its box, how it rests, and the slabs it is continuous with (indices into the level's list). */
@@ -102,7 +124,8 @@ export function planSlabPanels(s: PlanBuildingSpec, level: string, code: Knowled
     if (sl.outline) return sl.outline.map((p) => [p[0], p[1]] as Pt);
     return faces.find((f) => pointInPolygon([sl.at![0], sl.at![1]], f)) ?? null;
   });
-  const boxes = outlines.map((ol) => (ol && polyArea(ol) >= 0.5 ? boxOf(ol) : null));
+  // Only a rectangle is read as a panel: an irregular outline is not given its bounding box's behaviour.
+  const boxes = outlines.map((ol) => (ol && polyArea(ol) >= 0.5 && rectangular(ol) ? boxOf(ol) : null));
   const partitions = s.walls.some((w) => w.type !== 'concrete');
   return panelsFromBoxes(boxes, supports, partitions, code).map((p, a) => (p ? { slab: ids[a]!, box: boxes[a]!, ...p } : null));
 }
@@ -144,6 +167,7 @@ export function predimensionPlanBuilding(s: PlanBuildingSpec, o: { code?: Knowle
     const panels = planSlabPanels({ ...s, beams, slabs }, level, code);
     const sizes = panels.map((p) => (p ? slabPanelThickness(p.panel, rc) : null));
     sizes.forEach((z, a) => { if (z && z.thicknessM === null) unsized.push({ slab: panels[a]!.slab, reason: z.bearing.kind }); });
+    unsized.push(...unreadSlabs({ ...s, beams, slabs }, level));
     // A panel left unsized keeps its thickness, and neither takes part in nor moves the continuity.
     const sized = (a: number) => sizes[a]?.thicknessM != null;
     const known = sizes.map((z, a) => (z?.thicknessM ?? (panels[a] ? s.slabs[panels[a]!.slab]!.thickness : 0)));

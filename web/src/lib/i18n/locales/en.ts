@@ -14118,6 +14118,7 @@ const en: Record<string, string> = {
   "knowledge.review.beamBreaks": "{n} depth changes along a beam line ({level}), some under {step} m: one depth per line, broken only where the saving is worth it, keeps the bars simple (experimental).",
   "knowledge.review.slabStep": "Adjacent slabs of {a} and {b} m ({level}): more than 2 cm apart they are no longer continuous; bring the thicknesses closer (experimental).",
   "knowledge.review.slabSupport": "{n} slab panel(s) rest on no beam or wall, on two adjacent sides only, or on one side with nothing behind it: how they carry is not clear, so they are not sized (experimental).",
+  "knowledge.review.slabUnread": "{n} solid slab(s) not read as panels ({irregular} with an outline that is not a rectangle, the rest with no outline found): they are neither sized nor reviewed (experimental).",
   "knowledge.basis.noLoadCode": "The library's options take their load factors from CIRSOC 101-2025, and this project combines by {code}: none are offered under another code in its place. Choose CIRSOC 101-2025 in Regulations, or build the structure directly.",
   "knowledge.basis.noSteelCode": "The library's steel rules are for CIRSOC 301-2018, and this project's steel is by {code}: no options are sized under another code in its place. Choose CIRSOC 301-2018 for the steel, or build the structure directly.",
   "knowledge.basis.noConcreteCode": "The library's concrete rules do not cover this project's concrete code ({code}): the building keeps the sizes given, and it is not reviewed under another code in its place.",
