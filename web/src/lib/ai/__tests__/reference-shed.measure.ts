@@ -17,7 +17,7 @@
 import { describe, it, expect } from 'vitest';
 import { parseShed } from '../capabilities/parametric';
 import { placeGenerated } from '../generated-place';
-import { craneCaseCount } from '../crane-loads';
+import { craneCaseCount, stationPositions } from '../crane-loads';
 import { modelStore } from '../../store/model.svelte';
 import { uiStore } from '../../store';
 import '../../store/index';
@@ -64,8 +64,8 @@ describe('the reference shed', () => {
       const typeOf = new Map(cases.map((c) => [c.id, c.type]));
       const byType: Record<string, number> = {};
       for (const c of cases) byType[c.type] = (byType[c.type] ?? 0) + 1;
-      // The crane's count from the enumeration's own formula: two cranes over three stations.
-      const crane = craneCaseCount(2, 3);
+      // The crane's count from the enumeration's own formula: two cranes over the wheel positions at 11 frames.
+      const crane = craneCaseCount(2, stationPositions(11));
       expect(byType.L).toBe(crane.column + crane.runway);
 
       // Every factor names a case of the model, finite and not zero; the crane enters at 1,0 or 1,6.
