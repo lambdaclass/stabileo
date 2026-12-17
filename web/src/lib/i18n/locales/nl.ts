@@ -11972,6 +11972,7 @@ const nl: Translations = {
   "ai.send": "Versturen",
   "ai.risk.low": "Laag risico",
   "ai.risk.raisedByChecks": "Verhoogd van {from} door de controles van de app: ze vonden staven die falen of nagekeken moeten worden.",
+  "ai.review.incomplete": "Onvolledige beoordeling: {n} toetsingen open. Het risico geldt alleen voor wat is getoetst.",
   "ai.risk.medium": "Gemiddeld risico",
   "ai.risk.high": "Hoog risico",
   "ai.risk.critical": "Kritiek risico",

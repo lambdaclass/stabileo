@@ -11651,6 +11651,7 @@ const tr: Translations = {
   'ai.send': "Gönder",
   'ai.risk.low': "Düşük risk",
   'ai.risk.raisedByChecks': "Uygulamanın kontrolleri {from} düzeyinden yükseltti: başarısız ya da incelenmesi gereken elemanlar buldular.",
+  'ai.review.incomplete': "Eksik değerlendirme: {n} kontrol beklemede. Risk yalnızca kontrol edilenlere ilişkindir.",
   'ai.risk.medium': "Orta risk",
   'ai.risk.high': "Yüksek risk",
   'ai.risk.critical': "Kritik risk",

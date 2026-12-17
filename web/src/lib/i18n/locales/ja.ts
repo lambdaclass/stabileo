@@ -11679,6 +11679,7 @@ const ja: Translations = {
   'ai.send': "送信",
   'ai.risk.low': "低リスク",
   'ai.risk.raisedByChecks': "アプリの照査により {from} から引き上げ：NG または確認が必要な部材が見つかりました。",
+  'ai.review.incomplete': "評価は不完全です：{n} 件の照査が保留中です。リスクは照査済みの範囲についてのみです。",
   'ai.risk.medium': "中リスク",
   'ai.risk.high': "高リスク",
   'ai.risk.critical': "重大なリスク",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { steelSheetItems } from '../senior-review';
+import { steelCoverage, steelSheetItems } from '../senior-review';
 import type { SteelSheet, SheetGroup } from '../../steel-sheets/sheet';
 import { setLocale } from '../../i18n';
 import '../../store/index';
@@ -59,4 +59,12 @@ describe('the steel items read from a steel sheet', () => {
     // What passes is said as what was checked, never as the whole model.
     expect(items.find((i) => i.key === 'steel-ok')!.detail).toBe('1 of 5 steel members checked.');
   });
+
+  it('count coverage once for every reading: members left out by section count as pending, so no reading can say all verify', () => {
+    const member = (id: number, verdict: string, key?: string) => ({ elementId: id, rows: [], ratio: verdict === 'ok' ? 0.5 : null, verdict, reasonKeys: key ? [key] : [], reasons: key ? [{ key }] : [] });
+    const g = { ...group('IPE 200', [1, 2, 3], 0.5, 'incomplete'), members: [member(1, 'ok'), member(2, 'ok'), member(3, 'incomplete', 'c301.refuse.firstOrderMoments')] } as unknown as SheetGroup;
+    const c = steelCoverage(sheet('cirsoc301-2018', [g], { ok: 2, fail: 0, incomplete: 1, skipped: 0 }), [{ elementId: 9, reason: 'composite' }]);
+    expect(c).toMatchObject({ ok: 2, fail: 0, secondOrder: 1, excluded: 1, pending: 2, total: 4 });
+  });
 });
+

@@ -11678,6 +11678,7 @@ const ko: Translations = {
   'ai.send': "보내기",
   'ai.risk.low': "낮은 위험",
   'ai.risk.raisedByChecks': "앱의 검토로 {from}에서 상향: 불합격이거나 검토가 필요한 부재를 찾았습니다.",
+  'ai.review.incomplete': "불완전한 평가: {n}건의 검토가 보류 중입니다. 위험도는 검토된 범위에만 해당합니다.",
   'ai.risk.medium': "중간 위험",
   'ai.risk.high': "높은 위험",
   'ai.risk.critical': "심각한 위험",

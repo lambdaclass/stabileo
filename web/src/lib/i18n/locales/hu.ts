@@ -11296,6 +11296,7 @@ const hu: Translations = {
   "ai.send": "Küldés",
   "ai.risk.low": "Alacsony kockázat",
   "ai.risk.raisedByChecks": "{from} szintről az alkalmazás ellenőrzései emelték: nem megfelelő vagy felülvizsgálandó rudakat találtak.",
+  "ai.review.incomplete": "Hiányos értékelés: {n} ellenőrzés függőben. A kockázat csak az ellenőrzöttekre vonatkozik.",
   "ai.risk.medium": "Közepes kockázat",
   "ai.risk.high": "Magas kockázat",
   "ai.risk.critical": "Kritikus kockázat",

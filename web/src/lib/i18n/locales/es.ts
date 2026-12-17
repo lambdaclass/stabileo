@@ -12471,6 +12471,7 @@ const es: Record<string, string> = {
   'ai.send': "Enviar",
   'ai.risk.low': "Riesgo bajo",
   'ai.risk.raisedByChecks': "Subido desde {from} por las comprobaciones de la app: encontraron barras que fallan o que hay que revisar.",
+  'ai.review.incomplete': "Evaluación incompleta: {n} comprobaciones pendientes. El riesgo se refiere sólo a lo comprobado.",
   'ai.risk.medium': "Riesgo medio",
   'ai.risk.high': "Riesgo alto",
   'ai.risk.critical': "Riesgo crítico",

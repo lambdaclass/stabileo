@@ -12258,6 +12258,7 @@ const zh: Translations = {
   "ai.send": "发送",
   "ai.risk.low": "低风险",
   "ai.risk.raisedByChecks": "已由应用程序的检查从 {from} 调高：发现了不满足或需要复核的构件。",
+  "ai.review.incomplete": "评估不完整：{n} 项检查待完成。风险仅针对已检查的内容。",
   "ai.risk.medium": "中等风险",
   "ai.risk.high": "高风险",
   "ai.risk.critical": "严重风险",

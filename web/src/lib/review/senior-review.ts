@@ -338,6 +338,23 @@ export const isSteelItem = (i: SeniorItem): boolean => i.key.startsWith('steel-'
  * failing group, the held ones, the ones far under their capacity, the steel members the sheet left
  * out, and how many of the steel members it checked, so a partial check never reads as the model's.
  */
+/** What a steel sheet covers, member by member: passing, failing, and each reason a member is not read. The one count every reading uses. */
+export interface SteelCoverage { ok: number; fail: number; secondOrder: number; data: number; scope: number; excluded: number; other: number; total: number; pending: number }
+
+export function steelCoverage(sheet: SteelSheet, leftOut: ReadonlyArray<{ elementId: number; reason: string }> = steelLeftOut()): SteelCoverage {
+  const out: SteelCoverage = { ok: 0, fail: 0, secondOrder: 0, data: 0, scope: 0, excluded: leftOut.length, other: 0, total: 0, pending: 0 };
+  for (const g of sheet.groups) {
+    for (const m of g.members) {
+      if (m.verdict === 'ok' && m.ratio !== null) out.ok++;
+      else if (m.verdict === 'fail') out.fail++;
+      else { const k = pendingKind(m); out[k === 'secondOrder' ? 'secondOrder' : k === 'scope' ? 'scope' : k === 'data' ? 'data' : 'other']++; }
+    }
+  }
+  out.pending = out.secondOrder + out.data + out.scope + out.excluded + out.other;
+  out.total = out.ok + out.fail + out.pending;
+  return out;
+}
+
 export function steelSheetItems(sheet: SteelSheet, startingProfiles = false, leftOut: ReadonlyArray<{ elementId: number; reason: string }> = steelLeftOut()): { items: SeniorItem[]; utilization: SeniorReview['utilization'] } {
   const code = STEEL_SHEET_CODES[sheet.code]?.name ?? sheet.code;
   const out: SeniorItem[] = [], unsized: string[] = [], over: number[] = [], light: string[] = [], lightIds: number[] = [];

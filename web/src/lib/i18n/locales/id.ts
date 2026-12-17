@@ -11679,6 +11679,7 @@ const id: Translations = {
   'ai.send': "Kirim",
   'ai.risk.low': "Risiko rendah",
   'ai.risk.raisedByChecks': "Dinaikkan dari {from} oleh pemeriksaan aplikasi: ditemukan batang yang gagal atau perlu ditinjau.",
+  'ai.review.incomplete': "Evaluasi belum lengkap: {n} pemeriksaan tertunda. Risiko hanya berlaku untuk yang sudah diperiksa.",
   'ai.risk.medium': "Risiko sedang",
   'ai.risk.high': "Risiko tinggi",
   'ai.risk.critical': "Risiko kritis",

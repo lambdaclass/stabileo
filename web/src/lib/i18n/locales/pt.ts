@@ -11843,6 +11843,7 @@ const pt: Translations = {
   'ai.send': "Enviar",
   'ai.risk.low': "Risco baixo",
   'ai.risk.raisedByChecks': "Elevado de {from} pelas verificações do app: elas encontraram barras que falham ou precisam de revisão.",
+  'ai.review.incomplete': "Avaliação incompleta: {n} verificações pendentes. O risco refere-se só ao que foi verificado.",
   'ai.risk.medium': "Risco médio",
   'ai.risk.high': "Risco alto",
   'ai.risk.critical': "Risco crítico",

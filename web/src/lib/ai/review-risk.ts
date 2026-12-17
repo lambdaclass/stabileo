@@ -17,10 +17,20 @@ export function riskFloor(items: readonly SeniorItem[]): RiskLevel {
   return items.some((i) => i.status === 'fail') ? 'high' : items.some((i) => i.status === 'warn') ? 'medium' : 'low';
 }
 
-/** What the checks found, for the model to read before it concludes; empty when they found nothing to change. */
+/** The checks that could not be completed: what was not evaluated, which no risk level makes up for. */
+export function incompleteChecks(items: readonly SeniorItem[]): SeniorItem[] {
+  return items.filter((i) => i.status === 'pending');
+}
+
+/** What the checks found and what they could not check, for the model to read before it concludes; empty when there is neither. */
 export function checksContext(items: readonly SeniorItem[]): string {
-  const lines = items.filter((i) => i.status === 'fail' || i.status === 'warn').map((i) => `${i.status.toUpperCase()}: ${findingLine({ text: i.detail ? `${i.title} (${i.detail})` : i.title, elementIds: i.elementIds, nodeIds: i.nodeIds })}`);
-  return lines.length ? `The app's deterministic checks found the following; your risk level must not be lower than they imply (a FAIL is at least high):\n${lines.join('\n')}` : '';
+  const line = (i: SeniorItem) => `${i.status.toUpperCase()}: ${findingLine({ text: i.detail ? `${i.title} (${i.detail})` : i.title, elementIds: i.elementIds, nodeIds: i.nodeIds })}`;
+  const found = items.filter((i) => i.status === 'fail' || i.status === 'warn').map(line);
+  const open = incompleteChecks(items).map(line);
+  return [
+    ...(found.length ? [`The app's deterministic checks found the following; your risk level must not be lower than they imply (a FAIL is at least high):\n${found.join('\n')}`] : []),
+    ...(open.length ? [`These checks could not be completed (PENDING): the evaluation is incomplete. Say so in your summary, keep these limitations in your conclusion, and never state that the structure is verified:\n${open.join('\n')}`] : []),
+  ].join('\n\n');
 }
 
 /** The review with its risk raised to the checks' floor where the model put it lower, saying from what. */

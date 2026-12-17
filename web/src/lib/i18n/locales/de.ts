@@ -11643,6 +11643,7 @@ const de: Translations = {
   'ai.send': "Senden",
   'ai.risk.low': "Geringes Risiko",
   'ai.risk.raisedByChecks': "Von {from} angehoben durch die Prüfungen der App: sie fanden Stäbe, die versagen oder zu prüfen sind.",
+  'ai.review.incomplete': "Unvollständige Bewertung: {n} Nachweise ausstehend. Das Risiko bezieht sich nur auf das Geprüfte.",
   'ai.risk.medium': "Mittleres Risiko",
   'ai.risk.high': "Hohes Risiko",
   'ai.risk.critical': "Kritisches Risiko",

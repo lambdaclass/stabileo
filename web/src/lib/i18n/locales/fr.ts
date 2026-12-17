@@ -11644,6 +11644,7 @@ const fr: Translations = {
   'ai.send': "Envoyer",
   'ai.risk.low': "Risque faible",
   'ai.risk.raisedByChecks': "Relevé depuis {from} par les vérifications de l’application : elles ont trouvé des barres qui échouent ou à revoir.",
+  'ai.review.incomplete': "Évaluation incomplète : {n} vérifications en attente. Le risque ne porte que sur ce qui a été vérifié.",
   'ai.risk.medium': "Risque moyen",
   'ai.risk.high': "Risque élevé",
   'ai.risk.critical': "Risque critique",

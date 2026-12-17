@@ -42,6 +42,7 @@
   import { steelSheets } from '../lib/store/steel-sheets.svelte';
   import { correctSteelRun, verifySteelRun } from '../lib/ai/steel-run';
   import { checksContext } from '../lib/ai/review-risk';
+  import { steelCoverage } from '../lib/review/senior-review';
   import type { SteelSheet } from '../lib/steel-sheets/sheet';
   import { steelBasis } from '../lib/ai/knowledge/project-basis';
   import CompareCard from './ai/CompareCard.svelte';
@@ -847,7 +848,8 @@
       const run = r.value;
       const changes = run.changes.map((c) => `${c.from} → ${c.to} (${tpn('senior.members', c.elementIds.length)})`).join('; ');
       // «Every profile verifies» only when nothing was held back: members still to confirm (second order, data) are said.
-      const held = run.sheet ? run.sheet.counts.incomplete + run.sheet.counts.skipped : 0;
+      // Every member not read counts, those the sheet leaves out by their section or designation included.
+      const held = run.sheet ? steelCoverage(run.sheet).pending : 0;
       const verifiedButHeld = run.stopped === 'verified' && held > 0;
       chat.messages.push({
         role: 'system',

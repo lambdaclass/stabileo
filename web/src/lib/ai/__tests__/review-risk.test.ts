@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checksContext, riskFloor, underChecks } from '../review-risk';
+import { checksContext, incompleteChecks, riskFloor, underChecks } from '../review-risk';
 import type { ReviewModelResponse } from '../client';
 import type { SeniorItem } from '../../review/senior-review';
 
@@ -22,4 +22,16 @@ describe('an AI review under the app\'s checks', () => {
     expect(c).not.toContain('fine');
     expect(checksContext([item('ok')])).toBe('');
   });
+
+  it('tells the model what could not be checked, so its conclusion keeps the evaluation incomplete, apart from the risk', () => {
+    const items = [item('ok', 'fine'), item('pending', 'Profiles to confirm with second-order moments')];
+    const c = checksContext(items);
+    expect(c).toContain('PENDING: Profiles to confirm with second-order moments');
+    expect(c).toContain('the evaluation is incomplete');
+    expect(c).toMatch(/never state that the structure is verified/);
+    expect(incompleteChecks(items).map((i) => i.title)).toEqual(['Profiles to confirm with second-order moments']);
+    // A pending check does not raise the risk: what is not known is said as not known.
+    expect(underChecks(review('low'), items)).toEqual(review('low'));
+  });
 });
+
