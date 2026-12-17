@@ -20000,6 +20000,8 @@ const id: Translations = {
   "planRead.flag.roomsUnnamed": "{p} ruang tanpa nama atau fungsi.",
   "planRead.flag.roomsMerged": "{p} ruang memuat label dua ruangan berbeda: ada dinding yang hilang di antaranya.",
   "planRead.flag.useVetoed": "AI membaca {p} di ruang {q} m², luas yang tidak dimiliki fungsi itu: tidak dipakai; periksa.",
+  "planRead.flag.labelConflict": "Gambar melabeli ruang {q} m² sebagai {p}, luas yang tidak dimiliki fungsi itu: label tetap dipakai, ditandai belum pasti; periksa.",
+  "planRead.flag.labelOutscored": "Gambar melabeli ruang sebagai {p}, tetapi petunjuk lainnya mengarah ke {q}: label tetap dipakai, ditandai belum pasti; periksa.",
   "planRead.useBy": "Fungsi ditentukan oleh",
   "planRead.rule.room.label.words": "label gambar",
   "planRead.rule.room.ai.vision": "bacaan AI",

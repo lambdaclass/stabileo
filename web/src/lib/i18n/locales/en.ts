@@ -20448,6 +20448,8 @@ const en: Record<string, string> = {
   "planRead.flag.roomsUnnamed": "Rooms without a name or use: {p}.",
   "planRead.flag.roomsMerged": "{p} rooms hold labels of two different rooms: a wall between them is missing.",
   "planRead.flag.useVetoed": "The AI read {p} in a room of {q} m², an area that use does not have: it was not taken; check it.",
+  "planRead.flag.labelConflict": "The drawing labels a room {p} with {q} m², an area that use does not have: the label is kept, uncertain; check it.",
+  "planRead.flag.labelOutscored": "The drawing labels a room {p}, but its other clues point to {q}: the label is kept, uncertain; check it.",
   "planRead.useBy": "Use told by",
   "planRead.rule.room.label.words": "the drawing's label",
   "planRead.rule.room.ai.vision": "the AI's reading",

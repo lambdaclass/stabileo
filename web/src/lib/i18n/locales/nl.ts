@@ -20003,6 +20003,8 @@ const nl: Translations = {
   "planRead.flag.roomsUnnamed": "Ruimten zonder naam of gebruik: {p}.",
   "planRead.flag.roomsMerged": "{p} ruimten bevatten labels van twee verschillende vertrekken: er ontbreekt een wand tussen.",
   "planRead.flag.useVetoed": "De AI las {p} in een ruimte van {q} m², een oppervlakte die dat gebruik niet heeft: niet overgenomen; controleer het.",
+  "planRead.flag.labelConflict": "De tekening noemt een ruimte van {q} m² {p}, een oppervlakte die bij dat gebruik niet past: het label blijft, als onzeker; controleer het.",
+  "planRead.flag.labelOutscored": "De tekening noemt een ruimte {p}, maar de andere aanwijzingen wijzen op {q}: het label blijft, als onzeker; controleer het.",
   "planRead.useBy": "Gebruik afgeleid uit",
   "planRead.rule.room.label.words": "het label van de tekening",
   "planRead.rule.room.ai.vision": "de lezing van de AI",

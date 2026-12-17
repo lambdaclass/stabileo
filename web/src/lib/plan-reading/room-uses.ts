@@ -31,6 +31,8 @@ export interface UseDecision {
   by: string[];
   /** A use the AI claimed that the area rules out. */
   vetoed?: RoomUse;
+  /** A label of the drawing the area or another use contradicts: kept, and shown for review. */
+  conflict?: { use: RoomUse; with: 'area' | RoomUse };
 }
 
 let fold: Map<string, RoomUse> | null = null;
@@ -112,8 +114,9 @@ export function useClaims(f: RoomFeatures, kind: SheetKind, ai: readonly RoomUse
   const on = (id: string) => { const r = roomRule(id); return ruleApplies(r, kind) ? r : null; };
   const label = on('room.label.words');
   if (label) for (const l of f.labels) out.push({ use: l.use, weight: label.params.weight!, rule: label.id });
+  // The AI is one source: however many times it names a use for a room, that use counts once.
   const vision = on('room.ai.vision');
-  if (vision) for (const use of ai) out.push({ use, weight: vision.params.weight!, rule: vision.id });
+  if (vision) for (const use of new Set(ai)) out.push({ use, weight: vision.params.weight!, rule: vision.id });
   const hall = on('room.shape.hall');
   if (hall && f.areaM2 !== null) {
     const p = hall.params, empty = f.furnitureLinesPerM2 === null || f.furnitureLinesPerM2 <= p.emptyMaxLinesPerM2!;
@@ -157,11 +160,24 @@ export function decideUse(claims: readonly UseClaim[], labels: RoomFeatures['lab
   const res = ROOM_RULES.resolution;
   const veto = roomRule('room.area.range').params.vetoWeight!;
   const vetoed = ai.map((a) => a.use).find((u) => claims.some((c) => c.use === u && c.rule === 'room.area.range' && c.weight === veto));
+  // A label of the drawing is never displaced: by the AI, by the furniture or by the area. Where the
+  // area rules it out or another use outscores it, it is kept, uncertain, and the conflict is shown.
+  const drawn = labels.length ? [...labels].sort((a, b) => (score.get(b.use) ?? 0) - (score.get(a.use) ?? 0))[0]! : null;
+  if (drawn) {
+    const areaVeto = claims.some((c) => c.use === drawn.use && c.rule === 'room.area.range' && c.weight === veto);
+    const rival = ranked.find(([u]) => u !== drawn.use);
+    const own = score.get(drawn.use) ?? 0;
+    const outscored = !!rival && rival[1] >= own;
+    const margin = own - (rival?.[1] ?? 0);
+    const certainty = !areaVeto && !outscored && margin >= res.readMargin! ? 'read' : 'uncertain';
+    const by = [...new Set(claims.filter((c) => c.use === drawn.use && c.weight > 0).map((c) => c.rule))];
+    const conflict = areaVeto ? { use: drawn.use, with: 'area' as const } : outscored ? { use: drawn.use, with: rival![0] } : undefined;
+    return { use: drawn.use, certainty, name: drawn.text, by, ...(vetoed ? { vetoed } : {}), ...(conflict ? { conflict } : {}) };
+  }
   if (!top || top[1] <= 0) return { use: 'unknown', certainty: 'uncertain', by: [], ...(vetoed ? { vetoed } : {}) };
   const margin = top[1] - (second?.[1] ?? 0);
-  const label = labels.find((l) => l.use === top[0]);
-  const certainty = label && margin >= res.readMargin! ? 'read' : top[1] >= res.inferredScore! && margin >= res.inferredMargin! ? 'inferred' : 'uncertain';
-  const name = label?.text ?? ai.find((a) => a.use === top[0] && a.name)?.name;
+  const certainty = top[1] >= res.inferredScore! && margin >= res.inferredMargin! ? 'inferred' : 'uncertain';
+  const name = ai.find((a) => a.use === top[0] && a.name)?.name;
   const by = [...new Set(claims.filter((c) => c.use === top[0] && c.weight > 0).map((c) => c.rule))];
   return { use: top[0], certainty, ...(name ? { name } : {}), by, ...(vetoed ? { vetoed } : {}) };
 }
@@ -217,7 +233,7 @@ export function resolveRoomUses(sheet: PlanSheet, texts: ReadonlyArray<{ at: Pt;
   const rooms = sheet.items.filter((i): i is RegionItem => i.kind === 'room');
   const claimsOf = new Map<string, AiRoomClaim[]>();
   for (const c of ai) { const i = claimedRoom(rooms, c); if (i >= 0) claimsOf.set(rooms[i]!.id, [...(claimsOf.get(rooms[i]!.id) ?? []), c]); }
-  const merged: string[] = [], vetoed: Array<{ id: string; use: RoomUse; area: number }> = [];
+  const merged: string[] = [], vetoed: Array<{ id: string; use: RoomUse; area: number }> = [], conflicts: Array<{ id: string; use: RoomUse; with: string; area: number | null }> = [];
   const decided = new Map<string, UseDecision>();
   for (const room of rooms) {
     if (room.source === 'user') continue;
@@ -226,6 +242,7 @@ export function resolveRoomUses(sheet: PlanSheet, texts: ReadonlyArray<{ at: Pt;
     const mine = claimsOf.get(room.id) ?? [];
     const d = decideUse(useClaims(f, kind, mine.map((c) => c.use)), f.labels, mine);
     if (d.vetoed && f.areaM2 !== null) vetoed.push({ id: room.id, use: d.vetoed, area: Math.round(f.areaM2 * 10) / 10 });
+    if (d.conflict) conflicts.push({ id: room.id, use: d.conflict.use, with: d.conflict.with, area: f.areaM2 === null ? null : Math.round(f.areaM2 * 10) / 10 });
     decided.set(room.id, d);
   }
   const items = sheet.items.map((i) => {
@@ -237,9 +254,10 @@ export function resolveRoomUses(sheet: PlanSheet, texts: ReadonlyArray<{ at: Pt;
     if (d.name) out.name = d.name; else if (i.name && labelUse(i.name) !== null && labelUse(i.name) !== d.use) delete out.name;
     return out;
   });
-  const flags = sheet.flags.filter((f) => !/^planRead\.flag\.(roomsMerged|useVetoed)/.test(f.text));
+  const flags = sheet.flags.filter((f) => !/^planRead\.flag\.(roomsMerged|useVetoed|labelConflict|labelOutscored)/.test(f.text));
   if (merged.length) flags.push(flag(`planRead.flag.roomsMerged|${merged.length}`, merged));
   for (const v of vetoed) flags.push(flag(`planRead.flag.useVetoed|use:${v.use}|${v.area}`, [v.id]));
+  for (const c of conflicts) flags.push(flag(c.with === 'area' ? `planRead.flag.labelConflict|use:${c.use}|${c.area ?? '?'}` : `planRead.flag.labelOutscored|use:${c.use}|use:${c.with}`, [c.id]));
   return { ...sheet, items, flags };
 }
 

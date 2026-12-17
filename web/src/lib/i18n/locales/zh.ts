@@ -20025,6 +20025,8 @@ const zh: Translations = {
   "planRead.flag.roomsUnnamed": "{p} 个房间没有名称和用途。",
   "planRead.flag.roomsMerged": "{p} 个空间内有两个不同房间的标注：中间缺少一道墙。",
   "planRead.flag.useVetoed": "AI 在一个 {q} m² 的空间中读到 {p}，该用途不会有这样的面积：未采用，请检查。",
+  "planRead.flag.labelConflict": "图纸将一个 {q} m² 的房间标为 {p}，该用途不会有这样的面积：保留标注，标为不确定；请核查。",
+  "planRead.flag.labelOutscored": "图纸将一个房间标为 {p}，但其他线索指向 {q}：保留标注，标为不确定；请核查。",
   "planRead.useBy": "用途依据",
   "planRead.rule.room.label.words": "图纸上的标注",
   "planRead.rule.room.ai.vision": "AI 的读取",

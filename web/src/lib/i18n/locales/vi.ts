@@ -20000,6 +20000,8 @@ const vi: Translations = {
   "planRead.flag.roomsUnnamed": "{p} phòng chưa có tên hay công năng.",
   "planRead.flag.roomsMerged": "{p} không gian chứa nhãn của hai phòng khác nhau: thiếu một bức tường giữa chúng.",
   "planRead.flag.useVetoed": "AI đọc {p} trong một không gian {q} m², diện tích mà công năng đó không có: không áp dụng; hãy kiểm tra.",
+  "planRead.flag.labelConflict": "Bản vẽ ghi một phòng {q} m² là {p}, diện tích mà công năng đó không có: nhãn được giữ, đánh dấu chưa chắc; hãy kiểm tra.",
+  "planRead.flag.labelOutscored": "Bản vẽ ghi một phòng là {p}, nhưng các dấu hiệu khác chỉ về {q}: nhãn được giữ, đánh dấu chưa chắc; hãy kiểm tra.",
   "planRead.useBy": "Công năng suy ra từ",
   "planRead.rule.room.label.words": "nhãn trên bản vẽ",
   "planRead.rule.room.ai.vision": "kết quả đọc của AI",

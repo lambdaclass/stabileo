@@ -20285,6 +20285,8 @@ const de: Translations = {
   "planRead.flag.roomsUnnamed": "Räume ohne Namen oder Nutzung: {p}.",
   "planRead.flag.roomsMerged": "{p} Räume enthalten Beschriftungen zweier verschiedener Räume: Eine Wand dazwischen fehlt.",
   "planRead.flag.useVetoed": "Die KI las {p} in einem Raum von {q} m², eine Fläche, die diese Nutzung nicht hat: nicht übernommen; bitte prüfen.",
+  "planRead.flag.labelConflict": "Die Zeichnung beschriftet einen Raum mit {q} m² als {p}, eine Fläche, die diese Nutzung nicht hat: die Beschriftung bleibt, als unsicher; prüfen Sie sie.",
+  "planRead.flag.labelOutscored": "Die Zeichnung beschriftet einen Raum als {p}, seine übrigen Hinweise deuten aber auf {q}: die Beschriftung bleibt, als unsicher; prüfen Sie sie.",
   "planRead.useBy": "Nutzung abgeleitet aus",
   "planRead.rule.room.label.words": "der Beschriftung des Plans",
   "planRead.rule.room.ai.vision": "der Lesung der KI",

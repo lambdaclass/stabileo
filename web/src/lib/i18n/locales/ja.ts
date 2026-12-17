@@ -20000,6 +20000,8 @@ const ja: Translations = {
   "planRead.flag.roomsUnnamed": "名前と用途のない部屋が {p} 室あります。",
   "planRead.flag.roomsMerged": "{p} 個の空間に別々の室名が二つあります：間の壁が欠けています。",
   "planRead.flag.useVetoed": "AI は {q} m² の空間を {p} と読みましたが、その用途にはない面積です：採用していません。確認してください。",
+  "planRead.flag.labelConflict": "図面は {q} m² の部屋を {p} と表記していますが、その用途にはない面積です：表記は不確かとして残します。確認してください。",
+  "planRead.flag.labelOutscored": "図面は部屋を {p} と表記していますが、他の手がかりは {q} を示しています：表記は不確かとして残します。確認してください。",
   "planRead.useBy": "用途の根拠",
   "planRead.rule.room.label.words": "図面の室名",
   "planRead.rule.room.ai.vision": "AI の読み取り",

@@ -20000,6 +20000,8 @@ const ko: Translations = {
   "planRead.flag.roomsUnnamed": "이름과 용도가 없는 실 {p}개.",
   "planRead.flag.roomsMerged": "{p}개 공간에 서로 다른 두 실의 표기가 있습니다: 사이에 벽이 빠졌습니다.",
   "planRead.flag.useVetoed": "AI가 {q} m² 공간에서 {p}(으)로 읽었지만 그 용도에는 맞지 않는 면적입니다: 채택하지 않았으니 확인하세요.",
+  "planRead.flag.labelConflict": "도면이 {q} m² 공간을 {p}(으)로 표기했지만 그 용도에 없는 면적입니다: 표기는 불확실로 유지됩니다. 확인하세요.",
+  "planRead.flag.labelOutscored": "도면이 공간을 {p}(으)로 표기했지만 다른 단서는 {q}을(를) 가리킵니다: 표기는 불확실로 유지됩니다. 확인하세요.",
   "planRead.useBy": "용도 판단 근거",
   "planRead.rule.room.label.words": "도면의 표기",
   "planRead.rule.room.ai.vision": "AI의 판독",

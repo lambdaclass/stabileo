@@ -20285,6 +20285,8 @@ const fr: Translations = {
   "planRead.flag.roomsUnnamed": "Pièces sans nom ni usage : {p}.",
   "planRead.flag.roomsMerged": "{p} pièces contiennent les étiquettes de deux pièces différentes : il manque un mur entre elles.",
   "planRead.flag.useVetoed": "L’IA a lu {p} dans une pièce de {q} m², une surface que cet usage n’a pas : non retenu ; vérifiez-le.",
+  "planRead.flag.labelConflict": "Le plan étiquette {p} une pièce de {q} m², une surface que cet usage n’a pas : l’étiquette est gardée, comme incertaine ; vérifiez-la.",
+  "planRead.flag.labelOutscored": "Le plan étiquette une pièce {p}, mais ses autres indices désignent {q} : l’étiquette est gardée, comme incertaine ; vérifiez-la.",
   "planRead.useBy": "Usage déduit de",
   "planRead.rule.room.label.words": "l’étiquette du plan",
   "planRead.rule.room.ai.vision": "la lecture de l’IA",

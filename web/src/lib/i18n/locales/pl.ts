@@ -20000,6 +20000,8 @@ const pl: Translations = {
   "planRead.flag.roomsUnnamed": "Pomieszczenia bez nazwy i przeznaczenia: {p}.",
   "planRead.flag.roomsMerged": "{p} pomieszczeń zawiera opisy dwóch różnych pomieszczeń: brakuje ściany między nimi.",
   "planRead.flag.useVetoed": "AI odczytała {p} w pomieszczeniu o powierzchni {q} m², której to przeznaczenie nie ma: nie przyjęto; sprawdź.",
+  "planRead.flag.labelConflict": "Rysunek opisuje pomieszczenie o powierzchni {q} m² jako {p}, a takie przeznaczenie nie ma takiej powierzchni: opis zostaje jako niepewny; sprawdź go.",
+  "planRead.flag.labelOutscored": "Rysunek opisuje pomieszczenie jako {p}, ale inne wskazówki wskazują na {q}: opis zostaje jako niepewny; sprawdź go.",
   "planRead.useBy": "Przeznaczenie ustalone na podstawie",
   "planRead.rule.room.label.words": "opisu na rzucie",
   "planRead.rule.room.ai.vision": "odczytu AI",

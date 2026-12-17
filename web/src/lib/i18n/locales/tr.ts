@@ -20286,6 +20286,8 @@ const tr: Translations = {
   "planRead.flag.roomsUnnamed": "Adı ve kullanımı olmayan {p} mekân.",
   "planRead.flag.roomsMerged": "{p} mekânda iki farklı odanın etiketi var: aralarında bir duvar eksik.",
   "planRead.flag.useVetoed": "Yapay zekâ {q} m²'lik bir mekânda {p} okudu; bu kullanımın böyle bir alanı olmaz: alınmadı, kontrol edin.",
+  "planRead.flag.labelConflict": "Çizim {q} m²'lik bir mekânı {p} olarak etiketliyor, bu kullanımın olmayan bir alan: etiket belirsiz olarak korunuyor; kontrol edin.",
+  "planRead.flag.labelOutscored": "Çizim bir mekânı {p} olarak etiketliyor ama diğer ipuçları {q} gösteriyor: etiket belirsiz olarak korunuyor; kontrol edin.",
   "planRead.useBy": "Kullanımı belirleyen",
   "planRead.rule.room.label.words": "planın etiketi",
   "planRead.rule.room.ai.vision": "yapay zekânın okuması",

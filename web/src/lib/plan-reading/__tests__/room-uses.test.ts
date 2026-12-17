@@ -87,3 +87,42 @@ describe('a room\'s use from every clue', () => {
     expect(useOf(again, 'k2')).toMatchObject({ use: 'kitchen', certainty: 'read' });
   });
 });
+
+describe('the drawing\'s labels against the AI and the area', () => {
+  const at = (o: Pt[]): Pt => [(o[0]![0] + o[2]![0]) / 2, (o[0]![1] + o[2]![1]) / 2];
+  const big = box(0, 0, 6, 5), small = box(6, 0, 8, 2);
+
+  it('the AI saying the same use of a room many times counts once: it never outweighs a label', () => {
+    const s = sheet([room('a', big), door('d1', [0, 2], [0, 3]), door('d2', [6, 1], [6, 2])]);
+    const ai = Array.from({ length: 6 }, () => ({ use: 'bathroom' as const, at: at(big) }));
+    const r = resolveRoomUses(s, [{ at: at(big), value: 'Living' }], ai);
+    expect(useOf(r, 'a').use).toBe('living');
+    expect(useOf(r, 'a').name).toBe('Living');
+  });
+
+  it('a label the area rules out is kept, uncertain, and the conflict is shown for review', () => {
+    const s = sheet([room('a', big)]);
+    const r = resolveRoomUses(s, [{ at: at(big), value: 'Baño' }]);
+    expect(useOf(r, 'a').use).toBe('bathroom');
+    expect(useOf(r, 'a').certainty).toBe('uncertain');
+    expect(r.flags.some((f) => f.text.startsWith('planRead.flag.labelConflict|use:bathroom|30') && f.itemIds.includes('a'))).toBe(true);
+  });
+
+  it('with no label, a large living the AI calls a bathroom is not made one: the area rules it out and says so', () => {
+    const s = sheet([room('a', big), door('d1', [0, 2], [0, 3]), door('d2', [6, 1], [6, 2])]);
+    const r = resolveRoomUses(s, [], [{ use: 'bathroom', at: at(big) }]);
+    expect(useOf(r, 'a').use).not.toBe('bathroom');
+    expect(r.flags.some((f) => f.text.startsWith('planRead.flag.useVetoed|use:bathroom'))).toBe(true);
+  });
+
+  it('read again from its own clues, as when the rooms are found anew, a sheet gives the same uses and no evidence piles up', () => {
+    const s = sheet([room('a', big), room('b', small), door('d1', [0, 2], [0, 3])]);
+    let r = resolveRoomUses(s, [{ at: at(big), value: 'Living' }], [{ use: 'living', at: at(big) }, { use: 'bathroom', at: at(small) }]);
+    const first = r.items.map((i) => [i.id, (i as RegionItem).use, (i as RegionItem).certainty]);
+    for (let k = 0; k < 3; k++) {
+      const clues = cluesOf(r);
+      r = resolveRoomUses({ ...r, items: r.items.map((i) => (i.kind === 'room' ? { ...i, use: 'unknown', certainty: 'uncertain' } : i)) as PlanItem[] }, clues.texts, [...clues.ai, ...clues.ai]);
+      expect(r.items.map((i) => [i.id, (i as RegionItem).use, (i as RegionItem).certainty])).toEqual(first);
+    }
+  });
+});

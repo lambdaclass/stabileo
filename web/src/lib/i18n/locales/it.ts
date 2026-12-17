@@ -20001,6 +20001,8 @@ const it: Translations = {
   "planRead.flag.roomsUnnamed": "Locali senza nome né uso: {p}.",
   "planRead.flag.roomsMerged": "{p} ambienti contengono etichette di due locali diversi: manca un muro tra loro.",
   "planRead.flag.useVetoed": "L’IA ha letto {p} in un ambiente di {q} m², una superficie che quell’uso non ha: non adottato; controllalo.",
+  "planRead.flag.labelConflict": "Il disegno etichetta come {p} un ambiente di {q} m², una superficie che quell’uso non ha: l’etichetta resta, come incerta; controllala.",
+  "planRead.flag.labelOutscored": "Il disegno etichetta un ambiente come {p}, ma gli altri indizi indicano {q}: l’etichetta resta, come incerta; controllala.",
   "planRead.useBy": "Uso dedotto da",
   "planRead.rule.room.label.words": "l’etichetta della pianta",
   "planRead.rule.room.ai.vision": "la lettura dell’IA",

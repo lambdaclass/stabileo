@@ -20090,6 +20090,8 @@ const pt: Translations = {
   "planRead.flag.roomsUnnamed": "Ambientes sem nome nem uso: {p}.",
   "planRead.flag.roomsMerged": "{p} ambientes têm rótulos de dois cômodos diferentes: falta uma parede entre eles.",
   "planRead.flag.useVetoed": "A IA leu {p} em um ambiente de {q} m², uma área que esse uso não tem: não foi adotado; revise.",
+  "planRead.flag.labelConflict": "O desenho rotula como {p} um ambiente de {q} m², uma área que esse uso não tem: o rótulo é mantido, como duvidoso; revise-o.",
+  "planRead.flag.labelOutscored": "O desenho rotula um ambiente como {p}, mas suas outras pistas apontam para {q}: o rótulo é mantido, como duvidoso; revise-o.",
   "planRead.useBy": "Uso deduzido por",
   "planRead.rule.room.label.words": "o rótulo da planta",
   "planRead.rule.room.ai.vision": "a leitura da IA",

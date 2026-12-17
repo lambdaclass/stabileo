@@ -20437,6 +20437,8 @@ const es: Record<string, string> = {
   "planRead.flag.roomsUnnamed": "Ambientes sin nombre ni uso: {p}.",
   "planRead.flag.roomsMerged": "{p} ambientes tienen adentro rótulos de dos locales distintos: falta un muro entre ellos.",
   "planRead.flag.useVetoed": "La IA leyó {p} en un ambiente de {q} m², una superficie que ese uso no tiene: no se tomó; revisalo.",
+  "planRead.flag.labelConflict": "El plano rotula {p} un ambiente de {q} m², una superficie que ese uso no tiene: se conserva el rótulo, como dudoso; revisalo.",
+  "planRead.flag.labelOutscored": "El plano rotula {p} un ambiente, pero sus otras pistas apuntan a {q}: se conserva el rótulo, como dudoso; revisalo.",
   "planRead.useBy": "Uso deducido por",
   "planRead.rule.room.label.words": "el rótulo del plano",
   "planRead.rule.room.ai.vision": "la lectura de la IA",

@@ -20001,6 +20001,8 @@ const hu: Translations = {
   "planRead.flag.roomsUnnamed": "{p} helyiség név és rendeltetés nélkül.",
   "planRead.flag.roomsMerged": "{p} helyiségben két különböző helyiség felirata van: hiányzik köztük egy fal.",
   "planRead.flag.useVetoed": "Az MI {p} feliratot olvasott egy {q} m²-es helyiségben, ekkora terület ehhez a használathoz nem illik: nem vettük át; ellenőrizze.",
+  "planRead.flag.labelConflict": "A rajz egy {q} m²-es helyiséget {p} címkével jelöl, ekkora terület nem illik ehhez a funkcióhoz: a címke megmarad, bizonytalanként; ellenőrizze.",
+  "planRead.flag.labelOutscored": "A rajz egy helyiséget {p} címkével jelöl, de a többi jel {q} felé mutat: a címke megmarad, bizonytalanként; ellenőrizze.",
   "planRead.useBy": "A használatot meghatározta",
   "planRead.rule.room.label.words": "a terv felirata",
   "planRead.rule.room.ai.vision": "az MI olvasata",
