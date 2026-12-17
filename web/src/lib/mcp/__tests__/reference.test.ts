@@ -147,7 +147,7 @@ describe('reference battery: closed forms and statics', () => {
     expect(g.summary.extent_m.z[1] - g.summary.extent_m.z[0]).toBeCloseTo(h, 9);
     const bottom = [...modelStore.nodes.values()].filter((n) => Math.abs((n.z ?? 0) - g.summary.extent_m.z[0]) < 1e-9 && n.x > 1e-9 && n.x < span - 1e-9).map((n) => n.id);
     const P = 10;
-    await call('edit_model', { add_load_cases: [{ name: 'Deck', type: 'D' }], add_nodal_loads: bottom.map((node) => ({ node, fz: -P, case: 'Deck' })) });
+    await call('edit_model', { add_nodal_loads: bottom.map((node) => ({ node, fz: -P, case: 'D' })) });
     await call('solve', { self_weight: false });
     const total = P * bottom.length;
     const s = (await call('solve', { self_weight: false })).cases[0];
@@ -161,7 +161,7 @@ describe('reference battery: closed forms and statics', () => {
     const { call } = session();
     const g = await call('generate_structure', { kind: 'shed', params: { spanM: 12, bayM: 5, frames: 4, clearHeightM: 5, columnKind: 'solid' } });
     expect(g.roles.purlin).toBeDefined();
-    await call('edit_model', { add_load_cases: [{ name: 'Roof', type: 'D' }], add_member_loads: [{ section: g.roles.purlin.section, qz: -0.6, case: 'Roof' }] });
+    await call('edit_model', { add_member_loads: [{ section: g.roles.purlin.section, qz: -0.6, case: 'D' }] });
     const s = await call('solve', { self_weight: true });
     const kg = g.summary.weight_kg;
     const purlinLength = [...modelStore.elements.values()].filter((e) => e.sectionId === g.roles.purlin.section).reduce((sum, e) => {

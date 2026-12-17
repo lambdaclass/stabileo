@@ -4,7 +4,7 @@
  * fingerprint) and the MCP result shape.
  */
 import { buildIdentity } from '../provenance/build-identity';
-import { sha256Hex } from '../provenance/sha256';
+import { modelFingerprint } from './fingerprint';
 import { errorText } from '../utils/error-text';
 import { withUnits } from './units';
 import { exclusive, ToolRefusal, type Workspace } from './workspace';
@@ -33,15 +33,13 @@ export function mcpTools(): McpTool[] {
   return tools;
 }
 
-const encoder = new TextEncoder();
-
 export function provenanceOf(ws: Workspace, id: unknown) {
   const m = typeof id === 'string' ? ws.models.get(id) : undefined;
   const engine = buildIdentity();
   return {
     stabileo_mcp: SERVER_VERSION,
     engine: { version: engine.engineVersion, commit: engine.engineCommit, wasm_sha256: engine.wasmHash },
-    ...(m ? { model_revision: m.revision, model_sha256: sha256Hex(encoder.encode(JSON.stringify(m.snapshot))) } : {}),
+    ...(m ? { model_revision: m.revision, model_sha256: modelFingerprint(m.snapshot) } : {}),
   };
 }
 
@@ -81,7 +79,7 @@ const MAX_ARGS = 8_000_000;
 
 /** What the server tells the assistant on connecting. */
 export const MCP_INSTRUCTIONS = `Stabileo is free, open-source structural analysis software (https://stabileo.com). This server (Stabileo MCP Local, beta) builds and analyses 3D frame and truss models with Stabileo's engine, on this machine; nothing is sent anywhere by the server.
-Units: m, kN, kN·m, MPa; z up, gravity negative z. Quantities may also be written with their unit ("6 m", "12 kN/m", "250 MPa").
+Units: m, kN, kN·m, MPa; z up, gravity negative z. Self-weight goes into every dead-load (D) case, as in the app: keep one D case for permanent loads. Quantities may also be written with their unit ("6 m", "12 kN/m", "250 MPa").
 Work like this: build a model with generate_structure, create_model or import_model; change parts of it with edit_model (loads included: generators place none); add combinations with set_combinations (none are made for you); then solve. Name the load case or combination when asking for member or node results, buckling or pdelta: buckling and second order are run under the loads of one named case or combination, never all cases at once. check_model lists what the app's Diagnostics would. A session keeps several models (list_models, copy_model, compare_models); tools act on the current one unless given another's id.
 Report results with their verification: "certified" means the engine proved a bound on that result's error; not_certified, pending or not_computed mean it did not, and say so. verify_result compares numbers with the model; agreeing is not certification. Results belong to the model revision they name; after a change, solve again. Design code checks (member resistance, connections, foundations) and code-generated wind and earthquake loads are not offered: say so when asked and do not present your own estimates as Stabileo's.
 Files are read and written only in the server's folder (list_files). open_in_stabileo makes a link that carries the whole model; make it when the engineer wants to open the model in the app.`;

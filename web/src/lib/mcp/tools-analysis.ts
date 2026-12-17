@@ -20,13 +20,13 @@ import { modelView, modesView, VIEW_FORMAT, type ModelView } from './view';
 import { ToolRefusal, type StoredModel, type Workspace } from './workspace';
 import { caseIdOf, scopeName, scopeOf, type Scope } from './scope';
 import { GENERATOR_KINDS, placeGenerated, type GeneratorKind } from './generators';
-import { dropUntouchedDefaults } from './answers';
+import { dropUntouchedDefaults, selfWeightNote } from './answers';
 import { MODEL_ARG, sig, type McpTool, type ToolContext, type ToolOutput } from './tool';
 
 /** The engine answers a certify call as `{ certificate }`, beside what it certified. */
 const unwrap = (raw: any) => (raw && typeof raw === 'object' && 'certificate' in raw ? raw.certificate : raw);
 
-const SELF_WEIGHT_ARG = { type: 'boolean', description: 'Include self-weight in the first dead-load case. Default: as the model was last solved (true for a new model)' } as const;
+const SELF_WEIGHT_ARG = { type: 'boolean', description: 'Add self-weight to every dead-load (D) case. Default: as the model was last solved (true for a new model)' } as const;
 
 const SCOPE_ARGS = {
   case: { type: ['integer', 'string'], description: 'Load case by id, name or type' },
@@ -36,8 +36,8 @@ const SCOPE_ARGS = {
 const solve: McpTool = {
   name: 'solve',
   title: 'Solve (linear static)',
-  description: 'Linear static analysis of every load case and combination of a model, as the app\'s Solve does. Answers, for each, the largest displacement, the reactions\' sum, the governing internal forces with their member, whether tension-only members converged, and verification: "certified" when the engine proved a bound on that result\'s error, otherwise not_certified, pending or not_computed with the reason. Also the errors and warnings the app\'s Diagnostics lists. Self-weight goes in the first dead-load case unless self_weight is false.',
-  inputSchema: { type: 'object', properties: { model: MODEL_ARG, self_weight: { type: 'boolean', description: 'Add self-weight from the materials\' density. Default true' } } },
+  description: 'Linear static analysis of every load case and combination of a model, as the app\'s Solve does. Answers, for each, the largest displacement, the reactions\' sum, the governing internal forces with their member, whether tension-only members converged, and verification: "certified" when the engine proved a bound on that result\'s error, otherwise not_certified, pending or not_computed with the reason. Also the errors and warnings the app\'s Diagnostics lists. Self-weight is added to every dead-load (D) case unless self_weight is false, as the app does; the answer names those cases.',
+  inputSchema: { type: 'object', properties: { model: MODEL_ARG, self_weight: { type: 'boolean', description: 'Add self-weight from the materials\' unit weight to every dead-load (D) case. Default: as last solved (true for a new model)' } } },
   ui: true,
   annotations: { readOnlyHint: true, idempotentHint: true },
   run: async (args, ws) => {
@@ -46,7 +46,7 @@ const solve: McpTool = {
     const summary = resultsSummary();
     const prefer = summary.combinations[0] ? `k${summary.combinations[0].id}` : undefined;
     return {
-      data: { model: m.id, revision: m.revision, self_weight: m.selfWeight, ...summary, findings: findings(), code_checks: 'none: this version analyses, it does not check members, connections or foundations against a design code' },
+      data: { model: m.id, revision: m.revision, ...selfWeightNote(m.selfWeight), ...summary, findings: findings(), code_checks: 'none: this version analyses, it does not check members, connections or foundations against a design code' },
       view: modelView(m.id, m.name, { results: true, prefer }),
     };
   },
@@ -110,6 +110,8 @@ const nodeResults: McpTool = {
   }),
 };
 
+const MAX_MODES = 60;
+
 const hz = (omega2: number | null) => (omega2 === null || omega2 < 0 ? null : sig(Math.sqrt(omega2) / (2 * Math.PI)));
 
 /** Where a mode moves its mass: a direction above 1 %, or local (a member or joint on its own). */
@@ -120,7 +122,7 @@ function dominant(m: Record<string, number>): 'x' | 'y' | 'z' | 'local' {
 }
 
 /** The modal analysis of the loaded model, with the dead-load cases (or the cases given) as mass; the model's own mass source is left as it was. */
-export async function runModal(m: StoredModel, want: number, massFrom?: Record<string, number>): Promise<ToolOutput & { data: any }> {
+export async function runModal(m: StoredModel, want: number, massFrom?: Record<string, number>, untilMass = false): Promise<ToolOutput & { data: any }> {
   const factors = massFrom
     ? Object.entries(massFrom).map(([k, f]) => {
       const factor = Number(f);
@@ -135,7 +137,10 @@ export async function runModal(m: StoredModel, want: number, massFrom?: Record<s
   try {
     const { input, densities, sub } = meshedDynamicInput();
     constrained = (input.constraints?.length ?? 0) > 0;
-    run = modalUntilMass((n) => onMembers(solveModal3D(input, densities, n), sub) as { modes: Array<Record<string, any>>; totalMass?: number }, 12, 0.9, 120, ['x', 'y', 'z']);
+    const solveN = (n: number) => onMembers(solveModal3D(input, densities, n), sub) as { modes: Array<Record<string, any>>; totalMass?: number } | string;
+    run = untilMass && !constrained
+      ? modalUntilMass(solveN, Math.max(want, 12), 0.9, MAX_MODES, ['x', 'y'])
+      : modalUntilMass(solveN, Math.max(want, 12), 0, Math.max(want, 12), []);
   } finally {
     modelStore.model.massSource = kept;
   }
@@ -170,7 +175,8 @@ export async function runModal(m: StoredModel, want: number, massFrom?: Record<s
   return {
     data: {
       model: m.id, revision: m.revision, total_mass_t: r4(res.totalMass), mass_source: ['members by density', ...massSource], modes_computed: all.length,
-      local_modes_left_out: all.length - global.length, mass_captured: { x: r4(run.x), y: r4(run.y), z: r4(run.z) }, target_mass_reached: run.reached,
+      local_modes_left_out: all.length - global.length, mass_captured: { x: r4(run.x), y: r4(run.y), z: r4(run.z) },
+      ...(untilMass ? { mass_target: constrained ? 'not run: participation is not reliable with constraints' : run.reached ? '90 % in X and Y reached' : `90 % in X and Y not reached in ${MAX_MODES} modes` } : {}),
       first_global_mode: first, global_modes: shown, verification,
       eigen_divisions_per_member: eigenDivisionsOf(modelStore.model.analysis),
       ...(constrained ? { note: 'The model has constraints: mass participation ratios are not reliable with them.' } : {}),
@@ -183,12 +189,13 @@ export async function runModal(m: StoredModel, want: number, massFrom?: Record<s
 const modal: McpTool = {
   name: 'modal',
   title: 'Natural frequencies (modal)',
-  description: 'Natural frequencies and modes, with the mass of the members (their density) and of the loads of the cases given taken as mass (default: the dead-load cases at factor 1). Modes are computed until 90 % of the mass moves in X, Y and Z (or 120 modes), and the answer says whether that was reached; the local ones (a member or joint on its own) are counted and left out. Answers the global modes with frequency, period, dominant direction and mass participation, the first global mode in each direction, and the engine\'s certificate. Each member is one element: divide a lone beam or column into 8 to 10 members for its own vibration.',
+  description: `Natural frequencies and modes, as the app's modal analysis computes them: the mass of the members (their density) and of the loads of the cases given (default: the dead-load cases at factor 1), each member cut into the project's eigen divisions. Computes at least 12 modes (or the number asked for), or with until_mass adds modes until 90 % of the mass moves in X and in Y (at most ${MAX_MODES}), as the app's automatic option does. The local modes (a member or joint on its own) are counted and left out. Answers the global modes with frequency, period, dominant direction and mass participation, the mass captured, the first global mode in each direction, and the engine's certificate.`,
   inputSchema: {
     type: 'object',
     properties: {
       model: MODEL_ARG,
       modes: { type: 'integer', description: 'How many global modes to report, 1 to 30. Default 6' },
+      until_mass: { type: 'boolean', description: 'Add modes until 90 % of the mass moves in X and Y. Slower on large models. Default false' },
       mass_from_cases: { type: 'object', additionalProperties: { type: 'number' }, description: 'Load cases whose loads count as mass, with a factor, by id, name or type: {"D": 1, "L": 0.25}. Default: the dead-load cases at 1. Members always weigh by their density' },
     },
   },
@@ -196,7 +203,7 @@ const modal: McpTool = {
   annotations: { readOnlyHint: true },
   run: async (args, ws) => {
     const m = ws.use(args.model);
-    return runModal(m, Math.min(30, Math.max(1, Math.round(Number(args.modes ?? 6)))), args.mass_from_cases as Record<string, number> | undefined);
+    return runModal(m, Math.min(30, Math.max(1, Math.round(Number(args.modes ?? 6)))), args.mass_from_cases as Record<string, number> | undefined, args.until_mass === true);
   },
 };
 
@@ -245,7 +252,7 @@ export function runBuckling(m: StoredModel, scope: Scope, n: number): ToolOutput
       : { status: 'not_certified', reason: c.reason };
   return {
     data: {
-      model: m.id, revision: m.revision, loads_of: scopeName(scope), self_weight: m.selfWeight, load_factors: res.modes.map((mode) => mode.loadFactor), verification,
+      model: m.id, revision: m.revision, loads_of: scopeName(scope), ...selfWeightNote(m.selfWeight), load_factors: res.modes.map((mode) => mode.loadFactor), verification,
       reading: 'A factor λ means the structure buckles under λ times these loads; below 1 it buckles under them.',
       eigen_divisions_per_member: eigenDivisionsOf(modelStore.model.analysis),
       limitation: 'Linear (eigenvalue) buckling on the undeformed geometry, each member cut into the project\'s eigen divisions as the app does.',
@@ -290,7 +297,7 @@ export async function runPDelta(m: StoredModel, scope: Scope) {
   const mm = (d: Displacement3D) => ({ ux_mm: sig(d.ux * 1000), uy_mm: sig(d.uy * 1000), uz_mm: sig(d.uz * 1000), total_mm: sig(disp(d) * 1000) });
   const ok = !!r.converged && amp.stable && r.isStable !== false;
   return {
-    model: m.id, revision: m.revision, loads_of: scopeName(scope), self_weight: m.selfWeight, converged: !!r.converged, iterations: r.iterations ?? 0,
+    model: m.id, revision: m.revision, loads_of: scopeName(scope), ...selfWeightNote(m.selfWeight), converged: !!r.converged, iterations: r.iterations ?? 0,
     stable: amp.stable && r.isStable !== false, b2: ok && Number.isFinite(amp.b2) ? sig(amp.b2) : null,
     largest_displacement: ok && top ? { node: top.nodeId, second_order: mm(top), linear: topLinear ? mm(topLinear) : null } : null,
     verification,

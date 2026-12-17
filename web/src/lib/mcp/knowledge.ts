@@ -13,13 +13,14 @@ Stabileo is free, open-source structural analysis software. This server builds 3
 - Axes: z is up. Gravity is negative z.
 - Axial force N is positive in tension.
 - Member local axes: x along the member from node I to node J. For an upright I section, My bends about its strong axis and Mz about its weak axis.
-- Load cases: create_model uses caseId 1 dead (D), 2 live (L), 3 wind (W), 4 earthquake (E); edit_model adds others.
-- Self-weight is added to the first dead-load case from the materials' density (solve with self_weight false to leave it out).
+- Load cases: create_model uses caseId 1 dead (D), 2 live (L), 3 wind (W), 4 earthquake (E) unless given load_cases; generate_structure leaves the dead-load case 1; edit_model adds others.
+- Displacements in summaries are at the nodes: divide a member to see its deflection between them.
+- Self-weight is added to every dead-load (D) case from the materials' unit weight, as the app does (solve with self_weight false to leave it out). Keep one D case for the permanent loads: with two, a combination that adds both counts the self-weight twice.
 - Each member is one finite element. Static results of prismatic members under the loads offered are exact for the model, but a member's own buckling or vibration needs it divided into several members (8 to 10).
 
 ## Workflow
 1. Build: generate_structure (trusses, sheds, frames, grids, vaults, domes) when one fits; create_model to write any other structure; import_model for a Stabileo file.
-2. Load: generators place no loads. edit_model adds member loads (by member ids, or to every member of a section: each generated role has its own section), nodal loads and settlements.
+2. Load: generators place no loads. edit_model adds member loads (permanent ones in the dead-load case D) (by member ids, or to every member of a section: each generated role has its own section), nodal loads and settlements.
 3. Combine: set_combinations with the factors of the code that applies. None are made for you.
 4. Analyse: solve. Then modal, and buckling or pdelta under a named combination when they matter.
 5. Check: check_model; verify_result for any number you want to compare.

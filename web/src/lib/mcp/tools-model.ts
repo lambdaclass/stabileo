@@ -282,7 +282,7 @@ const listModels: McpTool = {
 const selectModel: McpTool = {
   name: 'select_model',
   title: 'Make a model current',
-  description: 'Make a model of the session the current one.',
+  description: 'Make a model of the session the current one: the one tools act on when given no model id.',
   inputSchema: { type: 'object', properties: { model: MODEL_ARG }, required: ['model'] },
   ui: true,
   run: async (args, ws) => built(ws.use(args.model)),
@@ -303,7 +303,7 @@ const copyModel: McpTool = {
 const deleteModel: McpTool = {
   name: 'delete_model',
   title: 'Delete a model',
-  description: 'Remove a model from the session.',
+  description: 'Remove a model from the session, with its history. Files written from it stay.',
   inputSchema: { type: 'object', properties: { model: { type: 'string' } }, required: ['model'] },
   annotations: { destructiveHint: true },
   run: async (args, ws) => {
