@@ -21,3 +21,10 @@ export const concreteSheetOf = (adapterId: string | null | undefined): SheetCode
 
 export const steelSheetOf = (adapterId: string | null | undefined): SteelSheetCode | undefined =>
   STEEL_SHEET_CODE_LIST.find((c) => STEEL_SHEET_CODES[c].adapterId === adapterId);
+
+/** The sheet codes a project role choice moves; the reinforcement sheets follow only where they are built. */
+export function sheetsFollowing(role: 'concrete' | 'steel' | string, adapterId: string, rcSheetsOn: boolean): { concrete?: SheetCode; steel?: SteelSheetCode } {
+  if (role === 'concrete') return rcSheetsOn ? { concrete: concreteSheetOf(adapterId) } : {};
+  if (role === 'steel') return { steel: steelSheetOf(adapterId) };
+  return {};
+}

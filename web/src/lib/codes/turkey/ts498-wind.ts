@@ -62,7 +62,8 @@ export function planTs498Wind(input: LoadPlanInput, levels: LevelMass[], sink: P
   for (const axis of ['x', 'y'] as const) {
     const senses = dirs.filter((d) => d.endsWith(axis));
     if (!senses.length) continue;
-    const across = axis === 'x' ? by : bx;
+    const span = axis === 'x' ? by : bx;
+    const across = span > 1e-9 ? span : input.tributaryWidth;
     const storeys = storeyWind(lv, base, c, across, wi.exposedSlope);
     for (const s of storeys) {
       sink.derivation.push(msg('loads.tr.wind.derivation.level', {
