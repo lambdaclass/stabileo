@@ -120,7 +120,8 @@ export function generatedLoadCodes(spec: Pick<GeneratedSpec, 'generator' | 'site
   const basis = bound as CombinationCode;
   if (spec.generator === 'shed' && spec.site) {
     const wind = roles.wind.adapterId, seismic = roles.seismic.adapterId;
-    if (wind !== 'cirsoc102-2025' || !regulationsStore.usable('wind') || (seismic !== null && seismic !== 'inpres103-2018')) {
+    // The site's own values configure the wind role afterwards (`recordSite`): only the code bound matters here.
+    if (wind !== 'cirsoc102-2025' || (seismic !== null && seismic !== 'inpres103-2018')) {
       throw new AiActionError(tp('ai.codes.siteCodes', { wind: wind ?? '—', seismic: seismic ?? '—' }));
     }
   }
