@@ -56,7 +56,7 @@
         uiStore.toast(t('project.sessionRestored').replace('{n}', String(result.count)), 'success');
       }
     } catch (err: unknown) {
-      alert((err as Error)?.message || t('project.loadError'));
+      uiStore.toast((err as Error)?.message || t('project.loadError'), 'error', undefined, true);
     }
     input.value = '';
   }

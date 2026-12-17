@@ -36,11 +36,11 @@ test.describe('@slow modelling on a phone', () => {
     await expect(opts).toBeVisible();
 
     await page.evaluate(() => window.__stabileoActions.solve());
-    const toast = page.locator('.toast').first();
+    const toast = page.locator('.toast, [data-testid="solve-progress"]').first();
     await expect(toast).toBeVisible();
     const overlap = () => page.evaluate(() => {
       const sheet = document.querySelector('[data-testid=basic-panel]')!.getBoundingClientRect();
-      const t = document.querySelector('.toast')!.getBoundingClientRect();
+      const t = document.querySelector('.toast, [data-testid="solve-progress"]')!.getBoundingClientRect();
       return Math.round(t.bottom - sheet.top);
     });
     await expect.poll(overlap).toBeLessThanOrEqual(1);

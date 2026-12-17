@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   import { t, i18n } from '../../../lib/i18n';
   import { decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
   import { setFoundationSystem } from '../../../lib/store/rc-sheets-footings';
@@ -132,7 +133,7 @@
       <label for="rfl-depth">{t('rcSheets.foundation.depth')}</label>
       <input id="rfl-depth" type="number" min="0" max={-FOUNDING_RANGE.min} step="0.1" value={depth} placeholder={t('rcSheets.foundation.depthAuto')} onchange={setDepth} data-testid="rc-foundation-depth" />
       <span>m</span>
-      <span class="hint">{t('rcSheets.foundation.depthHint')}</span>
+      <InfoTip text={t('rcSheets.foundation.depthHint')} />
       {#if sizingField}
         <label for="rfl-sizing">{t('rcSheets.footSizing.label')}</label>
         <span class="rfl-wide">{@render sizingField()}</span>
@@ -182,7 +183,7 @@
         <span>m</span>
         <span class="hint">{strata ? t('rcSheets.foundation.pileStrata') : layers.length ? t('rcSheets.foundation.pileFromLayers') : t('rcSheets.foundation.pilePresumed')}</span>
       </div>
-      <span class="hint">{t('rcSheets.foundation.pilesHint')}</span>
+      <InfoTip text={t('rcSheets.foundation.pilesHint')} />
       {#if !strata}
         <details class="rfl-layers" open={layers.length > 0} data-testid="rc-foundation-pile-layers">
           <summary class="rfl-sub">{t('rcSheets.foundation.pileLayers')}</summary>
@@ -195,7 +196,7 @@
             </div>
           {/each}
           <button type="button" class="pk-btn rfl-compare" disabled={nextDepth <= (lastLayer?.to ?? 0)} onclick={addLayer} data-testid="rc-foundation-pile-add-layer">{t('rcSheets.foundation.pileAddLayer')}</button>
-          <span class="hint">{t('rcSheets.foundation.pileLayersHint')}</span>
+          <InfoTip text={t('rcSheets.foundation.pileLayersHint')} />
         </details>
       {/if}
     </details>

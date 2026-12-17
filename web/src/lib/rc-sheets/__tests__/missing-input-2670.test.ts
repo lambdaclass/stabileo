@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll } from 'vitest';
+import { yieldToEventLoop } from '../../../__tests__/worker-yield';
 import { aciDeflection, ts500Deflection, type DeflectionInput } from '../deflection';
 import { crackedInertia, effectiveInertia } from '../../codes/cirsoc201/effective-inertia';
 import { makeFmt } from '../format';
@@ -123,10 +124,15 @@ describe('the seven-storey balconies with the service combinations generated', (
     expect(modelStore.combinations.filter((c) => c.origin?.purpose === 'service').length).toBeGreaterThan(0);
     ensurePhysicalModel();
     meshBeforeAnalysis.value = false;
+    await yieldToEventLoop();
     preparePlatesForAnalysis();
+    await yieldToEventLoop();
     syncDefinedLoadsForAnalysis(); recognizePhysicalElements();
+    await yieldToEventLoop();
     resultsStore.setResults3D(modelStore.solve3D(false, false, true) as never);
+    await yieldToEventLoop();
     publishCombinations3D(modelStore.solveCombinations3D(false, false, true) as never);
+    await yieldToEventLoop();
     const balcony = buildSheetRows().slab.find((r) => r.name === 'L4')!;
     expect(balcony.status).toBe('fail');
     expect(balcony.verifications.filter((v) => !v.ok).map((v) => v.label)).toEqual([DEFLECTION_ROOF_SERVICE]);

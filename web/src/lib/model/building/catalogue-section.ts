@@ -16,12 +16,12 @@ export type CompositeKind = (typeof COMPOSITE_KINDS)[number];
 export const encased = (k: CompositeKind) => k === 'encasedRect' || k === 'encasedCircle';
 /** The profile families a composite takes: an I or H inside concrete, or the tube it fills. */
 /** The catalogue series a steel column and a steel beam are picked from. */
-export const COLUMN_PROFILE_FAMILIES: readonly string[] = ['HEB', 'HEA', 'HEM', 'IPE', 'IPN', 'W', 'HP', 'UPN', 'RHS', 'SHS', 'CHS'];
-export const BEAM_PROFILE_FAMILIES: readonly string[] = ['IPE', 'IPN', 'HEA', 'HEB', 'W', 'UPN', 'C', 'RHS'];
+export const COLUMN_PROFILE_FAMILIES: readonly string[] = ['HEB', 'HEA', 'HEM', 'IPB', 'IPBL', 'IPBV', 'IPE', 'IPN', 'W', 'HP', 'UPN', 'RHS', 'SHS', 'CHS'];
+export const BEAM_PROFILE_FAMILIES: readonly string[] = ['IPE', 'IPN', 'HEA', 'HEB', 'IPBL', 'IPB', 'W', 'UPN', 'C', 'RHS'];
 
 export const COMPOSITE_FAMILIES: Record<CompositeKind, readonly string[]> = {
-  encasedRect: ['HEB', 'HEA', 'HEM', 'IPE', 'IPN', 'W', 'HP'],
-  encasedCircle: ['HEB', 'HEA', 'HEM', 'IPE', 'W', 'HP'],
+  encasedRect: ['HEB', 'HEA', 'HEM', 'IPB', 'IPBL', 'IPBV', 'IPE', 'IPN', 'W', 'HP'],
+  encasedCircle: ['HEB', 'HEA', 'HEM', 'IPB', 'IPBL', 'IPBV', 'IPE', 'W', 'HP'],
   filledRect: ['RHS'], filledSquare: ['SHS'], filledCircle: ['CHS'], filledBox: ['RHS', 'SHS'],
 };
 
