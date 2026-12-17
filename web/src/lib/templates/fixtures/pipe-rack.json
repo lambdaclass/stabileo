@@ -29,7 +29,6 @@
     {
       "id": 4,
       "name": "HEB 200",
-      "profileFamily": "HEB",
       "a": 0.00781,
       "iy": 5.6960000000000004e-05,
       "iz": 2.003e-05,
@@ -38,13 +37,11 @@
       "h": 0.2,
       "shape": "H",
       "tw": 0.009000000000000001,
-      "tf": 0.015,
-      "rotation": 0
+      "tf": 0.015
     },
     {
       "id": 5,
       "name": "HEB 220",
-      "profileFamily": "HEB",
       "a": 0.0091,
       "iy": 8.091e-05,
       "iz": 2.843e-05,
@@ -53,8 +50,7 @@
       "h": 0.22,
       "shape": "H",
       "tw": 0.0095,
-      "tf": 0.016,
-      "rotation": 0
+      "tf": 0.016
     }
   ],
   "nodes": [
@@ -3110,8 +3106,5 @@
       "name": "Earthquake"
     }
   ],
-  "combinations": [],
-  "analysis": {
-    "perCombination": "pdelta"
-  }
+  "combinations": []
 }

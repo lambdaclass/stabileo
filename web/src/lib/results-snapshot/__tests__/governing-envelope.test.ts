@@ -26,19 +26,9 @@ function governingBelowEnvelope(values: Values): string[] {
 
 const files = readdirSync(SNAPSHOT_DIR).filter((f) => f.endsWith('.json'));
 
-/** Cases solved with P-Delta per combination, whose diagrams stop short of the second-order end moment. */
-const SECOND_ORDER = new Set(['design-steel-pipe-rack.json']);
-
 describe('the governing value of each member is its envelope peak', () => {
-  for (const f of files.filter((name) => !SECOND_ORDER.has(name))) {
+  for (const f of files) {
     it(f, () => {
-      const { values } = JSON.parse(readFileSync(new URL(f, SNAPSHOT_DIR), 'utf8')) as { values: Values };
-      expect(governingBelowEnvelope(values)).toEqual([]);
-    });
-  }
-
-  for (const f of SECOND_ORDER) {
-    it.fails(`known wrong result: #2944 ${f}: a P-Delta member's envelope stops short of its end moment`, () => {
       const { values } = JSON.parse(readFileSync(new URL(f, SNAPSHOT_DIR), 'utf8')) as { values: Values };
       expect(governingBelowEnvelope(values)).toEqual([]);
     });

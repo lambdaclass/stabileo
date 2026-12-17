@@ -138,12 +138,19 @@ export const PRO_EXAMPLE_FIXES: Readonly<Record<string, Fix>> = {
     stadiumWind();
   },
 
-  /* Columns welded all round, beams by their flanges, braces bolted to gussets: the joints its D.3 net areas read. */
-  'pipe-rack': () => typicalJoints({
-    column: { kind: 'welded', connected: 'all', weld: 'longitudinalAndTransverse' },
-    beam: { kind: 'welded', connected: 'auto', weld: 'longitudinal', lengthMm: 120 },
-    brace: { kind: 'bolted', connected: 'auto', diameterMm: 16, holeKind: 'standard', boltsPerLine: 2, lines: 1, pitchMm: 50 },
-  }),
+  /*
+   * Columns welded all round, beams by their flanges, braces bolted to gussets: the joints its D.3
+   * net areas read. Its frame's compression is 16 % of a critical load the members cannot bound, so
+   * the moments the steel sheet reads are P-Delta's, combination by combination.
+   */
+  'pipe-rack': () => {
+    modelStore.setAnalysis({ perCombination: 'pdelta' });
+    typicalJoints({
+      column: { kind: 'welded', connected: 'all', weld: 'longitudinalAndTransverse' },
+      beam: { kind: 'welded', connected: 'auto', weld: 'longitudinal', lengthMm: 120 },
+      brace: { kind: 'bolted', connected: 'auto', diameterMm: 16, holeKind: 'standard', boltsPerLine: 2, lines: 1, pitchMm: 50 },
+    });
+  },
 
   /* Tubular structures: every member welded all round its end (CIRSOC 302, 2.1(1)(a)). */
   'offshore-platform': () => typicalJoints({ column: WELDED_ALL, beam: WELDED_ALL, brace: WELDED_ALL }),
