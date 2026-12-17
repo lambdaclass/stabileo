@@ -1,9 +1,9 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as native from '../../wasm/dedaliano_engine.js';
 import { initSolver } from '../wasm-solver';
 import { finishSolve3D } from '../solve-finish';
 import { caseSessions, type CaseEngine } from '../case-sessions';
-import { destroyPool, setWorkerFactoryForTests, solveParallel, worthMoreWorkers, type WorkerLike } from '../solver-pool';
+import { destroyPool, setWorkerFactoryForTests, solveParallel, additionalCaseWorkers, type WorkerLike } from '../solver-pool';
 
 const push = (nodeId: number, fx: number, fy: number, fz: number) => ({ type: 'nodal', data: { nodeId, fx, fy, fz, mx: 0, my: 0, mz: 0 } });
 const LOADS = [
@@ -82,6 +82,24 @@ describe('the cases of one structure in a worker', () => {
     expect(asked).toBe(1);
   });
 
+  it('releases a replaced key and forgets a session even if its destructor throws', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    let freed = 0;
+    const cases = caseSessions(() => ({ LoadSession3D: class {
+      solve() { throw new Error('broken solve'); }
+      free() { freed++; throw new Error('broken destructor'); }
+    } }));
+    try {
+      for (let i = 0; i < 2; i++) {
+        cases.open(1, columns(true));
+        expect(() => cases.solve(1, LOADS[0]!)).toThrow('broken solve');
+      }
+      cases.close(1);
+      expect(freed).toBe(2);
+      expect(() => cases.solve(1, LOADS[0]!)).toThrow('Case session is not open');
+    } finally { warn.mockRestore(); }
+  });
+
   it('a load that is not a number is refused as the single solve refuses it', () => {
     const cases = caseSessions(() => counting);
     cases.open(1, columns(true));
@@ -90,12 +108,13 @@ describe('the cases of one structure in a worker', () => {
 });
 
 describe('more workers for the cases left', () => {
-  it('only when the cases left take longer than building the structure again', () => {
-    expect(worthMoreWorkers(4000, 300, 5)).toBe(false);
-    expect(worthMoreWorkers(4000, 300, 13)).toBe(true);
-    expect(worthMoreWorkers(400, 200, 28)).toBe(true);
-    expect(worthMoreWorkers(400, 200, 1)).toBe(false);
-    expect(worthMoreWorkers(400, 200, 0)).toBe(false);
+  it('limits extra sessions to the cases the original worker cannot finish before a new result', () => {
+    expect(additionalCaseWorkers(4000, 300, 13)).toBe(0);
+    expect(additionalCaseWorkers(4000, 300, 14)).toBe(1);
+    expect(additionalCaseWorkers(400, 200, 2)).toBe(0);
+    expect(additionalCaseWorkers(400, 200, 28)).toBe(26);
+    expect(additionalCaseWorkers(100, 200, 3)).toBe(2);
+    expect(additionalCaseWorkers(400, 0, 4)).toBe(0);
   });
 });
 
@@ -168,6 +187,14 @@ describe('the pool on the cases of one tied structure', () => {
     const opened = log.filter((entry) => entry.type === 'session3d-open').map((entry) => entry.worker);
     expect(log.filter((entry) => entry.type === 'session3d-close').map((entry) => entry.worker).sort()).toEqual([...opened].sort());
     expect(sessionsFreed).toBe(sessionsBuilt);
+  });
+
+  it('names an uncloneable field when opening the common structure', async () => {
+    const { cases } = dispatch(true);
+    const invalid = () => 1;
+    for (const c of cases) Object.assign(c.input, { invalid });
+    await expect(solveParallel(cases, 8192)).rejects.toThrow(/structured-cloneable at .*invalid/);
+    expect(sessionsBuilt).toBe(0);
   });
 
   it('a failed case rejects the dispatch and closes what it opened', async () => {

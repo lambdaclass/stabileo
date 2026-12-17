@@ -18,14 +18,19 @@ export function sharesStructure(input: { constraints?: unknown }): boolean {
  */
 export function caseSessions(engine: () => CaseEngine) {
   const open = new Map<number, { base: Record<string, any>; session?: NativeSession | null }>();
+  let warned = false;
+  function close(key: number): void {
+    const entry = open.get(key);
+    open.delete(key);
+    try { entry?.session?.free(); }
+    catch { console.warn('Could not free a closed 3D load session'); }
+  }
   return {
     open(key: number, base: Record<string, any>): void {
+      if (open.has(key)) close(key);
       open.set(key, { base });
     },
-    close(key: number): void {
-      open.get(key)?.session?.free();
-      open.delete(key);
-    },
+    close,
     solve(key: number, loads: any[]): any {
       const entry = open.get(key);
       if (!entry) throw new Error('Case session is not open');
@@ -33,8 +38,15 @@ export function caseSessions(engine: () => CaseEngine) {
       const input: any = { ...entry.base, loads };
       if (entry.session === undefined) {
         entry.session = null;
-        if (LoadSession3D && sharesStructure(entry.base)) {
-          try { entry.session = new LoadSession3D(finiteObjectWire({ ...entry.base, loads: [] })); } catch { /* solved case by case */ }
+        if (sharesStructure(entry.base)) {
+          if (LoadSession3D) {
+            const structure = finiteObjectWire({ ...entry.base, loads: [] });
+            try { entry.session = new LoadSession3D(structure); } catch { /* use the single solver below */ }
+          }
+          if (!entry.session && !warned) {
+            warned = true;
+            console.warn('3D load session unavailable, solving cases individually');
+          }
         }
       }
       if (entry.session) return finishSolve3D(entry.session.solve(finiteObjectWire(loads, 'loads')), input);

@@ -75,6 +75,27 @@ describe('solver-worker message round-trip', () => {
     expect(tip.uz).toBeLessThan(0); // downward load → negative uz
   });
 
+  it('uses the WASM session from the imported worker module and releases it', async () => {
+    const { LoadSession3D } = await import('../../wasm/dedaliano_engine.js');
+    const solve = vi.spyOn(LoadSession3D.prototype, 'solve');
+    const free = vi.spyOn(LoadSession3D.prototype, 'free');
+    const input = cantileverWire();
+    input.nodes[3] = { id: 3, x: 5, y: 1, z: 0 };
+    input.elements[2] = { ...input.elements[1], id: 2, nodeJ: 3 };
+    input.constraints = [{ type: 'rigidLink', masterNode: 2, slaveNode: 3 }];
+    try {
+      await dispatch({ type: 'solve3d', id: 501, input });
+      await dispatch({ type: 'session3d-open', key: 43, input: { ...input, loads: [] } });
+      await dispatch({ type: 'solve3d-case', id: 502, key: 43, input: input.loads });
+      await dispatch({ type: 'session3d-close', key: 43 });
+      expect(solve).toHaveBeenCalledTimes(1);
+      expect(free).toHaveBeenCalledTimes(1);
+      const reference = posted.find(m => m.id === 501)?.result;
+      expect(reference?.displacements).toHaveLength(3);
+      expect(posted.find(m => m.id === 502)?.result).toEqual(reference);
+    } finally { solve.mockRestore(); free.mockRestore(); }
+  });
+
   it('rejects non-finite input on the worker side (assertFiniteWire)', async () => {
     const bad = cantileverWire();
     bad.nodes['2'] = { id: 2, x: NaN, y: 0, z: 0 };

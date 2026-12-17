@@ -291,22 +291,25 @@ async function ensurePool(): Promise<void> {
  */
 type JobType = 'solve' | 'solve3d' | 'solve3d-case' | 'pdelta3d' | 'harmonic3d' | 'certify2d' | 'certify3d' | 'certify' | 'nonlinear-step' | 'nonlinear-free' | BridgeJob;
 
+function postInput(pw: PoolWorker, message: { type: string; input: unknown; [field: string]: unknown }): void {
+  try {
+    pw.worker.postMessage(message);
+  } catch (err: any) {
+    if (err?.name !== 'DataCloneError') throw err;
+    const path = findUncloneablePath(message.input) ?? 'input';
+    throw new Error(`Solver payload is not structured-cloneable at ${path} — ${err.message}`);
+  }
+}
+
 function runJob(type: JobType, input: any, target?: PoolWorker, extra: Record<string, unknown> = {}): Promise<any> {
   const pw = target ?? defaultWorker();
   const msgId = nextId++;
   return new Promise((resolve, reject) => {
     pw.pending.set(msgId, { resolve, reject });
     try {
-      pw.worker.postMessage({ type, id: msgId, input, ...extra });
+      postInput(pw, { type, id: msgId, input, ...extra });
     } catch (err: any) {
       pw.pending.delete(msgId);
-      if (err?.name === 'DataCloneError') {
-        const path = findUncloneablePath(input) ?? 'input';
-        reject(new Error(
-          `Solver payload is not structured-cloneable at ${path} — ${err.message}`,
-        ));
-        return;
-      }
       reject(err);
     }
   });
@@ -388,6 +391,7 @@ export function onCaseSolved(listener: ((done: number, total: number) => void) |
   if (__PUBLIC_FEATURES__.proPlatesUnified) caseSolved = listener;
 }
 
+// Sessions require a supplied node count and shared references for all non-load fields.
 export async function solveParallel(
   cases: Array<{ id: number; input: any }>,
   nodeCount = 0,
@@ -430,15 +434,18 @@ function oneConstrainedStructure(cases: Array<{ id: number; input: any }>): Reco
   return same ? { ...first, loads: [] } : null;
 }
 
-/** Whether the cases left take longer on the worker that has the structure than another worker takes to build its own. */
-export function worthMoreWorkers(firstCaseMs: number, laterCaseMs: number, casesLeft: number): boolean {
-  return casesLeft > 1 && casesLeft * laterCaseMs > firstCaseMs - laterCaseMs;
+/** The original worker keeps solving while each new one builds and solves its first case.
+ * Only copy the structure for cases still outstanding at that time. */
+export function additionalCaseWorkers(firstCaseMs: number, laterCaseMs: number, casesLeft: number): number {
+  if (!(laterCaseMs > 0) || !Number.isFinite(laterCaseMs) || !(firstCaseMs >= 0)) return 0;
+  const covered = Math.max(1, Math.floor(firstCaseMs / laterCaseMs));
+  return Math.max(0, casesLeft - covered);
 }
 
 /**
  * The cases of one constrained structure. A worker builds the structure with its first case and
  * solves the rest on it, so the first two cases go to one worker, one after the other; the others
- * are given the structure only when `worthMoreWorkers` says the cases left pay for it.
+ * are given the structure only when their first result can still save time.
  */
 async function solveOnSessions(
   structure: Record<string, unknown>,
@@ -452,11 +459,12 @@ async function solveOnSessions(
     // Another worker may have drained or cancelled the queue during warm-up.
     if (!queue.length) return;
     if (!pool.includes(pw)) throw new Error('Worker retired before its cases');
-    pw.worker.postMessage({ type: 'session3d-open', key, input: structure });
+    postInput(pw, { type: 'session3d-open', key, input: structure });
     opened.push(pw);
   };
   const next = async (pw: PoolWorker) => {
-    const job = queue.shift()!;
+    const job = queue.shift();
+    if (!job) return undefined;
     const started = performance.now();
     settle(job.id, await runJob('solve3d-case', job.input.loads, pw, { key }));
     return performance.now() - started;
@@ -466,10 +474,11 @@ async function solveOnSessions(
     const first = pool.find((pw) => pw.warmed && pw.pending.size === 0) ?? pool[0]!;
     await open(first);
     const firstCaseMs = await next(first);
+    if (firstCaseMs === undefined) return;
     const laterCaseMs = await next(first);
-    const others = worthMoreWorkers(firstCaseMs, laterCaseMs, queue.length)
-      ? pool.filter((pw) => pw !== first).slice(0, queue.length - 1)
-      : [];
+    if (laterCaseMs === undefined) return;
+    const count = additionalCaseWorkers(firstCaseMs, laterCaseMs, queue.length);
+    const others = pool.filter((pw) => pw !== first).slice(0, count);
     await Promise.all([drain(first), ...others.map(async (pw) => { await open(pw); await drain(pw); })]);
   } catch (error) {
     queue.length = 0;
