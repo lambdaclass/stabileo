@@ -10,6 +10,7 @@
     "dev": "vite",
     "dev:admin": "VITE_APP_TYPE=admin vite",
     "build": "npm run build:only && npm run build:finish",
+    "build:preview": "npm run build:only && npm run prerender",
     "build:finish": "npm run prerender && node scripts/precompress.mjs dist",
     "build:admin": "VITE_APP_TYPE=admin vite build",
     "preview": "vite preview",

@@ -98,6 +98,13 @@ database `stabileo` and `DEPLOY_ENV=prod`.
 | `META_CAPI_ACCESS_TOKEN` | secret | optional; the Conversions API token (Events Manager → the pixel → Settings) |
 | `META_CAPI_TEST_EVENT_CODE` | variable | optional, staging only; Conversions API events show under Test events and do not count toward campaigns |
 | `GTM_CONTAINER_ID` | variable | optional; `GTM-XXXXXXX`. Unset, the browser loads no Google Tag Manager |
+| `TIKTOK_PIXEL_ID` | variable | optional; the TikTok pixel's code (TikTok Events Manager → the pixel). Unset, the browser loads no TikTok tracker and the Events API sends nothing. In the pixel's settings in Events Manager, switch off what it collects by itself (button clicks, page metadata, automatic advanced matching): Stabileo sends the events itself |
+| `TIKTOK_EVENTS_ACCESS_TOKEN` | secret | optional; the Events API token (TikTok Events Manager → the pixel → Settings → Events API → Generate Access Token) |
+| `TIKTOK_TEST_EVENT_CODE` | variable | optional, staging only; Events API events show under Test events and do not count toward campaigns |
+| `X_PIXEL_ID` | variable | optional; the X pixel's id, like `oka17` (X Events Manager). Unset, the browser loads no X tracker and the Conversions API sends nothing |
+| `X_CONVERSIONS_ACCESS_TOKEN` | secret | optional; the Conversion API token (X Events Manager → Install pixel → Manual → Conversion API → Generate access token) |
+| `X_SIGN_UP_EVENT_ID` | variable | optional; the id of the event created in X Events Manager for a new account, `ol288` or `tw-oka17-ol288`. Unset, X is told of no sign-up |
+| `X_FIRST_SAVE_EVENT_ID` | variable | optional; the same for the first saved project |
 | `PORT`, `BIND_ADDRESS`, `POOL_SIZE`, `DATABASE_SSL`, `CORS_ALLOWED_ORIGINS`, `ADMIN_DOMAINS`, `*_TTL` | variable | optional; `backend/config/runtime.exs` is the reference |
 
 Without the Google pair the admin site shows no sign-in button; add them and redeploy.

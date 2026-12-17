@@ -1,5 +1,4 @@
 <script lang="ts">
-  import Hint from '../Hint.svelte';
   /**
    * DXF: what goes in the drawing, from which results, and how it is drawn (`lib/dxf/writer.ts`).
    * Each content goes on its own layer, so what is turned on here can still be hidden in CAD.
@@ -117,7 +116,7 @@
 
 <ExportDialog bind:open width={560} title={`${t('proExport.drawingsTitle')} — DXF`} testid="pro-dxf-export-dialog">
   <DrawingFormatRow current="dxf" onpick={(f) => { if (f !== 'dxf') onformat?.(f); }} />
-  <ExportSection title={t('viewExport.sectionContent')} summary={contentSummary} open testid="pro-dxf-export-content">
+  <ExportSection title={t('viewExport.sectionContent')} summary={contentSummary} hint={resultsChosen ? undefined : t('proExport.dxfLayersNote')} open testid="pro-dxf-export-content">
     <DrawingPresets {presets} {chosen} onpick={preset} testid="pro-dxf" />
     <div class="dx-cols">
       <CheckGroup title={t('proExport.groupModel')} items={groupItems(true)} on={(id) => contents[id as keyof DxfContents]}
@@ -129,8 +128,6 @@
       <DrawingLayout together={layers} labels={[t('proExport.dxfLayoutLayers'), t('proExport.dxfLayoutSeparate')]}
         notes={[t('proExport.dxfLayoutLayersNote'), t('proExport.dxfLayoutSeparateNote')]}
         onpick={(v) => { layers = v; save(); }} testid="pro-dxf-layout" />
-    {:else}
-      <Hint class="xs-note" text={t('proExport.dxfLayersNote')} />
     {/if}
   </ExportSection>
 
@@ -145,7 +142,7 @@
     </ExportSection>
   {/if}
 
-  <ExportSection title={t('viewExport.sectionDrawing')} summary={drawingSummary}>
+  <ExportSection title={t('viewExport.sectionDrawing')} summary={drawingSummary} hint={axesNote ? `${projectionNote} ${axesNote}` : projectionNote}>
     <label class="xs-field">
       <span>{t('proExport.dxfProjection')}</span>
       <select value={projection} onchange={(e) => { projection = e.currentTarget.value as DxfProjection; save(); }} data-testid="pro-dxf-projection">
@@ -170,7 +167,6 @@
         </select>
       </label>
     {/if}
-    <Hint class="xs-note" text={axesNote ? `${projectionNote} ${axesNote}` : projectionNote} />
   </ExportSection>
 
   {#snippet actions()}

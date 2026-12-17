@@ -1,11 +1,11 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   /**
    * The post-tensioning of a slab or box deck: how many tendons and of what, the friction and the
    * wedge set, the long-term loss, and the profile along the bridge, drawn over the deck's
    * elevation with the force it keeps at stressing, at transfer and in the end.
    */
   import { t, tp } from '../../../lib/i18n';
-  import Hint from '../Hint.svelte';
   import BridgeNum from './BridgeNum.svelte';
   import BridgeDimsToggle from './BridgeDimsToggle.svelte';
   import BridgeChart, { type Series } from './BridgeChart.svelte';
@@ -52,8 +52,7 @@
 </script>
 
 <section class="pk-card" data-testid="bridge-tendons">
-  <h5 class="pk-heading">{t('bridge.tendons.title')}</h5>
-  <Hint text={t('bridge.tendons.hint')} />
+  <h5 class="pk-heading">{t('bridge.tendons.title')}<InfoTip text={t('bridge.tendons.hint')} /></h5>
   <div class="bt-grid">
     <BridgeNum label={t('bridge.tendons.count')} value={tn.count} step="1" onchange={(v) => td((x) => (x.count = Math.max(0, Math.round(v))))} testid="bridge-tendon-count" />
     <BridgeNum label={t('bridge.tendons.strands')} value={tn.strands} step="1" onchange={(v) => td((x) => (x.strands = Math.max(1, Math.round(v))))} />

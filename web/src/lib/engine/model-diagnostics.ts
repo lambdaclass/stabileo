@@ -109,6 +109,52 @@ export function memberLoadPerpComponent(
   return Math.abs(perpOf(num(d.p)));
 }
 
+/**
+ * Every pair `[i, j]`, `i < j`, of points closer than `within`, in the order two nested loops over
+ * the indices find them. Cells are two `within` wide, so a rounded quotient cannot put such a pair
+ * further than one cell apart.
+ */
+export function pairsCloserThan(points: ReadonlyArray<{ x: number; y: number; z?: number }>, within: number): Array<[number, number]> {
+  const n = points.length;
+  const x = new Float64Array(n), y = new Float64Array(n), z = new Float64Array(n);
+  for (let i = 0; i < n; i++) { const p = points[i]; x[i] = p.x; y[i] = p.y; z[i] = p.z ?? 0; }
+  const limit = within * within;
+  const closer = (i: number, j: number) => { const dx = x[i] - x[j], dy = y[i] - y[j], dz = z[i] - z[j]; return dx * dx + dy * dy + dz * dz < limit; };
+  const pairs: Array<[number, number]> = [];
+  const cell = 2 * within;
+  let gridded = cell > 0 && Number.isFinite(cell);
+  const numbered = (v: number) => { const c = Math.floor(v / cell); return Number.isSafeInteger(c - 1) && Number.isSafeInteger(c + 1); };
+  for (let i = 0; gridded && i < n; i++) gridded = numbered(x[i]) && numbered(y[i]) && numbered(z[i]);
+  if (!gridded) {
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (closer(i, j)) pairs.push([i, j]);
+    return pairs;
+  }
+  const cells = new Map<string, number[]>();
+  const at = new Array<[number, number, number]>(n);
+  for (let i = 0; i < n; i++) {
+    const c: [number, number, number] = [Math.floor(x[i] / cell), Math.floor(y[i] / cell), Math.floor(z[i] / cell)];
+    at[i] = c;
+    const key = `${c[0]},${c[1]},${c[2]}`;
+    const held = cells.get(key);
+    if (held) held.push(i); else cells.set(key, [i]);
+  }
+  for (let i = 0; i < n; i++) {
+    const [cx, cy, cz] = at[i];
+    const found: number[] = [];
+    let ordered = true;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) {
+      const held = cells.get(`${cx + a},${cy + b},${cz + c}`);
+      if (held) for (const j of held) if (j > i && closer(i, j)) {
+        if (found.length && j < found[found.length - 1]) ordered = false;
+        found.push(j);
+      }
+    }
+    if (!ordered) found.sort((p, q) => p - q);
+    for (const j of found) pairs.push([i, j]);
+  }
+  return pairs;
+}
+
 /** Run all pre-solve model checks */
 export function checkModel(m: ModelData): SolverDiagnostic[] {
   const out: SolverDiagnostic[] = [];
@@ -176,17 +222,12 @@ export function checkModel(m: ModelData): SolverDiagnostic[] {
     if (a && b) longest = Math.max(longest, Math.hypot(b.x - a.x, b.y - a.y, (b.z ?? 0) - (a.z ?? 0)));
   }
   const coincident = Math.max(weldTolerance(), 1e-6 * Math.max(longest, 1e-3));
-  for (let i = 0; i < nodeArr.length; i++) {
-    for (let j = i + 1; j < nodeArr.length; j++) {
-      const a = nodeArr[i], b = nodeArr[j];
-      const dx = a.x - b.x, dy = a.y - b.y, dz = (a.z ?? 0) - (b.z ?? 0);
-      if (dx * dx + dy * dy + dz * dz < coincident * coincident) {
-        out.push(diag('warning', 'MODEL_COINCIDENT_NODES', 'diag.model.coincidentNodes', {
-          nodeIds: [a.id, b.id],
-          details: { x: a.x, y: a.y, z: a.z ?? 0 },
-        }));
-      }
-    }
+  for (const [i, j] of pairsCloserThan(nodeArr, coincident)) {
+    const a = nodeArr[i], b = nodeArr[j];
+    out.push(diag('warning', 'MODEL_COINCIDENT_NODES', 'diag.model.coincidentNodes', {
+      nodeIds: [a.id, b.id],
+      details: { x: a.x, y: a.y, z: a.z ?? 0 },
+    }));
   }
 
   // ─── Disconnected nodes ────────────────────────

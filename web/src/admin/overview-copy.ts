@@ -20,6 +20,12 @@ export interface OverviewAdminCopy {
   growthRangeAll: string;
   growthEmpty: string;
   growthTotalLabel: string;
+  growthShow: string;
+  growthModeActive: string;
+  growthModeSignups: string;
+  activeTitle: string;
+  activeEmpty: string;
+  activeReadout: string;
   queuePulseTitle: string;
   queuePulseOpen: string;
   queuePulseOnline: string;
@@ -60,8 +66,8 @@ const EN: OverviewAdminCopy = {
   searchHint: 'Search…',
   kpiUsers: 'Registered users',
   kpiUsersSub: '+{n} in last 30 days',
-  kpiActive: 'Active engineers (7d)',
-  kpiActiveSub: '{m} active in 30d · {pct} of users',
+  kpiActive: 'Active users',
+  kpiActiveSub: '{pct} of users · {change} vs 30 days ago',
   kpiReach: 'Global reach',
   kpiReachSub: '{countries} countries · {located} geolocated',
   kpiFeedback: 'Unread feedback',
@@ -75,6 +81,12 @@ const EN: OverviewAdminCopy = {
   growthRangeAll: 'All',
   growthEmpty: 'Waiting for signup history…',
   growthTotalLabel: '{total} users on {date} (+{delta})',
+  growthShow: 'What the chart shows',
+  growthModeActive: 'Active',
+  growthModeSignups: 'Sign-ups',
+  activeTitle: 'Active users per day',
+  activeEmpty: 'No days of use recorded yet.',
+  activeReadout: '{total} active on {date} ({delta} vs the day before)',
   queuePulseTitle: 'Autoresearch queue & 14d spend',
   queuePulseOpen: 'Open queue →',
   queuePulseOnline: '{n} worker(s) online',
@@ -115,8 +127,8 @@ const ES: OverviewAdminCopy = {
   searchHint: 'Buscar…',
   kpiUsers: 'Usuarios registrados',
   kpiUsersSub: '+{n} en los últimos 30 días',
-  kpiActive: 'Ingenieros activos (7d)',
-  kpiActiveSub: '{m} activos en 30d · {pct} del total',
+  kpiActive: 'Usuarios activos',
+  kpiActiveSub: '{pct} del total · {change} vs. hace 30 días',
   kpiReach: 'Alcance global',
   kpiReachSub: '{countries} países · {located} geolocalizados',
   kpiFeedback: 'Feedback sin leer',
@@ -130,6 +142,12 @@ const ES: OverviewAdminCopy = {
   growthRangeAll: 'Todo',
   growthEmpty: 'Esperando historial de registros…',
   growthTotalLabel: '{total} usuarios el {date} (+{delta})',
+  growthShow: 'Qué muestra el gráfico',
+  growthModeActive: 'Activos',
+  growthModeSignups: 'Registros',
+  activeTitle: 'Usuarios activos por día',
+  activeEmpty: 'Todavía no hay días de uso registrados.',
+  activeReadout: '{total} activos el {date} ({delta} vs. el día anterior)',
   queuePulseTitle: 'Cola de Autoresearch y gasto (14d)',
   queuePulseOpen: 'Abrir cola →',
   queuePulseOnline: '{n} worker(s) en línea',
@@ -170,8 +188,8 @@ const PT: OverviewAdminCopy = {
   searchHint: 'Buscar…',
   kpiUsers: 'Usuários registrados',
   kpiUsersSub: '+{n} nos últimos 30 dias',
-  kpiActive: 'Engenheiros ativos (7d)',
-  kpiActiveSub: '{m} ativos em 30d · {pct} do total',
+  kpiActive: 'Usuários ativos',
+  kpiActiveSub: '{pct} do total · {change} vs. há 30 dias',
   kpiReach: 'Alcance global',
   kpiReachSub: '{countries} países · {located} geolocalizados',
   kpiFeedback: 'Feedback não lido',
@@ -185,6 +203,12 @@ const PT: OverviewAdminCopy = {
   growthRangeAll: 'Tudo',
   growthEmpty: 'Aguardando histórico de cadastros…',
   growthTotalLabel: '{total} usuários em {date} (+{delta})',
+  growthShow: 'O que o gráfico mostra',
+  growthModeActive: 'Ativos',
+  growthModeSignups: 'Cadastros',
+  activeTitle: 'Usuários ativos por dia',
+  activeEmpty: 'Ainda não há dias de uso registrados.',
+  activeReadout: '{total} ativos em {date} ({delta} vs. o dia anterior)',
   queuePulseTitle: 'Fila do Autoresearch e gasto (14d)',
   queuePulseOpen: 'Abrir fila →',
   queuePulseOnline: '{n} worker(s) online',

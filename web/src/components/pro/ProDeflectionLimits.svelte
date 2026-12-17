@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Hint from './Hint.svelte';
+  import InfoTip from '../InfoTip.svelte';
   /**
    * The project's deflection limits: rules by kind, group or chosen members, each with L/n and the
    * direction it reads (`engine/deflection-limits.ts`). Without a rule a beam is checked at L/360
@@ -31,7 +31,7 @@
 </script>
 
 <details class="dl pk-card" data-testid="defl-limits">
-  <summary>{t('defl.limits.title')}: <strong>{rules.length ? tp('defl.limits.nRules', { n: rules.length }) : t('defl.limits.default')}</strong></summary>
+  <summary>{t('defl.limits.title')}<InfoTip text={t('defl.limits.hint')} />: <strong>{rules.length ? tp('defl.limits.nRules', { n: rules.length }) : t('defl.limits.default')}</strong></summary>
   {#each rules as r (r.id)}
     <div class="dl-row" data-testid="defl-rule">
       <select value={r.scope.kind} onchange={(e) => setScopeKind(r, e.currentTarget.value as DeflectionScope['kind'])} aria-label={t('defl.limits.scope')}>
@@ -62,7 +62,6 @@
   {/each}
   <datalist id="defl-presets">{#each PRESETS as n (n)}<option value={n}></option>{/each}</datalist>
   <button class="pk-btn" onclick={add} data-testid="defl-rule-add">+ {t('defl.limits.add')}</button>
-  <Hint text={t('defl.limits.hint')} />
 </details>
 
 <style>

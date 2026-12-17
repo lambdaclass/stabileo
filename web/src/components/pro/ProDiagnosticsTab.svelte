@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../InfoTip.svelte';
   import { frameSelection } from '../../lib/pro/design-navigation';
   import { modelStore, resultsStore, uiStore } from '../../lib/store';
   import { t, i18n } from '../../lib/i18n';
@@ -182,7 +183,7 @@
     {#if __PUBLIC_FEATURES__.proPlatesUnified}
       <span class="diag-auto-label" data-testid="diag-review-count" data-count={toReview.model + toReview.results}>
         {tpn('diag.reviewSummary', toReview.model + toReview.results, { model: toReview.model, results: toReview.results })}
-        <small>{t('diag.reviewSummaryHint')}</small>
+        <InfoTip text={t('diag.reviewSummaryHint')} />
       </span>
     {:else}
       <span class="diag-auto-label">
@@ -381,7 +382,7 @@
   .post-export { display: inline-flex; gap: 4px; }
   .post-part { margin: 0.6rem 0 0.25rem; font-size: 0.68rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--st-text-3); }
   .post-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-  .post-line { display: flex; gap: 8px; width: 100%; text-align: left; border: 1px solid var(--st-hair); background: var(--st-surface-2); color: var(--st-text); border-radius: 4px; padding: 4px 6px; font-size: 0.72rem; cursor: pointer; }
+  .post-line { line-height: 1.45; display: flex; gap: 8px; width: 100%; text-align: left; border: 1px solid var(--st-hair); background: var(--st-surface-2); color: var(--st-text-2); border-radius: var(--st-radius); padding: 6px 8px; font-size: 0.72rem; cursor: pointer; }
   .post-line:disabled { cursor: default; }
   .post-line small { display: block; color: var(--st-text-3); font-size: 0.64rem; }
   .post-sev { flex: none; font-weight: 600; min-width: 4.5em; }
@@ -445,7 +446,7 @@
   }
 
   .diag-auto-label {
-    font-size: 0.68rem;
+    font-size: 0.72rem;
     color: var(--st-text-3);
   }
 

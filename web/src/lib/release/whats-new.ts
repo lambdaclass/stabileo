@@ -27,6 +27,9 @@ export function releaseNotesUrl(locale: string, version: string = RESULTS_CHANGE
 
 type Storage = Pick<globalThis.Storage, 'getItem' | 'setItem'>;
 
+/** What the public site writes: none of it says that a model was ever solved here. */
+const SITE_KEYS = /^stabileo-(lang|lang-manual|lang-variant|theme|install-id|install-id-at|oauth-result)$/;
+
 function storage(): Storage | null {
   try {
     return typeof localStorage === 'undefined' ? null : localStorage;
@@ -50,5 +53,19 @@ export function dismissWhatsNew(store: Storage | null = storage()): void {
     store?.setItem(WHATS_NEW_STORAGE_KEY, RESULTS_CHANGED_IN);
   } catch {
     /* private mode: nothing to remember it in */
+  }
+}
+
+/** Nothing of the editor is stored yet, so there is no earlier result that could have changed. */
+export function isFirstVisit(store: Pick<globalThis.Storage, 'length' | 'key'> | null = storage() as globalThis.Storage | null): boolean {
+  if (!store) return false;
+  try {
+    for (let i = 0; i < store.length; i++) {
+      const key = store.key(i)!;
+      if (/^(stabileo|dedaliano|liveCalc)/.test(key) && !SITE_KEYS.test(key)) return false;
+    }
+    return true;
+  } catch {
+    return false;
   }
 }

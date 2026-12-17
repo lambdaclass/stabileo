@@ -128,7 +128,7 @@
   <header class="ssw-head">
     <strong class="ssw-name">{t('steelSheet.title')}</strong>
     <SteelCodePicker compact />
-    <span class="ssw-dim">{combos ? tp('steelSheet.basis', { n: combos }) : t('steelSheet.basisSingle')}</span>
+    <span class="ssw-dim ssw-basis">{combos ? tp('steelSheet.basis', { n: combos }) : t('steelSheet.basisSingle')}</span>
     {#if missing.firstOrder}<span class="ssw-dim warn" data-testid="steel-missing-first-order">{tp('steelSheet.missing.firstOrderShort', { n: missing.firstOrder })}</span><Tip text={t('steelSheet.missing.firstOrderHint')} />{/if}
     {#if steelSheets.outOfDate}
       <span class="ssw-dim warn" data-testid="steel-sheet-stale">{t('steelSheet.staleShort')}</span>
@@ -228,8 +228,10 @@
 
 <style>
   .ssw { position: fixed; inset: 0; z-index: 1000; background: var(--st-surface); color: var(--st-text); display: flex; flex-direction: column; }
-  .ssw-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 8px 12px; border-bottom: 1px solid var(--st-hair); }
+  .ssw-head { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 8px 54px 8px 12px; border-bottom: 1px solid var(--st-hair); }
   .ssw-name { white-space: nowrap; }
+  /* The side panel says it too: the tools come first on a laptop. */
+  @media (max-width: 1560px) { .ssw-basis { display: none; } }
   .ssw-dim { font-size: 0.72rem; color: var(--st-text-3); white-space: nowrap; }
   .ssw-dim.warn { color: var(--st-amber-text); }
   .ssw-tabs { display: flex; gap: 2px; margin-left: auto; }
@@ -246,7 +248,7 @@
   .ssw-btn:disabled { opacity: 0.5; cursor: default; }
   .ssw-btn .kg { margin-left: 6px; font-variant-numeric: tabular-nums; opacity: 0.85; }
   .ssw-btn:focus-visible, .ssw-tabs button:focus-visible, .ssw-ctl select:focus-visible { outline: 2px solid var(--st-interactive); outline-offset: 1px; }
-  .ssw-close { min-width: 30px; }
+  .ssw-close { position: absolute; top: 8px; right: 12px; min-width: 30px; }
   .ssw-due { margin-left: 6px; padding: 0 6px; border-radius: 8px; background: color-mix(in srgb, var(--st-warn) 18%, transparent); color: var(--st-amber-text); font-size: 0.66rem; font-weight: 600; }
   .ssw-btn.on { border-color: var(--st-interactive); }
   .ssw-bulk { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 6px 10px; border-radius: 6px; background: var(--st-selected-bg); font-size: 0.74rem; position: sticky; top: 0; z-index: 2; }

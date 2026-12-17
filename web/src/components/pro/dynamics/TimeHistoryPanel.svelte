@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   import { userComponent, axisName } from '../../../lib/axes/display';
   import { modelAxisText } from '../../../lib/axes/typed-frame';
   import { knownIssueResultDisposition } from '../../../lib/engine/known-issues';
@@ -19,6 +20,8 @@
   import { resultsStore } from '../../../lib/store';
   import { recheckStore } from '../../../lib/store/recheck.svelte';
   import { solveTimeHistory3D } from '../../../lib/engine/wasm-solver';
+  import { onMemberNodes } from '../../../lib/engine/eigen-mesh';
+  import type { Subdivision } from '../../../lib/model/edit/analysis-subdivision';
   import { errorText } from '../../../lib/utils/error-text';
   import { localizeEngineText, te } from '../../../lib/i18n/engine-text';
   import { timeHistoryRefusal } from '../../../lib/engine/dynamics/time-history-refusal';
@@ -35,7 +38,7 @@
   let {
     buildDynamicInput, disabled = false, onError, spectrumSa = null,
   }: {
-    buildDynamicInput: () => { input: any; densities: Map<number, number> };
+    buildDynamicInput: () => { input: any; densities: Map<number, number>; sub: Subdivision };
     disabled?: boolean;
     onError: (message: string | null) => void;
     /** The project's INPRES-CIRSOC 103 elastic spectrum, g, or null when the project has none. */
@@ -123,9 +126,9 @@
       // The spec run is the one saved, first: saving it is a model edit (`setDynamics`), and a
       // result stamped before it would read as stale the moment it is shown.
       save(JSON.stringify(spec));
-      const { input, densities } = buildDynamicInput();
+      const { input, densities, sub } = buildDynamicInput();
       const fields = timeHistoryInput(spec, densities, spectrumSa);
-      const res = solveTimeHistory3D({ solver: input, ...fields }) as TimeHistoryResult3D;
+      const res = onMemberNodes(solveTimeHistory3D({ solver: input, ...fields }) as TimeHistoryResult3D, sub);
       timeHistoryView.set(res, modelStore.modelVersion);
       if (!knownIssueResultDisposition(res).refused) recheckStore.noteSolved('timeHistory');
       const main = (['x', 'y', 'z'] as const).find((d) => spec.ground[d].source !== 'none') ?? 'x';
@@ -173,23 +176,20 @@
   <div class="adv-form">
     <label class="adv-label">dt (s): <input type="number" class="adv-num" bind:value={spec.dt} min={0.001} max={1} step={0.001} /></label>
     <label class="adv-label">{t('pro.th.steps')}: <input type="number" class="adv-num adv-num-wide" bind:value={spec.nSteps} min={1} max={20000} data-testid="th-steps" /></label>
-    <label class="adv-label">&#x03BE;: <input type="number" class="adv-num" bind:value={spec.damping} min={0} max={1} step={0.01} /></label>
+    <label class="adv-label"><span>&#x03BE;:<InfoTip text={`${t('pro.th.dampingNote')} ${t('pro.th.savedWithProject')}`} /></span><input type="number" class="adv-num" bind:value={spec.damping} min={0} max={1} step={0.01} /></label>
     <label class="adv-label">{t('pro.th.method')}: <select class="adv-sel" bind:value={spec.method}><option value="newmark">Newmark</option><option value="hht">HHT-&#x03B1;</option></select></label>
     {#if spec.method === 'hht'}
       <label class="adv-label">&#x03B1;: <input type="number" class="adv-num" bind:value={spec.alpha} min={HHT_ALPHA_RANGE.min} max={HHT_ALPHA_RANGE.max} step={0.01} data-testid="th-alpha" /></label>
     {/if}
     <button class="adv-link" onclick={fitStepsToRecords}>{t('pro.th.fitSteps')}</button>
   </div>
-  <div class="adv-hint">{t('pro.th.dampingNote')}</div>
-  <div class="adv-hint">{t('pro.th.savedWithProject')}</div>
 
   {#each ['x', 'y', 'z'] as const as d (d)}
     <GroundMotionRow dir={d} bind:g={spec.ground[d]} dt={spec.dt} nSteps={spec.nSteps} {spectrumSa} />
   {/each}
 
   <div class="adv-form">
-    <span class="adv-label">{t('pro.th.forces')}</span>
-    <button class="adv-link" onclick={addForce} data-testid="th-add-force">+</button>
+    <div class="adv-label"><span>{t('pro.th.forces')}</span><button class="pk-btn" onclick={addForce} aria-label={t('pro.th.forces')} data-testid="th-add-force">+</button></div>
   </div>
   {#each spec.forces as f, i (i)}
     <div class="adv-form" data-testid="th-force-{i}">
