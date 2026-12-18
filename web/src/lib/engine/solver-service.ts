@@ -70,7 +70,7 @@ import { planarLoadDirection } from './planar-load-direction';
 import { prestressToSolver } from './prestress';
 import { hasCaseDisplacements, imposedOf, imposedUnsupported, supportsWithImposed, casesWithDisplacements } from './case-displacements';
 import { constraintsTo2D, planeConstraintRefusal } from './constraint-2d-remap';
-import { initPool, isPoolReady, solveParallel, solve2DInWorker, solve3DInWorker, pdelta3DInWorker, PoolUnavailableError, nonlinearSessionInWorker, checkSolveCancelled, tellCaseSolved, poolWidth, type NonlinearSolveOptions } from './solver-pool';
+import { initPool, isPoolReady, solveParallel, solve2DInWorker, solve3DInWorker, pdelta3DInWorker, PoolUnavailableError, nonlinearSessionInWorker, checkSolveCancelled, caseReporter, poolWidth, type NonlinearSolveOptions } from './solver-pool';
 import { captureSolveSteps, solveSteps } from './solve-steps';
 import { i18n, t, tp } from '../i18n';
 // Counts app-side structural-solve dispatches so browser tests can assert that a
@@ -3168,14 +3168,15 @@ export function setNonlinearSideBySide(n: number): void { NONLINEAR_SIDE_BY_SIDE
  */
 async function solveCombinations3DNonlinearAsync(args: Parameters<typeof nonlinearCombinationSteps>, options: NonlinearSolveOptions): Promise<Bundle3D | string | null> {
   const report = solveSteps();
+  const tellCase = caseReporter();
   const width = Math.min(NONLINEAR_SIDE_BY_SIDE, poolWidth());
   if (width > 1) {
-    const side = await sideBySide(args, options, width, report);
+    const side = await sideBySide(args, options, width, report, tellCase);
     if (side !== undefined) return side;
   }
   // Validate and prepare before allocating a worker, just as the synchronous entry does. Each case
   // and each combination solved whole is its own nonlinear solve: told one by one, as they end.
-  const steps = nonlinearCombinationSteps(args[0], args[1], args[2], args[3], args[4], { cases: tellCaseSolved, combos: (done, total) => { void report('combine', done, total); } });
+  const steps = nonlinearCombinationSteps(args[0], args[1], args[2], args[3], args[4], { cases: tellCase, combos: (done, total) => { void report('combineEach', done, total); } });
   let next = steps.next();
   if (next.done) return next.value;
   let session;
@@ -3205,7 +3206,7 @@ const SOLVES_PER_LANE = 8;
  * walk assembles the results in the order the inputs were handed out. On a refusal or a cancel the
  * other lanes take no further solve, and every session is freed.
  */
-async function sideBySide(args: Parameters<typeof nonlinearCombinationSteps>, options: NonlinearSolveOptions, width: number, report: ReturnType<typeof solveSteps>): Promise<Bundle3D | string | null | undefined> {
+async function sideBySide(args: Parameters<typeof nonlinearCombinationSteps>, options: NonlinearSolveOptions, width: number, report: ReturnType<typeof solveSteps>, tellCase: (done: number, total: number) => void): Promise<Bundle3D | string | null | undefined> {
   const phases: Array<'cases' | 'combos'> = [];
   let tagged = 0;
   const tag = (phase: 'cases' | 'combos') => (done: number) => { if (done > 0) phases[tagged++] = phase; };
@@ -3230,7 +3231,7 @@ async function sideBySide(args: Parameters<typeof nonlinearCombinationSteps>, op
     const results: Array<Awaited<ReturnType<typeof solveNonlinear3DAsync>>> = new Array(inputs.length);
     let nextJob = 0, casesDone = 0, combosDone = 0, stop = false;
     const failures: Array<{ k: number; err: unknown }> = [];
-    tellCaseSolved(0, cases);
+    tellCase(0, cases);
     const lane = async (session: (typeof sessions)[number]) => {
       while (!stop) {
         const k = nextJob++;
@@ -3238,8 +3239,8 @@ async function sideBySide(args: Parameters<typeof nonlinearCombinationSteps>, op
         try { results[k] = await solveNonlinear3DAsync(args[0], inputs[k]!, session.solve); }
         catch (err) { stop = true; failures.push({ k, err }); return; }
         inputs[k] = undefined as never;
-        if (phases[k] === 'cases') tellCaseSolved(++casesDone, cases);
-        else void report('combine', ++combosDone, combos);
+        if (phases[k] === 'cases') tellCase(++casesDone, cases);
+        else void report('combineEach', ++combosDone, combos);
       }
     };
     // A cancel is told as a cancel; otherwise the refusal of the earliest input, as one by one. The other

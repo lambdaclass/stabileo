@@ -392,6 +392,12 @@ export function tellCaseSolved(done: number, total: number): void {
   caseSolved?.(done, total);
 }
 
+/** Bound to the listener of the moment: a solve a newer one superseded keeps telling its own, never the newer one's. */
+export function caseReporter(): (done: number, total: number) => void {
+  const told = caseSolved;
+  return (done, total) => told?.(done, total);
+}
+
 export async function solveParallel(
   cases: Array<{ id: number; input: any }>,
 ): Promise<Map<number, any>> {
