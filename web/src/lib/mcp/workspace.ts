@@ -71,8 +71,8 @@ export interface StoredModel {
   axes: 'rightHand' | 'leftHand';
   /** How the model differs from the project it came from (fidelity.ts), as of its last change or analysis. */
   differences?: Difference[];
-  /** The import accepted the simplifications listed in `differences`. */
-  acceptedSimplifications?: boolean;
+  /** The simplifications the import accepted, by feature: a simplification that appears later needs its own acceptance. */
+  acceptedSimplifications?: string[];
 }
 
 let historySeq = 0;

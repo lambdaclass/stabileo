@@ -104,6 +104,19 @@ describe('judge: agrees never contradicts the tolerance it reports', () => {
     expect(judge({ claimed: 1, value: 1, scale: 1, tolerancePct: 0, toleranceAbs: 0, bound: Number.NaN }).allowed.numerical_bound).toBe(0);
   });
 
+  it('a tolerance larger than the value is said: an agreement with the opposite sign is never silent', () => {
+    const j = judge({ claimed: -1, value: 1, scale: 1000, tolerancePct: 250, toleranceAbs: 0, bound: null });
+    expect(j.verdict).toBe('agrees');
+    expect(j.sign_differs).toBe(true);
+    expect(j.tolerance_admits_opposite_sign).toBe(true);
+    expect(j.note).toMatch(/OPPOSITE SIGN/);
+    const k = judge({ claimed: 1.2, value: 1, scale: 1000, tolerancePct: 0, toleranceAbs: 5, bound: null });
+    expect(k.verdict).toBe('agrees');
+    expect(k.tolerance_admits_opposite_sign).toBe(true);
+    expect(k.note).toMatch(/would also accept zero and the opposite sign/);
+    expect(judge({ claimed: 1.01, value: 1, scale: 1000, tolerancePct: 2, toleranceAbs: 0, bound: null }).tolerance_admits_opposite_sign).toBe(false);
+  });
+
   it('numbers that are not finite are not compared', () => {
     expect(judge({ claimed: Number.NaN, value: 1, scale: 1, tolerancePct: 2, toleranceAbs: 0, bound: null }).verdict).toBe('not_comparable');
     expect(judge({ claimed: 1, value: Number.POSITIVE_INFINITY, scale: 1, tolerancePct: 2, toleranceAbs: 0, bound: null }).reason).toBe('not_finite');

@@ -10,7 +10,7 @@ import { errorText } from '../utils/error-text';
 import { withUnits } from './units';
 import { exclusive, ToolRefusal, type Workspace } from './workspace';
 import { persistSession, stateDir, takeRecovery } from './persist';
-import { takeCallFiles } from './files';
+import { takeCallFiles, clearJournal, publications, type Publication } from './files';
 import { modelToolset } from './tools-model';
 import { analysisToolset } from './tools-analysis';
 import { interopToolset } from './tools-interop';
@@ -82,15 +82,22 @@ export function callTool(ws: Workspace, name: string, rawArgs: unknown, opts: To
   return opts.nested ? run() : exclusive(async () => {
     const before = stateDir() ? ws.capture() : null;
     takeCallFiles();
+    await clearJournal();
     const out = await run();
     const files = takeCallFiles();
+    const published = publications();
     try { await persistSession(ws, opts.requestId, files); } catch (e) {
       if (before) ws.restoreCapture(before);
-      const removed: string[] = [];
-      const { unlinkSync } = await import('node:fs');
-      for (const f of files.created) { try { unlinkSync(f); removed.push(f); } catch { /* gone */ } }
-      return { isError: true, content: [{ type: 'text', text: `${name} was not kept: the session could not be saved for a restart (${errorText(e, 'unknown error')}). The session's models are as they were before this call, with their undo history${removed.length ? `, and the files it created were removed (${removed.join(', ')})` : ''}${files.replaced.length ? `; files it replaced keep their new content (${files.replaced.join(', ')})` : ''}. Free disk space or check the permissions of the system's temporary folder, then call again.` }] };
+      const { removed, kept } = await removeOwnCreations(published);
+      await clearJournal();
+      const said = [
+        removed.length ? `the files it created were removed (${removed.join(', ')})` : '',
+        kept.length ? `these files it created were not removed because they changed since it wrote them (${kept.join(', ')})` : '',
+        files.replaced.length ? `files it replaced keep their new content (${files.replaced.join(', ')})` : '',
+      ].filter(Boolean).join('; ');
+      return { isError: true, content: [{ type: 'text', text: `${name} was not kept: the session could not be saved for a restart (${errorText(e, 'unknown error')}). The session's models are as they were before this call, with their undo history${said ? `; ${said}` : ''}. Free disk space or check the permissions of the system's temporary folder, then call again.` }] };
     }
+    await clearJournal();
     const recovery = takeRecovery();
     if (recovery && out.content[0]) {
       let data: Record<string, unknown> | null = null;
@@ -99,6 +106,19 @@ export function callTool(ws: Workspace, name: string, rawArgs: unknown, opts: To
     }
     return out;
   });
+}
+
+/** The files this call created, removed only while each still is the very file it wrote (same device and inode). */
+async function removeOwnCreations(published: Publication[]): Promise<{ removed: string[]; kept: string[] }> {
+  const { lstatSync, unlinkSync } = await import('node:fs');
+  const removed: string[] = [];
+  const kept: string[] = [];
+  for (const p of published.filter((x) => x.kind === 'created')) {
+    let st: import('node:fs').BigIntStats | undefined;
+    try { st = lstatSync(p.path, { bigint: true }); } catch { continue; }
+    if (st.isFile() && String(st.ino) === p.ino && String(st.dev) === p.dev) { try { unlinkSync(p.path); removed.push(p.path); } catch { kept.push(p.path); } } else kept.push(p.path);
+  }
+  return { removed, kept };
 }
 
 const MAX_ARGS = 8_000_000;

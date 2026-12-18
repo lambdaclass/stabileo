@@ -14,16 +14,26 @@ assistant ── stdio ──▶ supervisor.mjs (Node built-ins only; never comp
                        state folder (in the system's temporary folder, one per session, removed when the session ends)
 ```
 
-- **Queue.** The supervisor keeps the tool calls in its own queue and hands the worker one at a time; other messages (tools/list, resources) go through at once. A queued call that is cancelled is taken out of the queue: it never reaches the worker, gets no answer, and nothing restarts.
-- **State.** After every call that finished and before its answer goes out, the worker writes each changed model (snapshot, undo history, revision, self-weight, axes, accepted simplifications) to a new file, keeps the previous `session.json` as `session.prev.json`, and writes `session.json` naming every model's file, the request id of that call and the files it created or replaced. Renaming `session.json` into place is the only step that makes a call's changes kept; files neither list names are deleted after it. A worker killed at any instant leaves the state of the last finished call (`src/lib/mcp/persist.ts`). Results are not kept: a new worker solves again when asked.
-- **When the state cannot be saved** (a full disk, a folder without permission), the call is undone in memory as well: the session is put back as it was kept, files the call created are removed, and the answer says so ("… was not kept: the session could not be saved …"). What the assistant is told, what the worker holds and what is on disk always agree.
-- **Generations.** On a cancellation of the running call, a time limit, a memory limit or a crash, the supervisor kills the worker, waits until it has ended (up to 10 s), and only then starts the next one on the same state. Anything an earlier generation still writes is ignored. A worker takes calls, and its time limit starts, only once it has answered its initialize.
-- **Cancellation of the running call.** No answer, as the protocol asks. If the worker had kept the call before it was killed (`session.json` names it), the supervisor puts `session.prev.json` back and removes the files the call created; files it replaced keep their new content, and the supervisor's log says which.
-- **Time limit** (`STABILEO_MCP_CALL_TIMEOUT_S`, 600 s), **memory** (`STABILEO_MCP_WORKER_MAX_MB`, 4096, read every half second from `/proc`, `ps` or `tasklist`; the worker also runs with `--max-old-space-size`, `STABILEO_MCP_WORKER_HEAP_MB`) and **crash**: the interrupted call is answered "stopped: <why>. Nothing it computed is given, and nothing it changed was kept", or, when `session.json` names it, that it finished and was kept and only its answer was lost. More than `STABILEO_MCP_CRASHES_PER_MINUTE` (5) crashes in a minute make the next start wait 1, 2, 4… up to 30 s; calls wait.
-- **Recovery report.** A restarted worker answers its first call with `session_recovered`: the models it restored and what needs attention. Nothing is dropped silently: a model whose file is damaged is set aside as `damaged-<file>` and named; a `session.json` that is missing or damaged is rebuilt from the model files, naming any model found in more than one version; an unfinished write is removed and said.
-- **Temporary files.** Before making a temporary file in the user's folder, the worker writes it down in the state folder, and strikes it off when the file is gone. After a killed worker, the supervisor removes only the temporaries that worker wrote down, still there, inside the folder: never a file whose origin it cannot prove, nor one of another session.
-- **Ending.** When the assistant closes the connection, or the supervisor gets SIGINT, SIGTERM or SIGHUP, it kills the worker, waits for it, and removes the state folder. If the supervisor itself is killed, its worker ends with it, and the next supervisor removes state folders whose owner is gone.
-- `--doctor`, `--version` and the other flags go to `server.js` unchanged. `server.js` still runs alone, without the supervisor.
+- **Queue.** The supervisor keeps the tool calls in its own queue and hands the worker one at a time; other messages (tools/list, resources) go through at once. A queued call that is cancelled is taken out of the queue: it never reaches the worker and nothing restarts. A call that fails does not hold the queue. A call handed to a worker is never handed to another one.
+- **Confirmation.** After every call that finished and before its answer goes out, the worker writes each changed model (snapshot, undo history, revision, self-weight, axes, accepted simplifications) to a new file, keeps the previous `session.json` as `session.prev.json`, writes `session.json` naming every model's file, the request id of that call and the files it created or replaced, then a backup copy of it. Renaming `session.json` into place is the only step that confirms a call (`src/lib/mcp/persist.ts`). A worker stopped at any instant leaves the state of the last confirmed call. Results are not kept: a new worker solves again when asked.
+- **One worker per session.** The supervisor writes in the state folder the generation allowed to confirm, and each worker confirms only while it is that generation. When a worker is stopped, the supervisor first takes that right away from it, then waits until the process has ended (`STABILEO_MCP_EXIT_WAIT_MS`, 10 s), and only then starts the next one. If it does not end in that time, the session is blocked: no call runs, every call and request is answered "the session needs recovery", and the supervisor keeps waiting; when the process ends, the next generation starts and the session goes on. Two workers never work on one session.
+- **When the state cannot be saved** (a full disk, a folder without permission, a worker that no longer owns the session), the call is undone in memory and the answer says so: "… was not kept". Files the call created are removed only while each still is the very file it wrote (same device and inode); files it replaced keep their new content, and the answer names them.
+- **Effects of an interrupted call: told, never undone.** Each outcome is told by request id, in the answer of the interrupted call (time limit, memory, crash) or, for a cancelled call, which gets no answer as the protocol asks, in `supervisor_notices` of the next answer:
+
+  | Outcome | Meaning |
+  |---|---|
+  | `cancelled_without_effects` | Cancelled in the queue, or before it was confirmed, and it wrote no file |
+  | `cancelled_incomplete` | Cancelled before it was confirmed: its changes to the models were not kept, but files it had already written stay (listed) |
+  | `confirmed_before_cancellation` | It had finished and was confirmed when the cancellation arrived: its changes are kept (files listed) |
+  | stopped before it was confirmed | Time limit, memory or crash: models as before it; files it had already written listed, or "It wrote no file" |
+  | finished and confirmed, answer lost | The worker stopped after the confirmation and before the answer: changes kept, files listed |
+  | `recovery_needed` | The worker did not end: what the call did cannot be told yet; the session is blocked until it ends |
+
+  Files are listed as created or replaced (the previous content of a replaced file is not restored). A file counts as written by the call only when, at its path, the file has the identity the worker wrote down before publishing it; a file someone else put there meanwhile is never counted as the call's, nor touched.
+- **Recovery report.** A restarted worker answers its first call with `session_recovered`: the models restored as confirmed, the models saved for recovery, and what needs attention. A lost or damaged `session.json` is replaced by its backup copy. A model file no confirmation names (a change prepared and never confirmed, or a model deleted) is never put back, and is named. When neither copy can be read, nothing is put back as confirmed: each model found is saved as a `.ded` in a `recovered-<date>` folder of the user's folder, to open with `import_model`, and the answer says that one of them may be a deleted model or an unconfirmed change. A confirmed model whose file is damaged is set aside as `damaged-<file>`, and an older revision of it, if one is there, is saved the same way.
+- **Temporary files.** Before making a temporary file in the user's folder the worker writes it down in the state folder, then adds its identity once it exists. After a worker is stopped, the supervisor removes a temporary only while it is still that very file, inside the folder: never a file at the same path that something else put there, nor one of another session.
+- **Ending.** When the assistant closes the connection, or the supervisor gets SIGINT, SIGTERM or SIGHUP, it stops the worker, waits for it, and removes the state folder. If the supervisor itself is killed, its worker ends with it, and the next supervisor removes state folders whose owner is gone.
+- `--doctor`, `--version` and the other flags go to `server.js` unchanged. `server.js` still runs alone, without the supervisor (0.3.0-beta.3).
 
 ## Tests
 
@@ -41,11 +51,16 @@ assistant ── stdio ──▶ supervisor.mjs (Node built-ins only; never comp
 | Two sessions at once | Same folder; a cancellation in one leaves the other's call to finish; each keeps its own models; one file name taken once |
 | Nothing left behind | Supervisor killed: its worker ends; a dead supervisor's state folder removed by the next |
 | Repeated crashes | Growing pause logged; calls made meanwhile answered |
-| Damaged saved state | A damaged model file, a lost `session.json`, an unfinished write and a damaged `session.json`: every other model back, each problem named once in `session_recovered` |
+| Damaged saved state | A damaged model file, a lost `session.json`, an unfinished write and a damaged `session.json`: the confirmed models back from the backup copy, each problem named once in `session_recovered` |
+| A worker that ends late | The session is blocked until it has ended (calls and requests are told it needs recovery); only then the next generation starts |
+| A worker that never ends | Every call is told the session needs recovery; no second worker starts; the session's end stops it |
+| Effects told, never undone | A cancelled call confirmed before the cancellation (notice, its file kept); a stopped call that had written a file (named in its answer); a file replaced by someone else meanwhile (not counted, not touched); a queued call cancelled (notice) |
+| Temporaries by identity | A temporary still the worker's is removed; one replaced at the same path by another program is left, and the log says so |
+| Calls waiting behind a stopped one | After a time limit and after a crash, three queued edits each run once (the result counts them), a failing call does not hold the queue |
 
-Measured on macOS (Apple silicon, Node 24): the eleven pass in 54 s. From the kill to the next answer (new worker, engine loaded, models adopted) took 394 to 461 ms in five restarts.
+Measured on macOS (Apple silicon): the sixteen pass in 63 s with Node 24 and 66 s with Node 20. On Windows the two tests of a worker that ignores being stopped are skipped: there, any signal ends a process, so such a worker cannot be emulated. From the kill to the next answer (new worker, engine loaded, models adopted) took 394 to 461 ms in five restarts.
 
-`src/lib/mcp/__tests__/persist.test.ts` (vitest): a full disk and a state folder without permission during an edit, a creation and an export (memory, disk and answer agree, the exported file removed, the next call works); restores from an intact state, a damaged model, a lost, damaged or half-renamed `session.json`, and two versions of one model.
+`src/lib/mcp/__tests__/persist.test.ts` (vitest): a full disk and a state folder without permission during an edit, a creation and an export (memory, disk and answer agree, the exported file removed, the next call works); restores after several calls; a lost or damaged `session.json` (backup copy used, a model deleted at the last call stays deleted); both copies lost (nothing put back, every model saved as a `.ded` that opens); a change prepared and never confirmed (not applied, named); a damaged confirmed model (set aside, older revision saved); a worker of an older generation (cannot confirm).
 
 ## Costs and limits
 
@@ -53,7 +68,7 @@ Measured on macOS (Apple silicon, Node 24): the eleven pass in 54 s. From the ki
 - Each finished call writes `session.json`, and each change writes the changed model (a 1000-member model is about 200 KB).
 - A cancelled call that had changed a model loses that change (the model is as before the call); the answer says so.
 - The memory check runs every half second: a worker that grows by several GB in less than that can still reach the operating system's limit before it is stopped.
-- Not in the 0.3.0-beta.3 package: it is on its own branch and pull request, stacked on the beta's.
+- In the 0.3.0-beta.4 package and later; 0.3.0-beta.3 (pull request #2959 alone) runs without it.
 
 ## What needs the engine (independent requirements)
 

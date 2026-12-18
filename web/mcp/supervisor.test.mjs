@@ -5,7 +5,7 @@
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdtempSync, readdirSync, readFileSync, rmSync, existsSync, utimesSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, existsSync, utimesSync, mkdirSync, writeFileSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -142,7 +142,8 @@ test('a response that crosses a cancellation, a time limit or a crash leaves the
     assert.ok(listed, 'list_models answered within 20 tries');
     const names = listed.models.map((m) => m.name);
     const a = s.answers.get(id);
-    return { a, names };
+    const notice = (listed.supervisor_notices ?? []).find((n) => String(n.request) === String(id));
+    return { a, names, notice };
   };
   const tally = { answered: 0, silent: 0, stopped: 0, keptLost: 0 };
   const c = session({ STABILEO_MCP_CRASHES_PER_MINUTE: '100' });
@@ -151,8 +152,13 @@ test('a response that crosses a cancellation, a time limit or a crash leaves the
     const r = c.request('tools/call', { name: 'create_model', arguments: chain(60, `cancel ${i}`) });
     await sleep(i * 45);
     c.cancel(r.id);
-    const { a, names } = await outcome(c, r.id);
-    if (a) { tally.answered++; assert.equal(names.includes(`cancel ${i}`), !a.result.isError); } else { tally.silent++; assert.equal(names.includes(`cancel ${i}`), false, 'a cancelled call that got no answer left no model'); }
+    const { a, names, notice } = await outcome(c, r.id);
+    if (a) { tally.answered++; assert.equal(names.includes(`cancel ${i}`), !a.result.isError); }
+    else {
+      tally.silent++;
+      assert.ok(notice, 'a cancelled call is accounted for in the next answer');
+      assert.equal(names.includes(`cancel ${i}`), notice.outcome === 'confirmed_before_cancellation', `${notice.outcome}: the model is there exactly when the notice says the call was confirmed`);
+    }
   }
   await c.close();
   const t = session({ STABILEO_MCP_CALL_TIMEOUT_S: '0.2', STABILEO_MCP_CRASHES_PER_MINUTE: '100' });
@@ -194,8 +200,8 @@ test('a call past its time limit is answered as stopped, with no number in it, a
   const r = made.result.isError ? made : await s.call('solve', { self_weight: false });
   assert.equal(r.result.isError, true);
   const text = r.result.content[0].text;
-  assert.match(text, /solve was stopped: the call ran for more than 3 s/);
-  assert.match(text, /Nothing it computed is given, and nothing it changed was kept/);
+  assert.match(text, /solve was stopped before it was confirmed: the call ran for more than 3 s/);
+  assert.match(text, /Nothing it computed is given and its changes to the models were not kept/);
   assert.doesNotMatch(text, /reactions|kN|displacement_mm/);
   const fresh = await s.ok('solve', { model: 'm1', self_weight: false });
   assert.equal(fresh.cases[0].valid, true);
@@ -257,14 +263,16 @@ test('a worker killed while writing a file leaves either the whole file or none,
   mkdirSync(temps, { recursive: true });
   const recorded = join(s.folder, 'sub', `.half.pdf.${dead}.abcdef.tmp`);
   writeFileSync(recorded, 'x');
-  writeFileSync(join(temps, `${dead}-abcdef.json`), JSON.stringify({ pid: dead, path: recorded }));
+  const rs = statSync(recorded, { bigint: true });
+  writeFileSync(join(temps, `${dead}-abcdef.json`), JSON.stringify({ pid: dead, path: recorded, ino: String(rs.ino), dev: String(rs.dev) }));
   const unproven = `.half.json.${dead}.123456.tmp`;
   writeFileSync(join(s.folder, unproven), 'not written down by the worker: nothing proves this session made it');
   const other = `.other.json.${process.pid}.abcdef.tmp`;
   writeFileSync(join(s.folder, other), 'another live process is writing this');
   const outside = join(tmpdir(), `.outside.json.${dead}.abcdef.tmp`);
   writeFileSync(outside, 'outside the folder');
-  writeFileSync(join(temps, `${dead}-fedcba.json`), JSON.stringify({ pid: dead, path: outside }));
+  const os2 = statSync(outside, { bigint: true });
+  writeFileSync(join(temps, `${dead}-fedcba.json`), JSON.stringify({ pid: dead, path: outside, ino: String(os2.ino), dev: String(os2.dev) }));
   const before = s.workers.length;
   process.kill(dead, 'SIGKILL');
   while (s.workers.length === before) await sleep(50);
@@ -343,7 +351,7 @@ test('a session whose saved state is damaged comes back with every model it can,
   const first = await s.ok('list_models');
   assert.deepEqual(first.models.map((m) => m.name), ['first', 'third']);
   assert.deepEqual(first.session_recovered.restored.map((m) => m.id), ['m1', 'm3']);
-  assert.match(first.session_recovered.attention.join(' '), /Model m2: its file .* is damaged and was set aside/);
+  assert.match(first.session_recovered.attention.join(' '), /Model m2: its confirmed file .* is damaged and was set aside/);
   assert.ok(readdirSync(dir).some((f) => f.startsWith('damaged-model-m2')));
   assert.equal((await s.ok('list_models')).session_recovered, undefined, 'said once');
   rmSync(join(dir, 'session.json'));
@@ -351,12 +359,133 @@ test('a session whose saved state is damaged comes back with every model it can,
   await kill();
   const second = await s.ok('list_models');
   assert.deepEqual(second.models.map((m) => m.name), ['first', 'third']);
-  assert.match(second.session_recovered.attention.join(' '), /session\.json\) was missing; the models were recovered from their own files/);
+  assert.match(second.session_recovered.attention.join(' '), /session\.json\) was missing.*backup copy.*was used/);
   assert.match(second.session_recovered.attention.join(' '), /unfinished write of the session state/);
   writeFileSync(join(dir, 'session.json'), 'garbage');
   await kill();
   const third = await s.ok('list_models');
   assert.deepEqual(third.models.map((m) => m.name), ['first', 'third']);
-  assert.match(third.session_recovered.attention.join(' '), /was damaged; it was set aside as damaged-session\.json/);
+  assert.match(third.session_recovered.attention.join(' '), /was damaged and was set aside as damaged-session\.json.*backup copy/);
   await s.close();
+});
+
+const TEST_WORKER = join(here, 'supervisor-test-worker.mjs');
+const STUBBORN_SKIP = process.platform === 'win32' ? 'on Windows any signal ends a process, so one that ignores it cannot be emulated' : false;
+const fake = (env) => session({ STABILEO_MCP_WORKER: TEST_WORKER, STABILEO_MCP_STOP_SIGNAL: 'SIGTERM', ...env });
+const texts = (r) => r.error ? r.error.message : r.result.content[0].text;
+const noticesOf = (r) => { try { return JSON.parse(r.result.content[0].text).supervisor_notices ?? []; } catch { return []; } };
+
+test('a worker that ends late keeps the session blocked until it has ended; only then does the next one start', { timeout: 60_000, skip: STUBBORN_SKIP }, async () => {
+  const s = fake({ TEST_WORKER_ON_STOP: 'late:2500', STABILEO_MCP_EXIT_WAIT_MS: '700' });
+  await s.ready;
+  const first = s.workers[0];
+  const hang = s.request('tools/call', { name: 'hang', arguments: {} });
+  await sleep(200);
+  s.cancel(hang.id);
+  await sleep(1200);
+  assert.match(s.stderr(), /did not end within 0.7 s: the session needs recovery/);
+  const refused = await s.call('ping');
+  assert.equal(refused.result.isError, true);
+  assert.match(texts(refused), /The session needs recovery: the previous engine process \(\d+\) did not end/);
+  const list = await s.request('tools/list', {}).answer;
+  assert.match(list.error.message, /needs recovery/);
+  assert.equal(s.workers.length, 1, 'no second worker while the first may still change the session');
+  assert.equal(readFileSync(join(stateOf(s), 'generation'), 'utf8'), 'stopping-1');
+  while (s.workers.length === 1) await sleep(100);
+  assert.equal(alive(first), false, 'the next generation started after the first had ended');
+  const pong = await s.ok('ping');
+  assert.notEqual(pong.pid, first);
+  assert.equal(readFileSync(join(stateOf(s), 'generation'), 'utf8'), '2');
+  await s.close();
+});
+
+test('a worker that never confirms its end never shares the session: every call is told the session needs recovery', { timeout: 60_000, skip: STUBBORN_SKIP }, async () => {
+  const s = fake({ TEST_WORKER_ON_STOP: 'never', STABILEO_MCP_EXIT_WAIT_MS: '500', STABILEO_MCP_CALL_TIMEOUT_S: '1' });
+  await s.ready;
+  const first = s.workers[0];
+  const stopped = await s.call('hang');
+  assert.match(texts(stopped), /was stopped: the call ran for more than 1 s .*needs recovery/s);
+  for (let i = 0; i < 3; i++) { await sleep(500); assert.match(texts(await s.call('ping')), /needs recovery/); }
+  assert.equal(s.workers.length, 1);
+  assert.equal(alive(first), true);
+  await s.close();
+  await sleep(300);
+  assert.equal(alive(first), false, 'the supervisor ends it when the session closes');
+});
+
+test('what a stopped or cancelled call did is told, never undone and never denied', { timeout: 60_000 }, async () => {
+  const s = fake({ STABILEO_MCP_CALL_TIMEOUT_S: '1' });
+  await s.ready;
+  const confirmed = s.request('tools/call', { name: 'confirm_then_hang', arguments: { file: 'confirmed.txt' } });
+  await sleep(300);
+  s.cancel(confirmed.id);
+  const after = await s.call('ping');
+  const n1 = noticesOf(after);
+  assert.equal(n1.length, 1);
+  assert.equal(n1[0].request, confirmed.id);
+  assert.equal(n1[0].outcome, 'confirmed_before_cancellation');
+  assert.deepEqual(n1[0].files_created, [join(s.folder, 'confirmed.txt')]);
+  assert.equal(readFileSync(join(s.folder, 'confirmed.txt'), 'utf8'), 'written and confirmed', 'a confirmed file is not removed');
+
+  const published = await s.call('publish_then_hang', { file: 'published.txt' });
+  assert.match(texts(published), /was stopped before it was confirmed: the call ran for more than 1 s.*It had already written files, which stay: files it created: .*published\.txt/s);
+  assert.ok(existsSync(join(s.folder, 'published.txt')));
+
+  const replaced = s.request('tools/call', { name: 'publish_then_hang', arguments: { file: 'other.txt' } });
+  await sleep(300);
+  rmSync(join(s.folder, 'other.txt'));
+  writeFileSync(join(s.folder, 'other.txt'), 'written by someone else meanwhile');
+  s.cancel(replaced.id);
+  const n2 = noticesOf(await s.call('ping'));
+  assert.equal(n2[0].outcome, 'cancelled_without_effects', 'a file that is no longer the one the call wrote is not counted as its effect');
+  assert.equal(readFileSync(join(s.folder, 'other.txt'), 'utf8'), 'written by someone else meanwhile');
+
+  const running = s.request('tools/call', { name: 'hang', arguments: {} });
+  const queued = s.request('tools/call', { name: 'ping', arguments: {} });
+  await sleep(100);
+  s.cancel(queued.id);
+  const end = await running.answer;
+  assert.match(texts(end), /It wrote no file/);
+  const n3 = noticesOf(await s.call('ping'));
+  assert.deepEqual(n3.map((n) => [n.request, n.outcome]), [[queued.id, 'cancelled_without_effects']]);
+  await s.close();
+});
+
+test('a temporary is removed only while it is still the file the worker made', { timeout: 60_000 }, async () => {
+  const s = fake({});
+  await s.ready;
+  const kept = await s.ok('temp_then_hang', { file: 'kept.txt' });
+  const gone = await s.ok('temp_then_hang', { file: 'gone.txt' });
+  rmSync(kept.temporary);
+  writeFileSync(kept.temporary, 'another program put a file at this path');
+  const hang = s.request('tools/call', { name: 'hang', arguments: {} });
+  await sleep(200);
+  s.cancel(hang.id);
+  await s.ok('ping');
+  assert.equal(existsSync(gone.temporary), false);
+  assert.equal(readFileSync(kept.temporary, 'utf8'), 'another program put a file at this path');
+  assert.match(s.stderr(), /left in place, as they are no longer the files process/);
+  await s.close();
+});
+
+test('calls waiting behind one that is stopped each run once, and a failing call does not hold the queue', { timeout: 180_000 }, async () => {
+  for (const how of ['timeout', 'crash']) {
+    const s = session(how === 'timeout' ? { STABILEO_MCP_CALL_TIMEOUT_S: '4' } : { STABILEO_MCP_CRASHES_PER_MINUTE: '100' });
+    await s.ready;
+    const kept = await s.ok('create_model', beam);
+    await s.ok('create_model', SLOW);
+    const slow = s.request('tools/call', { name: 'solve', arguments: { self_weight: false } });
+    const waiting = [1, 2, 3].map(() => s.request('tools/call', { name: 'edit_model', arguments: { model: kept.model, add_nodal_loads: [{ node: 2, fz: -1, case: 1 }] } }));
+    const failing = s.request('tools/call', { name: 'edit_model', arguments: { model: kept.model, add_nodal_loads: [{ node: 999, fz: -1, case: 1 }] } });
+    const last = s.request('tools/call', { name: 'list_models', arguments: {} });
+    if (how === 'crash') { await sleep(1500); process.kill(s.workers.at(-1), 'SIGKILL'); }
+    assert.match(texts(await slow.answer), /was stopped before it was confirmed/);
+    for (const w of waiting) assert.equal((await w.answer).result.isError, undefined, how);
+    assert.equal((await failing.answer).result.isError, true);
+    assert.equal((await last.answer).result.isError, undefined);
+    const solved = await s.ok('solve', { model: kept.model, self_weight: false });
+    assert.equal(solved.cases[0].reactions_sum_kN.fz, 2 + 3, `${how}: the three waiting edits ran exactly once`);
+    assert.equal((await s.ok('list_models')).models.find((m) => m.id === kept.model).revisions, 3);
+    await s.close();
+  }
 });

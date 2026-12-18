@@ -55,7 +55,7 @@ export const CREATE_MODEL_SCHEMA = {
     load_cases: { type: 'array', description: 'Default: 1 dead (D), 2 live (L), 3 wind (W), 4 earthquake (E); the ones that end up with no load are dropped', items: { type: 'object', properties: { id: { type: 'integer' }, name: { type: 'string' }, type: { type: 'string', enum: [...CASE_TYPES] } }, required: ['id', 'name'] } },
     loads: {
       type: 'array',
-      description: '{"type": "nodal3d", "data": {nodeId, fx, fy, fz, mx, my, mz, caseId}} in kN and kN·m, or {"type": "distributed3d", "data": {elementId, qZI, qZJ, qYI, qYJ, frame: "global" or "local", caseId}} in kN/m. Gravity is negative z',
+      description: '{"type": "nodal3d", "data": {nodeId, fx, fy, fz, mx, my, mz, caseId}} in kN and kN·m, or {"type": "distributed3d", "data": {elementId, qZI, qZJ, qYI, qYJ, qXI, qXJ (local frame only), frame: "global" or "local", caseId}} in kN/m. Gravity is negative z',
       items: { type: 'object', properties: { type: { type: 'string', enum: ['nodal3d', 'distributed3d'] }, data: { type: 'object' } }, required: ['type', 'data'] },
     },
   },
@@ -63,6 +63,9 @@ export const CREATE_MODEL_SCHEMA = {
 } as const;
 
 /** The snapshot of the model the arguments describe, over the clean store's own defaults. */
+const NODAL_KEYS = ['nodeId', 'fx', 'fy', 'fz', 'mx', 'my', 'mz', 'caseId'];
+const DISTRIBUTED_KEYS = ['elementId', 'qXI', 'qXJ', 'qYI', 'qYJ', 'qZI', 'qZJ', 'frame', 'caseId'];
+
 export function snapshotFromSpec(spec: Obj): ModelSnapshot {
   const base = modelStore.snapshot() as unknown as Obj;
   const nodes = unique(list(spec.nodes, 'nodes', 20_000).map((n, i) => ({ id: idOf(n.id, `nodes[${i}].id`), x: finite(n.x, `node ${n.id} x`), y: finite(n.y, `node ${n.id} y`), z: finite(n.z, `node ${n.id} z`) })), 'nodes');
@@ -121,6 +124,9 @@ export function snapshotFromSpec(spec: Obj): ModelSnapshot {
     const caseId = d.caseId === undefined ? 1 : idOf(d.caseId, `loads[${i}].caseId`);
     if (!caseIds.has(caseId)) throw new ToolRefusal(`loads[${i}]: load case ${caseId} is not among the cases (${[...caseIds].join(', ')}).`);
     const f = (k: string) => (d[k] === undefined ? 0 : finite(d[k], `loads[${i}].${k}`));
+    const known = l.type === 'nodal3d' ? NODAL_KEYS : l.type === 'distributed3d' ? DISTRIBUTED_KEYS : null;
+    const unknown = known ? Object.keys(d).filter((k) => !known.includes(k)) : [];
+    if (unknown.length) throw new ToolRefusal(`loads[${i}]: ${unknown.join(', ')} ${unknown.length > 1 ? 'are' : 'is'} not a field of a ${l.type} load, and would be ignored.`, `The fields are ${known!.join(', ')}.`);
     if (l.type === 'nodal3d') {
       if (!nodes.has(d.nodeId)) throw new ToolRefusal(`loads[${i}] is on node ${d.nodeId}, which is not in nodes.`);
       return { type: 'nodal3d', data: { id: i + 1, nodeId: d.nodeId, fx: f('fx'), fy: f('fy'), fz: f('fz'), mx: f('mx'), my: f('my'), mz: f('mz'), caseId } };
@@ -128,8 +134,10 @@ export function snapshotFromSpec(spec: Obj): ModelSnapshot {
     if (l.type === 'distributed3d') {
       if (!elements.has(d.elementId)) throw new ToolRefusal(`loads[${i}] is on element ${d.elementId}, which is not in elements.`);
       if (d.frame !== undefined && d.frame !== 'global' && d.frame !== 'local') throw new ToolRefusal(`loads[${i}]: frame is global or local.`);
-      const qZI = f('qZI'), qYI = f('qYI');
-      return { type: 'distributed3d', data: { id: i + 1, elementId: d.elementId, qYI, qYJ: d.qYJ === undefined ? qYI : f('qYJ'), qZI, qZJ: d.qZJ === undefined ? qZI : f('qZJ'), ...(d.frame === 'global' || d.frame === undefined ? { frame: 'global' } : {}), caseId } };
+      const qZI = f('qZI'), qYI = f('qYI'), qXI = f('qXI');
+      const local = d.frame === 'local';
+      if (!local && (qXI !== 0 || f('qXJ') !== 0)) throw new ToolRefusal(`loads[${i}]: a member load along global x is not offered.`, 'Give it in the local frame (frame "local", qXI along the member), or as nodal loads.');
+      return { type: 'distributed3d', data: { id: i + 1, elementId: d.elementId, qYI, qYJ: d.qYJ === undefined ? qYI : f('qYJ'), qZI, qZJ: d.qZJ === undefined ? qZI : f('qZJ'), ...(local && (qXI !== 0 || f('qXJ') !== 0) ? { qXI, qXJ: d.qXJ === undefined ? qXI : f('qXJ') } : {}), ...(local ? {} : { frame: 'global' }), caseId } };
     }
     throw new ToolRefusal(`loads[${i}]: type is nodal3d or distributed3d.`);
   });

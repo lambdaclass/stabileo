@@ -12,13 +12,13 @@ Durante la beta no tiene costo, tampoco para uso comercial. Las condiciones de l
 
 - Una computadora con macOS, Windows o Linux.
 - Claude Desktop instalado y con tu cuenta iniciada (claude.ai/download). La extensión trae lo que necesita para funcionar; no hay que instalar nada más.
-- El archivo de la extensión que te mandamos: `stabileo-mcp-0.3.0-beta.3.mcpb`.
+- El archivo de la extensión que te mandamos: `stabileo-mcp-0.3.0-beta.4.mcpb`.
 
 Si querés comprobar que el archivo es el que publicamos, su huella SHA-256 está en el mensaje que lo acompaña. En macOS: abrí Terminal y escribí `shasum -a 256 ` seguido del archivo arrastrado a la ventana. En Windows: PowerShell, `Get-FileHash` y el archivo. Los dos números tienen que coincidir.
 
 ## Instalar
 
-1. Hacé doble clic en `stabileo-mcp-0.3.0-beta.3.mcpb`. Si no se abre con Claude Desktop, abrí Claude Desktop, andá a Configuración › Extensiones y arrastrá el archivo a esa ventana.
+1. Hacé doble clic en `stabileo-mcp-0.3.0-beta.4.mcpb`. Si no se abre con Claude Desktop, abrí Claude Desktop, andá a Configuración › Extensiones y arrastrá el archivo a esa ventana.
 2. Claude Desktop (Settings › Extensions, Configuración › Extensiones si lo tenés en español) muestra lo que pide la extensión:
    - la carpeta donde guarda modelos, informes y archivos de reproducibilidad (por defecto, `Stabileo MCP` dentro de Documentos);
    - el idioma de los mensajes de la app (`es` para español).
@@ -51,7 +51,10 @@ Configuración › Extensiones › Stabileo MCP Local (beta) › Desinstalar (Un
 | Lo que pasa | Qué hacer |
 |---|---|
 | El asistente no menciona Stabileo ni usa sus herramientas | Revisá que la extensión esté activada en Configuración › Extensiones. Cerrá y volvé a abrir Claude Desktop. Pedí explícitamente "con Stabileo". |
-| Un cálculo tarda mucho | Los modelos de más de unas mil barras tardan decenas de segundos en modal o pandeo. Si pasan más de dos minutos, cerrá y volvé a abrir Claude Desktop (los modelos que no guardaste en un archivo se pierden). |
+| Un cálculo tarda mucho | Los modelos de más de unas mil barras tardan decenas de segundos en modal o pandeo. Detené la respuesta en Claude Desktop: el cálculo se cancela y los modelos de la sesión se conservan. A los diez minutos se detiene solo. |
+| La respuesta dice que "la sesión necesita recuperación" | El proceso de cálculo anterior todavía no terminó y ningún otro puede tocar la sesión mientras tanto. Esperá unos segundos y volvé a pedirlo. Si sigue, cerrá y abrí Claude Desktop. |
+| La respuesta trae un aviso sobre una operación anterior (`supervisor_notices`) | Dice qué hizo de verdad una operación que cancelaste o que se detuvo: si se llegó a confirmar, si no tuvo efecto, o qué archivos creó o reemplazó. Nada se deshace en silencio y un archivo reemplazado no recupera su contenido anterior. |
+| Aparece una carpeta `recovered-<fecha>` | Después de una falla, la sesión no se pudo reponer con certeza y cada modelo quedó guardado ahí. Pedí "abrí recovered-…/m1-revision-3.ded" para seguir; la respuesta indicó cuál de ellos podía ser un modelo borrado o un cambio que no se confirmó. |
 | Claude Desktop dice que la extensión se detuvo | Desactivala y volvé a activarla en Configuración › Extensiones, o reiniciá Claude Desktop. Si vuelve a pasar con el mismo modelo, guardalo y mandanos el archivo. |
 | "… está fuera de la carpeta" | La extensión solo lee y escribe en la carpeta que elegiste. Mové el archivo ahí, o cambiá la carpeta en Configuración › Extensiones › Stabileo MCP Local. |
 | "… ya existe" | Pedí otro nombre, o pedí explícitamente que lo reemplace. |
@@ -60,11 +63,44 @@ Configuración › Extensiones › Stabileo MCP Local (beta) › Desinstalar (Un
 
 Para empezar de cero: desinstalá la extensión, cerrá Claude Desktop, instalá de nuevo el archivo `.mcpb`. Tus archivos en la carpeta no se borran.
 
+## Diez pedidos para probar
+
+Copialos en un chat nuevo. Los valores esperados salen de recorrer cada pedido con las herramientas, sin asistente (`mcp/eval/beta-ten-walk.mjs`); un asistente real puede tomar otro camino y redondear distinto.
+
+| # | Pedido | Qué tenés que ver |
+|---|---|---|
+| 1 | Con Stabileo, modelá una viga simplemente apoyada de 6 m, IPE 300, con 12 kN/m hacia abajo y sin peso propio. Momento máximo, flecha y el enlace para abrirla. | 54 kN·m, 12,1 mm, un enlace a stabileo.com/app |
+| 2 | Pórtico de 8 m de luz y 4 m de altura, columnas HEB 200 empotradas, viga IPE 330. Permanente 15 kN/m, sobrecarga 10 kN/m, viento 5 kN/m horizontal en la columna izquierda. Combiná 1.2D+1.6L y 1.2D+0.5L+1.6W y verificá el equilibrio horizontal con viento. | El caso D lleva el peso propio (128,8 kN de reacción vertical); con viento, ΣRx = −32 kN, verificado |
+| 3 | Generá un galpón de 20 m de luz, 30 m de largo y 6 m de altura libre, con 0,3 kN/m² de permanente y 0,5 kN/m² de sobrecarga en la cubierta. Combiná 1.2D+1.6L, dame los esfuerzos que gobiernan, el primer factor de pandeo y un informe PDF. | Esfuerzos con barra y unidad, el primer factor de pandeo con lo que certifica (si es menor que 1, la estructura no resiste esa combinación y la respuesta tiene que decirlo), el PDF en tu carpeta |
+| 4 | Otro programa me dio para la viga del punto 1: reacción izquierda −36 kN, momento 54 kN·m, flecha 12,1 cm. Verificá cada número. | −36: signo opuesto (convención); 54: coincide; 12,1 cm: no coincide (son 12,1 mm) |
+| 5 | Abrí pro-diaphragm.ded (te lo mandamos) y calculá los desplazamientos con viento. | No lo calcula sin tu permiso: explica que el diafragma quedaría afuera. Con tu aceptación, cada respuesta dice que es el modelo simplificado |
+| 6 | Columna HEB 200 de 5 m articulada arriba y abajo con 300 kN. Compará el factor de pandeo con Euler a mano y corré P-Delta. | Factor 5,27 (Euler sobre el eje débil); P-Delta converge y dice si su estabilidad está demostrada |
+| 7 | Edificio de dos pisos, 6 × 5 m, 3,5 m por piso. Primeros modos y la masa que mueve cada uno. | Primer modo cerca de 3,6 Hz en y, segundo cerca de 4,7 Hz en x, con su participación de masa |
+| 8 | Viga simplemente apoyada de 7 m con 15 kN/m: compará IPE 300, 330 y 360 por flecha contra L/300. | IPE 300 no pasa (28,8 mm contra 23,3 mm con su peso propio); la más liviana que pasa es la IPE 330 |
+| 9 | Guardá un paquete de reproducibilidad, reproducilo y explicame qué prueba cada huella. | Reproducido bit a bit; aclara que modal, pandeo y P-Delta no entran en las huellas |
+| 10 | Hacé que las diagonales del reticulado trabajen solo a tracción, agregá un caso "d", cargá 2 t en un nudo del caso D y calculá. | Rechaza "D" por ambiguo (nombre de un caso, tipo de otro) y pide el id; 2 t = 19,61 kN; dice si las diagonales convergieron |
+
+## Verificar el paquete
+
+1. Compará la huella SHA-256 del archivo con la de `SHA256SUMS`, que te mandamos con el paquete (cómo hacerlo, arriba en "Antes de empezar").
+2. Después de instalar, pedile al asistente: "¿qué versión de Stabileo MCP y del motor estás usando?". Si no lo sabe, en Configuración › Extensiones › Stabileo MCP Local (beta) figura la versión: tiene que ser 0.3.0-beta.4.
+
+## Limitaciones que conviene saber
+
+- Analiza pórticos y reticulados en 3D (barras). No analiza placas ni láminas, y no verifica secciones contra un reglamento.
+- Un proyecto hecho en Stabileo PRO que use diafragmas, conectores, su propia regla de peso propio o casos espectrales se calcula solo si aceptás simplificarlo, y cada respuesta lo dice. Un proyecto con apoyos en ejes locales o con placas no se calcula.
+- Cada número dice si el motor demostró una cota de su error; un número sin certificado está calculado, pero no demostrado.
+- Detalle completo: `docs/LIMITATIONS.md` y `docs/TRUST.md`.
+
+## Qué cambia respecto de la beta.3
+
+La beta.4 es la misma herramienta con un supervisor: un cálculo largo se puede cancelar sin perder la sesión, si el proceso de cálculo se cae la sesión vuelve sola, y cada operación interrumpida dice qué hizo realmente. Para eso, mientras dura la sesión, los modelos se guardan en una carpeta temporal (ver "Qué datos van a cada lado"). La beta.3 (`stabileo-mcp-0.3.0-beta.3.mcpb`) queda solo como referencia para diagnóstico: no la instales junto con la beta.4.
+
 ## Qué datos van a cada lado
 
 - **Stabileo**: no recibe nada. La extensión no se conecta a internet; el enlace para abrir el modelo lleva el modelo dentro del propio enlace y solo se usa si lo abrís.
 - **El proveedor de tu asistente** (Anthropic, si usás Claude): recibe la conversación, como en cualquier chat, incluidos los datos del modelo y los resultados que la extensión le devuelve al asistente.
-- **Tu computadora**: los modelos en memoria mientras dura la sesión, y los archivos que pidas guardar en tu carpeta.
+- **Tu computadora**: los modelos de la sesión, en memoria y en una carpeta temporal propia (`stabileo-mcp-state-…`, dentro de la carpeta temporal del sistema) que se borra al cerrar la sesión y permite recuperar los modelos si el cálculo se detiene; y los archivos que pidas guardar en tu carpeta. El detalle está en la política de privacidad (`docs/PRIVACY.md`).
 
 ## Cómo mandarnos lo que encuentres
 

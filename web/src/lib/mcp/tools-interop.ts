@@ -113,12 +113,12 @@ const importModel: McpTool = {
         refusePlane();
       }
     });
-    m.acceptedSimplifications = args.accept_simplifications === true;
+    m.acceptedSimplifications = args.accept_simplifications === true ? (m.differences ?? []).filter((x) => x.kind === 'simplified').map((x) => x.feature) : [];
     const d = m.differences ?? [];
     const refused = d.filter((x) => x.kind === 'refused');
     const simplified = d.filter((x) => x.kind === 'simplified');
     const analysable = refused.length ? 'no: it cannot be analysed here (see differences)'
-      : simplified.length && !m.acceptedSimplifications ? 'not yet: its assumptions would change; import it again with accept_simplifications: true to analyse it with the simplifications listed'
+      : simplified.length && !(m.acceptedSimplifications ?? []).length ? 'not yet: its assumptions would change; import it again with accept_simplifications: true to analyse it with the simplifications listed'
         : simplified.length ? 'yes, with the simplifications listed, which every answer repeats' : 'yes, as the project';
     return built(m, { analysable });
   },

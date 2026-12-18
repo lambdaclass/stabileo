@@ -87,17 +87,18 @@ describe('a call whose state cannot be saved is undone and said to be undone', (
   });
 });
 
-describe('a restart finds every model it can, and names what needs attention', () => {
+describe('a restart puts back exactly the confirmed session, and names what it cannot be sure of', () => {
   async function saved() {
     const { call } = session();
     await call('create_model', beam('a'));
     await call('create_model', beam('b'));
     await call('edit_model', { model: 'm2', add_nodal_loads: [{ node: 2, fz: -2 }] });
     await call('create_model', beam('c'));
-    return JSON.parse(readFileSync(join(state, 'session.json'), 'utf8'));
+    return { call, s: JSON.parse(readFileSync(join(state, 'session.json'), 'utf8')) };
   }
+  const recovered = () => existsSync(root) ? readdirSync(root).filter((f) => f.startsWith('recovered-')).flatMap((d) => readdirSync(join(root, d)).map((f) => `${d}/${f}`)) : [];
 
-  it('intact: every model, its revision and its history', async () => {
+  it('intact: every model, its revision and its history, after several calls', async () => {
     await saved();
     const ws = new Workspace();
     const r = await restoreSession(ws);
@@ -105,47 +106,85 @@ describe('a restart finds every model it can, and names what needs attention', (
     expect(shape(ws)).toEqual([['m1', 'a', 0, 0], ['m2', 'b', 1, 1], ['m3', 'c', 0, 0]]);
   });
 
-  it('one damaged model is set aside and named; the others come back', async () => {
-    const s = await saved();
-    writeFileSync(join(state, s.files.m2), '{"format":"stabileo-mcp-state/1","model":');
-    const ws = new Workspace();
-    const r = await restoreSession(ws);
-    expect(shape(ws).map((x) => x[0])).toEqual(['m1', 'm3']);
-    expect(r!.attention.join(' ')).toMatch(/Model m2: its file .* is damaged and was set aside/);
-    expect(readdirSync(state).some((f) => f === `damaged-${s.files.m2}`)).toBe(true);
-  });
-
-  it('session.json lost, or damaged, or interrupted while being renamed: rebuilt from the model files, and said', async () => {
-    await saved();
-    const keep = readFileSync(join(state, 'session.json'), 'utf8');
+  it('session.json lost or damaged: its backup copy gives the confirmed session; a model deleted at the last call stays deleted', async () => {
+    const { call } = await saved();
+    await call('delete_model', { model: 'm2' });
+    expect(readdirSync(state).some((f) => /^model-m2-/.test(f))).toBe(true);
     rmSync(join(state, 'session.json'));
     let ws = new Workspace();
     let r = await restoreSession(ws);
-    expect(shape(ws).map((x) => x[0])).toEqual(['m1', 'm2', 'm3']);
-    expect(r!.attention.join(' ')).toMatch(/was missing; the models were recovered from their own files/);
+    expect(shape(ws).map((x) => x[0])).toEqual(['m1', 'm3']);
+    expect(r!.attention.join(' ')).toMatch(/was missing.*backup copy.*was used/);
+    expect(r!.attention.join(' ')).toMatch(/Model m2: a state file of a model the confirmed session does not have .* is not restored/);
     writeFileSync(join(state, 'session.json'), 'not json');
     ws = new Workspace();
     r = await restoreSession(ws);
-    expect(shape(ws).map((x) => x[0])).toEqual(['m1', 'm2', 'm3']);
-    expect(r!.attention.join(' ')).toMatch(/damaged; it was set aside as damaged-session\.json/);
-    writeFileSync(join(state, 'session.json'), keep);
-    writeFileSync(join(state, `.session.json.${process.pid}.tmp`), keep.slice(0, 20));
-    ws = new Workspace();
-    r = await restoreSession(ws);
-    expect(shape(ws).map((x) => x[0])).toEqual(['m1', 'm2', 'm3']);
-    expect(r!.attention.join(' ')).toMatch(/unfinished write of the session state/);
-    expect(readdirSync(state).some((f) => f.endsWith('.tmp'))).toBe(false);
+    expect(shape(ws).map((x) => x[0])).toEqual(['m1', 'm3']);
+    expect(r!.attention.join(' ')).toMatch(/damaged and was set aside as damaged-session\.json/);
   });
 
-  it('with session.json lost and two versions of a model on disk, the newest is used and both are named', async () => {
-    const s = await saved();
-    const older = JSON.parse(readFileSync(join(state, s.files.m2), 'utf8'));
-    older.model.revision = 0;
-    writeFileSync(join(state, 'model-m2-1-1.json'), JSON.stringify(older));
+  it('both lost: nothing is put back as confirmed; every model found is saved as a .ded to open, and the doubt is said', async () => {
+    const { call } = await saved();
+    await call('delete_model', { model: 'm2' });
     rmSync(join(state, 'session.json'));
+    rmSync(join(state, 'session.backup.json'));
     const ws = new Workspace();
     const r = await restoreSession(ws);
-    expect(shape(ws).find((x) => x[0] === 'm2')![2]).toBe(1);
-    expect(r!.attention.join(' ')).toMatch(/Model m2: 2 saved versions were found \(revisions 1, 0\); the newest is used/);
+    expect(shape(ws)).toEqual([]);
+    expect(r!.attention.join(' ')).toMatch(/cannot be known, so no model was put back.*may hold a model that was deleted, or a change that was never confirmed/);
+    expect(r!.recoverable.map((x) => x.id).sort()).toEqual(['m1', 'm2', 'm3']);
+    expect(recovered().length).toBe(3);
+    const again = session();
+    const opened = await again.call('import_model', { file: r!.recoverable.find((x) => x.id === 'm2')!.file });
+    expect(opened.name).toBe('m2-revision-1');
+    expect(opened.summary.members).toBe(1);
+  });
+
+  it('a change prepared and never confirmed is not applied, and is named', async () => {
+    const { s } = await saved();
+    const confirmed = JSON.parse(readFileSync(join(state, s.files.m2), 'utf8'));
+    const prepared = { ...confirmed, model: { ...confirmed.model, revision: 7, name: 'b, changed by a call that was cancelled' } };
+    writeFileSync(join(state, 'model-m2-1-99.json'), JSON.stringify(prepared));
+    const ws = new Workspace();
+    const r = await restoreSession(ws);
+    expect(shape(ws).find((x) => x[0] === 'm2')).toEqual(['m2', 'b', 1, 1]);
+    expect(r!.attention.join(' ')).toMatch(/Model m2: a change prepared at revision 7 was never confirmed and is not applied/);
+  });
+
+  it('a confirmed model whose file is damaged is set aside and named, and an older revision of it is saved to open', async () => {
+    const { call, s } = await saved();
+    const older = s.files.m2;
+    await call('edit_model', { model: 'm2', add_nodal_loads: [{ node: 2, fz: -3 }] });
+    const now = JSON.parse(readFileSync(join(state, 'session.json'), 'utf8')).files.m2;
+    expect(existsSync(join(state, older))).toBe(true);
+    writeFileSync(join(state, now), '{"format":"stabileo-mcp-state/1","model":');
+    const ws = new Workspace();
+    const r = await restoreSession(ws);
+    expect(shape(ws).map((x) => x[0])).toEqual(['m1', 'm3']);
+    expect(r!.attention.join(' ')).toMatch(/Model m2: its confirmed file .* is damaged and was set aside.*An older revision \(1\) was saved for recovery/);
+    expect(r!.recoverable).toMatchObject([{ id: 'm2', revision: 1 }]);
+    expect(readdirSync(state).some((f) => f === `damaged-${now}`)).toBe(true);
+  });
+
+  it('the undo history comes back, and a model\'s accepted simplifications and axes too', async () => {
+    const { call } = await saved();
+    const ws1 = new Workspace();
+    await restoreSession(ws1);
+    const m2 = ws1.models.get('m2')!;
+    expect(m2.history.length).toBe(1);
+    expect(m2.axes).toBe('rightHand');
+    void call;
+  });
+
+  it('a worker of an older generation cannot confirm anything', async () => {
+    process.env.STABILEO_MCP_GENERATION = '3';
+    writeFileSync(join(state, 'generation'), '4');
+    try {
+      const { raw, ws } = session();
+      const r = await raw('create_model', beam('late'));
+      expect(r.isError).toBe(true);
+      expect(r.content[0]!.text).toMatch(/was not kept.*no longer owns the session/);
+      expect(ws.models.size).toBe(0);
+    } finally { delete process.env.STABILEO_MCP_GENERATION; }
   });
 });
