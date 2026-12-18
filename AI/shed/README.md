@@ -16,6 +16,19 @@ At zero lift a cap of 1,700 kg conflicts with the one-size requirement. Dropping
 
 The lightest layouts are 2, 1 and 5 in increasing lift order. All three fail at least one filter when the external roof loads in each case increase by 5%. The conventional option at 0.75 m still passes at 10% more load. These are two extra stress tests at fixed sizes. The catalogue was optimized for the original loads only.
 
+## Try a different brief
+
+With NumPy and the Rust toolchain installed, run one of the following from the repository root. Each run replaces `AI/runs/shed/brief.zip` after a successful comparison.
+
+```sh
+AI/.venv/bin/python AI/shed/brief.py --span 33.4 --depth 4.2 --lift 0.9 --max-sizes 2
+AI/.venv/bin/python AI/shed/brief.py --max-kg 1700 --max-sizes 1
+```
+
+The first command changes the envelope. The second reproduces the conflict above. The report distinguishes the selected design, a conventional control when one fits and hypothetical witnesses for an unmet brief. Each reported case includes the governing member, governing joint, warnings and a link to a Rust solver input inside the archive. The tests in `AI/shed/test_brief.py --live` replay those inputs with the `solve_json --2d` example.
+
+Supported inputs are span 20–40 m, depth at the eaves 2.5–6 m, lift 0–2 m, positive gravity and uplift magnitudes of 1–50 kN/m, a positive optional mass cap in kg and at most one, two or three different areas. The lifted region always covers the middle two panels. This command uses the independent matrix calculation below to screen all 6,912 choices. It checks near-boundary comparisons and the returned candidates with Rust. Use the exhaustive run below to check every candidate with Rust on the standard briefs.
+
 ## Reproduce the catalogue
 
 From the repository root, in the development shell, run

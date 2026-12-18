@@ -10,6 +10,7 @@ import numpy as np
 from catalogue import OUTPUT, STRESS, cohort
 from scipy.optimize import linprog
 from scipy.sparse import block_diag, coo_matrix, eye, hstack, vstack
+from solver_input import solver_input
 from statics import bars, direct, grid, loads, matrix, winner
 
 
@@ -61,36 +62,9 @@ def replay(exe, nodes, edges, areas, forces):
     # Rebuild exactly the active set and compare the elastic solution with Rust.
     k = areas * 200 / lengths
     stiffness = B.T @ (k[:, None] * B)
-    model = {
-        "nodes": {
-            str(i): {"id": i, "x": x, "z": z} for i, (x, z) in enumerate(nodes, 1)
-        },
-        "elements": {
-            str(i): {
-                "id": i,
-                "type": "truss",
-                "nodeI": int(a) + 1,
-                "nodeJ": int(b) + 1,
-                "materialId": 1,
-                "sectionId": i,
-            }
-            for i, (a, b) in enumerate(edges, 1)
-        },
-        "sections": {
-            str(i): {"id": i, "a": a * 1e-6, "iz": 1e-4} for i, a in enumerate(areas, 1)
-        },
-        "materials": {"1": {"id": 1, "e": 200000.0, "nu": 0.3}},
-        "supports": {
-            "1": {"id": 1, "nodeId": 1, "type": "pinned"},
-            "2": {"id": 2, "nodeId": 11, "type": "rollerX"},
-        },
-    }
     checked = []
     for f in forces:
-        model["loads"] = [
-            {"type": "nodal", "data": {"nodeId": i, "fx": 0, "fz": p, "my": 0}}
-            for i, p in enumerate(f[1::2], 1)
-        ]
+        model = solver_input(nodes, edges, areas * 1e-6, f[1::2])
         output = subprocess.check_output(
             [exe, "--2d"], input=json.dumps(model, allow_nan=False).encode()
         )

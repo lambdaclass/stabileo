@@ -14,7 +14,7 @@ Run `python3 AI/pipeline.py gallery` from the repository root. Open `AI/runs/ind
 
 Open **Where should we measure next?** and take a second reading on frame 47025. Switch to the unchanged control or change the load assumptions. The comparison below the frame shows how often the suggestions are right, wrong or withheld.
 
-Open **What does clearance cost?** to compare 6,912 designs per opening. Start with the 1,700 kg cap. The flat truss can meet it with several sizes. Requiring a single size rules out every option below the cap. Raise the centre, inspect a panel cut and see which designs still pass when the loads grow. Run `python3 AI/pipeline.py shed` to regenerate with Rust.
+Open **What does clearance cost?** to compare 6,912 designs per opening. Start with the 1,700 kg cap. The flat truss can meet it with several sizes. Requiring a single size rules out every option below the cap. Raise the centre, inspect a panel cut and see which designs still pass when the loads grow. Run `python3 AI/pipeline.py shed` to regenerate with Rust. [Try a different brief](shed/README.md#try-a-different-brief) to export the selected cases as Rust solver inputs.
 
 In the roof-reading demo, start with frame **34009**. The orange segment is a proposed addition. Choose a different row to see another hypothesis. Compare the error in millimeters with the noise threshold, then reveal the answer. Try **34003** for a misleading reading and **34000** for a hidden omission that barely changes the readings.
 
