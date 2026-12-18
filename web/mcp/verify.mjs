@@ -80,4 +80,10 @@ const inside = {
 };
 if (inside.tgz_server_js !== checks.server_js_sha256 || inside.mcpb_server_js !== checks.server_js_sha256) fail(`server.js differs from checksums.json: ${JSON.stringify(inside)}`);
 if (inside.tgz_wasm !== checks.wasm_sha256 || inside.mcpb_wasm !== checks.wasm_sha256) fail(`the engine differs from checksums.json: ${JSON.stringify(inside)}`);
-console.log(JSON.stringify({ ok: true, version: checks.version, files: { [tgzName]: hashes.tgz, [mcpbName]: hashes.mcpb }, server_js_sha256: checks.server_js_sha256, wasm_sha256: checks.wasm_sha256, tgz_entries: npm.size, mcpb_entries: zip.size }));
+let build = null;
+try { build = JSON.parse(readFileSync(join(dir, 'BUILD.json'), 'utf8')); } catch { build = null; }
+if (build) {
+  if (build.version !== checks.version || build.server_js_sha256 !== checks.server_js_sha256 || build.wasm_sha256 !== checks.wasm_sha256) fail('BUILD.json does not match checksums.json');
+  for (const [f, h] of Object.entries(build.files ?? {})) if (hashes[f === tgzName ? 'tgz' : f === mcpbName ? 'mcpb' : ''] !== h) fail(`BUILD.json names ${f} with another SHA-256`);
+}
+console.log(JSON.stringify({ ok: true, version: checks.version, commit: build?.commit ?? null, engine_commit_recorded: build?.engine?.commit_recorded ?? null, files: { [tgzName]: hashes.tgz, [mcpbName]: hashes.mcpb }, server_js_sha256: checks.server_js_sha256, wasm_sha256: checks.wasm_sha256, tgz_entries: npm.size, mcpb_entries: zip.size }));
