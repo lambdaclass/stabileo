@@ -60,8 +60,7 @@
   import { examplesUi } from '../lib/store/examples-ui.svelte';
   import { aiExamples } from '../lib/ai/examples';
   import { guarded } from '../lib/ai/spend-guard';
-  import { withReservation } from '../lib/ai/reservation';
-  import { notRunMessage, spendControlOn, spendOperation, spendPrompt } from '../lib/ai/spend-control.svelte';
+  import { KEEP_INTENT, mayHold, notRunMessage, panelIntents, spendControlState, spendErrorKey, spendOperation, spendPrompt, type KeptIntent } from '../lib/ai/spend-control.svelte';
   import { tabManager } from '../lib/store/tabs.svelte';
   import { placeGenerated } from '../lib/ai/generated-place';
   import { placeBridge } from '../lib/ai/bridge-place';
@@ -456,9 +455,12 @@
    * Sends what the person typed. With a draft pending it is a correction to that draft: the draft stays
    * until a corrected one comes back, and a plain answer (a question asked about it) leaves it as it is.
    */
-  async function handleBuildSend(opts: { text?: string; checks?: string[]; prompt?: string; digest?: string; intent?: 'build' | 'ask' } = {}) {
+  async function handleBuildSend(opts: { text?: string; checks?: string[]; prompt?: string; digest?: string; intent?: 'build' | 'ask'; retry?: KeptIntent } = {}) {
     if (chat.buildLoading || tray.pending > 0 || modelBusy) return;
-    const images = tray.items;
+    const retry = opts.retry && panelIntents.kept?.key === opts.retry.key ? opts.retry : undefined;
+    if (opts.retry && !retry) return;
+    if (retry) opts = { ...opts, text: retry.text, ...(retry.intent ? { intent: retry.intent } : {}) };
+    const images = retry ? retry.images : tray.items;
     const text = (opts.text ?? chat.input).trim() || (images.length > 0 ? t('ai.attach.defaultPrompt') : '');
     if (!text) return;
     if (text.length > MAX_MESSAGE_LENGTH) {
@@ -467,7 +469,10 @@
     }
 
     if (opts.text === undefined) chat.input = '';
-    tray.take();
+    if (!retry) {
+      tray.take();
+      panelIntents.drop();
+    }
     chat.planFiles = [];
     chat.buildError = null;
     chat.justApplied = false;
@@ -519,21 +524,28 @@
       const said = opts.prompt ?? (contexts.length ? `${text}\n\n${contexts.join('\n\n')}` : text);
       sent = correcting ? correctionPrompt(said, parametric, opts.checks) : opts.checks?.length ? reviewPrompt(said, opts.checks, opts.digest) : said;
       const history = historyToSend(chat.history);
+      const key = retry?.key ?? panelIntents.newKey();
       const spend = await guarded({
-        enabled: await spendControlOn(),
+        control: await spendControlState(),
         ...spendOperation(images.length, withModel, opts.intent),
-        key: `panel-${globalThis.crypto?.randomUUID?.() ?? Date.now()}`,
+        key,
+        resume: !!retry?.mayHold,
+        signal: ac.signal,
         confirm: (estimate) => spendPrompt.ask(estimate),
-        run: (hold) => withReservation(hold, () => buildModel(sent, i18n.locale, mode, ctx, currentSnap, history.length > 0 ? history : undefined, undefined, ac.signal, { images, pro: inPro, onProgress: onStreamProgress, ...(opts.intent ? { intent: opts.intent } : {}) })),
+        run: (run) => buildModel(sent, i18n.locale, mode, ctx, currentSnap, history.length > 0 ? history : undefined, undefined, ac.signal, { images, pro: inPro, onProgress: onStreamProgress, ...(opts.intent ? { intent: opts.intent } : {}), ...(run ? { spend: run } : {}) }),
       });
       if (spend.status !== 'ran' && spend.status !== 'disabled') {
         const stopped = notRunMessage(spend);
+        const keep = KEEP_INTENT.has(spend.status);
+        if (keep) panelIntents.keep({ key, tabId: tabManager.activeTabId, accountId: authStore.account?.id ?? null, text, images, mayHold: !!retry?.mayHold || mayHold(spend), ...(opts.intent ? { intent: opts.intent } : {}) });
+        else panelIntents.settled(key);
         clearLivePreview();
         chat.messages = chat.messages.filter(m => !m.isBuilding);
-        chat.messages.push({ role: 'system', tone: stopped?.tone ?? 'info', text: t(stopped?.key ?? 'spend.failed') });
+        chat.messages.push({ role: 'system', tone: stopped?.tone ?? 'info', text: t(stopped?.key ?? 'spend.failed'), ...(keep ? { spendRetry: key } : {}) });
         scrollChatToBottom();
         return;
       }
+      panelIntents.settled(key);
       const resp = spend.value;
 
       clearLivePreview();
@@ -687,7 +699,10 @@
         restoreDraftView();
         frameModel();
       }
-      if (e.name === 'AbortError') {
+      const spendKey = spendErrorKey(e);
+      if (spendKey) {
+        chat.messages.push({ role: 'system', tone: 'warning', text: t(spendKey) });
+      } else if (e.name === 'AbortError') {
         chat.messages.push({ role: 'system', tone: 'info', text: t('ai.requestCancelled') });
       } else {
         const msg = e.message || t('ai.buildFailed');
@@ -1216,7 +1231,13 @@
     if (chat.abortController) {
       chat.abortController.abort();
     }
+    if (spendPrompt.pending) spendPrompt.answer(false);
   }
+
+  $effect(() => {
+    const kept = panelIntents.kept;
+    if (kept && (kept.tabId !== tabManager.activeTabId || kept.accountId !== (authStore.account?.id ?? null))) panelIntents.drop();
+  });
 
   // ─── Review, in the chat ───
 
@@ -1410,6 +1431,9 @@
                 <span class="status-body">
                   <span class="chat-text">{msg.text}</span>
                   {#if msg.detail}<span class="status-detail">{msg.detail}</span>{/if}
+                  {#if msg.spendRetry && panelIntents.kept?.key === msg.spendRetry}
+                    <button type="button" class="next-chip release-btn" disabled={chat.buildLoading} onclick={() => void handleBuildSend({ retry: panelIntents.kept! })} data-testid="ai-spend-retry">{t('spend.retry')}</button>
+                  {/if}
                   {#if msg.release && msg.release !== 'done'}
                     <button type="button" class="next-chip release-btn" disabled={msg.release === 'running'} onclick={() => void releaseStuck(i)} data-testid="ai-release">{t('ai.service.release')}</button>
                   {/if}

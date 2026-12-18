@@ -13,7 +13,7 @@ import type {
 import { uiStore } from '../store';
 import { accessToken, renewSession } from '../api/client';
 import { aiService, serviceBaseUrl } from './service.svelte';
-import { activeReservation, coveredOperation, newStepKey, sandboxAiBaseUrl } from './reservation';
+import { declaredOperation, SandboxRouteUnavailable, SpendStepRefused, sandboxAiBaseUrl } from './reservation';
 import { operationOf, type AiOperation } from './operation';
 import { axesStore } from '../axes/axes.svelte';
 import { OPENROUTER_MODELS, type AiCredentials } from './keys.svelte';
@@ -58,6 +58,7 @@ async function providerFor(creds: AiCredentials): Promise<LlmProvider> {
 }
 
 async function complete(creds: AiCredentials, req: LlmRequest): Promise<LlmResponse> {
+  if (req.spend && !creds.service) throw new SandboxRouteUnavailable();
   const provider = await providerFor(creds);
   if (creds.service) return completeOnService(provider, creds, req);
   try {
@@ -96,7 +97,7 @@ function pause(ms: number, signal?: AbortSignal): Promise<void> {
 }
 
 async function completeWhenFree(provider: LlmProvider, token: string, req: LlmRequest, url: string): Promise<LlmResponse> {
-  for (const wait of [...SERVICE_BUSY_WAITS_MS, null]) {
+  for (const wait of [...(req.spend ? [] : SERVICE_BUSY_WAITS_MS), null]) {
     try {
       return await provider.complete(token, req, url);
     } catch (err) {
@@ -108,10 +109,10 @@ async function completeWhenFree(provider: LlmProvider, token: string, req: LlmRe
 }
 
 async function completeOnService(provider: LlmProvider, creds: AiCredentials, original: LlmRequest): Promise<LlmResponse> {
-  const hold = activeReservation();
-  const url = hold ? sandboxAiBaseUrl() : serviceBaseUrl();
-  const req: LlmRequest = hold
-    ? { ...original, operation: coveredOperation(hold, operationOf(original)) as AiOperation, reservation: { id: hold.id, model: hold.model, step: newStepKey() } }
+  const run = original.spend;
+  const url = run ? sandboxAiBaseUrl() : serviceBaseUrl();
+  const req: LlmRequest = run
+    ? { ...original, operation: declaredOperation(run.hold, operationOf(original)) as AiOperation, reservation: { id: run.hold.id, model: run.hold.model, step: run.nextStep() } }
     : original;
   let token = creds.apiKey;
   try {
@@ -124,6 +125,7 @@ async function completeOnService(provider: LlmProvider, creds: AiCredentials, or
       return await completeWhenFree(provider, token, req, url);
     }
   } catch (err) {
+    if (run && err instanceof AiProviderError && (err.status === 404 || err.status === 409)) throw new SpendStepRefused(err.status);
     throw serviceError(err, token);
   } finally {
     void aiService.refresh();
@@ -427,6 +429,7 @@ export async function buildModel(
     signal,
     effort: 'medium',
     onProgress: opts.onProgress,
+    ...(opts.spend ? { spend: opts.spend } : {}),
   };
   const parse = (r: LlmResponse): BuildModelResponse => {
     try {
