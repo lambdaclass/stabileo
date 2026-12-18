@@ -103,6 +103,16 @@ defmodule StabileoAi.Ledger do
     tap(balance, &sync_legacy/1)
   end
 
+  @doc "When `mode`'s credits were last wiped by a migration rollback, or nil."
+  def reset_at(mode) do
+    Repo.one(
+      from(r in StabileoRepo.Schemas.AiModeReset,
+        where: r.mode == ^mode,
+        select: max(r.reset_at)
+      )
+    )
+  end
+
   @doc """
   Whether test balances may exist: only once phase B dropped the account-only unique index on
   `ai_balances`. Before that a test row could take the account's only slot and keep its real
@@ -172,6 +182,7 @@ defmodule StabileoAi.Ledger do
         balance_after_micros: after_micros
       })
       |> then(&AiLedgerEntry.changeset(%AiLedgerEntry{}, &1))
+      |> Ecto.Changeset.put_change(:inserted_at, StabileoRepo.Clock.utc_now())
 
     with {:ok, entry} <- Repo.insert(entry),
          {:ok, _lots} <- move_lots(balance, entry, lot_attrs, from_lot_id),
