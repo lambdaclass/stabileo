@@ -315,7 +315,10 @@ export const test = base.extend<{ pro: Page; appLocale: string; appCountry: stri
    * finish after the page's load event; specs that call `window.__stabileo…` straight after
    * `goto` used to find it already installed beside an application that mounted at once.
    */
-  page: async ({ page, recheckNotice }, use) => {
+  page: async ({ page, recheckNotice, appCountry }, use) => {
+    await page.addInitScript((country) => {
+      try { if (!localStorage.getItem('stabileo-country')) localStorage.setItem('stabileo-country', country); } catch { /* private mode */ }
+    }, appCountry);
     if (recheckNotice === 'continue') {
       await page.addLocatorHandler(page.getByTestId('recheck-notice'), async () => {
         await page.getByTestId('recheck-ack').check();
