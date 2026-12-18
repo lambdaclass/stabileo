@@ -52,26 +52,34 @@ defmodule StabileoBilling.SandboxAi do
   end
 
   defp checked_run(balance, hold, step_key, operation, body, fail?) do
-    with :ok <- replay_or_covers(hold, step_key, operation, body),
-         do: run(balance, hold, step_key, operation, body, fail?)
+    digest = digest(operation, body)
+
+    case Holds.charged(hold, step_key) do
+      %{request_digest: ^digest} = event ->
+        {:ok, replayed(hold, body, digest, event)}
+
+      %{} ->
+        {:error, :step_key_reused}
+
+      nil when hold.status != "open" ->
+        {:error, :hold_closed}
+
+      nil ->
+        with :ok <- covers(hold, operation, body),
+             do: run(balance, hold, step_key, digest, body, fail?)
+    end
   end
 
-  defp run(balance, hold, step_key, operation, body, fail?) do
-    digest = digest(operation, body)
+  defp run(balance, hold, step_key, digest, body, fail?) do
     left = min(hold.reserved_micros - hold.consumed_micros, rights(balance, hold))
 
     with {:ok, max_output, bound} <- fit(hold, body, left),
-         {:ok, began, hold} <- Holds.begin_step(balance, hold, step_key, digest, bound) do
-      case began do
-        {:replay, event} ->
-          {:ok, replayed(hold, body, digest, event)}
-
-        :new when fail? ->
-          {:ok, _hold} = Holds.step_failed(hold, step_key, digest, "simulated_provider_failure")
-          {:ok, %{failed: true, hold: hold}}
-
-        :new ->
-          charge(balance, hold, step_key, digest, body, max_output)
+         {:ok, :new, hold} <- Holds.begin_step(balance, hold, step_key, digest, bound) do
+      if fail? do
+        {:ok, _hold} = Holds.step_failed(hold, step_key, digest, "simulated_provider_failure")
+        {:ok, %{failed: true, hold: hold}}
+      else
+        charge(balance, hold, step_key, digest, body, max_output)
       end
     end
   end
@@ -115,12 +123,6 @@ defmodule StabileoBilling.SandboxAi do
       charged_micros: event.micros,
       response: response(hold.model, digest, result)
     }
-  end
-
-  # A step already charged is judged by its digest alone (operation, model and body): checking it
-  # again would count its own sheets twice.
-  defp replay_or_covers(hold, step_key, operation, body) do
-    if Holds.charged(hold, step_key), do: :ok, else: covers(hold, operation, body)
   end
 
   defp covers(hold, operation, body) do
