@@ -338,7 +338,7 @@ const modelKey = () => modelStore.loadEpoch;
 
 /** Said where every solve is said, the card included, when a solve is not started: no entry point drops it. */
 function notStarted(outcome: Extract<GlobalSolveOutcome, { ok: false }>): GlobalSolveOutcome {
-  if (__PUBLIC_FEATURES__.proPlatesUnified) { solveProgress.begin(); solveProgress.finish({ ok: false, error: outcome.error, warnings: 0 }); }
+  if (__PUBLIC_FEATURES__.proPlatesUnified) { solveProgress.begin(); solveProgress.finish({ ok: false, error: outcome.error, warnings: 0, notStarted: true }); }
   return outcome;
 }
 
