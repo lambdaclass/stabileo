@@ -7,6 +7,7 @@ import { archCard } from './heyman1966/card';
 import { snapCard } from './vella2024/card';
 import { topoptStrings } from './andreassen2011/i18n';
 import { fs } from './fairclough2026/i18n';
+import { awCard } from './adielsWilliams2025/card';
 import { strings as newmarkStrings } from './newmark1959/i18n';
 import { cqcStrings } from './cqc1981/strings';
 import { menunDerKiureghian2000bCard } from './menunDerKiureghian2000b/card';
@@ -103,6 +104,7 @@ export function cardHook(e: Experiment): string {
     case 'bazant-zhou-2002': return pick(bazantZhouCard, locale).hook;
     case 'newmark-1959': return newmarkStrings().lead;
     case 'fairclough-2026': return fs().lead;
+    case 'adiels-williams-2025': return pick(awCard, locale).hook;
     case 'zmyslony-2026': return archStrings().lead;
     case 'andreassen-2011': return topoptStrings(locale).hook;
     case 'pastrana-2026': return s.formLead;

@@ -34,7 +34,7 @@ export function* steelVerificationSteps(spec?: SteelSpec): Generator<{ done: num
    * here, and the desk's check read Cb from the element's own diagram: 2,3 on a cantilever.
    */
   const lengths = new Map([...steelLengths(modelStore.model as never)].map(([id, l]) => [id, { L: l.L, Lb: l.Lb, chain: l.chain, freeEnd: l.freeEnd, flanges: l.flanges }]));
-  const amplified = amplifiedByCompression([results3D, ...perCombo.values()]);
+  const amplified = amplifiedByCompression(perCombo.values());
   gateSteelDemands(results3D, md as never, demands);
   const ids = results3D.elementForces.map((ef) => ef.elementId).filter((id) => md.elements.has(id));
   const out: SteelVerification[] = [];

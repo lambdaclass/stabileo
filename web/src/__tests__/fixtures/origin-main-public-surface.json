@@ -93,6 +93,7 @@
     "/research/case-studies/marshall-1982",
     "/research/case-studies/park-2019",
     "/research/case-studies/seed-1988",
+    "/research/form-finding/adiels-williams-2025",
     "/research/form-finding/pastrana-2026",
     "/research/fracture/shauer-2025",
     "/research/mechanics/biggins-2026",
@@ -241,7 +242,8 @@
     "/research/benchmarks/irvine-1974",
     "/research/benchmarks/fajfar-2000",
     "/research/benchmarks/westergaard-1933",
-    "/research/case-studies/bazant-zhou-2002"
+    "/research/case-studies/bazant-zhou-2002",
+    "/research/form-finding/adiels-williams-2025"
   ],
   "researchLocales": {
     "/research": [
@@ -862,6 +864,16 @@
       "zh"
     ],
     "/research/case-studies/bazant-zhou-2002": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/form-finding/adiels-williams-2025": [
       "en",
       "es",
       "pt",
