@@ -110,3 +110,17 @@ Run `../../.venv/bin/python ../../bracing/time_active.py` from the same director
 | Three candidates | 896 | 266 ms | 53 | 8 | 67 |
 
 Total elapsed computation across these frames was 113.35 s and 37.46 s respectively, with other studies running concurrently. The smaller library loses 41 correct identifications and gives seven more wrong suggestions. Keep the full library as the default. Do not interpret these measurements as deployed latency or proof of efficacy on real structures.
+
+## What happens if we stop at the first suggestion?
+
+The earlier thresholds target a fixed number of readings. The interactive example lets someone inspect all four answers. A user who acts on the first suggestion has four chances to receive a false alarm. Test that workflow separately.
+
+### Protocol before scoring
+
+Use 1,024 new irregular synthetic frames, seeds 67000–68023. Keep the same candidate library, frame exclusions, noise, eight replicates and five scenarios as the independent confirmation. Freeze the existing ensembles and use only the original 1,024 matched calibration controls for thresholds. The primary method is the full adjusted supervised model. Repeat for adjusted JEPA as a secondary comparison.
+
+1. Take four readings and report only the fourth decision using its existing threshold.
+2. Stop at the first suggestion from the four existing thresholds.
+3. Calibrate a single threshold on each unchanged trajectory’s maximum eligible score across all four readings. Keep the same strict inequality, minimum 0.5 and empirical 1% target. Stop on the first crossing.
+
+The primary comparison is the change in **matched unchanged trajectories with any false suggestion** between rules 3 and 2. Report paired 95% intervals by resampling frames. Also count correct and incorrect first suggestions on the changed frames, withheld decisions and mean readings on both populations. A later correct answer cannot rescue a wrong first decision. With no suggestion the cost is four readings. An earlier stop saves simulated measurements only. The forecast library is built before the first observation. The empirical calibration target gives no guarantee under different loads or in the field.
