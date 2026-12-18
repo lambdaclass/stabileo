@@ -42,7 +42,7 @@ import { singleSolveFactors } from './case-effects';
 import { reportManualSolveDiagnostics, reportModelDiagnostics } from './solve-diagnostics';
 import { solveForEdu } from '../../components/edu/edu-solver';
 import { hasInvalid2DDisplacements, hasInvalid3DDisplacements } from '../geometry/coordinate-system';
-import { analysisCost, type AnalysisCost } from './analysis-cost';
+import { analysisCost, hasExperimentalCrane, refusedOutright, type AnalysisCost } from './analysis-cost';
 import { solveProgress, type SolvePhase } from '../store/solve-progress.svelte';
 import { basicFindings, reviewCount } from '../pro/diagnostics-list';
 import { onCaseSolved } from './solver-pool';
@@ -96,8 +96,12 @@ function nextSolveGuard(): () => boolean {
 export type GlobalSolveOutcome =
   /** `combinationsLeftOut`: the model's combinations were to be solved and were not, and why. */
   | { ok: true; combinationsLeftOut: string | null }
-  /** `overBudget`: not started, its results would not fit the browser's memory (`analysis-cost.ts`); `force` solves anyway. */
-  | { ok: false; error: string; overBudget?: AnalysisCost };
+  /**
+   * Not started: `overBudget`, its results would not fit the browser's memory (`analysis-cost.ts`), `force`
+   * solves anyway unless it is refused outright; `experimental`, the model's crane combination is pending
+   * correction and the person has not accepted solving it as an experiment (`acceptExperimental`).
+   */
+  | { ok: false; error: string; overBudget?: AnalysisCost; experimental?: true };
 
 /** The last manual solve's failure, and what it was a failure of. */
 let lastFailure: { input: string; error: string } | null = null;
@@ -322,11 +326,23 @@ let inFlight: { key: string; outcome: Promise<GlobalSolveOutcome> } | null = nul
  * superseding it, so neither is thrown away; asked on a changed input, it supersedes it, and the
  * superseded one answers that it was superseded, never with the newer model's results.
  */
-export async function runGlobalSolve(options: { directBase?: boolean; force?: boolean } = {}): Promise<GlobalSolveOutcome> {
+/** The model and version the person accepted an experimental crane solve for: an edit or another model asks again. */
+let acceptedExperimental: string | null = null;
+const modelKey = () => `${modelStore.loadEpoch}|${modelStore.modelVersion}`;
+
+/** Said where every solve is said, the card included, when a solve is not started: no entry point drops it. */
+function notStarted(outcome: Extract<GlobalSolveOutcome, { ok: false }>): GlobalSolveOutcome {
+  if (__PUBLIC_FEATURES__.proPlatesUnified) { solveProgress.begin(); solveProgress.finish({ ok: false, error: outcome.error, warnings: 0 }); }
+  return outcome;
+}
+
+export async function runGlobalSolve(options: { directBase?: boolean; force?: boolean; acceptExperimental?: boolean } = {}): Promise<GlobalSolveOutcome> {
   const cost = analysisCost(modelStore.model);
-  if (!options.force && cost.bytes > cost.budget) {
-    return { ok: false, error: tp('solve.overBudget', { combinations: cost.combinations, members: cost.members, gb: (cost.bytes / 1e9).toFixed(1), budget: (cost.budget / 1e9).toFixed(1) }), overBudget: cost };
-  }
+  const params = { combinations: cost.combinations, members: cost.members, gb: (cost.bytes / 1e9).toFixed(1), budget: (cost.budget / 1e9).toFixed(1) };
+  if (refusedOutright(cost)) return notStarted({ ok: false, error: tp('solve.overBudgetRefused', params), overBudget: cost });
+  if (!options.force && cost.bytes > cost.budget) return notStarted({ ok: false, error: tp('solve.overBudget', params), overBudget: cost });
+  if (options.acceptExperimental) acceptedExperimental = modelKey();
+  if (hasExperimentalCrane(modelStore.model) && acceptedExperimental !== modelKey()) return notStarted({ ok: false, error: t('solve.craneExperimental'), experimental: true });
   const key = `${modelStore.loadEpoch}|${solveInputKey()}|${options.directBase ? 1 : 0}`;
   if (inFlight && inFlight.key === key) return inFlight.outcome;
   const outcome = runGlobalSolveNow(options);
