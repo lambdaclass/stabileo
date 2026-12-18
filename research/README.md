@@ -17,6 +17,10 @@ certification.
 
 The plan every page and contribution follows is [DESIGN.md](DESIGN.md).
 
+## Structural optimization
+
+The [optimization roadmap](ROADMAP.md) starts with a 30 m shed truss and Rust adjoint sensitivities. The [AI roadmap](../AI/ROADMAP.md) describes how to use those experiments for prediction, search and independent evaluation.
+
 ## Layout
 
 | Path | What |

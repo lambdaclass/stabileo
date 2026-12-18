@@ -1,6 +1,6 @@
 # Structural design experiments
 
-See the [structural AI research roadmap](../docs/roadmap/AI_ROADMAP.md#structural-ai-research-roadmap) for the Review, Fix and Optimize workflows, the next experiments and the criteria for a pilot.
+Start with the [AI experiment roadmap](ROADMAP.md) and the [30 m shed research plan](../research/ROADMAP.md). The [product roadmap for structural AI](../docs/roadmap/AI_ROADMAP.md#structural-ai-research-roadmap) explains how they support Review, Fix and Optimize.
 
 Can a model use one finite-element analysis of an unbraced building to pick promising places for X braces? This offline pipeline compares a motion rule, a feedforward network and graph networks with and without an auxiliary joint-embedding predictive architecture (JEPA) loss.
 

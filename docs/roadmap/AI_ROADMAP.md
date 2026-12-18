@@ -103,6 +103,15 @@ The three workflows below group existing capabilities by the decision an enginee
 
 The next research cycle pairs **multi-error review** with **active diagnosis**. In parallel, [test whether one graph encoder transfers across tasks](#structural-foundation-models) before committing to large-scale pretraining. Use the simplest method that meets the review and verification goals.
 
+### Shared design experiment
+
+Use a **30 m shed truss** to connect the three workflows. Raise the required clearance, preserve the locked supports and compare a minimal edit with a new layout. Show whether fewer distinct parts justify extra mass, which constraints govern and which checks remain unresolved. Let an independent reviewer replay the decision from the saved brief.
+
+- The [optimization research plan](../../research/ROADMAP.md) owns the mechanics experiments, beginning with a Clarabel.rs layout generator and Rust adjoint sensitivities in parallel.
+- The [AI experiment plan](../../AI/ROADMAP.md) owns the shared data record, comparison with deterministic search, AeroJEPA-inspired response prediction, selective queries and active learning.
+
+These are proposed experiments. The read-only debugger remains the first product milestone.
+
 ### What an engineer could do
 
 | Workflow | Concrete use case | What Stabileo should return |

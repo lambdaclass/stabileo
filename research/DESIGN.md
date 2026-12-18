@@ -128,7 +128,7 @@ Status and order (updated 2026-10-29):
 | Engine benchmarks | Plastic collapse, Newmark / Bathe time integration, Navier plate, NAFEMS LE | about a day each, after the format settles |
 | Papers | Ferrari & Sigmund 2020 (3D topology optimisation) | after the 2D page; small grids in the browser |
 | Papers | 7 Form-finding (Pastrana et al. 2026) | later |
-| Papers | 8 Gridshell layout (Fairclough et al. 2026) with Michell / Gilbert & Tyas layout optimisation | last: needs a conic optimiser |
+| Papers | 8 Gridshell layout (Fairclough et al. 2026) with Michell / Gilbert & Tyas layout optimisation | [Five-node Clarabel reproduction](optimisation/fairclough-2026/README.md) available. Broader [truss layout experiments](ROADMAP.md) proposed. |
 
 Rule of thumb: classics go through the production engine (engine benchmarks); new papers are
 separate experiments only where the engine can't do them yet. Merge bar: no Codex/Kimi blockers,
