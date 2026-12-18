@@ -269,6 +269,16 @@ export function checkModel(m: ModelData): SolverDiagnostic[] {
 
   // ─── Element checks ───────────────────────────
   const edgeSet = new Set<string>();
+  // Where a node's rotation is held by something besides a member hinged at it: a member fixed to it, a support that takes moment, a shell.
+  const holders = new Map<number, number>();
+  const hold = (n: number) => holders.set(n, (holders.get(n) ?? 0) + 1);
+  for (const el of m.elements.values()) {
+    if (el.type !== 'frame') continue;
+    if (el.releaseI?.mz !== true) hold(el.nodeI);
+    if (el.releaseJ?.mz !== true) hold(el.nodeJ);
+  }
+  for (const s of m.supports.values()) if (/fixed|guided|spring|custom/.test(String(s.type))) hold(s.nodeId);
+  for (const sh of [...(m.quads?.values() ?? []), ...(m.plates?.values() ?? [])]) for (const n of sh.nodes) hold(n);
   for (const [, el] of m.elements) {
     const nI = m.nodes.get(el.nodeI);
     const nJ = m.nodes.get(el.nodeJ);
@@ -346,8 +356,8 @@ export function checkModel(m: ModelData): SolverDiagnostic[] {
       }
     }
 
-    // Double-hinged frame (mechanism unless laterally supported)
-    if (el.type === 'frame' && el.releaseI?.mz === true && el.releaseJ?.mz === true) {
+    // Double-hinged frame: a mechanism when an end's node turns with nothing else to hold it.
+    if (el.type === 'frame' && el.releaseI?.mz === true && el.releaseJ?.mz === true && (!holders.get(el.nodeI) || !holders.get(el.nodeJ))) {
       out.push(diag('warning', 'MODEL_DOUBLE_HINGE', 'diag.model.doubleHinge', {
         elementIds: [el.id],
       }));
