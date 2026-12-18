@@ -1,0 +1,56 @@
+import { OPTION_EDITION } from './editions';
+import type { LoadFamilyChoice } from './families/stacks';
+
+/**
+ * The countries and regions Stabileo's codes belong to: which load family each follows and which role options and
+ * sheet codes are its own. `id` is also the region of its section catalogue and its reinforcing steels. `lineage`
+ * names the node of `lineage.ts` a country's codes hang from, for the ones still planned.
+ */
+export interface Jurisdiction {
+  id: string;
+  loadFamily?: LoadFamilyChoice;
+  options: readonly string[];
+  lineage?: readonly string[];
+}
+
+export const JURISDICTIONS: readonly Jurisdiction[] = [
+  {
+    id: 'AR', loadFamily: 'cirsoc',
+    options: ['cirsoc101-2025-basis', 'cirsoc101-2005-basis', 'cirsoc101-2025-loads', 'cirsoc101-2005-loads', 'cirsoc101-2025-thermal', 'cirsoc102-2025', 'cirsoc102-2005', 'cirsoc104-2005', 'inpres103-2018', 'cirsoc', 'cirsoc-2005', 'cirsoc201-2025', 'cirsoc301-2018', 'inpres103-iii-2018', 'cirsoc601-2016'],
+  },
+  {
+    id: 'US', loadFamily: 'us',
+    options: ['asce7-22-basis', 'asce7-22-loads', 'asce7-22-wind', 'asce7-22-snow', 'asce7-22-seismic', 'aci-aisc', 'aci318-19', 'aisc360-22', 'masonry', 'nds'],
+  },
+  {
+    id: 'EU', loadFamily: 'eurocode',
+    options: ['en1990', 'en1991-1-1', 'en1991-1-3', 'en1991-1-4', 'en1998-1', 'eurocode', 'en1992-1-1', 'eurocode3'],
+  },
+  {
+    id: 'GB', loadFamily: 'uk',
+    options: ['en1990-uk', 'en1991-1-1-uk', 'en1991-1-3-uk', 'en1991-1-4-uk', 'bs-en1992-1-1'],
+  },
+  {
+    id: 'TR', loadFamily: 'turkey',
+    options: ['ts500-2000-basis', 'ts498-1997-loads', 'ts498-1997-wind', 'ts498-1997-snow', 'tbdy2018', 'ts500-2000'],
+  },
+  { id: 'BR', options: [], lineage: ['NBR'] },
+  { id: 'IN', options: [], lineage: ['IS'] },
+  { id: 'MX', options: [], lineage: ['NTC'] },
+  { id: 'EC', options: [], lineage: ['NEC'] },
+];
+
+const byOption = new Map(JURISDICTIONS.flatMap((j) => j.options.map((o) => [o, j] as const)));
+
+export function jurisdictionOfOption(adapterId: string): Jurisdiction | undefined {
+  return byOption.get(adapterId);
+}
+
+export function jurisdictionOfLoadFamily(family: LoadFamilyChoice | null | undefined): Jurisdiction | undefined {
+  return family ? JURISDICTIONS.find((j) => j.loadFamily === family) : undefined;
+}
+
+/** Whether every option the editions registry knows belongs to exactly one jurisdiction. */
+export function unassignedOptions(): string[] {
+  return Object.keys(OPTION_EDITION).filter((id) => JURISDICTIONS.filter((j) => j.options.includes(id)).length !== 1);
+}

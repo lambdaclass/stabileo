@@ -10,10 +10,10 @@
     "maturity": "provisional",
     "maintainers": [],
     "sources": [
-      {"id": "asce-7", "title": "ASCE/SEI 7-22, Minimum Design Loads and Associated Criteria for Buildings and Other Structures", "edition": "2022", "kind": "official"},
-      {"id": "Seattle 2021 Table 1607.1", "title": "2021 Seattle Building Code, Table 1607.1 (IBC 2021)", "edition": "2021", "kind": "legal"},
-      {"id": "NYC 2022 Table 1607.1", "title": "2022 New York City Building Code, Table 1607.1", "edition": "2022", "kind": "legal"},
-      {"id": "ICC Demystifying Loads", "title": "ICC, Demystifying Loads for Building Officials, 2024 IBC / ASCE 7-22, Part 1", "edition": "2024", "kind": "handbook"}
+      {"id": "asce-7", "title": "ASCE/SEI 7-22, Minimum Design Loads and Associated Criteria for Buildings and Other Structures", "edition": "2022", "kind": "official", "work": "ASCE 7"},
+      {"id": "Seattle 2021 Table 1607.1", "title": "2021 Seattle Building Code, Table 1607.1 (IBC 2021)", "edition": "2021", "kind": "legal", "work": "IBC Table 1607.1"},
+      {"id": "NYC 2022 Table 1607.1", "title": "2022 New York City Building Code, Table 1607.1", "edition": "2022", "kind": "legal", "work": "IBC Table 1607.1"},
+      {"id": "ICC Demystifying Loads", "title": "ICC, Demystifying Loads for Building Officials, 2024 IBC / ASCE 7-22, Part 1", "edition": "2024", "kind": "handbook", "work": "ICC Demystifying Loads"}
     ],
     "notes": ["Rows tagged \"storage\" are the storage occupancies Section 4.7 treats apart."]
   },

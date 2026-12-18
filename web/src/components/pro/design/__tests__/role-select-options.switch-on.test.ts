@@ -42,7 +42,8 @@ describe('a load role\'s selector', () => {
   it('the panel lists through it, and the bound code without a module cannot be chosen again', () => {
     const panel = readFileSync(join(process.cwd(), 'src/components/pro/design/ProjectRegulationsPanel.svelte'), 'utf8');
     expect(panel).toMatch(/\{@const opts = roleSelectOptions\(role, b\.adapterId\)\}/);
-    expect(panel).toMatch(/<option value=\{o\.adapterId\} disabled=\{noModule\}>[^\n]*regulations\.noGeneratorModule/);
+    expect(panel).toMatch(/\{@const codes = roleCodes\(opts, later, b\.adapterId\)\}/);
+    expect(panel).toMatch(/<option value=\{e\.adapterId\} disabled=\{e\.disabled && e\.adapterId !== b\.adapterId\}>[^\n]*e\.noModule \? ` · \$\{t\('regulations\.noGeneratorModule'\)\}`/);
   });
 });
 

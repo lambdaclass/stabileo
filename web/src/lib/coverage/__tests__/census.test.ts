@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { computeCensus } from '../census';
-import { AREA_GROUPS, COVERAGE_AREAS, type Census } from '../types';
+import { AREA_GROUPS, COVERAGE_AREAS, VERIFICATION_STATES, type Census } from '../types';
 import { ROADMAP, pending } from '../roadmap';
 import { PUBLIC_LOCALES } from '../../i18n/offered';
 import { PROFILE_FAMILIES } from '../../data/steel-profiles';
 import { ALL_GRADES } from '../../data/structural-grades';
 import { CONCRETE, TIMBER } from '../../data/non-metal-grades';
+import { REINFORCING_STEELS } from '../../data/reinforcing-steels';
 import { SHEET_CODE_LIST, SHEET_CODES } from '../../rc-sheets/types';
 import { OTHER_CODES } from '../../engine/design/other-codes';
 import { OTHER_CODE_CATALOG } from '../../engine/design/other-codes/catalog';
@@ -28,7 +29,7 @@ describe('the coverage census', () => {
   });
 
   it('counts every material grade, by region', () => {
-    expect(sum('materials')).toBe(ALL_GRADES.length + CONCRETE.length + TIMBER.length);
+    expect(sum('materials')).toBe(ALL_GRADES.length + REINFORCING_STEELS.length + CONCRETE.length + TIMBER.length);
   });
 
   it('lists every concrete code the sheets design to, and the calculator edition beside them', () => {
@@ -138,5 +139,36 @@ describe('the coverage page', () => {
       for (const [group] of AREA_GROUPS) expect(labels.groups[group].trim(), `${l} ${group}`).not.toBe('');
       for (const key of ['available', 'review', 'planned', 'none', 'map', 'mapNote'] as const) expect(labels[key].trim(), `${l} ${key}`).not.toBe('');
     }
+  });
+});
+
+describe('how far each entry of the census is verified', () => {
+  const entries = COVERAGE_AREAS.filter((a) => a !== 'languages').flatMap((a) => census[a].map((e) => ({ area: a, ...e })));
+
+  it('states it for every code, catalogue and material it counts, in the six states only', () => {
+    expect(entries.filter((e) => !e.verification).map((e) => `${e.area} ${e.key}`)).toEqual([]);
+    for (const e of entries) for (const state of Object.keys(e.verification!)) expect(VERIFICATION_STATES).toContain(state);
+  });
+
+  it('accounts for every section and grade it counts', () => {
+    for (const e of [...census.sections, ...census.materials]) {
+      expect(Object.values(e.verification!).reduce((n, x) => n + x!, 0), e.key).toBe(e.count);
+    }
+  });
+
+  it('never calls verified what is still on its way or unchecked by worked examples', () => {
+    for (const e of entries.filter((x) => x.state === 'review')) expect(e.verification, e.key).toEqual({ toVerify: 1 });
+    expect(census.steel.every((e) => e.verification!.verified === undefined)).toBe(true);
+    const sheet = (name: string) => census.concrete.find((e) => e.name === name)!.verification;
+    expect(sheet('CIRSOC 201-2025')).toEqual({ verified: 1 });
+    expect(sheet('ACI 318-19')).toEqual({ partial: 1 });
+    expect(sheet('CIRSOC 201-2005')).toEqual({ outdated: 1 });
+  });
+
+  it('counts a section verified only where the catalogue test checks its outline', () => {
+    const us = census.sections.find((e) => e.country === 'US')!.verification!;
+    expect(us.partial).toBeGreaterThan(0);
+    expect(us.toVerify).toBeGreaterThan(0);
+    expect(census.sections.find((e) => e.country === 'GB')!.verification).toEqual({ verified: census.sections.find((e) => e.country === 'GB')!.count });
   });
 });

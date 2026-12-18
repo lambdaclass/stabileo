@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest';
+import { jurisdictionOfCountry, regulationsForCountry } from '../country-defaults';
+import { REGULATION_ROLES, roleUsable, validateStack, type RegulationRole } from '../roles';
+
+const ids = (country: string) => Object.fromEntries(REGULATION_ROLES.map((r) => [r, regulationsForCountry(country)[r].adapterId])) as Record<RegulationRole, string | null>;
+
+describe('a new project starts from the codes of its country', () => {
+  it('Argentina: CIRSOC and INPRES-CIRSOC in every role', () => {
+    expect(ids('AR')).toEqual({
+      basis: 'cirsoc101-2025-basis', loads: 'cirsoc101-2025-loads', wind: 'cirsoc102-2025', snow: 'cirsoc104-2005',
+      seismic: 'inpres103-2018', thermal: 'cirsoc101-2025-thermal', concrete: 'cirsoc', steel: 'cirsoc301-2018',
+      masonry: 'inpres103-iii-2018', timber: 'cirsoc601-2016',
+    });
+  });
+
+  it('the United States: ASCE 7-22, ACI 318 and AISC 360; no thermal code of its own; masonry and timber by the only codes Stabileo checks them to', () => {
+    expect(ids('US')).toEqual({
+      basis: 'asce7-22-basis', loads: 'asce7-22-loads', wind: 'asce7-22-wind', snow: 'asce7-22-snow',
+      seismic: 'asce7-22-seismic', thermal: null, concrete: 'aci-aisc', steel: 'aisc360-22', masonry: 'inpres103-iii-2018', timber: 'cirsoc601-2016',
+    });
+  });
+
+  it('a CEN member: the Eurocodes, and for masonry and timber the codes Stabileo checks them to', () => {
+    for (const c of ['DE', 'ES', 'IT', 'FR']) {
+      expect(ids(c)).toMatchObject({ basis: 'en1990', loads: 'en1991-1-1', wind: 'en1991-1-4', snow: 'en1991-1-3', seismic: 'en1998-1', concrete: 'eurocode', steel: 'eurocode3', masonry: 'inpres103-iii-2018', timber: 'cirsoc601-2016' });
+    }
+  });
+
+  it('the United Kingdom: the UK annexes, no seismic code in its family, Eurocode 3 for steel', () => {
+    expect(ids('GB')).toMatchObject({ basis: 'en1990-uk', loads: 'en1991-1-1-uk', wind: 'en1991-1-4-uk', snow: 'en1991-1-3-uk', seismic: null, concrete: 'bs-en1992-1-1', steel: 'eurocode3' });
+  });
+
+  it('Türkiye: TS 500, TS 498 and TBDY 2018, and AISC 360 for steel', () => {
+    expect(ids('TR')).toMatchObject({ basis: 'ts500-2000-basis', loads: 'ts498-1997-loads', seismic: 'tbdy2018', concrete: 'ts500-2000', steel: 'aisc360-22' });
+  });
+
+  it('a country whose codes Stabileo has not adapted yet takes the American ones', () => {
+    for (const c of ['JP', 'CN', 'ZA', 'NG']) {
+      expect(jurisdictionOfCountry(c).id).toBe('US');
+      expect(ids(c)).toEqual(ids('US'));
+    }
+  });
+
+  it('every role bound starts applied, the stack valid, and a seismic code waiting only for its site data', () => {
+    for (const c of [
+      'AR',
+      'US',
+      'DE',
+      'GB',
+      'TR',
+      'JP',
+    ]) {
+      const reg = regulationsForCountry(c);
+      expect(validateStack(reg).ok, c).toBe(true);
+      for (const r of REGULATION_ROLES) if (reg[r].adapterId) expect(reg[r].state, `${c} ${r}`).toBe('applied');
+      expect(roleUsable(reg, 'basis'), c).toBe(true);
+    }
+    expect(regulationsForCountry('AR').seismic.configComplete).toBe(false);
+  });
+});

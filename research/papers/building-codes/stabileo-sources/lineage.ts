@@ -1,9 +1,9 @@
 /**
  * Which code derives from which, and where to look when a code is silent.
  *
- * The edges are the graph in `docs/codes/README.md`, one for one: `lineage.test.ts` fails when the two
- * differ. A solid arrow there is `derives` (the child follows the parent's text, with national values); a
- * dotted one is `draws` (the child takes part of the parent, or an older edition, and the label says which);
+ * The edges are the lineage graph of the building-codes research docs, one for one: its formal/docs.py
+ * fails when the two differ. A solid arrow there is `derives` (the child follows the
+ * parent's text, with national values); a dotted one is `draws` (the child takes part of the parent, or an older edition, and the label says which);
  * a dotted arrow labelled "close" is `resembles` (similar method, no descent), which never fills a gap.
  *
  * Filling a gap (`fillChainOf`): the child's own clause always rules. Where the child is silent, the source

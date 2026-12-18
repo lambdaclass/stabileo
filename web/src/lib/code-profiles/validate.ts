@@ -1,6 +1,6 @@
 import { FORMULAS } from './formulas';
 import { isUnit, scalarMagnitude, scalarUnit, type Unit } from './units';
-import { CHECKED_WEIGHT, CODE_TEXT_KINDS, PROFILE_SCHEMA_VERSION, SOURCE_WEIGHTS, STATUSES, type Cite, type ProfileIssue, type Source, type SourceKind } from './types';
+import { CHECKED_WEIGHT, CODE_TEXT_KINDS, PROFILE_SCHEMA_VERSION, PROVISION_KINDS, SOURCE_WEIGHTS, STATUSES, type Cite, type ProfileIssue, type Source, type SourceKind } from './types';
 import { corroboration, reachesChecked } from './redundancy';
 
 type Obj = Record<string, unknown>;
@@ -55,6 +55,7 @@ class Checker {
     if (Array.isArray(x)) { x.forEach((v, i) => this.walk(v, join(path, i))); return; }
     if (!isObj(x)) return;
     if ('status' in x && !(STATUSES as readonly unknown[]).includes(x.status)) this.fail(join(path, 'status'), `unknown status "${String(x.status)}"`);
+    if ('provision' in x && !(PROVISION_KINDS as readonly unknown[]).includes(x.provision)) this.fail(join(path, 'provision'), `unknown provision "${String(x.provision)}"; one of ${PROVISION_KINDS.join(', ')}`);
     if ('unit' in x && !isUnit(x.unit)) this.fail(join(path, 'unit'), `unknown unit "${String(x.unit)}"`);
     if ('v' in x) {
       const expected = scalarUnit(path);
@@ -136,6 +137,7 @@ function checkMeta(c: Checker, meta: unknown) {
     if (!isObj(s) || !isStr(s.id) || !isStr(s.title) || !isStr(s.edition)) return c.fail(`meta.sources.${i}`, 'a source needs id, title and edition');
     if (!kinds.includes(s.kind as SourceKind)) c.fail(`meta.sources.${i}.kind`, `must be one of ${kinds.join(', ')}`);
     if (s.url !== undefined && !(isStr(s.url) && /^https?:\/\//.test(s.url))) c.fail(`meta.sources.${i}.url`, 'an http(s) address');
+    if (s.work !== undefined && !isStr(s.work)) c.fail(`meta.sources.${i}.work`, 'the name of the text the source belongs to');
   });
 }
 

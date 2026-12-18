@@ -15,13 +15,22 @@
     REGULATION_ROLES, isLoadAffecting, optionLabel,
     allOptionsForRole, availabilityOf, optionIsAvailable,
     FOREIGN_LOAD_OPTIONS,
-    type RegulationRole, type RoleBinding, type RoleOption,
+    findOption, type RegulationRole, type RoleBinding, type RoleOption,
   } from '../../../lib/codes/roles';
-  import { unifiedPlates } from '../../../lib/features';
+  import { reinforcementSheets, unifiedPlates } from '../../../lib/features';
   import { roleSelectOptions } from './role-select-options';
   import { hasLoadModule } from '../../../lib/codes/families';
+  import { FAMILY_STACKS, loadFamilyOfRegulations } from '../../../lib/codes/families/stacks';
   import { consequenceOf } from '../../../lib/codes/revisions';
   import { maturityLabelKey } from '../../../lib/codes/maturity';
+  import { choiceOf, roleCodes } from './role-codes';
+  import { SHEET_CODES } from '../../../lib/rc-sheets/types';
+  import { STEEL_SHEET_CODES } from '../../../lib/steel-sheets/codes';
+  import { modelStore } from '../../../lib/store';
+  import { sheetCode } from '../../../lib/store/rc-sheets.svelte';
+  import { changeSheetCode } from '../../../lib/store/rc-sheets-view.svelte';
+  import { steelSheetCode, steelSheets } from '../../../lib/store/steel-sheets.svelte';
+  import { concreteSheetOf, sheetsFollowing, steelSheetOf } from '../../../lib/store/design-code-choice';
 
   /** The codes of a topic listed but not offered: no official text supplied, or not implemented in this build. */
   const notYet = (role: RegulationRole): RoleOption[] => {
@@ -35,7 +44,27 @@
   let refusal = $state<string | null>(null);
 
   const roles = $derived(regulationsStore.roles);
+  const family = $derived(loadFamilyOfRegulations(roles));
+  const notInFamily = (role: RegulationRole) => isLoadAffecting(role) && !!family && FAMILY_STACKS[family][role] === null;
   const validation = $derived(regulationsStore.validation);
+
+  /** The code the project names for concrete or steel, where the sheets on screen design to another one. */
+  const concreteDiffers = $derived.by(() => {
+    void modelStore.designData;
+    const project = roles.concrete.adapterId ? findOption(roles.concrete.adapterId) : undefined;
+    const projectSheet = concreteSheetOf(roles.concrete.adapterId);
+    if (!reinforcementSheets() || !project || !projectSheet) return null;
+    const sheets = sheetCode();
+    return sheets === projectSheet ? null : { project, projectSheet, sheets };
+  });
+  const steelDiffers = $derived.by(() => {
+    void modelStore.designData;
+    const project = roles.steel.adapterId ? findOption(roles.steel.adapterId) : undefined;
+    const projectSheet = steelSheetOf(roles.steel.adapterId);
+    if (!project || !projectSheet) return null;
+    const sheets = steelSheetCode();
+    return sheets === projectSheet ? null : { project, projectSheet, sheets };
+  });
 
   function onSelect(role: RegulationRole, adapterId: string) {
     refusal = null;
@@ -50,6 +79,9 @@
       return;
     }
     pendingRole = null;
+    const { concrete, steel } = sheetsFollowing(role, adapterId, reinforcementSheets());
+    if (concrete && concrete !== sheetCode()) void changeSheetCode(concrete);
+    if (steel && steel !== steelSheetCode()) void steelSheets.setCode(steel);
   }
 
   function goToLoads() {
@@ -122,26 +154,62 @@
       {@const opts = roleSelectOptions(role, b.adapterId)}
       {@const later = notYet(role).filter((x) => !opts.some((y) => y.option.adapterId === x.adapterId))}
       {@const bound = opts.find((x) => x.option.adapterId === b.adapterId)?.option}
+      {@const codes = roleCodes(opts, later, b.adapterId)}
+      {@const choice = choiceOf(codes, b.adapterId)}
+      {#if role === 'basis' || role === 'concrete'}
+        <li class="group" data-testid={`regs-group-${role === 'basis' ? 'loads' : 'design'}`}>{t(role === 'basis' ? 'regulations.group.loads' : 'regulations.group.design')}</li>
+      {/if}
       <li data-testid={`role-${role}`}>
         <div class="row">
           <label class="role-name" for={`sel-${role}`}>{t(`regulations.role.${role}`)}</label>
-          <select
-            id={`sel-${role}`} data-testid={`role-select-${role}`}
-            value={b.adapterId ?? ''}
-            onchange={(e) => onSelect(role, e.currentTarget.value)}
-          >
-            <option value="">{t('regulations.none')}</option>
-            {#each opts as { option: o, noModule } (o.adapterId)}
-              <option value={o.adapterId} disabled={noModule}>{te(optionLabel(o))}{noModule ? ` · ${t('regulations.noGeneratorModule')}` : ''}</option>
-            {/each}
-            {#each later as x (x.adapterId)}
-              <option value={x.adapterId} disabled data-testid={`not-yet-option-${x.adapterId}`}>{te(optionLabel(x))} · {t('regulations.notYet')}</option>
-            {/each}
-          </select>
+          <div class="pickers">
+            <select
+              id={`sel-${role}`} data-testid={`role-select-${role}`}
+              value={choice?.pick ?? ''}
+              onchange={(e) => onSelect(role, e.currentTarget.value)}
+            >
+              <option value="">{t(notInFamily(role) ? 'regulations.notInFamily' : 'regulations.none')}</option>
+              {#each codes as c (c.code)}
+                <option value={c.pick} disabled={!c.selectable && c.pick !== b.adapterId} data-testid={c.selectable ? undefined : `not-yet-option-${c.pick}`}>{c.name}{c.selectable ? '' : ` · ${t('regulations.notYet')}`}</option>
+              {/each}
+            </select>
+            <select
+              id={`ed-${role}`} data-testid={`role-edition-${role}`} aria-label={tp('regulations.editionOf', { role: t(`regulations.role.${role}`) })}
+              value={b.adapterId ?? ''}
+              disabled={!choice || choice.editions.length < 2}
+              onchange={(e) => onSelect(role, e.currentTarget.value)}
+            >
+              {#if choice}
+                {#each choice.editions as e (e.adapterId)}
+                  <option value={e.adapterId} disabled={e.disabled && e.adapterId !== b.adapterId}>{e.edition} · {t(e.status === 'current' ? 'regulations.editionCurrent' : 'regulations.editionSuperseded')}{e.noModule ? ` · ${t('regulations.noGeneratorModule')}` : e.disabled ? ` · ${t('regulations.notYet')}` : ''}</option>
+                {/each}
+              {:else}
+                <option value="">—</option>
+              {/if}
+            </select>
+          </div>
           {#if b.adapterId && b.state !== 'applied'}
             <span class="badge state-{b.state}" data-testid={`role-attention-${role}`}>{t(stateKey(b))}</span>
           {/if}
         </div>
+        {#if role === 'concrete' && concreteDiffers}
+          <div class="notice warning tools-differ" data-testid="tools-differ-concrete">
+            <p>{tp('regulations.toolsDifferConcrete', { sheets: SHEET_CODES[concreteDiffers.sheets].name, project: te(optionLabel(concreteDiffers.project)) })}</p>
+            <div class="actions">
+              <button data-testid="tools-align-sheets" onclick={() => void changeSheetCode(concreteDiffers!.projectSheet)}>{tp('regulations.useInSheets', { name: SHEET_CODES[concreteDiffers.projectSheet].name })}</button>
+              <button class="secondary" data-testid="tools-align-project" onclick={() => onSelect('concrete', SHEET_CODES[concreteDiffers!.sheets].option)}>{tp('regulations.useInProject', { name: SHEET_CODES[concreteDiffers.sheets].name })}</button>
+            </div>
+          </div>
+        {/if}
+        {#if role === 'steel' && steelDiffers}
+          <div class="notice warning tools-differ" data-testid="tools-differ-steel">
+            <p>{tp('regulations.toolsDifferSteel', { sheets: STEEL_SHEET_CODES[steelDiffers.sheets].name, project: te(optionLabel(steelDiffers.project)) })}</p>
+            <div class="actions">
+              <button data-testid="tools-align-steel-sheets" onclick={() => void steelSheets.setCode(steelDiffers!.projectSheet)}>{tp('regulations.useInSheets', { name: STEEL_SHEET_CODES[steelDiffers.projectSheet].name })}</button>
+              <button class="secondary" data-testid="tools-align-steel-project" onclick={() => onSelect('steel', STEEL_SHEET_CODES[steelDiffers!.sheets].adapterId)}>{tp('regulations.useInProject', { name: STEEL_SHEET_CODES[steelDiffers.sheets].name })}</button>
+            </div>
+          </div>
+        {/if}
 
         <details class="advanced" data-testid={`role-info-${role}`}>
           <summary>{t('regulations.moreInfo')}</summary>
@@ -295,6 +363,22 @@
     .row { grid-template-columns: 9rem minmax(0, 1fr) auto; gap: 0.5rem; }
   }
   .role-name { font-size: 0.72rem; font-weight: 600; color: var(--st-text); }
+  .pickers {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 9.5rem);
+    gap: 0.3rem;
+  }
+  .tools-differ { margin: 0.35rem 0 0; }
+  .roles > li.group {
+    padding: 0.6rem 0 0.15rem;
+    border: 0;
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--st-text-3);
+  }
+  .roles > li.group:first-child { padding-top: 0.45rem; }
+  .tools-differ p { margin: 0 0 0.3rem; }
   .role-purpose { margin: 0.2rem 0 0; font-size: 0.66rem; line-height: 1.35; color: var(--st-text-2); }
   .row .badge { justify-self: start; }
   .badge {
