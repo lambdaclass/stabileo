@@ -44,7 +44,9 @@ function session(env = {}, folder = mkdtempSync(join(tmpdir(), 'stabileo-sup-fil
   });
   child.stderr.setEncoding('utf8');
   child.stderr.on('data', (d) => { err += d; for (const m of d.matchAll(/worker pid (\d+)/g)) workers.push(Number(m[1])); });
-  const send = (msg) => child.stdin.write(`${JSON.stringify(msg)}\n`);
+  child.stdin.on('error', () => { /* the supervisor is gone: the answers below say so */ });
+  child.on('exit', (code, signal) => { for (const [id, w] of waiters) if (!answers.has(id)) { const m = { id, error: { message: `the supervisor exited (${signal ?? code}) before answering` } }; answers.set(id, m); w(m); } });
+  const send = (msg) => { if (child.stdin.writable) child.stdin.write(`${JSON.stringify(msg)}\n`); };
   const request = (method, params) => { const id = ++seq; send({ jsonrpc: '2.0', id, method, params }); return { id, answer: new Promise((r) => { if (answers.has(id)) r(answers.get(id)); else waiters.set(id, r); }) }; };
   const call = async (name, args = {}) => { const r = await request('tools/call', { name, arguments: args }).answer; return r; };
   const ok = async (name, args = {}) => { const r = await call(name, args); if (r.error || r.result.isError) throw new Error(`${name}: ${JSON.stringify(r.error ?? r.result.content[0].text)}`); return JSON.parse(r.result.content[0].text); };
@@ -132,9 +134,8 @@ test('modifications queued behind a running calculation and cancelled never run,
 
 test('a response that crosses a cancellation, a time limit or a crash leaves the models as the answer says', { timeout: 240_000 }, async () => {
   const outcome = async (s, id) => {
-    await sleep(400);
-    const a = s.answers.get(id);
     const names = (await s.ok('list_models')).models.map((m) => m.name);
+    const a = s.answers.get(id);
     return { a, names };
   };
   const tally = { answered: 0, silent: 0, stopped: 0, keptLost: 0 };

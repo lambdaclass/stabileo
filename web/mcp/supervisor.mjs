@@ -35,6 +35,8 @@ if (passthrough.length) {
 
 function log(m) { process.stderr.write(`[stabileo-mcp supervisor] ${m}\n`); }
 
+process.stdout.on('error', () => process.exit(0));
+
 function alive(pid) { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } }
 
 /** State folders of supervisors that are gone, left by a crash of the supervisor itself. */
@@ -164,6 +166,7 @@ function run() {
     ready = false;
     const child = spawn(process.execPath, [`--max-old-space-size=${HEAP_MB}`, WORKER], { env, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
     worker = child;
+    child.stdin.on('error', () => { /* the worker is gone; what it did not read is sent again to the next one */ });
     let buf = '';
     child.stdout.setEncoding('utf8');
     child.stdout.on('data', (d) => {
