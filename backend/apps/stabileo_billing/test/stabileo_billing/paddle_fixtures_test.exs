@@ -27,9 +27,30 @@ defmodule StabileoBilling.PaddleFixturesTest do
 
   defp data(name), do: fixture(name)["data"]
 
-  @transactions ~w(transaction-completed transaction-paid transaction-past-due transaction-payment-failed)
+  @transactions ~w(transaction-completed transaction-paid transaction-past-due transaction-payment-failed transaction-updated transaction-canceled)
   @subscriptions ~w(subscription-created subscription-activated subscription-updated subscription-canceled subscription-past-due subscription-paused subscription-resumed)
   @adjustments ~w(adjustment-created adjustment-updated)
+
+  @events Path.expand("../../../../../scripts/billing-sandbox/paddle-events.json", __DIR__)
+
+  test "the examples are exactly the events of the one list the doctor and the guide read" do
+    listed = @events |> File.read!() |> Jason.decode!() |> Map.fetch!("events")
+
+    names =
+      Enum.map(
+        @transactions ++ @subscriptions ++ @adjustments,
+        &String.replace(&1, "-", ".", global: false)
+      )
+
+    on_disk = @dir |> File.ls!() |> Enum.filter(&String.ends_with?(&1, ".json"))
+
+    assert Enum.sort(Enum.map(names, &String.replace(&1, "-", "_"))) == Enum.sort(listed)
+
+    assert Enum.sort(on_disk) ==
+             Enum.sort(
+               Enum.map(@transactions ++ @subscriptions ++ @adjustments, &(&1 <> ".json"))
+             )
+  end
 
   describe "the reader takes Paddle's examples as they are" do
     test "every example is a signed-notification envelope of the event it is named after" do
