@@ -1,6 +1,7 @@
 import type { Translations } from '../../types';
 
 const messages: Translations = {
+  "autoLoad.noFamilyWind": "Ta rodzina norm nie obejmuje normy wiatrowej.",
   "regulations.name.inpres103iii": "INPRES-CIRSOC 103 Parte III ({edition})",
   "regulations.name.cirsoc601": "CIRSOC 601 ({edition})",
   "regulations.notInFamily": "— nie dotyczy tej rodziny —",

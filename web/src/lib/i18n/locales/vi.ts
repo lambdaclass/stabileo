@@ -4,6 +4,9 @@ import loadBasis from './load-basis/vi';
 import loadEcuador from './load-ecuador/vi';
 import loadBrazil from './load-brazil/vi';
 import loadMexico from './load-mexico/vi';
+import loadIndia from './load-india/vi';
+import loadColombia from './load-colombia/vi';
+import loadPeru from './load-peru/vi';
 import type { Translations } from '../types';
 
 const vi: Translations = {
@@ -11,6 +14,9 @@ const vi: Translations = {
   ...loadEcuador,
   ...loadBrazil,
   ...loadMexico,
+  ...loadIndia,
+  ...loadColombia,
+  ...loadPeru,
   ...reinforcementResults,
   ...modelDiagnostics,
   'svc.accountingMismatch': "Phân tích bị từ chối. Trường hợp tải {case}, {component}. Giá trị nhập {entered}, giá trị tổng hợp {assembled}.",

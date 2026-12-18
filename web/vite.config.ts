@@ -220,7 +220,7 @@ function publicI18nPlugin(features: () => BuildFeatures, eager: () => boolean): 
       lines.push(...Object.entries(translatedMesherLabels).map(([key, value]) => JSON.stringify(key) + ': ' + JSON.stringify(value) + ','));
     }
     if (dictionary === 'app') {
-      const resources = ['load-basis', 'load-ecuador', 'load-brazil', 'load-mexico', 'reinforcement-results', 'model-diagnostics'].map(group => {
+      const resources = ['load-basis', 'load-ecuador', 'load-brazil', 'load-mexico', 'load-india', 'load-colombia', 'load-peru', 'reinforcement-results', 'model-diagnostics'].map(group => {
         const messages = resolve(__dirname, 'src/lib/i18n/locales', group, `${loc}.ts`);
         watch(messages);
         return readFileSync(messages, 'utf8').split('\n').filter(entryKey);

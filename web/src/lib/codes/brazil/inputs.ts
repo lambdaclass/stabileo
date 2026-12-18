@@ -12,14 +12,17 @@ export const BASIS_DEFAULTS = { table: 'nbr6118' as FactorTable };
 
 export type Terrain = 'I' | 'II' | 'III' | 'IV' | 'V';
 export type StatisticalGroup = 1 | 2 | 3 | 4 | 5;
+export type WindStructure = 'concreteFrame' | 'concreteWalls' | 'steelWelded';
+export const WIND_STRUCTURES: readonly WindStructure[] = ['concreteFrame', 'concreteWalls', 'steelWelded'];
 export interface NbrWindInput {
   v0?: number;
   s1?: number;
   category?: Terrain;
   group?: StatisticalGroup;
+  structure?: WindStructure;
   directions?: Axes;
 }
-export const WIND_DEFAULTS = { v0: 35, s1: 1, category: 'IV' as Terrain, group: 3 as StatisticalGroup };
+export const WIND_DEFAULTS = { v0: 35, s1: 1, category: 'IV' as Terrain, group: 3 as StatisticalGroup, structure: 'concreteFrame' as WindStructure };
 
 export type SiteClass = 'A' | 'B' | 'C' | 'D' | 'E' | 'F';
 export type UseCategory = 'I' | 'II' | 'III';

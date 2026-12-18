@@ -1,6 +1,6 @@
 import { fromProject, type ProvenancedValue } from '../regulation';
 import { msg, round } from '../message';
-import { windDirectionsOf, type LevelMass, type LoadPlanInput, type PlanSink } from '../../engine/loads/load-plan';
+import { type LevelMass, type LoadPlanInput, type PlanSink } from '../../engine/loads/load-plan';
 import { levelLoads, type WindDirection } from '../../engine/loads/wind-cases';
 import { MX_ADAPTER, WIND_DEFAULTS, codeInput, groupOf, type NtcWindInput, type Roughness, type Topography } from './inputs';
 import { NTC_VIENTO } from './refs';
@@ -84,9 +84,8 @@ export function planNtcWind(input: LoadPlanInput, levels: LevelMass[], sink: Pla
   if (wi.roughness === undefined) sink.assumptions.push(msg('loads.ntc.wind.assumption.roughness', { roughness }));
   if (wi.topography === undefined) sink.assumptions.push(msg('loads.ntc.wind.assumption.topography'));
   sink.assumptions.push(msg('loads.ntc.wind.assumption.walls'));
-  const dirs: WindDirection[] = wi.directions
-    ? [...(wi.directions.x ? (['+x', '-x'] as const) : []), ...(wi.directions.y ? (['+y', '-y'] as const) : [])]
-    : windDirectionsOf(input.wind);
+  const axes = wi.directions ?? { x: true, y: true };
+  const dirs: WindDirection[] = [...(axes.x ? (['+x', '-x'] as const) : []), ...(axes.y ? (['+y', '-y'] as const) : [])];
   for (const axis of ['x', 'y'] as const) {
     const senses = dirs.filter((d) => d.endsWith(axis));
     if (!senses.length) continue;

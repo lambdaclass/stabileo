@@ -24,6 +24,8 @@
   import { consequenceOf } from '../../../lib/codes/revisions';
   import { maturityLabelKey } from '../../../lib/codes/maturity';
   import { choiceOf, roleCodes } from './role-codes';
+  import { i18n } from '../../../lib/i18n/store.svelte';
+  import { regionLabel } from '../../../lib/i18n/variants/registry';
   import { SHEET_CODES } from '../../../lib/rc-sheets/types';
   import { STEEL_SHEET_CODES } from '../../../lib/steel-sheets/codes';
   import { modelStore } from '../../../lib/store';
@@ -170,7 +172,7 @@
             >
               <option value="">{t(notInFamily(role) ? 'regulations.notInFamily' : 'regulations.none')}</option>
               {#each codes as c (c.code)}
-                <option value={c.pick} disabled={!c.selectable && c.pick !== b.adapterId} data-testid={c.selectable ? undefined : `not-yet-option-${c.pick}`}>{c.name}{c.selectable ? '' : ` · ${t('regulations.notYet')}`}</option>
+                <option value={c.pick} disabled={!c.selectable && c.pick !== b.adapterId} data-testid={c.selectable ? undefined : `not-yet-option-${c.pick}`}>{c.region ? `${regionLabel(c.region, i18n.locale)} · ` : ''}{c.name}{c.selectable ? '' : ` · ${t('regulations.notYet')}`}</option>
               {/each}
             </select>
             <select

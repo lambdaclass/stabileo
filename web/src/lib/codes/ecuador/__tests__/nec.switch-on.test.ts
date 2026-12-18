@@ -186,7 +186,7 @@ describe('the NEC-15 family plans a frame', () => {
 
   it('judges only the system of a direction it loads', () => {
     const codeInputs = { 'nec15-seismic': { ...seismic['nec15-seismic'], importance: 1.5, systemY: 'masonryConfined' } };
-    const xOnly = buildLoadPlan(planInput('ecuador', { seismic: { ...SEISMIC_ON(false), directions: { x: true, y: false } }, codeInputs }));
+    const xOnly = buildLoadPlan(planInput('ecuador', { seismic: SEISMIC_ON(false), codeInputs: { 'nec15-seismic': { ...codeInputs['nec15-seismic'], directions: { x: true, y: false } } } }));
     expect(xOnly.blockedKeys).toEqual([]);
     expect(xOnly.cases.filter((c) => c.type === 'E')).toHaveLength(2);
     const both = buildLoadPlan(planInput('ecuador', { seismic: SEISMIC_ON(false), codeInputs }));

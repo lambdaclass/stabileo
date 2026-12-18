@@ -1,6 +1,7 @@
 import type { Translations } from '../../types';
 
 const messages: Translations = {
+  "autoLoad.noFamilyWind": "이 기준 계열에는 풍하중 기준이 포함되어 있지 않습니다.",
   "regulations.name.inpres103iii": "INPRES-CIRSOC 103 Parte III ({edition})",
   "regulations.name.cirsoc601": "CIRSOC 601 ({edition})",
   "regulations.notInFamily": "— 이 계열에는 해당 없음 —",

@@ -485,6 +485,7 @@ const CHECKERS: Record<SteelSheetCode, SheetChecker> = {
   'cirsoc301-2018': appChecker('cirsoc301-2018', 'cirsoc301-2018'),
   'aisc360-22': appChecker('aisc360-22', 'aisc360-22'),
   'en1993-1-1': engineChecker('en1993-1-1', EC3_SHEET),
+  'nsr10-f2': appChecker('nsr10-f2', 'nsr10-f2'),
 };
 
 export const checkerFor = (code: SteelSheetCode): SheetChecker => CHECKERS[code];

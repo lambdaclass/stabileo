@@ -1,5 +1,6 @@
 // Keys whose right translation is the English text itself: names of standards, symbols, units.
 export const SAME_AS_ENGLISH: readonly string[] = [
+  'loads.is.basis.title',
   'regulations.name.ntcCriterios',
   'regulations.name.ntcViento',
   'regulations.name.ntcSismo',
@@ -15,6 +16,8 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'regulations.name.necDs',
   'loads.nec.seismic.siteTitle',
   'loads.nec.seismic.derivation.mass',
+  'loads.nsr.seismic.derivation.mass',
+  'loads.nsr.seismic.derivation.period',
   'regulations.name.inpres103iii',
   'regulations.name.cirsoc601',
   'regulations.name.en1992_1_1Uk',
@@ -928,4 +931,5 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'bridge.rebar.horizontal',
   'admin.nav.autoresearch',
   'quickLoad.kind.moment',
+  'loads.pe.seismic.province',
 ];

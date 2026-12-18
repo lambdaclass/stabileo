@@ -51,7 +51,7 @@ export function planNtcSeismic(input: LoadPlanInput, levels: LevelMass[], sink: 
     q: (v) => typeof v === 'number' && v >= 1 && v <= 6,
   });
   if (invalid) { sink.blockedKeys.push(invalid); return out; }
-  const dirs = given.directions ?? input.seismic.directions;
+  const dirs = given.directions ?? { x: true, y: true };
   if (!dirs.x && !dirs.y) return block('loads.tr.noDirection');
   if (groupOf(input) === 'A') return block('loads.ntc.seismic.blocked.groupA');
   const { zone, c, k } = given;

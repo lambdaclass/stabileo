@@ -4,11 +4,17 @@ import loadBasis from './load-basis/en';
 import loadEcuador from './load-ecuador/en';
 import loadBrazil from './load-brazil/en';
 import loadMexico from './load-mexico/en';
+import loadIndia from './load-india/en';
+import loadColombia from './load-colombia/en';
+import loadPeru from './load-peru/en';
 const en: Record<string, string> = {
   ...loadBasis,
   ...loadEcuador,
   ...loadBrazil,
   ...loadMexico,
+  ...loadIndia,
+  ...loadColombia,
+  ...loadPeru,
   ...reinforcementResults,
   ...modelDiagnostics,
   'whatif.paint.axialUnavailable': "Signed axial forces unavailable",

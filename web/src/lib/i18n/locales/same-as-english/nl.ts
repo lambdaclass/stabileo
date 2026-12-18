@@ -1,5 +1,7 @@
 // Keys whose right translation is the English text itself: names of standards, symbols, units.
 export const SAME_AS_ENGLISH: readonly string[] = [
+  'autoLoad.familyName.india',
+  'loads.is.basis.title',
   'loads.ntc.hail.derivation.hs',
   'autoLoad.familyName.mexico',
   'regulations.name.ntcCriterios',
@@ -28,6 +30,13 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'loads.nec.seismic.preview',
   'loads.nec.seismic.derivation.mass',
   'loads.nec.seismic.derivation.shear',
+  'autoLoad.familyName.colombia',
+  'regulations.name.nsr10Wind',
+  'loads.nsr.wind.case',
+  'loads.is.wind.case',
+  'loads.nsr.seismic.derivation.mass',
+  'loads.nsr.seismic.derivation.period',
+  'steelSheet.country.CO',
   'regulations.name.inpres103iii',
   'regulations.name.cirsoc601',
   'regulations.name.en1992_1_1Uk',
@@ -747,4 +756,9 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'exam.mine.score',
   'exam.mine.detail',
   'quickLoad.kind.moment',
+  'autoLoad.familyName.peru',
+  'regulations.name.e020Wind',
+  'loads.pe.wind.case',
+  'loads.pe.seismic.derivation.period',
+  'loads.pe.seismic.derivation.shear',
 ];

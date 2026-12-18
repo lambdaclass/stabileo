@@ -135,6 +135,9 @@ if (BUILD_FEATURES.proPlatesUnified) {
         ecuador: { own: /^Access floor/, prefix: 'nec_', tables: true },
         brazil: { own: /^Dwellings: bedrooms/, prefix: 'nbr_' },
         mexico: { own: /^a\) Dwellings/, prefix: 'ntc_', tables: true },
+        india: { own: /^Dwellings: all rooms/, prefix: 'is_' },
+        colombia: { own: /^Assembly: balconies/, prefix: 'nsr_', tables: true },
+        peru: { own: /^Assembly: grandstands/, prefix: 'pe_', tables: true },
       };
       for (const [family, { own, prefix, tables }] of Object.entries(families)) {
         await page.getByTestId('al-family').selectOption(family);
@@ -154,6 +157,66 @@ if (BUILD_FEATURES.proPlatesUnified) {
         // CIRSOC 101 Tabla 4.1's dwellings row is not among them.
         expect(options.some((o) => o.startsWith('Dwellings — rooms generally'))).toBe(false);
       }
+    });
+
+    test('IS: IS 875 Parts 2 and 3 and the IS 1893 static method, combined by IS 456 Table 18 or IS 800 Table 4', async ({ pro: page }) => {
+      await openDialog(page, true);
+      await page.getByTestId('al-family').selectOption('india');
+      await expect(page.getByTestId('al-family-error')).toHaveCount(0);
+
+      await alSection(page, 'live');
+      await page.getByTestId('al-occupancy').selectOption('is_offices');
+      await alSection(page, 'wind');
+      await page.getByTestId('al-enable-wind').check();
+      await expect(page.getByTestId('is-wind-missing')).toBeVisible();
+      await page.getByTestId('is-wind-city').selectOption('Delhi');
+      await expect(page.getByTestId('is-wind-zone')).toHaveValue('50');
+      await expect(page.getByTestId('is-wind-bands'), 'Table 2, terrain 2 at 10 m').toContainText('1.00');
+      await expect(page.getByTestId('al-nav-wind')).toContainText('Vb 50');
+
+      await alSection(page, 'seismic');
+      await page.getByTestId('al-enable-seismic').check();
+      await expect(page.getByTestId('is-seismic-missing')).toBeVisible();
+      await page.getByTestId('is-town').selectOption('Pune');
+      await page.getByTestId('is-soil').selectOption('II');
+      await expect(page.getByTestId('is-seismic-preview')).toContainText('Z = 0.16');
+      await expect(page.getByTestId('al-nav-seismic')).toContainText('Z 0.16');
+
+      await alSection(page, 'combos');
+      await expect(page.getByTestId('is-basis-table')).toHaveValue('is456');
+      await page.getByTestId('al-preview-btn').click();
+      await expect(page.getByTestId('al-apply')).toBeEnabled({ timeout: 45_000 });
+      await expect(page.getByTestId('al-preview')).toContainText('IS');
+      await expect(page.getByTestId('al-preview')).not.toContainText(/CIRSOC|INPRES/);
+      await page.getByTestId('al-apply').click();
+      await expect(page.getByTestId('al-apply')).toHaveCount(0, { timeout: 45_000 });
+
+      const names = await page.evaluate(() => window.__stabileo.loadCaseNames());
+      expect(names).toContain('Wind +X (IS 875-3)');
+      expect(names.filter((n) => /^(Seismic|Earthquake)/.test(n))).toHaveLength(4);
+      const combos = async () => page.evaluate(() => (JSON.parse(window.__stabileo.serializeProject()).snapshot.combinations as { name: string }[]).map((c) => c.name));
+      expect(await combos(), 'IS 456 Table 18').toContain('1.5 D + 1.5 Lr');
+      expect((await combos()).some((n) => n.startsWith('0.9 D + 1.5 W')), 'the dead load helping stability').toBe(true);
+
+      await page.getByTestId('pro-auto-loads-btn').click();
+      await expect(page.getByTestId('al-family')).toHaveValue('india');
+      await alSection(page, 'combos');
+      await page.getByTestId('is-basis-table').selectOption('is800');
+      await alSection(page, 'applying');
+      await page.getByTestId('al-clear').check();
+      await page.getByTestId('al-preview-btn').click();
+      await expect(page.getByTestId('al-apply')).toBeEnabled({ timeout: 45_000 });
+      await page.getByTestId('al-apply').click();
+      await expect(page.getByTestId('al-apply')).toHaveCount(0, { timeout: 45_000 });
+
+      expect(await page.evaluate(() => {
+        const project = JSON.parse(window.__stabileo.serializeProject());
+        return window.__stabileoActions.loadProject(project);
+      })).toBe(true);
+      await page.getByTestId('pro-auto-loads-btn').click();
+      await expect(page.getByTestId('al-family')).toHaveValue('india');
+      await alSection(page, 'combos');
+      await expect(page.getByTestId('is-basis-table'), 'the factor table survives saving and reopening').toHaveValue('is800');
     });
 
     test('NTC CDMX 2023: NTC-Viento wind, NTC-Criterios hail and the NTC-Sismo static method from SASID parameters, combined by NTC-Criterios', async ({ pro: page }) => {
@@ -257,9 +320,9 @@ if (BUILD_FEATURES.proPlatesUnified) {
       expect(names).toContain('Wind +X (NBR 6123)');
       expect(names.filter((n) => /^(Seismic|Earthquake)/.test(n))).toHaveLength(4);
       const combos = await page.evaluate(() => (JSON.parse(window.__stabileo.serializeProject()).snapshot.combinations as { name: string }[]).map((c) => c.name));
-      expect(combos.some((n) => n.startsWith('1.35 D + 1.5 Lr')), 'NBR 8800 Tabela 1, the roof live load leading').toBe(true);
+      expect(combos.some((n) => n.startsWith('1.4 D + 1.5 Lr')), 'NBR 8800 Tabela 1, grouped permanent at 1.40 up to 5 kN/m², the roof live load leading').toBe(true);
       expect(combos.some((n) => n.startsWith('1.0 D + 1.4 W')), 'wind leading, D favourable').toBe(true);
-      expect(combos.some((n) => n.startsWith('1.15 D + 1.0 E')), 'exceptional, with the earthquake').toBe(true);
+      expect(combos.some((n) => n.startsWith('1.2 D + 1.0 E')), 'exceptional, with the earthquake, 1.20 up to 5 kN/m²').toBe(true);
 
       expect(await page.evaluate(() => {
         const project = JSON.parse(window.__stabileo.serializeProject());
@@ -273,6 +336,132 @@ if (BUILD_FEATURES.proPlatesUnified) {
       await expect(page.getByTestId('nbr-wind-v0')).toHaveValue('40');
       await alSection(page, 'seismic');
       await expect(page.getByTestId('nbr-ag')).toHaveValue('0.05');
+    });
+
+    test('RNE: E.020 wind and snow and the E.030 static method on its own site factors, combined by E.060 or E.090', async ({ pro: page }) => {
+      await openDialog(page, true);
+      await page.getByTestId('al-family').selectOption('peru');
+      await expect(page.getByTestId('al-family-error')).toHaveCount(0);
+
+      await alSection(page, 'live');
+      await page.getByTestId('al-occupancy').selectOption('pe_offices');
+
+      await alSection(page, 'wind');
+      await page.getByTestId('al-enable-wind').check();
+      await expect(page.getByTestId('pe-wind-missing')).toBeVisible();
+      await page.getByTestId('pe-wind-speed').fill('90');
+      await expect(page.getByTestId('pe-wind-bands'), 'Ph = 0.005 (0.8 + 0.6) 90² kgf/m² at 10 m').toContainText('0.556');
+      await expect(page.getByTestId('al-nav-wind')).toContainText('V 25');
+
+      await alSection(page, 'snow');
+      await page.getByTestId('al-enable-snow').check();
+      await page.getByTestId('pe-snow-qs').fill('0.6');
+      await expect(page.getByTestId('pe-snow-preview')).toContainText('0.60');
+
+      await alSection(page, 'seismic');
+      await page.getByTestId('al-enable-seismic').check();
+      await expect(page.getByTestId('pe-seismic-missing')).toBeVisible();
+      await page.getByTestId('pe-department').selectOption('LIMA');
+      await page.getByTestId('pe-province').selectOption('LIMA');
+      await page.getByTestId('pe-district').selectOption('LIMA/LIMA/MIRAFLORES');
+      await expect(page.getByTestId('pe-zone'), 'Annex II').toHaveValue('4');
+      await page.getByTestId('pe-soil').selectOption('S2');
+      await expect(page.getByTestId('pe-seismic-preview'), 'Table 4 without V̄s30: the larger S of S2').toContainText('S = 1.10');
+      await expect(page.getByTestId('al-nav-seismic')).toContainText('Z 0.45');
+
+      await alSection(page, 'combos');
+      await expect(page.getByTestId('pe-basis-table')).toHaveValue('e060');
+      await page.getByTestId('pe-basis-category').selectOption('B');
+
+      await page.getByTestId('al-preview-btn').click();
+      await expect(page.getByTestId('al-apply')).toBeEnabled({ timeout: 45_000 });
+      await expect(page.getByTestId('al-preview')).toContainText('E.020');
+      await expect(page.getByTestId('al-preview')).not.toContainText(/CIRSOC|INPRES/);
+      await page.getByTestId('al-apply').click();
+      await expect(page.getByTestId('al-apply')).toHaveCount(0, { timeout: 45_000 });
+
+      const names = await page.evaluate(() => window.__stabileo.loadCaseNames());
+      expect(names).toContain('Wind +X (E.020)');
+      expect(names.some((n) => /^Snow/.test(n))).toBe(true);
+      expect(names.filter((n) => /^(Seismic|Earthquake)/.test(n))).toHaveLength(4);
+      const combos = async () => page.evaluate(() => (JSON.parse(window.__stabileo.serializeProject()).snapshot.combinations as { name: string }[]).map((c) => c.name));
+      expect((await combos()).some((n) => n.startsWith('1.4 D + 1.7 L')), 'E.060 (9-1)').toBe(true);
+      expect((await combos()).some((n) => n.startsWith('0.9 D + 1.25 W')), 'E.060 (9-3)').toBe(true);
+      expect((await combos()).some((n) => n.startsWith('0.9 D + 1.0 E')), 'E.060 (9-5)').toBe(true);
+
+      await page.getByTestId('pro-auto-loads-btn').click();
+      await expect(page.getByTestId('al-family')).toHaveValue('peru');
+      await alSection(page, 'combos');
+      await expect(page.getByTestId('pe-basis-category'), 'the category survives reopening').toHaveValue('B');
+      await page.getByTestId('pe-basis-table').selectOption('e090');
+      await alSection(page, 'applying');
+      await page.getByTestId('al-clear').check();
+      await page.getByTestId('al-preview-btn').click();
+      await expect(page.getByTestId('al-apply')).toBeEnabled({ timeout: 45_000 });
+      await page.getByTestId('al-apply').click();
+      await expect(page.getByTestId('al-apply')).toHaveCount(0, { timeout: 45_000 });
+      expect((await combos()).some((n) => n.startsWith('1.2 D + 1.3 W')), 'E.090 1.4-4').toBe(true);
+    });
+
+    test('NSR-10: Título B wind and hail and the Título A spectrum of a municipality, combined by B.2.4 for the use group', async ({ pro: page }) => {
+      await openDialog(page, true);
+      await page.getByTestId('al-family').selectOption('colombia');
+      await expect(page.getByTestId('al-family-error')).toHaveCount(0);
+
+      await alSection(page, 'live');
+      await page.getByTestId('al-occupancy').selectOption('nsr_offices');
+
+      await alSection(page, 'wind');
+      await page.getByTestId('al-enable-wind').check();
+      await page.getByTestId('nsr-wind-region').selectOption('3');
+      await page.getByTestId('nsr-wind-exposure').selectOption('C');
+      await expect(page.getByTestId('nsr-wind-bands')).toContainText('0.85');
+      await expect(page.getByTestId('al-nav-wind')).toContainText('V 28');
+
+      await alSection(page, 'snow');
+      await page.getByTestId('al-enable-snow').check();
+      await page.getByTestId('nsr-hail-altitude').fill('2600');
+      await expect(page.getByTestId('nsr-hail-preview')).toContainText('1.00');
+
+      await alSection(page, 'seismic');
+      await page.getByTestId('al-enable-seismic').check();
+      await expect(page.getByTestId('nsr-seismic-missing')).toBeVisible();
+      await page.getByTestId('nsr-department').selectOption('Bogotá D. C.');
+      await page.getByTestId('nsr-municipality').selectOption('11001');
+      await page.getByTestId('nsr-soil').selectOption('D');
+      await expect(page.getByTestId('nsr-seismic-preview')).toContainText('0.563');
+      await expect(page.getByTestId('al-nav-seismic')).toContainText('Aa 0.15');
+
+      await alSection(page, 'combos');
+      await page.getByTestId('nsr-basis-group').selectOption('III');
+      await expect(page.getByTestId('nsr-basis-importance')).toContainText('1.25');
+
+      await page.getByTestId('al-preview-btn').click();
+      await expect(page.getByTestId('al-apply')).toBeEnabled({ timeout: 45_000 });
+      await expect(page.getByTestId('al-preview')).toContainText('NSR-10');
+      await expect(page.getByTestId('al-preview')).not.toContainText(/CIRSOC|INPRES/);
+      await page.getByTestId('al-apply').click();
+      await expect(page.getByTestId('al-apply')).toHaveCount(0, { timeout: 45_000 });
+
+      const names = await page.evaluate(() => window.__stabileo.loadCaseNames());
+      expect(names).toContain('Wind +X (NSR-10)');
+      expect(names.some((n) => /^Hail/.test(n))).toBe(true);
+      expect(names.filter((n) => /^(Seismic|Earthquake)/.test(n))).toHaveLength(4);
+      const combos = await page.evaluate(() => (JSON.parse(window.__stabileo.serializeProject()).snapshot.combinations as { name: string }[]).map((c) => c.name));
+      expect(combos.some((n) => n.startsWith('1.2 D + 1.6 W')), 'B.2.4-4').toBe(true);
+      expect(combos.some((n) => n.startsWith('1.2 D + 1.0 E')), 'B.2.4-5').toBe(true);
+      expect(combos.some((n) => n.startsWith('0.9 D + 1.0 E')), 'B.2.4-7').toBe(true);
+
+      expect(await page.evaluate(() => {
+        const project = JSON.parse(window.__stabileo.serializeProject());
+        return window.__stabileoActions.loadProject(project);
+      })).toBe(true);
+      await page.getByTestId('pro-auto-loads-btn').click();
+      await expect(page.getByTestId('al-family')).toHaveValue('colombia');
+      await alSection(page, 'seismic');
+      await expect(page.getByTestId('nsr-municipality'), 'the municipality survives saving and reopening').toHaveValue('11001');
+      await alSection(page, 'combos');
+      await expect(page.getByTestId('nsr-basis-group')).toHaveValue('III');
     });
 
     test('NEC-15: NEC-SE-CG wind and hail and the NEC-SE-DS spectrum from their own inputs, combined by NEC-SE-CG', async ({ pro: page }) => {

@@ -37,7 +37,7 @@ export function planNbrSeismic(input: LoadPlanInput, levels: LevelMass[], sink: 
   const block = (key: string, params?: Parameters<typeof msg>[1]) => { sink.blockedKeys.push(msg(key, params)); return out; };
   const invalid = invalidField(given, { site: ['A', 'B', 'C', 'D', 'E', 'F'], use: Object.keys(IMPORTANCE), structure: Object.keys(PERIOD) });
   if (invalid) { sink.blockedKeys.push(invalid); return out; }
-  const dirs = given.directions ?? input.seismic.directions;
+  const dirs = given.directions ?? { x: true, y: true };
   if (!dirs.x && !dirs.y) return block('loads.tr.noDirection');
   const ag = given.ag;
   if (ag === undefined || !(ag > 0) || ag > 0.15 + 1e-9) return block('loads.nbr.seismic.blocked.ag');
