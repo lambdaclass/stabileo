@@ -29,7 +29,9 @@ defmodule StabileoUtils.FallbackController do
     billing_no_receipt: {:not_found, "This payment has no receipt yet"},
     billing_rate_limited: {:too_many_requests, "Too many requests. Try again later."},
     billing_simulator_unavailable: {:not_found, "The payment simulator is not running here"},
-    finance_forbidden: {:forbidden, "This needs the billing role"}
+    finance_forbidden: {:forbidden, "This needs the billing role"},
+    billing_live_locked:
+      {:forbidden, "Real money is disabled in this build: only test data can change"}
   }
 
   def call(conn, {:error, :not_found}) do

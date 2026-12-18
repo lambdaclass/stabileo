@@ -19,23 +19,27 @@ defmodule StabileoAi.CreditPolicy do
     "plan_change_credits" => "prorated_difference",
     "refund_credits" => "proportional",
     "chargeback_credits" => "all_granted",
+    "refund_reach" => "lot_then_balance",
     "packs_require_plan" => false
   }
   @choices %{
     "spending_order" => ~w(expiring_first oldest_first),
     "plan_change_credits" => ~w(prorated_difference none),
     "refund_credits" => ~w(proportional all_granted),
-    "chargeback_credits" => ~w(all_granted proportional)
+    "chargeback_credits" => ~w(all_granted proportional),
+    "refund_reach" => ~w(lot_then_balance lot_only)
   }
 
   def defaults, do: @defaults
 
-  def current, do: Map.merge(@defaults, Features.ai_credit_policy())
+  def current(mode \\ "live"), do: Map.merge(@defaults, Features.ai_credit_policy(mode))
 
-  def get(key), do: Map.fetch!(current(), key)
+  def get(key, mode \\ "live"), do: Map.fetch!(current(mode), key)
 
   @doc "Checks a policy change: only known keys, each with an allowed value."
-  def validate(changes) when is_map(changes) do
+  def validate(changes, mode \\ "live")
+
+  def validate(changes, mode) when is_map(changes) do
     errors =
       Enum.reduce(changes, %{}, fn {key, value}, errors ->
         case check(key, value) do
@@ -45,11 +49,11 @@ defmodule StabileoAi.CreditPolicy do
       end)
 
     if errors == %{},
-      do: {:ok, Map.merge(current(), changes)},
+      do: {:ok, Map.merge(current(mode), changes)},
       else: {:error, {:validation, errors}}
   end
 
-  def validate(_changes), do: {:error, {:validation, %{"policy" => ["must be an object"]}}}
+  def validate(_changes, _mode), do: {:error, {:validation, %{"policy" => ["must be an object"]}}}
 
   defp check(key, value) when is_map_key(@choices, key) do
     if value in @choices[key],
@@ -76,8 +80,8 @@ defmodule StabileoAi.CreditPolicy do
   defp check(_key, _value), do: {:error, "is not a policy setting"}
 
   @doc "Lots in the order they are spent: soonest to expire first, never-expiring last, then by origin."
-  def spending_order(lots) do
-    policy = current()
+  def spending_order(lots, mode \\ "live") do
+    policy = current(mode)
     rank = policy["origin_priority"] |> Enum.with_index() |> Map.new()
     Enum.sort_by(lots, &sort_key(policy["spending_order"], &1, rank))
   end
@@ -94,14 +98,16 @@ defmodule StabileoAi.CreditPolicy do
   defp micros(at), do: DateTime.to_unix(at, :microsecond)
 
   @doc "When credits of an origin granted now expire, when the policy sets it; nil for never."
-  def expiry_for("welcome") do
-    case get("welcome_expiry_days") do
+  def expiry_for(origin, mode \\ "live")
+
+  def expiry_for("welcome", mode) do
+    case get("welcome_expiry_days", mode) do
       nil -> nil
       days -> DateTime.add(DateTime.utc_now(), days * 86_400)
     end
   end
 
-  def expiry_for(_origin), do: nil
+  def expiry_for(_origin, _mode), do: nil
 
   @doc "When credits from a price granted at `from` for a period ending `period_end` expire."
   def price_expiry("period_end", _from, period_end), do: period_end

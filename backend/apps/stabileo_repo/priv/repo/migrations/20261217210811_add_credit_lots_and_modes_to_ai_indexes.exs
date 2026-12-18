@@ -6,7 +6,6 @@ defmodule StabileoRepo.Repo.Migrations.AddCreditLotsAndModesToAiIndexes do
 
   def change do
     create(unique_index(:ai_balances, [:account_id, :mode], concurrently: true))
-    drop_if_exists(index(:ai_balances, [:account_id], concurrently: true))
 
     create(index(:ai_ledger_entries, [:account_id, :mode, :inserted_at], concurrently: true))
     create(index(:ai_ledger_entries, [:mode, :kind, :inserted_at], concurrently: true))

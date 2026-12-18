@@ -222,7 +222,7 @@ defmodule StabileoAi.Ledger do
       )
 
     {first, rest} = Enum.split_with(lots, &(&1.id == first_id))
-    first ++ CreditPolicy.spending_order(rest)
+    first ++ CreditPolicy.spending_order(rest, mode)
   end
 
   @doc """
@@ -336,7 +336,7 @@ defmodule StabileoAi.Ledger do
     expiring =
       lots
       |> Enum.filter(& &1.expires_at)
-      |> CreditPolicy.spending_order()
+      |> CreditPolicy.spending_order(mode)
       |> Enum.take(5)
       |> Enum.map(
         &%{origin: &1.origin, remaining_micros: &1.remaining_micros, expires_at: &1.expires_at}
@@ -393,6 +393,20 @@ defmodule StabileoAi.Ledger do
   kind of grant, `expires_at` optionally ends it, and `mode` `test` touches only sandbox credits.
   """
   def admin_grant(%Account{} = admin, account_id, params) do
+    live = %{origin: "admin", kind: "admin_grant", mode: "live", expires_at: nil}
+
+    with {:ok, account} <- fetch_account(account_id),
+         {:ok, amount, note} <- grant_params(params) do
+      AdminAudit.run(admin, "ai.grant", fn -> grant(admin, account, amount, note, live) end)
+    end
+  end
+
+  @doc """
+  A grant with an origin, an end and a mode, for billing's staff tools. `params` carries `origin`
+  (`admin`, `promo` or `compensation`), `expires_at` and `mode`; the caller decides which modes it
+  may touch.
+  """
+  def admin_grant_with(%Account{} = admin, account_id, params) do
     with {:ok, account} <- fetch_account(account_id),
          {:ok, amount, note} <- grant_params(params),
          {:ok, options} <- grant_options(params) do

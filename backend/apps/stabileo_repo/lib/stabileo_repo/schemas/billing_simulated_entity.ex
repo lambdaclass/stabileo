@@ -19,7 +19,7 @@ defmodule StabileoRepo.Schemas.BillingSimulatedEntity do
     entity
     |> cast(attrs, [:kind, :external_id, :data])
     |> validate_required([:kind, :external_id, :data])
-    |> validate_inclusion(:kind, ~w(customer transaction subscription adjustment))
+    |> validate_inclusion(:kind, ~w(customer transaction subscription adjustment event))
     |> unique_constraint([:kind, :external_id])
   end
 end

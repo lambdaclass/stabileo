@@ -203,9 +203,13 @@ defmodule StabileoRepo.Features do
     SystemSettings.set(@ai_model, %{"value" => model}, "The model Stabileo AI runs on")
   end
 
-  @doc "The staff's changes to the credit policy, `%{}` when none or unreadable (`StabileoAi.CreditPolicy`)."
-  def ai_credit_policy do
-    case SystemSettings.get(@ai_credit_policy) do
+  @doc """
+  The staff's changes to the credit policy of a mode, `%{}` when none or unreadable
+  (`StabileoAi.CreditPolicy`). `live` and `test` are kept apart, so trying a policy in the sandbox
+  never changes how real credits are spent.
+  """
+  def ai_credit_policy(mode \\ "live") do
+    case SystemSettings.get(policy_key(mode)) do
       %{} = policy -> Map.drop(policy, ["value"])
       _ -> %{}
     end
@@ -213,13 +217,16 @@ defmodule StabileoRepo.Features do
     _ -> %{}
   end
 
-  def set_ai_credit_policy(%{} = policy) do
+  def set_ai_credit_policy(%{} = policy, mode \\ "live") do
     SystemSettings.set(
-      @ai_credit_policy,
+      policy_key(mode),
       policy,
       "How AI credits are spent and expire, and what refunds, chargebacks and plan changes do to them"
     )
   end
+
+  defp policy_key("test"), do: @ai_credit_policy <> "_test"
+  defp policy_key(_live), do: @ai_credit_policy
 
   @doc "Off when unset or unreadable: plans, checkouts and the pricing page stay hidden."
   def billing_enabled? do

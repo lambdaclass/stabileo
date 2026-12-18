@@ -59,6 +59,8 @@ defmodule StabileoRepo.Schemas.BillingTransaction do
     field(:credits_granted_micros, :integer, default: 0)
     field(:credits_reversed_micros, :integer, default: 0)
     field(:provider_updated_at, :utc_datetime_usec)
+    field(:external_subscription_id, :string)
+    field(:item_id, :string)
 
     belongs_to(:account, Account)
     belongs_to(:order, BillingOrder)
@@ -98,7 +100,9 @@ defmodule StabileoRepo.Schemas.BillingTransaction do
         :credits_granted_micros,
         :credits_reversed_micros,
         :lot_id,
-        :provider_updated_at
+        :provider_updated_at,
+        :external_subscription_id,
+        :item_id
       ] ++ @money
     )
     |> validate_required([:provider, :mode, :external_id, :kind, :status])
