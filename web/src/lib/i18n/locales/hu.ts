@@ -13058,7 +13058,6 @@ const hu: Translations = {
   "svc.loadOnMissingNode": "A(z) {load} teher a(z) {n} csomóponton van, amely nincs a modellben. Törölje a terhet, vagy vigye fel egy csomópontra.",
   "svc.imposedUnsupported": "Az előírt elmozdulás olyan támaszt igényel, amely globális tengelyekben gátolja az adott irányt. Támasz nélküli csomópontok: {list}.",
   "diag.model.imposedUnsupported": "Néhány előírt elmozdulás olyan csomóponton vagy irányban van, amelyet egyetlen támasz sem gátol: a számítás elutasítja őket.",
-  "diag.model.localSupportUnsupported": "Egyes támaszok egy rúd helyi tengelyeiben gátolnak irányokat: a számítás még globális tengelyekben olvassa őket, ami másik támasz. Adja meg globális tengelyekben vagy ferde támaszként (issue #2949).",
   "loads.strain": "Kezdeti alakváltozás",
   "loads.prestress": "Előfeszítés",
   "loads.imposedDisplacement": "Előírt elmozdulás",

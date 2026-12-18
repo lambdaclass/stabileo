@@ -14041,7 +14041,6 @@ const zh: Translations = {
   "svc.loadOnMissingNode": "荷载 {load} 作用在节点 {n} 上，但模型中没有该节点。请删除该荷载，或将其放在某个节点上。",
   "svc.imposedUnsupported": "强制位移需要在整体坐标轴下约束该方向的支座。没有支座的节点：{list}。",
   "diag.model.imposedUnsupported": "部分强制位移所在的节点或方向没有支座约束：求解将拒绝这些位移。",
-  "diag.model.localSupportUnsupported": "部分支座在杆件局部坐标轴中约束方向：计算仍按整体坐标轴读取，这是另一种支座。请按整体坐标轴或斜支座输入（issue #2949）。",
   "loads.strain": "初始应变",
   "loads.prestress": "预应力",
   "loads.imposedDisplacement": "强制位移",

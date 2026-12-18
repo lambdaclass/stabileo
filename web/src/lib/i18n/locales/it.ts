@@ -13767,7 +13767,6 @@ const it: Translations = {
   'svc.loadOnMissingNode': "Il carico {load} è sul nodo {n}, che il modello non ha. Elimina il carico o mettilo su un nodo.",
   'svc.imposedUnsupported': "Uno spostamento imposto richiede un vincolo che trattenga quella direzione negli assi globali. Nodi che non ne hanno: {list}.",
   'diag.model.imposedUnsupported': "Alcuni spostamenti imposti sono su nodi o direzioni che nessun vincolo trattiene: il calcolo li rifiuta.",
-  'diag.model.localSupportUnsupported': "Alcuni vincoli bloccano direzioni negli assi locali di un’asta: il calcolo le legge ancora negli assi globali, che è un altro vincolo. Assegnali negli assi globali o come vincolo inclinato (issue #2949).",
   'loads.strain': "Deformazione iniziale",
   'loads.prestress': "Precompressione",
   'loads.imposedDisplacement': "Spostamento imposto",

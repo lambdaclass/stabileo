@@ -13215,7 +13215,6 @@ const id: Translations = {
   'svc.loadOnMissingNode': "Beban {load} berada pada titik simpul {n}, yang tidak ada di model. Hapus beban atau letakkan pada sebuah titik simpul.",
   'svc.imposedUnsupported': "Perpindahan paksa memerlukan tumpuan yang mengekang arah tersebut pada sumbu global. Titik simpul tanpa tumpuan itu: {list}.",
   'diag.model.imposedUnsupported': "Beberapa perpindahan paksa berada pada titik simpul atau arah yang tidak dikekang tumpuan mana pun: perhitungan menolaknya.",
-  'diag.model.localSupportUnsupported': "Beberapa tumpuan menahan arah pada sumbu lokal batang: perhitungan masih membacanya pada sumbu global, yang merupakan tumpuan lain. Masukkan pada sumbu global atau sebagai tumpuan miring (issue #2949).",
   'loads.strain': "Regangan awal",
   'loads.prestress': "Prategang",
   'loads.imposedDisplacement': "Perpindahan paksa",

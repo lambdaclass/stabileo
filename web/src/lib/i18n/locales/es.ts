@@ -14472,7 +14472,6 @@ const es: Record<string, string> = {
   'svc.loadOnMissingNode': 'La carga {load} está en el nodo {n}, que el modelo no tiene. Borrá la carga o ponela en un nodo.',
   'svc.imposedUnsupported': 'Un desplazamiento impuesto necesita un apoyo que restrinja esa dirección en ejes globales. Nodos sin ese apoyo: {list}.',
   'diag.model.imposedUnsupported': 'Hay desplazamientos impuestos en nodos o direcciones sin apoyo que los restrinja: el cálculo los rechaza.',
-  'diag.model.localSupportUnsupported': "Hay apoyos con restricciones en ejes locales de una barra: el cálculo todavía las lee en ejes globales, que es otro apoyo. Cargalos en ejes globales o como apoyo inclinado (issue #2949).",
   'loads.strain': 'Deformación inicial',
   'loads.prestress': 'Pretensado',
   'loads.imposedDisplacement': 'Desplazamiento impuesto',

@@ -13645,7 +13645,6 @@ const de: Translations = {
   'svc.loadOnMissingNode': 'Last {load} liegt auf Knoten {n}, den das Modell nicht hat. Löschen Sie die Last oder setzen Sie sie auf einen Knoten.',
   'svc.imposedUnsupported': 'Eine eingeprägte Verschiebung erfordert ein Auflager, das diese Richtung in globalen Achsen festhält. Knoten ohne ein solches: {list}.',
   'diag.model.imposedUnsupported': 'Einige eingeprägte Verschiebungen liegen auf Knoten oder in Richtungen, die kein Auflager festhält: Die Berechnung lehnt sie ab.',
-  'diag.model.localSupportUnsupported': "Einige Lager halten Richtungen in den lokalen Achsen eines Stabs: Die Berechnung liest sie noch in globalen Achsen, was ein anderes Lager ist. Geben Sie sie in globalen Achsen oder als schräges Lager an (Issue #2949).",
   'loads.strain': 'Anfangsdehnung',
   'loads.prestress': 'Vorspannung',
   'loads.imposedDisplacement': 'Eingeprägte Verschiebung',

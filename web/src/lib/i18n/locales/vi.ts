@@ -13113,7 +13113,6 @@ const vi: Translations = {
   'svc.loadOnMissingNode': "Tải trọng {load} nằm tại nút {n}, nhưng mô hình không có nút này. Hãy xóa tải trọng hoặc đặt nó lên một nút.",
   'svc.imposedUnsupported': "Chuyển vị cưỡng bức cần một gối tựa ngăn hướng đó theo các trục tổng thể. Các nút không có gối tựa như vậy: {list}.",
   'diag.model.imposedUnsupported': "Một số chuyển vị cưỡng bức nằm ở nút hoặc hướng mà không gối tựa nào ngăn: phép tính từ chối chúng.",
-  'diag.model.localSupportUnsupported': "Một số gối giữ các phương theo trục cục bộ của thanh: phép tính vẫn đọc chúng theo trục tổng thể, tức là một gối khác. Hãy nhập theo trục tổng thể hoặc dạng gối nghiêng (issue #2949).",
   'loads.strain': "Biến dạng ban đầu",
   'loads.prestress': "Ứng suất trước",
   'loads.imposedDisplacement': "Chuyển vị cưỡng bức",

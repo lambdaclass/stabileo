@@ -13645,7 +13645,6 @@ const fr: Translations = {
   'svc.loadOnMissingNode': 'La charge {load} est sur le nœud {n}, que le modèle ne contient pas. Supprimez la charge ou placez-la sur un nœud.',
   'svc.imposedUnsupported': 'Un déplacement imposé exige un appui qui bloque cette direction en axes globaux. Nœuds sans appui : {list}.',
   'diag.model.imposedUnsupported': 'Certains déplacements imposés portent sur des nœuds ou des directions qu\'aucun appui ne bloque : le calcul les refuse.',
-  'diag.model.localSupportUnsupported': "Des appuis bloquent des directions dans les axes locaux d’une barre : le calcul les lit encore en axes globaux, ce qui est un autre appui. Donnez-les en axes globaux ou comme appui incliné (issue #2949).",
   'loads.strain': 'Déformation initiale',
   'loads.prestress': 'Précontrainte',
   'loads.imposedDisplacement': 'Déplacement imposé',

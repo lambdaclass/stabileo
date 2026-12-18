@@ -14125,7 +14125,6 @@ const pt: Translations = {
   'svc.loadOnMissingNode': 'A carga {load} está no nó {n}, que o modelo não tem. Apague a carga ou coloque-a num nó.',
   'svc.imposedUnsupported': 'Um deslocamento imposto precisa de um apoio que restrinja essa direção em eixos globais. Nós sem esse apoio: {list}.',
   'diag.model.imposedUnsupported': 'Há deslocamentos impostos em nós ou direções sem apoio que os restrinja: o cálculo os recusa.',
-  'diag.model.localSupportUnsupported': "Há apoios com restrições nos eixos locais de uma barra: o cálculo ainda as lê nos eixos globais, o que é outro apoio. Informe-os em eixos globais ou como apoio inclinado (issue #2949).",
   'loads.strain': 'Deformação inicial',
   'loads.prestress': 'Protensão',
   'loads.imposedDisplacement': 'Deslocamento imposto',
