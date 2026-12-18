@@ -8,6 +8,12 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 CARDS = (
     (
+        "shed.html",
+        "Design search",
+        "What does clearance cost?",
+        "Raise the centre of a 30 m truss. Compare mass, cut a panel and see what happens when the roof load increases.",
+    ),
+    (
         "reliability.html",
         "Measurement uncertainty",
         "When should the model withhold a guess?",
@@ -72,7 +78,24 @@ def reliability():
     Path("reliability.html").write_text(html)
 
 
+def shed():
+    source = Path("shed/comparison.json")
+    if not source.is_file():
+        source = HERE.parent / "reference" / "shed.json"
+    data = json.dumps(
+        json.loads(source.read_text()), allow_nan=False, separators=(",", ":")
+    ).replace("<", r"\u003c")
+    page = (
+        (HERE / "shed.html")
+        .read_text()
+        .replace("/*SHED_CONTROLLER*/", (HERE / "shed.js").read_text())
+        .replace("SHED_DATA", data)
+    )
+    Path("shed.html").write_text(page)
+
+
 def build():
+    shed()
     reliability()
     study = json.loads((HERE.parent / "reference" / "roof-preview.json").read_text())
     frame = study["frames"][study["start"]]

@@ -168,6 +168,7 @@ def main():
             "sensors",
             "preview",
             "gallery",
+            "shed",
             "load-study",
             "projected",
             "match",
@@ -251,9 +252,15 @@ def main():
             parser.error("Run projected first to train the load-adjusted models.")
         if not has_sensors:
             parser.error("Run sensors first to train the matching models.")
-    if args.resume and task not in ("members", "sensors", "load-study", "projected"):
+    if args.resume and task not in (
+        "members",
+        "sensors",
+        "load-study",
+        "projected",
+        "shed",
+    ):
         parser.error(
-            "--resume applies to members, sensors, load-study and projected only."
+            "--resume applies to members, sensors, load-study, projected and shed only."
         )
     if (args.method or args.known_gap) and task != "inspect":
         parser.error("--method and --known-gap apply to inspect only.")
@@ -298,6 +305,15 @@ def main():
         or (task == "verify" and has_single)
     ):
         parser.error("Run a benchmark first to generate local outputs.")
+    if task == "shed":
+        RUNS.mkdir(exist_ok=True)
+        run(RUNS, "shed/compare.py", *(["--resume"] if args.resume else []))
+        run(RUNS, "shed/test_compare.py", "--live")
+        run(RUNS, "bracing/member_bundle.py")
+        run(RUNS, "demo/gallery.py")
+        run(RUNS, "demo/shed_check.js")
+        print((RUNS / "shed.html").as_uri())
+        return
     if task in ("preview", "gallery", "verify"):
         RUNS.mkdir(exist_ok=True)
         run(RUNS, "bracing/member_bundle.py")
@@ -441,6 +457,8 @@ def main():
             run(RUNS, "bracing/member_bundle.py")
         run(RUNS, "demo/gallery.py")
         run(RUNS, "demo/gallery_check.js")
+        run(RUNS, "shed/test_compare.py")
+        run(RUNS, "demo/shed_check.js")
         print((RUNS / "index.html").as_uri())
     print(f"Results in {RUNS}")
 

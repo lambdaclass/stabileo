@@ -2,18 +2,32 @@
 
 This offline experiment asks how much extra steel a single area size costs and how that premium changes as a central opening rises. Every comparison uses the same two synthetic loads and the same planar linear solver. **Passing the two numerical filters has no design or safety meaning.** The areas have no associated section shape.
 
+## Try the saved results
+
+Run `python3 AI/pipeline.py gallery` and open `AI/runs/shed.html`. Change the lift, compare the four sizing rules and move the panel cut. Try both sides of the same cut. The crossing forces reverse and both free bodies balance. The final slider tests a mass cap with a one-size rule. A missing solution is conclusive only for this finite catalogue and these numerical filters.
+
+| Lift | Passing designs | Conventional | Any layout | Up to two sizes | One size |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 0 m | 1,561 | 1,779 kg | 1,616 kg | 1,779 kg | 1,828 kg |
+| 0.75 m | 1,142 | 2,334 kg | 2,102 kg | 2,102 kg | 2,591 kg |
+| 1.5 m | 367 | 3,200 kg | 2,541 kg | 2,541 kg | 3,670 kg |
+
+At zero lift a cap of 1,700 kg conflicts with the one-size requirement. Dropping either rule gives a concrete witness in the table. A 1,500 kg cap rules out every layout by itself. The demo never relaxes a requirement on its own.
+
+The lightest layouts are 2, 1 and 5 in increasing lift order. All three fail at least one filter when the external roof loads in each case increase by 5%. The conventional option at 0.75 m still passes at 10% more load. These are two extra stress tests at fixed sizes. The catalogue was optimized for the original loads only.
+
 ## Reproduce the catalogue
 
 From the repository root, in the development shell, run
 
 ```sh
 cargo test --locked --release --manifest-path AI/shed/Cargo.toml
-python3 AI/shed/catalogue.py --workers 2
+python3 AI/pipeline.py shed
 ```
 
-The isolated Rust package links the local engine. Python uses only the standard library for enumeration. The second command performs 41,472 linear analyses. Results stay in `AI/runs/shed/catalogues`. Use `--resume` to reuse complete tables after an interruption. Each file includes the brief, a source fingerprint, diagnostic counts and a checksum. Missing or incompatible rows stop the comparison. Rerun without `--resume` to regenerate.
+The isolated Rust package links the local engine. Python uses only the standard library for enumeration. Node runs the offline interaction tests. The second command performs 41,472 linear analyses, then independently replays the displayed choices, single-member edits and load changes. Results stay in `AI/runs/shed/catalogues`. Use `--resume` to reuse complete tables after an interruption. Each file includes the brief, a source fingerprint, diagnostic counts and a checksum. Missing or incompatible rows stop the comparison. Rerun without `--resume` to regenerate.
 
-The optional `--full` run adds **704 briefs and 9,732,096 linear analyses**. This is a substantial CPU job. The named splits reserve 384 briefs for training, 64 for model selection, 128 for testing on fresh 24–32 m spans and 128 for testing on longer 33–37 m spans. Keep all designs for each brief together. The three 30 m demonstrations are separate.
+The optional `python3 AI/shed/catalogue.py --full --resume --workers 4` run adds **704 briefs and 9,732,096 linear analyses**. This is a substantial CPU job. The named splits reserve 384 briefs for training, 64 for model selection, 128 for testing on fresh 24–32 m spans and 128 for testing on longer 33–37 m spans. Keep all designs for each brief together. The three 30 m demonstrations are separate.
 
 ## Fixed assumptions
 

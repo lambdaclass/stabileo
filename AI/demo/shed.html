@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Stabileo · The cost of clearance</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f3f5f2;
+        color: #102d3b;
+        font:
+          16px/1.48 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 1160px;
+        width: 94%;
+        margin: auto;
+        padding: 24px 0 60px;
+      }
+      header,
+      .row,
+      .controls,
+      label,
+      section,
+      aside {
+        display: flex;
+        gap: 14px;
+      }
+      header,
+      .row,
+      .controls {
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+      }
+      header {
+        margin-bottom: 26px;
+      }
+      header b {
+        letter-spacing: -1px;
+        font-size: 24px;
+      }
+      small,
+      legend {
+        font: 600 12px/1.5 monospace;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #17655d;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1,
+      h2,
+      h3 {
+        letter-spacing: -0.04em;
+        line-height: 1.12;
+      }
+      h1 {
+        font-size: clamp(31px, 4vw, 49px);
+      }
+      h2 {
+        font-size: 26px;
+      }
+      h3 {
+        font-size: 21px;
+      }
+      .hero {
+        background: #102d3b;
+        color: white;
+      }
+      .hero small {
+        color: #88dfc8;
+      }
+      .hero p {
+        max-width: 660px;
+        color: #daede9;
+      }
+      .panel,
+      .hero {
+        border-radius: 18px;
+        padding: clamp(18px, 3vw, 32px);
+      }
+      .panel {
+        background: white;
+        border: 1px solid #d9e3df;
+        margin-top: 16px;
+      }
+      section,
+      aside,
+      label {
+        flex-direction: column;
+      }
+      label {
+        gap: 5px;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      input,
+      select,
+      button {
+        font: inherit;
+        color: inherit;
+        accent-color: #17655d;
+      }
+      select,
+      button {
+        padding: 10px 12px;
+        border-radius: 9px;
+        border: 1px solid #bbcfc8;
+        background: white;
+        cursor: pointer;
+      }
+      .hero select {
+        color: #102d3b;
+        min-width: 160px;
+      }
+      button {
+        text-align: left;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+      button b {
+        font-size: clamp(18px, 2.3vw, 27px);
+        letter-spacing: -0.04em;
+      }
+      button span {
+        font-size: 14px;
+      }
+      button[aria-pressed="true"] {
+        background: #e4f6f0;
+        border: 2px solid #197467;
+        padding: 9px 11px;
+      }
+      button:hover {
+        border-color: #17655d;
+      }
+      :focus-visible {
+        outline: 3px solid #ec9222;
+        outline-offset: 2px;
+      }
+      .cards,
+      .pair {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .pair {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 26px;
+      }
+      #plot {
+        display: block;
+        width: 100%;
+        min-width: 640px;
+      }
+      .figure {
+        overflow: auto;
+      }
+      .legend,
+      footer,
+      .muted {
+        color: #4c646b;
+        font-size: 14px;
+      }
+      .good {
+        color: #126354;
+      }
+      .warn {
+        color: #974419;
+      }
+      table {
+        font-variant-numeric: tabular-nums;
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 14px;
+      }
+      td,
+      th {
+        padding: 8px 4px;
+        text-align: right;
+        border-bottom: 1px solid #dae3e2;
+      }
+      td:first-child,
+      th:first-child {
+        text-align: left;
+      }
+      .inset {
+        padding: 16px;
+        background: #f3f6f5;
+        border-radius: 12px;
+      }
+      input[type="range"] {
+        width: 100%;
+      }
+      #balance,
+      #response {
+        font-variant-numeric: tabular-nums;
+      }
+      footer {
+        margin: 22px 8px;
+      }
+      @media (max-width: 780px) {
+        .cards {
+          grid-template-columns: 1fr 1fr;
+        }
+        .pair {
+          grid-template-columns: 1fr;
+        }
+        .controls label {
+          flex: 1;
+        }
+        select {
+          width: 100%;
+        }
+        .panel {
+          gap: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <b>Stabileo</b><small>Design experiments / 30 m shed</small>
+      </header>
+      <section class="hero">
+        <small>01 &nbsp; / &nbsp; Choose an opening</small>
+        <div class="row">
+          <h1>What does clearance cost?</h1>
+          <label
+            >Lift over the middle 6 m<select id="lift">
+              <option value="0">0 m</option>
+              <option value="1">0.75 m</option>
+              <option value="2">1.50 m</option>
+            </select></label
+          >
+        </div>
+        <p id="story" aria-live="polite"></p>
+        <p>
+          Synthetic 2D trusses. Only axial stress and vertical movement are
+          filtered. Buckling, connections, lateral restraint and code checks
+          remain open.
+        </p>
+      </section>
+      <section class="panel">
+        <small
+          >02 &nbsp; / &nbsp; Compare the lightest designs under each
+          rule</small
+        >
+        <div class="cards" id="cards">
+          <button id="design0">
+            Conventional<b id="mass0"></b><span id="info0"></span>
+          </button>
+          <button id="design1">
+            Any layout<b id="mass1"></b><span id="info1"></span>
+          </button>
+          <button id="design2">
+            At most two sizes<b id="mass2"></b><span id="info2"></span>
+          </button>
+          <button id="design3">
+            One size<b id="mass3"></b><span id="info3"></span>
+          </button>
+        </div>
+        <p id="choice"></p>
+        <div class="controls">
+          <label
+            >Load case<select id="load">
+              <option value="0">Gravity</option>
+              <option value="1">Uneven uplift</option>
+            </select></label
+          >
+          <label
+            >Cut through panel <span id="panel"></span
+            ><input type="range" min="1" max="10" step="1" value="3" id="cut"
+          /></label>
+          <label
+            >Side to keep<select id="side">
+              <option value="left">Left</option>
+              <option value="right">Right</option>
+            </select></label
+          >
+        </div>
+        <div class="figure">
+          <svg
+            id="plot"
+            viewBox="0 0 960 306"
+            role="img"
+            aria-label="Elevation of the truss with a vertical cut, signed support reactions and roof load arrows"
+          ></svg>
+        </div>
+        <div class="row legend">
+          <span style="color: #17669c">━ Tension</span
+          ><span style="color: #ae501d">━ Compression</span><span>┊ Cut</span
+          ><span>Arrows show roof load direction before self-weight</span>
+        </div>
+        <div class="pair">
+          <aside>
+            <h3>What holds this side up?</h3>
+            <p class="muted">
+              Each cut bar pulls or pushes the retained side. Positive forces
+              point right and up. Moments are counterclockwise about the cut at
+              ground level.
+            </p>
+            <table>
+              <thead>
+                <tr>
+                  <th>Bar</th>
+                  <th>Axial kN</th>
+                  <th>→ kN</th>
+                  <th>↑ kN</th>
+                  <th>kN·m</th>
+                </tr>
+              </thead>
+              <tbody id="forces"></tbody>
+            </table>
+            <p id="balance" class="muted"></p>
+          </aside>
+          <aside>
+            <h3>Where does 1 kg help most?</h3>
+            <label
+              >Change the area of a single bar<select id="member"></select
+            ></label>
+            <p id="response" class="inset"></p>
+            <p class="muted">
+              The dashed outline marks the selected bar. Positive movement is
+              upward. The prediction is a local derivative. The Rust replay
+              includes added weight. This edit can break the size rule.
+            </p>
+          </aside>
+        </div>
+      </section>
+      <section class="panel">
+        <small>03 &nbsp; / &nbsp; Challenge this choice</small>
+        <div class="pair">
+          <aside>
+            <h3>What if the loads increase?</h3>
+            <p>
+              Both cases were solved again with higher roof loads. Self-weight
+              stays fixed. The table shows the larger absolute response across
+              both cases.
+            </p>
+            <table>
+              <thead>
+                <tr>
+                  <th>Roof loads</th>
+                  <th>MPa</th>
+                  <th>mm</th>
+                  <th>Filters</th>
+                </tr>
+              </thead>
+              <tbody id="challenge"></tbody>
+            </table>
+            <p class="muted" id="limit"></p>
+          </aside>
+          <aside>
+            <h3>Can one size fit the budget?</h3>
+            <label
+              >Mass limit <span id="cap"></span
+              ><input
+                id="budget"
+                min="1000"
+                max="4000"
+                step="10"
+                type="range"
+                value="1700"
+            /></label>
+            <p class="inset" id="conflict" aria-live="polite"></p>
+            <p class="muted">
+              This comparison holds the opening and original loads fixed. The
+              mass limit only affects this question. No constraint is relaxed
+              automatically.
+            </p>
+          </aside>
+        </div>
+      </section>
+      <footer>
+        <b>Scope of the calculation.</b> The 30 m span has a pin and a
+        horizontal slider, both assumed to resist uplift. The roof receives 9
+        kN/m downward or 12 and 4.8 kN/m upward on opposite halves. All cases
+        include member weight. The engine flags unrestrained rotations at truss
+        joints and cannot bound second-order effects. These are linear
+        comparisons of idealized bars. A passing row does not establish
+        structural safety or constructability.
+      </footer>
+    </main>
+    <script type="application/json" id="data">
+      SHED_DATA
+    </script>
+    <script>
+      /*SHED_CONTROLLER*/
+    </script>
+  </body>
+</html>

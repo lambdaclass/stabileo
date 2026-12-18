@@ -10,9 +10,11 @@ This is a synthetic research benchmark. Stabileo's [interactive AI assistant](..
 
 ## Open a demo without training
 
-Run `python3 AI/pipeline.py gallery` from the repository root. Open `AI/runs/index.html` locally. On a fresh checkout this uses only the Python standard library, three saved roof-reading cases and an interactive comparison of 1,024 test frames. To share a copy, extract `AI/runs/stabileo-demos.zip` and open `index.html`. Existing trained demos appear automatically the next time you run `gallery`.
+Run `python3 AI/pipeline.py gallery` from the repository root. Open `AI/runs/index.html` locally. On a fresh checkout this uses only the Python standard library, a [30 m shed comparison](shed/README.md), three saved roof-reading cases and an interactive comparison of 1,024 test frames. To share a copy, extract `AI/runs/stabileo-demos.zip` and open `index.html`. Existing trained demos appear automatically the next time you run `gallery`.
 
-Start with frame **34009**. The orange segment is a proposed addition. Choose a different row to see another hypothesis. Compare the error in millimeters with the noise threshold, then reveal the answer. Try **34003** for a misleading reading and **34000** for a hidden omission that barely changes the readings.
+Open **What does clearance cost?** to compare 6,912 designs per opening. Start with the 1,700 kg cap. The flat truss can meet it with several sizes. Requiring a single size rules out every option below the cap. Raise the centre, inspect a panel cut and see which designs still pass when the loads grow. Run `python3 AI/pipeline.py shed` to regenerate with Rust.
+
+In the roof-reading demo, start with frame **34009**. The orange segment is a proposed addition. Choose a different row to see another hypothesis. Compare the error in millimeters with the noise threshold, then reveal the answer. Try **34003** for a misleading reading and **34000** for a hidden omission that barely changes the readings.
 
 Open **When should the model withhold a guess?** to compare results on fresh frames. Switch from matched loads to increased load on one side. Compare always choosing a member with requiring an error within the noise threshold. Move the omission-rate slider to see how rare omissions change the fraction of correct suggestions.
 

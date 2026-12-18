@@ -8,7 +8,7 @@ assert.equal(links.length, new Set(links).size);
 for (const path of links) {
   assert.match(
     path,
-    /^(preview|reliability|members\/sensors|(?:members|debugger|planner|pairs|hybrid|corners)\/demo)\.html$/,
+    /^(preview|shed|reliability|members\/sensors|(?:members|debugger|planner|pairs|hybrid|corners)\/demo)\.html$/,
   );
   assert.ok(fs.statSync(path).size > 1000);
 }

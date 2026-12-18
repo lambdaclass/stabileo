@@ -17,3 +17,5 @@ The [beam and column study](../AI/MEMBER_REVIEW.md) generates gaps in synthetic 
 The [roof reading experiment](../AI/ROOF_READINGS.md) compares three proposed members against four simulated instruments and measures sensitivity to noise and load changes.
 
 The offline gallery includes a three-case preview and an interactive comparison of load assumptions, measurement errors and withheld suggestions. The preview uses only standard Python and a browser.
+
+The [30 m shed experiment](../AI/shed/README.md) compares 6,912 planar layouts and sizing choices at three clearances. Inspect section cuts, test an extra kilogram on one bar and see when higher loads overturn the original comparison.
