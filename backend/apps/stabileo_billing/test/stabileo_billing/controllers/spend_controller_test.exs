@@ -26,6 +26,7 @@ defmodule StabileoBilling.Controllers.SpendControllerTest do
           put: "/spend/limits",
           post: "/spend/estimates",
           post: "/spend/reservations",
+          get: "/spend/reservations?idempotency_key=click-0000000",
           get: "/spend/reservations/x",
           post: "/spend/reservations/x/close",
           post: "/spend/reservations/x/simulate",
@@ -199,6 +200,45 @@ defmodule StabileoBilling.Controllers.SpendControllerTest do
              "/spend/reservations/x/consume",
              ""
            ) == :error
+  end
+
+  test "a quote and its hold name every AI service operation they cover, from one table",
+       %{token: token} do
+    q = estimate(token, %{"operation" => "build_model"})
+    assert q["covers"] == ["edit_model", "build_shed", "build_footbridge", "build_building"]
+    hold = reserve(token, q, "click-0000010", 201, %{"confirm" => q["quote_id"]})["data"]
+    assert hold["covers"] == StabileoBilling.Estimates.requests("build_model")
+    assert estimate(token, %{"operation" => "chat"})["covers"] == ["chat"]
+  end
+
+  test "a hold is found by the key that reserved it, so an uncertain run is looked up before it is repeated",
+       %{token: token} do
+    q = estimate(token, %{"operation" => "chat"})
+    hold = reserve(token, q, "intent-00000001", 201)["data"]
+
+    found =
+      json_body(
+        request(:get, "/spend/reservations", %{"idempotency_key" => "intent-00000001"}, token),
+        200
+      )["data"]
+
+    assert found["id"] == hold["id"] and found["status"] == "open"
+    assert found["covers"] == ["chat"] and Enum.map(found["events"], & &1["kind"]) == ["reserved"]
+
+    missing =
+      request(:get, "/spend/reservations", %{"idempotency_key" => "intent-00000002"}, token)
+
+    assert json_body(missing, 404)["error"] == "not_found"
+
+    other = log_in(Factory.insert(:account))
+
+    foreign =
+      request(:get, "/spend/reservations", %{"idempotency_key" => "intent-00000001"}, other)
+
+    assert json_body(foreign, 404)["error"] == "not_found"
+
+    short = request(:get, "/spend/reservations", %{"idempotency_key" => "x"}, token)
+    assert json_body(short, 422)["details"]["idempotency_key"] == ["must be 8 to 100 characters"]
   end
 
   test "limits are set and shown; an invalid one is 422", %{token: token} do
