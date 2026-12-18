@@ -75,11 +75,13 @@ function stadiumWind(): void {
   }
   for (const [name, w] of [['Viento X', [1, 0]], ['Viento Y', [0, 1]]] as const) {
     const caseId = modelStore.addLoadCase(name, 'W');
-    for (const { id, n } of facade) {
-      const facing = n[0] * w[0] + n[1] * w[1];
-      const q = QH * G * (facing < -0.3 ? 0.8 : facing > 0.3 ? -0.5 : -0.7) * WIDTH;
-      modelStore.addDistributedLoad3D(id, -q * n[1], -q * n[1], 0, 0, undefined, undefined, caseId, { frame: 'global', qXI: -q * n[0], qXJ: -q * n[0] });
-    }
+    modelStore.bulkMutate(() => {
+      for (const { id, n } of facade) {
+        const facing = n[0] * w[0] + n[1] * w[1];
+        const q = QH * G * (facing < -0.3 ? 0.8 : facing > 0.3 ? -0.5 : -0.7) * WIDTH;
+        modelStore.addDistributedLoad3D(id, -q * n[1], -q * n[1], 0, 0, undefined, undefined, caseId, { frame: 'global', qXI: -q * n[0], qXJ: -q * n[0] });
+      }
+    });
   }
 }
 
@@ -126,6 +128,8 @@ export const PRO_EXAMPLE_FIXES: Readonly<Record<string, Fix>> = {
    * 5 kN/m² of a stadium's stands (CIRSOC 101-2005, table 4.1) on its plan area.
    */
   'la-bombonera': () => {
+    // The page reads plates off the shells as soon as they land, before this runs; those it read are not this stadium's.
+    for (const p of physicalPlates()) if (p.physical.provenance === 'inferred') modelStore.removeGroup(p.id);
     const ids = platesFromShells(looseShells(), { size: 2.4 });
     const dead = firstCase('D'), live = firstCase('L');
     for (const p of physicalPlates()) {
