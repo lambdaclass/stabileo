@@ -195,99 +195,81 @@ defmodule StabileoBilling.RandomTimelineTest do
         Enum.filter(s.model.grants, &(&1[:txn] && not Map.has_key?(s.adjusted, &1.txn)))
       )
 
+  defp step(_action, s, _ctx, []), do: s
+
   defp step(action, s, ctx, candidates) when action in [:refund, :chargeback] do
-    case candidates do
-      [] ->
-        s
+    g = Enum.random(candidates)
+    id = "adj_#{ctx.n}_#{map_size(s.adjusted)}"
+    adjust(ctx, id, g.txn, Atom.to_string(action), total(s, g.txn))
+    took = left_in(g, Clock.utc_now(), s.model.cancel)
+    grants = Enum.map(s.model.grants, &if(&1 == g, do: %{&1 | taken: &1.taken + took}, else: &1))
 
-      list ->
-        g = Enum.random(list)
-        id = "adj_#{ctx.n}_#{map_size(s.adjusted)}"
-        total = if Map.get(s.txns, g.txn) == :pack, do: 1_000, else: 2_000
+    entry = %{
+      action: action,
+      adj: id,
+      txn: g.txn,
+      took: took,
+      start: g.start,
+      finish: ends(g, s.model.cancel)
+    }
 
-        deliver(
-          "adjustment.created",
-          adjustment(id, g.txn,
-            action: Atom.to_string(action),
-            type: "full",
-            amount: total,
-            customer: ctx.customer,
-            at: Clock.utc_now()
-          )
-        )
-
-        now = Clock.utc_now()
-        took = left_in(g, now, s.model.cancel)
-
-        grants =
-          Enum.map(s.model.grants, fn x ->
-            if x == g, do: %{x | taken: x.taken + took}, else: x
-          end)
-
-        entry = %{
-          action: action,
-          adj: id,
-          txn: g.txn,
-          took: took,
-          start: g.start,
-          finish: ends(g, s.model.cancel)
-        }
-
-        %{s | adjusted: Map.put(s.adjusted, g.txn, entry), model: %{s.model | grants: grants}}
-    end
+    %{s | adjusted: Map.put(s.adjusted, g.txn, entry), model: %{s.model | grants: grants}}
   end
+
+  defp total(s, txn), do: if(Map.get(s.txns, txn) == :pack, do: 1_000, else: 2_000)
+
+  defp adjust(ctx, id, txn, action, amount),
+    do:
+      deliver(
+        "adjustment.created",
+        adjustment(id, txn,
+          action: action,
+          type: "full",
+          amount: amount,
+          customer: ctx.customer,
+          at: Clock.utc_now()
+        )
+      )
 
   defp step(:reverse_and_restore, s, ctx) do
     case Enum.filter(
            Map.values(s.adjusted),
            &(&1.action == :chargeback and not Map.get(&1, :reversed, false))
          ) do
-      [] ->
-        s
-
-      list ->
-        cb = Enum.random(list)
-        total = if Map.get(s.txns, cb.txn) == :pack, do: 1_000, else: 2_000
-
-        deliver(
-          "adjustment.created",
-          adjustment(cb.adj <> "_r", cb.txn,
-            action: "chargeback_reverse",
-            type: "full",
-            amount: total,
-            customer: ctx.customer,
-            at: Clock.utc_now()
-          )
-        )
-
-        settle()
-
-        adj = Repo.get_by!(BillingAdjustment, external_id: cb.adj)
-
-        {:ok, result} =
-          Repo.transaction(fn -> Fulfillment.restore_chargeback(adj, ctx.account.id) end)
-
-        now = Clock.utc_now()
-        start = if later?(cb.start, now), do: cb.start, else: now
-        window = %{start: cb.start, finish: cb.finish}
-        over? = cb.finish && not later?(ends(window, s.model.cancel) || cb.finish, now)
-        after_cancel? = cb.finish && s.model.cancel && not later?(s.model.cancel, cb.start)
-
-        restored =
-          cond do
-            cb.took == 0 -> nil
-            after_cancel? -> nil
-            over? -> nil
-            true -> %{start: start, finish: cb.finish, amount: cb.took, taken: 0}
-          end
-
-        assert match?({:ok, _}, result) == not is_nil(restored),
-               "restore #{inspect(cb)} got #{inspect(result)}"
-
-        adjusted = Map.put(s.adjusted, cb.txn, Map.put(cb, :reversed, true))
-        grants = if restored, do: s.model.grants ++ [restored], else: s.model.grants
-        %{s | adjusted: adjusted, model: %{s.model | grants: grants}}
+      [] -> s
+      list -> reverse_and_restore(s, ctx, Enum.random(list))
     end
+  end
+
+  defp reverse_and_restore(s, ctx, cb) do
+    adjust(ctx, cb.adj <> "_r", cb.txn, "chargeback_reverse", total(s, cb.txn))
+    settle()
+    adj = Repo.get_by!(BillingAdjustment, external_id: cb.adj)
+
+    {:ok, result} =
+      Repo.transaction(fn -> Fulfillment.restore_chargeback(adj, ctx.account.id) end)
+
+    restored = expected_restore(cb, s.model.cancel, Clock.utc_now())
+
+    assert match?({:ok, _}, result) == not is_nil(restored),
+           "restore #{inspect(cb)} got #{inspect(result)}"
+
+    adjusted = Map.put(s.adjusted, cb.txn, Map.put(cb, :reversed, true))
+    grants = if restored, do: s.model.grants ++ [restored], else: s.model.grants
+    %{s | adjusted: adjusted, model: %{s.model | grants: grants}}
+  end
+
+  defp expected_restore(%{took: 0}, _cancel, _now), do: nil
+
+  defp expected_restore(cb, cancel, now) do
+    window = %{start: cb.start, finish: cb.finish}
+    over? = cb.finish && not later?(ends(window, cancel) || cb.finish, now)
+    after_cancel? = cb.finish && cancel && not later?(cancel, cb.start)
+    start = if later?(cb.start, now), do: cb.start, else: now
+
+    if after_cancel? || over?,
+      do: nil,
+      else: %{start: start, finish: cb.finish, amount: cb.took, taken: 0}
   end
 
   defp step(:cancel, %{model: %{cancel: nil}} = s, ctx) do
