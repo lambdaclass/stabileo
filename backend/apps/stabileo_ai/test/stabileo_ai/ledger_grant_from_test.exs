@@ -17,7 +17,7 @@ defmodule StabileoAi.LedgerGrantFromTest do
     {:ok, result} =
       Repo.transaction(fn ->
         account.id
-        |> Ledger.lock("test")
+        |> Ledger.lock("live")
         |> Ledger.grant_from("subscription_grant", 1_000, starts_at, %{
           source: "billing:simulated",
           external_id: "txn_l",
@@ -40,7 +40,7 @@ defmodule StabileoAi.LedgerGrantFromTest do
     account = Factory.insert(:account)
     {:ok, :scheduled, _} = grant(account, DateTime.add(DateTime.utc_now(), 3_600))
     Repo.one!(AiScheduledGrant) |> List.wrap() |> Ledger.close_scheduled("refunded")
-    assert Ledger.granted?("test", @lot.source_type, @lot.source_id)
-    assert Ledger.balance(account.id, "test") == 0
+    assert Ledger.granted?("live", @lot.source_type, @lot.source_id)
+    assert Ledger.balance(account.id, "live") == 0
   end
 end
