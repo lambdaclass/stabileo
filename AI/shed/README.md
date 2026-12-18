@@ -1,0 +1,37 @@
+# The 30 m shed
+
+This offline experiment asks how much extra steel a single area size costs and how that premium changes as a central opening rises. Every comparison uses the same two synthetic loads and the same planar linear solver. **Passing the two numerical filters has no design or safety meaning.** The areas have no associated section shape.
+
+## Reproduce the catalogue
+
+From the repository root, in the development shell, run
+
+```sh
+cargo test --locked --release --manifest-path AI/shed/Cargo.toml
+python3 AI/shed/catalogue.py --workers 2
+```
+
+The isolated Rust package links the local engine. Python uses only the standard library for enumeration. The second command performs 41,472 linear analyses. Results stay in `AI/runs/shed/catalogues`. Use `--resume` to reuse complete tables after an interruption. Each file includes the brief, a source fingerprint, diagnostic counts and a checksum. Missing or incompatible rows stop the comparison. Rerun without `--resume` to regenerate.
+
+The optional `--full` run adds **704 briefs and 9,732,096 linear analyses**. This is a substantial CPU job. The named splits reserve 384 briefs for training, 64 for model selection, 128 for testing on fresh 24–32 m spans and 128 for testing on longer 33–37 m spans. Keep all designs for each brief together. The three 30 m demonstrations are separate.
+
+## Fixed assumptions
+
+- Eleven stations divide the horizontal span equally. Bottom joints 0–10 are at elevation zero except joints 4–6, raised by 0, 0.75 or 1.5 m. The central 6 m is clear below that elevation in the centreline model. The adjacent bottom panels slope up to the opening. Joint 0 is pinned and joint 10 can slide horizontally.
+- Roof joints 11–21 start at 3.5 m and rise 0.24 m per panel to the centre before descending symmetrically. Every panel has both chords and one diagonal. Every station has a vertical. The five bits of the layout number reverse the five diagonals on the left, mirrored on the right. Layout 0 slopes down towards midspan from either eave.
+- Top chord, bottom chord and webs independently take 600, 1000, 1500, 2200, 3200 or 4600 mm². All 6,912 tuples are enumerated in that order within each brief, web varying fastest. Density is 7,850 kg/m³ and E is 200,000 MPa. Linear truss elements carry axial forces only.
+- The roof receives either 9 kN/m downward over the whole horizontal span or 12 kN/m upward over the left half and 4.8 kN/m upward over the right. Half each panel's load goes to each roof end. Both cases add the current member weights downward in equal halves at their ends, using 9.81 m/s². Uplift assumes bilateral supports.
+- Each row contains mass in kg followed by peak absolute axial stress in MPa and peak absolute vertical displacement in mm for each case, gravity first. Use the unrounded values for both filters, 160 MPa and 45 mm. These are illustrative choices. Equal mass is resolved by catalogue order.
+- A missing response, unrecognized warning, solver failure or joint imbalance over 0.000001 kN aborts the run. Retain the engine warnings about unrestrained truss rotations and unbounded second-order effects. The experiment does not assess buckling, lateral restraint, support uplift capacity, connections, second-order response, serviceability requirements or code compliance. Changing the opening may also require new details and an erection sequence.
+
+## What one extra kilogram does
+
+The output of interest is signed upward displacement at roof joint 16. Solve a second system with a unit upward load there and no self-weight. Let N be a member force in the real solution, n the corresponding force under the unit load, and v the virtual vertical displacements. With force in kN, E in kN/m² and area in m², the derivative in m/kg is
+
+```text
+-N n / (E A² density) − 0.00981 (v_i + v_j) / 2
+```
+
+The first term accounts for stiffness and the second for the added weight. The test compares central differences at relative area steps 0.001 and 0.0001 on every member of three layouts under both loads. The tolerance is 0.0000002 mm/kg plus 0.000002 times the absolute derivative. A separate edit adds a full kilogram to a single bar and recomputes the response. This continuous sensitivity breaks the catalogue grouping and says nothing about deleting a bar or changing the critical load case.
+
+The other Rust tests check tributary loads, weight, an unstable removal and the first panel under a 60 kN downward load at the ridge. The left reaction is 30 kN. Taking moments about the second bottom joint gives a top chord horizontal component of −90/3.74 kN, unchanged after reversing every member.
