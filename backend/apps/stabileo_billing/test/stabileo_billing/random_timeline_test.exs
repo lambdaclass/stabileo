@@ -3,10 +3,14 @@ defmodule StabileoBilling.RandomTimelineTest do
   Random timelines of one account under a controlled clock: renewals delivered before, during or
   after their period, packs, full refunds and chargebacks (some before the credits start), their
   reversals and the staff's restorations, a cancellation, resends of the same transaction with a
-  later `updated_at`, and the clock moving on.
+  later `updated_at`, the clock moving on, and AI work paid from holds: reservations, steps
+  charged on the sandbox AI route, holds closed or left to run out.
 
   A reference written apart from billing says, at every step, what the account can spend: the sum
-  of the grants in force at that instant, less what was taken back. After every step the ledger is
+  of the grants in force at that instant, less what was taken back and what was spent from them
+  (spent from the grant that ends first, then the oldest), and what is held: what open holds in
+  time have left. It also says when a reservation must fit and when a step must be refused. After
+  every step the ledger is
   also checked on its own: the balance is the sum of its entries, a positive balance is the sum of
   the open lots, each lot's allocations add up to what it holds, and waiting grants are never in the
   balance. Sequences come from a fixed seed.
@@ -15,9 +19,10 @@ defmodule StabileoBilling.RandomTimelineTest do
   use StabileoBilling.DataCase, async: false
 
   import StabileoBilling.PaddleBuilder
+  import StabileoBilling.SpendHelpers, only: [quote!: 2, reserve: 2, conserved!: 1]
 
   alias StabileoAi.Ledger
-  alias StabileoBilling.{Events, Fulfillment}
+  alias StabileoBilling.{Events, Fulfillment, SandboxAi, Spend}
   alias StabileoRepo.Clock
 
   alias StabileoRepo.Schemas.{
@@ -32,7 +37,7 @@ defmodule StabileoBilling.RandomTimelineTest do
   @t0 ~U[2027-09-01 00:00:00Z]
   @day 86_400
   @timelines 40
-  @steps 24
+  @steps 36
   @plan 1_000
   @pack 500
 
@@ -67,14 +72,14 @@ defmodule StabileoBilling.RandomTimelineTest do
     do:
       model.grants
       |> Enum.filter(&in_force?(&1, now, model.cancel))
-      |> Enum.map(&(&1.amount - &1.taken))
+      |> Enum.map(&(&1.amount - &1.taken - &1.used))
       |> Enum.sum()
 
   defp left_in(g, now, c) do
     cond do
       g.finish && c && not later?(c, g.start) -> 0
-      later?(g.start, now) -> g.amount - g.taken
-      in_force?(g, now, c) -> g.amount - g.taken
+      later?(g.start, now) -> g.amount - g.taken - g.used
+      in_force?(g, now, c) -> g.amount - g.taken - g.used
       true -> 0
     end
   end
@@ -104,7 +109,7 @@ defmodule StabileoBilling.RandomTimelineTest do
       s
     else
       deliver("transaction.completed", renewal_txn(ctx, id, {from, to}, Clock.utc_now()))
-      grant = %{start: from, finish: to, amount: micros(@plan), taken: 0}
+      grant = %{start: from, finish: to, amount: micros(@plan), taken: 0, used: 0}
 
       grants =
         if s.model.cancel && not later?(s.model.cancel, from),
@@ -130,7 +135,15 @@ defmodule StabileoBilling.RandomTimelineTest do
       )
     )
 
-    grant = %{start: Clock.utc_now(), finish: nil, amount: micros(@pack), taken: 0, txn: id}
+    grant = %{
+      start: Clock.utc_now(),
+      finish: nil,
+      amount: micros(@pack),
+      taken: 0,
+      used: 0,
+      txn: id
+    }
+
     %{s | txns: Map.put(s.txns, id, :pack), model: %{s.model | grants: s.model.grants ++ [grant]}}
   end
 
@@ -157,23 +170,6 @@ defmodule StabileoBilling.RandomTimelineTest do
   defp step(:resend, s, ctx),
     do: resend(s, ctx, Enum.filter(s.txns, fn {_, v} -> match?({:period, _, _}, v) end))
 
-  defp resend(s, ctx, candidates) do
-    case candidates do
-      [] ->
-        s
-
-      list ->
-        {id, {:period, from, to}} = Enum.random(list)
-
-        deliver(
-          "transaction.completed",
-          renewal_txn(ctx, id, {from, to}, DateTime.add(Clock.utc_now(), 7))
-        )
-
-        s
-    end
-  end
-
   defp step(:annul_future, s, ctx) do
     now = Clock.utc_now()
 
@@ -194,6 +190,87 @@ defmodule StabileoBilling.RandomTimelineTest do
         ctx,
         Enum.filter(s.model.grants, &(&1[:txn] && not Map.has_key?(s.adjusted, &1.txn)))
       )
+
+  defp step(:reverse_and_restore, s, ctx) do
+    case Enum.filter(
+           Map.values(s.adjusted),
+           &(&1.action == :chargeback and not Map.get(&1, :reversed, false))
+         ) do
+      [] -> s
+      list -> reverse_and_restore(s, ctx, Enum.random(list))
+    end
+  end
+
+  defp step(:minutes, s, _ctx) do
+    Clock.set(DateTime.add(Clock.utc_now(), Enum.random([5, 20, 35]) * 60))
+    s
+  end
+
+  defp step(:reserve, s, ctx) do
+    q = quote!(ctx.account, Enum.random(["chat", "edit_model"]))
+    now = Clock.utc_now()
+    available = max(expected(s.model, now) - held(s, now), 0)
+
+    case reserve(ctx.account, q) do
+      {:ok, hold} ->
+        assert q.micros <= available, "reserved #{q.micros} with #{available} available"
+
+        h = %{
+          reserved: hold.reserved_micros,
+          consumed: 0,
+          open: true,
+          expires_at: hold.expires_at,
+          born: hold.inserted_at
+        }
+
+        %{s | holds: Map.put(s.holds, hold.id, h)}
+
+      {:error, {:spend_refused, %{reason: "available"}}} ->
+        assert q.micros > available, "refused #{q.micros} with #{available} available"
+        s
+    end
+  end
+
+  defp step(:hold_step, s, ctx) do
+    case Map.keys(s.holds) do
+      [] -> s
+      ids -> hold_step(s, ctx, Enum.random(ids))
+    end
+  end
+
+  defp step(:hold_close, s, ctx) do
+    now = Clock.utc_now()
+
+    case for({id, h} <- s.holds, live?(h, now), do: id) do
+      [] ->
+        s
+
+      ids ->
+        id = Enum.random(ids)
+        outcome = Enum.random(["completed", "failed", "cancelled"])
+        {:ok, closed} = Spend.close(ctx.account, id, outcome)
+        assert closed.status != "open"
+        %{s | holds: Map.update!(s.holds, id, &%{&1 | open: false})}
+    end
+  end
+
+  defp step(:cancel, %{model: %{cancel: nil}} = s, ctx) do
+    now = Clock.utc_now()
+
+    deliver(
+      "subscription.canceled",
+      sub(ctx.sub, ctx.customer,
+        price: "pri_pro",
+        status: "canceled",
+        canceled_at: now,
+        updated_at: now
+      )
+    )
+
+    %{s | model: %{s.model | cancel: now}}
+  end
+
+  defp step(:cancel, s, _ctx), do: s
 
   defp step(_action, s, _ctx, []), do: s
 
@@ -231,13 +308,20 @@ defmodule StabileoBilling.RandomTimelineTest do
         )
       )
 
-  defp step(:reverse_and_restore, s, ctx) do
-    case Enum.filter(
-           Map.values(s.adjusted),
-           &(&1.action == :chargeback and not Map.get(&1, :reversed, false))
-         ) do
-      [] -> s
-      list -> reverse_and_restore(s, ctx, Enum.random(list))
+  defp resend(s, ctx, candidates) do
+    case candidates do
+      [] ->
+        s
+
+      list ->
+        {id, {:period, from, to}} = Enum.random(list)
+
+        deliver(
+          "transaction.completed",
+          renewal_txn(ctx, id, {from, to}, DateTime.add(Clock.utc_now(), 7))
+        )
+
+        s
     end
   end
 
@@ -269,26 +353,92 @@ defmodule StabileoBilling.RandomTimelineTest do
 
     if after_cancel? || over?,
       do: nil,
-      else: %{start: start, finish: cb.finish, amount: cb.took, taken: 0}
+      else: %{start: start, finish: cb.finish, amount: cb.took, taken: 0, used: 0}
   end
 
-  defp step(:cancel, %{model: %{cancel: nil}} = s, ctx) do
+  defp live?(h, now), do: h.open and later?(h.expires_at, now)
+
+  defp held(s, now, except \\ nil),
+    do:
+      s.holds
+      |> Enum.filter(fn {id, h} -> id != except and live?(h, now) end)
+      |> Enum.map(fn {_, h} -> h.reserved - h.consumed end)
+      |> Enum.sum()
+
+  defp hold_step(s, ctx, id) do
+    h = s.holds[id]
     now = Clock.utc_now()
+    left = h.reserved - h.consumed
+    rights = expected(s.model, now) - held(s, now, id)
+    room = min(left, rights)
+    hold = Repo.get!(StabileoRepo.Schemas.AiCreditHold, id)
 
-    deliver(
-      "subscription.canceled",
-      sub(ctx.sub, ctx.customer,
-        price: "pri_pro",
-        status: "canceled",
-        canceled_at: now,
-        updated_at: now
-      )
-    )
+    meta = %{
+      hold_id: id,
+      step_key: "#{id}:#{System.unique_integer([:positive])}",
+      operation: hd(StabileoBilling.Estimates.requests(hold.operation))
+    }
 
-    %{s | model: %{s.model | cancel: now}}
+    body = %{
+      "model" => hold.model,
+      "messages" => [%{"role" => "user", "content" => "paso"}],
+      "max_completion_tokens" => 512
+    }
+
+    result = SandboxAi.step(ctx.account, meta, body)
+
+    cond do
+      not live?(h, now) ->
+        assert {:error, :hold_closed} = result
+        %{s | holds: Map.put(s.holds, id, %{h | open: false})}
+
+      room >= micros(2) ->
+        assert {:ok, r} = result, "step with #{room} of room: #{inspect(result)}"
+        charged(s, id, r.charged_micros, room, now)
+
+      room <= 0 ->
+        assert {:error, reason} = result
+        assert reason in [:insufficient_credits, :over_reservation]
+        s
+
+      true ->
+        case result do
+          {:ok, r} -> charged(s, id, r.charged_micros, room, now)
+          {:error, _} -> s
+        end
+    end
   end
 
-  defp step(:cancel, s, _ctx), do: s
+  defp charged(s, id, c, room, now) do
+    assert c > 0 and c <= room, "charged #{c} with #{room} of room"
+    h = s.holds[id]
+    longest = DateTime.add(h.born, StabileoAi.Holds.max_life_s())
+    wanted = Enum.min([DateTime.add(now, StabileoAi.Holds.ttl_s()), longest], DateTime)
+    h = %{h | consumed: h.consumed + c, expires_at: Enum.max([h.expires_at, wanted], DateTime)}
+    %{s | holds: Map.put(s.holds, id, h), model: spend(s.model, c, now)}
+  end
+
+  # The reference's own spending order: the grant that ends first, then the one added first.
+  defp spend(model, c, now) do
+    order =
+      model.grants
+      |> Enum.with_index()
+      |> Enum.filter(fn {g, _} -> in_force?(g, now, model.cancel) end)
+      |> Enum.sort_by(fn {g, i} ->
+        {is_nil(ends(g, model.cancel)),
+         ends(g, model.cancel) && DateTime.to_unix(ends(g, model.cancel), :microsecond), i}
+      end)
+      |> Enum.map(&elem(&1, 1))
+
+    {grants, 0} =
+      Enum.reduce(order, {model.grants, c}, fn i, {grants, rest} ->
+        g = Enum.at(grants, i)
+        take = min(rest, g.amount - g.taken - g.used)
+        {List.replace_at(grants, i, %{g | used: g.used + take}), rest - take}
+      end)
+
+    %{model | grants: grants}
+  end
 
   defp renewal_txn(ctx, id, period, updated_at),
     do:
@@ -352,7 +502,7 @@ defmodule StabileoBilling.RandomTimelineTest do
 
   test "at every step the balance is what the reference says and the ledger adds up", ctx do
     ops =
-      ~w(advance advance advance renewal renewal pack resend resend_adjusted replay_all refund annul_future annul_future chargeback reverse_and_restore cancel)a
+      ~w(advance advance advance renewal renewal pack resend resend_adjusted replay_all refund annul_future annul_future chargeback reverse_and_restore cancel reserve reserve reserve hold_step hold_step hold_step hold_step hold_step hold_step hold_step hold_close minutes minutes minutes)a
 
     for n <- 1..@timelines do
       Clock.set(DateTime.add(@t0, @day))
@@ -374,17 +524,25 @@ defmodule StabileoBilling.RandomTimelineTest do
       {from, to} = period(0)
 
       model = %{
-        grants: [%{start: from, finish: to, amount: micros(@plan), taken: 0, txn: first}],
+        grants: [%{start: from, finish: to, amount: micros(@plan), taken: 0, used: 0, txn: first}],
         cancel: nil
       }
 
-      state = %{txns: %{first => {:period, from, to}}, adjusted: %{}, model: model}
+      state = %{txns: %{first => {:period, from, to}}, adjusted: %{}, model: model, holds: %{}}
 
       Enum.reduce(1..@steps, state, fn i, s ->
         op = Enum.random(ops)
         s = step(op, s, c)
         settle()
         balance = conserved(account)
+        held = held(s, Clock.utc_now())
+        summary = Spend.summary(account)
+
+        assert summary.held_micros == held,
+               "timeline #{n}, step #{i} (#{op}): held #{summary.held_micros}, reference #{held}"
+
+        assert summary.available_micros == max(balance - held, 0)
+        conserved!(account)
 
         assert balance == expected(s.model, Clock.utc_now()),
                "timeline #{n}, step #{i} (#{op}) at #{Clock.utc_now()}: real #{balance}, reference #{expected(s.model, Clock.utc_now())}, #{inspect(s.model, pretty: true)} #{inspect(Repo.all(from(a in BillingAdjustment, select: {a.external_id, a.action, a.status, a.credits_reversed_micros, a.credits_unrecovered_micros})))} #{inspect(Repo.all(from(e in BillingEvent, where: e.status != "processed", select: {e.event_type, e.status, e.last_error})))}"

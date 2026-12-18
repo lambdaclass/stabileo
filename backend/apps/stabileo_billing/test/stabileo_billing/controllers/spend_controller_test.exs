@@ -26,6 +26,10 @@ defmodule StabileoBilling.Controllers.SpendControllerTest do
           put: "/spend/limits",
           post: "/spend/estimates",
           post: "/spend/reservations",
+          get: "/spend/reservations/x",
+          post: "/spend/reservations/x/close",
+          post: "/spend/reservations/x/simulate",
+          post: "/sandbox/ai/chat/completions",
           get: "/spend/history"
         ] do
       body = json_body(request(method, path), 401)
@@ -58,97 +62,143 @@ defmodule StabileoBilling.Controllers.SpendControllerTest do
     assert body["error"] == "validation_error" and body["details"]["operation"]
   end
 
-  test "reserving: 409 until confirmed, 201 when confirmed, the same hold again with the same key",
-       %{token: token} do
-    params = %{
-      "operation" => "build_model",
-      "credits" => 150,
-      "idempotency_key" => "click-0000001"
-    }
+  defp estimate(token, params),
+    do: json_body(request(:post, "/spend/estimates", params, token), 200)["data"]
 
-    body = json_body(request(:post, "/spend/reservations", params, token), 409)
+  defp reserve(token, quote, key, status, extra \\ %{}) do
+    params = Map.merge(%{"quote_id" => quote["quote_id"], "idempotency_key" => key}, extra)
+    json_body(request(:post, "/spend/reservations", params, token), status)
+  end
+
+  test "an estimate is a quote: its id, the server's price in whole credits, the model and its expiry",
+       %{token: token} do
+    q = estimate(token, %{"operation" => "chat"})
+    assert q["micros"] == credits(10) and q["p95_micros"] == 98_000
+    assert q["model"] == "anthropic/claude-sonnet-5.5" and q["tier"] == "intermedio"
+    assert {:ok, _} = Ecto.UUID.cast(q["quote_id"])
+    assert is_binary(q["quote_expires_at"])
+  end
+
+  test "reserving: 409 naming the quote until that quote is confirmed, 201 then, the same hold with the same key",
+       %{token: token} do
+    q = estimate(token, %{"operation" => "build_model"})
+    body = reserve(token, q, "click-0000001", 409)
 
     assert body["error"] == "confirmation_required" and
-             body["details"]["credits_micros"] == credits(150)
+             body["details"]["quote_id"] == q["quote_id"] and
+             body["details"]["credits_micros"] == credits(239)
 
-    first =
-      json_body(
-        request(:post, "/spend/reservations", Map.put(params, "confirmed", true), token),
-        201
-      )["data"]
+    assert reserve(token, q, "click-0000001", 409, %{"confirm" => true})["error"] ==
+             "confirmation_required"
 
-    again =
-      json_body(
-        request(:post, "/spend/reservations", Map.put(params, "confirmed", true), token),
-        201
-      )["data"]
-
+    first = reserve(token, q, "click-0000001", 201, %{"confirm" => q["quote_id"]})["data"]
+    again = reserve(token, q, "click-0000001", 201, %{"confirm" => q["quote_id"]})["data"]
     assert first["id"] == again["id"] and first["status"] == "open"
+    assert first["reserved_micros"] == credits(239) and first["model"] == q["model"]
+
+    reused = reserve(token, estimate(token, %{"operation" => "chat"}), "click-0000001", 409)
+
+    assert reused["error"] == "idempotency_key_reused" and
+             reused["details"]["hold_id"] == first["id"]
   end
 
-  test "over what is available it is 422 with the reason and alternatives", %{token: token} do
-    params = %{
-      "operation" => "engineering_review",
-      "credits" => 2_000,
-      "idempotency_key" => "click-0000002",
-      "confirmed" => true
-    }
-
-    body = json_body(request(:post, "/spend/reservations", params, token), 422)
-    assert body["error"] == "spend_refused" and body["details"]["reason"] == "available"
-    assert body["details"]["alternatives"] != []
-  end
-
-  test "consume and release a hold; another account's hold is 404", %{token: token} do
-    hold =
-      json_body(
-        request(
-          :post,
-          "/spend/reservations",
-          %{"operation" => "chat", "credits" => 20, "idempotency_key" => "click-0000003"},
-          token
-        ),
-        201
-      )["data"]
-
-    used =
-      json_body(
-        request(
-          :post,
-          "/spend/reservations/#{hold["id"]}/consume",
-          %{"credits" => 5, "step_key" => "step-0000001"},
-          token
-        ),
-        200
-      )["data"]
-
-    assert used["consumed_micros"] == credits(5)
-
+  test "a missing, foreign, used or stale quote is refused with its own error", %{token: token} do
     body =
       json_body(
         request(
           :post,
-          "/spend/reservations/#{hold["id"]}/consume",
-          %{"credits" => 50, "step_key" => "step-0000002"},
+          "/spend/reservations",
+          %{"idempotency_key" => "click-0000009", "credits" => 5},
           token
         ),
         422
       )
 
-    assert body["error"] == "over_reservation"
+    assert body["error"] == "validation_error" and body["details"]["quote_id"]
 
-    released =
-      json_body(request(:post, "/spend/reservations/#{hold["id"]}/release", %{}, token), 200)[
+    other = log_in(Factory.insert(:account))
+    q = estimate(token, %{"operation" => "chat"})
+    assert reserve(other, q, "click-0000010", 404)["error"] == "quote_not_found"
+    reserve(token, q, "click-0000011", 201)
+    assert reserve(token, q, "click-0000012", 409)["error"] == "quote_used"
+
+    stale = estimate(token, %{"operation" => "chat"})
+
+    Repo.update_all(
+      from(x in StabileoRepo.Schemas.AiSpendQuote, where: x.id == ^stale["quote_id"]),
+      set: [micros: credits(1)]
+    )
+
+    body = reserve(token, stale, "click-0000013", 409)
+    assert body["error"] == "quote_stale" and body["details"]["current_micros"] == credits(10)
+  end
+
+  test "over what is available it is 422 with the reason and alternatives", %{token: token} do
+    q = estimate(token, %{"operation" => "read_plan", "sheets" => 20})
+    body = reserve(token, q, "click-0000002", 422, %{"confirm" => q["quote_id"]})
+    assert body["error"] == "spend_refused" and body["details"]["reason"] == "available"
+    assert body["details"]["alternatives"] != []
+  end
+
+  test "a hold is read with its events, simulated end to end, closed; another account's hold is 404",
+       %{token: token} do
+    q = estimate(token, %{"operation" => "read_plan", "sheets" => 2})
+    hold = reserve(token, q, "click-0000003", 201, %{"confirm" => q["quote_id"]})["data"]
+
+    run =
+      json_body(request(:post, "/spend/reservations/#{hold["id"]}/simulate", %{}, token), 200)[
         "data"
       ]
 
-    assert released["status"] == "released"
+    assert run["status"] == "settled" and length(run["steps"]) == 2
+    assert run["consumed_micros"] > 0 and run["consumed_micros"] < credits(134)
+
+    read = json_body(request(:get, "/spend/reservations/#{hold["id"]}", %{}, token), 200)["data"]
+
+    assert Enum.map(read["events"], & &1["kind"]) ==
+             ~w(reserved executing consumed executing consumed finalized released)
+
+    assert json_body(
+             request(
+               :post,
+               "/spend/reservations/#{hold["id"]}/close",
+               %{"outcome" => "maybe"},
+               token
+             ),
+             422
+           )["details"]["outcome"]
 
     other = log_in(Factory.insert(:account))
 
-    assert json_body(request(:post, "/spend/reservations/#{hold["id"]}/release", %{}, other), 404)[
-             "error"
-           ] == "not_found"
+    for {method, path} <- [
+          get: "/spend/reservations/#{hold["id"]}",
+          post: "/spend/reservations/#{hold["id"]}/close",
+          post: "/spend/reservations/#{hold["id"]}/simulate"
+        ] do
+      assert json_body(request(method, path, %{}, other), 404)["error"] == "not_found"
+    end
+
+    open = reserve(token, estimate(token, %{"operation" => "chat"}), "click-0000004", 201)["data"]
+
+    closed =
+      json_body(
+        request(
+          :post,
+          "/spend/reservations/#{open["id"]}/close",
+          %{"outcome" => "cancelled"},
+          token
+        ),
+        200
+      )["data"]
+
+    assert closed["status"] == "cancelled"
+
+    assert Phoenix.Router.route_info(
+             StabileoBilling.Router,
+             "POST",
+             "/spend/reservations/x/consume",
+             ""
+           ) == :error
   end
 
   test "limits are set and shown; an invalid one is 422", %{token: token} do
@@ -173,29 +223,21 @@ defmodule StabileoBilling.Controllers.SpendControllerTest do
   end
 
   test "the history lists categorized movements", %{token: token} do
-    hold =
-      json_body(
-        request(
-          :post,
-          "/spend/reservations",
-          %{"operation" => "chat", "credits" => 10, "idempotency_key" => "click-0000004"},
-          token
-        ),
-        201
-      )["data"]
-
-    json_body(
-      request(
-        :post,
-        "/spend/reservations/#{hold["id"]}/consume",
-        %{"credits" => 10, "step_key" => "step-0000003"},
-        token
-      ),
-      200
-    )
+    q = estimate(token, %{"operation" => "chat"})
+    hold = reserve(token, q, "click-0000005", 201)["data"]
+    json_body(request(:post, "/spend/reservations/#{hold["id"]}/simulate", %{}, token), 200)
 
     rows = json_body(request(:get, "/spend/history", %{}, token), 200)["data"]
-    assert Enum.map(rows, & &1["category"]) |> Enum.sort() == ["consumed", "granted", "reserved"]
+
+    assert Enum.map(rows, & &1["category"]) |> Enum.sort() ==
+             ["consumed", "granted", "released", "reserved"]
+
+    assert Enum.find(rows, &(&1["category"] == "released"))["outcome"] == "completed"
+
+    assert Enum.all?(
+             Enum.filter(rows, &(&1["category"] != "granted")),
+             &(&1["hold_id"] == hold["id"])
+           )
   end
 
   test "with billing off it is 403", %{token: token} do

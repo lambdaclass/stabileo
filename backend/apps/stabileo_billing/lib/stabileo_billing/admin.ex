@@ -70,6 +70,46 @@ defmodule StabileoBilling.Admin do
     |> Listing.paginate(params, [:inserted_at, :amount], :inserted_at, default_dir: :desc)
   end
 
+  @doc """
+  AI holds, newest first, each with its events: what was reserved, each step run and charged or
+  failed, how it closed and what was released. Filter by `status`, an account's email (`search`)
+  or `account_id`.
+  """
+  def holds(params) do
+    from(h in StabileoRepo.Schemas.AiCreditHold)
+    |> where([h], h.mode == ^mode(params))
+    |> status(params["status"], &where(&1, [h], h.status == ^&2))
+    |> of_account(params["account_id"])
+    |> account_search(params["search"])
+    |> Listing.paginate(params, [:inserted_at, :reserved_micros], :inserted_at,
+      default_dir: :desc
+    )
+    |> then(fn {rows, meta} -> {with_events(rows), meta} end)
+  end
+
+  defp of_account(query, nil), do: query
+
+  defp of_account(query, id) do
+    case Ecto.UUID.cast(id) do
+      {:ok, uuid} -> where(query, [h], h.account_id == ^uuid)
+      :error -> where(query, false)
+    end
+  end
+
+  defp with_events(holds) do
+    ids = Enum.map(holds, & &1.id)
+
+    events =
+      from(e in StabileoRepo.Schemas.AiCreditHoldEvent,
+        where: e.hold_id in ^ids,
+        order_by: [asc: e.seq]
+      )
+      |> Repo.all()
+      |> Enum.group_by(& &1.hold_id)
+
+    Enum.map(holds, &Map.put(&1, :events, Map.get(events, &1.id, [])))
+  end
+
   def orders(params) do
     from(o in BillingOrder)
     |> where([o], o.mode == ^mode(params))
@@ -164,6 +204,26 @@ defmodule StabileoBilling.Admin do
         fn -> Fulfillment.restore_chargeback(adj, admin.id) end,
         {"billing_adjustment", adj.id},
         &%{credits_micros: &1.credits_restored_micros, reason: reason}
+      )
+    end
+  end
+
+  @doc """
+  Pairs a chargeback reversal with the chargeback it reverses, when Paddle's data could not tell
+  which one it was (`chargeback_reversal_ambiguous` or `_unmatched`). Needs a reason and is
+  audit-logged; it returns the money to the transaction and clears that chargeback's shortfall,
+  but gives no credits back: restoring them is its own reviewed step.
+  """
+  def pair_reversal(%Account{} = admin, adjustment_id, params) do
+    with {:ok, reason} <- Catalog.reason(params),
+         {:ok, adj} <- get(BillingAdjustment, adjustment_id),
+         {:ok, _mode} <- writable(adj.mode) do
+      Audit.run(
+        admin,
+        "billing.chargeback_pair",
+        fn -> Fulfillment.pair_reversal(adj, params["chargeback_id"]) end,
+        {"billing_adjustment", adj.id},
+        &%{chargeback_id: &1.reverses_adjustment_id, reason: reason}
       )
     end
   end

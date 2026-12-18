@@ -1,14 +1,23 @@
 defmodule StabileoBilling.Spend do
   @moduledoc """
-  Control over what AI work costs, for the person paying: estimates before an operation,
+  Control over what AI work costs, for the person paying: a quote before an operation,
   confirmation above a threshold, limits per operation and per month, warnings before credits run
   short, credits set aside for an operation (`StabileoAi.Holds`) and a history that says what each
   movement was. Changes are allowed in the sandbox only (`test` mode): the real AI service does
-  not read holds or these limits yet, so nothing here affects a real balance.
+  not read holds or these limits, so nothing here affects a real balance.
 
-  Limits are the policy's defaults (`confirm_above_credits`, `per_operation_cap_credits`,
-  `monthly_cap_credits`) unless the account set its own; an account can make them stricter or
-  looser within what the policy allows to be set.
+  The server is the only authority on amounts. An estimate is stored as a quote
+  (`ai_spend_quotes`) priced in whole credits, rounded up; a reservation names a quote and the
+  confirmation names the same quote, so a confirmation given for one price never covers another.
+  A quote whose price changed by the time it is reserved is refused as stale and must be asked
+  again. What a step of the operation costs is measured by the server that runs it
+  (`StabileoBilling.SandboxAi`), never sent by the browser.
+
+  Estimates and reservations judge an amount the same way (`assess/2`), under the account's lock:
+  per-operation cap, then the month (what was spent this calendar month plus what open holds keep
+  aside) against the monthly cap, then what is available. An amount exactly at a cap fits.
+  Limits changed while holds are open apply to new reservations only: an open hold keeps the
+  authorization it was given.
   """
 
   import Ecto.Query
@@ -16,9 +25,10 @@ defmodule StabileoBilling.Spend do
   alias StabileoAi.{CreditPolicy, Holds, Ledger}
   alias StabileoBilling.Estimates
   alias StabileoRepo.{Clock, Repo}
-  alias StabileoRepo.Schemas.{Account, AiCreditHold, AiLedgerEntry, AiSpendLimit}
+  alias StabileoRepo.Schemas.{Account, AiCreditHold, AiLedgerEntry, AiSpendLimit, AiSpendQuote}
 
   @credit 10_000
+  @quote_ttl_s 15 * 60
 
   def limits(%Account{id: id}, mode) do
     own = Repo.get_by(AiSpendLimit, account_id: id, mode: mode) || %AiSpendLimit{}
@@ -55,113 +65,204 @@ defmodule StabileoBilling.Spend do
 
     {:ok, summary} =
       Repo.transaction(fn ->
-        balance = Ledger.lock(account.id, mode)
-        Holds.expire(balance)
-        held = Holds.held(balance)
-        spent = spent_this_month(account.id, mode)
-        limits = limits(account, mode)
-        available = balance.balance_micros - held
+        balance = current(account, mode)
+        pos = position(account, balance)
 
         %{
           mode: mode,
-          balance_micros: balance.balance_micros,
-          held_micros: held,
-          available_micros: available,
-          spent_month_micros: spent,
-          limits: limits,
-          warnings: warnings(account, mode, available, spent, limits)
+          balance_micros: pos.balance_micros,
+          held_micros: pos.held_micros,
+          available_micros: pos.available_micros,
+          spent_month_micros: pos.spent_month_micros,
+          committed_month_micros: pos.committed_month_micros,
+          limits: pos.limits,
+          warnings: warnings(account, mode, pos)
         }
       end)
 
     summary
   end
 
-  @doc "An estimate for `params`, with whether it fits what the account has and allows."
+  @doc """
+  Prices `params` (`operation`, `tier`, `sheets`) for the account and stores the price as a quote
+  it can reserve within #{div(@quote_ttl_s, 60)} minutes, with whether it needs confirmation and
+  whether it fits what the account has and allows. Outside the sandbox it answers the estimate
+  without storing a quote.
+  """
   def estimate(%Account{} = account, params) do
-    with {:ok, estimate} <- Estimates.estimate(params) do
-      s = summary(account)
+    mode = StabileoBilling.mode()
 
-      {:ok,
-       Map.merge(estimate, %{
-         needs_confirmation: estimate.p95_micros > s.limits.confirm_above_micros,
-         fits: fits(estimate.p95_micros, s) == :ok,
-         blocked_by: blocked_by(fits(estimate.p95_micros, s)),
-         available_micros: s.available_micros
-       })}
-    end
+    with {:ok, e} <- Estimates.estimate(params),
+         do: Repo.transaction(fn -> priced(account, mode, e) end)
+  end
+
+  defp priced(account, mode, e) do
+    amount = rounded(e.p95_micros)
+    pos = position(account, current(account, mode))
+    verdict = assess(amount, pos)
+    quote = if mode == "test", do: store_quote!(account, mode, e, amount, pos)
+
+    Map.merge(e, %{
+      quote_id: quote && quote.id,
+      quote_expires_at: quote && quote.expires_at,
+      model: Estimates.model(e.tier),
+      micros: amount,
+      needs_confirmation: amount > pos.limits.confirm_above_micros,
+      fits: verdict == :ok,
+      blocked_by: blocked_by(verdict),
+      available_micros: pos.available_micros
+    })
+  end
+
+  defp store_quote!(account, mode, e, amount, pos) do
+    %AiSpendQuote{}
+    |> AiSpendQuote.changeset(%{
+      account_id: account.id,
+      mode: mode,
+      operation: e.operation,
+      tier: e.tier,
+      model: Estimates.model(e.tier),
+      sheets: e.sheets,
+      micros: amount,
+      needs_confirmation: amount > pos.limits.confirm_above_micros,
+      source: e.source,
+      expires_at: DateTime.add(Clock.utc_now(), @quote_ttl_s)
+    })
+    |> Ecto.Changeset.put_change(:inserted_at, Clock.utc_now())
+    |> Repo.insert!()
   end
 
   @doc """
-  Sets credits aside for one operation. `idempotency_key` makes a double click or a retry answer
-  the same hold. Above the confirmation threshold it needs `confirmed: true`; over a limit or over
-  what is available it is refused, with cheaper alternatives when there are some.
+  Sets credits aside for the operation a quote priced. `idempotency_key` makes a double click or a
+  retry answer the same hold; the same key with another quote is refused. Above the confirmation
+  threshold `confirm` must name the quote. Over a limit or over what is available it is refused,
+  with cheaper alternatives when there are some.
   """
   def reserve(%Account{} = account, params) do
     with {:ok, mode} <- writable(),
          {:ok, key} <- key(params["idempotency_key"]),
-         {:ok, op} <- operation(params["operation"]),
-         {:ok, micros} <- amount(params["credits"]) do
-      Repo.transaction(fn -> reserve_locked(account, mode, key, op, micros, params) end)
+         {:ok, quote_id} <- uuid(params["quote_id"], "quote_id") do
+      settle(account, mode)
+
+      Repo.transaction(fn -> reserve_locked(account, mode, key, quote_id, params) end)
       |> unwrap()
     end
   end
 
-  defp reserve_locked(account, mode, key, op, micros, params) do
-    balance = Ledger.lock(account.id, mode)
-    Holds.expire(balance)
+  defp reserve_locked(account, mode, key, quote_id, params) do
+    balance = current(account, mode)
 
     case Repo.get_by(AiCreditHold, account_id: account.id, mode: mode, idempotency_key: key) do
-      %AiCreditHold{} = hold -> hold
-      nil -> new_reservation(account, balance, mode, key, op, micros, params)
+      %AiCreditHold{quote_id: ^quote_id} = hold ->
+        hold
+
+      %AiCreditHold{} = hold ->
+        Repo.rollback(
+          {:idempotency_key_reused,
+           %{hold_id: hold.id, operation: hold.operation, status: hold.status}}
+        )
+
+      nil ->
+        quote = fetch_quote(account, mode, quote_id)
+        new_reservation(account, balance, key, quote, params)
     end
   end
 
-  defp new_reservation(account, balance, mode, key, op, micros, params) do
-    limits = limits(account, mode)
+  defp fetch_quote(account, mode, quote_id) do
+    now = Clock.utc_now()
 
-    s = %{
-      available_micros: Holds.available(balance),
-      spent_month_micros: spent_this_month(account.id, mode) + Holds.held(balance),
-      limits: limits
-    }
+    case Repo.get(AiSpendQuote, quote_id) do
+      %AiSpendQuote{account_id: id, mode: ^mode} = quote when id == account.id ->
+        cond do
+          DateTime.compare(quote.expires_at, now) != :gt ->
+            Repo.rollback(:quote_expired)
+
+          Repo.exists?(from(h in AiCreditHold, where: h.quote_id == ^quote.id)) ->
+            Repo.rollback(:quote_used)
+
+          true ->
+            quote
+        end
+
+      _ ->
+        Repo.rollback(:quote_not_found)
+    end
+  end
+
+  defp new_reservation(account, balance, key, quote, params) do
+    current = current_price(quote)
+    pos = position(account, balance)
 
     cond do
-      micros > limits.confirm_above_micros and params["confirmed"] != true ->
+      current != quote.micros ->
+        Repo.rollback({:quote_stale, %{quoted_micros: quote.micros, current_micros: current}})
+
+      quote.micros > pos.limits.confirm_above_micros and params["confirm"] != quote.id ->
         Repo.rollback(
           {:confirmation_required,
-           %{credits_micros: micros, confirm_above_micros: limits.confirm_above_micros}}
+           %{
+             quote_id: quote.id,
+             credits_micros: quote.micros,
+             confirm_above_micros: pos.limits.confirm_above_micros
+           }}
         )
 
-      (verdict = fits(micros, s)) != :ok ->
+      (verdict = assess(quote.micros, pos)) != :ok ->
         Repo.rollback(
-          {:spend_refused, %{reason: blocked_by(verdict), alternatives: alternatives(op)}}
+          {:spend_refused,
+           %{reason: blocked_by(verdict), alternatives: alternatives(quote.operation)}}
         )
 
       true ->
-        case Holds.reserve(balance, key, op, micros) do
+        attrs =
+          Map.take(quote, [:operation, :tier, :model, :sheets])
+          |> Map.merge(%{micros: quote.micros, quote_id: quote.id})
+
+        case Holds.reserve(balance, key, attrs) do
           {:ok, hold, _} -> hold
           {:error, reason} -> Repo.rollback(reason)
         end
     end
   end
 
-  @doc "Sandbox only: charges a step of a held operation, standing in for the AI service."
-  def consume(%Account{} = account, hold_id, params) do
+  defp current_price(quote) do
+    {:ok, e} =
+      Estimates.estimate(%{
+        "operation" => quote.operation,
+        "tier" => quote.tier,
+        "sheets" => quote.sheets
+      })
+
+    rounded(e.p95_micros)
+  end
+
+  @doc """
+  Closes a hold as `completed` (the default), `failed` or `cancelled`, releasing what it did not
+  use. Closing again changes nothing.
+  """
+  def close(%Account{} = account, hold_id, outcome \\ "completed") do
     with {:ok, mode} <- writable(),
-         {:ok, micros} <- amount(params["credits"]),
-         {:ok, step} <- key(params["step_key"]) do
-      on_hold(account, mode, hold_id, &Holds.consume(&1, &2, micros, step))
+         {:ok, outcome} <- outcome(outcome) do
+      on_hold(account, mode, hold_id, fn _balance, hold -> Holds.close(hold, outcome) end)
     end
   end
 
-  def release(%Account{} = account, hold_id) do
-    with {:ok, mode} <- writable(),
-         do: on_hold(account, mode, hold_id, fn _balance, hold -> Holds.release(hold) end)
+  def release(%Account{} = account, hold_id), do: close(account, hold_id, "completed")
+
+  @doc "The account's own hold, with its events, or `:not_found`."
+  def hold(%Account{} = account, hold_id) do
+    mode = StabileoBilling.mode()
+
+    with {:ok, hold} <- own_hold(account, mode, hold_id),
+         do: {:ok, %{hold: hold, events: Holds.events(hold)}}
   end
 
-  defp on_hold(account, mode, hold_id, fun) do
+  @doc false
+  def on_hold(account, mode, hold_id, fun) do
+    settle(account, mode)
+
     Repo.transaction(fn ->
-      balance = Ledger.lock(account.id, mode)
+      balance = current(account, mode)
 
       case own_hold(account, mode, hold_id) do
         {:ok, hold} -> hold_result(fun.(balance, hold))
@@ -171,7 +272,7 @@ defmodule StabileoBilling.Spend do
     |> unwrap()
   end
 
-  defp hold_result({:ok, hold}), do: hold
+  defp hold_result({:ok, value}), do: value
   defp hold_result({:error, reason}), do: Repo.rollback(reason)
 
   @kinds %{
@@ -188,10 +289,13 @@ defmodule StabileoBilling.Spend do
     "chargeback_reversal" => "restored"
   }
 
+  @hold_kinds %{"reserved" => "reserved", "released" => "released", "expired" => "released"}
+
   @doc """
   The account's movements in plain categories, newest first: granted, reserved, consumed,
-  released, expired, taken back (refund or chargeback) and restored. Holds appear as reserved,
-  then as released or expired for what they did not use.
+  released, expired, taken back (refund or chargeback) and restored. A hold shows when it was
+  reserved and, for what it did not use, when that was released (finished, failed, cancelled or
+  run out, in `outcome`). Credits that expired are the `expiry` entries of the ledger.
   """
   def history(%Account{id: id}, limit \\ 100) do
     mode = StabileoBilling.mode()
@@ -210,62 +314,103 @@ defmodule StabileoBilling.Spend do
           micros: &1.amount_micros,
           at: &1.inserted_at,
           operation: operation_of(&1),
+          hold_id: hold_of(&1),
+          outcome: nil,
           id: &1.id
         }
       )
 
-    holds =
+    holds = Map.new(Holds.list(id, mode, limit), &{&1.id, &1})
+
+    events =
       id
-      |> Holds.list(mode, limit)
-      |> Enum.flat_map(fn h ->
-        reserved = [
-          %{
-            category: "reserved",
-            micros: h.reserved_micros,
-            at: h.inserted_at,
-            operation: h.operation,
-            id: h.id
-          }
-        ]
-
-        left = h.reserved_micros - h.consumed_micros
-
-        closed =
-          if h.status in ["released", "expired"] and left > 0,
-            do: [
-              %{
-                category: h.status,
-                micros: left,
-                at: h.closed_at,
-                operation: h.operation,
-                id: h.id <> ":" <> h.status
-              }
-            ],
-            else: []
-
-        reserved ++ closed
+      |> Holds.account_events(mode, limit)
+      |> Enum.filter(&Map.has_key?(@hold_kinds, &1.kind))
+      |> Enum.map(fn e ->
+        %{
+          category: @hold_kinds[e.kind],
+          micros: e.micros,
+          at: e.inserted_at,
+          operation: holds[e.hold_id] && holds[e.hold_id].operation,
+          hold_id: e.hold_id,
+          outcome: outcome_of(e),
+          id: e.id
+        }
       end)
 
-    (entries ++ holds)
+    (entries ++ events)
     |> Enum.sort_by(& &1.at, {:desc, DateTime})
     |> Enum.take(limit)
   end
 
+  defp outcome_of(%{kind: "expired"}), do: "expired"
+  defp outcome_of(%{kind: "released", detail: detail}), do: detail["outcome"] || detail[:outcome]
+  defp outcome_of(_event), do: nil
+
   defp operation_of(%AiLedgerEntry{source: "hold:" <> _, note: note}), do: note
   defp operation_of(_entry), do: nil
 
-  defp warnings(account, mode, available, spent, limits) do
+  defp hold_of(%AiLedgerEntry{source: "hold:" <> hold_id}), do: hold_id
+  defp hold_of(_entry), do: nil
+
+  # Credits run out on time even under an open hold, and waiting grants start on time: both are
+  # applied before anything is judged, so what is available is what can really be spent.
+  defp current(account, mode) do
+    {:ok, balance} = account.id |> Ledger.lock(mode) |> Ledger.expire_due()
+    Holds.expire(balance)
+    balance
+  end
+
+  # Commits what time already decided before a call that may roll back, so a refused step or
+  # reservation does not undo an expiry.
+  defp settle(account, mode), do: {:ok, _} = Repo.transaction(fn -> current(account, mode) end)
+
+  @doc false
+  def position(%Account{} = account, balance) do
+    held = Holds.held(balance)
+    spent = spent_this_month(account.id, balance.mode)
+
+    %{
+      balance_micros: balance.balance_micros,
+      held_micros: held,
+      available_micros: max(balance.balance_micros - held, 0),
+      spent_month_micros: spent,
+      committed_month_micros: spent + held,
+      limits: limits(account, balance.mode)
+    }
+  end
+
+  @doc false
+  def assess(micros, pos) do
+    caps = pos.limits
+
+    cond do
+      caps.per_operation_cap_micros && micros > caps.per_operation_cap_micros ->
+        {:over, :per_operation_cap}
+
+      caps.monthly_cap_micros && pos.committed_month_micros + micros > caps.monthly_cap_micros ->
+        {:over, :monthly_cap}
+
+      micros > pos.available_micros ->
+        {:over, :available}
+
+      true ->
+        :ok
+    end
+  end
+
+  defp warnings(account, mode, pos) do
     typical =
       for op <- ["chat", "build_model", "read_plan", "engineering_review"],
           {:ok, e} = Estimates.estimate(%{"operation" => op}),
-          e.p95_micros > available,
+          rounded(e.p95_micros) > pos.available_micros,
           do: op
 
     cap =
-      case limits.monthly_cap_micros do
+      case pos.limits.monthly_cap_micros do
         nil -> []
-        c when spent >= c -> ["monthly_cap_reached"]
-        c when spent * 10 >= c * 8 -> ["monthly_cap_near"]
+        c when pos.committed_month_micros >= c -> ["monthly_cap_reached"]
+        c when pos.committed_month_micros * 10 >= c * 8 -> ["monthly_cap_near"]
         _ -> []
       end
 
@@ -280,22 +425,6 @@ defmodule StabileoBilling.Spend do
     [%{kind: "not_enough_for", operations: typical} | Enum.map(cap, &%{kind: &1})]
     |> Enum.reject(&(&1[:operations] == []))
     |> Kernel.++(if expiring > 0, do: [%{kind: "expiring_soon", micros: expiring}], else: [])
-  end
-
-  defp fits(micros, s) do
-    cond do
-      s.limits.per_operation_cap_micros && micros > s.limits.per_operation_cap_micros ->
-        {:over, :per_operation_cap}
-
-      s.limits.monthly_cap_micros && s.spent_month_micros + micros > s.limits.monthly_cap_micros ->
-        {:over, :monthly_cap}
-
-      micros > s.available_micros ->
-        {:over, :available}
-
-      true ->
-        :ok
-    end
   end
 
   defp blocked_by(:ok), do: nil
@@ -323,7 +452,8 @@ defmodule StabileoBilling.Spend do
     |> then(&(-to_integer(&1)))
   end
 
-  defp own_hold(%Account{id: id}, mode, hold_id) do
+  @doc false
+  def own_hold(%Account{id: id}, mode, hold_id) do
     with {:ok, uuid} <- Ecto.UUID.cast(hold_id),
          %AiCreditHold{account_id: ^id, mode: ^mode} = hold <- Repo.get(AiCreditHold, uuid) do
       {:ok, hold}
@@ -332,27 +462,36 @@ defmodule StabileoBilling.Spend do
     end
   end
 
-  defp writable do
+  @doc false
+  def writable do
     if StabileoBilling.mode() == "test",
       do: {:ok, "test"},
       else: {:error, :spend_controls_sandbox_only}
   end
+
+  @doc "Whole credits, rounded up: what a quote and a hold are priced in."
+  def rounded(micros), do: div(micros + @credit - 1, @credit) * @credit
 
   defp key(k) when is_binary(k) and byte_size(k) in 8..100, do: {:ok, k}
 
   defp key(_),
     do: {:error, {:validation, %{"idempotency_key" => ["must be 8 to 100 characters"]}}}
 
-  defp operation(op) do
-    if op in Estimates.operations(),
-      do: {:ok, op},
-      else: {:error, {:validation, %{"operation" => ["is not an operation"]}}}
+  defp uuid(value, field) do
+    case Ecto.UUID.cast(value) do
+      {:ok, id} -> {:ok, id}
+      :error -> {:error, {:validation, %{field => ["must be the id the estimate answered"]}}}
+    end
   end
 
-  defp amount(n) when is_integer(n) and n > 0, do: {:ok, n * @credit}
+  defp outcome(o) when is_binary(o) do
+    if o in Holds.closings(),
+      do: {:ok, o},
+      else: {:error, {:validation, %{"outcome" => ["must be completed, failed or cancelled"]}}}
+  end
 
-  defp amount(_),
-    do: {:error, {:validation, %{"credits" => ["must be a whole number above zero"]}}}
+  defp outcome(nil), do: {:ok, "completed"}
+  defp outcome(_), do: outcome("")
 
   defp credits_param(nil), do: nil
   defp credits_param(n) when is_integer(n), do: n * @credit

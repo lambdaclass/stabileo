@@ -411,4 +411,20 @@ defmodule StabileoBilling.SimulatedFlowsTest do
     assert [%{remaining_micros: 0}, %{remaining_micros: left}] = lots(account, "subscription")
     assert left == credits(1_000)
   end
+
+  test "paused and not resumed, the period's credits last until the period's original end, not a moment more",
+       %{account: account} do
+    buy(account, "pro")
+    sub = subscription(account)
+    ends = sub.current_period_end
+    {:ok, _} = Simulator.pause(sub.id, %{})
+
+    StabileoRepo.Clock.set(DateTime.add(ends, -1))
+    {:ok, _} = Ledger.expire_account(account.id, "test")
+    assert Ledger.balance(account.id, "test") == credits(1_000)
+
+    StabileoRepo.Clock.set(ends)
+    {:ok, _} = Ledger.expire_account(account.id, "test")
+    assert Ledger.balance(account.id, "test") == 0
+  end
 end

@@ -3,7 +3,7 @@ defmodule StabileoBilling.Controllers.SpendController do
 
   action_fallback(StabileoUtils.FallbackController)
 
-  alias StabileoBilling.Spend
+  alias StabileoBilling.{SandboxAi, Spend}
 
   def show(conn, _params) do
     with :ok <- enabled(), do: json(conn, %{data: Spend.summary(me(conn))})
@@ -27,35 +27,50 @@ defmodule StabileoBilling.Controllers.SpendController do
     end
   end
 
-  def consume(conn, %{"id" => id} = params) do
+  def hold(conn, %{"id" => id}) do
+    with :ok <- enabled(), {:ok, %{hold: hold, events: events}} <- Spend.hold(me(conn), id) do
+      json(conn, %{data: Map.put(hold(hold), :events, Enum.map(events, &event/1))})
+    end
+  end
+
+  def close(conn, %{"id" => id} = params) do
     with :ok <- enabled(),
-         {:ok, hold} <- Spend.consume(me(conn), id, params),
+         {:ok, hold} <- Spend.close(me(conn), id, params["outcome"]),
          do: json(conn, %{data: hold(hold)})
   end
 
-  def release(conn, %{"id" => id}) do
-    with :ok <- enabled(),
-         {:ok, hold} <- Spend.release(me(conn), id),
-         do: json(conn, %{data: hold(hold)})
+  def simulate(conn, %{"id" => id}) do
+    with :ok <- enabled(), {:ok, run} <- SandboxAi.simulate(me(conn), id) do
+      json(conn, %{data: Map.put(hold(run.hold), :steps, run.steps)})
+    end
   end
 
   def history(conn, _params) do
     with :ok <- enabled(), do: json(conn, %{data: Spend.history(me(conn))})
   end
 
-  defp hold(h),
+  @doc false
+  def hold(h),
     do:
       Map.take(h, [
         :id,
         :operation,
+        :tier,
+        :model,
+        :sheets,
+        :quote_id,
         :idempotency_key,
         :reserved_micros,
         :consumed_micros,
+        :steps,
         :status,
         :expires_at,
         :closed_at,
         :inserted_at
       ])
+
+  defp event(e),
+    do: Map.take(e, [:id, :kind, :step_key, :micros, :detail, :inserted_at])
 
   defp me(conn), do: conn.assigns.current_account
 

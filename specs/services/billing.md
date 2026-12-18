@@ -59,7 +59,7 @@ Product: `/api/v1/billing`. `config` and `catalog` need no session; the rest are
 | `POST` | `/subscription/cancel`, `/subscription/reactivate`, `/subscription/change` | owner | `200 {data}`: the subscription as the provider answered | 401, 403, 404 `billing_no_subscription`, 422 |
 | `POST` | `/subscription/payment-method` | owner | `200 {data}`: transaction for Paddle.js | 401, 403, 404 |
 | `GET` | `/portal`, `/transactions/:id/receipt` | owner | `200 {data: {url}}` | 401, 403, 404 |
-| `POST` | `/simulator/orders/:id/pay`, `/simulator/consume` | owner, simulator only | `200 {data}` | 401, 402, 404 `billing_simulator_unavailable`, 422 |
+| `POST` | `/simulator/orders/:id/pay` | owner, simulator only | `200 {data}` | 401, 402, 404 `billing_simulator_unavailable`, 422 |
 | `POST` | `/webhooks/:provider` | provider signature over the raw body | `200 {received, status}` once stored | 400 bad signature or payload, 404, 503 not configured |
 
 Admin: `/api/v1/admin/billing`, behind `StabileoAuth.Plugs.Authenticate, app: "admin"` and `StabileoBilling.Plugs.Finance`.
@@ -117,7 +117,11 @@ A mismatch opens an issue and grants nothing: `unknown_price`, `amount_mismatch`
 
 See `docs/billing/spend-control.md`.
 
-- Holds (`ai_credit_holds`): one per account, mode and idempotency key (unique index). Consuming posts one `usage` entry per step key (the ledger's unique index), so a retried step is charged once. Test: five concurrent reservations with one key make one hold.
+- Quotes (`ai_spend_quotes`): the server's price for one operation; a reservation names a quote, never an amount, and a quote is used once. No concurrency invariant of its own: used-once is checked under the account's balance lock.
+- Holds (`ai_credit_holds`): one per account, mode and idempotency key (unique index); reservations are serialized on the balance row lock. Test: five concurrent reservations with one key make one hold; twelve against credits for ten make ten.
+- Hold events (`ai_credit_hold_events`): every transition; one `consumed` event per hold and step key (partial unique index), so a step is charged once. Test: a second consumed event for a step key is refused by the index; a replayed step charges nothing.
+- Mode resets (`ai_mode_resets`): written by phase B's rollback; billing records from before it never grant again. None.
+- The sandbox AI route (`POST /sandbox/ai/chat/completions`) charges steps against a hold with a simulated provider; see `docs/billing/spend-control.md`.
 - Limits (`ai_spend_limits`): one row per account and mode (unique index).
 - Writes only in the sandbox (`test` mode).
 
