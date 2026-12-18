@@ -7,8 +7,8 @@
     "proPlatesUnified": true,
     "proRcSheets": true,
     "diagramGame": true,
-    "aiKnowledge": false,
-    "planReading": false
+    "aiKnowledge": true,
+    "planReading": true
   },
   "development": {
     "accounts": true,
