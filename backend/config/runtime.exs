@@ -100,6 +100,24 @@ if config_env() == :prod do
       stripe_webhook_secret: StabileoUtils.fetch_env("STRIPE_WEBHOOK_SECRET")
     ]
 
+  config :stabileo_billing,
+    config: [
+      provider: StabileoUtils.fetch_env("BILLING_PROVIDER"),
+      app_url: app_url,
+      simulated: [
+        webhook_secret:
+          StabileoUtils.fetch_env("BILLING_SIMULATOR_SECRET") ||
+            :crypto.hash(:sha256, "billing-simulator:" <> secret_key_base)
+            |> Base.encode16(case: :lower)
+      ],
+      paddle: [
+        environment: StabileoUtils.fetch_env("PADDLE_ENVIRONMENT", "sandbox"),
+        api_key: StabileoUtils.fetch_env("PADDLE_API_KEY"),
+        client_token: StabileoUtils.fetch_env("PADDLE_CLIENT_TOKEN"),
+        webhook_secret: StabileoUtils.fetch_env("PADDLE_WEBHOOK_SECRET")
+      ]
+    ]
+
   config :cors_plug,
     origin:
       "CORS_ALLOWED_ORIGINS"

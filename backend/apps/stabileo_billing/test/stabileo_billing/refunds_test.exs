@@ -1,0 +1,343 @@
+defmodule StabileoBilling.RefundsTest do
+  @moduledoc """
+  Refunds, chargebacks and their reversals against expired, spent and partly refunded credits.
+  Where the commercial policy is still open (`refund_reach`), both options are pinned down so the
+  choice is made knowing what each does.
+  """
+
+  use StabileoBilling.DataCase, async: false
+
+  import StabileoBilling.PaddleBuilder
+
+  alias StabileoAi.{CreditPolicy, Ledger}
+  alias StabileoRepo.Features
+  alias StabileoRepo.Schemas.{AiCreditLot, BillingIssue, BillingTransaction}
+
+  setup do
+    use_provider("paddle")
+    pack = price("credits_500") |> link_price("pri_pack")
+    pro = price("pro") |> link_price("pri_pro")
+    account = Factory.insert(:account)
+    customer(account, "ctm_f")
+    {:ok, pack: pack, pro: pro, account: account}
+  end
+
+  defp buy_pack(account, pack, id) do
+    order = order(account, pack, "credit_pack")
+
+    {:ok, :processed} =
+      notify(
+        "transaction.completed",
+        txn(id: id, customer: "ctm_f", order: order, items: [item("pri_pack", pack)])
+      )
+
+    Repo.get_by!(BillingTransaction, external_id: id)
+  end
+
+  defp refund(txn_id, id, opts),
+    do:
+      notify(
+        "adjustment.created",
+        adjustment(id, txn_id, Keyword.put_new(opts, :customer, "ctm_f"))
+      )
+
+  defp spend(account, micros) do
+    balance = Ledger.lock(account.id, "test")
+    {:ok, _entry, _balance} = Ledger.post(balance, "usage", -micros, %{source: "test"})
+  end
+
+  defp policy(key, value), do: {:ok, _} = Features.set_ai_credit_policy(%{key => value}, "test")
+
+  defp balance(account), do: Ledger.balance(account.id, "test")
+
+  test "three partial refunds that add up to the price take back every credit, with no residue from rounding",
+       %{account: account, pack: pack} do
+    buy_pack(account, pack, "txn_thirds")
+    {:ok, _} = refund("txn_thirds", "adj_1", amount: 333)
+    {:ok, _} = refund("txn_thirds", "adj_2", amount: 333)
+    assert balance(account) == credits(500) - 2 * div(credits(500) * 333, 1_000)
+    {:ok, _} = refund("txn_thirds", "adj_3", amount: 334)
+
+    assert balance(account) == 0
+
+    assert Repo.get_by!(BillingTransaction, external_id: "txn_thirds").credits_reversed_micros ==
+             credits(500)
+  end
+
+  test "refunds that add up to more than the price never take back more than was granted",
+       %{account: account, pack: pack} do
+    buy_pack(account, pack, "txn_over")
+    for n <- 1..5, do: refund("txn_over", "adj_o#{n}", amount: 400)
+    assert balance(account) == 0
+
+    assert Repo.get_by!(BillingTransaction, external_id: "txn_over").credits_reversed_micros ==
+             credits(500)
+  end
+
+  test "the same refund delivered three times takes back once", %{account: account, pack: pack} do
+    buy_pack(account, pack, "txn_once")
+    for _ <- 1..3, do: refund("txn_once", "adj_once", amount: 500)
+    assert balance(account) == credits(250)
+  end
+
+  test "a refund that arrives before its payment waits, and is applied after it", %{
+    account: account,
+    pack: pack
+  } do
+    assert {:ok, :queued} = refund("txn_late", "adj_early", amount: 1_000, type: "full")
+    buy_pack(account, pack, "txn_late")
+    assert balance(account) == credits(500)
+
+    StabileoBilling.Events.stuck(10)
+    |> Enum.concat(
+      Repo.all(
+        from(e in StabileoRepo.Schemas.BillingEvent, where: e.status == "failed", select: e.id)
+      )
+    )
+    |> Enum.uniq()
+    |> Enum.each(&StabileoBilling.Events.process/1)
+
+    assert balance(account) == 0
+  end
+
+  describe "credits already gone" do
+    test "sandbox default: spent credits refunded in full are not taken from elsewhere; the shortfall is raised once for review",
+         %{account: account, pack: pack} do
+      buy_pack(account, pack, "txn_free")
+      buy_pack(account, pack, "txn_spent0")
+      spend(account, credits(500))
+
+      lot =
+        StabileoBilling.Fulfillment.granted_lot(
+          "paddle",
+          Repo.get_by!(BillingTransaction, external_id: "txn_free")
+        )
+
+      assert lot.remaining_micros == 0
+
+      for _ <- 1..2, do: {:ok, _} = refund("txn_free", "adj_free", amount: 1_000, type: "full")
+
+      assert balance(account) == credits(500)
+      [issue] = Repo.all(from(i in BillingIssue, where: i.kind == "refund_unrecovered"))
+      assert issue.details["credits_unrecovered_micros"] == credits(500)
+      adj = Repo.get_by!(StabileoRepo.Schemas.BillingAdjustment, external_id: "adj_free")
+      assert adj.credits_unrecovered_micros == credits(500) and adj.credits_reversed_micros == 0
+
+      {:ok, _} = refund("txn_free", "adj_free_2", amount: 1_000, type: "full")
+
+      assert Repo.aggregate(
+               from(i in BillingIssue, where: i.kind == "refund_unrecovered"),
+               :count
+             ) == 1
+
+      assert balance(account) == credits(500)
+    end
+
+    test "spent credits refunded in full leave the balance negative (lot_then_balance)",
+         %{account: account, pack: pack} do
+      policy("refund_reach", "lot_then_balance")
+      buy_pack(account, pack, "txn_spent")
+      spend(account, credits(500))
+      {:ok, _} = refund("txn_spent", "adj_s", amount: 1_000, type: "full")
+      assert balance(account) == -credits(500)
+
+      assert Repo.all(
+               from(l in AiCreditLot,
+                 where: l.account_id == ^account.id,
+                 select: l.remaining_micros
+               )
+             ) == [0]
+    end
+
+    test "with lot_only the refund takes only what is left of the refunded purchase", %{
+      account: account,
+      pack: pack
+    } do
+      policy("refund_reach", "lot_only")
+      assert CreditPolicy.get("refund_reach", "test") == "lot_only"
+      assert CreditPolicy.get("refund_reach", "live") == "lot_then_balance"
+
+      buy_pack(account, pack, "txn_spent2")
+      spend(account, credits(400))
+      {:ok, _} = refund("txn_spent2", "adj_s2", amount: 1_000, type: "full")
+      assert balance(account) == 0
+
+      assert Repo.get_by!(BillingTransaction, external_id: "txn_spent2").credits_reversed_micros ==
+               credits(100)
+    end
+
+    test "a pack bought after the refunded one pays for the refund with lot_then_balance, and is untouched with lot_only",
+         %{account: account, pack: pack} do
+      policy("refund_reach", "lot_then_balance")
+      buy_pack(account, pack, "txn_a")
+      spend(account, credits(500))
+      buy_pack(account, pack, "txn_b")
+      {:ok, _} = refund("txn_a", "adj_a", amount: 1_000, type: "full")
+      assert balance(account) == 0
+
+      other = Factory.insert(:account)
+      customer(other, "ctm_g")
+      policy("refund_reach", "lot_only")
+      order_a = order(other, pack, "credit_pack")
+
+      {:ok, :processed} =
+        notify(
+          "transaction.completed",
+          txn(id: "txn_c", customer: "ctm_g", order: order_a, items: [item("pri_pack", pack)])
+        )
+
+      spend(other, credits(500))
+      order_b = order(other, pack, "credit_pack")
+
+      {:ok, :processed} =
+        notify(
+          "transaction.completed",
+          txn(id: "txn_d", customer: "ctm_g", order: order_b, items: [item("pri_pack", pack)])
+        )
+
+      {:ok, _} =
+        notify(
+          "adjustment.created",
+          adjustment("adj_c", "txn_c", amount: 1_000, type: "full", customer: "ctm_g")
+        )
+
+      assert Ledger.balance(other.id, "test") == credits(500)
+    end
+
+    test "a refund of a subscription period that already ended", %{account: account, pro: pro} do
+      start = days(-45)
+      finish = days(-15)
+
+      {:ok, :processed} =
+        notify(
+          "subscription.created",
+          sub("sub_f", "ctm_f", price: "pri_pro", period: {start, finish}, updated_at: start)
+        )
+
+      order = order(account, pro)
+
+      {:ok, :processed} =
+        notify(
+          "transaction.completed",
+          txn(
+            id: "txn_old",
+            customer: "ctm_f",
+            sub: "sub_f",
+            order: order,
+            items: [item("pri_pro", pro)],
+            period: {start, finish}
+          )
+        )
+
+      assert balance(account) == 0
+
+      {:ok, _} = refund("txn_old", "adj_old", amount: 1_000)
+      assert balance(account) == 0
+      assert Repo.get_by!(BillingTransaction, external_id: "txn_old").credits_reversed_micros == 0
+    end
+
+    test "with refund_expired include and lot_then_balance, credits that expired unused are taken from what is left",
+         %{account: account, pro: pro, pack: pack} do
+      {:ok, _} =
+        Features.set_ai_credit_policy(
+          %{"refund_expired" => "include", "refund_reach" => "lot_then_balance"},
+          "test"
+        )
+
+      start = days(-45)
+      finish = days(-15)
+
+      {:ok, :processed} =
+        notify(
+          "subscription.created",
+          sub("sub_g", "ctm_f", price: "pri_pro", period: {start, finish}, updated_at: start)
+        )
+
+      order = order(account, pro)
+
+      {:ok, :processed} =
+        notify(
+          "transaction.completed",
+          txn(
+            id: "txn_old2",
+            customer: "ctm_f",
+            sub: "sub_g",
+            order: order,
+            items: [item("pri_pro", pro)],
+            period: {start, finish}
+          )
+        )
+
+      buy_pack(account, pack, "txn_after_old")
+      {:ok, _} = refund("txn_old2", "adj_old2", amount: 2_000, type: "full")
+      assert balance(account) == credits(500) - credits(1_000)
+    end
+  end
+
+  describe "chargebacks" do
+    test "a chargeback takes back everything granted and opens an issue; its reversal opens one and gives nothing back by itself",
+         %{account: account, pack: pack} do
+      buy_pack(account, pack, "txn_cb")
+      {:ok, _} = refund("txn_cb", "adj_cb", action: "chargeback", type: "full", amount: 1_000)
+      assert balance(account) == 0
+
+      {:ok, _} =
+        refund("txn_cb", "adj_cbr", action: "chargeback_reverse", type: "full", amount: 1_000)
+
+      assert balance(account) == 0
+
+      kinds =
+        Repo.all(from(i in BillingIssue, where: i.external_id == "txn_cb", select: i.kind))
+        |> Enum.sort()
+
+      assert kinds == ["chargeback", "chargeback_reversed"]
+    end
+
+    test "a partial refund then a chargeback on the same payment never takes back more than was granted",
+         %{account: account, pack: pack} do
+      buy_pack(account, pack, "txn_both")
+      buy_pack(account, pack, "txn_other")
+      {:ok, _} = refund("txn_both", "adj_r", amount: 500)
+      {:ok, _} = refund("txn_both", "adj_c", action: "chargeback", type: "full", amount: 1_000)
+      assert balance(account) == credits(500)
+
+      assert Repo.get_by!(BillingTransaction, external_id: "txn_both").credits_reversed_micros ==
+               credits(500)
+    end
+  end
+
+  test "a purchase while the balance is negative pays the debt first; lots never hold more than the balance",
+       %{account: account, pack: pack} do
+    policy("refund_reach", "lot_then_balance")
+    buy_pack(account, pack, "txn_debt")
+    spend(account, credits(500))
+    {:ok, _} = refund("txn_debt", "adj_debt", amount: 1_000, type: "full")
+    assert balance(account) == -credits(500)
+
+    buy_pack(account, pack, "txn_after")
+    assert balance(account) == 0
+
+    open =
+      Repo.one!(
+        from(l in AiCreditLot,
+          where: l.account_id == ^account.id,
+          select: sum(l.remaining_micros)
+        )
+      )
+
+    assert Decimal.to_integer(open) == 0
+
+    buy_pack(account, pack, "txn_after2")
+
+    open =
+      Repo.one!(
+        from(l in AiCreditLot,
+          where: l.account_id == ^account.id,
+          select: sum(l.remaining_micros)
+        )
+      )
+
+    assert Decimal.to_integer(open) == balance(account)
+    assert balance(account) == credits(500)
+  end
+end
