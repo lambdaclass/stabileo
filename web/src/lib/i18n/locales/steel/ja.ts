@@ -340,6 +340,7 @@ const steelJa: Translations = {
   "steel.grades.region.ZA": "南アフリカ",
   "steel.grades.noAuthority": "金属の設計基準がありません。選択はモデルを定義するだけで、検定は行いません。",
   "generator.assume.wallBracingPinnedOuterChordPlane": "壁ブレース: ブレースされるスパンで、各柱の外側の弦材の面内に両端ピンの X 形ブレースを入れます。これが柱列に長手方向の拘束を与える要素です。接合部は設計されません。",
+  "generator.assume.craneLineBracing": "試験的：ブレース付きスパンで、各クレーンガーダー列の下に柱脚からクレーン受けまで両端ピンの X 形ブレースを入れます。クレーンガーダーはつなぎ材とはみなしません。その軸方向の接合は未検討です。",
   "generator.assume.roofBracingPinnedInRoofPlane": "屋根ブレース：隣り合うフレームの上弦材の節点間に、屋根面内でピン接合の斜材を配置します。屋根面を三角形に分割し、長手方向の荷重を耐力壁に伝えます。母屋の代わりにはなりません。",
   "generator.ui.wallBracing": "壁ブレース",
   "generator.ui.roofBracing": "屋根ブレース",

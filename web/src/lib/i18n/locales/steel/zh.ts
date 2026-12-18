@@ -342,6 +342,7 @@ const steelZh: Translations = {
   "steel.grades.region.ZA": "南非",
   "steel.grades.noAuthority": "没有金属结构设计规范依据：所作选择只定义模型，不产生任何验算。",
   "generator.assume.wallBracingPinnedOuterChordPlane": "墙面支撑：在设有支撑的柱间，在各柱外侧弦杆所在平面内设置两端铰接的交叉撑。柱列的纵向约束就由这一构件提供；不设计连接。",
+  "generator.assume.craneLineBracing": "试验性：在设有支撑的柱间，于每条吊车梁线下方，从柱脚到吊车牛腿设置两端铰接的交叉撑。吊车梁不作为压杆：其轴向连接尚待验算。",
   "generator.assume.roofBracingPinnedInRoofPlane": "屋面支撑：在屋面平面内、相邻刚架相邻上弦节点之间设置两端铰接的斜撑。它使该平面形成三角形，并将纵向荷载传至设有支撑的墙；它不能代替檩条。",
   "generator.ui.wallBracing": "墙面支撑",
   "generator.ui.roofBracing": "屋面支撑",

@@ -377,6 +377,7 @@ const steelFr: Translations = {
 
   // ─── Bracing (M1) ───
   'generator.assume.wallBracingPinnedOuterChordPlane': 'Contreventement de façade : croix articulées dans le plan de la membrure extérieure de chaque poteau, dans les travées contreventées. C\'est l\'élément qui maintient longitudinalement la file de poteaux ; aucun assemblage n\'est dimensionné.',
+  'generator.assume.craneLineBracing': 'Expérimental : croix articulées sous chaque ligne de poutres de roulement, du pied du poteau à l’appui du pont roulant, dans les travées contreventées. Les poutres de roulement ne sont pas prises comme butons : leur attache axiale reste à vérifier.',
   'generator.assume.roofBracingPinnedInRoofPlane': 'Contreventement de toiture : diagonales articulées dans le plan de la toiture entre nœuds consécutifs de la membrure supérieure de portiques adjacents. Il triangule le plan et transmet la charge longitudinale aux façades contreventées ; il ne remplace PAS les pannes.',
   'generator.ui.wallBracing': 'Contreventement de façade',
   'generator.ui.roofBracing': 'Contreventement de toiture',

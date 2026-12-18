@@ -142,6 +142,13 @@ export interface ShedParams {
    */
   bracingBays: BracingBays;
   /**
+   * Experimental, off unless asked: crossed diagonals in the braced bays under each runway
+   * line, from the column foot to the crane seat, so the runway level has a longitudinal path
+   * to the foundations of its own. `interior`: the lines on interior columns; `exterior`: the
+   * ones on the wall columns; `both`. Absent: none, as the generator has always drawn.
+   */
+  craneLineBracing?: 'interior' | 'exterior' | 'both';
+  /**
    * Whether the column bases are fixed.
    *
    * ── Why this defaults to TRUE, unlike the standalone column ──────
@@ -634,6 +641,29 @@ export function generateShed(params: Partial<ShedParams> = {}): ShedTopology {
       }
     }
     b.assumptions.add('generator.assume.wallBracingPinnedOuterChordPlane');
+  }
+
+  if (p.craneLineBracing && seats.length > 1) {
+    const reach = p.column.widthM + 0.01;
+    const footUnder = (x: number, y: number) => {
+      let best = -1, gap = Infinity;
+      b.nodes.forEach((n, i) => { if (Math.abs(n.y - y) < 1e-6 && Math.abs(n.z) < 1e-6 && Math.abs(n.x - x) < gap) { gap = Math.abs(n.x - x); best = i; } });
+      return gap <= reach ? best : -1;
+    };
+    for (let r = 0; r < seats[0]!.length; r++) {
+      const x = b.nodes[seats[0]![r]!]!.x;
+      const exterior = x <= reach || x >= width - reach;
+      if (p.craneLineBracing !== 'both' && (p.craneLineBracing === 'exterior') !== exterior) continue;
+      for (const f of bays) {
+        const seatA = seats[f]?.[r], seatB = seats[f + 1]?.[r];
+        if (seatA === undefined || seatB === undefined) continue;
+        const footA = footUnder(x, f * p.bayM), footB = footUnder(x, (f + 1) * p.bayM);
+        if (footA < 0 || footB < 0) continue;
+        b.members.push({ a: footA, b: seatB, role: 'bracing', type: 'truss' });
+        b.members.push({ a: seatA, b: footB, role: 'bracing', type: 'truss' });
+      }
+    }
+    b.assumptions.add('generator.assume.craneLineBracing');
   }
 
   if (p.roofBracing && truss) {

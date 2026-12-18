@@ -342,6 +342,7 @@ const steelIt: Translations = {
   "steel.grades.region.ZA": "Sudafrica",
   "steel.grades.noAuthority": "Nessuna norma di progetto per i metalli: la selezione definisce il modello e non produce alcuna verifica.",
   "generator.assume.wallBracingPinnedOuterChordPlane": "Controventi di parete: croci incernierate agli estremi nel piano del corrente esterno di ciascun pilastro, nelle campate controventate. È l’elemento che dà alla fila di pilastri il vincolo longitudinale; non è dimensionato alcun collegamento.",
+  "generator.assume.craneLineBracing": "Sperimentale: croci incernierate sotto ogni linea di vie di corsa, dal piede della colonna all’appoggio del carroponte, nelle campate controventate. Le travi via di corsa non sono considerate puntoni: il loro collegamento assiale resta da verificare.",
   "generator.assume.roofBracingPinnedInRoofPlane": "Controventi di copertura: diagonali incernierate agli estremi nel piano di falda tra nodi consecutivi del corrente superiore di telai adiacenti. Triangolano il piano e portano il carico longitudinale alle pareti controventate; NON sostituiscono gli arcarecci.",
   "generator.ui.wallBracing": "Controventi di parete",
   "generator.ui.roofBracing": "Controventi di copertura",

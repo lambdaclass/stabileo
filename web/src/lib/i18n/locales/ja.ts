@@ -13215,6 +13215,7 @@ const ja: Translations = {
   'svc.loadOnMissingNode': "荷重 {load} は、モデルに存在しない節点 {n} に載っています。荷重を削除するか、節点に載せ替えてください。",
   'svc.imposedUnsupported': "強制変位には、全体軸でその方向を拘束する支点が必要です。支点のない節点: {list}。",
   'diag.model.imposedUnsupported': "一部の強制変位が、どの支点も拘束していない節点または方向に与えられています。解析はこれらを拒否します。",
+  'diag.model.localSupportUnsupported': "部材の局所軸で方向を拘束している支点があります。計算はまだそれを全体軸で読み取るため、別の支点になります。全体軸または傾斜支点として入力してください（issue #2949）。",
   'loads.strain': "初期ひずみ",
   'loads.prestress': "プレストレス",
   'loads.imposedDisplacement': "強制変位",

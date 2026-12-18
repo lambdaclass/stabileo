@@ -340,6 +340,7 @@ const steelId: Translations = {
   "steel.grades.region.ZA": "Afrika Selatan",
   "steel.grades.noAuthority": "Tidak ada peraturan desain logam: pilihan ini menentukan model dan tidak menghasilkan verifikasi.",
   "generator.assume.wallBracingPinnedOuterChordPlane": "Bresing dinding: silang bersendi di ujungnya pada bidang batang tepi luar tiap kolom, pada petak yang diberi bresing. Inilah elemen yang memberi kekangan memanjang pada baris kolom; tidak ada sambungan yang didesain.",
+  "generator.assume.craneLineBracing": "Eksperimental: silang bersendi di bawah setiap jalur balok crane, dari kaki kolom ke dudukan crane, pada bentang yang dibresing. Balok crane tidak dianggap sebagai batang tekan: sambungan aksialnya masih harus diperiksa.",
   "generator.assume.roofBracingPinnedInRoofPlane": "Bresing atap: diagonal berujung sendi pada bidang atap di antara titik simpul batang tepi atas portal yang bersebelahan. Bresing ini menjadikan bidang atap berbentuk segitiga dan menyalurkan beban memanjang ke dinding berbresing; bresing ini TIDAK menggantikan gording.",
   "generator.ui.wallBracing": "Bresing dinding",
   "generator.ui.roofBracing": "Bresing atap",

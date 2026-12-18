@@ -14483,6 +14483,7 @@ const en: Record<string, string> = {
   'svc.loadOnMissingNode': 'Load {load} is on node {n}, which the model does not have. Delete the load or put it on a node.',
   'svc.imposedUnsupported': 'An imposed displacement needs a support that restrains that direction in global axes. Nodes without one: {list}.',
   'diag.model.imposedUnsupported': 'Some imposed displacements are on nodes or directions no support restrains: the solve refuses them.',
+  'diag.model.localSupportUnsupported': "Some supports restrain directions in a member's local axes: the solve still reads them in global axes, which is a different support. Give them in global axes or as an inclined support (issue #2949).",
   'loads.strain': 'Initial strain',
   'loads.prestress': 'Prestress',
   'loads.imposedDisplacement': 'Imposed displacement',

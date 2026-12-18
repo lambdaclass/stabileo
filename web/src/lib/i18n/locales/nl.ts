@@ -13740,6 +13740,7 @@ const nl: Translations = {
   "svc.loadOnMissingNode": "Belasting {load} staat op knoop {n}, die het model niet heeft. Verwijder de belasting of zet haar op een knoop.",
   "svc.imposedUnsupported": "Een opgelegde verplaatsing heeft een oplegging nodig die die richting in globale assen vasthoudt. Knopen zonder: {list}.",
   "diag.model.imposedUnsupported": "Sommige opgelegde verplaatsingen staan op knopen of in richtingen die geen enkele oplegging vasthoudt: de berekening weigert ze.",
+  "diag.model.localSupportUnsupported": "Sommige opleggingen houden richtingen vast in de lokale assen van een staaf: de berekening leest ze nog in globale assen, en dat is een andere oplegging. Geef ze in globale assen of als schuine oplegging op (issue #2949).",
   "loads.strain": "Beginrek",
   "loads.prestress": "Voorspanning",
   "loads.imposedDisplacement": "Opgelegde verplaatsing",

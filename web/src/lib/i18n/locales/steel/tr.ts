@@ -377,6 +377,7 @@ const steelTr: Translations = {
 
   // ─── Bracing (M1) ───
   'generator.assume.wallBracingPinnedOuterChordPlane': 'Cephe çaprazlaması: çaprazlı açıklıklarda, her kolonun dış başlığının düzleminde iki ucu mafsallı çaprazlar. Kolon hattına boyuna tutulmayı veren eleman budur; hiçbir birleşim tasarlanmaz.',
+  'generator.assume.craneLineBracing': 'Deneysel: çaprazlı açıklıklarda her kren yolu hattının altında, kolon ayağından kren oturağına kadar mafsallı çaprazlar. Kren yolu kirişleri dikme olarak alınmaz: eksenel bağlantıları henüz kontrol edilmelidir.',
   'generator.assume.roofBracingPinnedInRoofPlane': 'Çatı çaprazlaması: komşu çerçevelerin ardışık üst başlık düğümleri arasında, çatı düzleminde iki ucu mafsallı diyagonaller. Düzlemi üçgenler ve boyuna yükü çaprazlı cephelere iletir; aşıkların yerini ALMAZ.',
   'generator.ui.wallBracing': 'Cephe çaprazlaması',
   'generator.ui.roofBracing': 'Çatı çaprazlaması',

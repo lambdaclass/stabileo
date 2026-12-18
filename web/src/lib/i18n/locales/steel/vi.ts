@@ -340,6 +340,7 @@ const steelVi: Translations = {
   "steel.grades.region.ZA": "Nam Phi",
   "steel.grades.noAuthority": "Không có tiêu chuẩn thiết kế kim loại: lựa chọn này định nghĩa mô hình và không tạo ra kiểm tra nào.",
   "generator.assume.wallBracingPinnedOuterChordPlane": "Giằng tường: các thanh chéo chữ thập có đầu khớp trong mặt phẳng của thanh cánh ngoài của mỗi cột, trong các khoang có giằng. Đây là phần tử giúp hàng cột có liên kết theo phương dọc; không thiết kế liên kết nào.",
+  "generator.assume.craneLineBracing": "Thử nghiệm: giằng chéo chữ thập đầu khớp dưới mỗi tuyến dầm cầu trục, từ chân cột đến vai đỡ cầu trục, trong các nhịp có giằng. Dầm cầu trục không được coi là thanh chống: liên kết dọc trục của chúng còn phải kiểm tra.",
   "generator.assume.roofBracingPinnedInRoofPlane": "Giằng mái: các thanh chéo hai đầu khớp nằm trong mặt phẳng mái, giữa các nút thanh cánh trên liên tiếp của các khung kề nhau. Hệ này tam giác hóa mặt phẳng mái và truyền tải trọng dọc nhà về các tường có giằng; nó KHÔNG thay thế xà gồ.",
   "generator.ui.wallBracing": "Giằng tường",
   "generator.ui.roofBracing": "Giằng mái",

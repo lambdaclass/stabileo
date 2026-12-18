@@ -13112,6 +13112,7 @@ const pl: Translations = {
   'svc.loadOnMissingNode': "Obciążenie {load} leży w węźle {n}, którego nie ma w modelu. Usuń obciążenie lub umieść je w węźle.",
   'svc.imposedUnsupported': "Wymuszone przemieszczenie wymaga podpory, która blokuje ten kierunek w osiach globalnych. Węzły bez takiej podpory: {list}.",
   'diag.model.imposedUnsupported': "Część wymuszonych przemieszczeń leży w węzłach lub kierunkach, których nie blokuje żadna podpora: obliczenia je odrzucają.",
+  'diag.model.localSupportUnsupported': "Niektóre podpory blokują kierunki w osiach lokalnych pręta: obliczenia wciąż czytają je w osiach globalnych, a to inna podpora. Podaj je w osiach globalnych albo jako podporę ukośną (issue #2949).",
   'loads.strain': "Odkształcenie wstępne",
   'loads.prestress': "Sprężenie",
   'loads.imposedDisplacement': "Wymuszone przemieszczenie",

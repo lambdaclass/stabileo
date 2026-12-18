@@ -340,6 +340,7 @@ const steelNl: Translations = {
   "steel.grades.region.ZA": "Zuid-Afrika",
   "steel.grades.noAuthority": "Geen metaalnorm: de keuze definieert het model en levert geen toetsing.",
   "generator.assume.wallBracingPinnedOuterChordPlane": "Wandverband: scharnierende kruisen in het vlak van de buitengordel van elke kolom, in de verbonden vakken. Dit is het element dat de kolomlijn langsstabiliteit geeft; er wordt geen verbinding gedimensioneerd.",
+  "generator.assume.craneLineBracing": "Experimenteel: scharnierende kruisen onder elke kraanbaanlijn, van de kolomvoet tot de kraanoplegging, in de geschoorde traveeën. De kraanbaanliggers gelden niet als drukstaven: hun axiale verbinding moet nog worden getoetst.",
   "generator.assume.roofBracingPinnedInRoofPlane": "Dakverband: scharnierende diagonalen in het dakvlak tussen opeenvolgende knopen van de bovengordel van naastliggende spanten. Het driehoekt het vlak en voert langsbelasting af naar de verbonden wanden; het vervangt de gordingen NIET.",
   "generator.ui.wallBracing": "Wandverband",
   "generator.ui.roofBracing": "Dakverband",

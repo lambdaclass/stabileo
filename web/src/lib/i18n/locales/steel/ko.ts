@@ -340,6 +340,7 @@ const steelKo: Translations = {
   "steel.grades.region.ZA": "남아프리카",
   "steel.grades.noAuthority": "금속 설계 기준 없음: 선택은 모델을 정의할 뿐 검토 결과를 만들지 않습니다.",
   "generator.assume.wallBracingPinnedOuterChordPlane": "벽체 가새: 가새가 설치된 경간에서 각 기둥의 외측 현재 평면에 있는 양단 핀 X자 가새. 기둥 열에 길이 방향 구속을 주는 요소이며 접합부는 설계하지 않습니다.",
+  "generator.assume.craneLineBracing": "실험적: 가새 경간에서 각 크레인 거더 열 아래에 기둥 하부에서 크레인 받침까지 양단 핀 X자 가새를 둡니다. 크레인 거더는 압축재로 보지 않으며, 축방향 접합은 아직 검토해야 합니다.",
   "generator.assume.roofBracingPinnedInRoofPlane": "지붕 가새: 인접한 골조의 연속된 상현재 절점 사이에서 지붕면에 놓이는 양단 핀 사재입니다. 지붕면을 삼각형으로 구성하고 길이 방향 하중을 가새 벽체로 전달하며, 퍼린을 대체하지는 않습니다.",
   "generator.ui.wallBracing": "벽체 가새",
   "generator.ui.roofBracing": "지붕 가새",

@@ -342,6 +342,7 @@ const steelHu: Translations = {
   "steel.grades.region.ZA": "Dél-afrikai Köztársaság",
   "steel.grades.noAuthority": "Nincs fémszerkezeti méretezési szabvány: a kiválasztás a modellt határozza meg, és nem ad ellenőrzést.",
   "generator.assume.wallBracingPinnedOuterChordPlane": "Falmerevítés: csuklós végű keresztek az egyes oszlopok külső övének síkjában, a merevített mezőkben. Ez az elem ad hosszirányú megfogást az oszlopsornak; kapcsolatot nem méretezünk.",
+  "generator.assume.craneLineBracing": "Kísérleti: csuklós keresztek minden darupálya-vonal alatt, az oszloptalptól a daru felfekvéséig, a merevített mezőkben. A darupálya-tartókat nem tekintjük nyomott rúdnak: tengelyirányú kapcsolatuk még ellenőrizendő.",
   "generator.assume.roofBracingPinnedInRoofPlane": "Tetőmerevítés: csuklós végű átlós rudak a tetősíkban, a szomszédos keretek egymást követő felső övi csomópontjai között. Háromszögelésbe fogja a síkot, és a hosszirányú terhet a merevített falakra vezeti; NEM helyettesíti a szelemeneket.",
   "generator.ui.wallBracing": "Falmerevítés",
   "generator.ui.roofBracing": "Tetőmerevítés",

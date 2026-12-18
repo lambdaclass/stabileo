@@ -13214,6 +13214,7 @@ const ko: Translations = {
   'svc.loadOnMissingNode': "하중 {load}은(는) 모델에 없는 절점 {n}에 작용합니다. 하중을 삭제하거나 다른 절점에 지정하십시오.",
   'svc.imposedUnsupported': "강제변위는 전체 좌표축에서 해당 방향을 구속하는 지점이 필요합니다. 구속이 없는 절점: {list}.",
   'diag.model.imposedUnsupported': "일부 강제변위가 어떤 지점도 구속하지 않는 절점 또는 방향에 있습니다. 해석이 이를 거부합니다.",
+  'diag.model.localSupportUnsupported': "일부 지점이 부재의 국부축 방향을 구속합니다. 해석은 아직 이를 전체축으로 읽으므로 다른 지점이 됩니다. 전체축 또는 경사 지점으로 입력하세요(issue #2949).",
   'loads.strain': "초기 변형률",
   'loads.prestress': "프리스트레스",
   'loads.imposedDisplacement': "강제변위",

@@ -384,6 +384,7 @@ const steelEn: Record<string, string> = {
   'steel.grades.noAuthority': 'No metallic design authority: the selection defines the model and produces no verification.',
   // ─── Bracing (M1) ───
   'generator.assume.wallBracingPinnedOuterChordPlane': 'Wall bracing: pin-ended crosses in the plane of each column’s outer chord, in the braced bays. This is the element that gives the column line longitudinal restraint; no connection is designed.',
+  'generator.assume.craneLineBracing': 'Experimental: pin-ended crosses under each runway line, from the column foot to the crane seat, in the braced bays. The runway beams are not taken as struts: their axial connection is still to be checked.',
   'generator.assume.roofBracingPinnedInRoofPlane': 'Roof bracing: pin-ended diagonals in the roof plane between consecutive top-chord nodes of adjacent frames. It triangulates the plane and carries longitudinal load to the braced walls; it does NOT replace the purlins.',
   'generator.ui.wallBracing': 'Wall bracing',
   'generator.ui.roofBracing': 'Roof bracing',

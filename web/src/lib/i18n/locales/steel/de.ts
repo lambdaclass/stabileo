@@ -377,6 +377,7 @@ const steelDe: Translations = {
 
   // ─── Bracing (M1) ───
   'generator.assume.wallBracingPinnedOuterChordPlane': 'Wandverband: beidseitig gelenkige Kreuze in der Ebene des äußeren Gurts jeder Stütze, in den ausgesteiften Feldern. Dieses Element gibt der Stützenreihe die Längshalterung; es wird kein Anschluss bemessen.',
+  'generator.assume.craneLineBracing': 'Experimentell: gelenkige Kreuze unter jeder Kranbahnlinie, vom Stützenfuß bis zur Kranauflage, in den ausgesteiften Feldern. Die Kranbahnträger gelten nicht als Druckstäbe: ihr axialer Anschluss ist noch nachzuweisen.',
   'generator.assume.roofBracingPinnedInRoofPlane': 'Dachverband: beidseitig gelenkige Diagonalen in der Dachebene zwischen aufeinanderfolgenden Obergurtknoten benachbarter Rahmen. Er trianguliert die Ebene und leitet Längslasten in die ausgesteiften Wände; er ersetzt NICHT die Pfetten.',
   'generator.ui.wallBracing': 'Wandverband',
   'generator.ui.roofBracing': 'Dachverband',

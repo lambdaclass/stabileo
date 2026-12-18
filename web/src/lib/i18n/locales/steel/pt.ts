@@ -396,6 +396,7 @@ const steelPt: Record<string, string> = {
   'steel.grades.noAuthority': 'Sem autoridade de cálculo metálico: a seleção define o modelo e não produz nenhuma verificação.',
   // ─── Contraventamento (M1) ───
   'generator.assume.wallBracingPinnedOuterChordPlane': 'Contraventamento de fachada: cruzes rotuladas no plano do banzo externo de cada coluna, nos vãos contraventados. É o elemento que dá restrição longitudinal à linha de colunas; não dimensiona nenhuma ligação.',
+  'generator.assume.craneLineBracing': 'Experimental: cruzes rotuladas sob cada linha de vigas de rolamento, do pé da coluna ao apoio da ponte rolante, nos vãos contraventados. As vigas de rolamento não são tomadas como escoras: sua ligação axial ainda deve ser verificada.',
   'generator.assume.roofBracingPinnedInRoofPlane': 'Contraventamento de cobertura: diagonais rotuladas no plano da cobertura entre nós consecutivos do banzo superior de pórticos adjacentes. Triangula o plano e leva a carga longitudinal às fachadas contraventadas; NÃO substitui as terças.',
   'generator.ui.wallBracing': 'Contraventamento de fachada',
   'generator.ui.roofBracing': 'Contraventamento de cobertura',

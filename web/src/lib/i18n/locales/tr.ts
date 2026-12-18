@@ -13655,6 +13655,7 @@ const tr: Translations = {
   'svc.loadOnMissingNode': 'Yük {load}, modelde bulunmayan {n} numaralı düğüm üzerinde. Yükü silin veya bir düğüme yerleştirin.',
   'svc.imposedUnsupported': 'Zorlanmış yer değiştirme, o doğrultuyu global eksenlerde tutan bir mesnet gerektirir. Böyle bir mesneti olmayan düğümler: {list}.',
   'diag.model.imposedUnsupported': 'Bazı zorlanmış yer değiştirmeler, hiçbir mesnedin tutmadığı düğüm veya doğrultularda: çözüm bunları reddeder.',
+  'diag.model.localSupportUnsupported': "Bazı mesnetler bir elemanın yerel eksenlerinde doğrultuları tutuyor: hesap bunları hâlâ genel eksenlerde okuyor, bu başka bir mesnettir. Genel eksenlerde veya eğik mesnet olarak verin (issue #2949).",
   'loads.strain': 'Başlangıç şekil değiştirmesi',
   'loads.prestress': 'Öngerme',
   'loads.imposedDisplacement': 'Zorlanmış yer değiştirme',

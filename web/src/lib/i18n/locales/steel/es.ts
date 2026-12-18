@@ -392,6 +392,7 @@ const steelEs: Record<string, string> = {
   'steel.grades.noAuthority': 'Sin autoridad de cálculo metálico: la selección define el modelo y no produce ninguna verificación.',
   // ─── Arriostramiento (M1) ───
   'generator.assume.wallBracingPinnedOuterChordPlane': 'Arriostramiento de fachada: cruces articuladas en el plano del cordón exterior de cada columna, en los vanos arriostrados. Es el elemento que da restricción longitudinal a la línea de columnas; no dimensiona ninguna unión.',
+  'generator.assume.craneLineBracing': 'Experimental: cruces articuladas bajo cada línea de vigas portagrúa, del pie de la columna al asiento de la grúa, en los vanos arriostrados. Las vigas portagrúa no se toman como puntales: su conexión axial queda por verificar.',
   'generator.assume.roofBracingPinnedInRoofPlane': 'Arriostramiento de cubierta: diagonales articuladas en el plano de cubierta entre nudos consecutivos del cordón superior de pórticos contiguos. Triangula el plano y lleva la carga longitudinal a las fachadas arriostradas; NO reemplaza a las correas.',
   'generator.ui.wallBracing': 'Arriostramiento de fachada',
   'generator.ui.roofBracing': 'Arriostramiento de cubierta',
