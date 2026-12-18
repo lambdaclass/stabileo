@@ -423,7 +423,9 @@ export function applyVisionReading(sheet: PlanSheet, raw: Record<string, unknown
     ...(num(lv.elevation_m) !== null ? { elevationM: num(lv.elevation_m)! } : {}),
     ...(num(lv.height_m) && num(lv.height_m)! > 1 ? { heightM: num(lv.height_m)! } : {}),
   } : undefined;
-  const read = resolveRoomUses(withRooms({ ...sheet, name: named, role, items, flags, scale, ...(levelHint ? { levelHint } : {}) }, labels, scale.metresPerUnit), [], labels.filter((l) => l.use && l.use !== 'unknown').map((l) => ({ use: l.use!, ...(l.name ? { name: l.name } : {}), at: l.at })));
+  // A room's name as the AI read it written on the drawing is the drawing's label, weighed as one: the AI's own use never displaces it.
+  const written = labels.filter((l) => l.name).map((l) => ({ at: l.at, value: l.name! }));
+  const read = resolveRoomUses(withRooms({ ...sheet, name: named, role, items, flags, scale, ...(levelHint ? { levelHint } : {}) }, labels, scale.metresPerUnit), written, labels.filter((l) => l.use && l.use !== 'unknown').map((l) => ({ use: l.use!, ...(l.name ? { name: l.name } : {}), at: l.at })));
   return { ...read, items: stairsFromRooms(read.items) };
 }
 
