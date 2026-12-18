@@ -8,7 +8,6 @@
   // First: the English entries, before anything here renders; Root.svelte awaits the reader's language before it loads this component.
   import './lib/i18n/app-dictionaries';
   import { seedProStarterLibrary } from './lib/pro/pro-starter-library';
-  import ProQuickEdit from './components/pro/ProQuickEdit.svelte';
   import ProgressToasts from './components/ProgressToasts.svelte';
   import type { Snippet } from 'svelte';
   import { is3DWorkspace } from './lib/utils/workspace';
@@ -61,8 +60,6 @@
   import PhoneViewButton from './components/shell/PhoneViewButton.svelte';
   import { proPhoneStage } from './lib/pro/phone-stage.svelte';
   import ProViewer from './components/pro/ProViewer.svelte';
-  import StoreyScopeBar from './components/pro/StoreyScopeBar.svelte';
-  import ProLinkedLayer from './components/pro/ProLinkedLayer.svelte';
   import ContactMenu from './components/ContactMenu.svelte';
   import {
     loadAutosave, clearAutosave,
@@ -73,7 +70,6 @@
   import { requestAutosave } from './lib/store/autosave-service';
   import { loadFromURLHash } from './lib/utils/url-sharing';
   import DxfImportDialog from './components/DxfImportDialog.svelte';
-  import CadImportWizard from './components/CadImportWizard.svelte';
   import IfcImportDialog from './components/IfcImportDialog.svelte';
   import FloatingTools from './components/FloatingTools.svelte';
   import Ribbon from './components/ribbon/Ribbon.svelte';
@@ -367,7 +363,6 @@
   import AppNotices from './components/notices/AppNotices.svelte';
   import { appNotices } from './lib/notices/app-notices.svelte';
   import { prepareExportProvenance, pngWithProvenance } from './lib/export/provenance-attach';
-  import ReproduceDialog from './components/ReproduceDialog.svelte';
   import { mohrPanel, openMohr } from './lib/mohr/panel.svelte';
   import { readAppLink, APP_LINK_KEYS } from './lib/mohr/state';
   import TabSwitcher from './components/TabSwitcher.svelte';
@@ -387,7 +382,7 @@
   const deskDocked = $derived(uiStore.appMode === 'pro' && !uiStore.isMobile);
   const pro = $derived(proShell.parts);
   $effect(() => {
-    if (pro || !(uiStore.appMode === 'pro' || deskUi.open || rebarWorkspace.open)) return;
+    if (pro || !(uiStore.appMode === 'pro' || uiStore.analysisMode === 'pro' || deskUi.open || rebarWorkspace.open)) return;
     const load = () => void loadProShell().catch(() => {});
     load();
     window.addEventListener('online', load);
@@ -426,9 +421,6 @@
     if (uiStore.designInPro || uiStore.appMode !== 'pro') return;
     if (resultsStore.diagramType === 'verification') untrack(() => { resultsStore.diagramType = 'none'; });
   });
-  import ProProjectFileActions from './components/pro/ProProjectFileActions.svelte';
-  import ProRibbon from './components/pro/ProRibbon.svelte';
-  import ProDrawBar from './components/pro/ProDrawBar.svelte';
   import { drawState } from './lib/store/draw-state.svelte';
   import EducativePanel from './components/edu/EducativePanel.svelte';
   import ExamPanel from './components/edu/ExamPanel.svelte';
@@ -450,14 +442,12 @@
   import SiteHeader from './components/site/SiteHeader.svelte';
   import PublicPending from './components/site/PublicPending.svelte';
   import { loadPublicPage, idlePrefetchPublicPages, resetPublicScroll, manualPublicScrollRestoration, saveData } from './lib/public-navigation';
-  import LandingPage from './components/LandingPage.svelte';
   import { parsePublicPath, publicHref } from './lib/i18n/public-routes';
   import { skipNextAnalysis } from './lib/tracking/activity.svelte';
   import { routeKind, isAppPath, isDemoPath, isRegisterPath, restorePricingAnchor } from './lib/public-route';
   import { restoreMovedRoute } from './lib/legacy-routes';
   import { examCodeFromPath, examPath, modeToPath, pathToMode, slugifyTabName, type AppMode } from './lib/app-mode';
   import { publicI18n, ensurePublicLocale } from './lib/i18n/store.svelte';
-  import AiDrawer from './components/AiDrawer.svelte';
   import { theme, applyTheme } from './lib/store/theme.svelte';
   import { refreshCanvasTheme } from './lib/canvas/theme';
   import { setSceneTheme } from './lib/three/selection-helpers';
@@ -886,6 +876,15 @@
   // CAD → RC draft wizard (PRO/3D modes route DXF files here instead of the
   // 2D bar-model import dialog).
   let showCadWizard = $state(false);
+  let CadImportWizard = $state.raw<typeof import('./components/CadImportWizard.svelte').default | null>(null);
+  $effect(() => {
+    if (!showCadWizard || CadImportWizard) return;
+    void import('./components/CadImportWizard.svelte').then((m) => { CadImportWizard = m.default; }, () => {
+      showCadWizard = false;
+      cadWizardFile = null;
+      uiStore.toast(t('landing.loadFailed'), 'error');
+    });
+  });
   let cadWizardFile = $state<File | null>(null);
   const dxfGoesToCadWizard = () =>
     uiStore.is3DWorkspace;
@@ -1422,6 +1421,11 @@
       proPanelRef?.report();
     };
     window.addEventListener('stabileo-open-report', handleOpenReportEvent);
+    const askReproduce = () => {
+      if (ReproduceDialog) return;
+      void import('./components/ReproduceDialog.svelte').then((m) => { ReproduceDialog = m.default; }, () => uiStore.toast(t('landing.loadFailed'), 'error'));
+    };
+    window.addEventListener('stabileo-reproduce', askReproduce);
 
     // Global solve event — always mounted (mobile bottom bar dispatches this)
     // Cancel any pending debounced live calc so the manual solve supersedes it.
@@ -1450,6 +1454,7 @@
       window.removeEventListener('stabileo-dxf-drop', handleDxfDropEvent);
       window.removeEventListener('stabileo-import-ifc', handleIfcImportEvent);
       window.removeEventListener('stabileo-open-report', handleOpenReportEvent);
+      window.removeEventListener('stabileo-reproduce', askReproduce);
       window.removeEventListener('stabileo-solve', handleGlobalSolve);
       window.removeEventListener('stabileo-open-panel', handleOpenPanelEvent);
       window.removeEventListener('popstate', onPopState);
@@ -1559,6 +1564,7 @@
 
   // ─── PRO panel drag-resize ────────────────────────────────────────
   let proPanelRef: any = $state(null);
+  let ReproduceDialog = $state.raw<typeof import('./components/ReproduceDialog.svelte').default | null>(null);
   /**
    * What `ProPanel.canSolve()` answers, for when there is no panel to ask.
    *
@@ -1718,7 +1724,7 @@
 {#if publicActive}
   {#if !__PUBLIC_FEATURES__.accounts || !isRegisterPath(blogPath)}<SiteHeader path={blogPath} />{/if}
   {#if showLanding}
-    <LandingPage />
+    {#if publicPage}{@const Landing = publicPage}<Landing path={blogPath} />{/if}
   {:else if publicPage}
     {@const Page = publicPage}
     <Page path={blogPath} />
@@ -2050,7 +2056,7 @@
     {#if uiStore.appMode === 'pro' && !uiStore.isMobile && !uiStore.viewerMode}
       <div class="ribbon-shell">
         <WorkspaceSwitch current={workspace} onSwitch={switchWorkspace} />
-        <ProRibbon
+        {#if pro}<pro.ProRibbon
           onSolve={() => { uiStore.proPanelVisible = true; proPanelRef?.solve(); }}
           onReport={() => { uiStore.proPanelVisible = true; proPanelRef?.report(); }}
           canSolve={proPanelRef?.canSolve() ?? false}
@@ -2059,7 +2065,7 @@
           errorCount={proPanelRef?.errorCount() ?? null}
           proPanel={uiStore.proActiveTab}
           onOpenProject={() => { uiStore.proActiveTab = 'project'; uiStore.proPanelVisible = true; }}
-        />
+        />{/if}
       </div>
     {/if}
 
@@ -2192,12 +2198,12 @@
             onDiagnostics={uiStore.appMode === 'pro' ? () => { uiStore.proActiveTab = 'diagnostics'; uiStore.proPanelVisible = true; } : undefined} />
         {/if}
         {#if uiStore.appMode === 'pro' || uiStore.appMode === 'basico'}<PlacementHud />{/if}
-        {#if uiStore.appMode === 'pro' && !uiStore.viewerMode}<ProDrawBar />{/if}
+        {#if uiStore.appMode === 'pro' && !uiStore.viewerMode && pro}<pro.ProDrawBar />{/if}
         {#if uiStore.appMode === 'basico' && !uiStore.isMobile && !uiStore.viewerMode}<ToolOptionsBar />{/if}
         {#if (uiStore.appMode === 'pro' || uiStore.appMode === 'basico') && !uiStore.viewerMode && !uiStore.embedMode && !eduStore.isHandout && !(deskDocked && deskUi.open)}
           <StartCard mode={uiStore.appMode === 'pro' ? 'pro' : 'basico'} onShow={() => { if (uiStore.isMobile) { basicPanel = null; uiStore.rightDrawerOpen = false; } }} />
         {/if}
-        {#if uiStore.appMode === 'pro'}{#if !uiStore.viewerMode}<StoreyScopeBar />{/if}<ProLinkedLayer />{/if}
+        {#if uiStore.appMode === 'pro' && pro}{#if !uiStore.viewerMode}<pro.StoreyScopeBar />{/if}<pro.ProLinkedLayer />{/if}
         <!-- Instruction for the armed-but-unanswered stress mode. Inside the
              viewport container because it points at the canvas it belongs to. -->
         <StressPickHint />
@@ -2524,7 +2530,7 @@
 <!-- Inline editors (positioned fixed, rendered outside layout) -->
 <NodeEditor />
 <ElementEditor />
-{#if uiStore.analysisMode === 'pro'}<ProQuickEdit />{/if}
+{#if uiStore.analysisMode === 'pro' && pro}<pro.ProQuickEdit />{/if}
 <DespieceInspector />
 <MaterialEditor />
 <SectionEditor />
@@ -2620,7 +2626,7 @@
   <RecheckNotice />
 {/if}
 <JointPrompt />
-<ReproduceDialog />
+{#if ReproduceDialog}<ReproduceDialog initiallyOpen />{/if}
 <AskDialog />
 {#if __PUBLIC_FEATURES__.tools && mohrPanel.open}
   {#await import('./components/mohr/MohrDialog.svelte') then { default: MohrDialog }}<MohrDialog />{/await}
@@ -2645,11 +2651,9 @@
     (e.currentTarget as HTMLInputElement).value = '';
   }}
 />
-<CadImportWizard
-  open={showCadWizard}
-  file={cadWizardFile}
-  onclose={() => { showCadWizard = false; cadWizardFile = null; }}
-/>
+{#if showCadWizard && CadImportWizard}
+  <CadImportWizard open file={cadWizardFile} onclose={() => { showCadWizard = false; cadWizardFile = null; }} />
+{/if}
 <IfcImportDialog
   open={showIfcImport}
   file={ifcImportFile}
