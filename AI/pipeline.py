@@ -372,7 +372,9 @@ def main():
     has_hybrid = (hybrid / "metrics.json").exists()
     has_corners = (corners / "metrics.json").exists()
     has_debugger = (debugger / "examples.json").exists()
-    has_shed = (RUNS / "shed" / "comparison.json").exists()
+    has_shed = (RUNS / "shed" / "comparison.json").is_file()
+    has_acquisition = any((RUNS / "shed" / "acquisition").rglob("results.json"))
+    has_search = (RUNS / "shed" / "search" / "metrics.json").is_file()
     if task in ("verify", "demo") and not (
         has_shed
         or (RUNS / "revisions" / "preview.json").is_file()
@@ -382,7 +384,7 @@ def main():
         or has_pairs
         or has_planner
         or has_hybrid
-        or (task == "verify" and has_single)
+        or (task == "verify" and (has_single or has_acquisition or has_search))
     ):
         parser.error("Run a benchmark first to generate local outputs.")
     if task == "shed":
@@ -560,9 +562,12 @@ def main():
             and (members / "active" / "robust" / "stopping.json").exists()
         ):
             stopping_study(members, args)
-        if task == "verify" and (RUNS / "shed" / "search" / "metrics.json").exists():
+        if task == "verify" and has_search:
             run(RUNS, "shed/test_search.py")
             run(RUNS, "shed/search.py", "check")
+        if task == "verify" and has_acquisition:
+            run(RUNS, "shed/test_acquisition.py")
+            run(RUNS, "shed/acquisition.py", "--check")
         gallery()
         run(RUNS, "demo/sensors_check.js", "preview.html")
         run(RUNS, "demo/active_check.js")

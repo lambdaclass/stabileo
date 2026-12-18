@@ -39,12 +39,15 @@ def coverage(selected, features, size):
         not chosen
         or not len(chosen) <= size <= len(features)
         or len(set(chosen)) != len(chosen)
+        or min(chosen) < 0
+        or max(chosen) >= len(features)
+        or not np.isfinite(features).all()
     ):
         raise ValueError("Invalid coverage request")
     while len(chosen) < size:
         delta = features[:, None, :] - features[chosen]
         nearest = np.sum(delta**2, axis=-1).min(axis=1)
-        nearest[chosen] = -np.inf
+        nearest[chosen] = -1
         chosen.append(int(nearest.argmax()))
     return chosen
 
@@ -192,9 +195,21 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
     parser.add_argument(
-        "--permutation", type=int, choices=PERMUTATIONS, default=PERMUTATIONS[0]
+        "--permutation",
+        type=int,
+        choices=PERMUTATIONS,
+        help="Use one of the three predefined starting samples. Training defaults to the first. Checking defaults to all saved runs.",
     )
     args = parser.parse_args()
     start = perf_counter()
-    run(args.check, args.permutation)
+    permutations = [args.permutation or PERMUTATIONS[0]]
+    if args.check and args.permutation is None:
+        permutations = [
+            p for p in PERMUTATIONS if (folder(p) / "results.json").is_file()
+        ]
+        if not permutations:
+            parser.error("Train at least one sampling experiment before checking")
+    for permutation in permutations:
+        print("Starting permutation", permutation, flush=True)
+        run(args.check, permutation)
     print(f"Elapsed {perf_counter() - start:.1f} s")

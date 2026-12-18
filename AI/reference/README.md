@@ -1,6 +1,6 @@
 # Benchmark results
 
-The reference solver was built from Stabileo revision `7d7376d644`. The neural results average seeds 0, 1 and 2. Training and evaluation used CPU PyTorch and NumPy with the [pinned versions](../requirements.txt). Different platforms or solver revisions can change the results. See the [pipeline instructions and engineering limits](../README.md).
+The original bracing experiments use the solver from Stabileo revision `7d7376d644` and average neural results over seeds 0, 1 and 2. Later experiments identify their seeds and solver comparisons separately. Training and evaluation used CPU PyTorch and NumPy with the [pinned versions](../requirements.txt). Different platforms or solver revisions can change the results. See the [pipeline instructions and engineering limits](../README.md).
 
 ## One braced bay
 
@@ -149,9 +149,22 @@ The [sensor study](../ROOF_READINGS.md) reports the protocol, test counts and st
 
 The [load-adjusted study](../ROOF_READINGS.md#training-for-uncertain-loads) adds a second independent cohort. The reliability view reads `projected-metrics.json` on a clean checkout. The three fixed replay cases in `roof-preview.json` are illustrative. Refresh them explicitly after reviewing a full sensor run by running `python3 ../../bracing/member_bundle.py --capture` from `AI/runs/members/`.
 
-
 ## Additional offline studies
 
 The [adaptive measurement study](../ACTIVE_READINGS.md) uses the existing 3D models. [Three replays and irregular-frame totals](active.json) and [independent confirmation counts](active-confirmation.json) drive the offline view. The first study uses eight noise replicates per frame. Confirmation uses a separate set of frames and policies. The [first-suggestion study](active-stopping.json) uses a third set and reports total readings separately on unchanged and changed frames.
 
 The [shed experiment](../shed/README.md) uses a separate planar model. [Exhaustive comparisons](shed.json) include three lifts at three roof load levels with the original six sizes. [Finer area grids](shed-refinement.json) test sensitivity to the catalogue. [Held-out shortlist counts](shed-search.json) use only the original size grid, with seeds 11, 23 and 47 for the learned methods.
+
+### Solver and training replay
+
+For a compatibility check, keep the model weights fixed and rerun the experiments with the same AI source and the engine at revision `2b6ea623a4`. The original comparison used engine sources from `7d7376d644` with the batch CLI from `c5af5e6221`. Both builds ran locally.
+
+| Replay | Observation |
+| --- | --- |
+| [Frame revisions](../MEMBER_REVIEW.md#compare-revisions-before-guessing-intent) | Both builds reproduced the saved example and all 64 paired movement and moment comparisons. |
+| [Active readings](../ACTIVE_READINGS.md) | Calibration and test result records matched after removing source version identifiers. This included the independent confirmation, stopping comparison and decisions on 128 live timing frames. Timing itself varies. |
+| [Held-out shed search](../shed/README.md#results-on-held-out-briefs) | Across the 256 test briefs and 3,538,944 Rust load cases, the stored mass and peak response values, pass sets, minima and warning counts matched. |
+| [Area refinement](../shed/README.md#does-more-clearance-always-cost-steel) | The original nine catalogue tables reproduced the same selected designs. Both builds reproduced the 27 minima across three area grids. |
+| [Continuous lower bound](../shed/README.md#a-tempting-lower-bound-that-fails-replay) | The elastic peaks matched. The newer solver also reported second-order warnings on all six load cases. The layouts remain excluded. |
+
+In a separate training check, start from a clean copy of the original study and the same checksummed Rust tables. Training the three supervised and three JEPA shed networks again yielded identical parameter tensors. Replaying the 24,522 additional shortlist load cases reproduced the [recorded counts](shed-search.json). These checks address reproducibility on the same machine and these synthetic inputs. They do not establish behavior on a different structure or provide independent field validation.

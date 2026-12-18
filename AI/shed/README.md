@@ -190,3 +190,21 @@ Start every method with the same 24 training briefs, the first entries of a NumP
 Refit both ensembles from scratch at each budget using the original architecture, training seeds and 24 epochs. Fix the selection margin at zero for all runs. Reuse the known starting design and allow three more catalogue checks. The main comparison is the number of the 247 solvable test briefs within 1% of the minimum at 96 acquired briefs. Also report the two span ranges separately, passing choices and exact minima. A single starting permutation cannot establish that one acquisition strategy wins in general. The direct equilibrium method remains available for all these structures.
 
 Before scoring the test cohorts, add two sensitivity runs with permutation seeds 20261219 and 20261220. Keep the primary permutation and method definitions fixed. The repeats measure dependence on the initial sample. They reuse the same evaluation buildings.
+
+### Reproduce the sampling comparison
+
+Run after generating the full 707 catalogues. The acquisition scripts reuse their checksums and existing responses. They read the training pool to simulate acquisition, expose only the starting response to the scoring function and slice the labelled rows before training. The held-out tables load only after every selection and fit in the run has finished.
+
+```sh
+export OPENBLAS_NUM_THREADS=1
+AI/.venv/bin/python AI/shed/test_acquisition.py
+for seed in 20261218 20261219 20261220
+do
+  AI/.venv/bin/python AI/shed/acquisition.py --permutation "$seed"
+done
+AI/.venv/bin/python AI/shed/acquisition.py --check
+```
+
+The check replays selection and evaluation from the saved ensembles. It checks chosen training indices, network seeds, solver source and all recorded counts. The main `verify` task includes it when sampling results are available.
+
+The 24, 48 and 96 brief budgets represent 332,496, 664,224 and 1,327,680 Rust load cases. Generating all 384 training catalogues costs 5,308,416. These charges include an initial response on every pool member, even though random and coverage selection do not need those responses outside the chosen subset. The costs describe training labels for one policy. The replay already has the full pool on disk. Training time, validation and test cases are separate.
