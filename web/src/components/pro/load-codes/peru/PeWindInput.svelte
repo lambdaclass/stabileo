@@ -15,7 +15,7 @@
     return s === '' || !Number.isFinite(n) ? undefined : n;
   };
   const dirs = $derived(v.directions ?? { x: true, y: true });
-  const speed = $derived(v.speedKmh === undefined ? undefined : Math.max(v.speedKmh, MIN_SPEED_KMH));
+  const speed = $derived(v.speedKmh === undefined || !(v.speedKmh > 0) ? undefined : Math.max(v.speedKmh, MIN_SPEED_KMH));
   const heights = [10, 15, 20, 30, 50] as const;
 </script>
 
@@ -30,7 +30,8 @@
         <option value="2">{t('loads.pe.wind.type2')}</option>
       </select></label>
   </div>
-  {#if speed === undefined}<p class="pk-warn" data-testid="pe-wind-missing">{tp('loads.pe.wind.blocked.speed', { min: MIN_SPEED_KMH })}</p>
+  {#if v.speedKmh !== undefined && speed === undefined}<p class="pk-warn" data-testid="pe-wind-positive">{t('loads.pe.wind.blocked.positive')}</p>
+  {:else if speed === undefined}<p class="pk-warn" data-testid="pe-wind-missing">{tp('loads.pe.wind.blocked.speed', { min: MIN_SPEED_KMH })}</p>
   {:else}
     <table class="pe-bands" data-testid="pe-wind-bands">
       <thead><tr><th>h [m]</th><th>V<sub>h</sub> [km/h]</th><th>P<sub>h</sub> [kN/m²]</th></tr></thead>

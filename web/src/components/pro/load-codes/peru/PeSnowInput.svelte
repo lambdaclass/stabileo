@@ -13,7 +13,7 @@
     const n = Number(s);
     return s === '' || !Number.isFinite(n) ? undefined : n;
   };
-  const qs = $derived(v.qs === undefined ? undefined : Math.max(v.qs, QS_MIN_KNM2));
+  const qs = $derived(v.qs === undefined || !(v.qs > 0) ? undefined : Math.max(v.qs, QS_MIN_KNM2));
 </script>
 
 <div class="al-sub" data-testid="pe-snow-input">
@@ -22,6 +22,7 @@
     <label class="al-field"><span class="al-label">Q<sub>s</sub> [kPa]</span>
       <input type="number" min={QS_MIN_KNM2} step="0.05" value={v.qs ?? ''} oninput={(e) => onchange({ ...v, qs: num(e) })} data-testid="pe-snow-qs" /></label>
   </div>
-  {#if qs === undefined}<p class="pk-warn" data-testid="pe-snow-missing">{tp('loads.pe.snow.blocked.qs', { min: QS_MIN_KNM2 })}</p>
+  {#if v.qs !== undefined && qs === undefined}<p class="pk-warn" data-testid="pe-snow-positive">{t('loads.pe.snow.blocked.positive')}</p>
+  {:else if qs === undefined}<p class="pk-warn" data-testid="pe-snow-missing">{tp('loads.pe.snow.blocked.qs', { min: QS_MIN_KNM2 })}</p>
   {:else}<p class="pk-hint" data-testid="pe-snow-preview">{tp('loads.pe.snow.preview', { flat: roofSnow(qs, 0).toFixed(2), mid: roofSnow(qs, 20).toFixed(2), steep: roofSnow(qs, 45).toFixed(2) })}</p>{/if}
 </div>

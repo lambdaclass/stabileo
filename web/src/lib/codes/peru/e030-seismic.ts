@@ -44,7 +44,7 @@ export function planPeSeismic(input: LoadPlanInput, levels: LevelMass[], sink: P
   const block = (key: string, params?: Parameters<typeof msg>[1]) => { sink.blockedKeys.push(msg(key, params)); return out; };
   const invalid = invalidField(given, { zone: [...ZONES], soil: [...SOILS], structure: [...STRUCTURES] }) ?? invalidField(codeInput<PeBasisInput>(input, PE_ADAPTER.basis), { category: [...CATEGORIES] });
   if (invalid) { sink.blockedKeys.push(invalid); return out; }
-  const dirs = given.directions ?? input.seismic.directions;
+  const dirs = given.directions ?? { x: true, y: true };
   if (!dirs.x && !dirs.y) return block('loads.tr.noDirection');
   const place = district(given.district);
   if (given.district !== undefined && !place) return block('loads.pe.seismic.blocked.district', { district: String(given.district) });
@@ -161,5 +161,5 @@ export function planPeSeismic(input: LoadPlanInput, levels: LevelMass[], sink: P
   return out;
 }
 
-/** Article 31: the live load's share of the seismic weight, for the dialog; the category comes from the plan. */
-export const peLiveInMass = (occupancy: string): number => liveShare('C', occupancy);
+/** Article 31: the live load's share of the seismic weight, by the category of the basis input and the occupancy. */
+export const peLiveInMass = (occupancy: string, input?: Pick<LoadPlanInput, 'codeInputs'>): number => liveShare(categoryOf(input), occupancy);

@@ -34,7 +34,7 @@ export function planPeSnow(input: LoadPlanInput, sink: PlanSink, layout?: Gravit
   const pressure = (id: number, panel?: number) => {
     const deg = slopes.of(id, panel);
     const s = roofSnow(qs, deg);
-    seen.set(round(deg, 1), s);
+    if (s > 0) seen.set(round(deg, 1), s);
     return s;
   };
   const index = sink.cases.length;

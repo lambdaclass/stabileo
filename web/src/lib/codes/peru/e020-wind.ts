@@ -1,6 +1,6 @@
 import { fromProject, type ProvenancedValue } from '../regulation';
 import { msg, round } from '../message';
-import { windDirectionsOf, type LevelMass, type LoadPlanInput, type PlanSink } from '../../engine/loads/load-plan';
+import { type LevelMass, type LoadPlanInput, type PlanSink } from '../../engine/loads/load-plan';
 import { levelLoads, type WindDirection } from '../../engine/loads/wind-cases';
 import { invalidField } from '../families/code-input-guard';
 import { PE_ADAPTER, WIND_DEFAULTS, codeInput, type PeWindInput, type WindType } from './inputs';
@@ -48,9 +48,8 @@ export function planPeWind(input: LoadPlanInput, levels: LevelMass[], sink: Plan
   const lv = region ? levels.map((l) => ({ ...l, nodeIds: l.nodeIds.filter((id) => region.has(id)) })).filter((l) => l.nodeIds.length > 0) : levels;
   const nodes = [...input.model.nodes.values()].filter((n) => !region || region.has(n.id));
   if (!nodes.length || !lv.length) { sink.unsupportedKeys.push(msg('loadPlan.note.windEmptyRegion')); return { windQh: undefined }; }
-  const dirs: WindDirection[] = wi.directions
-    ? [...(wi.directions.x ? (['+x', '-x'] as const) : []), ...(wi.directions.y ? (['+y', '-y'] as const) : [])]
-    : windDirectionsOf(input.wind);
+  const axes = wi.directions ?? { x: true, y: true };
+  const dirs: WindDirection[] = [...(axes.x ? (['+x', '-x'] as const) : []), ...(axes.y ? (['+y', '-y'] as const) : [])];
   if (!dirs.length) { sink.blockedKeys.push(msg('loads.tr.noDirection')); return { windQh: undefined }; }
   const base = Math.min(...levels.map((l) => l.elevation));
   if (!lv.some((l) => l.elevation > base + 1e-6)) { sink.unsupportedKeys.push(msg('loads.pe.wind.note.noStorey')); return { windQh: undefined }; }
@@ -92,5 +91,5 @@ export function planPeWind(input: LoadPlanInput, levels: LevelMass[], sink: Plan
   }
   if (input.wind.structure && input.wind.structure.kind !== 'building') sink.unsupportedKeys.push(msg('loads.pe.wind.note.notBuilding'));
   sink.unsupportedKeys.push(msg('loads.pe.wind.note.roofAndCladding'));
-  return { windQh: fromProject(pressure(1, designSpeed(v, h)) * 1000, 'N/m²') };
+  return { windQh: fromProject(factor * pressure(1, designSpeed(v, h)) * 1000, 'N/m²') };
 }

@@ -56,5 +56,6 @@ describe('NEC-15 by its zone', () => {
     expect(codeInputStatus('seismic', { zone: 4, soil: 'S2' })).toEqual({ symbol: 'Z', value: 0.45, kind: 'plain' });
     expect(codeInputStatus('seismic', { zone: 7 })).toBeNull();
     expect(codeInputStatus('seismic', { district: 'LORETO/MAYNAS/IQUITOS' })).toEqual({ symbol: 'Z', value: 0.1, kind: 'plain' });
+    expect(codeInputStatus('seismic', { district: 'LIMA/LIMA/ATLANTIS', zone: 4 })).toBeNull();
   });
 });

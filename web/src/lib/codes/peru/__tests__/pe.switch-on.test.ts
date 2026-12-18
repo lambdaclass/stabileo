@@ -7,7 +7,7 @@ import { findPeOccupancy, peOccupancies, pePartition, peRoofLive, peStorage, red
 import { designSpeed, pressure } from '../e020-wind';
 import { roofSnow } from '../e020-snow';
 import { distributionK, site, staticAllowed, staticC, findSystem, systemRefusal, storeyForces } from '../e030-spectrum';
-import { liveShare } from '../e030-seismic';
+import { liveShare, peLiveInMass } from '../e030-seismic';
 import { peService, peStrength } from '../pe-combinations';
 import { DEPARTMENTS, district, districtCount, districtsOf, provincesOf } from '../e030-districts';
 
@@ -114,6 +114,8 @@ describe('E.030-2026, the spectrum and the static method', () => {
   });
   it('Article 31: 50 % of the live load in A and B, 25 % in C, 80 % in storage', () => {
     expect([liveShare('A2', 'pe_offices'), liveShare('B', 'pe_offices'), liveShare('C', 'pe_offices'), liveShare('C', 'pe_storage')]).toEqual([0.5, 0.5, 0.25, 0.8]);
+    expect(peLiveInMass('pe_offices', { codeInputs: { 'e060-basis': { category: 'B' } } })).toBe(0.5);
+    expect(peLiveInMass('pe_offices')).toBe(0.25);
   });
 });
 
@@ -148,6 +150,12 @@ describe('E.060 9.2 and E.090 1.4.1, the combinations', () => {
     ]);
     expect(labels('e090', { present: present('D', 'L', 'S', 'E'), maxLoKNm2: 5, hasGarageOrPublicAssembly: false, notActing: false })).toContain('1.2 D + 1.0 E + 1.0 L + 0.2 S');
   });
+  it('E.090 reads a missing notActing as E.060 and Article 19 do: every live load acting together', () => {
+    const ci = { present: present('D', 'L', 'Lr', 'W', 'E'), maxLoKNm2: 2, hasGarageOrPublicAssembly: false };
+    expect(labels('e090', ci)).toEqual(labels('e090', { ...ci, notActing: false }));
+    expect(labels('e090', { ...ci, notActing: true }).length).toBeGreaterThan(labels('e090', ci).length);
+  });
+
   it('refuses F, H and T, and an unknown table', () => {
     expect(() => peStrength({ present: present('D', 'H') } as CombinationInputs, basis())).toThrow(EngineMessageError);
     expect(() => peStrength({ present: present('D') } as CombinationInputs, basis('aci'))).toThrow(EngineMessageError);
@@ -200,5 +208,18 @@ describe('the RNE family plans a frame', () => {
     expect(windTotal(buildLoadPlan(planInput('peru', { wind: windOn, codeInputs: { 'e020-wind': { speedKmh: 100, type: 2 } } })))).toBeCloseTo(1.2 * windTotal(p), 9);
     expect(windTotal(buildLoadPlan(planInput('peru', { wind: windOn, codeInputs: { 'e020-wind': { speedKmh: 50 } } })))).toBeCloseTo(pressure(1.4, 75) * 6 * 9, 9);
     expect(keys(buildLoadPlan(planInput('peru', { wind: windOn, codeInputs: {} })))).toContain('loads.pe.wind.blocked.speed');
+  });
+
+  it('reports qh with the 1.2 of a Type 2 building, as 12.2 applies it to the load of 12.4', () => {
+    const qh = (type: 1 | 2) => buildLoadPlan(planInput('peru', { wind: windOn, codeInputs: { 'e020-wind': { speedKmh: 100, type } } })).factors.windQh!.value;
+    expect(qh(2)).toBeCloseTo(1.2 * qh(1), 9);
+  });
+
+  it('with no directions given, both axes, as the panels show them, whatever the hidden generic settings say', () => {
+    const wind = buildLoadPlan(planInput('peru', { wind: windOn, codeInputs: { 'e020-wind': { speedKmh: 100 } } }));
+    expect(wind.cases.filter((c) => c.type === 'W').map((c) => c.nameParams?.dir)).toEqual(['+X', '−X', '+Y', '−Y']);
+    const quake = buildLoadPlan(planInput('peru', { seismic: { ...SEISMIC_ON(false), directions: { x: true, y: false } }, codeInputs: { 'e030-seismic': { zone: 4, soil: 'S2' } } }));
+    expect(quake.blockedKeys).toEqual([]);
+    expect(new Set(quake.cases.filter((c) => c.type === 'E').map((c) => String(c.nameParams?.dir).replace(/[^XY]/g, '')))).toEqual(new Set(['X', 'Y']));
   });
 });

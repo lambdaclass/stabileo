@@ -185,6 +185,16 @@ describe('RNE panels', () => {
     expect(render(PeWindInput, { props: { value: { speedKmh: 50 }, onchange } }).body).toContain('0.386');
     expect(render(PeWindInput, { props: { value: {}, onchange } }).body).toContain('pe-wind-missing');
   });
+  it('a speed or a Qs of zero or less shows the refusal of the plan, not a raised preview', () => {
+    setLocale('en');
+    const wind = render(PeWindInput, { props: { value: { speedKmh: 0 }, onchange } }).body;
+    expect(wind).toContain('pe-wind-positive');
+    expect(wind).not.toContain('pe-wind-bands');
+    const snow = render(PeSnowInput, { props: { value: { qs: -1 }, onchange } }).body;
+    expect(snow).toContain('pe-snow-positive');
+    expect(snow).not.toContain('pe-snow-preview');
+    expect(render(PeSnowInput, { props: { value: { qs: 0.2 }, onchange } }).body).toContain('pe-snow-preview');
+  });
   it('the site preview interpolates S on V̄s30 and takes U from the category of the combinations pane', () => {
     setLocale('en');
     const value = { zone: 4, soil: 'S2', vs30: 450 };

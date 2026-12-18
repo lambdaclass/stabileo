@@ -112,7 +112,7 @@ function strength090(b: Builder, ci: CombinationInputs) {
   }
   for (const r of rules) {
     const companions = r.terms.filter((x) => x.symbol !== 'D' && x.symbol !== r.principal);
-    const subsets = ci.notActing === false ? [[]] : subsetsOf(companions);
+    const subsets = (ci.notActing ?? false) ? subsetsOf(companions) : [[]];
     for (const drop of subsets) {
       const terms = r.terms.filter((x) => !drop.includes(x));
       push(b, drop.length ? `${r.id}-${drop.map((d) => d.symbol).join('')}` : r.id, terms, [REF_090],
