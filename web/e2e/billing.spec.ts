@@ -108,15 +108,17 @@ test.describe('@smoke Plans and credits', () => {
     await expect(dialog).toHaveCount(0);
   });
 
-  test('the Consumo tab: a large plan reading does not fit, one sheet does; a costly operation asks first and charges once', async ({ page }) => {
+  test('the Consumo tab: a large plan reading does not fit, one sheet does; a costly operation confirms its quote and runs once on the server', async ({ page }) => {
     await boot(page);
     const reserves: Record<string, unknown>[] = [];
-    let history: unknown[] = [{ id: 'e1', category: 'granted', micros: 10_000_000, at: '2026-12-18T10:00:00Z', operation: null }];
-    const summary = () => ({ mode: 'test', balance_micros: 10_000_000, held_micros: 0, available_micros: 10_000_000, spent_month_micros: 0, limits: { confirm_above_micros: 1_000_000, per_operation_cap_micros: null, monthly_cap_micros: null, own: false }, warnings: [] });
+    let simulated = 0;
+    let history: unknown[] = [{ id: 'e1', category: 'granted', micros: 10_000_000, at: '2026-12-18T10:00:00Z', operation: null, hold_id: null, outcome: null }];
+    const summary = () => ({ mode: 'test', balance_micros: 10_000_000, held_micros: 0, available_micros: 10_000_000, spent_month_micros: 0, committed_month_micros: 0, limits: { confirm_above_micros: 1_000_000, per_operation_cap_micros: null, monthly_cap_micros: null, own: false }, warnings: [] });
+    const quote = (id: string, rest: Record<string, unknown>) => ({ quote_id: id, quote_expires_at: '2026-12-18T10:15:00Z', model: 'anthropic/claude-sonnet-5.5', tier: 'intermedio', source: 'assumed', available_micros: 10_000_000, alternatives: [], ...rest });
     const estimates: Record<string, unknown> = {
-      'read_plan:20': { operation: 'read_plan', tier: 'intermedio', sheets: 20, p50_micros: 6_020_000, p95_micros: 13_400_000, source: 'assumed', needs_confirmation: true, fits: false, blocked_by: 'available', available_micros: 10_000_000, alternatives: [{ kind: 'one_sheet', sheets: 1, p50_micros: 301_000, p95_micros: 670_000 }] },
-      'read_plan:1': { operation: 'read_plan', tier: 'intermedio', sheets: 1, p50_micros: 301_000, p95_micros: 670_000, source: 'assumed', needs_confirmation: false, fits: true, blocked_by: null, available_micros: 10_000_000, alternatives: [] },
-      'build_model:': { operation: 'build_model', tier: 'intermedio', sheets: null, p50_micros: 1_309_000, p95_micros: 2_389_000, source: 'assumed', needs_confirmation: true, fits: true, blocked_by: null, available_micros: 10_000_000, alternatives: [] },
+      'read_plan:20': quote('q-plan-20', { operation: 'read_plan', sheets: 20, micros: 13_400_000, p50_micros: 6_020_000, p95_micros: 13_400_000, needs_confirmation: true, fits: false, blocked_by: 'available', alternatives: [{ kind: 'one_sheet', sheets: 1, p50_micros: 301_000, p95_micros: 670_000 }] }),
+      'read_plan:1': quote('q-plan-1', { operation: 'read_plan', sheets: 1, micros: 670_000, p50_micros: 301_000, p95_micros: 670_000, needs_confirmation: false, fits: true, blocked_by: null }),
+      'build_model:': quote('q-build', { operation: 'build_model', sheets: null, micros: 2_390_000, p50_micros: 1_309_000, p95_micros: 2_389_000, needs_confirmation: true, fits: true, blocked_by: null }),
     };
     await page.route('**/api/v1/billing/spend', (r) => json(r, 200, { data: summary() }));
     await page.route('**/api/v1/billing/spend/history', (r) => json(r, 200, { data: history }));
@@ -127,15 +129,18 @@ test.describe('@smoke Plans and credits', () => {
     await page.route('**/api/v1/billing/spend/reservations', (r) => {
       const b = r.request().postDataJSON() as Record<string, unknown>;
       reserves.push(b);
-      if (b.operation === 'build_model' && b.confirmed !== true) return json(r, 409, { error: 'confirmation_required', message: 'confirm', details: { credits_micros: 2_390_000 } });
-      return json(r, 201, { data: { id: 'hold-1', operation: b.operation, idempotency_key: b.idempotency_key, reserved_micros: Number(b.credits) * 10_000, consumed_micros: 0, status: 'open' } });
+      if (b.quote_id === 'q-build' && b.confirm !== 'q-build') return json(r, 409, { error: 'confirmation_required', message: 'confirm', details: { quote_id: 'q-build', credits_micros: 2_390_000 } });
+      return json(r, 201, { data: { id: 'hold-1', operation: 'build_model', quote_id: b.quote_id, idempotency_key: b.idempotency_key, reserved_micros: 2_390_000, consumed_micros: 0, status: 'open' } });
     });
-    await page.route('**/api/v1/billing/spend/reservations/*/consume', (r) => {
-      const b = r.request().postDataJSON() as { credits: number };
-      history = [{ id: 'u1', category: 'consumed', micros: -b.credits * 10_000, at: '2026-12-18T10:05:00Z', operation: 'build_model' }, ...history];
-      return json(r, 200, { data: { id: 'hold-1', operation: 'build_model', idempotency_key: 'k', reserved_micros: 2_390_000, consumed_micros: b.credits * 10_000, status: 'open' } });
+    await page.route('**/api/v1/billing/spend/reservations/*/simulate', (r) => {
+      simulated += 1;
+      history = [
+        { id: 'r1', category: 'released', micros: 2_338_000, at: '2026-12-18T10:05:01Z', operation: 'build_model', hold_id: 'hold-1', outcome: 'completed' },
+        { id: 'u1', category: 'consumed', micros: -52_000, at: '2026-12-18T10:05:00Z', operation: 'build_model', hold_id: 'hold-1', outcome: null },
+        ...history,
+      ];
+      return json(r, 200, { data: { id: 'hold-1', operation: 'build_model', reserved_micros: 2_390_000, consumed_micros: 52_000, status: 'settled', steps: [] } });
     });
-    await page.route('**/api/v1/billing/spend/reservations/*/release', (r) => json(r, 200, { data: { id: 'hold-1', operation: 'build_model', idempotency_key: 'k', reserved_micros: 2_390_000, consumed_micros: 1_310_000, status: 'released' } }));
 
     await expect(page.getByTestId('billing-dialog')).toBeVisible({ timeout: 30_000 });
     await page.getByTestId('billing-tab-spend').click();
@@ -155,10 +160,13 @@ test.describe('@smoke Plans and credits', () => {
     await expect(page.getByTestId('spend-confirm')).toContainText('239');
     await page.getByTestId('spend-confirm-yes').click();
     await expect(page.getByTestId('spend-done')).toBeVisible();
-    await expect(page.getByTestId('spend-movement').first()).toContainText('Usado');
+    await expect(page.getByTestId('spend-movement').first()).toContainText('Liberado');
+    await expect(page.getByTestId('spend-movement').first()).toContainText('terminada');
 
     expect(reserves.length).toBe(2);
     expect(reserves[0].idempotency_key).toBe(reserves[1].idempotency_key);
-    expect(reserves[1].confirmed).toBe(true);
+    expect(reserves[1]).toMatchObject({ quote_id: 'q-build', confirm: 'q-build' });
+    expect(reserves.every((b) => !('credits' in b))).toBe(true);
+    expect(simulated).toBe(1);
   });
 });

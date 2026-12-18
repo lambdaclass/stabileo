@@ -36,6 +36,10 @@ export interface Alternative {
 }
 
 export interface Estimate {
+  quote_id: string | null;
+  quote_expires_at: string | null;
+  model: string;
+  micros: number;
   operation: SpendOperation;
   tier: ModelTier;
   sheets: number | null;
@@ -49,13 +53,21 @@ export interface Estimate {
   alternatives: Alternative[];
 }
 
+export type HoldOutcome = 'completed' | 'failed' | 'cancelled';
+
 export interface Hold {
   id: string;
   operation: SpendOperation;
+  tier: ModelTier;
+  model: string;
+  sheets: number | null;
+  quote_id: string;
   idempotency_key: string;
   reserved_micros: number;
   consumed_micros: number;
-  status: 'open' | 'settled' | 'released' | 'expired';
+  steps: number;
+  status: 'open' | 'settled' | 'released' | 'expired' | 'failed' | 'cancelled';
+  expires_at: string;
 }
 
 export interface Movement {
@@ -64,6 +76,8 @@ export interface Movement {
   micros: number;
   at: string;
   operation: SpendOperation | null;
+  hold_id: string | null;
+  outcome: HoldOutcome | 'expired' | null;
 }
 
 const BASE = '/api/v1/billing/spend';
@@ -75,10 +89,13 @@ export const spendApi = {
     data(request<{ data: SpendSummary }>('PUT', `${BASE}/limits`, { body, auth: true })),
   estimate: (body: { operation: SpendOperation; tier?: ModelTier; sheets?: number }) =>
     data(request<{ data: Estimate }>('POST', `${BASE}/estimates`, { body, auth: true })),
-  reserve: (body: { operation: SpendOperation; credits: number; idempotency_key: string; confirmed?: boolean }) =>
+  /** Reserves what the quote priced; `confirm` names the quote the person confirmed. */
+  reserve: (body: { quote_id: string; idempotency_key: string; confirm?: string }) =>
     data(request<{ data: Hold }>('POST', `${BASE}/reservations`, { body, auth: true })),
-  consume: (id: string, credits: number, stepKey: string) =>
-    data(request<{ data: Hold }>('POST', `${BASE}/reservations/${encodeURIComponent(id)}/consume`, { body: { credits, step_key: stepKey }, auth: true })),
-  release: (id: string) => data(request<{ data: Hold }>('POST', `${BASE}/reservations/${encodeURIComponent(id)}/release`, { auth: true })),
+  close: (id: string, outcome: HoldOutcome = 'completed') =>
+    data(request<{ data: Hold }>('POST', `${BASE}/reservations/${encodeURIComponent(id)}/close`, { body: { outcome }, auth: true })),
+  /** Sandbox only: runs the held operation end to end on the server's simulated AI. */
+  simulate: (id: string) =>
+    data(request<{ data: Hold & { steps: { charged_micros: number; replayed: boolean }[] } }>('POST', `${BASE}/reservations/${encodeURIComponent(id)}/simulate`, { auth: true })),
   history: () => data(request<{ data: Movement[] }>('GET', `${BASE}/history`, { auth: true })),
 };

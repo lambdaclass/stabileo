@@ -135,6 +135,4 @@ export const billingApi = {
     data(request<{ data: { url: string } }>('GET', `${BASE}/transactions/${encodeURIComponent(transactionId)}/receipt`, { auth: true })),
   simulatePay: (orderId: string, card: string, country: string) =>
     data(request<{ data: BillingOrder }>('POST', `${BASE}/simulator/orders/${encodeURIComponent(orderId)}/pay`, { body: { card, country }, auth: true })),
-  simulateConsume: (credits: number) =>
-    data(request<{ data: { balance_micros: number } }>('POST', `${BASE}/simulator/consume`, { body: { credits }, auth: true })),
 };

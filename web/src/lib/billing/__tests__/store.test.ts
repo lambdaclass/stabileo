@@ -16,7 +16,6 @@ const api = vi.hoisted(() => ({
   portal: vi.fn(),
   receipt: vi.fn(),
   simulatePay: vi.fn(),
-  simulateConsume: vi.fn(),
 }));
 const paddle = vi.hoisted(() => ({ openPaddleCheckout: vi.fn() }));
 

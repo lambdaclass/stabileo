@@ -43,7 +43,7 @@ const es: Copy = {
   "spend.confirmNo": "No",
   "spend.running": "Probando…",
   "spend.run": "Probar con créditos de prueba",
-  "spend.runNote": "Aparta los créditos, usa lo típico y libera el resto. No llama a ninguna IA.",
+  "spend.runNote": "Aparta los créditos, corre la operación con una IA simulada en el servidor y libera el resto. No llama a ninguna IA real.",
   "spend.done": "Se usaron {used} créditos y se liberaron {released}.",
   "spend.failed": "No se pudo completar. No se usó ningún crédito de más.",
   "spend.limits": "Límites",
@@ -63,6 +63,14 @@ const es: Copy = {
   "spend.cat.taken_back": "Retirado",
   "spend.cat.restored": "Restituido",
   "spend.cat.other": "Otro",
+  "spend.stale": "El precio cambió desde la estimación. Revisá el valor nuevo antes de seguir.",
+  "spend.unavailable": "El control de consumo no responde ahora. No se ejecutó nada; probá de nuevo en un momento.",
+  "spend.uncertain": "No sabemos si la reserva llegó. No se ejecutó nada; al reintentar se usa la misma reserva.",
+  "spend.outcome.completed": "terminada",
+  "spend.outcome.failed": "falló",
+  "spend.outcome.cancelled": "cancelada",
+  "spend.outcome.expired": "venció",
+  "ai.spend.declined": "No se ejecutó: no se gastó ningún crédito.",
 };
 
 const en: Copy = {
@@ -106,7 +114,7 @@ const en: Copy = {
   "spend.confirmNo": "No",
   "spend.running": "Trying…",
   "spend.run": "Try with test credits",
-  "spend.runNote": "It sets the credits aside, uses the typical amount and releases the rest. No AI is called.",
+  "spend.runNote": "Sets the credits aside, runs the operation against a simulated AI on the server and releases the rest. No real AI is called.",
   "spend.done": "{used} credits were used and {released} released.",
   "spend.failed": "It could not finish. No extra credits were used.",
   "spend.limits": "Limits",
@@ -126,6 +134,14 @@ const en: Copy = {
   "spend.cat.taken_back": "Taken back",
   "spend.cat.restored": "Restored",
   "spend.cat.other": "Other",
+  "spend.stale": "The price changed since the estimate. Check the new figure before going on.",
+  "spend.unavailable": "Spending control is not answering right now. Nothing ran; try again in a moment.",
+  "spend.uncertain": "We don't know whether the reservation went through. Nothing ran; retrying uses the same reservation.",
+  "spend.outcome.completed": "finished",
+  "spend.outcome.failed": "failed",
+  "spend.outcome.cancelled": "cancelled",
+  "spend.outcome.expired": "ran out",
+  "ai.spend.declined": "Not run: no credits were spent.",
 };
 
 const pt: Copy = {
@@ -169,7 +185,7 @@ const pt: Copy = {
   "spend.confirmNo": "Não",
   "spend.running": "Testando…",
   "spend.run": "Testar com créditos de teste",
-  "spend.runNote": "Separa os créditos, usa o típico e libera o resto. Não chama nenhuma IA.",
+  "spend.runNote": "Reserva os créditos, executa a operação com uma IA simulada no servidor e libera o restante. Não chama nenhuma IA real.",
   "spend.done": "Foram usados {used} créditos e liberados {released}.",
   "spend.failed": "Não foi possível concluir. Nenhum crédito a mais foi usado.",
   "spend.limits": "Limites",
@@ -189,6 +205,14 @@ const pt: Copy = {
   "spend.cat.taken_back": "Retirado",
   "spend.cat.restored": "Restituído",
   "spend.cat.other": "Outro",
+  "spend.stale": "O preço mudou desde a estimativa. Confira o novo valor antes de continuar.",
+  "spend.unavailable": "O controle de consumo não está respondendo agora. Nada foi executado; tente de novo em instantes.",
+  "spend.uncertain": "Não sabemos se a reserva chegou. Nada foi executado; ao tentar de novo, a mesma reserva é usada.",
+  "spend.outcome.completed": "concluída",
+  "spend.outcome.failed": "falhou",
+  "spend.outcome.cancelled": "cancelada",
+  "spend.outcome.expired": "expirou",
+  "ai.spend.declined": "Não executado: nenhum crédito foi gasto.",
 };
 
 const de: Copy = {
@@ -232,7 +256,7 @@ const de: Copy = {
   "spend.confirmNo": "Nein",
   "spend.running": "Wird getestet…",
   "spend.run": "Mit Test-Credits ausprobieren",
-  "spend.runNote": "Legt die Credits zurück, verbraucht den typischen Wert und gibt den Rest frei. Es wird keine KI aufgerufen.",
+  "spend.runNote": "Reserviert die Credits, führt den Vorgang mit einer simulierten KI auf dem Server aus und gibt den Rest frei. Es wird keine echte KI aufgerufen.",
   "spend.done": "{used} Credits verbraucht, {released} freigegeben.",
   "spend.failed": "Konnte nicht abgeschlossen werden. Es wurden keine zusätzlichen Credits verbraucht.",
   "spend.limits": "Limits",
@@ -252,6 +276,14 @@ const de: Copy = {
   "spend.cat.taken_back": "Zurückgenommen",
   "spend.cat.restored": "Wiederhergestellt",
   "spend.cat.other": "Sonstiges",
+  "spend.stale": "Der Preis hat sich seit der Schätzung geändert. Prüfe den neuen Wert, bevor du weitermachst.",
+  "spend.unavailable": "Die Verbrauchskontrolle antwortet gerade nicht. Es wurde nichts ausgeführt; versuche es gleich noch einmal.",
+  "spend.uncertain": "Wir wissen nicht, ob die Reservierung angekommen ist. Es wurde nichts ausgeführt; ein neuer Versuch nutzt dieselbe Reservierung.",
+  "spend.outcome.completed": "abgeschlossen",
+  "spend.outcome.failed": "fehlgeschlagen",
+  "spend.outcome.cancelled": "abgebrochen",
+  "spend.outcome.expired": "abgelaufen",
+  "ai.spend.declined": "Nicht ausgeführt: es wurden keine Credits verbraucht.",
 };
 
 const fr: Copy = {
@@ -295,7 +327,7 @@ const fr: Copy = {
   "spend.confirmNo": "Non",
   "spend.running": "Essai…",
   "spend.run": "Essayer avec des crédits de test",
-  "spend.runNote": "Met les crédits de côté, utilise le coût typique et libère le reste. Aucune IA n'est appelée.",
+  "spend.runNote": "Met les crédits de côté, exécute l’opération avec une IA simulée sur le serveur et libère le reste. Aucune IA réelle n’est appelée.",
   "spend.done": "{used} crédits utilisés, {released} libérés.",
   "spend.failed": "Impossible de terminer. Aucun crédit supplémentaire n'a été utilisé.",
   "spend.limits": "Limites",
@@ -315,6 +347,14 @@ const fr: Copy = {
   "spend.cat.taken_back": "Repris",
   "spend.cat.restored": "Restitué",
   "spend.cat.other": "Autre",
+  "spend.stale": "Le prix a changé depuis l’estimation. Vérifiez le nouveau montant avant de continuer.",
+  "spend.unavailable": "Le contrôle de consommation ne répond pas pour l’instant. Rien n’a été exécuté ; réessayez dans un moment.",
+  "spend.uncertain": "Nous ne savons pas si la réservation a abouti. Rien n’a été exécuté ; en réessayant, la même réservation est utilisée.",
+  "spend.outcome.completed": "terminée",
+  "spend.outcome.failed": "échouée",
+  "spend.outcome.cancelled": "annulée",
+  "spend.outcome.expired": "expirée",
+  "ai.spend.declined": "Non exécutée : aucun crédit n’a été dépensé.",
 };
 
 const it: Copy = {
@@ -358,7 +398,7 @@ const it: Copy = {
   "spend.confirmNo": "No",
   "spend.running": "Prova in corso…",
   "spend.run": "Prova con crediti di test",
-  "spend.runNote": "Accantona i crediti, usa il costo tipico e libera il resto. Non chiama nessuna IA.",
+  "spend.runNote": "Accantona i crediti, esegue l’operazione con un’IA simulata sul server e libera il resto. Non chiama nessuna IA reale.",
   "spend.done": "Usati {used} crediti, liberati {released}.",
   "spend.failed": "Non è stato possibile completare. Nessun credito in più è stato usato.",
   "spend.limits": "Limiti",
@@ -378,6 +418,14 @@ const it: Copy = {
   "spend.cat.taken_back": "Ritirati",
   "spend.cat.restored": "Ripristinati",
   "spend.cat.other": "Altro",
+  "spend.stale": "Il prezzo è cambiato rispetto alla stima. Controlla il nuovo valore prima di continuare.",
+  "spend.unavailable": "Il controllo dei consumi non risponde in questo momento. Non è stato eseguito nulla; riprova tra poco.",
+  "spend.uncertain": "Non sappiamo se la prenotazione è arrivata. Non è stato eseguito nulla; riprovando si usa la stessa prenotazione.",
+  "spend.outcome.completed": "completata",
+  "spend.outcome.failed": "non riuscita",
+  "spend.outcome.cancelled": "annullata",
+  "spend.outcome.expired": "scaduta",
+  "ai.spend.declined": "Non eseguita: nessun credito è stato speso.",
 };
 
 const nl: Copy = {
@@ -421,7 +469,7 @@ const nl: Copy = {
   "spend.confirmNo": "Nee",
   "spend.running": "Bezig…",
   "spend.run": "Proberen met testcredits",
-  "spend.runNote": "Zet de credits opzij, gebruikt het gebruikelijke bedrag en geeft de rest vrij. Er wordt geen AI aangeroepen.",
+  "spend.runNote": "Zet de credits opzij, voert de bewerking uit met een gesimuleerde AI op de server en geeft de rest vrij. Er wordt geen echte AI aangeroepen.",
   "spend.done": "{used} credits gebruikt, {released} vrijgegeven.",
   "spend.failed": "Kon niet worden afgerond. Er zijn geen extra credits gebruikt.",
   "spend.limits": "Limieten",
@@ -441,6 +489,14 @@ const nl: Copy = {
   "spend.cat.taken_back": "Teruggenomen",
   "spend.cat.restored": "Teruggegeven",
   "spend.cat.other": "Overig",
+  "spend.stale": "De prijs is veranderd sinds de schatting. Controleer het nieuwe bedrag voordat je verdergaat.",
+  "spend.unavailable": "Het verbruiksbeheer reageert nu niet. Er is niets uitgevoerd; probeer het zo opnieuw.",
+  "spend.uncertain": "We weten niet of de reservering is aangekomen. Er is niets uitgevoerd; opnieuw proberen gebruikt dezelfde reservering.",
+  "spend.outcome.completed": "voltooid",
+  "spend.outcome.failed": "mislukt",
+  "spend.outcome.cancelled": "geannuleerd",
+  "spend.outcome.expired": "verlopen",
+  "ai.spend.declined": "Niet uitgevoerd: er zijn geen credits verbruikt.",
 };
 
 const tr: Copy = {
@@ -484,7 +540,7 @@ const tr: Copy = {
   "spend.confirmNo": "Hayır",
   "spend.running": "Deneniyor…",
   "spend.run": "Test kredileriyle dene",
-  "spend.runNote": "Kredileri ayırır, tipik miktarı kullanır ve kalanını serbest bırakır. Hiçbir yapay zekâ çağrılmaz.",
+  "spend.runNote": "Kredileri ayırır, işlemi sunucuda simüle edilmiş bir yapay zekâ ile çalıştırır ve kalanı serbest bırakır. Gerçek bir yapay zekâ çağrılmaz.",
   "spend.done": "{used} kredi kullanıldı, {released} serbest bırakıldı.",
   "spend.failed": "Tamamlanamadı. Fazladan kredi kullanılmadı.",
   "spend.limits": "Sınırlar",
@@ -504,6 +560,14 @@ const tr: Copy = {
   "spend.cat.taken_back": "Geri alındı",
   "spend.cat.restored": "İade edildi",
   "spend.cat.other": "Diğer",
+  "spend.stale": "Fiyat tahminden bu yana değişti. Devam etmeden önce yeni tutarı kontrol edin.",
+  "spend.unavailable": "Kullanım denetimi şu anda yanıt vermiyor. Hiçbir şey çalıştırılmadı; birazdan yeniden deneyin.",
+  "spend.uncertain": "Rezervasyonun ulaşıp ulaşmadığını bilmiyoruz. Hiçbir şey çalıştırılmadı; yeniden denemek aynı rezervasyonu kullanır.",
+  "spend.outcome.completed": "tamamlandı",
+  "spend.outcome.failed": "başarısız",
+  "spend.outcome.cancelled": "iptal edildi",
+  "spend.outcome.expired": "süresi doldu",
+  "ai.spend.declined": "Çalıştırılmadı: hiç kredi harcanmadı.",
 };
 
 const hu: Copy = {
@@ -547,7 +611,7 @@ const hu: Copy = {
   "spend.confirmNo": "Nem",
   "spend.running": "Próba…",
   "spend.run": "Kipróbálás tesztkreditekkel",
-  "spend.runNote": "Félreteszi a krediteket, felhasználja a szokásos mennyiséget, a többit felszabadítja. Nem hív meg mesterséges intelligenciát.",
+  "spend.runNote": "Félreteszi a krediteket, a műveletet egy szimulált MI-vel futtatja a szerveren, és felszabadítja a maradékot. Valódi MI-t nem hív meg.",
   "spend.done": "{used} kredit felhasználva, {released} felszabadítva.",
   "spend.failed": "Nem sikerült befejezni. Nem használt fel több kreditet.",
   "spend.limits": "Korlátok",
@@ -567,6 +631,14 @@ const hu: Copy = {
   "spend.cat.taken_back": "Visszavéve",
   "spend.cat.restored": "Visszaadva",
   "spend.cat.other": "Egyéb",
+  "spend.stale": "Az ár változott a becslés óta. Folytatás előtt nézd meg az új értéket.",
+  "spend.unavailable": "A felhasználás-ellenőrzés most nem válaszol. Semmi sem futott le; próbáld újra egy kicsit később.",
+  "spend.uncertain": "Nem tudjuk, hogy a foglalás megérkezett-e. Semmi sem futott le; az újrapróbálás ugyanazt a foglalást használja.",
+  "spend.outcome.completed": "befejezve",
+  "spend.outcome.failed": "sikertelen",
+  "spend.outcome.cancelled": "megszakítva",
+  "spend.outcome.expired": "lejárt",
+  "ai.spend.declined": "Nem futott le: nem fogyott kredit.",
 };
 
 const ru: Copy = {
@@ -610,7 +682,7 @@ const ru: Copy = {
   "spend.confirmNo": "Нет",
   "spend.running": "Проверка…",
   "spend.run": "Попробовать на тестовых кредитах",
-  "spend.runNote": "Резервирует кредиты, тратит типичную сумму и освобождает остаток. ИИ не вызывается.",
+  "spend.runNote": "Резервирует кредиты, выполняет операцию с имитацией ИИ на сервере и освобождает остаток. Настоящий ИИ не вызывается.",
   "spend.done": "Использовано {used} кредитов, освобождено {released}.",
   "spend.failed": "Не удалось завершить. Лишние кредиты не потрачены.",
   "spend.limits": "Лимиты",
@@ -630,6 +702,14 @@ const ru: Copy = {
   "spend.cat.taken_back": "Списано обратно",
   "spend.cat.restored": "Возвращено",
   "spend.cat.other": "Другое",
+  "spend.stale": "Цена изменилась после оценки. Проверьте новое значение, прежде чем продолжить.",
+  "spend.unavailable": "Контроль расходов сейчас не отвечает. Ничего не выполнено; попробуйте чуть позже.",
+  "spend.uncertain": "Неизвестно, дошёл ли резерв. Ничего не выполнено; при повторе используется тот же резерв.",
+  "spend.outcome.completed": "завершена",
+  "spend.outcome.failed": "не удалась",
+  "spend.outcome.cancelled": "отменена",
+  "spend.outcome.expired": "истекла",
+  "ai.spend.declined": "Не выполнено: кредиты не потрачены.",
 };
 
 const pl: Copy = {
@@ -673,7 +753,7 @@ const pl: Copy = {
   "spend.confirmNo": "Nie",
   "spend.running": "Próba…",
   "spend.run": "Wypróbuj na kredytach testowych",
-  "spend.runNote": "Odkłada kredyty, zużywa typową ilość i zwalnia resztę. Żadna AI nie jest wywoływana.",
+  "spend.runNote": "Odkłada kredyty, wykonuje operację z symulowaną AI na serwerze i zwalnia resztę. Żadna prawdziwa AI nie jest wywoływana.",
   "spend.done": "Zużyto {used} kredytów, zwolniono {released}.",
   "spend.failed": "Nie udało się dokończyć. Nie zużyto dodatkowych kredytów.",
   "spend.limits": "Limity",
@@ -693,6 +773,14 @@ const pl: Copy = {
   "spend.cat.taken_back": "Cofnięte",
   "spend.cat.restored": "Przywrócone",
   "spend.cat.other": "Inne",
+  "spend.stale": "Cena zmieniła się od wyceny. Sprawdź nową kwotę, zanim przejdziesz dalej.",
+  "spend.unavailable": "Kontrola zużycia teraz nie odpowiada. Nic nie zostało wykonane; spróbuj ponownie za chwilę.",
+  "spend.uncertain": "Nie wiemy, czy rezerwacja dotarła. Nic nie zostało wykonane; ponowna próba użyje tej samej rezerwacji.",
+  "spend.outcome.completed": "zakończona",
+  "spend.outcome.failed": "nieudana",
+  "spend.outcome.cancelled": "anulowana",
+  "spend.outcome.expired": "wygasła",
+  "ai.spend.declined": "Nie wykonano: nie wydano żadnych kredytów.",
 };
 
 const id: Copy = {
@@ -736,7 +824,7 @@ const id: Copy = {
   "spend.confirmNo": "Tidak",
   "spend.running": "Mencoba…",
   "spend.run": "Coba dengan kredit uji",
-  "spend.runNote": "Menyisihkan kredit, memakai jumlah umum, dan melepas sisanya. Tidak ada AI yang dipanggil.",
+  "spend.runNote": "Menyisihkan kredit, menjalankan operasi dengan AI simulasi di server, dan melepaskan sisanya. Tidak ada AI sungguhan yang dipanggil.",
   "spend.done": "{used} kredit terpakai, {released} dilepas.",
   "spend.failed": "Tidak dapat diselesaikan. Tidak ada kredit tambahan yang terpakai.",
   "spend.limits": "Batas",
@@ -756,6 +844,14 @@ const id: Copy = {
   "spend.cat.taken_back": "Ditarik",
   "spend.cat.restored": "Dipulihkan",
   "spend.cat.other": "Lainnya",
+  "spend.stale": "Harga berubah sejak perkiraan. Periksa angka barunya sebelum melanjutkan.",
+  "spend.unavailable": "Kontrol pemakaian sedang tidak merespons. Tidak ada yang dijalankan; coba lagi sebentar lagi.",
+  "spend.uncertain": "Kami tidak tahu apakah reservasi sampai. Tidak ada yang dijalankan; mencoba lagi memakai reservasi yang sama.",
+  "spend.outcome.completed": "selesai",
+  "spend.outcome.failed": "gagal",
+  "spend.outcome.cancelled": "dibatalkan",
+  "spend.outcome.expired": "kedaluwarsa",
+  "ai.spend.declined": "Tidak dijalankan: tidak ada kredit yang terpakai.",
 };
 
 const vi: Copy = {
@@ -799,7 +895,7 @@ const vi: Copy = {
   "spend.confirmNo": "Không",
   "spend.running": "Đang thử…",
   "spend.run": "Thử với tín dụng thử nghiệm",
-  "spend.runNote": "Giữ tín dụng, dùng mức thường gặp và giải phóng phần còn lại. Không gọi AI nào.",
+  "spend.runNote": "Giữ lại tín dụng, chạy thao tác với AI mô phỏng trên máy chủ và giải phóng phần còn lại. Không gọi AI thật nào.",
   "spend.done": "Đã dùng {used} tín dụng, giải phóng {released}.",
   "spend.failed": "Không thể hoàn tất. Không dùng thêm tín dụng nào.",
   "spend.limits": "Giới hạn",
@@ -819,6 +915,14 @@ const vi: Copy = {
   "spend.cat.taken_back": "Đã thu hồi",
   "spend.cat.restored": "Đã hoàn lại",
   "spend.cat.other": "Khác",
+  "spend.stale": "Giá đã thay đổi so với ước tính. Hãy xem giá mới trước khi tiếp tục.",
+  "spend.unavailable": "Bộ kiểm soát chi tiêu hiện không phản hồi. Chưa có gì được chạy; hãy thử lại sau giây lát.",
+  "spend.uncertain": "Chúng tôi không biết yêu cầu giữ chỗ đã đến chưa. Chưa có gì được chạy; thử lại sẽ dùng cùng một lần giữ chỗ.",
+  "spend.outcome.completed": "hoàn tất",
+  "spend.outcome.failed": "thất bại",
+  "spend.outcome.cancelled": "đã hủy",
+  "spend.outcome.expired": "hết hạn",
+  "ai.spend.declined": "Không chạy: không tín dụng nào bị dùng.",
 };
 
 const ja: Copy = {
@@ -862,7 +966,7 @@ const ja: Copy = {
   "spend.confirmNo": "いいえ",
   "spend.running": "試行中…",
   "spend.run": "テスト用クレジットで試す",
-  "spend.runNote": "クレジットを確保し、一般的な量を使い、残りを解放します。AI は呼び出しません。",
+  "spend.runNote": "クレジットを確保し、サーバー上の模擬 AI で操作を実行して、残りを解放します。実際の AI は呼び出しません。",
   "spend.done": "{used} クレジットを使用し、{released} を解放しました。",
   "spend.failed": "完了できませんでした。余分なクレジットは使われていません。",
   "spend.limits": "上限",
@@ -882,6 +986,14 @@ const ja: Copy = {
   "spend.cat.taken_back": "取り消し",
   "spend.cat.restored": "復元",
   "spend.cat.other": "その他",
+  "spend.stale": "見積もり後に価格が変わりました。続ける前に新しい金額を確認してください。",
+  "spend.unavailable": "使用量の管理が現在応答していません。何も実行されていません。少し待ってから再試行してください。",
+  "spend.uncertain": "予約が届いたかどうか分かりません。何も実行されていません。再試行すると同じ予約が使われます。",
+  "spend.outcome.completed": "完了",
+  "spend.outcome.failed": "失敗",
+  "spend.outcome.cancelled": "キャンセル",
+  "spend.outcome.expired": "期限切れ",
+  "ai.spend.declined": "実行されていません。クレジットは使われていません。",
 };
 
 const ko: Copy = {
@@ -925,7 +1037,7 @@ const ko: Copy = {
   "spend.confirmNo": "아니요",
   "spend.running": "시도 중…",
   "spend.run": "테스트 크레딧으로 시도",
-  "spend.runNote": "크레딧을 따로 두고, 일반적인 양을 사용한 뒤 나머지를 해제합니다. AI를 호출하지 않습니다.",
+  "spend.runNote": "크레딧을 확보하고, 서버의 모의 AI로 작업을 실행한 뒤 남은 크레딧을 해제합니다. 실제 AI는 호출하지 않습니다.",
   "spend.done": "{used} 크레딧을 사용하고 {released} 크레딧을 해제했습니다.",
   "spend.failed": "완료하지 못했습니다. 추가 크레딧은 사용되지 않았습니다.",
   "spend.limits": "한도",
@@ -945,6 +1057,14 @@ const ko: Copy = {
   "spend.cat.taken_back": "회수",
   "spend.cat.restored": "복원",
   "spend.cat.other": "기타",
+  "spend.stale": "견적 이후 가격이 바뀌었습니다. 계속하기 전에 새 금액을 확인하세요.",
+  "spend.unavailable": "사용량 관리가 지금 응답하지 않습니다. 아무것도 실행되지 않았습니다. 잠시 후 다시 시도하세요.",
+  "spend.uncertain": "예약이 전달되었는지 알 수 없습니다. 아무것도 실행되지 않았습니다. 다시 시도하면 같은 예약을 사용합니다.",
+  "spend.outcome.completed": "완료",
+  "spend.outcome.failed": "실패",
+  "spend.outcome.cancelled": "취소됨",
+  "spend.outcome.expired": "만료",
+  "ai.spend.declined": "실행하지 않았습니다. 크레딧은 사용되지 않았습니다.",
 };
 
 const zh: Copy = {
@@ -988,7 +1108,7 @@ const zh: Copy = {
   "spend.confirmNo": "否",
   "spend.running": "尝试中…",
   "spend.run": "用测试额度试一试",
-  "spend.runNote": "预留额度，使用常见用量并释放剩余部分。不会调用任何 AI。",
+  "spend.runNote": "预留额度，在服务器上用模拟 AI 运行该操作，并释放剩余部分。不会调用任何真实的 AI。",
   "spend.done": "已使用 {used} 额度，释放 {released}。",
   "spend.failed": "未能完成。没有多用任何额度。",
   "spend.limits": "上限",
@@ -1008,6 +1128,14 @@ const zh: Copy = {
   "spend.cat.taken_back": "收回",
   "spend.cat.restored": "恢复",
   "spend.cat.other": "其他",
+  "spend.stale": "价格自估算后已变化。继续之前请确认新的金额。",
+  "spend.unavailable": "用量控制目前没有响应。未执行任何操作；请稍后重试。",
+  "spend.uncertain": "无法确定预留是否已送达。未执行任何操作；重试时会使用同一预留。",
+  "spend.outcome.completed": "已完成",
+  "spend.outcome.failed": "失败",
+  "spend.outcome.cancelled": "已取消",
+  "spend.outcome.expired": "已过期",
+  "ai.spend.declined": "未执行：没有花费任何额度。",
 };
 
 export const spendTranslations: Record<string, Copy> = { es, en, pt, de, fr, it, nl, tr, hu, ru, pl, id, vi, ja, ko, zh };
