@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Stabileo · Story movement</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f4f5f1;
+      color: #102c39;
+      font: 16px/1.5 system-ui;
+    }
+    main {
+      max-width: 1060px;
+      margin: 32px auto;
+      padding: 0 18px;
+    }
+    h1 {
+      letter-spacing: -0.04em;
+      font-size: clamp(30px, 4vw, 46px);
+      margin: 6px 0;
+    }
+    p {
+      margin: 4px 0 16px;
+    }
+    small,
+    label {
+      font: 600 12px/1.5 monospace;
+      text-transform: uppercase;
+      color: #376964;
+      letter-spacing: 1px;
+    }
+    button,
+    select {
+      cursor: pointer;
+      background: white;
+      border: 1px solid #bccfcc;
+      border-radius: 8px;
+      padding: 10px;
+      color: inherit;
+      font: 15px system-ui;
+    }
+    button:hover,
+    select:hover {
+      border-color: #10847a;
+    }
+    select {
+      display: block;
+    }
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: end;
+      margin: 18px 0;
+    }
+    article {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      border-radius: 14px;
+      overflow: hidden;
+      background: white;
+      border: 1px solid #dae0df;
+    }
+    figure {
+      margin: 0;
+      background: #102c39;
+      padding: 20px;
+      color: #d9edef;
+    }
+    svg {
+      display: block;
+      width: 100%;
+    }
+    #frame {
+      max-height: 340px;
+    }
+    #map {
+      max-width: 166px;
+    }
+    figure label {
+      color: inherit;
+    }
+    input {
+      display: block;
+      width: 100%;
+      accent-color: #62f1c8;
+    }
+    footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    section {
+      padding: 24px;
+      align-self: center;
+    }
+    h2 {
+      font-size: 24px;
+      line-height: 1.25;
+      margin: 8px 0 14px;
+    }
+    #stories {
+      margin-bottom: 16px;
+    }
+    #stories button {
+      text-align: left;
+      width: 100%;
+      margin-top: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+    button[aria-pressed="true"] {
+      border: 1px solid #16756b;
+      background: #eef9f6;
+    }
+    b {
+      float: right;
+    }
+    i {
+      display: block;
+      border-radius: 2px;
+      height: 6px;
+      background: #98acb5;
+      margin-top: 6px;
+    }
+    i + i {
+      background: #10847a;
+      margin-top: 3px;
+    }
+    aside {
+      font-size: 14px;
+      color: #475b60;
+      margin-top: 14px;
+    }
+    @media (max-width: 760px) {
+      article {
+        grid-template-columns: 1fr;
+      }
+      #frame {
+        max-height: 238px;
+      }
+      #map {
+        max-width: 115px;
+      }
+      section {
+        padding: 16px;
+      }
+    }
+  </style>
+  <main>
+    <small>Stabileo · 3D frame review</small>
+    <h1>Which floor moves most?</h1>
+    <p>
+      Each floor moves sideways relative to the one below. Select a story to
+      locate its largest movement. The orange column marks where it happens.
+    </p>
+    <nav>
+      <label>Building<select id="case"></select></label>
+      <label>Search method<select id="method"></select></label>
+      <button id="next">Next building →</button
+      ><button id="shift">Find a change of story</button>
+    </nav>
+    <article>
+      <figure>
+        <figcaption id="caption"></figcaption>
+        <svg
+          viewBox="0 0 500 400"
+          id="frame"
+          role="img"
+          aria-label="Frame with peak column in orange and X braces in green"
+        ></svg>
+        <footer>
+          <div>
+            <button id="toggle" style="color: #102c39"></button>
+            <p></p>
+            <label
+              >Rotate frame<input
+                id="angle"
+                type="range"
+                min="0"
+                max="360"
+                value="33"
+            /></label>
+          </div>
+          <svg
+            viewBox="0 0 200 150"
+            id="map"
+            role="img"
+            aria-label="Plan with six possible bracing bays"
+          ></svg>
+        </footer>
+      </figure>
+      <section aria-live="polite">
+        <small>Peak movement per story</small>
+        <h2 id="peak"></h2>
+        <p>
+          Gray shows the original frame. Green shows the same frame with X
+          braces in three bays.
+        </p>
+        <div id="stories"></div>
+        <small>Six solver evaluations after the original</small>
+        <p id="comparison"></p>
+      </section>
+    </article>
+    <aside>
+      Saved Rust solver results for synthetic frames under one load. This view
+      shows the original geometry. All cases raised warnings about unbounded
+      second-order effects. These results cannot establish structural safety.
+    </aside>
+  </main>
+  <script id="study" type="application/json">
+    STUDY_DATA
+  </script>
+  <script>
+    /*VIEW_JS*/
+  </script>
+</html>

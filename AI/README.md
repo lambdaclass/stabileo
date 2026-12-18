@@ -6,6 +6,18 @@ The paired benchmark asks for **three of 15 equal-mass layouts**. On 120 larger 
 
 This is a synthetic research benchmark. Stabileo's [interactive AI assistant](../docs/AI_MODELING_WORKFLOW.md) runs separately. The experiments do not establish code compliance, optimize concrete or steel quantities under design constraints, or measure production speedups.
 
+## Review one building
+
+Run `python3 AI/pipeline.py review` from the repository root with the Rust toolchain and Python 3.12. This needs one Rust analysis and no training. For each story of synthetic frame 5000, the [review](bracing/story_review.py) finds the column with the largest horizontal movement of its top relative to its bottom. Story 2 peaks at 0.787 mm on column 56 in the reference run. That locates the movement. It cannot identify a modeling error or its cause.
+
+For an interactive comparison, run the `hybrid` benchmark below and open `AI/runs/hybrid/demo.html`. Click **Show original**, choose a story, and look for the orange column. Click **Show braces** to see whether the peak moved to another column. The bars use the same scale. The frame shows member locations without magnifying displacements.
+
+## Spend six solves on a design search
+
+The [new search](bracing/hybrid.py) checks one unbraced frame and six edits. Its default rule looks for the diagonal lines that would stretch or shorten most under the current load. It solves one addition, then a second, updating the motion after each. It spends the remaining four solves on complete designs. One continues the first two additions. Three can change any bay. Rust chooses the lowest measured drift among the four.
+
+On [400 new synthetic buildings](reference/README.md#six-solve-comparison), this rule reached within 1% of the best of 20 equal-mass layouts on **372** buildings. The best hybrid from validation reached **362**. The supervised graph network found the exact minimum most often. The default prioritizes the within-1% rate.
+
 ## Follow the planner
 
 In the [three-step experiment](reference/README.md#three-successive-edits), the planner adds braces in one more bay at each step. A bay is the space between adjacent columns. The Rust solver recomputes movement after each edit. The planner follows two paths, then picks the one with less final movement. On 120 held-out frames, the simple rule using the latest solver response had the highest observed rate of finishing within 1% of the minimum, at 90.8%.
@@ -34,11 +46,15 @@ For a partial run, append an argument to the last command.
 | `shortlist` | Use the trained paired JEPA model on a fresh frame, then solve three alternatives | `pairs/shortlist.json` |
 | `planner` | Generate all reachable layouts, train six policies and test three-step searches | `planner/` |
 | `plan` | Run the trained JEPA policy on a fresh synthetic building | `planner/live.json` |
+| `review` | Report story peaks from one solve, without training | `hybrid/review.json` |
+| `hybrid` | Reuse or generate planner training data and policies, train full-layout models, select and test search strategies, build the review | `hybrid/` |
+| `search` | Run the validation winner on frame 5000 after `hybrid` | `hybrid/live.json` |
+| `search --strategy hybrid` | Run the highest-scoring hybrid from validation on that same frame | `hybrid/live-hybrid.json` |
 | `benchmark` | Check equivalence and time independent versus batched Rust solves | Terminal output |
-| `verify` | Replay saved 3D runs and check their demos without Cargo or training | Single and pairs required, planner if present |
-| `demo` | Rebuild the paired demo and the planner demo if available | `pairs/demo.html` |
+| `verify` | Replay saved 3D runs and check their demos without Cargo or training | Available experiments |
+| `demo` | Rebuild all available demos | `demo.html` in each experiment folder |
 
-The default `all` runs the sweep and all three experiments, including both inference examples and demos. Rerunning a task replaces its local outputs. Git ignores `runs/` and the virtual environment. The small [reference results](reference/README.md) stay in the repository for comparison.
+The default `all` runs the sweep and all four experiments, including inference examples and demos. Rerunning a task replaces its local outputs. Git ignores `runs/` and the virtual environment. The small [reference results](reference/README.md) stay in the repository for comparison.
 
 ## Try a new design search
 

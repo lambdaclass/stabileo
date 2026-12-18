@@ -64,10 +64,22 @@ def main():
             "planner",
             "plan",
             "benchmark",
+            "hybrid",
+            "review",
+            "search",
         ],
         help="Run all, one benchmark, or replay saved runs.",
     )
-    task = parser.parse_args().experiment
+    parser.add_argument(
+        "--strategy", choices=["selected", "hybrid"], help="Choose a policy for search."
+    )
+    args = parser.parse_args()
+    task = args.experiment
+    hybrid = RUNS / "hybrid"
+    if args.strategy and task != "search":
+        parser.error("--strategy applies to search only.")
+    if task == "search" and not (hybrid / "selection.json").exists():
+        parser.error("Run hybrid first to select a strategy.")
     if not __debug__:
         parser.error("Run without Python optimization so benchmark checks are active.")
     planner = RUNS / "planner"
@@ -75,14 +87,21 @@ def main():
         parser.error("Run the planner benchmark first to train the policy.")
     if task == "shortlist" and not (RUNS / "pairs" / "jepa0.pt").exists():
         parser.error("Run the pairs benchmark first to train the ranker.")
-    if task in ("verify", "demo") and not (RUNS / "pairs" / "ranking.json").exists():
-        parser.error("Run the pairs benchmark first to generate local outputs.")
-    if task == "verify" and not (RUNS / "single" / "metrics.json").exists():
-        parser.error("Run the single benchmark first to generate local outputs.")
+    single, pairs = RUNS / "single", RUNS / "pairs"
+    has_pairs = (pairs / "ranking.json").exists()
+    has_single = (single / "metrics.json").exists()
+    has_planner = (planner / "paths.json").exists()
+    has_hybrid = (hybrid / "metrics.json").exists()
+    if task in ("verify", "demo") and not (
+        has_pairs or has_planner or has_hybrid or (task == "verify" and has_single)
+    ):
+        parser.error("Run a benchmark first to generate local outputs.")
     if task not in ("verify", "demo"):
         os.environ["SOLVER"] = str(solver())
-    single, pairs = RUNS / "single", RUNS / "pairs"
     RUNS.mkdir(exist_ok=True)
+    if task == "review":
+        hybrid.mkdir(exist_ok=True)
+        run(hybrid, "bracing/story_review.py")
     if task in ("all", "sweep"):
         tmp = RUNS / "variants.tmp"
         with tmp.open("w") as output:
@@ -92,27 +111,32 @@ def main():
         single.mkdir(exist_ok=True)
         run(single, "bracing/generate.py")
         run(single, "bracing/train.py")
-    if task in ("all", "single", "verify"):
+    if task in ("all", "single") or (task == "verify" and has_single):
         run(single, "bracing/verify.py")
     if task in ("all", "pairs"):
         pairs.mkdir(exist_ok=True)
         run(pairs, "bracing/pairs_generate.py")
         run(pairs, "bracing/pairs_train.py")
-    if task in ("all", "pairs", "verify"):
+    if task in ("all", "pairs") or (task == "verify" and has_pairs):
         check = ["--check"] if task == "verify" else []
         run(pairs, "bracing/pairs_eval.py", *check)
     if task in ("all", "pairs", "shortlist"):
         run(pairs, "bracing/shortlist.py")
-    if task in ("all", "pairs", "verify", "demo"):
+    if task in ("all", "pairs") or (task in ("verify", "demo") and has_pairs):
         run(pairs, "demo/pairs_demo.py")
         run(pairs, "demo/pairs_check.js")
         print((pairs / "demo.html").as_uri())
     if task == "benchmark":
         run(RUNS, "bracing/bench_batch.py")
-    if task in ("planner", "all"):
+    needs_planner = task == "hybrid" and not all(
+        (planner / file).exists()
+        for file in ("plans.jsonl", "jepa0.pt", "jepa1.pt", "jepa2.pt")
+    )
+    if task in ("planner", "all") or needs_planner:
         planner.mkdir(exist_ok=True)
         run(planner, "bracing/plan_data.py")
         run(planner, "bracing/plan_train.py")
+    if task in ("planner", "all"):
         run(planner, "bracing/plan_eval.py")
     if task in ("planner", "plan", "all"):
         run(planner, "bracing/planner.py")
@@ -125,6 +149,31 @@ def main():
         run(planner, "demo/pairs_demo.py", "--planner")
         run(planner, "demo/pairs_check.js")
         print((planner / "demo.html").as_uri())
+    if task in ("hybrid", "all"):
+        hybrid.mkdir(exist_ok=True)
+        run(hybrid, "bracing/hybrid_data.py")
+        run(hybrid, "bracing/layout_train.py")
+    if task in ("hybrid", "all") or (
+        task == "verify" and (hybrid / "metrics.json").exists()
+    ):
+        for phase in ("select", "test"):
+            run(
+                hybrid,
+                "bracing/hybrid_eval.py",
+                phase,
+                *(["--check"] if task == "verify" else []),
+            )
+    if task in ("hybrid", "all", "search"):
+        run(hybrid, "bracing/hybrid.py", args.strategy or "selected")
+        if task != "search":
+            run(hybrid, "bracing/test_hybrid.py")
+    if (
+        task in ("hybrid", "all", "demo", "verify")
+        and (hybrid / "metrics.json").exists()
+    ):
+        run(hybrid, "bracing/hybrid_demo.py")
+        run(hybrid, "demo/hybrid_check.js")
+        print((hybrid / "demo.html").as_uri())
     print(f"Results in {RUNS}")
 
 

@@ -1,0 +1,91 @@
+{
+  "n": 128,
+  "budget": 6,
+  "scores": {
+    "static_motion": {
+      "optimal": 0.796875,
+      "within_1pct": 0.890625,
+      "mean_excess": 0.012158487394956534,
+      "p95_excess": 0.06599806658859188
+    },
+    "rolling_motion": {
+      "optimal": 0.734375,
+      "within_1pct": 0.9609375,
+      "mean_excess": 0.0013867197599981389,
+      "p95_excess": 0.009183061437432678
+    },
+    "two_path:motion": {
+      "optimal": 0.65625,
+      "within_1pct": 0.8984375,
+      "mean_excess": 0.006628922335572253,
+      "p95_excess": 0.03572689261838814
+    },
+    "two_path:jepa": {
+      "optimal": 0.5859375,
+      "within_1pct": 0.875,
+      "mean_excess": 0.008617523700099664,
+      "p95_excess": 0.04405294667803375
+    },
+    "direct:gnn": {
+      "optimal": 0.796875,
+      "within_1pct": 0.921875,
+      "mean_excess": 0.00579120283451735,
+      "p95_excess": 0.026534696317189226
+    },
+    "direct:jepa": {
+      "optimal": 0.7578125,
+      "within_1pct": 0.9140625,
+      "mean_excess": 0.00631303968591514,
+      "p95_excess": 0.03467532109998938
+    },
+    "two_path:hybrid": {
+      "optimal": 0.640625,
+      "within_1pct": 0.90625,
+      "mean_excess": 0.006344351774064434,
+      "p95_excess": 0.03572689261838814
+    },
+    "screen:10": {
+      "optimal": 0.796875,
+      "within_1pct": 0.9375,
+      "mean_excess": 0.003428928174536475,
+      "p95_excess": 0.013765547934969409
+    },
+    "screen:14": {
+      "optimal": 0.7734375,
+      "within_1pct": 0.9375,
+      "mean_excess": 0.0043537867184074205,
+      "p95_excess": 0.018817379138871798
+    },
+    "screen:18": {
+      "optimal": 0.78125,
+      "within_1pct": 0.9296875,
+      "mean_excess": 0.004482073929003759,
+      "p95_excess": 0.018817379138871798
+    },
+    "anchor:10": {
+      "optimal": 0.7578125,
+      "within_1pct": 0.9375,
+      "mean_excess": 0.0031913224622102457,
+      "p95_excess": 0.013765547934969409
+    },
+    "anchor:14": {
+      "optimal": 0.734375,
+      "within_1pct": 0.9296875,
+      "mean_excess": 0.0054538792496990444,
+      "p95_excess": 0.026792115754614588
+    },
+    "anchor:18": {
+      "optimal": 0.7421875,
+      "within_1pct": 0.9296875,
+      "mean_excess": 0.0054227774960655065,
+      "p95_excess": 0.026792115754614588
+    }
+  },
+  "warnings": {
+    "LIN-SECOND-ORDER-UNBOUNDED": 5376,
+    "LIN-SECOND-ORDER-NEAR": 766,
+    "LIN-SECOND-ORDER": 176
+  },
+  "hybrid": "anchor:10",
+  "selected": "rolling_motion"
+}

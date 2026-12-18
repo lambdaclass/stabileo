@@ -1,0 +1,92 @@
+{
+  "n": 400,
+  "budget": 6,
+  "scores": {
+    "static_motion": {
+      "optimal": 0.73,
+      "within_1pct": 0.8225,
+      "mean_excess": 0.021469188530631778,
+      "p95_excess": 0.1475653861802052
+    },
+    "rolling_motion": {
+      "optimal": 0.7125,
+      "within_1pct": 0.93,
+      "mean_excess": 0.003640880221269316,
+      "p95_excess": 0.013476015478182488
+    },
+    "two_path:motion": {
+      "optimal": 0.62,
+      "within_1pct": 0.86,
+      "mean_excess": 0.006003854423007858,
+      "p95_excess": 0.030181239582080813
+    },
+    "two_path:jepa": {
+      "optimal": 0.495,
+      "within_1pct": 0.8125,
+      "mean_excess": 0.00737861943612056,
+      "p95_excess": 0.03756287494067383
+    },
+    "direct:gnn": {
+      "optimal": 0.785,
+      "within_1pct": 0.9075,
+      "mean_excess": 0.004117645537847899,
+      "p95_excess": 0.021984870141479262
+    },
+    "direct:jepa": {
+      "optimal": 0.755,
+      "within_1pct": 0.905,
+      "mean_excess": 0.004495208857265975,
+      "p95_excess": 0.023998001587817473
+    },
+    "anchor:10": {
+      "optimal": 0.73,
+      "within_1pct": 0.905,
+      "mean_excess": 0.003865677660068741,
+      "p95_excess": 0.02255339617110771
+    }
+  },
+  "warnings": {
+    "LIN-SECOND-ORDER-UNBOUNDED": 16800,
+    "LIN-SECOND-ORDER-NEAR": 1910,
+    "LIN-SECOND-ORDER": 658
+  },
+  "hybrid": "anchor:10",
+  "selected": "rolling_motion",
+  "hybrid_minus": {
+    "static_motion": [
+      0.0825,
+      0.0375,
+      0.1275
+    ],
+    "rolling_motion": [
+      -0.025,
+      -0.0525,
+      0.0025
+    ],
+    "two_path:motion": [
+      0.045,
+      0.02,
+      0.07
+    ],
+    "two_path:jepa": [
+      0.0925,
+      0.055,
+      0.13
+    ],
+    "direct:gnn": [
+      -0.0025,
+      -0.0275,
+      0.0225
+    ],
+    "direct:jepa": [
+      0.0,
+      -0.025,
+      0.025
+    ]
+  },
+  "selected_minus_motion": [
+    0.07,
+    0.0375,
+    0.1025
+  ]
+}

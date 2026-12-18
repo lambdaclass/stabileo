@@ -41,7 +41,9 @@ def bundle(planner):
         allow_nan=False,
     ).replace("<", r"\u003c")
     template = Path(__file__).with_name("pairs_template.html").read_text()
-    view = Path(__file__).with_name("view.js").read_text()
+    view = "\n".join(
+        Path(__file__).with_name(name).read_text() for name in ("frame.js", "view.js")
+    )
     html = template.replace("/*VIEW_JS*/", view).replace("STUDY_DATA", payload)
     Path("demo.html").write_text(html)
 

@@ -49,3 +49,25 @@ The [planner](../bracing/planner.py) adds one full-height stack of X braces at e
 Sampling six finished layouts uniformly without replacement has an expected within-1% rate of 66.8% on these cases. The observed JEPA difference versus the updated motion rule was −3.3 percentage points. Its paired 95% bootstrap interval spans −8.1 to +1.4 points. This experiment offers no clear evidence of a JEPA advantage. All 18,480 offline solves warned about second-order effects. The results address a single first-order movement objective.
 
 The [batch benchmark](../bracing/bench_batch.py) compares identical layouts, translations, drift ratios and warning codes from separate CLI processes and one Rust batch per building. Batch size changes the number of processes, while every layout still receives an independent solve.
+
+## Six-solve comparison
+
+Each method gets the same unbraced solution and six independent edited-frame analyses. The [search](../bracing/hybrid.py) only sees answers for requested layouts. The offline evaluation compares the lowest drift among the completed proposals with the minimum of all 20 three-bay layouts. Excess drift is relative to that minimum. The 95th percentile describes the size of the larger misses.
+
+The [full-layout model](../bracing/layout_train.py) uses the original 320 training buildings. It scores each triple from unbraced node features, projected extension, orientation and spacing. All neural methods in this comparison average scores across three initializations before choosing edits. The supervised loss uses relative drift. The JEPA variant also predicts a pooled embedding of the solved design from a moving-average teacher.
+
+We [selected](hybrid-selection.json) from six baselines and seven hybrids on 128 validation frames with IDs 2000–2127. We maximized the within-1% rate, breaking ties by lower mean excess and then more exact wins. We recorded the default and the best hybrid before [testing](hybrid.json) on 400 other frames with IDs 3000–3399. Both cohorts use larger grids from the same synthetic generator.
+
+| Search | Exact minimum | Within 1% | Mean excess | 95th percentile excess |
+|---|---:|---:|---:|---:|
+| Initial motion, six complete designs | 73.00% | 82.25% | 2.147% | 14.757% |
+| Motion with feedback, four complete designs | 71.25% | 93.00% | 0.364% | 1.348% |
+| Two paths with motion | 62.00% | 86.00% | 0.600% | 3.018% |
+| Two paths with JEPA | 49.50% | 81.25% | 0.738% | 3.756% |
+| Graph network, six complete designs | 78.50% | 90.75% | 0.412% | 2.198% |
+| Graph network with JEPA, six complete designs | 75.50% | 90.50% | 0.450% | 2.400% |
+| Physics + JEPA, four complete designs | 73.00% | 90.50% | 0.387% | 2.255% |
+
+The selected hybrid (`anchor:10`) keeps one layout obtained from successive motion updates. For the other three, it uses the JEPA ranker on the ten strongest layouts by initial motion, skipping duplicates. The default (`rolling_motion`) picks the other three by initial motion alone. Compared with the default, the hybrid's within-1% rate was 2.5 percentage points lower. A paired 95% bootstrap interval from 5,000 resamples of buildings spans −5.25 to +0.25 points. The default improved on two-path motion by 7.0 points, with an interval of +3.75 to +10.25 points.
+
+The offline sweeps required 22,176 first-order analyses across 42 states per building. All raised warnings about unbounded second-order effects. The live search needs seven analyses including the original. The [integration test](../bracing/test_hybrid.py) checks live batch sizes and results for every strategy against the full sweep on one building, and checks story peaks on ten buildings.
