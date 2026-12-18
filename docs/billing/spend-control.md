@@ -54,7 +54,7 @@ The AI service names any request that offers the model tools `edit_model`, which
 
 | State | When | What happens |
 |---|---|---|
-| `off` | built without billing, the AI not from the Stabileo service, or a valid configuration with `enabled: false` or `mode: live` | The work runs as it always did |
+| `off` | built without billing, the AI not from the Stabileo service, a backend with no billing at all (404 on `/billing/config`), or a valid configuration with `enabled: false` or `mode: live` | The work runs as it always did |
 | `unknown` | the configuration cannot be read (network, timeout, 5xx, 401, a cut body) or is not valid (an unknown mode, `sandbox` not matching the mode) | Nothing runs and nothing is charged; the next try reads the configuration again |
 | `on` | a valid `test` configuration with `enabled: true` | Nothing runs without a hold |
 
