@@ -9,6 +9,9 @@ defmodule StabileoRepo.Repo.Migrations.DropAiBalancesAccountIndex do
   end
 
   def down do
+    execute("DELETE FROM ai_credit_allocations WHERE lot_id IN (SELECT id FROM ai_credit_lots WHERE mode = 'test')")
+    execute("DELETE FROM ai_credit_lots WHERE mode = 'test'")
+    execute("DELETE FROM ai_ledger_entries WHERE mode = 'test'")
     execute("DELETE FROM ai_balances WHERE mode = 'test'")
     create_if_not_exists unique_index(:ai_balances, [:account_id], concurrently: true)
   end

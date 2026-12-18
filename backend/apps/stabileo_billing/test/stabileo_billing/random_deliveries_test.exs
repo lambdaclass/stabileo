@@ -124,16 +124,17 @@ defmodule StabileoBilling.RandomDeliveriesTest do
   defp expected(packs) do
     per_pack = @pack_credits * StabileoBilling.credit_micros()
 
-    taken =
-      for {_id, refunds} <- packs do
-        paid = Enum.sum(Enum.map(refunds, &elem(&1, 1)))
-
-        if paid >= 1_000,
-          do: per_pack,
-          else: Enum.sum(Enum.map(refunds, fn {_, a} -> div(per_pack * a, 1_000) end))
-      end
+    taken = for {_id, refunds} <- packs, do: taken_back(per_pack, refunds)
 
     @plan_credits * StabileoBilling.credit_micros() + length(packs) * per_pack - Enum.sum(taken)
+  end
+
+  defp taken_back(per_pack, refunds) do
+    amounts = Enum.map(refunds, &elem(&1, 1))
+
+    if Enum.sum(amounts) >= 1_000,
+      do: per_pack,
+      else: Enum.sum(Enum.map(amounts, &div(per_pack * &1, 1_000)))
   end
 
   defp deliver(events) do

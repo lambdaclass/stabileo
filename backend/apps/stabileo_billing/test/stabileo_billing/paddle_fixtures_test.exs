@@ -72,7 +72,7 @@ defmodule StabileoBilling.PaddleFixturesTest do
             ~w(subscription-created subscription-activated subscription-updated subscription-resumed) do
         {:ok, s} = Payload.subscription(data(name))
         assert s.period_start && s.period_end, name
-        assert length(s.price_ids) >= 1
+        assert s.price_ids != []
       end
     end
 
