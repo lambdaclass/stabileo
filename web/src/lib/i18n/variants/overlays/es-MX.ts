@@ -277,6 +277,7 @@ const overlay: Record<string, string> = {
   "rcSheets.footSol.mat": "En la losa de cimentación",
   "rcSheets.foundation.mat": "Losa de cimentación bajo todo el edificio",
   "rcSheets.foundation.pilesHint": "Stabileo prueba cada diámetro en cada cabezal y se queda con el que verifica con menos concreto. El largo es el mismo para todos.",
+  "rcSheets.joint.casting": "Confirmo que la viga y la losa se ejecutaron de forma monolítica con concreto de peso normal y barras ADN 420.",
   "rcSheets.leftOut.composite": "{name} ({level}): mixta, con chapa o perfil de acero. Se diseña con las reglas de las secciones mixtas, no como concreto reforzado.",
   "rcSheets.leftOut.masonry": "{name} ({level}): mampostería portante. No se diseña como concreto reforzado: la mampostería tiene su propio reglamento y su propia planilla.",
   "rcSheets.leftOut.notPhysical.bars.one": "1 barra de concreto no pertenece a ningún elemento físico, y las planillas se arman por elemento físico.",

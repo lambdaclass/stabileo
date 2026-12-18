@@ -533,6 +533,7 @@ const overlay: Record<string, string> = {
   "rcSheets.exports.outdated.one": "1 ficheiro exportado destas planilhas saiu de um estado anterior do modelo e já não coincide com ele: exporte-o de novo e substitua as cópias emitidas.",
   "rcSheets.exports.outdated.other": "{n} ficheiros exportados destas planilhas saíram de um estado anterior do modelo e já não coincidem com ele: exporte-os de novo e substitua as cópias emitidas.",
   "rcSheets.foundation.pilesHint": "O Stabileo testa cada diâmetro em cada bloco e fica com o que verifica com menos betão. O comprimento é o mesmo para todas.",
+  "rcSheets.joint.casting": "Confirmo concretagem monolítica com betão de peso normal e barras ADN 420.",
   "rcSheets.leftOut.composite": "{name} ({level}): mista, com cofragem ou perfil de aço. É dimensionada pelas regras das seções mistas, não como betão armado.",
   "rcSheets.leftOut.masonry": "{name} ({level}): alvenaria estrutural. Não é dimensionada como betão armado: a alvenaria tem sua própria norma e sua própria planilha.",
   "rcSheets.leftOut.notPhysical.bars.one": "1 barra de betão não pertence a nenhum elemento físico, e as planilhas são montadas por elemento físico.",
