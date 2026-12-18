@@ -515,8 +515,8 @@ export function profileToSectionFull(p: SteelProfile): {
     };
   }
   const shape = familyToShape(p.family);
-  // A tube's walls are its web and its flanges: the checks read their slenderness from tw and tf.
-  const wall = (shape === 'RHS' || shape === 'CHS') && p.t ? p.t * 1e-3 : undefined;
+  // A solid round bar's wall reaches its centre (t = d/2): the checks read it as its web and flanges.
+  const wall = p.family === 'RD' && p.t ? p.t * 1e-3 : undefined;
   return {
     ...profileToSection(p),
     shape,
