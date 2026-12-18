@@ -124,7 +124,7 @@
     background: var(--st-surface);
     border: 1px solid var(--st-hair-strong);
     border-radius: var(--st-radius);
-    box-shadow: 0 8px 32px rgb(0 0 0 / 0.35);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
     color: var(--st-text);
     outline: none;
     position: relative;
@@ -143,8 +143,8 @@
     align-items: center;
     gap: 4px;
     padding: 2px 8px;
-    border: 1px solid color-mix(in srgb, var(--st-warn, #e5c07b) 55%, transparent);
-    background: var(--st-warn-bg, color-mix(in srgb, #e5c07b 12%, transparent));
+    border: 1px solid color-mix(in srgb, var(--st-warn) 55%, transparent);
+    background: var(--st-warn-bg);
     color: var(--st-text);
     border-radius: 999px;
     font-size: 0.68rem;
@@ -178,7 +178,7 @@
   .bl-tab:focus-visible { outline: 2px solid var(--st-interactive, var(--st-accent)); outline-offset: -2px; }
   .bl-body { padding: 16px 18px 18px; overflow-y: auto; }
   .bl-muted { margin: 0; font-size: 0.76rem; color: var(--st-text-3); }
-  .bl-err { margin: 0 0 8px; font-size: 0.74rem; color: var(--st-danger, #e06c75); }
+  .bl-err { margin: 0 0 8px; font-size: 0.74rem; color: var(--st-danger); }
   .bl-btn {
     padding: 5px 10px;
     background: var(--st-surface-2);
