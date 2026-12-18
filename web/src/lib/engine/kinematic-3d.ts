@@ -4,7 +4,8 @@
 
 import type { SolverInput3D, SolverSupport3D } from './types-3d';
 import { analyzeKinematics3D as wasmAnalyzeKinematics3D, isWasmReady } from './wasm-solver';
-import { t } from '../i18n';
+import { t, tp } from '../i18n';
+import { floatingParts, freeDofs3D } from './floating-parts';
 import { localizeKinematicDiagnosis, classifyKinematic } from './kinematic-2d';
 import { memberAxes3D } from './orphan-rotations-3d';
 import { addConstraintConnectivity } from './constraint-connectivity';
@@ -33,6 +34,8 @@ export interface KinematicResult3D {
    * both mean `mechanismModes: 0` is not a finding. As in 2D.
    */
   rankAnalysis?: 'available' | 'unavailable' | 'invalid' | 'indeterminate';
+  /** Groups of nodes joined to one another but to no support, each free to move as a rigid body. */
+  floatingParts?: number[][];
 }
 
 // ─── Static Degree ───────────────────────────────────────────────
@@ -268,6 +271,13 @@ export function computeStaticDegree3D(
 // ─── Main Analysis ───────────────────────────────────────────────
 
 /**
+ * The engine's rank check factors the free stiffness as a dense matrix on the main thread: 4,600
+ * free degrees of freedom took a minute, during which the page did not respond. Past this it is
+ * not run, and the solve's own message stands.
+ */
+export const MAX_DENSE_RANK_DOFS = 1500;
+
+/**
  * Full 3D kinematic analysis: combines degree formula + rank analysis.
  * Uses WASM engine exclusively.
  */
@@ -282,6 +292,33 @@ export function analyzeKinematics3D(input: SolverInput3D): KinematicResult3D {
       mechanismNodes: [],
       unconstrainedDofs: [],
       diagnosis: t('kin.diagUnavailable3d'),
+      isSolvable: false,
+      rankAnalysis: 'unavailable',
+    };
+  }
+  const parts = floatingParts(input);
+  if (parts.length > 0) {
+    const nodes = parts.flat();
+    return {
+      degree,
+      classification: 'hypostatic',
+      mechanismModes: 6 * parts.length,
+      mechanismNodes: nodes,
+      unconstrainedDofs: [],
+      floatingParts: parts,
+      diagnosis: tp('kin.diagFloating3d', { parts: parts.length, nodes: nodes.length }),
+      isSolvable: false,
+      rankAnalysis: 'available',
+    };
+  }
+  if (freeDofs3D(input) > MAX_DENSE_RANK_DOFS) {
+    return {
+      degree,
+      classification: classifyKinematic(degree, 0),
+      mechanismModes: 0,
+      mechanismNodes: [],
+      unconstrainedDofs: [],
+      diagnosis: t('kin.diagTooLarge3d'),
       isSolvable: false,
       rankAnalysis: 'unavailable',
     };
