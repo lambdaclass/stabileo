@@ -17278,6 +17278,7 @@ const tr: Translations = {
   "rcSheets.bbs.foldGroup": "Bu grubun çubukları",
   "solveProgress.diagnostics": "Tanılamayı gör",
   "solveProgress.done": "Tamam",
+  "solveProgress.whyEach": "Model doğrusal olmayan davranış gösteriyor (yalnızca çekme veya basınç alan çubuklar, kablolar, kalkan mesnetler ya da doğrusal olmayan yaylar): her kombinasyon durumları toplanarak değil, bütün olarak hesaplanır; bu yüzden zaman alır.",
   "rcSheets.opt.bentBars": "Kirişlerde tam donatı: açıklık donatısının bir kısmı mesnetlerde pilye olarak kaldırılır ve negatif momenti karşılar (45°, kesmeye katılmaz)",
   "rcSheets.v.seisColHx": "Tutulan çubuklar arası hx",
   "rcSheets.s.seisColAsh": "Sargı donatısı",

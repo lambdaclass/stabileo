@@ -17017,6 +17017,7 @@ const zh: Translations = {
   "rcSheets.bbs.foldGroup": "该组钢筋",
   "solveProgress.diagnostics": "查看诊断",
   "solveProgress.done": "完成",
+  "solveProgress.whyEach": "模型具有非线性行为（只受拉或只受压的杆件、索、可脱开的支座或非线性弹簧）：每个组合需整体计算，不能由各工况叠加，因此耗时较长。",
   "rcSheets.opt.bentBars": "梁中精确配筋：部分跨中钢筋在支座上方弯起以承担负弯矩（45°，不计入抗剪）",
   "rcSheets.v.seisColHx": "被约束钢筋间距 hx",
   "rcSheets.s.seisColAsh": "约束钢筋",

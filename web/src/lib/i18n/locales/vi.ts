@@ -18199,6 +18199,7 @@ const vi: Translations = {
   'rcSheets.bbs.foldGroup': "Thanh thép của nhóm này",
   'solveProgress.diagnostics': "Xem chẩn đoán",
   'solveProgress.done': "Xong",
+  'solveProgress.whyEach': "Mô hình làm việc phi tuyến (thanh chỉ chịu kéo hoặc chỉ chịu nén, cáp, gối có thể nhấc lên hoặc lò xo phi tuyến): mỗi tổ hợp được tính trọn vẹn chứ không cộng từ các trường hợp tải, nên mất thời gian.",
   'rcSheets.opt.bentBars': "Cốt thép chính xác trong dầm: một số thanh nhịp được uốn lên qua gối để chịu mô men âm (ở 45°, không tính cho cắt)",
   'rcSheets.v.seisColHx': "Khoảng cách giữa các thanh được giữ hx",
   'rcSheets.s.seisColAsh': "Cốt thép bó",

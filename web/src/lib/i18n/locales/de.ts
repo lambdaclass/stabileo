@@ -17277,6 +17277,7 @@ const de: Translations = {
   "rcSheets.bbs.foldGroup": "Stäbe dieser Gruppe",
   "solveProgress.diagnostics": "Diagnose ansehen",
   "solveProgress.done": "Fertig",
+  "solveProgress.whyEach": "Das Modell verhält sich nichtlinear (reine Zug- oder Druckstäbe, Seile, abhebende Auflager oder nichtlineare Federn): jede Kombination wird vollständig berechnet statt aus ihren Lastfällen summiert, deshalb dauert es.",
   "rcSheets.opt.bentBars": "Exakte Bewehrung in Balken: ein Teil der Feldstäbe wird über den Auflagern aufgebogen und deckt das Stützmoment (unter 45°, ohne Anrechnung auf die Querkraft)",
   "rcSheets.v.seisColHx": "Abstand gehaltener Stäbe hx",
   "rcSheets.s.seisColAsh": "Umschnürungsbewehrung",

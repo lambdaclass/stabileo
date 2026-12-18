@@ -17277,6 +17277,7 @@ const fr: Translations = {
   "rcSheets.bbs.foldGroup": "Barres de ce groupe",
   "solveProgress.diagnostics": "Voir les diagnostics",
   "solveProgress.done": "Terminé",
+  "solveProgress.whyEach": "Le modèle a un comportement non linéaire (barres en traction ou compression seule, câbles, appuis qui se soulèvent ou ressorts non linéaires) : chaque combinaison est calculée entière, sans additionner ses cas, d’où la durée.",
   "rcSheets.opt.bentBars": "Ferraillage exact des poutres : une partie des barres de travée est relevée sur les appuis et reprend le moment négatif (à 45°, non comptée à l'effort tranchant)",
   "rcSheets.v.seisColHx": "Espacement des barres tenues hx",
   "rcSheets.s.seisColAsh": "Armature de confinement",

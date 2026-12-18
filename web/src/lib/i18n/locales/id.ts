@@ -18199,6 +18199,7 @@ const id: Translations = {
   'rcSheets.bbs.foldGroup': "Batang tulangan kelompok ini",
   'solveProgress.diagnostics': "Lihat diagnostik",
   'solveProgress.done': "Selesai",
+  'solveProgress.whyEach': "Model berperilaku nonlinier (batang hanya tarik atau hanya tekan, kabel, tumpuan yang dapat terangkat atau pegas nonlinier): setiap kombinasi dihitung utuh, bukan dijumlahkan dari kasusnya, karena itu butuh waktu.",
   'rcSheets.opt.bentBars': "Penulangan tepat pada balok: sebagian batang bentang dibengkokkan ke atas di atas tumpuan untuk memikul momen negatif (pada 45°, tidak dihitung untuk geser)",
   'rcSheets.v.seisColHx': "Jarak antar batang tertahan hx",
   'rcSheets.s.seisColAsh': "Tulangan pengekang",

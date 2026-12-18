@@ -18199,6 +18199,7 @@ const pl: Translations = {
   'rcSheets.bbs.foldGroup': "Pręty tej grupy",
   'solveProgress.diagnostics': "Zobacz diagnostykę",
   'solveProgress.done': "Gotowe",
+  'solveProgress.whyEach': "Model zachowuje się nieliniowo (pręty tylko rozciągane lub tylko ściskane, cięgna, odrywające się podpory lub sprężyny nieliniowe): każdą kombinację liczy się w całości, a nie jako sumę przypadków, dlatego trwa to dłużej.",
   'rcSheets.opt.bentBars': "Zbrojenie dokładne w belkach: część prętów przęsłowych odgina się w górę nad podporami, aby przenieść moment ujemny (pod kątem 45°, nie liczone na ścinanie)",
   'rcSheets.v.seisColHx': "Rozstaw między przytrzymanymi prętami hx",
   'rcSheets.s.seisColAsh': "Zbrojenie skrępowania",

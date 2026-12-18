@@ -16986,6 +16986,7 @@ const hu: Translations = {
   "rcSheets.bbs.foldGroup": "A csoport vasai",
   "solveProgress.diagnostics": "Diagnosztika megtekintése",
   "solveProgress.done": "Kész",
+  "solveProgress.whyEach": "A modell nemlineárisan viselkedik (csak húzott vagy csak nyomott rudak, kötelek, felemelkedő támaszok vagy nemlineáris rugók): minden kombinációt egészében kell számolni, nem az esetek összegeként, ezért tart tovább.",
   "rcSheets.opt.bentBars": "Pontos vasalás gerendákban: a mezővasak egy része a támaszok fölött felhajlik, és felveszi a negatív nyomatékot (45°-ban, a nyírásba nem számít bele)",
   "rcSheets.s.punchIntegrity": "Integritási vasalás: az oszlopmagon átvezetett folytonos alsó vasak",
   "rcSheets.v.punchingIntegrity": "Az oszlopon átvezetett alsó integritási vasak",

@@ -16742,6 +16742,7 @@ const it: Translations = {
   "rcSheets.bbs.foldGroup": "Barre di questo gruppo",
   "solveProgress.diagnostics": "Vedi diagnostica",
   "solveProgress.done": "Fatto",
+  "solveProgress.whyEach": "Il modello ha un comportamento non lineare (aste solo a trazione o a compressione, cavi, appoggi che si sollevano o molle non lineari): ogni combinazione si calcola intera, senza sommare i casi, per questo richiede tempo.",
   "rcSheets.opt.bentBars": "Armatura esatta nelle travi: alcune barre di campata si piegano verso l’alto sugli appoggi per assorbire il momento negativo (a 45°, non conteggiate per il taglio)",
   "rcSheets.v.seisColHx": "Interasse tra le barre trattenute hx",
   "rcSheets.s.seisColAsh": "Armatura di confinamento",
