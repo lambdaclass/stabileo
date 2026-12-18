@@ -21,7 +21,7 @@ import { runBuckling, runModal } from './tools-analysis';
 import { readInRoot, writeInRoot } from './files';
 import { modelFingerprint } from './fingerprint';
 import { eigenDivisionsOf } from '../engine/analysis-settings';
-import { MODEL_ARG, SERVER_VERSION, type McpTool } from './tool';
+import { MODEL_ARG, SERVER_VERSION, sig, type McpTool } from './tool';
 
 type Claim = {
   quantity: 'reaction' | 'reactions_sum' | 'displacement' | 'member_force' | 'frequency' | 'buckling_factor';
@@ -157,7 +157,7 @@ const evOut = (e: Evidence) => (e.status === 'certified' ? { status: e.status, c
 const verify: McpTool = {
   name: 'verify_result',
   title: 'Check reported numbers',
-  description: 'Check numbers reported by anyone (another program, another AI, a hand calculation) against a model. Each claim names its load case or combination (asked for when the model has several). The tolerance belongs to the number checked: tolerance_pct of Stabileo\'s value (default 2 %), tolerance_abs in the quantity\'s unit (default 0), and the engine\'s proven bound on that number when it has one; nothing else in the model widens it. A Stabileo value that is zero to within its precision needs tolerance_abs to accept a small claim. Each check answers a verdict: agrees, opposite_sign (magnitudes match, signs do not: a convention to check, not an agreement), disagrees, or not_comparable (the result is not an equilibrium of the model). It also gives Stabileo\'s value at full precision, the difference, the allowances, the sign convention and the evidence for that very number (its kind of certificate and bound, or why there is none). Quantities: reaction (node, component fx…mz), reactions_sum (component), displacement (node, component ux…rz or total; mm and mrad), member_force (member, component N, Vy, Vz, T, My, Mz, at absmax, max, min, start or end), frequency (Hz: mode n, or first global mode in a direction), buckling_factor (case or combination, mode).',
+  description: 'Check numbers reported by anyone (another program, another AI, a hand calculation) against a model. Each claim names its load case or combination (asked for when the model has several). The tolerance belongs to the number checked: tolerance_pct of Stabileo\'s value (default 2 %), tolerance_abs in the quantity\'s unit (default 0), and the engine\'s proven bound on that number when it has one; nothing else in the model widens it. A Stabileo value that is zero to within its precision needs tolerance_abs to accept a small claim. Each check answers a verdict: agrees (always |claimed − Stabileo| ≤ allowed.total), opposite_sign (magnitudes match, signs do not: a convention to check, not an agreement), disagrees, or not_comparable (the result is not an equilibrium of the model, or both numbers are below what an uncertified result resolves and the tolerance given cannot decide; tolerance_abs_needed says what would). It also gives Stabileo\'s value at full precision, the difference, the allowances, the sign convention and the evidence for that very number (its kind of certificate and bound, or why there is none). Quantities: reaction (node, component fx…mz), reactions_sum (component), displacement (node, component ux…rz or total; mm and mrad), member_force (member, component N, Vy, Vz, T, My, Mz, at absmax, max, min, start or end), frequency (Hz: mode n, or first global mode in a direction), buckling_factor (case or combination, mode).',
   inputSchema: {
     type: 'object',
     properties: {
@@ -198,8 +198,11 @@ const verify: McpTool = {
         const j = judge({ claimed: c.value, value: s.value, tolerancePct: tol, toleranceAbs: abs, bound: s.evidence.status === 'certified' ? s.evidence.bound ?? null : null, scale: s.scale, invalid: s.invalid });
         checks.push({
           claim: c, quantity: s.where, ...(s.scope ? { result_of: scopeName(s.scope) } : {}), stabileo: s.value, unit: s.unit,
-          verdict: j.verdict, agrees: j.verdict === 'agrees', difference: j.difference, relative_difference: j.relative_difference, allowed: j.allowed,
-          ...(j.sign_differs ? { sign_differs: true } : {}), ...(j.near_zero ? { stabileo_is_zero_to_precision: true } : {}), ...(j.note ? { note: j.note } : {}),
+          stabileo_shown: sig(s.value),
+          verdict: j.verdict, agrees: j.verdict === 'agrees', difference: j.difference, relative_difference: j.relative_difference, allowed: j.allowed, resolution: j.resolution,
+          ...(j.sign_differs ? { sign_differs: true } : {}), ...(j.near_zero ? { stabileo_is_zero_to_precision: true } : {}), ...(j.reason ? { reason: j.reason } : {}),
+          ...(j.tolerance_abs_needed !== undefined ? { tolerance_abs_needed: j.tolerance_abs_needed } : {}), ...(j.note ? { note: j.note } : {}),
+          ...(j.verdict !== 'agrees' && c.value === sig(s.value) && c.value !== s.value ? { rounding: 'The claim equals Stabileo\'s value as other answers show it, rounded to 6 significant figures; the comparison is made at full precision. A tolerance_pct of 0.0005 covers that rounding.' } : {}),
           sign_convention: CONVENTION[c.quantity], evidence: evOut(s.evidence),
         });
       } catch (e) {
@@ -244,7 +247,7 @@ interface Bundle {
   engine: ReturnType<typeof buildIdentity>;
   units: Record<string, string>;
   model: { name: string; revision: number; snapshot: ModelSnapshot; sha256: string };
-  analysis: { kind: string; self_weight: boolean; axis_convention: string; eigen_divisions: number; load_cases: unknown[]; combinations: unknown[] };
+  analysis: { kind: string; self_weight: boolean; self_weight_case?: number | null; axis_convention: string; eigen_divisions: number; load_cases: unknown[]; combinations: unknown[] };
   /** What each SHA-256 of the bundle covers. */
   digests: Record<string, string>;
   results: { sha256: string; summary: ReturnType<typeof resultsSummary> };
@@ -279,7 +282,7 @@ const exportBundle: McpTool = {
     const body: Omit<Bundle, 'bundle_sha256'> = {
       format: BUNDLE_FORMAT, created: new Date().toISOString(), stabileo_mcp: SERVER_VERSION, engine: buildIdentity(), units: UNITS,
       model: { name: m.name, revision: m.revision, snapshot, sha256: modelFingerprint(snapshot) },
-      analysis: { kind: 'linear static, every case and combination (the app\'s Solve, Basic 3D)', self_weight: m.selfWeight, axis_convention: uiStore.axisConvention3D, eigen_divisions: eigenDivisionsOf(modelStore.model.analysis), load_cases: modelStore.model.loadCases.map((c) => ({ id: c.id, name: c.name, type: c.type })), combinations: modelStore.combinations.map((c) => ({ id: c.id, name: c.name, factors: c.factors })) },
+      analysis: { kind: 'linear static, every case and combination (the app\'s Solve, Basic 3D)', self_weight: m.selfWeight, self_weight_case: m.selfWeightCase, axis_convention: uiStore.axisConvention3D, eigen_divisions: eigenDivisionsOf(modelStore.model.analysis), load_cases: modelStore.model.loadCases.map((c) => ({ id: c.id, name: c.name, type: c.type })), combinations: modelStore.combinations.map((c) => ({ id: c.id, name: c.name, factors: c.factors })) },
       results: { sha256: digest(canonicalResults()), summary: resultsSummary() },
       digests: DIGESTS,
     };
@@ -320,6 +323,7 @@ const replayBundle: McpTool = {
       uiStore.axisConvention3D = b.analysis.axis_convention as typeof axes;
       m = ws.create(`${b.model.name} (replay)`, { tool: 'replay_bundle', args: { file: shown } }, () => modelStore.restore(JSON.parse(JSON.stringify(b.model.snapshot))));
       m.selfWeight = b.analysis.self_weight;
+      m.selfWeightCase = typeof b.analysis.self_weight_case === 'number' ? b.analysis.self_weight_case : null;
       await ws.solved(m);
       now = digest(canonicalResults());
       summary = resultsSummary();

@@ -24,13 +24,13 @@ import { modelView, modesView, VIEW_FORMAT, type ModelView } from './view';
 import { ToolRefusal, type StoredModel, type Workspace } from './workspace';
 import { caseIdOf, loadedCases, scopeLabel, scopeName, scopeOf, type Scope } from './scope';
 import { GENERATOR_KINDS, placeGenerated, type GeneratorKind } from './generators';
-import { dropUntouchedDefaults, selfWeightNote } from './answers';
+import { dropUntouchedDefaults, selfWeightNote, selfWeightPlan } from './answers';
 import { MODEL_ARG, sig, type McpTool, type ToolOutput } from './tool';
 
 /** The engine answers a certify call as `{ certificate }`, beside what it certified. */
 const unwrap = (raw: any) => (raw && typeof raw === 'object' && 'certificate' in raw ? raw.certificate : raw);
 
-const SELF_WEIGHT_ARG = { type: 'boolean', description: 'Add self-weight to every dead-load (D) case. Default: as the model was last solved (true for a new model)' } as const;
+const SELF_WEIGHT_ARG = { type: 'boolean', description: 'Add self-weight, in the first dead-load (D) case (else the first case), as the app\'s Solve does. Default: as the model was last solved (true for a new model)' } as const;
 
 const SCOPE_ARGS = {
   case: { type: ['integer', 'string'], description: 'Load case by id, name or type' },
@@ -40,8 +40,8 @@ const SCOPE_ARGS = {
 const solve: McpTool = {
   name: 'solve',
   title: 'Solve (linear static)',
-  description: 'Linear static analysis of every load case and combination of a model, as the app\'s Solve does. Answers, for each, the largest displacement, the reactions\' sum, the governing internal forces with their member, whether tension-only members converged, and verification: "certified" when the engine proved a bound on that result\'s error, otherwise not_certified, pending or not_computed with the reason. Also the errors and warnings the app\'s Diagnostics lists. Self-weight is added to every dead-load (D) case unless self_weight is false, as the app does; the answer names those cases.',
-  inputSchema: { type: 'object', properties: { model: MODEL_ARG, self_weight: { type: 'boolean', description: 'Add self-weight from the materials\' unit weight to every dead-load (D) case. Default: as last solved (true for a new model)' } } },
+  description: 'Linear static analysis of every load case and combination of a model, as the app\'s Solve does. Answers, for each, the largest displacement, the reactions\' sum, the governing internal forces with their member, whether tension-only members converged, and verification: "certified" when the engine proved a bound on that result\'s error, otherwise not_certified, pending or not_computed with the reason. Also the errors and warnings the app\'s Diagnostics lists. Self-weight goes in the first dead-load (D) case, else the first case, unless self_weight is false, as the app\'s Solve does; the answer names that case, and P-Delta and buckling use the same.',
+  inputSchema: { type: 'object', properties: { model: MODEL_ARG, self_weight: { type: 'boolean', description: 'Add self-weight from the materials\' unit weight, in the first dead-load (D) case (else the first case), as the app\'s Solve does. Default: as last solved (true for a new model)' } } },
   ui: true,
   annotations: { readOnlyHint: true, idempotentHint: true },
   run: async (args, ws) => {
@@ -252,7 +252,7 @@ const sourceOf = (scope: Scope): LoadSource => (scope.kind === 'case' ? `case:${
 
 /** The input of the app's advanced analyses with the loads of one case or combination, as its Load source picks them; refused as the app refuses. */
 function sourced(m: StoredModel, scope: Scope, input: SolverInput3D): SolverInput3D {
-  const model = modelStore.model as never;
+  const model = { ...(modelStore.model as object), analysis: selfWeightPlan(m.selfWeight).analysis } as never;
   const refusal = loadSourceRefusal(model, sourceOf(scope));
   if (refusal) throw new ToolRefusal(`${scopeName(scope)}: ${t(refusal)}`);
   const out = withLoadSource(model, input, sourceOf(scope), m.selfWeight, uiStore.axisConvention3D === 'leftHand');
@@ -261,7 +261,7 @@ function sourced(m: StoredModel, scope: Scope, input: SolverInput3D): SolverInpu
 }
 
 function withLoadSourceMeshed(m: StoredModel, scope: Scope, meshed: ReturnType<typeof meshedCenterlineInput>): SolverInput3D {
-  const model = { ...(modelStore.model as object), ...meshed.sub.model } as never;
+  const model = { ...(modelStore.model as object), ...meshed.sub.model, analysis: selfWeightPlan(m.selfWeight).analysis } as never;
   const refusal = loadSourceRefusal(model, sourceOf(scope));
   if (refusal) throw new ToolRefusal(`${scopeName(scope)}: ${t(refusal)}`);
   const out = withLoadSource(model, meshed.input, sourceOf(scope), m.selfWeight, uiStore.axisConvention3D === 'leftHand');

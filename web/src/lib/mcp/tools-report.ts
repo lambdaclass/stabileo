@@ -5,7 +5,8 @@ import { buildIdentity } from '../provenance/build-identity';
 import { modelFingerprint } from './fingerprint';
 import type { AnalysisResults3D } from '../engine/types-3d';
 import { findings, memberWeightKg, resultsSummary } from './results';
-import { scopeOf } from './scope';
+import { caseOrComboOf } from './scope';
+import { selfWeightPlan } from './answers';
 import { writeInRoot } from './files';
 import { ToolRefusal } from './workspace';
 import { runBuckling, runModal } from './tools-analysis';
@@ -144,9 +145,9 @@ const report: McpTool = {
 
     pdf.heading(`2. ${t.loads}`);
     const loadCount = (id: number) => modelStore.loads.filter((l) => ((l.data as { caseId?: number }).caseId ?? 1) === id).length;
-    const firstDead = modelStore.model.loadCases.find((c) => c.type === 'D')?.id;
-    const shown = modelStore.model.loadCases.filter((c) => loadCount(c.id) > 0 || (m.selfWeight && c.id === firstDead) || modelStore.combinations.some((k) => k.factors.some((f) => f.caseId === c.id && f.factor !== 0)));
-    pdf.table([t.case, t.type, t.loadsN], shown.map((c) => [c.name, String(c.type), `${loadCount(c.id)}${m.selfWeight && c.id === firstDead ? ` + ${t.selfWeight}` : ''}`]), [3, 1, 1.4]);
+    const weighted = new Set(selfWeightPlan(m.selfWeight).cases);
+    const shown = modelStore.model.loadCases.filter((c) => loadCount(c.id) > 0 || weighted.has(c.id) || modelStore.combinations.some((k) => k.factors.some((f) => f.caseId === c.id && f.factor !== 0)));
+    pdf.table([t.case, t.type, t.loadsN], shown.map((c) => [c.name, String(c.type), `${loadCount(c.id)}${weighted.has(c.id) ? ` + ${t.selfWeight}` : ''}`]), [3, 1, 1.4]);
     if (modelStore.combinations.length) {
       const caseName = (id: number) => modelStore.model.loadCases.find((c) => c.id === id)?.name ?? String(id);
       pdf.table([t.combination, t.factors], modelStore.combinations.map((c) => [c.name, c.factors.map((f) => `${fmt(f.factor, 3, lang)} × ${caseName(f.caseId)}`).join(' + ')]), [2, 4]);
@@ -207,7 +208,7 @@ const report: McpTool = {
       }
       if (include.has('buckling')) {
         ws.use(m.id);
-        const scope = /^\d+$/.test(String(args.buckling_combination)) || modelStore.combinations.some((c) => c.name === args.buckling_combination) ? scopeOf({ combination: args.buckling_combination }, m.selfWeight) : scopeOf({ case: args.buckling_combination }, m.selfWeight);
+        const scope = caseOrComboOf(args.buckling_combination);
         const out = runBuckling(m, scope, 4);
         const bv = out.data.verification as { status?: string; first_factor_lower?: number; first_factor_upper?: number | null };
         pdf.paragraph(`${t.buckling} ${out.data.loads_of}: ${(out.data.load_factors as number[]).map((v) => fmt(v, 3, lang)).join(', ')}. ${bv.status === 'certified' ? `${t.firstFactorCert} ${fmt(bv.first_factor_lower!, 4, lang)}${bv.first_factor_upper !== null && bv.first_factor_upper !== undefined ? ` – ${fmt(bv.first_factor_upper, 4, lang)}` : ''}.` : `${t.uncertified}.`} ${t.othersComputed}`);

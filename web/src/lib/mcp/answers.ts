@@ -1,5 +1,7 @@
 /** What every tool that builds or changes a model answers with, and the clean-up a new model gets. */
 import { modelStore } from '../store/model.svelte';
+import { uiStore } from '../store/ui.svelte';
+import type { AnalysisSettings } from '../engine/analysis-settings';
 import { untouchedDefaults, DEFAULT_CASE_NAME_KEYS } from '../model/default-loads';
 import { t } from '../i18n';
 import { modelSummary } from './results';
@@ -14,14 +16,31 @@ export function dropUntouchedDefaults(): void {
   for (const id of cases) if (id !== keptDead) modelStore.removeLoadCase(id);
 }
 
-/** Where the self-weight goes: the app adds it to every dead-load (D) case, so the answer names them, and says when there is none to take it. */
+/**
+ * The self-weight rule every analysis of this server is given: the one the app's Solve gives a
+ * Basic 3D model (`modelStore.solveAnalysis`), so static, P-Delta and buckling place it alike.
+ */
+export function selfWeightPlan(on: boolean): { analysis: AnalysisSettings | undefined; cases: number[] } {
+  const analysis = modelStore.solveAnalysis(false, on);
+  return { analysis, cases: [...new Set((analysis?.selfWeight ?? []).map((w) => w.caseId))] };
+}
+
+/** Where the self-weight went, and what about it a reader would not expect. */
 export function selfWeightNote(on: boolean): Record<string, unknown> {
   if (!on) return { self_weight: false };
-  const dead = modelStore.model.loadCases.filter((c) => c.type === 'D');
-  if (!dead.length) return { self_weight: 'requested but not applied: the model has no dead-load (D) case to carry it' };
+  const { cases } = selfWeightPlan(true);
+  const all = modelStore.model.loadCases;
+  if (!cases.length) return { self_weight: 'requested but not applied: the model has no load case to carry it' };
+  const named = cases.map((id) => all.find((c) => c.id === id)).filter((c) => !!c);
+  const dead = all.filter((c) => c.type === 'D');
+  const warnings: string[] = [];
+  const notDead = uiStore.selfWeightCaseId !== null ? [] : named.filter((c) => c!.type !== 'D');
+  if (notDead.length) warnings.push(`The model has no dead-load (D) case, so the self-weight goes in case ${notDead.map((c) => `${c!.id} "${c!.name}" (${c!.type || 'no type'})`).join(', ')}, the first one, as the app does. Add a D case to keep it with the permanent loads.`);
+  if (dead.length > 1 && uiStore.selfWeightCaseId === null) warnings.push(`Only the first dead-load case carries the self-weight; ${dead.filter((c) => !cases.includes(c.id)).map((c) => `${c.id} "${c.name}"`).join(', ')} do${dead.length > 2 ? '' : 'es'} not.`);
+  if (modelStore.model.analysis?.selfWeight?.length) warnings.push('The project states its own self-weight rule (from Stabileo PRO); this server applies Basic\'s rule above instead.');
   return {
-    self_weight: { in_cases: dead.map((c) => `${c.id} "${c.name}"`) },
-    ...(dead.length > 1 ? { self_weight_warning: `Self-weight is added to each of the ${dead.length} dead-load cases: a combination that adds them counts it ${dead.length} times.` } : {}),
+    self_weight: { in_cases: named.map((c) => `${c!.id} "${c!.name}"`), rule: uiStore.selfWeightCaseId !== null ? 'the case the project file chose for it' : 'the first dead-load (D) case, else the first case, as the app\'s Basic 3D Solve' },
+    ...(warnings.length ? { self_weight_warning: warnings.join(' ') } : {}),
   };
 }
 

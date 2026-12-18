@@ -1,6 +1,7 @@
 /** Which load case or combination a call means, named exactly: never the first one by default when there are several. */
 import { modelStore } from '../store/model.svelte';
 import { ToolRefusal } from './workspace';
+import { selfWeightPlan } from './answers';
 
 export type Scope = { kind: 'case' | 'combo'; id: number };
 
@@ -9,21 +10,22 @@ const listCombos = () => modelStore.combinations.map((c) => `${c.id} "${c.name}"
 
 /**
  * One rule for naming cases and combinations, the same everywhere: an id, or a name compared
- * without regard to capitals, or (cases only) a type. Anything that matches more than one, or
- * a number that is one entry's id and another's name, is refused instead of picked.
+ * without regard to capitals, or (cases only) a type. A key that reaches more than one entry by
+ * any of these (one's id and another's name, a name and another's type, a type two cases share)
+ * is refused instead of picked.
  */
 function resolve<T extends { id: number; name: string; type?: string }>(items: T[], key: unknown, what: string, list: () => string, byType: boolean): T {
-  const k = String(key).trim();
+  const k = String(key ?? '').trim();
+  if (!k) throw new ToolRefusal(`Name the ${what}.`, `The ${what}s are ${list()}.`);
   const lower = k.toLowerCase();
   const byId = items.filter((c) => String(c.id) === k);
   const byName = items.filter((c) => c.name.trim().toLowerCase() === lower);
-  const hits = new Set([...byId, ...byName]);
-  if (hits.size > 1) throw new ToolRefusal(`"${k}" names more than one ${what}${byId.length && byName.length ? ' (an id and another\'s name)' : ''}.`, `Name one by id: ${list()}.`);
+  const typed = byType ? items.filter((c) => String(c.type ?? '').toLowerCase() === lower) : [];
+  const hits = new Set([...byId, ...byName, ...typed]);
   if (hits.size === 1) return [...hits][0]!;
-  if (byType) {
-    const t = items.filter((c) => String(c.type ?? '').toLowerCase() === lower && lower !== '');
-    if (t.length > 1) throw new ToolRefusal(`"${k}" names more than one ${what}.`, `Name one by id: ${list()}.`);
-    if (t.length === 1) return t[0]!;
+  if (hits.size > 1) {
+    const how = [byId.length ? 'an id' : '', byName.length ? `${byName.length > 1 ? 'several names' : 'a name'}` : '', typed.length ? `${typed.length > 1 ? 'a type several share' : 'a type'}` : ''].filter(Boolean).join(', ');
+    throw new ToolRefusal(`"${k}" names more than one ${what} (${how}).`, `Name one by id: ${list()}.`);
   }
   throw new ToolRefusal(`No ${what} "${k}".`, `The ${what}s are ${list()}.`);
 }
@@ -36,6 +38,25 @@ export function comboIdOf(key: unknown): number {
   return resolve(modelStore.combinations, key, 'combination', listCombos, false).id;
 }
 
+/** A case or a combination named by one key, for an argument that takes either: refused when the key names one of each. */
+export function caseOrComboOf(key: unknown): Scope {
+  const tries = [{ kind: 'combo' as const, f: comboIdOf }, { kind: 'case' as const, f: caseIdOf }].map(({ kind, f }) => {
+    try { return { kind, id: f(key) }; } catch (e) { if (e instanceof ToolRefusal && /^No /.test(e.message)) return null; throw e; }
+  }).filter((x): x is Scope => !!x);
+  if (tries.length > 1) throw new ToolRefusal(`"${String(key)}" names both a combination and a load case.`, `Combinations: ${listCombos()}. Cases: ${listCases()}. Use the id of one, with the argument for its kind.`);
+  if (!tries.length) throw new ToolRefusal(`No combination or load case "${String(key)}".`, `Combinations: ${listCombos()}. Cases: ${listCases()}.`);
+  return tries[0]!;
+}
+
+/** The case a load goes in when the call names none: the only case, or a refusal when there are several. */
+export function defaultCaseId(key: unknown): number {
+  if (key !== undefined && key !== null && key !== '') return caseIdOf(key);
+  const cases = modelStore.model.loadCases;
+  if (cases.length === 1) return cases[0]!.id;
+  if (!cases.length) return 1;
+  throw new ToolRefusal('Say which load case the load goes in: the model has several.', `Cases: ${listCases()}.`);
+}
+
 /** A name a new case or combination may take: not empty, not a bare number (it would read as an id), not another's name in any capitalisation. */
 export function checkNewName(name: unknown, taken: string[], what: string): string {
   const n = typeof name === 'string' ? name.trim() : '';
@@ -45,11 +66,11 @@ export function checkNewName(name: unknown, taken: string[], what: string): stri
   return n;
 }
 
-/** The cases that carry something: loads, or self-weight in a dead case when it is on. */
+/** The cases that carry something: loads, or the self-weight when it is on. */
 export function loadedCases(selfWeight: boolean): number[] {
-  const firstDead = modelStore.model.loadCases.find((c) => c.type === 'D')?.id;
+  const weighted = selfWeightPlan(selfWeight).cases;
   return modelStore.model.loadCases
-    .filter((c) => modelStore.loads.some((l) => ((l.data as { caseId?: number }).caseId ?? 1) === c.id) || (selfWeight && c.id === firstDead))
+    .filter((c) => modelStore.loads.some((l) => ((l.data as { caseId?: number }).caseId ?? 1) === c.id) || weighted.includes(c.id))
     .map((c) => c.id);
 }
 

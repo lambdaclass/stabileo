@@ -21,7 +21,7 @@ Buckling and P-Delta never run "all cases at factor 1": they need a load case or
 
 ## Self-weight
 
-As in the app, self-weight is added to every dead-load (D) case. With two D cases, a combination that adds both counts the self-weight twice; the answer warns about it. With no D case the self-weight is not applied, and the answer says so. Self-weight uses the area from the section table, while stiffness uses the properties of the drawn section shape; for an IPE 300 the two areas differ by 0.03 % (an app behaviour, recorded here, not changed by the MCP).
+Self-weight goes where the app's Solve puts it for a 3D model (Basic): in the case a project file chose for it, else the first dead-load (D) case, else the first case of any type. Only that case carries it: a second D case does not, and with no D case it goes in the first case, a live-load case for instance; the answer names the case and warns in both situations. The static solve, P-Delta, buckling, the step by step and the report place it the same way. A project made in Stabileo PRO that states its own self-weight rule is solved with this rule instead, and the answer says so. A project file that has self-weight off keeps it off. Self-weight uses the area from the section table, while stiffness uses the properties of the drawn section shape; for an IPE 300 the two areas differ by 0.03 % (an app behaviour, recorded here, not changed by the MCP).
 
 ## Section properties
 

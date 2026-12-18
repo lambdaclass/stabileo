@@ -44,12 +44,16 @@ The tolerance belongs to the number checked:
 
 | Verdict | When |
 |---|---|
-| `agrees` | The difference is within `allowed.total` and the signs match (or both are zero to precision) |
-| `opposite_sign` | The magnitudes match within `allowed.total` and the signs differ: a convention to check, never an agreement |
-| `disagrees` | Anything else; also a non-zero claim against a value that is zero to precision, unless `tolerance_abs` covers it |
-| `not_comparable` | Stabileo's result is not an equilibrium |
+| `agrees` | \|claimed − Stabileo\| ≤ `allowed.total`. Always, with no exception: no zero band, no reference magnitude and no rounding widens it |
+| `opposite_sign` | Not within `allowed.total`, both numbers are outside the resolution (below), the signs differ and the magnitudes match within `allowed.total`: a convention to check, never an agreement |
+| `disagrees` | Anything else outside `allowed.total` |
+| `not_comparable` | Stabileo's result is not an equilibrium; a number is not finite; or, with no certificate, both numbers are below the resolution and the tolerance given cannot decide (`tolerance_abs_needed` says what would) |
 
-"Zero to precision" means within the larger of the proven bound and 1e-9 of the largest quantity of the same kind in the result (floating-point noise only). Each check returns Stabileo's value at full precision, the difference, the relative difference, the allowances, the sign convention of that quantity and its evidence. Answers elsewhere carry six significant figures; comparisons never use the rounded values.
+The resolution is the number below which the computation cannot tell a value from zero. With a certificate it is the proven bound on that number. Without one it is an estimate, 1e-12 of the largest quantity of the same kind in the same result, labelled `floating_point_estimate`. It never turns a disagreement into an agreement: it only decides whether a sign means anything (`opposite_sign` needs both numbers above it) and whether two numbers that are both noise can be judged at all. A subnormal number (below 2.2e-308) is always below it. A claim of 0 against a computed 1e-13 kN with no tolerance_abs is `not_comparable` with `tolerance_abs_needed` 1e-13, not `agrees`.
+
+Each check returns Stabileo's value at full precision (`stabileo`), the value as other answers show it, rounded to six significant figures (`stabileo_shown`), the difference, the relative difference, the allowances and the resolution, the sign convention of that quantity and its evidence. Comparisons never use the rounded value. A claim equal to the rounded value that does not agree says so (`rounding`), and `tolerance_pct` 0.0005 covers the rounding. Bounds are given unrounded.
+
+`verify-policy.test.ts` checks the rule on 20 000 pairs from 1e-320 to 1e12 (every `agrees` is inside `allowed.total`, every `opposite_sign` has both numbers above the resolution), on Codex's case (+5e-7 against −5e-7 with a 1000 kN reference: `opposite_sign`, not `agrees`), on zeros, subnormals, opposite signs, scaled models and results without a certificate.
 
 Sign conventions: reactions are the force the support exerts on the structure, global axes, z up; displacements in global axes; member forces in local axes (x from node I to node J), N positive in tension.
 

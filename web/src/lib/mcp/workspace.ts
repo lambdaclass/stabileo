@@ -20,18 +20,57 @@ export const MAX_MODELS = 20;
 export const MAX_MEMBERS = 20_000;
 export const MAX_NODES = 20_000;
 const MAX_HISTORY = 15;
-/** The session's snapshots together, the models and their undo history: past it the oldest history goes, and a new model is refused. */
-export const sessionBudgetBytes = () => Math.max(1, Number(process.env.STABILEO_MCP_SESSION_MB ?? 512)) * 1024 * 1024;
+/**
+ * The budget of the session's model snapshots (each model and its undo history, measured as the
+ * length of their JSON). It bounds that part only: results, the JavaScript heap and the engine's
+ * WebAssembly memory are outside it, and the process uses more (`memoryReport`).
+ */
+export const sessionBudgetBytes = () => Math.round(Math.max(0.01, Number(process.env.STABILEO_MCP_SESSION_MB ?? 512) || 512) * 1024 * 1024);
+/** Optional: above this resident size (MB) no new model is made and nothing new is solved. Off unless STABILEO_MCP_MAX_RSS_MB is set. */
+const rssLimitBytes = () => { const v = Number(process.env.STABILEO_MCP_MAX_RSS_MB); return Number.isFinite(v) && v > 0 ? v * 1024 * 1024 : null; };
+
+/** What the process holds, each measured where it can be: the snapshot estimate is this server's own count; the rest is Node's. */
+export function memoryReport(ws?: Workspace) {
+  const u = process.memoryUsage();
+  const limit = rssLimitBytes();
+  return {
+    snapshots_estimated_bytes: ws ? ws.bytes() : null,
+    snapshots_budget_bytes: sessionBudgetBytes(),
+    js_heap_used_bytes: u.heapUsed,
+    js_heap_total_bytes: u.heapTotal,
+    external_and_array_buffers_bytes: u.external,
+    rss_bytes: u.rss,
+    rss_limit_bytes: limit,
+    reading: 'snapshots_* is what the session budget limits: the models and their undo history as JSON. The JavaScript heap holds them parsed, the results and the server. The engine\'s WebAssembly memory is in external_and_array_buffers_bytes, which Node cannot split further; it grows with the largest model solved and is not given back while the process lives. rss_bytes is what the operating system counts for the process. Only a restart of the server returns the engine\'s memory.',
+  };
+}
+
+function checkProcessMemory(): void {
+  const limit = rssLimitBytes();
+  if (limit === null) return;
+  const rss = process.memoryUsage().rss;
+  if (rss > limit) throw new ToolRefusal(`The server holds ${(rss / 1048576).toFixed(0)} MB, more than the ${(limit / 1048576).toFixed(0)} MB set in STABILEO_MCP_MAX_RSS_MB.`, 'Restart the server to give the engine\'s memory back; models saved with export_model or export_bundle can be opened again.');
+}
 
 export interface StoredModel {
   id: string;
   name: string;
   snapshot: ModelSnapshot;
-  history: Array<{ snapshot: ModelSnapshot; change: string }>;
+  /** The snapshot's JSON length, counted once when it is taken. */
+  bytes: number;
+  history: Array<{ snapshot: ModelSnapshot; change: string; bytes: number }>;
   revision: number;
   /** What made it: the tool and its arguments, for the reproducibility bundle. */
   origin: { tool: string; args: unknown };
   selfWeight: boolean;
+  /** The case a project file chose for Basic's self-weight; null: the first dead-load case, else the first case. */
+  selfWeightCase: number | null;
+}
+
+/** The model's self-weight settings put where every analysis of the app reads them. */
+function applySelfWeight(m: StoredModel): void {
+  uiStore.includeSelfWeight = m.selfWeight;
+  uiStore.selfWeightCaseId = m.selfWeightCase !== null && modelStore.model.loadCases.some((c) => c.id === m.selfWeightCase) ? m.selfWeightCase : null;
 }
 
 function checkSize(): void {
@@ -42,7 +81,7 @@ function checkSize(): void {
 
 let workspaceSeq = 0;
 let loaded: { ws: number; id: string; revision: number } | null = null;
-let solved: { ws: number; id: string; revision: number; selfWeight: boolean } | null = null;
+let solved: { ws: number; id: string; revision: number; selfWeight: boolean; selfWeightCase: number | null } | null = null;
 let chain: Promise<unknown> = Promise.resolve();
 
 /** Runs `fn` after every call queued before it: one tool call on the stores at a time. */
@@ -52,8 +91,12 @@ export function exclusive<T>(fn: () => Promise<T>): Promise<T> {
   return run;
 }
 
-const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
-const sizeOf = (v: unknown) => JSON.stringify(v).length;
+/** A detached copy and the length of its JSON, from one serialisation. */
+function taken<T>(v: T): { value: T; bytes: number } {
+  const text = JSON.stringify(v);
+  return { value: JSON.parse(text) as T, bytes: text.length };
+}
+const clone = <T>(v: T): T => taken(v).value;
 
 /** Basic 3D with its load cases shown, so its combinations are solved. */
 function workspaceMode(): void {
@@ -70,7 +113,7 @@ export class Workspace {
   /** The bytes the session's snapshots take, models and history. */
   bytes(): number {
     let n = 0;
-    for (const m of this.models.values()) { n += sizeOf(m.snapshot); for (const h of m.history) n += sizeOf(h.snapshot); }
+    for (const m of this.models.values()) { n += m.bytes; for (const h of m.history) n += h.bytes; }
     return n;
   }
 
@@ -82,9 +125,9 @@ export class Workspace {
       let oldest: StoredModel | null = null;
       for (const m of this.models.values()) if (m.history.length && (!oldest || m.history.length > oldest.history.length)) oldest = m;
       if (!oldest) break;
-      total -= sizeOf(oldest.history.shift()!.snapshot);
+      total -= oldest.history.shift()!.bytes;
     }
-    if (total > budget) throw new ToolRefusal(`The session's models would take ${(total / 1048576).toFixed(0)} MB, more than the ${(budget / 1048576).toFixed(0)} MB a session keeps.`, 'Delete models you no longer need with delete_model.');
+    if (total > budget) throw new ToolRefusal(`The session's model snapshots (each model and its undo history) would take ${(total / 1048576).toFixed(1)} MB, more than the ${(budget / 1048576).toFixed(1)} MB budget for them (STABILEO_MCP_SESSION_MB). That budget is not the memory of the process: list_models reports both.`, 'Delete models you no longer need with delete_model.');
   }
 
   list() {
@@ -106,12 +149,14 @@ export class Workspace {
       workspaceMode();
       loaded = { ws: this.key, id: m.id, revision: m.revision };
     }
+    applySelfWeight(m);
     return m;
   }
 
   /** A new model, built on clean stores by `build`, made the current one. */
   create(name: string, origin: StoredModel['origin'], build: () => void): StoredModel {
     if (this.models.size >= MAX_MODELS) throw new ToolRefusal(`A session holds at most ${MAX_MODELS} models.`, 'Delete one with delete_model first.');
+    checkProcessMemory();
     loaded = null;
     solved = null;
     workspaceMode();
@@ -119,14 +164,16 @@ export class Workspace {
     historyStore.clear();
     resultsStore.clear3D();
     workspaceMode();
+    uiStore.includeSelfWeight = true;
+    uiStore.selfWeightCaseId = null;
     build();
     workspaceMode();
     if (modelStore.elements.size === 0) throw new ToolRefusal('The model has no members.');
     checkSize();
-    const snapshot = clone(modelStore.snapshot());
-    this.makeRoom(sizeOf(snapshot));
+    const { value: snapshot, bytes } = taken(modelStore.snapshot());
+    this.makeRoom(bytes);
     const id = `m${++this.seq}`;
-    const m: StoredModel = { id, name: name || modelStore.model.name || id, snapshot, history: [], revision: 0, origin, selfWeight: true };
+    const m: StoredModel = { id, name: name || modelStore.model.name || id, snapshot, bytes, history: [], revision: 0, origin, selfWeight: uiStore.includeSelfWeight, selfWeightCase: uiStore.selfWeightCaseId };
     this.models.set(id, m);
     this.current = id;
     loaded = { ws: this.key, id, revision: 0 };
@@ -138,17 +185,21 @@ export class Workspace {
   change<T>(m: StoredModel, what: string, fn: () => T): T {
     this.use(m.id);
     const before = m.snapshot;
+    const beforeBytes = m.bytes;
     const history = [...m.history];
     let out: T;
     try {
       out = fn();
       checkSize();
-      m.history.push({ snapshot: before, change: what });
+      m.history.push({ snapshot: before, change: what, bytes: beforeBytes });
       if (m.history.length > MAX_HISTORY) m.history.shift();
-      m.snapshot = clone(modelStore.snapshot());
+      const next = taken(modelStore.snapshot());
+      m.snapshot = next.value;
+      m.bytes = next.bytes;
       this.makeRoom(0);
     } catch (e) {
       m.snapshot = before;
+      m.bytes = beforeBytes;
       m.history = history;
       modelStore.restore(clone(before));
       resultsStore.clear3D();
@@ -165,6 +216,7 @@ export class Workspace {
     const last = m.history.pop();
     if (!last) throw new ToolRefusal(`Model ${m.id} has no change to undo.`);
     m.snapshot = last.snapshot;
+    m.bytes = last.bytes;
     m.revision++;
     this.use(m.id);
     return last.change;
@@ -172,9 +224,9 @@ export class Workspace {
 
   copy(m: StoredModel, name?: string): StoredModel {
     if (this.models.size >= MAX_MODELS) throw new ToolRefusal(`A session holds at most ${MAX_MODELS} models.`, 'Delete one with delete_model first.');
-    this.makeRoom(sizeOf(m.snapshot));
+    this.makeRoom(m.bytes);
     const id = `m${++this.seq}`;
-    const c: StoredModel = { ...m, id, name: name || `${m.name} (copy)`, snapshot: clone(m.snapshot), history: [], revision: 0, origin: { tool: 'copy_model', args: { from: m.id } } };
+    const c: StoredModel = { ...m, id, name: name || `${m.name} (copy)`, snapshot: clone(m.snapshot), bytes: m.bytes, history: [], revision: 0, origin: { tool: 'copy_model', args: { from: m.id } } };
     this.models.set(id, c);
     this.current = id;
     return c;
@@ -190,16 +242,16 @@ export class Workspace {
   async solved(m: StoredModel, selfWeight?: boolean): Promise<void> {
     if (selfWeight !== undefined) m.selfWeight = selfWeight;
     this.use(m.id);
-    const fresh = solved && solved.ws === this.key && solved.id === m.id && solved.revision === m.revision && solved.selfWeight === m.selfWeight
+    const fresh = solved && solved.ws === this.key && solved.id === m.id && solved.revision === m.revision && solved.selfWeight === m.selfWeight && solved.selfWeightCase === m.selfWeightCase
       && (resultsStore.perCase3D.size > 0 || !!resultsStore.results3D);
     if (fresh) return;
+    checkProcessMemory();
     workspaceMode();
-    uiStore.includeSelfWeight = m.selfWeight;
-    uiStore.selfWeightCaseId = null;
+    applySelfWeight(m);
     solved = null;
     const out = await runGlobalSolve();
     if (!out.ok) throw new ToolRefusal(out.error ?? 'The model could not be solved.', 'check_model and get_model help find what is missing: supports, connections, sections.');
     await settledCertificates();
-    solved = { ws: this.key, id: m.id, revision: m.revision, selfWeight: m.selfWeight };
+    solved = { ws: this.key, id: m.id, revision: m.revision, selfWeight: m.selfWeight, selfWeightCase: m.selfWeightCase };
   }
 }

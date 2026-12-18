@@ -1,6 +1,6 @@
 /** files.ts under attack in a temporary folder: links, folders on the way, races on the same name, temporary files, sizes; and the session's memory budget. */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { mkdtempSync, rmSync, writeFileSync, symlinkSync, mkdirSync, realpathSync, readdirSync, readFileSync, lstatSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync, symlinkSync, mkdirSync, realpathSync, readdirSync, readFileSync, lstatSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { readInRoot, resolveInRoot, writeInRoot, listRoot } from '../files';
@@ -18,6 +18,8 @@ afterEach(() => {
   rmSync(outside, { recursive: true, force: true });
   delete process.env.STABILEO_MCP_DIR;
   delete process.env.STABILEO_MCP_SESSION_MB;
+  delete process.env.STABILEO_MCP_MAX_RSS_MB;
+  delete process.env.STABILEO_MCP_FILE_MB;
 });
 
 const refused = async (p: Promise<unknown>, re: RegExp) => { await expect(p).rejects.toThrow(re); };
@@ -117,10 +119,57 @@ describe('the session\'s memory', () => {
       const out = await (async () => { try { await call('copy_model', {}); return null; } catch (e) { return String(e); } })();
       if (out) { why = out; break; }
     }
-    expect(why).toMatch(/more than the 2 MB a session keeps/);
+    expect(why).toMatch(/more than the 2\.0 MB budget for them \(STABILEO_MCP_SESSION_MB\)/);
     expect(made).toBeGreaterThan(2);
     expect(ws.bytes()).toBeLessThanOrEqual(2 * 1024 * 1024);
     expect(one).toBeGreaterThan(100_000);
     expect(await refusal('copy_model', {})).toMatch(/delete_model/);
+  });
+
+  it('counts each snapshot once, and the count matches the snapshots after edits, undo and copies', async () => {
+    const { call, ws } = session();
+    await call('create_model', chain(50));
+    for (let i = 0; i < 4; i++) await call('edit_model', { add_nodal_loads: [{ node: 2, fz: -1 }] });
+    await call('undo', {});
+    await call('copy_model', {});
+    let fresh = 0;
+    for (const m of ws.models.values()) { fresh += JSON.stringify(m.snapshot).length; for (const h of m.history) fresh += JSON.stringify(h.snapshot).length; }
+    expect(ws.bytes()).toBe(fresh);
+  });
+
+  it('list_models tells the snapshot estimate apart from the heap, the engine\'s buffers and the resident size', async () => {
+    const { call } = session();
+    await call('create_model', chain(50));
+    await call('solve', { self_weight: false });
+    const { memory } = await call('list_models', {});
+    expect(memory.snapshots_estimated_bytes).toBeGreaterThan(0);
+    expect(memory.snapshots_budget_bytes).toBe(512 * 1024 * 1024);
+    expect(memory.rss_bytes).toBeGreaterThan(memory.js_heap_used_bytes);
+    expect(memory.external_and_array_buffers_bytes).toBeGreaterThan(0);
+    expect(memory.rss_limit_bytes).toBeNull();
+    expect(memory.reading).toMatch(/not given back while the process lives/);
+  });
+
+  it('with STABILEO_MCP_MAX_RSS_MB set below the process\'s size, no new model is made and nothing new is solved', async () => {
+    const { call, refusal } = session();
+    await call('create_model', chain(10));
+    process.env.STABILEO_MCP_MAX_RSS_MB = '1';
+    expect(await refusal('solve', { self_weight: false })).toMatch(/more than the 1 MB set in STABILEO_MCP_MAX_RSS_MB/);
+    expect(await refusal('create_model', chain(10))).toMatch(/Restart the server/);
+    delete process.env.STABILEO_MCP_MAX_RSS_MB;
+    expect((await call('solve', { self_weight: false })).cases.length).toBeGreaterThan(0);
+  });
+
+  it('a bundle above the file limit is not written at all; one within it is read back and replayed', async () => {
+    const { call, refusal } = session();
+    await call('create_model', chain(200));
+    process.env.STABILEO_MCP_FILE_MB = '0.01';
+    expect(await refusal('export_bundle', { file: 'big.json' })).toMatch(/so it is not written/);
+    expect(existsSync(join(root, 'big.json'))).toBe(false);
+    expect(readdirSync(root).filter((f) => f.startsWith('.'))).toEqual([]);
+    delete process.env.STABILEO_MCP_FILE_MB;
+    const out = await call('export_bundle', { file: 'ok.json' });
+    process.env.STABILEO_MCP_FILE_MB = String(out.bytes / 1048576 + 1e-6);
+    expect((await call('replay_bundle', { file: 'ok.json' })).identical).toBe(true);
   });
 });

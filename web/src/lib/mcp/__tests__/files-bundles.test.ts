@@ -70,8 +70,8 @@ describe('files', () => {
 
   it('are refused when larger than the cap, before being read', async () => {
     const { refusal } = session();
-    writeFileSync(join(root, 'big.txt'), Buffer.alloc(21 * 1024 * 1024, 32));
-    expect(await refusal('import_model', { file: 'big.txt' })).toMatch(/the most this server reads is 20 MB/);
+    writeFileSync(join(root, 'big.txt'), Buffer.alloc(65 * 1024 * 1024, 32));
+    expect(await refusal('import_model', { file: 'big.txt' })).toMatch(/the most this server reads or writes is 64 MB/);
   });
 
   it('list_files names the folder and what is in it, nothing outside', async () => {
