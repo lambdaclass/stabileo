@@ -3940,6 +3940,7 @@ const zh: Translations = {
   "cat.series.angle": "角钢",
   "cat.series.tee": "T 型钢",
   "cat.series.hollow": "空心",
+  "cat.series.bar": "圆钢",
   "cat.note.aisc": "W、HP、M、C 和 MC 为美国系列，尺寸依据 ASTM A6/A6M。AISC 360 通过 ASTM A500 和 A1085 涵盖空心截面。",
   "cat.note.nbr": "巴西的热轧截面遵循 NBR 15980，其尺寸与 ASTM A6/A6M 等效，形状相同，因此美国系列在此同样适用。",
   "cat.note.cirsoc": "验算所用的规范；截面取自当地实践中采用的尺寸标准。",

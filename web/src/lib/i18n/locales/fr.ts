@@ -3416,6 +3416,7 @@ const fr: Translations = {
   'cat.series.angle': 'Cornières',
   'cat.series.tee': 'Profilés T',
   'cat.series.hollow': 'Tubes',
+  'cat.series.bar': 'Ronds pleins',
   'cat.note.aisc': 'W, HP, M, C et MC sont les séries américaines, dimensionnées selon ASTM A6/A6M. AISC 360 couvre les profils creux via ASTM A500 et A1085.',
   'cat.note.nbr': 'Les profilés laminés brésiliens suivent la NBR 15980, dimensionnellement équivalente à l\'ASTM A6/A6M : ce sont les mêmes formes, donc les séries américaines s\'appliquent ici aussi.',
   'cat.note.cirsoc': 'Norme de vérification ; les sections proviennent des normes dimensionnelles utilisées dans la pratique locale.',

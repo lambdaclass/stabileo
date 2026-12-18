@@ -230,6 +230,27 @@ describe('channel', () => {
   });
 });
 
+describe('a tube declared welded all around its end', () => {
+  const perimeter: EndConnection = { kind: 'welded', connected: 'all', weld: 'perimeter' };
+  const RHS = { shape: 'RHS', h: 0.06, b: 0.06, t: 0.003, a: 6.61e-4 };
+
+  it('takes Ae = Ag with U = 1 and says it is a hypothesis of the detail', () => {
+    const r = ok(endNetArea(RHS, perimeter));
+    expect(r).toMatchObject({ Ag: 6.61e-4, An: 6.61e-4, U: 1, Ae: 6.61e-4, clause: 'D.3(1)' });
+    expect(r.messages.map((m) => m.key)).toEqual(['steel.tc.calc.connection', 'steel.tc.calc.weldNoHoles', 'steel.tc.calc.tubePerimeter', 'steel.tc.calc.all']);
+    expect(r.steps.join('\n')).toMatch(/AISC 360 Tabla D3.1 caso 1\); a verificar en el detalle/);
+    const m = memberNetArea({ shape: 'CHS', h: 0.05, t: 0.003, a: 4.43e-4 }, [{ elementId: 4, end: 'i', connection: perimeter }, { elementId: 4, end: 'j', connection: perimeter }]);
+    expect('Ae' in m && m.Ae).toBe(4.43e-4);
+  });
+
+  it('is refused on a section that is not a tube, and where another end of the tube is described otherwise', () => {
+    expect(code(endNetArea(IPE200, perimeter))).toBe('shape');
+    const bolt: EndConnection = { kind: 'bolted', connected: 'all', diameterMm: 16, holeKind: 'standard', boltsPerLine: 2, lines: 1, pitchMm: 50 };
+    const mixed = memberNetArea(RHS, [{ elementId: 1, end: 'i', connection: perimeter }, { elementId: 1, end: 'j', connection: bolt }]);
+    expect('refused' in mixed && mixed.refused.code).toBe('tube');
+  });
+});
+
 describe('refusals, by name', () => {
   const bolt: EndConnection = { kind: 'bolted', connected: 'all', diameterMm: 16, holeKind: 'standard', boltsPerLine: 2, lines: 1, pitchMm: 50 };
   it('tubes go to CIRSOC 302, cold-formed to 303, unknown shapes are not guessed', () => {
@@ -321,4 +342,23 @@ it.each(['bolted', 'welded'] as const)('known wrong result: #2595 — %s trace r
   const row = result.messages?.find(message => message.key === 'steel.tc.calc.u');
   expect(row?.params?.L).toBe(100.4);
   expect(result.steps.find(step => step.includes('(D.3.2)'))).toContain('/100.4');
+});
+
+describe('a declared welded end, read for another shape', () => {
+  it('turns an angle welded by a leg into a rolled section welded by all its elements, and back, leaving bolts and fitting welds alone', async () => {
+    const { weldedEndFor, weldedConnectionFor } = await import('../tension-connection');
+    const leg = { kind: 'welded', connected: 'legH', weld: 'longitudinal', lengthMm: 100 } as const;
+    const all = { kind: 'welded', connected: 'all', weld: 'longitudinalAndTransverse' } as const;
+    expect(weldedEndFor(leg, 'I')).toEqual(all);
+    expect(weldedEndFor(leg, 'U')).toEqual(all);
+    expect(weldedEndFor(leg, 'RHS')).toEqual({ kind: 'welded', connected: 'all', weld: 'perimeter' });
+    expect(weldedEndFor(leg, 'L')).toBe(leg);
+    expect(weldedEndFor(all, 'I')).toBe(all);
+    expect(weldedEndFor(all, 'L', 0.08)).toEqual({ kind: 'welded', connected: 'legH', weld: 'longitudinal', lengthMm: 160 });
+    const bolted = { kind: 'bolted', connected: 'legH', holeKind: 'standard', lines: 1 } as const;
+    expect(weldedEndFor(bolted, 'I')).toBe(bolted);
+    const c = { i: leg, j: leg };
+    expect(weldedConnectionFor(c, 'L')).toBe(c);
+    expect(weldedConnectionFor(c, 'H')).toEqual({ i: all, j: all });
+  });
 });

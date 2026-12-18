@@ -3416,6 +3416,7 @@ const de: Translations = {
   'cat.series.angle': 'Winkel',
   'cat.series.tee': 'T-Profile',
   'cat.series.hollow': 'Hohlprofile',
+  'cat.series.bar': 'Rundstäbe',
   'cat.note.aisc': 'W, HP, M, C und MC sind die amerikanischen Reihen, bemaßt nach ASTM A6/A6M. AISC 360 deckt Hohlprofile über ASTM A500 und A1085 ab.',
   'cat.note.nbr': 'Brasilianische Walzprofile folgen der NBR 15980, die maßlich ASTM A6/A6M entspricht – dieselben Formen, daher gelten die amerikanischen Reihen auch hier.',
   'cat.note.cirsoc': 'Norm für die Nachweise; die Querschnitte stammen aus den Maßnormen der örtlichen Praxis.',

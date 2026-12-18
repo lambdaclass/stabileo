@@ -42,7 +42,7 @@
   let endSel = $state<EndSel>('both');
 
   // ── The draft, as plain fields (number inputs give number | null) ──
-  let kind = $state<'bolted' | 'welded'>('bolted');
+  let kind = $state<'bolted' | 'welded' | 'threaded'>('bolted');
   let connected = $state<ConnectedElements>('all');
   let diameterMm = $state<number | null>(null);
   let holeKind = $state<HoleKind>('standard');
@@ -60,6 +60,7 @@
   const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
   function draft(): EndConnection {
+    if (kind === 'threaded') return { kind };
     if (kind === 'welded') {
       return { kind, connected, weld, ...(num(lengthMm) !== undefined ? { lengthMm: num(lengthMm) } : {}) };
     }
@@ -82,7 +83,9 @@
       pitchMm = null; staggered = false; sMm = null; gMm = null; weld = 'longitudinal'; lengthMm = null;
       return;
     }
-    kind = c.kind; connected = c.connected;
+    kind = c.kind;
+    if (c.kind === 'threaded') return;
+    connected = c.connected;
     if (c.kind === 'welded') { weld = c.weld; lengthMm = c.lengthMm ?? null; return; }
     diameterMm = c.diameterMm ?? null; holeKind = c.holeKind; boltsPerLine = c.boltsPerLine ?? null;
     lines = c.lines ?? null; webLines = c.webLines ?? null; pitchMm = c.pitchMm ?? null;
@@ -122,6 +125,7 @@
       : ['all', 'flanges', 'web', 'flange', 'legH', 'legB'],
   );
   const isPlate = $derived(!!geometryOfFirst && !('refused' in geometryOfFirst) && geometryOfFirst.kind === 'plate');
+  const isRod = $derived(!!geometryOfFirst && !('refused' in geometryOfFirst) && geometryOfFirst.kind === 'rod');
 
   function applyPreset(p: TensionPreset) {
     load(presetConnection(p, sectionOf(steelIds[0] ?? -1)?.shape));
@@ -225,16 +229,21 @@
     <div class="tc-seg">
       <button class="pk-btn" class:pk-btn-primary={kind === 'bolted'} onclick={() => { kind = 'bolted'; }} data-testid="tc-kind-bolted">{t('steel.tc.kind.bolted')}</button>
       <button class="pk-btn" class:pk-btn-primary={kind === 'welded'} onclick={() => { kind = 'welded'; }} data-testid="tc-kind-welded">{t('steel.tc.kind.welded')}</button>
+      {#if isRod}<button class="pk-btn" class:pk-btn-primary={kind === 'threaded'} onclick={() => { kind = 'threaded'; }} data-testid="tc-kind-threaded">{t('steel.tc.kind.threaded')}</button>{/if}
     </div>
 
+    {#if kind !== 'threaded'}
     <label class="tc-field">{t('steel.tc.connected')}
       <select bind:value={connected} data-testid="tc-connected">
         {#each options as o (o)}<option value={o}>{t(`steel.tc.connected.${o}`)}</option>{/each}
         {#if !options.includes(connected)}<option value={connected}>{t(`steel.tc.connected.${connected}`)}</option>{/if}
       </select>
     </label>
+    {/if}
 
-    {#if kind === 'bolted'}
+    {#if kind === 'threaded'}
+      <InfoTip text={t('steel.tc.threadedHint')} />
+    {:else if kind === 'bolted'}
       <div class="tc-grid">
         <label class="tc-field">{t('steel.tc.diameter')}
           <input type="number" min="6" step="1" list="tc-diameters" bind:value={diameterMm} data-testid="tc-diameter" />

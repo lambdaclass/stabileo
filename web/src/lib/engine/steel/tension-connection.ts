@@ -58,6 +58,7 @@
  */
 
 import { shearLagTrace } from '../../codes/cirsoc301/shear-lag-trace';
+import { isSolidCircle } from '../../section/solid-circle';
 import { nominalHoleMm, type HoleKind } from '../../connection/bolt-geometry';
 import { ALL_PROFILES, profileToSectionFull } from '../../data/steel-profiles';
 import { msg, round, type EngineMessage } from '../../codes/message';
@@ -80,7 +81,11 @@ export type ConnectedElements =
   /** Angle (single or each of a pair): the leg of length b. */
   | 'legB';
 
-export type WeldLayout = 'longitudinal' | 'transverse' | 'longitudinalAndTransverse';
+/**
+ * `perimeter`: a tube welded all around its end, the load reaching every element of the section
+ * (AISC 360 Tabla D3.1 caso 1, U = 1). Declared as a hypothesis, never inferred; only for tubes.
+ */
+export type WeldLayout = 'longitudinal' | 'transverse' | 'longitudinalAndTransverse' | 'perimeter';
 
 export interface BoltedEnd {
   kind: 'bolted';
@@ -114,7 +119,12 @@ export interface WeldedEnd {
   lengthMm?: number;
 }
 
-export type EndConnection = BoltedEnd | WeldedEnd;
+/** A solid round bar threaded at its end, held by a nut or a turnbuckle: it breaks at its thread (J.3.6). */
+export interface ThreadedEnd {
+  kind: 'threaded';
+}
+
+export type EndConnection = BoltedEnd | WeldedEnd | ThreadedEnd;
 
 /** What a member stores. Absent end: not described, and rupture there is not evaluated. */
 export interface MemberTensionConnection {
@@ -139,7 +149,7 @@ export interface TensionSectionInput {
   drawn?: unknown;
 }
 
-export type GeometryKind = 'I' | 'U' | 'T' | 'L' | 'plate';
+export type GeometryKind = 'I' | 'U' | 'T' | 'L' | 'plate' | 'rod';
 
 export type TensionGeometry = { kind: GeometryKind; options: ConnectedElements[] };
 
@@ -147,7 +157,7 @@ export type RefusalCode =
   | 'noShape' | 'tube' | 'coldFormed' | 'drawn' | 'builtUp' | 'builtUpPart' | 'shape'
   | 'dimensions' | 'area' | 'connectedForShape' | 'diameter' | 'holeNotTabulated'
   | 'boltsPerLine' | 'lines' | 'webLines' | 'pitch' | 'stagger' | 'staggerPitch' | 'staggerWithWebLines'
-  | 'holesDoNotFit' | 'netArea' | 'weldLength' | 'plateWeldShort' | 'missing';
+  | 'holesDoNotFit' | 'netArea' | 'weldLength' | 'plateWeldShort' | 'missing' | 'threadedNotRod' | 'rodBolted';
 
 export interface Refusal {
   code: RefusalCode;
@@ -155,7 +165,7 @@ export interface Refusal {
   message: string;
 }
 
-export type Clause = 'D.3(1)' | 'D.3.1' | 'D.3.3' | 'D.3.4' | 'D.3.5' | 'D.3(2)(a)';
+export type Clause = 'D.3(1)' | 'D.3.1' | 'D.3.3' | 'D.3.4' | 'D.3.5' | 'D.3(2)(a)' | 'J.3.6';
 
 /** An, U, Ae at one end, with the steps that produced them. Areas m². */
 export interface EndNetArea {
@@ -176,6 +186,8 @@ type EngineRefusal = { code: RefusalCode; variant?: string; n?: number; dh?: num
 
 type EngineEvent =
   | { step: 'weldNoHoles' }
+  | { step: 'tubePerimeter' }
+  | { step: 'threaded'; Ag: number; Ae: number }
   | { step: 'plateTable'; L: number; w: number; U: number }
   | { step: 'aeAg'; Ag: number; U: number; Ae: number; clause: 'D.3.3' | 'D.3.5' }
   | { step: 'all'; Ae: number }
@@ -212,7 +224,7 @@ function sectionPayload(s: TensionSectionInput) {
   const p = comp?.arrangement === 'doubleBack' ? byName.get(comp.profileName) : undefined;
   const part = p ? profileToSectionFull(p) : undefined;
   return {
-    shape: s.shape, a: s.a, h: s.h, b: s.b, tw: s.tw, tf: s.tf, t: s.t,
+    shape: isSolidCircle(s as never) ? 'rod' : s.shape, a: s.a, h: s.h, b: s.b, tw: s.tw, tf: s.tf, t: s.t,
     drawn: !!(s.drawn || s.polygon),
     arrangement: comp?.arrangement,
     part: part && { shape: part.shape, h: part.h, b: part.b, tw: part.tw, tf: part.tf, t: part.t },
@@ -220,7 +232,7 @@ function sectionPayload(s: TensionSectionInput) {
 }
 
 function endPayload(e: EndConnection) {
-  if (e.kind === 'welded') return e;
+  if (e.kind === 'welded' || e.kind === 'threaded') return e;
   const hole = e.diameterMm !== undefined && Number.isFinite(e.diameterMm) && e.diameterMm > 0 ? nominalHoleMm(e.diameterMm, e.holeKind) : null;
   return hole === null ? e : { ...e, holeMm: hole };
 }
@@ -228,6 +240,8 @@ function endPayload(e: EndConnection) {
 function refusalMessage(why: EngineRefusal, s: TensionSectionInput, end?: EndConnection): string {
   const comp = s.composition;
   switch (why.code) {
+    case 'threadedNotRod': return 'solo una barra redonda maciza se rosca: este extremo no puede ser roscado';
+    case 'rodBolted': return 'una barra redonda maciza no se abulona de lado a lado: su extremo es roscado o soldado';
     case 'drawn': return 'seccion dibujada o poligonal: sus elementos (alas, alma, alas de angulo) no se pueden identificar para D.3';
     case 'builtUp': return why.variant === 'pair' ? 'par espalda con espalda: solo angulos o canales' : `barra armada «${comp?.arrangement}»: solo se describen pares espalda con espalda`;
     case 'builtUpPart': return `perfil componente «${comp?.profileName}» no encontrado en el catalogo`;
@@ -240,6 +254,7 @@ function refusalMessage(why: EngineRefusal, s: TensionSectionInput, end?: EndCon
         case 'angle': return 'faltan h, b o t del angulo';
         case 'angleThickness': return 't del angulo no menor que sus alas';
         case 'plate': return 'faltan b o h de la chapa';
+        case 'rod': return 'falta el diametro de la barra';
         default: return 'faltan h, b, tw o tf de la seccion';
       }
     case 'shape': {
@@ -247,7 +262,7 @@ function refusalMessage(why: EngineRefusal, s: TensionSectionInput, end?: EndCon
       return `forma «${p ? profileToSectionFull(p).shape : s.shape}» sin elementos definidos para D.3`;
     }
     case 'area': return 'la seccion no tiene area bruta';
-    case 'connectedForShape': return `«${end ? CONNECTED_ES[end.connected] : '?'}» no es un elemento de esta seccion`;
+    case 'connectedForShape': return `«${end && end.kind !== 'threaded' ? CONNECTED_ES[end.connected] : '?'}» no es un elemento de esta seccion`;
     case 'diameter': return 'falta el diametro del bulon';
     case 'holeNotTabulated': return `bulon de ${end?.kind === 'bolted' ? end.diameterMm : '?'} mm: la Tabla J.3.3 no da su agujero`;
     case 'boltsPerLine': return 'falta el numero de bulones por fila (entero ≥ 1)';
@@ -269,6 +284,10 @@ function render(ev: EngineEvent): [string, EngineMessage] {
   switch (ev.step) {
     case 'weldNoHoles':
       return ['  Sin agujeros en la union soldada: An = Ag  (B.4.2.2)', msg('steel.tc.calc.weldNoHoles')];
+    case 'tubePerimeter':
+      return ['  Tubo soldado en todo su perimetro: la carga llega a todos los elementos de la seccion, U = 1 (AISC 360 Tabla D3.1 caso 1); a verificar en el detalle', msg('steel.tc.calc.tubePerimeter')];
+    case 'threaded':
+      return [`  Tensor roscado: rompe en la rosca, Fnt = 0,75·Fu (J.3.6): Ae = 0,75·Ag = ${mm2(ev.Ae)} mm²`, msg('steel.tc.calc.threaded', { Ag: r0(ev.Ag), Ae: r0(ev.Ae) })];
     case 'plateTable':
       return [`  Chapa con cordones en ambos bordes: L = ${mm(ev.L, 0)} mm, w = ${mm(ev.w, 0)} mm → U = ${ev.U.toFixed(2)}  (D.3(2)(d))`,
         msg('steel.tc.calc.plateTable', { L: round(ev.L * 1000, 0), w: round(ev.w * 1000, 0), U: ev.U })];
@@ -321,8 +340,24 @@ function endResult(r: EngineEnd, end: EndConnection): EndNetArea {
   return out;
 }
 
+const isPerimeter = (e: EndConnection | undefined) => e?.kind === 'welded' && e.weld === 'perimeter';
+
+/** A tube whose every end is declared welded all around: Ae = Ag, U = 1, worked here because the engine refers tubes to CIRSOC 302. */
+function perimeterRequest(s: TensionSectionInput, ends: ReadonlyArray<EndConnection | undefined>): EngineMember | null {
+  const at = ends.findIndex(isPerimeter);
+  if (at < 0) return null;
+  if (s.shape !== 'RHS' && s.shape !== 'CHS') return { refused: { code: 'shape' }, at };
+  const other = ends.findIndex((e) => !isPerimeter(e));
+  if (other >= 0) return { refused: { code: 'tube' }, at: other };
+  const Ag = s.a ?? 0;
+  if (!(Ag > 0)) return { refused: { code: 'area' }, at };
+  const end: EngineEnd = { Ag, An: Ag, U: 1, Ae: Ag, clause: 'D.3(1)', events: [{ step: 'weldNoHoles' }, { step: 'tubePerimeter' }, { step: 'all', Ae: Ag }] };
+  return { perEnd: ends.map(() => end), governing: 0 };
+}
+
 const netAreaRequest = (s: TensionSectionInput, ends: ReadonlyArray<EndConnection | undefined>) =>
-  cirsoc301InputsRequest<EngineMember>('netArea', 'effective net area', { section: sectionPayload(s), ends: ends.map((e) => (e ? endPayload(e) : null)) });
+  perimeterRequest(s, ends)
+  ?? cirsoc301InputsRequest<EngineMember>('netArea', 'effective net area', { section: sectionPayload(s), ends: ends.map((e) => (e ? endPayload(e) : null)) });
 
 /** The section's kind and the elements a connection can grip, from the engine, or why it has none. */
 export function tensionGeometry(s: TensionSectionInput): TensionGeometry | { refused: Refusal } {
@@ -337,8 +372,9 @@ const CONNECTED_ES: Record<ConnectedElements, string> = {
 
 /** One line describing an end connection, for the report. Spanish, like the steps. */
 export function describeEnd(e: EndConnection): string {
+  if (e.kind === 'threaded') return 'roscada, con tuerca o tensor: rompe en la rosca (J.3.6)';
   if (e.kind === 'welded') {
-    const w = e.weld === 'longitudinal' ? 'cordones longitudinales' : e.weld === 'transverse' ? 'cordones transversales' : 'cordones longitudinales y transversales';
+    const w = e.weld === 'longitudinal' ? 'cordones longitudinales' : e.weld === 'transverse' ? 'cordones transversales' : e.weld === 'perimeter' ? 'en todo el perimetro del tubo' : 'cordones longitudinales y transversales';
     return `soldada, ${w}${e.lengthMm ? ` L = ${e.lengthMm} mm` : ''}, unida por ${CONNECTED_ES[e.connected]}`;
   }
   const n = e.boltsPerLine ?? '?', l = e.lines ?? '?';
@@ -349,6 +385,7 @@ export function describeEnd(e: EndConnection): string {
 
 /** The connection as an engine message, for the calculation shown in the user's language. */
 export function describeEndMessage(e: EndConnection): EngineMessage {
+  if (e.kind === 'threaded') return msg('steel.tc.calc.threadedEnd');
   const connected = msg(`steel.tc.connected.${e.connected}`);
   if (e.kind === 'welded') {
     return msg('steel.tc.calc.welded', { weld: msg(`steel.tc.weld.${e.weld}`), L: e.lengthMm ?? '—', connected });
@@ -498,4 +535,29 @@ export function presetConnection(p: TensionPreset, shape?: string): EndConnectio
         connected: plateLike ? 'all' : shape === 'L' ? leg : shape === 'T' ? 'flange' : shape === 'I' || shape === 'H' || shape === 'U' ? 'flanges' : 'all',
       };
   }
+}
+
+const ANGLE_LEGS: ReadonlySet<ConnectedElements> = new Set(['legH', 'legB']);
+
+/**
+ * A welded end declared for one shape, read for another the member now takes: an angle welded by one
+ * leg becomes a rolled section welded by all its elements, and the reverse, as the draft's welded
+ * hypothesis states it for each. A bolted end, and a weld the shape still reads, stay as described.
+ */
+export function weldedEndFor(end: EndConnection | undefined, shape: string | undefined, legM?: number): EndConnection | undefined {
+  if (!end || end.kind !== 'welded' || !shape) return end;
+  const tube = shape === 'RHS' || shape === 'CHS';
+  if (shape === 'L') {
+    if (ANGLE_LEGS.has(end.connected)) return end;
+    const legMm = Math.round((legM ?? 0.05) * 1000);
+    return { kind: 'welded', connected: 'legH', weld: 'longitudinal', lengthMm: Math.max(80, Math.round((2 * legMm) / 10) * 10) };
+  }
+  if (ANGLE_LEGS.has(end.connected)) return { kind: 'welded', connected: 'all', weld: tube ? 'perimeter' : 'longitudinalAndTransverse' };
+  return end;
+}
+
+export function weldedConnectionFor(c: MemberTensionConnection | undefined, shape: string | undefined, legM?: number): MemberTensionConnection | undefined {
+  if (!c) return c;
+  const i = weldedEndFor(c.i, shape, legM), j = weldedEndFor(c.j, shape, legM);
+  return i === c.i && j === c.j ? c : { ...(i ? { i } : {}), ...(j ? { j } : {}) };
 }

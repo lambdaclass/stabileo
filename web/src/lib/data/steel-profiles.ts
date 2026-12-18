@@ -78,6 +78,7 @@ export type ProfileFamily =
   | 'AISCW' | 'AISCWT' | 'AISCHP' | 'AISCM' | 'AISCMT' | 'AISCS' | 'AISCST'
   | 'AISCC' | 'AISCMC' | 'AISCL' | 'AISCHSS' | 'AISCHSSR' | 'AISCPIPE'
   | 'GBH' | 'GBHK' | 'GBI' | 'GBC' | 'GBPC' | 'GBL' | 'GBSHS' | 'GBRHS' | 'GBCHS'
+  | 'RD'
   | 'IRAMPC' | 'IRAMPU' | 'PKC';
 
 export type SectionShape = 'I' | 'H' | 'U' | 'L' | 'RHS' | 'CHS' | 'rect' | 'generic' | 'T' | 'invL' | 'C' | 'Z';
@@ -110,6 +111,7 @@ import {
   AISC_W, AISC_WT, AISC_HP, AISC_M, AISC_MT, AISC_S, AISC_ST, AISC_C, AISC_MC, AISC_L, AISC_HSS, AISC_HSS_ROUND, AISC_PIPE,
 } from './aisc-sections';
 import { GB_H, GB_HK, GB_I, GB_C, GB_PC, GB_L, GB_SHS, GB_RHS, GB_CHS } from './gb-sections';
+import { ROUND_BARS } from './round-bars';
 import { IRAM_PC, IRAM_PU, PENTAKA_C } from './ar-cold-formed';
 import { iramWideFlange, IPBV_320_305 } from './iram-i';
 
@@ -313,6 +315,7 @@ export const PROFILE_FAMILIES: Record<ProfileFamily, SteelProfile[]> = {
   STKR: JIS_STKR, STK: JIS_STK, ISSHS: IS_SHS, ISRHS: IS_RHS, ISCHS: IS_CHS,
   AISCW: AISC_W, AISCWT: AISC_WT, AISCHP: AISC_HP, AISCM: AISC_M, AISCMT: AISC_MT, AISCS: AISC_S, AISCST: AISC_ST, AISCC: AISC_C, AISCMC: AISC_MC, AISCL: AISC_L, AISCHSS: AISC_HSS, AISCHSSR: AISC_HSS_ROUND, AISCPIPE: AISC_PIPE,
   GBH: GB_H, GBHK: GB_HK, GBI: GB_I, GBC: GB_C, GBPC: GB_PC, GBL: GB_L, GBSHS: GB_SHS, GBRHS: GB_RHS, GBCHS: GB_CHS,
+  RD: ROUND_BARS,
   IRAMPC: IRAM_PC, IRAMPU: IRAM_PU, PKC: PENTAKA_C,
   IPB: iramWideFlange([...HEB, ...EN_HEB_DEEP], 'IPB', 'IPB'),
   IPBL: iramWideFlange([...HEA, ...EN_HEA_DEEP], 'IPBL', 'IPBl'),
@@ -328,6 +331,7 @@ export const FAMILY_LIST: ProfileFamily[] = [
   'T', 'AISCWT', 'AISCMT', 'AISCST', 'L', 'AUEA', 'AUUA', 'ISA', 'GBL', 'AISCL',
   'RHS', 'SHS', 'CHS', 'HFRHS', 'HFSHS', 'HFCHS', 'CFRHS', 'CFSHS', 'CFCHS', 'AURHS', 'AUSHS', 'AUCHS',
   'ISRHS', 'ISSHS', 'ISCHS', 'STKR', 'STK', 'GBRHS', 'GBSHS', 'GBCHS', 'AISCHSS', 'AISCHSSR', 'AISCPIPE',
+  'RD',
   'IRAMPC', 'IRAMPU', 'PKC',
 ];
 
@@ -341,7 +345,7 @@ export const ALL_PROFILES: SteelProfile[] = [
     'ISMB', 'ISJB', 'ISLB', 'ISWB', 'ISSC', 'ISHB', 'ISMC', 'ISJC', 'ISLC', 'ISMCP', 'ISA', 'NPB', 'WPB', 'PBP',
     'JISH', 'JISI', 'JISC', 'BRW', 'BRHP', 'STKR', 'STK', 'ISSHS', 'ISRHS', 'ISCHS',
     'AISCW', 'AISCWT', 'AISCHP', 'AISCM', 'AISCMT', 'AISCS', 'AISCST', 'AISCC', 'AISCMC', 'AISCL', 'AISCHSS', 'AISCHSSR', 'AISCPIPE',
-    'GBH', 'GBHK', 'GBI', 'GBC', 'GBPC', 'GBL', 'GBSHS', 'GBRHS', 'GBCHS',
+    'GBH', 'GBHK', 'GBI', 'GBC', 'GBPC', 'GBL', 'GBSHS', 'GBRHS', 'GBCHS', 'RD',
     'IRAMPC', 'IRAMPU', 'PKC', 'IPB', 'IPBL', 'IPBV'] as const).flatMap((f) => PROFILE_FAMILIES[f]),
 ];
 
@@ -383,6 +387,8 @@ export function familyToShape(family: ProfileFamily): SectionShape {
     case 'HFCHS': case 'CFCHS': case 'AUCHS': case 'STK': case 'ISCHS':
     case 'AISCHSSR': case 'AISCPIPE': case 'GBCHS':
       return 'CHS';
+    // A solid round bar is a CHS whose wall reaches its centre (`section/solid-circle.ts`).
+    case 'RD': return 'CHS';
     case 'UKC': return 'H';
     case 'IRAMPC': case 'PKC': return 'C';
     case 'IRAMPU': return 'U';
@@ -508,11 +514,14 @@ export function profileToSectionFull(p: SteelProfile): {
       j: p.j != null ? p.j * 1e-8 : (p.a * 1e-4 * sheet * sheet) / 3,
     };
   }
+  const shape = familyToShape(p.family);
+  // A tube's walls are its web and its flanges: the checks read their slenderness from tw and tf.
+  const wall = (shape === 'RHS' || shape === 'CHS') && p.t ? p.t * 1e-3 : undefined;
   return {
     ...profileToSection(p),
-    shape: familyToShape(p.family),
-    tw: p.tw ? p.tw * 1e-3 : undefined,   // mm → m
-    tf: p.tf ? p.tf * 1e-3 : undefined,   // mm → m
+    shape,
+    tw: p.tw ? p.tw * 1e-3 : wall,   // mm → m
+    tf: p.tf ? p.tf * 1e-3 : wall,   // mm → m
     t: p.t ? p.t * 1e-3 : undefined,      // mm → m
     // The tabulated torsional constant, where the source publishes one. This
     // is the authoritative value the Routh prohibition exists to protect: it
