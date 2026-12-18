@@ -15,9 +15,9 @@ describe('identity', () => {
     expect(s.identity.designation).toBe('IPE 200');
     expect(s.identity.family).toBe('IPE');
     // EN 10365 is a dimensional standard. CIRSOC 301 is a design code and must not appear here.
-    expect(s.identity.standard).toBe('EN 10365');
+    expect(s.identity.standard).toBe('EN 10365 / IRAM-IAS U 500-215-5');
     expect(s.identity.standard).not.toMatch(/CIRSOC|Eurocode|AISC/);
-    expect(s.identity.standardsBody).toBe('CEN');
+    expect(s.identity.standardsBody).toBe('CEN / IRAM-IAS');
     expect(s.identity.country).toBe('EU');
   });
 
