@@ -80,14 +80,26 @@ function draw(nodes, design, load, cut, left, member) {
       content +
       "</text>";
   }
-  const limit = x(cut);
+  const limit = x(cut),
+    free = el("view").value === "free";
+  el("legend").textContent = free
+    ? "Colored arrows show cut forces in kN. Gray arrows show roof loads. Weight is included in the table."
+    : "Arrows show roof load direction before self-weight";
   svg +=
     '<rect x="' +
     (left ? 0 : limit) +
     '" width="' +
     (left ? limit : 960 - limit) +
     '" height="306" fill="#f0f6f3"/>';
-  if (nodes[5][1] > 0) {
+  if (free) {
+    svg +=
+      '<defs><clipPath id="body"><rect x="' +
+      (left ? 0 : limit) +
+      '" width="' +
+      (left ? limit : 960 - limit) +
+      '" height="306"/></clipPath></defs><g clip-path="url(#body)">';
+  }
+  if (!free && nodes[5][1] > 0) {
     svg +=
       '<rect x="' +
       X(4) +
@@ -104,7 +116,7 @@ function draw(nodes, design, load, cut, left, member) {
   for (const [k, [i, j]] of design.bars.entries()) {
     const f = load.axial[k];
     const w = 1.8 + Math.min(5, Math.abs(f) / 65);
-    if (k === member)
+    if (!free && k === member)
       line(X(i), Y(i), X(j), Y(j), "#102d3b", w + 6, 'stroke-dasharray="5 4"');
     line(X(i), Y(i), X(j), Y(j), color(f), w);
   }
@@ -127,8 +139,47 @@ function draw(nodes, design, load, cut, left, member) {
     const r = load.reactions[j];
     text(X(i), 270, (r > 0 ? "↑ " : "↓ ") + fixed(Math.abs(r)) + " kN");
   }
+  if (free) svg += "</g>";
   line(limit, 16, limit, 260, "#197467", 2, 'stroke-dasharray="7 5"');
   text(limit, 286, "Cut " + (cut / 3 + 0.5), "#17655d");
+  if (free) {
+    for (const { k, n } of section(nodes, design.bars, load, cut, left)
+      .crosses) {
+      let [i, j] = design.bars[k];
+      if (X(i) < limit !== left) [i, j] = [j, i];
+      const mid = (Y(i) + Y(j)) / 2;
+      const angle = (Math.atan2(Y(j) - Y(i), X(j) - X(i)) * 180) / Math.PI;
+      const span = k % 3 === 2 ? 24 : 40;
+      const tip = n > 0 ? span : 0,
+        tail = span - tip,
+        head = tip - Math.sign(n) * 9;
+      svg +=
+        '<g data-bar="' +
+        k +
+        '" transform="translate(' +
+        limit +
+        " " +
+        mid +
+        ") rotate(" +
+        angle +
+        ')">';
+      if (Math.abs(n) > 1e-5) {
+        line(tail, 0, tip, 0, color(n), 3.5);
+        svg +=
+          '<path fill="' +
+          color(n) +
+          '" d="M ' +
+          tip +
+          " 0 L " +
+          head +
+          " -6 L " +
+          head +
+          ' 6 Z"/>';
+      }
+      svg += "</g>";
+      text(limit + (left ? 1 : -1) * 72, mid + 4, fixed(n), color(n));
+    }
+  }
   el("plot").innerHTML = svg;
 }
 
@@ -277,6 +328,6 @@ for (let j = 0; j < 4; j++)
     render(true);
   };
 for (const id of ["lift", "load"]) el(id).onchange = () => render(true);
-for (const id of ["side", "member"]) el(id).onchange = () => render();
+for (const id of ["side", "member", "view"]) el(id).onchange = () => render();
 for (const id of ["cut", "budget"]) el(id).oninput = () => render();
 render(true);

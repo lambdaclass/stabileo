@@ -62,6 +62,15 @@ for (const [i, row] of study.results.entries()) {
             (fields.plot.innerHTML.match(/<circle/g) || []).length,
             22,
           );
+          fields.view.value = "free";
+          fields.view.onchange();
+          assert.equal(
+            (fields.plot.innerHTML.match(/data-bar=/g) || []).length,
+            3,
+          );
+          assert.doesNotMatch(fields.plot.innerHTML, /NaN|Infinity|undefined/);
+          fields.view.value = "whole";
+          fields.view.onchange();
           const result = context.section(
             row.nodes,
             d.bars,

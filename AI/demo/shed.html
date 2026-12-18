@@ -289,6 +289,12 @@
               <option value="right">Right</option>
             </select></label
           >
+          <label
+            >Diagram<select id="view">
+              <option value="whole">Whole truss</option>
+              <option value="free">Isolate one side</option>
+            </select></label
+          >
         </div>
         <div class="figure">
           <svg
@@ -301,15 +307,16 @@
         <div class="row legend">
           <span style="color: #17669c">━ Tension</span
           ><span style="color: #ae501d">━ Compression</span><span>┊ Cut</span
-          ><span>Arrows show roof load direction before self-weight</span>
+          ><span id="legend"></span>
         </div>
         <div class="pair">
           <aside>
             <h3>What holds this side up?</h3>
             <p class="muted">
-              Each cut bar pulls or pushes the retained side. Positive forces
-              point right and up. Moments are counterclockwise about the cut at
-              ground level.
+              Choose “Isolate one side” to show the forces at the cut. Each cut
+              bar pulls or pushes the retained side. Positive forces point right
+              and up. Moments are counterclockwise about the cut at ground
+              level.
             </p>
             <table>
               <thead>
@@ -332,9 +339,10 @@
             ></label>
             <p id="response" class="inset"></p>
             <p class="muted">
-              The dashed outline marks the selected bar. Positive movement is
-              upward. The prediction is a local derivative. The Rust replay
-              includes added weight. This edit can break the size rule.
+              In the whole truss view, the dashed outline marks the selected
+              bar. Positive movement is upward. The prediction is a local
+              derivative. The Rust replay includes added weight. This edit can
+              break the size rule.
             </p>
           </aside>
         </div>

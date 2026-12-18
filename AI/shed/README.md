@@ -4,7 +4,7 @@ This offline experiment asks how much extra steel a single area size costs and h
 
 ## Try the saved results
 
-Run `python3 AI/pipeline.py gallery` and open `AI/runs/shed.html`. Change the lift, compare the four sizing rules and move the panel cut. Try both sides of the same cut. The crossing forces reverse and both free bodies balance. The final slider tests a mass cap with a one-size rule. A missing solution is conclusive only for this finite catalogue and these numerical filters.
+Run `python3 AI/pipeline.py gallery` and open `AI/runs/shed.html`. Change the lift, compare the four sizing rules and move the panel cut. Select **Isolate one side** and try both sides of the same cut. The crossing forces reverse and both free bodies balance. The final slider tests a mass cap with a one-size rule. A missing solution is conclusive only for this finite catalogue and these numerical filters.
 
 | Lift | Passing designs | Conventional | Any layout | Up to two sizes | One size |
 | --- | ---: | ---: | ---: | ---: | ---: |
