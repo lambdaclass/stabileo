@@ -13,6 +13,7 @@
  *   { type: 'bridge-cases' | 'bridge-influence' | 'bridge-envelopes', id, input }
  *                                                       → a job of the bridge analysis (`lib/bridge/jobs.ts`),
  *                                                         its typed arrays transferred back
+ *   { type: 'steel-search', id, input }                  → a sizing search (`steel/steel-search-job.ts`)
  *   { type: 'certify', id, name, input: args }          → any export of the registry in `wasm-solver.ts`
  *                                                         (`isCertifyExport`: certificates, bundles, the
  *                                                         discretization estimate), its results dropped
@@ -34,6 +35,7 @@ const nonlinearSessions = new Map<number, ReturnType<typeof nonlinearWorkerSessi
 /** The module's exports, for the named `certify` jobs. */
 let wasmExports: Record<string, unknown> = {};
 let bridgeEngine: BridgeEngine = {};
+let steelBound = false;
 
 function handleSolve(msg: any, solveFn: ((input: any) => any) | null): void {
   if (!ready || !solveFn) {
@@ -97,6 +99,22 @@ self.onmessage = async (e: MessageEvent) => {
       const transfer = result instanceof Float64Array ? [result.buffer]
         : Array.isArray(result) ? result.flatMap((r: { forces?: Float64Array; moves?: Float64Array }) => [r.forces?.buffer, r.moves?.buffer].filter((b): b is ArrayBuffer => !!b)) : [];
       (self as unknown as Worker).postMessage({ type: 'result', id: msg.id, result }, transfer as Transferable[]);
+    } catch (err: any) {
+      self.postMessage({ type: 'result', id: msg.id, error: err?.message ?? String(err) });
+    }
+    return;
+  }
+
+  if (msg.type === 'steel-search') {
+    try {
+      if (!ready) throw new Error('Worker not initialized');
+      // The checker's kernels and the section engine, bound once to this worker's own instance.
+      if (!steelBound) {
+        (await import('./wasm-solver')).bindWasm(wasmExports as never);
+        steelBound = true;
+      }
+      const { runSteelSearch } = await import('./steel/steel-search-job');
+      self.postMessage({ type: 'result', id: msg.id, result: runSteelSearch(msg.input) });
     } catch (err: any) {
       self.postMessage({ type: 'result', id: msg.id, error: err?.message ?? String(err) });
     }
