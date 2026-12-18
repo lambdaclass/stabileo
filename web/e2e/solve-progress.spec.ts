@@ -55,6 +55,31 @@ if (BUILD_FEATURES.proPlatesUnified) {
       await expect(page.getByTestId('basic-panel').getByTestId('results-diag-message').first()).toBeVisible();
     });
 
+    test('a solve started outside the PRO panel holds its Calculate until it ends', async ({ pro: page }) => {
+      await page.evaluate(() => window.__stabileoActions.loadExample('rc-design-qa-8'));
+      await page.waitForFunction(() => window.__stabileo.solverReady());
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.getByTestId('pr-stage-model').click();
+      const go = page.getByTestId('pr-solve-go');
+      await expect(go).toBeEnabled();
+      await page.evaluate(() => {
+        const w = window as unknown as { whileRunning: Array<{ disabled: boolean; label: string }> };
+        w.whileRunning = [];
+        new MutationObserver(() => {
+          const phase = document.querySelector('[data-testid="solve-progress"]')?.getAttribute('data-phase');
+          const button = document.querySelector<HTMLButtonElement>('[data-testid="pr-solve-go"]');
+          if (phase && phase !== 'done' && phase !== 'failed' && button) w.whileRunning.push({ disabled: button.disabled, label: button.textContent?.trim() ?? '' });
+        }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
+        window.dispatchEvent(new Event('stabileo-solve'));
+      });
+      await expect(page.getByTestId('solve-progress')).toHaveAttribute('data-phase', 'done');
+      const seen = await page.evaluate(() => (window as unknown as { whileRunning: Array<{ disabled: boolean; label: string }> }).whileRunning);
+      expect(seen.length).toBeGreaterThan(0);
+      expect(seen.filter((s) => !s.disabled)).toEqual([]);
+      expect(seen.every((s) => /Solving/.test(s.label))).toBe(true);
+      await expect(go).toBeEnabled();
+    });
+
     test('a solve that cannot finish says why on the card', async ({ page }) => {
       await page.addInitScript(() => localStorage.setItem('liveCalc', 'false'));
       await page.goto('/app/basic?e2e=1');
