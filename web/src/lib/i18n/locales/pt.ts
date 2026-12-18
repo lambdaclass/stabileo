@@ -17128,6 +17128,7 @@ const pt: Translations = {
   "rcSheets.bbs.foldGroup": "Barras deste grupo",
   "solveProgress.diagnostics": "Ver diagnósticos",
   "solveProgress.done": "Pronto",
+  "solveProgress.whyEach": "O modelo tem comportamento não linear (barras só à tração ou à compressão, cabos, apoios que levantam ou molas não lineares): cada combinação é calculada inteira, sem somar os casos, por isso demora.",
   "rcSheets.opt.bentBars": "Armação exata em vigas: parte das barras do vão é dobrada sobre os apoios e cobre o momento negativo (a 45°, não somam ao cortante)",
   "rcSheets.v.seisColHx": "Espaçamento entre barras travadas hx",
   "rcSheets.s.seisColAsh": "Armadura de confinamento",

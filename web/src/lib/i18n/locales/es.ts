@@ -17475,6 +17475,7 @@ const es: Record<string, string> = {
   "rcSheets.bbs.foldGroup": "Barras de este grupo",
   "solveProgress.diagnostics": "Ver diagnósticos",
   "solveProgress.done": "Listo",
+  "solveProgress.whyEach": "El modelo tiene un comportamiento no lineal (barras sólo a tracción o a compresión, cables, apoyos que se levantan o resortes no lineales): cada combinación se calcula completa y no se suman los casos, por eso tarda.",
   "rcSheets.opt.bentBars": "Armado exacto en vigas: parte de las barras de tramo se levantan sobre los apoyos y cubren el momento negativo (a 45°, no suman al corte)",
   "rcSheets.v.seisColHx": "Separación entre barras sujetas hx",
   "rcSheets.s.seisColAsh": "Armadura de confinamiento",

@@ -17148,6 +17148,7 @@ const nl: Translations = {
   "rcSheets.bbs.foldGroup": "Staven van deze groep",
   "solveProgress.diagnostics": "Diagnostiek bekijken",
   "solveProgress.done": "Klaar",
+  "solveProgress.whyEach": "Het model gedraagt zich niet-lineair (staven alleen op trek of druk, kabels, opleggingen die loskomen of niet-lineaire veren): elke combinatie wordt in zijn geheel berekend, niet opgeteld uit de belastinggevallen, daarom duurt het.",
   "rcSheets.opt.bentBars": "Exacte wapening in liggers: sommige veldstaven worden boven de opleggingen opgebogen om het steunpuntsmoment op te nemen (onder 45°, niet meegeteld voor dwarskracht)",
   "rcSheets.v.seisColHx": "Afstand tussen vastgehouden staven hx",
   "rcSheets.s.seisColAsh": "Omsnoeringsstaal",

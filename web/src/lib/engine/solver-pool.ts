@@ -387,6 +387,17 @@ export function onCaseSolved(listener: ((done: number, total: number) => void) |
   if (__PUBLIC_FEATURES__.proPlatesUnified) caseSolved = listener;
 }
 
+/** Tells whoever listens that a load case was solved outside the pool (a nonlinear session): `done` of `total`. */
+export function tellCaseSolved(done: number, total: number): void {
+  caseSolved?.(done, total);
+}
+
+/** Bound to the listener of the moment: a solve a newer one superseded keeps telling its own, never the newer one's. */
+export function caseReporter(): (done: number, total: number) => void {
+  const told = caseSolved;
+  return (done, total) => told?.(done, total);
+}
+
 export async function solveParallel(
   cases: Array<{ id: number; input: any }>,
 ): Promise<Map<number, any>> {
@@ -468,12 +479,13 @@ export function checkSolveCancelled(options: NonlinearSolveOptions): void {
 }
 
 /** Keep the first factorization on one worker across all cases and combinations. */
-export async function nonlinearSessionInWorker(options: NonlinearSolveOptions = {}) {
+export async function nonlinearSessionInWorker(options: NonlinearSolveOptions = {}, worker?: number) {
   checkSolveCancelled(options);
   try { await ensurePool(); }
   finally { checkSolveCancelled(options); }
-  // Reuse a warm worker; cold sessions share worker 0 rather than start WASM concurrently.
-  const target = pool.find(pw => pw.warmed && pw.pending.size === 0) ?? pool[0];
+  // A given worker, for sessions that run side by side; else a warm idle one, and cold sessions
+  // share worker 0 rather than start WASM concurrently.
+  const target = worker !== undefined && pool.length ? pool[worker % pool.length]! : pool.find(pw => pw.warmed && pw.pending.size === 0) ?? pool[0];
   const sessionId = nextId++;
   let completed = 0, closed = false;
   return {

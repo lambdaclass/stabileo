@@ -311,7 +311,25 @@ let solveDone: ((ok: boolean) => void) | null = null;
 /** Told when a solve asked for (not a live recalculation) ends, whether it solved; null stops it. */
 export function onGlobalSolveDone(listener: ((ok: boolean) => void) | null): void { solveDone = listener; }
 
+/** The manual solve running, and the input it reads: a second ask on the same input joins it. */
+let inFlight: { key: string; outcome: Promise<GlobalSolveOutcome> } | null = null;
+
+/**
+ * The manual solve. Asked again while one runs on the same model and settings (Calculate pressed
+ * while the AI panel's solve runs, a sheet's re-solve), it joins the one running instead of
+ * superseding it, so neither is thrown away; asked on a changed input, it supersedes it, and the
+ * superseded one answers that it was superseded, never with the newer model's results.
+ */
 export async function runGlobalSolve(options: { directBase?: boolean } = {}): Promise<GlobalSolveOutcome> {
+  const key = `${modelStore.loadEpoch}|${solveInputKey()}|${options.directBase ? 1 : 0}`;
+  if (inFlight && inFlight.key === key) return inFlight.outcome;
+  const outcome = runGlobalSolveNow(options);
+  const mine = { key, outcome };
+  inFlight = mine;
+  try { return await outcome; } finally { if (inFlight === mine) inFlight = null; }
+}
+
+async function runGlobalSolveNow(options: { directBase?: boolean }): Promise<GlobalSolveOutcome> {
   manualSolves++;
   const run = ++latestRun;
   const latest = () => run === latestRun;
@@ -628,7 +646,8 @@ async function globalSolve3D(isStale: () => boolean, directBase: boolean, step: 
     const error = await publishCasesOnly3D(leftHand, isPro, isStale);
     if (isStale()) return stale;
     if (error) {
-      uiStore.toast(error, 'error');
+      // A base solve that failed has said so already: the cases failing too are not a second notice.
+      if (single.ok) uiStore.toast(error, 'error');
       return failed(single.ok ? error : single.error + '\n' + error);
     }
   }

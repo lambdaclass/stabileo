@@ -17486,6 +17486,7 @@ const en: Record<string, string> = {
   "rcSheets.bbs.foldGroup": "Bars of this group",
   "solveProgress.diagnostics": "See diagnostics",
   "solveProgress.done": "Done",
+  "solveProgress.whyEach": "The model behaves nonlinearly (tension- or compression-only members, cables, supports that lift or nonlinear springs): each combination is solved whole, not added up from its cases, which is why it takes time.",
   "rcSheets.opt.bentBars": "Exact reinforcement in beams: some span bars bend up over the supports to carry the hogging moment (at 45°, not counted for shear)",
   "rcSheets.v.seisColHx": "Spacing between held bars hx",
   "rcSheets.s.seisColAsh": "Confinement steel",

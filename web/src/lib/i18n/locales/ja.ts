@@ -18244,6 +18244,7 @@ const ja: Translations = {
   'rcSheets.bbs.foldGroup': "このグループの鉄筋",
   'solveProgress.diagnostics': "診断を表示",
   'solveProgress.done': "完了",
+  'solveProgress.whyEach': "モデルが非線形（引張のみ・圧縮のみの部材、ケーブル、浮き上がる支点、非線形ばね）のため、各組合せはケースの重ね合わせではなく個別に解析します。そのため時間がかかります。",
   'rcSheets.opt.bentBars': "梁の厳密な配筋：一部のスパン筋を支点上で折り曲げて負曲げモーメントを負担させます（45°、せん断には算入しない）",
   'rcSheets.v.seisColHx': "拘束された鉄筋の間隔 hx",
   'rcSheets.s.seisColAsh': "拘束鉄筋",

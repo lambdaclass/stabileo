@@ -18244,6 +18244,7 @@ const ko: Translations = {
   'rcSheets.bbs.foldGroup': "이 그룹의 철근",
   'solveProgress.diagnostics': "진단 보기",
   'solveProgress.done': "완료",
+  'solveProgress.whyEach': "모델이 비선형 거동(인장 전용·압축 전용 부재, 케이블, 들리는 지점, 비선형 스프링)을 하므로 각 조합을 하중 케이스의 합이 아니라 전체로 계산해 시간이 걸립니다.",
   'rcSheets.opt.bentBars': "보의 정밀 배근: 일부 경간 철근을 지점 위에서 굽혀 올려 부모멘트를 부담시킵니다(45°, 전단에는 산입하지 않음)",
   'rcSheets.v.seisColHx': "지지된 철근 간 간격 hx",
   'rcSheets.s.seisColAsh': "구속 철근",
