@@ -114,6 +114,30 @@ defmodule StabileoBilling.SandboxAiTest do
     conserved!(account)
   end
 
+  test "the panel's calls keep the operation the AI service names them by: a model build is edit_model under its build_model hold, and a chat hold refuses it before anything is recorded",
+       %{account: account} do
+    build = reserve!(account, "build_model")
+    {:ok, built} = step(account, build, "intent-b:1", operation: "edit_model")
+    assert built.charged_micros > 0 and kinds(build) == ["reserved", "executing", "consumed"]
+
+    chat = reserve!(account, "chat")
+
+    assert {:error, {:reservation_mismatch, %{field: "operation", held: "chat"}}} =
+             step(account, chat, "intent-c:1", operation: "edit_model")
+
+    assert kinds(chat) == ["reserved"] and usage_count(chat) == 0
+
+    plan = reserve!(account, "read_plan", %{"sheets" => 1})
+    {:ok, _} = step(account, plan, "intent-p:1", operation: "read_image")
+    {:ok, _} = step(account, plan, "intent-p:2", operation: "edit_model")
+
+    assert {:error, {:reservation_mismatch, %{field: "operation"}}} =
+             step(account, plan, "intent-p:3", operation: "chat")
+
+    assert usage_count(plan) == 2
+    conserved!(account)
+  end
+
   test "a step whose least answer does not fit what is left never runs", %{account: account} do
     hold = reserve!(account, "chat", %{"tier" => "economico"})
     huge = String.duplicate("a", 80_000)
