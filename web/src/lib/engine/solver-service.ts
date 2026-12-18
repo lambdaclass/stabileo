@@ -71,7 +71,7 @@ import { prestressToSolver } from './prestress';
 import { hasCaseDisplacements, imposedOf, imposedUnsupported, supportsWithImposed, casesWithDisplacements } from './case-displacements';
 import { constraintsTo2D, planeConstraintRefusal } from './constraint-2d-remap';
 import { initPool, isPoolReady, solveParallel, solve2DInWorker, solve3DInWorker, pdelta3DInWorker, PoolUnavailableError, nonlinearSessionInWorker, checkSolveCancelled, type NonlinearSolveOptions } from './solver-pool';
-import { captureSolveSteps } from './solve-steps';
+import { captureSolveSteps, solveSteps } from './solve-steps';
 import { i18n, t, tp } from '../i18n';
 // Counts app-side structural-solve dispatches so browser tests can assert that a
 // reinforcement-only edit triggers none. Not part of the solver.
@@ -3166,8 +3166,15 @@ async function solveCombinations3DNonlinearAsync(args: Parameters<typeof nonline
     if (!(err instanceof PoolUnavailableError)) throw err;
     return finishNonlinearCombinations(steps, args[0], next);
   }
+  const report = solveSteps();
+  const total = (args[0].analysis?.combinationMethod ?? 'solveEach') === 'solveEach' ? args[2].length : args[1].length;
+  let done = 0;
   try {
-    while (!next.done) next = steps.next(await solveNonlinear3DAsync(args[0], next.value, session.solve));
+    while (!next.done) {
+      next = steps.next(await solveNonlinear3DAsync(args[0], next.value, session.solve));
+      done++;
+      await report('combine', Math.min(done, total), total);
+    }
     return next.value;
   } catch (err: any) {
     if (err?.name === 'AbortError') throw err;
