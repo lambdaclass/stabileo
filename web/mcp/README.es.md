@@ -38,7 +38,7 @@ El servidor lee y escribe en una sola carpeta: `Stabileo MCP` en Documentos, o l
 
 ## Documentación
 
-[Instalación](docs/INSTALL.md) · [Herramientas](docs/TOOLS.md) · [Limitaciones de ingeniería](docs/LIMITATIONS.md) · [Privacidad](docs/PRIVACY.md) · [Seguridad](docs/SECURITY.md) · [Arquitectura](docs/ARCHITECTURE.md) · [Compatibilidad](docs/COMPATIBILITY.md) · [Cambios](docs/CHANGELOG.md)
+[Guía de la beta privada](docs/BETA-PRIVADA.md) (Claude Desktop, sin terminal) · [Instalación](docs/INSTALL.md) · [Herramientas](docs/TOOLS.md) · [Limitaciones de ingeniería](docs/LIMITATIONS.md) · [Privacidad](docs/PRIVACY.md) · [Seguridad](docs/SECURITY.md) · [Arquitectura](docs/ARCHITECTURE.md) · [Compatibilidad](docs/COMPATIBILITY.md) · [Cambios](docs/CHANGELOG.md)
 
 ## Licencia
 

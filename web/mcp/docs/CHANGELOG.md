@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.3.0-beta.3 (candidate for the private beta, not published)
+
+After Codex's audit of beta.2. No change to the engine, its numerical formulation or its certificates.
+
+Results and trust ([TRUST.md](TRUST.md))
+- verify_result: `agrees` now always means |claimed − Stabileo| ≤ allowed.total. In beta.2 a value within 1e-9 of the largest quantity of its kind counted as zero and "agreed" with any claim also inside that band, whatever the tolerance: +5e-7 kN against −5e-7 kN with a 1000 kN reaction elsewhere agreed with a declared tolerance of 1e-8 kN. The band (now the proven bound, else 1e-12 of that largest quantity, labelled as an estimate) only decides whether a sign means anything and whether two noise values can be judged at all (`not_comparable` with `tolerance_abs_needed`). Subnormal and non-finite numbers are handled. Each check gives the value at full precision and as shown (six figures), and says when a claim copied from a rounded answer differs only by rounding.
+
+Cases, combinations and self-weight
+- Self-weight: beta.2 said it went in every dead-load case, and "not applied" without one, while the app's Solve (Basic 3D) puts it in one case: the one a project chose, else the first D case, else the first case of any type. P-Delta and buckling used yet another rule (every D case). Now every analysis, the step by step and the report take the app's own rule (`modelStore.solveAnalysis`), the answer names the case and warns when a second D case does not carry it or when it goes in a non-D case. A project file's own choice (a case, or self-weight off) is kept on import, export and in bundles.
+- A key that reaches more than one case or combination by id, name or type (one's name and another's type, a type two share, an id and a name) is refused. An argument that takes either a case or a combination refuses a key that names one of each. A load given without a case is refused when the model has more than one. Sections and compare_models refuse names shared by two.
+
+Files and memory
+- One size limit for reading and writing, 64 MB (`STABILEO_MCP_FILE_MB`): in beta.2 the server wrote up to 200 MB and read up to 20 MB, so a large bundle could be written and not replayed.
+- Every byte is checked before a file gets its name: short writes continued, a write of nothing refused, size on disk compared, the temporary read back byte for byte.
+- `STABILEO_MCP_SESSION_MB` is documented for what it is, a budget for the session's model snapshots, not a limit on the process. `list_models` reports the snapshots, the JavaScript heap, Node's external buffers (where the engine's memory is) and the resident size apart. Optional `STABILEO_MCP_MAX_RSS_MB`. Snapshot sizes are counted once instead of serialising every model on every edit.
+
+Distribution
+- The CI matrix stages the candidates in one flat folder, checks each artifact received against the build's hashes and its contents (server and engine inside both) before installing, on Linux, Windows and macOS with Node 20, 22 and 24, and gathers the nine results. In beta.2 the download paths did not match the uploaded layout.
+- Private beta guides in Spanish and English: install, use, update, uninstall, recovery, what data goes where.
+
 ## 0.3.0-beta.2 (candidate, not published)
 
 After Codex's audit of beta.1. No change to the engine, its numerical formulation or its certificates.

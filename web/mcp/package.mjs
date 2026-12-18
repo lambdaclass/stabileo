@@ -33,7 +33,7 @@ copyFileSync(join(dist, 'viewer.html'), join(pkgDir, 'viewer.html'));
 copyFileSync(join(repo, 'LICENSE'), join(pkgDir, 'LICENSE'));
 copyFileSync(join(web, 'mcp/README.md'), join(pkgDir, 'README.md'));
 mkdirSync(join(pkgDir, 'docs'));
-for (const d of ['INSTALL', 'TOOLS', 'TRUST', 'LIMITATIONS', 'PRIVACY', 'SECURITY', 'ISOLATION', 'ARCHITECTURE', 'COMPATIBILITY', 'CHANGELOG', 'DEPENDENCIES']) copyFileSync(join(web, `mcp/docs/${d}.md`), join(pkgDir, `docs/${d}.md`));
+for (const d of ['INSTALL', 'PRIVATE-BETA', 'BETA-PRIVADA', 'TOOLS', 'TRUST', 'LIMITATIONS', 'PRIVACY', 'SECURITY', 'ISOLATION', 'ARCHITECTURE', 'COMPATIBILITY', 'CHANGELOG', 'DEPENDENCIES']) copyFileSync(join(web, `mcp/docs/${d}.md`), join(pkgDir, `docs/${d}.md`));
 
 // Third-party notices: the app's own (its runtime closure, already generated and checked), and the
 // licence text of every other package the bundle carries, read from that package.

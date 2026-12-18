@@ -1,4 +1,4 @@
-# Compatibility of 0.3.0-beta.2
+# Compatibility of 0.3.0-beta.3
 
 "Tested" means run on the packaged files, not on the checkout. Everything else is expected to work and not yet checked.
 
