@@ -172,6 +172,7 @@ def main():
             "projected",
             "match",
             "time-match",
+            "audit-match",
             "diagnose",
             "search",
         ],
@@ -234,6 +235,8 @@ def main():
     if (args.readings or args.fit_load) and task != "match":
         parser.error("--readings and --fit-load apply to match only.")
     has_sensors = (members / "sensor-metrics.json").exists()
+    if task == "audit-match" and not (members / "projected-metrics.json").exists():
+        parser.error("Run projected before auditing live roof matches.")
     if task == "time-match" and not has_sensors:
         parser.error("Run sensors before timing roof matching.")
     if task == "match":
@@ -336,6 +339,8 @@ def main():
         run(pairs, "demo/pairs_demo.py")
         run(pairs, "demo/pairs_check.js")
         print((pairs / "demo.html").as_uri())
+    if task == "audit-match":
+        run(members, "bracing/audit_match.py")
     if task == "time-match":
         run(members, "bracing/bench_match.py")
     if task == "benchmark":

@@ -141,6 +141,10 @@ p × c / (p × s + (1 − p) × f)
 
 For the split-load test, 706 of 718 suggestions on the omission cases were right, but there were also 10 false suggestions on controls. At a hypothetical 1% omission rate, only about 41.3% of suggestions would be correct under these assumptions. When both groups yield no suggestions the fraction is undefined. This calculation holds the simulated rates fixed and does not predict field performance.
 
+## Check live decisions against the replay
+
+After `projected`, run `AI/.venv/bin/python AI/pipeline.py audit-match`. This optional [cross-check](bracing/audit_match.py) sends ordinary model JSON and four roof readings to the live path for 12 held-out frames, six perturbations, omission and control, and four load modes. It compares the screen, ordered shortlist, closest improvement and consistency decision with the saved-response evaluation. The reference run completed 576 comparisons with 2,790 new Rust analyses. Agreement checks the implementation. Field accuracy remains unknown.
+
 ## Does shortlisting save time?
 
 Run `AI/.venv/bin/python AI/pipeline.py time-match` after `sensors`. The [timing example](bracing/bench_match.py) uses one warm-up frame and the next 128 irregular frames in seed order. Loads are fixed, the reference measurements have 0.01 mm noise and all three methods apply the same final decision rule. The order rotates across frames.
