@@ -5,6 +5,8 @@ import { selfWeightPlan } from './answers';
 
 export type Scope = { kind: 'case' | 'combo'; id: number };
 
+class NotFound extends ToolRefusal {}
+
 const listCases = () => modelStore.model.loadCases.map((c) => `${c.id} "${c.name}" (${c.type || 'no type'})`).join(', ');
 const listCombos = () => modelStore.combinations.map((c) => `${c.id} "${c.name}"`).join(', ') || 'none';
 
@@ -27,7 +29,7 @@ function resolve<T extends { id: number; name: string; type?: string }>(items: T
     const how = [byId.length ? 'an id' : '', byName.length ? `${byName.length > 1 ? 'several names' : 'a name'}` : '', typed.length ? `${typed.length > 1 ? 'a type several share' : 'a type'}` : ''].filter(Boolean).join(', ');
     throw new ToolRefusal(`"${k}" names more than one ${what} (${how}).`, `Name one by id: ${list()}.`);
   }
-  throw new ToolRefusal(`No ${what} "${k}".`, `The ${what}s are ${list()}.`);
+  throw new NotFound(`No ${what} "${k}".`, `The ${what}s are ${list()}.`);
 }
 
 export function caseIdOf(key: unknown): number {
@@ -41,7 +43,7 @@ export function comboIdOf(key: unknown): number {
 /** A case or a combination named by one key, for an argument that takes either: refused when the key names one of each. */
 export function caseOrComboOf(key: unknown): Scope {
   const tries = [{ kind: 'combo' as const, f: comboIdOf }, { kind: 'case' as const, f: caseIdOf }].map(({ kind, f }) => {
-    try { return { kind, id: f(key) }; } catch (e) { if (e instanceof ToolRefusal && /^No /.test(e.message)) return null; throw e; }
+    try { return { kind, id: f(key) }; } catch (e) { if (e instanceof NotFound) return null; throw e; }
   }).filter((x): x is Scope => !!x);
   if (tries.length > 1) throw new ToolRefusal(`"${String(key)}" names both a combination and a load case.`, `Combinations: ${listCombos()}. Cases: ${listCases()}. Use the id of one, with the argument for its kind.`);
   if (!tries.length) throw new ToolRefusal(`No combination or load case "${String(key)}".`, `Combinations: ${listCombos()}. Cases: ${listCases()}.`);
