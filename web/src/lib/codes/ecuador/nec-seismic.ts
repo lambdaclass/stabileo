@@ -5,6 +5,7 @@ import { familySeismicMass, seismicLevelLoads } from '../../engine/loads/family-
 import { EC_ADAPTER, SEISMIC_DEFAULTS, codeInput, type NecSeismicInput, type Soil } from './inputs';
 import { necStorage } from './nec-loads';
 import { NEC_DS } from './refs';
+import { invalidField } from '../families/code-input-guard';
 import { PERIOD, distributionK, findSystem, necSpectrum, sa, storeyForces, systemRefusal, type NecSpectrum, type SystemRow } from './nec-spectrum';
 
 export const STORAGE_SHARE = 0.25;
@@ -33,7 +34,12 @@ export function planNecSeismic(input: LoadPlanInput, levels: LevelMass[], sink: 
   dropCirsocSeismic(sink);
   const given = codeInput<NecSeismicInput>(input, EC_ADAPTER.seismic);
   const block = (key: string, params?: Parameters<typeof msg>[1]) => { sink.blockedKeys.push(msg(key, params)); return out; };
-  const dirs = given.directions ?? input.seismic.directions;
+  const invalid = invalidField(given, {
+    zone: ['I', 'II', 'III', 'IV', 'V', 'VI'], region: ['coast', 'sierra', 'east'], soil: ['A', 'B', 'C', 'D', 'E', 'F'],
+    importance: [1, 1.3, 1.5], structure: Object.keys(PERIOD),
+  });
+  if (invalid) { sink.blockedKeys.push(invalid); return out; }
+  const dirs = given.directions ?? { x: true, y: true };
   if (!dirs.x && !dirs.y) return block('loads.tr.noDirection');
   if (!given.zone) return block('loads.nec.seismic.blocked.zone');
   if (!given.region) return block('loads.nec.seismic.blocked.region');

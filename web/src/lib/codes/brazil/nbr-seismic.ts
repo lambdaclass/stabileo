@@ -5,6 +5,7 @@ import { familySeismicMass, seismicLevelLoads } from '../../engine/loads/family-
 import { BR_ADAPTER, SEISMIC_DEFAULTS, codeInput, type NbrSeismicInput, type SiteClass } from './inputs';
 import { nbrStorage } from './nbr-loads';
 import { NBR_15421 } from './refs';
+import { invalidField } from '../families/code-input-guard';
 import { CUP, IMPORTANCE, PERIOD, distributionK, findSystem, nbrSpectrum, responseCoefficient, sa, storeyForces, zoneOf, type NbrSpectrum, type SystemRow } from './nbr-spectrum';
 
 export const STORAGE_SHARE = 0.25;
@@ -34,7 +35,9 @@ export function planNbrSeismic(input: LoadPlanInput, levels: LevelMass[], sink: 
   dropCirsocSeismic(sink);
   const given = codeInput<NbrSeismicInput>(input, BR_ADAPTER.seismic);
   const block = (key: string, params?: Parameters<typeof msg>[1]) => { sink.blockedKeys.push(msg(key, params)); return out; };
-  const dirs = given.directions ?? input.seismic.directions;
+  const invalid = invalidField(given, { site: ['A', 'B', 'C', 'D', 'E', 'F'], use: Object.keys(IMPORTANCE), structure: Object.keys(PERIOD) });
+  if (invalid) { sink.blockedKeys.push(invalid); return out; }
+  const dirs = given.directions ?? { x: true, y: true };
   if (!dirs.x && !dirs.y) return block('loads.tr.noDirection');
   const ag = given.ag;
   if (ag === undefined || !(ag > 0) || ag > 0.15 + 1e-9) return block('loads.nbr.seismic.blocked.ag');

@@ -1,10 +1,12 @@
 import { combinationLabel, type CombinationInputs, type CombinationTerm, type LoadCombinationSpec, type LoadSymbol } from '../cirsoc101/combinations';
 import { EngineMessageError, msg, type EngineMessage } from '../message';
+import { invalidField } from '../families/code-input-guard';
 import type { ClauseRef } from '../regulation';
 import type { LoadPlanInput } from '../../engine/loads/load-plan';
 import { BASIS_DEFAULTS, BR_ADAPTER, codeInput, type FactorTable, type NbrBasisInput } from './inputs';
 import { psiGroupOf, TYPE_ONE_LIMIT_KNM2, type PsiGroup } from './nbr-loads';
 import { NBR_6118, NBR_8681, NBR_8800 } from './refs';
+const TABLES: readonly FactorTable[] = ['nbr6118', 'nbr8800', 'nbr8681'];
 
 export type Psi = readonly [number, number, number];
 type Variable = 'L' | 'Lr' | 'W' | 'T';
@@ -23,8 +25,9 @@ export interface Factors {
 
 export function factorsOf(table: FactorTable, maxLoKNm2: number | undefined): Factors {
   if (table === 'nbr8800') {
+    const type = (maxLoKNm2 ?? 0) > TYPE_ONE_LIMIT_KNM2 ? 1 : 2;
     return {
-      table, gSup: 1.35, gInf: 1, gExc: 1.15, qExc: 1, q: (v) => (v === 'W' ? 1.4 : v === 'T' ? 1.2 : 1.5),
+      table, type, gSup: type === 1 ? 1.35 : 1.4, gInf: 1, gExc: type === 1 ? 1.15 : 1.2, qExc: 1, q: (v) => (v === 'W' ? 1.4 : v === 'T' ? 1.2 : 1.5),
       refs: [NBR_8800('Tabela 1', 'coeficientes de ponderação das ações'), NBR_8800('Tabela 2', 'fatores de combinação e de redução')],
     };
   }
@@ -91,7 +94,10 @@ function companionsOf(others: readonly Variable[], notActing: boolean): Variable
 }
 
 export function tableOf(input?: LoadPlanInput): FactorTable {
-  return (input ? codeInput<NbrBasisInput>(input, BR_ADAPTER.basis).table : undefined) ?? BASIS_DEFAULTS.table;
+  const given = input ? codeInput<NbrBasisInput>(input, BR_ADAPTER.basis) : {};
+  const invalid = invalidField(given, { table: TABLES });
+  if (invalid) throw new EngineMessageError(invalid);
+  return given.table ?? BASIS_DEFAULTS.table;
 }
 
 export function nbrStrength(ci: CombinationInputs, input?: LoadPlanInput): { combinations: LoadCombinationSpec[]; refs: ClauseRef[]; notes: EngineMessage[] } {
@@ -115,7 +121,7 @@ export function nbrStrength(ci: CombinationInputs, input?: LoadPlanInput): { com
   }
   if (ci.present.E) {
     const excRefs = [NBR_8681('5.1.3', 'combinações últimas excepcionais'), REF_EXC, ...f.refs];
-    const others = vars.filter((v) => v !== 'W' && psi[v][0] > 0);
+    const others = vars.filter((v) => v !== 'W' && psi[v][0] > 0 && !(v === 'T' && f.table === 'nbr6118'));
     companionsOf(others, notActing).forEach((set, k) => {
       const q = set.map((v) => ({ symbol: v as LoadSymbol, factor: f.qExc * psi[v][0] }));
       for (const [tag, g] of [['', f.gExc], ['-inf', f.gInf]] as const) {
@@ -127,6 +133,7 @@ export function nbrStrength(ci: CombinationInputs, input?: LoadPlanInput): { com
   if (vars.includes('L')) notes.push(msg(PSI_NOTE[psi.group], { psi0: psi.L[0] }));
   if (vars.includes('Lr')) notes.push(msg('loads.nbr.combo.roofPsi'));
   if (ci.present.E) notes.push(msg('loads.nbr.combo.seismic', { g: f.gExc }));
+  if (ci.present.E && vars.includes('T') && f.table === 'nbr6118') notes.push(msg('loads.nbr.combo.seismicNoTemperature'));
   if (f.table === 'nbr8681') notes.push(msg('loads.nbr.combo.edition'));
   return { combinations: b.out, refs, notes };
 }

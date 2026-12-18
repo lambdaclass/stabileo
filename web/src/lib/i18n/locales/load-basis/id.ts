@@ -1,6 +1,7 @@
 import type { Translations } from '../../types';
 
 const messages: Translations = {
+  "autoLoad.noFamilyWind": "Keluarga peraturan ini tidak menyertakan peraturan angin.",
   "regulations.name.inpres103iii": "INPRES-CIRSOC 103 Parte III ({edition})",
   "regulations.name.cirsoc601": "CIRSOC 601 ({edition})",
   "regulations.notInFamily": "— tidak berlaku di keluarga ini —",
@@ -356,6 +357,7 @@ const messages: Translations = {
   "loads.tr.roofLiveFlat": "Atap datar atau dengan kemiringan hingga 1/20 menerima 2,0 kN/m², beban yang diberikan TS 498 (Çizelge 7) untuk atap yang sesekali digunakan dan yang teringan untuk atap semacam itu.",
   "loads.ec.reduction.alphaNWithPsi": "Kasus beban hidup membawa αn = {alpha}; bila L menjadi pendamping dengan ψ0, ψ1 atau ψ2, beban masuk dengan ψ/αn, sehingga kombinasi hanya menerapkan ψ dan tidak kedua faktor (EN 1991-1-1 §3.3.2(2)P).",
   "loads.cirsoc101.combo.iceOrExtraordinary": "Model memiliki kasus {symbols}. CIRSOC 101-2025 mengombinasikannya di §2.3.3 (es: 0,2 Di + 0,5 S pada kombinasi 2, 0,2 Di + Wi + 0,5 S pada 4, Di + Wi pada 6) dan §2.4.2 (kejadian luar biasa: (0,9 atau 1,2) D + Ak + 0,5 L + 0,2 S). Generator tidak menulis kombinasi tersebut: definisikan sebagai aturan proyek.",
+  "loadPlan.blocked.invalidCodeInput": "Masukan tersimpan {field} = {value} bukan salah satu yang ditawarkan standar, mungkin dari versi lama: pilih lagi.",
 };
 
 export default messages;

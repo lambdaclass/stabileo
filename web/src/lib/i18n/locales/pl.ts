@@ -3,12 +3,20 @@ import reinforcementResults from './reinforcement-results/pl';
 import loadBasis from './load-basis/pl';
 import loadEcuador from './load-ecuador/pl';
 import loadBrazil from './load-brazil/pl';
+import loadMexico from './load-mexico/pl';
+import loadIndia from './load-india/pl';
+import loadColombia from './load-colombia/pl';
+import loadPeru from './load-peru/pl';
 import type { Translations } from '../types';
 
 const pl: Translations = {
   ...loadBasis,
   ...loadEcuador,
   ...loadBrazil,
+  ...loadMexico,
+  ...loadIndia,
+  ...loadColombia,
+  ...loadPeru,
   ...reinforcementResults,
   ...modelDiagnostics,
   'svc.accountingMismatch': "Analiza odrzucona. Przypadek obciążenia {case}, {component}. Wprowadzono {entered}, zestawiono {assembled}.",

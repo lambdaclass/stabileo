@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { portal } from '../../../lib/utils/portal';
   import InfoTip from '../../InfoTip.svelte';
   /**
    * Batch reinforcement editor: preview → validate → apply, or cancel with no effect.
@@ -158,6 +159,7 @@
   $effect(() => { dialogEl?.focus(); });
 </script>
 
+<div use:portal>
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <div class="backdrop" role="presentation" onclick={onClose}></div>
 <div class="dialog" role="dialog" aria-modal="true" aria-label={t('design.batch.title')}
@@ -355,6 +357,7 @@
       {tp('design.batch.apply', { n: plan?.changeCount ?? 0 })}
     </button>
   </div>
+</div>
 </div>
 
 <style>

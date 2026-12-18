@@ -1,9 +1,10 @@
 import { fromProject, type ProvenancedValue } from '../regulation';
 import { msg, round } from '../message';
-import { windDirectionsOf, type LevelMass, type LoadPlanInput, type PlanSink } from '../../engine/loads/load-plan';
+import { type LevelMass, type LoadPlanInput, type PlanSink } from '../../engine/loads/load-plan';
 import { levelLoads, type WindDirection } from '../../engine/loads/wind-cases';
 import { EC_ADAPTER, WIND_DEFAULTS, codeInput, type NecWindInput, type WindExposure } from './inputs';
 import { NEC_CG } from './refs';
+import { invalidField } from '../families/code-input-guard';
 
 export const MIN_SPEED = 21;
 const HEIGHTS = [5, 10, 20, 40, 80, 150] as const;
@@ -59,6 +60,8 @@ export function storeyWind(
 export function planNecWind(input: LoadPlanInput, levels: LevelMass[], sink: PlanSink): { windQh: ProvenancedValue<number> | undefined } {
   if (!input.wind?.enabled) return { windQh: undefined };
   const wi = codeInput<NecWindInput>(input, EC_ADAPTER.wind);
+  const invalid = invalidField(wi, { exposure: ['A', 'B', 'C'] });
+  if (invalid) { sink.blockedKeys.push(invalid); return { windQh: undefined }; }
   const region = input.wind.region ? new Set(input.wind.region) : null;
   const lv = region ? levels.map((l) => ({ ...l, nodeIds: l.nodeIds.filter((id) => region.has(id)) })).filter((l) => l.nodeIds.length > 0) : levels;
   const nodes = [...input.model.nodes.values()].filter((n) => !region || region.has(n.id));
@@ -81,9 +84,8 @@ export function planNecWind(input: LoadPlanInput, levels: LevelMass[], sink: Pla
   if (wi.ce === undefined) sink.assumptions.push(msg('loads.nec.wind.assumption.ce'));
   if (wi.leeward === undefined) sink.assumptions.push(msg('loads.nec.wind.assumption.leeward', { leeward: WIND_DEFAULTS.leeward }));
   sink.assumptions.push(msg('loads.nec.wind.assumption.sigma'));
-  const dirs: WindDirection[] = wi.directions
-    ? [...(wi.directions.x ? (['+x', '-x'] as const) : []), ...(wi.directions.y ? (['+y', '-y'] as const) : [])]
-    : windDirectionsOf(input.wind);
+  const axes = wi.directions ?? { x: true, y: true };
+  const dirs: WindDirection[] = [...(axes.x ? (['+x', '-x'] as const) : []), ...(axes.y ? (['+y', '-y'] as const) : [])];
   for (const axis of ['x', 'y'] as const) {
     const senses = dirs.filter((d) => d.endsWith(axis));
     if (!senses.length) continue;

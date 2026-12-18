@@ -115,6 +115,7 @@ flowchart LR
   ACI -. "318-19" .-> BCPC["BCP 2021 concrete<br/>Pakistan"]
 
   AISC["AISC 360<br/>steel"] --> C301["CIRSOC 301-2018<br/>Argentina"]
+  AISC -. "360-10" .-> NSRF["NSR-10 Título F<br/>Colombia"]
 
   EN["EN 1990, 1991, 1998<br/>loads"] --> UKNA["BS EN + UK NA"]
   EN --> NAS["EN + national annexes<br/>EU, EFTA, Malaysia"]

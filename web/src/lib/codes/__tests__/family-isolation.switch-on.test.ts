@@ -25,6 +25,10 @@ const INPUTS: Record<Exclude<LoadFamilyChoice, 'cirsoc'>, { roof: string; codeIn
   } },
   turkey: { roof: 'tr_roof_terrace_garden', codeInputs: { tbdy2018: { ss: 1.0, s1: 0.3, soil: 'ZC', bks: 3, system: 'A11' }, 'ts498-1997-snow': { zone: 'II', altitudeM: 900 } } },
   brazil: { roof: 'nbr_roofAccess', codeInputs: { 'nbr6123-wind': { v0: 40, category: 'IV' }, 'nbr15421-seismic': { ag: 0.1, site: 'D' } } },
+  mexico: { roof: 'ntc_roofFlat', codeInputs: { 'ntc23-wind': { vr: 36, roughness: 'R3' }, 'ntc23-seismic': { zone: 'B', a0: 0.15, c: 0.45, ta: 0.5, tb: 1.5, k: 1, q: 3 } } },
+  india: { roof: 'is_roofAccess', codeInputs: { 'is456-basis': { table: 'is800' }, 'is875-3-wind': { city: 'Mumbai', terrain: 3 }, 'is1893-seismic': { town: 'Pune', soil: 'II' } } },
+  colombia: { roof: 'nsr_roofGarden', codeInputs: { 'nsr10-wind': { region: 3 }, 'nsr10-hail': { altitudeM: 2600 }, 'nsr10-seismic': { municipality: '11001', soil: 'D' } } },
+  peru: { roof: 'pe_roofGarden', codeInputs: { 'e020-wind': { speedKmh: 90 }, 'e020-snow': { qs: 0.6 }, 'e030-seismic': { zone: 3, soil: 'S1' } } },
   ecuador: { roof: 'nec_roofAssembly', codeInputs: { 'nec15-wind': { speed: 25, exposure: 'B' }, 'nec15-hail': { altitudeM: 2800 }, 'nec15-seismic': { zone: 'V', region: 'sierra', soil: 'D' } } },
 };
 
@@ -38,14 +42,14 @@ function familyPlan(family: Exclude<LoadFamilyChoice, 'cirsoc'>, dtUniform: numb
   const { roof, codeInputs } = INPUTS[family];
   return buildLoadPlan(planInput(family, {
     occupancyKey: loadCodeFor(FAMILY_STACKS[family].loads)!.role === 'loads' ? (loadCodeFor(FAMILY_STACKS[family].loads) as { defaultOccupancy?: string }).defaultOccupancy! : '',
-    codeInputs, wind: WIND, ...(FAMILY_STACKS[family].snow ? { snow: SNOW } : {}), ...(FAMILY_STACKS[family].seismic ? { seismic: SEISMIC_ON(false) } : {}),
+    codeInputs, ...(FAMILY_STACKS[family].wind ? { wind: WIND } : {}), ...(FAMILY_STACKS[family].snow ? { snow: SNOW } : {}), ...(FAMILY_STACKS[family].seismic ? { seismic: SEISMIC_ON(false) } : {}),
     roof: { use: 'occupancy', occupancyKey: roof, dead: 2, slopeDeg: 0 }, partitionLive: 0.8, applyLiveReduction: true, patterns: 'all',
     gravity: { mode: 'panels' }, thermal: { dtUniform, dtGradient: 0 }, combinationSet: 'both',
   }));
 }
 
 describe.each(Object.keys(INPUTS) as Array<Exclude<LoadFamilyChoice, 'cirsoc'>>)('%s: only its own codes', (family) => {
-  const p = familyPlan(family, family === 'us' || family === 'ecuador' ? 0 : 20);
+  const p = familyPlan(family, family === 'us' || family === 'ecuador' || family === 'mexico' || family === 'india' || family === 'colombia' || family === 'peru' ? 0 : 20);
   it('is ready, or refused only for the concentrated roof load ASCE 7-22 asks for and the generator does not place', () => {
     expect(otherRefusals(p)).toEqual([]);
     expect(p.blockedKeys.map((m) => m.key)).toEqual(family === 'us' ? ['loads.asce7.blocked.concentratedRoof'] : []);
@@ -64,7 +68,7 @@ describe.each(Object.keys(INPUTS) as Array<Exclude<LoadFamilyChoice, 'cirsoc'>>)
     expect(p.generatedBy).toBe(basis);
     expect(p.combinations.length).toBeGreaterThan(0);
     for (const c of p.combinations) expect(c.origin?.code).toBe(basis);
-    expect(p.cases.some((c) => c.type === 'W')).toBe(true);
+    expect(p.cases.some((c) => c.type === 'W')).toBe(!!FAMILY_STACKS[family].wind);
     if (FAMILY_STACKS[family].snow) expect(p.cases.some((c) => c.type === 'S')).toBe(true);
     if (FAMILY_STACKS[family].seismic) expect(p.cases.some((c) => c.type === 'E')).toBe(true);
   });
@@ -82,6 +86,31 @@ describe('ecuador: a temperature action', () => {
   it('withholds the NEC-SE-CG strength set, which does not combine T', () => {
     const p = familyPlan('ecuador', 20);
     expect(otherRefusals(p)).toEqual(['loads.nec.combo.notCombined']);
+    expect(p.combinations).toEqual([]);
+  });
+});
+
+describe('india: a temperature action', () => {
+  it('withholds the IS strength set, which this version does not combine with T', () => {
+    const p = familyPlan('india', 20);
+    expect(otherRefusals(p)).toEqual(['loads.is.combo.notCombined']);
+    expect(p.combinations).toEqual([]);
+  });
+});
+
+describe('a family with no code for an action', () => {
+  it('refuses the earthquake asked for in the UK rather than generate it by another code', () => {
+    const p = buildLoadPlan(planInput('uk', { seismic: SEISMIC_ON(false), codeInputs: INPUTS.uk.codeInputs }));
+    expect(otherRefusals(p)).toContain('loadPlan.blocked.seismicRoleUnusable');
+    expect([...p.distributed, ...p.nodal, ...p.surface].filter((l) => l.caseType === 'E')).toEqual([]);
+    expect(p.refs.filter((r) => /^(cirsoc|inpres)/i.test(String(r.regulation)))).toEqual([]);
+  });
+});
+
+describe('mexico: a temperature action', () => {
+  it('withholds the NTC-Criterios strength set, which this version does not combine with T', () => {
+    const p = familyPlan('mexico', 20);
+    expect(otherRefusals(p)).toEqual(['loads.ntc.combo.notCombined']);
     expect(p.combinations).toEqual([]);
   });
 });

@@ -13,6 +13,7 @@ import { OTHER_CODE_CATALOG } from '../../engine/design/other-codes/catalog';
 import { CENSUS_SOURCES, coverageCensusPlugin } from '../../../../scripts/coverage-census.mjs';
 import { STANDING_PAGES } from '../../blog/pages';
 import { FOREIGN_LOAD_OPTIONS, ROLE_CATALOG } from '../../codes/roles';
+import { editionOfOption } from '../../codes/editions';
 import { unifiedPlates } from '../../features';
 
 const census = computeCensus();
@@ -45,18 +46,42 @@ describe('the coverage census', () => {
     for (const code of OTHER_CODES.filter((c) => c.family !== 'concrete')) expect(keys).toContain(code.id);
   });
 
+  it('lists a steel sheet code the checkers do not catalogue, such as NSR-10 F.2, once and by its country', () => {
+    expect(census.steel.filter((e) => e.name === 'NSR-10 Título F.2')).toEqual([expect.objectContaining({ key: 'nsr10-f2', country: 'CO' })]);
+    expect(census.steel.filter((e) => /AISC 360/.test(e.name ?? ''))).toHaveLength(1);
+    expect(new Set(census.steel.map((e) => e.name)).size).toBe(census.steel.length);
+    expect(pending(census, 'steel', 'review')).toEqual([]);
+  });
+
+  it('counts the loads, wind and earthquake of every country the families serve', () => {
+    for (const area of ['loads', 'wind', 'seismic'] as const) {
+      const countries = new Set(census[area].filter((e) => !e.state).map((e) => e.country));
+      for (const c of ['AR', 'US', 'EU', 'TR', 'EC', 'BR', 'MX', 'IN', 'CO', 'PE']) expect(countries.has(c) || !unifiedPlates(), `${area} ${c}`).toBe(true);
+    }
+  });
+
   it('lists the CIRSOC load, wind and seismic codes as available, and the foreign ones as on the way until the switch publishes them', () => {
     const names = (area: 'loads' | 'wind' | 'seismic', state?: 'review') => census[area].filter((e) => e.state === state).map((e) => e.name);
     expect(names('loads')).toEqual(expect.arrayContaining(['CIRSOC 101-2025', 'CIRSOC 104-2005']));
     expect(names('wind')).toContain('CIRSOC 102-2025');
     expect(names('seismic')).toContain('INPRES-CIRSOC 103-2018 Parte I');
-    const foreign = new Set(FOREIGN_LOAD_OPTIONS.map((o) => String(o.edition)));
+    const nameOf = (o: (typeof FOREIGN_LOAD_OPTIONS)[number]) => (/^\d{4}$/.test(String(o.edition)) ? `${editionOfOption(o.adapterId)!.name}:${o.edition}` : String(o.edition));
+    const foreign = new Set(FOREIGN_LOAD_OPTIONS.map(nameOf));
     const listed = [...census.loads, ...census.wind, ...census.seismic].filter((e) => foreign.has(e.name!));
     expect(new Set(listed.map((e) => e.name))).toEqual(foreign);
     expect(listed.every((e) => (e.state === 'review') === !unifiedPlates())).toBe(true);
     const abroad = [...census.loads, ...census.wind, ...census.seismic].filter((e) => e.country !== 'AR');
     expect(abroad.every((e) => (e.state === 'review') === !unifiedPlates())).toBe(true);
-    expect(ROLE_CATALOG.some((o) => foreign.has(String(o.edition)))).toBe(unifiedPlates());
+    expect(ROLE_CATALOG.some((o) => FOREIGN_LOAD_OPTIONS.some((f) => f.adapterId === o.adapterId))).toBe(unifiedPlates());
+  });
+
+  it('names a code whose edition is only a year by the code, so codes of one year do not merge', () => {
+    const names = [...census.loads, ...census.wind, ...census.seismic].map((e) => e.name!);
+    expect(names.filter((n) => /^\d{4}$/.test(n))).toEqual([]);
+    expect(names).toEqual(expect.arrayContaining(['ABNT NBR 6123:2023', 'ABNT NBR 15421:2023', 'NTC-Viento CDMX:2023', 'NTC-Sismo CDMX:2023', 'IS 875 (Part 2):1987', 'IS 456:2000']));
+    for (const [area, name] of [['loads', 'NBR 6120'], ['loads', 'IS 875'], ['wind', 'NBR 6123'], ['seismic', 'NBR 15421'], ['seismic', 'NTC CDMX 2023']] as const) {
+      expect(pending(census, area, 'planned').map((e) => e.name), `${name} is no longer only planned`).not.toContain(name);
+    }
   });
 
   it('lists the masonry and timber checks the design desk runs', () => {

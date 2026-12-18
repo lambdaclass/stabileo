@@ -3,12 +3,20 @@ import reinforcementResults from './reinforcement-results/tr';
 import loadBasis from './load-basis/tr';
 import loadEcuador from './load-ecuador/tr';
 import loadBrazil from './load-brazil/tr';
+import loadMexico from './load-mexico/tr';
+import loadIndia from './load-india/tr';
+import loadColombia from './load-colombia/tr';
+import loadPeru from './load-peru/tr';
 import type { Translations } from '../types';
 
 const tr: Translations = {
   ...loadBasis,
   ...loadEcuador,
   ...loadBrazil,
+  ...loadMexico,
+  ...loadIndia,
+  ...loadColombia,
+  ...loadPeru,
   ...reinforcementResults,
   ...modelDiagnostics,
   'whatif.paint.axialUnavailable': "Eksenel kuvvetlerin işareti belirlenemiyor",

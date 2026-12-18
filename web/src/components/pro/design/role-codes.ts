@@ -1,4 +1,5 @@
 import { editionOfOption, OPTION_EDITION } from '../../../lib/codes/editions';
+import { jurisdictionOfOption } from '../../../lib/codes/jurisdictions';
 import type { RoleOption } from '../../../lib/codes/roles';
 import type { RoleSelectOption } from './role-select-options';
 
@@ -9,6 +10,8 @@ import type { RoleSelectOption } from './role-select-options';
 export interface CodeChoice {
   code: string;
   name: string;
+  /** The country or region the code belongs to (`jurisdictions.ts`), for the flag and name in front of it. */
+  region?: string;
   editions: EditionChoice[];
   pick: string;
   selectable: boolean;
@@ -45,7 +48,8 @@ export function roleCodes(options: readonly RoleSelectOption[], later: readonly 
     const own = sorted.find((e) => e.adapterId === bound);
     const first = sorted.find((e) => !e.disabled) ?? sorted[0]!;
     const name = editionOfOption(sorted[0]!.adapterId)?.name ?? code;
-    return { code, name, editions: sorted, pick: (own ?? first).adapterId, selectable: sorted.some((e) => !e.disabled) };
+    const region = sorted.map((e) => jurisdictionOfOption(e.adapterId)?.id).find((r) => r !== undefined);
+    return { code, name, ...(region ? { region } : {}), editions: sorted, pick: (own ?? first).adapterId, selectable: sorted.some((e) => !e.disabled) };
   });
 }
 

@@ -481,4 +481,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "writeLoad.sameAsI",
   "xls.col.supportType",
   'quickLoad.kind.moment',
+  'autoLoad.familyName.peru',
+  'loads.pe.seismic.derivation.period',
+  'loads.pe.seismic.derivation.shear',
 ];

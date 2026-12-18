@@ -1,6 +1,7 @@
 import type { Translations } from '../../types';
 
 const messages: Translations = {
+  "autoLoad.noFamilyWind": "Cette famille de normes ne lie aucune norme de vent.",
   "regulations.name.inpres103iii": "INPRES-CIRSOC 103 Parte III ({edition})",
   "regulations.name.cirsoc601": "CIRSOC 601 ({edition})",
   "regulations.notInFamily": "— sans objet dans cette famille —",
@@ -357,6 +358,7 @@ const messages: Translations = {
   "loads.tr.roofLiveFlat": "Une toiture horizontale ou de pente inférieure ou égale à 1/20 reçoit 2,0 kN/m², la charge que la TS 498 (Çizelge 7) donne à une toiture utilisée occasionnellement et la plus faible qu’elle prévoit pour ces toitures.",
   "loads.ec.reduction.alphaNWithPsi": "Le cas de charge d’exploitation porte αn = {alpha} ; là où L accompagne avec ψ0, ψ1 ou ψ2, il entre avec ψ/αn, de sorte que la combinaison n’applique que ψ et non les deux facteurs (EN 1991-1-1 §3.3.2(2)P).",
   "loads.cirsoc101.combo.iceOrExtraordinary": "Le modèle contient des cas {symbols}. Le CIRSOC 101-2025 les combine au §2.3.3 (givre : 0,2 Di + 0,5 S dans la combinaison 2, 0,2 Di + Wi + 0,5 S dans la 4, Di + Wi dans la 6) et au §2.4.2 (événements exceptionnels : (0,9 ou 1,2) D + Ak + 0,5 L + 0,2 S). Le générateur n’écrit pas ces combinaisons : définissez-les comme règles du projet.",
+  "loadPlan.blocked.invalidCodeInput": "La donnée enregistrée {field} = {value} ne fait pas partie de celles que propose la norme, peut-être d'une version antérieure : choisissez-la à nouveau.",
 };
 
 export default messages;

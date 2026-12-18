@@ -12,6 +12,7 @@ import type { Census, CensusEntry, VerificationCount, VerificationState } from '
 import { profileVerification } from '../data/catalogue-verification';
 import { REINFORCING_STEELS } from '../data/reinforcing-steels';
 import { jurisdictionOfOption } from '../codes/jurisdictions';
+import { editionOfOption } from '../codes/editions';
 import { codeValidated } from '../steel-sheets/maturity';
 import { STEEL_SHEET_CODES, STEEL_SHEET_CODE_LIST } from '../steel-sheets/codes';
 import type { Maturity } from '../codes/maturity';
@@ -88,12 +89,19 @@ function steel(): CensusEntry[] {
   const others = Object.entries(OTHER_CODE_CATALOG)
     .filter(([, c]) => c.family === 'steel' || c.family === 'coldFormed')
     .map(([key, c]) => ({ key, name: c.name, country: c.country, verification: state(OTHER_REGULATION[key] ?? key) }));
-  return [...cirsoc, ...others];
+  const counted = new Set(['cirsoc-301', ...others.map((o) => OTHER_REGULATION[o.key] ?? o.key)]);
+  const sheets = STEEL_SHEET_CODE_LIST.filter((code) => !counted.has(STEEL_SHEET_CODES[code].regulation))
+    .map((code) => ({ key: code, name: STEEL_SHEET_CODES[code].name, country: STEEL_SHEET_CODES[code].country, verification: state(STEEL_SHEET_CODES[code].regulation) }));
+  return [...cirsoc, ...others, ...sheets];
 }
 
+/** An option whose edition is only a year takes its code's name from the editions, so two codes of one year stay two. */
 function optionName(option: RoleOption): string {
   const regulation = option.regulation && REGULATIONS.find((r) => r.id === option.regulation && r.edition === option.edition);
-  if (!regulation) return String(option.edition);
+  if (!regulation) {
+    const code = /^\d{4}$/.test(String(option.edition)) ? editionOfOption(option.adapterId) : undefined;
+    return code ? `${code.name}:${code.edition}` : String(option.edition);
+  }
   const [code, part] = regulation.name.split(' Parte ');
   return part ? `${code}-${regulation.edition} Parte ${part}` : `${code}-${regulation.edition}`;
 }
