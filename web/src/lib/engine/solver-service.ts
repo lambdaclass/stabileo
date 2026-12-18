@@ -3243,22 +3243,25 @@ async function sideBySide(args: Parameters<typeof nonlinearCombinationSteps>, op
     const cases = phases.filter((p) => p === 'cases').length, combos = phases.length - cases;
     const results: Array<Awaited<ReturnType<typeof solveNonlinear3DAsync>>> = new Array(inputs.length);
     let nextJob = 0, casesDone = 0, combosDone = 0, stop = false;
+    const failures: Array<{ k: number; err: unknown }> = [];
     tellCaseSolved(0, cases);
     const lane = async (session: (typeof sessions)[number]) => {
       while (!stop) {
         const k = nextJob++;
         if (k >= inputs.length) return;
         try { results[k] = await solveNonlinear3DAsync(args[0], inputs[k]!, session.solve); }
-        catch (err) { stop = true; throw err; }
+        catch (err) { stop = true; failures.push({ k, err }); return; }
         inputs[k] = undefined as never;
         if (phases[k] === 'cases') tellCaseSolved(++casesDone, cases);
         else void report('combine', ++combosDone, combos);
       }
     };
-    // The first refusal is the one told; the other lanes finish the solve they hold and stop.
-    const settled = await Promise.allSettled(sessions.map(lane));
-    const refused = settled.find((x): x is PromiseRejectedResult => x.status === 'rejected');
-    if (refused) throw refused.reason;
+    // A cancel is told as a cancel; otherwise the refusal of the earliest input, as one by one. The other
+    // lanes finish the solve they hold and stop.
+    await Promise.all(sessions.map(lane));
+    const cancel = failures.find((f) => (f.err as { name?: string })?.name === 'AbortError');
+    if (cancel) throw cancel.err;
+    if (failures.length) throw failures.reduce((a, b) => (b.k < a.k ? b : a)).err;
     const assemble = nonlinearCombinationSteps(args[0], args[1], args[2], args[3], args[4], { cases: () => {}, combos: () => {}, uncounted: true });
     let a = assemble.next(), k = 0;
     while (!a.done) a = assemble.next(results[k++]!);
