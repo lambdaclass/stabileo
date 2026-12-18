@@ -27,3 +27,14 @@ describe('an example opened again in another language', () => {
     expect((raw.default ?? raw).loadCases!.map((c) => c.name)).toContain('Dead Load + Equipment');
   }, 120_000);
 });
+
+describe('a fixture the build hands over as a module', () => {
+  it('is copied from its default export, and opens', async () => {
+    const raw = await getFixture('pipe-rack')!() as { default?: unknown };
+    const json = JSON.stringify(raw.default ?? raw);
+    const mod = await import(/* @vite-ignore */ `data:text/javascript,export default ${encodeURIComponent(json)};`);
+    expect(Object.prototype.toString.call(mod)).toBe('[object Module]');
+    expect(await modelStore.loadExample('pipe-rack', undefined, { fetched: mod })).not.toBe(false);
+    expect(modelStore.elements.size).toBe(138);
+  }, 60_000);
+});
