@@ -188,6 +188,15 @@ if (BUILD_FEATURES.billing) test.describe('@smoke AI panel under spending contro
     expect(seen.realProxy).toBe(0);
   });
 
+  test('a backend with no billing at all (404 on its configuration) leaves the panel as it always was: no quote, the usual AI route', async ({ page }) => {
+    const seen = await boot(page, { config: (r) => json(r, 404, { error: 'not_found', message: 'Resource not found' }) });
+    await ask(page, 'viga de 4 m');
+    await expect.poll(() => seen.realProxy).toBe(1);
+    expect(seen.estimates).toHaveLength(0);
+    expect(seen.reservations).toHaveLength(0);
+    expect(seen.sandbox).toHaveLength(0);
+  });
+
   test('a double click sends one quote and one reservation; two genuine requests are two', async ({ page }) => {
     const seen = await boot(page);
     await page.locator('.chat-input').fill('viga de 5 m');

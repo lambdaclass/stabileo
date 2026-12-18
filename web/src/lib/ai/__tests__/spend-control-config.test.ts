@@ -5,6 +5,7 @@ vi.mock('../../features', async (orig) => ({ ...(await orig<typeof import('../..
 vi.mock('../service.svelte', () => ({ aiService: { get active() { return flags.service; }, refresh: async () => undefined }, serviceBaseUrl: () => 'https://stabileo.test/api/v1/ai' }));
 const config = vi.hoisted(() => vi.fn());
 vi.mock('../../api/billing', () => ({ billingApi: { config: () => config() } }));
+const { ApiError } = await import('../../api/client');
 
 const { billingStore } = await import('../../billing/store.svelte');
 const { controlFrom, spendControlState } = await import('../spend-control.svelte');
@@ -31,8 +32,9 @@ describe('the AI panel reads spending control from the billing configuration', (
     const failures: (() => unknown)[] = [
       () => Promise.reject(new TypeError('Failed to fetch')),
       () => Promise.reject(Object.assign(new Error('timeout'), { status: 0 })),
-      () => Promise.reject(Object.assign(new Error('internal'), { status: 500 })),
-      () => Promise.reject(Object.assign(new Error('missing_token'), { status: 401 })),
+      () => Promise.reject(new ApiError(500, 'internal', 'down')),
+      () => Promise.reject(new ApiError(401, 'missing_token', 'x')),
+      () => Promise.reject(new ApiError(0, '', 'timeout')),
       () => Promise.resolve(undefined),
       () => Promise.resolve({ enabled: true }),
       () => Promise.resolve({ enabled: true, mode: 'staging', sandbox: true }),
@@ -53,7 +55,7 @@ describe('the AI panel reads spending control from the billing configuration', (
     expect(await spendControlState()).toBe('on');
   });
 
-  it('off as before: built without billing, AI not from the service, or a valid configuration that turns it off or is live', async () => {
+  it('off as before: built without billing, AI not from the service, a backend with no billing (404), or a valid configuration that turns it off or is live', async () => {
     flags.billing = false;
     expect((await attempt()).outcome).toEqual({ status: 'disabled', value: 'ran' });
     expect(config).not.toHaveBeenCalled();
@@ -63,6 +65,11 @@ describe('the AI panel reads spending control from the billing configuration', (
     expect(await spendControlState()).toBe('off');
 
     flags.service = true;
+    config.mockImplementationOnce(() => Promise.reject(new ApiError(404, 'not_found', 'x')));
+    const noBilling = await attempt();
+    expect(noBilling.control).toBe('off');
+    expect(noBilling.run).toHaveBeenCalledWith(null);
+
     for (const c of [{ ...valid, enabled: false }, { enabled: true, mode: 'live', sandbox: false, client: null }]) {
       billingStore.config = null;
       config.mockResolvedValueOnce(c);
