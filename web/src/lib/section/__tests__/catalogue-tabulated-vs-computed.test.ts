@@ -75,6 +75,8 @@ const BOUND: Record<string, [number, number]> = {
   L: [0.03, 0.03], T: [0.02, 0.02],
   RHS: [0.006, 0.01], SHS: [0.006, 0.006], CHS: [0.012, 0.03],
   IRAMPC: [0.006, 0.006], IRAMPU: [0.006, 0.006], PKC: [0.006, 0.006],
+  // Round bars: exact πd²/4 and πd⁴/64 against the drawn disc's polygon.
+  RD: [0.002, 0.003],
 };
 
 describe('tabulated A, Iy, Iz against the outline built from the dimensions', () => {

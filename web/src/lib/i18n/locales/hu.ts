@@ -3236,6 +3236,7 @@ const hu: Translations = {
   "cat.series.angle": "Szögacélok",
   "cat.series.tee": "T-szelvények",
   "cat.series.hollow": "Zártszelvények",
+  "cat.series.bar": "Köracélok",
   "cat.note.aisc": "A W, HP, M, C és MC az amerikai sorozatok, az ASTM A6/A6M szerint méretezve. Az AISC 360 a zártszelvényeket az ASTM A500 és A1085 útján fedi le.",
   "cat.note.nbr": "A brazil hengerelt szelvények az NBR 15980-at követik, amely méretileg egyenértékű az ASTM A6/A6M-mel: ugyanazok az alakok, ezért itt az amerikai sorozatok is megfelelnek.",
   "cat.note.cirsoc": "Ellenőrzési szabvány; a keresztmetszetek a helyi gyakorlatban használt méretszabványokból származnak.",

@@ -4061,6 +4061,7 @@ const en: Record<string, string> = {
   'cat.series.angle': 'Angles',
   'cat.series.tee': 'Tees',
   'cat.series.hollow': 'Hollow',
+  'cat.series.bar': 'Round bars',
   'cat.note.aisc': "W, HP, M, C and MC are the American series, dimensioned to ASTM A6/A6M. AISC 360 covers hollow sections through ASTM A500 and A1085.",
   'cat.note.nbr': 'Brazilian rolled sections follow NBR 15980, which is dimensionally equivalent to ASTM A6/A6M — the same shapes, so the American series serve here too.',
   'cat.note.cirsoc': 'Design check code; sections come from the dimensional standards used in local practice.',

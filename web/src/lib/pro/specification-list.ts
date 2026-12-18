@@ -48,6 +48,7 @@ export function memberSpecifications(e: Element, t: T, m?: Pick<StructureModel, 
   }
   if (e.tensionConnection) {
     const end = (c: NonNullable<Element['tensionConnection']>['i']) => !c ? '—'
+      : c.kind === 'threaded' ? t('steel.tc.kind.threaded')
       : c.kind === 'welded' ? `${t('steel.tc.kind.welded')} · ${t(`steel.tc.connected.${c.connected}`)}`
         : `${t('steel.tc.kind.bolted')} ${c.lines ?? '?'}×${c.boltsPerLine ?? '?'} M${c.diameterMm ?? '?'} · ${t(`steel.tc.connected.${c.connected}`)}`;
     spec(t('steel.tc.title'), `I: ${end(e.tensionConnection.i)} · J: ${end(e.tensionConnection.j)}`);
