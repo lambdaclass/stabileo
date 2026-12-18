@@ -84,7 +84,7 @@
       {#if p.phase === 'done' && p.summary}<p class="spc-sub" data-testid="solve-progress-summary">{p.summary}</p>{/if}
       <div class="spc-foot">
         {#if p.warnings > 0}<p class="spc-sub" data-testid="solve-progress-warnings">{noticesToReview(p.warnings, inPro)}</p>{/if}
-        {#if canDiagnose && (p.warnings > 0 || p.phase === 'failed')}
+        {#if canDiagnose && !p.notStarted && (p.warnings > 0 || p.phase === 'failed')}
           <button type="button" class="spc-btn" onclick={diagnose} data-testid="solve-progress-diagnostics">{t('solveProgress.diagnostics')}</button>
         {/if}
       </div>

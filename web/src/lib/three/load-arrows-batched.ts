@@ -615,7 +615,8 @@ export class LoadArrowsBatched {
       })))));
     }
 
-    for (const l of occluded ? thinLabels(this.labels, LOAD_LABEL_BUDGET) : this.labels.length <= LOAD_LABELS_READABLE ? this.labels : []) {
+    const labels = mergeRepeatedLabels(this.labels, REPEAT_RADIUS);
+    for (const l of occluded ? thinLabels(labels, LOAD_LABEL_BUDGET) : labels.length <= LOAD_LABELS_READABLE ? labels : []) {
       const sprite = createTextSpriteCached(l.text, l.colorHex, l.fontSize, true, occluded);
       sprite.scale.set(LABEL_SCREEN, LABEL_SCREEN, 1);
       sprite.position.set(l.x, l.y, l.z);
@@ -624,6 +625,28 @@ export class LoadArrowsBatched {
 
     return group;
   }
+}
+
+/** Labels this close (m) saying the same value are one label: the ends of members meeting at a node otherwise stack. */
+const REPEAT_RADIUS = 0.5;
+
+/** One label for each value said again within `radius` of where it was already said. */
+export function mergeRepeatedLabels<L extends { text: string; x: number; y: number; z: number }>(labels: readonly L[], radius: number): L[] {
+  const kept: L[] = [];
+  const cells = new Map<string, L[]>();
+  const cell = (v: number) => Math.floor(v / radius);
+  for (const l of labels) {
+    const cx = cell(l.x), cy = cell(l.y), cz = cell(l.z);
+    let near = false;
+    for (let dx = -1; dx <= 1 && !near; dx++) for (let dy = -1; dy <= 1 && !near; dy++) for (let dz = -1; dz <= 1 && !near; dz++) {
+      near = (cells.get(`${cx + dx},${cy + dy},${cz + dz}`) ?? []).some((k) => k.text === l.text && Math.hypot(k.x - l.x, k.y - l.y, k.z - l.z) <= radius);
+    }
+    if (near) continue;
+    kept.push(l);
+    const key = `${cx},${cy},${cz}`;
+    cells.set(key, [...(cells.get(key) ?? []), l]);
+  }
+  return kept;
 }
 
 /** Most load values drawn at once: each is a draw call, and past a few hundred they cover one another and the model. */
