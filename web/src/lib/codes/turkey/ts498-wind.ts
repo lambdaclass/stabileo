@@ -1,6 +1,6 @@
 import { fromProject, type ProvenancedValue } from '../regulation';
 import { msg, round } from '../message';
-import { windDirectionsOf, type LevelMass, type LoadPlanInput, type PlanSink } from '../../engine/loads/load-plan';
+import { type LevelMass, type LoadPlanInput, type PlanSink } from '../../engine/loads/load-plan';
 import { levelLoads, type WindDirection } from '../../engine/loads/wind-cases';
 import { windInputOf } from './inputs';
 import { TS498 } from './refs';
@@ -53,9 +53,8 @@ export function planTs498Wind(input: LoadPlanInput, levels: LevelMass[], sink: P
   const bx = Math.max(...xs) - Math.min(...xs), by = Math.max(...ys) - Math.min(...ys);
   const tower = wi.shape ? wi.shape === 'tower' : h >= 5 * ((bx + by) / 2);
   const c = tower ? C_TOWER : C_GENERAL;
-  const dirs: WindDirection[] = wi.directions
-    ? [...(wi.directions.x ? (['+x', '-x'] as const) : []), ...(wi.directions.y ? (['+y', '-y'] as const) : [])]
-    : windDirectionsOf(input.wind);
+  const axes = wi.directions ?? { x: true, y: true };
+  const dirs: WindDirection[] = [...(axes.x ? (['+x', '-x'] as const) : []), ...(axes.y ? (['+y', '-y'] as const) : [])];
   sink.refs.push(TS498('11.2', 'rüzgar yükü hesap değeri'), TS498('Çizelge 5', 'yüksekliğe bağlı rüzgar hızı ve emme'), TS498('Çizelge 6', tower ? '1.1.1 b' : '1.1.1 a'));
   sink.derivation.push(msg(tower ? 'loads.tr.wind.derivation.tower' : 'loads.tr.wind.derivation.general', { c, h: round(h, 2), b: round((bx + by) / 2, 2) }));
   if (wi.exposedSlope) sink.derivation.push(msg('loads.tr.wind.derivation.exposedSlope', { q: SLOPE_Q }));

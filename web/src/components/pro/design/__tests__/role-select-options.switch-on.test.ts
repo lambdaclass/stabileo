@@ -28,7 +28,7 @@ describe('a load role\'s selector', () => {
   });
 
   it('offers only the codes with a module otherwise: every family\'s wind code but the one without', () => {
-    expect(ids('wind', 'cirsoc102-2025')).toEqual(['cirsoc102-2025', 'en1991-1-4-uk', 'asce7-22-wind', 'ts498-1997-wind', 'nec15-wind', 'nbr6123-wind', 'ntc23-wind']);
+    expect(ids('wind', 'cirsoc102-2025')).toEqual(['cirsoc102-2025', 'en1991-1-4-uk', 'asce7-22-wind', 'ts498-1997-wind', 'nec15-wind', 'nbr6123-wind', 'ntc23-wind', 'is875-3-wind', 'nsr10-wind', 'e020-wind']);
     expect(ids('wind', null)).toEqual(ids('wind', 'cirsoc102-2025'));
   });
 

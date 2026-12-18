@@ -16,6 +16,8 @@
     "../../src/lib/i18n/locales/load-brazil/*.ts",
     "../../src/lib/i18n/locales/load-mexico/*.ts",
     "../../src/lib/i18n/locales/load-india/*.ts",
+    "../../src/lib/i18n/locales/load-colombia/*.ts",
+    "../../src/lib/i18n/locales/load-peru/*.ts",
     "../../src/lib/i18n/locales/model-diagnostics/*.ts",
     "../../src/lib/i18n/locales/reinforcement-results/*.ts",
     "../../src/lib/i18n/locales/course/**/*.ts",

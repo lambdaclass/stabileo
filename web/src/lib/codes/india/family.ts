@@ -1,9 +1,11 @@
-import type { AnyLoadCode, CombinationCode, ImposedLoadCode } from '../families/load-codes';
+import type { AnyLoadCode, CombinationCode, ImposedLoadCode, SeismicCode, WindCode } from '../families/load-codes';
 import { CIRSOC_CATEGORY } from '../families/cirsoc';
 import { msg, round } from '../message';
 import { isService, isStrength } from './is-combinations';
 import { findIsOccupancy, isOccupancies, isPartition, isRoofLive, PARTITION_MIN_KNM2, reduceIs } from './is-loads';
-import { IN_ADAPTER } from './inputs';
+import { IN_ADAPTER, SEISMIC_DEFAULTS, WIND_DEFAULTS } from './inputs';
+import { planIsWind } from './is-wind';
+import { isLiveInMass, planIsSeismic } from './is-seismic';
 import { IS_875_2 } from './refs';
 
 export const IS_BASIS: CombinationCode = {
@@ -32,4 +34,17 @@ export const IS_LOADS: ImposedLoadCode = {
   roofLive: (i) => isRoofLive(i),
 };
 
-export const INDIA_FAMILY: readonly AnyLoadCode[] = [IS_BASIS, IS_LOADS];
+export const IS_WIND: WindCode = {
+  family: 'india', edition: '2015', adapterId: IN_ADAPTER.wind, role: 'wind', title: 'IS 875 (Part 3)', sections: { wind: '7.2 · Table 5' },
+  plan: (input, levels, sink) => planIsWind(input, levels, sink),
+  defaults: { basicSpeed: 39, exposure: String(WIND_DEFAULTS.terrain), enclosure: 'enclosed' },
+};
+
+export const IS_SEISMIC: SeismicCode = {
+  family: 'india', edition: '2016', adapterId: IN_ADAPTER.seismic, role: 'seismic', title: 'IS 1893 (Part 1)', sections: { spectrum: '6.4.2', static: '7.6' },
+  planFromLevels: (input, levels, sink) => planIsSeismic(input, levels, sink),
+  liveInMass: isLiveInMass,
+  defaults: { zone: 3, site: SEISMIC_DEFAULTS.soil, group: SEISMIC_DEFAULTS.importance },
+};
+
+export const INDIA_FAMILY: readonly AnyLoadCode[] = [IS_BASIS, IS_LOADS, IS_WIND, IS_SEISMIC];

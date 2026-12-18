@@ -82,8 +82,9 @@ test.describe('@smoke project regulations — code-neutral roles', () => {
     // labels) plus the unit gate over the whole catalogue.
     await openRegulations(page);
     const opts = (await page.getByTestId('role-select-concrete').locator('option:not([disabled])').allInnerTexts()).map((s) => s.trim());
-    expect(opts).toContain('CIRSOC 201');
-    expect(opts.filter((o) => o.startsWith('CIRSOC 201'))).toHaveLength(1);
+    expect(opts.filter((o) => o.endsWith('CIRSOC 201'))).toHaveLength(1);
+    expect(opts.filter((o) => o.includes('CIRSOC 201'))).toHaveLength(1);
+    expect(opts.find((o) => o.endsWith('CIRSOC 201'))).toMatch(/Argentina · CIRSOC 201$/);
     const editions = page.getByTestId('role-edition-concrete');
     await expect(editions).toHaveValue('cirsoc');
     expect((await editions.locator('option:not([disabled])').allInnerTexts()).map((s) => s.trim())).toEqual(['2025 · current']);

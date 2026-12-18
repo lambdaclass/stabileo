@@ -19,6 +19,8 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'regulations.name.necDs',
   'loads.nec.seismic.derivation.mass',
   'loads.nec.seismic.derivation.shear',
+  'loads.nsr.seismic.derivation.mass',
+  'loads.nsr.seismic.derivation.period',
   'regulations.name.inpres103iii',
   'regulations.name.cirsoc601',
   'regulations.name.en1992_1_1Uk',
@@ -464,4 +466,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'bridge.rebar.elastomerG',
   'admin.nav.autoresearch',
   'quickLoad.kind.moment',
+  'autoLoad.familyName.peru',
+  'loads.pe.seismic.derivation.period',
+  'loads.pe.seismic.derivation.shear',
 ];

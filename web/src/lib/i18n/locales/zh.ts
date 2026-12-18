@@ -5,6 +5,8 @@ import loadEcuador from './load-ecuador/zh';
 import loadBrazil from './load-brazil/zh';
 import loadMexico from './load-mexico/zh';
 import loadIndia from './load-india/zh';
+import loadColombia from './load-colombia/zh';
+import loadPeru from './load-peru/zh';
 import type { Translations } from '../types';
 
 const zh: Translations = {
@@ -13,6 +15,8 @@ const zh: Translations = {
   ...loadBrazil,
   ...loadMexico,
   ...loadIndia,
+  ...loadColombia,
+  ...loadPeru,
   ...reinforcementResults,
   ...modelDiagnostics,
   'whatif.paint.axialUnavailable': "无法确定轴力的正负",
