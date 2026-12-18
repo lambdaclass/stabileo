@@ -109,6 +109,7 @@ For a partial run, append an argument to the last command.
 | `diagnose` | Rank possible missing diagonals in the generated example or a compatible `--model` file | `debugger/review.json` |
 | `members` | Run the optional beam and column study. Add `--resume` to reuse compatible archives | `members/` |
 | `sensors` | Train and test the optional roof response models, building member data if needed | `members/sensors.html` |
+| `stopping` | Measure what happens when the first suggestion ends the measurement sequence | `members/active/robust/stopping.json` |
 | `audit-match` | After `projected`, compare 576 live queries to batched evaluation using Rust | Terminal output |
 | `time-match` | Compare timings and solver counts for shortlisting and exhaustive checks after `sensors` | `members/match-timing.json` |
 | `match` | Compare a model and four roof readings after `sensors` | `members/match.json` |

@@ -20,20 +20,34 @@ from sensor_review import simulate_checks, template
 METHODS = tuple(k for k, v in POLICIES.items() if v[1] and v[0] != "flat")
 
 
-def calibration(method):
+def calibration(method, *, stop_at_first=False):
     data = read(ROOT / "calibration.json")
     if method not in METHODS or data["methods"] != list(POLICIES):
         raise ValueError("Incompatible calibration")
-    return data["thresholds"][data["methods"].index(method)]
+    fixed = data["thresholds"][data["methods"].index(method)]
+    if not stop_at_first:
+        return fixed
+    limits = read(ROOT / "stopping-limits.json")
+    selected = limits["methods"].get(method)
+    if (
+        not selected
+        or limits["version"] != data["version"]
+        or selected["fixed"] != fixed
+    ):
+        raise ValueError("No compatible stopping calibration for this method")
+    return [selected["trajectory"]] * BUDGET
 
 
 class Plan:
     """Build only the chosen library. The observed reference is never an input."""
 
-    def __init__(self, model, method, nets, limits):
+    def __init__(self, model, method, nets, limits, *, stop_at_first=False):
         mode, _, short = POLICIES[method]
         if len(limits) != BUDGET or not all(0.5 <= v <= 1 for v in limits):
             raise ValueError("Invalid decision thresholds")
+        if stop_at_first and len(set(limits)) != 1:
+            raise ValueError("Stopping requires a common threshold")
+        self.stop_at_first = stop_at_first
         self.method = method
         self.limits = limits
         self.fingerprint = digest(model)
@@ -74,6 +88,7 @@ class Plan:
             "unit": "mm",
             "noise_mm": SIGMA,
             "readings": [],
+            **({"stop_threshold": self.limits[0]} if self.stop_at_first else {}),
         }
 
     def review(self, packet):
@@ -126,6 +141,10 @@ class Plan:
                     "ends": self.grid.endpoints(slot),
                     "story": slot.story,
                 }
+                if self.stop_at_first:
+                    if step + 1 != len(readings):
+                        raise ValueError("Packet continues past the first suggestion")
+                    break
         return {
             "scope": "Synthetic single-restoration hypotheses. Suggested readings are simulated. No edits or safety assessment.",
             "method": self.method,
@@ -135,17 +154,22 @@ class Plan:
             "simulated_additions": len(self.ids) - 1,
             "diagnostics": self.flags,
             "readings_used": len(readings),
+            "decision_rule": "first_suggestion"
+            if self.stop_at_first
+            else "fixed_budget",
             "next_joint": next_node,
             "suggestion": suggestion,
             "packet": packet,
         }
 
 
-def demo(method, nets, limits, seed):
+def demo(method, nets, limits, seed, stop_at_first):
     model, _, removed, edits = example(seed, "irregular")
-    plan = Plan(model, method, nets, limits)
+    plan = Plan(model, method, nets, limits, stop_at_first=stop_at_first)
     packet = plan.packet()
     directory = ROOT / "examples" / str(seed)
+    if stop_at_first:
+        directory = directory / "first"
     directory.mkdir(parents=True, exist_ok=True)
     (directory / "model.json").write_text(json.dumps(model, indent=2) + "\n")
     # Only the example generator can see the restored field.
@@ -167,9 +191,10 @@ def demo(method, nets, limits, seed):
             "Next",
             report["next_joint"],
         )
-        if step < BUDGET:
-            node = report["next_joint"]
-            packet["readings"].append({"node": node, "xyz": y[node - 1].tolist()})
+        node = report["next_joint"]
+        if node is None:
+            break
+        packet["readings"].append({"node": node, "xyz": y[node - 1].tolist()})
     print("Hidden member", plan.grid.endpoints(plan.grid.missing[removed]))
     print(
         "Forecast solves", len(plan.flags), "plus one reference solve for this example"
@@ -183,14 +208,25 @@ if __name__ == "__main__":
     parser.add_argument("--model", type=Path)
     parser.add_argument("--readings", type=Path)
     parser.add_argument("--method", choices=METHODS, default="adjusted_response")
+    parser.add_argument(
+        "--stop-at-first",
+        action="store_true",
+        help="Use the calibrated maximum over four readings and end at the first suggestion.",
+    )
     args = parser.parse_args()
     if args.readings and not args.model:
         parser.error("Provide the model for this packet")
     try:
-        limits = calibration(args.method)
+        limits = calibration(args.method, stop_at_first=args.stop_at_first)
         nets = load(POLICIES[args.method][0])
         if args.model:
-            plan = Plan(read(args.model), args.method, nets, limits)
+            plan = Plan(
+                read(args.model),
+                args.method,
+                nets,
+                limits,
+                stop_at_first=args.stop_at_first,
+            )
             print(
                 json.dumps(
                     plan.review(
@@ -202,6 +238,13 @@ if __name__ == "__main__":
             )
         else:
             for seed in [65000, 65001]:
-                demo(args.method, nets, limits, seed)
-    except (ValueError, RuntimeError, KeyError, TypeError, AttributeError) as error:
+                demo(args.method, nets, limits, seed, args.stop_at_first)
+    except (
+        ValueError,
+        RuntimeError,
+        KeyError,
+        TypeError,
+        AttributeError,
+        OSError,
+    ) as error:
         parser.error(f"Unresolved comparison. {error}")

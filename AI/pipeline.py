@@ -184,6 +184,30 @@ def confirm_study(folder, args):
         print((RUNS / "active.html").as_uri())
 
 
+def stopping_study(folder, args):
+    check = args.experiment == "verify"
+    if not check:
+        if not (folder / "active" / "robust" / "calibration.json").exists():
+            run(
+                RUNS,
+                "pipeline.py",
+                "confirm-active",
+                *(["--resume"] if args.resume else []),
+            )
+        run(
+            folder,
+            "bracing/stopping.py",
+            "generate",
+            *(["--resume"] if args.resume else []),
+        )
+    for phase in ("calibrate", "evaluate"):
+        run(folder, "bracing/stopping.py", phase, *(["--check"] if check else []))
+    run(folder, "bracing/test_stopping.py", *([] if check else ["--live"]))
+    if not check:
+        run(folder, "bracing/active_review.py", "--stop-at-first")
+        print((folder / "active" / "robust" / "stopping.json").as_uri())
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -214,6 +238,7 @@ def main():
             "revisions",
             "active",
             "confirm-active",
+            "stopping",
             "load-study",
             "projected",
             "match",
@@ -305,9 +330,10 @@ def main():
         "shed",
         "active",
         "confirm-active",
+        "stopping",
     ):
         parser.error(
-            "--resume applies to members, sensors, load-study, projected, shed, active and confirm-active only."
+            "--resume applies to members, sensors, load-study, projected, shed, active, confirm-active and stopping only."
         )
     if (args.method or args.known_gap) and task != "inspect":
         parser.error("--method and --known-gap apply to inspect only.")
@@ -376,6 +402,9 @@ def main():
     if task not in ("verify", "demo", "diagnose"):
         os.environ["SOLVER"] = str(solver())
     RUNS.mkdir(exist_ok=True)
+    if task == "stopping":
+        stopping_study(members, args)
+        return
     if task == "confirm-active":
         confirm_study(members, args)
         return
@@ -518,6 +547,11 @@ def main():
             and (members / "active" / "robust" / "confirmation.json").exists()
         ):
             confirm_study(members, args)
+        if (
+            task == "verify"
+            and (members / "active" / "robust" / "stopping.json").exists()
+        ):
+            stopping_study(members, args)
         if task == "verify" and (RUNS / "shed" / "search" / "metrics.json").exists():
             run(RUNS, "shed/test_search.py")
             run(RUNS, "shed/search.py", "check")

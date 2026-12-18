@@ -22,6 +22,7 @@ class TestPlan(unittest.TestCase):
         plan = Plan.__new__(Plan)
         plan.method = "three_response"
         plan.fingerprint = "baseline"
+        plan.stop_at_first = False
         for packet in (
             {},
             {**plan.packet(), "model": "other"},
