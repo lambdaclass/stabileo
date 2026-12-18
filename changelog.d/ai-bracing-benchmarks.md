@@ -11,3 +11,5 @@ A single-frame review locates the largest relative sideways movement on each sto
 A corner-motion model ranks layouts from one unbraced analysis. Compare supervised and JEPA training, inspect misses, and try varied brace distributions on 800 additional frames in the offline demo.
 
 A masked graph experiment ranks possible missing exterior braces. The offline review compares 24 intended and altered frames and shows how marking planned openings affects the suggestions.
+
+The [beam and column study](../AI/MEMBER_REVIEW.md) generates gaps in synthetic 3D frames and measures the effect of restoring each member independently with the Rust solver.
