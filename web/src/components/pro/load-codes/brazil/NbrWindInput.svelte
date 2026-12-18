@@ -2,7 +2,7 @@
   import { t, tp } from '../../../../lib/i18n';
   import type { CodeInputProps } from '../registry';
   import InfoTip from '../../../InfoTip.svelte';
-  import { WIND_DEFAULTS, type NbrWindInput, type StatisticalGroup, type Terrain } from '../../../../lib/codes/brazil/inputs';
+  import { WIND_DEFAULTS, WIND_STRUCTURES, type NbrWindInput, type StatisticalGroup, type Terrain, type WindStructure } from '../../../../lib/codes/brazil/inputs';
   import { S3, dynamicPressure, s2 } from '../../../../lib/codes/brazil/nbr-wind';
 
   let { value, onchange }: CodeInputProps<NbrWindInput> = $props();
@@ -37,6 +37,10 @@
     <label class="al-field al-field-wide"><span class="al-label">{t('loads.nbr.wind.group')}</span>
       <select value={String(group)} onchange={(e) => set({ group: Number(e.currentTarget.value) as StatisticalGroup })} data-testid="nbr-wind-group">
         {#each GROUPS as g (g)}<option value={String(g)}>S₃ = {S3[g]} · {t(`loads.nbr.wind.group${g}`)}</option>{/each}
+      </select></label>
+    <label class="al-field al-field-wide"><span class="al-label">{t('loads.nbr.wind.structureLabel')}<InfoTip text={t('loads.nbr.wind.structureHint')} /></span>
+      <select value={v.structure ?? WIND_DEFAULTS.structure} onchange={(e) => set({ structure: e.currentTarget.value as WindStructure })} data-testid="nbr-wind-structure">
+        {#each WIND_STRUCTURES as s (s)}<option value={s}>{t(`loads.nbr.wind.structure.${s}`)}</option>{/each}
       </select></label>
   </div>
   <table class="nbr-bands" data-testid="nbr-wind-bands">

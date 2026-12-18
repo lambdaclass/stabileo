@@ -320,9 +320,9 @@ if (BUILD_FEATURES.proPlatesUnified) {
       expect(names).toContain('Wind +X (NBR 6123)');
       expect(names.filter((n) => /^(Seismic|Earthquake)/.test(n))).toHaveLength(4);
       const combos = await page.evaluate(() => (JSON.parse(window.__stabileo.serializeProject()).snapshot.combinations as { name: string }[]).map((c) => c.name));
-      expect(combos.some((n) => n.startsWith('1.35 D + 1.5 Lr')), 'NBR 8800 Tabela 1, the roof live load leading').toBe(true);
+      expect(combos.some((n) => n.startsWith('1.4 D + 1.5 Lr')), 'NBR 8800 Tabela 1, grouped permanent at 1.40 up to 5 kN/m², the roof live load leading').toBe(true);
       expect(combos.some((n) => n.startsWith('1.0 D + 1.4 W')), 'wind leading, D favourable').toBe(true);
-      expect(combos.some((n) => n.startsWith('1.15 D + 1.0 E')), 'exceptional, with the earthquake').toBe(true);
+      expect(combos.some((n) => n.startsWith('1.2 D + 1.0 E')), 'exceptional, with the earthquake, 1.20 up to 5 kN/m²').toBe(true);
 
       expect(await page.evaluate(() => {
         const project = JSON.parse(window.__stabileo.serializeProject());
