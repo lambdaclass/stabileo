@@ -174,3 +174,17 @@ Both neural ensembles selected zero additional margin on validation. Each table 
 | Direct mechanics including weight | 128 | 128 | 128 | 119 | 119 | 119 |
 
 The [saved counts](../reference/shed-search.json) also give the number of passing choices and exact minima, in that order around the within-1% count. All 24,522 additional Rust load cases for the live shortlist replay matched their stored rows. Training the six networks took 433.6 s including data loading. Median shortlist selection on the regular cohort took 6.03 ms for supervision, 6.07 ms for JEPA and 11.50 ms for direct mechanics. Timings are local observations with concurrent work. The absolute time differences are small and the direct method consistently finds the minimum. Prefer it within this family. The relative ordering of the neural methods changes with the check budget.
+
+## Which briefs should we solve next?
+
+### Acquisition protocol
+
+Treat a whole synthetic brief as the acquisition unit. Hide all responses in the 384 training catalogues except the starting design. Charge two load cases for each starting response and two per additional design in each acquired catalogue. This simulates a labelling budget using stored Rust results. No test responses enter acquisition. The test cohorts have been reported previously, so this is exploratory.
+
+Start every method with the same 24 training briefs, the first entries of a NumPy permutation with seed 20261218. Expand to 48 and 96 briefs. Keep each selection nested.
+
+- **Random** continues the permutation.
+- **Coverage** repeatedly picks the brief farthest from its closest selected neighbor, using Euclidean distance on the five brief inputs scaled by their half-ranges.
+- **Disagreement** uses three directly supervised networks from the previous round. Take their eight shortlisted designs per unlabelled brief. For each design compute each network’s maximum log response-to-limit ratio. Score a brief by the largest standard deviation across networks among its eight designs. Acquire the highest scores as a batch. Use this same set for direct and JEPA training.
+
+Refit both ensembles from scratch at each budget using the original architecture, training seeds and 24 epochs. Fix the selection margin at zero for all runs. Reuse the known starting design and allow three more catalogue checks. The main comparison is the number of the 247 solvable test briefs within 1% of the minimum at 96 acquired briefs. Also report the two span ranges separately, passing choices and exact minima. A single starting permutation cannot establish that one acquisition strategy wins in general. The direct equilibrium method remains available for all these structures.
