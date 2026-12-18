@@ -4943,7 +4943,8 @@ function createModelStore() {
       // first, the PRO panel's self-weight effect ran during this await, found an empty model
       // without a rule and stated `selfWeight: []` for it, and the check below then took that
       // [] for the example's own rule: the example solved without its self-weight.
-      const json = (options.fetched ?? await loader()) as JSONModel;
+      // A copy: the loader keeps its objects, and the cached fixture must open as written the next time, in any language.
+      const json = structuredClone((options.fetched ?? await loader()) as JSONModel);
       if (loadEpoch !== epoch) return false;
       validateFixtureReferences(json);
       const seed = options.defaults ? { ...options.defaults.material, id: defaultMaterial.id } : defaultMaterial;
