@@ -1,4 +1,3 @@
-import { TOKEN_MICROS } from '../ai/balance-format';
 
 const ZERO_DECIMAL = new Set(['CLP', 'JPY', 'KRW']);
 
@@ -8,8 +7,8 @@ export function formatMoney(minor: number, currency: string, locale: string): st
   return new Intl.NumberFormat(locale, { style: 'currency', currency, minimumFractionDigits: ZERO_DECIMAL.has(currency) ? 0 : 2 }).format(units);
 }
 
-/** Whole credits in credit micros (one credit is one token of Stabileo AI balance). */
-export const CREDIT_MICROS = TOKEN_MICROS;
+/** One credit in micro-dollars, the unit the server counts (`StabileoBilling.credit_micros/0`). */
+export const CREDIT_MICROS = 10_000;
 
 /**
  * Credits as the person reads them: a balance rounded down so it never shows more than there is, a
