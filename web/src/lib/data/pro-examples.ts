@@ -93,6 +93,8 @@ export interface ProExample {
   load: () => Promise<boolean>;
   /** Kept loadable (tests and links reach it by id) but left out of the gallery and the start card. */
   hidden?: boolean;
+  /** Opens with its loads not drawn: thousands of arrows and labels slow the viewport down. */
+  loadsHidden?: boolean;
 }
 
 /** One heading with its cards, ready to render. */
@@ -218,6 +220,7 @@ function finishExample(ex: ProExample, generate: typeof generateExampleLoads | u
     if (ex.combinations !== 'own') regulationCombinations(ex.combinations === 'regulation');
     if (generate) showGravityCases();
   });
+  uiStore.showLoads3D = !ex.loadsHidden;
 }
 
 /** The id the gallery's Bombonera has once its fourth stand is built (`completeBombonera`). */
@@ -332,7 +335,7 @@ const CATALOGUE: readonly ProExample[] = [
   entry({ id: 'mat-foundation', source: 'fixture', group: 'foundations', tags: ['pro.tagFoundation', 'pro.tagSoil'], stats: { nodes: 72, members: 127, shells: 56 }, selfWeight: 'shells', combinations: 'regulation' }),
 
   // ── Showcase ──
-  entry({ id: 'la-bombonera', source: 'fixture', group: 'showcase', tags: ['pro.tagBowl', 'pro.tagScale'], stats: { nodes: 7790, members: 6872, shells: 5840 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'la-bombonera', source: 'fixture', group: 'showcase', tags: ['pro.tagBowl', 'pro.tagScale'], stats: { nodes: 7790, members: 6872, shells: 5840 }, selfWeight: 'all', combinations: 'regulation', loadsHidden: true }),
 ];
 
 export const PRO_EXAMPLES: readonly ProExample[] = CATALOGUE.map((e) => (HIDDEN_EXAMPLES.has(e.id) ? { ...e, hidden: true } : e));

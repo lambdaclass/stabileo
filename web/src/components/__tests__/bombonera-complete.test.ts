@@ -27,8 +27,10 @@ describe('¡Completala!', () => {
     await open('pro-rc-house');
     expect(openedExample.id).toBe('pro-rc-house');
     expect(text(render(BomboneraComplete).body)).toBe('');
+    expect(uiStore.showLoads3D).toBe(true);
     await open('la-bombonera');
     expect(openedExample.id).toBe('la-bombonera');
+    expect(uiStore.showLoads3D, 'its thousands of load arrows are not drawn as it opens').toBe(false);
     expect(text(render(BomboneraComplete).body)).toContain('¡Completala!');
     modelStore.clear();
     expect(openedExample.id).toBeNull();
@@ -39,6 +41,7 @@ describe('¡Completala!', () => {
     uiStore.analysisMode = 'pro';
     await completeBombonera();
     expect(openedExample.id).toBe(BOMBONERA_COMPLETE);
+    expect(uiStore.showLoads3D).toBe(false);
     const at = (n: { x: number; y: number; z?: number }) => `${n.x.toFixed(4)},${n.y.toFixed(4)},${(n.z ?? 0).toFixed(4)}`;
     const where = new Set([...modelStore.nodes.values()].map(at));
     for (const n of modelStore.nodes.values()) expect(where.has(at({ ...n, y: -n.y }))).toBe(true);
