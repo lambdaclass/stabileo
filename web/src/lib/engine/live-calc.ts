@@ -646,7 +646,8 @@ async function globalSolve3D(isStale: () => boolean, directBase: boolean, step: 
     const error = await publishCasesOnly3D(leftHand, isPro, isStale);
     if (isStale()) return stale;
     if (error) {
-      uiStore.toast(error, 'error');
+      // A base solve that failed has said so already: the cases failing too are not a second notice.
+      if (single.ok) uiStore.toast(error, 'error');
       return failed(single.ok ? error : single.error + '\n' + error);
     }
   }
