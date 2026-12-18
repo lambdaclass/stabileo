@@ -218,7 +218,9 @@ describe('the reference shed', () => {
         uplift: { kn: u.kn, node: u.nodeId, at: where(u.nodeId), support: m.supports.size && [...m.supports.values()].some((s) => s.nodeId === u.nodeId), combination: name(u.combo), supportsInTensionThere: u.inThat, supportsInTensionInSome: lifted.size },
         bearing: { kn: be.kn, node: be.nodeId, at: where(be.nodeId), combination: name(be.combo) },
         sway: { mm: sw.m * 1000, node: sw.nodeId, at: where(sw.nodeId), combination: name(sw.combo) },
-        runwayBeam: { members: runwayIds.size, stations, interiorStations: interior, peaks: Object.fromEntries(Object.entries(runwayPeaks).map(([k, p]) => [k, { ...p!, combination: name(p!.combo) }])) },
+        // My, Mz, Vy, Vz, N and T peak at the stations read (ends, cuts, each diagram's own extrema): exact. Their resultants
+        // are read only there, and the resultant's own peak may fall between: those two are sampled, not proven maxima.
+        runwayBeam: { members: runwayIds.size, stations, interiorStations: interior, peaks: Object.fromEntries(Object.entries(runwayPeaks).map(([k, p]) => [k, { ...p!, combination: name(p!.combo), ...(k === 'moment' || k === 'shear' ? { sampled: true } : {}) }])) },
         memberForces: Object.fromEntries([...forces].map(([k, g]) => [k, { n: g.n, my: g.my, mz: g.mz, nAt: name(g.nAt), myAt: name(g.myAt), mzAt: name(g.mzAt) }])),
       }));
       expect([...m.supports.values()].some((s) => s.nodeId === u.nodeId)).toBe(true);
