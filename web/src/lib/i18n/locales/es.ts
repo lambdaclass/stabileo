@@ -2127,7 +2127,6 @@ const es: Record<string, string> = {
   'xls.col.caseId': 'Identificador del estado.',
   'xls.col.caseName': 'Nombre del estado.',
   'xls.col.caseType': 'D permanente, L sobrecarga, W viento, S nieve, E sismo.',
-  'xls.col.caseAlternatives': "Casos con la misma clave son variantes de una acción: una combinación toma una sola (por ejemplo, las posiciones de una grúa). Vacío: el caso siempre suma.",
   'xls.col.comboName': 'Nombre de la combinación. Repetilo en cada fila que le sume un estado.',
   'xls.col.comboCase': 'Id del estado que entra en la combinación.',
   'xls.col.comboFactor': 'Factor con el que entra ese estado.',

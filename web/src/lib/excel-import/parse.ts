@@ -917,8 +917,7 @@ export function parseWorkbookSheets(
     const name = reqStr(row, 'name', 'LoadCases', problems);
     if (id === null || name === null) continue;
     if (!firstCase(id, row)) continue;
-    const alternatives = str(row.cells.alternatives);
-    model.loadCases.push({ id, name, type: str(row.cells.type) || 'D', ...(alternatives ? { alternatives } : {}) });
+    model.loadCases.push({ id, name, type: str(row.cells.type) || 'D' });
   }
   counts.LoadCases = model.loadCases.length;
 

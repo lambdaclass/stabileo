@@ -255,12 +255,11 @@ export const SHEETS: SheetSpec[] = [
       { key: 'id', required: true, helpKey: 'xls.col.caseId', example: 1 },
       { key: 'name', required: true, helpKey: 'xls.col.caseName', example: 'Permanente' },
       { key: 'type', helpKey: 'xls.col.caseType', example: 'D' },
-      { key: 'alternatives', helpKey: 'xls.col.caseAlternatives', example: '' },
     ],
     examples: [
-      [1, 'Permanente', 'D', ''],
-      [2, 'Sobrecarga', 'L', ''],
-      [3, 'Viento', 'W', ''],
+      [1, 'Permanente', 'D'],
+      [2, 'Sobrecarga', 'L'],
+      [3, 'Viento', 'W'],
     ],
   },
 

@@ -13,9 +13,6 @@ import { deserializeProject, serializeProject } from '../../store/file';
 import { duplicateCase } from '../../store/load-ops';
 import { seniorReview } from '../senior-review';
 import { t } from '../../i18n';
-import { parseWorkbook } from '../../excel-import/parse';
-import { applyWorkbook } from '../../excel-import/apply';
-import { currentWorkbookSheets } from '../../store/project-workbook';
 
 const SHED = { span_m: 12, bay_m: 5, frames: 2, clear_height_m: 8, columns: { kind: 'solid' }, truss: { kind: 'trapezoidal', web: 'pratt', rise_m: 1.2 }, crane: { rail_height_m: 6.5, capacity_t: 10, wheel_load_kn: 80, trolley_t: 2 }, interpretation: 'x' };
 const keys = async () => (await seniorReview()).items.map((i) => i.key);
@@ -65,14 +62,6 @@ describe('a crane model\'s experimental combination, wherever the model goes', (
     const ded = serializeProject();
     reopen(ded);
     reopen(ded);
-    expect(await solvedKeys()).toContain('crane-combination');
-  }, 120_000);
-
-  it('is said after the model goes out to a workbook and comes back: the crane\'s cases keep their alternatives', async () => {
-    const book = Object.fromEntries(currentWorkbookSheets(5, { results: false }).map((x) => [x.name, x.rows]));
-    const crane = (parseWorkbook(book).model.loadCases as Array<{ alternatives?: string }>).filter((c) => c.alternatives === 'crane');
-    expect(crane.length).toBe(modelStore.model.loadCases.filter((c) => (c as { alternatives?: string }).alternatives === 'crane').length);
-    applyWorkbook(book);
     expect(await solvedKeys()).toContain('crane-combination');
   }, 120_000);
 

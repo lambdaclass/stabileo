@@ -1459,7 +1459,6 @@ const hu: Translations = {
   "xls.col.caseId": "A tehereset azonosítója.",
   "xls.col.caseName": "A tehereset neve.",
   "xls.col.caseType": "D állandó, L hasznos, W szél, S hó, E szeizmikus.",
-  "xls.col.caseAlternatives": "Az azonos kulcsú esetek egy hatás változatai: egy kombináció csak egyet vesz (például egy daru helyzetei). Üres: az eset mindig összeadódik.",
   "xls.col.comboName": "A kombináció neve. Ismételje meg minden sorban, amely egy teheresetet ad hozzá.",
   "xls.col.comboCase": "A kombinációba belépő tehereset azonosítója.",
   "xls.col.comboFactor": "A tényező, amellyel az a tehereset belép.",

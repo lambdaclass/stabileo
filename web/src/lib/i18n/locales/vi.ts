@@ -1703,7 +1703,6 @@ const vi: Translations = {
   'xls.col.caseId': "Mã định danh của trường hợp.",
   'xls.col.caseName': "Tên trường hợp.",
   'xls.col.caseType': "D tĩnh tải, L hoạt tải, W gió, S tuyết, E động đất.",
-  'xls.col.caseAlternatives': "Các trường hợp cùng khóa là các biến thể của một tác động: một tổ hợp chỉ lấy một (ví dụ các vị trí của cầu trục). Để trống: trường hợp luôn được cộng.",
   'xls.col.comboName': "Tên tổ hợp. Lặp lại tên này ở mọi dòng thêm một trường hợp vào tổ hợp.",
   'xls.col.comboCase': "Mã của trường hợp tham gia tổ hợp.",
   'xls.col.comboFactor': "Hệ số mà trường hợp đó tham gia.",

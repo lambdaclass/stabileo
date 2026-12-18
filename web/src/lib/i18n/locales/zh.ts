@@ -2129,7 +2129,6 @@ const zh: Translations = {
   "xls.col.caseId": "工况编号。",
   "xls.col.caseName": "工况名称。",
   "xls.col.caseType": "D 恒载，L 活载，W 风，S 雪，E 地震。",
-  "xls.col.caseAlternatives": "具有相同键的工况是同一作用的不同变体：组合只取其一（例如吊车的各个位置）。留空：该工况始终叠加。",
   "xls.col.comboName": "组合名称。每向其中加入一个工况，就在对应的行重复一次。",
   "xls.col.comboCase": "参与该组合的工况编号。",
   "xls.col.comboFactor": "该工况参与组合时采用的系数。",
