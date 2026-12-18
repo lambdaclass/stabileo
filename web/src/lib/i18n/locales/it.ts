@@ -19259,6 +19259,13 @@ const it: Translations = {
   "quickLoad.kind.moment": "Momento",
   "quickLoad.options": "Altre opzioni",
   "common.continue": "Continua",
+  "solve.overBudget": "Non calcolato: {combinations} combinazioni su {members} aste terrebbero circa {gb} GB di risultati, più dei {budget} GB che questo browser può reggere secondo la stima. Il modello resta com’è: si può modificare, salvare ed esportare.",
+  'solve.overBudgetRefused': "Non calcolato: {combinations} combinazioni su {members} aste terrebbero circa {gb} GB di risultati, ben oltre i {budget} GB stimati per questo browser: la scheda esaurirebbe la memoria. Il modello resta com’è. Servono meno combinazioni o un calcolo a blocchi non ancora disponibile.",
+  "solve.overBudgetAsk": "Questo calcolo ha {combinations} combinazioni su {members} aste: circa {gb} GB di risultati, sopra i {budget} GB stimati per questo browser. La scheda può esaurire la memoria. Il modello non cambia in nessun caso. Calcolare comunque?",
+  "solve.overBudgetYes": "Calcola comunque",
+  'solve.craneExperimental': "Non calcolato: il modello ha un carroponte con la combinazione di carichi da correggere, e il calcolo sperimentale richiede la tua conferma.",
+  'solve.craneExperimentalAsk': "Questo modello ha un carroponte la cui combinazione di carichi è da correggere (il suo peso proprio va con i carichi variabili). Il calcolo è sperimentale e non è una verifica normativa completa. Calcolare comunque?",
+  'solve.craneExperimentalYes': "Calcola in sperimentale",
 };
 
 export default it;

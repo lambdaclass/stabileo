@@ -19543,6 +19543,13 @@ const de: Translations = {
   "quickLoad.kind.moment": "Moment",
   "quickLoad.options": "Weitere Optionen",
   "common.continue": "Fortfahren",
+  "solve.overBudget": "Nicht berechnet: {combinations} Kombinationen über {members} Stäbe würden etwa {gb} GB Ergebnisse halten, mehr als die geschätzten {budget} GB, die dieser Browser hält. Das Modell bleibt, wie es ist: es kann bearbeitet, gespeichert und exportiert werden.",
+  "solve.overBudgetRefused": "Nicht berechnet: {combinations} Kombinationen über {members} Stäbe würden etwa {gb} GB Ergebnisse halten, weit über den für diesen Browser geschätzten {budget} GB: der Tab würde den Speicher erschöpfen. Das Modell bleibt, wie es ist. Dafür braucht es weniger Kombinationen oder eine blockweise Berechnung, die es noch nicht gibt.",
+  "solve.overBudgetAsk": "Diese Berechnung hat {combinations} Kombinationen über {members} Stäbe: etwa {gb} GB Ergebnisse, über den für diesen Browser geschätzten {budget} GB. Der Tab kann den Speicher erschöpfen. Das Modell ändert sich in keinem Fall. Trotzdem berechnen?",
+  "solve.overBudgetYes": "Trotzdem berechnen",
+  "solve.craneExperimental": "Nicht berechnet: das Modell hat einen Kran, dessen Lastkombination noch zu korrigieren ist, und die experimentelle Berechnung braucht Ihre Bestätigung.",
+  "solve.craneExperimentalAsk": "Dieses Modell hat einen Kran, dessen Lastkombination noch zu korrigieren ist (sein Eigengewicht geht mit den veränderlichen Lasten). Die Berechnung ist experimentell und kein vollständiger Normnachweis. Trotzdem berechnen?",
+  "solve.craneExperimentalYes": "Experimentell berechnen",
 };
 
 export default de;

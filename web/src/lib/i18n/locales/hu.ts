@@ -19259,6 +19259,13 @@ const hu: Translations = {
   "quickLoad.kind.moment": "Nyomaték",
   "quickLoad.options": "További beállítások",
   "common.continue": "Folytatás",
+  "solve.overBudget": "Nincs számítás: {members} rúdon {combinations} kombináció mintegy {gb} GB eredményt tartana, többet a becslés szerint ennek a böngészőnek elérhető {budget} GB-nál. A modell változatlan marad: szerkeszthető, menthető és exportálható.",
+  "solve.overBudgetRefused": "Nincs számítás: {members} rúdon {combinations} kombináció mintegy {gb} GB eredményt tartana, jóval a böngészőre becsült {budget} GB felett: a lap kifogyna a memóriából. A modell változatlan marad. Kevesebb kombináció vagy még nem elérhető blokkos számítás kell hozzá.",
+  "solve.overBudgetAsk": "Ebben a számításban {members} rúdon {combinations} kombináció van: mintegy {gb} GB eredmény, a böngészőre becsült {budget} GB felett. A lap kifogyhat a memóriából. A modell semmiképp sem változik. Mégis számoljon?",
+  "solve.overBudgetYes": "Mégis számol",
+  "solve.craneExperimental": "Nincs számítás: a modellben javításra váró teherkombinációjú daru van, és a kísérleti számításhoz megerősítés kell.",
+  "solve.craneExperimentalAsk": "Ebben a modellben a daru teherkombinációja javításra vár (önsúlya az esetleges terhekkel megy). A számítás kísérleti, nem teljes szabványos ellenőrzés. Mégis számoljon?",
+  "solve.craneExperimentalYes": "Kísérleti számítás",
 };
 
 export default hu;
