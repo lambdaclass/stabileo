@@ -40,8 +40,8 @@
 <style>
   .bbc {
     position: absolute;
-    left: 14px;
-    bottom: 14px;
+    right: 14px;
+    top: 14px;
     z-index: 40;
     display: flex;
     align-items: center;
@@ -62,7 +62,7 @@
   .bbc:disabled .bbc-ball { animation: bbc-spin 0.8s linear infinite; }
   .bbc-ball { line-height: 1; }
   @keyframes bbc-in {
-    from { opacity: 0; transform: translateY(6px); }
+    from { opacity: 0; transform: translateY(-6px); }
     to   { opacity: 1; transform: translateY(0); }
   }
   @keyframes bbc-spin { to { transform: rotate(360deg); } }
