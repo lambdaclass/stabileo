@@ -58,7 +58,7 @@ export function designPier(o: PierInput): PierDesign {
   const lists = o.zones.map((z) => (z.adopted ? [z.adopted] : (() => { const c = z.candidates(hoopsAt(z, o.pier, legs)); return c.length ? c : [z.start]; })()));
   const zonesAt = (k: number) => o.zones.map((z, i) => ({ ...z, adopted: lists[i]![Math.min(k, lists[i]!.length - 1)]! }));
   const legBars = (rows: readonly WallRow[]) => rows.map((r, i) => ({ wall: o.walls.get(r.key)!, cover: o.legs[i]!.cover, adopted: r.adopted }));
-  const run = (rows: readonly WallRow[], zs: readonly ZoneBars[]) => checkPier(o.pier, pierBars(o.pier, legBars(rows), zs), o.mat, o.combos);
+  const run = (rows: readonly WallRow[], zs: readonly ZoneBars[]) => checkPier(o.pier, pierBars(o.pier, legBars(rows), zs), o.mat, o.combos, o.zones[0]?.column);
   const steps = Math.max(1, ...lists.map((l) => l.length));
   let k = 0, zs = zonesAt(0), result = run(legs, zs);
   while (!result.ok && k < steps - 1) { k++; zs = zonesAt(k); result = run(legs, zs); }
