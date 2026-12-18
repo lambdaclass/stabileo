@@ -13455,6 +13455,8 @@ const es: Record<string, string> = {
   'kin.diagInvalidData': 'El modelo no puede analizarse porque tiene datos inválidos.',
   'kin.diagUnavailable2d': 'La verificación de estabilidad no está disponible: el motor WASM todavía no se inicializó, así que sólo se pudo calcular el grado por conteo. Volvé a intentarlo cuando el motor haya cargado.',
   'kin.diagUnavailable3d': 'El motor WASM no está inicializado: el grado es sólo una estimación.',
+  'kin.diagFloating3d': "{nodes} nodo(s) en {parts} pieza(s) no tocan ningún apoyo ni están unidos al resto de la estructura.",
+  'kin.diagTooLarge3d': "El modelo es demasiado grande para el análisis de mecanismos: vale el mensaje del cálculo.",
   'detailed.distLoadDesc': 'Carga distrib. elem {id}',
   'detailed.pointLoadDesc': 'Carga puntual elem {id}',
   'detailed.atNodeEnd': '{desc}, nodo {end} {dof}',
