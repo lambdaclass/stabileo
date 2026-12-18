@@ -140,3 +140,21 @@ describe('the published worked examples', () => {
     }
   });
 });
+
+describe('create_model never drops part of a load', () => {
+  const column = (load: Record<string, unknown>) => ({
+    nodes: [{ id: 1, x: 0, y: 0, z: 0 }, { id: 2, x: 0, y: 0, z: 4 }],
+    elements: [{ id: 1, type: 'frame', nodeI: 1, nodeJ: 2, sectionId: 1, materialId: 1 }],
+    materials: [STEEL], sections: [{ id: 1, name: 'HEB 200' }], supports: [{ nodeId: 1, type: 'fixed3d' }],
+    loads: [{ type: 'distributed3d', data: { elementId: 1, caseId: 1, ...load } }],
+  });
+
+  it('a load along global x is refused as edit_model refuses it, an unknown field is refused, and one along the member in the local frame is taken', async () => {
+    const { call, refusal } = session();
+    expect(await refusal('create_model', column({ qXI: 5, qXJ: 5 }))).toMatch(/a member load along global x is not offered/);
+    expect(await refusal('create_model', column({ qZI: -1, qz: -2 }))).toMatch(/qz is not a field of a distributed3d load, and would be ignored/);
+    await call('create_model', column({ qXI: -5, qXJ: -5, frame: 'local' }));
+    const s = await call('solve', { self_weight: false });
+    expect(Math.abs(s.cases[0].reactions_sum_kN.fz)).toBeCloseTo(20, 6);
+  });
+});

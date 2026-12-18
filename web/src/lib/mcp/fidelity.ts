@@ -56,7 +56,8 @@ export function differencesField(m: StoredModel): Record<string, unknown> {
   if (!d.length) return {};
   return {
     differs_from_project: {
-      accepted: m.acceptedSimplifications === true,
+      accepted: d.filter((x) => x.kind === 'simplified').every((x) => (m.acceptedSimplifications ?? []).includes(x.feature)),
+      accepted_features: m.acceptedSimplifications ?? [],
       differences: d,
       reading: d.some((x) => x.kind === 'simplified')
         ? 'These results are of the model with the simplifications listed, not of the project as Stabileo PRO solves it.'
@@ -70,9 +71,11 @@ export function requireAnalysable(m: StoredModel): void {
   const d = m.differences ?? [];
   const refused = d.filter((x) => x.kind === 'refused');
   if (refused.length) throw new ToolRefusal(`This model cannot be analysed here: ${refused.map((x) => x.detail).join(' ')}`, 'Open the project in the Stabileo app.');
-  const simplified = d.filter((x) => x.kind === 'simplified');
-  if (simplified.length && m.acceptedSimplifications !== true) {
-    throw new ToolRefusal(`Analysing this model here changes assumptions of the project: ${simplified.map((x) => x.detail).join(' ')} Its results would not be those of the project.`, 'If that is acceptable, import it again with accept_simplifications: true; every answer will then say what was simplified. Otherwise open it in the Stabileo app.');
+  const accepted = m.acceptedSimplifications ?? [];
+  const pending = d.filter((x) => x.kind === 'simplified' && !accepted.includes(x.feature));
+  if (pending.length) {
+    const later = accepted.length > 0;
+    throw new ToolRefusal(`Analysing this model here changes assumptions of the project${later ? ' beyond the simplifications accepted on import' : ''}: ${pending.map((x) => x.detail).join(' ')} Its results would not be those of the project.`, later ? 'The acceptance given on import covers only what it listed. Undo the change that brought this in, or import the project again with accept_simplifications: true.' : 'If that is acceptable, import it again with accept_simplifications: true; every answer will then say what was simplified. Otherwise open it in the Stabileo app.');
   }
 }
 

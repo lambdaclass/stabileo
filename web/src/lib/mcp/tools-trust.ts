@@ -199,7 +199,7 @@ const verify: McpTool = {
           claim: c, quantity: s.where, ...(s.scope ? { result_of: scopeName(s.scope) } : {}), stabileo: s.value, unit: s.unit,
           stabileo_shown: sig(s.value),
           verdict: j.verdict, agrees: j.verdict === 'agrees', difference: j.difference, relative_difference: j.relative_difference, allowed: j.allowed, resolution: j.resolution,
-          ...(j.sign_differs ? { sign_differs: true } : {}), ...(j.near_zero ? { stabileo_is_zero_to_precision: true } : {}), ...(j.reason ? { reason: j.reason } : {}),
+          ...(j.sign_differs ? { sign_differs: true } : {}), ...(j.tolerance_admits_opposite_sign ? { tolerance_admits_opposite_sign: true } : {}), ...(j.near_zero ? { stabileo_is_zero_to_precision: true } : {}), ...(j.reason ? { reason: j.reason } : {}),
           ...(j.tolerance_abs_needed !== undefined ? { tolerance_abs_needed: j.tolerance_abs_needed } : {}), ...(j.note ? { note: j.note } : {}),
           ...(j.verdict !== 'agrees' && c.value === sig(s.value) && c.value !== s.value ? { rounding: 'The claim equals Stabileo\'s value as other answers show it, rounded to 6 significant figures; the comparison is made at full precision. A tolerance_pct of 0.0005 covers that rounding.' } : {}),
           sign_convention: CONVENTION[c.quantity], evidence: evOut(s.evidence),
@@ -213,7 +213,7 @@ const verify: McpTool = {
     return {
       data: {
         model: m.id, revision: m.revision,
-        agree: count('agrees'), opposite_sign: count('opposite_sign'), disagree: count('disagrees'), not_comparable: count('not_comparable'), failed: count('error'),
+        agree: count('agrees'), agree_only_by_a_tolerance_past_zero: checks.filter((x) => x.verdict === 'agrees' && x.tolerance_admits_opposite_sign).length, opposite_sign: count('opposite_sign'), disagree: count('disagrees'), not_comparable: count('not_comparable'), failed: count('error'),
         checks,
         every_compared_value_certified: done.length === 0 ? null : done.every((x) => (x.evidence as { status: string }).status === 'certified'),
         reading: 'verdict compares two numbers. Whether Stabileo\'s number is backed by a proven bound is its evidence; a bound of one kind (displacements) never stands for another (a reaction or a force).',
@@ -246,7 +246,7 @@ interface Bundle {
   engine: ReturnType<typeof buildIdentity>;
   units: Record<string, string>;
   model: { name: string; revision: number; snapshot: ModelSnapshot; sha256: string };
-  analysis: { kind: string; self_weight: boolean; self_weight_case?: number | null; axis_convention: string; differences_from_project?: unknown[]; simplifications_accepted?: boolean; eigen_divisions: number; load_cases: unknown[]; combinations: unknown[] };
+  analysis: { kind: string; self_weight: boolean; self_weight_case?: number | null; axis_convention: string; differences_from_project?: unknown[]; simplifications_accepted?: string[] | boolean; eigen_divisions: number; load_cases: unknown[]; combinations: unknown[] };
   /** What each SHA-256 of the bundle covers. */
   digests: Record<string, string>;
   results: { sha256: string; summary: ReturnType<typeof resultsSummary> };
@@ -281,7 +281,7 @@ const exportBundle: McpTool = {
     const body: Omit<Bundle, 'bundle_sha256'> = {
       format: BUNDLE_FORMAT, created: new Date().toISOString(), stabileo_mcp: SERVER_VERSION, engine: buildIdentity(), units: UNITS,
       model: { name: m.name, revision: m.revision, snapshot, sha256: modelFingerprint(snapshot) },
-      analysis: { kind: 'linear static, every case and combination (the app\'s Solve, Basic 3D)', self_weight: m.selfWeight, self_weight_case: m.selfWeightCase, axis_convention: m.axes, differences_from_project: m.differences ?? [], simplifications_accepted: m.acceptedSimplifications === true, eigen_divisions: eigenDivisionsOf(modelStore.model.analysis), load_cases: modelStore.model.loadCases.map((c) => ({ id: c.id, name: c.name, type: c.type })), combinations: modelStore.combinations.map((c) => ({ id: c.id, name: c.name, factors: c.factors })) },
+      analysis: { kind: 'linear static, every case and combination (the app\'s Solve, Basic 3D)', self_weight: m.selfWeight, self_weight_case: m.selfWeightCase, axis_convention: m.axes, differences_from_project: m.differences ?? [], simplifications_accepted: m.acceptedSimplifications ?? [], eigen_divisions: eigenDivisionsOf(modelStore.model.analysis), load_cases: modelStore.model.loadCases.map((c) => ({ id: c.id, name: c.name, type: c.type })), combinations: modelStore.combinations.map((c) => ({ id: c.id, name: c.name, factors: c.factors })) },
       results: { sha256: digest(canonicalResults()), summary: resultsSummary() },
       digests: DIGESTS,
     };
@@ -322,7 +322,7 @@ const replayBundle: McpTool = {
       m.selfWeight = b.analysis.self_weight;
       m.selfWeightCase = typeof b.analysis.self_weight_case === 'number' ? b.analysis.self_weight_case : null;
       m.axes = b.analysis.axis_convention === 'leftHand' ? 'leftHand' : 'rightHand';
-      m.acceptedSimplifications = b.analysis.simplifications_accepted === true;
+      m.acceptedSimplifications = Array.isArray(b.analysis.simplifications_accepted) ? b.analysis.simplifications_accepted.filter((x): x is string => typeof x === 'string') : [];
       await ws.solved(m);
       now = digest(canonicalResults());
       summary = resultsSummary();

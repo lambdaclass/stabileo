@@ -1,4 +1,4 @@
-# Stabileo MCP Local 0.3.0-beta.3: tool catalogue
+# Stabileo MCP Local 0.3.0-beta.4: tool catalogue
 
 Generated from the server (`node server.js --catalog`); a test fails when this file and the server disagree.
 
@@ -61,7 +61,7 @@ Generated from the server (`node server.js --catalog`); a test fails when this f
 | `elements` | array | yes |  |
 | `supports` | array | yes |  |
 | `load_cases` | array |  | Default: 1 dead (D), 2 live (L), 3 wind (W), 4 earthquake (E); the ones that end up with no load are dropped |
-| `loads` | array |  | {"type": "nodal3d", "data": {nodeId, fx, fy, fz, mx, my, mz, caseId}} in kN and kN·m, or {"type": "distributed3d", "data": {elementId, qZI, qZJ, qYI, qYJ, frame: "global" or "local", caseId}} in kN/m. Gravity is negative z |
+| `loads` | array |  | {"type": "nodal3d", "data": {nodeId, fx, fy, fz, mx, my, mz, caseId}} in kN and kN·m, or {"type": "distributed3d", "data": {elementId, qZI, qZJ, qYI, qYJ, qXI, qXJ (local frame only), frame: "global" or "local", caseId}} in kN/m. Gravity is negative z |
 
 ## edit_model
 

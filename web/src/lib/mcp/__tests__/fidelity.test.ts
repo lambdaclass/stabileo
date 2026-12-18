@@ -23,7 +23,7 @@ const frame = {
   materials: [STEEL], sections: [{ id: 1, name: 'HEB 200' }],
   supports: [{ nodeId: 1, type: 'fixed3d' }, { nodeId: 4, type: 'fixed3d' }],
   load_cases: [{ id: 1, name: 'D', type: 'D' }, { id: 2, name: 'L', type: 'L' }],
-  loads: [{ type: 'nodal3d', data: { nodeId: 2, fx: 5, fz: -10, caseId: 1 } }, { type: 'distributed3d', data: { elementId: 2, qYI: -2, qYJ: -2, caseId: 1 } }, { type: 'nodal3d', data: { nodeId: 3, fz: -20, caseId: 2 } }],
+  loads: [{ type: 'nodal3d', data: { nodeId: 2, fx: 5, fz: -10, caseId: 1 } }, { type: 'distributed3d', data: { elementId: 2, qYI: -2, qYJ: -2, frame: 'local', caseId: 1 } }, { type: 'nodal3d', data: { nodeId: 3, fz: -20, caseId: 2 } }],
 };
 
 /** The frame as a project file, changed in the stores by `edit` before it is written. */
@@ -83,7 +83,7 @@ describe('what a project can hold that the Basic solve would change', () => {
     expect(r.differs_from_project.accepted).toBe(true);
     const e = await b.call('export_bundle', { file: 'b.json' });
     const bundle = JSON.parse(readFileSync(join(root, e.saved), 'utf8'));
-    expect(bundle.analysis).toMatchObject({ simplifications_accepted: true, differences_from_project: [{ feature: 'constraints' }] });
+    expect(bundle.analysis).toMatchObject({ simplifications_accepted: ['constraints'], differences_from_project: [{ feature: 'constraints' }] });
     const replay = await session().call('replay_bundle', { file: 'b.json' });
     expect(replay.identical).toBe(true);
     expect(replay.differs_from_project.accepted).toBe(true);
@@ -112,6 +112,37 @@ describe('what a project can hold that the Basic solve would change', () => {
   });
 });
 
+describe('an acceptance covers what it listed, and goes with the model', () => {
+  it('a simplification that appears after the import needs its own acceptance; going back clears it', async () => {
+    await project('both.ded', () => {
+      modelStore.model.constraints = [{ type: 'equalDOF', masterNode: 2, slaveNode: 3, dofs: [0] }] as never;
+      modelStore.model.analysis = { selfWeight: [{ caseId: 1, direction: 'Z', factor: -1 }] } as never;
+    });
+    const { call, refusal } = session();
+    const m = await call('import_model', { file: 'both.ded', accept_simplifications: true });
+    expect(m.differs_from_project.accepted_features).toEqual(['constraints']);
+    expect((await call('solve', {})).differs_from_project.accepted).toBe(true);
+    expect(await refusal('solve', { self_weight: false })).toMatch(/beyond the simplifications accepted on import: The project states its own self-weight/);
+    const back = await call('solve', { self_weight: true });
+    expect(back.differs_from_project.differences.map((x: any) => x.feature)).toEqual(['constraints']);
+  });
+
+  it('it holds when another model is used in between, and export and bundle answers carry it', async () => {
+    await project('diaphragm2.ded', () => { modelStore.model.constraints = [{ type: 'equalDOF', masterNode: 2, slaveNode: 3, dofs: [0] }] as never; });
+    const { call } = session();
+    const m = await call('import_model', { file: 'diaphragm2.ded', accept_simplifications: true });
+    const other = await call('create_model', frame);
+    await call('solve', { model: other.model });
+    const again = await call('solve', { model: m.model });
+    expect(again.differs_from_project.accepted).toBe(true);
+    expect((await call('solve', { model: other.model })).differs_from_project).toBeUndefined();
+    const ex = await call('export_model', { model: m.model, format: 'ded', file: 'out.ded' });
+    expect(ex.differs_from_project.differences[0].feature).toBe('constraints');
+    const reopened = await call('import_model', { file: ex.saved });
+    expect(reopened.analysable).toMatch(/^not yet/);
+  });
+});
+
 describe('each model keeps its own global axes', () => {
   it('importing, replaying and switching between a left-hand and a right-hand model never changes the other\'s results', async () => {
     await project('left.ded', () => { uiStore.axisConvention3D = 'leftHand'; });
@@ -126,6 +157,12 @@ describe('each model keeps its own global axes', () => {
     const ml = (await call('member_results', { model: left.model, members: [2], case: 'D' })).result.members[0].ends;
     expect(uiStore.axisConvention3D).toBe('leftHand');
     void mr; void ml;
+    const fy = async (model: string) => (await call('solve', { model })).cases.find((c: any) => c.name === 'D').reactions_sum_kN.fy;
+    const [fr, fl] = [await fy(right.model), await fy(left.model)];
+    expect(Math.abs(fr)).toBeCloseTo(8, 9);
+    expect(fl).toBeCloseTo(-fr, 9);
+    expect(l1.uy_mm).toBeCloseTo(-r1.uy_mm, 9);
+    expect(Math.abs(r1.uy_mm)).toBeGreaterThan(0.1);
     expect((await call('node_results', { model: right.model, nodes: [2], case: 'D' })).result.displacements[0]).toEqual(r1);
     expect(uiStore.axisConvention3D).toBe('rightHand');
     const eb = await call('export_bundle', { model: left.model, file: 'left.json' });

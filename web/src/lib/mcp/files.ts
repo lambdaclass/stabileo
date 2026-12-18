@@ -138,9 +138,12 @@ export async function writeInRoot(given: unknown, exts: readonly string[], data:
   const existed = fs.existsSync(abs);
   let fd: number;
   try { fd = fs.openSync(tmp, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_EXCL | (fs.constants.O_NOFOLLOW ?? 0), 0o644); } catch (e) { releaseTemporary(fs, record); throw e; }
+  const made = fs.fstatSync(fd, { bigint: true });
+  identifyTemporary(fs, record, tmp, made);
   try {
     try { writeWhole(fs, fd, bytes, shown); } finally { fs.closeSync(fd); }
     checkWritten(fs, tmp, bytes, shown);
+    notePublication(fs, path, { path: abs, kind: existed ? 'replaced' : 'created', ino: String(made.ino), dev: String(made.dev), bytes: bytes.length });
     if (overwrite === true) {
       const st = fs.existsSync(abs) ? fs.lstatSync(abs) : null;
       if (st?.isSymbolicLink()) throw new ToolRefusal(`"${shown}" is a link; it is not replaced.`);
@@ -184,6 +187,41 @@ function claimTemporary(fs: Fs, path: PathMod, tmp: string): string | null {
   const record = path.join(dir, `${process.pid}-${randomBytes(6).toString('hex')}.json`);
   fs.writeFileSync(record, JSON.stringify({ pid: process.pid, path: tmp }), { mode: 0o600 });
   return record;
+}
+
+/** The temporary's identity (device and inode) added to its record once it exists: only a file with that identity is ever removed for it. */
+function identifyTemporary(fs: Fs, record: string | null, tmp: string, st: import('node:fs').BigIntStats): void {
+  if (record) fs.writeFileSync(record, JSON.stringify({ pid: process.pid, path: tmp, ino: String(st.ino), dev: String(st.dev) }), { mode: 0o600 });
+}
+
+export interface Publication { path: string; kind: 'created' | 'replaced'; ino: string; dev: string; bytes: number }
+let journal: Publication[] = [];
+
+/**
+ * Behind the supervisor, every file about to be published is written down with the identity of its
+ * content (the temporary's device and inode, which the link or rename keeps), before it gets its
+ * name: after a worker is stopped in the middle of a call, the supervisor tells which files that call
+ * did create or replace by finding that identity at those paths, never by the name alone.
+ */
+function notePublication(fs: Fs, path: PathMod, p: Publication): void {
+  const state = process.env.STABILEO_MCP_STATE_DIR?.trim();
+  if (!state) return;
+  journal.push(p);
+  const dir = path.join(state, 'journal');
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  fs.writeFileSync(path.join(dir, `${process.pid}.json`), JSON.stringify(journal), { mode: 0o600 });
+}
+
+/** What this call has published so far, with the identity of each file. */
+export function publications(): Publication[] { return [...journal]; }
+
+/** A new call starts with an empty journal; the one that ended is kept in session.json with its files. */
+export async function clearJournal(): Promise<void> {
+  journal = [];
+  const state = process.env.STABILEO_MCP_STATE_DIR?.trim();
+  if (!state) return;
+  const [fs, path] = await Promise.all([import('node:fs'), import('node:path')]);
+  try { fs.unlinkSync(path.join(state, 'journal', `${process.pid}.json`)); } catch { /* none */ }
 }
 
 function releaseTemporary(fs: Fs, record: string | null): void {
