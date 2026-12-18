@@ -3,7 +3,8 @@
   import type { SheetRow, SheetRows } from '../../../lib/store/rc-sheets.svelte';
   import type { SheetCode } from '../../../lib/rc-sheets/types';
   import RcSteps from './RcSteps.svelte';
-  import RcFlangeJoint, { jointFormKey } from './RcFlangeJoint.svelte';
+  import { jointFormKey } from '../../../lib/store/rc-sheets-view.svelte';
+  import RcFlangeJoint from './RcFlangeJoint.svelte';
   import RcChecks from './RcChecks.svelte';
   import RcCombos from './RcCombos.svelte';
   import RcRowEditor from './RcRowEditor.svelte';

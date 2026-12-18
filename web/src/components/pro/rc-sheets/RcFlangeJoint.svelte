@@ -1,17 +1,8 @@
-<script module lang="ts">
-  import type { BeamRow } from '../../../lib/rc-sheets/beam-row';
-
-  // Keep unfinished edits across identical recalculations. A new basis or a saved
-  // or removed confirmation must initialise the fields again.
-  export function jointFormKey(row: BeamRow) {
-    return JSON.stringify([row.key, row.jointReview?.basis, row.jointReview?.input]);
-  }
-</script>
-
 <script lang="ts">
   import { untrack } from 'svelte';
   import { decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
   import { t, i18n } from '../../../lib/i18n';
+  import type { BeamRow } from '../../../lib/rc-sheets/beam-row';
   import { storedDesignData } from '../../../lib/store/design-data';
   import { setFlangeJoint } from '../../../lib/store/rc-sheets.svelte';
   import { currentSheetRows, sheetsRun } from '../../../lib/store/rc-sheets-view.svelte';

@@ -23,6 +23,12 @@ import { foundationStamp } from './rc-sheets-footings';
 import { footingPreview } from './rc-sheets-footing-preview.svelte';
 import { physicalModelNow } from './plates-from-shells';
 
+// Preserve drafts when recalculating identical inputs. Reset the fields when the
+// design basis changes or a confirmation is saved or removed.
+export function jointFormKey(row: SheetRows['beam'][number]): string {
+  return JSON.stringify([row.key, row.jointReview?.basis, row.jointReview?.input]);
+}
+
 /** What the rows were designed from: what makes them out of date when it changes. */
 interface Stamp {
   results: unknown; perCombo: unknown; groups: unknown; modelVersion: number;

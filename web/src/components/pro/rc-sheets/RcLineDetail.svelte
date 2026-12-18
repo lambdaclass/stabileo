@@ -5,7 +5,8 @@
   import type { BeamRow } from '../../../lib/rc-sheets/beam-row';
   import RcLineEditor from './RcLineEditor.svelte';
   import RcLineSvg from './RcLineSvg.svelte';
-  import RcFlangeJoint, { jointFormKey } from './RcFlangeJoint.svelte';
+  import { jointFormKey } from '../../../lib/store/rc-sheets-view.svelte';
+  import RcFlangeJoint from './RcFlangeJoint.svelte';
   import RcChecks from './RcChecks.svelte';
   import RcCombos from './RcCombos.svelte';
   import RcSteps from './RcSteps.svelte';

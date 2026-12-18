@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'svelte/server';
 import * as project from '../../store/design-data';
-import RcFlangeJoint, { jointFormKey } from '../../../components/pro/rc-sheets/RcFlangeJoint.svelte';
+import { jointFormKey } from '../../store/rc-sheets-view.svelte';
+import RcFlangeJoint from '../../../components/pro/rc-sheets/RcFlangeJoint.svelte';
 import { meshArea } from '../bars';
 import { beamRow } from '../beam-row';
 import { readSheetRecord } from '../../model/active-sheet-option-reader';
