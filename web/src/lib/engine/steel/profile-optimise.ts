@@ -237,12 +237,18 @@ export function lightestPassing(
   criteria: OptimiseCriteria = {},
 ): OptimiseResult {
   const list = candidates(criteria, family);
-  const active = members.length > 2 * ACTIVE_START ? mostDemanded(list, members, material, criteria) : null;
-  if (!active) return search(list, members, members, material, criteria);
-  const out = search(list, members, active, material, criteria);
+  const read = new Map<SteelProfile, Map<boolean, CandidateVerdict | null>>();
+  const onGroup = (p: SteelProfile, screen: boolean): CandidateVerdict | null => {
+    const byMode = read.get(p) ?? new Map<boolean, CandidateVerdict | null>();
+    read.set(p, byMode);
+    if (!byMode.has(screen)) byMode.set(screen, verdictFor(p, members, material, criteria, screen));
+    return byMode.get(screen)!;
+  };
+  const ranked = members.length > 2 * ACTIVE_START ? () => mostDemanded(list, members, material, criteria) : null;
+  const out = search(list, members, material, criteria, onGroup, ranked);
   // A best read on part of the group is not the group's; read it again on all of it.
-  if (!out.chosen && out.best) out.best = verdictFor(out.best.profile, members, material, criteria, !!criteria.screenOnly) ?? out.best;
-  return out;
+  if (out.partial && out.best) out.best = onGroup(out.best.profile, !!criteria.screenOnly) ?? out.best;
+  return { chosen: out.chosen, best: out.best, tried: out.tried, pruned: out.pruned };
 }
 
 function mostDemanded(list: readonly SteelProfile[], members: readonly OptimiseMember[], material: { fy?: number; e?: number; fu?: number }, criteria: OptimiseCriteria): OptimiseMember[] | null {
@@ -260,39 +266,49 @@ function mostDemanded(list: readonly SteelProfile[], members: readonly OptimiseM
 function search(
   list: readonly SteelProfile[],
   members: readonly OptimiseMember[],
-  start: readonly OptimiseMember[],
   material: { fy?: number; e?: number; fu?: number },
   criteria: OptimiseCriteria,
-): OptimiseResult {
+  onGroup: (p: SteelProfile, screen: boolean) => CandidateVerdict | null,
+  ranked: (() => OptimiseMember[] | null) | null,
+): OptimiseResult & { partial: boolean } {
   let tried = 0, pruned = 0;
   let best: CandidateVerdict | null = null;
-  const active = [...start];
-  const whole = active.length === members.length;
+  let bestOnGroup = false;
+  let active: OptimiseMember[] | null = null;
+  let whole = true;
+  const done = (chosen: CandidateVerdict | null) => ({ chosen, best, tried, pruned, partial: !whole && !chosen && !bestOnGroup });
   for (const p of list) {
     if (I_FAMILIES.includes(p.family) && !mayPass(p, members, material, criteria.target ?? 1)) { pruned++; continue; }
+    if (!active) {
+      const start = ranked?.() ?? null;
+      whole = !start;
+      active = start ? [...start] : [...members];
+    }
     for (;;) {
       // Screen fast, then confirm a pass with the engine gate on the whole group: only a confirmed pass is chosen.
-      let v = verdictFor(p, active, material, criteria, true);
+      let v = whole ? onGroup(p, true) : verdictFor(p, active, material, criteria, true);
       if (!v) break;
       tried++;
+      let confirmed = false;
       if (v.passes) {
-        v = verdictFor(p, members, material, criteria, !!criteria.screenOnly);
-        if (v?.passes) return { chosen: v, best: v, tried, pruned };
+        v = onGroup(p, !!criteria.screenOnly);
+        if (v?.passes) { best = v; bestOnGroup = true; return done(v); }
         if (!v) break;
+        confirmed = true;
         if (!whole && !v.memberRefusal && !active.some((m) => m.elementId === v!.elementId)) {
           const failing = members.find((m) => m.elementId === v!.elementId);
           if (failing) { active.push(failing); continue; }
         }
       }
-      if (!best || v.ratio < best.ratio) best = v;
       // A refusal on the member's own data: no other profile can pass either.
-      if (v.memberRefusal) return { chosen: null, best: v, tried, pruned };
+      if (v.memberRefusal) { best = v; bestOnGroup = confirmed; return done(null); }
+      if (!best || v.ratio < best.ratio) { best = v; bestOnGroup = confirmed; }
       break;
     }
   }
   // Everything pruned: the heaviest candidate says how far the search is from passing.
-  if (!best && list.length > 0) best = verdictFor(list[list.length - 1]!, members, material, criteria, !!criteria.screenOnly);
-  return { chosen: null, best, tried, pruned };
+  if (!best && list.length > 0) { best = onGroup(list[list.length - 1]!, !!criteria.screenOnly); bestOnGroup = true; }
+  return done(null);
 }
 
 /** Every profile of the search on a group, lightest first, each with its verdict: the whole series checked. */
