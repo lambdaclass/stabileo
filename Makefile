@@ -172,18 +172,30 @@ backend.run: services
 
 ## Paddle Sandbox on this machine (docs/billing/paddle-sandbox.md §11): its own database and only
 ## the webhook reachable from outside. Load the secrets first: source scripts/billing-sandbox/secrets.sh
-.PHONY: billing.sandbox.backend billing.sandbox.gate billing.sandbox.doctor billing.sandbox.gate.test
+.PHONY: billing.sandbox.backend billing.sandbox.gate billing.sandbox.bootstrap billing.sandbox.doctor billing.sandbox.check billing.sandbox.gate.test billing.sandbox.rehearsal billing.sandbox.migrations
 billing.sandbox.backend: services
 	$(NIX_RUN) env INST=$(INST) scripts/billing-sandbox/backend.sh
 
 billing.sandbox.gate:
 	$(NIX_RUN) env INST=$(INST) scripts/billing-sandbox/gate.sh
 
+billing.sandbox.bootstrap:
+	$(NIX_RUN) env INST=$(INST) scripts/billing-sandbox/gate.sh bootstrap
+
+billing.sandbox.check:
+	scripts/billing-sandbox/secrets-check.sh
+
+billing.sandbox.rehearsal: services
+	$(NIX_RUN) env INST=$(INST) scripts/billing-sandbox/rehearsal.sh
+
+billing.sandbox.migrations: services
+	$(NIX_RUN) env INST=$(INST) scripts/billing-sandbox/migration-check.sh
+
 billing.sandbox.doctor:
 	$(NIX_RUN) env INST=$(INST) node scripts/billing-sandbox/doctor.mjs --online
 
 billing.sandbox.gate.test:
-	$(NIX_RUN) node --test scripts/billing-sandbox/webhook-gate.test.mjs scripts/billing-sandbox/doctor.test.mjs
+	$(NIX_RUN) node --test scripts/billing-sandbox/webhook-gate.test.mjs scripts/billing-sandbox/doctor.test.mjs scripts/billing-sandbox/secrets.test.mjs
 
 ## Use the versioned git hooks (scripts/hooks): pre-push runs the web typecheck and the related
 ## unit tests. Set in the repository's config, so every worktree of this clone gets it; skip one

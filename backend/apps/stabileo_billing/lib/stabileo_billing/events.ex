@@ -1,11 +1,16 @@
 defmodule StabileoBilling.Events do
   @moduledoc """
-  Provider notifications. Each is verified over the raw body, stored once by its event id, and
-  applied in its own transaction. Storing comes first: once a notification is kept the provider is
-  answered 200 whether or not it could be applied yet, and Stabileo retries it itself
-  (`StabileoBilling.Workers.ProcessEvent`) until the entity it needs is known. Delivery order is not
-  trusted: an older snapshot never overwrites a newer one, and an adjustment before its transaction
-  waits for it.
+  Provider notifications. Each is verified over the raw body, then stored once by its event id
+  together with the job that will apply it (`StabileoBilling.Workers.ProcessEvent`), in one
+  transaction: the provider is answered 200 only once both are committed, and nothing that could
+  be slow (applying, asking the provider again) runs before that answer. A notification that could
+  not be stored is never answered 200, so the provider sends it again. The job applies the event in
+  its own transaction, at most once however many deliveries or jobs reach it, and retries it until
+  the entity it needs is known. Delivery order is not trusted: an older snapshot never overwrites a
+  newer one, and an adjustment before its transaction waits for it.
+
+  `deliver/3` stores and applies at once, for the simulator's in-process deliveries and for events
+  reconciliation reads back, which already run away from any provider's request.
   """
 
   import Ecto.Query
@@ -22,13 +27,45 @@ defmodule StabileoBilling.Events do
 
   def max_attempts, do: @max_attempts
 
-  @doc "`{:ok, :processed | :ignored | :duplicate | :queued}`, or `{:error, :invalid_signature | :invalid_payload}`."
+  @doc """
+  A provider's notification, as its webhook receives it: `{:ok, :queued}` once it and its job are
+  stored, `{:ok, :duplicate}` when it was already applied, or `{:error, :invalid_signature |
+  :invalid_payload | :not_configured | :not_stored}`.
+  """
   def receive_notification(provider_name, raw_body, headers) do
+    with {:ok, module, event} <- verified(provider_name, raw_body, headers),
+         do: store_and_enqueue(event, module)
+  end
+
+  @doc "Stores and applies at once: `{:ok, :processed | :ignored | :duplicate | :queued}`."
+  def deliver(provider_name, raw_body, headers) do
+    with {:ok, module, event} <- verified(provider_name, raw_body, headers),
+         do: event |> store(module) |> handle()
+  end
+
+  defp verified(provider_name, raw_body, headers) do
     with {:ok, module} <- StabileoBilling.module_for(provider_name),
          true <- module.configured?() || {:error, :not_configured},
-         {:ok, event} <- module.parse_event(raw_body, headers) do
-      event |> store(module) |> handle()
-    end
+         {:ok, event} <- module.parse_event(raw_body, headers),
+         do: {:ok, module, event}
+  end
+
+  defp store_and_enqueue(event, module) do
+    Repo.transaction(fn ->
+      :ok = StabileoBilling.Faults.check(:event_store)
+      row = store(event, module)
+
+      if row.status in ["processed", "ignored"] do
+        :duplicate
+      else
+        {:ok, _job} = ProcessEvent.enqueue_now(row.id)
+        :queued
+      end
+    end)
+  rescue
+    exception ->
+      Logger.error("billing notification not stored: #{Exception.message(exception)}")
+      {:error, :not_stored}
   end
 
   @doc """

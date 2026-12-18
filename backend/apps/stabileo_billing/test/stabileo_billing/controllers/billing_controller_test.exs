@@ -216,6 +216,38 @@ defmodule StabileoBilling.Controllers.BillingControllerTest do
       assert json_body(request(:post, "/webhooks/stripe", %{}), 404)
     end
 
+    test "a notification the database could not keep is 503, never 200, and leaves nothing" do
+      Application.put_env(:stabileo_billing, :faults, %{event_store: :raise})
+      on_exit(fn -> Application.delete_env(:stabileo_billing, :faults) end)
+
+      raw =
+        Jason.encode!(%{
+          "event_id" => "evt_down",
+          "event_type" => "customer.created",
+          "occurred_at" => "2026-12-17T00:00:00Z",
+          "data" => %{"id" => "ctm_w"}
+        })
+
+      header =
+        StabileoBilling.Paddle.Signature.header(
+          "sim_test_secret",
+          System.system_time(:second),
+          raw
+        )
+
+      conn =
+        :post
+        |> Plug.Test.conn("/webhooks/simulated", raw)
+        |> Plug.Conn.put_private(:raw_body, raw)
+        |> Plug.Conn.put_req_header("content-type", "application/json")
+        |> Plug.Conn.put_req_header("paddle-signature", header)
+        |> StabileoBilling.Router.call(StabileoBilling.Router.init([]))
+
+      assert json_body(conn, 503)["error"] == "not_stored"
+      assert Repo.all(BillingEvent) == []
+      refute_enqueued(worker: StabileoBilling.Workers.ProcessEvent)
+    end
+
     test "a signed notification is stored and answered 200" do
       raw =
         Jason.encode!(%{
@@ -240,8 +272,17 @@ defmodule StabileoBilling.Controllers.BillingControllerTest do
         |> Plug.Conn.put_req_header("paddle-signature", header)
         |> StabileoBilling.Router.call(StabileoBilling.Router.init([]))
 
-      assert json_body(conn, 200) == %{"received" => true, "status" => "ignored"}
-      assert Repo.get_by!(BillingEvent, external_id: "evt_w").status == "ignored"
+      assert json_body(conn, 200) == %{"received" => true, "status" => "queued"}
+      event = Repo.get_by!(BillingEvent, external_id: "evt_w")
+      assert event.status == "received"
+
+      assert_enqueued(
+        worker: StabileoBilling.Workers.ProcessEvent,
+        args: %{"event_id" => event.id}
+      )
+
+      assert :ok = perform_job(StabileoBilling.Workers.ProcessEvent, %{"event_id" => event.id})
+      assert Repo.reload!(event).status == "ignored"
     end
   end
 end
