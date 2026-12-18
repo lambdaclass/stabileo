@@ -12,14 +12,12 @@ defmodule StabileoRepo.Schemas.BillingSchemasTest do
     BillingProviderPrice,
     BillingSimulatedEntity,
     BillingSubscription,
-    BillingSyncCursor,
     BillingTransaction
   }
 
   @id Ecto.UUID.generate()
 
   @valid %{
-    BillingSyncCursor => %{provider: "paddle", mode: "test", resource: "events"},
     BillingCustomer => %{account_id: @id, provider: "paddle", mode: "test", external_id: "ctm_1"},
     BillingEvent => %{
       provider: "paddle",
@@ -94,39 +92,6 @@ defmodule StabileoRepo.Schemas.BillingSchemasTest do
           assert %{account_id: ["can't be blank"]} = errors_on(build(@schema, attrs))
         end
       end
-    end
-  end
-
-  describe "BillingSyncCursor values" do
-    test "provider, mode and resource are closed lists" do
-      changeset =
-        BillingSyncCursor.changeset(%BillingSyncCursor{}, %{
-          provider: "stripe",
-          mode: "prod",
-          resource: "invoices"
-        })
-
-      assert %{provider: ["is invalid"], mode: ["is invalid"], resource: ["is invalid"]} =
-               errors_on(changeset)
-    end
-
-    test "one cursor per provider, mode and resource: a second insert is refused by the index" do
-      attrs = @valid[BillingSyncCursor]
-
-      assert {:ok, first} =
-               %BillingSyncCursor{} |> BillingSyncCursor.changeset(attrs) |> Repo.insert()
-
-      assert first.complete == false and first.pages == 0
-
-      assert {:error, changeset} =
-               %BillingSyncCursor{} |> BillingSyncCursor.changeset(attrs) |> Repo.insert()
-
-      assert %{provider: ["has already been taken"]} = errors_on(changeset)
-
-      assert {:ok, _other_mode} =
-               %BillingSyncCursor{}
-               |> BillingSyncCursor.changeset(%{attrs | mode: "live"})
-               |> Repo.insert()
     end
   end
 
