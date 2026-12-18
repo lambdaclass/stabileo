@@ -36,6 +36,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
           fetch-depth: 0
       - uses: ./.github/actions/free-disk
@@ -69,6 +70,18 @@ jobs:
           echo "tgz_sha256=$(sha256sum web/mcp/dist/candidates/*.tgz | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           echo "mcpb_sha256=$(sha256sum web/mcp/dist/candidates/*.mcpb | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           { echo '### Candidates built'; echo '```'; cat web/mcp/dist/candidates/SHA256SUMS; cat verify.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: The engine is main's (evidence, not a gate)
+        run: |
+          git fetch --no-tags origin main
+          base=$(git merge-base origin/main HEAD)
+          if git diff --quiet "$base" HEAD -- engine Cargo.toml Cargo.lock rust-toolchain.toml; then same=yes; else same=NO; fi
+          nix develop --command bash -c "cd engine && STABILEO_GIT_COMMIT=$base wasm-pack build --target web --out-dir $RUNNER_TEMP/wasm-at-base --no-opt" > /dev/null 2>&1
+          {
+            echo '### Engine'
+            echo "- engine sources identical to the merge base $base: $same"
+            echo "- WASM in the candidates (built at $(git rev-parse HEAD)): $(sha256sum web/src/lib/wasm/dedaliano_engine_bg.wasm | cut -d' ' -f1)"
+            echo "- WASM rebuilt here with STABILEO_GIT_COMMIT=$base: $(sha256sum "$RUNNER_TEMP/wasm-at-base/dedaliano_engine_bg.wasm" | cut -d' ' -f1)"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mcp-candidates
