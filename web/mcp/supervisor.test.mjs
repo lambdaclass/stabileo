@@ -5,7 +5,7 @@
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdtempSync, readdirSync, readFileSync, rmSync, existsSync, utimesSync, mkdirSync, writeFileSync, statSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, existsSync, utimesSync, mkdirSync, writeFileSync, statSync, cpSync, symlinkSync, lstatSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,11 +17,15 @@ const WORKER = process.env.STABILEO_MCP_WORKER ?? (existsSync(join(dirname(SUPER
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
 
+const TEMP = mkdtempSync(join(tmpdir(), 'stabileo-sup-temp-'));
+const TEMP_ENV = { TMPDIR: TEMP, TMP: TEMP, TEMP };
+process.on('exit', () => rmSync(TEMP, { recursive: true, force: true }));
+
 const open = [];
 afterEach(() => { for (const c of open.splice(0)) { try { c.kill('SIGKILL'); } catch { /* gone */ } } });
 
 function session(env = {}, folder = mkdtempSync(join(tmpdir(), 'stabileo-sup-files-'))) {
-  const child = spawn(process.execPath, [SUPERVISOR], { env: { ...process.env, STABILEO_MCP_DIR: folder, STABILEO_MCP_WORKER: WORKER, ...env }, stdio: ['pipe', 'pipe', 'pipe'] });
+  const child = spawn(process.execPath, [SUPERVISOR], { env: { ...process.env, ...TEMP_ENV, STABILEO_MCP_DIR: folder, STABILEO_MCP_WORKER: WORKER, ...env }, stdio: ['pipe', 'pipe', 'pipe'] });
   open.push(child);
   const answers = new Map();
   const waiters = new Map();
@@ -313,13 +317,48 @@ test('the supervisor leaves nothing behind: its worker ends with it, and a state
   s.child.kill('SIGKILL');
   await sleep(2000);
   assert.equal(alive(worker), false, 'the worker ends when the supervisor is gone');
-  const stale = mkdtempSync(join(tmpdir(), 'stabileo-mcp-state-'));
-  writeFileSync(join(stale, 'owner'), '999999');
+  const stale = s.stderr().match(/state folder (\S+)/)[1];
+  assert.equal(existsSync(stale), true, 'a supervisor that is killed leaves its state folder');
   utimesSync(stale, new Date(Date.now() - 3_600_000), new Date(Date.now() - 3_600_000));
   const next = session();
   await next.ready;
   assert.equal(existsSync(stale), false);
   await next.close();
+});
+
+test('a state folder is removed only while it is provably the one a dead supervisor made: never one of another program', { timeout: 60_000 }, async () => {
+  const s = session();
+  await s.ready;
+  const orphan = s.stderr().match(/state folder (\S+)/)[1];
+  s.child.kill('SIGKILL');
+  await sleep(1500);
+  const user = mkdtempSync(join(tmpdir(), 'stabileo-sup-user-'));
+  writeFileSync(join(user, 'owner'), '999999');
+  writeFileSync(join(user, 'project.ded'), 'kept');
+  const foreign = {
+    copy: join(TEMP, 'stabileo-mcp-state-Copy01'),
+    text: join(TEMP, 'stabileo-mcp-state-Text01'),
+    pid: join(TEMP, 'stabileo-mcp-state-Pid001'),
+    none: join(TEMP, 'stabileo-mcp-state-notes'),
+  };
+  cpSync(orphan, foreign.copy, { recursive: true });
+  mkdirSync(foreign.text); writeFileSync(join(foreign.text, 'owner'), 'someone'); writeFileSync(join(foreign.text, 'notes.txt'), 'kept');
+  mkdirSync(foreign.pid); writeFileSync(join(foreign.pid, 'owner'), '999999'); writeFileSync(join(foreign.pid, 'sheet.csv'), 'kept');
+  mkdirSync(foreign.none); writeFileSync(join(foreign.none, 'notes.txt'), 'kept');
+  const link = join(TEMP, 'stabileo-mcp-state-Link01');
+  if (process.platform !== 'win32') symlinkSync(user, link);
+  const old = new Date(Date.now() - 3_600_000);
+  for (const p of [orphan, user, ...Object.values(foreign)]) utimesSync(p, old, old);
+  const next = session();
+  await next.ready;
+  assert.equal(existsSync(orphan), false, 'the folder of the dead supervisor is removed');
+  for (const [what, p] of Object.entries(foreign)) assert.equal(existsSync(p), true, `${what}: a folder this supervisor did not make is kept`);
+  assert.equal(readFileSync(join(foreign.text, 'notes.txt'), 'utf8'), 'kept');
+  assert.equal(readFileSync(join(foreign.pid, 'sheet.csv'), 'utf8'), 'kept');
+  if (process.platform !== 'win32') assert.equal(lstatSync(link).isSymbolicLink(), true, 'a link with the name is not followed nor removed');
+  assert.equal(readFileSync(join(user, 'project.ded'), 'utf8'), 'kept');
+  await next.close();
+  for (const p of [user, link, ...Object.values(foreign)]) rmSync(p, { recursive: true, force: true });
 });
 
 test('a worker that keeps dying is started again after a growing pause, and the calls made meanwhile are answered', { timeout: 120_000 }, async () => {

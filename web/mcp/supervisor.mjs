@@ -25,6 +25,8 @@ const HEAP_MB = num('STABILEO_MCP_WORKER_HEAP_MB', 2048);
 const CRASHES_PER_MINUTE = num('STABILEO_MCP_CRASHES_PER_MINUTE', 5);
 const EXIT_WAIT_MS = num('STABILEO_MCP_EXIT_WAIT_MS', 10_000);
 const STOP_SIGNAL = process.env.STABILEO_MCP_STOP_SIGNAL || 'SIGKILL';
+const STATE_NAME = /^stabileo-mcp-state-[A-Za-z0-9]{6}$/;
+const OWNER_FORMAT = 'stabileo-mcp-supervisor/1';
 
 process.stdout.on('error', () => process.exit(0));
 
@@ -40,14 +42,29 @@ function log(m) { process.stderr.write(`[stabileo-mcp supervisor] ${m}\n`); }
 
 function alive(pid) { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } }
 
-/** State folders of supervisors that are gone, left by a crash of the supervisor itself. */
+/** Writes into the new state folder who made it and the folder's own identity, the proof pruneOldStates asks for. */
+function claimState(state) {
+  const st = lstatSync(state, { bigint: true });
+  writeFileSync(join(state, 'owner'), JSON.stringify({ format: OWNER_FORMAT, pid: process.pid, ino: String(st.ino), dev: String(st.dev) }));
+}
+
+/**
+ * State folders of supervisors that are gone, left by a crash of the supervisor itself. One is removed only when
+ * it is provably such a folder: the exact name mkdtemp gives, a real folder of this user, and an owner record
+ * naming a dead supervisor and this very folder (device and inode: a copy of the record elsewhere is not it).
+ * Anything else is left alone.
+ */
 function pruneOldStates() {
+  const uid = process.getuid?.();
   for (const d of readdirSync(tmpdir())) {
-    if (!d.startsWith('stabileo-mcp-state-')) continue;
+    if (!STATE_NAME.test(d)) continue;
     const p = join(tmpdir(), d);
     try {
-      const owner = Number(readFileSync(join(p, 'owner'), 'utf8'));
-      if (!alive(owner) && Date.now() - statSync(p).mtimeMs > 60_000) rmSync(p, { recursive: true, force: true });
+      const st = lstatSync(p, { bigint: true });
+      if (!st.isDirectory() || (uid !== undefined && Number(st.uid) !== uid)) continue;
+      const o = JSON.parse(readFileSync(join(p, 'owner'), 'utf8'));
+      const ours = o.format === OWNER_FORMAT && Number.isSafeInteger(o.pid) && o.pid > 0 && o.ino === String(st.ino) && o.dev === String(st.dev);
+      if (ours && !alive(o.pid) && Date.now() - Number(st.mtimeMs) > 60_000) rmSync(p, { recursive: true, force: true });
     } catch { /* not ours to judge */ }
   }
 }
@@ -87,7 +104,7 @@ function sameFile(root, path, ino, dev, birth) {
 function run() {
   pruneOldStates();
   const state = mkdtempSync(join(tmpdir(), 'stabileo-mcp-state-'));
-  writeFileSync(join(state, 'owner'), String(process.pid));
+  claimState(state);
   const docs = join(homedir(), 'Documents');
   const filesRoot = process.env.STABILEO_MCP_DIR?.trim() || join(existsSync(docs) ? docs : homedir(), 'Stabileo MCP');
   log(`state folder ${state}`);
