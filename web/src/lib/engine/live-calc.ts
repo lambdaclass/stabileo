@@ -326,9 +326,12 @@ let inFlight: { key: string; outcome: Promise<GlobalSolveOutcome> } | null = nul
  * superseding it, so neither is thrown away; asked on a changed input, it supersedes it, and the
  * superseded one answers that it was superseded, never with the newer model's results.
  */
-/** The model and version the person accepted an experimental crane solve for: an edit or another model asks again. */
-let acceptedExperimental: string | null = null;
-const modelKey = () => `${modelStore.loadEpoch}|${modelStore.modelVersion}`;
+/**
+ * The model the person accepted an experimental crane solve for: another model (opened, replaced, a new
+ * tab) asks again; its own edits do not, or the steel sheet's corrections would stop at each new profile.
+ */
+let acceptedExperimental: number | null = null;
+const modelKey = () => modelStore.loadEpoch;
 
 /** Said where every solve is said, the card included, when a solve is not started: no entry point drops it. */
 function notStarted(outcome: Extract<GlobalSolveOutcome, { ok: false }>): GlobalSolveOutcome {
