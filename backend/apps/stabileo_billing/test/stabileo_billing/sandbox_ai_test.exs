@@ -76,6 +76,19 @@ defmodule StabileoBilling.SandboxAiTest do
     conserved!(account)
   end
 
+  test "a replay answers the first response itself, created at the same instant, however much later it comes",
+       %{account: account} do
+    start = StabileoRepo.Clock.utc_now()
+    StabileoRepo.Clock.set(start)
+    on_exit(fn -> StabileoRepo.Clock.reset() end)
+    hold = reserve!(account, "chat")
+    {:ok, first} = step(account, hold, "step-replay-time")
+    StabileoRepo.Clock.set(DateTime.add(start, 7))
+    {:ok, again} = step(account, hold, "step-replay-time")
+    assert again.replayed and again.response == first.response
+    assert first.response["created"] == DateTime.to_unix(start)
+  end
+
   test "someone else's hold is not found, and nothing is charged to anyone", %{account: account} do
     hold = reserve!(account, "chat")
     other = Factory.insert(:account)

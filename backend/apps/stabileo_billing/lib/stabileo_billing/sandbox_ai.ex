@@ -94,6 +94,7 @@ defmodule StabileoBilling.SandboxAi do
     result = Provider.complete(hold.model, body, digest, max_output)
 
     detail = %{
+      created: DateTime.to_unix(Clock.utc_now()),
       input_tokens: result.input_tokens,
       output_tokens: result.output_tokens,
       max_output_tokens: max_output,
@@ -109,7 +110,7 @@ defmodule StabileoBilling.SandboxAi do
          replayed: false,
          failed: false,
          charged_micros: result.charged_micros,
-         response: response(hold.model, digest, result)
+         response: response(hold.model, digest, result, detail.created)
        }}
     end
   end
@@ -122,7 +123,13 @@ defmodule StabileoBilling.SandboxAi do
       replayed: true,
       failed: false,
       charged_micros: event.micros,
-      response: response(hold.model, digest, result)
+      response:
+        response(
+          hold.model,
+          digest,
+          result,
+          event.detail["created"] || DateTime.to_unix(event.inserted_at)
+        )
     }
   end
 
@@ -200,11 +207,11 @@ defmodule StabileoBilling.SandboxAi do
 
   defp step_summary({:ok, r}), do: %{charged_micros: r.charged_micros, replayed: r.replayed}
 
-  defp response(model, digest, result) do
+  defp response(model, digest, result, created) do
     %{
       "id" => "sandbox-" <> String.slice(digest, 0, 24),
       "object" => "chat.completion",
-      "created" => DateTime.to_unix(Clock.utc_now()),
+      "created" => created,
       "model" => model,
       "choices" => [
         %{
