@@ -19,6 +19,8 @@ export interface SolveProgress {
   doneFrom?: number;
   endedAt?: number;
   error?: string;
+  /** Refused before it began (memory, an experimental crane, a support): nothing to diagnose. */
+  notStarted?: true;
   summary?: string;
   warnings: number;
 }
@@ -41,10 +43,10 @@ export const solveProgress = {
     const entered = counted && now.phase !== phase;
     progress.now = { ...now, phase, done, total, ...(entered ? { casesAt: at, doneAt: undefined, doneFrom: done } : {}), ...(counted && !entered && done !== now.done ? { doneAt: at } : {}) };
   },
-  finish(outcome: { ok: true; warnings: number; summary?: string } | { ok: false; error: string; warnings: number }, at = performance.now()): void {
+  finish(outcome: { ok: true; warnings: number; summary?: string } | { ok: false; error: string; warnings: number; notStarted?: true }, at = performance.now()): void {
     const now = progress.now;
     if (!now) return;
-    progress.now = { ...now, phase: outcome.ok ? 'done' : 'failed', endedAt: at, warnings: outcome.warnings, ...(outcome.ok ? { summary: outcome.summary } : { error: outcome.error }) };
+    progress.now = { ...now, phase: outcome.ok ? 'done' : 'failed', endedAt: at, warnings: outcome.warnings, ...(outcome.ok ? { summary: outcome.summary } : { error: outcome.error, ...(outcome.notStarted ? { notStarted: true as const } : {}) }) };
   },
   dismiss(): void { progress.now = null; },
 };
