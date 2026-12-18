@@ -1,10 +1,22 @@
 import modelDiagnostics from './model-diagnostics/id';
 import reinforcementResults from './reinforcement-results/id';
 import loadBasis from './load-basis/id';
+import loadEcuador from './load-ecuador/id';
+import loadBrazil from './load-brazil/id';
+import loadMexico from './load-mexico/id';
+import loadIndia from './load-india/id';
+import loadColombia from './load-colombia/id';
+import loadPeru from './load-peru/id';
 import type { Translations } from '../types';
 
 const id: Translations = {
   ...loadBasis,
+  ...loadEcuador,
+  ...loadBrazil,
+  ...loadMexico,
+  ...loadIndia,
+  ...loadColombia,
+  ...loadPeru,
   ...reinforcementResults,
   ...modelDiagnostics,
   'svc.planeMagnitudeUnsupported': "Analisis 2D tidak dapat menggabungkan kasus dengan ABS atau SRSS. Gunakan analisis ruang untuk kombinasi tersebut.",
@@ -8284,7 +8296,7 @@ const id: Translations = {
   'regulations.availability.unsupported': "Belum diimplementasikan",
   'regulations.availability.cannotApply': "{name} ({edition}) tidak dapat diterapkan pada proyek. {reason}",
   'regulations.note.notImplemented': "Dicantumkan agar perannya terlihat. Belum diimplementasikan — tidak dapat diterapkan.",
-  'regulations.note.textAvailableNotImplemented': "Teks resmi tersedia di korpus proyek, tetapi belum ada implementasi desainnya.",
+  'regulations.note.steelSheetsTesting': "Lembar baja memeriksa dengan standar ini sebagai modul uji; bagian lain aplikasi belum menghasilkan hasil dengannya.",
   'regulations.note.seismicSuppliedEditions': "Bagian I (2018) dan Bagian II (2005), edisi yang disediakan untuk proyek ini.",
   'regulations.problem.unknownAdapter': "Peraturan \"{adapter}\" tidak dikenal.",
   'regulations.problem.unsupportedAdapter': "{name} belum diimplementasikan dan tidak dapat diterapkan.",
@@ -8394,6 +8406,19 @@ const id: Translations = {
   'design.code.openRegulations': "Buka peraturan proyek",
   'regulations.problem.concreteUnbound': "Tidak ada peraturan desain beton yang ditetapkan untuk proyek ini.",
   'regulations.problem.concreteUnsupported': "Peraturan beton yang ditetapkan ({adapter} {edition}) tidak didukung untuk desain.",
+  'regulations.editionOf': "Edisi {role}",
+  'regulations.group.loads': "Beban",
+  'regulations.group.design': "Desain",
+  'regulations.editionCurrent': "berlaku",
+  'regulations.editionSuperseded': "sebelumnya",
+  'regulations.toolsDifferConcrete': "Lembar penulangan mendesain dengan {sheets}; proyek menyebut {project}.",
+  'regulations.toolsDifferSteel': "Lembar baja memeriksa dengan {sheets}; proyek menyebut {project}.",
+  'regulations.useInSheets': "Gunakan {name} di lembar",
+  'regulations.useInProject': "Gunakan {name} di proyek",
+  'regulations.problem.concreteSheetsOnly': "{name} berlaku di lembar penulangan; desain elemen belum menerapkannya.",
+  'regulations.name.en1992_1_1Uk': "BS EN 1992-1-1 + UK NA ({edition})",
+  'regulations.name.ts500': "TS 500 ({edition})",
+  'regulations.name.aisc360': "ANSI/AISC 360 ({edition})",
   'regulations.problem.concreteIncomplete': "Peraturan beton ({adapter}) sudah ditetapkan tetapi konfigurasinya belum lengkap.",
   'regulations.name.cirsoc201': "CIRSOC 201 ({edition})",
   'regulations.name.cirsoc301': "CIRSOC 301 ({edition})",

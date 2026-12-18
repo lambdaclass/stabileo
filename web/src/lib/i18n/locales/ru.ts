@@ -1,10 +1,22 @@
 import modelDiagnostics from './model-diagnostics/ru';
 import reinforcementResults from './reinforcement-results/ru';
 import loadBasis from './load-basis/ru';
+import loadEcuador from './load-ecuador/ru';
+import loadBrazil from './load-brazil/ru';
+import loadMexico from './load-mexico/ru';
+import loadIndia from './load-india/ru';
+import loadColombia from './load-colombia/ru';
+import loadPeru from './load-peru/ru';
 import type { Translations } from '../types';
 
 const ru: Translations = {
   ...loadBasis,
+  ...loadEcuador,
+  ...loadBrazil,
+  ...loadMexico,
+  ...loadIndia,
+  ...loadColombia,
+  ...loadPeru,
   ...reinforcementResults,
   ...modelDiagnostics,
   'svc.planeMagnitudeUnsupported': "Плоский расчёт не поддерживает сочетания ABS и SRSS. Используйте для них пространственный расчёт.",
@@ -8676,7 +8688,7 @@ const ru: Translations = {
   'regulations.availability.unsupported': "Не реализована",
   'regulations.availability.cannotApply': "{name} ({edition}) нельзя применить к проекту. {reason}",
   'regulations.note.notImplemented': "Показана, чтобы роль была видна. Не реализована: применить её нельзя.",
-  'regulations.note.textAvailableNotImplemented': "Официальный текст есть в корпусе проекта, но реализации расчёта пока нет.",
+  'regulations.note.steelSheetsTesting': "Листы проверки стали проверяют по этой норме как модуль в тестировании; остальная часть приложения пока не даёт по ней результатов.",
   'regulations.note.seismicSuppliedEditions': "Часть I (2018) и часть II (2005): редакции, предоставленные для этого проекта.",
   'regulations.problem.unknownAdapter': "Неизвестные нормы «{adapter}».",
   'regulations.problem.unsupportedAdapter': "{name} не реализованы, применить их нельзя.",
@@ -8786,6 +8798,19 @@ const ru: Translations = {
   'design.code.openRegulations': "Открыть нормы проекта",
   'regulations.problem.concreteUnbound': "Нормы проектирования бетона для этого проекта не назначены.",
   'regulations.problem.concreteUnsupported': "Назначенные нормы по бетону ({adapter} {edition}) не поддерживаются для расчёта.",
+  'regulations.editionOf': "Редакция: {role}",
+  'regulations.group.loads': "Нагрузки",
+  'regulations.group.design': "Расчёт",
+  'regulations.editionCurrent': "действующая",
+  'regulations.editionSuperseded': "предыдущая",
+  'regulations.toolsDifferConcrete': "Листы армирования рассчитываются по {sheets}; в проекте указан {project}.",
+  'regulations.toolsDifferSteel': "Листы проверки стали проверяют по {sheets}; в проекте указан {project}.",
+  'regulations.useInSheets': "Использовать {name} в листах",
+  'regulations.useInProject': "Использовать {name} в проекте",
+  'regulations.problem.concreteSheetsOnly': "{name} применяется в листах армирования; расчёт элементов его пока не поддерживает.",
+  'regulations.name.en1992_1_1Uk': "BS EN 1992-1-1 + UK NA ({edition})",
+  'regulations.name.ts500': "TS 500 ({edition})",
+  'regulations.name.aisc360': "ANSI/AISC 360 ({edition})",
   'regulations.problem.concreteIncomplete': "Нормы по бетону ({adapter}) назначены, но их настройка не завершена.",
   'regulations.name.cirsoc201': "CIRSOC 201 ({edition})",
   'regulations.name.cirsoc301': "CIRSOC 301 ({edition})",

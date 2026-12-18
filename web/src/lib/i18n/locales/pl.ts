@@ -1,10 +1,22 @@
 import modelDiagnostics from './model-diagnostics/pl';
 import reinforcementResults from './reinforcement-results/pl';
 import loadBasis from './load-basis/pl';
+import loadEcuador from './load-ecuador/pl';
+import loadBrazil from './load-brazil/pl';
+import loadMexico from './load-mexico/pl';
+import loadIndia from './load-india/pl';
+import loadColombia from './load-colombia/pl';
+import loadPeru from './load-peru/pl';
 import type { Translations } from '../types';
 
 const pl: Translations = {
   ...loadBasis,
+  ...loadEcuador,
+  ...loadBrazil,
+  ...loadMexico,
+  ...loadIndia,
+  ...loadColombia,
+  ...loadPeru,
   ...reinforcementResults,
   ...modelDiagnostics,
   'svc.accountingMismatch': "Analiza odrzucona. Przypadek obciążenia {case}, {component}. Wprowadzono {entered}, zestawiono {assembled}.",
@@ -8179,7 +8191,7 @@ const pl: Translations = {
   'regulations.availability.unsupported': "Niezaimplementowane",
   'regulations.availability.cannotApply': "{name} ({edition}) nie może zostać zastosowana w projekcie. {reason}",
   'regulations.note.notImplemented': "Wymieniona, aby rola była widoczna. Niezaimplementowana — nie można jej zastosować.",
-  'regulations.note.textAvailableNotImplemented': "Oficjalny tekst jest dostępny w zbiorze dokumentów projektu, ale implementacja wymiarowania jeszcze nie istnieje.",
+  'regulations.note.steelSheetsTesting': "Arkusze stali sprawdzają według tej normy jako moduł testowy; reszta aplikacji nie daje jeszcze z nią wyników.",
   'regulations.note.seismicSuppliedEditions': "Część I (2018) i część II (2005), wydania dostarczone dla tego projektu.",
   'regulations.problem.unknownAdapter': "Nieznana norma „{adapter}”.",
   'regulations.problem.unsupportedAdapter': "{name} nie jest zaimplementowana i nie można jej zastosować.",
@@ -8291,6 +8303,19 @@ const pl: Translations = {
   'design.code.openRegulations': "Otwórz normy projektu",
   'regulations.problem.concreteUnbound': "Do tego projektu nie przypisano normy projektowania konstrukcji z betonu.",
   'regulations.problem.concreteUnsupported': "Przypisana norma betonowa ({adapter} {edition}) nie jest obsługiwana przy wymiarowaniu.",
+  'regulations.editionOf': "Wydanie: {role}",
+  'regulations.group.loads': "Obciążenia",
+  'regulations.group.design': "Projektowanie",
+  'regulations.editionCurrent': "obowiązujące",
+  'regulations.editionSuperseded': "wcześniejsze",
+  'regulations.toolsDifferConcrete': "Arkusze zbrojenia projektują według {sheets}; projekt wskazuje {project}.",
+  'regulations.toolsDifferSteel': "Arkusze stali sprawdzają według {sheets}; projekt wskazuje {project}.",
+  'regulations.useInSheets': "Użyj {name} w arkuszach",
+  'regulations.useInProject': "Użyj {name} w projekcie",
+  'regulations.problem.concreteSheetsOnly': "{name} obowiązuje w arkuszach zbrojenia; projektowanie elementów jeszcze go nie obsługuje.",
+  'regulations.name.en1992_1_1Uk': "BS EN 1992-1-1 + UK NA ({edition})",
+  'regulations.name.ts500': "TS 500 ({edition})",
+  'regulations.name.aisc360': "ANSI/AISC 360 ({edition})",
   'regulations.problem.concreteIncomplete': "Norma betonowa ({adapter}) jest przypisana, ale jej konfiguracja jest niepełna.",
   'regulations.name.cirsoc201': "CIRSOC 201 ({edition})",
   'regulations.name.cirsoc301': "CIRSOC 301 ({edition})",

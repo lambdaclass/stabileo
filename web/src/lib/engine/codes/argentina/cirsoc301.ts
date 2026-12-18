@@ -106,10 +106,13 @@ export type SteelLoadHeight =
 // ---------------------------------------------------------------------------
 
 /** The specification the member checker applies (`cirsoc301_check.rs` `Spec`). Absent: CIRSOC 301-2018. */
-export type SteelSpec = 'cirsoc301-2018' | 'aisc360-22';
+export type EngineSteelSpec = 'cirsoc301-2018' | 'aisc360-22';
+/** The sheet's specification: NSR-10 F.2 is checked through the AISC branch and read by `design/nsr10-f2.ts`. */
+export type SteelSpec = EngineSteelSpec | 'nsr10-f2';
+export const engineSpec = (s: SteelSpec): EngineSteelSpec => (s === 'nsr10-f2' ? 'aisc360-22' : s);
 
 export interface SteelDesignParams {
-  spec?: SteelSpec;
+  spec?: EngineSteelSpec;
   Fy: number;    // tension de fluencia (MPa)
   Fu: number;    // tension de rotura (MPa)
   E: number;     // modulo de elasticidad (MPa)

@@ -1,6 +1,10 @@
 import type { Translations } from '../../types';
 
 const messages: Translations = {
+  "autoLoad.noFamilyWind": "Họ tiêu chuẩn này không kèm tiêu chuẩn gió nào.",
+  "regulations.name.inpres103iii": "INPRES-CIRSOC 103 Parte III ({edition})",
+  "regulations.name.cirsoc601": "CIRSOC 601 ({edition})",
+  "regulations.notInFamily": "— không áp dụng cho họ này —",
   "pro.examples.loadGenerationRefused": "Không thể tạo tải trọng cho {example}. {reasons}",
   "pro.examples.loadSuperseded": "Đã dừng tải {example}: mô hình đã thay đổi trong khi tải trọng của nó đang được tạo, và mô hình vẫn giữ nguyên như bạn để lại, không có tải trọng của ví dụ.",
   "loadPlan.warning.replacedDefinitions": "Kế hoạch sẽ thay thế {n} định nghĩa tải trọng sàn do nó tạo ra.",
@@ -353,6 +357,7 @@ const messages: Translations = {
   "loads.tr.roofLiveFlat": "Mái nằm ngang hoặc dốc đến 1/20 nhận 2,0 kN/m², tải mà TS 498 (Çizelge 7) gán cho mái thỉnh thoảng sử dụng và là giá trị nhỏ nhất cho loại mái này.",
   "loads.ec.reduction.alphaNWithPsi": "Trường hợp hoạt tải mang αn = {alpha}; khi L đi kèm với ψ0, ψ1 hoặc ψ2, nó được đưa vào với ψ/αn, nên tổ hợp chỉ áp dụng ψ chứ không áp dụng cả hai hệ số (EN 1991-1-1 §3.3.2(2)P).",
   "loads.cirsoc101.combo.iceOrExtraordinary": "Mô hình có các trường hợp {symbols}. CIRSOC 101-2025 tổ hợp chúng ở §2.3.3 (băng: 0,2 Di + 0,5 S trong tổ hợp 2, 0,2 Di + Wi + 0,5 S trong 4, Di + Wi trong 6) và §2.4.2 (sự kiện đặc biệt: (0,9 hoặc 1,2) D + Ak + 0,5 L + 0,2 S). Bộ tạo không ghi các tổ hợp này: hãy định nghĩa chúng là quy tắc của dự án.",
+  "loadPlan.blocked.invalidCodeInput": "Dữ liệu đã lưu {field} = {value} không thuộc các giá trị tiêu chuẩn cho phép, có thể từ phiên bản cũ: hãy chọn lại.",
 };
 
 export default messages;

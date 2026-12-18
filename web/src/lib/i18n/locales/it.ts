@@ -1,9 +1,21 @@
 import modelDiagnostics from './model-diagnostics/it';
 import reinforcementResults from './reinforcement-results/it';
 import loadBasis from './load-basis/it';
+import loadEcuador from './load-ecuador/it';
+import loadBrazil from './load-brazil/it';
+import loadMexico from './load-mexico/it';
+import loadIndia from './load-india/it';
+import loadColombia from './load-colombia/it';
+import loadPeru from './load-peru/it';
 import type { Translations } from '../types';
 const it: Translations = {
   ...loadBasis,
+  ...loadEcuador,
+  ...loadBrazil,
+  ...loadMexico,
+  ...loadIndia,
+  ...loadColombia,
+  ...loadPeru,
   ...reinforcementResults,
   ...modelDiagnostics,
   'svc.planeMagnitudeUnsupported': "L’analisi 2D non combina i casi con ABS o SRSS. Usare un’analisi spaziale per queste combinazioni.",
@@ -8555,7 +8567,7 @@ const it: Translations = {
   'regulations.availability.unsupported': "Non implementata",
   'regulations.availability.cannotApply': "{name} ({edition}) non può essere applicata a un progetto. {reason}",
   'regulations.note.notImplemented': "Elencata perché il ruolo sia visibile. Non implementata: non può essere applicata.",
-  'regulations.note.textAvailableNotImplemented': "Il testo ufficiale è disponibile nel corpus del progetto, ma non esiste ancora un’implementazione di progetto.",
+  'regulations.note.steelSheetsTesting': "Le schede acciaio verificano con questa norma, come modulo in prova; il resto dell'app non produce ancora risultati con essa.",
   'regulations.note.seismicSuppliedEditions': "Parte I (2018) e Parte II (2005), le edizioni fornite per questo progetto.",
   'regulations.problem.unknownAdapter': "Norma sconosciuta “{adapter}”.",
   'regulations.problem.unsupportedAdapter': "{name} non è implementata e non può essere applicata.",
@@ -8667,6 +8679,19 @@ const it: Translations = {
   'design.code.openRegulations': "Apri le normative del progetto",
   'regulations.problem.concreteUnbound': "Al progetto non è assegnata alcuna norma di progetto per il calcestruzzo.",
   'regulations.problem.concreteUnsupported': "La norma sul calcestruzzo assegnata ({adapter} {edition}) non è supportata per il progetto.",
+  'regulations.editionOf': "Edizione per {role}",
+  'regulations.group.loads': "Carichi",
+  'regulations.group.design': "Progetto",
+  'regulations.editionCurrent': "vigente",
+  'regulations.editionSuperseded': "precedente",
+  'regulations.toolsDifferConcrete': "Le tabelle di armatura progettano con {sheets}; il progetto indica {project}.",
+  'regulations.toolsDifferSteel': "Le schede acciaio verificano con {sheets}; il progetto indica {project}.",
+  'regulations.useInSheets': "Usa {name} nelle tabelle",
+  'regulations.useInProject': "Usa {name} nel progetto",
+  'regulations.problem.concreteSheetsOnly': "{name} si applica nelle tabelle di armatura; il progetto degli elementi non lo implementa ancora.",
+  'regulations.name.en1992_1_1Uk': "BS EN 1992-1-1 + UK NA ({edition})",
+  'regulations.name.ts500': "TS 500 ({edition})",
+  'regulations.name.aisc360': "ANSI/AISC 360 ({edition})",
   'regulations.problem.concreteIncomplete': "La norma sul calcestruzzo ({adapter}) è assegnata ma la sua configurazione è incompleta.",
   'regulations.name.cirsoc201': "CIRSOC 201 ({edition})",
   'regulations.name.cirsoc301': "CIRSOC 301 ({edition})",

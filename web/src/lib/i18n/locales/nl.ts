@@ -1,10 +1,22 @@
 import modelDiagnostics from './model-diagnostics/nl';
 import reinforcementResults from './reinforcement-results/nl';
 import loadBasis from './load-basis/nl';
+import loadEcuador from './load-ecuador/nl';
+import loadBrazil from './load-brazil/nl';
+import loadMexico from './load-mexico/nl';
+import loadIndia from './load-india/nl';
+import loadColombia from './load-colombia/nl';
+import loadPeru from './load-peru/nl';
 import type { Translations } from '../types';
 
 const nl: Translations = {
   ...loadBasis,
+  ...loadEcuador,
+  ...loadBrazil,
+  ...loadMexico,
+  ...loadIndia,
+  ...loadColombia,
+  ...loadPeru,
   ...reinforcementResults,
   ...modelDiagnostics,
   "svc.accountingMismatch": "Berekening geweigerd. Belastinggeval {case}, {component}. Ingevoerd {entered}, samengesteld {assembled}.",
@@ -8444,7 +8456,7 @@ const nl: Translations = {
   "regulations.availability.unsupported": "Niet geïmplementeerd",
   "regulations.availability.cannotApply": "{name} ({edition}) kan niet op een project worden toegepast. {reason}",
   "regulations.note.notImplemented": "Vermeld zodat de rol zichtbaar is. Niet geïmplementeerd, kan niet worden toegepast.",
-  "regulations.note.textAvailableNotImplemented": "De officiële tekst is beschikbaar in het projectcorpus, maar er bestaat nog geen ontwerpimplementatie.",
+  'regulations.note.steelSheetsTesting': "De staaltoetsingsbladen toetsen volgens deze norm, als module in test; de rest van de app geeft er nog geen resultaten mee.",
   "regulations.note.seismicSuppliedEditions": "Deel I (2018) en deel II (2005), de edities die voor dit project zijn aangeleverd.",
   "regulations.problem.unknownAdapter": "Onbekende regelgeving \"{adapter}\".",
   "regulations.problem.unsupportedAdapter": "{name} is niet geïmplementeerd en kan niet worden toegepast.",
@@ -8547,6 +8559,19 @@ const nl: Translations = {
   "design.code.openRegulations": "Projectregelgeving openen",
   "regulations.problem.concreteUnbound": "Aan dit project is geen betonontwerpnorm toegewezen.",
   "regulations.problem.concreteUnsupported": "De toegewezen betonnorm ({adapter} {edition}) wordt niet ondersteund voor ontwerp.",
+  'regulations.editionOf': "Uitgave voor {role}",
+  'regulations.group.loads': "Belastingen",
+  'regulations.group.design': "Ontwerp",
+  'regulations.editionCurrent': "geldend",
+  'regulations.editionSuperseded': "eerdere",
+  'regulations.toolsDifferConcrete': "De wapeningsbladen ontwerpen volgens {sheets}; het project noemt {project}.",
+  'regulations.toolsDifferSteel': "De staaltoetsingsbladen toetsen volgens {sheets}; het project noemt {project}.",
+  'regulations.useInSheets': "{name} gebruiken in de bladen",
+  'regulations.useInProject': "{name} gebruiken in het project",
+  'regulations.problem.concreteSheetsOnly': "{name} geldt in de wapeningsbladen; het elementontwerp ondersteunt deze nog niet.",
+  'regulations.name.en1992_1_1Uk': "BS EN 1992-1-1 + UK NA ({edition})",
+  'regulations.name.ts500': "TS 500 ({edition})",
+  'regulations.name.aisc360': "ANSI/AISC 360 ({edition})",
   "regulations.problem.concreteIncomplete": "De betonnorm ({adapter}) is toegewezen, maar de configuratie is onvolledig.",
   "regulations.name.cirsoc201": "CIRSOC 201 ({edition})",
   "regulations.name.cirsoc301": "CIRSOC 301 ({edition})",

@@ -1,5 +1,6 @@
 import { typicalValue } from '../engine/steel/typical-ends';
 import type { WeldLayout } from '../engine/steel/tension-connection';
+import { REBAR_BARS } from '../data/reinforcing-steels';
 import type { OccupancyBasis } from '../provenance/occupancy-selection';
 /**
  * The project's design data: what used to be fixed in the code and is now the project's to
@@ -359,10 +360,7 @@ export function migrateDesignData(raw: unknown): ProjectDesignData {
 export const BUILDING_MATERIAL_KINDS = ['column', 'wall', 'beam', 'slab', 'foundation', 'steel', 'timber'] as const;
 export type BuildingMaterialKind = (typeof BUILDING_MATERIAL_KINDS)[number];
 
-/** The steel grades offered, with their yield strength, MPa. */
-export const REBAR_GRADES: ReadonlyArray<{ name: string; fy: number }> = [
-  { name: 'ADN 420', fy: 420 }, { name: 'ADN 500', fy: 500 }, { name: 'AL 220', fy: 220 },
-];
+export const REBAR_GRADES: ReadonlyArray<{ name: string; fy: number }> = REBAR_BARS.map(({ name, fy }) => ({ name, fy }));
 
 /** f'c of a concrete material: its own `fc` when stated, else the `fy` older projects kept it in. */
 export function concreteFc(m: { fc?: number; fy?: number } | undefined): number | undefined {
@@ -371,7 +369,7 @@ export function concreteFc(m: { fc?: number; fy?: number } | undefined): number 
 
 function steelSheetsOf(raw: unknown): Pick<ProjectDesignData, 'steelSheets'> {
   const r = (raw ?? {}) as { code?: unknown; cut?: { waste?: unknown; stock?: unknown; round?: unknown }; criteria?: { target?: unknown; maxDepth?: unknown; builtUp?: unknown; gapMm?: unknown }; unify?: Record<string, unknown>; connections?: Record<string, unknown>; angles?: Record<string, unknown> };
-  const code = typeof r.code === 'string' && ['cirsoc301-2018', 'aisc360-22', 'en1993-1-1'].includes(r.code) ? r.code as NonNullable<ProjectDesignData['steelSheets']>['code'] : undefined;
+  const code = typeof r.code === 'string' && ['cirsoc301-2018', 'aisc360-22', 'en1993-1-1', 'nsr10-f2'].includes(r.code) ? r.code as NonNullable<ProjectDesignData['steelSheets']>['code'] : undefined;
   const waste = typeof r.cut?.waste === 'number' && r.cut.waste >= 0 && r.cut.waste <= 0.5 ? r.cut.waste : undefined;
   const stock = typeof r.cut?.stock === 'number' && r.cut.stock > 0 && r.cut.stock <= 24 ? r.cut.stock : undefined;
   const round = typeof r.cut?.round === 'number' && r.cut.round >= 0 && r.cut.round <= 5000 ? r.cut.round : undefined;

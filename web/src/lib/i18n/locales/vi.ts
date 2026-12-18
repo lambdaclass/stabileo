@@ -1,10 +1,22 @@
 import modelDiagnostics from './model-diagnostics/vi';
 import reinforcementResults from './reinforcement-results/vi';
 import loadBasis from './load-basis/vi';
+import loadEcuador from './load-ecuador/vi';
+import loadBrazil from './load-brazil/vi';
+import loadMexico from './load-mexico/vi';
+import loadIndia from './load-india/vi';
+import loadColombia from './load-colombia/vi';
+import loadPeru from './load-peru/vi';
 import type { Translations } from '../types';
 
 const vi: Translations = {
   ...loadBasis,
+  ...loadEcuador,
+  ...loadBrazil,
+  ...loadMexico,
+  ...loadIndia,
+  ...loadColombia,
+  ...loadPeru,
   ...reinforcementResults,
   ...modelDiagnostics,
   'svc.accountingMismatch': "Phân tích bị từ chối. Trường hợp tải {case}, {component}. Giá trị nhập {entered}, giá trị tổng hợp {assembled}.",
@@ -8180,7 +8192,7 @@ const vi: Translations = {
   'regulations.availability.unsupported': "Chưa triển khai",
   'regulations.availability.cannotApply': "{name} ({edition}) không thể áp dụng cho dự án. {reason}",
   'regulations.note.notImplemented': "Được liệt kê để vai trò hiển thị. Chưa triển khai — không thể áp dụng.",
-  'regulations.note.textAvailableNotImplemented': "Văn bản chính thức có trong kho tư liệu của dự án, nhưng chưa có triển khai thiết kế nào.",
+  'regulations.note.steelSheetsTesting': "Bảng thép kiểm tra theo tiêu chuẩn này như một mô-đun đang thử nghiệm; phần còn lại của ứng dụng chưa cho kết quả với tiêu chuẩn này.",
   'regulations.note.seismicSuppliedEditions': "Phần I (2018) và Phần II (2005), các ấn bản được cung cấp cho dự án này.",
   'regulations.problem.unknownAdapter': "Quy định \"{adapter}\" không xác định.",
   'regulations.problem.unsupportedAdapter': "{name} chưa được triển khai và không thể áp dụng.",
@@ -8292,6 +8304,19 @@ const vi: Translations = {
   'design.code.openRegulations': "Mở quy định của dự án",
   'regulations.problem.concreteUnbound': "Dự án này chưa được gán tiêu chuẩn thiết kế bê tông nào.",
   'regulations.problem.concreteUnsupported': "Tiêu chuẩn bê tông được gán ({adapter} {edition}) không được hỗ trợ cho thiết kế.",
+  'regulations.editionOf': "Ấn bản {role}",
+  'regulations.group.loads': "Tải trọng",
+  'regulations.group.design': "Thiết kế",
+  'regulations.editionCurrent': "hiện hành",
+  'regulations.editionSuperseded': "trước đây",
+  'regulations.toolsDifferConcrete': "Bảng tính cốt thép thiết kế theo {sheets}; dự án ghi {project}.",
+  'regulations.toolsDifferSteel': "Bảng thép kiểm tra theo {sheets}; dự án ghi {project}.",
+  'regulations.useInSheets': "Dùng {name} trong bảng tính",
+  'regulations.useInProject': "Dùng {name} trong dự án",
+  'regulations.problem.concreteSheetsOnly': "{name} áp dụng trong bảng tính cốt thép; thiết kế cấu kiện chưa hỗ trợ.",
+  'regulations.name.en1992_1_1Uk': "BS EN 1992-1-1 + UK NA ({edition})",
+  'regulations.name.ts500': "TS 500 ({edition})",
+  'regulations.name.aisc360': "ANSI/AISC 360 ({edition})",
   'regulations.problem.concreteIncomplete': "Tiêu chuẩn bê tông ({adapter}) đã được gán nhưng cấu hình của nó chưa đầy đủ.",
   'regulations.name.cirsoc201': "CIRSOC 201 ({edition})",
   'regulations.name.cirsoc301': "CIRSOC 301 ({edition})",

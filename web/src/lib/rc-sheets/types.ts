@@ -13,13 +13,18 @@ export const tabOf = (f: SheetFamily): SheetTab => (f === 'column' || f === 'wal
 export type SheetCode = 'cirsoc201-2025' | 'aci318-19' | 'en1992-1-1' | 'bs-en1992-1-1' | 'ts500-2000';
 /** The codes the sheets design to, in the order they are offered. */
 export const SHEET_CODE_LIST: readonly SheetCode[] = ['cirsoc201-2025', 'aci318-19', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000'];
-export const SHEET_CODES: Record<SheetCode, { name: string; country: string }> = {
-  'cirsoc201-2025': { name: 'CIRSOC 201-2025', country: 'AR' },
-  'aci318-19': { name: 'ACI 318-19', country: 'US' },
-  'en1992-1-1': { name: 'EN 1992-1-1:2004', country: 'EU' },
-  'bs-en1992-1-1': { name: 'BS EN 1992-1-1 + UK NA', country: 'GB' },
-  'ts500-2000': { name: 'TS 500:2000', country: 'TR' },
+/** `validated`: checked against the code's published worked examples; `provisional`: implemented and tested, not yet. */
+/** `option` is the project's concrete role option (`codes/roles.ts`) the sheet code stands for. */
+export const SHEET_CODES: Record<SheetCode, { name: string; country: string; maturity: 'validated' | 'provisional'; option: string }> = {
+  'cirsoc201-2025': { name: 'CIRSOC 201-2025', country: 'AR', maturity: 'validated', option: 'cirsoc' },
+  'aci318-19': { name: 'ACI 318-19', country: 'US', maturity: 'provisional', option: 'aci-aisc' },
+  'en1992-1-1': { name: 'EN 1992-1-1:2004', country: 'EU', maturity: 'provisional', option: 'eurocode' },
+  'bs-en1992-1-1': { name: 'BS EN 1992-1-1 + UK NA', country: 'GB', maturity: 'provisional', option: 'bs-en1992-1-1' },
+  'ts500-2000': { name: 'TS 500:2000', country: 'TR', maturity: 'provisional', option: 'ts500-2000' },
 };
+
+export const sheetCodeOfOption = (adapterId: string | null | undefined): SheetCode | undefined =>
+  SHEET_CODE_LIST.find((c) => SHEET_CODES[c].option === adapterId);
 
 export type RowStatus = 'ok' | 'warn' | 'fail' | 'none';
 

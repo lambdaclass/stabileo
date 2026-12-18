@@ -2,10 +2,22 @@ import { mesherLabels } from './mesher-labels';
 import modelDiagnostics from './model-diagnostics/fr';
 import reinforcementResults from './reinforcement-results/fr';
 import loadBasis from './load-basis/fr';
+import loadEcuador from './load-ecuador/fr';
+import loadBrazil from './load-brazil/fr';
+import loadMexico from './load-mexico/fr';
+import loadIndia from './load-india/fr';
+import loadColombia from './load-colombia/fr';
+import loadPeru from './load-peru/fr';
 import type { Translations } from '../types';
 
 const fr: Translations = {
   ...loadBasis,
+  ...loadEcuador,
+  ...loadBrazil,
+  ...loadMexico,
+  ...loadIndia,
+  ...loadColombia,
+  ...loadPeru,
   ...reinforcementResults,
   ...modelDiagnostics,
   ...mesherLabels.fr,
@@ -8134,7 +8146,7 @@ const fr: Translations = {
   'regulations.availability.unsupported': 'Non implémentée',
   'regulations.availability.cannotApply': '{name} ({edition}) ne peut pas être appliquée à un projet. {reason}',
   'regulations.note.notImplemented': 'Listée pour que le rôle soit visible. Non implémentée — elle ne peut pas être appliquée.',
-  'regulations.note.textAvailableNotImplemented': 'Le texte officiel est disponible dans le corpus du projet, mais aucune implémentation de dimensionnement n\'existe encore.',
+  'regulations.note.steelSheetsTesting': "Les feuilles acier vérifient selon cette norme, comme module en test ; le reste de l'application ne produit pas encore de résultats avec elle.",
   'regulations.note.seismicSuppliedEditions': 'Partie I (2018) et Partie II (2005), les éditions fournies pour ce projet.',
   'regulations.problem.unknownAdapter': 'Norme inconnue « {adapter} ».',
   'regulations.problem.unsupportedAdapter': '{name} n\'est pas implémentée et ne peut pas être appliquée.',
@@ -8258,6 +8270,19 @@ const fr: Translations = {
   'design.code.openRegulations': 'Ouvrir les normes du projet',
   'regulations.problem.concreteUnbound': 'Aucune norme de béton n\'est affectée à ce projet.',
   'regulations.problem.concreteUnsupported': 'La norme de béton affectée ({adapter} {edition}) n\'est pas prise en charge pour le dimensionnement.',
+  'regulations.editionOf': "Édition pour {role}",
+  'regulations.group.loads': "Charges",
+  'regulations.group.design': "Dimensionnement",
+  'regulations.editionCurrent': "en vigueur",
+  'regulations.editionSuperseded': "antérieure",
+  'regulations.toolsDifferConcrete': "Les feuilles de ferraillage dimensionnent selon {sheets} ; le projet indique {project}.",
+  'regulations.toolsDifferSteel': "Les feuilles acier vérifient selon {sheets} ; le projet indique {project}.",
+  'regulations.useInSheets': "Utiliser {name} dans les feuilles",
+  'regulations.useInProject': "Utiliser {name} dans le projet",
+  'regulations.problem.concreteSheetsOnly': "{name} s'applique dans les feuilles de ferraillage ; le dimensionnement des éléments ne l'implémente pas encore.",
+  'regulations.name.en1992_1_1Uk': "BS EN 1992-1-1 + UK NA ({edition})",
+  'regulations.name.ts500': "TS 500 ({edition})",
+  'regulations.name.aisc360': "ANSI/AISC 360 ({edition})",
   'regulations.problem.concreteIncomplete': 'La norme de béton ({adapter}) est affectée mais sa configuration est incomplète.',
   'regulations.name.cirsoc201': 'CIRSOC 201 ({edition})',
   'regulations.name.cirsoc301': 'CIRSOC 301 ({edition})',

@@ -1,10 +1,22 @@
 import modelDiagnostics from './model-diagnostics/hu';
 import reinforcementResults from './reinforcement-results/hu';
 import loadBasis from './load-basis/hu';
+import loadEcuador from './load-ecuador/hu';
+import loadBrazil from './load-brazil/hu';
+import loadMexico from './load-mexico/hu';
+import loadIndia from './load-india/hu';
+import loadColombia from './load-colombia/hu';
+import loadPeru from './load-peru/hu';
 import type { Translations } from '../types';
 
 const hu: Translations = {
   ...loadBasis,
+  ...loadEcuador,
+  ...loadBrazil,
+  ...loadMexico,
+  ...loadIndia,
+  ...loadColombia,
+  ...loadPeru,
   ...reinforcementResults,
   ...modelDiagnostics,
   'whatif.paint.axialUnavailable': "A normálerők előjele nem határozható meg",
@@ -7809,7 +7821,7 @@ const hu: Translations = {
   "regulations.availability.unsupported": "Nincs megvalósítva",
   "regulations.availability.cannotApply": "A(z) {name} ({edition}) nem alkalmazható projektre. {reason}",
   "regulations.note.notImplemented": "A szerep láthatósága miatt szerepel a listán. Nincs megvalósítva – nem alkalmazható.",
-  "regulations.note.textAvailableNotImplemented": "A hivatalos szöveg elérhető a projekt szövegtárában, de méretezési megvalósítás még nincs.",
+  'regulations.note.steelSheetsTesting': "Az acél lapok e szabvány szerint ellenőriznek, tesztelés alatt álló modulként; az alkalmazás többi része még nem ad vele eredményt.",
   "regulations.note.seismicSuppliedEditions": "I. rész (2018) és II. rész (2005), a projekthez megadott kiadások.",
   "regulations.problem.unknownAdapter": "Ismeretlen előírás: \"{adapter}\".",
   "regulations.problem.unsupportedAdapter": "A(z) {name} nincs megvalósítva, és nem alkalmazható.",
@@ -7931,6 +7943,19 @@ const hu: Translations = {
   "design.code.openRegulations": "Projekt előírásainak megnyitása",
   "regulations.problem.concreteUnbound": "A projekthez nincs betonméretezési szabvány hozzárendelve.",
   "regulations.problem.concreteUnsupported": "A hozzárendelt betonszabvány ({adapter} {edition}) nem támogatott méretezéshez.",
+  'regulations.editionOf': "Kiadás: {role}",
+  'regulations.group.loads': "Terhek",
+  'regulations.group.design': "Méretezés",
+  'regulations.editionCurrent': "hatályos",
+  'regulations.editionSuperseded': "korábbi",
+  'regulations.toolsDifferConcrete': "A vasalási táblázatok a(z) {sheets} szerint méreteznek; a projekt a(z) {project} szabványt adja meg.",
+  'regulations.toolsDifferSteel': "Az acél lapok a(z) {sheets} szerint ellenőriznek; a projekt a(z) {project} szabványt adja meg.",
+  'regulations.useInSheets': "{name} használata a táblázatokban",
+  'regulations.useInProject': "{name} használata a projektben",
+  'regulations.problem.concreteSheetsOnly': "A(z) {name} a vasalási táblázatokban érvényes; az elemek méretezése még nem valósítja meg.",
+  'regulations.name.en1992_1_1Uk': "BS EN 1992-1-1 + UK NA ({edition})",
+  'regulations.name.ts500': "TS 500 ({edition})",
+  'regulations.name.aisc360': "ANSI/AISC 360 ({edition})",
   "regulations.problem.concreteIncomplete": "A betonszabvány ({adapter}) hozzá van rendelve, de a konfigurációja hiányos.",
   "regulations.name.cirsoc201": "CIRSOC 201 ({edition})",
   "regulations.name.cirsoc301": "CIRSOC 301 ({edition})",

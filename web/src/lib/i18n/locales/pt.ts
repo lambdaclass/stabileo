@@ -1,9 +1,21 @@
 import modelDiagnostics from './model-diagnostics/pt';
 import reinforcementResults from './reinforcement-results/pt';
 import loadBasis from './load-basis/pt';
+import loadEcuador from './load-ecuador/pt';
+import loadBrazil from './load-brazil/pt';
+import loadMexico from './load-mexico/pt';
+import loadIndia from './load-india/pt';
+import loadColombia from './load-colombia/pt';
+import loadPeru from './load-peru/pt';
 import type { Translations } from '../types';
 const pt: Translations = {
   ...loadBasis,
+  ...loadEcuador,
+  ...loadBrazil,
+  ...loadMexico,
+  ...loadIndia,
+  ...loadColombia,
+  ...loadPeru,
   ...reinforcementResults,
   ...modelDiagnostics,
   'whatif.paint.axialUnavailable': "Esforços axiais com sinal indisponíveis",
@@ -2251,6 +2263,19 @@ const pt: Translations = {
   'design.code.openRegulations': 'Abrir Normas do projeto',
   'regulations.problem.concreteUnbound': 'O projeto não tem uma norma de concreto atribuída.',
   'regulations.problem.concreteUnsupported': 'A norma de concreto atribuída ({adapter} {edition}) não é suportada para dimensionamento.',
+  'regulations.editionOf': "Edição de {role}",
+  'regulations.group.loads': "Cargas",
+  'regulations.group.design': "Dimensionamento",
+  'regulations.editionCurrent': "vigente",
+  'regulations.editionSuperseded': "anterior",
+  'regulations.toolsDifferConcrete': "A armação por planilhas dimensiona com {sheets}; o projeto indica {project}.",
+  'regulations.toolsDifferSteel': "As planilhas de aço verificam com {sheets}; o projeto indica {project}.",
+  'regulations.useInSheets': "Usar {name} nas planilhas",
+  'regulations.useInProject': "Usar {name} no projeto",
+  'regulations.problem.concreteSheetsOnly': "{name} se aplica na armação por planilhas; o dimensionamento de elementos ainda não o implementa.",
+  'regulations.name.en1992_1_1Uk': "BS EN 1992-1-1 + UK NA ({edition})",
+  'regulations.name.ts500': "TS 500 ({edition})",
+  'regulations.name.aisc360': "ANSI/AISC 360 ({edition})",
   'regulations.problem.concreteIncomplete': 'A norma de concreto ({adapter}) está atribuída, mas a sua configuração está incompleta.',
   'design.code.role': 'Norma de concreto:',
   'design.counts.exhausted': 'busca esgotada',
@@ -8238,7 +8263,7 @@ const pt: Translations = {
   'regulations.note.legacyEdition': 'Edição superada, disponível para projetos anteriores.',
   'regulations.note.notImplemented': 'É listada para que o papel fique visível. Não implementada — não pode ser aplicada.',
   'regulations.note.seismicSuppliedEditions': 'Parte I (2018) e Parte II (2005), as edições fornecidas para este projeto.',
-  'regulations.note.textAvailableNotImplemented': 'O texto oficial está no corpus do projeto, mas ainda não há implementação de dimensionamento.',
+  'regulations.note.steelSheetsTesting': "As planilhas de aço verificam com esta norma, como módulo em teste; o resto do app ainda não produz resultados com ela.",
   'regulations.pendingLoadChange': 'Alteração pendente em {role}',
   'regulations.problem.adoptionUnstated': 'Não se indica a base de aplicação de {name}.',
   'regulations.problem.adoptionUnstatedAll': "A base de aplicação do projeto não está indicada. Ela é escolhida acima, junto à jurisdição, e vale para as {n} normas escolhidas.",

@@ -1,10 +1,22 @@
 import modelDiagnostics from './model-diagnostics/zh';
 import reinforcementResults from './reinforcement-results/zh';
 import loadBasis from './load-basis/zh';
+import loadEcuador from './load-ecuador/zh';
+import loadBrazil from './load-brazil/zh';
+import loadMexico from './load-mexico/zh';
+import loadIndia from './load-india/zh';
+import loadColombia from './load-colombia/zh';
+import loadPeru from './load-peru/zh';
 import type { Translations } from '../types';
 
 const zh: Translations = {
   ...loadBasis,
+  ...loadEcuador,
+  ...loadBrazil,
+  ...loadMexico,
+  ...loadIndia,
+  ...loadColombia,
+  ...loadPeru,
   ...reinforcementResults,
   ...modelDiagnostics,
   'whatif.paint.axialUnavailable': "无法确定轴力的正负",
@@ -8796,7 +8808,7 @@ const zh: Translations = {
   "regulations.availability.unsupported": "未实现",
   "regulations.availability.cannotApply": "{name}（{edition}）无法应用于项目。{reason}",
   "regulations.note.notImplemented": "列出是为了让该角色可见。未实现，无法应用。",
-  "regulations.note.textAvailableNotImplemented": "官方文本已在项目语料库中，但尚无设计实现。",
+  'regulations.note.steelSheetsTesting': "钢结构验算表以测试中模块的身份按此规范验算；应用的其他部分尚未据此给出结果。",
   "regulations.note.seismicSuppliedEditions": "第一部分（2018）和第二部分（2005），即本项目所提供的版本。",
   "regulations.problem.unknownAdapter": "未知规范“{adapter}”。",
   "regulations.problem.unsupportedAdapter": "{name} 未实现，无法应用。",
@@ -8909,6 +8921,19 @@ const zh: Translations = {
   "design.code.openRegulations": "打开项目规范",
   "regulations.problem.concreteUnbound": "此项目未指定混凝土设计规范。",
   "regulations.problem.concreteUnsupported": "所指定的混凝土规范（{adapter} {edition}）不支持设计。",
+  'regulations.editionOf': "{role}版本",
+  'regulations.group.loads': "荷载",
+  'regulations.group.design': "设计",
+  'regulations.editionCurrent': "现行",
+  'regulations.editionSuperseded': "旧版",
+  'regulations.toolsDifferConcrete': "钢筋设计表按 {sheets} 设计；项目指定的是 {project}。",
+  'regulations.toolsDifferSteel': "钢结构验算表按 {sheets} 验算；项目指定的是 {project}。",
+  'regulations.useInSheets': "在设计表中使用 {name}",
+  'regulations.useInProject': "在项目中使用 {name}",
+  'regulations.problem.concreteSheetsOnly': "{name} 用于钢筋设计表；构件设计尚不支持。",
+  'regulations.name.en1992_1_1Uk': "BS EN 1992-1-1 + UK NA（{edition}）",
+  'regulations.name.ts500': "TS 500（{edition}）",
+  'regulations.name.aisc360': "ANSI/AISC 360（{edition}）",
   "regulations.problem.concreteIncomplete": "已指定混凝土规范（{adapter}），但其配置不完整。",
   "regulations.name.cirsoc201": "CIRSOC 201（{edition}）",
   "regulations.name.cirsoc301": "CIRSOC 301（{edition}）",

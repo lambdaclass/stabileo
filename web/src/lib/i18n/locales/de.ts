@@ -2,10 +2,22 @@ import { mesherLabels } from './mesher-labels';
 import modelDiagnostics from './model-diagnostics/de';
 import reinforcementResults from './reinforcement-results/de';
 import loadBasis from './load-basis/de';
+import loadEcuador from './load-ecuador/de';
+import loadBrazil from './load-brazil/de';
+import loadMexico from './load-mexico/de';
+import loadIndia from './load-india/de';
+import loadColombia from './load-colombia/de';
+import loadPeru from './load-peru/de';
 import type { Translations } from '../types';
 
 const de: Translations = {
   ...loadBasis,
+  ...loadEcuador,
+  ...loadBrazil,
+  ...loadMexico,
+  ...loadIndia,
+  ...loadColombia,
+  ...loadPeru,
   ...reinforcementResults,
   ...modelDiagnostics,
   ...mesherLabels.de,
@@ -8134,7 +8146,7 @@ const de: Translations = {
   'regulations.availability.unsupported': 'Nicht implementiert',
   'regulations.availability.cannotApply': '{name} ({edition}) kann nicht auf ein Projekt angewendet werden. {reason}',
   'regulations.note.notImplemented': 'Aufgeführt, damit die Rolle sichtbar ist. Nicht implementiert – kann nicht angewendet werden.',
-  'regulations.note.textAvailableNotImplemented': 'Der offizielle Text liegt im Normenbestand des Projekts vor, aber es gibt noch keine Bemessungsimplementierung.',
+  'regulations.note.steelSheetsTesting': "Die Stahl-Nachweisblätter weisen nach dieser Norm nach, als Modul im Test; der Rest der App liefert damit noch keine Ergebnisse.",
   'regulations.note.seismicSuppliedEditions': 'Teil I (2018) und Teil II (2005), die für dieses Projekt bereitgestellten Ausgaben.',
   'regulations.problem.unknownAdapter': 'Unbekannte Norm „{adapter}“.',
   'regulations.problem.unsupportedAdapter': '{name} ist nicht implementiert und kann nicht angewendet werden.',
@@ -8258,6 +8270,19 @@ const de: Translations = {
   'design.code.openRegulations': 'Normen des Projekts öffnen',
   'regulations.problem.concreteUnbound': 'Diesem Projekt ist keine Betonbemessungsnorm zugewiesen.',
   'regulations.problem.concreteUnsupported': 'Die zugewiesene Betonnorm ({adapter} {edition}) wird für die Bemessung nicht unterstützt.',
+  'regulations.editionOf': "Ausgabe für {role}",
+  'regulations.group.loads': "Lasten",
+  'regulations.group.design': "Bemessung",
+  'regulations.editionCurrent': "gültig",
+  'regulations.editionSuperseded': "frühere",
+  'regulations.toolsDifferConcrete': "Die Bewehrungstabellen bemessen nach {sheets}; das Projekt nennt {project}.",
+  'regulations.toolsDifferSteel': "Die Stahl-Nachweisblätter weisen nach {sheets} nach; das Projekt nennt {project}.",
+  'regulations.useInSheets': "{name} in den Tabellen verwenden",
+  'regulations.useInProject': "{name} im Projekt verwenden",
+  'regulations.problem.concreteSheetsOnly': "{name} gilt in den Bewehrungstabellen; die Bauteilbemessung setzt sie noch nicht um.",
+  'regulations.name.en1992_1_1Uk': "BS EN 1992-1-1 + UK NA ({edition})",
+  'regulations.name.ts500': "TS 500 ({edition})",
+  'regulations.name.aisc360': "ANSI/AISC 360 ({edition})",
   'regulations.problem.concreteIncomplete': 'Die Betonnorm ({adapter}) ist zugewiesen, aber ihre Konfiguration ist unvollständig.',
   'regulations.name.cirsoc201': 'CIRSOC 201 ({edition})',
   'regulations.name.cirsoc301': 'CIRSOC 301 ({edition})',

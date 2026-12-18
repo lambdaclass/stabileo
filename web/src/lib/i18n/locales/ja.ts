@@ -1,10 +1,22 @@
 import modelDiagnostics from './model-diagnostics/ja';
 import reinforcementResults from './reinforcement-results/ja';
 import loadBasis from './load-basis/ja';
+import loadEcuador from './load-ecuador/ja';
+import loadBrazil from './load-brazil/ja';
+import loadMexico from './load-mexico/ja';
+import loadIndia from './load-india/ja';
+import loadColombia from './load-colombia/ja';
+import loadPeru from './load-peru/ja';
 import type { Translations } from '../types';
 
 const ja: Translations = {
   ...loadBasis,
+  ...loadEcuador,
+  ...loadBrazil,
+  ...loadMexico,
+  ...loadIndia,
+  ...loadColombia,
+  ...loadPeru,
   ...reinforcementResults,
   ...modelDiagnostics,
   'svc.planeMagnitudeUnsupported': "2次元解析では ABS または SRSS による荷重ケースの組合せは扱えません。これらの組合せには空間解析を使用してください。",
@@ -8284,7 +8296,7 @@ const ja: Translations = {
   'regulations.availability.unsupported': "未実装",
   'regulations.availability.cannotApply': "{name}（{edition}）はプロジェクトに適用できません。{reason}",
   'regulations.note.notImplemented': "役割が見えるように掲載しています。未実装のため、適用できません。",
-  'regulations.note.textAvailableNotImplemented': "公式の条文はプロジェクトのコーパスにありますが、設計の実装はまだありません。",
+  'regulations.note.steelSheetsTesting': "鋼構造シートは試験中のモジュールとしてこの規準で検定します。アプリの他の部分ではまだ結果を出しません。",
   'regulations.note.seismicSuppliedEditions': "第I部（2018）と第II部（2005）。このプロジェクト用に提供された版です。",
   'regulations.problem.unknownAdapter': "不明な規準「{adapter}」。",
   'regulations.problem.unsupportedAdapter': "{name}は未実装のため、適用できません。",
@@ -8394,6 +8406,19 @@ const ja: Translations = {
   'design.code.openRegulations': "プロジェクトの規準を開く",
   'regulations.problem.concreteUnbound': "このプロジェクトにはコンクリート設計基準が割り当てられていません。",
   'regulations.problem.concreteUnsupported': "割り当てられたコンクリート基準（{adapter} {edition}）は、設計に対応していません。",
+  'regulations.editionOf': "{role}の版",
+  'regulations.group.loads': "荷重",
+  'regulations.group.design': "設計",
+  'regulations.editionCurrent': "現行",
+  'regulations.editionSuperseded': "旧版",
+  'regulations.toolsDifferConcrete': "配筋シートは{sheets}で設計しています。プロジェクトの指定は{project}です。",
+  'regulations.toolsDifferSteel': "鋼構造シートは{sheets}で検定しています。プロジェクトの指定は{project}です。",
+  'regulations.useInSheets': "シートで{name}を使う",
+  'regulations.useInProject': "プロジェクトで{name}を使う",
+  'regulations.problem.concreteSheetsOnly': "{name}は配筋シートで適用されます。部材設計はまだ対応していません。",
+  'regulations.name.en1992_1_1Uk': "BS EN 1992-1-1 + UK NA（{edition}）",
+  'regulations.name.ts500': "TS 500（{edition}）",
+  'regulations.name.aisc360': "ANSI/AISC 360（{edition}）",
   'regulations.problem.concreteIncomplete': "コンクリート基準（{adapter}）は割り当てられていますが、設定が完了していません。",
   'regulations.name.cirsoc201': "CIRSOC 201（{edition}）",
   'regulations.name.cirsoc301': "CIRSOC 301（{edition}）",

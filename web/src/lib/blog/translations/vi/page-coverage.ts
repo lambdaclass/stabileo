@@ -80,7 +80,14 @@ const body: StandingPage['i18n']['en'] = {
         "planned": "Đã lên kế hoạch",
         "none": "Chưa có",
         "map": "Xem trên bản đồ",
-        "mapNote": "Mỗi quốc gia lấy trạng thái tốt nhất trong những gì mình có. Một ngôn ngữ tô màu các quốc gia nơi nó là ngôn ngữ chính thức. Các tiêu chuẩn EN được áp dụng với giá trị khuyến nghị; trong các phụ lục quốc gia, hiện mới chỉ có phụ lục của Vương quốc Anh."
+        "mapNote": "Mỗi quốc gia lấy trạng thái tốt nhất trong những gì mình có. Một ngôn ngữ tô màu các quốc gia nơi nó là ngôn ngữ chính thức. Các tiêu chuẩn EN được áp dụng với giá trị khuyến nghị; trong các phụ lục quốc gia, hiện mới chỉ có phụ lục của Vương quốc Anh.",
+        "verifiedShare": "Đã kiểm chứng đầy đủ: {n}",
+        "states": {
+          "verified": "Đã kiểm chứng",
+          "partial": "Đang chờ kiểm chứng",
+          "incomplete": "Hỗ trợ một phần",
+          "outdated": "Ấn bản trước"
+        }
       }
     },
     {
@@ -93,7 +100,8 @@ const body: StandingPage['i18n']['en'] = {
         "Có sẵn: những gì đã có trên stabileo.com. Được đếm từ các danh mục và danh sách tiêu chuẩn của chương trình mỗi lần trang web được xuất bản.",
         "Sắp có: những gì đã hoàn thành và đang được xem xét trước khi xuất bản.",
         "Đã lên kế hoạch: những gì đã được ghi trong lộ trình, với tiêu chuẩn đã xác định, và chưa có phiên bản nào đang được xem xét.",
-        "Tiết diện được đếm từng cái một, theo quốc gia hoặc khu vực của tiêu chuẩn định nghĩa chúng. Vật liệu là các mác thép, nhôm, bê tông và gỗ mà mỗi khu vực mang đến."
+        "Tiết diện được đếm từng cái một, theo quốc gia hoặc khu vực của tiêu chuẩn định nghĩa chúng. Vật liệu là các mác thép, nhôm, bê tông và gỗ mà mỗi khu vực mang đến.",
+        "Đã kiểm chứng nghĩa là tiêu chuẩn đã được đối chiếu với văn bản chính thức và với các ví dụ tính toán đã công bố; \"đang chờ kiểm chứng\" nghĩa là đã được triển khai và kiểm thử, nhưng việc đối chiếu đó chưa xong. Với tiết diện và vật liệu, phần kiểm chứng đầy đủ đếm những mục tái tạo được nguồn của chúng: mỗi tiết diện, dựng lại từ kích thước, khớp với diện tích và mô men quán tính trong bảng, và mỗi mác vật liệu đã được đọc trong tiêu chuẩn của nó."
       ]
     },
     {

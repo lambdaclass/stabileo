@@ -11,10 +11,10 @@
     "maturity": "provisional",
     "maintainers": [],
     "sources": [
-      {"id": "NA to BS EN 1992-1-1", "title": "UK National Annex to BS EN 1992-1-1", "edition": "2005", "kind": "official"},
-      {"id": "NA to BS EN 1992-1-1 (PRO)", "title": "NA to BS EN 1992-1-1 with Amendment 1 (2009), Public.Resource.Org copy", "edition": "2009", "kind": "legal"},
-      {"id": "TCC EC2 lecture 1", "title": "The Concrete Centre, Eurocode 2 webinar course, Lecture 1", "edition": "2017", "kind": "handbook"},
-      {"id": "TCC How to design", "title": "The Concrete Centre, How to design concrete structures using Eurocode 2, seen through excerpts", "edition": "2006", "kind": "thirdParty"}
+      {"id": "NA to BS EN 1992-1-1", "title": "UK National Annex to BS EN 1992-1-1", "edition": "2005", "kind": "official", "work": "UK NA to EN 1992-1-1"},
+      {"id": "NA to BS EN 1992-1-1 (PRO)", "title": "NA to BS EN 1992-1-1 with Amendment 1 (2009), Public.Resource.Org copy", "edition": "2009", "kind": "legal", "work": "UK NA to EN 1992-1-1"},
+      {"id": "TCC EC2 lecture 1", "title": "The Concrete Centre, Eurocode 2 webinar course, Lecture 1", "edition": "2017", "kind": "handbook", "work": "The Concrete Centre"},
+      {"id": "TCC How to design", "title": "The Concrete Centre, How to design concrete structures using Eurocode 2, seen through excerpts", "edition": "2006", "kind": "thirdParty", "work": "The Concrete Centre"}
     ],
     "notes": ["Transcribed from the 2005 annex as amended in 2009, the text available from a legal copy. The annex in force is NA+A2:2014, sold by BSI, and a UK annex to EN 1992-1-1:2023 is announced for 2026; values the 2014 amendment changed, such as the punching limit at the first control perimeter, are not read yet."]
   },
