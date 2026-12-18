@@ -42,7 +42,8 @@
     "bench:collision-worker": "node scripts/bench-collision-worker.mjs",
     "build:only": "NODE_OPTIONS=--max-old-space-size=8192 vite build",
     "prerender": "npx tsx scripts/prerender.ts",
-    "test:mutation": "stryker run"
+    "test:mutation": "stryker run",
+    "test:mutation:ai": "stryker run stryker.ai.config.json"
   },
   "devDependencies": {
     "@playwright/test": "1.60.0",
@@ -67,6 +68,7 @@
     "katex": "^0.19.1",
     "lz-string": "^1.5.0",
     "openai": "^7.47.0",
+    "pdfjs-dist": "^6.5.438",
     "polygon-clipping": "^0.15.7",
     "robust-predicates": "^3.0.3",
     "three": "^0.186.1",

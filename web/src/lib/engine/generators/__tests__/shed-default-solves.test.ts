@@ -247,3 +247,73 @@ describe('the latticed column cap', () => {
     for (const m of web) expect(m.type).toBe('truss');
   });
 });
+
+describe('a shed with an overhead crane', () => {
+  const CRANE_PROFILES: EmitOptions['profiles'] = { ...PROFILES, craneBeam: defaultProfileSpec('IPE 450'), bracket: defaultProfileSpec('HEB 200') };
+  const emitCrane = (params: Parameters<typeof generateShed>[0], name: string) =>
+    emitModel(generateShed(params), { name, profiles: CRANE_PROFILES }).json as any;
+  /** A wheel load on a runway beam at mid-bay of the second bay, with its 20 % lateral thrust. */
+  function solveWheel(json: any) {
+    assertRealSolver();
+    const runway = json.elements.filter((e: any) => e.releaseI?.my && e.releaseJ?.my);
+    const e = runway[1];
+    const res = validateAndSolve3D(modelFromFixture({
+      ...json,
+      loadCases: [{ id: 1, type: 'live', name: 'Grúa' }],
+      loads: [{ type: 'pointOnElement3d', data: { id: 1, elementId: e.id, a: 0.5, py: 0, pz: -60, caseId: 1 } },
+        { type: 'nodal3d', data: { id: 2, nodeId: e.nodeJ, fx: 12, fy: 0, fz: 0, mx: 0, my: 0, mz: 0, caseId: 1 } }],
+    }).model, false, false);
+    return { res, runway };
+  }
+
+  it('on latticed columns stands, the runway simply supported on the crane legs', () => {
+    const json = emitCrane({ ...DEFAULT_SHED_PARAMS, frames: 4, clearHeightM: 9, crane: { railHeightM: 7 } }, 'Nave con grúa');
+    const { res, runway } = solveWheel(json);
+    expect(runway.length).toBe(6);
+    expect(typeof res, typeof res === 'string' ? String(res) : '').not.toBe('string');
+    expect(maxDisplacement(res)).toBeLessThan(0.05);
+  }, 30_000);
+
+  it('on solid columns stands, the runway on brackets', () => {
+    const json = emitCrane({ ...DEFAULT_SHED_PARAMS, columnKind: 'solid', frames: 4, clearHeightM: 8, crane: { railHeightM: 6.5 } }, 'Nave con ménsulas');
+    const { res } = solveWheel(json);
+    expect(typeof res, typeof res === 'string' ? String(res) : '').not.toBe('string');
+    expect(maxDisplacement(res)).toBeLessThan(0.05);
+  }, 30_000);
+});
+
+describe('a shed of several spans', () => {
+  const PROFILES2: EmitOptions['profiles'] = { ...PROFILES, craneBeam: defaultProfileSpec('IPE 450'), bracket: defaultProfileSpec('HEB 200') };
+  const shedOf = (params: Parameters<typeof generateShed>[0]) => generateShed(params);
+  const pairs = (t: ReturnType<typeof generateShed>) => t.members.map((m) => (m.a < m.b ? `${m.a}-${m.b}` : `${m.b}-${m.a}`));
+
+  it('shares its interior columns, places a truss per span and repeats no member', () => {
+    for (const columnKind of ['lattice', 'solid'] as const) {
+      const t = shedOf({ ...DEFAULT_SHED_PARAMS, columnKind, spans: 3, frames: 3 });
+      expect(new Set(pairs(t)).size).toBe(t.members.length);
+      const xs = [...new Set(t.supports.map((s) => Math.round(t.nodes[s.node]!.x * 100) / 100))].sort((a, b) => a - b);
+      const lines = columnKind === 'solid' ? 4 : 8;
+      expect(xs).toHaveLength(lines);
+      expect(Math.max(...t.nodes.map((n) => n.x))).toBeCloseTo(3 * DEFAULT_SHED_PARAMS.spanM, 6);
+      expect(t.assumptions).toContain('generator.assume.multiSpanSharedColumns');
+    }
+  });
+
+  it('stands, on latticed and on solid columns, with cranes in every span', () => {
+    for (const columnKind of ['lattice', 'solid'] as const) {
+      const json = emitModel(shedOf({ ...DEFAULT_SHED_PARAMS, columnKind, spans: 2, frames: 3, clearHeightM: 9, crane: { railHeightM: 7 } }), { name: 'Naves', profiles: PROFILES2 }).json as any;
+      const runway = json.elements.filter((e: any) => e.releaseI?.my && e.releaseJ?.my);
+      expect(runway).toHaveLength(2 * 2 * 2);
+      const res = solve(json, -20);
+      expect(typeof res, typeof res === 'string' ? String(res) : '').not.toBe('string');
+      expect(maxDisplacement(res)).toBeLessThan(0.05);
+    }
+  }, 60_000);
+
+  it('a single span is what it was', () => {
+    const one = shedOf({ ...DEFAULT_SHED_PARAMS });
+    const explicit = shedOf({ ...DEFAULT_SHED_PARAMS, spans: 1 });
+    expect(explicit.members.length).toBe(one.members.length);
+    expect(explicit.nodes.length).toBe(one.nodes.length);
+  });
+});

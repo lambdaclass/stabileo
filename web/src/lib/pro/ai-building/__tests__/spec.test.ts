@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildingCounts, buildingSummary, parseBuildingSpec } from '../spec';
+import { parsePlanBuildingSpec } from '../plan-spec';
 import { toolDefinitions } from '../../../ai/capabilities/registry';
 import { buildConversation, buildSystemPrompt, outcomeFromToolCall } from '../../../ai/capabilities/build-model';
 
@@ -61,6 +62,35 @@ describe('create_building spec', () => {
   });
 });
 
+describe('the seismic zone of a building', () => {
+  it('is read from seismic_zone, a whole number from 0 to 4, on the grid and on the plan', () => {
+    expect(parseBuildingSpec(base()).seismicZone).toBeUndefined();
+    expect(parseBuildingSpec({ ...base(), seismic_zone: 3 }).seismicZone).toBe(3);
+    for (const bad of [5, 2.5, -1, '3']) expect(() => parseBuildingSpec({ ...base(), seismic_zone: bad }), String(bad)).toThrow(/seismic_zone/);
+    const plan = { levels: [{ name: 'F', elevation: 0 }, { name: 'L1', elevation: 3 }], columns: [{ at: [0, 0], b: 0.3, h: 0.3, from: 'F', to: 'L1' }] };
+    expect(parsePlanBuildingSpec({ ...plan, seismic_zone: 4 }).seismicZone).toBe(4);
+    expect(parsePlanBuildingSpec(plan).seismicZone).toBeUndefined();
+    expect(() => parsePlanBuildingSpec({ ...plan, seismic_zone: 7 })).toThrow(/seismic_zone/);
+  });
+});
+
+describe('a typical floor written once', () => {
+  it('same_as repeats a level below; a list given there replaces that one', () => {
+    const p = base();
+    p.levels.push({ name: 'P2', elevation: 6, same_as: 'P1' }, { name: 'P3', elevation: 9, same_as: 'P1', slabs: [[0, 0]] });
+    const s = parseBuildingSpec(p);
+    expect(s.levels[2]).toMatchObject({ name: 'P2', z: 6, columns: s.levels[1]!.columns, beams: s.levels[1]!.beams, slabs: s.levels[1]!.slabs });
+    expect(s.levels[3]!.slabs).toEqual([[0, 0]]);
+    expect(s.levels[3]!.columns).toEqual(s.levels[1]!.columns);
+  });
+
+  it('same_as must name a level below', () => {
+    const p = base();
+    p.levels.push({ name: 'P2', elevation: 6, same_as: 'P5' });
+    expect(() => parseBuildingSpec(p)).toThrow('levels[2].same_as must name a level below it');
+  });
+});
+
 describe('create_building in the AI tools', () => {
   it('is offered in PRO only', () => {
     const names = (pro: boolean, mode = '3d') => toolDefinitions(mode, false, pro).map((d) => d.name);
@@ -92,8 +122,8 @@ describe('create_building in the AI tools', () => {
   it('the PRO prompt teaches reading plans, and Basic does not carry it', () => {
     const pro = buildSystemPrompt('es', '3d', undefined, undefined, undefined, true);
     expect(pro).toContain('## Buildings from floor plans (PRO)');
-    expect(pro).toMatch(/Columns go at the wall intersections and corners/);
-    expect(pro).toMatch(/spans between axes of about 3 to 6 m/);
+    expect(pro).toMatch(/Columns go on the grid crossings that fall inside walls/);
+    expect(pro).toMatch(/about 6 m between columns is a good reference, not a hard limit/);
     expect(pro).toMatch(/ask in plain text for one dimension/);
     expect(pro).toMatch(/overall dimensions from the user's message/);
     expect(buildSystemPrompt('es', '3d')).not.toContain('floor plans');

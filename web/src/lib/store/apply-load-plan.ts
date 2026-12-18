@@ -379,7 +379,7 @@ export function applyLoadPlan(p: LoadPlan, opts: ApplyLoadPlanOptions) {
       for (const n of p.nodal) {
         const id = caseOf(n.caseType, n.caseIndex);
         if (id === undefined) continue;
-        const loadId = modelStore.addNodalLoad3D(n.nodeId, n.fx, n.fy, n.fz, 0, 0, n.mz ?? 0, id);
+        const loadId = modelStore.addNodalLoad3D(n.nodeId, n.fx, n.fy, n.fz, n.mx ?? 0, n.my ?? 0, n.mz ?? 0, id);
         if (n.carrier !== undefined) carrierOf.set(loadId, n.carrier);
       }
       for (const th of p.thermal) {

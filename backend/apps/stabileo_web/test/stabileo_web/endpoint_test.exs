@@ -117,4 +117,14 @@ defmodule StabileoWeb.EndpointTest do
     assert conn |> get("/api/v1/nope") |> json_response(404) ==
              %{"error" => "not_found", "message" => "Resource not found"}
   end
+
+  test "a request served after an AI one in the same process is no longer flagged confidential",
+       %{conn: conn} do
+    StabileoAi.ConfidentialLogs.mark()
+    assert :logger.get_process_metadata()[:confidential_request] == true
+
+    conn |> get("/api/v1/health") |> json_response(200)
+
+    refute :logger.get_process_metadata()[:confidential_request]
+  end
 end

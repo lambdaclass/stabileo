@@ -166,7 +166,7 @@ function columnsAndStairs(levels: readonly Level[], deg: Map<number, number>, ou
     if (g.physical.kind === 'column') {
       const zs = (g.members.elements ?? []).flatMap((id) => { const e = modelStore.elements.get(id); return e ? [e.nodeI, e.nodeJ] : []; }).map((n) => modelStore.nodes.get(n)?.z ?? 0);
       const top = Math.max(...zs);
-      if (zs.length && !levels.some((l) => Math.abs(l.z - top) < 0.05)) out.push({ kind: 'columnShort', severity: 'warn', name: g.name, elements: g.members.elements ?? [], ...(levelOf(levels, Math.min(...zs)) ? { level: levelOf(levels, Math.min(...zs))! } : {}) });
+      if (zs.length && levels.length && !levels.some((l) => Math.abs(l.z - top) < 0.05)) out.push({ kind: 'columnShort', severity: 'warn', name: g.name, elements: g.members.elements ?? [], ...(levelOf(levels, Math.min(...zs)) ? { level: levelOf(levels, Math.min(...zs))! } : {}) });
     }
     const rest = circulationRest(g, deg);
     if (rest?.on === 'slab') out.push({ kind: 'stairOnSlab', severity: 'error', name: g.name, slab: rest.slab.name, group: g.id, elements: [], ...(levelOf(levels, rest.slab.z) ? { level: levelOf(levels, rest.slab.z)! } : {}) });
