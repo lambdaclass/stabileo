@@ -82,8 +82,7 @@ async function boot(page: Page, opts: { estimateFails?: boolean } = {}) {
   return seen;
 }
 
-test.describe('@smoke AI panel under spending control (sandbox)', () => {
-  test.skip(!BUILD_FEATURES.billing, 'This build lacks billing; enable it in web/config/features.json');
+if (BUILD_FEATURES.billing) test.describe('@smoke AI panel under spending control (sandbox)', () => {
 
   test('estimate, confirm in the panel, hold, every call on the sandbox route with the hold and a step, closed as completed; the real proxy is never called', async ({ page }) => {
     const seen = await boot(page);
