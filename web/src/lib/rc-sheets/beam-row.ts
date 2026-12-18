@@ -146,12 +146,16 @@ export const zeroMomentRatio = (m: number, n: number, carries: () => boolean): n
 
 export interface BeamRow {
   family: 'beam';
+  jointReview?: { basis: string; mark: string; fc: number; vu: number; input?: import('./types').FlangeJointInput };
   key: string; name: string; level?: string;
   b: number; h: number; length: number;
   demand: BeamDemand;
   req: {
     minimumRoute?: MinimumRoute;
     bottom: number; top: number; bottomAt: SectionName; topAt: SectionName;
+    /** Nominal slab steel across the web–flange joint, cm²/m, assuming monolithic casting. */
+    avf?: number;
+    jointVu?: number;
     /** cm²/m per stirrup leg, shear and torsion together. */
     stirrupPerLeg: number; legs: number; sMax: number;
     al: number; torsionNeglected: boolean; tuDesign: number;
@@ -693,7 +697,7 @@ function designBeamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted |
 
   return {
     family: 'beam', key: d.key, name: d.name, level: d.level, b: d.b, h: d.h, length: d.length, demand: d,
-    req: { minimumRoute, bottom: bottomReq, top: topReq, bottomAt: gPos.s, topAt: gNeg.s, stirrupPerLeg: e.perLegRequired, legs: e.requiredLegs, sMax: sMaxA, al: Math.max(alReq, alMin), torsionNeglected: ta.tor.neglect, tuDesign: ta.tuDesign, tuNeglect: PHI_V * ta.tor0.Tcr / 4, skin: skin ? { dia: skin.diameter, spacing: skin.spacing } : null, bySection, ...(compTop > 0 || compBottom > 0 ? { compression: { top: compTop, bottom: compBottom } } : {}) },
+    req: { ...(joint && d.flange?.kind === 'T' && Number.isFinite(joint.avf) && joint.avf > 0 ? { avf: joint.avf, jointVu: joint.vu } : {}), minimumRoute, bottom: bottomReq, top: topReq, bottomAt: gPos.s, topAt: gNeg.s, stirrupPerLeg: e.perLegRequired, legs: e.requiredLegs, sMax: sMaxA, al: Math.max(alReq, alMin), torsionNeglected: ta.tor.neglect, tuDesign: ta.tuDesign, tuNeglect: PHI_V * ta.tor0.Tcr / 4, skin: skin ? { dia: skin.diameter, spacing: skin.spacing } : null, bySection, ...(compTop > 0 || compBottom > 0 ? { compression: { top: compTop, bottom: compBottom } } : {}) },
     proposed, adopted: a, isAdopted: !!adopted, iterations: adopted ? 0 : iterations, flexure: e.flex, verifications, combos: { headers: combos.headers, rows: combos.rows.map(({ short: _, ...r }) => r) },
     status: allOk ? (generous ? 'warn' : 'ok') : 'fail', generous, steps,
   };
@@ -897,6 +901,8 @@ function torsionSteps(
   return { title: 'rcSheets.g.torsion', steps };
 }
 
+export const FLANGE_JOINT_MU = 1.4;
+
 /**
  * The shear along the joint of a flange with its web (§22.9, shear friction across the joint;
  * FIUBA §8.11): the compression an overhang takes enters it along the span, a share of Vu/jd; the
@@ -907,7 +913,7 @@ export function flangeJoint(d: Pick<BeamDemand, 'flange' | 'b' | 'vu'>, c: Pick<
   if (!f || f.bf <= d.b + 1e-6 || d.vu.value <= 0) return null;
   const share = ((f.bf - d.b) / f.bf) * (f.kind === 'L' ? 1 : 0.5);
   const vu = (d.vu.value / Math.max(1e-3, dEff - f.hf / 2)) * share;
-  const phi = 0.75, mu = 1.4;
+  const phi = 0.75, mu = FLANGE_JOINT_MU;
   const cap = phi * Math.min(0.2 * c.mat.fc, 5.5) * 1000 * f.hf;
   return { vu, cap, avf: (vu / (phi * mu * c.mat.fy * 1000)) * 1e4 };
 }

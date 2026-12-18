@@ -3,6 +3,7 @@
   import type { SheetRow, SheetRows } from '../../../lib/store/rc-sheets.svelte';
   import type { SheetCode } from '../../../lib/rc-sheets/types';
   import RcSteps from './RcSteps.svelte';
+  import RcFlangeJoint from './RcFlangeJoint.svelte';
   import RcChecks from './RcChecks.svelte';
   import RcCombos from './RcCombos.svelte';
   import RcRowEditor from './RcRowEditor.svelte';
@@ -55,6 +56,9 @@
   <div class="rcw-secs"><RcPunchingSvg fig={r.figure} name={r.name} /></div>
 {/if}
 <RcChecks lines={r.verifications} kind={r.family === 'beam' || r.family === 'column' ? r.family : undefined} />
+{#if r.family === 'beam' && r.jointReview}
+  {#key r.jointReview}<RcFlangeJoint row={r} review={r.jointReview} />{/key}
+{/if}
 {#if 'combos' in r}
   <details open={r.status === 'fail'}>
     <summary>{t('rcSheets.combo.title')} ({r.combos.rows.length})</summary>
