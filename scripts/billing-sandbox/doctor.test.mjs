@@ -2,6 +2,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { localChecks, onlineChecks, REQUIRED_EVENTS, webhookUrlProblem } from './doctor.mjs';
 
 const good = {
@@ -14,6 +17,7 @@ const good = {
   BILLING_PROVIDER: 'paddle',
   INST: '7',
   GATE_OFF_FILE: '/nonexistent/off',
+  STABILEO_INST_REGISTRY: '/nonexistent/instances',
   PADDLE_WEBHOOK_URL: 'https://fictitious-tunnel.trycloudflare.com/api/v1/billing/webhooks/paddle',
 };
 
@@ -126,4 +130,26 @@ test('online: extra subscribed events only warn, and each FAIL names the field w
   assert.match(text, /the destination is not https/);
   assert.ok(!text.includes('evil.example.com') && !text.includes(good.PADDLE_WEBHOOK_SECRET));
   bad.server.close();
+});
+
+test('one list of events: the doctor, the guide and the backend fixtures name the same 15', () => {
+  const root = new URL('../../', import.meta.url);
+  assert.equal(REQUIRED_EVENTS.length, 15);
+  assert.ok(REQUIRED_EVENTS.includes('transaction.updated'));
+  const guide = readFileSync(new URL('docs/billing/paddle-sandbox.md', root), 'utf8');
+  const row = guide.split('\n').find((l) => l.startsWith('| Events |'));
+  assert.ok(row, 'the guide has an Events row');
+  assert.deepEqual([...row.matchAll(/`([a-z_]+\.[a-z_]+)`/g)].map((m) => m[1]).sort(), [...REQUIRED_EVENTS].sort());
+  const fixtures = readdirSync(new URL('backend/apps/stabileo_billing/test/fixtures/paddle/', root)).filter((f) => f.endsWith('.json')).map((f) => f.replace(/\.json$/, '').replace('-', '.').replace(/-/g, '_'));
+  assert.deepEqual(fixtures.sort(), [...REQUIRED_EVENTS].sort());
+});
+
+test("a claimed instance whose backend or web would serve on the gate's port fails the check", () => {
+  const registry = mkdtempSync(join(tmpdir(), 'inst-'));
+  for (const n of ['1', '7']) writeFileSync(join(registry, n), '/somewhere');
+  assert.deepEqual(fails(localChecks({ ...good, STABILEO_INST_REGISTRY: registry })), []);
+  writeFileSync(join(registry, '9'), '/somewhere');
+  assert.deepEqual(fails(localChecks({ ...good, STABILEO_INST_REGISTRY: registry })), ["instance 9 serves on the gate's port 4190: release it or move the gate (GATE_PORT)"]);
+  mkdirSync(join(registry, 'notes'));
+  assert.equal(fails(localChecks({ ...good, STABILEO_INST_REGISTRY: registry, GATE_PORT: '4193' })).length, 0);
 });
