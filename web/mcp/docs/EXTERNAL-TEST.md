@@ -11,11 +11,11 @@ Five practising structural engineers, at least two who never used a terminal, at
 | Minute | Step | What the moderator does |
 |---|---|---|
 | 0–5 | Consent, context: "we test the product, not you" | Reads the script, asks nothing else |
-| 5–20 | Install from the landing's instructions only | Silent; notes every hesitation and where help was asked |
+| 5–20 | Install from the private beta guide only ([BETA-PRIVADA.md](BETA-PRIVADA.md) in Spanish, [PRIVATE-BETA.md](PRIVATE-BETA.md) in English) | Silent; notes every hesitation and where help was asked |
 | 20–25 | Run `--doctor` (Desktop users: "Stabileo, check your installation") | Notes the outcome |
 | 25–45 | Three tasks: (1) a 6 m simply supported beam with 12 kN/m, moment and deflection; (2) their own structure from work, described in their words; (3) open the model in Stabileo and change a section | Silent; intervenes only after 5 minutes stuck, and notes it |
 | 45–55 | Questions (below) | — |
-| 55–60 | Uninstall following the guide | Notes whether it worked |
+| 55–60 | Update to a second `.mcpb` we hand over, then uninstall, both following the guide | Notes whether it worked |
 
 ## Metrics (written by the moderator; nothing is collected by the software)
 
@@ -24,7 +24,7 @@ Five practising structural engineers, at least two who never used a terminal, at
 | Installation success | Doctor passes without help |
 | Time to install | From opening the instructions to the doctor passing |
 | Time to first calculation | From the first message of task 1 to a moment and deflection on screen |
-| First calculation correct | 54 kN·m and 12.1 mm (± 1 %) |
+| First calculation correct | 54.0 kN·m and 12.1 mm without self-weight, or 55.9 kN·m and 12.5 mm with it (the default), ± 1 % |
 | Model opened in Stabileo | Task 3 reached the app with the same model |
 | Interventions | Count, with the step where each happened |
 | Misreadings | Times the engineer took a computed number for a certified one, or the reverse; times a not-converged result was taken as valid |

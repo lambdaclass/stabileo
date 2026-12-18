@@ -38,6 +38,7 @@ The server reads and writes in one folder: `Stabileo MCP` in your Documents, or 
 
 ## Documentation
 
+- [Private beta guide](docs/PRIVATE-BETA.md) (Claude Desktop, no terminal)
 - [Installation](docs/INSTALL.md)
 - [Tool catalogue](docs/TOOLS.md)
 - [What a number means: validity, evidence, verify_result, bundles](docs/TRUST.md)

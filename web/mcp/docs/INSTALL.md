@@ -74,7 +74,7 @@ npx -y @stabileo/mcp --doctor
 ```
 
 ```
-Stabileo MCP Local 0.3.0-beta.2: installation check
+Stabileo MCP Local 0.3.0-beta.3: installation check
 ok   Node.js   24.22.2
 ok   Platform  darwin arm64
 ok   Engine    0.6.2 (df9ff6c35ead), WASM SHA-256 8afdf30db4396ef5…
@@ -87,7 +87,7 @@ A failed check says what to do. `--version` prints the server version, the engin
 
 ## Updating
 
-With `npx -y @stabileo/mcp`, the assistant gets the latest version the next time it starts the server. To stay on one version, write it: `@stabileo/mcp@0.3.0-beta.2`. With a global install: `npm install -g @stabileo/mcp@latest`.
+With `npx -y @stabileo/mcp`, the assistant gets the latest version the next time it starts the server. To stay on one version, write it: `@stabileo/mcp@0.3.0-beta.3`. With a global install: `npm install -g @stabileo/mcp@latest`.
 
 ## Uninstalling
 
