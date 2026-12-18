@@ -32,6 +32,7 @@ defmodule StabileoBilling.Fulfillment do
   }
 
   @transaction_source "billing_transaction"
+  @restore_source "billing_chargeback_restore"
 
   @doc """
   Call inside a transaction. Answers the transaction row; `{:error, :not_ready}` when what it needs
@@ -630,8 +631,36 @@ defmodule StabileoBilling.Fulfillment do
       at ->
         balance = Ledger.lock(saved.account_id, saved.mode)
         Periods.cancel(balance, saved.provider, saved.external_id, at)
+        cancel_restored(balance, saved, at)
         {:ok, _} = Ledger.expire_due(balance)
         :ok
+    end
+  end
+
+  defp cancel_restored(balance, saved, at) do
+    ids =
+      Repo.all(
+        from(a in BillingAdjustment,
+          join: t in assoc(a, :transaction),
+          where:
+            t.provider == ^saved.provider and t.mode == ^saved.mode and
+              t.external_subscription_id == ^saved.external_id and
+              not is_nil(a.restored_source_id),
+          select: a.restored_source_id
+        )
+      )
+
+    if ids != [] do
+      balance
+      |> Ledger.scheduled()
+      |> Enum.filter(
+        &(&1.lot_source_type == @restore_source and &1.lot_source_id in ids and
+            DateTime.compare(&1.starts_at, at) != :lt)
+      )
+      |> Ledger.close_scheduled("canceled")
+
+      if CreditPolicy.get("end_period_credits_on_immediate_cancel", saved.mode) == true,
+        do: Ledger.end_lots(balance, @restore_source, ids, at)
     end
   end
 
@@ -885,8 +914,6 @@ defmodule StabileoBilling.Fulfillment do
 
   defp settled_shortfall(_provider, _mode, _chargeback), do: :ok
 
-  @restore_source "billing_chargeback_restore"
-
   @doc """
   Call inside a transaction. Gives back the credits a chargeback took, once a reversal of that very
   chargeback is on record: what staff decide after reviewing it, never automatic. The credits come
@@ -1011,7 +1038,7 @@ defmodule StabileoBilling.Fulfillment do
           if lot,
             do: %{
               taken_origin: lot.origin,
-              taken_starts_at: lot.inserted_at,
+              taken_starts_at: lot_start(lot),
               taken_expires_at: lot.expires_at,
               taken_lot_id: lot.id
             },
@@ -1028,6 +1055,13 @@ defmodule StabileoBilling.Fulfillment do
             else: {:ok, nil, balance}
 
         with {:ok, _entry, _balance} <- posted, do: {:ok, taken, basis}
+    end
+  end
+
+  defp lot_start(%AiCreditLot{source_id: source_id, inserted_at: inserted}) do
+    case Periods.decode(source_id) do
+      {start, _finish} -> %{start | microsecond: {0, 6}}
+      nil -> inserted
     end
   end
 
