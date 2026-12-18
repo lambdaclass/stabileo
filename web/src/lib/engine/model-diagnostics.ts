@@ -3,6 +3,7 @@
  * without running the solver. Returns SolverDiagnostic[] with source 'model'.
  */
 import { imposedUnsupported } from './case-displacements';
+import { localSupportsReadGlobal } from './local-supports';
 import type { SolverDiagnostic } from './types';
 import type { Node, Element, Section, Material, Support, Plate, Quad } from '../store/model.svelte';
 import type { Constraint3D, ConnectorElement } from './types-3d';
@@ -203,6 +204,10 @@ export function checkModel(m: ModelData): SolverDiagnostic[] {
     if ((d.dtGradient && !(s.h && s.h > 0)) || (d.dtGradientY && !(s.b && s.b > 0))) depthless.add(e!.id);
   }
   if (depthless.size) out.push(diag('info', 'MODEL_THERMAL_DEPTH_UNKNOWN', 'diag.model.thermalDepthUnknown', { elementIds: [...depthless].sort((a, b) => a - b) }));
+
+  // The solve reads a support's restraints in global axes whatever frame they were given in (#2949).
+  const local = localSupportsReadGlobal(m);
+  if (local.length) out.push(diag('error', 'MODEL_LOCAL_SUPPORT_UNSUPPORTED', 'diag.model.localSupportUnsupported', { nodeIds: local }));
 
   // ─── Imposed displacements with nothing to impose them ───
   const unheld = imposedUnsupported(m.supports as never, m.loads as never);
