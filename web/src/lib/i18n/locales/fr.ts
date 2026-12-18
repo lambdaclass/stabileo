@@ -19541,6 +19541,13 @@ const fr: Translations = {
   "quickLoad.kind.moment": "Moment",
   "quickLoad.options": "Plus d'options",
   "common.continue": "Continuer",
+  "solve.overBudget": "Non calculé : {combinations} combinaisons sur {members} barres garderaient environ {gb} Go de résultats, plus que les {budget} Go que ce navigateur peut tenir selon l’estimation. Le modèle reste tel quel : il peut être modifié, enregistré et exporté.",
+  "solve.overBudgetRefused": "Non calculé : {combinations} combinaisons sur {members} barres garderaient environ {gb} Go de résultats, bien au-delà des {budget} Go estimés pour ce navigateur : l’onglet manquerait de mémoire. Le modèle reste tel quel. Il faut moins de combinaisons ou un calcul par blocs pas encore disponible.",
+  "solve.overBudgetAsk": "Ce calcul a {combinations} combinaisons sur {members} barres : environ {gb} Go de résultats, au-dessus des {budget} Go estimés pour ce navigateur. L’onglet peut manquer de mémoire. Le modèle ne change dans aucun cas. Calculer quand même ?",
+  "solve.overBudgetYes": "Calculer quand même",
+  "solve.craneExperimental": "Non calculé : le modèle a un pont roulant dont la combinaison de charges reste à corriger, et le calcul expérimental demande votre confirmation.",
+  "solve.craneExperimentalAsk": "Ce modèle a un pont roulant dont la combinaison de charges reste à corriger (son poids propre va avec les charges variables). Le calcul est expérimental et n’est pas une vérification réglementaire complète. Calculer quand même ?",
+  "solve.craneExperimentalYes": "Calculer en expérimental",
 };
 
 export default fr;

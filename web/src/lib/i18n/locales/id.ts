@@ -19256,6 +19256,13 @@ const id: Translations = {
   "quickLoad.kind.moment": "Momen",
   "quickLoad.options": "Opsi lainnya",
   "common.continue": "Lanjutkan",
+  'solve.overBudget': "Tidak dihitung: {combinations} kombinasi pada {members} batang akan memuat sekitar {gb} GB hasil, lebih dari {budget} GB yang diperkirakan sanggup ditampung peramban ini. Model tetap seperti adanya: bisa diedit, disimpan, dan diekspor.",
+  'solve.overBudgetRefused': "Tidak dihitung: {combinations} kombinasi pada {members} batang akan memuat sekitar {gb} GB hasil, jauh di atas {budget} GB yang diperkirakan untuk peramban ini: tab akan kehabisan memori. Model tetap seperti adanya. Perlu lebih sedikit kombinasi atau perhitungan per blok yang belum tersedia.",
+  'solve.overBudgetAsk': "Perhitungan ini memiliki {combinations} kombinasi pada {members} batang: sekitar {gb} GB hasil, di atas {budget} GB yang diperkirakan untuk peramban ini. Tab bisa kehabisan memori. Model tidak berubah dalam hal apa pun. Tetap hitung?",
+  'solve.overBudgetYes': "Tetap hitung",
+  'solve.craneExperimental': "Tidak dihitung: model memiliki derek dengan kombinasi beban yang menunggu koreksi, dan perhitungan eksperimental memerlukan konfirmasi Anda.",
+  'solve.craneExperimentalAsk': "Model ini memiliki derek yang kombinasi bebannya menunggu koreksi (berat sendirinya ikut beban hidup). Perhitungan bersifat eksperimental dan bukan pemeriksaan standar yang lengkap. Tetap hitung?",
+  'solve.craneExperimentalYes': "Hitung eksperimental",
 };
 
 export default id;

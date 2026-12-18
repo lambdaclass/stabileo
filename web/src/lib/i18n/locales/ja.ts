@@ -19256,6 +19256,13 @@ const ja: Translations = {
   "quickLoad.kind.moment": "モーメント",
   "quickLoad.options": "その他のオプション",
   "common.continue": "続ける",
+  'solve.overBudget': "計算していません：{members} 本の部材に対する {combinations} 組合せは約 {gb} GB の結果を保持し、このブラウザーで見積もった {budget} GB を超えます。モデルはそのままで、編集・保存・エクスポートできます。",
+  'solve.overBudgetRefused': "計算していません：{members} 本の部材に対する {combinations} 組合せは約 {gb} GB の結果を保持し、このブラウザーの見積り {budget} GB を大きく超え、タブのメモリが不足します。モデルはそのままです。組合せを減らすか、まだ提供していないブロック単位の計算が必要です。",
+  'solve.overBudgetAsk': "この計算は {members} 本の部材に対し {combinations} 組合せです：約 {gb} GB の結果で、このブラウザーの見積り {budget} GB を超えます。タブのメモリが不足する可能性があります。モデルはどちらの場合も変わりません。それでも計算しますか？",
+  'solve.overBudgetYes': "それでも計算",
+  'solve.craneExperimental': "計算していません：荷重組合せが修正待ちのクレーンがあり、試験的な計算には確認が必要です。",
+  'solve.craneExperimentalAsk': "このモデルには荷重組合せが修正待ちのクレーンがあります（自重が変動荷重とともに扱われます）。計算は試験的で、規準の完全な照査ではありません。それでも計算しますか？",
+  'solve.craneExperimentalYes': "試験的に計算",
 };
 
 export default ja;
