@@ -47,5 +47,7 @@ describe('NEC-15 by its zone', () => {
     expect(codeInputStatus('seismic', { town: 'Bhuj' })).toEqual({ symbol: 'Z', value: 0.36, kind: 'plain' });
     expect(codeInputStatus('seismic', { seismicZone: 'III' })).toEqual({ symbol: 'Z', value: 0.16, kind: 'plain' });
     expect(codeInputStatus('seismic', { town: 'Atlantis' })).toBeNull();
+    expect(codeInputStatus('wind', { city: 'Atlantis', zone: 44 })).toBeNull();
+    expect(codeInputStatus('seismic', { town: 'Atlantis', seismicZone: 'III' })).toBeNull();
   });
 });

@@ -103,13 +103,18 @@ describe('IS 1893 (Part 1), the coefficient', () => {
 });
 
 describe('the IS family plans a frame', () => {
-  const wind = (over: object = {}) => ({ 'is875-3-wind': { city: 'Delhi', ...over } });
+  const wind = (over: object = {}) => ({ 'is875-3-wind': { city: 'Delhi', directions: { x: true, y: false }, ...over } });
   it('wind in Delhi: (0.7 + 0.25) pd over the 6 × 9 m face, pd = 0.9 · 0.6 · 50²', () => {
     const p = buildLoadPlan(planInput('india', { wind: windOn, codeInputs: wind() }));
     expect(keys(p)).toEqual([]);
-    expect(p.cases.filter((c) => c.type === 'W')).toHaveLength(1);
+    expect(p.cases.filter((c) => c.type === 'W')).toHaveLength(2);
     expect(windTotal(p)).toBeCloseTo(0.95 * 1.35 * 6 * 9, 9);
     expect(p.combinations.every((c) => c.origin?.family === 'india')).toBe(true);
+  });
+
+  it('with no directions given, both axes and both senses, as the panel shows them, whatever the hidden generic settings say', () => {
+    const p = buildLoadPlan(planInput('india', { wind: windOn, codeInputs: { 'is875-3-wind': { city: 'Delhi' } } }));
+    expect(p.cases.filter((c) => c.type === 'W').map((c) => c.nameParams?.dir)).toEqual(['+X', '−X', '+Y', '−Y']);
   });
 
   it('k1, k4 and Ka scale the pressure, and the 0.70 pz floor holds', () => {

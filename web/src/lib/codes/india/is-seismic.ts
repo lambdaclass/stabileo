@@ -40,7 +40,7 @@ export function planIsSeismic(input: LoadPlanInput, levels: LevelMass[], sink: P
   const block = (key: string, params?: Parameters<typeof msg>[1]) => { sink.blockedKeys.push(msg(key, params)); return out; };
   const invalid = invalidField(given, { seismicZone: [...ZONES], soil: [...SOIL_TYPES], importance: [...IMPORTANCE_CLASSES], structure: [...STRUCTURES] });
   if (invalid) { sink.blockedKeys.push(invalid); return out; }
-  const dirs = given.directions ?? input.seismic.directions;
+  const dirs = given.directions ?? { x: true, y: true };
   if (!dirs.x && !dirs.y) return block('loads.tr.noDirection');
   if (given.town !== undefined && townZone(given.town) === undefined) return block('loads.is.seismic.blocked.town', { town: given.town });
   const zone = townZone(given.town) ?? given.seismicZone;

@@ -17,7 +17,7 @@
   const dirs = $derived(v.directions ?? { x: true, y: true });
   const terrain = $derived(v.terrain ?? WIND_DEFAULTS.terrain);
   const cls = $derived(v.structureClass ?? WIND_DEFAULTS.structureClass);
-  const vb = $derived(cityOf(v.city) ?? v.zone);
+  const vb = $derived(v.city !== undefined ? cityOf(v.city) : BASIC_SPEEDS.includes(v.zone as BasicSpeed) ? v.zone : undefined);
   const heights = [10, 15, 20, 30, 50, 100] as const;
 </script>
 
@@ -30,7 +30,7 @@
         {#each CITIES as c (c)}<option value={c}>{c} · {cityOf(c)} m/s</option>{/each}
       </select></label>
     <label class="al-field"><span class="al-label">V<sub>b</sub> [m/s]</span>
-      <select value={vb === undefined ? '' : String(vb)} disabled={cityOf(v.city) !== undefined} onchange={(e) => set({ zone: e.currentTarget.value ? (Number(e.currentTarget.value) as BasicSpeed) : undefined })} data-testid="is-wind-zone">
+      <select value={vb === undefined ? '' : String(vb)} disabled={v.city !== undefined} onchange={(e) => set({ zone: e.currentTarget.value ? (Number(e.currentTarget.value) as BasicSpeed) : undefined })} data-testid="is-wind-zone">
         <option value="">—</option>
         {#each BASIC_SPEEDS as s (s)}<option value={String(s)}>{s}</option>{/each}
       </select></label>
@@ -51,7 +51,8 @@
     <label class="al-field"><span class="al-label">{t('loads.is.wind.area')}</span>
       <input type="number" min="0" step="1" value={v.tributaryAreaM2 ?? ''} oninput={(e) => set({ tributaryAreaM2: num(e) })} data-testid="is-wind-area" /></label>
   </div>
-  {#if vb === undefined}<p class="pk-warn" data-testid="is-wind-missing">{t('loads.is.wind.blocked.speed')}</p>{/if}
+  {#if v.city !== undefined && vb === undefined}<p class="pk-warn" data-testid="is-wind-city-unknown">{tp('loads.is.wind.blocked.city', { city: v.city })}</p>
+  {:else if vb === undefined}<p class="pk-warn" data-testid="is-wind-missing">{t('loads.is.wind.blocked.speed')}</p>{/if}
   <table class="is-bands" data-testid="is-wind-bands">
     <thead><tr><th>z [m]</th><th>k<sub>2</sub></th>{#if vb !== undefined}<th>V<sub>z</sub> [m/s]</th>{/if}</tr></thead>
     <tbody>{#each heights as z (z)}<tr><td>{z}</td><td>{k2(terrain, z).toFixed(2)}</td>{#if vb !== undefined}<td>{(vb * k1(cls, vb) * k2(terrain, z) * (v.k3 ?? 1) * K4[v.cyclonic ?? 'none']).toFixed(1)}</td>{/if}</tr>{/each}</tbody>

@@ -153,4 +153,17 @@ describe('IS panels', () => {
     expect(render(IsSeismicInput, { props: { value: { seismicZone: 'II' }, onchange } }).body).toContain('RC ordinary moment frame');
     expect(render(IsSeismicInput, { props: { value: {}, onchange } }).body).toContain('is-seismic-missing');
   });
+  it('shows what the plan refuses: an unknown city or town, an importance out of Table 8, a system the zone no longer allows', () => {
+    setLocale('en');
+    const wind = render(IsWindInput, { props: { value: { city: 'Atlantis', zone: 44 }, onchange } }).body;
+    expect(wind).toContain('is-wind-city-unknown');
+    expect(wind).not.toContain('NaN');
+    expect(render(IsWindInput, { props: { value: { zone: 45 as never }, onchange } }).body).not.toContain('NaN');
+    expect(render(IsSeismicInput, { props: { value: { town: 'Atlantis', seismicZone: 'III' }, onchange } }).body).toContain('is-seismic-town');
+    expect(render(IsSeismicInput, { props: { value: { town: 'Bhuj', iGiven: 1.2, importance: 'critical' }, onchange } }).body).toContain('is-seismic-importance');
+    const stale = render(IsSeismicInput, { props: { value: { town: 'Bhuj', system: 'rcOmrf' }, onchange } }).body;
+    expect(stale).toContain('RC ordinary moment frame');
+    expect(stale).toContain('is-system-refused');
+    expect(render(IsSeismicInput, { props: { value: { seismicZone: 'II', system: 'rcOmrf' }, onchange } }).body).not.toContain('is-system-refused');
+  });
 });
