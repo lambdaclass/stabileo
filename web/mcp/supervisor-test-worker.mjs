@@ -43,7 +43,7 @@ process.stdin.on('data', (d) => {
       const fd = openSync(tmp, 'wx'); closeSync(fd);
       const st = statSync(tmp, { bigint: true });
       mkdirSync(join(state, 'journal'), { recursive: true });
-      writeFileSync(join(state, 'journal', `${process.pid}.json`), JSON.stringify([{ path: target, kind: 'created', ino: String(st.ino), dev: String(st.dev), bytes: 0 }]));
+      writeFileSync(join(state, 'journal', `${process.pid}.json`), JSON.stringify([{ path: target, kind: 'created', ino: String(st.ino), dev: String(st.dev), birth: String(st.birthtimeNs), bytes: 0 }]));
       linkSync(tmp, target);
     } else if (name === 'temp_then_hang') {
       const tmp = join(dirname(target), `.${basename(target)}.${process.pid}.abc.tmp`);
@@ -51,7 +51,7 @@ process.stdin.on('data', (d) => {
       const st = fstatSync(fd, { bigint: true });
       closeSync(fd);
       mkdirSync(join(state, 'temporaries'), { recursive: true });
-      writeFileSync(join(state, 'temporaries', `${process.pid}-${basename(target)}.json`), JSON.stringify({ pid: process.pid, path: tmp, ino: String(st.ino), dev: String(st.dev) }));
+      writeFileSync(join(state, 'temporaries', `${process.pid}-${basename(target)}.json`), JSON.stringify({ pid: process.pid, path: tmp, ino: String(st.ino), dev: String(st.dev), birth: String(st.birthtimeNs) }));
       ok(m.id, { temporary: tmp });
     }
   }

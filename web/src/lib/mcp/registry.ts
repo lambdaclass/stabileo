@@ -116,7 +116,7 @@ async function removeOwnCreations(published: Publication[]): Promise<{ removed: 
   for (const p of published.filter((x) => x.kind === 'created')) {
     let st: import('node:fs').BigIntStats | undefined;
     try { st = lstatSync(p.path, { bigint: true }); } catch { continue; }
-    if (st.isFile() && String(st.ino) === p.ino && String(st.dev) === p.dev) { try { unlinkSync(p.path); removed.push(p.path); } catch { kept.push(p.path); } } else kept.push(p.path);
+    if (st.isFile() && String(st.ino) === p.ino && String(st.dev) === p.dev && p.birth !== '0' && String(st.birthtimeNs) === p.birth) { try { unlinkSync(p.path); removed.push(p.path); } catch { kept.push(p.path); } } else kept.push(p.path);
   }
   return { removed, kept };
 }
