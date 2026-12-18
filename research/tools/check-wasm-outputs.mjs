@@ -15,6 +15,7 @@ export const BUNDLES = {
   'shauer-2025': { glue: 'phasefield.js', check: (dir) => ['research/fracture/shauer-2025/wasm/check.mjs', dir, 'research/fracture/shauer-2025/reference-results/ex2_steps.csv'] },
   'grossman-2026': { glue: 'springs.js', check: (dir) => ['research/metamaterials/grossman-2026/wasm/check.mjs', dir] },
   'pastrana-2026': { glue: 'form.js', check: (dir) => ['research/form-finding/pastrana-2026/wasm/check.mjs', dir] },
+  'adiels-williams-2025': { glue: 'form.js', check: (dir) => ['research/form-finding/adiels-williams-2025/wasm/check.mjs', dir] },
   'fairclough-2026': { glue: 'gridshell_fairclough_2026.js', check: (dir) => ['research/optimisation/fairclough-2026/wasm/check.mjs', dir] },
 };
 
