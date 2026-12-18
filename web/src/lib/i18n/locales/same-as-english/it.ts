@@ -444,4 +444,5 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'admin.nav.autoresearch',
   'loads.pe.seismic.derivation.period',
   'loads.pe.seismic.derivation.shear',
+  "landing.showVfOpenL",
 ];

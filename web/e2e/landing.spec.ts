@@ -67,11 +67,13 @@ const ogAlternates = (locale: Locale) => BUILD_PUBLIC_LOCALES.filter((l) => l !=
  */
 const SECTIONS = [
   'hero',
+  'pipeline',
   'fit',
   'basic',
   'pro-calc',
   'pro-design',
   'ai',
+  'gallery',
   'verification',
   'education',
   'blog',
@@ -1107,9 +1109,29 @@ test.describe('@landing the model the deck states', () => {
     // The screenshot is the argument the section makes: the agent proposes and
     // a person applies. A picture of the agent acting alone would contradict
     // the copy beside it.
-    const img = ai.locator('img');
-    await expect(img).toHaveCount(1);
-    await expect(img).toHaveAttribute('alt', /propone|aplicarl/i);
+    const shot = ai.locator('.mode-split-shot video');
+    await expect(shot).toHaveCount(1);
+    await expect(shot).toHaveAttribute('aria-label', /propone|aplicarl/i);
+    await expect(ai.locator('.ai-case img')).toHaveAttribute('alt', /antes de aplicarlo/i);
+  });
+
+  test('the AI case walks one shed from the request to the corrected profiles, with the run\'s figures', async ({ page }) => {
+    await bootLanding(page, { locale: 'es' });
+    const steps = page.locator('section[data-section="ai"] .ai-case .msg-step');
+    await expect(steps).toHaveCount(4);
+    await expect(page.locator('section[data-section="ai"] .ai-case .msg-ask')).toContainText('20 x 30 m');
+    await expect(steps.nth(2)).toContainText('2,17');
+    await expect(steps.nth(3)).toContainText('L/884');
+  });
+
+  test('the gallery opens each model it shows in the editor, coloured by role', async ({ page }) => {
+    await bootLanding(page, { locale: 'es' });
+    const gallery = page.locator('section[data-section="gallery"]');
+    await expect(gallery.locator('.gal-card')).toHaveCount(8);
+    await expect(gallery.locator('.gal-legend li')).toHaveCount(6);
+    const hrefs = await gallery.locator('a.gal-open').evaluateAll((els) => els.map((e) => e.getAttribute('href')));
+    expect(hrefs).toHaveLength(7);
+    for (const href of hrefs) expect(href).toMatch(/^\/app\/pro\?example=[a-z0-9-]+$/);
   });
 
   test('the AI section lists what the assistant does, and says it is switched off', async ({ page }) => {

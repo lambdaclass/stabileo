@@ -316,6 +316,7 @@ const overlay: Record<string, string> = {
   "landing.shotRebarAlt": "Visor 3D do detalhamento de armaduras de uma viga de betão.",
   "landing.shotRebarBeamAlt": "Elevação de uma viga de betão de três vãos com as barras inferiores e superiores, os reforços sobre os apoios, as emendas e as zonas de estribos.",
   "landing.shotRebarJointAlt": "Vista 3D das armaduras em um nó interno viga-pilar de um edifício de betão de sete andares.",
+  "landing.showPipe3P": "Betão pela CIRSOC 201 e aço pela CIRSOC 301, com dimensionamento",
   "linked.giveFile": "Escolher o ficheiro",
   "linked.missing": "A forma 3D deste ficheiro não está neste navegador.",
   "linked.otherFile": "É outro ficheiro: para uma versão nova, use «Atualizar».",

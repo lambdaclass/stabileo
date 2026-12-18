@@ -932,4 +932,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'admin.nav.autoresearch',
   'quickLoad.kind.moment',
   'loads.pe.seismic.province',
+  'landing.showGalEb',
+  'landing.showVfOpenL',
 ];

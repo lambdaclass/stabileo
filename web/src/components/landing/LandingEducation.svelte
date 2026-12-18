@@ -14,7 +14,7 @@
 
 <section class="sec sec--ink education" data-section="education" id="education" aria-labelledby="edu-title">
   <div class="wrap">
-    <Eyebrow n="06" label={t('landing.ebEdu')} />
+    <Eyebrow n="07" label={t('landing.ebEdu')} />
 
     <div class="mode-head">
       <h2 id="edu-title" class="display">{t('landing.eduH')}</h2>

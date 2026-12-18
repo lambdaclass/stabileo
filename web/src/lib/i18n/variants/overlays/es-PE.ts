@@ -141,6 +141,7 @@ const overlay: Record<string, string> = {
   "landing.shotRebarAlt": "Visor 3D del despiece de armaduras de una viga de concreto.",
   "landing.shotRebarBeamAlt": "Alzado de una viga de concreto de tres tramos con sus barras inferiores y superiores, los refuerzos sobre apoyos, los empalmes y las zonas de estribos.",
   "landing.shotRebarJointAlt": "Vista 3D de las armaduras en un nudo interior viga-columna de un edificio de concreto de siete pisos.",
+  "landing.showPipe3P": "Concreto según CIRSOC 201 y acero según CIRSOC 301, con dimensionado",
   "list.col.concrete": "Concreto",
   "list.item.concrete": "Concreto",
   "loads.asce7.period.concreteMRF": "Pórticos de concreto resistentes a momento",
