@@ -132,7 +132,7 @@ jobs:
       - name: The supervisor, on this system (cancellation, limits, crashes, writes, two sessions)
         shell: bash
         run: |
-          STABILEO_SUPERVISOR="$PWD/clean/node_modules/@stabileo/mcp/supervisor.mjs" node --test --test-concurrency=1 candidates/supervisor.test.mjs 2>&1 | tee supervisor-tests.txt | grep -E '^(✔|✖|ℹ (tests|pass|fail))'
+          STABILEO_SUPERVISOR="$PWD/clean/node_modules/@stabileo/mcp/supervisor.mjs" node --test --test-reporter=spec --test-concurrency=1 candidates/supervisor.test.mjs 2>&1 | tee supervisor-tests.txt | grep -E '^(✔|✖|ℹ (tests|pass|fail))'
           grep -q '^ℹ fail 0' supervisor-tests.txt
       - name: The .mcpb unpacked, as Claude Desktop runs it
         shell: bash
