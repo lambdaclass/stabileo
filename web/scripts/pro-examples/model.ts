@@ -146,9 +146,9 @@ export class Model {
     this.loads.push(`load surface3d ${++this.n.load} ${fmt({ quadId: quad, q, caseId })}`);
   }
 
-  group(kind: string, name: string, members: Record<string, number[]>, data?: Record<string, unknown>): number {
+  group(kind: string, name: string, members: Record<string, number[]>, data?: Record<string, unknown>, origin?: 'user' | 'derived'): number {
     const id = ++this.n.group;
-    this.tail.push(`group ${id} ${kind} ${JSON.stringify(name)} ${fmt({ members, data })}`);
+    this.tail.push(`group ${id} ${kind} ${JSON.stringify(name)} ${fmt({ members, data, origin })}`);
     return id;
   }
 

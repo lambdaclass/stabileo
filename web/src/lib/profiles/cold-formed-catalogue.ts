@@ -45,6 +45,9 @@ import {
  * every saved model. The `CF` prefix is this module's own; nothing normative names it.
  */
 export const COLD_FORMED_FAMILIES = { C: 'CFC', Z: 'CFZ' } as const;
+
+/** The tabulated cold-formed open families of the catalogue (`ar-cold-formed.ts`). */
+export const CATALOGUED_COLD_FORMED: ReadonlySet<string> = new Set(['IRAMPC', 'IRAMPU', 'PKC']);
 export type ColdFormedFamily = (typeof COLD_FORMED_FAMILIES)[ColdFormedShape];
 
 /**
@@ -298,5 +301,6 @@ export function coldFormedSectionFields(e: ColdFormedEntry): ColdFormedSectionFi
 export function isColdFormedSection(sec: { name?: string; profileFamily?: string } | undefined | null): boolean {
   if (!sec) return false;
   if (sec.profileFamily === COLD_FORMED_FAMILIES.C || sec.profileFamily === COLD_FORMED_FAMILIES.Z) return true;
+  if (sec.profileFamily && CATALOGUED_COLD_FORMED.has(sec.profileFamily)) return true;
   return sec.name != null && parseColdFormedDesignation(sec.name) !== null;
 }
