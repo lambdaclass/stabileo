@@ -12268,6 +12268,8 @@ const hu: Translations = {
   "kin.diagInvalidData": "A modell nem analizálható, mert érvénytelen adatokat tartalmaz.",
   "kin.diagUnavailable2d": "A stabilitásellenőrzés nem érhető el: a WASM motor még nincs inicializálva, ezért csak a számolt határozatlansági fokot lehetett kiszámítani. Próbálja újra, amint a megoldó betöltődött.",
   "kin.diagUnavailable3d": "A WASM nincs inicializálva: csak a fok becslése.",
+  "kin.diagFloating3d": "{parts} részben {nodes} csomópont nem ér el támaszt, és nem kapcsolódik a szerkezet többi részéhez.",
+  "kin.diagTooLarge3d": "A modell túl nagy a mechanizmus-elemzéshez: a számítás üzenete érvényes.",
   "detailed.distLoadDesc": "Megoszló teher, {id} rúd",
   "detailed.pointLoadDesc": "Koncentrált erő, {id} rúd",
   "detailed.atNodeEnd": "{desc}, {end} csomópont {dof}",
