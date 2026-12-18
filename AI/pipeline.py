@@ -66,19 +66,30 @@ def main():
             "benchmark",
             "hybrid",
             "review",
+            "corners",
             "search",
         ],
         help="Run all, one benchmark, or replay saved runs.",
     )
     parser.add_argument(
-        "--strategy", choices=["selected", "hybrid"], help="Choose a policy for search."
+        "--strategy",
+        choices=["selected", "hybrid", "corners", "corners-diverse"],
+        help="Choose a policy for search.",
     )
     args = parser.parse_args()
     task = args.experiment
     hybrid = RUNS / "hybrid"
+    corners = RUNS / "corners"
+    corner_search = task == "search" and args.strategy in ("corners", "corners-diverse")
     if args.strategy and task != "search":
         parser.error("--strategy applies to search only.")
-    if task == "search" and not (hybrid / "selection.json").exists():
+    if corner_search and not (corners / "selection.json").exists():
+        parser.error("Run corners first to train the corner models.")
+    if (
+        task == "search"
+        and not corner_search
+        and not (hybrid / "selection.json").exists()
+    ):
         parser.error("Run hybrid first to select a strategy.")
     if not __debug__:
         parser.error("Run without Python optimization so benchmark checks are active.")
@@ -92,8 +103,13 @@ def main():
     has_single = (single / "metrics.json").exists()
     has_planner = (planner / "paths.json").exists()
     has_hybrid = (hybrid / "metrics.json").exists()
+    has_corners = (corners / "metrics.json").exists()
     if task in ("verify", "demo") and not (
-        has_pairs or has_planner or has_hybrid or (task == "verify" and has_single)
+        has_corners
+        or has_pairs
+        or has_planner
+        or has_hybrid
+        or (task == "verify" and has_single)
     ):
         parser.error("Run a benchmark first to generate local outputs.")
     if task not in ("verify", "demo"):
@@ -163,7 +179,7 @@ def main():
                 phase,
                 *(["--check"] if task == "verify" else []),
             )
-    if task in ("hybrid", "all", "search"):
+    if task in ("hybrid", "all", "search") and not corner_search:
         run(hybrid, "bracing/hybrid.py", args.strategy or "selected")
         if task != "search":
             run(hybrid, "bracing/test_hybrid.py")
@@ -174,6 +190,25 @@ def main():
         run(hybrid, "bracing/hybrid_demo.py")
         run(hybrid, "demo/hybrid_check.js")
         print((hybrid / "demo.html").as_uri())
+    if task in ("corners", "all"):
+        if task == "corners" and not has_hybrid:
+            run(RUNS, "pipeline.py", "hybrid")
+        corners.mkdir(exist_ok=True)
+        run(corners, "bracing/corner_model.py")
+        run(corners, "bracing/corner_eval.py", "select")
+        run(corners, "bracing/corner_data.py")
+        run(corners, "bracing/corner_eval.py", "test")
+        run(corners, "bracing/test_corners.py")
+    if task == "verify" and has_corners:
+        for phase in ("select", "test"):
+            run(corners, "bracing/corner_eval.py", phase, "--check")
+    if task in ("corners", "all") or corner_search:
+        extra = ["--diverse"] if args.strategy == "corners-diverse" else []
+        run(corners, "bracing/corner_search.py", *extra)
+    if task in ("corners", "all") or (task in ("verify", "demo") and has_corners):
+        run(corners, "bracing/hybrid_demo.py", "--corners")
+        run(corners, "demo/hybrid_check.js")
+        print((corners / "demo.html").as_uri())
     print(f"Results in {RUNS}")
 
 

@@ -11,8 +11,8 @@ HOLDOUT = range(3000, 3400)
 COHORTS = {"validation": VALIDATION, "holdout": HOLDOUT}
 
 
-def generate():
-    for name, ids in COHORTS.items():
+def generate(cohorts=COHORTS):
+    for name, ids in cohorts.items():
         tmp = Path(f"{name}.tmp")
         with ThreadPoolExecutor(6) as pool, tmp.open("w") as out:
             for r in pool.map(dataset_row, ids):
@@ -21,10 +21,11 @@ def generate():
         print(name, len(ids) * len(STATES), "solves", flush=True)
 
 
-def cases(name):
-    ids = COHORTS[name]
+def cases(name, *, ids=None, root=Path(".")):
+    if ids is None:
+        ids = COHORTS[name]
     assert set(ids).isdisjoint(TRAIN) and set(ids).isdisjoint(TEST)
-    with Path(f"{name}.jsonl").open() as f:
+    with (root / f"{name}.jsonl").open() as f:
         for i, line in zip(ids, f, strict=True):
             r = json.loads(line)
             assert r["id"] == i and max(r["layout"][:2]) == 3

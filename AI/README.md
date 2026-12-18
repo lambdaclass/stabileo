@@ -6,6 +6,14 @@ The paired benchmark asks for **three of 15 equal-mass layouts**. On 120 larger 
 
 This is a synthetic research benchmark. Stabileo's [interactive AI assistant](../docs/AI_MODELING_WORKFLOW.md) runs separately. The experiments do not establish code compliance, optimize concrete or steel quantities under design constraints, or measure production speedups.
 
+## Compare corner motion
+
+The [corner model](bracing/corner_model.py) tracks how far each corner moves relative to the story below in both horizontal directions. This preserves differences between corners when a building twists. The model ranks all 20 three-bay layouts from one unbraced analysis. The Rust solver then checks six.
+
+On [800 fresh buildings](reference/README.md#corner-motion), the new JEPA model reached within 1% of the lowest drift on 765 buildings. Reserving three checks for different distributions of braces around the perimeter raised that to 776. The same model trained without the JEPA objective reached 778 with the same search rule.
+
+Run `AI/.venv/bin/python AI/pipeline.py corners` after installing the dependencies below. Open `AI/runs/corners/demo.html`. Compare **Corners · JEPA · varied** and **Physics with feedback** on buildings 6014 and 6035. Each method wins one of those examples. **Find a miss above 1%** jumps to a case where the selected method missed the target.
+
 ## Review one building
 
 Run `python3 AI/pipeline.py review` from the repository root with the Rust toolchain and Python 3.12. This needs one Rust analysis and no training. For each story of synthetic frame 5000, the [review](bracing/story_review.py) finds the column with the largest horizontal movement of its top relative to its bottom. Story 2 peaks at 0.787 mm on column 56 in the reference run. That locates the movement. It cannot identify a modeling error or its cause.
@@ -50,11 +58,14 @@ For a partial run, append an argument to the last command.
 | `hybrid` | Reuse or generate planner training data and policies, train full-layout models, select and test search strategies, build the review | `hybrid/` |
 | `search` | Run the validation winner on frame 5000 after `hybrid` | `hybrid/live.json` |
 | `search --strategy hybrid` | Run the highest-scoring hybrid from validation on that same frame | `hybrid/live-hybrid.json` |
+| `corners` | Train the corner models, select a JEPA weight, test on 800 fresh frames and build a demo. Runs `hybrid` first if needed | `corners/` |
+| `search --strategy corners` | Solve the six highest-ranked layouts for frame 5000 with the new JEPA model | `corners/live.json` |
+| `search --strategy corners-diverse` | Reserve three checks for distinct distributions of braces across the four sides | `corners/live-diverse.json` |
 | `benchmark` | Check equivalence and time independent versus batched Rust solves | Terminal output |
 | `verify` | Replay saved 3D runs and check their demos without Cargo or training | Available experiments |
 | `demo` | Rebuild all available demos | `demo.html` in each experiment folder |
 
-The default `all` runs the sweep and all four experiments, including inference examples and demos. Rerunning a task replaces its local outputs. Git ignores `runs/` and the virtual environment. The small [reference results](reference/README.md) stay in the repository for comparison.
+The default `all` runs the sweep and all five experiments, including inference examples and demos. Rerunning a task replaces its local outputs. Git ignores `runs/` and the virtual environment. The small [reference results](reference/README.md) stay in the repository for comparison.
 
 ## Try a new design search
 

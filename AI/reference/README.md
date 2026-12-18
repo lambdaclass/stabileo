@@ -71,3 +71,26 @@ We [selected](hybrid-selection.json) from six baselines and seven hybrids on 128
 The selected hybrid (`anchor:10`) keeps one layout obtained from successive motion updates. For the other three, it uses the JEPA ranker on the ten strongest layouts by initial motion, skipping duplicates. The default (`rolling_motion`) picks the other three by initial motion alone. Compared with the default, the hybrid's within-1% rate was 2.5 percentage points lower. A paired 95% bootstrap interval from 5,000 resamples of buildings spans −5.25 to +0.25 points. The default improved on two-path motion by 7.0 points, with an interval of +3.75 to +10.25 points.
 
 The offline sweeps required 22,176 first-order analyses across 42 states per building. All raised warnings about unbounded second-order effects. The live search needs seven analyses including the original. The [integration test](../bracing/test_hybrid.py) checks live batch sizes and results for every strategy against the full sweep on one building, and checks story peaks on ten buildings.
+
+## Corner motion
+
+The [corner ranker](../bracing/corner_model.py) is specialized to the generator's rectangular two- and three-story frames. It encodes signed relative horizontal motion in local coordinates at each corner, average sway and deviations from that average. For each layout it aggregates brace locations along the four sides. The same network processes both axis orders at each corner. Each layout gets a score that emphasizes the lowest corner score.
+
+Both variants learn to rank from the log of the solved drift ratio. The JEPA variant also predicts how each corner's embedding changes across possible layouts. A moving-average encoder sees solved motions during training. Centering each target across all 20 layouts removes the component common to all actions on the same frame. The [live ranker](../bracing/corner_search.py) sees the unbraced result and proposed brace positions only.
+
+The experiment reused the 320 small training frames and 128 larger validation frames from the previous comparison. We explored the architecture and the number of distinct brace distributions on validation frames. We [selected](corners-selection.json) a JEPA loss weight of 0.05 over 0.5 using the plain six-layout ranking. The supervised control uses zero weight. Each method averages scores over three seeds. The varied search takes the best layout from each of the first three distinct patterns of brace counts across the four sides, then fills the remaining slots in score order.
+
+The [new test](corners.json) covers IDs 6000–6799. Each method gets one unbraced solution and six edited solves. All percentages compare the chosen design with the lowest drift across the 20 complete layouts for that frame.
+
+| Search | Exact minimum | Within 1% | Mean excess | 95th percentile excess |
+|---|---:|---:|---:|---:|
+| Previous graph network with JEPA | 74.125% | 90.625% | 0.444% | 2.604% |
+| Physics with feedback | 72.375% | 93.250% | 0.240% | 1.374% |
+| Corners, supervised | 89.875% | 95.875% | 0.147% | 0.471% |
+| Corners, JEPA | 89.250% | 95.625% | 0.147% | 0.566% |
+| Corners, supervised, varied | 85.375% | 97.250% | 0.124% | 0.335% |
+| Corners, JEPA, varied | 86.625% | 97.000% | 0.115% | 0.336% |
+
+The plain JEPA ranking gained 5.0 percentage points over the previous JEPA model on the within-1% measure. A paired 95% bootstrap interval spans +3.0 to +7.0 points. With varied layouts the new JEPA method gained 3.75 points over physics (+2.0 to +5.5), and trailed its supervised control by 0.25 points (−1.13 to +0.63). The evidence supports the new pipeline. The advantage of JEPA training itself remains uncertain. These intervals use 5,000 paired resamples of buildings with fixed trained models.
+
+The varied search traded some exact wins for fewer misses above 1%. On frame 6014, it found the exact minimum with JEPA while physics finished 7.08% above it. On frame 6035, physics found the minimum while the varied JEPA search finished 10.03% above it. All 33,600 offline solves warned about unbounded second-order effects. This experiment measures ranking on synthetic frames under one load case.

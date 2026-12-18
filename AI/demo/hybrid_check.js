@@ -14,7 +14,7 @@ const document = {
   querySelectorAll: () => buttons,
 };
 require("./hybrid_view.js")(document, study);
-assert.equal(study.data.length, 400);
+assert.equal(study.data.length, study.report.n);
 for (const method of Object.keys(study.report.scores)) {
   $("method").value = method;
   let near = 0;
@@ -50,8 +50,12 @@ for (const method of Object.keys(study.report.scores)) {
     near / study.data.length,
     study.report.scores[method].within_1pct,
   );
+  assert.ok($("rate").textContent.includes(near + " of " + study.data.length));
   $("next").onclick();
   assert.equal($("case").value, 0);
+  $("miss").onclick();
+  assert.ok(study.data[$("case").value].after[method].excess > 0.01);
+  $("case").value = 0;
   $("shift").onclick();
   assert.match($("peak").textContent, /shifts/);
   console.log(method, "· first shift", study.data[$("case").value].id);

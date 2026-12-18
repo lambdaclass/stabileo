@@ -13,8 +13,12 @@ function mountReview(document, { data, report }) {
     "two_path:jepa": "Two paths · JEPA",
     "direct:gnn": "Graph network",
     "direct:jepa": "Graph network + JEPA",
-    [report.hybrid]: "Physics + JEPA",
+    corners: "Corners · supervised",
+    corners_jepa: "Corners · JEPA",
+    corners_diverse: "Corners · supervised · varied",
+    corners_jepa_diverse: "Corners · JEPA · varied",
   };
+  if (report.hybrid) methods[report.hybrid] = "Physics + JEPA";
   for (const key of Object.keys(report.scores)) {
     $("method").add(
       new document.defaultView.Option(
@@ -107,7 +111,18 @@ function mountReview(document, { data, report }) {
           names(r.best) +
           ").");
   }
+  const missed = (r) => result(r).excess > 0.01;
   function reset() {
+    const count = Math.round(
+      report.scores[$("method").value].within_1pct * report.n,
+    );
+    $("rate").textContent =
+      "Within 1% of the minimum on " +
+      count +
+      " of " +
+      report.n +
+      " buildings.";
+    $("miss").disabled = count === report.n;
     braced = true;
     story = peak(result(data[+$("case").value]).stories).story;
     $("shift").disabled = !data.some(changed);
@@ -119,18 +134,19 @@ function mountReview(document, { data, report }) {
     draw();
   };
   $("method").onchange = $("case").onchange = reset;
-  function advance(shift) {
+  function advance(matches) {
     for (let j = 1; j <= data.length; j++) {
       const i = (+$("case").value + j) % data.length;
-      if (!shift || changed(data[i])) {
+      if (matches(data[i])) {
         $("case").value = i;
         reset();
         break;
       }
     }
   }
-  $("next").onclick = () => advance(false);
-  $("shift").onclick = () => advance(true);
+  $("next").onclick = () => advance(() => true);
+  $("shift").onclick = () => advance(changed);
+  $("miss").onclick = () => advance(missed);
   reset();
 }
 if (typeof module !== "undefined") module.exports = mountReview;

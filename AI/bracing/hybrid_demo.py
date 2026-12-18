@@ -1,5 +1,6 @@
 """Bundle per-story results and geometry for the offline model review."""
 
+import argparse
 import json
 from pathlib import Path
 
@@ -35,9 +36,21 @@ def review(row, answers, record):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--corners", action="store_true")
+    args = parser.parse_args()
     report = json.loads(Path("metrics.json").read_text())
     traces = json.loads(Path("traces.json").read_text())
-    data = [review(r, a, t) for (r, a), t in zip(cases("holdout"), traces, strict=True)]
+    frames = cases("holdout")
+    if args.corners:
+        from corner_data import FRESH
+
+        frames = cases("fresh", ids=FRESH)
+        report["scores"] = {
+            name: values["6"] for name, values in report["scores"].items()
+        }
+        report["selected"] = "corners_jepa"
+    data = [review(r, a, t) for (r, a), t in zip(frames, traces, strict=True)]
     payload = json.dumps(
         {"data": data, "report": report}, separators=(",", ":"), allow_nan=False
     ).replace("<", r"\u003c")

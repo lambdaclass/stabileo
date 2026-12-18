@@ -7,3 +7,5 @@ The [AI research pipeline](../AI/README.md) generates synthetic frames, ranks br
 The three-step planner follows two paths, checks each edit with the solver and compares both outcomes with an exhaustive sweep. The demo shows changes in millimeters. The Rust `solve_json` example accepts independent batches of added members with `--3d-batch`.
 
 A single-frame review locates the largest relative sideways movement on each story. The six-solve benchmark compares motion rules and learned searches on 400 additional synthetic buildings. Its offline 3D view highlights the column with the largest movement on the selected story.
+
+A corner-motion model ranks layouts from one unbraced analysis. Compare supervised and JEPA training, inspect misses, and try varied brace distributions on 800 additional frames in the offline demo.

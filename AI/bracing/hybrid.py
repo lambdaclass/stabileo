@@ -29,12 +29,13 @@ CANDIDATES = (
 )
 
 
-def models(name):
+def models(name, *, root=Path(".")):
     policy = name.startswith("two_path:")
     kind = "gnn" if name == "direct:gnn" else "jepa"
     if "motion" in name:
         return []
-    root = Path("../planner") if policy else Path(".")
+    if policy:
+        root = root / "../planner"
     result = []
     for seed in range(3):
         net = Policy() if policy else Ranker()
