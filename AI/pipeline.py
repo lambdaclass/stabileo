@@ -568,6 +568,8 @@ def main():
         if task == "verify" and has_acquisition:
             run(RUNS, "shed/test_acquisition.py")
             run(RUNS, "shed/acquisition.py", "--check")
+            if (RUNS / "shed" / "acquisition" / "confirmation.json").is_file():
+                run(RUNS, "shed/confirm_sampling.py", "--check")
         gallery()
         run(RUNS, "demo/sensors_check.js", "preview.html")
         run(RUNS, "demo/active_check.js")

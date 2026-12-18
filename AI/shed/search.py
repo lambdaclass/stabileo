@@ -187,7 +187,7 @@ def ranked(mass, ratios, margin=0.0):
     return order[order != START][: max(BUDGETS)]
 
 
-def measure(rows, order):
+def measure(rows, order, budgets=BUDGETS):
     """Every accepted result must be a passing catalogue row, including the baseline."""
     best = winner(rows)
     if best is None:
@@ -202,7 +202,7 @@ def measure(rows, order):
             int(running[k] <= 1.01 * floor),
             int(running[k] <= floor + 1e-6),
         ]
-        for k in BUDGETS
+        for k in budgets
     ]
 
 

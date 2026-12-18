@@ -14,10 +14,25 @@ from acquisition import (
     score,
 )
 from catalogue import DESIGNS, SPLITS
-from search import START
+from confirm_sampling import brief, interval, verify
+from search import START, measure
 
 
 class TestAcquisition(unittest.TestCase):
+    def test_paired_interval(self):
+        self.assertEqual(interval([np.zeros(32), np.ones(8)]), [20.0] * 3)
+        self.assertEqual(interval([np.ones(8), -np.ones(8)]), [0.0] * 3)
+        self.assertLessEqual(brief("regular", 0)["span"], 32)
+        self.assertGreaterEqual(brief("long", 0)["span"], 33)
+
+    def test_deduplication_and_boundary(self):
+        rows = np.full((len(DESIGNS), 5), 999.0)
+        rows[0] = [190, 80, 20, 90, 30]
+        rows[1] = [150, 160.0000001, 20, 90, 30]
+        self.assertEqual(verify(None, {}, rows, [START, 2, 2, 0]), 8)
+        self.assertEqual(measure(rows, [0, 1, 2], (3,)), [[1, 1, 1]])
+        self.assertEqual(measure(rows, [1, 2, 3], (3,)), [[0, 0, 0]])
+
     def test_accounting(self):
         self.assertEqual(cost(0), 2 * SPLITS["train"])
         self.assertEqual(cost(SPLITS["train"]), 2 * SPLITS["train"] * len(DESIGNS))

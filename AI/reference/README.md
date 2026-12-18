@@ -155,6 +155,8 @@ The [adaptive measurement study](../ACTIVE_READINGS.md) uses the existing 3D mod
 
 The [shed experiment](../shed/README.md) uses a separate planar model. [Exhaustive comparisons](shed.json) include three lifts at three roof load levels with the original six sizes. [Finer area grids](shed-refinement.json) test sensitivity to the catalogue. [Held-out shortlist counts](shed-search.json) use only the original size grid, with seeds 11, 23 and 47 for the learned methods.
 
+[Sampling trajectories](shed-acquisition.json) contain the selected zero-based training indices, load-case costs and held-out counts for three starting permutations. [Fresh sampling results](shed-confirmation.json) compare three frozen 96-brief policies. Their count vectors follow the listed metric order, and paired intervals are in percentage points. See the [sampling protocol](../shed/README.md#which-briefs-should-we-solve-next).
+
 ### Solver and training replay
 
 For a compatibility check, keep the model weights fixed and rerun the experiments with the same AI source and the engine at revision `2b6ea623a4`. The original comparison used engine sources from `7d7376d644` with the batch CLI from `c5af5e6221`. Both builds ran locally.

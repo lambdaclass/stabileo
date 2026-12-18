@@ -434,6 +434,79 @@
           </aside>
         </div>
       </section>
+      <section class="panel">
+        <small>04 &nbsp; / &nbsp; Choosing what to solve</small>
+        <h2>How close can a shortlist get?</h2>
+        <p>
+          The opening comparison above checks every design. This separate
+          benchmark gives each method one known starting design. It chooses
+          which alternatives Rust should check. A result counts only if it
+          passes both filters.
+        </p>
+        <div class="controls">
+          <label
+            >Test spans<select id="spanGroup">
+              <option value="test">24–32 m</option>
+              <option value="long">33–37 m</option>
+            </select></label
+          >
+          <label
+            >Additional designs to check<select id="trials">
+              <option value="0">1 design</option>
+              <option value="1" selected>3 designs</option>
+              <option value="2">8 designs</option>
+            </select></label
+          >
+        </div>
+        <p id="shortlistNote" aria-live="polite"></p>
+        <div class="figure">
+          <table>
+            <thead>
+              <tr>
+                <th>Selection method</th>
+                <th>Any pass</th>
+                <th>Within 1% of minimum mass</th>
+                <th>Minimum mass</th>
+              </tr>
+            </thead>
+            <tbody id="shortlist"></tbody>
+          </table>
+        </div>
+        <p class="muted">
+          The two learned methods trained on 384 briefs. JEPA adds a training
+          objective that predicts a representation of the next response. Direct
+          equilibrium accounts for member weight and screens the entire
+          catalogue. Its shortcut relies on these particular truss layouts.
+        </p>
+        <details>
+          <summary>What if we train on a quarter of the briefs?</summary>
+          <p>
+            In a second test on fresh cases, hold the search budget at three
+            additional designs. Compare 96 randomly selected training briefs
+            with 96 chosen to cover the range of spans, depths, openings and
+            loads.
+          </p>
+          <p id="samplingNote" class="inset"></p>
+          <div class="figure">
+            <table>
+              <thead>
+                <tr>
+                  <th>Training sample</th>
+                  <th>Any pass</th>
+                  <th>Within 1%</th>
+                  <th>Minimum mass</th>
+                </tr>
+              </thead>
+              <tbody id="sampling"></tbody>
+            </table>
+          </div>
+          <p class="muted">
+            Rates average three starting samples on the same test cases. The
+            comparison follows the selected span range. The reading above for
+            384 training briefs uses a different test set.
+          </p>
+        </details>
+      </section>
       <footer>
         <b>Scope of the calculation.</b> The 30 m span has a pin and a
         horizontal slider, both assumed to resist uplift. The original roof

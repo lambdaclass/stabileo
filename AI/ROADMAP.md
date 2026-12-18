@@ -95,7 +95,9 @@ Evaluate frozen embeddings, fine-tuning and training from scratch on defect loca
 
 ## A5 · Spend expensive simulations deliberately
 
-Begin with an already solved pool and hide the answers. Let each policy acquire labels with the same budget. Reserve a separate blind test set. Track error versus total cost, uncertainty calibration, missed extreme responses and solver failures. Then try a small prospective batch. Keep mandatory load cases and verification checks independent of the training policy.
+The [sampling comparison](shed/README.md#fresh-sampling-results) trained on 96 of 384 briefs. On 973 eligible fresh cases, coverage raised JEPA’s within-1% rate from 87.87% to 89.48%. Direct supervision reached 90.44% with the same coverage. Model disagreement was inconsistent in the exploratory replay. Test coverage against learned acquisition on a redundant frame family before spending more compute on a learned sampler.
+
+For each new family, begin with an already solved pool and hide the answers. Let each policy acquire labels with the same budget. Reserve a separate blind test set. Track error versus total cost, uncertainty calibration, missed extreme responses and solver failures. Then try a small prospective batch. Keep mandatory load cases and verification checks independent of the training policy.
 
 The [PhysicsNeMo active learning example](https://docs.nvidia.com/physicsnemo/latest/physicsnemo/examples/cfd/external_aerodynamics/active_learning_aero/README.html) is a reference for choosing training samples. Active diagnosis in A2 instead chooses evidence for one specific model.
 

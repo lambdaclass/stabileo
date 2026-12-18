@@ -388,3 +388,65 @@ for (const id of ["lift", "level", "load"])
 for (const id of ["side", "member", "view"]) el(id).onchange = () => render();
 for (const id of ["cut", "budget"]) el(id).oninput = () => render();
 render(true);
+
+function benchmark() {
+  const group = el("spanGroup").value,
+    index = Number(el("trials").value);
+  const set = study.search[group];
+  const row = (name, cells) =>
+    "<tr><th>" +
+    name +
+    "</th>" +
+    cells.map((v) => "<td>" + v + "</td>").join("") +
+    "</tr>";
+  const checks = study.search.additional_checks[index];
+  el("shortlistNote").textContent =
+    set.with_pass +
+    " of " +
+    set.briefs +
+    " briefs have a passing design. Counts below use those " +
+    set.with_pass +
+    " briefs. The starting design passes on " +
+    set.start_pass +
+    ". Checking it and each alternative takes " +
+    2 * (checks + 1) +
+    " load cases per brief.";
+  el("shortlist").innerHTML = Object.entries({
+    conventional: "Conventional layout only",
+    no_weight: "Equilibrium ignoring weight for selection",
+    direct: "Supervised",
+    jepa: "Supervised with JEPA",
+    statics: "Equilibrium including weight",
+  })
+    .map(([key, label]) => row(label, set.counts[key][index]))
+    .join("");
+  const sample =
+    study.confirmation.groups[group === "test" ? "regular" : "long"];
+  el("samplingNote").textContent =
+    sample.eligible +
+    " of " +
+    sample.briefs +
+    " fresh briefs in this span range have a passing design. Each percentage uses those " +
+    sample.eligible +
+    " briefs.";
+  el("sampling").innerHTML = Object.entries({
+    random_jepa: "Random · JEPA",
+    coverage_jepa: "Coverage · JEPA",
+    coverage_direct: "Coverage · supervised",
+  })
+    .map(([key, label]) => {
+      const counts = sample.counts[key];
+      const rates = [0, 1, 2].map(
+        (i) =>
+          (
+            (counts.reduce((sum, r) => sum + r[i], 0) * 100) /
+            (sample.eligible * counts.length)
+          ).toFixed(2) + "%",
+      );
+      return row(label, rates);
+    })
+    .join("");
+}
+el("spanGroup").onchange = benchmark;
+el("trials").onchange = benchmark;
+benchmark();

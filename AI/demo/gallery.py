@@ -100,9 +100,10 @@ def shed():
         study = None
     if study is None:
         study = json.loads((HERE.parent / "reference" / "shed.json").read_text())
-    study["refinement"] = json.loads(
-        (HERE.parent / "reference" / "shed-refinement.json").read_text()
-    )
+    for key in ("refinement", "search", "confirmation"):
+        study[key] = json.loads(
+            (HERE.parent / "reference" / f"shed-{key}.json").read_text()
+        )
     data = json.dumps(study, allow_nan=False, separators=(",", ":")).replace(
         "<", r"\u003c"
     )

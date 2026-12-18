@@ -29,6 +29,8 @@ The [held-out comparison](../AI/shed/README.md#results-on-held-out-briefs) found
 
 **3D revision control.** The [paired model replay](../AI/MEMBER_REVIEW.md#compare-revisions-before-guessing-intent) keeps a requested opening through four combinations of reconnecting a brace and changing a beam release. Across 64 synthetic frames, the brace connection determined whether the linear model solved. In the saved example the release changed an end moment with little change in peak movement. Include local member responses alongside global objectives in the 3D comparison.
 
+**Choosing training cases.** The [independent sampling test](../AI/shed/README.md#fresh-sampling-results) held the training budget fixed and changed which briefs were labelled. Covering the span, depth, clearance and load ranges improved JEPA’s within-1% rate by 1.61 percentage points on fresh cases. Include this simple sampling rule in the 3D experiments.
+
 **Remaining work.** Cross-check the same formulation with Clarabel.rs, reproduce a published case, extend the permitted connectivity and establish the missing structural checks before expanding design claims.
 
 1. **Freeze the brief.** Publish coordinates, supports, panel points, permitted roof depth and pitch, mandatory load points, keep-out regions, material data, load cases and units. Treat gravity and uplift as separate synthetic cases. Hold the 30 m span fixed for comparisons. Vary span only in separate briefs.

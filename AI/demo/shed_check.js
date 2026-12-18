@@ -19,6 +19,8 @@ const fields = Object.fromEntries(
 );
 fields.data.textContent = data;
 fields.side.value = "left";
+fields.spanGroup.value = "test";
+fields.trials.value = "1";
 fields.cut.value = "3";
 fields.budget.value = "1700";
 const context = vm.createContext({
@@ -144,3 +146,33 @@ for (const [i, row] of study.results.entries()) {
   }
 }
 console.log(checks, "section cuts and interactive design controls passed");
+for (const group of ["test", "long"]) {
+  fields.spanGroup.value = group;
+  fields.spanGroup.onchange();
+  const rates = fields.sampling.innerHTML;
+  assert.ok(rates.includes(group === "test" ? "91.02%" : "87.78%"));
+  assert.equal((rates.match(/<tr>/g) || []).length, 3);
+  for (const [i, n] of study.search.additional_checks.entries()) {
+    fields.trials.value = String(i);
+    fields.trials.onchange();
+    assert.equal(fields.sampling.innerHTML, rates);
+    assert.ok(
+      fields.shortlistNote.textContent.includes(2 * (1 + n) + " load cases"),
+    );
+    assert.equal((fields.shortlist.innerHTML.match(/<tr>/g) || []).length, 5);
+    assert.doesNotMatch(
+      fields.shortlist.innerHTML + rates,
+      /undefined|NaN|Infinity/,
+    );
+    for (const table of Object.values(study.search[group].counts)) {
+      const [pass, near, best] = table[i];
+      assert.ok(
+        pass >= near &&
+          near >= best &&
+          best >= 0 &&
+          pass <= study.search[group].with_pass,
+      );
+    }
+  }
+}
+console.log("Two span ranges and three shortlist budgets passed");

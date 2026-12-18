@@ -209,6 +209,22 @@ The check replays selection and evaluation from the saved ensembles. It checks c
 
 The 24, 48 and 96 brief budgets represent 332,496, 664,224 and 1,327,680 Rust load cases. Generating all 384 training catalogues costs 5,308,416. These charges include an initial response on every pool member, even though random and coverage selection do not need those responses outside the chosen subset. The costs describe training labels for one policy. The replay already has the full pool on disk. Training time, validation and test cases are separate.
 
+### Exploratory sampling results
+
+The [saved acquisitions](../reference/shed-acquisition.json) record the selected training indices, simulated label cost and results by span range. Entries below count test briefs within 1% after three additional checks. The denominator is 247. Each triple uses the three starting permutations in order.
+
+| Training briefs | Selection | Direct supervision | JEPA |
+| ---: | --- | --- | --- |
+| 24 | Shared start | 175 / 170 / 181 | 164 / 171 / 175 |
+| 48 | Random | 195 / 201 / 200 | 191 / 200 / 196 |
+| 48 | Coverage | 197 / 202 / 205 | 198 / 207 / 206 |
+| 48 | Disagreement | 193 / 200 / 206 | 201 / 201 / 197 |
+| 96 | Random | 216 / 215 / 216 | 206 / 212 / 209 |
+| 96 | Coverage | 219 / 215 / 211 | 221 / 218 / 217 |
+| 96 | Disagreement | 215 / 218 / 212 | 212 / 207 / 208 |
+
+Coverage beat random sampling for JEPA on all three 96-brief runs. The effect was inconsistent for direct supervision. Ranking by network disagreement did not consistently improve on random selection. Use this comparison to choose a hypothesis for a fresh test. The original full-pool results use the same 247 eligible briefs.
+
 ### Fresh sampling test protocol
 
 The existing holdouts suggested a benefit from coverage sampling for JEPA at 96 training briefs. Before generating new evaluation cases, freeze all choices and compare **coverage against random sampling with JEPA** at that budget. As a secondary comparison, use direct supervision with the same coverage samples. Keep all three starting permutations, fitting seeds, checkpoints, zero margins and three-trial search rules unchanged. Do not tune on this test.
@@ -216,3 +232,19 @@ The existing holdouts suggested a benefit from coverage sampling for JEPA at 96 
 Use 512 fresh briefs per span range, drawn from the same five uniform distributions with a new random stream keyed by `shed-confirm-1/{group}-{index}`. Use independent statics for all 6,912 catalogue entries. Verify the baseline, shortlisted choices and identified minimum for each brief with Rust, including borderline filter cases. Reuse identical Rust checks within one brief. Count briefs with no passing design separately.
 
 For each solvable brief, average the binary within-1% outcome over the three permutations. Compare methods on those paired averages, resampling whole briefs within each span range for a 95% interval. Also report pass rates and exact minima. This tests transfer to new synthetic inputs from the same generator family and uses an already trained set of models.
+
+### Fresh sampling results
+
+Run `AI/.venv/bin/python AI/shed/confirm_sampling.py` after all three acquisitions. The default builds the Rust shed executable. Use `--solver` to select an existing build or `--check` to replay the saved counts using the independent matrix calculation. In the offline shed demo open **What if we train on a quarter of the briefs?** and change the test span range.
+
+The [fresh results](../reference/shed-confirmation.json) cover 1,024 new briefs. All 512 regular and 461 of 512 longer briefs had at least one passing design. The independent matrix calculation screened 7,077,888 designs. The Rust recheck took 11,758 load cases, sharing duplicate design requests within a brief. The table reports the mean across the three training permutations. Each rate uses only eligible briefs.
+
+| 96-brief training policy | Any pass | Within 1% | Exact minimum | Within 1%, regular | Within 1%, longer |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Random, JEPA | 95.51% | 87.87% | 81.74% | 91.47% | 83.88% |
+| Coverage, JEPA | 96.54% | 89.48% | 85.65% | 91.02% | 87.78% |
+| Coverage, direct supervision | 98.08% | 90.44% | 84.45% | 90.62% | 90.24% |
+
+**Coverage improved JEPA by 1.61 percentage points** on the within-1% measure. The paired 95% interval from 5,000 resamples was +0.75 to +2.50 points. The improvement came from longer spans. Direct supervision with the same coverage led JEPA by 0.96 points on this measure, with an interval of +0.03 to +1.92 points. JEPA found more exact minima but also missed more passing designs. These intervals reflect variation across briefs for fixed trained models. More runs would be needed to quantify variation across training seeds and sampling strategies.
+
+Use coverage as a baseline when choosing expensive training cases. Keep the independent equilibrium calculation for this particular truss family. It finds the minimum directly. A comparison on redundant frames where this shortcut no longer applies remains open.

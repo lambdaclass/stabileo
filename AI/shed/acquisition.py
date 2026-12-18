@@ -80,22 +80,22 @@ def acquire(strategy, selected, size, x, masses, nets, edits, order):
     return [*selected, *[i for _, i in sorted(values)[: size - len(selected)]]]
 
 
+def restore(path, chosen, source):
+    data = torch.load(path, map_location="cpu", weights_only=True)
+    if data["source"] != source or data["selected"] != chosen or data["seeds"] != SEEDS:
+        raise ValueError("Training selection or source changed")
+    nets = []
+    for _, weights in zip(SEEDS, data["states"], strict=True):
+        net = Transition()
+        net.load_state_dict(weights)
+        nets.append(net.eval())
+    return nets
+
+
 def ensemble(directory, label, kind, chosen, x, rows, source, check):
     path = directory / f"{label}-{kind}.pt"
     if check:
-        data = torch.load(path, map_location="cpu", weights_only=True)
-        if (
-            data["source"] != source
-            or data["selected"] != chosen
-            or data["seeds"] != SEEDS
-        ):
-            raise ValueError("Training selection or source changed")
-        nets = []
-        for _, weights in zip(SEEDS, data["states"], strict=True):
-            net = Transition()
-            net.load_state_dict(weights)
-            nets.append(net.eval())
-        return nets
+        return restore(path, chosen, source)
     target = torch.tensor(
         np.log(rows[chosen, :, 1:] / LIMITS), dtype=torch.float32
     ).reshape(-1, 4)
@@ -120,10 +120,10 @@ def evaluate(nets, edits, dataset):
         for b, table in zip(briefs, rows, strict=True):
             predicted = forecast(nets, edits, b, table[START, 1:])
             order = ranked(quantities(b), predicted)
-            outcome = measure(table, order)
+            outcome = measure(table, order[:3], (3,))
             if outcome is not None:
                 eligible += 1
-                counts += outcome[1]
+                counts += outcome[0]
         result[group] = {
             "eligible": eligible,
             "pass": int(counts[0]),
