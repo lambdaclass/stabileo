@@ -102,7 +102,7 @@ test.describe('@smoke Plans and credits', () => {
     await page.getByTestId('billing-checkout').getByRole('button', { name: 'Mi cuenta' }).click();
     await expect(page.getByTestId('billing-credits-total')).toHaveText('500');
     await expect(page.getByTestId('billing-origin-purchase')).toContainText('500');
-    await expect(page.getByTestId('billing-account')).toContainText('Saldo real de Stabileo IA: 500 tokens');
+    await expect(page.getByTestId('billing-account')).toContainText('Saldo real de Stabileo IA: 500 créditos');
 
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
