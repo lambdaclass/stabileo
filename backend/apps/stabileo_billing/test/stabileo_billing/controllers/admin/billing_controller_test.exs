@@ -455,11 +455,14 @@ defmodule StabileoBilling.Controllers.Admin.BillingControllerTest do
     assert shed["requests"] == 2
     assert shed["retries"] == 1
     assert shed["cost_reported_micros"] == 100_000
+    assert shed["cost_p95_micros"] == shed["cost_p99_micros"]
+    assert shed["cost_p50_micros"] <= shed["cost_p95_micros"]
     chat = data["by_operation"]["chat"]
     assert chat["cost_reported_micros"] == 0
     assert chat["cost_missing_requests"] == 1
     assert chat["cost_estimated_micros"] == 50_000
     assert data["sessions"]["sessions"] == 1
+    assert data["sessions"]["cost_p95_micros"] == 100_000
     assert data["funding"] == "stabileo"
   end
 end

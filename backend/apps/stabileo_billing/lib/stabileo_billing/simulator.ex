@@ -43,7 +43,7 @@ defmodule StabileoBilling.Simulator do
         transaction_id: txn.external_id,
         type: type,
         amount: params["amount"],
-        item_id: nil,
+        item_id: txn.item_id,
         reason: params["reason"] || "simulated refund"
       })
     end

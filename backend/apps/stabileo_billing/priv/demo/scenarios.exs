@@ -206,7 +206,7 @@ results = [
     Demo.buy(a, "credits_500", "4242424242424242", %{"delivery" => "dropped"})
     before = Demo.test_balance(a)
     {:ok, report} = Reconcile.run()
-    {before == 0 and Demo.test_balance(a) == c.(500), "ninguna notificación llegó; la conciliación recuperó #{report.transactions_recovered}"}
+    {before == 0 and Demo.test_balance(a) == c.(500), "ninguna notificación llegó; la conciliación aplicó #{report.events.applied} eventos del registro del proveedor"}
   end),
   Demo.check(21, "Consulta del administrador", fn ->
     m = StabileoBilling.Metrics.compute("test", DateTime.add(DateTime.utc_now(), -86_400), DateTime.add(DateTime.utc_now(), 60))
@@ -229,6 +229,72 @@ results = [
     answer = StabileoAi.Requests.start(a, %{"model" => "anthropic/claude-opus-5.5", "max_completion_tokens" => 10, "messages" => [%{"role" => "user", "content" => "hi"}]})
     {Demo.live_balance(a) == live_before and Demo.test_balance(a) == c.(1_500) and match?({:error, _}, answer),
      "1.500 de prueba; el saldo real no cambió (#{live_before}); el proxy no aceptó el pedido (#{inspect(answer)})"}
+  end),
+  Demo.check(25, "Una renovación vieja que llega tarde no borra el período nuevo", fn ->
+    a = Demo.account(25)
+    Demo.buy(a, "pro")
+    sub = Demo.sub(a)
+    {:ok, _} = Simulated.renew(sub.external_id, %{"delivery" => "delayed"})
+    {:ok, _} = Simulated.renew(sub.external_id)
+    {:ok, late} = Simulated.flush_delayed()
+    lots = Repo.all(from(l in Schemas.AiCreditLot, where: l.account_id == ^a.id and l.origin == "subscription", order_by: l.source_id, select: l.remaining_micros))
+    {Demo.test_balance(a) == c.(1_000) and List.last(lots) == c.(1_000),
+     "#{late} notificaciones atrasadas aplicadas; queda abierto sólo el período más reciente (#{length(lots)} lotes)"}
+  end),
+  Demo.check(26, "Cancelación inmediata con el período nulo de Paddle", fn ->
+    a = Demo.account(26)
+    Demo.buy(a, "pro")
+    {:ok, _} = Simulated.cancel_subscription(Demo.sub(a).external_id, :immediately)
+    s = Demo.sub(a)
+    {s.status == "canceled" and is_nil(s.current_period_end) and Demo.test_balance(a) == 0,
+     "cancelada; período nulo como en Paddle; créditos del período vencidos"}
+  end),
+  Demo.check(27, "Pausa y reanudación", fn ->
+    a = Demo.account(27)
+    Demo.buy(a, "pro")
+    sub = Demo.sub(a)
+    {:ok, _} = Simulator.pause(sub.id, %{})
+    paused = Demo.sub(a)
+    later = DateTime.utc_now() |> DateTime.add(60) |> DateTime.to_iso8601()
+    {:ok, _} = Simulator.resume(sub.id, %{"starts_at" => later})
+    {paused.status == "paused" and is_nil(paused.current_period_end) and Demo.sub(a).status == "active" and Demo.test_balance(a) == c.(1_000),
+     "pausada sin período; reanudada con un período nuevo y sus créditos"}
+  end),
+  Demo.check(28, "Tres reembolsos parciales que suman el total", fn ->
+    a = Demo.account(28)
+    Demo.buy(a, "credits_500")
+    t = Demo.txn(a)
+    for amount <- [333, 333, 334], do: {:ok, _} = Simulator.refund(t.id, %{"type" => "partial", "amount" => amount})
+    t = Repo.reload!(t)
+    {Demo.test_balance(a) == 0 and t.credits_reversed_micros == c.(500), "se devolvieron los 500 créditos sin residuo de redondeo"}
+  end),
+  Demo.check(29, "Contracargo y su reversión", fn ->
+    a = Demo.account(29)
+    Demo.buy(a, "credits_500")
+    t = Demo.txn(a)
+    {:ok, _} = Simulator.chargeback(t.id, %{})
+    {:ok, _} = Simulator.chargeback(t.id, %{"reverse" => true})
+    kinds = Repo.all(from(i in Schemas.BillingIssue, where: i.external_id == ^t.external_id, select: i.kind)) |> Enum.sort()
+    {Demo.test_balance(a) == 0 and kinds == ["chargeback", "chargeback_reversed"], "créditos retirados; la reversión abre su propio caso para decidir"}
+  end),
+  Demo.check(30, "El modo real no se puede cambiar desde la administración", fn ->
+    a = Demo.account(30)
+    admin = Repo.get_by!(Schemas.Account, email: "admin@stabileo.com")
+    answer = StabileoBilling.Admin.grant(admin, %{"account_id" => a.id, "credits" => 10, "reason" => "demo de bloqueo", "mode" => "live"})
+    {answer == {:error, :billing_live_locked} and Demo.live_balance(a) == 0, "otorgamiento en live rechazado; nada escrito"}
+  end),
+  Demo.check(31, "Conciliar varias veces no cambia dos veces un saldo", fn ->
+    a = Demo.account(31)
+    Demo.buy(a, "credits_500", "4242424242424242", %{"delivery" => "dropped"})
+    for _ <- 1..3, do: {:ok, _} = Reconcile.run()
+    {Demo.test_balance(a) == c.(500), "tres conciliaciones; 500 créditos una sola vez"}
+  end),
+  Demo.check(32, "Las notificaciones del simulador tienen la forma de Paddle", fn ->
+    a = Demo.account(32)
+    Demo.buy(a, "pro")
+    {:ok, _} = Simulated.renew(Demo.sub(a).external_id)
+    renewal = Repo.one!(from(t in Schemas.BillingTransaction, where: t.account_id == ^a.id and t.kind == "subscription_renewal"))
+    {is_nil(renewal.order_id) and match?("txnitm_" <> _, renewal.item_id), "renovación sin custom_data ni dirección, con id de línea"}
   end)
 ]
 

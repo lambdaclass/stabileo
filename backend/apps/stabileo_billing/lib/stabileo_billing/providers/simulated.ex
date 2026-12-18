@@ -229,13 +229,21 @@ defmodule StabileoBilling.Providers.Simulated do
   @impl true
   def create_refund(%{transaction_id: txn_id, type: type, reason: reason} = request) do
     with {:ok, txn} <- fetch("transaction", txn_id),
-         true <- txn["status"] == "completed" || {:error, :not_completed} do
+         true <- txn["status"] == "completed" || {:error, :not_completed},
+         :ok <- names_a_line(txn, type, request[:item_id]) do
       grand = amount(get_in(txn, ["details", "totals", "grand_total"]))
       tax = amount(get_in(txn, ["details", "totals", "tax"]))
       requested = if type == :full, do: grand, else: min(request.amount || 0, grand)
       refund_tax = if grand > 0, do: div(tax * requested, grand), else: 0
       adjustment("refund", Atom.to_string(type), txn, requested, refund_tax, reason, %{})
     end
+  end
+
+  defp names_a_line(_txn, :full, _item_id), do: :ok
+
+  defp names_a_line(txn, :partial, item_id) do
+    lines = get_in(txn, ["details", "line_items"]) || []
+    if Enum.any?(lines, &(&1["id"] == item_id)), do: :ok, else: {:error, :invalid_item}
   end
 
   @impl true
@@ -714,6 +722,7 @@ defmodule StabileoBilling.Providers.Simulated do
     occurred = data["updated_at"] || iso(now())
 
     data = Map.drop(data, ["address", "simulated_card"])
+    data = if String.starts_with?(type, "transaction."), do: with_line_items(data), else: data
 
     id = "evt_sim_" <> sortable() <> hash("#{type}|#{data["id"]}|#{occurred}|#{data["status"]}")
 

@@ -89,6 +89,7 @@ defmodule StabileoAi.CostReport do
         |> Enum.sum(),
       cost_p50_micros: pct(costs, 0.5),
       cost_p90_micros: pct(costs, 0.9),
+      cost_p95_micros: pct(costs, 0.95),
       cost_p99_micros: pct(costs, 0.99),
       duration_p50_ms: pct(durations, 0.5),
       duration_p95_ms: pct(durations, 0.95)
@@ -111,6 +112,7 @@ defmodule StabileoAi.CostReport do
       calls_p90: pct(calls, 0.9),
       cost_p50_micros: pct(costs, 0.5),
       cost_p90_micros: pct(costs, 0.9),
+      cost_p95_micros: pct(costs, 0.95),
       cost_p99_micros: pct(costs, 0.99)
     }
   end

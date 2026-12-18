@@ -6,7 +6,8 @@ defmodule StabileoBilling.Periods do
 
   Periods are ordered by when they start. A period ends the lots of the periods that started before
   it, never one that started after: a renewal or a snapshot that arrives late cannot expire credits
-  of a later period, and the late period's own credits end where the next known period starts.
+  of a later period, and the late period's own credits end at once: a period already followed by
+  another can no longer be spent.
 
   Plan changes inside a period grant what the period is owed as the plan stood after each change,
   kept at its highest: a downgrade takes nothing back, an upgrade adds the prorated difference, and
@@ -77,8 +78,8 @@ defmodule StabileoBilling.Periods do
   end
 
   @doc """
-  When credits of the period starting at `start` must end: their own end, or the start of the next
-  period already known, whichever comes first.
+  When credits of the period starting at `start` must end: their own end, or, when a later period
+  is already known, now at the latest, since a period that has been followed can no longer be spent.
   """
   def end_of(
         %AiBalance{} = balance,
@@ -92,7 +93,10 @@ defmodule StabileoBilling.Periods do
           DateTime.compare(s, start) == :gt,
           do: s
 
-    Enum.min([finish | later], DateTime)
+    case later do
+      [] -> finish
+      later -> Enum.min([finish, DateTime.utc_now() | later], DateTime)
+    end
   end
 
   @doc """

@@ -35,14 +35,14 @@
             <td class="ins-mono">{op}</td><td class="num">{n(r.requests)}</td><td class="num">{n(r.retries)}</td><td class="num">{n(r.failed)}</td>
             <td class="num">{n(r.input_tokens)}</td><td class="num">{n(r.output_tokens)}</td><td class="num">{usd(r.cost_reported_micros)}</td>
             <td class="num">{r.cost_missing_requests ? `${usd(r.cost_estimated_micros)} (${n(r.cost_missing_requests)})` : '—'}</td>
-            <td class="num">{usd(r.cost_p50_micros)} · {usd(r.cost_p90_micros)} · {usd(r.cost_p99_micros)}</td>
+            <td class="num">{usd(r.cost_p50_micros)} · {usd(r.cost_p90_micros)} · {usd(r.cost_p95_micros)} · {usd(r.cost_p99_micros)}</td>
             <td class="num">{ms(r.duration_p50_ms)} · {ms(r.duration_p95_ms)}</td>
           </tr>
         {/each}
       </tbody>
     </table>
   </div>
-  <p class="ins-muted">{t('adminBilling.sessions')}: {n(report.sessions.sessions)} · {t('adminBilling.costP')} {usd(report.sessions.cost_p50_micros)} · {usd(report.sessions.cost_p90_micros)} · {usd(report.sessions.cost_p99_micros)}</p>
+  <p class="ins-muted">{t('adminBilling.sessions')}: {n(report.sessions.sessions)} · {t('adminBilling.costP')} {usd(report.sessions.cost_p50_micros)} · {usd(report.sessions.cost_p90_micros)} · {usd(report.sessions.cost_p95_micros)} · {usd(report.sessions.cost_p99_micros)}</p>
 {/if}
 
 <style>

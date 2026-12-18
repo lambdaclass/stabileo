@@ -190,6 +190,16 @@ defmodule StabileoBilling.PaddleFixturesTest do
       assert Map.has_key?(renewal, "custom_data") and renewal["custom_data"] == nil
       assert [%{"id" => "txnitm_" <> _}] = renewal["details"]["line_items"]
 
+      for txn <- sent.("transaction."),
+          do:
+            assert(
+              [%{"id" => "txnitm_" <> _, "price_id" => "pri_" <> _}] =
+                txn["details"]["line_items"]
+            )
+
+      assert Repo.all(from(t in StabileoRepo.Schemas.BillingTransaction, select: t.item_id))
+             |> Enum.all?(&match?("txnitm_" <> _, &1))
+
       assert sent.("transaction.") != []
       for txn <- sent.("transaction."), do: refute(Map.has_key?(txn, "address"))
     end

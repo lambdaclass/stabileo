@@ -94,7 +94,7 @@ The role sits on the admin's allowlist row and is read on every request. A manag
 - `billing_issues`: at most one open per kind and id (partial unique index); `Issues.open/7` inserts with `ON CONFLICT DO NOTHING`
 - `billing_customers`, `billing_provider_prices`, `billing_products`, `billing_prices`: unique indexes as listed; no other invariant
 
-- Periods: a subscription period's credits are one lot keyed `provider:subscription:start:end` (unix seconds), plus one lot per plan change (`…:change:<transaction>`). A period ends only the lots of periods that started before it. A renewal that arrives late gets an end no later than the start of the next period already known, so it never ends later credits and its own are never usable. Test: all 120 orders of five deliveries end in the same state
+- Periods: a subscription period's credits are one lot keyed `provider:subscription:start:end` (unix seconds), plus one lot per plan change (`…:change:<transaction>`). A period ends only the lots of periods that started before it. A renewal that arrives late, for a period that a later known period has replaced, ends at once: it never ends later credits, and its own are never usable. Test: all 120 orders of five deliveries end in the same state
 - Plan changes: the period is owed the largest of what each prefix of its changes gives, assuming the plan it ends on runs to the period's end, and never less than its first plan. This total does not depend on the order the changes are applied in; a change before its period's own transaction waits
 - Reconciliation: `billing_sync_cursors`, one per provider, mode and resource (unique). A cursor moves only after its page is applied and is complete only when the provider said there is no more
 
