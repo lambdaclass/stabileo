@@ -6,8 +6,8 @@ import { ALL_PROFILES, profileToSectionFull } from '../data/steel-profiles';
 import { findProfile } from '../engine/generators/profile-resolve';
 import { modelSummary, memberWeightKg, resultsSummary, solvedSections } from './results';
 import { built, dropUntouchedDefaults } from './answers';
-import { ToolRefusal, type Workspace } from './workspace';
-import { caseIdOf, checkNewName } from './scope';
+import { ToolRefusal, memoryReport, type Workspace } from './workspace';
+import { caseIdOf, checkNewName, defaultCaseId } from './scope';
 import { generatorToolset } from './generators';
 import { MODEL_ARG, sig, type McpTool } from './tool';
 
@@ -61,7 +61,9 @@ function memberIdsOf(sel: Record<string, unknown>, what: string): number[] {
     return list;
   }
   if (sel.section !== undefined) {
-    const sid = typeof sel.section === 'number' ? sel.section : [...modelStore.sections.values()].find((s) => s.name === sel.section)?.id;
+    const named = typeof sel.section === 'number' ? [] : [...modelStore.sections.values()].filter((s) => s.name.trim().toLowerCase() === String(sel.section).trim().toLowerCase());
+    if (named.length > 1) throw new ToolRefusal(`${what}: ${named.length} sections are called ${JSON.stringify(sel.section)}.`, `Name one by id: ${named.map((s) => s.id).join(', ')}.`);
+    const sid = typeof sel.section === 'number' ? sel.section : named[0]?.id;
     const list = [...modelStore.elements.values()].filter((e) => e.sectionId === sid).map((e) => e.id);
     if (!list.length) throw new ToolRefusal(`${what}: no member has section ${JSON.stringify(sel.section)}.`);
     return list;
@@ -75,7 +77,7 @@ const DOFS = ['tx', 'ty', 'tz', 'rx', 'ry', 'rz'] as const;
 /** One edit_model call, applied in a fixed order so ids given in one list exist for the next. */
 function applyEdits(a: Record<string, any>): string[] {
   const done: string[] = [];
-  const caseOf = (v: unknown) => (v === undefined ? (modelStore.model.loadCases[0]?.id ?? 1) : caseIdOf(v));
+  const caseOf = defaultCaseId;
   const newCases = new Map<string, number>();
   for (const c of a.add_load_cases ?? []) {
     const name = checkNewName(c?.name, [...modelStore.model.loadCases.map((x) => x.name), ...newCases.keys()], 'load case');
@@ -274,10 +276,10 @@ const getModel: McpTool = {
 const listModels: McpTool = {
   name: 'list_models',
   title: 'List the session\'s models',
-  description: 'The models of this session, with their ids, and which is current. Tools act on the current model unless given another\'s id.',
+  description: 'The models of this session, with their ids, and which is current, and the memory the server holds, each part measured apart (the snapshots the session budget limits, the JavaScript heap, the engine\'s memory with Node\'s external buffers, the resident size). Tools act on the current model unless given another\'s id.',
   inputSchema: { type: 'object', properties: {} },
   annotations: { readOnlyHint: true },
-  run: async (_args, ws) => ({ data: { models: ws.list() } }),
+  run: async (_args, ws) => ({ data: { models: ws.list(), memory: memoryReport(ws) } }),
 };
 
 const selectModel: McpTool = {
@@ -340,7 +342,10 @@ function compareResults(a: Summary, b: Summary) {
   const rows: unknown[] = [];
   const pair = (kind: 'cases' | 'combinations') => {
     for (const ra of a[kind]) {
-      const rb = b[kind].find((x) => x.name === ra.name);
+      const key = ra.name.trim().toLowerCase();
+      const ma = a[kind].filter((x) => x.name.trim().toLowerCase() === key), mb = b[kind].filter((x) => x.name.trim().toLowerCase() === key);
+      if (ma.length > 1 || mb.length > 1) { rows.push({ [kind === 'cases' ? 'case' : 'combination']: ra.name, not_compared: 'more than one has this name in a model, so which matches which is not known' }); continue; }
+      const rb = mb[0];
       if (!rb) continue;
       const da = ra.largest_displacement?.total_mm ?? 0, db = rb.largest_displacement?.total_mm ?? 0;
       rows.push({

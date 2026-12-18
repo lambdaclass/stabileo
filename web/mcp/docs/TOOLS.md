@@ -1,4 +1,4 @@
-# Stabileo MCP Local 0.3.0-beta.2: tool catalogue
+# Stabileo MCP Local 0.3.0-beta.3: tool catalogue
 
 Generated from the server (`node server.js --catalog`); a test fails when this file and the server disagree.
 
@@ -107,7 +107,7 @@ Generated from the server (`node server.js --catalog`); a test fails when this f
 
 ## list_models
 
-**List the session's models.** The models of this session, with their ids, and which is current. Tools act on the current model unless given another's id.
+**List the session's models.** The models of this session, with their ids, and which is current, and the memory the server holds, each part measured apart (the snapshots the session budget limits, the JavaScript heap, the engine's memory with Node's external buffers, the resident size). Tools act on the current model unless given another's id.
 
 No arguments.
 
@@ -164,12 +164,12 @@ No arguments.
 
 ## solve
 
-**Solve (linear static).** Linear static analysis of every load case and combination of a model, as the app's Solve does. Answers, for each, the largest displacement, the reactions' sum, the governing internal forces with their member, whether tension-only members converged, and verification: "certified" when the engine proved a bound on that result's error, otherwise not_certified, pending or not_computed with the reason. Also the errors and warnings the app's Diagnostics lists. Self-weight is added to every dead-load (D) case unless self_weight is false, as the app does; the answer names those cases.
+**Solve (linear static).** Linear static analysis of every load case and combination of a model, as the app's Solve does. Answers, for each, the largest displacement, the reactions' sum, the governing internal forces with their member, whether tension-only members converged, and verification: "certified" when the engine proved a bound on that result's error, otherwise not_certified, pending or not_computed with the reason. Also the errors and warnings the app's Diagnostics lists. Self-weight goes in the first dead-load (D) case, else the first case, unless self_weight is false, as the app's Solve does; the answer names that case, and P-Delta and buckling use the same.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
 | `model` | string |  | Model id (m1, m2…). Default: the current model |
-| `self_weight` | boolean |  | Add self-weight from the materials' unit weight to every dead-load (D) case. Default: as last solved (true for a new model) |
+| `self_weight` | boolean |  | Add self-weight from the materials' unit weight, in the first dead-load (D) case (else the first case), as the app's Solve does. Default: as last solved (true for a new model) |
 
 ## member_results
 
@@ -214,7 +214,7 @@ No arguments.
 | `model` | string |  | Model id (m1, m2…). Default: the current model |
 | `case` | integer or string |  | Load case by id, name or type |
 | `combination` | integer or string |  | Combination by id or name (instead of case) |
-| `self_weight` | boolean |  | Add self-weight to every dead-load (D) case. Default: as the model was last solved (true for a new model) |
+| `self_weight` | boolean |  | Add self-weight, in the first dead-load (D) case (else the first case), as the app's Solve does. Default: as the model was last solved (true for a new model) |
 | `modes` | integer |  | How many modes, 1 to 10. Default 4 |
 
 ## pdelta
@@ -226,7 +226,7 @@ No arguments.
 | `model` | string |  | Model id (m1, m2…). Default: the current model |
 | `case` | integer or string |  | Load case by id, name or type |
 | `combination` | integer or string |  | Combination by id or name (instead of case) |
-| `self_weight` | boolean |  | Add self-weight to every dead-load (D) case. Default: as the model was last solved (true for a new model) |
+| `self_weight` | boolean |  | Add self-weight, in the first dead-load (D) case (else the first case), as the app's Solve does. Default: as the model was last solved (true for a new model) |
 
 ## check_model
 
@@ -291,7 +291,7 @@ No arguments.
 
 ## verify_result
 
-**Check reported numbers.** Check numbers reported by anyone (another program, another AI, a hand calculation) against a model. Each claim names its load case or combination (asked for when the model has several). The tolerance belongs to the number checked: tolerance_pct of Stabileo's value (default 2 %), tolerance_abs in the quantity's unit (default 0), and the engine's proven bound on that number when it has one; nothing else in the model widens it. A Stabileo value that is zero to within its precision needs tolerance_abs to accept a small claim. Each check answers a verdict: agrees, opposite_sign (magnitudes match, signs do not: a convention to check, not an agreement), disagrees, or not_comparable (the result is not an equilibrium of the model). It also gives Stabileo's value at full precision, the difference, the allowances, the sign convention and the evidence for that very number (its kind of certificate and bound, or why there is none). Quantities: reaction (node, component fx…mz), reactions_sum (component), displacement (node, component ux…rz or total; mm and mrad), member_force (member, component N, Vy, Vz, T, My, Mz, at absmax, max, min, start or end), frequency (Hz: mode n, or first global mode in a direction), buckling_factor (case or combination, mode).
+**Check reported numbers.** Check numbers reported by anyone (another program, another AI, a hand calculation) against a model. Each claim names its load case or combination (asked for when the model has several). The tolerance belongs to the number checked: tolerance_pct of Stabileo's value (default 2 %), tolerance_abs in the quantity's unit (default 0), and the engine's proven bound on that number when it has one; nothing else in the model widens it. A Stabileo value that is zero to within its precision needs tolerance_abs to accept a small claim. Each check answers a verdict: agrees (always |claimed − Stabileo| ≤ allowed.total), opposite_sign (magnitudes match, signs do not: a convention to check, not an agreement), disagrees, or not_comparable (the result is not an equilibrium of the model, or both numbers are below what an uncertified result resolves and the tolerance given cannot decide; tolerance_abs_needed says what would). It also gives Stabileo's value at full precision, the difference, the allowances, the sign convention and the evidence for that very number (its kind of certificate and bound, or why there is none). Quantities: reaction (node, component fx…mz), reactions_sum (component), displacement (node, component ux…rz or total; mm and mrad), member_force (member, component N, Vy, Vz, T, My, Mz, at absmax, max, min, start or end), frequency (Hz: mode n, or first global mode in a direction), buckling_factor (case or combination, mode).
 
 | Argument | Type | Required | Description |
 |---|---|---|---|

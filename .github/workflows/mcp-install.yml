@@ -1,45 +1,79 @@
-# Stabileo MCP Local: build the npm package and the .mcpb once, then install each in an empty folder
-# on Linux, Windows and macOS with Node 20, 22 and 24, and drive it over stdio with the smoke client.
+# Stabileo MCP Local: build the npm package and the .mcpb once, then, on Linux, Windows and macOS
+# with Node 20, 22 and 24, check that the artifact received is byte for byte the one built and
+# carries what it must, install each candidate in an empty folder, and drive it over stdio.
 # Publishes nothing.
 name: MCP install
 
 on:
-  workflow_dispatch:
   pull_request:
     paths:
       - 'web/mcp/**'
       - 'web/src/lib/mcp/**'
       - '.github/workflows/mcp-install.yml'
+  push:
+    branches:
+      - 'feat/mcp-**'
+    paths:
+      - 'web/mcp/**'
+      - 'web/src/lib/mcp/**'
+      - '.github/workflows/mcp-install.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: mcp-install-${{ github.event.pull_request.head.sha || github.sha }}
+  cancel-in-progress: true
+
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    outputs:
+      tgz_sha256: ${{ steps.hashes.outputs.tgz_sha256 }}
+      mcpb_sha256: ${{ steps.hashes.outputs.mcpb_sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/free-disk
       - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
       - uses: DeterminateSystems/magic-nix-cache-action@84c0677f58dcedf3b91f8223ce36a9ea5b3c84b7 # v15
-      - name: Dependencies and engine
-        run: nix develop --command bash -c "make web.deps NIX_RUN= && make wasm NIX_RUN="
-      - name: MCP tests
-        working-directory: web
-        run: nix develop --command npx vitest run --maxWorkers=4 src/lib/mcp/__tests__/
-      - name: Build and package
-        working-directory: web
+        continue-on-error: true
+        with:
+          use-flakehub: false
+      - name: Prepare Nix shell
+        run: .github/scripts/retry-infra.sh nix develop --command true
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        continue-on-error: true
+        with:
+          shared-key: wasm
+      - name: Fetch Rust dependencies
+        run: .github/scripts/retry-infra.sh nix develop --command cargo fetch --locked
+      - name: Engine and web dependencies
         run: |
-          nix develop --command npm run mcp:build
-          nix develop --command npm run mcp:package
-          (cd mcp/dist/package && nix develop --command npm pack --pack-destination ..)
+          make wasm
+          nix develop --command .github/scripts/retry-infra.sh make web.deps NIX_RUN=
+      - name: MCP tests
+        run: nix develop --command bash -c "cd web && npx vitest run --maxWorkers=4 src/lib/mcp/__tests__/"
+      - name: Build, package and stage the candidates
+        run: |
+          nix develop --command bash -c "cd web && npm run mcp:build && npm run mcp:package && (cd mcp/dist/package && npm pack --pack-destination ..) && npm run mcp:stage"
+          ls -la web/mcp/dist/candidates
+      - name: Check the staged candidates
+        id: hashes
+        run: |
+          nix develop --command node web/mcp/verify.mjs web/mcp/dist/candidates | tee verify.json
+          echo "tgz_sha256=$(sha256sum web/mcp/dist/candidates/*.tgz | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "mcpb_sha256=$(sha256sum web/mcp/dist/candidates/*.mcpb | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          { echo '### Candidates built'; echo '```'; cat web/mcp/dist/candidates/SHA256SUMS; cat verify.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mcp-candidates
-          path: |
-            web/mcp/dist/*.tgz
-            web/mcp/dist/*.mcpb
-            web/mcp/dist/checksums.json
-            web/mcp/smoke.mjs
+          path: web/mcp/dist/candidates/
+          if-no-files-found: error
+          retention-days: 30
 
   install:
     needs: build
@@ -49,6 +83,10 @@ jobs:
         os: [ubuntu-latest, windows-latest, macos-latest]
         node: ['20', '22', '24']
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      EXPECT_TGZ_SHA256: ${{ needs.build.outputs.tgz_sha256 }}
+      EXPECT_MCPB_SHA256: ${{ needs.build.outputs.mcpb_sha256 }}
     steps:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -57,16 +95,73 @@ jobs:
         with:
           name: mcp-candidates
           path: candidates
+      - name: The artifact is the one built, and carries what it must
+        shell: bash
+        run: |
+          ls -la candidates
+          node candidates/verify.mjs candidates | tee verify.json
       - name: Clean install of the npm package
         shell: bash
         run: |
-          mkdir -p clean && cd clean && npm init -y > /dev/null
-          npm install --no-audit --no-fund ../candidates/mcp/dist/*.tgz
-          STABILEO_MCP_DIR="$RUNNER_TEMP/files" node node_modules/@stabileo/mcp/server.js --doctor
-          node ../candidates/mcp/smoke.mjs node node_modules/@stabileo/mcp/server.js
+          export STABILEO_MCP_DIR="$RUNNER_TEMP/stabileo-files-npm"
+          mkdir clean && cd clean && npm init -y > /dev/null
+          npm install --no-audit --no-fund "$(ls ../candidates/*.tgz)"
+          node node_modules/@stabileo/mcp/server.js --version | tee ../npm-version.txt
+          node node_modules/@stabileo/mcp/server.js --doctor | tee ../npm-doctor.txt
+          node ../candidates/smoke.mjs node node_modules/@stabileo/mcp/server.js | tee ../npm-smoke.txt
       - name: The .mcpb unpacked, as Claude Desktop runs it
         shell: bash
         run: |
-          mkdir -p mcpb && cd mcpb && unzip -q ../candidates/mcp/dist/*.mcpb
-          npx -y @anthropic-ai/mcpb@2.1.2 validate .
-          node ../candidates/mcp/smoke.mjs node server/server.js
+          export STABILEO_MCP_DIR="$RUNNER_TEMP/stabileo-files-mcpb"
+          npx -y @anthropic-ai/mcpb@2.1.2 unpack "$(ls candidates/*.mcpb)" mcpb
+          npx -y @anthropic-ai/mcpb@2.1.2 validate mcpb/manifest.json
+          node mcpb/server/server.js --doctor | tee mcpb-doctor.txt
+          node candidates/smoke.mjs node mcpb/server/server.js | tee mcpb-smoke.txt
+      - name: Result
+        if: always()
+        shell: bash
+        run: |
+          node -e '
+            const fs = require("fs");
+            const read = (f) => { try { return fs.readFileSync(f, "utf8").trim(); } catch { return null; } };
+            const last = (t) => t ? t.split("\n").filter(Boolean).at(-1) : null;
+            const r = { os: process.argv[1], runner_os: process.platform + " " + process.arch, node: process.version,
+              verify: read("verify.json"), npm_version: read("npm-version.txt"), npm_doctor: read("npm-doctor.txt"),
+              npm_smoke: last(read("npm-smoke.txt")), mcpb_doctor: read("mcpb-doctor.txt"), mcpb_smoke: last(read("mcpb-smoke.txt")) };
+            fs.writeFileSync("result.json", JSON.stringify(r, null, 1));
+            console.log(JSON.stringify(r, null, 1));
+          ' "${{ matrix.os }}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: mcp-result-${{ matrix.os }}-node${{ matrix.node }}
+          path: result.json
+          retention-days: 30
+
+  summary:
+    needs: [build, install]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: mcp-result-*
+          path: results
+      - name: The nine results
+        run: |
+          {
+            echo '### Stabileo MCP install matrix'
+            echo
+            echo "Built: tgz ${{ needs.build.outputs.tgz_sha256 }}, mcpb ${{ needs.build.outputs.mcpb_sha256 }}"
+            echo
+            echo '| OS | Node | artifact verified | npm smoke | .mcpb smoke |'
+            echo '|---|---|---|---|---|'
+            for f in results/*/result.json; do
+              node -e '
+                const r = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+                const ok = (s) => s && /\bok\b/i.test(s) && !/fail/i.test(s) ? "ok" : (s ? "FAILED: " + s.slice(0, 120) : "not run");
+                const v = r.verify && JSON.parse(r.verify).ok ? "ok" : "FAILED";
+                console.log(`| ${r.runner_os} | ${r.node} | ${v} | ${ok(r.npm_smoke)} | ${ok(r.mcpb_smoke)} |`);
+              ' "$f"
+            done
+          } | tee -a "$GITHUB_STEP_SUMMARY"

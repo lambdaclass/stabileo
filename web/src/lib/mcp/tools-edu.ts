@@ -12,6 +12,7 @@ import type { SolverInput, SupportType } from '../engine/types';
 import type { SolverInput3D } from '../engine/types-3d';
 import { ToolRefusal } from './workspace';
 import { scopeOf } from './scope';
+import { selfWeightPlan } from './answers';
 import { MODEL_ARG, type McpTool } from './tool';
 
 const sig = (v: number) => (Math.abs(v) < 1e-9 ? 0 : Number(v.toPrecision(5)));
@@ -20,8 +21,8 @@ const vec = (v: number[]) => v.map(sig);
 
 function caseInput(caseId: number, selfWeight: boolean): SolverInput3D {
   const loads = modelStore.loads.filter((l) => ((l.data as { caseId?: number }).caseId ?? 1) === caseId);
-  const dead = modelStore.model.loadCases.find((c) => c.id === caseId)?.type === 'D';
-  const input = buildSolverInput3D({ ...(modelStore.model as object), loads } as never, selfWeight && dead, false, { expandMemberOffsets: false });
+  const weighted = selfWeight && selfWeightPlan(true).cases.includes(caseId);
+  const input = buildSolverInput3D({ ...(modelStore.model as object), loads } as never, weighted, false, { expandMemberOffsets: false });
   if (!input) throw new ToolRefusal('The model has nothing to solve.');
   return input;
 }

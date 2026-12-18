@@ -8,8 +8,9 @@
 import { randomBytes } from 'node:crypto';
 import { ToolRefusal } from './workspace';
 
-export const MAX_READ_BYTES = 20 * 1024 * 1024;
-export const MAX_WRITE_BYTES = 200 * 1024 * 1024;
+/** The one size limit, for reading and for writing alike, so every file this server writes it can read back. STABILEO_MCP_FILE_MB changes it. */
+export const maxFileBytes = () => Math.round(Math.max(0.01, Number(process.env.STABILEO_MCP_FILE_MB ?? 64) || 64) * 1024 * 1024);
+const mb = (n: number) => `${(n / 1048576).toFixed(n < 10 * 1048576 ? 1 : 0)} MB`;
 
 type Fs = typeof import('node:fs');
 type PathMod = typeof import('node:path');
@@ -81,11 +82,12 @@ export async function readInRoot(given: unknown, exts: readonly string[]): Promi
     const st = fs.fstatSync(fd);
     const now = fs.statSync(real);
     if (st.ino !== now.ino || st.dev !== now.dev || !st.isFile()) throw new ToolRefusal(`"${shown}" changed while it was being opened.`);
-    if (st.size > MAX_READ_BYTES) throw new ToolRefusal(`"${shown}" is ${(st.size / 1e6).toFixed(1)} MB; the most this server reads is ${MAX_READ_BYTES / 1024 / 1024} MB.`);
+    if (st.size > maxFileBytes()) throw new ToolRefusal(`"${shown}" is ${mb(st.size)}; the most this server reads or writes is ${mb(maxFileBytes())}.`);
     const bytes = Buffer.alloc(st.size);
     let off = 0;
     while (off < st.size) { const n = fs.readSync(fd, bytes, off, st.size - off, off); if (n <= 0) break; off += n; }
-    return { bytes: new Uint8Array(bytes.subarray(0, off)), shown };
+    if (off !== st.size) throw new ToolRefusal(`"${shown}" changed while it was being read: ${off} of ${st.size} bytes.`);
+    return { bytes: new Uint8Array(bytes), shown };
   } finally {
     fs.closeSync(fd);
   }
@@ -104,18 +106,38 @@ function makeFolders(fs: Fs, path: PathMod, root: string, dir: string): void {
   if (!within(path, root, fs.realpathSync(dir))) throw new ToolRefusal('The folder leads outside the folder this server works in.');
 }
 
+/** Every byte handed to the file system, a short write continued, a write of nothing refused, then flushed to the disk. */
+function writeWhole(fs: Fs, fd: number, bytes: Buffer, shown: string): void {
+  let off = 0;
+  while (off < bytes.length) {
+    const n = fs.writeSync(fd, bytes, off, bytes.length - off, off);
+    if (!(n > 0)) throw new ToolRefusal(`"${shown}" could not be written whole (${off} of ${bytes.length} bytes): the disk may be full. Nothing was saved.`);
+    off += n;
+  }
+  fs.fsyncSync(fd);
+  const size = fs.fstatSync(fd).size;
+  if (size !== bytes.length) throw new ToolRefusal(`"${shown}" was written with ${size} bytes instead of ${bytes.length}. Nothing was saved.`);
+}
+
+/** The temporary file read back and compared byte for byte before it gets the name asked for. */
+function checkWritten(fs: Fs, tmp: string, bytes: Buffer, shown: string): void {
+  const back = fs.readFileSync(tmp);
+  if (back.length !== bytes.length || !back.equals(bytes)) throw new ToolRefusal(`"${shown}" did not read back as it was written. Nothing was saved.`);
+}
+
 /** Writes the file whole, refusing to replace one unless `overwrite`; the folders on the way are made. */
 export async function writeInRoot(given: unknown, exts: readonly string[], data: string | Uint8Array, overwrite: unknown): Promise<{ saved: string; path: string; bytes: number }> {
   const { fs, path } = await mods();
   const { abs, shown, root } = await resolveInRoot(given, exts);
   const bytes = typeof data === 'string' ? Buffer.from(data) : Buffer.from(data);
-  if (bytes.length > MAX_WRITE_BYTES) throw new ToolRefusal(`The file would be ${(bytes.length / 1e6).toFixed(0)} MB; the most this server writes is ${MAX_WRITE_BYTES / 1024 / 1024} MB.`);
+  if (bytes.length > maxFileBytes()) throw new ToolRefusal(`The file would be ${mb(bytes.length)}; the most this server reads or writes is ${mb(maxFileBytes())}, so it is not written.`, 'STABILEO_MCP_FILE_MB raises the limit for both.');
   if (overwrite !== true && fs.existsSync(abs)) throw new ToolRefusal(`"${shown}" already exists.`, 'Give another name, or overwrite: true to replace it.');
   makeFolders(fs, path, root, path.dirname(abs));
   const tmp = path.join(path.dirname(abs), `.${path.basename(abs)}.${process.pid}.${randomBytes(6).toString('hex')}.tmp`);
   const fd = fs.openSync(tmp, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_EXCL | (fs.constants.O_NOFOLLOW ?? 0), 0o644);
   try {
-    try { fs.writeSync(fd, bytes); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
+    try { writeWhole(fs, fd, bytes, shown); } finally { fs.closeSync(fd); }
+    checkWritten(fs, tmp, bytes, shown);
     if (overwrite === true) {
       const st = fs.existsSync(abs) ? fs.lstatSync(abs) : null;
       if (st?.isSymbolicLink()) throw new ToolRefusal(`"${shown}" is a link; it is not replaced.`);

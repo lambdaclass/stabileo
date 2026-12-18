@@ -41,7 +41,7 @@ describe('naming cases and combinations', () => {
     writeFileSync(join(root, 'ambiguous.ded'), serializeProject());
     await call('import_model', { file: 'ambiguous.ded' });
     expect(await refusal('node_results', { nodes: [3], case: 'dead' })).toMatch(/names more than one load case/);
-    expect(await refusal('node_results', { nodes: [3], case: '1' })).toMatch(/an id and another's name/);
+    expect(await refusal('node_results', { nodes: [3], case: '1' })).toMatch(/\(an id, a name\)/);
     expect(await refusal('node_results', { nodes: [3], case: 'L' })).toMatch(/names more than one load case/);
     expect((await call('node_results', { nodes: [3], case: 3 })).result_of).toBe('case 3 "1"');
   });
@@ -59,12 +59,12 @@ describe('naming cases and combinations', () => {
     expect(u.result.reactions.reduce((s: number, r: any) => s + r.fz_kN, 0)).toBeCloseTo(12, 9);
   });
 
-  it('several dead cases with self-weight warn; settlements refuse second order but not the static solve', async () => {
+  it('several dead cases: the answer says which one carries the self-weight; settlements refuse second order but not the static solve', async () => {
     const { call, refusal } = session();
     await call('create_model', beam([{ id: 1, name: 'Dead', type: 'D' }, { id: 2, name: 'Finishes', type: 'D' }], [[1, 2], [2, 3]]));
     await call('edit_model', { add_settlements: [{ node: 5, dz: -0.002, case: 'Finishes' }] });
     const s = await call('solve', { self_weight: true });
-    expect(s.self_weight_warning).toMatch(/counts it 2 times/);
+    expect(s.self_weight_warning).toMatch(/Only the first dead-load case carries the self-weight/);
     expect(await refusal('pdelta', { case: 'Finishes' })).toMatch(/Finishes/);
   });
 });

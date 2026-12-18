@@ -157,16 +157,17 @@ describe('the model is changed only by the calls that say they change it', () =>
 });
 
 describe('self-weight is stated, never silently dropped or doubled', () => {
-  it('names the dead-load cases it went into, warns when two would count it twice, and says when there is none', async () => {
+  it('names the one case it went into, says the second dead-load case does not carry it, and that with no D case the first case does', async () => {
     const a = session();
     await a.call('create_model', { ...twoCases, load_cases: [{ id: 1, name: 'Dead', type: 'D' }, { id: 2, name: 'Finishes', type: 'D' }] });
     const two = await a.call('solve', { self_weight: true });
-    expect(two.self_weight.in_cases).toEqual(['1 "Dead"', '2 "Finishes"']);
-    expect(two.self_weight_warning).toMatch(/counts it 2 times/);
+    expect(two.self_weight.in_cases).toEqual(['1 "Dead"']);
+    expect(two.self_weight_warning).toMatch(/Only the first dead-load case carries the self-weight; 2 "Finishes" does not/);
     const b = session();
     await b.call('create_model', { ...twoCases, load_cases: [{ id: 1, name: 'Live', type: 'L' }, { id: 2, name: 'Wind', type: 'W' }] });
     const none = await b.call('solve', { self_weight: true });
-    expect(none.self_weight).toMatch(/not applied/);
+    expect(none.self_weight.in_cases).toEqual(['1 "Live"']);
+    expect(none.self_weight_warning).toMatch(/no dead-load \(D\) case/);
   });
 });
 

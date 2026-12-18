@@ -15,7 +15,7 @@ Stabileo is free, open-source structural analysis software. This server builds 3
 - Member local axes: x along the member from node I to node J. For an upright I section, My bends about its strong axis and Mz about its weak axis.
 - Load cases: create_model uses caseId 1 dead (D), 2 live (L), 3 wind (W), 4 earthquake (E) unless given load_cases; generate_structure leaves the dead-load case 1; edit_model adds others.
 - Displacements in summaries are at the nodes: divide a member to see its deflection between them.
-- Self-weight is added to every dead-load (D) case from the materials' unit weight, as the app does (solve with self_weight false to leave it out). Keep one D case for the permanent loads: with two, a combination that adds both counts the self-weight twice.
+- Self-weight, from the materials' unit weight, goes in the first dead-load (D) case, as the app's Solve does; with no D case it goes in the first case, whatever its type (solve with self_weight false to leave it out). Keep one D case for the permanent loads: a second D case does not carry the self-weight.
 - Each member is one finite element. Static results of prismatic members under the loads offered are exact for the model, but a member's own buckling or vibration needs it divided into several members (8 to 10).
 
 ## Workflow

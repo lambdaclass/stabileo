@@ -1,8 +1,8 @@
 /**
  * How a number someone reported is compared with Stabileo's. The tolerance belongs to the quantity
  * asked about: a relative one on its own value, an absolute one in its own unit given by the
- * caller, and the engine's proven bound on that very number when there is one. Nothing else in
- * the model widens it, so a large reaction elsewhere cannot hide an error in a small one.
+ * caller, and the engine's proven bound on that very number when there is one. `agrees` means
+ * |claimed − value| ≤ allowed.total, with no exception; nothing else in the model widens it.
  */
 
 export type Verdict = 'agrees' | 'opposite_sign' | 'disagrees' | 'not_comparable';
@@ -12,8 +12,13 @@ export interface Judgement {
   difference: number;
   relative_difference: number | null;
   allowed: { relative: number; absolute: number; numerical_bound: number; total: number };
+  /** Below this |value| the computation cannot tell the number from zero: the proven bound, or without one an estimate of floating-point noise. */
+  resolution: { value: number; source: 'certificate' | 'floating_point_estimate' };
   sign_differs: boolean;
   near_zero: boolean;
+  reason?: 'invalid_result' | 'below_resolution' | 'not_finite';
+  /** For a disagreement caused only by the tolerance being smaller than the difference: the tolerance_abs that would accept the claim. */
+  tolerance_abs_needed?: number;
   note?: string;
 }
 
@@ -26,34 +31,55 @@ export interface JudgeInput {
   toleranceAbs: number;
   /** The engine's proven bound on |exact − value|, when certified. */
   bound: number | null;
-  /** The largest quantity of the same kind in the same result: only the floor of floating-point noise is taken from it. */
+  /** The largest quantity of the same kind in the same result: only the estimate of floating-point noise is taken from it. */
   scale: number;
   /** The result is not an equilibrium (no convergence): nothing is compared. */
   invalid?: string;
 }
 
-const NOISE = 1e-9;
+/** Relative floating-point noise of a solved result, against its largest quantity of the same kind. */
+export const NOISE = 1e-12;
+/** The smallest normal double: anything below is subnormal and carries no information. */
+const TINY = 2.2250738585072014e-308;
 
 export function judge(i: JudgeInput): Judgement {
-  const numerical = i.bound !== null && Number.isFinite(i.bound) ? i.bound : 0;
+  const certified = i.bound !== null && Number.isFinite(i.bound) && i.bound >= 0;
+  const numerical = certified ? (i.bound as number) : 0;
   const relative = (i.tolerancePct / 100) * Math.abs(i.value);
   const absolute = Math.max(0, i.toleranceAbs);
   const total = Math.max(relative, absolute) + numerical;
   const difference = i.claimed - i.value;
   const relDiff = i.value !== 0 ? difference / Math.abs(i.value) : null;
-  const zero = Math.max(numerical, NOISE * i.scale);
+  const scale = Math.max(Number.isFinite(i.scale) ? Math.abs(i.scale) : 0, Math.abs(i.value));
+  const resolution = certified
+    ? { value: Math.max(numerical, TINY), source: 'certificate' as const }
+    : { value: Math.max(NOISE * scale, TINY), source: 'floating_point_estimate' as const };
+  const zero = resolution.value;
   const nearZero = Math.abs(i.value) <= zero;
   const allowed = { relative, absolute, numerical_bound: numerical, total };
-  const base = { difference, relative_difference: relDiff, allowed, near_zero: nearZero };
-  if (i.invalid) return { ...base, verdict: 'not_comparable', sign_differs: false, note: i.invalid };
-  const signDiffers = Math.sign(i.claimed) !== Math.sign(i.value) && Math.abs(i.claimed) > zero + absolute && Math.abs(i.value) > zero + absolute;
+  const base = { difference, relative_difference: relDiff, allowed, resolution, near_zero: nearZero };
+  const signDiffers = Math.abs(i.claimed) > zero && Math.abs(i.value) > zero && Math.sign(i.claimed) !== Math.sign(i.value);
+
+  if (!Number.isFinite(i.value) || !Number.isFinite(i.claimed)) return { ...base, verdict: 'not_comparable', sign_differs: false, reason: 'not_finite', note: 'one of the numbers is not finite' };
+  if (i.invalid) return { ...base, verdict: 'not_comparable', sign_differs: false, reason: 'invalid_result', note: i.invalid };
+  if (Math.abs(difference) <= total) {
+    return { ...base, verdict: 'agrees', sign_differs: signDiffers, ...(signDiffers ? { note: 'The signs differ, but the difference is within the tolerance given' } : {}) };
+  }
+  const needed = Math.abs(difference) - numerical;
+  if (!certified && Math.abs(i.value) <= zero && Math.abs(i.claimed) <= zero) {
+    return {
+      ...base, verdict: 'not_comparable', sign_differs: false, reason: 'below_resolution', tolerance_abs_needed: needed,
+      note: `Both numbers are below what this computation resolves (about ${zero.toPrecision(2)} for this result, with no certificate), so neither their sign nor their difference means anything; the tolerance given is smaller than that. A tolerance_abs of ${needed.toPrecision(2)} or more accepts the claim.`,
+    };
+  }
+  if (signDiffers && Math.abs(Math.abs(i.claimed) - Math.abs(i.value)) <= total) {
+    return { ...base, verdict: 'opposite_sign', sign_differs: true, note: 'The magnitudes match and the signs do not: check the sign convention of the program that gave the claim' };
+  }
   if (nearZero) {
-    if (Math.abs(i.claimed) <= zero + absolute) return { ...base, verdict: 'agrees', sign_differs: false, note: 'Stabileo\'s value is zero to within its precision; the claim is within the absolute tolerance of zero' };
-    return { ...base, verdict: 'disagrees', sign_differs: false, note: absolute === 0 ? 'Stabileo\'s value is zero to within its precision, so a relative tolerance says nothing: give tolerance_abs to judge a small claim' : 'Stabileo\'s value is zero to within its precision and the claim is outside tolerance_abs' };
+    return {
+      ...base, verdict: 'disagrees', sign_differs: signDiffers, tolerance_abs_needed: needed,
+      note: absolute === 0 ? 'Stabileo\'s value is zero to within its precision, so a relative tolerance says nothing: give tolerance_abs to judge a small claim' : 'Stabileo\'s value is zero to within its precision and the claim is outside tolerance_abs',
+    };
   }
-  if (signDiffers) {
-    const magnitudes = Math.abs(Math.abs(i.claimed) - Math.abs(i.value)) <= total;
-    return { ...base, verdict: magnitudes ? 'opposite_sign' : 'disagrees', sign_differs: true, note: magnitudes ? 'The magnitudes match and the signs do not: check the sign convention of the program that gave the claim' : 'The signs differ and so do the magnitudes' };
-  }
-  return { ...base, verdict: Math.abs(difference) <= total ? 'agrees' : 'disagrees', sign_differs: false };
+  return { ...base, verdict: 'disagrees', sign_differs: signDiffers, ...(signDiffers ? { note: 'The signs differ and so do the magnitudes' } : {}) };
 }
