@@ -23,6 +23,9 @@ POLICIES = {
     "adjusted_jepa": ("jepa", True, False),
     "three_response": ("response", True, True),
     "three_jepa": ("jepa", True, True),
+    "scaled_response": ("response", True, False),
+    "scaled_jepa": ("jepa", True, False),
+    "scaled_three": ("response", True, True),
 }
 PAIRS = (
     ("adjusted_jepa", "jepa"),
@@ -30,6 +33,9 @@ PAIRS = (
     ("adjusted_jepa", "adjusted_flat"),
     ("three_jepa", "adjusted_jepa"),
     ("three_jepa", "three_response"),
+    ("scaled_response", "adjusted_response"),
+    ("scaled_jepa", "adjusted_jepa"),
+    ("scaled_three", "three_response"),
 )
 
 
@@ -76,6 +82,21 @@ def directions(fields, sites):
     )
 
 
+def site_scores(policy, forecast, nuisance):
+    if not policy.startswith("scaled_"):
+        return pair_scores(forecast)
+    # Downweight directions confounded with uncertainty at that site. Keep
+    # the original, unwhitened observations for the joint likelihood update.
+    scale = SCALE_SD * forecast[0]
+    covariance = (
+        SIGMA**2 * np.eye(3)
+        + nuisance @ nuisance.transpose(0, 2, 1)
+        + scale[:, :, None] * scale[:, None, :]
+    )
+    white = np.linalg.solve(np.linalg.cholesky(covariance), forecast.transpose(1, 2, 0))
+    return pair_scores(SIGMA * white.transpose(2, 0, 1))
+
+
 def restrict(weights, short):
     if not short:
         return np.arange(len(weights)), weights
@@ -86,7 +107,7 @@ def restrict(weights, short):
 
 def evaluate(obs, fields, seed, k, nets):
     nominal = fields["nominal"]
-    priors, sites, _ = setup(obs, nominal, nets)
+    priors, sites, _ = setup(obs, nets)
     nuisance = directions(fields, sites)
     variants = np.stack([nominal[[0, k]], *[fields[case] for case in CHALLENGES]])
     noise = np.random.default_rng(992300 + seed).normal(
@@ -100,7 +121,7 @@ def evaluate(obs, fields, seed, k, nets):
 
     result = []
     cost = []
-    for name, adjusted, short in POLICIES.values():
+    for policy, (name, adjusted, short) in POLICIES.items():
         ids, weights = restrict(priors[name], short)
         forecast = nominal[ids][:, sites].astype(float) * 1000
         state = Adjusted(weights, len(data), nuisance) if adjusted else None
@@ -110,7 +131,7 @@ def evaluate(obs, fields, seed, k, nets):
             forecast,
             len(data),
             read,
-            pairs=pair_scores(forecast),
+            pairs=site_scores(policy, forecast, nuisance),
             state=state,
         )
         history[0] = ids[history[0].astype(int)]

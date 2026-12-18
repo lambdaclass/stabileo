@@ -8,7 +8,7 @@ from active_policy import SCALE_SD, SIGMA, Inference, normalize
 from member_data import example
 from member_grid import Grid
 from robust_data import CHALLENGES, perturb
-from robust_eval import Adjusted, directions, restrict
+from robust_eval import Adjusted, directions, restrict, site_scores
 
 
 class TestAdjusted(unittest.TestCase):
@@ -31,6 +31,17 @@ class TestAdjusted(unittest.TestCase):
             np.testing.assert_allclose(squared, residual[0, k], rtol=1e-9)
             likelihood.append(-0.5 * (squared + np.linalg.slogdet(covariance)[1]))
         np.testing.assert_allclose(model.weights[0], normalize(np.array(likelihood)))
+
+    def test_site_scaling(self):
+        f = np.zeros((2, 4, 3))
+        f[1, :, 0] = 0.02
+        directions = np.zeros((4, 3, 3))
+        directions[0, 0, 0] = 0.1
+        directions[1, 1, 0] = 0.1
+        _, _, unscaled = site_scores("adjusted_response", f, directions)
+        _, _, scaled = site_scores("scaled_response", f, directions)
+        self.assertLess(scaled[0, 0], scaled[0, 1])
+        np.testing.assert_allclose(scaled[:, 1:], unscaled[:, 1:])
 
     def test_zero_basis(self):
         initial = np.array([0.5, 0.3, 0.2])

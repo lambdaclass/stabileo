@@ -62,3 +62,36 @@ The adjusted likelihood includes three more uncertain response directions, obtai
 The cheaper policy keeps the three highest ranked add-backs from the initial learned prior, preserves half the prior mass for the unchanged hypothesis and renormalizes the other half over those three. Its forecast budget is seven solves including the baseline and three sensitivity runs. Any omitted candidate remains a miss if it was the hidden member. The evaluation still simulates the full library for controlled comparisons. Count those costs separately.
 
 Test matched loads, 6.5% additional vertical load on the right, a 3% column inertia reduction, both a 7% increase on the **left** and a 4% inertia reduction, and a 10% increase confined to the top floor. The last pattern has no explicit direction in the model. The main checks are the change in false suggestions on the shifted controls and the cost in correct identifications at two readings. No challenge field may be used as a forecast.
+
+### Where the instrument is confounded
+
+An additional comparison, specified after the first study and before scoring confirmation, changes only the site score. At each joint, estimate a 3 × 3 covariance using the three baseline sensitivity directions, the unknown global load scale on the unchanged frame and independent sensor noise. Measure the distances between forecasts in units of this uncertainty. A joint where different causes predict movement in the same direction then becomes less attractive. This static approximation is used only to choose the joint. The inference step still uses the original readings and shared nuisance parameters across the observation history.
+
+Compare `scaled_response` and `scaled_jepa` with their respective adjusted ensembles and `scaled_three` with the supervised three-member shortlist. The three variants require no additional solver cases beyond the corresponding adjusted libraries. These comparisons are exploratory.
+
+## Ask for a joint on one model
+
+After `confirm-active`, run the following from the repository root. The first command below changes into the local member study directory so that the tool can read the calibration and model files.
+
+```sh
+cd AI/runs/members
+../../.venv/bin/python ../../bracing/active_review.py
+../../.venv/bin/python ../../bracing/active_review.py \
+  --model active/robust/examples/65000/model.json \
+  --readings active/robust/examples/65000/adjusted_response-1.json
+```
+
+Without arguments the example generator simulates a hidden reference and saves packets with zero through four readings. With a supplied model, omit `--readings` to get an empty packet and the first requested joint. Pass back the packet with one more entry in `readings`, giving the requested integer `node` and its `xyz` displacement triple in mm. Only this synthetic grid format with 1-based contiguous joint IDs, simple nodal loads, consistent member templates and the calibrated 0.01 mm sensor noise is supported. The packet binds readings to a method, model digest and expected joint order. The command never writes the supplied model.
+
+The default `adjusted_response` method compares all candidate additions. Example 65000 identifies the column between 34 and 64 with the first reading. Example 65001 waits for the fourth before identifying the beam between 183 and 184. Try `--method three_response` to restrict the candidate library. It withholds a suggestion throughout the first example. The full command rebuilds the library on each invocation. In Python, keep one `Plan` and call `review` with the evolving packet to reuse the solver results for an unchanged model.
+
+### Timing the actual shortlist
+
+Run `../../.venv/bin/python ../../bracing/time_active.py` from the same directory. These are 128 separate irregular frames, seeds 65000–65127, with matched loads and one noise draw each. Alternate the order of the methods, share the simulated reference readings and use the same supervised ensemble with two readings. Both methods were timed with model weights already loaded. Include independent Rust calls and inference. Exclude generating the hidden reference, waiting for the readings, training and model startup.
+
+| Forecast library | Solver cases | Median build | Correct | Wrong | Withheld |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| All candidates | 3,098 | 823 ms | 94 | 1 | 33 |
+| Three candidates | 896 | 266 ms | 53 | 8 | 67 |
+
+Total elapsed computation across these frames was 113.35 s and 37.46 s respectively, with other studies running concurrently. The smaller library loses 41 correct identifications and gives seven more wrong suggestions. Keep the full library as the default. Do not interpret these measurements as deployed latency or proof of efficacy on real structures.

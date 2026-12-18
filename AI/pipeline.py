@@ -176,6 +176,10 @@ def confirm_study(folder, args):
     for phase in ("calibration", "confirmation"):
         run(folder, "bracing/robust_eval.py", phase, *(["--check"] if check else []))
 
+    run(folder, "bracing/test_active_review.py", *([] if check else ["--live"]))
+    if not check:
+        run(folder, "bracing/active_review.py")
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)

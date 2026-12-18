@@ -18,14 +18,14 @@ CONDITIONS = ("matched", "uniform", "localized", "columns")
 CALIBRATION = DIRECTORY / "calibration.json"
 
 
-def setup(obs, nominal, nets):
+def setup(obs, nets):
     x, _ = describe(obs)
     inputs = {k: torch.from_numpy(v)[None] for k, v in x.items()}
     logits = {
         name: predict(models, inputs)[0][0].double().numpy()
         for name, models in nets.items()
     }
-    logits["flat"] = np.zeros(len(nominal) - 1)
+    logits["flat"] = np.zeros(len(obs.grid.missing))
     priors = {name: prior(v) for name, v in logits.items()}
     nx, ny, nz = obs.grid.shape
     ids = sorted(obs.grid.node_ids)
@@ -50,7 +50,7 @@ def trials(seed, fields, truth, sites):
 
 def evaluate(obs, fields, truth, seed, nets):
     nominal = fields["nominal"]
-    priors, sites, roof = setup(obs, nominal, nets)
+    priors, sites, roof = setup(obs, nets)
     library = nominal[:, sites].astype(float) * 1000
     pairs = pair_scores(library)
     hidden = trials(seed, fields, truth, sites)
