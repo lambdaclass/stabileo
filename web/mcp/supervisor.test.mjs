@@ -136,6 +136,9 @@ test('modifications queued behind a running calculation and cancelled never run,
   await s.close();
 });
 
+const CONFIRMED = /finished and was confirmed before it was stopped .*: its changes to the session's models are kept/;
+const NOT_CONFIRMED = /was stopped before it was confirmed: .* its changes to the models were not kept/;
+
 test('a response that crosses a cancellation, a time limit or a crash leaves the models as the answer says', { timeout: 240_000 }, async () => {
   const outcome = async (s, id) => {
     let listed = null;
@@ -172,8 +175,8 @@ test('a response that crosses a cancellation, a time limit or a crash leaves the
     const { a, names } = await outcome(t, r.id);
     const text = a.result.content[0].text;
     if (!a.result.isError) { tally.answered++; assert.ok(names.includes(`timed ${i}`)); }
-    else if (/finished and its changes .* were kept/.test(text)) { tally.keptLost++; assert.ok(names.includes(`timed ${i}`)); }
-    else { tally.stopped++; assert.match(text, /was stopped/); assert.equal(names.includes(`timed ${i}`), false); }
+    else if (CONFIRMED.test(text)) { tally.keptLost++; assert.ok(names.includes(`timed ${i}`), text); }
+    else { tally.stopped++; assert.match(text, NOT_CONFIRMED); assert.equal(names.includes(`timed ${i}`), false, text); }
   }
   await t.close();
   const k = session({ STABILEO_MCP_CRASHES_PER_MINUTE: '100' });
@@ -187,8 +190,8 @@ test('a response that crosses a cancellation, a time limit or a crash leaves the
     const { a, names } = await outcome(k, r.id);
     const text = a.result.content[0].text;
     if (!a.result.isError) { tally.answered++; assert.ok(names.includes(`crash ${i}`)); }
-    else if (/finished and its changes .* were kept/.test(text)) { tally.keptLost++; assert.ok(names.includes(`crash ${i}`)); }
-    else { tally.stopped++; assert.equal(names.includes(`crash ${i}`), false); }
+    else if (CONFIRMED.test(text)) { tally.keptLost++; assert.ok(names.includes(`crash ${i}`), text); }
+    else { tally.stopped++; assert.match(text, NOT_CONFIRMED); assert.equal(names.includes(`crash ${i}`), false, text); }
   }
   await k.close();
   console.log(`crossings: ${JSON.stringify(tally)}`);
