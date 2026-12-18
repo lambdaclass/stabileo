@@ -264,7 +264,7 @@ test('a worker killed while writing a file leaves either the whole file or none,
   const recorded = join(s.folder, 'sub', `.half.pdf.${dead}.abcdef.tmp`);
   writeFileSync(recorded, 'x');
   const rs = statSync(recorded, { bigint: true });
-  writeFileSync(join(temps, `${dead}-abcdef.json`), JSON.stringify({ pid: dead, path: recorded, ino: String(rs.ino), dev: String(rs.dev) }));
+  writeFileSync(join(temps, `${dead}-abcdef.json`), JSON.stringify({ pid: dead, path: recorded, ino: String(rs.ino), dev: String(rs.dev), birth: String(rs.birthtimeNs) }));
   const unproven = `.half.json.${dead}.123456.tmp`;
   writeFileSync(join(s.folder, unproven), 'not written down by the worker: nothing proves this session made it');
   const other = `.other.json.${process.pid}.abcdef.tmp`;
@@ -272,7 +272,7 @@ test('a worker killed while writing a file leaves either the whole file or none,
   const outside = join(tmpdir(), `.outside.json.${dead}.abcdef.tmp`);
   writeFileSync(outside, 'outside the folder');
   const os2 = statSync(outside, { bigint: true });
-  writeFileSync(join(temps, `${dead}-fedcba.json`), JSON.stringify({ pid: dead, path: outside, ino: String(os2.ino), dev: String(os2.dev) }));
+  writeFileSync(join(temps, `${dead}-fedcba.json`), JSON.stringify({ pid: dead, path: outside, ino: String(os2.ino), dev: String(os2.dev), birth: String(os2.birthtimeNs) }));
   const before = s.workers.length;
   process.kill(dead, 'SIGKILL');
   while (s.workers.length === before) await sleep(50);

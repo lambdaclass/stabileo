@@ -71,12 +71,16 @@ function rssMb(pid) {
 
 const inside = (root, p) => { const r = relative(root, p); return r !== '' && !r.startsWith('..') && !isAbsolute(r); };
 
-/** The file at `path` is still the very one written down: same device and inode, inside the folder, a regular file. */
-function sameFile(root, path, ino, dev) {
-  if (typeof ino !== 'string' || typeof dev !== 'string') return false;
+/**
+ * The file at `path` is still the very one written down: same device, inode and creation time (to the
+ * nanosecond: an inode number can be given to a new file as soon as the old one is deleted), a regular
+ * file inside the folder. Where the file system keeps no creation time, nothing can be proved.
+ */
+function sameFile(root, path, ino, dev, birth) {
+  if (typeof ino !== 'string' || typeof dev !== 'string' || typeof birth !== 'string' || birth === '0') return false;
   try {
     const st = lstatSync(path, { bigint: true });
-    return st.isFile() && String(st.ino) === ino && String(st.dev) === dev && inside(realpathSync(root), realpathSync(path));
+    return st.isFile() && String(st.ino) === ino && String(st.dev) === dev && String(st.birthtimeNs) === birth && inside(realpathSync(root), realpathSync(path));
   } catch { return false; }
 }
 
@@ -137,7 +141,7 @@ function run() {
         const rec = JSON.parse(readFileSync(join(dir, r), 'utf8'));
         const name = typeof rec.path === 'string' ? basename(rec.path) : '';
         if (rec.pid === pid && name.startsWith('.') && name.endsWith('.tmp') && name.includes(`.${pid}.`)) {
-          if (sameFile(filesRoot, rec.path, rec.ino, rec.dev)) { unlinkSync(rec.path); removed.push(rec.path); } else if (existsSync(rec.path)) left.push(rec.path);
+          if (sameFile(filesRoot, rec.path, rec.ino, rec.dev, rec.birth)) { unlinkSync(rec.path); removed.push(rec.path); } else if (existsSync(rec.path)) left.push(rec.path);
         }
       } catch { /* a record it could not finish */ }
       try { unlinkSync(join(dir, r)); } catch { /* gone */ }
@@ -151,7 +155,7 @@ function run() {
     let list = [];
     try { list = JSON.parse(readFileSync(file, 'utf8')); } catch { list = []; }
     try { unlinkSync(file); } catch { /* none */ }
-    const ok = list.filter((p) => sameFile(filesRoot, p.path, p.ino, p.dev));
+    const ok = list.filter((p) => sameFile(filesRoot, p.path, p.ino, p.dev, p.birth));
     return { created: ok.filter((p) => p.kind === 'created').map((p) => p.path), replaced: ok.filter((p) => p.kind === 'replaced').map((p) => p.path) };
   }
 
