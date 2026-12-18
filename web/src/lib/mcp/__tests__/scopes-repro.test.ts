@@ -88,7 +88,7 @@ describe('reproducibility: what each digest covers', () => {
     expect(eb.model_sha256).not.toBe(ea.model_sha256);
   });
 
-  it('self-weight, the axis convention, the cases and the combinations each change the digest, and replay applies the bundle\'s own settings', async () => {
+  it('self-weight, the axis convention, the cases and the combinations each change the digest, and replay applies the bundle\'s own settings, not the session\'s', async () => {
     const { call } = session();
     await call('create_model', beam([{ id: 1, name: 'Dead', type: 'D' }, { id: 2, name: 'Live', type: 'L' }], [[1, 2], [2, 3]]));
     await call('set_combinations', { combinations: [{ name: 'U', factors: { Dead: 1.2, Live: 1.6 } }] });
@@ -99,15 +99,12 @@ describe('reproducibility: what each digest covers', () => {
     await call('set_combinations', { combinations: [{ name: 'U', factors: { Dead: 1.3, Live: 1.6 } }] });
     const otherCombo = (await call('export_bundle', { file: 'combo.json' })).results_sha256;
     expect(new Set([base, noWeight, otherCombo]).size).toBe(3);
-    const kept = uiStore.axisConvention3D;
-    uiStore.axisConvention3D = kept === 'leftHand' ? 'rightHand' : 'leftHand';
-    try {
-      const r = await call('replay_bundle', { file: 'base.json' });
-      expect(r.identical).toBe(true);
-      expect(uiStore.axisConvention3D).not.toBe(kept);
-    } finally { uiStore.axisConvention3D = kept; }
+    uiStore.axisConvention3D = 'leftHand';
+    const r = await call('replay_bundle', { file: 'base.json' });
+    expect(r.identical).toBe(true);
+    expect(uiStore.axisConvention3D).toBe('rightHand');
     const b = JSON.parse(readFileSync(join(root, 'base.json'), 'utf8'));
-    expect(b.analysis).toMatchObject({ self_weight: true, axis_convention: kept });
+    expect(b.analysis).toMatchObject({ self_weight: true, axis_convention: 'rightHand' });
     expect(b.digests.not_covered).toMatch(/modal, buckling and P-Delta/);
   });
 

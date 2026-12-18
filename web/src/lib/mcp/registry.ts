@@ -5,6 +5,7 @@
  */
 import { buildIdentity } from '../provenance/build-identity';
 import { modelFingerprint } from './fingerprint';
+import { differencesField } from './fidelity';
 import { errorText } from '../utils/error-text';
 import { withUnits } from './units';
 import { exclusive, ToolRefusal, type Workspace } from './workspace';
@@ -61,8 +62,12 @@ export function callTool(ws: Workspace, name: string, rawArgs: unknown, opts: To
       if (opts.signal?.aborted) throw new ToolRefusal('The call was cancelled.');
       const out = await tool.run(args, ws, { signal: opts.signal });
       const data = out.data && typeof out.data === 'object' && !Array.isArray(out.data) ? out.data as Record<string, unknown> : { result: out.data };
-      const withProvenance = 'model' in data ? { ...data, provenance: provenanceOf(ws, data.model) } : data;
-      const view = out.view;
+      const owner = typeof data.model === 'string' ? ws.models.get(data.model) : undefined;
+      const withProvenance = 'model' in data ? { ...data, ...(owner ? differencesField(owner) : {}), provenance: provenanceOf(ws, data.model) } : data;
+      const flagged = owner?.differences?.filter((x) => x.kind !== 'kept') ?? [];
+      const view = out.view && flagged.length
+        ? { ...out.view, note: [`Not the project as Stabileo PRO solves it: ${flagged.map((x) => x.feature.replace(/_/g, ' ')).join(', ')}.`, (out.view as { note?: string }).note].filter(Boolean).join(' ') }
+        : out.view;
       return {
         content: [{ type: 'text', text: JSON.stringify(withProvenance) }],
         ...(view ? { structuredContent: { ...withProvenance, view } } : {}),
@@ -78,7 +83,7 @@ export function callTool(ws: Workspace, name: string, rawArgs: unknown, opts: To
 const MAX_ARGS = 8_000_000;
 
 /** What the server tells the assistant on connecting. */
-export const MCP_INSTRUCTIONS = `Stabileo is free, open-source structural analysis software (https://stabileo.com). This server (Stabileo MCP Local, beta) builds and analyses 3D frame and truss models with Stabileo's engine, on this machine; nothing is sent anywhere by the server.
+export const MCP_INSTRUCTIONS = `Stabileo is open-source structural analysis software (https://stabileo.com). This server (Stabileo MCP Local, beta) builds and analyses 3D frame and truss models with Stabileo's engine, on this machine; nothing is sent anywhere by the server.
 Units: m, kN, kN·m, MPa; z up, gravity negative z. Self-weight goes into the first dead-load (D) case (else the first case), as in the app: keep one D case for permanent loads. Quantities may also be written with their unit ("6 m", "12 kN/m", "250 MPa").
 Work like this: build a model with generate_structure, create_model or import_model; change parts of it with edit_model (loads included: generators place none); add combinations with set_combinations (none are made for you); then solve. Name the load case or combination when asking for member or node results, buckling or pdelta: buckling and second order are run under the loads of one named case or combination, never all cases at once. check_model lists what the app's Diagnostics would. A session keeps several models (list_models, copy_model, compare_models); tools act on the current one unless given another's id.
 Report results with their verification: "certified" means the engine proved a bound on that result's error; not_certified, pending or not_computed mean it did not, and say so. verify_result compares numbers with the model; agreeing is not certification. Results belong to the model revision they name; after a change, solve again. Design code checks (member resistance, connections, foundations) and code-generated wind and earthquake loads are not offered: say so when asked and do not present your own estimates as Stabileo's.

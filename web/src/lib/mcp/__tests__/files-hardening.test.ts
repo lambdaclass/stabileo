@@ -172,4 +172,44 @@ describe('the session\'s memory', () => {
     process.env.STABILEO_MCP_FILE_MB = String(out.bytes / 1048576 + 1e-6);
     expect((await call('replay_bundle', { file: 'ok.json' })).identical).toBe(true);
   });
+
+  const historyOf = (ws: any) => Object.fromEntries([...ws.models.values()].map((m: any) => [m.id, m.history.map((h: any) => h.change)]));
+  const setBudget = (bytes: number) => { process.env.STABILEO_MCP_SESSION_MB = String(bytes / 1048576); };
+
+  it('the oldest undo entry of the session goes first, not the longest history', async () => {
+    const { call, ws } = session();
+    await call('create_model', chain(100));
+    for (const fz of [-1, -2]) await call('edit_model', { add_nodal_loads: [{ node: 2, fz }] });
+    await call('create_model', chain(100));
+    for (const fz of [-1, -2, -3, -4]) await call('edit_model', { add_nodal_loads: [{ node: 3, fz }] });
+    const before = historyOf(ws);
+    const m1 = ws.models.get('m1')!;
+    setBudget(ws.bytes() + m1.history[0]!.bytes - 1);
+    await call('edit_model', { model: 'm2', add_nodal_loads: [{ node: 4, fz: -5 }] });
+    const after = historyOf(ws);
+    expect(after.m1).toEqual(before.m1.slice(1));
+    expect(after.m2!.length).toBe(5);
+  });
+
+  it('a creation, an edit or a replay refused for room leaves every model and every undo history as it was', { timeout: 60_000 }, async () => {
+    const { call, refusal, ws } = session();
+    await call('create_model', chain(250));
+    await call('export_bundle', { file: 'big.json' });
+    await call('delete_model', { model: 'm1' });
+    await call('create_model', chain(60));
+    for (const fz of [-1, -2]) await call('edit_model', { add_nodal_loads: [{ node: 2, fz }] });
+    await call('create_model', chain(30));
+    await call('edit_model', { add_nodal_loads: [{ node: 2, fz: -1 }] });
+    const before = historyOf(ws);
+    const snapshots = [...ws.models.values()].map((m: any) => [m.id, m.revision, m.bytes]);
+    setBudget(ws.bytes() + 1000);
+    expect(await refusal('create_model', chain(400))).toMatch(/even without any undo history.*Nothing was changed, the undo history included/);
+    expect(await refusal('edit_model', { model: 'm3', add_nodes: Array.from({ length: 4000 }, (_, i) => ({ x: i, y: 1, z: 0 })) })).toMatch(/Nothing was changed/);
+    expect(await refusal('replay_bundle', { file: 'big.json' })).toMatch(/session is as it was|Nothing was changed/);
+    expect(historyOf(ws)).toEqual(before);
+    expect([...ws.models.values()].map((m: any) => [m.id, m.revision, m.bytes])).toEqual(snapshots);
+    delete process.env.STABILEO_MCP_SESSION_MB;
+    await call('undo', { model: 'm3' });
+    expect((await call('list_models', {})).models.map((m: any) => m.id)).toEqual(['m2', 'm3']);
+  });
 });

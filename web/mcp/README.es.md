@@ -2,7 +2,7 @@
 
 Análisis estructural para asistentes de IA, en tu computadora. Stabileo MCP Local le da a un asistente compatible con Model Context Protocol (Claude Desktop, Claude Code, Codex, Cursor y otros) las herramientas para armar modelos 3D de pórticos y reticulados y calcularlos con el motor de código abierto de [Stabileo](https://stabileo.com), que corre localmente como WebAssembly.
 
-- Gratis, también para uso comercial (AGPL-3.0).
+- Sin costo durante la beta, también para uso comercial. Código abierto bajo AGPL-3.0, como el resto de Stabileo. Las condiciones de la versión publicada se van a informar antes del lanzamiento.
 - Sin cuenta de Stabileo, sin créditos y sin claves de ningún proveedor de IA.
 - Sin telemetría: el servidor no abre ninguna conexión de red.
 - Cada resultado indica si el motor demostró una cota de su error ("certificado") o no.

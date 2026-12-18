@@ -6,7 +6,7 @@ This guide is for engineers trying Stabileo MCP Local before it is published. Wi
 
 An extension that gives your AI assistant (Claude Desktop, for instance) Stabileo's analysis engine. You ask in plain words for a structure to be modelled, analysed or a result checked, and the analysis runs on your computer with the same engine as the Stabileo app. At the end it gives you a link to open the model on stabileo.com and keep editing it.
 
-It is free, commercial use included. It asks for no Stabileo account, no credits and no AI keys, and it sends no data to Stabileo.
+During the beta it has no cost, commercial use included; the terms of the published version will be announced before launch. It asks for no Stabileo account, no credits and no AI keys, and it sends no data to Stabileo.
 
 ## Before you start
 

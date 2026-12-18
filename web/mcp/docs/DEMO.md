@@ -10,6 +10,6 @@ Grabación de pantalla de Claude Desktop con la extensión instalada, en españo
 | 32–44 s | Se tipea: "¿Pandea con 1,2D + 1,6L?" Respuesta con λ y el modo en el visor; si λ < 1, la advertencia en naranja. | "Pandeo bajo la combinación que nombro, no con todas las cargas juntas." |
 | 44–56 s | Se tipea: "Otro programa me dio 120 kN de reacción en la columna 1. ¿Coincide?" verify_result responde con el valor de Stabileo y la diferencia. | "Puedo contrastar números de otro programa contra el modelo." |
 | 56–68 s | Se tipea: "Pasame el link para abrirlo en Stabileo." Se hace clic: se abre la app con el mismo galpón. | "Y sigo trabajando el mismo modelo en Stabileo." |
-| 68–75 s | Tarjeta: "Stabileo MCP Local. Gratis, sin cuenta, en tu computadora. stabileo.com/mcp" | "Stabileo en tu asistente." |
+| 68–75 s | Tarjeta: "Stabileo MCP Local. Sin cuenta, en tu computadora. stabileo.com/mcp" | "Stabileo en tu asistente." |
 
 Antes de grabar: perfiles de la demo que verifiquen razonablemente (los de fábrica del generador son livianos y el galpón pandea), y comprobar cada número dicho contra la respuesta.

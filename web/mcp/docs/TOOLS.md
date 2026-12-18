@@ -282,6 +282,7 @@ No arguments.
 | `file` | string |  | File name in the server's folder, ending in .ded or .txt |
 | `text` | string |  | Stabileo model code, instead of a file |
 | `name` | string |  |  |
+| `accept_simplifications` | boolean |  | Accept analysing a project whose assumptions this server changes (constraints or connectors left out, its own self-weight rule, response-spectrum cases). Default false: such a project is imported, but not analysed. The answer lists the differences first. |
 
 ## list_files
 

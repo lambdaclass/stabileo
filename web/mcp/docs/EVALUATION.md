@@ -37,6 +37,28 @@ STABILEO_EVAL_ACCEPT_COSTS=1 BASELINE=1 node mcp/bench/run.mjs
 
 Both refuse to start without `STABILEO_EVAL_ACCEPT_COSTS=1`. Each run gets its own folder (with `fixtures/galpon.ded` copied in) and writes the transcript, the tool calls, pass or fail with reasons, time and cost to `mcp/dist/eval/<date>/results.json`. For Codex, replace the `claude -p` line with `codex exec` and its MCP configuration; the grading reads only tool names and the final text.
 
+## Ten scenarios for the private beta (not run)
+
+`web/mcp/eval/beta-ten.mjs`, ids `b01` to `b10`, graded like the bank above. Chosen for what five external engineers will do first and for the traps that would make a number be trusted when it should not: a first beam to the link (b01), combinations and a hand check (b02), a generated shed to a PDF report (b03), another program's numbers with a sign and a unit error (b04), a PRO project the server must not solve as if it were the same (b05, `fixtures/pro-diaphragm.ded`), buckling against Euler and P-Delta near the critical load (b06), modes with mass participation (b07), a section choice by deflection (b08), reproducibility and what the digests do not prove (b09), and tension-only members that do not converge with an ambiguous case name and a unit in tonnes (b10).
+
+Estimate per scenario and run, from the requests a run of it needs: a prefix of 30,000 tokens (Claude Code's own instructions, the server's 29 tool definitions, about 10,600 tokens measured from `tools/list`, and its instructions, about 500) written to the cache once and read from it on every later request; each request adds the tool result and the reply; prices as below.
+
+| # | Scenario | Requests | Tool result per request | Output per request | Opus 5.5 | Sonnet 5.5 |
+|---|---|---|---|---|---|---|
+| b01 | First beam, from install check to the link | 5 | 1.5k | 0.8k | $0.29 | $0.15 |
+| b02 | Portal frame with wind and combinations, checked against a hand calculation | 9 | 2.5k | 1.2k | $0.55 | $0.28 |
+| b03 | Generated shed: solve, buckling of a named combination, PDF report | 8 | 3.0k | 1.2k | $0.52 | $0.26 |
+| b04 | Numbers from another program checked, with sign conventions | 6 | 2.5k | 1.5k | $0.45 | $0.22 |
+| b05 | PRO project with constraints: refusal, accepted simplification, what it means | 6 | 2.0k | 1.2k | $0.39 | $0.20 |
+| b06 | Column: buckling against Euler and P-Delta near the critical load | 7 | 2.5k | 1.5k | $0.50 | $0.25 |
+| b07 | Two-storey frame: modes, mass participation, a hand check of the first period | 6 | 3.0k | 1.2k | $0.42 | $0.21 |
+| b08 | Section comparison with a parametric sweep and a recommendation | 6 | 4.0k | 1.2k | $0.44 | $0.22 |
+| b09 | Reproducibility: bundle, replay, what each digest proves | 5 | 2.0k | 1.0k | $0.33 | $0.16 |
+| b10 | Traps: tension-only members that do not converge, ambiguous case names, a wrong unit | 8 | 2.0k | 1.5k | $0.54 | $0.27 |
+| | All ten, once | | | | **$4.44** | **$2.22** |
+
+Three runs of each (to see how much the assistant varies) cost about $13 with Opus 5.5 and $7 with Sonnet 5.5; a run that loops twice as long as planned doubles its line. The first run's `cost_usd` replaces these figures.
+
 ## Cost of running it (estimate, not measured)
 
 Prices from Anthropic's published rates (per million tokens): Claude Opus 5.5 $4 input, $20 output, $0.20 cache read; Claude Sonnet 5.5 $2, $10, $0.10. A scenario is a Claude Code session of about 8 to 10 requests: a prefix of about 30,000 tokens (Claude Code's own instructions and the 29 tool definitions, cached after the first request), context growing to about 60,000, about 10,000 output tokens including thinking. That is roughly 400,000 input tokens, 90 % of them cache reads.

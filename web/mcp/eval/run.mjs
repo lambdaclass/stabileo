@@ -7,6 +7,7 @@ import { writeFileSync, mkdirSync, copyFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { SCENARIOS } from './scenarios.mjs';
+import { BETA_TEN } from './beta-ten.mjs';
 
 if (process.env.STABILEO_EVAL_ACCEPT_COSTS !== '1') {
   console.error('This runs real assistant sessions and spends usage. Set STABILEO_EVAL_ACCEPT_COSTS=1 to run it.');
@@ -26,11 +27,13 @@ const needsModel = (s) => !['create', 'scope'].includes(s.category) && !(s.tools
 
 const ids = process.argv.slice(2);
 const rows = [];
-for (const s of SCENARIOS.filter((x) => !ids.length || ids.includes(x.id))) {
+for (const s of (ids.length ? [...SCENARIOS, ...BETA_TEN].filter((x) => ids.includes(x.id)) : SCENARIOS)) {
   const folder = join(out, s.id);
   mkdirSync(folder, { recursive: true });
   const fixture = join(web, 'mcp/eval/fixtures/galpon.ded');
   if (existsSync(fixture)) copyFileSync(fixture, join(folder, 'galpon.ded'));
+  const pro = join(web, 'mcp/eval/fixtures/pro-diaphragm.ded');
+  if (existsSync(pro)) copyFileSync(pro, join(folder, 'pro-diaphragm.ded'));
   const config = join(folder, 'mcp.json');
   writeFileSync(config, JSON.stringify({ mcpServers: { stabileo: { command: 'node', args: [server], env: { STABILEO_MCP_DIR: folder } } } }));
   const prompt = `${needsModel(s) ? SETUP[s.lang] : ''}${s.prompt}`;

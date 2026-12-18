@@ -12,7 +12,7 @@ Borrador para revisión, sin desplegar. Inglés y portugués se escriben aparte,
 Pedile a Claude, Codex o Cursor un pórtico, un reticulado o un galpón. El motor de Stabileo lo calcula en tu computadora y el modelo se abre en Stabileo para seguir trabajándolo.
 
 [Instalar en Claude Desktop] [Otros asistentes]
-Gratis, también para uso comercial. Sin cuenta de Stabileo y sin créditos.
+Sin cuenta de Stabileo y sin créditos. [Condiciones de uso y de precio: a confirmar por Bautista antes de publicar.]
 
 ### Del chat a la app
 
@@ -55,7 +55,7 @@ Pestañas: Claude Desktop (archivo .mcpb), Claude Code, Codex, Cursor. Comando d
 Ask Claude, Codex or Cursor for a frame, a truss or a shed. Stabileo's engine solves it on your computer, and the model opens in Stabileo for you to keep working on it.
 
 [Install in Claude Desktop] [Other assistants]
-Free, also for commercial use. No Stabileo account, no credits.
+No Stabileo account, no credits. [Terms of use and price: to be confirmed by Bautista before publishing.]
 
 ### From the chat to the app
 

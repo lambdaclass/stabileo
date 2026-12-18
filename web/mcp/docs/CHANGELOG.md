@@ -16,6 +16,13 @@ Files and memory
 - Every byte is checked before a file gets its name: short writes continued, a write of nothing refused, size on disk compared, the temporary read back byte for byte.
 - `STABILEO_MCP_SESSION_MB` is documented for what it is, a budget for the session's model snapshots, not a limit on the process. `list_models` reports the snapshots, the JavaScript heap, Node's external buffers (where the engine's memory is) and the resident size apart. Optional `STABILEO_MCP_MAX_RSS_MB`. Snapshot sizes are counted once instead of serialising every model on every edit.
 
+Projects, memory and axes (after Codex's audit of faae9b14c2)
+- A project whose assumptions the Basic solve would change is never solved as if it were the same: shells and supports in local axes (#2949) are refused; constraints, connectors, a self-weight rule of its own and response-spectrum cases need `accept_simplifications: true`, and every answer, the PDF, the viewer and bundles then say so. Project settings the solve honours (P-Delta per combination and others) are said.
+- Each model keeps its own global axes: in beta.3 candidates up to faae9b14c2 an imported left-hand project changed the axes of every model solved after it, and replay restored the session's axes while the cached solve did not record them.
+- A refused creation, edit or replay leaves every undo history intact; the oldest undo entries of the session go first, as documented (the code took them from the longest history).
+- Guides and texts state no cost during the beta and the AGPL-3.0, and no terms for the published version.
+- Ten evaluation scenarios for the beta with a cost estimate each (not run).
+
 Distribution
 - The CI matrix stages the candidates in one flat folder, checks each artifact received against the build's hashes and its contents (server and engine inside both) before installing, on Linux, Windows and macOS with Node 20, 22 and 24, and gathers the nine results. In beta.2 the download paths did not match the uploaded layout.
 - Private beta guides in Spanish and English: install, use, update, uninstall, recovery, what data goes where.

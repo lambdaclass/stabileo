@@ -6,7 +6,7 @@ Esta guía es para ingenieros que prueban Stabileo MCP Local antes de su publica
 
 Una extensión que le da a tu asistente de IA (Claude Desktop, por ejemplo) el motor de cálculo de Stabileo. Le pedís en lenguaje común que modele una estructura, la calcule o revise un resultado, y el cálculo se hace en tu computadora con el mismo motor de la app de Stabileo. Al final te da un enlace para abrir el modelo en stabileo.com y seguir editándolo.
 
-Es gratuita, también para uso comercial. No pide cuenta de Stabileo, créditos ni claves de IA, y no envía datos a Stabileo.
+Durante la beta no tiene costo, tampoco para uso comercial. Las condiciones de la versión publicada se van a informar antes del lanzamiento. No pide cuenta de Stabileo, créditos ni claves de IA, y no envía datos a Stabileo.
 
 ## Antes de empezar
 

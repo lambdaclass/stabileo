@@ -55,6 +55,8 @@ Each check returns Stabileo's value at full precision (`stabileo`), the value as
 
 `verify-policy.test.ts` checks the rule on 20 000 pairs from 1e-320 to 1e12 (every `agrees` is inside `allowed.total`, every `opposite_sign` has both numbers above the resolution), on Codex's case (+5e-7 against −5e-7 with a 1000 kN reference: `opposite_sign`, not `agrees`), on zeros, subnormals, opposite signs, scaled models and results without a certificate.
 
+A model imported from a project whose assumptions this server changes is not compared or solved until the import accepts the simplifications; after that, every check carries `differs_from_project` with the list, so an agreement is never read as an agreement with the project as Stabileo PRO solves it ([LIMITATIONS.md](LIMITATIONS.md), "Projects made in Stabileo PRO").
+
 Sign conventions: reactions are the force the support exerts on the structure, global axes, z up; displacements in global axes; member forces in local axes (x from node I to node J), N positive in tension.
 
 ## Reproducibility bundles
