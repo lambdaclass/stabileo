@@ -137,6 +137,8 @@ A two-bar check recovers the closed-form areas and opposite force signs for down
 
 Each reported solution uses 45 bars above 0.000001 mm². With more bars than free translations, equilibrium alone allows multiple force distributions. Rebuilding the active bars and solving for compatible elastic displacements gives the peaks above. All three violate both filters. The script checks the assembled stiffness solution against Rust, member by member. Alternative optimal area allocations can give different elastic results. These layouts stay outside the gallery comparison.
 
+The report lists warning counts separately for gravity and uplift. Replaying the same six cases with solver revision `2b6ea623a4` reproduced the elastic peaks. It also flagged near-threshold second-order effects twice and significant second-order effects four times, alongside the existing unbounded warnings. Only the continuous lower-bound replay retains these additional flags to diagnose the failed examples. They stop a finer-grid comparison. The exported truss inputs use a placeholder inertia for the linear solver. They cannot support a stability assessment.
+
 ## Can a learned shortlist save work?
 
 The [search experiment](search.py) starts from conventional layout 0 with top, bottom and web areas of 2,200, 2,200 and 1,500 mm². Its two Rust load cases supply the starting response. Predict the four log ratios of peak stress and movement to their limits after a proposed change. All methods know the mass from geometry and areas.

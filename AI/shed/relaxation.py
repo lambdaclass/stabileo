@@ -58,28 +58,45 @@ def minimize(extension, mass_per_area, weight, forces):
     return lower, areas, axial
 
 
-def replay(exe, nodes, edges, areas, forces):
+def warnings(solved, *, bound_only):
+    """Retain recognized linear warnings. The lower bound cannot propose a design."""
+    if solved.get("diagnostics") or solved.get("solverDiagnostics"):
+        raise ValueError("Unexpected diagnostic")
+    phases = {"LIN-SECOND-ORDER-UNBOUNDED"}
+    if bound_only:
+        phases.update(("LIN-SECOND-ORDER-NEAR", "LIN-SECOND-ORDER"))
+    found = {}
+    for issue in solved.get("structuredDiagnostics", []):
+        if issue["severity"] == "info":
+            continue
+        rotation = (
+            issue.get("code") == "instability_risk"
+            and issue.get("phase") == "pre_solve"
+            and "only truss connections and no rotational restraint" in issue["message"]
+        )
+        second_order = (
+            issue.get("code") == "known_issue" and issue.get("phase") in phases
+        )
+        if issue["severity"] != "warning" or not (rotation or second_order):
+            raise ValueError(issue)
+        label = "unrestrained_truss_rotation" if rotation else issue["phase"]
+        found[label] = found.get(label, 0) + 1
+    return found
+
+
+def replay(exe, nodes, edges, areas, forces, *, bound_only=False):
     lengths, _, B, free = matrix(nodes, edges)
     # Rebuild exactly the active set and compare the elastic solution with Rust.
     k = areas * 200 / lengths
     stiffness = B.T @ (k[:, None] * B)
-    checked = []
+    checked, diagnostics = [], []
     for f in forces:
         model = solver_input(nodes, edges, areas * 1e-6, f[1::2])
         output = subprocess.check_output(
             [exe, "--2d"], input=json.dumps(model, allow_nan=False).encode()
         )
         solved = json.loads(output)
-        if solved.get("diagnostics") or solved.get("solverDiagnostics"):
-            raise ValueError("Unexpected diagnostic")
-        for issue in solved.get("structuredDiagnostics", []):
-            if issue["severity"] == "info":
-                continue
-            if issue["severity"] != "warning" or not (
-                "only truss connections and no rotational restraint" in issue["message"]
-                or issue.get("phase") == "LIN-SECOND-ORDER-UNBOUNDED"
-            ):
-                raise ValueError(issue)
+        diagnostics.append(warnings(solved, bound_only=bound_only))
         disp = np.linalg.solve(stiffness, f[free])
         axial = k * (B @ disp)
         rust_n = [
@@ -99,7 +116,7 @@ def replay(exe, nodes, edges, areas, forces):
                 round(float(max(abs(full[1::2])) * 1000), 5),
             ]
         )
-    return checked
+    return checked, diagnostics
 
 
 def bound(brief, exe):
@@ -118,14 +135,18 @@ def bound(brief, exe):
     best = winner(rows)
     if best is None or lower > rows[best, 0] + 1e-6:
         raise ValueError("Could not confirm bound against a passing catalogue witness")
+    peaks, diagnostics = replay(
+        exe,
+        nodes,
+        edges[active],
+        areas[active],
+        f - (weight[:, active] @ areas[active]),
+        bound_only=True,
+    )
     return {
-        "elastic_mpa_mm": replay(
-            exe,
-            nodes,
-            edges[active],
-            areas[active],
-            f - (weight[:, active] @ areas[active]),
-        ),
+        "scope": "Equilibrium bound only. Ineligible for design selection.",
+        "elastic_mpa_mm": peaks,
+        "linear_warnings": dict(zip(("gravity", "uplift"), diagnostics, strict=True)),
         "lift": brief["lift"],
         "lower_kg": round(lower, 5),
         "catalogue_kg": round(float(rows[best, 0]), 5),

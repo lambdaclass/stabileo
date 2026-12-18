@@ -4,6 +4,7 @@ import unittest
 
 import numpy as np
 from catalogue import DESIGNS, reference
+from relaxation import warnings
 from search import LIMITS, START, measure, quantities, ranked
 from statics import direct, winner
 
@@ -20,6 +21,24 @@ class TestSearch(unittest.TestCase):
             self.assertNotIn(START, order)
             self.assertEqual(len(set(order)), 8)
             self.assertEqual(measure(r, order), [[1, 1, 1]] * 3)
+
+    def test_second_order_warnings_are_bound_only(self):
+        for phase in ("LIN-SECOND-ORDER-NEAR", "LIN-SECOND-ORDER"):
+            issue = {"phase": phase, "code": "known_issue", "severity": "warning"}
+            response = {"structuredDiagnostics": [issue]}
+            self.assertEqual(warnings(response, bound_only=True), {phase: 1})
+            with self.assertRaises(ValueError):
+                warnings(response, bound_only=False)
+            for change in (
+                {"phase": "unknown"},
+                {"severity": "error"},
+                {"code": "other"},
+            ):
+                with self.assertRaises(ValueError):
+                    warnings(
+                        {"structuredDiagnostics": [{**issue, **change}]},
+                        bound_only=True,
+                    )
 
     def test_failed_predictions_do_not_count(self):
         table = np.full((len(DESIGNS), 5), 999.0)

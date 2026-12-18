@@ -20,7 +20,17 @@
           2200,
           1000
         ],
-        "kg": 1616.35361987
+        "kg": 1616.35361987,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
       },
       {
         "lift": 0.0,
@@ -32,7 +42,25 @@
           2200,
           1500
         ],
-        "kg": 2149.20565278
+        "kg": 2149.20565278,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
       },
       {
         "lift": 0.0,
@@ -44,7 +72,33 @@
           2200,
           1500
         ],
-        "kg": 2149.20565278
+        "kg": 2149.20565278,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
       },
       {
         "lift": 0.75,
@@ -56,7 +110,17 @@
           2200,
           1500
         ],
-        "kg": 2102.12022747
+        "kg": 2102.12022747,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
       },
       {
         "lift": 0.75,
@@ -68,7 +132,25 @@
           2200,
           1500
         ],
-        "kg": 2106.68111907
+        "kg": 2106.68111907,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
       },
       {
         "lift": 0.75,
@@ -80,7 +162,33 @@
           2200,
           1500
         ],
-        "kg": 2106.68111907
+        "kg": 2106.68111907,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
       },
       {
         "lift": 1.5,
@@ -92,7 +200,17 @@
           3200,
           1500
         ],
-        "kg": 2540.77086229
+        "kg": 2540.77086229,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
       },
       {
         "lift": 1.5,
@@ -104,7 +222,25 @@
           3200,
           1500
         ],
-        "kg": 2867.17297251
+        "kg": 2867.17297251,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
       },
       {
         "lift": 1.5,
@@ -116,7 +252,33 @@
           3200,
           1500
         ],
-        "kg": 2871.52421961
+        "kg": 2871.52421961,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
       }
     ]
   },
@@ -146,7 +308,17 @@
           1850,
           1000
         ],
-        "kg": 1540.17969834
+        "kg": 1540.17969834,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
       },
       {
         "lift": 0.0,
@@ -158,7 +330,25 @@
           1500,
           1250
         ],
-        "kg": 1724.00800953
+        "kg": 1724.00800953,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
       },
       {
         "lift": 0.0,
@@ -170,7 +360,33 @@
           1850,
           1250
         ],
-        "kg": 1802.49328986
+        "kg": 1802.49328986,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
       },
       {
         "lift": 0.75,
@@ -182,7 +398,17 @@
           2200,
           1250
         ],
-        "kg": 1929.07498706
+        "kg": 1929.07498706,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
       },
       {
         "lift": 0.75,
@@ -194,7 +420,25 @@
           2200,
           1250
         ],
-        "kg": 1929.07498706
+        "kg": 1929.07498706,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
       },
       {
         "lift": 0.75,
@@ -206,7 +450,33 @@
           2200,
           1250
         ],
-        "kg": 2047.2011861
+        "kg": 2047.2011861,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
       },
       {
         "lift": 1.5,
@@ -218,7 +488,17 @@
           3200,
           1250
         ],
-        "kg": 2537.25202334
+        "kg": 2537.25202334,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
       },
       {
         "lift": 1.5,
@@ -230,7 +510,25 @@
           3200,
           1250
         ],
-        "kg": 2702.628702
+        "kg": 2702.628702,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
       },
       {
         "lift": 1.5,
@@ -242,7 +540,33 @@
           3200,
           1500
         ],
-        "kg": 2871.52421961
+        "kg": 2871.52421961,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
       }
     ]
   },
@@ -282,7 +606,17 @@
           1675,
           1000
         ],
-        "kg": 1537.15959227
+        "kg": 1537.15959227,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
       },
       {
         "lift": 0.0,
@@ -294,7 +628,25 @@
           1675,
           1125
         ],
-        "kg": 1630.38215356
+        "kg": 1630.38215356,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
       },
       {
         "lift": 0.0,
@@ -306,7 +658,33 @@
           2025,
           1125
         ],
-        "kg": 1712.95638296
+        "kg": 1712.95638296,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
       },
       {
         "lift": 0.75,
@@ -318,7 +696,17 @@
           2025,
           1125
         ],
-        "kg": 1798.80574652
+        "kg": 1798.80574652,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
       },
       {
         "lift": 0.75,
@@ -330,7 +718,25 @@
           2200,
           1125
         ],
-        "kg": 1899.33502058
+        "kg": 1899.33502058,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
       },
       {
         "lift": 0.75,
@@ -342,7 +748,33 @@
           2200,
           1250
         ],
-        "kg": 1988.13808658
+        "kg": 1988.13808658,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
       },
       {
         "lift": 1.5,
@@ -354,7 +786,17 @@
           3200,
           1250
         ],
-        "kg": 2537.25202334
+        "kg": 2537.25202334,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
       },
       {
         "lift": 1.5,
@@ -366,7 +808,25 @@
           2950,
           1675
         ],
-        "kg": 2681.42121373
+        "kg": 2681.42121373,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
       },
       {
         "lift": 1.5,
@@ -378,7 +838,33 @@
           3550,
           1375
         ],
-        "kg": 2788.75891178
+        "kg": 2788.75891178,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
       }
     ]
   }

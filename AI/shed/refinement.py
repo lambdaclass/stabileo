@@ -34,10 +34,12 @@ def verify(exe, briefs, layout, triple, rows):
     np.testing.assert_allclose(mass.sum(), rows[:, 0], rtol=0, atol=1e-7)
     forces = np.zeros((2 * len(briefs), 44))
     forces[:, 1::2] = np.vstack([loads(b) for b in briefs]) - mass @ ends * 0.00981 / 2
-    peaks = np.array(replay(exe, nodes, edges, areas, forces))
+    checked, diagnostics = replay(exe, nodes, edges, areas, forces)
+    peaks = np.array(checked)
     np.testing.assert_allclose(peaks, rows[:, 1:].reshape(-1, 2), atol=1e-5, rtol=0)
     if np.any(peaks >= [STRESS, TRAVEL]):
         raise ValueError("Selected response at or above a filter after rounding")
+    return diagnostics
 
 
 def compare(exe):
@@ -70,7 +72,7 @@ def compare(exe):
                         raise ValueError("Original grid disagrees with Rust")
                 elif rows[key, 0] > reports[-1]["results"][len(results)]["kg"] + 1e-6:
                     raise ValueError("Nested grid lost the previous optimum")
-                verify(
+                diagnostics = verify(
                     exe,
                     cases[: idx + 1],
                     mask,
@@ -85,6 +87,7 @@ def compare(exe):
                         "layout": mask,
                         "areas_mm2": triples[position],
                         "kg": round(float(rows[key, 0]), 8),
+                        "linear_warnings": diagnostics,
                     }
                 )
         reports.append(

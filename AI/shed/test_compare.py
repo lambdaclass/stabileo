@@ -121,6 +121,13 @@ class TestShed(unittest.TestCase):
                     (original["brief"]["lift"], saved["percent"]),
                 )
                 self.assertTrue(set(r["areas_mm2"]) <= sizes)
+                self.assertEqual(len(r["linear_warnings"]), 2 * (level + 1))
+                for warnings in r["linear_warnings"]:
+                    self.assertEqual(warnings["unrestrained_truss_rotation"], 22)
+                    self.assertTrue(
+                        set(warnings)
+                        <= {"unrestrained_truss_rotation", "LIN-SECOND-ORDER-UNBOUNDED"}
+                    )
                 self.assertTrue(0 < r["passing"] <= run["designs"])
                 if i:
                     self.assertLessEqual(r["kg"], runs[i - 1]["results"][j]["kg"])
