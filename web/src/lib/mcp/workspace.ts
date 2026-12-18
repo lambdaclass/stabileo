@@ -11,6 +11,7 @@ import { resultsStore } from '../store/results.svelte';
 import type { ModelSnapshot } from '../store/history.svelte';
 import { runGlobalSolve } from '../engine/live-calc';
 import { settledCertificates } from './results';
+import { differencesOf, requireAnalysable, type Difference } from './fidelity';
 
 export class ToolRefusal extends Error {
   constructor(message: string, readonly hint?: string) { super(message); }
@@ -58,17 +59,27 @@ export interface StoredModel {
   snapshot: ModelSnapshot;
   /** The snapshot's JSON length, counted once when it is taken. */
   bytes: number;
-  history: Array<{ snapshot: ModelSnapshot; change: string; bytes: number }>;
+  /** `at`: the session-wide order the entry was made in, so the oldest goes first whatever model it is of. */
+  history: Array<{ snapshot: ModelSnapshot; change: string; bytes: number; at: number }>;
   revision: number;
   /** What made it: the tool and its arguments, for the reproducibility bundle. */
   origin: { tool: string; args: unknown };
   selfWeight: boolean;
   /** The case a project file chose for Basic's self-weight; null: the first dead-load case, else the first case. */
   selfWeightCase: number | null;
+  /** The global axes the model is solved in: its own, set when it is made, never the session's last import. */
+  axes: 'rightHand' | 'leftHand';
+  /** How the model differs from the project it came from (fidelity.ts), as of its last change or analysis. */
+  differences?: Difference[];
+  /** The import accepted the simplifications listed in `differences`. */
+  acceptedSimplifications?: boolean;
 }
 
-/** The model's self-weight settings put where every analysis of the app reads them. */
+let historySeq = 0;
+
+/** The model's own settings put where every analysis of the app reads them. */
 function applySelfWeight(m: StoredModel): void {
+  uiStore.axisConvention3D = m.axes;
   uiStore.includeSelfWeight = m.selfWeight;
   uiStore.selfWeightCaseId = m.selfWeightCase !== null && modelStore.model.loadCases.some((c) => c.id === m.selfWeightCase) ? m.selfWeightCase : null;
 }
@@ -81,7 +92,7 @@ function checkSize(): void {
 
 let workspaceSeq = 0;
 let loaded: { ws: number; id: string; revision: number } | null = null;
-let solved: { ws: number; id: string; revision: number; selfWeight: boolean; selfWeightCase: number | null } | null = null;
+let solved: { ws: number; id: string; revision: number; selfWeight: boolean; selfWeightCase: number | null; axes: string } | null = null;
 let chain: Promise<unknown> = Promise.resolve();
 
 /** Runs `fn` after every call queued before it: one tool call on the stores at a time. */
@@ -117,17 +128,27 @@ export class Workspace {
     return n;
   }
 
-  /** Room for `extra` more bytes: the oldest history is dropped first; a refusal when models alone do not fit. */
-  private makeRoom(extra: number): void {
+  /**
+   * Room for `extra` more bytes. The plan is made first and applied only when it fits: the oldest
+   * undo entries of the whole session go first, whatever model they are of; when even without
+   * every one of them the models do not fit, nothing is dropped and the operation is refused.
+   */
+  private makeRoom(extra: number, pending?: { m: StoredModel; bytes: number; history: StoredModel['history'] }): StoredModel['history'] | undefined {
     const budget = sessionBudgetBytes();
-    let total = this.bytes() + extra;
-    while (total > budget) {
-      let oldest: StoredModel | null = null;
-      for (const m of this.models.values()) if (m.history.length && (!oldest || m.history.length > oldest.history.length)) oldest = m;
-      if (!oldest) break;
-      total -= oldest.history.shift()!.bytes;
+    const historyOf = (m: StoredModel) => (pending && m === pending.m ? pending.history : m.history);
+    let total = extra;
+    for (const m of this.models.values()) { total += pending && m === pending.m ? pending.bytes : m.bytes; for (const h of historyOf(m)) total += h.bytes; }
+    if (total <= budget) return pending?.history;
+    const entries = [...this.models.values()].flatMap((m) => historyOf(m).map((h) => ({ m, h }))).sort((a, b) => a.h.at - b.h.at);
+    const drop = new Set<object>();
+    for (const e of entries) {
+      if (total <= budget) break;
+      drop.add(e.h);
+      total -= e.h.bytes;
     }
-    if (total > budget) throw new ToolRefusal(`The session's model snapshots (each model and its undo history) would take ${(total / 1048576).toFixed(1)} MB, more than the ${(budget / 1048576).toFixed(1)} MB budget for them (STABILEO_MCP_SESSION_MB). That budget is not the memory of the process: list_models reports both.`, 'Delete models you no longer need with delete_model.');
+    if (total > budget) throw new ToolRefusal(`The session's model snapshots (each model and its undo history) would take ${(total / 1048576).toFixed(1)} MB even without any undo history, more than the ${(budget / 1048576).toFixed(1)} MB budget for them (STABILEO_MCP_SESSION_MB). Nothing was changed, the undo history included. That budget is not the memory of the process: list_models reports both.`, 'Delete models you no longer need with delete_model.');
+    for (const m of this.models.values()) if (!(pending && m === pending.m)) m.history = m.history.filter((h) => !drop.has(h));
+    return pending?.history.filter((h) => !drop.has(h));
   }
 
   list() {
@@ -166,6 +187,7 @@ export class Workspace {
     workspaceMode();
     uiStore.includeSelfWeight = true;
     uiStore.selfWeightCaseId = null;
+    uiStore.axisConvention3D = 'rightHand';
     build();
     workspaceMode();
     if (modelStore.elements.size === 0) throw new ToolRefusal('The model has no members.');
@@ -173,7 +195,8 @@ export class Workspace {
     const { value: snapshot, bytes } = taken(modelStore.snapshot());
     this.makeRoom(bytes);
     const id = `m${++this.seq}`;
-    const m: StoredModel = { id, name: name || modelStore.model.name || id, snapshot, bytes, history: [], revision: 0, origin, selfWeight: uiStore.includeSelfWeight, selfWeightCase: uiStore.selfWeightCaseId };
+    const m: StoredModel = { id, name: name || modelStore.model.name || id, snapshot, bytes, history: [], revision: 0, origin, selfWeight: uiStore.includeSelfWeight, selfWeightCase: uiStore.selfWeightCaseId, axes: (uiStore.axisConvention3D as string) === 'leftHand' ? 'leftHand' : 'rightHand' };
+    m.differences = differencesOf(m.selfWeight);
     this.models.set(id, m);
     this.current = id;
     loaded = { ws: this.key, id, revision: 0 };
@@ -191,12 +214,11 @@ export class Workspace {
     try {
       out = fn();
       checkSize();
-      m.history.push({ snapshot: before, change: what, bytes: beforeBytes });
-      if (m.history.length > MAX_HISTORY) m.history.shift();
       const next = taken(modelStore.snapshot());
+      const kept = [...m.history, { snapshot: before, change: what, bytes: beforeBytes, at: ++historySeq }].slice(-MAX_HISTORY);
+      m.history = this.makeRoom(0, { m, bytes: next.bytes, history: kept })!;
       m.snapshot = next.value;
       m.bytes = next.bytes;
-      this.makeRoom(0);
     } catch (e) {
       m.snapshot = before;
       m.bytes = beforeBytes;
@@ -209,6 +231,7 @@ export class Workspace {
     m.revision++;
     loaded = { ws: this.key, id: m.id, revision: m.revision };
     resultsStore.clear3D();
+    m.differences = differencesOf(m.selfWeight);
     return out;
   }
 
@@ -238,11 +261,18 @@ export class Workspace {
     if (loaded?.ws === this.key && loaded.id === id) loaded = null;
   }
 
+  /** The model loaded, its differences from its project brought up to date, and an analysis refused when they forbid one. */
+  analysable(m: StoredModel): void {
+    this.use(m.id);
+    m.differences = differencesOf(m.selfWeight);
+    requireAnalysable(m);
+  }
+
   /** The model's results, solving it first when what is in the stores is not its latest solve. */
   async solved(m: StoredModel, selfWeight?: boolean): Promise<void> {
     if (selfWeight !== undefined) m.selfWeight = selfWeight;
-    this.use(m.id);
-    const fresh = solved && solved.ws === this.key && solved.id === m.id && solved.revision === m.revision && solved.selfWeight === m.selfWeight && solved.selfWeightCase === m.selfWeightCase
+    this.analysable(m);
+    const fresh = solved && solved.ws === this.key && solved.id === m.id && solved.revision === m.revision && solved.selfWeight === m.selfWeight && solved.selfWeightCase === m.selfWeightCase && solved.axes === m.axes
       && (resultsStore.perCase3D.size > 0 || !!resultsStore.results3D);
     if (fresh) return;
     checkProcessMemory();
@@ -252,6 +282,6 @@ export class Workspace {
     const out = await runGlobalSolve();
     if (!out.ok) throw new ToolRefusal(out.error ?? 'The model could not be solved.', 'check_model and get_model help find what is missing: supports, connections, sections.');
     await settledCertificates();
-    solved = { ws: this.key, id: m.id, revision: m.revision, selfWeight: m.selfWeight, selfWeightCase: m.selfWeightCase };
+    solved = { ws: this.key, id: m.id, revision: m.revision, selfWeight: m.selfWeight, selfWeightCase: m.selfWeightCase, axes: m.axes };
   }
 }

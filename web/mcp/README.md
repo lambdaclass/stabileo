@@ -2,7 +2,7 @@
 
 Structural analysis for AI assistants, on your machine. Stabileo MCP Local gives an assistant that speaks the Model Context Protocol (Claude Desktop, Claude Code, Codex, Cursor and others) the tools to build 3D frame and truss models and analyse them with [Stabileo](https://stabileo.com)'s open-source engine, which runs locally as WebAssembly.
 
-- Free, also for commercial use (AGPL-3.0).
+- No cost during the beta, commercial use included. Open source under the AGPL-3.0, like the rest of Stabileo. The terms of the published version will be announced before launch.
 - No Stabileo account, no credits, no keys of any AI provider.
 - No telemetry: the server makes no network connection.
 - Every result says whether the engine proved a bound on its error ("certified") or not.

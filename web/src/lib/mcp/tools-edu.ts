@@ -13,6 +13,7 @@ import type { SolverInput3D } from '../engine/types-3d';
 import { ToolRefusal } from './workspace';
 import { scopeOf } from './scope';
 import { selfWeightPlan } from './answers';
+import { requireLoadedAnalysable } from './fidelity';
 import { MODEL_ARG, type McpTool } from './tool';
 
 const sig = (v: number) => (Math.abs(v) < 1e-9 ? 0 : Number(v.toPrecision(5)));
@@ -97,6 +98,7 @@ const explain: McpTool = {
   annotations: { readOnlyHint: true },
   run: async (args, ws) => {
     const m = ws.use(args.model);
+    requireLoadedAnalysable(m);
     if (modelStore.nodes.size > 10) throw new ToolRefusal(`The model has ${modelStore.nodes.size} nodes; the step by step is for at most 10.`, 'Build a smaller one with create_model (y = 0 for a plane frame).');
     if (args.combination !== undefined) throw new ToolRefusal('The step by step is for one load case.');
     const caseId = scopeOf({ case: args.case }, args.self_weight === true).id;

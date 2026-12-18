@@ -24,7 +24,7 @@ const T: Record<Lang, Record<string, string>> = {
     modal: 'Natural frequencies (dead loads as mass)', buckling: 'Linear buckling factors under', mode: 'Mode', freq: 'Frequency', dir: 'Direction',
     trustText: 'The Certificate column says, for each result, whether the engine proved a bound on its error ("certified") or not. {n} of {total} static results above are certified; the others are computed results without that proof. The numbers below identify the engine build and the model exactly, so the analysis can be run again and compared bit for bit (export_bundle, replay_bundle).',
     limitsText: 'This report covers the structural analysis only: geometry, loads as given, combinations with the factors given, and the results of the engine. It contains no design code checks (member resistance, connections, foundations) and no code-generated wind or earthquake loads; those must be verified separately by the engineer in charge.',
-    generated: 'Generated', unitWeight: 'Unit weight', selfWeight: 'self-weight', engine: 'Engine', wasm: 'WASM SHA-256', modelHash: 'Model SHA-256', open: 'Open the model',
+    simplified: 'These results are of the model with the simplifications below, accepted on import, not of the project as Stabileo PRO solves it.', projectSettings: 'Settings of the project the results follow:', generated: 'Generated', unitWeight: 'Unit weight', selfWeight: 'self-weight', engine: 'Engine', wasm: 'WASM SHA-256', modelHash: 'Model SHA-256', open: 'Open the model',
   },
   es: {
     title: 'Memoria de cálculo', model: 'Modelo', loads: 'Casos de carga y combinaciones', results: 'Resultados estáticos', reactions: 'Reacciones', dynamics: 'Otros análisis', review: 'Revisión del modelo (Diagnósticos de la app)', trust: 'Verificación y procedencia', limits: 'Alcance de esta memoria',
@@ -34,7 +34,7 @@ const T: Record<Lang, Record<string, string>> = {
     modal: 'Frecuencias propias (cargas permanentes como masa)', buckling: 'Factores de pandeo lineal con', mode: 'Modo', freq: 'Frecuencia', dir: 'Dirección',
     trustText: 'La columna Certificado indica, para cada resultado, si el motor demostró una cota de su error («certificado») o no. {n} de los {total} resultados estáticos de arriba están certificados; los demás son resultados calculados sin esa demostración. Los datos de abajo identifican exactamente la versión del motor y el modelo, para volver a correr el análisis y compararlo bit a bit (export_bundle, replay_bundle).',
     limitsText: 'Esta memoria cubre el análisis estructural: geometría, cargas tal como se dieron, combinaciones con los factores dados y los resultados del motor. No contiene verificaciones de diseño según reglamento (resistencia de barras, uniones, fundaciones) ni cargas de viento o sismo generadas por reglamento; el ingeniero a cargo debe verificarlas aparte.',
-    generated: 'Generada', unitWeight: 'Peso específico', selfWeight: 'peso propio', engine: 'Motor', wasm: 'SHA-256 del WASM', modelHash: 'SHA-256 del modelo', open: 'Abrir el modelo',
+    simplified: 'Estos resultados son del modelo con las simplificaciones de abajo, aceptadas al importarlo, no del proyecto como lo resuelve Stabileo PRO.', projectSettings: 'Ajustes del proyecto que siguen los resultados:', generated: 'Generada', unitWeight: 'Peso específico', selfWeight: 'peso propio', engine: 'Motor', wasm: 'SHA-256 del WASM', modelHash: 'SHA-256 del modelo', open: 'Abrir el modelo',
   },
   pt: {
     title: 'Memória de cálculo', model: 'Modelo', loads: 'Casos de carga e combinações', results: 'Resultados estáticos', reactions: 'Reações', dynamics: 'Outras análises', review: 'Revisão do modelo (Diagnósticos do app)', trust: 'Verificação e procedência', limits: 'Alcance desta memória',
@@ -44,7 +44,7 @@ const T: Record<Lang, Record<string, string>> = {
     modal: 'Frequências naturais (cargas permanentes como massa)', buckling: 'Fatores de flambagem linear com', mode: 'Modo', freq: 'Frequência', dir: 'Direção',
     trustText: 'A coluna Certificado indica, para cada resultado, se o motor demonstrou um limite do seu erro («certificado») ou não. {n} dos {total} resultados estáticos acima estão certificados; os demais são resultados calculados sem essa demonstração. Os dados abaixo identificam exatamente a versão do motor e o modelo, para refazer a análise e compará-la bit a bit (export_bundle, replay_bundle).',
     limitsText: 'Esta memória cobre a análise estrutural: geometria, cargas como dadas, combinações com os fatores dados e os resultados do motor. Não contém verificações de dimensionamento por norma (resistência de barras, ligações, fundações) nem cargas de vento ou sismo geradas por norma; o engenheiro responsável deve verificá-las à parte.',
-    generated: 'Gerada', unitWeight: 'Peso específico', selfWeight: 'peso próprio', engine: 'Motor', wasm: 'SHA-256 do WASM', modelHash: 'SHA-256 do modelo', open: 'Abrir o modelo',
+    simplified: 'Estes resultados são do modelo com as simplificações abaixo, aceitas na importação, não do projeto como o Stabileo PRO o resolve.', projectSettings: 'Ajustes do projeto que os resultados seguem:', generated: 'Gerada', unitWeight: 'Peso específico', selfWeight: 'peso próprio', engine: 'Motor', wasm: 'SHA-256 do WASM', modelHash: 'SHA-256 do modelo', open: 'Abrir o modelo',
   },
 };
 
@@ -129,6 +129,12 @@ const report: McpTool = {
     pdf.paragraph(typeof args.title === 'string' && args.title ? args.title : m.name, 15, { bold: true });
     if (typeof args.author === 'string' && args.author) pdf.paragraph(args.author, 11);
     pdf.paragraph(`${t.generated}: ${new Date().toISOString().slice(0, 10)} · Stabileo MCP ${SERVER_VERSION} · ${t.engine} ${buildIdentity().engineVersion}`, 9, { color: [0.4, 0.4, 0.45] });
+
+    const differs = m.differences ?? [];
+    if (differs.length) {
+      pdf.paragraph(differs.some((x) => x.kind === 'simplified') ? t.simplified : t.projectSettings, 10, { bold: true, color: [0.7, 0.35, 0.0] });
+      for (const x of differs) pdf.paragraph(`• ${x.detail}`, 9);
+    }
 
     pdf.heading(`1. ${t.model}`);
     pdf.paragraph(`${modelStore.nodes.size} ${t.nodes}, ${modelStore.elements.size} ${t.members}, ${modelStore.supports.size} ${t.supports}. ${t.extent}: ${fmt(span('x'), 2, lang)} × ${fmt(span('y'), 2, lang)} × ${fmt(span('z'), 2, lang)} m. ${t.steel}: ${fmt(memberWeightKg(), 0, lang)} kg.`);

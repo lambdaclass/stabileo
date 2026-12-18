@@ -23,6 +23,22 @@ Buckling and P-Delta never run "all cases at factor 1": they need a load case or
 
 Self-weight goes where the app's Solve puts it for a 3D model (Basic): in the case a project file chose for it, else the first dead-load (D) case, else the first case of any type. Only that case carries it: a second D case does not, and with no D case it goes in the first case, a live-load case for instance; the answer names the case and warns in both situations. The static solve, P-Delta, buckling, the step by step and the report place it the same way. A project made in Stabileo PRO that states its own self-weight rule is solved with this rule instead, and the answer says so. A project file that has self-weight off keeps it off. Self-weight uses the area from the section table, while stiffness uses the properties of the drawn section shape; for an IPE 300 the two areas differ by 0.03 % (an app behaviour, recorded here, not changed by the MCP).
 
+## Projects made in Stabileo PRO
+
+This server runs the app's Basic 3D solve. A project made in PRO can hold what that solve leaves out or reads differently, and `import_model` says so before anything is solved (`fidelity.ts`):
+
+| In the project | Here |
+|---|---|
+| Plates or shells | Refused: members only |
+| Supports restrained in a member's local axes | Refused: the engine solves them as global restraints today (issue #2949) |
+| Constraints (rigid diaphragms, equal or tied degrees of freedom) | Left out: analysed only with `accept_simplifications: true` |
+| Connector elements | Left out: same |
+| A self-weight rule of its own that differs from the Basic one | Replaced: same |
+| Response-spectrum cases | Not computed: same |
+| P-Delta per combination, superposition with one-way members, no shear deformation, a torsion factor on concrete beams, left-hand axes | Honoured, and said in every answer |
+
+With a simplification accepted, every answer (`solve`, the results, `verify_result`, `report`, `export_bundle` and `replay_bundle`), the PDF and the viewer say that the results are of the simplified model, not of the project as PRO solves it; the bundle records the differences and the acceptance. Each model keeps the global axes it came with; importing or replaying a left-hand project changes no other model.
+
 ## Section properties
 
 A catalogue section is solved with the properties of its drawn shape, which differ from the table's rounded values in the fourth significant figure. `get_model` with part `sections` gives both. A section written by hand (a, iy, iz, j) is solved as given.

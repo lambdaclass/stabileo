@@ -6,7 +6,7 @@ import type { McpPrompt, McpResource } from './server-core';
 
 const GUIDE_START = `# Working with Stabileo MCP Local (beta)
 
-Stabileo is free, open-source structural analysis software. This server builds 3D frame and truss models and analyses them with Stabileo's engine, on this machine. Results say whether the engine proved a bound on their error (verification "certified") or not.
+Stabileo is open-source structural analysis software. This server builds 3D frame and truss models and analyses them with Stabileo's engine, on this machine. Results say whether the engine proved a bound on their error (verification "certified") or not.
 
 ## Conventions
 - Units: m, kN, kN·m, MPa, kN/m³ for densities. Any quantity may be written with its unit instead: "6 m", "600 cm", "12 kN/m", "250 MPa".

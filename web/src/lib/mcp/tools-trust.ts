@@ -4,7 +4,6 @@
  */
 import { modelStore } from '../store/model.svelte';
 import { resultsStore } from '../store/results.svelte';
-import { uiStore } from '../store/ui.svelte';
 import type { ModelSnapshot } from '../store/history.svelte';
 import { buildIdentity } from '../provenance/build-identity';
 import { sha256Hex } from '../provenance/sha256';
@@ -247,7 +246,7 @@ interface Bundle {
   engine: ReturnType<typeof buildIdentity>;
   units: Record<string, string>;
   model: { name: string; revision: number; snapshot: ModelSnapshot; sha256: string };
-  analysis: { kind: string; self_weight: boolean; self_weight_case?: number | null; axis_convention: string; eigen_divisions: number; load_cases: unknown[]; combinations: unknown[] };
+  analysis: { kind: string; self_weight: boolean; self_weight_case?: number | null; axis_convention: string; differences_from_project?: unknown[]; simplifications_accepted?: boolean; eigen_divisions: number; load_cases: unknown[]; combinations: unknown[] };
   /** What each SHA-256 of the bundle covers. */
   digests: Record<string, string>;
   results: { sha256: string; summary: ReturnType<typeof resultsSummary> };
@@ -282,7 +281,7 @@ const exportBundle: McpTool = {
     const body: Omit<Bundle, 'bundle_sha256'> = {
       format: BUNDLE_FORMAT, created: new Date().toISOString(), stabileo_mcp: SERVER_VERSION, engine: buildIdentity(), units: UNITS,
       model: { name: m.name, revision: m.revision, snapshot, sha256: modelFingerprint(snapshot) },
-      analysis: { kind: 'linear static, every case and combination (the app\'s Solve, Basic 3D)', self_weight: m.selfWeight, self_weight_case: m.selfWeightCase, axis_convention: uiStore.axisConvention3D, eigen_divisions: eigenDivisionsOf(modelStore.model.analysis), load_cases: modelStore.model.loadCases.map((c) => ({ id: c.id, name: c.name, type: c.type })), combinations: modelStore.combinations.map((c) => ({ id: c.id, name: c.name, factors: c.factors })) },
+      analysis: { kind: 'linear static, every case and combination (the app\'s Solve, Basic 3D)', self_weight: m.selfWeight, self_weight_case: m.selfWeightCase, axis_convention: m.axes, differences_from_project: m.differences ?? [], simplifications_accepted: m.acceptedSimplifications === true, eigen_divisions: eigenDivisionsOf(modelStore.model.analysis), load_cases: modelStore.model.loadCases.map((c) => ({ id: c.id, name: c.name, type: c.type })), combinations: modelStore.combinations.map((c) => ({ id: c.id, name: c.name, factors: c.factors })) },
       results: { sha256: digest(canonicalResults()), summary: resultsSummary() },
       digests: DIGESTS,
     };
@@ -315,15 +314,15 @@ const replayBundle: McpTool = {
     const { bytes, shown } = await readInRoot(args.file, ['.json']);
     const b = checkedBundle(new TextDecoder().decode(bytes));
     const before = ws.current;
-    const axes = uiStore.axisConvention3D;
     let m: StoredModel | null = null;
     let now!: string;
     let summary!: ReturnType<typeof resultsSummary>;
     try {
-      uiStore.axisConvention3D = b.analysis.axis_convention as typeof axes;
       m = ws.create(`${b.model.name} (replay)`, { tool: 'replay_bundle', args: { file: shown } }, () => modelStore.restore(JSON.parse(JSON.stringify(b.model.snapshot))));
       m.selfWeight = b.analysis.self_weight;
       m.selfWeightCase = typeof b.analysis.self_weight_case === 'number' ? b.analysis.self_weight_case : null;
+      m.axes = b.analysis.axis_convention === 'leftHand' ? 'leftHand' : 'rightHand';
+      m.acceptedSimplifications = b.analysis.simplifications_accepted === true;
       await ws.solved(m);
       now = digest(canonicalResults());
       summary = resultsSummary();
@@ -331,8 +330,6 @@ const replayBundle: McpTool = {
       if (m) ws.remove(m.id);
       ws.current = before && ws.models.has(before) ? before : ws.current;
       throw new ToolRefusal(`The bundle's model could not be solved again, and the session is as it was: ${e instanceof Error ? e.message : String(e)}`);
-    } finally {
-      uiStore.axisConvention3D = axes;
     }
     const engine = buildIdentity();
     const differences: Array<Record<string, unknown>> = [];

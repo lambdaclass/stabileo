@@ -84,6 +84,7 @@ const importModel: McpTool = {
       file: { type: 'string', description: 'File name in the server\'s folder, ending in .ded or .txt' },
       text: { type: 'string', description: 'Stabileo model code, instead of a file' },
       name: { type: 'string' },
+      accept_simplifications: { type: 'boolean', description: 'Accept analysing a project whose assumptions this server changes (constraints or connectors left out, its own self-weight rule, response-spectrum cases). Default false: such a project is imported, but not analysed. The answer lists the differences first.' },
     },
   },
   ui: true,
@@ -112,8 +113,14 @@ const importModel: McpTool = {
         refusePlane();
       }
     });
-    const shells = (modelStore.model.plates?.size ?? 0) + (modelStore.model.quads?.size ?? 0);
-    return built(m, shells ? { notes: [`The project has ${shells} shell elements; this version does not analyse shells, and a solve here may differ from the app's.`] } : {});
+    m.acceptedSimplifications = args.accept_simplifications === true;
+    const d = m.differences ?? [];
+    const refused = d.filter((x) => x.kind === 'refused');
+    const simplified = d.filter((x) => x.kind === 'simplified');
+    const analysable = refused.length ? 'no: it cannot be analysed here (see differences)'
+      : simplified.length && !m.acceptedSimplifications ? 'not yet: its assumptions would change; import it again with accept_simplifications: true to analyse it with the simplifications listed'
+        : simplified.length ? 'yes, with the simplifications listed, which every answer repeats' : 'yes, as the project';
+    return built(m, { analysable });
   },
 };
 

@@ -25,6 +25,7 @@ import { ToolRefusal, type StoredModel, type Workspace } from './workspace';
 import { caseIdOf, loadedCases, scopeLabel, scopeName, scopeOf, type Scope } from './scope';
 import { GENERATOR_KINDS, placeGenerated, type GeneratorKind } from './generators';
 import { dropUntouchedDefaults, selfWeightNote, selfWeightPlan } from './answers';
+import { requireLoadedAnalysable } from './fidelity';
 import { MODEL_ARG, sig, type McpTool, type ToolOutput } from './tool';
 
 /** The engine answers a certify call as `{ certificate }`, beside what it certified. */
@@ -149,6 +150,7 @@ function dominant(m: Record<string, number>): 'x' | 'y' | 'z' | 'local' {
 
 /** The modal analysis of the loaded model, with the dead-load cases (or the cases given) as mass; the model's own mass source is left as it was. */
 export async function runModal(m: StoredModel, want: number, massFrom?: Record<string, number>, untilMass = false): Promise<ToolOutput & { data: any; raw: Map<number, { hz: number; enclosure: { lo: number; hi: number | null } | null }> }> {
+  requireLoadedAnalysable(m);
   const factors = massFrom
     ? Object.entries(massFrom).map(([k, f]) => {
       const factor = Number(f);
@@ -278,6 +280,7 @@ function refuseKnownIssues(res: unknown, what: string): void {
 const STATE_REQUIRED = 'Buckling and second order depend on the loads that act together. Name the load case or the combination (the factored loads of the limit state you check); combinations are made with set_combinations.';
 
 export function runBuckling(m: StoredModel, scope: Scope, n: number): ToolOutput & { data: any } {
+  requireLoadedAnalysable(m);
   uiStore.includeSelfWeight = m.selfWeight;
   const meshed = meshedCenterlineInput();
   const input = withLoadSourceMeshed(m, scope, meshed);
@@ -322,6 +325,7 @@ const buckling: McpTool = {
 };
 
 export async function runPDelta(m: StoredModel, scope: Scope) {
+  requireLoadedAnalysable(m);
   uiStore.includeSelfWeight = m.selfWeight;
   const res = solvePDelta3D(sourced(m, scope, centerlineInput())) as unknown;
   if (typeof res === 'string') throw new ToolRefusal(res);
