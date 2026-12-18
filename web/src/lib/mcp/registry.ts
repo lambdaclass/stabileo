@@ -9,6 +9,7 @@ import { differencesField } from './fidelity';
 import { errorText } from '../utils/error-text';
 import { withUnits } from './units';
 import { exclusive, ToolRefusal, type Workspace } from './workspace';
+import { persistSession } from './persist';
 import { modelToolset } from './tools-model';
 import { analysisToolset } from './tools-analysis';
 import { interopToolset } from './tools-interop';
@@ -51,7 +52,7 @@ export interface CallResult {
 }
 
 /** One tool call, as the MCP server answers it. `nested`: a call a tool makes inside its own, already exclusive. */
-export function callTool(ws: Workspace, name: string, rawArgs: unknown, opts: ToolContext & { nested?: boolean } = {}): Promise<CallResult> {
+export function callTool(ws: Workspace, name: string, rawArgs: unknown, opts: ToolContext & { nested?: boolean; requestId?: string | number } = {}): Promise<CallResult> {
   const run = async (): Promise<CallResult> => {
     const tool = mcpTools().find((t) => t.name === name);
     if (!tool) return { isError: true, content: [{ type: 'text', text: `Unknown tool "${name}". tools/list gives the tools there are.` }] };
@@ -77,7 +78,13 @@ export function callTool(ws: Workspace, name: string, rawArgs: unknown, opts: To
       return { isError: true, content: [{ type: 'text', text }] };
     }
   };
-  return opts.nested ? run() : exclusive(run);
+  return opts.nested ? run() : exclusive(async () => {
+    const out = await run();
+    try { await persistSession(ws, opts.requestId); } catch (e) {
+      return { isError: true, content: [{ type: 'text', text: `${name}: the answer was not given because the session could not be kept for a restart: ${errorText(e, 'unknown error')}.` }] };
+    }
+    return out;
+  });
 }
 
 const MAX_ARGS = 8_000_000;

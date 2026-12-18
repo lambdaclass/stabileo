@@ -53,7 +53,7 @@ export function makeServer(parts: ServerParts, ws = new Workspace()): Server {
       ...(t.ui ? { _meta: { ui: { resourceUri: VIEWER_URI }, 'ui/resourceUri': VIEWER_URI } } : {}),
     })),
   }));
-  server.setRequestHandler(CallToolRequestSchema, async (req, extra) => callTool(ws, req.params.name, req.params.arguments, { signal: extra.signal }) as never);
+  server.setRequestHandler(CallToolRequestSchema, async (req, extra) => callTool(ws, req.params.name, req.params.arguments, { signal: extra.signal, requestId: extra.requestId }) as never);
   server.setRequestHandler(ListResourcesRequestSchema, async () => ({
     resources: parts.resources().filter((r) => !r.hidden).map((r) => ({ uri: r.uri, name: r.name, ...(r.title ? { title: r.title } : {}), description: r.description, mimeType: r.mimeType })),
   }));
