@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>Stabileo • Bracing study</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: #f4f5f1;
+      color: #152d36;
+      font: 16px/1.45 system-ui;
+      margin: 0;
+    }
+    main {
+      max-width: 1060px;
+      margin: 34px auto;
+      padding: 0 22px;
+    }
+    small,
+    label {
+      font: 600 12px/1.5 monospace;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #38605e;
+    }
+    h1 {
+      font-size: clamp(28px, 4vw, 42px);
+      letter-spacing: -1.5px;
+      margin: 12px 0 2px;
+    }
+    p {
+      margin: 5px 0 18px;
+    }
+    button,
+    select {
+      border: 1px solid #c3cfcf;
+      background: white;
+      border-radius: 7px;
+      padding: 10px;
+      font: inherit;
+      cursor: pointer;
+      color: inherit;
+    }
+    button:hover,
+    select:hover {
+      border-color: #10847a;
+    }
+    .tools {
+      display: flex;
+      gap: 10px;
+      align-items: end;
+      flex-wrap: wrap;
+      margin: 20px 0;
+    }
+    select {
+      display: block;
+      font: 15px system-ui;
+      max-width: 100%;
+    }
+    .panel {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      border-radius: 15px;
+      overflow: hidden;
+      background: white;
+      border: 1px solid #dae0df;
+    }
+    figure {
+      background: #102c39;
+      color: #d9edef;
+      margin: 0;
+      padding: 20px;
+    }
+    svg {
+      display: block;
+      width: 100%;
+    }
+    figcaption {
+      display: flex;
+      gap: 10px;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    input {
+      accent-color: #3fd5b4;
+      width: 130px;
+    }
+    aside {
+      padding: 24px;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      margin: 7px 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .on {
+      background: #dff6ee;
+      border-color: #128674;
+    }
+    #gap {
+      font-size: 24px;
+      font-weight: 650;
+      margin: 5px 0 17px;
+    }
+    footer {
+      color: #516267;
+      font-size: 14px;
+      margin: 20px 0;
+    }
+    #more {
+      max-height: 240px;
+      overflow: auto;
+    }
+    summary {
+      cursor: pointer;
+    }
+    #fail {
+      background: #fcf3e4;
+    }
+    @media (max-width: 760px) {
+      .panel {
+        grid-template-columns: 1fr;
+      }
+      main {
+        margin-top: 18px;
+      }
+    }
+  </style>
+  <main>
+    <small>Stabileo &nbsp; / &nbsp; 3D research pilot</small>
+    <h1>Where should the braces go?</h1>
+    <p>
+      Choose two of six exterior bays. Each of the 15 layouts uses the same
+      amount of bracing. Lower peak interstory drift is better.
+    </p>
+    <div class="tools">
+      <label>Test building<select id="case"></select></label
+      ><label
+        >Ranking method<select id="method">
+          <option value="gnn">Graph network</option>
+          <option value="jepa">Graph network + JEPA</option>
+          <option value="mlp">Simple neural network</option>
+          <option value="motion">Motion rule</option>
+        </select></label
+      ><button id="next">Next frame →</button
+      ><button id="fail">Show a miss &gt; 1%</button>
+    </div>
+    <div class="panel">
+      <figure>
+        <figcaption>
+          <span id="layout"></span><span id="chosen"></span>
+        </figcaption>
+        <svg
+          viewBox="0 0 500 400"
+          role="img"
+          aria-label="Projected steel frame with selected braces highlighted"
+        ></svg>
+        <figcaption>
+          <span style="color: #62f1c8">━━ Selected braces</span
+          ><label style="color: white"
+            >Rotate <input type="range" id="angle" min="0" max="360" value="36"
+          /></label>
+        </figcaption>
+      </figure>
+      <aside>
+        <small>Best of three vs. all 15</small>
+        <div id="gap"></div>
+        <small>Shortlist &nbsp; / &nbsp; Solver drift</small>
+        <div id="picks"></div>
+        <small>Reference cases</small>
+        <div id="reference"></div>
+        <details>
+          <summary>All 15 in solver order</summary>
+          <div id="more"></div>
+        </details>
+      </aside>
+    </div>
+    <footer>
+      Offline replay of Stabileo linear finite-element results. Select any row
+      to see the layout. Predictions use the first training seed. A miss means
+      all three shortlisted options exceed the lowest drift by more than 1%
+      relative. Every solve flagged possible second-order effects. No strength,
+      stability or code checks.
+    </footer>
+  </main>
+  <script id="study" type="application/json">
+    STUDY_DATA
+  </script>
+  <script>
+    /*VIEW_JS*/
+  </script>
+</html>

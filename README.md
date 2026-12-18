@@ -148,6 +148,7 @@ reachable from the interface.
 | [`lean/`](lean/) | `StructLean`: an MIT-licensed Lean 4 library for structural mechanics, seismic engineering, limit analysis and building codes. 19 libraries, 1,674 proved declarations, no `sorry`, and 11 certificate verifiers. Other Lake projects can depend on it with `subDir = "lean"`; see [lean/README.md](lean/README.md). |
 | [`verify/`](verify/) | `Certify`: soundness proofs of the result certificates Stabileo's Rust solver emits. See [CERTIFY.md](testing/docs/CERTIFY.md). |
 | [`research/`](research/) | Stabileo Research: published papers reproduced as experiments that run in the browser, and Stabileo's 19 open papers ([research/papers/](research/papers/)) with Zenodo DOIs and Bitcoin (OpenTimestamps) timestamps. |
+| [`AI/`](AI/) | Offline structural design experiments. Generate 3D frames with the Rust solver, train graph networks with and without JEPA, and compare bracing layouts in an interactive demo. |
 
 ## Run it locally
 

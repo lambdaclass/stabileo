@@ -150,6 +150,7 @@ usar desde la interfaz.
 | [`lean/`](lean/) | `StructLean`: una biblioteca de Lean 4 con licencia MIT para mecánica estructural, ingeniería sísmica, análisis límite y reglamentos. 19 bibliotecas, 1.674 declaraciones demostradas, ningún `sorry` y 11 verificadores de certificados. Otros proyectos de Lake pueden depender de ella con `subDir = "lean"`; ver [lean/README.md](lean/README.md). |
 | [`verify/`](verify/) | `Certify`: demostraciones de que los certificados de resultados que emite el solver de Rust de Stabileo son correctos. Ver [CERTIFY.md](testing/docs/CERTIFY.md). |
 | [`research/`](research/) | Stabileo Research: papers publicados reproducidos como experimentos que corren en el navegador, y los 19 papers abiertos de Stabileo ([research/papers/](research/papers/)) con DOI de Zenodo y sellos de tiempo en Bitcoin (OpenTimestamps). |
+| [`AI/`](AI/) | Experimentos de diseño estructural. Generá pórticos 3D con el motor en Rust, entrená redes de grafos con y sin JEPA y compará alternativas de arriostramiento en una demo interactiva. |
 
 ## Correrlo localmente
 
