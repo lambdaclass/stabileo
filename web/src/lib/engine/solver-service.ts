@@ -3239,7 +3239,8 @@ async function sideBySide(args: Parameters<typeof nonlinearCombinationSteps>, op
         try { results[k] = await solveNonlinear3DAsync(args[0], inputs[k]!, session.solve); }
         catch (err) { stop = true; failures.push({ k, err }); return; }
         inputs[k] = undefined as never;
-        if (phases[k] === 'cases') tellCase(++casesDone, cases);
+        // Once combinations are told, a case another lane finishes late is counted without a word: the card stays on them.
+        if (phases[k] === 'cases') { ++casesDone; if (!combosDone) tellCase(casesDone, cases); }
         else void report('combineEach', ++combosDone, combos);
       }
     };
