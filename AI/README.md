@@ -1,5 +1,7 @@
 # Structural design experiments
 
+See the [structural AI research roadmap](../docs/roadmap/AI_ROADMAP.md#structural-ai-research-roadmap) for the Review, Fix and Optimize workflows, the next experiments and the criteria for a pilot.
+
 Can a model use one finite-element analysis of an unbraced building to pick promising places for X braces? This offline pipeline compares a motion rule, a feedforward network and graph networks with and without an auxiliary joint-embedding predictive architecture (JEPA) loss.
 
 The paired benchmark asks for **three of 15 equal-mass layouts**. On 120 larger buildings, both graph methods included a layout within 1% of the minimum peak drift in 89.4% of cases. The motion rule achieved 79.2%. These results support further work on shortlisting. They show no clear advantage for the JEPA loss.

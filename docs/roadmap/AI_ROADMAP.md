@@ -1,4 +1,6 @@
-# Dedaliano AI Roadmap
+# Stabileo AI Roadmap
+
+Start with the [structural AI research roadmap](#structural-ai-research-roadmap) for **Review, Fix and Optimize**, the next experiment and the evidence behind it. The [ordered task sequence](#ordered-task-sequence) covers the wider AI platform.
 
 ## Purpose
 
@@ -90,6 +92,77 @@ Exposes the Ordered Task Sequence capabilities (starting with review, sanity aud
 
 14. `failure-narrative`
    Storytelling layer over diagnostics after the underlying review/explain capabilities are trustworthy.
+
+## Structural AI research roadmap
+
+*Updated 2026-12-18. Proposed research and product direction.*
+
+**Build a read-only structural debugger first.** An engineer opening a model should be able to find a suspicious member, see why it was flagged and test an explanation on a copy. The first version should work from the model alone. Measurements are optional evidence for a separate diagnostic workflow.
+
+The three workflows below group existing capabilities by the decision an engineer needs to make. They follow the [product roadmap’s soundness priorities](PRODUCT_ROADMAP.md#1-rules) and the [solver prerequisites](#solver-and-data-prerequisites). The [offline experiments](../../AI/README.md) are separate from the in-app assistant.
+
+The next research cycle pairs **multi-error review** with **active diagnosis**. In parallel, [test whether one graph encoder transfers across tasks](#structural-foundation-models) before committing to large-scale pretraining. Use the simplest method that meets the review and verification goals.
+
+### What an engineer could do
+
+| Workflow | Concrete use case | What Stabileo should return |
+|---|---|---|
+| **Review** | A BIM engineer checks an imported frame before analysis. | A short list of suspect connections, omissions, releases, supports, orientations, units or properties. Highlight the affected IDs and distinguish a failed validation rule from an unusual pattern. |
+| **Review** | A consulting engineer reviews another team’s calculations or a revised model. | A reproducible comparison of assumptions, loads, governing cases and changed results. Flag missing inputs and checks that could not be reproduced. |
+| **Fix** | A designer needs to address excessive story drift. | Several alternative edits, their effects on other stories and checks, and the least costly option that meets the stated constraints, if one exists. |
+| **Fix** | An architect wants a column-free entrance. | Compare a relocated column, a transfer member and a change of layout against the original framing and protected spaces. |
+| **Fix** | A retrofit team is evaluating an office-to-apartment conversion. | Compare proposed openings and changed loads, identify sensitive members and list missing as-built information before suggesting strengthening options. |
+| **Optimize** | A contractor wants to reduce steel, concrete, reinforcement cost or embodied carbon. | A comparison of feasible designs with explicit quantities, prices, carbon factors, governing checks and tradeoffs. |
+| **Optimize** | A developer is comparing preliminary structural systems from a floor plan. | Alternative grids, materials and bracing schemes with comparable assumptions, preliminary quantities and unresolved checks. |
+| **Review, longer term** | A bridge or building owner sees an unexpected change in readings. | Competing explanations, including an instrument or load change, and a suggested follow-up observation. Escalate unexplained changes for inspection. |
+
+### What the prototypes establish
+
+All results below come from synthetic 3D frames and first-order elastic analyses with second-order warnings. They measure specific ranking and matching tasks. Field accuracy, design compliance and material savings remain open questions.
+
+| Experiment | Observation | Decision |
+|---|---|---|
+| [Missing members](../../AI/MEMBER_REVIEW.md) | Geometry and loads put the omission in the first three guesses on 623 of 1,024 irregular frames. The addition with the greatest effect can be an intentional opening. | Show **likely omission** and **effect of an edit** separately. Let engineers mark intended gaps. |
+| [Four simulated roof readings](../../AI/ROOF_READINGS.md#what-worked) | At 0.01 mm noise and known loads, the shortlist contained the omission on 1,004 of those frames. After screening, 768 closest matches were right, 10 were wrong and 246 were withheld. | Report coverage and false suggestions alongside accuracy. Keep ambiguous alternatives visible. |
+| [Cost of verification](../../AI/ROOF_READINGS.md#does-shortlisting-save-time) | On 128 frames, shortlisting used 467 analyses in 16.9 s versus 2,341 in 73.4 s for screened exhaustive search. Correct matches fell from 107 to 104. | Compare quality at fixed solver budgets and disclose the cost of missed cases. |
+| [Uncertain loads](../../AI/ROOF_READINGS.md#training-for-uncertain-loads) | With independent horizontal and vertical load changes, the load-adjusted JEPA and contrastive models gave 906 and 905 closest matches out of 1,024 before screening. Changed column stiffness caused 104 false suggestions on 1,024 controls with adjusted JEPA. | Test competing causes before interpreting a discrepancy. The extra JEPA loss has no clear advantage here. |
+| [Bracing search](../../AI/README.md#compare-corner-motion) | With six layout checks, the varied search reached within 1% of minimum drift on 776 of 800 frames with JEPA and 778 without it. | Keep simple physics and supervised baselines. A drift benchmark cannot establish cost savings. |
+
+### What to build next
+
+#### 1. Review a model for more than one kind of mistake
+
+Extend `review-model` and `explain-diagnostic` with a benchmark covering omissions, disconnected joints and incorrect end releases first. Add supports, member orientation, stiffness and load magnitude or unit errors next. Include intact frames, deliberate exceptions, simultaneous mistakes and models the solver rejects. Preserve the original model, the exact edit and its inverse for each generated case.
+
+- **First deliverable** — a local, read-only review that returns up to three findings with entity IDs, evidence, competing interpretations and an action to investigate each. For a model that cannot solve, show the relevant input or solver diagnostic. Never fabricate a response.
+- **Evaluation** — split by building family before making variants. Compare deterministic checks, continuity and motion rules, a supervised graph network and JEPA. Break out top-three recall by error type, false suggestions per clean model, abstentions, review time and analyses used.
+- **Decision to pilot** — require a reproducible improvement over the strongest baseline on unseen layouts at the same review budget, without increasing false suggestions on clean controls. Then test read-only on authorized models with independently adjudicated findings. Record intended exceptions and reviewer disagreements.
+
+#### 2. Choose the next diagnostic question
+
+When several explanations fit, compare the value of checking a support definition, requesting another reading or simulating another load case. For example, ask which extra observation would distinguish a missing member from a biased instrument. A new simulation predicts how hypotheses differ. Resolving actual site conditions requires independent evidence.
+
+Compare the policy with a fixed measurement order, random selection and the largest predicted response difference. Measure correct diagnoses, false alarms on intact controls, unanswered cases and observations required at the same solve budget. Advance only if it reaches comparable accuracy with fewer observations or improves accuracy at equal cost. Allow the answer to remain unresolved.
+
+#### 3. Propose and verify fixes
+
+Start with one explicit drift target and a bounded set of brace additions or section changes. Reuse the [three-step planner](../../AI/README.md#follow-the-planner) to update the ranking after each Rust solve. Preserve locked members and architectural exclusions. Show the original and proposed model side by side, including any newly failing checks.
+
+Compare against greedy physics, supervised search and exhaustive enumeration on small cases. Measure how often each method finds a feasible fix, the cost gap to the best known solution, solver calls and elapsed time. If no checked candidate meets the target, report that outcome and the remaining violations.
+
+#### 4. Optimize material use and generate alternatives
+
+Start with discrete steel section sizing under specified loads, combinations and constraints. Add concrete dimensions and reinforcement only where the corresponding design checks and quantity calculations are supported. Compare mass, cost and carbon separately. Record unit rates and factor sources, and leave unavailable objectives unpriced.
+
+Require independent quantity reconciliation and replay of every applicable constraint for each reported alternative. Compare savings against an already feasible baseline at equal solver budgets. Expand to whole layouts and floor-plan input only after the constrained builder preserves geometry, openings and user-edited regions reliably.
+
+### From experiment to product
+
+Use the same local tool contract for Python, MCP and the app. Each run should record the input revision, units, assumptions, supported scope, model and solver versions, proposed edits, governing cases, warnings and before/after artifacts. Keep user data local by default.
+
+A learned score can prioritize a check. Only replayed solver and design-check results can support a claim about a candidate under the stated assumptions. Mark incomplete checks explicitly, preserve warnings and require the engineer to accept a preview before applying any change. Keep an undo path.
+
+Run `python3 AI/pipeline.py gallery` from the repository root for the saved examples. The [experiment guide](../../AI/README.md#run-the-pipeline) covers training, solver replay and live audits.
 
 ## Capability Notes
 
@@ -773,19 +846,17 @@ Why later:
 
 ### Structural foundation models
 
-Potential:
-- pretrained engineering reasoning over model + results + code + reports
+The proposed structural world model learns how a structure responds to an action. Test transfer before scaling pretraining. Encode joints, members, sections, materials, supports, loads and available solver responses as a graph. Condition the predictor on an edit or load change and use the next solved state as the training target. Keep the target response out of the ranking inputs.
 
-Why later:
-- needs very large structured data
-- depends on stable contracts and product telemetry
+Compare a frozen encoder, fine-tuning and training from scratch on unseen building families. Include direct regression, supervised graph networks, contrastive learning, graph JEPA and simple physics rules. Scale the dataset only if sharing the representation reduces labels or solver calls across multiple tasks at comparable accuracy and compute cost.
+
+Two candidate transfer tasks are worth testing alongside [the debugger](#1-review-a-model-for-more-than-one-kind-of-mistake).
+
+- **Interactive previews** — estimate displacement, force redistribution and modal changes while a user edits a frame. Measure latency and worst-case error against Rust. Mark estimates clearly and replace them with the solved result when available.
+- **Robustness studies** — prioritize members and support changes for sensitivity and alternate load-path studies. Compare the shortlist with exhaustive removal studies on small frames. Report the consequences of missed critical cases and the limits of the analysis method.
 
 ### Autonomous inspection / digital-twin loops
 
-Potential:
-- CV damage detection
-- Bayesian model updating
-- remaining-life and repair recommendation
+Start with historical, synchronized sensor data and known inspection outcomes. Test changes in loading, sensor drift, temperature, support conditions and model uncertainty before interpreting structural changes. Compare false alarms per monitoring period, missed events and time to investigation against existing workflows. A field pilot needs independent measurements and engineer review before any maintenance recommendation.
 
-Why later:
-- depends on sensor/inspection workflows beyond the core roadmap
+Keep image-based damage detection, Bayesian model updating and estimates of remaining life exploratory until inspection records and sensor workflows support independent validation.
