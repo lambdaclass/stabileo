@@ -2326,7 +2326,7 @@ export function imposedRefusal(model: ModelData): string | null {
 // ─── 3D: validateAndSolve3D ──────────────────────────────────────
 
 /** The space model's structure, checked as the engine will see it; the combination path asks it too, or a floating part reached the engine there. */
-function structureRefusal3D(model: ModelData): string | null {
+function structureRefusal3D(model: ModelData, apartOnSupports = false): string | null {
   // Checked on what the engine will see: inactive members and the nodes nothing holds are out.
   // A variable member is its pieces there; a refusal names the member and the model's nodes.
   const pieces = variableExpansionFor(model);
@@ -2419,12 +2419,14 @@ function structureRefusal3D(model: ModelData): string | null {
     }
   }
   addConstraintAdjacency(adj, model.constraints);
-  // Parts apart but each on its own supports are a structure: the walk starts at the ground, which every support joins.
+  // The combination path takes parts apart on their own supports, as it always has: its walk starts at the ground every support joins.
   const GROUND = -1;
-  const ground = new Set<number>();
-  for (const sup of model.supports.values()) if (adj.has(sup.nodeId)) { ground.add(sup.nodeId); adj.get(sup.nodeId)!.add(GROUND); }
-  adj.set(GROUND, ground);
-  const disconnected = connectivityRefusal([], new Set([GROUND, ...connectedNodes]), adj, () => nodesOnMembersHint(model), pieces?.innerNodes);
+  if (apartOnSupports) {
+    const ground = new Set<number>();
+    for (const sup of model.supports.values()) if (adj.has(sup.nodeId)) { ground.add(sup.nodeId); adj.get(sup.nodeId)!.add(GROUND); }
+    adj.set(GROUND, ground);
+  }
+  const disconnected = connectivityRefusal([], apartOnSupports ? new Set([GROUND, ...connectedNodes]) : connectedNodes, adj, () => nodesOnMembersHint(model), pieces?.innerNodes);
   if (disconnected) return disconnected;
   return null;
 }
@@ -2814,7 +2816,7 @@ const magnitudeOptions = (model: ModelData) => ({ firstOrder: model.analysis?.pe
 
 function combinationPreflight3D(model: ModelData, loadCases: readonly LoadCase[], combinations: LoadCombination[]) {
   return plateAnalysisRefusal(model) ?? modelInputRefusal(model) ?? missingCombinationCaseRefusal(loadCases.map(({ id }) => id), combinations)
-    ?? orphanLoadRefusal(model) ?? imposedRefusal(model) ?? structureRefusal3D(model);
+    ?? orphanLoadRefusal(model) ?? imposedRefusal(model) ?? structureRefusal3D(model, true);
 }
 
 function resolveCombinationModel3D(
