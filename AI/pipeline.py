@@ -169,6 +169,7 @@ def main():
             "preview",
             "gallery",
             "shed",
+            "revisions",
             "load-study",
             "projected",
             "match",
@@ -328,6 +329,10 @@ def main():
     if task not in ("verify", "demo", "diagnose"):
         os.environ["SOLVER"] = str(solver())
     RUNS.mkdir(exist_ok=True)
+    if task == "revisions":
+        run(RUNS, "bracing/test_revision.py", "--live")
+        print((RUNS / "revisions" / "report.json").as_uri())
+        return
     if task == "review":
         hybrid.mkdir(exist_ok=True)
         run(hybrid, "bracing/story_review.py")
@@ -458,6 +463,7 @@ def main():
         run(RUNS, "demo/gallery.py")
         run(RUNS, "demo/gallery_check.js")
         run(RUNS, "shed/test_compare.py")
+        run(RUNS, "bracing/test_revision.py")
         run(RUNS, "demo/shed_check.js")
         print((RUNS / "index.html").as_uri())
     print(f"Results in {RUNS}")

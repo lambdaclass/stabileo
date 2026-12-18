@@ -55,3 +55,19 @@ The [evaluation](bracing/member_eval.py) also compares three rules. Vertical con
 Before scoring either test cohort, validation chooses the highest top-three omission rate, breaking ties by first place. For impact it chooses the highest mean fraction of the best available reduction captured by one suggestion, weighting beams and columns equally. For example, capturing 90% of a best available 10% reduction means a 9% reduction. Results include the unrestricted ranking and a ranking within each type. Paired 95% bootstrap intervals use 5,000 resamples of buildings with fixed networks.
 
 [Roof response matching](ROOF_READINGS.md) adds four simulated three-axis readings as evidence about which member was removed.
+
+## Compare revisions before guessing intent
+
+Run `AI/.venv/bin/python AI/pipeline.py revisions` after setting up the environment. The deterministic comparator matches exact endpoint coordinates. It can distinguish renumbering, removed bars, a changed end release and a specific split-joint pattern. It reads both inputs without editing them.
+
+```sh
+cd AI/runs/revisions
+python3 ../../bracing/revision.py base.json change.json
+python3 ../../bracing/revision.py base.json change.json --approval opening.json
+```
+
+Without the change request both removed diagonals prompt a question about intent. The approval names their original element IDs and the SHA-256 digest of the normalized baseline. With this evidence the same two removals are explained. The changed release and the brace attached to a separate joint at identical coordinates remain visible. Approval alone cannot authorize a structural conclusion. Every change still requires reanalysis.
+
+The test takes the first 64 synthetic frames with at least two pairs of braces from seeds 36000–36199. It checks that reversing the joint numbering, renumbering members and changing insertion order preserve the displacement field in Rust. Removing an X still allows a linear solve in these frames. Splitting a brace endpoint onto a coincident joint produces a mechanism in each. A combined revision tests both changes alongside a changed release. A planar control uses the conventional shed under one 60 kN ridge load. Both removing a diagonal and splitting an endpoint produce a mechanism there.
+
+The scope is deliberately narrow. Use the six generated input tables, unchanged supports, materials, sections and nodal loads, and one original joint per position. A recognized split has one single-member truss endpoint and another connected joint at that location. Moved joints, parallel members, ambiguous duplicates and stale approvals stop the comparison. These tests do not estimate field accuracy or prove that an unlisted change is accidental.
