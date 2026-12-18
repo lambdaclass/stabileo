@@ -134,7 +134,10 @@ export async function writeInRoot(given: unknown, exts: readonly string[], data:
   if (overwrite !== true && fs.existsSync(abs)) throw new ToolRefusal(`"${shown}" already exists.`, 'Give another name, or overwrite: true to replace it.');
   makeFolders(fs, path, root, path.dirname(abs));
   const tmp = path.join(path.dirname(abs), `.${path.basename(abs)}.${process.pid}.${randomBytes(6).toString('hex')}.tmp`);
-  const fd = fs.openSync(tmp, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_EXCL | (fs.constants.O_NOFOLLOW ?? 0), 0o644);
+  const record = claimTemporary(fs, path, tmp);
+  const existed = fs.existsSync(abs);
+  let fd: number;
+  try { fd = fs.openSync(tmp, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_EXCL | (fs.constants.O_NOFOLLOW ?? 0), 0o644); } catch (e) { releaseTemporary(fs, record); throw e; }
   try {
     try { writeWhole(fs, fd, bytes, shown); } finally { fs.closeSync(fd); }
     checkWritten(fs, tmp, bytes, shown);
@@ -152,8 +155,39 @@ export async function writeInRoot(given: unknown, exts: readonly string[], data:
     }
   } finally {
     try { fs.unlinkSync(tmp); } catch { /* published by rename, or already gone */ }
+    releaseTemporary(fs, record);
   }
+  (existed ? callFiles.replaced : callFiles.created).push(abs);
   return { saved: shown, path: abs, bytes: bytes.length };
+}
+
+export interface CallFiles { created: string[]; replaced: string[] }
+let callFiles: CallFiles = { created: [], replaced: [] };
+
+/** The files the call that is ending created or replaced, and a fresh list for the next one. */
+export function takeCallFiles(): CallFiles {
+  const out = callFiles;
+  callFiles = { created: [], replaced: [] };
+  return out;
+}
+
+/**
+ * Behind the supervisor, a temporary file is written down in the session's state folder before it is
+ * made, and struck off when it is gone: the supervisor removes after a killed worker only the
+ * temporaries written down by that worker, never a file another program could own.
+ */
+function claimTemporary(fs: Fs, path: PathMod, tmp: string): string | null {
+  const state = process.env.STABILEO_MCP_STATE_DIR?.trim();
+  if (!state) return null;
+  const dir = path.join(state, 'temporaries');
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const record = path.join(dir, `${process.pid}-${randomBytes(6).toString('hex')}.json`);
+  fs.writeFileSync(record, JSON.stringify({ pid: process.pid, path: tmp }), { mode: 0o600 });
+  return record;
+}
+
+function releaseTemporary(fs: Fs, record: string | null): void {
+  if (record) { try { fs.unlinkSync(record); } catch { /* gone */ } }
 }
 
 export async function listRoot(): Promise<{ folder: string; files: Array<{ name: string; bytes: number; modified: string }>; more?: boolean }> {

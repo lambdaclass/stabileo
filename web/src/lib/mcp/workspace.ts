@@ -151,6 +151,20 @@ export class Workspace {
     return pending?.history.filter((h) => !drop.has(h));
   }
 
+  /** The session as it is, to be put back when what a call did cannot be kept. */
+  capture(): { models: StoredModel[]; seq: number; current: string | null } {
+    return { models: [...this.models.values()].map((m) => ({ ...m, history: [...m.history] })), seq: this.seq, current: this.current };
+  }
+
+  restoreCapture(c: { models: StoredModel[]; seq: number; current: string | null }): void {
+    this.models.clear();
+    for (const m of c.models) this.models.set(m.id, m);
+    this.seq = c.seq;
+    this.current = c.current;
+    loaded = null;
+    solved = null;
+  }
+
   /** The next model id's number, for the state a restarted server resumes. */
   get sequence(): number { return this.seq; }
 

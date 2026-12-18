@@ -96,17 +96,87 @@ test('a cancelled call gets no answer, the worker is replaced, and every model a
   await s.close();
 });
 
-test('a call cancelled before it started is not sent to the new worker, and its model is not made', { timeout: 120_000 }, async () => {
+const MEDIUM = { kind: 'shed', params: { spanM: 20, bayM: 6, frames: 6, clearHeightM: 7, columnKind: 'solid' }, vary: { param: 'frames', values: [6, 7, 8, 9] }, analyses: ['static', 'modal'] };
+const stateOf = (s) => s.stderr().match(/state folder (.+)/)?.[1]?.trim();
+
+test('modifications queued behind a running calculation and cancelled never run, and the calculation finishes normally', { timeout: 180_000 }, async () => {
   const s = session();
   await s.ready;
-  const r = await longSolve(s);
-  const queued = s.request('tools/call', { name: 'create_model', arguments: beam });
-  s.cancel(queued.id);
-  s.cancel(r.id);
-  const models = await s.ok('list_models');
-  assert.deepEqual(models.models.map((m) => m.name), ['slow chain']);
-  assert.equal(s.answers.has(queued.id), false);
+  const kept = await s.ok('create_model', beam);
+  await s.ok('edit_model', { add_nodal_loads: [{ node: 2, fz: -1, case: 1 }] });
+  const before = (await s.ok('list_models')).models;
+  const sweep = s.request('tools/call', { name: 'parametric_sweep', arguments: MEDIUM });
+  await sleep(300);
+  const queued = [
+    s.request('tools/call', { name: 'create_model', arguments: chain(4, 'never made') }),
+    s.request('tools/call', { name: 'edit_model', arguments: { model: kept.model, add_nodal_loads: [{ node: 3, fz: -99, case: 1 }] } }),
+    s.request('tools/call', { name: 'delete_model', arguments: { model: kept.model } }),
+    s.request('tools/call', { name: 'export_bundle', arguments: { model: kept.model, file: 'never.json' } }),
+  ];
+  for (const q of queued) s.cancel(q.id);
+  const done = await sweep.answer;
+  assert.equal(done.result.isError, undefined, 'the calculation finished normally');
+  assert.ok(JSON.parse(done.result.content[0].text).rows.length >= 4);
+  await sleep(300);
+  for (const q of queued) assert.equal(s.answers.has(q.id), false, 'a cancelled call gets no answer');
+  const after = (await s.ok('list_models')).models;
+  assert.deepEqual(after.map((m) => [m.id, m.name, m.revisions]), before.map((m) => [m.id, m.name, m.revisions]));
+  assert.equal(existsSync(join(s.folder, 'never.json')), false);
+  assert.equal(s.workers.length, 1, 'no restart: the queue was the supervisor\'s');
+  await s.ok('undo', { model: kept.model });
+  assert.match((await s.call('undo', { model: kept.model })).result.content[0].text, /no change to undo/);
+  const solved = await s.ok('solve', { model: kept.model, self_weight: false });
+  assert.equal(solved.cases[0].reactions_sum_kN.fz, 2);
   await s.close();
+});
+
+test('a response that crosses a cancellation, a time limit or a crash leaves the models as the answer says', { timeout: 240_000 }, async () => {
+  const outcome = async (s, id) => {
+    await sleep(400);
+    const a = s.answers.get(id);
+    const names = (await s.ok('list_models')).models.map((m) => m.name);
+    return { a, names };
+  };
+  const tally = { answered: 0, silent: 0, stopped: 0, keptLost: 0 };
+  const c = session({ STABILEO_MCP_CRASHES_PER_MINUTE: '100' });
+  await c.ready;
+  for (let i = 0; i < 8; i++) {
+    const r = c.request('tools/call', { name: 'create_model', arguments: chain(60, `cancel ${i}`) });
+    await sleep(i * 45);
+    c.cancel(r.id);
+    const { a, names } = await outcome(c, r.id);
+    if (a) { tally.answered++; assert.equal(names.includes(`cancel ${i}`), !a.result.isError); } else { tally.silent++; assert.equal(names.includes(`cancel ${i}`), false, 'a cancelled call that got no answer left no model'); }
+  }
+  await c.close();
+  const t = session({ STABILEO_MCP_CALL_TIMEOUT_S: '0.2', STABILEO_MCP_CRASHES_PER_MINUTE: '100' });
+  await t.ready;
+  for (let i = 0; i < 8; i++) {
+    const r = t.request('tools/call', { name: 'create_model', arguments: chain(5 + i * 60, `timed ${i}`) });
+    const { a, names } = await outcome(t, r.id);
+    const text = a.result.content[0].text;
+    if (!a.result.isError) { tally.answered++; assert.ok(names.includes(`timed ${i}`)); }
+    else if (/finished and its changes .* were kept/.test(text)) { tally.keptLost++; assert.ok(names.includes(`timed ${i}`)); }
+    else { tally.stopped++; assert.match(text, /was stopped/); assert.equal(names.includes(`timed ${i}`), false); }
+  }
+  await t.close();
+  const k = session({ STABILEO_MCP_CRASHES_PER_MINUTE: '100' });
+  await k.ready;
+  for (let i = 0; i < 8; i++) {
+    const r = k.request('tools/call', { name: 'create_model', arguments: chain(100, `crash ${i}`) });
+    await sleep(i * 60);
+    const before = k.workers.length;
+    process.kill(k.workers.at(-1), 'SIGKILL');
+    while (k.workers.length === before) await sleep(20);
+    const { a, names } = await outcome(k, r.id);
+    const text = a.result.content[0].text;
+    if (!a.result.isError) { tally.answered++; assert.ok(names.includes(`crash ${i}`)); }
+    else if (/finished and its changes .* were kept/.test(text)) { tally.keptLost++; assert.ok(names.includes(`crash ${i}`)); }
+    else { tally.stopped++; assert.equal(names.includes(`crash ${i}`), false); }
+  }
+  await k.close();
+  console.log(`crossings: ${JSON.stringify(tally)}`);
+  assert.ok(tally.silent + tally.stopped > 0, 'some interruptions won');
+  assert.ok(tally.answered + tally.keptLost > 0, 'some answers won');
 });
 
 test('a call past its time limit is answered as stopped, with no number in it, and the next call computes again', { timeout: 120_000 }, async () => {
@@ -175,17 +245,27 @@ test('a worker killed while writing a file leaves either the whole file or none,
   }
   assert.equal(whole + none, 12);
   const dead = s.workers.at(-1);
+  const temps = join(stateOf(s), 'temporaries');
   mkdirSync(join(s.folder, 'sub'), { recursive: true });
-  writeFileSync(join(s.folder, `.half.json.${dead}.abcdef.tmp`), 'x');
-  writeFileSync(join(s.folder, 'sub', `.half.pdf.${dead}.abcdef.tmp`), 'x');
-  writeFileSync(join(s.folder, `.other.json.${process.pid}.abcdef.tmp`), 'another live process is writing this');
+  mkdirSync(temps, { recursive: true });
+  const recorded = join(s.folder, 'sub', `.half.pdf.${dead}.abcdef.tmp`);
+  writeFileSync(recorded, 'x');
+  writeFileSync(join(temps, `${dead}-abcdef.json`), JSON.stringify({ pid: dead, path: recorded }));
+  const unproven = `.half.json.${dead}.123456.tmp`;
+  writeFileSync(join(s.folder, unproven), 'not written down by the worker: nothing proves this session made it');
+  const other = `.other.json.${process.pid}.abcdef.tmp`;
+  writeFileSync(join(s.folder, other), 'another live process is writing this');
+  const outside = join(tmpdir(), `.outside.json.${dead}.abcdef.tmp`);
+  writeFileSync(outside, 'outside the folder');
+  writeFileSync(join(temps, `${dead}-fedcba.json`), JSON.stringify({ pid: dead, path: outside }));
   const before = s.workers.length;
   process.kill(dead, 'SIGKILL');
   while (s.workers.length === before) await sleep(50);
   await s.ok('list_models');
-  assert.deepEqual([...readdirSync(s.folder), ...readdirSync(join(s.folder, 'sub'))].filter((f) => f.endsWith('.tmp')), [`.other.json.${process.pid}.abcdef.tmp`]);
-  rmSync(join(s.folder, `.other.json.${process.pid}.abcdef.tmp`));
-  assert.deepEqual(readdirSync(s.folder).filter((f) => f.endsWith('.tmp')), []);
+  assert.equal(existsSync(recorded), false, 'the temporary the dead worker wrote down is removed');
+  assert.deepEqual(readdirSync(s.folder).filter((f) => f.endsWith('.tmp')).sort(), [unproven, other].sort());
+  assert.equal(existsSync(outside), true, 'a recorded path outside the folder is never removed');
+  rmSync(outside);
   await s.close();
 });
 
@@ -239,5 +319,37 @@ test('a worker that keeps dying is started again after a growing pause, and the 
   assert.match(s.stderr(), /stopped 3 times in a minute: the next one starts in 1 s/);
   assert.match(s.stderr(), /stopped 4 times in a minute: the next one starts in 2 s/);
   assert.equal((await s.ok('list_models')).models.length, 1);
+  await s.close();
+});
+
+test('a session whose saved state is damaged comes back with every model it can, and says what needs attention', { timeout: 120_000 }, async () => {
+  const s = session({ STABILEO_MCP_CRASHES_PER_MINUTE: '100' });
+  await s.ready;
+  await s.ok('create_model', chain(4, 'first'));
+  await s.ok('create_model', chain(5, 'second'));
+  await s.ok('create_model', chain(6, 'third'));
+  const dir = stateOf(s);
+  const session1 = JSON.parse(readFileSync(join(dir, 'session.json'), 'utf8'));
+  writeFileSync(join(dir, session1.files.m2), '{ not json');
+  const kill = async () => { const before = s.workers.length; process.kill(s.workers.at(-1), 'SIGKILL'); while (s.workers.length === before) await sleep(20); };
+  await kill();
+  const first = await s.ok('list_models');
+  assert.deepEqual(first.models.map((m) => m.name), ['first', 'third']);
+  assert.deepEqual(first.session_recovered.restored.map((m) => m.id), ['m1', 'm3']);
+  assert.match(first.session_recovered.attention.join(' '), /Model m2: its file .* is damaged and was set aside/);
+  assert.ok(readdirSync(dir).some((f) => f.startsWith('damaged-model-m2')));
+  assert.equal((await s.ok('list_models')).session_recovered, undefined, 'said once');
+  rmSync(join(dir, 'session.json'));
+  writeFileSync(join(dir, '.session.json.99999.tmp'), '{"half":');
+  await kill();
+  const second = await s.ok('list_models');
+  assert.deepEqual(second.models.map((m) => m.name), ['first', 'third']);
+  assert.match(second.session_recovered.attention.join(' '), /session\.json\) was missing; the models were recovered from their own files/);
+  assert.match(second.session_recovered.attention.join(' '), /unfinished write of the session state/);
+  writeFileSync(join(dir, 'session.json'), 'garbage');
+  await kill();
+  const third = await s.ok('list_models');
+  assert.deepEqual(third.models.map((m) => m.name), ['first', 'third']);
+  assert.match(third.session_recovered.attention.join(' '), /was damaged; it was set aside as damaged-session\.json/);
   await s.close();
 });
