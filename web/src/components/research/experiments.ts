@@ -34,6 +34,17 @@ export const EXPERIMENTS: Experiment[] = [
   },
   { paperId: 'andreassen-2011', path: '/research/optimization/andreassen-2011', name: 'Topology optimization of an MBB beam', hook: 'Redistribute material using SIMP and compare both filters against the authors’ code.', thumbnail: 'research-thumbs/andreassen-2011.svg', thumbnailAlt: 'Material density of the optimized MBB beam', thumbnailQuery: '', code: 'https://github.com/lambdaclass/stabileo/tree/main/research/optimization/andreassen-2011' },
   {
+    paperId: 'adiels-williams-2025',
+    path: '/research/form-finding/adiels-williams-2025',
+    name: 'Zero-length springs: minimal surfaces and hanging shells',
+    hook: 'The authors’ Processing sketch matched node by node; Figures 13 to 15, a cable net and a hanging shell, live.',
+    thumbnail: 'research-thumbs/adiels-williams-2025.svg',
+    thumbnailAlt: 'Plan of the zero-length spring net computed by Stabileo, with its four edge cables',
+    thumbnailQuery: '',
+    editor: true,
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/form-finding/adiels-williams-2025',
+  },
+  {
     paperId: 'pastrana-2026',
     path: '/research/form-finding/pastrana-2026',
     name: 'Four cables, one equilibrium',
