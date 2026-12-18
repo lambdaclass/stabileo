@@ -103,7 +103,7 @@ jobs:
         os: [ubuntu-latest, windows-latest, macos-latest]
         node: ['20', '22', '24']
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       EXPECT_TGZ_SHA256: ${{ needs.build.outputs.tgz_sha256 }}
       EXPECT_MCPB_SHA256: ${{ needs.build.outputs.mcpb_sha256 }}
@@ -126,17 +126,22 @@ jobs:
           export STABILEO_MCP_DIR="$RUNNER_TEMP/stabileo-files-npm"
           mkdir clean && cd clean && npm init -y > /dev/null
           npm install --no-audit --no-fund "$(ls ../candidates/*.tgz)"
-          node node_modules/@stabileo/mcp/server.js --version 2>&1 | tee ../npm-version.txt
-          node node_modules/@stabileo/mcp/server.js --doctor 2>&1 | tee ../npm-doctor.txt
-          node ../candidates/smoke.mjs node node_modules/@stabileo/mcp/server.js | tee ../npm-smoke.txt
+          node node_modules/@stabileo/mcp/supervisor.mjs --version 2>&1 | tee ../npm-version.txt
+          node node_modules/@stabileo/mcp/supervisor.mjs --doctor 2>&1 | tee ../npm-doctor.txt
+          node ../candidates/smoke.mjs node node_modules/@stabileo/mcp/supervisor.mjs | tee ../npm-smoke.txt
+      - name: The supervisor, on this system (cancellation, limits, crashes, writes, two sessions)
+        shell: bash
+        run: |
+          STABILEO_SUPERVISOR="$PWD/clean/node_modules/@stabileo/mcp/supervisor.mjs" node --test --test-reporter=spec --test-concurrency=1 candidates/supervisor.test.mjs 2>&1 | tee supervisor-tests.txt | grep -E '^(✔|✖|ℹ (tests|pass|fail))'
+          grep -q '^ℹ fail 0' supervisor-tests.txt
       - name: The .mcpb unpacked, as Claude Desktop runs it
         shell: bash
         run: |
           export STABILEO_MCP_DIR="$RUNNER_TEMP/stabileo-files-mcpb"
           npx -y @anthropic-ai/mcpb@2.1.2 unpack "$(ls candidates/*.mcpb)" mcpb
           npx -y @anthropic-ai/mcpb@2.1.2 validate mcpb/manifest.json
-          node mcpb/server/server.js --doctor 2>&1 | tee mcpb-doctor.txt
-          node candidates/smoke.mjs node mcpb/server/server.js | tee mcpb-smoke.txt
+          node mcpb/server/supervisor.mjs --doctor 2>&1 | tee mcpb-doctor.txt
+          node candidates/smoke.mjs node mcpb/server/supervisor.mjs | tee mcpb-smoke.txt
       - name: Result
         if: always()
         shell: bash
@@ -147,7 +152,8 @@ jobs:
             const last = (t) => t ? t.split("\n").filter(Boolean).at(-1) : null;
             const r = { os: process.argv[1], runner_os: process.platform + " " + process.arch, node: process.version,
               verify: read("verify.json"), npm_version: read("npm-version.txt"), npm_doctor: read("npm-doctor.txt"),
-              npm_smoke: last(read("npm-smoke.txt")), mcpb_doctor: read("mcpb-doctor.txt"), mcpb_smoke: last(read("mcpb-smoke.txt")) };
+              npm_smoke: last(read("npm-smoke.txt")), supervisor_tests: (read("supervisor-tests.txt") || "").split("\n").filter((l) => /^ℹ (tests|pass|fail)/.test(l)).join(", ") || null,
+              mcpb_doctor: read("mcpb-doctor.txt"), mcpb_smoke: last(read("mcpb-smoke.txt")) };
             fs.writeFileSync("result.json", JSON.stringify(r, null, 1));
             console.log(JSON.stringify(r, null, 1));
           ' "${{ matrix.os }}"
@@ -155,7 +161,10 @@ jobs:
         if: always()
         with:
           name: mcp-result-${{ matrix.os }}-node${{ matrix.node }}
-          path: result.json
+          path: |
+            result.json
+            supervisor-tests.txt
+          if-no-files-found: ignore
           retention-days: 30
 
   summary:
@@ -175,14 +184,14 @@ jobs:
             echo
             echo "Built: tgz ${{ needs.build.outputs.tgz_sha256 }}, mcpb ${{ needs.build.outputs.mcpb_sha256 }}"
             echo
-            echo '| OS | Node | artifact verified | npm smoke | .mcpb smoke |'
-            echo '|---|---|---|---|---|'
+            echo '| OS | Node | artifact verified | npm smoke | supervisor tests | .mcpb smoke |'
+            echo '|---|---|---|---|---|---|'
             for f in results/*/result.json; do
               node -e '
                 const r = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
                 const ok = (s) => s && /\bok\b/i.test(s) && !/fail/i.test(s) ? "ok" : (s ? "FAILED: " + s.slice(0, 120) : "not run");
                 const v = r.verify && JSON.parse(r.verify).ok ? "ok" : "FAILED";
-                console.log(`| ${r.runner_os} | ${r.node} | ${v} | ${ok(r.npm_smoke)} | ${ok(r.mcpb_smoke)} |`);
+                console.log(`| ${r.runner_os} | ${r.node} | ${v} | ${ok(r.npm_smoke)} | ${r.supervisor_tests ?? "not run"} | ${ok(r.mcpb_smoke)} |`);
               ' "$f"
             done
           } | tee -a "$GITHUB_STEP_SUMMARY"

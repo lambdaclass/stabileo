@@ -17,7 +17,7 @@ if (tgz.length !== 1) throw new Error(`expected one .tgz of ${version} in mcp/di
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out);
 for (const f of [tgz[0], mcpb, 'checksums.json', 'manifest.json', 'server.json', 'bundled-packages.json']) copyFileSync(join(dist, f), join(out, f));
-for (const f of ['smoke.mjs', 'verify.mjs']) copyFileSync(join(mcp, f), join(out, f));
+for (const f of ['smoke.mjs', 'verify.mjs', 'supervisor.test.mjs', 'supervisor-test-worker.mjs']) copyFileSync(join(mcp, f), join(out, f));
 const sha = (f) => createHash('sha256').update(readFileSync(join(out, f))).digest('hex');
 writeFileSync(join(out, 'SHA256SUMS'), [tgz[0], mcpb].map((f) => `${sha(f)}  ${f}`).join('\n') + '\n');
 // The build's identity: the same version built at another commit is another build (the engine records

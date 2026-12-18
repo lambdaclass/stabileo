@@ -9,6 +9,8 @@ import { differencesField } from './fidelity';
 import { errorText } from '../utils/error-text';
 import { withUnits } from './units';
 import { exclusive, ToolRefusal, type Workspace } from './workspace';
+import { persistSession, stateDir, takeRecovery } from './persist';
+import { takeCallFiles, clearJournal, publications, type Publication } from './files';
 import { modelToolset } from './tools-model';
 import { analysisToolset } from './tools-analysis';
 import { interopToolset } from './tools-interop';
@@ -51,7 +53,7 @@ export interface CallResult {
 }
 
 /** One tool call, as the MCP server answers it. `nested`: a call a tool makes inside its own, already exclusive. */
-export function callTool(ws: Workspace, name: string, rawArgs: unknown, opts: ToolContext & { nested?: boolean } = {}): Promise<CallResult> {
+export function callTool(ws: Workspace, name: string, rawArgs: unknown, opts: ToolContext & { nested?: boolean; requestId?: string | number } = {}): Promise<CallResult> {
   const run = async (): Promise<CallResult> => {
     const tool = mcpTools().find((t) => t.name === name);
     if (!tool) return { isError: true, content: [{ type: 'text', text: `Unknown tool "${name}". tools/list gives the tools there are.` }] };
@@ -77,7 +79,46 @@ export function callTool(ws: Workspace, name: string, rawArgs: unknown, opts: To
       return { isError: true, content: [{ type: 'text', text }] };
     }
   };
-  return opts.nested ? run() : exclusive(run);
+  return opts.nested ? run() : exclusive(async () => {
+    const before = stateDir() ? ws.capture() : null;
+    takeCallFiles();
+    await clearJournal();
+    const out = await run();
+    const files = takeCallFiles();
+    const published = publications();
+    try { await persistSession(ws, opts.requestId, files); } catch (e) {
+      if (before) ws.restoreCapture(before);
+      const { removed, kept } = await removeOwnCreations(published);
+      await clearJournal();
+      const said = [
+        removed.length ? `the files it created were removed (${removed.join(', ')})` : '',
+        kept.length ? `these files it created were not removed because they changed since it wrote them (${kept.join(', ')})` : '',
+        files.replaced.length ? `files it replaced keep their new content (${files.replaced.join(', ')})` : '',
+      ].filter(Boolean).join('; ');
+      return { isError: true, content: [{ type: 'text', text: `${name} was not kept: the session could not be saved for a restart (${errorText(e, 'unknown error')}). The session's models are as they were before this call, with their undo history${said ? `; ${said}` : ''}. Free disk space or check the permissions of the system's temporary folder, then call again.` }] };
+    }
+    await clearJournal();
+    const recovery = takeRecovery();
+    if (recovery && out.content[0]) {
+      let data: Record<string, unknown> | null = null;
+      try { data = JSON.parse(out.content[0].text) as Record<string, unknown>; } catch { data = null; }
+      out.content[0].text = data ? JSON.stringify({ session_recovered: recovery, ...data }) : `${out.content[0].text}\n\nThe server was restarted: ${JSON.stringify({ session_recovered: recovery })}`;
+    }
+    return out;
+  });
+}
+
+/** The files this call created, removed only while each still is the very file it wrote (same device and inode). */
+async function removeOwnCreations(published: Publication[]): Promise<{ removed: string[]; kept: string[] }> {
+  const { lstatSync, unlinkSync } = await import('node:fs');
+  const removed: string[] = [];
+  const kept: string[] = [];
+  for (const p of published.filter((x) => x.kind === 'created')) {
+    let st: import('node:fs').BigIntStats | undefined;
+    try { st = lstatSync(p.path, { bigint: true }); } catch { continue; }
+    if (st.isFile() && String(st.ino) === p.ino && String(st.dev) === p.dev && p.birth !== '0' && String(st.birthtimeNs) === p.birth) { try { unlinkSync(p.path); removed.push(p.path); } catch { kept.push(p.path); } } else kept.push(p.path);
+  }
+  return { removed, kept };
 }
 
 const MAX_ARGS = 8_000_000;

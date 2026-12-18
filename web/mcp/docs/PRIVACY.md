@@ -1,15 +1,28 @@
 # Privacy (proposal for review)
 
-Status: draft for Stabileo SAS to review before publication. It describes the software as built in 0.3.0-beta.1.
+Status: draft for Stabileo SAS to review before publication. It describes the software as built in 0.3.0-beta.4.
 
 ## What the server does with your data
 
-Stabileo MCP Local runs on your computer. It keeps the models of a session in memory and writes files only to the folder you chose (`STABILEO_MCP_DIR`, by default `Stabileo MCP` in Documents), and only when a tool is asked to write one.
+Stabileo MCP Local runs on your computer. It makes no network connection: it does not send models, results, usage, errors or identifiers to Stabileo or to anyone. This was checked by running it with all networking denied by the operating system. It has no account, no login and no telemetry. It writes no log file: what it prints goes to the assistant's standard error, which the assistant may keep in its own logs.
 
-- It makes no network connection. It does not send models, results, usage, errors or identifiers to Stabileo or to anyone. This was checked by running it with all networking denied by the operating system.
-- It has no account, no login and no telemetry.
-- It writes no log file. What it prints goes to the assistant's standard error, which the assistant may keep in its own logs.
-- When the session ends, the models in memory are gone. Files written to the folder stay until you delete them.
+It keeps data in two places on your computer.
+
+### The folder you chose
+
+`STABILEO_MCP_DIR`, by default `Stabileo MCP` in Documents. Files are written there only when a tool is asked to write one (a model, a report, a reproducibility bundle), or, after a failure, when a session cannot be put back with certainty and its models are saved in a `recovered-<date>` subfolder for you to open. These files stay until you delete them.
+
+### The session's state folder (0.3.0-beta.4)
+
+So that a calculation can be cancelled or stopped without losing the session, the supervisor keeps the session's state on disk while the session lasts:
+
+- **Where:** a folder named `stabileo-mcp-state-<random>` in the system's temporary folder (`/tmp` or `/var/folders/…` on macOS and Linux, `%TEMP%` on Windows), readable only by your user.
+- **What:** the models of the session as you built them (geometry, sections, materials, supports, loads, names), their undo history and settings, the request id of the last finished call and the names of the files it wrote, and records of temporary files being written. No results, no messages of the conversation, nothing about you.
+- **How long:** until the session ends. When the assistant closes the connection, or the server is stopped normally, the folder is deleted. If the server is killed (for instance by a crash of the assistant), the folder stays until the next time Stabileo MCP Local starts, which deletes such folders older than a minute whose session is gone. The operating system may also clear its temporary folder.
+- **Recovery:** if the engine process stops in the middle of a call, a new one reads this folder to give you back the session as it was confirmed.
+- **Removal by hand:** quit the assistant, then delete the `stabileo-mcp-state-*` folders in the temporary folder.
+
+0.3.0-beta.3 (without the supervisor) keeps the session in memory only; when the session ends, its models are gone.
 
 ## What your AI assistant receives
 

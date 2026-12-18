@@ -16,6 +16,8 @@ export interface Judgement {
   resolution: { value: number; source: 'certificate' | 'floating_point_estimate' };
   sign_differs: boolean;
   near_zero: boolean;
+  /** The tolerance reaches past zero: it would accept 0 and the opposite sign too, so an agreement says little about the sign. */
+  tolerance_admits_opposite_sign: boolean;
   reason?: 'invalid_result' | 'below_resolution' | 'not_finite';
   /** For a disagreement caused only by the tolerance being smaller than the difference: the tolerance_abs that would accept the claim. */
   tolerance_abs_needed?: number;
@@ -57,13 +59,17 @@ export function judge(i: JudgeInput): Judgement {
   const zero = resolution.value;
   const nearZero = Math.abs(i.value) <= zero;
   const allowed = { relative, absolute, numerical_bound: numerical, total };
-  const base = { difference, relative_difference: relDiff, allowed, resolution, near_zero: nearZero };
+  const admits = total >= Math.abs(i.value) && Math.abs(i.value) > zero;
+  const base = { difference, relative_difference: relDiff, allowed, resolution, near_zero: nearZero, tolerance_admits_opposite_sign: admits };
   const signDiffers = Math.abs(i.claimed) > zero && Math.abs(i.value) > zero && Math.sign(i.claimed) !== Math.sign(i.value);
 
   if (!Number.isFinite(i.value) || !Number.isFinite(i.claimed)) return { ...base, verdict: 'not_comparable', sign_differs: false, reason: 'not_finite', note: 'one of the numbers is not finite' };
   if (i.invalid) return { ...base, verdict: 'not_comparable', sign_differs: false, reason: 'invalid_result', note: i.invalid };
   if (Math.abs(difference) <= total) {
-    return { ...base, verdict: 'agrees', sign_differs: signDiffers, ...(signDiffers ? { note: 'The signs differ, but the difference is within the tolerance given' } : {}) };
+    const note = signDiffers
+      ? `Agrees only because the tolerance given (±${total.toPrecision(3)}) is larger than the value itself: the claim has the OPPOSITE SIGN of Stabileo's ${i.value.toPrecision(6)}. Check the sign convention, or give a tolerance smaller than the value.`
+      : admits ? `The tolerance given (±${total.toPrecision(3)}) is as large as the value itself (${i.value.toPrecision(6)}): it would also accept zero and the opposite sign, so this agreement says nothing about the sign.` : undefined;
+    return { ...base, verdict: 'agrees', sign_differs: signDiffers, ...(note ? { note } : {}) };
   }
   const needed = Math.abs(difference) - numerical;
   if (!certified && Math.abs(i.value) <= zero && Math.abs(i.claimed) <= zero) {

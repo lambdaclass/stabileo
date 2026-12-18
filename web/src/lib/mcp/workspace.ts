@@ -71,8 +71,8 @@ export interface StoredModel {
   axes: 'rightHand' | 'leftHand';
   /** How the model differs from the project it came from (fidelity.ts), as of its last change or analysis. */
   differences?: Difference[];
-  /** The import accepted the simplifications listed in `differences`. */
-  acceptedSimplifications?: boolean;
+  /** The simplifications the import accepted, by feature: a simplification that appears later needs its own acceptance. */
+  acceptedSimplifications?: string[];
 }
 
 let historySeq = 0;
@@ -149,6 +149,33 @@ export class Workspace {
     if (total > budget) throw new ToolRefusal(`The session's model snapshots (each model and its undo history) would take ${(total / 1048576).toFixed(1)} MB even without any undo history, more than the ${(budget / 1048576).toFixed(1)} MB budget for them (STABILEO_MCP_SESSION_MB). Nothing was changed, the undo history included. That budget is not the memory of the process: list_models reports both.`, 'Delete models you no longer need with delete_model.');
     for (const m of this.models.values()) if (!(pending && m === pending.m)) m.history = m.history.filter((h) => !drop.has(h));
     return pending?.history.filter((h) => !drop.has(h));
+  }
+
+  /** The session as it is, to be put back when what a call did cannot be kept. */
+  capture(): { models: StoredModel[]; seq: number; current: string | null } {
+    return { models: [...this.models.values()].map((m) => ({ ...m, history: [...m.history] })), seq: this.seq, current: this.current };
+  }
+
+  restoreCapture(c: { models: StoredModel[]; seq: number; current: string | null }): void {
+    this.models.clear();
+    for (const m of c.models) this.models.set(m.id, m);
+    this.seq = c.seq;
+    this.current = c.current;
+    loaded = null;
+    solved = null;
+  }
+
+  /** The next model id's number, for the state a restarted server resumes. */
+  get sequence(): number { return this.seq; }
+
+  /** Models kept by a previous process of the same session (`persist.ts`), taken as they were; nothing is loaded or solved yet. */
+  adopt(models: StoredModel[], seq: number, current: string | null): void {
+    this.models.clear();
+    for (const m of models) this.models.set(m.id, m);
+    this.seq = Math.max(seq, ...models.map((m) => Number(m.id.slice(1)) || 0));
+    this.current = current && this.models.has(current) ? current : [...this.models.keys()].at(-1) ?? null;
+    loaded = null;
+    solved = null;
   }
 
   list() {

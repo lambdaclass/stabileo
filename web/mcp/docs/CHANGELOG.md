@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.3.0-beta.4 (the candidate for the private beta, not published)
+
+0.3.0-beta.3 plus the supervisor (pull request #2960). The recommended package for the private beta; 0.3.0-beta.3 stays as the reference without it. No change to the engine, its numerical formulation, its certificates or the WASM sources.
+
+Supervisor ([ISOLATION.md](ISOLATION.md))
+- The npm package's command and the .mcpb's entry point are the supervisor; `server.js` is its worker. Tool calls wait in the supervisor's queue and reach the worker one at a time; a queued call that is cancelled never runs.
+- Cancelling the running call, a time limit (600 s), a memory limit (4096 MB) or a crash stop the worker; the next one starts on the same session only after the previous one has ended, and if it does not end the session is blocked and every call is told it needs recovery. Only the current generation may confirm a call.
+- The session is confirmed on disk after every finished call (models, undo history, settings), with a backup copy; a restarted worker gives back exactly the confirmed session and says what it recovered and what needs attention. When the confirmed state cannot be known, no model is put back and each one is saved as a .ded to open.
+- What an interrupted call did is told, never undone: cancelled without effects, cancelled after it had written files (named), confirmed before the cancellation arrived, stopped before or after its confirmation. A file counts as the call's only when it still is the very file the call wrote; temporaries are removed on the same condition.
+- A call whose state cannot be saved (full disk, no permission) is undone in memory and said to be.
+
+Fidelity and checks
+- An acceptance of simplifications covers the features it listed: a simplification that appears later (turning self-weight off on a project that states its own) needs its own.
+- verify_result: an agreement that only holds because the tolerance given reaches past zero says so, and is counted apart.
+- create_model refuses a member load along global x, as edit_model does, and any field a load does not have, instead of ignoring it.
+
+Packaging and documentation
+- Version 0.3.0-beta.4 everywhere (server, package.json, manifest, server.json, catalogue, guides, checksums). Privacy policy rewritten for the session's state folder. Guides with ten requests and their expected results, how to check the package, and what changes from beta.3.
+- `mcp/eval/beta-ten-walk.mjs` walks the ten beta scenarios with a deterministic client (no language model).
+
 ## 0.3.0-beta.3 (candidate for the private beta, not published)
 
 After Codex's audit of beta.2. No change to the engine, its numerical formulation or its certificates.
