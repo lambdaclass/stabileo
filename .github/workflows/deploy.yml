@@ -114,6 +114,13 @@ jobs:
         with:
           path: web/public/research-wasm/pastrana-2026
           key: research-assets-v3-pastrana-2026-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.nix', 'flake.lock', 'rust-toolchain.toml', 'Cargo.toml', 'Cargo.lock', '.cargo/**', 'research/tools/**', 'engine/src/**', 'engine/Cargo.toml', 'engine/build.rs', 'engine/.cargo/**', 'research/form-finding/pastrana-2026/**') }}
+      - name: Research compiled assets (adiels-williams-2025)
+        id: research-adiels-williams-2025
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        continue-on-error: true
+        with:
+          path: web/public/research-wasm/adiels-williams-2025
+          key: research-assets-v3-adiels-williams-2025-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.nix', 'flake.lock', 'rust-toolchain.toml', 'Cargo.toml', 'Cargo.lock', '.cargo/**', 'research/tools/**', 'engine/src/**', 'engine/Cargo.toml', 'engine/build.rs', 'engine/.cargo/**', 'research/form-finding/adiels-williams-2025/**') }}
       - name: Research compiled assets (fairclough-2026)
         id: research-fairclough-2026
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -161,6 +168,7 @@ jobs:
             biggins-2026=${{ steps.research-biggins-2026.outputs.cache-hit }}
             grossman-2026=${{ steps.research-grossman-2026.outputs.cache-hit }}
             pastrana-2026=${{ steps.research-pastrana-2026.outputs.cache-hit }}
+            adiels-williams-2025=${{ steps.research-adiels-williams-2025.outputs.cache-hit }}
             fairclough-2026=${{ steps.research-fairclough-2026.outputs.cache-hit }}
             gay-neto-2014=${{ steps.research-gay-neto-2014.outputs.cache-hit }}
             feher-sipos-varkonyi-2026=${{ steps.research-feher-sipos-varkonyi-2026.outputs.cache-hit }}
@@ -215,6 +223,13 @@ jobs:
         with:
           path: web/public/research-wasm/pastrana-2026
           key: ${{ steps.research-pastrana-2026.outputs.cache-primary-key }}
+      - name: Save research compiled assets (adiels-williams-2025)
+        if: always() && steps.build-research.outputs.adiels-williams-2025 == 'ok'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        continue-on-error: true
+        with:
+          path: web/public/research-wasm/adiels-williams-2025
+          key: ${{ steps.research-adiels-williams-2025.outputs.cache-primary-key }}
       - name: Save research compiled assets (fairclough-2026)
         if: always() && steps.build-research.outputs.fairclough-2026 == 'ok'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

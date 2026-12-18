@@ -556,6 +556,13 @@ function createSteelSheets() {
       return current ? this.verify() : Promise.resolve();
     },
 
+    /** Declare how the cold-formed members `ids` are held and supported (CIRSOC 303), then check again. */
+    setColdFormed(ids: readonly number[], d: import('../engine/codes/argentina/cirsoc303').ColdFormedDeclarations): Promise<void> {
+      const current = sheet !== null && fresh() && readable();
+      modelStore.setSteelCheckData('coldFormed', new Map(ids.map((id) => [id, d])));
+      return current ? this.verify() : Promise.resolve();
+    },
+
     clear(): void { paceRun++; progress = null; declinedAt = null; stopProposals(); unifyRun++; unify = null; candidateRun++; reading = false; readingGroup = null; readings = null; sheet = null; stamp = null; fix = null; manual = []; error = null; proposals = new Map(); },
   };
 }

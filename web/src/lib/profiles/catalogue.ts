@@ -32,7 +32,7 @@
  */
 
 import {
-  ALL_PROFILES, PROFILE_FAMILIES, FAMILY_LIST, familyToShape,
+  ALL_PROFILES, PROFILE_FAMILIES, FAMILY_LIST, IRAM_EDITIONS, familyToShape,
   type ProfileFamily, type SectionShape, type SteelProfile,
 } from '../data/steel-profiles';
 import {
@@ -110,6 +110,8 @@ export interface ProfileEntry {
    * test can assert that the marked set is exactly the merged-in one.
    */
   standardDiffersFromFamily: boolean;
+  /** Other standards that publish this row unchanged and under the same name, as IRAM-IAS does the IPE. */
+  editions: readonly { standard: string; standardsBody: FamilyClassification['standardsBody'] }[];
   /** Shape family — the grouping main's own picker uses. */
   series: SectionSeries;
   /** How faithfully the outline can be drawn and analysed. */
@@ -198,10 +200,11 @@ const MERGED_IN: ReadonlyMap<ProfileId, Pick<FamilyClassification, 'standard' | 
 const STANDARDS_BY_FAMILY: ReadonlyMap<ProfileFamily, readonly string[]> = (() => {
   const out = new Map<ProfileFamily, string[]>();
   for (const p of ALL_PROFILES) {
-    const std = MERGED_IN.get(p.name)?.standard ?? FAMILY_CLASSIFICATION[p.family].standard;
-    const list = out.get(p.family);
-    if (!list) out.set(p.family, [std]);
-    else if (!list.includes(std)) list.push(std);
+    const list = out.get(p.family) ?? [];
+    for (const std of [MERGED_IN.get(p.name)?.standard ?? FAMILY_CLASSIFICATION[p.family].standard, IRAM_EDITIONS.get(p.name)]) {
+      if (std && !list.includes(std)) list.push(std);
+    }
+    out.set(p.family, list);
   }
   return out;
 })();
@@ -231,6 +234,7 @@ function toEntry(p: SteelProfile): ProfileEntry {
     standard: own?.standard ?? declared.standard,
     standardsBody: own?.standardsBody ?? declared.standardsBody,
     standardDiffersFromFamily: own !== undefined,
+    editions: IRAM_EDITIONS.has(p.name) ? [{ standard: IRAM_EDITIONS.get(p.name)!, standardsBody: 'IRAM-IAS' }] : [],
     series: FAMILY_CLASSIFICATION[p.family].series,
     fidelity: FAMILY_CLASSIFICATION[p.family].fidelity,
     shape: familyToShape(p.family),
@@ -245,7 +249,7 @@ function toEntry(p: SteelProfile): ProfileEntry {
 }
 
 /** Fold spaces and case away, so `hea200`, `HEA 200` and `hea 200` are one query. */
-const norm = (s: string) => s.toLowerCase().replace(/\s+/g, '');
+const norm = (s: string) => s.toLowerCase().replace(/\s+/g, '').replace(/ipbi/g, 'ipbl');
 
 const ENTRIES: ProfileEntry[] = ALL_PROFILES.map(toEntry);
 const BY_ID = new Map<ProfileId, ProfileEntry>(ENTRIES.map((e) => [e.id, e]));
@@ -260,7 +264,7 @@ export function queryProfiles(query: ProfileQuery = {}): ProfileEntry[] {
 
   return ENTRIES.filter((e) => {
     if (families && !families.has(e.family)) return false;
-    if (bodies && !bodies.has(e.standardsBody)) return false;
+    if (bodies && !bodies.has(e.standardsBody) && !e.editions.some((x) => bodies.has(x.standardsBody))) return false;
     if (byCode && !byCode.has(e.family)) return false;
     // A bound of `undefined` is not a bound — written as an explicit comparison rather than a
     // default of 0 / Infinity so that absence and zero stay different things. An unusable bound
