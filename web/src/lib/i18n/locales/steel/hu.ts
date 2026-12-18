@@ -1,6 +1,7 @@
 import { withA360 } from './a360';
 import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, shearForce, torsionalLengthTrace, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
+import c303Hu from './c303-hu';
 import type { Translations } from '../../types';
 
 const steelHu: Translations = {
@@ -1781,6 +1782,7 @@ const steelHu: Translations = {
   "steelSheet.missing.firstOrderShort": "{n} rúd másodrendű nyomatékkal megerősítendő",
   "steelSheet.proposal.noneSlender": "A család egyetlen szelvénye sem felel meg a karcsúságnak: KL/r = {klr}, a határ {limit} ({clause}). Rövidebb kihajlási hossz változtat rajta (egy közbenső pont megtámasztása, a kereszteződő rudak összekötése), ahogy a csak húzott rúd, nagyobb inerciasugarú család (csövek) vagy megadott hézaglemezekkel ellátott szögacélpárok is.",
   "steelSheet.proposal.noneStrength": "A család egyetlen szelvénye sem felel meg a mértékadó ellenőrzésnek ({clause}). Próbáljon más családot, megadott hézaglemezekkel ellátott szögacélpárokat vagy más geometriát: több támasz, rövidebb fesztáv vagy megtámasztott rúd.",
+  ...c303Hu,
 };
 
 export default withA360(steelHu, 'hu');

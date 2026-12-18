@@ -513,6 +513,8 @@ export interface Element extends Element3DMetadata {
    * (no tension limit). Absent: none of them, and the check says so.
    */
   steelSlenderness?: SteelSlendernessData;
+  /** How a cold-formed member is held and supported, for CIRSOC 303 (`codes/argentina/cirsoc303.ts`). */
+  coldFormed?: import('../engine/codes/argentina/cirsoc303').ColdFormedDeclarations;
   /** A steel-concrete member (filled or encased column, beam under a slab): AISC 360-10 Chapter I. */
   composite?: import('../engine/design/materials/composite').CompositeSpec;
   /** The slab this member is a rib of (`model/building/slab-ribs.ts`): designed with that slab's system, never as a member. */
@@ -520,7 +522,7 @@ export interface Element extends Element3DMetadata {
 }
 
 /** Element fields only the steel checks read: edited on the design channel, so the solve survives them. */
-export const STEEL_CHECK_FIELDS = ['bracing', 'steelSlenderness'] as const;
+export const STEEL_CHECK_FIELDS = ['bracing', 'steelSlenderness', 'coldFormed'] as const;
 export type SteelCheckField = typeof STEEL_CHECK_FIELDS[number];
 
 /** A camera the user named: where it stands and what it looks at, in scene coordinates. */
