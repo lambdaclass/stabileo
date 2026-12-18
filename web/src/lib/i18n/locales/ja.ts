@@ -1799,6 +1799,7 @@ const ja: Translations = {
   'xls.col.caseId': "ケースの識別子。",
   'xls.col.caseName': "ケース名。",
   'xls.col.caseType': "D 固定荷重、L 積載荷重、W 風荷重、S 積雪荷重、E 地震荷重。",
+  'xls.col.caseAlternatives': "同じキーの荷重ケースは一つの作用の別案です。組合せはそのうち一つだけを取ります（例：クレーンの各位置）。空欄：常に加算します。",
   'xls.col.comboName': "組合せ名。ケースを加える行ごとに繰り返します。",
   'xls.col.comboCase': "組合せに入るケースの ID。",
   'xls.col.comboFactor': "そのケースを入れる係数。",

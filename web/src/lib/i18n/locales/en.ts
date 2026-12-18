@@ -2042,6 +2042,7 @@ const en: Record<string, string> = {
   'xls.col.caseId': 'Case identifier.',
   'xls.col.caseName': 'Case name.',
   'xls.col.caseType': 'D dead, L live, W wind, S snow, E seismic.',
+  'xls.col.caseAlternatives': "Cases sharing this key are variants of one action: a combination takes only one (for example, a crane's positions). Empty: the case always adds.",
   'xls.col.comboName': 'Combination name. Repeat it on every row that adds a case to it.',
   'xls.col.comboCase': 'Id of the case entering the combination.',
   'xls.col.comboFactor': 'Factor that case enters with.',
