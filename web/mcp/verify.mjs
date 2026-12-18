@@ -68,8 +68,8 @@ function unzip(buf) {
 const npm = untar(gunzipSync(tgz));
 const zip = unzip(mcpb);
 const need = (m, where, files) => { for (const f of files) if (!m.has(f)) fail(`${where} does not carry ${f}`); };
-need(npm, tgzName, ['package/package.json', 'package/server.js', 'package/wasm/dedaliano_engine_bg.wasm', 'package/viewer.html', 'package/LICENSE', 'package/THIRD_PARTY_NOTICES.md', 'package/README.md']);
-need(zip, mcpbName, ['manifest.json', 'server/server.js', 'server/wasm/dedaliano_engine_bg.wasm', 'server/viewer.html', 'server/LICENSE', 'server/package.json']);
+need(npm, tgzName, ['package/package.json', 'package/supervisor.mjs', 'package/server.js', 'package/wasm/dedaliano_engine_bg.wasm', 'package/viewer.html', 'package/LICENSE', 'package/THIRD_PARTY_NOTICES.md', 'package/README.md']);
+need(zip, mcpbName, ['manifest.json', 'server/supervisor.mjs', 'server/server.js', 'server/wasm/dedaliano_engine_bg.wasm', 'server/viewer.html', 'server/LICENSE', 'server/package.json']);
 const pkg = JSON.parse(npm.get('package/package.json').toString('utf8'));
 const manifest = JSON.parse(zip.get('manifest.json').toString('utf8'));
 if (pkg.version !== checks.version || manifest.version !== checks.version) fail(`versions differ: package ${pkg.version}, manifest ${manifest.version}, checksums ${checks.version}`);

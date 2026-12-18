@@ -151,6 +151,19 @@ export class Workspace {
     return pending?.history.filter((h) => !drop.has(h));
   }
 
+  /** The next model id's number, for the state a restarted server resumes. */
+  get sequence(): number { return this.seq; }
+
+  /** Models kept by a previous process of the same session (`persist.ts`), taken as they were; nothing is loaded or solved yet. */
+  adopt(models: StoredModel[], seq: number, current: string | null): void {
+    this.models.clear();
+    for (const m of models) this.models.set(m.id, m);
+    this.seq = Math.max(seq, ...models.map((m) => Number(m.id.slice(1)) || 0));
+    this.current = current && this.models.has(current) ? current : [...this.models.keys()].at(-1) ?? null;
+    loaded = null;
+    solved = null;
+  }
+
   list() {
     return [...this.models.values()].map((m) => ({ id: m.id, name: m.name, members: Array.isArray(m.snapshot.elements) ? m.snapshot.elements.length : 0, current: m.id === this.current, revisions: m.revision }));
   }

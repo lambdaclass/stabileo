@@ -30,6 +30,8 @@ cpSync(join(dist, 'assets'), join(pkgDir, 'assets'), { recursive: true });
 mkdirSync(join(pkgDir, 'wasm'));
 copyFileSync(join(dist, 'wasm/dedaliano_engine_bg.wasm'), join(pkgDir, 'wasm/dedaliano_engine_bg.wasm'));
 copyFileSync(join(dist, 'viewer.html'), join(pkgDir, 'viewer.html'));
+copyFileSync(join(web, 'mcp/supervisor.mjs'), join(pkgDir, 'supervisor.mjs'));
+chmodSync(join(pkgDir, 'supervisor.mjs'), 0o755);
 copyFileSync(join(repo, 'LICENSE'), join(pkgDir, 'LICENSE'));
 copyFileSync(join(web, 'mcp/README.md'), join(pkgDir, 'README.md'));
 mkdirSync(join(pkgDir, 'docs'));
@@ -62,8 +64,8 @@ writeFileSync(join(pkgDir, 'package.json'), `${JSON.stringify({
   description: DESCRIPTION,
   mcpName: REGISTRY_NAME,
   type: 'module',
-  bin: { 'stabileo-mcp': 'server.js' },
-  files: ['server.js', 'assets', 'wasm', 'viewer.html', 'docs', 'README.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md'],
+  bin: { 'stabileo-mcp': 'supervisor.mjs' },
+  files: ['supervisor.mjs', 'server.js', 'assets', 'wasm', 'viewer.html', 'docs', 'README.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md'],
   engines: { node: '>=20' },
   license: 'AGPL-3.0-only',
   homepage: 'https://stabileo.com',
@@ -95,10 +97,10 @@ const manifest = {
   icon: 'icon.png',
   server: {
     type: 'node',
-    entry_point: 'server/server.js',
+    entry_point: 'server/supervisor.mjs',
     mcp_config: {
       command: 'node',
-      args: ['${__dirname}/server/server.js'],
+      args: ['${__dirname}/server/supervisor.mjs'],
       env: { STABILEO_MCP_DIR: '${user_config.folder}', STABILEO_LOCALE: '${user_config.language}' },
     },
   },
