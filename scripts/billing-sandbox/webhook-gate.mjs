@@ -109,8 +109,13 @@ export function createGate(options = {}) {
         up.on('end', () => answer(res, up.statusCode >= 200 && up.statusCode < 300 ? 200 : 502, `upstream_${up.statusCode}`, event));
       },
     );
-    forward.on('timeout', () => forward.destroy(new Error('timeout')));
-    forward.on('error', (e) => answer(res, e.message === 'timeout' ? 504 : 502, e.message === 'timeout' ? 'upstream_timeout' : 'upstream_unreachable', event));
+    let timedOut = false;
+    forward.on('timeout', () => {
+      timedOut = true;
+      forward.destroy();
+    });
+    forward.on('error', () => answer(res, timedOut ? 504 : 502, timedOut ? 'upstream_timeout' : 'upstream_unreachable', event));
+    forward.on('close', () => { if (timedOut) answer(res, 504, 'upstream_timeout', event); });
     forward.end(raw);
   };
 
