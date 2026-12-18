@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { buildLoadPlan } from '../../../engine/loads/load-plan';
-import { planInput, SEISMIC_ON } from '../../__tests__/family-plan-helpers';
+import { frame, planInput, SEISMIC_ON } from '../../__tests__/family-plan-helpers';
 import type { CombinationInputs } from '../../cirsoc101/combinations';
 import { EngineMessageError } from '../../message';
 import { nbrService, nbrStrength } from '../nbr-combinations';
 import { alphaN, findNbrOccupancy, nbrOccupancies, nbrPartition, nbrRoofLive, psiGroupOf, reduceNbr } from '../nbr-loads';
-import { classOf, dynamicPressure, s2, wallCoefficients, S3 } from '../nbr-wind';
+import { classOf, dynamicPressure, fundamentalPeriod, s2, wallCoefficients, S3 } from '../nbr-wind';
 import { distributionK, nbrSpectrum, PERIOD, responseCoefficient, sa, storeyForces, SYSTEMS, zoneOf } from '../nbr-spectrum';
 import type { LoadPlanInput } from '../../../engine/loads/load-plan';
 
@@ -118,7 +118,21 @@ describe('NBR 6120:2019, live loads', () => {
     expect([at(1), at(2.5), at(3), at(10)]).toEqual([0.5, 0.375, 0.25, 0.25]);
   });
 
-  it('§6.2: partitions add 0.5, 0.75 or 1.0 kN/m², none where q ≥ 4 kN/m²', () => {
+  it('§6.12 and footnote a of Tabela 10: schools, hospital operating rooms, hotel common areas, restaurants, shops and libraries are not reduced', () => {
+    for (const key of ['nbr_attic', 'nbr_classroom', 'nbr_schoolCorridor', 'nbr_laboratory', 'nbr_hospitalOperating', 'nbr_hotelCommon', 'nbr_restaurant', 'nbr_store', 'nbr_supermarket', 'nbr_libraryReading', 'nbr_libraryShelves']) {
+      expect(findNbrOccupancy(key)?.noReduction, key).toBe(true);
+    }
+    expect(findNbrOccupancy('nbr_office')?.noReduction ?? false).toBe(false);
+  });
+
+  it('Tabela 10 has no production areas: the industrial floor takes Tabela 17, 20 kN/m² and 15 kN', () => {
+    expect(findNbrOccupancy('nbr_industryLight')).toBeUndefined();
+    expect(findNbrOccupancy('nbr_industryMedium')).toBeUndefined();
+    expect(findNbrOccupancy('nbr_industryHeavy')).toMatchObject({ uniformKNm2: 20, concentratedKN: 15, noReduction: true });
+  });
+
+  it('Tabela 11: partitions add 0.5, 0.75 or 1.0 kN/m², none where q ≥ 4 kN/m²', () => {
+    expect(nbrPartition(2.5, 0.75).refs.map((r) => r.clause)).toEqual(['Tabela 11']);
     expect(nbrPartition(2.5, 0.75)).toMatchObject({ qKNm2: 0.75, exempt: false });
     expect(nbrPartition(4, 1)).toMatchObject({ qKNm2: 0, exempt: true });
   });
@@ -132,10 +146,23 @@ describe('NBR 8681, the combinations', () => {
     expect(labels({ present: present('L', 'W') }, plan('nbr6118', 'nbr_resRooms'))).toContain('1.4 D + 1.4 W + 0.7 L');
   });
 
-  it('NBR 8800 Tabela 1: permanent grouped at 1.35, wind 1.4, the rest 1.5', () => {
+  it('NBR 8800 Tabela 1: permanent grouped at 1.40 up to 5 kN/m² and 1.35 above, wind 1.4, the rest 1.5', () => {
     expect(labels({ present: present('L', 'W') }, plan('nbr8800'))).toEqual([
-      '1.35 D + 1.5 L + 0.84 W', '1.35 D + 1.4 W + 1.05 L', '1.0 D + 1.4 W + 1.05 L',
+      '1.4 D + 1.5 L + 0.84 W', '1.4 D + 1.4 W + 1.05 L', '1.0 D + 1.4 W + 1.05 L',
     ]);
+    expect(labels({ present: present('L', 'W'), maxLoKNm2: 7.5 }, plan('nbr8800'))[0]).toBe('1.35 D + 1.5 L + 0.84 W');
+    expect(labels({ present: present('L', 'E') }, plan('nbr8800'))).toContain('1.2 D + 1.0 E + 0.7 L');
+    expect(labels({ present: present('L', 'E'), maxLoKNm2: 7.5 }, plan('nbr8800'))).toContain('1.15 D + 1.0 E + 0.7 L');
+  });
+
+  it('NBR 6118 Tabela 11.1 takes temperature at γε = 0 with the earthquake; NBR 8681 keeps it at ψ0', () => {
+    const with6118 = nbrStrength({ present: present('L', 'T', 'E') } as CombinationInputs, plan('nbr6118'));
+    const exceptional = with6118.combinations.filter((c) => c.terms.some((t) => t.symbol === 'E'));
+    expect(exceptional.length).toBeGreaterThan(0);
+    expect(exceptional.some((c) => c.terms.some((t) => t.symbol === 'T'))).toBe(false);
+    expect(with6118.notes.map((n) => n.key)).toContain('loads.nbr.combo.seismicNoTemperature');
+    const with8681 = labels({ present: present('L', 'T', 'E') }, plan('nbr8681'));
+    expect(with8681.filter((l) => l.includes('E')).some((l) => l.includes('T'))).toBe(true);
   });
 
   it('NBR 8681 grouped: type 2 up to 5 kN/m², type 1 above', () => {
@@ -190,6 +217,19 @@ describe('the NBR family plans a frame', () => {
     const zero = seismic({ ag: 0.02, site: 'F' });
     expect(zero.blockedKeys).toEqual([]);
     expect(zero.unsupportedKeys.map((m) => m.key)).toContain('loads.nbr.seismic.note.zoneZero');
+  });
+
+  it('Tabela 31: T1 of a concrete frame 0.05 + 0.015 h, with walls 0.05 + 0.012 h, welded steel 0.29 √h − 0.4; above 1 s the plan asks for Section 9', () => {
+    expect(fundamentalPeriod('concreteFrame', 40)).toBeCloseTo(0.65, 12);
+    expect(fundamentalPeriod('concreteWalls', 40)).toBeCloseTo(0.53, 12);
+    expect(fundamentalPeriod('steelWelded', 16)).toBeCloseTo(0.76, 12);
+    const wind = { enabled: true, basicSpeed: 40, exposure: 'B', enclosure: 'enclosed', siteAltitudeM: 0, kzt: 1, kztSurveyed: false, roofSlopeDeg: 0, rigid: true, directions: { x: true, y: true } } as LoadPlanInput['wind'];
+    const at = (structure: string, storeys: number) => buildLoadPlan(planInput('brazil', { model: frame(storeys, 6, 3), wind, codeInputs: { 'nbr6123-wind': { v0: 40, structure } } }));
+    expect(at('steelWelded', 9).blockedKeys.map((m) => m.key)).toContain('loads.nbr.wind.blocked.dynamic');
+    const low = at('concreteFrame', 6);
+    expect(low.blockedKeys).toEqual([]);
+    expect(low.derivation.map((m) => m.key)).toContain('loads.nbr.wind.derivation.period');
+    expect(low.unsupportedKeys.map((m) => m.key)).toEqual(expect.arrayContaining(['loads.nbr.wind.note.eccentricity', 'loads.nbr.wind.note.drag']));
   });
 
   it('wind: one case a sense, and the force of each storey is (Ce windward − Ce leeward) q(z) b Δz', () => {

@@ -46,6 +46,19 @@ describe('the coverage census', () => {
     for (const code of OTHER_CODES.filter((c) => c.family !== 'concrete')) expect(keys).toContain(code.id);
   });
 
+  it('lists a steel sheet code the checkers do not catalogue, such as NSR-10 F.2, once and by its country', () => {
+    expect(census.steel.filter((e) => e.name === 'NSR-10 Título F.2')).toEqual([expect.objectContaining({ key: 'nsr10-f2', country: 'CO' })]);
+    expect(census.steel.filter((e) => /AISC 360/.test(e.name ?? ''))).toHaveLength(1);
+    expect(pending(census, 'steel', 'review')).toEqual([]);
+  });
+
+  it('counts the loads, wind and earthquake of every country the families serve', () => {
+    for (const area of ['loads', 'wind', 'seismic'] as const) {
+      const countries = new Set(census[area].filter((e) => !e.state).map((e) => e.country));
+      for (const c of ['AR', 'US', 'EU', 'TR', 'EC', 'BR', 'MX', 'IN', 'CO', 'PE']) expect(countries.has(c) || !unifiedPlates(), `${area} ${c}`).toBe(true);
+    }
+  });
+
   it('lists the CIRSOC load, wind and seismic codes as available, and the foreign ones as on the way until the switch publishes them', () => {
     const names = (area: 'loads' | 'wind' | 'seismic', state?: 'review') => census[area].filter((e) => e.state === state).map((e) => e.name);
     expect(names('loads')).toEqual(expect.arrayContaining(['CIRSOC 101-2025', 'CIRSOC 104-2005']));

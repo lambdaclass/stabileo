@@ -365,6 +365,8 @@ const overlay: Record<string, string> = {
   "loads.nbr.seismic.system.dual": "dual, pórticos e pilares-parede de betão",
   "loads.nbr.seismic.system.rcFrame": "pórticos de betão",
   "loads.nbr.seismic.system.rcWalls": "pilares-parede de betão",
+  "loads.nbr.wind.structure.concreteFrame": "Pórtico de betão sem cortinas",
+  "loads.nbr.wind.structure.concreteWalls": "Betão com cortinas ou núcleos",
   "loads.nec.seismic.assumption.structure": "Período com Ct e α de pórticos de betão armado sem paredes: o tipo de estrutura não foi indicado.",
   "loads.nec.seismic.assumption.system": "Sistema suposto: pórticos especiais de betão com vigas aparentes, R = 8.",
   "loads.nec.seismic.structure.rcFrame": "pórticos de betão armado sem paredes",
