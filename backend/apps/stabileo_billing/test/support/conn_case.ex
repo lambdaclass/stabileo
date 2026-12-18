@@ -24,15 +24,12 @@ defmodule StabileoBilling.ConnCase do
   end
 
   @router StabileoBilling.Router.init([])
-  @admin StabileoBilling.AdminRouter.init([])
 
   def request(method, path, params \\ %{}, token \\ nil),
     do: call(StabileoBilling.Router, @router, method, path, params, token)
 
-  def admin_request(method, path, params \\ %{}, token \\ nil),
-    do: call(StabileoBilling.AdminRouter, @admin, method, path, params, token)
-
-  defp call(router, opts, method, path, params, token) do
+  @doc false
+  def call(router, opts, method, path, params, token) do
     conn =
       method
       |> Plug.Test.conn(path, params)
@@ -59,7 +56,12 @@ defmodule StabileoBilling.ConnCase do
           StabileoRepo.Factory.unique_email("finance") |> String.replace(~r/@.*/, "@example.com")
       })
 
-    if role, do: StabileoBilling.Access.grant!(admin.email, role)
+    if role,
+      do:
+        StabileoRepo.Schemas.AdminAllowedEmail
+        |> StabileoRepo.Repo.get_by!(email: admin.email)
+        |> StabileoRepo.Schemas.AdminAllowedEmail.billing_role_changeset(role)
+        |> StabileoRepo.Repo.update!()
 
     {admin,
      elem(StabileoAuth.Admin.login(admin.email, StabileoRepo.Factory.password()), 1).access_token}

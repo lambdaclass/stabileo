@@ -7,6 +7,8 @@ defmodule StabileoBilling.Controllers.Admin.LiveIsolationTest do
 
   use StabileoBilling.ConnCase, async: false
 
+  import StabileoBilling.AdminConn
+
   alias StabileoAi.{CreditPolicy, Ledger}
   alias StabileoRepo.Schemas.{AdminAction, AiLedgerEntry, BillingSubscription, BillingTransaction}
 

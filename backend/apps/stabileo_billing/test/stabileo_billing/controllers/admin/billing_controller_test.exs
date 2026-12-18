@@ -1,6 +1,8 @@
 defmodule StabileoBilling.Controllers.Admin.BillingControllerTest do
   use StabileoBilling.ConnCase, async: false
 
+  import StabileoBilling.AdminConn
+
   alias StabileoBilling.{Checkout, Simulator}
   alias StabileoRepo.Schemas.{AdminAction, BillingPrice, BillingTransaction}
 
