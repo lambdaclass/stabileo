@@ -10,6 +10,8 @@ import { computeDiagram3D, type Diagram3DKind } from '../engine/diagrams-3d';
 import { collectDiagnostics } from '../pro/diagnostics-list';
 import type { AnalysisResults3D } from '../engine/types-3d';
 import type { Scope } from './scope';
+import { displacementEvidence, memberForceEvidence, reactionSumEvidence, resultEvidence, type Evidence } from './evidence';
+import { validityFields, validityOf } from './validity';
 
 import { sig } from './tool';
 
@@ -93,51 +95,55 @@ export function memberExtremes(ef: AnalysisResults3D['elementForces'][number]) {
 }
 
 /**
- * The engine's certificate of one result, as it stands. "certified" only with a bound the engine
- * proved for that very result; anything else says it is not, and why when the engine said.
+ * The engine's certificate of one result as a whole: its displacement bound. It covers
+ * displacements only; every reported reaction, force or sum carries the evidence of its own kind.
  */
 export interface Verification {
   status: 'certified' | 'not_certified' | 'pending' | 'not_computed';
   displacement_bound_m?: number;
-  relative_bound?: number | null;
+  covers?: string;
   reason?: string;
 }
 
 export function verificationOf(scope: AnyScope): Verification {
-  const sameAsSingle = scope.kind === 'case' && !!resultsStore.results3D && resultsStore.perCase3D.get(scope.id) === resultsStore.results3D;
-  const c = certificateStore.forScope(true, sameAsSingle ? { kind: 'single' } : scope);
-  if (c.status === 'done') {
-    return c.certificate.status === 'certified'
-      ? { status: 'certified', displacement_bound_m: c.certificate.absBound, relative_bound: c.certificate.relBound }
-      : { status: 'not_certified', reason: c.certificate.reason };
+  if (scope.kind === 'single') {
+    const c = certificateStore.forScope(true, { kind: 'single' });
+    if (c.status === 'done' && c.certificate.status === 'certified') return { status: 'certified', displacement_bound_m: c.certificate.absBound, covers: 'the displacements of every node; reactions and forces carry their own evidence' };
+    if (c.status === 'done') return { status: 'not_certified', reason: c.certificate.status === 'uncertified' ? c.certificate.reason : '' };
+    return { status: c.status === 'pending' ? 'pending' : 'not_computed' };
   }
-  if (c.status === 'pending') return { status: 'pending', reason: 'the engine was still computing the certificate when the answer was given' };
-  return { status: 'not_computed', reason: scope.kind === 'case' && modelStore.combinations.length === 0
-    ? 'with more than one loaded case and no combinations the engine certifies nothing; add combinations (set_combinations) and solve again to have them certified'
-    : 'the engine computed no certificate for this result' };
+  const e = resultEvidence(scope);
+  return e.status === 'certified'
+    ? { status: 'certified', displacement_bound_m: e.displacement_bound_m, covers: 'the displacements of every node; reactions and forces carry their own evidence' }
+    : { status: e.status, ...(e.reason ? { reason: e.reason } : {}) };
 }
 
-function summaryOf(r: AnalysisResults3D, scope: AnyScope) {
+const ev = (e: Evidence) => (e.status === 'certified' ? { status: e.status, certificate: e.certificate, bound: e.bound, unit: e.unit } : { status: e.status, ...(e.reason ? { reason: e.reason } : {}) });
+
+function summaryOf(r: AnalysisResults3D, scope: Scope) {
   const disp = maxBy(r.displacements, (d) => Math.hypot(d.ux, d.uy, d.uz));
   const uz = maxBy(r.displacements, (d) => d.uz);
   const reactions = r.reactions.reduce((s, x) => ({ fx: s.fx + x.fx, fy: s.fy + x.fy, fz: s.fz + x.fz }), { fx: 0, fy: 0, fz: 0 });
-  const governing: Record<string, { member: number; value: number }> = {};
+  const supported = r.reactions.map((x) => x.nodeId);
+  const governing: Record<string, { member: number; value: number; evidence: ReturnType<typeof ev> }> = {};
   for (const [kind, key] of KINDS) {
     let best: { member: number; value: number } | null = null;
     for (const ef of r.elementForces) {
       const d = computeDiagram3D(ef, kind);
-      for (const v of [d.maxValue, d.minValue]) if (!best || Math.abs(v) > Math.abs(best.value)) best = { member: ef.elementId, value: sig(v) };
+      for (const v of [d.maxValue, d.minValue]) if (!best || Math.abs(v) > Math.abs(best.value)) best = { member: ef.elementId, value: v };
     }
-    if (best && best.value !== 0) governing[key] = best;
+    if (best && best.value !== 0) governing[key] = { member: best.member, value: sig(best.value), evidence: ev(memberForceEvidence(scope, best.member, key.split('_')[0]!, 'absmax')) };
   }
   const nl = r.nonlinear;
+  const dispEvidence = ev(displacementEvidence(scope, false));
   return {
-    largest_displacement: disp ? { node: disp.item.nodeId, total_mm: sig(disp.value * 1000), ux_mm: sig(disp.item.ux * 1000), uy_mm: sig(disp.item.uy * 1000), uz_mm: sig(disp.item.uz * 1000) } : null,
+    ...validityFields(validityOf(r)),
+    largest_displacement: disp ? { node: disp.item.nodeId, total_mm: sig(disp.value * 1000), ux_mm: sig(disp.item.ux * 1000), uy_mm: sig(disp.item.uy * 1000), uz_mm: sig(disp.item.uz * 1000), evidence: dispEvidence } : null,
     largest_vertical_mm: uz ? { node: uz.item.nodeId, uz_mm: sig(uz.value * 1000) } : null,
     reactions_sum_kN: { fx: sig(reactions.fx), fy: sig(reactions.fy), fz: sig(reactions.fz) },
+    reactions_sum_evidence: { fx: ev(reactionSumEvidence(scope, supported, 'fx')), fy: ev(reactionSumEvidence(scope, supported, 'fy')), fz: ev(reactionSumEvidence(scope, supported, 'fz')) },
     governing_forces: governing,
     ...(nl ? { nonlinear: { converged: nl.converged, iterations: nl.iterations, ...(nl.slack?.length ? { slack_members: nl.slack.slice(0, 40) } : {}), ...(nl.lifted?.length ? { lifted_supports: nl.lifted.slice(0, 40) } : {}) } } : {}),
-    ...(nl && !nl.converged ? { warning: 'The tension-only or compression-only iteration did not converge: these are its last iteration\'s numbers, not an equilibrium of the model.' } : {}),
     verification: verificationOf(scope),
   };
 }

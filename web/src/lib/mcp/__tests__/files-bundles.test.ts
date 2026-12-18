@@ -116,7 +116,8 @@ describe('reproducibility bundles', () => {
     const { call, out, path } = await bundled();
     const b = JSON.parse(readFileSync(path, 'utf8'));
     expect(b.format).toBe('stabileo-bundle/2');
-    expect(Object.keys(b).sort()).toEqual(['analysis', 'bundle_sha256', 'created', 'engine', 'format', 'model', 'results', 'stabileo_mcp', 'units'].sort());
+    expect(Object.keys(b).sort()).toEqual(['analysis', 'bundle_sha256', 'created', 'digests', 'engine', 'format', 'model', 'results', 'stabileo_mcp', 'units'].sort());
+    expect(b.digests.results_sha256).toMatch(/twelve end forces of every member/);
     expect(b.engine.wasmHash).toMatch(/^[0-9a-f]{64}$/);
     expect(b.analysis.combinations[0].name).toBe('ULS');
     expect(b.results.summary.combinations[0].verification.status).toBe('certified');

@@ -28,6 +28,10 @@ main{position:relative;flex:1;min-height:0}
 #chart .dot{fill:var(--accent)}
 #legend{position:absolute;left:10px;bottom:8px;font-size:12px;color:var(--muted);background:color-mix(in srgb,var(--bg) 85%,transparent);padding:3px 6px;border-radius:6px}
 .swatch{display:inline-block;width:70px;height:8px;border-radius:4px;vertical-align:middle;margin-right:4px}
+#tags{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.tag{position:absolute;transform:translate(-50%,-50%);font-size:10px;line-height:1;padding:1px 3px;border-radius:3px;background:color-mix(in srgb,var(--bg) 80%,transparent);color:var(--fg);white-space:nowrap}
+.tag.node{color:var(--muted);font-size:9px}
+.tag.axis{font-weight:700;background:none}
 #info{position:absolute;right:10px;top:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.5;max-width:240px}
 #info button{margin-top:6px}
 .ok{color:#2f7d32}.warn{color:#b26a00}
@@ -45,8 +49,9 @@ main{position:relative;flex:1;min-height:0}
   <select id="modeSel" hidden></select>
   <label id="anim" hidden><input type="checkbox" id="animate"><span id="animLabel"></span></label>
   <label><span id="scaleLabel"></span><input type="range" id="scale" min="0.2" max="5" step="0.1" value="1"></label>
+  <label id="idsBox"><input type="checkbox" id="ids"><span id="idsLabel"></span></label>
 </div>
-<main><div id="scene"></div><div id="chart" hidden></div><div id="legend"></div><div id="info" hidden></div></main>
+<main><div id="scene"></div><div id="tags" aria-hidden="true"></div><div id="chart" hidden></div><div id="legend"></div><div id="info" hidden></div></main>
 </div>
 <script>/*VIEWER*/</script>
 </body></html>

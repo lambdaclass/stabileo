@@ -65,6 +65,8 @@ await show('shed-buckling', results.buckling, async (f) => { await f.locator('#a
 await show('truss-mode', results.modal, async (f) => { await f.locator('#animate').uncheck(); });
 await show('sweep', results.sweep, async () => {});
 await show('open-link', results.link, async () => {});
+await show('truss-ids', results.modal, async (f) => { await f.locator('#animate').uncheck(); await f.locator('#modeSel').selectOption('0'); await f.locator('#ids').check(); });
+await show('shed-deformed-legend', results.solve, async (f) => { await f.locator('[data-show=deformed]').click(); });
 await show('shed-member', results.solve, async (f) => {
   await f.locator('[data-show=axial]').click();
   const box = await f.locator('#scene canvas').boundingBox();

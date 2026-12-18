@@ -8,6 +8,7 @@ import type { ModelSnapshot } from '../store/history.svelte';
 import { profileToSectionFull } from '../data/steel-profiles';
 import { findProfile } from '../engine/generators/profile-resolve';
 import { ToolRefusal } from './workspace';
+import { checkNewName } from './scope';
 
 const SUPPORT_TYPES = ['fixed3d', 'pinned3d', 'rollerXY', 'rollerXZ', 'rollerYZ', 'custom3d'] as const;
 const DOFS = ['tx', 'ty', 'tz', 'rx', 'ry', 'rz'] as const;
@@ -112,6 +113,7 @@ export function snapshotFromSpec(spec: Obj): ModelSnapshot {
       if (c.type !== undefined && !(CASE_TYPES as readonly string[]).includes(c.type)) throw new ToolRefusal(`load case ${c.id}: type is one of ${CASE_TYPES.filter(Boolean).join(', ')} or empty.`);
       return { id: idOf(c.id, `load_cases[${i}].id`), name: String(c.name ?? `Case ${c.id}`), type: c.type ?? '' };
     }), 'load cases').values()];
+  if (spec.load_cases !== undefined) cases.forEach((c, i) => checkNewName(c.name, cases.slice(0, i).map((x) => x.name as string), 'load case'));
   const caseIds = new Set(cases.map((c) => c.id as number));
   const loads = list(spec.loads, 'loads', 50_000).map((l, i) => {
     const d = l.data as Obj | undefined;

@@ -6,6 +6,7 @@
 import { modelStore } from '../store/model.svelte';
 import { resultsStore } from '../store/results.svelte';
 import { verificationOf } from './results';
+import { validityOf } from './validity';
 import { computeDiagram3D } from '../engine/diagrams-3d';
 import type { AnalysisResults3D, Displacement3D } from '../engine/types-3d';
 
@@ -21,6 +22,8 @@ export interface ViewScope {
   name: string;
   kind: 'case' | 'combination' | 'all';
   certified: boolean | null;
+  /** Why this result is not an equilibrium of the model, when it is not. */
+  invalid?: string;
   /** Per node, in `nodes` order: ux, uy, uz in m. */
   d: number[][];
   /** Per member, in `members` order: axial force at its largest magnitude, kN (tension positive). */
@@ -87,7 +90,8 @@ function scopeOf(key: string, name: string, kind: ViewScope['kind'], res: Analys
     }
     m.push(r(peak, 1e3));
   }
-  return { key, name, kind, certified, d, n, m };
+  const v = validityOf(res);
+  return { key, name, kind, certified: v.valid ? certified : false, ...(v.valid ? {} : { invalid: v.reason }), d, n, m };
 }
 
 const certifiedOf = (scope: { kind: 'case' | 'combo'; id: number } | { kind: 'single' }) => {

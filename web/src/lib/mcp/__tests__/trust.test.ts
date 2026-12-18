@@ -30,8 +30,8 @@ describe('verification is evidence, never a default', () => {
     expect(s.cases[0].verification.reason).toMatch(/set_combinations/);
     const v = await call('verify_result', { claims: [{ quantity: 'reactions_sum', component: 'fz', case: 'Dead', value: 60 }] });
     expect(v.checks[0].agrees).toBe(true);
-    expect(v.checks[0].verification.status).toBe('not_computed');
-    expect(v.every_checked_result_certified).toBe(false);
+    expect(v.checks[0].evidence.status).toBe('not_computed');
+    expect(v.every_compared_value_certified).toBe(false);
   });
 
   it('once combined the same results are certified, each with its own bound, and verify_result names the result it compared', async () => {
@@ -42,9 +42,10 @@ describe('verification is evidence, never a default', () => {
     const v = await call('verify_result', { claims: [{ quantity: 'reaction', node: 1, component: 'fz', combination: 'ULS', value: 1.2 * 30 + 1.6 * 15 }] });
     expect(v.checks[0].agrees).toBe(true);
     expect(v.checks[0].result_of).toBe('combination 1 "ULS"');
-    expect(v.checks[0].verification.status).toBe('certified');
-    expect(v.checks[0].verification.displacement_bound_m).toBeGreaterThan(0);
-    expect(v.every_checked_result_certified).toBe(true);
+    expect(v.checks[0].evidence.status).toBe('certified');
+    expect(v.checks[0].evidence.certificate).toBe('reaction');
+    expect(v.checks[0].evidence.bound).toBeGreaterThan(0);
+    expect(v.every_compared_value_certified).toBe(true);
     expect(v.revision).toBe(1);
   });
 
@@ -54,18 +55,18 @@ describe('verification is evidence, never a default', () => {
     const v = await call('verify_result', { claims: [{ quantity: 'reaction', node: 1, component: 'fz', value: 30 }] });
     expect(v.checks[0].error).toMatch(/Say which load case or combination/);
     expect(v.agree + v.disagree).toBe(0);
-    expect(v.every_checked_result_certified).toBeNull();
+    expect(v.every_compared_value_certified).toBeNull();
     expect(await refusal('verify_result', { claims: [] })).toMatch(/at least one claim/);
     expect(await refusal('member_results', { members: [1] })).toMatch(/Say which load case or combination/);
   });
 
-  it('a component is never guessed, and a value near zero is judged against the size of the result, not itself', async () => {
+  it('a component is never guessed, a zero needs an absolute tolerance, and a match with the opposite sign is not an agreement', async () => {
     const { call } = session();
     await call('create_model', { ...twoCases, load_cases: undefined, loads: twoCases.loads.slice(0, 2) });
     await call('solve', { self_weight: false });
     const v = await call('verify_result', { claims: [
       { quantity: 'reaction', node: 1, value: 30 },
-      { quantity: 'reaction', node: 1, component: 'fx', value: 0.0001 },
+      { quantity: 'reaction', node: 1, component: 'fx', value: 0.0001, tolerance_abs: 0.001 },
       { quantity: 'reaction', node: 1, component: 'fz', value: 40 },
       { quantity: 'reaction', node: 1, component: 'fz', value: -30 },
     ] });
@@ -73,7 +74,7 @@ describe('verification is evidence, never a default', () => {
     expect(v.checks[1].agrees).toBe(true);
     expect(v.checks[2].agrees).toBe(false);
     expect(v.checks[3].agrees).toBe(false);
-    expect(v.checks[3].agrees_with_opposite_sign).toBe(true);
+    expect(v.checks[3].verdict).toBe('opposite_sign');
     expect(v.checks[2].stabileo).toBe(v.checks[3].stabileo);
   });
 

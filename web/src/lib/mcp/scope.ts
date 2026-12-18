@@ -7,27 +7,42 @@ export type Scope = { kind: 'case' | 'combo'; id: number };
 const listCases = () => modelStore.model.loadCases.map((c) => `${c.id} "${c.name}" (${c.type || 'no type'})`).join(', ');
 const listCombos = () => modelStore.combinations.map((c) => `${c.id} "${c.name}"`).join(', ') || 'none';
 
-/** A load case by id, exact name or type; a type two cases share is refused as ambiguous. */
-export function caseIdOf(key: unknown): number {
-  const cases = modelStore.model.loadCases;
+/**
+ * One rule for naming cases and combinations, the same everywhere: an id, or a name compared
+ * without regard to capitals, or (cases only) a type. Anything that matches more than one, or
+ * a number that is one entry's id and another's name, is refused instead of picked.
+ */
+function resolve<T extends { id: number; name: string; type?: string }>(items: T[], key: unknown, what: string, list: () => string, byType: boolean): T {
   const k = String(key).trim();
-  const byId = cases.find((c) => String(c.id) === k);
-  if (byId) return byId.id;
-  const byName = cases.filter((c) => c.name.toLowerCase() === k.toLowerCase());
-  if (byName.length === 1) return byName[0]!.id;
-  const byType = cases.filter((c) => String(c.type).toLowerCase() === k.toLowerCase());
-  if (byName.length > 1 || byType.length > 1) {
-    throw new ToolRefusal(`"${k}" names more than one load case.`, `Name one by id: ${listCases()}.`);
+  const lower = k.toLowerCase();
+  const byId = items.filter((c) => String(c.id) === k);
+  const byName = items.filter((c) => c.name.trim().toLowerCase() === lower);
+  const hits = new Set([...byId, ...byName]);
+  if (hits.size > 1) throw new ToolRefusal(`"${k}" names more than one ${what}${byId.length && byName.length ? ' (an id and another\'s name)' : ''}.`, `Name one by id: ${list()}.`);
+  if (hits.size === 1) return [...hits][0]!;
+  if (byType) {
+    const t = items.filter((c) => String(c.type ?? '').toLowerCase() === lower && lower !== '');
+    if (t.length > 1) throw new ToolRefusal(`"${k}" names more than one ${what}.`, `Name one by id: ${list()}.`);
+    if (t.length === 1) return t[0]!;
   }
-  if (byType.length === 1) return byType[0]!.id;
-  throw new ToolRefusal(`No load case "${k}".`, `The cases are ${listCases()}.`);
+  throw new ToolRefusal(`No ${what} "${k}".`, `The ${what}s are ${list()}.`);
+}
+
+export function caseIdOf(key: unknown): number {
+  return resolve(modelStore.model.loadCases, key, 'load case', listCases, true).id;
 }
 
 export function comboIdOf(key: unknown): number {
-  const k = String(key).trim();
-  const hit = modelStore.combinations.find((c) => String(c.id) === k) ?? modelStore.combinations.find((c) => c.name.toLowerCase() === k.toLowerCase());
-  if (!hit) throw new ToolRefusal(`No combination "${k}".`, `The combinations are ${listCombos()}.`);
-  return hit.id;
+  return resolve(modelStore.combinations, key, 'combination', listCombos, false).id;
+}
+
+/** A name a new case or combination may take: not empty, not a bare number (it would read as an id), not another's name in any capitalisation. */
+export function checkNewName(name: unknown, taken: string[], what: string): string {
+  const n = typeof name === 'string' ? name.trim() : '';
+  if (!n) throw new ToolRefusal(`A ${what} needs a name.`);
+  if (/^\d+$/.test(n)) throw new ToolRefusal(`"${n}" cannot name a ${what}: a bare number reads as an id.`, 'Use a word, e.g. "Case 2".');
+  if (taken.some((t) => t.trim().toLowerCase() === n.toLowerCase())) throw new ToolRefusal(`Two ${what}s would be called "${n}".`, 'Names are compared without regard to capitals.');
+  return n;
 }
 
 /** The cases that carry something: loads, or self-weight in a dead case when it is on. */
