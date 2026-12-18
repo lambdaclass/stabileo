@@ -28,3 +28,18 @@ export function analysisCost(m: Pick<ModelData, 'elements' | 'supports'> & { loa
   const members = m.elements.size, cases = m.loadCases?.length ?? 0, combinations = m.combinations?.length ?? 0;
   return { cases, combinations, members, nonlinear: hasNonlinearBehaviour(m as unknown as ModelData), bytes: (cases + combinations) * members * BYTES_PER_MEMBER_RESULT, budget: memoryBudget() };
 }
+
+/**
+ * Past this many times the budget a solve is refused outright, never offered: the budget is about 60 %
+ * of the heap Chromium gives a tab (2,5 of about 4 GB), so twice it is past the whole heap.
+ */
+export const REFUSE_ABOVE_BUDGET = 2;
+
+/** Whether a cost is past what may be asked for at all: then the solve is refused, not confirmed. */
+export const refusedOutright = (c: AnalysisCost): boolean => c.bytes > REFUSE_ABOVE_BUDGET * c.budget;
+
+/** Whether the model carries crane cases, whose load combination is experimental (the crane's own weight inside L). */
+export function hasExperimentalCrane(m: { loadCases?: readonly unknown[] }): boolean {
+  return (m.loadCases ?? []).some((c) => (c as { alternatives?: string }).alternatives === 'crane');
+}
+

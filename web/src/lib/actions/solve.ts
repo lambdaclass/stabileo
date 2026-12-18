@@ -20,6 +20,7 @@ import { ask } from '../store/ask.svelte';
 import { hasInvalid2DDisplacements } from '../geometry/coordinate-system';
 import { reportModelDiagnostics, toolbarSolveNotice } from '../engine/solve-diagnostics';
 import { runGlobalSolve, lastSolveFailure, solveNoticeCount } from '../engine/live-calc';
+import { refusedOutright } from '../engine/analysis-cost';
 import { solveProgress } from '../store/solve-progress.svelte';
 import { requestAutosave } from '../store/autosave-service';
 import { spectralCaseResults } from '../store/spectral-cases';
@@ -102,13 +103,22 @@ export async function solveNow(): Promise<SolveOutcome> {
     return outcome;
   }
   try {
-    const first = await runGlobalSolve({ directBase: true });
-    if (first.ok || !first.overBudget) return first;
-    // Too big for this browser by the estimate: the model stays as it is, and solving anyway is the person's call.
-    const c = first.overBudget;
-    const go = await ask(tp('solve.overBudgetAsk', { combinations: c.combinations, members: c.members, gb: (c.bytes / 1e9).toFixed(1), budget: (c.budget / 1e9).toFixed(1) }), { yes: t('solve.overBudgetYes') });
-    if (!go) { uiStore.toast(first.error, 'info'); return first; }
-    return await runGlobalSolve({ directBase: true, force: true });
+    let options: { directBase: true; force?: boolean; acceptExperimental?: boolean } = { directBase: true };
+    // At most once each: past the budget (when it may be asked at all), then an experimental crane combination.
+    for (let asked = 0; asked < 2; asked++) {
+      const outcome = await runGlobalSolve(options);
+      if (outcome.ok || (!outcome.overBudget && !outcome.experimental)) return outcome;
+      const c = outcome.overBudget;
+      if (c && refusedOutright(c)) { uiStore.toast(outcome.error, 'error'); return outcome; }
+      // The answer is for the model the question was about: an edit while it was open asks again.
+      const version = modelStore.modelVersion;
+      const go = c
+        ? await ask(tp('solve.overBudgetAsk', { combinations: c.combinations, members: c.members, gb: (c.bytes / 1e9).toFixed(1), budget: (c.budget / 1e9).toFixed(1) }), { yes: t('solve.overBudgetYes') })
+        : await ask(t('solve.craneExperimentalAsk'), { yes: t('solve.craneExperimentalYes') });
+      if (!go || modelStore.modelVersion !== version) { uiStore.toast(outcome.error, 'info'); return outcome; }
+      options = c ? { ...options, force: true } : { ...options, acceptExperimental: true };
+    }
+    return await runGlobalSolve(options);
   } catch (e) {
     const error = errorText(e, t('toast.solverInitFailed'));
     uiStore.toast(error, 'error');
