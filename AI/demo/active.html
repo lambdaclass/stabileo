@@ -145,6 +145,54 @@
           justify a repair.
         </aside>
       </footer>
+      <article style="display: block">
+        <section>
+          <small>Independent confirmation / Separate controls</small>
+          <h2>Could the load explain the difference?</h2>
+          <p>
+            On a new set of frames, give each method two readings. Count how
+            often it suggests a missing member when the model is unchanged. Pick
+            an assumption below to test all five workflows.
+          </p>
+          <nav>
+            <label
+              >What changed?<select id="challenge">
+                <option value="side">Vertical load +6.5% on right</option>
+                <option value="matched">Nothing</option>
+                <option value="inertia">Column inertia −3%</option>
+                <option value="combined">
+                  Load +7% on left and inertia −4%
+                </option>
+                <option value="top">Top floor vertical load +10%</option>
+              </select></label
+            >
+          </nav>
+          <p id="finding" aria-live="polite"></p>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Workflow</th>
+                  <th>Mean solves</th>
+                  <th>Correct</th>
+                  <th>Wrong</th>
+                  <th>Withheld</th>
+                  <th>False alarm</th>
+                </tr>
+              </thead>
+              <tbody id="confirmation"></tbody>
+            </table>
+          </div>
+          <aside id="sampleSize"></aside>
+          <aside>
+            The three extra solves estimate how much uncertainty in loads and
+            column stiffness could explain. Scaling also favors joints where
+            these effects are less likely to obscure the signal. The last method
+            limits the library to three candidate additions. The solver counts
+            exclude creating the hidden observations.
+          </aside>
+        </section>
+      </article>
     </main>
     <script id="study" type="application/json">
       MEMBER_DATA

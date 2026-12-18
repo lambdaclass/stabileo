@@ -103,4 +103,9 @@ if __name__ == "__main__":
         path = Path("members/active/preview.json")
         if not path.is_file():
             path = AI / "reference" / "active.json"
-        bundle("active", "active.html", json.loads(path.read_text()))
+        data = json.loads(path.read_text())
+        extra = Path("members/active/robust/confirmation.json")
+        if not extra.is_file():
+            extra = AI / "reference" / "active-confirmation.json"
+        data["confirmation"] = json.loads(extra.read_text())
+        bundle("active", "active.html", data)

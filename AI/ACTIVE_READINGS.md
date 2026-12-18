@@ -69,6 +69,21 @@ An additional comparison, specified after the first study and before scoring con
 
 Compare `scaled_response` and `scaled_jepa` with their respective adjusted ensembles and `scaled_three` with the supervised three-member shortlist. The three variants require no additional solver cases beyond the corresponding adjusted libraries. These comparisons are exploratory.
 
+### Independent confirmation results
+
+The [saved results](reference/active-confirmation.json) cover 2,047 irregular frames and 16,376 trials per condition. Calibration used 1,024 separate frames. Frame 62798 was excluded by the linear displacement screen. These two stages used 98,321 Rust load cases including the excluded case and challenge responses. The numbers below are **correct identifications / false alarms** in percent after two readings. Each pair uses separate restored and unchanged references.
+
+| Supervised policy | Matched | Right load | Column change | Combined | Top floor |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Original | 89.33 / 1.01 | 33.94 / 20.72 | 82.70 / 4.93 | 29.35 / 19.77 | 54.84 / 28.18 |
+| Adjusted | 72.89 / 1.00 | 73.31 / 0.93 | 72.84 / 0.95 | 67.23 / 10.56 | 67.24 / 7.29 |
+| Adjusted and scaled | 83.40 / 1.12 | 82.58 / 1.16 | 83.25 / 1.06 | 77.09 / 8.85 | 73.66 / 10.11 |
+| Adjusted, three candidates | 44.44 / 0.84 | 45.04 / 0.89 | 44.38 / 0.85 | 42.47 / 6.90 | 42.67 / 3.44 |
+
+With a full library, scaling improved matched correct identification by 10.50 points over adjustment alone, with a paired 95% interval of 9.15 to 11.77 points. The matched scaled JEPA result was 83.35% correct with 1.16% false alarms. The size of the library and the treatment of nuisance effects mattered more than the auxiliary loss. The extra solves improved tolerance to a load shift on one side but reduced matched identification. Both adjusted policies still gave many false suggestions when the unmodelled top-floor shift was present.
+
+**Decision.** Keep the full adjusted supervised workflow for the read-only example. Report the scaled rule as exploratory. It improves identification but exceeds the calibration target and has more top-floor false alarms. Treat mismatched loading and stiffness as unresolved without independent evidence. The next evaluation needs a new source of models and measurements.
+
 ## Ask for a joint on one model
 
 After `confirm-active`, run the following from the repository root. The first command below changes into the local member study directory so that the tool can read the calibration and model files.

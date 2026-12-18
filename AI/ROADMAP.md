@@ -20,8 +20,8 @@ If the brief cannot be met within the search budget, return the tried alternativ
 Run `python3 AI/pipeline.py gallery` and open `AI/runs/index.html` for the current offline examples. The studies use synthetic structures. These are the first results against the roadmap.
 
 - **A1.** The [revision comparison](MEMBER_REVIEW.md#compare-revisions-before-guessing-intent) reproduces the shared test on 64 generated frames and a shed. It detects a split endpoint even when both nodes occupy the same position. Removing an approved shed diagonal can still leave a mechanism.
-- **A2.** The [active measurement test](ACTIVE_READINGS.md) found a 17.48 percentage point improvement from adaptive site selection over fixed roof readings with the same JEPA prior on irregular frames. Direct supervision was slightly ahead of JEPA. Test sensitivity to incorrect structural assumptions before any field pilot.
-- **A3.** The [shed benchmark](shed/README.md) compares three openings and rechecks the selected layouts under increased loads. Independent equilibrium and compatibility give a strong baseline for this determinate family. Test generalization on redundant structures separately.
+- **A2.** The [active measurement test](ACTIVE_READINGS.md) found a 17.48 percentage point improvement from adaptive site selection over fixed roof readings with the same JEPA prior on irregular frames. Direct supervision was slightly ahead of JEPA. The [confirmation test](ACTIVE_READINGS.md#independent-confirmation-results) reduced one-sided load false alarms with three extra solves but left substantial errors under other load patterns. Test on independent measurements before any field pilot.
+- **A3.** The [shed benchmark](shed/README.md) compares three openings and rechecks the selected layouts under increased loads. On [held-out briefs](shed/README.md#results-on-held-out-briefs), independent equilibrium and compatibility found all 247 available minima. Three trials got within 1% of the minimum 231 times with direct supervision and 229 with JEPA. Test generalization on redundant structures separately.
 
 The following decisions still need independent evidence.
 

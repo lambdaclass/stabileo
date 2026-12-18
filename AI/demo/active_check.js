@@ -12,6 +12,7 @@ const fields = Object.fromEntries(
 fields.study.textContent = data;
 fields.angle.value = "32";
 fields.condition.value = "matched";
+fields.challenge.value = "side";
 fields.method.value = "separation";
 const study = JSON.parse(data);
 vm.runInNewContext(script, {
@@ -66,3 +67,26 @@ for (const [index, frame] of study.frames.entries()) {
   }
 }
 console.log(total, "active observation replay states passed");
+for (const name of ["matched", "side", "inertia", "combined", "top"]) {
+  fields.challenge.value = name;
+  fields.challenge.onchange();
+  assert.equal((fields.confirmation.innerHTML.match(/<tr>/g) || []).length, 5);
+  assert.doesNotMatch(
+    fields.finding.textContent + fields.confirmation.innerHTML,
+    /undefined|NaN|Infinity/,
+  );
+  const result = study.confirmation;
+  for (const row of Object.values(result.counts)) {
+    const c = row[name];
+    assert.equal(
+      c.correct[1] + c.wrong[1] + c.abstained[1],
+      result.trials_per_condition,
+    );
+  }
+  const expected =
+    (
+      (result.counts.scaled_response[name].false_alarm[1] * 100) /
+      result.trials_per_condition
+    ).toFixed(2) + "%";
+  assert.ok(fields.finding.textContent.includes(expected));
+}

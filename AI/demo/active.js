@@ -110,3 +110,50 @@ for (const id of ["frame", "method", "truth", "condition"])
     update();
   };
 update();
+
+function confirmResults() {
+  const study = archive.confirmation;
+  const scenario = byId("challenge").value;
+  const names = {
+    response: "Supervised",
+    adjusted_response: "Supervised + three extra solves",
+    scaled_response: "Supervised + scaling and extra solves",
+    scaled_jepa: "JEPA + scaling and extra solves",
+    three_response: "Supervised shortlist + extra solves",
+  };
+  const pct = (count) =>
+    ((count * 100) / study.trials_per_condition).toFixed(2) + "%";
+  const falseAlarm = (name) => pct(study.counts[name][scenario].false_alarm[1]);
+  byId("finding").textContent =
+    "With the supervised model the false alarm rate is " +
+    falseAlarm("response") +
+    ". With three extra solves it is " +
+    falseAlarm("adjusted_response") +
+    ". Scaling the site score as well gives " +
+    falseAlarm("scaled_response") +
+    ".";
+  byId("confirmation").innerHTML = Object.entries(names)
+    .map(([key, name]) => {
+      const row = study.counts[key][scenario],
+        solves = study.mean_forecasts[study.methods.indexOf(key)];
+      return (
+        "<tr><th>" +
+        name +
+        "</th><td>" +
+        solves.toFixed(1) +
+        "</td>" +
+        ["correct", "wrong", "abstained", "false_alarm"]
+          .map((k) => "<td>" + pct(row[k][1]) + "</td>")
+          .join("") +
+        "</tr>"
+      );
+    })
+    .join("");
+  byId("sampleSize").textContent =
+    study.frames.toLocaleString("en-US") +
+    " retained frames. The linearity screen excluded " +
+    study.excluded.length +
+    ". Each rate uses eight noise draws per frame. Correct, wrong and withheld use restored references. False alarms use unchanged controls.";
+}
+byId("challenge").onchange = confirmResults;
+confirmResults();

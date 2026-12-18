@@ -124,3 +124,19 @@ Both neural methods encode the starting response, brief, five diagonal choices a
 Each ensemble uses seeds 11, 23 and 47 with 24 epochs over 384 × 6,912 labelled designs. Choose a predicted margin separately per ensemble by maximizing the number of validation briefs within 1% of the best mass after three checks. Break ties in favor of smaller margins. Try margins of 0, 1, 2, 4, 8 and 12%. Rank predicted passes by mass and remaining candidates by largest predicted violation, then mass. The baseline stays eligible if it passed.
 
 Compare one, three and eight additional designs against the exact conventional shortlist, independent statics ignoring weight during ranking, and independent statics including weight. Each trial uses the original weighted Rust response for acceptance. Every method uses the same recorded cases. The live replay also rebuilds the initial design, all eight shortlisted designs and the best passing choice after three trials where one exists. Each replayed design costs two Rust load cases. Test counts include passing designs found, designs within 1% and catalogue minima. Report briefs with zero passing options separately. The selection timer excludes training, initial response, mass calculation, file access and Rust checks.
+
+### Results on held-out briefs
+
+The full run generated 4,886,784 designs across 707 briefs, including the three demonstrations, and 9,773,568 Rust load cases. The independent matrix calculation agreed on every filter decision and winner, with maximum absolute differences below 0.000001 in each reported unit. It found a passing design on 697 briefs and replayed each minimum in Rust. Its median calculation time was 10.15 ms per brief during this run.
+
+Both neural ensembles selected zero additional margin on validation. Each table entry below counts briefs **within 1% of the minimum passing mass**. The number of trials excludes the known initial response. All 128 regular test briefs have a match. Only 119 of the 128 longer spans have one. The other nine have no passing design in this catalogue. The starting design passes on 105 regular and 20 longer-span briefs.
+
+| Shortlist | Regular 1 | Regular 3 | Regular 8 | Longer 1 | Longer 3 | Longer 8 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Conventional only | 64 | 64 | 64 | 12 | 12 | 12 |
+| Direct mechanics ignoring weight during selection | 60 | 72 | 84 | 21 | 26 | 44 |
+| Supervised | 113 | 118 | 122 | 94 | 113 | 113 |
+| JEPA auxiliary loss | 115 | 117 | 123 | 93 | 112 | 114 |
+| Direct mechanics including weight | 128 | 128 | 128 | 119 | 119 | 119 |
+
+The [saved counts](../reference/shed-search.json) also give the number of passing choices and exact minima, in that order around the within-1% count. All 24,522 additional Rust load cases for the live shortlist replay matched their stored rows. Training the six networks took 433.6 s including data loading. Median shortlist selection on the regular cohort took 6.03 ms for supervision, 6.07 ms for JEPA and 11.50 ms for direct mechanics. Timings are local observations with concurrent work. The absolute time differences are small and the direct method consistently finds the minimum. Prefer it within this family. The relative ordering of the neural methods changes with the check budget.

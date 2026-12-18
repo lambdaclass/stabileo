@@ -23,6 +23,8 @@ Run `python3 AI/pipeline.py gallery` and open `AI/runs/shed.html` for the [first
 
 **Prototype evidence.** The 30 m benchmark exhausts 32 mirrored patterns with three independent area groups. A one-size rule adds about 212 kg at zero lift. A 5% increase in external loads pushes all three minimum-mass designs past a filter. The [continuous study](../AI/shed/relaxation.py) uses SciPy/HiGHS as an independent reference. Its equilibrium bounds pass a two-bar check and a numerical dual check. All three continuous solutions exceed the stress and displacement filters when rebuilt elastically in Rust. Keep those bounds separate from checked alternatives.
 
+The [held-out comparison](../AI/shed/README.md#results-on-held-out-briefs) found agreement between Rust and independent statics on all 4,886,784 designs. Use the matrix method for this determinate family and keep the Rust recheck when proposing a design.
+
 **Remaining work.** Cross-check the same formulation with Clarabel.rs, reproduce a published case, extend the permitted connectivity and establish the missing structural checks before expanding design claims.
 
 1. **Freeze the brief.** Publish coordinates, supports, panel points, permitted roof depth and pitch, mandatory load points, keep-out regions, material data, load cases and units. Treat gravity and uplift as separate synthetic cases. Hold the 30 m span fixed for comparisons. Vary span only in separate briefs.
