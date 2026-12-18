@@ -18202,6 +18202,7 @@ const pl: Translations = {
   'rcSheets.bbs.foldGroup': "Pręty tej grupy",
   'solveProgress.diagnostics': "Zobacz diagnostykę",
   'solveProgress.done': "Gotowe",
+  'solveProgress.whyEach': "Model zachowuje się nieliniowo (pręty tylko rozciągane lub tylko ściskane, cięgna, odrywające się podpory lub sprężyny nieliniowe): każdą kombinację liczy się w całości, a nie jako sumę przypadków, dlatego trwa to dłużej.",
   'rcSheets.opt.bentBars': "Zbrojenie dokładne w belkach: część prętów przęsłowych odgina się w górę nad podporami, aby przenieść moment ujemny (pod kątem 45°, nie liczone na ścinanie)",
   'rcSheets.v.seisColHx': "Rozstaw między przytrzymanymi prętami hx",
   'rcSheets.s.seisColAsh': "Zbrojenie skrępowania",
@@ -19258,6 +19259,13 @@ const pl: Translations = {
   "quickLoad.kind.moment": "Moment",
   "quickLoad.options": "Więcej opcji",
   "common.continue": "Kontynuuj",
+  'solve.overBudget': "Nie obliczono: {combinations} kombinacji na {members} prętach zajęłoby około {gb} GB wyników, więcej niż szacowane {budget} GB, które ta przeglądarka utrzyma. Model zostaje bez zmian: można go edytować, zapisać i eksportować.",
+  'solve.overBudgetRefused': "Nie obliczono: {combinations} kombinacji na {members} prętach zajęłoby około {gb} GB wyników, daleko powyżej szacowanych {budget} GB dla tej przeglądarki: karcie zabrakłoby pamięci. Model zostaje bez zmian. Potrzeba mniej kombinacji albo obliczenia blokowego, które jeszcze nie jest dostępne.",
+  'solve.overBudgetAsk': "To obliczenie ma {combinations} kombinacji na {members} prętach: około {gb} GB wyników, powyżej szacowanych {budget} GB dla tej przeglądarki. Karcie może zabraknąć pamięci. Model w żadnym razie się nie zmienia. Obliczyć mimo to?",
+  'solve.overBudgetYes': "Oblicz mimo to",
+  'solve.craneExperimental': "Nie obliczono: model ma suwnicę z kombinacją obciążeń czekającą na poprawkę, a obliczenie eksperymentalne wymaga twojego potwierdzenia.",
+  'solve.craneExperimentalAsk': "Ten model ma suwnicę, której kombinacja obciążeń czeka na poprawkę (jej ciężar własny idzie z obciążeniami zmiennymi). Obliczenie jest eksperymentalne i nie jest pełnym sprawdzeniem według normy. Obliczyć mimo to?",
+  'solve.craneExperimentalYes': "Oblicz eksperymentalnie",
 };
 
 export default pl;

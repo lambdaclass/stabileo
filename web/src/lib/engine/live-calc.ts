@@ -42,6 +42,7 @@ import { singleSolveFactors } from './case-effects';
 import { reportManualSolveDiagnostics, reportModelDiagnostics } from './solve-diagnostics';
 import { solveForEdu } from '../../components/edu/edu-solver';
 import { hasInvalid2DDisplacements, hasInvalid3DDisplacements } from '../geometry/coordinate-system';
+import { analysisCost, hasExperimentalCrane, refusedOutright, type AnalysisCost } from './analysis-cost';
 import { solveProgress, type SolvePhase } from '../store/solve-progress.svelte';
 import { basicFindings, reviewCount } from '../pro/diagnostics-list';
 import { onCaseSolved } from './solver-pool';
@@ -95,7 +96,12 @@ function nextSolveGuard(): () => boolean {
 export type GlobalSolveOutcome =
   /** `combinationsLeftOut`: the model's combinations were to be solved and were not, and why. */
   | { ok: true; combinationsLeftOut: string | null }
-  | { ok: false; error: string };
+  /**
+   * Not started: `overBudget`, its results would not fit the browser's memory (`analysis-cost.ts`), `force`
+   * solves anyway unless it is refused outright; `experimental`, the model's crane combination is pending
+   * correction and the person has not accepted solving it as an experiment (`acceptExperimental`).
+   */
+  | { ok: false; error: string; overBudget?: AnalysisCost; experimental?: true };
 
 /** The last manual solve's failure, and what it was a failure of. */
 let lastFailure: { input: string; error: string } | null = null;
@@ -205,6 +211,9 @@ async function liveCalc3D(axisConvention: string, isStale: () => boolean): Promi
     uiStore.liveCalcError = tp('plates.liveNeedsMesh', { n: unmeshed.length });
     return;
   }
+  // The live calc solves only what the manual solve may: never past memory, never a crane not accepted.
+  const refused = solveRefusal();
+  if (refused) { resultsStore.clear3D(); uiStore.liveCalcError = refused.error; return; }
   const r = await modelStore.solve3DAsync(uiStore.includeSelfWeight, axisConvention === 'leftHand', isPro, { isCancelled: isStale });
   if (isStale()) return;
   const baseError = typeof r === 'string' ? r : !r ? t('results.emptyModelError')
@@ -311,7 +320,57 @@ let solveDone: ((ok: boolean) => void) | null = null;
 /** Told when a solve asked for (not a live recalculation) ends, whether it solved; null stops it. */
 export function onGlobalSolveDone(listener: ((ok: boolean) => void) | null): void { solveDone = listener; }
 
-export async function runGlobalSolve(options: { directBase?: boolean } = {}): Promise<GlobalSolveOutcome> {
+/** The manual solve running, and the input it reads: a second ask on the same input joins it. */
+let inFlight: { key: string; outcome: Promise<GlobalSolveOutcome> } | null = null;
+
+/**
+ * The manual solve. Asked again while one runs on the same model and settings (Calculate pressed
+ * while the AI panel's solve runs, a sheet's re-solve), it joins the one running instead of
+ * superseding it, so neither is thrown away; asked on a changed input, it supersedes it, and the
+ * superseded one answers that it was superseded, never with the newer model's results.
+ */
+/**
+ * The model the person accepted an experimental crane solve for: another model (opened, replaced, a new
+ * tab) asks again; its own edits do not, or the steel sheet's corrections would stop at each new profile.
+ */
+let acceptedExperimental: number | null = null;
+const modelKey = () => modelStore.loadEpoch;
+
+/** Said where every solve is said, the card included, when a solve is not started: no entry point drops it. */
+function notStarted(outcome: Extract<GlobalSolveOutcome, { ok: false }>): GlobalSolveOutcome {
+  if (__PUBLIC_FEATURES__.proPlatesUnified) { solveProgress.begin(); solveProgress.finish({ ok: false, error: outcome.error, warnings: 0 }); }
+  return outcome;
+}
+
+/**
+ * Why the model may not be solved now, or null: past the memory a tab gets (outright), past the
+ * budget unless forced, or an experimental crane combination not accepted for this model. Every
+ * path that solves the whole model asks it first: the manual solve, the live calc, the design's.
+ */
+export function solveRefusal(options: { force?: boolean } = {}): Extract<GlobalSolveOutcome, { ok: false }> | null {
+  const cost = analysisCost(modelStore.model);
+  const params = { combinations: cost.combinations, members: cost.members, gb: (cost.bytes / 1e9).toFixed(1), budget: (cost.budget / 1e9).toFixed(1) };
+  if (refusedOutright(cost)) return { ok: false, error: tp('solve.overBudgetRefused', params), overBudget: cost };
+  if (!options.force && cost.bytes > cost.budget) return { ok: false, error: tp('solve.overBudget', params), overBudget: cost };
+  if (hasExperimentalCrane(modelStore.model) && acceptedExperimental !== modelKey()) return { ok: false, error: t('solve.craneExperimental'), experimental: true };
+  return null;
+}
+
+export async function runGlobalSolve(options: { directBase?: boolean; force?: boolean; acceptExperimental?: boolean } = {}): Promise<GlobalSolveOutcome> {
+  const outOfBudget = solveRefusal({ force: options.force });
+  if (outOfBudget?.overBudget) return notStarted(outOfBudget);
+  if (options.acceptExperimental) acceptedExperimental = modelKey();
+  const refused = solveRefusal({ force: options.force });
+  if (refused) return notStarted(refused);
+  const key = `${modelStore.loadEpoch}|${solveInputKey()}|${options.directBase ? 1 : 0}`;
+  if (inFlight && inFlight.key === key) return inFlight.outcome;
+  const outcome = runGlobalSolveNow(options);
+  const mine = { key, outcome };
+  inFlight = mine;
+  try { return await outcome; } finally { if (inFlight === mine) inFlight = null; }
+}
+
+async function runGlobalSolveNow(options: { directBase?: boolean }): Promise<GlobalSolveOutcome> {
   manualSolves++;
   const run = ++latestRun;
   const latest = () => run === latestRun;
@@ -628,7 +687,8 @@ async function globalSolve3D(isStale: () => boolean, directBase: boolean, step: 
     const error = await publishCasesOnly3D(leftHand, isPro, isStale);
     if (isStale()) return stale;
     if (error) {
-      uiStore.toast(error, 'error');
+      // A base solve that failed has said so already: the cases failing too are not a second notice.
+      if (single.ok) uiStore.toast(error, 'error');
       return failed(single.ok ? error : single.error + '\n' + error);
     }
   }

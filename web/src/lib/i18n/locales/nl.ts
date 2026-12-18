@@ -17106,6 +17106,7 @@ const nl: Translations = {
   "rcSheets.bbs.foldGroup": "Staven van deze groep",
   "solveProgress.diagnostics": "Diagnostiek bekijken",
   "solveProgress.done": "Klaar",
+  "solveProgress.whyEach": "Het model gedraagt zich niet-lineair (staven alleen op trek of druk, kabels, opleggingen die loskomen of niet-lineaire veren): elke combinatie wordt in zijn geheel berekend, niet opgeteld uit de belastinggevallen, daarom duurt het.",
   "rcSheets.opt.bentBars": "Exacte wapening in liggers: sommige veldstaven worden boven de opleggingen opgebogen om het steunpuntsmoment op te nemen (onder 45°, niet meegeteld voor dwarskracht)",
   "rcSheets.v.seisColHx": "Afstand tussen vastgehouden staven hx",
   "rcSheets.s.seisColAsh": "Omsnoeringsstaal",
@@ -19261,6 +19262,13 @@ const nl: Translations = {
   "quickLoad.kind.moment": "Moment",
   "quickLoad.options": "Meer opties",
   "common.continue": "Doorgaan",
+  "solve.overBudget": "Niet berekend: {combinations} combinaties over {members} staven zouden ongeveer {gb} GB resultaten vasthouden, meer dan de {budget} GB die deze browser volgens de schatting aankan. Het model blijft zoals het is: het kan worden bewerkt, opgeslagen en geëxporteerd.",
+  "solve.overBudgetRefused": "Niet berekend: {combinations} combinaties over {members} staven zouden ongeveer {gb} GB resultaten vasthouden, ver boven de {budget} GB die voor deze browser is geschat: het tabblad zou zonder geheugen komen. Het model blijft zoals het is. Daarvoor zijn minder combinaties nodig of een blokgewijze berekening die er nog niet is.",
+  "solve.overBudgetAsk": "Deze berekening heeft {combinations} combinaties over {members} staven: ongeveer {gb} GB resultaten, boven de {budget} GB die voor deze browser is geschat. Het tabblad kan zonder geheugen komen. Het model verandert in geen geval. Toch berekenen?",
+  "solve.overBudgetYes": "Toch berekenen",
+  "solve.craneExperimental": "Niet berekend: het model heeft een kraan waarvan de belastingcombinatie nog moet worden gecorrigeerd, en de experimentele berekening vraagt uw bevestiging.",
+  "solve.craneExperimentalAsk": "Dit model heeft een kraan waarvan de belastingcombinatie nog moet worden gecorrigeerd (het eigen gewicht gaat met de veranderlijke belastingen). De berekening is experimenteel en geen volledige toetsing aan de norm. Toch berekenen?",
+  "solve.craneExperimentalYes": "Experimenteel berekenen",
 };
 
 export default nl;

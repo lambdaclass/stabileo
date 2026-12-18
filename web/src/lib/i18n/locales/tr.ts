@@ -17281,6 +17281,7 @@ const tr: Translations = {
   "rcSheets.bbs.foldGroup": "Bu grubun çubukları",
   "solveProgress.diagnostics": "Tanılamayı gör",
   "solveProgress.done": "Tamam",
+  "solveProgress.whyEach": "Model doğrusal olmayan davranış gösteriyor (yalnızca çekme veya basınç alan çubuklar, kablolar, kalkan mesnetler ya da doğrusal olmayan yaylar): her kombinasyon durumları toplanarak değil, bütün olarak hesaplanır; bu yüzden zaman alır.",
   "rcSheets.opt.bentBars": "Kirişlerde tam donatı: açıklık donatısının bir kısmı mesnetlerde pilye olarak kaldırılır ve negatif momenti karşılar (45°, kesmeye katılmaz)",
   "rcSheets.v.seisColHx": "Tutulan çubuklar arası hx",
   "rcSheets.s.seisColAsh": "Sargı donatısı",
@@ -19544,6 +19545,13 @@ const tr: Translations = {
   "quickLoad.kind.moment": "Moment",
   "quickLoad.options": "Diğer seçenekler",
   "common.continue": "Devam et",
+  "solve.overBudget": "Hesaplanmadı: {members} çubuk üzerindeki {combinations} kombinasyon yaklaşık {gb} GB sonuç tutardı; bu, tahmine göre bu tarayıcının tutabileceği {budget} GB’tan fazla. Model olduğu gibi kalır: düzenlenebilir, kaydedilebilir ve dışa aktarılabilir.",
+  "solve.overBudgetRefused": "Hesaplanmadı: {members} çubuk üzerindeki {combinations} kombinasyon yaklaşık {gb} GB sonuç tutardı; bu tarayıcı için tahmin edilen {budget} GB’ın çok üzerinde: sekmenin belleği tükenirdi. Model olduğu gibi kalır. Hesaplamak için daha az kombinasyon veya henüz bulunmayan bloklar hâlinde hesap gerekir.",
+  "solve.overBudgetAsk": "Bu hesapta {members} çubuk üzerinde {combinations} kombinasyon var: yaklaşık {gb} GB sonuç, bu tarayıcı için tahmin edilen {budget} GB’ın üzerinde. Sekmenin belleği tükenebilir. Model hiçbir durumda değişmez. Yine de hesaplansın mı?",
+  "solve.overBudgetYes": "Yine de hesapla",
+  "solve.craneExperimental": "Hesaplanmadı: modelde yük kombinasyonu düzeltilmeyi bekleyen bir kren var ve deneysel hesap onayınızı gerektiriyor.",
+  "solve.craneExperimentalAsk": "Bu modelde yük kombinasyonu düzeltilmeyi bekleyen bir kren var (öz ağırlığı değişken yüklerle gidiyor). Hesap deneyseldir ve tam bir yönetmelik kontrolü değildir. Yine de hesaplansın mı?",
+  "solve.craneExperimentalYes": "Deneysel hesapla",
 };
 
 export default tr;

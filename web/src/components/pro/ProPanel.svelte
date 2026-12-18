@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { solveAsking } from '../../lib/actions/solve';
   import type { ReportFormat } from '../../lib/export/report-formats';
   /**
    * The PRO panel: which destination is open, and the three commands the ribbon delegates here.
@@ -148,7 +149,7 @@
 
     solving = true;
     try {
-      const outcome = await runGlobalSolve();
+      const outcome = await solveAsking();
       if (!outcome.ok) {
         if (!__PUBLIC_FEATURES__.proPlatesUnified) solveError = outcome.error;
         solving = false;

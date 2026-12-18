@@ -17086,6 +17086,7 @@ const pt: Translations = {
   "rcSheets.bbs.foldGroup": "Barras deste grupo",
   "solveProgress.diagnostics": "Ver diagnósticos",
   "solveProgress.done": "Pronto",
+  "solveProgress.whyEach": "O modelo tem comportamento não linear (barras só à tração ou à compressão, cabos, apoios que levantam ou molas não lineares): cada combinação é calculada inteira, sem somar os casos, por isso demora.",
   "rcSheets.opt.bentBars": "Armação exata em vigas: parte das barras do vão é dobrada sobre os apoios e cobre o momento negativo (a 45°, não somam ao cortante)",
   "rcSheets.v.seisColHx": "Espaçamento entre barras travadas hx",
   "rcSheets.s.seisColAsh": "Armadura de confinamento",
@@ -19348,5 +19349,12 @@ const pt: Translations = {
   "quickLoad.kind.moment": "Momento",
   "quickLoad.options": "Mais opções",
   "common.continue": "Continuar",
+  "solve.overBudget": "Não calculado: {combinations} combinações sobre {members} barras guardariam cerca de {gb} GB de resultados, mais do que os {budget} GB que este navegador consegue manter pela estimativa. O modelo fica como está: pode ser editado, salvo e exportado.",
+  "solve.overBudgetRefused": "Não calculado: {combinations} combinações sobre {members} barras guardariam cerca de {gb} GB de resultados, muito acima dos {budget} GB estimados para este navegador: a aba ficaria sem memória. O modelo fica como está. Para calculá-lo é preciso reduzir as combinações ou um cálculo por blocos que ainda não está disponível.",
+  "solve.overBudgetAsk": "Este cálculo tem {combinations} combinações sobre {members} barras: cerca de {gb} GB de resultados, acima dos {budget} GB estimados para este navegador. Pode esgotar a memória da aba. O modelo não muda em nenhum caso. Calcular mesmo assim?",
+  "solve.overBudgetYes": "Calcular mesmo assim",
+  "solve.craneExperimental": "Não calculado: o modelo tem uma ponte rolante com a combinação de cargas pendente de correção, e o cálculo experimental precisa da sua confirmação.",
+  "solve.craneExperimentalAsk": "Este modelo tem uma ponte rolante cuja combinação de cargas está pendente de correção (seu peso próprio vai com as cargas variáveis). O cálculo é experimental e não é uma verificação normativa completa. Calcular mesmo assim?",
+  "solve.craneExperimentalYes": "Calcular experimental",
 };
 export default pt;

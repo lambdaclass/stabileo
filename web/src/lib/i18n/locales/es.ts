@@ -17433,6 +17433,7 @@ const es: Record<string, string> = {
   "rcSheets.bbs.foldGroup": "Barras de este grupo",
   "solveProgress.diagnostics": "Ver diagnósticos",
   "solveProgress.done": "Listo",
+  "solveProgress.whyEach": "El modelo tiene un comportamiento no lineal (barras sólo a tracción o a compresión, cables, apoyos que se levantan o resortes no lineales): cada combinación se calcula completa y no se suman los casos, por eso tarda.",
   "rcSheets.opt.bentBars": "Armado exacto en vigas: parte de las barras de tramo se levantan sobre los apoyos y cubren el momento negativo (a 45°, no suman al corte)",
   "rcSheets.v.seisColHx": "Separación entre barras sujetas hx",
   "rcSheets.s.seisColAsh": "Armadura de confinamiento",
@@ -19695,5 +19696,12 @@ const es: Record<string, string> = {
   "quickLoad.kind.moment": "Momento",
   "quickLoad.options": "Más opciones",
   "common.continue": "Continuar",
+  "solve.overBudget": "No se calculó: {combinations} combinaciones sobre {members} barras guardarían unos {gb} GB de resultados, más de los {budget} GB que este navegador puede sostener según la estimación. El modelo queda como está: se puede editar, guardar y exportar.",
+  "solve.overBudgetRefused": "No se calculó: {combinations} combinaciones sobre {members} barras guardarían unos {gb} GB de resultados, muy por encima de los {budget} GB estimados para este navegador: se agotaría la memoria de la pestaña. El modelo queda como está. Para calcularlo hace falta reducir las combinaciones o un cálculo por bloques que todavía no está disponible.",
+  "solve.overBudgetAsk": "Este cálculo tiene {combinations} combinaciones sobre {members} barras: unos {gb} GB de resultados, por encima de los {budget} GB estimados para este navegador. Puede agotar la memoria de la pestaña. El modelo no cambia en ningún caso. ¿Calcular igual?",
+  "solve.overBudgetYes": "Calcular igual",
+  "solve.craneExperimental": "No se calculó: el modelo tiene un puente grúa con la combinación de cargas pendiente de corrección, y el cálculo experimental necesita tu confirmación.",
+  "solve.craneExperimentalAsk": "Este modelo tiene un puente grúa cuya combinación de cargas está pendiente de corrección (su peso propio va con las cargas variables). El cálculo es experimental y no es una verificación reglamentaria completa. ¿Calcular igual?",
+  "solve.craneExperimentalYes": "Calcular experimental",
 };
 export default es;

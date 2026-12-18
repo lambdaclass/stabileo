@@ -18202,6 +18202,7 @@ const vi: Translations = {
   'rcSheets.bbs.foldGroup': "Thanh thép của nhóm này",
   'solveProgress.diagnostics': "Xem chẩn đoán",
   'solveProgress.done': "Xong",
+  'solveProgress.whyEach': "Mô hình làm việc phi tuyến (thanh chỉ chịu kéo hoặc chỉ chịu nén, cáp, gối có thể nhấc lên hoặc lò xo phi tuyến): mỗi tổ hợp được tính trọn vẹn chứ không cộng từ các trường hợp tải, nên mất thời gian.",
   'rcSheets.opt.bentBars': "Cốt thép chính xác trong dầm: một số thanh nhịp được uốn lên qua gối để chịu mô men âm (ở 45°, không tính cho cắt)",
   'rcSheets.v.seisColHx': "Khoảng cách giữa các thanh được giữ hx",
   'rcSheets.s.seisColAsh': "Cốt thép bó",
@@ -19258,6 +19259,13 @@ const vi: Translations = {
   "quickLoad.kind.moment": "Mô men",
   "quickLoad.options": "Tùy chọn khác",
   "common.continue": "Tiếp tục",
+  'solve.overBudget': "Chưa tính: {combinations} tổ hợp trên {members} thanh sẽ giữ khoảng {gb} GB kết quả, nhiều hơn {budget} GB mà trình duyệt này ước tính chịu được. Mô hình giữ nguyên: có thể sửa, lưu và xuất.",
+  'solve.overBudgetRefused': "Chưa tính: {combinations} tổ hợp trên {members} thanh sẽ giữ khoảng {gb} GB kết quả, vượt xa {budget} GB ước tính cho trình duyệt này: thẻ sẽ hết bộ nhớ. Mô hình giữ nguyên. Cần ít tổ hợp hơn hoặc tính theo khối chưa có.",
+  'solve.overBudgetAsk': "Phép tính này có {combinations} tổ hợp trên {members} thanh: khoảng {gb} GB kết quả, vượt {budget} GB ước tính cho trình duyệt này. Thẻ có thể hết bộ nhớ. Mô hình không thay đổi trong mọi trường hợp. Vẫn tính?",
+  'solve.overBudgetYes': "Vẫn tính",
+  'solve.craneExperimental': "Chưa tính: mô hình có cầu trục với tổ hợp tải đang chờ sửa, và tính toán thử nghiệm cần bạn xác nhận.",
+  'solve.craneExperimentalAsk': "Mô hình này có cầu trục với tổ hợp tải đang chờ sửa (trọng lượng bản thân đi cùng tải tạm thời). Tính toán là thử nghiệm, không phải kiểm tra đầy đủ theo tiêu chuẩn. Vẫn tính?",
+  'solve.craneExperimentalYes': "Tính thử nghiệm",
 };
 
 export default vi;

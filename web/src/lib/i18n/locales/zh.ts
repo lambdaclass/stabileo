@@ -17020,6 +17020,7 @@ const zh: Translations = {
   "rcSheets.bbs.foldGroup": "该组钢筋",
   "solveProgress.diagnostics": "查看诊断",
   "solveProgress.done": "完成",
+  "solveProgress.whyEach": "模型具有非线性行为（只受拉或只受压的杆件、索、可脱开的支座或非线性弹簧）：每个组合需整体计算，不能由各工况叠加，因此耗时较长。",
   "rcSheets.opt.bentBars": "梁中精确配筋：部分跨中钢筋在支座上方弯起以承担负弯矩（45°，不计入抗剪）",
   "rcSheets.v.seisColHx": "被约束钢筋间距 hx",
   "rcSheets.s.seisColAsh": "约束钢筋",
@@ -19283,6 +19284,13 @@ const zh: Translations = {
   "quickLoad.kind.moment": "弯矩",
   "quickLoad.options": "更多选项",
   "common.continue": "继续",
+  "solve.overBudget": "未计算：{members} 根杆件上的 {combinations} 个组合约需 {gb} GB 结果数据，超过本浏览器估计可承受的 {budget} GB。模型保持不变：可以编辑、保存和导出。",
+  "solve.overBudgetRefused": "未计算：{members} 根杆件上的 {combinations} 个组合约需 {gb} GB 结果，远超本浏览器估计的 {budget} GB，标签页会耗尽内存。模型保持不变。需要减少组合或使用尚未提供的分块计算。",
+  "solve.overBudgetAsk": "此计算有 {members} 根杆件上的 {combinations} 个组合：约 {gb} GB 结果，高于本浏览器估计的 {budget} GB，可能耗尽标签页内存。模型在任何情况下都不会改变。仍要计算吗？",
+  "solve.overBudgetYes": "仍然计算",
+  "solve.craneExperimental": "未计算：模型中的吊车荷载组合有待修正，试验性计算需要您确认。",
+  "solve.craneExperimentalAsk": "此模型中吊车的荷载组合有待修正（其自重随可变荷载）。计算为试验性，并非完整的规范验算。仍要计算吗？",
+  "solve.craneExperimentalYes": "试验性计算",
 };
 
 export default zh;
