@@ -534,7 +534,7 @@ export function runSteelVerification(
   only?: ReadonlySet<number>,
 ): SteelVerification[] {
   const verifs: SteelVerification[] = [];
-  amplified ||= amplifiedByCompression([results3D]);
+  amplified ||= !stationDemands && amplifiedByCompression([results3D]);
 
   if (!only) gateSteelDemands(results3D, model, stationDemands);
   for (const ef of results3D.elementForces) {
