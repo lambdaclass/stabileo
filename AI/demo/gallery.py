@@ -8,6 +8,12 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 CARDS = (
     (
+        "active.html",
+        "Sensor placement",
+        "Where should we measure next?",
+        "Take up to four readings on a 3D frame. Watch the suggested joint change and compare false alarms across methods.",
+    ),
+    (
         "shed.html",
         "Design search",
         "What does clearance cost?",

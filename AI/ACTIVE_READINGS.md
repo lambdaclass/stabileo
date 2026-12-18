@@ -2,6 +2,44 @@
 
 The [roof experiment](ROOF_READINGS.md) fixes the four instruments before seeing the frame. This follow-up asks whether choosing one joint at a time can distinguish a missing beam or column from an unchanged structure with fewer readings.
 
+## Try the replay
+
+Run `python3 AI/pipeline.py gallery` and open `AI/runs/active.html`. On frame 47025 the supervised model starts at joint 173 and withholds a suggestion. Take one more reading. Joint 145 helps identify the beam between joints 114 and 115. Reveal the answer to check. Then try 47026, where the same policy is right after two readings, wrong after three and right again after four. The replay uses the first noise draw on the first three retained irregular frames.
+
+## What the two-reading test showed
+
+The first experiment retained all 4,096 frames and ran 94,272 solver cases including controls and perturbations. The table uses the 2,048 irregular test frames, eight noise draws per frame and matched loads. Correct, wrong and withheld refer to the hidden restorations. False alarms use the paired unchanged controls.
+
+| Method | Correct | Wrong | Withheld | False alarms |
+| --- | ---: | ---: | ---: | ---: |
+| Fixed roof | 65.61% | 2.19% | 32.20% | 0.53% |
+| Random | 53.44% | 2.00% | 44.56% | 0.65% |
+| Variance | 71.15% | 1.12% | 27.73% | 0.56% |
+| Separation | 79.79% | 1.20% | 19.02% | 0.56% |
+| Separation + pattern | 89.00% | 0.30% | 10.70% | 0.74% |
+| Separation + supervision | 89.10% | 0.35% | 10.55% | 0.90% |
+| Separation + JEPA | 88.92% | 0.40% | 10.68% | 0.88% |
+| Fixed roof + JEPA | 71.44% | 0.98% | 27.58% | 0.90% |
+
+Keeping the same JEPA prior and changing from fixed roof locations to adaptive separation improved correct identifications by 17.48 percentage points. The paired 95% bootstrap interval was 16.03 to 18.96 points. JEPA trailed direct supervision by 0.18 points, with an interval from −0.35 to −0.01 points. These intervals use 2,000 paired resamples of whole frames. They describe variation in these synthetic cases, conditional on the fitted models, with no adjustment for multiple comparisons.
+
+On the 1,024 regular test frames the corresponding rates were 88.3% for adaptive JEPA, 88.1% for adaptive supervision and 67.7% for fixed roof JEPA. Two-reading false alarms reached 1.4%, 1.5% and 1.7% on those clean controls. A 1% calibration target is no guarantee for a different population.
+
+The margin over fixed sensors is useful in simulation. The auxiliary JEPA loss has no demonstrated practical advantage here. A more serious problem is **misspecified loads and stiffness**. On the irregular frames, two-reading JEPA false alarms rose from 0.88% to 11.99% with one-sided loading and 10.89% with changed column inertia. More evidence can strengthen an incorrect explanation when a cause is absent from the library.
+
+## Reproduce the experiments
+
+Use the [AI environment](README.md#run-the-pipeline). The active and confirmation commands each run a substantial independent simulation study. Both use the existing member models and build them first if necessary. Keep the same solver executable when resuming. The results and local fields stay under `AI/runs/members/active`.
+
+```sh
+export OPENBLAS_NUM_THREADS=1
+AI/.venv/bin/python AI/pipeline.py active --resume
+AI/.venv/bin/python AI/pipeline.py confirm-active --resume
+AI/.venv/bin/python AI/pipeline.py verify
+```
+
+The [evaluation plan](#evaluation-plan) was saved before scoring the new test frames. The confirmation was designed after the first regular-frame results and uses separate cases.
+
 ## Evaluation plan
 
 Freeze the following comparison before scoring the new test frames. Each frame has one model with gaps. The hypotheses are the same model unchanged and each individual add-back. Each hypothesis has a full nominal Rust displacement field. The observed response is hidden until a policy requests an above-base joint. One request returns its three global displacements in millimetres. The policy can request up to four distinct joints. All sites have equal cost in this simulation.

@@ -10,7 +10,9 @@ This is a synthetic research benchmark. Stabileo's [interactive AI assistant](..
 
 ## Open a demo without training
 
-Run `python3 AI/pipeline.py gallery` from the repository root. Open `AI/runs/index.html` locally. On a fresh checkout this uses only the Python standard library, a [30 m shed comparison](shed/README.md), three saved roof-reading cases and an interactive comparison of 1,024 test frames. To share a copy, extract `AI/runs/stabileo-demos.zip` and open `index.html`. Existing trained demos appear automatically the next time you run `gallery`.
+Run `python3 AI/pipeline.py gallery` from the repository root. Open `AI/runs/index.html` locally. On a fresh checkout this uses only the Python standard library, an [adaptive sensor replay](ACTIVE_READINGS.md), a [30 m shed comparison](shed/README.md), three saved roof-reading cases and an interactive comparison of 1,024 test frames. To share a copy, extract `AI/runs/stabileo-demos.zip` and open `index.html`. Existing trained demos appear automatically the next time you run `gallery`.
+
+Open **Where should we measure next?** and take a second reading on frame 47025. Switch to the unchanged control or change the load assumptions. The comparison below the frame shows how often the suggestions are right, wrong or withheld.
 
 Open **What does clearance cost?** to compare 6,912 designs per opening. Start with the 1,700 kg cap. The flat truss can meet it with several sizes. Requiring a single size rules out every option below the cap. Raise the centre, inspect a panel cut and see which designs still pass when the loads grow. Run `python3 AI/pipeline.py shed` to regenerate with Rust.
 

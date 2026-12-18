@@ -142,6 +142,41 @@ def sensor_study(folder, args):
         run(folder, "bracing/test_projected.py")
 
 
+def gallery():
+    run(RUNS, "bracing/member_bundle.py")
+    run(RUNS, "bracing/active_demo.py")
+    run(RUNS, "demo/gallery.py")
+
+
+def active_study(folder, args):
+    check = args.experiment == "verify"
+    if not check:
+        resume = ["--resume"] if args.resume else []
+        if not (folder / "metrics.json").exists():
+            run(RUNS, "pipeline.py", "members", *resume)
+        run(folder, "bracing/active_data.py", *resume)
+    run(folder, "bracing/test_active.py")
+    for group in ("calibration", "regular", "irregular"):
+        run(folder, "bracing/active_eval.py", group, *(["--check"] if check else []))
+    if not check:
+        run(folder, "bracing/active_demo.py", "--capture")
+        gallery()
+        run(RUNS, "demo/active_check.js")
+        print((RUNS / "active.html").as_uri())
+
+
+def confirm_study(folder, args):
+    check = args.experiment == "verify"
+    if not check:
+        flags = ["--resume"] if args.resume else []
+        if not (folder / "metrics.json").exists():
+            run(RUNS, "pipeline.py", "members", *flags)
+        run(folder, "bracing/robust_data.py", *flags)
+    run(folder, "bracing/test_robust.py")
+    for phase in ("calibration", "confirmation"):
+        run(folder, "bracing/robust_eval.py", phase, *(["--check"] if check else []))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -170,6 +205,8 @@ def main():
             "gallery",
             "shed",
             "revisions",
+            "active",
+            "confirm-active",
             "load-study",
             "projected",
             "match",
@@ -201,7 +238,7 @@ def main():
     parser.add_argument(
         "--resume",
         action="store_true",
-        help="Reuse compatible member and load simulation archives.",
+        help="Reuse compatible simulation archives for selected studies.",
     )
     parser.add_argument(
         "--known-gap",
@@ -259,9 +296,11 @@ def main():
         "load-study",
         "projected",
         "shed",
+        "active",
+        "confirm-active",
     ):
         parser.error(
-            "--resume applies to members, sensors, load-study, projected and shed only."
+            "--resume applies to members, sensors, load-study, projected, shed, active and confirm-active only."
         )
     if (args.method or args.known_gap) and task != "inspect":
         parser.error("--method and --known-gap apply to inspect only.")
@@ -310,25 +349,30 @@ def main():
         RUNS.mkdir(exist_ok=True)
         run(RUNS, "shed/compare.py", *(["--resume"] if args.resume else []))
         run(RUNS, "shed/test_compare.py", "--live")
-        run(RUNS, "bracing/member_bundle.py")
-        run(RUNS, "demo/gallery.py")
+        gallery()
         run(RUNS, "demo/shed_check.js")
         print((RUNS / "shed.html").as_uri())
         return
     if task in ("preview", "gallery", "verify"):
         RUNS.mkdir(exist_ok=True)
-        run(RUNS, "bracing/member_bundle.py")
-        if task == "preview":
-            print((RUNS / "preview.html").as_uri())
-            return
         if task == "gallery":
-            run(RUNS, "demo/gallery.py")
+            gallery()
             print((RUNS / "index.html").as_uri())
             return
-        run(RUNS, "demo/sensors_check.js", "preview.html")
+        if task == "preview":
+            run(RUNS, "bracing/member_bundle.py")
+            print((RUNS / "preview.html").as_uri())
+            return
+
     if task not in ("verify", "demo", "diagnose"):
         os.environ["SOLVER"] = str(solver())
     RUNS.mkdir(exist_ok=True)
+    if task == "confirm-active":
+        confirm_study(members, args)
+        return
+    if task == "active":
+        active_study(members, args)
+        return
     if task == "revisions":
         run(RUNS, "bracing/test_revision.py", "--live")
         print((RUNS / "revisions" / "report.json").as_uri())
@@ -458,9 +502,19 @@ def main():
     ):
         sensor_study(members, args)
     if task in ("verify", "demo"):
-        if task == "demo":
-            run(RUNS, "bracing/member_bundle.py")
-        run(RUNS, "demo/gallery.py")
+        if task == "verify" and (members / "active" / "irregular.json").exists():
+            active_study(members, args)
+        if (
+            task == "verify"
+            and (members / "active" / "robust" / "confirmation.json").exists()
+        ):
+            confirm_study(members, args)
+        if task == "verify" and (RUNS / "shed" / "search" / "metrics.json").exists():
+            run(RUNS, "shed/test_search.py")
+            run(RUNS, "shed/search.py", "check")
+        gallery()
+        run(RUNS, "demo/sensors_check.js", "preview.html")
+        run(RUNS, "demo/active_check.js")
         run(RUNS, "demo/gallery_check.js")
         run(RUNS, "shed/test_compare.py")
         run(RUNS, "bracing/test_revision.py")

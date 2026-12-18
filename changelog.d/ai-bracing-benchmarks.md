@@ -19,3 +19,5 @@ The [roof reading experiment](../AI/ROOF_READINGS.md) compares three proposed me
 The offline gallery includes a three-case preview and an interactive comparison of load assumptions, measurement errors and withheld suggestions. The preview uses only standard Python and a browser.
 
 The [30 m shed experiment](../AI/shed/README.md) compares 6,912 planar layouts and sizing choices at three clearances. Inspect section cuts, test an extra kilogram on one bar and see when higher loads overturn the original comparison.
+
+The [revision comparison](../AI/MEMBER_REVIEW.md#compare-revisions-before-guessing-intent) distinguishes an approved opening from a split joint. The [adaptive measurement replay](../AI/ACTIVE_READINGS.md) compares eight ways to select readings on synthetic frames, including tests with changed loads and stiffness.

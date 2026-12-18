@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Stabileo · The next reading</title>
+    <style>
+      /*MEMBER_CSS*/
+    </style>
+    <style>
+      #next {
+        background: #196458;
+        color: white;
+        border-color: #196458;
+      }
+      #status {
+        font-variant-numeric: tabular-nums;
+        background: #f0f6f3;
+        padding: 16px;
+        border-radius: 12px;
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      nav {
+        margin: 14px 0;
+      }
+      table {
+        border-collapse: collapse;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        width: 100%;
+        min-width: 620px;
+        font-size: 14px;
+      }
+      td,
+      th {
+        border-bottom: 1px solid #c6d3d3;
+        padding: 10px;
+      }
+      th:first-child {
+        text-align: left;
+      }
+      .highlight {
+        background: #d5ebe2;
+      }
+      .scroll {
+        overflow-x: auto;
+      }
+      footer {
+        margin: 24px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <small>Stabileo • Active measurement / Synthetic 3D frames</small>
+      <h1>Where should we measure next?</h1>
+      <p>
+        A model has gaps. A hidden reference may contain one additional beam or
+        column. Each reading tells us how far one joint moved in three
+        directions. Can we work out which member differs?
+      </p>
+      <nav>
+        <label>Frame<select id="frame"></select></label>
+        <label>Site selection<select id="method"></select></label>
+        <label
+          >Hidden reference<select id="truth">
+            <option value="1">One member restored</option>
+            <option value="0">Unchanged control</option>
+          </select></label
+        >
+        <label
+          >Assumptions<select id="condition">
+            <option value="matched">Matched</option>
+            <option value="uniform">All loads +2%</option>
+            <option value="localized">Vertical load +10% on one side</option>
+            <option value="columns">Column inertia −5%</option>
+          </select></label
+        >
+      </nav>
+      <article>
+        <figure>
+          <div class="controls">
+            <label
+              >Rotate
+              <input
+                aria-label="Rotation"
+                id="angle"
+                type="range"
+                min="0"
+                max="360"
+                value="32"
+            /></label>
+          </div>
+          <svg
+            id="diagram"
+            role="img"
+            viewBox="0 0 580 412"
+            aria-label="Three-dimensional frame showing sensors and candidate member"
+          ></svg>
+          <figcaption>
+            Numbered dots show readings in order. A dashed orange line marks a
+            suggestion. Reveal the answer to see the true member in green.
+          </figcaption>
+        </figure>
+        <section>
+          <small id="step"></small>
+          <h2 id="where"></h2>
+          <p id="status"></p>
+          <p id="guess" aria-live="polite"></p>
+          <nav>
+            <button id="previous">Back</button
+            ><button id="next">Next reading →</button>
+          </nav>
+          <button id="reveal">Reveal the answer</button>
+          <p id="answer"></p>
+        </section>
+      </article>
+      <footer>
+        <small>All retained irregular test frames</small>
+        <h2 id="heading"></h2>
+        <p id="sample"></p>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Method</th>
+                <th>Correct</th>
+                <th>Wrong</th>
+                <th>Withheld</th>
+                <th>False alarm</th>
+              </tr>
+            </thead>
+            <tbody id="metrics"></tbody>
+          </table>
+        </div>
+        <aside>
+          Each replay uses precomputed Rust predictions for the unchanged model
+          and every candidate addition. Only the selected readings are revealed
+          to the policy. Noise is 0.01 mm per component. All methods can fit one
+          common load multiplier. The table uses the selected assumptions and
+          reading count. These simulations do not identify real damage or
+          justify a repair.
+        </aside>
+      </footer>
+    </main>
+    <script id="study" type="application/json">
+      MEMBER_DATA
+    </script>
+    <script>
+      /*MEMBERS_JS*/
+    </script>
+  </body>
+</html>
