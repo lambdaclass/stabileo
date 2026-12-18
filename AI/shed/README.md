@@ -49,3 +49,30 @@ The output of interest is signed upward displacement at roof joint 16. Solve a s
 The first term accounts for stiffness and the second for the added weight. The test compares central differences at relative area steps 0.001 and 0.0001 on every member of three layouts under both loads. The tolerance is 0.0000002 mm/kg plus 0.000002 times the absolute derivative. A separate edit adds a full kilogram to a single bar and recomputes the response. This continuous sensitivity breaks the catalogue grouping and says nothing about deleting a bar or changing the critical load case.
 
 The other Rust tests check tributary loads, weight, an unstable removal and the first panel under a 60 kN downward load at the ridge. The left reaction is 30 kN. Taking moments about the second bottom joint gives a top chord horizontal component of −90/3.74 kN, unchanged after reversing every member.
+
+## An independent calculation
+
+Run `OPENBLAS_NUM_THREADS=1 AI/.venv/bin/python AI/shed/statics.py` after creating the tables. Add `--full` after the larger run. This checks every mass, stress and displacement maximum, both filters and the identity of each minimum against Rust. It reruns the selected designs in Rust as a separate step. Each maximum must agree within 0.000001 in its reported units.
+
+In this particular catalogue the matrix B mapping free translations to bar extensions is square, with 41 rows and 41 columns. Recover bar forces from equilibrium BᵀN = f, then obtain displacements from Bu = NL/(EA). The same inverse works across all 216 sizing choices on one layout. The script constructs its own geometry, tributary loads and self-weight. Its timer excludes file access, Rust, validation and compilation. The method requires a nonsingular square matrix. It cannot rank general redundant frames this way.
+
+## A tempting lower bound that fails replay
+
+The optional [continuous study](relaxation.py) needs SciPy in addition to NumPy. The run here used SciPy 1.18.1 and HiGHS. Build the solver example, then pass its executable path.
+
+```sh
+cargo build --locked --release -p dedaliano-engine --example solve_json
+python3 AI/shed/relaxation.py --solver target/release/examples/solve_json
+```
+
+Start from 51 possible bars, including both diagonals of every panel. They can cross without connecting. Minimize mass over shared nonnegative areas and independent signed forces in each load case. Include area-dependent weight in equilibrium. Bound each absolute axial force by area times 160 MPa. The relaxation removes symmetry, grouping, discrete areas, displacement limits and elastic compatibility. It is a lower bound on the example catalogue under its original loads.
+
+A two-bar check recovers the closed-form areas and opposite force signs for downward and upward loads. For the shed, the script checks equilibrium and stress residuals, then verifies a dual bound. In mm² and kN write equilibrium as Wa + BᵀN = f with weight moved to the left. For each area, the sum over cases of Wᵀy + 0.16 |By| must be at most its mass per unit area. Multiplying equilibrium by y and applying the stress bounds then gives a lower bound on mass. Scale the returned multipliers down uniformly if necessary and check agreement with the objective within 0.000001 kg.
+
+| Lift | Continuous bound | Elastic peak stress | Elastic vertical movement |
+| --- | ---: | ---: | ---: |
+| 0 m | 703 kg | 239 MPa | 62 mm |
+| 0.75 m | 778 kg | 192 MPa | 68 mm |
+| 1.5 m | 908 kg | 231 MPa | 82 mm |
+
+Each reported solution uses 45 bars above 0.000001 mm². With more bars than free translations, equilibrium alone allows multiple force distributions. Rebuilding the active bars and solving for compatible elastic displacements gives the peaks above. All three violate both filters. The script checks the assembled stiffness solution against Rust, member by member. Alternative optimal area allocations can give different elastic results. These layouts stay outside the gallery comparison.
