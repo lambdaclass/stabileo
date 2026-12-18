@@ -20,7 +20,7 @@ defmodule StabileoAi.UpgradeFromPreviousSchemaTest do
 
   @moduletag timeout: 300_000
   @first_billing 20_261_217_210_810
-  @phase_b 20_261_218_000_551
+  @phase_b 20_261_218_012_615
 
   setup_all do
     base = Repo.config()

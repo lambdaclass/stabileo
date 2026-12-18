@@ -101,8 +101,41 @@ defmodule StabileoBilling.RefundsTest do
   end
 
   describe "credits already gone" do
-    test "spent credits refunded in full leave the balance negative (lot_then_balance, the default)",
+    test "sandbox default: spent credits refunded in full are not taken from elsewhere; the shortfall is raised once for review",
          %{account: account, pack: pack} do
+      buy_pack(account, pack, "txn_free")
+      buy_pack(account, pack, "txn_spent0")
+      spend(account, credits(500))
+
+      lot =
+        StabileoBilling.Fulfillment.granted_lot(
+          "paddle",
+          Repo.get_by!(BillingTransaction, external_id: "txn_free")
+        )
+
+      assert lot.remaining_micros == 0
+
+      for _ <- 1..2, do: {:ok, _} = refund("txn_free", "adj_free", amount: 1_000, type: "full")
+
+      assert balance(account) == credits(500)
+      [issue] = Repo.all(from(i in BillingIssue, where: i.kind == "refund_unrecovered"))
+      assert issue.details["credits_unrecovered_micros"] == credits(500)
+      adj = Repo.get_by!(StabileoRepo.Schemas.BillingAdjustment, external_id: "adj_free")
+      assert adj.credits_unrecovered_micros == credits(500) and adj.credits_reversed_micros == 0
+
+      {:ok, _} = refund("txn_free", "adj_free_2", amount: 1_000, type: "full")
+
+      assert Repo.aggregate(
+               from(i in BillingIssue, where: i.kind == "refund_unrecovered"),
+               :count
+             ) == 1
+
+      assert balance(account) == credits(500)
+    end
+
+    test "spent credits refunded in full leave the balance negative (lot_then_balance)",
+         %{account: account, pack: pack} do
+      policy("refund_reach", "lot_then_balance")
       buy_pack(account, pack, "txn_spent")
       spend(account, credits(500))
       {:ok, _} = refund("txn_spent", "adj_s", amount: 1_000, type: "full")
@@ -133,8 +166,9 @@ defmodule StabileoBilling.RefundsTest do
                credits(100)
     end
 
-    test "a pack bought after the refunded one pays for the refund by default, and is untouched with lot_only",
+    test "a pack bought after the refunded one pays for the refund with lot_then_balance, and is untouched with lot_only",
          %{account: account, pack: pack} do
+      policy("refund_reach", "lot_then_balance")
       buy_pack(account, pack, "txn_a")
       spend(account, credits(500))
       buy_pack(account, pack, "txn_b")
@@ -202,9 +236,14 @@ defmodule StabileoBilling.RefundsTest do
       assert Repo.get_by!(BillingTransaction, external_id: "txn_old").credits_reversed_micros == 0
     end
 
-    test "with refund_expired include, credits that expired unused are taken from what is left",
+    test "with refund_expired include and lot_then_balance, credits that expired unused are taken from what is left",
          %{account: account, pro: pro, pack: pack} do
-      policy("refund_expired", "include")
+      {:ok, _} =
+        Features.set_ai_credit_policy(
+          %{"refund_expired" => "include", "refund_reach" => "lot_then_balance"},
+          "test"
+        )
+
       start = days(-45)
       finish = days(-15)
 
@@ -269,6 +308,7 @@ defmodule StabileoBilling.RefundsTest do
 
   test "a purchase while the balance is negative pays the debt first; lots never hold more than the balance",
        %{account: account, pack: pack} do
+    policy("refund_reach", "lot_then_balance")
     buy_pack(account, pack, "txn_debt")
     spend(account, credits(500))
     {:ok, _} = refund("txn_debt", "adj_debt", amount: 1_000, type: "full")

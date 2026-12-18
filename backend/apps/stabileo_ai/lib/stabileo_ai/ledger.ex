@@ -26,7 +26,8 @@ defmodule StabileoAi.Ledger do
     AiCreditAllocation,
     AiCreditLot,
     AiLedgerEntry,
-    AiRequest
+    AiRequest,
+    AiScheduledGrant
   }
 
   @modes ~w(live test)
@@ -230,7 +231,11 @@ defmodule StabileoAi.Ledger do
   `expiry` entry each. A lot that ran out while a request started before then is still streaming
   is left for that request to be paid from; the request's charge expires it afterwards.
   """
-  def expire_due(%AiBalance{} = balance, now \\ DateTime.utc_now()) do
+  def expire_due(%AiBalance{} = balance, now \\ StabileoRepo.Clock.utc_now()) do
+    with {:ok, balance} <- activate_due(balance, now), do: expire_lots(balance, now)
+  end
+
+  defp expire_lots(balance, now) do
     cutoff =
       case oldest_in_flight(balance) do
         nil -> now
@@ -268,16 +273,193 @@ defmodule StabileoAi.Ledger do
 
   defp oldest_in_flight(_balance), do: nil
 
-  @doc "Accounts holding a lot whose time ran out: what the expiry job sweeps."
-  def due_accounts(now \\ DateTime.utc_now(), limit \\ 500) do
-    Repo.all(
-      from(l in AiCreditLot,
-        where: l.remaining_micros > 0 and not is_nil(l.expires_at) and l.expires_at <= ^now,
-        distinct: true,
-        select: {l.account_id, l.mode},
-        limit: ^limit
+  @doc "Accounts holding a lot whose time ran out, or a grant whose time came: what the expiry job sweeps."
+  def due_accounts(now \\ StabileoRepo.Clock.utc_now(), limit \\ 500) do
+    expiring =
+      Repo.all(
+        from(l in AiCreditLot,
+          where: l.remaining_micros > 0 and not is_nil(l.expires_at) and l.expires_at <= ^now,
+          distinct: true,
+          select: {l.account_id, l.mode},
+          limit: ^limit
+        )
+      )
+
+    starting =
+      Repo.all(
+        from(g in AiScheduledGrant,
+          where: g.status == "scheduled" and g.starts_at <= ^now,
+          distinct: true,
+          select: {g.account_id, g.mode},
+          limit: ^limit
+        )
+      )
+
+    Enum.uniq(expiring ++ starting)
+  end
+
+  @doc """
+  Call inside a transaction, with the row from `lock/2`. Grants `amount_micros` from `starts_at`:
+  posted now when that moment has come, otherwise kept as an `AiScheduledGrant` that is neither in
+  the balance nor spendable until then. `attrs` are `post/4`'s, with `:lot` required. Answers
+  `{:ok, :posted | :scheduled, balance}`; nothing happens twice for one lot source.
+  """
+  def grant_from(%AiBalance{} = balance, kind, amount_micros, %DateTime{} = starts_at, attrs) do
+    now = StabileoRepo.Clock.utc_now()
+
+    if DateTime.compare(starts_at, now) == :gt do
+      lot = attrs.lot
+
+      %AiScheduledGrant{}
+      |> AiScheduledGrant.changeset(%{
+        account_id: balance.account_id,
+        mode: balance.mode,
+        kind: kind,
+        amount_micros: amount_micros,
+        starts_at: starts_at,
+        lot_origin: lot[:origin] || Map.get(@origin_of_kind, kind, "admin"),
+        lot_expires_at: lot[:expires_at],
+        lot_source_type: lot[:source_type],
+        lot_source_id: lot[:source_id],
+        source: attrs[:source],
+        external_id: attrs[:external_id],
+        note: attrs[:note]
+      })
+      |> Repo.insert(
+        on_conflict: :nothing,
+        conflict_target: [:mode, :lot_source_type, :lot_source_id]
+      )
+      |> case do
+        {:ok, _grant} -> {:ok, :scheduled, balance}
+        error -> error
+      end
+    else
+      with {:ok, _entry, balance} <- post(balance, kind, amount_micros, attrs),
+           do: {:ok, :posted, balance}
+    end
+  end
+
+  defp activate_due(balance, now) do
+    due =
+      Repo.all(
+        from(g in AiScheduledGrant,
+          where:
+            g.account_id == ^balance.account_id and g.mode == ^balance.mode and
+              g.status == "scheduled" and g.starts_at <= ^now,
+          order_by: [asc: g.starts_at, asc: g.inserted_at],
+          lock: "FOR UPDATE"
+        )
+      )
+
+    Enum.reduce_while(due, {:ok, balance}, fn grant, {:ok, balance} ->
+      case activate(balance, grant) do
+        {:ok, balance} -> {:cont, {:ok, balance}}
+        {:error, reason} -> {:halt, {:error, reason}}
+      end
+    end)
+  end
+
+  defp activate(balance, %AiScheduledGrant{lot_expires_at: ends, starts_at: starts} = grant)
+       when not is_nil(ends) do
+    if DateTime.compare(ends, starts) == :gt,
+      do: post_scheduled(balance, grant),
+      else: close_one(grant, "ended_before_start") |> then(fn _ -> {:ok, balance} end)
+  end
+
+  defp activate(balance, grant), do: post_scheduled(balance, grant)
+
+  defp post_scheduled(balance, grant) do
+    attrs = %{
+      source: grant.source,
+      external_id: grant.external_id,
+      note: grant.note,
+      lot: %{
+        origin: grant.lot_origin,
+        expires_at: grant.lot_expires_at,
+        source_type: grant.lot_source_type,
+        source_id: grant.lot_source_id
+      }
+    }
+
+    with {:ok, entry, balance} <- post(balance, grant.kind, grant.amount_micros, attrs) do
+      grant
+      |> Ecto.Changeset.change(status: "activated", ledger_entry_id: entry.id)
+      |> Repo.update!()
+
+      {:ok, balance}
+    end
+  end
+
+  @doc "The grant still waiting for its start that a source made, or nil."
+  def scheduled_for(mode, source_type, source_id) do
+    Repo.get_by(AiScheduledGrant,
+      mode: mode,
+      lot_source_type: source_type,
+      lot_source_id: source_id,
+      status: "scheduled"
+    )
+  end
+
+  @doc "The waiting grant a payment made, by the ledger source and external id it will post with."
+  def scheduled_by_external(mode, source, external_id) do
+    Repo.one(
+      from(g in AiScheduledGrant,
+        where:
+          g.mode == ^mode and g.source == ^source and g.external_id == ^external_id and
+            g.status == "scheduled",
+        limit: 1
       )
     )
+  end
+
+  @doc "Whether a source already granted, in force or waiting for its start."
+  def granted?(mode, source_type, source_id) do
+    not is_nil(lot_for(mode, source_type, source_id)) or
+      Repo.exists?(
+        from(g in AiScheduledGrant,
+          where:
+            g.mode == ^mode and g.lot_source_type == ^source_type and
+              g.lot_source_id == ^source_id and g.status in ["scheduled", "activated"]
+        )
+      )
+  end
+
+  @doc "Grants of the account still waiting for their start, soonest first."
+  def scheduled(%AiBalance{account_id: account_id, mode: mode}) do
+    Repo.all(
+      from(g in AiScheduledGrant,
+        where: g.account_id == ^account_id and g.mode == ^mode and g.status == "scheduled",
+        order_by: [asc: g.starts_at]
+      )
+    )
+  end
+
+  @doc "Closes waiting grants without posting them; `reason` is kept on each."
+  def close_scheduled(grants, reason) when is_list(grants),
+    do: Enum.each(grants, &close_one(&1, reason))
+
+  @doc "Lowers a waiting grant, closing it when nothing is left. Answers what was taken off."
+  def reduce_scheduled(%AiScheduledGrant{} = grant, micros, reason) when micros > 0 do
+    taken = min(micros, grant.amount_micros)
+
+    if taken == grant.amount_micros,
+      do: close_one(grant, reason),
+      else:
+        grant
+        |> Ecto.Changeset.change(amount_micros: grant.amount_micros - taken)
+        |> Repo.update!()
+
+    taken
+  end
+
+  defp close_one(grant, reason) do
+    grant
+    |> Ecto.Changeset.change(
+      status: "closed",
+      closed_at: StabileoRepo.Clock.utc_now(),
+      close_reason: reason
+    )
+    |> Repo.update!()
   end
 
   @doc "Expires one account's due lots under its lock."
@@ -294,7 +476,12 @@ defmodule StabileoAi.Ledger do
   Brings forward the end of the lots a source granted: a renewal ends the period's credits when the
   next period starts, whatever date they were given.
   """
-  def end_lots(%AiBalance{} = balance, source_type, source_ids, at) do
+  def end_lots(%AiBalance{} = balance, source_type, source_ids, at),
+    do:
+      end_open(balance, source_type, source_ids, at) +
+        end_waiting(balance, source_type, source_ids, at)
+
+  defp end_open(balance, source_type, source_ids, at) do
     {count, _} =
       from(l in AiCreditLot,
         where:
@@ -303,6 +490,20 @@ defmodule StabileoAi.Ledger do
             l.remaining_micros > 0 and (is_nil(l.expires_at) or l.expires_at > ^at)
       )
       |> Repo.update_all(set: [expires_at: at, updated_at: DateTime.utc_now()])
+
+    count
+  end
+
+  defp end_waiting(balance, source_type, source_ids, at) do
+    {count, _} =
+      from(g in AiScheduledGrant,
+        where:
+          g.account_id == ^balance.account_id and g.mode == ^balance.mode and
+            g.status == "scheduled" and g.lot_source_type == ^source_type and
+            g.lot_source_id in ^source_ids and
+            (is_nil(g.lot_expires_at) or g.lot_expires_at > ^at)
+      )
+      |> Repo.update_all(set: [lot_expires_at: at, updated_at: DateTime.utc_now()])
 
     count
   end
@@ -467,7 +668,7 @@ defmodule StabileoAi.Ledger do
   defp expires_at(value) when is_binary(value) do
     case DateTime.from_iso8601(value) do
       {:ok, at, _offset} ->
-        if DateTime.compare(at, DateTime.utc_now()) == :gt,
+        if DateTime.compare(at, StabileoRepo.Clock.utc_now()) == :gt,
           do: {:ok, at},
           else: {:error, {:validation, %{"expires_at" => ["must be in the future"]}}}
 

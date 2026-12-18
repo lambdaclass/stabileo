@@ -33,6 +33,7 @@ defmodule StabileoBilling.AdminRouter do
     get("/transactions", BillingController, :transactions)
     post("/transactions/:id/refunds", BillingController, :refund)
     get("/adjustments", BillingController, :adjustments)
+    post("/adjustments/:id/restore", BillingController, :restore_chargeback)
     get("/orders", BillingController, :orders)
     get("/events", BillingController, :events)
     get("/issues", BillingController, :issues)

@@ -145,6 +145,9 @@ defmodule StabileoBilling.JSON do
       :tax,
       :reason,
       :credits_reversed_micros,
+      :credits_unrecovered_micros,
+      :credits_restored_micros,
+      :restored_at,
       :applied_at,
       :inserted_at
     ])

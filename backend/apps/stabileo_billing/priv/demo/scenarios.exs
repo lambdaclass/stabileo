@@ -44,6 +44,9 @@ defmodule Demo do
     id = account.id
     customer = "ctm_sim_" <> (id |> String.replace("-", "") |> String.slice(0, 24))
     Repo.delete_all(from(e in Schemas.BillingSimulatedEntity, where: e.external_id == ^customer or fragment("?->>'customer_id' = ?", e.data, ^customer)))
+    Repo.delete_all(from(i in Schemas.BillingIssue, where: i.account_id == ^id))
+    Repo.delete_all(from(a in Schemas.BillingAdjustment, where: a.account_id == ^id))
+    Repo.delete_all(from(g in Schemas.AiScheduledGrant, where: g.account_id == ^id and g.mode == "test"))
     Repo.delete_all(from(t in Schemas.BillingTransaction, where: t.account_id == ^id))
     Repo.delete_all(from(o in Schemas.BillingOrder, where: o.account_id == ^id))
     Repo.delete_all(from(s in Schemas.BillingSubscription, where: s.account_id == ^id))
@@ -183,8 +186,9 @@ results = [
     Demo.buy(a, "credits_500")
     {:ok, _} = Simulator.consume(a, 250)
     {:ok, _} = Simulator.chargeback(Demo.txn(a).id, %{})
-    issue = Repo.exists?(from(i in Schemas.BillingIssue, where: i.account_id == ^a.id and i.kind == "chargeback" and i.status == "open"))
-    {Demo.test_balance(a) == -c.(250) and issue, "deuda de 250 y diferencia abierta para el equipo"}
+    kinds = Repo.all(from(i in Schemas.BillingIssue, where: i.account_id == ^a.id and i.status == "open", select: i.kind)) |> Enum.sort()
+    {Demo.test_balance(a) == 0 and kinds == ["chargeback", "refund_unrecovered"],
+     "se retiraron los 250 que quedaban; los 250 gastados quedan como deuda a revisar, sin tocar otras compras"}
   end),
   Demo.check(17, "Notificación duplicada", fn ->
     a = Demo.account(17)
@@ -295,6 +299,48 @@ results = [
     {:ok, _} = Simulated.renew(Demo.sub(a).external_id)
     renewal = Repo.one!(from(t in Schemas.BillingTransaction, where: t.account_id == ^a.id and t.kind == "subscription_renewal"))
     {is_nil(renewal.order_id) and match?("txnitm_" <> _, renewal.item_id), "renovación sin custom_data ni dirección, con id de línea"}
+  end),
+  Demo.check(33, "Renovación cobrada antes de su período", fn ->
+    a = Demo.account(33)
+    Demo.buy(a, "pro")
+    sub = Demo.sub(a)
+    {:ok, _} = Simulated.renew(sub.external_id, %{"stay" => true})
+    waiting = Repo.aggregate(from(g in Schemas.AiScheduledGrant, where: g.account_id == ^a.id and g.status == "scheduled"), :count)
+    before = Demo.test_balance(a)
+    StabileoRepo.Clock.shift_to(sub.current_period_end)
+    {:ok, _} = Ledger.expire_account(a.id, "test")
+    {waiting == 1 and before == c.(1_000) and Demo.test_balance(a) == c.(1_000),
+     "el pago adelantado queda en espera; al empezar el período reemplaza al anterior, sin superponerse"}
+  end),
+  Demo.check(34, "Cancelación recibida antes del pago", fn ->
+    a = Demo.account(34)
+    Demo.buy(a, "pro", "4242424242424242", %{"delivery" => "delayed"})
+    sub_id = Repo.one!(from(e in Schemas.BillingSimulatedEntity, where: e.kind == "subscription" and fragment("?->>'customer_id' = ?", e.data, ^("ctm_sim_" <> (a.id |> String.replace("-", "") |> String.slice(0, 24)))), select: e.external_id))
+    {:ok, _} = Simulated.cancel_subscription(sub_id, :immediately)
+    {:ok, _} = Simulated.flush_delayed()
+    {Demo.test_balance(a) == 0, "la cancelación llegó primero; el pago tardío no devolvió créditos"}
+  end),
+  Demo.check(35, "Reembolso de créditos gastados, como deuda a revisar", fn ->
+    a = Demo.account(35)
+    Demo.buy(a, "credits_500")
+    first = Demo.txn(a)
+    {:ok, _} = Simulator.consume(a, 400)
+    Demo.buy(a, "credits_500")
+    {:ok, _} = Simulator.refund(first.id, %{"type" => "full"})
+    issue = Repo.exists?(from(i in Schemas.BillingIssue, where: i.account_id == ^a.id and i.kind == "refund_unrecovered"))
+    {Demo.test_balance(a) == c.(500) and issue, "se retiraron los 100 restantes; la segunda compra quedó intacta y la diferencia, a revisión"}
+  end),
+  Demo.check(36, "Contracargo revertido y restitución revisada", fn ->
+    a = Demo.account(36)
+    admin = Repo.get_by!(Schemas.Account, email: "admin@stabileo.com")
+    Demo.buy(a, "credits_500")
+    t = Demo.txn(a)
+    {:ok, _} = Simulator.chargeback(t.id, %{})
+    {:ok, _} = Simulator.chargeback(t.id, %{"reverse" => true})
+    cb = Repo.one!(from(x in Schemas.BillingAdjustment, where: x.transaction_id == ^t.id and x.action == "chargeback"))
+    {:ok, _} = StabileoBilling.Admin.restore_chargeback(admin, cb.id, %{"reason" => "revisado en la demo"})
+    {:ok, _} = StabileoBilling.Admin.restore_chargeback(admin, cb.id, %{"reason" => "revisado en la demo"})
+    {Demo.test_balance(a) == c.(500), "restitución manual, una sola vez, con auditoría"}
   end)
 ]
 

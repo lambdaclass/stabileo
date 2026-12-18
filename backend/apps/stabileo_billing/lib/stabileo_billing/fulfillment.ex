@@ -49,10 +49,14 @@ defmodule StabileoBilling.Fulfillment do
           do: {:issue, owner.problem, %{}},
           else: Validation.check(provider, mode, txn, owner, subscription)
 
-      attrs = transaction_attrs(provider, mode, txn, owner, verdict, subscription, row)
-      row = if newer?(txn.updated_at, row.provider_updated_at), do: save!(row, attrs), else: row
-      EnrichTransaction.enqueue(row)
-      settle(provider, mode, row, txn, owner, verdict)
+      if newer?(txn.updated_at, row.provider_updated_at) do
+        attrs = transaction_attrs(provider, mode, txn, owner, verdict, subscription, row)
+        row = save!(row, attrs)
+        EnrichTransaction.enqueue(row)
+        settle(provider, mode, row, txn, owner, verdict)
+      else
+        {:ok, row}
+      end
     end
   end
 
@@ -184,7 +188,7 @@ defmodule StabileoBilling.Fulfillment do
   defp owner_problem(account_id, by_customer, txn) do
     claimed = txn.custom_data["account_id"]
 
-    if (by_customer && by_customer != account_id) or
+    if (is_binary(by_customer) and by_customer != account_id) or
          (is_binary(claimed) and claimed != account_id),
        do: "owner_mismatch"
   end
@@ -276,7 +280,7 @@ defmodule StabileoBilling.Fulfillment do
   defp local_subscription(_provider, _mode, _id), do: nil
 
   defp grant_pack(provider, mode, row, price, owner) do
-    granted_at = row.billed_at || DateTime.utc_now()
+    granted_at = row.billed_at || StabileoRepo.Clock.utc_now()
 
     lot = %{
       origin: "purchase",
@@ -287,7 +291,7 @@ defmodule StabileoBilling.Fulfillment do
 
     balance = Ledger.lock(owner.account_id, mode)
 
-    post_once(
+    grant_pack_once(
       balance,
       provider,
       row,
@@ -304,29 +308,44 @@ defmodule StabileoBilling.Fulfillment do
     sub = txn.subscription_id
     balance = Ledger.lock(owner.account_id, mode)
     key = Periods.key(provider, sub, start, finish)
+    canceled = Periods.canceled_at(local_subscription(provider, mode, sub))
 
-    if Ledger.lot_for(mode, Periods.source(), key) do
-      {:ok, tap(row, &close_order(owner.order, &1))}
-    else
-      Periods.end_earlier(balance, provider, sub, start)
-      ends = Periods.end_of(balance, provider, sub, start, finish)
+    cond do
+      Ledger.granted?(mode, Periods.source(), key) ->
+        {:ok, tap(row, &close_order(owner.order, &1))}
 
-      lot = %{
-        origin: "subscription",
-        expires_at: earliest(CreditPolicy.price_expiry(price.credit_expiry, start, finish), ends),
-        source_type: Periods.source(),
-        source_id: key
-      }
+      Periods.under_cancel(canceled, mode, start, finish) == :none ->
+        {:ok, tap(row, &close_order(owner.order, &1))}
 
-      post_once(
-        balance,
-        provider,
-        row,
-        owner,
-        "subscription_grant",
-        price.credits * StabileoBilling.credit_micros(),
-        lot
-      )
+      true ->
+        Periods.end_earlier(balance, provider, sub, start)
+
+        {:ends, ends} =
+          Periods.under_cancel(
+            canceled,
+            mode,
+            start,
+            Periods.end_of(balance, provider, sub, start, finish)
+          )
+
+        lot = %{
+          origin: "subscription",
+          expires_at:
+            earliest(CreditPolicy.price_expiry(price.credit_expiry, start, finish), ends),
+          source_type: Periods.source(),
+          source_id: key
+        }
+
+        grant_once(
+          balance,
+          provider,
+          row,
+          owner,
+          "subscription_grant",
+          price.credits * StabileoBilling.credit_micros(),
+          lot,
+          start
+        )
     end
   end
 
@@ -336,8 +355,8 @@ defmodule StabileoBilling.Fulfillment do
 
     base =
       balance
-      |> Periods.lots(provider, txn.subscription_id)
-      |> Enum.filter(&(not String.contains?(&1.lot.source_id, ":change:")))
+      |> Periods.grants(provider, txn.subscription_id)
+      |> Enum.reject(&Periods.change?(&1.source_id))
       |> Enum.find(
         &(DateTime.compare(&1.start, change_start) != :gt and
             DateTime.compare(change_start, &1.finish) == :lt)
@@ -356,25 +375,44 @@ defmodule StabileoBilling.Fulfillment do
   end
 
   defp top_up(balance, provider, mode, row, txn, owner, base) do
-    base_key = base.lot.source_id
+    base_key = base.source_id
+    sub = txn.subscription_id
+    change_start = truncate(txn.period_start)
+    canceled = Periods.canceled_at(local_subscription(provider, mode, sub))
 
-    owed =
-      Periods.owed(segments(provider, mode, txn.subscription_id, base), base.start, base.finish)
-
-    delta = max(0, owed - Periods.granted(mode, base_key))
+    owed = Periods.owed(segments(provider, mode, sub, base), base.start, base.finish)
+    delta = max(0, owed - Periods.granted(balance, provider, sub, base_key))
     key = Periods.change_key(base_key, row.external_id)
 
-    if delta == 0 or Ledger.lot_for(mode, Periods.source(), key) do
-      {:ok, tap(row, &close_order(owner.order, &1))}
-    else
-      lot = %{
-        origin: "subscription",
-        expires_at: base.lot.expires_at,
-        source_type: Periods.source(),
-        source_id: key
-      }
+    case Periods.under_cancel(canceled, mode, change_start, base.expires_at || base.finish) do
+      _ when delta == 0 ->
+        {:ok, tap(row, &close_order(owner.order, &1))}
 
-      post_once(balance, provider, row, owner, "subscription_grant", delta, lot)
+      :none ->
+        {:ok, tap(row, &close_order(owner.order, &1))}
+
+      {:ends, ends} ->
+        if Ledger.granted?(mode, Periods.source(), key) do
+          {:ok, tap(row, &close_order(owner.order, &1))}
+        else
+          lot = %{
+            origin: "subscription",
+            expires_at: ends,
+            source_type: Periods.source(),
+            source_id: key
+          }
+
+          grant_once(
+            balance,
+            provider,
+            row,
+            owner,
+            "subscription_grant",
+            delta,
+            lot,
+            Enum.max([change_start, base.start], DateTime)
+          )
+        end
     end
   end
 
@@ -394,25 +432,28 @@ defmodule StabileoBilling.Fulfillment do
       )
 
     [
-      {base.start, base.lot.granted_micros}
+      {base.start, base.granted}
       | Enum.map(changes, fn {at, credits} -> {at, credits * StabileoBilling.credit_micros()} end)
     ]
   end
 
-  defp post_once(balance, provider, row, owner, kind, micros, lot) do
-    if Ledger.lot_for(balance.mode, lot.source_type, lot.source_id) do
+  defp grant_pack_once(balance, provider, row, owner, kind, micros, lot),
+    do: grant_once(balance, provider, row, owner, kind, micros, lot, StabileoRepo.Clock.utc_now())
+
+  defp grant_once(balance, provider, row, owner, kind, micros, lot, starts_at) do
+    if Ledger.granted?(balance.mode, lot.source_type, lot.source_id) do
       {:ok, tap(row, &close_order(owner.order, &1))}
     else
       attrs = %{source: "billing:" <> provider, external_id: row.external_id, lot: lot}
 
-      with {:ok, entry, balance} <- Ledger.post(balance, kind, micros, attrs),
+      with {:ok, _how, balance} <- Ledger.grant_from(balance, kind, micros, starts_at, attrs),
            {:ok, _balance} <- Ledger.expire_due(balance) do
-        granted = Repo.get_by!(AiCreditLot, ledger_entry_id: entry.id)
+        lot_row = Ledger.lot_for(balance.mode, lot.source_type, lot.source_id)
 
         row =
           save!(row, %{
             credits_granted_micros: row.credits_granted_micros + micros,
-            lot_id: row.lot_id || granted.id
+            lot_id: row.lot_id || (lot_row && lot_row.id)
           })
 
         close_order(owner.order, row)
@@ -578,32 +619,18 @@ defmodule StabileoBilling.Fulfillment do
     end
   end
 
-  defp ended(
-         %BillingSubscription{status: before, current_period_end: last_end},
-         %BillingSubscription{status: "canceled", canceled_at: at} = saved
-       )
-       when before != "canceled" and not is_nil(at) and not is_nil(last_end) do
-    immediate = DateTime.compare(at, last_end) == :lt
+  defp ended(_before, %BillingSubscription{} = saved) do
+    case Periods.canceled_at(saved) do
+      nil ->
+        :ok
 
-    if immediate and
-         CreditPolicy.get("end_period_credits_on_immediate_cancel", saved.mode) == true do
-      balance = Ledger.lock(saved.account_id, saved.mode)
-
-      ids =
-        for %{lot: lot} <- Periods.lots(balance, saved.provider, saved.external_id),
-            lot.remaining_micros > 0,
-            do: lot.source_id
-
-      if ids != [] do
-        Ledger.end_lots(balance, Periods.source(), ids, at)
+      at ->
+        balance = Ledger.lock(saved.account_id, saved.mode)
+        Periods.cancel(balance, saved.provider, saved.external_id, at)
         {:ok, _} = Ledger.expire_due(balance)
-      end
+        :ok
     end
-
-    :ok
   end
-
-  defp ended(_before, _saved), do: :ok
 
   defp moved_on(
          %BillingSubscription{current_period_start: %DateTime{} = start, status: status} = saved
@@ -634,34 +661,41 @@ defmodule StabileoBilling.Fulfillment do
         )
       )
 
-    if is_nil(txn) or (txn.credits_granted_micros == 0 and txn.status != "completed") do
-      {:error, :not_ready}
-    else
-      row =
-        (Repo.get_by(BillingAdjustment,
-           provider: provider,
-           mode: mode,
-           external_id: adj.external_id
-         ) ||
-           %BillingAdjustment{})
-        |> BillingAdjustment.changeset(%{
-          transaction_id: txn.id,
-          account_id: txn.account_id,
-          provider: provider,
-          mode: mode,
-          external_id: adj.external_id,
-          action: adj.action,
-          type: adj.type,
-          status: settled_status(existing_adjustment(provider, mode, adj), adj.status),
-          currency: adj.currency,
-          amount: adj.amount,
-          tax: adj.tax,
-          reason: adj.reason
-        })
-        |> Repo.insert_or_update!()
+    existing = existing_adjustment(provider, mode, adj)
 
-      take_back(provider, mode, txn, row)
+    cond do
+      is_nil(txn) or (txn.credits_granted_micros == 0 and txn.status != "completed") ->
+        {:error, :not_ready}
+
+      existing && not newer?(adj.updated_at, existing.provider_updated_at) ->
+        {:ok, existing}
+
+      true ->
+        record_adjustment(provider, mode, txn, existing, adj)
     end
+  end
+
+  defp record_adjustment(provider, mode, txn, existing, adj) do
+    row =
+      (existing || %BillingAdjustment{})
+      |> BillingAdjustment.changeset(%{
+        transaction_id: txn.id,
+        account_id: txn.account_id,
+        provider: provider,
+        mode: mode,
+        external_id: adj.external_id,
+        action: adj.action,
+        type: adj.type,
+        status: settled_status(existing, adj.status),
+        currency: adj.currency,
+        amount: adj.amount,
+        tax: adj.tax,
+        reason: adj.reason,
+        provider_updated_at: adj.updated_at
+      })
+      |> Repo.insert_or_update!()
+
+    take_back(provider, mode, txn, row)
   end
 
   defp existing_adjustment(provider, mode, adj),
@@ -683,25 +717,16 @@ defmodule StabileoBilling.Fulfillment do
          %BillingAdjustment{applied_at: nil, status: "approved", action: action} = adj
        )
        when action in ["refund", "chargeback"] do
-    credits = reversal_credits(txn, adj)
+    wanted = reversal_credits(txn, adj)
     balance = Ledger.lock(txn.account_id, mode)
-    kind = if action == "chargeback", do: "chargeback", else: "refund"
 
-    posted =
-      if credits > 0,
-        do:
-          Ledger.post(balance, kind, -credits, %{
-            source: "billing:" <> provider,
-            external_id: adj.external_id,
-            from_lot_id: txn.lot_id
-          }),
-        else: {:ok, nil, balance}
+    with {:ok, taken} <- take(balance, provider, txn, adj, wanted) do
+      unrecovered = wanted - taken
 
-    with {:ok, _entry, _balance} <- posted do
       txn
       |> BillingTransaction.changeset(%{
         refunded_amount: txn.refunded_amount + adj.amount,
-        credits_reversed_micros: txn.credits_reversed_micros + credits
+        credits_reversed_micros: txn.credits_reversed_micros + taken
       })
       |> Repo.update!()
 
@@ -714,11 +739,36 @@ defmodule StabileoBilling.Fulfillment do
             "transaction",
             txn.external_id,
             txn.account_id,
-            %{adjustment: adj.external_id, amount: adj.amount}
+            %{
+              adjustment: adj.external_id,
+              amount: adj.amount
+            }
+          )
+
+      if unrecovered > 0,
+        do:
+          Issues.open(
+            provider,
+            mode,
+            "refund_unrecovered",
+            "adjustment",
+            adj.external_id,
+            txn.account_id,
+            %{
+              transaction: txn.external_id,
+              action: action,
+              credits_wanted_micros: wanted,
+              credits_taken_micros: taken,
+              credits_unrecovered_micros: unrecovered
+            }
           )
 
       adj
-      |> Ecto.Changeset.change(credits_reversed_micros: credits, applied_at: now())
+      |> Ecto.Changeset.change(
+        credits_reversed_micros: taken,
+        credits_unrecovered_micros: unrecovered,
+        applied_at: now()
+      )
       |> Repo.update()
     end
   end
@@ -737,29 +787,163 @@ defmodule StabileoBilling.Fulfillment do
 
   defp take_back(_provider, _mode, _txn, adj), do: {:ok, adj}
 
+  @restore_source "billing_chargeback_restore"
+
+  @doc """
+  Call inside a transaction. Gives back the credits a chargeback took, once a reversal of it is on
+  record: what staff decide after reviewing it, never automatic. The credits go into a lot that ends
+  when the purchase's own lot ended. A second call finds them already given and changes nothing.
+  """
+  def restore_chargeback(%BillingAdjustment{action: "chargeback"} = adj, admin_id) do
+    txn =
+      Repo.one!(
+        from(t in BillingTransaction, where: t.id == ^adj.transaction_id, lock: "FOR UPDATE")
+      )
+
+    adj = Repo.one!(from(a in BillingAdjustment, where: a.id == ^adj.id, lock: "FOR UPDATE"))
+
+    reversed? =
+      Repo.exists?(
+        from(a in BillingAdjustment,
+          where:
+            a.transaction_id == ^txn.id and a.action == "chargeback_reverse" and
+              a.status in ["approved", "reversed"]
+        )
+      )
+
+    cond do
+      not is_nil(adj.restored_at) ->
+        {:ok, adj}
+
+      not reversed? ->
+        {:error, {:validation, %{"adjustment" => ["has no reversal on record"]}}}
+
+      adj.credits_reversed_micros <= 0 ->
+        {:error, {:validation, %{"adjustment" => ["took no credits"]}}}
+
+      true ->
+        give_back(txn, adj, admin_id)
+    end
+  end
+
+  def restore_chargeback(_adj, _admin_id),
+    do: {:error, {:validation, %{"adjustment" => ["is not a chargeback"]}}}
+
+  defp give_back(txn, adj, admin_id) do
+    balance = Ledger.lock(txn.account_id, txn.mode)
+    original = granted_lot(txn.provider, txn)
+    credits = adj.credits_reversed_micros
+
+    attrs = %{
+      source: "billing:" <> txn.provider,
+      external_id: adj.external_id,
+      admin_id: admin_id,
+      note: "chargeback reversed: credits given back after review",
+      lot: %{
+        origin: "compensation",
+        expires_at: original && original.expires_at,
+        source_type: @restore_source,
+        source_id: adj.id
+      }
+    }
+
+    with {:ok, _entry, balance} <- Ledger.post(balance, "chargeback_reversal", credits, attrs),
+         {:ok, _balance} <- Ledger.expire_due(balance) do
+      txn
+      |> BillingTransaction.changeset(%{
+        credits_reversed_micros: txn.credits_reversed_micros - credits
+      })
+      |> Repo.update!()
+
+      adj
+      |> Ecto.Changeset.change(
+        credits_restored_micros: credits,
+        restored_at: StabileoRepo.Clock.utc_now(),
+        restored_by_id: admin_id
+      )
+      |> Repo.update()
+    end
+  end
+
+  defp take(_balance, _provider, _txn, _adj, 0), do: {:ok, 0}
+
+  defp take(balance, provider, txn, adj, wanted) do
+    case Ledger.scheduled_by_external(balance.mode, "billing:" <> provider, txn.external_id) do
+      %{} = waiting ->
+        {:ok, Ledger.reduce_scheduled(waiting, wanted, "refunded before its start")}
+
+      nil ->
+        lot = granted_lot(provider, txn)
+        taken = reach(wanted, lot, txn.mode)
+        kind = if adj.action == "chargeback", do: "chargeback", else: "refund"
+
+        posted =
+          if taken > 0,
+            do:
+              Ledger.post(balance, kind, -taken, %{
+                source: "billing:" <> provider,
+                external_id: adj.external_id,
+                from_lot_id: lot && lot.id
+              }),
+            else: {:ok, nil, balance}
+
+        with {:ok, _entry, _balance} <- posted, do: {:ok, taken}
+    end
+  end
+
+  @doc "The lot a transaction's credits were put in: directly, or once its waiting grant started."
+  def granted_lot(provider, %BillingTransaction{lot_id: lot_id} = txn) do
+    (lot_id && Repo.get(AiCreditLot, lot_id)) ||
+      Repo.one(
+        from(l in AiCreditLot,
+          join: e in assoc(l, :ledger_entry),
+          where:
+            e.source == ^("billing:" <> provider) and e.external_id == ^txn.external_id and
+              e.mode == ^txn.mode and e.amount_micros > 0,
+          order_by: [asc: e.inserted_at],
+          limit: 1
+        )
+      )
+  end
+
   defp reversal_credits(txn, adj) do
-    left = max(0, txn.credits_granted_micros - txn.credits_reversed_micros - expired(txn))
+    left =
+      max(
+        0,
+        txn.credits_granted_micros - txn.credits_reversed_micros - unrecovered(txn) -
+          expired(txn)
+      )
+
     key = if adj.action == "chargeback", do: "chargeback_credits", else: "refund_credits"
 
     whole? =
       adj.type == "full" or (txn.total > 0 and txn.refunded_amount + adj.amount >= txn.total)
 
-    credits =
-      cond do
-        CreditPolicy.get(key, txn.mode) == "all_granted" or whole? -> left
-        txn.total > 0 -> min(left, div(txn.credits_granted_micros * adj.amount, txn.total))
-        true -> 0
-      end
-
-    reach(credits, txn)
+    cond do
+      CreditPolicy.get(key, txn.mode) == "all_granted" or whole? -> left
+      txn.total > 0 -> min(left, div(txn.credits_granted_micros * adj.amount, txn.total))
+      true -> 0
+    end
   end
 
-  defp expired(%BillingTransaction{lot_id: lot_id, mode: mode}) when is_binary(lot_id) do
-    if CreditPolicy.get("refund_expired", mode) == "skip" do
+  defp unrecovered(%BillingTransaction{id: id}) do
+    Repo.one(
+      from(a in BillingAdjustment,
+        where: a.transaction_id == ^id,
+        select: coalesce(sum(a.credits_unrecovered_micros), 0)
+      )
+    )
+    |> to_integer()
+  end
+
+  defp expired(%BillingTransaction{mode: mode} = txn) do
+    lot = granted_lot(txn.provider, txn)
+
+    if lot && CreditPolicy.get("refund_expired", mode) == "skip" do
       Repo.one(
         from(a in AiCreditAllocation,
           join: e in assoc(a, :ledger_entry),
-          where: a.lot_id == ^lot_id and e.kind == "expiry",
+          where: a.lot_id == ^lot.id and e.kind == "expiry",
           select: coalesce(sum(a.amount_micros), 0)
         )
       )
@@ -769,18 +953,16 @@ defmodule StabileoBilling.Fulfillment do
     end
   end
 
-  defp expired(_txn), do: 0
-
   defp to_integer(%Decimal{} = d), do: Decimal.to_integer(d)
   defp to_integer(n), do: n
 
-  defp reach(credits, %BillingTransaction{lot_id: lot_id} = txn) when is_binary(lot_id) do
-    if CreditPolicy.get("refund_reach", txn.mode) == "lot_only",
-      do: min(credits, Repo.get!(AiCreditLot, lot_id).remaining_micros),
-      else: credits
+  defp reach(credits, %AiCreditLot{remaining_micros: left}, mode) do
+    if CreditPolicy.get("refund_reach", mode) == "lot_only", do: min(credits, left), else: credits
   end
 
-  defp reach(credits, _txn), do: credits
+  defp reach(credits, nil, mode) do
+    if CreditPolicy.get("refund_reach", mode) == "lot_only", do: 0, else: credits
+  end
 
   defp save!(row, attrs), do: row |> BillingTransaction.changeset(attrs) |> Repo.update!()
 

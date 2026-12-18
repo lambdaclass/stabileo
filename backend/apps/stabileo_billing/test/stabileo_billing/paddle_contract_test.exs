@@ -136,8 +136,9 @@ defmodule StabileoBilling.PaddleContractTest do
     Events.receive_notification("paddle", raw, [{"paddle-signature", header}])
   end
 
-  defp order!(account, price, kind \\ "subscription") do
+  defp order!(account, price, kind \\ "subscription", txn_id \\ "txn_01hcheckout") do
     Repo.insert!(%StabileoRepo.Schemas.BillingOrder{
+      external_id: txn_id,
       account_id: account.id,
       price_id: price.id,
       provider: "paddle",

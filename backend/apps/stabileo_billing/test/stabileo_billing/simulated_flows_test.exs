@@ -178,10 +178,15 @@ defmodule StabileoBilling.SimulatedFlowsTest do
     refute sub.cancel_at_period_end
 
     {:ok, _} = Account.cancel(account)
+    assert Ledger.balance(account.id, "test") == credits(1_000)
+    period_end = Repo.reload!(sub).current_period_end
+
     {:ok, _} = Simulator.renew(sub.id, %{})
     assert Repo.reload!(sub).status == "canceled"
     assert Account.summary(account).plan == "free"
-    assert Ledger.balance(account.id, "test") == credits(1_000)
+    assert [lot] = lots(account, "subscription")
+    assert DateTime.compare(DateTime.truncate(lot.expires_at, :second), period_end) == :eq
+    assert Ledger.balance(account.id, "test") == 0
   end
 
   test "a partial refund takes back credits in proportion; a full one the rest", %{
@@ -199,34 +204,37 @@ defmodule StabileoBilling.SimulatedFlowsTest do
     assert Repo.reload!(txn).credits_reversed_micros == credits(1_500)
   end
 
-  test "a refund after the credits were spent leaves a debt the next grant pays first", %{
-    account: account
-  } do
+  test "a refund after the credits were spent takes what is left and raises the rest for review; a new pack is untouched",
+       %{account: account} do
     buy(account, "credits_500")
     {:ok, _} = Simulator.consume(account, 400)
     txn = Repo.one!(from(t in BillingTransaction, where: t.account_id == ^account.id))
 
     {:ok, _} = Simulator.refund(txn.id, %{"type" => "full"})
-    assert Ledger.balance(account.id, "test") == -credits(400)
+    assert Ledger.balance(account.id, "test") == 0
+    assert Repo.reload!(txn).credits_reversed_micros == credits(100)
+
+    assert [%BillingIssue{kind: "refund_unrecovered", details: details}] = Repo.all(BillingIssue)
+    assert details["credits_unrecovered_micros"] == credits(400)
 
     buy(account, "credits_500")
-    assert Ledger.balance(account.id, "test") == credits(100)
-    assert Enum.map(lots(account, "purchase"), & &1.remaining_micros) == [0, credits(100)]
+    assert Ledger.balance(account.id, "test") == credits(500)
   end
 
-  test "a chargeback on a pack half spent takes back all of it and raises an issue", %{
-    account: account
-  } do
+  test "a chargeback on a pack half spent takes what is left, raises the chargeback and the rest; its reversal waits for staff",
+       %{account: account} do
     buy(account, "credits_500")
     {:ok, _} = Simulator.consume(account, 250)
     txn = Repo.one!(from(t in BillingTransaction, where: t.account_id == ^account.id))
 
     {:ok, _} = Simulator.chargeback(txn.id, %{})
-    assert Ledger.balance(account.id, "test") == -credits(250)
-    assert [%BillingIssue{kind: "chargeback", status: "open"}] = Repo.all(BillingIssue)
+    assert Ledger.balance(account.id, "test") == 0
+    kinds = Repo.all(from(i in BillingIssue, select: i.kind)) |> Enum.sort()
+    assert kinds == ["chargeback", "refund_unrecovered"]
 
     {:ok, _} = Simulator.chargeback(txn.id, %{"reverse" => true})
-    assert Ledger.balance(account.id, "test") == -credits(250)
+    assert Ledger.balance(account.id, "test") == 0
+    assert Repo.exists?(from(i in BillingIssue, where: i.kind == "chargeback_reversed"))
   end
 
   test "a notification delivered twice, or in reverse order, grants once", %{account: account} do

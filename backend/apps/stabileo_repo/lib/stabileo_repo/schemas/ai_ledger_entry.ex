@@ -8,7 +8,7 @@ defmodule StabileoRepo.Schemas.AiLedgerEntry do
 
   @type t :: %__MODULE__{}
 
-  @kinds ~w(signup_grant admin_grant usage refund purchase subscription_grant promo_grant compensation expiry chargeback)
+  @kinds ~w(signup_grant admin_grant usage refund purchase subscription_grant promo_grant compensation expiry chargeback chargeback_reversal)
   @timestamps_opts [type: :utc_datetime_usec]
 
   schema "ai_ledger_entries" do

@@ -89,7 +89,7 @@ defmodule StabileoBilling.Controllers.Admin.LiveIsolationTest do
     assert CreditPolicy.get("welcome_expiry_days", "test") == 7
 
     assert CreditPolicy.get("welcome_expiry_days", "live") ==
-             CreditPolicy.defaults()["welcome_expiry_days"]
+             CreditPolicy.defaults("live")["welcome_expiry_days"]
   end
 
   test "refunds and cancellations of live rows are refused before the provider is called",

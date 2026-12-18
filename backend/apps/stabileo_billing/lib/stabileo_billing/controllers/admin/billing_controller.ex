@@ -127,6 +127,12 @@ defmodule StabileoBilling.Controllers.Admin.BillingController do
     end
   end
 
+  def restore_chargeback(conn, %{"id" => id} = params) do
+    with {:ok, adjustment} <- Admin.restore_chargeback(admin(conn), id, params) do
+      json(conn, %{data: JSON.adjustment(adjustment)})
+    end
+  end
+
   def cancel_subscription(conn, %{"id" => id} = params) do
     with {:ok, sub} <- Admin.cancel_subscription(admin(conn), id, params) do
       json(conn, %{data: JSON.subscription(sub)})

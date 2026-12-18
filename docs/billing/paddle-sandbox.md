@@ -109,8 +109,8 @@ The database is the machine's own (`stabileo_dev_<INST>`), so nothing reaches th
 
 | Release | Migrations | What runs |
 |---|---|---|
-| A | Everything up to `…000549`: `mode` columns (default `live`), the `(account_id, mode)` unique index, lots, billing tables | The new code, writing only `live` rows while billing stays off. The old unique index is still there, so a rollback to the previous release is safe |
-| B | `…000551_drop_ai_balances_account_index` | The same code. Only now can a `test` row exist next to a `live` one |
+| A | Everything before `…012615`: `mode` columns (default `live`), the `(account_id, mode)` unique index, lots, billing tables | The new code, writing only `live` rows while billing stays off. The old unique index is still there, so a rollback to the previous release is safe |
+| B | `…012615_drop_ai_balances_account_index_phase_b` | The same code. Only now can a `test` row exist next to a `live` one |
 
 To roll back:
 

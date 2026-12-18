@@ -377,13 +377,18 @@ defmodule StabileoBilling.Providers.Simulated do
   end
 
   @doc """
-  Bills the next period as if its time had come: the new period runs from the current one's end.
-  A subscription set to cancel at the period's end is cancelled at that end instead; a card that
-  declines leaves it `past_due` in the new period, unpaid.
+  Bills the next period as Paddle does when its time comes: the new period runs from the current
+  one's end, and the calling process's clock (`StabileoRepo.Clock`) moves to that end first, so a
+  test or the demo sees the renewal at the moment it happens. A server request has no clock of its
+  own: there the new period's credits wait for their start. A subscription set to cancel at the
+  period's end is cancelled at that end instead; a card that declines leaves it `past_due` in the
+  new period, unpaid.
   """
   def renew(sub_id, opts \\ %{}) do
     with {:ok, sub} <- fetch("subscription", sub_id),
          true <- sub["status"] in ["active", "past_due"] || {:error, :not_active} do
+      advance_to(get_in(sub, ["current_billing_period", "ends_at"]), opts)
+
       if match?(%{"action" => "cancel"}, sub["scheduled_change"]) do
         sub
         |> stopped("canceled", %{
@@ -394,6 +399,18 @@ defmodule StabileoBilling.Providers.Simulated do
       else
         bill_period(sub, opts)
       end
+    end
+  end
+
+  defp advance_to(at, %{"stay" => true}), do: at
+
+  defp advance_to(at, _opts) do
+    case parse(at) do
+      %DateTime{} = boundary ->
+        if DateTime.compare(boundary, now()) == :gt, do: StabileoRepo.Clock.shift_to(boundary)
+
+      nil ->
+        :ok
     end
   end
 
@@ -629,7 +646,7 @@ defmodule StabileoBilling.Providers.Simulated do
 
     Enum.each(rows, fn row ->
       send_raw(row.raw_body)
-      row |> Ecto.Changeset.change(delivered_at: DateTime.utc_now()) |> Repo.update!()
+      row |> Ecto.Changeset.change(delivered_at: StabileoRepo.Clock.utc_now()) |> Repo.update!()
     end)
 
     {:ok, length(rows)}
@@ -763,7 +780,7 @@ defmodule StabileoBilling.Providers.Simulated do
     |> BillingSimulatedDelivery.changeset(%{
       raw_body: raw,
       event_id: id,
-      deliver_after: DateTime.utc_now()
+      deliver_after: StabileoRepo.Clock.utc_now()
     })
     |> Repo.insert!()
   end
@@ -840,6 +857,7 @@ defmodule StabileoBilling.Providers.Simulated do
     with {:ok, sub} <- fetch("subscription", sub_id),
          true <- sub["status"] == "paused" || {:error, :not_paused} do
       starts = parse(opts["starts_at"]) || now()
+      advance_to(iso(starts), opts)
 
       bill_period(
         %{
@@ -872,7 +890,7 @@ defmodule StabileoBilling.Providers.Simulated do
     %BillingSimulatedEntity{}
     |> BillingSimulatedEntity.changeset(%{kind: kind, external_id: id, data: data})
     |> Repo.insert!(
-      on_conflict: [set: [data: data, updated_at: DateTime.utc_now()]],
+      on_conflict: [set: [data: data, updated_at: StabileoRepo.Clock.utc_now()]],
       conflict_target: [:kind, :external_id]
     )
   end
@@ -911,7 +929,7 @@ defmodule StabileoBilling.Providers.Simulated do
     do: :crypto.hash(:sha256, value) |> Base.encode16(case: :lower) |> String.slice(0, 26)
 
   defp parse(value), do: StabileoBilling.Paddle.Payload.datetime(value)
-  defp now, do: DateTime.utc_now()
+  defp now, do: StabileoRepo.Clock.utc_now()
   defp iso(at), do: DateTime.to_iso8601(at)
 
   defp secret,

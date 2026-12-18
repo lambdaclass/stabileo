@@ -20,9 +20,10 @@ defmodule StabileoAi.CreditPolicy do
     "refund_credits" => "proportional",
     "chargeback_credits" => "all_granted",
     "refund_reach" => "lot_then_balance",
-    "refund_expired" => "skip",
+    "refund_expired" => "include",
     "packs_require_plan" => false
   }
+  @sandbox %{"refund_reach" => "lot_only", "refund_expired" => "skip"}
   @choices %{
     "spending_order" => ~w(expiring_first oldest_first),
     "plan_change_credits" => ~w(prorated_difference none),
@@ -32,9 +33,17 @@ defmodule StabileoAi.CreditPolicy do
     "refund_expired" => ~w(skip include)
   }
 
-  def defaults, do: @defaults
+  @doc """
+  The rules a mode starts from. The sandbox (`test`) tries the provisional refund rules: a refund
+  takes back only what is left of the purchase it refunds (`lot_only`), never credits that expired
+  unused (`skip`); what it cannot take back is raised for review. `live` keeps the rules it had,
+  and nothing here turns the sandbox's on for it.
+  """
+  def defaults(mode \\ "live")
+  def defaults("test"), do: Map.merge(@defaults, @sandbox)
+  def defaults(_mode), do: @defaults
 
-  def current(mode \\ "live"), do: Map.merge(@defaults, Features.ai_credit_policy(mode))
+  def current(mode \\ "live"), do: Map.merge(defaults(mode), Features.ai_credit_policy(mode))
 
   def get(key, mode \\ "live"), do: Map.fetch!(current(mode), key)
 
@@ -105,7 +114,7 @@ defmodule StabileoAi.CreditPolicy do
   def expiry_for("welcome", mode) do
     case get("welcome_expiry_days", mode) do
       nil -> nil
-      days -> DateTime.add(DateTime.utc_now(), days * 86_400)
+      days -> DateTime.add(StabileoRepo.Clock.utc_now(), days * 86_400)
     end
   end
 

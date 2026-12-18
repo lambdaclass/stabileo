@@ -36,7 +36,9 @@ defmodule StabileoBilling.Events do
   like a notification, and a no-op when the notification already came.
   """
   def ingest(module, %{} = raw) do
-    with {:ok, event} <- Payload.event(raw), do: event |> store(module) |> handle()
+    with {:ok, event} <- Payload.event(raw),
+         :ok <- StabileoBilling.Faults.check(:event_store),
+         do: event |> store(module) |> handle()
   end
 
   defp store(event, module) do

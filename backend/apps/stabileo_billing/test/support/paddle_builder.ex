@@ -126,7 +126,10 @@ defmodule StabileoBilling.PaddleBuilder do
       "discount_id" => nil,
       "invoice_id" => nil,
       "billing_period" => period(Keyword.get(opts, :period)),
-      "custom_data" => if(order = Keyword.get(opts, :order), do: %{"order_id" => order.id}),
+      "custom_data" =>
+        if(order = Keyword.get(opts, :order),
+          do: %{"order_id" => linked(order, Keyword.fetch!(opts, :id)).id}
+        ),
       "items" => items,
       "details" => %{
         "totals" => %{
@@ -222,6 +225,12 @@ defmodule StabileoBilling.PaddleBuilder do
       "updated_at" => iso(Keyword.get(opts, :at, DateTime.utc_now()))
     }
   end
+
+  defp linked(%BillingOrder{external_id: nil} = order, txn_id) do
+    order |> Ecto.Changeset.change(external_id: txn_id) |> Repo.update!()
+  end
+
+  defp linked(order, _txn_id), do: order
 
   defp period(nil), do: nil
   defp period({from, to}), do: %{"starts_at" => iso(from), "ends_at" => iso(to)}

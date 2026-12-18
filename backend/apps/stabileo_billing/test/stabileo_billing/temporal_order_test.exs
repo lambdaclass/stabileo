@@ -316,7 +316,7 @@ defmodule StabileoBilling.TemporalOrderTest do
       {:ok, :processed} = notify("subscription.created", snapshot(c, {start, finish}))
 
       up =
-        change(c, "txn_early_up", "pri_studio", studio, DateTime.add(start, 15 * 86_400), finish)
+        change(c, "txn_early_up", "pri_studio", studio, DateTime.add(start, 5 * 86_400), finish)
 
       assert {:ok, :queued} = notify("transaction.completed", up)
       assert open_credits(c.account) == 0
@@ -324,8 +324,7 @@ defmodule StabileoBilling.TemporalOrderTest do
       {:ok, :processed} = notify("transaction.completed", renewal(c, pro, {start, finish}))
       retry_pending()
 
-      assert open_credits(c.account) ==
-               div(credits(1_000) * 15, 30) + div(credits(3_000) * 15, 30)
+      assert open_credits(c.account) == div(credits(1_000) * 5, 30) + div(credits(3_000) * 25, 30)
     end
 
     test "a change transaction with two plan items takes the subscription's; none it can tell apart raises an issue",
@@ -483,7 +482,10 @@ defmodule StabileoBilling.TemporalOrderTest do
         notify("subscription.resumed", snapshot(c, new_period, updated_at: resumed))
 
       {:ok, :processed} = notify("transaction.completed", renewal(c, pro, new_period))
+      assert open_credits(c.account) == credits(1_000)
 
+      StabileoRepo.Clock.set(DateTime.add(resumed, 1))
+      {:ok, _} = Ledger.expire_account(c.account.id, "test")
       assert open_credits(c.account) == credits(1_000)
       assert [%{remaining_micros: 0}, %{remaining_micros: open}] = period_lots(c.account)
       assert open == credits(1_000)

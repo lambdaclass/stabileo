@@ -10,8 +10,11 @@ defmodule StabileoBilling.Reconcile do
      older than the event log or was never notified; a completed one that granted nothing is applied.
   3. **Subscriptions.** Each live subscription is read again and its state applied.
 
-  A step moves its cursor only after a page is applied, and is complete only when the provider said
-  there was nothing more. A run that hits the page cap, an error or a rate limit stops there and is
+  A step moves its cursor only over what was recorded: an event is recorded once it is stored (a
+  stored event is retried until applied) or, if unreadable, raised as an issue; a failure to store
+  one stops the run before it. A transaction that could not be applied is raised as an issue and
+  keeps the watermark from passing it. A step is complete only when the provider said there was
+  nothing more. A run that hits the page cap, an error or a rate limit stops there and is
   not taken as complete; a rate limit also records when to try again. Everything goes through
   `StabileoBilling.Events` and `StabileoBilling.Fulfillment`, so running it again, or alongside a
   notification, changes no balance twice.
@@ -78,35 +81,82 @@ defmodule StabileoBilling.Reconcile do
   defp read_events(provider, cursor, left, read, applied) do
     case provider.list_events(cursor.cursor, @event_page) do
       {:ok, %{events: events, has_more: more}} ->
-        newly =
-          Enum.count(
-            events,
-            &(Events.ingest(provider, &1) in [{:ok, :processed}, {:ok, :ignored}])
-          )
+        {recorded, newly, stopped} = record_events(provider, events)
 
-        last = events |> List.last() |> then(&(&1 && &1["event_id"])) || cursor.cursor
-
-        cursor =
-          save(cursor, %{
-            cursor: last,
-            pages: cursor.pages + 1,
-            complete: not more,
-            last_error: nil,
-            retry_after: nil
-          })
-
-        if more,
-          do: read_events(provider, cursor, left - 1, read + length(events), applied + newly),
-          else:
-            finish(cursor, %{
-              read: read + length(events),
-              applied: applied + newly,
-              complete: true
-            })
+        page_done(
+          provider,
+          cursor,
+          left,
+          recorded,
+          more,
+          stopped,
+          read + length(recorded),
+          applied + newly
+        )
 
       {:error, reason} ->
         stalled(provider, cursor, reason, %{read: read, applied: applied})
     end
+  end
+
+  defp page_done(provider, cursor, left, recorded, more, stopped, read, applied) do
+    last = recorded |> List.last() |> then(&(&1 && &1["event_id"])) || cursor.cursor
+
+    cursor =
+      save(cursor, %{
+        cursor: last,
+        pages: cursor.pages + 1,
+        complete: is_nil(stopped) and not more,
+        last_error: stopped && String.slice(inspect(stopped), 0, 500),
+        retry_after: nil
+      })
+
+    cond do
+      stopped ->
+        finish(cursor, %{read: read, applied: applied, complete: false, error: inspect(stopped)})
+
+      more ->
+        read_events(provider, cursor, left - 1, read, applied)
+
+      true ->
+        finish(cursor, %{read: read, applied: applied, complete: true})
+    end
+  end
+
+  defp record_events(provider, events) do
+    Enum.reduce_while(events, {[], 0, nil}, fn raw, {done, applied, nil} ->
+      case record_event(provider, raw) do
+        {:recorded, effect} ->
+          {:cont, {done ++ [raw], applied + if(effect, do: 1, else: 0), nil}}
+
+        {:stop, reason} ->
+          {:halt, {done, applied, reason}}
+      end
+    end)
+  end
+
+  defp record_event(provider, raw) do
+    case Events.ingest(provider, raw) do
+      {:ok, status} ->
+        {:recorded, status in [:processed, :ignored]}
+
+      {:error, :invalid_payload} ->
+        Issues.open(
+          provider.name(),
+          provider.mode(),
+          "event_failed",
+          "event",
+          to_string(raw["event_id"] || "unreadable"),
+          nil,
+          %{
+            error: "unreadable event in the provider's log"
+          }
+        )
+
+        {:recorded, false}
+    end
+  rescue
+    exception -> {:stop, Exception.message(exception)}
   end
 
   defp sweep_transactions(provider, pages, lookback_s) do
@@ -116,7 +166,12 @@ defmodule StabileoBilling.Reconcile do
     if waiting?(cursor),
       do: %{waiting_until: cursor.retry_after, complete: false},
       else:
-        read_transactions(provider, cursor, since, pages, %{seen: 0, recovered: 0, latest: since})
+        read_transactions(provider, cursor, since, pages, %{
+          seen: 0,
+          recovered: 0,
+          latest: since,
+          unsettled: nil
+        })
   end
 
   defp read_transactions(_provider, cursor, _since, 0, acc),
@@ -139,7 +194,7 @@ defmodule StabileoBilling.Reconcile do
 
           read_transactions(provider, cursor, since, left - 1, acc)
         else
-          watermark = DateTime.add(acc.latest, -@overlap_s)
+          watermark = DateTime.add(earliest(acc.latest, acc.unsettled), -@overlap_s)
 
           cursor =
             save(cursor, %{
@@ -163,27 +218,27 @@ defmodule StabileoBilling.Reconcile do
     acc = %{acc | seen: acc.seen + 1}
 
     case Payload.transaction(raw) do
-      {:ok, %{status: "completed"} = txn} ->
-        latest =
-          if txn.updated_at,
-            do: Enum.max([acc.latest, txn.updated_at], DateTime),
-            else: acc.latest
-
-        recovered = if recover(provider, txn), do: 1, else: 0
-        %{acc | latest: latest, recovered: acc.recovered + recovered}
-
       {:ok, txn} ->
         latest =
           if txn.updated_at,
             do: Enum.max([acc.latest, txn.updated_at], DateTime),
             else: acc.latest
 
-        %{acc | latest: latest}
+        acc = %{acc | latest: latest}
+
+        case txn.status == "completed" and recover(provider, txn) do
+          :recovered -> %{acc | recovered: acc.recovered + 1}
+          :failed -> %{acc | unsettled: earliest(txn.updated_at || acc.latest, acc.unsettled)}
+          _ -> acc
+        end
 
       _ ->
         acc
     end
   end
+
+  defp earliest(at, nil), do: at
+  defp earliest(at, other), do: Enum.min([at, other], DateTime)
 
   defp recover(provider, txn) do
     known =
@@ -196,13 +251,13 @@ defmodule StabileoBilling.Reconcile do
         )
       )
 
-    known in [nil, 0] and recovered?(provider, txn)
+    if known in [nil, 0], do: settle(provider, txn), else: :known
   end
 
-  defp recovered?(provider, txn) do
+  defp settle(provider, txn) do
     case Repo.transaction(fn -> apply_or_rollback(provider, txn) end) do
       {:ok, row} ->
-        row.credits_granted_micros > 0
+        if row.credits_granted_micros > 0, do: :recovered, else: :known
 
       {:error, reason} ->
         Issues.open(
@@ -217,7 +272,7 @@ defmodule StabileoBilling.Reconcile do
           }
         )
 
-        false
+        :failed
     end
   end
 

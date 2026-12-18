@@ -4,6 +4,7 @@ defmodule StabileoRepo.Schemas.BillingSchemasTest do
   alias StabileoRepo.Schemas.{
     AiCreditAllocation,
     AiCreditLot,
+    AiScheduledGrant,
     BillingAdjustment,
     BillingCustomer,
     BillingEvent,
@@ -73,7 +74,17 @@ defmodule StabileoRepo.Schemas.BillingSchemasTest do
       granted_micros: 10,
       remaining_micros: 10
     },
-    AiCreditAllocation => %{account_id: @id, ledger_entry_id: @id, lot_id: @id, amount_micros: -5}
+    AiCreditAllocation => %{account_id: @id, ledger_entry_id: @id, lot_id: @id, amount_micros: -5},
+    AiScheduledGrant => %{
+      account_id: @id,
+      mode: "test",
+      kind: "subscription_grant",
+      amount_micros: 10,
+      starts_at: ~U[2027-01-01 00:00:00.000000Z],
+      lot_origin: "subscription",
+      lot_source_type: "billing_subscription_period",
+      lot_source_id: "paddle:sub_1:1:2"
+    }
   }
 
   defp build(BillingOrder, attrs), do: BillingOrder.create_changeset(%BillingOrder{}, attrs)
@@ -109,6 +120,35 @@ defmodule StabileoRepo.Schemas.BillingSchemasTest do
   test "a credit lot without a mode is live, as every lot was before modes existed" do
     lot = Ecto.Changeset.apply_changes(build(AiCreditLot, @valid[AiCreditLot]))
     assert lot.mode == "live"
+  end
+
+  describe "AiScheduledGrant" do
+    test "a grant waits with a positive amount, in a known mode and status" do
+      changeset =
+        build(
+          AiScheduledGrant,
+          %{@valid[AiScheduledGrant] | amount_micros: 0, mode: "prod"}
+          |> Map.put(:status, "spent")
+        )
+
+      assert %{amount_micros: [_], mode: ["is invalid"], status: ["is invalid"]} =
+               errors_on(changeset)
+    end
+
+    test "one waiting grant per lot source: a second insert is refused by the index" do
+      account = StabileoRepo.Factory.insert(:account)
+      attrs = %{@valid[AiScheduledGrant] | account_id: account.id}
+
+      assert {:ok, grant} =
+               AiScheduledGrant |> struct() |> AiScheduledGrant.changeset(attrs) |> Repo.insert()
+
+      assert grant.status == "scheduled"
+
+      assert {:error, changeset} =
+               AiScheduledGrant |> struct() |> AiScheduledGrant.changeset(attrs) |> Repo.insert()
+
+      assert %{mode: ["has already been taken"]} = errors_on(changeset)
+    end
   end
 
   describe "BillingSyncCursor values" do

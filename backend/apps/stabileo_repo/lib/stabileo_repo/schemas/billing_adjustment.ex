@@ -24,6 +24,11 @@ defmodule StabileoRepo.Schemas.BillingAdjustment do
     field(:reason, :string)
     field(:credits_reversed_micros, :integer, default: 0)
     field(:applied_at, :utc_datetime)
+    field(:provider_updated_at, :utc_datetime_usec)
+    field(:credits_unrecovered_micros, :integer, default: 0)
+    field(:credits_restored_micros, :integer, default: 0)
+    field(:restored_at, :utc_datetime_usec)
+    belongs_to(:restored_by, StabileoRepo.Schemas.Account)
 
     belongs_to(:transaction, BillingTransaction)
     belongs_to(:account, Account)
@@ -52,7 +57,9 @@ defmodule StabileoRepo.Schemas.BillingAdjustment do
       :reason,
       :credits_reversed_micros,
       :applied_at,
-      :requested_by_id
+      :requested_by_id,
+      :provider_updated_at,
+      :credits_unrecovered_micros
     ])
     |> validate_required([
       :transaction_id,

@@ -12,7 +12,8 @@ defmodule StabileoBilling.Validation do
   | `subscription_payment_method_change` | yes | `payment_method` | any; never worth credits |
   | anything else | | `other` | never worth credits; raised as `unexpected_transaction` |
 
-  A first purchase or a pack must carry the order Stabileo opened for it, for that price. A
+  A first purchase or a pack must carry the order Stabileo opened for it, for that price, and be
+  the very transaction that order opened at the provider. A
   subscription's transaction needs its billing period, of about the price's interval. A completed
   transaction missing a field that decides credits is `incomplete`: it is asked of the provider
   again, never guessed.
@@ -37,6 +38,7 @@ defmodule StabileoBilling.Validation do
          :ok <- subscription_known(kind, subscription, owner),
          {:ok, price, item} <- item(provider, mode, txn, kind, subscription),
          :ok <- order_matches(kind, owner.order, price),
+         :ok <- same_transaction(kind, owner.order, txn),
          :ok <- period(kind, txn, price) do
       {:ok, %{kind: kind, price: price, item: item}}
     end
@@ -167,6 +169,17 @@ defmodule StabileoBilling.Validation do
   end
 
   defp order_matches(_kind, _order, _price), do: :ok
+
+  defp same_transaction(kind, %{external_id: id}, %{external_id: id})
+       when kind in ["subscription_first", "credit_pack"] and is_binary(id),
+       do: :ok
+
+  defp same_transaction(kind, order, txn) when kind in ["subscription_first", "credit_pack"],
+    do:
+      {:issue, "order_mismatch",
+       %{order_transaction: order.external_id, transaction: txn.external_id}}
+
+  defp same_transaction(_kind, _order, _txn), do: :ok
 
   defp period(kind, txn, price) when kind in ["subscription_first", "subscription_renewal"] do
     cond do

@@ -37,7 +37,7 @@ defmodule StabileoBilling.Admin do
       simulator: StabileoBilling.Simulator.available?(),
       policy: CreditPolicy.current("test"),
       live_policy: CreditPolicy.current("live"),
-      policy_defaults: CreditPolicy.defaults()
+      policy_defaults: CreditPolicy.defaults("test")
     }
   end
 
@@ -149,6 +149,24 @@ defmodule StabileoBilling.Admin do
   end
 
   defp with_line_item(request, _txn, _module), do: {:ok, request}
+
+  @doc """
+  Gives back, after review, the credits a chargeback took once the chargeback was reversed. Needs
+  a reason, is audit-logged, and happens once: asking again answers the same adjustment.
+  """
+  def restore_chargeback(%Account{} = admin, adjustment_id, params) do
+    with {:ok, reason} <- Catalog.reason(params),
+         {:ok, adj} <- get(BillingAdjustment, adjustment_id),
+         {:ok, _mode} <- writable(adj.mode) do
+      Audit.run(
+        admin,
+        "billing.chargeback_restore",
+        fn -> Fulfillment.restore_chargeback(adj, admin.id) end,
+        {"billing_adjustment", adj.id},
+        &%{credits_micros: &1.credits_restored_micros, reason: reason}
+      )
+    end
+  end
 
   @doc "Cancels a subscription at the provider, now or at the end of its period."
   def cancel_subscription(%Account{} = admin, id, params) do
