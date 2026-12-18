@@ -133,7 +133,7 @@ defmodule StabileoBilling.PaddleContractTest do
       })
 
     header = Signature.header(@secret, System.system_time(:second), raw)
-    Events.receive_notification("paddle", raw, [{"paddle-signature", header}])
+    Events.deliver("paddle", raw, [{"paddle-signature", header}])
   end
 
   defp order!(account, price, kind \\ "subscription", txn_id \\ "txn_01hcheckout") do

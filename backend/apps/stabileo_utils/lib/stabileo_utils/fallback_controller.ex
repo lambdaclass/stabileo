@@ -38,7 +38,18 @@ defmodule StabileoUtils.FallbackController do
       {:unprocessable_entity, "Not enough credits available for this operation"},
     hold_closed: {:conflict, "These credits are no longer set aside"},
     over_reservation:
-      {:unprocessable_entity, "That is more than was set aside for this operation"}
+      {:unprocessable_entity, "That is more than was set aside for this operation"},
+    quote_not_found: {:not_found, "That estimate does not exist for this account"},
+    quote_expired: {:conflict, "That estimate expired: ask for a new one"},
+    quote_used: {:conflict, "That estimate was already used for another reservation"},
+    step_key_reused: {:conflict, "That step was already run with a different request"}
+  }
+
+  @spend_conflicts %{
+    confirmation_required: "This operation needs a confirmation",
+    quote_stale: "The price changed since the estimate: ask for a new one",
+    idempotency_key_reused: "That key already reserved a different operation",
+    reservation_mismatch: "The request is not the operation these credits were set aside for"
   }
 
   def call(conn, {:error, :not_found}) do
@@ -82,12 +93,12 @@ defmodule StabileoUtils.FallbackController do
     error(conn, status, to_string(reason), message)
   end
 
-  def call(conn, {:error, {:confirmation_required, details}}) do
+  def call(conn, {:error, {reason, details}}) when is_map_key(@spend_conflicts, reason) do
     conn
     |> Plug.Conn.put_status(:conflict)
     |> Phoenix.Controller.json(%{
-      error: "confirmation_required",
-      message: "This operation needs a confirmation",
+      error: to_string(reason),
+      message: Map.fetch!(@spend_conflicts, reason),
       details: details
     })
   end
