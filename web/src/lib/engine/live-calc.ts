@@ -211,6 +211,9 @@ async function liveCalc3D(axisConvention: string, isStale: () => boolean): Promi
     uiStore.liveCalcError = tp('plates.liveNeedsMesh', { n: unmeshed.length });
     return;
   }
+  // The live calc solves only what the manual solve may: never past memory, never a crane not accepted.
+  const refused = solveRefusal();
+  if (refused) { resultsStore.clear3D(); uiStore.liveCalcError = refused.error; return; }
   const r = await modelStore.solve3DAsync(uiStore.includeSelfWeight, axisConvention === 'leftHand', isPro, { isCancelled: isStale });
   if (isStale()) return;
   const baseError = typeof r === 'string' ? r : !r ? t('results.emptyModelError')
@@ -339,13 +342,26 @@ function notStarted(outcome: Extract<GlobalSolveOutcome, { ok: false }>): Global
   return outcome;
 }
 
-export async function runGlobalSolve(options: { directBase?: boolean; force?: boolean; acceptExperimental?: boolean } = {}): Promise<GlobalSolveOutcome> {
+/**
+ * Why the model may not be solved now, or null: past the memory a tab gets (outright), past the
+ * budget unless forced, or an experimental crane combination not accepted for this model. Every
+ * path that solves the whole model asks it first: the manual solve, the live calc, the design's.
+ */
+export function solveRefusal(options: { force?: boolean } = {}): Extract<GlobalSolveOutcome, { ok: false }> | null {
   const cost = analysisCost(modelStore.model);
   const params = { combinations: cost.combinations, members: cost.members, gb: (cost.bytes / 1e9).toFixed(1), budget: (cost.budget / 1e9).toFixed(1) };
-  if (refusedOutright(cost)) return notStarted({ ok: false, error: tp('solve.overBudgetRefused', params), overBudget: cost });
-  if (!options.force && cost.bytes > cost.budget) return notStarted({ ok: false, error: tp('solve.overBudget', params), overBudget: cost });
+  if (refusedOutright(cost)) return { ok: false, error: tp('solve.overBudgetRefused', params), overBudget: cost };
+  if (!options.force && cost.bytes > cost.budget) return { ok: false, error: tp('solve.overBudget', params), overBudget: cost };
+  if (hasExperimentalCrane(modelStore.model) && acceptedExperimental !== modelKey()) return { ok: false, error: t('solve.craneExperimental'), experimental: true };
+  return null;
+}
+
+export async function runGlobalSolve(options: { directBase?: boolean; force?: boolean; acceptExperimental?: boolean } = {}): Promise<GlobalSolveOutcome> {
+  const outOfBudget = solveRefusal({ force: options.force });
+  if (outOfBudget?.overBudget) return notStarted(outOfBudget);
   if (options.acceptExperimental) acceptedExperimental = modelKey();
-  if (hasExperimentalCrane(modelStore.model) && acceptedExperimental !== modelKey()) return notStarted({ ok: false, error: t('solve.craneExperimental'), experimental: true });
+  const refused = solveRefusal({ force: options.force });
+  if (refused) return notStarted(refused);
   const key = `${modelStore.loadEpoch}|${solveInputKey()}|${options.directBase ? 1 : 0}`;
   if (inFlight && inFlight.key === key) return inFlight.outcome;
   const outcome = runGlobalSolveNow(options);
