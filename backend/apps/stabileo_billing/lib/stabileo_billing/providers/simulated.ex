@@ -826,11 +826,11 @@ defmodule StabileoBilling.Providers.Simulated do
     end
   end
 
-  @doc "Resumes a paused subscription on a new billing period, billed now."
+  @doc "Resumes a paused subscription on a new billing period, billed now or at `starts_at`."
   def resume(sub_id, opts \\ %{}) do
     with {:ok, sub} <- fetch("subscription", sub_id),
          true <- sub["status"] == "paused" || {:error, :not_paused} do
-      starts = now()
+      starts = parse(opts["starts_at"]) || now()
 
       bill_period(
         %{

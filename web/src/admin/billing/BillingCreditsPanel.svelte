@@ -25,7 +25,7 @@
 </script>
 
 <h2 class="ins-h">{t('adminBilling.grantTitle')}</h2>
-{#if adminBilling.manager}
+{#if adminBilling.writable}
   <form class="form" onsubmit={(e) => { e.preventDefault(); void grant(); }} data-testid="admin-billing-grant">
     <label>{t('adminBilling.accountId')}<input class="ins-input ins-mono" bind:value={accountId} required /></label>
     <label>{t('adminBilling.credits')} (±)<input class="ins-input" type="number" step="1" bind:value={amount} /></label>
@@ -40,7 +40,7 @@
     <button class="ins-btn" type="submit" disabled={adminBilling.busy || !accountId || !amount}>{t('adminBilling.grant')}</button>
   </form>
 {:else}
-  <p class="ins-muted">{t('adminBilling.noRole')}</p>
+  <p class="ins-muted">{t(adminBilling.manager ? 'adminBilling.liveReadOnly' : 'adminBilling.noRole')}</p>
 {/if}
 
 <style>

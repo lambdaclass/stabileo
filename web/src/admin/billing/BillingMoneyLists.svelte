@@ -79,7 +79,7 @@
             <td><span class="ins-tag">{row.status}</span>{row.cancel_at_period_end ? ' ⏹' : ''}</td>
             <td>{date(row.current_period_end)}</td>
             <td class="acts">
-              {#if adminBilling.manager && row.status !== 'canceled'}
+              {#if adminBilling.writable && row.status !== 'canceled'}
                 <button class="ins-btn" disabled={adminBilling.busy} onclick={() => cancel(row.id, false)}>{t('adminBilling.cancelSub')}</button>
                 <button class="ins-btn" disabled={adminBilling.busy} onclick={() => cancel(row.id, true)}>{t('adminBilling.cancelNow')}</button>
               {/if}
@@ -87,6 +87,8 @@
                 <button class="ins-btn" onclick={() => simulate('renew', row.id)} data-testid="admin-billing-sim-renew">{t('adminBilling.renew')}</button>
                 <button class="ins-btn" onclick={() => simulate('renew', row.id, { outcome: 'declined' })}>{t('adminBilling.renewDeclined')}</button>
                 {#if row.status === 'past_due'}<button class="ins-btn" onclick={() => simulate('recover', row.id)}>{t('adminBilling.recover')}</button>{/if}
+                {#if row.status === 'active'}<button class="ins-btn" onclick={() => simulate('pause', row.id)} data-testid="admin-billing-sim-pause">{t('adminBilling.pause')}</button>{/if}
+                {#if row.status === 'paused'}<button class="ins-btn" onclick={() => simulate('resume', row.id)} data-testid="admin-billing-sim-resume">{t('adminBilling.resume')}</button>{/if}
               {/if}
             </td>
           </tr>
@@ -98,7 +100,7 @@
             <td class="num">{one(row.total, row.currency)}{row.refunded_amount ? ` (−${one(row.refunded_amount, row.currency)})` : ''}</td>
             <td class="num">{credits(row.credits_granted_micros)}</td>
             <td class="acts">
-              {#if adminBilling.manager && row.status === 'completed' && row.refunded_amount < row.total}
+              {#if adminBilling.writable && row.status === 'completed' && row.refunded_amount < row.total}
                 <input class="ins-input cents" placeholder={t('adminBilling.refundPartial')} bind:value={partial[row.id]} aria-label={t('adminBilling.refundPartial')} />
                 <button class="ins-btn" disabled={adminBilling.busy} onclick={() => refund(row.id)} data-testid="admin-billing-refund">{t('adminBilling.refund')}</button>
               {/if}

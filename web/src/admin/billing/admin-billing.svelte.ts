@@ -50,6 +50,8 @@ export const adminBilling = {
   get confirming() { return pending !== null; },
   answer(yes: boolean): void { pending?.resolve(yes); },
   get manager() { return overview?.role === 'manager'; },
+  /** A manager may change data of the mode on screen: always test, live only once this build allows real money. */
+  get writable() { return overview?.role === 'manager' && (mode === 'test' || overview?.live_allowed === true); },
   get allowed() { return overview?.role === 'viewer' || overview?.role === 'manager'; },
 
   async load(): Promise<void> {

@@ -18,6 +18,8 @@
     plan_change_credits: ['prorated_difference', 'none'],
     refund_credits: ['proportional', 'all_granted'],
     chargeback_credits: ['all_granted', 'proportional'],
+    refund_reach: ['lot_then_balance', 'lot_only'],
+    refund_expired: ['skip', 'include'],
   };
 
   async function savePolicy() {
@@ -46,7 +48,7 @@
   {/if}
 </div>
 
-<h2 class="ins-h">{t('adminBilling.policy')} <InfoTip text={t('adminBilling.policyTip')} /></h2>
+<h2 class="ins-h">{t('adminBilling.policy')} <span class="ins-tag">{t('adminBilling.mode.test')}</span> <InfoTip text={t('adminBilling.policyTip')} /></h2>
 <form class="form" onsubmit={(e) => { e.preventDefault(); void savePolicy(); }} data-testid="admin-billing-policy">
   {#each Object.entries(choices) as [key, options] (key)}
     <label>{key}<select class="ins-select" bind:value={policy[key]} disabled={!adminBilling.manager}>{#each options as o (o)}<option>{o}</option>{/each}</select></label>

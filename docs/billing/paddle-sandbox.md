@@ -40,6 +40,7 @@ Developer tools > Authentication > API keys > New API key. Name it for the deplo
 | `subscription.write` | Cancel, take back a cancellation, change plan (includes read) |
 | `adjustment.write` | Refunds from the admin (includes read) |
 | `product.write`, `price.write` | Only if the admin creates the catalog; otherwise `product.read`, `price.read` |
+| `notification.read` | Reconciliation: replaying `GET /events` after a delivery was missed |
 | `notification_simulation.write` | Only to run Paddle's webhook simulator from the API |
 
 The key must start with `pdl_sdbx_apikey_`.
@@ -56,7 +57,7 @@ Developer tools > Notifications > New destination:
 - Type: webhook; API version 1
 - Events: `transaction.paid`, `transaction.completed`, `transaction.payment_failed`, `transaction.past_due`, `transaction.canceled`, `subscription.created`, `subscription.activated`, `subscription.updated`, `subscription.canceled`, `subscription.past_due`, `subscription.paused`, `subscription.resumed`, `adjustment.created`, `adjustment.updated`
 
-Copy the destination's secret key (`pdl_ntfset_…`). Sandbox retries three times within about two minutes; reconciliation covers what it misses.
+Copy the destination's secret key (`pdl_ntfset_…`). Sandbox retries three times within about two minutes. Reconciliation covers what it misses: every hour it replays Paddle's event log (kept 90 days) from where it last stopped, then sweeps transactions updated since its watermark. A run stopped by a rate limit, an error or its page cap is never taken as complete. The admin's Reconciliation page shows where each step stands.
 
 ## 7. Secrets in the deployment
 
@@ -90,3 +91,30 @@ If the CSP in `nginx.conf` is enforced, it must allow `https://cdn.paddle.com` i
 ## 10. Turning it off
 
 Admin > Monetización > Política y accesos > off (hides plans, keeps everything recorded), or unset `BILLING_PROVIDER` and deploy. Nothing already granted is removed.
+
+## 11. An isolated environment for Sandbox
+
+The deploy workflow knows only `staging` and `production`, and both are shared. Sandbox needs none of them:
+
+1. Run the stack on one machine: `make backend.run`, `make web.run` and `make admin.run`, with `BILLING_PROVIDER=paddle`, `PADDLE_ENVIRONMENT=sandbox` and the three sandbox secrets in the shell, never in a file in the repository.
+2. Reach it from Paddle with a quick tunnel: `cloudflared tunnel --url http://localhost:<backend port>`. It needs no account and costs nothing. It prints a `https://<random>.trycloudflare.com` address that lasts while the command runs.
+3. Point a notification destination of its own (§6) at `https://<random>.trycloudflare.com/api/v1/billing/webhooks/paddle`. Give the destination its own secret, and delete it when done. The address changes every time the tunnel starts.
+4. Use Paddle's webhook simulator (Developer tools > Simulations) to send single events or whole scenarios, such as a renewal, a cancellation or a pause, to that destination.
+
+The database is the machine's own (`stabileo_dev_<INST>`), so nothing reaches the shared staging. `make db.reset` starts it over.
+
+## 12. Deploying the credit migrations in two phases
+
+`ai_balances` goes from one row per account to one per account and mode. The unique index on `account_id` alone has to go, but code that still upserts on it must keep working while the new release starts. So the change ships in two releases:
+
+| Release | Migrations | What runs |
+|---|---|---|
+| A | Everything up to `…000549`: `mode` columns (default `live`), the `(account_id, mode)` unique index, lots, billing tables | The new code, writing only `live` rows while billing stays off. The old unique index is still there, so a rollback to the previous release is safe |
+| B | `…000551_drop_ai_balances_account_index` | The same code. Only now can a `test` row exist next to a `live` one |
+
+To roll back:
+
+- **Back to A (B's `down`):** deletes every `test`-mode allocation, lot, ledger entry and balance, and recreates the old index concurrently. Live data is untouched.
+- **Back to before A:** after B is rolled back, the remaining `down` migrations drop the lots, the billing tables and the `mode` columns. Balances and entries stay as they were. `apps/stabileo_ai/test/stabileo_ai/upgrade_from_previous_schema_test.exs` runs this whole path on a database of its own, with positive, negative and zero balances, Stripe payments, staff grants and a request in flight.
+
+Lots are created lazily. The first time a balance is locked after A, its positive amount becomes one `legacy` lot, so the migration itself moves no money.

@@ -399,4 +399,25 @@ defmodule StabileoBilling.SimulatedFlowsTest do
 
     assert Repo.all(BillingEvent) == []
   end
+
+  test "pausing drops the period as Paddle does; resuming bills a new one and the paused period's credits end",
+       %{account: account} do
+    buy(account, "pro")
+    sub = subscription(account)
+
+    {:ok, _} = Simulator.pause(sub.id, %{})
+    paused = subscription(account)
+    assert paused.status == "paused"
+    assert paused.current_period_start == nil and paused.current_period_end == nil
+    assert Ledger.balance(account.id, "test") == credits(1_000)
+
+    later = DateTime.utc_now() |> DateTime.add(60) |> DateTime.to_iso8601()
+    {:ok, _} = Simulator.resume(sub.id, %{"starts_at" => later})
+    resumed = subscription(account)
+    assert resumed.status == "active"
+    assert resumed.current_period_end
+    assert Ledger.balance(account.id, "test") == credits(1_000)
+    assert [%{remaining_micros: 0}, %{remaining_micros: left}] = lots(account, "subscription")
+    assert left == credits(1_000)
+  end
 end

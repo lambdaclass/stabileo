@@ -51,6 +51,7 @@
       {#if ov.mode === 'test'}<span class="ins-tag sandbox">{t('adminBilling.mode.test')}</span>{/if}
     </div>
     {#if ov.problem}<div class="ins-notice"><p>{ov.problem}</p></div>{/if}
+    {#if adminBilling.mode === 'live' && !ov.live_allowed}<div class="ins-notice" data-testid="admin-billing-live-locked"><p>{t('adminBilling.liveReadOnly')}</p></div>{/if}
 
     <div class="tabs" role="tablist" aria-label={t('adminBilling.title')}>
       {#each tabs as key (key)}

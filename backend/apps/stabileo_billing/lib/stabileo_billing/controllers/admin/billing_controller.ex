@@ -193,6 +193,8 @@ defmodule StabileoBilling.Controllers.Admin.BillingController do
       case action do
         "renew" -> Simulator.renew(id, params)
         "recover" -> Simulator.recover(id, params)
+        "pause" -> Simulator.pause(id, params)
+        "resume" -> Simulator.resume(id, params)
         "refund" -> Simulator.refund(id, params)
         "chargeback" -> Simulator.chargeback(id, params)
         _ -> {:error, :not_found}

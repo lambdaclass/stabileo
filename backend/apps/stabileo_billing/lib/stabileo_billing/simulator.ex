@@ -28,6 +28,12 @@ defmodule StabileoBilling.Simulator do
   def recover(subscription_id, params),
     do: on_subscription(subscription_id, &Simulated.recover(&1, options(params)))
 
+  def pause(subscription_id, params),
+    do: on_subscription(subscription_id, &Simulated.pause(&1, options(params)))
+
+  def resume(subscription_id, params),
+    do: on_subscription(subscription_id, &Simulated.resume(&1, options(params)))
+
   def refund(transaction_id, params) do
     with :ok <- available(),
          %BillingTransaction{} = txn <- get(BillingTransaction, transaction_id, nil) do
@@ -85,7 +91,7 @@ defmodule StabileoBilling.Simulator do
     end
   end
 
-  defp options(params), do: Map.take(params, ["delivery", "country", "outcome"])
+  defp options(params), do: Map.take(params, ["delivery", "country", "outcome", "starts_at"])
 
   defp get(schema, id, account_id) do
     with {:ok, uuid} <- Ecto.UUID.cast(id),

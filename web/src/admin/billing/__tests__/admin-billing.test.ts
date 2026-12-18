@@ -39,6 +39,28 @@ describe('admin billing store', () => {
     expect(adminBilling.period).toMatchObject({ mode: 'test' });
   });
 
+  it('a manager changes test data, and live only when the build allows real money', async () => {
+    api.overview.mockResolvedValue(overview('manager'));
+    await adminBilling.load();
+    expect(adminBilling.writable).toBe(true);
+    adminBilling.mode = 'live';
+    expect(adminBilling.writable).toBe(false);
+    expect(adminBilling.manager).toBe(true);
+
+    api.overview.mockResolvedValue({ ...overview('manager'), live_allowed: true });
+    await adminBilling.load();
+    adminBilling.mode = 'live';
+    expect(adminBilling.writable).toBe(true);
+  });
+
+  it('a viewer never writes, in either mode', async () => {
+    api.overview.mockResolvedValue(overview('viewer'));
+    await adminBilling.load();
+    expect(adminBilling.writable).toBe(false);
+    adminBilling.mode = 'live';
+    expect(adminBilling.writable).toBe(false);
+  });
+
   it('an admin without the billing role is told so and nothing else loads', async () => {
     api.overview.mockResolvedValue(overview(null));
     await adminBilling.load();

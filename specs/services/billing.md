@@ -94,6 +94,25 @@ The role sits on the admin's allowlist row and is read on every request. A manag
 - `billing_issues`: at most one open per kind and id (partial unique index); `Issues.open/7` inserts with `ON CONFLICT DO NOTHING`
 - `billing_customers`, `billing_provider_prices`, `billing_products`, `billing_prices`: unique indexes as listed; no other invariant
 
+- Periods: a subscription period's credits are one lot keyed `provider:subscription:start:end` (unix seconds), plus one lot per plan change (`…:change:<transaction>`). A period ends only the lots of periods that started before it. A renewal that arrives late gets an end no later than the start of the next period already known, so it never ends later credits and its own are never usable. Test: all 120 orders of five deliveries end in the same state
+- Plan changes: the period is owed the largest of what each prefix of its changes gives, assuming the plan it ends on runs to the period's end, and never less than its first plan. This total does not depend on the order the changes are applied in; a change before its period's own transaction waits
+- Reconciliation: `billing_sync_cursors`, one per provider, mode and resource (unique). A cursor moves only after its page is applied and is complete only when the provider said there is no more
+
+## Validation before crediting
+
+`StabileoBilling.Validation` decides a transaction's kind from its origin and allows exactly one item structure for each:
+
+| Origin | Kind | Items | Also |
+|---|---|---|---|
+| `web`/`api`, with a subscription | `subscription_first` | one recurring plan version, quantity 1, its unit price and currency | Stabileo's order for that price; a period of about the price's interval |
+| `web`/`api`, no subscription | `credit_pack` | one pack version, quantity 1, its unit price and currency | Stabileo's order for that price |
+| `subscription_recurring` | `subscription_renewal` | one recurring plan version, quantity 1, its unit price and currency | a known subscription of the same account; a period |
+| `subscription_update` | `subscription_change` | the plan version among them; with several, the subscription's own | a period |
+| `subscription_payment_method_change` | `payment_method` | any | never credits |
+| anything else | `other` | | never credits; `unexpected_transaction` |
+
+A mismatch opens an issue and grants nothing: `unknown_price`, `amount_mismatch`, `currency_mismatch`, `order_mismatch`, `owner_mismatch`, `ambiguous_items`, `period_mismatch` or `unexpected_transaction`. If a completed transaction is missing a field that decides credits, it is read again from the provider. After the retries it opens `incomplete_transaction`. Nothing is guessed.
+
 ## Non-functional Requirements
 
 - Secrets are read only in `config/runtime.exs` and reach the server through the deploy (`infra/ansible/vars.yml`, `.github/workflows/deploy.yml`, `docs/DEPLOY.md`): `BILLING_PROVIDER`, `BILLING_SIMULATOR_SECRET`, `PADDLE_ENVIRONMENT`, `PADDLE_API_KEY`, `PADDLE_CLIENT_TOKEN`, `PADDLE_WEBHOOK_SECRET`. A sandbox key must start with `pdl_sdbx_apikey_`, the client token with `test_`; anything else leaves Paddle unconfigured
@@ -101,6 +120,7 @@ The role sits on the admin's allowlist row and is read on every request. A manag
 - Amounts are integers in the minor unit; credits are integers in credit micros. No float touches money
 - No prompt, answer, model or drawing is stored for the AI cost report
 - The billing UI is pruned from production builds while the `billing` switch is off there
+- Live isolation: `StabileoBilling.live_allowed?/0` is fixed at compile time. While it is false, every staff change to live billing data is refused with `403 billing_live_locked` before anything is written: grants, credit policy, refunds, cancellations, price links and pushes. Reads are not refused. A change that names no mode goes to `test`. The credit policy is stored per mode. The AI admin's own grant still writes live balances, as it did before billing
 
 ## Dependencies
 
@@ -142,6 +162,16 @@ All per mode and period `[from, to)`, money by currency in the minor unit, never
 
 ## Test Scenarios
 
+Round 2 adds:
+
+- `temporal_order_test.exs`: late renewals, every order of five deliveries, concurrent deliveries, plan changes in both orders, cancel, pause and resume as Paddle sends them.
+- `paddle_fixtures_test.exs`: Paddle's own example notifications, and the simulator's fields checked against them.
+- `reconcile_test.exs`: outages of 1, 3, 7 and 30 days, the page cap, 503s, empty pages, 429 with Retry-After, refunds found in the log.
+- `refunds_test.exs`: successive partials, rounding, over-refunds, spent and expired credits, chargeback then reversal, refund and chargeback together, debt.
+- `random_deliveries_test.exs`: random lifetimes against an independent reference.
+- `live_isolation_test.exs`.
+- `stabileo_ai/upgrade_from_previous_schema_test.exs`.
+
 `apps/stabileo_billing/test/stabileo_billing/simulated_flows_test.exs`, `paddle_contract_test.exs`, the controller tests, and `apps/stabileo_ai/test/stabileo_ai/credit_lots_invariants_test.exs` (model-based) cover: a free account; buying Pro; the period's grant; spending in order; a pack; running out; renewal without rollover; a declined card; a declined renewal and its recovery; cancel and take back; partial and full refunds; a refund after spending; a chargeback on a pack half spent and its reversal; duplicate and reversed notifications; a held notification and the browser's return; a payment never notified found by reconciliation; a crash between the payment and the credit; one event applied by six processes; four checkouts at once; a plan change mid-period; sandbox credits never reaching the AI proxy; bad and old signatures; Paddle's request shapes; price, amount, currency and owner checks; stale snapshots; adjustments before their transaction.
 
 ## Phases
@@ -155,5 +185,13 @@ All per mode and period `[from, to)`, money by currency in the minor unit, never
 
 - Commercial: prices, credits per plan, what a credit buys (markup and credit value), expiry of purchased credits, welcome credits, packs without a plan
 - Whether the AI panel should say "créditos" instead of "tokens" (the panel belongs to the AI chain)
-- Refund and chargeback policy for subscriptions; a chargeback reversed restores nothing automatically
+- Refund and chargeback policy. Three things are open, each with a working default and a policy switch:
+  - **Where a refund takes credits from** (`refund_reach`):
+    - `lot_then_balance` (default) also takes from later purchases and can leave a debt that the next purchase pays.
+    - `lot_only` takes only what is left of the refunded purchase, so spent credits are lost to Stabileo.
+  - **Credits that expired unused** (`refund_expired`):
+    - `skip` (provisional default) leaves them out of what a refund takes back.
+    - `include` takes them from what is left, and can leave a debt.
+  - **A reversed chargeback** opens `chargeback_reversed` and restores nothing by itself. Staff decide whether to grant the credits back.
+- A paused subscription keeps the current period's credits until their end. Ending them at the pause is not built.
 - Taxes and invoices in Argentina (ARCA) are outside this service
