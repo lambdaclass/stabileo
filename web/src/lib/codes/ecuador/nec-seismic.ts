@@ -39,7 +39,7 @@ export function planNecSeismic(input: LoadPlanInput, levels: LevelMass[], sink: 
     importance: [1, 1.3, 1.5], structure: Object.keys(PERIOD),
   });
   if (invalid) { sink.blockedKeys.push(invalid); return out; }
-  const dirs = given.directions ?? input.seismic.directions;
+  const dirs = given.directions ?? { x: true, y: true };
   if (!dirs.x && !dirs.y) return block('loads.tr.noDirection');
   if (!given.zone) return block('loads.nec.seismic.blocked.zone');
   if (!given.region) return block('loads.nec.seismic.blocked.region');

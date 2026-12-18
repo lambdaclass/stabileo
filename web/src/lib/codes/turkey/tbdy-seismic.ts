@@ -45,7 +45,7 @@ export function planTbdy(input: LoadPlanInput, levels: LevelMass[], sink: PlanSi
   dropCirsocSeismic(sink);
   const ti = seismicInputOf(input.codeInputs);
   const block = (key: string, params?: Record<string, string | number>) => { sink.blockedKeys.push(msg(key, params)); return out; };
-  const dirs = ti.directions ?? input.seismic.directions;
+  const dirs = ti.directions ?? { x: true, y: true };
   if (!dirs.x && !dirs.y) return block('loads.tr.noDirection');
   if (!(ti.ss! > 0) || !(ti.s1! > 0)) return block('loads.tr.seismic.blocked.spectrum');
   if (ti.soil === 'ZF') return block('loads.tr.seismic.blocked.zf');

@@ -36,7 +36,7 @@ export function planNsrSeismic(input: LoadPlanInput, levels: LevelMass[], sink: 
   const block = (key: string, params?: Parameters<typeof msg>[1]) => { sink.blockedKeys.push(msg(key, params)); return out; };
   const invalid = invalidField(given, { soil: ['A', 'B', 'C', 'D', 'E', 'F'], structure: Object.keys(PERIOD) }) ?? invalidField(codeInput<NsrBasisInput>(input, CO_ADAPTER.basis), { group: [...GROUPS] });
   if (invalid) { sink.blockedKeys.push(invalid); return out; }
-  const dirs = given.directions ?? input.seismic.directions;
+  const dirs = given.directions ?? { x: true, y: true };
   if (!dirs.x && !dirs.y) return block('loads.tr.noDirection');
   const place = municipality(given.municipality);
   if (given.municipality !== undefined && !place) return block('loads.nsr.seismic.blocked.municipality', { code: given.municipality });

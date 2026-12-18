@@ -15,12 +15,16 @@
     return s === '' || !Number.isFinite(n) ? undefined : n;
   };
   const dirs = $derived(v.directions ?? { x: true, y: true });
-  const zone = $derived(townZone(v.town) ?? v.seismicZone);
+  const zone = $derived(v.town !== undefined ? townZone(v.town) : v.seismicZone);
   const soil = $derived(v.soil ?? SEISMIC_DEFAULTS.soil);
   const importance = $derived(v.importance ?? SEISMIC_DEFAULTS.importance);
   const i = $derived(v.iGiven ?? IMPORTANCE[importance]);
+  const iValid = $derived(v.iGiven === undefined || (v.iGiven >= IMPORTANCE[importance] && v.iGiven <= 3));
   const STRUCTURES: PeriodStructure[] = ['rcMrf', 'compositeMrf', 'steelMrf', 'other'];
-  const allowed = $derived(SYSTEMS.filter((s) => !s.ductileOnly || zone === undefined || zone === 'II'));
+  const permitted = (s: (typeof SYSTEMS)[number]) => !s.ductileOnly || zone === undefined || zone === 'II';
+  const system = $derived(v.system ?? SEISMIC_DEFAULTS.system);
+  const listed = (chosen: string | undefined) => SYSTEMS.filter((s) => permitted(s) || s.key === chosen);
+  const refused = $derived([system, v.systemY].filter((k): k is string => k !== undefined && SYSTEMS.some((s) => s.key === k && !permitted(s))));
 </script>
 
 <div class="al-sub" data-testid="is-seismic-input">
@@ -32,7 +36,7 @@
         {#each TOWNS as c (c)}<option value={c}>{c} · {townZone(c)}</option>{/each}
       </select></label>
     <label class="al-field"><span class="al-label">{t('loads.is.seismic.zone')}</span>
-      <select value={zone ?? ''} disabled={townZone(v.town) !== undefined} onchange={(e) => set({ seismicZone: (e.currentTarget.value || undefined) as SeismicZone | undefined })} data-testid="is-zone">
+      <select value={zone ?? ''} disabled={v.town !== undefined} onchange={(e) => set({ seismicZone: (e.currentTarget.value || undefined) as SeismicZone | undefined })} data-testid="is-zone">
         <option value="">—</option>
         {#each ZONES as z (z)}<option value={z}>{z} · Z = {ZONE_FACTOR[z]}</option>{/each}
       </select></label>
@@ -47,7 +51,9 @@
     <label class="al-field"><span class="al-label">{t('loads.is.seismic.iGiven')}</span>
       <input type="number" min={IMPORTANCE[importance]} step="0.1" value={v.iGiven ?? ''} placeholder={String(IMPORTANCE[importance])} oninput={(e) => set({ iGiven: num(e) })} data-testid="is-i" /></label>
   </div>
-  {#if zone === undefined}<p class="pk-warn" data-testid="is-seismic-missing">{t('loads.is.seismic.blocked.zone')}</p>
+  {#if v.town !== undefined && zone === undefined}<p class="pk-warn" data-testid="is-seismic-town">{tp('loads.is.seismic.blocked.town', { town: v.town })}</p>
+  {:else if zone === undefined}<p class="pk-warn" data-testid="is-seismic-missing">{t('loads.is.seismic.blocked.zone')}</p>
+  {:else if !iValid}<p class="pk-warn" data-testid="is-seismic-importance">{tp('loads.is.seismic.blocked.importance', { min: IMPORTANCE[importance] })}</p>
   {:else}<p class="pk-hint" data-testid="is-seismic-preview">{tp('loads.is.seismic.preview', { zone, z: ZONE_FACTOR[zone], tc: cornerPeriod(soil), i, plateau: ((ZONE_FACTOR[zone] / 2) * 2.5 * i).toFixed(3) })}</p>{/if}
 </div>
 
@@ -55,19 +61,20 @@
   <span class="al-sub-title">{t('loads.is.seismic.systemTitle')}<InfoTip text={t('loads.is.seismic.periodHint')} /></span>
   <div class="al-grid">
     <label class="al-field al-field-wide"><span class="al-label">{t('loads.is.seismic.systemLabel')}</span>
-      <select value={v.system ?? SEISMIC_DEFAULTS.system} onchange={(e) => set({ system: e.currentTarget.value })} data-testid="is-system">
-        {#each allowed as s (s.key)}<option value={s.key}>R = {s.r} · {t(`loads.is.seismic.system.${s.key}`)}</option>{/each}
+      <select value={system} onchange={(e) => set({ system: e.currentTarget.value })} data-testid="is-system">
+        {#each listed(system) as s (s.key)}<option value={s.key}>R = {s.r} · {t(`loads.is.seismic.system.${s.key}`)}</option>{/each}
       </select></label>
     <label class="al-field al-field-wide"><span class="al-label">{t('loads.is.seismic.systemY')}</span>
       <select value={v.systemY ?? ''} onchange={(e) => set({ systemY: e.currentTarget.value || undefined })} data-testid="is-system-y">
         <option value="">{t('loads.tr.seismic.sameSystem')}</option>
-        {#each allowed as s (s.key)}<option value={s.key}>R = {s.r} · {t(`loads.is.seismic.system.${s.key}`)}</option>{/each}
+        {#each listed(v.systemY) as s (s.key)}<option value={s.key}>R = {s.r} · {t(`loads.is.seismic.system.${s.key}`)}</option>{/each}
       </select></label>
     <label class="al-field al-field-wide"><span class="al-label">{t('loads.is.seismic.structure')}</span>
       <select value={v.structure ?? SEISMIC_DEFAULTS.structure} onchange={(e) => set({ structure: e.currentTarget.value as PeriodStructure })} data-testid="is-structure">
         {#each STRUCTURES as s (s)}<option value={s}>{s === 'other' ? 'Ta = 0.09 h/√d' : `Ta = ${FRAME_K[s]} h^0.75`} · {t(`loads.is.seismic.structure.${s}`)}</option>{/each}
       </select></label>
   </div>
+  {#each refused as k (k)}<p class="pk-warn" data-testid="is-system-refused">{tp('loads.is.seismic.blocked.ductile', { system: t(`loads.is.seismic.system.${k}`), zone: zone ?? '' })}</p>{/each}
   <p class="pk-hint" data-testid="is-ecc">{t('loads.is.seismic.eccentricity')}</p>
   <div class="pk-row">
     <span class="pk-label">{t('loads.tr.directions')}</span>

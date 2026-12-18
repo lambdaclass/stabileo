@@ -1,6 +1,6 @@
 import { fromProject, type ProvenancedValue } from '../regulation';
 import { msg, round } from '../message';
-import { windDirectionsOf, type LevelMass, type LoadPlanInput, type PlanSink } from '../../engine/loads/load-plan';
+import { type LevelMass, type LoadPlanInput, type PlanSink } from '../../engine/loads/load-plan';
 import { levelLoads, type WindDirection } from '../../engine/loads/wind-cases';
 import { BR_ADAPTER, WIND_DEFAULTS, codeInput, type NbrWindInput, type StatisticalGroup, type Terrain } from './inputs';
 import { NBR_6123 } from './refs';
@@ -107,9 +107,8 @@ export function planNbrWind(input: LoadPlanInput, levels: LevelMass[], sink: Pla
   if (wi.v0 === undefined) sink.assumptions.push(msg('loads.nbr.wind.assumption.v0', { v0 }));
   if (wi.category === undefined) sink.assumptions.push(msg('loads.nbr.wind.assumption.category', { category }));
   sink.assumptions.push(msg('loads.nbr.wind.assumption.walls'));
-  const dirs: WindDirection[] = wi.directions
-    ? [...(wi.directions.x ? (['+x', '-x'] as const) : []), ...(wi.directions.y ? (['+y', '-y'] as const) : [])]
-    : windDirectionsOf(input.wind);
+  const axes = wi.directions ?? { x: true, y: true };
+  const dirs: WindDirection[] = [...(axes.x ? (['+x', '-x'] as const) : []), ...(axes.y ? (['+y', '-y'] as const) : [])];
   if (!dirs.length) { sink.blockedKeys.push(msg('loads.tr.noDirection')); return { windQh: undefined }; }
   let qTop = 0;
   for (const axis of ['x', 'y'] as const) {

@@ -1,6 +1,6 @@
 import { fromProject, type ProvenancedValue } from '../regulation';
 import { msg, round } from '../message';
-import { windDirectionsOf, type LevelMass, type LoadPlanInput, type PlanSink } from '../../engine/loads/load-plan';
+import { type LevelMass, type LoadPlanInput, type PlanSink } from '../../engine/loads/load-plan';
 import { levelLoads, type WindDirection } from '../../engine/loads/wind-cases';
 import { CO_ADAPTER, EXPOSURES, GROUPS, WIND_DEFAULTS, WIND_REGIONS, codeInput, groupOf, type Exposure, type NsrBasisInput, type NsrWindInput, type UseGroup, type WindRegion } from './inputs';
 import { NSR_B } from './refs';
@@ -99,9 +99,8 @@ export function planNsrWind(input: LoadPlanInput, levels: LevelMass[], sink: Pla
   else sink.assumptions.push(msg('loads.nsr.wind.assumption.region', { v: UNSTUDIED_SPEED }));
   sink.derivation.push(msg('loads.nsr.wind.derivation.factors', { exposure, kzt, kd: KD, group, i: importance, g: GUST, qh: round(velocityPressure(speed, exposure, h, kzt, importance), 3), h: round(h, 2) }));
   if (wi.exposure === undefined) sink.assumptions.push(msg('loads.nsr.wind.assumption.exposure', { exposure }));
-  const dirs: WindDirection[] = wi.directions
-    ? [...(wi.directions.x ? (['+x', '-x'] as const) : []), ...(wi.directions.y ? (['+y', '-y'] as const) : [])]
-    : windDirectionsOf(input.wind);
+  const axes = wi.directions ?? { x: true, y: true };
+  const dirs: WindDirection[] = [...(axes.x ? (['+x', '-x'] as const) : []), ...(axes.y ? (['+y', '-y'] as const) : [])];
   if (!dirs.length) { sink.blockedKeys.push(msg('loads.tr.noDirection')); return { windQh: undefined }; }
   if (!lv.some((l) => l.elevation > base + 1e-6)) { sink.unsupportedKeys.push(msg('loads.nsr.wind.note.noStorey')); return { windQh: undefined }; }
   for (const axis of ['x', 'y'] as const) {

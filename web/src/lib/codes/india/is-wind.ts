@@ -1,6 +1,6 @@
 import { fromProject, type ProvenancedValue } from '../regulation';
 import { msg, round } from '../message';
-import { windDirectionsOf, type LevelMass, type LoadPlanInput, type PlanSink } from '../../engine/loads/load-plan';
+import { type LevelMass, type LoadPlanInput, type PlanSink } from '../../engine/loads/load-plan';
 import { levelLoads, type WindDirection } from '../../engine/loads/wind-cases';
 import { invalidField } from '../families/code-input-guard';
 import { BASIC_SPEEDS, CYCLONIC, IN_ADAPTER, STRUCTURE_CLASSES, TERRAINS, WIND_DEFAULTS, codeInput, type BasicSpeed, type Cyclonic, type IsWindInput, type StructureClass, type Terrain } from './inputs';
@@ -111,9 +111,8 @@ export function planIsWind(input: LoadPlanInput, levels: LevelMass[], sink: Plan
   const lv = region ? levels.map((l) => ({ ...l, nodeIds: l.nodeIds.filter((id) => region.has(id)) })).filter((l) => l.nodeIds.length > 0) : levels;
   const nodes = [...input.model.nodes.values()].filter((n) => !region || region.has(n.id));
   if (!nodes.length || !lv.length) { sink.unsupportedKeys.push(msg('loadPlan.note.windEmptyRegion')); return { windQh: undefined }; }
-  const dirs: WindDirection[] = wi.directions
-    ? [...(wi.directions.x ? (['+x', '-x'] as const) : []), ...(wi.directions.y ? (['+y', '-y'] as const) : [])]
-    : windDirectionsOf(input.wind);
+  const axes = wi.directions ?? { x: true, y: true };
+  const dirs: WindDirection[] = [...(axes.x ? (['+x', '-x'] as const) : []), ...(axes.y ? (['+y', '-y'] as const) : [])];
   if (!dirs.length) { sink.blockedKeys.push(msg('loads.tr.noDirection')); return { windQh: undefined }; }
   const base = Math.min(...levels.map((l) => l.elevation));
   if (!lv.some((l) => l.elevation > base + 1e-6)) { sink.unsupportedKeys.push(msg('loads.is.wind.note.noStorey')); return { windQh: undefined }; }
@@ -138,6 +137,20 @@ export function planIsWind(input: LoadPlanInput, levels: LevelMass[], sink: Plan
     return { windQh: undefined };
   }
 
+  const faces = [];
+  for (const axis of ['x', 'y'] as const) {
+    const senses = dirs.filter((d) => d.endsWith(axis));
+    if (!senses.length) continue;
+    const span = axis === 'x' ? by : bx, along = axis === 'x' ? bx : by;
+    const across = span > 1e-9 ? span : input.tributaryWidth;
+    const plan = [span, along].filter((d) => d > 1e-9);
+    const l = plan.length ? Math.max(...plan) : 0, w = plan.length ? Math.min(...plan) : 0;
+    const face: Face = span >= along ? 'long' : 'short';
+    const c = w > 1e-9 ? cpe(h / w, l / w, face) : null;
+    if (!c) { sink.blockedKeys.push(msg('loads.is.wind.blocked.plan', { ratio: round(w > 1e-9 ? l / w : 0, 2) })); return { windQh: undefined }; }
+    faces.push({ axis, senses, across, l, w, face, c });
+  }
+
   sink.refs.push(
     IS_875_3('6.2', 'basic wind speed'), IS_875_3('Table 1', 'risk coefficient k1'), IS_875_3('Table 2', 'terrain and height factor k2'),
     IS_875_3('6.3.3', 'topography factor k3'), IS_875_3('6.3.4', 'importance factor for the cyclonic region k4'), IS_875_3('7.2', 'design wind pressure'),
@@ -153,16 +166,7 @@ export function planIsWind(input: LoadPlanInput, levels: LevelMass[], sink: Plan
   if (wi.terrain === undefined) sink.assumptions.push(msg('loads.is.wind.assumption.terrain', { terrain }));
   if (wi.tributaryAreaM2 === undefined) sink.assumptions.push(msg('loads.is.wind.assumption.ka'));
   if (f.kd * f.ka * f.kc < MIN_SHARE) sink.derivation.push(msg('loads.is.wind.derivation.floor', { share: MIN_SHARE }));
-  for (const axis of ['x', 'y'] as const) {
-    const senses = dirs.filter((d) => d.endsWith(axis));
-    if (!senses.length) continue;
-    const span = axis === 'x' ? by : bx, along = axis === 'x' ? bx : by;
-    const across = span > 1e-9 ? span : input.tributaryWidth;
-    const plan = [span, along].filter((d) => d > 1e-9);
-    const l = plan.length ? Math.max(...plan) : 0, w = plan.length ? Math.min(...plan) : 0;
-    const face: Face = span >= along ? 'long' : 'short';
-    const c = w > 1e-9 ? cpe(h / w, l / w, face) : null;
-    if (!c) { sink.blockedKeys.push(msg('loads.is.wind.blocked.plan', { ratio: round(w > 1e-9 ? l / w : 0, 2) })); return { windQh: undefined }; }
+  for (const { axis, senses, across, l, w, face, c } of faces) {
     sink.derivation.push(msg('loads.is.wind.derivation.cp', {
       dir: axis.toUpperCase(), hw: round(h / w, 2), lw: round(l / w, 2), face: msg(`loads.is.wind.face.${face}`), windward: c.windward, leeward: c.leeward,
     }));

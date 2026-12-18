@@ -99,7 +99,8 @@ describe.each(FAMILIES)('%s: the plan of a frame', (family) => {
   });
 
   it('only the directions asked for', () => {
-    const p = plan(3, { wind: WIND(true, false), seismic: { ...SEISMIC_ON(false), directions: { x: true, y: false } } });
+    const xOnly = Object.fromEntries(Object.entries(INPUTS[family]).map(([k, v]) => [k, { ...(v as object), directions: { x: true, y: false } }]));
+    const p = plan(3, { codeInputs: xOnly });
     const names = p.cases.map((c) => JSON.stringify(c.nameParams ?? {}));
     expect(names.some((n) => n.includes('Y'))).toBe(false);
   });
