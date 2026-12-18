@@ -51,6 +51,18 @@ describe('which local supports the solve would read as another support (#2949)',
     expect(refused([1, 0, 0], { ty: true }, 30)).toBe(true);              // rolled 30°: local y leaves Y
   });
 
+  it('refuses a mixed local support whose member is missing or has no length, since its frame is unknown; all or nothing still passes', () => {
+    const missing = { ...(structure([S, 0, S], { tx: true }) as Record<string, unknown>), elements: new Map() };
+    expect(localSupportsReadGlobal(missing as never)).toEqual([2]);
+    const pinnedMissing = { ...(structure([S, 0, S], { tx: true, ty: true, tz: true }) as Record<string, unknown>), elements: new Map() };
+    expect(localSupportsReadGlobal(pinnedMissing as never)).toEqual([]);
+    expect(refused([0, 0, 0], { tx: true })).toBe(true);
+    const noRef = structure([1, 0, 0], { tx: true }) as { supports: Map<number, Support> };
+    const s = noRef.supports.get(1)!;
+    noRef.supports.set(1, { ...s, dofLocalElementId: undefined } as Support);
+    expect(localSupportsReadGlobal(noRef as never)).toEqual([2]);
+  });
+
   it('names it in the model checks as an error', () => {
     const m = { ...(structure([S, 0, S], { tx: true }) as object), loads: [], loadCases: [], combinations: [], materials: new Map(), plates: new Map(), quads: new Map(), constraints: [], connectors: new Map() };
     expect(checkModel(m as never).find((d) => d.code === 'MODEL_LOCAL_SUPPORT_UNSUPPORTED')).toMatchObject({ severity: 'error', nodeIds: [2] });
