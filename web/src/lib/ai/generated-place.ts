@@ -230,6 +230,14 @@ function placeFootbridgeLoads(spec: GeneratedSpec, topology: Topology, basis: Co
  * Replace the model with the generated structure and its roof loads, self-weight in the dead case,
  * in one undo step. Answers the material it was given and the generator's assumptions (i18n keys).
  */
+/** The case the drafted roof loads were written to, typed and named as the roof live load it is. */
+function roofLiveCase(): void {
+  const live = modelStore.model.loadCases.find((c) => c.type === 'L' && modelStore.model.loads.some((l) => (l.data as { caseId?: number }).caseId === c.id));
+  if (!live) return;
+  modelStore.updateLoadCaseType(live.id, 'Lr');
+  modelStore.updateLoadCase(live.id, t('autoLoad.roofLiveCase'));
+}
+
 export function placeGenerated(spec: GeneratedSpec, atIso: string): { material: string; assumptionKeys: string[] } {
   const topology = topologyOf(spec);
   const built = buildGenerated(spec, topology, generatedName(spec));
@@ -250,6 +258,8 @@ export function placeGenerated(spec: GeneratedSpec, atIso: string): { material: 
     purlinDeflectionRule(topology.members.map((m) => m.role));
     if (shedLoads) placeShedLoads(spec, topology, basis!);
     if (footbridgeLoads) placeFootbridgeLoads(spec, topology, basis!);
+    // A roof's live load drafted straight onto the default live case is the roof's: typed Lr, as the shed's is.
+    if (!shedLoads && !footbridgeLoads && spec.liveLoad !== null && (spec.generator === 'truss' || spec.generator === 'shed')) roofLiveCase();
     showGravityCases();
     const dead = modelStore.model.loadCases.find((c) => c.type === 'D')?.id;
     if (spec.deadLoad !== null && pro && modelStore.analysis?.selfWeight === undefined && dead !== undefined) {

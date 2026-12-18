@@ -43,6 +43,8 @@ export interface ChatMessage {
   answered?: boolean;
   /** What a senior engineer would check on the model just solved. */
   review?: SeniorReview | 'running';
+  /** The model the review was taken of (load epoch and version): once it changes, the review is of a model that is gone. */
+  reviewedOn?: string;
   /** Shed options built, sized and weighed side by side (`compare_shed_options`). */
   comparison?: OptionRow[] | 'running';
   comparisonNow?: string;

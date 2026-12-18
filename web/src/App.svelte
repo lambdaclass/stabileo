@@ -308,7 +308,8 @@
 
   function openAiPanel() {
     if (uiStore.appMode === 'pro') {
-      if (aiPanelOpen) { uiStore.rightDrawerOpen = false; return; }
+      // Open but folded away (the panel's own close hides it): the AI button shows it again, not closes it.
+      if (aiPanelOpen && (uiStore.isMobile || uiStore.proPanelVisible)) { uiStore.rightDrawerOpen = false; return; }
       uiStore.proActiveTab = 'ai';
       // A phone's sheet shows the stage's commands first: folded, it shows the AI, as Settings does.
       if (uiStore.isMobile) proPhoneStage.settle();

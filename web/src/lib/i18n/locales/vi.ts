@@ -11578,6 +11578,8 @@ const vi: Translations = {
   'ai.risk.low': "Rủi ro thấp",
   'ai.risk.raisedByChecks': "Được nâng từ {from} bởi các kiểm tra của ứng dụng: chúng tìm thấy thanh không đạt hoặc cần xem lại.",
   'ai.review.incomplete': "Đánh giá chưa đầy đủ: còn {n} kiểm tra chờ. Mức rủi ro chỉ áp dụng cho phần đã kiểm tra.",
+  'ai.review.outdated': "Mô hình đã thay đổi sau lần rà soát này: các thao tác thép của nó bị tắt. Hãy rà soát lại mô hình.",
+  'ai.projectChanged': "Một dự án khác đã được mở trong lúc AI trả lời: câu trả lời dành cho dự án trước và không được áp dụng vào dự án này.",
   'ai.risk.medium': "Rủi ro trung bình",
   'ai.risk.high': "Rủi ro cao",
   'ai.risk.critical': "Rủi ro nghiêm trọng",

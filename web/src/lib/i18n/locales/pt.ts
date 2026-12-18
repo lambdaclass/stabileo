@@ -11844,6 +11844,8 @@ const pt: Translations = {
   'ai.risk.low': "Risco baixo",
   'ai.risk.raisedByChecks': "Elevado de {from} pelas verificações do app: elas encontraram barras que falham ou precisam de revisão.",
   'ai.review.incomplete': "Avaliação incompleta: {n} verificações pendentes. O risco refere-se só ao que foi verificado.",
+  'ai.review.outdated': "O modelo mudou depois desta revisão: suas ações de aço ficam desativadas. Revise o modelo novamente.",
+  'ai.projectChanged': "Outro projeto foi aberto enquanto a IA respondia: a resposta era para o projeto anterior e não foi aplicada a este.",
   'ai.risk.medium': "Risco médio",
   'ai.risk.high': "Risco alto",
   'ai.risk.critical': "Risco crítico",

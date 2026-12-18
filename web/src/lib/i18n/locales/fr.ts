@@ -11645,6 +11645,8 @@ const fr: Translations = {
   'ai.risk.low': "Risque faible",
   'ai.risk.raisedByChecks': "Relevé depuis {from} par les vérifications de l’application : elles ont trouvé des barres qui échouent ou à revoir.",
   'ai.review.incomplete': "Évaluation incomplète : {n} vérifications en attente. Le risque ne porte que sur ce qui a été vérifié.",
+  'ai.review.outdated': "Le modèle a changé après cette revue : ses actions acier sont désactivées. Relancez la revue du modèle.",
+  'ai.projectChanged': "Un autre projet a été ouvert pendant que l’IA répondait : sa réponse concernait le projet précédent et n’a pas été appliquée à celui-ci.",
   'ai.risk.medium': "Risque moyen",
   'ai.risk.high': "Risque élevé",
   'ai.risk.critical': "Risque critique",

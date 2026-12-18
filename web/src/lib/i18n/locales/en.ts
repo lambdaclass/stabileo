@@ -12483,6 +12483,8 @@ const en: Record<string, string> = {
   'ai.risk.low': "Low risk",
   'ai.risk.raisedByChecks': "Raised from {from} by the app's checks: they found members that fail or need review.",
   'ai.review.incomplete': "Incomplete evaluation: {n} checks pending. The risk refers only to what was checked.",
+  'ai.review.outdated': "The model changed after this review: its steel actions are disabled. Review the model again.",
+  'ai.projectChanged': "Another project was opened while the AI answered: its answer was for the previous project and was not applied to this one.",
   'ai.risk.medium': "Medium risk",
   'ai.risk.high': "High risk",
   'ai.risk.critical': "Critical risk",

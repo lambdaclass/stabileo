@@ -11644,6 +11644,8 @@ const de: Translations = {
   'ai.risk.low': "Geringes Risiko",
   'ai.risk.raisedByChecks': "Von {from} angehoben durch die Prüfungen der App: sie fanden Stäbe, die versagen oder zu prüfen sind.",
   'ai.review.incomplete': "Unvollständige Bewertung: {n} Nachweise ausstehend. Das Risiko bezieht sich nur auf das Geprüfte.",
+  'ai.review.outdated': "Das Modell hat sich nach dieser Prüfung geändert: ihre Stahlaktionen sind deaktiviert. Prüfen Sie das Modell erneut.",
+  'ai.projectChanged': "Während die KI antwortete, wurde ein anderes Projekt geöffnet: Die Antwort galt dem vorherigen Projekt und wurde hier nicht übernommen.",
   'ai.risk.medium': "Mittleres Risiko",
   'ai.risk.high': "Hohes Risiko",
   'ai.risk.critical': "Kritisches Risiko",

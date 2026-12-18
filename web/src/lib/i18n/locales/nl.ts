@@ -11973,6 +11973,8 @@ const nl: Translations = {
   "ai.risk.low": "Laag risico",
   "ai.risk.raisedByChecks": "Verhoogd van {from} door de controles van de app: ze vonden staven die falen of nagekeken moeten worden.",
   "ai.review.incomplete": "Onvolledige beoordeling: {n} toetsingen open. Het risico geldt alleen voor wat is getoetst.",
+  "ai.review.outdated": "Het model is na deze beoordeling gewijzigd: de staalacties ervan zijn uitgeschakeld. Beoordeel het model opnieuw.",
+  "ai.projectChanged": "Er werd een ander project geopend terwijl de AI antwoordde: het antwoord gold het vorige project en is hier niet toegepast.",
   "ai.risk.medium": "Gemiddeld risico",
   "ai.risk.high": "Hoog risico",
   "ai.risk.critical": "Kritiek risico",

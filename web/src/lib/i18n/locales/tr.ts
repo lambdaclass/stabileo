@@ -11652,6 +11652,8 @@ const tr: Translations = {
   'ai.risk.low': "Düşük risk",
   'ai.risk.raisedByChecks': "Uygulamanın kontrolleri {from} düzeyinden yükseltti: başarısız ya da incelenmesi gereken elemanlar buldular.",
   'ai.review.incomplete': "Eksik değerlendirme: {n} kontrol beklemede. Risk yalnızca kontrol edilenlere ilişkindir.",
+  'ai.review.outdated': "Model bu incelemeden sonra değişti: çelik işlemleri devre dışı. Modeli yeniden inceleyin.",
+  'ai.projectChanged': "Yapay zekâ yanıt verirken başka bir proje açıldı: yanıt önceki proje içindi ve buna uygulanmadı.",
   'ai.risk.medium': "Orta risk",
   'ai.risk.high': "Yüksek risk",
   'ai.risk.critical': "Kritik risk",

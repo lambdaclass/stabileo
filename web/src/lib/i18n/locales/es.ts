@@ -12472,6 +12472,8 @@ const es: Record<string, string> = {
   'ai.risk.low': "Riesgo bajo",
   'ai.risk.raisedByChecks': "Subido desde {from} por las comprobaciones de la app: encontraron barras que fallan o que hay que revisar.",
   'ai.review.incomplete': "Evaluación incompleta: {n} comprobaciones pendientes. El riesgo se refiere sólo a lo comprobado.",
+  'ai.review.outdated': "El modelo cambió después de esta revisión: sus acciones de acero quedan deshabilitadas. Revisá el modelo de nuevo.",
+  'ai.projectChanged': "Se abrió otro proyecto mientras la IA respondía: su respuesta era para el proyecto anterior y no se aplicó en este.",
   'ai.risk.medium': "Riesgo medio",
   'ai.risk.high': "Riesgo alto",
   'ai.risk.critical': "Riesgo crítico",

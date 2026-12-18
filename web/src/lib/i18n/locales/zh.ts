@@ -12259,6 +12259,8 @@ const zh: Translations = {
   "ai.risk.low": "低风险",
   "ai.risk.raisedByChecks": "已由应用程序的检查从 {from} 调高：发现了不满足或需要复核的构件。",
   "ai.review.incomplete": "评估不完整：{n} 项检查待完成。风险仅针对已检查的内容。",
+  "ai.review.outdated": "此审查之后模型已更改：其钢构件操作已禁用。请重新审查模型。",
+  "ai.projectChanged": "AI 回答期间打开了另一个项目：该回答针对之前的项目，未应用到当前项目。",
   "ai.risk.medium": "中等风险",
   "ai.risk.high": "高风险",
   "ai.risk.critical": "严重风险",

@@ -11577,6 +11577,8 @@ const pl: Translations = {
   'ai.risk.low': "Niskie ryzyko",
   'ai.risk.raisedByChecks': "Podniesione z {from} przez sprawdzenia aplikacji: znalazły pręty, które nie spełniają wymagań lub wymagają przeglądu.",
   'ai.review.incomplete': "Niepełna ocena: {n} sprawdzeń w toku. Ryzyko dotyczy tylko tego, co sprawdzono.",
+  'ai.review.outdated': "Model zmienił się po tym przeglądzie: jego działania dotyczące stali są wyłączone. Przejrzyj model ponownie.",
+  'ai.projectChanged': "Podczas odpowiedzi AI otwarto inny projekt: odpowiedź dotyczyła poprzedniego projektu i nie została zastosowana w tym.",
   'ai.risk.medium': "Średnie ryzyko",
   'ai.risk.high': "Wysokie ryzyko",
   'ai.risk.critical': "Krytyczne ryzyko",

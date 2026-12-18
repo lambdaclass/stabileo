@@ -337,7 +337,16 @@
     chat.buildStartedAt = Date.now();
     chat.lastCountAt = 0;
   }
+  /** The project an AI answer was asked for: an answer arriving after another project opened is not placed in it. */
+  let streamEpoch: number | null = null;
+  function projectChanged(epoch: number): boolean {
+    if (modelStore.loadEpoch === epoch) return false;
+    chat.messages.push({ role: 'system', tone: 'info', text: t('ai.projectChanged') });
+    scrollChatToBottom();
+    return true;
+  }
   function onStreamProgress(p: LlmProgress) {
+    if (streamEpoch !== null && modelStore.loadEpoch !== streamEpoch) return;
     chat.streamPhase = p.phase;
     if (p.input === undefined) return;
     const now = performance.now();
@@ -517,10 +526,13 @@
       const said = opts.prompt ?? (contexts.length ? `${text}\n\n${contexts.join('\n\n')}` : text);
       sent = correcting ? correctionPrompt(said, parametric, opts.checks) : opts.checks?.length ? reviewPrompt(said, opts.checks, opts.digest) : said;
       const history = historyToSend(chat.history);
+      const epoch = modelStore.loadEpoch;
+      streamEpoch = epoch;
       const resp = await buildModel(sent, i18n.locale, mode, ctx, currentSnap, history.length > 0 ? history : undefined, undefined, ac.signal, { images, pro: inPro, onProgress: onStreamProgress, ...(opts.intent ? { intent: opts.intent } : {}) });
 
       clearLivePreview();
       chat.messages = chat.messages.filter(m => !m.isBuilding);
+      if (projectChanged(epoch)) return;
       rememberExchange(sent, images, resp);
       recordResponse(resp);
 
@@ -767,6 +779,7 @@
     const msg = chat.messages[index];
     if (!msg) return Promise.resolve(undefined);
     msg.review = 'running';
+    msg.reviewedOn = modelKey();
     const pending = new Promise<SeniorReview | undefined>((done) => setTimeout(async () => {
       let review: SeniorReview | undefined;
       try { review = await seniorReview({ startingProfiles }); } catch { review = undefined; }
@@ -808,6 +821,10 @@
 
   const outcomeText = (r: { kind: 'cancelled' | 'busy' } | { kind: 'failed'; error: string }) => (r.kind === 'failed' ? r.error : r.kind === 'busy' ? 'ai.steel.busy' : 'ai.steel.cancelled');
 
+  const modelKey = () => `${modelStore.loadEpoch}|${modelStore.modelVersion}`;
+  /** A review taken of a model since edited: its steel actions would read the model as it is now, not the one reviewed. */
+  const outdated = (msg: ChatMessage) => msg.reviewedOn !== undefined && msg.reviewedOn !== modelKey();
+
   /** Whether the message a run was started for is still in the chat, on the model it was started on. */
   function stillFor(msg: ChatMessage) {
     const epoch = modelStore.loadEpoch;
@@ -818,7 +835,7 @@
   async function verifySteel(index: number) {
     if (modelBusy || chat.buildLoading || chat.pendingDraft) return;
     const msg = chat.messages[index];
-    if (!msg || !msg.review || msg.review === 'running') return;
+    if (!msg || !msg.review || msg.review === 'running' || outdated(msg)) return;
     watchSteel(index);
     try {
       const r = await verifySteelRun(steelSheets, stillFor(msg));
@@ -836,7 +853,7 @@
   async function sizeSteel(index: number) {
     if (modelBusy || chat.buildLoading || chat.pendingDraft) return;
     const msg = chat.messages[index];
-    if (!msg) return;
+    if (!msg || outdated(msg)) return;
     watchSteel(index);
     let review: SeniorReview | undefined, reviewed: ChatMessage | null = null, sheet: SteelSheet | null = null;
     try {
@@ -1038,6 +1055,8 @@
       const digest = hasModelOnCanvas && hasResults ? modelDigest(null) : '';
       const ctx = hasModelOnCanvas ? { ...buildModelContext(modelStore), ...(digest ? { resultsDigest: digest } : {}) } : undefined;
       const currentSnap = hasModelOnCanvas ? compactSnapshotForAi($state.snapshot(modelStore.snapshot()) as Record<string, unknown>) : undefined;
+      const epoch = modelStore.loadEpoch;
+      streamEpoch = epoch;
       const resp = await buildModel(
         'Fix the solver issues in this model',
         i18n.locale,
@@ -1052,6 +1071,7 @@
 
       clearLivePreview();
       chat.messages = chat.messages.filter(m => !m.isBuilding);
+      if (projectChanged(epoch)) return;
 
       rememberExchange('Fix the solver issues', [], resp);
       recordResponse(resp);
@@ -1247,7 +1267,11 @@
       const context = checksContext(items);
       // The model's own conclusion is kept as it came; the card raises it to the checks on hand
       // whenever they change (a steel sheet read later, a correction), never at this moment only.
-      msg.aiReview = await reviewModel(buildArtifact(results as never, modelStore.nodes.size, modelStore.elements.size), i18n.locale, context || undefined);
+      const epoch = modelStore.loadEpoch;
+      const answer = await reviewModel(buildArtifact(results as never, modelStore.nodes.size, modelStore.elements.size), i18n.locale, context || undefined);
+      // Another project opened while the AI read this one: its reading is of a model no longer on hand.
+      if (modelStore.loadEpoch !== epoch) { msg.aiReview = null; msg.aiReviewError = t('ai.projectChanged'); return; }
+      msg.aiReview = answer;
     } catch (e) {
       msg.aiReview = null;
       msg.aiReviewError = (e as Error)?.message || t('ai.unknownError');
@@ -1420,7 +1444,8 @@
               <CompareCard rows={msg.comparison} progress={msg.comparisonNow ?? ''} done={!chat.comparing || msg.recommended !== undefined} recommended={msg.recommended ?? -1} taken={msg.taken ?? -1} hypotheses={msg.hypotheses ?? []} busy={chat.comparing || chat.sizingIndex >= 0 || !!chat.pendingDraft} onTake={(k) => takeCompared(i, k)} />
             {/if}
             {#if msg.review}
-              <SeniorReviewCard review={msg.review} sizing={modelBusy} blocked={!!chat.pendingDraft} progress={chat.sizingIndex === i ? chat.sizingNow : ''} running={chat.sizingIndex === i} pro={uiStore.analysisMode === 'pro'} onVerify={() => verifySteel(i)} onSize={() => sizeSteel(i)} onCancel={() => steelSheets.cancel()} onAskFix={() => askFixReview(i)} />
+              {#if outdated(msg) && msg.review !== 'running'}<p class="review-outdated" data-testid="senior-outdated">{t('ai.review.outdated')}</p>{/if}
+              <SeniorReviewCard review={msg.review} sizing={modelBusy} blocked={!!chat.pendingDraft || outdated(msg)} progress={chat.sizingIndex === i ? chat.sizingNow : ''} running={chat.sizingIndex === i} pro={uiStore.analysisMode === 'pro'} onVerify={() => verifySteel(i)} onSize={() => sizeSteel(i)} onCancel={() => steelSheets.cancel()} onAskFix={() => askFixReview(i)} />
             {/if}
             {#if msg.aiReview !== undefined}
               <AiReviewCard review={msg.aiReview} checks={msg.review && msg.review !== 'running' ? msg.review.items : []} error={msg.aiReviewError} busy={chat.reviewing || chat.buildLoading} onRerun={() => void aiReviewInto(i)} />
@@ -1515,6 +1540,7 @@
 </svelte:element>
 
 <style>
+  .review-outdated { margin: 0 0 4px; font-size: 0.68rem; color: var(--st-text-2); }
   .plan-offer { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin: 0 0 0.4rem; padding: 0.35rem 0.5rem; border: 1px solid var(--st-hair); border-radius: var(--st-radius); background: var(--st-surface-2); font-size: 0.68rem; color: var(--st-text-2); line-height: 1.35; }
   .plan-offer .next-chip { flex: none; }
   .release-btn { align-self: flex-start; margin-top: 0.35rem; }

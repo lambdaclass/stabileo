@@ -11680,6 +11680,8 @@ const ja: Translations = {
   'ai.risk.low': "低リスク",
   'ai.risk.raisedByChecks': "アプリの照査により {from} から引き上げ：NG または確認が必要な部材が見つかりました。",
   'ai.review.incomplete': "評価は不完全です：{n} 件の照査が保留中です。リスクは照査済みの範囲についてのみです。",
+  'ai.review.outdated': "このレビューの後にモデルが変更されました：その鋼材の操作は無効です。モデルを再度レビューしてください。",
+  'ai.projectChanged': "AI の回答中に別のプロジェクトが開かれました：回答は前のプロジェクト向けのため、このプロジェクトには適用していません。",
   'ai.risk.medium': "中リスク",
   'ai.risk.high': "高リスク",
   'ai.risk.critical': "重大なリスク",

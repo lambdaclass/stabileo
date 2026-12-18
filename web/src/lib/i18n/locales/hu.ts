@@ -11297,6 +11297,8 @@ const hu: Translations = {
   "ai.risk.low": "Alacsony kockázat",
   "ai.risk.raisedByChecks": "{from} szintről az alkalmazás ellenőrzései emelték: nem megfelelő vagy felülvizsgálandó rudakat találtak.",
   "ai.review.incomplete": "Hiányos értékelés: {n} ellenőrzés függőben. A kockázat csak az ellenőrzöttekre vonatkozik.",
+  "ai.review.outdated": "A modell megváltozott a felülvizsgálat óta: az acélműveletei le vannak tiltva. Vizsgálja felül újra a modellt.",
+  "ai.projectChanged": "Másik projekt nyílt meg, miközben az MI válaszolt: a válasz az előző projektre vonatkozott, és erre nem lett alkalmazva.",
   "ai.risk.medium": "Közepes kockázat",
   "ai.risk.high": "Magas kockázat",
   "ai.risk.critical": "Kritikus kockázat",

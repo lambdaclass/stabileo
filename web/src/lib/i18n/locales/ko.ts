@@ -11679,6 +11679,8 @@ const ko: Translations = {
   'ai.risk.low': "낮은 위험",
   'ai.risk.raisedByChecks': "앱의 검토로 {from}에서 상향: 불합격이거나 검토가 필요한 부재를 찾았습니다.",
   'ai.review.incomplete': "불완전한 평가: {n}건의 검토가 보류 중입니다. 위험도는 검토된 범위에만 해당합니다.",
+  'ai.review.outdated': "이 검토 이후 모델이 변경되었습니다: 강재 작업이 비활성화됩니다. 모델을 다시 검토하세요.",
+  'ai.projectChanged': "AI가 답하는 동안 다른 프로젝트가 열렸습니다: 답변은 이전 프로젝트에 대한 것이어서 이 프로젝트에는 적용하지 않았습니다.",
   'ai.risk.medium': "중간 위험",
   'ai.risk.high': "높은 위험",
   'ai.risk.critical': "심각한 위험",
