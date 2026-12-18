@@ -1,0 +1,92 @@
+#!/usr/bin/env node
+// Checks the Paddle Sandbox set-up before anything starts, and prints only PASS, WARN or FAIL
+// lines, never a value. Exit code 1 on any FAIL; backend.sh and the gate refuse to start then.
+//
+//   node scripts/billing-sandbox/doctor.mjs            # local checks
+//   node scripts/billing-sandbox/doctor.mjs --online   # also asks Paddle Sandbox (one GET)
+//
+// --online proves what prefixes cannot: that the API key is accepted by the sandbox API, and that
+// PADDLE_WEBHOOK_SECRET is the secret of PADDLE_NOTIFICATION_SETTING_ID, an active destination
+// pointing at the billing webhook. The secret is compared by digest. PADDLE_API_BASE may redirect
+// the request, but only to this machine (a stand-in for tests).
+
+import { createHash, timingSafeEqual } from 'node:crypto';
+import { createServer } from 'node:net';
+import { existsSync, readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const SANDBOX_API = 'https://sandbox-api.paddle.com';
+const WEBHOOK_PATH = '/api/v1/billing/webhooks/paddle';
+
+export function localChecks(env, extra = {}) {
+  const out = [];
+  const check = (ok, label, failWith = 'FAIL') => out.push([ok ? 'PASS' : failWith, label]);
+  check(env.STABILEO_SANDBOX_READY === '1', 'credentials loaded together by secrets.sh');
+  check(/^pdl_sdbx_apikey_.+/.test(env.PADDLE_API_KEY ?? ''), 'PADDLE_API_KEY is a sandbox key');
+  check(!/^pdl_live/.test(env.PADDLE_API_KEY ?? ''), 'PADDLE_API_KEY is not a live key');
+  check(/^test_.+/.test(env.PADDLE_CLIENT_TOKEN ?? ''), 'PADDLE_CLIENT_TOKEN is a sandbox token');
+  check(/^pdl_ntfset_.+/.test(env.PADDLE_WEBHOOK_SECRET ?? ''), 'PADDLE_WEBHOOK_SECRET is a notification secret');
+  check(/^ntfset_.+/.test(env.PADDLE_NOTIFICATION_SETTING_ID ?? ''), 'PADDLE_NOTIFICATION_SETTING_ID names a destination');
+  check(env.PADDLE_ENVIRONMENT === 'sandbox', 'PADDLE_ENVIRONMENT is sandbox');
+  check(env.BILLING_PROVIDER === 'paddle', 'BILLING_PROVIDER is paddle');
+  check(env.BIND !== 'all', 'the backend listens on 127.0.0.1 only (BIND is not all)');
+  const inst = Number(env.INST ?? extra.inst ?? 0);
+  const db = env.DEV_DB ?? `stabileo_sandbox_${inst}`;
+  check(/^stabileo_sandbox_\d+$/.test(db), `the database is an isolated sandbox one (${db})`);
+  check(!/staging|prod/i.test(env.DATABASE_URL ?? ''), 'no staging or production DATABASE_URL in this shell');
+  const off = env.GATE_OFF_FILE ?? join(homedir(), '.config/stabileo/paddle-gate.off');
+  out.push([existsSync(off) ? 'WARN' : 'PASS', existsSync(off) ? 'the webhook gate is switched off (off file present)' : 'the webhook gate is not switched off']);
+  return out;
+}
+
+export async function onlineChecks(env, fetchImpl = fetch) {
+  const out = [];
+  const base = env.PADDLE_API_BASE ?? SANDBOX_API;
+  const host = new URL(base).hostname;
+  if (base !== SANDBOX_API && !['127.0.0.1', 'localhost'].includes(host)) return [['FAIL', 'PADDLE_API_BASE may only point at the sandbox or at this machine']];
+  let resp;
+  try {
+    resp = await fetchImpl(`${base}/notification-settings/${encodeURIComponent(env.PADDLE_NOTIFICATION_SETTING_ID ?? '')}`, {
+      headers: { Authorization: `Bearer ${env.PADDLE_API_KEY ?? ''}`, Accept: 'application/json' },
+    });
+  } catch {
+    return [['FAIL', 'the sandbox API could not be reached']];
+  }
+  out.push([resp.status === 200 ? 'PASS' : 'FAIL', `the sandbox API accepts the key and knows the destination (HTTP ${resp.status})`]);
+  if (resp.status !== 200) return out;
+  const data = (await resp.json())?.data ?? {};
+  const digest = (v) => createHash('sha256').update(String(v ?? '')).digest();
+  const same = timingSafeEqual(digest(data.endpoint_secret_key), digest(env.PADDLE_WEBHOOK_SECRET));
+  out.push([same ? 'PASS' : 'FAIL', 'PADDLE_WEBHOOK_SECRET is this destination\'s own secret']);
+  out.push([data.active === true ? 'PASS' : 'FAIL', 'the destination is active']);
+  out.push([typeof data.destination === 'string' && new URL(data.destination).pathname === WEBHOOK_PATH ? 'PASS' : 'FAIL', 'the destination points at the billing webhook path']);
+  out.push([data.type === 'url' ? 'PASS' : 'WARN', 'the destination is a webhook (url)']);
+  return out;
+}
+
+export async function portFree(port) {
+  return new Promise((resolve) => {
+    const s = createServer().once('error', () => resolve(false)).once('listening', () => s.close(() => resolve(true)));
+    s.listen(port, '127.0.0.1');
+  });
+}
+
+async function main() {
+  const env = process.env;
+  const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+  const instFile = join(root, '.stabileo-inst');
+  const inst = Number(env.INST ?? (existsSync(instFile) ? readFileSync(instFile, 'utf8').trim() : 0));
+  const results = localChecks(env, { inst });
+  const which = process.argv.find((a) => a.startsWith('--for='))?.slice(6);
+  if (which === 'backend') results.push([(await portFree(4100 + inst * 10)) ? 'PASS' : 'FAIL', `port ${4100 + inst * 10} is free for the sandbox backend`]);
+  if (which === 'gate') results.push([(await portFree(Number(env.GATE_PORT ?? 4190))) ? 'PASS' : 'FAIL', `port ${env.GATE_PORT ?? 4190} is free for the gate`]);
+  if (process.argv.includes('--online')) results.push(...(await onlineChecks(env)));
+  for (const [status, label] of results) process.stdout.write(`${status.padEnd(4)}  ${label}\n`);
+  const failed = results.some(([s]) => s === 'FAIL');
+  process.stdout.write(failed ? '\nNot ready: fix the FAIL lines first.\n' : '\nReady.\n');
+  process.exit(failed ? 1 : 0);
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) main();

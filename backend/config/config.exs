@@ -35,6 +35,7 @@ config :stabileo_marketing, Oban,
      crontab: [
        {"*/5 * * * *", StabileoAi.Workers.PendingPayments},
        {"*/15 * * * *", StabileoBilling.Workers.ExpireCredits},
+       {"7 * * * *", StabileoBilling.Workers.Reconcile},
        {"0 9 * * *", StabileoMarketing.Workers.MetaSpendSync, args: %{"scheduled" => true}}
      ]}
   ]
