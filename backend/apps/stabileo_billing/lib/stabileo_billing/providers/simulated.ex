@@ -569,6 +569,7 @@ defmodule StabileoBilling.Providers.Simulated do
       "reason" => reason,
       "items" => [
         %{
+          "id" => "adjitm_sim_" <> hash(id),
           "item_id" => line_item_id(txn["id"], 0),
           "type" => type,
           "amount" => Integer.to_string(total),
@@ -712,8 +713,7 @@ defmodule StabileoBilling.Providers.Simulated do
   defp encode(type, data) do
     occurred = data["updated_at"] || iso(now())
 
-    data =
-      if String.starts_with?(type, "transaction."), do: Map.delete(data, "address"), else: data
+    data = Map.drop(data, ["address", "simulated_card"])
 
     id = "evt_sim_" <> sortable() <> hash("#{type}|#{data["id"]}|#{occurred}|#{data["status"]}")
 

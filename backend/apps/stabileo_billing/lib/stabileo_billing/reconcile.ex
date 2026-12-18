@@ -34,7 +34,7 @@ defmodule StabileoBilling.Reconcile do
   def run(opts \\ []) do
     case StabileoBilling.provider() do
       nil -> {:ok, %{skipped: true}}
-      provider -> {:ok, run(provider, opts)}
+      provider -> run(provider, opts)
     end
   end
 
@@ -43,13 +43,14 @@ defmodule StabileoBilling.Reconcile do
     events_applied = Enum.count(Events.stuck(), &match?({:ok, _}, Events.process(&1)))
     Enum.each(Checkout.stale_open(), &Checkout.sync/1)
 
-    %{
-      events_applied: events_applied,
-      events: replay_events(provider, pages),
-      transactions:
-        sweep_transactions(provider, pages, Keyword.get(opts, :lookback_s, @first_lookback_s)),
-      subscriptions_checked: subscriptions(provider)
-    }
+    {:ok,
+     %{
+       events_applied: events_applied,
+       events: replay_events(provider, pages),
+       transactions:
+         sweep_transactions(provider, pages, Keyword.get(opts, :lookback_s, @first_lookback_s)),
+       subscriptions_checked: subscriptions(provider)
+     }}
   end
 
   @doc "Where each step stands, for the admin and the report."

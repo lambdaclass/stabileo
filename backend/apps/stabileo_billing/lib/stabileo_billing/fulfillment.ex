@@ -22,6 +22,7 @@ defmodule StabileoBilling.Fulfillment do
   alias StabileoRepo.Repo
 
   alias StabileoRepo.Schemas.{
+    AiCreditAllocation,
     AiCreditLot,
     BillingAdjustment,
     BillingCustomer,
@@ -724,7 +725,9 @@ defmodule StabileoBilling.Fulfillment do
 
   defp take_back(provider, mode, txn, %BillingAdjustment{action: action} = adj)
        when action in ["chargeback_reverse", "chargeback_warning"] do
-    Issues.open(provider, mode, "chargeback", "transaction", txn.external_id, txn.account_id, %{
+    kind = if action == "chargeback_reverse", do: "chargeback_reversed", else: "chargeback"
+
+    Issues.open(provider, mode, kind, "transaction", txn.external_id, txn.account_id, %{
       adjustment: adj.external_id,
       action: action
     })
@@ -735,7 +738,7 @@ defmodule StabileoBilling.Fulfillment do
   defp take_back(_provider, _mode, _txn, adj), do: {:ok, adj}
 
   defp reversal_credits(txn, adj) do
-    left = max(0, txn.credits_granted_micros - txn.credits_reversed_micros)
+    left = max(0, txn.credits_granted_micros - txn.credits_reversed_micros - expired(txn))
     key = if adj.action == "chargeback", do: "chargeback_credits", else: "refund_credits"
 
     whole? =
@@ -750,6 +753,26 @@ defmodule StabileoBilling.Fulfillment do
 
     reach(credits, txn)
   end
+
+  defp expired(%BillingTransaction{lot_id: lot_id, mode: mode}) when is_binary(lot_id) do
+    if CreditPolicy.get("refund_expired", mode) == "skip" do
+      Repo.one(
+        from(a in AiCreditAllocation,
+          join: e in assoc(a, :ledger_entry),
+          where: a.lot_id == ^lot_id and e.kind == "expiry",
+          select: coalesce(sum(a.amount_micros), 0)
+        )
+      )
+      |> then(&(-to_integer(&1)))
+    else
+      0
+    end
+  end
+
+  defp expired(_txn), do: 0
+
+  defp to_integer(%Decimal{} = d), do: Decimal.to_integer(d)
+  defp to_integer(n), do: n
 
   defp reach(credits, %BillingTransaction{lot_id: lot_id} = txn) when is_binary(lot_id) do
     if CreditPolicy.get("refund_reach", txn.mode) == "lot_only",

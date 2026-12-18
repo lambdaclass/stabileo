@@ -170,19 +170,18 @@ defmodule StabileoBilling.Admin do
 
   @doc "Adds or removes whole credits: `origin` admin, promo or compensation, optional `expires_at`."
   def grant(%Account{} = admin, params) do
-    with credits when is_integer(credits) and credits != 0 <-
+    with {:ok, mode} <- writable(params["mode"]),
+         credits when is_integer(credits) and credits != 0 <-
            params["credits"] ||
              {:error, {:validation, %{"credits" => ["must be a whole number other than zero"]}}},
          {:ok, reason} <- Catalog.reason(params) do
-      with {:ok, mode} <- writable(params["mode"]) do
-        Ledger.admin_grant_with(admin, params["account_id"], %{
-          "amount_micros" => credits * StabileoBilling.credit_micros(),
-          "note" => reason,
-          "origin" => params["origin"],
-          "expires_at" => params["expires_at"],
-          "mode" => mode
-        })
-      end
+      Ledger.admin_grant_with(admin, params["account_id"], %{
+        "amount_micros" => credits * StabileoBilling.credit_micros(),
+        "note" => reason,
+        "origin" => params["origin"],
+        "expires_at" => params["expires_at"],
+        "mode" => mode
+      })
     end
   end
 

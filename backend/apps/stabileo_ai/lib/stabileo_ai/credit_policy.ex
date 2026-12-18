@@ -20,6 +20,7 @@ defmodule StabileoAi.CreditPolicy do
     "refund_credits" => "proportional",
     "chargeback_credits" => "all_granted",
     "refund_reach" => "lot_then_balance",
+    "refund_expired" => "skip",
     "packs_require_plan" => false
   }
   @choices %{
@@ -27,7 +28,8 @@ defmodule StabileoAi.CreditPolicy do
     "plan_change_credits" => ~w(prorated_difference none),
     "refund_credits" => ~w(proportional all_granted),
     "chargeback_credits" => ~w(all_granted proportional),
-    "refund_reach" => ~w(lot_then_balance lot_only)
+    "refund_reach" => ~w(lot_then_balance lot_only),
+    "refund_expired" => ~w(skip include)
   }
 
   def defaults, do: @defaults
