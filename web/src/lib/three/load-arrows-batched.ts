@@ -64,6 +64,8 @@ interface TorusInstance {
 interface LabelInstance {
   text: string; colorHex: string; fontSize: number;
   x: number; y: number; z: number;
+  /** What the value is: its kind and the way it acts. Labels merge only when this, the text and the colour (the case) are the same. */
+  meaning?: string;
 }
 
 const Y_AXIS = new THREE.Vector3(0, 1, 0);
@@ -172,11 +174,11 @@ export class LoadArrowsBatched {
     return arrowLength(magnitude, maxMag) * this.scale;
   }
 
-  private label(text: string, colorHex: string, fontSize: number, at: THREE.Vector3): void {
+  private label(text: string, colorHex: string, fontSize: number, at: THREE.Vector3, meaning?: string): void {
     // A click on the value means its load too: the label's anchor is part of the footprint.
     this.mark(at, at);
     if (this.tint !== null) colorHex = '#' + new THREE.Color(this.tint).getHexString();
-    this.labels.push({ text, colorHex, fontSize, x: at.x, y: at.y, z: at.z });
+    this.labels.push({ text, colorHex, fontSize, x: at.x, y: at.y, z: at.z, ...(meaning ? { meaning } : {}) });
   }
 
   /** Double-chevron moment arrow (>>---) along `axis`, right-hand rule. */
@@ -266,7 +268,7 @@ export class LoadArrowsBatched {
       const farEnd = origin.clone().addScaledVector(dir, -len);
       this.arrow(dir, farEnd, len, forceColor, ARROW_HEAD_LENGTH, ARROW_HEAD_WIDTH);
       this.label(this.format.force(userComponent(f.k, f.val, 'vector')), labelHex, 28,
-        farEnd.clone().addScaledVector(dir, -0.15));
+        farEnd.clone().addScaledVector(dir, -0.15), `force ${f.k} ${Math.sign(f.val)}`);
     }
 
     const moments = [
@@ -282,7 +284,7 @@ export class LoadArrowsBatched {
         this.curvedMomentArrow(origin, m.axis, m.val, COLORS.moment);
       }
       this.label(this.format.moment(userComponent(m.k, m.val, 'pseudovector')), '#ffaa44', 24,
-        origin.clone().addScaledVector(m.axis, 0.35));
+        origin.clone().addScaledVector(m.axis, 0.35), `moment ${m.k} ${Math.sign(m.val)}`);
     }
   }
 
@@ -329,11 +331,11 @@ export class LoadArrowsBatched {
 
     if (Math.abs(qI) > 1e-10) {
       this.label(this.format.distributed(qI), labelColor, 24,
-        pI.clone().addScaledVector(loadDir, -(this.len(qI, maxQ) * 0.6 + 0.2)));
+        pI.clone().addScaledVector(loadDir, -(this.len(qI, maxQ) * 0.6 + 0.2)), `line ${loadDir.x.toFixed(3)} ${loadDir.y.toFixed(3)} ${loadDir.z.toFixed(3)}`);
     }
     if (Math.abs(qJ) > 1e-10 && Math.abs(qJ - qI) > 0.01) {
       this.label(this.format.distributed(qJ), labelColor, 24,
-        pJ.clone().addScaledVector(loadDir, -(this.len(qJ, maxQ) * 0.6 + 0.2)));
+        pJ.clone().addScaledVector(loadDir, -(this.len(qJ, maxQ) * 0.6 + 0.2)), `line ${loadDir.x.toFixed(3)} ${loadDir.y.toFixed(3)} ${loadDir.z.toFixed(3)}`);
     }
 
     // Envelope polyline through the arrow tails.
@@ -630,16 +632,18 @@ export class LoadArrowsBatched {
 /** Labels this close (m) saying the same value are one label: the ends of members meeting at a node otherwise stack. */
 const REPEAT_RADIUS = 0.5;
 
-/** One label for each value said again within `radius` of where it was already said. */
-export function mergeRepeatedLabels<L extends { text: string; x: number; y: number; z: number }>(labels: readonly L[], radius: number): L[] {
+/** One label for each value said again within `radius`, by a load of the same kind, acting the same way, in the same case. */
+export function mergeRepeatedLabels<L extends { text: string; x: number; y: number; z: number; colorHex?: string; meaning?: string }>(labels: readonly L[], radius: number): L[] {
   const kept: L[] = [];
   const cells = new Map<string, L[]>();
   const cell = (v: number) => Math.floor(v / radius);
   for (const l of labels) {
+    // A label whose meaning is not stated (pressures, tags, signs) is never folded into another.
+    if (!l.meaning) { kept.push(l); continue; }
     const cx = cell(l.x), cy = cell(l.y), cz = cell(l.z);
     let near = false;
     for (let dx = -1; dx <= 1 && !near; dx++) for (let dy = -1; dy <= 1 && !near; dy++) for (let dz = -1; dz <= 1 && !near; dz++) {
-      near = (cells.get(`${cx + dx},${cy + dy},${cz + dz}`) ?? []).some((k) => k.text === l.text && Math.hypot(k.x - l.x, k.y - l.y, k.z - l.z) <= radius);
+      near = (cells.get(`${cx + dx},${cy + dy},${cz + dz}`) ?? []).some((k) => k.text === l.text && k.meaning === l.meaning && k.colorHex === l.colorHex && Math.hypot(k.x - l.x, k.y - l.y, k.z - l.z) <= radius);
     }
     if (near) continue;
     kept.push(l);

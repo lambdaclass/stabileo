@@ -48,7 +48,8 @@ describe('the crane enumeration against every position of the wheels', () => {
       for (const r of b.frameRows) {
         // Never more than any position gives: the enumeration draws real positions.
         expect(r.enumerated).toBeLessThanOrEqual(r.exhaustive + 1e-9);
-        if (b.stations.includes(r.y)) expect(r.ratio).toBeCloseTo(1, 9);
+        // Over a station the drawn positions reach the frame's own largest reaction: from below too.
+        if (b.stations.includes(r.y)) expect(r.enumerated).toBeGreaterThanOrEqual(r.exhaustive - 1e-9);
       }
       // A beam the enumeration loads for its largest moment, or by a frame's wheels, reads it within the bank's step.
       const end = b.bayRows.at(-1)!.bay;

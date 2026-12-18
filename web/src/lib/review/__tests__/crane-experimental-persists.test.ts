@@ -38,7 +38,7 @@ beforeEach(() => {
 
 describe('a crane model\'s experimental combination, wherever the model goes', () => {
   it('is said after saving and reopening, and the reopened model asks for its acceptance again', async () => {
-    expect(await solvedKeys()).toContain('crane-combination');
+    expect(await solvedKeys()).toEqual(expect.arrayContaining(['crane-combination', 'crane-coverage']));
     reopen(serializeProject());
     expect(await solvedKeys()).toContain('crane-combination');
   }, 120_000);
