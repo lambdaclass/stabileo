@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { resolveCage, secondaryShearFace } from '../../codes/cirsoc201/torsion';
 import type { BeamDemand, SectionEnv } from '../beam-row';
 import { rulesFor } from '../codes';
 import { makeFmt } from '../format';
@@ -52,4 +53,47 @@ it.each(['cirsoc201-2025', 'aci318-19'] as const)('%s keeps each summary aligned
   expect(result.combos.rows.map((r) => r.ok)).toEqual([true, true, false, false, false, false]);
   expect(result.combos.rows.slice(2, 4).map((r) => r.ratio)).toEqual([Infinity, Infinity]);
   expect(result.verifications).toContainEqual(expect.objectContaining({ label: 'rcSheets.v.concurrentBeamStations', ok: false }));
+});
+
+it('checks the adopted compression bars even when the tension bars and stirrups match the proposal', () => {
+  const row = rulesFor('cirsoc201-2025').beamRow;
+  const station = { x: 2.5, m: 260, n: 0, v: 40, t: 0, shear: true };
+  const d = { ...beam([{ ...combo('A', station.m, 0), stations: [station] }]), span: env(station.x, station.m) };
+  const first = row(d, ctx, undefined, f);
+  const changed = { ...first.proposed, top: [{ count: 4, dia: 20 }] };
+  const r = row(d, ctx, changed, f);
+  expect(r.proposed.bottom).toEqual(changed.bottom);
+  expect(r.proposed.stirrups).toEqual(changed.stirrups);
+  const capacity = r.flexure.find((v) => v.section === 'span' && v.sign === 'pos')!.phiMn;
+  expect(r.combos.rows[0]!.ratio).toBe(station.m / capacity);
+  expect(r.combos.rows[0]!.ratio).not.toBe(first.combos.rows[0]!.ratio);
+});
+
+it('checks a change of stirrup spacing alone against the same station forces', () => {
+  const row = rulesFor('aci318-19').beamRow;
+  const station = { x: 2.5, m: 0, n: 0, v: 180, t: 0, shear: true };
+  const d = { ...beam([{ ...combo('A', 0, 0), v: station.v, stations: [station] }]), vu: { value: station.v } };
+  const first = row(d, ctx, undefined, f);
+  const changed = { ...first.proposed, stirrups: { ...first.proposed.stirrups, spacing: 0.5 } };
+  const r = row(d, ctx, changed, f);
+  expect(first.combos.rows[0]!.ok).toBe(true);
+  expect(r.combos.rows[0]!.ok).toBe(false);
+  expect(r.combos.rows[0]!.ratio).toBeGreaterThan(first.combos.rows[0]!.ratio);
+});
+
+it('checks the secondary shear face even when the stirrup dimensions match the proposal', () => {
+  const row = rulesFor('cirsoc201-2025').beamRow;
+  const station = { x: 2.5, m: 80, n: 0, v: 40, t: 0, shear: true };
+  const d = beam([{ ...combo('A', station.m, 0), stations: [station] }]);
+  const first = row(d, ctx, undefined, f);
+  const st = first.proposed.stirrups;
+  const section = { b: d.b, h: d.h, cover: ctx.cover };
+  const cage = resolveCage(section, { diameter: st.dia, spacing: st.spacing, legs: st.legs });
+  const secondaryFace = secondaryShearFace(section, cage, { kind: 'beam-or-wall', diameters: [16] });
+  expect(secondaryFace.kind).toBe('secondary-face');
+  const changed = { ...first.proposed, stirrups: { ...st, secondaryFace } };
+  const r = row(d, ctx, changed, f);
+  expect(first.verifications).toContainEqual(expect.objectContaining({ label: 'rcSheets.v.shear', ok: true }));
+  expect(r.verifications).toContainEqual(expect.objectContaining({ label: 'rcSheets.v.shear', ok: false }));
+  expect(r.status).toBe('fail');
 });

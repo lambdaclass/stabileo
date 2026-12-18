@@ -267,30 +267,75 @@ const barsAtX = (d: BeamDemand, a: BeamAdopted, x: number) => {
   return sec ? barsAt(a, sec) : a.stations?.find(s => Math.abs(s.x - x) < 1e-9) ?? a;
 };
 
-function stationCheck(d: BeamDemand, c: BeamContext, a: BeamAdopted, p: BeamStationAction, query: ReturnType<typeof sectionQueries>) {
-  const bars = barsAtX(d, a, p.x);
-  const sag = p.m >= 0, tension = sag ? bars.bottom : bars.top, comp = sag ? bars.top : bars.bottom;
-  const st = a.stirrups, params = paramsOf(d, c, st.dia);
-  const q = query(tension, comp, p.n, st, sag);
+function stationTransverse(d: BeamDemand, c: BeamContext, st: Stirrups, p: BeamStationAction, depth: number, area: number) {
+  const params = paramsOf(d, c, st.dia);
+  const sh = checkShear(params, p.shear ? p.v : 0, p.n, { edition: EDITION, effectiveDepth: depth, AsTensionCm2: area }, st);
+  const evidence = { evaluatedShear: { primary: { phiVc: sh.phiVc, d: depth } } };
+  const demand = (tu: number) => shearTorsion(p.shear ? p.v : 0, tu, p.n);
+  const torque = p.shear ? p.t : 0;
+  const original = checkTorsion(params, demand(torque), EDITION, undefined, evidence, depth);
+  const tu = c.torsion === 'compatibility' ? Math.min(torque, PHI_V * original.Tcr) : torque;
+  const tor = tu === torque ? original : checkTorsion(params, demand(tu), EDITION, undefined, evidence, depth);
+  const perLeg = Math.max(sh.AvOverSReq ?? 0, sh.AvOverSMin) / st.legs + (tor.neglect ? 0 : tor.AtOverS);
+  const stir = p.shear ? Math.max(ratioOf(perLeg, barArea(st.dia) / st.spacing), sh.ratio, tor.neglect ? 0 : tor.ratio) : 0;
+  return { p, sh, tor, original, tu, perLeg, stir };
+}
+
+function stationCombination(p: BeamStationAction, q: BeamSectionQuery, stir: number) {
   const result = evaluateBeamSection(q) ?? undefined;
   const capacity = phiMnOf(result);
   const active = p.m !== 0 || p.n !== 0;
   const flex = active && (!result?.flexureValid || (p.m !== 0 && result.epsilonT < result.epsilonTMin - 1e-9)) ? Infinity : ratioOf(Math.abs(p.m), capacity);
-  const sh = checkShear(params, p.shear ? p.v : 0, p.n, { edition: EDITION, effectiveDepth: q.d, AsTensionCm2: groupsArea(tension) }, st);
-  const evidence = { evaluatedShear: { primary: { phiVc: sh.phiVc, d: q.d } } };
-  const demand = (tu: number) => shearTorsion(p.shear ? p.v : 0, tu, p.n);
-  const torque = p.shear ? p.t : 0;
-  const original = checkTorsion(params, demand(torque), EDITION, undefined, evidence, q.d);
-  const tu = c.torsion === 'compatibility' ? Math.min(torque, PHI_V * original.Tcr) : torque;
-  const tor = tu === torque ? original : checkTorsion(params, demand(tu), EDITION, undefined, evidence, q.d);
-  const perLeg = Math.max(sh.AvOverSReq ?? 0, sh.AvOverSMin) / st.legs + (tor.neglect ? 0 : tor.AtOverS);
-  const stir = p.shear ? Math.max(ratioOf(perLeg, barArea(st.dia) / st.spacing), sh.ratio, tor.neglect ? 0 : tor.ratio) : 0;
-  return { p, sh, tor, original, tu, perLeg, flex, stir, ratio: Math.max(flex, stir) };
+  return { p, flex, stir, ratio: Math.max(flex, stir) };
 }
 
-type StationCheck = (a: BeamAdopted, p: BeamStationAction) => ReturnType<typeof stationCheck>;
+interface StationCheck {
+  cage: BeamAdopted;
+  query: BeamSectionQuery;
+  area: number;
+  transverse: ReturnType<typeof stationTransverse>;
+  combination?: ReturnType<typeof stationCombination>;
+}
 
-function evaluate(d: BeamDemand, c: BeamContext, a: BeamAdopted, req: Requirement, read: StationCheck): Evaluation {
+type ReadStation = (a: BeamAdopted, p: BeamStationAction) => StationCheck;
+
+function sameTransverseInputs(prev: StationCheck, depth: number, area: number, st: Stirrups): boolean {
+  const prior = prev.cage.stirrups;
+  // checkShear also recognizes a secondary face with its own geometry and reinforcement.
+  if ('secondaryFace' in prior || 'secondaryFace' in st) return false;
+  const same = (x: number, y: number) => Number.isFinite(x) && Object.is(x, y);
+  return same(prev.query.d, depth) && same(prev.area, area)
+    && same(prior.dia, st.dia) && same(prior.legs, st.legs) && same(prior.spacing, st.spacing);
+}
+
+/** Within one beam design the section, material and forces for each action are fixed.
+ * Keep only the latest trial. Changes on the compression face can leave shear and torsion
+ * unchanged, but each new cage still needs its own flexure check in the combination table. */
+function stationReader(d: BeamDemand, c: BeamContext): ReadStation {
+  const last = new Map<BeamStationAction, StationCheck>();
+  const queries = new WeakMap<BeamAdopted, ReturnType<typeof sectionQueries>>();
+  return (cage, p) => {
+    const prev = last.get(p);
+    if (prev?.cage === cage) return prev;
+    const st = cage.stirrups;
+    let query = queries.get(cage);
+    if (!query) {
+      query = sectionQueries(c, d, st.dia);
+      queries.set(cage, query);
+    }
+    const bars = barsAtX(d, cage, p.x);
+    const sag = p.m >= 0, tension = sag ? bars.bottom : bars.top;
+    const q = query(tension, sag ? bars.top : bars.bottom, p.n, st, sag);
+    const area = groupsArea(tension);
+    const transverse = prev && sameTransverseInputs(prev, q.d, area, st)
+      ? prev.transverse : stationTransverse(d, c, st, p, q.d, area);
+    const check = { cage, query: q, area, transverse };
+    last.set(p, check);
+    return check;
+  };
+}
+
+function evaluate(d: BeamDemand, c: BeamContext, a: BeamAdopted, req: Requirement, read: ReadStation): Evaluation {
   const sd = a.stirrups.dia;
   const flex = flexChecks(c, d, a);
   const fits = (face: 'top' | 'bottom') => SECTION_NAMES.every((s) => faceLayout(barsAt(a, s)[face], d.b, c.cover, sd).fits);
@@ -302,7 +347,7 @@ function evaluate(d: BeamDemand, c: BeamContext, a: BeamAdopted, req: Requiremen
     return { s, max: crackMax, ok: !used || (outer.length > 0 && s <= crackMax + 1e-6) };
   };
   const hogUsed = req.top > 0;
-  const actions = d.combos.flatMap(k => k.stations ?? []).filter(p => p.shear).map(p => read(a, p));
+  const actions = d.combos.flatMap(k => k.stations ?? []).filter(p => p.shear).map(p => read(a, p).transverse);
   const governing = actions.reduce<typeof actions[number] | undefined>((w, x) => !w || x.sh.ratio > w.sh.ratio ? x : w, undefined);
   const shear = governing?.sh ?? checkShear(paramsOf(d, c, sd), d.vu.value, d.nAtV, { edition: EDITION, AsTensionCm2: groupsArea(a.bottom) }, { legs: a.stirrups.legs, spacing: a.stirrups.spacing });
   const limits = (actions.length ? actions.map(r => r.sh) : [shear]).map(sh => transverseSpacingLimits(EDITION, { VsRequired: sh.Vs, bw: d.b, d: sh.d, fc: c.mat.fc, cover: c.cover, stirrupDiaMm: sd }));
@@ -506,22 +551,7 @@ function designBeamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted |
   const c = beamContext(given);
   const p = paramsOf(d, c);
   const fc = c.mat.fc, fy = c.mat.fy;
-  const stationCache = new WeakMap<BeamAdopted, {
-    query: ReturnType<typeof sectionQueries>;
-    checks: Map<BeamStationAction, ReturnType<typeof stationCheck>>;
-  }>();
-  const read: StationCheck = (cage, action) => {
-    let cache = stationCache.get(cage);
-    if (!cache) {
-      cache = { query: sectionQueries(c, d, cage.stirrups.dia), checks: new Map() };
-      stationCache.set(cage, cache);
-    }
-    const cached = cache.checks.get(action);
-    if (cached) return cached;
-    const result = stationCheck(d, c, cage, action, cache.query);
-    cache.checks.set(action, result);
-    return result;
-  };
+  const read = stationReader(d, c);
 
   const flexReq = (mu: number, nc: number, sagging = false) => checkSheetFlexure(p, mu, nc, sagging ? d.flange : undefined);
   const posReq = SECTION_NAMES.map((s) => ({ s, r: flexReq(sectionOf(d, s).pos.value, sectionOf(d, s).nPos, true), env: sectionOf(d, s).pos, n: sectionOf(d, s).nPos }));
@@ -721,7 +751,7 @@ const largestBar = (a: BeamAdopted): number =>
 
 const ambiguousSummary = (k: BeamComboForces) => !k.stations && ((k.v !== 0 && k.t !== 0) || [k.nSpan, k.nEnd, ...(k.v !== 0 ? [k.nV] : [])].some(n => n !== k.nStart));
 
-function comboTable(d: BeamDemand, c: BeamContext, a: BeamAdopted, fmt: Fmt, read: StationCheck): { headers: string[]; rows: Array<ComboTable['rows'][number] & { short: { bottom: boolean; top: boolean; stirrups: boolean } }> } {
+function comboTable(d: BeamDemand, c: BeamContext, a: BeamAdopted, fmt: Fmt, read: ReadStation): { headers: string[]; rows: Array<ComboTable['rows'][number] & { short: { bottom: boolean; top: boolean; stirrups: boolean } }> } {
   const sd = a.stirrups.dia;
   const p = paramsOf(d, c, sd);
   const S = barsAt(a, 'start'), M = barsAt(a, 'span'), E = barsAt(a, 'end');
@@ -742,7 +772,10 @@ function comboTable(d: BeamDemand, c: BeamContext, a: BeamAdopted, fmt: Fmt, rea
   const tcr = checkTorsion(p, shearTorsion(0, 0), EDITION).Tcr;
   const rows = d.combos.map((k, i) => {
     if (k.stations) {
-      const checked = k.stations.map(p => read(a, p));
+      const checked = k.stations.map(p => {
+        const check = read(a, p);
+        return check.combination ??= stationCombination(p, check.query, check.transverse.stir);
+      });
       const worst = checked.reduce<typeof checked[number] | undefined>((w, r) => !w || r.ratio > w.ratio ? r : w, undefined);
       const ratio = worst?.ratio ?? Infinity;
       return { combo: k.combo, values: [fmt(k.mStart, 1), fmt(k.mSpan, 1), fmt(k.mEnd, 1), fmt(worst?.p.v ?? 0, 1), fmt(worst?.p.t ?? 0, 1), fmt(worst?.p.n ?? 0, 1)],
