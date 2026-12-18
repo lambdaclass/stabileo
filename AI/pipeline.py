@@ -67,6 +67,8 @@ def main():
             "hybrid",
             "review",
             "corners",
+            "debugger",
+            "diagnose",
             "search",
         ],
         help="Run all, one benchmark, or replay saved runs.",
@@ -76,8 +78,22 @@ def main():
         choices=["selected", "hybrid", "corners", "corners-diverse"],
         help="Choose a policy for search.",
     )
+    parser.add_argument("--model", type=Path, help="3D frame JSON for diagnose")
+    parser.add_argument(
+        "--opening",
+        action="append",
+        nargs=3,
+        metavar=("SIDE", "STORY", "BAY"),
+        default=[],
+        help="Exclude a known opening during diagnosis. Repeat for multiple openings.",
+    )
     args = parser.parse_args()
     task = args.experiment
+    debugger = RUNS / "debugger"
+    if (args.model or args.opening) and task != "diagnose":
+        parser.error("--model and --opening apply to diagnose only.")
+    if task == "diagnose" and not (debugger / "jepa.pt").exists():
+        parser.error("Run debugger first to pretrain the model.")
     hybrid = RUNS / "hybrid"
     corners = RUNS / "corners"
     corner_search = task == "search" and args.strategy in ("corners", "corners-diverse")
@@ -104,15 +120,17 @@ def main():
     has_planner = (planner / "paths.json").exists()
     has_hybrid = (hybrid / "metrics.json").exists()
     has_corners = (corners / "metrics.json").exists()
+    has_debugger = (debugger / "examples.json").exists()
     if task in ("verify", "demo") and not (
         has_corners
+        or has_debugger
         or has_pairs
         or has_planner
         or has_hybrid
         or (task == "verify" and has_single)
     ):
         parser.error("Run a benchmark first to generate local outputs.")
-    if task not in ("verify", "demo"):
+    if task not in ("verify", "demo", "diagnose"):
         os.environ["SOLVER"] = str(solver())
     RUNS.mkdir(exist_ok=True)
     if task == "review":
@@ -209,6 +227,26 @@ def main():
         run(corners, "bracing/hybrid_demo.py", "--corners")
         run(corners, "demo/hybrid_check.js")
         print((corners / "demo.html").as_uri())
+    train_debugger = task in ("all", "debugger")
+    if train_debugger:
+        debugger.mkdir(exist_ok=True)
+        run(debugger, "bracing/debug_model.py")
+    if train_debugger or (task == "verify" and has_debugger):
+        check = ["--check"] if task == "verify" else []
+        for phase in ("calibrate", "test", "stress"):
+            run(debugger, "bracing/debug_eval.py", phase, *check)
+        if train_debugger:
+            run(debugger, "bracing/debug_review.py", "build")
+        run(debugger, "bracing/test_debugger.py")
+    if train_debugger or task == "diagnose":
+        source = ["--model", args.model.resolve(strict=True)] if args.model else []
+        for item in args.opening:
+            source.extend(["--opening", *item])
+        run(debugger, "bracing/debug_review.py", "review", *source)
+    if train_debugger or (task in ("demo", "verify") and has_debugger):
+        run(debugger, "bracing/debug_review.py", "demo")
+        run(debugger, "demo/debug_check.js")
+        print((debugger / "demo.html").as_uri())
     print(f"Results in {RUNS}")
 
 

@@ -9,3 +9,5 @@ The three-step planner follows two paths, checks each edit with the solver and c
 A single-frame review locates the largest relative sideways movement on each story. The six-solve benchmark compares motion rules and learned searches on 400 additional synthetic buildings. Its offline 3D view highlights the column with the largest movement on the selected story.
 
 A corner-motion model ranks layouts from one unbraced analysis. Compare supervised and JEPA training, inspect misses, and try varied brace distributions on 800 additional frames in the offline demo.
+
+A masked graph experiment ranks possible missing exterior braces. The offline review compares 24 intended and altered frames and shows how marking planned openings affects the suggestions.

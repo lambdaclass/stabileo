@@ -6,6 +6,22 @@ The paired benchmark asks for **three of 15 equal-mass layouts**. On 120 larger 
 
 This is a synthetic research benchmark. Stabileo's [interactive AI assistant](../docs/AI_MODELING_WORKFLOW.md) runs separately. The experiments do not establish code compliance, optimize concrete or steel quantities under design constraints, or measure production speedups.
 
+## Find a missing brace
+
+Run the [masked graph experiment](bracing/debug_model.py) after installing the dependencies below.
+
+```sh
+AI/.venv/bin/python AI/pipeline.py debugger
+AI/.venv/bin/python AI/pipeline.py diagnose
+AI/.venv/bin/python AI/pipeline.py diagnose --model AI/runs/debugger/example.json --opening East 6 3
+```
+
+Open `AI/runs/debugger/demo.html`. Start on building **13000**. Select **Reveal answer**, then **Mark planned openings**. The first guess moves from a deliberate opening at story 6 to the missing brace at story 4. Switch to **Intended design** to see what the same search suggests on an intact frame. The first 12 examples use regular patterns. The next 12 come from the harder test with more openings and possible offsets between stories.
+
+The [review command](bracing/debug_review.py) returns up to three missing-diagonal candidates with node IDs. It leaves the input unchanged. It accepts a raw Rust `solve_json` 3D model like the generated example. Use a complete axis-aligned grid with four to six stories, three to five bays along each axis, equal bay counts in X and Y, and exterior truss diagonals spanning one bay and one story. This reader looks at brace patterns only. It assumes Z is vertical, south and west are the minimum Y and X faces, and north and east are the maximum Y and X faces. Stories start at 1 above the base. Count bays from 1 in increasing X on the south and north faces or increasing Y on the west and east faces.
+
+Repeat `--opening SIDE STORY BAY` to exclude known openings. This suppresses **both** possible diagonals in the panel. Review suggestions manually. The command can suggest changes on an intact frame. The [results](reference/README.md#missing-brace-review) show why automatic warnings remain experimental.
+
 ## Compare corner motion
 
 The [corner model](bracing/corner_model.py) tracks how far each corner moves relative to the story below in both horizontal directions. This preserves differences between corners when a building twists. The model ranks all 20 three-bay layouts from one unbraced analysis. The Rust solver then checks six.
@@ -61,11 +77,13 @@ For a partial run, append an argument to the last command.
 | `corners` | Train the corner models, select a JEPA weight, test on 800 fresh frames and build a demo. Runs `hybrid` first if needed | `corners/` |
 | `search --strategy corners` | Solve the six highest-ranked layouts for frame 5000 with the new JEPA model | `corners/live.json` |
 | `search --strategy corners-diverse` | Reserve three checks for distinct distributions of braces across the four sides | `corners/live-diverse.json` |
+| `debugger` | Pretrain the masked models, test missing-brace localization and build 24 paired Rust examples | `debugger/` |
+| `diagnose` | Rank possible missing diagonals in the generated example or a compatible `--model` file | `debugger/review.json` |
 | `benchmark` | Check equivalence and time independent versus batched Rust solves | Terminal output |
 | `verify` | Replay saved 3D runs and check their demos without Cargo or training | Available experiments |
 | `demo` | Rebuild all available demos | `demo.html` in each experiment folder |
 
-The default `all` runs the sweep and all five experiments, including inference examples and demos. Rerunning a task replaces its local outputs. Git ignores `runs/` and the virtual environment. The small [reference results](reference/README.md) stay in the repository for comparison.
+The default `all` runs the sweep and all six experiments, including inference examples and demos. Rerunning a task replaces its local outputs. Git ignores `runs/` and the virtual environment. The small [reference results](reference/README.md) stay in the repository for comparison.
 
 ## Try a new design search
 

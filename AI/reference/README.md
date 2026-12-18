@@ -94,3 +94,32 @@ The [new test](corners.json) covers IDs 6000–6799. Each method gets one unbrac
 The plain JEPA ranking gained 5.0 percentage points over the previous JEPA model on the within-1% measure. A paired 95% bootstrap interval spans +3.0 to +7.0 points. With varied layouts the new JEPA method gained 3.75 points over physics (+2.0 to +5.5), and trailed its supervised control by 0.25 points (−1.13 to +0.63). The evidence supports the new pipeline. The advantage of JEPA training itself remains uncertain. These intervals use 5,000 paired resamples of buildings with fixed trained models.
 
 The varied search traded some exact wins for fewer misses above 1%. On frame 6014, it found the exact minimum with JEPA while physics finished 7.08% above it. On frame 6035, physics found the minimum while the varied JEPA search finished 10.03% above it. All 33,600 offline solves warned about unbounded second-order effects. This experiment measures ranking on synthetic frames under one load case.
+
+## Missing brace review
+
+Can a pattern model locate a missing diagonal without seeing any labeled mistakes in training? The [generator](../bracing/debug_data.py) creates complete designs with stacked X braces, repeated single diagonals, alternating diagonals and deliberate openings. Each building has four facade graphs. Each vertex represents one bay on one story with zero, one or two diagonals. The graph connects nearby bays and stories as well as distant panels in the same row or column. The edges depend only on grid positions.
+
+The [models](../bracing/debug_model.py) train on 1,024 intact synthetic designs, half with four stories and half with five. At each step 15% of the panels are hidden at random. JEPA predicts centered embeddings from a moving-average encoder that sees the original graph. After pretraining, a linear classifier learns to read four panel states from frozen predictions. The direct classifier learns the four states end to end. Both use the same graph architecture and a single training seed. Neither sees FEM results. At inference each panel is masked separately. A proposed diagonal gets the score of the panel state that would result from adding it.
+
+The adjacent-story baseline counts how often the same diagonal is present immediately above and below. The repeating-pattern baseline scores the proposed panel state against all other stories in the same bay, allowing a reversal on alternate floors. Ties follow face, story, bay and direction order. Each damaged model has exactly one uniformly selected diagonal removed. Its intact counterpart includes the same planned openings. Each prediction must match all four location fields.
+
+### Ranked review without opening annotations
+
+| Method | Regular, first of 600 | Regular, top three | Stress, first of 300 | Stress, top three |
+|---|---:|---:|---:|---:|
+| Adjacent stories | 136 | 201 | 37 | 73 |
+| Repeating pattern | 426 | 600 | 88 | 196 |
+| Masked classifier | 461 | 600 | 75 | 220 |
+| Masked JEPA | 398 | 600 | 71 | 200 |
+
+The [regular test](debugger.json) uses six stories and five bays on each side. It has at most two deliberate opening edits per frame. The [additional stress test](debugger-stress.json) uses two to five opening edits and can shift a brace stack sideways partway up a facade. We added this test after seeing the regular results. We reused the trained models and thresholds. Three methods tied on the regular top-three task. The direct classifier returned the most top-three hits on the stress test.
+
+### Alerts and design intent
+
+The [evaluation](../bracing/debug_eval.py) separately tests issuing an alert for the highest score. It sets a strict threshold for each method and annotation mode using 256 intact five-story validation frames, targeting at most 5% false alarms there. Ties can make a threshold conservative enough to suppress all alerts. Thresholds do not guarantee the same rate on new grids.
+
+Without opening annotations, JEPA raised 78 false alarms on 600 intact regular frames, all at intentional openings. On their altered copies it correctly alerted on 60 removed diagonals, pointed to the wrong place 68 times and stayed silent 472 times. Ranking the right candidate in the top three and deciding whether there is a mistake are different tasks.
+
+In a separate experiment the generator supplied every known opening to an exclusion filter. The filter operates after scoring. It can suppress a genuine omission in a marked panel. With those annotations, JEPA ranked the missing member first on all 600 regular frames and on 201 of 300 stress frames. It raised false alarms on 26 intact regular frames and 243 intact stress frames. These results support manual review only.
+
+The demo uses the first 12 pairs of each test cohort. The Rust solver evaluated all 48 models to measure change in peak relative floor movement. All 48 analyses warned about unbounded second-order effects. Six also raised near-limit warnings and ten reported a sparse factorization fill warning. These analyses illustrate the simulated consequence of each edit and cannot establish design intent or safety.

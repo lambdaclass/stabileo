@@ -40,8 +40,12 @@ def check_response(model, r):
         for d in r.get(field, []):
             if d.get("severity") == "info":
                 continue
-            if d.get("severity") == "warning" and d.get("phase", "").startswith(
-                "LIN-SECOND-ORDER"
+            if d.get("severity") == "warning" and (
+                d.get("phase", "").startswith("LIN-SECOND-ORDER")
+                or (
+                    d.get("phase") == "factorization"
+                    and d.get("code") == "sparse_fill_ratio"
+                )
             ):
                 warnings.append(d)
             else:
@@ -58,13 +62,13 @@ def check_response(model, r):
     ], warnings
 
 
-def sample(seed, *, plan=None, geometry_only=False):
+def sample(seed, *, plan=None, geometry_only=False, stories=None):
     rng = random.Random(25800 + seed)
     test = seed >= 240
     nx, ny = (2, 2) if test else [(1, 1), (1, 2), (2, 1)][seed % 3]
     if plan is not None:
         nx, ny = plan
-    nz = rng.choice([2, 3])
+    nz = rng.choice([2, 3]) if stories is None else stories
     bay, h = rng.uniform(4, 7), rng.uniform(2.8, 4)
     angle = rng.uniform(0, 2 * math.pi)
     wind = rng.uniform(10, 40)

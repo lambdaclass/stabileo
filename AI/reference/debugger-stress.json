@@ -1,0 +1,114 @@
+{
+  "n": 300,
+  "shape": [
+    4,
+    6,
+    5
+  ],
+  "methods": {
+    "neighbors": {
+      "threshold": 1.0,
+      "top3_member": 73,
+      "clean_alerts": 0,
+      "clean_with_opening": 300,
+      "alerts_on_open_buildings": 0,
+      "alerts_at_opening": 0,
+      "top1_member": 37,
+      "top1_panel": 40,
+      "correct_alerts": 0,
+      "wrong_location_alerts": 0,
+      "missed": 300
+    },
+    "neighbors_annotated": {
+      "threshold": 1.0,
+      "top3_member": 95,
+      "clean_alerts": 0,
+      "clean_with_opening": 300,
+      "alerts_on_open_buildings": 0,
+      "alerts_at_opening": 0,
+      "top1_member": 70,
+      "top1_panel": 76,
+      "correct_alerts": 0,
+      "wrong_location_alerts": 0,
+      "missed": 300
+    },
+    "repeat": {
+      "threshold": 1.0,
+      "top3_member": 196,
+      "clean_alerts": 0,
+      "clean_with_opening": 300,
+      "alerts_on_open_buildings": 0,
+      "alerts_at_opening": 0,
+      "top1_member": 88,
+      "top1_panel": 88,
+      "correct_alerts": 0,
+      "wrong_location_alerts": 0,
+      "missed": 300
+    },
+    "repeat_annotated": {
+      "threshold": 0.25,
+      "top3_member": 240,
+      "clean_alerts": 221,
+      "clean_with_opening": 300,
+      "alerts_on_open_buildings": 221,
+      "alerts_at_opening": 0,
+      "top1_member": 208,
+      "top1_panel": 208,
+      "correct_alerts": 206,
+      "wrong_location_alerts": 85,
+      "missed": 9
+    },
+    "masked_ce": {
+      "threshold": 0.9968808889389038,
+      "top3_member": 220,
+      "clean_alerts": 48,
+      "clean_with_opening": 300,
+      "alerts_on_open_buildings": 48,
+      "alerts_at_opening": 48,
+      "top1_member": 75,
+      "top1_panel": 75,
+      "correct_alerts": 8,
+      "wrong_location_alerts": 43,
+      "missed": 249
+    },
+    "masked_ce_annotated": {
+      "threshold": 0.5218508243560791,
+      "top3_member": 258,
+      "clean_alerts": 219,
+      "clean_with_opening": 300,
+      "alerts_on_open_buildings": 219,
+      "alerts_at_opening": 0,
+      "top1_member": 191,
+      "top1_panel": 191,
+      "correct_alerts": 189,
+      "wrong_location_alerts": 101,
+      "missed": 10
+    },
+    "jepa": {
+      "threshold": 0.9969710111618042,
+      "top3_member": 200,
+      "clean_alerts": 71,
+      "clean_with_opening": 300,
+      "alerts_on_open_buildings": 71,
+      "alerts_at_opening": 70,
+      "top1_member": 71,
+      "top1_panel": 71,
+      "correct_alerts": 8,
+      "wrong_location_alerts": 65,
+      "missed": 227
+    },
+    "jepa_annotated": {
+      "threshold": 0.13546833395957947,
+      "top3_member": 251,
+      "clean_alerts": 243,
+      "clean_with_opening": 300,
+      "alerts_on_open_buildings": 243,
+      "alerts_at_opening": 0,
+      "top1_member": 201,
+      "top1_panel": 202,
+      "correct_alerts": 201,
+      "wrong_location_alerts": 96,
+      "missed": 3
+    }
+  }
+}

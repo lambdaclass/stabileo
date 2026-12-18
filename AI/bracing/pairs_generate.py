@@ -95,7 +95,13 @@ def summarize(model, u, w):
         for e in elements.values()
         if e["sectionId"] in (1, 4)
     )
-    return {"u": u, "warnings": [d["phase"] for d in w], "drift": drift}
+    return {
+        "u": u,
+        "warnings": [
+            d["code"] if d.get("code") == "sparse_fill_ratio" else d["phase"] for d in w
+        ],
+        "drift": drift,
+    }
 
 
 def case(index):
