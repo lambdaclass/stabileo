@@ -124,3 +124,30 @@ Use 1,024 new irregular synthetic frames, seeds 67000–68023. Keep the same can
 3. Calibrate a single threshold on each unchanged trajectory’s maximum eligible score across all four readings. Keep the same strict inequality, minimum 0.5 and empirical 1% target. Stop on the first crossing.
 
 The primary comparison is the change in **matched unchanged trajectories with any false suggestion** between rules 3 and 2. Report paired 95% intervals by resampling frames. Also count correct and incorrect first suggestions on the changed frames, withheld decisions and mean readings on both populations. A later correct answer cannot rescue a wrong first decision. With no suggestion the cost is four readings. An earlier stop saves simulated measurements only. The forecast library is built before the first observation. The empirical calibration target gives no guarantee under different loads or in the field.
+
+### First-suggestion results
+
+[Saved counts](reference/active-stopping.json) cover 1,023 frames and 8,184 trajectories per condition and reference state. The linearity screen excluded frame 67888. Generating all cases took 32,806 Rust load cases. The supervised threshold for the full sequence was 0.72547, with 81 false alarms in 8,192 calibration controls.
+
+| Supervised rule, matched assumptions | Correct | Wrong | Withheld | False alarm | Readings if changed | Readings if unchanged |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Only decide after four | 87.79% | 0.34% | 11.86% | 1.05% | 4.00 | 4.00 |
+| Stop on any existing suggestion | 86.28% | 2.44% | 11.28% | 2.59% | 1.95 | 3.97 |
+| Stop with sequence calibration | 85.80% | 0.98% | 13.22% | 0.95% | 2.07 | 3.99 |
+
+Calibrating across four readings lowered false alarms by 1.64 percentage points, with a paired 95% interval of 1.37 to 1.92 points. Correct identification changed by −0.48 points, with an interval of −0.98 to +0.06. The adjusted JEPA policy with sequence calibration also reached 85.80% correct, with 0.86% wrong and 0.93% false alarms. The earlier fixed-budget results remain separate.
+
+**Keep early stopping optional.** It saves almost two readings on average when a member differs and almost none on unchanged frames. With the combined load and stiffness challenge, calibrated early stopping still produced 14.85% false alarms, versus 3.38% at a fixed four readings. For the top-floor challenge these rates were 13.55% and 8.44%. The model still needs evidence about load assumptions. The gallery lets you explore the three rules under each challenge below the independent confirmation table.
+
+### Run the stopping experiment
+
+From the repository root, run `AI/.venv/bin/python AI/pipeline.py stopping`. This runs the confirmation study first if calibration is missing. Use the same solver build. Add `--resume` to continue interrupted generation. The `verify` task replays the stored data.
+
+After calibration, run the following from `AI/runs/members/`.
+
+```sh
+../../.venv/bin/python ../../bracing/active_review.py --stop-at-first
+../../.venv/bin/python ../../bracing/active_review.py --method adjusted_jepa --stop-at-first
+```
+
+The example writes packets under each example’s `first/` directory. Use the same flag throughout a sequence with `--model` and `--readings`. The packet includes the stopping threshold. A first suggestion ends the sequence and any further readings are rejected. Without the flag, choose the reading count in advance to interpret a fixed-budget result.

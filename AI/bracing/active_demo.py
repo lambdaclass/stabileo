@@ -108,4 +108,8 @@ if __name__ == "__main__":
         if not extra.is_file():
             extra = AI / "reference" / "active-confirmation.json"
         data["confirmation"] = json.loads(extra.read_text())
+        stopping = Path("members/active/robust/stopping.json")
+        if not stopping.is_file():
+            stopping = AI / "reference" / "active-stopping.json"
+        data["stopping"] = json.loads(stopping.read_text())
         bundle("active", "active.html", data)

@@ -155,5 +155,49 @@ function confirmResults() {
     study.excluded.length +
     ". Each rate uses eight noise draws per frame. Correct, wrong and withheld use restored references. False alarms use unchanged controls.";
 }
-byId("challenge").onchange = confirmResults;
-confirmResults();
+function stoppingResults() {
+  const { frames, trials_per_condition: total, results } = archive.stopping;
+  const scenario = byId("challenge").value;
+  const methods = results[byId("stopModel").value].counts;
+  const rows = [
+    ["Fourth reading only", methods.fourth[scenario]],
+    ["First suggestion", methods.first[scenario]],
+    [
+      "First suggestion, calibrated across four readings",
+      methods.calibrated_first[scenario],
+    ],
+  ];
+  const pct = (count) => ((100 * count) / total).toFixed(2) + "%";
+  byId("stopFinding").textContent =
+    "On unchanged frames, stopping at the first suggestion gives " +
+    pct(rows[1][1].false_alarm) +
+    " false alarms. Calibrating across four readings gives " +
+    pct(rows[2][1].false_alarm) +
+    ".";
+  byId("decisions").innerHTML = rows
+    .map(
+      ([name, r]) =>
+        "<tr><th>" +
+        name +
+        "</th>" +
+        ["correct", "wrong", "withheld", "false_alarm"]
+          .map((k) => "<td>" + pct(r[k]) + "</td>")
+          .join("") +
+        ["changed_readings", "unchanged_readings"]
+          .map((k) => "<td>" + (r[k] / total).toFixed(2) + "</td>")
+          .join("") +
+        "</tr>",
+    )
+    .join("");
+  byId("stopSample").textContent =
+    frames.toLocaleString("en-US") +
+    " retained frames. Each rate uses " +
+    total.toLocaleString("en-US") +
+    " trials. Reading counts are means. A wrong first decision stays wrong even if a later reading could correct it. All three rules pay the same solver cost up front.";
+}
+byId("challenge").onchange = () => {
+  confirmResults();
+  stoppingResults();
+};
+byId("stopModel").onchange = stoppingResults;
+byId("challenge").onchange();

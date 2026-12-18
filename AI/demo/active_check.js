@@ -13,6 +13,7 @@ fields.study.textContent = data;
 fields.angle.value = "32";
 fields.condition.value = "matched";
 fields.challenge.value = "side";
+fields.stopModel.value = "adjusted_response";
 fields.method.value = "separation";
 const study = JSON.parse(data);
 vm.runInNewContext(script, {
@@ -70,6 +71,35 @@ console.log(total, "active observation replay states passed");
 for (const name of ["matched", "side", "inertia", "combined", "top"]) {
   fields.challenge.value = name;
   fields.challenge.onchange();
+  const stop = study.stopping;
+  assert.equal(stop.trials_per_condition, stop.frames * 8);
+  for (const [model, result] of Object.entries(stop.results)) {
+    fields.stopModel.value = model;
+    fields.stopModel.onchange();
+    const total = stop.trials_per_condition;
+    assert.equal((fields.decisions.innerHTML.match(/<tr>/g) || []).length, 3);
+    assert.doesNotMatch(
+      fields.decisions.innerHTML + fields.stopFinding.textContent,
+      /NaN|Infinity|undefined/,
+    );
+    for (const row of Object.values(result.counts)) {
+      const c = row[name];
+      assert.equal(c.correct + c.wrong + c.withheld, total);
+      assert.ok(c.false_alarm >= 0 && c.false_alarm <= total);
+      for (const q of [c.changed_readings, c.unchanged_readings])
+        assert.ok(q >= total && q <= 4 * total);
+    }
+    const first = result.counts.first[name],
+      cal = result.counts.calibrated_first[name];
+    for (const r of [first, cal]) {
+      assert.ok(
+        fields.stopFinding.textContent.includes(
+          ((100 * r.false_alarm) / total).toFixed(2) + "%",
+        ),
+      );
+    }
+    assert.equal(result.counts.fourth[name].changed_readings, total * 4);
+  }
   assert.equal((fields.confirmation.innerHTML.match(/<tr>/g) || []).length, 5);
   assert.doesNotMatch(
     fields.finding.textContent + fields.confirmation.innerHTML,

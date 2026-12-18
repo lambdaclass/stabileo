@@ -48,6 +48,13 @@
       .scroll {
         overflow-x: auto;
       }
+      summary {
+        color: #196458;
+        font-size: 18px;
+        font-weight: 600;
+        cursor: pointer;
+        margin: 16px 0;
+      }
       footer {
         margin: 24px 0;
       }
@@ -141,8 +148,9 @@
           and every candidate addition. Only the selected readings are revealed
           to the policy. Noise is 0.01 mm per component. All methods can fit one
           common load multiplier. The table uses the selected assumptions and
-          reading count. These simulations do not identify real damage or
-          justify a repair.
+          reading count. Each column describes a fixed reading budget. Checking
+          after each reading can raise the chance of a false alarm. These
+          simulations do not identify real damage or justify a repair.
         </aside>
       </footer>
       <article style="display: block">
@@ -191,6 +199,42 @@
             limits the library to three candidate additions. The solver counts
             exclude creating the hidden observations.
           </aside>
+          <details>
+            <summary>What if we stop at the first suggestion?</summary>
+            <p>
+              Checking four times gives four chances for a false alarm. This
+              separate experiment uses the load or stiffness change selected
+              above. Compare one scheduled decision with stopping at the first
+              suggestion. The last row sets one threshold for the whole
+              sequence.
+            </p>
+            <nav>
+              <label
+                >Adjusted model<select id="stopModel">
+                  <option value="adjusted_response">Supervised</option>
+                  <option value="adjusted_jepa">JEPA</option>
+                </select></label
+              >
+            </nav>
+            <p id="stopFinding" aria-live="polite"></p>
+            <div class="scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>When to decide</th>
+                    <th>Correct</th>
+                    <th>Wrong</th>
+                    <th>Withheld</th>
+                    <th>False alarm</th>
+                    <th>Readings if changed</th>
+                    <th>Readings if unchanged</th>
+                  </tr>
+                </thead>
+                <tbody id="decisions"></tbody>
+              </table>
+            </div>
+            <aside id="stopSample"></aside>
+          </details>
         </section>
       </article>
     </main>

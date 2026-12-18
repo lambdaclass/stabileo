@@ -152,6 +152,6 @@ The [load-adjusted study](../ROOF_READINGS.md#training-for-uncertain-loads) adds
 
 ## Additional offline studies
 
-The [adaptive measurement study](../ACTIVE_READINGS.md) uses the existing 3D models. [Three replays and irregular-frame totals](active.json) and [independent confirmation counts](active-confirmation.json) drive the offline view. The first study uses eight noise replicates per frame. Confirmation uses a separate set of frames and policies.
+The [adaptive measurement study](../ACTIVE_READINGS.md) uses the existing 3D models. [Three replays and irregular-frame totals](active.json) and [independent confirmation counts](active-confirmation.json) drive the offline view. The first study uses eight noise replicates per frame. Confirmation uses a separate set of frames and policies. The [first-suggestion study](active-stopping.json) uses a third set and reports total readings separately on unchanged and changed frames.
 
 The [shed experiment](../shed/README.md) uses a separate planar model. [Exhaustive comparisons](shed.json) include three lifts at three roof load levels with the original six sizes. [Finer area grids](shed-refinement.json) test sensitivity to the catalogue. [Held-out shortlist counts](shed-search.json) use only the original size grid, with seeds 11, 23 and 47 for the learned methods.

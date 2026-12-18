@@ -205,6 +205,9 @@ def stopping_study(folder, args):
     run(folder, "bracing/test_stopping.py", *([] if check else ["--live"]))
     if not check:
         run(folder, "bracing/active_review.py", "--stop-at-first")
+        gallery()
+        run(RUNS, "demo/active_check.js")
+        print((RUNS / "active.html").as_uri())
         print((folder / "active" / "robust" / "stopping.json").as_uri())
 
 
