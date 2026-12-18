@@ -14,7 +14,7 @@ defmodule StabileoAi.CreditLotsInvariantsTest do
   alias StabileoRepo.Factory
   alias StabileoRepo.Schemas.{AiCreditAllocation, AiCreditLot, AiLedgerEntry}
 
-  @modes ~w(live)
+  @modes ~w(live test)
   @sequences 30
   @steps 25
   @t0 ~U[2027-01-01 00:00:00.000000Z]
