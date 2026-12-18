@@ -16,12 +16,12 @@ defmodule StabileoBilling.Estimates do
     "chat" => %{requests: ["chat"], p50: 4.5, p95: 9.8},
     "conversation" => %{requests: ["chat"], p50: 70.5, p95: 130.1},
     "build_model" => %{
-      requests: ["build_shed", "build_footbridge", "build_building"],
+      requests: ["edit_model", "build_shed", "build_footbridge", "build_building"],
       p50: 130.9,
       p95: 238.9
     },
     "read_plan" => %{
-      requests: ["read_dxf", "read_pdf", "read_image"],
+      requests: ["read_dxf", "read_pdf", "read_image", "edit_model"],
       p50: 30.1,
       p95: 67.0,
       per: "sheet"
@@ -43,7 +43,11 @@ defmodule StabileoBilling.Estimates do
   @doc "The model a tier runs on."
   def model(tier), do: Map.fetch!(@models, tier)
 
-  @doc "The AI service's request operations an estimate's operation covers."
+  @doc """
+  The AI service operations a request may declare under a hold for `operation`: every call the
+  panel makes for it, as the service names it. A model build sends the model tools, which the
+  service names `edit_model`, and so does the corrected call after a plan reading.
+  """
   def requests(operation), do: get_in(@operations, [operation, :requests]) || []
 
   @doc "`params`: `operation`, optional `tier` (default intermedio) and `sheets` for plan readings."
