@@ -187,6 +187,8 @@ const overlay: Record<string, string> = {
   "loads.nbr.seismic.system.masonry": "albañilería estructural",
   "loads.nbr.seismic.system.rcFrame": "pórticos de concreto",
   "loads.nbr.seismic.system.rcWalls": "tabiques de concreto",
+  "loads.nbr.wind.structure.concreteFrame": "Pórtico de concreto sin tabiques",
+  "loads.nbr.wind.structure.concreteWalls": "Concreto con tabiques o núcleos",
   "loads.nec.seismic.assumption.structure": "Período con Ct y α de pórticos de concreto armado sin muros: no se indicó el tipo de estructura.",
   "loads.nec.seismic.assumption.system": "Sistema supuesto: pórticos especiales de concreto con vigas descolgadas, R = 8.",
   "loads.nec.seismic.structure.rcFrame": "pórticos de concreto armado sin muros",

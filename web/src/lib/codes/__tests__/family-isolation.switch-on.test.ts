@@ -28,6 +28,7 @@ const INPUTS: Record<Exclude<LoadFamilyChoice, 'cirsoc'>, { roof: string; codeIn
   mexico: { roof: 'ntc_roofFlat', codeInputs: { 'ntc23-wind': { vr: 36, roughness: 'R3' }, 'ntc23-seismic': { zone: 'B', a0: 0.15, c: 0.45, ta: 0.5, tb: 1.5, k: 1, q: 3 } } },
   india: { roof: 'is_roofAccess', codeInputs: { 'is456-basis': { table: 'is800' }, 'is875-3-wind': { city: 'Mumbai', terrain: 3 }, 'is1893-seismic': { town: 'Pune', soil: 'II' } } },
   colombia: { roof: 'nsr_roofGarden', codeInputs: { 'nsr10-wind': { region: 3 }, 'nsr10-hail': { altitudeM: 2600 }, 'nsr10-seismic': { municipality: '11001', soil: 'D' } } },
+  peru: { roof: 'pe_roofGarden', codeInputs: { 'e020-wind': { speedKmh: 90 }, 'e020-snow': { qs: 0.6 }, 'e030-seismic': { zone: 3, soil: 'S1' } } },
   ecuador: { roof: 'nec_roofAssembly', codeInputs: { 'nec15-wind': { speed: 25, exposure: 'B' }, 'nec15-hail': { altitudeM: 2800 }, 'nec15-seismic': { zone: 'V', region: 'sierra', soil: 'D' } } },
 };
 
@@ -48,7 +49,7 @@ function familyPlan(family: Exclude<LoadFamilyChoice, 'cirsoc'>, dtUniform: numb
 }
 
 describe.each(Object.keys(INPUTS) as Array<Exclude<LoadFamilyChoice, 'cirsoc'>>)('%s: only its own codes', (family) => {
-  const p = familyPlan(family, family === 'us' || family === 'ecuador' || family === 'mexico' || family === 'india' || family === 'colombia' ? 0 : 20);
+  const p = familyPlan(family, family === 'us' || family === 'ecuador' || family === 'mexico' || family === 'india' || family === 'colombia' || family === 'peru' ? 0 : 20);
   it('is ready, or refused only for the concentrated roof load ASCE 7-22 asks for and the generator does not place', () => {
     expect(otherRefusals(p)).toEqual([]);
     expect(p.blockedKeys.map((m) => m.key)).toEqual(family === 'us' ? ['loads.asce7.blocked.concentratedRoof'] : []);

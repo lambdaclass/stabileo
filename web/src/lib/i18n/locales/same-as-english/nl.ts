@@ -756,4 +756,9 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'exam.mine.score',
   'exam.mine.detail',
   'quickLoad.kind.moment',
+  'autoLoad.familyName.peru',
+  'regulations.name.e020Wind',
+  'loads.pe.wind.case',
+  'loads.pe.seismic.derivation.period',
+  'loads.pe.seismic.derivation.shear',
 ];

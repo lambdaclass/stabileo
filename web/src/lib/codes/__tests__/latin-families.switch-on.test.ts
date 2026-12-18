@@ -14,17 +14,18 @@ import type { CombinationCode } from '../families/load-codes';
 import { teAllAt } from '../../i18n/engine-text';
 import { frame, planInput, SEISMIC_ON } from './family-plan-helpers';
 
-type Family = 'ecuador' | 'brazil' | 'mexico' | 'colombia';
-const FAMILIES: readonly Family[] = ['ecuador', 'brazil', 'mexico', 'colombia'];
+type Family = 'ecuador' | 'brazil' | 'mexico' | 'colombia' | 'peru';
+const FAMILIES: readonly Family[] = ['ecuador', 'brazil', 'mexico', 'colombia', 'peru'];
 type Combining = Family | 'india';
 const COMBINING: readonly Combining[] = [...FAMILIES, 'india'];
-const COMBINED: Record<Combining, readonly string[]> = { ecuador: ['L', 'Lr', 'S', 'W', 'E'], brazil: ['L', 'Lr', 'W', 'E', 'T', 'H'], mexico: ['L', 'Lr', 'S', 'W', 'E'], india: ['L', 'Lr', 'W', 'E'], colombia: ['L', 'Lr', 'S', 'R', 'W', 'E'] };
-const REFUSED: Record<Combining, readonly string[]> = { ecuador: ['F', 'H', 'T'], brazil: ['S', 'R'], mexico: ['F', 'H', 'R', 'T'], india: ['S', 'R', 'H', 'F', 'T'], colombia: ['F', 'H', 'T'] };
+const COMBINED: Record<Combining, readonly string[]> = { ecuador: ['L', 'Lr', 'S', 'W', 'E'], brazil: ['L', 'Lr', 'W', 'E', 'T', 'H'], mexico: ['L', 'Lr', 'S', 'W', 'E'], india: ['L', 'Lr', 'W', 'E'], colombia: ['L', 'Lr', 'S', 'R', 'W', 'E'], peru: ['L', 'Lr', 'S', 'R', 'W', 'E'] };
+const REFUSED: Record<Combining, readonly string[]> = { ecuador: ['F', 'H', 'T'], brazil: ['S', 'R'], mexico: ['F', 'H', 'R', 'T'], india: ['S', 'R', 'H', 'F', 'T'], colombia: ['F', 'H', 'T'], peru: ['F', 'H', 'T'] };
 const INPUTS: Record<Family, NonNullable<LoadPlanInput['codeInputs']>> = {
   ecuador: { 'nec15-wind': { speed: 30, exposure: 'B' }, 'nec15-seismic': { zone: 'V', region: 'sierra', soil: 'D' } },
   brazil: { 'nbr6123-wind': { v0: 40, category: 'IV' }, 'nbr15421-seismic': { ag: 0.1, site: 'D' } },
   mexico: { 'ntc23-wind': { vr: 36, roughness: 'R3' }, 'ntc23-seismic': { zone: 'B', a0: 0.15, c: 0.45, ta: 0.5, tb: 1.5, k: 0.8, q: 3 } },
   colombia: { 'nsr10-wind': { region: 3, exposure: 'B' }, 'nsr10-seismic': { municipality: '11001', soil: 'D' } },
+  peru: { 'e020-wind': { speedKmh: 100 }, 'e030-seismic': { zone: 4, soil: 'S2' } },
 };
 const WIND = (x: boolean, y: boolean) => ({ enabled: true, basicSpeed: 30, exposure: 'B', enclosure: 'enclosed', siteAltitudeM: 0, kzt: 1, kztSurveyed: false, roofSlopeDeg: 0, rigid: true, directions: { x, y } }) as LoadPlanInput['wind'];
 
@@ -188,6 +189,11 @@ describe('a saved input outside its lists is refused, never planned with NaN', (
     ['colombia', { ...INPUTS.colombia, 'nsr10-wind': { region: 7 } }],
     ['colombia', { ...INPUTS.colombia, 'nsr10-wind': { region: 3, exposure: 'A' } }],
     ['colombia', { ...INPUTS.colombia, 'nsr10-basis': { group: 'V' } }],
+    ['peru', { ...INPUTS.peru, 'e030-seismic': { zone: 4, soil: 'S9' } }],
+    ['peru', { ...INPUTS.peru, 'e030-seismic': { zone: 5, soil: 'S2' } }],
+    ['peru', { ...INPUTS.peru, 'e030-seismic': { zone: 4, structure: 'timber' } }],
+    ['peru', { ...INPUTS.peru, 'e020-wind': { speedKmh: 100, type: 3 } }],
+    ['peru', { ...INPUTS.peru, 'e060-basis': { category: 'D' } }],
   ] as Array<[Family, NonNullable<LoadPlanInput['codeInputs']>]>)('%s %j', (family, codeInputs) => {
     const p = plan(family, codeInputs);
     expect(p.blockedKeys.map((m) => m.key)).toContain('loadPlan.blocked.invalidCodeInput');

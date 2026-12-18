@@ -696,4 +696,9 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'bridge.rebar.horizontal',
   'admin.nav.autoresearch',
   'quickLoad.kind.moment',
+  'autoLoad.familyName.peru',
+  'loads.pe.wind.case',
+  'loads.pe.seismic.systemY',
+  'loads.pe.seismic.derivation.period',
+  'loads.pe.seismic.derivation.shear',
 ];

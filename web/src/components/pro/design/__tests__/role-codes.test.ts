@@ -1,15 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { allOptionsForRole, findOption, optionIsAvailable } from '../../../../lib/codes/roles';
+import { REGULATION_ROLES, allOptionsForRole, findOption, optionIsAvailable } from '../../../../lib/codes/roles';
 import { roleSelectOptions } from '../role-select-options';
 import { choiceOf, roleCodes } from '../role-codes';
 
 const later = (role: Parameters<typeof allOptionsForRole>[0]) => allOptionsForRole(role).filter((o) => !optionIsAvailable(o));
 
 describe('the code and edition pickers of a role', () => {
+  it('know the country of every code of every role, for the flag in front of its name', () => {
+    for (const role of REGULATION_ROLES) {
+      for (const c of roleCodes(roleSelectOptions(role, null), later(role), null)) expect(c.region, `${role}: ${c.code}`).toMatch(/^[A-Z]{2}$/);
+    }
+  });
+
   it('group the editions of one code, the current first and the superseded after, disabled when not offered', () => {
     const codes = roleCodes(roleSelectOptions('concrete', 'cirsoc'), later('concrete'), 'cirsoc');
     const cirsoc = choiceOf(codes, 'cirsoc')!;
     expect(cirsoc.name).toBe('CIRSOC 201');
+    expect(cirsoc.region).toBe('AR');
     expect(cirsoc.editions.map((e) => [e.adapterId, e.edition, e.status, e.disabled])).toEqual([
       ['cirsoc', '2025', 'current', false],
       ['cirsoc-2005', '2005', 'superseded', true],
