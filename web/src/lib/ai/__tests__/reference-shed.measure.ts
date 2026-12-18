@@ -26,12 +26,8 @@ import { solveCombinations3DParallel } from '../../engine/solver-service';
 import { staticsCheck } from '../../engine/statics-check';
 import { criticalDiagramStations3D, evaluateDiagramAt, type Diagram3DKind } from '../../engine/diagrams-3d';
 import type { AnalysisResults3D } from '../../engine/types-3d';
+import { REFERENCE_SHED } from './reference-shed-input';
 
-export const REFERENCE_SHED = {
-  span_m: 30, spans: 2, bay_m: 5, frames: 11, columns: { kind: 'lattice' }, truss: { kind: 'trapezoidal', web: 'pratt', rise_m: 2 },
-  dead_load: 0.25, live_load: 0.96, interpretation: 'reference shed', crane: { rail_height_m: 8, capacity_t: 15 },
-  site: { place: 'Buenos Aires', wind_speed_m_s: 45, exposure: 'C', enclosure: 'enclosed', seismic_zone: 0 },
-} as const;
 /** What the screen recording showed, for the record: its model is not available. */
 export const HISTORY = { recordingUpliftKn: 239.7 };
 const CHUNK = 250;
@@ -60,7 +56,7 @@ describe('the reference shed', () => {
       await initSolver();
       uiStore.analysisMode = 'pro';
       const input = run.input;
-      const { spec } = parseShed(input);
+      const { spec, topology } = parseShed(input);
       modelStore.clear();
       const t0 = performance.now();
       placeGenerated(spec, '2026-12-17T00:00:00Z');
@@ -113,9 +109,17 @@ describe('the reference shed', () => {
       const lifted = new Set<number>();
       const forces = new Map<string, { n: number; my: number; mz: number; nAt: number; myAt: number; mzAt: number }>();
       const sectionOf = (el: number) => m.sections.get(m.elements.get(el)!.sectionId)?.name ?? '?';
-      let deadFz = 0, peakRss = 0, solveMs = 0;
-      const runwayIds = new Set([...m.elements.values()].filter((e) => m.sections.get(e.sectionId)?.name === spec.profiles.craneBeam).map((e) => e.id));
-      let runwayPeak: { m: number; elementId: number; t: number; combo: number; with: Record<string, number> } | null = null;
+      let deadFz = 0, peakRss = 0, peakAt = 0, solveMs = 0;
+      // The runway beams by the generator's role, in the order it created the members, not by a profile another member may share.
+      const elementIds = [...m.elements.keys()].sort((a, b) => a - b);
+      expect(elementIds.length).toBe(topology.members.length);
+      const runwayIds = new Set(elementIds.filter((_, k) => topology.members[k]!.role === 'craneBeam'));
+      expect(runwayIds.size).toBeGreaterThan(0);
+      // Each magnitude's own peak over every critical station (ends, cuts, interior extrema), with its combination and what acts with it there.
+      type Peak = { value: number; elementId: number; t: number; combo: number; with: Record<string, number> };
+      const PEAKS = ['my', 'mz', 'moment', 'vy', 'vz', 'shear', 'n', 't'] as const;
+      const runwayPeaks: Partial<Record<(typeof PEAKS)[number], Peak>> = {};
+      let stations = 0, interior = 0;
       for (let k = 0; k < order.length; k += CHUNK) {
         const chunk = order.slice(k, k + CHUNK);
         const named = new Set(chunk.flatMap((c) => c.factors.map((f) => f.caseId)));
@@ -159,9 +163,11 @@ describe('the reference shed', () => {
           for (const f of res!.elementForces) {
             if (!runwayIds.has(f.elementId)) continue;
             for (const st of criticalDiagramStations3D(f)) {
+              stations++; if (st.t > 0 && st.t < 1) interior++;
               const at = (k: Diagram3DKind) => evaluateDiagramAt(f, k, st.t, st.right);
-              const m = Math.hypot(at('momentY'), at('momentZ'));
-              if (!runwayPeak || m > runwayPeak.m) runwayPeak = { m, elementId: f.elementId, t: st.t, combo: c.id, with: { n: at('axial'), my: at('momentY'), mz: at('momentZ'), vy: at('shearY'), vz: at('shearZ') } };
+              const v = { n: at('axial'), my: at('momentY'), mz: at('momentZ'), vy: at('shearY'), vz: at('shearZ'), t: at('torsion') };
+              const values = { my: Math.abs(v.my), mz: Math.abs(v.mz), moment: Math.hypot(v.my, v.mz), vy: Math.abs(v.vy), vz: Math.abs(v.vz), shear: Math.hypot(v.vy, v.vz), n: Math.abs(v.n), t: Math.abs(v.t) };
+              for (const k of PEAKS) if (!runwayPeaks[k] || values[k] > runwayPeaks[k]!.value) runwayPeaks[k] = { value: values[k], elementId: f.elementId, t: st.t, combo: c.id, with: v };
             }
           }
           for (const f of res!.elementForces) {
@@ -174,7 +180,8 @@ describe('the reference shed', () => {
             forces.set(key, g);
           }
         }
-        peakRss = Math.max(peakRss, process.memoryUsage().rss);
+        const rss = process.memoryUsage().rss;
+        if (rss > peakRss) { peakRss = rss; peakAt = Math.min(k + CHUNK, order.length); }
         const done = Math.min(k + CHUNK, order.length), spent = performance.now() - t0;
         console.log(`[reference ${clear}] ${done}/${order.length} combinations, ${Math.round(spent / 1000)} s, ${Math.round(process.memoryUsage().rss / 2 ** 20)} MB, about ${Math.round((spent / done) * (order.length - done) / 1000)} s left`);
       }
@@ -205,13 +212,13 @@ describe('the reference shed', () => {
       console.log(JSON.stringify({
         input, history: HISTORY,
         model: { nodes: m.nodes.size, members: m.elements.size, supports: m.supports.size, cases: byType, combinations: combos.length, families: Object.fromEntries([...family].sort((a, b) => b[1] - a[1])) },
-        time: { placeMs: Math.round(placed - t0), solveMs: Math.round(solveMs), totalMs: Math.round(t1 - t0), chunk: CHUNK, peakRssMb: Math.round(peakRss / 2 ** 20) },
+        time: { placeMs: Math.round(placed - t0), solveMs: Math.round(solveMs), totalMs: Math.round(t1 - t0), chunk: CHUNK, peakRssMb: Math.round(peakRss / 2 ** 20), peakAfterCombinations: peakAt },
         selfWeight,
         equilibrium: { worstCase: worst.case, worstCombination: { force: worst.combination.force, forceIn: name(worst.combination.forceId), moment: worst.combination.moment, momentIn: name(worst.combination.momentId) }, size },
         uplift: { kn: u.kn, node: u.nodeId, at: where(u.nodeId), support: m.supports.size && [...m.supports.values()].some((s) => s.nodeId === u.nodeId), combination: name(u.combo), supportsInTensionThere: u.inThat, supportsInTensionInSome: lifted.size },
         bearing: { kn: be.kn, node: be.nodeId, at: where(be.nodeId), combination: name(be.combo) },
         sway: { mm: sw.m * 1000, node: sw.nodeId, at: where(sw.nodeId), combination: name(sw.combo) },
-        runwayBeam: runwayPeak && { ...(runwayPeak as NonNullable<typeof runwayPeak>), combination: name((runwayPeak as NonNullable<typeof runwayPeak>).combo), members: runwayIds.size },
+        runwayBeam: { members: runwayIds.size, stations, interiorStations: interior, peaks: Object.fromEntries(Object.entries(runwayPeaks).map(([k, p]) => [k, { ...p!, combination: name(p!.combo) }])) },
         memberForces: Object.fromEntries([...forces].map(([k, g]) => [k, { n: g.n, my: g.my, mz: g.mz, nAt: name(g.nAt), myAt: name(g.myAt), mzAt: name(g.mzAt) }])),
       }));
       expect([...m.supports.values()].some((s) => s.nodeId === u.nodeId)).toBe(true);
