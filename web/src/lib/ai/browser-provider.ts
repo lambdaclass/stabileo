@@ -13,8 +13,6 @@ import type {
 import { uiStore } from '../store';
 import { accessToken, renewSession } from '../api/client';
 import { aiService, serviceBaseUrl } from './service.svelte';
-import { activeReservation, coveredOperation, newStepKey, sandboxAiBaseUrl } from './reservation';
-import { operationOf, type AiOperation } from './operation';
 import { axesStore } from '../axes/axes.svelte';
 import { OPENROUTER_MODELS, type AiCredentials } from './keys.svelte';
 import { t } from '../i18n';
@@ -107,12 +105,8 @@ async function completeWhenFree(provider: LlmProvider, token: string, req: LlmRe
   throw new AiProviderError('unknown');
 }
 
-async function completeOnService(provider: LlmProvider, creds: AiCredentials, original: LlmRequest): Promise<LlmResponse> {
-  const hold = activeReservation();
-  const url = hold ? sandboxAiBaseUrl() : serviceBaseUrl();
-  const req: LlmRequest = hold
-    ? { ...original, operation: coveredOperation(hold, operationOf(original)) as AiOperation, reservation: { id: hold.id, model: hold.model, step: newStepKey() } }
-    : original;
+async function completeOnService(provider: LlmProvider, creds: AiCredentials, req: LlmRequest): Promise<LlmResponse> {
+  const url = serviceBaseUrl();
   let token = creds.apiKey;
   try {
     try {
