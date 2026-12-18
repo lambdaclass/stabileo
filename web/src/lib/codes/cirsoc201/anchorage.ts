@@ -280,13 +280,32 @@ export function deriveCompressionDevelopment(input: { diameterMm: number; fy: nu
   };
 }
 
-export const compressionLapBaseMm = (fy: number, diameterMm: number): number =>
-  Math.max(fy <= 420 ? 0.071 * fy * diameterMm : (0.13 * fy - 24) * diameterMm, MIN_LAP_MM);
+/** The code whose §25.5.5.1 a compression lap is read by: CIRSOC 201-2025 or the ACI 318-19 it follows. */
+export type CompressionLapCode = 'cirsoc201-2025' | 'aci318-19';
 
-export const longerSheetCompressionLap = (fc: number): boolean => fc < 21 - 1e-9;
+/**
+ * §25.5.5.1 of each code: the factor on fy·db up to fy = 420 MPa and the least f'c the clause covers.
+ * CIRSOC 201-2025 reads 0,07·fy·db for f'c ≥ 20 MPa; ACI 318M-19 reads 0.071·fy·db for f'c ≥ 21 MPa.
+ */
+const COMPRESSION_LAP: Record<CompressionLapCode, { k: number; fcMin: number }> = {
+  'cirsoc201-2025': { k: 0.07, fcMin: 20 },
+  'aci318-19': { k: 0.071, fcMin: 21 },
+};
 
-export const compressionLapMm = (fy: number, diameterMm: number, fc = 21): number =>
-  compressionLapBaseMm(fy, diameterMm) * (longerSheetCompressionLap(fc) ? 4 / 3 : 1);
+/** §25.5.5.1's compression lap, mm, at or above the clause's f'c: k·fy·db up to 420 MPa, (0,13·fy − 24)·db above, never under 300 mm. */
+export const compressionLapBaseMm = (fy: number, diameterMm: number, code: CompressionLapCode = 'cirsoc201-2025'): number =>
+  Math.max(fy <= 420 ? COMPRESSION_LAP[code].k * fy * diameterMm : (0.13 * fy - 24) * diameterMm, MIN_LAP_MM);
+
+/**
+ * Whether the concrete is below the f'c §25.5.5.1 covers, where the lap is a third longer: ACI 318-19
+ * §25.5.5.2 asks it under 21 MPa; CIRSOC 201-2025 is silent under 20 MPa and takes it from ACI 318-19,
+ * its mother (`lineage.ts`).
+ */
+export const longerSheetCompressionLap = (fc: number, code: CompressionLapCode = 'cirsoc201-2025'): boolean =>
+  fc < COMPRESSION_LAP[code].fcMin - 1e-9;
+
+export const compressionLapMm = (fy: number, diameterMm: number, fc?: number, code: CompressionLapCode = 'cirsoc201-2025'): number =>
+  compressionLapBaseMm(fy, diameterMm, code) * (fc !== undefined && longerSheetCompressionLap(fc, code) ? 4 / 3 : 1);
 
 export interface LapResult {
   /** Lap length, m. */

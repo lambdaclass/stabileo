@@ -174,7 +174,7 @@ function evaluate(set: Ec2Set, d: BeamDemand, c: BeamContext, a: BeamAdopted, de
   const ok = {
     stirrups: perLegProvided >= req.perLeg - 1e-6,
     linkMin: rhoW >= req.shear.rhoWMin - 1e-9,
-    spacing: a.stirrups.spacing <= req.sMax + 1e-6,
+    spacing: a.stirrups.spacing <= linkSpacingLimit(req, a) + 1e-6,
     legs: a.stirrups.legs >= req.legs,
     al: req.neglect || alProvided >= req.alReq - 1e-6,
     alSpacing: req.neglect || alSpacing <= EC2_TORSION_GAP + 1e-6,
@@ -184,6 +184,12 @@ function evaluate(set: Ec2Set, d: BeamDemand, c: BeamContext, a: BeamAdopted, de
   const fitBottom = fits('bottom'), fitTop = fits('top'), areaBottom = areaOk('pos'), areaTop = areaOk('neg');
   const all = flex.every((f) => f.ok) && fitBottom && fitTop && areaBottom && areaTop && maxOk && (crackBottom.ok || crackBottom.noService) && (crackTop.ok || crackTop.noService) && shearOk && Object.values(ok).every(Boolean);
   return { req, flex, xd, fitBottom, fitTop, areaBottom, areaTop, maxOk, crackBottom, crackTop, vrd: cap.vrd, vrdMax: cap.vrdMax, shearOk, perLegProvided, rhoW, ok, alProvided, alSpacing, all };
+}
+
+/** The largest link spacing: `sMax`, and 15 times the thinnest bar the links hold in compression where the design counts on one (9.2.1.2(3)). */
+export function linkSpacingLimit(req: BeamReq, a: BeamAdopted): number {
+  const held = [...(req.compTop > 1e-9 ? a.top : []), ...(req.compBottom > 1e-9 ? a.bottom : [])].filter((g) => g.count > 0).map((g) => g.dia);
+  return held.length ? Math.min(req.sMax, (15 * Math.min(...held)) / 1000) : req.sMax;
 }
 
 const EC2_TORSION_GAP = 0.35;
@@ -214,7 +220,7 @@ function improve(a: BeamAdopted, e: BeamEval, d: BeamDemand, c: BeamContext): Be
   if (!e.crackTop.ok && !e.crackTop.noService) next.top = finerFace(next.top, d, c, sd);
   else if (!e.fitTop) next.top = proposeBeamFace(groupsArea(next.top), d.b, d.h, c.cover, sd, LONG(c));
   if (!e.ok.legs) next.stirrups.legs = req.legs;
-  if (!e.ok.spacing) next.stirrups.spacing = roundDown(req.sMax);
+  if (!e.ok.spacing) next.stirrups.spacing = roundDown(linkSpacingLimit(req, a));
   if (!e.shearOk || !e.ok.stirrups || !e.ok.linkMin) {
     const more = moreStirrup(next.stirrups, c, Math.min(0.15, roundDown(req.sMax)));
     if (more) next.stirrups = more;

@@ -344,6 +344,36 @@ describe('§2.7.2 — when the static method may be used', () => {
     expect(r.reasons.map((x) => x.key)).toContain('seismic.blocked.irregular');
   });
 
+  it('reads the height regularity of Tabla 2.4: a weak storey shuts the static method in zones 3 and 4 only', () => {
+    const weak = staticMethodApplicable({ ...base, heightM: 20, levels: 6, heightRegularity: 'weakStorey' });
+    expect([weak.allowed, weak.reasons.map((x) => x.key)]).toEqual([false, ['seismic.blocked.weakStorey']]);
+    const low = staticMethodApplicable({ ...base, zone: 2, heightM: 20, levels: 6, heightRegularity: 'weakStorey' });
+    expect([low.allowed, low.reasons.map((x) => x.key)]).toEqual([true, ['seismic.assumed.weakStoreyStrength']]);
+    const mass = staticMethodApplicable({ ...base, zone: 1, heightM: 20, levels: 6, heightRegularity: 'irregular' });
+    expect(mass.reasons.map((x) => x.key)).toEqual(['seismic.blocked.heightIrregular']);
+    expect(mass.refs.map((r) => r.clause)).toEqual(expect.arrayContaining(['Tabla 2.3', 'Tabla 2.4', '2.6.3']));
+  });
+
+  it('says it read the height as regular when the project did not state it', () => {
+    const r = staticMethodApplicable({ ...base, heightM: 20, levels: 6 });
+    expect([r.allowed, r.reasons.map((x) => x.key)]).toEqual([true, ['seismic.assumed.heightRegular']]);
+  });
+
+  it('asks group Ao for line 1a in plan only in zones 3 and 4, and for line 1a in height everywhere', () => {
+    const ao = { ...base, group: 'Ao' as const, heightM: 11, levels: 4, heightRegularity: 'regular' as const };
+    expect(staticMethodApplicable({ ...ao, zone: 2, regularity: 'medium' }).allowed).toBe(true);
+    expect(staticMethodApplicable({ ...ao, regularity: 'medium' }).allowed).toBe(false);
+    expect(staticMethodApplicable({ ...ao, zone: 2, heightRegularity: 'medium' }).allowed).toBe(false);
+    expect(staticMethodApplicable({ ...ao, nonOrthogonal: true }).allowed).toBe(false);
+    expect(staticMethodApplicable({ ...ao, zone: 2, nonOrthogonal: true }).allowed).toBe(true);
+  });
+
+  it('asks groups Ao and A for regular corners in zones 3 and 4', () => {
+    const c = { ...base, heightM: 20, levels: 6, heightRegularity: 'regular' as const, reentrantCorners: true };
+    expect(staticMethodApplicable({ ...c, group: 'A' }).reasons.map((x) => x.key)).toEqual(['seismic.blocked.reentrantCorners']);
+    expect(staticMethodApplicable({ ...c, group: 'B' }).allowed).toBe(true);
+  });
+
   it('refuses outright when §2.7.3 makes the dynamic methods obligatory', () => {
     // T > 3 T2 is not a warning: a static answer for such a building is one the
     // regulation does not accept, whatever its height.

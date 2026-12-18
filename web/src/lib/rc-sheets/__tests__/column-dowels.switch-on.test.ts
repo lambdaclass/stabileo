@@ -7,14 +7,14 @@
  * straight at the faces.
  */
 import { describe, it, expect } from 'vitest';
-import { columnRow, columnSplice, tensionLap, type ColumnDemand, type ColumnRow } from '../column-row';
+import { ACI_COLUMN, CIRSOC_COLUMN, columnRow, columnSplice, tensionLap, type ColumnDemand, type ColumnRow } from '../column-row';
 import { CRANK_SLOPE, inwardOf, lapOffset, stackOver } from '../column-stack';
 import { columnBarPieces, columnStorey, lapStart, storeyBars, storeyRun } from '../column-run';
 import { compressionLapMm } from '../../codes/cirsoc201/anchorage';
 import { footingDemands, type FootingDemandInput } from '../footing-demands';
 import { footingDetail } from '../footing-detail';
 import { scheduleElements } from '../schedule/pieces';
-import { rulesFor } from '../codes';
+import { ACI_FOOTING_ANCHORAGE, CIRSOC_FOOTING_ANCHORAGE, rulesFor } from '../codes';
 import { makeFmt } from '../format';
 import { developedLength } from '../shape';
 import type { FootingContext } from '../footing-types';
@@ -29,12 +29,26 @@ const storey = (k: number, b: number, pu: number, m: number): ColumnDemand => ({
 });
 
 describe('the lap of a column\'s bars', () => {
-  it('in compression is §25.5.5.1\'s, a third longer under 21 MPa', () => {
-    expect(compressionLapMm(420, 16)).toBeCloseTo(0.071 * 420 * 16, 9);
-    expect(compressionLapMm(420, 16, 20)).toBeCloseTo((4 / 3) * 0.071 * 420 * 16, 9);
+  it('in compression is each code\'s §25.5.5.1, a third longer under the f\'c the clause covers', () => {
+    // CIRSOC 201-2025 §25.5.5.1: 0,07·fy·db for f'c ≥ 20 MPa; under it ACI 318-19 §25.5.5.2's third, by lineage.
+    expect(compressionLapMm(420, 16)).toBeCloseTo(0.07 * 420 * 16, 9);
+    expect(compressionLapMm(420, 16, 20)).toBeCloseTo(0.07 * 420 * 16, 9);
+    expect(compressionLapMm(420, 16, 19)).toBeCloseTo((4 / 3) * 0.07 * 420 * 16, 9);
+    // ACI 318M-19 §25.5.5.1: 0.071·fy·db for f'c ≥ 21 MPa, and §25.5.5.2 a third longer under it.
+    expect(compressionLapMm(420, 16, 21, 'aci318-19')).toBeCloseTo(0.071 * 420 * 16, 9);
+    expect(compressionLapMm(420, 16, 20, 'aci318-19')).toBeCloseTo((4 / 3) * 0.071 * 420 * 16, 9);
     expect(compressionLapMm(420, 8)).toBe(300);
-    expect(columnSplice(ctx, 16, false)).toEqual({ length: expect.closeTo(0.47712, 9), tension: false });
-    expect(columnSplice({ ...ctx, mat: { fc: 20, fy: 420 } }, 16, false).length).toBeCloseTo(0.63616, 9);
+    expect(columnSplice(ctx, 16, false)).toEqual({ length: expect.closeTo(0.4704, 9), tension: false });
+    expect(columnSplice({ ...ctx, mat: { fc: 20, fy: 420 } }, 16, false).length).toBeCloseTo(0.4704, 9);
+    expect(columnSplice({ ...ctx, mat: { fc: 20, fy: 420 } }, 16, false, undefined, 'aci318-19').length).toBeCloseTo(0.63616, 9);
+  });
+
+  it('under ACI 318-19 the footing dowels and the column rows lap by ACI\'s own §25.5.5.1', () => {
+    const h20 = { fc: 20, fy: 420 };
+    expect(ACI_FOOTING_ANCHORAGE.lap(h20, 16, false)).toBeCloseTo(0.63616, 9);
+    expect(CIRSOC_FOOTING_ANCHORAGE.lap(h20, 16, false)).toBeCloseTo(0.4704, 9);
+    expect(ACI_COLUMN.lap).toBe('aci318-19');
+    expect(CIRSOC_COLUMN.lap).toBeUndefined();
   });
 
   it('in tension is a class B lap, never shorter than the compression lap the other combinations ask', () => {
@@ -171,7 +185,9 @@ describe('known wrong result: #2670 stock laps and separate column dowels', () =
       expect(lengths).toHaveLength(n);
       const overlap = lengths.reduce((sum, v) => sum + v, 0) - (run.top - run.from);
       const lap = compared.lap!.length;
-      if (code === 'cirsoc201-2025' || code === 'aci318-19') expect(lap).toBeCloseTo(0.47712, 8);
+      // §25.5.5.1 of each code at f'c = 25 MPa, Ø16, ADN 420: 0,07·fy·db under CIRSOC 201-2025, 0.071·fy·db under ACI 318-19.
+      if (code === 'cirsoc201-2025') expect(lap).toBeCloseTo(0.4704, 8);
+      if (code === 'aci318-19') expect(lap).toBeCloseTo(0.47712, 8);
       expect(overlap).toBeCloseTo((n - 1) * lap, 8);
       const schedule = scheduleElements({ line: [], column: [r], slab: [], wall: [] }, o)[0]!;
       expect(schedule.pieces.filter(p => p.kind === 'column').reduce((sum, p) => sum + p.count, 0)).toBe(8 * n);

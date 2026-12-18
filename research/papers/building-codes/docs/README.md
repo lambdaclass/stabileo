@@ -35,7 +35,7 @@ documents every code Stabileo implements or plans to implement:
 | [planned/europe-national.md](planned/europe-national.md) | Italy and Spain read in their official texts, France's seismic arrêté, and the legal status of the other continental codes |
 | [planned/southeast-asia-pacific.md](planned/southeast-asia-pacific.md) | Hong Kong, Taiwan, Thailand, Singapore, Malaysia, Nepal, Myanmar and the rest of Southeast Asia |
 | [CIRSOC/](CIRSOC/CAPABILITY-INDEX.md) | The Argentine CIRSOC and INPRES-CIRSOC codes, with the official texts INTI publishes for free |
-| [code-profiles/README.md](../code-profiles/README.md) | The profile format: every value with its clause, its sources and its status |
+| [code-profiles/README.md](../../../../docs/code-profiles/README.md) | The profile format: every value with its clause, its sources and its status |
 
 ## Roles: a project combines codes
 
