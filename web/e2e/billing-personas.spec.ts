@@ -77,8 +77,7 @@ async function noSidewaysScroll(page: Page) {
   expect(overflow).toBeLessThanOrEqual(1);
 }
 
-test.describe('@slow Plans and credits for each kind of user, desktop and phone', () => {
-  test.skip(!BUILD_FEATURES.billing, 'This build lacks billing; enable it in web/config/features.json');
+if (BUILD_FEATURES.billing) test.describe('@slow Plans and credits for each kind of user, desktop and phone', () => {
 
   for (const viewport of [{ width: 1280, height: 800, label: 'escritorio' }, { width: 390, height: 844, label: 'teléfono' }]) {
     for (const p of PERSONAS) {
