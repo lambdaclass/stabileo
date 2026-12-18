@@ -14,7 +14,7 @@
 
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { createServer } from 'node:net';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,23 +22,7 @@ import { fileURLToPath } from 'node:url';
 const SANDBOX_API = 'https://sandbox-api.paddle.com';
 const WEBHOOK_PATH = '/api/v1/billing/webhooks/paddle';
 
-export const REQUIRED_EVENTS = [
-  'adjustment.created',
-  'adjustment.updated',
-  'subscription.activated',
-  'subscription.canceled',
-  'subscription.created',
-  'subscription.past_due',
-  'subscription.paused',
-  'subscription.resumed',
-  'subscription.updated',
-  'transaction.canceled',
-  'transaction.completed',
-  'transaction.past_due',
-  'transaction.paid',
-  'transaction.payment_failed',
-  'transaction.updated',
-];
+export const REQUIRED_EVENTS = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'paddle-events.json'), 'utf8')).events;
 
 /** Why `url` is not the expected webhook address, or null when it is. */
 export function webhookUrlProblem(url, expected) {
@@ -77,6 +61,10 @@ export function localChecks(env, extra = {}) {
   const db = env.DEV_DB ?? `stabileo_sandbox_${inst}`;
   check(/^stabileo_sandbox_\d+$/.test(db), `the database is an isolated sandbox one (${db})`);
   check(!/staging|prod/i.test(env.DATABASE_URL ?? ''), 'no staging or production DATABASE_URL in this shell');
+  const gatePort = Number(env.GATE_PORT ?? 4190);
+  const registry = env.STABILEO_INST_REGISTRY ?? join(homedir(), '.local/share/stabileo/instances');
+  const clashing = (existsSync(registry) ? readdirSync(registry) : []).filter((n) => /^\d+$/.test(n) && [4000, 4001, 4100].some((base) => base + Number(n) * 10 === gatePort));
+  check(clashing.length === 0, clashing.length === 0 ? `no claimed instance serves on the gate's port ${gatePort}` : `instance ${clashing.join(', ')} serves on the gate's port ${gatePort}: release it or move the gate (GATE_PORT)`);
   const off = env.GATE_OFF_FILE ?? join(homedir(), '.config/stabileo/paddle-gate.off');
   out.push([existsSync(off) ? 'WARN' : 'PASS', existsSync(off) ? 'the webhook gate is switched off (off file present)' : 'the webhook gate is not switched off']);
   return out;
@@ -134,6 +122,7 @@ async function main() {
   const which = process.argv.find((a) => a.startsWith('--for='))?.slice(6);
   if (which === 'backend') results.push([(await portFree(4100 + inst * 10)) ? 'PASS' : 'FAIL', `port ${4100 + inst * 10} is free for the sandbox backend`]);
   if (which === 'gate') results.push([(await portFree(Number(env.GATE_PORT ?? 4190))) ? 'PASS' : 'FAIL', `port ${env.GATE_PORT ?? 4190} is free for the gate`]);
+  if (which === 'takeover') results.push(['PASS', `port ${env.GATE_PORT ?? 4190} is taken over from the bootstrap gate (port-owner.sh checks who holds it)`]);
   if (process.argv.includes('--online')) results.push(...(await onlineChecks(env)));
   for (const [status, label] of results) process.stdout.write(`${status.padEnd(4)}  ${label}\n`);
   const failed = results.some(([s]) => s === 'FAIL');

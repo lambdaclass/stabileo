@@ -172,7 +172,7 @@ backend.run: services
 
 ## Paddle Sandbox on this machine (docs/billing/paddle-sandbox.md §11): its own database and only
 ## the webhook reachable from outside. Load the secrets first: source scripts/billing-sandbox/secrets.sh
-.PHONY: billing.sandbox.backend billing.sandbox.gate billing.sandbox.bootstrap billing.sandbox.doctor billing.sandbox.check billing.sandbox.gate.test billing.sandbox.rehearsal billing.sandbox.migrations
+.PHONY: billing.sandbox.backend billing.sandbox.gate billing.sandbox.bootstrap billing.sandbox.takeover billing.sandbox.port-owner billing.sandbox.doctor billing.sandbox.check billing.sandbox.gate.test billing.sandbox.rehearsal billing.sandbox.migrations
 billing.sandbox.backend: services
 	$(NIX_RUN) env INST=$(INST) scripts/billing-sandbox/backend.sh
 
@@ -181,6 +181,12 @@ billing.sandbox.gate:
 
 billing.sandbox.bootstrap:
 	$(NIX_RUN) env INST=$(INST) scripts/billing-sandbox/gate.sh bootstrap
+
+billing.sandbox.takeover:
+	$(NIX_RUN) env INST=$(INST) scripts/billing-sandbox/gate.sh takeover
+
+billing.sandbox.port-owner:
+	scripts/billing-sandbox/port-owner.sh $(or $(MODE),gate)
 
 billing.sandbox.check:
 	scripts/billing-sandbox/secrets-check.sh
