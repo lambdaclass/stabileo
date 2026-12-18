@@ -31,6 +31,15 @@ describe('a raster sheet read by the AI', () => {
     expect(initialLevels([sheet])[0]).toMatchObject({ name: 'PB', elevationM: 0, heightM: 2.8, repeats: 1 });
   });
 
+  it('keeps a room\'s label as written on the drawing when the AI calls the room something else, and flags the disagreement', () => {
+    const raw = { ...RAW, rooms: [{ at: [200, 300], name: 'Dormitorio', use: 'living', certainty: 'read' }, { at: [500, 300], name: 'Estar', use: 'living', certainty: 'read' }] };
+    const sheet = applyVisionReading(sheetFromRaster('x', 1000, 1000, 'pb.jpg', 'image'), raw);
+    const bed = sheet.items.filter((i): i is RegionItem => i.kind === 'room').find((r) => r.name === 'Dormitorio')!;
+    expect(bed.use).toBe('bedroom');
+    expect(bed.certainty).toBe('uncertain');
+    expect(sheet.flags.some((f) => /^planRead\.flag\.label(Outscored|Conflict)\|use:bedroom/.test(f.text) && f.itemIds.includes(bed.id))).toBe(true);
+  });
+
   it('without a legible dimension has no scale, and says so', () => {
     const sheet = applyVisionReading(sheetFromRaster('x', 800, 600, 'c.png', 'image'), { ...RAW, dimensions: [] });
     expect(sheet.scale.metresPerUnit).toBeNull();

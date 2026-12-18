@@ -42,6 +42,24 @@ describe('rooms from the walls', () => {
   });
 });
 
+describe('rooms whose walls nearly meet', () => {
+  const box = [w([0, 0], [6, 0]), w([6, 0], [6, 3]), w([6, 3], [0, 3]), w([0, 3], [0, 0])];
+  const areas = (walls: Array<{ a: Pt; b: Pt }>) => roomsFromWalls(walls, { snap: 0.2, gap: 2.6, minArea: 1 }).map((r) => Math.round(area(r) * 10) / 10).sort((a, b) => a - b);
+
+  it('closes a T junction left a few centimetres short, so a room does not leak into the next', () => {
+    expect(areas([...box, w([3, 0.07], [3, 3])])).toEqual([9, 9]);
+  });
+
+  it('closes a partition that stops on a stub of its own a few centimetres off the wall below', () => {
+    expect(areas([...box, w([3, 0.1], [3, 3]), w([2.94, 0.1], [3.06, 0.1])])).toEqual([9, 9]);
+    expect(areas([...box, w([3, 0.03], [3, 3]), w([2.94, 0.03], [3.06, 0.03])]), 'nearer than the grid the corners are joined on').toEqual([9, 9]);
+  });
+
+  it('leaves a passage wider than the tolerance open', () => {
+    expect(areas([...box, w([3, 0.9], [3, 3])])).toEqual([18]);
+  });
+});
+
 describe('rooms from many walls', () => {
   it('a 20 × 20 grid of rooms, 840 wall pieces, in well under a second', () => {
     const walls: Array<{ a: Pt; b: Pt }> = [];

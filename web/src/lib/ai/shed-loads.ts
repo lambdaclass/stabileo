@@ -21,7 +21,7 @@ import { withOrigin } from '../codes/families';
 import type { CombinationCode } from '../codes/families/load-codes';
 import type { LoadPlan, PlannedCase, PlannedDistributed, PlannedNodal } from '../engine/loads/load-plan';
 import type { Site } from './site';
-import { cranePatterns, type CraneInput, type Runway } from './crane-loads';
+import { craneImpact, horizontalForces, cranePatterns, craneSelfWeightKn, craneStations, leastWheelLoadKn, DEFAULT_WHEEL_BASE_M, type CraneInput, type CranePlan, type Runway } from './crane-loads';
 
 export interface ShedLoadModel {
   nodes: ReadonlyMap<number, { id: number; x: number; y: number; z?: number }>;
@@ -43,6 +43,10 @@ export interface ShedLoadInput {
   basis: CombinationCode;
   /** The overhead crane, when the shed has one and its wheel load is known. */
   crane?: CraneInput;
+  /** The spans (1-based) with a crane each; all spans when absent. */
+  craneSpans?: readonly number[];
+  /** The spans' width and the rail's height, m: which span each runway line serves, and where the crane's horizontal forces act. */
+  craneLayout?: { spanM: number; railHeightM: number };
 }
 
 /** Tabla 5.1 rows a light steel shed stands on: frames across, concentric braces along. */
@@ -318,6 +322,8 @@ export function shedLoadPlan(input: ShedLoadInput): LoadPlan {
   addCase({ type: 'D', nameKey: 'autoLoad.deadCase' }, gravity((k) => input.dead * slopeWidth(k)));
   if (input.live > 0) addCase({ type: 'Lr', nameKey: 'autoLoad.roofLiveCase' }, gravity((k) => input.live * planWidth(k)));
 
+  const crane = input.crane ? planCranes(m, input) : null;
+
   let windQh: LoadPlan['factors']['windQh'];
   let seismicWeight: LoadPlan['factors']['seismicWeight'];
   let baseShear: LoadPlan['factors']['baseShear'];
@@ -334,7 +340,8 @@ export function shedLoadPlan(input: ShedLoadInput): LoadPlan {
     windQh = fromProject(qh, 'N/m²');
     derivation.push(msg('ai.site.windDerivation', { v: site.windSpeed, exposure: site.exposure, h: round(h, 2), qh: round(qh / 1000, 3) }));
     assumptions.push(msg('ai.site.windRigid'), msg('ai.site.windCase1'), msg('loads.cirsoc102.assumed.kzt'));
-    const mirrored = { x: symmetric(m, 'x'), y: symmetric(m, 'y') };
+    // With cranes, a mirrored wind stands for the other only where the crane patterns are their own mirror image too.
+    const mirrored = { x: symmetric(m, 'x') && (!crane || crane.closed.x), y: symmetric(m, 'y') && (!crane || crane.closed.y) };
     if (mirrored.x || mirrored.y) assumptions.push(msg('ai.site.windSymmetry'));
     for (const axis of ['x', 'y'] as const) {
       for (const s of (mirrored[axis] ? [1] : [1, -1]) as Sense[]) {
@@ -370,6 +377,8 @@ export function shedLoadPlan(input: ShedLoadInput): LoadPlan {
         // The weight above the base: the members' own, half at each end, and the roof's dead load
         // at the purlins' ends. Cubiertas inaccesibles: no live load in it (Tabla 3.3).
         const weight = selfWeightAtNodes(m);
+        // A crane's own weight is permanent (§3.1.1): bridge and trolley, half on each rail at the middle station; the hanging load is not.
+        for (const at of crane?.mass ?? []) weight.set(at.nodeId, (weight.get(at.nodeId) ?? 0) + at.kn);
         for (const d of distributed.filter((x) => x.caseType === 'D')) {
           const e = m.elements.get(d.elementId)!;
           const a = m.nodes.get(e.nodeI)!, b = m.nodes.get(e.nodeJ)!;
@@ -389,6 +398,7 @@ export function shedLoadPlan(input: ShedLoadInput): LoadPlan {
         baseShear = fromProject(c.c * W, 'kN');
         derivation.push(period.derivation, ...c.derivation, msg('loadPlan.derivation.seismic', { weight: round(W, 1), coefficient: round(c.c, 4), baseShear: round(c.c * W, 1) }));
         assumptions.push(msg('ai.site.seismicSystem', { r }), msg('ai.site.seismicMass'));
+        if (crane?.mass.length) assumptions.push(msg(crane.selfWeight.estimated ? 'ai.crane.seismicMassEstimated' : 'ai.crane.seismicMass', { weight: round(crane.selfWeight.kn, 1), station: round(crane.middle, 2) }));
         seismic = { source: 'cirsoc103', stories: [], zone: spectrum.zone, spectralType: spectrum.type, ca: spectrum.ca, cv: spectrum.cv, t1: spectrum.t1, t2: spectrum.t2, t3: spectrum.t3, t: period.t, ta: period.ta, periodCapped: period.capped, r, gammaR: c.gammaR, c: c.c, floorApplied: c.floorApplied, f1: SIMULTANEITY_F1.exceptional };
       }
     }
@@ -396,43 +406,56 @@ export function shedLoadPlan(input: ShedLoadInput): LoadPlan {
     assumptions.push(msg('ai.site.none'));
   }
 
-  if (input.crane) {
-    const runways: Runway[] = [];
-    for (const e of m.elements.values()) {
-      if (input.roleOf(e.id) !== 'craneBeam') continue;
-      const a = m.nodes.get(e.nodeI)!, b = m.nodes.get(e.nodeJ)!;
-      const [lo, hi] = a.y <= b.y ? [a, b] : [b, a];
-      runways.push({ elementId: e.id, y0: lo.y, y1: hi.y, x: a.x, nodeAtY0: lo.id, nodeAtY1: hi.id });
-    }
-    const ys = [...new Set(runways.map((r) => +r.y0.toFixed(3)))].sort((p, q) => p - q);
-    const station = ys[Math.floor((ys.length - 1) / 2)];
-    // A wheel load given with the beam's start: `a`/`b` run from node I, which is the low-y end here.
+  if (input.crane && crane) {
+    const plan = crane.plan;
     const fromI = (r: Runway) => m.elements.get(r.elementId)!.nodeI === r.nodeAtY0;
-    if (station !== undefined) {
-      for (const p of cranePatterns(input.crane, runways, station)) {
-        addCase({ type: 'L', nameKey: p.key === 'column' ? 'autoLoad.craneColumnCase' : 'autoLoad.craneRunwayCase', nameParams: { sense: p.sense > 0 ? '+X' : '−X' }, alternatives: 'crane' }, {
-          distributed: p.distributed.map((d) => {
-            const r = runways.find((x) => x.elementId === d.elementId)!;
-            if (fromI(r) || d.a === undefined || d.b === undefined) return d;
-            const L = r.y1 - r.y0;
-            return { ...d, a: L - d.b, b: L - d.a };
-          }),
-          nodal: p.nodal,
-        });
-      }
-      assumptions.push(msg('ai.crane.loads', { station: round(station, 2) }));
+    for (const p of plan.patterns) {
+      const h = horizontalForces(input.crane);
+      const config = p.cranes.map((c) => `${c.span}: ${c.heavy === 'low' ? 'x−' : 'x+'} ${h.lateral ? (c.lateral > 0 ? '+X' : '−X') : '0'} ${h.braking ? (c.along > 0 ? '+Y' : '−Y') : '0'}`).join(' · ');
+      const nameParams: Record<string, string | number> = p.key === 'column'
+        ? { y: round(p.at, 2), wheels: p.wheelsY.map((y) => round(y, 2)).join(', '), config }
+        : { y0: round(p.at, 2), y1: round(p.at + crane.bay(p.at), 2), wheels: p.wheelsY.map((y) => round(y, 2)).join(', '), config };
+      addCase({ type: 'L', nameKey: p.key === 'column' ? 'autoLoad.craneAtFrame' : 'autoLoad.craneForRunway', nameParams, alternatives: 'crane' }, {
+        distributed: p.distributed.map((d) => {
+          const r = crane.runways.find((x) => x.elementId === d.elementId)!;
+          if (fromI(r) || d.a === undefined || d.b === undefined) return d;
+          const L = r.y1 - r.y0;
+          return { ...d, a: L - d.b, b: L - d.a };
+        }),
+        nodal: p.nodal,
+      });
+    }
+    if (plan.refusal) assumptions.push(msg(plan.refusal.key, plan.refusal.params as never));
+    else if (plan.coverage) {
+      const least = leastWheelLoadKn(input.crane);
+      const cov = plan.coverage;
+      assumptions.push(
+        msg('ai.crane.coverage', { cranes: cov.cranes.join(', '), states: cov.states, stations: cov.stations.map((y) => round(y, 2)).join(', '), column: cov.column, runway: cov.runway, total: cov.column + cov.runway }),
+        input.crane.code === 'asce7' && input.crane.operation === 'hand' ? msg('ai.crane.loadsAsceHand') : input.crane.code === 'asce7' ? msg('ai.crane.loadsAsce', { impact: Math.round(100 * craneImpact(input.crane)), class: input.crane.operation === 'hand' ? '—' : input.crane.serviceClass ?? '—' }) : msg('ai.crane.loads'),
+        msg(input.crane.leastWheelLoadKn !== undefined ? 'ai.crane.leastWheelGiven' : 'ai.crane.leastWheel', { least: round(least, 1) }),
+        msg(input.crane.code === 'asce7' ? 'ai.crane.companionFullAsce' : 'ai.crane.companionFull'),
+        msg('ai.crane.selfWeightInL', { weight: round(crane.selfWeight.kn, 1) }),
+        msg('ai.crane.scope'),
+      );
+      if (input.crane.trolleyT === undefined) assumptions.push(msg('ai.crane.trolleyMissing', { capacity: input.crane.capacityT }));
+      if (input.crane.wheelBaseM === undefined) assumptions.push(msg('ai.crane.wheelBaseAssumed', { base: DEFAULT_WHEEL_BASE_M }));
+      if (plan.runwayReach) assumptions.push(msg('ai.crane.runwayReach', { percent: Math.round((100 * plan.runwayReach.reached) / plan.runwayReach.ideal) }));
     }
   }
 
   const has = (type: string) => cases.some((c) => c.type === type);
   const ci: CombinationInputs = {
     present: { L: has('L'), Lr: has('Lr'), S: false, R: false, W: has('W'), E: has('E'), F: false, H: false },
-    maxLoKNm2: 0, hasGarageOrPublicAssembly: false, earthPressurePermanent: true,
+    // L here is the crane's alone (§4.9), which is no occupancy of Tabla 4.1: Exception 1 has no Lo to read, and L keeps 1,0.
+    earthPressurePermanent: true,
     ...(has('E') ? { seismicCompanions: { f1: SIMULTANEITY_F1.exceptional } } : {}),
   };
   const strength = input.basis.strength(ci);
-  const combinations = strength.combinations.map((c) => withOrigin(c, input.basis));
-  derivation.push(...strength.notes, msg('loadPlan.derivation.combinationCount', { count: combinations.length }));
+  // With the crane as the only L, the engine's «Lo unknown» reads as if an Lo could lower it: the crane's own reason instead.
+  const craneOnly = cases.some((c) => c.alternatives === 'crane');
+  const reason = (n: EngineMessage) => (craneOnly && n.key === 'loads.cirsoc101.exception1.unknownLo' ? msg('ai.crane.companionFull') : n);
+  const combinations = strength.combinations.map((c) => withOrigin({ ...c, notes: c.notes.map(reason) }, input.basis));
+  derivation.push(...strength.notes.map(reason), msg('loadPlan.derivation.combinationCount', { count: combinations.length }));
 
   return {
     outcome: 'READY',
@@ -448,6 +471,45 @@ export function shedLoadPlan(input: ShedLoadInput): LoadPlan {
     generatedBy: input.basis.adapterId,
     assumptions, unsupportedKeys, refs: strength.refs, derivation, blockedKeys: [],
   };
+}
+
+/**
+ * The crane's runways read off the model (each line's span from its x, as the building numbers them),
+ * its patterns, whether they are their own mirror image across and along, and its own weight at the
+ * middle station for the seismic mass.
+ */
+function planCranes(m: ShedLoadModel, input: ShedLoadInput) {
+  const runways: Runway[] = [];
+  const beams = [...m.elements.values()].filter((e) => input.roleOf(e.id) === 'craneBeam');
+  const xs = [...new Set(beams.map((e) => m.nodes.get(e.nodeI)!.x.toFixed(3)))].sort((a, b) => +a - +b);
+  for (const e of beams) {
+    const a = m.nodes.get(e.nodeI)!, b = m.nodes.get(e.nodeJ)!;
+    const [lo, hi] = a.y <= b.y ? [a, b] : [b, a];
+    const layout = input.craneLayout;
+    const k = xs.indexOf(a.x.toFixed(3));
+    const span = layout ? Math.floor(a.x / layout.spanM + 1e-9) + 1 : Math.floor(k / 2) + 1;
+    const side = layout ? (a.x - (span - 1) * layout.spanM < layout.spanM / 2 ? 'low' : 'high') : k % 2 === 0 ? 'low' : 'high';
+    runways.push({ elementId: e.id, y0: lo.y, y1: hi.y, x: a.x, nodeAtY0: lo.id, nodeAtY1: hi.id, span, side, railAboveM: layout ? Math.max(layout.railHeightM - Z(a), 0) : 0 });
+  }
+  const frames = [...new Set(runways.flatMap((r) => [+r.y0.toFixed(3), +r.y1.toFixed(3)]))].sort((p, q) => p - q);
+  const stations = craneStations(frames);
+  const plan: CranePlan = cranePatterns(input.crane!, runways, stations, input.craneSpans);
+  const cov = plan.coverage;
+  const allSpans = input.craneLayout ? Math.round((Math.max(...[...m.nodes.values()].map((n) => n.x)) - Math.min(...[...m.nodes.values()].map((n) => n.x))) / input.craneLayout.spanM) : Math.max(0, ...runways.map((r) => r.span));
+  const spansMirror = !cov || cov.cranes.every((s) => cov.cranes.includes(allSpans + 1 - s));
+  const ends = frames.length ? frames[0]! + frames.at(-1)! : 0;
+  const stationsMirror = !cov || cov.stations.every((y) => cov.stations.some((z) => Math.abs(ends - y - z) < TOL));
+  const middle = frames[Math.floor((frames.length - 1) / 2)] ?? 0;
+  const selfWeight = craneSelfWeightKn(input.crane!);
+  const mass: Array<{ nodeId: number; kn: number }> = [];
+  for (const span of cov?.cranes ?? []) {
+    for (const side of ['low', 'high'] as const) {
+      const r = runways.find((x) => x.span === span && x.side === side && (Math.abs(x.y0 - middle) < TOL || Math.abs(x.y1 - middle) < TOL));
+      if (r) mass.push({ nodeId: Math.abs(r.y0 - middle) < TOL ? r.nodeAtY0 : r.nodeAtY1, kn: selfWeight.kn / 2 });
+    }
+  }
+  const bay = (at: number) => { const r = runways.find((x) => Math.abs(x.y0 - at) < TOL); return r ? r.y1 - r.y0 : 0; };
+  return { plan, runways, closed: { x: spansMirror, y: stationsMirror }, mass, selfWeight, middle, bay };
 }
 
 /** §2.1.5 on its own: horizontal pressures only, on the windward wall and the roof's silhouette. */

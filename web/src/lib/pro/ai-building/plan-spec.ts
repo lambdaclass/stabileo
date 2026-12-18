@@ -1,7 +1,7 @@
 import { tp, t } from '../../i18n';
 import { AiActionError, promptLabel } from '../../ai/capabilities/limits';
 import { isPlainObject } from '../../ai/capabilities/actions';
-import { BUILDING_LIMITS } from './spec';
+import { BUILDING_LIMITS, seismicZoneOf, type SeismicZoneNumber } from './spec';
 import { LANDING_RESTS, type LandingRest } from '../../model/building/landing-rest';
 
 export type XY = [number, number];
@@ -11,7 +11,8 @@ export interface PlanColumn { at: XY; b: number; h: number; angle: number; from:
 export interface PlanWall { from: XY; to: XY; thickness: number; bottom: string; top: string; type: 'concrete' | 'masonry' | 'infill' | 'partition' }
 export interface PlanBeam { level: string; from: XY; to: XY; b: number; h: number; flat: boolean }
 export interface PlanSlab { level: string; at?: XY; outline?: XY[]; thickness: number; type: SlabType; direction?: number }
-export interface PlanStair { path: XY[]; width: number; bottom: string; top: string; plates: boolean; landing: LandingRest }
+/** `risers`: per side of the walking line, the risers set for it (null leaves a side to share the rest); `landingRun`: how deep the landings are along the flights. */
+export interface PlanStair { path: XY[]; width: number; bottom: string; top: string; plates: boolean; landing: LandingRest; risers?: Array<number | null>; landingRun?: number }
 export type SlabType = 'solid' | 'joist' | 'waffle' | 'hollowCore';
 
 export interface PlanBuildingSpec {
@@ -24,13 +25,15 @@ export interface PlanBuildingSpec {
   stairs: PlanStair[];
   deadLoad: number;
   liveLoad: number;
+  /** INPRES-CIRSOC 103 seismic zone of the site, 0 to 4, when the AI knows it. */
+  seismicZone?: SeismicZoneNumber;
 }
 
 const SLAB_TYPES: readonly SlabType[] = ['solid', 'joist', 'waffle', 'hollowCore'];
 const MAX_COORD = 5000;
 const RANGES = {
   'column.b': [0.15, 2], 'column.h': [0.15, 2], 'beam.b': [0.1, 1.5], 'beam.h': [0.1, 2.5],
-  'slab.thickness': [0.06, 0.8], 'wall.thickness': [0.08, 0.8], 'stair.width': [0.6, 4],
+  'slab.thickness': [0.06, 0.8], 'wall.thickness': [0.08, 0.8], 'stair.width': [0.6, 4], 'stair.landing_run': [0.6, 4],
 } as const;
 
 const fail = (key: string, params: Record<string, string | number> = {}): never => { throw new AiActionError(tp(key, params)); };
@@ -64,7 +67,7 @@ function inRange(name: keyof typeof RANGES, value: number): number {
   return value;
 }
 
-const KNOWN = new Set(['levels', 'columns', 'walls', 'beams', 'slabs', 'stairs', 'dead_load', 'live_load']);
+const KNOWN = new Set(['levels', 'columns', 'walls', 'beams', 'slabs', 'stairs', 'dead_load', 'live_load', 'seismic_zone']);
 
 /** A building given by coordinates on the plan (m), level by level, as the plan drawing places it. */
 export function parsePlanBuildingSpec(input: unknown): PlanBuildingSpec {
@@ -137,7 +140,18 @@ export function parsePlanBuildingSpec(input: unknown): PlanBuildingSpec {
     if (!Array.isArray(o.path) || o.path.length < 2) bad(`${n}.path must list at least two points`);
     const landing = o.landing === undefined ? 'free' : o.landing;
     if (!LANDING_RESTS.includes(landing as LandingRest)) bad(`${n}.landing must be one of ${LANDING_RESTS.join(', ')}`);
-    return { path: (o.path as unknown[]).map((q, i) => xy(q, `${n}.path[${i}]`)), width: inRange('stair.width', num(o.width, `${n}.width`)), bottom, top, plates: o.plates !== false, landing: landing as LandingRest };
+    const path = (o.path as unknown[]).map((q, i) => xy(q, `${n}.path[${i}]`));
+    let risers: Array<number | null> | undefined;
+    if (o.risers !== undefined && o.risers !== null) {
+      if (!Array.isArray(o.risers) || o.risers.length !== path.length - 1) bad(`${n}.risers must give one entry per side of the path (${path.length - 1})`);
+      risers = (o.risers as unknown[]).map((r, i) => {
+        if (r === null || r === 0) return null;
+        if (typeof r !== 'number' || !Number.isInteger(r) || r < 1 || r > 40) bad(`${n}.risers[${i}] must be a whole number from 0 (a side crossed on a landing) to 40`);
+        return r as number;
+      });
+    }
+    const landingRun = o.landing_run === undefined || o.landing_run === null ? undefined : inRange('stair.landing_run', num(o.landing_run, `${n}.landing_run`));
+    return { path, width: inRange('stair.width', num(o.width, `${n}.width`)), bottom, top, plates: o.plates !== false, landing: landing as LandingRest, ...(risers ? { risers } : {}), ...(landingRun !== undefined ? { landingRun } : {}) };
   });
   const deadLoad = p.dead_load === undefined ? 0 : num(p.dead_load, 'dead_load');
   const liveLoad = p.live_load === undefined ? 0 : num(p.live_load, 'live_load');
@@ -148,7 +162,8 @@ export function parsePlanBuildingSpec(input: unknown): PlanBuildingSpec {
   const storeys = (a: string, b: string) => index.get(b)! - index.get(a)!;
   const members = columns.reduce((n, c) => n + storeys(c.from, c.to), 0) + beams.length;
   if (members > BUILDING_LIMITS.members) fail('ai.bld.tooBig', { n: members, max: BUILDING_LIMITS.members });
-  return { kind: 'plan', levels, columns, walls, beams, slabs, stairs, deadLoad, liveLoad };
+  const seismicZone = seismicZoneOf(p.seismic_zone);
+  return { kind: 'plan', levels, columns, walls, beams, slabs, stairs, deadLoad, liveLoad, ...(seismicZone !== undefined ? { seismicZone } : {}) };
 }
 
 const counted = (what: string, n: number) => tp(`ai.sum.bld.${what}.${n === 1 ? 'one' : 'other'}`, { n });

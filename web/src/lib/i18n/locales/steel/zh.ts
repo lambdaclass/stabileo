@@ -1,6 +1,7 @@
 import { withA360 } from './a360';
 import { elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, torsionalLengthTrace, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
+import c303Zh from './c303-zh';
 import type { Translations } from '../../types';
 
 const steelZh: Translations = {
@@ -130,6 +131,7 @@ const steelZh: Translations = {
   "generator.assume.craneLegStepped": "吊车肢即柱的内肢：止于吊车梁支座处，其上只有外肢继续作为上柱。",
   "generator.assume.craneOnInnerChord": "每根吊车梁支承在格构柱的吊车肢上，逐跨简支。",
   "generator.assume.craneOnBracket": "每根吊车梁支承在柱的牛腿上，逐跨简支。",
+  "generator.assume.tieRodsThreaded": "支撑交叉杆为端部车螺纹的 Ø16 圆钢（在螺纹处断裂，J.3.6）。未声明预拉力：在每根将施加预拉力的杆件上声明之前，D.1 将其长细比限制为 300。",
   "generator.assume.craneLoadsMissing": "缺少吊车轮压：吊车已布置但无荷载。请向厂家索取。",
   "generator.assume.craneWheelEstimated": "缺少制造商的轮压，已按起重量估算（每个车轮取起重量的 0.95 倍，同 AISC Design Guide 7 的算例）。请用制造商资料确认。",
   "generator.assume.multiSpanSharedColumns": "相邻跨共用中柱；两跨的桁架支承在这些柱的轴线上。",
@@ -340,6 +342,7 @@ const steelZh: Translations = {
   "steel.grades.region.ZA": "南非",
   "steel.grades.noAuthority": "没有金属结构设计规范依据：所作选择只定义模型，不产生任何验算。",
   "generator.assume.wallBracingPinnedOuterChordPlane": "墙面支撑：在设有支撑的柱间，在各柱外侧弦杆所在平面内设置两端铰接的交叉撑。柱列的纵向约束就由这一构件提供；不设计连接。",
+  "generator.assume.craneLineBracing": "试验性：在设有支撑的柱间，于每条吊车梁线下方，从柱脚到吊车牛腿设置两端铰接的交叉撑。吊车梁不作为压杆：其轴向连接尚待验算。",
   "generator.assume.roofBracingPinnedInRoofPlane": "屋面支撑：在屋面平面内、相邻刚架相邻上弦节点之间设置两端铰接的斜撑。它使该平面形成三角形，并将纵向荷载传至设有支撑的墙；它不能代替檩条。",
   "generator.ui.wallBracing": "墙面支撑",
   "generator.ui.roofBracing": "屋面支撑",
@@ -1141,6 +1144,9 @@ const steelZh: Translations = {
   "steel.tc.presetHint": "预设会填入布置。螺栓数量、栓距和焊缝长度仍由您输入：绝不猜测。",
   "steel.tc.kind.bolted": "螺栓连接",
   "steel.tc.kind.welded": "焊接",
+  "steel.tc.kind.threaded": "螺纹",
+  "steel.tc.threadedHint": "端部车螺纹、以螺母或花篮螺栓固定的实心圆钢：在螺纹处断裂（J.3.6，Ae = 0.75·Ag）。",
+  "steel.tc.calc.threadedEnd": "带螺母或花篮螺栓的螺纹端",
   "steel.tc.connected": "被连接的板件",
   "steel.tc.connected.all": "所有板件",
   "steel.tc.connected.flanges": "两个翼缘",
@@ -1245,6 +1251,9 @@ const steelZh: Translations = {
   "c301.slenderness.compression": "  kL/r = {KLr} ≤ {limit}（E.2，受压）",
   "c301.slenderness.tension": "  kL/r = {KLr} ≤ {limit}（D.1，受拉）",
   "c301.slenderness.noDynamic": "  除风以外无动力作用：限值 200 和 300。在构件上声明后降为 150 和 250。",
+  "c301.slenderness.rodPretension": "  实心圆钢只有在施加预拉力、保证其在正常使用荷载下保持受拉时才不受此限值约束（D.1）。仅受拉工作并不等于有预拉力：若该杆件将施加预拉力，请在构件上声明。",
+  "c301.f.roundBar": "  圆钢（F.11）：d = {d} mm，Z = d³/6 = {Z} mm³，S = πd³/32 = {S} mm³，Mn = Mp = Fy·Z ≤ {cap}·Fy·S → Mp = {Mp} kN·m",
+  "c301.g.roundBarApprox": "  圆钢：G 章没有适用条文；此为近似，并非规范验算：取一半面积，Aw = {Aw} mm²（d = {d} mm），不考虑屈曲（Cv = 1）",
   "c301.notEvaluated": "  未验算 — {reason}",
   "c301.d.yieldTitle": "§D.2(a) — 毛截面屈服：",
   "c301.d.yield": `  Ag = {Ag} mm²；Pn = Fy·Ag = ${yieldForce} = {Pn} kN；φPn = 0.90·Pn = {phiPn} kN  (D.2.1)`,
@@ -1798,6 +1807,7 @@ const steelZh: Translations = {
   "steelSheet.missing.firstOrderShort": "需用二阶弯矩确认的杆件：{n}",
   "steelSheet.proposal.noneSlender": "该系列中没有型材满足长细比：KL/r = {klr}，限值为 {limit}（{clause}）。缩短计算长度可以改变这一点（在中间点设支撑、在交叉处连接交叉支撑），也可以让杆件只受拉、选用回转半径更大的系列（钢管）或设定填板的双角钢。",
   "steelSheet.proposal.noneStrength": "该系列中没有型材满足控制验算（{clause}）。请尝试其他系列、设定填板的双角钢或不同的几何形状：增加支座、减小跨度或对杆件设支撑。",
+  ...c303Zh,
 };
 
 export default withA360(steelZh, 'zh');

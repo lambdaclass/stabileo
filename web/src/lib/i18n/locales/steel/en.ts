@@ -2,6 +2,7 @@ import { withA360 } from './a360';
 import { ruptureForce, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import c301En from './c301-en';
+import c303En from './c303-en';
 /**
  * English counterpart of `steel/es.ts`. Same keys, same order — a test asserts it.
  *
@@ -160,6 +161,7 @@ const steelEn: Record<string, string> = {
   'generator.assume.craneLegStepped': "The crane leg is the column’s inner chord: it ends at the runway seat, and above it only the outer chord goes on, as the shaft.",
   'generator.assume.craneOnInnerChord': "Each runway beam sits on the crane leg of the latticed column, simply supported from frame to frame.",
   'generator.assume.craneOnBracket': "Each runway beam sits on a column bracket, simply supported from frame to frame.",
+  'generator.assume.tieRodsThreaded': "The bracing crosses are Ø16 round bars with threaded ends (they break at the thread, J.3.6). No pretension is declared: D.1 limits their slenderness to 300 until it is declared on each bar that will have it.",
   'generator.assume.craneLoadsMissing': "The crane's wheel load is missing: the crane is placed but carries no load. Ask the manufacturer for it.",
   "generator.assume.craneWheelEstimated": "Without the manufacturer's wheel load, it was estimated from the capacity (0.95 times the lifted weight per wheel, as in the AISC Design Guide 7 example). Confirm it with the manufacturer's data sheet.",
   'generator.assume.multiSpanSharedColumns': "Adjacent spans share their interior columns; the trusses of two spans bear on those columns’ axis.",
@@ -382,6 +384,7 @@ const steelEn: Record<string, string> = {
   'steel.grades.noAuthority': 'No metallic design authority: the selection defines the model and produces no verification.',
   // ─── Bracing (M1) ───
   'generator.assume.wallBracingPinnedOuterChordPlane': 'Wall bracing: pin-ended crosses in the plane of each column’s outer chord, in the braced bays. This is the element that gives the column line longitudinal restraint; no connection is designed.',
+  'generator.assume.craneLineBracing': 'Experimental: pin-ended crosses under each runway line, from the column foot to the crane seat, in the braced bays. The runway beams are not taken as struts: their axial connection is still to be checked.',
   'generator.assume.roofBracingPinnedInRoofPlane': 'Roof bracing: pin-ended diagonals in the roof plane between consecutive top-chord nodes of adjacent frames. It triangulates the plane and carries longitudinal load to the braced walls; it does NOT replace the purlins.',
   'generator.ui.wallBracing': 'Wall bracing',
   'generator.ui.roofBracing': 'Roof bracing',
@@ -1212,6 +1215,9 @@ const steelEn: Record<string, string> = {
   'steel.tc.presetHint': 'A preset fills the layout. The bolt count, pitch and weld length stay for you to enter: they are never guessed.',
   'steel.tc.kind.bolted': 'Bolted',
   'steel.tc.kind.welded': 'Welded',
+  'steel.tc.kind.threaded': "Threaded",
+  'steel.tc.threadedHint': "A solid round bar threaded at its end and held by a nut or a turnbuckle: it breaks at its thread (J.3.6, Ae = 0.75·Ag).",
+  'steel.tc.calc.threadedEnd': "threaded end with a nut or turnbuckle",
   'steel.tc.connected': 'Connected elements',
   'steel.tc.connected.all': 'All elements',
   'steel.tc.connected.flanges': 'Both flanges',
@@ -1313,6 +1319,7 @@ const steelEn: Record<string, string> = {
   'steel.tc.calc.governs': 'Governs: {which}, φPn = {phiPn} kN; Pu = {Pu} kN; ratio = {ratio}',
   // The CIRSOC 301 calculation the engine emits (c301-en.ts).
   ...c301En,
+  ...c303En,
   'steel.b41.c1': 'Flanges of rolled I-shapes, channels and tees; legs of pairs of angles in continuous contact; angles and plates projecting from rolled shapes',
   'steel.b41.c2': 'Flanges of welded I-shapes; angles and plates projecting from welded built-up sections',
   'steel.b41.c3': 'Legs of single angles, of double angles with separators, and other unstiffened elements',

@@ -1,6 +1,7 @@
 import { withA360 } from './a360';
 import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, shearForce, torsionalLengthTrace, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
+import c303Fr from './c303-fr';
 import type { Translations } from '../../types';
 
 const steelFr: Translations = {
@@ -153,6 +154,7 @@ const steelFr: Translations = {
   'generator.assume.craneLegStepped': "La jambe de pont roulant est la membrure intérieure du poteau : elle s’arrête à l’appui de la poutre de roulement, et au-dessus seule la membrure extérieure continue, comme fût.",
   'generator.assume.craneOnInnerChord': "Chaque poutre de roulement repose sur la jambe du poteau en treillis, simplement appuyée d’un portique à l’autre.",
   'generator.assume.craneOnBracket': "Chaque poutre de roulement repose sur une console du poteau, simplement appuyée d’un portique à l’autre.",
+  'generator.assume.tieRodsThreaded': "Les croix de contreventement sont des ronds Ø16 à extrémités filetées (ils rompent au filetage, J.3.6). Aucune précontrainte n’est déclarée : D.1 limite leur élancement à 300 jusqu’à ce qu’elle soit déclarée sur chaque barre qui en aura une.",
   'generator.assume.craneLoadsMissing': "La charge par roue du pont roulant manque : il est en place mais sans charge. Demandez-la au fabricant.",
   "generator.assume.craneWheelEstimated": "Sans la charge par roue du fabricant, elle a été estimée à partir de la capacité (0,95 fois la charge levée par roue, comme dans l’exemple du Design Guide 7 de l’AISC). Confirmez-la avec la fiche du fabricant.",
   'generator.assume.multiSpanSharedColumns': "Les travées voisines partagent leurs poteaux intérieurs ; les fermes de deux travées appuient sur l’axe de ces poteaux.",
@@ -375,6 +377,7 @@ const steelFr: Translations = {
 
   // ─── Bracing (M1) ───
   'generator.assume.wallBracingPinnedOuterChordPlane': 'Contreventement de façade : croix articulées dans le plan de la membrure extérieure de chaque poteau, dans les travées contreventées. C\'est l\'élément qui maintient longitudinalement la file de poteaux ; aucun assemblage n\'est dimensionné.',
+  'generator.assume.craneLineBracing': 'Expérimental : croix articulées sous chaque ligne de poutres de roulement, du pied du poteau à l’appui du pont roulant, dans les travées contreventées. Les poutres de roulement ne sont pas prises comme butons : leur attache axiale reste à vérifier.',
   'generator.assume.roofBracingPinnedInRoofPlane': 'Contreventement de toiture : diagonales articulées dans le plan de la toiture entre nœuds consécutifs de la membrure supérieure de portiques adjacents. Il triangule le plan et transmet la charge longitudinale aux façades contreventées ; il ne remplace PAS les pannes.',
   'generator.ui.wallBracing': 'Contreventement de façade',
   'generator.ui.roofBracing': 'Contreventement de toiture',
@@ -1196,6 +1199,9 @@ const steelFr: Translations = {
   'steel.tc.presetHint': 'Un préréglage remplit la disposition. Le nombre de boulons, l\'entraxe et la longueur de soudure restent à saisir : ils ne sont jamais devinés.',
   'steel.tc.kind.bolted': 'Boulonné',
   'steel.tc.kind.welded': 'Soudé',
+  'steel.tc.kind.threaded': "Fileté",
+  'steel.tc.threadedHint': "Rond plein fileté à son extrémité, tenu par un écrou ou un tendeur : il rompt au filetage (J.3.6, Ae = 0,75·Ag).",
+  'steel.tc.calc.threadedEnd': "extrémité filetée avec écrou ou tendeur",
   'steel.tc.connected': 'Éléments assemblés',
   'steel.tc.connected.all': 'Tous les éléments',
   'steel.tc.connected.flanges': 'Les deux semelles',
@@ -1367,6 +1373,9 @@ const steelFr: Translations = {
   'c301.slenderness.compression': '  kL/r = {KLr} ≤ {limit} (E.2, en compression)',
   'c301.slenderness.tension': '  kL/r = {KLr} ≤ {limit} (D.1, en traction)',
   'c301.slenderness.noDynamic': '  Aucune action dynamique hors vent : limites 200 et 300. Déclarées sur la barre, elles passent à 150 et 250.',
+  'c301.slenderness.rodPretension': "  Un rond plein n’échappe à cette limite qu’avec une précontrainte qui le maintient tendu sous les charges de service (D.1). Travailler seulement en traction n’est pas cela : déclarez la précontrainte sur la barre si elle en aura une.",
+  'c301.f.roundBar': "  Rond plein (F.11) : d = {d} mm, Z = d³/6 = {Z} mm³, S = πd³/32 = {S} mm³, Mn = Mp = Fy·Z ≤ {cap}·Fy·S → Mp = {Mp} kN·m",
+  'c301.g.roundBarApprox': "  Rond plein : aucun article du chapitre G ne le couvre ; c’est une approximation, pas une vérification réglementaire : demi-aire, Aw = {Aw} mm² (d = {d} mm), sans voilement (Cv = 1)",
   'c301.notEvaluated': '  NON ÉVALUÉ — {reason}',
   'c301.d.yieldTitle': '§D.2(a) — Plastification de la section brute :',
   'c301.d.yield': `  Ag = {Ag} mm² ; Pn = Fy·Ag = ${yieldForce} = {Pn} kN ; φPn = 0,90·Pn = {phiPn} kN  (D.2.1)`,
@@ -1853,6 +1862,7 @@ const steelFr: Translations = {
   'steelSheet.missing.firstOrderShort': '{n} barres à confirmer au second ordre',
   'steelSheet.proposal.noneSlender': 'Aucun profil de la famille ne respecte l\'élancement : KL/r = {klr} pour une limite de {limit} ({clause}). Une longueur de flambement plus courte le change (maintenir un point intermédiaire, relier les croix là où elles se coupent), tout comme une barre travaillant en traction seule, une famille de plus grand rayon de giration (tubes) ou des paires de cornières avec leurs fourrures déclarées.',
   'steelSheet.proposal.noneStrength': 'Aucun profil de la famille ne vérifie ce qui gouverne ({clause}). Essayez une autre famille, des paires de cornières avec leurs fourrures déclarées ou une autre géométrie : plus d’appuis, une portée plus courte ou la barre maintenue.',
+  ...c303Fr,
 };
 
 export default withA360(steelFr, 'fr');

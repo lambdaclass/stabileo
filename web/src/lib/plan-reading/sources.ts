@@ -3,10 +3,12 @@ import { CAD_UNIT_SCALE } from '../cad/types';
 import { suggestLayerMappings, extractArchPlan } from '../cad/classify';
 import { cadSegments } from '../model/underlay';
 import { drawingUnit } from '../pro/ai-building/dxf-template';
-import { area, bbox, centroid, dist, mergeCollinearWalls, pointInPolygon, scaleFromDimensions, straightenWalls } from './geometry';
+import { area, bbox, centroid, dist, distToSegment, mergeCollinearWalls, pointInPolygon, scaleFromDimensions, straightenWalls } from './geometry';
 import { roomsFromWalls } from './rooms';
+import { cluesOf, resolveRoomUses, type AiRoomClaim } from './room-uses';
 import { gapOpenings, wallsFromFaces, type FaceSeg } from './dxf-walls';
-import { floorBoxes, floorItems, floorLines, floorOf, floorTitles, lineFloorBoxes } from './dxf-floors';
+import { floorBoxes, floorItems, floorOf, floorTitles, lineFloorBoxes } from './dxf-floors';
+import { unitFromDoors } from './units';
 import type { CadDocument } from '../cad/types';
 import { newId } from './ops';
 import { ROOM_USES, type Certainty, type PlanFlag, type OpeningItem, type PlanItem, type PlanSheet, type Pt, type RegionItem, type RoomUse, type WallItem } from './types';
@@ -47,7 +49,7 @@ export function withRooms(sheet: PlanSheet, labels: readonly RoomLabel[], metres
   const loose = labels.filter((l) => !outlines.some((o) => pointInPolygon(l.at, o)));
   const flags = [...sheet.flags];
   if (loose.length) flags.push(flag(`planRead.flag.labelOutside|${loose.map((l) => l.name ?? '?').join(', ')}`));
-  const unnamed = rooms.filter((r) => !r.name);
+  const unnamed = rooms.filter((r) => !r.name && (!r.use || r.use === 'unknown'));
   if (unnamed.length) flags.push(flag(`planRead.flag.roomsUnnamed|${unnamed.length}`, unnamed.map((r) => r.id)));
   return { ...sheet, items: [...kept, ...rooms], flags };
 }
@@ -75,6 +77,7 @@ export function readDxf(text: string, name: string): { parts: DxfPart[] } | { re
   const items: PlanItem[] = [];
   const walls = dxfWalls(doc, new Set(mappings.filter((m) => m.role === 'wall').map((m) => m.layer)), k);
   const arcs = doc.entities.flatMap((e) => (e.kind === 'arc' ? [{ c: [e.center.x * k, e.center.y * k] as Pt, r: e.r * k, sweepDeg: ((((e.endAngle - e.startAngle) * 180) / Math.PI) % 360 + 360) % 360 }] : []));
+  const guessed = unitFromDoors(arcs.filter((c) => c.sweepDeg >= 60 && c.sweepDeg <= 120).map((c) => c.r / k));
   const openings = gapOpenings(walls, arcs).map((o): OpeningItem => ({ id: newId('o'), kind: o.kind, a: o.a, b: o.b, certainty: o.certainty, source: 'code' }));
   items.push(...walls, ...openings, ...dxfStairs(doc, k));
   for (const c of plan.columns) items.push({ id: newId('c'), kind: 'column', at: [c.at.x, c.at.y], ...(c.b ? { bM: c.b } : {}), ...(c.h ? { hM: c.h } : {}), ...(c.mark ? { label: c.mark } : {}), certainty: 'read', source: 'code' });
@@ -82,27 +85,42 @@ export function readDxf(text: string, name: string): { parts: DxfPart[] } | { re
   for (const o of plan.openings) items.push({ id: newId('v'), kind: 'void', outline: o.outline.map((p) => [p.x, p.y] as Pt), certainty: 'read', source: 'code' });
   const labels: RoomLabel[] = plan.roomLabels.map((l) => ({ at: [l.at.x, l.at.y], name: l.raw, use: useOfCategory(`${l.raw} ${l.category}`), certainty: 'read', source: 'code' }));
   const texts = doc.entities.flatMap((e) => (e.kind === 'text' && e.value.trim() ? [{ at: [e.at.x * k, e.at.y * k] as Pt, value: e.value.trim() }] : []));
-  const make = (sheetName: string, own: PlanItem[], lines: number[], ownLabels: RoomLabel[], part?: { n: number; title?: string; role: PlanSheet['role'] }): PlanSheet => {
+  const layerNames = doc.layers.map((l) => l.name);
+  const segs = (box: { minX: number; minY: number; maxX: number; maxY: number } | null): Lines => {
+    const r = cadSegments(doc, unit, undefined, { box, layerOrder: layerNames });
+    return { xy: r.segments, layer: r.segLayer ?? [] };
+  };
+  const make = (sheetName: string, own: PlanItem[], lines: Lines, ownLabels: RoomLabel[], part?: { n: number; title?: string; role: PlanSheet['role'] }): PlanSheet => {
     const hint = part?.title ? { name: part.title } : undefined;
     let sheet: PlanSheet = {
       id: newId('s'), name: sheetName, role: part?.role ?? 'plan',
-      source: { kind: 'dxf', fileName: name, lines, ...(part ? { part: part.n } : {}) },
-      scale: { metresPerUnit: 1, by: 'dxf' },
-      items: own, flags: [], ...(hint ? { levelHint: hint } : {}),
+      source: { kind: 'dxf', fileName: name, lines: lines.xy, lineLayers: lines.layer, layerNames, ...(part ? { part: part.n } : {}) },
+      scale: { metresPerUnit: 1, by: 'dxf', unit, ...(guessed && guessed !== unit ? { suggestedUnit: guessed } : {}) },
+      items: own, flags: guessed && guessed !== unit ? [flag('planRead.flag.unitSuggest')] : [], ...(hint ? { levelHint: hint } : {}),
     };
     sheet = withRooms(sheet, ownLabels, 1);
+    sheet = { ...sheet, items: stairsFromRooms(sheet.items) };
     if (!own.some((i) => i.kind === 'wall')) sheet.flags.push(flag('planRead.flag.noWallsDxf'));
     return sheet;
   };
-  const core = coreBBox(doc);
-  const coreLines = () => cadSegments(doc, unit, undefined, { box: core ? { minX: core.minX * k, minY: core.minY * k, maxX: core.maxX * k, maxY: core.maxY * k } : null }).segments;
-  let boxes = floorBoxes(walls), segments: number[] | null = null;
-  if (!boxes.length && walls.length < 4) { segments = cadSegments(doc, unit, undefined, { box: null }).segments; boxes = lineFloorBoxes(segments); }
-  if (!boxes.length) return { parts: [{ sheet: make(name, items, coreLines(), labels), texts }] };
+  let boxes = floorBoxes(walls), segments: Lines | null = null;
+  if (!boxes.length && walls.length < 4) { segments = segs(null); boxes = lineFloorBoxes(segments.xy); }
+  const told = (p: DxfPart): DxfPart => ({ ...p, sheet: resolveRoomUses(p.sheet, p.texts) });
+  if (!boxes.length) return { parts: [told({ sheet: make(name, items, segs(drawingBox(doc, walls, k)), labels), texts })] };
   if (!segments) {
     const all = boxes.reduce((a, b) => ({ min: [Math.min(a.min[0], b.min[0]), Math.min(a.min[1], b.min[1])] as Pt, max: [Math.max(a.max[0], b.max[0]), Math.max(a.max[1], b.max[1])] as Pt }));
-    segments = cadSegments(doc, unit, undefined, { box: { minX: all.min[0] - 3, minY: all.min[1] - 3, maxX: all.max[0] + 3, maxY: all.max[1] + 3 } }).segments;
+    segments = segs({ minX: all.min[0] - 3, minY: all.min[1] - 3, maxX: all.max[0] + 3, maxY: all.max[1] + 3 });
   }
+  const onFloor = (f: number): Lines => {
+    const xy: number[] = [], layer: number[] = [];
+    const { xy: l, layer: ly } = segments!;
+    for (let i = 0; i + 3 < l.length; i += 4) {
+      if (floorOf(boxes, [(l[i]! + l[i + 2]!) / 2, (l[i + 1]! + l[i + 3]!) / 2]) !== f) continue;
+      xy.push(l[i]!, l[i + 1]!, l[i + 2]!, l[i + 3]!);
+      layer.push(ly[i / 4] ?? 0);
+    }
+    return { xy, layer };
+  };
   const floors = floorTitles(boxes, texts);
   const order = floors.map((_, n) => n);
   if (floors.every((f) => f.order !== undefined)) order.sort((a, b) => floors[a]!.order! - floors[b]!.order! || a - b);
@@ -113,12 +131,36 @@ export function readDxf(text: string, name: string): { parts: DxfPart[] } | { re
     const plan = floor.order !== undefined ? !taken.has(floor.order) : !titled;
     if (floor.order !== undefined) taken.add(floor.order);
     return {
-      sheet: make(`${name} · ${floor.title ?? n + 1}`, floorItems(boxes, items, f), floorLines(boxes, segments!, f), labels.filter((l) => floorOf(boxes, l.at) === f), { n: n + 1, ...(floor.title ? { title: floor.title } : {}), role: plan ? 'plan' : 'other' }),
+      sheet: make(`${name} · ${floor.title ?? n + 1}`, floorItems(boxes, items, f), onFloor(f), labels.filter((l) => floorOf(boxes, l.at) === f), { n: n + 1, ...(floor.title ? { title: floor.title } : {}), role: plan ? 'plan' : 'other' }),
       texts: texts.filter((t) => floorOf(boxes, t.at, 6) === f),
     };
   });
   parts[0]!.sheet.flags.push(flag(`planRead.flag.floorsSplit|${parts.length}`));
-  return { parts };
+  return { parts: parts.map(told) };
+}
+
+/** A drawing's lines, x1,y1,x2,y2 flat, and the layer of each. */
+interface Lines { xy: number[]; layer: number[] }
+
+/** Around a building's walls, room for its dimensions, grid bubbles and titles. */
+const DRAWING_MARGIN_M = 6;
+const DRAWING_MARGIN_SHARE = 0.15;
+
+/**
+ * The part of a file the plan is drawn on, in metres: its walls' extent with a margin when walls
+ * were read, so no outer wall or façade is cut off by texts or blocks left far away in the file;
+ * otherwise the box most of its entities fall in, with the same margin.
+ */
+function drawingBox(doc: CadDocument, walls: readonly WallItem[], k: number): { minX: number; minY: number; maxX: number; maxY: number } | null {
+  let box: { min: Pt; max: Pt } | null = null;
+  if (walls.length) box = bbox(walls.flatMap((w) => [w.a, w.b]));
+  else {
+    const core = coreBBox(doc);
+    if (core) box = { min: [core.minX * k, core.minY * k], max: [core.maxX * k, core.maxY * k] };
+  }
+  if (!box) return null;
+  const m = DRAWING_MARGIN_M + DRAWING_MARGIN_SHARE * Math.max(box.max[0] - box.min[0], box.max[1] - box.min[1]);
+  return { minX: box.min[0] - m, minY: box.min[1] - m, maxX: box.max[0] + m, maxY: box.max[1] + m };
 }
 
 const STAIR_LAYER = /stair|escal|escada|treppe|scala/i;
@@ -164,19 +206,21 @@ const SCALE_FLAGS = /^planRead\.flag\.(noScale|scaleSpread|roomsUnnamed)/;
 export function aiOverDxf(sheet: PlanSheet, raw: Record<string, unknown>, raster: { width: number; height: number; toSheet: (p: Pt) => Pt }): PlanSheet {
   const seen = applyVisionReading(sheetFromRaster('', raster.width, raster.height, sheet.name, 'image'), raw);
   const out: PlanItem[] = [...sheet.items];
+  const claims: AiRoomClaim[] = [];
   const regionAt = (kind: RegionItem['kind'], p: Pt) => out.findIndex((i) => i.kind === kind && pointInPolygon(p, (i as RegionItem).outline));
+  const codeRooms = sheet.items.filter((i): i is RegionItem => i.kind === 'room');
   for (const it of seen.items) {
     if (it.kind === 'room') {
       const outline = it.outline.map(raster.toSheet);
-      const k = regionAt('room', centroid(outline));
-      if (k < 0) { out.push({ ...it, outline, source: 'ai', certainty: 'inferred' }); continue; }
-      const host = out[k] as RegionItem;
-      out[k] = { ...host, ...(host.name ? {} : it.name ? { name: it.name } : {}), ...(host.use && host.use !== 'unknown' ? {} : it.use ? { use: it.use } : {}) };
-    } else if (it.kind === 'stair' || it.kind === 'elevator' || it.kind === 'void') {
+      const overlapping = codeRooms.some((r) => pointInPolygon(centroid(outline), r.outline) || outline.some((p) => pointInPolygon(p, r.outline)));
+      if (!overlapping) { out.push({ ...it, outline, source: 'ai', certainty: 'inferred' }); continue; }
+      if (it.use && it.use !== 'unknown') claims.push({ use: it.use, ...(it.name ? { name: it.name } : {}), outline });
+    } else if (it.kind === 'stair' || it.kind === 'elevator' || it.kind === 'void' || it.kind === 'step') {
       const outline = it.outline.map(raster.toSheet);
       if (regionAt(it.kind, centroid(outline)) < 0) out.push({ ...it, outline, source: 'ai' });
     } else if (it.kind === 'door' || it.kind === 'window') {
-      out.push({ ...it, a: raster.toSheet(it.a), b: raster.toSheet(it.b) });
+      const placed = onWall({ ...it, a: raster.toSheet(it.a), b: raster.toSheet(it.b) }, out, sheet.scale.metresPerUnit ?? 1);
+      if (placed) out.push(placed);
     } else if (it.kind === 'column' && !sheet.items.some((i) => i.kind === 'column')) {
       out.push({ ...it, at: raster.toSheet(it.at) });
     }
@@ -188,18 +232,62 @@ export function aiOverDxf(sheet: PlanSheet, raw: Record<string, unknown>, raster
     const x = num(at?.[0]), y = num(at?.[1]);
     if (x === null || y === null) continue;
     const p = raster.toSheet([(x / 1000) * raster.width, (y / 1000) * raster.height]);
-    const k = regionAt('room', p);
-    if (k < 0) continue;
-    const host = out[k] as RegionItem;
     const name = typeof o!.name === 'string' && o!.name.trim() ? o!.name.trim().slice(0, 60) : undefined;
     const use = roomUse(o!.use);
-    out[k] = { ...host, ...(host.name || !name ? {} : { name }), ...(host.use && host.use !== 'unknown' ? {} : use !== 'unknown' ? { use } : {}) };
+    if (use !== 'unknown') claims.push({ use, ...(name ? { name } : {}), at: p });
   }
-  const flags = [...sheet.flags.filter((f) => !SCALE_FLAGS.test(f.text)), ...seen.flags.filter((f) => !SCALE_FLAGS.test(f.text) && !f.text.startsWith('planRead.flag.labelOutside'))];
-  const unnamed = out.filter((i): i is RegionItem => i.kind === 'room' && !i.name);
+  const flags = [...sheet.flags.filter((f) => !SCALE_FLAGS.test(f.text) && !/^planRead\.flag\.(roomsMerged|useVetoed|roomsUnnamed)/.test(f.text)), ...seen.flags.filter((f) => !SCALE_FLAGS.test(f.text) && !f.text.startsWith('planRead.flag.labelOutside'))];
+  const before = cluesOf(sheet);
+  const pointed = claims.filter((c) => c.at);
+  const outlined = claims.filter((c) => !c.at && !pointed.some((q) => c.outline!.length >= 3 && pointInPolygon(q.at!, c.outline!)));
+  const told = resolveRoomUses({ ...sheet, items: out }, before.texts, [...pointed, ...outlined]);
+  const items = stairsFromRooms(told.items);
+  const unnamed = items.filter((i): i is RegionItem => i.kind === 'room' && !i.name && (!i.use || i.use === 'unknown'));
   if (unnamed.length) flags.push(flag(`planRead.flag.roomsUnnamed|${unnamed.length}`, unnamed.map((r) => r.id)));
+  flags.push(...told.flags.filter((f) => /^planRead\.flag\.(roomsMerged|useVetoed)/.test(f.text)));
   const role = sheet.source.part !== undefined && sheet.role === 'plan' && seen.role !== 'plan' ? seen.role : sheet.role;
-  return { ...sheet, role, items: out, flags, ...(sheet.levelHint || !seen.levelHint ? {} : { levelHint: seen.levelHint }) };
+  return { ...sheet, role, items, flags, ...(sheet.levelHint || !seen.levelHint ? {} : { levelHint: seen.levelHint }) };
+}
+
+/** An AI opening within this of a wall's line is laid along that wall; one this close to an opening the code read is the same. */
+const OPENING_ON_WALL_M = 0.6;
+const SAME_OPENING_M = 0.9;
+
+/**
+ * An opening the AI read over a drawing, put where the drawing has it: dropped when the code read
+ * the same one, laid along the nearest wall otherwise (a model often draws a door from its hinge to
+ * the tip of its leaf, across the wall), and left to check when no wall is near.
+ */
+function onWall<T extends OpeningItem>(o: T, items: readonly PlanItem[], metresPerUnit: number): T | null {
+  const mid: Pt = [(o.a[0] + o.b[0]) / 2, (o.a[1] + o.b[1]) / 2];
+  const len = dist(o.a, o.b);
+  const near = (m: number) => m / metresPerUnit;
+  for (const i of items) {
+    if ((i.kind === 'door' || i.kind === 'window') && i.source === 'code' && dist(mid, [(i.a[0] + i.b[0]) / 2, (i.a[1] + i.b[1]) / 2]) <= near(SAME_OPENING_M)) return null;
+  }
+  let best: WallItem | null = null, d = near(OPENING_ON_WALL_M);
+  for (const i of items) if (i.kind === 'wall') { const di = distToSegment(mid, i.a, i.b); if (di <= d) { d = di; best = i; } }
+  if (!best) return { ...o, certainty: 'uncertain' };
+  const wl = dist(best.a, best.b) || 1;
+  const u: Pt = [(best.b[0] - best.a[0]) / wl, (best.b[1] - best.a[1]) / wl];
+  const s = (mid[0] - best.a[0]) * u[0] + (mid[1] - best.a[1]) * u[1];
+  const c: Pt = [best.a[0] + u[0] * s, best.a[1] + u[1] * s];
+  const half = Math.min(len, wl) / 2;
+  return { ...o, a: [c[0] - u[0] * half, c[1] - u[1] * half], b: [c[0] + u[0] * half, c[1] + u[1] * half] };
+}
+
+/**
+ * A room read as a stair is a stair: where a stair outline is already read inside it the room
+ * gives way to it, otherwise the room becomes the stair, its outline and name kept.
+ */
+export function stairsFromRooms(items: readonly PlanItem[]): PlanItem[] {
+  const stairs = items.filter((i): i is RegionItem => i.kind === 'stair');
+  return items.flatMap((i): PlanItem[] => {
+    if (i.kind !== 'room' || i.use !== 'stair') return [i];
+    if (stairs.some((s) => pointInPolygon(centroid(s.outline), i.outline))) return [];
+    const { use: _, covered: __, ...rest } = i;
+    return [{ ...rest, kind: 'stair' }];
+  });
 }
 
 /** A face no other one pairs with, this long or more, is kept as a wall to check in a drawing of double-line walls. */
@@ -295,8 +383,9 @@ export function applyVisionReading(sheet: PlanSheet, raw: Record<string, unknown
   }
   for (const r of list('regions')) {
     const outline = Array.isArray(r.outline) ? (r.outline as unknown[]).map(pt).filter((p): p is Pt => !!p) : [];
-    const kind = r.kind === 'stair' || r.kind === 'elevator' || r.kind === 'void' || r.kind === 'noColumn' ? r.kind : null;
-    if (kind && outline.length >= 3 && area(outline) > 0) items.push({ id: newId('x'), kind, outline, certainty: certainty(r.certainty), source: 'ai', ...(typeof r.name === 'string' ? { name: r.name } : {}) });
+    const kind = r.kind === 'stair' || r.kind === 'elevator' || r.kind === 'void' || r.kind === 'noColumn' || r.kind === 'step' ? r.kind : null;
+    const drop = kind === 'step' ? num(r.drop_m) : null;
+    if (kind && outline.length >= 3 && area(outline) > 0) items.push({ id: newId('x'), kind, outline, certainty: certainty(r.certainty), source: 'ai', ...(typeof r.name === 'string' ? { name: r.name } : {}), ...(drop !== null && Math.abs(drop) <= 10 ? { dropM: drop } : {}) });
   }
   for (const c of list('columns')) {
     const at = pt(c.at);
@@ -334,7 +423,10 @@ export function applyVisionReading(sheet: PlanSheet, raw: Record<string, unknown
     ...(num(lv.elevation_m) !== null ? { elevationM: num(lv.elevation_m)! } : {}),
     ...(num(lv.height_m) && num(lv.height_m)! > 1 ? { heightM: num(lv.height_m)! } : {}),
   } : undefined;
-  return withRooms({ ...sheet, name: named, role, items, flags, scale, ...(levelHint ? { levelHint } : {}) }, labels, scale.metresPerUnit);
+  // A room's name as the AI read it written on the drawing is the drawing's label, weighed as one: the AI's own use never displaces it.
+  const written = labels.filter((l) => l.name).map((l) => ({ at: l.at, value: l.name! }));
+  const read = resolveRoomUses(withRooms({ ...sheet, name: named, role, items, flags, scale, ...(levelHint ? { levelHint } : {}) }, labels, scale.metresPerUnit), written, labels.filter((l) => l.use && l.use !== 'unknown').map((l) => ({ use: l.use!, ...(l.name ? { name: l.name } : {}), at: l.at })));
+  return { ...read, items: stairsFromRooms(read.items) };
 }
 
 export function roomMetrics(sheet: PlanSheet, room: RegionItem): { areaM2: number; widthM: number; depthM: number; centre: Pt } | null {

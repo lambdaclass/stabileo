@@ -7,16 +7,28 @@
     review,
     onAskFix,
     onSize,
+    onVerify,
+    onCancel,
     sizing = false,
+    running = false,
+    pro = false,
     blocked = false,
     progress = '',
   }: {
     review: SeniorReview | 'running';
     /** Sends the items that call for a change to the AI. */
     onAskFix?: () => void;
-    /** Sizes the steel with the code checks, pass by pass. */
+    /** Corrects the failing profiles with the steel sheet, round after round. */
     onSize?: () => void;
+    /** Checks every steel member with the steel sheet: on request, as it reads every combination. */
+    onVerify?: () => void;
+    /** Stops the steel sheet's run at its next slice. */
+    onCancel?: () => void;
     sizing?: boolean;
+    /** This card's steel run is the one going on. */
+    running?: boolean;
+    /** The steel can be checked to a code here. */
+    pro?: boolean;
     /** The actions wait: a draft is still to be applied or discarded. */
     blocked?: boolean;
     /** Where the sizing is, while it runs. */
@@ -26,7 +38,8 @@
   const ICON: Record<SeniorItem['status'], string> = { fail: '✕', warn: '!', pending: '…', info: 'i', ok: '✓' };
   const items = $derived(review === 'running' ? [] : review.items);
   const count = (s: SeniorItem['status']) => items.filter((i) => i.status === s).length;
-  const actionable = $derived(items.some((i) => i.status === 'fail' || i.status === 'warn'));
+  const actionable = $derived(items.some((i) => (i.status === 'fail' || i.status === 'warn') && !i.key.startsWith('steel-')));
+  const steelChecked = $derived(review !== 'running' && !!review.steelChecked);
   const steelFails = $derived(items.some((i) => (i.key.startsWith('steel-') && i.status === 'fail') || i.key === 'steel-unsized'));
 
   function show(i: SeniorItem) {
@@ -67,16 +80,27 @@
         </li>
       {/each}
     </ul>
-    {#if (steelFails && onSize) || (actionable && onAskFix)}
+    {#if pro && onVerify && !steelChecked && !running}
+      <div class="steel-ask" data-testid="senior-steel-unchecked">
+        <span>{t('ai.steel.unchecked')}</span>
+        <button type="button" class="secondary" disabled={sizing || blocked} onclick={onVerify} data-testid="senior-verify">{t('ai.steel.verify')}</button>
+      </div>
+    {/if}
+    {#if (steelFails && onSize && !running) || (actionable && onAskFix && !running)}
       <div class="actions">
         {#if steelFails && onSize}
-          <button type="button" class="primary" disabled={sizing || blocked} onclick={onSize} data-testid="senior-size">{sizing ? t('senior.sizing') : t('senior.size')}</button>
+          <button type="button" class="primary" disabled={sizing || blocked} onclick={onSize} data-testid="senior-size">{t('ai.steel.correct')}</button>
         {/if}
         {#if actionable && onAskFix}
           <button type="button" class="secondary" disabled={sizing || blocked} onclick={onAskFix} data-testid="senior-ask-fix">{t('senior.askFix')}</button>
         {/if}
       </div>
-      {#if progress}<p class="progress" data-testid="senior-size-progress"><span class="spinner"></span>{progress}</p>{/if}
+    {/if}
+    {#if running}
+      <div class="progress" data-testid="senior-size-progress" role="status">
+        <span class="spinner"></span><span class="ptext">{progress}</span>
+        {#if onCancel}<button type="button" class="link-btn" onclick={onCancel} data-testid="senior-steel-cancel">{t('ai.steel.cancel')}</button>{/if}
+      </div>
     {/if}
   {/if}
 </div>
@@ -112,6 +136,8 @@
   .link-btn:hover { text-decoration: underline; }
   .actions { display: flex; gap: 0.5rem; }
   .progress { margin: 0; display: flex; align-items: center; gap: 0.45rem; color: var(--st-text-2); font-size: 0.64rem; font-variant-numeric: tabular-nums; }
+  .ptext { flex: 1; }
+  .steel-ask { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.35rem 0.45rem; border: 1px dashed var(--st-hair-strong); border-radius: 5px; color: var(--st-text-2); }
   .primary { flex: 1.3; padding: 0.35rem 0.6rem; font: inherit; font-weight: 600; border-radius: 5px; border: 1px solid var(--st-accent-fill); background: var(--st-accent-fill); color: var(--st-text-on-accent); cursor: pointer; min-height: 30px; }
   .primary:hover:not(:disabled) { background: var(--st-accent-fill-hover); }
   .secondary { flex: 1; padding: 0.35rem 0.6rem; font: inherit; border-radius: 5px; border: 1px solid var(--st-hair-strong); background: none; color: var(--st-text-2); cursor: pointer; min-height: 30px; }

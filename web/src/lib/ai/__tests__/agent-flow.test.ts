@@ -5,7 +5,8 @@ import '../../store/index';
 import { parseBuildingSpec } from '../../pro/ai-building/spec';
 import { draftBuilding } from '../../pro/ai-building/draft';
 import { buildingAssumptions, lengthsIn, loadMentioned, mentioned, snapshotAssumptions, withEdits } from '../assumptions';
-import { draftFindings } from '../draft-check';
+import { draftFindings, noteRefused } from '../draft-check';
+import { parsePlanBuildingSpec } from '../../pro/ai-building/plan-spec';
 import { aiProvenance } from '../ai-provenance';
 import { assistantBrief } from '../handoff';
 import { isUnreviewedAiDraft, provenanceDay } from '../../model/provenance';
@@ -96,6 +97,24 @@ describe('the checks on a draft before it is applied', () => {
   it('find nothing to fix on a drafted building', () => {
     draftBuilding(spec());
     expect(draftFindings().filter((f) => f.severity === 'error')).toEqual([]);
+  });
+
+  it('say what placing a building left out, on that building\'s draft only', () => {
+    const placed = draftBuilding(parsePlanBuildingSpec({
+      levels: [{ name: 'PB', elevation: 0 }, { name: 'P1', elevation: 3 }],
+      columns: [[0, 0], [5, 0], [5, 5], [0, 5]].map((at) => ({ at, b: 0.3, h: 0.3, from: 'PB', to: 'P1' })),
+      slabs: [{ level: 'P1', at: [20, 20], thickness: 0.15 }],
+    }));
+    const refused = (placed as { refused?: string[] }).refused ?? [];
+    expect(refused).toHaveLength(1);
+    noteRefused(refused);
+    try {
+      const left = draftFindings(true).find((f) => f.text.includes(refused[0]!));
+      expect(left).toMatchObject({ severity: 'warning', count: 1 });
+      expect(draftFindings(false).some((f) => f.text.includes(refused[0]!)), 'not on a draft that is no building').toBe(false);
+    } finally {
+      noteRefused([]);
+    }
   });
 });
 

@@ -735,4 +735,5 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'planRead.f.label',
   'planRead.tab.item',
   'planRead.lv.repeats',
+  'quickLoad.kind.moment',
 ];

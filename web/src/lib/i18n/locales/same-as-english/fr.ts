@@ -2,6 +2,7 @@
 export const SAME_AS_ENGLISH: readonly string[] = [
   'ai.mode.label',
   'ai.mode.auto',
+  'quickLoad.direction',
   'admin.ads.acq.hours',
   'admin.ads.channel.direct',
   'admin.ads.channel.google',
@@ -926,4 +927,5 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'planRead.f.kind',
   'planRead.lv.repeats',
   'planRead.lv.plan',
+  'quickLoad.kind.moment',
 ];

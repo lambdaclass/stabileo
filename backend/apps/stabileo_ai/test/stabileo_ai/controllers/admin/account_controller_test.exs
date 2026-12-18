@@ -4,7 +4,7 @@ defmodule StabileoAi.Controllers.Admin.AccountControllerTest do
   import Ecto.Query
 
   alias StabileoAi.Ledger
-  alias StabileoRepo.Schemas.{AdminAction, AiLedgerEntry}
+  alias StabileoRepo.Schemas.{AdminAction, AiLedgerEntry, Feedback}
 
   setup do
     admin = Factory.insert(:admin)
@@ -81,6 +81,113 @@ defmodule StabileoAi.Controllers.Admin.AccountControllerTest do
 
     assert Ledger.balance(account.id) == 0
     assert Repo.aggregate(from(a in AdminAction, where: a.action == "ai.grant"), :count) == 0
+  end
+
+  test "a target brings the balance to it, adding or taking, and records the target", %{
+    token: token,
+    account: account
+  } do
+    set = fn target, note ->
+      admin_request(
+        :post,
+        "/accounts/#{account.id}/grants",
+        %{"target_micros" => target, "note" => note},
+        token
+      )
+    end
+
+    up = set.(2_500_000, "trial") |> json_body(201)
+    assert up["data"]["amount_micros"] == 2_500_000
+    assert up["data"]["balance_after_micros"] == 2_500_000
+
+    down = set.(1_000_000, "lower") |> json_body(201)
+    assert down["data"]["amount_micros"] == -1_500_000
+    assert Ledger.balance(account.id) == 1_000_000
+
+    zero = set.(0, "off") |> json_body(201)
+    assert zero["data"]["amount_micros"] == -1_000_000
+    assert Ledger.balance(account.id) == 0
+
+    details =
+      Repo.all(from(a in AdminAction, where: a.action == "ai.grant", order_by: a.inserted_at))
+      |> Enum.map(& &1.details["target_micros"])
+
+    assert details == [2_500_000, 1_000_000, 0]
+  end
+
+  test "a target equal to the balance, negative, or without a note is refused", %{
+    token: token,
+    account: account
+  } do
+    post = fn body -> admin_request(:post, "/accounts/#{account.id}/grants", body, token) end
+
+    assert post.(%{"target_micros" => 0, "note" => "same"})
+           |> json_body(422)
+           |> Map.get("details") ==
+             %{"target_micros" => ["is the balance already"]}
+
+    assert post.(%{"target_micros" => -1, "note" => " "}) |> json_body(422) |> Map.get("details") ==
+             %{
+               "target_micros" => ["must be a whole number, zero or more"],
+               "note" => ["can't be blank"]
+             }
+
+    assert post.(%{"target_micros" => 1.5, "note" => "x"}) |> json_body(422) |> Map.get("details") ==
+             %{"target_micros" => ["must be a whole number, zero or more"]}
+
+    assert Ledger.balance(account.id) == 0
+    assert Repo.aggregate(from(a in AdminAction, where: a.action == "ai.grant"), :count) == 0
+  end
+
+  test "two targets at once leave the balance at the last one, not at their sum", %{
+    token: token,
+    account: account
+  } do
+    [1_000_000, 1_000_000]
+    |> Enum.map(fn target ->
+      Task.async(fn ->
+        admin_request(
+          :post,
+          "/accounts/#{account.id}/grants",
+          %{"target_micros" => target, "note" => "race"},
+          token
+        )
+      end)
+    end)
+    |> Enum.map(&Task.await/1)
+
+    assert Ledger.balance(account.id) == 1_000_000
+
+    assert Repo.aggregate(from(e in AiLedgerEntry, where: e.account_id == ^account.id), :count) ==
+             1
+  end
+
+  test "GET /accounts/:id shows the open request for trial tokens", %{
+    token: token,
+    account: account
+  } do
+    show = fn ->
+      :get |> admin_request("/accounts/#{account.id}", %{}, token) |> json_body(200)
+    end
+
+    assert show.()["data"]["request"] == nil
+
+    request =
+      Repo.insert!(%Feedback{
+        kind: "ai_tokens",
+        account_id: account.id,
+        message: "Quiero probar",
+        inserted_at: ~U[2026-12-04 10:00:00Z]
+      })
+
+    assert show.()["data"]["request"] == %{
+             "id" => request.id,
+             "message" => "Quiero probar",
+             "inserted_at" => "2026-12-04T10:00:00Z"
+           }
+
+    Repo.update!(Ecto.Changeset.change(request, status: "done"))
+    assert show.()["data"]["request"] == nil
   end
 
   test "GET /accounts/:id shows the balance and the entries with their notes", %{

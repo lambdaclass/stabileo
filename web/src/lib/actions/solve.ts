@@ -15,10 +15,13 @@
  */
 
 import { uiStore, resultsStore, modelStore } from '../store';
-import { t } from '../i18n';
+import { t, tp } from '../i18n';
+import { ask } from '../store/ask.svelte';
 import { hasInvalid2DDisplacements } from '../geometry/coordinate-system';
 import { reportModelDiagnostics, toolbarSolveNotice } from '../engine/solve-diagnostics';
-import { runGlobalSolve, lastSolveFailure } from '../engine/live-calc';
+import { runGlobalSolve, lastSolveFailure, solveNoticeCount } from '../engine/live-calc';
+import { refusedOutright } from '../engine/analysis-cost';
+import { solveProgress } from '../store/solve-progress.svelte';
 import { requestAutosave } from '../store/autosave-service';
 import { spectralCaseResults } from '../store/spectral-cases';
 import { errorText } from '../utils/error-text';
@@ -82,26 +85,60 @@ export async function solveNow(): Promise<SolveOutcome> {
   if (!uiStore.is3DWorkspace) {
     const startedAt = performance.now();
     reportModelDiagnostics();
+    planarSummary = '';
+    if (__PUBLIC_FEATURES__.proPlatesUnified) solveProgress.begin(startedAt);
+    let outcome: SolveOutcome;
     try {
-      const outcome = runSolve2D();
-      noteSolve(outcome.ok, startedAt);
-      return outcome;
+      outcome = runSolve2D();
     } catch (e) {
-      noteSolve(false, startedAt);
       resultsStore.clear();
-      const error = errorText(e, t('error.unknown'));
-      uiStore.toast(error, 'error');
-      return { ok: false, error };
+      outcome = { ok: false, error: errorText(e, t('error.unknown')) };
+      uiStore.toast(outcome.error, 'error');
     }
+    noteSolve(outcome.ok, startedAt);
+    if (__PUBLIC_FEATURES__.proPlatesUnified) {
+      solveProgress.finish(outcome.ok ? { ok: true, warnings: solveNoticeCount(), summary: planarSummary } : { ok: false, error: outcome.error, warnings: 0 });
+      if (!outcome.ok) uiStore.dismissToastsSaying(outcome.error);
+    }
+    return outcome;
   }
   try {
-    return await runGlobalSolve({ directBase: true });
+    return await solveAsking({ directBase: true });
   } catch (e) {
     const error = errorText(e, t('toast.solverInitFailed'));
     uiStore.toast(error, 'error');
     return { ok: false, error };
   }
 }
+
+/**
+ * The manual solve, asking where it may: past the memory budget (unless it is refused outright) and
+ * an experimental crane combination, each at most once and for the model as it was when asked. Every
+ * button that solves goes through here, so none can drop the question or its answer.
+ */
+export async function solveAsking(base: { directBase?: boolean } = {}): Promise<Awaited<ReturnType<typeof runGlobalSolve>>> {
+  let options: { directBase?: boolean; force?: boolean; acceptExperimental?: boolean } = { ...base };
+  // The progress card already says why a solve did not start; without it, a toast does.
+  const tell = (error: string, tone: 'error' | 'info') => { if (!__PUBLIC_FEATURES__.proPlatesUnified) uiStore.toast(error, tone); };
+  // At most once each: past the budget (when it may be asked at all), then an experimental crane combination.
+  for (let asked = 0; asked < 2; asked++) {
+    const outcome = await runGlobalSolve(options);
+    if (outcome.ok || (!outcome.overBudget && !outcome.experimental)) return outcome;
+    const c = outcome.overBudget;
+    if (c && refusedOutright(c)) { tell(outcome.error, 'error'); return outcome; }
+    // The answer is for the model the question was about: an edit while it was open asks again.
+    const version = modelStore.modelVersion;
+    const go = c
+      ? await ask(tp('solve.overBudgetAsk', { combinations: c.combinations, members: c.members, gb: (c.bytes / 1e9).toFixed(1), budget: (c.budget / 1e9).toFixed(1) }), { yes: t('solve.overBudgetYes') })
+      : await ask(t('solve.craneExperimentalAsk'), { yes: t('solve.craneExperimentalYes') });
+    if (!go || modelStore.modelVersion !== version) { tell(outcome.error, 'info'); return outcome; }
+    options = c ? { ...options, force: true } : { ...options, acceptExperimental: true };
+  }
+  return await runGlobalSolve(options);
+}
+
+/** What the planar solve just published, for its card. */
+let planarSummary = '';
 
 function runSolve2D(): SolveOutcome {
   const results = modelStore.solve(uiStore.includeSelfWeight, uiStore.drawPlane2D);
@@ -142,8 +179,9 @@ function runSolve2D(): SolveOutcome {
     } finally {
       resultsStore.restoreView(false);
     }
-    const noticeText = toolbarSolveNotice(results, uiStore.analysisMode === 'pro');
-    uiStore.toast(`${t('results.calcSuccess')}${classText} — ${results.elementForces.length} ${t('results.bars')}, ${results.reactions.length} ${t('results.reactions')}${comboText}${noticeText}`, 'success');
+    const counts = `${results.elementForces.length} ${t('results.bars')}, ${results.reactions.length} ${t('results.reactions')}${comboText}`;
+    planarSummary = [classText.replace(/^[\s—]+/, ''), counts].filter(Boolean).join(' · ');
+    if (!__PUBLIC_FEATURES__.proPlatesUnified) uiStore.toast(`${t('results.calcSuccess')}${classText} — ${counts}${toolbarSolveNotice(results, uiStore.analysisMode === 'pro')}`, 'success');
     // A solve is the expensive operation autosave exists for; only live-calc asked for one.
     void requestAutosave('solve');
     return { ok: true };

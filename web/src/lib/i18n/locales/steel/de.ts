@@ -1,6 +1,7 @@
 import { withA360 } from './a360';
 import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, shearForce, torsionalLengthTrace, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
+import c303De from './c303-de';
 import type { Translations } from '../../types';
 
 const steelDe: Translations = {
@@ -153,6 +154,7 @@ const steelDe: Translations = {
   'generator.assume.craneLegStepped': "Der Kranstiel ist der innere Gurt der Stütze: Er endet am Auflager des Kranbahnträgers, darüber läuft nur der äußere Gurt als Schaft weiter.",
   'generator.assume.craneOnInnerChord': "Jeder Kranbahnträger liegt auf dem Kranstiel der Gitterstütze, als Einfeldträger von Rahmen zu Rahmen.",
   'generator.assume.craneOnBracket': "Jeder Kranbahnträger liegt auf einer Stützenkonsole, als Einfeldträger von Rahmen zu Rahmen.",
+  'generator.assume.tieRodsThreaded': "Die Verbandskreuze sind Rundstäbe Ø16 mit Gewindeenden (sie brechen im Gewinde, J.3.6). Keine Vorspannung ist erklärt: D.1 begrenzt ihre Schlankheit auf 300, bis sie an jedem Stab erklärt ist, der sie erhält.",
   'generator.assume.craneLoadsMissing': "Die Radlast des Krans fehlt: Der Kran ist modelliert, trägt aber keine Last. Beim Hersteller erfragen.",
   "generator.assume.craneWheelEstimated": "Ohne die Radlast des Herstellers wurde sie aus der Tragfähigkeit geschätzt (0,95-fache Hublast je Rad, wie im Beispiel des AISC Design Guide 7). Bitte mit dem Datenblatt des Herstellers bestätigen.",
   'generator.assume.multiSpanSharedColumns': "Benachbarte Schiffe teilen ihre Innenstützen; die Binder zweier Schiffe lagern in der Achse dieser Stützen.",
@@ -375,6 +377,7 @@ const steelDe: Translations = {
 
   // ─── Bracing (M1) ───
   'generator.assume.wallBracingPinnedOuterChordPlane': 'Wandverband: beidseitig gelenkige Kreuze in der Ebene des äußeren Gurts jeder Stütze, in den ausgesteiften Feldern. Dieses Element gibt der Stützenreihe die Längshalterung; es wird kein Anschluss bemessen.',
+  'generator.assume.craneLineBracing': 'Experimentell: gelenkige Kreuze unter jeder Kranbahnlinie, vom Stützenfuß bis zur Kranauflage, in den ausgesteiften Feldern. Die Kranbahnträger gelten nicht als Druckstäbe: ihr axialer Anschluss ist noch nachzuweisen.',
   'generator.assume.roofBracingPinnedInRoofPlane': 'Dachverband: beidseitig gelenkige Diagonalen in der Dachebene zwischen aufeinanderfolgenden Obergurtknoten benachbarter Rahmen. Er trianguliert die Ebene und leitet Längslasten in die ausgesteiften Wände; er ersetzt NICHT die Pfetten.',
   'generator.ui.wallBracing': 'Wandverband',
   'generator.ui.roofBracing': 'Dachverband',
@@ -1196,6 +1199,9 @@ const steelDe: Translations = {
   'steel.tc.presetHint': 'Eine Vorlage füllt die Anordnung aus. Schraubenanzahl, Lochabstand und Nahtlänge müssen Sie selbst eingeben: Sie werden nie geschätzt.',
   'steel.tc.kind.bolted': 'Geschraubt',
   'steel.tc.kind.welded': 'Geschweißt',
+  'steel.tc.kind.threaded': "Gewinde",
+  'steel.tc.threadedHint': "Vollrundstab mit Gewinde am Ende, gehalten durch Mutter oder Spannschloss: er bricht im Gewinde (J.3.6, Ae = 0,75·Ag).",
+  'steel.tc.calc.threadedEnd': "Gewindeende mit Mutter oder Spannschloss",
   'steel.tc.connected': 'Angeschlossene Teile',
   'steel.tc.connected.all': 'Alle Teile',
   'steel.tc.connected.flanges': 'Beide Flansche',
@@ -1367,6 +1373,9 @@ const steelDe: Translations = {
   'c301.slenderness.compression': '  kL/r = {KLr} ≤ {limit} (E.2, Druck)',
   'c301.slenderness.tension': '  kL/r = {KLr} ≤ {limit} (D.1, Zug)',
   'c301.slenderness.noDynamic': '  Keine dynamischen Einwirkungen außer Wind: Grenzen 200 und 300. Am Stab erklärt, sinken sie auf 150 und 250.',
+  'c301.slenderness.rodPretension': "  Ein Vollrundstab entgeht dieser Grenze nur mit einer Vorspannung, die ihn unter Gebrauchslasten auf Zug hält (D.1). Nur auf Zug zu wirken ist das nicht: die Vorspannung am Stab erklären, wenn er sie erhält.",
+  'c301.f.roundBar': "  Rundstab (F.11): d = {d} mm, Z = d³/6 = {Z} mm³, S = πd³/32 = {S} mm³, Mn = Mp = Fy·Z ≤ {cap}·Fy·S → Mp = {Mp} kN·m",
+  'c301.g.roundBarApprox': "  Rundstab: kein Abschnitt von Kapitel G erfasst ihn; eine Näherung, kein Normnachweis: halbe Fläche, Aw = {Aw} mm² (d = {d} mm), ohne Beulen (Cv = 1)",
   'c301.notEvaluated': '  NICHT AUSGEWERTET — {reason}',
   'c301.d.yieldTitle': '§D.2(a) — Fließen im Bruttoquerschnitt:',
   'c301.d.yield': `  Ag = {Ag} mm²; Pn = Fy·Ag = ${yieldForce} = {Pn} kN; φPn = 0,90·Pn = {phiPn} kN  (D.2.1)`,
@@ -1853,6 +1862,7 @@ const steelDe: Translations = {
   'steelSheet.missing.firstOrderShort': '{n} Stäbe mit Theorie II. Ordnung zu bestätigen',
   'steelSheet.proposal.noneSlender': 'Kein Profil der Reihe erfüllt die Schlankheit: KL/r = {klr} bei einer Grenze von {limit} ({clause}). Das ändert eine kürzere Knicklänge (einen Zwischenpunkt halten, Kreuzverbände am Kreuzungspunkt verbinden), ein nur auf Zug wirkender Stab, eine Reihe mit größerem Trägheitsradius (Rohre) oder Winkelpaare mit festgelegten Futterblechen.',
   'steelSheet.proposal.noneStrength': 'Kein Profil der Reihe erfüllt den maßgebenden Nachweis ({clause}). Eine andere Reihe, Winkelpaare mit festgelegten Futterblechen oder eine andere Geometrie versuchen: mehr Auflager, kürzere Spannweite oder den Stab halten.',
+  ...c303De,
 };
 
 export default withA360(steelDe, 'de');

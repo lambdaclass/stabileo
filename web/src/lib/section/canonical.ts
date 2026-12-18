@@ -38,6 +38,7 @@ import {
 } from '../engine/wasm-solver';
 import { analyzeDrawn } from './drawn-properties';
 import { isSolidCircle } from './solid-circle';
+import { coldFormedChannelOutline } from './cold-formed-outline';
 
 /**
  * Families whose canonical geometry is fully determined by data we hold.
@@ -302,12 +303,12 @@ export function resolveCanonicalSection(sec: Section): ResolvedSection {
         profile.name,
       );
     }
-    // Rolled tees — both fillet radii are published per profile.
     if (profile.family === 'T') {
       const missing: string[] = [];
       if (profile.tw == null) missing.push('tw');
       if (profile.tf == null) missing.push('tf');
       if (profile.r == null) missing.push('r');
+      if (profile.r2 == null) missing.push('r2');
       if (missing.length > 0) {
         return propertiesOnly(sec, { kind: 'missingDimensions', missing }, profile.name);
       }
@@ -317,9 +318,20 @@ export function resolveCanonicalSection(sec: Section): ResolvedSection {
           h: mm(profile.h), b: mm(profile.b),
           tw: mm(profile.tw!), tf: mm(profile.tf!),
           rootRadius: mm(profile.r!),
-          toeRadius: mm(Math.min(profile.r!, profile.tf!) / 1.5),
+          toeRadius: mm(profile.r2!),
           profileId: profile.name,
           standard: 'IRAM-IAS U 500-561',
+        }),
+        profile.name,
+      );
+    }
+    // Cold-formed: one sheet thickness, the bends as arcs of the tabulated inside radius.
+    if (profile.lip !== undefined && profile.t != null) {
+      return backed(
+        buildSectionGeometry({
+          kind: 'custom',
+          outer: coldFormedChannelOutline(mm(profile.h), mm(profile.b), mm(profile.lip), mm(profile.t), mm(profile.r ?? 0)),
+          holes: [],
         }),
         profile.name,
       );

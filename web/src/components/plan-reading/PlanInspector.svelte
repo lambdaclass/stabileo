@@ -2,9 +2,12 @@
   import { t, tp, i18n } from '../../lib/i18n';
   import { area, dist } from '../../lib/plan-reading/geometry';
   import { ROOM_USES, REGION_KINDS, type PlanItem, type PlanSheet, type Pt, type RegionItem } from '../../lib/plan-reading/types';
+  import { PLAN_UNITS, type PlanUnit } from '../../lib/plan-reading/units';
+  import PlanStairCard from './PlanStairCard.svelte';
 
   let {
     sheet,
+    floors = [],
     selected,
     calibrating,
     onChange,
@@ -13,8 +16,10 @@
     onCancelCalibration,
     onStartCalibration,
     onRole,
+    onUnit,
   }: {
     sheet: PlanSheet;
+    floors?: Array<{ name: string; heightM: number }>;
     selected: PlanItem[];
     calibrating: [Pt, Pt] | null;
     onChange: (id: string, change: Partial<PlanItem>) => void;
@@ -23,6 +28,7 @@
     onCancelCalibration: () => void;
     onStartCalibration: () => void;
     onRole: (role: PlanSheet['role']) => void;
+    onUnit: (unit: PlanUnit) => void;
   } = $props();
 
   const k = $derived(sheet.scale.metresPerUnit);
@@ -69,12 +75,24 @@
             <input value={one.name ?? ''} maxlength="60" onchange={(e) => onChange(one.id, { name: e.currentTarget.value.trim() || undefined })} data-testid="plan-insp-name" />
           </label>
         {/if}
+        {#if one.kind === 'stair'}
+          <PlanStairCard {sheet} region={one} {floors} onEdit={(edit) => onChange(one.id, { stairEdit: edit })} />
+        {/if}
         {#if one.kind === 'room'}
           <label class="field"><span class="pk-label">{t('planRead.f.use')}</span>
-            <select value={one.use ?? 'unknown'} onchange={(e) => onChange(one.id, { use: e.currentTarget.value as RegionItem['use'] })} data-testid="plan-insp-use">
+            <select value={one.use ?? 'unknown'} onchange={(e) => { const use = e.currentTarget.value as RegionItem['use']; onChange(one.id, use === 'stair' ? { use, kind: 'stair' } : { use }); }} data-testid="plan-insp-use">
               {#each ROOM_USES as u (u)}<option value={u}>{t(`planRead.use.${u}`)}</option>{/each}
             </select>
           </label>
+        {/if}
+        {#if one.kind === 'room' && one.useBy?.length && one.source !== 'user'}
+          <p class="pk-hint" data-testid="plan-insp-use-by">{t('planRead.useBy')}: {one.useBy.map((r) => t(`planRead.rule.${r}`)).join(' · ')}</p>
+        {/if}
+        {#if one.kind === 'step'}
+          <label class="field"><span class="pk-label">{t('planRead.f.drop')}</span>
+            <input class="num" inputmode="decimal" value={one.dropM !== undefined ? fmt(one.dropM) : ''} placeholder="0,45" onchange={(e) => { const v = Number(e.currentTarget.value.replace(',', '.')); onChange(one.id, { dropM: e.currentTarget.value.trim() && Number.isFinite(v) && Math.abs(v) <= 10 ? v : undefined }); }} data-testid="plan-insp-drop" />
+          </label>
+          <p class="pk-hint">{t('planRead.f.dropHint')}</p>
         {/if}
         <dl>
           <dt>{t('planRead.f.area')}</dt><dd>{k ? `${fmt(area(one.outline) * k * k, 1)} m²` : t('planRead.noScaleShort')}</dd>
@@ -133,6 +151,19 @@
           {#each ROLES as r (r)}<option value={r}>{t(`planRead.role.${r}`)}</option>{/each}
         </select>
       </label>
+      {#if sheet.source.kind === 'dxf'}
+        <label class="field"><span class="pk-label">{t('planRead.f.unit')}</span>
+          <select value={sheet.scale.unit ?? 'm'} onchange={(e) => onUnit(e.currentTarget.value as PlanUnit)} data-testid="plan-sheet-unit">
+            {#each PLAN_UNITS as u (u)}<option value={u}>{t(`planRead.unit.${u}`)}</option>{/each}
+          </select>
+        </label>
+        {#if sheet.scale.suggestedUnit}
+          <div class="suggest" role="status" data-testid="plan-unit-suggest">
+            <span>{tp('planRead.unit.suggest', { unit: t(`planRead.unit.${sheet.scale.suggestedUnit}`).toLowerCase() })}</span>
+            <button type="button" class="pk-btn" onclick={() => onUnit(sheet.scale.suggestedUnit!)}>{tp('planRead.unit.use', { unit: t(`planRead.unit.${sheet.scale.suggestedUnit}`).toLowerCase() })}</button>
+          </div>
+        {/if}
+      {/if}
       <dl>
         <dt>{t('planRead.f.scale')}</dt>
         <dd class:missing={!k} data-testid="plan-scale">{k ? t(`planRead.scaleBy.${sheet.scale.by}`) : t('planRead.noScaleShort')}</dd>
@@ -160,4 +191,6 @@
   dd.missing { color: var(--st-warn); }
   .certainty { display: flex; flex-direction: column; gap: 0.25rem; margin: 0.4rem 0 0.6rem; }
   .cal .pk-row { margin-top: 0.4rem; }
+  .suggest { display: flex; flex-direction: column; gap: 0.3rem; padding: 0.4rem; margin-bottom: 0.45rem; border: 1px solid var(--st-warn); border-radius: var(--st-radius); background: var(--st-warn-bg); font-size: 0.7rem; color: var(--st-text); }
+  .suggest .pk-btn { align-self: flex-start; }
 </style>

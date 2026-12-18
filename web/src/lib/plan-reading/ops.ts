@@ -1,5 +1,6 @@
 import { alignReading, alignmentUnchecked } from './align';
 import { scaleFromDimensions, scaleFromTwoPoints } from './geometry';
+import { inUnit, type PlanUnit } from './units';
 import type { PlanItem, PlanLevel, PlanReading, PlanSheet, Pt, SheetAlign } from './types';
 
 let counter = 0;
@@ -56,6 +57,16 @@ export function calibrate(r: PlanReading, sheetId: string, a: Pt, b: Pt, distanc
 
 export function setLevels(r: PlanReading, levels: PlanLevel[]): PlanReading {
   return alignReading({ ...r, levels });
+}
+
+/** The drawing's own layers to leave off screen. */
+export function setHiddenLayers(r: PlanReading, sheetId: string, hidden: string[]): PlanReading {
+  return onSheet(r, sheetId, (s) => ({ ...s, source: { ...s.source, hiddenLayers: hidden } }));
+}
+
+/** A drawing read in the unit the engineer says it is drawn in, and placed again. */
+export function setUnit(r: PlanReading, sheetId: string, unit: PlanUnit): PlanReading {
+  return alignReading(onSheet(r, sheetId, (s) => inUnit(s, unit)), { only: sheetId });
 }
 
 /** The engineer's own placement of a sheet over the reference: kept as theirs from then on. */

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { ask as askInApp } from '../../lib/store/ask.svelte';
   import { t, tp, i18n } from '../../lib/i18n';
   import { uiStore } from '../../lib/store/ui.svelte';
   import { aiTakesImages, editPlanReadingText } from '../../lib/ai/client';
@@ -8,9 +9,11 @@
   import { planReading } from '../../lib/plan-reading/store.svelte';
   import { planHandoff } from '../../lib/plan-reading/handoff.svelte';
   import { readPlanFiles, type IngestProgress } from '../../lib/plan-reading/ingest';
-  import { addItem, blockers, calibrate, confirm, deleteItems, keepPlacement, moveVertex, newId, placeAgain, placeSheet, reopen, resolveFlag, setLevels, setSheet, updateItem } from '../../lib/plan-reading/ops';
+  import { addItem, blockers, calibrate, confirm as confirmReading, deleteItems, keepPlacement, moveVertex, newId, placeAgain, placeSheet, reopen, resolveFlag, setHiddenLayers, setLevels, setSheet, setUnit, updateItem } from '../../lib/plan-reading/ops';
   import { withRooms } from '../../lib/plan-reading/sources';
-  import { structurePrompt, structureRequestShown } from '../../lib/plan-reading/to-structure';
+  import { cluesOf, resolveRoomUses } from '../../lib/plan-reading/room-uses';
+  import { expandLevels } from '../../lib/plan-reading/geometry';
+  import { readStairs, structurePrompt, structureRequestShown } from '../../lib/plan-reading/to-structure';
   import { layReadingTemplates } from '../../lib/plan-reading/templates';
   import type { PlanItem, Pt, RegionItem } from '../../lib/plan-reading/types';
   import PlanCanvas, { type CanvasLayer, type CanvasTool } from './PlanCanvas.svelte';
@@ -85,7 +88,7 @@
   const TOOL_GROUPS: Array<{ key: string; tools: CanvasTool[] }> = [
     { key: 'fix', tools: ['select'] },
     { key: 'draw', tools: ['wall', 'room', 'column'] },
-    { key: 'zone', tools: ['stair', 'elevator', 'void', 'noColumn'] },
+    { key: 'zone', tools: ['stair', 'elevator', 'void', 'step', 'noColumn'] },
   ];
   const KEYS: Record<string, CanvasTool> = { v: 'select', w: 'wall', r: 'room', c: 'column' };
 
@@ -129,20 +132,20 @@
     if (!sheet) return;
     const labels = sheet.items.filter((i): i is RegionItem => i.kind === 'room' && i.source !== 'user').map((r) => ({ at: centre(r.outline), ...(r.name ? { name: r.name } : {}), use: r.use ?? 'unknown', certainty: r.certainty, source: 'code' as const }));
     const cleared = { ...sheet, items: sheet.items.filter((i) => !(i.kind === 'room' && i.source !== 'user')), flags: sheet.flags.filter((f) => !/^planRead\.flag\.(labelOutside|roomsUnnamed)/.test(f.text)) };
-    const next = withRooms(cleared, labels, sheet.scale.metresPerUnit);
+    const clues = cluesOf(sheet);
+    const next = resolveRoomUses(withRooms(cleared, labels, sheet.scale.metresPerUnit), clues.texts, clues.ai);
     apply((r) => ({ ...r, sheets: r.sheets.map((s) => (s.id === sheet.id ? next : s)) }));
   }
-  const confirm_ = (q: string) => window.confirm(q);
   const centre = (o: Pt[]): Pt => [o.reduce((s, p) => s + p[0], 0) / o.length, o.reduce((s, p) => s + p[1], 0) / o.length];
 
   function finish() {
     if (!reading) return;
     if (blocked.length) { showBlockers = true; return; }
     if (uiStore.analysisMode !== 'pro') { notice = t('planRead.onlyPro'); return; }
-    const done = confirm(reading, new Date().toISOString());
+    const done = confirmReading(reading, new Date().toISOString());
     planReading.apply(done);
     layReadingTemplates(done);
-    planHandoff.send(structureRequestShown(done, tp), structurePrompt(done));
+    planHandoff.send(structureRequestShown(done, tp), structurePrompt(done), readStairs(done));
     uiStore.aiDrawerOpen = true;
     planReading.open = false;
   }
@@ -248,6 +251,8 @@
             onSheet={(id) => { planReading.sheetId = id; calibrating = null; }}
             onFlag={(sid, ids) => { planReading.sheetId = sid; planReading.select(ids); rightTab = 'item'; }}
             onResolve={(sid, fid) => apply((r) => resolveFlag(r, sid, fid))}
+            onCadLayers={(sid, hidden) => apply((r) => setHiddenLayers(r, sid, hidden))}
+            {view}
           />
           {#if !confirmed}
             <form class="ask" onsubmit={askAi} data-testid="plan-ask">
@@ -260,7 +265,7 @@
               {#if answer}<p class={answer.tone === 'ok' ? 'pk-ok' : 'pk-warn'} role="status">{answer.text}</p>{/if}
             </form>
           {/if}
-          <button type="button" class="pk-btn add-files" onclick={() => { if (confirm_(t('planRead.restartAsk'))) planReading.clear(); planReading.open = true; }}>{t('planRead.restart')}</button>
+          <button type="button" class="pk-btn add-files" onclick={async () => { if (await askInApp(t('planRead.restartAsk'), { danger: true })) planReading.clear(); planReading.open = true; }}>{t('planRead.restart')}</button>
         </aside>
 
         <main class="stage">
@@ -310,7 +315,7 @@
                 {tool}
                 {layers}
                 {opacity}
-                {view}
+                view={view === 'align' ? 'overlay' : view}
                 onSelect={(ids) => { planReading.select(ids); if (ids.length) rightTab = 'item'; }}
                 onMoveVertex={(id, index, to) => apply((r) => moveVertex(r, sheet.id, id, index, to))}
                 onCreate={create}
@@ -330,6 +335,7 @@
           {:else if sheet}
             <PlanInspector
               {sheet}
+              floors={expandLevels(reading.levels).filter((f) => f.sheetId === sheet.id)}
               selected={selectedItems}
               {calibrating}
               onChange={(id, ch) => apply((r) => updateItem(r, sheet.id, id, ch))}
@@ -338,6 +344,7 @@
               onCancelCalibration={() => (calibrating = null)}
               onStartCalibration={() => { tool = 'calibrate'; canvas?.cancel(); }}
               onRole={(role) => apply((r) => setSheet(r, sheet.id, { role }))}
+              onUnit={(unit) => apply((r) => setUnit(r, sheet.id, unit))}
             />
           {/if}
           <p class="pk-hint foot">{openFlags ? tp('planRead.footFlags', { n: openFlags }) : t('planRead.footReady')}</p>

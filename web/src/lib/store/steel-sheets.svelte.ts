@@ -275,16 +275,18 @@ function createSteelSheets() {
   function pacer(run: number, rounds: boolean): Pace {
     const now = () => ({ epoch: modelStore.loadEpoch, version: modelStore.modelVersion, solve: verificationStore.solveGeneration });
     let at = now();
+    // The project the run began on: another one opened between two stages stops it, before it solves or reads the other.
+    const began = at.epoch;
     let solving = false;
-    const live = () => { const n = now(); return run === paceRun && n.epoch === at.epoch && n.version === at.version && n.solve === at.solve; };
+    const live = () => { const n = now(); return run === paceRun && n.epoch === began && n.epoch === at.epoch && n.version === at.version && n.solve === at.solve; };
     return {
       async at(stage, round) {
-        if (run !== paceRun) throw new Stopped();
+        if (run !== paceRun || modelStore.loadEpoch !== began) throw new Stopped();
         // Only the solve's own results may change across it: a model edited meanwhile stops the run.
         if (solving && (modelStore.loadEpoch !== at.epoch || modelStore.modelVersion !== at.version)) throw new Stopped();
         progress = { stage, done: 0, total: 0, round: rounds ? round : null };
         await drawn();
-        if (run !== paceRun) throw new Stopped();
+        if (run !== paceRun || modelStore.loadEpoch !== began) throw new Stopped();
         at = now();
         solving = stage === 'solving';
       },
@@ -551,6 +553,13 @@ function createSteelSheets() {
       const writes = bracingWrites(pieceRuns(modelStore.model as never, ids), (id) => modelStore.elements.get(id)?.bracing, patch);
       if (writes.size === 0) return Promise.resolve();
       modelStore.setSteelBracing(writes);
+      return current ? this.verify() : Promise.resolve();
+    },
+
+    /** Declare how the cold-formed members `ids` are held and supported (CIRSOC 303), then check again. */
+    setColdFormed(ids: readonly number[], d: import('../engine/codes/argentina/cirsoc303').ColdFormedDeclarations): Promise<void> {
+      const current = sheet !== null && fresh() && readable();
+      modelStore.setSteelCheckData('coldFormed', new Map(ids.map((id) => [id, d])));
       return current ? this.verify() : Promise.resolve();
     },
 

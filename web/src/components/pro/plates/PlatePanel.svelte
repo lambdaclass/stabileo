@@ -1,6 +1,6 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   import { caseNameShown } from '../../../lib/axes/case-names';
-  import Hint from '../Hint.svelte';
   /**
    * The physical plates selected whole (`store/physical-plates.ts`): what each one is, its holes,
    * the area loads defined on it, and its mesh, which is made, made again or taken out from here.
@@ -249,7 +249,7 @@
       {/if}
 
       <details class="pp-block" open={areaLoadCount > 0}>
-        <summary class="pp-label" data-testid="plate-loads-toggle">{t('plates.areaLoads')} ({areaLoadCount})</summary>
+        <summary class="pp-label" data-testid="plate-loads-toggle">{t('plates.areaLoads')} ({areaLoadCount})<InfoTip text={t('plates.areaLoadHint')} /></summary>
         {#if __PUBLIC_FEATURES__.proPlatesUnified}
           {#each elementLoads as l (l.caseId)}
             <div class="pp-line" data-testid="plate-element-load-{l.caseId}">
@@ -280,7 +280,6 @@
             </div>
           {/each}
         {/if}
-        <Hint text={t('plates.areaLoadHint')} />
         {#if __PUBLIC_FEATURES__.proPlatesUnified}
           <button class="pp-link" onclick={openInLoads} data-testid="plate-open-loads">{t('plates.openInLoads')} ›</button>
         {/if}

@@ -339,6 +339,8 @@ export function buildingToolDefinition(): ToolDef {
 
 export const CREATE_BUILDING_ON_PLAN_TOOL = 'create_building_on_plan';
 
+const SEISMIC_ZONE_PROPERTY = { type: 'integer', minimum: 0, maximum: 4, description: 'INPRES-CIRSOC 103 seismic zone of the site (0 to 4) when the place is known; from 2 the sizing and the design review take the seismic minimums' };
+
 const pt = { type: 'array', items: { type: 'number' }, minItems: 2, maxItems: 2, description: '[x, y] in metres, in the template\'s coordinates' };
 const REPEAT_LEVELS = { type: 'array', items: { type: 'string' }, description: 'Every level it is on, instead of level: a typical floor written once' };
 
@@ -350,7 +352,7 @@ const CREATE_BUILDING_ON_PLAN_SCHEMA: Record<string, unknown> = {
     walls: { type: 'array', description: 'Walls along their axis, from a level up to another: concrete, load-bearing masonry, a masonry infill of a frame bay (its weight on the beam under it and struts in the bay), or a partition that carries nothing (its weight on the beam or slab under it)', items: { type: 'object', properties: { from: pt, to: pt, thickness: { type: 'number', description: 'm' }, bottom: { type: 'string' }, top: { type: 'string' }, type: { type: 'string', enum: ['concrete', 'masonry', 'infill', 'partition'] } }, required: ['from', 'to', 'thickness', 'bottom', 'top'] } },
     beams: { type: 'array', description: 'Beams along their axis at a level, their top on it; an end inside a column frames into it. A beam repeated on several floors is one entry with levels', items: { type: 'object', properties: { level: { type: 'string' }, levels: REPEAT_LEVELS, from: pt, to: pt, b: { type: 'number', description: 'Width, m' }, h: { type: 'number', description: 'Depth, m' }, flat: { type: 'boolean', description: 'A flat beam within the slab' } }, required: ['from', 'to', 'b', 'h'] } },
     slabs: { type: 'array', description: 'Slabs at a level: a point inside the panel closed by beams and walls (at), or the outline when it has free edges. A slab repeated on several floors is one entry with levels', items: { type: 'object', properties: { level: { type: 'string' }, levels: REPEAT_LEVELS, at: pt, outline: { type: 'array', items: pt }, thickness: { type: 'number', description: 'm; a joist or waffle slab\'s total depth' }, type: { type: 'string', enum: ['solid', 'joist', 'waffle', 'hollowCore'] }, direction: { type: 'number', description: 'Degrees from X the joists or planks run' } }, required: ['thickness'] } },
-    stairs: { type: 'array', description: 'Stairs by their walking line, corner by corner, from a level up to another, modelled as inclined plates joined to the beams or slab edges at their foot and head. landing: what a landing rests on at its outer side, the stairwell wall (wall) or a beam at its height between the columns at its ends (beam); free by default. plates: false puts them on their supports as loads instead', items: { type: 'object', properties: { path: { type: 'array', items: pt }, width: { type: 'number', description: 'm' }, bottom: { type: 'string' }, top: { type: 'string' }, landing: { type: 'string', enum: ['free', 'wall', 'beam'] }, plates: { type: 'boolean' } }, required: ['path', 'width', 'bottom', 'top'] } },
+    stairs: { type: 'array', description: 'Stairs by their walking line, corner by corner, from a level up to another, modelled as inclined plates joined to the beams or slab edges at their foot and head. landing: what a landing rests on at its outer side, the stairwell wall (wall) or a beam at its height between the columns at its ends (beam); free by default. plates: false puts them on their supports as loads instead', items: { type: 'object', properties: { path: { type: 'array', items: pt }, width: { type: 'number', description: 'm' }, bottom: { type: 'string' }, top: { type: 'string' }, landing: { type: 'string', enum: ['free', 'wall', 'beam'] }, plates: { type: 'boolean' }, risers: { type: 'array', description: 'Per side of the path, the risers of that flight, 0 for a side crossed on a landing; as a confirmed plan reading gives them, else leave out', items: { type: 'integer' } }, landing_run: { type: 'number', description: 'How deep the landings are along the flights, m; as a confirmed plan reading gives it, else leave out (as deep as the stair is wide)' } }, required: ['path', 'width', 'bottom', 'top'] } },
     dead_load: { type: 'number', description: 'Superimposed dead load on the slabs, kN/m²' },
     live_load: { type: 'number', description: 'Live load on the slabs, kN/m²' },
     interpretation: INTERPRETATION,
@@ -418,8 +420,13 @@ export function toolDefinitions(analysisMode: string, hasModel: boolean, pro = f
   }
   if (pro && isSpaceProtocol(analysisMode)) {
     const building = buildingToolDefinition();
-    if (__PUBLIC_FEATURES__.aiKnowledge) (building.input_schema.properties as Record<string, unknown>).predimension = { type: 'boolean', description: 'true to leave the sizes out and let the app size columns, beams and slabs from the spans and storeys by its predimensioning rules' };
-    tools.push(building, planBuildingToolDefinition(), bridgeToolDefinition(INTERPRETATION));
+    const onPlan = planBuildingToolDefinition();
+    if (__PUBLIC_FEATURES__.aiKnowledge) {
+      (building.input_schema.properties as Record<string, unknown>).predimension = { type: 'boolean', description: 'true to leave the sizes out and let the app size columns, beams and slabs from the spans and storeys by its predimensioning rules' };
+      for (const t of [building, onPlan]) (t.input_schema.properties as Record<string, unknown>).seismic_zone = SEISMIC_ZONE_PROPERTY;
+      (onPlan.input_schema.properties as Record<string, unknown>).predimension = { type: 'boolean', description: 'true to let the app size every column, beam and slab from the plan by its predimensioning rules: one depth and width along each beam line but where dropping it pays, each slab panel by its spans and continuity, each column by the floors and area it carries; write sizes anyway, they are replaced' };
+    }
+    tools.push(building, onPlan, bridgeToolDefinition(INTERPRETATION));
   }
   return tools;
 }

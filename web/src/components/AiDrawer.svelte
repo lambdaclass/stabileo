@@ -28,7 +28,7 @@
   import AiPanelHeader from './ai/AiPanelHeader.svelte';
   import AiReviewCard from './ai/AiReviewCard.svelte';
   import { slashMode } from '../lib/ai/modes';
-  import { solveNow } from '../lib/actions/solve';
+  import { solveAsking, solveNow } from '../lib/actions/solve';
   import AiAttachmentStrip from './ai/AiAttachmentStrip.svelte';
   import AiBuildStatus from './ai/AiBuildStatus.svelte';
   import { buildReplay, finishReplay, playReplay } from '../lib/ai/build-replay.svelte';
@@ -38,15 +38,20 @@
   import AiDraftCard from './ai/AiDraftCard.svelte';
   import AiAskCard from './ai/AiAskCard.svelte';
   import SeniorReviewCard from './ai/SeniorReviewCard.svelte';
-  import { reviewFindings, seniorReview, type SeniorReview } from '../lib/review/senior-review';
+  import { reviewFindings, seniorReview, withSteelSheet, type SeniorReview } from '../lib/review/senior-review';
+  import { steelSheets } from '../lib/store/steel-sheets.svelte';
+  import { correctSteelRun, verifySteelRun } from '../lib/ai/steel-run';
+  import { checksContext } from '../lib/ai/review-risk';
+  import { steelCoverage } from '../lib/review/senior-review';
+  import type { SteelSheet } from '../lib/steel-sheets/sheet';
+  import { steelBasis } from '../lib/ai/knowledge/project-basis';
   import CompareCard from './ai/CompareCard.svelte';
   import { selectionContext } from '../lib/ai/selection-context';
   import { runComparison, lightestSound, takeOption } from '../lib/review/compare-run';
   import type { CompareSpec } from '../lib/ai/capabilities/compare';
-  import { autoSizeSteel, type SizingPass } from '../lib/review/auto-size';
   import { askAnswerPrompt, type AskSpec } from '../lib/ai/capabilities/ask';
   import { buildingAssumptions, snapshotAssumptions, withEdits, type AnyBuildingSpec, type Assumption, type EditableField } from '../lib/ai/assumptions';
-  import { draftFindings } from '../lib/ai/draft-check';
+  import { draftFindings, noteRefused } from '../lib/ai/draft-check';
   import { designDraftFindings } from '../lib/ai/knowledge/design-findings';
   import { aiProvenance } from '../lib/ai/ai-provenance';
   import { assistantBrief } from '../lib/ai/handoff';
@@ -180,7 +185,7 @@
   }
 
   function pushDraftMessage(m: ChatMessage, meta: BuildModelResponse['meta'] | undefined, balanceBefore: number | null) {
-    chat.messages.push({ ...m, findings: [...draftFindings(), ...designDraftFindings(m.building)], turn: chat.history.length - 1, call: toolCallOf(m.rawAiResponse) });
+    chat.messages.push({ ...m, findings: [...draftFindings(!!m.building), ...designDraftFindings(m.building)], turn: chat.history.length - 1, call: toolCallOf(m.rawAiResponse) });
     chat.pendingIndex = chat.messages.length - 1;
     if (meta) void noteTrust(chat.messages[chat.pendingIndex]!, meta, balanceBefore);
   }
@@ -250,13 +255,14 @@
   }
 
   function placeBuilding(spec: AnyBuildingSpec): Record<string, unknown> {
-    return placeDraft(() => { draftBuilding(spec); });
+    return placeDraft(() => { const placed = draftBuilding(spec); noteRefused('refused' in placed ? (placed.refused as string[]) : []); });
   }
 
   /** Puts a draft on the canvas as one undo step and shows it; undone again when placing throws. */
   function placeDraft(place: () => void): Record<string, unknown> {
     const before = historyStore.lastStep;
     chat.selfWeightBeforeDraft ??= { on: uiStore.includeSelfWeight, caseId: uiStore.selfWeightCaseId };
+    noteRefused([]);
     try {
       place();
     } catch (err) {
@@ -304,7 +310,7 @@
     }
     msg.assumptions = (generated ? generatedAssumptions(generated, msg.request ?? '', material, inPro) : buildingAssumptions(spec as AnyBuildingSpec, msg.request ?? '', concreteName()))
       .map((a) => (a.edit?.some((e) => changed.has(e.field)) ? { ...a, source: 'message' as const } : a));
-    msg.findings = [...draftFindings(), ...designDraftFindings(generated ? undefined : spec as AnyBuildingSpec)];
+    msg.findings = [...draftFindings(!generated), ...designDraftFindings(generated ? undefined : spec as AnyBuildingSpec)];
     const entry = msg.turn === undefined ? undefined : chat.history[msg.turn];
     if (entry && msg.call) chat.history[msg.turn!] = { ...entry, content: draftTurn(msg.text, withHandEdits($state.snapshot(msg.call) as ToolCall, spec as AnyBuildingSpec, msg.edited), msg.edited) };
     chat.messages.push({ role: 'system', tone: 'info', text: t('ai.draft.updated') });
@@ -331,7 +337,16 @@
     chat.buildStartedAt = Date.now();
     chat.lastCountAt = 0;
   }
+  /** The project an AI answer was asked for: an answer arriving after another project opened is not placed in it. */
+  let streamEpoch: number | null = null;
+  function projectChanged(epoch: number): boolean {
+    if (modelStore.loadEpoch === epoch) return false;
+    chat.messages.push({ role: 'system', tone: 'info', text: t('ai.projectChanged') });
+    scrollChatToBottom();
+    return true;
+  }
   function onStreamProgress(p: LlmProgress) {
+    if (streamEpoch !== null && modelStore.loadEpoch !== streamEpoch) return;
     chat.streamPhase = p.phase;
     if (p.input === undefined) return;
     const now = performance.now();
@@ -345,9 +360,8 @@
   }
 
   function scrollChatToBottom() {
-    if (chatContainer) {
-      setTimeout(() => chatContainer.scrollTop = chatContainer.scrollHeight, 50);
-    }
+    // Read again when the timer fires: the panel may have closed in between.
+    setTimeout(() => { if (chatContainer) chatContainer.scrollTop = chatContainer.scrollHeight; }, 50);
   }
 
   // ─── Validation ───
@@ -512,10 +526,13 @@
       const said = opts.prompt ?? (contexts.length ? `${text}\n\n${contexts.join('\n\n')}` : text);
       sent = correcting ? correctionPrompt(said, parametric, opts.checks) : opts.checks?.length ? reviewPrompt(said, opts.checks, opts.digest) : said;
       const history = historyToSend(chat.history);
+      const epoch = modelStore.loadEpoch;
+      streamEpoch = epoch;
       const resp = await buildModel(sent, i18n.locale, mode, ctx, currentSnap, history.length > 0 ? history : undefined, undefined, ac.signal, { images, pro: inPro, onProgress: onStreamProgress, ...(opts.intent ? { intent: opts.intent } : {}) });
 
       clearLivePreview();
       chat.messages = chat.messages.filter(m => !m.isBuilding);
+      if (projectChanged(epoch)) return;
       rememberExchange(sent, images, resp);
       recordResponse(resp);
 
@@ -534,9 +551,16 @@
       if (__PUBLIC_FEATURES__.aiKnowledge && resp.brief) {
         if (correcting) replacePending(correcting);
         const brief = $state.snapshot(resp.brief) as KnowledgeBrief;
+        // The options are sized under the project's codes and steel; under codes the rules do not cover, none are offered and the panel says why.
+        const basis = steelBasis();
+        if (!basis.ok) {
+          chat.messages.push({ role: 'system', tone: 'warning', text: tp(basis.refusal.key, basis.refusal.params as never) });
+          scrollChatToBottom();
+          return;
+        }
         chat.messages.push({
           role: 'ai', text: resp.message || t('knowledge.intro'), request, turn: chat.history.length - 1,
-          knowledge: { brief, knowledge: knowledgeFor(brief), chosen: null },
+          knowledge: { brief, knowledge: knowledgeFor(brief, basis.value), chosen: null },
           rawAiResponse: resp.rawAiResponse,
           meta: { modelUsed: resp.meta.modelUsed, latencyMs: resp.meta.latencyMs, tokens: resp.meta.inputTokens + resp.meta.outputTokens },
         });
@@ -708,8 +732,10 @@
 
     // Model is already on canvas — just solve
     const extent = extentOf(modelStore.nodes.values());
+    let solved: Awaited<ReturnType<typeof runGlobalSolve>> | undefined;
     try {
-      await runGlobalSolve();
+      // Asked here, where the draft was applied: an experimental crane or a solve past the budget.
+      solved = await solveAsking();
     } catch (e: any) {
       // The draft stays pending, so it can still be applied again or cancelled.
       chat.buildError = e?.message || t('ai.fixFailed');
@@ -724,7 +750,8 @@
 
     // Capture solver diagnostics for potential "Fix issues"
     const is3D = is3DMode;
-    const results = is3D ? resultsStore.results3D : resultsStore.results;
+    // Only this solve's results: one superseded by a changed model answers so, and the results on screen are not this draft's.
+    const results = solved?.ok ? (is3D ? resultsStore.results3D : resultsStore.results) : null;
     const solverDiags = (results as any)?.solverDiagnostics ?? [];
     chat.lastSolverDiagnostics = solverDiags
       .filter((d: any) => d.severity === 'error' || d.severity === 'warning')
@@ -736,68 +763,132 @@
       text: !results ? t('ai.appliedNotSolved')
         : chat.lastSolverDiagnostics.length > 0 ? tp('ai.appliedWithIssues', { n: chat.lastSolverDiagnostics.length })
         : t('ai.applied'),
-      ...(drafted?.draft ? { detail: t('ai.prov.appliedNote') } : {}),
+      ...(!results && (solved && !solved.ok ? solved.error : uiStore.liveCalcError) ? { detail: solved && !solved.ok ? solved.error : uiStore.liveCalcError! }
+        : drafted?.draft ? { detail: t('ai.prov.appliedNote') } : {}),
     });
     if (results) reviewInto(chat.messages.length - 1, true);
     scrollChatToBottom();
   }
 
-  /** Runs the senior review on the model on hand into a chat message, after the page has drawn the result. */
-  function reviewInto(index: number, startingProfiles = false) {
+  /**
+   * Runs the senior review on the model on hand into a chat message, after the page has drawn the
+   * result. Resolves with the review once the message holds it, or with nothing when it failed or the
+   * message is gone.
+   */
+  function reviewInto(index: number, startingProfiles = false): Promise<SeniorReview | undefined> {
     const msg = chat.messages[index];
-    if (!msg) return;
+    if (!msg) return Promise.resolve(undefined);
     msg.review = 'running';
-    setTimeout(async () => {
+    msg.reviewedOn = modelKey();
+    const pending = new Promise<SeniorReview | undefined>((done) => setTimeout(async () => {
       let review: SeniorReview | undefined;
       try { review = await seniorReview({ startingProfiles }); } catch { review = undefined; }
       msg.review = review;
       scrollChatToBottom();
-    }, 30);
+      done(review);
+    }, 30));
+    reviewsPending.set(msg, pending);
+    return pending;
   }
 
+  /** The senior review being written into a message, for the AI review to conclude under. */
+  const reviewsPending = new WeakMap<object, Promise<SeniorReview | undefined>>();
 
-  const passLine = (p: SizingPass) => {
-    const kg = (p.kg / 1000).toLocaleString(i18n.locale, { maximumFractionDigits: 1 });
-    if (!p.changed.length && !p.split.length) return tp('sizing.passNone', { pass: p.pass, kg });
-    const changes = [
-      ...p.changed.map((c) => `${c.from} → ${c.to} (${tpn('senior.members', c.members)})`),
-      ...p.split.map((x) => tp(x.why === 'lighter' ? 'sizing.splitLighter' : 'sizing.split', { name: x.name, moved: tpn('senior.members', x.moved), of: x.of })),
-    ].join('; ');
-    return tp('sizing.pass', { pass: p.pass, changes, kg });
-  };
 
-  /** Sizes the steel by CIRSOC 301 pass by pass, each pass told in the chat, and reviews the result. */
-  async function sizeSteel(index: number) {
-    if (modelBusy || chat.buildLoading || chat.pendingDraft) return;
+
+
+  let steelTimer: ReturnType<typeof setInterval> | null = null;
+
+  /** What the steel sheet's run is doing, with its elapsed time, for the review card while it runs. */
+  function watchSteel(index: number) {
+    const started = Date.now();
     chat.sizingIndex = index;
-    chat.messages.push({ role: 'system', tone: 'info', text: t('sizing.start') });
-    scrollChatToBottom();
-    let last: SizingPass | null = null;
+    const tick = () => {
+      const p = steelSheets.progress, s = Math.round((Date.now() - started) / 1000);
+      const stage = !p ? t('ai.steel.stage.starting') : tp(`ai.steel.stage.${p.stage}`, { done: p.done, total: p.total });
+      chat.sizingNow = `${stage}${p?.round ? ` · ${tp('ai.steel.round', { round: p.round })}` : ''} · ${s} s`;
+    };
+    tick();
+    steelTimer = setInterval(tick, 500);
+  }
+
+  function unwatchSteel() {
+    if (steelTimer) clearInterval(steelTimer);
+    steelTimer = null;
+    chat.sizingIndex = -1;
+    chat.sizingNow = '';
+  }
+
+  const outcomeText = (r: { kind: 'cancelled' | 'busy' } | { kind: 'failed'; error: string }) => (r.kind === 'failed' ? r.error : r.kind === 'busy' ? 'ai.steel.busy' : 'ai.steel.cancelled');
+
+  const modelKey = () => `${modelStore.loadEpoch}|${modelStore.modelVersion}`;
+  /** A review taken of a model since edited: its steel actions would read the model as it is now, not the one reviewed. */
+  const outdated = (msg: ChatMessage) => msg.reviewedOn !== undefined && msg.reviewedOn !== modelKey();
+
+  /** Whether the message a run was started for is still in the chat, on the model it was started on. */
+  function stillFor(msg: ChatMessage) {
+    const epoch = modelStore.loadEpoch;
+    return () => chat.messages.includes(msg) && modelStore.loadEpoch === epoch;
+  }
+
+  /** Checks every steel member with the steel sheet, on request, and puts what this run read in the review it was asked from. */
+  async function verifySteel(index: number) {
+    if (modelBusy || chat.buildLoading || chat.pendingDraft) return;
+    const msg = chat.messages[index];
+    if (!msg || !msg.review || msg.review === 'running' || outdated(msg)) return;
+    watchSteel(index);
     try {
-      const run = await autoSizeSteel((p) => {
-        last = p;
-        chat.messages.push({ role: 'system', tone: 'info', text: passLine(p) });
-        scrollChatToBottom();
-      }, undefined, (g) => {
-        chat.sizingNow = tp(g.certifying ? 'sizing.certifying' : 'sizing.progress', { pass: g.pass, done: g.done, total: g.total, name: g.name });
-      });
-      const kg = ((last as SizingPass | null)?.kg ?? 0) / 1000;
-      const unresolved = (last as SizingPass | null)?.unresolved ?? [];
-      chat.messages.push({
-        role: 'system',
-        tone: run.failed ? 'error' : run.converged && !unresolved.length ? 'success' : 'warning',
-        text: run.failed ?? (run.converged ? tp(unresolved.length ? 'sizing.doneOpen' : 'sizing.done', { passes: run.passes.length, kg: kg.toLocaleString(i18n.locale, { maximumFractionDigits: 1 }) }) : tp('sizing.notConverged', { passes: run.passes.length })),
-        ...(unresolved.length ? { detail: tp('sizing.stuck', { list: unresolved.map((u) => `${u.name} (${tpn('senior.members', u.members)}${u.ratio !== null ? `, ${u.ratio.toFixed(2)}` : ''})`).join('; ') }) } : {}),
-      });
-      if (!run.failed) reviewInto(chat.messages.length - 1);
+      const r = await verifySteelRun(steelSheets, stillFor(msg));
+      if (r.kind === 'stale') return;
+      if (r.kind !== 'done') { chat.messages.push({ role: 'system', tone: r.kind === 'failed' ? 'warning' : 'info', text: t(outcomeText(r)) }); return; }
+      const held = msg.review as SeniorReview | 'running' | undefined;
+      if (held && held !== 'running') msg.review = withSteelSheet(held, r.value);
     } finally {
-      chat.sizingIndex = -1;
-      chat.sizingNow = '';
+      unwatchSteel();
       scrollChatToBottom();
     }
   }
 
-  // Sizing and chat.comparing rewrite the model pass by pass: while either runs, nothing else may touch it.
+  /** Corrects the failing profiles as the steel sheet does, round after round, and reviews the result of this run. */
+  async function sizeSteel(index: number) {
+    if (modelBusy || chat.buildLoading || chat.pendingDraft) return;
+    const msg = chat.messages[index];
+    if (!msg || outdated(msg)) return;
+    watchSteel(index);
+    let review: SeniorReview | undefined, reviewed: ChatMessage | null = null, sheet: SteelSheet | null = null;
+    try {
+      const r = await correctSteelRun(steelSheets, stillFor(msg));
+      if (r.kind === 'stale') return;
+      if (r.kind !== 'done') {
+        chat.messages.push({ role: 'system', tone: r.kind === 'failed' ? 'warning' : 'info', text: t(outcomeText(r)) });
+        return;
+      }
+      const run = r.value;
+      const changes = run.changes.map((c) => `${c.from} → ${c.to} (${tpn('senior.members', c.elementIds.length)})`).join('; ');
+      // «Every profile verifies» only when nothing was held back: members still to confirm (second order, data) are said.
+      // Every member not read counts, those the sheet leaves out by their section or designation included.
+      const held = run.sheet ? steelCoverage(run.sheet).pending : 0;
+      const verifiedButHeld = run.stopped === 'verified' && held > 0;
+      chat.messages.push({
+        role: 'system',
+        tone: run.stopped === 'verified' && !verifiedButHeld ? 'success' : 'warning',
+        text: verifiedButHeld ? tp('ai.steel.fix.verifiedPending', { rounds: run.rounds, n: run.changes.length, held }) : tp(`ai.steel.fix.${run.stopped}`, { rounds: run.rounds, n: run.changes.length }),
+        ...(changes || run.stuck.length ? { detail: [changes, run.stuck.length ? tp('ai.steel.stuck', { list: run.stuck.join(', ') }) : ''].filter(Boolean).join(' · ') } : {}),
+      });
+      reviewed = chat.messages[chat.messages.length - 1]!;
+      sheet = run.sheet;
+    } finally {
+      unwatchSteel();
+      scrollChatToBottom();
+    }
+    // The corrected profiles are no starting profiles: what still fails is a failure, read from the run's own sheet.
+    const at = chat.messages.indexOf(reviewed);
+    if (at < 0) return;
+    review = await reviewInto(at);
+    const held = reviewed.review;
+    if (review && sheet && chat.messages.includes(reviewed) && held && held !== 'running') reviewed.review = withSteelSheet(held, sheet, false);
+  }
+
   const modelBusy = $derived(chat.comparing || chat.sizingIndex >= 0 || chat.reviewing || chat.applying);
 
   async function compareInto(index: number, spec: CompareSpec) {
@@ -964,6 +1055,8 @@
       const digest = hasModelOnCanvas && hasResults ? modelDigest(null) : '';
       const ctx = hasModelOnCanvas ? { ...buildModelContext(modelStore), ...(digest ? { resultsDigest: digest } : {}) } : undefined;
       const currentSnap = hasModelOnCanvas ? compactSnapshotForAi($state.snapshot(modelStore.snapshot()) as Record<string, unknown>) : undefined;
+      const epoch = modelStore.loadEpoch;
+      streamEpoch = epoch;
       const resp = await buildModel(
         'Fix the solver issues in this model',
         i18n.locale,
@@ -978,6 +1071,7 @@
 
       clearLivePreview();
       chat.messages = chat.messages.filter(m => !m.isBuilding);
+      if (projectChanged(epoch)) return;
 
       rememberExchange('Fix the solver issues', [], resp);
       recordResponse(resp);
@@ -1167,7 +1261,17 @@
     try {
       const results = is3DMode ? resultsStore.results3D : resultsStore.results;
       if (!results) throw new Error(t('ai.noResults'));
-      msg.aiReview = await reviewModel(buildArtifact(results as never, modelStore.nodes.size, modelStore.elements.size), i18n.locale);
+      // The model concludes under the app's checks: told what they found, and never below their risk.
+      const senior = (await reviewsPending.get(msg)) ?? (msg.review && msg.review !== 'running' ? msg.review : undefined);
+      const items = senior?.items ?? [];
+      const context = checksContext(items);
+      // The model's own conclusion is kept as it came; the card raises it to the checks on hand
+      // whenever they change (a steel sheet read later, a correction), never at this moment only.
+      const epoch = modelStore.loadEpoch;
+      const answer = await reviewModel(buildArtifact(results as never, modelStore.nodes.size, modelStore.elements.size), i18n.locale, context || undefined);
+      // Another project opened while the AI read this one: its reading is of a model no longer on hand.
+      if (modelStore.loadEpoch !== epoch) { msg.aiReview = null; msg.aiReviewError = t('ai.projectChanged'); return; }
+      msg.aiReview = answer;
     } catch (e) {
       msg.aiReview = null;
       msg.aiReviewError = (e as Error)?.message || t('ai.unknownError');
@@ -1340,10 +1444,11 @@
               <CompareCard rows={msg.comparison} progress={msg.comparisonNow ?? ''} done={!chat.comparing || msg.recommended !== undefined} recommended={msg.recommended ?? -1} taken={msg.taken ?? -1} hypotheses={msg.hypotheses ?? []} busy={chat.comparing || chat.sizingIndex >= 0 || !!chat.pendingDraft} onTake={(k) => takeCompared(i, k)} />
             {/if}
             {#if msg.review}
-              <SeniorReviewCard review={msg.review} sizing={modelBusy} blocked={!!chat.pendingDraft} progress={chat.sizingIndex === i ? chat.sizingNow : ''} onSize={() => sizeSteel(i)} onAskFix={() => askFixReview(i)} />
+              {#if outdated(msg) && msg.review !== 'running'}<p class="review-outdated" data-testid="senior-outdated">{t('ai.review.outdated')}</p>{/if}
+              <SeniorReviewCard review={msg.review} sizing={modelBusy} blocked={!!chat.pendingDraft || outdated(msg)} progress={chat.sizingIndex === i ? chat.sizingNow : ''} running={chat.sizingIndex === i} pro={uiStore.analysisMode === 'pro'} onVerify={() => verifySteel(i)} onSize={() => sizeSteel(i)} onCancel={() => steelSheets.cancel()} onAskFix={() => askFixReview(i)} />
             {/if}
             {#if msg.aiReview !== undefined}
-              <AiReviewCard review={msg.aiReview} error={msg.aiReviewError} busy={chat.reviewing || chat.buildLoading} onRerun={() => void aiReviewInto(i)} />
+              <AiReviewCard review={msg.aiReview} checks={msg.review && msg.review !== 'running' ? msg.review.items : []} error={msg.aiReviewError} busy={chat.reviewing || chat.buildLoading} onRerun={() => void aiReviewInto(i)} />
             {/if}
             {#if __PUBLIC_FEATURES__.aiKnowledge && msg.knowledge}
               <KnowledgeCard brief={msg.knowledge.brief} knowledge={msg.knowledge.knowledge} chosen={msg.knowledge.chosen} busy={modelBusy || chat.buildLoading || !!chat.pendingDraft} estimate={(c) => knowledgeCost(i, c)} onChoose={(c) => chooseKnowledge(i, c)} />
@@ -1435,6 +1540,7 @@
 </svelte:element>
 
 <style>
+  .review-outdated { margin: 0 0 4px; font-size: 0.68rem; color: var(--st-text-2); }
   .plan-offer { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin: 0 0 0.4rem; padding: 0.35rem 0.5rem; border: 1px solid var(--st-hair); border-radius: var(--st-radius); background: var(--st-surface-2); font-size: 0.68rem; color: var(--st-text-2); line-height: 1.35; }
   .plan-offer .next-chip { flex: none; }
   .release-btn { align-self: flex-start; margin-top: 0.35rem; }

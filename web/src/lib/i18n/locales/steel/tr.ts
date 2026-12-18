@@ -1,6 +1,7 @@
 import { withA360 } from './a360';
 import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, shearForce, torsionalLengthTrace, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
+import c303Tr from './c303-tr';
 import type { Translations } from '../../types';
 
 const steelTr: Translations = {
@@ -153,6 +154,7 @@ const steelTr: Translations = {
   'generator.assume.craneLegStepped': "Kren ayağı kolonun iç başlığıdır: kren yolu kirişinin oturma noktasında biter, üstünde yalnız dış başlık gövde olarak devam eder.",
   'generator.assume.craneOnInnerChord': "Her kren yolu kirişi kafes kolonun kren ayağına oturur, çerçeveden çerçeveye basit mesnetlidir.",
   'generator.assume.craneOnBracket': "Her kren yolu kirişi kolon konsoluna oturur, çerçeveden çerçeveye basit mesnetlidir.",
+  'generator.assume.tieRodsThreaded': "Çapraz bağlantılar dişli uçlu Ø16 yuvarlak çubuklardır (dişte koparlar, J.3.6). Öngerilme belirtilmedi: D.1, öngerilme olacak her çubukta belirtilene kadar narinliklerini 300 ile sınırlar.",
   'generator.assume.craneLoadsMissing': "Kren tekerlek yükü eksik: kren yerleştirildi ama yük taşımıyor. Üreticiden isteyin.",
   "generator.assume.craneWheelEstimated": "Üreticinin teker yükü olmadığından kapasiteden tahmin edildi (teker başına kaldırılan yükün 0,95 katı, AISC Design Guide 7 örneğindeki gibi). Üreticinin veri sayfasıyla doğrulayın.",
   'generator.assume.multiSpanSharedColumns': "Bitişik açıklıklar iç kolonlarını paylaşır; iki açıklığın kafes kirişleri bu kolonların aksına oturur.",
@@ -375,6 +377,7 @@ const steelTr: Translations = {
 
   // ─── Bracing (M1) ───
   'generator.assume.wallBracingPinnedOuterChordPlane': 'Cephe çaprazlaması: çaprazlı açıklıklarda, her kolonun dış başlığının düzleminde iki ucu mafsallı çaprazlar. Kolon hattına boyuna tutulmayı veren eleman budur; hiçbir birleşim tasarlanmaz.',
+  'generator.assume.craneLineBracing': 'Deneysel: çaprazlı açıklıklarda her kren yolu hattının altında, kolon ayağından kren oturağına kadar mafsallı çaprazlar. Kren yolu kirişleri dikme olarak alınmaz: eksenel bağlantıları henüz kontrol edilmelidir.',
   'generator.assume.roofBracingPinnedInRoofPlane': 'Çatı çaprazlaması: komşu çerçevelerin ardışık üst başlık düğümleri arasında, çatı düzleminde iki ucu mafsallı diyagonaller. Düzlemi üçgenler ve boyuna yükü çaprazlı cephelere iletir; aşıkların yerini ALMAZ.',
   'generator.ui.wallBracing': 'Cephe çaprazlaması',
   'generator.ui.roofBracing': 'Çatı çaprazlaması',
@@ -1196,6 +1199,9 @@ const steelTr: Translations = {
   'steel.tc.presetHint': 'Ön ayar düzeni doldurur. Bulon sayısı, adım ve kaynak boyunu siz girersiniz: bunlar hiçbir zaman tahmin edilmez.',
   'steel.tc.kind.bolted': 'Bulonlu',
   'steel.tc.kind.welded': 'Kaynaklı',
+  'steel.tc.kind.threaded': "Dişli",
+  'steel.tc.threadedHint': "Ucu dişli, somun veya gergiyle tutulan dolu yuvarlak çubuk: dişte kopar (J.3.6, Ae = 0,75·Ag).",
+  'steel.tc.calc.threadedEnd': "somun veya gergili dişli uç",
   'steel.tc.connected': 'Birleştirilen elemanlar',
   'steel.tc.connected.all': 'Tüm elemanlar',
   'steel.tc.connected.flanges': 'İki başlık',
@@ -1367,6 +1373,9 @@ const steelTr: Translations = {
   'c301.slenderness.compression': '  kL/r = {KLr} ≤ {limit} (E.2, basınç)',
   'c301.slenderness.tension': '  kL/r = {KLr} ≤ {limit} (D.1, çekme)',
   'c301.slenderness.noDynamic': '  Rüzgâr dışında dinamik etki yok: sınırlar 200 ve 300. Çubukta belirtilirse 150 ve 250\'ye düşer.',
+  'c301.slenderness.rodPretension': "  Dolu yuvarlak çubuk bu sınırdan yalnızca kullanım yükleri altında çekmede kalmasını sağlayan bir öngerilmeyle kurtulur (D.1). Yalnız çekmede çalışmak bu değildir: çubukta öngerilme olacaksa onu belirtin.",
+  'c301.f.roundBar': "  Yuvarlak çubuk (F.11): d = {d} mm, Z = d³/6 = {Z} mm³, S = πd³/32 = {S} mm³, Mn = Mp = Fy·Z ≤ {cap}·Fy·S → Mp = {Mp} kN·m",
+  'c301.g.roundBarApprox': "  Yuvarlak çubuk: Bölüm G'nin hiçbir maddesi onu kapsamaz; bu bir yaklaşımdır, yönetmelik kontrolü değil: alanın yarısı, Aw = {Aw} mm² (d = {d} mm), burkulmasız (Cv = 1)",
   'c301.notEvaluated': '  DEĞERLENDİRİLMEDİ — {reason}',
   'c301.d.yieldTitle': '§D.2(a) — Brüt kesitte akma:',
   'c301.d.yield': `  Ag = {Ag} mm²; Pn = Fy·Ag = ${yieldForce} = {Pn} kN; φPn = 0,90·Pn = {phiPn} kN  (D.2.1)`,
@@ -1853,6 +1862,7 @@ const steelTr: Translations = {
   'steelSheet.missing.firstOrderShort': 'İkinci mertebe ile doğrulanacak {n} çubuk',
   'steelSheet.proposal.noneSlender': 'Ailenin hiçbir profili narinliği sağlamıyor: KL/r = {klr}, sınır {limit} ({clause}). Daha kısa bir burkulma boyu bunu değiştirir (bir ara noktayı tutmak, çaprazları kesiştikleri yerde birleştirmek); ayrıca yalnız çekmeye çalışan bir çubuk, daha büyük atalet yarıçaplı bir aile (borular) veya ara levhaları tanımlanmış köşebent çiftleri.',
   'steelSheet.proposal.noneStrength': 'Ailenin hiçbir profili belirleyici kontrolü sağlamıyor ({clause}). Başka bir aile, ara levhaları tanımlanmış köşebent çiftleri veya farklı bir geometri deneyin: daha fazla mesnet, daha kısa açıklık veya tutulmuş çubuk.',
+  ...c303Tr,
 };
 
 export default withA360(steelTr, 'tr');

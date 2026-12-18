@@ -698,7 +698,7 @@ fn with_replacements(
     Ok(found)
 }
 
-fn abs_mat_vec_sparse(a: &crate::linalg::CscMatrix, x: &[f64]) -> Vec<f64> {
+pub(super) fn abs_mat_vec_sparse(a: &crate::linalg::CscMatrix, x: &[f64]) -> Vec<f64> {
     let mut y = vec![0.0; a.n];
     for j in 0..a.n {
         for p in a.col_ptr[j]..a.col_ptr[j + 1] {
@@ -712,7 +712,7 @@ fn abs_mat_vec_sparse(a: &crate::linalg::CscMatrix, x: &[f64]) -> Vec<f64> {
     y
 }
 
-fn abs_mat_vec_dense(a: &[f64], x: &[f64], n: usize) -> Vec<f64> {
+pub(super) fn abs_mat_vec_dense(a: &[f64], x: &[f64], n: usize) -> Vec<f64> {
     (0..n).map(|i| a[i * n..(i + 1) * n].iter().zip(x).map(|(v, x)| v.abs() * x).sum()).collect()
 }
 
@@ -762,6 +762,20 @@ pub struct ModeShape3D {
     pub mass_ratio_x: f64,
     pub mass_ratio_y: f64,
     pub mass_ratio_z: f64,
+}
+
+/// The modal solves run inside `f` condense the massless coordinates of a sparse model before
+/// the eigen solve, as they did before solving the uncondensed pencil: what that is compared
+/// with.
+#[doc(hidden)]
+pub fn with_condensed_mass_range<T>(f: impl FnOnce() -> T) -> T {
+    super::modal_mass::with_condensed_mass_range(f)
+}
+
+/// How many modal solves of this thread took the uncondensed pencil.
+#[doc(hidden)]
+pub fn uncondensed_solves() -> usize {
+    super::modal_mass::uncondensed_solves()
 }
 
 /// Solve 3D modal analysis.

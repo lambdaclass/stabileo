@@ -79,3 +79,12 @@ describe('the typical joints of a project', () => {
     expect(stored.steelSheets?.connections?.brace).toEqual({ kind: 'bolted', connected: 'auto', holeKind: 'standard', diameterMm: 16, boltsPerLine: 3 });
   });
 });
+
+describe('a typical bolted joint on a round bar', () => {
+  it('reads as a threaded end, as a rod is nutted against the bolted plate; a tube keeps the bolts, and a welded joint stays welded', () => {
+    const d = 0.016, rod = { shape: 'CHS', h: d, a: Math.PI * d * d / 4 };
+    expect(typicalEnd(bolted, rod)).toEqual({ kind: 'threaded' });
+    expect(typicalEnd(bolted, { shape: 'CHS', h: 0.1, t: 0.004, a: Math.PI * (0.1 * 0.1 - 0.092 * 0.092) / 4 })).toMatchObject({ kind: 'bolted' });
+    expect(typicalEnd({ kind: 'welded', connected: 'auto', weld: { sizeMm: 5 } } as unknown as TypicalConnection, rod)).toMatchObject({ kind: 'welded' });
+  });
+});

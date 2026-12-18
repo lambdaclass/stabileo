@@ -15,7 +15,7 @@ import { GENERATED_OUTPUT } from './config/generated-output.mjs';
 import { prunePublicBuildBranches } from './scripts/prune-public-build-branches.mjs';
 import { researchLocaleBuildPlugin } from './scripts/research-locale-build.mjs';
 import { sharedSwitchOnUnitFiles, switchOnUnitFiles } from './scripts/switch-on-unit.mjs';
-import { blogTranslations } from './scripts/blog-translations';
+import { blogTranslations, blogTranslationsPlugin } from './scripts/blog-translations';
 
 /**
  * Stub out the WASM glue module when it hasn't been built yet.
@@ -313,6 +313,9 @@ const INCLUDED_SWITCH_ON_UNIT_TESTS = [...switchOnUnitFiles, ...sharedSwitchOnUn
  */
 const RESULTS_SNAPSHOT_TESTS = ['src/lib/results-snapshot/__tests__/**'];
 
+const checkHooksInSiteJob = process.env.GITHUB_ACTIONS === 'true' && process.env.GITHUB_JOB === 'web-build'
+  && process.env.STABILEO_E2E_HOOKS_JOB === 'site-e2e';
+
 const PRODUCTION_BUILD_TESTS = [
   'src/components/edu/__tests__/exam-deadline-overlap.test.ts',
   'src/lib/__tests__/route-worker-footprint.test.ts',
@@ -324,6 +327,7 @@ const PRODUCTION_BUILD_TESTS = [
   // 5,000-member fixture and thresholds; run it in the serial pass, including in CI.
   'src/lib/engine/__tests__/scale-budget.test.ts',
   'src/lib/utils/__tests__/e2e-hook-gating.test.ts',
+  'src/lib/utils/__tests__/e2e-hook-bundle.test.ts',
   'src/lib/utils/__tests__/shared-build.test.ts',
   // Runs `scripts/typecheck.mjs` itself, to prove the gate cannot report a green it has not
   // earned. It spawns a Node process rather than a vite build, but it is the same reason for
@@ -469,6 +473,7 @@ export function createWebConfig(featureConfig?: unknown): UserConfig {
       preloads.plugin,
       wasmStubPlugin(),
       publicI18nPlugin(switches.features, switches.testing),
+      blogTranslationsPlugin(__dirname, () => switches.features().research, switches.testing),
       resultChangeMetadataPlugin(),
       coverageCensusPlugin(),
       svelte({ preprocess: { markup: ({ content }) => switches.testing() ? { code: content } : prunePublicBuildBranches(content, switches.features()) } }),
@@ -523,11 +528,6 @@ const baseConfig = defineConfig({
         extends: true,
         test: {
           name: 'unit',
-          env: process.env.VITEST && existsSync(resolve(__dirname, '../.git')) ? {
-            RETAINED_SPAN_LANDING: execFileSync('git', ['-C', __dirname, 'log', '--first-parent', '--diff-merges=first-parent',
-              '--no-patch', '--diff-filter=A', '-1', '--format=%H', 'HEAD', '--', 'src/lib/provenance/result-changes/gravity-retained-span-midpoint.json'],
-              { encoding: 'utf8' }).trim(),
-          } : {},
           setupFiles: ['./vitest.setup.ts', './vitest.worker-loop.setup.ts'],
           // Everything except the production-build tests, which get their own pass.
           exclude: [...NOT_VITEST, ...PRODUCTION_BUILD_TESTS, ...RESULTS_SNAPSHOT_TESTS, ...EXCLUDED_SWITCH_ON_UNIT_TESTS],
@@ -570,8 +570,8 @@ const baseConfig = defineConfig({
           testTimeout: 15_000,
         },
       },
-      // The plan reading eval calls the real model, so it exists only with a key to spend.
-      ...(process.env.STABILEO_PLAN_EVAL_KEY ? [{
+      // The evals call a real model, so the project exists only with a key to spend.
+      ...(process.env.STABILEO_PLAN_EVAL_KEY || process.env.AI_EVAL_KEY ? [{
         extends: true,
         test: { name: 'eval', setupFiles: ['./vitest.setup.ts'], include: ['src/**/*.eval.ts'], testTimeout: 180_000 },
       }] : []),
@@ -580,7 +580,7 @@ const baseConfig = defineConfig({
         test: {
           name: 'build',
           setupFiles: ['./vitest.setup.ts'],
-          include: PRODUCTION_BUILD_TESTS,
+          include: PRODUCTION_BUILD_TESTS.filter(file => !checkHooksInSiteJob || file !== 'src/lib/utils/__tests__/e2e-hook-bundle.test.ts'),
           // Forks here on purpose: this test shells out to real builds, and a child
           // process tree belongs to a process, not to a thread of the coordinator.
           pool: 'forks',

@@ -125,6 +125,8 @@ export interface ListUsersParams {
   category?: string;
   min_days?: number;
   window?: number;
+  weeks?: number;
+  min_weeks?: number;
   require?: string;
 }
 
@@ -203,6 +205,7 @@ export interface AdminAiAccount {
   account_id: string;
   email: string;
   balance_micros: number;
+  request: { id: string; message: string | null; inserted_at: string } | null;
   entries: AdminAiEntry[];
 }
 
@@ -215,6 +218,9 @@ export interface AdminAiUser {
   charged_micros: number;
   paid_cents: number;
   last_request_at: string | null;
+  request_id: string | null;
+  requested_at: string | null;
+  request_message: string | null;
 }
 
 export interface AdminAiPayment {
@@ -620,7 +626,7 @@ export interface ForceLogoutResult {
 
 export const ADMIN_BASE = '/api/v1/admin';
 
-const PARAM_ORDER: (keyof ListUsersParams | 'basis')[] = ['search', 'status', 'channel', 'institution', 'active_within', 'inactive_for', 'category', 'min_days', 'window', 'require', 'basis', 'sort_by', 'sort_dir', 'limit', 'offset'];
+const PARAM_ORDER: (keyof ListUsersParams | 'basis')[] = ['search', 'status', 'channel', 'institution', 'active_within', 'inactive_for', 'category', 'min_days', 'window', 'weeks', 'min_weeks', 'require', 'basis', 'sort_by', 'sort_dir', 'limit', 'offset'];
 
 export function usersQueryString(params: ListUsersParams | ListAllowedEmailsParams | UserMapParams = {}): string {
   const qs = new URLSearchParams();
@@ -643,8 +649,8 @@ export function googleSignInUrl(): string {
   return `${API_URL}${ADMIN_BASE}/auth/google`;
 }
 
-/** The definition of active the row's category is worked out with; without it the server uses its default. */
-export type CategoryBasis = Pick<ListUsersParams, 'min_days' | 'window' | 'require'>;
+/** The definition of active the row's category is worked out with; without it the server uses the panel's. */
+export type CategoryBasis = Pick<ListUsersParams, 'min_days' | 'window' | 'weeks' | 'min_weeks' | 'require'>;
 
 function userPath(id: string, action?: string, basis?: CategoryBasis): string {
   return `${ADMIN_BASE}/users/${encodeURIComponent(id)}${action ? `/${action}` : ''}${basis ? usersQueryString(basis) : ''}`;
@@ -705,6 +711,11 @@ export const adminApi = {
 
   async aiGrant(id: string, amountMicros: number, note: string): Promise<AdminAiEntry> {
     const body = { amount_micros: amountMicros, note };
+    return (await request<{ data: AdminAiEntry }>('POST', `${ADMIN_BASE}/ai/accounts/${encodeURIComponent(id)}/grants`, { body, auth: true })).data;
+  },
+
+  async aiSetBalance(id: string, targetMicros: number, note: string): Promise<AdminAiEntry> {
+    const body = { target_micros: targetMicros, note };
     return (await request<{ data: AdminAiEntry }>('POST', `${ADMIN_BASE}/ai/accounts/${encodeURIComponent(id)}/grants`, { body, auth: true })).data;
   },
 

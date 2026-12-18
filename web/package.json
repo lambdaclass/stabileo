@@ -10,6 +10,7 @@
     "dev": "vite",
     "dev:admin": "VITE_APP_TYPE=admin vite",
     "build": "npm run build:only && npm run build:finish",
+    "build:preview": "npm run build:only && npm run prerender",
     "build:finish": "npm run prerender && node scripts/precompress.mjs dist",
     "build:admin": "VITE_APP_TYPE=admin vite build",
     "preview": "vite preview",
@@ -41,7 +42,8 @@
     "bench:collision-worker": "node scripts/bench-collision-worker.mjs",
     "build:only": "NODE_OPTIONS=--max-old-space-size=8192 vite build",
     "prerender": "npx tsx scripts/prerender.ts",
-    "test:mutation": "stryker run"
+    "test:mutation": "stryker run",
+    "test:mutation:ai": "stryker run stryker.ai.config.json"
   },
   "devDependencies": {
     "@playwright/test": "1.60.0",

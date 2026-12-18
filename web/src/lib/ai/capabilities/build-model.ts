@@ -33,6 +33,9 @@ import { CREATE_SYSTEM_TOOL } from '../knowledge/system-tool';
 import { parseSystemSpec, type SystemSpec } from '../knowledge/system-spec';
 import { systemSpecSummary } from '../knowledge/system-summary';
 import { predimensionBuilding } from '../knowledge/building-sizes';
+import { predimensionPlanBuilding } from '../knowledge/plan-sizes';
+import { concreteCode } from '../knowledge/project-basis';
+import { RULES_BY_ID, ruleStatusUnder, type KnowledgeCode } from '../knowledge/rules';
 
 export type ToolOutcome =
   | { kind: 'snapshot'; snapshot: Record<string, unknown>; message: string; changeSummary?: string }
@@ -204,7 +207,7 @@ export function buildPromptParts(locale: string, mode: string, ctx?: ModelContex
 
 const knowledgeRules = (pro: boolean) => `${pro ? 'For a steel shed, warehouse or roof truss, call knowledge_brief with what the request says instead of create_shed or create_roof_truss: the app builds, sizes and compares the options from the solutions computed ahead, and the person chooses how to go on. Call create_shed or create_roof_truss directly only when they ask to skip that. ' : ''}To combine systems (a shed with a mezzanine, a roof of several spans, a special sector) or to change a structure placed with create_system, use create_system, with the same id to change it: what the person drew by hand stays.${pro ? `\n\n${DESIGN_KNOWLEDGE}` : ''}`;
 
-const DESIGN_KNOWLEDGE = 'What the structural library advises (experimental; the app reviews a building\'s draft against it and lists what it advises against; where it differs from other sizes in these instructions, it prevails):\n- Concrete columns 6 to 10 m apart. Past about 10 m a floor of beams and slabs stops being economic: a flat slab (4 to 13 m), a post-tensioned one (6 to 13 m) or band beams (8 to 10 m).\n- Columns at least 0.25 m, and of the clear height over 10 inside, over 9 on an edge and over 8 at a corner, so their slenderness needs no check; one section on every storey up to about 8.\n- Beams at least span/14 deep (span/11 simply supported) and 0.20 m wide.\n- Concrete walls, when there are any, in at least two lines per direction near the perimeter and continuous down to the foundation, never all on one line; a ground storey much taller than the rest is soft.\n- Where the place is in an INPRES-CIRSOC 103 zone of 2 to 4 (Mendoza, San Juan, for instance): columns at least 0.30 m, beams at least 0.25 m wide, and concrete walls continuous from the foundation in both directions where the plan allows them.\n- A shed up to about 16 m of span is a solid-web portal frame; from about 20 m trusses weigh less.';
+const DESIGN_KNOWLEDGE = 'What the structural library advises (experimental; the app reviews a building\'s draft against it and lists what it advises against; where it differs from other sizes in these instructions, it prevails):\n- Concrete columns 6 to 10 m apart. Past about 10 m a floor of beams and slabs stops being economic: a flat slab (4 to 13 m), a post-tensioned one (6 to 13 m) or band beams (8 to 10 m).\n- Columns at least 0.25 m, and of the clear height over 10 inside, over 9 on an edge and over 8 at a corner, so their slenderness needs no check; one section on every storey up to about 8; each column standing on the one below or on a wall, a transfer beam being the exception.\n- Beams at least span/14 deep (span/11 simply supported) and 0.20 m wide.\n- One-way solid slabs under masonry partitions at least span/19 continuous, span/14 simply supported; two-way about the short span/40, at least 0.12 m.\n- Concrete walls, when there are any, in at least two lines per direction near the perimeter and continuous down to the foundation, never all on one line, and no slenderer than clear height/20; a ground storey much taller than the rest is soft.\n- Expansion joints every 25 to 50 m in a cast-in-place concrete building.\n- Where the place is in an INPRES-CIRSOC 103 zone of 2 to 4 (Mendoza, San Juan, for instance): pass it as seismic_zone; columns at least 0.30 m, beams at least 0.25 m wide with their span within 25 widths, and concrete walls continuous from the foundation in both directions where the plan allows them, else frames designed as ductile.\n- A shed up to about 16 m of span is a solid-web portal frame; from 16 to 30 m compare it with trusses, which weigh 15 to 25 % less from about 25 m. A truss\'s usual depth in the books is span/15; the lightest the app computes, span/7 to span/9.\n- On a plan, pass predimension: true unless the person gave the sizes: the app sizes each beam line with one depth and width (dropping it only along a long run where it pays), each slab panel by its spans and continuity, two-way only when it rests on four sides with the long side up to twice the short, and each column by the floors and area it carries.';
 
 const PRO_SHED_RULES = "A shed's place is decisive too: it sets the wind and the earthquake the app loads it with. When a shed is asked for without saying where it stands, ask where among the questions (the free answer takes any town), and once it is known pass it as create_shed's site with the values read off CIRSOC 102 and INPRES-CIRSOC 103 for that place. If the person leaves the choice to you, build without site rather than invent a place.\n\nA shed with an overhead crane (puente grúa) is create_shed with crane: never runway beams added with edit_model, which land beside the columns instead of on them. If the rail or hook height or the capacity is not given, ask them among the questions. Up to about 10 t a bracket on solid columns; above it latticed columns, whose inner chord is the crane leg.\n\nWhen the person asks which option is better, lighter or cheaper, compare them with compare_shed_options: the app builds, sizes and weighs each one, which no rule of thumb does.";
 
@@ -221,7 +224,7 @@ Rules for create_model:
 - Use unique sequential IDs starting from 1 for each entity type
 - Every element must reference valid node, section, and material IDs
 - At least one support is required, but that alone does not make a model stable: restrain every rigid-body motion (in 2D a single pin still lets the frame rotate) and connect members, with their releases, so that no part is a mechanism
-- Default material: Steel A36 (E=200000, nu=0.3, rho=78.5, fy=250)
+- Default material: Steel A36 (E=200000, nu=0.3, rho=78.5, fy=250) for a new model; in edit_model keep each member's material and add a material only when the person asks for another steel or concrete, never to change a section
 - Section properties: use a section from the available sections list with its listed name and values, leaving j out. Never define section properties yourself, not even from values the user gives: for any other section, tell the user to define it in the app's section editor and then ask again naming it
 - For 2D: nodes have x, y where y = vertical (up). Nodal loads use fx/fz/my (Z-up convention). Gravity = negative fz. Downward loads use negative fz.
 - For 3D: nodes have x, y, z where z = elevation (up). Gravity = negative z. Downward loads use negative fz.
@@ -440,24 +443,44 @@ export function outcomeFromToolCall(name: string, input: unknown, currentSnapsho
   }
   if (name === CREATE_BUILDING_ON_PLAN_TOOL) {
     if (!pro) throw new AiActionError(t('ai.bld.onlyPro'));
-    const spec = parsePlanBuildingSpec(params);
-    const summary = planBuildingSummary(spec);
+    const { predimension, ...asWritten } = isPlainObject(params) ? params : { predimension: undefined };
+    const parsed = parsePlanBuildingSpec(__PUBLIC_FEATURES__.aiKnowledge && isPlainObject(params) ? asWritten : params);
+    const asked = __PUBLIC_FEATURES__.aiKnowledge && predimension === true;
+    const code = asked ? concreteCode() : null;
+    const sizing = code?.ok ? predimensionPlanBuilding(parsed, { code: code.value }) : null;
+    const spec = sizing?.spec ?? parsed;
+    // A slab whose supports do not say how it carries keeps the thickness it was given, and the summary says so.
+    const summary = planBuildingSummary(spec)
+      + (code && !code.ok ? ` ${tp(code.refusal.key, code.refusal.params as never)}` : '')
+      + (sizing?.unsized.length ? ` ${tp('ai.bld.slabsUnsized', { n: sizing.unsized.length })}` : '')
+      + (sizing && code?.ok ? unverifiedNote(sizing.rules, code.value) : '');
     return { kind: 'building', spec, message: interpretation || summary, changeSummary: summary };
   }
   if (name === CREATE_BUILDING_TOOL) {
     if (!pro) throw new AiActionError(t('ai.bld.onlyPro'));
     const { predimension, ...sizedByRules } = isPlainObject(params) ? params : { predimension: undefined };
     const spec = parseBuildingSpec(__PUBLIC_FEATURES__.aiKnowledge && isPlainObject(params) ? sizedByRules : params);
+    let note = '';
     if (__PUBLIC_FEATURES__.aiKnowledge && predimension === true) {
-      const sized = predimensionBuilding(spec);
-      Object.assign(spec, { column: sized.column, beam: sized.beam, slabThickness: sized.slabThickness });
+      const code = concreteCode();
+      if (code.ok) {
+        const sized = predimensionBuilding(spec, code.value);
+        Object.assign(spec, { column: sized.column, beam: sized.beam, slabThickness: sized.slabThickness });
+        note = unverifiedNote(sized.rules, code.value);
+      } else note = ` ${tp(code.refusal.key, code.refusal.params as never)}`;
     }
-    const summary = buildingSummary(spec);
+    const summary = buildingSummary(spec) + note;
     return { kind: 'building', spec, message: interpretation || summary, changeSummary: summary };
   }
   const action = parseAction(name, params);
   if (!action) return null;
   return outcomeFromAction(action, interpretation, currentSnapshot, true);
+}
+
+/** What the summary says when rules were used under a code they cannot be checked against. */
+function unverifiedNote(ruleIds: readonly string[], code: KnowledgeCode): string {
+  const n = ruleIds.filter((id) => { const r = RULES_BY_ID[id]; return r && ruleStatusUnder(r, code)?.status === 'unverifiable'; }).length;
+  return n ? ` ${tp('knowledge.basis.unverifiable', { n, code })}` : '';
 }
 
 function stripFences(content: string): string {

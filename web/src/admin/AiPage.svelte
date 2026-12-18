@@ -6,13 +6,38 @@
   import { adminErrorText } from './error-text';
   import { formatDateTime } from './format';
   import { formatBalance, formatTokens } from '../lib/ai/balance-format';
+  import { changeBalance, type BalanceMode } from './ai-balance-action';
+  import type { AdminAiUser } from '../lib/api/admin';
   import { t, tp } from '../lib/i18n';
 
   const PAYMENT_STATUSES = ['pending', 'paid', 'failed', 'expired', 'refunded', 'disputed'];
-  const USER_SORTS = ['last_request_at', 'balance_micros', 'charged_micros', 'paid_cents', 'requests'];
+  const USER_SORTS = ['last_request_at', 'requested_at', 'balance_micros', 'charged_micros', 'paid_cents', 'requests'];
 
   let search = $state(String(adminAiUsers.params.search ?? ''));
   let onlyPaid = $state(adminAiUsers.params.paid === 'true');
+  let onlyRequested = $state(adminAiUsers.params.requested === 'true');
+  let amounts = $state<Record<string, number | null>>({});
+  let modes = $state<Record<string, BalanceMode>>({});
+  let busyRow = $state<string | null>(null);
+  let rowNote = $state<{ id: string; text: string; tone: 'ok' | 'error' } | null>(null);
+
+  async function apply(user: AdminAiUser) {
+    const tokens = amounts[user.id];
+    const mode = modes[user.id] ?? 'add';
+    if (tokens === null || tokens === undefined || !Number.isInteger(tokens) || busyRow) return;
+    busyRow = user.id;
+    try {
+      const note = user.request_id ? tp('admin.ai.request.note', { date: (user.requested_at ?? '').slice(0, 10) }) : t('admin.aiPage.fromPage');
+      const { closeError } = await changeBalance(user, mode, tokens, note);
+      amounts[user.id] = null;
+      rowNote = { id: user.id, text: closeError ? adminErrorText(closeError) : t('admin.aiPage.applied'), tone: closeError ? 'error' : 'ok' };
+      await adminAiUsers.load({});
+    } catch (e) {
+      rowNote = { id: user.id, text: adminErrorText(e), tone: 'error' };
+    } finally {
+      busyRow = null;
+    }
+  }
   let sort = $state(String(adminAiUsers.params.sort_by ?? 'last_request_at'));
   let status = $state(String(adminAiPayments.params.status ?? ''));
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -120,7 +145,12 @@
       <input type="checkbox" bind:checked={onlyPaid} onchange={() => adminAiUsers.load({ paid: onlyPaid ? 'true' : undefined, offset: 0 })} data-testid="admin-ai-only-paid" />
       {t('admin.aiPage.onlyPaid')}
     </label>
+    <label class="ai-check">
+      <input type="checkbox" bind:checked={onlyRequested} onchange={() => adminAiUsers.load({ requested: onlyRequested ? 'true' : undefined, offset: 0 })} data-testid="admin-ai-only-requested" />
+      {t('admin.aiPage.onlyRequested')}
+    </label>
   </div>
+  <p class="ai-help">{t('admin.aiPage.peopleHelp')}</p>
   <div class="ins-table-wrap">
     <table class="ins-table">
       <thead>
@@ -131,6 +161,8 @@
           <th class="num">{t('admin.aiPage.spent')}</th>
           <th class="num">{t('admin.aiPage.paid')}</th>
           <th>{t('admin.aiPage.lastUse')}</th>
+          <th>{t('admin.aiPage.requested')}</th>
+          <th>{t('admin.aiPage.change')}</th>
         </tr>
       </thead>
       <tbody>
@@ -142,9 +174,26 @@
             <td class="num">{formatTokens(user.charged_micros, 'en', 'charge')}</td>
             <td class="num">{user.paid_cents > 0 ? cents(user.paid_cents) : '—'}</td>
             <td>{user.last_request_at ? formatDateTime(user.last_request_at) : '—'}</td>
+            <td data-testid="admin-ai-requested">
+              {#if user.requested_at}
+                <span class="ins-tag ai-req" title={user.request_message ?? ''}>{formatDateTime(user.requested_at)}</span>
+                {#if user.request_message}<span class="ai-req-msg">{user.request_message}</span>{/if}
+              {:else}—{/if}
+            </td>
+            <td>
+              <form class="ai-change" onsubmit={(e) => { e.preventDefault(); void apply(user); }}>
+                <select class="ins-select" value={modes[user.id] ?? 'add'} onchange={(e) => (modes[user.id] = e.currentTarget.value as BalanceMode)} aria-label={t('admin.aiPage.mode')} data-testid="admin-ai-mode">
+                  <option value="add">{t('admin.aiPage.mode.add')}</option>
+                  <option value="set">{t('admin.aiPage.mode.set')}</option>
+                </select>
+                <input class="ins-input ai-amount" type="number" step="1" placeholder={t('admin.aiPage.tokens')} bind:value={amounts[user.id]} disabled={busyRow === user.id} data-testid="admin-ai-row-amount" />
+                <button type="submit" class="ins-btn" disabled={busyRow === user.id || amounts[user.id] === null || amounts[user.id] === undefined} data-testid="admin-ai-row-apply">{t('admin.aiPage.apply')}</button>
+              </form>
+              {#if rowNote?.id === user.id}<span class={rowNote.tone === 'ok' ? 'ai-ok' : 'ai-err'} role="status">{rowNote.text}</span>{/if}
+            </td>
           </tr>
         {:else}
-          <tr><td colspan="6" class="ins-muted">{adminAiUsers.loading ? t('admin.loading') : t('admin.aiPage.noPeople')}</td></tr>
+          <tr><td colspan="8" class="ins-muted">{adminAiUsers.loading ? t('admin.loading') : t('admin.aiPage.noPeople')}</td></tr>
         {/each}
       </tbody>
     </table>
@@ -210,4 +259,10 @@
   .ai-check { display: inline-flex; align-items: center; gap: 6px; font-size: 0.76rem; color: var(--st-text-2); }
   .ai-after { margin-left: 6px; }
   .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .ai-change { display: flex; gap: 4px; align-items: center; }
+  .ai-amount { width: 7em; }
+  .ai-req { white-space: nowrap; }
+  .ai-req-msg { display: block; max-width: 18em; font-size: 0.7rem; color: var(--st-text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ai-ok { font-size: 0.7rem; color: var(--st-green-text); }
+  .ai-err { font-size: 0.7rem; color: var(--st-danger); }
 </style>

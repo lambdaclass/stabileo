@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   /**
    * The building's loads, before the review: two ways that live together. The simple one, as
    * CYPECAD has it, a dead and a live load per storey over its slabs, where the live load can be
@@ -12,7 +13,6 @@
   import { buildingSelfWeight, setBuildingSelfWeight, setStoreyLoad, storeyLoad, type StoreyLoad } from '../../../lib/model/building/storey-loads';
   import { OCCUPANCY_TABLE_2025 } from '../../../lib/codes/cirsoc101/live-loads';
   import ProAutoLoadsDialog from '../ProAutoLoadsDialog.svelte';
-  import Hint from '../Hint.svelte';
   import BuildingLoadList from './BuildingLoadList.svelte';
   import { buildingUi } from '../../../lib/store/building-ui.svelte';
   import { deadCaseId } from '../../../lib/store/use-zones';
@@ -81,9 +81,8 @@
 </script>
 
 <section class="pk-card bl" data-testid="building-loads">
-  <h4 class="pk-heading">{t('building.loads.title')}</h4>
+  <h4 class="pk-heading">{t('building.loads.title')}<InfoTip text={t('building.loads.hint')} /></h4>
   <label class="bl-show" title={t('building.loads.showHint')}><input type="checkbox" bind:checked={() => buildingUi.showLoads, show} data-testid="building-loads-show" /> {t('building.loads.show')}</label>
-  <Hint text={t('building.loads.hint')} />
   {#if ready}<p class="pk-warn" role="status" data-testid="building-loads-unready">{ready}</p>{/if}
 
   <h5 class="bl-h">{t('building.loads.simple')}</h5>
@@ -107,17 +106,15 @@
   {#if storeys.length > 1}<button class="pk-btn bl-all" onclick={sameForAll} data-testid="storey-loads-same">{t('building.loads.sameForAll')}</button>{/if}
   {#if note}<p class="pk-warn" role="status">{note}</p>{/if}
 
-  <h5 class="bl-h">{t('building.loads.precise')}</h5>
+  <h5 class="bl-h">{t('building.loads.precise')}<InfoTip text={t('building.loads.preciseHint')} /></h5>
   <div class="bl-row">
     <button class="pk-btn" onclick={() => (autoOpen = true)} data-testid="building-loads-auto">{t('autoLoad.autoGenBtn')}</button>
     {#if drawn}<span class="pk-hint">{tp('building.loads.drawnN', { n: drawn })}</span>{/if}
   </div>
-  <Hint text={t('building.loads.preciseHint')} />
 
   {#if templated.length}
     <details class="bl-fac" data-testid="building-facades">
-      <summary>{t('building.facades.title')}</summary>
-      <Hint text={t('building.facades.hint')} />
+      <summary>{t('building.facades.title')}<InfoTip text={t('building.facades.hint')} /></summary>
       <div class="bl-row">
         <label>{t('building.storeys.template')} <select bind:value={facTpl} data-testid="facade-template">{#each templated as u (u.id)}<option value={u.id}>{u.name}</option>{/each}</select></label>
         <label>{t('building.facades.layer')} <select bind:value={facLayer} data-testid="facade-layer">{#each facLayers as l (l)}<option value={l}>{l}</option>{/each}</select></label>

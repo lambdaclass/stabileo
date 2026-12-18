@@ -7,12 +7,17 @@ export type ItemSource = 'code' | 'ai' | 'user';
 export const ROOM_USES = ['living', 'bedroom', 'kitchen', 'bathroom', 'office', 'circulation', 'stair', 'garage', 'storage', 'balcony', 'terrace', 'patio', 'commercial', 'technical', 'other', 'unknown'] as const;
 export type RoomUse = (typeof ROOM_USES)[number];
 
-export const REGION_KINDS = ['room', 'stair', 'elevator', 'void', 'noColumn', 'slabEdge'] as const;
+export const REGION_KINDS = ['room', 'stair', 'elevator', 'void', 'noColumn', 'slabEdge', 'step'] as const;
 export type RegionKind = (typeof REGION_KINDS)[number];
 
 interface ItemBase { id: string; certainty: Certainty; source: ItemSource; note?: string }
 
-export interface RegionItem extends ItemBase { kind: RegionKind; outline: Pt[]; name?: string; use?: RoomUse; covered?: boolean }
+/** The engineer's corrections to how a stair is climbed: walked the other way, its landing at the flights' other end. */
+export interface StairEdit { reverse?: boolean; otherEnd?: boolean }
+
+/** `dropM`: for a step, how far its floor lies below the floor around it (negative above), when known. */
+/** `useBy`: the room rules (`data/room-rules.json`) its use was told by. */
+export interface RegionItem extends ItemBase { kind: RegionKind; outline: Pt[]; name?: string; use?: RoomUse; covered?: boolean; dropM?: number; stairEdit?: StairEdit; useBy?: string[] }
 export interface WallItem extends ItemBase { kind: 'wall'; a: Pt; b: Pt; thicknessM?: number; bearing: 'unknown' | 'bearing' | 'nonBearing'; exterior?: boolean }
 export interface OpeningItem extends ItemBase { kind: 'door' | 'window'; a: Pt; b: Pt }
 export interface ColumnItem extends ItemBase { kind: 'column'; at: Pt; bM?: number; hM?: number; label?: string }
@@ -27,6 +32,10 @@ export interface SheetScale {
   points?: [Pt, Pt];
   distanceM?: number;
   spread?: number;
+  /** The unit a drawing to scale was read in; its items are kept in metres whatever it is. */
+  unit?: 'm' | 'cm' | 'mm' | 'ft' | 'in';
+  /** The unit its door swings suggest, when that is not the one it was read in. */
+  suggestedUnit?: 'm' | 'cm' | 'mm' | 'ft' | 'in';
 }
 
 export interface SheetSource {
@@ -37,6 +46,11 @@ export interface SheetSource {
   widthPx?: number;
   heightPx?: number;
   lines?: number[];
+  /** For each line of `lines`, its layer, an index into `layerNames`. */
+  lineLayers?: number[];
+  layerNames?: string[];
+  /** The drawing's own layers the engineer turned off on screen. */
+  hiddenLayers?: string[];
   /** Which of the floors drawn side by side in one DXF this sheet is, from 1. */
   part?: number;
 }
