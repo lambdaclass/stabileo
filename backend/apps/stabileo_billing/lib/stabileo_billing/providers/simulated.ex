@@ -766,7 +766,7 @@ defmodule StabileoBilling.Providers.Simulated do
     ts = System.system_time(:second)
 
     {:ok, _} =
-      Events.receive_notification("simulated", raw, [
+      Events.deliver("simulated", raw, [
         {"paddle-signature", Signature.header(secret(), ts, raw)}
       ])
 

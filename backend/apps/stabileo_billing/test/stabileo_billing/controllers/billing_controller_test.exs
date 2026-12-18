@@ -181,7 +181,8 @@ defmodule StabileoBilling.Controllers.BillingControllerTest do
   end
 
   describe "simulator" do
-    test "spends test credits and refuses at zero", %{account: account, token: token} do
+    test "pays a test order; spending test credits has no route of its own, it goes through a hold",
+         %{account: account, token: token} do
       {:ok, order, _} =
         StabileoBilling.Checkout.start(account, %{"price_id" => price("credits_500").id})
 
@@ -195,25 +196,8 @@ defmodule StabileoBilling.Controllers.BillingControllerTest do
                200
              )["data"]["status"] == "completed"
 
-      assert json_body(request(:post, "/simulator/consume", %{"credits" => 500}, token), 200)[
-               "data"
-             ]["balance_micros"] == 0
-
-      assert json_body(request(:post, "/simulator/consume", %{"credits" => 1}, token), 402)[
-               "error"
-             ]
-
-      assert json_body(request(:post, "/simulator/consume", %{"credits" => -1}, token), 422)[
-               "details"
-             ]["credits"]
-    end
-
-    test "is 404 when the deployment runs Paddle", %{token: token} do
-      use_provider("paddle")
-
-      assert json_body(request(:post, "/simulator/consume", %{"credits" => 1}, token), 404)[
-               "error"
-             ] == "billing_simulator_unavailable"
+      assert Phoenix.Router.route_info(StabileoBilling.Router, "POST", "/simulator/consume", "") ==
+               :error
     end
   end
 
@@ -230,6 +214,38 @@ defmodule StabileoBilling.Controllers.BillingControllerTest do
       assert json_body(conn, 400)["error"] == "invalid_signature"
       assert Repo.all(BillingEvent) == []
       assert json_body(request(:post, "/webhooks/stripe", %{}), 404)
+    end
+
+    test "a notification the database could not keep is 503, never 200, and leaves nothing" do
+      Application.put_env(:stabileo_billing, :faults, %{event_store: :raise})
+      on_exit(fn -> Application.delete_env(:stabileo_billing, :faults) end)
+
+      raw =
+        Jason.encode!(%{
+          "event_id" => "evt_down",
+          "event_type" => "customer.created",
+          "occurred_at" => "2026-12-17T00:00:00Z",
+          "data" => %{"id" => "ctm_w"}
+        })
+
+      header =
+        StabileoBilling.Paddle.Signature.header(
+          "sim_test_secret",
+          System.system_time(:second),
+          raw
+        )
+
+      conn =
+        :post
+        |> Plug.Test.conn("/webhooks/simulated", raw)
+        |> Plug.Conn.put_private(:raw_body, raw)
+        |> Plug.Conn.put_req_header("content-type", "application/json")
+        |> Plug.Conn.put_req_header("paddle-signature", header)
+        |> StabileoBilling.Router.call(StabileoBilling.Router.init([]))
+
+      assert json_body(conn, 503)["error"] == "not_stored"
+      assert Repo.all(BillingEvent) == []
+      refute_enqueued(worker: StabileoBilling.Workers.ProcessEvent)
     end
 
     test "a signed notification is stored and answered 200" do
@@ -256,8 +272,17 @@ defmodule StabileoBilling.Controllers.BillingControllerTest do
         |> Plug.Conn.put_req_header("paddle-signature", header)
         |> StabileoBilling.Router.call(StabileoBilling.Router.init([]))
 
-      assert json_body(conn, 200) == %{"received" => true, "status" => "ignored"}
-      assert Repo.get_by!(BillingEvent, external_id: "evt_w").status == "ignored"
+      assert json_body(conn, 200) == %{"received" => true, "status" => "queued"}
+      event = Repo.get_by!(BillingEvent, external_id: "evt_w")
+      assert event.status == "received"
+
+      assert_enqueued(
+        worker: StabileoBilling.Workers.ProcessEvent,
+        args: %{"event_id" => event.id}
+      )
+
+      assert :ok = perform_job(StabileoBilling.Workers.ProcessEvent, %{"event_id" => event.id})
+      assert Repo.reload!(event).status == "ignored"
     end
   end
 end

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { localChecks, onlineChecks } from './doctor.mjs';
+import { localChecks, onlineChecks, REQUIRED_EVENTS, webhookUrlProblem } from './doctor.mjs';
 
 const good = {
   STABILEO_SANDBOX_READY: '1',
@@ -14,6 +14,7 @@ const good = {
   BILLING_PROVIDER: 'paddle',
   INST: '7',
   GATE_OFF_FILE: '/nonexistent/off',
+  PADDLE_WEBHOOK_URL: 'https://fictitious-tunnel.trycloudflare.com/api/v1/billing/webhooks/paddle',
 };
 
 const fails = (rows) => rows.filter(([s]) => s === 'FAIL').map(([, l]) => l);
@@ -34,6 +35,8 @@ test('each missing or wrong piece fails on its own line, and no line carries a v
     { BIND: 'all' },
     { DEV_DB: 'stabileo_dev_7' },
     { DATABASE_URL: 'postgres://staging.example/db' },
+    { PADDLE_WEBHOOK_URL: undefined },
+    { PADDLE_WEBHOOK_URL: 'http://fictitious-tunnel.trycloudflare.com/api/v1/billing/webhooks/paddle' },
   ];
   for (const change of cases) {
     const rows = localChecks({ ...good, ...change });
@@ -54,7 +57,17 @@ function fakePaddle(setting) {
   return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve({ server, base: `http://127.0.0.1:${server.address().port}` })));
 }
 
-const destination = { id: good.PADDLE_NOTIFICATION_SETTING_ID, active: true, type: 'url', destination: 'https://x.trycloudflare.com/api/v1/billing/webhooks/paddle', endpoint_secret_key: good.PADDLE_WEBHOOK_SECRET };
+const destination = {
+  id: good.PADDLE_NOTIFICATION_SETTING_ID,
+  active: true,
+  type: 'url',
+  destination: good.PADDLE_WEBHOOK_URL,
+  endpoint_secret_key: good.PADDLE_WEBHOOK_SECRET,
+  api_version: 1,
+  traffic_source: 'all',
+  include_sensitive_fields: false,
+  subscribed_events: REQUIRED_EVENTS.map((name) => ({ name, description: '', group: '', available_versions: [1] })),
+};
 
 test('online: the key is accepted and the secret is the destination\'s own', async () => {
   const { server, base } = await fakePaddle(destination);
@@ -66,7 +79,18 @@ test('online: another destination\'s secret, an inactive one, another path or a 
   for (const [setting, env] of [
     [{ ...destination, endpoint_secret_key: 'pdl_ntfset_someone_else' }, {}],
     [{ ...destination, active: false }, {}],
-    [{ ...destination, destination: 'https://x.trycloudflare.com/api/v1/auth/me' }, {}],
+    [{ ...destination, destination: 'https://fictitious-tunnel.trycloudflare.com/api/v1/auth/me' }, {}],
+    [{ ...destination, destination: 'http://fictitious-tunnel.trycloudflare.com/api/v1/billing/webhooks/paddle' }, {}],
+    [{ ...destination, destination: 'https://evil.example.com/api/v1/billing/webhooks/paddle' }, {}],
+    [{ ...destination, destination: 'http://evil.example.com/api/v1/billing/webhooks/paddle' }, {}],
+    [{ ...destination, destination: 'https://fictitious-tunnel.trycloudflare.com:8443/api/v1/billing/webhooks/paddle' }, {}],
+    [{ ...destination, destination: 'https://fictitious-tunnel.trycloudflare.com/api/v1/billing/webhooks/paddle?x=1' }, {}],
+    [{ ...destination, type: 'email' }, {}],
+    [{ ...destination, api_version: 2 }, {}],
+    [{ ...destination, traffic_source: 'platform' }, {}],
+    [{ ...destination, include_sensitive_fields: true }, {}],
+    [{ ...destination, subscribed_events: destination.subscribed_events.filter((e) => e.name !== 'adjustment.updated') }, {}],
+    [{ ...destination, subscribed_events: undefined }, {}],
     [destination, { PADDLE_API_KEY: 'pdl_sdbx_apikey_wrong' }],
   ]) {
     const { server, base } = await fakePaddle(setting);
@@ -77,4 +101,29 @@ test('online: another destination\'s secret, an inactive one, another path or a 
 
 test('online: the API base can only be the sandbox or this machine', async () => {
   assert.equal(fails(await onlineChecks({ ...good, PADDLE_API_BASE: 'https://api.paddle.com' })).length, 1);
+});
+
+test('the webhook address must match whole: scheme, host, port, path, nothing more', () => {
+  const want = good.PADDLE_WEBHOOK_URL;
+  assert.equal(webhookUrlProblem(want, want), null);
+  assert.equal(webhookUrlProblem('https://FICTITIOUS-tunnel.trycloudflare.com/api/v1/billing/webhooks/paddle', want), null);
+  assert.equal(webhookUrlProblem('http://fictitious-tunnel.trycloudflare.com/api/v1/billing/webhooks/paddle', want), 'is not https');
+  assert.equal(webhookUrlProblem('https://other.trycloudflare.com/api/v1/billing/webhooks/paddle', want), 'points at another host');
+  assert.equal(webhookUrlProblem('https://fictitious-tunnel.trycloudflare.com.evil.com/api/v1/billing/webhooks/paddle', want), 'points at another host');
+  assert.equal(webhookUrlProblem('https://u:p@fictitious-tunnel.trycloudflare.com/api/v1/billing/webhooks/paddle', want), 'carries credentials');
+  assert.equal(webhookUrlProblem('https://fictitious-tunnel.trycloudflare.com/api/v1/billing/webhooks/paddle/', want), 'points at another path');
+  assert.equal(webhookUrlProblem('not a url', want), 'is not a URL');
+});
+
+test('online: extra subscribed events only warn, and each FAIL names the field without a value', async () => {
+  const { server, base } = await fakePaddle({ ...destination, subscribed_events: [...destination.subscribed_events, { name: 'customer.updated' }] });
+  const rows = await onlineChecks({ ...good, PADDLE_API_BASE: base });
+  assert.deepEqual(fails(rows), []);
+  assert.ok(rows.some(([s, l]) => s === 'WARN' && /ignores: 1/.test(l)));
+  server.close();
+  const bad = await fakePaddle({ ...destination, destination: 'http://evil.example.com/api/v1/billing/webhooks/paddle' });
+  const text = (await onlineChecks({ ...good, PADDLE_API_BASE: bad.base })).map(([, l]) => l).join('\n');
+  assert.match(text, /the destination is not https/);
+  assert.ok(!text.includes('evil.example.com') && !text.includes(good.PADDLE_WEBHOOK_SECRET));
+  bad.server.close();
 });

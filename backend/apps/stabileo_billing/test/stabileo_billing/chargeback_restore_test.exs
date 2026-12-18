@@ -297,4 +297,108 @@ defmodule StabileoBilling.ChargebackRestoreTest do
 
     assert t.credits_reversed_micros == taken - restored
   end
+
+  describe "pairing a reversal Paddle does not tie to a chargeback" do
+    defp pair(reverse_id, chargeback_id) do
+      {:ok, result} =
+        Repo.transaction(fn ->
+          Fulfillment.pair_reversal(
+            Repo.get_by!(BillingAdjustment, external_id: reverse_id),
+            Repo.get_by!(BillingAdjustment, external_id: chargeback_id).id
+          )
+        end)
+
+      result
+    end
+
+    test "two chargebacks of one amount and one reversal: nothing is paired, staff are asked, and nothing can be restored yet",
+         %{pack: pack, account: account, admin: admin} do
+      buy_pack(account, pack, "txn_rs_same")
+      {:ok, :processed} = chargeback("adj_cb_s1", "txn_rs_same", 500, "partial")
+      {:ok, :processed} = chargeback("adj_cb_s2", "txn_rs_same", 500, "partial")
+      assert txn_row("txn_rs_same").refunded_amount == 1_000
+      {:ok, :processed} = reverse("adj_rv_s", "txn_rs_same", 500, "partial")
+
+      assert Repo.get_by!(BillingAdjustment, external_id: "adj_rv_s").reverses_adjustment_id ==
+               nil
+
+      assert txn_row("txn_rs_same").refunded_amount == 1_000
+
+      issue = Repo.get_by!(BillingIssue, kind: "chargeback_reversal_ambiguous")
+      assert issue.status == "open" and issue.external_id == "adj_rv_s"
+      assert Enum.sort(issue.details["candidates"]) == ["adj_cb_s1", "adj_cb_s2"]
+
+      for cb <- ["adj_cb_s1", "adj_cb_s2"] do
+        assert {:error, {:validation, %{"adjustment" => ["has no reversal of it on record"]}}} =
+                 restore(cb, admin)
+      end
+
+      {:ok, paired} = pair("adj_rv_s", "adj_cb_s1")
+
+      assert paired.reverses_adjustment_id ==
+               Repo.get_by!(BillingAdjustment, external_id: "adj_cb_s1").id
+
+      assert txn_row("txn_rs_same").refunded_amount == 500
+      assert Repo.reload!(issue).status == "resolved"
+      assert {:ok, again} = pair("adj_rv_s", "adj_cb_s1")
+      assert again.reverses_adjustment_id == paired.reverses_adjustment_id
+      assert txn_row("txn_rs_same").refunded_amount == 500
+
+      assert {:error,
+              {:validation, %{"chargeback_id" => ["is already paired with another chargeback"]}}} =
+               pair("adj_rv_s", "adj_cb_s2")
+
+      assert {:error, {:validation, %{"adjustment" => ["has no reversal of it on record"]}}} =
+               restore("adj_cb_s2", admin)
+
+      restored = restore("adj_cb_s1", admin)
+      assert restored.credits_restored_micros == restored.credits_reversed_micros
+      assert restored.credits_restored_micros == credits(500)
+    end
+
+    test "a reversal with no chargeback of its amount stays unpaired and is raised; pairing checks transaction and amount",
+         %{pack: pack, account: account} do
+      buy_pack(account, pack, "txn_rs_odd")
+      buy_pack(account, pack, "txn_rs_far")
+      {:ok, :processed} = chargeback("adj_cb_o", "txn_rs_odd", 700, "partial")
+      {:ok, :processed} = chargeback("adj_cb_far", "txn_rs_far", 300, "partial")
+      {:ok, :processed} = reverse("adj_rv_o", "txn_rs_odd", 300, "partial")
+
+      assert Repo.get_by!(BillingIssue, kind: "chargeback_reversal_unmatched").external_id ==
+               "adj_rv_o"
+
+      assert txn_row("txn_rs_odd").refunded_amount == 700
+
+      assert {:error, {:validation, %{"chargeback_id" => ["has another amount"]}}} =
+               pair("adj_rv_o", "adj_cb_o")
+
+      assert {:error, {:validation, %{"chargeback_id" => ["belongs to another transaction"]}}} =
+               pair("adj_rv_o", "adj_cb_far")
+
+      assert {:error, {:validation, %{"adjustment" => ["is not a chargeback reversal"]}}} =
+               Repo.transaction(fn ->
+                 Fulfillment.pair_reversal(
+                   Repo.get_by!(BillingAdjustment, external_id: "adj_cb_o"),
+                   nil
+                 )
+               end)
+               |> elem(1)
+    end
+
+    test "one candidate is still paired on its own, as before", %{pack: pack, account: account} do
+      buy_pack(account, pack, "txn_rs_one")
+      {:ok, :processed} = chargeback("adj_cb_one", "txn_rs_one", 1_000)
+      {:ok, :processed} = reverse("adj_rv_one", "txn_rs_one", 1_000)
+
+      assert Repo.get_by!(BillingAdjustment, external_id: "adj_rv_one").reverses_adjustment_id ==
+               Repo.get_by!(BillingAdjustment, external_id: "adj_cb_one").id
+
+      refute Repo.exists?(
+               from(i in BillingIssue,
+                 where:
+                   i.kind in ["chargeback_reversal_ambiguous", "chargeback_reversal_unmatched"]
+               )
+             )
+    end
+  end
 end

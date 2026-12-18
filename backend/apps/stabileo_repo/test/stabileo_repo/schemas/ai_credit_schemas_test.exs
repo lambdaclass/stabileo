@@ -4,9 +4,12 @@ defmodule StabileoRepo.Schemas.AiCreditSchemasTest do
   alias StabileoRepo.Schemas.{
     AiCreditAllocation,
     AiCreditHold,
+    AiCreditHoldEvent,
     AiCreditLot,
+    AiModeReset,
     AiScheduledGrant,
-    AiSpendLimit
+    AiSpendLimit,
+    AiSpendQuote
   }
 
   @id Ecto.UUID.generate()
@@ -21,6 +24,23 @@ defmodule StabileoRepo.Schemas.AiCreditSchemasTest do
       expires_at: ~U[2027-01-01 00:00:00.000000Z]
     },
     AiSpendLimit => %{account_id: @id, mode: "test"},
+    AiSpendQuote => %{
+      account_id: @id,
+      mode: "test",
+      operation: "chat",
+      tier: "intermedio",
+      model: "anthropic/claude-sonnet-5.5",
+      micros: 10_000,
+      needs_confirmation: false,
+      source: "assumed",
+      expires_at: ~U[2027-01-01 00:00:00.000000Z]
+    },
+    AiCreditHoldEvent => %{hold_id: @id, account_id: @id, mode: "test", kind: "reserved"},
+    AiModeReset => %{
+      mode: "test",
+      reset_at: ~U[2027-01-01 00:00:00.000000Z],
+      reason: "phase_b_rollback"
+    },
     AiCreditLot => %{
       account_id: @id,
       origin: "purchase",
@@ -131,5 +151,52 @@ defmodule StabileoRepo.Schemas.AiCreditSchemasTest do
              AiSpendLimit |> struct() |> AiSpendLimit.changeset(attrs) |> Repo.insert()
 
     assert %{account_id: ["has already been taken"]} = errors_on(changeset)
+  end
+
+  test "a quote prices something positive, from a known source, in a known mode" do
+    attrs = %{@valid[AiSpendQuote] | micros: 0, source: "guessed", mode: "prod"}
+
+    assert %{micros: [_], source: ["is invalid"], mode: ["is invalid"]} =
+             errors_on(build(AiSpendQuote, attrs))
+  end
+
+  test "a hold event is one of the known transitions and never negative" do
+    attrs = %{@valid[AiCreditHoldEvent] | kind: "paid"} |> Map.put(:micros, -1)
+    assert %{kind: ["is invalid"], micros: [_]} = errors_on(build(AiCreditHoldEvent, attrs))
+  end
+
+  test "a reset names a known mode" do
+    assert %{mode: ["is invalid"]} =
+             errors_on(build(AiModeReset, %{@valid[AiModeReset] | mode: "prod"}))
+  end
+
+  test "a step is charged once: a second consumed event for the same step key is refused by the index" do
+    account = StabileoRepo.Factory.insert(:account)
+
+    {:ok, hold} =
+      AiCreditHold
+      |> struct()
+      |> AiCreditHold.changeset(%{@valid[AiCreditHold] | account_id: account.id})
+      |> Repo.insert()
+
+    consumed = %{
+      hold_id: hold.id,
+      account_id: account.id,
+      mode: "test",
+      kind: "consumed",
+      step_key: "step-000001",
+      micros: 5
+    }
+
+    insert = fn attrs ->
+      AiCreditHoldEvent |> struct() |> AiCreditHoldEvent.changeset(attrs) |> Repo.insert()
+    end
+
+    assert {:ok, first} = insert.(consumed)
+    assert first.micros == 5
+    assert {:error, changeset} = insert.(consumed)
+    assert %{hold_id: ["has already been taken"]} = errors_on(changeset)
+    assert {:ok, executing} = insert.(%{consumed | kind: "executing"})
+    assert executing.step_key == "step-000001"
   end
 end
