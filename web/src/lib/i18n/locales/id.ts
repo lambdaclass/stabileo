@@ -1799,6 +1799,7 @@ const id: Translations = {
   'xls.col.caseId': "Pengenal kasus.",
   'xls.col.caseName': "Nama kasus.",
   'xls.col.caseType': "D mati, L hidup, W angin, S salju, E gempa.",
+  'xls.col.caseAlternatives': "Kasus dengan kunci yang sama adalah varian dari satu aksi: kombinasi hanya mengambil satu (misalnya posisi crane). Kosong: kasus selalu dijumlahkan.",
   'xls.col.comboName': "Nama kombinasi. Ulangi pada setiap baris yang menambahkan kasus ke dalamnya.",
   'xls.col.comboCase': "Id kasus yang masuk ke dalam kombinasi.",
   'xls.col.comboFactor': "Faktor yang digunakan kasus itu.",

@@ -1421,6 +1421,7 @@ const tr: Translations = {
   'xls.col.caseId': 'Durum tanımlayıcısı.',
   'xls.col.caseName': 'Durum adı.',
   'xls.col.caseType': 'D ölü, L hareketli, W rüzgar, S kar, E deprem.',
+  'xls.col.caseAlternatives': "Aynı anahtarı taşıyan durumlar bir etkinin varyantlarıdır: bir kombinasyon yalnızca birini alır (örneğin bir kren konumları). Boş: durum her zaman eklenir.",
   'xls.col.comboName': 'Kombinasyon adı. Kombinasyona durum ekleyen her satırda tekrarlayın.',
   'xls.col.comboCase': 'Kombinasyona giren durumun kimliği.',
   'xls.col.comboFactor': 'Durumun kombinasyona girdiği katsayı.',

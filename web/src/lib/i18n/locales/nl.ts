@@ -1723,6 +1723,7 @@ const nl: Translations = {
   "xls.col.caseId": "Gevalidentificatie.",
   "xls.col.caseName": "Naam van het geval.",
   "xls.col.caseType": "D permanent, L veranderlijk, W wind, S sneeuw, E seismisch.",
+  "xls.col.caseAlternatives": "Belastinggevallen met dezelfde sleutel zijn varianten van één belasting: een combinatie neemt er maar één (bijvoorbeeld de standen van een kraan). Leeg: het geval telt altijd mee.",
   "xls.col.comboName": "Naam van de combinatie. Herhaal haar op elke rij die er een geval aan toevoegt.",
   "xls.col.comboCase": "Id van het geval dat in de combinatie komt.",
   "xls.col.comboFactor": "Factor waarmee dat geval erin komt.",
