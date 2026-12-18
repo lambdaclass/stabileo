@@ -1,11 +1,26 @@
 defmodule StabileoRepo.Schemas.AiCreditSchemasTest do
   use StabileoRepo.DataCase, async: true
 
-  alias StabileoRepo.Schemas.{AiCreditAllocation, AiCreditLot, AiScheduledGrant}
+  alias StabileoRepo.Schemas.{
+    AiCreditAllocation,
+    AiCreditHold,
+    AiCreditLot,
+    AiScheduledGrant,
+    AiSpendLimit
+  }
 
   @id Ecto.UUID.generate()
 
   @valid %{
+    AiCreditHold => %{
+      account_id: @id,
+      mode: "test",
+      operation: "chat",
+      idempotency_key: "click-000001",
+      reserved_micros: 10,
+      expires_at: ~U[2027-01-01 00:00:00.000000Z]
+    },
+    AiSpendLimit => %{account_id: @id, mode: "test"},
     AiCreditLot => %{
       account_id: @id,
       origin: "purchase",
@@ -86,5 +101,35 @@ defmodule StabileoRepo.Schemas.AiCreditSchemasTest do
 
       assert %{mode: ["has already been taken"]} = errors_on(changeset)
     end
+  end
+
+  test "a hold reserves something, with a key long enough to tell clicks apart" do
+    attrs = %{@valid[AiCreditHold] | reserved_micros: 0, idempotency_key: "short"}
+    assert %{reserved_micros: [_], idempotency_key: [_]} = errors_on(build(AiCreditHold, attrs))
+  end
+
+  test "one hold per account, mode and key: a second insert is refused by the index" do
+    account = StabileoRepo.Factory.insert(:account)
+    attrs = %{@valid[AiCreditHold] | account_id: account.id}
+    assert {:ok, _} = AiCreditHold |> struct() |> AiCreditHold.changeset(attrs) |> Repo.insert()
+
+    assert {:error, changeset} =
+             AiCreditHold |> struct() |> AiCreditHold.changeset(attrs) |> Repo.insert()
+
+    assert %{account_id: ["has already been taken"]} = errors_on(changeset)
+  end
+
+  test "spend limits are positive, and one row per account and mode" do
+    assert %{monthly_cap_micros: [_]} =
+             errors_on(build(AiSpendLimit, Map.put(@valid[AiSpendLimit], :monthly_cap_micros, 0)))
+
+    account = StabileoRepo.Factory.insert(:account)
+    attrs = %{@valid[AiSpendLimit] | account_id: account.id}
+    assert {:ok, _} = AiSpendLimit |> struct() |> AiSpendLimit.changeset(attrs) |> Repo.insert()
+
+    assert {:error, changeset} =
+             AiSpendLimit |> struct() |> AiSpendLimit.changeset(attrs) |> Repo.insert()
+
+    assert %{account_id: ["has already been taken"]} = errors_on(changeset)
   end
 end

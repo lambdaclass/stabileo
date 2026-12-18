@@ -21,7 +21,10 @@ defmodule StabileoAi.CreditPolicy do
     "chargeback_credits" => "all_granted",
     "refund_reach" => "lot_then_balance",
     "refund_expired" => "include",
-    "packs_require_plan" => false
+    "packs_require_plan" => false,
+    "confirm_above_credits" => 100,
+    "per_operation_cap_credits" => nil,
+    "monthly_cap_credits" => nil
   }
   @sandbox %{"refund_reach" => "lot_only", "refund_expired" => "skip"}
   @choices %{
@@ -80,6 +83,13 @@ defmodule StabileoAi.CreditPolicy do
 
   defp check("welcome_expiry_days", value)
        when is_nil(value) or (is_integer(value) and value in 1..3650),
+       do: :ok
+
+  defp check("confirm_above_credits", value) when is_integer(value) and value >= 0, do: :ok
+
+  defp check(key, value)
+       when key in ["per_operation_cap_credits", "monthly_cap_credits"] and
+              (is_nil(value) or (is_integer(value) and value > 0)),
        do: :ok
 
   defp check(key, value)

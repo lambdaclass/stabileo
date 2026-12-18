@@ -31,7 +31,14 @@ defmodule StabileoUtils.FallbackController do
     billing_simulator_unavailable: {:not_found, "The payment simulator is not running here"},
     finance_forbidden: {:forbidden, "This needs the billing role"},
     billing_live_locked:
-      {:forbidden, "Real money is disabled in this build: only test data can change"}
+      {:forbidden, "Real money is disabled in this build: only test data can change"},
+    spend_controls_sandbox_only:
+      {:forbidden, "Spending controls can only be changed in the sandbox for now"},
+    insufficient_credits:
+      {:unprocessable_entity, "Not enough credits available for this operation"},
+    hold_closed: {:conflict, "These credits are no longer set aside"},
+    over_reservation:
+      {:unprocessable_entity, "That is more than was set aside for this operation"}
   }
 
   def call(conn, {:error, :not_found}) do
@@ -73,6 +80,26 @@ defmodule StabileoUtils.FallbackController do
   def call(conn, {:error, reason}) when is_map_key(@billing_errors, reason) do
     {status, message} = Map.fetch!(@billing_errors, reason)
     error(conn, status, to_string(reason), message)
+  end
+
+  def call(conn, {:error, {:confirmation_required, details}}) do
+    conn
+    |> Plug.Conn.put_status(:conflict)
+    |> Phoenix.Controller.json(%{
+      error: "confirmation_required",
+      message: "This operation needs a confirmation",
+      details: details
+    })
+  end
+
+  def call(conn, {:error, {:spend_refused, details}}) do
+    conn
+    |> Plug.Conn.put_status(:unprocessable_entity)
+    |> Phoenix.Controller.json(%{
+      error: "spend_refused",
+      message: "This operation is over a limit or over what is available",
+      details: details
+    })
   end
 
   def call(conn, {:error, {:billing_provider_refused, detail}}) when is_binary(detail) do

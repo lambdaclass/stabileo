@@ -53,5 +53,12 @@ defmodule StabileoBilling.Router do
     get("/transactions/:id/receipt", BillingController, :receipt)
     post("/simulator/orders/:id/pay", SimulatorController, :pay)
     post("/simulator/consume", SimulatorController, :consume)
+    get("/spend", SpendController, :show)
+    put("/spend/limits", SpendController, :set_limits)
+    post("/spend/estimates", SpendController, :estimate)
+    post("/spend/reservations", SpendController, :reserve)
+    post("/spend/reservations/:id/consume", SpendController, :consume)
+    post("/spend/reservations/:id/release", SpendController, :release)
+    get("/spend/history", SpendController, :history)
   end
 end

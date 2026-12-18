@@ -22,5 +22,29 @@ defmodule StabileoRepo.Repo.Migrations.AddAiScheduledGrants do
 
       timestamps(type: :utc_datetime_usec)
     end
+
+    create table(:ai_credit_holds) do
+      add(:account_id, references(:accounts, on_delete: :delete_all), null: false)
+      add(:mode, :string, null: false)
+      add(:operation, :string, null: false)
+      add(:idempotency_key, :string, null: false)
+      add(:reserved_micros, :bigint, null: false)
+      add(:consumed_micros, :bigint, null: false, default: 0)
+      add(:status, :string, null: false, default: "open")
+      add(:expires_at, :utc_datetime_usec, null: false)
+      add(:closed_at, :utc_datetime_usec)
+
+      timestamps(type: :utc_datetime_usec)
+    end
+
+    create table(:ai_spend_limits) do
+      add(:account_id, references(:accounts, on_delete: :delete_all), null: false)
+      add(:mode, :string, null: false)
+      add(:monthly_cap_micros, :bigint)
+      add(:per_operation_cap_micros, :bigint)
+      add(:confirm_above_micros, :bigint)
+
+      timestamps(type: :utc_datetime_usec)
+    end
   end
 end
