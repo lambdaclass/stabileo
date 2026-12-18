@@ -161,7 +161,10 @@ jobs:
         if: always()
         with:
           name: mcp-result-${{ matrix.os }}-node${{ matrix.node }}
-          path: result.json
+          path: |
+            result.json
+            supervisor-tests.txt
+          if-no-files-found: ignore
           retention-days: 30
 
   summary:

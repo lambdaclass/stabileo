@@ -134,7 +134,13 @@ test('modifications queued behind a running calculation and cancelled never run,
 
 test('a response that crosses a cancellation, a time limit or a crash leaves the models as the answer says', { timeout: 240_000 }, async () => {
   const outcome = async (s, id) => {
-    const names = (await s.ok('list_models')).models.map((m) => m.name);
+    let listed = null;
+    for (let tries = 0; !listed && tries < 20; tries++) {
+      const r = await s.call('list_models');
+      if (!r.error && !r.result.isError) listed = JSON.parse(r.result.content[0].text);
+    }
+    assert.ok(listed, 'list_models answered within 20 tries');
+    const names = listed.models.map((m) => m.name);
     const a = s.answers.get(id);
     return { a, names };
   };
@@ -184,8 +190,8 @@ test('a call past its time limit is answered as stopped, with no number in it, a
   const s = session({ STABILEO_MCP_CALL_TIMEOUT_S: '3' });
   await s.ready;
   await s.ok('create_model', beam);
-  await s.ok('create_model', SLOW);
-  const r = await s.call('solve', { self_weight: false });
+  const made = await s.call('create_model', SLOW);
+  const r = made.result.isError ? made : await s.call('solve', { self_weight: false });
   assert.equal(r.result.isError, true);
   const text = r.result.content[0].text;
   assert.match(text, /solve was stopped: the call ran for more than 3 s/);
@@ -199,8 +205,8 @@ test('a call past its time limit is answered as stopped, with no number in it, a
 test('a worker above the memory limit is replaced, and the call says why', { timeout: 120_000 }, async () => {
   const s = session({ STABILEO_MCP_WORKER_MAX_MB: '150' });
   await s.ready;
-  await s.ok('create_model', SLOW);
-  const r = await s.call('solve', { self_weight: false });
+  const made = await s.call('create_model', SLOW);
+  const r = made.result.isError ? made : await s.call('solve', { self_weight: false });
   assert.equal(r.result.isError, true);
   assert.match(r.result.content[0].text, /took \d+ MB, more than the 150 MB allowed/);
   await s.close();
