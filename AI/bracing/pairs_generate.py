@@ -7,7 +7,7 @@ import random
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from generate import sample, solve
+from generate import check_response, invoke, sample, solve
 
 
 def prepare(index):
@@ -56,11 +56,9 @@ def prepare(index):
     }
 
 
-def evaluate(model, braces=()):
-    elements = model["elements"].copy()
-    for a, b in braces:
-        t = len(elements) + 1
-        elements[t] = {
+def additions(model, braces):
+    for t, (a, b) in enumerate(braces, len(model["elements"]) + 1):
+        yield {
             "id": t,
             "type": "truss",
             "nodeI": a,
@@ -68,7 +66,29 @@ def evaluate(model, braces=()):
             "materialId": 1,
             "sectionId": 3,
         }
-    u, w = solve({**model, "elements": elements})
+
+
+def with_braces(model, braces):
+    elements = model["elements"].copy()
+    for member in additions(model, braces):
+        elements[member["id"]] = member
+    return {**model, "elements": elements}
+
+
+def evaluate(model, braces=()):
+    return summarize(model, *solve(with_braces(model, braces)))
+
+
+def batch_evaluate(model, layouts):
+    cases = [list(additions(model, braces)) for braces in layouts]
+    results = invoke("--3d-batch", {"model": model, "additions": cases})
+    if len(results) != len(cases):
+        raise ValueError("Incomplete solver batch")
+    return [summarize(model, *check_response(model, r)) for r in results]
+
+
+def summarize(model, u, w):
+    elements = model["elements"]
     h = min(p["z"] for p in model["nodes"].values() if p["z"] > 0)
     drift = max(
         math.dist(u[e["nodeI"] - 1][:2], u[e["nodeJ"] - 1][:2]) / h
@@ -80,10 +100,9 @@ def evaluate(model, braces=()):
 
 def case(index):
     row = prepare(index)
-    row["results"] = [
-        evaluate(row["model"], a + b)
-        for a, b in itertools.combinations(row["stacks"], 2)
-    ]
+    row["results"] = batch_evaluate(
+        row["model"], (a + b for a, b in itertools.combinations(row["stacks"], 2))
+    )
     return row
 
 

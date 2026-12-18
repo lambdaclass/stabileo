@@ -3,3 +3,5 @@
 #### Reproduce the 3D bracing experiments locally (2026-12-18)
 
 The [AI research pipeline](../AI/README.md) generates synthetic frames, ranks bracing layouts with graph networks and simpler methods, and compares their predictions with Stabileo's linear solver in an offline demo.
+
+The three-step planner follows two paths, checks each edit with the solver and compares both outcomes with an exhaustive sweep. The demo shows changes in millimeters. The Rust `solve_json` example accepts independent batches of added members with `--3d-batch`.

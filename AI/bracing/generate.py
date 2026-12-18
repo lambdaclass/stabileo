@@ -11,23 +11,30 @@ from pathlib import Path
 SOLVER = Path(
     os.environ.get(
         "SOLVER",
-        Path(__file__).resolve().parents[2] / "target/debug/examples/solve_json",
+        Path(__file__).resolve().parents[2] / "target/release/examples/solve_json",
     )
 ).resolve()
 
 
-def solve(model):
+def invoke(mode, payload):
     run = subprocess.run(
-        [SOLVER, "--3d"],
+        [SOLVER, mode],
         check=False,
-        input=json.dumps(model),
+        input=json.dumps(payload, allow_nan=False),
         text=True,
         capture_output=True,
         timeout=30,
     )
     if run.returncode:
         raise RuntimeError(run.stdout + run.stderr)
-    r = json.loads(run.stdout)
+    return json.loads(run.stdout)
+
+
+def solve(model):
+    return check_response(model, invoke("--3d", model))
+
+
+def check_response(model, r):
     warnings = []
     for field in ("solverDiagnostics", "diagnostics", "structuredDiagnostics"):
         for d in r.get(field, []):

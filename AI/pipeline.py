@@ -20,6 +20,7 @@ def solver():
             "cargo",
             "build",
             "--locked",
+            "--release",
             "-p",
             "dedaliano-engine",
             "--example",
@@ -52,12 +53,26 @@ def main():
         "experiment",
         nargs="?",
         default="all",
-        choices=["all", "sweep", "single", "pairs", "shortlist", "verify", "demo"],
+        choices=[
+            "all",
+            "sweep",
+            "single",
+            "pairs",
+            "shortlist",
+            "verify",
+            "demo",
+            "planner",
+            "plan",
+            "benchmark",
+        ],
         help="Run all, one benchmark, or replay saved runs.",
     )
     task = parser.parse_args().experiment
     if not __debug__:
         parser.error("Run without Python optimization so benchmark checks are active.")
+    planner = RUNS / "planner"
+    if task == "plan" and not (planner / "jepa0.pt").exists():
+        parser.error("Run the planner benchmark first to train the policy.")
     if task == "shortlist" and not (RUNS / "pairs" / "jepa0.pt").exists():
         parser.error("Run the pairs benchmark first to train the ranker.")
     if task in ("verify", "demo") and not (RUNS / "pairs" / "ranking.json").exists():
@@ -92,6 +107,24 @@ def main():
         run(pairs, "demo/pairs_demo.py")
         run(pairs, "demo/pairs_check.js")
         print((pairs / "demo.html").as_uri())
+    if task == "benchmark":
+        run(RUNS, "bracing/bench_batch.py")
+    if task in ("planner", "all"):
+        planner.mkdir(exist_ok=True)
+        run(planner, "bracing/plan_data.py")
+        run(planner, "bracing/plan_train.py")
+        run(planner, "bracing/plan_eval.py")
+    if task in ("planner", "plan", "all"):
+        run(planner, "bracing/planner.py")
+    if task == "verify" and (planner / "metrics.json").exists():
+        run(planner, "bracing/plan_eval.py", "--check")
+    if (
+        task in ("all", "planner", "verify", "demo")
+        and (planner / "paths.json").exists()
+    ):
+        run(planner, "demo/pairs_demo.py", "--planner")
+        run(planner, "demo/pairs_check.js")
+        print((planner / "demo.html").as_uri())
     print(f"Results in {RUNS}")
 
 

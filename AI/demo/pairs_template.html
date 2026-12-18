@@ -134,24 +134,90 @@
       }
     }
   </style>
+  <style>
+    h1 {
+      margin-top: 4px;
+    }
+    #intro {
+      max-width: 850px;
+    }
+    #method {
+      max-width: 210px;
+    }
+    #map {
+      width: 175px;
+      max-width: 50%;
+    }
+    #metric {
+      font-size: 28px;
+      letter-spacing: -1px;
+    }
+    #gap {
+      font-size: 16px;
+      font-weight: 500;
+      margin: 8px 0 15px;
+    }
+    #step {
+      background: #106458;
+      color: white;
+      padding: 10px 16px;
+      border: 0;
+    }
+    #legend {
+      font-size: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    #rowtitle {
+      margin: 10px 0 5px;
+    }
+    #legend b {
+      color: #62f1c8;
+    }
+    #info {
+      font-size: 14px;
+      color: #455864;
+      margin: 12px 0 0;
+    }
+    #frame {
+      max-height: 355px;
+    }
+    #meters {
+      display: grid;
+      gap: 7px;
+      font-size: 14px;
+      margin: 8px 0 16px;
+    }
+    .bar {
+      height: 8px;
+      border-radius: 5px;
+      background: #b6c3c8;
+    }
+    .bar.active {
+      background: #078071;
+    }
+    #meters div span {
+      float: right;
+      font-weight: 650;
+    }
+  </style>
   <main>
-    <small>Stabileo &nbsp; / &nbsp; 3D research pilot</small>
+    <small>Stabileo &nbsp; / &nbsp; 3D structural experiment</small>
     <h1>Where should the braces go?</h1>
-    <p>
-      Choose two of six exterior bays. Each of the 15 layouts uses the same
-      amount of bracing. Lower peak interstory drift is better.
-    </p>
+    <p id="intro"></p>
     <div class="tools">
-      <label>Test building<select id="case"></select></label
-      ><label
-        >Ranking method<select id="method">
+      <label>Building<select id="case"></select></label>
+      <label
+        >Method<select id="method">
           <option value="gnn">Graph network</option>
           <option value="jepa">Graph network + JEPA</option>
-          <option value="mlp">Simple neural network</option>
+          <option id="mlp" value="mlp">Simple neural network</option>
           <option value="motion">Motion rule</option>
         </select></label
-      ><button id="next">Next frame →</button
-      ><button id="fail">Show a miss &gt; 1%</button>
+      >
+      <button id="next">Next building →</button
+      ><button id="fail">See a missed layout</button>
     </div>
     <div class="panel">
       <figure>
@@ -159,35 +225,48 @@
           <span id="layout"></span><span id="chosen"></span>
         </figcaption>
         <svg
+          id="frame"
           viewBox="0 0 500 400"
           role="img"
-          aria-label="Projected steel frame with selected braces highlighted"
+          aria-label="3D steel frame with highlighted bracing"
         ></svg>
         <figcaption>
-          <span style="color: #62f1c8">━━ Selected braces</span
-          ><label style="color: white"
-            >Rotate <input type="range" id="angle" min="0" max="360" value="36"
-          /></label>
+          <svg
+            id="map"
+            viewBox="0 0 200 150"
+            role="img"
+            aria-label="Floor plan with six possible locations marked A to F"
+          ></svg>
+          <div id="legend">
+            <span>Floor plan · A to F</span><b>Green Xs = added braces</b>
+            <label style="color: white"
+              >Rotate
+              <input type="range" id="angle" min="0" max="360" value="36"
+            /></label>
+          </div>
         </figcaption>
       </figure>
       <aside>
-        <small>Best of three vs. all 15</small>
-        <div id="gap"></div>
-        <small>Shortlist &nbsp; / &nbsp; Solver drift</small>
+        <small>Peak sideways movement between floors</small>
+        <div id="metric" aria-live="polite"></div>
+        <div id="meters"></div>
+        <button id="step"></button>
+        <div id="info"></div>
+        <div id="rowtitle"><small id="section"></small></div>
         <div id="picks"></div>
-        <small>Reference cases</small>
         <div id="reference"></div>
-        <details>
-          <summary>All 15 in solver order</summary>
+        <details id="details">
+          <summary id="summary"></summary>
+          <div id="gap"></div>
           <div id="more"></div>
         </details>
       </aside>
     </div>
     <footer>
-      Offline replay of Stabileo linear finite-element results. Select any row
-      to see the layout. Predictions use the first training seed. A miss means
-      all three shortlisted options exceed the lowest drift by more than 1%
-      relative. Every solve flagged possible second-order effects. No strength,
+      Each value is a Stabileo solver result for one synthetic load case. The
+      numbers show the largest relative sideways movement between consecutive
+      floors, in millimeters. Lower is better for this test. The models use the
+      first training seed. All frames have second-order warnings. No strength,
       stability or code checks.
     </footer>
   </main>

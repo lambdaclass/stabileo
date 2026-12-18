@@ -32,3 +32,20 @@ Excess drift is the selected peak drift ratio divided by the minimum for the bui
 The JSON reports fractions. Each difference array gives a mean and the endpoints of a paired 95% bootstrap interval with 5,000 resamples of buildings after averaging seeds. On the larger grids, adding the JEPA loss changed the within-1% rate by zero percentage points, with an interval from −1.94 to +1.94 points.
 
 All 3D solves flagged unbounded second-order effects. Two single-bay analyses and 1,146 paired analyses also returned a near-limit warning. Another 470 paired analyses flagged significant axial compression. These scores describe first-order solver rankings only.
+
+## Three successive edits
+
+The [planner](../bracing/planner.py) adds one full-height stack of X braces at each step. It starts with two different bays, extends each path once per round using the latest solver response, skips duplicate layouts and chooses the lower final drift. The planner uses one base solve plus six edited solves. A full comparison needs 20 final layouts. With the same base analysis on both sides that is seven solves versus 21. This counts solver evaluations, not wall-clock time.
+
+[Recorded metrics](planner.json) cover 120 larger test frames with IDs 1000 through 1119. Training used IDs 0 through 319. For each building the offline generator solves all 42 states, including the base, six single additions, 15 pairs and 20 triples. Training uses the best reachable final drift for each possible next choice. The auxiliary JEPA loss predicts the next solved state's embedding at the added bay. At evaluation time the policy sees only the base frame and the outcomes of edits already made. The live example uses ID 1200 and calls the Rust solver as the search proceeds.
+
+| Method | Exact minimum | Within 1% | Mean excess drift |
+|---|---:|---:|---:|
+| Six finished layouts ranked by initial motion | 73.3% | 83.3% | 2.28% |
+| Three steps using updated motion | 67.5% | 90.8% | 0.51% |
+| Three steps using the supervised graph network | 46.1% | 85.6% | 0.88% |
+| Three steps using the graph network with JEPA loss | 45.6% | 87.5% | 0.69% |
+
+Sampling six finished layouts uniformly without replacement has an expected within-1% rate of 66.8% on these cases. The observed JEPA difference versus the updated motion rule was −3.3 percentage points. Its paired 95% bootstrap interval spans −8.1 to +1.4 points. This experiment offers no clear evidence of a JEPA advantage. All 18,480 offline solves warned about second-order effects. The results address a single first-order movement objective.
+
+The [batch benchmark](../bracing/bench_batch.py) compares identical layouts, translations, drift ratios and warning codes from separate CLI processes and one Rust batch per building. Batch size changes the number of processes, while every layout still receives an independent solve.

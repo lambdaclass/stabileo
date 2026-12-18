@@ -16,7 +16,7 @@ PAIRS = np.array(list(itertools.combinations(range(6), 2)))
 N = 48
 
 
-def context(r):
+def stack_context(r):
     m = r["model"]
     xyz = np.array([[p[k] for k in "xyz"] for p in m["nodes"].values()])
     n = len(xyz)
@@ -65,6 +65,11 @@ def context(r):
     desc = np.column_stack(
         (energy, abs(extension).max(1), peak, other, stiff[nodes].mean(1))
     )
+    return state(u), adj, mask, incidence, action, desc, axis, center, state
+
+
+def context(r):
+    x, adj, mask, incidence, action, desc, axis, center, state = stack_context(r)
     p, q = PAIRS.T
     parallel = axis[p] == axis[q]
     spacing = np.linalg.norm(center[p] - center[q], axis=1) / 10
@@ -72,7 +77,7 @@ def context(r):
     pair = np.column_stack(
         (desc[p] + desc[q], abs(desc[p] - desc[q]), parallel, spacing, shared)
     )
-    return (state(u), adj, mask, incidence, pair, action), state
+    return (x, adj, mask, incidence, pair, action), state
 
 
 def tensors(rows, training=False):
