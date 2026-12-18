@@ -35,6 +35,7 @@
   import TermsUpdateDialog from './components/legal/TermsUpdateDialog.svelte';
   import AccountGateDialog from './components/account/AccountGateDialog.svelte';
   import FeedbackDialog from './components/account/FeedbackDialog.svelte';
+  import BillingRoot from './components/billing/BillingRoot.svelte';
   import { installUsageTracking } from './lib/telemetry/instrument.svelte';
   import NodeEditor from './components/NodeEditor.svelte';
   import ElementEditor from './components/ElementEditor.svelte';
@@ -2408,6 +2409,7 @@
     {/if}
   {/if}
   {#if __PUBLIC_FEATURES__.accounts && accountsEnabled}<AccountGateDialog /><FeedbackDialog />{/if}
+  {#if __PUBLIC_FEATURES__.billing && accountsEnabled}<BillingRoot />{/if}
   {#if downgradeTo}
     <ProToBasicDialog target={downgradeTo} onView={viewInBasic} onCopy={copyToBasic} onStay={() => (downgradeTo = null)} />
   {/if}

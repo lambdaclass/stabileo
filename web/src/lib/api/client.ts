@@ -38,6 +38,10 @@ export function setAuthHooks(next: AuthHooks | null): void {
   hooks = next;
 }
 
+export function accessToken(): string | null {
+  return hooks?.accessToken() ?? null;
+}
+
 const NOT_A_SESSION_FAILURE = new Set(['invalid_credentials', 'refresh_failed']);
 
 export type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
