@@ -3579,6 +3579,7 @@ const pl: Translations = {
   'cat.series.angle': "Kątowniki",
   'cat.series.tee': "Teowniki",
   'cat.series.hollow': "Rurowe",
+  'cat.series.bar': "Pręty okrągłe",
   'cat.note.aisc': "W, HP, M, C i MC to serie amerykańskie, wymiarowane według ASTM A6/A6M. AISC 360 obejmuje przekroje rurowe poprzez ASTM A500 i A1085.",
   'cat.note.nbr': "Brazylijskie kształtowniki walcowane są zgodne z NBR 15980, która wymiarowo odpowiada ASTM A6/A6M: to te same kształty, więc serie amerykańskie służą również tutaj.",
   'cat.note.cirsoc': "Norma do sprawdzania nośności; przekroje pochodzą z norm wymiarowych stosowanych w lokalnej praktyce.",

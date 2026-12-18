@@ -1739,6 +1739,7 @@ const pt: Translations = {
   'cat.series.hollow': 'Tubulares',
   'cat.series.i-beam': 'I / H',
   'cat.series.tee': 'Perfis T',
+  'cat.series.bar': 'Barras redondas',
   'codes.aggregate.assumed': 'A dimensão máxima nominal do agregado graúdo não está indicada no projeto. Adotou-se {mm} mm, valor habitual na prática argentina. NÃO é um valor padrão normativo: a CIRSOC 201-2025 não fixa nenhum. Verificar contra a mistura real.',
   'codes.aggregate.clearSpacing': 'd_agg = {dagg} mm excede 3/4 do espaçamento livre mínimo especificado ({limit} mm).',
   'codes.aggregate.formDimension': 'd_agg = {dagg} mm excede 1/5 da menor distância entre fôrmas ({limit} mm).',

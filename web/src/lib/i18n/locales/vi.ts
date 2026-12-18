@@ -3579,6 +3579,7 @@ const vi: Translations = {
   'cat.series.angle': "Thép góc",
   'cat.series.tee': "Chữ T",
   'cat.series.hollow': "Rỗng",
+  'cat.series.bar': "Thép tròn",
   'cat.note.aisc': "W, HP, M, C và MC là dòng của Mỹ, có kích thước theo ASTM A6/A6M. AISC 360 bao gồm tiết diện rỗng thông qua ASTM A500 và A1085.",
   'cat.note.nbr': "Thép hình cán của Brazil theo NBR 15980, tương đương về kích thước với ASTM A6/A6M: cùng các hình dạng, nên dòng của Mỹ cũng dùng được ở đây.",
   'cat.note.cirsoc': "Tiêu chuẩn kiểm tra thiết kế; các tiết diện lấy từ những tiêu chuẩn kích thước dùng trong thực hành địa phương.",

@@ -3935,6 +3935,7 @@ const it: Translations = {
   'cat.series.angle': "Angolari",
   'cat.series.tee': "Profili a T",
   'cat.series.hollow': "Cavi",
+  'cat.series.bar': 'Tondi',
   'cat.note.aisc': "W, HP, M, C e MC sono le serie americane, dimensionate secondo ASTM A6/A6M. AISC 360 copre i profili cavi tramite ASTM A500 e A1085.",
   'cat.note.nbr': "I profili laminati brasiliani seguono la NBR 15980, dimensionalmente equivalente alla ASTM A6/A6M: gli stessi profili, quindi qui valgono anche le serie americane.",
   'cat.note.cirsoc': "Norma di verifica di progetto; le sezioni provengono dalle norme dimensionali in uso nella pratica locale.",

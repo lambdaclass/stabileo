@@ -4074,6 +4074,7 @@ const es: Record<string, string> = {
   'cat.series.angle': 'Ángulos',
   'cat.series.tee': 'Perfiles T',
   'cat.series.hollow': 'Tubos',
+  'cat.series.bar': 'Barras redondas',
   'cat.note.aisc': "W, HP, M, C y MC son las series americanas, dimensionadas según ASTM A6/A6M. AISC 360 cubre los tubos por ASTM A500 y A1085.",
   'cat.note.nbr': "Los perfiles laminados brasileños siguen la NBR 15980, dimensionalmente equivalente a ASTM A6/A6M — las mismas formas, así que las series americanas también sirven acá.",
   'cat.note.cirsoc': 'Reglamento de verificación; los perfiles vienen de las normas dimensionales que usa la práctica local.',

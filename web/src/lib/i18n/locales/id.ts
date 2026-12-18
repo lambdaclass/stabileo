@@ -3681,6 +3681,7 @@ const id: Translations = {
   'cat.series.angle': "Siku",
   'cat.series.tee': "T",
   'cat.series.hollow': "Berongga",
+  'cat.series.bar': "Baja bulat",
   'cat.note.aisc': "W, HP, M, C, dan MC adalah seri Amerika, berdimensi menurut ASTM A6/A6M. AISC 360 mencakup penampang berongga melalui ASTM A500 dan A1085.",
   'cat.note.nbr': "Profil canai panas Brasil mengikuti NBR 15980, yang secara dimensi setara dengan ASTM A6/A6M: bentuknya sama, sehingga seri Amerika juga berlaku di sini.",
   'cat.note.cirsoc': "Standar pemeriksaan desain; penampang berasal dari standar dimensi yang dipakai dalam praktik lokal.",

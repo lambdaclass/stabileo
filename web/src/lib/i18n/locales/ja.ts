@@ -3681,6 +3681,7 @@ const ja: Translations = {
   'cat.series.angle': "アングル",
   'cat.series.tee': "T 形鋼",
   'cat.series.hollow': "中空",
+  'cat.series.bar': "丸鋼",
   'cat.note.aisc': "W、HP、M、C、MC はアメリカのシリーズで、寸法は ASTM A6/A6M に従います。AISC 360 は中空断面を ASTM A500 と A1085 を通じて扱います。",
   'cat.note.nbr': "ブラジルの圧延断面は NBR 15980 に従い、これは ASTM A6/A6M と寸法が同等です。同じ形状なので、ここではアメリカのシリーズも使えます。",
   'cat.note.cirsoc': "設計の検定規準です。断面は現地の実務で使われる寸法規格から取っています。",

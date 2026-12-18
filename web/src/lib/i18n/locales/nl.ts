@@ -3938,6 +3938,7 @@ const nl: Translations = {
   "cat.series.angle": "Hoekprofielen",
   "cat.series.tee": "T-profielen",
   "cat.series.hollow": "Buisprofielen",
+  "cat.series.bar": "Ronde staven",
   "cat.note.aisc": "W, HP, M, C en MC zijn de Amerikaanse series, met afmetingen volgens ASTM A6/A6M. AISC 360 behandelt buisprofielen via ASTM A500 en A1085.",
   "cat.note.nbr": "Braziliaanse gewalste profielen volgen NBR 15980, dat qua afmetingen gelijkwaardig is aan ASTM A6/A6M: dezelfde vormen, dus de Amerikaanse series zijn hier ook bruikbaar.",
   "cat.note.cirsoc": "Norm voor de toetsing; de doorsneden komen uit de maatnormen die in de lokale praktijk gebruikt worden.",

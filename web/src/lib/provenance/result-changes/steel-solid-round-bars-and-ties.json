@@ -1,0 +1,63 @@
+{
+  "id": "steel-solid-round-bars-and-ties",
+  "date": "2026-12-17",
+  "prs": [
+    2931
+  ],
+  "area": "design",
+  "when": {
+    "allOf": [
+      [
+        "steelCirsoc301"
+      ],
+      [
+        "steelSolidRoundBars",
+        "steelPretensionDeclared"
+      ]
+    ]
+  },
+  "quantities": [
+    "member",
+    "steel"
+  ],
+  "title": {
+    "en": "Solid round steel bars and ties",
+    "es": "Barras redondas macizas de acero y tensores",
+    "pt": "Barras redondas maciças de aço e tirantes",
+    "de": "Vollrundstäbe aus Stahl und Zugstangen",
+    "fr": "Ronds pleins en acier et tirants",
+    "hu": "Tömör acél köracélok és húzórudak",
+    "tr": "Dolu yuvarlak çelik çubuklar ve gergiler",
+    "it": "Tondi pieni in acciaio e tiranti",
+    "nl": "Massieve ronde staven en trekstangen",
+    "zh": "实心圆钢与拉杆",
+    "ru": "Сплошные круглые стальные стержни и тяжи",
+    "id": "Batang bulat pejal baja dan batang tarik",
+    "ja": "中実丸鋼と引張材",
+    "vi": "Thanh tròn đặc bằng thép và thanh căng",
+    "ko": "중실 원형 강봉과 인장재",
+    "pl": "Pełne pręty okrągłe ze stali i ściągi"
+  },
+  "explanation": {
+    "en": "A solid round steel bar was checked as a round tube: no bending capacity and no end rupture. It now takes F.11 (Mn = Fy·Z capped at 1.5·Fy·S by CIRSOC 301, 1.6·Fy·S by AISC 360-22), the end its member declares (threaded: rupture at the thread, J.3.6; welded: D.3), and a shear named as an approximation. D.1 waives the tension slenderness limit only for a solid round bar declared pretensioned: a bar merely working in tension, or a tube or angle declared pretensioned, keeps it. Re-run the steel check.",
+    "es": "Una barra redonda maciza de acero se verificaba como tubo circular: sin capacidad a flexión ni rotura en los extremos. Ahora toma F.11 (Mn = Fy·Z con tope 1,5·Fy·S según CIRSOC 301 y 1,6·Fy·S según AISC 360-22), el extremo que declara su barra (roscado: rotura en la rosca, J.3.6; soldado: D.3) y un corte presentado como aproximación. D.1 exime del límite de esbeltez en tracción sólo a la barra redonda maciza declarada pretensada: la que sólo trabaja a tracción, o un tubo o ángulo declarados pretensados, lo conservan. Volvé a correr la verificación de acero.",
+    "pt": "Uma barra redonda maciça de aço era verificada como tubo circular: sem capacidade à flexão nem ruptura nas pontas. Agora toma a F.11 (Mn = Fy·Z com teto 1,5·Fy·S pela CIRSOC 301 e 1,6·Fy·S pela AISC 360-22), a ponta que sua barra declara (rosqueada: ruptura na rosca, J.3.6; soldada: D.3) e um cisalhamento apresentado como aproximação. A D.1 isenta do limite de esbeltez à tração só a barra redonda maciça declarada protendida: a que só trabalha à tração, ou um tubo ou cantoneira declarados protendidos, o mantêm. Refaça a verificação de aço.",
+    "de": "Ein Vollrundstab aus Stahl wurde als Rundrohr nachgewiesen: ohne Biegetragfähigkeit und ohne Bruch an den Enden. Er nimmt nun F.11 (Mn = Fy·Z, begrenzt auf 1,5·Fy·S nach CIRSOC 301 und 1,6·Fy·S nach AISC 360-22), das Ende, das sein Stab erklärt (Gewinde: Bruch im Gewinde, J.3.6; geschweißt: D.3), und einen als Näherung bezeichneten Schub. D.1 befreit nur einen als vorgespannt erklärten Vollrundstab von der Schlankheitsgrenze unter Zug: ein nur auf Zug wirkender Stab oder ein als vorgespannt erklärtes Rohr oder Winkel behält sie. Den Stahlnachweis erneut ausführen.",
+    "fr": "Un rond plein en acier était vérifié comme un tube rond : sans capacité en flexion ni rupture aux extrémités. Il prend désormais F.11 (Mn = Fy·Z plafonné à 1,5·Fy·S selon CIRSOC 301 et 1,6·Fy·S selon AISC 360-22), l’extrémité que déclare sa barre (filetée : rupture au filetage, J.3.6 ; soudée : D.3) et un cisaillement présenté comme une approximation. D.1 n’exempte de la limite d’élancement en traction que le rond plein déclaré précontraint : une barre seulement tendue, ou un tube ou une cornière déclarés précontraints, la gardent. Relancez la vérification acier.",
+    "hu": "A tömör acél köracélt kör keresztmetszetű csőként ellenőriztük: hajlítási teherbírás és végeken szakadás nélkül. Most az F.11 szerint (Mn = Fy·Z, felső korlát 1,5·Fy·S a CIRSOC 301, 1,6·Fy·S az AISC 360-22 szerint), a rúdon megadott vég szerint (menetes: szakadás a menetnél, J.3.6; hegesztett: D.3) és közelítésként jelölt nyírással ellenőrizzük. A D.1 csak az előfeszítettnek megadott tömör köracélt mentesíti a húzási karcsúsági határ alól: a csak húzott rúd, illetve az előfeszítettnek megadott cső vagy szögacél megtartja. Futtassa újra az acélellenőrzést.",
+    "tr": "Dolu yuvarlak çelik çubuk dairesel boru gibi kontrol ediliyordu: eğilme kapasitesi ve uçlarda kopma yoktu. Artık F.11 (Mn = Fy·Z, CIRSOC 301'e göre 1,5·Fy·S, AISC 360-22'ye göre 1,6·Fy·S ile sınırlı), çubuğun belirttiği uç (dişli: dişte kopma, J.3.6; kaynaklı: D.3) ve yaklaşım olarak belirtilen kesme ile kontrol edilir. D.1, çekmedeki narinlik sınırından yalnızca öngerilmeli olarak belirtilen dolu yuvarlak çubuğu muaf tutar: yalnız çekmede çalışan çubuk ya da öngerilmeli belirtilen boru veya korniyer sınırı korur. Çelik kontrolünü yeniden çalıştırın.",
+    "it": "Un tondo pieno in acciaio era verificato come tubo tondo: senza capacità a flessione né rottura alle estremità. Ora prende F.11 (Mn = Fy·Z con limite 1,5·Fy·S secondo CIRSOC 301 e 1,6·Fy·S secondo AISC 360-22), l’estremità che la sua asta dichiara (filettata: rottura nella filettatura, J.3.6; saldata: D.3) e un taglio indicato come approssimazione. D.1 esenta dal limite di snellezza a trazione solo il tondo pieno dichiarato pretensionato: l’asta solo tesa, o un tubo o un angolare dichiarati pretensionati, lo mantengono. Rilancia la verifica dell’acciaio.",
+    "nl": "Een massieve ronde stalen staaf werd getoetst als rond buisprofiel: zonder buigcapaciteit en zonder breuk aan de einden. Hij krijgt nu F.11 (Mn = Fy·Z, begrensd op 1,5·Fy·S volgens CIRSOC 301 en 1,6·Fy·S volgens AISC 360-22), het einde dat zijn staaf opgeeft (draad: breuk in de draad, J.3.6; gelast: D.3) en een afschuiving die als benadering wordt genoemd. D.1 vrijstelt alleen een massieve ronde staaf die voorgespannen is opgegeven van de slankheidsgrens op trek: een staaf die alleen op trek werkt, of een buis of hoekprofiel opgegeven als voorgespannen, houdt die. Voer de staaltoetsing opnieuw uit.",
+    "zh": "实心钢圆钢过去按圆管验算：没有受弯承载力，也不验算端部断裂。现在按 F.11 验算（Mn = Fy·Z，CIRSOC 301 上限 1.5·Fy·S，AISC 360-22 上限 1.6·Fy·S），端部按构件声明的连接（螺纹：螺纹处断裂，J.3.6；焊接：D.3），受剪标注为近似。D.1 仅对声明了预拉力的实心圆钢免除受拉长细比限值：仅受拉工作的杆件，或声明了预拉力的圆管、角钢，仍受该限值约束。请重新运行钢结构验算。",
+    "ru": "Сплошной круглый стальной стержень проверялся как круглая труба: без несущей способности на изгиб и без разрушения по концам. Теперь он проверяется по F.11 (Mn = Fy·Z с ограничением 1,5·Fy·S по CIRSOC 301 и 1,6·Fy·S по AISC 360-22), по концу, который указан для стержня (резьба: разрушение по резьбе, J.3.6; сварка: D.3), а срез обозначен как приближение. D.1 освобождает от предела гибкости при растяжении только сплошной круглый стержень с указанным натяжением: стержень, работающий только на растяжение, или труба и уголок с указанным натяжением его сохраняют. Повторите проверку стали.",
+    "id": "Batang bulat pejal baja dahulu diperiksa sebagai pipa bulat: tanpa kapasitas lentur dan tanpa putus di ujung. Kini diperiksa dengan F.11 (Mn = Fy·Z dibatasi 1,5·Fy·S menurut CIRSOC 301 dan 1,6·Fy·S menurut AISC 360-22), ujung yang dideklarasikan batangnya (berulir: putus di ulir, J.3.6; dilas: D.3), dan geser yang disebut pendekatan. D.1 membebaskan batas kelangsingan tarik hanya untuk batang bulat pejal yang dideklarasikan pratarik: batang yang hanya bekerja tarik, atau pipa dan siku yang dideklarasikan pratarik, tetap terkena batas itu. Jalankan ulang pemeriksaan baja.",
+    "ja": "中実の鋼製丸鋼は円形鋼管として照査されていました：曲げ耐力も端部の破断もありませんでした。今後は F.11（Mn = Fy·Z、上限は CIRSOC 301 で 1.5·Fy·S、AISC 360-22 で 1.6·Fy·S）、部材が宣言する端部（ねじ：ねじ部の破断、J.3.6；溶接：D.3）、近似と明示したせん断で照査します。D.1 が引張の細長比制限を免除するのはプレテンションを宣言した中実丸鋼だけです：引張のみで働く部材や、プレテンションを宣言した鋼管・山形鋼は制限を受けます。鋼材照査をやり直してください。",
+    "vi": "Thanh tròn đặc bằng thép trước đây được kiểm tra như ống tròn: không có khả năng chịu uốn và không kiểm tra đứt ở đầu. Nay được kiểm tra theo F.11 (Mn = Fy·Z, giới hạn 1,5·Fy·S theo CIRSOC 301 và 1,6·Fy·S theo AISC 360-22), theo đầu mà thanh khai báo (ren: đứt tại ren, J.3.6; hàn: D.3), và lực cắt được ghi là gần đúng. D.1 chỉ miễn giới hạn độ mảnh khi kéo cho thanh tròn đặc được khai báo có ứng suất trước: thanh chỉ làm việc chịu kéo, hoặc ống và thép góc khai báo có ứng suất trước, vẫn chịu giới hạn đó. Hãy chạy lại kiểm tra thép.",
+    "ko": "중실 원형 강봉은 원형 강관으로 검토되어 휨 강도도 단부 파단도 없었습니다. 이제 F.11(Mn = Fy·Z, 상한은 CIRSOC 301에서 1.5·Fy·S, AISC 360-22에서 1.6·Fy·S), 부재가 선언한 단부(나사: 나사부 파단, J.3.6; 용접: D.3), 근사로 표시한 전단으로 검토합니다. D.1은 프리텐션이 선언된 중실 원형강에만 인장 세장비 한계를 면제합니다: 인장으로만 거동하는 부재나 프리텐션이 선언된 강관·ㄱ형강은 한계를 유지합니다. 강재 검토를 다시 실행하세요.",
+    "pl": "Pełny pręt okrągły ze stali był sprawdzany jak rura okrągła: bez nośności na zginanie i bez zerwania na końcach. Teraz przyjmuje F.11 (Mn = Fy·Z z ograniczeniem 1,5·Fy·S według CIRSOC 301 i 1,6·Fy·S według AISC 360-22), koniec zadeklarowany dla pręta (gwint: zerwanie w gwincie, J.3.6; spoina: D.3) oraz ścinanie oznaczone jako przybliżenie. D.1 zwalnia z granicy smukłości przy rozciąganiu tylko pełny pręt okrągły z zadeklarowanym naciągiem: pręt pracujący tylko na rozciąganie albo rura lub kątownik z zadeklarowanym naciągiem ją zachowują. Uruchom ponownie sprawdzenie stali."
+  },
+  "changelog": {
+    "file": "docs/results-changes/solid-round-bars-and-ties.md",
+    "heading": "Solid round steel bars are checked as bars, and D.1 waives a tie's limit only where its pretension is declared (2026-12-17)"
+  }
+}

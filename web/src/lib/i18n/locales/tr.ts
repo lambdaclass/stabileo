@@ -3443,6 +3443,7 @@ const tr: Translations = {
   'cat.series.angle': 'Korniyerler',
   'cat.series.tee': 'T profiller',
   'cat.series.hollow': 'Kutu ve borular',
+  'cat.series.bar': 'Yuvarlak çubuklar',
   'cat.note.aisc': 'W, HP, M, C ve MC, ASTM A6/A6M\'ye göre boyutlandırılmış Amerikan serileridir. AISC 360, kutu ve boru kesitleri ASTM A500 ve A1085 üzerinden kapsar.',
   'cat.note.nbr': 'Brezilya haddelenmiş profilleri NBR 15980\'e uyar; bu standart boyut olarak ASTM A6/A6M ile eşdeğerdir. Şekiller aynı olduğundan Amerikan serileri burada da kullanılabilir.',
   'cat.note.cirsoc': 'Kontrol yönetmeliği; kesitler yerel uygulamada kullanılan boyut standartlarından gelir.',
