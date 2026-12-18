@@ -6,10 +6,29 @@ import en1990uk from './profiles/loads/en-1990-1991-uk.json';
 import asce7 from './profiles/loads/asce7-22.json';
 import ts498 from './profiles/loads/ts498-1997.json';
 import nec15 from './profiles/loads/nec-15.json';
+import nbr6120 from './profiles/loads/nbr-6120.json';
+import ntc2023 from './profiles/loads/ntc-2023.json';
+import is8752 from './profiles/loads/is-875-2.json';
+import nsr10 from './profiles/loads/nsr-10.json';
+import e020 from './profiles/loads/e-020.json';
 import en1992 from './profiles/rc/en-1992-1-1.json';
 import en1992uk from './profiles/rc/bs-en-1992-1-1.json';
 
-export const SHIPPED_PROFILES: readonly unknown[] = [cirsoc101, en1990, en1990uk, asce7, ts498, nec15, en1992, en1992uk];
+export const SHIPPED_PROFILES: readonly unknown[] = [
+  cirsoc101,
+  en1990,
+  en1990uk,
+  asce7,
+  ts498,
+  nec15,
+  nbr6120,
+  ntc2023,
+  is8752,
+  nsr10,
+  e020,
+  en1992,
+  en1992uk,
+];
 
 let documents: ReturnType<typeof indexProfiles>;
 const resolved = new Map<string, CodeProfile>();

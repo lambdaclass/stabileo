@@ -34,11 +34,22 @@ describe('the project regulations panel', () => {
   it('offers each code once and its editions beside it, the one whose text is not supplied disabled, with why in its information', () => {
     setLocale('en');
     const concrete = row(render(ProjectRegulationsPanel).body, 'concrete');
-    expect(select(concrete)).toContain('>CIRSOC 201</option>');
+    expect(select(concrete)).toContain('>🇦🇷 Argentina · CIRSOC 201</option>');
     expect(select(concrete)).not.toContain('cirsoc-2005');
     expect(editions(concrete)).toMatch(/<option value="cirsoc"[^>]*>2025 · current<\/option>/);
     expect(editions(concrete)).toMatch(/<option value="cirsoc-2005"[^>]*disabled[^>]*>2005 · earlier · not available yet<\/option>/);
     expect(concrete).toContain('data-testid="unavailable-cirsoc-2005"');
+  });
+
+  it('names the country of each code with its flag, so a code can be found by the country', () => {
+    setLocale('es');
+    const html = render(ProjectRegulationsPanel).body;
+    const basis = select(row(html, 'basis'));
+    expect(basis).toContain('🇦🇷 Argentina · CIRSOC 101');
+    expect(basis).toContain('🇺🇸 Estados Unidos · ASCE/SEI 7');
+    expect(basis).toContain('🇪🇺 Unión Europea · EN 1990');
+    expect(select(row(html, 'concrete'))).toContain('🇺🇸 Estados Unidos · ACI 318');
+    setLocale('en');
   });
 
   it('offers the concrete and steel codes the sheets design to, and leaves a single-edition code\'s edition fixed', () => {

@@ -2,11 +2,21 @@ import modelDiagnostics from './model-diagnostics/ru';
 import reinforcementResults from './reinforcement-results/ru';
 import loadBasis from './load-basis/ru';
 import loadEcuador from './load-ecuador/ru';
+import loadBrazil from './load-brazil/ru';
+import loadMexico from './load-mexico/ru';
+import loadIndia from './load-india/ru';
+import loadColombia from './load-colombia/ru';
+import loadPeru from './load-peru/ru';
 import type { Translations } from '../types';
 
 const ru: Translations = {
   ...loadBasis,
   ...loadEcuador,
+  ...loadBrazil,
+  ...loadMexico,
+  ...loadIndia,
+  ...loadColombia,
+  ...loadPeru,
   ...reinforcementResults,
   ...modelDiagnostics,
   'svc.planeMagnitudeUnsupported': "Плоский расчёт не поддерживает сочетания ABS и SRSS. Используйте для них пространственный расчёт.",

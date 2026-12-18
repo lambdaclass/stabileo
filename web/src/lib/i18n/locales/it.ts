@@ -2,10 +2,20 @@ import modelDiagnostics from './model-diagnostics/it';
 import reinforcementResults from './reinforcement-results/it';
 import loadBasis from './load-basis/it';
 import loadEcuador from './load-ecuador/it';
+import loadBrazil from './load-brazil/it';
+import loadMexico from './load-mexico/it';
+import loadIndia from './load-india/it';
+import loadColombia from './load-colombia/it';
+import loadPeru from './load-peru/it';
 import type { Translations } from '../types';
 const it: Translations = {
   ...loadBasis,
   ...loadEcuador,
+  ...loadBrazil,
+  ...loadMexico,
+  ...loadIndia,
+  ...loadColombia,
+  ...loadPeru,
   ...reinforcementResults,
   ...modelDiagnostics,
   'svc.planeMagnitudeUnsupported': "L’analisi 2D non combina i casi con ABS o SRSS. Usare un’analisi spaziale per queste combinazioni.",

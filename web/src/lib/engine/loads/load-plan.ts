@@ -978,7 +978,7 @@ function buildLoadPlanWithEngine(input: LoadPlanInput): LoadPlan {
    */
   const inpres = codes.seismic?.adapterId === 'inpres103-2018';
   const codeF1 = input.seismic?.code
-    ? codes.seismic?.liveInMass(input.seismic.code.occupancy)
+    ? codes.seismic?.liveInMass(input.seismic.code.occupancy, input)
     : undefined;
   const participation: ProvenancedValue<number> = input.seismic?.liveParticipation !== null
     && input.seismic?.liveParticipation !== undefined
