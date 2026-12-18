@@ -61,6 +61,9 @@ defmodule StabileoBilling.Simulator do
     with :ok <- available(), do: Repo.transaction(fn -> spend(account_id, credits) end)
   end
 
+  def consume(_account, _credits),
+    do: {:error, {:validation, %{"credits" => ["must be a whole number above zero"]}}}
+
   defp spend(account_id, credits) do
     balance = Ledger.lock(account_id, "test")
     micros = credits * StabileoBilling.credit_micros()
@@ -74,9 +77,6 @@ defmodule StabileoBilling.Simulator do
       {:error, reason} -> Repo.rollback(reason)
     end
   end
-
-  def consume(_account, _credits),
-    do: {:error, {:validation, %{"credits" => ["must be a whole number above zero"]}}}
 
   defp on_subscription(id, fun) do
     with :ok <- available(),

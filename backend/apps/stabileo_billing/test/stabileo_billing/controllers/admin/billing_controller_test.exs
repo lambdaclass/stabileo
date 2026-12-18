@@ -160,6 +160,7 @@ defmodule StabileoBilling.Controllers.Admin.BillingControllerTest do
       account = Factory.insert(:account)
       buy(account, "pro")
       buy(account, "credits_500")
+      Oban.drain_queue(queue: :billing, with_scheduled: false)
 
       [_, _] =
         json_body(admin_request(:get, "/transactions", %{"mode" => "test"}, token), 200)["data"]
@@ -340,7 +341,7 @@ defmodule StabileoBilling.Controllers.Admin.BillingControllerTest do
         )
 
       assert ok["data"]["welcome_expiry_days"] == 30
-      assert StabileoAi.CreditPolicy.get("welcome_expiry_days") == 30
+      assert StabileoAi.CreditPolicy.get("welcome_expiry_days", "test") == 30
     end
 
     test "issues are listed and resolved with a note, once" do

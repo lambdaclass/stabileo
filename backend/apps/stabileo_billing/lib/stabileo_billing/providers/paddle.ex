@@ -16,7 +16,6 @@ defmodule StabileoBilling.Providers.Paddle do
   @key_prefix %{"sandbox" => "pdl_sdbx_apikey_", "live" => "pdl_live_apikey_"}
   @token_prefix %{"sandbox" => "test_", "live" => "live_"}
   @tolerance_s 5
-  @pages 20
 
   @impl true
   def name, do: "paddle"
@@ -107,30 +106,36 @@ defmodule StabileoBilling.Providers.Paddle do
   def get_transaction(id), do: call(:get, "/transactions/#{escape(id)}?include=address")
 
   @impl true
-  def list_transactions(since) do
+  def list_transactions(since, nil) do
     query =
       URI.encode_query(%{
         "updated_at[GTE]" => DateTime.to_iso8601(since),
         "order_by" => "updated_at[ASC]",
-        "per_page" => "100",
-        "include" => "address"
+        "per_page" => "30"
       })
 
-    page("/transactions?" <> query, [], @pages)
+    page("/transactions?" <> query)
   end
 
-  defp page(_path, acc, 0), do: {:ok, acc}
+  def list_transactions(_since, next) when is_binary(next), do: page(next)
 
-  defp page(path, acc, left) do
-    case request(:get, path, nil) do
+  @impl true
+  def list_events(after_id, per_page) do
+    query =
+      %{"order_by" => "id[ASC]", "per_page" => Integer.to_string(min(per_page, 200))}
+      |> then(&if(after_id, do: Map.put(&1, "after", after_id), else: &1))
+      |> URI.encode_query()
+
+    with {:ok, %{items: items, has_more: more}} <- page("/events?" <> query),
+         do: {:ok, %{events: items, has_more: more}}
+  end
+
+  defp page(path) do
+    case request(:get, String.replace_prefix(path, base_url(), ""), nil) do
       {:ok, %{"data" => data} = body} when is_list(data) ->
-        case get_in(body, ["meta", "pagination"]) do
-          %{"has_more" => true, "next" => next} when is_binary(next) ->
-            page(String.replace_prefix(next, base_url(), ""), acc ++ data, left - 1)
-
-          _ ->
-            {:ok, acc ++ data}
-        end
+        pagination = get_in(body, ["meta", "pagination"]) || %{}
+        more = pagination["has_more"] == true
+        {:ok, %{items: data, has_more: more, next: if(more, do: pagination["next"])}}
 
       {:ok, _body} ->
         {:error, :invalid_response}
@@ -280,11 +285,15 @@ defmodule StabileoBilling.Providers.Paddle do
 
       case Http.request(method, base_url() <> path, headers, body) do
         {:ok, status, decoded} when status in 200..299 -> {:ok, decoded}
+        {:ok, 429, decoded} -> {:error, {:rate_limited, retry_after(decoded)}}
         {:ok, status, decoded} -> {:error, {:http_error, status, decoded}}
         {:error, reason} -> {:error, reason}
       end
     end
   end
+
+  defp retry_after(%{"retry_after" => seconds}) when is_integer(seconds), do: seconds
+  defp retry_after(_decoded), do: 60
 
   defp key do
     if configured?(), do: {:ok, api_key()}, else: {:error, :not_configured}

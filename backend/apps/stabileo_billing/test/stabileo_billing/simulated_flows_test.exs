@@ -90,7 +90,9 @@ defmodule StabileoBilling.SimulatedFlowsTest do
     txn = Repo.one!(from(t in BillingTransaction, where: t.account_id == ^account.id))
     assert txn.tax == 210
     assert txn.total == 1_210
-    assert txn.country == "AR"
+    assert txn.country == nil
+    assert %{success: 1} = Oban.drain_queue(queue: :billing, with_scheduled: false)
+    assert Repo.reload!(txn).country == "AR"
     assert Ledger.balance(account.id, "test") == credits(500)
   end
 
@@ -259,11 +261,13 @@ defmodule StabileoBilling.SimulatedFlowsTest do
     assert Ledger.balance(account.id, "test") == 0
 
     {:ok, report} = Reconcile.run()
-    assert report.transactions_recovered == 1
+    assert report.events.applied == 2
+    assert report.events.complete
     assert Ledger.balance(account.id, "test") == credits(500)
 
     {:ok, report} = Reconcile.run()
-    assert report.transactions_recovered == 0
+    assert report.events.applied == 0
+    assert report.transactions.recovered == 0
     assert Ledger.balance(account.id, "test") == credits(500)
   end
 

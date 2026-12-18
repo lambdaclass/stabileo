@@ -22,7 +22,12 @@ defmodule StabileoBilling.Provider do
               account_id: String.t()
             }) :: {:ok, %{external_id: String.t(), url: String.t()}} | {:error, term()}
   @callback get_transaction(String.t()) :: {:ok, entity()} | {:error, term()}
-  @callback list_transactions(DateTime.t()) :: {:ok, [entity()]} | {:error, term()}
+  @type page :: %{items: [entity()], has_more: boolean(), next: String.t() | nil}
+
+  @callback list_transactions(since :: DateTime.t(), cursor :: String.t() | nil) ::
+              {:ok, page()} | {:error, term()}
+  @callback list_events(after_id :: String.t() | nil, per_page :: pos_integer()) ::
+              {:ok, %{events: [map()], has_more: boolean()}} | {:error, term()}
   @callback get_subscription(String.t()) :: {:ok, entity()} | {:error, term()}
   @callback cancel_subscription(String.t(), :next_billing_period | :immediately) ::
               {:ok, entity()} | {:error, term()}

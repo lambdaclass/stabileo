@@ -15,7 +15,7 @@ defmodule StabileoBilling.Paddle.Payload do
        origin: t["origin"],
        customer_id: t["customer_id"],
        subscription_id: t["subscription_id"],
-       items: Enum.map(Map.get(t, "items") || [], &item/1),
+       items: items(t),
        period_start: datetime(period["starts_at"]),
        period_end: datetime(period["ends_at"]),
        billed_at: datetime(t["billed_at"]),
@@ -29,6 +29,8 @@ defmodule StabileoBilling.Paddle.Payload do
      |> Map.merge(totals(Map.get(details, "totals") || %{}, t["currency_code"]))
      |> Map.merge(payout(Map.get(details, "payout_totals") || %{}))}
   end
+
+  def transaction(_t), do: {:error, :invalid_payload}
 
   defp totals(totals, currency) do
     %{
@@ -51,31 +53,43 @@ defmodule StabileoBilling.Paddle.Payload do
     }
   end
 
-  def transaction(_t), do: {:error, :invalid_payload}
+  defp items(t) do
+    lines = get_in(t, ["details", "line_items"]) || []
+    Enum.map(Map.get(t, "items") || [], &item(&1, lines))
+  end
 
-  defp item(item) do
+  defp item(item, lines) do
     price = item["price"] || %{}
     unit = price["unit_price"] || %{}
+    price_id = price["id"] || item["price_id"]
 
     %{
-      price_id: price["id"] || item["price_id"],
-      quantity: item["quantity"] || 1,
+      price_id: price_id,
+      item_id: Enum.find_value(lines, &(&1["price_id"] == price_id && &1["id"])),
+      quantity: item["quantity"],
+      prorated?: is_map(item["proration"]),
       unit_amount: amount(unit["amount"]),
       unit_currency: upcase(unit["currency_code"])
     }
   end
 
+  @doc "The id Paddle gives a transaction's line for `price_id`, which a partial refund names."
+  def line_item_id(t, price_id) do
+    t |> items() |> Enum.find_value(&(&1.price_id == price_id && &1.item_id))
+  end
+
   def subscription(%{"id" => id} = s) when is_binary(id) do
     period = s["current_billing_period"] || %{}
     scheduled = s["scheduled_change"]
-    item = (s["items"] || []) |> List.first() || %{}
+    price_ids = Enum.map(s["items"] || [], &(get_in(&1, ["price", "id"]) || &1["price_id"]))
 
     {:ok,
      %{
        external_id: id,
        status: s["status"],
        customer_id: s["customer_id"],
-       price_id: get_in(item, ["price", "id"]) || item["price_id"],
+       price_ids: Enum.reject(price_ids, &is_nil/1),
+       paused_at: datetime(s["paused_at"]),
        period_start: datetime(period["starts_at"]),
        period_end: datetime(period["ends_at"]),
        scheduled_change: scheduled(scheduled),

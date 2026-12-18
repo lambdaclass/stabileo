@@ -99,18 +99,30 @@ defmodule StabileoBilling.Providers.Simulated do
   end
 
   @impl true
-  def get_transaction(id), do: fetch("transaction", id)
+  def get_transaction(id) do
+    with {:ok, txn} <- fetch("transaction", id),
+         do: {:ok, Map.put_new(txn, "address", %{"country_code" => "US"})}
+  end
 
   @impl true
-  def list_transactions(since) do
-    {:ok,
-     Repo.all(
-       from(e in BillingSimulatedEntity,
-         where: e.kind == "transaction" and e.updated_at >= ^since,
-         order_by: e.updated_at,
-         select: e.data
-       )
-     )}
+  def list_transactions(since, cursor), do: list_transactions(since, cursor, 30)
+
+  def list_transactions(since, cursor, per_page) do
+    after_id = cursor && String.replace_prefix(cursor, "after:", "")
+
+    query =
+      from(e in BillingSimulatedEntity,
+        where: e.kind == "transaction" and e.updated_at >= ^since,
+        order_by: [asc: e.external_id],
+        limit: ^(per_page + 1),
+        select: e.data
+      )
+
+    query = if after_id, do: where(query, [e], e.external_id > ^after_id), else: query
+    rows = Repo.all(query)
+    page = Enum.take(rows, per_page)
+    more = length(rows) > per_page
+    {:ok, %{items: page, has_more: more, next: if(more, do: "after:" <> List.last(page)["id"])}}
   end
 
   @impl true
@@ -136,11 +148,7 @@ defmodule StabileoBilling.Providers.Simulated do
   def cancel_subscription(id, :immediately) do
     with {:ok, sub} <- fetch("subscription", id) do
       sub
-      |> Map.merge(%{
-        "status" => "canceled",
-        "canceled_at" => iso(now()),
-        "scheduled_change" => nil
-      })
+      |> stopped("canceled", %{"canceled_at" => iso(now())})
       |> touch()
       |> save_and_emit("subscription", ["subscription.canceled"], %{})
     end
@@ -313,6 +321,8 @@ defmodule StabileoBilling.Providers.Simulated do
       "items" => txn["items"],
       "custom_data" => txn["custom_data"],
       "current_billing_period" => %{"starts_at" => iso(starts), "ends_at" => iso(ends)},
+      "next_billed_at" => iso(ends),
+      "paused_at" => nil,
       "scheduled_change" => nil,
       "started_at" => iso(starts),
       "first_billed_at" => iso(starts),
@@ -368,10 +378,8 @@ defmodule StabileoBilling.Providers.Simulated do
          true <- sub["status"] in ["active", "past_due"] || {:error, :not_active} do
       if match?(%{"action" => "cancel"}, sub["scheduled_change"]) do
         sub
-        |> Map.merge(%{
-          "status" => "canceled",
-          "canceled_at" => get_in(sub, ["current_billing_period", "ends_at"]),
-          "scheduled_change" => nil
+        |> stopped("canceled", %{
+          "canceled_at" => get_in(sub, ["current_billing_period", "ends_at"])
         })
         |> touch()
         |> save_and_emit("subscription", ["subscription.canceled"], opts)
@@ -410,7 +418,13 @@ defmodule StabileoBilling.Providers.Simulated do
         })
 
       sub =
-        sub |> Map.merge(%{"status" => "past_due", "current_billing_period" => period}) |> touch()
+        sub
+        |> Map.merge(%{
+          "status" => "past_due",
+          "current_billing_period" => period,
+          "next_billed_at" => period["ends_at"]
+        })
+        |> touch()
 
       put("transaction", txn_id, txn)
       put("subscription", sub["id"], sub)
@@ -427,14 +441,20 @@ defmodule StabileoBilling.Providers.Simulated do
       {:ok, sub}
     else
       sub =
-        sub |> Map.merge(%{"status" => "active", "current_billing_period" => period}) |> touch()
+        sub
+        |> Map.merge(%{
+          "status" => "active",
+          "current_billing_period" => period,
+          "next_billed_at" => period["ends_at"]
+        })
+        |> touch()
 
       put("transaction", txn_id, txn)
       put("subscription", sub["id"], sub)
 
       deliver_all(
         [
-          {"subscription.updated", sub},
+          {opts["event"] || "subscription.updated", sub},
           {"transaction.paid", txn},
           {"transaction.completed", txn}
         ],
@@ -547,12 +567,30 @@ defmodule StabileoBilling.Providers.Simulated do
       "customer_id" => txn["customer_id"],
       "currency_code" => txn["currency_code"],
       "reason" => reason,
+      "items" => [
+        %{
+          "item_id" => line_item_id(txn["id"], 0),
+          "type" => type,
+          "amount" => Integer.to_string(total),
+          "proration" => nil,
+          "totals" => %{
+            "subtotal" => Integer.to_string(total - tax),
+            "tax" => Integer.to_string(tax),
+            "total" => Integer.to_string(total)
+          }
+        }
+      ],
       "totals" => %{
         "subtotal" => Integer.to_string(total - tax),
         "tax" => Integer.to_string(tax),
         "total" => Integer.to_string(total),
+        "fee" => "0",
+        "earnings" => Integer.to_string(total - tax),
+        "retained_fee" => "0",
         "currency_code" => txn["currency_code"]
       },
+      "credit_applied_to_balance" => nil,
+      "tax_rates_used" => nil,
       "created_at" => iso(now()),
       "updated_at" => iso(now())
     }
@@ -600,7 +638,7 @@ defmodule StabileoBilling.Providers.Simulated do
       "customer_id" => sub["customer_id"],
       "subscription_id" => sub["id"],
       "currency_code" => price.currency,
-      "custom_data" => %{},
+      "custom_data" => nil,
       "items" => [item(external_price, price)],
       "details" => %{"totals" => totals, "payout_totals" => totals},
       "payments" => [%{"status" => "captured"}],
@@ -616,8 +654,10 @@ defmodule StabileoBilling.Providers.Simulated do
   defp item(external_price, price) do
     %{
       "quantity" => 1,
+      "proration" => nil,
       "price" => %{
         "id" => external_price,
+        "product_id" => "pro_sim_" <> compact(price.product_id),
         "unit_price" => %{
           "amount" => Integer.to_string(price.unit_amount),
           "currency_code" => price.currency
@@ -672,13 +712,28 @@ defmodule StabileoBilling.Providers.Simulated do
   defp encode(type, data) do
     occurred = data["updated_at"] || iso(now())
 
-    Jason.encode!(%{
-      "event_id" => "evt_sim_" <> hash("#{type}|#{data["id"]}|#{occurred}|#{data["status"]}"),
+    data =
+      if String.starts_with?(type, "transaction."), do: Map.delete(data, "address"), else: data
+
+    id = "evt_sim_" <> sortable() <> hash("#{type}|#{data["id"]}|#{occurred}|#{data["status"]}")
+
+    event = %{
+      "event_id" => id,
       "event_type" => type,
       "occurred_at" => occurred,
       "notification_id" => "ntf_sim_" <> hash("#{type}|#{data["id"]}|#{occurred}"),
       "data" => data
-    })
+    }
+
+    put("event", id, event)
+    Jason.encode!(event)
+  end
+
+  defp sortable do
+    System.os_time(:microsecond)
+    |> Integer.to_string()
+    |> String.pad_leading(17, "0")
+    |> Kernel.<>("_")
   end
 
   defp send_raw(raw) do
@@ -719,7 +774,92 @@ defmodule StabileoBilling.Providers.Simulated do
 
   defp local_price(_), do: {:error, :unknown_price}
 
-  defp put(kind, id, data) do
+  defp put("transaction", id, data), do: put_entity("transaction", id, with_line_items(data))
+  defp put(kind, id, data), do: put_entity(kind, id, data)
+
+  defp with_line_items(%{"items" => items} = txn) when is_list(items) do
+    lines =
+      items
+      |> Enum.with_index()
+      |> Enum.map(fn {item, n} ->
+        %{
+          "id" => line_item_id(txn["id"], n),
+          "price_id" => get_in(item, ["price", "id"]),
+          "quantity" => item["quantity"],
+          "proration" => item["proration"],
+          "totals" =>
+            Map.take(get_in(txn, ["details", "totals"]) || %{}, [
+              "subtotal",
+              "tax",
+              "total",
+              "discount"
+            ])
+        }
+      end)
+
+    put_in(txn, [Access.key("details", %{}), "line_items"], lines)
+  end
+
+  defp with_line_items(txn), do: txn
+
+  defp line_item_id(txn_id, n), do: "txnitm_sim_" <> hash("#{txn_id}|#{n}")
+
+  defp stopped(sub, status, extra) do
+    sub
+    |> Map.merge(%{
+      "status" => status,
+      "current_billing_period" => nil,
+      "next_billed_at" => nil,
+      "scheduled_change" => nil
+    })
+    |> Map.merge(extra)
+  end
+
+  @doc "Pauses a subscription now, as Paddle does: no billing period while paused."
+  def pause(sub_id, opts \\ %{}) do
+    with {:ok, sub} <- fetch("subscription", sub_id),
+         true <- sub["status"] in ["active", "past_due"] || {:error, :not_active} do
+      sub
+      |> stopped("paused", %{"paused_at" => iso(now())})
+      |> touch()
+      |> save_and_emit("subscription", ["subscription.paused"], opts)
+    end
+  end
+
+  @doc "Resumes a paused subscription on a new billing period, billed now."
+  def resume(sub_id, opts \\ %{}) do
+    with {:ok, sub} <- fetch("subscription", sub_id),
+         true <- sub["status"] == "paused" || {:error, :not_paused} do
+      starts = now()
+
+      bill_period(
+        %{
+          sub
+          | "current_billing_period" => %{"ends_at" => iso(starts)},
+            "status" => "active",
+            "paused_at" => nil
+        },
+        Map.put(opts, "event", "subscription.resumed")
+      )
+    end
+  end
+
+  @impl true
+  def list_events(after_id, per_page) do
+    query =
+      from(e in BillingSimulatedEntity,
+        where: e.kind == "event",
+        order_by: [asc: e.external_id],
+        limit: ^(per_page + 1),
+        select: e.data
+      )
+
+    query = if after_id, do: where(query, [e], e.external_id > ^after_id), else: query
+    rows = Repo.all(query)
+    {:ok, %{events: Enum.take(rows, per_page), has_more: length(rows) > per_page}}
+  end
+
+  defp put_entity(kind, id, data) do
     %BillingSimulatedEntity{}
     |> BillingSimulatedEntity.changeset(%{kind: kind, external_id: id, data: data})
     |> Repo.insert!(

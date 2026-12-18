@@ -66,7 +66,7 @@ defmodule StabileoBilling.Checkout do
   end
 
   defp allowed(account, provider, %{product: %{kind: "credit_pack"}}) do
-    if CreditPolicy.get("packs_require_plan") and
+    if CreditPolicy.get("packs_require_plan", provider.mode()) and
          is_nil(live_subscription(account.id, provider.mode())),
        do: {:error, :billing_plan_required},
        else: :ok

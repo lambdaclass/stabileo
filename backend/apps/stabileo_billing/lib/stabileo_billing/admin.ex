@@ -35,7 +35,8 @@ defmodule StabileoBilling.Admin do
       mode: StabileoBilling.mode(),
       live_allowed: StabileoBilling.live_allowed?(),
       simulator: StabileoBilling.Simulator.available?(),
-      policy: CreditPolicy.current(),
+      policy: CreditPolicy.current("test"),
+      live_policy: CreditPolicy.current("live"),
       policy_defaults: CreditPolicy.defaults()
     }
   end
@@ -88,8 +89,10 @@ defmodule StabileoBilling.Admin do
   def refund(%Account{} = admin, transaction_id, params) do
     with {:ok, reason} <- Catalog.reason(params),
          {:ok, txn} <- get(BillingTransaction, transaction_id),
+         {:ok, _mode} <- writable(txn.mode),
          {:ok, module} <- StabileoBilling.module_for(txn.provider),
-         {:ok, request} <- refund_request(txn, params, reason) do
+         {:ok, request} <- refund_request(txn, params, reason),
+         {:ok, request} <- with_line_item(request, txn, module) do
       Audit.run(
         admin,
         "billing.refund_request",
@@ -123,10 +126,35 @@ defmodule StabileoBilling.Admin do
       {:ok,
        %{transaction_id: txn.external_id, type: :full, amount: nil, item_id: nil, reason: reason}}
 
+  defp with_line_item(%{type: :partial, item_id: nil} = request, txn, module) do
+    external =
+      txn.price_id &&
+        Repo.one(
+          from(p in StabileoRepo.Schemas.BillingProviderPrice,
+            where:
+              p.price_id == ^txn.price_id and p.provider == ^txn.provider and p.mode == ^txn.mode,
+            select: p.external_price_id
+          )
+        )
+
+    item =
+      txn.item_id ||
+        with {:ok, raw} <- module.get_transaction(txn.external_id),
+             do: StabileoBilling.Paddle.Payload.line_item_id(raw, external)
+
+    if is_binary(item),
+      do: {:ok, %{request | item_id: item}},
+      else:
+        {:error, {:validation, %{"amount" => ["the provider did not name the line to refund"]}}}
+  end
+
+  defp with_line_item(request, _txn, _module), do: {:ok, request}
+
   @doc "Cancels a subscription at the provider, now or at the end of its period."
   def cancel_subscription(%Account{} = admin, id, params) do
     with {:ok, reason} <- Catalog.reason(params),
          {:ok, sub} <- get(BillingSubscription, id),
+         {:ok, _mode} <- writable(sub.mode),
          {:ok, module} <- StabileoBilling.module_for(sub.provider) do
       effective = if params["immediately"] == true, do: :immediately, else: :next_billing_period
 
@@ -146,25 +174,28 @@ defmodule StabileoBilling.Admin do
            params["credits"] ||
              {:error, {:validation, %{"credits" => ["must be a whole number other than zero"]}}},
          {:ok, reason} <- Catalog.reason(params) do
-      Ledger.admin_grant(admin, params["account_id"], %{
-        "amount_micros" => credits * StabileoBilling.credit_micros(),
-        "note" => reason,
-        "origin" => params["origin"],
-        "expires_at" => params["expires_at"],
-        "mode" => params["mode"]
-      })
+      with {:ok, mode} <- writable(params["mode"]) do
+        Ledger.admin_grant_with(admin, params["account_id"], %{
+          "amount_micros" => credits * StabileoBilling.credit_micros(),
+          "note" => reason,
+          "origin" => params["origin"],
+          "expires_at" => params["expires_at"],
+          "mode" => mode
+        })
+      end
     end
   end
 
   def set_policy(%Account{} = admin, params) do
-    with {:ok, reason} <- Catalog.reason(params),
-         {:ok, policy} <- CreditPolicy.validate(params["policy"]) do
+    with {:ok, mode} <- writable(params["mode"]),
+         {:ok, reason} <- Catalog.reason(params),
+         {:ok, policy} <- CreditPolicy.validate(params["policy"], mode) do
       Audit.run(
         admin,
         "billing.policy_set",
-        fn -> save_policy(policy) end,
-        {"settings", "ai_credit_policy"},
-        %{policy: policy, reason: reason}
+        fn -> save_policy(policy, mode) end,
+        {"settings", "ai_credit_policy_#{mode}"},
+        %{policy: policy, mode: mode, reason: reason}
       )
     end
   end
@@ -185,9 +216,24 @@ defmodule StabileoBilling.Admin do
   def set_enabled(_admin, _params),
     do: {:error, {:validation, %{"enabled" => ["must be true or false"]}}}
 
-  defp save_policy(policy) do
-    with {:ok, _} <- Features.set_ai_credit_policy(policy), do: {:ok, policy}
+  defp save_policy(policy, mode) do
+    with {:ok, _} <- Features.set_ai_credit_policy(policy, mode), do: {:ok, policy}
   end
+
+  @doc """
+  The mode a staff change may touch: `test` when none is named, and `live` only once this build
+  allows real money. Reading live data is never blocked; changing it is.
+  """
+  def writable(nil), do: {:ok, "test"}
+  def writable("test"), do: {:ok, "test"}
+
+  if StabileoBilling.live_allowed?() do
+    def writable("live"), do: {:ok, "live"}
+  else
+    def writable("live"), do: {:error, :billing_live_locked}
+  end
+
+  def writable(_mode), do: {:error, {:validation, %{"mode" => ["is invalid"]}}}
 
   defp save_enabled(enabled) do
     with {:ok, _} <- Features.set_billing_enabled(enabled), do: {:ok, enabled}

@@ -246,12 +246,13 @@ defmodule StabileoBilling.Catalog do
 
   @doc "Staff record the provider's ids for a version, made in the provider's dashboard."
   def link_price(%Account{} = admin, price_id, params) do
-    with {:ok, reason} <- reason(params),
+    with {:ok, _mode} <- StabileoBilling.Admin.writable(params["mode"]),
+         {:ok, reason} <- reason(params),
          {:ok, price} <- get_price(price_id) do
       attrs = %{
         price_id: price.id,
         provider: params["provider"],
-        mode: params["mode"],
+        mode: params["mode"] || "test",
         external_product_id: params["external_product_id"],
         external_price_id: params["external_price_id"]
       }
@@ -262,7 +263,8 @@ defmodule StabileoBilling.Catalog do
 
   @doc "Creates the version's product and price on the deployment's provider and records their ids."
   def push_price(%Account{} = admin, price_id, provider, params) do
-    with {:ok, reason} <- reason(params),
+    with {:ok, _mode} <- StabileoBilling.Admin.writable(provider.mode()),
+         {:ok, reason} <- reason(params),
          {:ok, price} <- get_price(price_id),
          :ok <- not_pushed(price, provider),
          {:ok, product_id} <- external_product(price.product, provider),

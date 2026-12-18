@@ -136,6 +136,17 @@ defmodule StabileoBilling.PaddleContractTest do
     Events.receive_notification("paddle", raw, [{"paddle-signature", header}])
   end
 
+  defp order!(account, price, kind \\ "subscription") do
+    Repo.insert!(%StabileoRepo.Schemas.BillingOrder{
+      account_id: account.id,
+      price_id: price.id,
+      provider: "paddle",
+      mode: "test",
+      kind: kind,
+      status: "open"
+    })
+  end
+
   defp customer(account) do
     Repo.insert!(%BillingCustomer{
       account_id: account.id,
@@ -311,8 +322,17 @@ defmodule StabileoBilling.PaddleContractTest do
              }}
       end)
 
-      assert {:ok, [%{"id" => "txn_1"}, %{"id" => "txn_2"}]} =
-               Paddle.list_transactions(~U[2026-12-01 00:00:00Z])
+      assert {:ok, %{items: [%{"id" => "txn_1"}], has_more: true, next: next}} =
+               Paddle.list_transactions(~U[2026-12-01 00:00:00Z], nil)
+
+      assert_received {:paddle_request, :get, first, nil, _}
+      assert first =~ "order_by=updated_at%5BASC%5D" and first =~ "per_page=30"
+      assert first =~ "updated_at%5BGTE%5D=2026-12-01T00%3A00%3A00Z"
+
+      assert {:ok, %{items: [%{"id" => "txn_2"}], has_more: false, next: nil}} =
+               Paddle.list_transactions(~U[2026-12-01 00:00:00Z], next)
+
+      assert_received {:paddle_request, :get, "/transactions?after=txn_1", nil, _}
     end
 
     test "nothing is sent when the provider is not configured" do
@@ -375,12 +395,14 @@ defmodule StabileoBilling.PaddleContractTest do
     end
 
     test "transaction.completed for a known customer grants the period's credits once, in mode test",
-         %{account: account} do
+         %{account: account, pro: pro} do
       customer(account)
+      order = order!(account, pro)
+      paid = txn(%{"custom_data" => %{"order_id" => order.id}})
 
       assert {:ok, :processed} = notify("subscription.created", sub())
-      assert {:ok, :processed} = notify("transaction.completed", txn(), "evt_done")
-      assert {:ok, :duplicate} = notify("transaction.completed", txn(), "evt_done")
+      assert {:ok, :processed} = notify("transaction.completed", paid, "evt_done")
+      assert {:ok, :duplicate} = notify("transaction.completed", paid, "evt_done")
 
       row = Repo.get_by!(BillingTransaction, external_id: "txn_01hcheckout")
       assert row.mode == "test"
@@ -391,26 +413,35 @@ defmodule StabileoBilling.PaddleContractTest do
       assert Repo.get_by!(BillingEvent, external_id: "evt_done").deliveries == 2
     end
 
-    test "a transaction for an unknown customer waits and is applied once the customer is known",
+    test "a renewal for an unknown subscription waits and is applied once it is known",
          %{account: account} do
-      assert {:ok, :queued} = notify("transaction.completed", txn(), "evt_early")
+      assert {:ok, :queued} =
+               notify(
+                 "transaction.completed",
+                 txn(%{"origin" => "subscription_recurring", "custom_data" => nil}),
+                 "evt_early"
+               )
+
       assert Repo.get_by!(BillingEvent, external_id: "evt_early").status == "failed"
       assert_enqueued(worker: StabileoBilling.Workers.ProcessEvent)
 
       customer(account)
+      assert {:ok, :processed} = notify("subscription.created", sub())
       event = Repo.get_by!(BillingEvent, external_id: "evt_early")
       assert {:ok, :processed} = Events.process(event.id)
       assert Ledger.balance(account.id, "test") == credits(1_000)
     end
 
     test "a price that is not ours, or a unit amount that differs, grants nothing and raises an issue",
-         %{account: account} do
+         %{account: account, pro: pro} do
       customer(account)
+      order = order!(account, pro)
 
       notify(
         "transaction.completed",
         txn(%{
           "id" => "txn_foreign",
+          "custom_data" => %{"order_id" => order.id},
           "items" => [%{"price" => %{"id" => "pri_unknown"}, "quantity" => 1}]
         })
       )
@@ -418,6 +449,7 @@ defmodule StabileoBilling.PaddleContractTest do
       tampered =
         txn(%{
           "id" => "txn_cheap",
+          "custom_data" => %{"order_id" => order.id},
           "items" => [
             %{
               "price" => %{
@@ -479,10 +511,14 @@ defmodule StabileoBilling.PaddleContractTest do
          %{account: account} do
       customer(account)
 
+      pack = price("credits_500")
+      order = order!(account, pack, "credit_pack")
+
       notify(
         "transaction.completed",
         txn(%{
           "subscription_id" => nil,
+          "custom_data" => %{"order_id" => order.id},
           "origin" => "web",
           "billing_period" => nil,
           "items" => [
@@ -507,8 +543,6 @@ defmodule StabileoBilling.PaddleContractTest do
       )
 
       assert Ledger.balance(account.id, "test") == 0
-
-      pack = price("credits_500")
 
       Repo.insert!(%BillingProviderPrice{
         price_id: pack.id,
@@ -571,7 +605,7 @@ defmodule StabileoBilling.PaddleContractTest do
         )
 
       assert s.cancel_at_period_end
-      assert s.price_id == "pri_01hpro"
+      assert s.price_ids == ["pri_01hpro"]
     end
   end
 

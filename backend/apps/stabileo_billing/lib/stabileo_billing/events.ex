@@ -31,6 +31,14 @@ defmodule StabileoBilling.Events do
     end
   end
 
+  @doc """
+  An event read back from the provider's event log, as reconciliation finds it: stored and applied
+  like a notification, and a no-op when the notification already came.
+  """
+  def ingest(module, %{} = raw) do
+    with {:ok, event} <- Payload.event(raw), do: event |> store(module) |> handle()
+  end
+
   defp store(event, module) do
     {:ok, row} =
       %BillingEvent{}
@@ -63,7 +71,11 @@ defmodule StabileoBilling.Events do
 
   @doc "Applies a stored event once; any number of calls, at once or again, apply it at most once."
   def process(id) do
-    result = Repo.transaction(fn -> apply_locked(id) end)
+    result =
+      case Repo.transaction(fn -> apply_locked(id) end) do
+        {:error, {:incomplete, _fields}} = incomplete -> refetched(id, incomplete)
+        other -> other
+      end
 
     case result do
       {:ok, "ignored"} ->
@@ -80,6 +92,20 @@ defmodule StabileoBilling.Events do
     exception ->
       failed(id, Exception.message(exception))
       {:error, :exception}
+  end
+
+  defp refetched(id, incomplete) do
+    row = Repo.get!(BillingEvent, id)
+
+    with "transaction." <> _ <- row.event_type,
+         {:ok, module} <- StabileoBilling.module_for(row.provider),
+         {:ok, fresh} <- module.get_transaction(row.payload["id"]),
+         true <- fresh != row.payload do
+      row |> Ecto.Changeset.change(payload: fresh) |> Repo.update!()
+      Repo.transaction(fn -> apply_locked(id) end)
+    else
+      _ -> incomplete
+    end
   end
 
   defp apply_locked(id) do
@@ -120,7 +146,10 @@ defmodule StabileoBilling.Events do
       )
 
     if row.attempts >= @max_attempts do
-      Issues.open(row.provider, row.mode, "event_failed", "event", row.external_id, nil, %{
+      kind =
+        if match?({:incomplete, _}, reason), do: "incomplete_transaction", else: "event_failed"
+
+      Issues.open(row.provider, row.mode, kind, "event", row.external_id, nil, %{
         event_type: row.event_type,
         error: row.last_error
       })

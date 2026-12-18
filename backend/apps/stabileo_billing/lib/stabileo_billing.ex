@@ -4,15 +4,16 @@ defmodule StabileoBilling do
 
   A deployment runs one provider (`BILLING_PROVIDER`): `simulated`, which moves no money, or
   `paddle`. Everything it writes carries the provider's mode: `test` for the simulator and Paddle
-  Sandbox, `live` for real money. This build refuses Paddle live: `@live_allowed` is false, so no
-  configuration can make it charge a card.
+  Sandbox, `live` for real money. This build refuses Paddle live: `live_allowed?/0` is read at
+  compile time (`config :stabileo_billing, :live_allowed`, false unless a config file says otherwise),
+  so no runtime setting or environment variable can make it charge a card.
   """
 
   alias StabileoBilling.Providers.{Paddle, Simulated}
   alias StabileoRepo.Features
 
   @providers %{"paddle" => Paddle, "simulated" => Simulated}
-  @live_allowed false
+  @live_allowed Application.compile_env(:stabileo_billing, :live_allowed, false)
 
   def live_allowed?, do: @live_allowed
 

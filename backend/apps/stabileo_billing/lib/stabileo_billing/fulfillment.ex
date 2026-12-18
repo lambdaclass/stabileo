@@ -17,7 +17,8 @@ defmodule StabileoBilling.Fulfillment do
   import Ecto.Query
 
   alias StabileoAi.{CreditPolicy, Ledger}
-  alias StabileoBilling.{Catalog, Faults, Issues}
+  alias StabileoBilling.{Catalog, Faults, Issues, Periods, Validation}
+  alias StabileoBilling.Workers.EnrichTransaction
   alias StabileoRepo.Repo
 
   alias StabileoRepo.Schemas.{
@@ -29,50 +30,108 @@ defmodule StabileoBilling.Fulfillment do
     BillingTransaction
   }
 
-  @period_source "billing_subscription_period"
   @transaction_source "billing_transaction"
 
-  @doc "Call inside a transaction. Answers the transaction row, or `{:error, :not_ready}` to be retried."
+  @doc """
+  Call inside a transaction. Answers the transaction row; `{:error, :not_ready}` when what it needs
+  is not known yet, and `{:error, {:incomplete, fields}}` when the provider left out a field that
+  decides credits, to be asked again.
+  """
   def apply_transaction(provider, mode, txn) do
     with {:ok, owner} <- owner(provider, mode, txn),
          row = upsert_locked(provider, mode, txn.external_id),
          :ok <- Faults.check(:after_transaction_row) do
-      price = matched_price(provider, mode, txn)
-      kind = kind(txn, price)
-      problem = owner.problem || problem(provider, mode, txn, kind, price)
-      attrs = transaction_attrs(provider, mode, txn, owner, price, kind, row)
+      subscription = local_subscription(provider, mode, txn.subscription_id)
+
+      verdict =
+        if owner.problem,
+          do: {:issue, owner.problem, %{}},
+          else: Validation.check(provider, mode, txn, owner, subscription)
+
+      attrs = transaction_attrs(provider, mode, txn, owner, verdict, subscription, row)
       row = if newer?(txn.updated_at, row.provider_updated_at), do: save!(row, attrs), else: row
-      settle(provider, mode, row, price, txn, owner, problem)
+      EnrichTransaction.enqueue(row)
+      settle(provider, mode, row, txn, owner, verdict)
     end
   end
 
-  defp settle(provider, mode, row, _price, txn, owner, problem) when is_binary(problem) do
-    Issues.open(provider, mode, problem, "transaction", txn.external_id, owner.account_id, %{
-      price_id: Enum.map(txn.items, & &1.price_id),
-      currency: txn.currency,
-      total: txn.total
-    })
+  defp settle(provider, mode, row, txn, owner, {:issue, code, details}) do
+    Issues.open(
+      provider,
+      mode,
+      code,
+      "transaction",
+      txn.external_id,
+      owner.account_id,
+      Map.merge(
+        %{
+          price_id: Enum.map(txn.items, & &1.price_id),
+          currency: txn.currency,
+          total: txn.total
+        },
+        details
+      )
+    )
 
     {:ok, row}
   end
 
-  defp settle(
-         provider,
-         mode,
-         %{status: "completed", credits_granted_micros: 0} = row,
-         price,
-         txn,
-         owner,
-         nil
-       ),
-       do: grant(provider, mode, row, price, txn, owner)
+  defp settle(_provider, _mode, _row, _txn, _owner, {:incomplete, fields}),
+    do: {:error, {:incomplete, fields}}
 
-  defp settle(_provider, _mode, row, _price, _txn, owner, nil) do
+  defp settle(_provider, _mode, _row, _txn, _owner, {:not_ready, _why}), do: {:error, :not_ready}
+
+  defp settle(provider, mode, %{status: "completed"} = row, txn, owner, {:ok, verdict}) do
+    case verdict.kind do
+      "credit_pack" ->
+        grant_pack(provider, mode, row, verdict.price, owner)
+
+      kind when kind in ["subscription_first", "subscription_renewal"] ->
+        grant_period(provider, mode, row, verdict.price, txn, owner)
+
+      "subscription_change" ->
+        grant_change(provider, mode, row, txn, owner)
+
+      _ ->
+        {:ok, tap(row, &close_order(owner.order, &1))}
+    end
+  end
+
+  defp settle(_provider, _mode, row, _txn, owner, {:ok, _verdict}) do
     close_order(owner.order, row)
     {:ok, row}
   end
 
-  defp transaction_attrs(provider, mode, txn, owner, price, kind, row) do
+  defp transaction_attrs(provider, mode, txn, owner, verdict, subscription, row) do
+    txn
+    |> amounts()
+    |> Map.merge(links(provider, mode, txn, owner, subscription))
+    |> Map.merge(matched(txn, verdict, row))
+    |> then(&if(is_nil(&1.country), do: Map.delete(&1, :country), else: &1))
+  end
+
+  defp matched(_txn, {:ok, v}, row) do
+    %{
+      kind: v.kind,
+      price_id: (v.price && v.price.id) || row.price_id,
+      item_id: (v.item && v.item[:item_id]) || row.item_id
+    }
+  end
+
+  defp matched(txn, _verdict, _row), do: %{kind: Validation.kind(txn)}
+
+  defp links(provider, mode, txn, owner, subscription) do
+    %{
+      account_id: owner.account_id,
+      order_id: owner.order && owner.order.id,
+      subscription_id:
+        (subscription && subscription.id) ||
+          local_subscription_id(provider, mode, txn.subscription_id),
+      external_subscription_id: txn.subscription_id
+    }
+  end
+
+  defp amounts(txn) do
     txn
     |> Map.take([
       :origin,
@@ -86,17 +145,12 @@ defmodule StabileoBilling.Fulfillment do
       :invoice_number
     ])
     |> Map.merge(%{
-      account_id: owner.account_id,
-      order_id: owner.order && owner.order.id,
-      subscription_id: local_subscription_id(provider, mode, txn.subscription_id),
-      price_id: price && price.id,
-      kind: kind,
       status: status(txn),
       subtotal: txn.subtotal || 0,
       discount: txn.discount || 0,
       tax: txn.tax || 0,
       total: txn.total || 0,
-      country: txn.country || row.country,
+      country: txn.country,
       period_start: truncate(txn.period_start),
       period_end: truncate(txn.period_end),
       billed_at: truncate(txn.billed_at),
@@ -210,183 +264,164 @@ defmodule StabileoBilling.Fulfillment do
     )
   end
 
-  defp matched_price(provider, mode, txn) do
-    txn.items
-    |> Enum.map(&Catalog.by_external(provider, mode, &1.price_id))
-    |> Enum.reject(&is_nil/1)
-    |> List.last()
-  end
-
-  defp kind(_txn, %{product: %{kind: "credit_pack"}}), do: "credit_pack"
-  defp kind(%{origin: "subscription_recurring"}, _price), do: "subscription_renewal"
-  defp kind(%{origin: "subscription_update"}, _price), do: "subscription_change"
-  defp kind(%{origin: "subscription_payment_method_change"}, _price), do: "payment_method"
-  defp kind(%{subscription_id: id}, _price) when is_binary(id), do: "subscription_first"
-  defp kind(_txn, %{product: %{kind: "plan"}}), do: "subscription_first"
-  defp kind(_txn, _price), do: "other"
-
-  defp problem(_provider, _mode, _txn, "payment_method", _price), do: nil
-  defp problem(_provider, _mode, _txn, _kind, nil), do: "unknown_price"
-  defp problem(_provider, _mode, _txn, "subscription_change", _price), do: nil
-
-  defp problem(provider, mode, txn, _kind, price) do
-    item = Enum.find(txn.items, &(Catalog.by_external(provider, mode, &1.price_id) != nil))
-
-    cond do
-      item.quantity != 1 -> "amount_mismatch"
-      item.unit_currency && item.unit_currency != price.currency -> "currency_mismatch"
-      item.unit_amount && item.unit_amount != price.unit_amount -> "amount_mismatch"
-      true -> nil
-    end
-  end
-
-  defp grant(provider, mode, row, price, txn, owner) do
-    case credits_for(provider, mode, row, price, txn) do
-      {0, _lot} ->
-        close_order(owner.order, row)
-        {:ok, row}
-
-      {micros, lot} ->
-        balance = Ledger.lock(owner.account_id, mode)
-
-        if Ledger.lot_for(mode, lot.source_type, lot.source_id),
-          do: {:ok, tap(row, &close_order(owner.order, &1))},
-          else: post_grant(balance, provider, row, price, owner, micros, lot)
-    end
-  end
-
-  defp post_grant(balance, provider, row, price, owner, micros, lot) do
-    end_previous_periods(balance, provider, row, lot)
-    kind = if price.product.kind == "credit_pack", do: "purchase", else: "subscription_grant"
-    attrs = %{source: "billing:" <> provider, external_id: row.external_id, lot: lot}
-
-    with {:ok, entry, balance} <- Ledger.post(balance, kind, micros, attrs),
-         {:ok, _balance} <- Ledger.expire_due(balance) do
-      granted = Repo.get_by!(AiCreditLot, ledger_entry_id: entry.id)
-      row = save!(row, %{credits_granted_micros: micros, lot_id: granted.id})
-      close_order(owner.order, row)
-      {:ok, row}
-    end
-  end
-
-  defp credits_for(provider, _mode, row, %{product: %{kind: "credit_pack"}} = price, _txn) do
-    granted_at = row.billed_at || DateTime.utc_now()
-
-    {price.credits * StabileoBilling.credit_micros(),
-     %{
-       origin: "purchase",
-       expires_at: CreditPolicy.price_expiry(price.credit_expiry, granted_at, nil),
-       source_type: @transaction_source,
-       source_id: provider <> ":" <> row.external_id
-     }}
-  end
-
-  defp credits_for(provider, mode, row, price, txn) when row.kind == "subscription_change" do
-    case {CreditPolicy.get("plan_change_credits"), subscription_period(provider, mode, txn)} do
-      {"prorated_difference", %{key: key, start: start, finish: finish}} ->
-        already = period_granted(mode, key)
-        full = price.credits * StabileoBilling.credit_micros()
-        fraction = remaining_fraction(txn.period_start || DateTime.utc_now(), start, finish)
-        micros = max(0, trunc((full - already) * fraction))
-
-        {micros,
-         %{
-           origin: "subscription",
-           expires_at: finish,
-           source_type: @period_source,
-           source_id: key <> ":change:" <> row.external_id
-         }}
-
-      _ ->
-        {0, nil}
-    end
-  end
-
-  defp credits_for(provider, _mode, row, price, txn)
-       when row.kind in ["subscription_first", "subscription_renewal"] do
-    finish = truncate(txn.period_end)
-
-    if is_binary(txn.subscription_id) and finish do
-      {price.credits * StabileoBilling.credit_micros(),
-       %{
-         origin: "subscription",
-         expires_at:
-           CreditPolicy.price_expiry(
-             price.credit_expiry,
-             txn.period_start || DateTime.utc_now(),
-             finish
-           ),
-         source_type: @period_source,
-         source_id: period_key(provider, txn.subscription_id, finish)
-       }}
-    else
-      {0, nil}
-    end
-  end
-
-  defp credits_for(_provider, _mode, _row, _price, _txn), do: {0, nil}
-
-  defp period_key(provider, subscription, finish),
-    do: "#{provider}:#{subscription}:#{DateTime.to_unix(finish)}"
-
-  defp subscription_period(provider, mode, txn) do
-    with id when is_binary(id) <- txn.subscription_id,
-         %BillingSubscription{current_period_start: start, current_period_end: finish}
-         when not is_nil(start) and not is_nil(finish) <-
-           Repo.get_by(BillingSubscription, provider: provider, mode: mode, external_id: id) do
-      %{key: period_key(provider, id, finish), start: start, finish: finish}
-    else
-      _ -> nil
-    end
-  end
-
-  defp period_granted(mode, key) do
+  defp local_subscription(provider, mode, id) when is_binary(id) do
     Repo.one(
-      from(l in AiCreditLot,
-        where:
-          l.mode == ^mode and l.source_type == @period_source and like(l.source_id, ^(key <> "%")),
-        select: coalesce(sum(l.granted_micros), 0)
+      from(s in BillingSubscription,
+        where: s.provider == ^provider and s.mode == ^mode and s.external_id == ^id
       )
     )
-    |> then(fn
-      %Decimal{} = d -> Decimal.to_integer(d)
-      n -> n
-    end)
   end
 
-  defp remaining_fraction(from, start, finish) do
-    total = DateTime.diff(finish, start)
-    left = DateTime.diff(finish, from)
-    if total > 0, do: min(1.0, max(0.0, left / total)), else: 0.0
+  defp local_subscription(_provider, _mode, _id), do: nil
+
+  defp grant_pack(provider, mode, row, price, owner) do
+    granted_at = row.billed_at || DateTime.utc_now()
+
+    lot = %{
+      origin: "purchase",
+      expires_at: CreditPolicy.price_expiry(price.credit_expiry, granted_at, nil),
+      source_type: @transaction_source,
+      source_id: provider <> ":" <> row.external_id
+    }
+
+    balance = Ledger.lock(owner.account_id, mode)
+
+    post_once(
+      balance,
+      provider,
+      row,
+      owner,
+      "purchase",
+      price.credits * StabileoBilling.credit_micros(),
+      lot
+    )
   end
 
-  defp end_previous_periods(balance, _provider, row, %{
-         source_type: @period_source,
-         source_id: key
-       })
-       when row.kind == "subscription_renewal" do
-    prefix = key |> String.split(":") |> Enum.take(2) |> Enum.join(":")
-    starts = earliest(row.period_start, DateTime.utc_now())
+  defp grant_period(provider, mode, row, price, txn, owner) do
+    start = truncate(txn.period_start)
+    finish = truncate(txn.period_end)
+    sub = txn.subscription_id
+    balance = Ledger.lock(owner.account_id, mode)
+    key = Periods.key(provider, sub, start, finish)
 
-    ids =
+    if Ledger.lot_for(mode, Periods.source(), key) do
+      {:ok, tap(row, &close_order(owner.order, &1))}
+    else
+      Periods.end_earlier(balance, provider, sub, start)
+      ends = Periods.end_of(balance, provider, sub, start, finish)
+
+      lot = %{
+        origin: "subscription",
+        expires_at: earliest(CreditPolicy.price_expiry(price.credit_expiry, start, finish), ends),
+        source_type: Periods.source(),
+        source_id: key
+      }
+
+      post_once(
+        balance,
+        provider,
+        row,
+        owner,
+        "subscription_grant",
+        price.credits * StabileoBilling.credit_micros(),
+        lot
+      )
+    end
+  end
+
+  defp grant_change(provider, mode, row, txn, owner) do
+    balance = Ledger.lock(owner.account_id, mode)
+    change_start = truncate(txn.period_start)
+
+    base =
+      balance
+      |> Periods.lots(provider, txn.subscription_id)
+      |> Enum.filter(&(not String.contains?(&1.lot.source_id, ":change:")))
+      |> Enum.find(
+        &(DateTime.compare(&1.start, change_start) != :gt and
+            DateTime.compare(change_start, &1.finish) == :lt)
+      )
+
+    cond do
+      is_nil(base) ->
+        {:error, :not_ready}
+
+      CreditPolicy.get("plan_change_credits", mode) != "prorated_difference" ->
+        {:ok, tap(row, &close_order(owner.order, &1))}
+
+      true ->
+        top_up(balance, provider, mode, row, txn, owner, base)
+    end
+  end
+
+  defp top_up(balance, provider, mode, row, txn, owner, base) do
+    base_key = base.lot.source_id
+
+    owed =
+      Periods.owed(segments(provider, mode, txn.subscription_id, base), base.start, base.finish)
+
+    delta = max(0, owed - Periods.granted(mode, base_key))
+    key = Periods.change_key(base_key, row.external_id)
+
+    if delta == 0 or Ledger.lot_for(mode, Periods.source(), key) do
+      {:ok, tap(row, &close_order(owner.order, &1))}
+    else
+      lot = %{
+        origin: "subscription",
+        expires_at: base.lot.expires_at,
+        source_type: Periods.source(),
+        source_id: key
+      }
+
+      post_once(balance, provider, row, owner, "subscription_grant", delta, lot)
+    end
+  end
+
+  defp segments(provider, mode, subscription, base) do
+    changes =
       Repo.all(
-        from(l in AiCreditLot,
+        from(t in BillingTransaction,
+          join: p in assoc(t, :price),
           where:
-            l.account_id == ^balance.account_id and l.mode == ^balance.mode and
-              l.source_type == @period_source and like(l.source_id, ^(prefix <> ":%")) and
-              not like(l.source_id, ^(key <> "%")),
-          select: l.source_id
+            t.provider == ^provider and t.mode == ^mode and
+              t.external_subscription_id == ^subscription and
+              t.kind == "subscription_change" and t.status == "completed" and
+              t.period_start >= ^base.start and t.period_start < ^base.finish,
+          order_by: [asc: t.period_start, asc: t.external_id],
+          select: {t.period_start, p.credits}
         )
       )
 
-    if ids != [], do: Ledger.end_lots(balance, @period_source, ids, starts)
-    :ok
+    [
+      {base.start, base.lot.granted_micros}
+      | Enum.map(changes, fn {at, credits} -> {at, credits * StabileoBilling.credit_micros()} end)
+    ]
   end
 
-  defp end_previous_periods(_balance, _provider, _row, _lot), do: :ok
+  defp post_once(balance, provider, row, owner, kind, micros, lot) do
+    if Ledger.lot_for(balance.mode, lot.source_type, lot.source_id) do
+      {:ok, tap(row, &close_order(owner.order, &1))}
+    else
+      attrs = %{source: "billing:" <> provider, external_id: row.external_id, lot: lot}
 
-  defp earliest(nil, now), do: now
-  defp earliest(at, now), do: Enum.min([at, now], DateTime)
+      with {:ok, entry, balance} <- Ledger.post(balance, kind, micros, attrs),
+           {:ok, _balance} <- Ledger.expire_due(balance) do
+        granted = Repo.get_by!(AiCreditLot, ledger_entry_id: entry.id)
+
+        row =
+          save!(row, %{
+            credits_granted_micros: row.credits_granted_micros + micros,
+            lot_id: row.lot_id || granted.id
+          })
+
+        close_order(owner.order, row)
+        {:ok, row}
+      end
+    end
+  end
+
+  defp earliest(nil, other), do: other
+  defp earliest(at, other), do: Enum.min([at, other], DateTime)
 
   defp close_order(%BillingOrder{status: "open"} = order, %BillingTransaction{status: "completed"}) do
     order
@@ -431,7 +466,12 @@ defmodule StabileoBilling.Fulfillment do
   defp stale?(sub, existing), do: not newer?(sub.updated_at, existing.provider_updated_at)
 
   defp save_subscription(provider, mode, sub, existing, account_id) do
-    price = Catalog.by_external(provider, mode, sub.price_id)
+    before =
+      existing &&
+        Map.take(existing, [:status, :current_period_end])
+        |> then(&struct(BillingSubscription, &1))
+
+    {price, external_price} = plan_of(provider, mode, sub.price_ids, existing)
 
     attrs =
       sub
@@ -441,7 +481,7 @@ defmodule StabileoBilling.Fulfillment do
         provider: provider,
         mode: mode,
         price_id: price && price.id,
-        external_price_id: sub.price_id,
+        external_price_id: external_price,
         current_period_start: truncate(sub.period_start),
         current_period_end: truncate(sub.period_end),
         started_at: truncate(sub.started_at),
@@ -463,14 +503,35 @@ defmodule StabileoBilling.Fulfillment do
           "subscription",
           sub.external_id,
           account_id,
-          %{price_id: sub.price_id}
+          %{price_ids: sub.price_ids}
         )
 
     duplicate_check(saved)
     link_order(provider, mode, sub.custom_data["order_id"], saved)
-    ended(existing, saved)
+    ended(before, saved)
     moved_on(saved)
     {:ok, saved}
+  end
+
+  defp plan_of(provider, mode, price_ids, existing) do
+    plans =
+      for id <- price_ids,
+          price = Catalog.by_external(provider, mode, id),
+          price && price.product.kind == "plan",
+          do: {price, id}
+
+    case plans do
+      [one] ->
+        one
+
+      [] ->
+        {nil, List.first(price_ids)}
+
+      several ->
+        Enum.find(several, {nil, nil}, fn {_p, id} ->
+          existing && id == existing.external_price_id
+        end)
+    end
   end
 
   defp order_account(provider, mode, id) do
@@ -517,30 +578,23 @@ defmodule StabileoBilling.Fulfillment do
   end
 
   defp ended(
-         %BillingSubscription{status: before},
-         %BillingSubscription{status: "canceled"} = saved
+         %BillingSubscription{status: before, current_period_end: last_end},
+         %BillingSubscription{status: "canceled", canceled_at: at} = saved
        )
-       when before != "canceled" do
-    immediate? =
-      saved.canceled_at && saved.current_period_end &&
-        DateTime.compare(saved.canceled_at, saved.current_period_end) == :lt
+       when before != "canceled" and not is_nil(at) and not is_nil(last_end) do
+    immediate = DateTime.compare(at, last_end) == :lt
 
-    if immediate? and CreditPolicy.get("end_period_credits_on_immediate_cancel") do
+    if immediate and
+         CreditPolicy.get("end_period_credits_on_immediate_cancel", saved.mode) == true do
       balance = Ledger.lock(saved.account_id, saved.mode)
-      prefix = "#{saved.provider}:#{saved.external_id}:"
 
       ids =
-        Repo.all(
-          from(l in AiCreditLot,
-            where:
-              l.account_id == ^saved.account_id and l.mode == ^saved.mode and
-                l.source_type == @period_source and like(l.source_id, ^(prefix <> "%")),
-            select: l.source_id
-          )
-        )
+        for %{lot: lot} <- Periods.lots(balance, saved.provider, saved.external_id),
+            lot.remaining_micros > 0,
+            do: lot.source_id
 
       if ids != [] do
-        Ledger.end_lots(balance, @period_source, ids, saved.canceled_at)
+        Ledger.end_lots(balance, Periods.source(), ids, at)
         {:ok, _} = Ledger.expire_due(balance)
       end
     end
@@ -551,28 +605,13 @@ defmodule StabileoBilling.Fulfillment do
   defp ended(_before, _saved), do: :ok
 
   defp moved_on(
-         %BillingSubscription{current_period_start: start, current_period_end: finish} = saved
+         %BillingSubscription{current_period_start: %DateTime{} = start, status: status} = saved
        )
-       when not is_nil(start) and not is_nil(finish) do
-    key = period_key(saved.provider, saved.external_id, finish)
-    prefix = "#{saved.provider}:#{saved.external_id}:"
+       when status in ["active", "trialing", "past_due"] do
+    balance = Ledger.lock(saved.account_id, saved.mode)
 
-    ids =
-      Repo.all(
-        from(l in AiCreditLot,
-          where:
-            l.account_id == ^saved.account_id and l.mode == ^saved.mode and l.remaining_micros > 0 and
-              l.source_type == @period_source and like(l.source_id, ^(prefix <> "%")) and
-              not like(l.source_id, ^(key <> "%")),
-          select: l.source_id
-        )
-      )
-
-    if ids != [] do
-      balance = Ledger.lock(saved.account_id, saved.mode)
-      Ledger.end_lots(balance, @period_source, ids, earliest(start, DateTime.utc_now()))
-      {:ok, _} = Ledger.expire_due(balance)
-    end
+    if Periods.end_earlier(balance, saved.provider, saved.external_id, start) > 0,
+      do: {:ok, _} = Ledger.expire_due(balance)
 
     :ok
   end
@@ -612,7 +651,7 @@ defmodule StabileoBilling.Fulfillment do
           external_id: adj.external_id,
           action: adj.action,
           type: adj.type,
-          status: adj.status,
+          status: settled_status(existing_adjustment(provider, mode, adj), adj.status),
           currency: adj.currency,
           amount: adj.amount,
           tax: adj.tax,
@@ -623,6 +662,18 @@ defmodule StabileoBilling.Fulfillment do
       take_back(provider, mode, txn, row)
     end
   end
+
+  defp existing_adjustment(provider, mode, adj),
+    do:
+      Repo.get_by(BillingAdjustment, provider: provider, mode: mode, external_id: adj.external_id)
+
+  @final ~w(approved rejected reversed)
+
+  defp settled_status(%BillingAdjustment{status: kept}, incoming)
+       when kept in @final and incoming not in @final,
+       do: kept
+
+  defp settled_status(_existing, incoming), do: incoming
 
   defp take_back(
          provider,
@@ -685,18 +736,28 @@ defmodule StabileoBilling.Fulfillment do
 
   defp reversal_credits(txn, adj) do
     left = max(0, txn.credits_granted_micros - txn.credits_reversed_micros)
+    key = if adj.action == "chargeback", do: "chargeback_credits", else: "refund_credits"
 
-    policy =
-      CreditPolicy.get(
-        if adj.action == "chargeback", do: "chargeback_credits", else: "refund_credits"
-      )
+    whole? =
+      adj.type == "full" or (txn.total > 0 and txn.refunded_amount + adj.amount >= txn.total)
 
-    cond do
-      policy == "all_granted" or adj.type == "full" -> left
-      txn.total > 0 -> min(left, div(txn.credits_granted_micros * adj.amount, txn.total))
-      true -> 0
-    end
+    credits =
+      cond do
+        CreditPolicy.get(key, txn.mode) == "all_granted" or whole? -> left
+        txn.total > 0 -> min(left, div(txn.credits_granted_micros * adj.amount, txn.total))
+        true -> 0
+      end
+
+    reach(credits, txn)
   end
+
+  defp reach(credits, %BillingTransaction{lot_id: lot_id} = txn) when is_binary(lot_id) do
+    if CreditPolicy.get("refund_reach", txn.mode) == "lot_only",
+      do: min(credits, Repo.get!(AiCreditLot, lot_id).remaining_micros),
+      else: credits
+  end
+
+  defp reach(credits, _txn), do: credits
 
   defp save!(row, attrs), do: row |> BillingTransaction.changeset(attrs) |> Repo.update!()
 
@@ -709,6 +770,5 @@ defmodule StabileoBilling.Fulfillment do
 
   defp now, do: DateTime.utc_now() |> DateTime.truncate(:second)
 
-  def period_source, do: @period_source
   def transaction_source, do: @transaction_source
 end

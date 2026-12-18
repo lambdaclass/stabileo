@@ -16,16 +16,35 @@ defmodule StabileoBilling.Http.Httpc do
     method |> :httpc.request(request, http_opts(), body_format: :binary) |> handle()
   end
 
-  defp handle({:ok, {{_version, status, _reason}, _headers, ""}}), do: {:ok, status, %{}}
+  defp handle({:ok, {{_version, status, _reason}, headers, body}}) do
+    decoded =
+      case body do
+        "" -> {:ok, %{}}
+        body -> Jason.decode(body)
+      end
 
-  defp handle({:ok, {{_version, status, _reason}, _headers, body}}) do
-    case Jason.decode(body) do
-      {:ok, decoded} -> {:ok, status, decoded}
-      {:error, _} -> {:error, :invalid_response}
+    case decoded do
+      {:ok, map} when status == 429 and is_map(map) ->
+        {:ok, status, Map.put(map, "retry_after", retry_after(headers))}
+
+      {:ok, decoded} ->
+        {:ok, status, decoded}
+
+      {:error, _} ->
+        {:error, :invalid_response}
     end
   end
 
   defp handle({:error, reason}), do: {:error, {:request_failed, reason}}
+
+  defp retry_after(headers) do
+    with {_name, value} <- List.keyfind(headers, ~c"retry-after", 0),
+         {seconds, _rest} <- Integer.parse(to_string(value)) do
+      seconds
+    else
+      _ -> 60
+    end
+  end
 
   defp http_opts do
     [

@@ -1,9 +1,20 @@
 defmodule StabileoBilling.Reconcile do
   @moduledoc """
-  Brings Stabileo in line with the provider for what notifications missed: events stored but not
-  applied, checkouts left open, transactions Stabileo never heard of, and subscriptions whose state
-  drifted. Everything found is applied through `StabileoBilling.Fulfillment`, so a second run, or a
-  run racing a notification, changes nothing more. What cannot be applied becomes an issue.
+  Brings Stabileo in line with the provider for what notifications missed, in steps that each
+  resume where the last run stopped (`billing_sync_cursors`):
+
+  1. **Events.** The provider's own event log (Paddle keeps 90 days), read oldest first after the
+     last event applied, and fed to the same store and fulfilment as a notification. This recovers
+     transactions, subscription changes, refunds, chargebacks and their reversals alike.
+  2. **Transactions.** Every transaction updated since a watermark, page by page, for whatever is
+     older than the event log or was never notified; a completed one that granted nothing is applied.
+  3. **Subscriptions.** Each live subscription is read again and its state applied.
+
+  A step moves its cursor only after a page is applied, and is complete only when the provider said
+  there was nothing more. A run that hits the page cap, an error or a rate limit stops there and is
+  not taken as complete; a rate limit also records when to try again. Everything goes through
+  `StabileoBilling.Events` and `StabileoBilling.Fulfillment`, so running it again, or alongside a
+  notification, changes no balance twice.
   """
 
   import Ecto.Query
@@ -13,47 +24,163 @@ defmodule StabileoBilling.Reconcile do
   alias StabileoBilling.{Checkout, Events, Fulfillment, Issues}
   alias StabileoBilling.Paddle.Payload
   alias StabileoRepo.Repo
-  alias StabileoRepo.Schemas.{BillingSubscription, BillingTransaction}
+  alias StabileoRepo.Schemas.{BillingSubscription, BillingSyncCursor, BillingTransaction}
 
-  @lookback_s 3 * 86_400
+  @event_page 200
+  @default_pages 50
+  @first_lookback_s 30 * 86_400
+  @overlap_s 300
 
-  def run do
+  def run(opts \\ []) do
     case StabileoBilling.provider() do
       nil -> {:ok, %{skipped: true}}
-      provider -> {:ok, run(provider)}
+      provider -> {:ok, run(provider, opts)}
     end
   end
 
-  def run(provider) do
-    events = Enum.count(Events.stuck(), &match?({:ok, _}, Events.process(&1)))
+  def run(provider, opts) when is_atom(provider) do
+    pages = Keyword.get(opts, :max_pages, @default_pages)
+    events_applied = Enum.count(Events.stuck(), &match?({:ok, _}, Events.process(&1)))
     Enum.each(Checkout.stale_open(), &Checkout.sync/1)
-    {transactions, missing} = transactions(provider)
-    subscriptions = subscriptions(provider)
 
     %{
-      events_applied: events,
-      transactions_seen: transactions,
-      transactions_recovered: missing,
-      subscriptions_checked: subscriptions
+      events_applied: events_applied,
+      events: replay_events(provider, pages),
+      transactions:
+        sweep_transactions(provider, pages, Keyword.get(opts, :lookback_s, @first_lookback_s)),
+      subscriptions_checked: subscriptions(provider)
     }
   end
 
-  defp transactions(provider) do
-    since = DateTime.add(DateTime.utc_now(), -@lookback_s)
+  @doc "Where each step stands, for the admin and the report."
+  def cursors(provider) do
+    Repo.all(
+      from(c in BillingSyncCursor,
+        where: c.provider == ^provider.name() and c.mode == ^provider.mode()
+      )
+    )
+  end
 
-    case provider.list_transactions(since) do
-      {:ok, list} ->
-        recovered =
-          list
-          |> Enum.map(&Payload.transaction/1)
-          |> Enum.filter(&match?({:ok, %{status: "completed"}}, &1))
-          |> Enum.count(fn {:ok, txn} -> recover(provider, txn) end)
+  defp replay_events(provider, pages) do
+    cursor = cursor(provider, "events")
 
-        {length(list), recovered}
+    if waiting?(cursor) do
+      %{waiting_until: cursor.retry_after, complete: false}
+    else
+      read_events(provider, cursor, pages, 0, 0)
+    end
+  end
+
+  defp read_events(_provider, cursor, 0, read, applied),
+    do: finish(cursor, %{read: read, applied: applied, complete: false})
+
+  defp read_events(provider, cursor, left, read, applied) do
+    case provider.list_events(cursor.cursor, @event_page) do
+      {:ok, %{events: events, has_more: more}} ->
+        newly =
+          Enum.count(
+            events,
+            &(Events.ingest(provider, &1) in [{:ok, :processed}, {:ok, :ignored}])
+          )
+
+        last = events |> List.last() |> then(&(&1 && &1["event_id"])) || cursor.cursor
+
+        cursor =
+          save(cursor, %{
+            cursor: last,
+            pages: cursor.pages + 1,
+            complete: not more,
+            last_error: nil,
+            retry_after: nil
+          })
+
+        if more,
+          do: read_events(provider, cursor, left - 1, read + length(events), applied + newly),
+          else:
+            finish(cursor, %{
+              read: read + length(events),
+              applied: applied + newly,
+              complete: true
+            })
 
       {:error, reason} ->
-        Logger.warning("billing reconciliation: transactions not listed: #{inspect(reason)}")
-        {0, 0}
+        stalled(provider, cursor, reason, %{read: read, applied: applied})
+    end
+  end
+
+  defp sweep_transactions(provider, pages, lookback_s) do
+    cursor = cursor(provider, "transactions")
+    since = cursor.watermark || DateTime.add(DateTime.utc_now(), -lookback_s)
+
+    if waiting?(cursor),
+      do: %{waiting_until: cursor.retry_after, complete: false},
+      else:
+        read_transactions(provider, cursor, since, pages, %{seen: 0, recovered: 0, latest: since})
+  end
+
+  defp read_transactions(_provider, cursor, _since, 0, acc),
+    do: finish(cursor, Map.put(acc, :complete, false))
+
+  defp read_transactions(provider, cursor, since, left, acc) do
+    case provider.list_transactions(since, if(cursor.complete, do: nil, else: cursor.cursor)) do
+      {:ok, %{items: items, has_more: more, next: next}} ->
+        acc = Enum.reduce(items, acc, &recover_one(provider, &1, &2))
+
+        if more do
+          cursor =
+            save(cursor, %{
+              cursor: next,
+              complete: false,
+              pages: cursor.pages + 1,
+              last_error: nil,
+              retry_after: nil
+            })
+
+          read_transactions(provider, cursor, since, left - 1, acc)
+        else
+          watermark = DateTime.add(acc.latest, -@overlap_s)
+
+          cursor =
+            save(cursor, %{
+              cursor: nil,
+              complete: true,
+              watermark: watermark,
+              pages: cursor.pages + 1,
+              last_error: nil,
+              retry_after: nil
+            })
+
+          finish(cursor, Map.put(acc, :complete, true))
+        end
+
+      {:error, reason} ->
+        stalled(provider, cursor, reason, acc)
+    end
+  end
+
+  defp recover_one(provider, raw, acc) do
+    acc = %{acc | seen: acc.seen + 1}
+
+    case Payload.transaction(raw) do
+      {:ok, %{status: "completed"} = txn} ->
+        latest =
+          if txn.updated_at,
+            do: Enum.max([acc.latest, txn.updated_at], DateTime),
+            else: acc.latest
+
+        recovered = if recover(provider, txn), do: 1, else: 0
+        %{acc | latest: latest, recovered: acc.recovered + recovered}
+
+      {:ok, txn} ->
+        latest =
+          if txn.updated_at,
+            do: Enum.max([acc.latest, txn.updated_at], DateTime),
+            else: acc.latest
+
+        %{acc | latest: latest}
+
+      _ ->
+        acc
     end
   end
 
@@ -144,6 +271,51 @@ defmodule StabileoBilling.Reconcile do
         local: saved.status,
         provider: remote.status
       }
+    )
+  end
+
+  defp cursor(provider, resource) do
+    attrs = %{provider: provider.name(), mode: provider.mode(), resource: resource}
+
+    Repo.get_by(BillingSyncCursor, attrs) ||
+      %BillingSyncCursor{}
+      |> BillingSyncCursor.changeset(attrs)
+      |> Repo.insert!(on_conflict: :nothing)
+      |> then(fn _ -> Repo.get_by!(BillingSyncCursor, attrs) end)
+  end
+
+  defp waiting?(%BillingSyncCursor{retry_after: nil}), do: false
+
+  defp waiting?(%BillingSyncCursor{retry_after: at}),
+    do: DateTime.compare(at, DateTime.utc_now()) == :gt
+
+  defp save(cursor, attrs) do
+    cursor
+    |> BillingSyncCursor.changeset(Map.put(attrs, :last_run_at, DateTime.utc_now()))
+    |> Repo.update!()
+  end
+
+  defp finish(cursor, report),
+    do: Map.merge(report, %{cursor: cursor.cursor, pages: cursor.pages})
+
+  defp stalled(provider, cursor, reason, report) do
+    retry = with {:rate_limited, seconds} <- reason, do: DateTime.add(DateTime.utc_now(), seconds)
+    retry = if match?(%DateTime{}, retry), do: retry, else: nil
+
+    cursor =
+      save(cursor, %{
+        last_error: String.slice(inspect(reason), 0, 500),
+        retry_after: retry,
+        complete: false
+      })
+
+    Logger.warning(
+      "billing reconciliation (#{provider.name()} #{cursor.resource}) stopped: #{inspect(reason)}"
+    )
+
+    finish(
+      cursor,
+      Map.merge(report, %{complete: false, error: inspect(reason), retry_after: retry})
     )
   end
 end
