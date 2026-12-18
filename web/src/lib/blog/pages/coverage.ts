@@ -2,7 +2,7 @@ import type { StandingPage } from './cirsoc';
 
 export const coveragePage: StandingPage = {
   path: '/coverage',
-  updated: '2026-12-13',
+  updated: '2026-12-18',
   i18n: {
     es: {
       title: 'Stabileo en el mundo: idiomas, perfiles y normas',

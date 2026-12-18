@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { portal } from '../../lib/utils/portal';
   import InfoTip from '../InfoTip.svelte';
   import OutdatedNotice from './design/OutdatedNotice.svelte';
   import { AUTO_LOAD_AUDIT_FEATURES, LOAD_AUDIT_FEATURES } from '../../lib/provenance/under-audit';
@@ -666,7 +667,7 @@
 
 {#if open}
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<div class="al-overlay" onkeydown={handleKeydown} onclick={onclose} role="dialog" aria-modal="true" aria-label={t('autoLoad.title')}>
+<div use:portal class="al-overlay" onkeydown={handleKeydown} onclick={onclose} role="dialog" aria-modal="true" aria-label={t('autoLoad.title')}>
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class="al-dialog" onclick={(e) => e.stopPropagation()}>
     <div class="al-header">

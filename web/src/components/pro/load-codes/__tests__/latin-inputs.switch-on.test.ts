@@ -16,6 +16,12 @@ import NsrBasisInput from '../colombia/NsrBasisInput.svelte';
 import NsrWindInput from '../colombia/NsrWindInput.svelte';
 import NsrHailInput from '../colombia/NsrHailInput.svelte';
 import NsrSeismicInput from '../colombia/NsrSeismicInput.svelte';
+import IsWindInput from '../india/IsWindInput.svelte';
+import IsSeismicInput from '../india/IsSeismicInput.svelte';
+import PeBasisInput from '../peru/PeBasisInput.svelte';
+import PeWindInput from '../peru/PeWindInput.svelte';
+import PeSnowInput from '../peru/PeSnowInput.svelte';
+import PeSeismicInput from '../peru/PeSeismicInput.svelte';
 
 const onchange = () => {};
 const LOCALES = ['en', 'es', 'pt', 'de', 'fr', 'hu', 'id', 'it', 'ja', 'ko', 'nl', 'pl', 'ru', 'tr', 'vi', 'zh'] as const;
@@ -35,6 +41,12 @@ const PANELS: Array<[string, any, unknown]> = [
   ['NSR wind', NsrWindInput, { region: 4, exposure: 'C' }],
   ['NSR hail', NsrHailInput, { altitudeM: 2600 }],
   ['NSR seismic', NsrSeismicInput, { municipality: '11001', soil: 'D' }],
+  ['IS wind', IsWindInput, { city: 'Chennai', terrain: 3, cyclonic: 'industrial' }],
+  ['IS seismic', IsSeismicInput, { town: 'Guwahati', soil: 'III', importance: 'critical' }],
+  ['RNE basis', PeBasisInput, { table: 'e090', category: 'A2' }],
+  ['RNE wind', PeWindInput, { speedKmh: 100, type: 2 }],
+  ['RNE snow', PeSnowInput, { qs: 0.8 }],
+  ['RNE seismic', PeSeismicInput, { zone: 3, soil: 'S3', vs30: 300 }],
 ];
 
 describe.each(PANELS)('%s', (_name, component, value) => {
@@ -42,7 +54,7 @@ describe.each(PANELS)('%s', (_name, component, value) => {
     setLocale(locale);
     for (const v of [value, undefined]) {
       const html = render(component, { props: { value: v, onchange } }).body;
-      expect(html).not.toMatch(/\bloads\.(nec|nbr|ntc|nsr|tr)\.[a-zA-Z]|\{[a-z]+\}/);
+      expect(html).not.toMatch(/\bloads\.(nec|nbr|ntc|nsr|is|pe|tr)\.[a-zA-Z]|\{[a-z]+\}/);
     }
   });
 });
@@ -128,5 +140,70 @@ describe('the value beside wind and seismic for the Latin American families', ()
   it('is null with nothing typed', () => {
     expect(codeInputStatus('seismic', { zone: 'B' })).toBeNull();
     expect(codeInputStatus('wind', { roughness: 'R3' })).toBeNull();
+  });
+});
+
+describe('IS panels', () => {
+  const onchange = () => {};
+  it('a city fixes Vb and the bands give Vz = Vb k1 k2 k3 k4', () => {
+    setLocale('en');
+    const html = render(IsWindInput, { props: { value: { city: 'Chennai', terrain: 2, cyclonic: 'postCyclone' }, onchange } }).body;
+    expect(html).toContain('Chennai · 50 m/s');
+    expect(html).toContain('65.0');
+    expect(render(IsWindInput, { props: { value: {}, onchange } }).body).toContain('is-wind-missing');
+  });
+  it('a town fixes the zone, the preview gives the plateau before R, and zones III to V hide the non-ductile systems', () => {
+    setLocale('en');
+    const html = render(IsSeismicInput, { props: { value: { town: 'Bhuj', importance: 'critical' }, onchange } }).body;
+    expect(html).toContain('Z = 0.36');
+    expect(html).toContain('0.675');
+    expect(html).not.toContain('RC ordinary moment frame');
+    expect(render(IsSeismicInput, { props: { value: { seismicZone: 'II' }, onchange } }).body).toContain('RC ordinary moment frame');
+    expect(render(IsSeismicInput, { props: { value: {}, onchange } }).body).toContain('is-seismic-missing');
+  });
+  it('shows what the plan refuses: an unknown city or town, an importance out of Table 8, a system the zone no longer allows', () => {
+    setLocale('en');
+    const wind = render(IsWindInput, { props: { value: { city: 'Atlantis', zone: 44 }, onchange } }).body;
+    expect(wind).toContain('is-wind-city-unknown');
+    expect(wind).not.toContain('NaN');
+    expect(render(IsWindInput, { props: { value: { zone: 45 as never }, onchange } }).body).not.toContain('NaN');
+    expect(render(IsSeismicInput, { props: { value: { town: 'Atlantis', seismicZone: 'III' }, onchange } }).body).toContain('is-seismic-town');
+    expect(render(IsSeismicInput, { props: { value: { town: 'Bhuj', iGiven: 1.2, importance: 'critical' }, onchange } }).body).toContain('is-seismic-importance');
+    const stale = render(IsSeismicInput, { props: { value: { town: 'Bhuj', system: 'rcOmrf' }, onchange } }).body;
+    expect(stale).toContain('RC ordinary moment frame');
+    expect(stale).toContain('is-system-refused');
+    expect(render(IsSeismicInput, { props: { value: { seismicZone: 'II', system: 'rcOmrf' }, onchange } }).body).not.toContain('is-system-refused');
+  });
+});
+
+describe('RNE panels', () => {
+  const onchange = () => {};
+  it('the wind bands follow Vh = V (h/10)^0.22, and V is raised to 75 km/h', () => {
+    setLocale('en');
+    const html = render(PeWindInput, { props: { value: { speedKmh: 100 }, onchange } }).body;
+    expect(html).toContain('116.5');
+    expect(render(PeWindInput, { props: { value: { speedKmh: 50 }, onchange } }).body).toContain('0.386');
+    expect(render(PeWindInput, { props: { value: {}, onchange } }).body).toContain('pe-wind-missing');
+  });
+  it('a speed or a Qs of zero or less shows the refusal of the plan, not a raised preview', () => {
+    setLocale('en');
+    const wind = render(PeWindInput, { props: { value: { speedKmh: 0 }, onchange } }).body;
+    expect(wind).toContain('pe-wind-positive');
+    expect(wind).not.toContain('pe-wind-bands');
+    const snow = render(PeSnowInput, { props: { value: { qs: -1 }, onchange } }).body;
+    expect(snow).toContain('pe-snow-positive');
+    expect(snow).not.toContain('pe-snow-preview');
+    expect(render(PeSnowInput, { props: { value: { qs: 0.2 }, onchange } }).body).toContain('pe-snow-preview');
+  });
+  it('the site preview interpolates S on V̄s30 and takes U from the category of the combinations pane', () => {
+    setLocale('en');
+    const value = { zone: 4, soil: 'S2', vs30: 450 };
+    const html = render(PeSeismicInput, { props: { value, onchange, codeInputs: { 'e060-basis': { category: 'B' }, 'e030-seismic': value } } }).body;
+    expect(html).toContain('S = 1.05');
+    expect(html).toContain('U = 1.3');
+    expect(render(PeSeismicInput, { props: { value: { zone: 4, soil: 'S4' }, onchange } }).body).toContain('site response');
+    const cusco = render(PeSeismicInput, { props: { value: { district: 'CUSCO/CUSCO/CUSCO', soil: 'S1' }, onchange } }).body;
+    expect(cusco).toContain('Z = 0.25');
+    expect(cusco).toContain('WANCHAQ');
   });
 });

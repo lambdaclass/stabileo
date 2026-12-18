@@ -1,8 +1,8 @@
 import { fromProject, type ProvenancedValue } from '../regulation';
 import { msg, round } from '../message';
-import { windDirectionsOf, type LevelMass, type LoadPlanInput, type PlanSink } from '../../engine/loads/load-plan';
+import { type LevelMass, type LoadPlanInput, type PlanSink } from '../../engine/loads/load-plan';
 import { levelLoads, type WindDirection } from '../../engine/loads/wind-cases';
-import { BR_ADAPTER, WIND_DEFAULTS, codeInput, type NbrWindInput, type StatisticalGroup, type Terrain } from './inputs';
+import { BR_ADAPTER, WIND_DEFAULTS, WIND_STRUCTURES, codeInput, type NbrWindInput, type StatisticalGroup, type Terrain, type WindStructure } from './inputs';
 import { NBR_6123 } from './refs';
 import { invalidField } from '../families/code-input-guard';
 
@@ -81,10 +81,17 @@ export function storeyWind(
   });
 }
 
+/** Tabela 31: the fundamental period T1 = 1/f1 of a building, h in metres. */
+export function fundamentalPeriod(structure: WindStructure, h: number): number {
+  return structure === 'concreteFrame' ? 0.05 + 0.015 * h : structure === 'concreteWalls' ? 0.05 + 0.012 * h : Math.max(0, 0.29 * Math.sqrt(h) - 0.4);
+}
+
+export const SLENDER_DRAG = 1;
+
 export function planNbrWind(input: LoadPlanInput, levels: LevelMass[], sink: PlanSink): { windQh: ProvenancedValue<number> | undefined } {
   if (!input.wind?.enabled) return { windQh: undefined };
   const wi = codeInput<NbrWindInput>(input, BR_ADAPTER.wind);
-  const invalid = invalidField(wi, { category: Object.keys(TERRAIN), group: [1, 2, 3, 4, 5] });
+  const invalid = invalidField(wi, { category: Object.keys(TERRAIN), group: [1, 2, 3, 4, 5], structure: WIND_STRUCTURES });
   if (invalid) { sink.blockedKeys.push(invalid); return { windQh: undefined }; }
   const region = input.wind.region ? new Set(input.wind.region) : null;
   const lv = region ? levels.map((l) => ({ ...l, nodeIds: l.nodeIds.filter((id) => region.has(id)) })).filter((l) => l.nodeIds.length > 0) : levels;
@@ -102,14 +109,22 @@ export function planNbrWind(input: LoadPlanInput, levels: LevelMass[], sink: Pla
   const h = Math.max(...lv.map((l) => l.elevation)) - base;
   const xs = nodes.map((n) => n.x), ys = nodes.map((n) => n.y);
   const bx = Math.max(...xs) - Math.min(...xs), by = Math.max(...ys) - Math.min(...ys);
+  const structure = wi.structure ?? WIND_DEFAULTS.structure;
+  const t1 = fundamentalPeriod(structure, h);
+  if (t1 > 1 + 1e-9) {
+    sink.refs.push(NBR_6123('9.1', 'resposta dinâmica'), NBR_6123('Tabela 31', 'parâmetros para a determinação de efeitos dinâmicos'));
+    sink.blockedKeys.push(msg('loads.nbr.wind.blocked.dynamic', { structure: msg(`loads.nbr.wind.structure.${structure}`), h: round(h, 2), t: round(t1, 2) }));
+    return { windQh: undefined };
+  }
   sink.refs.push(NBR_6123('5.3', 'fator S2'), NBR_6123('Tabela 1', 'parâmetros meteorológicos'), NBR_6123('Tabela 4', 'fator estatístico S3'), NBR_6123('Tabela 6', 'coeficientes de forma de paredes'));
   sink.derivation.push(msg('loads.nbr.wind.derivation.speed', { v0: round(v0, 2), s1: round(s1, 3), group, s3, category }));
   if (wi.v0 === undefined) sink.assumptions.push(msg('loads.nbr.wind.assumption.v0', { v0 }));
   if (wi.category === undefined) sink.assumptions.push(msg('loads.nbr.wind.assumption.category', { category }));
+  if (wi.structure === undefined) sink.assumptions.push(msg('loads.nbr.wind.assumption.structure', { structure: msg(`loads.nbr.wind.structure.${structure}`) }));
+  if (t1 > 0) sink.derivation.push(msg('loads.nbr.wind.derivation.period', { structure: msg(`loads.nbr.wind.structure.${structure}`), t: round(t1, 2) }));
   sink.assumptions.push(msg('loads.nbr.wind.assumption.walls'));
-  const dirs: WindDirection[] = wi.directions
-    ? [...(wi.directions.x ? (['+x', '-x'] as const) : []), ...(wi.directions.y ? (['+y', '-y'] as const) : [])]
-    : windDirectionsOf(input.wind);
+  const axes = wi.directions ?? { x: true, y: true };
+  const dirs: WindDirection[] = [...(axes.x ? (['+x', '-x'] as const) : []), ...(axes.y ? (['+y', '-y'] as const) : [])];
   if (!dirs.length) { sink.blockedKeys.push(msg('loads.tr.noDirection')); return { windQh: undefined }; }
   let qTop = 0;
   for (const axis of ['x', 'y'] as const) {
@@ -126,6 +141,7 @@ export function planNbrWind(input: LoadPlanInput, levels: LevelMass[], sink: Pla
       windward: ce.windward, leeward: round(ce.leeward, 3), cf: round(cf, 3),
     }));
     if (ce.outside) sink.assumptions.push(msg('loads.nbr.wind.assumption.outside', { dir: axis.toUpperCase() }));
+    if (across > 1e-9 && h / across > SLENDER_DRAG + 1e-9) sink.unsupportedKeys.push(msg('loads.nbr.wind.note.drag', { dir: axis.toUpperCase(), ratio: round(h / across, 2) }));
     const storeys = storeyWind(lv, base, cf, across, vs, category, cls);
     for (const s of storeys) {
       sink.derivation.push(msg('loads.nbr.wind.derivation.level', {
@@ -145,5 +161,7 @@ export function planNbrWind(input: LoadPlanInput, levels: LevelMass[], sink: Pla
   }
   if (input.wind.structure && input.wind.structure.kind !== 'building') sink.unsupportedKeys.push(msg('loads.nbr.wind.note.notBuilding'));
   sink.unsupportedKeys.push(msg('loads.nbr.wind.note.roofAndCladding'));
+  sink.unsupportedKeys.push(msg('loads.nbr.wind.note.eccentricity'));
+  if (Math.max(h, bx, by) > 80) sink.unsupportedKeys.push(msg('loads.nbr.wind.note.over80'));
   return { windQh: fromProject(qTop * 1000, 'N/m²') };
 }

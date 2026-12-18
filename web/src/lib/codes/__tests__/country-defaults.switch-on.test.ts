@@ -46,14 +46,18 @@ describe('a new project starts from the codes of its country', () => {
     expect(ids('MX')).toMatchObject({ basis: 'ntc23-basis', loads: 'ntc23-loads', wind: 'ntc23-wind', snow: 'ntc23-hail', seismic: 'ntc23-seismic', thermal: null, concrete: 'aci-aisc', steel: 'aisc360-22' });
   });
 
-  it('India: IS 875 and IS 456 / IS 800 for the loads, no wind, snow or seismic code in its family yet', () => {
-    expect(ids('IN')).toMatchObject({ basis: 'is456-basis', loads: 'is875-loads', wind: null, snow: null, seismic: null, thermal: null, concrete: 'aci-aisc', steel: 'aisc360-22' });
+  it('India: IS 875 Parts 2 and 3, IS 1893 and IS 456 / IS 800 for the loads, no snow code in its family yet', () => {
+    expect(ids('IN')).toMatchObject({ basis: 'is456-basis', loads: 'is875-loads', wind: 'is875-3-wind', snow: null, seismic: 'is1893-seismic', thermal: null, concrete: 'aci-aisc', steel: 'aisc360-22' });
     const differs = validateStack(regulationsForCountry('IN')).problems.filter((p) => p.key === 'regulations.problem.materialFamilyDiffers').flatMap((p) => p.roles);
     expect(differs, 'IS load factors beside ACI 318 and AISC 360 resistance factors are flagged').toEqual(expect.arrayContaining(['concrete', 'steel']));
   });
 
   it('Colombia: the NSR-10 for the loads, the earthquake and steel (Título F.2), ACI 318 for concrete', () => {
     expect(ids('CO')).toMatchObject({ basis: 'nsr10-basis', loads: 'nsr10-loads', wind: 'nsr10-wind', snow: 'nsr10-hail', seismic: 'nsr10-seismic', thermal: null, concrete: 'aci-aisc', steel: 'nsr10-f2' });
+  });
+
+  it('Peru: the RNE, E.020 and E.030 for the loads and the earthquake, E.060 or E.090 to combine, ACI 318 and AISC 360 for design', () => {
+    expect(ids('PE')).toMatchObject({ basis: 'e060-basis', loads: 'e020-loads', wind: 'e020-wind', snow: 'e020-snow', seismic: 'e030-seismic', thermal: null, concrete: 'aci-aisc', steel: 'aisc360-22' });
   });
 
   it('a country whose codes Stabileo has not adapted yet takes the American ones', () => {
@@ -76,6 +80,7 @@ describe('a new project starts from the codes of its country', () => {
       'MX',
       'IN',
       'CO',
+      'PE',
     ]) {
       const reg = regulationsForCountry(c);
       expect(validateStack(reg).ok, c).toBe(true);

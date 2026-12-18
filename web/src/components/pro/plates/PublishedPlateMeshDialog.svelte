@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { portal } from '../../../lib/utils/portal';
   import { plateMeshReportMessage } from '../../../lib/store/plate-mesh-report';
   import PlateMeshSettings from './PlateMeshSettings.svelte';
   import { createPlateMeshPreview } from './plate-mesh-preview.svelte';
@@ -55,7 +56,7 @@
 
 <svelte:window onkeydown={(e) => { if (e.key === 'Escape') onclose(); }} />
 
-<div class="pmd-overlay" onclick={onclose} role="presentation">
+<div use:portal class="pmd-overlay" onclick={onclose} role="presentation">
   <div class="pmd" onclick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={t('plates.meshTitle')} data-testid="plate-mesh-dialog" tabindex="-1">
     <h3>{ids.length > 1 ? tp('plates.meshTitleMany', { n: ids.length }) : tp('plates.meshTitleOne', { name: plateEntry(ids[0]!)?.name ?? '' })}</h3>
 

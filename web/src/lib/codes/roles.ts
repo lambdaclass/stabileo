@@ -86,7 +86,7 @@ export interface RoleOption {
    */
   nameKey: string;
   /** Regulation family, for the compatibility rules. */
-  family: 'cirsoc' | 'eurocode' | 'aci-aisc' | 'turkey' | 'ecuador' | 'brazil' | 'mexico' | 'india' | 'colombia' | 'other';
+  family: 'cirsoc' | 'eurocode' | 'aci-aisc' | 'turkey' | 'ecuador' | 'brazil' | 'mexico' | 'india' | 'colombia' | 'peru' | 'other';
   maturity: Maturity;
   /**
    * Whether this option can be applied to a project at all.
@@ -192,11 +192,18 @@ export const FOREIGN_LOAD_OPTIONS: readonly RoleOption[] = [
   { adapterId: 'ntc23-seismic', role: 'seismic', edition: '2023', nameKey: 'regulations.name.ntcSismo', family: 'mexico', ...foreignLoadStatus(true) },
   { adapterId: 'is456-basis', role: 'basis', edition: '2000', nameKey: 'regulations.name.is456', family: 'india', ...foreignLoadStatus(false) },
   { adapterId: 'is875-loads', role: 'loads', edition: '1987', nameKey: 'regulations.name.is875', family: 'india', ...foreignLoadStatus(true) },
+  { adapterId: 'is875-3-wind', role: 'wind', edition: '2015', nameKey: 'regulations.name.is875Wind', family: 'india', ...foreignLoadStatus(true) },
+  { adapterId: 'is1893-seismic', role: 'seismic', edition: '2016', nameKey: 'regulations.name.is1893', family: 'india', ...foreignLoadStatus(true) },
   { adapterId: 'nsr10-basis', role: 'basis', edition: '2010', nameKey: 'regulations.name.nsr10', family: 'colombia', ...foreignLoadStatus(false) },
   { adapterId: 'nsr10-loads', role: 'loads', edition: '2010', nameKey: 'regulations.name.nsr10', family: 'colombia', ...foreignLoadStatus(true) },
   { adapterId: 'nsr10-wind', role: 'wind', edition: '2010', nameKey: 'regulations.name.nsr10Wind', family: 'colombia', ...foreignLoadStatus(true) },
   { adapterId: 'nsr10-hail', role: 'snow', edition: '2010', nameKey: 'regulations.name.nsr10Hail', family: 'colombia', ...foreignLoadStatus(true) },
   { adapterId: 'nsr10-seismic', role: 'seismic', edition: '2010', nameKey: 'regulations.name.nsr10Seismic', family: 'colombia', ...foreignLoadStatus(true, true) },
+  { adapterId: 'e060-basis', role: 'basis', edition: '2009', nameKey: 'regulations.name.e060', family: 'peru', ...foreignLoadStatus(false) },
+  { adapterId: 'e020-loads', role: 'loads', edition: '2006', nameKey: 'regulations.name.e020', family: 'peru', ...foreignLoadStatus(true) },
+  { adapterId: 'e020-wind', role: 'wind', edition: '2006', nameKey: 'regulations.name.e020Wind', family: 'peru', ...foreignLoadStatus(true) },
+  { adapterId: 'e020-snow', role: 'snow', edition: '2006', nameKey: 'regulations.name.e020Snow', family: 'peru', ...foreignLoadStatus(true) },
+  { adapterId: 'e030-seismic', role: 'seismic', edition: '2026', nameKey: 'regulations.name.e030', family: 'peru', ...foreignLoadStatus(true) },
   { adapterId: 'nbr15421-seismic', role: 'seismic', edition: '2023', nameKey: 'regulations.name.nbr15421', family: 'brazil', ...foreignLoadStatus(true) },
 ];
 

@@ -28,6 +28,8 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'loads.nec.seismic.derivation.mass',
   'loads.nec.seismic.derivation.shear',
   'loads.nsr.wind.case',
+  'loads.is.wind.case',
+  'loads.is.seismic.systemY',
   'loads.nsr.seismic.systemY',
   'loads.nsr.seismic.derivation.mass',
   'loads.nsr.seismic.derivation.period',
@@ -694,4 +696,9 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'bridge.rebar.horizontal',
   'admin.nav.autoresearch',
   'quickLoad.kind.moment',
+  'autoLoad.familyName.peru',
+  'loads.pe.wind.case',
+  'loads.pe.seismic.systemY',
+  'loads.pe.seismic.derivation.period',
+  'loads.pe.seismic.derivation.shear',
 ];
