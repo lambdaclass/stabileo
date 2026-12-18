@@ -1,6 +1,7 @@
 defmodule StabileoBilling.RandomDeliveriesTest do
   @moduledoc """
-  Random lifetimes of an account: a subscription with renewals, credit packs and partial refunds,
+  Random lifetimes of an account: a subscription with renewals, sometimes one paid before its
+  period and sometimes an immediate cancel, credit packs and partial refunds,
   delivered in a random order, some twice, then all again. A reference written apart from billing
   says what the balance must be; the ledger must add up, live must never move, and a second full
   delivery must change nothing. Sequences come from a fixed seed.
@@ -108,25 +109,58 @@ defmodule StabileoBilling.RandomDeliveriesTest do
         ]
       end)
 
+    {_last_from, last_to} = List.last(bounds)
+
+    future =
+      if :rand.uniform(2) == 1,
+        do: [
+          {"transaction.completed",
+           txn(
+             id: "txn_#{n}_future",
+             customer: customer,
+             sub: sub_id,
+             origin: "subscription_recurring",
+             items: [item("pri_pro", pro)],
+             period: {last_to, DateTime.add(last_to, 30 * 86_400)}
+           )}
+        ],
+        else: []
+
+    canceled? = :rand.uniform(3) == 1
+
+    cancel =
+      if canceled?,
+        do: [
+          {"subscription.canceled",
+           sub(sub_id, customer,
+             price: "pri_pro",
+             status: "canceled",
+             canceled_at: DateTime.add(now, -:rand.uniform(5) * 86_400),
+             updated_at: DateTime.add(now, 60)
+           )}
+        ],
+        else: []
+
     events =
       Enum.map(
         [{"subscription.created", elem(hd(subscription), 1)}] ++
-          subscription ++ [first] ++ renewals ++ pack_events,
+          subscription ++ [first] ++ renewals ++ future ++ cancel ++ pack_events,
         &with_id/1
       )
 
-    %{account: account, events: events, expected: expected(packs)}
+    %{account: account, events: events, expected: expected(packs, canceled?)}
   end
 
   defp with_id({type, data}),
     do: {"evt_" <> Integer.to_string(System.unique_integer([:positive])), type, data}
 
-  defp expected(packs) do
+  defp expected(packs, canceled?) do
     per_pack = @pack_credits * StabileoBilling.credit_micros()
 
     taken = for {_id, refunds} <- packs, do: taken_back(per_pack, refunds)
 
-    @plan_credits * StabileoBilling.credit_micros() + length(packs) * per_pack - Enum.sum(taken)
+    plan = if canceled?, do: 0, else: @plan_credits * StabileoBilling.credit_micros()
+    plan + length(packs) * per_pack - Enum.sum(taken)
   end
 
   defp taken_back(per_pack, refunds) do
