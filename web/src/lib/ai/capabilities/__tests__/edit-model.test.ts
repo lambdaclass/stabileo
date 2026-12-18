@@ -101,4 +101,22 @@ describe('a change to part of a model written member by member', () => {
   it('is not offered without a model to change', () => {
     expect(() => outcomeFromToolCall('edit_model', { interpretation: 'x', remove_nodes: [1] }, undefined, true)).toThrow();
   });
+
+  it('17: a material changed on every member keeps the geometry, the sections, the supports and the loads as they were', () => {
+    const before = model() as Record<string, unknown[]>;
+    const o = edit({
+      interpretation: 'Make the portal of F-36 steel.',
+      add_materials: [{ id: 2, name: 'F-36', e: 200000, nu: 0.3, rho: 78.5, fy: 355 }],
+      update_elements: [{ id: 1, materialId: 2 }, { id: 2, materialId: 2 }, { id: 3, materialId: 2 }],
+    }, before as never);
+    const s = o.snapshot as Record<string, unknown[]>;
+    expect(s.nodes).toEqual(before.nodes);
+    expect(s.sections).toEqual(before.sections);
+    expect(s.supports).toEqual(before.supports);
+    expect(s.loads).toEqual(before.loads);
+    const els = (s.elements as Array<[number, { nodeI: number; nodeJ: number; sectionId: number; materialId: number }]>).map(([, e]) => e);
+    const was = (before.elements as Array<[number, { nodeI: number; nodeJ: number; sectionId: number }]>).map(([, e]) => e);
+    els.forEach((e, i) => expect([e.nodeI, e.nodeJ, e.sectionId, e.materialId]).toEqual([was[i]!.nodeI, was[i]!.nodeJ, was[i]!.sectionId, 2]));
+  });
 });
+
