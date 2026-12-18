@@ -155,3 +155,47 @@ for (const id of ["whole", "focus", "note", "join", "restore"])
   el(id).onchange = update;
 el("angle").oninput = update;
 update();
+
+function compareReports() {
+  const digits = Number(el("digits").value);
+  const sample = Number(el("sample").value) - 1;
+  const show = (v) => v.toFixed(digits);
+  const same = data.samples.map(
+    (x) => show(x.originalMm) === show(x.releasedMm),
+  );
+  el("pair").textContent = String(sample + 1);
+  el("summary").textContent =
+    same.filter(Boolean).length +
+    " of " +
+    same.length +
+    " pairs have identical rounded peak movements. The beam-end moment changes in " +
+    data.samples.filter((x) => Math.abs(x.originalMoment) > 1e-7).length +
+    " pairs.";
+  el("cells").innerHTML = same
+    .map(
+      (matches, j) =>
+        '<span class="' +
+        (matches ? "same" : "different") +
+        (sample === j ? " selected" : "") +
+        '">' +
+        (matches ? "=" : "≠") +
+        "</span>",
+    )
+    .join("");
+  const r = data.samples[sample];
+  el("value").textContent =
+    "Frame " +
+    r.seed +
+    " · The two reported peaks are " +
+    show(r.originalMm) +
+    " and " +
+    show(r.releasedMm) +
+    " mm. Releasing beam " +
+    r.beam +
+    " changes its local y end moment from " +
+    r.originalMoment.toFixed(5) +
+    " to zero.";
+}
+el("sample").oninput = compareReports;
+el("digits").onchange = compareReports;
+compareReports();

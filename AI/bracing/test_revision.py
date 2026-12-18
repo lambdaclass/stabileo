@@ -150,7 +150,8 @@ class TestRevision(unittest.TestCase):
 
         out = ROOT / "runs" / "revisions"
         out.mkdir(exist_ok=True, parents=True)
-        count = 0
+        samples = []
+        first = None
         for seed in range(36000, 36200):
             model = frame(seed, "regular")
             braces = [k for k, e in model["elements"].items() if e["type"] == "truss"]
@@ -190,19 +191,33 @@ class TestRevision(unittest.TestCase):
                 [nid, None, nid, None],
             )
             self.assertEqual(preview["states"][3]["logged"], ["approved_removal"] * 2)
-            if not count:
+            if not samples:
+                first = preview
                 for name, data in [
-                    ("preview", preview),
                     ("base", model),
                     ("change", both),
                     ("opening", approved),
                     ("report", report),
                 ]:
                     (out / f"{name}.json").write_text(json.dumps(data, indent=2) + "\n")
-            count += 1
-            if count == 64:
+            released, continuous = [preview["states"][i]["result"] for i in (1, 3)]
+            self.assertAlmostEqual(released["moment"], 0, places=7)
+            samples.append(
+                {
+                    "seed": seed,
+                    "beam": beam["id"],
+                    "releasedMm": released["peakMm"],
+                    "originalMm": continuous["peakMm"],
+                    "originalMoment": continuous["moment"],
+                }
+            )
+            if len(samples) == 64:
                 break
-        self.assertEqual(count, 64)
+        self.assertEqual(len(samples), 64)
+        payload = {**first, "samples": samples}
+        (out / "preview.json").write_text(
+            json.dumps(payload, allow_nan=False, indent=2) + "\n"
+        )
 
 
 if __name__ == "__main__":

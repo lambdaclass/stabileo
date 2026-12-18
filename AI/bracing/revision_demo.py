@@ -30,9 +30,9 @@ def solve_fixture(model, beam, loose=None):
     if force["releaseMyEnd"] and abs(force["myEnd"]) > 1e-7:
         raise ValueError("Nonzero moment on released axis")
     return {
-        "peakMm": round(movement, 6),
+        "peakMm": movement,
         "joint": joint,
-        "moment": round(force["myEnd"], 6) or 0,
+        "moment": force["myEnd"] or 0,
         "warnings": sorted({d.get("phase", d["code"]) for d in warnings}),
     }
 

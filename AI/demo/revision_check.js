@@ -19,6 +19,8 @@ const fields = Object.fromEntries(
   ]),
 );
 fields.data.textContent = payload;
+fields.sample.value = "1";
+fields.digits.value = "2";
 const data = JSON.parse(payload);
 vm.runInNewContext(script, {
   document: { getElementById: (id) => fields[id] },
@@ -83,3 +85,31 @@ for (const [i, state] of data.states.entries()) {
   }
 }
 console.log(total, "revision replay states passed");
+assert.equal(new Set(data.samples.map((r) => r.seed)).size, 64);
+assert.equal(data.samples[0].releasedMm, joined.result.peakMm);
+assert.equal(data.samples[0].originalMm, both.result.peakMm);
+for (let digits = 1; digits <= 4; digits++) {
+  fields.digits.value = String(digits);
+  fields.digits.onchange();
+  const equal = [63, 64, 54, 39][digits - 1];
+  assert.equal(
+    (fields.cells.innerHTML.match(/>=<\/span>/g) || []).length,
+    equal,
+  );
+  assert.ok(fields.summary.textContent.includes(equal + " of 64 pairs"));
+
+  for (const [i, pair] of data.samples.entries()) {
+    fields.sample.value = String(i + 1);
+    fields.sample.oninput();
+    assert.equal((fields.cells.innerHTML.match(/<span/g) || []).length, 64);
+    assert.equal((fields.cells.innerHTML.match(/ selected/g) || []).length, 1);
+    assert.ok(fields.value.textContent.includes(String(pair.seed)));
+    assert.ok(
+      fields.value.textContent.includes(pair.originalMm.toFixed(digits)),
+    );
+    assert.ok(
+      fields.value.textContent.includes(pair.releasedMm.toFixed(digits)),
+    );
+  }
+}
+console.log("256 rounded report comparisons passed");

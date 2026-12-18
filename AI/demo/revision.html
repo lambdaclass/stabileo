@@ -89,6 +89,39 @@
       #detail {
         font-size: 14px;
       }
+      .cohort {
+        background: white;
+        padding: 18px;
+        border: 1px solid #cdd9d9;
+        border-radius: 14px;
+      }
+      .cohort nav {
+        margin: 12px 0;
+        align-items: center;
+      }
+      #cells {
+        display: grid;
+        grid-template-columns: repeat(16, minmax(0, 1fr));
+        gap: 4px;
+      }
+      #cells span {
+        font-weight: 600;
+        color: #18535b;
+        background: #dcf1ec;
+        border-radius: 4px;
+        text-align: center;
+      }
+      #cells span.different {
+        color: #733a08;
+        background: #fae4c8;
+      }
+      #cells span.selected {
+        outline: 2px solid #1d4456;
+      }
+      #value {
+        margin: 14px 0 0;
+        font-variant-numeric: tabular-nums;
+      }
       @media (max-width: 780px) {
         article {
           grid-template-columns: 1fr;
@@ -176,6 +209,37 @@
         </table>
       </div>
       <aside id="interpretation"></aside>
+      <h2>Would a rounded report show the release?</h2>
+      <div class="cohort">
+        <p>
+          Compare 64 frames with the brace connected and the opening retained.
+          In each pair only one beam release differs. Each cell compares the two
+          peak horizontal movements at the precision you choose.
+        </p>
+        <nav>
+          <label
+            >Round movement to<select id="digits">
+              <option value="1">0.1 mm</option>
+              <option value="2" selected>0.01 mm</option>
+              <option value="3">0.001 mm</option>
+              <option value="4">0.0001 mm</option>
+            </select></label
+          >
+          <label
+            >Inspect pair <span id="pair"></span> of 64
+            <input id="sample" type="range" min="1" max="64" value="1" />
+          </label>
+        </nav>
+        <p id="summary"></p>
+        <div id="cells" aria-hidden="true"></div>
+        <p id="value" aria-live="polite"></p>
+        <aside>
+          The frame above shows pair 1. Its two peaks straddle 4.75 mm, so they
+          round differently to one decimal place and match at two. The symbol =
+          means both numbers display the same. A difference in the displayed
+          peak does not identify which member changed.
+        </aside>
+      </div>
       <aside id="warnings"></aside>
     </main>
     <script type="application/json" id="data">
