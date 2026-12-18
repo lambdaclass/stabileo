@@ -57,6 +57,11 @@ export interface ShedParams {
   spanM: number;
   /** VP — spacing between frames, m. */
   bayM: number;
+  /**
+   * Equal spans side by side across the building, sharing their interior columns. Each span is
+   * `spanM`, measured to the interior column axes, where the trusses of two spans bear.
+   */
+  spans?: number;
   /** How many transverse frames. Two is the minimum that makes a building. */
   frames: number;
   /** PD — clear height, ground to the underside of the roof structure, m. */
@@ -137,6 +142,13 @@ export interface ShedParams {
    */
   bracingBays: BracingBays;
   /**
+   * Experimental, off unless asked: crossed diagonals in the braced bays under each runway
+   * line, from the column foot to the crane seat, so the runway level has a longitudinal path
+   * to the foundations of its own. `interior`: the lines on interior columns; `exterior`: the
+   * ones on the wall columns; `both`. Absent: none, as the generator has always drawn.
+   */
+  craneLineBracing?: 'interior' | 'exterior' | 'both';
+  /**
    * Whether the column bases are fixed.
    *
    * ── Why this defaults to TRUE, unlike the standalone column ──────
@@ -155,6 +167,46 @@ export interface ShedParams {
    * restraint at all, and `generator.assume.latticeBasesPinnedNoOutOfPlane` says so.
    */
   fixedBase: boolean;
+  /**
+   * An overhead crane: its runway beams run along the building on each column line, simply
+   * supported from frame to frame. A latticed column carries the runway on its inner chord,
+   * which ends at the seat as the crane leg; a solid column carries it on a bracket.
+   */
+  crane: ShedCrane | null;
+}
+
+export interface ShedCrane {
+  /** Top of rail above the floor, m. */
+  railHeightM: number;
+  /** A solid column's bracket, column axis to runway axis, m. Default 0.5. */
+  bracketM?: number;
+  /** Rated capacity, t. */
+  capacityT?: number;
+  /** Largest static wheel load, kN, from the manufacturer: without it, estimated from the capacity and flagged to confirm. */
+  wheelLoadKn?: number;
+  /** Least static wheel load, kN, from the manufacturer: without it, estimated and said so. */
+  leastWheelLoadKn?: number;
+  /** Trolley and hoist, t. */
+  trolleyT?: number;
+  /** End-truck wheel base, m. */
+  wheelBaseM?: number;
+  operation?: 'cab' | 'pendant' | 'hand';
+  /** CMAA service class, for codes that read the impact from it (ASCE 7-22). */
+  serviceClass?: 'A' | 'B' | 'C' | 'D' | 'E' | 'F';
+  /** The spans (1-based) that have a crane each; every span when absent. */
+  inSpans?: number[];
+}
+
+/** Rail and its seating over the runway beam's top flange, m. */
+const RAIL_M = 0.1;
+
+/**
+ * Where the runway beam sits, m: the rail height less the rail and a beam of span/12, the
+ * usual depth of a rolled runway beam (L/10 to L/15), rounded to 5 cm.
+ */
+export function craneSeatM(p: Pick<ShedParams, 'bayM'> & { crane: ShedCrane }): number {
+  const depth = Math.min(1.2, Math.max(0.3, p.bayM / 12));
+  return Math.round((p.crane.railHeightM - RAIL_M - depth) * 20) / 20;
 }
 
 export const DEFAULT_SHED_PARAMS: ShedParams = Object.freeze({
@@ -173,6 +225,8 @@ export const DEFAULT_SHED_PARAMS: ShedParams = Object.freeze({
   trussBracing: true,
   bracingBays: 'end' as const,
   fixedBase: true,
+  crane: null,
+  spans: 1,
 });
 
 /**
@@ -182,9 +236,14 @@ export const DEFAULT_SHED_PARAMS: ShedParams = Object.freeze({
  */
 export const MAX_SHED_FRAMES = 100;
 
+/** The most spans side by side the generator will place. */
+export const MAX_SHED_SPANS = 8;
+
 export function validateShedParams(p: ShedParams): ParamProblem[] {
   const out: ParamProblem[] = [];
   if (!(p.spanM > 0)) out.push({ field: 'spanM', key: 'generator.problem.spanPositive' });
+  const spans = p.spans ?? 1;
+  if (!Number.isInteger(spans) || spans < 1 || spans > MAX_SHED_SPANS) out.push({ field: 'spanM', key: 'generator.problem.spansRange' });
   if (!(p.bayM > 0)) out.push({ field: 'spanM', key: 'generator.problem.bayPositive' });
   if (!Number.isInteger(p.frames) || p.frames < 2) {
     out.push({ field: 'panelsPerHalf', key: 'generator.problem.framesAtLeastTwo' });
@@ -193,6 +252,11 @@ export function validateShedParams(p: ShedParams): ParamProblem[] {
   }
   if (!(p.clearHeightM > 0)) out.push({ field: 'riseM', key: 'generator.problem.heightPositive' });
   if (p.roof) out.push(...validateTrussParams({ ...p.truss, spanM: p.spanM } as TrussParams));
+  if (p.crane) {
+    const seat = craneSeatM({ bayM: p.bayM, crane: p.crane });
+    if (!(seat >= 1)) out.push({ field: 'riseM', key: 'generator.problem.craneRailTooLow' });
+    else if (seat > p.clearHeightM - 0.5) out.push({ field: 'riseM', key: 'generator.problem.craneRailTooHigh' });
+  }
   if (p.columnKind === 'lattice') {
     out.push(...validateLatticeColumnParams({
       ...DEFAULT_LATTICE_COLUMN_PARAMS, ...p.column, heightM: p.clearHeightM,
@@ -251,33 +315,6 @@ function addNode(b: Builder, x: number, y: number, z: number): number {
  */
 function findNode(b: Builder, x: number, y: number, z: number): number {
   return b.index.get(key(x, y, z)) ?? -1;
-}
-
-/**
- * Join a latticed column's inner chord head, at (x, y, z), to the truss bottom chord passing
- * over it: the chord segment spanning x in that frame is split there. A bottom chord that is not
- * at the head's height there (pitched or arched) gets a node of its own at x, tied down to the
- * head by a short chord of the column.
- */
-function joinInnerChord(b: Builder, x: number, y: number, z: number): void {
-  const head = findNode(b, x, y, z);
-  if (head < 0) return;
-  const tol = MERGE_TOL * 10;
-  const at = b.members.findIndex((m) => {
-    if (m.role !== 'chord') return false;
-    const a = b.nodes[m.a]!, c = b.nodes[m.b]!;
-    if (Math.abs(a.y - y) > tol || Math.abs(c.y - y) > tol) return false;
-    const lo = Math.min(a.x, c.x), hi = Math.max(a.x, c.x);
-    // A bottom chord: at or above the head, never the column's own vertical chords.
-    return lo < x - tol && hi > x + tol && Math.min(a.z, c.z) >= z - tol && Math.max(a.z, c.z) <= z + Math.max(hi - lo, 1) && Math.abs(a.x - c.x) > tol;
-  });
-  if (at < 0) return;
-  const m = b.members[at]!, a = b.nodes[m.a]!, c = b.nodes[m.b]!;
-  const zc = a.z + ((c.z - a.z) * (x - a.x)) / (c.x - a.x);
-  const on = Math.abs(zc - z) <= tol ? head : addNode(b, x, y, zc);
-  b.members[at] = { ...m, b: on };
-  b.members.push({ ...m, a: on, b: m.b });
-  if (on !== head) b.members.push({ a: head, b: on, role: 'chord', type: 'frame' });
 }
 
 /** Members joining the same two nodes, kept once, a chord in preference to a post. */
@@ -399,47 +436,104 @@ export function generateShed(params: Partial<ShedParams> = {}): ShedTopology {
    */
   const faceOnTruss = p.columnKind === 'lattice' && !!truss;
   const halfWidth = p.column.widthM / 2;
-  const latticeColumn = p.columnKind === 'lattice'
-    ? generateLatticeColumn({
-        ...p.column,
-        heightM: p.clearHeightM,
-        fixedBase: p.fixedBase || p.column.fixedBase,
-        capTop: !faceOnTruss,
-      })
+  const seat = p.crane ? craneSeatM({ bayM: p.bayM, crane: p.crane }) : null;
+  /*
+   * The inner chord stops short of the head: under a truss a panel below it, braced to the outer
+   * chord's head, so the truss bears on the outer chord at its own end node and its bottom chord
+   * crosses nothing between panel points; beside a crane's span at the runway seat, as the crane leg.
+   */
+  const spans = p.spans ?? 1;
+  const width = spans * p.spanM;
+  /** Column lines across the building: x of each, and which side is inside. */
+  const lines = Array.from({ length: spans + 1 }, (_, k) => ({ x: k * p.spanM, outer: k === 0 ? -1 : k === spans ? 1 : 0 }));
+  /** The spans with a crane: only their column lines carry runways, brackets or a crane leg. */
+  const craneSpans = new Set(p.crane ? p.crane.inSpans ?? Array.from({ length: spans }, (_, k) => k + 1) : []);
+  const sidesOf = (k: number) => ({ left: seat !== null && craneSpans.has(k), right: seat !== null && craneSpans.has(k + 1) });
+  const stepOf = (crane: boolean) => (crane ? seat : faceOnTruss ? p.clearHeightM - p.clearHeightM / p.column.divisions : null);
+  const latticeOn = (inner: 'left' | 'right' | 'both', crane: boolean) => generateLatticeColumn({
+    ...p.column,
+    heightM: p.clearHeightM,
+    fixedBase: p.fixedBase || p.column.fixedBase,
+    capTop: !faceOnTruss && stepOf(crane) === null && inner !== 'both',
+    ...(stepOf(crane) !== null || inner === 'both'
+      ? { step: { chord: inner, atM: stepOf(crane) ?? p.clearHeightM - p.clearHeightM / p.column.divisions, shaft: crane ? 'column' as const : 'chord' as const } }
+      : {}),
+  });
+  const latticeColumns = p.columnKind === 'lattice'
+    ? lines.map(({ outer }, k) => {
+      const { left, right } = sidesOf(k);
+      return outer < 0 ? latticeOn('right', right) : outer > 0 ? latticeOn('left', left) : latticeOn('both', left || right);
+    })
     : null;
+  const bracketM = p.crane?.bracketM ?? 0.5;
+  /** Runway seat nodes per frame, two per span (its left and right runway), in order across. */
+  const seats: number[][] = [];
 
-  /** Column head nodes, per frame, per side — what the beams and the roof land on. */
-  const heads: Array<[number, number]> = [];
+  /** Column head nodes, per frame, per column line — what the beams and the roof land on. */
+  const heads: number[][] = [];
 
   for (let f = 0; f < p.frames; f++) {
     const y = f * p.bayM;
 
-    const sideHeads: number[] = [];
-    for (const xc of [0, p.spanM]) {
-      if (latticeColumn) {
+    const lineHeads: number[] = [];
+    const frameSeats: number[] = [];
+    for (const [k, { x: xc, outer }] of lines.entries()) {
+      const crane = sidesOf(k);
+      if (latticeColumns) {
+        if (outer === 0) {
+          place(b, latticeColumns[k]!, (n) => ({ x: xc + n.x, y, z: n.z }), { withSupports: true });
+          lineHeads.push(addNode(b, xc, y, p.clearHeightM));
+          if (crane.left) frameSeats.push(addNode(b, xc - halfWidth, y, seat!));
+          if (crane.right) frameSeats.push(addNode(b, xc + halfWidth, y, seat!));
+          continue;
+        }
+        const inward = -outer;
+        const own = outer < 0 ? crane.right : crane.left;
         // The column's own X is its chord separation, about its axis.
-        const axis = faceOnTruss ? (xc === 0 ? xc + halfWidth : xc - halfWidth) : xc;
-        place(b, latticeColumn, (n) => ({ x: axis + n.x, y, z: n.z }), { withSupports: true });
-        sideHeads.push(addNode(b, xc, y, p.clearHeightM));
+        const axis = faceOnTruss ? xc + inward * halfWidth : xc;
+        place(b, latticeColumns[k]!, (n) => ({ x: axis + n.x, y, z: n.z }), { withSupports: true });
+        const headX = faceOnTruss || stepOf(own) === null ? xc : axis - inward * halfWidth;
+        lineHeads.push(addNode(b, headX, y, p.clearHeightM));
+        if (own) frameSeats.push(addNode(b, axis + inward * halfWidth, y, seat!));
       } else {
         const foot = addNode(b, xc, y, 0);
         const head = addNode(b, xc, y, p.clearHeightM);
-        b.members.push({ a: foot, b: head, role: 'column', type: 'frame', ...(p.variableColumns ? { variableEnd: 'b' as const } : {}) });
+        const sides = [...(crane.left ? [-1] : []), ...(crane.right ? [1] : [])];
+        if (sides.length) {
+          const at = addNode(b, xc, y, seat!);
+          b.members.push({ a: foot, b: at, role: 'column', type: 'frame' }, { a: at, b: head, role: 'column', type: 'frame' });
+          for (const side of sides) {
+            const tip = addNode(b, xc + side * bracketM, y, seat!);
+            b.members.push({ a: at, b: tip, role: 'bracket', type: 'frame' });
+            frameSeats.push(tip);
+          }
+        } else {
+          b.members.push({ a: foot, b: head, role: 'column', type: 'frame', ...(p.variableColumns ? { variableEnd: 'b' as const } : {}) });
+        }
         b.supports.push({ node: foot, type: supportType });
-        sideHeads.push(head);
+        lineHeads.push(head);
       }
     }
-    heads.push([sideHeads[0], sideHeads[1]]);
+    heads.push(lineHeads);
+    if (seat !== null) seats.push(frameSeats);
 
     if (truss) {
       // The truss is generated with its bottom chord on z = 0; it bears at the clear
       // height, so its bearings merge with the column heads by coordinate.
-      place(b, truss, (n) => ({ x: n.x, y, z: n.z + p.clearHeightM }));
-      if (faceOnTruss) {
-        for (const xi of [p.column.widthM, p.spanM - p.column.widthM]) joinInnerChord(b, xi, y, p.clearHeightM);
-      }
+      for (let j = 0; j < spans; j++) place(b, truss, (n) => ({ x: n.x + j * p.spanM, y, z: n.z + p.clearHeightM }));
     }
   }
+  // Each runway beam spans one bay, simply supported: easier to design, replace and strengthen
+  // than a continuous one, which settlements and fatigue trouble (the books' advice).
+  for (let f = 0; f + 1 < seats.length; f++) {
+    for (let r = 0; r < seats[f]!.length; r++) {
+      b.members.push({ a: seats[f]![r]!, b: seats[f + 1]![r]!, role: 'craneBeam', type: 'frame', releaseEnds: true });
+    }
+  }
+  if (seat !== null) b.assumptions.add(p.columnKind === 'lattice' ? 'generator.assume.craneOnInnerChord' : 'generator.assume.craneOnBracket');
+  if (spans > 1) b.assumptions.add('generator.assume.multiSpanSharedColumns');
+  if (p.crane && !p.crane.capacityT) b.assumptions.add('generator.assume.craneLoadsMissing');
+  else if (p.crane && !p.crane.wheelLoadKn) b.assumptions.add('generator.assume.craneWheelEstimated');
   // The column's head post and the truss's bottom chord between the same two nodes are one
   // member: the chord is kept.
   if (faceOnTruss) {
@@ -461,20 +555,20 @@ export function generateShed(params: Partial<ShedParams> = {}): ShedTopology {
 
   // ── Beams ──
   //
-  // Along the building, the eave beams tie the heads bay by bay on both sides. Across it,
-  // a head beam ties the two columns of a frame — and that one is placed ONLY when there
+  // Along the building, the eave beams tie the heads bay by bay on every column line. Across it,
+  // a head beam ties the columns of a frame — and that one is placed ONLY when there
   // is no truss, because a truss already spans between the heads and a beam alongside it
   // would be a second load path drawn over the first. With no roof it is what makes the
-  // two columns a portal instead of two cantilevers standing near each other.
+  // columns a portal instead of cantilevers standing near each other.
   if (p.longitudinalBeams) {
     for (let f = 1; f < p.frames; f++) {
-      for (const side of [0, 1] as const) {
-        b.members.push({ a: heads[f - 1][side], b: heads[f][side], role: 'beam', type: 'frame' });
+      for (let k = 0; k < lines.length; k++) {
+        b.members.push({ a: heads[f - 1]![k]!, b: heads[f]![k]!, role: 'beam', type: 'frame' });
       }
     }
     if (!truss) {
       for (let f = 0; f < p.frames; f++) {
-        b.members.push({ a: heads[f][0], b: heads[f][1], role: 'beam', type: 'frame' });
+        for (let k = 0; k + 1 < lines.length; k++) b.members.push({ a: heads[f]![k]!, b: heads[f]![k + 1]!, role: 'beam', type: 'frame' });
       }
       b.assumptions.add('generator.assume.headBeamMakesPortal');
     }
@@ -485,19 +579,24 @@ export function generateShed(params: Partial<ShedParams> = {}): ShedTopology {
   if (p.purlins && truss) {
     const topNodes = topChordNodes(truss);
     for (let f = 1; f < p.frames; f++) {
-      for (const local of topNodes) {
-        const n = truss.nodes[local];
-        const a = addNode(b, n.x, (f - 1) * p.bayM, n.z + p.clearHeightM);
-        const c = addNode(b, n.x, f * p.bayM, n.z + p.clearHeightM);
-        b.members.push({
-          a, b: c, role: 'purlin', type: 'frame',
-          // A purlin lies across the roof plane, so its web has to be rolled by the local
-          // pitch to stand normal to the sheeting. Computed here because only the shed
-          // knows the slope at this particular node, and stored because the roof, once
-          // laid, does not re-lay itself when someone edits the pitch afterwards.
-          rollAngleDeg: rollForSlope(truss, local),
-          bracing: { top: 'continuous' },
-        });
+      for (let j = 0; j < spans; j++) {
+        for (const local of topNodes) {
+          const n = truss.nodes[local];
+          const x = n.x + j * p.spanM;
+          // A valley node two spans share gets one purlin, not two.
+          if (j > 0 && local === topNodes[0] && Math.abs(truss.nodes[topNodes.at(-1)!]!.z - n.z) < MERGE_TOL) continue;
+          const a = addNode(b, x, (f - 1) * p.bayM, n.z + p.clearHeightM);
+          const c = addNode(b, x, f * p.bayM, n.z + p.clearHeightM);
+          b.members.push({
+            a, b: c, role: 'purlin', type: 'frame',
+            // A purlin lies across the roof plane, so its web has to be rolled by the local
+            // pitch to stand normal to the sheeting. Computed here because only the shed
+            // knows the slope at this particular node, and stored because the roof, once
+            // laid, does not re-lay itself when someone edits the pitch afterwards.
+            rollAngleDeg: rollForSlope(truss, local),
+            bracing: { top: 'continuous' },
+          });
+        }
       }
     }
     b.assumptions.add('generator.assume.purlinsRolledToPitch');
@@ -524,7 +623,7 @@ export function generateShed(params: Partial<ShedParams> = {}): ShedTopology {
      */
     const halfW = p.column.widthM / 2;
     for (const f of bays) {
-      for (const [side, xc] of ([[0, 0], [1, p.spanM]] as const)) {
+      for (const [side, xc] of ([[0, 0], [1, width]] as const)) {
         // Outward from the building on each side, so both walls are braced in their own plane.
         // Under a truss the outer chord is on the line itself.
         const x = p.columnKind === 'lattice' && !faceOnTruss ? xc + (side === 0 ? -halfW : halfW) : xc;
@@ -544,6 +643,29 @@ export function generateShed(params: Partial<ShedParams> = {}): ShedTopology {
     b.assumptions.add('generator.assume.wallBracingPinnedOuterChordPlane');
   }
 
+  if (p.craneLineBracing && seats.length > 1) {
+    const reach = p.column.widthM + 0.01;
+    const footUnder = (x: number, y: number) => {
+      let best = -1, gap = Infinity;
+      b.nodes.forEach((n, i) => { if (Math.abs(n.y - y) < 1e-6 && Math.abs(n.z) < 1e-6 && Math.abs(n.x - x) < gap) { gap = Math.abs(n.x - x); best = i; } });
+      return gap <= reach ? best : -1;
+    };
+    for (let r = 0; r < seats[0]!.length; r++) {
+      const x = b.nodes[seats[0]![r]!]!.x;
+      const exterior = x <= reach || x >= width - reach;
+      if (p.craneLineBracing !== 'both' && (p.craneLineBracing === 'exterior') !== exterior) continue;
+      for (const f of bays) {
+        const seatA = seats[f]?.[r], seatB = seats[f + 1]?.[r];
+        if (seatA === undefined || seatB === undefined) continue;
+        const footA = footUnder(x, f * p.bayM), footB = footUnder(x, (f + 1) * p.bayM);
+        if (footA < 0 || footB < 0) continue;
+        b.members.push({ a: footA, b: seatB, role: 'bracing', type: 'truss' });
+        b.members.push({ a: seatA, b: footB, role: 'bracing', type: 'truss' });
+      }
+    }
+    b.assumptions.add('generator.assume.craneLineBracing');
+  }
+
   if (p.roofBracing && truss) {
     /*
      * The roof plane. Diagonals between consecutive top-chord panel points of adjacent frames,
@@ -554,9 +676,10 @@ export function generateShed(params: Partial<ShedParams> = {}): ShedTopology {
      */
     const topNodes = topChordNodes(truss);
     for (const f of bays) {
-      for (let k = 0; k + 1 < topNodes.length; k++) {
-        const n0 = truss.nodes[topNodes[k]];
-        const n1 = truss.nodes[topNodes[k + 1]];
+      for (let j = 0; j < spans; j++) for (let k = 0; k + 1 < topNodes.length; k++) {
+        const off = j * p.spanM;
+        const n0 = { ...truss.nodes[topNodes[k]]!, x: truss.nodes[topNodes[k]]!.x + off };
+        const n1 = { ...truss.nodes[topNodes[k + 1]]!, x: truss.nodes[topNodes[k + 1]]!.x + off };
         const z0 = n0.z + p.clearHeightM;
         const z1 = n1.z + p.clearHeightM;
         const yA = f * p.bayM;
@@ -594,8 +717,9 @@ export function generateShed(params: Partial<ShedParams> = {}): ShedTopology {
     const stations = [0, Math.floor((topNodes.length - 1) / 2), topNodes.length - 1]
       .filter((v, i, a) => a.indexOf(v) === i);
     for (const f of bays) {
-      for (const st of stations) {
-        const n = truss.nodes[topNodes[st]];
+      for (let j = 0; j < spans; j++) for (const st of stations) {
+        if (j > 0 && st === stations[0]) continue;
+        const n = { ...truss.nodes[topNodes[st]]!, x: truss.nodes[topNodes[st]]!.x + j * p.spanM };
         const zTop = n.z + p.clearHeightM;
         const zBot = lowestZAt(b, n.x, f * p.bayM, zTop);
         if (zBot === null) continue;
@@ -639,7 +763,7 @@ export function generateShed(params: Partial<ShedParams> = {}): ShedTopology {
   const t = finish(b, truss?.slopePercent ?? null);
   return {
     ...t,
-    areaM2: p.spanM * p.bayM * (p.frames - 1),
+    areaM2: width * p.bayM * (p.frames - 1),
     frames: p.frames,
   };
 }

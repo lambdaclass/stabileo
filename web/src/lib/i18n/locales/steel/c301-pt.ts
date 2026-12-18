@@ -7,6 +7,9 @@ const c301Pt: Record<string, string> = {
   'c301.slenderness.compression': '  kL/r = {KLr} ≤ {limit} (E.2, compressão)',
   'c301.slenderness.tension': '  kL/r = {KLr} ≤ {limit} (D.1, tração)',
   'c301.slenderness.noDynamic': '  Sem ações dinâmicas além do vento: limites 200 e 300. Com elas, declare-as na barra e os limites caem para 150 e 250.',
+  'c301.slenderness.rodPretension': "  Uma barra redonda maciça escapa deste limite só com uma protensão que a mantenha tracionada sob as cargas de serviço (D.1). Trabalhar só à tração não é isso: declare a protensão na barra se ela a terá.",
+  'c301.f.roundBar': "  Barra redonda (F.11): d = {d} mm, Z = d³/6 = {Z} mm³, S = πd³/32 = {S} mm³, Mn = Mp = Fy·Z ≤ {cap}·Fy·S → Mp = {Mp} kN·m",
+  'c301.g.roundBarApprox': "  Barra redonda: nenhum artigo do Capítulo G a abrange; é uma aproximação, não uma verificação da norma: metade da área, Aw = {Aw} mm² (d = {d} mm), sem flambagem (Cv = 1)",
   'c301.notEvaluated': '  NÃO AVALIADO — {reason}',
 
   'c301.d.yieldTitle': '§D.2(a) — Escoamento na seção bruta:',

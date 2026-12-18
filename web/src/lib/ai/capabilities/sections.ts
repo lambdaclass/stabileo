@@ -41,9 +41,13 @@ export const SECTIONS: readonly SectionProps[] = AI_PROFILE_NAMES.map((name) => 
   return fromCatalogue(p);
 });
 
+/** A listed profile, or any of the steel catalogue by its name. */
 export function lookupSection(name: string): SectionProps | undefined {
   const normalized = name.trim().toUpperCase().replace(/\s+/g, ' ');
-  return SECTIONS.find((s) => s.name.toUpperCase() === normalized);
+  const listed = SECTIONS.find((s) => s.name.toUpperCase() === normalized);
+  if (listed) return listed;
+  const p = profileByName(name);
+  return p && !('pair' in p && p.pair) ? fromCatalogue(p) : undefined;
 }
 
 export const defaultSection = (): SectionProps => SECTIONS[1];

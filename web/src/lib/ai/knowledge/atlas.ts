@@ -1,0 +1,173 @@
+import atlasData from './data/atlas-truss.json';
+
+/**
+ * Solutions computed ahead for planar trusses: per scenario (spacing, loads, wind suction, bracing,
+ * supports, slope, profile families, steel, code, deflection limit), typology, span and live load,
+ * the span/depth of the lightest grouped sizing, the band within 5 % of it, the panels and the
+ * profiles. A row holds only for its own scenario: spans and live loads are interpolated inside a
+ * scenario, never across scenarios, and a request no scenario covers gets the reasons and no row.
+ */
+export const ATLAS_SCHEMA = 'stabileo.atlas.truss/2';
+
+export type BottomBracing = 'each' | 'every2' | 'supports';
+
+export interface AtlasScenario {
+  deflection: number;
+  slopeDeg: number;
+  spacingM: number;
+  deadKnM2: number;
+  suctionKnM2: number;
+  bottomBracing: BottomBracing;
+  supports: string;
+  chords: string;
+  webs: string;
+  fyMPa: number;
+  code: string;
+  deflectionBase: string;
+}
+
+type Row = [number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number];
+
+export interface AtlasTable {
+  schema: string;
+  id: string;
+  provenance: { sources: Array<{ id: string; file: string; sha256: string }>; derivedBy: string; engine: string; date: string };
+  domain: { loads: string; shape: string; note: string };
+  scenarios: AtlasScenario[];
+  typologies: string[];
+  profiles: string[];
+  columns: string[];
+  rows: Row[];
+}
+
+export type AtlasTypology = 'pratt' | 'howe' | 'warren' | 'warren_v' | 'k' | 'fink' | 'trapecial_howe' | 'trapecial_pratt' | 'triangular_howe' | 'triangular_pratt';
+
+export interface AtlasQuery {
+  typology?: AtlasTypology;
+  spanM: number;
+  liveKnM2: number;
+  /** The divisor of the span the deflection is limited to; 0 for none. Default 300. */
+  deflection?: number;
+  spacingM?: number;
+  deadKnM2?: number;
+  /** Wind suction on the roof, kN/m²; 0 for gravity alone. Default 0. */
+  suctionKnM2?: number;
+  bottomBracing?: BottomBracing;
+  slopeDeg?: number;
+  chords?: string;
+  webs?: string;
+  fyMPa?: number;
+  code?: string;
+  /** Wind or earthquake with no suction value to look up: nothing in the table answers it. */
+  lateral?: boolean;
+  /** The deepest truss that can be transported, m; deeper optima are marked. */
+  maxDepthM?: number;
+}
+
+export interface AtlasRow {
+  typology: AtlasTypology;
+  spanM: number;
+  liveKnM2: number;
+  deflection: number;
+  spanOverDepth: number;
+  band: [number, number];
+  panels: number;
+  kgM2: number;
+  depthM: number;
+  profiles: { topChord: string; bottomChord: string; web: string; post: string | null };
+  scenario: AtlasScenario;
+  /** Read off one computed case, or interpolated between the cases around it. */
+  interpolated: boolean;
+  /** Its best depth is over the transportable one asked for. */
+  tooDeep: boolean;
+  source: 'atlas-v0' | 'atlas-v1';
+}
+
+export type AtlasAnswer =
+  | { inDomain: true; rows: AtlasRow[]; table: string }
+  | { inDomain: false; reasons: string[]; table: string };
+
+let table: AtlasTable = atlasData as unknown as AtlasTable;
+
+/** The table in use; a newer one replaces it when its schema is the same. */
+export function atlasTable(): AtlasTable { return table; }
+
+export function useAtlas(next: AtlasTable): void {
+  if (next.schema !== ATLAS_SCHEMA) throw new Error(`atlas schema ${next.schema} is not ${ATLAS_SCHEMA}`);
+  table = next;
+}
+
+const near = (a: number, b: number) => Math.abs(a - b) < 1e-6;
+const list = (vs: Iterable<number | string>) => [...new Set(vs)].sort().join(', ');
+
+function rowOf(t: AtlasTable, r: Row, maxDepthM?: number): AtlasRow {
+  const p = (i: number) => (i >= 0 ? t.profiles[i]! : null);
+  const scenario = t.scenarios[r[0]]!;
+  return {
+    typology: t.typologies[r[1]] as AtlasTypology, spanM: r[2], liveKnM2: r[3], deflection: scenario.deflection,
+    spanOverDepth: r[4], band: [r[5], r[6]], panels: r[7], kgM2: r[8], depthM: r[14],
+    profiles: { topChord: p(r[10])!, bottomChord: p(r[11])!, web: p(r[12])!, post: p(r[13]) },
+    scenario, interpolated: false, tooDeep: maxDepthM !== undefined && r[14] > maxDepthM + 1e-9, source: r[16] ? 'atlas-v1' : 'atlas-v0',
+  };
+}
+
+function between(a: AtlasRow, b: AtlasRow, s: number, by: 'spanM' | 'liveKnM2'): AtlasRow {
+  const k = (s - a[by]) / (b[by] - a[by]);
+  const lerp = (x: number, y: number) => Math.round((x + (y - x) * k) * 100) / 100;
+  return {
+    ...b, [by]: s, spanOverDepth: lerp(a.spanOverDepth, b.spanOverDepth), band: [lerp(a.band[0], b.band[0]), lerp(a.band[1], b.band[1])],
+    kgM2: lerp(a.kgM2, b.kgM2), depthM: lerp(a.depthM, b.depthM), tooDeep: a.tooDeep || b.tooDeep, interpolated: true,
+  };
+}
+
+function along(rows: AtlasRow[], s: number, by: 'spanM' | 'liveKnM2'): AtlasRow | null {
+  const sorted = [...rows].sort((p, q) => p[by] - q[by]);
+  const exact = sorted.find((r) => near(r[by], s));
+  if (exact) return exact;
+  const hi = sorted.findIndex((r) => r[by] > s);
+  if (hi <= 0) return null;
+  return between(sorted[hi - 1]!, sorted[hi]!, s, by);
+}
+
+/** What the table knows of a truss, or why it does not apply. */
+export function queryAtlas(q: AtlasQuery, t: AtlasTable = table): AtlasAnswer {
+  if (q.lateral) return { inDomain: false, reasons: ['wind or earthquake with no roof suction to look up: the table covers gravity and given suctions only'], table: t.id };
+  const want: Partial<AtlasScenario> = {
+    deflection: q.deflection ?? 300, spacingM: q.spacingM ?? 6, deadKnM2: q.deadKnM2 ?? 0.35, suctionKnM2: q.suctionKnM2 ?? 0,
+    bottomBracing: q.bottomBracing ?? 'each', slopeDeg: q.slopeDeg ?? 0, chords: q.chords ?? 'cf_shs', webs: q.webs ?? q.chords ?? 'cf_shs',
+    fyMPa: q.fyMPa ?? 275, code: q.code ?? 'cirsoc301', supports: 'bottomPinRoller', deflectionBase: 'D+L',
+  };
+  const reasons: string[] = [];
+  let scenarios = t.scenarios.map((s, i) => ({ s, i }));
+  for (const [k, v] of Object.entries(want) as Array<[keyof AtlasScenario, number | string]>) {
+    const same = (x: number | string) => (typeof v === 'number' ? (k === 'deadKnM2' ? Math.abs((x as number) - v) <= 0.1 : near(x as number, v)) : x === v);
+    const kept = scenarios.filter(({ s }) => same(s[k]));
+    if (!kept.length) { reasons.push(`${k} ${v} was not computed with the rest of the request (computed: ${list(scenarios.map(({ s }) => s[k]))})`); break; }
+    scenarios = kept;
+  }
+  if (!reasons.length) {
+    const ids = new Set(scenarios.map(({ i }) => i));
+    const rows = t.rows.filter((r) => ids.has(r[0]) && (!q.typology || t.typologies[r[1]] === q.typology)).map((r) => rowOf(t, r, q.maxDepthM));
+    const spans = rows.map((r) => r.spanM), loads = rows.map((r) => r.liveKnM2);
+    if (rows.length && (q.spanM < Math.min(...spans) || q.spanM > Math.max(...spans))) reasons.push(`span ${q.spanM} m is outside ${Math.min(...spans)} to ${Math.max(...spans)} m`);
+    if (rows.length && (q.liveKnM2 < Math.min(...loads) || q.liveKnM2 > Math.max(...loads))) reasons.push(`live load ${q.liveKnM2} kN/m² is outside ${Math.min(...loads)} to ${Math.max(...loads)} kN/m²`);
+    if (!reasons.length) {
+      const out: AtlasRow[] = [];
+      for (const typ of [...new Set(rows.map((r) => r.typology))]) {
+        const own = rows.filter((r) => r.typology === typ);
+        const atLoads = [...new Set(own.map((r) => r.liveKnM2))].map((l) => along(own.filter((r) => near(r.liveKnM2, l)), q.spanM, 'spanM')).filter((r): r is AtlasRow => r !== null);
+        const row = along(atLoads, q.liveKnM2, 'liveKnM2');
+        if (row) out.push(row);
+      }
+      if (out.length) return { inDomain: true, rows: out.sort((a, b) => a.kgM2 - b.kgM2), table: t.id };
+      reasons.push('no computed case around it');
+    }
+  }
+  return { inDomain: false, reasons, table: t.id };
+}
+
+/** The app's flat-truss web pattern each typology is built with; pitched and Fink trusses are read only, not built from the table. */
+export const APP_WEB: Record<AtlasTypology, 'pratt' | 'howe' | 'warren' | 'k' | null> = {
+  pratt: 'pratt', howe: 'howe', warren: 'warren', k: 'k', warren_v: null, fink: null,
+  trapecial_howe: null, trapecial_pratt: null, triangular_howe: null, triangular_pratt: null,
+};

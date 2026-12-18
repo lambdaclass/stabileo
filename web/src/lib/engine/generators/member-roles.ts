@@ -36,6 +36,8 @@ export const MEMBER_ROLES = [
   'beam',
   'purlin',
   'bracing',
+  'craneBeam',
+  'bracket',
 ] as const;
 
 export type MemberRole = (typeof MEMBER_ROLES)[number];

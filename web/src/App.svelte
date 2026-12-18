@@ -22,6 +22,7 @@
   import { authStore } from './lib/store/auth.svelte';
   import { accounts } from './lib/features';
   import { hasLoadCarrying3D } from './lib/engine/solver-service';
+  import { solveRunning } from './lib/store/solve-progress.svelte';
   import AdoptedReinforcementNotice from './components/AdoptedReinforcementNotice.svelte';
   import ModelNoticeBoard from './components/notices/ModelNoticeBoard.svelte';
   import ContainmentBanner from './components/ContainmentBanner.svelte';
@@ -301,7 +302,7 @@
    */
   const aiPanelOpen = $derived(
     uiStore.appMode === 'pro'
-      ? uiStore.rightDrawerOpen && uiStore.proActiveTab === 'ai'
+      ? uiStore.rightDrawerOpen && uiStore.proActiveTab === 'ai' && !(uiStore.isMobile && proPhoneStage.gridOpen)
       : basicPanel === 'ai',
   );
 
@@ -309,6 +310,8 @@
     if (uiStore.appMode === 'pro') {
       if (aiPanelOpen) { uiStore.rightDrawerOpen = false; return; }
       uiStore.proActiveTab = 'ai';
+      // A phone's sheet shows the stage's commands first: folded, it shows the AI, as Settings does.
+      if (uiStore.isMobile) proPhoneStage.settle();
       uiStore.rightDrawerOpen = true;
       uiStore.proPanelVisible = true;
     } else {
@@ -376,6 +379,7 @@
   import { OPEN_PANEL_EVENT } from './lib/tool-keys';
   import Icon from './components/ribbon/Icon.svelte';
   import { proShell, loadProShell } from './lib/pro/pro-shell.svelte';
+  import { planReading } from './lib/plan-reading/store.svelte';
   import { bridgeUi } from './lib/store/bridge.svelte';
   import { bridgeData } from './lib/bridge/apply';
   import { deskUi, deskLayout } from './lib/store/design-desk-ui.svelte';
@@ -1005,6 +1009,17 @@
     if (!header || phoneHeader) { if (header) header.dataset.fit = '0'; return; }
     return watchHeaderFit(header);
   });
+  /* A phone's sheets that cover the window (the design desk) start under the header, which keeps the AI and the settings within reach. */
+  $effect(() => {
+    const header = appHeader;
+    if (!header || !phoneHeader || typeof ResizeObserver === 'undefined') return;
+    const root = document.documentElement;
+    const set = () => root.style.setProperty('--st-app-header-h', `${header.getBoundingClientRect().height}px`);
+    set();
+    const watch = new ResizeObserver(set);
+    watch.observe(header);
+    return () => { watch.disconnect(); root.style.removeProperty('--st-app-header-h'); };
+  });
   /* A browser's page translator swaps out the text nodes Svelte keeps writing to, so every live value in the editor would freeze. */
   $effect(() => {
     if (publicActive) document.documentElement.removeAttribute('translate');
@@ -1562,17 +1577,16 @@
   /**
    * What `ProPanel.canSolve()` answers, for when there is no panel to ask.
    *
-   * It is `hasModel && !solving` there, and `hasModel` is exactly this — see
-   * `ProPanel.svelte`. `solving` is that component's own state and cannot be
-   * read from here, but it does not have to be: this value is only consulted
-   * when no panel is mounted, and a solve cannot be running inside a component
-   * that does not exist.
+   * It is `hasModel && !solving && !elsewhere` there, and `hasModel` is exactly
+   * this — see `ProPanel.svelte`. `solving` is that component's own state, but
+   * a solve started elsewhere (the AI panel's) runs with no panel mounted: it is
+   * read from the solve progress, as the panel reads it.
    *
    * Kept next to `proPanelRef` on purpose. If `canSolve()` there ever grows a
    * condition, this is the other half that has to learn about it.
    */
   const proMobileCanSolve = $derived(
-    modelStore.nodes.size > 0 && hasLoadCarrying3D(modelStore.model),
+    modelStore.nodes.size > 0 && hasLoadCarrying3D(modelStore.model) && !solveRunning(),
   );
   let proExBtnEl = $state<HTMLButtonElement | undefined>(undefined);
   /*
@@ -2542,6 +2556,9 @@
 -->
 {#if pro}<pro.RebarWorkspace />{/if}
 {#if !deskDocked && pro}<pro.DesignDesk />{/if}
+{#if __PUBLIC_FEATURES__.planReading && planReading.open}
+  {#await import('./components/plan-reading/PlanReadingWorkspace.svelte') then m}<m.default />{/await}
+{/if}
 
 {#snippet proPending()}
   <div class="pro-shell-pending">
@@ -4036,6 +4053,8 @@
       flex-direction: column;
       --st-sheet-bottom: 0px;
     }
+    /* Opened over the design desk's sheet (z-index 900), the panel's sheet goes above it. */
+    :global(body:has(.dd[aria-modal="true"])) .drawer-right.drawer-shared { z-index: 901; }
     .drawer-shared .drawer-sheet-top { height: 14px; }
     .drawer-shared .drawer-sheet-top :global(.grab) { height: 14px; }
     .drawer-shared .drawer-sheet-close { top: 14px; transform: none; z-index: 1; }

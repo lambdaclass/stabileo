@@ -1,4 +1,5 @@
 import { AiActionError } from './limits';
+import type { EditModelParams } from './edit-model';
 
 export interface ActionParams {
   create_beam: { span: number; q?: number; support_left?: string; support_right?: string; section?: string; p_tip?: number };
@@ -31,9 +32,10 @@ export interface ActionParams {
   add_nodal_load: { node_id: number; fx?: number; fy?: number; fz?: number; mx?: number; my?: number; mz?: number };
   delete_element: { element_id: number };
   delete_load: { load_id: number };
+  edit_model: EditModelParams;
   create_model: {
     analysis_mode: string; nodes: unknown[]; elements: unknown[]; materials: unknown[];
-    sections: unknown[]; supports: unknown[]; loads?: unknown[];
+    sections: unknown[]; supports: unknown[]; loads?: unknown[]; repeat?: unknown[];
   };
   unsupported: Record<string, never>;
 }
@@ -67,17 +69,23 @@ const SPECS: Record<ActionName, Field[]> = {
   add_nodal_load: [req('node_id', 'u32'), opt('fx', 'f64'), opt('fy', 'f64'), opt('fz', 'f64'), opt('mx', 'f64'), opt('my', 'f64'), opt('mz', 'f64')],
   delete_element: [req('element_id', 'u32')],
   delete_load: [req('load_id', 'u32')],
+  edit_model: [
+    opt('add_materials', 'value[]'), opt('add_sections', 'value[]'), opt('add_nodes', 'value[]'), opt('add_elements', 'value[]'),
+    opt('add_supports', 'value[]'), opt('add_loads', 'value[]'), opt('update_nodes', 'value[]'), opt('update_elements', 'value[]'),
+    opt('remove_nodes', 'u32[]'), opt('remove_elements', 'u32[]'), opt('remove_supports', 'u32[]'), opt('remove_loads', 'u32[]'),
+    opt('members_where', 'value[]'), opt('add_members', 'value[]'),
+  ],
   create_model: [
     [ 'analysis_mode', 'string', true, ['analysisMode'] ],
     req('nodes', 'value[]'), req('elements', 'value[]'), req('materials', 'value[]'),
-    req('sections', 'value[]'), req('supports', 'value[]'), opt('loads', 'value[]'),
+    req('sections', 'value[]'), req('supports', 'value[]'), opt('loads', 'value[]'), opt('repeat', 'value[]'),
   ],
   unsupported: [],
 };
 
 const EDIT_ACTIONS: ReadonlySet<ActionName> = new Set<ActionName>([
   'add_bay', 'add_story', 'change_section', 'set_all_supports', 'set_all_beam_loads',
-  'add_lateral_loads', 'add_distributed_load', 'add_nodal_load', 'delete_element', 'delete_load',
+  'add_lateral_loads', 'add_distributed_load', 'add_nodal_load', 'delete_element', 'delete_load', 'edit_model',
 ]);
 
 export function isEdit(action: BuildAction): boolean {

@@ -1,14 +1,20 @@
 defmodule StabileoRepo.Schemas.Feedback do
-  @moduledoc "`model_link` is rendered as a link on the admin site: only links to Stabileo get in."
+  @moduledoc """
+  `model_link` is rendered as a link on the admin site: only links to Stabileo get in.
+
+  An `ai_tokens` row is a request for Stabileo AI balance; an account has at most one that is not
+  `done` (`feedback_one_open_ai_tokens_index`).
+  """
 
   use StabileoRepo.Schema
   import Ecto.Changeset
+  import Ecto.Query, only: [from: 2]
 
   alias StabileoRepo.Schemas.Account
 
   @type t :: %__MODULE__{}
 
-  @kinds ~w(bug idea question other glossary)
+  @kinds ~w(bug idea question other glossary ai_tokens)
   @statuses ~w(new read done)
 
   schema "feedback" do
@@ -28,6 +34,12 @@ defmodule StabileoRepo.Schemas.Feedback do
 
   def kinds, do: @kinds
   def statuses, do: @statuses
+
+  def open_ai_tokens(account_id) do
+    from(f in __MODULE__,
+      where: f.account_id == ^account_id and f.kind == "ai_tokens" and f.status != "done"
+    )
+  end
 
   def create_changeset(feedback, attrs) do
     feedback
@@ -55,6 +67,7 @@ defmodule StabileoRepo.Schemas.Feedback do
     |> validate_length(:model_link, max: 8192)
     |> validate_length(:user_agent, max: 512)
     |> assoc_constraint(:account)
+    |> open_ai_tokens_constraint()
   end
 
   def status_changeset(feedback, attrs) do
@@ -62,5 +75,13 @@ defmodule StabileoRepo.Schemas.Feedback do
     |> cast(attrs, [:status])
     |> validate_required([:status])
     |> validate_inclusion(:status, @statuses)
+    |> open_ai_tokens_constraint()
+  end
+
+  defp open_ai_tokens_constraint(changeset) do
+    unique_constraint(changeset, :account_id,
+      name: :feedback_one_open_ai_tokens_index,
+      message: "already has an open AI balance request"
+    )
   end
 end

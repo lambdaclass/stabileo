@@ -25,6 +25,8 @@ import { modeLock } from './mode-lock.svelte';
 import { deskUi, type DeskViewState } from './design-desk-ui.svelte';
 import { designDrafts, type DraftsState } from './design-drafts.svelte';
 import { bridgeUi, type BridgeTabState } from './bridge.svelte';
+import { planReading } from '../plan-reading/store.svelte';
+import type { PlanReading } from '../plan-reading/types';
 import { tp } from '../i18n';
 
 /**
@@ -113,6 +115,7 @@ export interface TabState {
   design?: DesignTabState;
   /** Bridge mode's spec being edited in this tab; absent, the tab starts a fresh one. */
   bridge?: BridgeTabState;
+  planReading?: PlanReading | null;
   /** The cut or projection this plane model was taken as, for the banner that says so. */
   simplified2D?: typeof uiStore.simplified2DStats;
   /** The tab's own model while it shows a reduced view of it (PRO in Basic, 3D in 2D). */
@@ -129,6 +132,8 @@ function generateTabId(): string {
 function createTabManager() {
   let tabs = $state.raw<TabState[]>([]);
   let activeTabId = $state<string | null>(null);
+  // A run that rewrites the active model across awaits (sizing, comparing options) holds the tab.
+  let holds = $state(0);
 
   // AbortController to cancel pending deferred operations (solve, DSM) on rapid tab switches
   let pendingAbort: AbortController | null = null;
@@ -215,6 +220,7 @@ function createTabManager() {
         selectedElements: [...uiStore.selectedElements].sort((a, b) => a - b),
       },
       bridge: bridgeUi.capture(),
+      ...(__PUBLIC_FEATURES__.planReading ? { planReading: planReading.capture() } : {}),
     };
   }
 
@@ -328,6 +334,7 @@ function createTabManager() {
       deskUi.restore(state.design?.desk, reopenDesign);
       designDrafts.restore(state.design?.drafts);
       bridgeUi.restore(state.bridge);
+      if (__PUBLIC_FEATURES__.planReading) planReading.restore(state.planReading);
       const picked = (state.design?.selectedElements ?? []).filter((id) => modelStore.elements.has(id));
       if (picked.length > 0) uiStore.setSelection(new Set(), new Set(picked), true);
 
@@ -380,6 +387,14 @@ function createTabManager() {
     get activeTab() { return tabs.find(t => t.id === activeTabId) ?? null; },
     get tabCount() { return tabs.length; },
     get isTabSwitching() { return _tabSwitching; },
+    get activeTabHeld() { return holds > 0; },
+
+    /** Keeps the screen on this tab until the returned release runs. */
+    holdActiveTab(): () => void {
+      holds++;
+      let released = false;
+      return () => { if (!released) { released = true; holds--; } };
+    },
 
     /** Initialize with one default tab (call on app mount) */
     init(): void {
@@ -448,6 +463,7 @@ function createTabManager() {
 
     /** Create a new empty tab, inheriting visualization settings from current tab */
     createTab(): void {
+      if (holds > 0) return;
       const announce = draftsLeftBehind();
       // Save current tab state first
       if (activeTabId) {
@@ -533,12 +549,13 @@ function createTabManager() {
       resetSwitchBackup();
       modeLock.locked = false;
       bridgeUi.restore(undefined);
+      if (__PUBLIC_FEATURES__.planReading) planReading.clear();
       announce();
     },
 
     /** Switch to a different tab */
     switchTab(id: string): void {
-      if (id === activeTabId) return;
+      if (id === activeTabId || holds > 0) return;
       const target = tabs.find(t => t.id === id);
       if (!target) return;
 
@@ -575,7 +592,7 @@ function createTabManager() {
 
     /** Drop a tab nothing was done in yet, without asking. */
     discardTab(id: string): void {
-      if (tabs.length <= 1) return;
+      if (tabs.length <= 1 || (holds > 0 && id === activeTabId)) return;
 
       const idx = tabs.findIndex(t => t.id === id);
       if (idx === -1) return;
@@ -653,6 +670,7 @@ function createTabManager() {
 
     /** Open a model in a new tab of its own, in the mode given, keeping this tab as it is. */
     openCopy(name: string, snapshot: ModelSnapshot, analysisMode: TabState['analysisMode']): void {
+      if (holds > 0) return;
       _tabSwitching = true;
       const base = captureCurrentState();
       const updated = [...tabs];

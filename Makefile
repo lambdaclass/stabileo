@@ -1,5 +1,5 @@
 .PHONY: research.wasm paper.pdf help install-nix shell setup setup.run git.setup deps backend.run console routes \
-       lint.engine gen.result-sites test.engine.units-types check.engine.acceptance-models test.engine.gates test.engine.metamorphic test.engine.invariance.quick test.engine.mechanism-fuzz.quick test.engine.mechanism-fuzz.long test.engine.mechanism-fuzz.replay test.engine.suite test.engine.differential.quick test.engine.differential.full bench.engine test.engine.benches mutants.engine mutants.safety.report mutants.safety.record \
+       lint.engine gen.result-sites test.engine.units-types check.engine.acceptance-models test.engine.gates test.engine.metamorphic test.engine.invariance.quick test.engine.mechanism-fuzz.quick test.engine.mechanism-fuzz.long test.engine.mechanism-fuzz.replay test.engine.suite test.engine.differential.quick test.engine.differential.full bench.engine test.engine.benches mutants.engine mutants.web.ai eval.web.ai mutants.safety.report mutants.safety.record \
        web.deps typecheck.web typecheck.web.baseline typecheck.web.units typecheck.web.svelte test.web.unit test.web.build web.build.tested test.web.build.shared test.web.timing test.web.results snapshots-update check.results-snapshot-gate test.web.determinism e2e.web.setup e2e.web.build e2e.web.smoke e2e.web.slow e2e.web.timing e2e.web.visual e2e.web.flaky \
        perf.lighthouse.deps perf.lighthouse \
        test.ci-scripts test.web.route-budget test.nightly-scripts test.infra.caddy test.infra.caddy.redirects check.web.translations check.web.route-size \
@@ -362,6 +362,14 @@ test.engine.differential.quick:
 
 test.engine.differential.full:
 	$(NEXTEST) --cargo-profile release --test differential --run-ignored all
+
+# The AI on a real model, scored by the bench (web/src/lib/ai/bench/__tests__/live-eval.eval.ts). Needs AI_EVAL_KEY; spends tokens. ONLY=<pattern> picks briefs by id.
+eval.web.ai:
+	$(NIX_RUN) bash -c "cd web && npx vitest run --project eval --maxWorkers=1 src/lib/ai/bench/__tests__/live-eval.eval.ts $(if $(ONLY),-t '$(ONLY)')"
+
+# Mutation testing of the AI's deterministic core (web/stryker.ai.config.json).
+mutants.web.ai:
+	$(NIX_RUN) bash -c "cd web && npm run test:mutation:ai"
 
 mutants.engine:
 	$(NIX_RUN) env -u RUSTC_WRAPPER MUTANTS_SCOPE=$(or $(SCOPE),all) CARGO_INCREMENTAL=1 CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 testing/scripts/mutants.sh $(ARGS)
