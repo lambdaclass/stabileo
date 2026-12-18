@@ -123,3 +123,22 @@ Without opening annotations, JEPA raised 78 false alarms on 600 intact regular f
 In a separate experiment the generator supplied every known opening to an exclusion filter. The filter operates after scoring. It can suppress a genuine omission in a marked panel. With those annotations, JEPA ranked the missing member first on all 600 regular frames and on 201 of 300 stress frames. It raised false alarms on 26 intact regular frames and 243 intact stress frames. These results support manual review only.
 
 The demo uses the first 12 pairs of each test cohort. The Rust solver evaluated all 48 models to measure change in peak relative floor movement. All 48 analyses warned about unbounded second-order effects. Six also raised near-limit warnings and ten reported a sparse factorization fill warning. These analyses illustrate the simulated consequence of each edit and cannot establish design intent or safety.
+
+## Beam and column review
+
+The [study](../MEMBER_REVIEW.md) measured 186,747 retained Rust responses. Eighteen of 11,264 generated buildings failed the small-displacement check in at least one variant. We excluded those buildings and all 387 associated solves. The retained set contains 8,178 training frames, 1,020 validation frames and two groups of 1,024 test frames. Every retained response raised an unbounded second-order warning.
+
+[Validation](members-selection.json) chose the model using geometry and loads for locating an omission and the supervised model using the observed solver response for estimating the effect of filling a gap. [Test results](members.json) below use three training initializations per learned model. Localization is the share of buildings where the planted missing member was in the first three guesses. Effect is the share of the best reduction in load-weighted movement captured by a single proposed addition, averaging the beam-only and column-only rankings equally.
+
+| Method | Regular localization | Irregular localization | Regular effect | Irregular effect |
+|---|---:|---:|---:|---:|
+| Vertical continuity | 98.83% | 55.86% | 60.86% | 44.40% |
+| Relative movement | 38.09% | 23.44% | 77.08% | 79.28% |
+| Stiffness estimate | 37.89% | 25.59% | 78.07% | 75.98% |
+| Geometry and loads | 98.73% | 60.84% | 79.83% | 80.79% |
+| Including solver response | 98.73% | 58.50% | 97.23% | 97.43% |
+| Response with JEPA | 98.73% | 57.32% | 97.16% | 97.29% |
+
+There were about 12 gaps per regular frame and 20 per irregular frame. Irregular frames deliberately include more isolated openings that resemble accidental omissions. The validation-selected localization model found the omission on the first guess in only 33.79% and 19.24% of the two cohorts. The solver response improved the effect ranking substantially. Adding the JEPA objective produced no clear gain on this measure.
+
+On frame 32000 the removed column connects nodes 102 and 132. Restoring it reduces load-weighted movement by 7.38%. A different column between nodes 105 and 135 would reduce it by 12.20%. That larger change does not reveal which gap the designer intended.

@@ -6,6 +6,10 @@ The paired benchmark asks for **three of 15 equal-mass layouts**. On 120 larger 
 
 This is a synthetic research benchmark. Stabileo's [interactive AI assistant](../docs/AI_MODELING_WORKFLOW.md) runs separately. The experiments do not establish code compliance, optimize concrete or steel quantities under design constraints, or measure production speedups.
 
+## Review beams and columns
+
+The [beam and column experiment](MEMBER_REVIEW.md) compares two rankings from a single analysis. One looks for a missing member. The other finds which hypothetical addition changes load-weighted movement the most. Run `AI/.venv/bin/python AI/pipeline.py members` after setup and open `AI/runs/members/demo.html`. This larger sweep runs separately from the default experiments.
+
 ## Find a missing brace
 
 Run the [masked graph experiment](bracing/debug_model.py) after installing the dependencies below.
@@ -79,11 +83,13 @@ For a partial run, append an argument to the last command.
 | `search --strategy corners-diverse` | Reserve three checks for distinct distributions of braces across the four sides | `corners/live-diverse.json` |
 | `debugger` | Pretrain the masked models, test missing-brace localization and build 24 paired Rust examples | `debugger/` |
 | `diagnose` | Rank possible missing diagonals in the generated example or a compatible `--model` file | `debugger/review.json` |
+| `members` | Run the optional beam and column study. Add `--resume` to reuse compatible archives | `members/` |
+| `inspect` | Review a synthetic or compatible `--model` frame after `members` | `members/review.json` |
 | `benchmark` | Check equivalence and time independent versus batched Rust solves | Terminal output |
 | `verify` | Replay saved 3D runs and check their demos without Cargo or training | Available experiments |
 | `demo` | Rebuild all available demos | `demo.html` in each experiment folder |
 
-The default `all` runs the sweep and all six experiments, including inference examples and demos. Rerunning a task replaces its local outputs. Git ignores `runs/` and the virtual environment. The small [reference results](reference/README.md) stay in the repository for comparison.
+The default `all` runs the sweep and the six original experiments, including inference examples and demos. Rerunning a task replaces its local outputs. Git ignores `runs/` and the virtual environment. The small [reference results](reference/README.md) stay in the repository for comparison.
 
 ## Try a new design search
 

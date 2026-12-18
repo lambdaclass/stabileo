@@ -47,6 +47,39 @@ def run(folder, script, *args, stdout=None):
     )
 
 
+def member_study(folder, args):
+    """Keep the large independent restoration sweep opt-in."""
+    task = args.experiment
+    if task == "members":
+        folder.mkdir(exist_ok=True)
+        flags = ["--resume"] if args.resume else []
+        for group in ("train", "validation", "regular", "irregular"):
+            run(folder, "bracing/member_data.py", group, *flags)
+            run(folder, "bracing/member_features.py", group)
+            if group == "validation":
+                run(folder, "bracing/member_model.py")
+                run(folder, "bracing/member_eval.py", "select")
+        run(folder, "bracing/member_eval.py", "test")
+    if task == "verify":
+        for stage in ("select", "test"):
+            run(folder, "bracing/member_eval.py", stage, "--check")
+    if task in ("verify", "members"):
+        live = ["--live"] if task == "members" else []
+        for module in ("data", "model"):
+            run(folder, f"bracing/test_member_{module}.py", *live)
+    if task in ("demo", "verify", "members"):
+        run(folder, "bracing/member_demo.py")
+        run(folder, "demo/members_check.js")
+        print((folder / "demo.html").as_uri())
+    if task in ("members", "inspect"):
+        flags = ["--model", args.model.resolve(strict=True)] if args.model else []
+        for a, b in args.known_gap:
+            flags.extend(["--known-gap", str(a), str(b)])
+        if args.method:
+            flags.extend(["--method", args.method])
+        run(folder, "bracing/member_review.py", *flags)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -68,6 +101,8 @@ def main():
             "review",
             "corners",
             "debugger",
+            "members",
+            "inspect",
             "diagnose",
             "search",
         ],
@@ -78,7 +113,28 @@ def main():
         choices=["selected", "hybrid", "corners", "corners-diverse"],
         help="Choose a policy for search.",
     )
-    parser.add_argument("--model", type=Path, help="3D frame JSON for diagnose")
+    parser.add_argument(
+        "--model", type=Path, help="3D frame JSON for diagnose or inspect"
+    )
+    parser.add_argument(
+        "--resume",
+        action="store_true",
+        help="Reuse matching simulation archives for members.",
+    )
+    parser.add_argument(
+        "--known-gap",
+        nargs=2,
+        metavar=("NODE_I", "NODE_J"),
+        type=int,
+        action="append",
+        default=[],
+        help="Ignore a known gap during member inspection.",
+    )
+    parser.add_argument(
+        "--method",
+        choices=["context", "response", "jepa", "continuity", "movement", "stiffness"],
+        help="Use this method for both member rankings.",
+    )
     parser.add_argument(
         "--opening",
         action="append",
@@ -90,8 +146,18 @@ def main():
     args = parser.parse_args()
     task = args.experiment
     debugger = RUNS / "debugger"
-    if (args.model or args.opening) and task != "diagnose":
-        parser.error("--model and --opening apply to diagnose only.")
+    members = RUNS / "members"
+    has_members = (members / "metrics.json").exists()
+    if args.opening and task != "diagnose":
+        parser.error("--opening applies to diagnose only.")
+    if args.model and task not in ("diagnose", "inspect"):
+        parser.error("--model applies to diagnose or inspect.")
+    if args.resume and task != "members":
+        parser.error("--resume applies to members only.")
+    if (args.method or args.known_gap) and task != "inspect":
+        parser.error("--method and --known-gap apply to inspect only.")
+    if task == "inspect" and not has_members:
+        parser.error("Run members first to train the review models.")
     if task == "diagnose" and not (debugger / "jepa.pt").exists():
         parser.error("Run debugger first to pretrain the model.")
     hybrid = RUNS / "hybrid"
@@ -122,7 +188,8 @@ def main():
     has_corners = (corners / "metrics.json").exists()
     has_debugger = (debugger / "examples.json").exists()
     if task in ("verify", "demo") and not (
-        has_corners
+        has_members
+        or has_corners
         or has_debugger
         or has_pairs
         or has_planner
@@ -247,6 +314,8 @@ def main():
         run(debugger, "bracing/debug_review.py", "demo")
         run(debugger, "demo/debug_check.js")
         print((debugger / "demo.html").as_uri())
+    if task in ("members", "inspect") or (task in ("verify", "demo") and has_members):
+        member_study(members, args)
     print(f"Results in {RUNS}")
 
 

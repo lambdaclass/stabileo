@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Stabileo · Two ways to review a gap</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f3f5f2;
+      color: #132f39;
+      font:
+        16px/1.48 system-ui,
+        sans-serif;
+    }
+    main {
+      max-width: 1140px;
+      margin: 32px auto;
+      padding: 0 22px;
+    }
+    h1 {
+      font-size: clamp(30px, 4vw, 46px);
+      letter-spacing: -0.04em;
+      line-height: 1.12;
+      margin: 9px 0 12px;
+    }
+    h2 {
+      font-size: 23px;
+      margin: 8px 0 10px;
+      letter-spacing: -0.03em;
+    }
+    p {
+      margin: 4px 0 16px;
+    }
+    small,
+    label {
+      font: 600 12px/1.5 monospace;
+      color: #336c67;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    button,
+    select {
+      background: white;
+      border: 1px solid #bccfcc;
+      border-radius: 9px;
+      color: inherit;
+      font: 15px system-ui;
+      cursor: pointer;
+      max-width: 100%;
+      padding: 11px;
+    }
+    button:hover,
+    select:hover {
+      border-color: #05806a;
+    }
+    select {
+      display: block;
+    }
+    nav {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: end;
+      margin: 22px 0;
+    }
+    article {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      background: white;
+      border: 1px solid #cdd9d9;
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    figure {
+      margin: 0;
+      background: #102d3b;
+      padding: 20px;
+      color: #dce9eb;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    figcaption {
+      font-size: 15px;
+    }
+    svg {
+      display: block;
+      width: 100%;
+      max-height: 410px;
+    }
+    .controls {
+      display: flex;
+      gap: 20px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    figure label {
+      color: #cbdee4;
+    }
+    input {
+      accent-color: #68e2bd;
+    }
+    input[type="range"] {
+      width: 142px;
+      vertical-align: middle;
+    }
+    #legend {
+      font-size: 13px;
+      margin: 4px 0 20px;
+      color: #dbe6e9;
+    }
+    section {
+      padding: 26px;
+      align-self: center;
+    }
+    #choices {
+      display: grid;
+      gap: 7px;
+      margin: 14px 0;
+    }
+    #choices button {
+      text-align: left;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 5px;
+    }
+    #choices span {
+      font-size: 13px;
+    }
+    #choices button[aria-pressed="true"] {
+      background: #fff5e4;
+      border-color: #e59e32;
+    }
+    #reveal {
+      background: #126b60;
+      color: white;
+      border: none;
+      width: 100%;
+      margin-bottom: 12px;
+    }
+    #answer {
+      font-size: 15px;
+      margin-bottom: 0;
+    }
+    aside {
+      color: #47616b;
+      font-size: 14px;
+      margin-top: 18px;
+    }
+    @media (max-width: 780px) {
+      article {
+        grid-template-columns: 1fr;
+      }
+      figure,
+      section {
+        padding: 16px;
+      }
+      svg {
+        max-height: 280px;
+      }
+      nav label {
+        max-width: 100%;
+      }
+    }
+  </style>
+  <main>
+    <small>Stabileo · Beam &amp; column review</small>
+    <h1>Which gap deserves a closer look?</h1>
+    <p>
+      One member was removed from a frame that already had planned gaps. Try to
+      find the omission, then switch questions to see whether another gap has a
+      bigger effect on movement.
+    </p>
+    <nav>
+      <label>Frame<select id="case"></select></label>
+      <label
+        >Question<select id="task">
+          <option value="0">Which member was removed?</option>
+          <option value="1">Which addition has the largest effect?</option>
+        </select></label
+      >
+      <label
+        >Method<select id="method">
+          <option value="context">Geometry and loads</option>
+          <option value="response">Including solver response</option>
+          <option value="jepa">Response with JEPA</option>
+          <option value="continuity">Vertical continuity</option>
+          <option value="movement">Relative movement</option>
+          <option value="stiffness">Stiffness estimate</option>
+        </select></label
+      >
+      <button id="next">Next frame →</button>
+    </nav>
+    <article>
+      <figure>
+        <figcaption id="caption"></figcaption>
+        <svg
+          id="view"
+          viewBox="0 0 580 412"
+          role="img"
+          aria-label="3D wireframe of the selected gap"
+        ></svg>
+        <div id="legend"></div>
+        <div class="controls">
+          <label
+            >Rotate <input id="angle" type="range" min="0" max="360" value="32"
+          /></label>
+          <label><input id="whole" type="checkbox" /> Whole frame</label>
+        </div>
+      </figure>
+      <section>
+        <small id="count"></small>
+        <h2 id="heading"></h2>
+        <p id="hint"></p>
+        <div id="choices"></div>
+        <button id="reveal">Reveal answer</button>
+        <p id="answer" aria-live="polite"></p>
+      </section>
+    </article>
+    <aside>
+      Rust evaluated the frame and each possible restoration independently. The
+      effect is the percentage drop in load-weighted movement, calculated by
+      multiplying each force by its displacement in the force direction and
+      summing over joints. All cases are synthetic and the linear solver raised
+      second-order warnings. The ranking cannot establish design intent or
+      structural safety.
+    </aside>
+  </main>
+  <script id="study" type="application/json">
+    MEMBER_DATA
+  </script>
+  <script>
+    /*MEMBERS_JS*/
+  </script>
+</html>
