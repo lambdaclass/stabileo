@@ -8130,6 +8130,7 @@ const pt: Translations = {
   'xls.col.caseId': 'Identificador do caso.',
   'xls.col.caseName': 'Nome do caso.',
   'xls.col.caseType': 'D permanente, L sobrecarga, W vento, S neve, E sismo.',
+  'xls.col.caseAlternatives': "Casos com a mesma chave são variantes de uma ação: uma combinação toma só uma (por exemplo, as posições de uma ponte rolante). Vazio: o caso sempre soma.",
   'xls.col.comboName': 'Nome da combinação. Repita-o em cada linha que acrescente um caso a ela.',
   'xls.col.comboCase': 'Id do caso que entra na combinação.',
   'xls.col.comboFactor': 'Fator com que esse caso entra.',

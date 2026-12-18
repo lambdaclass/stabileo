@@ -1806,6 +1806,7 @@ const ko: Translations = {
   'xls.col.caseId': "케이스 식별자.",
   'xls.col.caseName': "케이스 이름.",
   'xls.col.caseType': "D 고정하중, L 활하중, W 풍하중, S 적설하중, E 지진하중.",
+  'xls.col.caseAlternatives': "같은 키를 가진 하중 케이스는 한 작용의 변형입니다. 조합은 그중 하나만 취합니다(예: 크레인 위치). 비워 두면 항상 더해집니다.",
   'xls.col.comboName': "조합 이름. 조합에 케이스를 추가하는 모든 행에 반복해서 쓰십시오.",
   'xls.col.comboCase': "조합에 들어가는 케이스의 id.",
   'xls.col.comboFactor': "해당 케이스가 조합에 들어갈 때의 계수.",

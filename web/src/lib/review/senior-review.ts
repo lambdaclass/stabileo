@@ -7,6 +7,7 @@
  * It reads the model and the results on hand and computes nothing new but the per-section steel
  * check, which is the verification's own (`verdictFor`); it never changes the model.
  */
+import { hasExperimentalCrane } from '../engine/analysis-cost';
 import { steelLeftOut, type SteelSheet } from '../steel-sheets/sheet';
 import { pendingKind } from '../steel-sheets/missing';
 import { STEEL_SHEET_CODES } from '../steel-sheets/codes';
@@ -256,11 +257,13 @@ const NOT_BUILDINGS = new Set(['shed', 'truss', 'footbridge']);
 
 /** A crane whose wheel load the app estimated from its capacity: the design rests on it until the maker's figure is in. */
 function craneEstimate(out: SeniorItem[]): void {
+  // The crane's cases make its combination experimental, whoever drew them: said even when the generator's record is gone.
+  if (hasExperimentalCrane(modelStore.model)) out.push({ key: 'crane-combination', status: 'pending', title: t('senior.craneCombination'), why: t('senior.craneCombinationWhy') });
   const spec = generatedSpec();
   // An AI draft keeps the spec (params inside); the generator alone keeps its params flat.
   const crane = spec?.generator === 'shed' ? spec.params?.crane ?? (spec as { crane?: NonNullable<Given['params']>['crane'] }).crane : null;
   if (!crane?.capacityT) return;
-  if (!modelStore.model.loadCases.some((c) => (c as { alternatives?: string }).alternatives === 'crane')) {
+  if (!hasExperimentalCrane(modelStore.model)) {
     out.push({ key: 'crane-unloaded', status: 'warn', title: tp('senior.craneUnloaded', { t: fmt(crane.capacityT, 1) }), why: t('senior.craneUnloadedWhy') });
     return;
   }
@@ -272,8 +275,6 @@ function craneEstimate(out: SeniorItem[]): void {
     ...(crane.wheelBaseM === undefined ? [t('senior.craneData.wheelBase')] : []),
   ];
   if (missing.length) out.push({ key: 'crane-data', status: 'pending', title: tp('senior.craneData', { list: missing.join(', ') }), why: t('senior.craneDataWhy') });
-  // Its combination is experimental (its own weight inside L): said on every review, saved or not, until it is taken apart.
-  out.push({ key: 'crane-combination', status: 'pending', title: t('senior.craneCombination'), why: t('senior.craneCombinationWhy') });
   // Effects of a crane the loads do not model: the code's check is not complete without them, whatever the steel says.
   out.push({ key: 'crane-scope', status: 'pending', title: t('senior.craneScope'), why: t('senior.craneScopeWhy') });
 }

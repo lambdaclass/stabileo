@@ -1499,6 +1499,7 @@ const fr: Translations = {
   'xls.col.caseId': 'Identifiant du cas.',
   'xls.col.caseName': 'Nom du cas.',
   'xls.col.caseType': 'D permanente, L exploitation, W vent, S neige, E séisme.',
+  'xls.col.caseAlternatives': "Les cas partageant cette clé sont des variantes d’une action : une combinaison n’en prend qu’une (par exemple les positions d’un pont roulant). Vide : le cas s’ajoute toujours.",
   'xls.col.comboName': 'Nom de la combinaison. Répétez-le sur chaque ligne qui lui ajoute un cas.',
   'xls.col.comboCase': 'Identifiant du cas qui entre dans la combinaison.',
   'xls.col.comboFactor': 'Coefficient avec lequel ce cas entre.',

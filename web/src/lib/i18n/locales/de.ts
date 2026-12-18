@@ -1499,6 +1499,7 @@ const de: Translations = {
   'xls.col.caseId': 'Lastfallkennung.',
   'xls.col.caseName': 'Name des Lastfalls.',
   'xls.col.caseType': 'D ständig, L Nutzlast, W Wind, S Schnee, E Erdbeben.',
+  'xls.col.caseAlternatives': "Lastfälle mit demselben Schlüssel sind Varianten einer Einwirkung: eine Kombination nimmt nur eine (etwa die Stellungen eines Krans). Leer: der Lastfall wird immer addiert.",
   'xls.col.comboName': 'Name der Kombination. Wiederholen Sie ihn in jeder Zeile, die ihr einen Lastfall hinzufügt.',
   'xls.col.comboCase': 'ID des Lastfalls, der in die Kombination eingeht.',
   'xls.col.comboFactor': 'Faktor, mit dem dieser Lastfall eingeht.',

@@ -1703,6 +1703,7 @@ const pl: Translations = {
   'xls.col.caseId': "Identyfikator przypadku.",
   'xls.col.caseName': "Nazwa przypadku.",
   'xls.col.caseType': "D stałe, L użytkowe, W wiatr, S śnieg, E sejsmiczne.",
+  'xls.col.caseAlternatives': "Przypadki z tym samym kluczem to warianty jednego oddziaływania: kombinacja bierze tylko jeden (na przykład położenia suwnicy). Puste: przypadek zawsze się sumuje.",
   'xls.col.comboName': "Nazwa kombinacji. Powtórz ją w każdym wierszu, który dodaje do niej przypadek.",
   'xls.col.comboCase': "Identyfikator przypadku wchodzącego do kombinacji.",
   'xls.col.comboFactor': "Współczynnik, z jakim wchodzi ten przypadek.",
