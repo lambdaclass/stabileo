@@ -2,6 +2,8 @@ import '../billing/spend-i18n';
 import './spend-panel-i18n';
 import { billing } from '../features';
 import { billingStore } from '../billing/store.svelte';
+import { billingApi } from '../api/billing';
+import { ApiError } from '../api/client';
 import { aiService } from './service.svelte';
 import { abandon, type GuardOutcome, type SpendControl, type SpendEstimate } from './spend-guard';
 import { ReservationMismatch, SandboxRouteUnavailable, SpendStepRefused } from './reservation';
@@ -18,11 +20,19 @@ export function controlFrom(config: unknown): SpendControl {
 /**
  * Whether the AI panel's work goes through spending control: on with billing built, the AI from
  * the Stabileo service and a valid sandbox configuration; off without billing, without the service,
- * or with a valid configuration that says so; unknown while the configuration cannot be read.
+ * with a valid configuration that says so, or against a backend with no billing at all (404);
+ * unknown while the configuration cannot be read.
  */
 export async function spendControlState(): Promise<SpendControl> {
   if (!billing() || !aiService.active) return 'off';
-  if (!billingStore.config) await billingStore.loadConfig();
+  if (!billingStore.config) {
+    try {
+      billingStore.config = await billingApi.config();
+    } catch (e) {
+      billingStore.config = null;
+      return e instanceof ApiError && e.status === 404 ? 'off' : 'unknown';
+    }
+  }
   const control = controlFrom(billingStore.config);
   if (control === 'unknown') billingStore.config = null;
   return control;
