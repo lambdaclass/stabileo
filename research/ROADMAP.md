@@ -1,6 +1,6 @@
 # Structural optimization research roadmap
 
-**Proposed experiments · 2026-12-18** · [Research programme](DESIGN.md) · [AI experiments](../AI/ROADMAP.md) · [Product direction](../docs/roadmap/AI_ROADMAP.md#structural-ai-research-roadmap)
+**Experiments and next steps · 2026-12-18** · [Research programme](DESIGN.md) · [AI experiments](../AI/ROADMAP.md) · [Product direction](../docs/roadmap/AI_ROADMAP.md#structural-ai-research-roadmap)
 
 **Start with a 30 m shed truss.** Give an engineer one span, a roof envelope and a region that must stay clear. Let them compare a familiar truss with the lightest candidate found and a simpler alternative that uses fewer different parts. When the engineer moves the opening, show exactly which members, forces, checks and quantities change.
 
@@ -10,26 +10,32 @@ The question worth answering is **how much material does a simpler, more usable 
 
 The [Fairclough reproduction](optimisation/fairclough-2026/README.md) uses Clarabel.rs for a five-node gridshell with self-weight. Its reference comparison and browser execution are useful precedents. The planar shed needs its own formulation and validation. The [existing brace planner](../AI/README.md#follow-the-planner) explores discrete edits on synthetic buildings. It provides a search baseline, with a different objective.
 
-Two experiments can start in parallel. Neither depends on a trained model or a GPU.
+Run `python3 AI/pipeline.py gallery` and open `AI/runs/shed.html` for the [first offline comparison](../AI/shed/README.md). It uses synthetic area choices and linear axial checks. No paper status or production feature has changed.
 
 | Experiment | First deliverable | Evidence needed to advance |
 |---|---|---|
-| **R1 · Generate layouts** | A fixed-node truss optimizer with a conventional reference layout, several alternatives and a replayable Rust analysis for each | Recover a hand-checkable small optimum, reproduce a published case and reconcile every reported quantity after discretization |
-| **R2 · Explain sensitivities** | A Rust calculation of how a selected displacement changes with each member area on a fixed, stable model | Match independent finite differences across step sizes and predict the effect of small edits on unseen cases |
-| **R3 · Compare practical alternatives** | A tradeoff curve for mass, fabrication effort and usable space, with the governing checks beside each point | Compare against enumeration on small catalogues and a feasible conventional layout under identical assumptions |
+| **R1 · Generate layouts** | [6,912 choices per opening and a continuous bound](../AI/shed/README.md#a-tempting-lower-bound-that-fails-replay) | Hand check complete. Reproduce a published case and reconcile quantities after discretization. |
+| **R2 · Explain sensitivities** | [Rust area derivatives with self-weight and one-kilogram replays](../AI/shed/README.md#what-one-extra-kilogram-does) | Area derivatives matched finite differences on held-out cases. Measure factorization reuse and test position changes. |
+| **R3 · Compare practical alternatives** | [Mass versus clearance and number of sizes](../AI/shed/README.md#try-the-saved-results). Fabrication rates and details remain open. | Enumeration and a conventional control are available. Test the fabrication assumptions against actual quantities. |
 | **R4 · Generalize** | Repeat the workflow on a 3D braced bay, then a multi-bay frame with locked architectural zones | Show which methods transfer and publish failures, runtime and memory on each model family |
 
 ## R1 · The shed experiment
 
+**Prototype evidence.** The 30 m benchmark exhausts 32 mirrored patterns with three independent area groups. A one-size rule adds about 212 kg at zero lift. A 5% increase in external loads pushes all three minimum-mass designs past a filter. The [continuous study](../AI/shed/relaxation.py) uses SciPy/HiGHS as an independent reference. Its equilibrium bounds pass a two-bar check and a numerical dual check. All three continuous solutions exceed the stress and displacement filters when rebuilt elastically in Rust. Keep those bounds separate from checked alternatives.
+
+**Remaining work.** Cross-check the same formulation with Clarabel.rs, reproduce a published case, extend the permitted connectivity and establish the missing structural checks before expanding design claims.
+
 1. **Freeze the brief.** Publish coordinates, supports, panel points, permitted roof depth and pitch, mandatory load points, keep-out regions, material data, load cases and units. Treat gravity and uplift as separate synthetic cases. Hold the 30 m span fixed for comparisons. Vary span only in separate briefs.
 2. **Build the controls.** Size a conventional Pratt or Warren layout under the same brief. Also solve a tiny case with an independently known answer. Record the baseline's violations before reporting any savings.
-3. **Choose connections.** On a fixed grid, generate admissible candidate bars. Document when crossing bars share a joint. Minimize total volume with continuous nonnegative member areas, nodal equilibrium for each fixed load case and axial tension and compression stress bounds. Share areas across cases. Use Clarabel.rs for this linear program. See [LayOpt](https://link.springer.com/article/10.1007/s00158-021-03009-8) for the educational workflow.
+3. **Choose connections.** On a fixed grid, generate admissible candidate bars. Document when crossing bars share a joint. Minimize total volume with continuous nonnegative member areas, nodal equilibrium for each fixed load case and axial tension and compression stress bounds. Share areas across cases. Use Clarabel.rs for the planned Rust implementation. See [LayOpt](https://link.springer.com/article/10.1007/s00158-021-03009-8) for the educational workflow.
 4. **Make discrete alternatives.** Try grouping sections, limiting short bars and reducing joint count. Keep a length-based complexity penalty distinct from a fixed cost for each active joint. For exact discrete choices, compare enumeration on tiny examples with [mixed-integer layout optimization](https://eprints.whiterose.ac.uk/id/eprint/152827/8/Fairclough-Gilbert2020_Article_LayoutOptimizationOfSimplified.pdf). Track the cost of every simplification and catalogue substitution.
 5. **Rebuild and check.** Reassemble the actual candidate with the selected sections, refresh self-weight and other affected loads, and rerun the Rust solver. Check connectivity, mechanisms, equilibrium, displacements and force redistribution. List buckling, lateral restraint, connection, serviceability and applicable design checks individually as passed, failed or unevaluated. Keep invalid and incomplete alternatives out of the feasible comparison.
 
 The continuous optimum applies only to the specified idealization and candidate set. A planar example leaves out important 3D behavior. Reaching a low volume does not establish constructability or compliance. When the solver rejects a case, retain its diagnostic and exclude its response from numerical comparisons.
 
 ### Visualize load transfer
+
+The offline [section-cut replay](../AI/demo/shed.js) checks both sides of every panel on the saved examples. The Stabileo viewer integration remains open.
 
 **Start with the reference truss.** In the Stabileo viewer, select one solved load case and highlight the applied loads, signed axial forces and support reactions. Let the engineer cut across a panel and inspect a free-body diagram of either side. Show units, sign conventions and residual forces and moments. Repeat after a brace change and display the differences. If the edited model is unstable, show the diagnostic and stop the comparison.
 
@@ -42,6 +48,8 @@ Build a tiny finite catalogue of layouts, depths and sections where all choices 
 Report **no feasible option in this catalogue** only after checking every allowed choice with all required checks, or obtaining a valid infeasibility certificate for that exact formulation. Report timeouts, unsupported checks and numerical failures as unresolved. For a claimed minimal conflict, first establish that the subset itself is infeasible. Show a feasible witness for each single requirement removed from that subset. Test only engineer-authorized changes as alternatives and rerun the checks. Feed the evidence to the [revision reviewer](../AI/ROADMAP.md#review-design-branches-and-explain-conflicts).
 
 ## R2 · Show where one more kilogram helps
+
+The [held-out test](../AI/shed/README.md#does-the-ranking-survive-a-larger-edit) found an edit within 1% of the best one-kilogram improvement in 512 out of 512 cases. A highest-stress rule did so in 80. Downsizing whole groups exposed 55 false predictions of remaining within the roof-centre movement limit. Recompute every proposed edit.
 
 Start with one smooth output, such as vertical displacement at a specified joint under one load case. Hold topology and supports fixed. For each continuous area variable, compare its effect on that output with its contribution to mass. Highlight the most influential members, let the engineer test one edit and show the predicted and recomputed changes together.
 
@@ -73,6 +81,8 @@ Begin with a repeated 3D bay and a specific query, such as displacement at a ret
 Choose error tolerances before running the test. Hold out load locations and edits. Compare response errors, missed governing members, setup cost, time per query and the number of repeated queries needed to recover setup cost. Force a rebuild or full solve after changes that invalidate the reduction. Do not infer local member forces from agreement at a boundary joint. Require a tested recovery method or use the full model for that request.
 
 ### Choose a physical experiment
+
+The [adaptive measurement prototype](../AI/ACTIVE_READINGS.md) uses synthetic fields only. False suggestions under changed loads and stiffness make independent controls essential.
 
 **Later, with a laboratory partner.** Start with a complete historical test series and hide selected channels. Given a budget, choose which sensor location or existing test result to reveal next to distinguish two competing models. Score predictions on untouched observations against a fixed instrument layout and random selection. Include measurement noise, cost and cases where neither model fits.
 

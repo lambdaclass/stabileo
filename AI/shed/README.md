@@ -50,6 +50,21 @@ The first term accounts for stiffness and the second for the added weight. The t
 
 The other Rust tests check tributary loads, weight, an unstable removal and the first panel under a 60 kN downward load at the ridge. The left reaction is 30 kN. Taking moments about the second bottom joint gives a top chord horizontal component of −90/3.74 kN, unchanged after reversing every member.
 
+### Does the ranking survive a larger edit?
+
+Run `python3 AI/shed/sensitivity.py` to reproduce the [Rust comparison](examples/sensitivity.rs) on the 256 held-out briefs. Cycle through all 32 masks in order with starting areas 2,200, 2,200 and 1,500 mm². Test gravity and uplift separately. The objective here is the reduction in absolute **roof-centre** vertical movement. The catalogue filter uses the maximum across all joints, a different objective.
+
+| Test | Gravity | Uplift |
+| --- | ---: | ---: |
+| Sensitivity chooses a bar within 1% of the best 1 kg improvement | 256/256 | 256/256 |
+| Highest absolute stress chooses a bar within 1% | 26/256 | 54/256 |
+| Summed sensitivities choose a group within 1% of the best improvement per kg at the next size up | 256/256 | 256/256 |
+| Next size down appears within 45 mm at the centre but exceeds it on replay | 33/382 predicted passes | 22/530 predicted passes |
+
+Compare all 41 single-bar edits and six group changes against fresh solves. For each group, sum the per-bar gradients times the actual mass changes. Moving down one size reduces the chord areas from 2,200 to 1,500 mm² or the webs from 1,500 to 1,000 mm². Of 1,536 reductions, the linear prediction put 912 within the illustrative limit. **55 of those crossed it on replay**, by up to 2.95 mm. Use a gradient to choose what to check. Rebuild the actual edit before reporting its response.
+
+The sweep uses 109,056 full load-case solves including the finite-difference controls. The maximum absolute derivative error was below 0.00000019 mm/kg. On the development machine the median times after the baseline were 2.32 ms for the extra unit load and gradient calculation, and 402 ms for 164 full solves at two central-difference steps. These are whole-operation timings with concurrent workloads. Factorization reuse and separate back-solve timings remain open.
+
 ## An independent calculation
 
 Run `OPENBLAS_NUM_THREADS=1 AI/.venv/bin/python AI/shed/statics.py` after creating the tables. Add `--full` after the larger run. This checks every mass, stress and displacement maximum, both filters and the identity of each minimum against Rust. It reruns the selected designs in Rust as a separate step. Each maximum must agree within 0.000001 in its reported units.

@@ -1,6 +1,6 @@
 # Structural AI experiment roadmap
 
-**Proposed work · 2026-12-18** · [Existing experiments](README.md) · [Optimization research](../research/ROADMAP.md) · [Review, Fix and Optimize](../docs/roadmap/AI_ROADMAP.md#structural-ai-research-roadmap)
+**Experiments and next steps · 2026-12-18** · [Existing experiments](README.md) · [Optimization research](../research/ROADMAP.md) · [Review, Fix and Optimize](../docs/roadmap/AI_ROADMAP.md#structural-ai-research-roadmap)
 
 **The goal is to help an engineer make and defend a decision.** Start with a read-only reviewer. In parallel, use the [30 m shed and Rust sensitivity experiments](../research/ROADMAP.md) to build a benchmark for design search. Preserve a useful workflow even if a physics rule wins every comparison.
 
@@ -17,7 +17,13 @@ If the brief cannot be met within the search budget, return the tried alternativ
 
 ## Start here
 
-Run `python3 AI/pipeline.py gallery` and open `AI/runs/index.html` for the current offline examples. The studies use synthetic frames. The experiments below are proposals.
+Run `python3 AI/pipeline.py gallery` and open `AI/runs/index.html` for the current offline examples. The studies use synthetic structures. These are the first results against the roadmap.
+
+- **A1.** The [revision comparison](MEMBER_REVIEW.md#compare-revisions-before-guessing-intent) reproduces the shared test on 64 generated frames and a shed. It detects a split endpoint even when both nodes occupy the same position. Removing an approved shed diagonal can still leave a mechanism.
+- **A2.** The [active measurement test](ACTIVE_READINGS.md) found a 17.48 percentage point improvement from adaptive site selection over fixed roof readings with the same JEPA prior on irregular frames. Direct supervision was slightly ahead of JEPA. Test sensitivity to incorrect structural assumptions before any field pilot.
+- **A3.** The [shed benchmark](shed/README.md) compares three openings and rechecks the selected layouts under increased loads. Independent equilibrium and compatibility give a strong baseline for this determinate family. Test generalization on redundant structures separately.
+
+The following decisions still need independent evidence.
 
 | Priority | Experiment | First comparison | Decision |
 |---|---|---|---|
@@ -27,7 +33,7 @@ Run `python3 AI/pipeline.py gallery` and open `AI/runs/index.html` for the curre
 | **A4 · After reusable data exists** | Train an action-conditioned graph model that predicts structural response and answers local queries. | Direct regression, supervised message passing, contrastive learning and graph JEPA | Scale pretraining only after demonstrating transfer across tasks and unfamiliar structures. |
 | **A5 · After a credible surrogate exists** | Select the next expensive simulation using uncertainty and diversity. | Random and space-filling sampling at the same total simulation cost | Expand to nonlinear histories only if selection reduces cost at matched error, including rare cases. |
 
-**First shared test.** Start with an [existing synthetic frame](MEMBER_REVIEW.md#paired-simulations) and repeat on the [shed](../research/ROADMAP.md#r1--the-shed-experiment) once R1 is available. Prepare three separate revisions of the same baseline. One renumbers joints, one intentionally opens a bay and one accidentally disconnects a diagonal. Give the reviewer the previous model and the approved change request. It should ignore the renumbering, explain the opening and locate the broken connection. Repeat without the change request and check whether it asks about intent. Run the same test with deterministic rules before training anything.
+**Shared regression test.** Start with an [existing synthetic frame](MEMBER_REVIEW.md#paired-simulations) and repeat on the [shed](../research/ROADMAP.md#r1--the-shed-experiment). Prepare three separate revisions of the same baseline. One renumbers joints, one intentionally opens a bay and one accidentally disconnects a diagonal. Give the reviewer the previous model and the approved change request. It should ignore the renumbering, explain the opening and locate the broken connection. Repeat without the change request and check whether it asks about intent. Run the same test with deterministic rules before training anything.
 
 ### A1 and A2 · Diagnose before proposing an edit
 
