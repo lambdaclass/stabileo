@@ -729,8 +729,9 @@ function connectivityRefusal(nodeIds: Iterable<number>, connected: Set<number>, 
   }
   if (visited.size < connected.size) {
     const disconnected = [...connected].filter(n => !visited.has(n) && !hidden?.has(n));
+    const ids = disconnected.length > 20 ? `${disconnected.slice(0, 20).join(', ')}, … (${disconnected.length})` : disconnected.join(', ');
     // And, when members pass nodes they are not cut at, why and what joins them (`nodesOnMembersHint`).
-    return t('svc.disconnectedGraph').replace('{ids}', disconnected.join(', ')) + hint();
+    return t('svc.disconnectedGraph').replace('{ids}', ids) + hint();
   }
   return null;
 }
@@ -2324,17 +2325,8 @@ export function imposedRefusal(model: ModelData): string | null {
 
 // ─── 3D: validateAndSolve3D ──────────────────────────────────────
 
-/**
- * Validation + wire-input construction for a 3D solve (shared by the sync and
- * async solve paths). Returns the solver input, or an error string, or null.
- */
-function prepareSolve3D(model: ModelData, includeSelfWeight: boolean | SelfWeightLoad[] = false, leftHand = false, countSolve = true, plateCases?: readonly number[]): SolverInput3D | string | null {
-  // Counts app-side structural-solve dispatches (the sync and worker paths both
-  // route through here exactly once) so browser tests can assert that a
-  // reinforcement-only edit triggers none. Not part of the solver.
-  if (countSolve) noteStructuralSolve();
-  const refusal = plateAnalysisRefusal(model) ?? modelInputRefusal(model) ?? orphanLoadRefusal(model);
-  if (refusal) return refusal;
+/** The space model's structure, checked as the engine will see it; the combination path asks it too, or a floating part reached the engine there. */
+function structureRefusal3D(model: ModelData, apartOnSupports = false): string | null {
   // Checked on what the engine will see: inactive members and the nodes nothing holds are out.
   // A variable member is its pieces there; a refusal names the member and the model's nodes.
   const pieces = variableExpansionFor(model);
@@ -2427,8 +2419,30 @@ function prepareSolve3D(model: ModelData, includeSelfWeight: boolean | SelfWeigh
     }
   }
   addConstraintAdjacency(adj, model.constraints);
-  const disconnected = connectivityRefusal([], connectedNodes, adj, () => nodesOnMembersHint(model), pieces?.innerNodes);
+  // The combination path takes parts apart on their own supports, as it always has: its walk starts at the ground every support joins.
+  const GROUND = -1;
+  if (apartOnSupports) {
+    const ground = new Set<number>();
+    for (const sup of model.supports.values()) if (adj.has(sup.nodeId)) { ground.add(sup.nodeId); adj.get(sup.nodeId)!.add(GROUND); }
+    adj.set(GROUND, ground);
+  }
+  const disconnected = connectivityRefusal([], apartOnSupports ? new Set([GROUND, ...connectedNodes]) : connectedNodes, adj, () => nodesOnMembersHint(model), pieces?.innerNodes);
   if (disconnected) return disconnected;
+  return null;
+}
+
+/**
+ * Validation + wire-input construction for a 3D solve (shared by the sync and
+ * async solve paths). Returns the solver input, or an error string, or null.
+ */
+function prepareSolve3D(model: ModelData, includeSelfWeight: boolean | SelfWeightLoad[] = false, leftHand = false, countSolve = true, plateCases?: readonly number[]): SolverInput3D | string | null {
+  // Counts app-side structural-solve dispatches (the sync and worker paths both
+  // route through here exactly once) so browser tests can assert that a
+  // reinforcement-only edit triggers none. Not part of the solver.
+  if (countSolve) noteStructuralSolve();
+  const refusal = plateAnalysisRefusal(model) ?? modelInputRefusal(model) ?? orphanLoadRefusal(model) ?? structureRefusal3D(model);
+  if (refusal) return refusal;
+  model = solvableModel(model);
 
   const input = buildSolveInput3D(model, includeSelfWeight, leftHand, { plateCases });
   if (!input) return t('svc.emptyModel');
@@ -2802,7 +2816,7 @@ const magnitudeOptions = (model: ModelData) => ({ firstOrder: model.analysis?.pe
 
 function combinationPreflight3D(model: ModelData, loadCases: readonly LoadCase[], combinations: LoadCombination[]) {
   return plateAnalysisRefusal(model) ?? modelInputRefusal(model) ?? missingCombinationCaseRefusal(loadCases.map(({ id }) => id), combinations)
-    ?? orphanLoadRefusal(model) ?? imposedRefusal(model);
+    ?? orphanLoadRefusal(model) ?? imposedRefusal(model) ?? structureRefusal3D(model, true);
 }
 
 function resolveCombinationModel3D(

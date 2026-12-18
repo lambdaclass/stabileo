@@ -12636,6 +12636,8 @@ const de: Translations = {
   'kin.diagInvalidData': 'Das Modell kann nicht berechnet werden, da es ungültige Daten enthält.',
   'kin.diagUnavailable2d': 'Stabilitätsprüfung nicht verfügbar: Der WASM-Rechenkern ist noch nicht initialisiert, daher konnte nur der Grad nach dem Abzählkriterium berechnet werden. Versuchen Sie es erneut, sobald der Gleichungslöser geladen ist.',
   'kin.diagUnavailable3d': 'WASM nicht initialisiert: nur Schätzung des Grades.',
+  'kin.diagFloating3d': "{nodes} Knoten in {parts} Teil(en) berühren kein Auflager und sind nicht mit dem übrigen Tragwerk verbunden.",
+  'kin.diagTooLarge3d': "Das Modell ist für die Mechanismusanalyse zu groß: Es gilt die Meldung der Berechnung.",
   'detailed.distLoadDesc': 'Streckenlast Elem. {id}',
   'detailed.pointLoadDesc': 'Einzellast Elem. {id}',
   'detailed.atNodeEnd': '{desc}, Knoten {end} {dof}',

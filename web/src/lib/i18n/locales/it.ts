@@ -12969,6 +12969,8 @@ const it: Translations = {
   'kin.diagInvalidData': "Il modello non può essere analizzato perché contiene dati non validi.",
   'kin.diagUnavailable2d': "Verifica di stabilità non disponibile: il motore WASM non è ancora inizializzato, quindi si è potuto calcolare solo il grado per conteggio. Riprova quando il solutore sarà caricato.",
   'kin.diagUnavailable3d': "WASM non inizializzato: solo stima del grado.",
+  'kin.diagFloating3d': "{nodes} nodo/i in {parts} parte/i non toccano alcun vincolo e non sono collegati al resto della struttura.",
+  'kin.diagTooLarge3d': "Il modello è troppo grande per l'analisi dei meccanismi: vale il messaggio del calcolo.",
   'detailed.distLoadDesc': "Carico distribuito asta {id}",
   'detailed.pointLoadDesc': "Carico concentrato asta {id}",
   'detailed.atNodeEnd': "{desc}, nodo {end} {dof}",
