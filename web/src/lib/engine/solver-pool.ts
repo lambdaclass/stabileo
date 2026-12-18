@@ -387,6 +387,11 @@ export function onCaseSolved(listener: ((done: number, total: number) => void) |
   if (__PUBLIC_FEATURES__.proPlatesUnified) caseSolved = listener;
 }
 
+/** Tells whoever listens that a load case was solved outside the pool (a nonlinear session): `done` of `total`. */
+export function tellCaseSolved(done: number, total: number): void {
+  caseSolved?.(done, total);
+}
+
 export async function solveParallel(
   cases: Array<{ id: number; input: any }>,
 ): Promise<Map<number, any>> {
