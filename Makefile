@@ -199,6 +199,7 @@ check.web.production-parity:
 	$(NIX_RUN) python3 -B scripts/check-production-parity.py $(if $(BASE),"$(BASE)") $(if $(CANDIDATE),--candidate "$(CANDIDATE)") $(if $(REQUIRE_PARITY),--required) \
 		$(if $(PARITY_PLAN),--plan) $(if $(PARITY_RESEARCH_PLAN),--plan-research) $(if $(PARITY_SIDE),--side "$(PARITY_SIDE)") \
 		$(if $(PARITY_OUT),--inventory "$(PARITY_OUT)") $(if $(PARITY_RESEARCH_OUT),--research-out "$(PARITY_RESEARCH_OUT)") \
+		$(if $(PARITY_RESEARCH_SHARD),--research-shard "$(PARITY_RESEARCH_SHARD)") \
 		$(if $(PARITY_RESEARCH_IN),--research-in "$(PARITY_RESEARCH_IN)") \
 		$(if $(PARITY_SCRATCH),--scratch "$(PARITY_SCRATCH)") $(if $(PARITY_COMPARE),--compare "$(PARITY_COMPARE)")
 
@@ -382,6 +383,13 @@ bench.web.design:
 bench.engine:
 	cd engine && $(NIX_RUN) cargo bench --no-run
 	cd engine && $(NIX_RUN) cargo bench --bench solver_bench --bench assembly_bench --bench workflow_bench -- --sample-size 10 --warm-up-time 1 --measurement-time 3
+
+.PHONY: build.engine.nonlinear-bench bench.engine.nonlinear
+build.engine.nonlinear-bench:
+	$(NIX_RUN) cargo build -p dedaliano-engine --release --example nonlinear_preparation_bench
+
+bench.engine.nonlinear: build.engine.nonlinear-bench
+	./target/release/examples/nonlinear_preparation_bench $(ARGS)
 
 ENGINE_BENCHES = solver_bench assembly_bench workflow_bench pcg_bench eigen_bench
 
@@ -657,6 +665,7 @@ test.ci-scripts: test.web.route-budget test.switch-on-e2e test.testing-move test
 	python3 -B -I scripts/tests/test_main_tested.py
 	python3 -B -I scripts/tests/test_cancel_superseded.py
 	python3 -B -I scripts/tests/test_ci_runners.py
+	python3 -B -I scripts/tests/test_ci_memory_budget.py
 	python3 -B -I scripts/tests/test_heavy_pool.py
 	python3 -B -I scripts/tests/test_ci_events.py
 	python3 -B -I scripts/tests/test_post_merge_revert.py
@@ -734,6 +743,7 @@ research.wasm: web.deps
 	$(NIX_RUN) research/mechanics/vella-2024/build.sh
 	$(NIX_RUN) research/metamaterials/grossman-2026/wasm/build.sh
 	$(NIX_RUN) research/form-finding/pastrana-2026/wasm/build.sh
+	$(NIX_RUN) research/form-finding/adiels-williams-2025/wasm/build.sh
 	$(NIX_RUN) research/optimisation/fairclough-2026/wasm/build.sh
 
 # Typesets the paper page's text (web/src/lib/paper) into its PDF with Tectonic.

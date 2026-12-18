@@ -41,6 +41,8 @@ env:
   RAYON_NUM_THREADS: 4
   VITEST_MAX_THREADS: 3
   VITEST_MAX_FORKS: 3
+  PRERENDER_CONCURRENCY: 3
+  PRECOMPRESS_CONCURRENCY: 3
   BINARYEN_CORES: 4
   GOMAXPROCS: 4
 
@@ -106,7 +108,7 @@ jobs:
     needs: [route-candidate]
     if: github.workflow != 'Research' || github.event_name == 'schedule'
     name: Landing and app route byte budgets
-    runs-on: ${{ vars.STABILEO_SELF_HOSTED == 'true' && (github.event_name == 'merge_group' && fromJSON('["self-hosted","stabileo"]') || (github.ref == 'refs/heads/main' && github.event_name != 'schedule') && (vars.STABILEO_PR_POOL == 'true' && fromJSON('["self-hosted","stabileo-pr"]') || fromJSON('["self-hosted","stabileo"]'))) || 'ubuntu-24.04' }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - name: Clear sparse checkout state from earlier jobs
@@ -1236,6 +1238,36 @@ jobs:
       - run: rustup show active-toolchain || rustup toolchain install
       - run: cargo test --locked --manifest-path research/form-finding/pastrana-2026/Cargo.toml
       - run: cargo test --locked --manifest-path research/form-finding/pastrana-2026/wasm/Cargo.toml
+  zero-length-springs:
+    if: ${{ !inputs.route_only && (github.workflow != 'Research' || github.event_name == 'schedule') }}
+    name: Zero-length springs (Adiels and Williams 2025) validation
+    runs-on: ${{ vars.STABILEO_SELF_HOSTED == 'true' && (github.event_name == 'merge_group' && fromJSON('["self-hosted","stabileo"]') || (github.ref == 'refs/heads/main' && github.event_name != 'schedule') && (vars.STABILEO_PR_POOL == 'true' && fromJSON('["self-hosted","stabileo-pr"]') || fromJSON('["self-hosted","stabileo"]'))) || 'ubuntu-24.04' }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: research/form-finding/adiels-williams-2025
+    steps:
+      - name: Clear sparse checkout state from earlier jobs
+        working-directory: ${{ github.workspace }}
+        run: rm -f .git/index.lock .git/config.lock .git/info/sparse-checkout .git/config.worktree && if [ -f .git/config ]; then git config --file .git/config --unset-all core.sparseCheckout || [ $? -eq 5 ]; fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: rustup show active-toolchain || rustup toolchain install
+      - name: Validation against the authors' sketch and the paper's properties, and the Stabileo export
+        run: cargo test --release --locked -- --nocapture
+      - run: cargo test --locked --manifest-path wasm/Cargo.toml
+      - name: Reference outputs match their manifest
+        run: |
+          python3 -I - <<'PY'
+          import hashlib, json, os
+          m = json.load(open("reference-results/MANIFEST.json"))
+          for name, digest in m["files_sha256"].items():
+              assert hashlib.sha256(open(os.path.join("reference-results", name), "rb").read()).hexdigest() == digest, name
+          extra = set(os.listdir("reference-results")) - set(m["files_sha256"]) - {"MANIFEST.json"}
+          assert not extra, extra
+          print(len(m["files_sha256"]), "reference files match MANIFEST.json")
+          PY
   arches:
     if: ${{ !inputs.route_only && (github.workflow != 'Research' || github.event_name == 'schedule') }}
     name: Curvature-patterned arches validation

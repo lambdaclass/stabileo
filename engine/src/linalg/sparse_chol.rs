@@ -342,6 +342,15 @@ fn structural_fingerprint(a: &CscMatrix) -> u64 {
     h
 }
 
+#[derive(Default)]
+pub(crate) struct NumericCholeskyWorkspace {
+    panel: Vec<f64>,
+    map_pos: Vec<usize>,
+    map_gen: Vec<usize>,
+    pair_k: Vec<usize>,
+    pair_j: Vec<usize>,
+}
+
 /// Compute numeric Cholesky factorization given symbolic structure.
 /// Returns None if matrix is not SPD (strict mode — no perturbation).
 ///
@@ -358,6 +367,10 @@ fn structural_fingerprint(a: &CscMatrix) -> u64 {
 /// supernodes run as dense loops over a cache-resident panel instead of
 /// per-column sparse axpys with indirect indexing.
 pub fn numeric_cholesky(sym: &Rc<SymbolicCholesky>, a: &CscMatrix) -> Option<NumericCholesky> {
+    numeric_cholesky_with_workspace(sym, a, &mut NumericCholeskyWorkspace::default())
+}
+
+pub(crate) fn numeric_cholesky_with_workspace(sym: &Rc<SymbolicCholesky>, a: &CscMatrix, workspace: &mut NumericCholeskyWorkspace) -> Option<NumericCholesky> {
     let n = sym.n;
 
     // Permuted values come from the map precomputed in the symbolic phase: an
@@ -421,19 +434,15 @@ pub fn numeric_cholesky(sym: &Rc<SymbolicCholesky>, a: &CscMatrix) -> Option<Num
         let rows = sym.l_col_ptr[s + 1] - sym.l_col_ptr[s];
         max_panel = max_panel.max(rows * snode_end(t).saturating_sub(s));
     }
-    // Dense supernode panel, column-major: panel[d * rows + p] holds the
-    // value for column s+d at the row l_row_idx[l_col_ptr[s]+p].
-    let mut panel = vec![0.0f64; max_panel.max(1)];
-    // Generation-stamped row -> panel position map (valid when gen matches).
-    let mut map_pos = vec![0usize; n.max(1)];
-    let mut map_gen = vec![0usize; n.max(1)];
+    workspace.panel.resize(max_panel.max(1), 0.0);
+    workspace.map_pos.resize(n.max(1), 0);
+    workspace.map_gen.resize(n.max(1), 0);
+    workspace.map_gen.fill(0);
+    let NumericCholeskyWorkspace { panel, map_pos, map_gen, pair_k, pair_j } = workspace;
     let mut gen = 0usize;
-    // Row correspondence for the current (K, J) update pair:
-    // positions in K's row list and matching positions in J's panel.
-    let mut pair_k: Vec<usize> = Vec::new();
-    let mut pair_j: Vec<usize> = Vec::new();
     // Maximal stretches of the pairs over which both positions advance by one: (first, end).
     let mut runs: Vec<(usize, usize)> = Vec::new();
+    let mut sources: Vec<(usize, f64)> = Vec::new();
 
     for t in 0..ns {
         let s = sym.snode_start[t];
@@ -505,53 +514,42 @@ pub fn numeric_cholesky(sym: &Rc<SymbolicCholesky>, a: &CscMatrix) -> Option<Num
                 }
             }
 
-            // Column ks+d of K starts at l_col_ptr[ks+d]; entry (row position
-            // q, column d) of the dense trapezoid lives at l_col_ptr[ks+d]+q-d.
-            for d in 0..kw {
-                let col_base = sym.l_col_ptr[ks + d] - d;
-                // Only pairs with q >= pj contribute to panel column j;
-                // both are ascending, so the start index only moves forward.
-                let mut idx0 = 0;
-                let mut run0 = 0;
-                for pj in p_lo..p_hi {
-                    let jcol = k_row[pj] - s; // column within the panel
-                    while idx0 < pair_k.len() && pair_k[idx0] < pj {
-                        idx0 += 1;
-                    }
+            let mut idx0 = 0;
+            let mut run0 = 0;
+            for pj in p_lo..p_hi {
+                let jcol = k_row[pj] - s;
+                while idx0 < pair_k.len() && pair_k[idx0] < pj {
+                    idx0 += 1;
+                }
+                sources.clear();
+                for d in 0..kw {
+                    let col_base = sym.l_col_ptr[ks + d] - d;
                     let u = l_values[col_base + pj];
-                    if u == 0.0 {
-                        continue;
+                    if u != 0.0 {
+                        sources.push((col_base, u));
                     }
-                    while run0 < runs.len() && runs[run0].1 <= idx0 {
-                        run0 += 1;
-                    }
-                    // Each entry takes the same subtraction as before, a stretch at a time.
-                    for &(first, end) in &runs[run0..] {
-                        let from = first.max(idx0);
-                        let len = end - from;
-                        let target = &mut panel[jcol * rows + pair_j[from]..][..len];
-                        let source = &l_values[col_base + pair_k[from]..][..len];
-                        for (t, &l) in target.iter_mut().zip(source) {
-                            *t -= l * u;
-                        }
-                    }
+                }
+                while run0 < runs.len() && runs[run0].1 <= idx0 {
+                    run0 += 1;
+                }
+                for &(first, end) in &runs[run0..] {
+                    let from = first.max(idx0);
+                    let target = &mut panel[jcol * rows + pair_j[from]..][..end - from];
+                    subtract_columns(target, &l_values, &sources, pair_k[from]);
                 }
             }
         }
 
         for d in 0..width {
+            let (before, after) = panel.split_at_mut(d * rows);
+            sources.clear();
             for k in 0..d {
-                let f = panel[k * rows + d];
-                if f == 0.0 {
-                    continue;
-                }
-                let (before, after) = panel.split_at_mut(d * rows);
-                let source = &before[k * rows + d..k * rows + rows];
-                let target = &mut after[d..rows];
-                for (value, &source) in target.iter_mut().zip(source) {
-                    *value -= f * source;
+                let f = before[k * rows + d];
+                if f != 0.0 {
+                    sources.push((k * rows, f));
                 }
             }
+            subtract_columns(&mut after[d..rows], before, &sources, d);
             let diag = panel[d * rows + d];
             // `!(diag > t)` (not `diag <= t`) so a NaN pivot — where every
             // comparison is false — is also rejected instead of producing a
@@ -580,6 +578,43 @@ pub fn numeric_cholesky(sym: &Rc<SymbolicCholesky>, a: &CscMatrix) -> Option<Num
         symbolic: Rc::clone(sym),
         l_values,
     })
+}
+
+/// Subtracts from `target` each source column times its factor, the sources in the order given:
+/// every entry takes the subtractions one after another in that order, whatever the number of
+/// columns a pass covers. A source is `(start, factor)`, its column at `values[start + shift..]`.
+#[inline]
+fn subtract_columns(target: &mut [f64], values: &[f64], mut sources: &[(usize, f64)], shift: usize) {
+    let len = target.len();
+    let column = |source: &(usize, f64)| (&values[source.0 + shift..][..len], source.1);
+    while let Some((group, rest)) = sources.split_first_chunk::<4>() {
+        let ((a, ua), (b, ub), (c, uc), (d, ud)) = (column(&group[0]), column(&group[1]), column(&group[2]), column(&group[3]));
+        for ((((t, &a), &b), &c), &d) in target.iter_mut().zip(a).zip(b).zip(c).zip(d) {
+            let mut value = *t;
+            value -= a * ua;
+            value -= b * ub;
+            value -= c * uc;
+            value -= d * ud;
+            *t = value;
+        }
+        sources = rest;
+    }
+    if let Some((group, rest)) = sources.split_first_chunk::<2>() {
+        let ((a, ua), (b, ub)) = (column(&group[0]), column(&group[1]));
+        for ((t, &a), &b) in target.iter_mut().zip(a).zip(b) {
+            let mut value = *t;
+            value -= a * ua;
+            value -= b * ub;
+            *t = value;
+        }
+        sources = rest;
+    }
+    if let [source] = sources {
+        let (a, ua) = column(source);
+        for (t, &a) in target.iter_mut().zip(a) {
+            *t -= a * ua;
+        }
+    }
 }
 
 /// Solve L*L^T * x = b using sparse Cholesky factor, with permutation.
@@ -876,6 +911,7 @@ mod tests {
             (state >> 11) as f64 / (1u64 << 53) as f64
         };
         let mut compared = 0;
+        let mut workspace = NumericCholeskyWorkspace::default();
         for case in 0..60 {
             let n = 1 + (case * 37) % 420;
             let block = [1usize, 2, 3, 6][case % 4];
@@ -915,6 +951,20 @@ mod tests {
             broken.values[at] = -1.0;
             assert_eq!(numeric_cholesky(&symbolic, &broken).is_none(), numeric_cholesky_by_pairs(&symbolic, &broken).is_none(), "case {case}");
             assert!(numeric_cholesky(&symbolic, &broken).is_none());
+            for input in [&matrix, &broken, &matrix] {
+                workspace.panel.fill(f64::NAN);
+                workspace.map_pos.fill(usize::MAX);
+                workspace.map_gen.fill(usize::MAX);
+                workspace.pair_k.fill(usize::MAX);
+                workspace.pair_j.fill(usize::MAX);
+                let expected = numeric_cholesky_by_pairs(&symbolic, input);
+                let actual = numeric_cholesky_with_workspace(&symbolic, input, &mut workspace);
+                assert_eq!(actual.is_some(), expected.is_some(), "reused workspace, case {case}");
+                if let (Some(actual), Some(expected)) = (actual, expected) {
+                    assert_eq!(actual.l_values.len(), expected.l_values.len());
+                    assert!(actual.l_values.iter().zip(&expected.l_values).all(|(a, b)| a.to_bits() == b.to_bits()), "reused workspace, case {case}");
+                }
+            }
         }
         assert!(compared > 200_000, "{compared} factor entries compared");
     }
@@ -954,6 +1004,60 @@ mod tests {
 
     fn make_spd(dense: &[f64], n: usize) -> CscMatrix {
         CscMatrix::from_dense_symmetric(dense, n)
+    }
+
+    #[test]
+    fn columns_subtracted_together_leave_the_bits_of_one_at_a_time() {
+        let mut state = 0x9E3779B97F4A7C15u64;
+        let mut unit = || {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state >> 11) as f64 / (1u64 << 53) as f64
+        };
+        let special = [0.0, -0.0, 1e-300, -1e300, f64::MAX, f64::INFINITY, f64::NEG_INFINITY, f64::NAN];
+        for count in 0..=11 {
+            for len in [0, 1, 3, 4, 17] {
+                for shift in [0, 2] {
+                    let stride = len + shift + 1;
+                    let mut values: Vec<f64> = (0..count * stride).map(|_| (2.0 * unit() - 1.0) * 10f64.powi((unit() * 40.0) as i32 - 20)).collect();
+                    let mut sources: Vec<(usize, f64)> = (0..count).map(|k| (k * stride, 2.0 * unit() - 1.0)).collect();
+                    let mut start: Vec<f64> = (0..len).map(|_| unit()).collect();
+                    for round in 0..2 {
+                        let mut expected = start.clone();
+                        for &(at, factor) in &sources {
+                            for (t, &l) in expected.iter_mut().zip(&values[at + shift..][..len]) {
+                                *t -= l * factor;
+                            }
+                        }
+                        let mut together = start.clone();
+                        subtract_columns(&mut together, &values, &sources, shift);
+                        assert_eq!(together.iter().map(|x| x.to_bits()).collect::<Vec<_>>(), expected.iter().map(|x| x.to_bits()).collect::<Vec<_>>(), "{count} columns of {len}, shift {shift}, round {round}");
+                        for (k, value) in values.iter_mut().enumerate() {
+                            if k % 5 == 0 { *value = special[(k / 5) % special.len()]; }
+                        }
+                        if let Some(source) = sources.get_mut(count / 2) { source.1 = special[count % special.len()]; }
+                        if let Some(first) = start.first_mut() { *first = -0.0; }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_source_column_with_a_zero_factor_is_not_subtracted() {
+        let across_supernodes = (4, vec![(0, 0, 4.0), (2, 0, 0.0), (3, 0, -1.0), (1, 1, 4.0), (3, 1, 1.0), (2, 2, 4.0), (3, 2, -0.0), (3, 3, 4.0)], vec![0, 1, 2]);
+        let within_a_panel = (3, vec![(0, 0, 4.0), (1, 0, 0.0), (2, 0, -1.0), (1, 1, 4.0), (2, 1, -0.0), (2, 2, 4.0)], vec![0]);
+        for (n, entries, supernodes) in [across_supernodes, within_a_panel] {
+            let (rows, cols, values): (Vec<_>, Vec<_>, Vec<_>) = (entries.iter().map(|e| e.0).collect(), entries.iter().map(|e| e.1).collect(), entries.iter().map(|e| e.2).collect());
+            let matrix = CscMatrix::from_triplets(n, &rows, &cols, &values);
+            let symbolic = Rc::new(symbolic_cholesky_with_perm(&matrix, &(0..n).collect::<Vec<_>>()));
+            assert_eq!(symbolic.snode_start, supernodes);
+            let factor = numeric_cholesky(&symbolic, &matrix).expect("positive definite");
+            let reference = numeric_cholesky_by_pairs(&symbolic, &matrix).expect("positive definite");
+            assert_eq!(factor.l_values.iter().map(|x| x.to_bits()).collect::<Vec<_>>(), reference.l_values.iter().map(|x| x.to_bits()).collect::<Vec<_>>());
+            assert!(factor.l_values.iter().any(|x| x.to_bits() == (-0.0f64).to_bits()), "subtracting the product by the zero factor turns the negative zero positive");
+        }
     }
 
     #[test]
