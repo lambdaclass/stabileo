@@ -568,7 +568,7 @@ defmodule StabileoBilling.ClockAndCancellationTest do
       assert Ledger.balance(account.id, "test") == 0
       cb = Repo.get_by!(BillingAdjustment, external_id: "adj_cb3")
 
-      assert {:error, {:validation, %{"adjustment" => ["has no reversal on record"]}}} =
+      assert {:error, {:validation, %{"adjustment" => ["has no reversal of it on record"]}}} =
                Admin.restore_chargeback(admin, cb.id, %{"reason" => "card issuer reversed it"})
 
       {:ok, :processed} =

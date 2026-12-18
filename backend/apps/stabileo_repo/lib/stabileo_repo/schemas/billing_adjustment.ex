@@ -29,6 +29,13 @@ defmodule StabileoRepo.Schemas.BillingAdjustment do
     field(:credits_restored_micros, :integer, default: 0)
     field(:restored_at, :utc_datetime_usec)
     belongs_to(:restored_by, StabileoRepo.Schemas.Account)
+    field(:restored_source_id, :string)
+    belongs_to(:reverses_adjustment, __MODULE__)
+    field(:taken_origin, :string)
+    field(:taken_starts_at, :utc_datetime_usec)
+    field(:taken_expires_at, :utc_datetime_usec)
+    field(:taken_lot_id, :binary_id)
+    field(:taken_grant_id, :binary_id)
 
     belongs_to(:transaction, BillingTransaction)
     belongs_to(:account, Account)

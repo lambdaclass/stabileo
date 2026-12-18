@@ -67,6 +67,13 @@ defmodule StabileoAi.Ledger do
   `ai_balances` exist, and a race on the old one must be ignored too, not raised.
   """
   def lock(account_id, mode \\ "live") when mode in @modes do
+    if mode == "test" and not test_balances_ready?(),
+      do:
+        raise(
+          ArgumentError,
+          "test credits need the second credit migration (phase B); live balances are not affected"
+        )
+
     Repo.insert_all(
       AiBalance,
       [
@@ -94,6 +101,18 @@ defmodule StabileoAi.Ledger do
         )
 
     tap(balance, &sync_legacy/1)
+  end
+
+  @doc """
+  Whether test balances may exist: only once phase B dropped the account-only unique index on
+  `ai_balances`. Before that a test row could take the account's only slot and keep its real
+  balance from ever opening, so test mode is refused outright, whatever rows the account has.
+  """
+  def test_balances_ready? do
+    %{rows: [[missing]]} =
+      Repo.query!("SELECT to_regclass('ai_balances_account_id_index') IS NULL")
+
+    missing
   end
 
   defp sync_legacy(%AiBalance{balance_micros: micros} = balance) when micros > 0 do
@@ -309,42 +328,48 @@ defmodule StabileoAi.Ledger do
   Call inside a transaction, with the row from `lock/2`. Grants `amount_micros` from `starts_at`:
   posted now when that moment has come, otherwise kept as an `AiScheduledGrant` that is neither in
   the balance nor spendable until then. `attrs` are `post/4`'s, with `:lot` required. Answers
-  `{:ok, :posted | :scheduled, balance}`; nothing happens twice for one lot source.
+  `{:ok, :posted | :scheduled, balance}`, or `{:ok, :exists, balance}` when that lot source was
+  already granted or annulled, in which case nothing was created.
   """
   def grant_from(%AiBalance{} = balance, kind, amount_micros, %DateTime{} = starts_at, attrs) do
-    now = StabileoRepo.Clock.utc_now()
-
-    if DateTime.compare(starts_at, now) == :gt do
-      lot = attrs.lot
-
-      %AiScheduledGrant{}
-      |> AiScheduledGrant.changeset(%{
-        account_id: balance.account_id,
-        mode: balance.mode,
-        kind: kind,
-        amount_micros: amount_micros,
-        starts_at: starts_at,
-        lot_origin: lot[:origin] || Map.get(@origin_of_kind, kind, "admin"),
-        lot_expires_at: lot[:expires_at],
-        lot_source_type: lot[:source_type],
-        lot_source_id: lot[:source_id],
-        source: attrs[:source],
-        external_id: attrs[:external_id],
-        note: attrs[:note]
-      })
-      |> Repo.insert(
-        on_conflict: :nothing,
-        conflict_target: [:mode, :lot_source_type, :lot_source_id]
-      )
-      |> case do
-        {:ok, _grant} -> {:ok, :scheduled, balance}
-        error -> error
-      end
+    if DateTime.compare(starts_at, StabileoRepo.Clock.utc_now()) == :gt do
+      schedule(balance, kind, amount_micros, starts_at, attrs)
     else
       with {:ok, _entry, balance} <- post(balance, kind, amount_micros, attrs),
            do: {:ok, :posted, balance}
     end
   end
+
+  defp schedule(balance, kind, amount_micros, starts_at, %{lot: lot} = attrs) do
+    %AiScheduledGrant{}
+    |> AiScheduledGrant.changeset(%{
+      account_id: balance.account_id,
+      mode: balance.mode,
+      kind: kind,
+      amount_micros: amount_micros,
+      starts_at: starts_at,
+      lot_origin: lot[:origin] || Map.get(@origin_of_kind, kind, "admin"),
+      lot_expires_at: lot[:expires_at],
+      lot_source_type: lot[:source_type],
+      lot_source_id: lot[:source_id],
+      source: attrs[:source],
+      external_id: attrs[:external_id],
+      note: attrs[:note]
+    })
+    |> Repo.insert(
+      on_conflict: :nothing,
+      conflict_target: [:mode, :lot_source_type, :lot_source_id]
+    )
+    |> case do
+      {:ok, grant} -> {:ok, if(inserted?(grant), do: :scheduled, else: :exists), balance}
+      error -> error
+    end
+  end
+
+  defp inserted?(%AiScheduledGrant{id: id}) when is_binary(id),
+    do: Repo.exists?(from(g in AiScheduledGrant, where: g.id == ^id))
+
+  defp inserted?(_grant), do: false
 
   defp activate_due(balance, now) do
     due =
@@ -419,14 +444,17 @@ defmodule StabileoAi.Ledger do
     )
   end
 
-  @doc "Whether a source already granted, in force or waiting for its start."
+  @doc """
+  Whether a source already granted: in force, waiting for its start, or annulled before it (a
+  closed waiting grant). An annulled grant counts, so it can never be granted again.
+  """
   def granted?(mode, source_type, source_id) do
     not is_nil(lot_for(mode, source_type, source_id)) or
       Repo.exists?(
         from(g in AiScheduledGrant,
           where:
             g.mode == ^mode and g.lot_source_type == ^source_type and
-              g.lot_source_id == ^source_id and g.status in ["scheduled", "activated"]
+              g.lot_source_id == ^source_id
         )
       )
   end
