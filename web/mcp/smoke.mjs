@@ -65,7 +65,7 @@ const fz = s.combinations[0].reactions_sum_kN.fz;
 if (Math.abs(fz - 1.4 * q * L) > 1e-6) fail(`reaction ${fz}, expected ${1.4 * q * L}`);
 if (s.combinations[0].verification.status !== 'certified') fail(`verification ${JSON.stringify(s.combinations[0].verification)}`);
 const v = await call('verify_result', { claims: [{ quantity: 'reactions_sum', component: 'fz', combination: '1.4D', value: 1.4 * q * L }] });
-if (!v.checks[0].agrees || v.every_checked_result_certified !== true) fail(`verify_result ${JSON.stringify(v.checks[0])}`);
+if (v.checks[0].verdict !== 'agrees' || v.every_compared_value_certified !== true || v.checks[0].evidence.certificate !== 'reaction_sum') fail(`verify_result ${JSON.stringify(v.checks[0])}`);
 await call('export_bundle', { file: 'smoke.json' });
 const replay = await call('replay_bundle', { file: 'smoke.json' });
 if (!replay.identical) fail('replay not identical');

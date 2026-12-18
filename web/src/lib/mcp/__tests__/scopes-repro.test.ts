@@ -4,7 +4,6 @@ import { mkdtempSync, rmSync, readFileSync, writeFileSync, realpathSync } from '
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { modelStore } from '../../store/model.svelte';
-import { resultsStore } from '../../store/results.svelte';
 import { uiStore } from '../../store/ui.svelte';
 import { sha256Hex } from '../../provenance/sha256';
 import { serializeProject } from '../../store/file';

@@ -1,4 +1,4 @@
-# Security of Stabileo MCP Local 0.3.0-beta.1
+# Security of Stabileo MCP Local 0.3.0-beta.2
 
 What the beta protects against, how, and what is left open. Each item points to the test that checks it.
 
@@ -10,10 +10,12 @@ What the beta protects against, how, and what is left open. Each item points to 
 
 ## Files
 
-- Every path is resolved inside one folder, after symlinks: `..`, absolute paths elsewhere, a link inside the folder that leads out, and a link to a file outside are refused (`files-bundles.test.ts`, "stay inside the folder").
-- Allowed extensions per tool (.json bundles, .ded and .txt models, .pdf reports).
-- Nothing is replaced unless the call says `overwrite: true`; files are written to a temporary name and renamed, so a failed write leaves no half file.
-- Files above 20 MB are refused before being read; tool arguments above 8 MB are refused.
+- Every path is resolved inside one folder: `..`, absolute paths elsewhere, the folder itself, NUL bytes and names over 1024 characters are refused; the nearest existing ancestor's real path must be inside, so a linked folder at any depth is refused before anything is made; a link as the file is refused when it leads out or dangles (`files-hardening.test.ts`).
+- Reading opens the real path with `O_NOFOLLOW` and checks the opened file's identity against it, and its size before reading (20 MB).
+- Writing makes the folders on the way one at a time, checking each; writes the content to a fresh temporary name opened with `O_EXCL`; publishes it with a hard link, which fails when the name exists, so "no overwrite" holds even when another process writes the same name in between (twenty concurrent writers: one wins, the others are refused, no temporary file is left); `overwrite: true` renames over the file, never over a link. 200 MB write cap.
+- Allowed extensions per tool (.json bundles, .ded and .txt models, .pdf reports); `list_files` does not follow links and hides temporary files.
+- Tool arguments above 8 MB are refused. A session keeps at most 512 MB of models and undo history (`STABILEO_MCP_SESSION_MB`): the oldest history goes first, then new models are refused.
+- Remaining race: a folder on the way replaced by a link between the check and the open of the file. It needs another process writing in the folder at that instant; closing it fully needs `openat` with `O_NOFOLLOW` per component, which Node does not offer.
 
 ## Inputs
 
@@ -26,7 +28,7 @@ What the beta protects against, how, and what is left open. Each item points to 
 ## Robustness
 
 - An unexpected error in a tool is answered as an error and leaves the session's models as they were before the call; unhandled errors in the process are logged to standard error and the server keeps running.
-- Cancellation: a parametric sweep stops between runs. A single analysis runs to its end (the engine is synchronous WebAssembly); time and memory figures are in [LIMITATIONS.md](LIMITATIONS.md).
+- Cancellation: a parametric sweep stops between runs. A single analysis runs to its end (the engine is synchronous WebAssembly); the supervisor that would cancel it is proposed and measured in [ISOLATION.md](ISOLATION.md).
 
 ## Supply chain
 

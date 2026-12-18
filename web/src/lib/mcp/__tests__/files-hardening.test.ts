@@ -1,6 +1,6 @@
 /** files.ts under attack in a temporary folder: links, folders on the way, races on the same name, temporary files, sizes; and the session's memory budget. */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { mkdtempSync, rmSync, writeFileSync, symlinkSync, existsSync, mkdirSync, realpathSync, readdirSync, readFileSync, lstatSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync, symlinkSync, mkdirSync, realpathSync, readdirSync, readFileSync, lstatSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { readInRoot, resolveInRoot, writeInRoot, listRoot } from '../files';

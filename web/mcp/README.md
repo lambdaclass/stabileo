@@ -16,7 +16,7 @@ Status: beta. Read [what it does not do](docs/LIMITATIONS.md) before relying on 
 |---|---|
 | Build | 13 generators from Stabileo PRO (trusses, sheds, plane and space frames, grids, vaults, domes), models written member by member, or a Stabileo file |
 | Change | Nodes, members, sections, end releases, tension-only members, supports, nodal and member loads, support settlements, load cases, combinations; undo |
-| Analyse | Linear static (every case and combination), modal, linear buckling and P-Delta under a named case or combination |
+| Analyse | Linear static (every case and combination), modal, linear buckling and P-Delta under a named case or combination; every number with the engine's evidence of its own kind |
 | Check | The app's Diagnostics on the model; numbers from another program or a hand calculation compared with the model |
 | Keep | Reproducibility bundles that replay bit for bit, PDF calculation reports, .ded project files, a link that opens the model in Stabileo |
 
@@ -40,6 +40,7 @@ The server reads and writes in one folder: `Stabileo MCP` in your Documents, or 
 
 - [Installation](docs/INSTALL.md)
 - [Tool catalogue](docs/TOOLS.md)
+- [What a number means: validity, evidence, verify_result, bundles](docs/TRUST.md)
 - [Engineering limitations](docs/LIMITATIONS.md)
 - [Privacy](docs/PRIVACY.md)
 - [Security](docs/SECURITY.md)

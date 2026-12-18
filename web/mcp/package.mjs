@@ -14,6 +14,7 @@ const pkgDir = join(dist, 'package');
 const source = readFileSync(join(web, 'src/lib/mcp/tool.ts'), 'utf8');
 const VERSION = source.match(/SERVER_VERSION = '([^']+)'/)[1];
 const NAME = '@stabileo/mcp';
+const REGISTRY_NAME = 'com.stabileo/mcp';
 const DESCRIPTION = 'Stabileo MCP Local (beta): structural analysis of 3D frames and trusses for AI assistants, with Stabileo\'s open-source engine running on your machine.';
 
 for (const f of ['server.js', 'assets', 'wasm/dedaliano_engine_bg.wasm', 'viewer.html', 'bundled-packages.json']) {
@@ -32,7 +33,7 @@ copyFileSync(join(dist, 'viewer.html'), join(pkgDir, 'viewer.html'));
 copyFileSync(join(repo, 'LICENSE'), join(pkgDir, 'LICENSE'));
 copyFileSync(join(web, 'mcp/README.md'), join(pkgDir, 'README.md'));
 mkdirSync(join(pkgDir, 'docs'));
-for (const d of ['INSTALL', 'TOOLS', 'LIMITATIONS', 'PRIVACY', 'SECURITY', 'ARCHITECTURE', 'COMPATIBILITY', 'CHANGELOG', 'DEPENDENCIES']) copyFileSync(join(web, `mcp/docs/${d}.md`), join(pkgDir, `docs/${d}.md`));
+for (const d of ['INSTALL', 'TOOLS', 'TRUST', 'LIMITATIONS', 'PRIVACY', 'SECURITY', 'ISOLATION', 'ARCHITECTURE', 'COMPATIBILITY', 'CHANGELOG', 'DEPENDENCIES']) copyFileSync(join(web, `mcp/docs/${d}.md`), join(pkgDir, `docs/${d}.md`));
 
 // Third-party notices: the app's own (its runtime closure, already generated and checked), and the
 // licence text of every other package the bundle carries, read from that package.
@@ -59,6 +60,7 @@ writeFileSync(join(pkgDir, 'package.json'), `${JSON.stringify({
   name: NAME,
   version: VERSION,
   description: DESCRIPTION,
+  mcpName: REGISTRY_NAME,
   type: 'module',
   bin: { 'stabileo-mcp': 'server.js' },
   files: ['server.js', 'assets', 'wasm', 'viewer.html', 'docs', 'README.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md'],
@@ -112,12 +114,24 @@ const manifest = {
 };
 files['manifest.json'] = new TextEncoder().encode(JSON.stringify(manifest, null, 2));
 files['icon.png'] = new Uint8Array(readFileSync(join(repo, 'Logo.png')));
-const zip = zipSync(files, { level: 9 });
+const zip = zipSync(Object.fromEntries(Object.entries(files).sort(([a], [b]) => a.localeCompare(b))), { level: 9, mtime: new Date('2026-01-01T00:00:00Z') });
 const mcpb = join(dist, `stabileo-mcp-${VERSION}.mcpb`);
 writeFileSync(mcpb, zip);
 writeFileSync(join(dist, 'manifest.json'), JSON.stringify(manifest, null, 2));
 
 const sha = (p) => createHash('sha256').update(readFileSync(p)).digest('hex');
 const sums = { version: VERSION, mcpb: { file: mcpb.split('/').at(-1), bytes: zip.length, sha256: sha(mcpb) }, wasm_sha256: sha(join(pkgDir, 'wasm/dedaliano_engine_bg.wasm')), server_js_sha256: sha(join(pkgDir, 'server.js')), bundled_packages: Object.keys(bundled).length };
+// The MCP Registry entry, for when the package is on npm: written here, never sent anywhere by this script.
+writeFileSync(join(dist, 'server.json'), `${JSON.stringify({
+  $schema: 'https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json',
+  name: REGISTRY_NAME,
+  title: 'Stabileo MCP Local',
+  description: 'Structural analysis of 3D frames and trusses with Stabileo\'s open-source engine, on your machine.',
+  websiteUrl: 'https://stabileo.com',
+  repository: { url: 'https://github.com/lambdaclass/stabileo', source: 'github', subfolder: 'web/mcp' },
+  version: VERSION,
+  packages: [{ registryType: 'npm', registryBaseUrl: 'https://registry.npmjs.org', identifier: NAME, version: VERSION, transport: { type: 'stdio' } }],
+}, null, 2)}\n`);
+
 writeFileSync(join(dist, 'checksums.json'), `${JSON.stringify(sums, null, 1)}\n`);
 console.log(JSON.stringify(sums, null, 1));

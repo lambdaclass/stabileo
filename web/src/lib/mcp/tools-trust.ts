@@ -185,7 +185,7 @@ const verify: McpTool = {
     if (!claims.length) throw new ToolRefusal('Give at least one claim to check.');
     if (claims.length > 50) throw new ToolRefusal('At most 50 claims a call.');
     if (claims.some((c) => ['reaction', 'reactions_sum', 'displacement', 'member_force'].includes(c.quantity))) await ws.solved(m);
-    const checks = [];
+    const checks: Array<Record<string, unknown> & { verdict: string }> = [];
     for (const c of claims) {
       try {
         if (typeof c.value !== 'number' || !Number.isFinite(c.value)) throw new ToolRefusal('The value claimed must be a number.');
@@ -206,7 +206,7 @@ const verify: McpTool = {
         checks.push({ claim: c, verdict: 'error', error: e instanceof Error ? e.message : String(e) });
       }
     }
-    const done = checks.filter((x): x is Extract<typeof x, { agrees: boolean }> => 'agrees' in x);
+    const done = checks.filter((x) => 'agrees' in x);
     const count = (v: string) => checks.filter((x) => x.verdict === v).length;
     return {
       data: {
