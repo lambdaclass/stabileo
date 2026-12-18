@@ -61,7 +61,11 @@ defmodule StabileoAi.Ledger do
     |> Listing.paginate(params, [:inserted_at], :inserted_at, default_dir: :desc)
   end
 
-  @doc "Call inside a transaction. Creates the row at zero when the account has none in this mode."
+  @doc """
+  Call inside a transaction. Creates the row at zero when the account has none in this mode.
+  The insert names no conflict target: between the two migration phases both unique indexes on
+  `ai_balances` exist, and a race on the old one must be ignored too, not raised.
+  """
   def lock(account_id, mode \\ "live") when mode in @modes do
     Repo.insert_all(
       AiBalance,
@@ -74,17 +78,20 @@ defmodule StabileoAi.Ledger do
           updated_at: now()
         }
       ],
-      on_conflict: :nothing,
-      conflict_target: [:account_id, :mode]
+      on_conflict: :nothing
     )
 
     balance =
-      Repo.one!(
+      Repo.one(
         from(b in AiBalance,
           where: b.account_id == ^account_id and b.mode == ^mode,
           lock: "FOR UPDATE"
         )
-      )
+      ) ||
+        raise(
+          ArgumentError,
+          "no #{mode} balance can be opened before the second credit migration (phase B)"
+        )
 
     tap(balance, &sync_legacy/1)
   end

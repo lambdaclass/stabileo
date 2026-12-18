@@ -27,7 +27,7 @@ defmodule StabileoAi.PhaseBRollbackTest do
     old_balance(live, 3_000_000)
     old_entry(live, "admin_grant", 3_000_000, 3_000_000, %{note: "support"})
 
-    assert_raise Postgrex.Error, fn ->
+    assert_raise ArgumentError, ~r/phase B/, fn ->
       Repo.transaction(fn -> Ledger.lock(live, "test") end)
     end
 

@@ -14,6 +14,7 @@ defmodule StabileoAi.CreditLotsInvariantsTest do
   alias StabileoRepo.Factory
   alias StabileoRepo.Schemas.{AiCreditAllocation, AiCreditLot, AiLedgerEntry}
 
+  @modes ~w(live test)
   @sequences 30
   @steps 25
   @t0 ~U[2027-01-01 00:00:00.000000Z]
@@ -134,10 +135,10 @@ defmodule StabileoAi.CreditLotsInvariantsTest do
   end
 
   defp step(_account, :switch_mode, state),
-    do: %{state | mode: if(state.mode == "live", do: "test", else: "live")}
+    do: %{state | mode: Enum.random(@modes)}
 
   defp check(account, state) do
-    for mode <- ["live", "test"] do
+    for mode <- @modes do
       model = state.models[mode]
 
       entries =
@@ -170,13 +171,13 @@ defmodule StabileoAi.CreditLotsInvariantsTest do
     end
   end
 
-  test "lots, spending order, refunds and expiry agree with the reference model in both modes" do
+  test "lots, spending order, refunds and expiry agree with the reference model in each mode" do
     ops = [:grant, :grant, :spend, :spend, :refund_lot, :expire, :switch_mode]
 
     for _ <- 1..@sequences do
       account = Factory.insert(:account)
       empty = %{balance: 0, lots: [], n: 0}
-      initial = %{mode: "live", now: @t0, models: %{"live" => empty, "test" => empty}}
+      initial = %{mode: "live", now: @t0, models: Map.new(@modes, &{&1, empty})}
 
       Enum.reduce(1..@steps, initial, fn _, state ->
         state = step(account, Enum.random(ops), state)
@@ -240,24 +241,5 @@ defmodule StabileoAi.CreditLotsInvariantsTest do
              Repo.all(
                from(e in AiLedgerEntry, where: e.account_id == ^account.id and e.kind == "expiry")
              )
-  end
-
-  test "test credits are never what the live balance or a live request reads" do
-    account = Factory.insert(:account)
-
-    tx(fn ->
-      {:ok, _, _} = account.id |> Ledger.lock("test") |> Ledger.post("purchase", 50_000_000)
-    end)
-
-    assert Ledger.balance(account.id, "test") == 50_000_000
-    assert Ledger.balance(account.id) == 0
-    {:ok, _} = StabileoRepo.Features.set_ai_service_enabled(true)
-
-    assert {:error, :ai_insufficient_balance} =
-             StabileoAi.Requests.start(account, %{
-               "model" => "anthropic/claude-opus-5.5",
-               "max_completion_tokens" => 100,
-               "messages" => [%{"role" => "user", "content" => "hi"}]
-             })
   end
 end

@@ -24,5 +24,6 @@ defmodule StabileoRepo.Schemas.AiBalance do
     |> validate_inclusion(:mode, ~w(live test))
     |> assoc_constraint(:account)
     |> unique_constraint([:account_id, :mode])
+    |> unique_constraint([:account_id, :mode], name: :ai_balances_account_id_index)
   end
 end
