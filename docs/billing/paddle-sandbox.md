@@ -63,7 +63,7 @@ Developer tools > Notifications > New destination. The pre-start check fails on 
 | Traffic | platform and simulation (`traffic_source: all`), so Paddle's simulator reaches it too |
 | Include sensitive fields | off |
 | Active | on |
-| Events | `transaction.paid`, `transaction.completed`, `transaction.updated`, `transaction.payment_failed`, `transaction.past_due`, `transaction.canceled`, `subscription.created`, `subscription.activated`, `subscription.updated`, `subscription.canceled`, `subscription.past_due`, `subscription.paused`, `subscription.resumed`, `adjustment.created`, `adjustment.updated` (others only warn) |
+| Events | `transaction.paid`, `transaction.completed`, `transaction.updated`, `transaction.payment_failed`, `transaction.past_due`, `transaction.canceled`, `subscription.created`, `subscription.activated`, `subscription.updated`, `subscription.canceled`, `subscription.past_due`, `subscription.paused`, `subscription.resumed`, `adjustment.created`, `adjustment.updated` (others only warn). The list is `scripts/billing-sandbox/paddle-events.json`: the doctor reads it, and tests check that this row and the backend's example notifications name the same 15 |
 
 Copy the destination's id (`ntfset_…`) and its secret key (`pdl_ntfset_…`). Sandbox retries three times within about two minutes. Reconciliation covers what it misses: every hour it replays Paddle's event log (kept 90 days) from where it last stopped, then sweeps transactions updated since its watermark. A run stopped by a rate limit, an error or its page cap is never taken as complete. The admin's Reconciliation page shows where each step stands.
 
@@ -118,25 +118,30 @@ The admin site (`localhost:4071`) and the frontend are never behind the tunnel. 
 
 ### Connection checklist, in the order it has to happen
 
-1. **Bootstrap the door.** `make billing.sandbox.bootstrap`. The gate on 127.0.0.1:4190 answers 503 to everything, reads no secret and has no upstream, so nothing can reach the backend while there is no secret to check signatures with.
-2. **Open the tunnel** (only when authorized). `brew install cloudflared`, then `cloudflared tunnel --url http://127.0.0.1:4190`. Note the `https://<random>.trycloudflare.com` it prints; never point it at any other port.
-3. **Create the destination** (§6) with `https://<random>.trycloudflare.com/api/v1/billing/webhooks/paddle`. Paddle may probe it: it gets 503. Copy its id and secret.
-4. **Create the API key** (§4) and the client-side token (§5).
-5. **Keep the four values in the Keychain**, each typed at `security`'s own prompt, never on the command line or in a file:
+Where things stand (2026-12-18): the sandbox account exists; the API key and the client-side token are in the Keychain; the key was given `notification_setting.read`, which only the online check (step 8) proves. The destination and its two values (id and secret) do not exist yet. Steps 2 onwards need an explicit go-ahead, and none of them is run by this repository on its own.
+
+1. **Partial check** (no go-ahead needed). `make billing.sandbox.check` must say `present` for `PADDLE_API_KEY` and `PADDLE_CLIENT_TOKEN`, `missing` for `PADDLE_WEBHOOK_SECRET` and `PADDLE_NOTIFICATION_SETTING_ID`, and print no value.
+2. **Bootstrap the door.** `make billing.sandbox.bootstrap` in its own terminal. The gate on 127.0.0.1:4190 answers 503 to everything, reads no secret and has no upstream. Then `make billing.sandbox.port-owner MODE=bootstrap` must PASS: only that gate holds the port, on 127.0.0.1. If an instance claimed as 9 exists, its backend would use 4190: the doctor fails on it.
+3. **Open the tunnel, with the go-ahead.** `cloudflared tunnel --url http://127.0.0.1:4190`, nothing else and no other port. Note the `https://<random>.trycloudflare.com` it prints. The webhook URL is that address plus `/api/v1/billing/webhooks/paddle`; `curl -s -o /dev/null -w '%{http_code}' -X POST <that URL>` must answer 503.
+4. **Create the destination by hand** in the Paddle panel (Developer tools > Notifications > New destination), with the fields of §6 and the 15 events of `scripts/billing-sandbox/paddle-events.json`. The API key is never given `notification_setting.write`, so nothing here creates it from the command line. Paddle may probe it; it gets 503.
+5. **Keep its two values** in the Keychain, each typed at `security`'s own prompt:
 
    ```
-   security add-generic-password -U -s stabileo-paddle-sandbox -a PADDLE_API_KEY -w
-   security add-generic-password -U -s stabileo-paddle-sandbox -a PADDLE_CLIENT_TOKEN -w
    security add-generic-password -U -s stabileo-paddle-sandbox -a PADDLE_WEBHOOK_SECRET -w
    security add-generic-password -U -s stabileo-paddle-sandbox -a PADDLE_NOTIFICATION_SETTING_ID -w
    ```
 
-6. **See what is there**, without loading anything: `make billing.sandbox.check` prints `present`, `missing` or `wrong kind` for each, never a value.
-7. **Load them** in the shell that will start things: `source scripts/billing-sandbox/secrets.sh` (bash or zsh). All four or none: it clears what an earlier run left, refuses any value that is not a sandbox one, prints no value. Then `export PADDLE_WEBHOOK_URL=https://<random>.trycloudflare.com/api/v1/billing/webhooks/paddle`.
-8. **Check against Paddle.** `make billing.sandbox.doctor`: the key is accepted by the sandbox API, the secret is this destination's own (by digest), and the destination's URL, type, version, traffic, sensitive fields and events are those of §6.
-9. **Stop the bootstrap gate** (Ctrl-C), then **start the backend** (`make billing.sandbox.backend`) and **the gate** (`make billing.sandbox.gate`). Both run the doctor first and refuse to start on any FAIL; `DOCTOR_ONLINE=1` adds the online part.
+   `make billing.sandbox.check` must now say four `present`.
+6. **Load the four and the URL** in the shell that starts things: `source scripts/billing-sandbox/secrets.sh` (bash or zsh; all four or none, no value printed), then `export PADDLE_WEBHOOK_URL=https://<random>.trycloudflare.com/api/v1/billing/webhooks/paddle`.
+7. **Start the isolated backend** in its own terminal: `make billing.sandbox.backend` (instance 7: 127.0.0.1:4170, database `stabileo_sandbox_7`). It runs the doctor first.
+8. **Check against Paddle.** `make billing.sandbox.doctor`: one GET to the sandbox API. It proves the key is accepted, that it can read the destination (so `notification_setting.read` took effect), that the secret is that destination's own (by digest), and that its URL, type, version, traffic, sensitive fields and events are those of §6.
+9. **Replace the bootstrap with the gate.** `DOCTOR_ONLINE=1 make billing.sandbox.takeover` in the shell with the secrets. It runs the doctor, checks the port is held by the bootstrap gate and by nothing else, stops it and listens in its place. The port is free only for that instant. Then `make billing.sandbox.port-owner` must PASS for the gate. If it fails, stop the tunnel before anything else: something other than the gate holds the port.
 10. **Test.** Paddle > Developer tools > Simulations, or a checkout from the test frontend with a test card (§8). The admin's Monetización shows the events, the credits and the reconciliation.
-11. **Shut down.** `touch ~/.config/stabileo/paddle-gate.off` closes the door at once (503); stop the tunnel, the gate and the backend; deactivate or delete the destination in Paddle; `security delete-generic-password -s stabileo-paddle-sandbox -a <name>` for each value when the test is over.
+11. **Shut down.** `touch ~/.config/stabileo/paddle-gate.off` closes the door at once (503). Stop the tunnel first, then the gate and the backend. In Paddle, deactivate the temporary destination (or delete it). When the test is over, `security delete-generic-password -s stabileo-paddle-sandbox -a <name>` for each of the four.
+
+**The default payment link is not the webhook.** The default payment link (§2) is where Paddle sends the buyer's browser after a checkout: the test frontend's `/app`. The webhook URL is where Paddle's servers send notifications: the tunnel's address of the gate. Neither is ever the other, and the frontend is never behind the tunnel.
+
+**A new tunnel address.** A quick tunnel gets a new random address every time it starts. Then: update the destination's URL in the panel, `export PADDLE_WEBHOOK_URL` again, and run `make billing.sandbox.doctor` before letting anything through. The secret and the id stay the same. A destination left pointing at an address that is no longer ours is deactivated at once.
 
 ### What each piece does
 
@@ -148,7 +153,7 @@ The admin site (`localhost:4071`) and the frontend are never behind the tunnel. 
 
 | Request | Answer | Reaches the backend |
 |---|---|---|
-| `POST /api/v1/billing/webhooks/paddle`, JSON, valid `Paddle-Signature` over the raw body, timestamp within 5 s | the backend's answer (504 if it takes over 10 s) | yes, byte for byte, with only the signature header |
+| `POST /api/v1/billing/webhooks/paddle`, JSON, valid `Paddle-Signature` over the raw body, timestamp within 5 s | 200 when the backend answers 2xx; 502 for any other answer (a notification it could not store is 503 there); 504 if it takes over 10 s | yes, byte for byte, with only the signature header |
 | Any other path, a query string, another method, another content type | 404 / 405 / 415 | no |
 | Missing, malformed, wrong or stale signature | 401 | no |
 | Signed, but not JSON | 400 | no |
@@ -159,7 +164,7 @@ The admin site (`localhost:4071`) and the frontend are never behind the tunnel. 
 
 **A database of its own.** The backend runs against `stabileo_sandbox_<INST>`, created, migrated and seeded the first time, never the dev, test or shared staging database, on 127.0.0.1 only (`BIND=all` is refused).
 
-**Rehearsal.** `make billing.sandbox.rehearsal` runs this whole procedure with fictitious credentials on this machine only: a stand-in for `security` on `PATH` (the Keychain is never touched), a stand-in for Paddle's API on 127.0.0.1:4195, the backend on its own database, the bootstrap gate and then the real one. It checks partial, live-key and complete loads from bash and zsh, the presence check, the doctor against a wrong secret, an http address and another host, bootstrap reaching nothing, a signed notification stored once and applied after the answer, a repeated delivery, unsigned and malformed requests, ports 4070 and 4071 never reached, loopback-only listening, the off file, logs without values, and every port free again at the end. It drops its database on exit.
+**Rehearsal.** `make billing.sandbox.rehearsal` runs this whole procedure with fictitious credentials on this machine only: a stand-in for `security` on `PATH` (it checks `security` resolves to it, and that it was only read), a stand-in for Paddle's API on 127.0.0.1:4195, the backend on its own database, the bootstrap gate and then the real one taking its place. It checks the two-of-four check of today, partial, live-key and complete loads from bash and zsh, the doctor against a wrong secret, an http address and another host, bootstrap reaching nothing and holding the port against anything else, the takeover (the port answers only as the gates do meanwhile) and its refusal to replace a foreign process, the time to HTTP 200 of a signed notification with its event and job stored together, a repeated delivery, a notification that cannot be stored left unconfirmed and stored once on redelivery, unsigned and malformed requests, ports 4070 and 4071 never reached, loopback-only listening, the off file, logs without values, and every port free again at the end. It drops its database on exit.
 
 **Tests.** `make billing.sandbox.gate.test` (gate, doctor, secrets in bash and zsh); `make billing.sandbox.migrations` (the credit migrations on throwaway databases).
 
