@@ -184,11 +184,26 @@ export function stationPositions(frames: number): number {
   return ends + 2 * (stations - ends);
 }
 
-/** The frames a crane stands over: the runway's two ends and the middle one (both middle ones for an even count), a set mirrored about the middle. */
+/**
+ * The frames a crane stands over: the runway's two ends and the middle one (both middle ones for an
+ * even count), a set mirrored about the middle. Where the bays differ, a frame takes its reaction from
+ * the two bays beside it, so every pair of neighbouring bays is stood over too, at its first and its
+ * last frame: the frames between stations are then alike to one drawn (the bank in crane-bank.test).
+ */
 export function craneStations(frames: readonly number[]): number[] {
   if (!frames.length) return [];
   const n = frames.length;
   const picks = new Set([0, Math.floor((n - 1) / 2), Math.ceil((n - 1) / 2), n - 1]);
+  const bays = frames.slice(1).map((y, k) => y - frames[k]!);
+  if (bays.some((b) => Math.abs(b - bays[0]!) > EPS)) {
+    const first = new Map<string, number>(), last = new Map<string, number>();
+    for (let k = 1; k < n - 1; k++) {
+      const key = `${bays[k - 1]!.toFixed(3)}|${bays[k]!.toFixed(3)}`;
+      if (!first.has(key)) first.set(key, k);
+      last.set(key, k);
+    }
+    for (const k of [...first.values(), ...last.values()]) picks.add(k);
+  }
   return [...picks].sort((a, b) => a - b).map((k) => frames[k]!);
 }
 
@@ -311,12 +326,21 @@ export function cranePatterns(input: CraneInput, runways: readonly Runway[], sta
   for (const [y, wheelsY] of positions) for (const set of sets) out.push(layout('column', y, wheelsY, set));
   const bays = reference.map((r) => [r.y0, r.y1] as const);
   const middle = (lo + hi) / 2;
-  const [b0, b1] = bays.find(([p, q]) => middle >= p - EPS && middle < q - EPS) ?? bays.at(-1)!;
-  const pos = runwayPosition(base, b0, b1, lo, hi);
-  // The position mirrored about the runway's middle as well, so the set is its own mirror image.
-  const placements: Array<[number, number]> = [[b0, pos.a]];
-  const mirrored = lo + hi - pos.a - base;
-  if (Math.abs(mirrored - pos.a) > EPS) placements.push([lo + hi - b1, mirrored]);
+  const central = bays.find(([p, q]) => middle >= p - EPS && middle < q - EPS) ?? bays.at(-1)!;
+  // The middle bay, and where the bays differ the first bay of each other length: a longer bay's beam bends more.
+  const lengths = new Map<string, readonly [number, number]>([[(central[1] - central[0]).toFixed(3), central]]);
+  for (const b of bays) if (!lengths.has((b[1] - b[0]).toFixed(3))) lengths.set((b[1] - b[0]).toFixed(3), b);
+  const placements: Array<[number, number]> = [];
+  let pos = runwayPosition(base, central[0], central[1], lo, hi);
+  for (const [b0, b1] of lengths.values()) {
+    const at = runwayPosition(base, b0, b1, lo, hi);
+    if (b0 === central[0]) pos = at;
+    // The position mirrored about the runway's middle as well, so the set is its own mirror image.
+    const mirrored = lo + hi - at.a - base;
+    for (const [bay, a] of [[b0, at.a], [lo + hi - b1, mirrored]] as const) {
+      if (!placements.some(([, q]) => Math.abs(q - a) < EPS)) placements.push([bay, a]);
+    }
+  }
   for (const [bay, a] of placements) for (const span of cranes) for (const s of statesOf(span, h)) out.push(layout('runway', bay, [a, a + base], [s]));
   const count = craneCaseCount(cranes.length, positions.length, placements.length, craneStates(input));
   return {

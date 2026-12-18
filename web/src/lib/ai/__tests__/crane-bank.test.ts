@@ -99,7 +99,7 @@ function unevenBank(ys: number[], base: number) {
 }
 
 describe('the crane enumeration where the bays are not all alike', () => {
-  it('a longer bay off the stations: the bank says how far short the enumeration falls on it and on its frames', () => {
+  it('a longer bay: its frames and its beam are drawn, and every frame not drawn is alike to one drawn', () => {
     const ys = [0, 5, 10, 16, 21, 26, 31];
     const b = unevenBank(ys, 3);
     // Within the bank's own step: a centimetre of travel changes a moment by up to a hundredth of a metre per unit wheel.
@@ -107,11 +107,16 @@ describe('the crane enumeration where the bays are not all alike', () => {
     const worstFrame = b.frames.reduce((w, r) => (r.exhaustive > w.exhaustive ? r : w));
     const worstBay = b.bays.reduce((w, r) => (r.exhaustive > w.exhaustive ? r : w));
     console.log(JSON.stringify({ ys, stations: b.stations, frames: b.frames.map((r) => [r.y, +(r.enumerated / r.exhaustive).toFixed(4)]), bays: b.bays.map((r) => [r.bay, +(r.enumerated / r.exhaustive).toFixed(4)]), worstFrame, worstBay }));
-    // The frames beside the long bay carry the largest reaction and are not stations: the enumeration does not reach it.
-    expect(b.stations).not.toContain(worstFrame.y);
-    expect(worstFrame.enumerated / worstFrame.exhaustive).toBeLessThan(1);
-    // The long bay starts at a station, so its own largest moment is drawn.
+    // The frame beside the long bay carries the largest reaction: it is a station now, and reached.
+    expect(b.stations).toContain(worstFrame.y);
+    expect(worstFrame.enumerated / worstFrame.exhaustive).toBeCloseTo(1, 9);
     expect(worstBay.enumerated / worstBay.exhaustive).toBeCloseTo(1, 2);
+    // A frame not drawn has a drawn frame with the same two bays beside it: its own loads are covered by that likeness.
+    const key = (f: number) => `${ys[f]! - (ys[f - 1] ?? NaN)}|${(ys[f + 1] ?? NaN) - ys[f]!}`;
+    for (const [f, r] of b.frames.entries()) {
+      if (b.stations.includes(r.y)) continue;
+      expect(b.stations.some((y) => key(ys.indexOf(y)) === key(f))).toBe(true);
+    }
   });
 
   it('two cranes on two spans sharing a column: independent positions give the shared column no more than both at one frame', () => {
