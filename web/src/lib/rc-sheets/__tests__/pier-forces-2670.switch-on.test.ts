@@ -105,3 +105,20 @@ it('retries unavailable capacities and keeps the axial and finite input checks o
     capacity.mockRestore();
   }
 });
+
+it('keeps the cached prefix across repeated scans of many loads and layouts', () => {
+  const column = cd(['U']);
+  const loads = Array.from({ length: 257 }, (_, i) => ({ ...g(1000 + i), combo: String(i), mx: 20, my: 400 }));
+  const layouts = Array.from({ length: 9 }, (_, i) => bars.map((b) => ({ ...b, area: b.area * (1 + i / 100) })));
+  const scan = () => layouts.map((layout, i) => checkPier(P!, layout, mat, i ? [loads[0]!] : loads, column));
+  const capacity = vi.spyOn(cirsoc201Engine('Section').prototype, 'momentCapacityAtAxial');
+  try {
+    const first = scan();
+    expect(capacity).toHaveBeenCalledTimes(257 + 8);
+    capacity.mockClear();
+    expect(scan()).toStrictEqual(first);
+    expect(capacity).toHaveBeenCalledTimes(2);
+  } finally {
+    capacity.mockRestore();
+  }
+});
