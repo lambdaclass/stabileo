@@ -1,4 +1,5 @@
 export const SAME_AS_ENGLISH: readonly string[] = [
+  'exData.sec.role.diagrid',
   'autoLoad.familyName.india',
   'loads.is.basis.title',
   'loads.ntc.hail.derivation.hs',

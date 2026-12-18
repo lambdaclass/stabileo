@@ -25,17 +25,21 @@ export interface MemberDeflection {
 
 const TITLE = { code: 'serviceability', title: 'Deflection', titleKey: 'steelSheet.check.deflection', inputs: [] };
 
-let cache: { key: unknown[]; rows: Map<number, MemberDeflection> } | null = null;
+let cache: { key: unknown[]; rows: Map<number, MemberDeflection>; read: Set<number> } | null = null;
 
 const inputs = (): unknown[] => [resultsStore.perCase3D, resultsStore.perCombo3D, resultsStore.results3D, modelStore.deflectionLimits, modelStore.elements, modelStore.sections,
   modelStore.loads, modelStore.loadCases, modelStore.analysis, modelStore.resultScopes, modelStore.combinations, uiStore.analysisMode, uiStore.includeSelfWeight, uiStore.selfWeightCaseId];
 
-/** Every frame member's deflection row, read once per analysis and set of limits. */
-function all(): Map<number, MemberDeflection> {
+/** The deflection rows of the members asked, each read once per analysis and set of limits: a concrete building's beams are not the steel sheet's. */
+function read(ids: readonly number[]): Map<number, MemberDeflection> {
   const key = inputs();
-  if (cache && cache.key.every((k, i) => k === key[i])) return cache.rows;
-  const run = deflectionChecks();
-  const rows = new Map<number, MemberDeflection>();
+  if (!cache || !cache.key.every((k, i) => k === key[i])) cache = { key, rows: new Map(), read: new Set() };
+  const asked = cache.read;
+  const missing = ids.filter((id) => !asked.has(id));
+  if (!missing.length) return cache.rows;
+  for (const id of missing) asked.add(id);
+  const run = deflectionChecks(missing.filter((id) => modelStore.elements.get(id)?.type === 'frame'));
+  const rows = cache.rows;
   const sets = run.names.join(' + ');
   for (const [id, r] of run.rows) {
     const mm = (x: number) => (x * 1000).toFixed(1);
@@ -58,15 +62,15 @@ function all(): Map<number, MemberDeflection> {
     const unverified: EngineMessage = { key: 'steelSheet.reason.deflectionUnverified', params: { reason: caseSumRefusalText(refusal) } };
     rows.set(id, { row: { ...TITLE, ratio: null, status: 'notVerified', derivationMessages: [unverified] }, unverified });
   }
-  cache = { key, rows };
   return rows;
 }
 
 /** The deflection rows of `ids` that a limit covers. */
 export function sheetDeflections(ids: Iterable<number>): Map<number, MemberDeflection> {
-  const rows = all();
+  const list = [...ids];
+  const rows = read(list);
   const out = new Map<number, MemberDeflection>();
-  for (const id of ids) { const d = rows.get(id); if (d) out.set(id, d); }
+  for (const id of list) { const d = rows.get(id); if (d) out.set(id, d); }
   return out;
 }
 

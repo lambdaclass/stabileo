@@ -103,6 +103,8 @@ pub enum GeometryKind {
     L,
     #[serde(rename = "plate")]
     Plate,
+    #[serde(rename = "tube")]
+    Tube,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -163,6 +165,10 @@ pub enum Event {
         clause: &'static str,
     },
     All {
+        #[serde(rename = "Ae")]
+        ae: f64,
+    },
+    TubePerimeter {
         #[serde(rename = "Ae")]
         ae: f64,
     },
@@ -282,6 +288,9 @@ pub fn geometry_answer(s: &NetAreaSection) -> Result<GeometryAnswer, String> {
     if let Some((k, v)) = non_finite(s) {
         return Err(format!("tension geometry: {k} = {v} is not finite"));
     }
+    if single_tube(s) {
+        return Ok(GeometryAnswer::Kind { kind: GeometryKind::Tube, options: connected_options(GeometryKind::Tube) });
+    }
     Ok(match tension_geometry(s) {
         Ok(g) => GeometryAnswer::Kind { kind: g.kind, options: connected_options(g.kind) },
         Err(refused) => GeometryAnswer::Refused { refused },
@@ -362,7 +371,7 @@ pub fn connected_options(kind: GeometryKind) -> &'static [Connected] {
         GeometryKind::I | GeometryKind::U => &[Connected::Flanges, Connected::Web, Connected::All],
         GeometryKind::T => &[Connected::Flange, Connected::Web, Connected::All],
         GeometryKind::L => &[Connected::LegH, Connected::LegB, Connected::All],
-        GeometryKind::Plate => &[Connected::All],
+        GeometryKind::Plate | GeometryKind::Tube => &[Connected::All],
     }
 }
 
@@ -384,6 +393,7 @@ fn connected_parts(g: &Geometry, c: Connected) -> Option<Parts> {
     }
     let Geometry { h, b, tw, tf, .. } = *g;
     match g.kind {
+        GeometryKind::Tube => None,
         GeometryKind::Plate => Some(Parts { conn: vec![Elem { area: h * tw, t: tw, width: h }], x_bar: None }),
         GeometryKind::L => {
             let t = tw;
@@ -480,7 +490,29 @@ fn u_from_x_bar(x_bar: f64, l: f64, a_conn: f64, ag: f64, events: &mut Vec<Event
     u
 }
 
+fn single_tube(s: &NetAreaSection) -> bool {
+    !s.drawn && matches!(s.shape.as_deref(), Some("RHS" | "CHS")) && s.arrangement.as_deref().is_none_or(|a| a == "single")
+}
+
+/// CIRSOC 302-2005 §2.1(1)(a), to which D.3 sends tubes: welded continuously around its perimeter,
+/// a tube takes A = Ag and U = 1 (as AISC 360 Table D3.1 case 1). Its other ends, a slotted tube
+/// on a concentric gusset or a pair of side plates, need the slot and the weld and are refused.
+fn tube_end(section: &NetAreaSection, end: &EndConnection) -> Result<EndNetArea, Refusal> {
+    let Some(ag) = pos(section.a) else {
+        return Err(refuse("area"));
+    };
+    match end {
+        EndConnection::Welded { connected: Connected::All, weld: WeldLayout::Transverse | WeldLayout::LongitudinalAndTransverse, .. } => {
+            Ok(EndNetArea { ag, an: ag, u: 1.0, ae: ag, clause: "302:2.1(1)(a)", x_bar: None, l: None, events: vec![Event::TubePerimeter { ae: ag }] })
+        }
+        _ => Err(refuse("tube")),
+    }
+}
+
 pub fn end_net_area(section: &NetAreaSection, end: &EndConnection) -> Result<EndNetArea, Refusal> {
+    if single_tube(section) {
+        return tube_end(section, end);
+    }
     let g = tension_geometry(section)?;
     let Some(ag) = pos(section.a) else {
         return Err(refuse("area"));

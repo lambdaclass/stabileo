@@ -49,6 +49,8 @@ import { localiseExampleNames } from './example-names';
 import { sheetPlacement } from '../store/sheet-placement';
 import { designData } from '../store/design-data';
 import { generateExampleLoads, withExampleProgress } from '../store/example-load-progress';
+import { openedExample } from '../store/opened-example.svelte';
+import { mirrorBombonera, type BomboneraFixture } from './bombonera';
 
 export type ExampleGroup =
   | 'firstSteps' | 'buildings' | 'rcBuildings' | 'steelBuildings' | 'cad' | 'industrial' | 'towers' | 'longspan' | 'foundations' | 'showcase';
@@ -91,6 +93,8 @@ export interface ProExample {
   load: () => Promise<boolean>;
   /** Kept loadable (tests and links reach it by id) but left out of the gallery and the start card. */
   hidden?: boolean;
+  /** Opens with its loads not drawn: thousands of arrows and labels slow the viewport down. */
+  loadsHidden?: boolean;
 }
 
 /** One heading with its cards, ready to render. */
@@ -160,7 +164,7 @@ function regulationCombinations(bothSenses: boolean): void {
   addGeneratedCombinations(expanded, () => `U${++n}: `);
 }
 
-async function loadExampleModel(ex: ProExample, beforeLoads?: () => Promise<void>): Promise<void> {
+async function loadExampleModel(ex: ProExample, beforeLoads?: () => Promise<void>, stage = stageExample, opened = ex.id): Promise<void> {
   const superseded = () => new EngineMessageError(msg('pro.examples.loadSuperseded', { example: msg(ex.nameKey) }));
   modelStore.settlePending('read');
   const found = modelStamp();
@@ -168,7 +172,7 @@ async function loadExampleModel(ex: ProExample, beforeLoads?: () => Promise<void
   // loading waits for it rather than fail.
   try { await initSolver(); } catch { throw new EngineUnavailableError("the example's combinations"); }
   if (modelStamp() !== found) throw superseded();
-  const install = await stageExample(ex);
+  const install = await stage(ex);
   if (modelStamp() !== found) throw superseded();
   const previous = modelStore.snapshot();
   const rollback = (err: unknown): never => { modelStore.batch(() => modelStore.restore(previous)); throw err; };
@@ -188,6 +192,7 @@ async function loadExampleModel(ex: ProExample, beforeLoads?: () => Promise<void
     if (modelStamp() !== installed) throw superseded();
   }
   try { finishExample(ex, generate); } catch (err) { rollback(err); }
+  openedExample.set(opened);
 }
 
 const modelStamp = () => `${modelStore.loadEpoch}:${modelStore.modelVersion}`;
@@ -214,7 +219,25 @@ function finishExample(ex: ProExample, generate: typeof generateExampleLoads | u
     if (!stated) stateSelfWeight(ex.selfWeight, dead);
     if (ex.combinations !== 'own') regulationCombinations(ex.combinations === 'regulation');
     if (generate) showGravityCases();
+    // The empty model's default material and section stay when an example numbers its own from 2: they are no part of it.
+    for (const id of [...modelStore.materials.keys()]) modelStore.removeMaterial(id);
+    for (const id of [...modelStore.sections.keys()]) modelStore.removeSection(id);
   });
+  uiStore.showLoads3D = !ex.loadsHidden;
+}
+
+/** The id the gallery's Bombonera has once its fourth stand is built (`completeBombonera`). */
+export const BOMBONERA_COMPLETE = 'la-bombonera:complete';
+
+/** La Bombonera opened again with the stand the boxes stand in for (`bombonera.ts`). */
+export async function completeBombonera(): Promise<void> {
+  const ex = PRO_EXAMPLES.find((e) => e.id === 'la-bombonera')!;
+  const stage = async () => {
+    const mod = await getFixture(ex.id)!() as { default?: BomboneraFixture } & BomboneraFixture;
+    const fetched = mirrorBombonera(structuredClone(mod.default ?? mod));
+    return async () => { await modelStore.loadExample(ex.id, undefined, { fetched }); };
+  };
+  await withExampleProgress(ex.nameKey, (beforeLoads) => loadExampleModel(ex, beforeLoads, stage, BOMBONERA_COMPLETE));
 }
 
 async function loadExample(ex: ProExample): Promise<boolean> {
@@ -245,7 +268,7 @@ export const unifiedBuildingExamples = (): readonly ProExample[] => !GENERATED_B
   entry({ id: 'pro-rc-four-storey', source: 'code', codeFile: GENERATED_BUILDING_FILES['pro-rc-four-storey'], group: 'rcBuildings', tags: ['pro.tagRC', 'pro.tagWind'], stats: { nodes: 60, members: 116, plates: 24 }, selfWeight: 'all', combinations: 'own', loads: 'generator' }),
   entry({ id: 'pro-rc-steel-columns', source: 'code', codeFile: GENERATED_BUILDING_FILES['pro-rc-steel-columns'], group: 'rcBuildings', tags: ['pro.tagRC', 'pro.tagSteel'], stats: { nodes: 48, members: 87, plates: 18 }, selfWeight: 'all', combinations: 'own', loads: 'generator' }),
   entry({ id: 'pro-rc-lift-core', source: 'code', codeFile: GENERATED_BUILDING_FILES['pro-rc-lift-core'], group: 'rcBuildings', tags: ['pro.tagRC', 'pro.tagCore'], stats: { nodes: 164, members: 234, plates: 107 }, selfWeight: 'all', combinations: 'own', loads: 'generator' }),
-  entry({ id: 'pro-rc-party-wall', source: 'code', codeFile: GENERATED_BUILDING_FILES['pro-rc-party-wall'], group: 'rcBuildings', tags: ['pro.tagRC', 'pro.tagStair'], stats: { nodes: 415, members: 406, plates: 287 }, selfWeight: 'all', combinations: 'own', loads: 'generator' }),
+  entry({ id: 'pro-rc-party-wall', source: 'code', codeFile: GENERATED_BUILDING_FILES['pro-rc-party-wall'], group: 'rcBuildings', tags: ['pro.tagRC', 'pro.tagStair'], stats: { nodes: 415, members: 406, plates: 280 }, selfWeight: 'all', combinations: 'own', loads: 'generator' }),
 
   // ── Steel buildings ──
   entry({ id: 'pro-plane-frame-seismic', source: 'code', group: 'steelBuildings', tags: ['pro.tagSteel', 'pro.tagSeismic'], stats: { nodes: 20, members: 28 }, selfWeight: 'all', combinations: 'regulation' }),
@@ -297,13 +320,13 @@ const CATALOGUE: readonly ProExample[] = [
   entry({ id: 'pro-simple-shed', source: 'code', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 96, members: 243 }, selfWeight: 'all', combinations: 'regulation' }),
   entry({ id: 'pro-crane-hangar', source: 'code', group: 'industrial', tags: ['pro.tagCrane', 'pro.tagPDelta'], stats: { nodes: 222, members: 467 }, selfWeight: 'all', combinations: 'own' }),
   entry({ id: '3d-nave-industrial', source: 'fixture', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagCrane'], stats: { nodes: 232, members: 729 }, selfWeight: 'all', combinations: 'regulation' }),
-  entry({ id: 'pro-concrete-wall-storehouse', source: 'code', group: 'industrial', tags: ['pro.tagRC', 'pro.tagShells'], stats: { nodes: 480, members: 317, shells: 288 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-concrete-wall-storehouse', source: 'code', group: 'industrial', tags: ['pro.tagRC', 'pro.tagShells'], stats: { nodes: 480, members: 417, shells: 288 }, selfWeight: 'all', combinations: 'regulation' }),
 
   // ── Towers ──
-  entry({ id: 'pro-guyed-tower', source: 'code', group: 'towers', tags: ['pro.tagCables', 'pro.tagTensionOnly'], stats: { nodes: 90, members: 261 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-guyed-tower', source: 'code', group: 'towers', tags: ['pro.tagCables', 'pro.tagPDelta'], stats: { nodes: 90, members: 261 }, selfWeight: 'all', combinations: 'regulation' }),
   // The platform's "E" is wave and current, not an earthquake: it keeps its own combinations.
-  entry({ id: 'offshore-platform', source: 'fixture', group: 'towers', tags: ['pro.tagSteel', 'pro.tagOffshore'], stats: { nodes: 203, members: 780 }, selfWeight: 'all', combinations: 'own' }),
-  entry({ id: 'xl-diagrid-tower', source: 'fixture', group: 'towers', tags: ['pro.tagScale', 'pro.tagDrift'], stats: { nodes: 1090, members: 3414 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'offshore-platform', source: 'fixture', group: 'towers', tags: ['pro.tagSteel', 'pro.tagOffshore'], stats: { nodes: 203, members: 860 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'xl-diagrid-tower', source: 'fixture', group: 'towers', tags: ['pro.tagScale', 'pro.tagDrift'], stats: { nodes: 1090, members: 3046 }, selfWeight: 'all', combinations: 'regulation' }),
 
   // ── Bridges and long spans ──
   entry({ id: 'cable-stayed-bridge', source: 'fixture', group: 'longspan', tags: ['pro.tagCables', 'pro.tagBridge'], stats: { nodes: 66, members: 113 }, selfWeight: 'all', combinations: 'regulation' }),
@@ -315,7 +338,7 @@ const CATALOGUE: readonly ProExample[] = [
   entry({ id: 'mat-foundation', source: 'fixture', group: 'foundations', tags: ['pro.tagFoundation', 'pro.tagSoil'], stats: { nodes: 72, members: 127, shells: 56 }, selfWeight: 'shells', combinations: 'regulation' }),
 
   // ── Showcase ──
-  entry({ id: 'la-bombonera', source: 'fixture', group: 'showcase', tags: ['pro.tagBowl', 'pro.tagScale'], stats: { nodes: 1005, members: 2476, shells: 120 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'la-bombonera', source: 'fixture', group: 'showcase', tags: ['pro.tagBowl', 'pro.tagScale'], stats: { nodes: 7790, members: 6872, shells: 5840 }, selfWeight: 'all', combinations: 'regulation', loadsHidden: true }),
 ];
 
 export const PRO_EXAMPLES: readonly ProExample[] = CATALOGUE.map((e) => (HIDDEN_EXAMPLES.has(e.id) ? { ...e, hidden: true } : e));

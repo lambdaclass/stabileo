@@ -442,8 +442,8 @@ export function attachService(input: DemandInput, beams: readonly BeamDemand[], 
     for (const d of slabs) {
       const s = d as SlabDemand & Serviceable;
       if (ground.keys.has(d.key)) { s.serviceOff = true; continue; }
-      const geom = levels.find((l) => l.level === (d.level ?? ''));
       const b = d.bounds;
+      const geom = levels.find((l) => l.level === (d.level ?? '') && (l.z === undefined || !b || Math.abs(l.z - b.z) < 0.05));
       if (b && geom) {
         const others = slabs.filter((o) => o !== d && (o.level ?? '') === (d.level ?? '') && o.bounds && Math.abs(o.bounds.z - b.z) < 0.05).map((o) => o.bounds!);
         s.edges = slabEdges(b, d.h, others, geom);

@@ -47,6 +47,14 @@ describe('#2670 dowels where the storey above has more verticals than the wall b
     expect(line.ok).toBe(true);
   });
 
+  it('a lower bar a crank within the limit cannot bring beside an upper one stops, and the upper one takes a dowel', () => {
+    const { lo, hi, rows } = pair(0.25, 0.2), j = wallJoint(lo, hi, C);
+    expect(j.crank).toBeLessThanOrEqual(0.075 + 1e-9);
+    expect(j.dowels.length).toBeGreaterThan(0);
+    expect(j.unlapped).toBe(0);
+    expect(withWallJoint(lo, rows, C, f).verifications.find((v) => v.label === 'rcSheets.v.wallJoint')!.ok).toBe(true);
+  });
+
   it('the clearance check covers the dowels: its tightest clear is no more than any dowel\'s clear to a bar it does not lap', () => {
     const { lo, hi } = pair(0.325, 0.15), j = wallJoint(lo, hi, C), up = upperAt(lo, hi);
     let least = Infinity;
