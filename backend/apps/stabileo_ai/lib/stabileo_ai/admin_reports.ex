@@ -54,7 +54,7 @@ defmodule StabileoAi.AdminReports do
     rows =
       from(a in Account,
         left_join: b in AiBalance,
-        on: b.account_id == a.id,
+        on: b.account_id == a.id and b.mode == "live",
         left_join: u in subquery(usage),
         on: u.account_id == a.id,
         left_join: p in subquery(paid),

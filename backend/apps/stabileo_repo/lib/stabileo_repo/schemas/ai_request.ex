@@ -11,6 +11,7 @@ defmodule StabileoRepo.Schemas.AiRequest do
   @providers ~w(openrouter)
   @statuses ~w(started completed failed cancelled)
   @cost_statuses ~w(reported pending fetched missing)
+  @operations ~w(chat build_shed build_footbridge build_building edit_model read_dxf read_pdf read_image engineering_review compare_alternatives explain_results other)
   @counts [
     :input_tokens,
     :cached_input_tokens,
@@ -34,6 +35,9 @@ defmodule StabileoRepo.Schemas.AiRequest do
     field(:cost_status, :string)
     field(:duration_ms, :integer)
     field(:finished_at, :utc_datetime)
+    field(:operation, :string)
+    field(:work_session_id, :string)
+    field(:attempt, :integer, default: 0)
 
     belongs_to(:account, Account)
 
@@ -43,13 +47,17 @@ defmodule StabileoRepo.Schemas.AiRequest do
   def providers, do: @providers
   def statuses, do: @statuses
   def cost_statuses, do: @cost_statuses
+  def operations, do: @operations
 
   def start_changeset(request, attrs) do
     request
-    |> cast(attrs, [:account_id, :provider, :model])
+    |> cast(attrs, [:account_id, :provider, :model, :operation, :work_session_id, :attempt])
     |> validate_required([:account_id, :provider, :model])
     |> validate_inclusion(:provider, @providers)
+    |> validate_inclusion(:operation, @operations)
     |> validate_length(:model, max: 100)
+    |> validate_format(:work_session_id, ~r/^[A-Za-z0-9_-]{8,64}$/)
+    |> validate_number(:attempt, greater_than_or_equal_to: 0, less_than: 100)
     |> assoc_constraint(:account)
   end
 

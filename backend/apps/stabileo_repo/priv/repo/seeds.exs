@@ -23,7 +23,7 @@ demo_ai_balance_micros = 5_000_000
 for %{email: email} <- demo_accounts do
   account = Repo.get_by!(Account, email: email)
 
-  unless Repo.get_by(AiBalance, account_id: account.id) do
+  unless Repo.get_by(AiBalance, account_id: account.id, mode: "live") do
     Repo.insert!(%AiBalance{account_id: account.id, balance_micros: demo_ai_balance_micros})
 
     %AiLedgerEntry{}

@@ -38,7 +38,14 @@ defmodule StabileoAi.Controllers.Admin.AccountControllerTest do
     audit = Repo.one!(from(a in AdminAction, where: a.action == "ai.grant"))
     assert audit.admin_id == admin.id
     assert audit.target_id == account.id
-    assert audit.details == %{"amount_micros" => 5_000_000, "note" => "staff test"}
+
+    assert audit.details == %{
+             "amount_micros" => 5_000_000,
+             "note" => "staff test",
+             "origin" => "admin",
+             "mode" => "live",
+             "expires_at" => nil
+           }
   end
 
   test "a negative grant removes balance", %{token: token, account: account} do
