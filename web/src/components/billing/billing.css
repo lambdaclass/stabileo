@@ -20,9 +20,9 @@
 }
 .bl-btn.quiet { background: transparent; }
 .bl-msg { margin: 0; padding: 8px 10px; border-radius: var(--st-radius); font-size: 0.74rem; line-height: 1.45; }
-.bl-msg.ok { color: var(--st-text); border-left: 3px solid var(--st-ok, #98c379); background: color-mix(in srgb, var(--st-ok, #98c379) 10%, transparent); }
-.bl-msg.warn { color: var(--st-text); border-left: 3px solid var(--st-warn, #e5c07b); background: var(--st-warn-bg, color-mix(in srgb, #e5c07b 10%, transparent)); }
-.bl-msg.err { color: var(--st-text); border-left: 3px solid var(--st-danger, #e06c75); background: var(--st-danger-bg, color-mix(in srgb, #e06c75 10%, transparent)); }
+.bl-msg.ok { color: var(--st-text); border-left: 3px solid var(--st-ok); background: color-mix(in srgb, var(--st-ok) 10%, transparent); }
+.bl-msg.warn { color: var(--st-text); border-left: 3px solid var(--st-warn); background: var(--st-warn-bg); }
+.bl-msg.err { color: var(--st-text); border-left: 3px solid var(--st-danger); background: var(--st-danger-bg); }
 .bl-msg.info { padding: 0; color: var(--st-text-3); }
 .bl-card {
   display: flex;
@@ -40,9 +40,9 @@
 .bl-sub { font-size: 0.72rem; color: var(--st-text-2); }
 .bl-list { margin: 0; padding: 0 0 0 16px; font-size: 0.72rem; color: var(--st-text-2); line-height: 1.6; }
 .bl-pill { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 0.64rem; border: 1px solid var(--st-hair-strong); color: var(--st-text-2); }
-.bl-pill.ok { border-color: color-mix(in srgb, var(--st-ok, #98c379) 60%, transparent); color: var(--st-text); }
-.bl-pill.warn { border-color: color-mix(in srgb, var(--st-warn, #e5c07b) 60%, transparent); color: var(--st-text); }
-.bl-pill.err { border-color: color-mix(in srgb, var(--st-danger, #e06c75) 60%, transparent); color: var(--st-text); }
+.bl-pill.ok { border-color: color-mix(in srgb, var(--st-ok) 60%, transparent); color: var(--st-text); }
+.bl-pill.warn { border-color: color-mix(in srgb, var(--st-warn) 60%, transparent); color: var(--st-text); }
+.bl-pill.err { border-color: color-mix(in srgb, var(--st-danger) 60%, transparent); color: var(--st-text); }
 .bl-table { width: 100%; border-collapse: collapse; font-size: 0.72rem; }
 .bl-table th { text-align: left; font-weight: 600; color: var(--st-text-3); padding: 4px 6px; border-bottom: 1px solid var(--st-hair); }
 .bl-table td { padding: 6px; border-bottom: 1px solid var(--st-hair); vertical-align: top; }
