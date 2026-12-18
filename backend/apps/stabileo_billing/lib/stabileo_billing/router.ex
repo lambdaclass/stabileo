@@ -56,6 +56,7 @@ defmodule StabileoBilling.Router do
     put("/spend/limits", SpendController, :set_limits)
     post("/spend/estimates", SpendController, :estimate)
     post("/spend/reservations", SpendController, :reserve)
+    get("/spend/reservations", SpendController, :lookup)
     get("/spend/reservations/:id", SpendController, :hold)
     post("/spend/reservations/:id/close", SpendController, :close)
     post("/spend/reservations/:id/simulate", SpendController, :simulate)

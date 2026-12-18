@@ -118,10 +118,10 @@ A mismatch opens an issue and grants nothing: `unknown_price`, `amount_mismatch`
 See `docs/billing/spend-control.md`.
 
 - Quotes (`ai_spend_quotes`): the server's price for one operation; a reservation names a quote, never an amount, and a quote is used once. No concurrency invariant of its own: used-once is checked under the account's balance lock.
-- Holds (`ai_credit_holds`): one per account, mode and idempotency key (unique index); reservations are serialized on the balance row lock. Test: five concurrent reservations with one key make one hold; twelve against credits for ten make ten.
+- Holds (`ai_credit_holds`): one per account, mode and idempotency key (unique index), found by that key (`GET /spend/reservations?idempotency_key=`) so an uncertain intent is looked up before it is retried; reservations are serialized on the balance row lock. Test: five concurrent reservations with one key make one hold; twelve against credits for ten make ten.
 - Hold events (`ai_credit_hold_events`): every transition; one `consumed` event per hold and step key (partial unique index), so a step is charged once. Test: a second consumed event for a step key is refused by the index; a replayed step charges nothing.
 - Mode resets (`ai_mode_resets`): written by phase B's rollback; billing records from before it never grant again. None.
-- The sandbox AI route (`POST /sandbox/ai/chat/completions`) charges steps against a hold with a simulated provider; see `docs/billing/spend-control.md`.
+- The sandbox AI route (`POST /sandbox/ai/chat/completions`) charges steps against a hold with a simulated provider; a step's operation must be one its quote `covers` (`Estimates.requests/1`, one table for server, browser and tests); see `docs/billing/spend-control.md`.
 - Limits (`ai_spend_limits`): one row per account and mode (unique index).
 - Writes only in the sandbox (`test` mode).
 

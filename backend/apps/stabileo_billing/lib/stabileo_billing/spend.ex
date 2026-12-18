@@ -106,6 +106,7 @@ defmodule StabileoBilling.Spend do
       quote_id: quote && quote.id,
       quote_expires_at: quote && quote.expires_at,
       model: Estimates.model(e.tier),
+      covers: Estimates.requests(e.operation),
       micros: amount,
       needs_confirmation: amount > pos.limits.confirm_above_micros,
       fits: verdict == :ok,
@@ -248,6 +249,18 @@ defmodule StabileoBilling.Spend do
   end
 
   def release(%Account{} = account, hold_id), do: close(account, hold_id, "completed")
+
+  @doc "The account's own hold reserved with `idempotency_key`, with its events, or `:not_found`."
+  def hold_by_key(%Account{id: id} = account, key) do
+    mode = StabileoBilling.mode()
+
+    with {:ok, key} <- key(key) do
+      case Repo.get_by(AiCreditHold, account_id: id, mode: mode, idempotency_key: key) do
+        %AiCreditHold{} = hold -> hold(account, hold.id)
+        nil -> {:error, :not_found}
+      end
+    end
+  end
 
   @doc "The account's own hold, with its events, or `:not_found`."
   def hold(%Account{} = account, hold_id) do

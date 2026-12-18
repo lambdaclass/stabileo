@@ -33,6 +33,14 @@ defmodule StabileoBilling.Controllers.SpendController do
     end
   end
 
+  def lookup(conn, params) do
+    with :ok <- enabled(),
+         {:ok, %{hold: hold, events: events}} <-
+           Spend.hold_by_key(me(conn), params["idempotency_key"]) do
+      json(conn, %{data: Map.put(hold(hold), :events, Enum.map(events, &event/1))})
+    end
+  end
+
   def close(conn, %{"id" => id} = params) do
     with :ok <- enabled(),
          {:ok, hold} <- Spend.close(me(conn), id, params["outcome"]),
@@ -52,7 +60,8 @@ defmodule StabileoBilling.Controllers.SpendController do
   @doc false
   def hold(h),
     do:
-      Map.take(h, [
+      h
+      |> Map.take([
         :id,
         :operation,
         :tier,
@@ -68,6 +77,7 @@ defmodule StabileoBilling.Controllers.SpendController do
         :closed_at,
         :inserted_at
       ])
+      |> Map.put(:covers, StabileoBilling.Estimates.requests(h.operation))
 
   defp event(e),
     do: Map.take(e, [:id, :kind, :step_key, :micros, :detail, :inserted_at])
