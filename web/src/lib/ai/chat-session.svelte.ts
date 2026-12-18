@@ -63,6 +63,8 @@ export interface ChatMessage {
   aiReviewError?: string;
   /** The service still holds a request of the account's: offered to be let go. */
   release?: 'offered' | 'running' | 'done';
+  /** The kept intent this not-run message offers to retry, by key. */
+  spendRetry?: string;
 }
 
 const SAVE_DELAY_MS = 1200;

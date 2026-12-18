@@ -34,7 +34,9 @@ export interface LlmRequest {
   onProgress?: (p: LlmProgress) => void;
   /** What the request is for, reported to the Stabileo service's cost report; inferred when not given. */
   operation?: import('../operation').AiOperation;
-  /** The hold this request spends from and its step key, set only for the sandbox's spending control. */
+  /** The held run this request belongs to; it goes to the sandbox route or nowhere. */
+  spend?: import('../reservation').SpendRun;
+  /** The hold and step key sent with it, set from `spend` on the way out. */
   reservation?: { id: string; model: string; step: string };
 }
 
