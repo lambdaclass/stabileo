@@ -155,6 +155,22 @@ export function pairsCloserThan(points: ReadonlyArray<{ x: number; y: number; z?
   return pairs;
 }
 
+/**
+ * Nodes of supports given in a member's local axes with some directions held and others free: the
+ * solve would hold the same directions in global axes, a different support. One that holds all six
+ * or none is the same in any frame.
+ */
+export function localSupportsReadGlobal(supports: Iterable<Support>): number[] {
+  const out: number[] = [];
+  for (const s of supports) {
+    const r = s.dofRestraints;
+    if (s.dofFrame !== 'local' || !r) continue;
+    const held = [r.tx, r.ty, r.tz, r.rx, r.ry, r.rz].filter(Boolean).length;
+    if (held > 0 && held < 6) out.push(s.nodeId);
+  }
+  return out;
+}
+
 /** Run all pre-solve model checks */
 export function checkModel(m: ModelData): SolverDiagnostic[] {
   const out: SolverDiagnostic[] = [];
@@ -203,6 +219,10 @@ export function checkModel(m: ModelData): SolverDiagnostic[] {
     if ((d.dtGradient && !(s.h && s.h > 0)) || (d.dtGradientY && !(s.b && s.b > 0))) depthless.add(e!.id);
   }
   if (depthless.size) out.push(diag('info', 'MODEL_THERMAL_DEPTH_UNKNOWN', 'diag.model.thermalDepthUnknown', { elementIds: [...depthless].sort((a, b) => a - b) }));
+
+  // The solve reads a support's restraints in global axes whatever frame they were given in (#2949).
+  const local = localSupportsReadGlobal(m.supports.values());
+  if (local.length) out.push(diag('error', 'MODEL_LOCAL_SUPPORT_UNSUPPORTED', 'diag.model.localSupportUnsupported', { nodeIds: local }));
 
   // ─── Imposed displacements with nothing to impose them ───
   const unheld = imposedUnsupported(m.supports as never, m.loads as never);
