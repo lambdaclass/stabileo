@@ -47,7 +47,9 @@ defmodule Demo do
     Repo.delete_all(from(i in Schemas.BillingIssue, where: i.account_id == ^id))
     Repo.delete_all(from(a in Schemas.BillingAdjustment, where: a.account_id == ^id))
     Repo.delete_all(from(g in Schemas.AiScheduledGrant, where: g.account_id == ^id and g.mode == "test"))
+    Repo.delete_all(from(e in Schemas.AiCreditHoldEvent, where: e.account_id == ^id and e.mode == "test"))
     Repo.delete_all(from(h in Schemas.AiCreditHold, where: h.account_id == ^id and h.mode == "test"))
+    Repo.delete_all(from(q in Schemas.AiSpendQuote, where: q.account_id == ^id and q.mode == "test"))
     Repo.delete_all(from(l in Schemas.AiSpendLimit, where: l.account_id == ^id and l.mode == "test"))
     Repo.delete_all(from(t in Schemas.BillingTransaction, where: t.account_id == ^id))
     Repo.delete_all(from(o in Schemas.BillingOrder, where: o.account_id == ^id))
@@ -370,17 +372,35 @@ results = [
     {Demo.test_balance(a) == c.(1_000) and DateTime.compare(lot.expires_at, Demo.sub(a).current_period_end) == :eq,
      "los créditos vuelven con el fin original del período"}
   end),
-  Demo.check(39, "Control del gasto: confirmación y doble clic", fn ->
+  Demo.check(39, "Control del gasto: presupuesto, confirmación y doble clic", fn ->
     a = Demo.account(39)
     Demo.buy(a, "credits_1500")
-    params = %{"operation" => "build_model", "credits" => 239, "idempotency_key" => "demo-click-39"}
+    {:ok, q} = StabileoBilling.Spend.estimate(a, %{"operation" => "build_model"})
+    params = %{"quote_id" => q.quote_id, "idempotency_key" => "demo-click-39"}
     asked = StabileoBilling.Spend.reserve(a, params)
-    {:ok, h1} = StabileoBilling.Spend.reserve(a, Map.put(params, "confirmed", true))
-    {:ok, h2} = StabileoBilling.Spend.reserve(a, Map.put(params, "confirmed", true))
-    {:ok, _} = StabileoBilling.Spend.consume(a, h1.id, %{"credits" => 131, "step_key" => "demo-step-39"})
-    {:ok, _} = StabileoBilling.Spend.release(a, h1.id)
-    {match?({:error, {:confirmation_required, _}}, asked) and h1.id == h2.id and Demo.test_balance(a) == c.(1_500 - 131),
-     "pidió confirmación, el doble clic dio la misma reserva y se cobraron 131 de 239"}
+    {:ok, h1} = StabileoBilling.Spend.reserve(a, Map.put(params, "confirm", q.quote_id))
+    {:ok, h2} = StabileoBilling.Spend.reserve(a, Map.put(params, "confirm", q.quote_id))
+    {:ok, run} = StabileoBilling.SandboxAi.simulate(a, h1.id)
+    used = run.hold.consumed_micros
+    {match?({:error, {:confirmation_required, _}}, asked) and h1.id == h2.id and h1.reserved_micros == c.(239) and
+       used > 0 and run.hold.status == "settled" and Demo.test_balance(a) == c.(1_500) - used,
+     "pidió confirmación del presupuesto, el doble clic dio la misma reserva, la IA simulada cobró lo medido y liberó el resto"}
+  end),
+  Demo.check(40, "Recorrido comercial completo con IA simulada", fn ->
+    a = Demo.account(40)
+    Demo.buy(a, "pro")
+    period = Demo.test_balance(a)
+    {:ok, q} = StabileoBilling.Spend.estimate(a, %{"operation" => "chat"})
+    {:ok, hold} = StabileoBilling.Spend.reserve(a, %{"quote_id" => q.quote_id, "idempotency_key" => "demo-journey-40"})
+    body = %{"model" => hold.model, "messages" => [%{"role" => "user", "content" => "¿Qué perfil uso?"}], "max_completion_tokens" => 512}
+    {:ok, step} = StabileoBilling.SandboxAi.step(a, %{hold_id: hold.id, step_key: "demo-step-40", operation: "chat"}, body)
+    {:ok, closed} = StabileoBilling.Spend.close(a, hold.id, "completed")
+    Demo.buy(a, "credits_500")
+    kinds = a |> StabileoBilling.Spend.history() |> Enum.map(& &1.category) |> MapSet.new()
+    {period == c.(1_000) and step.charged_micros > 0 and closed.status == "settled" and
+       Demo.test_balance(a) == c.(1_500) - step.charged_micros and
+       MapSet.subset?(MapSet.new(~w(granted reserved consumed released)), kinds),
+     "plan, créditos del período, presupuesto, reserva, paso de IA simulada cobrado en el servidor, liberación, recarga e historial"}
   end)
 ]
 

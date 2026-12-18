@@ -27,6 +27,9 @@ defmodule StabileoBilling.Controllers.Admin.BillingControllerTest do
 
       assert json_body(admin_request(:post, "/grants", %{}, token), 403)["error"] ==
                "finance_forbidden"
+
+      assert json_body(admin_request(:get, "/holds", %{}, token), 403)["error"] ==
+               "finance_forbidden"
     end
 
     test "a viewer reads but cannot change anything" do

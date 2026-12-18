@@ -9,7 +9,8 @@ defmodule StabileoBilling.SandboxAi do
 
   - the hold is the signed-in account's own, in `test` mode, open and in time;
   - the request's operation is one the hold's operation covers, its model is the hold's model and
-    a plan reading carries no more sheets, over all its steps, than the hold was priced for;
+    no request carries more sheets than the hold was priced for (a step may send again the sheets
+    an earlier one sent, as a corrected answer does; what all steps cost is bounded by the hold);
   - its worst case fits what the hold has left and what the account has after its other holds
     (the answer's length is cut to fit, as a real metered proxy would).
 
@@ -133,20 +134,12 @@ defmodule StabileoBilling.SandboxAi do
       body["model"] != hold.model ->
         {:error, {:reservation_mismatch, %{field: "model", held: hold.model}}}
 
-      sheets_used(hold) + Provider.images(body) > (hold.sheets || 0) ->
+      Provider.images(body) > (hold.sheets || 0) ->
         {:error, {:reservation_mismatch, %{field: "sheets", held: hold.sheets || 0}}}
 
       true ->
         :ok
     end
-  end
-
-  defp sheets_used(hold) do
-    hold
-    |> Holds.events()
-    |> Enum.filter(&(&1.kind == "consumed"))
-    |> Enum.map(&(&1.detail["images"] || 0))
-    |> Enum.sum()
   end
 
   @doc """

@@ -36,6 +36,7 @@ defmodule StabileoBilling.AdminRouter do
     post("/adjustments/:id/restore", BillingController, :restore_chargeback)
     post("/adjustments/:id/pair", BillingController, :pair_reversal)
     get("/orders", BillingController, :orders)
+    get("/holds", BillingController, :holds)
     get("/events", BillingController, :events)
     get("/issues", BillingController, :issues)
     post("/issues/:id/resolve", BillingController, :resolve_issue)

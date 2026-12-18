@@ -98,7 +98,7 @@
 
     {#if spendStore.step === 'confirm'}
       <div class="bl-msg warn" data-testid="spend-confirm">
-        <p>{tp('spend.confirmQuestion', { n: up(e.p95_micros) })}</p>
+        <p>{tp('spend.confirmQuestion', { n: up(e.micros) })}</p>
         <div class="bl-actions">
           <button class="bl-btn primary" disabled={spendStore.busy} onclick={() => spendStore.confirm()} data-testid="spend-confirm-yes">{t('spend.confirmYes')}</button>
           <button class="bl-btn quiet" disabled={spendStore.busy} onclick={() => spendStore.cancel()}>{t('spend.confirmNo')}</button>
@@ -115,6 +115,8 @@
       <p class="bl-msg ok" data-testid="spend-done">{tp('spend.done', { used: c(spendStore.result.used_micros), released: c(spendStore.result.hold.reserved_micros - spendStore.result.used_micros) })}</p>
     {:else if spendStore.step === 'refused' && spendStore.refusal}
       <p class="bl-msg warn" data-testid="spend-refused">{t(`spend.blocked.${spendStore.refusal.reason}`)}</p>
+    {:else if spendStore.step === 'stale'}
+      <p class="bl-msg warn" data-testid="spend-stale">{t('spend.stale')}</p>
     {:else if spendStore.step === 'error'}
       <p class="bl-msg err">{t('spend.failed')}</p>
     {/if}
@@ -137,7 +139,7 @@
         {#each spendStore.history as m (m.id)}
           <tr data-testid="spend-movement">
             <td>{formatDate(m.at, i18n.locale)}</td>
-            <td><span class="bl-pill {tone(m.category)}">{t(`spend.cat.${m.category}`)}</span>{#if m.operation} <span class="bl-sub">{t(`spend.op.${m.operation}`)}</span>{/if}</td>
+            <td><span class="bl-pill {tone(m.category)}">{t(`spend.cat.${m.category}`)}</span>{#if m.operation} <span class="bl-sub">{t(`spend.op.${m.operation}`)}</span>{/if}{#if m.outcome} <span class="bl-sub">· {t(`spend.outcome.${m.outcome}`)}</span>{/if}</td>
             <td class="bl-num">{c(m.micros)}</td>
           </tr>
         {/each}

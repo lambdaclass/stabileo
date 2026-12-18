@@ -59,6 +59,9 @@
   import { planBuildingSummary } from '../lib/pro/ai-building/plan-spec';
   import { examplesUi } from '../lib/store/examples-ui.svelte';
   import { aiExamples } from '../lib/ai/examples';
+  import { guarded } from '../lib/ai/spend-guard';
+  import { withReservation } from '../lib/ai/reservation';
+  import { notRunMessage, spendControlOn, spendOperation, spendPrompt } from '../lib/ai/spend-control.svelte';
   import { tabManager } from '../lib/store/tabs.svelte';
   import { placeGenerated } from '../lib/ai/generated-place';
   import { placeBridge } from '../lib/ai/bridge-place';
@@ -516,7 +519,22 @@
       const said = opts.prompt ?? (contexts.length ? `${text}\n\n${contexts.join('\n\n')}` : text);
       sent = correcting ? correctionPrompt(said, parametric, opts.checks) : opts.checks?.length ? reviewPrompt(said, opts.checks, opts.digest) : said;
       const history = historyToSend(chat.history);
-      const resp = await buildModel(sent, i18n.locale, mode, ctx, currentSnap, history.length > 0 ? history : undefined, undefined, ac.signal, { images, pro: inPro, onProgress: onStreamProgress, ...(opts.intent ? { intent: opts.intent } : {}) });
+      const spend = await guarded({
+        enabled: await spendControlOn(),
+        ...spendOperation(images.length, withModel, opts.intent),
+        key: `panel-${globalThis.crypto?.randomUUID?.() ?? Date.now()}`,
+        confirm: (estimate) => spendPrompt.ask(estimate),
+        run: (hold) => withReservation(hold, () => buildModel(sent, i18n.locale, mode, ctx, currentSnap, history.length > 0 ? history : undefined, undefined, ac.signal, { images, pro: inPro, onProgress: onStreamProgress, ...(opts.intent ? { intent: opts.intent } : {}) })),
+      });
+      if (spend.status !== 'ran' && spend.status !== 'disabled') {
+        const stopped = notRunMessage(spend);
+        clearLivePreview();
+        chat.messages = chat.messages.filter(m => !m.isBuilding);
+        chat.messages.push({ role: 'system', tone: stopped?.tone ?? 'info', text: t(stopped?.key ?? 'spend.failed') });
+        scrollChatToBottom();
+        return;
+      }
+      const resp = spend.value;
 
       clearLivePreview();
       chat.messages = chat.messages.filter(m => !m.isBuilding);
@@ -1455,6 +1473,15 @@
             {/if}
           </div>
         {/each}
+        {#if spendPrompt.pending}
+          <div class="spend-confirm" data-testid="ai-spend-confirm">
+            <p>{tp('spend.confirmQuestion', { n: Math.ceil(spendPrompt.pending.micros / 10_000) })}</p>
+            <div class="spend-confirm-actions">
+              <button class="spend-yes" onclick={() => spendPrompt.answer(true)} data-testid="ai-spend-yes">{t('spend.confirmYes')}</button>
+              <button onclick={() => spendPrompt.answer(false)} data-testid="ai-spend-no">{t('spend.confirmNo')}</button>
+            </div>
+          </div>
+        {/if}
         {#if chat.buildError}
           <div class="error-box">{chat.buildError}</div>
         {/if}
@@ -1874,4 +1901,9 @@
   .next-chip:hover:not(:disabled) { background: var(--st-surface-2); border-color: var(--st-interactive); }
   .next-chip:disabled { opacity: 0.45; cursor: not-allowed; }
   .next-chip.fix-issues-btn { color: var(--st-warn); border-color: color-mix(in srgb, var(--st-warn) 45%, transparent); }
+  .spend-confirm { margin: 6px 0; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--st-warn); background: var(--st-warn-bg); font-size: 0.82rem; }
+  .spend-confirm p { margin: 0 0 6px; }
+  .spend-confirm-actions { display: flex; gap: 6px; }
+  .spend-confirm-actions button { padding: 4px 10px; border-radius: 6px; border: 1px solid var(--st-border); background: transparent; color: inherit; cursor: pointer; }
+  .spend-confirm-actions .spend-yes { background: var(--st-accent-fill); border-color: transparent; color: var(--st-text-on-accent); }
 </style>

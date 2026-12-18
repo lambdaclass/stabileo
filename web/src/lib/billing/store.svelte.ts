@@ -261,10 +261,6 @@ class BillingStore {
     }
   }
 
-  async simulateUse(credits = 50): Promise<void> {
-    await this.act(() => billingApi.simulateConsume(credits));
-  }
-
   /** `?_ptxn=` is Paddle's default payment link: an email or a past-due notice sends the person here to pay. */
   async handleLanding(location: Location = window.location, history: History = window.history): Promise<void> {
     const params = new URLSearchParams(location.search);

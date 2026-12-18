@@ -56,7 +56,7 @@ export function openaiParams(req: LlmRequest, target: OpenAiCompatible = OPENAI)
     })),
   ];
   const params: ChatCompletionCreateParamsNonStreaming = {
-    model: target.model,
+    model: req.reservation?.model ?? target.model,
     messages,
     max_completion_tokens: req.maxTokens,
     reasoning_effort: req.effort ?? 'high',

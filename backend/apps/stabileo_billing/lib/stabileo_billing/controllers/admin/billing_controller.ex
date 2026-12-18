@@ -76,6 +76,34 @@ defmodule StabileoBilling.Controllers.Admin.BillingController do
 
   def adjustments(conn, params), do: listed(conn, Admin.adjustments(params), &JSON.adjustment/1)
   def orders(conn, params), do: listed(conn, Admin.orders(params), &JSON.order/1)
+
+  def holds(conn, params) do
+    listed(conn, Admin.holds(params), fn h ->
+      h
+      |> Map.take([
+        :id,
+        :account_id,
+        :mode,
+        :operation,
+        :tier,
+        :model,
+        :sheets,
+        :quote_id,
+        :reserved_micros,
+        :consumed_micros,
+        :steps,
+        :status,
+        :expires_at,
+        :closed_at,
+        :inserted_at
+      ])
+      |> Map.put(
+        :events,
+        Enum.map(h.events, &Map.take(&1, [:kind, :step_key, :micros, :detail, :inserted_at]))
+      )
+    end)
+  end
+
   def issues(conn, params), do: listed(conn, Issues.list(params), &JSON.issue/1)
 
   def events(conn, params) do

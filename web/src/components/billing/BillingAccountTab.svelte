@@ -87,9 +87,6 @@
 
   {#if account.sandbox}
     {#if account.live_credits}<p class="bl-msg info live">{tp('billing.liveBalance', { n: c(account.live_credits.balance_micros) })}</p>{/if}
-    <div class="bl-actions sim">
-      <button class="bl-btn" disabled={billingStore.busy || credits.balance_micros <= 0} onclick={() => billingStore.simulateUse(50)} data-testid="billing-simulate-use">{t('billing.simulateUse')}</button>
-    </div>
   {/if}
   {#if billingStore.error}<p class="bl-msg err" role="alert">{errorText(billingStore.error)}</p>{/if}
 </section>
@@ -99,5 +96,4 @@
   .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
   .total { font-size: 1.4rem; font-weight: 600; font-variant-numeric: tabular-nums; }
   .live { margin-top: 10px; }
-  .sim { margin-top: 4px; }
 </style>

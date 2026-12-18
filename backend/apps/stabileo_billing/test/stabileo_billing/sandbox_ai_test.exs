@@ -98,19 +98,17 @@ defmodule StabileoBilling.SandboxAiTest do
              )
 
     plan = reserve!(account, "read_plan", %{"sheets" => 2})
+    image = %{"type" => "image_url", "image_url" => %{"url" => "data:,"}}
 
-    sheet = fn n ->
-      body(plan, [
-        %{"type" => "text", "text" => "hoja #{n}"},
-        %{"type" => "image_url", "image_url" => %{"url" => "data:,"}}
-      ])
+    sheets = fn n ->
+      body(plan, [%{"type" => "text", "text" => "hojas"} | List.duplicate(image, n)])
     end
 
-    {:ok, _} = step(account, plan, "sheet-step-1", operation: "read_pdf", body: sheet.(1))
-    {:ok, _} = step(account, plan, "sheet-step-2", operation: "read_pdf", body: sheet.(2))
+    {:ok, _} = step(account, plan, "sheet-step-1", operation: "read_pdf", body: sheets.(2))
+    {:ok, _} = step(account, plan, "sheet-step-2", operation: "read_pdf", body: sheets.(1))
 
     assert {:error, {:reservation_mismatch, %{field: "sheets", held: 2}}} =
-             step(account, plan, "sheet-step-3", operation: "read_pdf", body: sheet.(3))
+             step(account, plan, "sheet-step-3", operation: "read_pdf", body: sheets.(3))
 
     assert usage_count(hold) == 0 and usage_count(plan) == 2
     conserved!(account)

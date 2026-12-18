@@ -49,5 +49,6 @@ export function serviceHeaders(req: LlmRequest, attempt = 0): Record<string, str
     'X-Stabileo-AI-Operation': operationOf(req),
     'X-Stabileo-AI-Session': workSessionId(),
     'X-Stabileo-AI-Attempt': String(attempt),
+    ...(req.reservation ? { 'X-Stabileo-AI-Reservation': req.reservation.id, 'X-Stabileo-AI-Step': req.reservation.step } : {}),
   };
 }

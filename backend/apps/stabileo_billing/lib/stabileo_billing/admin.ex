@@ -70,6 +70,46 @@ defmodule StabileoBilling.Admin do
     |> Listing.paginate(params, [:inserted_at, :amount], :inserted_at, default_dir: :desc)
   end
 
+  @doc """
+  AI holds, newest first, each with its events: what was reserved, each step run and charged or
+  failed, how it closed and what was released. Filter by `status`, an account's email (`search`)
+  or `account_id`.
+  """
+  def holds(params) do
+    from(h in StabileoRepo.Schemas.AiCreditHold)
+    |> where([h], h.mode == ^mode(params))
+    |> status(params["status"], &where(&1, [h], h.status == ^&2))
+    |> of_account(params["account_id"])
+    |> account_search(params["search"])
+    |> Listing.paginate(params, [:inserted_at, :reserved_micros], :inserted_at,
+      default_dir: :desc
+    )
+    |> then(fn {rows, meta} -> {with_events(rows), meta} end)
+  end
+
+  defp of_account(query, nil), do: query
+
+  defp of_account(query, id) do
+    case Ecto.UUID.cast(id) do
+      {:ok, uuid} -> where(query, [h], h.account_id == ^uuid)
+      :error -> where(query, false)
+    end
+  end
+
+  defp with_events(holds) do
+    ids = Enum.map(holds, & &1.id)
+
+    events =
+      from(e in StabileoRepo.Schemas.AiCreditHoldEvent,
+        where: e.hold_id in ^ids,
+        order_by: [asc: e.seq]
+      )
+      |> Repo.all()
+      |> Enum.group_by(& &1.hold_id)
+
+    Enum.map(holds, &Map.put(&1, :events, Map.get(events, &1.id, [])))
+  end
+
   def orders(params) do
     from(o in BillingOrder)
     |> where([o], o.mode == ^mode(params))
