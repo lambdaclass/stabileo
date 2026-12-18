@@ -230,8 +230,9 @@ engine/src/postprocess/cirsoc301_check.rs: let gap = ang.gap.unwrap_or(0.0).max(
 engine/src/postprocess/cirsoc301_check.rs: let gap = ang.gap.unwrap_or(0.0).max(0.0);
 engine/src/postprocess/cirsoc301_check.rs: let gap = ang.gap.unwrap_or(0.0).max(0.0);
 
-## A refused CIRSOC 301 check with no demand is not applicable (ratio 0); under load it is ∞ and listed as unevaluated.
+## A refused CIRSOC 301 or 303 check with no demand is not applicable (ratio 0); under load it is ∞ and listed as unevaluated.
 engine/src/postprocess/cirsoc301_check.rs: ratio: if loaded { f64::INFINITY } else { 0.0 },
+engine/src/postprocess/cold_formed/cirsoc303.rs: ratio: if loaded { f64::INFINITY } else { 0.0 },
 engine/src/postprocess/ec3_trace.rs: ratio: if loaded { f64::INFINITY } else { 0.0 },
 
 ## EN 1993-1-1 traced checks: a force the demand does not carry is zero, as in ec3_check; and 6.2.8(2) reduces nothing while VEd ≤ 0.5·Vpl,Rd (ρ = 0).
@@ -349,3 +350,11 @@ engine/src/solver/buckling.rs: let at = |node: usize, i: usize| dof_num.global_d
 
 ## A geometric-stiffness term without a mean axial-force entry contributes no axial work.
 engine/src/solver/buckling.rs: let n = mean_n.get(&t.element_id).copied().unwrap_or(0.0);
+
+## CIRSOC 303 interaction: a moment at or below round-off is no demand, as in the flexure checks that skip it and leave its capacity NaN; the ratio itself goes through crate::check::ratio_if_loaded.
+engine/src/postprocess/cold_formed/cirsoc303.rs: if v.abs() > TINY { v.abs() } else { 0.0 }
+
+## Cold-formed section geometry: a non-positive flat width has no plate to reduce (its effective width is 0); a zero-length flat maps every station to its start; an unlipped channel has no lip.
+engine/src/postprocess/cold_formed/effective.rs: return (0.0, 1.0, w.max(0.0));
+engine/src/postprocess/cold_formed/section.rs: let u = if w > 0.0 { s / w } else { 0.0 };
+engine/src/postprocess/cold_formed/section.rs: if self.lipped() { self.d - (self.r + self.t) } else { 0.0 }
