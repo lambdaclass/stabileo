@@ -911,7 +911,7 @@ function buildLoadPlanWithEngine(input: LoadPlanInput): LoadPlan {
     }
   }
   const area = planAreaLoads({
-    layout, tributaryWidth: input.tributaryWidth, markRoofLoads: !!codes.loads.groupRoofLoads, ...(codes.loads.roofLive ? { roofLive: (r) => codes.loads.roofLive!(r) } : {}),
+    layout, tributaryWidth: input.tributaryWidth, markRoofLoads: !!codes.loads.groupRoofLoads, ...(codes.loads.roofLive ? { roofLive: (r) => codes.loads.roofLive!(r, input) } : {}),
     shellLive: stair ? new Map(input.model.commonStairQuads!.map(id => [id, stair.pressure])) : undefined,
     floor: { dead: deadTotal, lo: floorLo, liveOf }, roof: roofLoads, patterns: input.patterns, model: input.model,
   });
@@ -978,7 +978,7 @@ function buildLoadPlanWithEngine(input: LoadPlanInput): LoadPlan {
    */
   const inpres = codes.seismic?.adapterId === 'inpres103-2018';
   const codeF1 = input.seismic?.code
-    ? codes.seismic?.liveInMass(input.seismic.code.occupancy)
+    ? codes.seismic?.liveInMass(input.seismic.code.occupancy, input)
     : undefined;
   const participation: ProvenancedValue<number> = input.seismic?.liveParticipation !== null
     && input.seismic?.liveParticipation !== undefined

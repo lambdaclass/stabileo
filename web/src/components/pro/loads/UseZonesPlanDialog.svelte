@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { portal } from '../../../lib/utils/portal';
   import InfoTip from '../../InfoTip.svelte';
   /**
    * The zones' live loads as a plan (`model/use-zones.ts planZoneLoads`): what is added, changed
@@ -24,7 +25,7 @@
 
 <svelte:window onkeydown={(e) => { if (e.key === 'Escape') onclose(); }} />
 
-<div class="zp-overlay" onclick={onclose} role="presentation">
+<div use:portal class="zp-overlay" onclick={onclose} role="presentation">
   <div class="zp" onclick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" tabindex="-1" aria-label={t('useZones.planTitle')} data-testid="use-zones-plan-dialog">
     <h3>{t('useZones.planTitle')}<InfoTip text={t('useZones.planHint')} /></h3>
     {#if plan}

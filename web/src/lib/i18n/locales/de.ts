@@ -2,10 +2,22 @@ import { mesherLabels } from './mesher-labels';
 import modelDiagnostics from './model-diagnostics/de';
 import reinforcementResults from './reinforcement-results/de';
 import loadBasis from './load-basis/de';
+import loadEcuador from './load-ecuador/de';
+import loadBrazil from './load-brazil/de';
+import loadMexico from './load-mexico/de';
+import loadIndia from './load-india/de';
+import loadColombia from './load-colombia/de';
+import loadPeru from './load-peru/de';
 import type { Translations } from '../types';
 
 const de: Translations = {
   ...loadBasis,
+  ...loadEcuador,
+  ...loadBrazil,
+  ...loadMexico,
+  ...loadIndia,
+  ...loadColombia,
+  ...loadPeru,
   ...reinforcementResults,
   ...modelDiagnostics,
   ...mesherLabels.de,

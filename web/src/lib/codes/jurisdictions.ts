@@ -34,10 +34,21 @@ export const JURISDICTIONS: readonly Jurisdiction[] = [
     id: 'TR', loadFamily: 'turkey',
     options: ['ts500-2000-basis', 'ts498-1997-loads', 'ts498-1997-wind', 'ts498-1997-snow', 'tbdy2018', 'ts500-2000'],
   },
-  { id: 'BR', options: [], lineage: ['NBR'] },
-  { id: 'IN', options: [], lineage: ['IS'] },
-  { id: 'MX', options: [], lineage: ['NTC'] },
-  { id: 'EC', options: [], lineage: ['NEC'] },
+  {
+    id: 'BR', loadFamily: 'brazil', lineage: ['NBR'],
+    options: ['nbr8681-basis', 'nbr6120-loads', 'nbr6123-wind', 'nbr15421-seismic'],
+  },
+  { id: 'IN', loadFamily: 'india', lineage: ['IS'], options: ['is456-basis', 'is875-loads', 'is875-3-wind', 'is1893-seismic'] },
+  { id: 'CO', loadFamily: 'colombia', lineage: ['NSR'], options: ['nsr10-basis', 'nsr10-loads', 'nsr10-wind', 'nsr10-hail', 'nsr10-seismic', 'nsr10-f2'] },
+  { id: 'PE', loadFamily: 'peru', lineage: ['E030'], options: ['e060-basis', 'e020-loads', 'e020-wind', 'e020-snow', 'e030-seismic'] },
+  {
+    id: 'MX', loadFamily: 'mexico', lineage: ['NTC'],
+    options: ['ntc23-basis', 'ntc23-loads', 'ntc23-wind', 'ntc23-hail', 'ntc23-seismic'],
+  },
+  {
+    id: 'EC', loadFamily: 'ecuador', lineage: ['NEC'],
+    options: ['nec15-basis', 'nec15-loads', 'nec15-wind', 'nec15-hail', 'nec15-seismic'],
+  },
 ];
 
 const byOption = new Map(JURISDICTIONS.flatMap((j) => j.options.map((o) => [o, j] as const)));

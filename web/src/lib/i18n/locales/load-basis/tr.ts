@@ -1,6 +1,7 @@
 import type { Translations } from '../../types';
 
 const messages: Translations = {
+  "autoLoad.noFamilyWind": "Bu yönetmelik ailesi hiçbir rüzgar yönetmeliği bağlamaz.",
   "regulations.name.inpres103iii": "INPRES-CIRSOC 103 Parte III ({edition})",
   "regulations.name.cirsoc601": "CIRSOC 601 ({edition})",
   "regulations.notInFamily": "— bu ailede yok —",
@@ -357,6 +358,7 @@ const messages: Translations = {
   "loads.tr.roofLiveFlat": "Yatay veya 1/20’ye kadar eğimli bir çatıya 2,0 kN/m² uygulanır: TS 498 Çizelge 7’nin zaman zaman kullanılan çatılara verdiği ve bu tür çatılar için öngördüğü en küçük değer.",
   "loads.ec.reduction.alphaNWithPsi": "Hareketli yük durumu αn = {alpha} taşır; L’nin ψ0, ψ1 veya ψ2 ile eşlik ettiği yerde ψ/αn ile girer, böylece birleşim iki katsayıyı birden değil yalnız ψ’yi uygular (EN 1991-1-1 §3.3.2(2)P).",
   "loads.cirsoc101.combo.iceOrExtraordinary": "Modelde {symbols} yükleme durumları var. CIRSOC 101-2025 bunları madde 2.3.3’te (buz: 2. kombinasyonda 0,2 Di + 0,5 S, 4.’de 0,2 Di + Wi + 0,5 S, 6.’da Di + Wi) ve madde 2.4.2’de (olağanüstü olaylar: (0,9 veya 1,2) D + Ak + 0,5 L + 0,2 S) birleştirir. Üretici bu kombinasyonları yazmaz: bunları proje kuralları olarak tanımlayın.",
+  "loadPlan.blocked.invalidCodeInput": "Kaydedilmiş {field} = {value} girdisi standardın sunduğu değerlerden biri değil, belki eski bir sürümden: yeniden seçin.",
 };
 
 export default messages;

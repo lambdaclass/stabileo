@@ -1,6 +1,7 @@
 import type { Translations } from '../../types';
 
 const messages: Translations = {
+  "autoLoad.noFamilyWind": "此规范系列未关联风荷载规范。",
   "regulations.name.inpres103iii": "INPRES-CIRSOC 103 Parte III（{edition}）",
   "regulations.name.cirsoc601": "CIRSOC 601（{edition}）",
   "regulations.notInFamily": "— 此规范系列不适用 —",
@@ -367,6 +368,7 @@ const messages: Translations = {
   "loads.cirsoc101.live.partitionKnownCovers": "计入恒荷载的隔墙 {dead} kN/m² 已满足 §4.3.2 要求的 {min} kN/m²：无需隔墙活荷载。",
   "loads.cirsoc101.live.partitionKnownCompleted": "计入恒荷载的隔墙为 {dead} kN/m²，低于 §4.3.2 要求的 {min} kN/m²：补加 {q} kN/m² 隔墙活荷载以达到最小值。",
   "loads.cirsoc102.blocked.noSpeed": "请按建筑的风险类别从 CIRSOC 102-2025 图 1.5-1 输入基本风速 V（II 类用图 1.5-1A，III 和 IV 类用 1.5-1B，I 类用 1.5-1C；图 1.5-1D 列出各城市，布宜诺斯艾利斯 II 类为 55.1 m/s）。不假定任何数值。",
+  "loadPlan.blocked.invalidCodeInput": "已保存的输入 {field} = {value} 不在规范提供的取值中，可能来自旧版本：请重新选择。",
 };
 
 export default messages;

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { portal } from '../../../lib/utils/portal';
   import InfoTip from '../../InfoTip.svelte';
   /**
    * Zones from a template's closed outlines: the template, the layers holding room outlines,
@@ -38,7 +39,7 @@
 
 <svelte:window onkeydown={(e) => { if (e.key === 'Escape') onclose(); }} />
 
-<div class="zt-overlay" onclick={onclose} role="presentation">
+<div use:portal class="zt-overlay" onclick={onclose} role="presentation">
   <div class="zt" onclick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" tabindex="-1" aria-label={t('useZones.fromTemplate')} data-testid="zones-from-template-dialog">
     <h3>{t('useZones.fromTemplate')}<InfoTip text={t('useZones.fromTemplateHint')} /></h3>
     <label>{t('underlay.title')} <select bind:value={uid}>{#each templates as x (x.id)}<option value={x.id}>{x.name}</option>{/each}</select></label>

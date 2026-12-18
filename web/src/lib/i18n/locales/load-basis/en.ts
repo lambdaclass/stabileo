@@ -1,6 +1,7 @@
 import type { Translations } from '../../types';
 
 const messages: Translations = {
+  "autoLoad.noFamilyWind": "This family of codes binds no wind code.",
   "regulations.name.inpres103iii": "INPRES-CIRSOC 103 Parte III ({edition})",
   "regulations.name.cirsoc601": "CIRSOC 601 ({edition})",
   "regulations.notInFamily": "— not covered by this family —",
@@ -356,6 +357,7 @@ const messages: Translations = {
   "loads.tr.roofLiveFlat": "A roof horizontal or sloped up to 1/20 takes 2.0 kN/m², the load TS 498 (Çizelge 7) gives an occasionally used roof and the lightest it gives such roofs.",
   "loads.ec.reduction.alphaNWithPsi": "The live load case carries αn = {alpha}; where L accompanies at ψ0, ψ1 or ψ2 it enters at ψ/αn, so the combination applies ψ alone and not both factors (EN 1991-1-1 §3.3.2(2)P).",
   "loads.cirsoc101.combo.iceOrExtraordinary": "The model has {symbols} cases. CIRSOC 101-2025 combines them in §2.3.3 (ice: 0.2 Di + 0.5 S in combination 2, 0.2 Di + Wi + 0.5 S in 4, Di + Wi in 6) and §2.4.2 (extraordinary events: (0.9 or 1.2) D + Ak + 0.5 L + 0.2 S). The generator does not write those combinations: define them as project rules.",
+  "loadPlan.blocked.invalidCodeInput": "The saved input {field} = {value} is not one the code offers, perhaps from an older version: choose it again.",
 };
 
 export default messages;
