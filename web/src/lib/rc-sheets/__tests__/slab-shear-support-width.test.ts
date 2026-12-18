@@ -51,13 +51,28 @@ describe('the one-way shear of a slab on beams and walls', () => {
     expect(d!.q!.y.value).toBeCloseTo(10, 6);
   });
 
-  it('reads a strip wider than the beam as the slab it is', () => {
+  it('reads a strip wider than the beam as the slab it is, over the 2 m design strip of its 4 m span', () => {
     const [d] = slabDemands(slab('beam', 0.3) as never, () => 0.15);
-    expect(d!.q!.y.value).toBeCloseTo(100, 6);
+    expect(d!.q!.y.value).toBeCloseTo((100 * 0.3 + 10 * 1.7) / 2, 6);
   });
 
   it('leaves out the shells within the width of the wall the slab rests on', () => {
     const [d] = slabDemands(slab('wall', 0.08) as never, () => 0.15);
     expect(d!.q!.y.value).toBeCloseTo(10, 6);
+  });
+});
+
+describe('one-way shear over a design strip', () => {
+  it('averages a cut over a window a design strip wide, and keeps its worst window', async () => {
+    const { stripShear } = await import('../demands');
+    const cut = [{ at: 0.05, w: 0.1, q: 100 }, { at: 0.55, w: 0.9, q: 10 }, { at: 1.5, w: 1, q: 10 }, { at: 2.5, w: 1, q: 10 }];
+    expect(stripShear(cut, 1)).toBeCloseTo((100 * 0.1 + 10 * 0.9) / 1, 9);
+    expect(stripShear(cut.map((c) => ({ ...c, q: 25 })), 1)).toBeCloseTo(25, 9);
+    expect(stripShear([...cut].reverse().map((c) => ({ ...c, at: 3 - c.at })), 1)).toBeCloseTo((100 * 0.1 + 10 * 0.9) / 1, 9);
+  });
+
+  it('reads a cut narrower than the strip as its whole width', async () => {
+    const { stripShear } = await import('../demands');
+    expect(stripShear([{ at: 0.05, w: 0.1, q: 100 }, { at: 0.6, w: 1, q: 10 }], 2)).toBeCloseTo((100 * 0.1 + 10) / 1.1, 9);
   });
 });

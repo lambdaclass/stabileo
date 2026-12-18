@@ -779,6 +779,26 @@ function wallStrips(m: DemandInput): WallStrip[] {
   return out;
 }
 
+/**
+ * The largest shear averaged over a window `width` wide along one cut, kN/m: what a design strip
+ * of that width carries (§8.4.1.5's column strip, a quarter of the shorter span each side). Cells
+ * are their centre along the cut, their width and |q|; a cut narrower than the window is averaged whole.
+ */
+export function stripShear(cells: ReadonlyArray<{ at: number; w: number; q: number }>, width: number): number {
+  const span = [...cells].map((c) => ({ lo: c.at - c.w / 2, hi: c.at + c.w / 2, q: c.q })).sort((p, q) => p.lo - q.lo);
+  if (!span.length) return 0;
+  const total = span.reduce((s, c) => s + (c.hi - c.lo), 0);
+  if (!(width > 0) || total <= width + 1e-9) return span.reduce((s, c) => s + c.q * (c.hi - c.lo), 0) / Math.max(total, 1e-12);
+  let best = 0;
+  for (const start of [...span.map((c) => c.lo), ...span.map((c) => c.hi - width)]) {
+    const lo = Math.min(Math.max(start, span[0]!.lo), span[span.length - 1]!.hi - width), hi = lo + width;
+    let sum = 0, covered = 0;
+    for (const c of span) { const o = Math.min(hi, c.hi) - Math.max(lo, c.lo); if (o > 0) { sum += c.q * o; covered += o; } }
+    if (covered > 1e-9) best = Math.max(best, sum / covered);
+  }
+  return best;
+}
+
 /** Half the width of the beam or wall along each edge of a panel's extent, m: where its face, not its axis, stands. */
 function edgeFaces(m: DemandInput, b: { x0: number; x1: number; y0: number; y1: number; z: number }): { x0: number; x1: number; y0: number; y1: number } {
   const out = { x0: 0, x1: 0, y0: 0, y1: 0 };
@@ -877,7 +897,18 @@ export function slabDemands(m: DemandInput, thickness: (g: DemandGroup) => numbe
       const underSupport = (ct: { x: number; y: number }) => ct.x < ext.x0 + faces.x0 - 1e-9 || ct.x > ext.x1 - faces.x1 + 1e-9 || ct.y < ext.y0 + faces.y0 - 1e-9 || ct.y > ext.y1 - faces.y1 + 1e-9;
       const slabShears = shears.filter((r) => { const ct = centre.get(r.key); return !ct || !underSupport(ct); });
       const wide = wideBeamShear(slabShears, boxOf, posts);
-      const along = (axis: 'x' | 'y', comp: 0 | 1) => shearAtCritical(slabShears.flatMap((r) => { const ct = centre.get(r.key); return ct ? [{ dist: fromFace(ct, axis), q: Math.abs(r.q[comp]!) }] : []; }), dSlab);
+      const strip = 0.5 * Math.min(ext.x1 - ext.x0, ext.y1 - ext.y0);
+      const along = (axis: 'x' | 'y', comp: 0 | 1) => {
+        const cuts = new Map<number, { dist: number; cells: Array<{ at: number; w: number; q: number }> }>();
+        for (const r of slabShears) {
+          const ct = centre.get(r.key), box = boxOf.get(r.key);
+          if (!ct || !box) continue;
+          const k = Math.round(ct[axis] * 1000) / 1000;
+          const cut = cuts.get(k) ?? cuts.set(k, { dist: fromFace(ct, axis), cells: [] }).get(k)!;
+          cut.cells.push(axis === 'y' ? { at: ct.x, w: box.x1 - box.x0, q: Math.abs(r.q[comp]!) } : { at: ct.y, w: box.y1 - box.y0, q: Math.abs(r.q[comp]!) });
+        }
+        return shearAtCritical([...cuts.values()].map((c) => ({ dist: c.dist, q: stripShear(c.cells, strip) })), dSlab);
+      };
       if (wide || slabShears.length) {
         c.qx = wide?.qx ?? (slabShears.length ? along('x', 0) : c.qx);
         c.qy = wide?.qy ?? (slabShears.length ? along('y', 1) : c.qy);
