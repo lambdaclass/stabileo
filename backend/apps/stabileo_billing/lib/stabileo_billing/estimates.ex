@@ -31,9 +31,20 @@ defmodule StabileoBilling.Estimates do
   }
 
   @tiers %{"economico" => 0.1, "intermedio" => 1.0, "frontera" => 4.8}
+  @models %{
+    "economico" => "anthropic/claude-haiku-5.5",
+    "intermedio" => "anthropic/claude-sonnet-5.5",
+    "frontera" => "anthropic/claude-opus-5.5"
+  }
 
   def operations, do: Map.keys(@operations)
   def tiers, do: Map.keys(@tiers)
+
+  @doc "The model a tier runs on."
+  def model(tier), do: Map.fetch!(@models, tier)
+
+  @doc "The AI service's request operations an estimate's operation covers."
+  def requests(operation), do: get_in(@operations, [operation, :requests]) || []
 
   @doc "`params`: `operation`, optional `tier` (default intermedio) and `sheets` for plan readings."
   def estimate(params) do
