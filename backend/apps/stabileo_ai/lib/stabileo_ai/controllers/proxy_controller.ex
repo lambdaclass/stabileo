@@ -17,7 +17,8 @@ defmodule StabileoAi.Controllers.ProxyController do
   @own_account [401, 402]
 
   def chat(conn, _params) do
-    with {:ok, started} <- Requests.start(conn.assigns.current_account, conn.body_params) do
+    with {:ok, started} <-
+           Requests.start(conn.assigns.current_account, conn.body_params, meta(conn)) do
       started_at = System.monotonic_time(:millisecond)
 
       state = %{
@@ -42,6 +43,16 @@ defmodule StabileoAi.Controllers.ProxyController do
       settle(result, started.request, duration_ms)
     end
   end
+
+  defp meta(conn) do
+    %{
+      operation: header(conn, "x-stabileo-ai-operation"),
+      session: header(conn, "x-stabileo-ai-session"),
+      attempt: header(conn, "x-stabileo-ai-attempt")
+    }
+  end
+
+  defp header(conn, name), do: conn |> get_req_header(name) |> List.first()
 
   defp on_event({:status, status, _content_type}, state) when status in @own_account,
     do: %{state | status: status}

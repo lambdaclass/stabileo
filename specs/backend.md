@@ -63,6 +63,7 @@ Every new table answers in its PR: does any operation on it have a concurrency i
 | `projects` | At most 100 active per account: `create` takes an advisory lock on the account before counting. Pinned sequentially by `projects_test.exs` |
 | `ai_balances` | One row per account (unique index), and every change under a `FOR UPDATE` row lock with its ledger entry. Pinned by `requests_concurrency_test.exs` |
 | `ai_ledger_entries` | Append-only. One `signup_grant` per account, one `usage` per request, one entry of a kind per payment: partial unique indexes. Pinned by `ai_ledger_entry_test.exs` |
+| `ai_credit_lots`, `ai_credit_allocations`, `ai_scheduled_grants` | Lots and waiting grants change only under the account's `ai_balances` lock for their mode; one lot and one waiting grant per mode and source (unique indexes). Pinned by `credit_lots_invariants_test.exs` (model-based) |
 | `ai_requests` | One in flight per account: starting one locks the account's balance row before looking. Pinned by `requests_concurrency_test.exs` |
 | `usage_events` | None: append-only, never tied to an account |
 | `assignments` | Unique `code`; at most 100 per account: `create` takes an advisory lock on the account before counting. Pinned by `attempts_concurrency_test.exs` |

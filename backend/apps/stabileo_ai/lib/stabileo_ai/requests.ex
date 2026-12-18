@@ -26,30 +26,33 @@ defmodule StabileoAi.Requests do
   account has no other request in flight. Answers the request row and the body
   to forward.
   """
-  def start(%Account{id: account_id}, params) do
+  def start(%Account{id: account_id}, params, meta \\ %{}) do
     with :ok <- enabled(),
          {:ok, api_key} <- api_key(),
          :ok <- rate_limit(account_id),
          {:ok, prepared} <- RequestBody.prepare(params),
-         {:ok, request} <- Repo.transaction(fn -> accept(account_id, prepared) end) do
+         {:ok, request} <- Repo.transaction(fn -> accept(account_id, prepared, meta) end) do
       {:ok, %{request: request, api_key: api_key, body: prepared.body, stream?: prepared.stream?}}
     end
   end
 
-  defp accept(account_id, prepared) do
+  defp accept(account_id, prepared, meta) do
     balance = Ledger.lock(account_id)
     close_stale(account_id)
 
     with {:ok, balance} <- Ledger.signup_grant(balance),
          :ok <- idle(account_id),
+         {:ok, balance} <- Ledger.expire_due(balance),
          :ok <- funded(balance),
          {:ok, request} <-
            %AiRequest{}
-           |> AiRequest.start_changeset(%{
-             account_id: account_id,
-             provider: @provider,
-             model: prepared.model
-           })
+           |> AiRequest.start_changeset(
+             Map.merge(classified(meta), %{
+               account_id: account_id,
+               provider: @provider,
+               model: prepared.model
+             })
+           )
            |> Repo.insert() do
       request
     else
@@ -78,7 +81,8 @@ defmodule StabileoAi.Requests do
       balance = Ledger.lock(request.account_id)
 
       with {:ok, request} <- request |> AiRequest.finish_changeset(attrs) |> Repo.update(),
-           {:ok, _entry} <- charge(balance, request) do
+           {:ok, _entry} <- charge(balance, request),
+           {:ok, _balance} <- expire_after(request) do
         request
       else
         {:error, reason} -> Repo.rollback(reason)
@@ -165,12 +169,36 @@ defmodule StabileoAi.Requests do
       })
 
     with {:ok, request} <- request |> AiRequest.cost_changeset(attrs) |> Repo.update(),
-         {:ok, _entry} <- charge(balance, request) do
+         {:ok, _entry} <- charge(balance, request),
+         {:ok, _balance} <- expire_after(request) do
       {:ok, request}
     end
   end
 
   defp charge_pending(_balance, request, _report), do: {:ok, request}
+
+  defp expire_after(%AiRequest{account_id: account_id}),
+    do: account_id |> Ledger.lock() |> Ledger.expire_due()
+
+  @doc """
+  What the browser says the request is for, kept only when it is one of the known operations and
+  ids: never the prompt, never the model on the canvas.
+  """
+  def classified(meta) do
+    %{
+      operation:
+        if(meta[:operation] in AiRequest.operations(), do: meta[:operation], else: "other"),
+      work_session_id:
+        if(is_binary(meta[:session]) and meta[:session] =~ ~r/^[A-Za-z0-9_-]{8,64}$/,
+          do: meta[:session]
+        ),
+      attempt:
+        case Integer.parse(to_string(meta[:attempt] || "0")) do
+          {n, ""} when n in 0..99 -> n
+          _ -> 0
+        end
+    }
+  end
 
   @doc "Marks a request whose cost OpenRouter never reported: left uncharged for staff to decide."
   def cost_missing(id) do
