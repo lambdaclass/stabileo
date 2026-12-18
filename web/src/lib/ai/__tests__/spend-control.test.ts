@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { notRunMessage, spendOperation, spendPrompt } from '../spend-control.svelte';
+import { mayHold, notRunMessage, spendOperation, spendPrompt } from '../spend-control.svelte';
 
 describe('spend control in the AI panel', () => {
   it('names the operation from what the request carries', () => {
@@ -26,5 +26,17 @@ describe('spend control in the AI panel', () => {
     expect(notRunMessage({ status: 'uncertain' })?.key).toBe('spend.uncertain');
     expect(notRunMessage({ status: 'declined', estimate: {} as never })?.key).toBe('ai.spend.declined');
     expect(notRunMessage({ status: 'disabled', value: 1 })).toBeNull();
+    expect(notRunMessage({ status: 'unavailable', reason: 'config' })?.key).toBe('spend.configUnknown');
+    expect(notRunMessage({ status: 'interrupted', hold: {} as never, error: null })?.key).toBe('spend.interrupted');
+    expect(notRunMessage({ status: 'closed', hold: {} as never, holdStatus: 'expired' })?.key).toBe('spend.closedIntent');
+    expect(notRunMessage({ status: 'cancelled' })?.key).toBe('ai.requestCancelled');
+  });
+
+  it('a kept intent may hold credits only once a reservation was asked for', () => {
+    expect(mayHold({ status: 'unavailable', reason: 'config' })).toBe(false);
+    expect(mayHold({ status: 'unavailable', reason: 'internal' })).toBe(false);
+    expect(mayHold({ status: 'unavailable', reason: 'internal', afterReserving: true })).toBe(true);
+    expect(mayHold({ status: 'uncertain' })).toBe(true);
+    expect(mayHold({ status: 'interrupted', hold: {} as never, error: null })).toBe(true);
   });
 });

@@ -39,21 +39,53 @@ Everything below runs in the sandbox (`test` mode), behind the build-time `billi
 
 What the step costs is measured on the server from the simulated usage, with the service's markup, and charged to the hold. The provider is `StabileoBilling.SandboxAi.Provider`: no network, no key, the same answer and the same token counts for the same request, so a replayed step reads exactly what was charged. Test credits therefore pay for simulated answers and nothing else.
 
-**The panel's guard** (`web/src/lib/ai/spend-guard.ts`):
+**What a quote covers** (`Estimates.requests/1`, sent as `covers` with every quote and hold). A request keeps the operation the AI service names it by; the quote lists every call the panel makes for its operation. The browser refuses an uncovered request before sending it, and the server refuses it before recording anything (`reservation_mismatch`). Nothing is renamed to fit.
 
-| Situation | What happens |
+| Quoted operation | Calls the panel makes | `covers` |
+|---|---|---|
+| `build_model` (empty canvas) | the build with the model tools, the corrected call after an unusable tool call, the shorter call after a cut-off answer | `edit_model`, `build_shed`, `build_footbridge`, `build_building` |
+| `edit_model` (model on the canvas) | the same three | `edit_model` |
+| `read_plan` (images attached) | the reading with its sheets, and its corrected call | `read_image`, `read_pdf`, `read_dxf`, `edit_model` |
+| `chat` (the person chose "ask") | the answer, and its shorter call | `chat` |
+
+The AI service names any request that offers the model tools `edit_model`, which is why a build's own calls carry that name.
+
+**The panel's guard** (`web/src/lib/ai/spend-guard.ts`). The control is one of three states, read from `GET /billing/config`:
+
+| State | When | What happens |
+|---|---|---|
+| `off` | built without billing, the AI not from the Stabileo service, or a valid configuration with `enabled: false` or `mode: live` | The work runs as it always did |
+| `unknown` | the configuration cannot be read (network, timeout, 5xx, 401, a cut body) or is not valid (an unknown mode, `sandbox` not matching the mode) | Nothing runs and nothing is charged; the next try reads the configuration again |
+| `on` | a valid `test` configuration with `enabled: true` | Nothing runs without a hold |
+
+| Situation, control on | What happens |
 |---|---|
-| Control explicitly off (not the sandbox, billing off, another AI source) | The work runs as it always did |
-| On, and the estimate fails (network, 5xx, 404, sandbox only) | `unavailable`: nothing runs |
+| The estimate fails (network, 5xx, 404, sandbox only) | `unavailable`: nothing runs |
 | Over a limit or over what is available | `refused`, with the reason |
 | Above the threshold and the person says no | `declined`: nothing is reserved |
+| Stopped while the confirmation is open | `cancelled`: nothing is reserved |
 | The quote went stale | Priced again and confirmed again |
 | The reservation's answer is lost | Retried once with the same key; still unknown, `uncertain`, and nothing runs |
 | It ran | Hold closed `completed`; `failed` if the work failed, `cancelled` if it was stopped |
+| A step's answer is lost, or the session ends mid-run | `interrupted`: the hold stays open for the same intent |
+| A step is refused (409, 404) | Said at once, never retried as if the service were busy; hold closed `failed` |
+
+**One run, one context.** The hold travels with the run: `guarded` hands the panel a `SpendRun` (hold, intent key, step counter), the panel passes it to `buildModel`, and every request of that build carries it to the transport. There is no tab-wide active hold. A request with a run goes to the sandbox route or fails (`SandboxRouteUnavailable` when the AI is a key of the person's own or no AI at all); a request without one goes as it always did. Step keys are `<intent>:<n>`, the order of the call in the run: a call retried inside the transport (a renewed session) keeps its key, and so does the same call when the intent is run again on its hold, which the server answers as a replay.
+
+**Intents.** One key per thing the person asked for. A double click reaches the same pending outcome; a new request is a new key. After `uncertain`, `interrupted` or `unavailable` the panel keeps the intent and offers to retry it: the retry sends the same text and images under the same key, and when a reservation was asked for, looks the hold up first (`GET /reservations?idempotency_key=`): open, it runs on it with no new quote or confirmation; closed or expired, it runs nothing and says so; not found, it is priced afresh. Sending something else, opening another project or changing account lets the kept intent go, closing its hold as `cancelled` if it is still open (the server lets an abandoned hold expire otherwise).
+
+| Path in the app | Overlap with a held run | Outcome |
+|---|---|---|
+| The panel's build, edit, read or ask | One at a time per panel (`buildLoading`) | Held |
+| The fix of solver issues, the AI review of results, the toolbar review, plan reading and its edits, explanations | Can run while a held build is open | Never held: they carry no run, go as they always did, and cannot spend from the build's hold |
+| Two browser tabs | Each has its own panel and intents | Two holds, both counted |
+| Stopping during the confirmation or the run | — | Nothing reserved, or the hold closed `cancelled` |
+| Another project while an intent is kept | — | The kept hold is released |
+| Another account | Requests of a held run under the new session are `not_found` | Nothing charged; the old hold expires |
 
 **Estimates** (`StabileoBilling.Estimates`): measured from the last 30 days of real requests once there are 20 with a reported cost, else the simulation's assumed table, labeled as such. Tiers scale them (economy ×0.1, advanced ×4.8) and name the model a hold runs on (Haiku, Sonnet, Opus).
 
-**API:** `/api/v1/billing/spend` (summary), `/limits`, `/estimates` (the quote), `/reservations`, `/reservations/:id` (with its events), `/reservations/:id/close` (`completed`, `failed`, `cancelled`), `/reservations/:id/simulate` (the Consumo tab's run), `/history`; and staff's `GET /api/v1/admin/billing/holds`. Errors: 409 `confirmation_required`, `quote_stale`, `quote_expired`, `quote_used`, `idempotency_key_reused`, `reservation_mismatch`, `step_key_reused`, `hold_closed`; 422 `spend_refused` (with reason and alternatives), `insufficient_credits`, `over_reservation`; 404 `quote_not_found`; 403 `spend_controls_sandbox_only`.
+**API:** `/api/v1/billing/spend` (summary), `/limits`, `/estimates` (the quote), `/reservations`, `GET /reservations?idempotency_key=` (an intent's hold, with its events), `/reservations/:id` (with its events), `/reservations/:id/close` (`completed`, `failed`, `cancelled`), `/reservations/:id/simulate` (the Consumo tab's run), `/history`; and staff's `GET /api/v1/admin/billing/holds`. Errors: 409 `confirmation_required`, `quote_stale`, `quote_expired`, `quote_used`, `idempotency_key_reused`, `reservation_mismatch`, `step_key_reused`, `hold_closed`; 422 `spend_refused` (with reason and alternatives), `insufficient_credits`, `over_reservation`; 404 `quote_not_found`; 403 `spend_controls_sandbox_only`.
 
 ## Holds while things change (sandbox policy)
 
