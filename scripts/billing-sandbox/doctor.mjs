@@ -6,9 +6,11 @@
 //   node scripts/billing-sandbox/doctor.mjs --online   # also asks Paddle Sandbox (one GET)
 //
 // --online proves what prefixes cannot: that the API key is accepted by the sandbox API, and that
-// PADDLE_WEBHOOK_SECRET is the secret of PADDLE_NOTIFICATION_SETTING_ID, an active destination
-// pointing at the billing webhook. The secret is compared by digest. PADDLE_API_BASE may redirect
-// the request, but only to this machine (a stand-in for tests).
+// PADDLE_WEBHOOK_SECRET is the secret of PADDLE_NOTIFICATION_SETTING_ID, an active URL destination
+// whose address is exactly PADDLE_WEBHOOK_URL (https, the tunnel's host, the billing webhook path),
+// on API version 1, sending platform and simulation traffic, no sensitive fields, and every event
+// the backend handles. The secret is compared by digest. PADDLE_API_BASE may redirect the request,
+// but only to this machine (a stand-in for tests).
 
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { createServer } from 'node:net';
@@ -19,6 +21,43 @@ import { fileURLToPath } from 'node:url';
 
 const SANDBOX_API = 'https://sandbox-api.paddle.com';
 const WEBHOOK_PATH = '/api/v1/billing/webhooks/paddle';
+
+export const REQUIRED_EVENTS = [
+  'adjustment.created',
+  'adjustment.updated',
+  'subscription.activated',
+  'subscription.canceled',
+  'subscription.created',
+  'subscription.past_due',
+  'subscription.paused',
+  'subscription.resumed',
+  'subscription.updated',
+  'transaction.canceled',
+  'transaction.completed',
+  'transaction.past_due',
+  'transaction.paid',
+  'transaction.payment_failed',
+  'transaction.updated',
+];
+
+/** Why `url` is not the expected webhook address, or null when it is. */
+export function webhookUrlProblem(url, expected) {
+  let got;
+  let want;
+  try {
+    got = new URL(url);
+    want = new URL(expected);
+  } catch {
+    return 'is not a URL';
+  }
+  if (got.protocol !== 'https:') return 'is not https';
+  if (got.username || got.password) return 'carries credentials';
+  if (got.hostname.toLowerCase() !== want.hostname.toLowerCase()) return 'points at another host';
+  if (got.port && got.port !== '443') return 'uses another port';
+  if (got.pathname !== WEBHOOK_PATH) return 'points at another path';
+  if (got.search || got.hash) return 'carries a query or fragment';
+  return null;
+}
 
 export function localChecks(env, extra = {}) {
   const out = [];
@@ -31,6 +70,8 @@ export function localChecks(env, extra = {}) {
   check(/^ntfset_.+/.test(env.PADDLE_NOTIFICATION_SETTING_ID ?? ''), 'PADDLE_NOTIFICATION_SETTING_ID names a destination');
   check(env.PADDLE_ENVIRONMENT === 'sandbox', 'PADDLE_ENVIRONMENT is sandbox');
   check(env.BILLING_PROVIDER === 'paddle', 'BILLING_PROVIDER is paddle');
+  const expected = env.PADDLE_WEBHOOK_URL ?? '';
+  check(webhookUrlProblem(expected, expected) === null, 'PADDLE_WEBHOOK_URL is the tunnel\'s https address of the billing webhook');
   check(env.BIND !== 'all', 'the backend listens on 127.0.0.1 only (BIND is not all)');
   const inst = Number(env.INST ?? extra.inst ?? 0);
   const db = env.DEV_DB ?? `stabileo_sandbox_${inst}`;
@@ -61,8 +102,19 @@ export async function onlineChecks(env, fetchImpl = fetch) {
   const same = timingSafeEqual(digest(data.endpoint_secret_key), digest(env.PADDLE_WEBHOOK_SECRET));
   out.push([same ? 'PASS' : 'FAIL', 'PADDLE_WEBHOOK_SECRET is this destination\'s own secret']);
   out.push([data.active === true ? 'PASS' : 'FAIL', 'the destination is active']);
-  out.push([typeof data.destination === 'string' && new URL(data.destination).pathname === WEBHOOK_PATH ? 'PASS' : 'FAIL', 'the destination points at the billing webhook path']);
-  out.push([data.type === 'url' ? 'PASS' : 'WARN', 'the destination is a webhook (url)']);
+  out.push([data.type === 'url' ? 'PASS' : 'FAIL', 'the destination is a webhook (url), not email']);
+  const problem = typeof data.destination === 'string' ? webhookUrlProblem(data.destination, env.PADDLE_WEBHOOK_URL ?? '') : 'is missing';
+  out.push([problem === null ? 'PASS' : 'FAIL', problem === null ? 'the destination is exactly PADDLE_WEBHOOK_URL' : `the destination ${problem}`]);
+  const version = Number(env.PADDLE_EXPECTED_API_VERSION ?? 1);
+  out.push([data.api_version === version ? 'PASS' : 'FAIL', `the destination sends API version ${version} (has ${Number.isInteger(data.api_version) ? data.api_version : 'none'})`]);
+  const traffic = env.PADDLE_EXPECTED_TRAFFIC ?? 'all';
+  out.push([data.traffic_source === traffic ? 'PASS' : 'FAIL', `the destination's traffic_source is ${traffic}`]);
+  out.push([data.include_sensitive_fields === false ? 'PASS' : 'FAIL', 'the destination does not send sensitive fields']);
+  const names = new Set(Array.isArray(data.subscribed_events) ? data.subscribed_events.map((e) => e?.name).filter((n) => typeof n === 'string') : []);
+  const missing = REQUIRED_EVENTS.filter((e) => !names.has(e));
+  out.push([missing.length === 0 ? 'PASS' : 'FAIL', missing.length === 0 ? `the destination sends the ${REQUIRED_EVENTS.length} events the backend handles` : `the destination does not send: ${missing.join(', ')}`]);
+  const extra = [...names].filter((e) => !REQUIRED_EVENTS.includes(e));
+  if (extra.length) out.push(['WARN', `the destination also sends events the backend ignores: ${extra.length}`]);
   return out;
 }
 

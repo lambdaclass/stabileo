@@ -1,6 +1,6 @@
 # Paddle Sandbox
 
-How to connect a test deployment to Paddle Billing's sandbox without sharing any secret. Everything here is sandbox: this build refuses live keys (`StabileoBilling.live_allowed?/0` is false). Facts checked on 2026-12-17 against developer.paddle.com.
+How to connect a test deployment to Paddle Billing's sandbox without sharing any secret. Everything here is sandbox: this build refuses live keys (`StabileoBilling.live_allowed?/0` is false). Facts checked on 2026-12-18 against developer.paddle.com (API key permissions, the notification setting object).
 
 ## 1. Account
 
@@ -35,16 +35,17 @@ Developer tools > Authentication > API keys > New API key. Name it for the deplo
 | Permission | Used for |
 |---|---|
 | `customer.write` | Creating the customer before the first checkout (includes read) |
+| `address.read` | Reading a transaction with `include=address` (refetching an incomplete one, its country); Paddle needs read permission for every included entity |
 | `customer_portal_session.write` | "Facturación y comprobantes" |
 | `transaction.write` | Checkouts, payment method updates, reading transactions and invoices (includes read) |
 | `subscription.write` | Cancel, take back a cancellation, change plan (includes read) |
 | `adjustment.write` | Refunds from the admin (includes read) |
 | `product.write`, `price.write` | Only if the admin creates the catalog; otherwise `product.read`, `price.read` |
 | `notification.read` | Reconciliation: replaying `GET /events` after a delivery was missed |
-| `notification_setting.read` | The pre-start check (`doctor.mjs --online`): that the webhook secret is this destination's own |
+| `notification_setting.read` | The pre-start check (`doctor.mjs --online`): the destination's address, events, version, traffic and secret |
 | `notification_simulation.write` | Only to run Paddle's webhook simulator from the API |
 
-The key must start with `pdl_sdbx_apikey_`.
+The key must start with `pdl_sdbx_apikey_`. Never give it `notification_setting.write`: a key with it can create a destination that receives every payload.
 
 ## 5. Client-side token
 
@@ -52,13 +53,19 @@ Developer tools > Authentication > Client-side tokens > New. It starts with `tes
 
 ## 6. Notification destination
 
-Developer tools > Notifications > New destination:
+Developer tools > Notifications > New destination. The pre-start check fails on any of these that differs:
 
-- URL: `https://<api-host>/api/v1/billing/webhooks/paddle`
-- Type: webhook; API version 1
-- Events: `transaction.paid`, `transaction.completed`, `transaction.payment_failed`, `transaction.past_due`, `transaction.canceled`, `subscription.created`, `subscription.activated`, `subscription.updated`, `subscription.canceled`, `subscription.past_due`, `subscription.paused`, `subscription.resumed`, `adjustment.created`, `adjustment.updated`
+| Field | Value |
+|---|---|
+| Type | URL (webhook), never email |
+| URL | exactly `PADDLE_WEBHOOK_URL`: `https://`, the tunnel's host, port 443, path `/api/v1/billing/webhooks/paddle`, no query |
+| API version | 1 |
+| Traffic | platform and simulation (`traffic_source: all`), so Paddle's simulator reaches it too |
+| Include sensitive fields | off |
+| Active | on |
+| Events | `transaction.paid`, `transaction.completed`, `transaction.updated`, `transaction.payment_failed`, `transaction.past_due`, `transaction.canceled`, `subscription.created`, `subscription.activated`, `subscription.updated`, `subscription.canceled`, `subscription.past_due`, `subscription.paused`, `subscription.resumed`, `adjustment.created`, `adjustment.updated` (others only warn) |
 
-Copy the destination's secret key (`pdl_ntfset_…`). Sandbox retries three times within about two minutes. Reconciliation covers what it misses: every hour it replays Paddle's event log (kept 90 days) from where it last stopped, then sweeps transactions updated since its watermark. A run stopped by a rate limit, an error or its page cap is never taken as complete. The admin's Reconciliation page shows where each step stands.
+Copy the destination's id (`ntfset_…`) and its secret key (`pdl_ntfset_…`). Sandbox retries three times within about two minutes. Reconciliation covers what it misses: every hour it replays Paddle's event log (kept 90 days) from where it last stopped, then sweeps transactions updated since its watermark. A run stopped by a rate limit, an error or its page cap is never taken as complete. The admin's Reconciliation page shows where each step stands.
 
 ## 7. Secrets in the deployment
 
@@ -95,59 +102,66 @@ Admin > Monetización > Política y accesos > off (hides plans, keeps everything
 
 ## 11. An isolated environment for Sandbox
 
-The deploy workflow knows only `staging` and `production`, and both are shared. Sandbox needs none of them, and needs nothing on the internet except one door for Paddle's notifications. Nothing below is running yet. It waits for the credentials and an explicit go-ahead.
+The deploy workflow knows only `staging` and `production`, and both are shared. Sandbox needs none of them, and needs nothing on the internet except one door for Paddle's notifications. Nothing below is running. It waits for the credentials and an explicit go-ahead.
 
-**Secrets on this machine.** GitHub Environments secrets exist only inside Actions runs; a local terminal never sees them. The four sandbox values are kept once in the macOS Keychain (service `stabileo-paddle-sandbox`, one item per name), typed at `security`'s own prompt so they never touch the shell history or a file in the repository:
+### Five addresses, not to be confused
 
-```
-security add-generic-password -U -s stabileo-paddle-sandbox -a PADDLE_API_KEY -w
-security add-generic-password -U -s stabileo-paddle-sandbox -a PADDLE_CLIENT_TOKEN -w
-security add-generic-password -U -s stabileo-paddle-sandbox -a PADDLE_WEBHOOK_SECRET -w
-security add-generic-password -U -s stabileo-paddle-sandbox -a PADDLE_NOTIFICATION_SETTING_ID -w
-```
+| What | Where | Who reaches it |
+|---|---|---|
+| Default payment link (§2) | the test frontend's `/app` | the buyer's browser, after Paddle's checkout |
+| Test frontend | `http://localhost:4070` (`make web.run`, instance 7) | only this machine |
+| Webhook endpoint (§6) | `https://<tunnel>/api/v1/billing/webhooks/paddle` = `PADDLE_WEBHOOK_URL` | Paddle, through the tunnel |
+| Local gate | `127.0.0.1:4190` (`webhook-gate.mjs`) | only the tunnel |
+| Sandbox backend and database | `127.0.0.1:4170`, database `stabileo_sandbox_7` | the gate (one path), the test frontend |
 
-`source scripts/billing-sandbox/secrets.sh` loads them all or none:
+The admin site (`localhost:4071`) and the frontend are never behind the tunnel. The rehearsal checks that 4070 and 4071 are never reached through the gate, whatever the request target or `Host` header says, and that 4170 and 4190 listen on 127.0.0.1 only.
 
-1. It clears every variable it manages first, so nothing from an earlier run survives.
-2. It reads and checks the four values. A missing one, or one that is not a sandbox value (`pdl_sdbx_apikey_`, `test_`, `pdl_ntfset_`, `ntfset_`), makes it return 1 with nothing exported.
-3. It prints no value.
+### Connection checklist, in the order it has to happen
 
-A prefix does not prove a value belongs to the sandbox account. `node scripts/billing-sandbox/doctor.mjs --online` (or `make billing.sandbox.doctor`) checks it with one GET to the sandbox API:
+1. **Bootstrap the door.** `make billing.sandbox.bootstrap`. The gate on 127.0.0.1:4190 answers 503 to everything, reads no secret and has no upstream, so nothing can reach the backend while there is no secret to check signatures with.
+2. **Open the tunnel** (only when authorized). `brew install cloudflared`, then `cloudflared tunnel --url http://127.0.0.1:4190`. Note the `https://<random>.trycloudflare.com` it prints; never point it at any other port.
+3. **Create the destination** (§6) with `https://<random>.trycloudflare.com/api/v1/billing/webhooks/paddle`. Paddle may probe it: it gets 503. Copy its id and secret.
+4. **Create the API key** (§4) and the client-side token (§5).
+5. **Keep the four values in the Keychain**, each typed at `security`'s own prompt, never on the command line or in a file:
 
-- the API key is accepted there;
-- `PADDLE_NOTIFICATION_SETTING_ID` is an active destination pointing at the billing webhook path;
-- `PADDLE_WEBHOOK_SECRET` is that destination's own secret, compared by digest.
+   ```
+   security add-generic-password -U -s stabileo-paddle-sandbox -a PADDLE_API_KEY -w
+   security add-generic-password -U -s stabileo-paddle-sandbox -a PADDLE_CLIENT_TOKEN -w
+   security add-generic-password -U -s stabileo-paddle-sandbox -a PADDLE_WEBHOOK_SECRET -w
+   security add-generic-password -U -s stabileo-paddle-sandbox -a PADDLE_NOTIFICATION_SETTING_ID -w
+   ```
 
-Without `--online` it runs the local checks only: the four values loaded together, sandbox environment and provider, the isolated database, loopback only, no staging or production `DATABASE_URL`, and the gate's off file. The backend and the gate run it before starting and refuse to start on any FAIL. Set `DOCTOR_ONLINE=1` for the online part too.
+6. **See what is there**, without loading anything: `make billing.sandbox.check` prints `present`, `missing` or `wrong kind` for each, never a value.
+7. **Load them** in the shell that will start things: `source scripts/billing-sandbox/secrets.sh` (bash or zsh). All four or none: it clears what an earlier run left, refuses any value that is not a sandbox one, prints no value. Then `export PADDLE_WEBHOOK_URL=https://<random>.trycloudflare.com/api/v1/billing/webhooks/paddle`.
+8. **Check against Paddle.** `make billing.sandbox.doctor`: the key is accepted by the sandbox API, the secret is this destination's own (by digest), and the destination's URL, type, version, traffic, sensitive fields and events are those of §6.
+9. **Stop the bootstrap gate** (Ctrl-C), then **start the backend** (`make billing.sandbox.backend`) and **the gate** (`make billing.sandbox.gate`). Both run the doctor first and refuse to start on any FAIL; `DOCTOR_ONLINE=1` adds the online part.
+10. **Test.** Paddle > Developer tools > Simulations, or a checkout from the test frontend with a test card (§8). The admin's Monetización shows the events, the credits and the reconciliation.
+11. **Shut down.** `touch ~/.config/stabileo/paddle-gate.off` closes the door at once (503); stop the tunnel, the gate and the backend; deactivate or delete the destination in Paddle; `security delete-generic-password -s stabileo-paddle-sandbox -a <name>` for each value when the test is over.
 
-**Rehearsal.** `scripts/billing-sandbox/rehearsal.sh` runs this whole procedure with fictitious credentials on this machine only, and cleans up after itself. It uses a throwaway keychain, a stand-in for Paddle's API on 127.0.0.1, the backend on its own database, and the gate. It checks:
+### What each piece does
 
-- partial and live-key loads;
-- the online check against a right and a wrong secret;
-- a signed notification stored once;
-- unsigned and other requests stopped at the gate;
-- the off file;
-- that logs and output carry no value.
+**secrets.sh.** Sourced from bash or from macOS's zsh. It clears every variable it manages, reads and checks the four values, and exports them together, or none and returns 1. A prefix does not prove a value belongs to the sandbox account: that is what the doctor's online part is for.
 
-**A database of its own.** After the doctor passes, `make billing.sandbox.backend` runs this checkout's backend with `BILLING_PROVIDER=paddle` against `stabileo_sandbox_<INST>`. It creates, migrates and seeds that database the first time. It never uses the dev, test or shared staging database. It listens on 127.0.0.1 only, and refuses `BIND=all`.
+**doctor.mjs.** Without `--online`: the four values loaded together, sandbox environment and provider, `PADDLE_WEBHOOK_URL` an https address of the webhook path, the isolated database, loopback only, no staging or production `DATABASE_URL`, the gate's off file. With `--online`: one GET to `/notification-settings/{id}` on the sandbox API, nothing else. It prints PASS, WARN and FAIL lines only, never a value.
 
-**Only the webhook reachable.** After the doctor passes, `make billing.sandbox.gate` starts `scripts/billing-sandbox/webhook-gate.mjs` on 127.0.0.1:4190. It is the only thing a tunnel may point at. It answers:
+**The gate** (`webhook-gate.mjs`, 127.0.0.1:4190). The only thing a tunnel may point at. The signature is checked on the raw bytes before anything in the body is read; nothing about an unauthenticated request is logged beyond its outcome; malformed input of any shape (signature headers, bodies, broken HTTP) is refused and never takes it down.
 
 | Request | Answer | Reaches the backend |
 |---|---|---|
-| `POST /api/v1/billing/webhooks/paddle`, JSON, valid `Paddle-Signature` over the raw body, timestamp within 5 s | the backend's answer | yes, byte for byte, with only the signature header |
+| `POST /api/v1/billing/webhooks/paddle`, JSON, valid `Paddle-Signature` over the raw body, timestamp within 5 s | the backend's answer (504 if it takes over 10 s) | yes, byte for byte, with only the signature header |
 | Any other path, a query string, another method, another content type | 404 / 405 / 415 | no |
-| Missing, wrong or stale signature | 401 | no |
+| Missing, malformed, wrong or stale signature | 401 | no |
+| Signed, but not JSON | 400 | no |
 | Over 256 KiB, or over 120 a minute | 413 / 429 | no |
-| While `~/.config/stabileo/paddle-gate.off` exists | 503 | no |
+| While `~/.config/stabileo/paddle-gate.off` exists, or in bootstrap mode | 503 | no |
 
-- **Logs:** one line per request (time, status, outcome, event type and id), never a body, a header or a secret.
-- **Turning it off:** `touch ~/.config/stabileo/paddle-gate.off` closes the door at once; Ctrl-C stops it.
-- **Tests:** `make billing.sandbox.gate.test`.
+**Receiving a notification.** The backend answers 200 only once the event and the job that applies it are stored, in one transaction, and nothing slow runs before that answer: applying it, and asking Paddle for a transaction again, happen in the job (`StabileoBilling.Workers.ProcessEvent`, 60 s limit; Paddle's client has 5 s to connect and 15 s per request). A notification that could not be stored is answered 503, so Paddle sends it again. Repeated or concurrent deliveries store one event, keep one job waiting and apply it once.
 
-**The tunnel, when authorized.** `brew install cloudflared`, then `cloudflared tunnel --url http://127.0.0.1:4190`. Point a notification destination of its own (§6) at `https://<random>.trycloudflare.com/api/v1/billing/webhooks/paddle`, with its own secret, and delete it when done. Never point a tunnel at the backend's port.
+**A database of its own.** The backend runs against `stabileo_sandbox_<INST>`, created, migrated and seeded the first time, never the dev, test or shared staging database, on 127.0.0.1 only (`BIND=all` is refused).
 
-Paddle's webhook simulator (Developer tools > Simulations) then sends single events or whole scenarios to that destination.
+**Rehearsal.** `make billing.sandbox.rehearsal` runs this whole procedure with fictitious credentials on this machine only: a stand-in for `security` on `PATH` (the Keychain is never touched), a stand-in for Paddle's API on 127.0.0.1:4195, the backend on its own database, the bootstrap gate and then the real one. It checks partial, live-key and complete loads from bash and zsh, the presence check, the doctor against a wrong secret, an http address and another host, bootstrap reaching nothing, a signed notification stored once and applied after the answer, a repeated delivery, unsigned and malformed requests, ports 4070 and 4071 never reached, loopback-only listening, the off file, logs without values, and every port free again at the end. It drops its database on exit.
+
+**Tests.** `make billing.sandbox.gate.test` (gate, doctor, secrets in bash and zsh); `make billing.sandbox.migrations` (the credit migrations on throwaway databases).
 
 ## 12. Deploying the credit migrations
 

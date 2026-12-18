@@ -1,9 +1,15 @@
 #!/usr/bin/env node
 // The only door a tunnel may open onto a Paddle Sandbox test: one path, one method, a verified
 // signature, a size cap and a rate cap, forwarded byte for byte to the local backend. Everything
-// else is refused here and never reaches it. Logs carry no body, header or secret.
+// else is refused here and never reaches it. The signature is checked on the raw bytes before
+// anything in the body is read; an unauthenticated request is logged by its outcome alone. No
+// input, however malformed, takes the process down. Logs carry no body, header or secret.
 //
 //   PADDLE_WEBHOOK_SECRET=… node scripts/billing-sandbox/webhook-gate.mjs
+//   node scripts/billing-sandbox/webhook-gate.mjs --bootstrap
+//
+// --bootstrap answers every request 503 and nothing else: no secret is read, there is no
+// upstream, so a Notification Destination can be created and pointed here before its secret exists.
 //
 // Environment: GATE_PORT (default 4190), UPSTREAM (default http://127.0.0.1:4170),
 // GATE_OFF_FILE (default ~/.config/stabileo/paddle-gate.off: while it exists every request is
@@ -18,18 +24,21 @@ import { fileURLToPath } from 'node:url';
 
 export const PATH = '/api/v1/billing/webhooks/paddle';
 
+const SIGNATURE_MAX = 1_024;
+
 export function verify(raw, header, secret, toleranceS, nowS) {
-  if (typeof header !== 'string' || !secret) return 'missing_signature';
-  const parts = header.split(';').map((p) => p.split('='));
-  const ts = Number(parts.find(([k]) => k === 'ts')?.[1]);
-  const signatures = parts.filter(([k]) => k === 'h1').map(([, v]) => v);
-  if (!Number.isInteger(ts) || signatures.length === 0) return 'missing_signature';
+  if (typeof header !== 'string' || header.length > SIGNATURE_MAX || !secret) return 'missing_signature';
+  const fields = header.split(';').map((p) => {
+    const at = p.indexOf('=');
+    return at < 0 ? [p.trim(), ''] : [p.slice(0, at).trim(), p.slice(at + 1).trim()];
+  });
+  const tsText = fields.find(([k]) => k === 'ts')?.[1] ?? '';
+  const signatures = fields.filter(([k, v]) => k === 'h1' && /^[0-9a-f]{64}$/i.test(v)).map(([, v]) => v);
+  if (!/^\d{1,12}$/.test(tsText) || signatures.length === 0) return 'missing_signature';
+  const ts = Number(tsText);
   if (Math.abs(nowS - ts) > toleranceS) return 'stale_signature';
   const expected = createHmac('sha256', secret).update(`${ts}:`).update(raw).digest();
-  const match = signatures.some((hex) => {
-    const given = Buffer.from(hex, 'hex');
-    return given.length === expected.length && timingSafeEqual(given, expected);
-  });
+  const match = signatures.some((hex) => timingSafeEqual(Buffer.from(hex, 'hex'), expected));
   return match ? 'ok' : 'bad_signature';
 }
 
@@ -47,13 +56,16 @@ export function createGate(options = {}) {
 
   let window = { start: 0, count: 0 };
 
+  const upstreamTimeoutMs = options.upstreamTimeoutMs ?? Number(process.env.GATE_UPSTREAM_TIMEOUT_MS ?? 10_000);
+
   const answer = (res, status, outcome, event = {}) => {
+    if (res.headersSent || res.writableEnded) return;
     res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' });
     res.end(JSON.stringify({ ok: status < 300 }));
     log(JSON.stringify({ at: new Date(now()).toISOString(), status, outcome, event_type: event.type ?? null, event_id: event.id ?? null }));
   };
 
-  return createServer((req, res) => {
+  const handle = (req, res) => {
     if (existsSync(offFile)) return answer(res, 503, 'gate_off');
     const url = new URL(req.url, 'http://gate');
     if (url.pathname !== PATH || url.search) return answer(res, 404, 'not_the_webhook');
@@ -67,40 +79,77 @@ export function createGate(options = {}) {
     const chunks = [];
     let size = 0;
     let tooBig = false;
+    req.on('error', () => answer(res, 400, 'broken_request'));
     req.on('data', (chunk) => {
       size += chunk.length;
       if (size > maxBytes) tooBig = true;
       else chunks.push(chunk);
     });
-    req.on('end', () => {
-      if (tooBig) return answer(res, 413, 'too_large');
-      const raw = Buffer.concat(chunks);
-      const verdict = verify(raw, req.headers['paddle-signature'], secret, toleranceS, Math.floor(now() / 1000));
-      let event = {};
-      try {
-        const parsed = JSON.parse(raw.toString('utf8'));
-        event = { type: typeof parsed.event_type === 'string' ? parsed.event_type : null, id: typeof parsed.event_id === 'string' ? parsed.event_id : null };
-      } catch {
-        return answer(res, 400, 'not_json');
-      }
-      if (verdict !== 'ok') return answer(res, 401, verdict, event);
+    req.on('end', () => guarded(res, () => received(req, res, tooBig, Buffer.concat(chunks))));
+  };
 
-      const forward = httpRequest(
-        { hostname: upstream.hostname, port: upstream.port, path: PATH, method: 'POST', headers: { 'content-type': 'application/json', 'content-length': raw.length, 'paddle-signature': req.headers['paddle-signature'] } },
-        (up) => {
-          up.resume();
-          up.on('end', () => answer(res, up.statusCode >= 200 && up.statusCode < 300 ? 200 : 502, `upstream_${up.statusCode}`, event));
-        },
-      );
-      forward.on('error', () => answer(res, 502, 'upstream_unreachable', event));
-      forward.end(raw);
-    });
+  const received = (req, res, tooBig, raw) => {
+    if (tooBig) return answer(res, 413, 'too_large');
+    const verdict = verify(raw, req.headers['paddle-signature'], secret, toleranceS, Math.floor(now() / 1000));
+    if (verdict !== 'ok') return answer(res, 401, verdict);
+
+    let event;
+    try {
+      const parsed = JSON.parse(raw.toString('utf8'));
+      event = { type: typeof parsed?.event_type === 'string' ? parsed.event_type.slice(0, 80) : null, id: typeof parsed?.event_id === 'string' ? parsed.event_id.slice(0, 80) : null };
+    } catch {
+      return answer(res, 400, 'not_json');
+    }
+
+    const forward = httpRequest(
+      { hostname: upstream.hostname, port: upstream.port, path: PATH, method: 'POST', timeout: upstreamTimeoutMs, headers: { 'content-type': 'application/json', 'content-length': raw.length, 'paddle-signature': req.headers['paddle-signature'] } },
+      (up) => {
+        up.resume();
+        up.on('error', () => answer(res, 502, 'upstream_broken', event));
+        up.on('end', () => answer(res, up.statusCode >= 200 && up.statusCode < 300 ? 200 : 502, `upstream_${up.statusCode}`, event));
+      },
+    );
+    forward.on('timeout', () => forward.destroy(new Error('timeout')));
+    forward.on('error', (e) => answer(res, e.message === 'timeout' ? 504 : 502, e.message === 'timeout' ? 'upstream_timeout' : 'upstream_unreachable', event));
+    forward.end(raw);
+  };
+
+  const guarded = (res, fn) => {
+    try {
+      fn();
+    } catch {
+      answer(res, 400, 'malformed');
+    }
+  };
+
+  const server = createServer((req, res) => guarded(res, () => handle(req, res)));
+  server.on('clientError', (_err, socket) => {
+    if (socket.writable) socket.end('HTTP/1.1 400 Bad Request\r\nconnection: close\r\n\r\n');
+    else socket.destroy();
   });
+  return server;
+}
+
+/** Answers 503 to everything, reads no secret and has no upstream. */
+export function createBootstrap(options = {}) {
+  const log = options.log ?? ((line) => process.stdout.write(`${line}\n`));
+  const server = createServer((req, res) => {
+    req.resume();
+    res.writeHead(503, { 'content-type': 'application/json', 'cache-control': 'no-store', 'retry-after': '3600' });
+    res.end('{"ok":false}');
+    log(JSON.stringify({ at: new Date().toISOString(), status: 503, outcome: 'bootstrap' }));
+  });
+  server.on('clientError', (_err, socket) => socket.destroy());
+  return server;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const port = Number(process.env.GATE_PORT ?? 4190);
-  const gate = createGate();
-  gate.listen(port, '127.0.0.1', () => process.stdout.write(`webhook gate on 127.0.0.1:${port}, only POST ${PATH}\n`));
+  const bootstrap = process.argv.includes('--bootstrap');
+  const gate = bootstrap ? createBootstrap() : createGate();
+  process.on('uncaughtException', (e) => process.stderr.write(`gate kept running after: ${e?.name ?? 'error'}\n`));
+  gate.listen(port, '127.0.0.1', () =>
+    process.stdout.write(bootstrap ? `bootstrap gate on 127.0.0.1:${port}: every request is answered 503\n` : `webhook gate on 127.0.0.1:${port}, only POST ${PATH}\n`),
+  );
   for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => gate.close(() => process.exit(0)));
 }

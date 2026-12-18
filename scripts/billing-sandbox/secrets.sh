@@ -17,8 +17,14 @@
 # none is loaded and it returns 1. STABILEO_SANDBOX_KEYCHAIN names another keychain file (tests).
 # A prefix does not prove a value belongs to the sandbox account: `doctor.mjs --online` checks the
 # key against the sandbox API and the webhook secret against its own destination.
+#
+# Works sourced from bash and from macOS's zsh. To see which of the four are there without loading
+# anything, run `scripts/billing-sandbox/secrets-check.sh`.
 
-_stabileo_sandbox_vars="PADDLE_API_KEY PADDLE_CLIENT_TOKEN PADDLE_WEBHOOK_SECRET PADDLE_NOTIFICATION_SETTING_ID PADDLE_ENVIRONMENT BILLING_PROVIDER STABILEO_SANDBOX_READY"
+_stabileo_sandbox_clear() {
+  unset PADDLE_API_KEY PADDLE_CLIENT_TOKEN PADDLE_WEBHOOK_SECRET PADDLE_NOTIFICATION_SETTING_ID \
+    PADDLE_ENVIRONMENT BILLING_PROVIDER STABILEO_SANDBOX_READY
+}
 
 _stabileo_sandbox_read() {
   if [ -n "${STABILEO_SANDBOX_KEYCHAIN:-}" ]; then
@@ -47,19 +53,16 @@ _stabileo_sandbox_load() {
     STABILEO_SANDBOX_READY=1
 }
 
-for _stabileo_var in $_stabileo_sandbox_vars; do unset "$_stabileo_var"; done
-unset _stabileo_var
+_stabileo_sandbox_clear
 
 if _stabileo_sandbox_load; then
   echo "Paddle Sandbox credentials loaded for this shell (values not shown). Next: node scripts/billing-sandbox/doctor.mjs --online"
   _stabileo_sandbox_status=0
 else
-  for _stabileo_var in $_stabileo_sandbox_vars; do unset "$_stabileo_var"; done
-  unset _stabileo_var
+  _stabileo_sandbox_clear
   echo "Nothing loaded." >&2
   _stabileo_sandbox_status=1
 fi
 
-unset -f _stabileo_sandbox_read _stabileo_sandbox_load
-unset _stabileo_sandbox_vars
+unset -f _stabileo_sandbox_read _stabileo_sandbox_load _stabileo_sandbox_clear
 return "$_stabileo_sandbox_status" 2>/dev/null || exit "$_stabileo_sandbox_status"
