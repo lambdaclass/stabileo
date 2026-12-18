@@ -29,6 +29,18 @@ Two experiments can start in parallel. Neither depends on a trained model or a G
 
 The continuous optimum applies only to the specified idealization and candidate set. A planar example leaves out important 3D behavior. Reaching a low volume does not establish constructability or compliance. When the solver rejects a case, retain its diagnostic and exclude its response from numerical comparisons.
 
+### Visualize load transfer
+
+**Start with the reference truss.** In the Stabileo viewer, select one solved load case and highlight the applied loads, signed axial forces and support reactions. Let the engineer cut across a panel and inspect a free-body diagram of either side. Show units, sign conventions and residual forces and moments. Repeat after a brace change and display the differences. If the edited model is unstable, show the diagnostic and stop the comparison.
+
+Use the [truss equilibrium cases](../engine/tests/validation/domains/trusses/truss_topology.rs) and a hand-calculated section cut as controls. Reverse member endpoints and change the viewing side to test the sign convention. For a redundant frame, distinguish the result of a separately solved load increment from any illustrative tracing of a route through the structure. Defer percentage attribution until the decomposition is defined and tested.
+
+### Explain an unmet brief
+
+Build a tiny finite catalogue of layouts, depths and sections where all choices can be enumerated. Include a feasible brief, a contradictory brief and a feasible brief with an intentionally short search budget. For each rejection, preserve the failed requirement and the case that governs it.
+
+Report **no feasible option in this catalogue** only after checking every allowed choice with all required checks, or obtaining a valid infeasibility certificate for that exact formulation. Report timeouts, unsupported checks and numerical failures as unresolved. For a claimed minimal conflict, first establish that the subset itself is infeasible. Show a feasible witness for each single requirement removed from that subset. Test only engineer-authorized changes as alternatives and rerun the checks. Feed the evidence to the [revision reviewer](../AI/ROADMAP.md#review-design-branches-and-explain-conflicts).
+
 ## R2 · Show where one more kilogram helps
 
 Start with one smooth output, such as vertical displacement at a specified joint under one load case. Hold topology and supports fixed. For each continuous area variable, compare its effect on that output with its contribution to mass. Highlight the most influential members, let the engineer test one edit and show the predicted and recomputed changes together.
@@ -42,10 +54,29 @@ Expand to joint positions only after the area test passes. Recompute geometry-de
 | Engineer's question | Experiment | What to measure |
 |---|---|---|
 | What does another metre of clear space cost? | Move a keep-out boundary and reoptimize each brief. Display the first change in topology. | Mass and cost per increment, binding constraints and any loss of feasibility |
-| Can we make this easier to fabricate? | Compare fewer section families, repeated panel geometry, stock lengths and splice locations. | Piece count, waste, distinct details and cost under explicit unit rates |
-| Will the preferred option change if the assumptions change? | Replay shortlisted designs under held-out load patterns, support stiffness and price scenarios. | New failures, worst observed margin and where the ranking reverses |
+| Can we make this easier to fabricate? | Compare fewer section families, repeated panel geometry and permitted splice locations. | Piece count, waste, distinct details and cost under explicit unit rates |
+| Can we use stock already on hand? | Start with a dated inventory of approved grades, sections, lengths, quantities, prices and delivery dates. Assign cuts to individual pieces, including cutting loss and usable remnants. | Compare purchase cost, waste, shortages and late items with a catalogue-only design. Reconcile each piece against its original length and prevent double allocation. |
+| Will the preferred option change if the assumptions change? | Vary price and lead time independently of the [structural challenge cases](#challenge-the-winning-design). Recheck substitutions and exclude reclaimed pieces whose properties or condition remain unverified. | Where the ranking reverses, which substitutions still pass and how long the price and stock assumptions remain valid |
 | What happens during erection or a retrofit? | Model intermediate stages, temporary restraints and selected removals separately. | First unsupported or failing stage and effects on neighboring members |
 | Which calculations must a reviewer repeat after an edit? | Compare a targeted recalculation with a clean full solve after geometry, load and section changes. | Missed dependencies, numerical disagreement and elapsed time. Fall back to full recomputation on uncertainty. |
+
+### Challenge the winning design
+
+Before optimization, define plausible ranges, correlations and exclusions for load patterns, restraint stiffness and construction stages. Reserve an independent set of scenarios. Evaluate the conventional layout and the selected candidate on the same cases, including all required combinations. Begin with one changed assumption at a time, then search combinations for the largest deterioration in a declared response or margin.
+
+Compare a sweep, random sampling and a targeted search at equal cost. Replay each counterexample in a fresh full model and save the smallest change that reproduces it. Separate a verified violation, an invalid model and a solver failure. Finding no violation in the sampled cases leaves untested conditions open.
+
+### Choose the least expensive adequate model
+
+Begin with a repeated 3D bay and a specific query, such as displacement at a retained joint. Use the [existing Rust reduction routines](../engine/src/solver/reduction.rs) to compare static condensation with the full model. Retain interfaces, loads and queried degrees of freedom in the first test. Study Craig–Bampton reduction separately for a declared vibration frequency range.
+
+Choose error tolerances before running the test. Hold out load locations and edits. Compare response errors, missed governing members, setup cost, time per query and the number of repeated queries needed to recover setup cost. Force a rebuild or full solve after changes that invalidate the reduction. Do not infer local member forces from agreement at a boundary joint. Require a tested recovery method or use the full model for that request.
+
+### Choose a physical experiment
+
+**Later, with a laboratory partner.** Start with a complete historical test series and hide selected channels. Given a budget, choose which sensor location or existing test result to reveal next to distinguish two competing models. Score predictions on untouched observations against a fixed instrument layout and random selection. Include measurement noise, cost and cases where neither model fits.
+
+Advance to proposing a new physical test only if retrospective selection improves predictions at equal cost across independent specimens. The laboratory owns the protocol, constraints and authorization. Keep calibration records separate from [blind benchmark evidence](../AI/ROADMAP.md#independent-evaluation-for-stabileo-bench). For documented failures, reproduce only mechanisms supported by available records and report alternative explanations.
 
 ## Evidence and ownership
 

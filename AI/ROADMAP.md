@@ -27,6 +27,8 @@ Run `python3 AI/pipeline.py gallery` and open `AI/runs/index.html` for the curre
 | **A4 · After reusable data exists** | Train an action-conditioned graph model that predicts structural response and answers local queries. | Direct regression, supervised message passing, contrastive learning and graph JEPA | Scale pretraining only after demonstrating transfer across tasks and unfamiliar structures. |
 | **A5 · After a credible surrogate exists** | Select the next expensive simulation using uncertainty and diversity. | Random and space-filling sampling at the same total simulation cost | Expand to nonlinear histories only if selection reduces cost at matched error, including rare cases. |
 
+**First shared test.** Start with an [existing synthetic frame](MEMBER_REVIEW.md#paired-simulations) and repeat on the [shed](../research/ROADMAP.md#r1--the-shed-experiment) once R1 is available. Prepare three separate revisions of the same baseline. One renumbers joints, one intentionally opens a bay and one accidentally disconnects a diagonal. Give the reviewer the previous model and the approved change request. It should ignore the renumbering, explain the opening and locate the broken connection. Repeat without the change request and check whether it asks about intent. Run the same test with deterministic rules before training anything.
+
 ### A1 and A2 · Diagnose before proposing an edit
 
 An apparent omission can also reflect design intent, changed loads, stiffness uncertainty or instrument bias. Test the model-only reviewer separately from the version with simulated readings. Include simultaneous faults, pristine controls and models that fail before a solve. Keep an explicit unknown outcome.
@@ -34,6 +36,24 @@ An apparent omission can also reflect design intent, changed loads, stiffness un
 For each ambiguous case, estimate which available observation would most reduce disagreement among the surviving hypotheses. Charge separately for a solver call, an engineer's answer and a new physical measurement. A simulated load case can identify a useful experiment. Only independent evidence can resolve what actually happened on site.
 
 The [roof study](ROOF_READINGS.md#how-common-are-omissions) illustrates why this matters. In one synthetic setting, reweighting the observed rates to a hypothetical 1% omission rate gives only 41.3% correct suggestions. Track coverage, mistakes and alerts on controls at plausible prevalence levels. Publish where the method should abstain.
+
+## Independent evaluation for Stabileo-Bench
+
+Extend the [planned benchmark and revision comparison](../docs/roadmap/AI_ROADMAP.md#ecosystem-first-track-2026-11-22-reprioritization) alongside A1. Keep three scores separate so a strong synthetic result cannot hide a weak field result.
+
+| Evidence | First test | Decision it supports |
+|---|---|---|
+| Seeded faults and clean controls | Use known edits, deliberate exceptions and an unchanged model. Include harmless file transformations. | Can we reproduce a defect and catch a regression? Keep the [product targets](../docs/roadmap/PRODUCT_ROADMAP.md#multipliers) of at least 90% of seeded errors flagged, at most one false alarm per clean model and evidence for every finding. |
+| Authorized project revisions | Have practicing engineers independently review the same frozen inputs before seeing AI findings. Adjudicate disagreements, retain unresolved cases and compare assisted and unassisted review on matched projects. | Does assistance reduce review time without increasing missed serious issues or nuisance alerts? Measure both per project. |
+| Independent numerical and physical evidence | Compare reactions and displacements under matched assumptions with another solver or a hand solution. Separately compare with held-out laboratory measurements and their uncertainty. | Does the implementation agree with an independent calculation? Does the model predict what was measured? Report these answers separately. |
+
+Keep each project and all of its revisions and related cases in a single split. Reserve a blind set from previously unseen project sources. Freeze the tool version, alert budget and scoring rules before opening it. Report misses by severity, alerts on clean models, abstentions and uncertainty by project. Keep private cases local and publish only authorized fixtures or aggregates.
+
+### Historical failures as a blind review exercise
+
+Start with one well-documented case with usable records and a comparable control. Give reviewers only the drawings, assumptions and observations available at the decision date. Withhold later findings, identifying clues and the outcome. Ask what they would investigate and which evidence is missing. Then compare with independently documented findings.
+
+A famous case may already be in a model's training data. Keep recognizable cases in the teaching set. Exclude cases without adequate contemporaneous evidence from scoring. Detecting a warning sign does not establish causation or prove that the event could have been prevented.
 
 ## Shared experiment record
 
@@ -72,16 +92,27 @@ Begin with an already solved pool and hide the answers. Let each policy acquire 
 
 The [PhysicsNeMo active learning example](https://docs.nvidia.com/physicsnemo/latest/physicsnemo/examples/cfd/external_aerodynamics/active_learning_aero/README.html) is a reference for choosing training samples. Active diagnosis in A2 instead chooses evidence for one specific model.
 
+## Review design branches and explain conflicts
+
+Build on Visual Revision Diff. Keep the baseline, each proposed branch, its author’s intent and the exact solver inputs. Test two edits that each pass alone. One engineer changes the bracing and another changes a support. Combine the edits on a copy, regenerate affected loads and run the full checks. Highlight any violation that appears only in the combination, even when the edits touch different entities.
+
+- **First test** — include renumbered IDs, a deleted member referenced by a load, conflicting edits to one support and a pair of independent changes. Compare every combined result with a fresh solve. Require explicit resolution of ambiguous mappings and engineer approval before merging.
+- **Explain an unmet brief** — test the shed's clearance, depth and available sections against the [bounded feasibility experiment](../research/ROADMAP.md#explain-an-unmet-brief). Show the conflicting requirements, evidence and separately checked alternatives. Keep mandatory limits locked. If the search simply ran out of time, say so.
+
 ## Ideas to pursue when the prerequisites hold
 
 | Product idea | Smallest useful experiment | What would earn further investment |
 |---|---|---|
+| **Explain load transfer** | Let the engineer select a load case and ask which forces changed after an edit. Cite the [checked force view](../research/ROADMAP.md#visualize-load-transfer) and affected IDs. | Every number and sign traces back to the selected solve. Suppress explanations when the result is stale or invalid. |
+| **Search prior structures** | Once an authorized archive exists, retrieve comparable spans, support conditions and load cases with filters first. Compare graph embeddings on the same queries. | Blind reviewers find more relevant precedents in the first five results or find them faster. Enforce project access before retrieval, exclude near-duplicate revisions and show differences that limit reuse. |
 | **Structural regression tests** | Save an engineer's constraints with a revision. On the next import, replay them and highlight a changed support, missing load or newly governing member. | Detect seeded regressions across reordered IDs and remeshing, with a clean full solve as the oracle. |
 | **Explain the price of a constraint** | Sweep clearance and allowable depth. Show the first layout change and where another unit of clearance becomes expensive. | Reproduce each point and its governing constraint. Distinguish local sensitivity from actual discrete changes. |
 | **Find the smallest useful fix** | Compare a single section change with moving a brace or changing the layout. Respect frozen regions and count disruption to detailing. | Return a smaller checked change than the baseline, with no new failures in the declared scope. |
-| **Challenge the winning design** | Search for plausible load, restraint or construction-stage changes that reverse the ranking. | Find independently reproducible failures missed by a nominal-only search. Keep the required engineering checks intact. |
+| **Challenge the winning design** | Once the deterministic search works, compare learned selection with the [independent challenge set](../research/ROADMAP.md#challenge-the-winning-design) under the same solve budget. | Find more reproducible counterexamples than a parameter sweep or random sampling on unseen designs. Retain the simpler search if it ties. |
 | **Learn from revisions** | On authorized projects, compare a revision with its predecessor and ask the engineer which changes were intentional. | Reduce repeated nuisance alerts on later revisions without hiding newly introduced faults. Keep feedback project-local by default. |
 | **Monitoring and digital twins** | Replay historical readings alongside inspection outcomes, including sensor drift and changes in temperature or load. | Measure missed events, false alerts per monitoring period and time to investigation before considering a field pilot. |
+
+Use the [model reduction study](../research/ROADMAP.md#choose-the-least-expensive-adequate-model) as a baseline for A4 and the [laboratory study](../research/ROADMAP.md#choose-a-physical-experiment) as a later extension of A2. Neither needs a neural model to justify the first experiment.
 
 ## When to add infrastructure
 
