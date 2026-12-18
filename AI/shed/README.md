@@ -208,3 +208,11 @@ AI/.venv/bin/python AI/shed/acquisition.py --check
 The check replays selection and evaluation from the saved ensembles. It checks chosen training indices, network seeds, solver source and all recorded counts. The main `verify` task includes it when sampling results are available.
 
 The 24, 48 and 96 brief budgets represent 332,496, 664,224 and 1,327,680 Rust load cases. Generating all 384 training catalogues costs 5,308,416. These charges include an initial response on every pool member, even though random and coverage selection do not need those responses outside the chosen subset. The costs describe training labels for one policy. The replay already has the full pool on disk. Training time, validation and test cases are separate.
+
+### Fresh sampling test protocol
+
+The existing holdouts suggested a benefit from coverage sampling for JEPA at 96 training briefs. Before generating new evaluation cases, freeze all choices and compare **coverage against random sampling with JEPA** at that budget. As a secondary comparison, use direct supervision with the same coverage samples. Keep all three starting permutations, fitting seeds, checkpoints, zero margins and three-trial search rules unchanged. Do not tune on this test.
+
+Use 512 fresh briefs per span range, drawn from the same five uniform distributions with a new random stream keyed by `shed-confirm-1/{group}-{index}`. Use independent statics for all 6,912 catalogue entries. Verify the baseline, shortlisted choices and identified minimum for each brief with Rust, including borderline filter cases. Reuse identical Rust checks within one brief. Count briefs with no passing design separately.
+
+For each solvable brief, average the binary within-1% outcome over the three permutations. Compare methods on those paired averages, resampling whole briefs within each span range for a 95% interval. Also report pass rates and exact minima. This tests transfer to new synthetic inputs from the same generator family and uses an already trained set of models.
