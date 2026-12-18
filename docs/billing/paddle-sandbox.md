@@ -41,6 +41,7 @@ Developer tools > Authentication > API keys > New API key. Name it for the deplo
 | `adjustment.write` | Refunds from the admin (includes read) |
 | `product.write`, `price.write` | Only if the admin creates the catalog; otherwise `product.read`, `price.read` |
 | `notification.read` | Reconciliation: replaying `GET /events` after a delivery was missed |
+| `notification_setting.read` | The pre-start check (`doctor.mjs --online`): that the webhook secret is this destination's own |
 | `notification_simulation.write` | Only to run Paddle's webhook simulator from the API |
 
 The key must start with `pdl_sdbx_apikey_`.
@@ -96,19 +97,41 @@ Admin > Monetización > Política y accesos > off (hides plans, keeps everything
 
 The deploy workflow knows only `staging` and `production`, and both are shared. Sandbox needs none of them, and needs nothing on the internet except one door for Paddle's notifications. Nothing below is running yet. It waits for the credentials and an explicit go-ahead.
 
-**Secrets on this machine.** GitHub Environments secrets exist only inside Actions runs; a local terminal never sees them. The three sandbox values are kept once in the macOS Keychain (service `stabileo-paddle-sandbox`, one item per name), typed at `security`'s own prompt so they never touch the shell history or a file in the repository:
+**Secrets on this machine.** GitHub Environments secrets exist only inside Actions runs; a local terminal never sees them. The four sandbox values are kept once in the macOS Keychain (service `stabileo-paddle-sandbox`, one item per name), typed at `security`'s own prompt so they never touch the shell history or a file in the repository:
 
 ```
 security add-generic-password -U -s stabileo-paddle-sandbox -a PADDLE_API_KEY -w
 security add-generic-password -U -s stabileo-paddle-sandbox -a PADDLE_CLIENT_TOKEN -w
 security add-generic-password -U -s stabileo-paddle-sandbox -a PADDLE_WEBHOOK_SECRET -w
+security add-generic-password -U -s stabileo-paddle-sandbox -a PADDLE_NOTIFICATION_SETTING_ID -w
 ```
 
-`source scripts/billing-sandbox/secrets.sh` exports them to the current shell without printing them, and refuses any value that is not a sandbox one (`pdl_sdbx_apikey_`, `test_`, `pdl_ntfset_`).
+`source scripts/billing-sandbox/secrets.sh` loads them all or none:
 
-**A database of its own.** `make billing.sandbox.backend` runs this checkout's backend with `BILLING_PROVIDER=paddle` against `stabileo_sandbox_<INST>`. It creates, migrates and seeds that database the first time. It never uses the dev, test or shared staging database. It listens on 127.0.0.1 only, and refuses `BIND=all`.
+1. It clears every variable it manages first, so nothing from an earlier run survives.
+2. It reads and checks the four values. A missing one, or one that is not a sandbox value (`pdl_sdbx_apikey_`, `test_`, `pdl_ntfset_`, `ntfset_`), makes it return 1 with nothing exported.
+3. It prints no value.
 
-**Only the webhook reachable.** `make billing.sandbox.gate` starts `scripts/billing-sandbox/webhook-gate.mjs` on 127.0.0.1:4190. It is the only thing a tunnel may point at. It answers:
+A prefix does not prove a value belongs to the sandbox account. `node scripts/billing-sandbox/doctor.mjs --online` (or `make billing.sandbox.doctor`) checks it with one GET to the sandbox API:
+
+- the API key is accepted there;
+- `PADDLE_NOTIFICATION_SETTING_ID` is an active destination pointing at the billing webhook path;
+- `PADDLE_WEBHOOK_SECRET` is that destination's own secret, compared by digest.
+
+Without `--online` it runs the local checks only: the four values loaded together, sandbox environment and provider, the isolated database, loopback only, no staging or production `DATABASE_URL`, and the gate's off file. The backend and the gate run it before starting and refuse to start on any FAIL. Set `DOCTOR_ONLINE=1` for the online part too.
+
+**Rehearsal.** `scripts/billing-sandbox/rehearsal.sh` runs this whole procedure with fictitious credentials on this machine only, and cleans up after itself. It uses a throwaway keychain, a stand-in for Paddle's API on 127.0.0.1, the backend on its own database, and the gate. It checks:
+
+- partial and live-key loads;
+- the online check against a right and a wrong secret;
+- a signed notification stored once;
+- unsigned and other requests stopped at the gate;
+- the off file;
+- that logs and output carry no value.
+
+**A database of its own.** After the doctor passes, `make billing.sandbox.backend` runs this checkout's backend with `BILLING_PROVIDER=paddle` against `stabileo_sandbox_<INST>`. It creates, migrates and seeds that database the first time. It never uses the dev, test or shared staging database. It listens on 127.0.0.1 only, and refuses `BIND=all`.
+
+**Only the webhook reachable.** After the doctor passes, `make billing.sandbox.gate` starts `scripts/billing-sandbox/webhook-gate.mjs` on 127.0.0.1:4190. It is the only thing a tunnel may point at. It answers:
 
 | Request | Answer | Reaches the backend |
 |---|---|---|

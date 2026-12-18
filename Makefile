@@ -172,15 +172,18 @@ backend.run: services
 
 ## Paddle Sandbox on this machine (docs/billing/paddle-sandbox.md §11): its own database and only
 ## the webhook reachable from outside. Load the secrets first: source scripts/billing-sandbox/secrets.sh
-.PHONY: billing.sandbox.backend billing.sandbox.gate billing.sandbox.gate.test
+.PHONY: billing.sandbox.backend billing.sandbox.gate billing.sandbox.doctor billing.sandbox.gate.test
 billing.sandbox.backend: services
 	$(NIX_RUN) env INST=$(INST) scripts/billing-sandbox/backend.sh
 
 billing.sandbox.gate:
-	$(NIX_RUN) env UPSTREAM=http://127.0.0.1:$$((4100 + $(INST) * 10)) node scripts/billing-sandbox/webhook-gate.mjs
+	$(NIX_RUN) env INST=$(INST) scripts/billing-sandbox/gate.sh
+
+billing.sandbox.doctor:
+	$(NIX_RUN) env INST=$(INST) node scripts/billing-sandbox/doctor.mjs --online
 
 billing.sandbox.gate.test:
-	$(NIX_RUN) node --test scripts/billing-sandbox/webhook-gate.test.mjs
+	$(NIX_RUN) node --test scripts/billing-sandbox/webhook-gate.test.mjs scripts/billing-sandbox/doctor.test.mjs
 
 ## Use the versioned git hooks (scripts/hooks): pre-push runs the web typecheck and the related
 ## unit tests. Set in the repository's config, so every worktree of this clone gets it; skip one
