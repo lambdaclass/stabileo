@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.3.0-beta.2 (candidate, not published)
+
+After Codex's audit of beta.1. No change to the engine, its numerical formulation or its certificates.
+
+Results and trust ([TRUST.md](TRUST.md))
+- verify_result: the tolerance belongs to the number checked (relative to it, absolute in its unit, plus that number's own proven bound); a magnitude elsewhere in the model no longer widens it. Verdicts: agrees, opposite_sign (never an agreement), disagrees, not_comparable. A zero needs tolerance_abs. Comparisons at full precision. In beta.1, +1 kN claimed as -1 kN in a model with a 1000 kN reaction "agreed", and so did 15 kN against a 1 kN shear.
+- Evidence per number: displacement, member end force, diagram extreme, reaction, sum of reactions, frequency enclosure, first buckling factor, P-Delta fixed point. The displacement bound is never offered for a reaction or a force.
+- Modal enclosures matched by frequency; completeness stated only when proved. Buckling certifies the first factor only, and says so. P-Delta separates convergence, stability and the certificate, and gives no displacements without a solution.
+- A result that is not an equilibrium (one-way iteration not converged, or a superposition one-way members contradict) says so in every tool, the report, the viewer and bundles.
+- Cases and combinations: one rule to find them (id, name without regard to capitals, or a type for cases), refusing anything that matches two; names that differ only in capitals and bare numbers refused at creation; combinations with every factor zero refused; an empty case says it carries no load.
+
+Files, memory, reproducibility
+- Files confined against links at any depth, dangling links, folders on the way and races; no overwrite even when another process writes the same name meanwhile (hard-link publication); no temporary file left; 200 MB write cap.
+- A session keeps at most 512 MB of models and history (STABILEO_MCP_SESSION_MB), dropping the oldest history first.
+- Bundles state what each SHA-256 covers, include the one-way iteration's convergence in the results digest, record the eigen divisions, replay with the bundle's own axis convention, and leave the session as it was when the model cannot be solved.
+
+Viewer and experience
+- Axes, member and node ids (up to 300 members), the exaggeration of the deformed shape, buckling captions with the combination, certification and λ < 1, and a mark on results that did not converge.
+- Ten demonstrations in Spanish and English played end to end by `mcp/demos/run.mjs`.
+
+Distribution
+- `mcpName` com.stabileo/mcp and a server.json draft in the build; CI workflow that installs the candidates on Linux, Windows and macOS with Node 20, 22 and 24.
+
 ## 0.3.0-beta.1 (candidate, not published)
 
 First candidate of Stabileo MCP Local, rebuilt on main from the `local/mcp` prototype (0.2.0).

@@ -1,21 +1,10 @@
-# Engineering limitations of Stabileo MCP Local 0.3.0-beta.1
+# Engineering limitations of Stabileo MCP Local 0.3.0-beta.2
 
 Stabileo MCP Local computes the response of the model it is given. Whether that model represents the structure, and whether the structure satisfies a design code, is the engineer's judgement. This page says what the beta computes, how, and what it leaves out.
 
 ## What a result is
 
-Each static result (per load case and per combination) carries a `verification`:
-
-| Status | Meaning |
-|---|---|
-| `certified` | After the solve, the engine computed and proved an a posteriori bound on the error of that result (`displacement_bound_m`). The exact solution of the discretised model lies within that bound. |
-| `not_certified` | The engine tried and could not prove a bound; `reason` says why. The numbers are the engine's, without that proof. |
-| `pending` | The certificate was still being computed when the answer was given. |
-| `not_computed` | No certificate exists for that result. With more than one loaded case and no combinations, the app certifies nothing: add combinations. |
-
-A certificate is about solving the model as written. It is not a check against a design code, and it does not make a modelling assumption right. `verify_result` compares numbers; agreement within a tolerance is a comparison, and each check carries the verification of the result it compared against.
-
-Modal frequencies come with an enclosure when certified, the first buckling factor with lower and upper bounds, and P-Delta with a bound on the fixed point.
+Every result says whether it is an equilibrium of the model (`valid`), and every number carries the evidence of its own kind: the engine's proven bound on that number, or why there is none. A certificate is about solving the model as written: it is not a check against a design code and it does not make a modelling assumption right. The full reading, `verify_result`'s rules and what each bundle digest covers are in [TRUST.md](TRUST.md).
 
 ## Analyses
 
@@ -25,7 +14,7 @@ Modal frequencies come with an enclosure when certified, the first buckling fact
 | Tension-only and compression-only members | The app's nonlinear iteration | The answer says whether it converged and which members went slack |
 | Support settlements | Imposed displacements in a load case | Not available with P-Delta in this version |
 | Modal | The app's modal analysis: members cut into the project's eigen divisions (4 by default), mass from the members' unit weight and from the loads of the cases given | With constraints, mass participation is not reliable and the answer says so |
-| Linear buckling | The PRO Advanced tab's path under one named case or combination, members cut into eigen divisions | Eigenvalue buckling on the undeformed geometry. No imperfections. A factor below 1 means the structure buckles under those loads |
+| Linear buckling | The PRO Advanced tab's path under one named case or combination, members cut into eigen divisions | Eigenvalue buckling on the undeformed geometry. No imperfections. A factor below 1 means the structure buckles under those loads. Only the first factor can be certified |
 | P-Delta | The PRO Advanced tab's path under one named case or combination | P-Δ on the member chords; P-δ within a member is captured only by dividing it. When the iteration does not converge or there is no second-order equilibrium, the answer gives no displacements and says why |
 
 Buckling and P-Delta never run "all cases at factor 1": they need a load case or combination named, so the load state is physically defined.
@@ -48,8 +37,8 @@ Measured with the packaged server on a MacBook (Apple silicon, Node 24), sheds o
 
 | Model | Solve | Buckling (2 modes) | Modal (12 modes) | Memory of the server |
 |---|---|---|---|---|
-| Shed, 845 members | 1.0 s | 2.5 s | 1.3 s | 467 MB |
-| Shed, 1457 members | 1.3 s | 6.6 s | 5.6 s | 440 MB |
+| Shed, 845 members | 0.8 s | 1.6 s | 0.9 s | 511 MB |
+| Shed, 1457 members | 0.9 s | 3.9 s | 2.9 s | 720 MB (both sheds in the session) |
 
 The server uses about 270 MB at rest. Modal with `until_mass` adds modes until 90 % of the mass moves in X and Y, and on sheds with many local modes it can take a minute or more.
 

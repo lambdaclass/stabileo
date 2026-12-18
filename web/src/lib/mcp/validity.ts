@@ -19,6 +19,6 @@ export function validityOf(r: AnalysisResults3D): Validity {
 }
 
 /** The fields every answer about one result carries for its validity. */
-export function validityFields(v: Validity): Record<string, unknown> {
+export function validityFields(v: Validity): { valid: boolean; warning?: string; affected_members?: number[]; affected_supports?: number[] } {
   return v.valid ? { valid: true } : { valid: false, warning: v.reason, ...(v.members ? { affected_members: v.members } : {}), ...(v.supports ? { affected_supports: v.supports } : {}) };
 }

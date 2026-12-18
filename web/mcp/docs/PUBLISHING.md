@@ -43,6 +43,12 @@ npm publish mcp/dist/stabileo-mcp-<v>.tgz --access public --provenance --tag bet
 
 Betas go out under the `beta` tag so `npx @stabileo/mcp` does not pick them until promoted (`npm dist-tag add @stabileo/mcp@<v> latest`).
 
+## 4b. Signatures and provenance
+
+- npm: publish from a GitHub Actions job with `id-token: write` and `npm publish --provenance`; npm records the workflow, commit and runner, and `npm audit signatures` checks it after install.
+- .mcpb: sign it before attaching it to the release with `npx @anthropic-ai/mcpb@2.1.2 sign <file>.mcpb --cert <cert.pem> --key <key.pem>` (a code-signing certificate of Stabileo SAS; `mcpb verify` checks it), or, until there is one, attest it with GitHub's artifact attestations (`actions/attest-build-provenance`) so `gh attestation verify` ties the file to the commit.
+- Checksums: `checksums.json` and a `SHA256SUMS` of both files go on the release; the engine's SHA-256 is printed by `--version` on any installed copy.
+
 ## 5. Claude Desktop extension
 
 Attach the `.mcpb` to the GitHub release of the same tag, with `checksums.json`. Submission to Anthropic's directory follows their review process; the manifest needs a privacy policy URL by then (`privacy_policies` in manifest 0.3).
@@ -54,7 +60,7 @@ A `server.json` draft for when the package is on npm:
 ```json
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.lambdaclass/stabileo",
+  "name": "com.stabileo/mcp",
   "title": "Stabileo MCP Local",
   "description": "Structural analysis of 3D frames and trusses with Stabileo's open-source engine, on your machine.",
   "websiteUrl": "https://stabileo.com",
@@ -64,12 +70,12 @@ A `server.json` draft for when the package is on npm:
 }
 ```
 
-No `remotes` entry until a remote server exists. The registry verifies the npm package against `mcpName` in its package.json: add `"mcpName": "io.github.lambdaclass/stabileo"` to the generated package.json at that point.
+No `remotes` entry until a remote server exists. `npm run mcp:package` writes this file as `mcp/dist/server.json`, and the package's `mcpName` is already `com.stabileo/mcp`. The `com.stabileo` namespace is verified by DNS: a TXT record on stabileo.com with the public key the registry's publisher tool generates (`mcp-publisher login dns --domain stabileo.com`).
 
 ## Decisions before the first publication
 
 - Register the `@stabileo` npm organisation and decide who holds publish rights.
-- Decide the registry namespace (`io.github.lambdaclass/…` needs the lambdaclass GitHub organisation; `com.stabileo/…` needs DNS verification of stabileo.com).
+- Confirm the registry namespace `com.stabileo/mcp` and add the DNS TXT record for it.
 - Publish the privacy policy at a URL ([PRIVACY.md](PRIVACY.md) is the draft) and name the contact addresses.
 - Approve the AGPL-3.0 for the package (the app's licence) and the bundled notices.
 - Decide whether `stabileo.com/mcp` goes up with the release ([LANDING.md](LANDING.md)).

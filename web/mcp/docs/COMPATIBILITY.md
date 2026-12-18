@@ -1,4 +1,4 @@
-# Compatibility of 0.3.0-beta.1
+# Compatibility of 0.3.0-beta.2
 
 "Tested" means run on the packaged files, not on the checkout. Everything else is expected to work and not yet checked.
 
@@ -10,6 +10,8 @@
 | macOS, Intel | Not tested | Not tested | Not tested | Refused |
 | Windows 10/11 x64 | Not tested | Not tested | Not tested | Refused |
 | Linux x64 / arm64 | Not tested | Not tested | Not tested | Refused |
+
+Linux and Windows have no local machine or container available here (no Docker, no virtual machine). `.github/workflows/mcp-install.yml` builds the candidates once and installs them on `ubuntu-latest`, `windows-latest` and `macos-latest` with Node 20, 22 and 24 (doctor, smoke over stdio, the .mcpb validated and run); it runs on GitHub's free runners when the branch is pushed or the workflow is started by hand, and has not run yet.
 
 The package is JavaScript and WebAssembly with no native code, so no platform-specific build is involved. "Tested" covers: clean install of the .tgz in an empty folder, `--doctor`, `--version`, and the stdio smoke client (initialize, tools, resources, prompts, create, combine, solve, verify, bundle and replay, PDF, link, viewer), all with networking denied by the operating system.
 
@@ -24,4 +26,4 @@ The package is JavaScript and WebAssembly with no native code, so no platform-sp
 | Cursor | `~/.cursor/mcp.json` | Not tested |
 | MCP Apps viewer (inline 3D view) | `ui://stabileo/viewer.html` | Tested in a host page speaking the MCP Apps protocol (harness); hosts without MCP Apps get the structured results and files instead |
 
-MCP protocol version negotiated in the tests: 2025-06-18. SDK: `@modelcontextprotocol/sdk` 1.32.2.
+What each client allows testing without usage or configuration changes: [CLIENTS.md](CLIENTS.md). MCP protocol version negotiated in the tests: 2025-06-18. SDK: `@modelcontextprotocol/sdk` 1.32.2.
