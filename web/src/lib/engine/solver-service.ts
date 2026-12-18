@@ -2419,7 +2419,12 @@ function structureRefusal3D(model: ModelData): string | null {
     }
   }
   addConstraintAdjacency(adj, model.constraints);
-  const disconnected = connectivityRefusal([], connectedNodes, adj, () => nodesOnMembersHint(model), pieces?.innerNodes);
+  // Parts apart but each on its own supports are a structure: the walk starts at the ground, which every support joins.
+  const GROUND = -1;
+  const ground = new Set<number>();
+  for (const sup of model.supports.values()) if (adj.has(sup.nodeId)) { ground.add(sup.nodeId); adj.get(sup.nodeId)!.add(GROUND); }
+  adj.set(GROUND, ground);
+  const disconnected = connectivityRefusal([], new Set([GROUND, ...connectedNodes]), adj, () => nodesOnMembersHint(model), pieces?.innerNodes);
   if (disconnected) return disconnected;
   return null;
 }
