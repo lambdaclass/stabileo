@@ -48,8 +48,8 @@ def calibrate(null):
     return float(null.sort(descending=True).values[len(null) // 20])
 
 
-def networks(prior):
-    nets = {name: load(name) for name in MODES}
+def networks(prior, projected=False, modes=MODES):
+    nets = {name: load(name, projected) for name in modes}
     if prior not in RULES:
         nets["prior"] = member_models(prior)
     return nets
@@ -72,14 +72,17 @@ def rankings(x, delta, nets, prior):
     raw = rules(x)[prior] if prior in RULES else member_prediction(nets["prior"], x)[0]
     ranks = {"pattern": rank_matrix(raw, x)}
     for name in MODES:
-        ranks[name] = rank_matrix(scores(nets[name], x, delta), x)
+        if name in nets:
+            ranks[name] = rank_matrix(scores(nets[name], x, delta), x)
     return ranks
 
 
 def combine(ranks, name, weight):
     # Equal ranks favor the measurement model. At weight 1 only the prior matters.
     blended = weight * ranks["pattern"] + (1 - weight) * ranks[name]
-    order = (blended + ranks[name] * 0.001).argsort(dim=1, stable=True)
+    sensor_order = ranks[name].argsort(dim=1, stable=True)
+    sorted_blend = blended.gather(1, sensor_order).argsort(dim=1, stable=True)
+    order = sensor_order.gather(1, sorted_blend)
     return order.argsort(1)
 
 
@@ -94,17 +97,27 @@ def hits(rank, truth, distances):
     }
 
 
+def decisions(rank, distances, delta, cutoff):
+    """Check the fit before and after the proposed addition."""
+    closest = distances.masked_fill(rank >= 3, torch.inf).min(1)
+    before = gate(delta, 0)
+    after = (closest.values / delta.size(-1)).sqrt()
+    alarm = before > cutoff
+    better = alarm & (after < before)
+    consistent = better & (after <= cutoff)
+    return closest.indices, alarm, better, consistent
+
+
 def screened(rank, truth, distances, delta, control, threshold):
-    """Replay the live rule, including skipped trials and unhelpful matches."""
-    detected = gate(delta, 0) > threshold
-    best = distances.masked_fill(rank >= 3, torch.inf).min(1)
-    improved = best.values < delta.square().sum(-1)
-    returned = detected & improved
+    """Report both the initial improvement and the stricter consistency rule."""
+    best, detected, better, consistent = decisions(rank, distances, delta, threshold)
     return {
         "alarms": int(detected.sum()),
         "null_alarms": int((gate(control, 0) > threshold).sum()),
-        "returned": int(returned.sum()),
-        "correct_alarms": int((returned & (best.indices == truth)).sum()),
+        "returned": int(better.sum()),
+        "correct_alarms": int((better & (best == truth)).sum()),
+        "consistent": int(consistent.sum()),
+        "correct_consistent": int((consistent & (best == truth)).sum()),
     }
 
 
@@ -177,12 +190,33 @@ def compare(x, library, truth, seeds, setting, nets, scenario):
     return delta, control, ranks, distances
 
 
+def unchanged(x, library, truth, seeds, setting, nets, scenario, threshold):
+    """Run controls through the same shortlist and consistency screen."""
+    _, control = queries(x, library, truth, seeds, scenario)
+    if scenario.endswith("_fit"):
+        baseline = x["baseline"]
+        measured = baseline + control
+        control = residual(measured, baseline)
+        errors = residual(measured[:, None], baseline[:, None] + library)
+        distances = errors.square().sum(-1).masked_fill(~x["valid"], torch.inf)
+    else:
+        distances = distances_to_library(control, library, x["valid"])
+    choice = setting["selected"]
+    ranks = rankings(x, control, nets, setting["prior"])
+    order = combine(ranks, choice["model"], choice["prior_weight"])
+    _, _, improved, consistent = decisions(order, distances, control, threshold)
+    return {
+        "null_improved": int(improved.sum()),
+        "null_consistent": int(consistent.sum()),
+    }
+
+
 def evaluate(x, library, truth, seeds, setting, nets, scenario):
     delta, control, ranks, distances = compare(
         x, library, truth, seeds, setting, nets, scenario
     )
     sigma = SCENARIOS[scenario][0]
-    threshold = setting["cutoff"] * sigma
+    threshold = max(1e-5, setting["cutoff"] * sigma)
     results = {name: hits(r, truth, distances) for name, r in ranks.items()}
     columns = x["context"][torch.arange(len(truth)), truth, 0].bool()
     scores = {}
@@ -206,6 +240,7 @@ def evaluate(x, library, truth, seeds, setting, nets, scenario):
         "scores": scores,
         "all_candidates_first": int(exhaustive.sum()),
         **screened(ranks["selected"], truth, distances, delta, control, threshold),
+        **unchanged(x, library, truth, seeds, setting, nets, scenario, threshold),
         "selected_minus_pattern": paired(chosen["three"], results["pattern"]["three"]),
         "selected_minus_pattern_verified": paired(
             chosen["verified"], results["pattern"]["verified"]

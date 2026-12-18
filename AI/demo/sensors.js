@@ -28,7 +28,8 @@ function mountSensors(document, { frames, start, selected }) {
     const errors = candidates.map((c) => rms(c.error));
     const best = errors.indexOf(Math.min(...errors));
     const alarm = before > state.threshold;
-    const recommend = alarm && errors[best] < before;
+    const matches = errors.filter((value) => value <= state.threshold).length;
+    const recommend = alarm && matches > 0;
     if (reset) {
       pick = best;
       revealed = false;
@@ -73,10 +74,13 @@ function mountSensors(document, { frames, start, selected }) {
     $("hint").textContent = !alarm
       ? "Below the noise threshold. The live command would stop here."
       : !recommend
-        ? "None of these additions improves the match."
-        : "Try gap " +
-          (best + 1) +
-          " first. It gives the smallest error. Select any row to inspect it.";
+        ? "Even the closest match leaves more error than noise explains. Check the load and measurement assumptions."
+        : matches > 1
+          ? matches +
+            " additions fit within the noise threshold. The closest one is highlighted initially."
+          : "Try gap " +
+            (best + 1) +
+            " first. It gives the smallest error. Select any row to inspect it.";
     $("reveal").textContent = revealed
       ? "Hide answer"
       : "Reveal missing member";

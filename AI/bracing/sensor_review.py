@@ -18,13 +18,24 @@ from sensor_eval import combine, gate, networks, rankings
 
 
 def read_packet(packet, grid):
-    if packet.get("unit") != "mm":
+    if not isinstance(packet, dict) or packet.get("unit") != "mm":
         raise ValueError("Roof displacements must be in mm")
+    if type(packet.get("noise_mm")) not in (int, float):
+        raise ValueError("Expected noise_mm as a number")
     sigma = float(packet["noise_mm"])
     if not math.isfinite(sigma) or sigma < 0:
         raise ValueError("Expected a finite nonnegative noise standard deviation")
     ids, _ = roof_indices(grid)
-    points = packet["readings"]
+    points = packet.get("readings")
+    if not isinstance(points, list) or any(
+        not isinstance(p, dict)
+        or type(p.get("node")) is not int
+        or not isinstance(p.get("xyz"), list)
+        or len(p["xyz"]) != 3
+        or any(type(d) not in (int, float) for d in p["xyz"])
+        for p in points
+    ):
+        raise ValueError("Expected integer node IDs and numeric XYZ triples")
     measurements = {r["node"]: r["xyz"] for r in points}
     if len(points) != len(ids) or set(measurements) != set(ids):
         raise ValueError(f"Expected one XYZ reading at each roof corner {ids}")
@@ -39,7 +50,7 @@ def template(grid, slot, new_id):
     fields = ("type", "materialId", "sectionId", "localYx", "localYy", "localYz")
     matches = [e for s, e in grid.present.items() if s.axis == slot.axis]
     if not matches or any(
-        set(e) - set(fields) - {"id", "nodeI", "nodeJ"} for e in matches
+        set(e) != set(fields) | {"id", "nodeI", "nodeJ"} for e in matches
     ):
         raise ValueError("Expected simple unreleased frame members on this axis")
     props = {tuple(e[k] for k in fields) for e in matches}
@@ -98,11 +109,18 @@ def check_shortlist(model, grid, slots, readings, method):
 
 
 def match(model, packet, method="fixed"):
+    projected = method == "projected"
+    if projected:
+        method = "separate"
     if method not in METHODS:
         raise ValueError("Unknown load assumption")
     grid = Grid(model)
     readings, sigma = read_packet(packet, grid)
-    selection = json.loads(Path("sensor-selection.json").read_text())
+    selection = json.loads(
+        Path(
+            "projected-selection.json" if projected else "sensor-selection.json"
+        ).read_text()
+    )
     prior, choice = selection["prior"], selection["selected"]
     obs, warnings = observed(model, grid)
     baseline, position = sensor_context(obs)
@@ -114,10 +132,11 @@ def match(model, packet, method="fixed"):
         warnings.extend(more)
     delta = residual(measured, torch.from_numpy(baseline)[None], method, horizontal)
     error = float(gate(delta, 0)[0])
-    cutoff = sigma * selection["cutoff"]
+    cutoff = max(1e-5, sigma * selection["cutoff"])
     report = {
         "scope": "Synthetic comparison only. Assumes unchanged supports and prescribed load patterns.",
         "loads": method,
+        "projected": projected,
         "ranking": {
             "model": choice["model"],
             "prior": prior,
@@ -131,6 +150,8 @@ def match(model, packet, method="fixed"):
         "analyses": 2 if method == "separate" else 1,
         "checked": [],
         "best_check": None,
+        "consistent_checks": [],
+        "status": "below_screen" if error <= cutoff else "no_candidates",
     }
     if not grid.missing or error <= cutoff:
         return report
@@ -138,7 +159,11 @@ def match(model, packet, method="fixed"):
     x["position"] = torch.from_numpy(position)[None]
     x["baseline"] = torch.from_numpy(baseline)[None]
     x["valid"] = torch.ones((1, len(position)), dtype=torch.bool)
-    ranks = rankings(x, delta, networks(prior), prior)
+    if projected:
+        x["horizontal"] = horizontal
+    ranks = rankings(
+        x, delta, networks(prior, projected, modes=(choice["model"],)), prior
+    )
     shortlist = (
         combine(ranks, choice["model"], choice["prior_weight"])[0]
         .argsort()[:3]
@@ -150,8 +175,13 @@ def match(model, packet, method="fixed"):
     report["checked"] = checks
     report["analyses"] *= 1 + len(checks)
     best = min(range(len(checks)), key=lambda i: checks[i]["rms_mm"])
+    report["status"] = "unexplained"
     if checks[best]["rms_mm"] < error:
         report["best_check"] = best + 1
+        compatible = [i for i, row in enumerate(checks, 1) if row["rms_mm"] <= cutoff]
+        report["consistent_checks"] = compatible
+        if compatible:
+            report["status"] = "consistent" if len(compatible) == 1 else "ambiguous"
     return report
 
 
@@ -159,7 +189,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", type=Path, default=Path("sensor-example.json"))
     parser.add_argument("--readings", type=Path, default=Path("readings.json"))
-    parser.add_argument("--fit-load", choices=METHODS, default="fixed")
+    parser.add_argument("--fit-load", choices=(*METHODS, "projected"), default="fixed")
     args = parser.parse_args()
     output = Path("match.json")
     if output.resolve() in (args.model.resolve(), args.readings.resolve()):

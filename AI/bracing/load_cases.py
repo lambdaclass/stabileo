@@ -1,6 +1,7 @@
 """Fresh irregular frames for testing load uncertainty in sparse response matching."""
 
 import argparse
+import hashlib
 import json
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -10,6 +11,7 @@ from member_data import example, fingerprint, solve_variants
 from member_grid import Grid
 
 FRESH = range(40000, 41024)
+CONFIRM = range(42000, 43024)
 CHUNK = 16
 
 
@@ -17,30 +19,53 @@ def load_case(model, kind):
     """Change loads only. All elements, nodes and restraints remain untouched."""
     if kind not in ("horizontal", "localized"):
         raise ValueError(kind)
-    mid = max(node["x"] for node in model["nodes"].values()) / 2
+    x = {node["id"]: node["x"] for node in model["nodes"].values()}
+    mid = (min(x.values()) + max(x.values())) / 2
     loads = []
     for item in model["loads"]:
         d = item["data"].copy()
         if kind == "horizontal":
             d["fz"] = 0.0
-        elif model["nodes"][d["nodeId"]]["x"] > mid:
+        elif x[d["nodeId"]] > mid:
             d["fz"] *= 1.10
         loads.append({"type": "nodal", "data": d})
     return {**model, "loads": loads}
+
+
+def changed_columns(model, grid):
+    """Perturb the reference column bending stiffness on both local axes."""
+    sections = dict(model["sections"])
+    ids = {e["sectionId"] for s, e in grid.present.items() if s.kind == "column"}
+    if any(
+        e["sectionId"] in ids for s, e in grid.present.items() if s.kind != "column"
+    ):
+        raise ValueError("Expected distinct column sections")
+    for key, section in sections.items():
+        if section["id"] in ids:
+            sections[key] = {
+                **section,
+                "iy": 0.95 * section["iy"],
+                "iz": 0.95 * section["iz"],
+            }
+    return {**model, "sections": sections}
 
 
 def simulate(seed):
     model, _, index, adds = example(seed, "irregular")
     grid = Grid(model)
     nx, ny, nz = grid.shape
-    roof = [grid.ids[x, y, nz] - 1 for y in (0, ny) for x in (0, nx)]
+    ordered = {key: i for i, key in enumerate(sorted(grid.node_ids))}
+    roof = [ordered[grid.ids[x, y, nz]] for y in (0, ny) for x in (0, nx)]
     arrays = {}
     meta = {"seed": seed, "removed": index, "diagnostics": {}, "solves": 0}
-    for name, case, trial in (
+    trials = [
         ("nominal", model, adds),
         ("horizontal", load_case(model, "horizontal"), adds),
         ("localized", load_case(model, "localized"), [adds[index]]),
-    ):
+    ]
+    if seed in CONFIRM:
+        trials.append(("columns", changed_columns(model, grid), [adds[index]]))
+    for name, case, trial in trials:
         u, flags = solve_variants(case, trial)
         meta["solves"] += 1 + len(trial)
         if u is None:
@@ -55,20 +80,20 @@ def simulate(seed):
     return meta, arrays
 
 
-def shards():
-    for i in range(0, len(FRESH), CHUNK):
-        ids = FRESH[i : i + CHUNK]
+def shards(cohort=FRESH):
+    for i in range(0, len(cohort), CHUNK):
+        ids = cohort[i : i + CHUNK]
         yield Path(f"loads-{ids.start}.npz"), ids
 
 
-def generate(resume):
-    import hashlib
+def version_key(version):
+    return hashlib.sha256(version.encode() + Path(__file__).read_bytes()).hexdigest()
 
-    key = hashlib.sha256(
-        fingerprint().encode() + Path(__file__).read_bytes()
-    ).hexdigest()
+
+def generate(resume, cohort):
+    key = version_key(fingerprint())
     with ThreadPoolExecutor(3) as pool:
-        for path, ids in shards():
+        for path, ids in shards(cohort):
             if resume and path.exists():
                 with np.load(path, allow_pickle=False) as f:
                     if str(f["version"]) != key:
@@ -85,11 +110,13 @@ def generate(resume):
                     **{k: v for _, a in rows for k, v in a.items()},
                 )
             tmp.replace(path)
-            if (ids.stop - FRESH.start) % 128 == 0:
-                print(ids.stop - FRESH.start, "load sensitivity frames", flush=True)
+            if (ids.stop - cohort.start) % 128 == 0:
+                print(ids.stop - cohort.start, "load sensitivity frames", flush=True)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--resume", action="store_true")
-    generate(parser.parse_args().resume)
+    parser.add_argument("--confirm", action="store_true")
+    args = parser.parse_args()
+    generate(args.resume, CONFIRM if args.confirm else FRESH)

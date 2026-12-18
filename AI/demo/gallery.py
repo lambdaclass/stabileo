@@ -1,0 +1,120 @@
+"""Package only known offline HTML demos. Never export inputs or checkpoints."""
+
+import json
+import zipfile
+from html import escape
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+CARDS = (
+    (
+        "reliability.html",
+        "Measurement uncertainty",
+        "When should the model withhold a guess?",
+        "Compare correct guesses, mistakes and abstentions when loads, stiffness or instrument readings change.",
+    ),
+    (
+        "members/demo.html",
+        "Model review",
+        "Which gap matters most?",
+        "Look for the deleted member. Change the question to see which addition most reduces movement under load.",
+    ),
+    (
+        "debugger/demo.html",
+        "Model review",
+        "Can a planned opening fool the model?",
+        "Inspect a facade and mark a gap as intentional. Watch how the remaining suggestions change.",
+    ),
+    (
+        "planner/demo.html",
+        "Bracing",
+        "What happens after three edits?",
+        "Start without braces. Add one X at a time and compare movement in millimeters along two paths.",
+    ),
+    (
+        "pairs/demo.html",
+        "Bracing",
+        "Which three layouts should Rust check?",
+        "Compare fifteen possible pairs of braces with the three shortlisted layouts.",
+    ),
+    (
+        "hybrid/demo.html",
+        "Bracing",
+        "How far can six analyses go?",
+        "Watch a search change direction after each solver result. Compare the final layout with a simple motion rule.",
+    ),
+    (
+        "corners/demo.html",
+        "Bracing",
+        "Does tracking each corner help?",
+        "Try buildings 6014 and 6035. Compare the corner model with the physics rule and look for a missed target.",
+    ),
+)
+
+
+def reliability():
+    metrics = Path("members/projected-metrics.json")
+    source = "Local run"
+    if not metrics.is_file():
+        metrics = HERE.parent / "reference" / "projected-metrics.json"
+        source = "Reference run"
+    data = json.loads(metrics.read_text())
+    payload = json.dumps(data, allow_nan=False, separators=(",", ":")).replace(
+        "<", r"\u003c"
+    )
+    html = (
+        (HERE / "reliability.html")
+        .read_text()
+        .replace("METRIC_SOURCE", source)
+        .replace("/*MEMBER_CSS*/", (HERE / "member_review.css").read_text())
+        .replace("PROJECTED_DATA", payload)
+    )
+    Path("reliability.html").write_text(html)
+
+
+def build():
+    reliability()
+    study = json.loads((HERE.parent / "reference" / "roof-preview.json").read_text())
+    frame = study["frames"][study["start"]]
+    hero = {k: frame[k] for k in ("nodes", "members", "braces", "gaps", "sensors")}
+    full = Path("members/sensors.html").is_file()
+    first = "members/sensors.html" if full else "preview.html"
+    paths = [first]
+    cards = []
+    for path, category, title, body in CARDS:
+        if not Path(path).is_file():
+            continue
+        paths.append(path)
+        cards.append(
+            f'<a class="card" href="{path}"><small>{category}</small><h3>{escape(title)}</h3><p>{escape(body)}</p><b>Open experiment →</b></a>'
+        )
+    template = (HERE / "gallery.html").read_text()
+    data = json.dumps(hero, separators=(",", ":"), allow_nan=False).replace(
+        "<", r"\u003c"
+    )
+    html = (
+        template.replace("FIRST_LINK", first)
+        .replace("FRAME_COUNT", "24" if full else "3")
+        .replace("<!--CARDS-->", "\n".join(cards))
+        .replace("/*DRAW_FRAME*/", (HERE / "member_draw.js").read_text())
+        .replace("FRAME_DATA", data)
+    )
+    Path("index.html").write_text(html)
+    # Use a fixed timestamp and a small explicit allowlist for portable replay.
+    tmp = Path("offline.tmp")
+    with zipfile.ZipFile(tmp, "w") as archive:
+        for path in ["index.html", *paths]:
+            archive.writestr(
+                zipfile.ZipInfo(path),
+                Path(path).read_bytes(),
+                compress_type=zipfile.ZIP_DEFLATED,
+            )
+    with zipfile.ZipFile(tmp) as archive:
+        if archive.testzip() or archive.namelist() != ["index.html", *paths]:
+            raise ValueError("Incomplete demo archive")
+    tmp.replace("stabileo-demos.zip")
+    print(len(paths), "offline demos", flush=True)
+
+
+if __name__ == "__main__":
+    build()

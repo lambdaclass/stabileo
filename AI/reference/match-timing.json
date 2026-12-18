@@ -1,0 +1,36 @@
+{
+  "n": 128,
+  "frames": [
+    34001,
+    34128
+  ],
+  "methods": {
+    "shortlist": {
+      "analyses": 467,
+      "correct": 104,
+      "wrong": 3,
+      "withheld": 21,
+      "seconds": 16.901479110121727,
+      "median_ms": 137.01131939888,
+      "p90_ms": 182.32103523332623
+    },
+    "all_screened": {
+      "analyses": 2341,
+      "correct": 107,
+      "wrong": 3,
+      "withheld": 18,
+      "seconds": 73.44028355623595,
+      "median_ms": 586.7848949274048,
+      "p90_ms": 879.7267914284021
+    },
+    "all_batch": {
+      "analyses": 2637,
+      "correct": 107,
+      "wrong": 3,
+      "withheld": 18,
+      "seconds": 82.47656343085691,
+      "median_ms": 628.7934189895168,
+      "p90_ms": 884.3233986757696
+    }
+  }
+}

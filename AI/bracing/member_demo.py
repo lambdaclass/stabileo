@@ -6,12 +6,11 @@ from pathlib import Path
 
 import numpy as np
 import torch
+from member_bundle import bundle
 from member_cases import records
 from member_eval import METHODS, rank, rules, tie_order
 from member_features import describe
 from member_model import MODES, load, predict
-
-DEMO = Path(__file__).resolve().parents[1] / "demo"
 
 
 def scene(group, obs, ref, nets):
@@ -50,22 +49,6 @@ def geometry(group, obs, ref):
         "removed": ref.removed,
         "maximum": int(np.argmax(ref.effect)),
     }
-
-
-def bundle(name, output, data):
-    payload = json.dumps(data, separators=(",", ":"), allow_nan=False)
-    template = (DEMO / (name + ".html")).read_text()
-    script = (
-        (DEMO / "member_draw.js").read_text()
-        + "\n"
-        + (DEMO / (name + ".js")).read_text()
-    )
-    css = (DEMO / "member_review.css").read_text()
-    Path(output).write_text(
-        template.replace("/*MEMBER_CSS*/", css)
-        .replace("/*MEMBERS_JS*/", script)
-        .replace("MEMBER_DATA", payload.replace("<", r"\u003c"))
-    )
 
 
 def build():

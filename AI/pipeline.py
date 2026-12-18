@@ -118,13 +118,28 @@ def sensor_study(folder, args):
             args.fit_load or "fixed",
             *flags,
         )
+    if (
+        task in ("load-study", "projected")
+        and not (folder / "sensor-metrics.json").exists()
+    ):
+        run(RUNS, "pipeline.py", "sensors", *(["--resume"] if args.resume else []))
     if task == "load-study":
-        if not (folder / "sensor-metrics.json").exists():
-            run(RUNS, "pipeline.py", "sensors", *(["--resume"] if args.resume else []))
         run(folder, "bracing/load_cases.py", *(["--resume"] if args.resume else []))
         run(folder, "bracing/load_eval.py")
     if task == "verify" and (folder / "load-metrics.json").exists():
         run(folder, "bracing/load_eval.py", "--check")
+    if task == "projected":
+        flags = ["--resume"] if args.resume else []
+        run(folder, "bracing/load_basis.py", *flags)
+        run(folder, "bracing/projected_model.py")
+        run(folder, "bracing/projected_eval.py", "select")
+        run(folder, "bracing/load_cases.py", "--confirm", *flags)
+        run(folder, "bracing/projected_eval.py", "test")
+        run(folder, "bracing/test_projected.py", "--live")
+    if task == "verify" and (folder / "projected-metrics.json").exists():
+        for phase in ("select", "test"):
+            run(folder, "bracing/projected_eval.py", phase, "--check")
+        run(folder, "bracing/test_projected.py")
 
 
 def main():
@@ -151,8 +166,12 @@ def main():
             "members",
             "inspect",
             "sensors",
+            "preview",
+            "gallery",
             "load-study",
+            "projected",
             "match",
+            "time-match",
             "diagnose",
             "search",
         ],
@@ -173,7 +192,7 @@ def main():
     )
     parser.add_argument(
         "--fit-load",
-        choices=["fixed", "uniform", "separate"],
+        choices=["fixed", "uniform", "separate", "projected"],
         help="Load assumption for match.",
     )
     parser.add_argument(
@@ -215,15 +234,24 @@ def main():
     if (args.readings or args.fit_load) and task != "match":
         parser.error("--readings and --fit-load apply to match only.")
     has_sensors = (members / "sensor-metrics.json").exists()
+    if task == "time-match" and not has_sensors:
+        parser.error("Run sensors before timing roof matching.")
     if task == "match":
         if bool(args.model) != bool(args.readings):
             parser.error(
                 "Supply both --model and --readings, or neither for the example."
             )
+        if (
+            args.fit_load == "projected"
+            and not (members / "projected-selection.json").exists()
+        ):
+            parser.error("Run projected first to train the load-adjusted models.")
         if not has_sensors:
             parser.error("Run sensors first to train the matching models.")
-    if args.resume and task not in ("members", "sensors", "load-study"):
-        parser.error("--resume applies to members, sensors and load-study only.")
+    if args.resume and task not in ("members", "sensors", "load-study", "projected"):
+        parser.error(
+            "--resume applies to members, sensors, load-study and projected only."
+        )
     if (args.method or args.known_gap) and task != "inspect":
         parser.error("--method and --known-gap apply to inspect only.")
     if task == "inspect" and not has_members:
@@ -267,6 +295,17 @@ def main():
         or (task == "verify" and has_single)
     ):
         parser.error("Run a benchmark first to generate local outputs.")
+    if task in ("preview", "gallery", "verify"):
+        RUNS.mkdir(exist_ok=True)
+        run(RUNS, "bracing/member_bundle.py")
+        if task == "preview":
+            print((RUNS / "preview.html").as_uri())
+            return
+        if task == "gallery":
+            run(RUNS, "demo/gallery.py")
+            print((RUNS / "index.html").as_uri())
+            return
+        run(RUNS, "demo/sensors_check.js", "preview.html")
     if task not in ("verify", "demo", "diagnose"):
         os.environ["SOLVER"] = str(solver())
     RUNS.mkdir(exist_ok=True)
@@ -297,6 +336,8 @@ def main():
         run(pairs, "demo/pairs_demo.py")
         run(pairs, "demo/pairs_check.js")
         print((pairs / "demo.html").as_uri())
+    if task == "time-match":
+        run(members, "bracing/bench_match.py")
     if task == "benchmark":
         run(RUNS, "bracing/bench_batch.py")
     needs_planner = task == "hybrid" and not all(
@@ -386,10 +427,16 @@ def main():
         print((debugger / "demo.html").as_uri())
     if task in ("members", "inspect") or (task in ("verify", "demo") and has_members):
         member_study(members, args)
-    if task in ("sensors", "match", "load-study") or (
+    if task in ("sensors", "match", "load-study", "projected") or (
         task in ("verify", "demo") and has_sensors
     ):
         sensor_study(members, args)
+    if task in ("verify", "demo"):
+        if task == "demo":
+            run(RUNS, "bracing/member_bundle.py")
+        run(RUNS, "demo/gallery.py")
+        run(RUNS, "demo/gallery_check.js")
+        print((RUNS / "index.html").as_uri())
     print(f"Results in {RUNS}")
 
 

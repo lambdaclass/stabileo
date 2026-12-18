@@ -1,6 +1,6 @@
 function drawReview(row, id, angle, whole, answer, sensors = []) {
   const { nodes, gaps } = row,
-    story = gaps[id].story;
+    story = gaps[id]?.story;
   const show = ([, , s]) => whole || s === story;
   const members = row.members.filter(show),
     braces = row.braces.filter(show);
@@ -12,7 +12,7 @@ function drawReview(row, id, angle, whole, answer, sensors = []) {
     points[key] = [x * c - y * s, 0.46 * (x * s + y * c) - 0.89 * z];
   const bounds = members.concat(
     braces,
-    [gaps[id].ends],
+    id === null ? [] : [gaps[id].ends],
     answer === null ? [] : [gaps[answer].ends],
   );
   const ends = bounds.flatMap(([u, v]) => [u, v]);
@@ -54,8 +54,8 @@ function drawReview(row, id, angle, whole, answer, sensors = []) {
     .join("");
   svg += braces.map((edge) => line(edge, "#7ba3db", 2)).join("");
   if (answer !== null) svg += line(gaps[answer].ends, "#55eabc", 8);
-  svg += line(gaps[id].ends, "#ffbd5f", 4, true);
-  for (const node of gaps[id].ends) {
+  if (id !== null) svg += line(gaps[id].ends, "#ffbd5f", 4, true);
+  for (const node of gaps[id]?.ends ?? []) {
     const [x, y] = project(node);
     svg +=
       '<circle cx="' +

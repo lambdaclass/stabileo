@@ -6,8 +6,9 @@ from pathlib import Path
 
 import torch
 from load_fit import residual
+from member_bundle import bundle
 from member_cases import records
-from member_demo import bundle, geometry
+from member_demo import geometry
 from sensor_data import SITES, data, roof_indices
 from sensor_eval import SCENARIOS, compare, networks, queries
 
@@ -37,6 +38,8 @@ def frames(group, settings, nets):
         if ref.seed != seeds[i] or ref.removed != truth[i]:
             raise ValueError("Inconsistent example")
         sensors = list(zip(roof_indices(obs.grid)[0], SITES, strict=True))
+        if ref.seed == EXAMPLE:
+            sample_model = obs.model
         items.append(
             {**geometry(group, obs, ref), "sensors": sensors, "conditions": {}}
         )
@@ -50,7 +53,7 @@ def frames(group, settings, nets):
             measured = x["baseline"][i] + raw[i]
             xyz = measured.reshape(4, 3).tolist()
             if scenario == "low" and row["id"] == EXAMPLE:
-                example(obs_model(group, i), row["sensors"], xyz)
+                example(sample_model, row["sensors"], xyz)
             proposals = {}
             for method in (
                 "selected",
@@ -71,14 +74,10 @@ def frames(group, settings, nets):
             row["conditions"][scenario] = {
                 "readings": xyz,
                 "before": delta[i].tolist(),
-                "threshold": sigma * settings["cutoff"],
+                "threshold": max(1e-5, sigma * settings["cutoff"]),
                 "methods": proposals,
             }
     return items
-
-
-def obs_model(group, i):
-    return next(islice(records(group), i, None))[0].model
 
 
 def build():

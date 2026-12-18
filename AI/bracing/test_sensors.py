@@ -59,6 +59,10 @@ class RoofTest(unittest.TestCase):
         np.testing.assert_array_equal(read_packet(packet, grid)[0], reference[0])
         for bad in (
             {"unit": "m"},
+            {"noise_mm": True},
+            {"readings": None},
+            {"readings": [{}]},
+            {"readings": [{"node": 1, "xyz": [0, False, 0]}]},
             {"noise_mm": -1},
             {"noise_mm": float("nan")},
             {"readings": packet["readings"][:3]},
@@ -97,6 +101,13 @@ class RoofTest(unittest.TestCase):
                     torch.equal(combined[batch["valid"]], ranks[batch["valid"]])
                 )
 
+    def test_tie_break_cannot_override_pattern_rank(self):
+        prior = torch.arange(1064)[None]
+        sensor = prior.flip(1)
+        sensor[0, 1], sensor[0, -1] = 0, 1062
+        order = combine({"pattern": prior, "sensor": sensor}, "sensor", 1.0)
+        torch.testing.assert_close(order, prior)
+
     def test_screen_and_no_improvement(self):
         _, control = queries(self.x, self.library, self.truth, self.seeds, "low")
         ratios = gate(control, 0.01)
@@ -107,7 +118,15 @@ class RoofTest(unittest.TestCase):
             torch.zeros(4, 1), torch.zeros(4), distances, delta, delta, 1.0
         )
         self.assertEqual(
-            result, {"alarms": 2, "null_alarms": 2, "returned": 1, "correct_alarms": 1}
+            result,
+            {
+                "alarms": 2,
+                "null_alarms": 2,
+                "returned": 1,
+                "consistent": 1,
+                "correct_consistent": 1,
+                "correct_alarms": 1,
+            },
         )
 
     def test_templates_match_generator(self):

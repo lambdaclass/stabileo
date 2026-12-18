@@ -15,3 +15,5 @@ A masked graph experiment ranks possible missing exterior braces. The offline re
 The [beam and column study](../AI/MEMBER_REVIEW.md) generates gaps in synthetic 3D frames and measures the effect of restoring each member independently with the Rust solver.
 
 The [roof reading experiment](../AI/ROOF_READINGS.md) compares three proposed members against four simulated instruments and measures sensitivity to noise and load changes.
+
+The offline gallery includes a three-case preview and an interactive comparison of load assumptions, measurement errors and withheld suggestions. The preview uses only standard Python and a browser.

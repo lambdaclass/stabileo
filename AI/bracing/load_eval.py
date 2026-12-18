@@ -1,14 +1,13 @@
 """Frozen model stress test on fresh frames with paired load perturbations."""
 
 import argparse
-import hashlib
 import json
 from collections import Counter
 from pathlib import Path
 
 import numpy as np
 import torch
-from load_cases import shards
+from load_cases import CONFIRM, FRESH, shards, version_key
 from load_fit import METHODS, residual
 from member_cases import Observation
 from member_data import example
@@ -21,16 +20,15 @@ from sensor_eval import combine, hits, networks, paired, rankings, screened
 SIGMA = 0.01
 
 
-def dataset():
+def dataset(cohort=FRESH):
     version = json.loads(Path("irregular.json").read_text())["version"]
-    key = hashlib.sha256(
-        version.encode() + Path(__file__).with_name("load_cases.py").read_bytes()
-    ).hexdigest()
+    key = version_key(version)
+    columns = []
     diagnostics = Counter()
     excluded = {}
     rows, truth, nominal, horizontal, local = [], [], [], [], []
     analyses = 0
-    for path, ids in shards():
+    for path, ids in shards(cohort):
         with np.load(path, allow_pickle=False) as saved:
             if str(saved["version"]) != key:
                 raise ValueError(
@@ -66,6 +64,11 @@ def dataset():
                 nominal.append(torch.from_numpy(current))
                 horizontal.append(torch.from_numpy(wind))
                 local.append(torch.from_numpy(patch))
+                if cohort == CONFIRM:
+                    changed = torch.from_numpy(saved[f"{seed}_columns"])
+                    if changed.shape != (2, 12) or not torch.isfinite(changed).all():
+                        raise ValueError("Missing column perturbation")
+                    columns.append(changed)
                 truth.append(index)
     counts = torch.tensor([len(row["position"]) for row in rows])
     valid = torch.arange(counts.max())[None] < counts[:, None]
@@ -83,26 +86,34 @@ def dataset():
         "analyses": analyses,
         "warnings": dict(diagnostics),
     }
-    return meta, x, torch.tensor(truth), nominal, horizontal, torch.stack(local)
+    extras = {"localized": torch.stack(local)}
+    if columns:
+        extras["columns"] = torch.stack(columns)
+    return meta, x, torch.tensor(truth), nominal, horizontal, extras
 
 
-def scenarios(nominal, horizontal, local, truth):
+def scenarios(nominal, horizontal, extras, truth):
     """Each pair includes an unchanged control and a restored model."""
     idx = torch.stack([torch.zeros_like(truth), truth + 1], 1)
     rows = torch.arange(len(truth))[:, None]
     base, wind = nominal[rows, idx], horizontal[rows, idx]
     rng = torch.Generator().manual_seed(220341)
     noise = torch.randn(base.shape, generator=rng, dtype=base.dtype) * SIGMA
-    return {
+    cases = {
         "same": base + noise,
         "uniform": 1.02 * base + noise,
         "split": 1.10 * wind + 0.95 * (base - wind) + noise,
-        "localized": local + noise,
+        **{k: v + noise for k, v in extras.items()},
     }
+    if "columns" in extras:
+        bias = torch.zeros_like(base)
+        bias[:, :, 0] = 0.05
+        cases["bias"] = base + noise + bias
+    return cases
 
 
 def evaluate(check):
-    report, x, truth, nominal, horizontal, local = dataset()
+    report, x, truth, nominal, horizontal, extras = dataset()
     selection = json.loads(Path("sensor-selection.json").read_text())
     choice = selection["selected"]
     prior = selection["prior"]
@@ -110,7 +121,7 @@ def evaluate(check):
     report.update(
         noise_mm=SIGMA, cutoff=selection["cutoff"], selected=choice, prior=prior
     )
-    for scenario, observations in scenarios(nominal, horizontal, local, truth).items():
+    for scenario, observations in scenarios(nominal, horizontal, extras, truth).items():
         results = {}
         for method in METHODS:
             control, delta = residual(

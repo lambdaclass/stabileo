@@ -19,9 +19,10 @@ def signature(x):
 
 
 class SensorModel(nn.Module):
-    def __init__(self, mode):
+    def __init__(self, mode, projected=False):
         super().__init__()
         self.mode = mode
+        self.projected = projected
         self.sensor = nn.Sequential(
             nn.Linear(READINGS, 64),
             nn.SiLU(),
@@ -31,7 +32,7 @@ class SensorModel(nn.Module):
         # 20 candidate features, 36 connectivity values, 42 local motions,
         # two movement proxies and nine position/size features.
         self.state = nn.Sequential(
-            nn.Linear(109 + WIDTH, 128),
+            nn.Linear(109 + WIDTH + (READINGS if projected else 0), 128),
             nn.SiLU(),
             nn.Linear(128, 96),
             nn.SiLU(),
@@ -41,6 +42,8 @@ class SensorModel(nn.Module):
     def forward(self, x):
         n = x["context"].shape[1]
         baseline = self.sensor(torch.asinh(x["baseline"]))
+        if self.projected:
+            baseline = torch.cat([baseline, torch.asinh(x["horizontal"])], dim=-1)
         return self.state(
             torch.cat(
                 (
@@ -75,7 +78,10 @@ def objective(model, target, x, future):
     # building are negatives. The planted omission never enters training.
     b, n = future.shape[:2]
     std = future.new_tensor([0.0, 0.01, 0.1])[torch.randint(3, (b, n, 1))]
-    noisy = future + std * torch.randn_like(future)
+    noise = std * torch.randn_like(future)
+    if model.projected:
+        noise = noise @ x["projector"]
+    noisy = future + noise
     queries = F.normalize(model.sensor(signature(noisy)), dim=-1)
     normalized = F.normalize(predicted, dim=-1)
     logits = queries @ normalized.transpose(1, 2) / 0.06
@@ -92,7 +98,7 @@ def objective(model, target, x, future):
 
 def fit(observed, changes, mode, seed, epochs=40):
     torch.manual_seed(seed)
-    model = SensorModel(mode)
+    model = SensorModel(mode, projected="projector" in observed)
     teacher = (
         copy.deepcopy(model.sensor).requires_grad_(False) if mode == "jepa" else None
     )
@@ -122,11 +128,14 @@ def fit(observed, changes, mode, seed, epochs=40):
     return model.eval()
 
 
-def load(mode):
+def load(mode, projected=False):
+    prefix = "projected" if projected else "roof"
     nets = []
     for seed in SEEDS:
-        model = SensorModel(mode)
-        model.load_state_dict(torch.load(f"roof-{mode}-{seed}.pt", weights_only=True))
+        model = SensorModel(mode, projected)
+        model.load_state_dict(
+            torch.load(f"{prefix}-{mode}-{seed}.pt", weights_only=True)
+        )
         nets.append(model.eval())
     return nets
 
@@ -139,11 +148,15 @@ def scores(nets, x, delta):
     return values.masked_fill(~x["valid"], -torch.inf)
 
 
-if __name__ == "__main__":
-    observed, changes, _, _ = data("train")
+def train(observed, changes, prefix="roof"):
     for name in MODES:
         for init in SEEDS:
             model = fit(observed, changes, name, init)
-            path = Path(f"roof-{name}-{init}.tmp")
+            path = Path(f"{prefix}-{name}-{init}.tmp")
             torch.save(model.state_dict(), path)
             path.replace(path.with_suffix(".pt"))
+
+
+if __name__ == "__main__":
+    observed, changes, _, _ = data("train")
+    train(observed, changes)

@@ -2,7 +2,8 @@
 const fs = require("node:fs");
 const vm = require("node:vm");
 const assert = require("node:assert/strict");
-const html = fs.readFileSync("sensors.html", "utf8");
+const preview = process.argv[2] === "preview.html";
+const html = fs.readFileSync(preview ? "preview.html" : "sensors.html", "utf8");
 const [payload, script] = [
   ...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g),
 ].map((m) => m[1]);
@@ -20,7 +21,7 @@ const document = {
   querySelectorAll: () => buttons,
 };
 vm.runInNewContext(script, { document });
-assert.equal(study.frames.length, 24);
+assert.equal(study.frames.length, preview ? 3 : 24);
 assert.equal(study.frames[$("case").value].id, 34009);
 let stops = 0,
   wrong = 0,
@@ -66,7 +67,7 @@ for (let row = 0; row < study.frames.length; row++) {
       assert.ok($("view").innerHTML.includes("#55eabc"));
       if (
         rms(condition.before) <= condition.threshold ||
-        rms(closest.error) >= rms(condition.before)
+        rms(closest.error) > condition.threshold
       ) {
         assert.match(text, /No suggestion/);
         stops++;
@@ -86,4 +87,7 @@ for (let row = 0; row < study.frames.length; row++) {
 }
 assert.ok(stops > 0 && wrong > 0 && right > 0);
 assert.equal($("case").value, study.start);
-console.log("24 frames × 6 measurement conditions × 4 rankings passed");
+console.log(
+  study.frames.length,
+  "frames × 6 measurement conditions × 4 rankings passed",
+);

@@ -6,6 +6,14 @@ The paired benchmark asks for **three of 15 equal-mass layouts**. On 120 larger 
 
 This is a synthetic research benchmark. Stabileo's [interactive AI assistant](../docs/AI_MODELING_WORKFLOW.md) runs separately. The experiments do not establish code compliance, optimize concrete or steel quantities under design constraints, or measure production speedups.
 
+## Open a demo without training
+
+Run `python3 AI/pipeline.py gallery` from the repository root. Open `AI/runs/index.html` locally. On a fresh checkout this uses only the Python standard library, three saved roof-reading cases and an interactive comparison of 1,024 test frames. To share a copy, extract `AI/runs/stabileo-demos.zip` and open `index.html`. Existing trained demos appear automatically the next time you run `gallery`.
+
+Start with frame **34009**. The orange segment is a proposed addition. Choose a different row to see another hypothesis. Compare the error in millimeters with the noise threshold, then reveal the answer. Try **34003** for a misleading reading and **34000** for a hidden omission that barely changes the readings.
+
+Open **When should the model withhold a guess?** to compare results on fresh frames. Switch from matched loads to increased load on one side. Compare always choosing a member with requiring an error within the noise threshold. Move the omission-rate slider to see how rare omissions change the fraction of correct suggestions.
+
 ## Find an omission from four roof readings
 
 [Try the sensor experiment](ROOF_READINGS.md). The model compares a synthetic frame with four simulated roof displacements, shortlists three possible missing members and checks each with Rust. With 0.01 mm simulated noise and known loads, the correct gap appeared in the first three on 1,004 of 1,024 irregular frames. Changing the spatial load pattern triggered the noise screen on every unchanged control in a separate experiment. Run `AI/.venv/bin/python AI/pipeline.py sensors --resume` after setup and open `AI/runs/members/sensors.html`.
@@ -72,6 +80,8 @@ For a partial run, append an argument to the last command.
 
 | Argument | Work | Output under `AI/runs/` |
 |---|---|---|
+| `preview` | Build a three-frame replay from reference data with standard Python | `preview.html` |
+| `gallery` | Package the available offline demos, falling back to the preview | `index.html`, `stabileo-demos.zip` |
 | `sweep` | Solve 27 steel section combinations on a 2D frame, without training | `variants.csv` |
 | `single` | Generate 304 buildings, train six networks and replay predictions | `single/` |
 | `pairs` | Generate 536 buildings, train nine networks, evaluate and build the demo | `pairs/` |
@@ -89,7 +99,9 @@ For a partial run, append an argument to the last command.
 | `diagnose` | Rank possible missing diagonals in the generated example or a compatible `--model` file | `debugger/review.json` |
 | `members` | Run the optional beam and column study. Add `--resume` to reuse compatible archives | `members/` |
 | `sensors` | Train and test the optional roof response models, building member data if needed | `members/sensors.html` |
+| `time-match` | Compare timings and solver counts for shortlisting and exhaustive checks after `sensors` | `members/match-timing.json` |
 | `match` | Compare a model and four roof readings after `sensors` | `members/match.json` |
+| `projected` | Train and evaluate two-factor load-adjusted ranking on an independent test cohort | `members/projected-metrics.json` |
 | `load-study` | Test three load assumptions on fresh frames | `members/load-metrics.json` |
 | `inspect` | Review a synthetic or compatible `--model` frame after `members` | `members/review.json` |
 | `benchmark` | Check equivalence and time independent versus batched Rust solves | Terminal output |
