@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased (a correction for review, after 0.3.0-beta.4; no build carries it yet)
+
+- The clean-up of state folders left by a killed server removed a folder of another program when its name had the same prefix and it held a file named `owner` that was not a live process id (text, or the id of a process that had ended). A folder is now removed only when it proves to be one a supervisor made: the exact name `mkdtemp` gives, a real folder of the user (a link is never followed nor removed), and an `owner` record in the new format naming the supervisor and the folder's own device and inode, so a copy is not it. Folders left by 0.3.0-beta.4 keep the older record and are left to the operating system.
+- The supervisor tests give every supervisor they start a temporary folder of the test run, so the clean-up never runs over the machine's own temporary folder.
+- The privacy policy no longer suggests deleting every folder that starts with `stabileo-mcp-state-`, and says that a session lives as long as the server: export a `.ded` or a bundle before closing the assistant, updating or uninstalling.
+
 ## 0.3.0-beta.4 (the candidate for the private beta, not published)
 
 0.3.0-beta.3 plus the supervisor (pull request #2960). The recommended package for the private beta; 0.3.0-beta.3 stays as the reference without it. No change to the engine, its numerical formulation, its certificates or the WASM sources.
