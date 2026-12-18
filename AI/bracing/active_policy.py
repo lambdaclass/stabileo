@@ -59,7 +59,7 @@ class Inference:
         self.cross = np.zeros_like(self.weights)
         self.norm = np.zeros_like(self.weights)
 
-    def update(self, x, y):
+    def update(self, x, y, site=None):
         # Integrate one unknown scale shared by *all* observations. Re-fitting
         # independent nuisance scales per site would discard relative motion.
         error = y[:, None, :] - x
@@ -73,7 +73,7 @@ class Inference:
         return residual
 
 
-def observe(rule, initial, fields, trials, read, order=None, pairs=None):
+def observe(rule, initial, fields, trials, read, order=None, pairs=None, state=None):
     """Return (hypothesis, confidence, site) for each independent reading budget."""
     if len(initial) != len(fields) or fields.shape[1] < BUDGET or fields.shape[2] != 3:
         raise ValueError("Inconsistent hypothesis library")
@@ -84,7 +84,8 @@ def observe(rule, initial, fields, trials, read, order=None, pairs=None):
         or not np.isclose(initial.sum(), 1)
     ):
         raise ValueError("Invalid fields or prior")
-    state = Inference(initial, trials)
+    if state is None:
+        state = Inference(initial, trials)
     used = np.zeros((trials, fields.shape[1]), dtype=bool)
     batch = np.arange(trials)
     history = []
@@ -104,7 +105,7 @@ def observe(rule, initial, fields, trials, read, order=None, pairs=None):
         measured = read(site)
         if measured.shape != (trials, 3) or not np.isfinite(measured).all():
             raise ValueError("Invalid measurement")
-        residual = state.update(fields[:, site].transpose(1, 0, 2), measured)
+        residual = state.update(fields[:, site].transpose(1, 0, 2), measured, site)
         pick = state.weights[:, 1:].argmax(axis=1) + 1
         fit = residual[batch, pick] <= 9 * 3 * (step + 1)
         confidence = np.where(fit, state.weights[batch, pick], 0.0)

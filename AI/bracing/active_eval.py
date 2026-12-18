@@ -124,7 +124,9 @@ def run(group, nets, expected=None):
 def thresholds(confidence):
     # [frame, method, scenario, null/changed, replicate, step]
     clean = (
-        confidence[:, :, 0, 0].transpose(1, 3, 0, 2).reshape(len(METHODS), BUDGET, -1)
+        confidence[:, :, 0, 0]
+        .transpose(1, 3, 0, 2)
+        .reshape(confidence.shape[1], BUDGET, -1)
     )
     return np.maximum(
         0.5, np.sort(clean, axis=-1)[:, :, ::-1][:, :, clean.shape[2] // 100]
@@ -154,28 +156,38 @@ def paired(frame_differences):
     return [round(float(v) * 100, 3) for v in (frame_differences.mean(), low, high)]
 
 
-def report(hit, confidence, limits):
+DEFAULT_PAIRS = (
+    ("separation", "roof"),
+    ("separation", "variance"),
+    ("jepa", "response"),
+    ("jepa", "separation"),
+    ("jepa", "roof_jepa"),
+    ("pattern", "separation"),
+)
+
+
+def report(
+    hit,
+    confidence,
+    limits,
+    methods=METHODS,
+    conditions=CONDITIONS,
+    comparisons=DEFAULT_PAIRS,
+):
     result = counts(hit, confidence, limits)
     metrics = {}
-    for i, method in enumerate(METHODS):
+    for i, method in enumerate(methods):
         metrics[method] = {}
-        for j, condition in enumerate(CONDITIONS):
+        for j, condition in enumerate(conditions):
             metrics[method][condition] = {
                 name: values[:, i, j].sum(axis=(0, 1)).tolist()
                 for name, values in result.items()
             }
     primary = result["correct"][:, :, 0, :, 1].mean(axis=2)
     diffs = {}
-    for a, b in [
-        ("separation", "roof"),
-        ("separation", "variance"),
-        ("jepa", "response"),
-        ("jepa", "separation"),
-        ("jepa", "roof_jepa"),
-        ("pattern", "separation"),
-    ]:
+    for a, b in comparisons:
         diffs[f"{a} minus {b}"] = paired(
-            primary[:, list(METHODS).index(a)] - primary[:, list(METHODS).index(b)]
+            primary[:, list(methods).index(a)] - primary[:, list(methods).index(b)]
         )
     return {
         "trials_per_condition": len(hit) * REPEATS,

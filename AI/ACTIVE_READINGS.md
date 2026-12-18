@@ -14,3 +14,13 @@ Freeze the following comparison before scoring the new test frames. Each frame h
 - The primary endpoint is the percentage of hidden restorations correctly identified with **two readings on irregular frames**. Report wrong suggestions, abstentions and false suggestions on unchanged frames separately. Compare changes in correct identification with paired intervals, resampling entire frames. Retain the other budgets and challenges as secondary outcomes.
 
 The forecast library costs one baseline solve and one solve per possible restoration. This experiment tests the value of another simulated reading when that library is available. It does not establish a saving in solver time. Real access, installation, instrument bias, competing faults and as-built uncertainty remain unmeasured.
+
+## Confirmation under changed assumptions
+
+The regular-frame test exposed false suggestions under one-sided loading. A separate experiment reserves new irregular frames, seeds 60000–61023 for calibration and 62000–64047 for confirmation. Keep the same decision rule, noise, replicate count and two-reading endpoint. Compare the original policy, an adjusted policy and a cheaper version of the adjusted policy.
+
+The adjusted likelihood includes three more uncertain response directions, obtained from the baseline model only. Use the horizontal-load-only displacement times 0.03, the difference caused by increasing the right half's downward loads by 10%, and the difference caused by reducing column bending inertia by 5%. Give each direction an independent standard normal coefficient. One coefficient applies across the whole observed vector. Add the resulting covariance to the sensor noise, whiten by Cholesky factorization and integrate the common load multiplier as before. These deliberately approximate the same effects on every candidate.
+
+The cheaper policy keeps the three highest ranked add-backs from the initial learned prior, preserves half the prior mass for the unchanged hypothesis and renormalizes the other half over those three. Its forecast budget is seven solves including the baseline and three sensitivity runs. Any omitted candidate remains a miss if it was the hidden member. The evaluation still simulates the full library for controlled comparisons. Count those costs separately.
+
+Test matched loads, 6.5% additional vertical load on the right, a 3% column inertia reduction, both a 7% increase on the **left** and a 4% inertia reduction, and a 10% increase confined to the top floor. The last pattern has no explicit direction in the model. The main checks are the change in false suggestions on the shifted controls and the cost in correct identifications at two readings. No challenge field may be used as a forecast.
