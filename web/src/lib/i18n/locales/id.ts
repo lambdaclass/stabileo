@@ -17602,6 +17602,7 @@ const id: Translations = {
   'rcSheets.joint.envelopes': "Masukkan nilai maksimum terfaktor kedua sisi untuk semua kombinasi. Vu adalah gaya geser dan Nu gaya tarik neto. Masukkan 0 bila tidak ada tarik.",
   'rcSheets.joint.casting': "Saya mengonfirmasi pengecoran monolitik dengan beton berat normal dan tulangan ADN 420.",
   'rcSheets.joint.developed': "Saya telah memeriksa kontinuitas dan penyaluran untuk mencapai fy pada kedua sisi setiap bidang geser.",
+  "rcSheets.joint.remove": "Hapus konfirmasi",
   'rcSheets.v.stirrupSpacing': "Jarak sengkang maksimum",
   'rcSheets.v.torsionNeglect': "Torsi boleh diabaikan",
   'rcSheets.v.stirrupsVT': "Sengkang untuk geser dan torsi (per kaki)",

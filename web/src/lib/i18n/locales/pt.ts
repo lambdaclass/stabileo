@@ -16483,6 +16483,7 @@ const pt: Translations = {
   "rcSheets.joint.envelopes": "Informe os máximos de cálculo nas duas faces para todas as combinações. Vu é o esforço cortante e Nu a tração líquida. Digite 0 se não houver tração.",
   "rcSheets.joint.casting": "Confirmo concretagem monolítica com concreto de peso normal e barras ADN 420.",
   "rcSheets.joint.developed": "Verifiquei a continuidade e a ancoragem para desenvolver fy nos dois lados de cada plano de cisalhamento.",
+  "rcSheets.joint.remove": "Remover confirmação",
   "rcSheets.v.stirrupSpacing": "Espaçamento máximo dos estribos",
   "rcSheets.v.torsionNeglect": "A torção pode ser desprezada",
   "rcSheets.v.stirrupsVT": "Estribos por cisalhamento e torção (por ramo)",

@@ -16679,6 +16679,7 @@ const fr: Translations = {
   "rcSheets.joint.envelopes": "Saisissez les maxima pondérés des deux faces pour toutes les combinaisons. Vu est le cisaillement et Nu la traction nette. Saisissez 0 sans traction.",
   "rcSheets.joint.casting": "Je confirme le coulage monolithique en béton de masse volumique normale avec des barres ADN 420.",
   "rcSheets.joint.developed": "J’ai vérifié la continuité et l’ancrage pour atteindre fy de part et d’autre de chaque plan de cisaillement.",
+  "rcSheets.joint.remove": "Supprimer la confirmation",
   "rcSheets.v.stirrupSpacing": "Espacement maximal des étriers",
   "rcSheets.v.torsionNeglect": "La torsion peut être négligée",
   "rcSheets.v.stirrupsVT": "Étriers pour tranchant et torsion (par brin)",

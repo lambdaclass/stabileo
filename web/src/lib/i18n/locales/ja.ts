@@ -17602,6 +17602,7 @@ const ja: Translations = {
   'rcSheets.joint.envelopes': "全組合せの両面における係数適用後の最大値を入力します。Vu はせん断力、Nu は正味引張力です。引張力がない場合は 0 を入力してください。",
   'rcSheets.joint.casting': "普通コンクリートと ADN 420 鉄筋による一体打ちを確認しました。",
   'rcSheets.joint.developed': "各せん断面の両側で fy を発揮できる連続性と定着を確認しました。",
+  "rcSheets.joint.remove": "確認を取り消す",
   'rcSheets.v.stirrupSpacing': "あばら筋の最大間隔",
   'rcSheets.v.torsionNeglect': "ねじりを無視できる",
   'rcSheets.v.stirrupsVT': "せん断とねじりに対するあばら筋（1 脚あたり）",

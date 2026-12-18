@@ -16679,6 +16679,7 @@ const de: Translations = {
   "rcSheets.joint.envelopes": "Gib die Bemessungshöchstwerte beider Seiten aus allen Kombinationen ein. Vu ist die Querkraft und Nu die Nettozugkraft. Ohne Zug 0 eingeben.",
   "rcSheets.joint.casting": "Ich bestätige monolithische Herstellung mit Normalbeton und Stäben ADN 420.",
   "rcSheets.joint.developed": "Ich habe Durchgängigkeit und Verankerung für fy auf beiden Seiten jeder Schubfuge geprüft.",
+  "rcSheets.joint.remove": "Bestätigung entfernen",
   "rcSheets.v.stirrupSpacing": "Größter Bügelabstand",
   "rcSheets.v.torsionNeglect": "Torsion darf vernachlässigt werden",
   "rcSheets.v.stirrupsVT": "Bügel für Querkraft und Torsion (je Schenkel)",

@@ -16145,6 +16145,7 @@ const it: Translations = {
   "rcSheets.joint.envelopes": "Inserisci i massimi di progetto su entrambe le facce per tutte le combinazioni. Vu è il taglio e Nu la trazione netta. Inserisci 0 in assenza di trazione.",
   "rcSheets.joint.casting": "Confermo il getto monolitico con calcestruzzo di peso normale e barre ADN 420.",
   "rcSheets.joint.developed": "Ho verificato la continuità e l’ancoraggio per sviluppare fy su entrambi i lati di ogni piano di taglio.",
+  "rcSheets.joint.remove": "Rimuovi conferma",
   "rcSheets.v.stirrupSpacing": "Passo massimo delle staffe",
   "rcSheets.v.torsionNeglect": "La torsione può essere trascurata",
   "rcSheets.v.stirrupsVT": "Staffe per taglio e torsione (per braccio)",

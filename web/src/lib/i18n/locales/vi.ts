@@ -17602,6 +17602,7 @@ const vi: Translations = {
   'rcSheets.joint.envelopes': "Nhập giá trị tính toán lớn nhất của cả hai mặt cho mọi tổ hợp. Vu là lực cắt và Nu là lực kéo thuần. Nhập 0 nếu không có lực kéo.",
   'rcSheets.joint.casting': "Tôi xác nhận đổ liền khối bằng bê tông trọng lượng thường và cốt thép ADN 420.",
   'rcSheets.joint.developed': "Tôi đã kiểm tra tính liên tục và neo để đạt fy ở hai bên mỗi mặt cắt trượt.",
+  "rcSheets.joint.remove": "Xóa xác nhận",
   'rcSheets.v.stirrupSpacing': "Khoảng cách cốt đai tối đa",
   'rcSheets.v.torsionNeglect': "Có thể bỏ qua xoắn",
   'rcSheets.v.stirrupsVT': "Cốt đai chịu cắt và xoắn (mỗi nhánh)",

@@ -16506,6 +16506,7 @@ const nl: Translations = {
   "rcSheets.joint.envelopes": "Voer voor beide zijden de grootste rekenwaarden van alle combinaties in. Vu is de dwarskracht en Nu de netto trekkracht. Vul 0 in bij afwezigheid van trek.",
   "rcSheets.joint.casting": "Ik bevestig een monolithische stort met normaal beton en ADN 420-staven.",
   "rcSheets.joint.developed": "Ik heb de continuïteit en verankering voor het bereiken van fy aan beide zijden van elk afschuifvlak gecontroleerd.",
+  "rcSheets.joint.remove": "Bevestiging verwijderen",
   "rcSheets.v.stirrupSpacing": "Maximale beugelafstand",
   "rcSheets.v.torsionNeglect": "Torsie mag worden verwaarloosd",
   "rcSheets.v.stirrupsVT": "Beugels voor dwarskracht en torsie (per snede)",

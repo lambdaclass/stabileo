@@ -17602,6 +17602,7 @@ const ko: Translations = {
   'rcSheets.joint.envelopes': "모든 조합에 대해 양쪽 면의 최대 계수하중 효과를 입력하세요. Vu는 전단력, Nu는 순인장력입니다. 인장력이 없으면 0을 입력하세요.",
   'rcSheets.joint.casting': "보통중량 콘크리트와 ADN 420 철근을 사용한 일체 타설을 확인했습니다.",
   'rcSheets.joint.developed': "각 전단면 양측에서 fy를 발휘할 수 있도록 연속성과 정착을 확인했습니다.",
+  "rcSheets.joint.remove": "확인 취소",
   'rcSheets.v.stirrupSpacing': "스터럽 최대 간격",
   'rcSheets.v.torsionNeglect': "비틀림 무시 가능",
   'rcSheets.v.stirrupsVT': "전단과 비틀림에 대한 스터럽(다리당)",

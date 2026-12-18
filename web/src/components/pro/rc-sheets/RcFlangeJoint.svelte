@@ -1,14 +1,25 @@
+<script module lang="ts">
+  import type { BeamRow } from '../../../lib/rc-sheets/beam-row';
+
+  // Keep unfinished edits across identical recalculations. A new basis or a saved
+  // or removed confirmation must initialise the fields again.
+  export function jointFormKey(row: BeamRow) {
+    return JSON.stringify([row.key, row.jointReview?.basis, row.jointReview?.input]);
+  }
+</script>
+
 <script lang="ts">
   import { untrack } from 'svelte';
   import { decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
   import { t, i18n } from '../../../lib/i18n';
-  import type { BeamRow } from '../../../lib/rc-sheets/beam-row';
+  import { storedDesignData } from '../../../lib/store/design-data';
   import { setFlangeJoint } from '../../../lib/store/rc-sheets.svelte';
   import { currentSheetRows, sheetsRun } from '../../../lib/store/rc-sheets-view.svelte';
 
-  let { row, review }: { row: BeamRow; review: NonNullable<BeamRow['jointReview']> } = $props();
+  let { row, review }: { row: BeamRow; review: BeamRow['jointReview'] } = $props();
   const fmt = $derived(makeFmt(decimalFor(i18n.locale)));
-  const saved = untrack(() => review.input);
+  const stored = $derived(storedDesignData().rcSheets?.flangeJoints?.[row.key]);
+  const saved = untrack(() => review?.input);
   let vu = $state<number | undefined>(saved?.vu);
   let nu = $state<number | undefined>(saved?.nu);
   let casting = $state(!!saved);
@@ -18,24 +29,28 @@
     && nu !== undefined && Number.isFinite(nu) && nu >= 0);
 
   function apply() {
-    if (!valid || vu === undefined || nu === undefined) return;
+    if (!review || !valid || vu === undefined || nu === undefined) return;
     setFlangeJoint(row, { basis: review.basis, casting: 'monolithic-normal', developed: true, vu, nu });
   }
 </script>
 
-<fieldset disabled={!current} data-testid="rc-flange-joint">
-  <legend>{t('rcSheets.v.flangeJoint')}</legend>
-  <p>#{review.mark} · f'c = {fmt(review.fc)} MPa · Vu ≥ {fmt(review.vu)} kN/m</p>
-  <p>{t('rcSheets.joint.envelopes')}</p>
-  <div class="forces">
-    <label>Vu (kN/m) <input type="number" min="0" step="any" required bind:value={vu} /></label>
-    <label>Nu (kN/m) <input type="number" min="0" step="any" required bind:value={nu} /></label>
-  </div>
-  <label><input type="checkbox" bind:checked={casting} /> {t('rcSheets.joint.casting')}</label>
-  <label><input type="checkbox" bind:checked={developed} /> {t('rcSheets.joint.developed')}</label>
-  <button type="button" disabled={!valid} onclick={apply}>{t('rcSheets.alt.apply')}</button>
-  {#if saved}<button type="button" onclick={() => setFlangeJoint(row, null)}>{t('rcSheets.foundation.pileRemoveLayer')}</button>{/if}
-</fieldset>
+{#if review || stored}
+  <fieldset disabled={!current} data-testid="rc-flange-joint">
+    <legend>{t('rcSheets.v.flangeJoint')}</legend>
+    {#if review}
+      <p>#{review.mark} · f'c = {fmt(review.fc)} MPa · Vu ≥ {fmt(review.vu)} kN/m</p>
+      <p>{t('rcSheets.joint.envelopes')}</p>
+      <div class="forces">
+        <label>Vu (kN/m) <input type="number" min="0" step="any" required bind:value={vu} /></label>
+        <label>Nu (kN/m) <input type="number" min="0" step="any" required bind:value={nu} /></label>
+      </div>
+      <label><input type="checkbox" bind:checked={casting} /> {t('rcSheets.joint.casting')}</label>
+      <label><input type="checkbox" bind:checked={developed} /> {t('rcSheets.joint.developed')}</label>
+      <button type="button" disabled={!valid} onclick={apply}>{t('rcSheets.alt.apply')}</button>
+    {/if}
+    {#if stored}<button type="button" data-testid="rc-joint-remove" onclick={() => setFlangeJoint(row, null)}>{t('rcSheets.joint.remove')}</button>{/if}
+  </fieldset>
+{/if}
 
 <style>
   fieldset { min-width: 0; margin: 6px 0; padding: 8px; border: 1px solid var(--st-hair); border-radius: 6px; font-size: 0.75rem; }

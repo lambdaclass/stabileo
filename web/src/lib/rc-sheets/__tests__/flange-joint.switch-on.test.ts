@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render } from 'svelte/server';
-import RcFlangeJoint from '../../../components/pro/rc-sheets/RcFlangeJoint.svelte';
+import * as project from '../../store/design-data';
+import RcFlangeJoint, { jointFormKey } from '../../../components/pro/rc-sheets/RcFlangeJoint.svelte';
 import { meshArea } from '../bars';
 import { beamRow } from '../beam-row';
 import { readSheetRecord } from '../../model/active-sheet-option-reader';
@@ -223,6 +224,37 @@ describe('CIRSOC 201-2025 §22.9 on an adopted interior joint', () => {
     expect(body.match(/type="checkbox"/g)).toHaveLength(2);
     expect(body).not.toMatch(/<input[^>]+(?:checked|value=)/);
     expect(body).toContain('disabled');
+  });
+
+  it('retains drafts only while the review basis and the saved confirmation match', () => {
+    const { first, beam, read, context } = confirmed();
+    const reviewed = read();
+    expect(jointFormKey(read())).toEqual(jointFormKey(reviewed));
+    expect(jointFormKey(first)).not.toEqual(jointFormKey(reviewed));
+    delete context.inputs![beam.key];
+    expect(jointFormKey(read())).toEqual(jointFormKey(first));
+    beam.demand.combos[0]!.stations![1]!.v++;
+    expect(jointFormKey(read())).not.toEqual(jointFormKey(first));
+  });
+
+  it('allows removal of a stale confirmation without using it to fill the form', () => {
+    const { beam, read, input } = confirmed();
+    const stored = vi.spyOn(project, 'storedDesignData').mockReturnValue({
+      version: 1, rcSheets: { version: 1, adopted: {}, flangeJoints: { [beam.key]: input } },
+    });
+    try {
+      beam.demand.combos[0]!.stations![1]!.v++;
+      const row = read();
+      const { body } = render(RcFlangeJoint, { props: { row, review: row.jointReview } });
+      expect(body).toContain('rc-joint-remove');
+      expect(body).not.toMatch(/<input[^>]+(?:checked|value=)/);
+      beam.demand.combos[0]!.stations = [];
+      const ineligible = render(RcFlangeJoint, { props: { row: read(), review: undefined } }).body;
+      expect(ineligible).toContain('rc-joint-remove');
+      expect(ineligible).not.toContain('<input');
+    } finally {
+      stored.mockRestore();
+    }
   });
 
   it('round trips only complete, finite, explicit confirmations, including zero tension', () => {

@@ -17602,6 +17602,7 @@ const pl: Translations = {
   'rcSheets.joint.envelopes': "Wprowadź największe wartości obliczeniowe dla obu stron ze wszystkich kombinacji. Vu to siła tnąca, Nu to wypadkowa siła rozciągająca. Bez rozciągania wpisz 0.",
   'rcSheets.joint.casting': "Potwierdzam wykonanie monolityczne z betonu zwykłego z prętami ADN 420.",
   'rcSheets.joint.developed': "Sprawdzono ciągłość i zakotwienie do osiągnięcia fy po obu stronach każdej płaszczyzny ścinania.",
+  "rcSheets.joint.remove": "Usuń potwierdzenie",
   'rcSheets.v.stirrupSpacing': "Maksymalny rozstaw strzemion",
   'rcSheets.v.torsionNeglect': "Skręcanie można pominąć",
   'rcSheets.v.stirrupsVT': "Strzemiona na ścinanie i skręcanie (na cięcie)",

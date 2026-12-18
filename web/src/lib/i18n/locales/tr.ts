@@ -16680,6 +16680,7 @@ const tr: Translations = {
   "rcSheets.joint.envelopes": "Tüm birleşimler için iki yüzdeki en büyük katsayılı değerleri girin. Vu kesme, Nu net çekme kuvvetidir. Çekme yoksa 0 girin.",
   "rcSheets.joint.casting": "Normal ağırlıklı beton ve ADN 420 donatı ile monolitik dökümü onaylıyorum.",
   "rcSheets.joint.developed": "Her kesme düzleminin iki tarafında fy değerine ulaşmak için sürekliliği ve ankrajı kontrol ettim.",
+  "rcSheets.joint.remove": "Onayı kaldır",
   "rcSheets.v.stirrupSpacing": "Maksimum etriye aralığı",
   "rcSheets.v.torsionNeglect": "Burulma ihmal edilebilir",
   "rcSheets.v.stirrupsVT": "Kesme ve burulma etriyesi (kol başına)",

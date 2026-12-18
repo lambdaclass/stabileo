@@ -16841,6 +16841,7 @@ const en: Record<string, string> = {
   "rcSheets.joint.envelopes": "Enter the factored maxima for both faces over all combinations. Vu is shear and Nu is net tension. Enter 0 for no tension.",
   "rcSheets.joint.casting": "I confirm monolithic casting with normal-weight concrete and ADN 420 bars.",
   "rcSheets.joint.developed": "I verified continuity and anchorage to develop fy on both sides of each shear plane.",
+  "rcSheets.joint.remove": "Remove confirmation",
   "rcSheets.v.stirrupSpacing": "Maximum stirrup spacing",
   "rcSheets.v.torsionNeglect": "Torsion may be neglected",
   "rcSheets.v.stirrupsVT": "Stirrups for shear and torsion (per leg)",

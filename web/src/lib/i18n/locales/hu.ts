@@ -16388,6 +16388,7 @@ const hu: Translations = {
   "rcSheets.joint.envelopes": "Adja meg a két oldal összes kombinációra számított legnagyobb tervezési értékeit. Vu a nyíróerő, Nu a nettó húzóerő. Ha nincs húzás, adjon meg 0-t.",
   "rcSheets.joint.casting": "Megerősítem a monolit kialakítást normálbetonnal és ADN 420 betonacéllal.",
   "rcSheets.joint.developed": "Ellenőriztem a folytonosságot és az fy eléréséhez szükséges lehorgonyzást minden nyírási sík mindkét oldalán.",
+  "rcSheets.joint.remove": "Megerősítés eltávolítása",
   "rcSheets.v.stirrupSpacing": "Maximális kengyeltávolság",
   "rcSheets.v.torsionNeglect": "A csavarás elhanyagolható",
   "rcSheets.v.stirrupsVT": "Kengyelek nyírásra és csavarásra (száranként)",
