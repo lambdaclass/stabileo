@@ -23,7 +23,7 @@ export interface McpTool {
   run: (args: Record<string, unknown>, ws: Workspace, ctx?: ToolContext) => Promise<ToolOutput>;
 }
 
-export const SERVER_VERSION = '0.3.0-beta.1';
+export const SERVER_VERSION = '0.3.0-beta.2';
 export const VIEWER_URI = 'ui://stabileo/viewer.html';
 
 export const MODEL_ARG = { type: 'string', description: 'Model id (m1, m2…). Default: the current model' } as const;

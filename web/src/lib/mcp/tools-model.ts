@@ -7,7 +7,7 @@ import { findProfile } from '../engine/generators/profile-resolve';
 import { modelSummary, memberWeightKg, resultsSummary, solvedSections } from './results';
 import { built, dropUntouchedDefaults } from './answers';
 import { ToolRefusal, type Workspace } from './workspace';
-import { caseIdOf } from './scope';
+import { caseIdOf, checkNewName } from './scope';
 import { generatorToolset } from './generators';
 import { MODEL_ARG, sig, type McpTool } from './tool';
 
@@ -78,8 +78,8 @@ function applyEdits(a: Record<string, any>): string[] {
   const caseOf = (v: unknown) => (v === undefined ? (modelStore.model.loadCases[0]?.id ?? 1) : caseIdOf(v));
   const newCases = new Map<string, number>();
   for (const c of a.add_load_cases ?? []) {
-    if (typeof c?.name !== 'string' || !c.name) throw new ToolRefusal('add_load_cases: each needs a name.');
-    newCases.set(c.name, modelStore.addLoadCase(c.name, (c.type ?? '') as never));
+    const name = checkNewName(c?.name, [...modelStore.model.loadCases.map((x) => x.name), ...newCases.keys()], 'load case');
+    newCases.set(name, modelStore.addLoadCase(name, (c.type ?? '') as never));
   }
   if (newCases.size) done.push(`${newCases.size} load case(s) added: ${[...newCases].map(([n, id]) => `${id} "${n}"`).join(', ')}`);
   const added: number[] = [];
@@ -233,7 +233,8 @@ const setCombinations: McpTool = {
       if (c.factors.some((f) => !Number.isFinite(f.factor))) throw new ToolRefusal(`Combination "${c.name}" has a factor that is not a number.`);
       if (new Set(c.factors.map((f) => f.caseId)).size !== c.factors.length) throw new ToolRefusal(`Combination "${c.name}" names a case twice.`);
     }
-    if (new Set(parsed.map((c) => c.name)).size !== parsed.length) throw new ToolRefusal('Two combinations have the same name.');
+    parsed.forEach((c, i) => checkNewName(c.name, parsed.slice(0, i).map((x) => x.name), 'combination'));
+    for (const c of parsed) if (c.factors.every((f) => f.factor === 0)) throw new ToolRefusal(`Combination "${c.name}" has every factor zero: it carries no load.`);
     ws.change(m, 'set_combinations', () => modelStore.batch(() => {
       for (const c of [...modelStore.combinations]) modelStore.removeCombination(c.id);
       for (const c of parsed) modelStore.addCombination(c.name, c.factors);
@@ -344,7 +345,8 @@ function compareResults(a: Summary, b: Summary) {
       const da = ra.largest_displacement?.total_mm ?? 0, db = rb.largest_displacement?.total_mm ?? 0;
       rows.push({
         [kind === 'cases' ? 'case' : 'combination']: ra.name, largest_displacement_mm: [da, db], change_pct: da ? sig(((db - da) / da) * 100) : null,
-        vertical_reaction_kN: [ra.reactions_sum_kN.fz, rb.reactions_sum_kN.fz], verification: [ra.verification.status, rb.verification.status],
+        vertical_reaction_kN: [ra.reactions_sum_kN.fz, rb.reactions_sum_kN.fz], verification: [ra.verification.status, rb.verification.status], valid: [ra.valid, rb.valid],
+        ...(!ra.valid || !rb.valid ? { warning: 'One side is not an equilibrium of its model (no convergence): this row is not a comparison of solutions.' } : {}),
       });
     }
   };

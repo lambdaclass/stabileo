@@ -67,12 +67,14 @@ async function appSolve(selfWeight: boolean) {
   return allResults();
 }
 
-function openLink(url: string) {
+async function openLink(url: string) {
   const hash = url.slice(url.indexOf('#'));
   vi.stubGlobal('location', { hash, pathname: '/app/pro', search: '', origin: 'https://stabileo.com' });
   vi.stubGlobal('history', { replaceState: () => undefined });
+  vi.stubGlobal('window', { dispatchEvent: () => true });
   try {
     expect(loadFromURLHash()).toBe('data');
+    await new Promise((r) => setTimeout(r, 0));
   } finally {
     vi.unstubAllGlobals();
   }
@@ -122,7 +124,7 @@ describe('equivalence with the Stabileo app', () => {
     const { url } = await call('open_in_stabileo');
     expect(url.startsWith('https://stabileo.com/app/pro#')).toBe(true);
     modelStore.clear();
-    openLink(url);
+    await openLink(url);
     expect(essence()).toEqual(model);
     const worst = compare(mcp, await appSolve(true));
     expect(worst).toBeLessThan(1e-12);
@@ -152,7 +154,7 @@ describe('equivalence with the Stabileo app', () => {
     const model = essence();
     const { url } = await call('open_in_stabileo');
     modelStore.clear();
-    openLink(url);
+    await openLink(url);
     expect(essence()).toEqual(model);
     expect(compare(mcp, await appSolve(true))).toBeLessThan(1e-12);
   });

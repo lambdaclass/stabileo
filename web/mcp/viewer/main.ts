@@ -11,7 +11,7 @@ import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 
-interface Scope { key: string; name: string; kind: string; certified: boolean | null; d: number[][]; n: number[]; m: number[] }
+interface Scope { key: string; name: string; kind: string; certified: boolean | null; invalid?: string; d: number[][]; n: number[]; m: number[] }
 interface Mode { n: number; label: string; value: number; dir?: string; shape: number[][] }
 interface ModeSet { kind: 'modal' | 'buckling'; items: Mode[]; loads?: string; verified?: boolean | null }
 interface View {
@@ -23,9 +23,9 @@ interface View {
 }
 
 const WORDS = {
-  en: { metrics: { vertical_mm: 'Vertical deflection [mm]', largest_displacement_mm: 'Largest displacement [mm]', max_moment_kNm: 'Largest moment [kN·m]', max_axial_kN: 'Largest axial force [kN]', weight_kg: 'Weight [kg]', freq_z: 'First vertical frequency [Hz]', freq_y: 'First lateral frequency [Hz]', buckling: 'First buckling factor' }, model: 'Model', deformed: 'Deformed', axial: 'Axial N', moment: 'Moment M', loads: 'Loads', scale: 'Scale', open: 'Open in Stabileo', ask: 'Ask about it', full: 'Full screen', waiting: 'Waiting for a result from Stabileo…', certified: 'certified', uncertified: 'not certified', tension: 'tension', compression: 'compression', member: 'Member', node: 'Node', section: 'Section', mode: 'Mode', animate: 'Animate', metric: 'Show', noModel: 'No model in this result.', under: 'under', bucklesBelowOne: 'λ < 1: it buckles under these loads', weight: 'Weight [kg]', ask_text: (id: number, sec: string, model: string, scope: string) => `Tell me about member ${id} (${sec}) of model ${model} under ${scope}: its forces, what governs it and whether it looks right.` },
-  es: { metrics: { vertical_mm: 'Flecha vertical [mm]', largest_displacement_mm: 'Mayor desplazamiento [mm]', max_moment_kNm: 'Mayor momento [kN·m]', max_axial_kN: 'Mayor axil [kN]', weight_kg: 'Peso [kg]', freq_z: 'Primera frecuencia vertical [Hz]', freq_y: 'Primera frecuencia lateral [Hz]', buckling: 'Primer factor de pandeo' }, model: 'Modelo', deformed: 'Deformada', axial: 'Axil N', moment: 'Momento M', loads: 'Cargas', scale: 'Escala', open: 'Abrir en Stabileo', ask: 'Preguntar', full: 'Pantalla completa', waiting: 'Esperando un resultado de Stabileo…', certified: 'certificado', uncertified: 'sin certificar', tension: 'tracción', compression: 'compresión', member: 'Barra', node: 'Nudo', section: 'Sección', mode: 'Modo', animate: 'Animar', metric: 'Mostrar', noModel: 'Este resultado no trae un modelo.', under: 'con', bucklesBelowOne: 'λ < 1: pandea con estas cargas', weight: 'Peso [kg]', ask_text: (id: number, sec: string, model: string, scope: string) => `Contame de la barra ${id} (${sec}) del modelo ${model} con ${scope}: sus esfuerzos, qué la gobierna y si se ve bien.` },
-  pt: { metrics: { vertical_mm: 'Flecha vertical [mm]', largest_displacement_mm: 'Maior deslocamento [mm]', max_moment_kNm: 'Maior momento [kN·m]', max_axial_kN: 'Maior axial [kN]', weight_kg: 'Peso [kg]', freq_z: 'Primeira frequência vertical [Hz]', freq_y: 'Primeira frequência lateral [Hz]', buckling: 'Primeiro fator de flambagem' }, model: 'Modelo', deformed: 'Deformada', axial: 'Axial N', moment: 'Momento M', loads: 'Cargas', scale: 'Escala', open: 'Abrir no Stabileo', ask: 'Perguntar', full: 'Tela cheia', waiting: 'Aguardando um resultado do Stabileo…', certified: 'certificado', uncertified: 'não certificado', tension: 'tração', compression: 'compressão', member: 'Barra', node: 'Nó', section: 'Seção', mode: 'Modo', animate: 'Animar', metric: 'Mostrar', noModel: 'Este resultado não traz um modelo.', under: 'com', bucklesBelowOne: 'λ < 1: flamba com estas cargas', weight: 'Peso [kg]', ask_text: (id: number, sec: string, model: string, scope: string) => `Fale da barra ${id} (${sec}) do modelo ${model} com ${scope}: seus esforços, o que a governa e se parece certa.` },
+  en: { metrics: { vertical_mm: 'Vertical deflection [mm]', largest_displacement_mm: 'Largest displacement [mm]', max_moment_kNm: 'Largest moment [kN·m]', max_axial_kN: 'Largest axial force [kN]', weight_kg: 'Weight [kg]', freq_z: 'First vertical frequency [Hz]', freq_y: 'First lateral frequency [Hz]', buckling: 'First buckling factor' }, model: 'Model', deformed: 'Deformed', axial: 'Axial N', moment: 'Moment M', loads: 'Loads', scale: 'Scale', open: 'Open in Stabileo', ask: 'Ask about it', full: 'Full screen', waiting: 'Waiting for a result from Stabileo…', certified: 'certified', uncertified: 'not certified', tension: 'tension', compression: 'compression', member: 'Member', node: 'Node', section: 'Section', mode: 'Mode', animate: 'Animate', metric: 'Show', noModel: 'No model in this result.', noEquilibrium: 'not an equilibrium: the iteration did not converge', ids: 'Ids', idsTooMany: 'Too many members to label: click a member to identify it', exaggerated: 'exaggerated ×', under: 'under', bucklesBelowOne: 'λ < 1: it buckles under these loads', weight: 'Weight [kg]', ask_text: (id: number, sec: string, model: string, scope: string) => `Tell me about member ${id} (${sec}) of model ${model} under ${scope}: its forces, what governs it and whether it looks right.` },
+  es: { metrics: { vertical_mm: 'Flecha vertical [mm]', largest_displacement_mm: 'Mayor desplazamiento [mm]', max_moment_kNm: 'Mayor momento [kN·m]', max_axial_kN: 'Mayor axil [kN]', weight_kg: 'Peso [kg]', freq_z: 'Primera frecuencia vertical [Hz]', freq_y: 'Primera frecuencia lateral [Hz]', buckling: 'Primer factor de pandeo' }, model: 'Modelo', deformed: 'Deformada', axial: 'Axil N', moment: 'Momento M', loads: 'Cargas', scale: 'Escala', open: 'Abrir en Stabileo', ask: 'Preguntar', full: 'Pantalla completa', waiting: 'Esperando un resultado de Stabileo…', certified: 'certificado', uncertified: 'sin certificar', tension: 'tracción', compression: 'compresión', member: 'Barra', node: 'Nudo', section: 'Sección', mode: 'Modo', animate: 'Animar', metric: 'Mostrar', noModel: 'Este resultado no trae un modelo.', noEquilibrium: 'sin equilibrio: la iteración no convergió', ids: 'Ids', idsTooMany: 'Demasiadas barras para rotular: hacé clic en una para identificarla', exaggerated: 'exagerada ×', under: 'con', bucklesBelowOne: 'λ < 1: pandea con estas cargas', weight: 'Peso [kg]', ask_text: (id: number, sec: string, model: string, scope: string) => `Contame de la barra ${id} (${sec}) del modelo ${model} con ${scope}: sus esfuerzos, qué la gobierna y si se ve bien.` },
+  pt: { metrics: { vertical_mm: 'Flecha vertical [mm]', largest_displacement_mm: 'Maior deslocamento [mm]', max_moment_kNm: 'Maior momento [kN·m]', max_axial_kN: 'Maior axial [kN]', weight_kg: 'Peso [kg]', freq_z: 'Primeira frequência vertical [Hz]', freq_y: 'Primeira frequência lateral [Hz]', buckling: 'Primeiro fator de flambagem' }, model: 'Modelo', deformed: 'Deformada', axial: 'Axial N', moment: 'Momento M', loads: 'Cargas', scale: 'Escala', open: 'Abrir no Stabileo', ask: 'Perguntar', full: 'Tela cheia', waiting: 'Aguardando um resultado do Stabileo…', certified: 'certificado', uncertified: 'não certificado', tension: 'tração', compression: 'compressão', member: 'Barra', node: 'Nó', section: 'Seção', mode: 'Modo', animate: 'Animar', metric: 'Mostrar', noModel: 'Este resultado não traz um modelo.', noEquilibrium: 'sem equilíbrio: a iteração não convergiu', ids: 'Ids', idsTooMany: 'Barras demais para rotular: clique numa para identificá-la', exaggerated: 'exagerada ×', under: 'com', bucklesBelowOne: 'λ < 1: flamba com estas cargas', weight: 'Peso [kg]', ask_text: (id: number, sec: string, model: string, scope: string) => `Fale da barra ${id} (${sec}) do modelo ${model} com ${scope}: seus esforços, o que a governa e se parece certa.` },
 };
 type Lang = keyof typeof WORDS;
 let lang: Lang = (navigator.language || 'en').slice(0, 2) as Lang;
@@ -68,6 +68,9 @@ const chart = $('chart');
 const openBtn = $<HTMLButtonElement>('open');
 const fullBtn = $<HTMLButtonElement>('full');
 const tabs = [...document.querySelectorAll<HTMLButtonElement>('[data-show]')];
+const tags = $('tags');
+const idsIn = $<HTMLInputElement>('ids');
+const MAX_TAGGED = 300;
 
 function labels() {
   const t = w();
@@ -76,6 +79,7 @@ function labels() {
   fullBtn.title = t.full;
   $('scaleLabel').textContent = t.scale;
   $('animLabel').textContent = t.animate;
+  $('idsLabel').textContent = t.ids;
   if (!view) status.textContent = t.waiting;
 }
 
@@ -219,8 +223,47 @@ function render(t = 0) {
   const supportMat = new THREE.MeshBasicMaterial({ color: accent });
   for (const [nid] of view.supports) { const k = nodeIndex.get(nid); if (k === undefined) continue; const mesh = new THREE.Mesh(supportGeo, supportMat); mesh.position.copy(positions[k]!); group.add(mesh); }
   if (show === 'loads') drawLoads();
+  drawAxes();
+  lastFactor = factor;
   legendFor(s, mode, nmax, mmax);
   infoFor();
+}
+
+let lastFactor = 0;
+
+/** A small triad at the model's lowest corner, so the reader knows which way X, Y and Z run (Z up). */
+function drawAxes() {
+  if (!positions.length) return;
+  const box = new THREE.Box3();
+  for (const p of positions) box.expandByPoint(p);
+  const o = box.min.clone().sub(new THREE.Vector3(size * 0.04, size * 0.04, 0));
+  const len = size * 0.08;
+  for (const [dir, color] of [[new THREE.Vector3(1, 0, 0), 0xd0331f], [new THREE.Vector3(0, 1, 0), 0x2f7d32], [new THREE.Vector3(0, 0, 1), 0x1f6fd0]] as const) {
+    group.add(new THREE.ArrowHelper(dir, o, len, color, len * 0.25, len * 0.15));
+  }
+  axesOrigin = o; axesLength = len;
+}
+let axesOrigin = new THREE.Vector3();
+let axesLength = 0;
+
+/** Ids of members and nodes, and the axes' letters, placed over the drawing on every frame. */
+function placeTags() {
+  if (!view || view.sweep) { tags.innerHTML = ''; return; }
+  const r = renderer.domElement.getBoundingClientRect();
+  const at = (p: THREE.Vector3) => { const v = p.clone().project(camera); return v.z > 1 ? null : [(v.x + 1) / 2 * r.width, (1 - v.y) / 2 * r.height] as const; };
+  const out: string[] = [];
+  const put = (p: THREE.Vector3, text: string, cls: string) => { const q = at(p); if (q) out.push(`<span class="tag ${cls}" style="left:${q[0].toFixed(1)}px;top:${q[1].toFixed(1)}px">${text}</span>`); };
+  if (axesLength) for (const [d, l] of [[new THREE.Vector3(1, 0, 0), 'X'], [new THREE.Vector3(0, 1, 0), 'Y'], [new THREE.Vector3(0, 0, 1), 'Z']] as const) put(axesOrigin.clone().add(d.clone().multiplyScalar(axesLength * 1.25)), l, 'axis');
+  if (idsIn.checked && view.members.length <= MAX_TAGGED && !view.sweep) {
+    const shape = view.modes?.items[modeIndex]?.shape;
+    view.members.forEach((m) => {
+      const a = nodeIndex.get(m[1]!), b = nodeIndex.get(m[2]!);
+      if (a === undefined || b === undefined) return;
+      put(displaced(a, lastFactor, shape).add(displaced(b, lastFactor, shape)).multiplyScalar(0.5), String(m[0]), 'member');
+    });
+    if (view.nodes.length <= MAX_TAGGED) view.nodes.forEach((n, k) => put(displaced(k, lastFactor, shape), `n${n[0]}`, 'node'));
+  }
+  tags.innerHTML = out.join('');
 }
 
 function drawLoads() {
@@ -264,9 +307,10 @@ function legendFor(s: Scope | undefined, mode: Mode | undefined, nmax: number, m
   }
   if (s && show === 'axial') legend.innerHTML = `<span class="swatch" style="background:linear-gradient(90deg,#1f6fd0,#9aa0a8,#d0331f)"></span> −${fmt(nmax)} kN ${t.compression} · ${t.tension} +${fmt(nmax)} kN`;
   else if (s && show === 'moment') legend.innerHTML = `<span class="swatch" style="background:linear-gradient(90deg,#9aa0a8,#f0a020,#d0331f)"></span> 0 … ${fmt(mmax)} kN·m`;
-  else if (s && show === 'deformed') { const maxD = Math.max(0, ...s.d.map((d) => Math.hypot(d[0]!, d[1]!, d[2]!))); legend.innerHTML = `max ${fmt(maxD * 1000)} mm`; }
+  else if (s && show === 'deformed') { const maxD = Math.max(0, ...s.d.map((d) => Math.hypot(d[0]!, d[1]!, d[2]!))); legend.innerHTML = `max ${fmt(maxD * 1000)} mm · ${t.exaggerated}${fmt(lastFactor)}`; }
   else legend.innerHTML = `${view!.nodes.length} ${t.node.toLowerCase()}s · ${view!.members.length} ${t.member.toLowerCase()}s`;
-  if (s && show !== 'model' && s.certified !== null) legend.innerHTML += ` · <span class="${s.certified ? 'ok' : 'warn'}">${s.certified ? t.certified : t.uncertified}</span>`;
+  if (s?.invalid && show !== 'model') legend.innerHTML += ` · <span class="warn">${t.noEquilibrium}</span>`;
+  else if (s && show !== 'model' && s.certified !== null) legend.innerHTML += ` · <span class="${s.certified ? 'ok' : 'warn'}">${s.certified ? t.certified : t.uncertified}</span>`;
 }
 
 function escapeHtml(v: string) { return v.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!); }
@@ -335,7 +379,7 @@ function drawSweep() {
   const sw = view!.sweep!;
   canvasBox.hidden = true;
   chart.hidden = false;
-  for (const el of [...tabs, scopeSel, modeSel, $('anim'), $('scale').parentElement!]) el.hidden = true;
+  for (const el of [...tabs, scopeSel, modeSel, $('anim'), $('scale').parentElement!, $('idsBox')]) el.hidden = true;
   openBtn.hidden = true;
   legend.innerHTML = '';
   const keys = ['vertical_mm', 'largest_displacement_mm', 'max_moment_kNm', 'max_axial_kN', 'weight_kg', 'freq_z', 'freq_y', 'buckling'].filter((k) => sw.rows.some((r) => metricOf(r, k) !== null));
@@ -371,12 +415,14 @@ function takeResult(result: any) {
   canvasBox.hidden = false; chart.hidden = true;
   document.getElementById('metric')?.remove();
   $('scale').parentElement!.hidden = false;
+  $('idsBox').hidden = v.members.length > MAX_TAGGED;
+  if (v.members.length > MAX_TAGGED) idsIn.checked = false;
   nodeIndex = new Map(v.nodes.map((n, k) => [n[0]!, k]));
   positions = v.nodes.map((n) => new THREE.Vector3(n[1], n[2], n[3]));
   title.textContent = v.model.name || v.model.id;
   status.textContent = v.note ?? '';
   scopeSel.innerHTML = '';
-  for (const s of v.scopes ?? []) scopeSel.add(new Option(`${s.name}${s.certified ? ' ✓' : ''}`, s.key));
+  for (const s of v.scopes ?? []) scopeSel.add(new Option(`${s.name}${s.invalid ? ' ⚠' : s.certified ? ' ✓' : ''}`, s.key));
   if (v.active) scopeSel.value = v.active;
   scopeSel.hidden = !(v.scopes?.length);
   modeSel.innerHTML = '';
@@ -408,6 +454,7 @@ function loop(t: number) {
   controls.update();
   if (animate && view?.modes?.items.length && view.members.length < 6000 && frame++ % 2 === 0) render(t);
   renderer.render(scene, camera);
+  placeTags();
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
@@ -428,3 +475,7 @@ void (async () => {
 })();
 
 (window as unknown as { __stabileoViewer: unknown }).__stabileoViewer = { takeResult, canvas: renderer.domElement };
+
+idsIn.onchange = () => {
+  if (view && idsIn.checked && view.members.length > MAX_TAGGED) { idsIn.checked = false; status.textContent = w().idsTooMany; }
+};

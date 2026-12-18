@@ -1,4 +1,4 @@
-# Stabileo MCP Local 0.3.0-beta.1: tool catalogue
+# Stabileo MCP Local 0.3.0-beta.2: tool catalogue
 
 Generated from the server (`node server.js --catalog`); a test fails when this file and the server disagree.
 
@@ -291,7 +291,7 @@ No arguments.
 
 ## verify_result
 
-**Check reported numbers.** Check numbers reported by anyone (another program, another AI, a hand calculation) against a model. Each claim names its load case or combination (asked for when the model has several). For each: Stabileo's value at full precision, the difference, whether it agrees within the tolerance (default 2 % of the value, never tighter than 2 % of the largest quantity of the same kind, forces, moments, translations or rotations, in the same result), and that result's own verification status. "agrees" compares numbers; it does not certify them: a check is backed by the engine only when its verification is "certified". Quantities: reaction (node, component fx…mz), reactions_sum (component), displacement (node, component ux…rz or total, mm and mrad), member_force (member, component N, Vy, Vz, T, My, Mz, at absmax, max, min, start or end), frequency (Hz: mode n, or first global mode in a direction), buckling_factor (case or combination, mode). A value that matches with the opposite sign is told apart: programs differ in sign conventions.
+**Check reported numbers.** Check numbers reported by anyone (another program, another AI, a hand calculation) against a model. Each claim names its load case or combination (asked for when the model has several). The tolerance belongs to the number checked: tolerance_pct of Stabileo's value (default 2 %), tolerance_abs in the quantity's unit (default 0), and the engine's proven bound on that number when it has one; nothing else in the model widens it. A Stabileo value that is zero to within its precision needs tolerance_abs to accept a small claim. Each check answers a verdict: agrees, opposite_sign (magnitudes match, signs do not: a convention to check, not an agreement), disagrees, or not_comparable (the result is not an equilibrium of the model). It also gives Stabileo's value at full precision, the difference, the allowances, the sign convention and the evidence for that very number (its kind of certificate and bound, or why there is none). Quantities: reaction (node, component fx…mz), reactions_sum (component), displacement (node, component ux…rz or total; mm and mrad), member_force (member, component N, Vy, Vz, T, My, Mz, at absmax, max, min, start or end), frequency (Hz: mode n, or first global mode in a direction), buckling_factor (case or combination, mode).
 
 | Argument | Type | Required | Description |
 |---|---|---|---|

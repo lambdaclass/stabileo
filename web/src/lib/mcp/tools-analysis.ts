@@ -6,6 +6,8 @@ import { solveModal3D, solveBuckling3D, solvePDelta3D } from '../engine/wasm-sol
 import { withLoadSource, loadSourceRefusal, type LoadSource } from '../engine/advanced-load-source';
 import { onMembers } from '../engine/eigen-mesh';
 import { eigenDivisionsOf } from '../engine/analysis-settings';
+import { frequencyInterval, modalCutoffHz, modeEnclosureOf } from '../engine/certificate-read';
+import type { ModalCertificate } from '../engine/certificate-types';
 import { knownIssueResultDisposition } from '../engine/known-issues';
 import { eigenRefusalText } from '../engine/finite-spectrum-warning';
 import { t } from '../i18n';
@@ -16,9 +18,11 @@ import { modalUntilMass } from '../engine/dynamics/requests';
 import { errorText } from '../utils/error-text';
 import type { AnalysisResults3D, Displacement3D, SolverInput3D } from '../engine/types-3d';
 import { findings, memberExtremes, memberWeightKg, resultsFor, resultsSummary, verificationOf } from './results';
+import { diagramEvidence, displacementEvidence, memberForceEvidence, reactionEvidence } from './evidence';
+import { validityFields, validityOf } from './validity';
 import { modelView, modesView, VIEW_FORMAT, type ModelView } from './view';
 import { ToolRefusal, type StoredModel, type Workspace } from './workspace';
-import { caseIdOf, scopeLabel, scopeName, scopeOf, type Scope } from './scope';
+import { caseIdOf, loadedCases, scopeLabel, scopeName, scopeOf, type Scope } from './scope';
 import { GENERATOR_KINDS, placeGenerated, type GeneratorKind } from './generators';
 import { dropUntouchedDefaults, selfWeightNote } from './answers';
 import { MODEL_ARG, sig, type McpTool, type ToolOutput } from './tool';
@@ -52,14 +56,17 @@ const solve: McpTool = {
   },
 };
 
-async function scoped(args: Record<string, unknown>, ws: Workspace, read: (r: AnalysisResults3D) => unknown) {
+async function scoped(args: Record<string, unknown>, ws: Workspace, read: (r: AnalysisResults3D, scope: Scope) => unknown) {
   const m = ws.use(args.model);
   await ws.solved(m);
   const scope = scopeOf(args, m.selfWeight);
   const r = resultsFor(scope);
   if (!r) throw new ToolRefusal(`${scopeName(scope)} has no result: it carries no load.`);
-  return { data: { model: m.id, revision: m.revision, result_of: scopeName(scope), verification: verificationOf(scope), result: read(r) } };
+  const empty = scope.kind === 'case' && !loadedCases(m.selfWeight).includes(scope.id);
+  return { data: { model: m.id, revision: m.revision, result_of: scopeName(scope), ...validityFields(validityOf(r)), ...(empty ? { note: 'This case carries no load: every value of it is zero.' } : {}), verification: verificationOf(scope), result: read(r, scope) } };
 }
+
+const evid = (e: ReturnType<typeof reactionEvidence>) => (e.status === 'certified' ? { status: e.status, certificate: e.certificate, bound: e.bound, unit: e.unit } : { status: e.status, reason: e.reason });
 
 const MAX_LIST = 100;
 
@@ -73,7 +80,7 @@ const memberResults: McpTool = {
     required: ['members'],
   },
   annotations: { readOnlyHint: true },
-  run: async (args, ws) => scoped(args, ws, (r) => {
+  run: async (args, ws) => scoped(args, ws, (r, scope) => {
     const want = (args.members as number[] | undefined) ?? [];
     if (want.length > MAX_LIST) throw new ToolRefusal(`At most ${MAX_LIST} members a call; ${want.length} were asked for.`);
     const ids = new Set(want);
@@ -81,7 +88,18 @@ const memberResults: McpTool = {
     const missing = want.filter((id) => !found.some((f) => f.elementId === id));
     if (!found.length) throw new ToolRefusal('None of those members is in the model.', 'get_model with part "members" lists them.');
     return {
-      members: found.map((ef) => ({ member: ef.elementId, length_m: sig(ef.length), extremes: memberExtremes(ef), ends: { N_kN: [ef.nStart, ef.nEnd].map(sig), Vy_kN: [ef.vyStart, ef.vyEnd].map(sig), Vz_kN: [ef.vzStart, ef.vzEnd].map(sig), T_kNm: [ef.mxStart, ef.mxEnd].map(sig), My_kNm: [ef.myStart, ef.myEnd].map(sig), Mz_kNm: [ef.mzStart, ef.mzEnd].map(sig) } })),
+      members: found.map((ef) => {
+        const extremeBounds = diagramEvidence(scope, ef.elementId);
+        const endBound = memberForceEvidence(scope, ef.elementId, 'N', 'start');
+        return {
+          member: ef.elementId, length_m: sig(ef.length), extremes: memberExtremes(ef),
+          extremes_evidence: extremeBounds ? { status: 'certified', certificate: 'diagram_extreme', bounds: extremeBounds } : evid(memberForceEvidence(scope, ef.elementId, 'N', 'absmax')),
+          ends: { N_kN: [ef.nStart, ef.nEnd].map(sig), Vy_kN: [ef.vyStart, ef.vyEnd].map(sig), Vz_kN: [ef.vzStart, ef.vzEnd].map(sig), T_kNm: [ef.mxStart, ef.mxEnd].map(sig), My_kNm: [ef.myStart, ef.myEnd].map(sig), Mz_kNm: [ef.mzStart, ef.mzEnd].map(sig) },
+          ends_evidence: endBound.status === 'certified'
+            ? { status: 'certified', certificate: 'member_end_force', bounds: Object.fromEntries(['N', 'Vy', 'Vz', 'T', 'My', 'Mz'].map((c) => [`${c}_${['T', 'My', 'Mz'].includes(c) ? 'kNm' : 'kN'}`, memberForceEvidence(scope, ef.elementId, c, 'start').bound ?? null])) }
+            : evid(endBound),
+        };
+      }),
       ...(missing.length ? { not_in_model: missing } : {}),
     };
   }),
@@ -96,7 +114,7 @@ const nodeResults: McpTool = {
     properties: { model: MODEL_ARG, nodes: { type: 'array', items: { type: 'integer' }, maxItems: MAX_LIST }, supported: { type: 'boolean', description: 'Every supported node (at most 500)' }, ...SCOPE_ARGS },
   },
   annotations: { readOnlyHint: true },
-  run: async (args, ws) => scoped(args, ws, (r) => {
+  run: async (args, ws) => scoped(args, ws, (r, scope) => {
     const supportedNodes = new Set([...modelStore.supports.values()].map((s) => s.nodeId));
     const want = args.supported === true ? [...supportedNodes].slice(0, 500) : ((args.nodes as number[] | undefined) ?? []);
     if (!want.length) throw new ToolRefusal('Give nodes, or supported: true.');
@@ -105,14 +123,22 @@ const nodeResults: McpTool = {
     const k = (v: number) => sig(v * 1000);
     return {
       displacements: r.displacements.filter((d) => ids.has(d.nodeId)).map((d) => ({ node: d.nodeId, ux_mm: k(d.ux), uy_mm: k(d.uy), uz_mm: k(d.uz), rx_mrad: k(d.rx), ry_mrad: k(d.ry), rz_mrad: k(d.rz) })),
-      reactions: r.reactions.filter((x) => ids.has(x.nodeId)).map((x) => ({ node: x.nodeId, fx_kN: sig(x.fx), fy_kN: sig(x.fy), fz_kN: sig(x.fz), mx_kNm: sig(x.mx), my_kNm: sig(x.my), mz_kNm: sig(x.mz) })),
+      displacements_evidence: { translations: evid(displacementEvidence(scope, false)), rotations: evid(displacementEvidence(scope, true)) },
+      reactions: r.reactions.filter((x) => ids.has(x.nodeId)).map((x) => {
+        const e = reactionEvidence(scope, x.nodeId, 'fx');
+        return {
+          node: x.nodeId, fx_kN: sig(x.fx), fy_kN: sig(x.fy), fz_kN: sig(x.fz), mx_kNm: sig(x.mx), my_kNm: sig(x.my), mz_kNm: sig(x.mz),
+          evidence: e.status === 'certified'
+            ? { status: 'certified', certificate: 'reaction', bounds: Object.fromEntries((['fx', 'fy', 'fz', 'mx', 'my', 'mz'] as const).map((c) => [`${c}_${c.startsWith('m') ? 'kNm' : 'kN'}`, reactionEvidence(scope, x.nodeId, c).bound ?? null])) }
+            : evid(e),
+        };
+      }),
     };
   }),
 };
 
 const MAX_MODES = 60;
 
-const hz = (omega2: number | null) => (omega2 === null || omega2 < 0 ? null : sig(Math.sqrt(omega2) / (2 * Math.PI)));
 
 /** Where a mode moves its mass: a direction above 1 %, or local (a member or joint on its own). */
 function dominant(m: Record<string, number>): 'x' | 'y' | 'z' | 'local' {
@@ -122,7 +148,7 @@ function dominant(m: Record<string, number>): 'x' | 'y' | 'z' | 'local' {
 }
 
 /** The modal analysis of the loaded model, with the dead-load cases (or the cases given) as mass; the model's own mass source is left as it was. */
-export async function runModal(m: StoredModel, want: number, massFrom?: Record<string, number>, untilMass = false): Promise<ToolOutput & { data: any }> {
+export async function runModal(m: StoredModel, want: number, massFrom?: Record<string, number>, untilMass = false): Promise<ToolOutput & { data: any; raw: Map<number, { hz: number; enclosure: { lo: number; hi: number | null } | null }> }> {
   const factors = massFrom
     ? Object.entries(massFrom).map(([k, f]) => {
       const factor = Number(f);
@@ -149,20 +175,34 @@ export async function runModal(m: StoredModel, want: number, massFrom?: Record<s
   const res = run.result;
   const massSource = factors.map((f) => `${modelStore.model.loadCases.find((c) => c.id === f.caseId)?.name ?? f.caseId} × ${f.factor}`);
   const job = certifyJobOf(res);
-  let cert: any = null;
+  let cert: ModalCertificate | null = null;
   let verification: Record<string, unknown> = { status: 'not_computed', reason: 'the engine gave no certificate job for this modal result' };
   if (job) {
     try {
-      cert = unwrap(await runCertifyJob(job));
-      verification = cert.status === 'certified' ? { status: 'certified', complete_modes: cert.completeModes } : { status: 'not_certified', reason: cert.reason };
+      cert = unwrap(await runCertifyJob(job)) as ModalCertificate;
+      if (cert.status === 'certified') {
+        const cutoff = modalCutoffHz(cert);
+        verification = {
+          status: 'certified', certificate: 'frequency_enclosure',
+          covers: 'each mode listed with enclosure_hz: its exact frequency lies in that interval',
+          completeness: cutoff === null
+            ? { certified: false, reason: cert.countFailure ?? 'the engine could not prove that no mode was missed' }
+            : { certified: true, no_mode_missed_below_hz: cutoff },
+        };
+      } else verification = { status: 'not_certified', reason: (cert as { reason?: string }).reason ?? 'not certified' };
     } catch (e) { verification = { status: 'not_certified', reason: errorText(e, 'error') }; }
   }
   const r4 = (v: number | undefined) => sig(v ?? 0);
-  const all = res.modes.map((mode, i) => ({
-    mode: i + 1, frequency_hz: r4(mode.frequency), period_s: r4(mode.period), dominant: dominant(mode),
-    mass_ratio_x: r4(mode.massRatioX), mass_ratio_y: r4(mode.massRatioY), mass_ratio_z: r4(mode.massRatioZ),
-    ...(cert?.status === 'certified' && cert.modes?.[i] ? { certified_hz: [hz(cert.modes[i].omega2Lower), hz(cert.modes[i].omega2Upper)] } : {}),
-  }));
+  const all = res.modes.map((mode, i) => {
+    const enc = modeEnclosureOf(cert, mode.frequency);
+    const iv = enc ? frequencyInterval(enc) : null;
+    return {
+      mode: i + 1, frequency_hz: r4(mode.frequency), period_s: r4(mode.period), dominant: dominant(mode),
+      mass_ratio_x: r4(mode.massRatioX), mass_ratio_y: r4(mode.massRatioY), mass_ratio_z: r4(mode.massRatioZ),
+      ...(iv ? { enclosure_hz: [iv.lo, iv.hi] } : cert?.status === 'certified' ? { enclosure_hz: null } : {}),
+    };
+  });
+  const raw = new Map(res.modes.map((mode, i) => [i + 1, { hz: mode.frequency as number, enclosure: (() => { const e = modeEnclosureOf(cert, mode.frequency); return e ? frequencyInterval(e) : null; })() }]));
   const global = all.filter((g) => g.dominant !== 'local');
   const first = Object.fromEntries((['x', 'y', 'z'] as const).map((d) => {
     const g = global.find((x) => x.dominant === d);
@@ -173,6 +213,7 @@ export async function runModal(m: StoredModel, want: number, massFrom?: Record<s
     n: g.mode, label: `${g.frequency_hz} Hz`, value: g.frequency_hz, dir: g.dominant, displacements: res.modes[g.mode - 1]!.displacements as Displacement3D[],
   })), { verified: verification.status === 'certified' ? true : verification.status === 'not_certified' ? false : null });
   return {
+    raw,
     data: {
       model: m.id, revision: m.revision, total_mass_t: r4(res.totalMass), mass_source: ['members by density', ...massSource], modes_computed: all.length,
       local_modes_left_out: all.length - global.length, mass_captured: { x: r4(run.x), y: r4(run.y), z: r4(run.z) },
@@ -247,7 +288,11 @@ export function runBuckling(m: StoredModel, scope: Scope, n: number): ToolOutput
   const res = raw as { modes: Array<{ loadFactor: number; displacements: Displacement3D[] }>; certificate?: any };
   const c = res.certificate;
   const verification = !c ? { status: 'not_computed', reason: 'the engine gave no certificate for this buckling result' }
-    : c.status === 'certified' ? { status: 'certified', first_factor_lower: c.lambdaLower, first_factor_upper: c.lambdaUpper }
+    : c.status === 'certified' ? {
+      status: 'certified', certificate: 'buckling_factor', covers: 'the first load factor only; the others are computed, not certified',
+      first_factor_lower: c.lambdaLower, first_factor_upper: c.lambdaUpper,
+      reading: c.lambdaUpper === null ? 'stable for every load factor up to first_factor_lower; no upper bound was proved' : 'stable up to first_factor_lower, unstable at first_factor_upper',
+    }
       : { status: 'not_certified', reason: c.reason };
   const view = modesView(modelView(m.id, m.name), 'buckling', res.modes.map((mode, i) => ({ n: i + 1, label: `λ = ${sig(mode.loadFactor)}`, value: mode.loadFactor, displacements: mode.displacements })), { loads: scopeLabel(scope), verified: verification.status === 'certified' ? true : verification.status === 'not_certified' ? false : null });
   return {
@@ -285,17 +330,21 @@ export async function runPDelta(m: StoredModel, scope: Scope) {
   const amp = r.results ? amplification(r as never) : { b2: Infinity, stable: false };
   const job = certifyJobOf(res);
   let verification: Record<string, unknown> = { status: 'not_computed', reason: 'the engine gave no certificate job for this result' };
-  if (job) {
+  const solved = !!r.converged && amp.stable && r.isStable !== false;
+  if (!solved) verification = { status: 'not_computed', reason: 'there is no converged second-order solution to certify' };
+  else if (job) {
     try {
       const c = unwrap(await runCertifyJob(job));
-      verification = c.status === 'certified' ? { status: 'certified', displacement_bound_m: c.absBound, stability_margin: c.stabilityMargin } : { status: 'not_certified', reason: c.reason };
+      verification = c.status === 'certified'
+        ? { status: 'certified', certificate: 'pdelta_fixed_point', displacement_bound_m: c.absBound, stability_certified: c.stabilityMargin !== null, ...(c.stabilityMargin !== null ? { stability_margin: c.stabilityMargin } : { stability_note: 'the fixed point is certified; its stability is not' }) }
+        : { status: 'not_certified', reason: c.reason };
     } catch (e) { verification = { status: 'not_certified', reason: errorText(e, 'error') }; }
   }
   const disp = (d: Displacement3D) => Math.hypot(d.ux, d.uy, d.uz);
   const top = r.results?.displacements.length ? r.results.displacements.reduce((a, d) => (disp(d) > disp(a) ? d : a)) : null;
   const topLinear = top && r.linearResults ? r.linearResults.displacements.find((d) => d.nodeId === top.nodeId) : undefined;
   const mm = (d: Displacement3D) => ({ ux_mm: sig(d.ux * 1000), uy_mm: sig(d.uy * 1000), uz_mm: sig(d.uz * 1000), total_mm: sig(disp(d) * 1000) });
-  const ok = !!r.converged && amp.stable && r.isStable !== false;
+  const ok = solved;
   return {
     model: m.id, revision: m.revision, loads_of: scopeName(scope), ...selfWeightNote(m.selfWeight), converged: !!r.converged, iterations: r.iterations ?? 0,
     stable: amp.stable && r.isStable !== false, b2: ok && Number.isFinite(amp.b2) ? sig(amp.b2) : null,
@@ -410,7 +459,7 @@ const sweep: McpTool = {
           await ws.solved(m);
           const s = resultsSummary();
           const list = s.combinations.length ? s.combinations : s.cases;
-          row.results = list.map((x) => ({ name: x.name, largest_displacement_mm: x.largest_displacement?.total_mm ?? null, vertical_mm: x.largest_vertical_mm?.uz_mm ?? null, max_axial_kN: x.governing_forces.N_kN?.value ?? null, max_moment_kNm: Math.max(Math.abs(x.governing_forces.My_kNm?.value ?? 0), Math.abs(x.governing_forces.Mz_kNm?.value ?? 0)), verification: x.verification.status }));
+          row.results = list.map((x) => ({ name: x.name, largest_displacement_mm: x.largest_displacement?.total_mm ?? null, vertical_mm: x.largest_vertical_mm?.uz_mm ?? null, max_axial_kN: x.governing_forces.N_kN?.value ?? null, max_moment_kNm: Math.max(Math.abs(x.governing_forces.My_kNm?.value ?? 0), Math.abs(x.governing_forces.Mz_kNm?.value ?? 0)), verification: x.verification.status, valid: x.valid, ...(x.valid ? {} : { warning: (x as { warning?: string }).warning }) }));
         }
         if (analyses.has('modal')) row.first_frequency_hz = (await runModal(m, 3)).data.first_global_mode;
         if (analyses.has('buckling')) {

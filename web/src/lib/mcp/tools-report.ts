@@ -18,7 +18,7 @@ const T: Record<Lang, Record<string, string>> = {
   en: {
     title: 'Calculation report', model: 'Model', loads: 'Load cases and combinations', results: 'Static results', reactions: 'Reactions', dynamics: 'Further analyses', review: 'Model check (the app\'s Diagnostics)', trust: 'Verification and provenance', limits: 'Scope of this report',
     nodes: 'nodes', members: 'members', supports: 'supports', extent: 'Extent', steel: 'Steel weight', material: 'Material', section: 'Section', count: 'Members', weight: 'kg', case: 'Case', type: 'Type', loadsN: 'Loads', combination: 'Combination', factors: 'Factors',
-    largest: 'Largest displacement', vertical: 'Vertical reaction', maxN: 'Max. axial', maxM: 'Max. moment', certificate: 'Certificate', certified: 'certified', uncertified: 'not certified', node: 'Node',
+    largest: 'Largest displacement', vertical: 'Vertical reaction', maxN: 'Max. axial', maxM: 'Max. moment', certificate: 'Certificate', certified: 'certified', uncertified: 'not certified', notConverged: 'NO EQUILIBRIUM', certScope: 'The Certificate column refers to the displacement bound of each result; reactions and forces have bounds of their own (verify_result, member_results).', noModeMissed: 'Certified: no mode was missed below', completenessNot: 'That no mode was missed is not certified.', firstFactorCert: 'First factor certified between', othersComputed: 'The other factors are computed, not certified.', node: 'Node',
     fig1: 'Figure 1. The model.', fig2: 'Figure 2. Deformed shape (exaggerated) under', fig3: 'Figure 3. Axial forces under', tension: 'tension', compression: 'compression', red: 'red', blue: 'blue',
     modal: 'Natural frequencies (dead loads as mass)', buckling: 'Linear buckling factors under', mode: 'Mode', freq: 'Frequency', dir: 'Direction',
     trustText: 'The Certificate column says, for each result, whether the engine proved a bound on its error ("certified") or not. {n} of {total} static results above are certified; the others are computed results without that proof. The numbers below identify the engine build and the model exactly, so the analysis can be run again and compared bit for bit (export_bundle, replay_bundle).',
@@ -28,7 +28,7 @@ const T: Record<Lang, Record<string, string>> = {
   es: {
     title: 'Memoria de cálculo', model: 'Modelo', loads: 'Casos de carga y combinaciones', results: 'Resultados estáticos', reactions: 'Reacciones', dynamics: 'Otros análisis', review: 'Revisión del modelo (Diagnósticos de la app)', trust: 'Verificación y procedencia', limits: 'Alcance de esta memoria',
     nodes: 'nudos', members: 'barras', supports: 'apoyos', extent: 'Dimensiones', steel: 'Peso de acero', material: 'Material', section: 'Sección', count: 'Barras', weight: 'kg', case: 'Caso', type: 'Tipo', loadsN: 'Cargas', combination: 'Combinación', factors: 'Factores',
-    largest: 'Mayor desplazamiento', vertical: 'Reacción vertical', maxN: 'Axil máx.', maxM: 'Momento máx.', certificate: 'Certificado', certified: 'certificado', uncertified: 'sin certificar', node: 'Nudo',
+    largest: 'Mayor desplazamiento', vertical: 'Reacción vertical', maxN: 'Axil máx.', maxM: 'Momento máx.', certificate: 'Certificado', certified: 'certificado', uncertified: 'sin certificar', notConverged: 'SIN EQUILIBRIO', certScope: 'La columna Certificado se refiere a la cota de desplazamientos de cada resultado; reacciones y esfuerzos tienen cotas propias (verify_result, member_results).', noModeMissed: 'Certificado: no falta ningún modo por debajo de', completenessNot: 'No está certificado que no falte ningún modo.', firstFactorCert: 'Primer factor certificado entre', othersComputed: 'Los demás factores están calculados, no certificados.', node: 'Nudo',
     fig1: 'Figura 1. El modelo.', fig2: 'Figura 2. Deformada (exagerada) con', fig3: 'Figura 3. Esfuerzos axiles con', tension: 'tracción', compression: 'compresión', red: 'rojo', blue: 'azul',
     modal: 'Frecuencias propias (cargas permanentes como masa)', buckling: 'Factores de pandeo lineal con', mode: 'Modo', freq: 'Frecuencia', dir: 'Dirección',
     trustText: 'La columna Certificado indica, para cada resultado, si el motor demostró una cota de su error («certificado») o no. {n} de los {total} resultados estáticos de arriba están certificados; los demás son resultados calculados sin esa demostración. Los datos de abajo identifican exactamente la versión del motor y el modelo, para volver a correr el análisis y compararlo bit a bit (export_bundle, replay_bundle).',
@@ -38,7 +38,7 @@ const T: Record<Lang, Record<string, string>> = {
   pt: {
     title: 'Memória de cálculo', model: 'Modelo', loads: 'Casos de carga e combinações', results: 'Resultados estáticos', reactions: 'Reações', dynamics: 'Outras análises', review: 'Revisão do modelo (Diagnósticos do app)', trust: 'Verificação e procedência', limits: 'Alcance desta memória',
     nodes: 'nós', members: 'barras', supports: 'apoios', extent: 'Dimensões', steel: 'Peso de aço', material: 'Material', section: 'Seção', count: 'Barras', weight: 'kg', case: 'Caso', type: 'Tipo', loadsN: 'Cargas', combination: 'Combinação', factors: 'Fatores',
-    largest: 'Maior deslocamento', vertical: 'Reação vertical', maxN: 'Axial máx.', maxM: 'Momento máx.', certificate: 'Certificado', certified: 'certificado', uncertified: 'não certificado', node: 'Nó',
+    largest: 'Maior deslocamento', vertical: 'Reação vertical', maxN: 'Axial máx.', maxM: 'Momento máx.', certificate: 'Certificado', certified: 'certificado', uncertified: 'não certificado', notConverged: 'SEM EQUILÍBRIO', certScope: 'A coluna Certificado se refere ao limite de deslocamentos de cada resultado; reações e esforços têm limites próprios (verify_result, member_results).', noModeMissed: 'Certificado: nenhum modo falta abaixo de', completenessNot: 'Não está certificado que nenhum modo falte.', firstFactorCert: 'Primeiro fator certificado entre', othersComputed: 'Os demais fatores são calculados, não certificados.', node: 'Nó',
     fig1: 'Figura 1. O modelo.', fig2: 'Figura 2. Deformada (exagerada) com', fig3: 'Figura 3. Esforços axiais com', tension: 'tração', compression: 'compressão', red: 'vermelho', blue: 'azul',
     modal: 'Frequências naturais (cargas permanentes como massa)', buckling: 'Fatores de flambagem linear com', mode: 'Modo', freq: 'Frequência', dir: 'Direção',
     trustText: 'A coluna Certificado indica, para cada resultado, se o motor demonstrou um limite do seu erro («certificado») ou não. {n} dos {total} resultados estáticos acima estão certificados; os demais são resultados calculados sem essa demonstração. Os dados abaixo identificam exatamente a versão do motor e o modelo, para refazer a análise e compará-la bit a bit (export_bundle, replay_bundle).',
@@ -156,9 +156,13 @@ const report: McpTool = {
     const rows = [...summary.combinations, ...summary.cases].map((x) => [
       x.name, x.largest_displacement ? `${fmt(x.largest_displacement.total_mm, 1, lang)} mm (${t.node.toLowerCase()} ${x.largest_displacement.node})` : '', `${fmt(x.reactions_sum_kN.fz, 1, lang)} kN`,
       x.governing_forces.N_kN ? `${fmt(x.governing_forces.N_kN.value, 1, lang)} kN` : '', (() => { const a = x.governing_forces.My_kNm, b = x.governing_forces.Mz_kNm; const g = !a ? b : !b ? a : Math.abs(a.value) >= Math.abs(b.value) ? a : b; return g ? `${fmt(g.value, 1, lang)} kN·m` : ''; })(),
-      x.verification.status === 'certified' ? t.certified : `${t.uncertified}`,
+      !x.valid ? t.notConverged : x.verification.status === 'certified' ? t.certified : `${t.uncertified}`,
     ]);
     pdf.table([`${t.case} / ${t.combination}`, t.largest, t.vertical, t.maxN, t.maxM, t.certificate], rows, [2.6, 2.2, 1.5, 1.4, 1.5, 1.3], 8);
+    for (const x of [...summary.combinations, ...summary.cases]) {
+      if (!x.valid) pdf.paragraph(`${x.name}: ${t.notConverged}. ${(x as { warning?: string }).warning ?? ''}`, 8.5, { color: [0.7, 0.1, 0.1] });
+    }
+    pdf.paragraph(t.certScope, 8, { color: [0.4, 0.4, 0.45] });
     const g = governing();
     if (g) {
       const byNode = new Map(g.r.displacements.map((d) => [d.nodeId, d]));
@@ -197,13 +201,16 @@ const report: McpTool = {
       if (include.has('modal')) {
         const out = await runModal(m, 6);
         pdf.paragraph(t.modal, 10, { bold: true });
-        pdf.table([t.mode, `${t.freq} [Hz]`, `${t.dir}`, 'Mx', 'My', 'Mz', t.certificate], (out.data.global_modes as Array<Record<string, any>>).map((x) => [String(x.mode), fmt(x.frequency_hz, 3, lang), String(x.dominant), fmt(x.mass_ratio_x, 3, lang), fmt(x.mass_ratio_y, 3, lang), fmt(x.mass_ratio_z, 3, lang), out.data.verification.status === 'certified' ? t.certified : t.uncertified]), [0.8, 1.2, 1, 1, 1, 1, 1.4]);
+        pdf.table([t.mode, `${t.freq} [Hz]`, `${t.dir}`, 'Mx', 'My', 'Mz', t.certificate], (out.data.global_modes as Array<Record<string, any>>).map((x) => [String(x.mode), fmt(x.frequency_hz, 3, lang), String(x.dominant), fmt(x.mass_ratio_x, 3, lang), fmt(x.mass_ratio_y, 3, lang), fmt(x.mass_ratio_z, 3, lang), Array.isArray(x.enclosure_hz) && x.enclosure_hz[1] !== null ? `${fmt(x.enclosure_hz[0], 4, lang)}–${fmt(x.enclosure_hz[1], 4, lang)} Hz` : t.uncertified]), [0.8, 1.2, 1, 1, 1, 1, 1.8]);
+        const comp = out.data.verification.completeness as { certified?: boolean; no_mode_missed_below_hz?: number } | undefined;
+        pdf.paragraph(comp?.certified ? `${t.noModeMissed} ${fmt(comp.no_mode_missed_below_hz!, 3, lang)} Hz.` : t.completenessNot, 8.5, { color: [0.4, 0.4, 0.45] });
       }
       if (include.has('buckling')) {
         ws.use(m.id);
         const scope = /^\d+$/.test(String(args.buckling_combination)) || modelStore.combinations.some((c) => c.name === args.buckling_combination) ? scopeOf({ combination: args.buckling_combination }, m.selfWeight) : scopeOf({ case: args.buckling_combination }, m.selfWeight);
         const out = runBuckling(m, scope, 4);
-        pdf.paragraph(`${t.buckling} ${out.data.loads_of}: ${(out.data.load_factors as number[]).map((v) => fmt(v, 3, lang)).join(', ')} (${(out.data.verification as { status?: string }).status === 'certified' ? t.certified : t.uncertified}).`);
+        const bv = out.data.verification as { status?: string; first_factor_lower?: number; first_factor_upper?: number | null };
+        pdf.paragraph(`${t.buckling} ${out.data.loads_of}: ${(out.data.load_factors as number[]).map((v) => fmt(v, 3, lang)).join(', ')}. ${bv.status === 'certified' ? `${t.firstFactorCert} ${fmt(bv.first_factor_lower!, 4, lang)}${bv.first_factor_upper !== null && bv.first_factor_upper !== undefined ? ` – ${fmt(bv.first_factor_upper, 4, lang)}` : ''}.` : `${t.uncertified}.`} ${t.othersComputed}`);
       }
     }
     if (include.has('review')) {

@@ -20,6 +20,8 @@ export const MAX_MODELS = 20;
 export const MAX_MEMBERS = 20_000;
 export const MAX_NODES = 20_000;
 const MAX_HISTORY = 15;
+/** The session's snapshots together, the models and their undo history: past it the oldest history goes, and a new model is refused. */
+export const sessionBudgetBytes = () => Math.max(1, Number(process.env.STABILEO_MCP_SESSION_MB ?? 512)) * 1024 * 1024;
 
 export interface StoredModel {
   id: string;
@@ -51,6 +53,7 @@ export function exclusive<T>(fn: () => Promise<T>): Promise<T> {
 }
 
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+const sizeOf = (v: unknown) => JSON.stringify(v).length;
 
 /** Basic 3D with its load cases shown, so its combinations are solved. */
 function workspaceMode(): void {
@@ -63,6 +66,26 @@ export class Workspace {
   readonly models = new Map<string, StoredModel>();
   current: string | null = null;
   private seq = 0;
+
+  /** The bytes the session's snapshots take, models and history. */
+  bytes(): number {
+    let n = 0;
+    for (const m of this.models.values()) { n += sizeOf(m.snapshot); for (const h of m.history) n += sizeOf(h.snapshot); }
+    return n;
+  }
+
+  /** Room for `extra` more bytes: the oldest history is dropped first; a refusal when models alone do not fit. */
+  private makeRoom(extra: number): void {
+    const budget = sessionBudgetBytes();
+    let total = this.bytes() + extra;
+    while (total > budget) {
+      let oldest: StoredModel | null = null;
+      for (const m of this.models.values()) if (m.history.length && (!oldest || m.history.length > oldest.history.length)) oldest = m;
+      if (!oldest) break;
+      total -= sizeOf(oldest.history.shift()!.snapshot);
+    }
+    if (total > budget) throw new ToolRefusal(`The session's models would take ${(total / 1048576).toFixed(0)} MB, more than the ${(budget / 1048576).toFixed(0)} MB a session keeps.`, 'Delete models you no longer need with delete_model.');
+  }
 
   list() {
     return [...this.models.values()].map((m) => ({ id: m.id, name: m.name, members: Array.isArray(m.snapshot.elements) ? m.snapshot.elements.length : 0, current: m.id === this.current, revisions: m.revision }));
@@ -100,8 +123,10 @@ export class Workspace {
     workspaceMode();
     if (modelStore.elements.size === 0) throw new ToolRefusal('The model has no members.');
     checkSize();
+    const snapshot = clone(modelStore.snapshot());
+    this.makeRoom(sizeOf(snapshot));
     const id = `m${++this.seq}`;
-    const m: StoredModel = { id, name: name || modelStore.model.name || id, snapshot: clone(modelStore.snapshot()), history: [], revision: 0, origin, selfWeight: true };
+    const m: StoredModel = { id, name: name || modelStore.model.name || id, snapshot, history: [], revision: 0, origin, selfWeight: true };
     this.models.set(id, m);
     this.current = id;
     loaded = { ws: this.key, id, revision: 0 };
@@ -113,19 +138,23 @@ export class Workspace {
   change<T>(m: StoredModel, what: string, fn: () => T): T {
     this.use(m.id);
     const before = m.snapshot;
+    const history = [...m.history];
     let out: T;
     try {
       out = fn();
       checkSize();
+      m.history.push({ snapshot: before, change: what });
+      if (m.history.length > MAX_HISTORY) m.history.shift();
+      m.snapshot = clone(modelStore.snapshot());
+      this.makeRoom(0);
     } catch (e) {
+      m.snapshot = before;
+      m.history = history;
       modelStore.restore(clone(before));
       resultsStore.clear3D();
       loaded = { ws: this.key, id: m.id, revision: m.revision };
       throw e;
     }
-    m.history.push({ snapshot: before, change: what });
-    if (m.history.length > MAX_HISTORY) m.history.shift();
-    m.snapshot = clone(modelStore.snapshot());
     m.revision++;
     loaded = { ws: this.key, id: m.id, revision: m.revision };
     resultsStore.clear3D();
@@ -143,6 +172,7 @@ export class Workspace {
 
   copy(m: StoredModel, name?: string): StoredModel {
     if (this.models.size >= MAX_MODELS) throw new ToolRefusal(`A session holds at most ${MAX_MODELS} models.`, 'Delete one with delete_model first.');
+    this.makeRoom(sizeOf(m.snapshot));
     const id = `m${++this.seq}`;
     const c: StoredModel = { ...m, id, name: name || `${m.name} (copy)`, snapshot: clone(m.snapshot), history: [], revision: 0, origin: { tool: 'copy_model', args: { from: m.id } } };
     this.models.set(id, c);
