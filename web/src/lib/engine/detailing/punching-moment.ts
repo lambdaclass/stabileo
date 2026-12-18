@@ -14,6 +14,7 @@
  * at the farthest corner adds both directions: vu = Vu/(bo·d) + γvx·Mx·cy/Jcx + γvy·My·cx/Jcy.
  */
 import type { ColumnPosition } from './punching-shear';
+import { shearSqrtFc } from '../codes/argentina/cirsoc201-basis';
 
 export interface Side { x0: number; y0: number; x1: number; y1: number }
 
@@ -134,7 +135,7 @@ export interface PunchingReinforcement {
  * the last one carries vu with 0,17λs√f'c (that outer section taken as the rectangle around them).
  */
 export function designPunchingReinforcement(o: { vu: number; Vu: number; fc: number; fyt: number; b: number; h: number; d: number; bo: number; lambdaS: number; position: ColumnPosition; phi?: number }): PunchingReinforcement {
-  const phi = o.phi ?? 0.75, root = Math.sqrt(Math.min(o.fc, 70));
+  const phi = o.phi ?? 0.75, root = shearSqrtFc(o.fc);
   const vc = 0.17 * o.lambdaS * root;
   const overCeiling = o.vu / phi > 0.5 * root + 1e-9;
   const vs = Math.max(0, o.vu / phi - vc);

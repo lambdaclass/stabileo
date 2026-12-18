@@ -5,7 +5,7 @@ import { checkWallInPlaneShear, wallConcreteShear, maxWallSpacing, minimumWallRa
 import { wallBoundaryFits, wallEndStrips, wallInPlane, wallOutOfPlane } from './wall-member';
 import { grownWallMesh } from './wall-curtain-layout';
 import { shearFy } from '../engine/codes/argentina/cirsoc201-basis';
-import { compressionLap, tensionLap } from './column-row';
+import { compressionLap, tensionLap, type CompressionLapCode } from './column-row';
 import { wallTieListCheck, wallTieRule } from './wall-detail';
 import { wallAspect, wallSeismic, type WallSeismic } from './wall-seismic';
 import { barArea, roundDown } from './bars';
@@ -294,7 +294,7 @@ export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | un
     status: allOk ? (generous ? 'warn' : 'ok') : 'fail', generous, steps,
     cover: c.cover,
     hLap: tensionLap(c.mat, ad.horizontal.diameter),
-    vLaps: verticalLaps(c, ad, !!c.seismic || wallInTension(d)),
+    vLaps: verticalLaps(c, ad, !!c.seismic || wallInTension(d), code),
     ...(seis ? { seismic: seis } : {}),
     ...(c.tieDiameters ? { tieDiameters: c.tieDiameters } : {}),
     ...(c.minTieSpacing !== undefined ? { minTieSpacing: c.minTieSpacing } : {}),
@@ -312,15 +312,15 @@ export const wallInTension = (d: Pick<WallDemand, 'length' | 'thickness' | 'comb
 
 /**
  * The lap of each vertical bar diameter with the storey above or the footing's dowels, m: §25.5.5.1
- * in compression (a third longer under 21 MPa), a class B tension lap no shorter where an end is
- * pulled or chapter 18 applies (§18.10.2.3).
+ * of `code` in compression (a third longer under the f'c the clause covers), a class B tension lap
+ * no shorter where an end is pulled or chapter 18 applies (§18.10.2.3).
  */
-export function verticalLaps(c: Pick<WallContext, 'mat'>, ad: WallAdopted, tension: boolean): Array<{ dia: number; lap: number; tension: boolean }> {
-  return [...new Set([ad.vertical.diameter, ...(ad.boundary ? [ad.boundary.diameter] : [])])].map((dia) => ({ dia, lap: verticalLap(c.mat, dia, tension), tension }));
+export function verticalLaps(c: Pick<WallContext, 'mat'>, ad: WallAdopted, tension: boolean, code?: CompressionLapCode): Array<{ dia: number; lap: number; tension: boolean }> {
+  return [...new Set([ad.vertical.diameter, ...(ad.boundary ? [ad.boundary.diameter] : [])])].map((dia) => ({ dia, lap: verticalLap(c.mat, dia, tension, code), tension }));
 }
 
-export const verticalLap = (mat: Materials, dia: number, tension: boolean): number => {
-  const compression = compressionLap(mat, dia);
+export const verticalLap = (mat: Materials, dia: number, tension: boolean, code?: CompressionLapCode): number => {
+  const compression = compressionLap(mat, dia, code);
   return tension ? Math.max(tensionLap(mat, dia), compression) : compression;
 };
 

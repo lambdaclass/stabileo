@@ -100,10 +100,8 @@ export const RISK_FACTOR: Readonly<Record<DestinationGroup, number>> =
 /**
  * Tabla 3.1, closing note — the floors on the fault-proximity coefficients.
  *
- * The table prints "Na ≥ 1" and "Nv ≥ 1,2" and gives no distance-to-fault table to
- * raise them with, so these are what the generator uses and what it says it used. The
- * lost branch left Na/Nv recorded as an open question; it still is, and an assumption
- * that announces itself is the only honest form for it.
+ * The table prints Na = 1 and Nv = 1,2 ([3.11], [3.12]). Commentary C 3.5 allows larger values
+ * only from a jurisdiction's fault study, so a typed value above them stays the user's.
  */
 export const NA_MIN = 1.0;
 export const NV_MIN = 1.2;

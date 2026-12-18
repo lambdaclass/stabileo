@@ -164,6 +164,7 @@ test.describe('@smoke wind builds the load cases of CIRSOC 102 Fig. 2.4-8', () =
       await page.getByTestId('pr-cmd-loads').click();
       await page.getByTestId('lc-code-W').first().click();
       await expect(page.getByTestId('al-wind-cases')).toBeVisible();
+      await page.getByTestId('al-wind-speed').fill('45');
 
       // Both CIRSOC 102 editions are named; 2005 cannot be chosen without its text.
       const edition = page.getByTestId('al-wind-edition').locator('select');
