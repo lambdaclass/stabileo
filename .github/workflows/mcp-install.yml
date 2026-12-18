@@ -120,8 +120,8 @@ jobs:
           export STABILEO_MCP_DIR="$RUNNER_TEMP/stabileo-files-npm"
           mkdir clean && cd clean && npm init -y > /dev/null
           npm install --no-audit --no-fund "$(ls ../candidates/*.tgz)"
-          node node_modules/@stabileo/mcp/server.js --version | tee ../npm-version.txt
-          node node_modules/@stabileo/mcp/server.js --doctor | tee ../npm-doctor.txt
+          node node_modules/@stabileo/mcp/server.js --version 2>&1 | tee ../npm-version.txt
+          node node_modules/@stabileo/mcp/server.js --doctor 2>&1 | tee ../npm-doctor.txt
           node ../candidates/smoke.mjs node node_modules/@stabileo/mcp/server.js | tee ../npm-smoke.txt
       - name: The .mcpb unpacked, as Claude Desktop runs it
         shell: bash
@@ -129,7 +129,7 @@ jobs:
           export STABILEO_MCP_DIR="$RUNNER_TEMP/stabileo-files-mcpb"
           npx -y @anthropic-ai/mcpb@2.1.2 unpack "$(ls candidates/*.mcpb)" mcpb
           npx -y @anthropic-ai/mcpb@2.1.2 validate mcpb/manifest.json
-          node mcpb/server/server.js --doctor | tee mcpb-doctor.txt
+          node mcpb/server/server.js --doctor 2>&1 | tee mcpb-doctor.txt
           node candidates/smoke.mjs node mcpb/server/server.js | tee mcpb-smoke.txt
       - name: Result
         if: always()
