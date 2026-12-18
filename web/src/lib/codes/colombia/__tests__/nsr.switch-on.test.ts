@@ -211,12 +211,11 @@ describe('the NSR-10 family plans a frame', () => {
     const wind = { enabled: true, basicSpeed: 30, exposure: 'B', enclosure: 'enclosed', siteAltitudeM: 0, kzt: 1, kztSurveyed: false, roofSlopeDeg: 0, rigid: true, directions: { x: true, y: false }, bothSenses: false } as never;
     const p = buildLoadPlan(planInput('colombia', { wind, codeInputs: { 'nsr10-wind': { region: 1 } } }));
     expect(p.blockedKeys).toEqual([]);
-    const loads = p.nodal.filter((n) => n.caseType === 'W');
-    const total = loads.reduce((s, n) => s + n.fx, 0);
+    const total = windTotal(p);
     expect(total).toBeGreaterThanOrEqual(0.4 * 6 * 9 - 1e-9);
     expect(p.derivation.some((m) => m.key === 'loads.nsr.wind.derivation.levelMin')).toBe(true);
     const strong = buildLoadPlan(planInput('colombia', { wind, codeInputs: { 'nsr10-wind': { region: 5, exposure: 'C' } } }));
-    expect(strong.nodal.filter((n) => n.caseType === 'W').reduce((s, n) => s + n.fx, 0)).toBeGreaterThan(total);
+    expect(windTotal(strong)).toBeGreaterThan(total);
   });
 
   const windOn = { enabled: true, basicSpeed: 30, exposure: 'B', enclosure: 'enclosed', siteAltitudeM: 0, kzt: 1, kztSurveyed: false, roofSlopeDeg: 0, rigid: true, directions: { x: true, y: false }, bothSenses: false } as never;

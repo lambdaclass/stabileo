@@ -1,6 +1,6 @@
 import { fromProject, type ProvenancedValue } from '../regulation';
 import { msg, round } from '../message';
-import { windDirectionsOf, type LevelMass, type LoadPlanInput, type PlanSink } from '../../engine/loads/load-plan';
+import { type LevelMass, type LoadPlanInput, type PlanSink } from '../../engine/loads/load-plan';
 import { levelLoads, type WindDirection } from '../../engine/loads/wind-cases';
 import { EC_ADAPTER, WIND_DEFAULTS, codeInput, type NecWindInput, type WindExposure } from './inputs';
 import { NEC_CG } from './refs';
@@ -84,9 +84,8 @@ export function planNecWind(input: LoadPlanInput, levels: LevelMass[], sink: Pla
   if (wi.ce === undefined) sink.assumptions.push(msg('loads.nec.wind.assumption.ce'));
   if (wi.leeward === undefined) sink.assumptions.push(msg('loads.nec.wind.assumption.leeward', { leeward: WIND_DEFAULTS.leeward }));
   sink.assumptions.push(msg('loads.nec.wind.assumption.sigma'));
-  const dirs: WindDirection[] = wi.directions
-    ? [...(wi.directions.x ? (['+x', '-x'] as const) : []), ...(wi.directions.y ? (['+y', '-y'] as const) : [])]
-    : windDirectionsOf(input.wind);
+  const axes = wi.directions ?? { x: true, y: true };
+  const dirs: WindDirection[] = [...(axes.x ? (['+x', '-x'] as const) : []), ...(axes.y ? (['+y', '-y'] as const) : [])];
   for (const axis of ['x', 'y'] as const) {
     const senses = dirs.filter((d) => d.endsWith(axis));
     if (!senses.length) continue;

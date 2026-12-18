@@ -25,9 +25,11 @@ inductive Code where
   | SNI2847
   | NSRC
   | E060
+  | E030
   | BCPC
   | AISC
   | C301
+  | NSRF
   | EN
   | UKNA
   | NAS
@@ -79,7 +81,7 @@ inductive Rel where
   | derives | draws | resembles
   deriving DecidableEq, Repr
 
-def allCodes : List Code := [.NEHRP, .ASCE7, .C101, .C102, .C104, .IC103, .SNI1726, .SNI1727, .BCP, .SBC, .NSR, .NCH432, .TBDY, .UBC, .NSCP, .BNBC, .ACI, .C201, .SNI2847, .NSRC, .E060, .BCPC, .AISC, .C301, .EN, .UKNA, .NAS, .TCVN9386, .EC2, .BSEC2, .NBR, .TS500, .TS498, .SP, .TCVN5574, .IR2800, .ECP201, .KZ, .TCVN2737, .NEC, .NSE, .REP, .CSCR, .NTC, .RNC, .PRBC, .CHOC, .CDCRD, .SI413, .RPA, .KSEN, .ESEN, .SANS, .RPS, .DBC, .OSC, .ISC, .SGNA, .THMR, .TWRC, .MNBC, .NBC105, .IS, .NBC103, .NTCIT, .CTE, .CE, .SIA, .NPR9998]
+def allCodes : List Code := [.NEHRP, .ASCE7, .C101, .C102, .C104, .IC103, .SNI1726, .SNI1727, .BCP, .SBC, .NSR, .NCH432, .TBDY, .UBC, .NSCP, .BNBC, .ACI, .C201, .SNI2847, .NSRC, .E060, .E030, .BCPC, .AISC, .C301, .NSRF, .EN, .UKNA, .NAS, .TCVN9386, .EC2, .BSEC2, .NBR, .TS500, .TS498, .SP, .TCVN5574, .IR2800, .ECP201, .KZ, .TCVN2737, .NEC, .NSE, .REP, .CSCR, .NTC, .RNC, .PRBC, .CHOC, .CDCRD, .SI413, .RPA, .KSEN, .ESEN, .SANS, .RPS, .DBC, .OSC, .ISC, .SGNA, .THMR, .TWRC, .MNBC, .NBC105, .IS, .NBC103, .NTCIT, .CTE, .CE, .SIA, .NPR9998]
 
 def implemented : Code → Bool
   | .NEHRP => false
@@ -103,9 +105,11 @@ def implemented : Code → Bool
   | .SNI2847 => false
   | .NSRC => false
   | .E060 => false
+  | .E030 => true
   | .BCPC => false
   | .AISC => false
   | .C301 => true
+  | .NSRF => true
   | .EN => true
   | .UKNA => true
   | .NAS => false
@@ -176,6 +180,7 @@ def edges : List (Code × Code × Rel) := [
   (.ACI, .E060, .draws),
   (.ACI, .BCPC, .draws),
   (.AISC, .C301, .derives),
+  (.AISC, .NSRF, .draws),
   (.EN, .UKNA, .derives),
   (.EN, .NAS, .derives),
   (.EN, .TCVN9386, .draws),
@@ -249,9 +254,11 @@ def rank : Code → Nat
   | .SNI2847 => 1
   | .NSRC => 1
   | .E060 => 1
+  | .E030 => 0
   | .BCPC => 1
   | .AISC => 0
   | .C301 => 1
+  | .NSRF => 1
   | .EN => 0
   | .UKNA => 1
   | .NAS => 1
@@ -337,16 +344,24 @@ def adapters : List (String × Code) := [
   ("ntc23-seismic", .NTC),
   ("is456-basis", .IS),
   ("is875-loads", .IS),
+  ("is875-3-wind", .IS),
+  ("is1893-seismic", .IS),
   ("nsr10-basis", .NSR),
   ("nsr10-loads", .NSR),
   ("nsr10-wind", .NSR),
   ("nsr10-hail", .NSR),
   ("nsr10-seismic", .NSR),
+  ("e060-basis", .E030),
+  ("e020-loads", .E030),
+  ("e020-wind", .E030),
+  ("e020-snow", .E030),
+  ("e030-seismic", .E030),
   ("nbr8681-basis", .NBR),
   ("nbr6120-loads", .NBR),
   ("nbr6123-wind", .NBR),
   ("nbr15421-seismic", .NBR),
   ("cirsoc301-2018", .C301),
+  ("nsr10-f2", .NSRF),
   ("asce7-22", .ASCE7),
   ("cirsoc-101-2025", .C101),
   ("en-1990-1991", .EN),
@@ -357,6 +372,7 @@ def adapters : List (String × Code) := [
   ("ntc-2023", .NTC),
   ("is-875-2", .IS),
   ("nsr-10", .NSR),
+  ("e-020", .E030),
   ("en-1992-1-1", .EC2),
   ("bs-en-1992-1-1", .BSEC2)
 ]
