@@ -142,3 +142,7 @@ The [study](../MEMBER_REVIEW.md) measured 186,747 retained Rust responses. Eight
 There were about 12 gaps per regular frame and 20 per irregular frame. Irregular frames deliberately include more isolated openings that resemble accidental omissions. The validation-selected localization model found the omission on the first guess in only 33.79% and 19.24% of the two cohorts. The solver response improved the effect ranking substantially. Adding the JEPA objective produced no clear gain on this measure.
 
 On frame 32000 the removed column connects nodes 102 and 132. Restoring it reduces load-weighted movement by 7.38%. A different column between nodes 105 and 135 would reduce it by 12.20%. That larger change does not reveal which gap the designer intended.
+
+## Four roof readings
+
+The [sensor study](../ROOF_READINGS.md) reports the protocol, test counts and stop rule. The sensor and load JSON files report raw counts. Paired intervals are triples of the mean difference and lower and upper 95% bootstrap bounds, in fractions of the cohort.

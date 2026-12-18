@@ -1,0 +1,209 @@
+{
+  "n": 1024,
+  "excluded": {},
+  "analyses": 45156,
+  "warnings": {
+    "LIN-SECOND-ORDER-UNBOUNDED": 45156,
+    "sparse_fill_ratio": 990,
+    "LIN-SECOND-ORDER-NEAR": 10037,
+    "LIN-SECOND-ORDER": 3696
+  },
+  "noise_mm": 0.01,
+  "cutoff": 1.3076214790344238,
+  "selected": {
+    "model": "jepa",
+    "prior_weight": 0.5,
+    "first": 839,
+    "three": 1006,
+    "verified": 981
+  },
+  "prior": "context",
+  "same": {
+    "fixed": {
+      "first": 808,
+      "three": 1003,
+      "verified": 941,
+      "alarms": 824,
+      "null_alarms": 58,
+      "returned": 820,
+      "correct_alarms": 795,
+      "all_candidates_first": 911,
+      "verified_minus_fixed": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "uniform": {
+      "first": 709,
+      "three": 965,
+      "verified": 898,
+      "alarms": 782,
+      "null_alarms": 35,
+      "returned": 774,
+      "correct_alarms": 721,
+      "all_candidates_first": 898,
+      "verified_minus_fixed": [
+        -0.0419921875,
+        -0.0576171875,
+        -0.0263671875
+      ]
+    },
+    "separate": {
+      "first": 569,
+      "three": 885,
+      "verified": 800,
+      "alarms": 728,
+      "null_alarms": 20,
+      "returned": 711,
+      "correct_alarms": 602,
+      "all_candidates_first": 857,
+      "verified_minus_fixed": [
+        -0.1376953125,
+        -0.1611328125,
+        -0.1142578125
+      ]
+    }
+  },
+  "uniform": {
+    "fixed": {
+      "first": 459,
+      "three": 718,
+      "verified": 556,
+      "alarms": 1024,
+      "null_alarms": 1024,
+      "returned": 786,
+      "correct_alarms": 499,
+      "all_candidates_first": 502,
+      "verified_minus_fixed": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "uniform": {
+      "first": 713,
+      "three": 966,
+      "verified": 900,
+      "alarms": 785,
+      "null_alarms": 35,
+      "returned": 777,
+      "correct_alarms": 725,
+      "all_candidates_first": 901,
+      "verified_minus_fixed": [
+        0.3359375,
+        0.302734375,
+        0.36916503906249964
+      ]
+    },
+    "separate": {
+      "first": 573,
+      "three": 888,
+      "verified": 808,
+      "alarms": 728,
+      "null_alarms": 20,
+      "returned": 711,
+      "correct_alarms": 604,
+      "all_candidates_first": 863,
+      "verified_minus_fixed": [
+        0.24609375,
+        0.208984375,
+        0.2822265625
+      ]
+    }
+  },
+  "split": {
+    "fixed": {
+      "first": 281,
+      "three": 466,
+      "verified": 365,
+      "alarms": 1024,
+      "null_alarms": 1024,
+      "returned": 838,
+      "correct_alarms": 338,
+      "all_candidates_first": 301,
+      "verified_minus_fixed": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "uniform": {
+      "first": 307,
+      "three": 520,
+      "verified": 393,
+      "alarms": 1024,
+      "null_alarms": 1024,
+      "returned": 880,
+      "correct_alarms": 371,
+      "all_candidates_first": 350,
+      "verified_minus_fixed": [
+        0.02734375,
+        0.0068359375,
+        0.0478515625
+      ]
+    },
+    "separate": {
+      "first": 572,
+      "three": 882,
+      "verified": 797,
+      "alarms": 726,
+      "null_alarms": 20,
+      "returned": 711,
+      "correct_alarms": 597,
+      "all_candidates_first": 860,
+      "verified_minus_fixed": [
+        0.421875,
+        0.38671875,
+        0.4560546875
+      ]
+    }
+  },
+  "localized": {
+    "fixed": {
+      "first": 466,
+      "three": 745,
+      "verified": 549,
+      "alarms": 1024,
+      "null_alarms": 1024,
+      "returned": 902,
+      "correct_alarms": 517,
+      "all_candidates_first": 481,
+      "verified_minus_fixed": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "uniform": {
+      "first": 432,
+      "three": 719,
+      "verified": 516,
+      "alarms": 1024,
+      "null_alarms": 1024,
+      "returned": 975,
+      "correct_alarms": 503,
+      "all_candidates_first": 467,
+      "verified_minus_fixed": [
+        -0.0322265625,
+        -0.0546875,
+        -0.009765625
+      ]
+    },
+    "separate": {
+      "first": 421,
+      "three": 744,
+      "verified": 511,
+      "alarms": 1024,
+      "null_alarms": 1024,
+      "returned": 947,
+      "correct_alarms": 490,
+      "all_candidates_first": 499,
+      "verified_minus_fixed": [
+        -0.037109375,
+        -0.0673828125,
+        -0.0078125
+      ]
+    }
+  }
+}

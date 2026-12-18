@@ -53,3 +53,5 @@ The reader expects a complete axis-aligned lattice of joints, 2–6 bays per axi
 The [evaluation](bracing/member_eval.py) also compares three rules. Vertical continuity rewards a member repeated on adjacent and more distant floors. Relative movement ranks the displacement difference across the gap. The stiffness estimate weights axial and transverse components by approximate member stiffness. All methods use the same candidate lengths to seed a deterministic tie order.
 
 Before scoring either test cohort, validation chooses the highest top-three omission rate, breaking ties by first place. For impact it chooses the highest mean fraction of the best available reduction captured by one suggestion, weighting beams and columns equally. For example, capturing 90% of a best available 10% reduction means a 9% reduction. Results include the unrestricted ranking and a ranking within each type. Paired 95% bootstrap intervals use 5,000 resamples of buildings with fixed networks.
+
+[Roof response matching](ROOF_READINGS.md) adds four simulated three-axis readings as evidence about which member was removed.

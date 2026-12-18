@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Stabileo · Four roof readings</title>
+    <style>
+      /*MEMBER_CSS*/
+    </style>
+    <style>
+      #answer {
+        min-height: 3em;
+      }
+      #summary {
+        padding: 12px 16px;
+        background: #e5eee9;
+        border-radius: 10px;
+        margin-top: 14px;
+      }
+      #summary strong {
+        font-variant-numeric: tabular-nums;
+      }
+      #choices span {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      details {
+        margin: 18px 0;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      .scroll {
+        overflow: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+      td,
+      th {
+        text-align: right;
+        font-size: 14px;
+        padding: 9px;
+        border-bottom: 1px solid #ccd7d4;
+      }
+      td:first-child,
+      th:first-child {
+        text-align: left;
+      }
+      h2 {
+        margin-top: 0;
+      }
+      #next {
+        background: #126b60;
+        color: white;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <small>Stabileo · Synthetic experiment</small>
+      <h1>Can four roof readings find a missing member?</h1>
+      <p>
+        We removed one beam or column from a 3D model. Four simulated
+        instruments recorded how the original frame moved. The AI picks three
+        gaps. Rust tries filling each one separately to see which best explains
+        the readings.
+      </p>
+      <nav>
+        <label>Frame<select id="case"></select></label>
+        <label
+          >Measurement conditions<select id="condition">
+            <option value="low">0.01 mm noise</option>
+            <option value="high">0.10 mm noise</option>
+            <option value="exact">No noise</option>
+            <option value="shifted">2% more load</option>
+            <option value="shifted_fit">2% more load · fit scale</option>
+            <option value="low_fit">0.01 mm noise · fit scale</option>
+          </select></label
+        >
+        <label
+          >Shortlist<select id="method">
+            <option value="selected" id="selected">Selected model</option>
+            <option value="pattern">Geometry and loads only</option>
+            <option value="contrastive_combined">Contrastive + geometry</option>
+            <option value="vector_combined">
+              Direct prediction + geometry
+            </option>
+          </select></label
+        >
+        <button id="next">Next frame →</button>
+      </nav>
+      <article>
+        <figure>
+          <figcaption id="caption"></figcaption>
+          <svg
+            id="view"
+            viewBox="0 0 580 412"
+            role="img"
+            aria-label="3D frame with a proposed restoration"
+          ></svg>
+          <div id="legend"></div>
+          <div class="controls">
+            <label
+              >Rotate
+              <input type="range" min="0" max="360" value="32" id="angle"
+            /></label>
+            <label
+              ><input type="checkbox" id="whole" checked /> Whole frame</label
+            >
+          </div>
+        </figure>
+        <section>
+          <small id="count"></small>
+          <h2>Which gap fits the readings?</h2>
+          <p id="summary"></p>
+          <div id="choices"></div>
+          <p id="hint"></p>
+          <button id="reveal">Reveal missing member</button>
+          <p id="answer" aria-live="polite"></p>
+        </section>
+      </article>
+      <details>
+        <summary>Inspect all 12 readings in millimeters</summary>
+        <p>
+          Each corner measures movement in three directions. The last two
+          columns show the root mean square error across those directions before
+          and after the highlighted addition. Smaller means a closer match.
+        </p>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Roof joint</th>
+                <th>X</th>
+                <th>Y</th>
+                <th>Z</th>
+                <th>Before</th>
+                <th>After</th>
+              </tr>
+            </thead>
+            <tbody id="readings"></tbody>
+          </table>
+        </div>
+      </details>
+      <aside>
+        <p>
+          <strong>Try frame 34009.</strong> Switch to geometry alone. Then
+          restore the selected model and add 2% more load. Fitting a single load
+          multiplier can help when all forces change together.
+        </p>
+        <p>
+          The load experiments include 0.01 mm of independent noise per
+          coordinate. The screen was set using unchanged synthetic frames. Below
+          it, the live command skips the three checks shown here for comparison.
+          This offline replay includes 24 examples and precomputed linear FEM
+          responses. All models raised second-order warnings. These examples
+          cannot establish design intent or structural safety.
+        </p>
+      </aside>
+    </main>
+    <script id="study" type="application/json">
+      MEMBER_DATA
+    </script>
+    <script>
+      /*MEMBERS_JS*/
+    </script>
+  </body>
+</html>

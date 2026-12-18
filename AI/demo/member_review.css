@@ -1,0 +1,162 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f3f5f2;
+  color: #132f39;
+  font:
+    16px/1.48 system-ui,
+    sans-serif;
+}
+main {
+  max-width: 1140px;
+  margin: 32px auto;
+  padding: 0 22px;
+}
+h1 {
+  font-size: clamp(30px, 4vw, 46px);
+  letter-spacing: -0.04em;
+  line-height: 1.12;
+  margin: 9px 0 12px;
+}
+h2 {
+  font-size: 23px;
+  margin: 8px 0 10px;
+  letter-spacing: -0.03em;
+}
+p {
+  margin: 4px 0 16px;
+}
+small,
+label {
+  font: 600 12px/1.5 monospace;
+  color: #336c67;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+button,
+select {
+  background: white;
+  border: 1px solid #bccfcc;
+  border-radius: 9px;
+  color: inherit;
+  font: 15px system-ui;
+  cursor: pointer;
+  max-width: 100%;
+  padding: 11px;
+}
+button:hover,
+select:hover {
+  border-color: #05806a;
+}
+select {
+  display: block;
+}
+nav {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: end;
+  margin: 22px 0;
+}
+article {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  background: white;
+  border: 1px solid #cdd9d9;
+  border-radius: 16px;
+  overflow: hidden;
+}
+figure {
+  margin: 0;
+  background: #102d3b;
+  padding: 20px;
+  color: #dce9eb;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+figcaption {
+  font-size: 15px;
+}
+svg {
+  display: block;
+  width: 100%;
+  max-height: 410px;
+}
+.controls {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+figure label {
+  color: #cbdee4;
+}
+input {
+  accent-color: #68e2bd;
+}
+input[type="range"] {
+  width: 142px;
+  vertical-align: middle;
+}
+#legend {
+  font-size: 13px;
+  margin: 4px 0 20px;
+  color: #dbe6e9;
+}
+section {
+  padding: 26px;
+  align-self: center;
+}
+#choices {
+  display: grid;
+  gap: 7px;
+  margin: 14px 0;
+}
+#choices button {
+  text-align: left;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 5px;
+}
+#choices span {
+  font-size: 13px;
+}
+#choices button[aria-pressed="true"] {
+  background: #fff5e4;
+  border-color: #e59e32;
+}
+#reveal {
+  background: #126b60;
+  color: white;
+  border: none;
+  width: 100%;
+  margin-bottom: 12px;
+}
+#answer {
+  font-size: 15px;
+  margin-bottom: 0;
+}
+aside {
+  color: #47616b;
+  font-size: 14px;
+  margin-top: 18px;
+}
+@media (max-width: 780px) {
+  article {
+    grid-template-columns: 1fr;
+  }
+  figure,
+  section {
+    padding: 16px;
+  }
+  svg {
+    max-height: 280px;
+  }
+  nav label {
+    max-width: 100%;
+  }
+}

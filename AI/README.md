@@ -6,6 +6,10 @@ The paired benchmark asks for **three of 15 equal-mass layouts**. On 120 larger 
 
 This is a synthetic research benchmark. Stabileo's [interactive AI assistant](../docs/AI_MODELING_WORKFLOW.md) runs separately. The experiments do not establish code compliance, optimize concrete or steel quantities under design constraints, or measure production speedups.
 
+## Find an omission from four roof readings
+
+[Try the sensor experiment](ROOF_READINGS.md). The model compares a synthetic frame with four simulated roof displacements, shortlists three possible missing members and checks each with Rust. With 0.01 mm simulated noise and known loads, the correct gap appeared in the first three on 1,004 of 1,024 irregular frames. Changing the spatial load pattern triggered the noise screen on every unchanged control in a separate experiment. Run `AI/.venv/bin/python AI/pipeline.py sensors --resume` after setup and open `AI/runs/members/sensors.html`.
+
 ## Review beams and columns
 
 The [beam and column experiment](MEMBER_REVIEW.md) compares two rankings from a single analysis. One looks for a missing member. The other finds which hypothetical addition changes load-weighted movement the most. Run `AI/.venv/bin/python AI/pipeline.py members` after setup and open `AI/runs/members/demo.html`. This larger sweep runs separately from the default experiments.
@@ -84,6 +88,9 @@ For a partial run, append an argument to the last command.
 | `debugger` | Pretrain the masked models, test missing-brace localization and build 24 paired Rust examples | `debugger/` |
 | `diagnose` | Rank possible missing diagonals in the generated example or a compatible `--model` file | `debugger/review.json` |
 | `members` | Run the optional beam and column study. Add `--resume` to reuse compatible archives | `members/` |
+| `sensors` | Train and test the optional roof response models, building member data if needed | `members/sensors.html` |
+| `match` | Compare a model and four roof readings after `sensors` | `members/match.json` |
+| `load-study` | Test three load assumptions on fresh frames | `members/load-metrics.json` |
 | `inspect` | Review a synthetic or compatible `--model` frame after `members` | `members/review.json` |
 | `benchmark` | Check equivalence and time independent versus batched Rust solves | Terminal output |
 | `verify` | Replay saved 3D runs and check their demos without Cargo or training | Available experiments |

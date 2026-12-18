@@ -15,8 +15,6 @@ DEMO = Path(__file__).resolve().parents[1] / "demo"
 
 
 def scene(group, obs, ref, nets):
-    grid = obs.grid
-    slots = grid.missing
     inputs = {k: torch.from_numpy(v)[None] for k, v in describe(obs)[0].items()}
     outputs = {name: (v, v) for name, v in rules(inputs).items()}
     for name, models in nets.items():
@@ -26,6 +24,12 @@ def scene(group, obs, ref, nets):
         k: [rank(score[0].numpy(), order)[:3].tolist() for score in v]
         for k, v in outputs.items()
     }
+    return {**geometry(group, obs, ref), "ranks": ranks}
+
+
+def geometry(group, obs, ref):
+    grid = obs.grid
+    slots = grid.missing
     nodes = {k: [p[axis] for axis in "xyz"] for k, p in obs.model["nodes"].items()}
     return {
         "id": ref.seed,
@@ -45,8 +49,23 @@ def scene(group, obs, ref, nets):
         ],
         "removed": ref.removed,
         "maximum": int(np.argmax(ref.effect)),
-        "ranks": ranks,
     }
+
+
+def bundle(name, output, data):
+    payload = json.dumps(data, separators=(",", ":"), allow_nan=False)
+    template = (DEMO / (name + ".html")).read_text()
+    script = (
+        (DEMO / "member_draw.js").read_text()
+        + "\n"
+        + (DEMO / (name + ".js")).read_text()
+    )
+    css = (DEMO / "member_review.css").read_text()
+    Path(output).write_text(
+        template.replace("/*MEMBER_CSS*/", css)
+        .replace("/*MEMBERS_JS*/", script)
+        .replace("MEMBER_DATA", payload.replace("<", r"\u003c"))
+    )
 
 
 def build():
@@ -63,16 +82,7 @@ def build():
         set(row["ranks"]) == set(METHODS) for row in frames
     ):
         raise ValueError("Incomplete demo")
-    payload = json.dumps(
-        {"frames": frames, "selected": selected}, separators=(",", ":"), allow_nan=False
-    )
-    template = (DEMO / "members.html").read_text()
-    script = (DEMO / "members.js").read_text()
-    Path("demo.html").write_text(
-        template.replace("/*MEMBERS_JS*/", script).replace(
-            "MEMBER_DATA", payload.replace("<", r"\u003c")
-        )
-    )
+    bundle("members", "demo.html", {"frames": frames, "selected": selected})
 
 
 if __name__ == "__main__":

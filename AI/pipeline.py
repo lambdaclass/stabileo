@@ -80,6 +80,53 @@ def member_study(folder, args):
         run(folder, "bracing/member_review.py", *flags)
 
 
+def sensor_study(folder, args):
+    task = args.experiment
+    train = task == "sensors"
+    if train:
+        if not (folder / "metrics.json").exists():
+            run(RUNS, "pipeline.py", "members", *(["--resume"] if args.resume else []))
+        for group in ("train", "validation", "regular", "irregular"):
+            run(folder, "bracing/sensor_data.py", group)
+        run(folder, "bracing/sensor_model.py")
+    if train or task == "verify":
+        for phase in ("select", "test"):
+            run(
+                folder, "bracing/sensor_eval.py", phase, *([] if train else ["--check"])
+            )
+    if train or task in ("demo", "verify"):
+        run(folder, "bracing/sensor_demo.py")
+        run(folder, "demo/sensors_check.js")
+        print((folder / "sensors.html").as_uri())
+    if train or task == "verify":
+        run(folder, "bracing/test_sensors.py", *(["--live"] if train else []))
+    if train or task == "match":
+        flags = (
+            [
+                "--model",
+                args.model.resolve(strict=True),
+                "--readings",
+                args.readings.resolve(strict=True),
+            ]
+            if args.model
+            else []
+        )
+        run(
+            folder,
+            "bracing/sensor_review.py",
+            "--fit-load",
+            args.fit_load or "fixed",
+            *flags,
+        )
+    if task == "load-study":
+        if not (folder / "sensor-metrics.json").exists():
+            run(RUNS, "pipeline.py", "sensors", *(["--resume"] if args.resume else []))
+        run(folder, "bracing/load_cases.py", *(["--resume"] if args.resume else []))
+        run(folder, "bracing/load_eval.py")
+    if task == "verify" and (folder / "load-metrics.json").exists():
+        run(folder, "bracing/load_eval.py", "--check")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -103,6 +150,9 @@ def main():
             "debugger",
             "members",
             "inspect",
+            "sensors",
+            "load-study",
+            "match",
             "diagnose",
             "search",
         ],
@@ -114,12 +164,22 @@ def main():
         help="Choose a policy for search.",
     )
     parser.add_argument(
-        "--model", type=Path, help="3D frame JSON for diagnose or inspect"
+        "--model", type=Path, help="3D frame JSON for diagnose, inspect or match"
+    )
+    parser.add_argument(
+        "--readings",
+        type=Path,
+        help="Four synthetic roof displacements in mm for match.",
+    )
+    parser.add_argument(
+        "--fit-load",
+        choices=["fixed", "uniform", "separate"],
+        help="Load assumption for match.",
     )
     parser.add_argument(
         "--resume",
         action="store_true",
-        help="Reuse matching simulation archives for members.",
+        help="Reuse compatible member and load simulation archives.",
     )
     parser.add_argument(
         "--known-gap",
@@ -150,10 +210,20 @@ def main():
     has_members = (members / "metrics.json").exists()
     if args.opening and task != "diagnose":
         parser.error("--opening applies to diagnose only.")
-    if args.model and task not in ("diagnose", "inspect"):
-        parser.error("--model applies to diagnose or inspect.")
-    if args.resume and task != "members":
-        parser.error("--resume applies to members only.")
+    if args.model and task not in ("diagnose", "inspect", "match"):
+        parser.error("--model applies to diagnose, inspect or match.")
+    if (args.readings or args.fit_load) and task != "match":
+        parser.error("--readings and --fit-load apply to match only.")
+    has_sensors = (members / "sensor-metrics.json").exists()
+    if task == "match":
+        if bool(args.model) != bool(args.readings):
+            parser.error(
+                "Supply both --model and --readings, or neither for the example."
+            )
+        if not has_sensors:
+            parser.error("Run sensors first to train the matching models.")
+    if args.resume and task not in ("members", "sensors", "load-study"):
+        parser.error("--resume applies to members, sensors and load-study only.")
     if (args.method or args.known_gap) and task != "inspect":
         parser.error("--method and --known-gap apply to inspect only.")
     if task == "inspect" and not has_members:
@@ -316,6 +386,10 @@ def main():
         print((debugger / "demo.html").as_uri())
     if task in ("members", "inspect") or (task in ("verify", "demo") and has_members):
         member_study(members, args)
+    if task in ("sensors", "match", "load-study") or (
+        task in ("verify", "demo") and has_sensors
+    ):
+        sensor_study(members, args)
     print(f"Results in {RUNS}")
 
 
