@@ -27,6 +27,9 @@ defmodule StabileoBilling.Controllers.Admin.BillingControllerTest do
 
       assert json_body(admin_request(:post, "/grants", %{}, token), 403)["error"] ==
                "finance_forbidden"
+
+      assert json_body(admin_request(:get, "/holds", %{}, token), 403)["error"] ==
+               "finance_forbidden"
     end
 
     test "a viewer reads but cannot change anything" do
@@ -466,5 +469,85 @@ defmodule StabileoBilling.Controllers.Admin.BillingControllerTest do
     assert data["sessions"]["sessions"] == 1
     assert data["sessions"]["cost_p95_micros"] == 100_000
     assert data["funding"] == "stabileo"
+  end
+
+  describe "pairing a chargeback reversal" do
+    defp adjustment!(txn, id, action, applied?) do
+      %StabileoRepo.Schemas.BillingAdjustment{}
+      |> StabileoRepo.Schemas.BillingAdjustment.changeset(%{
+        transaction_id: txn.id,
+        account_id: txn.account_id,
+        provider: txn.provider,
+        mode: txn.mode,
+        external_id: id,
+        action: action,
+        type: "partial",
+        status: "approved",
+        currency: "USD",
+        amount: 300
+      })
+      |> Ecto.Changeset.put_change(
+        :applied_at,
+        if(applied?, do: DateTime.utc_now() |> DateTime.truncate(:second))
+      )
+      |> Repo.insert!()
+    end
+
+    test "a viewer cannot; a manager pairs with a reason, audit-logged; a wrong chargeback is 422" do
+      account = Factory.insert(:account)
+      order = buy(account, "credits_500")
+      txn = Repo.get_by!(BillingTransaction, external_id: order.external_id)
+      cb = adjustment!(txn, "adj_pair_cb1", "chargeback", true)
+      _ = adjustment!(txn, "adj_pair_cb2", "chargeback", true)
+      rv = adjustment!(txn, "adj_pair_rv", "chargeback_reverse", false)
+
+      {_viewer, viewer} = admin_token("viewer")
+      path = "/adjustments/#{rv.id}/pair"
+
+      assert json_body(
+               admin_request(
+                 :post,
+                 path,
+                 %{"chargeback_id" => cb.id, "reason" => "bank letter"},
+                 viewer
+               ),
+               403
+             )["error"] ==
+               "finance_forbidden"
+
+      {_admin, token} = admin_token("manager")
+
+      assert json_body(admin_request(:post, path, %{"chargeback_id" => cb.id}, token), 422)[
+               "details"
+             ]["reason"]
+
+      assert json_body(
+               admin_request(
+                 :post,
+                 path,
+                 %{"chargeback_id" => rv.id, "reason" => "bank letter"},
+                 token
+               ),
+               422
+             )["details"]["chargeback_id"]
+
+      data =
+        json_body(
+          admin_request(
+            :post,
+            path,
+            %{"chargeback_id" => cb.id, "reason" => "bank letter"},
+            token
+          ),
+          200
+        )["data"]
+
+      assert data["id"] == rv.id
+      assert Repo.reload!(rv).reverses_adjustment_id == cb.id
+      action = Repo.get_by!(AdminAction, action: "billing.chargeback_pair")
+
+      assert action.details["reason"] == "bank letter" and
+               action.details["chargeback_id"] == cb.id
+    end
   end
 end
