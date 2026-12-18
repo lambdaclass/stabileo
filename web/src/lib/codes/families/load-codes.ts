@@ -118,8 +118,8 @@ export type SeismicCode = SeismicCodeMetadata & (
 
 interface SeismicCodeMetadata extends CodeModule {
   role: 'seismic';
-  /** The share of the live load in the seismic mass for an occupancy, when the code gives one. */
-  liveInMass(occupancy: string): number | undefined;
+  /** The share of the live load in the seismic mass for an occupancy, when the code gives one; a code that also reads a category takes it from the plan's inputs. */
+  liveInMass(occupancy: string, input?: Pick<LoadPlanInput, 'codeInputs'>): number | undefined;
   /** The combinations with the vertical component, when the code asks for it. */
   vertical?(combinations: LoadCombinationSpec[], detail: SeismicPlanDetail | undefined, sink: PlanSink): LoadCombinationSpec[];
   /**

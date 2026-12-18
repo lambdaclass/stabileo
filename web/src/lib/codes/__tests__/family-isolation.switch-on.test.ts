@@ -26,7 +26,9 @@ const INPUTS: Record<Exclude<LoadFamilyChoice, 'cirsoc'>, { roof: string; codeIn
   turkey: { roof: 'tr_roof_terrace_garden', codeInputs: { tbdy2018: { ss: 1.0, s1: 0.3, soil: 'ZC', bks: 3, system: 'A11' }, 'ts498-1997-snow': { zone: 'II', altitudeM: 900 } } },
   brazil: { roof: 'nbr_roofAccess', codeInputs: { 'nbr6123-wind': { v0: 40, category: 'IV' }, 'nbr15421-seismic': { ag: 0.1, site: 'D' } } },
   mexico: { roof: 'ntc_roofFlat', codeInputs: { 'ntc23-wind': { vr: 36, roughness: 'R3' }, 'ntc23-seismic': { zone: 'B', a0: 0.15, c: 0.45, ta: 0.5, tb: 1.5, k: 1, q: 3 } } },
-  india: { roof: 'is_roofAccess', codeInputs: { 'is456-basis': { table: 'is800' } } },
+  india: { roof: 'is_roofAccess', codeInputs: { 'is456-basis': { table: 'is800' }, 'is875-3-wind': { city: 'Mumbai', terrain: 3 }, 'is1893-seismic': { town: 'Pune', soil: 'II' } } },
+  colombia: { roof: 'nsr_roofGarden', codeInputs: { 'nsr10-wind': { region: 3 }, 'nsr10-hail': { altitudeM: 2600 }, 'nsr10-seismic': { municipality: '11001', soil: 'D' } } },
+  peru: { roof: 'pe_roofGarden', codeInputs: { 'e020-wind': { speedKmh: 90 }, 'e020-snow': { qs: 0.6 }, 'e030-seismic': { zone: 3, soil: 'S1' } } },
   ecuador: { roof: 'nec_roofAssembly', codeInputs: { 'nec15-wind': { speed: 25, exposure: 'B' }, 'nec15-hail': { altitudeM: 2800 }, 'nec15-seismic': { zone: 'V', region: 'sierra', soil: 'D' } } },
 };
 
@@ -47,7 +49,7 @@ function familyPlan(family: Exclude<LoadFamilyChoice, 'cirsoc'>, dtUniform: numb
 }
 
 describe.each(Object.keys(INPUTS) as Array<Exclude<LoadFamilyChoice, 'cirsoc'>>)('%s: only its own codes', (family) => {
-  const p = familyPlan(family, family === 'us' || family === 'ecuador' || family === 'mexico' || family === 'india' ? 0 : 20);
+  const p = familyPlan(family, family === 'us' || family === 'ecuador' || family === 'mexico' || family === 'india' || family === 'colombia' || family === 'peru' ? 0 : 20);
   it('is ready, or refused only for the concentrated roof load ASCE 7-22 asks for and the generator does not place', () => {
     expect(otherRefusals(p)).toEqual([]);
     expect(p.blockedKeys.map((m) => m.key)).toEqual(family === 'us' ? ['loads.asce7.blocked.concentratedRoof'] : []);
@@ -88,20 +90,20 @@ describe('ecuador: a temperature action', () => {
   });
 });
 
-describe('india: a temperature action, and the wind and earthquake it has no code for', () => {
+describe('india: a temperature action', () => {
   it('withholds the IS strength set, which this version does not combine with T', () => {
     const p = familyPlan('india', 20);
     expect(otherRefusals(p)).toEqual(['loads.is.combo.notCombined']);
     expect(p.combinations).toEqual([]);
   });
-  it('refuses wind or earthquake asked for rather than generate them by another code', () => {
-    const asked = (over: Partial<LoadPlanInput>) => buildLoadPlan(planInput('india', { ...over, codeInputs: INPUTS.india.codeInputs }));
-    expect(otherRefusals(asked({ wind: WIND }))).toContain('loadPlan.blocked.windRoleUnusable');
-    expect(otherRefusals(asked({ seismic: SEISMIC_ON(false) }))).toContain('loadPlan.blocked.seismicRoleUnusable');
-    for (const p of [asked({ wind: WIND }), asked({ seismic: SEISMIC_ON(false) })]) {
-      expect([...p.distributed, ...p.nodal, ...p.surface]).toEqual([]);
-      expect(p.refs.filter((r) => /^(cirsoc|inpres)/i.test(String(r.regulation)))).toEqual([]);
-    }
+});
+
+describe('a family with no code for an action', () => {
+  it('refuses the earthquake asked for in the UK rather than generate it by another code', () => {
+    const p = buildLoadPlan(planInput('uk', { seismic: SEISMIC_ON(false), codeInputs: INPUTS.uk.codeInputs }));
+    expect(otherRefusals(p)).toContain('loadPlan.blocked.seismicRoleUnusable');
+    expect([...p.distributed, ...p.nodal, ...p.surface].filter((l) => l.caseType === 'E')).toEqual([]);
+    expect(p.refs.filter((r) => /^(cirsoc|inpres)/i.test(String(r.regulation)))).toEqual([]);
   });
 });
 
