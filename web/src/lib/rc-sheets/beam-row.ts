@@ -645,6 +645,7 @@ function designBeamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted |
   const f2 = (v: number) => fmt(v);
   const combos = comboTable(d, c, a, fmt, read);
   const missing = missingForceCheck(d.missing, d.combos.length, d.oblique);
+  const joint = flangeJoint(d, c, e.shear.d);
   const verifications: CheckLine[] = [
     ...(missing ? [missing] : []),
     ...flangeUnknownCheck(d),
@@ -660,7 +661,10 @@ function designBeamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted |
     check('rcSheets.v.fitTop', e.fitTop, { clause: '§25.2.1' }),
     check('rcSheets.v.crack', e.crackBottom.ok && e.crackTop.ok, { clause: '§24.3.2', demand: `s = ${fmt(Math.max(e.crackBottom.s, topReq > 0 ? e.crackTop.s : 0) * 100, 1)} cm`, capacity: `≤ ${fmt(e.crackBottom.max * 100, 1)} cm` }),
     check('rcSheets.v.shear', e.shear.status !== 'fail', { clause: '§22.5', demand: `${f2(e.shear.Vu)} kN`, capacity: `${f2(e.shear.phiVn)} kN`, ratio: e.shear.ratio }),
-    ...((j) => (j ? [check('rcSheets.v.flangeJoint', false, { clause: withCriterion('§22.9'), demand: `vu = ${f2(j.vu)} kN/m → Avf ≥ ${f2(j.avf)} cm²/m`, capacity: `φ·min(0,2f'c; 5,5 MPa)·hf = ${f2(j.cap)} kN/m`, ratio: ratioOf(j.vu, j.cap) })] : []))(flangeJoint(d, c, e.shear.d)),
+    ...(joint ? [check('rcSheets.v.flangeJoint', false, {
+      clause: withCriterion('§22.9'), demand: `vu = ${f2(joint.vu)} kN/m → Avf ≥ ${f2(joint.avf)} cm²/m`,
+      capacity: `φ·min(0,2f'c; 5,5 MPa)·hf = ${f2(joint.cap)} kN/m`, ratio: ratioOf(joint.vu, joint.cap),
+    })] : []),
     check('rcSheets.v.stirrupLegs', a.stirrups.legs >= e.requiredLegs && a.stirrups.legs <= e.supportedLegs, { clause: '§9.7.6.2.2', demand: String(a.stirrups.legs), capacity: `${e.requiredLegs} ≤ n ≤ ${e.supportedLegs}` }),
     check('rcSheets.v.stirrupSpacing', e.ok.spacing, { clause: `${ta.tor.neglect ? '§9.7.6.2.2' : '§9.7.6.2.2, §9.7.6.3.3'}${sMaxA >= courseCap - 1e-9 ? `; ${CRITERION}` : ''}`, demand: `${fmt(a.stirrups.spacing * 100, 1)} cm`, capacity: `≤ ${fmt(sMaxA * 100, 1)} cm` }),
     ...(ta.tor.neglect ? [check('rcSheets.v.torsionNeglect', true, { clause: '§22.7.1', demand: `${f2(d.tu.value)} kN·m`, capacity: `< ${f2(PHI_V * ta.tor0.Tcr / 4)} kN·m` })] : [
