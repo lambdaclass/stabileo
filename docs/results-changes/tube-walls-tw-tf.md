@@ -14,7 +14,7 @@ cold-formed section already had it.
 | Missing-data screen (`missingSteelInputs`) | `tw ?? wall`: present | present: **no change** |
 | Torsion flow (`torsion-flow.ts`, RHS) | `tw \|\| t`, `tf \|\| t` | `tw`, `tf` = `t`: no change |
 | Gusset typology (`connection/typology/gusset.ts`) | `tf ?? tw ?? t` = `t` | `tf` = `t`: no change |
-| Section outline (`section/outline.ts`) | `tw ?? 0` | the wall: the drawn outline of a catalogue tube read from a section gets its wall |
+| Section outline (`section/outline.ts`) | `tw ?? 0`, but the tube's path is drawn from `t` | the same path: **no change** (checked on SHS 200x200x5) |
 | Section choice (`section/section-choice.ts`) | carries `tw`, `tf` through | carries the wall through |
 
 ## Corpus
@@ -25,8 +25,9 @@ bending axes and shear) with and without `tw`/`tf`, and through the missing-data
 **0 profiles change** in either. The unit test runs every seventh profile, every family
 represented (506 profiles).
 
-## Not yet compared
+## An existing structure
 
-A before/after on real structures through the steel sheet and the drawings (models whose
-members are assigned catalogue tubes) is pending; no CIRSOC 301 number is expected to move,
-since the check already read the wall.
+The PRO example shed (`pro-simple-shed`) with its columns given SHS 200x200x5 and its truss
+members CHS 88.9x4, solved and checked by the steel sheet with and without tw/tf: all 243
+members keep the same verdict and the same ratio (`tube-walls-structure.test.ts`). The drawn
+outline of the tube is the same path with and without.
