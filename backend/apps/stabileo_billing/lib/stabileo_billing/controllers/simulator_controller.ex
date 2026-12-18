@@ -10,10 +10,4 @@ defmodule StabileoBilling.Controllers.SimulatorController do
       json(conn, %{data: JSON.order(order)})
     end
   end
-
-  def consume(conn, params) do
-    with {:ok, balance} <- Simulator.consume(conn.assigns.current_account, params["credits"]) do
-      json(conn, %{data: %{balance_micros: balance}})
-    end
-  end
 end

@@ -442,9 +442,45 @@ defmodule StabileoBilling.Fulfillment do
     do: grant_once(balance, provider, row, owner, kind, micros, lot, StabileoRepo.Clock.utc_now())
 
   defp grant_once(balance, provider, row, owner, kind, micros, lot, starts_at) do
-    if Ledger.granted?(balance.mode, lot.source_type, lot.source_id),
-      do: {:ok, tap(row, &close_order(owner.order, &1))},
-      else: grant_new(balance, provider, row, owner, kind, micros, lot, starts_at)
+    cond do
+      Ledger.granted?(balance.mode, lot.source_type, lot.source_id) ->
+        {:ok, tap(row, &close_order(owner.order, &1))}
+
+      wiped?(row) ->
+        wiped_issue(provider, row, lot)
+        {:ok, tap(row, &close_order(owner.order, &1))}
+
+      true ->
+        grant_new(balance, provider, row, owner, kind, micros, lot, starts_at)
+    end
+  end
+
+  # A transaction from before its mode's credits were wiped (`ai_mode_resets`) is history: granting
+  # it again would rebuild credits whose spending was wiped with them.
+  defp wiped?(%BillingTransaction{mode: mode} = row) do
+    case Ledger.reset_at(mode) do
+      nil -> false
+      at -> DateTime.compare(first_seen(row), at) == :lt
+    end
+  end
+
+  defp first_seen(%BillingTransaction{billed_at: %DateTime{} = at}), do: at
+  defp first_seen(%BillingTransaction{inserted_at: %DateTime{} = at}), do: at
+  defp first_seen(_row), do: StabileoRepo.Clock.utc_now()
+
+  defp wiped_issue(provider, row, lot) do
+    Issues.open(
+      provider,
+      row.mode,
+      "test_history_reset",
+      "transaction",
+      row.external_id,
+      row.account_id,
+      %{
+        lot_source: lot.source_id,
+        reset_at: Ledger.reset_at(row.mode)
+      }
+    )
   end
 
   defp grant_new(balance, provider, row, owner, kind, micros, lot, starts_at) do
@@ -844,40 +880,131 @@ defmodule StabileoBilling.Fulfillment do
 
   defp take_back(_provider, _mode, _txn, adj), do: {:ok, adj}
 
+  # Paddle's reversal names no chargeback, so it is paired only when one unpaired chargeback of
+  # the transaction can be the one reversed; otherwise staff pair it (`pair_reversal/3`).
   defp pair(provider, mode, txn, reverse) do
+    case pair_candidates(txn, reverse) do
+      [chargeback] ->
+        link(provider, mode, txn, reverse, chargeback)
+
+      candidates ->
+        kind =
+          if candidates == [],
+            do: "chargeback_reversal_unmatched",
+            else: "chargeback_reversal_ambiguous"
+
+        Issues.open(provider, mode, kind, "adjustment", reverse.external_id, txn.account_id, %{
+          transaction: txn.external_id,
+          amount: reverse.amount,
+          candidates: Enum.map(candidates, & &1.external_id)
+        })
+
+        reverse
+    end
+  end
+
+  defp pair_candidates(txn, reverse) do
     paired =
       from(r in BillingAdjustment,
         where: not is_nil(r.reverses_adjustment_id),
         select: r.reverses_adjustment_id
       )
 
-    chargeback =
-      Repo.one(
-        from(c in BillingAdjustment,
-          where:
-            c.transaction_id == ^txn.id and c.action == "chargeback" and not is_nil(c.applied_at) and
-              c.id not in subquery(paired) and
-              (c.amount == ^reverse.amount or ^reverse.type == "full"),
-          order_by: [asc: c.applied_at, asc: c.inserted_at],
-          limit: 1,
-          lock: "FOR UPDATE"
-        )
+    Repo.all(
+      from(c in BillingAdjustment,
+        where:
+          c.transaction_id == ^txn.id and c.action == "chargeback" and not is_nil(c.applied_at) and
+            c.id not in subquery(paired) and
+            (c.amount == ^reverse.amount or ^reverse.type == "full"),
+        order_by: [asc: c.applied_at, asc: c.inserted_at],
+        lock: "FOR UPDATE"
       )
+    )
+  end
 
-    case chargeback do
-      nil ->
-        reverse
+  defp link(provider, mode, txn, reverse, chargeback) do
+    reverse =
+      reverse
+      |> Ecto.Changeset.change(reverses_adjustment_id: chargeback.id)
+      |> Repo.update!()
 
-      %BillingAdjustment{} = chargeback ->
-        reverse =
-          reverse
-          |> Ecto.Changeset.change(reverses_adjustment_id: chargeback.id)
-          |> Repo.update!()
+    returned_money(txn, chargeback)
+    settled_shortfall(provider, mode, chargeback)
+    reverse
+  end
 
-        returned_money(txn, chargeback)
-        settled_shortfall(provider, mode, chargeback)
-        reverse
+  @doc """
+  Call inside a transaction. Pairs a chargeback reversal that could not be paired on its own with
+  the chargeback staff found it reverses: same transaction, both unpaired, same amount unless the
+  reversal is full. Resolves the pairing issue. Pairing a reversal already paired with that same
+  chargeback changes nothing.
+  """
+  def pair_reversal(%BillingAdjustment{action: "chargeback_reverse"} = reverse, chargeback_id) do
+    reverse =
+      Repo.one!(from(a in BillingAdjustment, where: a.id == ^reverse.id, lock: "FOR UPDATE"))
+
+    with {:ok, chargeback} <- pairable(reverse, chargeback_id) do
+      if reverse.reverses_adjustment_id == chargeback.id do
+        {:ok, reverse}
+      else
+        txn = Repo.get!(BillingTransaction, reverse.transaction_id)
+        reverse = link(reverse.provider, reverse.mode, txn, reverse, chargeback)
+        resolve_pairing(reverse, chargeback)
+        {:ok, reverse}
+      end
     end
+  end
+
+  def pair_reversal(_adj, _chargeback_id),
+    do: {:error, {:validation, %{"adjustment" => ["is not a chargeback reversal"]}}}
+
+  defp pairable(reverse, chargeback_id) do
+    with {:ok, id} <- Ecto.UUID.cast(chargeback_id),
+         %BillingAdjustment{action: "chargeback"} = chargeback <- Repo.get(BillingAdjustment, id) do
+      taken? =
+        Repo.exists?(
+          from(r in BillingAdjustment,
+            where: r.reverses_adjustment_id == ^chargeback.id and r.id != ^reverse.id
+          )
+        )
+
+      cond do
+        reverse.reverses_adjustment_id not in [nil, chargeback.id] ->
+          invalid("is already paired with another chargeback")
+
+        chargeback.transaction_id != reverse.transaction_id ->
+          invalid("belongs to another transaction")
+
+        taken? ->
+          invalid("is already reversed by another adjustment")
+
+        reverse.type != "full" and chargeback.amount != reverse.amount ->
+          invalid("has another amount")
+
+        true ->
+          {:ok, chargeback}
+      end
+    else
+      _ -> {:error, {:validation, %{"chargeback_id" => ["is not a chargeback"]}}}
+    end
+  end
+
+  defp invalid(message), do: {:error, {:validation, %{"chargeback_id" => [message]}}}
+
+  defp resolve_pairing(reverse, chargeback) do
+    Repo.update_all(
+      from(i in StabileoRepo.Schemas.BillingIssue,
+        where:
+          i.provider == ^reverse.provider and i.mode == ^reverse.mode and
+            i.kind in ["chargeback_reversal_ambiguous", "chargeback_reversal_unmatched"] and
+            i.external_id == ^reverse.external_id and i.status == "open"
+      ),
+      set: [
+        status: "resolved",
+        resolution_note: "paired by staff with chargeback #{chargeback.external_id}",
+        resolved_at: now()
+      ]
+    )
   end
 
   defp returned_money(txn, chargeback) do
@@ -939,6 +1066,9 @@ defmodule StabileoBilling.Fulfillment do
     cond do
       not is_nil(adj.restored_at) ->
         {:ok, adj}
+
+      wiped?(txn) ->
+        {:error, {:validation, %{"adjustment" => ["belongs to test history wiped by a reset"]}}}
 
       not reversed? ->
         {:error, {:validation, %{"adjustment" => ["has no reversal of it on record"]}}}

@@ -168,6 +168,26 @@ defmodule StabileoBilling.Admin do
     end
   end
 
+  @doc """
+  Pairs a chargeback reversal with the chargeback it reverses, when Paddle's data could not tell
+  which one it was (`chargeback_reversal_ambiguous` or `_unmatched`). Needs a reason and is
+  audit-logged; it returns the money to the transaction and clears that chargeback's shortfall,
+  but gives no credits back: restoring them is its own reviewed step.
+  """
+  def pair_reversal(%Account{} = admin, adjustment_id, params) do
+    with {:ok, reason} <- Catalog.reason(params),
+         {:ok, adj} <- get(BillingAdjustment, adjustment_id),
+         {:ok, _mode} <- writable(adj.mode) do
+      Audit.run(
+        admin,
+        "billing.chargeback_pair",
+        fn -> Fulfillment.pair_reversal(adj, params["chargeback_id"]) end,
+        {"billing_adjustment", adj.id},
+        &%{chargeback_id: &1.reverses_adjustment_id, reason: reason}
+      )
+    end
+  end
+
   @doc "Cancels a subscription at the provider, now or at the end of its period."
   def cancel_subscription(%Account{} = admin, id, params) do
     with {:ok, reason} <- Catalog.reason(params),

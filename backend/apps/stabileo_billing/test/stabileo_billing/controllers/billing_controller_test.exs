@@ -181,7 +181,8 @@ defmodule StabileoBilling.Controllers.BillingControllerTest do
   end
 
   describe "simulator" do
-    test "spends test credits and refuses at zero", %{account: account, token: token} do
+    test "pays a test order; spending test credits has no route of its own, it goes through a hold",
+         %{account: account, token: token} do
       {:ok, order, _} =
         StabileoBilling.Checkout.start(account, %{"price_id" => price("credits_500").id})
 
@@ -195,25 +196,8 @@ defmodule StabileoBilling.Controllers.BillingControllerTest do
                200
              )["data"]["status"] == "completed"
 
-      assert json_body(request(:post, "/simulator/consume", %{"credits" => 500}, token), 200)[
-               "data"
-             ]["balance_micros"] == 0
-
-      assert json_body(request(:post, "/simulator/consume", %{"credits" => 1}, token), 402)[
-               "error"
-             ]
-
-      assert json_body(request(:post, "/simulator/consume", %{"credits" => -1}, token), 422)[
-               "details"
-             ]["credits"]
-    end
-
-    test "is 404 when the deployment runs Paddle", %{token: token} do
-      use_provider("paddle")
-
-      assert json_body(request(:post, "/simulator/consume", %{"credits" => 1}, token), 404)[
-               "error"
-             ] == "billing_simulator_unavailable"
+      assert Phoenix.Router.route_info(StabileoBilling.Router, "POST", "/simulator/consume", "") ==
+               :error
     end
   end
 

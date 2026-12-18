@@ -1,40 +1,22 @@
 defmodule StabileoBilling.SpendTest do
-  @moduledoc "Estimates, confirmation, limits, held credits, double clicks and the history, in the sandbox."
+  @moduledoc """
+  Quotes, confirmation, limits, idempotency and concurrency of reservations, in the sandbox. The
+  server prices every operation; estimates and reservations judge amounts the same way.
+  """
 
   use StabileoBilling.DataCase, async: false
 
-  alias StabileoAi.Ledger
+  import StabileoBilling.SpendHelpers, except: [credits: 1]
+
   alias StabileoBilling.{Estimates, Spend}
   alias StabileoRepo.Clock
-  alias StabileoRepo.Schemas.{AiCreditHold, AiLedgerEntry}
+  alias StabileoRepo.Schemas.{AiCreditHold, AiSpendQuote}
 
   setup do
     account = Factory.insert(:account)
     grant(account, 1_000)
     {:ok, account: account}
   end
-
-  defp grant(account, n) do
-    {:ok, _} =
-      Repo.transaction(fn ->
-        {:ok, _, b} =
-          Ledger.post(Ledger.lock(account.id, "test"), "purchase", credits(n), %{
-            source: "test",
-            lot: %{origin: "purchase"}
-          })
-
-        b
-      end)
-  end
-
-  defp key, do: "click-key-" <> Integer.to_string(System.unique_integer([:positive]))
-
-  defp reserve(account, op, n, extra \\ %{}),
-    do:
-      Spend.reserve(
-        account,
-        Map.merge(%{"operation" => op, "credits" => n, "idempotency_key" => key()}, extra)
-      )
 
   describe "estimates" do
     test "with no measured requests they come from the assumed table and say so; cheaper alternatives come sorted" do
@@ -69,165 +51,320 @@ defmodule StabileoBilling.SpendTest do
                Estimates.estimate(%{"operation" => "read_plan", "sheets" => 0})
     end
 
-    test "against the account: a large plan reading needs confirmation and does not fit; the one-sheet alternative does",
+    test "against the account: a large plan reading needs confirmation and does not fit; one sheet does",
          %{account: account} do
-      {:ok, big} = Spend.estimate(account, %{"operation" => "read_plan", "sheets" => 20})
+      big = quote!(account, "read_plan", %{"sheets" => 20})
       assert big.needs_confirmation and not big.fits and big.blocked_by == "available"
-      {:ok, one} = Spend.estimate(account, %{"operation" => "read_plan"})
+      one = quote!(account, "read_plan")
       assert one.fits and not one.needs_confirmation
+    end
+
+    test "each estimate is stored as a quote at the server's price, in whole credits rounded up",
+         %{account: account} do
+      e = quote!(account, "chat")
+      assert e.p95_micros == 98_000 and e.micros == credits(10)
+      cheap = quote!(account, "chat", %{"tier" => "economico"})
+      assert cheap.p95_micros == 9_800 and cheap.micros == credits(1)
+      plan = quote!(account, "read_plan", %{"tier" => "economico", "sheets" => 3})
+      assert plan.micros == Spend.rounded(plan.p95_micros) and plan.micros == credits(21)
+
+      stored = Repo.get!(AiSpendQuote, e.quote_id)
+
+      assert {stored.account_id, stored.mode, stored.operation, stored.tier, stored.model,
+              stored.micros} ==
+               {account.id, "test", "chat", "intermedio", "anthropic/claude-sonnet-5.5",
+                credits(10)}
+
+      assert DateTime.diff(stored.expires_at, Clock.utc_now()) in 899..900
     end
   end
 
-  describe "reserving" do
-    test "above the confirmation threshold it asks first; confirmed, it holds the credits", %{
-      account: account
-    } do
-      assert {:error, {:confirmation_required, %{credits_micros: c}}} =
-               reserve(account, "build_model", 150)
+  describe "reserving from a quote" do
+    test "above the confirmation threshold it asks for that quote; confirmed, it holds the server's figure",
+         %{account: account} do
+      q = quote!(account, "build_model")
+      assert q.needs_confirmation and q.micros == credits(239)
 
-      assert c == credits(150)
+      assert {:error, {:confirmation_required, %{quote_id: id, credits_micros: c}}} =
+               reserve(account, q)
 
-      assert {:ok, %AiCreditHold{reserved_micros: r}} =
-               reserve(account, "build_model", 150, %{"confirmed" => true})
+      assert id == q.quote_id and c == credits(239)
 
-      assert r == credits(150)
+      assert {:ok, %AiCreditHold{} = hold} = reserve(account, q, confirm: true)
+
+      assert {hold.reserved_micros, hold.operation, hold.tier, hold.model, hold.quote_id} ==
+               {credits(239), "build_model", "intermedio", "anthropic/claude-sonnet-5.5",
+                q.quote_id}
+
       s = Spend.summary(account)
 
-      assert s.held_micros == credits(150) and s.available_micros == credits(850) and
-               s.balance_micros == credits(1_000)
+      assert {s.held_micros, s.available_micros, s.balance_micros} ==
+               {credits(239), credits(761), credits(1_000)}
+
+      conserved!(account)
     end
 
-    test "a double click or a retry with the same key answers the same hold; concurrent ones make one",
+    test "a confirmation names one quote: given for a cheap one it does not cover a dearer one",
          %{account: account} do
-      k = key()
+      cheap = quote!(account, "chat")
+      dear = quote!(account, "build_model")
 
-      {:ok, a} =
-        Spend.reserve(account, %{"operation" => "chat", "credits" => 10, "idempotency_key" => k})
+      assert {:error, {:confirmation_required, _}} =
+               Spend.reserve(account, %{
+                 "quote_id" => dear.quote_id,
+                 "idempotency_key" => key(),
+                 "confirm" => cheap.quote_id
+               })
 
-      {:ok, b} =
-        Spend.reserve(account, %{"operation" => "chat", "credits" => 10, "idempotency_key" => k})
-
-      assert a.id == b.id
-
-      k2 = key()
-      parent = self()
-
-      1..5
-      |> Enum.map(fn _ ->
-        Task.async(fn ->
-          Ecto.Adapters.SQL.Sandbox.allow(Repo, parent, self())
-
-          Spend.reserve(account, %{
-            "operation" => "chat",
-            "credits" => 10,
-            "idempotency_key" => k2
-          })
-        end)
-      end)
-      |> Enum.map(&Task.await/1)
-      |> then(&assert(Enum.map(&1, fn {:ok, h} -> h.id end) |> Enum.uniq() |> length() == 1))
-
-      assert Spend.summary(account).held_micros == credits(20)
-    end
-
-    test "over what is available it is refused with alternatives, and nothing is held", %{
-      account: account
-    } do
-      assert {:error, {:spend_refused, %{reason: "available", alternatives: [_ | _]}}} =
-               reserve(account, "engineering_review", 1_500, %{"confirmed" => true})
+      assert {:error, {:confirmation_required, _}} =
+               Spend.reserve(account, %{
+                 "quote_id" => dear.quote_id,
+                 "idempotency_key" => key(),
+                 "confirm" => true
+               })
 
       assert Repo.aggregate(AiCreditHold, :count) == 0
     end
 
-    test "the account's own limits: per operation and per month, with warnings near and at the cap",
+    test "an amount sent by the browser is ignored; without a quote there is nothing to reserve",
+         %{account: account} do
+      q = quote!(account, "chat")
+
+      {:ok, hold} =
+        Spend.reserve(account, %{
+          "quote_id" => q.quote_id,
+          "idempotency_key" => key(),
+          "credits" => 1,
+          "operation" => "build_model"
+        })
+
+      assert {hold.reserved_micros, hold.operation} == {credits(10), "chat"}
+
+      assert {:error, {:validation, %{"quote_id" => _}}} =
+               Spend.reserve(account, %{
+                 "credits" => 10,
+                 "operation" => "chat",
+                 "idempotency_key" => key()
+               })
+    end
+
+    test "a quote is used once, by its own account, before it expires", %{account: account} do
+      q = quote!(account, "chat")
+      {:ok, _} = reserve(account, q)
+      assert {:error, :quote_used} = reserve(account, q)
+
+      other = Factory.insert(:account)
+      grant(other, 100)
+      assert {:error, :quote_not_found} = reserve(other, quote!(account, "chat"))
+
+      late = quote!(account, "chat")
+      Clock.set(DateTime.add(DateTime.utc_now(), 15 * 60 + 1))
+      assert {:error, :quote_expired} = reserve(account, late)
+    end
+
+    test "a quote whose price changed since is stale and must be asked again", %{account: account} do
+      q = quote!(account, "chat")
+
+      Repo.update_all(from(x in AiSpendQuote, where: x.id == ^q.quote_id),
+        set: [micros: credits(5)]
+      )
+
+      assert {:error, {:quote_stale, %{quoted_micros: quoted, current_micros: current}}} =
+               reserve(account, q)
+
+      assert {quoted, current} == {credits(5), credits(10)}
+      assert Repo.aggregate(AiCreditHold, :count) == 0
+    end
+  end
+
+  describe "idempotency" do
+    test "a double click, a retry or five concurrent calls with one key and one quote make one hold",
+         %{account: account} do
+      q = quote!(account, "chat")
+      k = key()
+      {:ok, a} = reserve(account, q, key: k)
+      {:ok, b} = reserve(account, q, key: k)
+      assert a.id == b.id
+
+      q2 = quote!(account, "chat")
+      k2 = key()
+      parent = self()
+
+      ids =
+        1..5
+        |> Enum.map(fn _ ->
+          Task.async(fn ->
+            Ecto.Adapters.SQL.Sandbox.allow(Repo, parent, self())
+            reserve(account, q2, key: k2)
+          end)
+        end)
+        |> Enum.map(&Task.await/1)
+        |> Enum.map(fn {:ok, h} -> h.id end)
+        |> Enum.uniq()
+
+      assert length(ids) == 1
+      assert Spend.summary(account).held_micros == credits(20)
+      conserved!(account)
+    end
+
+    test "the same key for another operation or amount is refused with what the key holds",
+         %{account: account} do
+      k = key()
+      {:ok, held} = reserve(account, quote!(account, "chat"), key: k)
+
+      assert {:error,
+              {:idempotency_key_reused, %{hold_id: id, operation: "chat", status: "open"}}} =
+               reserve(account, quote!(account, "edit_model"), key: k)
+
+      assert id == held.id
+      assert Repo.aggregate(AiCreditHold, :count) == 1
+    end
+
+    test "a key whose hold was closed answers that hold for the same quote and refuses a new one",
+         %{account: account} do
+      k = key()
+      q = quote!(account, "chat")
+      {:ok, hold} = reserve(account, q, key: k)
+      {:ok, closed} = Spend.close(account, hold.id, "cancelled")
+      assert closed.status == "cancelled"
+
+      assert {:ok, again} = reserve(account, q, key: k)
+      assert again.id == hold.id and again.status == "cancelled"
+      assert Spend.summary(account).held_micros == 0
+
+      assert {:error, {:idempotency_key_reused, %{status: "cancelled"}}} =
+               reserve(account, quote!(account, "chat"), key: k)
+
+      expiring = key()
+      {:ok, _} = reserve(account, quote!(account, "chat"), key: expiring)
+      Clock.set(DateTime.add(DateTime.utc_now(), 31 * 60))
+
+      assert {:error, {:idempotency_key_reused, %{status: "expired"}}} =
+               reserve(account, quote!(account, "chat"), key: expiring)
+
+      conserved!(account)
+    end
+  end
+
+  describe "limits, judged the same way by estimates and reservations" do
+    test "per operation: a quote over the cap is blocked and its reservation refused; exactly at it fits",
          %{account: account} do
       {:ok, _} =
         Spend.set_limits(account, %{
-          "per_operation_cap_credits" => 50,
-          "monthly_cap_credits" => 100,
+          "per_operation_cap_credits" => 10,
           "confirm_above_credits" => 500
         })
 
-      assert {:error, {:spend_refused, %{reason: "per_operation_cap"}}} =
-               reserve(account, "chat", 60)
+      at_cap = quote!(account, "chat")
+      assert at_cap.fits
+      assert {:ok, _} = reserve(account, at_cap)
 
-      {:ok, h} = reserve(account, "chat", 45)
-      {:ok, _} = Spend.consume(account, h.id, %{"credits" => 45, "step_key" => "step-a-0001"})
-      {:ok, h2} = reserve(account, "chat", 40)
-      {:ok, _} = Spend.consume(account, h2.id, %{"credits" => 40, "step_key" => "step-a-0002"})
-      assert Enum.any?(Spend.summary(account).warnings, &(&1.kind == "monthly_cap_near"))
-      assert {:error, {:spend_refused, %{reason: "monthly_cap"}}} = reserve(account, "chat", 20)
+      over = quote!(account, "edit_model")
+      assert over.blocked_by == "per_operation_cap"
+
+      assert {:error, {:spend_refused, %{reason: "per_operation_cap", alternatives: alts}}} =
+               reserve(account, over)
+
+      assert Enum.any?(alts, &(&1.kind == "tier"))
     end
-  end
 
-  describe "consuming and releasing" do
-    test "a step charges once, never past what was held; the rest is released and is available again",
+    test "the month counts what was spent and what open holds keep; exactly at the cap fits",
          %{account: account} do
-      {:ok, h} = reserve(account, "conversation", 80)
-      {:ok, h} = Spend.consume(account, h.id, %{"credits" => 30, "step_key" => "step-0001"})
-      {:ok, h} = Spend.consume(account, h.id, %{"credits" => 30, "step_key" => "step-0001"})
-      assert h.consumed_micros == credits(30)
+      {:ok, _} = Spend.set_limits(account, %{"monthly_cap_credits" => 30})
+      {:ok, _} = reserve(account, quote!(account, "chat"))
+      {:ok, _} = reserve(account, quote!(account, "chat"))
 
-      assert {:error, :over_reservation} =
-               Spend.consume(account, h.id, %{"credits" => 60, "step_key" => "step-0002"})
+      third = quote!(account, "chat")
+      assert third.fits
+      assert Spend.summary(account).committed_month_micros == credits(20)
+      assert {:ok, _} = reserve(account, third)
 
-      {:ok, h} = Spend.release(account, h.id)
-      assert h.status == "released"
-      s = Spend.summary(account)
-
-      assert s.balance_micros == credits(970) and s.held_micros == 0 and
-               s.available_micros == credits(970)
-
-      assert {:error, :hold_closed} =
-               Spend.consume(account, h.id, %{"credits" => 5, "step_key" => "step-0003"})
+      fourth = quote!(account, "chat")
+      assert fourth.blocked_by == "monthly_cap"
+      assert {:error, {:spend_refused, %{reason: "monthly_cap"}}} = reserve(account, fourth)
+      assert Enum.any?(Spend.summary(account).warnings, &(&1.kind == "monthly_cap_reached"))
     end
 
-    test "a hold that runs out frees its credits", %{account: account} do
-      {:ok, h} = reserve(account, "chat", 20)
-      Clock.set(DateTime.add(DateTime.utc_now(), 31 * 60))
-      assert Spend.summary(account).held_micros == 0
-      assert Repo.get!(AiCreditHold, h.id).status == "expired"
-
-      assert {:error, :hold_closed} =
-               Spend.consume(account, h.id, %{"credits" => 5, "step_key" => "late-0001"})
+    test "what is available: exactly enough fits, one credit short does not", %{account: _} do
+      account = Factory.insert(:account)
+      grant(account, 10)
+      exact = quote!(account, "chat")
+      assert exact.fits
+      {:ok, _} = reserve(account, exact)
+      short = quote!(account, "chat", %{"tier" => "economico"})
+      assert short.blocked_by == "available"
+      assert {:error, {:spend_refused, %{reason: "available"}}} = reserve(account, short)
     end
 
-    test "someone else's hold is not found", %{account: account} do
-      {:ok, h} = reserve(account, "chat", 10)
-      other = Factory.insert(:account)
-      assert {:error, :not_found} = Spend.release(other, h.id)
+    test "confirmation is asked strictly above the threshold, on the rounded price", %{
+      account: account
+    } do
+      {:ok, _} = Spend.set_limits(account, %{"confirm_above_credits" => 10})
+      refute quote!(account, "chat").needs_confirmation
+      {:ok, _} = Spend.set_limits(account, %{"confirm_above_credits" => 9})
+      q = quote!(account, "chat")
+      assert q.needs_confirmation
+      assert {:error, {:confirmation_required, _}} = reserve(account, q)
     end
-  end
 
-  test "the history names each movement: granted, reserved, consumed, released, expired", %{
-    account: account
-  } do
-    {:ok, h} = reserve(account, "chat", 20)
-    {:ok, _} = Spend.consume(account, h.id, %{"credits" => 5, "step_key" => "h-000001"})
-    {:ok, _} = Spend.release(account, h.id)
-    {:ok, _} = reserve(account, "chat", 10)
-    Clock.set(DateTime.add(DateTime.utc_now(), 31 * 60))
-    _ = Spend.summary(account)
+    test "concurrent reservations never set aside more than is available", %{account: _} do
+      account = Factory.insert(:account)
+      grant(account, 100)
+      quotes = for _ <- 1..12, do: quote!(account, "chat")
+      parent = self()
 
-    categories = account |> Spend.history() |> Enum.map(& &1.category) |> Enum.frequencies()
+      results =
+        quotes
+        |> Enum.map(fn q ->
+          Task.async(fn ->
+            Ecto.Adapters.SQL.Sandbox.allow(Repo, parent, self())
+            reserve(account, q)
+          end)
+        end)
+        |> Enum.map(&Task.await(&1, 15_000))
 
-    assert categories == %{
-             "granted" => 1,
-             "reserved" => 2,
-             "consumed" => 1,
-             "released" => 1,
-             "expired" => 1
-           }
+      assert Enum.count(results, &match?({:ok, _}, &1)) == 10
 
-    consumed = Enum.find(Spend.history(account), &(&1.category == "consumed"))
-    assert consumed.operation == "chat" and consumed.micros == -credits(5)
-    assert Repo.aggregate(from(e in AiLedgerEntry, where: e.kind == "usage"), :count) == 1
+      assert Enum.all?(
+               results -- Enum.filter(results, &match?({:ok, _}, &1)),
+               &match?({:error, {:spend_refused, %{reason: "available"}}}, &1)
+             )
+
+      assert Spend.summary(account).held_micros == credits(100)
+      conserved!(account)
+    end
+
+    test "concurrent reservations never pass the monthly cap", %{account: account} do
+      {:ok, _} = Spend.set_limits(account, %{"monthly_cap_credits" => 50})
+      quotes = for _ <- 1..8, do: quote!(account, "chat")
+      parent = self()
+
+      ok =
+        quotes
+        |> Enum.map(fn q ->
+          Task.async(fn ->
+            Ecto.Adapters.SQL.Sandbox.allow(Repo, parent, self())
+            reserve(account, q)
+          end)
+        end)
+        |> Enum.map(&Task.await(&1, 15_000))
+        |> Enum.count(&match?({:ok, _}, &1))
+
+      assert ok == 5
+      assert Spend.summary(account).committed_month_micros == credits(50)
+    end
   end
 
   test "nothing here touches a live balance", %{account: account} do
-    {:ok, h} = reserve(account, "chat", 20)
-    {:ok, _} = Spend.consume(account, h.id, %{"credits" => 20, "step_key" => "live-0001"})
-    assert Ledger.balance(account.id, "live") == 0
-    assert Repo.aggregate(from(e in AiLedgerEntry, where: e.mode == "live"), :count) == 0
+    hold = reserve!(account, "chat")
+    {:ok, _} = step(account, hold, "live-check-0001")
+    {:ok, _} = Spend.close(account, hold.id)
+    assert StabileoAi.Ledger.balance(account.id, "live") == 0
+
+    assert Repo.aggregate(
+             from(e in StabileoRepo.Schemas.AiLedgerEntry, where: e.mode == "live"),
+             :count
+           ) ==
+             0
   end
 end
