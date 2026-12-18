@@ -47,6 +47,8 @@ defmodule Demo do
     Repo.delete_all(from(i in Schemas.BillingIssue, where: i.account_id == ^id))
     Repo.delete_all(from(a in Schemas.BillingAdjustment, where: a.account_id == ^id))
     Repo.delete_all(from(g in Schemas.AiScheduledGrant, where: g.account_id == ^id and g.mode == "test"))
+    Repo.delete_all(from(h in Schemas.AiCreditHold, where: h.account_id == ^id and h.mode == "test"))
+    Repo.delete_all(from(l in Schemas.AiSpendLimit, where: l.account_id == ^id and l.mode == "test"))
     Repo.delete_all(from(t in Schemas.BillingTransaction, where: t.account_id == ^id))
     Repo.delete_all(from(o in Schemas.BillingOrder, where: o.account_id == ^id))
     Repo.delete_all(from(s in Schemas.BillingSubscription, where: s.account_id == ^id))
@@ -341,6 +343,44 @@ results = [
     {:ok, _} = StabileoBilling.Admin.restore_chargeback(admin, cb.id, %{"reason" => "revisado en la demo"})
     {:ok, _} = StabileoBilling.Admin.restore_chargeback(admin, cb.id, %{"reason" => "revisado en la demo"})
     {Demo.test_balance(a) == c.(500), "restitución manual, una sola vez, con auditoría"}
+  end),
+  Demo.check(37, "Una renovación anulada antes de empezar no reaparece", fn ->
+    a = Demo.account(37)
+    Demo.buy(a, "pro")
+    sub = Demo.sub(a)
+    {:ok, _} = Simulated.renew(sub.external_id, %{"stay" => true})
+    renewal = Repo.one!(from(t in Schemas.BillingTransaction, where: t.account_id == ^a.id and t.kind == "subscription_renewal"))
+    {:ok, _} = Simulator.refund(renewal.id, %{"type" => "full"})
+    StabileoRepo.Clock.shift_to(DateTime.add(sub.current_period_end, 60))
+    {:ok, _} = Reconcile.run()
+    {:ok, _} = Ledger.expire_account(a.id, "test")
+    {Demo.test_balance(a) == 0 and Repo.reload!(renewal).credits_granted_micros == c.(1_000),
+     "reembolsada antes de su inicio; después del inicio y de conciliar, sigue en cero"}
+  end),
+  Demo.check(38, "Restitución de un contracargo con su propia ventana", fn ->
+    a = Demo.account(38)
+    admin = Repo.get_by!(Schemas.Account, email: "admin@stabileo.com")
+    Demo.buy(a, "pro")
+    t = Demo.txn(a)
+    {:ok, _} = Simulator.chargeback(t.id, %{})
+    {:ok, _} = Simulator.chargeback(t.id, %{"reverse" => true})
+    cb = Repo.one!(from(x in Schemas.BillingAdjustment, where: x.transaction_id == ^t.id and x.action == "chargeback"))
+    {:ok, _} = StabileoBilling.Admin.restore_chargeback(admin, cb.id, %{"reason" => "revisado en la demo"})
+    lot = Repo.get_by!(Schemas.AiCreditLot, source_type: "billing_chargeback_restore", source_id: cb.id)
+    {Demo.test_balance(a) == c.(1_000) and DateTime.compare(lot.expires_at, Demo.sub(a).current_period_end) == :eq,
+     "los créditos vuelven con el fin original del período"}
+  end),
+  Demo.check(39, "Control del gasto: confirmación y doble clic", fn ->
+    a = Demo.account(39)
+    Demo.buy(a, "credits_1500")
+    params = %{"operation" => "build_model", "credits" => 239, "idempotency_key" => "demo-click-39"}
+    asked = StabileoBilling.Spend.reserve(a, params)
+    {:ok, h1} = StabileoBilling.Spend.reserve(a, Map.put(params, "confirmed", true))
+    {:ok, h2} = StabileoBilling.Spend.reserve(a, Map.put(params, "confirmed", true))
+    {:ok, _} = StabileoBilling.Spend.consume(a, h1.id, %{"credits" => 131, "step_key" => "demo-step-39"})
+    {:ok, _} = StabileoBilling.Spend.release(a, h1.id)
+    {match?({:error, {:confirmation_required, _}}, asked) and h1.id == h2.id and Demo.test_balance(a) == c.(1_500 - 131),
+     "pidió confirmación, el doble clic dio la misma reserva y se cobraron 131 de 239"}
   end)
 ]
 
