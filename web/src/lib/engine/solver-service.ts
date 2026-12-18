@@ -3163,59 +3163,95 @@ export function setNonlinearSideBySide(n: number): void { NONLINEAR_SIDE_BY_SIDE
 
 /**
  * The nonlinear combinations in workers. Each load case and each combination solved whole is an
- * active-set loop of its own that no other one feeds: they are solved side by side, one session
- * per worker, at most NONLINEAR_SIDE_BY_SIDE at once. The steps are walked twice: once to hand out
- * the inputs in order (the result it is given does not shape the next input), and once to assemble
- * the bundle from the results in that same order, so the answer is the one solved one by one.
+ * active-set loop of its own that no other one feeds: with enough of them they are solved side by
+ * side (`sideBySide`), else one by one on one session.
  */
 async function solveCombinations3DNonlinearAsync(args: Parameters<typeof nonlinearCombinationSteps>, options: NonlinearSolveOptions): Promise<Bundle3D | string | null> {
   const report = solveSteps();
-  // Validate and prepare before allocating a worker, just as the synchronous entry does.
-  const first = nonlinearCombinationSteps(...args);
-  const head = first.next();
-  if (head.done) return head.value;
-  let sessions: Array<Awaited<ReturnType<typeof nonlinearSessionInWorker>>>;
-  try {
-    const width = Math.max(1, Math.min(NONLINEAR_SIDE_BY_SIDE, poolWidth()));
-    sessions = await Promise.all(Array.from({ length: width }, (_, k) => nonlinearSessionInWorker(options, k)));
-  } catch (err) {
+  const width = Math.min(NONLINEAR_SIDE_BY_SIDE, poolWidth());
+  if (width > 1) {
+    const side = await sideBySide(args, options, width, report);
+    if (side !== undefined) return side;
+  }
+  // Validate and prepare before allocating a worker, just as the synchronous entry does. Each case
+  // and each combination solved whole is its own nonlinear solve: told one by one, as they end.
+  const steps = nonlinearCombinationSteps(args[0], args[1], args[2], args[3], args[4], { cases: tellCaseSolved, combos: (done, total) => { void report('combine', done, total); } });
+  let next = steps.next();
+  if (next.done) return next.value;
+  let session;
+  try { session = await nonlinearSessionInWorker(options); }
+  catch (err) {
     if (!(err instanceof PoolUnavailableError)) throw err;
-    const sync = nonlinearCombinationSteps(args[0], args[1], args[2], args[3], args[4], { cases: tellCaseSolved, combos: (done, total) => { void report('combine', done, total); } });
-    return finishNonlinearCombinations(sync, args[0], sync.next());
+    return finishNonlinearCombinations(steps, args[0], next);
   }
   try {
-    // First walk: every input in order, each tagged with the phase it belongs to, solved as a session frees.
-    const phases: Array<'cases' | 'combos'> = [];
-    let tagged = 0;
-    const tag = (phase: 'cases' | 'combos') => (done: number) => { if (done > 0) phases[tagged++] = phase; };
-    const walk = nonlinearCombinationSteps(args[0], args[1], args[2], args[3], args[4], { cases: tag('cases'), combos: tag('combos') });
-    const inputs: SolverInput3D[] = [];
-    const placeholder = { results: { displacements: [], reactions: [], elementForces: [] }, report: {} } as unknown as Awaited<ReturnType<typeof solveNonlinear3DAsync>>;
-    let w = walk.next();
-    while (!w.done) { inputs.push(w.value); w = walk.next(placeholder); }
+    while (!next.done) next = steps.next(await solveNonlinear3DAsync(args[0], next.value, session.solve));
+    return next.value;
+  } catch (err: any) {
+    if (err?.name === 'AbortError') throw err;
+    return nonlinearRefusal(err);
+  } finally { await session.free(); }
+}
+
+const nonlinearRefusal = (err: unknown) => knownIssueRefusal(err) ?? t('svc.solver3dError').replace('{n}', localizeEngineText(errorText(err, String(err))));
+
+/** Solves a lane needs to repay the matrix its own session factorizes. */
+const SOLVES_PER_LANE = 8;
+
+/**
+ * The same solves on several worker sessions at once, when there are enough of them to repay a
+ * session each: `undefined` leaves the run to one session. The inputs do not depend on earlier
+ * results, so a first walk (given placeholders) collects them and tags each with its phase; a second
+ * walk assembles the results in the order the inputs were handed out. On a refusal or a cancel the
+ * other lanes take no further solve, and every session is freed.
+ */
+async function sideBySide(args: Parameters<typeof nonlinearCombinationSteps>, options: NonlinearSolveOptions, width: number, report: ReturnType<typeof solveSteps>): Promise<Bundle3D | string | null | undefined> {
+  const phases: Array<'cases' | 'combos'> = [];
+  let tagged = 0;
+  const tag = (phase: 'cases' | 'combos') => (done: number) => { if (done > 0) phases[tagged++] = phase; };
+  const walk = nonlinearCombinationSteps(args[0], args[1], args[2], args[3], args[4], { cases: tag('cases'), combos: tag('combos'), uncounted: true });
+  const inputs: SolverInput3D[] = [];
+  const placeholder = { results: { displacements: [], reactions: [], elementForces: [] }, report: {} } as unknown as Awaited<ReturnType<typeof solveNonlinear3DAsync>>;
+  let w = walk.next();
+  while (!w.done) { inputs.push(w.value); w = walk.next(placeholder); }
+  const lanes = Math.min(width, Math.floor(inputs.length / SOLVES_PER_LANE));
+  if (lanes < 2 || typeof w.value === 'string') return undefined;
+  const opened = await Promise.allSettled(Array.from({ length: lanes }, (_, k) => nonlinearSessionInWorker(options, k)));
+  const sessions = opened.flatMap((o) => (o.status === 'fulfilled' ? [o.value] : []));
+  const failed = opened.find((o): o is PromiseRejectedResult => o.status === 'rejected');
+  if (failed) {
+    await Promise.all(sessions.map((x) => x.free()));
+    if (failed.reason instanceof PoolUnavailableError) return undefined;
+    throw failed.reason;
+  }
+  noteStructuralSolve();
+  try {
     const cases = phases.filter((p) => p === 'cases').length, combos = phases.length - cases;
     const results: Array<Awaited<ReturnType<typeof solveNonlinear3DAsync>>> = new Array(inputs.length);
-    let nextJob = 0, casesDone = 0, combosDone = 0;
+    let nextJob = 0, casesDone = 0, combosDone = 0, stop = false;
     tellCaseSolved(0, cases);
     const lane = async (session: (typeof sessions)[number]) => {
-      for (;;) {
+      while (!stop) {
         const k = nextJob++;
         if (k >= inputs.length) return;
-        results[k] = await solveNonlinear3DAsync(args[0], inputs[k]!, session.solve);
+        try { results[k] = await solveNonlinear3DAsync(args[0], inputs[k]!, session.solve); }
+        catch (err) { stop = true; throw err; }
         inputs[k] = undefined as never;
         if (phases[k] === 'cases') tellCaseSolved(++casesDone, cases);
         else void report('combine', ++combosDone, combos);
       }
     };
-    await Promise.all(sessions.map(lane));
-    // Second walk: the same steps, given each result in the order its input was handed out.
-    const assemble = nonlinearCombinationSteps(...args);
+    // The first refusal is the one told; the other lanes finish the solve they hold and stop.
+    const settled = await Promise.allSettled(sessions.map(lane));
+    const refused = settled.find((x): x is PromiseRejectedResult => x.status === 'rejected');
+    if (refused) throw refused.reason;
+    const assemble = nonlinearCombinationSteps(args[0], args[1], args[2], args[3], args[4], { cases: () => {}, combos: () => {}, uncounted: true });
     let a = assemble.next(), k = 0;
     while (!a.done) a = assemble.next(results[k++]!);
     return a.value;
   } catch (err: any) {
     if (err?.name === 'AbortError') throw err;
-    return knownIssueRefusal(err) ?? t('svc.solver3dError').replace('{n}', localizeEngineText(errorText(err, String(err))));
+    return nonlinearRefusal(err);
   } finally { await Promise.all(sessions.map((s) => s.free())); }
 }
 
@@ -3225,9 +3261,9 @@ function* nonlinearCombinationSteps(
   combinations: LoadCombination[],
   includeSelfWeight: boolean,
   leftHand: boolean,
-  tell?: { cases: (done: number, total: number) => void; combos: (done: number, total: number) => void },
+  tell?: { cases: (done: number, total: number) => void; combos: (done: number, total: number) => void; uncounted?: boolean },
 ): Generator<SolverInput3D, Bundle3D | string | null, Awaited<ReturnType<typeof solveNonlinear3DAsync>>> {
-  noteStructuralSolve();
+  if (!tell?.uncounted) noteStructuralSolve();
   if (combinations.length === 0) return t('svc.needCombination');
   const method = model.analysis?.combinationMethod ?? 'solveEach';
   const settled = hasSettlement(model.supports.values());
