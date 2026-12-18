@@ -145,6 +145,7 @@ def sensor_study(folder, args):
 def gallery():
     run(RUNS, "bracing/member_bundle.py")
     run(RUNS, "bracing/active_demo.py")
+    run(RUNS, "bracing/revision_demo.py")
     run(RUNS, "demo/gallery.py")
 
 
@@ -374,6 +375,7 @@ def main():
     has_shed = (RUNS / "shed" / "comparison.json").exists()
     if task in ("verify", "demo") and not (
         has_shed
+        or (RUNS / "revisions" / "preview.json").is_file()
         or has_members
         or has_corners
         or has_debugger
@@ -416,6 +418,9 @@ def main():
         return
     if task == "revisions":
         run(RUNS, "bracing/test_revision.py", "--live")
+        gallery()
+        run(RUNS, "demo/revision_check.js")
+        print((RUNS / "revision.html").as_uri())
         print((RUNS / "revisions" / "report.json").as_uri())
         return
     if task == "review":
@@ -565,6 +570,7 @@ def main():
         check_tables = task == "verify" and has_shed
         run(RUNS, "shed/test_compare.py", *(["--live"] if check_tables else []))
         run(RUNS, "bracing/test_revision.py")
+        run(RUNS, "demo/revision_check.js")
         run(RUNS, "demo/shed_check.js")
         print((RUNS / "index.html").as_uri())
     print(f"Results in {RUNS}")

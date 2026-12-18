@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Stabileo · A joint that looks connected</title>
+    <style>
+      /*MEMBER_CSS*/
+    </style>
+    <style>
+      article {
+        grid-template-columns: 1.2fr 1fr;
+      }
+      section {
+        padding: 22px;
+      }
+      .edits {
+        display: grid;
+        gap: 9px;
+        margin: 12px 0;
+      }
+      .edits label {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        cursor: pointer;
+        text-transform: none;
+        letter-spacing: 0;
+        font: 600 15px system-ui;
+        color: #193e48;
+      }
+      input[type="checkbox"] {
+        width: 19px;
+        height: 19px;
+        margin: 0;
+        accent-color: #187c63;
+      }
+      #connection {
+        background: #eef4f3;
+        border-radius: 12px;
+        margin: 8px 0;
+        height: auto;
+      }
+      #outcome {
+        font-weight: 600;
+        padding: 14px;
+        background: #fff1dc;
+        border-radius: 12px;
+        margin-bottom: 0;
+        color: #773e0f;
+      }
+      #outcome[data-solved="true"] {
+        background: #dff6ef;
+        color: #0a5847;
+      }
+      .switches {
+        margin: 0 0 8px;
+      }
+      .switches select {
+        padding: 8px;
+      }
+      .scroll {
+        overflow: auto;
+        background: white;
+        border-radius: 12px;
+      }
+      table {
+        width: 100%;
+        min-width: 610px;
+        font-size: 15px;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        padding: 12px;
+        border-bottom: 1px solid #dce4e3;
+      }
+      th:first-child {
+        text-align: left;
+      }
+      tr[aria-current="true"] {
+        background: #dff6ef;
+      }
+      h2 {
+        margin-top: 22px;
+      }
+      #detail {
+        font-size: 14px;
+      }
+      @media (max-width: 780px) {
+        article {
+          grid-template-columns: 1fr;
+        }
+        section {
+          padding: 16px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <small>Stabileo • Revision review / Synthetic 3D frame</small>
+      <h1>Why won’t this frame solve?</h1>
+      <p>
+        Two braces were removed for an opening. A different brace looks
+        connected but ends at a separate joint. Try changing one thing at a
+        time. Each choice replays a Rust calculation on a copy.
+      </p>
+      <article>
+        <figure>
+          <div class="controls">
+            <label
+              >Rotate
+              <input id="angle" type="range" min="0" max="360" value="32"
+            /></label>
+            <label><input type="checkbox" id="whole" /> All stories</label>
+          </div>
+          <svg
+            id="frame"
+            viewBox="0 0 580 412"
+            role="img"
+            aria-label="Rotatable frame with selected member highlighted"
+          ></svg>
+          <figcaption id="caption"></figcaption>
+        </figure>
+        <section>
+          <nav class="switches">
+            <label>Inspect on the frame<select id="focus"></select></label>
+          </nav>
+          <small>Brace connection • schematic</small>
+          <svg
+            id="connection"
+            viewBox="0 0 380 114"
+            role="img"
+            aria-label="Connection diagram with the coincident joints separated for clarity"
+          ></svg>
+          <p id="detail"></p>
+          <div class="edits">
+            <label
+              ><input type="checkbox" id="join" /><span id="joinLabel"></span
+            ></label>
+            <label
+              ><input type="checkbox" id="restore" /><span
+                id="restoreLabel"
+              ></span
+            ></label>
+            <label
+              ><input type="checkbox" id="note" />Read the opening
+              approval</label
+            >
+          </div>
+          <p id="intent"></p>
+          <p id="outcome" aria-live="polite"></p>
+        </section>
+      </article>
+      <h2>Which change matters?</h2>
+      <p>
+        Compare the original model with four versions that keep the opening. A
+        mechanism means a joint can move freely. The solver cannot give a unique
+        displacement for that model.
+      </p>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Version</th>
+              <th>Brace end</th>
+              <th>Beam end</th>
+              <th>Peak horizontal movement</th>
+              <th>End moment M<sub>y</sub></th>
+            </tr>
+          </thead>
+          <tbody id="results"></tbody>
+        </table>
+      </div>
+      <aside id="interpretation"></aside>
+      <aside id="warnings"></aside>
+    </main>
+    <script type="application/json" id="data">
+      MEMBER_DATA
+    </script>
+    <script>
+      /*MEMBERS_JS*/
+    </script>
+  </body>
+</html>

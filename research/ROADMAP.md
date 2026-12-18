@@ -27,6 +27,8 @@ The [held-out comparison](../AI/shed/README.md#results-on-held-out-briefs) found
 
 **Sensitivity to available sizes.** With the original and +5% roof loads required together, the 0.75 m lift uses 42.5 kg less steel than the flat option in the six-size catalogue. It uses 205.1 kg more after adding intermediate areas. The [refinement study](../AI/shed/README.md#does-more-clearance-always-cost-steel) holds the rest of the brief fixed. Check rankings against real available sections before presenting a saving.
 
+**3D revision control.** The [paired model replay](../AI/MEMBER_REVIEW.md#compare-revisions-before-guessing-intent) keeps a requested opening through four combinations of reconnecting a brace and changing a beam release. Across 64 synthetic frames, the brace connection determined whether the linear model solved. In the saved example the release changed an end moment with little change in peak movement. Include local member responses alongside global objectives in the 3D comparison.
+
 **Remaining work.** Cross-check the same formulation with Clarabel.rs, reproduce a published case, extend the permitted connectivity and establish the missing structural checks before expanding design claims.
 
 1. **Freeze the brief.** Publish coordinates, supports, panel points, permitted roof depth and pitch, mandatory load points, keep-out regions, material data, load cases and units. Treat gravity and uplift as separate synthetic cases. Hold the 30 m span fixed for comparisons. Vary span only in separate briefs.

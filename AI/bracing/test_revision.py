@@ -146,6 +146,7 @@ class TestRevision(unittest.TestCase):
         import numpy as np
         from generate import solve
         from member_data import frame
+        from revision_demo import capture
 
         out = ROOT / "runs" / "revisions"
         out.mkdir(exist_ok=True, parents=True)
@@ -183,8 +184,15 @@ class TestRevision(unittest.TestCase):
             )
             issue = next(f for f in report["findings"] if f["kind"] == "split_endpoint")
             self.assertEqual((issue["element"], issue["node"]), (braces[2], nid))
+            preview = capture(model, both, approved)
+            self.assertEqual(
+                [s["result"].get("mechanism") for s in preview["states"]],
+                [nid, None, nid, None],
+            )
+            self.assertEqual(preview["states"][3]["logged"], ["approved_removal"] * 2)
             if not count:
                 for name, data in [
+                    ("preview", preview),
                     ("base", model),
                     ("change", both),
                     ("opening", approved),

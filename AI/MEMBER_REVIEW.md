@@ -58,6 +58,18 @@ Before scoring either test cohort, validation chooses the highest top-three omis
 
 ## Compare revisions before guessing intent
 
+Run `python3 AI/pipeline.py gallery` and open `AI/runs/revision.html` for the [saved example](reference/revision.json). In the frame, joints 71 and 241 occupy the same point. Only the schematic separates them. Brace 556 ends at joint 241, which can move independently of the rest of the frame. The approval covers removed braces 554 and 555. Reading it changes how the reviewer describes the opening and leaves the calculation unchanged.
+
+| Version in the example | Peak horizontal movement | Local y moment at end of beam 3 |
+| --- | ---: | ---: |
+| Before the opening | 4.6375 mm | 0.158 kN·m |
+| Opening with separate joints | Mechanism | Unavailable |
+| Restore only the beam connection | Mechanism | Unavailable |
+| Reconnect only the brace | 4.7501 mm | 0.000 kN·m |
+| Reconnect the brace and restore the beam connection | 4.7499 mm | −0.533 kN·m |
+
+The peak is the largest magnitude of horizontal joint translation across the model. In the last two rows, restoring the original connection changes this peak by less than 0.001 mm while materially changing one member’s end moment. Both results carry second-order warnings. Do not infer which beam connection the engineer intended from the solver output.
+
 Run `AI/.venv/bin/python AI/pipeline.py revisions` after setting up the environment. The deterministic comparator matches exact endpoint coordinates. It can distinguish renumbering, removed bars, a changed end release and a specific split-joint pattern. It reads both inputs without editing them.
 
 ```sh
@@ -68,6 +80,6 @@ python3 ../../bracing/revision.py base.json change.json --approval opening.json
 
 Without the change request both removed diagonals prompt a question about intent. The approval names their original element IDs and the SHA-256 digest of the normalized baseline. With this evidence the same two removals are explained. The changed release and the brace attached to a separate joint at identical coordinates remain visible. Approval alone cannot authorize a structural conclusion. Every change still requires reanalysis.
 
-The test takes the first 64 synthetic frames with at least two pairs of braces from seeds 36000–36199. It checks that reversing the joint numbering, renumbering members and changing insertion order preserve the displacement field in Rust. Removing an X still allows a linear solve in these frames. Splitting a brace endpoint onto a coincident joint produces a mechanism in each. A combined revision tests both changes alongside a changed release. A planar control uses the conventional shed under one 60 kN ridge load. Both removing a diagonal and splitting an endpoint produce a mechanism there.
+The test takes the first 64 synthetic frames with at least two pairs of braces from seeds 36000–36199. It checks that reversing the joint numbering, renumbering members and changing insertion order preserve the displacement field in Rust. Removing an X still allows a linear solve in these frames. Splitting a brace endpoint onto a coincident joint produces a mechanism in each. A combined revision tests both changes alongside a changed release. All four combinations of restoring the beam connection and rejoining the brace are replayed in Rust, preserving the opening throughout. All 64 frames solve with the joint reconnected and report a mechanism with the joint split. A planar control uses the conventional shed under one 60 kN ridge load. Both removing a diagonal and splitting an endpoint produce a mechanism there.
 
 The scope is deliberately narrow. Use the six generated input tables, unchanged supports, materials, sections and nodal loads, and one original joint per position. A recognized split has one single-member truss endpoint and another connected joint at that location. Moved joints, parallel members, ambiguous duplicates and stale approvals stop the comparison. These tests do not estimate field accuracy or prove that an unlisted change is accidental.

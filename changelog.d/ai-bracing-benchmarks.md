@@ -20,4 +20,4 @@ The offline gallery includes a three-case preview and an interactive comparison 
 
 The [30 m shed experiment](../AI/shed/README.md) compares 6,912 planar layouts and sizing choices at three clearances. Inspect section cuts, test an extra kilogram on one bar and repeat the search under higher loads. Adding intermediate sizes reverses the ranking of two openings.
 
-The [revision comparison](../AI/MEMBER_REVIEW.md#compare-revisions-before-guessing-intent) distinguishes an approved opening from a split joint. The [adaptive measurement replay](../AI/ACTIVE_READINGS.md) compares eight ways to select readings on synthetic frames, including tests with changed loads and stiffness.
+The [revision comparison](../AI/MEMBER_REVIEW.md#compare-revisions-before-guessing-intent) distinguishes an approved opening from a split joint. Reconnect a brace and change a beam release independently in the offline viewer. The [adaptive measurement replay](../AI/ACTIVE_READINGS.md) compares eight ways to select readings on synthetic frames, including tests with changed loads and stiffness. It also measures how stopping at the first suggestion affects false alarms.
