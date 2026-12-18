@@ -295,7 +295,7 @@ const overlay: Record<string, string> = {
   "modelColours.edit": "Edit each colour",
   "modelColours.reset": "Back to the scheme's colours",
   "modelColours.title": "Model colours",
-  "modelColours.where": "The scheme, told apart or realistic, and each colour are changed in Settings › Model.",
+  "modelColours.where": "The scheme (by role, told apart or realistic) and each colour are changed in Settings › Model.",
   "notice.D122.fix": "Pick the profile from the catalogue, or complete its thicknesses in Sections.",
   "opt.onlySteel": "Only steel members are optimized: {n} aluminium or cold-formed members were left out.",
   "osnap.center": "Centre",

@@ -262,7 +262,7 @@ const overlay: Record<string, string> = {
   "modelColours.edit": "Edit each colour",
   "modelColours.reset": "Back to the scheme's colours",
   "modelColours.title": "Model colours",
-  "modelColours.where": "The scheme, told apart or realistic, and each colour are changed in Settings › Model.",
+  "modelColours.where": "The scheme (by role, told apart or realistic) and each colour are changed in Settings › Model.",
   "notice.D122.fix": "Pick the profile from the catalogue, or complete its thicknesses in Sections.",
   "osnap.center": "Centre",
   "otherCodes.coverage.ec3": "I and H shapes (rolled when picked from a rolled catalogue, otherwise welded) and cold-formed tubes: flexural buckling (Table 6.2 curves), lateral-torsional buckling (6.3.2, C1 = 1, load on the top flange), bending, shear and axial force. The class is found without the root radius; class 4 I and RHS use the EN 1993-1-5 effective section, and a class 4 CHS is left out. The 6.3.3 interaction uses the Annex B factors with Cm = 1. Shear with bending and web shear buckling are marked as not evaluated. Channels, tees and angles: class from Table 5.2 (class 4 left out), the elastic moduli of their outline, curve c (channels, tees) or b (angles, about their principal axes) and torsional-flexural buckling (6.3.1.4); tees and angles bent over an unbraced length are checked by the general method (6.3.4): αcr,op comes from the eigenvalue of the member under its N, My and Mz, with its flange holds, the load at the fibre that destabilizes it and the least favorable orientation; χop from curve d.",

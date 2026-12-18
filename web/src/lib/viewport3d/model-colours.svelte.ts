@@ -8,45 +8,58 @@ import { familyOfMaterial } from '../model/building/typology-defaults';
 import { modelStore } from '../store/model.svelte';
 import { uiStore } from '../store/ui.svelte';
 import { categoryHex } from '../viewport/element-colour';
+import { theme } from '../store/theme.svelte';
+import { ROLE_COLOURS } from './role-palette';
 import { t, tp } from '../i18n';
 
-export type ColourScheme = 'distinct' | 'realistic';
+export type ColourScheme = 'role' | 'distinct' | 'realistic';
+export const COLOUR_SCHEMES: readonly ColourScheme[] = ['role', 'distinct', 'realistic'];
 
 export const COLOUR_KEYS = [
-  'column', 'beam', 'steel', 'timber',
+  'column', 'beam', 'brace', 'cable', 'steel', 'timber',
   'slab.solid', 'slab.joist', 'slab.waffle', 'slab.hollowCore', 'slab.composite', 'slab.postTensioned', 'slab.onGrade', 'slab.ramp',
   'wall.concrete', 'wall.masonry', 'wall.basement', 'stair', 'footing',
 ] as const;
 export type ColourKey = (typeof COLOUR_KEYS)[number];
 
 export const SCHEMES: Record<ColourScheme, Record<ColourKey, string>> = {
+  role: {
+    column: ROLE_COLOURS.column, beam: ROLE_COLOURS.beam, brace: ROLE_COLOURS.brace, cable: ROLE_COLOURS.cable, steel: ROLE_COLOURS.beam, timber: '#b5854b',
+    'slab.solid': ROLE_COLOURS.slab, 'slab.joist': '#a8d4c9', 'slab.waffle': '#b3dbc9', 'slab.hollowCore': '#a7c9e0',
+    'slab.composite': '#97cddf', 'slab.postTensioned': '#b8d3e6', 'slab.onGrade': '#b8ae9d', 'slab.ramp': '#c0d9de',
+    'wall.concrete': ROLE_COLOURS.wall, 'wall.masonry': '#b5654a', 'wall.basement': '#5d8670', stair: '#d6c19b', footing: '#9d9a92',
+  },
   distinct: {
-    column: '#8b9cb3', beam: '#b3c0cd', steel: '#6f9bd1', timber: '#c99a5e',
+    column: '#8b9cb3', beam: '#b3c0cd', brace: '#b3c0cd', cable: '#b3c0cd', steel: '#6f9bd1', timber: '#c99a5e',
     'slab.solid': '#d0d4d8', 'slab.joist': '#d8ccb2', 'slab.waffle': '#c4d3b9', 'slab.hollowCore': '#c2cbe3',
     'slab.composite': '#b6c7cf', 'slab.postTensioned': '#dcc4c6', 'slab.onGrade': '#b8ae9d', 'slab.ramp': '#c9c1da',
     'wall.concrete': '#9fb3a9', 'wall.masonry': '#c1846a', 'wall.basement': '#9a927f', stair: '#d6c19b', footing: '#b8b2a7',
   },
   realistic: {
-    column: '#a9a9a4', beam: '#a9a9a4', steel: '#7c848c', timber: '#b5854b',
+    column: '#a9a9a4', beam: '#a9a9a4', brace: '#a9a9a4', cable: '#a9a9a4', steel: '#7c848c', timber: '#b5854b',
     'slab.solid': '#a9a9a4', 'slab.joist': '#a9a9a4', 'slab.waffle': '#a9a9a4', 'slab.hollowCore': '#c3c2bc',
     'slab.composite': '#a9a9a4', 'slab.postTensioned': '#a9a9a4', 'slab.onGrade': '#9d9a92', 'slab.ramp': '#a9a9a4',
     'wall.concrete': '#a9a9a4', 'wall.masonry': '#a65a3c', 'wall.basement': '#9d9a92', stair: '#a9a9a4', footing: '#9d9a92',
   },
 };
 
+export const ROLE_ON_DARK: Partial<Record<ColourKey, string>> = {
+  column: '#d9a441', beam: '#7aa2e3', brace: '#e57352', cable: '#dccaa2', 'wall.concrete': '#62b58e',
+};
+
 type Custom = Record<ColourScheme, Partial<Record<ColourKey, string>>>;
 const STORE_KEY = 'stabileo-model-colours';
 
 function load(): { scheme: ColourScheme; custom: Custom } {
-  const empty = { scheme: 'distinct' as ColourScheme, custom: { distinct: {}, realistic: {} } };
+  const empty = { scheme: 'role' as ColourScheme, custom: { role: {}, distinct: {}, realistic: {} } };
   try {
     const raw = JSON.parse(localStorage.getItem(STORE_KEY) ?? 'null') as { scheme?: string; custom?: Partial<Custom> } | null;
     if (!raw) return empty;
     const pick = (c: unknown) => Object.fromEntries(Object.entries((c ?? {}) as Record<string, unknown>)
       .filter(([k, v]) => (COLOUR_KEYS as readonly string[]).includes(k) && typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v)));
     return {
-      scheme: raw.scheme === 'realistic' ? 'realistic' : 'distinct',
-      custom: { distinct: pick(raw.custom?.distinct), realistic: pick(raw.custom?.realistic) },
+      scheme: (COLOUR_SCHEMES as readonly string[]).includes(raw.scheme ?? '') ? raw.scheme as ColourScheme : 'role',
+      custom: { role: pick(raw.custom?.role), distinct: pick(raw.custom?.distinct), realistic: pick(raw.custom?.realistic) },
     };
   } catch { return empty; }
 }
@@ -65,7 +78,10 @@ export const modelColours = {
   /** Read by the scene so a change repaints it. */
   get version() { return `${scheme}|${JSON.stringify(custom[scheme])}`; },
   css(key: ColourKey): string { return custom[scheme][key] ?? SCHEMES[scheme][key]; },
-  hex(key: ColourKey): number { return parseInt(this.css(key).slice(1), 16); },
+  hex(key: ColourKey): number {
+    const dark = scheme === 'role' && custom.role[key] === undefined && theme.current !== 'light' ? ROLE_ON_DARK[key] : undefined;
+    return parseInt((dark ?? this.css(key)).slice(1), 16);
+  },
   changed(key: ColourKey): boolean { return custom[scheme][key] !== undefined; },
   set(key: ColourKey, css: string) {
     const rest = { ...custom[scheme] };
@@ -77,6 +93,23 @@ export const modelColours = {
 };
 
 type Family = ReturnType<typeof familyOfMaterial>;
+
+export type Stance = 'vertical' | 'horizontal' | 'inclined';
+
+export function stanceOf(rise: number, run: number): Stance {
+  const deg = (Math.atan2(Math.abs(rise), Math.abs(run)) * 180) / Math.PI;
+  return deg >= 70 ? 'vertical' : deg <= 20 ? 'horizontal' : 'inclined';
+}
+
+export function roleColourKey(kind: string | undefined, stance: Stance, cable = false): ColourKey {
+  if (cable) return 'cable';
+  if (kind === 'column' || kind === 'beam' || kind === 'brace') return kind;
+  return stance === 'vertical' ? 'column' : stance === 'horizontal' ? 'beam' : 'brace';
+}
+
+export function schemeKeys(s: ColourScheme): readonly ColourKey[] {
+  return COLOUR_KEYS.filter((k) => (s === 'role' ? k !== 'steel' && k !== 'timber' : k !== 'brace' && k !== 'cable'));
+}
 
 /** A member's key: steel and timber by their material, concrete by what the member is. */
 export function memberColourKey(kind: string | undefined, typology: string | undefined, family: Family, vertical: boolean): ColourKey {
@@ -140,19 +173,20 @@ export const byElement = () => uiStore.analysisMode === 'pro' && uiStore.element
 type P3 = { x: number; y: number; z?: number };
 const nodeAt = (id: number): P3 | undefined => modelStore.nodes.get(id);
 
+type MemberLike = { id: number; materialId: number; nodeI: number; nodeJ: number; behaviour?: string; cablePretension?: number };
+
 /** A member's colour by what it is; vertical when its rise beats its run, if no element says what it is. */
-function keyOfMember(elem: { id: number; materialId: number; nodeI: number; nodeJ: number }, idx: PhysicalIndex): ColourKey {
+function keyOfMember(elem: MemberLike, idx: PhysicalIndex): ColourKey {
   const p = idx.element.get(elem.id);
+  const a = nodeAt(elem.nodeI), b = nodeAt(elem.nodeJ);
+  const rise = a && b ? (b.z ?? 0) - (a.z ?? 0) : 0;
+  const run = a && b ? Math.hypot(b.x - a.x, b.y - a.y) : 1;
+  if (scheme === 'role') return roleColourKey(p?.kind, stanceOf(rise, run), elem.behaviour === 'cable' || elem.cablePretension !== undefined);
   const mat = modelStore.materials.get(elem.materialId);
-  let vertical = false;
-  if (!p) {
-    const a = nodeAt(elem.nodeI), b = nodeAt(elem.nodeJ);
-    if (a && b) vertical = Math.abs((b.z ?? 0) - (a.z ?? 0)) > Math.hypot(b.x - a.x, b.y - a.y);
-  }
-  return memberColourKey(p?.kind, p?.typology, mat ? familyOfMaterial(mat) : null, vertical);
+  return memberColourKey(p?.kind, p?.typology, mat ? familyOfMaterial(mat) : null, !p && Math.abs(rise) > run);
 }
 
-export function memberElementColour(elem: { id: number; materialId: number; nodeI: number; nodeJ: number }): number {
+export function memberElementColour(elem: MemberLike): number {
   return modelColours.hex(keyOfMember(elem, physicalIndex(modelStore.model.groups as never)));
 }
 
@@ -190,6 +224,9 @@ export function kindTypName(kind: string, typ: string): string {
 }
 
 export function colourLabel(k: ColourKey): string {
+  if (scheme === 'role' && (k === 'column' || k === 'beam' || k === 'brace')) return t(`physical.kind.${k}`);
+  if (k === 'brace') return t('physical.kind.brace');
+  if (k === 'cable') return t('modelColours.cable');
   if (k === 'column' || k === 'beam') return kindTypName(k, 'concrete');
   if (k === 'steel' || k === 'timber' || k === 'footing') return t(`modelColours.${k}`);
   if (k === 'stair') return t('physical.kind.stair');
