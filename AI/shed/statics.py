@@ -57,7 +57,7 @@ def loads(b):
     return np.c_[np.zeros((2, 11)), np.stack([gravity, uplift]) * b["span"] / 10]
 
 
-def direct(b, weight=True):
+def direct(b, weight=True, conventional=False):
     """Solve every choice in batches. Only square, nonsingular compatibility matrices apply."""
     nodes = grid(b)
     applied = loads(b)
@@ -65,7 +65,7 @@ def direct(b, weight=True):
     group = np.r_[np.tile([1, 2, 3], 10), np.full(11, 3)]
     areas = designs[:216, group] * 1e-6
     result = []
-    for mask in range(32):
+    for mask in range(1 if conventional else 32):
         lengths, ends, B, free = matrix(nodes, bars(mask))
         if B.shape[0] != B.shape[1]:
             raise ValueError("Requires a determinate layout")

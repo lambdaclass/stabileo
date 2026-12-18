@@ -76,3 +76,23 @@ A two-bar check recovers the closed-form areas and opposite force signs for down
 | 1.5 m | 908 kg | 231 MPa | 82 mm |
 
 Each reported solution uses 45 bars above 0.000001 mm². With more bars than free translations, equilibrium alone allows multiple force distributions. Rebuilding the active bars and solving for compatible elastic displacements gives the peaks above. All three violate both filters. The script checks the assembled stiffness solution against Rust, member by member. Alternative optimal area allocations can give different elastic results. These layouts stay outside the gallery comparison.
+
+## Can a learned shortlist save work?
+
+The [search experiment](search.py) starts from conventional layout 0 with top, bottom and web areas of 2,200, 2,200 and 1,500 mm². Its two Rust load cases supply the starting response. Predict the four log ratios of peak stress and movement to their limits after a proposed change. All methods know the mass from geometry and areas.
+
+Run after the full catalogue generation with the AI Python environment. The models stay in `AI/runs/shed/search`.
+
+```sh
+export OPENBLAS_NUM_THREADS=1
+AI/.venv/bin/python AI/shed/test_search.py
+AI/.venv/bin/python AI/shed/search.py train
+AI/.venv/bin/python AI/shed/search.py evaluate --live
+AI/.venv/bin/python AI/shed/search.py check
+```
+
+Both neural methods encode the starting response, brief, five diagonal choices and three log areas. One uses direct supervision. The second has an auxiliary JEPA loss predicting the embedding of the resulting four response quantities. Its target encoder is an exponential moving average of the response encoder. Only the training loss sees the target. This small model uses a fixed layout encoding. Testing a graph encoder on unfamiliar grids remains separate.
+
+Each ensemble uses seeds 11, 23 and 47 with 24 epochs over 384 × 6,912 labelled designs. Choose a predicted margin separately per ensemble by maximizing the number of validation briefs within 1% of the best mass after three checks. Break ties in favor of smaller margins. Try margins of 0, 1, 2, 4, 8 and 12%. Rank predicted passes by mass and remaining candidates by largest predicted violation, then mass. The baseline stays eligible if it passed.
+
+Compare one, three and eight additional designs against the exact conventional shortlist, independent statics ignoring weight during ranking, and independent statics including weight. Each trial uses the original weighted Rust response for acceptance. Every method uses the same recorded cases. The live replay also rebuilds the initial design, all eight shortlisted designs and the best passing choice after three trials where one exists. Each replayed design costs two Rust load cases. Test counts include passing designs found, designs within 1% and catalogue minima. Report briefs with zero passing options separately. The selection timer excludes training, initial response, mass calculation, file access and Rust checks.
