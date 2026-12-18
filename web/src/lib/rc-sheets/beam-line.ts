@@ -11,7 +11,7 @@ import { hangerArea } from '../engine/design/beam-hangers';
 import { memberMinimumRoute, requiredAreas, shortStretches, withMinimum, type SteelStation } from './line-steel';
 import { spanFlange, type SpanFlange } from './flange-bars';
 import { beamSeismic, faceRule } from './seismic';
-import { beamContext, beamRow, phiMnOf, sectionQuery, type BeamContext, type BeamDemand, type BeamEnd, type BeamRow, type SupportPost } from './beam-row';
+import { beamContext, checkBeamSpan, phiMnOf, sectionQuery, type BeamContext, type BeamDemand, type BeamEnd, type BeamRow, type BeamSpanCheck, type SupportPost } from './beam-row';
 import type { Fmt } from './format';
 import { CRITERION, critOf } from './criteria';
 import { stockCutShapes, stockSpliceCentres } from './stock-cuts';
@@ -74,7 +74,7 @@ export interface LineCode {
    */
   alongFallback?: { clause: string };
   /** A span designed with the bars the line gives it, as the code's rows verify them. Absent: the spans are not read back. */
-  spanRow?(d: BeamDemand, c: BeamContext, a: BeamAdopted, fmt: Fmt): BeamRow;
+  spanRow?(d: BeamDemand, c: BeamContext, a: BeamAdopted, fmt: Fmt): BeamSpanCheck;
   /** ldh of a hooked bar ending in a column of a special moment frame, where the code gives one for its joints. */
   jointHooked?(c: BeamContext, dia: number): number;
   text: {
@@ -108,7 +108,7 @@ export const CIRSOC_LINE: LineCode = {
     return r && r.shearValid ? { design: r.phiVn / 1e3, nominal: r.phiVn / 0.75 / 1e3 } : { design: 0, nominal: 0 };
   },
   cutoff: (input) => evaluateCutoff({ ...input, fy: shearFy(input.fy), edition: EDITION }),
-  spanRow: beamRow,
+  spanRow: checkBeamSpan,
   mandrel: (dia) => minMandrelDiameter(dia, 'longitudinal').value,
   straightAtSupport: { factor: 1.3, into: 0.15 },
   hook180Extension: (dia) => Math.max(4 * dia / 1000, 0.065),
@@ -845,8 +845,8 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
    * ductile asks the top run its own proposal holds there in compression, a hogging one the bottom
    * run; 0 where the line's runs already hold that much or the span is ductile.
    */
-  const spanRows = new Map<string, BeamRow>();
-  const spanRowOf = (k: number, sa: BeamAdopted): BeamRow => {
+  const spanRows = new Map<string, BeamSpanCheck>();
+  const spanRowOf = (k: number, sa: BeamAdopted): BeamSpanCheck => {
     const key = `${k}|${JSON.stringify(sa)}`;
     let row = spanRows.get(key);
     if (!row) { row = code.spanRow!(spans[k]!.row.demand, given, sa, fmt); spanRows.set(key, row); }
@@ -1259,15 +1259,18 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     zones = zonesOf(); along = shearAlong(zones);
   }
   if (!adopted && code.spanRow && a.stirrups) {
-    const failing = (k: number, st: Stirrups) => spanRowOf(k, { ...spanAdopted[k]!, stirrups: st }).verifications.filter((v) => !v.ok).length;
+    const failures = (row: BeamSpanCheck) => row.verifications.filter((v) => !v.ok).length;
     let moved = false;
     spans.forEach((_, k) => {
-      let best = a.stirrups![k]!, least = failing(k, best), st = best;
-      for (let guard = 0; least > 0 && guard < 12; guard++) {
+      const trial = (stirrups: Stirrups) => spanRowOf(k, { ...spanAdopted[k]!, stirrups });
+      const first = trial(a.stirrups![k]!);
+      const floor = first.stirrupFailureFloor ?? 0;
+      let best = a.stirrups![k]!, least = failures(first), st = best;
+      for (let guard = 0; least > floor && guard < 12; guard++) {
         const more = moreStirrup(st, c, 0.15);
         if (!more) break;
         st = more;
-        const n = failing(k, st);
+        const n = failures(trial(st));
         if (n < least) { best = st; least = n; }
       }
       if (best !== a.stirrups![k]) { a.stirrups![k] = best; spanAdopted[k]!.stirrups = best; moved = true; }

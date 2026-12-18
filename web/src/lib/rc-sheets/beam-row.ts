@@ -534,21 +534,38 @@ function placedMinimumRoute(d: BeamDemand, c: BeamContext, a: BeamAdopted): Mini
   return memberMinimumRoute(checks.map((s, i) => phiMnOf(answers?.[i]) >= s.mu));
 }
 
-export function beamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted | undefined, fmt: Fmt): BeamRow {
-  const context = beamContext(given);
-  let route: MinimumRoute = 'ordinary';
+export type BeamSpanCheck = Pick<BeamRow, 'flexure' | 'verifications' | 'status'> & {
+  req: Pick<BeamRow['req'], 'bottom' | 'top'>;
+  /** A lower bound on the failed checks after any change to the beam stirrups alone. */
+  stirrupFailureFloor?: number;
+};
+
+function initialRoute(d: BeamDemand, c: BeamContext, adopted: BeamAdopted | undefined): MinimumRoute {
   if (reinforcementSheets() && (d.line?.spans ?? 1) === 1 && !d.missing?.length) {
-    route = adopted ? placedMinimumRoute(d, context, adopted) : 'surplus';
+    return adopted ? placedMinimumRoute(d, c, adopted) : 'surplus';
   }
-  const row = designBeamRow(d, given, adopted, fmt, route);
-  if (!adopted && row.req.minimumRoute === 'surplus' && placedMinimumRoute(d, context, row.proposed) === 'ordinary') {
-    return designBeamRow(d, given, adopted, fmt, 'ordinary');
+  return 'ordinary';
+}
+
+/** Check the bars supplied by a continuous beam layout. Only a full sheet needs a separate proposal. */
+export function checkBeamSpan(d: BeamDemand, given: BeamContext, adopted: BeamAdopted, fmt: Fmt): BeamSpanCheck {
+  const c = beamContext(given);
+  return designBeamRow(d, c, adopted, fmt, initialRoute(d, c, adopted), 'span');
+}
+
+export function beamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted | undefined, fmt: Fmt): BeamRow {
+  const c = beamContext(given);
+  const row = designBeamRow(d, c, adopted, fmt, initialRoute(d, c, adopted));
+  if (!adopted && row.req.minimumRoute === 'surplus' && placedMinimumRoute(d, c, row.proposed) === 'ordinary') {
+    return designBeamRow(d, c, adopted, fmt, 'ordinary');
   }
   return row;
 }
 
-function designBeamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted | undefined, fmt: Fmt, route: MinimumRoute): BeamRow {
-  const c = beamContext(given);
+function designBeamRow(d: BeamDemand, c: BeamContext, adopted: BeamAdopted | undefined, fmt: Fmt, route: MinimumRoute): BeamRow;
+function designBeamRow(d: BeamDemand, c: BeamContext, adopted: BeamAdopted, fmt: Fmt, route: MinimumRoute, mode: 'span'): BeamSpanCheck;
+function designBeamRow(d: BeamDemand, c: BeamContext, adopted: BeamAdopted | undefined, fmt: Fmt, route: MinimumRoute, mode: 'span' | 'sheet' = 'sheet'): BeamRow | BeamSpanCheck {
+  const span = mode === 'span' ? adopted : undefined;
   const p = paramsOf(d, c);
   const fc = c.mat.fc, fy = c.mat.fy;
   const read = stationReader(d, c);
@@ -623,18 +640,18 @@ function designBeamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted |
       return result.kind === 'impossible' ? Infinity : compressionMargin(c) * result.AsComp;
     }));
   };
-  const bottom0 = proposeBeamFace(Math.max(bottomReq, provisionalBottom), d.b, d.h, c.cover, c.stirrupDia, c.diameters);
-  const hanger = c.course ? torsionBar(c, Math.max(10, c.stirrupDia, Math.ceil(Math.max(...bottom0.map((g) => g.dia)) * cr.beamHangerShare))) : hangerBar(c);
-  const initial: BeamAdopted = {
+  const bottom0 = span?.bottom ?? proposeBeamFace(Math.max(bottomReq, provisionalBottom), d.b, d.h, c.cover, c.stirrupDia, c.diameters);
+  const hanger = () => c.course ? torsionBar(c, Math.max(10, c.stirrupDia, Math.ceil(Math.max(...bottom0.map((g) => g.dia)) * cr.beamHangerShare))) : hangerBar(c);
+  const initial: BeamAdopted = span ?? {
     bottom: bottom0,
-    top: topReq > 0 || provisionalTop > 0 ? proposeBeamFace(Math.max(topReq, provisionalTop), d.b, d.h, c.cover, c.stirrupDia, c.diameters) : [{ count: 2, dia: hanger }],
+    top: topReq > 0 || provisionalTop > 0 ? proposeBeamFace(Math.max(topReq, provisionalTop), d.b, d.h, c.cover, c.stirrupDia, c.diameters) : [{ count: 2, dia: hanger() }],
     stirrups: proposeStirrups(perLeg, legs, roundDown(sMax), c),
     ...(tor.neglect ? {} : { torsionLong: { count: torsionLayout(d, c, c.stirrupDia, 4, ACI_TORSION_GAP).need, dia: torsionBar(c, 10) } }),
   };
   const seisOf = (x: BeamAdopted) => (c.seismic ? beamSeismic(d, { ...c, overstrength: c.seismic.overstrength }, x, (sec) => barsAt(x, sec), fmt) : null);
   let proposed = initial, iterations = 0;
   if (!adopted && (provisionalTop > 0 || provisionalBottom > 0)) {
-    const faces = searchFaces(initial, bottomReq, topReq || barArea(hanger) * 2, d, c, cage =>
+    const faces = searchFaces(initial, bottomReq, topReq || barArea(hanger()) * 2, d, c, cage =>
       flexChecks(c, d, cage).every(f => f.ok)
       && groupsArea(cage.top) >= compressionAt(cage, true)
       && groupsArea(cage.bottom) >= compressionAt(cage, false));
@@ -664,7 +681,7 @@ function designBeamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted |
       loop();
     }
   };
-  loop();
+  if (!span) loop();
   if (!adopted && !ev.flex.every((f) => f.ok)) {
     const faces = searchFaces(proposed, Math.max(bottomReq, provisionalBottom), Math.max(topReq, provisionalTop), d, c, (x) => flexChecks(c, d, x).every((f) => f.ok));
     proposed = faces ?? { ...proposed, bottom: initial.bottom, top: initial.top };
@@ -674,14 +691,15 @@ function designBeamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted |
   if (!adopted) loopCombos();
   const a = adopted ?? proposed;
   const compTop = compressionAt(a, true), compBottom = compressionAt(a, false);
-  const e = adopted ? evaluate(d, c, a, req, read) : ev;
-  const seisA = adopted ? seisOf(a) : seis;
+  const e = a === proposed ? ev : evaluate(d, c, a, req, read);
+  const seisA = a === proposed ? seis : seisOf(a);
   const ta = e.torsion;
   const { al: alReq, alMin } = ta, sMaxA = ta.sMax;
 
   const f2 = (v: number) => fmt(v);
   const combos = comboTable(d, c, a, fmt, read);
   const missing = missingForceCheck(d.missing, d.combos.length, d.oblique);
+  const joint = flangeJoint(d, c, e.shear.d);
   const verifications: CheckLine[] = [
     ...(missing ? [missing] : []),
     ...flangeUnknownCheck(d),
@@ -697,7 +715,10 @@ function designBeamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted |
     check('rcSheets.v.fitTop', e.fitTop, { clause: '§25.2.1' }),
     check('rcSheets.v.crack', e.crackBottom.ok && e.crackTop.ok, { clause: '§24.3.2', demand: `s = ${fmt(Math.max(e.crackBottom.s, topReq > 0 ? e.crackTop.s : 0) * 100, 1)} cm`, capacity: `≤ ${fmt(e.crackBottom.max * 100, 1)} cm` }),
     check('rcSheets.v.shear', e.shear.status !== 'fail', { clause: '§22.5', demand: `${f2(e.shear.Vu)} kN`, capacity: `${f2(e.shear.phiVn)} kN`, ratio: e.shear.ratio }),
-    ...((j) => (j ? [check('rcSheets.v.flangeJoint', false, { clause: withCriterion('§22.9'), demand: `vu = ${f2(j.vu)} kN/m → Avf ≥ ${f2(j.avf)} cm²/m`, capacity: `φ·min(0,2f'c; 5,5 MPa)·hf = ${f2(j.cap)} kN/m`, ratio: ratioOf(j.vu, j.cap) })] : []))(flangeJoint(d, c, e.shear.d)),
+    ...(joint ? [check('rcSheets.v.flangeJoint', false, {
+      clause: withCriterion('§22.9'), demand: `vu = ${f2(joint.vu)} kN/m → Avf ≥ ${f2(joint.avf)} cm²/m`,
+      capacity: `φ·min(0,2f'c; 5,5 MPa)·hf = ${f2(joint.cap)} kN/m`, ratio: ratioOf(joint.vu, joint.cap),
+    })] : []),
     check('rcSheets.v.stirrupLegs', a.stirrups.legs >= e.requiredLegs && a.stirrups.legs <= e.supportedLegs, { clause: '§9.7.6.2.2', demand: String(a.stirrups.legs), capacity: `${e.requiredLegs} ≤ n ≤ ${e.supportedLegs}` }),
     check('rcSheets.v.stirrupSpacing', e.ok.spacing, { clause: `${ta.tor.neglect ? '§9.7.6.2.2' : '§9.7.6.2.2, §9.7.6.3.3'}${sMaxA >= courseCap - 1e-9 ? `; ${CRITERION}` : ''}`, demand: `${fmt(a.stirrups.spacing * 100, 1)} cm`, capacity: `≤ ${fmt(sMaxA * 100, 1)} cm` }),
     ...(ta.tor.neglect ? [check('rcSheets.v.torsionNeglect', true, { clause: '§22.7.1', demand: `${f2(d.tu.value)} kN·m`, capacity: `< ${f2(PHI_V * ta.tor0.Tcr / 4)} kN·m` })] : [
@@ -716,6 +737,12 @@ function designBeamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted |
   ];
   const allOk = verifications.every((v) => v.ok);
   const generous = isGenerous(verifications);
+  const status = allOk ? (generous ? 'warn' : 'ok') : 'fail';
+  if (span) return {
+    req: { bottom: bottomReq, top: topReq }, flexure: e.flex, verifications, status,
+    // The depth changes the required slab steel, but beam stirrups cannot satisfy this joint check.
+    ...(joint ? { stirrupFailureFloor: 1 } : {}),
+  };
 
   const steps: StepGroup[] = [
     dataSteps(d, c, fmt),
@@ -736,7 +763,7 @@ function designBeamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted |
     family: 'beam', key: d.key, name: d.name, level: d.level, b: d.b, h: d.h, length: d.length, demand: d,
     req: { minimumRoute, bottom: bottomReq, top: topReq, bottomAt: gPos.s, topAt: gNeg.s, stirrupPerLeg: e.perLegRequired, legs: e.requiredLegs, sMax: sMaxA, al: Math.max(alReq, alMin), torsionNeglected: ta.tor.neglect, tuDesign: ta.tuDesign, tuNeglect: PHI_V * ta.tor0.Tcr / 4, skin: skin ? { dia: skin.diameter, spacing: skin.spacing } : null, bySection, ...(compTop > 0 || compBottom > 0 ? { compression: { top: compTop, bottom: compBottom } } : {}) },
     proposed, adopted: a, isAdopted: !!adopted, iterations: adopted ? 0 : iterations, flexure: e.flex, verifications, combos: { headers: combos.headers, rows: combos.rows.map(({ short: _, ...r }) => r) },
-    status: allOk ? (generous ? 'warn' : 'ok') : 'fail', generous, steps,
+    status, generous, steps,
   };
 }
 

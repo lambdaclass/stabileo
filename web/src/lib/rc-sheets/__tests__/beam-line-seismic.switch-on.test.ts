@@ -6,7 +6,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { beamRow, type BeamDemand, type BeamEnd, type SectionEnv } from '../beam-row';
-import { beamLine } from '../beam-line';
+import { beamLine, CIRSOC_LINE, CIRSOC_2025_LINE } from '../beam-line';
 import { evaluateBeamSection } from '../../engine/codes/argentina/cirsoc201-beam-kernel';
 import { faceLayout, groupsArea } from '../bars';
 import { rulesFor } from '../codes';
@@ -78,6 +78,55 @@ describe('a seismic line with heavy steel at its faces', () => {
 });
 
 describe('a span read inside its line', () => {
+  it('produces the same seismic layout as checking every trial with a full sheet', () => {
+    const reference = beamLine(rows, c, undefined, fmt, { ...CIRSOC_LINE, spanRow: beamRow });
+    expect(line).toStrictEqual(reference);
+  });
+
+  it.each(['aci318-19', 'cirsoc201-2025'] as const)('keeps every %s check on the supplied bars, including a failing station', code => {
+    const cirsoc = code === 'cirsoc201-2025';
+    const check = (cirsoc ? CIRSOC_2025_LINE : CIRSOC_LINE).spanRow!;
+    const context = cirsoc ? { ...c, course: true as const } : c;
+    const d = demands[1]!, a = line.spanAdopted[1]!;
+    const station = { x: 2.5, m: 70, n: -9000, v: 40, t: 0, shear: true };
+    const extra = { ...d.combos[0]!, combo: 'T', stations: [station] };
+    for (const demand of [d, { ...d, combos: [...d.combos, extra] }]) {
+      const { req, flexure, verifications, status } = beamRow(demand, context, a, fmt);
+      const result = check(demand, context, a, fmt);
+      expect(result).toStrictEqual({ req: { bottom: req.bottom, top: req.top }, flexure, verifications, status });
+      if (demand !== d) {
+        expect(result.status).toBe('fail');
+        expect(result.verifications).toContainEqual(expect.objectContaining({ label: 'rcSheets.v.everyCombo', demand: 'T', ok: false }));
+      }
+    }
+  });
+
+  it('improves sparse stirrups while keeping the flange joint failure for the slab bars', () => {
+    const flanged = [0, 1].map(k => {
+      const d = { ...span(k, 2, 5, 90, 40), flange: { bf: 1.25, hf: 0.15 } };
+      const row = beamRow(d, ctx, undefined, fmt);
+      row.proposed.stirrups = { ...row.proposed.stirrups, spacing: 0.3 };
+      return row;
+    });
+    let trials = 0, referenceTrials = 0;
+    const result = beamLine(flanged, ctx, undefined, fmt, { ...CIRSOC_LINE, spanRow: (...args) => {
+      trials++;
+      return CIRSOC_LINE.spanRow!(...args);
+    } });
+    const reference = beamLine(flanged, ctx, undefined, fmt, { ...CIRSOC_LINE, spanRow: (...args) => {
+      referenceTrials++;
+      return beamRow(...args);
+    } });
+    expect(result).toStrictEqual(reference);
+    expect(trials).toBeLessThan(referenceTrials);
+    for (const [k, cage] of result.spanAdopted.entries()) {
+      expect(cage.stirrups.spacing).toBeLessThan(0.3);
+      const checked = CIRSOC_LINE.spanRow!(flanged[k]!.demand, ctx, cage, fmt);
+      expect(checked.status).toBe('fail');
+      expect(checked.verifications.filter(v => !v.ok).map(v => v.label)).toEqual(['rcSheets.v.flangeJoint']);
+    }
+  });
+
   it('compares the top steel a section asks with the bars there, support bars and all, never a ratio over one with a tick', () => {
     for (const r of inLine) {
       const top = r.verifications.find((v) => v.label === 'rcSheets.v.minTop')!;
