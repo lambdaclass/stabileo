@@ -30,7 +30,7 @@ function demandOf(elementId: number, d: SteelMemberDemand): SteelMemberDemand {
 }
 const beam = (id: number, M: number, Lb = 3): OptimiseMember => ({ elementId: id, demand: demandOf(id, { ...zero, MuStrong: M, Vu: M / 2 }), lengths: { L: Lb, Lb } });
 const unconnectedTie = (id: number, Nt: number): OptimiseMember => ({ elementId: id, demand: demandOf(id, { ...zero, Nt }), lengths: { L: 3, Lb: 3 } });
-const range = (n: number, f: (i: number) => OptimiseMember) => Array.from({ length: n }, (_, k) => f(k + 1));
+const range = <T,>(n: number, f: (i: number) => T): T[] => Array.from({ length: n }, (_, k) => f(k + 1));
 const ipe200 = () => familyByWeight('IPE').find((p) => p.name === 'IPE 200')!;
 
 interface Case { members: OptimiseMember[]; material?: Material; criteria?: OptimiseCriteria; family?: ProfileFamily }
@@ -51,7 +51,7 @@ const CASES: Record<string, () => Case> = {
 const REFUSALS = ['a member-level refusal', 'a refusal on a lightly loaded member'];
 const MODES = { certified: {}, screenOnly: { screenOnly: true } } as const;
 
-function exhaustive(family: ProfileFamily, members: readonly OptimiseMember[], material: Material, criteria: OptimiseCriteria): OptimiseResult {
+function exhaustive(family: ProfileFamily, members: readonly OptimiseMember[], material: Material, criteria: OptimiseCriteria = {}): OptimiseResult {
   let tried = 0, pruned = 0, best: CandidateVerdict | null = null;
   const list = candidates(criteria, family);
   for (const p of list) {
