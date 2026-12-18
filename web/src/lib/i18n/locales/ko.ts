@@ -19256,6 +19256,13 @@ const ko: Translations = {
   "quickLoad.kind.moment": "모멘트",
   "quickLoad.options": "추가 옵션",
   "common.continue": "계속",
+  'solve.overBudget': "계산하지 않았습니다: {members}개 부재에 대한 {combinations}개 조합은 약 {gb} GB의 결과를 담게 되어, 이 브라우저가 감당할 것으로 추정한 {budget} GB를 넘습니다. 모델은 그대로이며 편집, 저장, 내보내기가 가능합니다.",
+  'solve.overBudgetRefused': "계산하지 않았습니다: {members}개 부재에 대한 {combinations}개 조합은 약 {gb} GB의 결과를 담아, 이 브라우저에 추정한 {budget} GB를 크게 넘으며 탭 메모리가 부족해집니다. 모델은 그대로입니다. 조합을 줄이거나 아직 제공되지 않는 블록 단위 계산이 필요합니다.",
+  'solve.overBudgetAsk': "이 계산은 {members}개 부재에 {combinations}개 조합입니다: 약 {gb} GB의 결과로, 이 브라우저에 추정한 {budget} GB를 넘습니다. 탭 메모리가 부족해질 수 있습니다. 모델은 어떤 경우에도 바뀌지 않습니다. 그래도 계산할까요?",
+  'solve.overBudgetYes': "그래도 계산",
+  'solve.craneExperimental': "계산하지 않았습니다: 하중 조합이 수정 대기 중인 크레인이 있으며 시험적 계산에는 확인이 필요합니다.",
+  'solve.craneExperimentalAsk': "이 모델에는 하중 조합이 수정 대기 중인 크레인이 있습니다(자중이 활하중과 함께 감). 계산은 시험적이며 기준에 따른 완전한 검토가 아닙니다. 그래도 계산할까요?",
+  'solve.craneExperimentalYes': "시험적으로 계산",
 };
 
 export default ko;

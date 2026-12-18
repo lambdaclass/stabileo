@@ -19704,5 +19704,12 @@ const en: Record<string, string> = {
   "quickLoad.kind.moment": "Moment",
   "quickLoad.options": "More options",
   "common.continue": "Continue",
+  "solve.overBudget": "Not solved: {combinations} combinations over {members} members would hold about {gb} GB of results, more than the {budget} GB this browser is estimated to hold. The model stays as it is: it can be edited, saved and exported.",
+  "solve.overBudgetRefused": "Not solved: {combinations} combinations over {members} members would hold about {gb} GB of results, far above the {budget} GB estimated for this browser: the tab would run out of memory. The model stays as it is. Solving it needs fewer combinations or a block-by-block analysis not available yet.",
+  "solve.overBudgetAsk": "This solve has {combinations} combinations over {members} members: about {gb} GB of results, above the {budget} GB estimated for this browser. It may run the tab out of memory. The model does not change either way. Solve anyway?",
+  "solve.overBudgetYes": "Solve anyway",
+  "solve.craneExperimental": "Not solved: the model has an overhead crane whose load combination is pending correction, and the experimental analysis needs your confirmation.",
+  "solve.craneExperimentalAsk": "This model has an overhead crane whose load combination is pending correction (its own weight goes with the live loads). The analysis is experimental and not a complete code check. Solve anyway?",
+  "solve.craneExperimentalYes": "Solve experimentally",
 };
 export default en;

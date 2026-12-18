@@ -21,6 +21,7 @@
  * the solves and the designs are one undo step. A locked member is left as it is: neither it nor
  * a column it frames into is enlarged for it, and a column locked is not enlarged for a beam.
  */
+import { solveRefusal } from '../engine/live-calc';
 import { modelStore } from './model.svelte';
 import { t } from '../i18n';
 import { historyStore } from './history.svelte';
@@ -84,6 +85,13 @@ export function solveForDesign(): boolean {
   if (error) {
     resultsStore.clear3D();
     uiStore.toast(error, 'error');
+    return false;
+  }
+  // What the manual solve would not start, the design's does not either.
+  const refused = solveRefusal();
+  if (refused) {
+    resultsStore.clear3D();
+    uiStore.toast(refused.error, 'error');
     return false;
   }
   syncDefinedLoadsForAnalysis();

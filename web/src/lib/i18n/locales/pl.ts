@@ -19256,6 +19256,13 @@ const pl: Translations = {
   "quickLoad.kind.moment": "Moment",
   "quickLoad.options": "Więcej opcji",
   "common.continue": "Kontynuuj",
+  'solve.overBudget': "Nie obliczono: {combinations} kombinacji na {members} prętach zajęłoby około {gb} GB wyników, więcej niż szacowane {budget} GB, które ta przeglądarka utrzyma. Model zostaje bez zmian: można go edytować, zapisać i eksportować.",
+  'solve.overBudgetRefused': "Nie obliczono: {combinations} kombinacji na {members} prętach zajęłoby około {gb} GB wyników, daleko powyżej szacowanych {budget} GB dla tej przeglądarki: karcie zabrakłoby pamięci. Model zostaje bez zmian. Potrzeba mniej kombinacji albo obliczenia blokowego, które jeszcze nie jest dostępne.",
+  'solve.overBudgetAsk': "To obliczenie ma {combinations} kombinacji na {members} prętach: około {gb} GB wyników, powyżej szacowanych {budget} GB dla tej przeglądarki. Karcie może zabraknąć pamięci. Model w żadnym razie się nie zmienia. Obliczyć mimo to?",
+  'solve.overBudgetYes': "Oblicz mimo to",
+  'solve.craneExperimental': "Nie obliczono: model ma suwnicę z kombinacją obciążeń czekającą na poprawkę, a obliczenie eksperymentalne wymaga twojego potwierdzenia.",
+  'solve.craneExperimentalAsk': "Ten model ma suwnicę, której kombinacja obciążeń czeka na poprawkę (jej ciężar własny idzie z obciążeniami zmiennymi). Obliczenie jest eksperymentalne i nie jest pełnym sprawdzeniem według normy. Obliczyć mimo to?",
+  'solve.craneExperimentalYes': "Oblicz eksperymentalnie",
 };
 
 export default pl;
