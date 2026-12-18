@@ -8,7 +8,7 @@ import random
 import subprocess
 import time
 from concurrent.futures import ThreadPoolExecutor
-from itertools import product
+from itertools import islice, product
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -18,6 +18,7 @@ SIZES = (600, 1000, 1500, 2200, 3200, 4600)
 DESIGNS = tuple(product(range(32), SIZES, SIZES, SIZES))
 STRESS = 160.0
 TRAVEL = 45.0
+ROOF_LEVELS = (100, 105, 110)
 SPLITS = {"train": 384, "validation": 64, "test": 128, "long": 128}
 
 
@@ -91,6 +92,25 @@ def cohort():
             )
 
 
+def roof_cases(name, brief):
+    """Keep the extra demo load cases outside the learning cohort."""
+    yield name, brief
+    for level in ROOF_LEVELS[1:]:
+        yield (
+            f"{name}-roof-{level}",
+            {
+                **brief,
+                "gravity": brief["gravity"] * (level / 100),
+                "uplift": brief["uplift"] * (level / 100),
+            },
+        )
+
+
+def demo_briefs():
+    for name, brief in islice(cohort(), 3):
+        yield from roof_cases(name, brief)
+
+
 def validate(data, brief, source):
     if (
         data["brief"] != brief
@@ -120,16 +140,14 @@ def encode(data):
     return json.dumps(data, separators=(",", ":"), allow_nan=False).encode()
 
 
-def generate(workers, full, resume):
+def generate(workers, jobs, resume):
     if not 1 <= workers <= 8:
         raise ValueError("Choose one to eight workers")
     dest = OUTPUT / "catalogues"
     dest.mkdir(parents=True, exist_ok=True)
     exe = binary()
     source = fingerprint()
-    jobs = list(cohort())
-    if not full:
-        jobs = jobs[:3]
+    jobs = list(jobs)
 
     def solve(item):
         name, brief = item
@@ -167,4 +185,4 @@ if __name__ == "__main__":
     )
     parser.add_argument("--resume", action="store_true")
     args = parser.parse_args()
-    generate(args.workers, args.full, args.resume)
+    generate(args.workers, cohort() if args.full else islice(cohort(), 3), args.resume)

@@ -8,13 +8,14 @@ from pathlib import Path
 
 import numpy as np
 from catalogue import OUTPUT, STRESS, cohort
-from scipy.optimize import linprog
-from scipy.sparse import block_diag, coo_matrix, eye, hstack, vstack
 from solver_input import solver_input
 from statics import bars, direct, grid, loads, matrix, winner
 
 
 def minimize(extension, mass_per_area, weight, forces):
+    from scipy.optimize import linprog
+    from scipy.sparse import block_diag, coo_matrix, eye, hstack, vstack
+
     """Unknowns are shared areas (mm²) and signed axial forces (kN) by case."""
     cases, joints = forces.shape
     count = len(mass_per_area)

@@ -14,7 +14,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def shed():
     data = json.loads((ROOT / "reference" / "shed.json").read_text())["results"][0]
-    d = data["options"][str(data["indices"][0])]
+    original = data["levels"][0]
+    d = original["options"][str(original["indices"][0])]
     return {
         "nodes": {
             i: {"id": i, "x": x, "z": z} for i, (x, z) in enumerate(data["nodes"], 1)

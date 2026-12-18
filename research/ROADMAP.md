@@ -25,6 +25,8 @@ Run `python3 AI/pipeline.py gallery` and open `AI/runs/shed.html` for the [first
 
 The [held-out comparison](../AI/shed/README.md#results-on-held-out-briefs) found agreement between Rust and independent statics on all 4,886,784 designs. Use the matrix method for this determinate family and keep the Rust recheck when proposing a design.
 
+**Sensitivity to available sizes.** With the original and +5% roof loads required together, the 0.75 m lift uses 42.5 kg less steel than the flat option in the six-size catalogue. It uses 205.1 kg more after adding intermediate areas. The [refinement study](../AI/shed/README.md#does-more-clearance-always-cost-steel) holds the rest of the brief fixed. Check rankings against real available sections before presenting a saving.
+
 **Remaining work.** Cross-check the same formulation with Clarabel.rs, reproduce a published case, extend the permitted connectivity and establish the missing structural checks before expanding design claims.
 
 1. **Freeze the brief.** Publish coordinates, supports, panel points, permitted roof depth and pitch, mandatory load points, keep-out regions, material data, load cases and units. Treat gravity and uplift as separate synthetic cases. Hold the 30 m span fixed for comparisons. Vary span only in separate briefs.

@@ -148,3 +148,10 @@ On frame 32000 the removed column connects nodes 102 and 132. Restoring it reduc
 The [sensor study](../ROOF_READINGS.md) reports the protocol, test counts and stop rule. The sensor and load JSON files report raw counts. Paired intervals are triples of the mean difference and lower and upper 95% bootstrap bounds, in fractions of the cohort.
 
 The [load-adjusted study](../ROOF_READINGS.md#training-for-uncertain-loads) adds a second independent cohort. The reliability view reads `projected-metrics.json` on a clean checkout. The three fixed replay cases in `roof-preview.json` are illustrative. Refresh them explicitly after reviewing a full sensor run by running `python3 ../../bracing/member_bundle.py --capture` from `AI/runs/members/`.
+
+
+## Additional offline studies
+
+The [adaptive measurement study](../ACTIVE_READINGS.md) uses the existing 3D models. [Three replays and irregular-frame totals](active.json) and [independent confirmation counts](active-confirmation.json) drive the offline view. The first study uses eight noise replicates per frame. Confirmation uses a separate set of frames and policies.
+
+The [shed experiment](../shed/README.md) uses a separate planar model. [Exhaustive comparisons](shed.json) include three lifts at three roof load levels with the original six sizes. [Finer area grids](shed-refinement.json) test sensitivity to the catalogue. [Held-out shortlist counts](shed-search.json) use only the original size grid, with seeds 11, 23 and 47 for the learned methods.

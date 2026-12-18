@@ -14,7 +14,7 @@ Run `python3 AI/pipeline.py gallery` from the repository root. Open `AI/runs/ind
 
 Open **Where should we measure next?** and take a second reading on frame 47025. Switch to the unchanged control or change the load assumptions. The comparison below the frame shows how often the suggestions are right, wrong or withheld. The independent confirmation panel tests whether a changed load could explain the readings. [Ask for the next joint](ACTIVE_READINGS.md#ask-for-a-joint-on-one-model) to try the read-only workflow on a generated model.
 
-Open **What does clearance cost?** to compare 6,912 designs per opening. Start with the 1,700 kg cap. The flat truss can meet it with several sizes. Requiring a single size rules out every option below the cap. Raise the centre, inspect a panel cut and see which designs still pass when the loads grow. Run `python3 AI/pipeline.py shed` to regenerate with Rust. [Try a different brief](shed/README.md#try-a-different-brief) to export the selected cases as Rust solver inputs.
+Open **What does clearance cost?** to compare 6,912 designs per opening. Start with the 1,700 kg cap. The flat truss can meet it with several sizes. Requiring a single size rules out every option below the cap. Require 5% more roof load, then raise the centre by 0.75 m. The minimum mass falls. Expand the explanation below the design cards to see which filter rules out lighter options. Run `python3 AI/pipeline.py shed` to regenerate with Rust. [Try a different brief](shed/README.md#try-a-different-brief) to export the selected cases as Rust solver inputs.
 
 In the roof-reading demo, start with frame **34009**. The orange segment is a proposed addition. Choose a different row to see another hypothesis. Compare the error in millimeters with the noise threshold, then reveal the answer. Try **34003** for a misleading reading and **34000** for a hidden omission that barely changes the readings.
 
@@ -88,6 +88,10 @@ For a partial run, append an argument to the last command.
 |---|---|---|
 | `preview` | Build a three-frame replay from reference data with standard Python | `preview.html` |
 | `gallery` | Package the available offline demos, falling back to the preview | `index.html`, `stabileo-demos.zip` |
+| `shed` | Check all 6,912 layouts and sizes at three openings and three roof load levels. Add `--resume` to reuse tables | `shed.html` |
+| `revisions` | Compare approved openings and unintended changes across model revisions | `revisions/report.json` |
+| `active` | Select the next measurement on a 3D frame and replay three examples | `active.html` |
+| `confirm-active` | Evaluate load and stiffness corrections on independent frames | `members/active/robust/confirmation.json` |
 | `sweep` | Solve 27 steel section combinations on a 2D frame, without training | `variants.csv` |
 | `single` | Generate 304 buildings, train six networks and replay predictions | `single/` |
 | `pairs` | Generate 536 buildings, train nine networks, evaluate and build the demo | `pairs/` |
@@ -112,7 +116,7 @@ For a partial run, append an argument to the last command.
 | `load-study` | Test three load assumptions on fresh frames | `members/load-metrics.json` |
 | `inspect` | Review a synthetic or compatible `--model` frame after `members` | `members/review.json` |
 | `benchmark` | Check equivalence and time independent versus batched Rust solves | Terminal output |
-| `verify` | Replay saved 3D runs and check their demos without Cargo or training | Available experiments |
+| `verify` | Replay saved 3D runs, check local shed catalogues and test the demos without Cargo or training | Available experiments |
 | `demo` | Rebuild all available demos | `demo.html` in each experiment folder |
 
 The default `all` runs the sweep and the six original experiments, including inference examples and demos. Rerunning a task replaces its local outputs. Git ignores `runs/` and the virtual environment. The small [reference results](reference/README.md) stay in the repository for comparison.

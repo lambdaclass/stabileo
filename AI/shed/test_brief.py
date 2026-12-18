@@ -27,6 +27,11 @@ class BriefTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 validate(b, n, mass)
 
+        with self.assertRaisesRegex(ValueError, "roof percent"):
+            search(reference(0), 3, None, None, 107)
+        with self.assertRaisesRegex(ValueError, "gravity"):
+            search({**reference(0), "gravity": 49}, 3, None, None, 105)
+
     @unittest.skipUnless(LIVE, "requires both Rust executables")
     def test_archive(self):
         exe = (
@@ -36,14 +41,23 @@ class BriefTests(unittest.TestCase):
             "SOLVER", str(HERE.parents[1] / "target/release/examples/solve_json")
         )
         base = reference(0.0)
-        for b, count, cap, conflict in [
-            (base, 3, None, []),
-            (base, 1, 1700.0, ["mass_limit", "size_count"]),
-            (base, 1, 1500.0, ["mass_limit"]),
-            ({**base, "span": 33.4, "depth": 4.2, "lift": 0.9}, 2, None, []),
-            ({**base, "gravity": 50.0, "span": 40.0}, 3, None, ["linear_filters"]),
+        for b, count, cap, conflict, level in [
+            (base, 3, None, [], 100),
+            (base, 3, 2100.0, ["mass_limit"], 105),
+            (reference(0.75), 3, 2110.0, [], 110),
+            (base, 1, 1700.0, ["mass_limit", "size_count"], 100),
+            (base, 1, 1500.0, ["mass_limit"], 100),
+            ({**base, "span": 33.4, "depth": 4.2, "lift": 0.9}, 2, None, [], 100),
+            ({**base, "gravity": 50.0, "span": 40.0}, 3, None, ["linear_filters"], 100),
         ]:
-            report, files = search(b, count, cap, exe)
+            report, files = search(b, count, cap, exe, level)
+            required = list(range(100, level + 1, 5))
+            self.assertEqual(report["required_roof_percent"], required)
+            self.assertGreaterEqual(report["rust_load_cases"], len(files))
+            if level == 110:
+                self.assertAlmostEqual(
+                    report["options"]["selected"]["mass_kg"], 2106.68, places=2
+                )
             self.assertEqual(conflict, report["conflict"])
             self.assertEqual(bool(conflict), report["matches"] == 0)
             if len(conflict) == 2:
@@ -60,6 +74,10 @@ class BriefTests(unittest.TestCase):
                     self.assertIsNone(archive.testzip())
                     self.assertEqual(json.loads(archive.read("summary.json")), report)
                     for choice in report["options"].values():
+                        self.assertEqual(
+                            sorted(c["roof_percent"] for c in choice["cases"].values()),
+                            sorted(required * 2),
+                        )
                         for case in choice["cases"].values():
                             raw = archive.read(case["input"])
                             out = json.loads(

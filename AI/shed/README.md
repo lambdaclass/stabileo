@@ -1,10 +1,10 @@
 # The 30 m shed
 
-This offline experiment asks how much extra steel a single area size costs and how that premium changes as a central opening rises. Every comparison uses the same two synthetic loads and the same planar linear solver. **Passing the two numerical filters has no design or safety meaning.** The areas have no associated section shape.
+This offline experiment asks how much extra steel a single area size costs and how that premium changes as a central opening rises. Every comparison uses the same two synthetic load patterns and a linear planar model. **Passing the two numerical filters has no design or safety meaning.** The areas have no associated section shape.
 
 ## Try the saved results
 
-Run `python3 AI/pipeline.py gallery` and open `AI/runs/shed.html`. Change the lift, compare the four sizing rules and move the panel cut. Select **Isolate one side** and try both sides of the same cut. The crossing forces reverse and both free bodies balance. The final slider tests a mass cap with a one-size rule. A missing solution is conclusive only for this finite catalogue and these numerical filters.
+Run `python3 AI/pipeline.py gallery` and open `AI/runs/shed.html`. Change the lift and required roof loads, compare the four sizing rules and move the panel cut. The diagram, forces and one-kilogram edits use the largest required percentage. Select **Isolate one side** and try both sides of the same cut. The crossing forces reverse and both free bodies balance. The final slider tests a mass cap with a one-size rule. A missing solution is conclusive only for this finite catalogue and these numerical filters.
 
 | Lift | Passing designs | Conventional | Any layout | Up to two sizes | One size |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -14,7 +14,38 @@ Run `python3 AI/pipeline.py gallery` and open `AI/runs/shed.html`. Change the li
 
 At zero lift a cap of 1,700 kg conflicts with the one-size requirement. Dropping either rule gives a concrete witness in the table. A 1,500 kg cap rules out every layout by itself. The demo never relaxes a requirement on its own.
 
-The lightest layouts are 2, 1 and 5 in increasing lift order. All three fail at least one filter when the external roof loads in each case increase by 5%. The conventional option at 0.75 m still passes at 10% more load. These are two extra stress tests at fixed sizes. The catalogue was optimized for the original loads only.
+The lightest layouts are 2, 1 and 5 in increasing lift order. All three fail at least one filter when the external roof loads in each case increase by 5%. The conventional option at 0.75 m still passes at 10% more load. The challenge table keeps the chosen design fixed. The selector at the top instead changes the requirements and repeats the search.
+
+## Does more clearance always cost steel?
+
+Choose **Original and +5%**, then compare **Any layout** for a flat bottom chord and a 0.75 m lift. With the six original areas, the raised version weighs **42.5 kg less**. Expand **Would more area sizes change the result?** to see why this conclusion depends on the catalogue.
+
+| Required roof loads | Flat | Lift 0.75 m | Lift 1.50 m |
+| --- | ---: | ---: | ---: |
+| Original | 1,616.35 kg | 2,102.12 kg | 2,540.77 kg |
+| Original and +5% | 2,149.21 kg | 2,106.68 kg | 2,867.17 kg |
+| Original, +5% and +10% | 2,149.21 kg | 2,106.68 kg | 2,871.52 kg |
+
+Check both load patterns at **every** selected percentage, with the same self-weight for each design. The three percentages are illustrative scenarios. They do not cover arbitrary loading or establish a safety margin. The additional six catalogues are demonstration cases outside all learning and evaluation splits.
+
+At +5%, all 2,740 lighter flat alternatives exceed 160 MPa in a required case. The winning flat and 0.75 m designs both use 2,200, 2,200 and 1,500 mm². The raised version has less total mass at these same areas. In the raised design, changing from layout 1 to layout 5 adds 4.56 kg and reduces peak vertical movement at +5% from 45.51 to 42.84 mm. The exclusion counts under each card check stress first, then movement for designs that meet the stress limit.
+
+To isolate the effect of size choices, insert the midpoint of each adjacent pair of areas, then repeat once. Keep the geometry, layouts, material, load patterns and limits fixed.
+
+| Sizes per group | Designs per opening | Flat with +5% required | Lift 0.75 m with +5% required | Change for lift |
+| ---: | ---: | ---: | ---: | ---: |
+| 6 | 6,912 | 2,149.21 kg | 2,106.68 kg | −42.5 kg |
+| 11 | 42,592 | 1,724.01 kg | 1,929.07 kg | +205.1 kg |
+| 21 | 296,352 | 1,630.38 kg | 1,899.34 kg | +269.0 kg |
+
+Adding intermediate areas reverses the comparison. A design tool should show the available sizes next to a claim about material savings. These synthetic areas have no associated section geometry, price or stock availability.
+
+[Reproduce the finer grids](refinement.py) with NumPy and the Rust solver example. The independent calculation below screens each grid. The six-size result must reproduce the original Rust counts and winners. Each selected design is rebuilt using an elastic stiffness matrix and checked member by member against Rust for all required cases. The [saved comparison](../reference/shed-refinement.json) contains all 27 minima.
+
+```sh
+cargo build --locked --release -p dedaliano-engine --example solve_json
+OPENBLAS_NUM_THREADS=1 AI/.venv/bin/python AI/shed/refinement.py --solver target/release/examples/solve_json
+```
 
 ## Try a different brief
 
@@ -23,9 +54,10 @@ With NumPy and the Rust toolchain installed, run one of the following from the r
 ```sh
 AI/.venv/bin/python AI/shed/brief.py --span 33.4 --depth 4.2 --lift 0.9 --max-sizes 2
 AI/.venv/bin/python AI/shed/brief.py --max-kg 1700 --max-sizes 1
+AI/.venv/bin/python AI/shed/brief.py --lift 0.75 --roof-percent 110 --max-kg 2110
 ```
 
-The first command changes the envelope. The second reproduces the conflict above. The report distinguishes the selected design, a conventional control when one fits and hypothetical witnesses for an unmet brief. Each reported case includes the governing member, governing joint, warnings and a link to a Rust solver input inside the archive. The tests in `AI/shed/test_brief.py --live` replay those inputs with the `solve_json --2d` example.
+The first command changes the envelope. The second reproduces the conflict above. The third exports both load cases at 100%, 105% and 110%. All applied roof load magnitudes must remain within the supported range after scaling. The report distinguishes the selected design, a conventional control when one fits and hypothetical witnesses for an unmet brief. Each reported case includes the governing member, governing joint, warnings and a link to a Rust solver input inside the archive. The tests in `AI/shed/test_brief.py --live` replay those inputs with the `solve_json --2d` example.
 
 Supported inputs are span 20–40 m, depth at the eaves 2.5–6 m, lift 0–2 m, positive gravity and uplift magnitudes of 1–50 kN/m, a positive optional mass cap in kg and at most one, two or three different areas. The lifted region always covers the middle two panels. This command uses the independent matrix calculation below to screen all 6,912 choices. It checks near-boundary comparisons and the returned candidates with Rust. Use the exhaustive run below to check every candidate with Rust on the standard briefs.
 
@@ -38,9 +70,9 @@ cargo test --locked --release --manifest-path AI/shed/Cargo.toml
 python3 AI/pipeline.py shed
 ```
 
-The isolated Rust package links the local engine. Python uses only the standard library for enumeration. Node runs the offline interaction tests. The second command performs 41,472 linear analyses, then independently replays the displayed choices, single-member edits and load changes. Results stay in `AI/runs/shed/catalogues`. Use `--resume` to reuse complete tables after an interruption. Each file includes the brief, a source fingerprint, diagnostic counts and a checksum. Missing or incompatible rows stop the comparison. Rerun without `--resume` to regenerate.
+The isolated Rust package links the local engine. Python uses only the standard library for enumeration. Node runs the offline interaction tests. The second command performs 124,416 linear analyses, then independently replays the displayed choices, single-member edits and load changes. Results stay in `AI/runs/shed/catalogues`. Use `--resume` to reuse complete tables after an interruption. Each file includes the brief, a source fingerprint, diagnostic counts and a checksum. Missing or incompatible rows stop the comparison. Rerun without `--resume` to regenerate.
 
-The optional `python3 AI/shed/catalogue.py --full --resume --workers 4` run adds **704 briefs and 9,732,096 linear analyses**. This is a substantial CPU job. The named splits reserve 384 briefs for training, 64 for model selection, 128 for testing on fresh 24–32 m spans and 128 for testing on longer 33–37 m spans. Keep all designs for each brief together. The three 30 m demonstrations are separate.
+The optional `python3 AI/shed/catalogue.py --full --resume --workers 4` run adds **704 briefs and 9,732,096 linear analyses**. This is a substantial CPU job. The named splits reserve 384 briefs for training, 64 for model selection, 128 for testing on fresh 24–32 m spans and 128 for testing on longer 33–37 m spans. Keep all designs for each brief together. The three original 30 m demonstrations are separate. The full learning run does not generate or use the six increased-load catalogues.
 
 ## Fixed assumptions
 

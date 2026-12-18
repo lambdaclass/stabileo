@@ -3,12 +3,13 @@
 import argparse
 import json
 import time
-from itertools import islice
+from itertools import islice, product
 
 import numpy as np
 from catalogue import (
     DESIGNS,
     OUTPUT,
+    SIZES,
     STRESS,
     TRAVEL,
     binary,
@@ -57,13 +58,13 @@ def loads(b):
     return np.c_[np.zeros((2, 11)), np.stack([gravity, uplift]) * b["span"] / 10]
 
 
-def direct(b, weight=True, conventional=False):
+def direct(b, weight=True, conventional=False, *, sizes=SIZES):
     """Solve every choice in batches. Only square, nonsingular compatibility matrices apply."""
     nodes = grid(b)
     applied = loads(b)
-    designs = np.asarray(DESIGNS)
-    group = np.r_[np.tile([1, 2, 3], 10), np.full(11, 3)]
-    areas = designs[:216, group] * 1e-6
+    triples = np.array(list(product(sizes, repeat=3)))
+    group = np.r_[np.tile([0, 1, 2], 10), np.full(11, 2)]
+    areas = triples[:, group] * 1e-6
     result = []
     for mask in range(1 if conventional else 32):
         lengths, ends, B, free = matrix(nodes, bars(mask))

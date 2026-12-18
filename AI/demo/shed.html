@@ -194,6 +194,11 @@
       th:first-child {
         text-align: left;
       }
+      summary {
+        cursor: pointer;
+        font-weight: 600;
+        color: #17655d;
+      }
       .inset {
         padding: 16px;
         background: #f3f6f5;
@@ -234,7 +239,7 @@
         <b>Stabileo</b><small>Design experiments / 30 m shed</small>
       </header>
       <section class="hero">
-        <small>01 &nbsp; / &nbsp; Choose an opening</small>
+        <small>01 &nbsp; / &nbsp; Choose an opening and loads</small>
         <div class="row">
           <h1>What does clearance cost?</h1>
           <label
@@ -242,6 +247,13 @@
               <option value="0">0 m</option>
               <option value="1">0.75 m</option>
               <option value="2">1.50 m</option>
+            </select></label
+          >
+          <label
+            >Required roof loads<select id="level">
+              <option value="0">Original only</option>
+              <option value="1">Original and +5%</option>
+              <option value="2">Original, +5% and +10%</option>
             </select></label
           >
         </div>
@@ -272,9 +284,39 @@
           </button>
         </div>
         <p id="choice"></p>
+        <details>
+          <summary>Why can’t we use less steel under this rule?</summary>
+          <p id="excluded" class="inset"></p>
+        </details>
+        <details>
+          <summary>Would more area sizes change the result?</summary>
+          <div class="inset">
+            <p>
+              Minimum mass with any layout at the required roof loads. Each new
+              row adds the midpoint between every pair of adjacent areas. Rust
+              rechecked the selected designs. The cards and diagram use six
+              sizes.
+            </p>
+            <div class="figure">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Sizes</th>
+                    <th>Flat</th>
+                    <th>0.75 m lift</th>
+                    <th>1.50 m lift</th>
+                  </tr>
+                </thead>
+                <tbody id="grid"></tbody>
+              </table>
+            </div>
+            <p id="gridNote"></p>
+          </div>
+        </details>
         <div class="controls">
           <label
-            >Load case<select id="load">
+            >Load case at <span id="scale"></span
+            ><select id="load">
               <option value="0">Gravity</option>
               <option value="1">Uneven uplift</option>
             </select></label
@@ -353,14 +395,15 @@
           <aside>
             <h3>What if the loads increase?</h3>
             <p>
-              Both cases were solved again with higher roof loads. Self-weight
-              stays fixed. The table shows the larger absolute response across
-              both cases.
+              Each row keeps this design and its weight fixed. It shows the
+              larger absolute response across gravity and uplift. Change the
+              required loads above to search the full catalogue again.
             </p>
             <table>
               <thead>
                 <tr>
                   <th>Roof loads</th>
+                  <th>Required</th>
                   <th>MPa</th>
                   <th>mm</th>
                   <th>Filters</th>
@@ -384,7 +427,7 @@
             /></label>
             <p class="inset" id="conflict" aria-live="polite"></p>
             <p class="muted">
-              This comparison holds the opening and original loads fixed. The
+              This comparison holds the opening and required loads fixed. The
               mass limit only affects this question. No constraint is relaxed
               automatically.
             </p>
@@ -393,10 +436,10 @@
       </section>
       <footer>
         <b>Scope of the calculation.</b> The 30 m span has a pin and a
-        horizontal slider, both assumed to resist uplift. The roof receives 9
-        kN/m downward or 12 and 4.8 kN/m upward on opposite halves. All cases
-        include member weight. The engine flags unrestrained rotations at truss
-        joints and cannot bound second-order effects. These are linear
+        horizontal slider, both assumed to resist uplift. The original roof
+        loads are 9 kN/m downward or 12 and 4.8 kN/m upward on opposite halves.
+        All cases include member weight. The engine flags unrestrained rotations
+        at truss joints and cannot bound second-order effects. These are linear
         comparisons of idealized bars. A passing row does not establish
         structural safety or constructability.
       </footer>

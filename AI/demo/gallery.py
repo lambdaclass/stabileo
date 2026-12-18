@@ -17,7 +17,7 @@ CARDS = (
         "shed.html",
         "Design search",
         "What does clearance cost?",
-        "Raise the centre of a 30 m truss. Compare mass, cut a panel and see what happens when the roof load increases.",
+        "Raise the centre of a 30 m truss or increase the required roof loads. Compare steel mass and inspect a section cut.",
     ),
     (
         "reliability.html",
@@ -86,11 +86,20 @@ def reliability():
 
 def shed():
     source = Path("shed/comparison.json")
-    if not source.is_file():
-        source = HERE.parent / "reference" / "shed.json"
-    data = json.dumps(
-        json.loads(source.read_text()), allow_nan=False, separators=(",", ":")
-    ).replace("<", r"\u003c")
+    study = json.loads(source.read_text()) if source.is_file() else None
+    if study and "levels" not in study["results"][0]:
+        print(
+            "Using the saved shed demo. Run the shed experiment to add roof load options locally."
+        )
+        study = None
+    if study is None:
+        study = json.loads((HERE.parent / "reference" / "shed.json").read_text())
+    study["refinement"] = json.loads(
+        (HERE.parent / "reference" / "shed-refinement.json").read_text()
+    )
+    data = json.dumps(study, allow_nan=False, separators=(",", ":")).replace(
+        "<", r"\u003c"
+    )
     page = (
         (HERE / "shed.html")
         .read_text()

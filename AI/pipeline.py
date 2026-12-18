@@ -179,6 +179,9 @@ def confirm_study(folder, args):
     run(folder, "bracing/test_active_review.py", *([] if check else ["--live"]))
     if not check:
         run(folder, "bracing/active_review.py")
+        gallery()
+        run(RUNS, "demo/active_check.js")
+        print((RUNS / "active.html").as_uri())
 
 
 def main():
@@ -339,8 +342,10 @@ def main():
     has_hybrid = (hybrid / "metrics.json").exists()
     has_corners = (corners / "metrics.json").exists()
     has_debugger = (debugger / "examples.json").exists()
+    has_shed = (RUNS / "shed" / "comparison.json").exists()
     if task in ("verify", "demo") and not (
-        has_members
+        has_shed
+        or has_members
         or has_corners
         or has_debugger
         or has_pairs
@@ -520,7 +525,8 @@ def main():
         run(RUNS, "demo/sensors_check.js", "preview.html")
         run(RUNS, "demo/active_check.js")
         run(RUNS, "demo/gallery_check.js")
-        run(RUNS, "shed/test_compare.py")
+        check_tables = task == "verify" and has_shed
+        run(RUNS, "shed/test_compare.py", *(["--live"] if check_tables else []))
         run(RUNS, "bracing/test_revision.py")
         run(RUNS, "demo/shed_check.js")
         print((RUNS / "index.html").as_uri())

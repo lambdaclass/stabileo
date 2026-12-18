@@ -186,25 +186,71 @@ function draw(nodes, design, load, cut, left, member) {
 function render(reset = false) {
   const i = Number(el("lift").value),
     row = study.results[i];
-  const options = row.indices.map((k) => row.options[k]);
+  const level = Number(el("level").value);
+  const required = row.levels[level];
+  const options = required.indices.map((k) => required.options[k]);
   const d = options[selection],
     load = d.cases[Number(el("load").value)];
-  const mass = options[1].metrics[0],
-    single = options[3].metrics[0],
-    base = study.results[0];
-  const extra = mass - base.options[base.indices[1]].metrics[0];
+  const minimum = (r, index) => {
+    const t = r.levels[index];
+    return t.options[t.indices[1]].mass;
+  };
+  const mass = options[1].mass,
+    single = options[3].mass,
+    extra = mass - minimum(study.results[0], level),
+    increase = mass - minimum(row, 0);
+  el("scale").textContent = required.percent + "%";
   el("story").textContent =
-    row.count.toLocaleString("en-US") +
+    required.count.toLocaleString("en-US") +
     " of " +
     study.total.toLocaleString("en-US") +
-    " designs pass both filters. The lightest weighs " +
+    " designs pass both filters at every required load. The lightest weighs " +
     kg(mass) +
+    "." +
+    (level
+      ? " Requiring higher loads adds " + kg(increase) + " at this opening."
+      : "") +
     (i
-      ? ", up " + kg(extra) + " from the flat bottom chord."
-      : ". Raise the centre to see what changes.");
+      ? " This minimum is " +
+        kg(Math.abs(extra)) +
+        (extra < 0 ? " lighter" : " heavier") +
+        " than the flat design at the same loads."
+      : " Raise the centre to compare.") +
+    (level
+      ? " With more area sizes the flat design becomes the lightest. See the size comparison below."
+      : "");
+  const rows = study.refinement.map((run) =>
+    run.results.filter((r) => r.percent === required.percent),
+  );
+  el("grid").innerHTML = rows
+    .map(
+      (r, k) =>
+        "<tr><th>" +
+        study.refinement[k].sizes_mm2.length +
+        "</th>" +
+        r
+          .map(
+            (item, j) =>
+              "<td>" +
+              (j === i ? "<b>" : "") +
+              kg(item.kg) +
+              (j === i ? "</b>" : "") +
+              "</td>",
+          )
+          .join("") +
+        "</tr>",
+    )
+    .join("");
+  el("gridNote").textContent = level
+    ? "The 0.75 m lift saves " +
+      kg(rows[0][0].kg - rows[0][1].kg) +
+      " with six sizes but costs " +
+      kg(rows[1][1].kg - rows[1][0].kg) +
+      " more with eleven. The choice of sizes reverses the ranking."
+    : "At the original loads, the flat design is lightest in all three catalogues.";
   options.forEach((o, j) => {
     el("design" + j).setAttribute("aria-pressed", String(j === selection));
-    el("mass" + j).textContent = kg(o.metrics[0]);
+    el("mass" + j).textContent = kg(o.mass);
     el("info" + j).textContent =
       "Layout " +
       o.mask +
@@ -213,7 +259,7 @@ function render(reset = false) {
       " size" +
       (new Set(o.sizes).size > 1 ? "s" : "");
   });
-  const premium = d.metrics[0] - mass;
+  const premium = d.mass - mass;
   el("choice").textContent =
     (premium
       ? "This rule adds " + kg(premium) + ". "
@@ -225,6 +271,18 @@ function render(reset = false) {
     " for the bottom and " +
     d.sizes[2] +
     " for webs.";
+  const { stress, movement } = required.excluded[selection];
+  el("excluded").textContent =
+    "There are " +
+    (stress + movement).toLocaleString("en-US") +
+    " lighter designs under this rule. " +
+    (movement
+      ? stress.toLocaleString("en-US") +
+        " exceed the stress limit. The remaining " +
+        movement.toLocaleString("en-US") +
+        " meet that limit but exceed the movement limit."
+      : "All exceed the stress limit.") +
+    " This covers only the six area sizes and 32 layouts in this catalogue.";
   const mid = load.uz[16];
   const gain = load.edits.map((v) => Math.abs(mid) - Math.abs(mid + v));
   const best = gain.indexOf(Math.max(...gain));
@@ -277,16 +335,14 @@ function render(reset = false) {
     " mm, for a new position of " +
     fixed(mid + load.edits[member], 3) +
     " mm.";
-  const scenarios = [
-    { factor: 1, passes: true, metrics: d.metrics.slice(1) },
-    ...d.challenges,
-  ];
-  el("challenge").innerHTML = scenarios
+  el("challenge").innerHTML = d.scenarios
     .map(
-      ({ factor, passes, metrics: m }) =>
+      ({ passes, metrics: m }, j) =>
         "<tr><th>" +
-        Math.round(factor * 100) +
-        "%</th>" +
+        row.levels[j].percent +
+        "%</th><td>" +
+        (j <= level ? "Yes" : "No") +
+        "</td>" +
         cells([Math.max(m[0], m[2]), Math.max(m[1], m[3])]) +
         '<td class="' +
         (passes ? "good" : "warn") +
@@ -300,7 +356,7 @@ function render(reset = false) {
     study.stress +
     " MPa and " +
     study.travel +
-    " mm. The original filters use unrounded values.";
+    " mm. The filters use unrounded values.";
   const cap = Number(el("budget").value);
   el("cap").textContent = kg(cap);
   el("conflict").textContent =
@@ -327,7 +383,8 @@ for (let j = 0; j < 4; j++)
     selection = j;
     render(true);
   };
-for (const id of ["lift", "load"]) el(id).onchange = () => render(true);
+for (const id of ["lift", "level", "load"])
+  el(id).onchange = () => render(true);
 for (const id of ["side", "member", "view"]) el(id).onchange = () => render();
 for (const id of ["cut", "budget"]) el(id).oninput = () => render();
 render(true);
