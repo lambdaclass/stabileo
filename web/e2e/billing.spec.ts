@@ -72,8 +72,7 @@ async function boot(page: Page): Promise<Backend> {
   return backend;
 }
 
-test.describe('@smoke Plans and credits', () => {
-  test.skip(!BUILD_FEATURES.billing, 'This build lacks billing; enable it in web/config/features.json');
+if (BUILD_FEATURES.billing) test.describe('@smoke Plans and credits', () => {
 
   test('a pack bought with the simulator: a declined card charges nothing, then the credits show apart from the real AI balance', async ({ page }) => {
     const backend = await boot(page);
