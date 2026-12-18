@@ -1,5 +1,6 @@
 // Keys whose right translation is the English text itself: names of standards, symbols, units.
 export const SAME_AS_ENGLISH: readonly string[] = [
+  'exData.sec.role.diagrid',
   'quickLoad.direction',
   'admin.ads.acq.hours',
   'admin.ads.channel.direct',

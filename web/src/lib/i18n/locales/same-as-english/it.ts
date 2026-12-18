@@ -1,4 +1,6 @@
 export const SAME_AS_ENGLISH: readonly string[] = [
+  'exData.sec.role.conductor',
+  'exData.sec.role.diagrid',
   "admin.ads.acq.hours",
   "admin.ads.channel.google",
   "admin.ads.channel.meta",

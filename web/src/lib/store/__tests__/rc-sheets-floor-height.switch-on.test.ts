@@ -10,6 +10,7 @@ import { runGlobalSolve } from '../../engine/live-calc';
 import { buildSheetRows, setSheetCode } from '../rc-sheets.svelte';
 import { galleryExample } from '../../data/__tests__/gallery-examples';
 import { floorHeight } from '../../rc-sheets/slab-plan';
+import { tp } from '../../i18n';
 
 beforeAll(async () => { await wasmSolver.initSolver(); });
 
@@ -26,7 +27,7 @@ describe('the height a level is read at', () => {
     expect((await runGlobalSolve()).ok).toBe(true);
     setSheetCode('cirsoc201-2025');
     const rows = buildSheetRows();
-    const corner = rows.slab.find((r) => r.name === 'Losa 1A–2Ba · 1º piso')!;
+    const corner = rows.slab.find((r) => r.name === `${tp('exData.plate.slab', { id: '1A–2Ba' })} · ${tp('exData.level.floor', { n: '1' })}`)!;
     expect(Object.values((corner.demand as unknown as { edges: Record<string, { kind: string }> }).edges).filter((e) => e.kind === 'beam')).toHaveLength(3);
     for (const r of rows.slab) expect(r.verifications.map((v) => v.label), r.name).not.toContain('rcSheets.v.deflectionNoService');
   }, 600_000);

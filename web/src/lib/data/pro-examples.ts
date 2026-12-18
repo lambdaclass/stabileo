@@ -219,6 +219,9 @@ function finishExample(ex: ProExample, generate: typeof generateExampleLoads | u
     if (!stated) stateSelfWeight(ex.selfWeight, dead);
     if (ex.combinations !== 'own') regulationCombinations(ex.combinations === 'regulation');
     if (generate) showGravityCases();
+    // The empty model's default material and section stay when an example numbers its own from 2: they are no part of it.
+    for (const id of [...modelStore.materials.keys()]) modelStore.removeMaterial(id);
+    for (const id of [...modelStore.sections.keys()]) modelStore.removeSection(id);
   });
   uiStore.showLoads3D = !ex.loadsHidden;
 }
