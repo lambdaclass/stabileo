@@ -248,3 +248,11 @@ The [fresh results](../reference/shed-confirmation.json) cover 1,024 new briefs.
 **Coverage improved JEPA by 1.61 percentage points** on the within-1% measure. The paired 95% interval from 5,000 resamples was +0.75 to +2.50 points. The improvement came from longer spans. Direct supervision with the same coverage led JEPA by 0.96 points on this measure, with an interval of +0.03 to +1.92 points. JEPA found more exact minima but also missed more passing designs. These intervals reflect variation across briefs for fixed trained models. More runs would be needed to quantify variation across training seeds and sampling strategies.
 
 Use coverage as a baseline when choosing expensive training cases. Keep the independent equilibrium calculation for this particular truss family. It finds the minimum directly. A comparison on redundant frames where this shortcut no longer applies remains open.
+
+### Does combining the forecasts help?
+
+On a separate set of 1,024 synthetic briefs, we averaged the two models’ predictions in log space before ranking. Each method used the same starting design and three extra trials. Both models used the same 96 training briefs within each of three coverage selections. The blend requires both sets of predictions.
+
+Of the 1,024 briefs, 975 had a passing design. Across the three selections, the shortlist came within 1% of minimum mass on **89.23%** with JEPA, **89.40%** with direct supervision and **89.85%** with the blend. The paired 95% interval for the blend’s gain over direct supervision was −0.14 to +1.03 percentage points. Keep direct supervision as the simpler learned baseline. This exploratory comparison gives little reason to run both models.
+
+After the three acquisition runs, execute `AI/.venv/bin/python AI/shed/blend.py` from the repository root. The [experiment](blend.py) uses indices 10000–10511 in each span group, rejects duplicates and checks selected designs and catalogue minima in Rust. The run used 10,844 load cases after sharing identical requests. Inspect `AI/runs/shed/acquisition/blend.json` for counts by method and permutation. Append `--check` to repeat the matrix calculation against that file without calling Rust.
