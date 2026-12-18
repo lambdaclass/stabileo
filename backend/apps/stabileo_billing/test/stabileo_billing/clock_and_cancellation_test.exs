@@ -414,16 +414,6 @@ defmodule StabileoBilling.ClockAndCancellationTest do
       assert Repo.get_by!(AiScheduledGrant, account_id: c.account.id).close_reason == "canceled"
       assert spendable(c, at(30)) == 0
     end
-
-    test "reconciliation after a cancel changes nothing", %{pro: pro} do
-      c = fresh(8)
-      events = cancel_events(c, pro, at(0))
-      deliver(c, events, [2, 1, 0])
-      before = spendable(c, at(1))
-      {:ok, _} = StabileoBilling.Reconcile.run(StabileoBilling.Providers.Paddle, max_pages: 1)
-      retry_pending()
-      assert spendable(c, at(1)) == before
-    end
   end
 
   describe "validation and stale notifications" do

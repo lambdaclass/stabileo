@@ -56,6 +56,10 @@ defmodule StabileoRepo.Repo.Migrations.AddBillingIndexes do
     create(index(:billing_transactions, [:subscription_id], concurrently: true))
 
     create(
+      index(:billing_transactions, [:provider, :mode, :external_subscription_id], concurrently: true)
+    )
+
+    create(
       unique_index(:billing_adjustments, [:provider, :mode, :external_id], concurrently: true)
     )
 

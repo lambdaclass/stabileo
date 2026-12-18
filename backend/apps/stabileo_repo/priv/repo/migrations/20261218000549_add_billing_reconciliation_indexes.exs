@@ -6,6 +6,5 @@ defmodule StabileoRepo.Repo.Migrations.AddBillingReconciliationIndexes do
 
   def change do
     create unique_index(:billing_sync_cursors, [:provider, :mode, :resource], concurrently: true)
-    create index(:billing_transactions, [:provider, :mode, :external_subscription_id], concurrently: true)
   end
 end

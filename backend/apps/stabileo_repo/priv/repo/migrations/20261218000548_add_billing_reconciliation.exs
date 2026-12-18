@@ -2,11 +2,6 @@ defmodule StabileoRepo.Repo.Migrations.AddBillingReconciliation do
   use Ecto.Migration
 
   def change do
-    alter table(:billing_transactions) do
-      add :external_subscription_id, :string
-      add :item_id, :string
-    end
-
     create table(:billing_sync_cursors) do
       add :provider, :string, null: false
       add :mode, :string, null: false

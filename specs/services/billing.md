@@ -113,6 +113,14 @@ The role sits on the admin's allowlist row and is read on every request. A manag
 
 A mismatch opens an issue and grants nothing: `unknown_price`, `amount_mismatch`, `currency_mismatch`, `order_mismatch`, `owner_mismatch`, `ambiguous_items`, `period_mismatch` or `unexpected_transaction`. If a completed transaction is missing a field that decides credits, it is read again from the provider. After the retries it opens `incomplete_transaction`. Nothing is guessed.
 
+## Spending control
+
+See `docs/billing/spend-control.md`.
+
+- Holds (`ai_credit_holds`): one per account, mode and idempotency key (unique index). Consuming posts one `usage` entry per step key (the ledger's unique index), so a retried step is charged once. Test: five concurrent reservations with one key make one hold.
+- Limits (`ai_spend_limits`): one row per account and mode (unique index).
+- Writes only in the sandbox (`test` mode).
+
 ## Non-functional Requirements
 
 - Secrets are read only in `config/runtime.exs` and reach the server through the deploy (`infra/ansible/vars.yml`, `.github/workflows/deploy.yml`, `docs/DEPLOY.md`): `BILLING_PROVIDER`, `BILLING_SIMULATOR_SECRET`, `PADDLE_ENVIRONMENT`, `PADDLE_API_KEY`, `PADDLE_CLIENT_TOKEN`, `PADDLE_WEBHOOK_SECRET`. A sandbox key must start with `pdl_sdbx_apikey_`, the client token with `test_`; anything else leaves Paddle unconfigured

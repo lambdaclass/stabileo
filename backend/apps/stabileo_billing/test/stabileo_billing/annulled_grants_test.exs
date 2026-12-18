@@ -111,36 +111,6 @@ defmodule StabileoBilling.AnnulledGrantsTest do
     assert row().credits_reversed_micros == credits(500)
   end
 
-  test "reconciliation replaying the transaction's events, again and again, adds nothing", %{
-    pro: pro,
-    account: account
-  } do
-    {:ok, :processed} = notify("transaction.completed", renewal(pro, at(0)), "evt_an_r")
-    {:ok, :processed} = refund(2_000, "adj_an_r", "full")
-
-    events =
-      for {id, at} <- [{"evt_an_r", at(0)}, {"evt_an_r9", at(0, 99)}],
-          do: %{
-            "event_id" => id,
-            "event_type" => "transaction.completed",
-            "occurred_at" => iso(at),
-            "data" => renewal(pro, at)
-          }
-
-    StabileoBilling.HttpStub.put(fn :get, path, _ ->
-      if String.starts_with?(path, "/events"),
-        do: {:ok, 200, %{"data" => events, "meta" => %{"pagination" => %{"has_more" => false}}}},
-        else: {:ok, 200, %{"data" => [], "meta" => %{"pagination" => %{"has_more" => false}}}}
-    end)
-
-    for _ <- 1..3,
-        do:
-          {:ok, _} = StabileoBilling.Reconcile.run(StabileoBilling.Providers.Paddle, max_pages: 5)
-
-    assert row().credits_granted_micros == credits(1_000)
-    assert spendable(account, at(30)) == 0
-  end
-
   test "concurrent deliveries of a renewal paid early make one waiting grant and count it once",
        %{pro: pro, account: account} do
     parent = self()

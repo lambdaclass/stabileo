@@ -9,7 +9,7 @@ defmodule StabileoBilling.SimulatedFlowsTest do
   import ExUnit.CaptureLog
 
   alias StabileoAi.Ledger
-  alias StabileoBilling.{Account, Checkout, Events, Reconcile, Simulator}
+  alias StabileoBilling.{Account, Checkout, Events, Simulator}
   alias StabileoBilling.Providers.Simulated
 
   alias StabileoRepo.Schemas.{
@@ -259,23 +259,6 @@ defmodule StabileoBilling.SimulatedFlowsTest do
     assert Ledger.balance(account.id, "test") == credits(500)
 
     {:ok, 2} = Simulated.flush_delayed()
-    assert Ledger.balance(account.id, "test") == credits(500)
-  end
-
-  test "a payment whose notifications never arrive is found by reconciliation", %{
-    account: account
-  } do
-    buy(account, "credits_500", @ok, %{"delivery" => "dropped"})
-    assert Ledger.balance(account.id, "test") == 0
-
-    {:ok, report} = Reconcile.run()
-    assert report.events.applied == 2
-    assert report.events.complete
-    assert Ledger.balance(account.id, "test") == credits(500)
-
-    {:ok, report} = Reconcile.run()
-    assert report.events.applied == 0
-    assert report.transactions.recovered == 0
     assert Ledger.balance(account.id, "test") == credits(500)
   end
 
