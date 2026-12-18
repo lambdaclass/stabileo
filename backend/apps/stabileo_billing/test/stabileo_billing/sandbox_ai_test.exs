@@ -208,4 +208,22 @@ defmodule StabileoBilling.SandboxAiTest do
     assert reason in [:ai_insufficient_balance, :ai_provider_unavailable]
     assert StabileoAi.Ledger.balance(account.id) == 0
   end
+
+  test "a process cut after charging a step leaves nothing behind; the retry charges it once",
+       %{account: account} do
+    hold = reserve!(account, "conversation")
+
+    assert_raise RuntimeError, "cut", fn ->
+      Repo.transaction(fn ->
+        {:ok, _} = step(account, hold, "step-cut-crash")
+        raise "cut"
+      end)
+    end
+
+    assert usage_count(hold) == 0 and kinds(hold) == ["reserved"]
+    {:ok, r} = step(account, hold, "step-cut-crash")
+    {:ok, again} = step(account, hold, "step-cut-crash")
+    assert not r.replayed and again.replayed and usage_count(hold) == 1
+    conserved!(account)
+  end
 end
