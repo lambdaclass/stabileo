@@ -758,10 +758,42 @@ export function shearAtCritical(samples: ReadonlyArray<{ dist: number; q: number
   return Math.max(far, q1 + ((q2 - q1) * (d - x1)) / Math.max(x2 - x1, 1e-9));
 }
 
-/** Half the width of the beam along each edge of a panel's extent, m: where its face, not its axis, stands. */
+type WallStrip = { a: Pt; c: Pt; z0: number; z1: number; half: number };
+const wallStripMemo = new WeakMap<object, WallStrip[]>();
+
+/** Every vertical shell as its horizontal run, height range and half thickness. */
+function wallStrips(m: DemandInput): WallStrip[] {
+  const hit = wallStripMemo.get(m.shells);
+  if (hit) return hit;
+  const out: WallStrip[] = [];
+  for (const map of [m.shells.quads, m.shells.plates]) for (const sh of map?.values() ?? []) {
+    const p = sh.nodes.map((n) => m.nodes.get(n)).filter((q): q is Pt => !!q);
+    if (p.length < 3) continue;
+    const zs = p.map(zOf), z0 = Math.min(...zs), z1 = Math.max(...zs);
+    const xs = p.map((q) => q.x), ys = p.map((q) => q.y);
+    const dx = Math.max(...xs) - Math.min(...xs), dy = Math.max(...ys) - Math.min(...ys);
+    if (z1 - z0 < 1e-6 || Math.min(dx, dy) > 1e-3 || Math.max(dx, dy) < 1e-6) continue;
+    out.push({ a: { ...p[0]!, x: Math.min(...xs), y: Math.min(...ys) }, c: { ...p[0]!, x: Math.max(...xs), y: Math.max(...ys) }, z0, z1, half: sh.thickness / 2 });
+  }
+  wallStripMemo.set(m.shells, out);
+  return out;
+}
+
+/** Half the width of the beam or wall along each edge of a panel's extent, m: where its face, not its axis, stands. */
 function edgeFaces(m: DemandInput, b: { x0: number; x1: number; y0: number; y1: number; z: number }): { x0: number; x1: number; y0: number; y1: number } {
   const out = { x0: 0, x1: 0, y0: 0, y1: 0 };
   const on = (v: number, w: number) => Math.abs(v - w) < 0.02;
+  for (const w of wallStrips(m)) {
+    if (w.z0 > b.z + 1e-6 || w.z1 < b.z - 1e-6) continue;
+    if (on(w.a.x, w.c.x) && w.c.y > b.y0 + 1e-6 && w.a.y < b.y1 - 1e-6) {
+      if (on(w.a.x, b.x0)) out.x0 = Math.max(out.x0, w.half);
+      if (on(w.a.x, b.x1)) out.x1 = Math.max(out.x1, w.half);
+    }
+    if (on(w.a.y, w.c.y) && w.c.x > b.x0 + 1e-6 && w.a.x < b.x1 - 1e-6) {
+      if (on(w.a.y, b.y0)) out.y0 = Math.max(out.y0, w.half);
+      if (on(w.a.y, b.y1)) out.y1 = Math.max(out.y1, w.half);
+    }
+  }
   for (const e of m.elements.values()) {
     if (isVertical(m, e) || e.type === 'truss') continue;
     const a = m.nodes.get(e.nodeI), c = m.nodes.get(e.nodeJ);
@@ -841,11 +873,14 @@ export function slabDemands(m: DemandInput, thickness: (g: DemandGroup) => numbe
         const sh = row.global.shear;
         if (sh && !nearColumn.has(key)) { shears.push({ key, q: sh }); c.qx = Math.max(c.qx, Math.abs(sh[0])); c.qy = Math.max(c.qy, Math.abs(sh[1])); }
       }
-      const wide = wideBeamShear(shears, boxOf, posts);
-      const along = (axis: 'x' | 'y', comp: 0 | 1) => shearAtCritical(shears.flatMap((r) => { const ct = centre.get(r.key); return ct ? [{ dist: fromFace(ct, axis), q: Math.abs(r.q[comp]!) }] : []; }), dSlab);
-      if (wide || shears.length) {
-        c.qx = wide?.qx ?? (shears.length ? along('x', 0) : c.qx);
-        c.qy = wide?.qy ?? (shears.length ? along('y', 1) : c.qy);
+      // A shell within an edge beam's or wall's width carries that support's shear, not the slab's: the slab's section starts at its face.
+      const underSupport = (ct: { x: number; y: number }) => ct.x < ext.x0 + faces.x0 - 1e-9 || ct.x > ext.x1 - faces.x1 + 1e-9 || ct.y < ext.y0 + faces.y0 - 1e-9 || ct.y > ext.y1 - faces.y1 + 1e-9;
+      const slabShears = shears.filter((r) => { const ct = centre.get(r.key); return !ct || !underSupport(ct); });
+      const wide = wideBeamShear(slabShears, boxOf, posts);
+      const along = (axis: 'x' | 'y', comp: 0 | 1) => shearAtCritical(slabShears.flatMap((r) => { const ct = centre.get(r.key); return ct ? [{ dist: fromFace(ct, axis), q: Math.abs(r.q[comp]!) }] : []; }), dSlab);
+      if (wide || slabShears.length) {
+        c.qx = wide?.qx ?? (slabShears.length ? along('x', 0) : c.qx);
+        c.qy = wide?.qy ?? (slabShears.length ? along('y', 1) : c.qy);
       }
       if (read.size < keys.size || (!shears.length && !ribbed)) { missing.push(set.name); continue; }
       for (const f of SLAB_FACE_KEYS) if (c[f] > best[f].value) best[f] = { value: c[f], source: { combo: set.name } };
