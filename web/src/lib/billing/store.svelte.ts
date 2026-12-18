@@ -13,7 +13,7 @@ import { authStore } from '../store/auth.svelte';
 import { openPaddleCheckout } from './paddle';
 import './i18n';
 
-export type BillingTab = 'plans' | 'account' | 'history';
+export type BillingTab = 'plans' | 'account' | 'spend' | 'history';
 
 export type CheckoutFlow =
   | { step: 'idle' }
@@ -283,7 +283,7 @@ class BillingStore {
       await openPaddleCheckout({ token: this.config.client.client_token, environment: this.config.client.environment, transactionId: ptxn, onCompleted: () => void this.refreshAccount() });
       return;
     }
-    this.show(tab === 'account' || tab === 'history' ? tab : 'plans');
+    this.show(tab === 'account' || tab === 'history' || tab === 'spend' ? tab : 'plans');
   }
 }
 

@@ -107,4 +107,58 @@ test.describe('@smoke Plans and credits', () => {
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
   });
+
+  test('the Consumo tab: a large plan reading does not fit, one sheet does; a costly operation asks first and charges once', async ({ page }) => {
+    await boot(page);
+    const reserves: Record<string, unknown>[] = [];
+    let history: unknown[] = [{ id: 'e1', category: 'granted', micros: 10_000_000, at: '2026-12-18T10:00:00Z', operation: null }];
+    const summary = () => ({ mode: 'test', balance_micros: 10_000_000, held_micros: 0, available_micros: 10_000_000, spent_month_micros: 0, limits: { confirm_above_micros: 1_000_000, per_operation_cap_micros: null, monthly_cap_micros: null, own: false }, warnings: [] });
+    const estimates: Record<string, unknown> = {
+      'read_plan:20': { operation: 'read_plan', tier: 'intermedio', sheets: 20, p50_micros: 6_020_000, p95_micros: 13_400_000, source: 'assumed', needs_confirmation: true, fits: false, blocked_by: 'available', available_micros: 10_000_000, alternatives: [{ kind: 'one_sheet', sheets: 1, p50_micros: 301_000, p95_micros: 670_000 }] },
+      'read_plan:1': { operation: 'read_plan', tier: 'intermedio', sheets: 1, p50_micros: 301_000, p95_micros: 670_000, source: 'assumed', needs_confirmation: false, fits: true, blocked_by: null, available_micros: 10_000_000, alternatives: [] },
+      'build_model:': { operation: 'build_model', tier: 'intermedio', sheets: null, p50_micros: 1_309_000, p95_micros: 2_389_000, source: 'assumed', needs_confirmation: true, fits: true, blocked_by: null, available_micros: 10_000_000, alternatives: [] },
+    };
+    await page.route('**/api/v1/billing/spend', (r) => json(r, 200, { data: summary() }));
+    await page.route('**/api/v1/billing/spend/history', (r) => json(r, 200, { data: history }));
+    await page.route('**/api/v1/billing/spend/estimates', (r) => {
+      const b = r.request().postDataJSON() as { operation: string; sheets?: number };
+      return json(r, 200, { data: estimates[`${b.operation}:${b.sheets ?? ''}`] ?? estimates['build_model:'] });
+    });
+    await page.route('**/api/v1/billing/spend/reservations', (r) => {
+      const b = r.request().postDataJSON() as Record<string, unknown>;
+      reserves.push(b);
+      if (b.operation === 'build_model' && b.confirmed !== true) return json(r, 409, { error: 'confirmation_required', message: 'confirm', details: { credits_micros: 2_390_000 } });
+      return json(r, 201, { data: { id: 'hold-1', operation: b.operation, idempotency_key: b.idempotency_key, reserved_micros: Number(b.credits) * 10_000, consumed_micros: 0, status: 'open' } });
+    });
+    await page.route('**/api/v1/billing/spend/reservations/*/consume', (r) => {
+      const b = r.request().postDataJSON() as { credits: number };
+      history = [{ id: 'u1', category: 'consumed', micros: -b.credits * 10_000, at: '2026-12-18T10:05:00Z', operation: 'build_model' }, ...history];
+      return json(r, 200, { data: { id: 'hold-1', operation: 'build_model', idempotency_key: 'k', reserved_micros: 2_390_000, consumed_micros: b.credits * 10_000, status: 'open' } });
+    });
+    await page.route('**/api/v1/billing/spend/reservations/*/release', (r) => json(r, 200, { data: { id: 'hold-1', operation: 'build_model', idempotency_key: 'k', reserved_micros: 2_390_000, consumed_micros: 1_310_000, status: 'released' } }));
+
+    await expect(page.getByTestId('billing-dialog')).toBeVisible({ timeout: 30_000 });
+    await page.getByTestId('billing-tab-spend').click();
+    await expect(page.getByTestId('spend-available')).toHaveText('1000');
+
+    await page.getByTestId('spend-operation').selectOption('read_plan');
+    await page.getByTestId('spend-sheets').fill('20');
+    await page.getByTestId('spend-sheets').dispatchEvent('change');
+    await expect(page.getByTestId('spend-blocked')).toContainText('No tenés créditos suficientes');
+    await expect(page.getByTestId('spend-run')).toBeDisabled();
+    await page.getByTestId('spend-alternative').first().click();
+    await expect(page.getByTestId('spend-run')).toBeEnabled();
+
+    await page.getByTestId('spend-operation').selectOption('build_model');
+    await expect(page.getByTestId('spend-estimate')).toContainText('Entre 131 y 239 créditos');
+    await page.getByTestId('spend-run').dblclick();
+    await expect(page.getByTestId('spend-confirm')).toContainText('239');
+    await page.getByTestId('spend-confirm-yes').click();
+    await expect(page.getByTestId('spend-done')).toBeVisible();
+    await expect(page.getByTestId('spend-movement').first()).toContainText('Usado');
+
+    expect(reserves.length).toBe(2);
+    expect(reserves[0].idempotency_key).toBe(reserves[1].idempotency_key);
+    expect(reserves[1].confirmed).toBe(true);
+  });
 });

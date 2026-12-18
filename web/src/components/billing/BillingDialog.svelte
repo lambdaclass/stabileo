@@ -5,10 +5,11 @@
   import InfoTip from '../InfoTip.svelte';
   import BillingPlans from './BillingPlans.svelte';
   import BillingAccountTab from './BillingAccountTab.svelte';
+  import BillingSpend from './BillingSpend.svelte';
   import BillingHistory from './BillingHistory.svelte';
   import BillingCheckout from './BillingCheckout.svelte';
 
-  const tabs: BillingTab[] = ['plans', 'account', 'history'];
+  const tabs: BillingTab[] = ['plans', 'account', 'spend', 'history'];
   let panel = $state<HTMLDivElement | null>(null);
 
   $effect(() => {
@@ -94,6 +95,8 @@
             <p class="bl-muted">{t('billing.signIn')}</p>
           {:else if billingStore.tab === 'account'}
             <BillingAccountTab />
+          {:else if billingStore.tab === 'spend'}
+            <BillingSpend />
           {:else}
             <BillingHistory />
           {/if}
