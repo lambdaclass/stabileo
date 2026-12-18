@@ -3759,3 +3759,49 @@ papers:
   benchmarks: []
   implementation: null
   contacts: []
+- id: adiels-williams-2025
+  doi: 10.1177/09560599251388389
+  crossref:
+    title: Weingarten surfaces, the Codazzi equations and the membrane theory for the
+      formfinding of tension structures, shells and vaults
+    authors:
+    - Emil Adiels
+    - Chris JK Williams
+    year: 2025
+    venue: International Journal of Space Structures
+  area: shells
+  keywords:
+  - form finding
+  - zero-length springs
+  - minimal surfaces
+  - Weingarten surfaces
+  - gridshells
+  - dynamic relaxation
+  summary: A net of zero-length springs, members whose tension coefficient stays constant, behaves as a
+    membrane whose two principal stresses have a constant product. Without load the coordinates are
+    harmonic, the differences E - G and F of the first fundamental form satisfy Laplace's equation, and
+    with sliding boundaries the net forms curvilinear squares on a minimal surface. Adding an isotropic
+    film stress that carries the tangential self-weight gives hanging models for shells and vaults whose
+    stress trajectories are set by the springs.
+  summary_source: full-text
+  summary_note: Published version read 2026-12-08 (open access, CC BY 4.0, from the Chalmers repository).
+  code: []
+  data: []
+  methods:
+  - zero-length springs (constant force density)
+  - constant-tension edge cables
+  - isotropic film triangles with self-weight
+  - dynamic relaxation
+  dependencies: []
+  complexity: medium
+  relevance: The authors' Processing sketch (sent to us with permission to use it) runs unchanged in its
+    numerical part and is matched to 1e-11 of the span. The relaxation runs on our crate; a Newton check
+    uses the engine sparse Cholesky, and the hanging shell opens as a frame gridshell in the production
+    linear solver. Research, not a design tool.
+  status: numerically-validated
+  reproduced_published_results: false
+  benchmarks:
+  - The authors' QuadrilateralMinimalSurface sketch (geometry of Fig. 15), seeds 1 and 2
+  - Figs. 13 and 15 properties (twist ratio, right angle at the cable, curvilinear squares under refinement)
+  implementation: form-finding/adiels-williams-2025
+  contacts: []

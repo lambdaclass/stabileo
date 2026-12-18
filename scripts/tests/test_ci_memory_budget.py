@@ -36,6 +36,13 @@ PER_RUNNER_CAPS = {
 }
 MAX_RESEARCH_BUILD_JOBS = 4
 SELF_HOSTED_MAX_OLD_SPACE_MB = 4096
+SCRIPT_DIRS = ('web/scripts', 'scripts', '.github/scripts', 'testing/scripts')
+SCRIPT_SUFFIXES = ('.js', '.mjs', '.cjs', '.ts', '.py', '.sh')
+AUDITED_CPU_SCALING_SCRIPTS = {
+    'web/scripts/precompress.mjs',
+    'web/scripts/prerender-pool.ts',
+    '.github/scripts/build-research-wasm.sh',
+}
 
 
 def strip_quotes(value):
@@ -226,12 +233,58 @@ def check_precompress_bounded(root):
     return violations
 
 
+def iter_non_test_scripts(root):
+    for rel_dir in SCRIPT_DIRS:
+        base = root / rel_dir
+        if not base.is_dir():
+            continue
+        for path in sorted(base.rglob('*')):
+            if not path.is_file() or path.suffix not in SCRIPT_SUFFIXES:
+                continue
+            rel = path.relative_to(root).as_posix()
+            parts = path.relative_to(base).parts
+            if any(part in ('__tests__', 'tests', 'fixtures', 'node_modules') for part in parts):
+                continue
+            if '.test.' in path.name or path.name.startswith('test_'):
+                continue
+            yield rel, path
+
+
+def check_script_concurrency_hygiene(root):
+    """Newly added build/CI scripts may not silently scale to host CPU count or open unbounded pools."""
+    violations = []
+    cpu_re = re.compile(r'\bcpus\s*\(\)|\bavailableParallelism\s*\(\)|\bos\.cpu_count\s*\(\)|\$\(\s*nproc\s*\)|`nproc`')
+    uv_re = re.compile(r"UV_THREADPOOL_SIZE\s*(?:\?\?=|=)\s*['\"]?(\d+)['\"]?")
+    unbounded_pool_re = re.compile(r'\b(?:ThreadPoolExecutor|ProcessPoolExecutor|Pool)\s*\(\s*\)')
+    proc_pool_re = re.compile(r'\b(?:ProcessPoolExecutor|multiprocessing\.Pool)\s*\(')
+    thread_literal_re = re.compile(r'\bThreadPoolExecutor\s*\(\s*(?:max_workers\s*=\s*)?(\d+)\s*\)')
+    for rel, path in iter_non_test_scripts(root):
+        text = path.read_text(errors='ignore')
+        if rel not in AUDITED_CPU_SCALING_SCRIPTS and cpu_re.search(text):
+            violations.append(
+                f'{rel} reads host CPU count outside AUDITED_CPU_SCALING_SCRIPTS; '
+                f'cap via a workflow env var and audit it in test_ci_memory_budget.py'
+            )
+        for match in uv_re.finditer(text):
+            if int(match.group(1)) > PER_RUNNER_CAPS['CARGO_BUILD_JOBS']:
+                violations.append(f'{rel} sets UV_THREADPOOL_SIZE={match.group(1)} > 4')
+        if unbounded_pool_re.search(text):
+            violations.append(f'{rel} creates an unbounded ThreadPoolExecutor/ProcessPoolExecutor/Pool()')
+        if proc_pool_re.search(text):
+            violations.append(f'{rel} spawns a ProcessPoolExecutor/multiprocessing.Pool without explicit memory-budget audit')
+        for match in thread_literal_re.finditer(text):
+            if int(match.group(1)) > 8:
+                violations.append(f'{rel} creates ThreadPoolExecutor with {match.group(1)} > 8 workers')
+    return violations
+
+
 def all_violations(root):
     return (
         check_research_build_bounds(root)
         + check_workflow_concurrency_caps(root)
         + check_self_hosted_heap_and_routing(root)
         + check_precompress_bounded(root)
+        + check_script_concurrency_hygiene(root)
     )
 
 
@@ -290,6 +343,8 @@ echo "run $1 cargo=$cargo_val binaryen=$bin_val" >> {record}
     def copy_tree(self, tmp):
         root = pathlib.Path(tmp)
         shutil.copytree(ROOT / '.github/workflows', root / '.github/workflows')
+        (root / '.github/scripts').mkdir(parents=True)
+        shutil.copy2(ROOT / '.github/scripts/build-research-wasm.sh', root / '.github/scripts/build-research-wasm.sh')
         (root / 'web/scripts').mkdir(parents=True)
         shutil.copy2(ROOT / 'web/scripts/precompress.mjs', root / 'web/scripts/precompress.mjs')
         shutil.copy2(ROOT / 'web/scripts/prerender-pool.ts', root / 'web/scripts/prerender-pool.ts')
@@ -347,6 +402,24 @@ echo "run $1 cargo=$cargo_val binaryen=$bin_val" >> {record}
             target.write_text("process.env.UV_THREADPOOL_SIZE ??= '8';\nPromise.all(files.map(() => {}));\n")
             found = check_precompress_bounded(root)
             self.assertEqual(len(found), 3, found)
+
+    def test_rejects_unbounded_new_script_concurrency(self):
+        cases = [
+            ('web/scripts/new-tool.mjs', 'import { cpus } from "node:os";\nconst n = cpus().length;\n', 'AUDITED_CPU_SCALING_SCRIPTS'),
+            ('web/scripts/new-uv.mjs', "process.env.UV_THREADPOOL_SIZE = '16';\n", 'UV_THREADPOOL_SIZE=16'),
+            ('scripts/new-pool.py', 'from concurrent.futures import ThreadPoolExecutor\nwith ThreadPoolExecutor() as p: pass\n', 'unbounded'),
+            ('scripts/new-procs.py', 'from concurrent.futures import ProcessPoolExecutor\nwith ProcessPoolExecutor(max_workers=4) as p: pass\n', 'ProcessPoolExecutor'),
+            ('scripts/new-threads.py', 'from concurrent.futures import ThreadPoolExecutor\nwith ThreadPoolExecutor(max_workers=16) as p: pass\n', '> 8 workers'),
+            ('.github/scripts/new-build.sh', '#!/usr/bin/env bash\nmake -j$(nproc)\n', 'AUDITED_CPU_SCALING_SCRIPTS'),
+        ]
+        for rel, body, needle in cases:
+            with self.subTest(rel=rel), tempfile.TemporaryDirectory() as tmp:
+                root = self.copy_tree(tmp)
+                target = root / rel
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(body)
+                found = check_script_concurrency_hygiene(root)
+                self.assertTrue(any(needle in msg for msg in found), (rel, found))
 
 
 if __name__ == '__main__':

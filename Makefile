@@ -743,6 +743,7 @@ research.wasm: web.deps
 	$(NIX_RUN) research/mechanics/vella-2024/build.sh
 	$(NIX_RUN) research/metamaterials/grossman-2026/wasm/build.sh
 	$(NIX_RUN) research/form-finding/pastrana-2026/wasm/build.sh
+	$(NIX_RUN) research/form-finding/adiels-williams-2025/wasm/build.sh
 	$(NIX_RUN) research/optimisation/fairclough-2026/wasm/build.sh
 
 # Typesets the paper page's text (web/src/lib/paper) into its PDF with Tectonic.
