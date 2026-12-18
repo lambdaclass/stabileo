@@ -83,7 +83,7 @@ export function storeyWind(
 
 /** Tabela 31: the fundamental period T1 = 1/f1 of a building, h in metres. */
 export function fundamentalPeriod(structure: WindStructure, h: number): number {
-  return structure === 'concreteFrame' ? 0.05 + 0.015 * h : structure === 'concreteWalls' ? 0.05 + 0.012 * h : 0.29 * Math.sqrt(h) - 0.4;
+  return structure === 'concreteFrame' ? 0.05 + 0.015 * h : structure === 'concreteWalls' ? 0.05 + 0.012 * h : Math.max(0, 0.29 * Math.sqrt(h) - 0.4);
 }
 
 export const SLENDER_DRAG = 1;
@@ -120,7 +120,8 @@ export function planNbrWind(input: LoadPlanInput, levels: LevelMass[], sink: Pla
   sink.derivation.push(msg('loads.nbr.wind.derivation.speed', { v0: round(v0, 2), s1: round(s1, 3), group, s3, category }));
   if (wi.v0 === undefined) sink.assumptions.push(msg('loads.nbr.wind.assumption.v0', { v0 }));
   if (wi.category === undefined) sink.assumptions.push(msg('loads.nbr.wind.assumption.category', { category }));
-  sink.derivation.push(msg('loads.nbr.wind.derivation.period', { structure: msg(`loads.nbr.wind.structure.${structure}`), t: round(t1, 2) }));
+  if (wi.structure === undefined) sink.assumptions.push(msg('loads.nbr.wind.assumption.structure', { structure: msg(`loads.nbr.wind.structure.${structure}`) }));
+  if (t1 > 0) sink.derivation.push(msg('loads.nbr.wind.derivation.period', { structure: msg(`loads.nbr.wind.structure.${structure}`), t: round(t1, 2) }));
   sink.assumptions.push(msg('loads.nbr.wind.assumption.walls'));
   const axes = wi.directions ?? { x: true, y: true };
   const dirs: WindDirection[] = [...(axes.x ? (['+x', '-x'] as const) : []), ...(axes.y ? (['+y', '-y'] as const) : [])];

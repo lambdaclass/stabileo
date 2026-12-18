@@ -232,6 +232,15 @@ describe('the NBR family plans a frame', () => {
     expect(low.unsupportedKeys.map((m) => m.key)).toEqual(expect.arrayContaining(['loads.nbr.wind.note.eccentricity', 'loads.nbr.wind.note.drag']));
   });
 
+  it('Tabela 31: the welded steel period never goes below zero, and a structure left unstated is an assumption', () => {
+    expect(fundamentalPeriod('steelWelded', 1)).toBe(0);
+    const wind = { enabled: true, basicSpeed: 40, exposure: 'B', enclosure: 'enclosed', siteAltitudeM: 0, kzt: 1, kztSurveyed: false, roofSlopeDeg: 0, rigid: true, directions: { x: true, y: true } } as LoadPlanInput['wind'];
+    const plan = (nbr: Record<string, unknown>) => buildLoadPlan(planInput('brazil', { model: frame(3, 6, 3), wind, codeInputs: { 'nbr6123-wind': nbr } }));
+    const keys = (nbr: Record<string, unknown>) => plan(nbr).assumptions.map((m) => m.key);
+    expect(keys({ v0: 40 })).toContain('loads.nbr.wind.assumption.structure');
+    expect(keys({ v0: 40, structure: 'concreteWalls' })).not.toContain('loads.nbr.wind.assumption.structure');
+  });
+
   it('wind: one case a sense, and the force of each storey is (Ce windward − Ce leeward) q(z) b Δz', () => {
     const wind = { enabled: true, basicSpeed: 40, exposure: 'B', enclosure: 'enclosed', siteAltitudeM: 0, kzt: 1, kztSurveyed: false, roofSlopeDeg: 0, rigid: true, directions: { x: true, y: false } } as LoadPlanInput['wind'];
     const p = buildLoadPlan(planInput('brazil', { wind, codeInputs: { 'nbr6123-wind': { v0: 40, category: 'IV', directions: { x: true, y: false } } } }));

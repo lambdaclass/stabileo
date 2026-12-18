@@ -49,6 +49,7 @@ describe('the coverage census', () => {
   it('lists a steel sheet code the checkers do not catalogue, such as NSR-10 F.2, once and by its country', () => {
     expect(census.steel.filter((e) => e.name === 'NSR-10 Título F.2')).toEqual([expect.objectContaining({ key: 'nsr10-f2', country: 'CO' })]);
     expect(census.steel.filter((e) => /AISC 360/.test(e.name ?? ''))).toHaveLength(1);
+    expect(new Set(census.steel.map((e) => e.name)).size).toBe(census.steel.length);
     expect(pending(census, 'steel', 'review')).toEqual([]);
   });
 

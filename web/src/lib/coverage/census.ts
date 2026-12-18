@@ -89,7 +89,7 @@ function steel(): CensusEntry[] {
   const others = Object.entries(OTHER_CODE_CATALOG)
     .filter(([, c]) => c.family === 'steel' || c.family === 'coldFormed')
     .map(([key, c]) => ({ key, name: c.name, country: c.country, verification: state(OTHER_REGULATION[key] ?? key) }));
-  const counted = new Set(['cirsoc-301', ...Object.values(OTHER_REGULATION)]);
+  const counted = new Set(['cirsoc-301', ...others.map((o) => OTHER_REGULATION[o.key] ?? o.key)]);
   const sheets = STEEL_SHEET_CODE_LIST.filter((code) => !counted.has(STEEL_SHEET_CODES[code].regulation))
     .map((code) => ({ key: code, name: STEEL_SHEET_CODES[code].name, country: STEEL_SHEET_CODES[code].country, verification: state(STEEL_SHEET_CODES[code].regulation) }));
   return [...cirsoc, ...others, ...sheets];
