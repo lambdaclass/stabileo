@@ -65,4 +65,4 @@ const { restoreSession } = await import('../src/lib/mcp/persist');
 const ws = new Workspace();
 const restored = await restoreSession(ws);
 await makeServer(parts, ws).connect(new StdioServerTransport());
-console.error(`Stabileo MCP Local ${SERVER_VERSION} ready (stdio, pid ${process.pid})${restored ? `, ${restored} model(s) of the session restored` : ''}.`);
+console.error(`Stabileo MCP Local ${SERVER_VERSION} ready (stdio, pid ${process.pid})${restored ? `; restored ${restored.restored.length} model(s)${restored.attention.length ? `; needs attention: ${restored.attention.join(' ')}` : ''}` : ''}.`);
