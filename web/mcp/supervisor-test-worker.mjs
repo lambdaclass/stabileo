@@ -4,10 +4,12 @@
 //   ping                       answers at once
 //   hang                       never answers
 //   confirm_then_hang {file}   confirms the call in session.json (with a created file), then never answers
-//   publish_then_hang {file}   writes a file and its journal entry as files.ts does, then never answers
+//   publish_then_hang {file, replace, birth}  writes a file and its journal entry as files.ts does (replacing an
+//                              existing one when `replace`; `birth: '0'` as on a file system without creation
+//                              times), then never answers
 //   temp_then_hang {file}      makes a temporary and its record as files.ts does, then never answers
 // TEST_WORKER_ON_STOP: 'exit' (default), 'late:<ms>' (ends that long after SIGTERM), 'never' (ignores it).
-import { writeFileSync, mkdirSync, openSync, closeSync, fstatSync, linkSync, statSync } from 'node:fs';
+import { writeFileSync, mkdirSync, openSync, closeSync, fstatSync, linkSync, statSync, renameSync } from 'node:fs';
 import { join, dirname, basename } from 'node:path';
 
 const state = process.env.STABILEO_MCP_STATE_DIR;
@@ -40,11 +42,11 @@ process.stdin.on('data', (d) => {
       writeFileSync(join(state, 'session.json'), JSON.stringify({ format: 'stabileo-mcp-state/1', order: [], files: {}, current: null, seq: 0, done: m.id, done_files: { created: [target], replaced: [] } }));
     } else if (name === 'publish_then_hang') {
       const tmp = join(dirname(target), `.${basename(target)}.${process.pid}.abc.tmp`);
-      const fd = openSync(tmp, 'wx'); closeSync(fd);
+      writeFileSync(tmp, 'written by the call', { flag: 'wx' });
       const st = statSync(tmp, { bigint: true });
       mkdirSync(join(state, 'journal'), { recursive: true });
-      writeFileSync(join(state, 'journal', `${process.pid}.json`), JSON.stringify([{ path: target, kind: 'created', ino: String(st.ino), dev: String(st.dev), birth: String(st.birthtimeNs), bytes: 0 }]));
-      linkSync(tmp, target);
+      writeFileSync(join(state, 'journal', `${process.pid}.json`), JSON.stringify([{ path: target, kind: args.replace ? 'replaced' : 'created', ino: String(st.ino), dev: String(st.dev), birth: args.birth ?? String(st.birthtimeNs), bytes: 19 }]));
+      if (args.replace) renameSync(tmp, target); else linkSync(tmp, target);
     } else if (name === 'temp_then_hang') {
       const tmp = join(dirname(target), `.${basename(target)}.${process.pid}.abc.tmp`);
       const fd = openSync(tmp, 'wx');

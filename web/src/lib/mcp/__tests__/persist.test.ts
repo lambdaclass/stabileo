@@ -71,6 +71,20 @@ describe('a call whose state cannot be saved is undone and said to be undone', (
     expect(shape(back)).toEqual(shape(ws));
   });
 
+  it('a full disk during an export that replaces a file: the file keeps its new content, and the answer says so', async () => {
+    const { call, raw, ws } = session();
+    await call('create_model', beam('kept'));
+    writeFileSync(join(root, 'kept.ded'), 'the previous content');
+    const before = shape(ws);
+    ctl.full = true;
+    const r = await raw('export_model', { format: 'ded', file: 'kept.ded', overwrite: true });
+    ctl.full = false;
+    expect(r.isError).toBe(true);
+    expect(r.content[0]!.text).toMatch(/^export_model was not kept: .*files it replaced keep their new content \(.*kept\.ded\)/);
+    expect(readFileSync(join(root, 'kept.ded'), 'utf8')).not.toBe('the previous content');
+    expect(shape(ws)).toEqual(before);
+  });
+
   it('a state folder without write permission: the same', async () => {
     if (process.getuid?.() === 0) return;
     const { call, raw, ws } = session();
