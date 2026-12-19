@@ -196,7 +196,7 @@ const TS500: RibCodeRules = {
  * IS 456: ribs of 30.5, at least 65 mm wide, at most 1.5 m apart and four times their width deep
  * under the topping; the rib as a beam by 38.1 with xu ≤ xu,max (38.1(f)), 0.85/fy of steel
  * (26.5.1.1), τc of Table 19 and stirrups past it within τc,max (40.2–40.4); the topping's 0.12 %
- * (26.5.2.1) at most 3·d and 300 mm apart. Its span-to-depth ratios need the chart of Fig. 4, not
+ * (26.5.2.1) at most 5·d and 450 mm apart, d = hf/2 (26.3.3(b)(2) through 30.7). Its span-to-depth ratios need the chart of Fig. 4, not
  * read here: no depth check.
  */
 const IS456: RibCodeRules = {
@@ -222,7 +222,7 @@ const IS456: RibCodeRules = {
     { label: 'rcSheets.v.ribDepth', ok: h - hf <= 4 * bw + 1e-9, clause: '30.5', demand: `h − hf = ${cm(h - hf)}`, capacity: `≤ 4·bw = ${cm(4 * bw)}` },
   ],
   depth: () => null,
-  topping: (hf, m) => ({ asMin: (m.fy <= 250 ? 0.0015 : 0.0012) * hf, sMax: Math.min(3 * hf, 0.3), clause: '26.5.2.1, 26.3.3(b)' }),
+  topping: (hf, m) => ({ asMin: (m.fy <= 250 ? 0.0015 : 0.0012) * hf, sMax: Math.min(5 * hf / 2, 0.45), clause: '26.5.2.1, 26.3.3(b)(2), 30.7' }),
   clause: { flexure: '38.1', min: '26.5.1.1', shear: '40.2', stirrups: '40.4' },
 };
 

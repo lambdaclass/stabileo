@@ -8,12 +8,10 @@ export interface Strip { b: number; h: number; flange?: { bf: number; hf: number
 export interface StripState { c: number; n: number; m: number; epsT: number; cc: number; a: number }
 
 const KN = 1000;
-const EPS_C2 = 0.002;
-
 /** Strain at a depth y for a neutral axis at c: εcu at the face while c ≤ h, then the pivot of εc2 at (1 − εc2/εcu)·h (17.2.2, domain 5). */
 export function strainAt(t: NbrMat, y: number, c: number, h: number): number {
   if (c <= h) return t.ecu * (c - y) / c;
-  return EPS_C2 * (c - y) / (c - (1 - EPS_C2 / t.ecu) * h);
+  return t.ec2 * (c - y) / (c - (1 - t.ec2 / t.ecu) * h);
 }
 
 function block(s: Strip, a: number): { area: number; centroid: number } {

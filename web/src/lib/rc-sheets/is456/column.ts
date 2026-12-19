@@ -96,7 +96,7 @@ export function columnRow(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdop
   const tension = anyTension(d, all);
 
   const pool = c.diameters.filter((x) => x >= MIN_DIA && x <= 32);
-  const dias = pool.length ? pool : c.diameters.filter((x) => x >= 12 && x <= 32);
+  const dias = pool.length ? pool : c.diameters.length ? [...c.diameters] : [16];
   const refDia = dias.includes(16) ? 16 : dias[0] ?? 16;
   const ref = evenLayout(d, c, refDia, tieOf(c, refDia), 0.2);
   const refArea = areaOf(ref);

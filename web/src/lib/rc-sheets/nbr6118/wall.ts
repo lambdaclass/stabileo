@@ -130,7 +130,7 @@ export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | un
     {
       title: 'rcSheets.g.wallFlexure',
       steps: [
-        { label: 'rcSheets.nbr6118.s.method', formula: `εcu = ${fmt(t.ecu * 1000, 1)} ‰, εc2 = 2 ‰; C = σcd·b·λ·x; σsd = Es·εs ≤ fyd (17.2.2)`, value: '' },
+        { label: 'rcSheets.nbr6118.s.method', formula: `εcu = ${fmt(t.ecu * 1000, 1)} ‰, εc2 = ${fmt(t.ec2 * 1000, 2)} ‰; C = σcd·b·λ·x; σsd = Es·εs ≤ fyd (17.2.2)`, value: '' },
         { label: 'rcSheets.s.wallBoundary', formula: 'As (Nd, Md)', value: boundaryLabel },
         { label: 'rcSheets.s.wallPM', formula: 'Mr(Nd) ≥ Md', value: `${fmt(Math.max(0, ...ev.pm), 3)} (${d.combos[ipm]?.combo ?? ''})`, ok: ev.pm.every(ok1) },
         { label: 'rcSheets.s.wallOut', formula: 'Mv, Mh ≤ Mr (b = 1 m)', value: `${fmt(Math.max(0, ...ev.out), 3)}`, ok: ev.out.every(ok1) },

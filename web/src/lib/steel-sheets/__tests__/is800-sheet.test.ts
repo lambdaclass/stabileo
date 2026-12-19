@@ -39,6 +39,8 @@ describe('IS 800:2007 maps EN 1993-1-1 clause by clause', () => {
     expect(is800Clause('6.61')).toBe('9.3.2.2');
     expect(is800Clause('6.2.9.1')).toBe('9.3.1.1');
     expect(is800Clause('6.3.4')).toBe('EN 1993-1-1 6.3.4');
+    expect(is800Clause(is800Clause('6.3.4'))).toBe('EN 1993-1-1 6.3.4');
+    expect(is800Clause(is800Clause('6.3.1.4'))).toBe('7.1.2.1');
     expect(STEEL_SHEET_CODES['is800-2007']).toMatchObject({ country: 'IN', regulation: 'is-800', edition: '2007' });
   });
 });
@@ -60,5 +62,23 @@ describe('the steel sheets under IS 800:2007', () => {
     expect(weak(is.rows)).toBeCloseTo(IS800_GAMMA.m0 * weak(eu.rows), 6);
     const strong = (rows: typeof is.rows) => rows.find((r) => r.titleKey === 'steelSheet.check.flexureStrong')!.ratio!;
     expect(strong(is.rows)).toBeGreaterThanOrEqual(strong(eu.rows) - 1e-9);
+  });
+
+  it('an angle bent over its length, unbraced: the parts the adapter adds beside the checker, under IS 800 and over γm0', () => {
+    modelStore.clear(); historyStore.clear(); resultsStore.clear(); verificationStore.clear();
+    const mat = modelStore.addMaterial({ name: 'E250', e: 200000, nu: 0.3, rho: 0, fy: 250, fu: 410 } as never);
+    const p = profileByName('L 50x50x5')!;
+    const sec = modelStore.addSection({ name: p.name, profileFamily: p.family, ...profileToSectionFull(p) } as never);
+    const a = modelStore.addNode(0, 0, 3), b = modelStore.addNode(1.5, 0, 3);
+    modelStore.addSupport(a, 'fixed3d' as never); modelStore.addSupport(b, 'pinned3d' as never);
+    const e = modelStore.addElement(a, b, 'frame');
+    modelStore.updateElementMaterial(e, mat); modelStore.updateElementSection(e, sec);
+    modelStore.addDistributedLoad3D(e, 0, 0, -0.3, -0.3, undefined, undefined, 1);
+    modelStore.addNodalLoad3D(b, -5, 0, 0, 0, 0, 0);
+    solve();
+    const eu = member('en1993-1-1', e), is = member('is800-2007', e);
+    const general = (rows: typeof is.rows, clause: string) => rows.find((r) => r.clause === clause)!;
+    expect(general(is.rows, 'EN 1993-1-1 6.3.4').ratio!).toBeCloseTo(IS800_GAMMA.m0 * general(eu.rows, '6.3.4').ratio!, 9);
+    expect(is.rows.some((r) => r.clause?.startsWith('EN 1993-1-1 EN'))).toBe(false);
   });
 });

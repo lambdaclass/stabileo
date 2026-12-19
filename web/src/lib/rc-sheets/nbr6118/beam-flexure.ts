@@ -52,13 +52,25 @@ export function flexChecks(c: BeamContext, t: NbrMat, d: BeamDemand, a: BeamAdop
 
 export interface SectionNeed { s: SectionName; sign: 'pos' | 'neg'; env: Signed; n: number; r: FlexureDesign & { asMin: number; asReq: number; d: number } }
 
-/** The least tension steel of 17.3.5.2.1: that of Md,min = 0.8·W0·fctk,sup on the web, never under 0.15 % of b·h, cm². */
-export function minArea(t: NbrMat, b: number, h: number, d: number): number {
-  const key = `${t.fck}|${t.fyk}|${b}|${h}|${d}`;
+/** W0 of the gross section at the fibre in tension (17.3.5.2.1): b·h²/6 for a rectangle; a T with its flange on top, about its own centroid. */
+export function w0Of(b: number, h: number, flange: { bf: number; hf: number } | undefined, sign: 'pos' | 'neg'): number {
+  if (!flange || flange.bf <= b) return b * h * h / 6;
+  const hf = Math.min(flange.hf, h), wide = flange.bf - b;
+  const area = b * h + wide * hf;
+  const yc = (b * h * h / 2 + wide * hf * hf / 2) / area;
+  const inertia = b * h ** 3 / 3 + wide * hf ** 3 / 3 - area * yc * yc;
+  return inertia / (sign === 'pos' ? h - yc : yc);
+}
+
+/** The least tension steel of 17.3.5.2.1: that of Md,min = 0.8·W0·fctk,sup, W0 at the fibre in tension, never under 0.15 % of b·h, cm². A sagging T has its flange in compression. */
+export function minArea(t: NbrMat, b: number, h: number, d: number, flange?: { bf: number; hf: number }, sign: 'pos' | 'neg' = 'pos'): number {
+  const tee = flange && flange.bf > b ? flange : undefined;
+  const key = `${t.fck}|${t.fyk}|${b}|${h}|${d}|${tee ? `${tee.bf}|${tee.hf}|${sign}` : ''}`;
   const hit = MIN_AREA.get(key);
   if (hit !== undefined) return hit;
-  const md0 = md0Of(t, b, h);
-  const as = Math.max(designFlexure({ b, h }, t, md0, 0, d, h - d).as, 0.0015 * b * h * 1e4);
+  const md0 = md0Of(t, b, h) * w0Of(b, h, tee, sign) / (b * h * h / 6);
+  const geom = { b, h, ...(tee && sign === 'pos' ? { flange: tee } : {}) };
+  const as = Math.max(designFlexure(geom, t, md0, 0, d, h - d).as, 0.0015 * b * h * 1e4);
   if (MIN_AREA.size > 4096) MIN_AREA.clear();
   MIN_AREA.set(key, as);
   return as;
@@ -69,8 +81,10 @@ const MIN_AREA = new Map<string, number>();
 
 export function flexureNeeds(c: BeamContext, t: NbrMat, d: BeamDemand): { pos: SectionNeed[]; neg: SectionNeed[] } {
   const d0 = d.h - c.cover - c.stirrupDia / 1000 - 0.008;
-  const asMin = minArea(t, d.b, d.h, d0);
+  const flange = d.flange ? { bf: d.flange.bf, hf: d.flange.hf } : undefined;
+  const asMinOf = { pos: minArea(t, d.b, d.h, d0, flange, 'pos'), neg: minArea(t, d.b, d.h, d0, flange, 'neg') };
   const need = (s: SectionName, sign: 'pos' | 'neg', env: Signed, n: number): SectionNeed => {
+    const asMin = asMinOf[sign];
     const geom = { b: d.b, h: d.h, ...(sign === 'pos' && d.flange ? { flange: d.flange } : {}) };
     const r = designFlexure(geom, t, env.value, n, d0, d.h - d0);
     return { s, sign, env, n, r: { ...r, asMin, asReq: Math.max(r.as, asMin), d: d0 } };

@@ -46,7 +46,8 @@ export function torsionState(t: NbrMat, c: BeamContext, b: number, h: number, sh
   const c1 = c.cover + sd / 1000 + longDia / 2000;
   const area = b * h, u = 2 * (b + h);
   const he = area / u >= 2 * c1 ? Math.max(2 * c1, Math.min(area / u, b - 2 * c1)) : Math.min(area / u, b - 2 * c1);
-  const ae = Math.max(1e-6, (b - he) * (h - he)), ue = 2 * (b - he + h - he);
+  const thin = area / u < 2 * c1;
+  const ae = Math.max(1e-6, thin ? (b - 2 * c1) * (h - 2 * c1) : (b - he) * (h - he)), ue = thin ? 2 * (b - 2 * c1 + h - 2 * c1) : 2 * (b - he + h - he);
   const fywd = fywdOf(t);
   const trd2 = 0.5 * alphaV2(t) * t.fcd * ae * he * 1000;
   const design = tdDesign > 1e-6;

@@ -22,7 +22,11 @@ const CLAUSE: Readonly<Record<string, string>> = {
 /** The parts the adapter adds beside the checker's rows, under their IS 800 clause. */
 export const IS800_ADDED: readonly string[] = ['7.1.2.1', 'EN 1993-1-1 6.3.4'];
 
-export const is800Clause = (ec3: string | undefined): string => (ec3 === undefined ? '' : CLAUSE[ec3] ?? `EN 1993-1-1 ${ec3}`);
+const IS_CLAUSES = new Set(Object.values(CLAUSE));
+
+/** An EN 1993-1-1 clause under IS 800's number; one already mapped passes through, so a part mapped once is never mapped twice. */
+export const is800Clause = (ec3: string | undefined): string =>
+  ec3 === undefined ? '' : IS_CLAUSES.has(ec3) || ec3.startsWith('EN 1993-1-1 ') ? ec3 : CLAUSE[ec3] ?? `EN 1993-1-1 ${ec3}`;
 
 /** The EN 1993-1-1 rows of a member as IS 800:2007's, each naming the clause it was checked by. */
 export function is800Rows(rows: readonly CheckRow[]): CheckRow[] {
@@ -30,7 +34,7 @@ export function is800Rows(rows: readonly CheckRow[]): CheckRow[] {
     const clause = is800Clause(r.clause);
     return {
       ...r, code: IS800_CODE, edition: IS800_EDITION, ...(r.clause !== undefined ? { clause } : {}),
-      derivationMessages: [msg('steelSheet.is800.basis', { clause, ec3: r.clause ?? '' }), ...(r.derivationMessages ?? [])],
+      derivationMessages: [...(r.clause ? [msg('steelSheet.is800.basis', { clause, ec3: r.clause })] : []), ...(r.derivationMessages ?? [])],
     };
   });
 }
