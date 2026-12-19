@@ -1,8 +1,4 @@
-import '../billing/spend-i18n';
-import './spend-panel-i18n';
 import { billing } from '../features';
-import { billingStore } from '../billing/store.svelte';
-import { billingApi } from '../api/billing';
 import { aiService } from './service.svelte';
 import { abandon, type GuardOutcome, type SpendControl, type SpendEstimate } from './spend-guard';
 import { ReservationMismatch, SandboxRouteUnavailable, SpendNotCovered, SpendStepRefused } from './reservation';
@@ -29,6 +25,7 @@ export function controlFrom(config: unknown): SpendControl {
  */
 export async function spendControlState(): Promise<SpendControl> {
   if (!billing() || !aiService.active) return 'off';
+  const [{ billingStore }, { billingApi }] = await Promise.all([import('../billing/store.svelte'), import('../api/billing'), import('../billing/spend-i18n'), import('./spend-panel-i18n')]);
   try {
     billingStore.config = await billingApi.config();
   } catch {
