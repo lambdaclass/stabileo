@@ -19,6 +19,7 @@ import { DEFLECTION_SUPPORTS, LOAD_MONTHS, type DeflectionSettings, type Deflect
 import { check, isGenerous, type BeamAdopted, type CheckLine, type SlabAdopted, type Step, type StepGroup } from './types';
 import { nameText, withCriterion } from './criteria';
 import { ktOf } from './is456/basis';
+import { nbrMat } from './nbr6118/basis';
 
 export { DEFLECTION_SUPPORTS, LOAD_MONTHS, type DeflectionSettings, type DeflectionSupport, type LoadMonths };
 
@@ -634,8 +635,7 @@ export function nbr6118Deflection(mech: Pick<DeflectionMechanics, 'crackedInerti
     if (!x.service) return noService('rcSheets.v.deflectionNoService', '17.3.2', [depthStep], x.refusal);
     const st = combinedStates(x.service, s.sustained);
     const fck = x.fc;
-    const ecs = Math.min(1, 0.8 + 0.2 * fck / 80) * (fck <= 50 ? 5600 * Math.sqrt(fck) : 21500 * (fck / 10 + 1.25) ** (1 / 3)) * 1000;
-    const fctm = (fck <= 50 ? 0.3 * fck ** (2 / 3) : 2.12 * Math.log(1 + 0.1 * (fck + 8))) * 1000;
+    const nm = nbrMat({ fc: fck, fy: x.fy }), ecs = nm.ecs * 1000, fctm = nm.fctm * 1000;
     const alpha = sec.flange && sec.flange.bf > sec.b ? 1.2 : 1.5;
     const n = ES / (ecs / 1000);
     const branson = (moment: number) => {

@@ -9,7 +9,7 @@ import { rulesFor } from '../../codes';
 import { SHEET_CODES, sheetCodeOfOption } from '../../types';
 import { concreteClasses, concreteModulus } from '../../concrete-classes';
 import { alpha0t, etaC, fbdOf, lapOf, lbOf, md0Of, nbrMat, vc0Of, vrd2Of } from '../basis';
-import { designFlexure, stripCapacity } from '../section';
+import { designFlexure, strainAt, stripCapacity } from '../section';
 import { minArea } from '../beam-flexure';
 import { shearState, torsionState } from '../beam-shear';
 import { axis, gammaN, tieDiaFor, tieMaxOf } from '../column-design';
@@ -29,6 +29,15 @@ describe('NBR 6118 materials (8.2, 8.3, 12.3)', () => {
     expect(C25.fyd).toBeCloseTo(434.78, 2);
     expect(C25.ecs).toBeCloseTo((0.8 + 0.2 * 25 / 80) * 5600 * 5, 6);
     expect(concreteModulus('nbr6118-2023', 25)).toBe(Math.round(C25.ecs));
+  });
+
+  it('past C50: fct,m = 2.12·ln(1 + 0.11·fck) (8.2.5) and εc2 = 2 ‰ + 0.085 ‰·(fck − 50)^0.53, the pivot of domain 5 (8.2.10.1)', () => {
+    const c70 = nbrMat({ fc: 70, fy: 500 });
+    expect(c70.fctm).toBeCloseTo(2.12 * Math.log(1 + 0.11 * 70), 12);
+    expect(c70.ec2).toBeCloseTo((2 + 0.085 * 20 ** 0.53) / 1000, 12);
+    expect(C25.ec2).toBe(0.002);
+    expect(strainAt(c70, 0.1, 1e6, 0.5)).toBeCloseTo(c70.ec2, 6);
+    expect(strainAt(c70, (1 - c70.ec2 / c70.ecu) * 0.5, 0.9, 0.5)).toBeCloseTo(c70.ec2, 12);
   });
 
   it('ηc of 8.2.10.1 (2023): 1 up to C40, (40/fck)^⅓ past it', () => {

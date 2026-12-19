@@ -23,7 +23,8 @@ export interface NbrMat {
   fctm: number; fctkInf: number; fctkSup: number; fctd: number;
   /** The block's stress 0.85·ηc·fcd·(αc of 17.2.2 past C50) and depth λ·x. */
   sigmaC: number; lambda: number;
-  ecu: number; eyd: number;
+  /** εc2 and εcu of 8.2.10.1: 2 ‰ and 3.5 ‰ up to C50, then 2 ‰ + 0.085 ‰·(fck − 50)^0.53 and 2.6 ‰ + 35 ‰·((90 − fck)/100)^4. */
+  ec2: number; ecu: number; eyd: number;
   /** Ecs = αi·Eci, granite (αE = 1), MPa (8.2.8). */
   ecs: number;
   /** x/d at which the ductility of 14.6.4.3 ends. */
@@ -35,16 +36,17 @@ export const etaC = (fck: number): number => (fck <= 40 ? 1 : (40 / fck) ** (1 /
 
 export function nbrMat(m: Materials): NbrMat {
   const fck = m.fc, fyk = m.fy;
-  const fctm = fck <= 50 ? 0.3 * fck ** (2 / 3) : 2.12 * Math.log(1 + 0.1 * (fck + 8));
+  const fctm = fck <= 50 ? 0.3 * fck ** (2 / 3) : 2.12 * Math.log(1 + 0.11 * fck);
   const fctkInf = 0.7 * fctm;
   const fcd = fck / GAMMA_C, fyd = fyk / GAMMA_S;
   const lambda = fck <= 50 ? 0.8 : 0.8 - (fck - 50) / 400;
   const alphaC = fck <= 50 ? 0.85 : 0.85 * (1 - (fck - 50) / 200);
   const ecu = fck <= 50 ? 0.0035 : (2.6 + 35 * ((90 - fck) / 100) ** 4) / 1000;
+  const ec2 = fck <= 50 ? 0.002 : (2 + 0.085 * (fck - 50) ** 0.53) / 1000;
   const eci = fck <= 50 ? 5600 * Math.sqrt(fck) : 21500 * (fck / 10 + 1.25) ** (1 / 3);
   return {
     fck, fyk, fcd, fyd, fctm, fctkInf, fctkSup: 1.3 * fctm, fctd: fctkInf / GAMMA_C,
-    sigmaC: alphaC * etaC(fck) * fcd, lambda, ecu, eyd: fyd / ES,
+    sigmaC: alphaC * etaC(fck) * fcd, lambda, ec2, ecu, eyd: fyd / ES,
     ecs: Math.min(1, 0.8 + 0.2 * fck / 80) * eci, xdMax: fck <= 50 ? 0.45 : 0.35,
   };
 }

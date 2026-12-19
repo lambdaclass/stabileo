@@ -200,7 +200,7 @@ export function columnRow(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdop
     {
       title: 'rcSheets.g.interaction',
       steps: [
-        { label: 'rcSheets.nbr6118.s.method', formula: `εcu = ${fmt(t.ecu * 1000, 1)} ‰, εc2 = 2 ‰; C = σcd·b·λ·x; σsd = Es·εs ≤ fyd (17.2.2)`, value: '' },
+        { label: 'rcSheets.nbr6118.s.method', formula: `εcu = ${fmt(t.ecu * 1000, 1)} ‰, εc2 = ${fmt(t.ec2 * 1000, 2)} ‰; C = σcd·b·λ·x; σsd = Es·εs ≤ fyd (17.2.2)`, value: '' },
         { label: 'rcSheets.s.tuples', formula: (gov?.x.slender || gov?.y.slender) ? '(NSd, Md,tot,x, Md,tot,y), M ≥ M1d,mín' : '(NSd, MSd,x, MSd,y) i · j, M ≥ M1d,mín', value: String(all.length) },
         { label: U('rcSheets.s.emin'), formula: 'M1d,mín = NSd·(0.015 + 0.03·h) (11.3.3.4.3)', value: `${fmt((gov?.x.e ?? 0) * 1000, 0)} · ${fmt((gov?.y.e ?? 0) * 1000, 0)} mm` },
         { label: 'rcSheets.s.rhoReq', formula: 'ρ = As/Ac (NSd, MSd,x, MSd,y)', value: `${fmt(ast / (Ag * 1e4) * 100, 2)} % → ${fmt(ast)} cm²`, ok: !impossible },
