@@ -5,6 +5,7 @@
   import InfoTip from '../InfoTip.svelte';
   import { formatCredits, formatDate } from '../../lib/billing/format';
   import { spendStore } from '../../lib/billing/spend.svelte';
+  import { browserSyncEnv, whileVisible } from '../../lib/billing/sync';
   import type { ModelTier, SpendOperation } from '../../lib/api/spend';
 
   const OPERATIONS: SpendOperation[] = ['chat', 'conversation', 'build_model', 'read_plan', 'engineering_review', 'edit_model'];
@@ -12,7 +13,7 @@
   const c = (micros: number | null | undefined) => (micros == null ? '—' : formatCredits(Math.abs(micros), i18n.locale));
   const up = (micros: number) => Math.ceil(micros / 10_000).toLocaleString(i18n.locale);
   const toCredits = (micros: number | null) => (micros == null ? null : Math.round(micros / 10_000));
-  const fromInput = (v: string) => (v.trim() === '' ? null : Math.max(0, Math.trunc(Number(v))));
+  const fromInput = (v: string | number | null | undefined) => (v == null || String(v).trim() === '' ? null : Math.max(0, Math.trunc(Number(v))));
 
   let limitsOpen = $state(false);
   let confirmAbove = $state('');
@@ -25,6 +26,8 @@
       void spendStore.estimateNow();
     });
   });
+
+  $effect(() => whileVisible(() => void spendStore.sync(), browserSyncEnv()));
 
   $effect(() => {
     const limits = spendStore.summary?.limits;
