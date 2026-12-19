@@ -179,6 +179,10 @@ const messages: Translations = {
   "loads.is.seismic.note.eccentricity": "7.8.2는 정적 편심도 1.5배로 증폭합니다. 편심은 해석으로 얻으므로 별도로 검토하세요.",
   "loads.is.seismic.note.modalIgnored": "요청한 모드 해석은 사용하지 않습니다. 이 계획은 등가 정적법을 적용합니다 (7.6).",
   "loads.is.seismic.note.notCovered": "비정형성 (표 5와 6), 수직 성분 (6.3.3), 비직교 시스템의 다른 방향 30 % (6.3.2.2), 층간 변위 검토 (7.11.1)는 생성되지 않습니다. 별도로 검토하세요.",
+  "regulations.name.is800": "IS 800 ({edition}), 한계상태",
+  "steelSheet.country.IN": "인도",
+  "steelSheet.is800.basis": "{clause}: IS 800:2007은 여기서 EN 1993-1-1을 따름; 계산 과정은 그 식과 조항 번호({ec3})로 쓰며, IS 800의 γm0 = 1.10, γm1 = 1.25(표 5)를 적용함.",
+  "steelSheet.is800.scope": "IS 800의 부분계수(γm0 = 1.10, γm1 = 1.25, 표 5)와 8.2.2의 αLT를 적용한 EN 1993-1-1 검토: 인장(6), 표 10 곡선에 의한 압축(7.1.2), 휨과 횡비틀림좌굴(8.2), 전단(8.4), 조합 응력(9.2, 9.3). 표 2와 8.4.2보다 엄격한 EN 1993-1-1의 단면 등급과 웨브 전단좌굴 한계는 유지함.",
 };
 
 export default messages;

@@ -152,6 +152,7 @@ export const OPTION_EDITION: Readonly<Record<string, { code: string; edition: st
   'nsr10-hail': { code: 'nsr-10-b', edition: '2010' },
   'nsr10-seismic': { code: 'nsr-10-a', edition: '2010' },
   'nsr10-f2': { code: 'nsr-10-f', edition: '2010' },
+  'is800-2007': { code: 'is-800', edition: '2007' },
   'e060-basis': { code: 'e-060', edition: '2009' },
   'e020-loads': { code: 'e-020', edition: '2006' },
   'e020-wind': { code: 'e-020', edition: '2006' },
