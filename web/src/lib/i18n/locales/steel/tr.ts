@@ -1839,6 +1839,7 @@ const steelTr: Translations = {
   'steelSheet.proposal.noneSlender': 'Ailenin hiçbir profili narinliği sağlamıyor: KL/r = {klr}, sınır {limit} ({clause}). Daha kısa bir burkulma boyu bunu değiştirir (bir ara noktayı tutmak, çaprazları kesiştikleri yerde birleştirmek); ayrıca yalnız çekmeye çalışan bir çubuk, daha büyük atalet yarıçaplı bir aile (borular) veya ara levhaları tanımlanmış köşebent çiftleri.',
   'steelSheet.proposal.noneStrength': 'Ailenin hiçbir profili belirleyici kontrolü sağlamıyor ({clause}). Başka bir aile, ara levhaları tanımlanmış köşebent çiftleri veya farklı bir geometri deneyin: daha fazla mesnet, daha kısa açıklık veya tutulmuş çubuk.',
   ...c303Tr,
+  "generator.cat.shells": "Eğrisel kabuklar ve hazneler",
 };
 
 export default withA360(steelTr, 'tr');

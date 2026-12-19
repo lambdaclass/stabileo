@@ -1782,6 +1782,7 @@ const steelPl: Translations = {
   "c301.slenderness.noDynamic": "  Brak oddziaływań dynamicznych innych niż wiatr: granice 200 i 300. Podaj je na pręcie, aby obniżyć granice do 150 i 250.",
   "steel.results.check.slenderness": "Smukłość (D.1, E.2)",
   ...c303Pl,
+  "generator.cat.shells": "Powłoki zakrzywione i zbiorniki",
 };
 
 export default withA360(steelPl, 'pl');

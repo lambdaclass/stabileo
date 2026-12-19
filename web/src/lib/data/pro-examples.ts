@@ -51,13 +51,16 @@ import { designData } from '../store/design-data';
 import { generateExampleLoads, withExampleProgress } from '../store/example-load-progress';
 import { openedExample } from '../store/opened-example.svelte';
 import { mirrorBombonera, type BomboneraFixture } from './bombonera';
+import { openOptions, type OpenLoads } from '../pro/library/open-options';
+import { essentialRegulations } from '../pro/library/load-levels';
+import { regulationsStore } from '../store/regulations.svelte';
 
 export type ExampleGroup =
-  | 'firstSteps' | 'buildings' | 'rcBuildings' | 'steelBuildings' | 'cad' | 'industrial' | 'towers' | 'longspan' | 'foundations' | 'showcase';
+  | 'firstSteps' | 'buildings' | 'rcBuildings' | 'steelBuildings' | 'cad' | 'industrial' | 'towers' | 'longspan' | 'foundations' | 'shells' | 'showcase';
 
 /** The order the groups are shown in: from what most projects are to the models that stress the app. */
 export const PRO_EXAMPLE_GROUP_ORDER: readonly ExampleGroup[] =
-  [...(unifiedPlates() ? ['rcBuildings', 'steelBuildings'] as const : ['firstSteps', 'buildings'] as const), 'cad', 'industrial', 'towers', 'longspan', 'foundations', 'showcase'];
+  [...(unifiedPlates() ? ['rcBuildings', 'steelBuildings'] as const : ['firstSteps', 'buildings'] as const), 'cad', 'industrial', 'towers', 'longspan', 'foundations', 'shells', 'showcase'];
 
 /**
  * The self-weight an example gets: every member and shell, none (a model whose dead load already
@@ -76,7 +79,7 @@ export type ExampleLoads = 'model' | 'generator';
 
 export interface ProExample {
   id: string;
-  source: 'fixture' | 'code';
+  source: 'fixture' | 'code' | 'recipe';
   codeFile?: () => Promise<{ default: string }>;
   group: ExampleGroup;
   nameKey: string;
@@ -114,6 +117,7 @@ const GROUP_KEYS: Record<ExampleGroup, string> = {
   towers: 'pro.examples.groupTowers',
   longspan: 'pro.examples.groupLongSpan',
   foundations: 'pro.examples.groupFoundations',
+  shells: 'pro.examples.groupShells',
   showcase: 'pro.examples.groupShowcase',
 };
 
@@ -165,6 +169,7 @@ function regulationCombinations(bothSenses: boolean): void {
 }
 
 async function loadExampleModel(ex: ProExample, beforeLoads?: () => Promise<void>, stage = stageExample, opened = ex.id): Promise<void> {
+  const loads = openOptions.take();
   const superseded = () => new EngineMessageError(msg('pro.examples.loadSuperseded', { example: msg(ex.nameKey) }));
   modelStore.settlePending('read');
   const found = modelStamp();
@@ -172,7 +177,7 @@ async function loadExampleModel(ex: ProExample, beforeLoads?: () => Promise<void
   // loading waits for it rather than fail.
   try { await initSolver(); } catch { throw new EngineUnavailableError("the example's combinations"); }
   if (modelStamp() !== found) throw superseded();
-  const install = await stage(ex);
+  const install = await stage(ex, loads);
   if (modelStamp() !== found) throw superseded();
   const previous = modelStore.snapshot();
   const rollback = (err: unknown): never => { modelStore.batch(() => modelStore.restore(previous)); throw err; };
@@ -184,26 +189,30 @@ async function loadExampleModel(ex: ProExample, beforeLoads?: () => Promise<void
     await installing;
   } catch (err) { if (installed && modelStamp() !== installed) throw superseded(); rollback(err); }
   if (modelStamp() !== installed) throw superseded();
-  const generate = ex.loads === 'generator' ? generateExampleLoads : undefined;
+  const generate = ex.loads === 'generator' && loads !== 'none' ? generateExampleLoads : undefined;
   if (generate) {
     await tick();
     if (modelStamp() !== installed) throw superseded();
     try { await beforeLoads?.(); } catch (err) { if (modelStamp() !== installed) throw superseded(); rollback(err); }
     if (modelStamp() !== installed) throw superseded();
   }
-  try { finishExample(ex, generate); } catch (err) { rollback(err); }
+  try { finishExample(ex, generate, loads); } catch (err) { rollback(err); }
   openedExample.set(opened);
 }
 
 const modelStamp = () => `${modelStore.loadEpoch}:${modelStore.modelVersion}`;
 
-async function stageExample(ex: ProExample): Promise<() => void | Promise<void>> {
+async function stageExample(ex: ProExample, loads: OpenLoads = 'full'): Promise<() => void | Promise<void>> {
+  if (ex.source === 'recipe') return (await import('../pro/library/install')).stageRecipe(ex.id, loads !== 'none');
   if (ex.source === 'code') return stageCodeFile(ex.id, ex.codeFile ?? PUBLISHED_CODE_FILES[ex.id as keyof typeof PUBLISHED_CODE_FILES]);
   const fetched = await getFixture(ex.id)?.();
   return async () => { await modelStore.loadExample(ex.id, undefined, { fetched }); };
 }
 
-function finishExample(ex: ProExample, generate: typeof generateExampleLoads | undefined): void {
+function finishExample(ex: ProExample, generate: typeof generateExampleLoads | undefined, loads: OpenLoads = 'full'): void {
+  if (generate && loads === 'essential' && modelStore.model.regulations) {
+    modelStore.model.regulations = essentialRegulations(modelStore.model.regulations, { wind: regulationsStore.bound('wind'), seismic: regulationsStore.bound('seismic') });
+  }
   modelStore.batch(() => {
     PRO_EXAMPLE_FIXES[ex.id]?.();
     if (sheetPlacement && designData().placement) sheetPlacement.applyPlacement();
@@ -336,6 +345,19 @@ const CATALOGUE: readonly ProExample[] = [
 
   // ── Foundations ── the ribs lie inside the slab: only the slab's weight is counted.
   entry({ id: 'mat-foundation', source: 'fixture', group: 'foundations', tags: ['pro.tagFoundation', 'pro.tagSoil'], stats: { nodes: 72, members: 127, shells: 56 }, selfWeight: 'shells', combinations: 'regulation' }),
+
+  // ── Tanks, silos and shells ──
+  entry({ id: 'pro-tank-rc', source: 'recipe', group: 'shells', tags: ['pro.tagRC', 'pro.tagShells'], stats: { nodes: 481, members: 0, shells: 480 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-digester', source: 'recipe', group: 'shells', tags: ['pro.tagRC', 'pro.tagShells'], stats: { nodes: 721, members: 0, shells: 720 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-tank-steel', source: 'recipe', group: 'shells', tags: ['pro.tagSteel', 'pro.tagShells'], stats: { nodes: 721, members: 0, shells: 720 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-elevated-tank', source: 'recipe', group: 'shells', tags: ['pro.tagRC', 'pro.tagShells'], stats: { nodes: 802, members: 0, shells: 832 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-intze-tower', source: 'recipe', group: 'shells', tags: ['pro.tagRC', 'pro.tagShells'], stats: { nodes: 834, members: 0, shells: 864 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-gas-sphere', source: 'recipe', group: 'shells', tags: ['pro.tagSteel', 'pro.tagShells'], stats: { nodes: 498, members: 32, shells: 512 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-steel-silo', source: 'recipe', group: 'shells', tags: ['pro.tagSteel', 'pro.tagShells'], stats: { nodes: 763, members: 24, shells: 750 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-barrel-shell', source: 'recipe', group: 'shells', tags: ['pro.tagRC', 'pro.tagShells'], stats: { nodes: 375, members: 0, shells: 336 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-rc-dome', source: 'recipe', group: 'shells', tags: ['pro.tagRC', 'pro.tagShells'], stats: { nodes: 481, members: 0, shells: 480 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-hypar-umbrellas', source: 'recipe', group: 'shells', tags: ['pro.tagRC', 'pro.tagShells'], stats: { nodes: 680, members: 4, shells: 1152 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-scordelis-lo', source: 'recipe', group: 'shells', tags: ['pro.tagShells'], stats: { nodes: 289, members: 0, shells: 256 }, selfWeight: 'none', combinations: 'own' }),
 
   // ── Showcase ──
   entry({ id: 'la-bombonera', source: 'fixture', group: 'showcase', tags: ['pro.tagBowl', 'pro.tagScale'], stats: { nodes: 7790, members: 6872, shells: 5840 }, selfWeight: 'all', combinations: 'regulation', loadsHidden: true }),

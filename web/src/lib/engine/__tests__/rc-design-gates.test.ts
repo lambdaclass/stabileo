@@ -324,7 +324,7 @@ describe('GATE: ProPanel was decomposed', () => {
     // the file had already grown past 600.
     expect(panel, 'the example catalogue is data, not panel code').not.toMatch(/PRO_EXAMPLES\s*=|entry\(\{ id:/);
     expect(read('../../../lib/data/pro-examples.ts'), 'the catalogue lives in its data module').toContain('export const PRO_EXAMPLES');
-    expect(read('../../../components/library/ExamplesDialog.svelte'), 'the example gallery is its own component').toContain('<ProExampleGallery');
+    expect(read('../../../components/library/ExamplesDialog.svelte'), 'the example gallery is its own component').toContain('<ProExampleLibrary');
     /*
      * The PROPERTY, not one module's name.
      *

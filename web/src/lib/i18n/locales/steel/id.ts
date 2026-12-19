@@ -1782,6 +1782,7 @@ const steelId: Translations = {
   "c301.slenderness.noDynamic": "  Tanpa aksi dinamis selain angin: batas 200 dan 300. Nyatakan pada batang untuk menurunkan batas menjadi 150 dan 250.",
   "steel.results.check.slenderness": "Kelangsingan (D.1, E.2)",
   ...c303Id,
+  "generator.cat.shells": "Cangkang lengkung dan bejana",
 };
 
 export default withA360(steelId, 'id');

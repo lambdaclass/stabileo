@@ -85,6 +85,7 @@ test.describe('@smoke PRO optimiser criteria', () => {
     await page.getByTestId('pr-project').click();
     await page.getByTestId('tb-file').click();
     await page.getByTestId('tb-open-example').click();
+    await page.getByTestId('pl-shelf-all').click();
     await page.getByTestId('pp-gallery').locator('[data-example="pipe-rack"] .pp-ex').click();
     await expect.poll(() => page.evaluate(() => window.__stabileo.elementIds().length)).toBeGreaterThan(0);
     await page.evaluate(async () => { await window.__stabileoActions.solve(); });

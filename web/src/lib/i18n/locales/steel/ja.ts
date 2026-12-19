@@ -1782,6 +1782,7 @@ const steelJa: Translations = {
   "c301.slenderness.noDynamic": "  風以外の動的作用なし：制限は 200 と 300。部材に指定すると、制限は 150 と 250 に下がります。",
   "steel.results.check.slenderness": "細長比 (D.1, E.2)",
   ...c303Ja,
+  "generator.cat.shells": "曲面シェルと容器",
 };
 
 export default withA360(steelJa, 'ja');

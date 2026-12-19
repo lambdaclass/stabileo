@@ -9,7 +9,7 @@
    * things inside it had nothing to do with routing sixteen tabs:
    *
    *   the example catalogue      → `lib/data/pro-examples.ts`      (data, no markup)
-   *   the example gallery        → `ProExampleGallery.svelte`      (in the Project tab)
+   *   the example gallery        → `library/ProExampleLibrary.svelte` (in the Project tab)
    *   the report assembly        → `lib/engine/pro-report-inputs.ts` (nine readings of the model)
    *
    * plus 110 lines of CSS styling nothing, which were `css_unused_selector` warnings on every

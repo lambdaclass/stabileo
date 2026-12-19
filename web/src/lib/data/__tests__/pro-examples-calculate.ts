@@ -31,5 +31,5 @@ export async function calculates(label: string): Promise<void> {
   const outcome = await runGlobalSolve();
   expect(outcome, `${label}: ${'error' in outcome ? outcome.error : ''}`).toMatchObject({ ok: true });
   expect(platesNeedingMesh({ coarse: true }), `${label}: plates left for the next solve to mesh`).toEqual([]);
-  expect(modelStore.elements.size, label).toBeGreaterThan(0);
+  expect(modelStore.elements.size + modelStore.quads.size + modelStore.plates.size, label).toBeGreaterThan(0);
 }

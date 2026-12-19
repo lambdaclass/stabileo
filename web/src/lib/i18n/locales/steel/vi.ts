@@ -1782,6 +1782,7 @@ const steelVi: Translations = {
   "c301.slenderness.noDynamic": "  Không có tác động động lực khác gió: giới hạn 200 và 300. Khai báo trên thanh để hạ giới hạn xuống 150 và 250.",
   "steel.results.check.slenderness": "Độ mảnh (D.1, E.2)",
   ...c303Vi,
+  "generator.cat.shells": "Vỏ cong và bể chứa",
 };
 
 export default withA360(steelVi, 'vi');
