@@ -7,6 +7,7 @@
 
   onMount(() => {
     if (!billingStore.config) void billingStore.loadConfig().then(() => billingStore.refreshAccount().catch(() => {}));
+    return billingStore.watch();
   });
 
   const account = $derived(billingStore.account);
