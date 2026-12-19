@@ -30,7 +30,7 @@ interface Backend { checkouts: unknown[]; pays: Record<string, unknown>[]; credi
 
 const json = (route: Route, status: number, data: unknown) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(data) });
 
-async function boot(page: Page): Promise<Backend> {
+async function boot(page: Page, path = '/app/basic?e2e=1&billing=plans'): Promise<Backend> {
   const backend: Backend = { checkouts: [], pays: [], credits: 0 };
   await page.addInitScript(() => {
     try {
@@ -68,11 +68,19 @@ async function boot(page: Page): Promise<Backend> {
     if (ok) backend.credits = 5_000_000;
     return json(r, 200, { data: { id: 'order-e2e', kind: 'credit_pack', status: ok ? 'completed' : 'open', external_id: 'txn_sim_e2e', checkout_url: null, price_id: 'price-500', inserted_at: '2026-12-17T00:00:00Z' } });
   });
-  await page.goto('/app/basic?e2e=1&billing=plans');
+  await page.goto(path);
   return backend;
 }
 
 if (BUILD_FEATURES.billing) test.describe('@smoke Plans and credits', () => {
+  test('a signed-in person opens plans from the profile, with no billing link in the address', async ({ page }) => {
+    await boot(page, '/app/basic?e2e=1');
+    await page.getByTestId('account-button').click();
+    await page.getByTestId('billing-open').click();
+    await expect(page.getByTestId('billing-dialog')).toBeVisible();
+    await expect(page.getByTestId('billing-sandbox')).toContainText('Simulación');
+  });
+
 
   test('a pack bought with the simulator: a declined card charges nothing, then the credits show apart from the real AI balance', async ({ page }) => {
     const backend = await boot(page);

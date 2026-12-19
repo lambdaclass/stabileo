@@ -1,8 +1,13 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { t } from '../../lib/i18n';
   import { billingStore } from '../../lib/billing/store.svelte';
 
   let { onOpen }: { onOpen: () => void } = $props();
+
+  onMount(() => {
+    if (!billingStore.config) void billingStore.loadConfig();
+  });
 </script>
 
 {#if billingStore.available}
