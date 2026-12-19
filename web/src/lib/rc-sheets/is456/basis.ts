@@ -27,11 +27,14 @@ export interface Is456Mat {
   mild: boolean;
   /** The least strain of the tension steel at failure, fyd/Es + 0.002 (38.1(f)). */
   epsLimit: number;
+  /** Fig. 23A's points as strains and stresses, MPa. */
+  curve: { eps: number[]; sigma: number[] };
 }
 
 export function is456Mat(m: Materials): Is456Mat {
   const fck = m.fc, fy = m.fy, fyd = fy / GAMMA_S;
-  return { fck, fy, fcd: 0.67 * fck / GAMMA_C, fyd, ec: 5000 * Math.sqrt(fck), fcr: 0.7 * Math.sqrt(fck), mild: fy <= 250 + 1e-9, epsLimit: fyd / ES + 0.002 };
+  const curve = { eps: COLD_WORKED.map(([k, i]) => k * fyd / ES + i), sigma: COLD_WORKED.map(([k]) => k) };
+  return { fck, fy, fcd: 0.67 * fck / GAMMA_C, fyd, ec: 5000 * Math.sqrt(fck), fcr: 0.7 * Math.sqrt(fck), mild: fy <= 250 + 1e-9, epsLimit: fyd / ES + 0.002, curve };
 }
 
 /** Fig. 23A: past 0.8·fyd the strain is the elastic one plus these inelastic offsets. */
@@ -42,10 +45,10 @@ export function steelStress(t: Is456Mat, eps: number): number {
   const e = Math.abs(eps), s = Math.sign(eps);
   if (t.mild) return s * Math.min(t.fyd, ES * e);
   if (ES * e <= 0.8 * t.fyd) return s * ES * e;
-  for (let i = 1; i < COLD_WORKED.length; i++) {
-    const [k0, i0] = COLD_WORKED[i - 1]!, [k1, i1] = COLD_WORKED[i]!;
-    const e0 = k0 * t.fyd / ES + i0, e1 = k1 * t.fyd / ES + i1;
-    if (e <= e1) return s * t.fyd * (k0 + (k1 - k0) * (e - e0) / (e1 - e0));
+  const { eps: ep, sigma: k } = t.curve;
+  for (let i = 1; i < ep.length; i++) {
+    const e1 = ep[i]!;
+    if (e <= e1) { const e0 = ep[i - 1]!, k0 = k[i - 1]!; return s * t.fyd * (k0 + (k[i]! - k0) * (e - e0) / (e1 - e0)); }
   }
   return s * t.fyd;
 }
