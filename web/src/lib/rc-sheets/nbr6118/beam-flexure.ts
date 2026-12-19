@@ -54,9 +54,18 @@ export interface SectionNeed { s: SectionName; sign: 'pos' | 'neg'; env: Signed;
 
 /** The least tension steel of 17.3.5.2.1: that of Md,min = 0.8·W0·fctk,sup on the web, never under 0.15 % of b·h, cm². */
 export function minArea(t: NbrMat, b: number, h: number, d: number): number {
+  const key = `${t.fck}|${t.fyk}|${b}|${h}|${d}`;
+  const hit = MIN_AREA.get(key);
+  if (hit !== undefined) return hit;
   const md0 = md0Of(t, b, h);
-  return Math.max(designFlexure({ b, h }, t, md0, 0, d, h - d).as, 0.0015 * b * h * 1e4);
+  const as = Math.max(designFlexure({ b, h }, t, md0, 0, d, h - d).as, 0.0015 * b * h * 1e4);
+  if (MIN_AREA.size > 4096) MIN_AREA.clear();
+  MIN_AREA.set(key, as);
+  return as;
 }
+
+/** NbrMat is a function of fck and fyk alone, so they key the material. */
+const MIN_AREA = new Map<string, number>();
 
 export function flexureNeeds(c: BeamContext, t: NbrMat, d: BeamDemand): { pos: SectionNeed[]; neg: SectionNeed[] } {
   const d0 = d.h - c.cover - c.stirrupDia / 1000 - 0.008;

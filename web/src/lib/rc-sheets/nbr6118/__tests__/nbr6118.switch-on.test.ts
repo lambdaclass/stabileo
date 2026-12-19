@@ -48,6 +48,15 @@ describe('flexure (17.2.2, 17.3.5.2.1)', () => {
     }
   });
 
+  it('keeps Md,mín\'s steel per material and section: a second call returns it, another concrete or steel its own', () => {
+    const t = nbrMat({ fc: 45, fy: 500 });
+    const fresh = Math.max(designFlexure({ b: 0.25, h: 0.6 }, t, md0Of(t, 0.25, 0.6), 0, 0.55, 0.05).as, 0.0015 * 0.25 * 0.6 * 1e4);
+    expect(minArea(t, 0.25, 0.6, 0.55)).toBe(fresh);
+    expect(minArea(t, 0.25, 0.6, 0.55)).toBe(fresh);
+    expect(minArea(nbrMat({ fc: 50, fy: 500 }), 0.25, 0.6, 0.55)).toBeGreaterThan(fresh);
+    expect(minArea(nbrMat({ fc: 45, fy: 600 }), 0.25, 0.6, 0.55)).toBeLessThan(fresh);
+  });
+
   it('Md,mín = 0.8·W0·fctk,sup with W0 = b·h²/6', () => {
     expect(md0Of(C25, 0.2, 0.5)).toBeCloseTo(0.8 * (0.2 * 0.25 / 6) * 1.3 * C25.fctm * 1000, 9);
   });

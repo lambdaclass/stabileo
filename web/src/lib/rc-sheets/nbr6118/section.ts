@@ -50,6 +50,7 @@ export function stripAtAxial(s: Strip, t: NbrMat, n: number): StripState | null 
   if (stripState(s, t, hi).n < n || stripState(s, t, lo).n > n) return null;
   for (let i = 0; i < 80; i++) {
     const mid = (lo + hi) / 2;
+    if (mid === lo || mid === hi) break;
     if (stripState(s, t, mid).n > n) hi = mid; else lo = mid;
   }
   return stripState(s, t, (lo + hi) / 2);
