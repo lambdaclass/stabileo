@@ -389,7 +389,7 @@ function instance(): number {
 const INST = instance();
 const DEV_API_URL = process.env.VITE_API_URL || `http://localhost:${4100 + INST * 10}`;
 
-const ADMIN_CLIENT_ROUTES = ['/', '/users', '/institutions', '/map', '/metrics', '/ads', '/projects', '/feedback', '/autoresearch', '/audit-log', '/settings', '/allowlist', '/oauth/callback'];
+const ADMIN_CLIENT_ROUTES = ['/', '/users', '/institutions', '/map', '/metrics', '/ads', '/projects', '/feedback', '/autoresearch', '/ai', '/audit-log', '/settings', '/allowlist', '/oauth/callback'];
 
 function adminRootPlugin(): Plugin {
   const rewrite = (req: { url?: string }) => {
@@ -493,11 +493,13 @@ const baseConfig = defineConfig({
     __BLOG_TRANSLATIONS__: JSON.stringify(blogTranslations(__dirname)),
   },
   base: process.env.BASE_PATH || '/',
+  cacheDir: ADMIN ? 'node_modules/.vite-admin' : 'node_modules/.vite',
   server: {
     port: (ADMIN ? 4001 : 4000) + INST * 10,
     watch: { ignored: GENERATED_OUTPUT },
     // The /research pages import the catalog and reference results from ../research.
     fs: { allow: [searchForWorkspaceRoot(process.cwd()), resolve(__dirname, '../research')] },
+    ...(ADMIN ? {} : { proxy: { '/api': DEV_API_URL } }),
   },
   worker: {
     format: 'es',
@@ -568,6 +570,11 @@ const baseConfig = defineConfig({
           testTimeout: 15_000,
         },
       },
+      // The evals call a real model, so the project exists only with a key to spend.
+      ...(process.env.STABILEO_PLAN_EVAL_KEY || process.env.AI_EVAL_KEY ? [{
+        extends: true,
+        test: { name: 'eval', setupFiles: ['./vitest.setup.ts'], include: ['src/**/*.eval.ts'], testTimeout: 180_000 },
+      }] : []),
       {
         extends: true,
         test: {

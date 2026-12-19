@@ -1,0 +1,190 @@
+import { describe, expect, it } from 'vitest';
+import { layoutCirculation } from '../../model/building/circulation';
+import { stairLayout, stairRise, stairWalk, type StairLayout } from '../stairs';
+import { readStairs, structurePrompt } from '../to-structure';
+import type { PlanItem, PlanReading, PlanSheet, Pt, RegionItem } from '../types';
+
+const TREAD = 0.27;
+const treadsAt = (x0: number, x1: number, y0: number, n: number) => Array.from({ length: n }, (_, i) => [x0, y0 + i * TREAD, x1, y0 + i * TREAD]).flat();
+const wall = (a: Pt, b: Pt): PlanItem => ({ id: `w${a.join()}${b.join()}`, kind: 'wall', a, b, thicknessM: 0.24, bearing: 'unknown', certainty: 'read', source: 'code' });
+const box = (x0: number, y0: number, x1: number, y1: number): Pt[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+
+function sheet(items: PlanItem[], lines: number[]): PlanSheet {
+  return { id: 's', name: 'Planta', role: 'plan', source: { kind: 'dxf', fileName: 'x.dxf', lines }, scale: { metresPerUnit: 1, by: 'dxf' }, items, flags: [] };
+}
+
+/** A stairwell 2.46 m wide: two flights of nine risers side by side from y 1.36 to 3.52, the landing up to the back wall's face at 4.84 (a window in it), the doors in the front wall. */
+function uWell(edit?: RegionItem['stairEdit']): { sheet: PlanSheet; stair: RegionItem } {
+  const stair: RegionItem = { id: 'st', kind: 'stair', outline: box(0, 1.33, 2.46, 3.55), certainty: 'read', source: 'code', ...(edit ? { stairEdit: edit } : {}) };
+  const items: PlanItem[] = [
+    wall([-0.24, -0.12], [2.7, -0.12]), wall([-0.24, 4.96], [2.7, 4.96]), wall([-0.12, -0.12], [-0.12, 4.96]), wall([2.58, -0.12], [2.58, 4.96]),
+    { id: 'd1', kind: 'door', a: [0.06, -0.12], b: [0.96, -0.12], certainty: 'read', source: 'code' },
+    { id: 'd2', kind: 'door', a: [1.5, -0.12], b: [2.4, -0.12], certainty: 'read', source: 'code' },
+    { id: 'win', kind: 'window', a: [0.48, 4.96], b: [1.98, 4.96], certainty: 'read', source: 'code' },
+    stair,
+  ];
+  const divider = [1.14, 1.3, 1.14, 3.58, 1.32, 1.3, 1.32, 3.58];
+  return { sheet: sheet(items, [...treadsAt(0, 1.14, 1.36, 9), ...treadsAt(1.32, 2.46, 1.36, 9), ...divider]), stair };
+}
+
+const read = (s: { sheet: PlanSheet; stair: RegionItem }): StairLayout => stairLayout(s.sheet, s.stair)!;
+const ys = (o: Pt[]) => o.map((p) => p[1]);
+const xs = (o: Pt[]) => o.map((p) => p[0]);
+
+describe('a stair read from the steps drawn', () => {
+  it('reads two flights side by side as a U: up from the doors, the landing beyond them against the closed wall, never over the steps', () => {
+    const l = read(uWell());
+    expect(l.shape).toBe('U');
+    expect(l.by).toBe('drawing');
+    expect(l.flights.map((f) => f.risers)).toEqual([9, 9]);
+    expect(l.flights[0]!.foot[1]).toBeCloseTo(1.36, 6);
+    expect(l.flights[0]!.head[1]).toBeCloseTo(3.52, 6);
+    expect(l.flights[1]!.foot[1]).toBeCloseTo(3.52, 6);
+    expect(l.flights[1]!.head[1]).toBeCloseTo(1.36, 6);
+    expect(l.landingRun).toBeCloseTo(1.32, 6);
+    const landing = l.landings[0]!;
+    expect(Math.min(...ys(landing))).toBeCloseTo(3.52, 6);
+    expect(Math.max(...ys(landing))).toBeCloseTo(4.84, 6);
+    expect(Math.min(...xs(landing))).toBeCloseTo(0, 6);
+    expect(Math.max(...xs(landing))).toBeCloseTo(2.46, 6);
+    for (const f of l.flights) for (const p of [f.foot, f.head]) expect(p[1]).toBeLessThanOrEqual(Math.min(...ys(landing)) + 1e-9);
+  });
+
+  it('turns as the engineer says: the other flight first, or the landing at the other end', () => {
+    const plain = read(uWell());
+    const reversed = read(uWell({ reverse: true }));
+    expect(reversed.flights[0]!.foot[0]).toBeCloseTo(plain.flights[1]!.head[0], 6);
+    expect(reversed.landings[0]).toEqual(plain.landings[0]);
+    const other = read(uWell({ otherEnd: true }));
+    expect(other.flights[0]!.foot[1]).toBeCloseTo(3.52, 6);
+    expect(Math.max(...ys(other.landings[0]!))).toBeCloseTo(1.36, 6);
+    expect(Math.min(...ys(other.landings[0]!))).toBeCloseTo(0, 6);
+  });
+
+  it('takes a flight cut by the plan at a metre as long as the one beside it', () => {
+    const { sheet: s, stair } = uWell();
+    const cut = s.source.lines!.filter((_, i) => !(Math.floor(i / 4) >= 13 && Math.floor(i / 4) < 18));
+    const l = stairLayout({ ...s, source: { ...s.source, lines: cut } }, stair)!;
+    expect(l.flights.map((f) => f.risers)).toEqual([9, 9]);
+    expect(l.flights[1]!.head[1]).toBeCloseTo(1.36, 6);
+  });
+
+  it('reads two flights square to each other as an L, the landing where their axes meet', () => {
+    const stair: RegionItem = { id: 'l', kind: 'stair', outline: box(0, -0.05, 3.2, 3.2), certainty: 'read', source: 'code' };
+    const across = Array.from({ length: 9 }, (_, i) => [1 + i * TREAD, 2.16, 1 + i * TREAD, 3.16]).flat();
+    const s = sheet([{ id: 'd', kind: 'door', a: [0.1, -0.6], b: [0.9, -0.6], certainty: 'read', source: 'code' }, stair], [...treadsAt(0, 1, 0, 9), ...across]);
+    const l = stairLayout(s, stair)!;
+    expect(l.shape).toBe('L');
+    expect(l.flights[0]!.foot).toEqual([0.5, 0]);
+    expect(l.flights[0]!.head[1]).toBeCloseTo(2.16, 6);
+    expect(l.flights[1]!.foot[0]).toBeCloseTo(1, 6);
+    expect(l.flights[1]!.head[0]).toBeCloseTo(3.16, 6);
+    expect(Math.min(...xs(l.landings[0]!))).toBeCloseTo(0, 6);
+    expect(Math.max(...xs(l.landings[0]!))).toBeCloseTo(1, 6);
+    expect(Math.min(...ys(l.landings[0]!))).toBeCloseTo(2.16, 6);
+    expect(Math.max(...ys(l.landings[0]!))).toBeCloseTo(3.16, 6);
+    const walk = stairWalk(l, (p) => p);
+    expect(walk.path).toEqual([[0.5, 0], [0.5, 2.66], [3.16, 2.66]]);
+  });
+
+  it('reads one flight as straight, up from the end nearer a door', () => {
+    const stair: RegionItem = { id: 'r', kind: 'stair', outline: box(0, -0.05, 1.1, 3.3), certainty: 'read', source: 'code' };
+    const s = sheet([{ id: 'd', kind: 'door', a: [0.1, 4], b: [0.9, 4], certainty: 'read', source: 'code' }, stair], treadsAt(0, 1.1, 0, 12));
+    const l = stairLayout(s, stair)!;
+    expect(l.shape).toBe('straight');
+    expect(l.flights[0]!.foot[1]).toBeCloseTo(11 * TREAD, 6);
+    expect(stairLayout(s, { ...stair, stairEdit: { reverse: true } })!.flights[0]!.foot[1]).toBeCloseTo(0, 6);
+  });
+});
+
+describe('a stair guessed from its outline', () => {
+  it('lays a squat wide outline as a U with the landing at the end away from the door, and a narrow one as one flight', () => {
+    const wide: RegionItem = { id: 'u', kind: 'stair', outline: box(0, 0, 2.4, 3.6), certainty: 'inferred', source: 'ai' };
+    const door: PlanItem = { id: 'd', kind: 'door', a: [0.5, -0.1], b: [1.3, -0.1], certainty: 'read', source: 'code' };
+    const u = stairLayout(sheet([door, wide], []), wide)!;
+    expect(u.by).toBe('outline');
+    expect(u.shape).toBe('U');
+    expect(Math.max(...ys(u.landings[0]!))).toBeCloseTo(3.6, 6);
+    expect(Math.min(...ys(u.landings[0]!))).toBeCloseTo(2.4, 6);
+    const narrow: RegionItem = { ...wide, id: 'n', outline: box(0, 0, 1.1, 3.6) };
+    expect(stairLayout(sheet([door, narrow], []), narrow)!.shape).toBe('straight');
+  });
+
+  it('leaves an outline no stair could fill unread rather than invent one', () => {
+    const tiny: RegionItem = { id: 't', kind: 'stair', outline: box(0, 0, 0.4, 0.9), certainty: 'inferred', source: 'ai' };
+    const huge: RegionItem = { id: 'h', kind: 'stair', outline: box(0, 0, 9, 11), certainty: 'inferred', source: 'ai' };
+    expect(stairLayout(sheet([tiny], []), tiny)).toBeNull();
+    expect(stairLayout(sheet([huge], []), huge)).toBeNull();
+    expect(stairLayout({ ...sheet([huge], []), scale: { metresPerUnit: null, by: null } }, huge)).toBeNull();
+  });
+});
+
+describe('what the steps must rise', () => {
+  it('shares the storey height among the risers drawn and checks the step', () => {
+    const l = read(uWell());
+    const r = stairRise(l, 3, 1);
+    expect(r.risers).toBe(18);
+    expect(r.riser).toBeCloseTo(3 / 18, 9);
+    expect(r.tread).toBeCloseTo(TREAD, 6);
+    expect(r.blondel).toBeCloseTo(2 * (3 / 18) + TREAD, 6);
+    expect(r.ok).toBe(true);
+    expect(stairRise(l, 2.6, 1).ok).toBe(false);
+    expect(stairRise(l, 3.8, 1).ok).toBe(false);
+  });
+});
+
+describe('the stair laid in the model from the reading', () => {
+  it('keeps the flights on the steps drawn and the landing against the wall, as deep as drawn', () => {
+    const l = read(uWell());
+    const w = stairWalk(l, (p) => p);
+    const risers = Object.fromEntries(w.risers.flatMap((n, i) => (n === null ? [] : [[i, n]])));
+    const layout = layoutCirculation({ path: w.path.map(([x, y]) => ({ x, y })), width: w.width, zFrom: 0, zTo: 3, riserTarget: 0.175, maxSlope: 0.08, risers, landingRun: w.landingRun! });
+    expect(layout.flights.map((f) => f.risers)).toEqual([9, 9]);
+    expect(layout.flights[0]!.a.y).toBeCloseTo(1.36, 6);
+    expect(layout.flights[0]!.b.y).toBeCloseTo(3.52, 6);
+    expect(layout.flights[1]!.a.y).toBeCloseTo(3.52, 6);
+    expect(layout.flights[1]!.b.y).toBeCloseTo(1.36, 6);
+    expect(layout.flights[0]!.tread).toBeCloseTo(TREAD, 6);
+    expect(layout.flights[0]!.riser).toBeCloseTo(3 / 18, 6);
+    expect(layout.landings).toHaveLength(1);
+    const corners = layout.landings[0]!.corners;
+    expect(Math.min(...corners.map((c) => c.y))).toBeCloseTo(3.52, 6);
+    expect(Math.max(...corners.map((c) => c.y))).toBeCloseTo(4.84, 6);
+    expect(Math.min(...corners.map((c) => c.x))).toBeCloseTo(0, 6);
+    expect(Math.max(...corners.map((c) => c.x))).toBeCloseTo(2.46, 6);
+    expect(layout.landings[0]!.z).toBeCloseTo(1.5, 6);
+    expect(layout.issues).toEqual([]);
+  });
+});
+
+describe('the stair handed to the AI with the confirmed reading', () => {
+  const reading = (): PlanReading => ({
+    version: 1, stage: 'confirmed', sheets: [uWell().sheet],
+    levels: [{ id: 'l', name: 'Piso', elevationM: 0, heightM: 3, sheetId: 's', repeats: 2 }],
+  });
+
+  it('gives its walking line, risers and landing in the reading\'s frame, once per storey whose plan shows it', () => {
+    const stairs = readStairs(reading());
+    expect(stairs.map((s) => s.storey)).toEqual(['Piso 1', 'Piso 2']);
+    const s = stairs[0]!;
+    expect(s.shape).toBe('U');
+    expect(s.risers).toEqual([9, null, 9]);
+    expect(s.landingRun).toBeCloseTo(1.32, 6);
+    const shift = (p: Pt): Pt => [p[0] + 0.24, p[1] + 0.12];
+    const expected = [[0.57, 1.36], [0.57, 4.18], [1.89, 4.18], [1.89, 1.36]].map((p) => shift(p as Pt));
+    s.path.forEach((p, i) => { expect(p[0]).toBeCloseTo(expected[i]![0], 6); expect(p[1]).toBeCloseTo(expected[i]![1], 6); });
+    expect(s.well.max[1]).toBeCloseTo(4.84 + 0.12, 6);
+  });
+
+  it('writes it into the request so the AI copies it rather than lays its own', () => {
+    const p = structurePrompt(reading());
+    expect(p).toContain('a U stair read from the steps drawn: walking line 0.81,1.48 0.81,4.30 2.13,4.30 2.13,1.48, width 1.14; risers 9, 0, 9 (18 of 0.17 m for 3.00 m); landing_run 1.32; landing');
+    expect(p).toContain('never over a flight');
+  });
+
+  it('leaves the risers to the model when the steps drawn cannot climb the storey', () => {
+    const r = reading();
+    r.levels[0]!.heightM = 4.5;
+    expect(readStairs(r)[0]!.risers).toBeNull();
+  });
+});
