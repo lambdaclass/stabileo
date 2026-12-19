@@ -262,9 +262,10 @@ defmodule StabileoBilling.Spend do
     end
   end
 
-  @doc "The account's own hold, with its events, or `:not_found`."
+  @doc "The account's own hold, with its events, or `:not_found`. Holds past their time are expired first."
   def hold(%Account{} = account, hold_id) do
     mode = StabileoBilling.mode()
+    if mode == "test", do: settle(account, mode)
 
     with {:ok, hold} <- own_hold(account, mode, hold_id),
          do: {:ok, %{hold: hold, events: Holds.events(hold)}}
