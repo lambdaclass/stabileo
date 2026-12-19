@@ -11,6 +11,7 @@ import { getElevation, hasElevation, VERTICAL_AXIS, type CoordinateNode } from '
 import { APP_VERSION } from '../build-info';
 import { t } from '../i18n';
 import { aiKeys } from './keys.svelte';
+import { SandboxRouteUnavailable, type SpendRun } from './reservation';
 import type { LlmImage, LlmProgress } from './providers/types';
 import type { BuildingSpec } from '../pro/ai-building/spec';
 import type { PlanBuildingSpec } from '../pro/ai-building/plan-spec';
@@ -387,6 +388,8 @@ export interface BuildOptions {
   onProgress?: (p: LlmProgress) => void;
   /** A mode the person chose: `build` always answers with a tool, `ask` never gets one. */
   intent?: 'build' | 'ask';
+  /** The held run every call of this build spends from. */
+  spend?: SpendRun;
 }
 
 export const aiTakesImages = (): boolean => aiKeys.active !== null;
@@ -426,6 +429,7 @@ export async function buildModel(
       creds, description, locale ?? 'en', analysisMode ?? '2d', modelContext, currentSnapshot, messages, solverDiagnostics, signal, opts,
     );
   }
+  if (opts.spend) throw new SandboxRouteUnavailable();
   if (opts.images?.length || messages?.some((m) => m.images?.length)) throw new Error(t('ai.attach.backendNoImages'));
   const body: Record<string, unknown> = {
     description,
