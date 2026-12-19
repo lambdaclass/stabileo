@@ -9,8 +9,8 @@ import { rulesFor } from '../../codes';
 import { SHEET_CODES, sheetCodeOfOption } from '../../types';
 import { concreteClasses, concreteModulus } from '../../concrete-classes';
 import { alpha0t, etaC, fbdOf, lapOf, lbOf, md0Of, nbrMat, vc0Of, vrd2Of } from '../basis';
-import { designFlexure, stripCapacity } from '../section';
-import { minArea } from '../beam-flexure';
+import { designFlexure, strainAt, stripCapacity } from '../section';
+import { minArea, w0Of } from '../beam-flexure';
 import { shearState, torsionState } from '../beam-shear';
 import { axis, gammaN, tieDiaFor, tieMaxOf } from '../column-design';
 import { keOf, kOf, wpOf } from '../punching';
@@ -29,6 +29,15 @@ describe('NBR 6118 materials (8.2, 8.3, 12.3)', () => {
     expect(C25.fyd).toBeCloseTo(434.78, 2);
     expect(C25.ecs).toBeCloseTo((0.8 + 0.2 * 25 / 80) * 5600 * 5, 6);
     expect(concreteModulus('nbr6118-2023', 25)).toBe(Math.round(C25.ecs));
+  });
+
+  it('past C50: fct,m = 2.12·ln(1 + 0.11·fck) (8.2.5) and εc2 = 2 ‰ + 0.085 ‰·(fck − 50)^0.53, the pivot of domain 5 (8.2.10.1)', () => {
+    const c70 = nbrMat({ fc: 70, fy: 500 });
+    expect(c70.fctm).toBeCloseTo(2.12 * Math.log(1 + 0.11 * 70), 12);
+    expect(c70.ec2).toBeCloseTo((2 + 0.085 * 20 ** 0.53) / 1000, 12);
+    expect(C25.ec2).toBe(0.002);
+    expect(strainAt(c70, 0.1, 1e6, 0.5)).toBeCloseTo(c70.ec2, 6);
+    expect(strainAt(c70, (1 - c70.ec2 / c70.ecu) * 0.5, 0.9, 0.5)).toBeCloseTo(c70.ec2, 12);
   });
 
   it('ηc of 8.2.10.1 (2023): 1 up to C40, (40/fck)^⅓ past it', () => {
@@ -55,6 +64,15 @@ describe('flexure (17.2.2, 17.3.5.2.1)', () => {
     expect(minArea(t, 0.25, 0.6, 0.55)).toBe(fresh);
     expect(minArea(nbrMat({ fc: 50, fy: 500 }), 0.25, 0.6, 0.55)).toBeGreaterThan(fresh);
     expect(minArea(nbrMat({ fc: 45, fy: 600 }), 0.25, 0.6, 0.55)).toBeLessThan(fresh);
+  });
+
+  it('a T\'s W0 at the fibre in tension: a sagging T asks more than its web alone, a hogging one more still', () => {
+    const flange = { bf: 1.0, hf: 0.1 };
+    expect(w0Of(0.2, 0.5, undefined, 'pos')).toBeCloseTo(0.2 * 0.25 / 6, 12);
+    expect(w0Of(0.2, 0.5, flange, 'pos')).toBeGreaterThan(0.2 * 0.25 / 6);
+    expect(w0Of(0.2, 0.5, flange, 'neg')).toBeGreaterThan(w0Of(0.2, 0.5, flange, 'pos'));
+    const t = nbrMat({ fc: 40, fy: 500 });
+    expect(minArea(t, 0.2, 0.5, 0.45, flange, 'neg')).toBeGreaterThan(minArea(t, 0.2, 0.5, 0.45));
   });
 
   it('Md,mín = 0.8·W0·fctk,sup with W0 = b·h²/6', () => {
@@ -97,6 +115,16 @@ describe('shear and torsion (17.4, 17.5)', () => {
     expect(t.trd2).toBeCloseTo(0.5 * 0.9 * C25.fcd * t.ae * t.he * 1000, 6);
     expect(t.interaction).toBeCloseTo(80 / sh.vrd2 + 15 / t.trd2, 9);
     expect(torsionState(C25, beamCtx, 0.25, 0.5, sh, 15, 'compatibility').design).toBe(false);
+  });
+
+  it('17.5.1.4.1: where A/u < 2·c1, Ae and ue run on the axes of the corner bars', () => {
+    const sh = shearState(C25, 0.14, 0.2, 10, 0);
+    const t = torsionState(C25, beamCtx, 0.14, 0.2, sh, 2, 'equilibrium', 6.3, 12.5);
+    const c1 = 0.025 + 0.0063 + 0.00625, au = 0.14 * 0.2 / (2 * 0.34);
+    expect(au).toBeLessThan(2 * c1);
+    expect(t.he).toBeCloseTo(au, 9);
+    expect(t.ae).toBeCloseTo((0.14 - 2 * c1) * (0.2 - 2 * c1), 9);
+    expect(t.ue).toBeCloseTo(2 * (0.14 - 2 * c1 + 0.2 - 2 * c1), 9);
   });
 });
 
@@ -148,6 +176,18 @@ describe('columns (15.8, 17.3.5.3, 18.4)', () => {
     const r = nbr6118Rules.columnRow(d, { mat: { fc: 30, fy: 500 }, cover: 0.03, tieDia: 6.3, diameters: [10, 12.5, 16, 20, 25] }, undefined, f);
     expect(r.verifications.filter((v) => !v.ok).map((v) => v.label)).toEqual([]);
     expect(r.checks.area).toBeGreaterThanOrEqual(Math.max(0.004 * 0.12, 0.15 * 1500 / (500 / 1.15 * 1000)) * 1e4 - 1e-6);
+  });
+
+  it('17.3.5.3.2 counts the splice: 5 % of bars passes on a column of its own and fails lapped with the one below', () => {
+    const d: ColumnDemand = { key: 'column:1:0', name: 'P1', b: 0.3, h: 0.4, length: 3, lu: 2.6, psiTop: 1, psiBot: 1, cases: [
+      { combo: 'U', pu: 500, mxTop: 20, mxBot: -10, myTop: 5, myBot: -5, vx: 10, vy: 5 },
+    ] };
+    const ctx = { mat: { fc: 30, fy: 500 }, cover: 0.03, tieDia: 8, diameters: [10, 12.5, 16, 20, 25] };
+    const cage = { corner: 25, nx: 2, dx: 25, ny: 2, dy: 25, tieDia: 8, tieSpacing: 0.15 };
+    const rho = (r: ReturnType<typeof nbr6118Rules.columnRow>) => r.verifications.find((v) => v.label === 'rcSheets.v.rhoMax')!;
+    expect(nbr6118Rules.columnRow(d, ctx, cage, f).checks.area / (0.12 * 1e4)).toBeGreaterThan(0.04);
+    expect(rho(nbr6118Rules.columnRow(d, ctx, cage, f)).ok).toBe(true);
+    expect(rho(nbr6118Rules.columnRow(d, ctx, cage, f, { fromBelow: true, belowDia: 25 })).ok).toBe(false);
   });
 });
 

@@ -18,6 +18,8 @@ import { faceLayout, groupsArea, meshArea, proposeBeamFace, proposeMesh } from '
 import { DEFLECTION_SUPPORTS, LOAD_MONTHS, type DeflectionSettings, type DeflectionSupport, type LoadMonths } from './design-options';
 import { check, isGenerous, type BeamAdopted, type CheckLine, type SlabAdopted, type Step, type StepGroup } from './types';
 import { nameText, withCriterion } from './criteria';
+import { ktOf } from './is456/basis';
+import { nbrMat } from './nbr6118/basis';
 
 export { DEFLECTION_SUPPORTS, LOAD_MONTHS, type DeflectionSettings, type DeflectionSupport, type LoadMonths };
 
@@ -547,9 +549,7 @@ export function is456Deflection(mech: Pick<DeflectionMechanics, 'crackedInertia'
     const basic = x.ends === 'cantilever' ? 7 : x.ends === 'both' ? 26 : 20;
     const long = x.L > 10 && x.ends !== 'cantilever' ? 10 / x.L : 1;
     const ptReq = 100 * Math.max(sec.AsReq, 1e-9) / (sec.b * sec.d);
-    const fs = 0.58 * x.fy * Math.min(1, sec.AsReq / Math.max(sec.As, 1e-12));
-    const den = 0.225 + 0.00322 * fs - 0.625 * Math.log10(1 / ptReq);
-    const kt = den > 0.5 ? Math.min(2, 1 / den) : 2;
+    const { kt, fs } = ktOf(x.fy, sec.AsReq, sec.As, ptReq);
     const bwbf = x.flangeRatio && x.flangeRatio > 1 ? 1 / x.flangeRatio : 1;
     const kf = bwbf <= 0.3 ? 0.8 : 0.8 + 0.2 * (bwbf - 0.3) / 0.7;
     const cantileverLong = x.ends === 'cantilever' && x.L > 10;
@@ -635,8 +635,7 @@ export function nbr6118Deflection(mech: Pick<DeflectionMechanics, 'crackedInerti
     if (!x.service) return noService('rcSheets.v.deflectionNoService', '17.3.2', [depthStep], x.refusal);
     const st = combinedStates(x.service, s.sustained);
     const fck = x.fc;
-    const ecs = Math.min(1, 0.8 + 0.2 * fck / 80) * (fck <= 50 ? 5600 * Math.sqrt(fck) : 21500 * (fck / 10 + 1.25) ** (1 / 3)) * 1000;
-    const fctm = (fck <= 50 ? 0.3 * fck ** (2 / 3) : 2.12 * Math.log(1 + 0.1 * (fck + 8))) * 1000;
+    const nm = nbrMat({ fc: fck, fy: x.fy }), ecs = nm.ecs * 1000, fctm = nm.fctm * 1000;
     const alpha = sec.flange && sec.flange.bf > sec.b ? 1.2 : 1.5;
     const n = ES / (ecs / 1000);
     const branson = (moment: number) => {

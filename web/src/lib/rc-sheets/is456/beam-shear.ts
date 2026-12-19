@@ -55,6 +55,6 @@ export function torsionState(t: Is456Mat, c: BeamContext, b: number, h: number, 
   const design = tdDesign > 1e-6 && sh.tauV > sh.tauC + 1e-12;
   const asv = design ? (tdDesign / (b1 * d1 * fys * KN) + sh.vu / (2.5 * d1 * fys * KN)) * 1e4 : 0;
   const asvMin = design ? (sh.tauV - sh.tauC) * b / fys * 1e4 : 0;
-  const x1 = b - 2 * c.cover, y1 = h - 2 * c.cover;
+  const x1 = Math.min(b, h) - 2 * c.cover, y1 = Math.max(b, h) - 2 * c.cover;
   return { td: Math.abs(td), tdDesign, design, compatibility, b1, d1, asv, asvMin, sMax: tdDesign > 1e-6 ? Math.min(x1, (x1 + y1) / 4, 0.3) : Infinity, mt: design ? tdDesign * (1 + h / b) / 1.7 : 0 };
 }

@@ -146,6 +146,8 @@ export function columnRow(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdop
   const ctText = `${ct.x} (b) · ${ct.y} (h)${ict.x + ict.y ? ` · ${ict.x} (b, 2) · ${ict.y} (h, 2)` : ''}`;
   const sh = shearRatios(d, c, t, a, ct);
   const shearX = Math.max(0, ...sh.map((x) => x.x)), shearY = Math.max(0, ...sh.map((x) => x.y));
+  /** 17.3.5.3.2 counts the bars of the splice: where the column laps with the one below, that section holds both. */
+  const lapped = stack.fromBelow ? 2 : 1;
   const spliceOf = (dia: number) => (tension ? lapOf(t, dia, true, true, 1) : lapOf(t, dia, false));
   const mixed = stack.belowDia !== undefined && stack.belowDia > longest;
   const splice = spliceOf(Math.max(longest, stack.belowDia ?? longest));
@@ -156,7 +158,7 @@ export function columnRow(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdop
     check('rcSheets.v.biaxial', ratio <= 1 + 1e-6, { clause: '17.2.5', demand: gov?.c.combo ?? '', capacity: '', ratio }),
     check('rcSheets.nbr6118.v.colSize', minDim >= 0.14 - 1e-9 && Ag >= 0.036 - 1e-9, { clause: '13.2.3', demand: `${fmt(minDim * 100, 0)} cm · ${fmt(Ag * 1e4, 0)} cm²`, capacity: gn > 1 ? `≥ 14 cm · ≥ 360 cm²; γn = ${fmt(gn, 2)}` : '≥ 19 cm' }),
     check('rcSheets.v.rhoMin', area >= lo0 - 1e-6, { clause: '17.3.5.3.1', demand: `${fmt(lo0)} cm²`, capacity: `${fmt(area)} cm²`, ratio: area > 0 ? lo0 / area : Infinity }),
-    check('rcSheets.v.rhoMax', area <= cap + 1e-6, { clause: '17.3.5.3.2', demand: `${fmt(area / (Ag * 1e4) * 100)} %`, capacity: '≤ 8 %' }),
+    check('rcSheets.v.rhoMax', lapped * area <= cap + 1e-6, { clause: '17.3.5.3.2', demand: `${stack.fromBelow ? '2 × ' : ''}${fmt(area / (Ag * 1e4) * 100)} %`, capacity: '≤ 8 %' }),
     check(U('rcSheets.v.barDia'), thinnest >= MIN_DIA && longest <= maxDia + 1e-9, { clause: '18.4.2.1', demand: `Ø${thinnest} … Ø${longest}`, capacity: `Ø${MIN_DIA} ≤ Ø ≤ b/8 = ${fmt(maxDia, 1)} mm` }),
     check(U('rcSheets.v.colSpacing'), spacingOk, { clause: '18.4.2.2', capacity: '≥ max(20 mm; Ø; 1.2·dmáx)' }),
     ...(!adopted && first.exhausted ? [check('rcSheets.v.colNoLayout', false, { clause: '17.3.5.3', demand: `${fmt(Math.max(ast, lo0))} cm²`, capacity: `≤ ${fmt(area)} cm²` })] : []),
@@ -200,7 +202,7 @@ export function columnRow(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdop
     {
       title: 'rcSheets.g.interaction',
       steps: [
-        { label: 'rcSheets.nbr6118.s.method', formula: `εcu = ${fmt(t.ecu * 1000, 1)} ‰, εc2 = 2 ‰; C = σcd·b·λ·x; σsd = Es·εs ≤ fyd (17.2.2)`, value: '' },
+        { label: 'rcSheets.nbr6118.s.method', formula: `εcu = ${fmt(t.ecu * 1000, 1)} ‰, εc2 = ${fmt(t.ec2 * 1000, 2)} ‰; C = σcd·b·λ·x; σsd = Es·εs ≤ fyd (17.2.2)`, value: '' },
         { label: 'rcSheets.s.tuples', formula: (gov?.x.slender || gov?.y.slender) ? '(NSd, Md,tot,x, Md,tot,y), M ≥ M1d,mín' : '(NSd, MSd,x, MSd,y) i · j, M ≥ M1d,mín', value: String(all.length) },
         { label: U('rcSheets.s.emin'), formula: 'M1d,mín = NSd·(0.015 + 0.03·h) (11.3.3.4.3)', value: `${fmt((gov?.x.e ?? 0) * 1000, 0)} · ${fmt((gov?.y.e ?? 0) * 1000, 0)} mm` },
         { label: 'rcSheets.s.rhoReq', formula: 'ρ = As/Ac (NSd, MSd,x, MSd,y)', value: `${fmt(ast / (Ag * 1e4) * 100, 2)} % → ${fmt(ast)} cm²`, ok: !impossible },
