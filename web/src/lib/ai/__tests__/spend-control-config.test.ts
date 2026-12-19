@@ -40,6 +40,8 @@ describe('the AI panel reads spending control from the billing configuration', (
       () => Promise.resolve({ enabled: true, mode: 'staging', sandbox: true }),
       () => Promise.resolve({ enabled: 'yes', mode: 'test', sandbox: true }),
       () => Promise.resolve({ enabled: true, mode: 'live', sandbox: true }),
+      () => Promise.resolve({ enabled: true, mode: 'live', sandbox: false, client: null }),
+      () => Promise.reject(new ApiError(404, 'not_found', 'x')),
     ];
     for (const fail of failures) {
       config.mockImplementationOnce(fail);
@@ -55,7 +57,7 @@ describe('the AI panel reads spending control from the billing configuration', (
     expect(await spendControlState()).toBe('on');
   });
 
-  it('off as before: built without billing, AI not from the service, a backend with no billing (404), or a valid configuration that turns it off or is live', async () => {
+  it('off as before only on a trusted signal: built without billing, AI not from the service, or a valid configuration that says enabled: false', async () => {
     flags.billing = false;
     expect((await attempt()).outcome).toEqual({ status: 'disabled', value: 'ran' });
     expect(config).not.toHaveBeenCalled();
@@ -65,12 +67,7 @@ describe('the AI panel reads spending control from the billing configuration', (
     expect(await spendControlState()).toBe('off');
 
     flags.service = true;
-    config.mockImplementationOnce(() => Promise.reject(new ApiError(404, 'not_found', 'x')));
-    const noBilling = await attempt();
-    expect(noBilling.control).toBe('off');
-    expect(noBilling.run).toHaveBeenCalledWith(null);
-
-    for (const c of [{ ...valid, enabled: false }, { enabled: true, mode: 'live', sandbox: false, client: null }]) {
+    for (const c of [{ ...valid, enabled: false }, { enabled: false, mode: 'live', sandbox: false, client: null }]) {
       billingStore.config = null;
       config.mockResolvedValueOnce(c);
       const { control, outcome, run } = await attempt();
@@ -80,9 +77,25 @@ describe('the AI panel reads spending control from the billing configuration', (
     }
   });
 
+  it('reads the configuration afresh for every decision: a stale cache never decides, and a 404 after an active state stops the run', async () => {
+    billingStore.config = { ...valid, enabled: false } as never;
+    config.mockResolvedValueOnce(valid);
+    expect(await spendControlState()).toBe('on');
+    config.mockRejectedValueOnce(new ApiError(404, 'not_found', 'x'));
+    expect(await spendControlState()).toBe('unknown');
+    expect(billingStore.config).toBeNull();
+    config.mockRejectedValueOnce(new ApiError(401, 'missing_token', 'x'));
+    expect(await spendControlState()).toBe('unknown');
+    config.mockResolvedValueOnce(valid);
+    expect(await spendControlState()).toBe('on');
+    expect(config).toHaveBeenCalledTimes(4);
+  });
+
   it('reads the fields strictly', () => {
     expect(controlFrom(valid)).toBe('on');
     expect(controlFrom({ ...valid, sandbox: false })).toBe('unknown');
+    expect(controlFrom({ enabled: true, mode: 'live', sandbox: false })).toBe('unknown');
+    expect(controlFrom({ enabled: false, mode: 'live', sandbox: false })).toBe('off');
     expect(controlFrom(null)).toBe('unknown');
     expect(controlFrom('on')).toBe('unknown');
   });

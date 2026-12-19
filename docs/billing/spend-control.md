@@ -50,13 +50,15 @@ What the step costs is measured on the server from the simulated usage, with the
 
 The AI service names any request that offers the model tools `edit_model`, which is why a build's own calls carry that name.
 
-**The panel's guard** (`web/src/lib/ai/spend-guard.ts`). The control is one of three states, read from `GET /billing/config`:
+**The panel's guard** (`web/src/lib/ai/spend-guard.ts`). The control is one of three states, read afresh from `GET /billing/config` for every decision (a cached answer never decides):
 
 | State | When | What happens |
 |---|---|---|
-| `off` | built without billing, the AI not from the Stabileo service, a backend with no billing at all (404 on `/billing/config`), or a valid configuration with `enabled: false` or `mode: live` | The work runs as it always did |
-| `unknown` | the configuration cannot be read (network, timeout, 5xx, 401, a cut body) or is not valid (an unknown mode, `sandbox` not matching the mode) | Nothing runs and nothing is charged; the next try reads the configuration again |
+| `off` | built without billing, the AI not from the Stabileo service (a key of the person's own included), or a valid configuration with `enabled: false` | The work runs as it always did |
+| `unknown` | the configuration cannot be read (network, timeout, 404, 5xx, 401, a cut body), is not valid (an unknown mode, `sandbox` not matching the mode), or is enabled live, which this line never spends | Nothing runs and nothing is charged; the next try reads the configuration again |
 | `on` | a valid `test` configuration with `enabled: true` | Nothing runs without a hold |
+
+A 404 does not show the service is off: a route, a proxy or an incomplete deploy can answer it. A backend without billing is paired with a web built without it, or answers `enabled: false`.
 
 | Situation, control on | What happens |
 |---|---|
@@ -74,18 +76,33 @@ The AI service names any request that offers the model tools `edit_model`, which
 
 **Intents.** One key per thing the person asked for. A double click reaches the same pending outcome; a new request is a new key. After `uncertain`, `interrupted` or `unavailable` the panel keeps the intent and offers to retry it: the retry sends the same text and images under the same key, and when a reservation was asked for, looks the hold up first (`GET /reservations?idempotency_key=`): open, it runs on it with no new quote or confirmation; closed or expired, it runs nothing and says so; not found, it is priced afresh. Sending something else, opening another project or changing account lets the kept intent go, closing its hold as `cancelled` if it is still open (the server lets an abandoned hold expire otherwise).
 
+**Every AI entry point with managed AI and the control on or unknown** (`web/src/lib/ai/__tests__/spend-route.test.ts` follows each to the transport; the server checks are in `sandbox_ai_test.exs` and `panel_intent_test.exs`):
+
+| Entry point | Quote | Request operation | Transport |
+|---|---|---|---|
+| Panel: build on an empty canvas | `build_model` | `edit_model` | sandbox route, held |
+| Panel: edit of the model on the canvas | `edit_model` | `edit_model` | sandbox route, held |
+| Panel: fix of the solver's issues | `edit_model` | `edit_model` | sandbox route, held (confirmation and stop as any panel request) |
+| Panel: ask | `chat` | `chat` | sandbox route, held |
+| Panel: images attached (plans, photos) | `read_plan`, per sheet | `read_image`, and `edit_model` for its corrected call | sandbox route, held |
+| AI review of results (panel and toolbar) | none | `other` | stopped in the browser: "no quote in the test environment" |
+| Explanation of a diagnostic, interpretation of results | none | `other` | stopped in the browser |
+| Plan reading workspace (PDF, DXF, image) and its edits | none (no confirmation there) | `read_image`, `edit_model` | stopped in the browser |
+| Any managed call without a hold | — | — | stopped in the browser (`SpendNotCovered`), and refused by the sandbox route (422) if it got there |
+| A key of the person's own | — | — | to that provider, as always |
+
+The `engineering_review` quote exists, but the review calls declare `other`, so they are not run under it: renaming them would be reclassifying. Calls the sandbox stops are never sent to the usual AI route either.
+
 | Path in the app | Overlap with a held run | Outcome |
 |---|---|---|
-| The panel's build, edit, read or ask | One at a time per panel (`buildLoading`) | Held |
-| The fix of solver issues, the AI review of results, the toolbar review, plan reading and its edits, explanations | Can run while a held build is open | Never held: they carry no run, go as they always did, and cannot spend from the build's hold |
-| Two browser tabs | Each has its own panel and intents | Two holds, both counted |
+| The panel's build, edit, fix, read or ask | One at a time per panel (`buildLoading`) | Held |
+| Review, explanations, plan reading | Can start while a held build is open | Stopped before leaving (control on); never take the build's hold |
+| Two browser tabs | Each has its own panel and intents | Two holds, both counted, each step charged to its own |
 | Stopping during the confirmation or the run | — | Nothing reserved, or the hold closed `cancelled` |
 | Another project while an intent is kept | — | The kept hold is released |
-| Another account | Requests of a held run under the new session are `not_found` | Nothing charged; the old hold expires |
+| Another account | Requests of a held run under the new session are `not_found` | Nothing charged; the old hold expires and is released |
 
-**Estimates** (`StabileoBilling.Estimates`): measured from the last 30 days of real requests once there are 20 with a reported cost, else the simulation's assumed table, labeled as such. Tiers scale them (economy ×0.1, advanced ×4.8) and name the model a hold runs on (Haiku, Sonnet, Opus).
-
-**API:** `/api/v1/billing/spend` (summary), `/limits`, `/estimates` (the quote), `/reservations`, `GET /reservations?idempotency_key=` (an intent's hold, with its events), `/reservations/:id` (with its events), `/reservations/:id/close` (`completed`, `failed`, `cancelled`), `/reservations/:id/simulate` (the Consumo tab's run), `/history`; and staff's `GET /api/v1/admin/billing/holds`. Errors: 409 `confirmation_required`, `quote_stale`, `quote_expired`, `quote_used`, `idempotency_key_reused`, `reservation_mismatch`, `step_key_reused`, `hold_closed`; 422 `spend_refused` (with reason and alternatives), `insufficient_credits`, `over_reservation`; 404 `quote_not_found`; 403 `spend_controls_sandbox_only`.
+**What this does not show.** All of this runs against the sandbox route and its simulated provider. It does not show that the live AI proxy (`StabileoAi.Controllers.ProxyController`) applies spending control: it does not, it reads live balances only, and this line does not change it.
 
 ## Holds while things change (sandbox policy)
 

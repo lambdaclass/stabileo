@@ -13,7 +13,7 @@ import type {
 import { uiStore } from '../store';
 import { accessToken, renewSession } from '../api/client';
 import { aiService, serviceBaseUrl } from './service.svelte';
-import { declaredOperation, SandboxRouteUnavailable, SpendStepRefused, sandboxAiBaseUrl } from './reservation';
+import { declaredOperation, SandboxRouteUnavailable, SpendNotCovered, SpendStepRefused, sandboxAiBaseUrl } from './reservation';
 import { operationOf, type AiOperation } from './operation';
 import { axesStore } from '../axes/axes.svelte';
 import { OPENROUTER_MODELS, type AiCredentials } from './keys.svelte';
@@ -59,6 +59,7 @@ async function providerFor(creds: AiCredentials): Promise<LlmProvider> {
 
 async function complete(creds: AiCredentials, req: LlmRequest): Promise<LlmResponse> {
   if (req.spend && !creds.service) throw new SandboxRouteUnavailable();
+  if (creds.service && !req.spend && (await (await import('./spend-control.svelte')).spendControlState()) !== 'off') throw new SpendNotCovered(t('spend.notCovered'));
   const provider = await providerFor(creds);
   if (creds.service) return completeOnService(provider, creds, req);
   try {

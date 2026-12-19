@@ -82,6 +82,7 @@ async function boot(page: Page, opts: { signedIn: boolean; serviceOn?: boolean; 
     if (host === 'api.anthropic.com' || host === 'api.openai.com' || host === 'openrouter.ai') backend.providerHosts.push(host);
   });
   await page.route('**/api/v1/**', (r) => json(r, 404, { error: 'not_found', message: 'Resource not found' }));
+  await page.route('**/api/v1/billing/config', (r) => json(r, 200, { data: { enabled: false, mode: 'test', sandbox: true, client: null } }));
   await page.route('**/api/v1/auth/config', (r) =>
     json(r, 200, { user_login_enabled: true, terms_version: '2026-10-27', google_login: true, ai_service_enabled: opts.serviceOn !== false }),
   );
