@@ -179,6 +179,10 @@ const messages: Translations = {
   "loads.is.seismic.note.eccentricity": "Punkt 7.8.2 zwiększa też mimośród statyczny 1,5 raza: daje go analiza, sprawdź go osobno.",
   "loads.is.seismic.note.modalIgnored": "Żądana analiza modalna nie jest używana: ten plan stosuje metodę statyczną równoważną (7.6).",
   "loads.is.seismic.note.notCovered": "Nieregularności (tablice 5 i 6), składowa pionowa (6.3.3), 30 % w drugim kierunku dla układów nieortogonalnych (6.3.2.2) i kontrola przemieszczeń międzykondygnacyjnych (7.11.1) nie są generowane: sprawdź je osobno.",
+  "regulations.name.is800": "IS 800 ({edition}), stany graniczne",
+  "steelSheet.country.IN": "Indie",
+  "steelSheet.is800.basis": "{clause}: IS 800:2007 idzie tu za EN 1993-1-1; obliczenia zapisano jej wzorami i numeracją ({ec3}), z γm0 = 1,10 i γm1 = 1,25 według IS 800 (tablica 5).",
+  "steelSheet.is800.scope": "Sprawdzenie według EN 1993-1-1 ze współczynnikami częściowymi IS 800 (γm0 = 1,10, γm1 = 1,25, tablica 5) i αLT z 8.2.2: rozciąganie (6), ściskanie z krzywymi tablicy 10 (7.1.2), zginanie i zwichrzenie (8.2), ścinanie (8.4), siły złożone (9.2, 9.3). Klasy przekrojów i granica niestateczności środnika przy ścinaniu z EN 1993-1-1, surowsze niż tablica 2 i 8.4.2, pozostają.",
 };
 
 export default messages;

@@ -546,6 +546,7 @@ const overlay: Record<string, string> = {
   "rcSheets.leftOut.prestressed": "{name} ({level}): protendida. Seus cabos são dimensionados pelas regras da protensão, não pelas do betão armado.",
   "rcSheets.leftOut.summary.one": "1 elemento de betão não é dimensionado por estas planilhas",
   "rcSheets.leftOut.summary.other": "{n} elementos de betão não são dimensionados por estas planilhas",
+  "rcSheets.nbr6118.s.vc": "Parcela do betão, modelo I",
   "rcSheets.order.concrete": "Betão (m³)",
   "rcSheets.order.concreteLine": "betão {m3} m³",
   "rcSheets.order.note": "por nível: betão e barras de {length} m por diâmetro, com {waste} % de perda no aço; o betão não inclui o que fica na tubulação da bomba",

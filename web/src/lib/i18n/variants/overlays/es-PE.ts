@@ -295,6 +295,7 @@ const overlay: Record<string, string> = {
   "rcSheets.leftOut.prestressed": "{name} ({level}): postesada. Sus cables se diseñan con las reglas del pretensado, no con las del concreto armado.",
   "rcSheets.leftOut.summary.one": "1 elemento de concreto no lo dimensionan estas planillas",
   "rcSheets.leftOut.summary.other": "{n} elementos de concreto no los dimensionan estas planillas",
+  "rcSheets.nbr6118.s.vc": "Aporte del concreto, modelo I",
   "rcSheets.order.concrete": "Concreto (m³)",
   "rcSheets.order.concreteLine": "concreto {m3} m³",
   "rcSheets.order.note": "por nivel: concreto y barras de {length} m por diámetro, con {waste} % de desperdicio en el acero; el concreto no suma lo que queda en la cañería de la bomba",

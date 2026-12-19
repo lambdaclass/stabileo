@@ -340,6 +340,11 @@ export const ROLE_CATALOG: readonly RoleOption[] = Object.freeze([
     nameKey: 'regulations.name.is456Concrete', family: 'india',
     maturity: 'IMPLEMENTED_PROVISIONAL', requiresConfig: false, tools: { sheets: true },
   },
+  {
+    adapterId: 'nbr6118-2023', role: 'concrete', edition: '2023',
+    nameKey: 'regulations.name.nbr6118Concrete', family: 'brazil',
+    maturity: 'IMPLEMENTED_PROVISIONAL', requiresConfig: false, tools: { sheets: true },
+  },
   // ── steel: CIRSOC 301 now EXISTS in the surface, honestly unsupported ──
   {
     // Bindable and EXPERIMENTAL, like every steel code: the steel sheets check to it as a module in testing, and
@@ -358,6 +363,18 @@ export const ROLE_CATALOG: readonly RoleOption[] = Object.freeze([
   {
     adapterId: 'nsr10-f2', role: 'steel', edition: '2010',
     nameKey: 'regulations.name.nsr10f', family: 'colombia',
+    maturity: 'UNSUPPORTED', requiresConfig: false, experimental: true, tools: { sheets: true },
+    noteKey: 'regulations.note.steelSheetsTesting',
+  },
+  {
+    adapterId: 'nbr8800-2008', role: 'steel', edition: '2008',
+    nameKey: 'regulations.name.nbr8800', family: 'brazil',
+    maturity: 'UNSUPPORTED', requiresConfig: false, experimental: true, tools: { sheets: true },
+    noteKey: 'regulations.note.steelSheetsTesting',
+  },
+  {
+    adapterId: 'is800-2007', role: 'steel', edition: '2007',
+    nameKey: 'regulations.name.is800', family: 'india',
     maturity: 'UNSUPPORTED', requiresConfig: false, experimental: true, tools: { sheets: true },
     noteKey: 'regulations.note.steelSheetsTesting',
   },
