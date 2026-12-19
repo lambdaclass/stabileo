@@ -1,4 +1,5 @@
 import { ApiError } from '../api/client';
+import { authStore } from '../store/auth.svelte';
 import './spend-i18n';
 import { spendApi, type Alternative, type Estimate, type Hold, type ModelTier, type Movement, type SpendOperation, type SpendSummary } from '../api/spend';
 
@@ -28,14 +29,28 @@ class SpendStore {
   busy = $state(false);
   error = $state<unknown>(null);
   private intent: string | null = null;
+  private loadTicket = 0;
+  private syncing: Promise<void> | null = null;
 
   async load(): Promise<void> {
+    const ticket = ++this.loadTicket;
+    const owner = authStore.account?.id ?? null;
     try {
-      [this.summary, this.history] = await Promise.all([spendApi.summary(), spendApi.history()]);
+      const [summary, history] = await Promise.all([spendApi.summary(), spendApi.history()]);
+      if (ticket !== this.loadTicket || (authStore.account?.id ?? null) !== owner) return;
+      [this.summary, this.history] = [summary, history];
       this.error = null;
     } catch (e) {
-      this.error = e;
+      if (ticket === this.loadTicket) this.error = e;
     }
+  }
+
+  /** A background refresh of the tab: one at a time. */
+  sync(): Promise<void> {
+    this.syncing ??= this.load().finally(() => {
+      this.syncing = null;
+    });
+    return this.syncing;
   }
 
   async choose(change: { operation?: SpendOperation; tier?: ModelTier; sheets?: number }): Promise<void> {

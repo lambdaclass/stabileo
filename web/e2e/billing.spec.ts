@@ -30,8 +30,8 @@ interface Backend { checkouts: unknown[]; pays: Record<string, unknown>[]; credi
 
 const json = (route: Route, status: number, data: unknown) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(data) });
 
-async function boot(page: Page, path = '/app/basic?e2e=1&billing=plans'): Promise<Backend> {
-  const backend: Backend = { checkouts: [], pays: [], credits: 0 };
+async function boot(page: Page, path = '/app/basic?e2e=1&billing=plans', credits = 0): Promise<Backend> {
+  const backend: Backend = { checkouts: [], pays: [], credits };
   await page.addInitScript(() => {
     try {
       if (sessionStorage.getItem('booted')) return;
@@ -113,6 +113,16 @@ if (BUILD_FEATURES.billing) test.describe('@smoke Plans and credits', () => {
 
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
+  });
+
+  test('a refund made from the admin shows in the open dialog when the app gets the focus back, without a reload', async ({ page }) => {
+    const backend = await boot(page, '/app/basic?e2e=1&billing=account', 14_971_951);
+    await expect(page.getByTestId('billing-dialog')).toBeVisible({ timeout: 30_000 });
+    await page.getByTestId('billing-tab-account').click();
+    await expect(page.getByTestId('billing-credits-total')).toHaveText('1497');
+    backend.credits = 9_971_951;
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await expect(page.getByTestId('billing-credits-total')).toHaveText('997');
   });
 
   test('limits typed in the Consumo tab are saved on the server', async ({ page }) => {
