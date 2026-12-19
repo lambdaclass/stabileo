@@ -160,6 +160,11 @@ const messages: Translations = {
   "loads.nbr.seismic.derivation.torsion": "Xoắn ngẫu nhiên: lực dời ±{e} % kích thước sàn.",
   "loads.nbr.seismic.note.modalIgnored": "Phân tích dao động trong hộp thoại không được dùng với NBR 15421 trong phiên bản này: các lực là lực ngang tương đương.",
   "loads.nbr.seismic.note.notCovered": "Thành phần đứng, các bất thường, kiểm tra chuyển vị tầng và P-Δ không được tạo: hãy kiểm tra riêng.",
+  "regulations.name.nbr8800": "ABNT NBR 8800 ({edition})",
+  "steelSheet.country.BR": "Brazil",
+  "steelSheet.nbr8800.basis": "{clause}: NBR 8800:2008 ở đây theo quy định của AISC 360-05; phần tính được viết bằng AISC 360 ({aisc}) và φ của nó, còn tỷ số được đọc với γa1 = 1,10 và γa2 = 1,35 (× {factor}).",
+  "steelSheet.nbr8800.held": "{clause} không được kiểm tra: NBR 8800:2008 viết kiểm tra này khác AISC 360-22 ({aisc}), và phiên bản riêng của nó chưa được triển khai ở đây.",
+  "steelSheet.nbr8800.scope": "Bộ kiểm tra AISC 360-22 đọc với γa1 = 1,10 và γa2 = 1,35 của NBR 8800:2008 (Tabela 3): kéo (5.2), nén với χ của 5.3.3, uốn (5.4.2, Phụ lục G) với giới hạn 1,50·W·fy và trục yếu của Bảng G.1, cắt bản bụng theo 5.4.3.1, nội lực kết hợp (5.5.1.2). Không kiểm tra: cấu kiện mảnh chịu nén (Phụ lục F), bản bụng mảnh (Phụ lục H) và cánh không đặc chắc. NBR 8800:2008 đã được thay bằng phiên bản 2024, chưa được triển khai.",
 };
 
 export default messages;
