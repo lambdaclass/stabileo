@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased (corrections after 0.3.0-beta.4; no build carries them yet)
+## 0.3.0-beta.5 (candidate for internal review, not published)
+
+0.3.0-beta.4 with the corrections below (pull request #2979). It replaces 0.3.0-beta.4, which is withdrawn: do not install it. No change to the engine, its numerical formulation, its certificates or the WASM sources.
+
 
 Data on the machine
 - 0.3.0-beta.4 removed, when it started, a folder of another program in the system's temporary folder when its name began with `stabileo-mcp-state-` and it held a file named `owner` that was not a live process id (text, or the id of a process that had ended); it also removed a link with that name (not its target). There is no clean-up at the start any more: a supervisor never looks at a folder it did not make in its own session, so a session that starts or ends removes nothing that was there before it, open sessions and folders left by a crash included.
@@ -12,7 +15,7 @@ Documentation
 - The instructions the assistant gets say that the session's models last only while the server runs, and to offer saving each model as a `.ded` before the assistant closes or the server is restarted, updated or removed. The guides say the same, and that a file already written stays written after a cancellation.
 - The privacy policy no longer suggests deleting every folder that starts with `stabileo-mcp-state-`, and says what stays on disk after a crash.
 
-## 0.3.0-beta.4 (the candidate for the private beta, not published)
+## 0.3.0-beta.4 (withdrawn, not published: it could delete folders of other programs; use 0.3.0-beta.5)
 
 0.3.0-beta.3 plus the supervisor (pull request #2960). The recommended package for the private beta; 0.3.0-beta.3 stays as the reference without it. No change to the engine, its numerical formulation, its certificates or the WASM sources.
 

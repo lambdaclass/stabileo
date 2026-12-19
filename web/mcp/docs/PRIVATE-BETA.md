@@ -12,13 +12,13 @@ During the beta it has no cost, commercial use included; the terms of the publis
 
 - A computer with macOS, Windows or Linux.
 - Claude Desktop installed and signed in (claude.ai/download). The extension brings what it needs; nothing else to install.
-- The extension file we sent you: `stabileo-mcp-0.3.0-beta.4.mcpb`.
+- The extension file we sent you: `stabileo-mcp-0.3.0-beta.5.mcpb`.
 
 To check the file is the one we released, its SHA-256 fingerprint is in the message that came with it. On macOS: open Terminal, type `shasum -a 256 ` and drag the file into the window. On Windows: PowerShell, `Get-FileHash` and the file. The two must match.
 
 ## Install
 
-1. Double-click `stabileo-mcp-0.3.0-beta.4.mcpb`. If it does not open in Claude Desktop, open Claude Desktop, go to Settings › Extensions and drag the file into that window.
+1. Double-click `stabileo-mcp-0.3.0-beta.5.mcpb`. If it does not open in Claude Desktop, open Claude Desktop, go to Settings › Extensions and drag the file into that window.
 2. Claude Desktop shows what the extension asks for:
    - the folder where it keeps models, reports and reproducibility files (by default `Stabileo MCP` in Documents);
    - the language of the app's messages (`en`, `es` or `pt`).
@@ -81,7 +81,7 @@ Paste them in a new chat. The expected values come from walking each request wit
 ## Checking the package
 
 1. Compare the file's SHA-256 with the one in `SHA256SUMS`, sent with the package (how, above in "Before you start").
-2. After installing, ask the assistant "which version of Stabileo MCP and of the engine are you using?". If it does not know, Settings › Extensions › Stabileo MCP Local (beta) shows the version: it must be 0.3.0-beta.4.
+2. After installing, ask the assistant "which version of Stabileo MCP and of the engine are you using?". If it does not know, Settings › Extensions › Stabileo MCP Local (beta) shows the version: it must be 0.3.0-beta.5.
 
 ## Limitations worth knowing
 
@@ -90,9 +90,11 @@ Paste them in a new chat. The expected values come from walking each request wit
 - Each number says whether the engine proved a bound on its error; a number without a certificate is computed, not proved.
 - In full: `docs/LIMITATIONS.md` and `docs/TRUST.md`.
 
-## What changes from beta.3
+## What changes from earlier betas
 
-Beta.4 is the same tool with a supervisor: a long calculation can be cancelled without losing the session, the session comes back on its own if the calculation process fails, and every interrupted operation says what it really did. For that, the models are kept in a temporary folder while the session lasts (see "What data goes where"). Beta.3 (`stabileo-mcp-0.3.0-beta.3.mcpb`) is kept only as a reference for diagnosis: do not install it next to beta.4.
+Beta.5 corrects beta.4: when it started, beta.4 could delete folders of other programs in the system's temporary folder whose name began the same way. Beta.5 deletes nothing when it starts, and when it ends it deletes only its own state folder, after checking it is the one it made. Do not install or use beta.4.
+
+Since beta.4 the tool has a supervisor: a long calculation can be cancelled without losing the session, the session comes back on its own if the calculation process fails, and every interrupted operation says what it really did. For that, the models are kept in a temporary folder while the session lasts (see "What data goes where"). Beta.3 (`stabileo-mcp-0.3.0-beta.3.mcpb`) is kept only as a reference for diagnosis: do not install it next to beta.5.
 
 ## What data goes where
 

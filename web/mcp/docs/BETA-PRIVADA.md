@@ -12,13 +12,13 @@ Durante la beta no tiene costo, tampoco para uso comercial. Las condiciones de l
 
 - Una computadora con macOS, Windows o Linux.
 - Claude Desktop instalado y con tu cuenta iniciada (claude.ai/download). La extensión trae lo que necesita para funcionar; no hay que instalar nada más.
-- El archivo de la extensión que te mandamos: `stabileo-mcp-0.3.0-beta.4.mcpb`.
+- El archivo de la extensión que te mandamos: `stabileo-mcp-0.3.0-beta.5.mcpb`.
 
 Si querés comprobar que el archivo es el que publicamos, su huella SHA-256 está en el mensaje que lo acompaña. En macOS: abrí Terminal y escribí `shasum -a 256 ` seguido del archivo arrastrado a la ventana. En Windows: PowerShell, `Get-FileHash` y el archivo. Los dos números tienen que coincidir.
 
 ## Instalar
 
-1. Hacé doble clic en `stabileo-mcp-0.3.0-beta.4.mcpb`. Si no se abre con Claude Desktop, abrí Claude Desktop, andá a Configuración › Extensiones y arrastrá el archivo a esa ventana.
+1. Hacé doble clic en `stabileo-mcp-0.3.0-beta.5.mcpb`. Si no se abre con Claude Desktop, abrí Claude Desktop, andá a Configuración › Extensiones y arrastrá el archivo a esa ventana.
 2. Claude Desktop (Settings › Extensions, Configuración › Extensiones si lo tenés en español) muestra lo que pide la extensión:
    - la carpeta donde guarda modelos, informes y archivos de reproducibilidad (por defecto, `Stabileo MCP` dentro de Documentos);
    - el idioma de los mensajes de la app (`es` para español).
@@ -83,7 +83,7 @@ Copialos en un chat nuevo. Los valores esperados salen de recorrer cada pedido c
 ## Verificar el paquete
 
 1. Compará la huella SHA-256 del archivo con la de `SHA256SUMS`, que te mandamos con el paquete (cómo hacerlo, arriba en "Antes de empezar").
-2. Después de instalar, pedile al asistente: "¿qué versión de Stabileo MCP y del motor estás usando?". Si no lo sabe, en Configuración › Extensiones › Stabileo MCP Local (beta) figura la versión: tiene que ser 0.3.0-beta.4.
+2. Después de instalar, pedile al asistente: "¿qué versión de Stabileo MCP y del motor estás usando?". Si no lo sabe, en Configuración › Extensiones › Stabileo MCP Local (beta) figura la versión: tiene que ser 0.3.0-beta.5.
 
 ## Limitaciones que conviene saber
 
@@ -92,9 +92,11 @@ Copialos en un chat nuevo. Los valores esperados salen de recorrer cada pedido c
 - Cada número dice si el motor demostró una cota de su error; un número sin certificado está calculado, pero no demostrado.
 - Detalle completo: `docs/LIMITATIONS.md` y `docs/TRUST.md`.
 
-## Qué cambia respecto de la beta.3
+## Qué cambia respecto de las betas anteriores
 
-La beta.4 es la misma herramienta con un supervisor: un cálculo largo se puede cancelar sin perder la sesión, si el proceso de cálculo se cae la sesión vuelve sola, y cada operación interrumpida dice qué hizo realmente. Para eso, mientras dura la sesión, los modelos se guardan en una carpeta temporal (ver "Qué datos van a cada lado"). La beta.3 (`stabileo-mcp-0.3.0-beta.3.mcpb`) queda solo como referencia para diagnóstico: no la instales junto con la beta.4.
+La beta.5 corrige la beta.4: al arrancar, la beta.4 podía borrar carpetas de otros programas en la carpeta temporal del sistema si su nombre empezaba igual. La beta.5 no borra nada al arrancar y, al cerrar, solo borra su propia carpeta de estado después de comprobar que es la que creó. No instales ni uses la beta.4.
+
+Desde la beta.4 la herramienta tiene un supervisor: un cálculo largo se puede cancelar sin perder la sesión, si el proceso de cálculo se cae la sesión vuelve sola, y cada operación interrumpida dice qué hizo realmente. Para eso, mientras dura la sesión, los modelos se guardan en una carpeta temporal (ver "Qué datos van a cada lado"). La beta.3 (`stabileo-mcp-0.3.0-beta.3.mcpb`) queda solo como referencia para diagnóstico: no la instales junto con la beta.5.
 
 ## Qué datos van a cada lado
 
