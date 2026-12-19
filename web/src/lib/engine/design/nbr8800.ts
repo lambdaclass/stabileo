@@ -67,7 +67,7 @@ function flexureStrong(clause: string, p: SteelDesignParams | undefined): Readin
 }
 
 function flexureWeak(clause: string, p: SteelDesignParams | undefined, aiscCapacity: number): Reading {
-  if (clause === 'F6' && p && (isI(p) || isChannel(p))) {
+  if (clause === 'F6' && p && (isI(p) || isChannel(p)) && aiscCapacity > 0) {
     const rd = weakAxisRd(p);
     return rd ? { factor: aiscCapacity / rd, capacity: rd, clause: CLAUSE.flexure } : { held: clause, clause: CLAUSE.flexure };
   }
@@ -76,7 +76,7 @@ function flexureWeak(clause: string, p: SteelDesignParams | undefined, aiscCapac
 
 function shear(clause: string, p: SteelDesignParams | undefined, aiscCapacity: number, weak: boolean): Reading {
   if (weak) return clause === 'G6' ? { factor: YIELD, clause: CLAUSE.shear } : { held: clause, clause: CLAUSE.shear };
-  if (p && (isI(p) || isChannel(p)) && clause.startsWith('G2')) {
+  if (p && (isI(p) || isChannel(p)) && clause.startsWith('G2') && aiscCapacity > 0) {
     const rd = webShearRd(p);
     return { factor: aiscCapacity / rd, capacity: rd, clause: CLAUSE.shear };
   }
@@ -96,7 +96,7 @@ function reading(r: CheckRow, p: SteelDesignParams | undefined): Reading {
   }
 }
 
-/** The AISC 360-22 rows of a member as NBR 8800:2008's; the interaction takes the largest factor of the checks it combines, and is held with any of them. */
+/** The AISC 360-22 rows of a member as NBR 8800:2008's; the interaction takes the largest factor of the checks it combines, and is held with any of them. A row the engine left without a ratio keeps its own reason; a slenderness row its own status, since 5.2.8's limit is a recommendation. */
 export function nbr8800Rows(rows: readonly CheckRow[], v: Pick<SteelVerification, 'inputs'>): CheckRow[] {
   const p = v.inputs?.[0];
   const read = rows.map((r) => (r.titleKey === 'steelSheet.check.interaction' ? null : reading(r, p)));
@@ -106,14 +106,15 @@ export function nbr8800Rows(rows: readonly CheckRow[], v: Pick<SteelVerification
   return rows.map((r, i) => {
     const x = read[i] ?? (anyHeld ? { held: r.clause ?? '', clause: CLAUSE.interaction } : { factor: worst, clause: CLAUSE.interaction });
     const base = { ...r, code: NBR8800_CODE, edition: NBR8800_EDITION, clause: x.clause };
-    if ('held' in x || r.ratio === null) {
+    if (r.ratio === null) return base;
+    if ('held' in x) {
       const { demand: _d, capacity: _c, ...rest } = base;
       return { ...rest, ratio: null, status: 'unsupported' as const, derivationMessages: [msg('steelSheet.nbr8800.held', { clause: x.clause, aisc: r.clause ?? '' })] };
     }
     const ratio = r.ratio * x.factor;
     const capacity = x.capacity ?? (r.capacity !== undefined ? r.capacity / x.factor : undefined);
     return {
-      ...base, ratio, status: statusOfRatio(ratio),
+      ...base, ratio, status: x.factor === 1 ? r.status : statusOfRatio(ratio),
       ...(capacity !== undefined ? { capacity } : {}),
       derivationMessages: [msg('steelSheet.nbr8800.basis', { clause: x.clause, aisc: r.clause ?? '', factor: x.factor.toFixed(3) }), ...(r.derivationMessages ?? [])],
     };

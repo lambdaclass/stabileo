@@ -49,6 +49,13 @@ describe('NBR 8800:2008 read through AISC 360-22', () => {
     expect(rows[1]!.status).toBe('unsupported');
     expect(rows[2]!.ratio).toBeCloseTo(0.5 * 0.9 * GAMMA_A1, 9);
     expect(rows[3]!.status).toBe('unsupported');
+    const refused = { ...r('compression', 'E3'), ratio: null, status: 'unsupported' as const, derivationMessages: [{ key: 'engine.reason' }] };
+    const slender = { ...r('slenderness', 'D.1', 1.1), status: 'nearLimit' as const };
+    const { capacity: _capacity, ...blank } = r('flexureWeak', 'F6');
+    const [kept, recommended, noCapacity] = nbr8800Rows([refused, slender, blank], { inputs: [P] });
+    expect(kept).toMatchObject({ code: 'nbr-8800', ratio: null, status: 'unsupported', derivationMessages: [{ key: 'engine.reason' }] });
+    expect(recommended).toMatchObject({ clause: '5.2.8', ratio: 1.1, status: 'nearLimit' });
+    expect(noCapacity!.status).toBe('unsupported');
     const noncompact = nbr8800Rows([r('flexureStrong', 'F3'), r('compression', 'E3')], { inputs: [P] });
     expect(noncompact[0]!.status).toBe('unsupported');
     expect(noncompact[1]!.ratio).toBeCloseTo(0.5 * 0.99, 9);
