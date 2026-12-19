@@ -188,12 +188,37 @@ if (BUILD_FEATURES.billing) test.describe('@smoke AI panel under spending contro
     expect(seen.realProxy).toBe(0);
   });
 
-  test('a backend with no billing at all (404 on its configuration) leaves the panel as it always was: no quote, the usual AI route', async ({ page }) => {
-    const seen = await boot(page, { config: (r) => json(r, 404, { error: 'not_found', message: 'Resource not found' }) });
+  test('NEGATIVE: a 404 on the billing configuration, at start or after the control was on, is not taken as off: nothing runs and nothing leaves', async ({ page }) => {
+    let missing = true;
+    const seen = await boot(page, { config: (r) => (missing ? json(r, 404, { error: 'not_found', message: 'Resource not found' }) : json(r, 200, { data: CONFIG })) });
+    await ask(page, 'viga de 4 m');
+    await expect(page.getByTestId('ai-status').last()).toContainText('No pudimos leer la configuración del control de consumo');
+    missing = false;
+    await ask(page, 'viga de 5 m');
+    await page.getByTestId('ai-spend-yes').click();
+    await answered(page);
+    await expect.poll(() => seen.closes.length).toBe(1);
+    missing = true;
+    await ask(page, 'viga de 6 m');
+    await expect(page.getByTestId('ai-status').last()).toContainText('No pudimos leer la configuración del control de consumo');
+    expect(seen.estimates).toHaveLength(1);
+    expect(seen.realProxy).toBe(0);
+  });
+
+  test('NEGATIVE: an unexpected live configuration in a sandbox build runs nothing on any route', async ({ page }) => {
+    const seen = await boot(page, { config: (r) => json(r, 200, { data: { enabled: true, mode: 'live', sandbox: false, client: null } }) });
+    await ask(page, 'viga de 4 m');
+    await expect(page.getByTestId('ai-status').last()).toContainText('No pudimos leer la configuración del control de consumo');
+    expect(seen.estimates).toHaveLength(0);
+    expect(seen.sandbox).toHaveLength(0);
+    expect(seen.realProxy).toBe(0);
+  });
+
+  test('an explicit enabled: false leaves the panel as it always was: no quote, the usual AI route', async ({ page }) => {
+    const seen = await boot(page, { config: (r) => json(r, 200, { data: { ...CONFIG, enabled: false } }) });
     await ask(page, 'viga de 4 m');
     await expect.poll(() => seen.realProxy).toBe(1);
     expect(seen.estimates).toHaveLength(0);
-    expect(seen.reservations).toHaveLength(0);
     expect(seen.sandbox).toHaveLength(0);
   });
 

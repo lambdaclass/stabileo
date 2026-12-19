@@ -37,6 +37,14 @@ export class SpendStepRefused extends Error {
   }
 }
 
+/** A managed AI call with no hold while spending control is on or unknown: stopped before it leaves. */
+export class SpendNotCovered extends Error {
+  constructor(message = 'this AI call has no quote in the sandbox and was not sent') {
+    super(message);
+    this.name = 'SpendNotCovered';
+  }
+}
+
 /** The request's own operation, as long as the hold's quote covers it (`covers`, from the server). */
 export function declaredOperation(hold: GuardHold, operation: string): string {
   if (!hold.covers.includes(operation)) throw new ReservationMismatch(operation, hold.operation);
