@@ -18876,7 +18876,7 @@ const ja: Translations = {
   'rcSheets.is456.s.noReduction': '39.7.1.1 の低減係数 k は適用しない（安全側に 1 とする）',
   'rcSheets.is456.s.punchAllowed': '許容パンチングせん断応力',
   'rcSheets.is456.s.punchStress': '危険断面のパンチングせん断応力',
-  'rcSheets.is456.s.slabShear': '無梁版のせん断強度',
+  'rcSheets.is456.s.slabShear': '床版のせん断強度',
   'rcSheets.is456.s.spacing': 'あばら筋の最大間隔',
   'rcSheets.is456.s.storeySway': '水平移動する階',
   'rcSheets.is456.s.tauC': 'コンクリートの設計せん断強度',

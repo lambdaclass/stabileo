@@ -61,6 +61,13 @@ export function concreteStress(t: Is456Mat, eps: number): number {
   return t.fcd * (2 * r - r * r);
 }
 
+/** Fig. 4's kt by its usual closed form, 1/(0.225 + 0.00322·fs − 0.625·log10(1/pt)) ≤ 2, with fs = 0.58·fy·As,req/As,prov and pt in %. */
+export function ktOf(fy: number, asReq: number, asProv: number, ptPct: number): { kt: number; fs: number } {
+  const fs = 0.58 * fy * Math.min(1, asReq / Math.max(asProv, 1e-12));
+  const den = 0.225 + 0.00322 * fs - 0.625 * Math.log10(1 / ptPct);
+  return { kt: den > 0.5 ? Math.min(2, 1 / den) : 2, fs };
+}
+
 /** xu,max/d at the strain of 38.1(f). */
 export const xuMaxRatio = (t: Is456Mat): number => EPS_CU / (EPS_CU + t.epsLimit);
 
