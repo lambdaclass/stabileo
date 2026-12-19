@@ -57,6 +57,7 @@
   import { isInternalZone } from '../lib/model/use-zones';
   import { asBuiltShown, buildingDetailSpecs, carriedUnderRay } from '../lib/viewport3d/building-detail';
   import { byElement, colourSignature, modelColours } from '../lib/viewport3d/model-colours.svelte';
+  import { theme } from '../lib/store/theme.svelte';
   import { buildBuildingDetail, dimBuildingDetail } from '../lib/three/slab-detail';
   import { buildingView } from '../lib/store/building-view.svelte';
   import { underlayView } from '../lib/store/underlay-view.svelte';
@@ -1561,7 +1562,7 @@
   const colourGroups = $derived(byElement() ? colourSignature(modelStore.model.groups) : '');
   $effect(() => {
     if (sceneHeld()) return;
-    void modelColours.version; void uiStore.elementColorMode; void uiStore.analysisMode; void colourGroups;
+    void modelColours.version; void uiStore.elementColorMode; void uiStore.analysisMode; void colourGroups; void theme.current;
     untrack(() => { syncElements(); syncShells(); syncSelection(); });
     invalidate();
   });

@@ -142,6 +142,8 @@ const overlay: Record<string, string> = {
   "landing.shotRebarAlt": "Visor 3D del despiece de armaduras de una viga de concreto.",
   "landing.shotRebarBeamAlt": "Alzado de una viga de concreto de tres tramos con sus barras inferiores y superiores, los refuerzos sobre apoyos, los empalmes y las zonas de estribos.",
   "landing.shotRebarJointAlt": "Vista 3D de las armaduras en un nudo interior viga-columna de un edificio de concreto de siete pisos.",
+  "landing.showPartyWallP": "Planta baja y seis pisos en un lote de 8,60 m, con columnas sobre las dos medianeras, caja de ascensor, caja de escalera con puerta al palier y una escalera en U de dos tramos de nueve escalones y un descanso por piso, todo de concreto y mallado como láminas. El viento actúa sólo sobre el frente y el contrafrente.",
+  "landing.showPipe3P": "Concreto según CIRSOC 201 y acero según CIRSOC 301, con dimensionado",
   "list.col.concrete": "Concreto",
   "list.item.concrete": "Concreto",
   "loads.asce7.occ.sidewalksTrucking": "Banquetas, accesos vehiculares y patios con camiones",

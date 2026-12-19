@@ -15,7 +15,7 @@
   const rows = [
     { mod: 'modBasic',     firms: FREE, unis: FREE },
     { mod: 'modProCalc',   firms: FREE, unis: FREE },
-    { mod: 'modProDesign', firms: { k: 'pricePaid', tone: 'paid', note: 1 }, unis: FREE },
+    { mod: 'modProDesign', firms: { k: 'priceFreeTesters', tone: 'free', note: 1 }, unis: FREE },
     { mod: 'modAi', firms: { k: 'priceAtCost', tone: 'paid', note: 2 },
       unis: { k: 'priceAtCost', tone: 'paid', note: 2 } },
     /*

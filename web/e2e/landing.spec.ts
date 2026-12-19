@@ -67,13 +67,14 @@ const ogAlternates = (locale: Locale) => BUILD_PUBLIC_LOCALES.filter((l) => l !=
  */
 const SECTIONS = [
   'hero',
+  'gallery',
+  'pipeline',
   'fit',
   'basic',
   'pro-calc',
   'pro-design',
   'ai',
   'verification',
-  'education',
   'blog',
 ] as const;
 
@@ -418,7 +419,7 @@ test.describe('@landing landing page', () => {
       if (/fonts\.(googleapis|gstatic)\.com/.test(host)) external.push(r.url());
     });
     await bootLanding(page);
-    await page.locator('.landing [data-section="education"]').scrollIntoViewIfNeeded();
+    await page.locator('.landing [data-section="blog"]').scrollIntoViewIfNeeded();
     expect(external, `landing must not contact Google Fonts:\n${external.join('\n')}`).toEqual([]);
   });
 
@@ -1036,7 +1037,7 @@ test.describe('@landing landing page', () => {
 
   test('every landing image resolves', async ({ page }) => {
     await bootLanding(page);
-    await page.locator('.landing [data-section="education"]').scrollIntoViewIfNeeded();
+    await page.locator('.landing [data-section="blog"]').scrollIntoViewIfNeeded();
     await page.waitForTimeout(600);
 
     const broken = await page.locator('.landing img').evaluateAll((els) =>
@@ -1107,9 +1108,27 @@ test.describe('@landing the model the deck states', () => {
     // The screenshot is the argument the section makes: the agent proposes and
     // a person applies. A picture of the agent acting alone would contradict
     // the copy beside it.
-    const img = ai.locator('img');
-    await expect(img).toHaveCount(1);
-    await expect(img).toHaveAttribute('alt', /propone|aplicarl/i);
+    const shot = ai.locator('.mode-split-shot video');
+    await expect(shot).toHaveCount(1);
+    await expect(shot).toHaveAttribute('aria-label', /propone|aplicarl/i);
+    await expect(ai.locator('.ai-case img')).toHaveAttribute('alt', /antes de aplicarlo/i);
+  });
+
+  test('the AI case walks one shed from the request to the corrected profiles, with the run\'s figures', async ({ page }) => {
+    await bootLanding(page, { locale: 'es' });
+    const steps = page.locator('section[data-section="ai"] .ai-case .msg-step');
+    await expect(steps).toHaveCount(4);
+    await expect(page.locator('section[data-section="ai"] .ai-case .msg-ask')).toContainText('20 x 30 m');
+    await expect(steps.nth(2)).toContainText('2,17');
+    await expect(steps.nth(3)).toContainText('L/884');
+  });
+
+  test('the gallery opens each model it shows in the editor, coloured by role', async ({ page }) => {
+    await bootLanding(page, { locale: 'es' });
+    const gallery = page.locator('section[data-section="gallery"]');
+    await expect(gallery.locator('.gal-legend li')).toHaveCount(6);
+    const hrefs = await gallery.locator('a.gal-open').evaluateAll((els) => els.map((e) => e.getAttribute('href')));
+    expect(hrefs).toEqual(['/app/pro?example=la-bombonera', '/app/pro?example=pro-simple-shed', '/app/pro?example=pro-rc-party-wall']);
   });
 
   test('the AI section lists what the assistant does, and says it is switched off', async ({ page }) => {

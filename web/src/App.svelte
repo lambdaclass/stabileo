@@ -765,6 +765,12 @@
     return true;
   }
 
+  async function openProCatalogLink(id: string): Promise<boolean> {
+    const [{ PRO_EXAMPLES }, { loadProExample }] = await Promise.all([import('./lib/pro/example-catalog'), import('./lib/pro/load-pro-example')]);
+    const ex = PRO_EXAMPLES.find((e) => e.id === id);
+    return !!ex && loadProExample(ex);
+  }
+
   /* The function open in the side panel follows the model between Basic and PRO, as it does between 2D and 3D. */
   let panelMode: string | null = null;
   $effect(() => {
@@ -1299,7 +1305,7 @@
       setTimeout(() => {
         const loading = validationLink
           ? workspaceRestored.then(() => openValidationLink(exampleId))
-          : modelStore.loadExample(exampleId);
+          : modelStore.loadExample(exampleId).then((loaded) => loaded || (pathToMode(location.pathname) === 'pro' && openProCatalogLink(exampleId)));
         loading.then((loaded) => {
           if (!loaded) return;
           resultsStore.clear();
