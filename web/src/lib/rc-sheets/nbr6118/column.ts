@@ -146,6 +146,8 @@ export function columnRow(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdop
   const ctText = `${ct.x} (b) · ${ct.y} (h)${ict.x + ict.y ? ` · ${ict.x} (b, 2) · ${ict.y} (h, 2)` : ''}`;
   const sh = shearRatios(d, c, t, a, ct);
   const shearX = Math.max(0, ...sh.map((x) => x.x)), shearY = Math.max(0, ...sh.map((x) => x.y));
+  /** 17.3.5.3.2 counts the bars of the splice: where the column laps with the one below, that section holds both. */
+  const lapped = stack.fromBelow ? 2 : 1;
   const spliceOf = (dia: number) => (tension ? lapOf(t, dia, true, true, 1) : lapOf(t, dia, false));
   const mixed = stack.belowDia !== undefined && stack.belowDia > longest;
   const splice = spliceOf(Math.max(longest, stack.belowDia ?? longest));
@@ -156,7 +158,7 @@ export function columnRow(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdop
     check('rcSheets.v.biaxial', ratio <= 1 + 1e-6, { clause: '17.2.5', demand: gov?.c.combo ?? '', capacity: '', ratio }),
     check('rcSheets.nbr6118.v.colSize', minDim >= 0.14 - 1e-9 && Ag >= 0.036 - 1e-9, { clause: '13.2.3', demand: `${fmt(minDim * 100, 0)} cm · ${fmt(Ag * 1e4, 0)} cm²`, capacity: gn > 1 ? `≥ 14 cm · ≥ 360 cm²; γn = ${fmt(gn, 2)}` : '≥ 19 cm' }),
     check('rcSheets.v.rhoMin', area >= lo0 - 1e-6, { clause: '17.3.5.3.1', demand: `${fmt(lo0)} cm²`, capacity: `${fmt(area)} cm²`, ratio: area > 0 ? lo0 / area : Infinity }),
-    check('rcSheets.v.rhoMax', area <= cap + 1e-6, { clause: '17.3.5.3.2', demand: `${fmt(area / (Ag * 1e4) * 100)} %`, capacity: '≤ 8 %' }),
+    check('rcSheets.v.rhoMax', lapped * area <= cap + 1e-6, { clause: '17.3.5.3.2', demand: `${stack.fromBelow ? '2 × ' : ''}${fmt(area / (Ag * 1e4) * 100)} %`, capacity: '≤ 8 %' }),
     check(U('rcSheets.v.barDia'), thinnest >= MIN_DIA && longest <= maxDia + 1e-9, { clause: '18.4.2.1', demand: `Ø${thinnest} … Ø${longest}`, capacity: `Ø${MIN_DIA} ≤ Ø ≤ b/8 = ${fmt(maxDia, 1)} mm` }),
     check(U('rcSheets.v.colSpacing'), spacingOk, { clause: '18.4.2.2', capacity: '≥ max(20 mm; Ø; 1.2·dmáx)' }),
     ...(!adopted && first.exhausted ? [check('rcSheets.v.colNoLayout', false, { clause: '17.3.5.3', demand: `${fmt(Math.max(ast, lo0))} cm²`, capacity: `≤ ${fmt(area)} cm²` })] : []),
