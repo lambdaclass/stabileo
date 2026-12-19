@@ -231,7 +231,11 @@ describe('beam row and line', () => {
     const r = is456Rules.beamRow({ ...d, tu: { value: 25 }, combos: d.combos.map((k) => ({ ...k, t: 25 })) }, beamCtx, undefined, f);
     expect(r.req.torsionNeglected).toBe(false);
     expect(r.req.bottom).toBeGreaterThan(plain.req.bottom);
-    expect(r.verifications.filter((v) => !v.ok).map((v) => [v.label, v.clause]), 'a 50 cm beam designed for torsion asks side bars past 450 mm').toEqual([['rcSheets.is456.v.skin', '26.5.1.7(b)']]);
+    expect(r.verifications.filter((v) => !v.ok).map((v) => v.label)).toEqual([]);
+    const side = r.verifications.find((v) => v.label === 'rcSheets.is456.v.sideBars')!;
+    expect(side.clause, 'a 50 cm beam designed for torsion takes side bars past 450 mm').toBe('26.5.1.7(b), 26.5.1.3');
+    expect(r.adopted.torsionLong!.count).toBeGreaterThanOrEqual(2);
+    expect(r.adopted.torsionLong!.count * Math.PI * (r.adopted.torsionLong!.dia / 20) ** 2).toBeGreaterThanOrEqual(0.001 * 0.3 * 0.5 * 1e4 - 1e-9);
   });
 
   it('compatibility torsion asks no design (41.1)', () => {
