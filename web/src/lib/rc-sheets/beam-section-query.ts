@@ -20,20 +20,28 @@ export function sectionQuery(c: Context, d: Section, tension: BarGroup[], compre
   return queryFromFaces(c, d, t, k, nc, shear, sagging);
 }
 
-/** One cage with fixed width, cover and stirrup diameter. Only the bar layout is shared
- * between stations. Each query carries its own axial load and compression flange. */
-export function sectionQueries(c: Context, d: Section, stirrupDia: number) {
-  const faces = new Map<BarGroup[], Face>();
-  function face(groups: BarGroup[]) {
-    let result = faces.get(groups);
-    if (!result) {
-      result = sectionFace(groups, d.b, c.cover, stirrupDia);
-      faces.set(groups, result);
-    }
+function sameBars(groups: BarGroup[], previous: BarGroup[]) {
+  if (groups.length !== previous.length) return false;
+  for (let i = 0; i < groups.length; i++) {
+    if (!Object.is(groups[i]!.count, previous[i]!.count) || !Object.is(groups[i]!.dia, previous[i]!.dia)) return false;
+  }
+  return true;
+}
+
+/** Share face layouts within a batch. Bar groups can be edited in place, so array
+ * identity only locates a candidate. Check every layout input before reusing it. */
+export function sectionQueries(c: Context, d: Section) {
+  const faces = new Map<BarGroup[], { b: number; cover: number; sd: number; bars: BarGroup[]; face: Face }>();
+  function face(groups: BarGroup[], sd: number) {
+    const cached = faces.get(groups);
+    if (cached && Object.is(cached.b, d.b) && Object.is(cached.cover, c.cover)
+      && Object.is(cached.sd, sd) && sameBars(groups, cached.bars)) return cached.face;
+    const result = sectionFace(groups, d.b, c.cover, sd);
+    faces.set(groups, { b: d.b, cover: c.cover, sd, bars: groups.map(({ count, dia }) => ({ count, dia })), face: result });
     return result;
   }
-  return (tension: BarGroup[], compression: BarGroup[], nc = 0, shear?: Stirrups, sagging = false) =>
-    queryFromFaces(c, d, face(tension), face(compression), nc, shear, sagging);
+  return (tension: BarGroup[], compression: BarGroup[], stirrupDia: number, nc = 0, shear?: Stirrups, sagging = false) =>
+    queryFromFaces(c, d, face(tension, stirrupDia), face(compression, stirrupDia), nc, shear, sagging);
 }
 
 function queryFromFaces(c: Context, d: Section, t: Face, k: Face, nc: number, shear: Stirrups | undefined, sagging: boolean): BeamSectionQuery {
