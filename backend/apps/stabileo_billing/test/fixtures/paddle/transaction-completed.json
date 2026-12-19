@@ -1,0 +1,340 @@
+{
+  "data": {
+    "address_id": "add_01hv8gq3318ktkfengj2r75gfx",
+    "billed_at": "2024-04-12T10:18:48.294633Z",
+    "billing_details": null,
+    "billing_period": {
+      "ends_at": "2024-05-12T10:18:47.635628Z",
+      "starts_at": "2024-04-12T10:18:47.635628Z"
+    },
+    "business_id": null,
+    "checkout": {
+      "url": "https://checkout.example.test/pay?_ptxn=txn_01hv8wptq8987qeep44cyrewp9"
+    },
+    "collection_mode": "automatic",
+    "created_at": "2024-04-12T10:12:33.2014Z",
+    "currency_code": "USD",
+    "custom_data": null,
+    "customer_id": "ctm_01hv6y1jedq4p1n0yqn5ba3ky4",
+    "details": {
+      "adjusted_payout_totals": null,
+      "adjusted_totals": {
+        "currency_code": "USD",
+        "earnings": "56589",
+        "fee": "3311",
+        "grand_total": "65215",
+        "grand_total_tax": "5315",
+        "retained_fee": "0",
+        "subtotal": "59900",
+        "tax": "5315",
+        "total": "65215"
+      },
+      "line_items": [
+        {
+          "id": "txnitm_01hv8wt98jahpbm1t1tzr06z6n",
+          "price_id": "pri_01gsz8x8sawmvhz1pv30nge1ke",
+          "product": {
+            "created_at": "2023-02-23T12:43:46.605Z",
+            "custom_data": {
+              "features": {
+                "aircraft_performance": true,
+                "compliance_monitoring": true,
+                "flight_log_management": true,
+                "payment_by_invoice": false,
+                "route_planning": true,
+                "sso": false
+              },
+              "suggested_addons": [
+                "pro_01h1vjes1y163xfj1rh1tkfb65",
+                "pro_01gsz97mq9pa4fkyy0wqenepkz"
+              ],
+              "upgrade_description": "Move from Basic to Pro to take advantage of aircraft performance, advanced route planning, and compliance monitoring."
+            },
+            "description": "Designed for professional pilots, including all features plus in Basic plus compliance monitoring, route optimization, and third-party integrations.",
+            "id": "pro_01gsz4t5hdjse780zja8vvr7jg",
+            "image_url": null,
+            "import_meta": null,
+            "name": "AeroEdit Pro",
+            "status": "active",
+            "tax_category": "standard",
+            "type": "standard",
+            "updated_at": "2024-04-05T15:53:44.687Z"
+          },
+          "proration": null,
+          "quantity": 10,
+          "tax_rate": "0.08875",
+          "totals": {
+            "discount": "0",
+            "subtotal": "30000",
+            "tax": "2662",
+            "total": "32662"
+          },
+          "unit_totals": {
+            "discount": "0",
+            "subtotal": "3000",
+            "tax": "266",
+            "total": "3266"
+          }
+        },
+        {
+          "id": "txnitm_01hv8wt98jahpbm1t1v1sd067y",
+          "price_id": "pri_01h1vjfevh5etwq3rb416a23h2",
+          "product": {
+            "created_at": "2023-06-01T13:30:50.302Z",
+            "custom_data": null,
+            "description": "Unlock advanced insights into your flight data with enhanced analytics and reporting features. Includes customizable reporting templates and trend analysis across flights.",
+            "id": "pro_01h1vjes1y163xfj1rh1tkfb65",
+            "image_url": null,
+            "import_meta": null,
+            "name": "Analytics addon",
+            "status": "active",
+            "tax_category": "standard",
+            "type": "standard",
+            "updated_at": "2024-04-05T15:47:17.163Z"
+          },
+          "proration": null,
+          "quantity": 1,
+          "tax_rate": "0.08875",
+          "totals": {
+            "discount": "0",
+            "subtotal": "10000",
+            "tax": "887",
+            "total": "10887"
+          },
+          "unit_totals": {
+            "discount": "0",
+            "subtotal": "10000",
+            "tax": "887",
+            "total": "10887"
+          }
+        },
+        {
+          "id": "txnitm_01hv8wt98jahpbm1t1v67vqnb6",
+          "price_id": "pri_01gsz98e27ak2tyhexptwc58yk",
+          "product": {
+            "created_at": "2023-02-23T14:01:02.441Z",
+            "custom_data": null,
+            "description": "Make AeroEdit truly your own with custom domains. Custom domains reinforce your brand identity and make it easy for your team to access your account.",
+            "id": "pro_01gsz97mq9pa4fkyy0wqenepkz",
+            "image_url": null,
+            "import_meta": null,
+            "name": "Custom domains",
+            "status": "active",
+            "tax_category": "standard",
+            "type": "standard",
+            "updated_at": "2024-04-05T15:43:28.971Z"
+          },
+          "proration": null,
+          "quantity": 1,
+          "tax_rate": "0.08875",
+          "totals": {
+            "discount": "0",
+            "subtotal": "19900",
+            "tax": "1766",
+            "total": "21666"
+          },
+          "unit_totals": {
+            "discount": "0",
+            "subtotal": "19900",
+            "tax": "1766",
+            "total": "21666"
+          }
+        }
+      ],
+      "payout_totals": {
+        "balance": "0",
+        "credit": "0",
+        "credit_to_balance": "0",
+        "currency_code": "USD",
+        "discount": "0",
+        "earnings": "56589",
+        "exchange_rate": "1",
+        "fee": "3311",
+        "fee_rate": "0.05",
+        "grand_total": "65215",
+        "grand_total_tax": "5315",
+        "subtotal": "59900",
+        "tax": "5315",
+        "total": "65215"
+      },
+      "tax_rates_used": [
+        {
+          "tax_rate": "0.08875",
+          "totals": {
+            "discount": "0",
+            "subtotal": "59900",
+            "tax": "5315",
+            "total": "65215"
+          }
+        }
+      ],
+      "totals": {
+        "balance": "0",
+        "credit": "0",
+        "credit_to_balance": "0",
+        "currency_code": "USD",
+        "discount": "0",
+        "earnings": "56589",
+        "fee": "3311",
+        "grand_total": "65215",
+        "grand_total_tax": "5315",
+        "subtotal": "59900",
+        "tax": "5315",
+        "total": "65215"
+      }
+    },
+    "discount_id": null,
+    "id": "txn_01hv8wptq8987qeep44cyrewp9",
+    "invoice_id": "inv_01hv8x29nsh54c2pgt0hnq0zkx",
+    "invoice_number": "325-10566",
+    "items": [
+      {
+        "price": {
+          "billing_cycle": {
+            "frequency": 1,
+            "interval": "month"
+          },
+          "created_at": "2023-02-23T13:55:22.538367Z",
+          "custom_data": null,
+          "description": "Monthly",
+          "id": "pri_01gsz8x8sawmvhz1pv30nge1ke",
+          "import_meta": null,
+          "name": "Monthly (per seat)",
+          "product_id": "pro_01gsz4t5hdjse780zja8vvr7jg",
+          "quantity": {
+            "maximum": 999,
+            "minimum": 1
+          },
+          "status": "active",
+          "tax_mode": "account_setting",
+          "trial_period": null,
+          "type": "standard",
+          "unit_price": {
+            "amount": "3000",
+            "currency_code": "USD"
+          },
+          "unit_price_overrides": [],
+          "updated_at": "2024-04-11T13:54:52.254748Z"
+        },
+        "proration": null,
+        "quantity": 10
+      },
+      {
+        "price": {
+          "billing_cycle": {
+            "frequency": 1,
+            "interval": "month"
+          },
+          "created_at": "2023-06-01T13:31:12.625056Z",
+          "custom_data": null,
+          "description": "Monthly",
+          "id": "pri_01h1vjfevh5etwq3rb416a23h2",
+          "import_meta": null,
+          "name": "Monthly (recurring addon)",
+          "product_id": "pro_01h1vjes1y163xfj1rh1tkfb65",
+          "quantity": {
+            "maximum": 100,
+            "minimum": 1
+          },
+          "status": "active",
+          "tax_mode": "account_setting",
+          "trial_period": null,
+          "type": "standard",
+          "unit_price": {
+            "amount": "10000",
+            "currency_code": "USD"
+          },
+          "unit_price_overrides": [],
+          "updated_at": "2024-04-09T07:23:00.907834Z"
+        },
+        "proration": null,
+        "quantity": 1
+      },
+      {
+        "price": {
+          "billing_cycle": null,
+          "created_at": "2023-02-23T14:01:28.391712Z",
+          "custom_data": null,
+          "description": "One-time addon",
+          "id": "pri_01gsz98e27ak2tyhexptwc58yk",
+          "import_meta": null,
+          "name": "One-time addon",
+          "product_id": "pro_01gsz97mq9pa4fkyy0wqenepkz",
+          "quantity": {
+            "maximum": 1,
+            "minimum": 1
+          },
+          "status": "active",
+          "tax_mode": "account_setting",
+          "trial_period": null,
+          "type": "standard",
+          "unit_price": {
+            "amount": "19900",
+            "currency_code": "USD"
+          },
+          "unit_price_overrides": [],
+          "updated_at": "2024-04-09T07:23:10.921392Z"
+        },
+        "proration": null,
+        "quantity": 1
+      }
+    ],
+    "origin": "web",
+    "payments": [
+      {
+        "amount": "65215",
+        "captured_at": "2024-04-12T10:18:47.635628Z",
+        "created_at": "2024-04-12T10:18:33.579142Z",
+        "error_code": null,
+        "method_details": {
+          "card": {
+            "cardholder_name": "Test Holder",
+            "expiry_month": 1,
+            "expiry_year": 2025,
+            "last4": "3184",
+            "type": "visa"
+          },
+          "paypal": null,
+          "south_korea_local_card": null,
+          "type": "card",
+          "underlying_details": null
+        },
+        "payment_attempt_id": "937640dd-e3dc-40df-a16c-bb75aafd8f71",
+        "payment_method_id": "paymtd_01hv8x1tpjfnttxddw73xnqx6s",
+        "status": "captured",
+        "stored_payment_method_id": "281ff2ca-8550-42b9-bf39-15948e7de62d"
+      },
+      {
+        "amount": "65215",
+        "captured_at": null,
+        "created_at": "2024-04-12T10:15:57.888183Z",
+        "error_code": "declined",
+        "method_details": {
+          "card": {
+            "cardholder_name": "Test Holder",
+            "expiry_month": 1,
+            "expiry_year": 2025,
+            "last4": "0002",
+            "type": "visa"
+          },
+          "paypal": null,
+          "south_korea_local_card": null,
+          "type": "card",
+          "underlying_details": null
+        },
+        "payment_attempt_id": "8f72cfa6-26b4-4a57-91dc-8f2708f7822d",
+        "payment_method_id": "paymtd_01hv8wx2mka7dfsqjjsxh1ne7z",
+        "status": "error",
+        "stored_payment_method_id": "a78ece50-356f-4e0c-b72d-ad5368b0a0d9"
+      }
+    ],
+    "revised_at": null,
+    "status": "completed",
+    "subscription_id": "sub_01hv8x29kz0t586xy6zn1a62ny",
+    "updated_at": "2024-04-12T10:18:49.738971238Z"
+  },
+  "event_id": "evt_01hv8x2axb33yr5y238zfwcn5p",
+  "event_type": "transaction.completed",
+  "notification_id": "ntf_01hv8x2azy7scaan4s0eb0273x",
+  "occurred_at": "2024-04-12T10:18:50.155553Z"
+}

@@ -1,0 +1,19 @@
+{
+  "events": [
+    "adjustment.created",
+    "adjustment.updated",
+    "subscription.activated",
+    "subscription.canceled",
+    "subscription.created",
+    "subscription.past_due",
+    "subscription.paused",
+    "subscription.resumed",
+    "subscription.updated",
+    "transaction.canceled",
+    "transaction.completed",
+    "transaction.past_due",
+    "transaction.paid",
+    "transaction.payment_failed",
+    "transaction.updated"
+  ]
+}
