@@ -24,6 +24,7 @@ function cutoff(input: CutoffInput): { legality: CutoffLegality; extraStirrups: 
 /** A top bar in a member: good bond where 9.3.1 puts it, otherwise poor (η2 = 0.7). */
 const good = (c: BeamContext, dia: number, top: boolean, h: number) => !top || goodBond(h, c.cover + c.stirrupDia / 1000 + dia / 2000);
 
+/** The line lays bars out against the envelope, whose axial force at a station may be another combination's: it takes no benefit from compression, so each combination's own check holds. */
 export const NBR6118_LINE: LineCode = {
   development: (c, dia, top, h) => lbOf(nbrMat(c.mat), dia, good(c, dia, top, h)),
   hooked: (c, dia, top = false, h = 0) => Math.max(0.7 * lbOf(nbrMat(c.mat), dia, good(c, dia, top, h)), 10 * dia / 1000, 0.1),
@@ -31,7 +32,7 @@ export const NBR6118_LINE: LineCode = {
   spanRow: nbrBeamRow,
   lap: (c, dia, top, h) => lapOf(nbrMat(c.mat), dia, true, good(c, dia, top, h), 0.5),
   minBottom: (c, b, d) => minArea(nbrMat(c.mat), b, d + c.cover + c.stirrupDia / 1000 + 0.008, d),
-  moments: (c, qs) => { const t = nbrMat(c.mat); return qs.map((q) => stripCapacity(beamStrip(q.demand, c, q.tension, q.compression, q.sd, q.sagging).strip, t, q.nc ?? 0)); },
+  moments: (c, qs) => { const t = nbrMat(c.mat); return qs.map((q) => stripCapacity(beamStrip(q.demand, c, q.tension, q.compression, q.sd, q.sagging).strip, t, Math.min(0, q.nc ?? 0))); },
   shear: (c, q, st) => {
     const t = nbrMat(c.mat);
     const d = q.demand.h - faceLayout(q.tension, q.demand.b, c.cover, q.sd).centroidFromFace;
