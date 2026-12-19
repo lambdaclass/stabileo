@@ -9,29 +9,32 @@ export interface RectSection { b: number; h: number; bars: Bar2[] }
 const KN = 1000;
 const SLICES = 10;
 
-type Pt = [number, number];
+const PX = new Float64Array(4), PY = new Float64Array(4), OX = new Float64Array(8), OY = new Float64Array(8);
+const clip = { area: 0, cx: 0, cy: 0 };
 
-function clipArea(poly: Pt[], nx: number, ny: number, limit: number): { area: number; cx: number; cy: number } {
-  const inside = (p: Pt) => p[0] * nx + p[1] * ny >= limit;
-  const out: Pt[] = [];
-  for (let i = 0; i < poly.length; i++) {
-    const p = poly[i]!, q = poly[(i + 1) % poly.length]!;
-    const ip = inside(p), iq = inside(q);
-    if (ip) out.push(p);
+/** The part of the rectangle in PX, PY with x·nx + y·ny ≥ limit, written into `clip`. */
+function clipArea(nx: number, ny: number, limit: number): void {
+  let m = 0;
+  for (let i = 0; i < 4; i++) {
+    const j = (i + 1) % 4;
+    const px = PX[i]!, py = PY[i]!, qx = PX[j]!, qy = PY[j]!;
+    const ip = px * nx + py * ny >= limit, iq = qx * nx + qy * ny >= limit;
+    if (ip) { OX[m] = px; OY[m] = py; m++; }
     if (ip !== iq) {
-      const sp = p[0] * nx + p[1] * ny, sq = q[0] * nx + q[1] * ny;
+      const sp = px * nx + py * ny, sq = qx * nx + qy * ny;
       const u = (limit - sp) / (sq - sp);
-      out.push([p[0] + u * (q[0] - p[0]), p[1] + u * (q[1] - p[1])]);
+      OX[m] = px + u * (qx - px); OY[m] = py + u * (qy - py); m++;
     }
   }
   let a = 0, cx = 0, cy = 0;
-  for (let i = 0; i < out.length; i++) {
-    const p = out[i]!, q = out[(i + 1) % out.length]!;
-    const cr = p[0] * q[1] - q[0] * p[1];
-    a += cr; cx += (p[0] + q[0]) * cr; cy += (p[1] + q[1]) * cr;
+  for (let i = 0; i < m; i++) {
+    const j = (i + 1) % m;
+    const px = OX[i]!, py = OY[i]!, qx = OX[j]!, qy = OY[j]!;
+    const cr = px * qy - qx * py;
+    a += cr; cx += (px + qx) * cr; cy += (py + qy) * cr;
   }
   a /= 2;
-  return Math.abs(a) < 1e-14 ? { area: 0, cx: 0, cy: 0 } : { area: Math.abs(a), cx: cx / (6 * a), cy: cy / (6 * a) };
+  if (Math.abs(a) < 1e-14) { clip.area = 0; clip.cx = 0; clip.cy = 0; } else { clip.area = Math.abs(a); clip.cx = cx / (6 * a); clip.cy = cy / (6 * a); }
 }
 
 /**
@@ -43,39 +46,36 @@ export function rectState(s: RectSection, t: Is456Mat, theta: number, c: number)
   const nx = Math.cos(theta), ny = Math.sin(theta);
   const smax = (s.b / 2) * Math.abs(nx) + (s.h / 2) * Math.abs(ny);
   const depth = 2 * smax;
-  const poly: Pt[] = [[-s.b / 2, -s.h / 2], [s.b / 2, -s.h / 2], [s.b / 2, s.h / 2], [-s.b / 2, s.h / 2]];
+  PX[0] = -s.b / 2; PY[0] = -s.h / 2; PX[1] = s.b / 2; PY[1] = -s.h / 2; PX[2] = s.b / 2; PY[2] = s.h / 2; PX[3] = -s.b / 2; PY[3] = s.h / 2;
   const top = topStrain(c, depth);
-  const strain = (u: number) => top * (c - u) / c;
   let n = 0, mx = 0, my = 0;
-  let stressAt: (u: number) => number;
-  if (c <= depth) {
-    const a = BLOCK_DEPTH * c;
-    const blk = clipArea(poly, nx, ny, smax - a);
-    const cc = BLOCK_STRESS * t.fck * blk.area * KN;
-    n = cc; mx = cc * blk.cy; my = cc * blk.cx;
-    stressAt = (u) => (u < a ? BLOCK_STRESS * t.fck : 0);
+  const inBlock = c <= depth;
+  const a = BLOCK_DEPTH * c;
+  if (inBlock) {
+    clipArea(nx, ny, smax - a);
+    const cc = BLOCK_STRESS * t.fck * clip.area * KN;
+    n = cc; mx = cc * clip.cy; my = cc * clip.cx;
   } else {
-    let prev = { area: 0, cx: 0, cy: 0 };
+    let pa = 0, pcx = 0, pcy = 0;
     for (let i = 1; i <= SLICES; i++) {
       const cut = smax - depth * i / SLICES;
-      const now = clipArea(poly, nx, ny, i === SLICES ? -Infinity : cut);
-      const area = now.area - prev.area;
+      clipArea(nx, ny, i === SLICES ? -Infinity : cut);
+      const area = clip.area - pa;
       if (area > 1e-14) {
-        const cx = (now.cx * now.area - prev.cx * prev.area) / area, cy = (now.cy * now.area - prev.cy * prev.area) / area;
-        const f = concreteStress(t, strain(depth * (i - 0.5) / SLICES)) * area * KN;
+        const cx = (clip.cx * clip.area - pcx * pa) / area, cy = (clip.cy * clip.area - pcy * pa) / area;
+        const f = concreteStress(t, top * (c - depth * (i - 0.5) / SLICES) / c) * area * KN;
         n += f; mx += f * cy; my += f * cx;
       }
-      prev = now;
+      pa = clip.area; pcx = clip.cx; pcy = clip.cy;
     }
-    stressAt = (u) => concreteStress(t, strain(u));
   }
   let epsT = -Infinity;
   for (const bar of s.bars) {
     const u = smax - (bar.x * nx + bar.y * ny);
-    const eps = strain(u);
+    const eps = top * (c - u) / c;
     epsT = Math.max(epsT, -eps);
     let sigma = steelStress(t, eps);
-    if (sigma > 0) sigma -= stressAt(u);
+    if (sigma > 0) sigma -= inBlock ? (u < a ? BLOCK_STRESS * t.fck : 0) : concreteStress(t, eps);
     const f = sigma * bar.area * KN;
     n += f; mx += f * bar.y; my += f * bar.x;
   }
