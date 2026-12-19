@@ -228,6 +228,23 @@ describe('Vitest harness architecture', () => {
     expect(NOT_VITEST).toContain('e2e/**');
   });
 
+  it('node:test suites stay out of Vitest, which would fail them as files with no test', () => {
+    const glob = (g: string) => new RegExp(`^${g.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*\*\//g, '\u0000').replace(/\*\*/g, '.*').replace(/\*/g, '[^/]*').replace(/\u0000/g, '(?:.*/)?')}$`);
+    const excluded = NOT_VITEST.map(glob);
+    const nodeTests: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        if (['node_modules', 'dist', '.stryker-tmp'].includes(entry.name)) continue;
+        const full = resolve(dir, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else if (entry.name.endsWith('.test.mjs') && /from ['"]node:test['"]/.test(readFileSync(full, 'utf8'))) nodeTests.push(relative(WEB_ROOT, full).split('\\').join('/'));
+      }
+    };
+    walk(WEB_ROOT);
+    expect(nodeTests).toContain('mcp/supervisor.test.mjs');
+    expect(nodeTests.filter((f) => !excluded.some((r) => r.test(f)))).toEqual([]);
+  });
+
   it('no entry point runs the suite as one pool, bypassing the split', () => {
     // `npx vitest run` with no `--project` runs BOTH projects in ONE run, sharing one
     // pool — which puts the production build back alongside the general tests and
