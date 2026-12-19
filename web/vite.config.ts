@@ -268,8 +268,8 @@ function publicI18nPlugin(features: () => BuildFeatures, eager: () => boolean): 
 // `.stryker-tmp` holds Stryker's sandbox copies of the tests (without the gitignored WASM build):
 // collected here, a mutation run in progress made every engine test fail.
 // determinism/ is a Playwright suite of its own (determinism/playwright.config.ts).
-// scripts/*.test.mjs are node:test suites (the Research workflow runs them with node --test).
-const NOT_VITEST = ['**/node_modules/**', '**/dist/**', 'e2e/**', 'determinism/**', '**/.stryker-tmp/**', 'scripts/**/*.test.mjs'];
+// scripts/*.test.mjs and mcp/*.test.mjs are node:test suites (the Research and MCP install workflows run them with node --test).
+const NOT_VITEST = ['**/node_modules/**', '**/dist/**', 'e2e/**', 'determinism/**', '**/.stryker-tmp/**', 'scripts/**/*.test.mjs', 'mcp/**/*.test.mjs'];
 
 const EXCLUDED_SWITCH_ON_UNIT_TESTS = process.env.STABILEO_UNIT_PROFILE === 'production' ? switchOnUnitFiles : [];
 const INCLUDED_SWITCH_ON_UNIT_TESTS = [...switchOnUnitFiles, ...sharedSwitchOnUnitFiles];
