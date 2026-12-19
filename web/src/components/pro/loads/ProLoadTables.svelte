@@ -71,7 +71,7 @@
    */
   const lists = $derived([nodal, disp, dist, point, thermal, tendon, surface, thermalQuad] as ReadonlyArray<ReadonlyArray<{ data: { id: number } }>>);
   // Thirty a frame: a distributed load's row is ten inputs, and a hundred took 50–80 ms a frame.
-  const budget = progressiveLimit(() => lists.reduce((s, l) => s + l.length, 0), 30, 30);
+  const budget = progressiveLimit(() => lists.reduce((s, l) => s + l.length, 0), 30, 30, 300);
   const before = (k: number) => lists.slice(0, k).reduce((s, l) => s + l.length, 0);
   /** Draw the row of load `id` now, for a load the model asks to bring into view. */
   function reachLoad(id: number) {
@@ -273,6 +273,7 @@
     </tbody></table>
   {/if}
 
+  {#if budget.before}<div use:budget.top aria-hidden="true" style="height: 1px"></div>{/if}
   {#if nodal.length}
     <div class="pro-load-section-title">{t('pro.nodalLoads')}</div>
     <table class="pro-loads-table"><thead><tr><th>ID</th>{@render caseHead()}<th>{t('pro.thNode')}</th><th>Fx ({unitQ('force')})</th><th>Fy ({unitQ('force')})</th><th>Fz ({unitQ('force')})</th><th>Mx ({unitQ('moment')})</th><th>My ({unitQ('moment')})</th><th>Mz ({unitQ('moment')})</th><th></th></tr></thead><tbody>
@@ -399,6 +400,7 @@
     </tbody></table>
   {/if}
 
+  {#if budget.after}<div use:budget.end aria-hidden="true" style="height: 1px"></div>{/if}
   {#if shown.length === 0 && swShown.length === 0}<div class="pro-empty">{t('pro.noLoads')}</div>{/if}
 
   <!-- What each case applies, about the origin, before solving: the statics check's own reading. -->
