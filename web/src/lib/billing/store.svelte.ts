@@ -11,6 +11,7 @@ import {
 import { billing as billingBuilt } from '../features';
 import { authStore } from '../store/auth.svelte';
 import { openPaddleCheckout } from './paddle';
+import { browserSyncEnv, whileVisible, type SyncEnv } from './sync';
 import './i18n';
 
 export type BillingTab = 'plans' | 'account' | 'spend' | 'history';
@@ -43,6 +44,11 @@ class BillingStore {
   flow = $state<CheckoutFlow>({ step: 'idle' });
   private timer: ReturnType<typeof setTimeout> | null = null;
   private polls = 0;
+  private accountTicket = 0;
+  private accountOwner: string | null = null;
+  private syncing: Promise<void> | null = null;
+  private watchers = 0;
+  private stopWatching: (() => void) | null = null;
 
   get available(): boolean {
     return billingBuilt() && this.config?.enabled === true;
@@ -85,12 +91,14 @@ class BillingStore {
     try {
       if (!this.config) await this.loadConfig();
       if (!this.available) return;
+      const ticket = ++this.accountTicket;
+      const owner = this.owner();
       const [catalog, account] = await Promise.all([
         billingApi.catalog(),
         authStore.isAuthenticated ? billingApi.account() : Promise.resolve(null),
       ]);
       this.products = catalog.products;
-      this.account = account;
+      this.applyAccount(ticket, owner, account);
       this.error = null;
       if (account && this.tab === 'history') await this.loadHistory();
     } catch (e) {
@@ -108,7 +116,48 @@ class BillingStore {
 
   async refreshAccount(): Promise<void> {
     if (!authStore.isAuthenticated || !this.available) return;
-    this.account = await billingApi.account();
+    const ticket = ++this.accountTicket;
+    const owner = this.owner();
+    this.applyAccount(ticket, owner, await billingApi.account());
+  }
+
+  /** A background refresh: one request at a time, failures left for the next one. */
+  sync(): Promise<void> {
+    this.syncing ??= this.refreshAccount()
+      .catch(() => undefined)
+      .finally(() => {
+        this.syncing = null;
+      });
+    return this.syncing;
+  }
+
+  /** Keeps the account in step with the server while some view shows it; the returned function stops watching. */
+  watch(env: SyncEnv = browserSyncEnv()): () => void {
+    if (this.watchers++ === 0) this.stopWatching = whileVisible(() => void this.sync(), env);
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      if (--this.watchers === 0) {
+        this.stopWatching?.();
+        this.stopWatching = null;
+      }
+    };
+  }
+
+  /** The signed-in account changed: what was shown for the previous one goes. */
+  forOwner(id: string | null): void {
+    if (this.account && this.accountOwner !== id) this.account = null;
+  }
+
+  private owner(): string | null {
+    return authStore.account?.id ?? null;
+  }
+
+  private applyAccount(ticket: number, owner: string | null, account: BillingAccount | null): void {
+    if (ticket !== this.accountTicket || this.owner() !== owner) return;
+    this.account = account;
+    this.accountOwner = owner;
   }
 
   choose(product: BillingProduct): void {

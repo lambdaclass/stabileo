@@ -5,6 +5,7 @@
   import InfoTip from '../InfoTip.svelte';
   import { formatCredits, formatDate } from '../../lib/billing/format';
   import { spendStore } from '../../lib/billing/spend.svelte';
+  import { browserSyncEnv, whileVisible } from '../../lib/billing/sync';
   import type { ModelTier, SpendOperation } from '../../lib/api/spend';
 
   const OPERATIONS: SpendOperation[] = ['chat', 'conversation', 'build_model', 'read_plan', 'engineering_review', 'edit_model'];
@@ -25,6 +26,8 @@
       void spendStore.estimateNow();
     });
   });
+
+  $effect(() => whileVisible(() => void spendStore.sync(), browserSyncEnv()));
 
   $effect(() => {
     const limits = spendStore.summary?.limits;

@@ -1,11 +1,20 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import { authStore } from '../../lib/store/auth.svelte';
   import { billingStore } from '../../lib/billing/store.svelte';
   import BillingDialog from './BillingDialog.svelte';
 
   onMount(() => {
     void billingStore.handleLanding();
+  });
+
+  $effect(() => {
+    if (billingStore.open) return billingStore.watch();
+  });
+
+  $effect(() => {
+    const id = authStore.account?.id ?? null;
+    untrack(() => billingStore.forOwner(id));
   });
 
   $effect(() => {
