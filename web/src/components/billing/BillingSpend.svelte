@@ -12,7 +12,7 @@
   const c = (micros: number | null | undefined) => (micros == null ? '—' : formatCredits(Math.abs(micros), i18n.locale));
   const up = (micros: number) => Math.ceil(micros / 10_000).toLocaleString(i18n.locale);
   const toCredits = (micros: number | null) => (micros == null ? null : Math.round(micros / 10_000));
-  const fromInput = (v: string) => (v.trim() === '' ? null : Math.max(0, Math.trunc(Number(v))));
+  const fromInput = (v: string | number | null | undefined) => (v == null || String(v).trim() === '' ? null : Math.max(0, Math.trunc(Number(v))));
 
   let limitsOpen = $state(false);
   let confirmAbove = $state('');

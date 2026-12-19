@@ -115,6 +115,27 @@ if (BUILD_FEATURES.billing) test.describe('@smoke Plans and credits', () => {
     await expect(dialog).toHaveCount(0);
   });
 
+  test('limits typed in the Consumo tab are saved on the server', async ({ page }) => {
+    await boot(page);
+    const saved: Record<string, unknown>[] = [];
+    const summary = { mode: 'test', balance_micros: 10_000_000, held_micros: 0, available_micros: 10_000_000, spent_month_micros: 0, committed_month_micros: 0, limits: { confirm_above_micros: 1_000_000, per_operation_cap_micros: null, monthly_cap_micros: null, own: false }, warnings: [] };
+    await page.route('**/api/v1/billing/spend', (r) => json(r, 200, { data: summary }));
+    await page.route('**/api/v1/billing/spend/history', (r) => json(r, 200, { data: [] }));
+    await page.route('**/api/v1/billing/spend/estimates', (r) => json(r, 200, { data: { quote_id: 'q-chat', quote_expires_at: '2026-12-18T10:15:00Z', model: 'anthropic/claude-sonnet-5.5', tier: 'intermedio', source: 'assumed', available_micros: 10_000_000, operation: 'chat', sheets: null, micros: 100_000, p50_micros: 45_000, p95_micros: 98_000, needs_confirmation: false, fits: true, blocked_by: null, alternatives: [] } }));
+    await page.route('**/api/v1/billing/spend/limits', (r) => {
+      saved.push(r.request().postDataJSON() as Record<string, unknown>);
+      return json(r, 200, { data: summary });
+    });
+    await expect(page.getByTestId('billing-dialog')).toBeVisible({ timeout: 30_000 });
+    await page.getByTestId('billing-tab-spend').click();
+    await page.locator('details.sp-limits summary').click();
+    await page.locator('details.sp-limits .sp-form label').nth(1).locator('input').fill('100');
+    await page.getByTestId('spend-monthly').fill('400');
+    await page.getByTestId('spend-save-limits').click();
+    await expect.poll(() => saved.length).toBe(1);
+    expect(saved[0]).toEqual({ confirm_above_credits: 100, per_operation_cap_credits: 100, monthly_cap_credits: 400 });
+  });
+
   test('the Consumo tab: a large plan reading does not fit, one sheet does; a costly operation confirms its quote and runs once on the server', async ({ page }) => {
     await boot(page);
     const reserves: Record<string, unknown>[] = [];
