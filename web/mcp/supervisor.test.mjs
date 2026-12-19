@@ -156,11 +156,16 @@ test('a response that crosses a cancellation, a time limit or a crash leaves the
     return { a, names, notice };
   };
   const tally = { answered: 0, silent: 0, stopped: 0, keptLost: 0 };
+  // The interruptions are spread from at once to half again the time the same call takes untouched on this
+  // machine: fixed delays let every interruption win on a slow runner, and then nothing crossed.
+  const lasts = async (s, n) => { let most = 0; for (let k = 0; k < 2; k++) { const t0 = Date.now(); await s.ok('create_model', chain(n, `timing ${n} ${k}`)); most = Math.max(most, Date.now() - t0); } return most; };
+  const spread = (i, ms) => Math.round((i * 1.5 * ms) / 7);
   const c = session({ STABILEO_MCP_CRASHES_PER_MINUTE: '100' });
   await c.ready;
+  const cancelMs = await lasts(c, 60);
   for (let i = 0; i < 8; i++) {
     const r = c.request('tools/call', { name: 'create_model', arguments: chain(60, `cancel ${i}`) });
-    await sleep(i * 45);
+    await sleep(spread(i, cancelMs));
     c.cancel(r.id);
     const { a, names, notice } = await outcome(c, r.id);
     if (a) { tally.answered++; assert.equal(names.includes(`cancel ${i}`), !a.result.isError); }
@@ -184,9 +189,10 @@ test('a response that crosses a cancellation, a time limit or a crash leaves the
   await t.close();
   const k = session({ STABILEO_MCP_CRASHES_PER_MINUTE: '100' });
   await k.ready;
+  const crashMs = await lasts(k, 100);
   for (let i = 0; i < 8; i++) {
     const r = k.request('tools/call', { name: 'create_model', arguments: chain(100, `crash ${i}`) });
-    await sleep(i * 60);
+    await sleep(spread(i, crashMs));
     const before = k.workers.length;
     process.kill(k.workers.at(-1), 'SIGKILL');
     while (k.workers.length === before) await sleep(20);
@@ -197,7 +203,7 @@ test('a response that crosses a cancellation, a time limit or a crash leaves the
     else { tally.stopped++; assert.match(text, NOT_CONFIRMED); assert.equal(names.includes(`crash ${i}`), false, text); }
   }
   await k.close();
-  console.log(`crossings: ${JSON.stringify(tally)}`);
+  console.log(`crossings: ${JSON.stringify(tally)} (an untouched call took ${cancelMs} ms and ${crashMs} ms)`);
   assert.ok(tally.silent + tally.stopped > 0, 'some interruptions won');
   assert.ok(tally.answered + tally.keptLost > 0, 'some answers won');
 });
