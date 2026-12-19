@@ -160,6 +160,11 @@ const messages: Translations = {
   "loads.nbr.seismic.derivation.torsion": "우발 비틀림: 힘을 층 치수의 ±{e} % 이동.",
   "loads.nbr.seismic.note.modalIgnored": "이 버전에서는 대화상자의 모드 해석을 NBR 15421과 함께 쓰지 않습니다: 힘은 등가 횡력입니다.",
   "loads.nbr.seismic.note.notCovered": "연직 성분, 비정형성, 층간변위 및 P-Δ 검토는 생성하지 않습니다: 별도로 검토하세요.",
+  "regulations.name.nbr8800": "ABNT NBR 8800 ({edition})",
+  "steelSheet.country.BR": "브라질",
+  "steelSheet.nbr8800.basis": "{clause}: NBR 8800:2008은 여기서 AISC 360-05의 규정을 따름; 계산 과정은 AISC 360({aisc})과 그 φ로 쓰고, 비는 γa1 = 1.10, γa2 = 1.35로 읽음(× {factor}).",
+  "steelSheet.nbr8800.held": "{clause}은(는) 검토하지 않음: NBR 8800:2008은 이 검토를 AISC 360-22({aisc})와 다르게 쓰며, 그 자체 형식은 여기에 구현되어 있지 않음.",
+  "steelSheet.nbr8800.scope": "NBR 8800:2008의 γa1 = 1.10, γa2 = 1.35(Tabela 3)로 읽는 AISC 360-22 검토: 인장(5.2), 5.3.3의 χ에 의한 압축, 1.50·W·fy 상한과 표 G.1 약축을 포함한 휨(5.4.2, 부록 G), 5.4.3.1 웨브 전단, 조합 응력(5.5.1.2). 검토하지 않음: 압축 세장 판요소(부록 F), 세장 웨브(부록 H), 비조밀 플랜지. NBR 8800:2008은 아직 구현되지 않은 2024년판으로 대체됨.",
 };
 
 export default messages;
