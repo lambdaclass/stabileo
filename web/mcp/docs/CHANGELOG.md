@@ -1,10 +1,16 @@
 # Changelog
 
-## Unreleased (a correction for review, after 0.3.0-beta.4; no build carries it yet)
+## Unreleased (corrections after 0.3.0-beta.4; no build carries them yet)
 
-- The clean-up of state folders left by a killed server removed a folder of another program when its name had the same prefix and it held a file named `owner` that was not a live process id (text, or the id of a process that had ended). A folder is now removed only when it proves to be one a supervisor made: the exact name `mkdtemp` gives, a real folder of the user (a link is never followed nor removed), and an `owner` record in the new format naming the supervisor and the folder's own device and inode, so a copy is not it. Folders left by 0.3.0-beta.4 keep the older record and are left to the operating system.
-- The supervisor tests give every supervisor they start a temporary folder of the test run, so the clean-up never runs over the machine's own temporary folder.
-- The privacy policy no longer suggests deleting every folder that starts with `stabileo-mcp-state-`, and says that a session lives as long as the server: export a `.ded` or a bundle before closing the assistant, updating or uninstalling.
+Data on the machine
+- 0.3.0-beta.4 removed, when it started, a folder of another program in the system's temporary folder when its name began with `stabileo-mcp-state-` and it held a file named `owner` that was not a live process id (text, or the id of a process that had ended); it also removed a link with that name (not its target). There is no clean-up at the start any more: a supervisor never looks at a folder it did not make in its own session, so a session that starts or ends removes nothing that was there before it, open sessions and folders left by a crash included.
+- At the end of a session the state folder was removed by its path, whatever was there. It is now removed only after the worker has ended, and only while the folder at that path is the very one the supervisor made at the start (same device and inode, a real folder of the user, its `owner` record intact); otherwise it is left as it is and the log says why. A crash of the supervisor no longer removes it either: what can stay on disk, and for how long, is in [PRIVACY.md](PRIVACY.md).
+- A file a stopped call was publishing on a file system that keeps no creation time was left out, and the answer could say "It wrote no file". It is now listed as a file that may hold what the call wrote (`files_uncertain`). A file a stopped or cancelled call replaced is named as replaced, with its new content kept.
+- The supervisor tests make every folder inside a temporary folder of the test run, and remove that folder alone.
+
+Documentation
+- The instructions the assistant gets say that the session's models last only while the server runs, and to offer saving each model as a `.ded` before the assistant closes or the server is restarted, updated or removed. The guides say the same, and that a file already written stays written after a cancellation.
+- The privacy policy no longer suggests deleting every folder that starts with `stabileo-mcp-state-`, and says what stays on disk after a crash.
 
 ## 0.3.0-beta.4 (the candidate for the private beta, not published)
 

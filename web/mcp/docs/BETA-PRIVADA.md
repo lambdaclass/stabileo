@@ -34,7 +34,7 @@ Si responde con el momento (54 kN·m por la carga, algo más si suma el peso pro
 - Para seguir en la app: "dame el enlace para abrirlo en Stabileo".
 - Para guardar: "guardá el modelo como galpón.ded" o "hacé un informe en PDF". Los archivos quedan en la carpeta que elegiste.
 
-Los modelos de una conversación viven en la memoria de la extensión mientras Claude Desktop está abierto. Si querés conservarlos, pedí que los guarde en un archivo; para retomarlos otro día, "abrí galpón.ded".
+Los modelos de una conversación viven en la memoria de la extensión mientras Claude Desktop está abierto. Al cerrar Claude Desktop, o al reiniciar, actualizar o desinstalar la extensión, se pierden: no vuelven en la sesión siguiente. Antes, pedí que guarde cada modelo que quieras conservar ("guardá el modelo como galpón.ded"); para retomarlo otro día, "abrí galpón.ded". Un archivo que se llegó a escribir queda escrito aunque canceles la operación que lo escribía; si reemplazaba otro, el contenido anterior no vuelve.
 
 ## Actualizar
 
@@ -100,7 +100,7 @@ La beta.4 es la misma herramienta con un supervisor: un cálculo largo se puede 
 
 - **Stabileo**: no recibe nada. La extensión no se conecta a internet; el enlace para abrir el modelo lleva el modelo dentro del propio enlace y solo se usa si lo abrís.
 - **El proveedor de tu asistente** (Anthropic, si usás Claude): recibe la conversación, como en cualquier chat, incluidos los datos del modelo y los resultados que la extensión le devuelve al asistente.
-- **Tu computadora**: los modelos de la sesión, en memoria y en una carpeta temporal propia (`stabileo-mcp-state-…`, dentro de la carpeta temporal del sistema) que se borra al cerrar la sesión y permite recuperar los modelos si el cálculo se detiene; y los archivos que pidas guardar en tu carpeta. El detalle está en la política de privacidad (`docs/PRIVACY.md`).
+- **Tu computadora**: los modelos de la sesión, en memoria y en una carpeta temporal propia (`stabileo-mcp-state-…`, dentro de la carpeta temporal del sistema) que permite recuperar los modelos si el cálculo se detiene mientras la sesión sigue abierta. Al cerrar la sesión normalmente se borra; si el asistente o la extensión se cierran de golpe, queda con los modelos de esa sesión hasta que la borres o el sistema limpie su carpeta temporal, y la sesión siguiente no la usa; y los archivos que pidas guardar en tu carpeta. El detalle está en la política de privacidad (`docs/PRIVACY.md`).
 
 ## Cómo mandarnos lo que encuentres
 

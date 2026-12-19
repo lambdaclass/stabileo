@@ -34,7 +34,7 @@ If it answers with the moment (54 kN·m from the load, a little more with the be
 - To go on in the app: "give me the link to open it in Stabileo".
 - To keep it: "save the model as shed.ded" or "make a PDF report". Files go to the folder you chose.
 
-A conversation's models live in the extension's memory while Claude Desktop is open. To keep them, ask for them to be saved to a file; to pick one up another day, "open shed.ded".
+A conversation's models live in the extension's memory while Claude Desktop is open. Closing Claude Desktop, or restarting, updating or uninstalling the extension, loses them: they do not come back in the next session. Before that, ask for each model you want to keep to be saved ("save the model as shed.ded"); to pick one up another day, "open shed.ded". A file that was already written stays written even if you cancel the operation that was writing it; if it replaced another, the previous content does not come back.
 
 ## Update
 
@@ -98,7 +98,7 @@ Beta.4 is the same tool with a supervisor: a long calculation can be cancelled w
 
 - **Stabileo** receives nothing. The extension does not connect to the internet; the link to open the model carries the model inside the link itself and is used only if you open it.
 - **Your assistant's provider** (Anthropic, with Claude) receives the conversation, as in any chat, including the model's data and the results the extension gives the assistant.
-- **Your computer** keeps the session's models in memory and in a state folder of its own (`stabileo-mcp-state-…`, in the system's temporary folder), deleted when the session ends, which lets the models come back if a calculation is stopped; and the files you ask to save in your folder. Details in the privacy policy (`docs/PRIVACY.md`).
+- **Your computer** keeps the session's models in memory and in a state folder of its own (`stabileo-mcp-state-…`, in the system's temporary folder), deleted when the session ends normally (after a crash it stays, with that session's models, until you delete it or the system clears its temporary folder; the next session does not use it), which lets the models come back if a calculation is stopped; and the files you ask to save in your folder. Details in the privacy policy (`docs/PRIVACY.md`).
 
 ## Telling us what you found
 

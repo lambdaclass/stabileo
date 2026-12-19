@@ -9,9 +9,10 @@
 // once the previous one has ended: until then no call runs and every call is told the session needs
 // recovery. Only the current generation may confirm (the `generation` file). Nothing is undone: what
 // an interrupted call did (confirmed, or files it had already written) is told, by request id, in the
-// answer or in `supervisor_notices` of the next answer. Node built-ins only.
+// answer or in `supervisor_notices` of the next answer. The session lasts as long as the supervisor:
+// it never looks at other folders, nor at sessions that ended before it started. Node built-ins only.
 import { spawn, execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, readdirSync, statSync, unlinkSync, existsSync, readFileSync, writeFileSync, lstatSync, realpathSync } from 'node:fs';
+import { mkdtempSync, rmSync, readdirSync, unlinkSync, existsSync, readFileSync, writeFileSync, lstatSync, realpathSync } from 'node:fs';
 import { tmpdir, homedir } from 'node:os';
 import { join, dirname, basename, relative, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -25,10 +26,10 @@ const HEAP_MB = num('STABILEO_MCP_WORKER_HEAP_MB', 2048);
 const CRASHES_PER_MINUTE = num('STABILEO_MCP_CRASHES_PER_MINUTE', 5);
 const EXIT_WAIT_MS = num('STABILEO_MCP_EXIT_WAIT_MS', 10_000);
 const STOP_SIGNAL = process.env.STABILEO_MCP_STOP_SIGNAL || 'SIGKILL';
-const STATE_NAME = /^stabileo-mcp-state-[A-Za-z0-9]{6}$/;
 const OWNER_FORMAT = 'stabileo-mcp-supervisor/1';
 
-process.stdout.on('error', () => process.exit(0));
+let onStdoutGone = () => process.exit(0);
+process.stdout.on('error', () => onStdoutGone());
 
 const passthrough = process.argv.slice(2).filter((a) => a.startsWith('--'));
 if (passthrough.length) {
@@ -42,30 +43,30 @@ function log(m) { process.stderr.write(`[stabileo-mcp supervisor] ${m}\n`); }
 
 function alive(pid) { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } }
 
-/** Writes into the new state folder who made it and the folder's own identity, the proof pruneOldStates asks for. */
+/** Writes into the new state folder who made it and the folder's own identity, and returns that identity. */
 function claimState(state) {
   const st = lstatSync(state, { bigint: true });
-  writeFileSync(join(state, 'owner'), JSON.stringify({ format: OWNER_FORMAT, pid: process.pid, ino: String(st.ino), dev: String(st.dev) }));
+  const me = { format: OWNER_FORMAT, pid: process.pid, ino: String(st.ino), dev: String(st.dev) };
+  writeFileSync(join(state, 'owner'), JSON.stringify(me), { mode: 0o600 });
+  return me;
 }
 
 /**
- * State folders of supervisors that are gone, left by a crash of the supervisor itself. One is removed only when
- * it is provably such a folder: the exact name mkdtemp gives, a real folder of this user, and an owner record
- * naming a dead supervisor and this very folder (device and inode: a copy of the record elsewhere is not it).
- * Anything else is left alone.
+ * Why the folder at `state` cannot be proved to be the one this supervisor made, or null when it can: the same
+ * real folder (device and inode, not a link), of this user, holding the owner record written when it was made.
  */
-function pruneOldStates() {
-  const uid = process.getuid?.();
-  for (const d of readdirSync(tmpdir())) {
-    if (!STATE_NAME.test(d)) continue;
-    const p = join(tmpdir(), d);
-    try {
-      const st = lstatSync(p, { bigint: true });
-      if (!st.isDirectory() || (uid !== undefined && Number(st.uid) !== uid)) continue;
-      const o = JSON.parse(readFileSync(join(p, 'owner'), 'utf8'));
-      const ours = o.format === OWNER_FORMAT && Number.isSafeInteger(o.pid) && o.pid > 0 && o.ino === String(st.ino) && o.dev === String(st.dev);
-      if (ours && !alive(o.pid) && Date.now() - Number(st.mtimeMs) > 60_000) rmSync(p, { recursive: true, force: true });
-    } catch { /* not ours to judge */ }
+function notProvedOurs(state, me) {
+  try {
+    const st = lstatSync(state, { bigint: true });
+    if (!st.isDirectory()) return 'it is no longer a folder';
+    if (String(st.ino) !== me.ino || String(st.dev) !== me.dev) return 'another folder is at its path';
+    const uid = process.getuid?.();
+    if (uid !== undefined && Number(st.uid) !== uid) return 'it belongs to another user';
+    const o = JSON.parse(readFileSync(join(state, 'owner'), 'utf8'));
+    if (o.format !== me.format || o.pid !== me.pid || o.ino !== me.ino || o.dev !== me.dev) return 'its owner record is not the one written when it was made';
+    return null;
+  } catch (e) {
+    return e?.code === 'ENOENT' && !existsSync(state) ? 'it is gone' : 'its owner record cannot be read';
   }
 }
 
@@ -102,9 +103,8 @@ function sameFile(root, path, ino, dev, birth) {
 }
 
 function run() {
-  pruneOldStates();
   const state = mkdtempSync(join(tmpdir(), 'stabileo-mcp-state-'));
-  claimState(state);
+  const me = claimState(state);
   const docs = join(homedir(), 'Documents');
   const filesRoot = process.env.STABILEO_MCP_DIR?.trim() || join(existsSync(docs) ? docs : homedir(), 'Stabileo MCP');
   log(`state folder ${state}`);
@@ -173,19 +173,21 @@ function run() {
     try { list = JSON.parse(readFileSync(file, 'utf8')); } catch { list = []; }
     try { unlinkSync(file); } catch { /* none */ }
     const ok = list.filter((p) => sameFile(filesRoot, p.path, p.ino, p.dev, p.birth));
-    return { created: ok.filter((p) => p.kind === 'created').map((p) => p.path), replaced: ok.filter((p) => p.kind === 'replaced').map((p) => p.path) };
+    const unprovable = list.filter((p) => p.birth === '0' && typeof p.path === 'string' && existsSync(p.path)).map((p) => p.path);
+    return { created: ok.filter((p) => p.kind === 'created').map((p) => p.path), replaced: ok.filter((p) => p.kind === 'replaced').map((p) => p.path), uncertain: unprovable };
   }
 
   /** What an interrupted call left: confirmed (with its files), or not confirmed with the files it had already written. */
   function effectsOf(id, pid) {
     const s = readState('session.json');
-    if (s && String(s.done) === String(id)) return { confirmed: true, created: s.done_files?.created ?? [], replaced: s.done_files?.replaced ?? [] };
+    if (s && String(s.done) === String(id)) return { confirmed: true, created: s.done_files?.created ?? [], replaced: s.done_files?.replaced ?? [], uncertain: [] };
     return { confirmed: false, ...publishedBy(pid) };
   }
 
   const filesSaid = (e) => [
     e.created.length ? `files it created: ${e.created.join(', ')}` : '',
     e.replaced.length ? `files it replaced (their previous content is not restored): ${e.replaced.join(', ')}` : '',
+    e.uncertain?.length ? `files it was writing, which may now hold what it wrote (this file system keeps no creation time, so it cannot be told): ${e.uncertain.join(', ')}` : '',
   ].filter(Boolean).join('; ');
 
   function arm() {
@@ -297,24 +299,24 @@ function run() {
     if (id !== null) {
       const p = pending.get(id);
       settle(id);
-      const e = gone ? effectsOf(id, old.pid) : { confirmed: false, created: [], replaced: [], unknown: true };
+      const e = gone ? effectsOf(id, old.pid) : { confirmed: false, created: [], replaced: [], uncertain: [], unknown: true };
       const files = filesSaid(e);
       if (cancelled) {
-        const outcome = e.unknown ? 'recovery_needed' : e.confirmed ? 'confirmed_before_cancellation' : e.created.length || e.replaced.length ? 'cancelled_incomplete' : 'cancelled_without_effects';
+        const outcome = e.unknown ? 'recovery_needed' : e.confirmed ? 'confirmed_before_cancellation' : e.created.length || e.replaced.length || e.uncertain.length ? 'cancelled_incomplete' : 'cancelled_without_effects';
         const detail = {
           recovery_needed: 'cancelled, but the engine process did not end: what the call did cannot be told yet; the session needs recovery',
           confirmed_before_cancellation: 'it had finished and was confirmed before the cancellation arrived: its changes to the models are kept',
-          cancelled_incomplete: 'cancelled before it was confirmed: its changes to the models were not kept, but it had already written files, which stay',
+          cancelled_incomplete: `cancelled before it was confirmed: its changes to the models were not kept, but it had already written files, which stay as it left them${e.replaced.length ? ' (a file it replaced keeps the new content; the previous one is not restored)' : ''}`,
           cancelled_without_effects: 'cancelled before it was confirmed: nothing it did was kept and it wrote no file',
         }[outcome];
-        notices.push({ request: id, tool: callName(p), outcome, detail, files_created: e.created, files_replaced: e.replaced });
+        notices.push({ request: id, tool: callName(p), outcome, detail, files_created: e.created, files_replaced: e.replaced, ...(e.uncertain.length ? { files_uncertain: e.uncertain } : {}) });
         log(`${callName(p)} (request ${id}) ${detail}${files ? `; ${files}` : ''}`);
       } else {
         const text = e.unknown
           ? `${callName(p)} was stopped: ${why}. ${recoveryText()}`
           : e.confirmed
             ? `${callName(p)} finished and was confirmed before it was stopped (${why}): its changes to the session's models are kept, but its answer was lost${files ? `; ${files}` : ''}. Ask again for what you need (list_models, get_model, the results).`
-            : `${callName(p)} was stopped before it was confirmed: ${why}. Nothing it computed is given and its changes to the models were not kept: they are as they were before it, with their undo history.${files ? ` It had already written files, which stay: ${files}.` : ' It wrote no file.'} The next call works as usual (results are computed again).`;
+            : `${callName(p)} was stopped before it was confirmed: ${why}. Nothing it computed is given and its changes to the models were not kept: they are as they were before it, with their undo history.${files ? ` It had already written files, which stay as it left them: ${files}.` : ' It wrote no file.'} The next call works as usual (results are computed again).`;
         toClient({ jsonrpc: '2.0', id, result: { isError: true, content: [{ type: 'text', text }] } });
       }
       log(`${kind}: ${callName(p)} interrupted; ${why}`);
@@ -331,7 +333,7 @@ function run() {
         clearInterval(poll);
         removeTemporaries(waitFor.pid);
         const left = publishedBy(waitFor.pid);
-        if (left.created.length || left.replaced.length) notices.push({ request: id, tool: 'the call that was running', outcome: 'recovered_after_stuck_process', detail: 'the process that did not end has now ended; these files it wrote stay', files_created: left.created, files_replaced: left.replaced });
+        if (left.created.length || left.replaced.length || left.uncertain.length) notices.push({ request: id, tool: 'the call that was running', outcome: 'recovered_after_stuck_process', detail: 'the process that did not end has now ended; these files it wrote stay as it left them', files_created: left.created, files_replaced: left.replaced, ...(left.uncertain.length ? { files_uncertain: left.uncertain } : {}) });
         log(`process ${waitFor.pid} has ended: the session is recovered`);
         blocked = null;
         restarting = false;
@@ -359,8 +361,17 @@ function run() {
     clearInterval(watch);
     const w = worker;
     try { w?.kill('SIGKILL'); } catch { /* gone */ }
-    const finish = () => { if (w) removeTemporaries(w.pid); rmSync(state, { recursive: true, force: true }); process.exit(code); };
-    if (w) ended(w).then(finish); else finish();
+    const finish = (gone) => {
+      if (!gone) log(`process ${w.pid} did not end: the state folder ${state} is left as it is`);
+      else {
+        if (w) removeTemporaries(w.pid);
+        const why = notProvedOurs(state, me);
+        if (why === null) rmSync(state, { recursive: true, force: true });
+        else if (why !== 'it is gone') log(`the state folder ${state} is left as it is: ${why}`);
+      }
+      process.exit(code);
+    };
+    if (w) ended(w).then(finish); else finish(true);
   }
 
   start();
@@ -400,6 +411,7 @@ function run() {
     }
   });
   process.stdin.on('end', () => shutdown(0));
+  onStdoutGone = () => shutdown(0);
   for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => shutdown(0));
-  process.on('exit', () => { try { worker?.kill('SIGKILL'); } catch { /* gone */ } try { rmSync(state, { recursive: true, force: true }); } catch { /* gone */ } });
+  process.on('exit', () => { if (!stopping) { try { worker?.kill('SIGKILL'); } catch { /* gone */ } } });
 }
