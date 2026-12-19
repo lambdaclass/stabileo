@@ -8,10 +8,12 @@ import { makeFmt } from '../../format';
 import { rulesFor } from '../../codes';
 import { SHEET_CODES, sheetCodeOfOption } from '../../types';
 import { concreteClasses, concreteModulus } from '../../concrete-classes';
-import { axialFactor, is456Mat, lapOf, ldOf, minEccentricity, rhoMinBeam, slabK, steelStress, tauC, tauCMax, xuMaxRatio } from '../basis';
+import { axialFactor, is456Mat, ktOf, lapOf, ldOf, minEccentricity, rhoMinBeam, slabK, steelStress, tauC, tauCMax, xuMaxRatio } from '../basis';
 import { designFlexure, limitingArea, stripCapacity } from '../section';
 import { axialLimits, puzOf, rectState } from '../biaxial';
-import { shearState } from '../beam-shear';
+import { shearState, torsionState } from '../beam-shear';
+import { stairRules } from '../../stair-codes';
+import { ribRules } from '../../rib-codes';
 import { axis, effectiveLengthRatio, heldFaceBars, tieDiaFor, tieMaxOf } from '../column-design';
 import { equivalent, torsionMoment } from '../beam-flexure';
 import { is456Rules } from '..';
@@ -128,6 +130,13 @@ describe('torsion (41)', () => {
     expect(equivalent(0, 50, 30)).toBe(0);
     expect(equivalent(0, 20, 30)).toBe(10);
   });
+
+  it('26.5.1.7(a) spaces the torsion hoops by x1, the short side, also in a beam wider than it is deep', () => {
+    const sh = shearState(M20, 1.0, 0.3, 0.25, 100, 0, 1, 30);
+    const tor = torsionState(M20, beamCtx, 1.0, 0.3, sh, 30, 'equilibrium');
+    const x1 = 0.3 - 2 * beamCtx.cover, y1 = 1.0 - 2 * beamCtx.cover;
+    expect(tor.sMax).toBeCloseTo(Math.min(x1, (x1 + y1) / 4, 0.3), 9);
+  });
 });
 
 describe('anchorage and laps (26.2)', () => {
@@ -202,6 +211,15 @@ describe('columns (25, 26.5.3, 39)', () => {
     expect(r.verifications.filter((v) => !v.ok).map((v) => v.label)).toEqual([]);
     expect(r.checks.area / (0.16 * 1e4)).toBeGreaterThanOrEqual(0.008 - 1e-9);
     expect(r.checks.area / (0.16 * 1e4)).toBeLessThanOrEqual(0.04 + 1e-9);
+  });
+
+  it('a project listing only bars thinner than 12 mm still proposes from its own list, and 26.5.3.1(d) flags them', () => {
+    const d: ColumnDemand = { key: 'column:1:0', name: 'C1', b: 0.3, h: 0.3, length: 3, lu: 2.6, psiTop: 1, psiBot: 1, cases: [
+      { combo: 'U', pu: 300, mxTop: 10, mxBot: -8, myTop: 5, myBot: -4, vx: 10, vy: 5 },
+    ] };
+    const r = is456Rules.columnRow(d, { mat: { fc: 25, fy: 500 }, cover: 0.04, tieDia: 6, diameters: [8, 10] }, undefined, f);
+    expect(Math.max(r.adopted.corner, r.adopted.dx, r.adopted.dy)).toBeLessThanOrEqual(10);
+    expect(r.verifications.find((v) => v.label === 'rcSheets.is456.v.barDia')?.ok).toBe(false);
   });
 });
 
@@ -288,6 +306,15 @@ describe('slab, wall and punching', () => {
 });
 
 describe('registry', () => {
+  it('a stair\'s depth by 23.2.1 with Fig. 4\'s kt, and a topping\'s mesh at 5·d and 450 mm (26.3.3(b)(2), 30.7)', () => {
+    const stair = stairRules('is456-2000');
+    const full = stair.depth({ developed: 4, ends: 'simple', h: 0.18, d: 0.15, asReq: 22.5e-4, asProv: 22.5e-4, m: { fc: 25, fy: 500 } });
+    const kt = ktOf(500, 22.5e-4, 22.5e-4, 1.5).kt;
+    expect(kt).toBeLessThan(1);
+    expect(full.demand).toBeCloseTo(4 / (20 * kt), 9);
+    expect(ribRules('is456-2000').topping(0.05, { fc: 25, fy: 500 }).sMax).toBeCloseTo(0.125, 9);
+  });
+
   it('IS 456:2000 resolves to its own rules for India, its classes M20 … M60 with Ec = 5000·√fck', () => {
     expect(rulesFor('is456-2000').columnRow).toBe(is456Rules.columnRow);
     expect(rulesFor('is456-2000').seismic).toBe(false);

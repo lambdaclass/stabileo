@@ -219,9 +219,9 @@ it.each([['b', 2, 3, true], ['h', 2, 3, true], ['b', 3, 4, false], ['h', 3, 3, t
 it.each(CODES)('known wrong result: #2670 %s checks clear spacing between actual mixed outer bar diameters', code => {
   const ctx = { mat: { fc: 30, fy: 420 }, cover: 0.03, diameters: [16, 32], tieDia: 10 };
   const cage = { corner: 32, nx: 1, dx: 16, ny: 1, dy: 16, tieDia: 10, tieSpacing: 0.15 };
-  const euro = code === 'en1992-1-1' || code === 'bs-en1992-1-1' || code === 'is456-2000' || code === 'nbr6118-2023';
-  const minimum = euro ? 0.032 : 0.048;
-  for (const [pitch, passes] of [[euro ? 0.060 : 0.076, true], [euro ? 0.050 : 0.065, false]] as const) {
+  const barClear = code === 'en1992-1-1' || code === 'bs-en1992-1-1' || code === 'is456-2000' || code === 'nbr6118-2023';
+  const minimum = barClear ? 0.032 : 0.048;
+  for (const [pitch, passes] of [[barClear ? 0.060 : 0.076, true], [barClear ? 0.050 : 0.065, false]] as const) {
     const d = demand(2 * (0.03 + 0.01 + 0.016 + pitch), 0.6, 200, 0, 0);
     expect(Math.hypot(pitch, 0.008) - 0.024 >= minimum).toBe(passes);
     const row = rulesFor(code).columnRow(d, ctx, cage, fmt, {});

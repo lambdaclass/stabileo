@@ -5,7 +5,7 @@ import { withCriterion } from './criteria';
 import { designAnchorage, matOf, minSteel, momentCapacity, shearCapacity, xuLimit, EC2_SET, UK_SET, type Ec2Set } from './ec2/basis';
 import { lbOf, ts500Mat, vcrOf } from './ts500/basis';
 import { balancedArea, stripCapacity as ts500Strip } from './ts500/section';
-import { is456Mat, ldOf as is456Ld, tauC } from './is456/basis';
+import { is456Mat, ktOf, ldOf as is456Ld, tauC } from './is456/basis';
 import { stripAtAxial as is456AtAxial, stripCapacity as is456Strip } from './is456/section';
 import { goodBond, lbOf as nbrLb, nbrMat } from './nbr6118/basis';
 import { stripAtAxial as nbrAtAxial, stripCapacity as nbrStrip } from './nbr6118/section';
@@ -154,9 +154,10 @@ const IS456: StairCodeRules = {
   sMax: (h) => Math.min(3 * (h - 0.03), 0.3),
   sDistMax: (h) => Math.min(5 * (h - 0.03), 0.45),
   shear: (d, as, m) => tauC(m.fc, 100 * as / d) * d * 1000,
-  depth: ({ developed, ends, d }) => {
-    const ratio = ends === 'simple' ? 20 : 26, dMin = developed / ratio;
-    return { demand: dMin, capacity: d, text: (cm) => [`d ${cm(dMin)}`, `d ${cm(d)}`] };
+  depth: ({ developed, ends, d, asReq, asProv, m }) => {
+    const { kt } = ktOf(m.fy, asReq, asProv, 100 * Math.max(asReq, 1e-9) / d);
+    const dMin = developed / ((ends === 'simple' ? 20 : 26) * kt);
+    return { demand: dMin, capacity: d, text: (cm, n) => [`d ${cm(dMin)}`, `d ${cm(d)} (kt = ${n(kt)})`] };
   },
   topMoment: (w, span) => (w / span) * span * span / 24,
   topFormula: 'wu·ℓn²/24',
