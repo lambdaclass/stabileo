@@ -6,25 +6,19 @@
   import PublicLink from './PublicLink.svelte';
   import Shot from './Shot.svelte';
 
-  type Shape = 'hero' | 'wide' | 'tall' | 'unit';
-  type Model = { key: string; image: string; shape: Shape; example?: string; ai?: boolean };
+  type Shape = 'banner' | 'hero' | 'tall';
+  type Model = { key: string; image: string; shape: Shape; example: string };
 
   const models: Model[] = [
-    { key: 'cableStayed', image: 'gallery-cable-stayed', shape: 'hero', example: 'cable-stayed-bridge' },
-    { key: 'stadium', image: 'gallery-stadium', shape: 'wide', example: 'full-stadium' },
-    { key: 'rc7', image: 'gallery-rc-7', shape: 'unit', example: 'pro-edificio-7p' },
-    { key: 'dome', image: 'gallery-geodesic-dome', shape: 'unit', example: 'geodesic-dome' },
-    { key: 'shed', image: 'gallery-ai-shed', shape: 'wide', ai: true },
-    { key: 'setbackTower', image: 'gallery-setback-tower', shape: 'tall', example: 'torre-irregular-con-retiros' },
-    { key: 'jacket', image: 'gallery-jacket', shape: 'tall', example: 'offshore-platform' },
-    { key: 'pipeRack', image: 'gallery-pipe-rack', shape: 'wide', example: 'pipe-rack' },
+    { key: 'bombonera', image: 'gallery-bombonera', shape: 'banner', example: 'la-bombonera' },
+    { key: 'simpleShed', image: 'gallery-simple-shed', shape: 'hero', example: 'pro-simple-shed' },
+    { key: 'partyWall', image: 'gallery-party-wall', shape: 'tall', example: 'pro-rc-party-wall' },
   ];
 
   const SIZE: Record<Shape, { w: number; h: number; sizes: string }> = {
-    hero: { w: 1600, h: 1280, sizes: '(max-width: 760px) 92vw, 50vw' },
-    wide: { w: 1600, h: 640, sizes: '(max-width: 760px) 92vw, 50vw' },
-    unit: { w: 1000, h: 800, sizes: '(max-width: 760px) 46vw, 25vw' },
-    tall: { w: 960, h: 1600, sizes: '(max-width: 760px) 46vw, 25vw' },
+    banner: { w: 1600, h: 851, sizes: '(max-width: 760px) 92vw, 90vw' },
+    hero: { w: 1600, h: 1280, sizes: '(max-width: 760px) 92vw, 60vw' },
+    tall: { w: 960, h: 1574, sizes: '(max-width: 760px) 92vw, 30vw' },
   };
 
   const legend = [
@@ -39,7 +33,6 @@
   const cap = (k: string) => k.charAt(0).toUpperCase() + k.slice(1);
   const title = (m: Model) => t(`landing.show${cap(m.key)}H`);
   const desc = (m: Model) => t(`landing.show${cap(m.key)}P`);
-  const toCase = () => document.getElementById('ai-case')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 </script>
 
 <section class="sec sec--paper gallery" data-section="gallery" id="gallery" aria-labelledby="gallery-title">
@@ -62,25 +55,19 @@
     <div class="gal-frame">
     <ul class="gal-bento">
       {#each models as m, i (m.key)}
-        <li class="gal-card is-{m.shape}" class:is-ai={m.ai} data-model={m.key}>
-          {#snippet face()}
+        <li class="gal-card is-{m.shape}" data-model={m.key}>
+          <a class="gal-open" href={`/app/pro?example=${m.example}`}>
             <Shot base={m.image} w={SIZE[m.shape].w} h={SIZE[m.shape].h} alt={`${title(m)}. ${desc(m)}`} sizes={SIZE[m.shape].sizes} />
             <span class="gal-index" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
-            {#if m.ai}<span class="gal-badge">{t('landing.showGalAiBadge')}</span>{/if}
             <span class="gal-caption">
               <span class="gal-words">
                 <span class="gal-title">{title(m)}</span>
                 <span class="gal-desc">{desc(m)}</span>
               </span>
-              <span class="gal-cta">{m.example ? t('landing.showGalOpen') : t('landing.showCaseH')}</span>
+              <span class="gal-cta">{t('landing.showGalOpen')}</span>
               <span class="gal-arrow" aria-hidden="true">→</span>
             </span>
-          {/snippet}
-          {#if m.example}
-            <a class="gal-open" href={`/app/pro?example=${m.example}`}>{@render face()}</a>
-          {:else}
-            <button type="button" class="gal-open" onclick={toCase}>{@render face()}</button>
-          {/if}
+          </a>
         </li>
       {/each}
     </ul>
@@ -144,7 +131,7 @@
     box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
   }
   .gal-bento {
-    --cols: 4;
+    --cols: 3;
     list-style: none;
     padding: 0;
     margin: clamp(1.75rem, 3vw, 2.5rem) 0 0;
@@ -159,8 +146,11 @@
     .gal-bento { --row: calc((100cqw - (var(--cols) - 1) * var(--gap)) / var(--cols) * 0.8); }
   }
   .gal-card { position: relative; min-width: 0; }
+  .gal-card.is-banner { --ar: 1.88; }
+  .gal-card.is-hero { --ar: 1.25; }
+  .gal-card.is-tall { --ar: 1; }
+  .gal-card.is-banner { grid-column: 1 / -1; grid-row: span 2; }
   .gal-card.is-hero { grid-column: span 2; grid-row: span 2; }
-  .gal-card.is-wide { grid-column: span 2; }
   .gal-card.is-tall { grid-row: span 2; }
   .gal-open {
     position: absolute;
@@ -186,7 +176,7 @@
     display: block;
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
     transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
   }
   .gal-open:hover,
@@ -206,20 +196,6 @@
     font-size: 0.7rem;
     letter-spacing: 0.08em;
     color: var(--tile-ink-2);
-  }
-  .gal-badge {
-    position: absolute;
-    top: 0.7rem;
-    right: 0.8rem;
-    padding: 0.28rem 0.65rem;
-    border-radius: 999px;
-    background: var(--lp-accent);
-    color: #fff;
-    font-family: var(--lp-mono);
-    font-size: 0.68rem;
-    font-weight: 500;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
   }
   .gal-caption {
     position: absolute;
@@ -245,6 +221,7 @@
     line-height: 1.25;
     color: var(--tile-ink);
   }
+  .is-banner .gal-title,
   .is-hero .gal-title { font-size: 1.15rem; }
   .gal-desc {
     font-size: 0.78rem;
@@ -256,9 +233,8 @@
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
+  .is-banner .gal-desc,
   .is-hero .gal-desc { -webkit-line-clamp: 2; line-clamp: 2; }
-  .is-unit .gal-desc,
-  .is-tall .gal-desc { display: none; }
   .gal-cta {
     position: absolute;
     width: 1px;
@@ -297,15 +273,14 @@
   }
   .gal-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
   @media (max-width: 1100px) {
-    .gal-bento { --cols: 2; }
+    .gal-bento { grid-template-columns: 1fr; grid-auto-rows: auto; }
+    .gal-card.is-banner, .gal-card.is-hero, .gal-card.is-tall { grid-column: auto; grid-row: auto; aspect-ratio: var(--ar); }
     .gal-head { grid-template-columns: 1fr; }
   }
   @media (max-width: 560px) {
     .gal-caption { left: 0.4rem; right: 0.4rem; bottom: 0.4rem; gap: 0.5rem; padding: 0.4rem 0.4rem 0.4rem 0.6rem; }
-    .gal-title { font-size: 0.8rem; }
-    .is-hero .gal-title { font-size: 1rem; }
+    .gal-title, .is-banner .gal-title, .is-hero .gal-title { font-size: 0.9rem; }
     .gal-desc, .gal-index { display: none; }
-    .is-hero .gal-desc { display: -webkit-box; }
     .gal-arrow { width: 1.6rem; height: 1.6rem; font-size: 0.8rem; }
   }
   @media (prefers-reduced-motion: reduce) {

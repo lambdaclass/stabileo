@@ -75,7 +75,6 @@ const SECTIONS = [
   'pro-design',
   'ai',
   'verification',
-  'education',
   'blog',
 ] as const;
 
@@ -420,7 +419,7 @@ test.describe('@landing landing page', () => {
       if (/fonts\.(googleapis|gstatic)\.com/.test(host)) external.push(r.url());
     });
     await bootLanding(page);
-    await page.locator('.landing [data-section="education"]').scrollIntoViewIfNeeded();
+    await page.locator('.landing [data-section="blog"]').scrollIntoViewIfNeeded();
     expect(external, `landing must not contact Google Fonts:\n${external.join('\n')}`).toEqual([]);
   });
 
@@ -1038,7 +1037,7 @@ test.describe('@landing landing page', () => {
 
   test('every landing image resolves', async ({ page }) => {
     await bootLanding(page);
-    await page.locator('.landing [data-section="education"]').scrollIntoViewIfNeeded();
+    await page.locator('.landing [data-section="blog"]').scrollIntoViewIfNeeded();
     await page.waitForTimeout(600);
 
     const broken = await page.locator('.landing img').evaluateAll((els) =>
@@ -1127,11 +1126,9 @@ test.describe('@landing the model the deck states', () => {
   test('the gallery opens each model it shows in the editor, coloured by role', async ({ page }) => {
     await bootLanding(page, { locale: 'es' });
     const gallery = page.locator('section[data-section="gallery"]');
-    await expect(gallery.locator('.gal-card')).toHaveCount(8);
     await expect(gallery.locator('.gal-legend li')).toHaveCount(6);
     const hrefs = await gallery.locator('a.gal-open').evaluateAll((els) => els.map((e) => e.getAttribute('href')));
-    expect(hrefs).toHaveLength(7);
-    for (const href of hrefs) expect(href).toMatch(/^\/app\/pro\?example=[a-z0-9-]+$/);
+    expect(hrefs).toEqual(['/app/pro?example=la-bombonera', '/app/pro?example=pro-simple-shed', '/app/pro?example=pro-rc-party-wall']);
   });
 
   test('the AI section lists what the assistant does, and says it is switched off', async ({ page }) => {

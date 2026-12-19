@@ -10,7 +10,6 @@
   import LandingProCalc from './landing/LandingProCalc.svelte';
   import LandingProDesign from './landing/LandingProDesign.svelte';
   import LandingVerification from './landing/LandingVerification.svelte';
-  import LandingEducation from './landing/LandingEducation.svelte';
   import LandingBlog from './landing/LandingBlog.svelte';
   import LandingFooter from './landing/LandingFooter.svelte';
   import LinksButton from './landing/LinksButton.svelte';
@@ -139,7 +138,6 @@
   <LandingProDesign />
   {#if LandingAi}<LandingAi />{/if}
   <LandingVerification />
-  <LandingEducation />
   <LandingBlog />
   <LandingFooter />
   <LinksButton />

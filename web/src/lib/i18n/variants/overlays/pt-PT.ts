@@ -317,6 +317,7 @@ const overlay: Record<string, string> = {
   "landing.shotRebarAlt": "Visor 3D do detalhamento de armaduras de uma viga de betão.",
   "landing.shotRebarBeamAlt": "Elevação de uma viga de betão de três vãos com as barras inferiores e superiores, os reforços sobre os apoios, as emendas e as zonas de estribos.",
   "landing.shotRebarJointAlt": "Vista 3D das armaduras em um nó interno viga-pilar de um edifício de betão de sete andares.",
+  "landing.showPartyWallP": "Térreo e seis pavimentos num lote de 8,60 m, com pilares nas duas divisas, caixa de elevador, caixa de escada com porta para o hall e uma escada em U de dois lances de nove degraus e um patamar por pavimento, tudo de betão e discretizado como cascas. O vento atua só na fachada da frente e na dos fundos.",
   "landing.showPipe3P": "Betão pela CIRSOC 201 e aço pela CIRSOC 301, com dimensionamento",
   "linked.giveFile": "Escolher o ficheiro",
   "linked.missing": "A forma 3D deste ficheiro não está neste navegador.",
