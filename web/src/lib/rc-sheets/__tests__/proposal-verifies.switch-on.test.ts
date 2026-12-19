@@ -20,7 +20,7 @@ const demand = (o: Partial<BeamDemand> = {}): BeamDemand => ({
   start: sec(0, 0, 90), span: sec(2.8, 60, 0), end: sec(6, 0, 130),
   negAny: { value: 130 }, nNegAny: 0, vu: { value: 120 }, nAtV: 0, tu: { value: 0 }, combos: [], ...o,
 });
-const CODES: SheetCode[] = ['cirsoc201-2025', 'aci318-19', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000'];
+const CODES: SheetCode[] = ['cirsoc201-2025', 'aci318-19', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000', 'is456-2000'];
 
 describe('a combination\'s peak moment is carried by the bars where it acts', () => {
   it('maps the peak to the nearest of the three sections', () => {

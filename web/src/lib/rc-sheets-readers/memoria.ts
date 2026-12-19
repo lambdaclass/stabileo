@@ -34,6 +34,7 @@ export const SHEET_CODE_ROW: Record<SheetCode, { code: string; edition: string }
   'en1992-1-1': { code: 'en-1992-1-1', edition: '2004' },
   'bs-en1992-1-1': { code: 'bs-en-1992-1-1', edition: '2004' },
   'ts500-2000': { code: 'ts-500', edition: '2000' },
+  'is456-2000': { code: 'is-456', edition: '2000' },
 };
 
 function statusOf(l: CheckLine): DesignStatus {

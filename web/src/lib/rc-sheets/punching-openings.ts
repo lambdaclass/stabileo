@@ -13,6 +13,7 @@ type P2 = { x: number; y: number };
 export function openingReach(code: SheetCode, h: number, d: number): { reach: number; clause: string } {
   if (code === 'en1992-1-1' || code === 'bs-en1992-1-1') return { reach: 6 * d, clause: '§6.4.2(3)' };
   if (code === 'ts500-2000') return { reach: 4 * h, clause: withCriterion('ACI 318-19 §22.6.4.3') };
+  if (code === 'is456-2000') return { reach: 10 * h, clause: '31.6.1.2' };
   return { reach: 4 * h, clause: '§22.6.4.3' };
 }
 
